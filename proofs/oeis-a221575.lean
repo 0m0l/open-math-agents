@@ -245,9 +245,7 @@ theorem a_poly (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 5 + (n : ℤ
 theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [ show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega,
-    show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega,
-    show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega]
+  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
   rw [ a_poly (q + 9) (by omega), a_poly (q + 8) (by omega), a_poly (q + 7) (by omega),
     a_poly (q + 6) (by omega), a_poly (q + 5) (by omega), a_poly (q + 4) (by omega),
     a_poly (q + 3) (by omega)]
@@ -289,17 +287,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp [ v1, v2, v3, v4, v5, v6, v7, v8]
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
     have h := recurrence (q + 9) (by omega)
-    simp only [ show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega,
-      show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega,
-      show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega] at h ⊢
-    simp only [ show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega,
-      show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega,
-      show ¬ q + 3 = 0 by omega, show 1 ≤ q + 9 by omega, show 2 ≤ q + 9 by omega,
-      show 3 ≤ q + 9 by omega, show 4 ≤ q + 9 by omega, show 5 ≤ q + 9 by omega,
-      show 6 ≤ q + 9 by omega, show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega,
-      show ¬ q + 9 = 3 by omega, show ¬ q + 9 = 4 by omega, show ¬ q + 9 = 5 by omega,
-      show ¬ q + 9 = 6 by omega, show ¬ q + 9 = 7 by omega, show ¬ q + 9 = 8 by omega, if_true,
-      if_false]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [h]
     ring
 

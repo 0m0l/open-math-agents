@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_330836
 import Mathlib.Logic.Basic
+open Int renaming negSucc → 𝒜,ofNat → 𝒝,zero_add → 𝒞,add_zero → 𝒠
+
 
 namespace OMA.S_mo_330836
 
@@ -873,212 +875,212 @@ private def eMul0 : LinearMap F3 (grTensorVecSpace F3 ESp ESp 0) (ESp 0) :=
   grTensorLift
     (fun i j _ =>
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 =>
+      | 𝒝 0, 𝒝 0 =>
         fun a b => (F3.mul a.1 b.1, F3.add (F3.mul a.1 b.2) (F3.mul a.2 b.1))
-      | Int.ofNat 1, Int.negSucc 0 => fun a b => (f0, F3.mul a b)
-      | Int.negSucc 0, Int.ofNat 1 => fun a b => (f0, F3.neg (F3.mul a b))
+      | 𝒝 1, 𝒜 0 => fun a b => (f0, F3.mul a b)
+      | 𝒜 0, 𝒝 1 => fun a b => (f0, F3.neg (F3.mul a b))
       | _, _ => fun _ _ => (f0, f0))
     (fun i j _ a1 a2 b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 =>
+      | 𝒝 0, 𝒝 0 =>
         apply Prod.ext
         · exact f3_right_distrib a1.1 a2.1 b.1
         · exact f3_bilin_add_l a1.1 a2.1 a1.2 a2.2 b.1 b.2
-      | Int.ofNat 1, Int.negSucc 0 =>
+      | 𝒝 1, 𝒜 0 =>
         apply Prod.ext; · rfl
         · exact f3_right_distrib a1 a2 b
-      | Int.negSucc 0, Int.ofNat 1 =>
+      | 𝒜 0, 𝒝 1 =>
         apply Prod.ext; · rfl
         · exact f3_neg_mul_add_l a1 a2 b
-      | Int.ofNat 0, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat 1, Int.ofNat _ => rfl
-      | Int.ofNat 1, Int.negSucc (_ + 1) => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc 0, Int.ofNat 0 => rfl
-      | Int.negSucc 0, Int.ofNat (_ + 2) => rfl
-      | Int.negSucc 0, Int.negSucc _ => rfl
-      | Int.negSucc (_ + 1), _ => rfl)
+      | 𝒝 0, 𝒝 (_ + 1) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 1, 𝒝 _ => rfl
+      | 𝒝 1, 𝒜 (_ + 1) => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 0, 𝒝 0 => rfl
+      | 𝒜 0, 𝒝 (_ + 2) => rfl
+      | 𝒜 0, 𝒜 _ => rfl
+      | 𝒜 (_ + 1), _ => rfl)
     (fun i j _ a b1 b2 => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 =>
+      | 𝒝 0, 𝒝 0 =>
         apply Prod.ext
         · exact F3.left_distrib a.1 b1.1 b2.1
         · exact f3_bilin_add_r a.1 a.2 b1.1 b2.1 b1.2 b2.2
-      | Int.ofNat 1, Int.negSucc 0 =>
+      | 𝒝 1, 𝒜 0 =>
         apply Prod.ext; · rfl
         · exact F3.left_distrib a b1 b2
-      | Int.negSucc 0, Int.ofNat 1 =>
+      | 𝒜 0, 𝒝 1 =>
         apply Prod.ext; · rfl
         · exact f3_neg_mul_add_r a b1 b2
-      | Int.ofNat 0, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat 1, Int.ofNat _ => rfl
-      | Int.ofNat 1, Int.negSucc (_ + 1) => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc 0, Int.ofNat 0 => rfl
-      | Int.negSucc 0, Int.ofNat (_ + 2) => rfl
-      | Int.negSucc 0, Int.negSucc _ => rfl
-      | Int.negSucc (_ + 1), _ => rfl)
+      | 𝒝 0, 𝒝 (_ + 1) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 1, 𝒝 _ => rfl
+      | 𝒝 1, 𝒜 (_ + 1) => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 0, 𝒝 0 => rfl
+      | 𝒜 0, 𝒝 (_ + 2) => rfl
+      | 𝒜 0, 𝒜 _ => rfl
+      | 𝒜 (_ + 1), _ => rfl)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 =>
+      | 𝒝 0, 𝒝 0 =>
         apply Prod.ext
         · exact F3.mul_assoc r a.1 b.1
         · exact f3_bilin_smul_l r a.1 a.2 b.1 b.2
-      | Int.ofNat 1, Int.negSucc 0 =>
+      | 𝒝 1, 𝒜 0 =>
         apply Prod.ext
         · exact (f3_mul_zero r).symm
         · exact F3.mul_assoc r a b
-      | Int.negSucc 0, Int.ofNat 1 =>
+      | 𝒜 0, 𝒝 1 =>
         apply Prod.ext
         · exact (f3_mul_zero r).symm
         · exact f3_neg_mul_smul_l r a b
-      | Int.ofNat 0, Int.ofNat (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.ofNat 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.ofNat (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 0, 𝒝 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 0, 𝒝 (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 =>
+      | 𝒝 0, 𝒝 0 =>
         apply Prod.ext
         · exact f3_mul_smul_r r a.1 b.1
         · exact f3_bilin_smul_r r a.1 a.2 b.1 b.2
-      | Int.ofNat 1, Int.negSucc 0 =>
+      | 𝒝 1, 𝒜 0 =>
         apply Prod.ext
         · exact (f3_mul_zero r).symm
         · exact f3_mul_smul_r r a b
-      | Int.negSucc 0, Int.ofNat 1 =>
+      | 𝒜 0, 𝒝 1 =>
         apply Prod.ext
         · exact (f3_mul_zero r).symm
         · exact f3_neg_mul_smul_r r a b
-      | Int.ofNat 0, Int.ofNat (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.ofNat 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.ofNat (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 0, 𝒝 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 0, 𝒝 (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
 
 private def eMul1 : LinearMap F3 (grTensorVecSpace F3 ESp ESp 1) (ESp 1) :=
   grTensorLift
     (fun i j _ =>
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => fun a b => F3.mul a.1 b
-      | Int.ofNat 1, Int.ofNat 0 => fun a b => F3.mul a b.1
+      | 𝒝 0, 𝒝 1 => fun a b => F3.mul a.1 b
+      | 𝒝 1, 𝒝 0 => fun a b => F3.mul a b.1
       | _, _ => fun _ _ => f0)
     (fun i j _ a1 a2 b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact f3_right_distrib a1.1 a2.1 b
-      | Int.ofNat 1, Int.ofNat 0 => exact f3_right_distrib a1 a2 b.1
-      | Int.ofNat 0, Int.ofNat 0 => rfl
-      | Int.ofNat 0, Int.ofNat (_ + 2) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat 1, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 1, Int.negSucc _ => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 0, 𝒝 1 => exact f3_right_distrib a1.1 a2.1 b
+      | 𝒝 1, 𝒝 0 => exact f3_right_distrib a1 a2 b.1
+      | 𝒝 0, 𝒝 0 => rfl
+      | 𝒝 0, 𝒝 (_ + 2) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 1, 𝒝 (_ + 1) => rfl
+      | 𝒝 1, 𝒜 _ => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ a b1 b2 => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact F3.left_distrib a.1 b1 b2
-      | Int.ofNat 1, Int.ofNat 0 => exact F3.left_distrib a b1.1 b2.1
-      | Int.ofNat 0, Int.ofNat 0 => rfl
-      | Int.ofNat 0, Int.ofNat (_ + 2) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat 1, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 1, Int.negSucc _ => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 0, 𝒝 1 => exact F3.left_distrib a.1 b1 b2
+      | 𝒝 1, 𝒝 0 => exact F3.left_distrib a b1.1 b2.1
+      | 𝒝 0, 𝒝 0 => rfl
+      | 𝒝 0, 𝒝 (_ + 2) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 1, 𝒝 (_ + 1) => rfl
+      | 𝒝 1, 𝒜 _ => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact F3.mul_assoc r a.1 b
-      | Int.ofNat 1, Int.ofNat 0 => exact F3.mul_assoc r a b.1
-      | Int.ofNat 0, Int.ofNat 0 => exact (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.ofNat (_ + 2) => exact (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc _ => exact (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 1 => exact F3.mul_assoc r a.1 b
+      | 𝒝 1, 𝒝 0 => exact F3.mul_assoc r a b.1
+      | 𝒝 0, 𝒝 0 => exact (f3_mul_zero r).symm
+      | 𝒝 0, 𝒝 (_ + 2) => exact (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 _ => exact (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact (f3_mul_zero r).symm)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 =>
+      | 𝒝 0, 𝒝 1 =>
         exact f3_mul_smul_r r a.1 b
-      | Int.ofNat 1, Int.ofNat 0 =>
+      | 𝒝 1, 𝒝 0 =>
         exact f3_mul_smul_r r a b.1
-      | Int.ofNat 0, Int.ofNat 0 => exact (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.ofNat (_ + 2) => exact (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc _ => exact (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 0 => exact (f3_mul_zero r).symm
+      | 𝒝 0, 𝒝 (_ + 2) => exact (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 _ => exact (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact (f3_mul_zero r).symm)
 
 private def eMulNeg1 : LinearMap F3 (grTensorVecSpace F3 ESp ESp (-1)) (ESp (-1)) :=
   grTensorLift
     (fun i j _ =>
       match i, j with
-      | Int.ofNat 0, Int.negSucc 0 => fun a b => F3.mul a.1 b
-      | Int.negSucc 0, Int.ofNat 0 => fun a b => F3.mul a b.1
+      | 𝒝 0, 𝒜 0 => fun a b => F3.mul a.1 b
+      | 𝒜 0, 𝒝 0 => fun a b => F3.mul a b.1
       | _, _ => fun _ _ => f0)
     (fun i j _ a1 a2 b => by
       match i, j with
-      | Int.ofNat 0, Int.negSucc 0 => exact f3_right_distrib a1.1 a2.1 b
-      | Int.negSucc 0, Int.ofNat 0 => exact f3_right_distrib a1 a2 b.1
-      | Int.ofNat 0, Int.ofNat _ => rfl
-      | Int.ofNat 0, Int.negSucc (_ + 1) => rfl
-      | Int.ofNat (_ + 1), _ => rfl
-      | Int.negSucc 0, Int.ofNat (_ + 1) => rfl
-      | Int.negSucc 0, Int.negSucc _ => rfl
-      | Int.negSucc (_ + 1), _ => rfl)
+      | 𝒝 0, 𝒜 0 => exact f3_right_distrib a1.1 a2.1 b
+      | 𝒜 0, 𝒝 0 => exact f3_right_distrib a1 a2 b.1
+      | 𝒝 0, 𝒝 _ => rfl
+      | 𝒝 0, 𝒜 (_ + 1) => rfl
+      | 𝒝 (_ + 1), _ => rfl
+      | 𝒜 0, 𝒝 (_ + 1) => rfl
+      | 𝒜 0, 𝒜 _ => rfl
+      | 𝒜 (_ + 1), _ => rfl)
     (fun i j _ a b1 b2 => by
       match i, j with
-      | Int.ofNat 0, Int.negSucc 0 => exact F3.left_distrib a.1 b1 b2
-      | Int.negSucc 0, Int.ofNat 0 => exact F3.left_distrib a b1.1 b2.1
-      | Int.ofNat 0, Int.ofNat _ => rfl
-      | Int.ofNat 0, Int.negSucc (_ + 1) => rfl
-      | Int.ofNat (_ + 1), _ => rfl
-      | Int.negSucc 0, Int.ofNat (_ + 1) => rfl
-      | Int.negSucc 0, Int.negSucc _ => rfl
-      | Int.negSucc (_ + 1), _ => rfl)
+      | 𝒝 0, 𝒜 0 => exact F3.left_distrib a.1 b1 b2
+      | 𝒜 0, 𝒝 0 => exact F3.left_distrib a b1.1 b2.1
+      | 𝒝 0, 𝒝 _ => rfl
+      | 𝒝 0, 𝒜 (_ + 1) => rfl
+      | 𝒝 (_ + 1), _ => rfl
+      | 𝒜 0, 𝒝 (_ + 1) => rfl
+      | 𝒜 0, 𝒜 _ => rfl
+      | 𝒜 (_ + 1), _ => rfl)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.negSucc 0 => exact F3.mul_assoc r a.1 b
-      | Int.negSucc 0, Int.ofNat 0 => exact F3.mul_assoc r a b.1
-      | Int.ofNat 0, Int.ofNat _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.ofNat (_ + 1), _ => exact (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.ofNat (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.negSucc _ => exact (f3_mul_zero r).symm
-      | Int.negSucc (_ + 1), _ => exact (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒜 0 => exact F3.mul_assoc r a.1 b
+      | 𝒜 0, 𝒝 0 => exact F3.mul_assoc r a b.1
+      | 𝒝 0, 𝒝 _ => exact (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒝 (_ + 1), _ => exact (f3_mul_zero r).symm
+      | 𝒜 0, 𝒝 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒜 0, 𝒜 _ => exact (f3_mul_zero r).symm
+      | 𝒜 (_ + 1), _ => exact (f3_mul_zero r).symm)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.negSucc 0 =>
+      | 𝒝 0, 𝒜 0 =>
         exact f3_mul_smul_r r a.1 b
-      | Int.negSucc 0, Int.ofNat 0 =>
+      | 𝒜 0, 𝒝 0 =>
         exact f3_mul_smul_r r a b.1
-      | Int.ofNat 0, Int.ofNat _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.ofNat (_ + 1), _ => exact (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.ofNat (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.negSucc 0, Int.negSucc _ => exact (f3_mul_zero r).symm
-      | Int.negSucc (_ + 1), _ => exact (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 _ => exact (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒝 (_ + 1), _ => exact (f3_mul_zero r).symm
+      | 𝒜 0, 𝒝 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒜 0, 𝒜 _ => exact (f3_mul_zero r).symm
+      | 𝒜 (_ + 1), _ => exact (f3_mul_zero r).symm)
 
 private def eMul : ∀ n, LinearMap F3 (grTensorVecSpace F3 ESp ESp n) (ESp n)
-  | Int.ofNat 0 => eMul0
-  | Int.ofNat 1 => eMul1
-  | Int.negSucc 0 => eMulNeg1
+  | 𝒝 0 => eMul0
+  | 𝒝 1 => eMul1
+  | 𝒜 0 => eMulNeg1
   | _ => zeroLM F3 _ _
 
 private def eUnit : ∀ n, LinearMap F3 (kGrVec F3 n) (ESp n)
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     { toFun := fun c => (c, f0)
       map_add := fun _ _ => rfl
       map_smul := fun r _ => Prod.ext rfl (f3_mul_zero r).symm }
@@ -1092,29 +1094,29 @@ private def eDeltaZVal : (grTensorVecSpace F3 ESp ESp 0).Carrier :=
   T.add
     (T.add (gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0))
            (gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)))
-    (T.add (gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1)
-           (T.neg (gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1)))
+    (T.add (gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1)
+           (T.neg (gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1)))
 
 private def eComul : ∀ n, LinearMap F3 (ESp n) (grTensorVecSpace F3 ESp ESp n)
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     let T := grTensorVecSpace F3 ESp ESp 0
     { toFun := fun p => T.add (T.smul p.1 eDelta1Val) (T.smul p.2 eDeltaZVal)
       map_add := fun p q => vs_lin_comb_add T p.1 q.1 p.2 q.2 eDelta1Val eDeltaZVal
       map_smul := fun r p => vs_lin_comb_smul T r p.1 p.2 eDelta1Val eDeltaZVal }
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     let T := grTensorVecSpace F3 ESp ESp 1
     { toFun := fun a =>
         T.add (gtPure (A := ESp) (B := ESp) (n := 1) 1 0 rfl a (f1, f0))
               (gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0) a)
       map_add := fun a1 a2 => gt_prim_add (A := ESp) (n := 1) rfl rfl (f1, f0) a1 a2
       map_smul := fun r a => gt_prim_smul (A := ESp) (n := 1) rfl rfl (f1, f0) r a }
-  | Int.negSucc 0 =>
-    let T := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
+  | 𝒜 0 =>
+    let T := grTensorVecSpace F3 ESp ESp (𝒜 0)
     { toFun := fun b =>
-        T.add (gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl b (f1, f0))
-              (gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) b)
-      map_add := fun b1 b2 => gt_prim_add (A := ESp) (n := Int.negSucc 0) rfl rfl (f1, f0) b1 b2
-      map_smul := fun r b => gt_prim_smul (A := ESp) (n := Int.negSucc 0) rfl rfl (f1, f0) r b }
+        T.add (gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl b (f1, f0))
+              (gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) b)
+      map_add := fun b1 b2 => gt_prim_add (A := ESp) (n := 𝒜 0) rfl rfl (f1, f0) b1 b2
+      map_smul := fun r b => gt_prim_smul (A := ESp) (n := 𝒜 0) rfl rfl (f1, f0) r b }
   | _ => zeroLM F3 _ _
 
 private lemma eDeltaZVal_eq :
@@ -1124,9 +1126,9 @@ private lemma eDeltaZVal_eq :
           (gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0))
           (gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)))
         ((grTensorVecSpace F3 ESp ESp 0).add
-          (gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1)
+          (gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1)
           ((grTensorVecSpace F3 ESp ESp 0).neg
-            (gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1))) := rfl
+            (gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1))) := rfl
 
 private lemma eComul_1_one :
     (eComul 1).toFun f1 =
@@ -1135,10 +1137,10 @@ private lemma eComul_1_one :
         (gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0) f1) := rfl
 
 private lemma eComul_m1_one :
-    (eComul (Int.negSucc 0)).toFun f1 =
-      (grTensorVecSpace F3 ESp ESp (Int.negSucc 0)).add
-        (gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f1, f0))
-        (gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) f1) := rfl
+    (eComul (𝒜 0)).toFun f1 =
+      (grTensorVecSpace F3 ESp ESp (𝒜 0)).add
+        (gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f1, f0))
+        (gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) f1) := rfl
 
 private lemma gtMiddleSwap_pure {K : FieldStruct} {A B C D : GrVecSpace K}
     {n i j p q r s : Int} (hij : i + j = n) (hpq : p + q = i) (hrs : r + s = j)
@@ -1182,19 +1184,19 @@ private lemma f3_assoc_0m11_full (a1 a2 b c : F3.Carrier) :
   rw [f3_mul_zero, f3_add_zero, F3.mul_assoc, f3_neg_mul_right]
 
 private def eCounit : ∀ n, LinearMap F3 (ESp n) (kGrVec F3 n)
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     { toFun := fun p => p.1
       map_add := fun _ _ => rfl
       map_smul := fun _ _ => rfl }
   | _ => zeroLM F3 _ _
 
 private def eAntipode : ∀ n, LinearMap F3 (ESp n) (ESp n)
-  | Int.ofNat 0 => idLM F3 (ESp 0)
-  | Int.ofNat 1 =>
+  | 𝒝 0 => idLM F3 (ESp 0)
+  | 𝒝 1 =>
     { toFun := F3.neg
       map_add := f3_neg_add
       map_smul := fun r a => (f3_neg_mul_right r a).symm }
-  | Int.negSucc 0 =>
+  | 𝒜 0 =>
     { toFun := F3.neg
       map_add := f3_neg_add
       map_smul := fun r b => (f3_neg_mul_right r b).symm }
@@ -1228,25 +1230,25 @@ private lemma esp1_hom_ext {U : VecSpace F3} {f g : LinearMap F3 (ESp 1) U}
     _ = g.toFun ((ESp 1).smul a f1) := (g.map_smul a f1).symm
     _ = g.toFun a := congrArg g.toFun ha.symm
 
-private lemma espNeg1_hom_ext {U : VecSpace F3} {f g : LinearMap F3 (ESp (Int.negSucc 0)) U}
+private lemma espNeg1_hom_ext {U : VecSpace F3} {f g : LinearMap F3 (ESp (𝒜 0)) U}
     (h1 : f.toFun f1 = g.toFun f1) : f = g := by
   apply lm_ext
   intro b
-  have hb : b = (ESp (Int.negSucc 0)).smul b f1 := (f3_mul_one b).symm
-  calc f.toFun b = f.toFun ((ESp (Int.negSucc 0)).smul b f1) := congrArg f.toFun hb
+  have hb : b = (ESp (𝒜 0)).smul b f1 := (f3_mul_one b).symm
+  calc f.toFun b = f.toFun ((ESp (𝒜 0)).smul b f1) := congrArg f.toFun hb
     _ = U.smul b (f.toFun f1) := f.map_smul b f1
     _ = U.smul b (g.toFun f1) := congrArg (U.smul b) h1
-    _ = g.toFun ((ESp (Int.negSucc 0)).smul b f1) := (g.map_smul b f1).symm
+    _ = g.toFun ((ESp (𝒜 0)).smul b f1) := (g.map_smul b f1).symm
     _ = g.toFun b := congrArg g.toFun hb.symm
 
 private lemma esp_other_zero {n : Int} (h0 : n ≠ 0) (h1 : n ≠ 1) (hm1 : n ≠ -1)
     (x : (ESp n).Carrier) : x = (ESp n).zero := by
   match n with
-  | Int.ofNat 0 => exact False.elim (h0 rfl)
-  | Int.ofNat 1 => exact False.elim (h1 rfl)
-  | Int.negSucc 0 => exact False.elim (hm1 rfl)
-  | Int.ofNat (_ + 2) => cases x; rfl
-  | Int.negSucc (_ + 1) => cases x; rfl
+  | 𝒝 0 => exact False.elim (h0 rfl)
+  | 𝒝 1 => exact False.elim (h1 rfl)
+  | 𝒜 0 => exact False.elim (hm1 rfl)
+  | 𝒝 (_ + 2) => cases x; rfl
+  | 𝒜 (_ + 1) => cases x; rfl
 
 private lemma grTensor3L_hom_ext {K : FieldStruct} {A B C : GrVecSpace K} {n : Int} {U : VecSpace K}
     {f g : LinearMap K (grTensorVecSpace K (grTensorVecSpace K A B) C n) U}
@@ -1295,10 +1297,10 @@ private lemma eHopf_mul_assoc (n : Int) :
   intro k l hkl i j hij a b c
   subst hij
   match n with
-  | Int.ofNat 0 =>
-    by_cases hi : i = Int.ofNat 0 ∨ i = Int.ofNat 1 ∨ i = Int.negSucc 0
-    · by_cases hj : j = Int.ofNat 0 ∨ j = Int.ofNat 1 ∨ j = Int.negSucc 0
-      · by_cases hl : l = Int.ofNat 0 ∨ l = Int.ofNat 1 ∨ l = Int.negSucc 0
+  | 𝒝 0 =>
+    by_cases hi : i = 𝒝 0 ∨ i = 𝒝 1 ∨ i = 𝒜 0
+    · by_cases hj : j = 𝒝 0 ∨ j = 𝒝 1 ∨ j = 𝒜 0
+      · by_cases hl : l = 𝒝 0 ∨ l = 𝒝 1 ∨ l = 𝒜 0
         · rcases hi with rfl | rfl | rfl <;>
           rcases hj with rfl | rfl | rfl <;>
           rcases hl with rfl | rfl | rfl <;>
@@ -1319,10 +1321,10 @@ private lemma eHopf_mul_assoc (n : Int) :
     · have ha : a = (ESp i).zero := esp_other_zero (fun h => hi (Or.inl h))
         (fun h => hi (Or.inr (Or.inl h))) (fun h => hi (Or.inr (Or.inr h))) a
       rw [ha, gtPure_zero_left, gtPure_zero_left, lm_map_zero, lm_map_zero]
-  | Int.ofNat 1 =>
-    by_cases hi : i = Int.ofNat 0 ∨ i = Int.ofNat 1 ∨ i = Int.negSucc 0
-    · by_cases hj : j = Int.ofNat 0 ∨ j = Int.ofNat 1 ∨ j = Int.negSucc 0
-      · by_cases hl : l = Int.ofNat 0 ∨ l = Int.ofNat 1 ∨ l = Int.negSucc 0
+  | 𝒝 1 =>
+    by_cases hi : i = 𝒝 0 ∨ i = 𝒝 1 ∨ i = 𝒜 0
+    · by_cases hj : j = 𝒝 0 ∨ j = 𝒝 1 ∨ j = 𝒜 0
+      · by_cases hl : l = 𝒝 0 ∨ l = 𝒝 1 ∨ l = 𝒜 0
         · rcases hi with rfl | rfl | rfl <;>
           rcases hj with rfl | rfl | rfl <;>
           rcases hl with rfl | rfl | rfl <;>
@@ -1342,10 +1344,10 @@ private lemma eHopf_mul_assoc (n : Int) :
     · have ha : a = (ESp i).zero := esp_other_zero (fun h => hi (Or.inl h))
         (fun h => hi (Or.inr (Or.inl h))) (fun h => hi (Or.inr (Or.inr h))) a
       rw [ha, gtPure_zero_left, gtPure_zero_left, lm_map_zero, lm_map_zero]
-  | Int.negSucc 0 =>
-    by_cases hi : i = Int.ofNat 0 ∨ i = Int.ofNat 1 ∨ i = Int.negSucc 0
-    · by_cases hj : j = Int.ofNat 0 ∨ j = Int.ofNat 1 ∨ j = Int.negSucc 0
-      · by_cases hl : l = Int.ofNat 0 ∨ l = Int.ofNat 1 ∨ l = Int.negSucc 0
+  | 𝒜 0 =>
+    by_cases hi : i = 𝒝 0 ∨ i = 𝒝 1 ∨ i = 𝒜 0
+    · by_cases hj : j = 𝒝 0 ∨ j = 𝒝 1 ∨ j = 𝒜 0
+      · by_cases hl : l = 𝒝 0 ∨ l = 𝒝 1 ∨ l = 𝒜 0
         · rcases hi with rfl | rfl | rfl <;>
           rcases hj with rfl | rfl | rfl <;>
           rcases hl with rfl | rfl | rfl <;>
@@ -1365,8 +1367,8 @@ private lemma eHopf_mul_assoc (n : Int) :
     · have ha : a = (ESp i).zero := esp_other_zero (fun h => hi (Or.inl h))
         (fun h => hi (Or.inr (Or.inl h))) (fun h => hi (Or.inr (Or.inr h))) a
       rw [ha, gtPure_zero_left, gtPure_zero_left, lm_map_zero, lm_map_zero]
-  | Int.ofNat (_ + 2) => rfl
-  | Int.negSucc (_ + 1) => rfl
+  | 𝒝 (_ + 2) => rfl
+  | 𝒜 (_ + 1) => rfl
 
 private lemma f3_lunit_0 (c a2 : F3.Carrier) :
     F3.add (F3.mul c a2) (F3.mul f0 a2) = F3.mul c a2 := by
@@ -1385,26 +1387,26 @@ private lemma eHopf_mul_left_unit (n : Int) :
   apply grTensor_hom_ext
   intro i j hij c a
   match i with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     have hj : j = n := by change 0 + j = n at hij; omega
     subst hj
     match j with
-    | Int.ofNat 0 => exact Prod.ext rfl (f3_lunit_0_pair c a.1 a.2)
-    | Int.ofNat 1 => rfl
-    | Int.negSucc 0 => rfl
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc (_ + 1) => rfl
-  | Int.ofNat (k + 1) =>
+    | 𝒝 0 => exact Prod.ext rfl (f3_lunit_0_pair c a.1 a.2)
+    | 𝒝 1 => rfl
+    | 𝒜 0 => rfl
+    | 𝒝 (_ + 2) => rfl
+    | 𝒜 (_ + 1) => rfl
+  | 𝒝 (k + 1) =>
     cases c
     have hne : j ≠ n := by change (k + 1 : Int) + j = n at hij; omega
     rw [gtLUnit_ne hij hne PUnit.unit a]
-    change (eMul n).toFun (gtPure (Int.ofNat (k + 1)) j hij (ESp (Int.ofNat (k + 1))).zero a) = (ESp n).zero
+    change (eMul n).toFun (gtPure (𝒝 (k + 1)) j hij (ESp (𝒝 (k + 1))).zero a) = (ESp n).zero
     rw [gtPure_zero_left, lm_map_zero]
-  | Int.negSucc k =>
+  | 𝒜 k =>
     cases c
     have hne : j ≠ n := by omega
     rw [gtLUnit_ne hij hne PUnit.unit a]
-    change (eMul n).toFun (gtPure (Int.negSucc k) j hij (ESp (Int.negSucc k)).zero a) = (ESp n).zero
+    change (eMul n).toFun (gtPure (𝒜 k) j hij (ESp (𝒜 k)).zero a) = (ESp n).zero
     rw [gtPure_zero_left, lm_map_zero]
 
 private lemma eHopf_mul_right_unit (n : Int) :
@@ -1412,26 +1414,26 @@ private lemma eHopf_mul_right_unit (n : Int) :
   apply grTensor_hom_ext
   intro i j hij a c
   match j with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     have hi : i = n := by change i + 0 = n at hij; omega
     subst hi
     match i with
-    | Int.ofNat 0 => exact Prod.ext (F3.mul_comm a.1 c) (f3_runit_0_pair a.1 a.2 c)
-    | Int.ofNat 1 => exact F3.mul_comm a c
-    | Int.negSucc 0 => exact F3.mul_comm a c
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc (_ + 1) => rfl
-  | Int.ofNat (k + 1) =>
+    | 𝒝 0 => exact Prod.ext (F3.mul_comm a.1 c) (f3_runit_0_pair a.1 a.2 c)
+    | 𝒝 1 => exact F3.mul_comm a c
+    | 𝒜 0 => exact F3.mul_comm a c
+    | 𝒝 (_ + 2) => rfl
+    | 𝒜 (_ + 1) => rfl
+  | 𝒝 (k + 1) =>
     cases c
     have hne : i ≠ n := by change i + (k + 1 : Int) = n at hij; omega
     rw [gtRUnit_ne hij hne a PUnit.unit]
-    change (eMul n).toFun (gtPure i (Int.ofNat (k + 1)) hij a (ESp (Int.ofNat (k + 1))).zero) = (ESp n).zero
+    change (eMul n).toFun (gtPure i (𝒝 (k + 1)) hij a (ESp (𝒝 (k + 1))).zero) = (ESp n).zero
     rw [gtPure_zero_right, lm_map_zero]
-  | Int.negSucc k =>
+  | 𝒜 k =>
     cases c
     have hne : i ≠ n := by omega
     rw [gtRUnit_ne hij hne a PUnit.unit]
-    change (eMul n).toFun (gtPure i (Int.negSucc k) hij a (ESp (Int.negSucc k)).zero) = (ESp n).zero
+    change (eMul n).toFun (gtPure i (𝒜 k) hij a (ESp (𝒜 k)).zero) = (ESp n).zero
     rw [gtPure_zero_right, lm_map_zero]
 
 private lemma eComul_0_one : (eComul 0).toFun (f1, f0) = eDelta1Val := by
@@ -1448,7 +1450,7 @@ private lemma eHopf_coassoc (n : Int) :
     compLM (gtAssoc ESp ESp ESp n) (compLM (gtMap eComul (fun m => idLM F3 (ESp m)) n) (eComul n)) =
     compLM (gtMap (fun m => idLM F3 (ESp m)) eComul n) (eComul n) := by
   match n with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     apply esp0_hom_ext
     · change (gtAssoc ESp ESp ESp 0).toFun
           ((gtMap eComul (fun m => idLM F3 (ESp m)) 0).toFun ((eComul 0).toFun (f1, f0))) =
@@ -1468,8 +1470,8 @@ private lemma eHopf_coassoc (n : Int) :
           T.add
             (T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f0, f1) (gtPure 0 0 rfl (f1, f0) (f1, f0)))
                    (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 0 0 rfl (f0, f1) (f1, f0))))
-            (T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)))
-                   (T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 (gtPure 1 0 rfl f1 (f1, f0))))) := by
+            (T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (𝒜 0) rfl f1 (gtPure (𝒜 0) 0 rfl f1 (f1, f0)))
+                   (T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (𝒜 0) 1 rfl f1 (gtPure 1 0 rfl f1 (f1, f0))))) := by
         change (gtAssoc ESp ESp ESp 0).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) 0 0 rfl ((eComul 0).toFun (f0, f1)) (f1, f0)) = _
         rw [eComul_0_z, eDeltaZVal_eq]
         erw [gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), gtPure_neg_left (A := grTensorVecSpace F3 ESp ESp),
@@ -1480,15 +1482,15 @@ private lemma eHopf_coassoc (n : Int) :
           gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 0 0 rfl (f1, f0) (f0, f1)) := by
         change (gtAssoc ESp ESp ESp 0).toFun (gtPure 0 0 rfl ((eComul 0).toFun (f1, f0)) (f0, f1)) = _
         rw [eComul_0_one]; rfl
-      have ht3 : gL.toFun (gtPure 1 (Int.negSucc 0) rfl f1 f1) =
-          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1))
-                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 1 (Int.negSucc 0) rfl f1 f1)) := by
-        change (gtAssoc ESp ESp ESp 0).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) 1 (Int.negSucc 0) rfl ((eComul 1).toFun f1) f1) = _
+      have ht3 : gL.toFun (gtPure 1 (𝒜 0) rfl f1 f1) =
+          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (𝒜 0) rfl f1 (gtPure 0 (𝒜 0) rfl (f1, f0) f1))
+                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 1 (𝒜 0) rfl f1 f1)) := by
+        change (gtAssoc ESp ESp ESp 0).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) 1 (𝒜 0) rfl ((eComul 1).toFun f1) f1) = _
         erw [eComul_1_one, gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (gtAssoc ESp ESp ESp 0).map_add]; rfl
-      have ht4 : gL.toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) =
-          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 (gtPure 0 1 rfl (f1, f0) f1))
-                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure (Int.negSucc 0) 1 rfl f1 f1)) := by
-        change (gtAssoc ESp ESp ESp 0).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) (Int.negSucc 0) 1 rfl ((eComul (Int.negSucc 0)).toFun f1) f1) = _
+      have ht4 : gL.toFun (gtPure (𝒜 0) 1 rfl f1 f1) =
+          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (𝒜 0) 1 rfl f1 (gtPure 0 1 rfl (f1, f0) f1))
+                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure (𝒜 0) 1 rfl f1 f1)) := by
+        change (gtAssoc ESp ESp ESp 0).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) (𝒜 0) 1 rfl ((eComul (𝒜 0)).toFun f1) f1) = _
         erw [eComul_m1_one, gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (gtAssoc ESp ESp ESp 0).map_add]; rfl
       have hr1 : gR.toFun (gtPure 0 0 rfl (f0, f1) (f1, f0)) =
           gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f0, f1) (gtPure 0 0 rfl (f1, f0) (f1, f0)) := by
@@ -1498,30 +1500,30 @@ private lemma eHopf_coassoc (n : Int) :
           T.add
             (T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 0 0 rfl (f0, f1) (f1, f0)))
                    (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 0 0 rfl (f1, f0) (f0, f1))))
-            (T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 1 (Int.negSucc 0) rfl f1 f1))
-                   (T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure (Int.negSucc 0) 1 rfl f1 f1)))) := by
+            (T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 1 (𝒜 0) rfl f1 f1))
+                   (T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure (𝒜 0) 1 rfl f1 f1)))) := by
         change gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) 0 0 rfl (f1, f0) ((eComul 0).toFun (f0, f1)) = _
         erw [eComul_0_z, eDeltaZVal_eq, gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), gtPure_neg_right (B := grTensorVecSpace F3 ESp ESp)]; rfl
-      have hr3 : gR.toFun (gtPure 1 (Int.negSucc 0) rfl f1 f1) =
-          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)))
-                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1)) := by
-        change gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) 1 (Int.negSucc 0) rfl f1 ((eComul (Int.negSucc 0)).toFun f1) = _
+      have hr3 : gR.toFun (gtPure 1 (𝒜 0) rfl f1 f1) =
+          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (𝒜 0) rfl f1 (gtPure (𝒜 0) 0 rfl f1 (f1, f0)))
+                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (𝒜 0) rfl f1 (gtPure 0 (𝒜 0) rfl (f1, f0) f1)) := by
+        change gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) 1 (𝒜 0) rfl f1 ((eComul (𝒜 0)).toFun f1) = _
         erw [eComul_m1_one, gtPure_add_right (B := grTensorVecSpace F3 ESp ESp)]; rfl
-      have hr4 : gR.toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) =
-          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 (gtPure 1 0 rfl f1 (f1, f0)))
-                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 (gtPure 0 1 rfl (f1, f0) f1)) := by
-        change gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (Int.negSucc 0) 1 rfl f1 ((eComul 1).toFun f1) = _
+      have hr4 : gR.toFun (gtPure (𝒜 0) 1 rfl f1 f1) =
+          T.add (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (𝒜 0) 1 rfl f1 (gtPure 1 0 rfl f1 (f1, f0)))
+                (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (𝒜 0) 1 rfl f1 (gtPure 0 1 rfl (f1, f0) f1)) := by
+        change gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (𝒜 0) 1 rfl f1 ((eComul 1).toFun f1) = _
         erw [eComul_1_one, gtPure_add_right (B := grTensorVecSpace F3 ESp ESp)]; rfl
       rw [ht1, ht2, ht3, ht4, hr1, hr2, hr3, hr4, vs_neg_add, vs_neg_add]
       let tA := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f0, f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))
       let tB := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 0 0 rfl (f0, f1) (f1, f0))
-      let tC := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0))
-      let tD := T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 (gtPure 1 0 rfl f1 (f1, f0)))
+      let tC := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (𝒜 0) rfl f1 (gtPure (𝒜 0) 0 rfl f1 (f1, f0))
+      let tD := T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (𝒜 0) 1 rfl f1 (gtPure 1 0 rfl f1 (f1, f0)))
       let tE := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 0 0 rfl (f1, f0) (f0, f1))
-      let tF := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1)
-      let tG := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 1 (Int.negSucc 0) rfl f1 f1)
-      let tH := T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 (gtPure 0 1 rfl (f1, f0) f1))
-      let tI := T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure (Int.negSucc 0) 1 rfl f1 f1))
+      let tF := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 1 (𝒜 0) rfl f1 (gtPure 0 (𝒜 0) rfl (f1, f0) f1)
+      let tG := gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure 1 (𝒜 0) rfl f1 f1)
+      let tH := T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) (𝒜 0) 1 rfl f1 (gtPure 0 1 rfl (f1, f0) f1))
+      let tI := T.neg (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (n := 0) 0 0 rfl (f1, f0) (gtPure (𝒜 0) 1 rfl f1 f1))
       change T.add (T.add (T.add (T.add tA tB) (T.add tC tD)) tE) (T.add (T.add tF tG) (T.add tH tI)) =
              T.add (T.add tA (T.add (T.add tB tE) (T.add tG tI))) (T.add (T.add tC tF) (T.add tD tH))
       rw [vs_add_4 T tF tG tH tI,
@@ -1533,7 +1535,7 @@ private lemma eHopf_coassoc (n : Int) :
           T.add_assoc tA tB tE,
           T.add_assoc tA (T.add tB tE) (T.add tG tI),
           vs_add_4 T tC tD tF tH]
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     apply esp1_hom_ext
     let T := grTensorVecSpace F3 ESp (grTensorVecSpace F3 ESp ESp) 1
     change T.add
@@ -1544,25 +1546,25 @@ private lemma eHopf_coassoc (n : Int) :
       (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) 0 1 rfl (f1, f0) ((eComul 1).toFun f1))
     erw [eComul_0_one, eComul_1_one, gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (gtAssoc ESp ESp ESp 1).map_add, gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), T.add_assoc]
     rfl
-  | Int.negSucc 0 =>
+  | 𝒜 0 =>
     apply espNeg1_hom_ext
-    let T := grTensorVecSpace F3 ESp (grTensorVecSpace F3 ESp ESp) (Int.negSucc 0)
+    let T := grTensorVecSpace F3 ESp (grTensorVecSpace F3 ESp ESp) (𝒜 0)
     change T.add
-      ((gtAssoc ESp ESp ESp (Int.negSucc 0)).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) (Int.negSucc 0) 0 rfl ((eComul (Int.negSucc 0)).toFun f1) (f1, f0)))
-      ((gtAssoc ESp ESp ESp (Int.negSucc 0)).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) 0 (Int.negSucc 0) rfl ((eComul 0).toFun (f1, f0)) f1)) =
+      ((gtAssoc ESp ESp ESp (𝒜 0)).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) (𝒜 0) 0 rfl ((eComul (𝒜 0)).toFun f1) (f1, f0)))
+      ((gtAssoc ESp ESp ESp (𝒜 0)).toFun (gtPure (A := grTensorVecSpace F3 ESp ESp) (B := ESp) 0 (𝒜 0) rfl ((eComul 0).toFun (f1, f0)) f1)) =
       T.add
-      (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (Int.negSucc 0) 0 rfl f1 ((eComul 0).toFun (f1, f0)))
-      (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) 0 (Int.negSucc 0) rfl (f1, f0) ((eComul (Int.negSucc 0)).toFun f1))
-    erw [eComul_0_one, eComul_m1_one, gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (gtAssoc ESp ESp ESp (Int.negSucc 0)).map_add, gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), T.add_assoc]
+      (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) (𝒜 0) 0 rfl f1 ((eComul 0).toFun (f1, f0)))
+      (gtPure (A := ESp) (B := grTensorVecSpace F3 ESp ESp) 0 (𝒜 0) rfl (f1, f0) ((eComul (𝒜 0)).toFun f1))
+    erw [eComul_0_one, eComul_m1_one, gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (gtAssoc ESp ESp ESp (𝒜 0)).map_add, gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), T.add_assoc]
     rfl
-  | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-  | Int.negSucc (_ + 1) => apply lm_ext; intro x; cases x; rfl
+  | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+  | 𝒜 (_ + 1) => apply lm_ext; intro x; cases x; rfl
 
 private lemma eHopf_counit_left (n : Int) :
     compLM (gtLUnit F3 ESp n) (compLM (gtMap eCounit (fun m => idLM F3 (ESp m)) n) (eComul n)) =
     idLM F3 (ESp n) := by
   match n with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     apply esp0_hom_ext
     · change (gtLUnit F3 ESp 0).toFun ((gtMap eCounit (fun m => idLM F3 (ESp m)) 0).toFun ((eComul 0).toFun (f1, f0))) = (f1, f0)
       rw [eComul_0_one]
@@ -1577,14 +1579,14 @@ private lemma eHopf_counit_left (n : Int) :
       have h2 : g.toFun (gtPure 0 0 rfl (f1, f0) (f0, f1)) = (f0, f1) := by
         change (gtLUnit F3 ESp 0).toFun (gtPure (A := kGrVec F3) (B := ESp) 0 0 rfl f1 (f0, f1)) = (f0, f1)
         erw [gtLUnit_zero]; rfl
-      have h3 : g.toFun (gtPure 1 (Int.negSucc 0) rfl f1 f1) = (f0, f0) := by
-        change (gtLUnit F3 ESp 0).toFun (gtPure (A := kGrVec F3) (B := ESp) 1 (Int.negSucc 0) rfl PUnit.unit f1) = (f0, f0)
-        exact gtLUnit_ne (A := ESp) (i := 1) (j := Int.negSucc 0) (n := 0) rfl (by decide) PUnit.unit f1
-      have h4 : g.toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (f0, f0) := by
-        change (gtLUnit F3 ESp 0).toFun (gtPure (A := kGrVec F3) (B := ESp) (Int.negSucc 0) 1 rfl PUnit.unit f1) = (f0, f0)
-        exact gtLUnit_ne (A := ESp) (i := Int.negSucc 0) (j := 1) (n := 0) rfl (by decide) PUnit.unit f1
+      have h3 : g.toFun (gtPure 1 (𝒜 0) rfl f1 f1) = (f0, f0) := by
+        change (gtLUnit F3 ESp 0).toFun (gtPure (A := kGrVec F3) (B := ESp) 1 (𝒜 0) rfl PUnit.unit f1) = (f0, f0)
+        exact gtLUnit_ne (A := ESp) (i := 1) (j := 𝒜 0) (n := 0) rfl (by decide) PUnit.unit f1
+      have h4 : g.toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (f0, f0) := by
+        change (gtLUnit F3 ESp 0).toFun (gtPure (A := kGrVec F3) (B := ESp) (𝒜 0) 1 rfl PUnit.unit f1) = (f0, f0)
+        exact gtLUnit_ne (A := ESp) (i := 𝒜 0) (j := 1) (n := 0) rfl (by decide) PUnit.unit f1
       rw [h1, h2, h3, h4]; rfl
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     apply esp1_hom_ext
     let g := compLM (gtLUnit F3 ESp 1) (gtMap eCounit (fun m => idLM F3 (ESp m)) 1)
     change g.toFun ((eComul 1).toFun f1) = f1
@@ -1596,26 +1598,26 @@ private lemma eHopf_counit_left (n : Int) :
       change (gtLUnit F3 ESp 1).toFun (gtPure (A := kGrVec F3) (B := ESp) 0 1 rfl f1 f1) = f1
       erw [gtLUnit_zero]; rfl
     rw [h1, h2]; rfl
-  | Int.negSucc 0 =>
+  | 𝒜 0 =>
     apply espNeg1_hom_ext
-    let g := compLM (gtLUnit F3 ESp (Int.negSucc 0)) (gtMap eCounit (fun m => idLM F3 (ESp m)) (Int.negSucc 0))
-    change g.toFun ((eComul (Int.negSucc 0)).toFun f1) = f1
+    let g := compLM (gtLUnit F3 ESp (𝒜 0)) (gtMap eCounit (fun m => idLM F3 (ESp m)) (𝒜 0))
+    change g.toFun ((eComul (𝒜 0)).toFun f1) = f1
     rw [eComul_m1_one, g.map_add]
-    have h1 : g.toFun (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)) = f0 := by
-      change (gtLUnit F3 ESp (Int.negSucc 0)).toFun (gtPure (A := kGrVec F3) (B := ESp) (Int.negSucc 0) 0 rfl PUnit.unit (f1, f0)) = f0
-      exact gtLUnit_ne (A := ESp) (i := Int.negSucc 0) (j := 0) (n := Int.negSucc 0) rfl (by decide) PUnit.unit (f1, f0)
-    have h2 : g.toFun (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1) = f1 := by
-      change (gtLUnit F3 ESp (Int.negSucc 0)).toFun (gtPure (A := kGrVec F3) (B := ESp) 0 (Int.negSucc 0) rfl f1 f1) = f1
+    have h1 : g.toFun (gtPure (𝒜 0) 0 rfl f1 (f1, f0)) = f0 := by
+      change (gtLUnit F3 ESp (𝒜 0)).toFun (gtPure (A := kGrVec F3) (B := ESp) (𝒜 0) 0 rfl PUnit.unit (f1, f0)) = f0
+      exact gtLUnit_ne (A := ESp) (i := 𝒜 0) (j := 0) (n := 𝒜 0) rfl (by decide) PUnit.unit (f1, f0)
+    have h2 : g.toFun (gtPure 0 (𝒜 0) rfl (f1, f0) f1) = f1 := by
+      change (gtLUnit F3 ESp (𝒜 0)).toFun (gtPure (A := kGrVec F3) (B := ESp) 0 (𝒜 0) rfl f1 f1) = f1
       erw [gtLUnit_zero]; rfl
     rw [h1, h2]; rfl
-  | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-  | Int.negSucc (_ + 1) => apply lm_ext; intro x; cases x; rfl
+  | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+  | 𝒜 (_ + 1) => apply lm_ext; intro x; cases x; rfl
 
 private lemma eHopf_counit_right (n : Int) :
     compLM (gtRUnit F3 ESp n) (compLM (gtMap (fun m => idLM F3 (ESp m)) eCounit n) (eComul n)) =
     idLM F3 (ESp n) := by
   match n with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     apply esp0_hom_ext
     · change (gtRUnit F3 ESp 0).toFun ((gtMap (fun m => idLM F3 (ESp m)) eCounit 0).toFun ((eComul 0).toFun (f1, f0))) = (f1, f0)
       rw [eComul_0_one]
@@ -1630,14 +1632,14 @@ private lemma eHopf_counit_right (n : Int) :
       have h2 : g.toFun (gtPure 0 0 rfl (f1, f0) (f0, f1)) = (f0, f0) := by
         change (gtRUnit F3 ESp 0).toFun (gtPure (A := ESp) (B := kGrVec F3) 0 0 rfl (f1, f0) f0) = (f0, f0)
         erw [gtRUnit_zero]; rfl
-      have h3 : g.toFun (gtPure 1 (Int.negSucc 0) rfl f1 f1) = (f0, f0) := by
-        change (gtRUnit F3 ESp 0).toFun (gtPure (A := ESp) (B := kGrVec F3) 1 (Int.negSucc 0) rfl f1 PUnit.unit) = (f0, f0)
-        exact gtRUnit_ne (A := ESp) (i := 1) (j := Int.negSucc 0) (n := 0) rfl (by decide) f1 PUnit.unit
-      have h4 : g.toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (f0, f0) := by
-        change (gtRUnit F3 ESp 0).toFun (gtPure (A := ESp) (B := kGrVec F3) (Int.negSucc 0) 1 rfl f1 PUnit.unit) = (f0, f0)
-        exact gtRUnit_ne (A := ESp) (i := Int.negSucc 0) (j := 1) (n := 0) rfl (by decide) f1 PUnit.unit
+      have h3 : g.toFun (gtPure 1 (𝒜 0) rfl f1 f1) = (f0, f0) := by
+        change (gtRUnit F3 ESp 0).toFun (gtPure (A := ESp) (B := kGrVec F3) 1 (𝒜 0) rfl f1 PUnit.unit) = (f0, f0)
+        exact gtRUnit_ne (A := ESp) (i := 1) (j := 𝒜 0) (n := 0) rfl (by decide) f1 PUnit.unit
+      have h4 : g.toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (f0, f0) := by
+        change (gtRUnit F3 ESp 0).toFun (gtPure (A := ESp) (B := kGrVec F3) (𝒜 0) 1 rfl f1 PUnit.unit) = (f0, f0)
+        exact gtRUnit_ne (A := ESp) (i := 𝒜 0) (j := 1) (n := 0) rfl (by decide) f1 PUnit.unit
       rw [h1, h2, h3, h4]; rfl
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     apply esp1_hom_ext
     let g := compLM (gtRUnit F3 ESp 1) (gtMap (fun m => idLM F3 (ESp m)) eCounit 1)
     change g.toFun ((eComul 1).toFun f1) = f1
@@ -1649,20 +1651,20 @@ private lemma eHopf_counit_right (n : Int) :
       change (gtRUnit F3 ESp 1).toFun (gtPure (A := ESp) (B := kGrVec F3) 0 1 rfl (f1, f0) PUnit.unit) = f0
       exact gtRUnit_ne (A := ESp) (i := 0) (j := 1) (n := 1) rfl (by decide) (f1, f0) PUnit.unit
     rw [h1, h2]; rfl
-  | Int.negSucc 0 =>
+  | 𝒜 0 =>
     apply espNeg1_hom_ext
-    let g := compLM (gtRUnit F3 ESp (Int.negSucc 0)) (gtMap (fun m => idLM F3 (ESp m)) eCounit (Int.negSucc 0))
-    change g.toFun ((eComul (Int.negSucc 0)).toFun f1) = f1
+    let g := compLM (gtRUnit F3 ESp (𝒜 0)) (gtMap (fun m => idLM F3 (ESp m)) eCounit (𝒜 0))
+    change g.toFun ((eComul (𝒜 0)).toFun f1) = f1
     rw [eComul_m1_one, g.map_add]
-    have h1 : g.toFun (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)) = f1 := by
-      change (gtRUnit F3 ESp (Int.negSucc 0)).toFun (gtPure (A := ESp) (B := kGrVec F3) (Int.negSucc 0) 0 rfl f1 f1) = f1
+    have h1 : g.toFun (gtPure (𝒜 0) 0 rfl f1 (f1, f0)) = f1 := by
+      change (gtRUnit F3 ESp (𝒜 0)).toFun (gtPure (A := ESp) (B := kGrVec F3) (𝒜 0) 0 rfl f1 f1) = f1
       erw [gtRUnit_zero]; rfl
-    have h2 : g.toFun (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1) = f0 := by
-      change (gtRUnit F3 ESp (Int.negSucc 0)).toFun (gtPure (A := ESp) (B := kGrVec F3) 0 (Int.negSucc 0) rfl (f1, f0) PUnit.unit) = f0
-      exact gtRUnit_ne (A := ESp) (i := 0) (j := Int.negSucc 0) (n := Int.negSucc 0) rfl (by decide) (f1, f0) PUnit.unit
+    have h2 : g.toFun (gtPure 0 (𝒜 0) rfl (f1, f0) f1) = f0 := by
+      change (gtRUnit F3 ESp (𝒜 0)).toFun (gtPure (A := ESp) (B := kGrVec F3) 0 (𝒜 0) rfl (f1, f0) PUnit.unit) = f0
+      exact gtRUnit_ne (A := ESp) (i := 0) (j := 𝒜 0) (n := 𝒜 0) rfl (by decide) (f1, f0) PUnit.unit
     rw [h1, h2]; rfl
-  | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-  | Int.negSucc (_ + 1) => apply lm_ext; intro x; cases x; rfl
+  | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+  | 𝒜 (_ + 1) => apply lm_ext; intro x; cases x; rfl
 
 private lemma eRHS_pure {n i j p q r s : Int} (hij : i + j = n) (hpq : p + q = i) (hrs : r + s = j)
     (a : (ESp p).Carrier) (b : (ESp q).Carrier) (c : (ESp r).Carrier) (d : (ESp s).Carrier) :
@@ -1681,9 +1683,9 @@ private lemma eRHS_pure {n i j p q r s : Int} (hij : i + j = n) (hpq : p + q = i
 private lemma eCounit_ne_zero {k : Int} (hk : k ≠ 0) (v : (ESp k).Carrier) :
     kGrEval F3 k ((eCounit k).toFun v) = f0 := by
   match k with
-  | Int.ofNat 0 => exact False.elim (hk rfl)
-  | Int.ofNat (_ + 1) => rfl
-  | Int.negSucc _ => rfl
+  | 𝒝 0 => exact False.elim (hk rfl)
+  | 𝒝 (_ + 1) => rfl
+  | 𝒜 _ => rfl
 
 private def eBialgL (i j n : Int) (hij : i + j = n) :
     LinearMap F3 (ESp i) (linearMapVecSpace F3 (ESp j) (grTensorVecSpace F3 ESp ESp n)) where
@@ -1716,8 +1718,8 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
   let RHS_map (m : Int) := compLM (gtMap eMul eMul m) (gtMiddleSwap ESp ESp ESp ESp m)
   change (eComul n).toFun ((eMul n).toFun (gtPure i j hij a b)) =
     (RHS_map n).toFun (gtPure i j hij ((eComul i).toFun a) ((eComul j).toFun b))
-  by_cases hi : i = 0 ∨ i = 1 ∨ i = Int.negSucc 0
-  · by_cases hj : j = 0 ∨ j = 1 ∨ j = Int.negSucc 0
+  by_cases hi : i = 0 ∨ i = 1 ∨ i = 𝒜 0
+  · by_cases hj : j = 0 ∨ j = 1 ∨ j = 𝒜 0
     · rcases hi with rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl
       · -- (0, 0), n = 0
         have hn : n = 0 := by omega
@@ -1760,18 +1762,18 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_left, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
               have h2 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 0 0 rfl (f1, f0) (f0, f1))) = gtPure 0 0 rfl (f1, f0) (f0, f1) := by
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_left, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
-              have h3 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 1 (Int.negSucc 0) rfl f1 f1)) = gtPure 1 (Int.negSucc 0) rfl f1 f1 := by
+              have h3 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 1 (𝒜 0) rfl f1 f1)) = gtPure 1 (𝒜 0) rfl f1 f1 := by
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_left, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
-              have h4 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure (Int.negSucc 0) 1 rfl f1 f1)) = gtPure (Int.negSucc 0) 1 rfl f1 f1 := by
+              have h4 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure (𝒜 0) 1 rfl f1 f1)) = gtPure (𝒜 0) 1 rfl f1 f1 := by
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_left, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
               change _ = (grTensorVecSpace F3 ESp ESp 0).add
                 ((grTensorVecSpace F3 ESp ESp 0).add
                   ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 0 0 rfl (f0, f1) (f1, f0))))
                   ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 0 0 rfl (f1, f0) (f0, f1)))))
                 ((grTensorVecSpace F3 ESp ESp 0).add
-                  ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 1 (Int.negSucc 0) rfl f1 f1)))
+                  ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure 1 (𝒜 0) rfl f1 f1)))
                   ((grTensorVecSpace F3 ESp ESp 0).neg
-                    ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure (Int.negSucc 0) 1 rfl f1 f1)))))
+                    ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f1, f0)) (gtPure (𝒜 0) 1 rfl f1 f1)))))
               rw [h1, h2, h3, h4]; rfl
           · apply esp0_hom_ext
             · -- (0,1) * (1,0) = (0,1)
@@ -1784,18 +1786,18 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_right, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
               have h2 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f0, f1)) (gtPure 0 0 rfl (f1, f0) (f1, f0))) = gtPure 0 0 rfl (f1, f0) (f0, f1) := by
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_right, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
-              have h3 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 1 (Int.negSucc 0) rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))) = gtPure 1 (Int.negSucc 0) rfl f1 f1 := by
+              have h3 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 1 (𝒜 0) rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))) = gtPure 1 (𝒜 0) rfl f1 f1 := by
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_right, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
-              have h4 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure (Int.negSucc 0) 1 rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))) = gtPure (Int.negSucc 0) 1 rfl f1 f1 := by
+              have h4 : (RHS_map 0).toFun (gtPure 0 0 rfl (gtPure (𝒜 0) 1 rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))) = gtPure (𝒜 0) 1 rfl f1 f1 := by
                 dsimp only [RHS_map, compLM]; erw [gtMiddleSwap_pure, koszulSign_zero_right, (grTensorVecSpace F3 _ _ 0).one_smul]; rfl
               change _ = (grTensorVecSpace F3 ESp ESp 0).add
                 ((grTensorVecSpace F3 ESp ESp 0).add
                   ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f0, f1) (f1, f0)) (gtPure 0 0 rfl (f1, f0) (f1, f0))))
                   ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 0 0 rfl (f1, f0) (f0, f1)) (gtPure 0 0 rfl (f1, f0) (f1, f0)))))
                 ((grTensorVecSpace F3 ESp ESp 0).add
-                  ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 1 (Int.negSucc 0) rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))))
+                  ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure 1 (𝒜 0) rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))))
                   ((grTensorVecSpace F3 ESp ESp 0).neg
-                    ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure (Int.negSucc 0) 1 rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))))))
+                    ((RHS_map 0).toFun (gtPure 0 0 rfl (gtPure (𝒜 0) 1 rfl f1 f1) (gtPure 0 0 rfl (f1, f0) (f1, f0))))))
               rw [h1, h2, h3, h4]; rfl
             · -- (0,1) * (0,1) = (0,0), Δ(z) * Δ(z) = 0!
               let T0 := grTensorVecSpace F3 ESp ESp 0
@@ -1813,8 +1815,8 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
                 dsimp only [mulT]; rw [gtPure_neg_right, lm_map_neg (RHS_map 0)]
               let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
               let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-              let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-              let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
+              let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+              let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
               let zz := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f0, f1)
               have h_a11 : mulT a1 a1 = T0.zero := by
                 dsimp only [mulT, RHS_map, a1]
@@ -1833,35 +1835,35 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               have h_a13 : mulT a1 a3 = T0.zero := by
                 dsimp only [mulT, RHS_map, a1, a3]
                 erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]
-                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1
+                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1
               have h_a14 : mulT a1 a4 = T0.zero := by
                 dsimp only [mulT, RHS_map, a1, a4]
                 erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]
-                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1
+                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1
               have h_a23 : mulT a2 a3 = T0.zero := by
                 dsimp only [mulT, RHS_map, a2, a3]
                 erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]
-                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1
+                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1
               have h_a24 : mulT a2 a4 = T0.zero := by
                 dsimp only [mulT, RHS_map, a2, a4]
                 erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]
-                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1
+                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1
               have h_a31 : mulT a3 a1 = T0.zero := by
                 dsimp only [mulT, RHS_map, a3, a1]
                 erw [eRHS_pure, koszulSign_zero_right, T0.one_smul]
-                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1
+                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1
               have h_a41 : mulT a4 a1 = T0.zero := by
                 dsimp only [mulT, RHS_map, a4, a1]
                 erw [eRHS_pure, koszulSign_zero_right, T0.one_smul]
-                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1
+                exact gtPure_zero_left (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1
               have h_a32 : mulT a3 a2 = T0.zero := by
                 dsimp only [mulT, RHS_map, a3, a2]
                 erw [eRHS_pure, koszulSign_zero_right, T0.one_smul]
-                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1
+                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1
               have h_a42 : mulT a4 a2 = T0.zero := by
                 dsimp only [mulT, RHS_map, a4, a2]
                 erw [eRHS_pure, koszulSign_zero_right, T0.one_smul]
-                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1
+                exact gtPure_zero_right (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1
               have h_a33 : mulT a3 a3 = T0.zero := by
                 dsimp only [mulT, RHS_map, a3]
                 erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
@@ -1873,12 +1875,12 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               have h_a34 : mulT a3 a4 = zz := by
                 dsimp only [mulT, RHS_map, a3, a4, zz]
                 erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-                have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+                have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
                 erw [hneg, gtPure_neg_right, vs_neg_neg]; rfl
               have h_a43 : mulT a4 a3 = zz := by
                 dsimp only [mulT, RHS_map, a4, a3, zz]
                 erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-                have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+                have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
                 erw [hneg, gtPure_neg_left, vs_neg_neg]; rfl
               change T0.zero = mulT (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4)))
                                     (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4)))
@@ -1919,8 +1921,8 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               dsimp only [mulT]; rw [gtPure_neg_left, lm_map_neg (RHS_map 1)]
             let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
             let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
+            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
             let b1 := gtPure (A := ESp) (B := ESp) (n := 1) 1 0 rfl f1 (f1, f0)
             let b2 := gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0) f1
             let zx := gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f0, f1) f1
@@ -1937,18 +1939,18 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               exact gtPure_zero_right (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0)
             have h31 : mulT a3 b1 = T1.zero := by
               dsimp only [mulT, RHS_map, a3, b1]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-              erw [gtPure_zero_left (A := ESp) (B := ESp) (n := 1) 2 (Int.negSucc 0) rfl f1, vs_neg_zero]
+              erw [gtPure_zero_left (A := ESp) (B := ESp) (n := 1) 2 (𝒜 0) rfl f1, vs_neg_zero]
             have h32 : mulT a3 b2 = T1.neg xz := by
               dsimp only [mulT, RHS_map, a3, b2, xz]; erw [eRHS_pure, koszulSign_zero_right, T1.one_smul]
-              have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+              have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
               erw [hneg, gtPure_neg_right]; rfl
             have h41 : mulT a4 b1 = zx := by
               dsimp only [mulT, RHS_map, a4, b1, zx]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-              have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+              have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
               erw [hneg, gtPure_neg_left, vs_neg_neg]; rfl
             have h42 : mulT a4 b2 = T1.zero := by
               dsimp only [mulT, RHS_map, a4, b2]; erw [eRHS_pure, koszulSign_zero_right, T1.one_smul]
-              exact gtPure_zero_right (A := ESp) (B := ESp) (n := 1) (Int.negSucc 0) 2 rfl f1
+              exact gtPure_zero_right (A := ESp) (B := ESp) (n := 1) (𝒜 0) 2 rfl f1
             change T1.zero = mulT (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4))) (T1.add b1 b2)
             repeat (first | rw [hmL] | rw [hmR] | rw [hmNL])
             rw [h11, h12, h21, h22, h31, h32, h41, h42, vs_neg_zero]
@@ -1958,58 +1960,58 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
                 vs_neg_add_cancel, T1.zero_add, T1.add_neg_cancel]
         exact congrArg (fun φ => (φ.toFun a).toFun b) hEq
       · -- (0, -1), n = -1
-        have hn : n = Int.negSucc 0 := by omega
+        have hn : n = 𝒜 0 := by omega
         subst hn
-        have hEq : eBialgL 0 (Int.negSucc 0) (Int.negSucc 0) rfl = eBialgR 0 (Int.negSucc 0) (Int.negSucc 0) rfl := by
+        have hEq : eBialgL 0 (𝒜 0) (𝒜 0) rfl = eBialgR 0 (𝒜 0) (𝒜 0) rfl := by
           apply esp0_hom_ext
           · apply espNeg1_hom_ext
-            let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
-            change (eComul (Int.negSucc 0)).toFun f1 = (RHS_map (Int.negSucc 0)).toFun (gtPure 0 (Int.negSucc 0) rfl ((eComul 0).toFun (f1, f0)) ((eComul (Int.negSucc 0)).toFun f1))
+            let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
+            change (eComul (𝒜 0)).toFun f1 = (RHS_map (𝒜 0)).toFun (gtPure 0 (𝒜 0) rfl ((eComul 0).toFun (f1, f0)) ((eComul (𝒜 0)).toFun f1))
             rw [eComul_0_one, eComul_m1_one]
-            erw [gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), (RHS_map (Int.negSucc 0)).map_add]
-            have h1 : (RHS_map (Int.negSucc 0)).toFun (gtPure 0 (Int.negSucc 0) rfl eDelta1Val (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0))) = gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0) := by
+            erw [gtPure_add_right (B := grTensorVecSpace F3 ESp ESp), (RHS_map (𝒜 0)).map_add]
+            have h1 : (RHS_map (𝒜 0)).toFun (gtPure 0 (𝒜 0) rfl eDelta1Val (gtPure (𝒜 0) 0 rfl f1 (f1, f0))) = gtPure (𝒜 0) 0 rfl f1 (f1, f0) := by
               dsimp only [RHS_map, eDelta1Val]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]; rfl
-            have h2 : (RHS_map (Int.negSucc 0)).toFun (gtPure 0 (Int.negSucc 0) rfl eDelta1Val (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1)) = gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1 := by
+            have h2 : (RHS_map (𝒜 0)).toFun (gtPure 0 (𝒜 0) rfl eDelta1Val (gtPure 0 (𝒜 0) rfl (f1, f0) f1)) = gtPure 0 (𝒜 0) rfl (f1, f0) f1 := by
               dsimp only [RHS_map, eDelta1Val]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]; rfl
             rw [h1, h2]; rfl
           · apply espNeg1_hom_ext
-            let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
+            let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
             let T0 := grTensorVecSpace F3 ESp ESp 0
-            change (eComul (Int.negSucc 0)).toFun f0 = (RHS_map (Int.negSucc 0)).toFun (gtPure 0 (Int.negSucc 0) rfl ((eComul 0).toFun (f0, f1)) ((eComul (Int.negSucc 0)).toFun f1))
-            erw [lm_map_zero (eComul (Int.negSucc 0)), eComul_0_z, eComul_m1_one, eDeltaZVal_eq]
-            let mulT (u : T0.Carrier) (v : Tm1.Carrier) : Tm1.Carrier := (RHS_map (Int.negSucc 0)).toFun (gtPure 0 (Int.negSucc 0) rfl u v)
+            change (eComul (𝒜 0)).toFun f0 = (RHS_map (𝒜 0)).toFun (gtPure 0 (𝒜 0) rfl ((eComul 0).toFun (f0, f1)) ((eComul (𝒜 0)).toFun f1))
+            erw [lm_map_zero (eComul (𝒜 0)), eComul_0_z, eComul_m1_one, eDeltaZVal_eq]
+            let mulT (u : T0.Carrier) (v : Tm1.Carrier) : Tm1.Carrier := (RHS_map (𝒜 0)).toFun (gtPure 0 (𝒜 0) rfl u v)
             have hmL : ∀ u1 u2 v, mulT (T0.add u1 u2) v = Tm1.add (mulT u1 v) (mulT u2 v) := fun u1 u2 v => by
-              dsimp only [mulT]; rw [gtPure_add_left, (RHS_map (Int.negSucc 0)).map_add]
+              dsimp only [mulT]; rw [gtPure_add_left, (RHS_map (𝒜 0)).map_add]
             have hmR : ∀ u v1 v2, mulT u (Tm1.add v1 v2) = Tm1.add (mulT u v1) (mulT u v2) := fun u v1 v2 => by
-              dsimp only [mulT]; rw [gtPure_add_right, (RHS_map (Int.negSucc 0)).map_add]
+              dsimp only [mulT]; rw [gtPure_add_right, (RHS_map (𝒜 0)).map_add]
             have hmNL : ∀ u v, mulT (T0.neg u) v = Tm1.neg (mulT u v) := fun u v => by
-              dsimp only [mulT]; rw [gtPure_neg_left, lm_map_neg (RHS_map (Int.negSucc 0))]
+              dsimp only [mulT]; rw [gtPure_neg_left, lm_map_neg (RHS_map (𝒜 0))]
             let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
             let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
-            let b1 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f1, f0)
-            let b2 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) f1
-            let zy := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f0, f1) f1
-            let yz := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f0, f1)
+            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
+            let b1 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f1, f0)
+            let b2 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) f1
+            let zy := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f0, f1) f1
+            let yz := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f0, f1)
             have h11 : mulT a1 b1 = Tm1.zero := by
               dsimp only [mulT, RHS_map, a1, b1]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]
-              exact gtPure_zero_left (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl (f1, f0)
+              exact gtPure_zero_left (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl (f1, f0)
             have h12 : mulT a1 b2 = zy := by
               dsimp only [mulT, RHS_map, a1, b2, zy]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]; rfl
             have h21 : mulT a2 b1 = yz := by
               dsimp only [mulT, RHS_map, a2, b1, yz]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]; rfl
             have h22 : mulT a2 b2 = Tm1.zero := by
               dsimp only [mulT, RHS_map, a2, b2]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]
-              exact gtPure_zero_right (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0)
+              exact gtPure_zero_right (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0)
             have h31 : mulT a3 b1 = Tm1.neg zy := by
               dsimp only [mulT, RHS_map, a3, b1, zy]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]; rfl
             have h32 : mulT a3 b2 = Tm1.zero := by
               dsimp only [mulT, RHS_map, a3, b2]; erw [eRHS_pure, koszulSign_zero_right, Tm1.one_smul]
-              exact gtPure_zero_right (A := ESp) (B := ESp) (n := Int.negSucc 0) 1 (-2) rfl f1
+              exact gtPure_zero_right (A := ESp) (B := ESp) (n := 𝒜 0) 1 (-2) rfl f1
             have h41 : mulT a4 b1 = Tm1.zero := by
               dsimp only [mulT, RHS_map, a4, b1]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-              erw [gtPure_zero_left (A := ESp) (B := ESp) (n := Int.negSucc 0) (-2) 1 rfl f1, vs_neg_zero]
+              erw [gtPure_zero_left (A := ESp) (B := ESp) (n := 𝒜 0) (-2) 1 rfl f1, vs_neg_zero]
             have h42 : mulT a4 b2 = yz := by
               dsimp only [mulT, RHS_map, a4, b2, yz]; erw [eRHS_pure, koszulSign_zero_right, Tm1.one_smul]; rfl
             change Tm1.zero = mulT (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4))) (Tm1.add b1 b2)
@@ -2049,8 +2051,8 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
             let b2 := gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0) f1
             let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
             let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
+            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
             let zx := gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f0, f1) f1
             let xz := gtPure (A := ESp) (B := ESp) (n := 1) 1 0 rfl f1 (f0, f1)
             have h11 : mulT b1 a1 = T1.zero := by
@@ -2060,7 +2062,7 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               dsimp only [mulT, RHS_map, b1, a2, xz]; erw [eRHS_pure, koszulSign_zero_left, T1.one_smul]; rfl
             have h13 : mulT b1 a3 = T1.zero := by
               dsimp only [mulT, RHS_map, b1, a3]; erw [eRHS_pure, koszulSign_zero_left, T1.one_smul]
-              exact gtPure_zero_left (A := ESp) (B := ESp) (n := 1) 2 (Int.negSucc 0) rfl f1
+              exact gtPure_zero_left (A := ESp) (B := ESp) (n := 1) 2 (𝒜 0) rfl f1
             have h14 : mulT b1 a4 = zx := by
               dsimp only [mulT, RHS_map, b1, a4, zx]; erw [eRHS_pure, koszulSign_zero_left, T1.one_smul]; rfl
             have h21 : mulT b2 a1 = zx := by
@@ -2072,7 +2074,7 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               dsimp only [mulT, RHS_map, b2, a3, xz]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]; rfl
             have h24 : mulT b2 a4 = T1.zero := by
               dsimp only [mulT, RHS_map, b2, a4]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-              erw [gtPure_zero_right (A := ESp) (B := ESp) (n := 1) (Int.negSucc 0) 2 rfl f1, vs_neg_zero]
+              erw [gtPure_zero_right (A := ESp) (B := ESp) (n := 1) (𝒜 0) 2 rfl f1, vs_neg_zero]
             change T1.zero = mulT (T1.add b1 b2) (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4)))
             repeat (first | rw [hmL] | rw [hmR] | rw [hmNR])
             rw [h11, h12, h13, h14, h21, h22, h23, h24, vs_neg_zero]
@@ -2115,27 +2117,27 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
       · -- (1, -1), n = 0
         have hn : n = 0 := by omega
         subst hn
-        have hEq : eBialgL 1 (Int.negSucc 0) 0 rfl = eBialgR 1 (Int.negSucc 0) 0 rfl := by
+        have hEq : eBialgL 1 (𝒜 0) 0 rfl = eBialgR 1 (𝒜 0) 0 rfl := by
           apply esp1_hom_ext
           apply espNeg1_hom_ext
           let T0 := grTensorVecSpace F3 ESp ESp 0
           let T1 := grTensorVecSpace F3 ESp ESp 1
-          let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
-          change (eComul 0).toFun (f0, f1) = (RHS_map 0).toFun (gtPure 1 (Int.negSucc 0) rfl ((eComul 1).toFun f1) ((eComul (Int.negSucc 0)).toFun f1))
+          let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
+          change (eComul 0).toFun (f0, f1) = (RHS_map 0).toFun (gtPure 1 (𝒜 0) rfl ((eComul 1).toFun f1) ((eComul (𝒜 0)).toFun f1))
           rw [eComul_0_z, eComul_1_one, eComul_m1_one, eDeltaZVal_eq]
-          let mulT (u : T1.Carrier) (v : Tm1.Carrier) : T0.Carrier := (RHS_map 0).toFun (gtPure 1 (Int.negSucc 0) rfl u v)
+          let mulT (u : T1.Carrier) (v : Tm1.Carrier) : T0.Carrier := (RHS_map 0).toFun (gtPure 1 (𝒜 0) rfl u v)
           have hmL : ∀ u1 u2 v, mulT (T1.add u1 u2) v = T0.add (mulT u1 v) (mulT u2 v) := fun u1 u2 v => by
             dsimp only [mulT]; rw [gtPure_add_left, (RHS_map 0).map_add]
           have hmR : ∀ u v1 v2, mulT u (Tm1.add v1 v2) = T0.add (mulT u v1) (mulT u v2) := fun u v1 v2 => by
             dsimp only [mulT]; rw [gtPure_add_right, (RHS_map 0).map_add]
           let b1 := gtPure (A := ESp) (B := ESp) (n := 1) 1 0 rfl f1 (f1, f0)
           let b2 := gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0) f1
-          let c1 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f1, f0)
-          let c2 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) f1
+          let c1 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f1, f0)
+          let c2 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) f1
           let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
           let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-          let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-          let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
+          let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+          let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
           have h11 : mulT b1 c1 = a1 := by
             dsimp only [mulT, RHS_map, b1, c1, a1]; erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]; rfl
           have h12 : mulT b1 c2 = a3 := by
@@ -2150,62 +2152,62 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
               vs_add_4 T0 (T0.neg a4) a1 a3 a2, T0.add_comm (T0.neg a4) a3, T0.add_comm (T0.add a3 (T0.neg a4))]
         exact congrArg (fun φ => (φ.toFun a).toFun b) hEq
       · -- (-1, 0), n = -1
-        have hn : n = Int.negSucc 0 := by omega
+        have hn : n = 𝒜 0 := by omega
         subst hn
-        have hEq : eBialgL (Int.negSucc 0) 0 (Int.negSucc 0) rfl = eBialgR (Int.negSucc 0) 0 (Int.negSucc 0) rfl := by
+        have hEq : eBialgL (𝒜 0) 0 (𝒜 0) rfl = eBialgR (𝒜 0) 0 (𝒜 0) rfl := by
           apply espNeg1_hom_ext
           apply esp0_hom_ext
-          · let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
-            change (eComul (Int.negSucc 0)).toFun f1 = (RHS_map (Int.negSucc 0)).toFun (gtPure (Int.negSucc 0) 0 rfl ((eComul (Int.negSucc 0)).toFun f1) ((eComul 0).toFun (f1, f0)))
+          · let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
+            change (eComul (𝒜 0)).toFun f1 = (RHS_map (𝒜 0)).toFun (gtPure (𝒜 0) 0 rfl ((eComul (𝒜 0)).toFun f1) ((eComul 0).toFun (f1, f0)))
             rw [eComul_0_one, eComul_m1_one]
-            erw [gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (RHS_map (Int.negSucc 0)).map_add]
-            have h1 : (RHS_map (Int.negSucc 0)).toFun (gtPure (Int.negSucc 0) 0 rfl (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)) eDelta1Val) = gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0) := by
+            erw [gtPure_add_left (A := grTensorVecSpace F3 ESp ESp), (RHS_map (𝒜 0)).map_add]
+            have h1 : (RHS_map (𝒜 0)).toFun (gtPure (𝒜 0) 0 rfl (gtPure (𝒜 0) 0 rfl f1 (f1, f0)) eDelta1Val) = gtPure (𝒜 0) 0 rfl f1 (f1, f0) := by
               dsimp only [RHS_map, eDelta1Val]; erw [eRHS_pure, koszulSign_zero_right, Tm1.one_smul]; rfl
-            have h2 : (RHS_map (Int.negSucc 0)).toFun (gtPure (Int.negSucc 0) 0 rfl (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1) eDelta1Val) = gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1 := by
+            have h2 : (RHS_map (𝒜 0)).toFun (gtPure (𝒜 0) 0 rfl (gtPure 0 (𝒜 0) rfl (f1, f0) f1) eDelta1Val) = gtPure 0 (𝒜 0) rfl (f1, f0) f1 := by
               dsimp only [RHS_map, eDelta1Val]; erw [eRHS_pure, koszulSign_zero_right, Tm1.one_smul]; rfl
             rw [h1, h2]; rfl
-          · let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
+          · let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
             let T0 := grTensorVecSpace F3 ESp ESp 0
-            change (eComul (Int.negSucc 0)).toFun f0 = (RHS_map (Int.negSucc 0)).toFun (gtPure (Int.negSucc 0) 0 rfl ((eComul (Int.negSucc 0)).toFun f1) ((eComul 0).toFun (f0, f1)))
-            erw [lm_map_zero (eComul (Int.negSucc 0)), eComul_0_z, eComul_m1_one, eDeltaZVal_eq]
-            let mulT (u : Tm1.Carrier) (v : T0.Carrier) : Tm1.Carrier := (RHS_map (Int.negSucc 0)).toFun (gtPure (Int.negSucc 0) 0 rfl u v)
+            change (eComul (𝒜 0)).toFun f0 = (RHS_map (𝒜 0)).toFun (gtPure (𝒜 0) 0 rfl ((eComul (𝒜 0)).toFun f1) ((eComul 0).toFun (f0, f1)))
+            erw [lm_map_zero (eComul (𝒜 0)), eComul_0_z, eComul_m1_one, eDeltaZVal_eq]
+            let mulT (u : Tm1.Carrier) (v : T0.Carrier) : Tm1.Carrier := (RHS_map (𝒜 0)).toFun (gtPure (𝒜 0) 0 rfl u v)
             have hmL : ∀ u1 u2 v, mulT (Tm1.add u1 u2) v = Tm1.add (mulT u1 v) (mulT u2 v) := fun u1 u2 v => by
-              dsimp only [mulT]; rw [gtPure_add_left, (RHS_map (Int.negSucc 0)).map_add]
+              dsimp only [mulT]; rw [gtPure_add_left, (RHS_map (𝒜 0)).map_add]
             have hmR : ∀ u v1 v2, mulT u (T0.add v1 v2) = Tm1.add (mulT u v1) (mulT u v2) := fun u v1 v2 => by
-              dsimp only [mulT]; rw [gtPure_add_right, (RHS_map (Int.negSucc 0)).map_add]
+              dsimp only [mulT]; rw [gtPure_add_right, (RHS_map (𝒜 0)).map_add]
             have hmNR : ∀ u v, mulT u (T0.neg v) = Tm1.neg (mulT u v) := fun u v => by
-              dsimp only [mulT]; rw [gtPure_neg_right, lm_map_neg (RHS_map (Int.negSucc 0))]
-            let c1 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f1, f0)
-            let c2 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) f1
+              dsimp only [mulT]; rw [gtPure_neg_right, lm_map_neg (RHS_map (𝒜 0))]
+            let c1 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f1, f0)
+            let c2 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) f1
             let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
             let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
-            let zy := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f0, f1) f1
-            let yz := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f0, f1)
+            let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+            let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
+            let zy := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f0, f1) f1
+            let yz := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f0, f1)
             have h11 : mulT c1 a1 = Tm1.zero := by
               dsimp only [mulT, RHS_map, c1, a1]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]
-              exact gtPure_zero_left (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl (f1, f0)
+              exact gtPure_zero_left (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl (f1, f0)
             have h12 : mulT c1 a2 = yz := by
               dsimp only [mulT, RHS_map, c1, a2, yz]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]; rfl
             have h13 : mulT c1 a3 = Tm1.neg zy := by
               dsimp only [mulT, RHS_map, c1, a3, zy]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]
-              have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+              have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
               erw [hneg, gtPure_neg_left]; rfl
             have h14 : mulT c1 a4 = Tm1.zero := by
               dsimp only [mulT, RHS_map, c1, a4]; erw [eRHS_pure, koszulSign_zero_left, Tm1.one_smul]
-              exact gtPure_zero_left (A := ESp) (B := ESp) (n := Int.negSucc 0) (-2) 1 rfl f1
+              exact gtPure_zero_left (A := ESp) (B := ESp) (n := 𝒜 0) (-2) 1 rfl f1
             have h21 : mulT c2 a1 = zy := by
               dsimp only [mulT, RHS_map, c2, a1, zy]; erw [eRHS_pure, koszulSign_zero_right, Tm1.one_smul]; rfl
             have h22 : mulT c2 a2 = Tm1.zero := by
               dsimp only [mulT, RHS_map, c2, a2]; erw [eRHS_pure, koszulSign_zero_right, Tm1.one_smul]
-              exact gtPure_zero_right (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0)
+              exact gtPure_zero_right (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0)
             have h23 : mulT c2 a3 = Tm1.zero := by
               dsimp only [mulT, RHS_map, c2, a3]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-              erw [gtPure_zero_right (A := ESp) (B := ESp) (n := Int.negSucc 0) 1 (-2) rfl f1, vs_neg_zero]
+              erw [gtPure_zero_right (A := ESp) (B := ESp) (n := 𝒜 0) 1 (-2) rfl f1, vs_neg_zero]
             have h24 : mulT c2 a4 = yz := by
               dsimp only [mulT, RHS_map, c2, a4, yz]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]
-              have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+              have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
               erw [hneg, gtPure_neg_right, vs_neg_neg]; rfl
             change Tm1.zero = mulT (Tm1.add c1 c2) (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4)))
             repeat (first | rw [hmL] | rw [hmR] | rw [hmNR])
@@ -2217,30 +2219,30 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
       · -- (-1, 1), n = 0
         have hn : n = 0 := by omega
         subst hn
-        have hEq : eBialgL (Int.negSucc 0) 1 0 rfl = eBialgR (Int.negSucc 0) 1 0 rfl := by
+        have hEq : eBialgL (𝒜 0) 1 0 rfl = eBialgR (𝒜 0) 1 0 rfl := by
           apply espNeg1_hom_ext
           apply esp1_hom_ext
           let T0 := grTensorVecSpace F3 ESp ESp 0
           let T1 := grTensorVecSpace F3 ESp ESp 1
-          let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
-          change (eComul 0).toFun ((ESp 0).neg (f0, f1)) = (RHS_map 0).toFun (gtPure (Int.negSucc 0) 1 rfl ((eComul (Int.negSucc 0)).toFun f1) ((eComul 1).toFun f1))
+          let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
+          change (eComul 0).toFun ((ESp 0).neg (f0, f1)) = (RHS_map 0).toFun (gtPure (𝒜 0) 1 rfl ((eComul (𝒜 0)).toFun f1) ((eComul 1).toFun f1))
           erw [lm_map_neg (eComul 0), eComul_0_z, eComul_m1_one, eComul_1_one, eDeltaZVal_eq]
-          let mulT (u : Tm1.Carrier) (v : T1.Carrier) : T0.Carrier := (RHS_map 0).toFun (gtPure (Int.negSucc 0) 1 rfl u v)
+          let mulT (u : Tm1.Carrier) (v : T1.Carrier) : T0.Carrier := (RHS_map 0).toFun (gtPure (𝒜 0) 1 rfl u v)
           have hmL : ∀ u1 u2 v, mulT (Tm1.add u1 u2) v = T0.add (mulT u1 v) (mulT u2 v) := fun u1 u2 v => by
             dsimp only [mulT]; rw [gtPure_add_left, (RHS_map 0).map_add]
           have hmR : ∀ u v1 v2, mulT u (T1.add v1 v2) = T0.add (mulT u v1) (mulT u v2) := fun u v1 v2 => by
             dsimp only [mulT]; rw [gtPure_add_right, (RHS_map 0).map_add]
-          let c1 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f1, f0)
-          let c2 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) f1
+          let c1 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f1, f0)
+          let c2 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) f1
           let b1 := gtPure (A := ESp) (B := ESp) (n := 1) 1 0 rfl f1 (f1, f0)
           let b2 := gtPure (A := ESp) (B := ESp) (n := 1) 0 1 rfl (f1, f0) f1
           let a1 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f0, f1) (f1, f0)
           let a2 := gtPure (A := ESp) (B := ESp) (n := 0) 0 0 rfl (f1, f0) (f0, f1)
-          let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (Int.negSucc 0) rfl f1 f1
-          let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (Int.negSucc 0) 1 rfl f1 f1
+          let a3 := gtPure (A := ESp) (B := ESp) (n := 0) 1 (𝒜 0) rfl f1 f1
+          let a4 := gtPure (A := ESp) (B := ESp) (n := 0) (𝒜 0) 1 rfl f1 f1
           have h11 : mulT c1 b1 = T0.neg a1 := by
             dsimp only [mulT, RHS_map, c1, b1, a1]; erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]
-            have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+            have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
             erw [hneg, gtPure_neg_left]; rfl
           have h12 : mulT c1 b2 = a4 := by
             dsimp only [mulT, RHS_map, c1, b2, a4]; erw [eRHS_pure, koszulSign_zero_left, T0.one_smul]; rfl
@@ -2248,7 +2250,7 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
             dsimp only [mulT, RHS_map, c2, b1, a3]; erw [eRHS_pure]; rw [koszulSign_odd (by decide), vs_neg_one_smul]; rfl
           have h22 : mulT c2 b2 = T0.neg a2 := by
             dsimp only [mulT, RHS_map, c2, b2, a2]; erw [eRHS_pure, koszulSign_zero_right, T0.one_smul]
-            have hneg : (eMul 0).toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
+            have hneg : (eMul 0).toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (ESp 0).neg (f0, f1) := rfl
             erw [hneg, gtPure_neg_right]; rfl
           change T0.neg (T0.add (T0.add a1 a2) (T0.add a3 (T0.neg a4))) = mulT (Tm1.add c1 c2) (T1.add b1 b2)
           repeat (first | rw [hmL] | rw [hmR])
@@ -2262,21 +2264,21 @@ private lemma eHopf_comul_mul_basis (n i j : Int) (hij : i + j = n)
       · -- (-1, -1), n = -2
         have hn : n = -2 := by omega
         subst hn
-        have hEq : eBialgL (Int.negSucc 0) (Int.negSucc 0) (-2) rfl = eBialgR (Int.negSucc 0) (Int.negSucc 0) (-2) rfl := by
+        have hEq : eBialgL (𝒜 0) (𝒜 0) (-2) rfl = eBialgR (𝒜 0) (𝒜 0) (-2) rfl := by
           apply espNeg1_hom_ext
           apply espNeg1_hom_ext
           let Tm2 := grTensorVecSpace F3 ESp ESp (-2)
-          let Tm1 := grTensorVecSpace F3 ESp ESp (Int.negSucc 0)
-          change Tm2.zero = (RHS_map (-2)).toFun (gtPure (Int.negSucc 0) (Int.negSucc 0) rfl ((eComul (Int.negSucc 0)).toFun f1) ((eComul (Int.negSucc 0)).toFun f1))
+          let Tm1 := grTensorVecSpace F3 ESp ESp (𝒜 0)
+          change Tm2.zero = (RHS_map (-2)).toFun (gtPure (𝒜 0) (𝒜 0) rfl ((eComul (𝒜 0)).toFun f1) ((eComul (𝒜 0)).toFun f1))
           rw [eComul_m1_one]
-          let mulT (u v : Tm1.Carrier) : Tm2.Carrier := (RHS_map (-2)).toFun (gtPure (Int.negSucc 0) (Int.negSucc 0) rfl u v)
+          let mulT (u v : Tm1.Carrier) : Tm2.Carrier := (RHS_map (-2)).toFun (gtPure (𝒜 0) (𝒜 0) rfl u v)
           have hmL : ∀ u1 u2 v, mulT (Tm1.add u1 u2) v = Tm2.add (mulT u1 v) (mulT u2 v) := fun u1 u2 v => by
             dsimp only [mulT]; rw [gtPure_add_left, (RHS_map (-2)).map_add]
           have hmR : ∀ u v1 v2, mulT u (Tm1.add v1 v2) = Tm2.add (mulT u v1) (mulT u v2) := fun u v1 v2 => by
             dsimp only [mulT]; rw [gtPure_add_right, (RHS_map (-2)).map_add]
-          let c1 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) (Int.negSucc 0) 0 rfl f1 (f1, f0)
-          let c2 := gtPure (A := ESp) (B := ESp) (n := Int.negSucc 0) 0 (Int.negSucc 0) rfl (f1, f0) f1
-          let yy := gtPure (A := ESp) (B := ESp) (n := -2) (Int.negSucc 0) (Int.negSucc 0) rfl f1 f1
+          let c1 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) (𝒜 0) 0 rfl f1 (f1, f0)
+          let c2 := gtPure (A := ESp) (B := ESp) (n := 𝒜 0) 0 (𝒜 0) rfl (f1, f0) f1
+          let yy := gtPure (A := ESp) (B := ESp) (n := -2) (𝒜 0) (𝒜 0) rfl f1 f1
           have h11 : mulT c1 c1 = Tm2.zero := by
             dsimp only [mulT, RHS_map, c1]; erw [eRHS_pure, koszulSign_zero_left, Tm2.one_smul]
             exact gtPure_zero_left (A := ESp) (B := ESp) (n := -2) (-2) 0 rfl (f1, f0)
@@ -2302,7 +2304,7 @@ private lemma eHopf_antipode_left (n : Int) :
     compLM (eMul n) (compLM (gtMap eAntipode (fun m => idLM F3 (ESp m)) n) (eComul n)) =
     compLM (eUnit n) (eCounit n) := by
   match n with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     apply esp0_hom_ext
     · change (eMul 0).toFun ((gtMap eAntipode (fun m => idLM F3 (ESp m)) 0).toFun ((eComul 0).toFun (f1, f0))) = (f1, f0)
       rw [eComul_0_one]; rfl
@@ -2311,10 +2313,10 @@ private lemma eHopf_antipode_left (n : Int) :
       rw [eComul_0_z, eDeltaZVal_eq, g.map_add, g.map_add, g.map_add, lm_map_neg g]
       have h1 : g.toFun (gtPure 0 0 rfl (f0, f1) (f1, f0)) = (f0, f1) := rfl
       have h2 : g.toFun (gtPure 0 0 rfl (f1, f0) (f0, f1)) = (f0, f1) := rfl
-      have h3 : g.toFun (gtPure 1 (Int.negSucc 0) rfl f1 f1) = (f0, f2) := rfl
-      have h4 : g.toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (f0, f1) := rfl
+      have h3 : g.toFun (gtPure 1 (𝒜 0) rfl f1 f1) = (f0, f2) := rfl
+      have h4 : g.toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (f0, f1) := rfl
       rw [h1, h2, h3, h4]; rfl
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     apply esp1_hom_ext
     let g := compLM (eMul 1) (gtMap eAntipode (fun m => idLM F3 (ESp m)) 1)
     change g.toFun ((eComul 1).toFun f1) = f0
@@ -2322,22 +2324,22 @@ private lemma eHopf_antipode_left (n : Int) :
     have h1 : g.toFun (gtPure 1 0 rfl f1 (f1, f0)) = f2 := rfl
     have h2 : g.toFun (gtPure 0 1 rfl (f1, f0) f1) = f1 := rfl
     rw [h1, h2]; rfl
-  | Int.negSucc 0 =>
+  | 𝒜 0 =>
     apply espNeg1_hom_ext
-    let g := compLM (eMul (Int.negSucc 0)) (gtMap eAntipode (fun m => idLM F3 (ESp m)) (Int.negSucc 0))
-    change g.toFun ((eComul (Int.negSucc 0)).toFun f1) = f0
+    let g := compLM (eMul (𝒜 0)) (gtMap eAntipode (fun m => idLM F3 (ESp m)) (𝒜 0))
+    change g.toFun ((eComul (𝒜 0)).toFun f1) = f0
     rw [eComul_m1_one, g.map_add]
-    have h1 : g.toFun (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)) = f2 := rfl
-    have h2 : g.toFun (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1) = f1 := rfl
+    have h1 : g.toFun (gtPure (𝒜 0) 0 rfl f1 (f1, f0)) = f2 := rfl
+    have h2 : g.toFun (gtPure 0 (𝒜 0) rfl (f1, f0) f1) = f1 := rfl
     rw [h1, h2]; rfl
-  | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-  | Int.negSucc (_ + 1) => apply lm_ext; intro x; cases x; rfl
+  | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+  | 𝒜 (_ + 1) => apply lm_ext; intro x; cases x; rfl
 
 private lemma eHopf_antipode_right (n : Int) :
     compLM (eMul n) (compLM (gtMap (fun m => idLM F3 (ESp m)) eAntipode n) (eComul n)) =
     compLM (eUnit n) (eCounit n) := by
   match n with
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     apply esp0_hom_ext
     · change (eMul 0).toFun ((gtMap (fun m => idLM F3 (ESp m)) eAntipode 0).toFun ((eComul 0).toFun (f1, f0))) = (f1, f0)
       rw [eComul_0_one]; rfl
@@ -2346,10 +2348,10 @@ private lemma eHopf_antipode_right (n : Int) :
       rw [eComul_0_z, eDeltaZVal_eq, g.map_add, g.map_add, g.map_add, lm_map_neg g]
       have h1 : g.toFun (gtPure 0 0 rfl (f0, f1) (f1, f0)) = (f0, f1) := rfl
       have h2 : g.toFun (gtPure 0 0 rfl (f1, f0) (f0, f1)) = (f0, f1) := rfl
-      have h3 : g.toFun (gtPure 1 (Int.negSucc 0) rfl f1 f1) = (f0, f2) := rfl
-      have h4 : g.toFun (gtPure (Int.negSucc 0) 1 rfl f1 f1) = (f0, f1) := rfl
+      have h3 : g.toFun (gtPure 1 (𝒜 0) rfl f1 f1) = (f0, f2) := rfl
+      have h4 : g.toFun (gtPure (𝒜 0) 1 rfl f1 f1) = (f0, f1) := rfl
       rw [h1, h2, h3, h4]; rfl
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     apply esp1_hom_ext
     let g := compLM (eMul 1) (gtMap (fun m => idLM F3 (ESp m)) eAntipode 1)
     change g.toFun ((eComul 1).toFun f1) = f0
@@ -2357,16 +2359,16 @@ private lemma eHopf_antipode_right (n : Int) :
     have h1 : g.toFun (gtPure 1 0 rfl f1 (f1, f0)) = f1 := rfl
     have h2 : g.toFun (gtPure 0 1 rfl (f1, f0) f1) = f2 := rfl
     rw [h1, h2]; rfl
-  | Int.negSucc 0 =>
+  | 𝒜 0 =>
     apply espNeg1_hom_ext
-    let g := compLM (eMul (Int.negSucc 0)) (gtMap (fun m => idLM F3 (ESp m)) eAntipode (Int.negSucc 0))
-    change g.toFun ((eComul (Int.negSucc 0)).toFun f1) = f0
+    let g := compLM (eMul (𝒜 0)) (gtMap (fun m => idLM F3 (ESp m)) eAntipode (𝒜 0))
+    change g.toFun ((eComul (𝒜 0)).toFun f1) = f0
     rw [eComul_m1_one, g.map_add]
-    have h1 : g.toFun (gtPure (Int.negSucc 0) 0 rfl f1 (f1, f0)) = f1 := rfl
-    have h2 : g.toFun (gtPure 0 (Int.negSucc 0) rfl (f1, f0) f1) = f2 := rfl
+    have h1 : g.toFun (gtPure (𝒜 0) 0 rfl f1 (f1, f0)) = f1 := rfl
+    have h2 : g.toFun (gtPure 0 (𝒜 0) rfl (f1, f0) f1) = f2 := rfl
     rw [h1, h2]; rfl
-  | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-  | Int.negSucc (_ + 1) => apply lm_ext; intro x; cases x; rfl
+  | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+  | 𝒜 (_ + 1) => apply lm_ext; intro x; cases x; rfl
 
 private def eHopf : GradedHopfAlgebra F3 ESp where
   m := eMul
@@ -2394,16 +2396,16 @@ private def eHopf : GradedHopfAlgebra F3 ESp where
       · subst hn
         rw [eCounit_ne_zero hi, f3_zero_mul]
         match i, j with
-        | Int.ofNat 0, _ => exact False.elim (hi rfl)
-        | Int.ofNat 1, Int.negSucc 0 => rfl
-        | Int.negSucc 0, Int.ofNat 1 => rfl
-        | Int.ofNat 1, Int.ofNat _ => rfl
-        | Int.ofNat 1, Int.negSucc (_ + 1) => rfl
-        | Int.ofNat (_ + 2), _ => rfl
-        | Int.negSucc 0, Int.ofNat 0 => rfl
-        | Int.negSucc 0, Int.ofNat (_ + 2) => rfl
-        | Int.negSucc 0, Int.negSucc _ => rfl
-        | Int.negSucc (_ + 1), _ => rfl
+        | 𝒝 0, _ => exact False.elim (hi rfl)
+        | 𝒝 1, 𝒜 0 => rfl
+        | 𝒜 0, 𝒝 1 => rfl
+        | 𝒝 1, 𝒝 _ => rfl
+        | 𝒝 1, 𝒜 (_ + 1) => rfl
+        | 𝒝 (_ + 2), _ => rfl
+        | 𝒜 0, 𝒝 0 => rfl
+        | 𝒜 0, 𝒝 (_ + 2) => rfl
+        | 𝒜 0, 𝒜 _ => rfl
+        | 𝒜 (_ + 1), _ => rfl
       · rw [eCounit_ne_zero hn, eCounit_ne_zero hi, f3_zero_mul]
   counit_one := rfl
   antipode_left := eHopf_antipode_left
@@ -2414,41 +2416,41 @@ private def eReadXY : LinearMap F3 (grTensorVecSpace F3 ESp ESp 0) (kVec F3) :=
   grTensorLift
     (fun i j _ =>
       match i, j with
-      | Int.ofNat 1, Int.negSucc 0 => fun a b => F3.mul a b
+      | 𝒝 1, 𝒜 0 => fun a b => F3.mul a b
       | _, _ => fun _ _ => f0)
     (fun i j _ a1 a2 b => by
       match i, j with
-      | Int.ofNat 1, Int.negSucc 0 => exact f3_right_distrib a1 a2 b
-      | Int.ofNat 0, _ => rfl
-      | Int.ofNat 1, Int.ofNat _ => rfl
-      | Int.ofNat 1, Int.negSucc (_ + 1) => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 1, 𝒜 0 => exact f3_right_distrib a1 a2 b
+      | 𝒝 0, _ => rfl
+      | 𝒝 1, 𝒝 _ => rfl
+      | 𝒝 1, 𝒜 (_ + 1) => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ a b1 b2 => by
       match i, j with
-      | Int.ofNat 1, Int.negSucc 0 => exact F3.left_distrib a b1 b2
-      | Int.ofNat 0, _ => rfl
-      | Int.ofNat 1, Int.ofNat _ => rfl
-      | Int.ofNat 1, Int.negSucc (_ + 1) => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 1, 𝒜 0 => exact F3.left_distrib a b1 b2
+      | 𝒝 0, _ => rfl
+      | 𝒝 1, 𝒝 _ => rfl
+      | 𝒝 1, 𝒜 (_ + 1) => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 1, Int.negSucc 0 => exact F3.mul_assoc r a b
-      | Int.ofNat 0, _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact (f3_mul_zero r).symm)
+      | 𝒝 1, 𝒜 0 => exact F3.mul_assoc r a b
+      | 𝒝 0, _ => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 _ => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact (f3_mul_zero r).symm)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 1, Int.negSucc 0 =>
+      | 𝒝 1, 𝒜 0 =>
         exact f3_mul_smul_r r a b
-      | Int.ofNat 0, _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat _ => exact (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc (_ + 1) => exact (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact (f3_mul_zero r).symm)
+      | 𝒝 0, _ => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 _ => exact (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 (_ + 1) => exact (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact (f3_mul_zero r).symm)
 
 lemma ext_counterexample_witness :
     ∃ H : GradedHopfAlgebra f3Field extCounterexampleSpace,
@@ -2479,7 +2481,7 @@ lemma ext_counterexample_witness :
             (∀ a, H0.S.toFun a = (H.S 0).toFun a) := by
   refine ⟨eHopf, ?_, ?_, ?_⟩
   · intro hnn
-    have h1 := hnn (Int.negSucc 0) (by decide) f1
+    have h1 := hnn (𝒜 0) (by decide) f1
     exact F3.one_ne_zero h1
   · intro hnp
     have h1 := hnp 1 (by omega) f1
@@ -2498,7 +2500,7 @@ lemma ext_counterexample_witness :
       rw [eDeltaZVal_eq]
       rw [π0.map_add, π0.map_add, π0.map_add, lm_map_neg π0,
           hπ 0 0 rfl (f0, f1) (f1, f0), hπ 0 0 rfl (f1, f0) (f0, f1),
-          hπ 1 (Int.negSucc 0) rfl f1 f1, hπ (Int.negSucc 0) 1 rfl f1 f1]
+          hπ 1 (𝒜 0) rfl f1 f1, hπ (𝒜 0) 1 rfl f1 f1]
       rw [dif_pos rfl, dif_pos rfl, dif_pos rfl, dif_pos rfl,
           dif_neg (by decide), dif_neg (by decide),
           vs_neg_zero, vs_add_zero, vs_add_zero]
@@ -2606,110 +2608,110 @@ private def pMul0 : LinearMap F3 (grTensorVecSpace F3 PSp PSp 0) (PSp 0) :=
   grTensorLift
     (fun i j _ =>
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 => pPairMul
+      | 𝒝 0, 𝒝 0 => pPairMul
       | _, _ => fun _ _ => (f0, f0))
     (fun i j _ a1 a2 b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 => exact pPairMul_add_l a1 a2 b
-      | Int.ofNat 0, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat (_ + 1), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 0, 𝒝 0 => exact pPairMul_add_l a1 a2 b
+      | 𝒝 0, 𝒝 (_ + 1) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 (_ + 1), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ a b1 b2 => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 => exact pPairMul_add_r a b1 b2
-      | Int.ofNat 0, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat (_ + 1), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 0, 𝒝 0 => exact pPairMul_add_r a b1 b2
+      | 𝒝 0, 𝒝 (_ + 1) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 (_ + 1), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 => exact pPairMul_smul_l r a b
-      | Int.ofNat 0, Int.ofNat (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 0 => exact pPairMul_smul_l r a b
+      | 𝒝 0, 𝒝 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 0 => exact pPairMul_smul_r r a b
-      | Int.ofNat 0, Int.ofNat (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 0 => exact pPairMul_smul_r r a b
+      | 𝒝 0, 𝒝 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 (_ + 1), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
 
 private def pMul1 : LinearMap F3 (grTensorVecSpace F3 PSp PSp 1) (PSp 1) :=
   grTensorLift
     (fun i j _ =>
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => pPairMul
-      | Int.ofNat 1, Int.ofNat 0 => pPairMul
+      | 𝒝 0, 𝒝 1 => pPairMul
+      | 𝒝 1, 𝒝 0 => pPairMul
       | _, _ => fun _ _ => (f0, f0))
     (fun i j _ a1 a2 b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact pPairMul_add_l a1 a2 b
-      | Int.ofNat 1, Int.ofNat 0 => exact pPairMul_add_l a1 a2 b
-      | Int.ofNat 0, Int.ofNat 0 => rfl
-      | Int.ofNat 0, Int.ofNat (_ + 2) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat 1, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 1, Int.negSucc _ => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 0, 𝒝 1 => exact pPairMul_add_l a1 a2 b
+      | 𝒝 1, 𝒝 0 => exact pPairMul_add_l a1 a2 b
+      | 𝒝 0, 𝒝 0 => rfl
+      | 𝒝 0, 𝒝 (_ + 2) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 1, 𝒝 (_ + 1) => rfl
+      | 𝒝 1, 𝒜 _ => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ a b1 b2 => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact pPairMul_add_r a b1 b2
-      | Int.ofNat 1, Int.ofNat 0 => exact pPairMul_add_r a b1 b2
-      | Int.ofNat 0, Int.ofNat 0 => rfl
-      | Int.ofNat 0, Int.ofNat (_ + 2) => rfl
-      | Int.ofNat 0, Int.negSucc _ => rfl
-      | Int.ofNat 1, Int.ofNat (_ + 1) => rfl
-      | Int.ofNat 1, Int.negSucc _ => rfl
-      | Int.ofNat (_ + 2), _ => rfl
-      | Int.negSucc _, _ => rfl)
+      | 𝒝 0, 𝒝 1 => exact pPairMul_add_r a b1 b2
+      | 𝒝 1, 𝒝 0 => exact pPairMul_add_r a b1 b2
+      | 𝒝 0, 𝒝 0 => rfl
+      | 𝒝 0, 𝒝 (_ + 2) => rfl
+      | 𝒝 0, 𝒜 _ => rfl
+      | 𝒝 1, 𝒝 (_ + 1) => rfl
+      | 𝒝 1, 𝒜 _ => rfl
+      | 𝒝 (_ + 2), _ => rfl
+      | 𝒜 _, _ => rfl)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact pPairMul_smul_l r a b
-      | Int.ofNat 1, Int.ofNat 0 => exact pPairMul_smul_l r a b
-      | Int.ofNat 0, Int.ofNat 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.ofNat (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 1 => exact pPairMul_smul_l r a b
+      | 𝒝 1, 𝒝 0 => exact pPairMul_smul_l r a b
+      | 𝒝 0, 𝒝 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒝 (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
     (fun i j _ r a b => by
       match i, j with
-      | Int.ofNat 0, Int.ofNat 1 => exact pPairMul_smul_r r a b
-      | Int.ofNat 1, Int.ofNat 0 => exact pPairMul_smul_r r a b
-      | Int.ofNat 0, Int.ofNat 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.ofNat (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 0, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.ofNat (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat 1, Int.negSucc _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.ofNat (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
-      | Int.negSucc _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
+      | 𝒝 0, 𝒝 1 => exact pPairMul_smul_r r a b
+      | 𝒝 1, 𝒝 0 => exact pPairMul_smul_r r a b
+      | 𝒝 0, 𝒝 0 => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒝 (_ + 2) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 0, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒝 (_ + 1) => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 1, 𝒜 _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒝 (_ + 2), _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm
+      | 𝒜 _, _ => exact Prod.ext (f3_mul_zero r).symm (f3_mul_zero r).symm)
 
 private def pMul : ∀ n, LinearMap F3 (grTensorVecSpace F3 PSp PSp n) (PSp n)
-  | Int.ofNat 0 => pMul0
-  | Int.ofNat 1 => pMul1
+  | 𝒝 0 => pMul0
+  | 𝒝 1 => pMul1
   | _ => zeroLM F3 _ _
 
 private def pUnit : ∀ n, LinearMap F3 (kGrVec F3 n) (PSp n)
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     { toFun := fun c => (c, f0)
       map_add := fun _ _ => rfl
       map_smul := fun r _ => Prod.ext rfl (f3_mul_zero r).symm }
   | _ => zeroLM F3 _ _
 
 private def pComul : ∀ n, LinearMap F3 (PSp n) (grTensorVecSpace F3 PSp PSp n)
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     let T := grTensorVecSpace F3 PSp PSp 0
     let e1 := gtPure (A := PSp) (B := PSp) (n := 0) 0 0 rfl (f1, f0) (f1, f0)
     let e2 := gtPure (A := PSp) (B := PSp) (n := 0) 0 0 rfl (f0, f1) (f0, f1)
     { toFun := fun p => T.add (T.smul p.1 e1) (T.smul p.2 e2)
       map_add := fun p q => vs_lin_comb_add T p.1 q.1 p.2 q.2 e1 e2
       map_smul := fun r p => vs_lin_comb_smul T r p.1 p.2 e1 e2 }
-  | Int.ofNat 1 =>
+  | 𝒝 1 =>
     let T := grTensorVecSpace F3 PSp PSp 1
     let dx := T.add (gtPure (A := PSp) (B := PSp) (n := 1) 1 0 rfl (f1, f0) (f1, f0))
                     (gtPure (A := PSp) (B := PSp) (n := 1) 0 1 rfl (f1, f0) (f1, f0))
@@ -2721,15 +2723,15 @@ private def pComul : ∀ n, LinearMap F3 (PSp n) (grTensorVecSpace F3 PSp PSp n)
   | _ => zeroLM F3 _ _
 
 private def pCounit : ∀ n, LinearMap F3 (PSp n) (kGrVec F3 n)
-  | Int.ofNat 0 =>
+  | 𝒝 0 =>
     { toFun := fun p => F3.add p.1 p.2
       map_add := fun p q => f3_add4_swap p.1 q.1 p.2 q.2
       map_smul := fun r p => (F3.left_distrib r p.1 p.2).symm }
   | _ => zeroLM F3 _ _
 
 private def pAntipode : ∀ n, LinearMap F3 (PSp n) (PSp n)
-  | Int.ofNat 0 => idLM F3 (PSp 0)
-  | Int.ofNat 1 =>
+  | 𝒝 0 => idLM F3 (PSp 0)
+  | 𝒝 1 =>
     { toFun := fun p => (F3.neg p.1, F3.neg p.2)
       map_add := fun p q => Prod.ext (f3_neg_add p.1 q.1) (f3_neg_add p.2 q.2)
       map_smul := fun r p => Prod.ext (f3_neg_mul_right r p.1).symm (f3_neg_mul_right r p.2).symm }
@@ -2738,10 +2740,10 @@ private def pAntipode : ∀ n, LinearMap F3 (PSp n) (PSp n)
 private lemma psp_other_zero {n : Int} (h0 : n ≠ 0) (h1 : n ≠ 1) (x : (PSp n).Carrier) :
     x = (PSp n).zero := by
   match n with
-  | Int.ofNat 0 => exact False.elim (h0 rfl)
-  | Int.ofNat 1 => exact False.elim (h1 rfl)
-  | Int.ofNat (_ + 2) => cases x; rfl
-  | Int.negSucc _ => cases x; rfl
+  | 𝒝 0 => exact False.elim (h0 rfl)
+  | 𝒝 1 => exact False.elim (h1 rfl)
+  | 𝒝 (_ + 2) => cases x; rfl
+  | 𝒜 _ => cases x; rfl
 
 private lemma psp0_hom_ext {U : VecSpace F3} {f g : LinearMap F3 (PSp 0) U}
     (h1 : f.toFun (f1, f0) = g.toFun (f1, f0))
@@ -2830,9 +2832,9 @@ private lemma pRHS_pure {n i j p q r s : Int} (hij : i + j = n) (hpq : p + q = i
 private lemma pCounit_ne_zero {k : Int} (hk : k ≠ 0) (v : (PSp k).Carrier) :
     kGrEval F3 k ((pCounit k).toFun v) = f0 := by
   match k with
-  | Int.ofNat 0 => exact False.elim (hk rfl)
-  | Int.ofNat (_ + 1) => rfl
-  | Int.negSucc _ => rfl
+  | 𝒝 0 => exact False.elim (hk rfl)
+  | 𝒝 (_ + 1) => rfl
+  | 𝒜 _ => rfl
 
 private def pHopf : GradedHopfAlgebra F3 PSp where
   m := pMul
@@ -2845,10 +2847,10 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
     intro k l hkl i j hij a b c
     subst hij
     match n with
-    | Int.ofNat 0 =>
-      by_cases hi : i = Int.ofNat 0 ∨ i = Int.ofNat 1
-      · by_cases hj : j = Int.ofNat 0 ∨ j = Int.ofNat 1
-        · by_cases hl : l = Int.ofNat 0 ∨ l = Int.ofNat 1
+    | 𝒝 0 =>
+      by_cases hi : i = 𝒝 0 ∨ i = 𝒝 1
+      · by_cases hj : j = 𝒝 0 ∨ j = 𝒝 1
+        · by_cases hl : l = 𝒝 0 ∨ l = 𝒝 1
           · rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;> rcases hl with rfl | rfl <;>
               (try (exfalso; exact absurd hkl (by decide)))
             exact psp_pair_mul_assoc a b c
@@ -2858,10 +2860,10 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
           rw [hb, gtPure_zero_right, gtPure_zero_left, lm_map_zero, lm_map_zero]
       · have ha := psp_other_zero (fun h => hi (Or.inl h)) (fun h => hi (Or.inr h)) a
         rw [ha, gtPure_zero_left, gtPure_zero_left, lm_map_zero, lm_map_zero]
-    | Int.ofNat 1 =>
-      by_cases hi : i = Int.ofNat 0 ∨ i = Int.ofNat 1
-      · by_cases hj : j = Int.ofNat 0 ∨ j = Int.ofNat 1
-        · by_cases hl : l = Int.ofNat 0 ∨ l = Int.ofNat 1
+    | 𝒝 1 =>
+      by_cases hi : i = 𝒝 0 ∨ i = 𝒝 1
+      · by_cases hj : j = 𝒝 0 ∨ j = 𝒝 1
+        · by_cases hl : l = 𝒝 0 ∨ l = 𝒝 1
           · rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;> rcases hl with rfl | rfl <;>
               (try (exfalso; exact absurd hkl (by decide))) <;>
               exact psp_pair_mul_assoc a b c
@@ -2871,65 +2873,65 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
           rw [hb, gtPure_zero_right, gtPure_zero_left, lm_map_zero, lm_map_zero]
       · have ha := psp_other_zero (fun h => hi (Or.inl h)) (fun h => hi (Or.inr h)) a
         rw [ha, gtPure_zero_left, gtPure_zero_left, lm_map_zero, lm_map_zero]
-    | Int.ofNat (_ + 2) => rfl
-    | Int.negSucc _ => rfl
+    | 𝒝 (_ + 2) => rfl
+    | 𝒜 _ => rfl
   one_mul := fun n => by
     apply grTensor_hom_ext
     intro i j hij c a
     match i with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       have hj : j = n := by change 0 + j = n at hij; omega
       subst hj
-      change (pMul j).toFun (gtPure 0 j (Int.zero_add j) ((pUnit 0).toFun c) a) =
-        (gtLUnit F3 PSp j).toFun (gtPure (A := kGrVec F3) (B := PSp) 0 j (Int.zero_add j) c a)
+      change (pMul j).toFun (gtPure 0 j (𝒞 j) ((pUnit 0).toFun c) a) =
+        (gtLUnit F3 PSp j).toFun (gtPure (A := kGrVec F3) (B := PSp) 0 j (𝒞 j) c a)
       erw [gtLUnit_zero]
       match j with
-      | Int.ofNat 0 => exact pPairMul_one_l c a
-      | Int.ofNat 1 => exact pPairMul_one_l c a
-      | Int.ofNat (_ + 2) => rfl
-      | Int.negSucc _ => rfl
-    | Int.ofNat (k + 1) =>
-      change (pMul n).toFun (gtPure (Int.ofNat (k + 1)) j hij (PSp (Int.ofNat (k + 1))).zero a) =
-        (gtLUnit F3 PSp n).toFun (gtPure (A := kGrVec F3) (B := PSp) (Int.ofNat (k + 1)) j hij c a)
+      | 𝒝 0 => exact pPairMul_one_l c a
+      | 𝒝 1 => exact pPairMul_one_l c a
+      | 𝒝 (_ + 2) => rfl
+      | 𝒜 _ => rfl
+    | 𝒝 (k + 1) =>
+      change (pMul n).toFun (gtPure (𝒝 (k + 1)) j hij (PSp (𝒝 (k + 1))).zero a) =
+        (gtLUnit F3 PSp n).toFun (gtPure (A := kGrVec F3) (B := PSp) (𝒝 (k + 1)) j hij c a)
       have hne : j ≠ n := by change ((k + 1 : Nat) : Int) + j = n at hij; omega
       rw [gtPure_zero_left, lm_map_zero,
-          gtLUnit_ne (A := PSp) (i := Int.ofNat (k + 1)) (j := j) (n := n) hij hne c a]
-    | Int.negSucc k =>
-      change (pMul n).toFun (gtPure (Int.negSucc k) j hij (PSp (Int.negSucc k)).zero a) =
-        (gtLUnit F3 PSp n).toFun (gtPure (A := kGrVec F3) (B := PSp) (Int.negSucc k) j hij c a)
+          gtLUnit_ne (A := PSp) (i := 𝒝 (k + 1)) (j := j) (n := n) hij hne c a]
+    | 𝒜 k =>
+      change (pMul n).toFun (gtPure (𝒜 k) j hij (PSp (𝒜 k)).zero a) =
+        (gtLUnit F3 PSp n).toFun (gtPure (A := kGrVec F3) (B := PSp) (𝒜 k) j hij c a)
       have hne : j ≠ n := by change (-((k + 1 : Nat) : Int)) + j = n at hij; omega
       rw [gtPure_zero_left, lm_map_zero,
-          gtLUnit_ne (A := PSp) (i := Int.negSucc k) (j := j) (n := n) hij hne c a]
+          gtLUnit_ne (A := PSp) (i := 𝒜 k) (j := j) (n := n) hij hne c a]
   mul_one := fun n => by
     apply grTensor_hom_ext
     intro i j hij a c
     match j with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       have hi : i = n := by change i + 0 = n at hij; omega
       subst hi
-      change (pMul i).toFun (gtPure i 0 (Int.add_zero i) a ((pUnit 0).toFun c)) =
-        (gtRUnit F3 PSp i).toFun (gtPure (A := PSp) (B := kGrVec F3) i 0 (Int.add_zero i) a c)
+      change (pMul i).toFun (gtPure i 0 (𝒠 i) a ((pUnit 0).toFun c)) =
+        (gtRUnit F3 PSp i).toFun (gtPure (A := PSp) (B := kGrVec F3) i 0 (𝒠 i) a c)
       erw [gtRUnit_zero]
       match i with
-      | Int.ofNat 0 => exact pPairMul_one_r a c
-      | Int.ofNat 1 => exact pPairMul_one_r a c
-      | Int.ofNat (_ + 2) => rfl
-      | Int.negSucc _ => rfl
-    | Int.ofNat (k + 1) =>
-      change (pMul n).toFun (gtPure i (Int.ofNat (k + 1)) hij a (PSp (Int.ofNat (k + 1))).zero) =
-        (gtRUnit F3 PSp n).toFun (gtPure (A := PSp) (B := kGrVec F3) i (Int.ofNat (k + 1)) hij a c)
+      | 𝒝 0 => exact pPairMul_one_r a c
+      | 𝒝 1 => exact pPairMul_one_r a c
+      | 𝒝 (_ + 2) => rfl
+      | 𝒜 _ => rfl
+    | 𝒝 (k + 1) =>
+      change (pMul n).toFun (gtPure i (𝒝 (k + 1)) hij a (PSp (𝒝 (k + 1))).zero) =
+        (gtRUnit F3 PSp n).toFun (gtPure (A := PSp) (B := kGrVec F3) i (𝒝 (k + 1)) hij a c)
       have hne : i ≠ n := by change i + ((k + 1 : Nat) : Int) = n at hij; omega
       rw [gtPure_zero_right, lm_map_zero,
-          gtRUnit_ne (A := PSp) (i := i) (j := Int.ofNat (k + 1)) (n := n) hij hne a c]
-    | Int.negSucc k =>
-      change (pMul n).toFun (gtPure i (Int.negSucc k) hij a (PSp (Int.negSucc k)).zero) =
-        (gtRUnit F3 PSp n).toFun (gtPure (A := PSp) (B := kGrVec F3) i (Int.negSucc k) hij a c)
+          gtRUnit_ne (A := PSp) (i := i) (j := 𝒝 (k + 1)) (n := n) hij hne a c]
+    | 𝒜 k =>
+      change (pMul n).toFun (gtPure i (𝒜 k) hij a (PSp (𝒜 k)).zero) =
+        (gtRUnit F3 PSp n).toFun (gtPure (A := PSp) (B := kGrVec F3) i (𝒜 k) hij a c)
       have hne : i ≠ n := by change i + (-((k + 1 : Nat) : Int)) = n at hij; omega
       rw [gtPure_zero_right, lm_map_zero,
-          gtRUnit_ne (A := PSp) (i := i) (j := Int.negSucc k) (n := n) hij hne a c]
+          gtRUnit_ne (A := PSp) (i := i) (j := 𝒜 k) (n := n) hij hne a c]
   coassoc := fun n => by
     match n with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       apply psp0_hom_ext
       · change (gtAssoc PSp PSp PSp 0).toFun ((gtMap pComul (fun m => idLM F3 (PSp m)) 0).toFun ((pComul 0).toFun (f1, f0))) =
           (gtMap (fun m => idLM F3 (PSp m)) pComul 0).toFun ((pComul 0).toFun (f1, f0))
@@ -2943,7 +2945,7 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
         change (gtAssoc PSp PSp PSp 0).toFun (gtPure 0 0 rfl ((pComul 0).toFun (f0, f1)) (f0, f1)) =
           gtPure 0 0 rfl (f0, f1) ((pComul 0).toFun (f0, f1))
         rw [pComul_0_g]; rfl
-    | Int.ofNat 1 =>
+    | 𝒝 1 =>
       let T := grTensorVecSpace F3 PSp (grTensorVecSpace F3 PSp PSp) 1
       apply psp1_hom_ext
       · change (gtAssoc PSp PSp PSp 1).toFun ((gtMap pComul (fun m => idLM F3 (PSp m)) 1).toFun ((pComul 1).toFun (f1, f0))) =
@@ -2978,11 +2980,11 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
              gtPure_add_right (B := grTensorVecSpace F3 PSp PSp),
              T.add_assoc]
         rfl
-    | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-    | Int.negSucc _ => apply lm_ext; intro x; cases x; rfl
+    | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+    | 𝒜 _ => apply lm_ext; intro x; cases x; rfl
   counit_left := fun n => by
     match n with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       apply psp0_hom_ext
       · change (gtLUnit F3 PSp 0).toFun ((gtMap pCounit (fun m => idLM F3 (PSp m)) 0).toFun ((pComul 0).toFun (f1, f0))) = (f1, f0)
         rw [pComul_0_one]
@@ -2992,7 +2994,7 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
         rw [pComul_0_g]
         change (gtLUnit F3 PSp 0).toFun (gtPure (A := kGrVec F3) (B := PSp) 0 0 rfl f1 (f0, f1)) = (f0, f1)
         erw [gtLUnit_zero]; rfl
-    | Int.ofNat 1 =>
+    | 𝒝 1 =>
       let g := compLM (gtLUnit F3 PSp 1) (gtMap pCounit (fun m => idLM F3 (PSp m)) 1)
       apply psp1_hom_ext
       · change g.toFun ((pComul 1).toFun (f1, f0)) = (f1, f0)
@@ -3013,11 +3015,11 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
           change (gtLUnit F3 PSp 1).toFun (gtPure (A := kGrVec F3) (B := PSp) 0 1 rfl f1 (f0, f1)) = (f0, f1)
           erw [gtLUnit_zero]; rfl
         rw [h1, h2]; rfl
-    | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-    | Int.negSucc _ => apply lm_ext; intro x; cases x; rfl
+    | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+    | 𝒜 _ => apply lm_ext; intro x; cases x; rfl
   counit_right := fun n => by
     match n with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       apply psp0_hom_ext
       · change (gtRUnit F3 PSp 0).toFun ((gtMap (fun m => idLM F3 (PSp m)) pCounit 0).toFun ((pComul 0).toFun (f1, f0))) = (f1, f0)
         rw [pComul_0_one]
@@ -3027,7 +3029,7 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
         rw [pComul_0_g]
         change (gtRUnit F3 PSp 0).toFun (gtPure (A := PSp) (B := kGrVec F3) 0 0 rfl (f0, f1) f1) = (f0, f1)
         erw [gtRUnit_zero]; rfl
-    | Int.ofNat 1 =>
+    | 𝒝 1 =>
       let g := compLM (gtRUnit F3 PSp 1) (gtMap (fun m => idLM F3 (PSp m)) pCounit 1)
       apply psp1_hom_ext
       · change g.toFun ((pComul 1).toFun (f1, f0)) = (f1, f0)
@@ -3048,8 +3050,8 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
           change (gtRUnit F3 PSp 1).toFun (gtPure (A := PSp) (B := kGrVec F3) 0 1 rfl (f0, f1) PUnit.unit) = (f0, f0)
           exact gtRUnit_ne (A := PSp) (i := 0) (j := 1) (n := 1) rfl (by decide) (f0, f1) PUnit.unit
         rw [h1, h2]; rfl
-    | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-    | Int.negSucc _ => apply lm_ext; intro x; cases x; rfl
+    | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+    | 𝒜 _ => apply lm_ext; intro x; cases x; rfl
   bialgebra_mul := fun n => by
     apply grTensor_hom_ext
     intro i j hij a b
@@ -3279,7 +3281,7 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
           · exact Or.inl h1
           · exact Or.inr ⟨hi, h1⟩
         rcases hx_or with rfl | ⟨h0, h1⟩
-        · have hj1 : j = Int.negSucc 0 := by omega
+        · have hj1 : j = 𝒜 0 := by omega
           subst hj1
           cases y
           rw [pCounit_ne_zero (k := 1) (by decide), f3_zero_mul]; rfl
@@ -3289,13 +3291,13 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
   counit_one := rfl
   antipode_left := fun n => by
     match n with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       apply psp0_hom_ext
       · change (pMul 0).toFun ((gtMap pAntipode (fun m => idLM F3 (PSp m)) 0).toFun ((pComul 0).toFun (f1, f0))) = (f1, f0)
         rw [pComul_0_one]; rfl
       · change (pMul 0).toFun ((gtMap pAntipode (fun m => idLM F3 (PSp m)) 0).toFun ((pComul 0).toFun (f0, f1))) = (f1, f0)
         rw [pComul_0_g]; rfl
-    | Int.ofNat 1 =>
+    | 𝒝 1 =>
       let g := compLM (pMul 1) (gtMap pAntipode (fun m => idLM F3 (PSp m)) 1)
       apply psp1_hom_ext
       · change g.toFun ((pComul 1).toFun (f1, f0)) = (f0, f0)
@@ -3308,17 +3310,17 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
         have h1 : g.toFun (gtPure 1 0 rfl (f0, f1) (f0, f1)) = (f2, f0) := rfl
         have h2 : g.toFun (gtPure 0 1 rfl (f0, f1) (f0, f1)) = (f1, f0) := rfl
         rw [h1, h2]; rfl
-    | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-    | Int.negSucc _ => apply lm_ext; intro x; cases x; rfl
+    | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+    | 𝒜 _ => apply lm_ext; intro x; cases x; rfl
   antipode_right := fun n => by
     match n with
-    | Int.ofNat 0 =>
+    | 𝒝 0 =>
       apply psp0_hom_ext
       · change (pMul 0).toFun ((gtMap (fun m => idLM F3 (PSp m)) pAntipode 0).toFun ((pComul 0).toFun (f1, f0))) = (f1, f0)
         rw [pComul_0_one]; rfl
       · change (pMul 0).toFun ((gtMap (fun m => idLM F3 (PSp m)) pAntipode 0).toFun ((pComul 0).toFun (f0, f1))) = (f1, f0)
         rw [pComul_0_g]; rfl
-    | Int.ofNat 1 =>
+    | 𝒝 1 =>
       let g := compLM (pMul 1) (gtMap (fun m => idLM F3 (PSp m)) pAntipode 1)
       apply psp1_hom_ext
       · change g.toFun ((pComul 1).toFun (f1, f0)) = (f0, f0)
@@ -3331,8 +3333,8 @@ private def pHopf : GradedHopfAlgebra F3 PSp where
         have h1 : g.toFun (gtPure 1 0 rfl (f0, f1) (f0, f1)) = (f1, f0) := rfl
         have h2 : g.toFun (gtPure 0 1 rfl (f0, f1) (f0, f1)) = (f2, f0) := rfl
         rw [h1, h2]; rfl
-    | Int.ofNat (_ + 2) => apply lm_ext; intro x; cases x; rfl
-    | Int.negSucc _ => apply lm_ext; intro x; cases x; rfl
+    | 𝒝 (_ + 2) => apply lm_ext; intro x; cases x; rfl
+    | 𝒜 _ => apply lm_ext; intro x; cases x; rfl
 
 lemma pos_witness_theorem :
     ∃ H : GradedHopfAlgebra f3Field posWitnessSpace,
@@ -3344,8 +3346,8 @@ lemma pos_witness_theorem :
   refine ⟨pHopf, ?_, ?_, (f0, f1), ?_, rfl⟩
   · intro n hn x
     match n with
-    | Int.ofNat k => exfalso; exact absurd hn (by change ¬((k : Int) < 0); omega)
-    | Int.negSucc _ => cases x; rfl
+    | 𝒝 k => exfalso; exact absurd hn (by change ¬((k : Int) < 0); omega)
+    | 𝒜 _ => cases x; rfl
   · refine ⟨(f1, f0), ?_⟩
     intro h
     have h1 := congrArg Prod.fst h

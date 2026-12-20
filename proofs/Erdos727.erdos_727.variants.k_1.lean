@@ -1,5 +1,8 @@
 import FormalConjectures.ErdosProblems.«727»
 
+private lemma cp {x y : ℕ} (i j : ℕ) (hx : x.Prime) (hy : y.Prime) (h : x ≠ y) :
+    (x ^ i).Coprime (y ^ j) := Nat.Coprime.pow i j ((Nat.coprime_primes hx hy).2 h)
+
 private lemma carry (n M d : ℕ) (h1 : 2 * (M * d) + M ≤ 2 * n) (h2 : n < M * (d + 1)) :
     M ≤ 2 * (n % M) := by
   have hd : n / M = d := Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
@@ -63,7 +66,7 @@ theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
       exact carry n (b ^ 2) 0 (by nlinarith) (by nlinarith))
     refine ⟨n, by omega, ?_⟩
     rw [show (n + 1) ^ 2 = a ^ 2 * b ^ 2 by rw [hn]; ring]
-    exact (Nat.Coprime.pow 2 2 ((Nat.coprime_primes ha hb).2 (by omega))).mul_dvd_of_dvd_of_dvd hP hQ
+    exact (cp 2 2 ha hb (by omega)).mul_dvd_of_dvd_of_dvd hP hQ
   · let n := 4 * (a * b) - 1
     have hn : n + 1 = 4 * (a * b) := by omega
     have hno : ∀ k, a * b - 1 ≠ 2 ^ k := fun k hk => by
@@ -71,18 +74,18 @@ theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
       have m3 (i : ℕ) : 16 ^ i % 3 = 1 := by rw [Nat.pow_mod]; norm_num
       have m5 (i : ℕ) : 16 ^ i % 5 = 1 := by rw [Nat.pow_mod]; norm_num
       have e16 (i : ℕ) : 2 ^ (4 * i) = 16 ^ i := by rw [pow_mul]; norm_num
-      have sp (r : ℕ) (hr : r.Prime) (hr1 : r < a) (hr2 : r < b) (hd : r ∣ a * b) : False := by
-        rcases hr.dvd_mul.1 hd with h | h
+      have sp (r : ℕ) (hr : r.Prime) (hr1 : r < a) (hr2 : r < b) (hd : a * b % r = 0) : False := by
+        rcases hr.dvd_mul.1 (Nat.dvd_of_mod_eq_zero hd) with h | h
         · have := (Nat.prime_dvd_prime_iff_eq hr ha).1 h; omega
         · have := (Nat.prime_dvd_prime_iff_eq hr hb).1 h; omega
       obtain ⟨i, rfl | rfl | rfl | rfl⟩ :
           ∃ i, k = 4 * i ∨ k = 4 * i + 1 ∨ k = 4 * i + 2 ∨ k = 4 * i + 3 := ⟨k / 4, by omega⟩
       · rw [e16, show (16 : ℕ) ^ i = 4 ^ i * 4 ^ i by rw [← mul_pow]; norm_num] at h
         rcases le_or_gt i (N + 2) with hij | hij
-        · have hY := Nat.pow_le_pow_right (by norm_num : 0 < 4) hij
+        · have hY := Nat.pow_le_pow_right four_pos hij
           have := Nat.mul_le_mul (show 4 ^ i + 1 ≤ a by omega) (show 4 ^ i + 2 ≤ b by omega)
           generalize 4 ^ i = Y at *; nlinarith
-        · have hY := Nat.pow_le_pow_right (by norm_num : 0 < 4) hij
+        · have hY := Nat.pow_le_pow_right four_pos hij
           rw [pow_succ] at hY
           have h2 : 8 * a ≤ 22 * 4 ^ (N + 2) := by omega
           have A := Nat.mul_le_mul h2 h2
@@ -90,19 +93,19 @@ theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
           have C := Nat.mul_le_mul hY hY
           generalize 4 ^ i = Y at *; generalize 4 ^ (N + 2) = X at *; nlinarith
       · rw [show 2 ^ (4 * i + 1) = 2 * 16 ^ i by rw [pow_succ, e16]; ring] at h
-        have := m3 i; exact sp 3 Nat.prime_three (by omega) (by omega) (by rw [h]; exact Nat.dvd_of_mod_eq_zero (by omega))
+        have := m3 i; exact sp 3 Nat.prime_three (by omega) (by omega) (by rw [h]; omega)
       · rw [show 2 ^ (4 * i + 2) = 4 * 16 ^ i by rw [pow_add, e16]; ring] at h
-        have := m5 i; exact sp 5 Nat.prime_five (by omega) (by omega) (by rw [h]; exact Nat.dvd_of_mod_eq_zero (by omega))
+        have := m5 i; exact sp 5 Nat.prime_five (by omega) (by omega) (by rw [h]; omega)
       · rw [show 2 ^ (4 * i + 3) = 8 * 16 ^ i by rw [pow_add, e16]; ring] at h
-        have := m3 i; exact sp 3 Nat.prime_three (by omega) (by omega) (by rw [h]; exact Nat.dvd_of_mod_eq_zero (by omega))
+        have := m3 i; exact sp 3 Nat.prime_three (by omega) (by omega) (by rw [h]; omega)
     let w := a * b - 1; let x := Nat.log 2 w; let w' := w - 2 ^ x; let y := Nat.log 2 w'
     have hx1 : 2 ^ x ≤ w := Nat.pow_log_le_self 2 (by omega)
-    have hx2 : w < 2 ^ (x + 1) := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) w
+    have hx2 : w < 2 ^ (x + 1) := Nat.lt_pow_succ_log_self one_lt_two w
     have hw'0 : w' ≠ 0 := fun h0 => hno x (by omega)
     have hy1 : 2 ^ y ≤ w' := Nat.pow_log_le_self 2 hw'0
-    have hy2 : w' < 2 ^ (y + 1) := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) w'
+    have hy2 : w' < 2 ^ (y + 1) := Nat.lt_pow_succ_log_self one_lt_two w'
     have hyx : y < x := by_contra fun hc => by
-      have := Nat.pow_le_pow_right (by norm_num : 0 < 2) (not_lt.1 hc)
+      have := Nat.pow_le_pow_right two_pos (not_lt.1 hc)
       rw [pow_succ] at hx2; omega
     have hP := two_carry a n ha ⟨4 * b, by rw [hn]; ring⟩ (by
       have := Nat.mul_le_mul_left a (show 11 * a + 1 ≤ 8 * b by omega)
@@ -118,13 +121,8 @@ theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
       have eb1 : 2 ^ (y + 1) = 2 * 2 ^ y := by ring
       have eb3 : 2 ^ (y + 3) = 8 * 2 ^ y := by ring
       have ea3 : 2 ^ (x + 3) = 8 * 2 ^ x := by ring
-      have hc4 : ({1, 2, y + 3, x + 3} : Finset ℕ).card = 4 := by
-        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair]
-        · omega
-        · simp only [Finset.mem_insert, Finset.mem_singleton]; omega
-        · simp only [Finset.mem_insert, Finset.mem_singleton]; omega
       have h := val_ge 2 n Nat.prime_two {1, 2, y + 3, x + 3} fun i hi => by
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+        simp at hi
         rcases hi with rfl | rfl | rfl | rfl
         · exact ⟨le_rfl, carry n (2 ^ 1) (2 * 2 ^ x + 2 * w' + 1) (by omega) (by omega)⟩
         · exact ⟨by norm_num, carry n (2 ^ 2) (2 ^ x + w') (by omega) (by omega)⟩
@@ -134,10 +132,10 @@ theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
           exact carry n (2 ^ (y + 3)) (2 ^ (x - y - 1)) (by rw [e2, eb3]; omega)
             (by rw [mul_add, mul_one, e2, eb3]; omega)
         · exact ⟨by omega, carry n (2 ^ (x + 3)) 0 (by rw [ea3]; omega) (by rw [ea3]; omega)⟩
-      rwa [hc4] at h
+      rwa [Finset.card_insert_of_notMem (by simp), Finset.card_insert_of_notMem (by simp),
+        Finset.card_pair (by omega)] at h
     refine ⟨n, by omega, ?_⟩
     rw [show (n + 1) ^ 2 = 2 ^ 4 * (a ^ 2 * b ^ 2) by rw [hn]; ring]
-    exact (Nat.Coprime.mul_right
-      (Nat.Coprime.pow 4 2 ((Nat.coprime_primes Nat.prime_two ha).2 (by omega)))
-      (Nat.Coprime.pow 4 2 ((Nat.coprime_primes Nat.prime_two hb).2 (by omega)))).mul_dvd_of_dvd_of_dvd hT
-      ((Nat.Coprime.pow 2 2 ((Nat.coprime_primes ha hb).2 (by omega))).mul_dvd_of_dvd_of_dvd hP hQ)
+    exact ((cp 4 2 Nat.prime_two ha (by omega)).mul_right
+      (cp 4 2 Nat.prime_two hb (by omega))).mul_dvd_of_dvd_of_dvd hT
+      ((cp 2 2 ha hb (by omega)).mul_dvd_of_dvd_of_dvd hP hQ)

@@ -1,5249 +1,5110 @@
 import OMAStatements.S_mo_198895
-import Mathlib.Data.Nat.Sqrt
-import Mathlib.Data.Finset.Sort
-import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Tactic
+import Mathlib
 
-namespace OMA.S_mo_198895.Proof
-
-open Filter OMA.S_mo_198895
+namespace OMA.S_mo_198895
+open Filter
 open scoped Asymptotics BigOperators
 
-/-! ### 1. Execution & Code-Block Helpers -/
+-- Structured RAM compiler
 
-def Runs (prog : List Instruction) (k : ℕ) (v : ℕ → Vector) (target : Vector)
-    (t : ℕ) (s₁ s₂ : State) : Prop :=
-  (step prog k v target)^[t] s₁ = s₂
+inductive RamOp where
+  | natConst (dst value : ℕ)
+  | natAdd (dst x y : ℕ)
+  | natSub (dst x y : ℕ)
+  | natLoad (dst addr : ℕ)
+  | natStore (addr src : ℕ)
+  | realAdd (dst x y : ℕ)
+  | realSub (dst x y : ℕ)
+  | realLoad (dst addr : ℕ)
+  | realStore (addr src : ℕ)
+  | readPoint (dst index : ℕ) (axis : Fin 3)
+  | readTarget (dst : ℕ) (axis : Fin 3)
+  | output (slot src : ℕ)
 
-lemma Runs.refl {prog k v target s} : Runs prog k v target 0 s s := rfl
+def RamOp.instruction : RamOp → Instruction
+  | .natConst d v => .natConst d v
+  | .natAdd d x y => .natAdd d x y
+  | .natSub d x y => .natSub d x y
+  | .natLoad d a => .natLoad d a
+  | .natStore a x => .natStore a x
+  | .realAdd d x y => .realAdd d x y
+  | .realSub d x y => .realSub d x y
+  | .realLoad d a => .realLoad d a
+  | .realStore a x => .realStore a x
+  | .readPoint d i c => .readPoint d i c
+  | .readTarget d c => .readTarget d c
+  | .output i x => .output i x
 
-lemma Runs.trans {prog k v target t₁ t₂ s₁ s₂ s₃}
-    (h₁ : Runs prog k v target t₁ s₁ s₂)
-    (h₂ : Runs prog k v target t₂ s₂ s₃) :
-    Runs prog k v target (t₁ + t₂) s₁ s₃ := by
-  unfold Runs at *
-  rw [Nat.add_comm, Function.iterate_add_apply, h₁, h₂]
+def State.atPC (s : State) (pc : ℕ) : State := {s with pc := pc}
 
-noncomputable def execIns (k : ℕ) (v : ℕ → Vector) (target : Vector)
-    (ins : Instruction) (s : State) : State :=
-  match ins with
-  | .natConst d a => s.putNat d a
-  | .natAdd d a b => s.putNat d (s.natReg a + s.natReg b)
-  | .natSub d a b => s.putNat d (s.natReg a - s.natReg b)
-  | .natLoad d a => s.putNat d (s.natReg (s.natReg a))
-  | .natStore a b => s.putNat (s.natReg a) (s.natReg b)
-  | .realAdd d a b => s.putReal d (s.realReg a + s.realReg b)
-  | .realSub d a b => s.putReal d (s.realReg a - s.realReg b)
-  | .realLoad d a => s.putReal d (s.realReg (s.natReg a))
-  | .realStore a b => s.putReal (s.natReg a) (s.realReg b)
-  | .readPoint d i c => s.putReal d (if s.natReg i < k then v (s.natReg i) c else 0)
-  | .readTarget d c => s.putReal d (target c)
-  | .output a b =>
-    { s with pc := s.pc + 1, result := Function.update s.result (s.natReg a) (s.natReg b) }
-  | .jump j => { s with pc := j }
-  | .ifNatLE a b j l => { s with pc := if s.natReg a ≤ s.natReg b then j else l }
-  | .ifRealLE a b j l => { s with pc := if s.realReg a ≤ s.realReg b then j else l }
-  | .accept => s
-  | .reject => s
+@[simp] theorem State.atPC_atPC (s : State) (a b : ℕ) : (s.atPC a).atPC b = s.atPC b := rfl
 
-lemma step_of_getElem? {prog k v target s ins}
-    (h : prog[s.pc]? = some ins) :
-    step prog k v target s = execIns k v target ins s := by
-  unfold step execIns
-  rw [h]
-  cases ins <;> rfl
+/-- The scalar effect of an instruction, with the program counter held fixed. -/
+noncomputable def RamOp.eval (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) :
+    RamOp → State
+  | .natConst d a => {s with natReg := Function.update s.natReg d a}
+  | .natAdd d a b => {s with natReg := Function.update s.natReg d (s.natReg a + s.natReg b)}
+  | .natSub d a b => {s with natReg := Function.update s.natReg d (s.natReg a - s.natReg b)}
+  | .natLoad d a => {s with natReg := Function.update s.natReg d (s.natReg (s.natReg a))}
+  | .natStore a b => {s with natReg := Function.update s.natReg (s.natReg a) (s.natReg b)}
+  | .realAdd d a b => {s with realReg := Function.update s.realReg d (s.realReg a + s.realReg b)}
+  | .realSub d a b => {s with realReg := Function.update s.realReg d (s.realReg a - s.realReg b)}
+  | .realLoad d a => {s with realReg := Function.update s.realReg d (s.realReg (s.natReg a))}
+  | .realStore a b => {s with realReg := Function.update s.realReg (s.natReg a) (s.realReg b)}
+  | .readPoint d i c =>
+    {s with realReg := Function.update s.realReg d (if s.natReg i < k then v (s.natReg i) c else 0)}
+  | .readTarget d c => {s with realReg := Function.update s.realReg d (target c)}
+  | .output a b => {s with result := Function.update s.result (s.natReg a) (s.natReg b)}
 
-lemma Runs.step_ins {prog k v target s ins}
-    (h : prog[s.pc]? = some ins) :
-    Runs prog k v target 1 s (execIns k v target ins s) := by
-  unfold Runs
-  simpa using step_of_getElem? h
+inductive RamTest where
+  | natLE (x y : ℕ)
+  | realLE (x y : ℕ)
 
-lemma Runs.exists_trans {prog k v target s₁ s₂} {P : State → Prop} {B₁ B₂ : ℕ}
-    (h₁ : ∃ t₁ ≤ B₁, Runs prog k v target t₁ s₁ s₂)
-    (h₂ : ∃ t₂ ≤ B₂, ∃ s₃, Runs prog k v target t₂ s₂ s₃ ∧ P s₃) :
-    ∃ t ≤ B₁ + B₂, ∃ s₃, Runs prog k v target t s₁ s₃ ∧ P s₃ := by
-  rcases h₁ with ⟨t₁, ht₁, hr₁⟩
-  rcases h₂ with ⟨t₂, ht₂, s₃, hr₂, hp⟩
-  exact ⟨t₁ + t₂, Nat.add_le_add ht₁ ht₂, s₃, hr₁.trans hr₂, hp⟩
+def RamTest.holds (s : State) : RamTest → Prop
+  | .natLE x y => s.natReg x ≤ s.natReg y
+  | .realLE x y => s.realReg x ≤ s.realReg y
 
-@[simp] lemma putNat_pc (s : State) (d a : ℕ) : (s.putNat d a).pc = s.pc + 1 := rfl
-@[simp] lemma putNat_natReg_self (s : State) (d a : ℕ) : (s.putNat d a).natReg d = a := by
-  simp [State.putNat]
-@[simp] lemma putNat_natReg_ne (s : State) {d r : ℕ} (a : ℕ) (h : r ≠ d) :
-    (s.putNat d a).natReg r = s.natReg r := by
-  simp [State.putNat, h]
-@[simp] lemma putNat_realReg (s : State) (d a : ℕ) : (s.putNat d a).realReg = s.realReg := rfl
-@[simp] lemma putNat_result (s : State) (d a : ℕ) : (s.putNat d a).result = s.result := rfl
+def RamTest.instruction (yes no : ℕ) : RamTest → Instruction
+  | .natLE x y => .ifNatLE x y yes no
+  | .realLE x y => .ifRealLE x y yes no
 
-@[simp] lemma putReal_pc (s : State) (d : ℕ) (a : ℝ) : (s.putReal d a).pc = s.pc + 1 := rfl
-@[simp] lemma putReal_realReg_self (s : State) (d : ℕ) (a : ℝ) : (s.putReal d a).realReg d = a := by
-  simp [State.putReal]
-@[simp] lemma putReal_realReg_ne (s : State) {d r : ℕ} (a : ℝ) (h : r ≠ d) :
-    (s.putReal d a).realReg r = s.realReg r := by
-  simp [State.putReal, h]
-@[simp] lemma putReal_natReg (s : State) (d : ℕ) (a : ℝ) : (s.putReal d a).natReg = s.natReg := rfl
-@[simp] lemma putReal_result (s : State) (d : ℕ) (a : ℝ) : (s.putReal d a).result = s.result := rfl
+inductive RamCode where
+  | skip
+  | op (i : RamOp)
+  | seq (first second : RamCode)
+  | branch (test : RamTest) (yes no : RamCode)
+  | loop (test : RamTest) (body : RamCode)
 
-def CodeAt (prog : List Instruction) (base : ℕ) (blk : List Instruction) : Prop :=
-  ∀ i < blk.length, prog[base + i]? = blk[i]?
+def RamCode.ops : List RamOp → RamCode
+  | [] => .skip
+  | i :: rest => .seq (.op i) (RamCode.ops rest)
 
-lemma codeAt_self (blk : List Instruction) : CodeAt blk 0 blk := by
-  intro i _; simp
+def RamCode.tests (body : RamCode) : List RamTest → RamCode
+  | [] => body
+  | b :: rest => .branch b (RamCode.tests body rest) .skip
 
-lemma codeAt_append_left {a b blk : List Instruction} {base : ℕ}
-    (h : CodeAt a base blk) (hb : base + blk.length ≤ a.length) :
-    CodeAt (a ++ b) base blk := by
+def RamCode.size : RamCode → ℕ
+  | .skip => 0
+  | .op _ => 1
+  | .seq a b => a.size + b.size
+  | .branch _ a b => (1 + a.size + 1) + b.size
+  | .loop _ a => 1 + a.size + 1
+
+/-- Emit absolute jump targets. Each block starts at the supplied address and falls through. -/
+def RamCode.compile (pc : ℕ) : RamCode → List Instruction
+  | .skip => []
+  | .op i => [i.instruction]
+  | .seq a b => a.compile pc ++ b.compile (pc + a.size)
+  | .branch b a d =>
+    let q := pc + 1
+    let r := q + a.size + 1
+    b.instruction q r :: (a.compile q ++ [.jump (r + d.size)] ++ d.compile r)
+  | .loop b a =>
+    let q := pc + 1
+    b.instruction q (q + a.size + 1) :: (a.compile q ++ [.jump pc])
+
+@[simp] theorem RamCode.compile_length (pc : ℕ) (c : RamCode) :
+    (c.compile pc).length = c.size := by
+  induction c generalizing pc <;> simp [RamCode.compile, RamCode.size, *] <;> omega
+
+inductive RamExec (k : ℕ) (v : ℕ → Vector) (target : Vector) :
+    RamCode → State → ℕ → State → Prop where
+  | skip (s : State) : RamExec k v target .skip s 0 s
+  | op (i : RamOp) (s : State) : RamExec k v target (.op i) s 1 (i.eval k v target s)
+  | seq {a b s t u m n} :
+    RamExec k v target a s m t → RamExec k v target b t n u →
+    RamExec k v target (.seq a b) s (m + n) u
+  | yes {b a d s t n} :
+    b.holds s → RamExec k v target a s n t →
+    RamExec k v target (.branch b a d) s (1 + n + 1) t
+  | no {b a d s t n} :
+    ¬ b.holds s → RamExec k v target d s n t →
+    RamExec k v target (.branch b a d) s (1 + n) t
+  | done {b a s} : ¬ b.holds s → RamExec k v target (.loop b a) s 1 s
+  | again {b a s t u m n} :
+    b.holds s → RamExec k v target a s m t → RamExec k v target (.loop b a) t n u →
+    RamExec k v target (.loop b a) s (1 + m + 1 + n) u
+
+noncomputable def RamOp.evalList (k : ℕ) (v : ℕ → Vector) (target : Vector)
+    (s : State) : List RamOp → State
+  | [] => s
+  | i :: rest => RamOp.evalList k v target (i.eval k v target s) rest
+
+theorem RamExec.ops (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) (ops : List RamOp) :
+    RamExec k v target (RamCode.ops ops) s ops.length (RamOp.evalList k v target s ops) := by
+  induction ops generalizing s with
+  | nil => exact .skip s
+  | cons i rest ih =>
+    simpa [RamCode.ops, RamOp.evalList, Nat.add_comm] using
+      RamExec.seq (.op i s) (ih (i.eval k v target s))
+
+theorem RamExec.tests_pass {k v target body s t u} (run : RamExec k v target body s t u)
+    (tests : List RamTest) (all : ∀ b ∈ tests, RamTest.holds s b) :
+    ∃ cost, RamExec k v target (RamCode.tests body tests) s cost u := by
+  induction tests with
+  | nil => exact ⟨t, run⟩
+  | cons b rest ih =>
+    obtain ⟨cost, hc⟩ := ih (fun b' hb' => all b' (List.mem_cons_of_mem _ hb'))
+    exact ⟨_, RamExec.yes (all b (by simp)) hc⟩
+
+theorem RamExec.tests_fail (k : ℕ) (v : ℕ → Vector) (target : Vector) (body : RamCode)
+    (s : State) (tests : List RamTest) (failed : ¬ ∀ b ∈ tests, RamTest.holds s b) :
+    ∃ cost, RamExec k v target (RamCode.tests body tests) s cost s := by
+  induction tests with
+  | nil => simp at failed
+  | cons b rest ih =>
+    by_cases hb : b.holds s
+    · have hrest : ¬ ∀ b' ∈ rest, RamTest.holds s b' := by
+        intro h
+        apply failed
+        intro c hc
+        rcases List.mem_cons.mp hc with rfl | hc
+        · exact hb
+        · exact h c hc
+      obtain ⟨cost, hc⟩ := ih hrest
+      exact ⟨_, RamExec.yes hb hc⟩
+    · exact ⟨_, RamExec.no hb (RamExec.skip s)⟩
+
+/-- A loop with a decreasing natural measure reaches a state where the test fails. -/
+theorem RamExec.loop_of_decreasing {k v target} {b : RamTest} {a : RamCode}
+    (I : State → Prop) (fuel : State → ℕ)
+    (one : ∀ s, I s → b.holds s →
+      ∃ m u, RamExec k v target a s m u ∧ I u ∧ fuel u < fuel s)
+    (s : State) (hs : I s) :
+    ∃ t u, RamExec k v target (.loop b a) s t u ∧ I u ∧ ¬ b.holds u := by
+  induction hval : fuel s using Nat.strong_induction_on generalizing s with
+  | h f ih =>
+    by_cases hb : b.holds s
+    · obtain ⟨m, u, hrun, hi, hlt⟩ := one s hs hb
+      obtain ⟨n, w, hrest, hwi, hstop⟩ := ih (fuel u) (by omega) u hi rfl
+      exact ⟨1 + m + 1 + n, w, .again hb hrun hrest, hwi, hstop⟩
+    · exact ⟨1, s, .done hb, hs, hb⟩
+
+/-- The same loop bound, with two control instructions charged per iteration. -/
+theorem RamExec.loop_of_budget {k v target} {b : RamTest} {a : RamCode}
+    (I : State → Prop) (fuel : State → ℕ)
+    (one : ∀ s, I s → b.holds s →
+      ∃ m u, RamExec k v target a s m u ∧ I u ∧ 1 + m + 1 + fuel u ≤ fuel s)
+    (s : State) (hs : I s) :
+    ∃ t u, RamExec k v target (.loop b a) s t u ∧ I u ∧ ¬ b.holds u ∧ t ≤ fuel s + 1 := by
+  induction hval : fuel s using Nat.strong_induction_on generalizing s with
+  | h f ih =>
+    by_cases hb : b.holds s
+    · obtain ⟨m, u, hrun, hi, hle⟩ := one s hs hb
+      obtain ⟨n, w, hrest, hwi, hstop, ht⟩ := ih (fuel u) (by omega) u hi rfl
+      exact ⟨1 + m + 1 + n, w, .again hb hrun hrest, hwi, hstop, by omega⟩
+    · exact ⟨1, s, .done hb, hs, hb, by omega⟩
+
+def RamCode.BlockAt (p : List Instruction) (pc : ℕ) (block : List Instruction) : Prop :=
+  ∀ i < block.length, p[pc + i]? = block[i]?
+
+theorem RamCode.blockAt_append (block rest : List Instruction) : BlockAt (block ++ rest) 0 block := by
   intro i hi
-  rw [List.getElem?_append_left (by omega)]
-  exact h i hi
+  simpa using List.getElem?_append_left (l₂ := rest) hi
 
-lemma codeAt_append_right {a b blk : List Instruction} {base : ℕ}
-    (h : CodeAt b base blk) :
-    CodeAt (a ++ b) (a.length + base) blk := by
+theorem RamCode.BlockAt.append_left {p pc a b} (h : BlockAt p pc (a ++ b)) : BlockAt p pc a := by
   intro i hi
-  rw [Nat.add_assoc, List.getElem?_append_right (Nat.le_add_right _ _)]
-  simp only [Nat.add_sub_cancel_left]
-  exact h i hi
+  rw [h i (by simp; omega), List.getElem?_append_left hi]
 
-/-! ### 2. Pure-Math Helpers -/
+theorem RamCode.BlockAt.append_right {p pc a b} (h : BlockAt p pc (a ++ b)) :
+    BlockAt p (pc + a.length) b := by
+  intro i hi
+  rw [Nat.add_assoc, h (a.length + i) (by simp; omega), List.getElem?_append_right (by omega)]
+  simp
 
-lemma valid_exists_strictMono {k n : ℕ} {v : ℕ → Vector} {target : Vector}
-    (h : ∃ f, Valid k n v target f) :
-    ∃ g : Fin n → ℕ, StrictMono g ∧ (∀ i, g i < k) ∧ ∀ c, target c ≤ ∑ i, v (g i) c := by
-  rcases h with ⟨f, hinj, hlt, hsum⟩
-  let S : Finset ℕ := Finset.univ.image f
-  have hcard : S.card = n := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
-  let e : Fin n ↪o ℕ := S.orderEmbOfFin hcard
-  refine ⟨e, e.strictMono, ?_, ?_⟩
+theorem RamCode.BlockAt.cons_head {p pc i rest} (h : BlockAt p pc (i :: rest)) :
+    p[pc]? = some i := by
+  simpa using h 0 (by simp)
+
+theorem RamCode.BlockAt.cons_tail {p pc i rest} (h : BlockAt p pc (i :: rest)) :
+    BlockAt p (pc + 1) rest := by
+  exact append_right (a := [i]) (b := rest) h
+
+private theorem ramStep_op {p pc} {i : RamOp} (h : p[pc]? = some i.instruction)
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) :
+    step p k v target (s.atPC pc) = (i.eval k v target s).atPC (pc + 1) := by
+  cases i <;> simp_all [step, State.atPC, RamOp.instruction, RamOp.eval, State.putNat, State.putReal]
+  rfl
+
+private theorem ramStep_yes {p pc y n} {b : RamTest} (h : p[pc]? = some (b.instruction y n))
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) (hb : b.holds s) :
+    step p k v target (s.atPC pc) = s.atPC y := by
+  cases b <;> simp_all [step, State.atPC, RamTest.instruction, RamTest.holds]
+
+private theorem ramStep_no {p pc y n} {b : RamTest} (h : p[pc]? = some (b.instruction y n))
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) (hb : ¬ b.holds s) :
+    step p k v target (s.atPC pc) = s.atPC n := by
+  cases b <;> simp_all [step, State.atPC, RamTest.instruction, RamTest.holds, not_le_of_gt]
+
+private theorem ramStep_jump {p pc q} (h : p[pc]? = some (.jump q))
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) :
+    step p k v target (s.atPC pc) = s.atPC q := by
+  simp [step, State.atPC, h]
+
+private theorem iterate_forward {α : Type} (f : α → α) (m n : ℕ) (s : α) :
+    (f^[m + n]) s = (f^[n]) ((f^[m]) s) := by
+  rw [Nat.add_comm, Function.iterate_add_apply]
+
+/-- A structured execution with cost `t` agrees with exactly `t` instruction steps. -/
+theorem RamExec.run {k v target c s t u} (h : RamExec k v target c s t u)
+    {p pc} (atCode : RamCode.BlockAt p pc (c.compile pc)) :
+    ((step p k v target)^[t]) (s.atPC pc) = u.atPC (pc + c.size) := by
+  induction h generalizing pc with
+  | skip s => simp [RamCode.size]
+  | op i s =>
+    have hi := atCode.cons_head
+    simpa [RamCode.size] using ramStep_op hi k v target s
+  | @seq a b s t u m n ha hb iha ihb =>
+    have hl := atCode.append_left
+    have hr := atCode.append_right
+    have hr' : RamCode.BlockAt p (pc + a.size) (b.compile (pc + a.size)) := by
+      simpa using hr
+    rw [iterate_forward, iha hl, ihb hr']
+    simp [RamCode.size, Nat.add_assoc]
+  | @yes b a d s t n ht ha iha =>
+    let q := pc + 1
+    let r := q + a.size + 1
+    have split : RamCode.BlockAt p pc
+        (b.instruction q r :: (a.compile q ++ [.jump (r + d.size)] ++ d.compile r)) := atCode
+    have hl : RamCode.BlockAt p q (a.compile q) := split.cons_tail.append_left.append_left
+    have hj₀ := split.cons_tail.append_left.append_right.cons_head
+    have hj : p[q + a.size]? = some (.jump (r + d.size)) := by simpa [q, r] using hj₀
+    rw [iterate_forward, iterate_forward, Function.iterate_one,
+      ramStep_yes split.cons_head k v target s ht, iha hl, ramStep_jump hj k v target t]
+    simp [RamCode.size, q, r, Nat.add_assoc]
+  | @no b a d s t n ht hd ihd =>
+    let q := pc + 1
+    let r := q + a.size + 1
+    have split : RamCode.BlockAt p pc
+        (b.instruction q r :: (a.compile q ++ [.jump (r + d.size)] ++ d.compile r)) := atCode
+    have hr : RamCode.BlockAt p r (d.compile r) := by
+      simpa [r, q, Nat.add_assoc] using split.cons_tail.append_right
+    rw [iterate_forward, Function.iterate_one, ramStep_no split.cons_head k v target s ht, ihd hr]
+    simp [RamCode.size, q, r, Nat.add_assoc]
+  | @done b a s ht =>
+    let q := pc + 1
+    have split : RamCode.BlockAt p pc (b.instruction q (q + a.size + 1) ::
+        (a.compile q ++ [.jump pc])) := atCode
+    rw [Function.iterate_one, ramStep_no split.cons_head k v target s ht]
+    simp [RamCode.size, q, Nat.add_assoc]
+  | @again b a s t u m n ht ha hb iha ihb =>
+    let q := pc + 1
+    have split : RamCode.BlockAt p pc (b.instruction q (q + a.size + 1) ::
+        (a.compile q ++ [.jump pc])) := atCode
+    have hl : RamCode.BlockAt p q (a.compile q) := split.cons_tail.append_left
+    have hj : p[q + a.size]? = some (.jump pc) := by
+      simpa [q] using split.cons_tail.append_right.cons_head
+    rw [iterate_forward, iterate_forward, iterate_forward, Function.iterate_one,
+      ramStep_yes split.cons_head k v target s ht, iha hl, ramStep_jump hj k v target t, ihb atCode]
+
+/-- The final branch converts a comparison of two result registers to an explicit answer. -/
+def RamCode.program (c : RamCode) (flag zreg : ℕ) : List Instruction :=
+  c.compile 0 ++ [.ifNatLE flag zreg (c.size + 1) (c.size + 2), .reject, .accept]
+
+theorem RamExec.finish {k n v target c t u flag zreg}
+    (h : RamExec k v target c (start k n) t u)
+    (rejects : u.natReg flag ≤ u.natReg zreg → ¬ ∃ f, Valid k n v target f)
+    (accepts : u.natReg zreg < u.natReg flag → Valid k n v target (fun i => u.result i.val)) :
+    CorrectAnswer (c.program flag zreg) k n v target
+      ((step (c.program flag zreg) k v target)^[t + 1] (start k n)) := by
+  let p := c.program flag zreg
+  have atc : RamCode.BlockAt p 0 (c.compile 0) := RamCode.blockAt_append _ _
+  have run : ((step p k v target)^[t]) (start k n) = u.atPC c.size := by
+    simpa [show (start k n).atPC 0 = start k n from rfl] using h.run atc
+  have ilook (j : ℕ) : p[c.size + j]? =
+      [Instruction.ifNatLE flag zreg (c.size + 1) (c.size + 2), .reject, .accept][j]? := by
+    simp [p, RamCode.program, List.getElem?_append_right]
+  change CorrectAnswer p k n v target (((step p k v target)^[t + 1]) (start k n))
+  rw [iterate_forward, Function.iterate_one, run]
+  by_cases hle : u.natReg flag ≤ u.natReg zreg
+  · have hs : step p k v target (u.atPC c.size) = u.atPC (c.size + 1) :=
+      ramStep_yes (b := .natLE flag zreg) (by simpa [RamTest.instruction] using ilook 0) k v target u hle
+    rw [hs]
+    simpa [CorrectAnswer, State.atPC, ilook] using rejects hle
+  · have hs : step p k v target (u.atPC c.size) = u.atPC (c.size + 2) :=
+      ramStep_no (b := .natLE flag zreg) (by simpa [RamTest.instruction] using ilook 0) k v target u hle
+    rw [hs]
+    simpa [CorrectAnswer, State.atPC, ilook] using accepts (lt_of_not_ge hle)
+
+-- General-size search
+
+namespace VectorFallback
+
+/-- Natural registers 0 and 1 contain `k` and `n`. Registers 2 through 11 are scalar
+scratch registers. The current tuple is stored in natural addresses `64` through `64+n-1`. -/
+def initialization : List RamOp :=
+  [.natConst 2 0, .natConst 3 0, .natConst 4 1, .natConst 5 64, .natConst 6 1,
+    .readTarget 4 0, .readTarget 5 1, .readTarget 6 2, .realSub 7 7 7]
+
+def scanStart : List RamOp :=
+  [.natAdd 7 1 3, .natAdd 10 0 3, .natConst 11 1,
+    .realAdd 0 7 7, .realAdd 1 7 7, .realAdd 2 7 7]
+
+def scanLoad : List RamOp :=
+  [.natSub 7 7 4, .natAdd 8 5 7, .natLoad 9 8, .output 7 9]
+
+def scanAdd : List RamOp :=
+  [.natAdd 10 9 3,
+    .readPoint 8 9 0, .realAdd 0 0 8,
+    .readPoint 8 9 1, .realAdd 1 1 8,
+    .readPoint 8 9 2, .realAdd 2 2 8]
+
+def scanOne : RamCode :=
+  .seq (RamCode.ops scanLoad)
+    (.seq (.branch (.natLE 10 9) (.op (.natConst 11 0)) .skip) (RamCode.ops scanAdd))
+
+def selectionTests : List RamTest := [.natLE 4 11, .realLE 4 0, .realLE 5 1, .realLE 6 2]
+
+def markFound : List RamOp := [.natConst 2 1, .natConst 6 0]
+
+def selectIfValid : RamCode := RamCode.tests (RamCode.ops markFound) selectionTests
+
+def scan : RamCode :=
+  .seq (RamCode.ops scanStart) (.seq (.loop (.natLE 4 7) scanOne) selectIfValid)
+
+def carryLoad : List RamOp := [.natAdd 8 5 7, .natLoad 9 8, .natAdd 9 9 4]
+
+def carryExhausted : List RamOp := [.natConst 6 0, .natAdd 7 1 4]
+
+def carryWrap : List RamOp := [.natConst 9 0, .natStore 8 9, .natAdd 7 7 4]
+
+def carryIncrement : List RamOp := [.natStore 8 9, .natAdd 7 1 4]
+
+def carryOne : RamCode :=
+  .branch (.natLE 1 7) (RamCode.ops carryExhausted)
+    (.seq (RamCode.ops carryLoad)
+      (.branch (.natLE 0 9) (RamCode.ops carryWrap) (RamCode.ops carryIncrement)))
+
+def carry : RamCode :=
+  .seq (.op (.natConst 7 0)) (.loop (.natLE 7 1) carryOne)
+
+def searchOne : RamCode := .seq scan (.branch (.natLE 4 2) .skip carry)
+
+def code : RamCode :=
+  .seq (RamCode.ops initialization) (.branch (.natLE 1 0) (.loop (.natLE 4 6) searchOne) .skip)
+
+def digits (s : State) (i : ℕ) : ℕ := s.natReg (64 + i)
+
+/-- Read a little-endian tuple of `n` digits as a natural number in base `k`. -/
+def rank (k : ℕ) (f : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n+1 => rank k f n + k^n * f n
+
+theorem rank_congr {k n : ℕ} {f g : ℕ → ℕ} (h : ∀ i < n, f i = g i) :
+    rank k f n = rank k g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp [rank, ih (fun i hi => h i (by omega)), h n (by omega)]
+
+theorem rank_lt {k n : ℕ} {f : ℕ → ℕ} (h : ∀ i < n, f i < k) :
+    rank k f n < k^n := by
+  induction n with
+  | zero => simp [rank]
+  | succ n ih =>
+    have h₁ := ih (fun i hi => h i (by omega))
+    have h₂ : f n + 1 ≤ k := h n (by omega)
+    have h₃ := Nat.mul_le_mul_left (k^n) h₂
+    rw [rank, pow_succ, Nat.mul_add] at *
+    omega
+
+theorem eq_of_rank_eq {k n : ℕ} {f g : ℕ → ℕ}
+    (hf : ∀ i < n, f i < k) (hg : ∀ i < n, g i < k) (heq : rank k f n = rank k g n) :
+    ∀ i < n, f i = g i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hk : 0 < k := Nat.zero_lt_of_lt (hf n (by omega))
+    have hf' := rank_lt (n := n) (fun i hi => hf i (by omega))
+    have hg' := rank_lt (n := n) (fun i hi => hg i (by omega))
+    rw [rank, rank] at heq
+    have hv : rank k f n = rank k g n := by
+      have hm := congrArg (· % k^n) heq
+      simpa [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hf', Nat.mod_eq_of_lt hg'] using hm
+    have hd : f n = g n := by
+      exact Nat.eq_of_mul_eq_mul_left (by positivity : 0 < k^n) (by omega)
+    intro i hi
+    by_cases hn : i = n
+    · simpa [hn] using hd
+    · exact ih (fun j hj => hf j (by omega)) (fun j hj => hg j (by omega)) hv i (by omega)
+
+theorem rank_zero_of {k n : ℕ} {f : ℕ → ℕ} (hf : ∀ i < n, f i = 0) : rank k f n = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [rank, hf n (by omega), ih (fun i hi => hf i (by omega))]
+
+theorem rank_succ_of_maximal {k n : ℕ} {f : ℕ → ℕ} (hf : ∀ i < n, f i + 1 = k) :
+    rank k f n + 1 = k^n := by
+  induction n with
+  | zero => simp [rank]
+  | succ n ih =>
+    calc
+      rank k f (n+1) + 1 = (rank k f n + 1) + k^n * f n := by rw [rank]; omega
+      _ = k^n * (f n + 1) := by rw [ih (fun i hi => hf i (by omega)), Nat.mul_add]; simp [Nat.add_comm]
+      _ = k^(n+1) := by rw [hf n (by omega), pow_succ]
+
+theorem rank_increment {k n j : ℕ} {f g : ℕ → ℕ} (hj : j < n)
+    (h₁ : ∀ i < j, f i + 1 = k) (h₂ : ∀ i < j, g i = 0) (h₃ : g j = f j + 1)
+    (h₄ : ∀ i, j < i → i < n → g i = f i) : rank k g n = rank k f n + 1 := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases he : j = n
+    · subst j
+      have hl : rank k f n + 1 = k^n := rank_succ_of_maximal h₁
+      simp [rank, rank_zero_of h₂, h₃, Nat.mul_add]
+      omega
+    · have hl := ih (by omega) (fun i hi hin => h₄ i hi (by omega))
+      simp [rank, hl, h₄ n (by omega) (by omega)]
+      omega
+
+structure InputFrame (k n : ℕ) (target : Vector) (s : State) : Prop where
+  kreg : s.natReg 0 = k
+  nreg : s.natReg 1 = n
+  zreg : s.natReg 3 = 0
+  oreg : s.natReg 4 = 1
+  base : s.natReg 5 = 64
+  targetReg : ∀ c : Fin 3, s.realReg (4 + c.val) = target c
+  rzero : s.realReg 7 = 0
+
+def OrderedTail (f : ℕ → ℕ) (n j : ℕ) : Prop :=
+  ∀ i, j ≤ i → i + 1 < n → f i < f (i + 1)
+
+def prefixSum (v : ℕ → Vector) (f : ℕ → ℕ) (c : Fin 3) (j : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range j, v (f i) c
+
+structure ScanAt (k n : ℕ) (v : ℕ → Vector) (target : Vector) (f : ℕ → ℕ)
+    (j : ℕ) (s : State) : Prop extends InputFrame k n target s where
+  cursor : s.natReg 7 = j
+  digitsEq : ∀ i, digits s i = f i
+  prev : s.natReg 10 = if j < n then f j else k
+  ordered : 1 ≤ s.natReg 11 ↔ OrderedTail f n j
+  sums : ∀ c : Fin 3, s.realReg c.val = prefixSum v f c n - prefixSum v f c j
+  emitted : ∀ i, j ≤ i → i < n → s.result i = f i
+  found : s.natReg 2 = 0
+  active : s.natReg 6 = 1
+
+theorem scanStart_spec {k n v target s}
+    (hs : InputFrame k n target s) (hf : s.natReg 2 = 0) (ha : s.natReg 6 = 1) :
+    ScanAt k n v target (digits s) n (RamOp.evalList k v target s scanStart) := by
+  constructor
+  · constructor
+    · simpa [scanStart, RamOp.evalList, RamOp.eval] using hs.kreg
+    · simpa [scanStart, RamOp.evalList, RamOp.eval] using hs.nreg
+    · simpa [scanStart, RamOp.evalList, RamOp.eval] using hs.zreg
+    · simpa [scanStart, RamOp.evalList, RamOp.eval] using hs.oreg
+    · simpa [scanStart, RamOp.evalList, RamOp.eval] using hs.base
+    · intro c
+      have hc := hs.targetReg c
+      fin_cases c <;> simpa [scanStart, RamOp.evalList, RamOp.eval] using hc
+    · simpa [scanStart, RamOp.evalList, RamOp.eval] using hs.rzero
+  · simp [scanStart, RamOp.evalList, RamOp.eval, hs.nreg, hs.zreg]
   · intro i
-    have hmem : e i ∈ S := Finset.orderEmbOfFin_mem S hcard i
-    rcases Finset.mem_image.mp hmem with ⟨j, _, hj⟩
-    rw [← hj]
-    exact hlt j
+    simp (disch := omega) [digits, scanStart, RamOp.evalList, RamOp.eval]
+  · simp [scanStart, RamOp.evalList, RamOp.eval, hs.kreg, hs.zreg]
+  · simp [scanStart, RamOp.evalList, RamOp.eval, OrderedTail]
+    omega
   · intro c
-    have heq : ∑ i : Fin n, v (e i) c = ∑ i : Fin n, v (f i) c := by
-      have h1 : ∑ i : Fin n, v (e i) c = ∑ x ∈ S, v x c := by
-        rw [← Finset.sum_image (f := fun x => v x c) (g := fun i : Fin n => e i)
-          (fun a _ b _ hab => e.injective hab)]
-        congr 1
-        ext x
-        simp only [Finset.mem_image, Finset.mem_univ, true_and]
-        constructor
-        · rintro ⟨i, rfl⟩; exact Finset.orderEmbOfFin_mem S hcard i
-        · intro hx
-          have hr : x ∈ Set.range e := by
-            rw [Finset.range_orderEmbOfFin S hcard]; exact hx
-          exact hr
-      have h2 : ∑ x ∈ S, v x c = ∑ i : Fin n, v (f i) c :=
-        Finset.sum_image (fun a _ b _ hab => hinj hab)
-      exact h1.trans h2
-    rw [heq]
-    exact hsum c
-
-lemma valid_implies_le {k n : ℕ} {v : ℕ → Vector} {target : Vector}
-    (h : ∃ f, Valid k n v target f) : n ≤ k := by
-  rcases h with ⟨f, hinj, hlt, _⟩
-  let f' : Fin n → Fin k := fun i => ⟨f i, hlt i⟩
-  have hinj' : Function.Injective f' := by
-    intro a b hab
-    exact hinj (congrArg Fin.val hab)
-  have hcard := Fintype.card_le_of_injective f' hinj'
-  simpa using hcard
-
-lemma bound_isLittleO (C : ℕ) :
-    (fun k : ℕ => ((C * (k + 1) ^ 4 * (Nat.sqrt k + 2) : ℕ) : ℝ)) =o[atTop]
-      (fun k : ℕ => (k : ℝ) ^ 5) := by
-  rw [Asymptotics.isLittleO_iff]
-  intro c hc
-  obtain ⟨M, hM⟩ := exists_nat_gt ((48 * (C : ℝ) + 1) / c)
-  filter_upwards [Filter.eventually_ge_atTop (max 4 (M * M))] with k hk
-  have hk4 : 4 ≤ k := le_trans (le_max_left _ _) hk
-  have hkM : M * M ≤ k := le_trans (le_max_right _ _) hk
-  have hsqrt_le : (Nat.sqrt k : ℝ) + 2 ≤ 3 * (Nat.sqrt k : ℝ) := by
-    have h2 : 2 ≤ Nat.sqrt k := by rw [Nat.le_sqrt]; omega
-    have h2' : (2 : ℝ) ≤ Nat.sqrt k := by exact_mod_cast h2
-    linarith
-  have hsqrt_ge : M ≤ Nat.sqrt k := by rw [Nat.le_sqrt]; exact hkM
-  have hsq : (Nat.sqrt k : ℝ) * (Nat.sqrt k : ℝ) ≤ (k : ℝ) := by
-    have h1 : Nat.sqrt k * Nat.sqrt k ≤ k := Nat.sqrt_le k
-    exact_mod_cast h1
-  have hk1 : (k : ℝ) + 1 ≤ 2 * (k : ℝ) := by
-    have : (1 : ℝ) ≤ k := by exact_mod_cast (by omega : 1 ≤ k)
-    linarith
-  have hsqrt_pos : (0 : ℝ) < Nat.sqrt k := by
-    have h2 : 2 ≤ Nat.sqrt k := by rw [Nat.le_sqrt]; omega
-    exact_mod_cast (by omega : 0 < Nat.sqrt k)
-  have hM_le_sqrt : (M : ℝ) ≤ Nat.sqrt k := by exact_mod_cast hsqrt_ge
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  push_cast
-  have hstep1 : (C : ℝ) * ((k : ℝ) + 1) ^ 4 * ((Nat.sqrt k : ℝ) + 2) ≤
-      48 * (C : ℝ) * (k : ℝ) ^ 4 * (Nat.sqrt k : ℝ) := by
-    have hpow : ((k : ℝ) + 1) ^ 4 ≤ (2 * (k : ℝ)) ^ 4 :=
-      pow_le_pow_left₀ (by positivity) hk1 4
-    have h1 : (C : ℝ) * ((k : ℝ) + 1) ^ 4 ≤ (C : ℝ) * (2 * (k : ℝ)) ^ 4 :=
-      mul_le_mul_of_nonneg_left hpow (by positivity)
-    have h2 : (C : ℝ) * ((k : ℝ) + 1) ^ 4 * ((Nat.sqrt k : ℝ) + 2) ≤
-        ((C : ℝ) * (2 * (k : ℝ)) ^ 4) * (3 * (Nat.sqrt k : ℝ)) :=
-      mul_le_mul h1 hsqrt_le (by positivity) (by positivity)
-    calc (C : ℝ) * ((k : ℝ) + 1) ^ 4 * ((Nat.sqrt k : ℝ) + 2)
-        ≤ ((C : ℝ) * (2 * (k : ℝ)) ^ 4) * (3 * (Nat.sqrt k : ℝ)) := h2
-      _ = 48 * (C : ℝ) * (k : ℝ) ^ 4 * (Nat.sqrt k : ℝ) := by ring
-  have hstep2 : 48 * (C : ℝ) * (k : ℝ) ^ 4 * (Nat.sqrt k : ℝ) ≤ c * (k : ℝ) ^ 5 := by
-    have h48 : 48 * (C : ℝ) ≤ c * (M : ℝ) := by
-      have h1 : (48 * (C : ℝ) + 1) < (M : ℝ) * c := (div_lt_iff₀ hc).mp hM
-      linarith
-    have h48' : 48 * (C : ℝ) ≤ c * (Nat.sqrt k : ℝ) :=
-      le_trans h48 (mul_le_mul_of_nonneg_left hM_le_sqrt hc.le)
-    have hmul : 48 * (C : ℝ) * (Nat.sqrt k : ℝ) ≤ c * ((Nat.sqrt k : ℝ) * (Nat.sqrt k : ℝ)) := by
-      calc 48 * (C : ℝ) * (Nat.sqrt k : ℝ)
-          ≤ (c * (Nat.sqrt k : ℝ)) * (Nat.sqrt k : ℝ) :=
-            mul_le_mul_of_nonneg_right h48' hsqrt_pos.le
-        _ = c * ((Nat.sqrt k : ℝ) * (Nat.sqrt k : ℝ)) := by ring
-    have hmul2 : 48 * (C : ℝ) * (Nat.sqrt k : ℝ) ≤ c * (k : ℝ) :=
-      le_trans hmul (mul_le_mul_of_nonneg_left hsq hc.le)
-    calc 48 * (C : ℝ) * (k : ℝ) ^ 4 * (Nat.sqrt k : ℝ)
-        = (48 * (C : ℝ) * (Nat.sqrt k : ℝ)) * (k : ℝ) ^ 4 := by ring
-      _ ≤ (c * (k : ℝ)) * (k : ℝ) ^ 4 := mul_le_mul_of_nonneg_right hmul2 (by positivity)
-      _ = c * (k : ℝ) ^ 5 := by ring
-  exact le_trans hstep1 hstep2
-
-
-/-! ### Register & Label Constants -/
-
-/-! ### Program Blocks -/
-
-def blk_init : List Instruction := [
-  .natConst 2 0,
-  .natConst 3 1,
-  .natConst 5 4,
-  .natConst 4 5,
-  .readTarget 1 0,
-  .readTarget 2 1,
-  .readTarget 3 2,
-  .ifNatLE 1 2 8 11,
-  .ifRealLE 1 0 9 298,
-  .ifRealLE 2 0 10 298,
-  .ifRealLE 3 0 297 298,
-  .ifNatLE 1 0 12 298,
-  .ifNatLE 1 4 13 14,
-  .ifNatLE 4 1 63 14
-]
-
-def blk_gen : List Instruction := [
-  .natConst 6 50,
-  .natConst 14 0,
-  .ifNatLE 1 14 21 17,
-  .natAdd 18 6 14,
-  .natStore 18 14,
-  .natAdd 14 14 3,
-  .jump 16,
-  .realSub 4 0 0,
-  .realSub 5 0 0,
-  .realSub 6 0 0,
-  .natConst 14 0,
-  .ifNatLE 1 14 36 26,
-  .natAdd 18 6 14,
-  .natLoad 19 18,
-  .readPoint 10 19 0,
-  .realAdd 4 4 10,
-  .readPoint 10 19 1,
-  .realAdd 5 5 10,
-  .readPoint 10 19 2,
-  .realAdd 6 6 10,
-  .natAdd 14 14 3,
-  .jump 25,
-  .ifRealLE 1 4 37 46,
-  .ifRealLE 2 5 38 46,
-  .ifRealLE 3 6 39 46,
-  .natConst 14 0,
-  .ifNatLE 1 14 297 41,
-  .natAdd 18 6 14,
-  .natLoad 19 18,
-  .output 14 19,
-  .natAdd 14 14 3,
-  .jump 40,
-  .natAdd 16 1 2,
-  .ifNatLE 16 2 298 48,
-  .natSub 16 16 3,
-  .natAdd 18 6 16,
-  .natLoad 19 18,
-  .natAdd 20 19 1,
-  .natAdd 21 0 16,
-  .ifNatLE 21 20 47 54,
-  .natAdd 19 19 3,
-  .natStore 18 19,
-  .natAdd 14 16 3,
-  .ifNatLE 1 14 21 58,
-  .natAdd 19 19 3,
-  .natAdd 18 6 14,
-  .natStore 18 19,
-  .natAdd 14 14 3,
-  .jump 57
-]
-
-def blk_n5_setup : List Instruction := [
-  .natConst 6 50,
-  .natAdd 7 6 0,
-  .natAdd 8 7 0,
-  .natAdd 9 8 0,
-  .natAdd 11 0 3,
-  .natAdd 10 9 11,
-  .natConst 12 1,
-  .natConst 13 1,
-  .ifNatLE 0 13 77 72,
-  .natAdd 13 13 12,
-  .natAdd 13 13 12,
-  .natAdd 13 13 3,
-  .natAdd 12 12 3,
-  .jump 71,
-  .natConst 14 0,
-  .ifNatLE 0 14 85 79,
-  .natAdd 18 6 14,
-  .natStore 18 14,
-  .natAdd 18 7 14,
-  .natStore 18 14,
-  .natAdd 14 14 3,
-  .jump 78
-]
-
-def blk_sortx : List Instruction := [
-  .natConst 14 0,
-  .ifNatLE 0 14 103 87,
-  .natConst 15 0,
-  .natAdd 18 15 3,
-  .ifNatLE 0 18 101 90,
-  .natAdd 19 6 15,
-  .natAdd 20 6 18,
-  .natLoad 16 19,
-  .natLoad 17 20,
-  .readPoint 10 16 0,
-  .readPoint 11 17 0,
-  .ifRealLE 10 11 99 97,
-  .natStore 19 17,
-  .natStore 20 16,
-  .natAdd 15 15 3,
-  .jump 88,
-  .natAdd 14 14 3,
-  .jump 86
-]
-
-def blk_sorty : List Instruction := [
-  .natConst 14 0,
-  .ifNatLE 0 14 125 105,
-  .natConst 15 0,
-  .natAdd 18 15 3,
-  .ifNatLE 0 18 123 108,
-  .natAdd 19 7 15,
-  .natAdd 20 7 18,
-  .natLoad 16 19,
-  .natLoad 17 20,
-  .natAdd 21 6 16,
-  .natLoad 21 21,
-  .readPoint 10 21 1,
-  .natAdd 21 6 17,
-  .natLoad 21 21,
-  .readPoint 11 21 1,
-  .ifRealLE 10 11 121 119,
-  .natStore 19 17,
-  .natStore 20 16,
-  .natAdd 15 15 3,
-  .jump 106,
-  .natAdd 14 14 3,
-  .jump 104
-]
-
-def blk_ry_roff : List Instruction := [
-  .natConst 14 0,
-  .ifNatLE 0 14 133 127,
-  .natAdd 18 7 14,
-  .natLoad 19 18,
-  .natAdd 20 8 19,
-  .natStore 20 14,
-  .natAdd 14 14 3,
-  .jump 126,
-  .natConst 14 0,
-  .natAdd 18 10 2,
-  .ifNatLE 11 14 141 136,
-  .natAdd 19 9 14,
-  .natStore 19 18,
-  .natAdd 18 18 11,
-  .natAdd 14 14 3,
-  .jump 135
-]
-
-def blk_best : List Instruction := [
-  .natAdd 18 9 0,
-  .natLoad 18 18,
-  .natConst 15 0,
-  .ifNatLE 11 15 149 145,
-  .natAdd 19 18 15,
-  .natStore 19 0,
-  .natAdd 15 15 3,
-  .jump 144,
-  .natAdd 14 0 2,
-  .ifNatLE 14 2 175 151,
-  .natSub 14 14 3,
-  .natAdd 18 8 14,
-  .natLoad 16 18,
-  .natAdd 18 6 14,
-  .natLoad 18 18,
-  .readPoint 10 18 2,
-  .natAdd 18 9 14,
-  .natLoad 19 18,
-  .natAdd 20 19 11,
-  .natConst 15 0,
-  .ifNatLE 11 15 150 162,
-  .natAdd 21 20 15,
-  .natLoad 17 21,
-  .ifNatLE 15 16 165 171,
-  .ifNatLE 0 17 170 166,
-  .natAdd 21 6 17,
-  .natLoad 21 21,
-  .readPoint 11 21 2,
-  .ifRealLE 10 11 171 170,
-  .natAdd 17 14 2,
-  .natAdd 21 19 15,
-  .natStore 21 17,
-  .natAdd 15 15 3,
-  .jump 161
-]
-
-def blk_quad : List Instruction := [
-  .natConst 22 0,
-  .ifNatLE 0 22 298 177,
-  .natAdd 23 22 3,
-  .ifNatLE 0 23 295 179,
-  .natAdd 24 23 3,
-  .ifNatLE 0 24 293 181,
-  .natAdd 25 24 3,
-  .ifNatLE 0 25 291 183,
-  .realSub 7 1 0,
-  .realSub 8 2 0,
-  .realSub 9 3 0,
-  .natAdd 18 6 22,
-  .natLoad 19 18,
-  .readPoint 10 19 0,
-  .realSub 7 7 10,
-  .readPoint 10 19 1,
-  .realSub 8 8 10,
-  .readPoint 10 19 2,
-  .realSub 9 9 10,
-  .natAdd 18 6 23,
-  .natLoad 19 18,
-  .readPoint 10 19 0,
-  .realSub 7 7 10,
-  .readPoint 10 19 1,
-  .realSub 8 8 10,
-  .readPoint 10 19 2,
-  .realSub 9 9 10,
-  .natAdd 18 6 24,
-  .natLoad 19 18,
-  .readPoint 10 19 0,
-  .realSub 7 7 10,
-  .readPoint 10 19 1,
-  .realSub 8 8 10,
-  .readPoint 10 19 2,
-  .realSub 9 9 10,
-  .natAdd 18 6 25,
-  .natLoad 19 18,
-  .readPoint 10 19 0,
-  .realSub 7 7 10,
-  .readPoint 10 19 1,
-  .realSub 8 8 10,
-  .readPoint 10 19 2,
-  .realSub 9 9 10,
-  .natConst 26 0,
-  .natAdd 18 26 12,
-  .ifNatLE 18 0 221 228,
-  .natSub 19 18 3,
-  .natAdd 20 6 19,
-  .natLoad 20 20,
-  .readPoint 10 20 0,
-  .ifRealLE 7 10 228 226,
-  .natAdd 26 18 2,
-  .jump 219,
-  .ifNatLE 0 26 235 229,
-  .natAdd 20 6 26,
-  .natLoad 20 20,
-  .readPoint 10 20 0,
-  .ifRealLE 7 10 235 233,
-  .natAdd 26 26 3,
-  .jump 228,
-  .natAdd 18 25 3,
-  .ifNatLE 26 18 237 238,
-  .natAdd 26 18 2,
-  .natConst 27 0,
-  .natAdd 18 27 12,
-  .ifNatLE 18 0 241 250,
-  .natSub 19 18 3,
-  .natAdd 20 7 19,
-  .natLoad 20 20,
-  .natAdd 20 6 20,
-  .natLoad 20 20,
-  .readPoint 10 20 1,
-  .ifRealLE 8 10 250 248,
-  .natAdd 27 18 2,
-  .jump 239,
-  .ifNatLE 0 27 259 251,
-  .natAdd 20 7 27,
-  .natLoad 20 20,
-  .natAdd 20 6 20,
-  .natLoad 20 20,
-  .readPoint 10 20 1,
-  .ifRealLE 8 10 259 257,
-  .natAdd 27 27 3,
-  .jump 250,
-  .natAdd 18 9 26,
-  .natLoad 19 18,
-  .natAdd 19 19 27,
-  .natLoad 28 19,
-  .ifNatLE 0 28 289 264,
-  .natAdd 18 6 28,
-  .natLoad 19 18,
-  .readPoint 10 19 2,
-  .ifRealLE 9 10 268 289,
-  .natConst 14 0,
-  .natAdd 18 6 22,
-  .natLoad 19 18,
-  .output 14 19,
-  .natConst 14 1,
-  .natAdd 18 6 23,
-  .natLoad 19 18,
-  .output 14 19,
-  .natConst 14 2,
-  .natAdd 18 6 24,
-  .natLoad 19 18,
-  .output 14 19,
-  .natConst 14 3,
-  .natAdd 18 6 25,
-  .natLoad 19 18,
-  .output 14 19,
-  .natConst 14 4,
-  .natAdd 18 6 28,
-  .natLoad 19 18,
-  .output 14 19,
-  .jump 297,
-  .natAdd 25 25 3,
-  .jump 182,
-  .natAdd 24 24 3,
-  .jump 180,
-  .natAdd 23 23 3,
-  .jump 178,
-  .natAdd 22 22 3,
-  .jump 176
-]
-
-def blk_halt : List Instruction := [
-  .accept,
-  .reject
-]
-
-def prog : List Instruction := blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff ++ blk_best ++ blk_quad ++ blk_halt
-
-/-! ### 3. Stepping Helpers -/
-
-lemma len_init : blk_init.length = 14 := rfl
-lemma len_gen : blk_gen.length = 49 := rfl
-lemma len_n5_setup : blk_n5_setup.length = 22 := rfl
-lemma len_sortx : blk_sortx.length = 18 := rfl
-lemma len_sorty : blk_sorty.length = 22 := rfl
-lemma len_ry_roff : blk_ry_roff.length = 16 := rfl
-lemma len_best : blk_best.length = 34 := rfl
-lemma len_quad : blk_quad.length = 122 := rfl
-lemma len_halt : blk_halt.length = 2 := rfl
-
-lemma codeAt_halt : CodeAt prog 297 blk_halt := by
-  unfold prog
-  have h := codeAt_append_right (a := blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++
-    blk_sorty ++ blk_ry_roff ++ blk_best ++ blk_quad) (codeAt_self blk_halt)
-  have hlen : (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++
-    blk_sorty ++ blk_ry_roff ++ blk_best ++ blk_quad).length + 0 = 297 := by
-    simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx,
-      len_sorty, len_ry_roff, len_best, len_quad]
-  rwa [hlen] at h
-
-lemma prog_accept : prog[297]? = some .accept := by
-  have h := codeAt_halt 0 (by rw [len_halt]; omega)
-  simpa [blk_halt] using h
-
-lemma prog_reject : prog[298]? = some .reject := by
-  have h := codeAt_halt 1 (by rw [len_halt]; omega)
-  simpa [blk_halt] using h
-
-lemma correctAnswer_accept {k n : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
-    (hpc : s.pc = 297) (hv : Valid k n v target (fun i => s.result i.val)) :
-    CorrectAnswer prog k n v target s := by
-  unfold CorrectAnswer
-  rw [hpc, prog_accept]
-  exact hv
-
-lemma correctAnswer_reject {k n : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
-    (hpc : s.pc = 298) (hno : ¬ ∃ f, Valid k n v target f) :
-    CorrectAnswer prog k n v target s := by
-  unfold CorrectAnswer
-  rw [hpc, prog_reject]
-  exact hno
-
-lemma step_at {k : ℕ} {v : ℕ → Vector} {target : Vector} (s : State) {pc : ℕ} {ins : Instruction}
-    (hpc : s.pc = pc) (h : prog[pc]? = some ins) :
-    Runs prog k v target 1 s (execIns k v target ins s) := by
-  apply Runs.step_ins
-  rw [hpc]; exact h
-
-/-! ### 4. Init & Dispatch (`blk_init`) -/
-
-structure InitEnv (k n : ℕ) (target : Vector) (s : State) : Prop where
-  hk : s.natReg 0 = k
-  hn : s.natReg 1 = n
-  h0 : s.natReg 2 = 0
-  h1 : s.natReg 3 = 1
-  h4 : s.natReg 5 = 4
-  h5 : s.natReg 4 = 5
-  hf0 : s.realReg 0 = 0
-  htx : s.realReg 1 = target 0
-  hty : s.realReg 2 = target 1
-  htz : s.realReg 3 = target 2
-
-lemma InitEnv.with_pc {k n : ℕ} {target : Vector} {s : State} (h : InitEnv k n target s) (p : ℕ) :
-    InitEnv k n target { s with pc := p } :=
-  ⟨h.hk, h.hn, h.h0, h.h1, h.h4, h.h5, h.hf0, h.htx, h.hty, h.htz⟩
-
-lemma run_init_prefix (k n : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∃ s, Runs prog k v target 7 (start k n) s ∧ s.pc = 7 ∧ InitEnv k n target s := by
-  let s0 := start k n
-  have h1 : Runs prog k v target 1 s0 (s0.putNat 2 0) :=
-    step_at s0 (pc := 0) rfl rfl
-  let s1 := s0.putNat 2 0
-  have h2 : Runs prog k v target 1 s1 (s1.putNat 3 1) :=
-    step_at s1 (pc := 1) rfl rfl
-  let s2 := s1.putNat 3 1
-  have h3 : Runs prog k v target 1 s2 (s2.putNat 5 4) :=
-    step_at s2 (pc := 2) rfl rfl
-  let s3 := s2.putNat 5 4
-  have h4 : Runs prog k v target 1 s3 (s3.putNat 4 5) :=
-    step_at s3 (pc := 3) rfl rfl
-  let s4 := s3.putNat 4 5
-  have h5 : Runs prog k v target 1 s4 (s4.putReal 1 (target 0)) :=
-    step_at s4 (pc := 4) rfl rfl
-  let s5 := s4.putReal 1 (target 0)
-  have h6 : Runs prog k v target 1 s5 (s5.putReal 2 (target 1)) :=
-    step_at s5 (pc := 5) rfl rfl
-  let s6 := s5.putReal 2 (target 1)
-  have h7 : Runs prog k v target 1 s6 (s6.putReal 3 (target 2)) :=
-    step_at s6 (pc := 6) rfl rfl
-  let s7 := s6.putReal 3 (target 2)
-  refine ⟨s7, (((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7, rfl, ?_⟩
-  constructor <;> simp [s7, s6, s5, s4, s3, s2, s1, s0, start]
-
-lemma run_init_zero (k : ℕ) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hpc : s.pc = 7) (henv : InitEnv k 0 target s) :
-    ∃ t s', Runs prog k v target t s s' ∧ CorrectAnswer prog k 0 v target s' := by
-  have hstep1 : Runs prog k v target 1 s { s with pc := 8 } := by
-    have h := step_at (k := k) (v := v) (target := target) s (pc := 7) hpc rfl
-    simpa [execIns, henv.hn, henv.h0] using h
-  let s1 := { s with pc := 8 }
-  by_cases h0 : target 0 ≤ 0
-  · have hstep2 : Runs prog k v target 1 s1 { s1 with pc := 9 } := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 8) rfl rfl
-      simpa [execIns, s1, henv.htx, henv.hf0, h0] using h
-    let s2 := { s1 with pc := 9 }
-    by_cases h1 : target 1 ≤ 0
-    · have hstep3 : Runs prog k v target 1 s2 { s2 with pc := 10 } := by
-        have h := step_at (k := k) (v := v) (target := target) s2 (pc := 9) rfl rfl
-        simpa [execIns, s2, s1, henv.hty, henv.hf0, h1] using h
-      let s3 := { s2 with pc := 10 }
-      by_cases h2 : target 2 ≤ 0
-      · have hstep4 : Runs prog k v target 1 s3 { s3 with pc := 297 } := by
-          have h := step_at (k := k) (v := v) (target := target) s3 (pc := 10) rfl rfl
-          simpa [execIns, s3, s2, s1, henv.htz, henv.hf0, h2] using h
-        refine ⟨_, _, ((hstep1.trans hstep2).trans hstep3).trans hstep4,
-          correctAnswer_accept rfl ⟨?_, ?_, ?_⟩⟩
-        · intro a; exact Fin.elim0 a
-        · intro a; exact Fin.elim0 a
-        · intro c; fin_cases c <;> simpa using ‹_›
-      · have hstep4 : Runs prog k v target 1 s3 { s3 with pc := 298 } := by
-          have h := step_at (k := k) (v := v) (target := target) s3 (pc := 10) rfl rfl
-          simpa [execIns, s3, s2, s1, henv.htz, henv.hf0, h2] using h
-        refine ⟨_, _, ((hstep1.trans hstep2).trans hstep3).trans hstep4,
-          correctAnswer_reject rfl ?_⟩
-        rintro ⟨f, _, _, hsum⟩; exact h2 (by simpa using hsum 2)
-    · have hstep3 : Runs prog k v target 1 s2 { s2 with pc := 298 } := by
-        have h := step_at (k := k) (v := v) (target := target) s2 (pc := 9) rfl rfl
-        simpa [execIns, s2, s1, henv.hty, henv.hf0, h1] using h
-      refine ⟨_, _, (hstep1.trans hstep2).trans hstep3, correctAnswer_reject rfl ?_⟩
-      rintro ⟨f, _, _, hsum⟩; exact h1 (by simpa using hsum 1)
-  · have hstep2 : Runs prog k v target 1 s1 { s1 with pc := 298 } := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 8) rfl rfl
-      simpa [execIns, s1, henv.htx, henv.hf0, h0] using h
-    refine ⟨_, _, hstep1.trans hstep2, correctAnswer_reject rfl ?_⟩
-    rintro ⟨f, _, _, hsum⟩; exact h0 (by simpa using hsum 0)
-
-lemma run_init_gt (k n : ℕ) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hpc : s.pc = 7) (henv : InitEnv k n target s) (hn0 : 0 < n) (hgt : k < n) :
-    ∃ t ≤ 2, ∃ s', Runs prog k v target t s s' ∧ CorrectAnswer prog k n v target s' := by
-  have hstep1 : Runs prog k v target 1 s { s with pc := 11 } := by
-    have h := step_at (k := k) (v := v) (target := target) s (pc := 7) hpc rfl
-    have hne : ¬ n ≤ 0 := by omega
-    simpa [execIns, henv.hn, henv.h0, hne] using h
-  let s1 := { s with pc := 11 }
-  have hstep2 : Runs prog k v target 1 s1 { s1 with pc := 298 } := by
-    have h := step_at (k := k) (v := v) (target := target) s1 (pc := 11) rfl rfl
-    have hne : ¬ n ≤ k := by omega
-    simpa [execIns, s1, henv.hn, henv.hk, hne] using h
-  refine ⟨2, le_rfl, _, hstep1.trans hstep2, correctAnswer_reject rfl ?_⟩
-  intro hv
-  have := valid_implies_le hv
-  omega
-
-lemma run_init_to_gen (k n : ℕ) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hpc : s.pc = 7) (henv : InitEnv k n target s) (hn0 : 0 < n) (hle : n ≤ k) (hne5 : n ≠ 5) :
-    ∃ t s', Runs prog k v target t s s' ∧ s'.pc = 14 ∧ InitEnv k n target s' := by
-  have hstep1 : Runs prog k v target 1 s { s with pc := 11 } := by
-    have h := step_at (k := k) (v := v) (target := target) s (pc := 7) hpc rfl
-    have hne : ¬ n ≤ 0 := by omega
-    simpa [execIns, henv.hn, henv.h0, hne] using h
-  let s1 := { s with pc := 11 }
-  have hstep2 : Runs prog k v target 1 s1 { s1 with pc := 12 } := by
-    have h := step_at (k := k) (v := v) (target := target) s1 (pc := 11) rfl rfl
-    simpa [execIns, s1, henv.hn, henv.hk, hle] using h
-  let s2 := { s1 with pc := 12 }
-  by_cases h5 : n ≤ 5
-  · have hstep3 : Runs prog k v target 1 s2 { s2 with pc := 13 } := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 12) rfl rfl
-      simpa [execIns, s2, s1, henv.hn, henv.h5, h5] using h
-    let s3 := { s2 with pc := 13 }
-    have hstep4 : Runs prog k v target 1 s3 { s3 with pc := 14 } := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 13) rfl rfl
-      have hne : ¬ 5 ≤ n := by omega
-      simpa [execIns, s3, s2, s1, henv.hn, henv.h5, hne] using h
-    refine ⟨_, _, ((hstep1.trans hstep2).trans hstep3).trans hstep4, rfl,
-      (((henv.with_pc _).with_pc _).with_pc _).with_pc _⟩
-  · have hstep3 : Runs prog k v target 1 s2 { s2 with pc := 14 } := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 12) rfl rfl
-      simpa [execIns, s2, s1, henv.hn, henv.h5, h5] using h
-    refine ⟨_, _, (hstep1.trans hstep2).trans hstep3, rfl,
-      ((henv.with_pc _).with_pc _).with_pc _⟩
-
-lemma run_init_to_n5 (k : ℕ) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hpc : s.pc = 7) (henv : InitEnv k 5 target s) (hk5 : 5 ≤ k) :
-    ∃ t ≤ 4, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 63 ∧ InitEnv k 5 target s' := by
-  have hstep1 : Runs prog k v target 1 s { s with pc := 11 } := by
-    have h := step_at (k := k) (v := v) (target := target) s (pc := 7) hpc rfl
-    simpa [execIns, henv.hn, henv.h0] using h
-  let s1 := { s with pc := 11 }
-  have hstep2 : Runs prog k v target 1 s1 { s1 with pc := 12 } := by
-    have h := step_at (k := k) (v := v) (target := target) s1 (pc := 11) rfl rfl
-    simpa [execIns, s1, henv.hn, henv.hk, hk5] using h
-  let s2 := { s1 with pc := 12 }
-  have hstep3 : Runs prog k v target 1 s2 { s2 with pc := 13 } := by
-    have h := step_at (k := k) (v := v) (target := target) s2 (pc := 12) rfl rfl
-    simpa [execIns, s2, s1, henv.hn, henv.h5] using h
-  let s3 := { s2 with pc := 13 }
-  have hstep4 : Runs prog k v target 1 s3 { s3 with pc := 63 } := by
-    have h := step_at (k := k) (v := v) (target := target) s3 (pc := 13) rfl rfl
-    simpa [execIns, s3, s2, s1, henv.hn, henv.h5] using h
-  exact ⟨4, le_rfl, _, ((hstep1.trans hstep2).trans hstep3).trans hstep4, rfl,
-    (((henv.with_pc _).with_pc _).with_pc _).with_pc _⟩
-
-/-! ### 5. General Lexicographic Search (`blk_gen`) -/
-
-def StrictMonoBound (k n : ℕ) (a : Fin n → ℕ) : Prop :=
-  StrictMono a ∧ ∀ i, a i < k
-
-def LexLT {n : ℕ} (a b : Fin n → ℕ) : Prop :=
-  ∃ j : Fin n, (∀ i < j, a i = b i) ∧ a j < b j
-
-lemma lexLT_irrefl {n : ℕ} (a : Fin n → ℕ) : ¬ LexLT a a := by
-  rintro ⟨j, _, hj⟩; omega
-
-lemma lexLT_trans {n : ℕ} {a b c : Fin n → ℕ} (hab : LexLT a b) (hbc : LexLT b c) :
-    LexLT a c := by
-  rcases hab with ⟨j1, h1, hlt1⟩
-  rcases hbc with ⟨j2, h2, hlt2⟩
-  rcases lt_trichotomy j1 j2 with h | rfl | h
-  · refine ⟨j1, fun i hi => (h1 i hi).trans (h2 i (lt_trans hi h)), ?_⟩
-    rw [← h2 j1 h]; exact hlt1
-  · refine ⟨j1, fun i hi => (h1 i hi).trans (h2 i hi), lt_trans hlt1 hlt2⟩
-  · refine ⟨j2, fun i hi => (h1 i (lt_trans hi h)).trans (h2 i hi), ?_⟩
-    rw [h1 j2 h]; exact hlt2
-
-lemma strictMono_bound_ge {n : ℕ} {a : Fin n → ℕ} (hm : StrictMono a) {i j : Fin n}
-    (h : i.val ≤ j.val) : a i + (j.val - i.val) ≤ a j := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
-  induction d generalizing j with
-  | zero =>
-    have hij : i = j := Fin.ext (by omega)
-    subst hij; simp
-  | succ d ih =>
-    have hj1 : i.val + d < n := by omega
-    let j' : Fin n := ⟨i.val + d, hj1⟩
-    have h1 : a i + d ≤ a j' := by
-      have := ih (j := j') (by simp [j']) (by simp [j'])
-      simpa [j'] using this
-    have hlt : a j' < a j := hm (show j' < j by rw [Fin.lt_def]; simp [j']; omega)
+    fin_cases c <;> simp [scanStart, RamOp.evalList, RamOp.eval, hs.rzero]
+  · intro i hi hlt
     omega
+  · simpa [scanStart, RamOp.evalList, RamOp.eval] using hf
+  · simpa [scanStart, RamOp.evalList, RamOp.eval] using ha
 
-lemma strictMono_init (k n : ℕ) (hle : n ≤ k) :
-    StrictMonoBound k n (fun i : Fin n => i.val) := by
-  refine ⟨fun a b h => h, fun i => lt_of_lt_of_le i.isLt hle⟩
+private theorem orderedTail_succ {k n j : ℕ} {f : ℕ → ℕ} (hf : f j < k) :
+    OrderedTail f n j ↔
+      OrderedTail f n (j+1) ∧ f j < (if j+1 < n then f (j+1) else k) := by
+  constructor
+  · intro h
+    refine ⟨fun i hi hn => h i (by omega) hn, ?_⟩
+    split
+    · exact h j (by omega) (by assumption)
+    · exact hf
+  · rintro ⟨h, hb⟩ i hi hn
+    by_cases he : i = j
+    · have hlast : j+1 < n := by omega
+      simpa [he, hlast] using hb
+    · exact h i (by omega) hn
 
-lemma lexLT_init_le {k n : ℕ} {b : Fin n → ℕ} (hb : StrictMonoBound k n b) :
-    (fun i : Fin n => i.val) = b ∨ LexLT (fun i : Fin n => i.val) b := by
-  have hge : ∀ i : Fin n, i.val ≤ b i := by
-    intro i
-    have h1 := strictMono_bound_ge hb.1 (i := ⟨0, Nat.pos_of_ne_zero (by intro h0; subst h0; exact Fin.elim0 i)⟩) (j := i) (Nat.zero_le _)
-    simp at h1
-    omega
-  by_cases heq : ∀ i : Fin n, i.val = b i
-  · left; funext i; exact heq i
-  · right
-    push Not at heq
-    let S : Finset (Fin n) := Finset.univ.filter (fun i => i.val ≠ b i)
-    have hS : S.Nonempty := by
-      rcases heq with ⟨i, hi⟩
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
-    let j := S.min' hS
-    have hjmem : j ∈ S := Finset.min'_mem S hS
-    have hjne : j.val ≠ b j := (Finset.mem_filter.mp hjmem).2
-    refine ⟨j, ?_, ?_⟩
-    · intro i hi
-      by_contra hne
-      have himem : i ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩
-      have := Finset.min'_le S i himem
-      exact not_lt_of_ge this hi
-    · have hgj := hge j
-      change j.val < b j
-      omega
+theorem scanOne_spec {k n v target f j s} (hs : ScanAt k n v target f j s)
+    (hj : 0 < j) (hjn : j ≤ n) (hf : ∀ i < n, f i < k) :
+    ∃ t u, RamExec k v target scanOne s t u ∧ ScanAt k n v target f (j-1) u := by
+  classical
+  let i := j - 1
+  have hji : i + 1 = j := by dsimp [i]; omega
+  have hin : i < n := by omega
+  let s₀ := RamOp.evalList k v target s scanLoad
+  have n₀keep (r : ℕ) (h₇ : r ≠ 7) (h₈ : r ≠ 8) (h₉ : r ≠ 9) : s₀.natReg r = s.natReg r := by
+    simp [s₀, scanLoad, RamOp.evalList, RamOp.eval, Function.update_of_ne h₇,
+      Function.update_of_ne h₈, Function.update_of_ne h₉]
+  have n₀cursor : s₀.natReg 7 = i := by
+    simp [s₀, scanLoad, RamOp.evalList, RamOp.eval, hs.cursor, hs.oreg, i]
+  have n₀digit : s₀.natReg 9 = f i := by
+    have hd := hs.digitsEq i
+    simp only [digits] at hd
+    simpa (disch := omega) [s₀, scanLoad, RamOp.evalList, RamOp.eval, hs.base,
+      hs.cursor, hs.oreg, ← show j - 1 = i from rfl] using hd
+  have r₀ : s₀.realReg = s.realReg := rfl
+  have out₀ : s₀.result = Function.update s.result i (f i) := by
+    change Function.update s.result (s₀.natReg 7) (s₀.natReg 9) = _
+    rw [n₀cursor, n₀digit]
+  let bad := (RamTest.natLE 10 9).holds s₀
+  have badEq : bad ↔ (if j < n then f j else k) ≤ f i := by
+    simp [bad, RamTest.holds, n₀keep 10 (by decide) (by decide) (by decide), n₀digit, hs.prev]
+  let s₁ := if bad then (RamOp.natConst 11 0).eval k v target s₀ else s₀
+  have n₁keep (r : ℕ) (h : r ≠ 11) : s₁.natReg r = s₀.natReg r := by
+    by_cases hb : bad <;> simp [s₁, hb, RamOp.eval, Function.update_of_ne h]
+  have n₁good : 1 ≤ s₁.natReg 11 ↔ OrderedTail f n i := by
+    have ho : OrderedTail f n i ↔ OrderedTail f n j ∧ ¬ bad := by
+      simpa [hji, badEq, not_le] using (orderedTail_succ (n := n) (hf i hin))
+    by_cases hb : bad
+    · simp [s₁, hb, RamOp.eval, ho]
+    · simp [s₁, hb, ho, n₀keep 11 (by decide) (by decide) (by decide), hs.ordered]
+  have r₁ : s₁.realReg = s.realReg := by
+    by_cases hb : bad <;> simp [s₁, hb, RamOp.eval, r₀]
+  have out₁ : s₁.result = s₀.result := by
+    by_cases hb : bad <;> simp [s₁, hb, RamOp.eval]
+  let s₂ := RamOp.evalList k v target s₁ scanAdd
+  have n₂keep (r : ℕ) (h : r ≠ 10) : s₂.natReg r = s₁.natReg r := by
+    simp [s₂, scanAdd, RamOp.evalList, RamOp.eval, Function.update_of_ne h]
+  have keep (r : ℕ) (h₇ : r ≠ 7) (h₈ : r ≠ 8) (h₉ : r ≠ 9)
+      (h₁₀ : r ≠ 10) (h₁₁ : r ≠ 11) : s₂.natReg r = s.natReg r := by
+    rw [n₂keep r h₁₀, n₁keep r h₁₁, n₀keep r h₇ h₈ h₉]
+  have r₂keep (r : ℕ) (h₀ : r ≠ 0) (h₁ : r ≠ 1) (h₂ : r ≠ 2) (h₈ : r ≠ 8) :
+      s₂.realReg r = s.realReg r := by
+    simp [s₂, scanAdd, RamOp.evalList, RamOp.eval, r₁, Function.update_of_ne h₀,
+      Function.update_of_ne h₁, Function.update_of_ne h₂, Function.update_of_ne h₈]
+  have n₁digit : s₁.natReg 9 = f i := (n₁keep 9 (by decide)).trans n₀digit
+  have r₂add (c : Fin 3) : s₂.realReg c.val = s.realReg c.val + v (f i) c := by
+    have hfi : f i < k := hf i hin
+    fin_cases c <;> simp [s₂, scanAdd, RamOp.evalList, RamOp.eval, n₁digit, r₁, hfi]
+  have out₂ : s₂.result = Function.update s.result i (f i) := by
+    change s₁.result = _
+    rw [out₁, out₀]
+  have frame : ScanAt k n v target f i s₂ := by
+    constructor
+    · constructor
+      · rw [keep 0 (by decide) (by decide) (by decide) (by decide) (by decide), hs.kreg]
+      · rw [keep 1 (by decide) (by decide) (by decide) (by decide) (by decide), hs.nreg]
+      · rw [keep 3 (by decide) (by decide) (by decide) (by decide) (by decide), hs.zreg]
+      · rw [keep 4 (by decide) (by decide) (by decide) (by decide) (by decide), hs.oreg]
+      · rw [keep 5 (by decide) (by decide) (by decide) (by decide) (by decide), hs.base]
+      · intro c
+        have hc := c.isLt
+        rw [r₂keep _ (by omega) (by omega) (by omega) (by omega), hs.targetReg]
+      · rw [r₂keep 7 (by decide) (by decide) (by decide) (by decide), hs.rzero]
+    · rw [n₂keep 7 (by decide), n₁keep 7 (by decide), n₀cursor]
+    · intro r
+      unfold digits
+      rw [keep _ (by omega) (by omega) (by omega) (by omega) (by omega)]
+      exact hs.digitsEq r
+    · have hz : s₁.natReg 3 = 0 := by
+        rw [n₁keep 3 (by decide), n₀keep 3 (by decide) (by decide) (by decide), hs.zreg]
+      simp [s₂, scanAdd, RamOp.evalList, RamOp.eval, n₁digit, hz, hin]
+    · rw [n₂keep 11 (by decide)]
+      exact n₁good
+    · intro c
+      have hsum : prefixSum v f c j = prefixSum v f c i + v (f i) c := by
+        rw [← hji]
+        exact Finset.sum_range_succ _ _
+      rw [r₂add, hs.sums, hsum]
+      abel
+    · intro r hir hr
+      rw [out₂]
+      by_cases he : r = i
+      · simp [he]
+      · rw [Function.update_of_ne he]
+        exact hs.emitted _ (by omega) hr
+    · rw [keep 2 (by decide) (by decide) (by decide) (by decide) (by decide), hs.found]
+    · rw [keep 6 (by decide) (by decide) (by decide) (by decide) (by decide), hs.active]
+  have hrun : ∃ t, RamExec k v target (.branch (.natLE 10 9) (.op (.natConst 11 0)) .skip) s₀ t s₁ := by
+    by_cases hb : bad
+    · exact ⟨3, by simpa [s₁, hb] using (RamExec.yes (d := .skip) hb (RamExec.op (.natConst 11 0) s₀))⟩
+    · exact ⟨1, by simpa [s₁, hb] using (RamExec.no (a := .op (.natConst 11 0)) hb (RamExec.skip s₀))⟩
+  obtain ⟨t, ht⟩ := hrun
+  exact ⟨_, s₂, .seq (RamExec.ops k v target s scanLoad) (.seq ht (RamExec.ops k v target s₁ scanAdd)), frame⟩
 
-lemma lex_no_next {k n : ℕ} {a : Fin n → ℕ}
-    (hmax : ∀ p : Fin n, k + p.val ≤ a p + n) :
-    ∀ b : Fin n → ℕ, StrictMonoBound k n b → ¬ LexLT a b := by
-  rintro b ⟨hmb, hltb⟩ ⟨j, _, hj⟩
-  have hn : 0 < n := Nat.pos_of_ne_zero (by intro h0; subst h0; exact Fin.elim0 j)
-  have hlast : b j + (n - 1 - j.val) ≤ b ⟨n - 1, by omega⟩ :=
-    strictMono_bound_ge hmb (i := j) (j := ⟨n - 1, by omega⟩) (by dsimp only; have := j.isLt; omega)
-  have hbk : b ⟨n - 1, by omega⟩ < k := hltb ⟨n - 1, by omega⟩
-  have hmj := hmax j
-  have hjlt := j.isLt
-  omega
+def Candidate (n : ℕ) (v : ℕ → Vector) (target : Vector) (f : ℕ → ℕ) : Prop :=
+  OrderedTail f n 0 ∧ ∀ c, target c ≤ prefixSum v f c n
 
-lemma lex_next_props {k n : ℕ} {a : Fin n → ℕ} (ha : StrictMonoBound k n a)
-    (p : Fin n) (hp : a p + n < k + p.val)
-    (hmax : ∀ q : Fin n, p < q → k + q.val ≤ a q + n) :
-    let a' : Fin n → ℕ := fun i =>
-      if i.val < p.val then a i else a p + 1 + (i.val - p.val)
-    StrictMonoBound k n a' ∧ LexLT a a' ∧
-      ∀ b : Fin n → ℕ, StrictMonoBound k n b → LexLT a b → b = a' ∨ LexLT a' b := by
-  intro a'
-  have ha'_strict : StrictMono a' := by
-    intro i j hij
-    change i.val < j.val at hij
-    dsimp [a']
-    by_cases hi : i.val < p.val <;> by_cases hj : j.val < p.val
-    · simp only [hi, hj, ↓reduceIte]; exact ha.1 hij
-    · simp only [hi, hj, ↓reduceIte]
-      have hlt : a i < a p := ha.1 (show i < p from hi)
-      omega
-    · omega
-    · simp only [hi, hj, ↓reduceIte]; omega
-  have ha'_lt : ∀ i : Fin n, a' i < k := by
-    intro i
-    dsimp [a']
-    by_cases hi : i.val < p.val
-    · simp only [hi, ↓reduceIte]; exact ha.2 i
-    · simp only [hi, ↓reduceIte]; have := i.isLt; omega
-  have hlex : LexLT a a' := by
-    refine ⟨p, ?_, ?_⟩
-    · intro i hi
-      have hi' : i.val < p.val := hi
-      dsimp [a']; rw [if_pos hi']
-    · simp [a']
-  refine ⟨⟨ha'_strict, ha'_lt⟩, hlex, ?_⟩
-  rintro b ⟨hmb, hltb⟩ ⟨j, hpre, hj⟩
-  have hjle : j.val ≤ p.val := by
-    by_contra hgt
-    push Not at hgt
-    have hq := hmax j hgt
-    have hn : 0 < n := Nat.pos_of_ne_zero (by intro h0; subst h0; exact Fin.elim0 j)
-    have hlast : b j + (n - 1 - j.val) ≤ b ⟨n - 1, by omega⟩ :=
-      strictMono_bound_ge hmb (i := j) (j := ⟨n - 1, by omega⟩) (by dsimp only; have := j.isLt; omega)
-    have hbk : b ⟨n - 1, by omega⟩ < k := hltb ⟨n - 1, by omega⟩
-    have hjlt := j.isLt
-    omega
-  by_cases hjlt : j.val < p.val
-  · right
-    refine ⟨j, ?_, ?_⟩
-    · intro i hi
-      have hip : i.val < p.val := lt_trans hi hjlt
-      simp only [a', hip, ↓reduceIte]
-      exact hpre i hi
-    · simp only [a', hjlt, ↓reduceIte]
-      exact hj
-  · have hjp : j = p := Fin.ext (by omega)
-    subst hjp
-    have hge : ∀ i : Fin n, a' i ≤ b i := by
-      intro i
-      dsimp [a']
-      by_cases hi : i.val < j.val
-      · simp only [hi, ↓reduceIte]; rw [hpre i hi]
-      · simp only [hi, ↓reduceIte]
-        have hstep := strictMono_bound_ge hmb (i := j) (j := i) (by omega)
-        omega
-    by_cases heq : ∀ i : Fin n, a' i = b i
-    · left; funext i; exact (heq i).symm
-    · right
-      push Not at heq
-      let S : Finset (Fin n) := Finset.univ.filter (fun i => a' i ≠ b i)
-      have hS : S.Nonempty := by
-        rcases heq with ⟨i, hi⟩
-        exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
-      let r := S.min' hS
-      have hrne : a' r ≠ b r := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-      refine ⟨r, ?_, ?_⟩
-      · intro i hi
-        by_contra hne
-        have := Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-        exact not_lt_of_ge this hi
-      · have := hge r; omega
+structure ScanResult (k n : ℕ) (v : ℕ → Vector) (target : Vector) (f : ℕ → ℕ) (s : State) : Prop
+    extends InputFrame k n target s where
+  digitsEq : ∀ i, digits s i = f i
+  emitted : ∀ i < n, s.result i = f i
+  status : (s.natReg 2 = 1 ∧ s.natReg 6 = 0 ∧ Candidate n v target f) ∨
+    (s.natReg 2 = 0 ∧ s.natReg 6 = 1 ∧ ¬ Candidate n v target f)
 
-structure GenEnv (k n : ℕ) (target : Vector) (s : State) : Prop extends InitEnv k n target s where
-  hbx : s.natReg 6 = 50
-
-lemma GenEnv.with_pc {k n : ℕ} {target : Vector} {s : State} (h : GenEnv k n target s) (p : ℕ) :
-    GenEnv k n target { s with pc := p } :=
-  ⟨h.toInitEnv.with_pc p, h.hbx⟩
-
-lemma run_gen_init_loop (k n : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∀ d (i : ℕ) (s : State), i + d = n → s.pc = 16 →
-      GenEnv k n target s → s.natReg 14 = i →
-      (∀ r < i, s.natReg (50 + r) = r) →
-      ∃ t s', Runs prog k v target t s s' ∧ s'.pc = 21 ∧
-        GenEnv k n target s' ∧ ∀ r < n, s'.natReg (50 + r) = r := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpc henv hri hfill
-    have hin : n ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 21 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 16) hpc rfl
-      simpa [execIns, henv.hn, hri, hin] using h
-    refine ⟨1, _, hstep, rfl, henv.with_pc _, fun r hr => hfill r (by omega)⟩
-  | succ d ih =>
-    intro i s hi hpc henv hri hfill
-    have hlt : ¬ n ≤ i := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 17 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 16) hpc rfl
-      simpa [execIns, henv.hn, hri, hlt] using h
-    let s1 := { s with pc := 17 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 18 (50 + i)) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 17) rfl rfl
-      simpa [execIns, s1, henv.hbx, hri] using h
-    let s2 := s1.putNat 18 (50 + i)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat (50 + i) i) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 17 + 1) rfl rfl
-      simpa [execIns, s2, s1, hri] using h
-    let s3 := s2.putNat (50 + i) i
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 14 (i + 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 17 + 2) rfl rfl
-      have hne1 : 14 ≠ 50 + i := by omega
-      have hne2 : 3 ≠ 50 + i := by omega
-      simpa [execIns, s3, s2, s1, hne1, hne2, hri, henv.h1] using h
-    let s4 := s3.putNat 14 (i + 1)
-    have h5 : Runs prog k v target 1 s4 { s4 with pc := 16 } := by
-      have h := step_at (k := k) (v := v) (target := target) s4 (pc := 17 + 3) rfl rfl
-      simpa [execIns, s4] using h
-    let s5 := { s4 with pc := 16 }
-    have henv5 : GenEnv k n target s5 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s5, s4, s3, s2, s1, show 0 ≠ 50 + i by omega, show 1 ≠ 50 + i by omega,
-          show 2 ≠ 50 + i by omega, show 3 ≠ 50 + i by omega,
-          show 5 ≠ 50 + i by omega, show 4 ≠ 50 + i by omega,
-          show 6 ≠ 50 + i by omega,
-          henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have hri5 : s5.natReg 14 = i + 1 := by simp [s5, s4]
-    have hfill5 : ∀ r < i + 1, s5.natReg (50 + r) = r := by
-      intro r hr
-      by_cases hre : r = i
-      · subst hre
-        have hne : 50 + r ≠ 14 := by omega
-        simp [s5, s4, s3, hne]
-      · simp only [s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hfill r (by omega)
-    rcases ih (i + 1) s5 (by omega) rfl henv5 hri5 hfill5 with ⟨t, s', hrun, hpc', henv', hfill'⟩
-    exact ⟨_, s', ((((h1.trans h2).trans h3).trans h4).trans h5).trans hrun, hpc', henv', hfill'⟩
-
-lemma run_gen_sum_loop (k n : ℕ) (v : ℕ → Vector) (target : Vector) (a : Fin n → ℕ)
-    (hlt : ∀ j : Fin n, a j < k) :
-    ∀ d (i : ℕ) (s : State), i + d = n → s.pc = 25 →
-      GenEnv k n target s → s.natReg 14 = i →
-      (∀ j : Fin n, s.natReg (50 + j.val) = a j) →
-      s.realReg 4 = (∑ j : Fin n, if j.val < i then v (a j) 0 else (0 : ℝ)) →
-      s.realReg 5 = (∑ j : Fin n, if j.val < i then v (a j) 1 else (0 : ℝ)) →
-      s.realReg 6 = (∑ j : Fin n, if j.val < i then v (a j) 2 else (0 : ℝ)) →
-      ∃ t s', Runs prog k v target t s s' ∧ s'.pc = 36 ∧
-        GenEnv k n target s' ∧ (∀ j : Fin n, s'.natReg (50 + j.val) = a j) ∧
-        s'.realReg 4 = ∑ j : Fin n, v (a j) 0 ∧
-        s'.realReg 5 = ∑ j : Fin n, v (a j) 1 ∧
-        s'.realReg 6 = ∑ j : Fin n, v (a j) 2 := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpc henv hri ha hsx hsy hsz
-    have hin : n ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 36 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 25) hpc rfl
-      simpa [execIns, henv.hn, hri, hin] using h
-    refine ⟨1, _, hstep, rfl, henv.with_pc _, ha, ?_, ?_, ?_⟩
-    · change s.realReg 4 = _; rw [hsx]
-      exact Finset.sum_congr rfl (fun j _ => by simp [show j.val < i by omega])
-    · change s.realReg 5 = _; rw [hsy]
-      exact Finset.sum_congr rfl (fun j _ => by simp [show j.val < i by omega])
-    · change s.realReg 6 = _; rw [hsz]
-      exact Finset.sum_congr rfl (fun j _ => by simp [show j.val < i by omega])
-  | succ d ih =>
-    intro i s hi hpc henv hri ha hsx hsy hsz
-    have hlti : ¬ n ≤ i := by omega
-    let fi : Fin n := ⟨i, by omega⟩
-    have h1 : Runs prog k v target 1 s { s with pc := 26 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 25) hpc rfl
-      simpa [execIns, henv.hn, hri, hlti] using h
-    let s1 := { s with pc := 26 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 18 (50 + i)) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 26) rfl rfl
-      simpa [execIns, s1, henv.hbx, hri] using h
-    let s2 := s1.putNat 18 (50 + i)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 19 (a fi)) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 26 + 1) rfl rfl
-      have hne : 50 + i ≠ 18 := by omega
-      have ha' := ha fi
-      simpa [execIns, s2, s1, hne, fi, ha'] using h
-    let s3 := s2.putNat 19 (a fi)
-    have h4 : Runs prog k v target 1 s3 (s3.putReal 10 (v (a fi) 0)) := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 26 + 2) rfl rfl
-      simpa [execIns, s3, hlt fi] using h
-    let s4 := s3.putReal 10 (v (a fi) 0)
-    have h5 : Runs prog k v target 1 s4 (s4.putReal 4 (s.realReg 4 + v (a fi) 0)) := by
-      have h := step_at (k := k) (v := v) (target := target) s4 (pc := 26 + 3) rfl rfl
-      simpa [execIns, s4, s3, s2, s1] using h
-    let s5 := s4.putReal 4 (s.realReg 4 + v (a fi) 0)
-    have h6 : Runs prog k v target 1 s5 (s5.putReal 10 (v (a fi) 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s5 (pc := 26 + 4) rfl rfl
-      simpa [execIns, s5, s4, s3, hlt fi] using h
-    let s6 := s5.putReal 10 (v (a fi) 1)
-    have h7 : Runs prog k v target 1 s6 (s6.putReal 5 (s.realReg 5 + v (a fi) 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s6 (pc := 26 + 5) rfl rfl
-      simpa [execIns, s6, s5, s4, s3, s2, s1] using h
-    let s7 := s6.putReal 5 (s.realReg 5 + v (a fi) 1)
-    have h8 : Runs prog k v target 1 s7 (s7.putReal 10 (v (a fi) 2)) := by
-      have h := step_at (k := k) (v := v) (target := target) s7 (pc := 26 + 6) rfl rfl
-      simpa [execIns, s7, s6, s5, s4, s3, hlt fi] using h
-    let s8 := s7.putReal 10 (v (a fi) 2)
-    have h9 : Runs prog k v target 1 s8 (s8.putReal 6 (s.realReg 6 + v (a fi) 2)) := by
-      have h := step_at (k := k) (v := v) (target := target) s8 (pc := 26 + 7) rfl rfl
-      simpa [execIns, s8, s7, s6, s5, s4, s3, s2, s1] using h
-    let s9 := s8.putReal 6 (s.realReg 6 + v (a fi) 2)
-    have h10 : Runs prog k v target 1 s9 (s9.putNat 14 (i + 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s9 (pc := 26 + 8) rfl rfl
-      simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, hri, henv.h1] using h
-    let s10 := s9.putNat 14 (i + 1)
-    have h11 : Runs prog k v target 1 s10 { s10 with pc := 25 } := by
-      have h := step_at (k := k) (v := v) (target := target) s10 (pc := 26 + 9) rfl rfl
-      simpa [execIns, s10] using h
-    let s11 := { s10 with pc := 25 }
-    have hsum_step : ∀ (c : Fin 3),
-        (∑ j : Fin n, if j.val < i then v (a j) c else (0 : ℝ)) + v (a fi) c =
-        ∑ j : Fin n, if j.val < i + 1 then v (a j) c else (0 : ℝ) := by
+theorem selectIfValid_spec {k n v target f s} (hs : ScanAt k n v target f 0 s) :
+    ∃ t u, RamExec k v target selectIfValid s t u ∧ ScanResult k n v target f u := by
+  have hsum (c : Fin 3) : s.realReg c.val = prefixSum v f c n := by
+    simp [hs.sums, prefixSum]
+  have checks : (∀ b ∈ selectionTests, RamTest.holds s b) ↔ Candidate n v target f := by
+    have hreal (c : Fin 3) : (RamTest.realLE (4 + c.val) c.val).holds s ↔
+        target c ≤ prefixSum v f c n := by
+      rw [RamTest.holds, hs.targetReg, hsum]
+    constructor
+    · intro h
+      refine ⟨hs.ordered.mp (by simpa [RamTest.holds, hs.oreg] using h (.natLE 4 11) (by simp [selectionTests])), ?_⟩
       intro c
-      have hadd : v (a fi) c = ∑ j : Fin n, if j = fi then v (a j) c else (0 : ℝ) := by
-        simp
-      rw [hadd, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun j _ => ?_)
-      by_cases hlt1 : j.val < i
-      · have hne : j ≠ fi := by intro he; subst he; simp [fi] at hlt1
-        simp [hlt1, hne, show j.val < i + 1 by omega]
-      · by_cases heq : j = fi
-        · subst heq; simp [fi]
-        · have hge : ¬ j.val < i + 1 := by
-            have : j.val ≠ i := fun h => heq (Fin.ext h)
-            omega
-          simp [hlt1, heq, hge]
-    have henv11 : GenEnv k n target s11 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1,
-          henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have ha11 : ∀ j : Fin n, s11.natReg (50 + j.val) = a j := by
-      intro j
-      have hne1 : 50 + j.val ≠ 14 := by omega
-      have hne2 : 50 + j.val ≠ 19 := by omega
-      have hne3 : 50 + j.val ≠ 18 := by omega
-      simp [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hne1, hne2, hne3, ha j]
-    have hsx11 : s11.realReg 4 = ∑ j : Fin n, if j.val < i + 1 then v (a j) 0 else (0 : ℝ) := by
-      simp [s11, s10, s9, s8, s7, s6, s5, hsx, hsum_step 0]
-    have hsy11 : s11.realReg 5 = ∑ j : Fin n, if j.val < i + 1 then v (a j) 1 else (0 : ℝ) := by
-      simp [s11, s10, s9, s8, s7, hsy, hsum_step 1]
-    have hsz11 : s11.realReg 6 = ∑ j : Fin n, if j.val < i + 1 then v (a j) 2 else (0 : ℝ) := by
-      simp [s11, s10, s9, hsz, hsum_step 2]
-    rcases ih (i + 1) s11 (by omega) rfl henv11 (by simp [s11, s10]) ha11 hsx11 hsy11 hsz11 with
-      ⟨t, s', hrun, hpc', henv', ha', h0', h1', h2'⟩
-    exact ⟨_, s',
-      ((((((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8).trans h9).trans h10).trans h11).trans hrun,
-      hpc', henv', ha', h0', h1', h2'⟩
+      apply (hreal c).mp
+      apply h
+      fin_cases c <;> simp [selectionTests]
+    · rintro ⟨ho, hc⟩ b hb
+      simp only [selectionTests, List.mem_cons, List.not_mem_nil, or_false] at hb
+      rcases hb with rfl | rfl | rfl | rfl
+      · simpa [RamTest.holds, hs.oreg] using hs.ordered.mpr ho
+      · exact (hreal 0).mpr (hc 0)
+      · exact (hreal 1).mpr (hc 1)
+      · exact (hreal 2).mpr (hc 2)
+  by_cases h : Candidate n v target f
+  · let u := RamOp.evalList k v target s markFound
+    obtain ⟨t, hrun⟩ := RamExec.tests_pass (RamExec.ops k v target s markFound) _ (checks.mpr h)
+    refine ⟨t, u, hrun, ?_⟩
+    constructor
+    · constructor
+      · simpa [u, markFound, RamOp.evalList, RamOp.eval] using hs.kreg
+      · simpa [u, markFound, RamOp.evalList, RamOp.eval] using hs.nreg
+      · simpa [u, markFound, RamOp.evalList, RamOp.eval] using hs.zreg
+      · simpa [u, markFound, RamOp.evalList, RamOp.eval] using hs.oreg
+      · simpa [u, markFound, RamOp.evalList, RamOp.eval] using hs.base
+      · exact hs.targetReg
+      · exact hs.rzero
+    · intro i
+      simpa (disch := omega) [u, digits, markFound, RamOp.evalList, RamOp.eval] using hs.digitsEq i
+    · exact fun i hi => hs.emitted i (by omega) hi
+    · exact Or.inl ⟨by simp [u, markFound, RamOp.evalList, RamOp.eval],
+        by simp [u, markFound, RamOp.evalList, RamOp.eval], h⟩
+  · obtain ⟨t, hrun⟩ := RamExec.tests_fail k v target _ s _ (fun hc => h (checks.mp hc))
+    exact ⟨t, s, hrun, ⟨hs.toInputFrame, hs.digitsEq, fun i hi => hs.emitted i (by omega) hi,
+      Or.inr ⟨hs.found, hs.active, h⟩⟩⟩
 
-lemma run_gen_out_loop (k n : ℕ) (v : ℕ → Vector) (target : Vector) (a : Fin n → ℕ) :
-    ∀ d (i : ℕ) (s : State), i + d = n → s.pc = 40 →
-      GenEnv k n target s → s.natReg 14 = i →
-      (∀ j : Fin n, s.natReg (50 + j.val) = a j) →
-      (∀ j : Fin n, j.val < i → s.result j.val = a j) →
-      ∃ t s', Runs prog k v target t s s' ∧ s'.pc = 297 ∧
-        ∀ j : Fin n, s'.result j.val = a j := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpc henv hri ha hres
-    have hin : n ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 297 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 40) hpc rfl
-      simpa [execIns, henv.hn, hri, hin] using h
-    exact ⟨1, _, hstep, rfl, fun j => hres j (by omega)⟩
-  | succ d ih =>
-    intro i s hi hpc henv hri ha hres
-    have hlti : ¬ n ≤ i := by omega
-    let fi : Fin n := ⟨i, by omega⟩
-    have h1 : Runs prog k v target 1 s { s with pc := 41 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 40) hpc rfl
-      simpa [execIns, henv.hn, hri, hlti] using h
-    let s1 := { s with pc := 41 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 18 (50 + i)) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 41) rfl rfl
-      simpa [execIns, s1, henv.hbx, hri] using h
-    let s2 := s1.putNat 18 (50 + i)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 19 (a fi)) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 41 + 1) rfl rfl
-      have hne : 50 + i ≠ 18 := by omega
-      have ha' := ha fi
-      simpa [execIns, s2, s1, hne, fi, ha'] using h
-    let s3 := s2.putNat 19 (a fi)
-    have h4 : Runs prog k v target 1 s3
-        { s3 with pc := 41 + 3, result := Function.update s3.result i (a fi) } := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 41 + 2) rfl rfl
-      simpa [execIns, s3, s2, s1, hri] using h
-    let s4 := { s3 with pc := 41 + 3, result := Function.update s3.result i (a fi) }
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 14 (i + 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s4 (pc := 41 + 3) rfl rfl
-      simpa [execIns, s4, s3, s2, s1, hri, henv.h1] using h
-    let s5 := s4.putNat 14 (i + 1)
-    have h6 : Runs prog k v target 1 s5 { s5 with pc := 40 } := by
-      have h := step_at (k := k) (v := v) (target := target) s5 (pc := 41 + 4) rfl rfl
-      simpa [execIns, s5] using h
-    let s6 := { s5 with pc := 40 }
-    have henv6 : GenEnv k n target s6 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s6, s5, s4, s3, s2, s1,
-          henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have ha6 : ∀ j : Fin n, s6.natReg (50 + j.val) = a j := by
-      intro j
-      have hne1 : 50 + j.val ≠ 14 := by omega
-      have hne2 : 50 + j.val ≠ 19 := by omega
-      have hne3 : 50 + j.val ≠ 18 := by omega
-      simp [s6, s5, s4, s3, s2, s1, hne1, hne2, hne3, ha j]
-    have hres6 : ∀ j : Fin n, j.val < i + 1 → s6.result j.val = a j := by
-      intro j hj
-      by_cases hje : j.val = i
-      · have hje' : j = fi := Fin.ext hje
-        subst hje'; simp [s6, s5, s4, fi]
-      · simp [s6, s5, s4, s3, s2, s1, hje, hres j (by omega)]
-    rcases ih (i + 1) s6 (by omega) rfl henv6 (by simp [s6, s5]) ha6 hres6 with
-      ⟨t, s', hrun, hpc', hres'⟩
-    exact ⟨_, s', (((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans hrun, hpc', hres'⟩
+theorem scan_spec {k n v target s} (hs : InputFrame k n target s) (hfound : s.natReg 2 = 0)
+    (ha : s.natReg 6 = 1) (hd : ∀ i < n, digits s i < k) :
+    ∃ t u, RamExec k v target scan s t u ∧ ScanResult k n v target (digits s) u := by
+  let first := RamOp.evalList k v target s scanStart
+  let I := fun w => ∃ j ≤ n, ScanAt k n v target (digits s) j w
+  have one : ∀ w, I w → (RamTest.natLE 4 7).holds w →
+      ∃ m u, RamExec k v target scanOne w m u ∧ I u ∧ u.natReg 7 < w.natReg 7 := by
+    rintro w ⟨j, hjn, hw⟩ hgo
+    have hj₁ : 1 ≤ j := by simpa [RamTest.holds, hw.oreg, hw.cursor] using hgo
+    have hj : 0 < j := by omega
+    obtain ⟨t, u, hrun, hu⟩ := scanOne_spec hw hj hjn hd
+    exact ⟨t, u, hrun, ⟨j-1, by omega, hu⟩, by rw [hu.cursor, hw.cursor]; omega⟩
+  obtain ⟨t, u, hrun, ⟨j, hjn, hu⟩, hstop⟩ := RamExec.loop_of_decreasing I (fun w => w.natReg 7)
+    one first ⟨n, by omega, scanStart_spec hs hfound ha⟩
+  have hj : j = 0 := by simpa [RamTest.holds, hu.oreg, hu.cursor] using hstop
+  obtain ⟨time, w, hlast, hw⟩ := selectIfValid_spec (by simpa [hj] using hu)
+  exact ⟨_, w, .seq (RamExec.ops k v target s scanStart) (.seq hrun hlast), hw⟩
 
-lemma run_gen_fill_loop (k n : ℕ) (v : ℕ → Vector) (target : Vector)
-    (a : Fin n → ℕ) (p : Fin n) :
-    ∀ d (i : ℕ) (s : State), i + d = n → p.val < i → s.pc = 57 →
-      GenEnv k n target s → s.natReg 14 = i →
-      s.natReg 19 = a p + (i - p.val) →
-      (∀ j : Fin n, j.val < i →
-        s.natReg (50 + j.val) = if j.val < p.val then a j else a p + 1 + (j.val - p.val)) →
-      ∃ t s', Runs prog k v target t s s' ∧ s'.pc = 21 ∧ GenEnv k n target s' ∧
-        ∀ j : Fin n,
-          s'.natReg (50 + j.val) = if j.val < p.val then a j else a p + 1 + (j.val - p.val) := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpi hpc henv hri ht2 hfill
-    have hin : n ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 21 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 57) hpc rfl
-      simpa [execIns, henv.hn, hri, hin] using h
-    exact ⟨1, _, hstep, rfl, henv.with_pc _, fun j => hfill j (by omega)⟩
-  | succ d ih =>
-    intro i s hi hpi hpc henv hri ht2 hfill
-    have hlti : ¬ n ≤ i := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 58 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 57) hpc rfl
-      simpa [execIns, henv.hn, hri, hlti] using h
-    let s1 := { s with pc := 58 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 19 (a p + (i - p.val) + 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 58) rfl rfl
-      simpa [execIns, s1, ht2, henv.h1] using h
-    let s2 := s1.putNat 19 (a p + (i - p.val) + 1)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 18 (50 + i)) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 58 + 1) rfl rfl
-      simpa [execIns, s2, s1, henv.hbx, hri] using h
-    let s3 := s2.putNat 18 (50 + i)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat (50 + i) (a p + (i - p.val) + 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 58 + 2) rfl rfl
-      simpa [execIns, s3, s2] using h
-    let s4 := s3.putNat (50 + i) (a p + (i - p.val) + 1)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 14 (i + 1)) := by
-      have h := step_at (k := k) (v := v) (target := target) s4 (pc := 58 + 3) rfl rfl
-      have hne1 : 14 ≠ 50 + i := by omega
-      have hne2 : 3 ≠ 50 + i := by omega
-      simpa [execIns, s4, s3, s2, s1, hne1, hne2, hri, henv.h1] using h
-    let s5 := s4.putNat 14 (i + 1)
-    have h6 : Runs prog k v target 1 s5 { s5 with pc := 57 } := by
-      have h := step_at (k := k) (v := v) (target := target) s5 (pc := 58 + 4) rfl rfl
-      simpa [execIns, s5] using h
-    let s6 := { s5 with pc := 57 }
-    have henv6 : GenEnv k n target s6 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s6, s5, s4, s3, s2, s1, show 0 ≠ 50 + i by omega, show 1 ≠ 50 + i by omega,
-          show 2 ≠ 50 + i by omega, show 3 ≠ 50 + i by omega,
-          show 5 ≠ 50 + i by omega, show 4 ≠ 50 + i by omega,
-          show 6 ≠ 50 + i by omega,
-          henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have ht26 : s6.natReg 19 = a p + (i + 1 - p.val) := by
-      have hne : 19 ≠ 50 + i := by omega
-      simp [s6, s5, s4, s3, s2, hne]; omega
-    have hfill6 : ∀ j : Fin n, j.val < i + 1 →
-        s6.natReg (50 + j.val) = if j.val < p.val then a j else a p + 1 + (j.val - p.val) := by
-      intro j hj
-      by_cases hje : j.val = i
-      · have hnotlt : ¬ j.val < p.val := by omega
-        rw [if_neg hnotlt]
-        simp only [s6, s5, s4]
-        rw [putNat_natReg_ne _ _ (by omega), hje, putNat_natReg_self]
-        omega
-      · simp only [s6, s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hfill j (by omega)
-    rcases ih (i + 1) s6 (by omega) (by omega) rfl henv6 (by simp [s6, s5]) ht26 hfill6 with
-      ⟨t, s', hrun, hpc', henv', hfill'⟩
-    exact ⟨_, s', (((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans hrun,
-      hpc', henv', hfill'⟩
+theorem InputFrame.transport {k n target s u} (hs : InputFrame k n target s)
+    (hn : ∀ r < 6, u.natReg r = s.natReg r) (hr : u.realReg = s.realReg) :
+    InputFrame k n target u :=
+  ⟨(hn 0 (by decide)).trans hs.kreg, (hn 1 (by decide)).trans hs.nreg,
+    (hn 3 (by decide)).trans hs.zreg, (hn 4 (by decide)).trans hs.oreg,
+    (hn 5 (by decide)).trans hs.base, by simpa [hr] using hs.targetReg, by simpa [hr] using hs.rzero⟩
 
-lemma run_gen_find_p (k n : ℕ) (v : ℕ → Vector) (target : Vector) (a : Fin n → ℕ) :
-    ∀ pval (s : State), pval ≤ n → s.pc = 47 →
-      GenEnv k n target s → s.natReg 16 = pval →
-      (∀ j : Fin n, s.natReg (50 + j.val) = a j) →
-      (∀ q : Fin n, pval ≤ q.val → k + q.val ≤ a q + n) →
-      (∃ t s', Runs prog k v target t s s' ∧ s'.pc = 298 ∧
-        ∀ q : Fin n, k + q.val ≤ a q + n) ∨
-      (∃ p : Fin n, a p + n < k + p.val ∧
-        (∀ q : Fin n, p < q → k + q.val ≤ a q + n) ∧
-        ∃ t s', Runs prog k v target t s s' ∧ s'.pc = 21 ∧ GenEnv k n target s' ∧
-          ∀ j : Fin n, s'.natReg (50 + j.val) =
-            if j.val < p.val then a j else a p + 1 + (j.val - p.val)) := by
-  intro pval
-  induction pval with
-  | zero =>
-    intro s _ hpc henv hrp ha hmax
-    left
-    have hstep : Runs prog k v target 1 s { s with pc := 298 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 47) hpc rfl
-      simpa [execIns, hrp, henv.h0] using h
-    exact ⟨1, _, hstep, rfl, fun q => hmax q (Nat.zero_le _)⟩
-  | succ p ih =>
-    intro s hp_le hpc henv hrp ha hmax
-    let fp : Fin n := ⟨p, by omega⟩
-    have h1 : Runs prog k v target 1 s { s with pc := 48 } := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 47) hpc rfl
-      simpa [execIns, hrp, henv.h0] using h
-    let s1 := { s with pc := 48 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 16 p) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 48) rfl rfl
-      simpa [execIns, s1, hrp, henv.h1] using h
-    let s2 := s1.putNat 16 p
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 18 (50 + p)) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 48 + 1) rfl rfl
-      simpa [execIns, s2, s1, henv.hbx] using h
-    let s3 := s2.putNat 18 (50 + p)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 19 (a fp)) := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 48 + 2) rfl rfl
-      have hne1 : 50 + p ≠ 18 := by omega
-      have hne2 : 50 + p ≠ 16 := by omega
-      have ha' := ha fp
-      simpa [execIns, s3, s2, s1, hne1, hne2, fp, ha'] using h
-    let s4 := s3.putNat 19 (a fp)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 20 (a fp + n)) := by
-      have h := step_at (k := k) (v := v) (target := target) s4 (pc := 48 + 3) rfl rfl
-      simpa [execIns, s4, s3, s2, s1, henv.hn] using h
-    let s5 := s4.putNat 20 (a fp + n)
-    have h6 : Runs prog k v target 1 s5 (s5.putNat 21 (k + p)) := by
-      have h := step_at (k := k) (v := v) (target := target) s5 (pc := 48 + 4) rfl rfl
-      simpa [execIns, s5, s4, s3, s2, s1, henv.hk] using h
-    let s6 := s5.putNat 21 (k + p)
-    have hpre := ((((h1.trans h2).trans h3).trans h4).trans h5).trans h6
-    have henv6 : GenEnv k n target s6 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s6, s5, s4, s3, s2, s1,
-          henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have ha6 : ∀ j : Fin n, s6.natReg (50 + j.val) = a j := by
-      intro j
-      simp [s6, s5, s4, s3, s2, s1,
-        show 50 + j.val ≠ 21 by omega, show 50 + j.val ≠ 20 by omega,
-        show 50 + j.val ≠ 19 by omega, show 50 + j.val ≠ 18 by omega,
-        show 50 + j.val ≠ 16 by omega, ha j]
-    by_cases hcond : k + p ≤ a fp + n
-    · have h7 : Runs prog k v target 1 s6 { s6 with pc := 47 } := by
-        have h := step_at (k := k) (v := v) (target := target) s6 (pc := 48 + 5) rfl rfl
-        simpa [execIns, s6, s5, hcond] using h
-      let s7 := { s6 with pc := 47 }
-      have hmax' : ∀ q : Fin n, p ≤ q.val → k + q.val ≤ a q + n := by
-        intro q hq
-        by_cases hqe : q.val = p
-        · have : q = fp := Fin.ext hqe; subst this; exact hcond
-        · exact hmax q (by omega)
-      rcases ih s7 (by omega) rfl (henv6.with_pc _) (by simp [s7, s6, s5, s4, s3, s2]) ha6 hmax' with
-        ⟨t, s', hrun, hpc', hmax''⟩ | ⟨p', hp', hmax'', t, s', hrun, hpc', henv', hfill'⟩
-      · left; exact ⟨_, s', (hpre.trans h7).trans hrun, hpc', hmax''⟩
-      · right; exact ⟨p', hp', hmax'', _, s', (hpre.trans h7).trans hrun, hpc', henv', hfill'⟩
-    · right
-      have h7 : Runs prog k v target 1 s6 { s6 with pc := 54 } := by
-        have h := step_at (k := k) (v := v) (target := target) s6 (pc := 48 + 5) rfl rfl
-        simpa [execIns, s6, s5, hcond] using h
-      let s7 := { s6 with pc := 54 }
-      have h8 : Runs prog k v target 1 s7 (s7.putNat 19 (a fp + 1)) := by
-        have h := step_at (k := k) (v := v) (target := target) s7 (pc := 54) rfl rfl
-        simpa [execIns, s7, s6, s5, s4, s3, s2, s1, henv.h1] using h
-      let s8 := s7.putNat 19 (a fp + 1)
-      have h9 : Runs prog k v target 1 s8 (s8.putNat (50 + p) (a fp + 1)) := by
-        have h := step_at (k := k) (v := v) (target := target) s8 (pc := 54 + 1) rfl rfl
-        simpa [execIns, s8, s7, s6, s5, s4, s3] using h
-      let s9 := s8.putNat (50 + p) (a fp + 1)
-      have h10 : Runs prog k v target 1 s9 (s9.putNat 14 (p + 1)) := by
-        have h := step_at (k := k) (v := v) (target := target) s9 (pc := 54 + 2) rfl rfl
-        have hne1 : 16 ≠ 50 + p := by omega
-        have hne2 : 3 ≠ 50 + p := by omega
-        simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, hne1, hne2, henv.h1] using h
-      let s10 := s9.putNat 14 (p + 1)
-      have henv10 : GenEnv k n target s10 := by
-        refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-          simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1,
-            show 0 ≠ 50 + p by omega, show 1 ≠ 50 + p by omega,
-            show 2 ≠ 50 + p by omega, show 3 ≠ 50 + p by omega,
-            show 5 ≠ 50 + p by omega, show 4 ≠ 50 + p by omega,
-            show 6 ≠ 50 + p by omega,
-            henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-            henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-      have ht2_10 : s10.natReg 19 = a fp + (p + 1 - fp.val) := by
-        have hne : 19 ≠ 50 + p := by omega
-        simp [s10, s9, s8, hne, fp]
-      have hfill10 : ∀ j : Fin n, j.val < p + 1 →
-          s10.natReg (50 + j.val) = if j.val < fp.val then a j else a fp + 1 + (j.val - fp.val) := by
-        intro j hj
-        by_cases hje : j.val = p
-        · have hnotlt : ¬ j.val < fp.val := by simp [fp]; omega
-          rw [if_neg hnotlt]
-          simp only [s10, s9]
-          rw [putNat_natReg_ne _ _ (by omega), hje, putNat_natReg_self]
-          simp [fp]
-        · have hltj : j.val < fp.val := by simp [fp]; omega
-          rw [if_pos hltj]
-          simp only [s10, s9, s8, s7]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega)]
-          exact ha6 j
-      rcases run_gen_fill_loop k n v target a fp (n - (p + 1)) (p + 1) s10
-        (by omega) (by simp [fp]) rfl henv10 (by simp [s10]) ht2_10 hfill10 with
-        ⟨t, s', hrun, hpc', henv', hfill'⟩
-      refine ⟨fp, by change a fp + n < k + p; omega, fun q hq => hmax q (by rw [Fin.lt_def] at hq; dsimp [fp] at hq; omega),
-        _, s', ((((hpre.trans h7).trans h8).trans h9).trans h10).trans hrun, hpc', henv', hfill'⟩
+structure CarryAt (k n : ℕ) (target : Vector) (f : ℕ → ℕ) (j : ℕ) (s : State) : Prop
+    extends InputFrame k n target s where
+  cursor : s.natReg 7 = j
+  active : s.natReg 6 = 1
+  found : s.natReg 2 = 0
+  wrapped : ∀ i < j, digits s i = 0 ∧ f i + 1 = k
+  waiting : ∀ i, j ≤ i → digits s i = f i
 
-open Classical in
-lemma run_gen_loop (k n : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∀ (m : ℕ) (a : Fin n → ℕ) (s : State),
-      StrictMonoBound k n a →
-      (Finset.univ.filter (fun b : Fin n → Fin k => LexLT a (fun i => (b i).val))).card ≤ m →
-      s.pc = 21 → GenEnv k n target s →
-      (∀ j : Fin n, s.natReg (50 + j.val) = a j) →
-      (∀ b : Fin n → ℕ, StrictMonoBound k n b → LexLT b a → ¬ ∀ c, target c ≤ ∑ i, v (b i) c) →
-      ∃ t s', Runs prog k v target t s s' ∧ CorrectAnswer prog k n v target s' := by
-  intro m
-  induction m with
-  | zero =>
-    intro a s ha hcard hpc henv ha_reg hprev
-    have h1 : Runs prog k v target 1 s (s.putReal 4 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 21) hpc rfl
-      simpa [execIns, henv.hf0] using h
-    let s1 := s.putReal 4 0
-    have h2 : Runs prog k v target 1 s1 (s1.putReal 5 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 21 + 1) (by simp [s1, hpc]) rfl
-      simpa [execIns, s1, henv.hf0] using h
-    let s2 := s1.putReal 5 0
-    have h3 : Runs prog k v target 1 s2 (s2.putReal 6 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 21 + 2) (by simp [s2, s1, hpc]) rfl
-      simpa [execIns, s2, s1, henv.hf0] using h
-    let s3 := s2.putReal 6 0
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 14 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 21 + 3) (by simp [s3, s2, s1, hpc]) rfl
-      simpa [execIns, s3] using h
-    let s4 := s3.putNat 14 0
-    have henv4 : GenEnv k n target s4 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s4, s3, s2, s1, henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have ha4 : ∀ j : Fin n, s4.natReg (50 + j.val) = a j := by
-      intro j; simp [s4, s3, s2, s1, show 50 + j.val ≠ 14 by omega, ha_reg j]
-    rcases run_gen_sum_loop k n v target a ha.2 n 0 s4 (Nat.zero_add n) (by simp [s4, s3, s2, s1, hpc]) henv4
-      (by simp [s4]) ha4 (by simp [s4, s3, s2, s1]) (by simp [s4, s3, s2]) (by simp [s4, s3]) with
-      ⟨tsum, s5, hsum, hpc5, henv5, ha5, hsx5, hsy5, hsz5⟩
-    have hpre5 := (((h1.trans h2).trans h3).trans h4).trans hsum
-    by_cases hok : ∀ c : Fin 3, target c ≤ ∑ j : Fin n, v (a j) c
-    · have h6 : Runs prog k v target 1 s5 { s5 with pc := 37 } := by
-        have h := step_at (k := k) (v := v) (target := target) s5 (pc := 36) hpc5 rfl
-        simpa [execIns, henv5.htx, hsx5, hok 0] using h
-      let s6 := { s5 with pc := 37 }
-      have h7 : Runs prog k v target 1 s6 { s6 with pc := 38 } := by
-        have h := step_at (k := k) (v := v) (target := target) s6 (pc := 37) rfl rfl
-        simpa [execIns, s6, henv5.hty, hsy5, hok 1] using h
-      let s7 := { s6 with pc := 38 }
-      have h8 : Runs prog k v target 1 s7 { s7 with pc := 39 } := by
-        have h := step_at (k := k) (v := v) (target := target) s7 (pc := 38) rfl rfl
-        simpa [execIns, s7, s6, henv5.htz, hsz5, hok 2] using h
-      let s8 := { s7 with pc := 39 }
-      have h9 : Runs prog k v target 1 s8 (s8.putNat 14 0) := by
-        have h := step_at (k := k) (v := v) (target := target) s8 (pc := 39) rfl rfl
-        simpa [execIns, s8] using h
-      let s9 := s8.putNat 14 0
-      have henv9 : GenEnv k n target s9 := by
-        refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-          simp [s9, s8, s7, s6, henv5.hk, henv5.hn, henv5.h0, henv5.h1, henv5.h4, henv5.h5,
-            henv5.hf0, henv5.htx, henv5.hty, henv5.htz, henv5.hbx]
-      have ha9 : ∀ j : Fin n, s9.natReg (50 + j.val) = a j := by
-        intro j; simp [s9, s8, s7, s6, show 50 + j.val ≠ 14 by omega, ha5 j]
-      rcases run_gen_out_loop k n v target a n 0 s9 (Nat.zero_add n) rfl henv9 (by simp [s9])
-        ha9 (fun j hj => absurd hj (Nat.not_lt_zero _)) with ⟨tout, s10, hout, hpc10, hres10⟩
-      refine ⟨_, s10, ((((hpre5.trans h6).trans h7).trans h8).trans h9).trans hout,
-        correctAnswer_accept hpc10 ?_⟩
-      have hfun : (fun i : Fin n => s10.result i.val) = a := funext hres10
-      rw [hfun]
-      exact ⟨ha.1.injective, ha.2, hok⟩
-    · have hto_next : ∃ tnext, Runs prog k v target tnext s5 { s5 with pc := 46 } := by
-        by_cases h0 : target 0 ≤ ∑ j : Fin n, v (a j) 0
-        · have h6 : Runs prog k v target 1 s5 { s5 with pc := 37 } := by
-            have h := step_at (k := k) (v := v) (target := target) s5 (pc := 36) hpc5 rfl
-            simpa [execIns, henv5.htx, hsx5, h0] using h
-          by_cases h1 : target 1 ≤ ∑ j : Fin n, v (a j) 1
-          · have h7 : Runs prog k v target 1 { s5 with pc := 37 } { s5 with pc := 38 } := by
-              have h := step_at (k := k) (v := v) (target := target) { s5 with pc := 37 } (pc := 37) rfl rfl
-              simpa [execIns, henv5.hty, hsy5, h1] using h
-            have h2 : ¬ target 2 ≤ ∑ j : Fin n, v (a j) 2 := by
-              intro h2; exact hok (fun c => by fin_cases c <;> assumption)
-            have h8 : Runs prog k v target 1 { s5 with pc := 38 } { s5 with pc := 46 } := by
-              have h := step_at (k := k) (v := v) (target := target) { s5 with pc := 38 } (pc := 38) rfl rfl
-              simpa [execIns, henv5.htz, hsz5, h2] using h
-            exact ⟨_, (h6.trans h7).trans h8⟩
-          · have h7 : Runs prog k v target 1 { s5 with pc := 37 } { s5 with pc := 46 } := by
-              have h := step_at (k := k) (v := v) (target := target) { s5 with pc := 37 } (pc := 37) rfl rfl
-              simpa [execIns, henv5.hty, hsy5, h1] using h
-            exact ⟨_, h6.trans h7⟩
-        · have h6 : Runs prog k v target 1 s5 { s5 with pc := 46 } := by
-            have h := step_at (k := k) (v := v) (target := target) s5 (pc := 36) hpc5 rfl
-            simpa [execIns, henv5.htx, hsx5, h0] using h
-          exact ⟨_, h6⟩
-      rcases hto_next with ⟨tnext, hnext⟩
-      let s6 := { s5 with pc := 46 }
-      have h7 : Runs prog k v target 1 s6 (s6.putNat 16 n) := by
-        have h := step_at (k := k) (v := v) (target := target) s6 (pc := 46) rfl rfl
-        simpa [execIns, s6, henv5.hn, henv5.h0] using h
-      let s7 := s6.putNat 16 n
-      have henv7 : GenEnv k n target s7 := by
-        refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-          simp [s7, s6, henv5.hk, henv5.hn, henv5.h0, henv5.h1, henv5.h4, henv5.h5,
-            henv5.hf0, henv5.htx, henv5.hty, henv5.htz, henv5.hbx]
-      have ha7 : ∀ j : Fin n, s7.natReg (50 + j.val) = a j := by
-        intro j; simp [s7, s6, show 50 + j.val ≠ 16 by omega, ha5 j]
-      rcases run_gen_find_p k n v target a n s7 le_rfl rfl henv7 (by simp [s7]) ha7
-        (fun q hq => absurd q.isLt (not_lt_of_ge hq)) with
-        ⟨tfin, sfin, hfin, hpcfin, hmax⟩ | ⟨p, hp, hmax, tfin, sfin, hfin, hpcfin, henvfin, hfill⟩
-      · refine ⟨_, sfin, ((hpre5.trans hnext).trans h7).trans hfin, correctAnswer_reject hpcfin ?_⟩
-        intro hv
-        rcases valid_exists_strictMono hv with ⟨b, hmb, hltb, hsumb⟩
-        rcases eq_or_ne b a with rfl | hne
-        · exact hok hsumb
-        · have htri : LexLT b a ∨ LexLT a b := by
-            let S : Finset (Fin n) := Finset.univ.filter (fun i => b i ≠ a i)
-            have hS : S.Nonempty := by
-              by_contra hemp
-              apply hne; funext i
-              by_contra hneq
-              exact hemp ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hneq⟩⟩
-            let j := S.min' hS
-            have hjne : b j ≠ a j := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-            have hpre_j : ∀ i < j, b i = a i := by
-              intro i hi; by_contra hneq
-              exact not_lt_of_ge (Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hneq⟩)) hi
-            rcases lt_or_gt_of_ne hjne with hlt | hgt
-            · left; exact ⟨j, hpre_j, hlt⟩
-            · right; exact ⟨j, fun i hi => (hpre_j i hi).symm, hgt⟩
-          rcases htri with hba | hab
-          · exact hprev b ⟨hmb, hltb⟩ hba hsumb
-          · exact lex_no_next hmax b ⟨hmb, hltb⟩ hab
-      · rcases lex_next_props ha p hp hmax with ⟨ha', hlex', _⟩
-        let a'_fin : Fin n → Fin k := fun i => ⟨if i.val < p.val then a i else a p + 1 + (i.val - p.val), ha'.2 i⟩
-        have hmem : a'_fin ∈ Finset.univ.filter (fun b : Fin n → Fin k => LexLT a (fun i => (b i).val)) := by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          exact hlex'
-        have hpos : 0 < (Finset.univ.filter (fun b : Fin n → Fin k => LexLT a (fun i => (b i).val))).card :=
-          Finset.card_pos.mpr ⟨a'_fin, hmem⟩
-        omega
-  | succ m ih =>
-    intro a s ha hcard hpc henv ha_reg hprev
-    have h1 : Runs prog k v target 1 s (s.putReal 4 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s (pc := 21) hpc rfl
-      simpa [execIns, henv.hf0] using h
-    let s1 := s.putReal 4 0
-    have h2 : Runs prog k v target 1 s1 (s1.putReal 5 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s1 (pc := 21 + 1) (by simp [s1, hpc]) rfl
-      simpa [execIns, s1, henv.hf0] using h
-    let s2 := s1.putReal 5 0
-    have h3 : Runs prog k v target 1 s2 (s2.putReal 6 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s2 (pc := 21 + 2) (by simp [s2, s1, hpc]) rfl
-      simpa [execIns, s2, s1, henv.hf0] using h
-    let s3 := s2.putReal 6 0
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 14 0) := by
-      have h := step_at (k := k) (v := v) (target := target) s3 (pc := 21 + 3) (by simp [s3, s2, s1, hpc]) rfl
-      simpa [execIns, s3] using h
-    let s4 := s3.putNat 14 0
-    have henv4 : GenEnv k n target s4 := by
-      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-        simp [s4, s3, s2, s1, henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-          henv.hf0, henv.htx, henv.hty, henv.htz, henv.hbx]
-    have ha4 : ∀ j : Fin n, s4.natReg (50 + j.val) = a j := by
-      intro j; simp [s4, s3, s2, s1, show 50 + j.val ≠ 14 by omega, ha_reg j]
-    rcases run_gen_sum_loop k n v target a ha.2 n 0 s4 (Nat.zero_add n) (by simp [s4, s3, s2, s1, hpc]) henv4
-      (by simp [s4]) ha4 (by simp [s4, s3, s2, s1]) (by simp [s4, s3, s2]) (by simp [s4, s3]) with
-      ⟨tsum, s5, hsum, hpc5, henv5, ha5, hsx5, hsy5, hsz5⟩
-    have hpre5 := (((h1.trans h2).trans h3).trans h4).trans hsum
-    by_cases hok : ∀ c : Fin 3, target c ≤ ∑ j : Fin n, v (a j) c
-    · have h6 : Runs prog k v target 1 s5 { s5 with pc := 37 } := by
-        have h := step_at (k := k) (v := v) (target := target) s5 (pc := 36) hpc5 rfl
-        simpa [execIns, henv5.htx, hsx5, hok 0] using h
-      let s6 := { s5 with pc := 37 }
-      have h7 : Runs prog k v target 1 s6 { s6 with pc := 38 } := by
-        have h := step_at (k := k) (v := v) (target := target) s6 (pc := 37) rfl rfl
-        simpa [execIns, s6, henv5.hty, hsy5, hok 1] using h
-      let s7 := { s6 with pc := 38 }
-      have h8 : Runs prog k v target 1 s7 { s7 with pc := 39 } := by
-        have h := step_at (k := k) (v := v) (target := target) s7 (pc := 38) rfl rfl
-        simpa [execIns, s7, s6, henv5.htz, hsz5, hok 2] using h
-      let s8 := { s7 with pc := 39 }
-      have h9 : Runs prog k v target 1 s8 (s8.putNat 14 0) := by
-        have h := step_at (k := k) (v := v) (target := target) s8 (pc := 39) rfl rfl
-        simpa [execIns, s8] using h
-      let s9 := s8.putNat 14 0
-      have henv9 : GenEnv k n target s9 := by
-        refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-          simp [s9, s8, s7, s6, henv5.hk, henv5.hn, henv5.h0, henv5.h1, henv5.h4, henv5.h5,
-            henv5.hf0, henv5.htx, henv5.hty, henv5.htz, henv5.hbx]
-      have ha9 : ∀ j : Fin n, s9.natReg (50 + j.val) = a j := by
-        intro j; simp [s9, s8, s7, s6, show 50 + j.val ≠ 14 by omega, ha5 j]
-      rcases run_gen_out_loop k n v target a n 0 s9 (Nat.zero_add n) rfl henv9 (by simp [s9])
-        ha9 (fun j hj => absurd hj (Nat.not_lt_zero _)) with ⟨tout, s10, hout, hpc10, hres10⟩
-      refine ⟨_, s10, ((((hpre5.trans h6).trans h7).trans h8).trans h9).trans hout,
-        correctAnswer_accept hpc10 ?_⟩
-      have hfun : (fun i : Fin n => s10.result i.val) = a := funext hres10
-      rw [hfun]
-      exact ⟨ha.1.injective, ha.2, hok⟩
-    · have hto_next : ∃ tnext, Runs prog k v target tnext s5 { s5 with pc := 46 } := by
-        by_cases h0 : target 0 ≤ ∑ j : Fin n, v (a j) 0
-        · have h6 : Runs prog k v target 1 s5 { s5 with pc := 37 } := by
-            have h := step_at (k := k) (v := v) (target := target) s5 (pc := 36) hpc5 rfl
-            simpa [execIns, henv5.htx, hsx5, h0] using h
-          by_cases h1 : target 1 ≤ ∑ j : Fin n, v (a j) 1
-          · have h7 : Runs prog k v target 1 { s5 with pc := 37 } { s5 with pc := 38 } := by
-              have h := step_at (k := k) (v := v) (target := target) { s5 with pc := 37 } (pc := 37) rfl rfl
-              simpa [execIns, henv5.hty, hsy5, h1] using h
-            have h2 : ¬ target 2 ≤ ∑ j : Fin n, v (a j) 2 := by
-              intro h2; exact hok (fun c => by fin_cases c <;> assumption)
-            have h8 : Runs prog k v target 1 { s5 with pc := 38 } { s5 with pc := 46 } := by
-              have h := step_at (k := k) (v := v) (target := target) { s5 with pc := 38 } (pc := 38) rfl rfl
-              simpa [execIns, henv5.htz, hsz5, h2] using h
-            exact ⟨_, (h6.trans h7).trans h8⟩
-          · have h7 : Runs prog k v target 1 { s5 with pc := 37 } { s5 with pc := 46 } := by
-              have h := step_at (k := k) (v := v) (target := target) { s5 with pc := 37 } (pc := 37) rfl rfl
-              simpa [execIns, henv5.hty, hsy5, h1] using h
-            exact ⟨_, h6.trans h7⟩
-        · have h6 : Runs prog k v target 1 s5 { s5 with pc := 46 } := by
-            have h := step_at (k := k) (v := v) (target := target) s5 (pc := 36) hpc5 rfl
-            simpa [execIns, henv5.htx, hsx5, h0] using h
-          exact ⟨_, h6⟩
-      rcases hto_next with ⟨tnext, hnext⟩
-      let s6 := { s5 with pc := 46 }
-      have h7 : Runs prog k v target 1 s6 (s6.putNat 16 n) := by
-        have h := step_at (k := k) (v := v) (target := target) s6 (pc := 46) rfl rfl
-        simpa [execIns, s6, henv5.hn, henv5.h0] using h
-      let s7 := s6.putNat 16 n
-      have henv7 : GenEnv k n target s7 := by
-        refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-          simp [s7, s6, henv5.hk, henv5.hn, henv5.h0, henv5.h1, henv5.h4, henv5.h5,
-            henv5.hf0, henv5.htx, henv5.hty, henv5.htz, henv5.hbx]
-      have ha7 : ∀ j : Fin n, s7.natReg (50 + j.val) = a j := by
-        intro j; simp [s7, s6, show 50 + j.val ≠ 16 by omega, ha5 j]
-      rcases run_gen_find_p k n v target a n s7 le_rfl rfl henv7 (by simp [s7]) ha7
-        (fun q hq => absurd q.isLt (not_lt_of_ge hq)) with
-        ⟨tfin, sfin, hfin, hpcfin, hmax⟩ | ⟨p, hp, hmax, tfin, sfin, hfin, hpcfin, henvfin, hfill⟩
-      · refine ⟨_, sfin, ((hpre5.trans hnext).trans h7).trans hfin, correctAnswer_reject hpcfin ?_⟩
-        intro hv
-        rcases valid_exists_strictMono hv with ⟨b, hmb, hltb, hsumb⟩
-        rcases eq_or_ne b a with rfl | hne
-        · exact hok hsumb
-        · have htri : LexLT b a ∨ LexLT a b := by
-            let S : Finset (Fin n) := Finset.univ.filter (fun i => b i ≠ a i)
-            have hS : S.Nonempty := by
-              by_contra hemp
-              apply hne; funext i
-              by_contra hneq
-              exact hemp ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hneq⟩⟩
-            let j := S.min' hS
-            have hjne : b j ≠ a j := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-            have hpre_j : ∀ i < j, b i = a i := by
-              intro i hi; by_contra hneq
-              exact not_lt_of_ge (Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hneq⟩)) hi
-            rcases lt_or_gt_of_ne hjne with hlt | hgt
-            · left; exact ⟨j, hpre_j, hlt⟩
-            · right; exact ⟨j, fun i hi => (hpre_j i hi).symm, hgt⟩
-          rcases htri with hba | hab
-          · exact hprev b ⟨hmb, hltb⟩ hba hsumb
-          · exact lex_no_next hmax b ⟨hmb, hltb⟩ hab
-      · rcases lex_next_props ha p hp hmax with ⟨ha', hlex', hnext_min⟩
-        let a' : Fin n → ℕ := fun i => if i.val < p.val then a i else a p + 1 + (i.val - p.val)
-        have hcard' : (Finset.univ.filter (fun b : Fin n → Fin k => LexLT a' (fun i => (b i).val))).card ≤ m := by
-          have hss : Finset.univ.filter (fun b : Fin n → Fin k => LexLT a' (fun i => (b i).val)) ⊂
-              Finset.univ.filter (fun b : Fin n → Fin k => LexLT a (fun i => (b i).val)) := by
-            rw [Finset.ssubset_iff_subset_ne]
-            refine ⟨?_, ?_⟩
-            · intro b hb
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
-              exact lexLT_trans hlex' hb
-            · intro heq
-              let a'_fin : Fin n → Fin k := fun i => ⟨a' i, ha'.2 i⟩
-              have hmem : a'_fin ∈ Finset.univ.filter (fun b : Fin n → Fin k => LexLT a (fun i => (b i).val)) := by
-                simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hlex'
-              rw [← heq] at hmem
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-              exact lexLT_irrefl a' hmem
-          have hlt_card := Finset.card_lt_card hss
-          omega
-        have hprev' : ∀ b : Fin n → ℕ, StrictMonoBound k n b → LexLT b a' →
-            ¬ ∀ c, target c ≤ ∑ i, v (b i) c := by
-          intro b hb hba' hsumb
-          rcases eq_or_ne b a with rfl | hne
-          · exact hok hsumb
-          · have htri : LexLT b a ∨ LexLT a b := by
-              let S : Finset (Fin n) := Finset.univ.filter (fun i => b i ≠ a i)
-              have hS : S.Nonempty := by
-                by_contra hemp
-                apply hne; funext i
-                by_contra hneq
-                exact hemp ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hneq⟩⟩
-              let j := S.min' hS
-              have hjne : b j ≠ a j := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
-              have hpre_j : ∀ i < j, b i = a i := by
-                intro i hi; by_contra hneq
-                exact not_lt_of_ge (Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hneq⟩)) hi
-              rcases lt_or_gt_of_ne hjne with hlt | hgt
-              · left; exact ⟨j, hpre_j, hlt⟩
-              · right; exact ⟨j, fun i hi => (hpre_j i hi).symm, hgt⟩
-            rcases htri with hba | hab
-            · exact hprev b hb hba hsumb
-            · rcases hnext_min b hb hab with rfl | hlt'
-              · exact lexLT_irrefl _ hba'
-              · exact lexLT_irrefl _ (lexLT_trans hlt' hba')
-        rcases ih a' sfin ha' hcard' hpcfin henvfin hfill hprev' with ⟨trest, srest, hrest, hcorr⟩
-        exact ⟨_, srest, (((hpre5.trans hnext).trans h7).trans hfin).trans hrest, hcorr⟩
+structure CarryResult (k n : ℕ) (target : Vector) (f : ℕ → ℕ) (s : State) : Prop
+    extends InputFrame k n target s where
+  found : s.natReg 2 = 0
+  status : (s.natReg 6 = 1 ∧ (∀ i < n, digits s i < k) ∧ rank k (digits s) n = rank k f n + 1) ∨
+    (s.natReg 6 = 0 ∧ rank k f n + 1 = k^n)
 
-lemma run_gen_complete (k n : ℕ) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hle : n ≤ k) (hpc : s.pc = 14) (henv : InitEnv k n target s) :
-    ∃ t s', Runs prog k v target t s s' ∧ CorrectAnswer prog k n v target s' := by
-  have h1 : Runs prog k v target 1 s (s.putNat 6 50) := by
-    have h := step_at (k := k) (v := v) (target := target) s (pc := 14) hpc rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 6 50
-  have h2 : Runs prog k v target 1 s1 (s1.putNat 14 0) := by
-    have h := step_at (k := k) (v := v) (target := target) s1 (pc := 14 + 1) (by simp [s1, hpc]) rfl
-    simpa [execIns, s1] using h
-  let s2 := s1.putNat 14 0
-  have henv2 : GenEnv k n target s2 := by
-    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩ <;>
-      simp [s2, s1, henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-        henv.hf0, henv.htx, henv.hty, henv.htz]
-  rcases run_gen_init_loop k n v target n 0 s2 (Nat.zero_add n) (by simp [s2, s1, hpc]) henv2 (by simp [s2])
-    (fun r hr => absurd hr (Nat.not_lt_zero _)) with ⟨tinit, s3, hinit, hpc3, henv3, hfill3⟩
-  let a0 : Fin n → ℕ := fun i => i.val
-  have hprev0 : ∀ b : Fin n → ℕ, StrictMonoBound k n b → LexLT b a0 →
-      ¬ ∀ c, target c ≤ ∑ i, v (b i) c := by
-    intro b hb hba _
-    rcases lexLT_init_le hb with rfl | hab
-    · exact lexLT_irrefl _ hba
-    · exact lexLT_irrefl _ (lexLT_trans hab hba)
-  rcases run_gen_loop k n v target _ a0 s3 (strictMono_init k n hle) le_rfl hpc3 henv3
-    (fun j => hfill3 j.val j.isLt) hprev0 with ⟨tloop, s4, hloop, hcorr⟩
-  exact ⟨_, s4, ((h1.trans h2).trans hinit).trans hloop, hcorr⟩
+theorem carryOne_spec {k n v target f j s} (hs : CarryAt k n target f j s)
+    (hjn : j ≤ n) (hf : ∀ i < n, f i < k) :
+    ∃ t u, RamExec k v target carryOne s t u ∧
+      (CarryAt k n target f (j+1) u ∧ j < n ∨
+        u.natReg 7 = n+1 ∧ CarryResult k n target f u) := by
+  by_cases hn : j = n
+  · let u := RamOp.evalList k v target s carryExhausted
+    have keeps (r : ℕ) (hr : r < 6) : u.natReg r = s.natReg r := by
+      simp (disch := omega) [u, carryExhausted, RamOp.evalList, RamOp.eval]
+    have cursor : u.natReg 7 = n+1 := by
+      simp [u, carryExhausted, RamOp.evalList, RamOp.eval, hs.nreg, hs.oreg]
+    have done : u.natReg 6 = 0 := by simp [u, carryExhausted, RamOp.evalList, RamOp.eval]
+    have hexh : rank k f n + 1 = k^n := rank_succ_of_maximal (fun i hi => (hs.wrapped i (by omega)).2)
+    have branch : (RamTest.natLE 1 7).holds s := by simp [RamTest.holds, hs.nreg, hs.cursor, hn]
+    exact ⟨_, u, .yes branch (RamExec.ops k v target s carryExhausted),
+      Or.inr ⟨cursor, hs.toInputFrame.transport keeps rfl, (keeps 2 (by decide)).trans hs.found,
+        Or.inr ⟨done, hexh⟩⟩⟩
+  · have hj : j < n := by omega
+    have branch : ¬ (RamTest.natLE 1 7).holds s := by
+      simp [RamTest.holds, hs.nreg, hs.cursor, not_le, hj]
+    let q := RamOp.evalList k v target s carryLoad
+    have qkeep (r : ℕ) (hr₈ : r ≠ 8) (hr₉ : r ≠ 9) : q.natReg r = s.natReg r := by
+      simp [q, carryLoad, RamOp.evalList, RamOp.eval, Function.update_of_ne hr₈, Function.update_of_ne hr₉]
+    have qaddr : q.natReg 8 = 64+j := by
+      simp [q, carryLoad, RamOp.evalList, RamOp.eval, hs.base, hs.cursor]
+    have qnext : q.natReg 9 = f j + 1 := by
+      have hh := hs.waiting j (by omega)
+      unfold digits at hh
+      simp (disch := omega) [q, carryLoad, RamOp.evalList, RamOp.eval, hs.base, hs.cursor, hs.oreg, hh]
+    have qk : q.natReg 0 = k := (qkeep 0 (by decide) (by decide)).trans hs.kreg
+    have qn : q.natReg 1 = n := (qkeep 1 (by decide) (by decide)).trans hs.nreg
+    have qo : q.natReg 4 = 1 := (qkeep 4 (by decide) (by decide)).trans hs.oreg
+    have qj : q.natReg 7 = j := (qkeep 7 (by decide) (by decide)).trans hs.cursor
+    by_cases hwrap : k ≤ f j + 1
+    · let u := RamOp.evalList k v target q carryWrap
+      have hit : (RamTest.natLE 0 9).holds q := by simpa [RamTest.holds, qk, qnext] using hwrap
+      have hex : f j+1 = k := by have := hf j hj; omega
+      have keep (r : ℕ) (hr : r < 7) : u.natReg r = s.natReg r := by
+        simp (disch := omega) [u, carryWrap, RamOp.evalList, RamOp.eval, qaddr, qkeep]
+      have cursor : u.natReg 7 = j+1 := by
+        simp (disch := omega) [u, carryWrap, RamOp.evalList, RamOp.eval, qaddr, qj, qo]
+      have du (i : ℕ) : digits u i = if i = j then 0 else digits s i := by
+        by_cases hij : i = j <;> simp (disch := omega)
+          [digits, u, carryWrap, RamOp.evalList, RamOp.eval, qaddr, qkeep, hij]
+      have ready : CarryAt k n target f (j+1) u := by
+        refine ⟨hs.toInputFrame.transport (fun r hr => keep r (by omega)) rfl, cursor,
+          (keep 6 (by decide)).trans hs.active, (keep 2 (by decide)).trans hs.found, ?_, ?_⟩
+        · intro i hi
+          by_cases hij : i = j
+          · simp [du, hij, hex]
+          · simpa [du, hij] using hs.wrapped i (by omega)
+        · intro i hi
+          simp [du, show i ≠ j by omega, hs.waiting i (by omega)]
+      exact ⟨_, u, .no branch (.seq (RamExec.ops k v target s carryLoad)
+        (.yes hit (RamExec.ops k v target q carryWrap))), Or.inl ⟨ready, hj⟩⟩
+    · let u := RamOp.evalList k v target q carryIncrement
+      have miss : ¬ (RamTest.natLE 0 9).holds q := by simpa [RamTest.holds, qk, qnext] using hwrap
+      have keep (r : ℕ) (hr : r < 7) : u.natReg r = s.natReg r := by
+        simp (disch := omega) [u, carryIncrement, RamOp.evalList, RamOp.eval, qaddr, qkeep]
+      have cursor : u.natReg 7 = n+1 := by
+        simp (disch := omega) [u, carryIncrement, RamOp.evalList, RamOp.eval, qaddr, qn, qo]
+      have du (i : ℕ) : digits u i = if i = j then f j+1 else digits s i := by
+        by_cases hij : i = j <;> simp (disch := omega)
+          [digits, u, carryIncrement, RamOp.evalList, RamOp.eval, qaddr, qnext, qkeep, hij]
+      have hd (i : ℕ) (hi : i < n) : digits u i < k := by
+        by_cases hij : i = j
+        · simpa [du, hij, not_le] using hwrap
+        · by_cases hh : i < j
+          · simp [du, hij, (hs.wrapped i hh).1, Nat.zero_lt_of_lt (hf i hi)]
+          · simp [du, hij, hs.waiting i (by omega), hf i hi]
+      have hr : rank k (digits u) n = rank k f n + 1 := by
+        apply rank_increment hj (fun i hi => (hs.wrapped i hi).2)
+        · intro i hi
+          simp [du, show i ≠ j by omega, (hs.wrapped i hi).1]
+        · simp [du]
+        · intro i hi hin
+          simp [du, show i ≠ j by omega, hs.waiting i (by omega)]
+      exact ⟨_, u, .no branch (.seq (RamExec.ops k v target s carryLoad)
+        (.no miss (RamExec.ops k v target q carryIncrement))), Or.inr
+        ⟨cursor, hs.toInputFrame.transport (fun r hl => keep r (by omega)) rfl, (keep 2 (by decide)).trans hs.found,
+          Or.inl ⟨(keep 6 (by decide)).trans hs.active, hd, hr⟩⟩⟩
+
+theorem carry_spec {k n v target s} (hs : InputFrame k n target s) (hfound : s.natReg 2 = 0)
+    (ha : s.natReg 6 = 1) (hd : ∀ i < n, digits s i < k) :
+    ∃ t u, RamExec k v target carry s t u ∧ CarryResult k n target (digits s) u := by
+  let first := (RamOp.natConst 7 0).eval k v target s
+  let I := fun w => (∃ j ≤ n, CarryAt k n target (digits s) j w) ∨
+    w.natReg 7 = n+1 ∧ CarryResult k n target (digits s) w
+  have natKeep (r : ℕ) (hr : r ≠ 7) : first.natReg r = s.natReg r := by
+    simp [first, RamOp.eval, Function.update_of_ne hr]
+  have hi : I first := Or.inl ⟨0, by omega,
+    hs.transport (fun r hr => natKeep r (by omega)) rfl, by simp [first, RamOp.eval],
+    by rwa [natKeep 6 (by decide)], by rwa [natKeep 2 (by decide)],
+    by simp, by intro i _; exact natKeep (64+i) (by omega)⟩
+  have one : ∀ w, I w → (RamTest.natLE 7 1).holds w →
+      ∃ t u, RamExec k v target carryOne w t u ∧ I u ∧ n+1-u.natReg 7 < n+1-w.natReg 7 := by
+    intro w hw htest
+    rcases hw with ⟨j, hj, hw⟩ | ⟨hj, hw⟩
+    · obtain ⟨t, u, hu, h⟩ := carryOne_spec hw hj hd
+      rcases h with ⟨hcont, hjlt⟩ | ⟨hend, hres⟩
+      · exact ⟨t, u, hu, Or.inl ⟨j+1, by omega, hcont⟩, by rw [hcont.cursor, hw.cursor]; omega⟩
+      · exact ⟨t, u, hu, Or.inr ⟨hend, hres⟩, by rw [hend, hw.cursor]; omega⟩
+    · simp [RamTest.holds, hj, hw.nreg] at htest
+  obtain ⟨t, u, hrun, hInv, hstop⟩ := RamExec.loop_of_decreasing I (fun w => n+1-w.natReg 7) one first hi
+  rcases hInv with ⟨j, hj, hu⟩ | ⟨_, hu⟩
+  · exact False.elim (hstop (by simpa [RamTest.holds, hu.cursor, hu.nreg] using hj))
+  · exact ⟨_, u, .seq (RamExec.op (.natConst 7 0) s) hrun, hu⟩
+
+theorem candidate_congr {n v target f g} (h : ∀ i < n, f i = g i) :
+    Candidate n v target f ↔ Candidate n v target g := by
+  have hs (c : Fin 3) : prefixSum v f c n = prefixSum v g c n := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [h i (Finset.mem_range.mp hi)]
+  have ho : OrderedTail f n 0 ↔ OrderedTail g n 0 := by
+    constructor <;> intro hm i hi hj
+    · simpa [h i (by omega), h (i+1) hj] using hm i hi hj
+    · simpa [h i (by omega), h (i+1) hj] using hm i hi hj
+  simp only [Candidate, ho, hs]
+
+def Bounded (k n : ℕ) (f : ℕ → ℕ) : Prop := ∀ i < n, f i < k
+
+def Impossible (k n : ℕ) (v : ℕ → Vector) (target : Vector) : Prop :=
+  ∀ f, Bounded k n f → ¬ Candidate n v target f
+
+def Before (k n : ℕ) (v : ℕ → Vector) (target : Vector) (p : ℕ) : Prop :=
+  ∀ f, Bounded k n f → rank k f n < p → ¬ Candidate n v target f
+
+inductive SearchStatus (k n : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) : Prop where
+  | working : s.natReg 6 = 1 → s.natReg 2 = 0 → Bounded k n (digits s) →
+    Before k n v target (rank k (digits s) n) → SearchStatus k n v target s
+  | accepted : s.natReg 6 = 0 → s.natReg 2 = 1 → Bounded k n s.result →
+    Candidate n v target s.result → SearchStatus k n v target s
+  | exhausted : s.natReg 6 = 0 → s.natReg 2 = 0 → Impossible k n v target → SearchStatus k n v target s
+
+def searchFuel (k n : ℕ) (s : State) : ℕ :=
+  if s.natReg 6 = 1 then k^n - rank k (digits s) n else 0
+
+theorem searchOne_spec {k n v target s} (hs : InputFrame k n target s)
+    (hfound : s.natReg 2 = 0) (ha : s.natReg 6 = 1) (hd : Bounded k n (digits s))
+    (before : Before k n v target (rank k (digits s) n)) :
+    ∃ t u, RamExec k v target searchOne s t u ∧ InputFrame k n target u ∧
+      SearchStatus k n v target u ∧ searchFuel k n u < searchFuel k n s := by
+  have hr : rank k (digits s) n < k^n := rank_lt hd
+  obtain ⟨t, u, hrun, hu⟩ := scan_spec (v := v) hs hfound ha hd
+  rcases hu.status with ⟨hflag, hactive, hgood⟩ | ⟨hflag, hactive, hbad⟩
+  · have guard : (RamTest.natLE 4 2).holds u := by simp [RamTest.holds, hu.oreg, hflag]
+    have valid : Candidate n v target u.result :=
+      (candidate_congr (fun i hi => (hu.emitted i hi).symm)).mp hgood
+    have hbound : Bounded k n u.result := fun i hi => by rw [hu.emitted i hi]; exact hd i hi
+    exact ⟨_, u, .seq hrun (.yes guard (.skip u)), hu.toInputFrame,
+      .accepted hactive hflag hbound valid, by simp [searchFuel, hactive, ha, Nat.sub_pos_of_lt hr]⟩
+  · have guard : ¬ (RamTest.natLE 4 2).holds u := by simp [RamTest.holds, hu.oreg, hflag]
+    have hdu (i : ℕ) (hi : i < n) : digits u i < k := by rw [hu.digitsEq]; exact hd i hi
+    have hsame : rank k (digits u) n = rank k (digits s) n := rank_congr (fun i _ => hu.digitsEq i)
+    have tested : Before k n v target (rank k (digits s) n + 1) := by
+      intro f hf hlt hc
+      by_cases h : rank k f n < rank k (digits s) n
+      · exact before f hf h hc
+      · exact hbad ((candidate_congr (eq_of_rank_eq hf hd (by omega))).mp hc)
+    obtain ⟨tc, w, hcnt, hw⟩ := carry_spec (v := v) hu.toInputFrame hflag hactive hdu
+    refine ⟨_, w, .seq hrun (.no guard hcnt), hw.toInputFrame, ?_⟩
+    rcases hw.status with ⟨hwa, hwd, hwr⟩ | ⟨hwa, hwe⟩
+    · rw [hsame] at hwr
+      refine ⟨.working hwa hw.found hwd (by rwa [hwr]), ?_⟩
+      simp [searchFuel, hwa, ha, hwr]
+      omega
+    · rw [hsame] at hwe
+      refine ⟨.exhausted hwa hw.found (fun f hf => tested f hf (by rw [hwe]; exact rank_lt hf)), ?_⟩
+      simp [searchFuel, hwa, ha, Nat.sub_pos_of_lt hr]
+
+def CandidateAnswer (k n : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) : Prop :=
+  (s.natReg 2 = 1 ∧ Bounded k n s.result ∧ Candidate n v target s.result) ∨
+    (s.natReg 2 = 0 ∧ (k < n ∨ Impossible k n v target))
+
+theorem execCandidate (k n : ℕ) (v : ℕ → Vector) (target : Vector) :
+    ∃ t u, RamExec k v target code (start k n) t u ∧
+      u.natReg 3 = 0 ∧ CandidateAnswer k n v target u := by
+  let s := RamOp.evalList k v target (start k n) initialization
+  have hs : InputFrame k n target s := by
+    constructor
+    · simp [s, initialization, RamOp.evalList, RamOp.eval, start]
+    · simp [s, initialization, RamOp.evalList, RamOp.eval, start]
+    · simp [s, initialization, RamOp.evalList, RamOp.eval]
+    · simp [s, initialization, RamOp.evalList, RamOp.eval]
+    · simp [s, initialization, RamOp.evalList, RamOp.eval]
+    · intro c
+      fin_cases c <;> simp [s, initialization, RamOp.evalList, RamOp.eval]
+    · simp [s, initialization, RamOp.evalList, RamOp.eval]
+  have hflag : s.natReg 2 = 0 := by simp [s, initialization, RamOp.evalList, RamOp.eval]
+  have ha : s.natReg 6 = 1 := by simp [s, initialization, RamOp.evalList, RamOp.eval]
+  have d0 (i : ℕ) : digits s i = 0 := by
+    simp (disch := omega) [s, digits, initialization, RamOp.evalList, RamOp.eval, start,
+      show 64+i ≠ 1 by omega]
+  have initialRun := RamExec.ops k v target (start k n) initialization
+  by_cases hnk : n ≤ k
+  · let I := fun w => InputFrame k n target w ∧ SearchStatus k n v target w
+    have one : ∀ w, I w → (RamTest.natLE 4 6).holds w →
+        ∃ m u, RamExec k v target searchOne w m u ∧ I u ∧ searchFuel k n u < searchFuel k n w := by
+      rintro w ⟨hw, hst⟩ htest
+      cases hst with
+      | working h₁ h₂ h₃ h₄ =>
+        obtain ⟨t, u, hrun, hu, hstat, hfu⟩ := searchOne_spec hw h₂ h₁ h₃ h₄
+        exact ⟨t, u, hrun, ⟨hu, hstat⟩, hfu⟩
+      | accepted h₁ => simp [RamTest.holds, hw.oreg, h₁] at htest
+      | exhausted h₁ => simp [RamTest.holds, hw.oreg, h₁] at htest
+    have hinit : I s := ⟨hs, .working ha hflag (fun i hi => by rw [d0]; omega)
+      (by simp [Before, rank_zero_of (fun i _ => d0 i)])⟩
+    obtain ⟨t, u, hloop, ⟨hu, hstat⟩, hstop⟩ := RamExec.loop_of_decreasing I (searchFuel k n) one s hinit
+    have htest : (RamTest.natLE 1 0).holds s := by simpa [RamTest.holds, hs.kreg, hs.nreg] using hnk
+    refine ⟨_, u, .seq initialRun (.yes htest hloop), hu.zreg, ?_⟩
+    cases hstat with
+    | working h₁ => exact False.elim (hstop (by simp [RamTest.holds, hu.oreg, h₁]))
+    | accepted h₁ h₂ h₃ h₄ => exact Or.inl ⟨h₂, h₃, h₄⟩
+    | exhausted h₁ h₂ h₃ => exact Or.inr ⟨h₂, Or.inr h₃⟩
+  · have htest : ¬ (RamTest.natLE 1 0).holds s := by simpa [RamTest.holds, hs.kreg, hs.nreg] using hnk
+    exact ⟨_, s, .seq initialRun (.no htest (.skip s)), hs.zreg, Or.inr ⟨hflag, Or.inl (by omega)⟩⟩
+
+end VectorFallback
+
+end OMA.S_mo_198895
+
+open Filter Asymptotics
+
+namespace VectorAsymptotic
+
+theorem growthLittleO (C : ℕ) :
+    (fun k : ℕ => ((C * (k + 1) ^ 4 : ℕ) : ℝ)) =o[atTop] (fun k => (k : ℝ) ^ 5) := by
+  have hpow : (fun k : ℕ => (k : ℝ) ^ 4) =o[atTop] (fun k => (k : ℝ) ^ 5) :=
+    (isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) (show 4 < 5 by decide)).natCast_atTop
+  refine IsBigO.trans_isLittleO ?_ hpow
+  refine isBigO_iff.mpr ⟨16 * (C : ℝ), (eventually_ge_atTop (1 : ℕ)).mono ?_⟩
+  intro k hk
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  push_cast
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  calc
+    (C : ℝ) * ((k : ℝ) + 1) ^ 4 ≤ (C : ℝ) * (2 * k) ^ 4 := by
+      gcongr
+      linarith
+    _ = 16 * (C : ℝ) * (k : ℝ) ^ 4 := by ring
 
 
-/-! ### 6. Fast Path (`n = 5, k ≥ 5`) CodeAt & Preprocessing -/
+end VectorAsymptotic
 
-lemma codeAt_n5_setup : CodeAt prog 63 blk_n5_setup := by
-  unfold prog
-  have h1 : CodeAt (blk_init ++ blk_gen ++ blk_n5_setup) ((blk_init ++ blk_gen).length + 0) blk_n5_setup :=
-    codeAt_append_right (codeAt_self blk_n5_setup)
-  have hlen : (blk_init ++ blk_gen).length + 0 = 63 := by
-    simp only [List.length_append, len_init, len_gen]
-  rw [hlen] at h1
-  have h2 := codeAt_append_left (b := blk_sortx ++ blk_sorty ++ blk_ry_roff ++ blk_best ++ blk_quad ++ blk_halt) h1
-    (by simp only [List.length_append, len_init, len_gen, len_n5_setup]; omega)
-  simpa only [List.append_assoc] using h2
+namespace OMA.S_mo_198895.VectorDispatch
 
-lemma codeAt_sortx : CodeAt prog 85 blk_sortx := by
-  unfold prog
-  have h1 : CodeAt (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx)
-      ((blk_init ++ blk_gen ++ blk_n5_setup).length + 0) blk_sortx :=
-    codeAt_append_right (codeAt_self blk_sortx)
-  have hlen : (blk_init ++ blk_gen ++ blk_n5_setup).length + 0 = 85 := by
-    simp only [List.length_append, len_init, len_gen, len_n5_setup]
-  rw [hlen] at h1
-  have h2 := codeAt_append_left (b := blk_sorty ++ blk_ry_roff ++ blk_best ++ blk_quad ++ blk_halt) h1
-    (by simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx]; omega)
-  simpa only [List.append_assoc] using h2
+open Filter Asymptotics
 
-lemma codeAt_sorty : CodeAt prog 103 blk_sorty := by
-  unfold prog
-  have h1 : CodeAt (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty)
-      ((blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx).length + 0) blk_sorty :=
-    codeAt_append_right (codeAt_self blk_sorty)
-  have hlen : (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx).length + 0 = 103 := by
-    simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx]
-  rw [hlen] at h1
-  have h2 := codeAt_append_left (b := blk_ry_roff ++ blk_best ++ blk_quad ++ blk_halt) h1
-    (by simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty]; omega)
-  simpa only [List.append_assoc] using h2
+private def enter : RamOp := .natConst 63 5
+private def restore : RamOp := .natConst 63 0
+private def lower : RamTest := .natLE 1 63
+private def upper : RamTest := .natLE 63 1
 
-lemma codeAt_ry_roff : CodeAt prog 125 blk_ry_roff := by
-  unfold prog
-  have h1 : CodeAt (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff)
-      ((blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty).length + 0) blk_ry_roff :=
-    codeAt_append_right (codeAt_self blk_ry_roff)
-  have hlen : (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty).length + 0 = 125 := by
-    simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty]
-  rw [hlen] at h1
-  have h2 := codeAt_append_left (b := blk_best ++ blk_quad ++ blk_halt) h1
-    (by simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty, len_ry_roff]; omega)
-  simpa only [List.append_assoc] using h2
+/-- Compare the input size to five, then restore the scratch register before running either branch. -/
+def dispatch (fast fallback : RamCode) : RamCode :=
+  .seq (.op enter)
+    (.branch lower (.branch upper (.seq (.op restore) fast) (.seq (.op restore) fallback))
+      (.seq (.op restore) fallback))
 
-lemma codeAt_best : CodeAt prog 141 blk_best := by
-  unfold prog
-  have h1 : CodeAt (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff ++ blk_best)
-      ((blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff).length + 0) blk_best :=
-    codeAt_append_right (codeAt_self blk_best)
-  have hlen : (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff).length + 0 = 141 := by
-    simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty, len_ry_roff]
-  rw [hlen] at h1
-  have h2 := codeAt_append_left (b := blk_quad ++ blk_halt) h1
-    (by simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty, len_ry_roff, len_best]; omega)
-  simpa only [List.append_assoc] using h2
+private theorem dispatch_run {fast fallback : RamCode} {k n t : ℕ} {v : ℕ → Vector}
+    {target : Vector} {u : State}
+    (h : RamExec k v target (if n = 5 then fast else fallback) (start k n) t u) :
+    ∃ total, RamExec k v target (dispatch fast fallback) (start k n) total u ∧ total ≤ t + 6 := by
+  let s := enter.eval k v target (start k n)
+  have hs : restore.eval k v target s = start k n := by
+    change {start k n with natReg := Function.update (Function.update (start k n).natReg 63 5) 63 0} =
+      start k n
+    rw [Function.update_idem]
+    have hzero : (start k n).natReg 63 = 0 := by simp [start]
+    rw [← hzero, Function.update_eq_self]
+  have hl : lower.holds s ↔ n ≤ 5 := by simp [lower, s, enter, RamTest.holds, RamOp.eval, start]
+  have hu : upper.holds s ↔ 5 ≤ n := by simp [upper, s, enter, RamTest.holds, RamOp.eval, start]
+  let restFast := RamCode.seq (.op restore) fast
+  let restFallback := RamCode.seq (.op restore) fallback
+  have henter : RamExec k v target (.op enter) (start k n) 1 s := .op _ _
+  have hrestore : RamExec k v target (.op restore) s 1 (start k n) := by
+    rw [← hs]
+    exact .op _ _
+  change ∃ total,
+    RamExec k v target (.seq (.op enter) (.branch lower (.branch upper restFast restFallback)
+      restFallback)) (start k n) total u ∧ total ≤ t + 6
+  by_cases hn : n = 5
+  · have hf : RamExec k v target restFast s (1 + t) u := .seq hrestore (by simpa [hn] using h)
+    exact ⟨1 + (1 + (1 + (1 + t) + 1) + 1),
+      .seq henter (.yes (hl.mpr (by omega)) (.yes (hu.mpr (by omega)) hf)), by omega⟩
+  · have hb : RamExec k v target restFallback s (1 + t) u :=
+      .seq hrestore (by simpa [hn] using h)
+    by_cases hle : n ≤ 5
+    · exact ⟨1 + (1 + (1 + (1 + t)) + 1),
+        .seq henter (.yes (hl.mpr hle) (.no (by rw [hu]; omega) hb)), by omega⟩
+    · exact ⟨1 + (1 + (1 + t)), .seq henter (.no (by rwa [hl]) hb), by omega⟩
 
-lemma codeAt_quad : CodeAt prog 175 blk_quad := by
-  unfold prog
-  have h1 : CodeAt (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff ++ blk_best ++ blk_quad)
-      ((blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff ++ blk_best).length + 0) blk_quad :=
-    codeAt_append_right (codeAt_self blk_quad)
-  have hlen : (blk_init ++ blk_gen ++ blk_n5_setup ++ blk_sortx ++ blk_sorty ++ blk_ry_roff ++ blk_best).length + 0 = 175 := by
-    simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty, len_ry_roff, len_best]
-  rw [hlen] at h1
-  have h2 := codeAt_append_left (b := blk_halt) h1
-    (by simp only [List.length_append, len_init, len_gen, len_n5_setup, len_sortx, len_sorty, len_ry_roff, len_best, len_quad]; omega)
-  simpa only [List.append_assoc] using h2
+/-- Assemble the two branch contracts into the registered algorithmic target. -/
+theorem assemble (fast fallback : RamCode) (C : ℕ)
+    (fastCorrect : ∀ (k : ℕ) (v : ℕ → Vector) (target : Vector), ∃ t u,
+      RamExec k v target fast (start k 5) t u ∧ t ≤ C * (k + 1) ^ 4 ∧
+      (u.natReg 2 ≤ u.natReg 3 → ¬ ∃ f, Valid k 5 v target f) ∧
+      (u.natReg 3 < u.natReg 2 → Valid k 5 v target (fun i => u.result i.val)))
+    (fallbackCorrect : ∀ (k n : ℕ) (v : ℕ → Vector) (target : Vector), n ≠ 5 → ∃ t u,
+      RamExec k v target fallback (start k n) t u ∧
+      (u.natReg 2 ≤ u.natReg 3 → ¬ ∃ f, Valid k n v target f) ∧
+      (u.natReg 3 < u.natReg 2 → Valid k n v target (fun i => u.result i.val))) :
+    ∃ (prog : List Instruction) (g : ℕ → ℕ),
+      (fun k : ℕ => (g k : ℝ)) =o[atTop] (fun k : ℕ => (k : ℝ) ^ 5) ∧
+      ∀ (k n : ℕ) (v : ℕ → Vector) (target : Vector), ∃ t : ℕ,
+        (n = 5 → t ≤ g k) ∧
+        CorrectAnswer prog k n v target ((step prog k v target)^[t] (start k n)) := by
+  refine ⟨(dispatch fast fallback).program 2 3, fun k => (C + 7) * (k + 1) ^ 4,
+    VectorAsymptotic.growthLittleO (C + 7), ?_⟩
+  intro k n v target
+  by_cases hn : n = 5
+  · subst n
+    obtain ⟨t, u, hrun, hbound, hreject, haccept⟩ := fastCorrect k v target
+    have hbranch : RamExec k v target (if (5 : ℕ) = 5 then fast else fallback) (start k 5) t u :=
+      by simpa using hrun
+    obtain ⟨total, htotal, hcost⟩ := dispatch_run hbranch
+    refine ⟨total + 1, fun _ => ?_, htotal.finish hreject haccept⟩
+    have hp : 1 ≤ (k + 1) ^ 4 := Nat.succ_le_of_lt (by positivity)
+    have h7 : 7 ≤ 7 * (k + 1) ^ 4 := by simpa using Nat.mul_le_mul_left 7 hp
+    change total + 1 ≤ (C + 7) * (k + 1) ^ 4
+    rw [Nat.add_mul]
+    omega
+  · obtain ⟨t, u, hrun, hreject, haccept⟩ := fallbackCorrect k n v target hn
+    have hbranch : RamExec k v target (if n = 5 then fast else fallback) (start k n) t u :=
+      by simpa [hn] using hrun
+    obtain ⟨total, htotal, _⟩ := dispatch_run hbranch
+    exact ⟨total + 1, fun h => (hn h).elim, htotal.finish hreject haccept⟩
 
-lemma step_blk {k : ℕ} {v : ℕ → Vector} {target : Vector} {base i : ℕ} {blk : List Instruction}
-    (hc : CodeAt prog base blk) (s : State) (hpc : s.pc = base + i) (hi : i < blk.length)
-    {ins : Instruction} (hins : blk[i]? = some ins) :
-    Runs prog k v target 1 s (execIns k v target ins s) :=
-  step_at s hpc ((hc i hi).trans hins)
 
-structure N5Env (k : ℕ) (target : Vector) (s : State) : Prop extends InitEnv k 5 target s where
-  hbx : s.natReg 6 = 50
-  hby : s.natReg 7 = 50 + k
-  hbr : s.natReg 8 = 50 + 2 * k
-  hbo : s.natReg 9 = 50 + 3 * k
-  hkp1 : s.natReg 11 = k + 1
-  hbb : s.natReg 10 = 50 + 4 * k + 1
+end OMA.S_mo_198895.VectorDispatch
 
-lemma N5Env.with_pc {k : ℕ} {target : Vector} {s : State} (h : N5Env k target s) (p : ℕ) :
-    N5Env k target { s with pc := p } :=
-  ⟨h.toInitEnv.with_pc p, h.hbx, h.hby, h.hbr, h.hbo, h.hkp1, h.hbb⟩
+namespace OMA.S_mo_198895.VectorSearch
 
-lemma N5Env.putNat_ge {k : ℕ} {target : Vector} {s : State} (h : N5Env k target s)
-    {d : ℕ} (hd : 14 ≤ d) (a : ℕ) :
-    N5Env k target (s.putNat d a) :=
-  ⟨⟨by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hk,
-    by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hn,
-    by rw [putNat_natReg_ne _ _ (by omega)]; exact h.h0,
-    by rw [putNat_natReg_ne _ _ (by omega)]; exact h.h1,
-    by rw [putNat_natReg_ne _ _ (by omega)]; exact h.h4,
-    by rw [putNat_natReg_ne _ _ (by omega)]; exact h.h5,
-    h.hf0, h.htx, h.hty, h.htz⟩,
-   by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hbx,
-   by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hby,
-   by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hbr,
-   by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hbo,
-   by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hkp1,
-   by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hbb⟩
+open scoped BigOperators
 
-lemma N5Env.putReal_ge {k : ℕ} {target : Vector} {s : State} (h : N5Env k target s)
-    {d : ℕ} (hd : 4 ≤ d) (a : ℝ) :
-    N5Env k target (s.putReal d a) :=
-  ⟨⟨h.hk, h.hn, h.h0, h.h1, h.h4, h.h5,
-    by rw [putReal_realReg_ne _ _ (by omega)]; exact h.hf0,
-    by rw [putReal_realReg_ne _ _ (by omega)]; exact h.htx,
-    by rw [putReal_realReg_ne _ _ (by omega)]; exact h.hty,
-    by rw [putReal_realReg_ne _ _ (by omega)]; exact h.htz⟩,
-   h.hbx, h.hby, h.hbr, h.hbo, h.hkp1, h.hbb⟩
+/-- Zero encodes an empty set. A positive code names the greatest qualifying input index. -/
+def BestFor (p : ℕ → Prop) (code : ℕ) : Prop :=
+  (code = 0 ∨ ∃ i, p i ∧ code = i + 1) ∧ ∀ i, p i → i + 1 ≤ code
 
-structure N5EnvB (k B : ℕ) (target : Vector) (s : State) : Prop extends N5Env k target s where
-  hB : s.natReg 12 = B
-  hB1 : 1 ≤ B
-  hBk : k ≤ B * B
-  hBsqrt : B ≤ Nat.sqrt k + 1
+theorem bestFor_empty {p : ℕ → Prop} (hp : ∀ i, ¬ p i) : BestFor p 0 :=
+  ⟨Or.inl rfl, fun i hi => (hp i hi).elim⟩
 
-lemma N5EnvB.with_pc {k B : ℕ} {target : Vector} {s : State} (h : N5EnvB k B target s) (p : ℕ) :
-    N5EnvB k B target { s with pc := p } :=
-  ⟨h.toN5Env.with_pc p, h.hB, h.hB1, h.hBk, h.hBsqrt⟩
+theorem bestFor_singleton {p : ℕ → Prop} {j : ℕ} (hp : ∀ i, p i ↔ i = j) :
+    BestFor p (j + 1) := by
+  refine ⟨Or.inr ⟨j, (hp j).mpr rfl, rfl⟩, ?_⟩
+  intro i hi
+  rw [(hp i).mp hi]
 
-lemma N5EnvB.putNat_ge {k B : ℕ} {target : Vector} {s : State} (h : N5EnvB k B target s)
-    {d : ℕ} (hd : 14 ≤ d) (a : ℕ) :
-    N5EnvB k B target (s.putNat d a) :=
-  ⟨h.toN5Env.putNat_ge hd a, by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hB, h.hB1, h.hBk, h.hBsqrt⟩
+theorem BestFor.congr {p q : ℕ → Prop} {code : ℕ} (h : BestFor p code)
+    (hpq : ∀ i, p i ↔ q i) : BestFor q code := by
+  refine ⟨?_, fun i hi => h.2 i ((hpq i).mpr hi)⟩
+  rcases h.1 with he | ⟨i, hi, he⟩
+  · exact Or.inl he
+  · exact Or.inr ⟨i, (hpq i).mp hi, he⟩
 
-lemma N5EnvB.putReal_ge {k B : ℕ} {target : Vector} {s : State} (h : N5EnvB k B target s)
-    {d : ℕ} (hd : 4 ≤ d) (a : ℝ) :
-    N5EnvB k B target (s.putReal d a) :=
-  ⟨h.toN5Env.putReal_ge hd a, h.hB, h.hB1, h.hBk, h.hBsqrt⟩
-
-/-! #### 6.1 `sqrt_loop` and `init_ord_loop` (`blk_n5_setup`) -/
-
-lemma run_sqrt_loop (k : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∀ d (B : ℕ) (s : State), B + d = Nat.sqrt k + 1 → 1 ≤ B →
-      s.pc = 71 → N5Env k target s →
-      s.natReg 12 = B → s.natReg 13 = B * B →
-      ∃ t ≤ 6 * d + 1, ∃ B' s', Runs prog k v target t s s' ∧
-        s'.pc = 77 ∧ N5EnvB k B' target s' := by
-  intro d
-  induction d with
-  | zero =>
-    intro B s hd hB1 hpc henv hB hsq
-    have hBk : k ≤ B * B := by
-      have h1 : B = Nat.sqrt k + 1 := by omega
-      rw [h1]
-      exact Nat.le_of_lt (Nat.lt_succ_sqrt k)
-    have hstep : Runs prog k v target 1 s { s with pc := 77 } := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 8) s hpc
-        (by rw [len_n5_setup]; omega) (ins := .ifNatLE 0 13 77 72) rfl
-      simpa [execIns, henv.hk, hsq, hBk] using h
-    exact ⟨1, by omega, B, _, hstep, rfl, ⟨henv.with_pc _, hB, hB1, hBk, by omega⟩⟩
-  | succ d ih =>
-    intro B s hd hB1 hpc henv hB hsq
-    by_cases hBk : k ≤ B * B
-    · have hstep : Runs prog k v target 1 s { s with pc := 77 } := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 8) s hpc
-          (by rw [len_n5_setup]; omega) (ins := .ifNatLE 0 13 77 72) rfl
-        simpa [execIns, henv.hk, hsq, hBk] using h
-      exact ⟨1, by omega, B, _, hstep, rfl, ⟨henv.with_pc _, hB, hB1, hBk, by omega⟩⟩
-    · have h1 : Runs prog k v target 1 s { s with pc := 72 } := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 8) s hpc
-          (by rw [len_n5_setup]; omega) (ins := .ifNatLE 0 13 77 72) rfl
-        simpa [execIns, henv.hk, hsq, hBk] using h
-      let s1 := { s with pc := 72 }
-      have h2 : Runs prog k v target 1 s1 (s1.putNat 13 (B * B + B)) := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 9) s1 rfl
-          (by rw [len_n5_setup]; omega) (ins := .natAdd 13 13 12) rfl
-        simpa [execIns, s1, hsq, hB] using h
-      let s2 := s1.putNat 13 (B * B + B)
-      have h3 : Runs prog k v target 1 s2 (s2.putNat 13 (B * B + B + B)) := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 10) s2 rfl
-          (by rw [len_n5_setup]; omega) (ins := .natAdd 13 13 12) rfl
-        simpa [execIns, s2, s1, hB] using h
-      let s3 := s2.putNat 13 (B * B + B + B)
-      have h4 : Runs prog k v target 1 s3 (s3.putNat 13 (B * B + B + B + 1)) := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 11) s3 rfl
-          (by rw [len_n5_setup]; omega) (ins := .natAdd 13 13 3) rfl
-        simpa [execIns, s3, s2, s1, henv.h1] using h
-      let s4 := s3.putNat 13 (B * B + B + B + 1)
-      have h5 : Runs prog k v target 1 s4 (s4.putNat 12 (B + 1)) := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 12) s4 rfl
-          (by rw [len_n5_setup]; omega) (ins := .natAdd 12 12 3) rfl
-        simpa [execIns, s4, s3, s2, s1, hB, henv.h1] using h
-      let s5 := s4.putNat 12 (B + 1)
-      have h6 : Runs prog k v target 1 s5 { s5 with pc := 71 } := by
-        have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 13) s5 rfl
-          (by rw [len_n5_setup]; omega) (ins := .jump 71) rfl
-        simpa [execIns, s5] using h
-      let s6 := { s5 with pc := 71 }
-      have henv6 : N5Env k target s6 := by
-        refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, henv.hf0, henv.htx, henv.hty, henv.htz⟩,
-          ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp [s6, s5, s4, s3, s2, s1, henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5,
-            henv.hbx, henv.hby, henv.hbr, henv.hbo, henv.hkp1, henv.hbb]
-      have hsq6 : s6.natReg 13 = (B + 1) * (B + 1) := by
-        simp [s6, s5, s4]; ring
-      rcases ih (B + 1) s6 (by omega) (by omega) rfl henv6 (by simp [s6, s5]) hsq6 with
-        ⟨t, ht, B', s', hrun, hpc', henv'⟩
-      exact ⟨6 + t, by omega, B', s',
-        (((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans hrun, hpc', henv'⟩
-
-lemma run_init_ord_loop (k B : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∀ d (i : ℕ) (s : State), i + d = k → s.pc = 78 →
-      N5EnvB k B target s → s.natReg 14 = i →
-      (∀ r < i, s.natReg (50 + r) = r ∧ s.natReg (50 + k + r) = r) →
-      ∃ t ≤ 7 * d + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 85 ∧
-        N5EnvB k B target s' ∧ ∀ r < k, s'.natReg (50 + r) = r ∧ s'.natReg (50 + k + r) = r := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpc henv hri hfill
-    have hik : k ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 85 } := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 15) s hpc
-        (by rw [len_n5_setup]; omega) (ins := .ifNatLE 0 14 85 79) rfl
-      simpa [execIns, henv.hk, hri, hik] using h
-    exact ⟨1, by omega, _, hstep, rfl, henv.with_pc _, fun r hr => hfill r (by omega)⟩
-  | succ d ih =>
-    intro i s hi hpc henv hri hfill
-    have hlt : ¬ k ≤ i := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 79 } := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 15) s hpc
-        (by rw [len_n5_setup]; omega) (ins := .ifNatLE 0 14 85 79) rfl
-      simpa [execIns, henv.hk, hri, hlt] using h
-    let s1 := { s with pc := 79 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 18 (50 + i)) := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 16) s1 rfl
-        (by rw [len_n5_setup]; omega) (ins := .natAdd 18 6 14) rfl
-      simpa [execIns, s1, henv.hbx, hri] using h
-    let s2 := s1.putNat 18 (50 + i)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat (50 + i) i) := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 17) s2 rfl
-        (by rw [len_n5_setup]; omega) (ins := .natStore 18 14) rfl
-      simpa [execIns, s2, s1, hri] using h
-    let s3 := s2.putNat (50 + i) i
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 18 (50 + k + i)) := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 18) s3 rfl
-        (by rw [len_n5_setup]; omega) (ins := .natAdd 18 7 14) rfl
-      have hne1 : 7 ≠ 50 + i := by omega
-      have hne2 : 14 ≠ 50 + i := by omega
-      simpa [execIns, s3, s2, s1, hne1, hne2, henv.hby, hri] using h
-    let s4 := s3.putNat 18 (50 + k + i)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat (50 + k + i) i) := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 19) s4 rfl
-        (by rw [len_n5_setup]; omega) (ins := .natStore 18 14) rfl
-      have hne : 14 ≠ 50 + i := by omega
-      simpa [execIns, s4, s3, s2, s1, hne, hri] using h
-    let s5 := s4.putNat (50 + k + i) i
-    have h6 : Runs prog k v target 1 s5 (s5.putNat 14 (i + 1)) := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 20) s5 rfl
-        (by rw [len_n5_setup]; omega) (ins := .natAdd 14 14 3) rfl
-      have hne1 : 14 ≠ 50 + k + i := by omega
-      have hne2 : 14 ≠ 50 + i := by omega
-      have hne3 : 3 ≠ 50 + k + i := by omega
-      have hne4 : 3 ≠ 50 + i := by omega
-      simpa [execIns, s5, s4, s3, s2, s1, hne1, hne2, hne3, hne4, hri, henv.h1] using h
-    let s6 := s5.putNat 14 (i + 1)
-    have h7 : Runs prog k v target 1 s6 { s6 with pc := 78 } := by
-      have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 21) s6 rfl
-        (by rw [len_n5_setup]; omega) (ins := .jump 78) rfl
-      simpa [execIns, s6] using h
-    let s7 := { s6 with pc := 78 }
-    have henv7 : N5EnvB k B target s7 :=
-      (((((henv.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _ |>.with_pc _
-    have hfill7 : ∀ r < i + 1, s7.natReg (50 + r) = r ∧ s7.natReg (50 + k + r) = r := by
-      intro r hr
-      by_cases hre : r = i
-      · subst hre
-        constructor
-        · simp only [s7, s6, s5, s4, s3]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-        · simp only [s7, s6, s5]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-      · constructor
-        · simp only [s7, s6, s5, s4, s3, s2, s1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega)]
-          exact (hfill r (by omega)).1
-        · simp only [s7, s6, s5, s4, s3, s2, s1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega)]
-          exact (hfill r (by omega)).2
-    rcases ih (i + 1) s7 (by omega) rfl henv7 (by simp [s7, s6]) hfill7 with
-      ⟨t, ht, s', hrun, hpc', henv', hfill'⟩
-    exact ⟨7 + t, by omega, s',
-      ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans hrun,
-      hpc', henv', hfill'⟩
-
-lemma run_n5_setup (k : ℕ) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hpc : s.pc = 63) (henv : InitEnv k 5 target s) :
-    ∃ t ≤ 7 * k + 6 * Nat.sqrt k + 16, ∃ B s', Runs prog k v target t s s' ∧
-      s'.pc = 85 ∧ N5EnvB k B target s' ∧
-      ∀ r < k, s'.natReg (50 + r) = r ∧ s'.natReg (50 + k + r) = r := by
-  have h1 : Runs prog k v target 1 s (s.putNat 6 50) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 0) s hpc
-      (by rw [len_n5_setup]; omega) (ins := .natConst 6 50) rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 6 50
-  have h2 : Runs prog k v target 1 s1 (s1.putNat 7 (50 + k)) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 1) s1
-      (by simp [s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natAdd 7 6 0) rfl
-    simpa [execIns, s1, henv.hk] using h
-  let s2 := s1.putNat 7 (50 + k)
-  have h3 : Runs prog k v target 1 s2 (s2.putNat 8 (50 + 2 * k)) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 2) s2
-      (by simp [s2, s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natAdd 8 7 0) rfl
-    have heq : 50 + k + k = 50 + 2 * k := by omega
-    simpa [execIns, s2, s1, henv.hk, heq] using h
-  let s3 := s2.putNat 8 (50 + 2 * k)
-  have h4 : Runs prog k v target 1 s3 (s3.putNat 9 (50 + 3 * k)) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 3) s3
-      (by simp [s3, s2, s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natAdd 9 8 0) rfl
-    have heq : 50 + 2 * k + k = 50 + 3 * k := by omega
-    simpa [execIns, s3, s2, s1, henv.hk, heq] using h
-  let s4 := s3.putNat 9 (50 + 3 * k)
-  have h5 : Runs prog k v target 1 s4 (s4.putNat 11 (k + 1)) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 4) s4
-      (by simp [s4, s3, s2, s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natAdd 11 0 3) rfl
-    simpa [execIns, s4, s3, s2, s1, henv.hk, henv.h1] using h
-  let s5 := s4.putNat 11 (k + 1)
-  have h6 : Runs prog k v target 1 s5 (s5.putNat 10 (50 + 4 * k + 1)) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 5) s5
-      (by simp [s5, s4, s3, s2, s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natAdd 10 9 11) rfl
-    have heq : 50 + 3 * k + (k + 1) = 50 + 4 * k + 1 := by omega
-    simpa [execIns, s5, s4, s3, s2, s1, heq] using h
-  let s6 := s5.putNat 10 (50 + 4 * k + 1)
-  have h7 : Runs prog k v target 1 s6 (s6.putNat 12 1) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 6) s6
-      (by simp [s6, s5, s4, s3, s2, s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natConst 12 1) rfl
-    simpa [execIns, s6] using h
-  let s7 := s6.putNat 12 1
-  have h8 : Runs prog k v target 1 s7 (s7.putNat 13 1) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 7) s7
-      (by simp [s7, s6, s5, s4, s3, s2, s1, hpc]) (by rw [len_n5_setup]; omega) (ins := .natConst 13 1) rfl
-    simpa [execIns, s7] using h
-  let s8 := s7.putNat 13 1
-  have henv8 : N5Env k target s8 := by
-    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, henv.hf0, henv.htx, henv.hty, henv.htz⟩,
-      ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp [s8, s7, s6, s5, s4, s3, s2, s1, henv.hk, henv.hn, henv.h0, henv.h1, henv.h4, henv.h5]
-  rcases run_sqrt_loop k v target (Nat.sqrt k) 1 s8 (by omega) le_rfl
-    (by simp [s8, s7, s6, s5, s4, s3, s2, s1, hpc]) henv8 (by simp [s8, s7]) (by simp [s8]) with
-    ⟨tsq, htsq, B, s9, hsq, hpc9, henv9⟩
-  have h10 : Runs prog k v target 1 s9 (s9.putNat 14 0) := by
-    have h := step_blk codeAt_n5_setup (k := k) (v := v) (target := target) (i := 14) s9 hpc9
-      (by rw [len_n5_setup]; omega) (ins := .natConst 14 0) rfl
-    simpa [execIns] using h
-  let s10 := s9.putNat 14 0
-  rcases run_init_ord_loop k B v target k 0 s10 (Nat.zero_add k) (by simp [s10, hpc9])
-    (henv9.putNat_ge (by omega) 0) (by simp [s10]) (fun r hr => absurd hr (Nat.not_lt_zero _)) with
-    ⟨ti, hti, s11, hinit, hpc11, henv11, hfill11⟩
-  have hpre8 := ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8
-  exact ⟨8 + tsq + 1 + ti, by omega, B, s11, ((hpre8.trans hsq).trans h10).trans hinit,
-    hpc11, henv11, hfill11⟩
-
-/-! #### 6.2 Permutation & Bubble-Sort Helpers (`blk_sortx`, `blk_sorty`) -/
-
-def IsPermOn (k : ℕ) (f : ℕ → ℕ) : Prop :=
-  (∀ i < k, f i < k) ∧ (∀ i < k, ∀ j < k, f i = f j → i = j)
-
-lemma isPermOn_id (k : ℕ) : IsPermOn k id :=
-  ⟨fun _ hi => hi, fun _ _ _ _ h => h⟩
-
-lemma isPermOn_surj {k : ℕ} {f : ℕ → ℕ} (h : IsPermOn k f) :
-    ∀ u < k, ∃ i < k, f i = u := by
-  let g : Fin k → Fin k := fun i => ⟨f i.val, h.1 i.val i.isLt⟩
-  have hinj : Function.Injective g := by
-    intro a b hab
-    exact Fin.ext (h.2 a.val a.isLt b.val b.isLt (congrArg Fin.val hab))
-  have hsurj : Function.Surjective g := Finite.injective_iff_surjective.mp hinj
-  intro u hu
-  rcases hsurj ⟨u, hu⟩ with ⟨i, hi⟩
-  exact ⟨i.val, i.isLt, congrArg Fin.val hi⟩
-
-lemma isPermOn_swap {k a b : ℕ} {f : ℕ → ℕ} (h : IsPermOn k f) (ha : a < k) (hb : b < k)
-    (hab : a ≠ b) :
-    IsPermOn k (fun r => if r = b then f a else if r = a then f b else f r) := by
+theorem BestFor.max {p q : ℕ → Prop} {a b : ℕ} (ha : BestFor p a)
+    (hb : BestFor q b) : BestFor (fun i => p i ∨ q i) (max a b) := by
   constructor
+  · by_cases hab : a ≤ b
+    · rw [max_eq_right hab]
+      rcases hb.1 with h | ⟨i, hi, h⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨i, Or.inr hi, h⟩
+    · rw [max_eq_left (Nat.le_of_lt (Nat.lt_of_not_ge hab))]
+      rcases ha.1 with h | ⟨i, hi, h⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨i, Or.inl hi, h⟩
   · intro i hi
-    by_cases h1 : i = b
-    · simp only [h1, ↓reduceIte]; exact h.1 a ha
-    · by_cases h2 : i = a
-      · simp only [h2, hab, ↓reduceIte]; exact h.1 b hb
-      · simp only [h1, h2, ↓reduceIte]; exact h.1 i hi
-  · intro i hi j hj heq
-    by_cases hi1 : i = b <;> by_cases hi2 : i = a <;>
-    by_cases hj1 : j = b <;> by_cases hj2 : j = a
-    all_goals simp only [hi1, hi2, hj1, hj2, hab, ↓reduceIte] at heq
-    all_goals try omega
-    · have := h.2 a ha b hb heq; omega
-    · have := h.2 a ha j hj heq; omega
-    · have := h.2 b hb a ha heq; omega
-    · have := h.2 b hb j hj heq; omega
-    · have := h.2 i hi a ha heq; omega
-    · have := h.2 i hi b hb heq; omega
-    · exact h.2 i hi j hj heq
+    rcases hi with hi | hi
+    · exact (ha.2 i hi).trans (le_max_left a b)
+    · exact (hb.2 i hi).trans (le_max_right a b)
 
-def SuffixSorted (k m : ℕ) (key : ℕ → ℝ) (f : ℕ → ℕ) : Prop :=
-  ∀ r s, r < s → s < k → k - m ≤ s → key (f r) ≤ key (f s)
-
-lemma run_sortx_inner (k B : ℕ) (v : ℕ → Vector) (target : Vector) (m : ℕ) (hm : m < k) :
-    ∀ d (j : ℕ) (s : State), j + 1 + d = k → s.pc = 88 →
-      N5EnvB k B target s → s.natReg 14 = m → s.natReg 15 = j →
-      IsPermOn k (fun r => s.natReg (50 + r)) →
-      SuffixSorted k m (fun u => v u 0) (fun r => s.natReg (50 + r)) →
-      (j < k - m → ∀ r ≤ j, v (s.natReg (50 + r)) 0 ≤ v (s.natReg (50 + j)) 0) →
-      (k - m ≤ j → SuffixSorted k (m + 1) (fun u => v u 0) (fun r => s.natReg (50 + r))) →
-      ∃ t ≤ 14 * d + 2, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 101 ∧
-        N5EnvB k B target s' ∧ s'.natReg 14 = m ∧
-        IsPermOn k (fun r => s'.natReg (50 + r)) ∧
-        SuffixSorted k (m + 1) (fun u => v u 0) (fun r => s'.natReg (50 + r)) ∧
-        ∀ r, r < 50 + k ∨ 50 + k ≤ r → (r ≥ 50 + k → s'.natReg r = s.natReg r) := by
-  intro d
-  induction d with
-  | zero =>
-    intro j s hj hpc henv hri hrj hperm hsuf hmax hdone
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (j + 1)) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_sortx]; omega) (ins := .natAdd 18 15 3) rfl
-      simpa [execIns, hrj, henv.h1] using h
-    let s1 := s.putNat 18 (j + 1)
-    have hge : k ≤ j + 1 := by omega
-    have h2 : Runs prog k v target 1 s1 { s1 with pc := 101 } := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 4) s1
-        (by simp [s1, hpc]) (by rw [len_sortx]; omega)
-        (ins := .ifNatLE 0 18 101 90) rfl
-      simpa [execIns, s1, henv.hk, hge] using h
-    let s2 := { s1 with pc := 101 }
-    have hsuf' : SuffixSorted k (m + 1) (fun u => v u 0) (fun r => s.natReg (50 + r)) := by
-      by_cases hjm : k - m ≤ j
-      · exact hdone hjm
-      · intro r q hrq hqk hqm
-        by_cases hqm' : k - m ≤ q
-        · exact hsuf r q hrq hqk hqm'
-        · have hqj : q = j := by omega
-          subst hqj
-          exact hmax (by omega) r (by omega)
-    have hreg : ∀ r, 50 ≤ r → s2.natReg r = s.natReg r := by
-      intro r hr; simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]
-    refine ⟨2, by omega, s2, h1.trans h2, rfl, (henv.putNat_ge (by omega) _).with_pc _,
-      by simp [s2, s1, hri], ?_, ?_, fun r _ hr => hreg r (by omega)⟩
-    · simpa only [show ∀ r, s2.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg _ (by omega)] using hperm
-    · simpa only [show ∀ r, s2.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg _ (by omega)] using hsuf'
-  | succ d ih =>
-    intro j s hj hpc henv hri hrj hperm hsuf hmax hdone
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (j + 1)) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_sortx]; omega) (ins := .natAdd 18 15 3) rfl
-      simpa [execIns, hrj, henv.h1] using h
-    let s1 := s.putNat 18 (j + 1)
-    have hlt : ¬ k ≤ j + 1 := by omega
-    have h2 : Runs prog k v target 1 s1 { s1 with pc := 90 } := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 4) s1
-        (by simp [s1, hpc]) (by rw [len_sortx]; omega)
-        (ins := .ifNatLE 0 18 101 90) rfl
-      simpa [execIns, s1, henv.hk, hlt] using h
-    let s2 := { s1 with pc := 90 }
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 19 (50 + j)) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 5) s2 rfl
-        (by rw [len_sortx]; omega) (ins := .natAdd 19 6 15) rfl
-      simpa [execIns, s2, s1, henv.hbx, hrj] using h
-    let s3 := s2.putNat 19 (50 + j)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + (j + 1))) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 6) s3 rfl
-        (by rw [len_sortx]; omega) (ins := .natAdd 20 6 18) rfl
-      simpa [execIns, s3, s2, s1, henv.hbx] using h
-    let s4 := s3.putNat 20 (50 + (j + 1))
-    let vp := s.natReg (50 + j)
-    let vq := s.natReg (50 + (j + 1))
-    have hvp_lt : vp < k := hperm.1 j (by omega)
-    have hvq_lt : vq < k := hperm.1 (j + 1) (by omega)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 16 vp) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 7) s4 rfl
-        (by rw [len_sortx]; omega) (ins := .natLoad 16 19) rfl
-      have ht2 : s4.natReg 19 = 50 + j := by simp [s4, s3]
-      have hval : s4.natReg (50 + j) = vp := by
-        simp only [s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      simpa [execIns, ht2, hval] using h
-    let s5 := s4.putNat 16 vp
-    have h6 : Runs prog k v target 1 s5 (s5.putNat 17 vq) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 8) s5 rfl
-        (by rw [len_sortx]; omega) (ins := .natLoad 17 20) rfl
-      have ht3 : s5.natReg 20 = 50 + (j + 1) := by simp [s5, s4]
-      have hval : s5.natReg (50 + (j + 1)) = vq := by
-        simp only [s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      simpa [execIns, ht3, hval] using h
-    let s6 := s5.putNat 17 vq
-    have h7 : Runs prog k v target 1 s6 (s6.putReal 10 (v vp 0)) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 9) s6 rfl
-        (by rw [len_sortx]; omega) (ins := .readPoint 10 16 0) rfl
-      simpa [execIns, s6, s5, hvp_lt] using h
-    let s7 := s6.putReal 10 (v vp 0)
-    have h8 : Runs prog k v target 1 s7 (s7.putReal 11 (v vq 0)) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 10) s7 rfl
-        (by rw [len_sortx]; omega) (ins := .readPoint 11 17 0) rfl
-      simpa [execIns, s7, s6, hvq_lt] using h
-    let s8 := s7.putReal 11 (v vq 0)
-    have hpre8 := ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8
-    have henv8 : N5EnvB k B target s8 :=
-      (((((((henv.putNat_ge (by omega) _).with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _
-    by_cases hle : v vp 0 ≤ v vq 0
-    · -- No swap
-      have h9 : Runs prog k v target 1 s8 { s8 with pc := 99 } := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 11) s8 rfl
-          (by rw [len_sortx]; omega) (ins := .ifRealLE 10 11 99 97) rfl
-        simpa [execIns, s8, s7, hle] using h
-      let s9 := { s8 with pc := 99 }
-      have h10 : Runs prog k v target 1 s9 (s9.putNat 15 (j + 1)) := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 14) s9 rfl
-          (by rw [len_sortx]; omega) (ins := .natAdd 15 15 3) rfl
-        simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, hrj, henv.h1] using h
-      let s10 := s9.putNat 15 (j + 1)
-      have h11 : Runs prog k v target 1 s10 { s10 with pc := 88 } := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 15) s10 rfl
-          (by rw [len_sortx]; omega) (ins := .jump 88) rfl
-        simpa [execIns, s10] using h
-      let s11 := { s10 with pc := 88 }
-      have hreg11 : ∀ r, 50 ≤ r → s11.natReg r = s.natReg r := by
-        intro r hr
-        simp only [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      have hmax' : j + 1 < k - m → ∀ r ≤ j + 1, v (s.natReg (50 + r)) 0 ≤ v (s.natReg (50 + (j + 1))) 0 := by
-        intro hlt' r hr
-        by_cases hre : r = j + 1
-        · subst hre; exact le_rfl
-        · exact le_trans (hmax (by omega) r (by omega)) hle
-      have hdone' : k - m ≤ j + 1 → SuffixSorted k (m + 1) (fun u => v u 0) (fun r => s.natReg (50 + r)) := by
-        intro hge'
-        by_cases hjm : k - m ≤ j
-        · exact hdone hjm
-        · intro r q hrq hqk hqm
-          by_cases hqm' : k - m ≤ q
-          · exact hsuf r q hrq hqk hqm'
-          · have hqj : q = j := by omega
-            subst hqj; exact hmax (by omega) r (by omega)
-      rcases ih (j + 1) s11 (by omega) rfl ((henv8.with_pc _).putNat_ge (by omega) _ |>.with_pc _)
-        (by simp [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hri]) (by simp [s11, s10])
-        (by simpa only [show ∀ r, s11.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg11 _ (by omega)] using hperm)
-        (by simpa only [show ∀ r, s11.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg11 _ (by omega)] using hsuf)
-        (by simpa only [show ∀ r, s11.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg11 _ (by omega)] using hmax')
-        (by simpa only [show ∀ r, s11.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg11 _ (by omega)] using hdone') with
-        ⟨t, ht, s', hrun, hpc', henv', hri', hperm', hsuf', hpres'⟩
-      refine ⟨11 + t, by omega, s', (((hpre8.trans h9).trans h10).trans h11).trans hrun,
-        hpc', henv', hri', hperm', hsuf', fun r hdis hr => (hpres' r hdis hr).trans (hreg11 r (by omega))⟩
-    · -- Swap: note j + 1 < k - m MUST hold since otherwise hsuf gives v vp 0 ≤ v vq 0!
-      have hjm_lt : j + 1 < k - m := by
-        by_contra hge
-        exact hle (hsuf j (j + 1) (by omega) (by omega) (by omega))
-      have h9 : Runs prog k v target 1 s8 { s8 with pc := 97 } := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 11) s8 rfl
-          (by rw [len_sortx]; omega) (ins := .ifRealLE 10 11 99 97) rfl
-        simpa [execIns, s8, s7, hle] using h
-      let s9 := { s8 with pc := 97 }
-      have h10 : Runs prog k v target 1 s9 (s9.putNat (50 + j) vq) := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 12) s9 rfl
-          (by rw [len_sortx]; omega) (ins := .natStore 19 17) rfl
-        simpa [execIns, s9, s8, s7, s6, s5, s4, s3] using h
-      let s10 := s9.putNat (50 + j) vq
-      have h11 : Runs prog k v target 1 s10 (s10.putNat (50 + (j + 1)) vp) := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 13) s10 rfl
-          (by rw [len_sortx]; omega) (ins := .natStore 20 16) rfl
-        have hne1 : 20 ≠ 50 + j := by omega
-        have hne2 : 16 ≠ 50 + j := by omega
-        simpa [execIns, s10, s9, s8, s7, s6, s5, s4, hne1, hne2] using h
-      let s11 := s10.putNat (50 + (j + 1)) vp
-      have h12 : Runs prog k v target 1 s11 (s11.putNat 15 (j + 1)) := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 14) s11 rfl
-          (by rw [len_sortx]; omega) (ins := .natAdd 15 15 3) rfl
-        have hne1 : 15 ≠ 50 + (j + 1) := by omega
-        have hne2 : 15 ≠ 50 + j := by omega
-        have hne3 : 3 ≠ 50 + (j + 1) := by omega
-        have hne4 : 3 ≠ 50 + j := by omega
-        simpa [execIns, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1,
-          hne1, hne2, hne3, hne4, hrj, henv.h1] using h
-      let s12 := s11.putNat 15 (j + 1)
-      have h13 : Runs prog k v target 1 s12 { s12 with pc := 88 } := by
-        have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 15) s12 rfl
-          (by rw [len_sortx]; omega) (ins := .jump 88) rfl
-        simpa [execIns, s12] using h
-      let s13 := { s12 with pc := 88 }
-      have hsw : ∀ r, s13.natReg (50 + r) =
-          if r = j + 1 then vp else if r = j then vq else s.natReg (50 + r) := by
-        intro r
-        by_cases h1r : r = j + 1
-        · subst h1r
-          simp only [↓reduceIte, s13, s12, s11]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-        · by_cases h2r : r = j
-          · subst h2r
-            simp only [h1r, ↓reduceIte, s13, s12, s11, s10]
-            rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-          · simp only [h1r, h2r, ↓reduceIte, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-            rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-              putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-              putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-              putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      have hpres13 : ∀ r, 50 + k ≤ r → s13.natReg r = s.natReg r := by
-        intro r hr
-        simp only [s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      have hperm13 : IsPermOn k (fun r => s13.natReg (50 + r)) := by
-        have h := isPermOn_swap hperm (by omega : j < k) (by omega : j + 1 < k) (by omega)
-        simpa only [show (fun r => s13.natReg (50 + r)) = _ from funext hsw] using h
-      have hsuf13 : SuffixSorted k m (fun u => v u 0) (fun r => s13.natReg (50 + r)) := by
-        intro r q hrq hqk hqm
-        dsimp only
-        rw [hsw r, hsw q]
-        have hq1 : q ≠ j + 1 := by omega
-        have hq2 : q ≠ j := by omega
-        simp only [hq1, hq2, ↓reduceIte]
-        by_cases hr1 : r = j + 1
-        · simp only [hr1, ↓reduceIte]; exact hsuf j q (by omega) hqk hqm
-        · by_cases hr2 : r = j
-          · simp only [hr2, show ¬ j = j + 1 by omega, ↓reduceIte]; exact hsuf (j + 1) q (by omega) hqk hqm
-          · simp only [hr1, hr2, ↓reduceIte]; exact hsuf r q hrq hqk hqm
-      have hmax13 : j + 1 < k - m → ∀ r ≤ j + 1, v (s13.natReg (50 + r)) 0 ≤ v (s13.natReg (50 + (j + 1))) 0 := by
-        intro _ r hr
-        rw [hsw r, hsw (j + 1)]
-        simp only [↓reduceIte]
-        by_cases hr1 : r = j + 1
-        · simp only [hr1, ↓reduceIte]; exact le_rfl
-        · by_cases hr2 : r = j
-          · simp only [hr2, show ¬ j = j + 1 by omega, ↓reduceIte]; exact le_of_not_ge hle
-          · simp only [hr1, hr2, ↓reduceIte]; exact hmax (by omega) r (by omega)
-      have henv13 : N5EnvB k B target s13 :=
-        ((((henv8.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).with_pc _
-      have hri13 : s13.natReg 14 = m := by
-        simp only [s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hri
-      rcases ih (j + 1) s13 (by omega) rfl henv13 hri13 (by simp [s13, s12]) hperm13 hsuf13
-        hmax13 (fun hge => absurd hjm_lt (not_lt_of_ge hge)) with
-        ⟨t, ht, s', hrun, hpc', henv', hri', hperm', hsuf', hpres'⟩
-      refine ⟨13 + t, by omega, s',
-        (((((hpre8.trans h9).trans h10).trans h11).trans h12).trans h13).trans hrun,
-        hpc', henv', hri', hperm', hsuf', fun r hdis hr => (hpres' r hdis hr).trans (hpres13 r hr)⟩
-
-lemma run_sortx_outer (k B : ℕ) (v : ℕ → Vector) (target : Vector) (hk : 1 ≤ k) :
-    ∀ d (m : ℕ) (s : State), m + d = k → s.pc = 86 →
-      N5EnvB k B target s → s.natReg 14 = m →
-      IsPermOn k (fun r => s.natReg (50 + r)) →
-      SuffixSorted k m (fun u => v u 0) (fun r => s.natReg (50 + r)) →
-      ∃ t ≤ d * (14 * k + 6) + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 103 ∧
-        N5EnvB k B target s' ∧
-        IsPermOn k (fun r => s'.natReg (50 + r)) ∧
-        (∀ i j, i ≤ j → j < k → v (s'.natReg (50 + i)) 0 ≤ v (s'.natReg (50 + j)) 0) ∧
-        ∀ r, 50 + k ≤ r → s'.natReg r = s.natReg r := by
-  intro d
-  induction d with
-  | zero =>
-    intro m s hm hpc henv hri hperm hsuf
-    have hmk : k ≤ m := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 103 } := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_sortx]; omega) (ins := .ifNatLE 0 14 103 87) rfl
-      simpa [execIns, henv.hk, hri, hmk] using h
-    refine ⟨1, by omega, _, hstep, rfl, henv.with_pc _, hperm, ?_, fun _ _ => rfl⟩
-    intro i j hij hjk
-    rcases eq_or_lt_of_le hij with rfl | hlt
-    · exact le_rfl
-    · exact hsuf i j hlt hjk (by omega)
-  | succ d ih =>
-    intro m s hm hpc henv hri hperm hsuf
-    have hlt : ¬ k ≤ m := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 87 } := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_sortx]; omega) (ins := .ifNatLE 0 14 103 87) rfl
-      simpa [execIns, henv.hk, hri, hlt] using h
-    let s1 := { s with pc := 87 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 15 0) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 2) s1 rfl
-        (by rw [len_sortx]; omega) (ins := .natConst 15 0) rfl
-      simpa [execIns, s1] using h
-    let s2 := s1.putNat 15 0
-    have hreg2 : ∀ r, 50 ≤ r → s2.natReg r = s.natReg r := by
-      intro r hr; simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]
-    rcases run_sortx_inner k B v target m (by omega) (k - 1) 0 s2 (by omega) rfl
-      ((henv.with_pc _).putNat_ge (by omega) 0) (by simp [s2, s1, hri]) (by simp [s2])
-      (by simpa only [show ∀ r, s2.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg2 _ (by omega)] using hperm)
-      (by simpa only [show ∀ r, s2.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg2 _ (by omega)] using hsuf)
-      (fun _ r hr => by obtain rfl : r = 0 := (by omega); exact le_rfl)
-      (fun hge => by omega) with
-      ⟨tin, htin, s3, hin, hpc3, henv3, hri3, hperm3, hsuf3, hpres3⟩
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 14 (m + 1)) := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 16) s3 hpc3
-        (by rw [len_sortx]; omega) (ins := .natAdd 14 14 3) rfl
-      simpa [execIns, hri3, henv3.h1] using h
-    let s4 := s3.putNat 14 (m + 1)
-    have h5 : Runs prog k v target 1 s4 { s4 with pc := 86 } := by
-      have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 17) s4
-        (by simp [s4, hpc3]) (by rw [len_sortx]; omega) (ins := .jump 86) rfl
-      simpa [execIns, s4] using h
-    let s5 := { s4 with pc := 86 }
-    have hreg5 : ∀ r, 50 ≤ r → s5.natReg r = s3.natReg r := by
-      intro r hr; simp only [s5, s4]; rw [putNat_natReg_ne _ _ (by omega)]
-    rcases ih (m + 1) s5 (by omega) rfl ((henv3.putNat_ge (by omega) _).with_pc _)
-      (by simp [s5, s4])
-      (by simpa only [show ∀ r, s5.natReg (50 + r) = s3.natReg (50 + r) from fun r => hreg5 _ (by omega)] using hperm3)
-      (by simpa only [show ∀ r, s5.natReg (50 + r) = s3.natReg (50 + r) from fun r => hreg5 _ (by omega)] using hsuf3) with
-      ⟨trest, htrest, s', hrest, hpc', henv', hperm', hmono', hpres'⟩
-    refine ⟨2 + tin + 2 + trest, ?_, s',
-      ((((h1.trans h2).trans hin).trans h4).trans h5).trans hrest, hpc', henv', hperm', hmono',
-      fun r hr => (hpres' r hr).trans ((hreg5 r (by omega)).trans ((hpres3 r (Or.inr hr) hr).trans (hreg2 r (by omega))))⟩
-    have : 2 + tin + 2 + trest ≤ (d + 1) * (14 * k + 6) + 1 := by
-      have hmul : (d + 1) * (14 * k + 6) = d * (14 * k + 6) + (14 * k + 6) := by ring
-      omega
-    exact this
-
-lemma run_sortx (k B : ℕ) (v : ℕ → Vector) (target : Vector) (hk : 1 ≤ k) {s : State}
-    (hpc : s.pc = 85) (henv : N5EnvB k B target s)
-    (hperm : IsPermOn k (fun r => s.natReg (50 + r))) :
-    ∃ t ≤ k * (14 * k + 6) + 2, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 103 ∧
-      N5EnvB k B target s' ∧
-      IsPermOn k (fun r => s'.natReg (50 + r)) ∧
-      (∀ i j, i ≤ j → j < k → v (s'.natReg (50 + i)) 0 ≤ v (s'.natReg (50 + j)) 0) ∧
-      ∀ r, 50 + k ≤ r → s'.natReg r = s.natReg r := by
-  have h1 : Runs prog k v target 1 s (s.putNat 14 0) := by
-    have h := step_blk codeAt_sortx (k := k) (v := v) (target := target) (i := 0) s hpc
-      (by rw [len_sortx]; omega) (ins := .natConst 14 0) rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 14 0
-  have hreg1 : ∀ r, 50 ≤ r → s1.natReg r = s.natReg r := by
-    intro r hr; simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)]
-  rcases run_sortx_outer k B v target hk k 0 s1 (Nat.zero_add k) (by simp [s1, hpc])
-    (henv.putNat_ge (by omega) 0) (by simp [s1])
-    (by simpa only [show ∀ r, s1.natReg (50 + r) = s.natReg (50 + r) from fun r => hreg1 _ (by omega)] using hperm)
-    (fun _ q _ hqk hq0 => by omega) with
-    ⟨t, ht, s', hrun, hpc', henv', hperm', hmono', hpres'⟩
-  exact ⟨1 + t, by omega, s', h1.trans hrun, hpc', henv', hperm', hmono',
-    fun r hr => (hpres' r hr).trans (hreg1 r (by omega))⟩
-
-
-/-! #### 6.3 Sorting `ordY` (`blk_sorty`), `ry` & `rowOff` (`blk_ry_roff`), and `best` (`blk_best`) -/
-
-lemma run_sorty_inner (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX : ℕ → ℕ)
-    (hordX_lt : ∀ r < k, ordX r < k) (m : ℕ) (hm : m < k) :
-    ∀ d (j : ℕ) (s : State), j + 1 + d = k → s.pc = 106 →
-      N5EnvB k B target s → s.natReg 14 = m → s.natReg 15 = j →
-      (∀ r < k, s.natReg (50 + r) = ordX r) →
-      IsPermOn k (fun r => s.natReg (50 + k + r)) →
-      SuffixSorted k m (fun p => v (ordX p) 1) (fun r => s.natReg (50 + k + r)) →
-      (j < k - m → ∀ r ≤ j, v (ordX (s.natReg (50 + k + r))) 1 ≤ v (ordX (s.natReg (50 + k + j))) 1) →
-      (k - m ≤ j → SuffixSorted k (m + 1) (fun p => v (ordX p) 1) (fun r => s.natReg (50 + k + r))) →
-      ∃ t ≤ 18 * d + 2, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 123 ∧
-        N5EnvB k B target s' ∧ s'.natReg 14 = m ∧
-        (∀ r < k, s'.natReg (50 + r) = ordX r) ∧
-        IsPermOn k (fun r => s'.natReg (50 + k + r)) ∧
-        SuffixSorted k (m + 1) (fun p => v (ordX p) 1) (fun r => s'.natReg (50 + k + r)) := by
-  intro d
-  induction d with
-  | zero =>
-    intro j s hj hpc henv hri hrj hox hperm hsuf hmax hdone
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (j + 1)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_sorty]; omega) (ins := .natAdd 18 15 3) rfl
-      simpa [execIns, hrj, henv.h1] using h
-    let s1 := s.putNat 18 (j + 1)
-    have hge : k ≤ j + 1 := by omega
-    have h2 : Runs prog k v target 1 s1 { s1 with pc := 123 } := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 4) s1
-        (by simp [s1, hpc]) (by rw [len_sorty]; omega)
-        (ins := .ifNatLE 0 18 123 108) rfl
-      simpa [execIns, s1, henv.hk, hge] using h
-    let s2 := { s1 with pc := 123 }
-    have hsuf' : SuffixSorted k (m + 1) (fun p => v (ordX p) 1) (fun r => s.natReg (50 + k + r)) := by
-      by_cases hjm : k - m ≤ j
-      · exact hdone hjm
-      · intro r q hrq hqk hqm
-        by_cases hqm' : k - m ≤ q
-        · exact hsuf r q hrq hqk hqm'
-        · have hqj : q = j := by omega
-          subst hqj
-          exact hmax (by omega) r (by omega)
-    have hreg : ∀ r, 50 ≤ r → s2.natReg r = s.natReg r := by
-      intro r hr; simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]
-    refine ⟨2, by omega, s2, h1.trans h2, rfl, (henv.putNat_ge (by omega) _).with_pc _,
-      by simp [s2, s1, hri], fun r hr => (hreg _ (by omega)).trans (hox r hr), ?_, ?_⟩
-    · simpa only [show ∀ r, s2.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg _ (by omega)] using hperm
-    · simpa only [show ∀ r, s2.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg _ (by omega)] using hsuf'
-  | succ d ih =>
-    intro j s hj hpc henv hri hrj hox hperm hsuf hmax hdone
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (j + 1)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_sorty]; omega) (ins := .natAdd 18 15 3) rfl
-      simpa [execIns, hrj, henv.h1] using h
-    let s1 := s.putNat 18 (j + 1)
-    have hlt : ¬ k ≤ j + 1 := by omega
-    have h2 : Runs prog k v target 1 s1 { s1 with pc := 108 } := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 4) s1
-        (by simp [s1, hpc]) (by rw [len_sorty]; omega)
-        (ins := .ifNatLE 0 18 123 108) rfl
-      simpa [execIns, s1, henv.hk, hlt] using h
-    let s2 := { s1 with pc := 108 }
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 19 (50 + k + j)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 5) s2 rfl
-        (by rw [len_sorty]; omega) (ins := .natAdd 19 7 15) rfl
-      simpa [execIns, s2, s1, henv.hby, hrj] using h
-    let s3 := s2.putNat 19 (50 + k + j)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + k + (j + 1))) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 6) s3 rfl
-        (by rw [len_sorty]; omega) (ins := .natAdd 20 7 18) rfl
-      simpa [execIns, s3, s2, s1, henv.hby] using h
-    let s4 := s3.putNat 20 (50 + k + (j + 1))
-    let vp := s.natReg (50 + k + j)
-    let vq := s.natReg (50 + k + (j + 1))
-    have hvp_lt : vp < k := hperm.1 j (by omega)
-    have hvq_lt : vq < k := hperm.1 (j + 1) (by omega)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 16 vp) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 7) s4 rfl
-        (by rw [len_sorty]; omega) (ins := .natLoad 16 19) rfl
-      have ht2 : s4.natReg 19 = 50 + k + j := by simp [s4, s3]
-      have hval : s4.natReg (50 + k + j) = vp := by
-        simp only [s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      simpa [execIns, ht2, hval] using h
-    let s5 := s4.putNat 16 vp
-    have h6 : Runs prog k v target 1 s5 (s5.putNat 17 vq) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 8) s5 rfl
-        (by rw [len_sorty]; omega) (ins := .natLoad 17 20) rfl
-      have ht3 : s5.natReg 20 = 50 + k + (j + 1) := by simp [s5, s4]
-      have hval : s5.natReg (50 + k + (j + 1)) = vq := by
-        simp only [s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      simpa [execIns, ht3, hval] using h
-    let s6 := s5.putNat 17 vq
-    have h7 : Runs prog k v target 1 s6 (s6.putNat 21 (50 + vp)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 9) s6 rfl
-        (by rw [len_sorty]; omega) (ins := .natAdd 21 6 16) rfl
-      simpa [execIns, s6, s5, s4, s3, s2, s1, henv.hbx] using h
-    let s7 := s6.putNat 21 (50 + vp)
-    have h8 : Runs prog k v target 1 s7 (s7.putNat 21 (ordX vp)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 10) s7 rfl
-        (by rw [len_sorty]; omega) (ins := .natLoad 21 21) rfl
-      have ht4 : s7.natReg 21 = 50 + vp := by simp [s7]
-      have hval : s7.natReg (50 + vp) = ordX vp := by
-        simp only [s7, s6, s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hox vp hvp_lt
-      simpa [execIns, ht4, hval] using h
-    let s8 := s7.putNat 21 (ordX vp)
-    have h9 : Runs prog k v target 1 s8 (s8.putReal 10 (v (ordX vp) 1)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 11) s8 rfl
-        (by rw [len_sorty]; omega) (ins := .readPoint 10 21 1) rfl
-      simpa [execIns, s8, hordX_lt vp hvp_lt] using h
-    let s9 := s8.putReal 10 (v (ordX vp) 1)
-    have h10 : Runs prog k v target 1 s9 (s9.putNat 21 (50 + vq)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 12) s9 rfl
-        (by rw [len_sorty]; omega) (ins := .natAdd 21 6 17) rfl
-      simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, henv.hbx] using h
-    let s10 := s9.putNat 21 (50 + vq)
-    have h11 : Runs prog k v target 1 s10 (s10.putNat 21 (ordX vq)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 13) s10 rfl
-        (by rw [len_sorty]; omega) (ins := .natLoad 21 21) rfl
-      have ht4 : s10.natReg 21 = 50 + vq := by simp [s10]
-      have hval : s10.natReg (50 + vq) = ordX vq := by
-        simp only [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-        repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-        exact hox vq hvq_lt
-      simpa [execIns, ht4, hval] using h
-    let s11 := s10.putNat 21 (ordX vq)
-    have h12 : Runs prog k v target 1 s11 (s11.putReal 11 (v (ordX vq) 1)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 14) s11 rfl
-        (by rw [len_sorty]; omega) (ins := .readPoint 11 21 1) rfl
-      simpa [execIns, s11, hordX_lt vq hvq_lt] using h
-    let s12 := s11.putReal 11 (v (ordX vq) 1)
-    have hpre12 := ((((((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8).trans h9).trans h10).trans h11).trans h12
-    have henv12 : N5EnvB k B target s12 :=
-      (((((((((((henv.putNat_ge (by omega) _).with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putReal_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putReal_ge (by omega) _
-    by_cases hle : v (ordX vp) 1 ≤ v (ordX vq) 1
-    · -- No swap
-      have h13 : Runs prog k v target 1 s12 { s12 with pc := 121 } := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 15) s12 rfl
-          (by rw [len_sorty]; omega) (ins := .ifRealLE 10 11 121 119) rfl
-        simpa [execIns, s12, s11, s10, s9, hle] using h
-      let s13 := { s12 with pc := 121 }
-      have h14 : Runs prog k v target 1 s13 (s13.putNat 15 (j + 1)) := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 18) s13 rfl
-          (by rw [len_sorty]; omega) (ins := .natAdd 15 15 3) rfl
-        simpa [execIns, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hrj, henv.h1] using h
-      let s14 := s13.putNat 15 (j + 1)
-      have h15 : Runs prog k v target 1 s14 { s14 with pc := 106 } := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 19) s14 rfl
-          (by rw [len_sorty]; omega) (ins := .jump 106) rfl
-        simpa [execIns, s14] using h
-      let s15 := { s14 with pc := 106 }
-      have hreg15 : ∀ r, 50 ≤ r → s15.natReg r = s.natReg r := by
-        intro r hr
-        simp only [s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-        repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-      have hmax' : j + 1 < k - m → ∀ r ≤ j + 1,
-          v (ordX (s.natReg (50 + k + r))) 1 ≤ v (ordX (s.natReg (50 + k + (j + 1)))) 1 := by
-        intro hlt' r hr
-        by_cases hre : r = j + 1
-        · subst hre; exact le_rfl
-        · exact le_trans (hmax (by omega) r (by omega)) hle
-      have hdone' : k - m ≤ j + 1 →
-          SuffixSorted k (m + 1) (fun p => v (ordX p) 1) (fun r => s.natReg (50 + k + r)) := by
-        intro hge'
-        by_cases hjm : k - m ≤ j
-        · exact hdone hjm
-        · intro r q hrq hqk hqm
-          by_cases hqm' : k - m ≤ q
-          · exact hsuf r q hrq hqk hqm'
-          · have hqj : q = j := by omega
-            subst hqj; exact hmax (by omega) r (by omega)
-      rcases ih (j + 1) s15 (by omega) rfl ((henv12.with_pc _).putNat_ge (by omega) _ |>.with_pc _)
-        (by simp [s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hri])
-        (by simp [s15, s14])
-        (fun r hr => (hreg15 _ (by omega)).trans (hox r hr))
-        (by simpa only [show ∀ r, s15.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg15 _ (by omega)] using hperm)
-        (by simpa only [show ∀ r, s15.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg15 _ (by omega)] using hsuf)
-        (by simpa only [show ∀ r, s15.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg15 _ (by omega)] using hmax')
-        (by simpa only [show ∀ r, s15.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg15 _ (by omega)] using hdone') with
-        ⟨t, ht, s', hrun, hpc', henv', hri', hox', hperm', hsuf'⟩
-      exact ⟨15 + t, by omega, s', (((hpre12.trans h13).trans h14).trans h15).trans hrun,
-        hpc', henv', hri', hox', hperm', hsuf'⟩
-    · -- Swap
-      have hjm_lt : j + 1 < k - m := by
-        by_contra hge
-        exact hle (hsuf j (j + 1) (by omega) (by omega) (by omega))
-      have h13 : Runs prog k v target 1 s12 { s12 with pc := 119 } := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 15) s12 rfl
-          (by rw [len_sorty]; omega) (ins := .ifRealLE 10 11 121 119) rfl
-        simpa [execIns, s12, s11, s10, s9, hle] using h
-      let s13 := { s12 with pc := 119 }
-      have h14 : Runs prog k v target 1 s13 (s13.putNat (50 + k + j) vq) := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 16) s13 rfl
-          (by rw [len_sorty]; omega) (ins := .natStore 19 17) rfl
-        simpa [execIns, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3] using h
-      let s14 := s13.putNat (50 + k + j) vq
-      have h15 : Runs prog k v target 1 s14 (s14.putNat (50 + k + (j + 1)) vp) := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 17) s14 rfl
-          (by rw [len_sorty]; omega) (ins := .natStore 20 16) rfl
-        have hne1 : 20 ≠ 50 + k + j := by omega
-        have hne2 : 16 ≠ 50 + k + j := by omega
-        simpa [execIns, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, hne1, hne2] using h
-      let s15 := s14.putNat (50 + k + (j + 1)) vp
-      have h16 : Runs prog k v target 1 s15 (s15.putNat 15 (j + 1)) := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 18) s15 rfl
-          (by rw [len_sorty]; omega) (ins := .natAdd 15 15 3) rfl
-        have hne1 : 15 ≠ 50 + k + (j + 1) := by omega
-        have hne2 : 15 ≠ 50 + k + j := by omega
-        have hne3 : 3 ≠ 50 + k + (j + 1) := by omega
-        have hne4 : 3 ≠ 50 + k + j := by omega
-        simpa [execIns, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1,
-          hne1, hne2, hne3, hne4, hrj, henv.h1] using h
-      let s16 := s15.putNat 15 (j + 1)
-      have h17 : Runs prog k v target 1 s16 { s16 with pc := 106 } := by
-        have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 19) s16 rfl
-          (by rw [len_sorty]; omega) (ins := .jump 106) rfl
-        simpa [execIns, s16] using h
-      let s17 := { s16 with pc := 106 }
-      have hsw : ∀ r, s17.natReg (50 + k + r) =
-          if r = j + 1 then vp else if r = j then vq else s.natReg (50 + k + r) := by
-        intro r
-        by_cases h1r : r = j + 1
-        · subst h1r
-          simp only [↓reduceIte, s17, s16, s15]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-        · by_cases h2r : r = j
-          · subst h2r
-            simp only [h1r, ↓reduceIte, s17, s16, s15, s14]
-            rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-          · simp only [h1r, h2r, ↓reduceIte, s17, s16, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-            repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-      have hox17 : ∀ r < k, s17.natReg (50 + r) = ordX r := by
-        intro r hr
-        simp only [s17, s16, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-        repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-        exact hox r hr
-      have hperm17 : IsPermOn k (fun r => s17.natReg (50 + k + r)) := by
-        have h := isPermOn_swap hperm (by omega : j < k) (by omega : j + 1 < k) (by omega)
-        simpa only [show (fun r => s17.natReg (50 + k + r)) = _ from funext hsw] using h
-      have hsuf17 : SuffixSorted k m (fun p => v (ordX p) 1) (fun r => s17.natReg (50 + k + r)) := by
-        intro r q hrq hqk hqm
-        dsimp only
-        rw [hsw r, hsw q]
-        have hq1 : q ≠ j + 1 := by omega
-        have hq2 : q ≠ j := by omega
-        simp only [hq1, hq2, ↓reduceIte]
-        by_cases hr1 : r = j + 1
-        · simp only [hr1, ↓reduceIte]; exact hsuf j q (by omega) hqk hqm
-        · by_cases hr2 : r = j
-          · simp only [hr2, show ¬ j = j + 1 by omega, ↓reduceIte]; exact hsuf (j + 1) q (by omega) hqk hqm
-          · simp only [hr1, hr2, ↓reduceIte]; exact hsuf r q hrq hqk hqm
-      have hmax17 : j + 1 < k - m → ∀ r ≤ j + 1,
-          v (ordX (s17.natReg (50 + k + r))) 1 ≤ v (ordX (s17.natReg (50 + k + (j + 1)))) 1 := by
-        intro _ r hr
-        rw [hsw r, hsw (j + 1)]
-        simp only [↓reduceIte]
-        by_cases hr1 : r = j + 1
-        · simp only [hr1, ↓reduceIte]; exact le_rfl
-        · by_cases hr2 : r = j
-          · simp only [hr2, show ¬ j = j + 1 by omega, ↓reduceIte]; exact le_of_not_ge hle
-          · simp only [hr1, hr2, ↓reduceIte]; exact hmax (by omega) r (by omega)
-      have henv17 : N5EnvB k B target s17 :=
-        ((((henv12.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).with_pc _
-      have hri17 : s17.natReg 14 = m := by
-        simp only [s17, s16, s15, s14, s13, s12, s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-        repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-        exact hri
-      rcases ih (j + 1) s17 (by omega) rfl henv17 hri17 (by simp [s17, s16]) hox17 hperm17 hsuf17
-        hmax17 (fun hge => absurd hjm_lt (not_lt_of_ge hge)) with
-        ⟨t, ht, s', hrun, hpc', henv', hri', hox', hperm', hsuf'⟩
-      exact ⟨17 + t, by omega, s',
-        (((((hpre12.trans h13).trans h14).trans h15).trans h16).trans h17).trans hrun,
-        hpc', henv', hri', hox', hperm', hsuf'⟩
-
-lemma run_sorty_outer (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX : ℕ → ℕ)
-    (hordX_lt : ∀ r < k, ordX r < k) (hk : 1 ≤ k) :
-    ∀ d (m : ℕ) (s : State), m + d = k → s.pc = 104 →
-      N5EnvB k B target s → s.natReg 14 = m →
-      (∀ r < k, s.natReg (50 + r) = ordX r) →
-      IsPermOn k (fun r => s.natReg (50 + k + r)) →
-      SuffixSorted k m (fun p => v (ordX p) 1) (fun r => s.natReg (50 + k + r)) →
-      ∃ t ≤ d * (18 * k + 6) + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 125 ∧
-        N5EnvB k B target s' ∧
-        (∀ r < k, s'.natReg (50 + r) = ordX r) ∧
-        IsPermOn k (fun r => s'.natReg (50 + k + r)) ∧
-        ∀ i j, i ≤ j → j < k →
-          v (ordX (s'.natReg (50 + k + i))) 1 ≤ v (ordX (s'.natReg (50 + k + j))) 1 := by
-  intro d
-  induction d with
-  | zero =>
-    intro m s hm hpc henv hri hox hperm hsuf
-    have hmk : k ≤ m := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 125 } := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_sorty]; omega) (ins := .ifNatLE 0 14 125 105) rfl
-      simpa [execIns, henv.hk, hri, hmk] using h
-    refine ⟨1, by omega, _, hstep, rfl, henv.with_pc _, hox, hperm, ?_⟩
-    intro i j hij hjk
-    rcases eq_or_lt_of_le hij with rfl | hlt
-    · exact le_rfl
-    · exact hsuf i j hlt hjk (by omega)
-  | succ d ih =>
-    intro m s hm hpc henv hri hox hperm hsuf
-    have hlt : ¬ k ≤ m := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 105 } := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_sorty]; omega) (ins := .ifNatLE 0 14 125 105) rfl
-      simpa [execIns, henv.hk, hri, hlt] using h
-    let s1 := { s with pc := 105 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 15 0) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 2) s1 rfl
-        (by rw [len_sorty]; omega) (ins := .natConst 15 0) rfl
-      simpa [execIns, s1] using h
-    let s2 := s1.putNat 15 0
-    have hreg2 : ∀ r, 50 ≤ r → s2.natReg r = s.natReg r := by
-      intro r hr; simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]
-    rcases run_sorty_inner k B v target ordX hordX_lt m (by omega) (k - 1) 0 s2 (by omega) rfl
-      ((henv.with_pc _).putNat_ge (by omega) 0) (by simp [s2, s1, hri]) (by simp [s2])
-      (fun r hr => (hreg2 _ (by omega)).trans (hox r hr))
-      (by simpa only [show ∀ r, s2.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg2 _ (by omega)] using hperm)
-      (by simpa only [show ∀ r, s2.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg2 _ (by omega)] using hsuf)
-      (fun _ r hr => by obtain rfl : r = 0 := (by omega); exact le_rfl)
-      (fun hge => by omega) with
-      ⟨tin, htin, s3, hin, hpc3, henv3, hri3, hox3, hperm3, hsuf3⟩
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 14 (m + 1)) := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 20) s3 hpc3
-        (by rw [len_sorty]; omega) (ins := .natAdd 14 14 3) rfl
-      simpa [execIns, hri3, henv3.h1] using h
-    let s4 := s3.putNat 14 (m + 1)
-    have h5 : Runs prog k v target 1 s4 { s4 with pc := 104 } := by
-      have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 21) s4
-        (by simp [s4, hpc3]) (by rw [len_sorty]; omega) (ins := .jump 104) rfl
-      simpa [execIns, s4] using h
-    let s5 := { s4 with pc := 104 }
-    have hreg5 : ∀ r, 50 ≤ r → s5.natReg r = s3.natReg r := by
-      intro r hr; simp only [s5, s4]; rw [putNat_natReg_ne _ _ (by omega)]
-    rcases ih (m + 1) s5 (by omega) rfl ((henv3.putNat_ge (by omega) _).with_pc _)
-      (by simp [s5, s4])
-      (fun r hr => (hreg5 _ (by omega)).trans (hox3 r hr))
-      (by simpa only [show ∀ r, s5.natReg (50 + k + r) = s3.natReg (50 + k + r) from fun r => hreg5 _ (by omega)] using hperm3)
-      (by simpa only [show ∀ r, s5.natReg (50 + k + r) = s3.natReg (50 + k + r) from fun r => hreg5 _ (by omega)] using hsuf3) with
-      ⟨trest, htrest, s', hrest, hpc', henv', hox', hperm', hmono'⟩
-    refine ⟨2 + tin + 2 + trest, ?_, s',
-      ((((h1.trans h2).trans hin).trans h4).trans h5).trans hrest, hpc', henv', hox', hperm', hmono'⟩
-    have hmul : (d + 1) * (18 * k + 6) = d * (18 * k + 6) + (18 * k + 6) := by ring
-    omega
-
-lemma run_sorty (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX : ℕ → ℕ)
-    (hordX_lt : ∀ r < k, ordX r < k) (hk : 1 ≤ k) {s : State}
-    (hpc : s.pc = 103) (henv : N5EnvB k B target s)
-    (hox : ∀ r < k, s.natReg (50 + r) = ordX r)
-    (hperm : IsPermOn k (fun r => s.natReg (50 + k + r))) :
-    ∃ t ≤ k * (18 * k + 6) + 2, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 125 ∧
-      N5EnvB k B target s' ∧
-      (∀ r < k, s'.natReg (50 + r) = ordX r) ∧
-      IsPermOn k (fun r => s'.natReg (50 + k + r)) ∧
-      ∀ i j, i ≤ j → j < k →
-        v (ordX (s'.natReg (50 + k + i))) 1 ≤ v (ordX (s'.natReg (50 + k + j))) 1 := by
-  have h1 : Runs prog k v target 1 s (s.putNat 14 0) := by
-    have h := step_blk codeAt_sorty (k := k) (v := v) (target := target) (i := 0) s hpc
-      (by rw [len_sorty]; omega) (ins := .natConst 14 0) rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 14 0
-  have hreg1 : ∀ r, 50 ≤ r → s1.natReg r = s.natReg r := by
-    intro r hr; simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)]
-  rcases run_sorty_outer k B v target ordX hordX_lt hk k 0 s1 (Nat.zero_add k) (by simp [s1, hpc])
-    (henv.putNat_ge (by omega) 0) (by simp [s1])
-    (fun r hr => (hreg1 _ (by omega)).trans (hox r hr))
-    (by simpa only [show ∀ r, s1.natReg (50 + k + r) = s.natReg (50 + k + r) from fun r => hreg1 _ (by omega)] using hperm)
-    (fun _ q _ hqk hq0 => by omega) with
-    ⟨t, ht, s', hrun, hpc', henv', hox', hperm', hmono'⟩
-  exact ⟨1 + t, by omega, s', h1.trans hrun, hpc', henv', hox', hperm', hmono'⟩
-
-/-! #### 6.4 Inverse Rank `ry` & Row Offsets `rowOff` (`blk_ry_roff`) -/
-
-lemma run_ry_loop (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY : ℕ → ℕ)
-    (hpermY : IsPermOn k ordY) :
-    ∀ d (i : ℕ) (s : State), i + d = k → s.pc = 126 →
-      N5EnvB k B target s → s.natReg 14 = i →
-      (∀ r < k, s.natReg (50 + r) = ordX r) →
-      (∀ r < k, s.natReg (50 + k + r) = ordY r) →
-      (∀ r < i, s.natReg (50 + 2 * k + ordY r) = r) →
-      ∃ t ≤ 7 * d + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 133 ∧
-        N5EnvB k B target s' ∧
-        (∀ r < k, s'.natReg (50 + r) = ordX r) ∧
-        (∀ r < k, s'.natReg (50 + k + r) = ordY r) ∧
-        ∀ p < k, s'.natReg (50 + 2 * k + p) < k ∧ ordY (s'.natReg (50 + 2 * k + p)) = p := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpc henv hri hox hoy hry
-    have hik : k ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 133 } := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_ry_roff]; omega) (ins := .ifNatLE 0 14 133 127) rfl
-      simpa [execIns, henv.hk, hri, hik] using h
-    refine ⟨1, by omega, _, hstep, rfl, henv.with_pc _, hox, hoy, ?_⟩
-    intro p hp
-    rcases isPermOn_surj hpermY p hp with ⟨r, hr, hreq⟩
-    have := hry r (by omega)
-    rw [hreq] at this
-    dsimp only; exact ⟨by omega, by rw [this, hreq]⟩
-  | succ d ih =>
-    intro i s hi hpc henv hri hox hoy hry
-    have hlt : ¬ k ≤ i := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 127 } := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_ry_roff]; omega) (ins := .ifNatLE 0 14 133 127) rfl
-      simpa [execIns, henv.hk, hri, hlt] using h
-    let s1 := { s with pc := 127 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 18 (50 + k + i)) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 2) s1 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natAdd 18 7 14) rfl
-      simpa [execIns, s1, henv.hby, hri] using h
-    let s2 := s1.putNat 18 (50 + k + i)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 19 (ordY i)) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 3) s2 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natLoad 19 18) rfl
-      have ht1 : s2.natReg 18 = 50 + k + i := by simp [s2]
-      have hval : s2.natReg (50 + k + i) = ordY i := by
-        simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact hoy i (by omega)
-      simpa [execIns, ht1, hval] using h
-    let s3 := s2.putNat 19 (ordY i)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + 2 * k + ordY i)) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 4) s3 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natAdd 20 8 19) rfl
-      simpa [execIns, s3, s2, s1, henv.hbr] using h
-    let s4 := s3.putNat 20 (50 + 2 * k + ordY i)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat (50 + 2 * k + ordY i) i) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 5) s4 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natStore 20 14) rfl
-      simpa [execIns, s4, s3, s2, s1, hri] using h
-    let s5 := s4.putNat (50 + 2 * k + ordY i) i
-    have h6 : Runs prog k v target 1 s5 (s5.putNat 14 (i + 1)) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 6) s5 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natAdd 14 14 3) rfl
-      have hne1 : 14 ≠ 50 + 2 * k + ordY i := by omega
-      have hne2 : 3 ≠ 50 + 2 * k + ordY i := by omega
-      simpa [execIns, s5, s4, s3, s2, s1, hne1, hne2, hri, henv.h1] using h
-    let s6 := s5.putNat 14 (i + 1)
-    have h7 : Runs prog k v target 1 s6 { s6 with pc := 126 } := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 7) s6 rfl
-        (by rw [len_ry_roff]; omega) (ins := .jump 126) rfl
-      simpa [execIns, s6] using h
-    let s7 := { s6 with pc := 126 }
-    have henv7 : N5EnvB k B target s7 :=
-      (((((henv.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _ |>.with_pc _
-    have hox7 : ∀ r < k, s7.natReg (50 + r) = ordX r := by
-      intro r hr
-      simp only [s7, s6, s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega)]
-      exact hox r hr
-    have hoy7 : ∀ r < k, s7.natReg (50 + k + r) = ordY r := by
-      intro r hr
-      simp only [s7, s6, s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega)]
-      exact hoy r hr
-    have hry7 : ∀ r < i + 1, s7.natReg (50 + 2 * k + ordY r) = r := by
-      intro r hr
-      by_cases hre : r = i
-      · subst hre
-        simp only [s7, s6, s5]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-      · have hne : ordY r ≠ ordY i := fun heq => hre (hpermY.2 r (by omega) i (by omega) heq)
-        simp only [s7, s6, s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega)]
-        exact hry r (by omega)
-    rcases ih (i + 1) s7 (by omega) rfl henv7 (by simp [s7, s6]) hox7 hoy7 hry7 with
-      ⟨t, ht, s', hrun, hpc', henv', hox', hoy', hry'⟩
-    exact ⟨7 + t, by omega, s',
-      ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans hrun,
-      hpc', henv', hox', hoy', hry'⟩
-
-lemma run_roff_loop (k B : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∀ d (i : ℕ) (s : State), i + d = k + 1 → s.pc = 135 →
-      N5EnvB k B target s → s.natReg 14 = i →
-      s.natReg 18 = 50 + 4 * k + 1 + i * (k + 1) →
-      (∀ a < i, s.natReg (50 + 3 * k + a) = 50 + 4 * k + 1 + a * (k + 1)) →
-      ∃ t ≤ 6 * d + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 141 ∧
-        N5EnvB k B target s' ∧
-        (∀ r, 50 ≤ r → r < 50 + 3 * k → s'.natReg r = s.natReg r) ∧
-        ∀ a ≤ k, s'.natReg (50 + 3 * k + a) = 50 + 4 * k + 1 + a * (k + 1) := by
-  intro d
-  induction d with
-  | zero =>
-    intro i s hi hpc henv hri ht1 hroff
-    have hik : k + 1 ≤ i := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 141 } := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 10) s hpc
-        (by rw [len_ry_roff]; omega) (ins := .ifNatLE 11 14 141 136) rfl
-      simpa [execIns, henv.hkp1, hri, hik] using h
-    exact ⟨1, by omega, _, hstep, rfl, henv.with_pc _, fun _ _ _ => rfl, fun a ha => hroff a (by omega)⟩
-  | succ d ih =>
-    intro i s hi hpc henv hri ht1 hroff
-    have hlt : ¬ k + 1 ≤ i := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 136 } := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 10) s hpc
-        (by rw [len_ry_roff]; omega) (ins := .ifNatLE 11 14 141 136) rfl
-      simpa [execIns, henv.hkp1, hri, hlt] using h
-    let s1 := { s with pc := 136 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 19 (50 + 3 * k + i)) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 11) s1 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natAdd 19 9 14) rfl
-      simpa [execIns, s1, henv.hbo, hri] using h
-    let s2 := s1.putNat 19 (50 + 3 * k + i)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat (50 + 3 * k + i) (50 + 4 * k + 1 + i * (k + 1))) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 12) s2 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natStore 19 18) rfl
-      simpa [execIns, s2, s1, ht1] using h
-    let s3 := s2.putNat (50 + 3 * k + i) (50 + 4 * k + 1 + i * (k + 1))
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 18 (50 + 4 * k + 1 + (i + 1) * (k + 1))) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 13) s3 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natAdd 18 18 11) rfl
-      have hne1 : 18 ≠ 50 + 3 * k + i := by omega
-      have hne2 : 11 ≠ 50 + 3 * k + i := by omega
-      have hmul : 50 + 4 * k + 1 + i * (k + 1) + (k + 1) = 50 + 4 * k + 1 + (i + 1) * (k + 1) := by ring
-      simpa [execIns, s3, s2, s1, hne1, hne2, ht1, henv.hkp1, hmul] using h
-    let s4 := s3.putNat 18 (50 + 4 * k + 1 + (i + 1) * (k + 1))
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 14 (i + 1)) := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 14) s4 rfl
-        (by rw [len_ry_roff]; omega) (ins := .natAdd 14 14 3) rfl
-      have hne1 : 14 ≠ 50 + 3 * k + i := by omega
-      have hne2 : 3 ≠ 50 + 3 * k + i := by omega
-      simpa [execIns, s4, s3, s2, s1, hne1, hne2, hri, henv.h1] using h
-    let s5 := s4.putNat 14 (i + 1)
-    have h6 : Runs prog k v target 1 s5 { s5 with pc := 135 } := by
-      have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 15) s5 rfl
-        (by rw [len_ry_roff]; omega) (ins := .jump 135) rfl
-      simpa [execIns, s5] using h
-    let s6 := { s5 with pc := 135 }
-    have henv6 : N5EnvB k B target s6 :=
-      ((((henv.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _ |>.with_pc _
-    have hpres6 : ∀ r, 50 ≤ r → r < 50 + 3 * k → s6.natReg r = s.natReg r := by
-      intro r hr1 hr2
-      simp only [s6, s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    have hroff6 : ∀ a < i + 1, s6.natReg (50 + 3 * k + a) = 50 + 4 * k + 1 + a * (k + 1) := by
-      intro a ha
-      by_cases hae : a = i
-      · subst hae
-        simp only [s6, s5, s4, s3]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-      · simp only [s6, s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hroff a (by omega)
-    rcases ih (i + 1) s6 (by omega) rfl henv6 (by simp [s6, s5]) (by simp [s6, s5, s4]) hroff6 with
-      ⟨t, ht, s', hrun, hpc', henv', hpres', hroff'⟩
-    exact ⟨6 + t, by omega, s',
-      (((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans hrun,
-      hpc', henv', fun r hr1 hr2 => (hpres' r hr1 hr2).trans (hpres6 r hr1 hr2), hroff'⟩
-
-lemma run_ry_roff (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY : ℕ → ℕ)
-    (hpermY : IsPermOn k ordY) {s : State} (hpc : s.pc = 125) (henv : N5EnvB k B target s)
-    (hox : ∀ r < k, s.natReg (50 + r) = ordX r)
-    (hoy : ∀ r < k, s.natReg (50 + k + r) = ordY r) :
-    ∃ t ≤ 13 * k + 12, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 141 ∧
-      N5EnvB k B target s' ∧
-      (∀ r < k, s'.natReg (50 + r) = ordX r) ∧
-      (∀ r < k, s'.natReg (50 + k + r) = ordY r) ∧
-      (∀ p < k, s'.natReg (50 + 2 * k + p) < k ∧ ordY (s'.natReg (50 + 2 * k + p)) = p) ∧
-      ∀ a ≤ k, s'.natReg (50 + 3 * k + a) = 50 + 4 * k + 1 + a * (k + 1) := by
-  have h1 : Runs prog k v target 1 s (s.putNat 14 0) := by
-    have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 0) s hpc
-      (by rw [len_ry_roff]; omega) (ins := .natConst 14 0) rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 14 0
-  have hreg1 : ∀ r, 50 ≤ r → s1.natReg r = s.natReg r := by
-    intro r hr; simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)]
-  rcases run_ry_loop k B v target ordX ordY hpermY k 0 s1 (Nat.zero_add k) (by simp [s1, hpc])
-    (henv.putNat_ge (by omega) 0) (by simp [s1])
-    (fun r hr => (hreg1 _ (by omega)).trans (hox r hr))
-    (fun r hr => (hreg1 _ (by omega)).trans (hoy r hr))
-    (fun r hr => absurd hr (Nat.not_lt_zero _)) with
-    ⟨t1, ht1, s2, hry, hpc2, henv2, hox2, hoy2, hry2⟩
-  have h2 : Runs prog k v target 1 s2 (s2.putNat 14 0) := by
-    have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 8) s2 hpc2
-      (by rw [len_ry_roff]; omega) (ins := .natConst 14 0) rfl
-    simpa [execIns] using h
-  let s3 := s2.putNat 14 0
-  have h3 : Runs prog k v target 1 s3 (s3.putNat 18 (50 + 4 * k + 1)) := by
-    have h := step_blk codeAt_ry_roff (k := k) (v := v) (target := target) (i := 9) s3
-      (by simp [s3, hpc2]) (by rw [len_ry_roff]; omega) (ins := .natAdd 18 10 2) rfl
-    simpa [execIns, s3, henv2.hbb, henv2.h0] using h
-  let s4 := s3.putNat 18 (50 + 4 * k + 1)
-  have hreg4 : ∀ r, 50 ≤ r → s4.natReg r = s2.natReg r := by
-    intro r hr; simp only [s4, s3]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-  rcases run_roff_loop k B v target (k + 1) 0 s4 (Nat.zero_add (k + 1)) (by simp [s4, s3, hpc2])
-    ((henv2.putNat_ge (by omega) 0).putNat_ge (by omega) _) (by simp [s4, s3]) (by simp [s4])
-    (fun a ha => absurd ha (Nat.not_lt_zero _)) with
-    ⟨t2, ht2, s5, hroff, hpc5, henv5, hpres5, hroff5⟩
-  refine ⟨1 + t1 + 2 + t2, by omega, s5, (((h1.trans hry).trans h2).trans h3).trans hroff,
-    hpc5, henv5, ?_, ?_, ?_, hroff5⟩
-  · intro r hr; exact (hpres5 _ (by omega) (by omega)).trans ((hreg4 _ (by omega)).trans (hox2 r hr))
-  · intro r hr; exact (hpres5 _ (by omega) (by omega)).trans ((hreg4 _ (by omega)).trans (hoy2 r hr))
-  · intro p hp
-    have heq : s5.natReg (50 + 2 * k + p) = s2.natReg (50 + 2 * k + p) :=
-      (hpres5 _ (by omega) (by omega)).trans (hreg4 _ (by omega))
-    rw [heq]; exact hry2 p hp
-
-/-! #### 6.5 2D Suffix-Best Table (`blk_best`) -/
-
-def IsBest (k : ℕ) (v : ℕ → Vector) (ordX ry : ℕ → ℕ) (a b best : ℕ) : Prop :=
-  (best < k → a ≤ best ∧ b ≤ ry best ∧
-    ∀ p < k, a ≤ p → b ≤ ry p → v (ordX p) 2 ≤ v (ordX best) 2) ∧
-  (k ≤ best → ∀ p < k, a ≤ p → b ≤ ry p → False)
-
-lemma isBest_k (k : ℕ) (v : ℕ → Vector) (ordX ry : ℕ → ℕ) (b : ℕ) :
-    IsBest k v ordX ry k b k :=
-  ⟨fun h => absurd h (lt_irrefl k), fun _ p hp hkp _ => by omega⟩
-
-lemma isBest_step_skip {k a b q : ℕ} {v : ℕ → Vector} {ordX ry : ℕ → ℕ}
-    (hq : IsBest k v ordX ry (a + 1) b q) (hskip : ¬ b ≤ ry a) :
-    IsBest k v ordX ry a b q := by
+theorem BestFor.exists_gt_iff {p : ℕ → Prop} {code d : ℕ} (h : BestFor p code) :
+    d + 1 < code ↔ ∃ e, d < e ∧ p e := by
   constructor
-  · intro hqk
-    rcases hq.1 hqk with ⟨haq, hbq, hmax⟩
-    refine ⟨by omega, hbq, fun p hp hap hbp => ?_⟩
-    by_cases hpa : p = a
-    · subst hpa; exact absurd hbp hskip
-    · exact hmax p hp (by omega) hbp
-  · intro hqk p hp hap hbp
-    by_cases hpa : p = a
-    · subst hpa; exact absurd hbp hskip
-    · exact hq.2 hqk p hp (by omega) hbp
+  · intro hl
+    rcases h.1 with hzero | ⟨i, hi, hcode⟩
+    · omega
+    · exact ⟨i, by omega, hi⟩
+  · rintro ⟨i, hi, hp⟩
+    exact (Nat.succ_lt_succ hi).trans_le (h.2 i hp)
 
-lemma isBest_step_pick_empty {k a b q : ℕ} {v : ℕ → Vector} {ordX ry : ℕ → ℕ}
-    (hq : IsBest k v ordX ry (a + 1) b q) (ha : a < k) (hba : b ≤ ry a) (hqk : k ≤ q) :
-    IsBest k v ordX ry a b a := by
+theorem BestFor.decode {p : ℕ → Prop} {code d : ℕ} (h : BestFor p code)
+    (hd : d + 1 < code) : d < code - 1 ∧ p (code - 1) := by
+  rcases h.1 with hzero | ⟨i, hi, hcode⟩
+  · omega
+  · have heq : code - 1 = i := by omega
+    exact ⟨by omega, heq.symm ▸ hi⟩
+
+abbrev AxisRank := Fin 3 → ℕ → ℕ
+
+def AtCell (k : ℕ) (rank : AxisRank) (x y z i : ℕ) : Prop :=
+  i < k ∧ rank 0 i = x ∧ rank 1 i = y ∧ rank 2 i = z
+
+def InOrthant (k : ℕ) (rank : AxisRank) (x y z i : ℕ) : Prop :=
+  i < k ∧ x ≤ rank 0 i ∧ y ≤ rank 1 i ∧ z ≤ rank 2 i
+
+theorem orthant_split (k : ℕ) (rank : AxisRank) (x y z i : ℕ) :
+    InOrthant k rank x y z i ↔
+      AtCell k rank x y z i ∨ InOrthant k rank (x + 1) y z i ∨
+        InOrthant k rank x (y + 1) z i ∨ InOrthant k rank x y (z + 1) i := by
+  unfold InOrthant AtCell
   constructor
-  · intro _
-    refine ⟨le_rfl, hba, fun p hp hap hbp => ?_⟩
-    by_cases hpa : p = a
-    · subst hpa; exact le_rfl
-    · exact False.elim (hq.2 hqk p hp (by omega) hbp)
-  · intro h; omega
+  · rintro ⟨hi, hx, hy, hz⟩
+    by_cases ex : x = rank 0 i
+    · by_cases ey : y = rank 1 i
+      · by_cases ez : z = rank 2 i
+        · exact Or.inl ⟨hi, ex.symm, ey.symm, ez.symm⟩
+        · exact Or.inr (Or.inr (Or.inr ⟨hi, hx, hy, by omega⟩))
+      · exact Or.inr (Or.inr (Or.inl ⟨hi, hx, by omega, hz⟩))
+    · exact Or.inr (Or.inl ⟨hi, by omega, hy, hz⟩)
+  · rintro (⟨hi, hx, hy, hz⟩ | ⟨hi, hx, hy, hz⟩ | ⟨hi, hx, hy, hz⟩ | ⟨hi, hx, hy, hz⟩)
+    all_goals exact ⟨hi, by omega, by omega, by omega⟩
 
-lemma isBest_step_keep {k a b q : ℕ} {v : ℕ → Vector} {ordX ry : ℕ → ℕ}
-    (hq : IsBest k v ordX ry (a + 1) b q) (hqk : q < k) (hle : v (ordX a) 2 ≤ v (ordX q) 2) :
-    IsBest k v ordX ry a b q := by
+theorem suffix_cell_step {k x y z a b c d : ℕ} {rank : AxisRank}
+    (ha : BestFor (AtCell k rank x y z) a)
+    (hb : BestFor (InOrthant k rank (x + 1) y z) b)
+    (hc : BestFor (InOrthant k rank x (y + 1) z) c)
+    (hd : BestFor (InOrthant k rank x y (z + 1)) d) :
+    BestFor (InOrthant k rank x y z) (max a (max b (max c d))) :=
+  (ha.max (hb.max (hc.max hd))).congr fun i => (orthant_split k rank x y z i).symm
+
+theorem suffix_cell_boundary {k x y z : ℕ} {rank : AxisRank}
+    (hRank : ∀ axis i, i < k → rank axis i < k)
+    (h : k ≤ x ∨ k ≤ y ∨ k ≤ z) : BestFor (InOrthant k rank x y z) 0 := by
+  apply bestFor_empty
+  rintro i ⟨hi, hx, hy, hz⟩
+  rcases h with h | h | h
+  · have := hRank 0 i hi
+    omega
+  · have := hRank 1 i hi
+    omega
+  · have := hRank 2 i hi
+    omega
+
+theorem cell_seed {k x y z i : ℕ} {rank : AxisRank}
+    (hInj : ∀ a b, a < k → b < k → rank 0 a = rank 0 b → a = b)
+    (hi : AtCell k rank x y z i) : BestFor (AtCell k rank x y z) (i + 1) := by
+  apply bestFor_singleton
+  intro j
   constructor
-  · intro _
-    rcases hq.1 hqk with ⟨haq, hbq, hmax⟩
-    refine ⟨by omega, hbq, fun p hp hap hbp => ?_⟩
-    by_cases hpa : p = a
-    · subst hpa; exact hle
-    · exact hmax p hp (by omega) hbp
-  · intro h; omega
+  · intro hj
+    exact hInj j i hj.1 hi.1 (hj.2.1.trans hi.2.1.symm)
+  · rintro rfl
+    exact hi
 
-lemma isBest_step_pick_better {k a b q : ℕ} {v : ℕ → Vector} {ordX ry : ℕ → ℕ}
-    (hq : IsBest k v ordX ry (a + 1) b q) (ha : a < k) (hba : b ≤ ry a) (hqk : q < k)
-    (hgt : ¬ v (ordX a) 2 ≤ v (ordX q) 2) :
-    IsBest k v ordX ry a b a := by
-  constructor
-  · intro _
-    rcases hq.1 hqk with ⟨_, _, hmax⟩
-    refine ⟨le_rfl, hba, fun p hp hap hbp => ?_⟩
-    by_cases hpa : p = a
-    · subst hpa; exact le_rfl
-    · exact le_trans (hmax p hp (by omega) hbp) (le_of_not_ge hgt)
-  · intro h; omega
+/-- At each sweep position the half-open interval of qualifying ranks is
+    `[lo, k)`. A smaller real threshold can only lower its left endpoint. -/
+def ThresholdRank (k : ℕ) (coord : ℕ → ℝ) (need : ℝ) (lo : ℕ) : Prop :=
+  lo ≤ k ∧ ∀ r, r < k → (need ≤ coord r ↔ lo ≤ r)
 
-lemma run_best_k_loop (k B : ℕ) (v : ℕ → Vector) (target : Vector) :
-    ∀ d (j : ℕ) (s : State), j + d = k + 1 → s.pc = 144 →
-      N5EnvB k B target s → s.natReg 15 = j →
-      s.natReg 18 = 50 + 4 * k + 1 + k * (k + 1) →
-      (∀ b < j, s.natReg (50 + 4 * k + 1 + k * (k + 1) + b) = k) →
-      ∃ t ≤ 5 * d + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 149 ∧
-        N5EnvB k B target s' ∧
-        (∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → s'.natReg r = s.natReg r) ∧
-        ∀ b ≤ k, s'.natReg (50 + 4 * k + 1 + k * (k + 1) + b) = k := by
-  intro d
-  induction d with
-  | zero =>
-    intro j s hj hpc henv hrj ht1 hfill
-    have hjk : k + 1 ≤ j := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 149 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_best]; omega) (ins := .ifNatLE 11 15 149 145) rfl
-      simpa [execIns, henv.hkp1, hrj, hjk] using h
-    exact ⟨1, by omega, _, hstep, rfl, henv.with_pc _, fun _ _ _ => rfl, fun b hb => hfill b (by omega)⟩
-  | succ d ih =>
-    intro j s hj hpc henv hrj ht1 hfill
-    have hlt : ¬ k + 1 ≤ j := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 145 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_best]; omega) (ins := .ifNatLE 11 15 149 145) rfl
-      simpa [execIns, henv.hkp1, hrj, hlt] using h
-    let s1 := { s with pc := 145 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 19 (50 + 4 * k + 1 + k * (k + 1) + j)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 4) s1 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 19 18 15) rfl
-      simpa [execIns, s1, ht1, hrj] using h
-    let s2 := s1.putNat 19 (50 + 4 * k + 1 + k * (k + 1) + j)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat (50 + 4 * k + 1 + k * (k + 1) + j) k) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 5) s2 rfl
-        (by rw [len_best]; omega) (ins := .natStore 19 0) rfl
-      simpa [execIns, s2, s1, henv.hk] using h
-    let s3 := s2.putNat (50 + 4 * k + 1 + k * (k + 1) + j) k
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 15 (j + 1)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 6) s3 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 15 15 3) rfl
-      have hne1 : 15 ≠ 50 + 4 * k + 1 + k * (k + 1) + j := by omega
-      have hne2 : 3 ≠ 50 + 4 * k + 1 + k * (k + 1) + j := by omega
-      simpa [execIns, s3, s2, s1, hne1, hne2, hrj, henv.h1] using h
-    let s4 := s3.putNat 15 (j + 1)
-    have h5 : Runs prog k v target 1 s4 { s4 with pc := 144 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 7) s4 rfl
-        (by rw [len_best]; omega) (ins := .jump 144) rfl
-      simpa [execIns, s4] using h
-    let s5 := { s4 with pc := 144 }
-    have henv5 : N5EnvB k B target s5 :=
-      (((henv.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _ |>.with_pc _
-    have ht15 : s5.natReg 18 = 50 + 4 * k + 1 + k * (k + 1) := by
-      simp only [s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      exact ht1
-    have hpres5 : ∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → s5.natReg r = s.natReg r := by
-      intro r hr1 hr2
-      simp only [s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    have hfill5 : ∀ b < j + 1, s5.natReg (50 + 4 * k + 1 + k * (k + 1) + b) = k := by
-      intro b hb
-      by_cases hbe : b = j
-      · subst hbe
-        simp only [s5, s4, s3]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-      · simp only [s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hfill b (by omega)
-    rcases ih (j + 1) s5 (by omega) rfl henv5 (by simp [s5, s4]) ht15 hfill5 with
-      ⟨t, ht, s', hrun, hpc', henv', hpres', hfill'⟩
-    exact ⟨5 + t, by omega, s',
-      ((((h1.trans h2).trans h3).trans h4).trans h5).trans hrun,
-      hpc', henv', fun r hr1 hr2 => (hpres' r hr1 hr2).trans (hpres5 r hr1 hr2), hfill'⟩
-
-lemma run_best_col_loop (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ry : ℕ → ℕ)
-    (hordX_lt : ∀ r < k, ordX r < k) (a : ℕ) (ha : a < k) :
-    ∀ d (j : ℕ) (s : State), j + d = k + 1 → s.pc = 161 →
-      N5EnvB k B target s → s.natReg 14 = a → s.natReg 15 = j →
-      s.natReg 16 = ry a → s.realReg 10 = v (ordX a) 2 →
-      s.natReg 19 = 50 + 4 * k + 1 + a * (k + 1) →
-      s.natReg 20 = 50 + 4 * k + 1 + (a + 1) * (k + 1) →
-      (∀ r < k, s.natReg (50 + r) = ordX r) →
-      (∀ a' b, a + 1 ≤ a' → a' ≤ k → b ≤ k →
-        IsBest k v ordX ry a' b (s.natReg (50 + 4 * k + 1 + a' * (k + 1) + b))) →
-      (∀ b < j, IsBest k v ordX ry a b (s.natReg (50 + 4 * k + 1 + a * (k + 1) + b))) →
-      ∃ t ≤ 14 * d + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 150 ∧
-        N5EnvB k B target s' ∧ s'.natReg 14 = a ∧
-        (∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → s'.natReg r = s.natReg r) ∧
-        ∀ a' b, a ≤ a' → a' ≤ k → b ≤ k →
-          IsBest k v ordX ry a' b (s'.natReg (50 + 4 * k + 1 + a' * (k + 1) + b)) := by
-  intro d
-  induction d with
-  | zero =>
-    intro j s hj hpc henv hri hrj hrp hfv1 ht2 ht3 hox hrows hcur
-    have hjk : k + 1 ≤ j := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 150 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 20) s hpc
-        (by rw [len_best]; omega) (ins := .ifNatLE 11 15 150 162) rfl
-      simpa [execIns, henv.hkp1, hrj, hjk] using h
-    refine ⟨1, by omega, _, hstep, rfl, henv.with_pc _, hri, fun _ _ _ => rfl, ?_⟩
-    intro a' b ha' ha'k hb
-    by_cases ha'e : a' = a
-    · subst ha'e; exact hcur b (by omega)
-    · exact hrows a' b (by omega) ha'k hb
-  | succ d ih =>
-    intro j s hj hpc henv hri hrj hrp hfv1 ht2 ht3 hox hrows hcur
-    have hlt : ¬ k + 1 ≤ j := by omega
-    have hj_le : j ≤ k := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 162 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 20) s hpc
-        (by rw [len_best]; omega) (ins := .ifNatLE 11 15 150 162) rfl
-      simpa [execIns, henv.hkp1, hrj, hlt] using h
-    let s1 := { s with pc := 162 }
-    let addr_next := 50 + 4 * k + 1 + (a + 1) * (k + 1) + j
-    let addr_cur := 50 + 4 * k + 1 + a * (k + 1) + j
-    have haddr_ge : 50 + 4 * k + 1 ≤ addr_cur := by omega
-    have haddr_lt : addr_cur < 50 + 4 * k + 1 + (a + 1) * (k + 1) := by
-      have hmul : (a + 1) * (k + 1) = a * (k + 1) + (k + 1) := by ring
-      omega
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 21 addr_next) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 21) s1 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 21 20 15) rfl
-      simpa [execIns, s1, ht3, hrj, addr_next] using h
-    let s2 := s1.putNat 21 addr_next
-    let q := s.natReg addr_next
-    have hq_best : IsBest k v ordX ry (a + 1) j q := hrows (a + 1) j le_rfl (by omega) hj_le
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 17 q) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 22) s2 rfl
-        (by rw [len_best]; omega) (ins := .natLoad 17 21) rfl
-      have ht4 : s2.natReg 21 = addr_next := by simp [s2]
-      have hval : s2.natReg addr_next = q := by
-        simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]
-      simpa [execIns, ht4, hval] using h
-    let s3 := s2.putNat 17 q
-    have hpre3 := (h1.trans h2).trans h3
-    -- Helper: from 171 with any state sM matching s3 on all regs except 21, 17, 11
-    have hfinish : ∀ (qval : ℕ) (sM : State),
-        sM.pc = 171 → N5EnvB k B target sM →
-        sM.natReg 14 = a → sM.natReg 15 = j → sM.natReg 16 = ry a →
-        sM.realReg 10 = v (ordX a) 2 →
-        sM.natReg 19 = 50 + 4 * k + 1 + a * (k + 1) →
-        sM.natReg 20 = 50 + 4 * k + 1 + (a + 1) * (k + 1) →
-        sM.natReg 17 = qval →
-        (∀ r, 50 ≤ r → sM.natReg r = s.natReg r) →
-        IsBest k v ordX ry a j qval →
-        ∃ t ≤ 4 + (14 * d + 1), ∃ s', Runs prog k v target t sM s' ∧ s'.pc = 150 ∧
-          N5EnvB k B target s' ∧ s'.natReg 14 = a ∧
-          (∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → s'.natReg r = s.natReg r) ∧
-          ∀ a' b, a ≤ a' → a' ≤ k → b ≤ k →
-            IsBest k v ordX ry a' b (s'.natReg (50 + 4 * k + 1 + a' * (k + 1) + b)) := by
-      intro qval sM hpcM henvM hriM hrjM hrpM hfv1M ht2M ht3M hrqM hregM hbestM
-      have ha1 : Runs prog k v target 1 sM (sM.putNat 21 addr_cur) := by
-        have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 30) sM hpcM
-          (by rw [len_best]; omega) (ins := .natAdd 21 19 15) rfl
-        simpa [execIns, ht2M, hrjM, addr_cur] using h
-      let sM1 := sM.putNat 21 addr_cur
-      have ha2 : Runs prog k v target 1 sM1 (sM1.putNat addr_cur qval) := by
-        have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 31) sM1
-          (by simp [sM1, hpcM]) (by rw [len_best]; omega) (ins := .natStore 21 17) rfl
-        simpa [execIns, sM1, hrqM] using h
-      let sM2 := sM1.putNat addr_cur qval
-      have ha3 : Runs prog k v target 1 sM2 (sM2.putNat 15 (j + 1)) := by
-        have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 32) sM2
-          (by simp [sM2, sM1, hpcM]) (by rw [len_best]; omega) (ins := .natAdd 15 15 3) rfl
-        have hne1 : 15 ≠ addr_cur := by omega
-        have hne2 : 3 ≠ addr_cur := by omega
-        simpa [execIns, sM2, sM1, hne1, hne2, hrjM, henvM.h1] using h
-      let sM3 := sM2.putNat 15 (j + 1)
-      have ha4 : Runs prog k v target 1 sM3 { sM3 with pc := 161 } := by
-        have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 33) sM3
-          (by simp [sM3, sM2, sM1, hpcM]) (by rw [len_best]; omega) (ins := .jump 161) rfl
-        simpa [execIns, sM3] using h
-      let sM4 := { sM3 with pc := 161 }
-      have henvM4 : N5EnvB k B target sM4 :=
-        (((henvM.putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).with_pc _
-      have hpresM4 : ∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → sM4.natReg r = s.natReg r := by
-        intro r hr1 hr2
-        simp only [sM4, sM3, sM2, sM1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hregM r hr1
-      have hrowsM4 : ∀ a' b, a + 1 ≤ a' → a' ≤ k → b ≤ k →
-          IsBest k v ordX ry a' b (sM4.natReg (50 + 4 * k + 1 + a' * (k + 1) + b)) := by
-        intro a' b ha' ha'k hb
-        have hmul : (a + 1) * (k + 1) ≤ a' * (k + 1) := Nat.mul_le_mul_right (k + 1) ha'
-        have hne : 50 + 4 * k + 1 + a' * (k + 1) + b ≠ addr_cur := by omega
-        have heq : sM4.natReg (50 + 4 * k + 1 + a' * (k + 1) + b) = s.natReg (50 + 4 * k + 1 + a' * (k + 1) + b) := by
-          simp only [sM4, sM3, sM2, sM1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ hne, putNat_natReg_ne _ _ (by omega)]
-          exact hregM _ (by omega)
-        rw [heq]; exact hrows a' b ha' ha'k hb
-      have hcurM4 : ∀ b < j + 1, IsBest k v ordX ry a b (sM4.natReg (50 + 4 * k + 1 + a * (k + 1) + b)) := by
-        intro b hb
-        by_cases hbe : b = j
-        · subst hbe
-          have heq : sM4.natReg addr_cur = qval := by
-            simp only [sM4, sM3, sM2]
-            rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-          exact heq ▸ hbestM
-        · have heq : sM4.natReg (50 + 4 * k + 1 + a * (k + 1) + b) = s.natReg (50 + 4 * k + 1 + a * (k + 1) + b) := by
-            simp only [sM4, sM3, sM2, sM1]
-            rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-            exact hregM _ (by omega)
-          rw [heq]; exact hcur b (by omega)
-      rcases ih (j + 1) sM4 (by omega) rfl henvM4
-        (by simp only [sM4, sM3, sM2, sM1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]; exact hriM)
-        (by simp [sM4, sM3])
-        (by simp only [sM4, sM3, sM2, sM1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]; exact hrpM)
-        (by simp [sM4, sM3, sM2, sM1, hfv1M])
-        (by simp only [sM4, sM3, sM2, sM1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]; exact ht2M)
-        (by simp only [sM4, sM3, sM2, sM1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]; exact ht3M)
-        (fun r hr => (hpresM4 _ (by omega) (by omega)).trans (hox r hr))
-        hrowsM4 hcurM4 with
-        ⟨t, ht, s', hrun, hpc', henv', hri', hpres', hbest'⟩
-      exact ⟨4 + t, by omega, s', ((((ha1.trans ha2).trans ha3).trans ha4).trans hrun),
-        hpc', henv', hri', fun r hr1 hr2 => (hpres' r hr1 hr2).trans (hpresM4 r hr1 hr2), hbest'⟩
-    have henv3 : N5EnvB k B target s3 :=
-      ((henv.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _
-    have hreg3 : ∀ r, 50 ≤ r → s3.natReg r = s.natReg r := by
-      intro r hr; simp only [s3, s2, s1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    by_cases hjp : j ≤ ry a
-    · -- Branch: try a
-      have h4 : Runs prog k v target 1 s3 { s3 with pc := 165 } := by
-        have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 23) s3
-          (by simp [s3, s2, s1]) (by rw [len_best]; omega)
-          (ins := .ifNatLE 15 16 165 171) rfl
-        simpa [execIns, s3, s2, s1, hrj, hrp, hjp] using h
-      let s4 := { s3 with pc := 165 }
-      by_cases hqk : k ≤ q
-      · -- q >= k (empty): pick a
-        have h5 : Runs prog k v target 1 s4 { s4 with pc := 170 } := by
-          have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 24) s4 rfl
-            (by rw [len_best]; omega) (ins := .ifNatLE 0 17 170 166) rfl
-          simpa [execIns, s4, s3, s2, s1, henv.hk, hqk] using h
-        let s5 := { s4 with pc := 170 }
-        have h6 : Runs prog k v target 1 s5 (s5.putNat 17 a) := by
-          have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 29) s5 rfl
-            (by rw [len_best]; omega) (ins := .natAdd 17 14 2) rfl
-          simpa [execIns, s5, s4, s3, s2, s1, hri, henv.h0] using h
-        let s6 := s5.putNat 17 a
-        rcases hfinish a s6 (by simp [s6, s5]) ((henv3.with_pc _).with_pc _ |>.putNat_ge (by omega) _)
-          (by simp [s6, s5, s4, s3, s2, s1, hri]) (by simp [s6, s5, s4, s3, s2, s1, hrj])
-          (by simp [s6, s5, s4, s3, s2, s1, hrp]) (by simp [s6, s5, s4, s3, s2, s1, hfv1])
-          (by simp [s6, s5, s4, s3, s2, s1, ht2]) (by simp [s6, s5, s4, s3, s2, s1, ht3])
-          (by simp [s6]) (fun r hr => by simp only [s6, s5, s4]; rw [putNat_natReg_ne _ _ (by omega)]; exact hreg3 r hr)
-          (isBest_step_pick_empty hq_best ha hjp hqk) with
-          ⟨t, ht, s', hrun, hpc', henv', hri', hpres', hbest'⟩
-        exact ⟨6 + t, by omega, s', (((hpre3.trans h4).trans h5).trans h6).trans hrun,
-          hpc', henv', hri', hpres', hbest'⟩
-      · -- q < k: compare z
-        have hq_lt : q < k := by omega
-        have h5 : Runs prog k v target 1 s4 { s4 with pc := 166 } := by
-          have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 24) s4 rfl
-            (by rw [len_best]; omega) (ins := .ifNatLE 0 17 170 166) rfl
-          simpa [execIns, s4, s3, s2, s1, henv.hk, hqk] using h
-        let s5 := { s4 with pc := 166 }
-        have h6 : Runs prog k v target 1 s5 (s5.putNat 21 (50 + q)) := by
-          have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 25) s5 rfl
-            (by rw [len_best]; omega) (ins := .natAdd 21 6 17) rfl
-          simpa [execIns, s5, s4, s3, s2, s1, henv.hbx] using h
-        let s6 := s5.putNat 21 (50 + q)
-        have h7 : Runs prog k v target 1 s6 (s6.putNat 21 (ordX q)) := by
-          have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 26) s6 rfl
-            (by rw [len_best]; omega) (ins := .natLoad 21 21) rfl
-          have ht4 : s6.natReg 21 = 50 + q := by simp [s6]
-          have hval : s6.natReg (50 + q) = ordX q := by
-            simp only [s6, s5, s4]; rw [putNat_natReg_ne _ _ (by omega), hreg3 _ (by omega)]; exact hox q hq_lt
-          simpa [execIns, ht4, hval] using h
-        let s7 := s6.putNat 21 (ordX q)
-        have h8 : Runs prog k v target 1 s7 (s7.putReal 11 (v (ordX q) 2)) := by
-          have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 27) s7 rfl
-            (by rw [len_best]; omega) (ins := .readPoint 11 21 2) rfl
-          simpa [execIns, s7, hordX_lt q hq_lt] using h
-        let s8 := s7.putReal 11 (v (ordX q) 2)
-        have hpre8 := ((((hpre3.trans h4).trans h5).trans h6).trans h7).trans h8
-        have henv8 : N5EnvB k B target s8 :=
-          ((((henv3.with_pc _).with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putReal_ge (by omega) _
-        have hreg8 : ∀ r, 50 ≤ r → s8.natReg r = s.natReg r := by
-          intro r hr
-          simp only [s8, s7, s6, s5, s4]
-          rw [putReal_natReg, putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-          exact hreg3 r hr
-        by_cases hle : v (ordX a) 2 ≤ v (ordX q) 2
-        · -- Keep q
-          have h9 : Runs prog k v target 1 s8 { s8 with pc := 171 } := by
-            have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 28) s8 rfl
-              (by rw [len_best]; omega) (ins := .ifRealLE 10 11 171 170) rfl
-            simpa [execIns, s8, s7, s6, s5, s4, s3, s2, s1, hfv1, hle] using h
-          let s9 := { s8 with pc := 171 }
-          rcases hfinish q s9 rfl (henv8.with_pc _)
-            (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hri])
-            (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hrj])
-            (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hrp])
-            (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hfv1])
-            (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, ht2])
-            (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, ht3])
-            (by simp [s9, s8, s7, s6, s5, s4, s3]) hreg8
-            (isBest_step_keep hq_best hq_lt hle) with
-            ⟨t, ht, s', hrun, hpc', henv', hri', hpres', hbest'⟩
-          exact ⟨9 + t, by omega, s', (hpre8.trans h9).trans hrun,
-            hpc', henv', hri', hpres', hbest'⟩
-        · -- Pick a
-          have h9 : Runs prog k v target 1 s8 { s8 with pc := 170 } := by
-            have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 28) s8 rfl
-              (by rw [len_best]; omega) (ins := .ifRealLE 10 11 171 170) rfl
-            simpa [execIns, s8, s7, s6, s5, s4, s3, s2, s1, hfv1, hle] using h
-          let s9 := { s8 with pc := 170 }
-          have h10 : Runs prog k v target 1 s9 (s9.putNat 17 a) := by
-            have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 29) s9 rfl
-              (by rw [len_best]; omega) (ins := .natAdd 17 14 2) rfl
-            simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, hri, henv.h0] using h
-          let s10 := s9.putNat 17 a
-          rcases hfinish a s10 (by simp [s10, s9]) ((henv8.with_pc _).putNat_ge (by omega) _)
-            (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hri])
-            (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hrj])
-            (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hrp])
-            (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hfv1])
-            (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, ht2])
-            (by simp [s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, ht3])
-            (by simp [s10]) (fun r hr => by simp only [s10, s9]; rw [putNat_natReg_ne _ _ (by omega)]; exact hreg8 r hr)
-            (isBest_step_pick_better hq_best ha hjp hq_lt hle) with
-            ⟨t, ht, s', hrun, hpc', henv', hri', hpres', hbest'⟩
-          exact ⟨10 + t, by omega, s', ((hpre8.trans h9).trans h10).trans hrun,
-            hpc', henv', hri', hpres', hbest'⟩
-    · -- Skip a: go straight to 171
-      have h4 : Runs prog k v target 1 s3 { s3 with pc := 171 } := by
-        have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 23) s3
-          (by simp [s3, s2, s1]) (by rw [len_best]; omega)
-          (ins := .ifNatLE 15 16 165 171) rfl
-        simpa [execIns, s3, s2, s1, hrj, hrp, hjp] using h
-      let s4 := { s3 with pc := 171 }
-      rcases hfinish q s4 rfl (henv3.with_pc _)
-        (by simp [s4, s3, s2, s1, hri]) (by simp [s4, s3, s2, s1, hrj])
-        (by simp [s4, s3, s2, s1, hrp]) (by simp [s4, s3, s2, s1, hfv1])
-        (by simp [s4, s3, s2, s1, ht2]) (by simp [s4, s3, s2, s1, ht3])
-        (by simp [s4, s3]) hreg3 (isBest_step_skip hq_best hjp) with
-        ⟨t, ht, s', hrun, hpc', henv', hri', hpres', hbest'⟩
-      exact ⟨4 + t, by omega, s', (hpre3.trans h4).trans hrun,
-        hpc', henv', hri', hpres', hbest'⟩
-
-lemma run_best_row_loop (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ry : ℕ → ℕ)
-    (hordX_lt : ∀ r < k, ordX r < k) :
-    ∀ a (s : State), a ≤ k → s.pc = 150 →
-      N5EnvB k B target s → s.natReg 14 = a →
-      (∀ r < k, s.natReg (50 + r) = ordX r) →
-      (∀ p < k, s.natReg (50 + 2 * k + p) = ry p) →
-      (∀ r ≤ k, s.natReg (50 + 3 * k + r) = 50 + 4 * k + 1 + r * (k + 1)) →
-      (∀ a' b, a ≤ a' → a' ≤ k → b ≤ k →
-        IsBest k v ordX ry a' b (s.natReg (50 + 4 * k + 1 + a' * (k + 1) + b))) →
-      ∃ t ≤ a * (14 * (k + 1) + 12) + 1, ∃ s', Runs prog k v target t s s' ∧ s'.pc = 175 ∧
-        N5EnvB k B target s' ∧
-        (∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → s'.natReg r = s.natReg r) ∧
-        ∀ a' b, a' ≤ k → b ≤ k →
-          IsBest k v ordX ry a' b (s'.natReg (50 + 4 * k + 1 + a' * (k + 1) + b)) := by
-  intro a
-  induction a with
-  | zero =>
-    intro s _ hpc henv hri _ _ _ hrows
-    have hstep : Runs prog k v target 1 s { s with pc := 175 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 9) s hpc
-        (by rw [len_best]; omega) (ins := .ifNatLE 14 2 175 151) rfl
-      simpa [execIns, hri, henv.h0] using h
-    exact ⟨1, by omega, _, hstep, rfl, henv.with_pc _, fun _ _ _ => rfl,
-      fun a' b ha' hb => hrows a' b (Nat.zero_le a') ha' hb⟩
-  | succ a ih =>
-    intro s ha hpc henv hri hox hry hroff hrows
-    have hgt : ¬ a + 1 ≤ 0 := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 151 } := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 9) s hpc
-        (by rw [len_best]; omega) (ins := .ifNatLE 14 2 175 151) rfl
-      simpa [execIns, hri, henv.h0, hgt] using h
-    let s1 := { s with pc := 151 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 14 a) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 10) s1 rfl
-        (by rw [len_best]; omega) (ins := .natSub 14 14 3) rfl
-      simpa [execIns, s1, hri, henv.h1] using h
-    let s2 := s1.putNat 14 a
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 18 (50 + 2 * k + a)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 11) s2 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 18 8 14) rfl
-      simpa [execIns, s2, s1, henv.hbr] using h
-    let s3 := s2.putNat 18 (50 + 2 * k + a)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 16 (ry a)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 12) s3 rfl
-        (by rw [len_best]; omega) (ins := .natLoad 16 18) rfl
-      have ht1 : s3.natReg 18 = 50 + 2 * k + a := by simp [s3]
-      have hval : s3.natReg (50 + 2 * k + a) = ry a := by
-        simp only [s3, s2, s1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hry a (by omega)
-      simpa [execIns, ht1, hval] using h
-    let s4 := s3.putNat 16 (ry a)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 18 (50 + a)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 13) s4 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 18 6 14) rfl
-      simpa [execIns, s4, s3, s2, s1, henv.hbx] using h
-    let s5 := s4.putNat 18 (50 + a)
-    have h6 : Runs prog k v target 1 s5 (s5.putNat 18 (ordX a)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 14) s5 rfl
-        (by rw [len_best]; omega) (ins := .natLoad 18 18) rfl
-      have ht1 : s5.natReg 18 = 50 + a := by simp [s5]
-      have hval : s5.natReg (50 + a) = ordX a := by
-        simp only [s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact hox a (by omega)
-      simpa [execIns, ht1, hval] using h
-    let s6 := s5.putNat 18 (ordX a)
-    have h7 : Runs prog k v target 1 s6 (s6.putReal 10 (v (ordX a) 2)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 15) s6 rfl
-        (by rw [len_best]; omega) (ins := .readPoint 10 18 2) rfl
-      simpa [execIns, s6, hordX_lt a (by omega)] using h
-    let s7 := s6.putReal 10 (v (ordX a) 2)
-    have h8 : Runs prog k v target 1 s7 (s7.putNat 18 (50 + 3 * k + a)) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 16) s7 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 18 9 14) rfl
-      simpa [execIns, s7, s6, s5, s4, s3, s2, s1, henv.hbo] using h
-    let s8 := s7.putNat 18 (50 + 3 * k + a)
-    have h9 : Runs prog k v target 1 s8 (s8.putNat 19 (50 + 4 * k + 1 + a * (k + 1))) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 17) s8 rfl
-        (by rw [len_best]; omega) (ins := .natLoad 19 18) rfl
-      have ht1 : s8.natReg 18 = 50 + 3 * k + a := by simp [s8]
-      have hval : s8.natReg (50 + 3 * k + a) = 50 + 4 * k + 1 + a * (k + 1) := by
-        simp only [s8, s7, s6, s5, s4, s3, s2, s1]
-        repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-        exact hroff a (by omega)
-      simpa [execIns, ht1, hval] using h
-    let s9 := s8.putNat 19 (50 + 4 * k + 1 + a * (k + 1))
-    have h10 : Runs prog k v target 1 s9 (s9.putNat 20 (50 + 4 * k + 1 + (a + 1) * (k + 1))) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 18) s9 rfl
-        (by rw [len_best]; omega) (ins := .natAdd 20 19 11) rfl
-      have hmul : 50 + 4 * k + 1 + a * (k + 1) + (k + 1) = 50 + 4 * k + 1 + (a + 1) * (k + 1) := by ring
-      simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, henv.hkp1, hmul] using h
-    let s10 := s9.putNat 20 (50 + 4 * k + 1 + (a + 1) * (k + 1))
-    have h11 : Runs prog k v target 1 s10 (s10.putNat 15 0) := by
-      have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 19) s10 rfl
-        (by rw [len_best]; omega) (ins := .natConst 15 0) rfl
-      simpa [execIns, s10] using h
-    let s11 := s10.putNat 15 0
-    have hpre11 := (((((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8).trans h9).trans h10).trans h11
-    have henv11 : N5EnvB k B target s11 :=
-      ((((((((((henv.with_pc _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putReal_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _
-    have hreg11 : ∀ r, 50 ≤ r → s11.natReg r = s.natReg r := by
-      intro r hr
-      simp only [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-      repeat (first | rw [putNat_natReg_ne _ _ (by omega)] | rw [putReal_natReg] | simp only [])
-    rcases run_best_col_loop k B v target ordX ry hordX_lt a (by omega) (k + 1) 0 s11 (Nat.zero_add (k + 1))
-      (by simp [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]) henv11
-      (by simp [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2]) (by simp [s11])
-      (by simp [s11, s10, s9, s8, s7, s6, s5, s4]) (by simp [s11, s10, s9, s8, s7])
-      (by simp [s11, s10, s9]) (by simp [s11, s10])
-      (fun r hr => (hreg11 _ (by omega)).trans (hox r hr))
-      (fun a' b ha' ha'k hb => by rw [hreg11 _ (by omega)]; exact hrows a' b ha' ha'k hb)
-      (fun b hb => absurd hb (Nat.not_lt_zero _)) with
-      ⟨tc, htc, s12, hcol, hpc12, henv12, hri12, hpres12, hrows12⟩
-    rcases ih s12 (by omega) hpc12 henv12 hri12
-      (fun r hr => (hpres12 _ (by omega) (by omega)).trans ((hreg11 _ (by omega)).trans (hox r hr)))
-      (fun p hp => (hpres12 _ (by omega) (by omega)).trans ((hreg11 _ (by omega)).trans (hry p hp)))
-      (fun r hr => (hpres12 _ (by omega) (by omega)).trans ((hreg11 _ (by omega)).trans (hroff r hr)))
-      hrows12 with
-      ⟨trest, htrest, s', hrest, hpc', henv', hpres', hbest'⟩
-    refine ⟨11 + tc + trest, ?_, s', (hpre11.trans hcol).trans hrest, hpc', henv',
-      fun r hr1 hr2 => (hpres' r hr1 hr2).trans ((hpres12 r hr1 hr2).trans (hreg11 r hr1)), hbest'⟩
-    have hmul : (a + 1) * (14 * (k + 1) + 12) = a * (14 * (k + 1) + 12) + (14 * (k + 1) + 12) := by ring
-    omega
-
-lemma run_best (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ry : ℕ → ℕ)
-    (hordX_lt : ∀ r < k, ordX r < k) {s : State} (hpc : s.pc = 141)
-    (henv : N5EnvB k B target s)
-    (hox : ∀ r < k, s.natReg (50 + r) = ordX r)
-    (hry : ∀ p < k, s.natReg (50 + 2 * k + p) = ry p)
-    (hroff : ∀ r ≤ k, s.natReg (50 + 3 * k + r) = 50 + 4 * k + 1 + r * (k + 1)) :
-    ∃ t ≤ k * (14 * (k + 1) + 12) + 5 * (k + 1) + 6, ∃ s', Runs prog k v target t s s' ∧
-      s'.pc = 175 ∧ N5EnvB k B target s' ∧
-      (∀ r, 50 ≤ r → r < 50 + 4 * k + 1 → s'.natReg r = s.natReg r) ∧
-      ∀ a b, a ≤ k → b ≤ k →
-        IsBest k v ordX ry a b (s'.natReg (50 + 4 * k + 1 + a * (k + 1) + b)) := by
-  have h1 : Runs prog k v target 1 s (s.putNat 18 (50 + 3 * k + k)) := by
-    have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 0) s hpc
-      (by rw [len_best]; omega) (ins := .natAdd 18 9 0) rfl
-    simpa [execIns, henv.hbo, henv.hk] using h
-  let s1 := s.putNat 18 (50 + 3 * k + k)
-  have h2 : Runs prog k v target 1 s1 (s1.putNat 18 (50 + 4 * k + 1 + k * (k + 1))) := by
-    have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 1) s1
-      (by simp [s1, hpc]) (by rw [len_best]; omega) (ins := .natLoad 18 18) rfl
-    have ht1 : s1.natReg 18 = 50 + 3 * k + k := by simp [s1]
-    have hval : s1.natReg (50 + 3 * k + k) = 50 + 4 * k + 1 + k * (k + 1) := by
-      simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact hroff k le_rfl
-    simpa [execIns, ht1, hval] using h
-  let s2 := s1.putNat 18 (50 + 4 * k + 1 + k * (k + 1))
-  have h3 : Runs prog k v target 1 s2 (s2.putNat 15 0) := by
-    have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 2) s2
-      (by simp [s2, s1, hpc]) (by rw [len_best]; omega) (ins := .natConst 15 0) rfl
-    simpa [execIns, s2] using h
-  let s3 := s2.putNat 15 0
-  have hreg3 : ∀ r, 50 ≤ r → s3.natReg r = s.natReg r := by
-    intro r hr; simp only [s3, s2, s1]
-    rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-  rcases run_best_k_loop k B v target (k + 1) 0 s3 (Nat.zero_add (k + 1)) (by simp [s3, s2, s1, hpc])
-    (((henv.putNat_ge (by omega) _).putNat_ge (by omega) _).putNat_ge (by omega) _)
-    (by simp [s3]) (by simp [s3, s2]) (fun b hb => absurd hb (Nat.not_lt_zero _)) with
-    ⟨tk, htk, s4, hkloop, hpc4, henv4, hpres4, hfill4⟩
-  have h5 : Runs prog k v target 1 s4 (s4.putNat 14 k) := by
-    have h := step_blk codeAt_best (k := k) (v := v) (target := target) (i := 8) s4 hpc4
-      (by rw [len_best]; omega) (ins := .natAdd 14 0 2) rfl
-    simpa [execIns, henv4.hk, henv4.h0] using h
-  let s5 := s4.putNat 14 k
-  have hreg5 : ∀ r, 50 ≤ r → s5.natReg r = s4.natReg r := by
-    intro r hr; simp only [s5]; rw [putNat_natReg_ne _ _ (by omega)]
-  rcases run_best_row_loop k B v target ordX ry hordX_lt k s5 le_rfl (by simp [s5, hpc4])
-    (henv4.putNat_ge (by omega) _) (by simp [s5])
-    (fun r hr => (hreg5 _ (by omega)).trans ((hpres4 _ (by omega) (by omega)).trans ((hreg3 _ (by omega)).trans (hox r hr))))
-    (fun p hp => (hreg5 _ (by omega)).trans ((hpres4 _ (by omega) (by omega)).trans ((hreg3 _ (by omega)).trans (hry p hp))))
-    (fun r hr => (hreg5 _ (by omega)).trans ((hpres4 _ (by omega) (by omega)).trans ((hreg3 _ (by omega)).trans (hroff r hr))))
-    (fun a' b ha' ha'k hb => by
-      have ha'e : a' = k := by omega
-      rw [ha'e, hreg5 _ (by omega), hfill4 b hb]; exact isBest_k k v ordX ry b) with
-    ⟨tr, htr, s', hrows, hpc', henv', hpres', hbest'⟩
-  exact ⟨3 + tk + 1 + tr, by omega, s', ((((h1.trans h2).trans h3).trans hkloop).trans h5).trans hrows,
-    hpc', henv', fun r hr1 hr2 => (hpres' r hr1 hr2).trans ((hreg5 r hr1).trans ((hpres4 r hr1 hr2).trans (hreg3 r hr1))),
-    hbest'⟩
-
-
-/-! ### 7. Quadruple Loop & Block-Jump Binary Search (`blk_quad`) -/
-
-structure QuadEnv (k B : ℕ) (v : ℕ → Vector) (target : Vector)
-    (ordX ordY ry : ℕ → ℕ) (s : State) : Prop extends N5EnvB k B target s where
-  hpermX : IsPermOn k ordX
-  hmonoX : ∀ i j, i ≤ j → j < k → v (ordX i) 0 ≤ v (ordX j) 0
-  hpermY : IsPermOn k ordY
-  hmonoY : ∀ i j, i ≤ j → j < k → v (ordX (ordY i)) 1 ≤ v (ordX (ordY j)) 1
-  hry_inv : ∀ p < k, ry p < k ∧ ordY (ry p) = p
-  hox : ∀ r < k, s.natReg (50 + r) = ordX r
-  hoy : ∀ r < k, s.natReg (50 + k + r) = ordY r
-  hroff : ∀ a ≤ k, s.natReg (50 + 3 * k + a) = 50 + 4 * k + 1 + a * (k + 1)
-  hbest : ∀ a b, a ≤ k → b ≤ k →
-    IsBest k v ordX ry a b (s.natReg (50 + 4 * k + 1 + a * (k + 1) + b))
-
-lemma QuadEnv.with_pc {k B v target ordX ordY ry s}
-    (h : QuadEnv k B v target ordX ordY ry s) (p : ℕ) :
-    QuadEnv k B v target ordX ordY ry { s with pc := p } :=
-  ⟨h.toN5EnvB.with_pc p, h.hpermX, h.hmonoX, h.hpermY, h.hmonoY, h.hry_inv,
-   h.hox, h.hoy, h.hroff, h.hbest⟩
-
-lemma QuadEnv.putNat_mid {k B v target ordX ordY ry s}
-    (h : QuadEnv k B v target ordX ordY ry s) {d : ℕ} (hd1 : 14 ≤ d) (hd2 : d < 50) (a : ℕ) :
-    QuadEnv k B v target ordX ordY ry (s.putNat d a) :=
-  ⟨h.toN5EnvB.putNat_ge hd1 a, h.hpermX, h.hmonoX, h.hpermY, h.hmonoY, h.hry_inv,
-   fun r hr => by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hox r hr,
-   fun r hr => by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hoy r hr,
-   fun r hr => by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hroff r hr,
-   fun x y hx hy => by rw [putNat_natReg_ne _ _ (by omega)]; exact h.hbest x y hx hy⟩
-
-lemma QuadEnv.putReal_ge {k B v target ordX ordY ry s}
-    (h : QuadEnv k B v target ordX ordY ry s) {d : ℕ} (hd : 4 ≤ d) (a : ℝ) :
-    QuadEnv k B v target ordX ordY ry (s.putReal d a) :=
-  ⟨h.toN5EnvB.putReal_ge hd a, h.hpermX, h.hmonoX, h.hpermY, h.hmonoY, h.hry_inv,
-   h.hox, h.hoy, h.hroff, h.hbest⟩
-
-/-! #### 7.1 Block-Jump Search on `ordX` (`bsx`) -/
-
-lemma run_bsx_fine (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) (qx : ℝ) :
-    ∀ d (a : ℕ) (s : State), a ≤ k →
-      (a + d = k ∨ (a + d < k ∧ qx ≤ v (ordX (a + d)) 0)) →
-      s.pc = 228 → QuadEnv k B v target ordX ordY ry s →
-      s.natReg 26 = a → s.realReg 7 = qx →
-      (∀ i < a, v (ordX i) 0 < qx) →
-      ∃ t ≤ 7 * d + 5, ∃ a' s', Runs prog k v target t s s' ∧ s'.pc = 235 ∧
-        QuadEnv k B v target ordX ordY ry s' ∧
-        s'.natReg 26 = a' ∧ a' ≤ k ∧
-        (∀ i < a', v (ordX i) 0 < qx) ∧ (a' < k → qx ≤ v (ordX a') 0) ∧
-        (∀ r, 22 ≤ r → r ≤ 25 → s'.natReg r = s.natReg r) ∧
-        s'.realReg 8 = s.realReg 8 ∧ s'.realReg 9 = s.realReg 9 := by
-  intro d
-  induction d with
-  | zero =>
-    intro a s hak hterm hpc henv hra hqx hlt
-    rcases hterm with hkeq | ⟨hak', hle⟩
-    · have hka : k ≤ a := by omega
-      have h1 : Runs prog k v target 1 s { s with pc := 235 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 53) s hpc
-          (by rw [len_quad]; omega) (ins := .ifNatLE 0 26 235 229) rfl
-        simpa [execIns, henv.hk, hra, hka] using h
-      exact ⟨1, by omega, a, _, h1, rfl, henv.with_pc _, hra, hak, hlt,
-        fun h => by omega, fun _ _ _ => rfl, rfl, rfl⟩
-    · have hnot : ¬ k ≤ a := by omega
-      have h1 : Runs prog k v target 1 s { s with pc := 229 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 53) s hpc
-          (by rw [len_quad]; omega) (ins := .ifNatLE 0 26 235 229) rfl
-        simpa [execIns, henv.hk, hra, hnot] using h
-      let s1 := { s with pc := 229 }
-      have h2 : Runs prog k v target 1 s1 (s1.putNat 20 (50 + a)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 54) s1 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 20 6 26) rfl
-        simpa [execIns, s1, henv.hbx, hra] using h
-      let s2 := s1.putNat 20 (50 + a)
-      have h3 : Runs prog k v target 1 s2 (s2.putNat 20 (ordX a)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 55) s2 rfl
-          (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-        have ht3 : s2.natReg 20 = 50 + a := by simp [s2]
-        have hval : s2.natReg (50 + a) = ordX a := by
-          simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv.hox a (by omega)
-        simpa [execIns, ht3, hval] using h
-      let s3 := s2.putNat 20 (ordX a)
-      have h4 : Runs prog k v target 1 s3 (s3.putReal 10 (v (ordX a) 0)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 56) s3 rfl
-          (by rw [len_quad]; omega) (ins := .readPoint 10 20 0) rfl
-        simpa [execIns, s3, henv.hpermX.1 a (by omega)] using h
-      let s4 := s3.putReal 10 (v (ordX a) 0)
-      have h5 : Runs prog k v target 1 s4 { s4 with pc := 235 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 57) s4 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 7 10 235 233) rfl
-        have hle' : qx ≤ v (ordX a) 0 := by simpa using hle
-        simpa [execIns, s4, s3, s2, s1, hqx, hle'] using h
-      let s5 := { s4 with pc := 235 }
-      have henv5 : QuadEnv k B v target ordX ordY ry s5 :=
-        ((((henv.with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _).with_pc _
-      refine ⟨5, by omega, a, s5, (((h1.trans h2).trans h3).trans h4).trans h5, rfl, henv5,
-        by simp [s5, s4, s3, s2, s1, hra], hak, hlt, fun _ => by simpa using hle, ?_,
-        by simp [s5, s4, s3, s2, s1], by simp [s5, s4, s3, s2, s1]⟩
-      intro r hr1 hr2
-      simp only [s5, s4, s3, s2, s1, putReal_natReg]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-  | succ d ih =>
-    intro a s hak hterm hpc henv hra hqx hlt
-    have ha_lt : a < k := by rcases hterm with h1 | ⟨h1, _⟩ <;> omega
-    have hnot : ¬ k ≤ a := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 229 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 53) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 26 235 229) rfl
-      simpa [execIns, henv.hk, hra, hnot] using h
-    let s1 := { s with pc := 229 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 20 (50 + a)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 54) s1 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 20 6 26) rfl
-      simpa [execIns, s1, henv.hbx, hra] using h
-    let s2 := s1.putNat 20 (50 + a)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 20 (ordX a)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 55) s2 rfl
-        (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-      have ht3 : s2.natReg 20 = 50 + a := by simp [s2]
-      have hval : s2.natReg (50 + a) = ordX a := by
-        simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv.hox a ha_lt
-      simpa [execIns, ht3, hval] using h
-    let s3 := s2.putNat 20 (ordX a)
-    have h4 : Runs prog k v target 1 s3 (s3.putReal 10 (v (ordX a) 0)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 56) s3 rfl
-        (by rw [len_quad]; omega) (ins := .readPoint 10 20 0) rfl
-      simpa [execIns, s3, henv.hpermX.1 a ha_lt] using h
-    let s4 := s3.putReal 10 (v (ordX a) 0)
-    have henv4 : QuadEnv k B v target ordX ordY ry s4 :=
-      (((henv.with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _
-    by_cases hle : qx ≤ v (ordX a) 0
-    · have h5 : Runs prog k v target 1 s4 { s4 with pc := 235 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 57) s4 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 7 10 235 233) rfl
-        simpa [execIns, s4, s3, s2, s1, hqx, hle] using h
-      let s5 := { s4 with pc := 235 }
-      refine ⟨5, by omega, a, s5, (((h1.trans h2).trans h3).trans h4).trans h5, rfl, henv4.with_pc _,
-        by simp [s5, s4, s3, s2, s1, hra], hak, hlt, fun _ => hle, ?_,
-        by simp [s5, s4, s3, s2, s1], by simp [s5, s4, s3, s2, s1]⟩
-      intro r hr1 hr2
-      simp only [s5, s4, s3, s2, s1, putReal_natReg]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    · have h5 : Runs prog k v target 1 s4 { s4 with pc := 233 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 57) s4 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 7 10 235 233) rfl
-        simpa [execIns, s4, s3, s2, s1, hqx, hle] using h
-      let s5 := { s4 with pc := 233 }
-      have h6 : Runs prog k v target 1 s5 (s5.putNat 26 (a + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 58) s5 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 26 26 3) rfl
-        simpa [execIns, s5, s4, s3, s2, s1, hra, henv.h1] using h
-      let s6 := s5.putNat 26 (a + 1)
-      have h7 : Runs prog k v target 1 s6 { s6 with pc := 228 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 59) s6 rfl
-          (by rw [len_quad]; omega) (ins := .jump 228) rfl
-        simpa [execIns, s6] using h
-      let s7 := { s6 with pc := 228 }
-      have hterm' : (a + 1) + d = k ∨ ((a + 1) + d < k ∧ qx ≤ v (ordX ((a + 1) + d)) 0) := by
-        have heq : (a + 1) + d = a + (d + 1) := by omega
-        rw [heq]; exact hterm
-      have hlt' : ∀ i < a + 1, v (ordX i) 0 < qx := by
-        intro i hi
-        by_cases hie : i = a
-        · subst hie; exact lt_of_not_ge hle
-        · exact hlt i (by omega)
-      rcases ih (a + 1) s7 (by omega) hterm' rfl ((henv4.with_pc _).putNat_mid (by omega) (by omega) _ |>.with_pc _)
-        (by simp [s7, s6]) (by simp [s7, s6, s5, s4, s3, s2, s1, hqx]) hlt' with
-        ⟨t, ht, a', s', hrun, hpc', henv', hra', ha'k, hlt', hge', hpres', hqy', hqz'⟩
-      refine ⟨7 + t, by omega, a', s',
-        ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans hrun,
-        hpc', henv', hra', ha'k, hlt', hge', ?_, by simpa [s7, s6, s5, s4, s3, s2, s1] using hqy',
-        by simpa [s7, s6, s5, s4, s3, s2, s1] using hqz'⟩
-      intro r hr1 hr2
-      rw [hpres' r hr1 hr2]
-      simp only [s7, s6, s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putReal_natReg, putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-
-lemma run_bsx_coarse (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) (qx : ℝ) :
-    ∀ d (a : ℕ) (s : State), a ≤ k → k ≤ a + d * B →
-      s.pc = 219 → QuadEnv k B v target ordX ordY ry s →
-      s.natReg 26 = a → s.realReg 7 = qx →
-      (∀ i < a, v (ordX i) 0 < qx) →
-      ∃ t ≤ 9 * d + 7, ∃ a1 s1, Runs prog k v target t s s1 ∧ s1.pc = 228 ∧
-        QuadEnv k B v target ordX ordY ry s1 ∧
-        s1.natReg 26 = a1 ∧ a1 ≤ k ∧ (∀ i < a1, v (ordX i) 0 < qx) ∧
-        (∃ df ≤ B, a1 + df = k ∨ (a1 + df < k ∧ qx ≤ v (ordX (a1 + df)) 0)) ∧
-        (∀ r, 22 ≤ r → r ≤ 25 → s1.natReg r = s.natReg r) ∧
-        s1.realReg 7 = qx ∧ s1.realReg 8 = s.realReg 8 ∧ s1.realReg 9 = s.realReg 9 := by
-  intro d
-  induction d with
-  | zero =>
-    intro a s hak hkd hpc henv hra hqx hlt
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (a + B)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 44) s hpc
-        (by rw [len_quad]; omega) (ins := .natAdd 18 26 12) rfl
-      simpa [execIns, hra, henv.hB] using h
-    let s1 := s.putNat 18 (a + B)
-    have hgt : ¬ a + B ≤ k := by have := henv.hB1; omega
-    have h2 : Runs prog k v target 1 s1 { s1 with pc := 228 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 45) s1
-        (by simp [s1, hpc]) (by rw [len_quad]; omega)
-        (ins := .ifNatLE 18 0 221 228) rfl
-      simpa [execIns, s1, henv.hk, hgt] using h
-    let s2 := { s1 with pc := 228 }
-    exact ⟨2, by omega, a, s2, h1.trans h2, rfl, (henv.putNat_mid (by omega) (by omega) _).with_pc _,
-      by simp [s2, s1, hra], hak, hlt, ⟨0, by omega, Or.inl (by omega)⟩,
-      fun r hr1 hr2 => by simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)],
-      by simp [s2, s1, hqx], by simp [s2, s1], by simp [s2, s1]⟩
-  | succ d ih =>
-    intro a s hak hkd hpc henv hra hqx hlt
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (a + B)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 44) s hpc
-        (by rw [len_quad]; omega) (ins := .natAdd 18 26 12) rfl
-      simpa [execIns, hra, henv.hB] using h
-    let s1 := s.putNat 18 (a + B)
-    by_cases hab : a + B ≤ k
-    · have h2 : Runs prog k v target 1 s1 { s1 with pc := 221 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 45) s1
-          (by simp [s1, hpc]) (by rw [len_quad]; omega)
-          (ins := .ifNatLE 18 0 221 228) rfl
-        simpa [execIns, s1, henv.hk, hab] using h
-      let s2 := { s1 with pc := 221 }
-      let idx := a + B - 1
-      have hidx_lt : idx < k := by have := henv.hB1; omega
-      have h3 : Runs prog k v target 1 s2 (s2.putNat 19 idx) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 46) s2 rfl
-          (by rw [len_quad]; omega) (ins := .natSub 19 18 3) rfl
-        simpa [execIns, s2, s1, henv.h1, idx] using h
-      let s3 := s2.putNat 19 idx
-      have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + idx)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 47) s3 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 20 6 19) rfl
-        simpa [execIns, s3, s2, s1, henv.hbx] using h
-      let s4 := s3.putNat 20 (50 + idx)
-      have h5 : Runs prog k v target 1 s4 (s4.putNat 20 (ordX idx)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 48) s4 rfl
-          (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-        have ht3 : s4.natReg 20 = 50 + idx := by simp [s4]
-        have hval : s4.natReg (50 + idx) = ordX idx := by
-          simp only [s4, s3, s2, s1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-          exact henv.hox idx hidx_lt
-        simpa [execIns, ht3, hval] using h
-      let s5 := s4.putNat 20 (ordX idx)
-      have h6 : Runs prog k v target 1 s5 (s5.putReal 10 (v (ordX idx) 0)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 49) s5 rfl
-          (by rw [len_quad]; omega) (ins := .readPoint 10 20 0) rfl
-        simpa [execIns, s5, henv.hpermX.1 idx hidx_lt] using h
-      let s6 := s5.putReal 10 (v (ordX idx) 0)
-      have hpre6 := ((((h1.trans h2).trans h3).trans h4).trans h5).trans h6
-      have henv6 : QuadEnv k B v target ordX ordY ry s6 :=
-        ((((((henv.putNat_mid (by omega) (by omega) _).with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _)
-      by_cases hle : qx ≤ v (ordX idx) 0
-      · have h7 : Runs prog k v target 1 s6 { s6 with pc := 228 } := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 50) s6 rfl
-            (by rw [len_quad]; omega) (ins := .ifRealLE 7 10 228 226) rfl
-          simpa [execIns, s6, s5, s4, s3, s2, s1, hqx, hle] using h
-        let s7 := { s6 with pc := 228 }
-        refine ⟨7, by omega, a, s7, hpre6.trans h7, rfl, henv6.with_pc _,
-          by simp [s7, s6, s5, s4, s3, s2, s1, hra], hak, hlt,
-          ⟨B - 1, by omega, Or.inr ⟨by have := henv.hB1; omega, by have : a + (B - 1) = idx := (by have := henv.hB1; omega); rw [this]; exact hle⟩⟩,
-          ?_, by simp [s7, s6, s5, s4, s3, s2, s1, hqx],
-          by simp [s7, s6, s5, s4, s3, s2, s1], by simp [s7, s6, s5, s4, s3, s2, s1]⟩
-        intro r hr1 hr2
-        simp only [s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      · have h7 : Runs prog k v target 1 s6 { s6 with pc := 226 } := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 50) s6 rfl
-            (by rw [len_quad]; omega) (ins := .ifRealLE 7 10 228 226) rfl
-          simpa [execIns, s6, s5, s4, s3, s2, s1, hqx, hle] using h
-        let s7 := { s6 with pc := 226 }
-        have h8 : Runs prog k v target 1 s7 (s7.putNat 26 (a + B)) := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 51) s7 rfl
-            (by rw [len_quad]; omega) (ins := .natAdd 26 18 2) rfl
-          simpa [execIns, s7, s6, s5, s4, s3, s2, s1, henv.h0] using h
-        let s8 := s7.putNat 26 (a + B)
-        have h9 : Runs prog k v target 1 s8 { s8 with pc := 219 } := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 52) s8 rfl
-            (by rw [len_quad]; omega) (ins := .jump 219) rfl
-          simpa [execIns, s8] using h
-        let s9 := { s8 with pc := 219 }
-        have hlt' : ∀ i < a + B, v (ordX i) 0 < qx := by
-          intro i hi
-          exact lt_of_le_of_lt (henv.hmonoX i idx (by have := henv.hB1; omega) hidx_lt) (lt_of_not_ge hle)
-        have hkd' : k ≤ (a + B) + d * B := by
-          have : a + (d + 1) * B = (a + B) + d * B := by ring
-          omega
-        rcases ih (a + B) s9 hab hkd' rfl ((henv6.with_pc _).putNat_mid (by omega) (by omega) _ |>.with_pc _)
-          (by simp [s9, s8]) (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hqx]) hlt' with
-          ⟨t, ht, a1, s1', hrun, hpc', henv', hra', ha1k, hlt1, hterm1, hpres', hqx', hqy', hqz'⟩
-        refine ⟨9 + t, by omega, a1, s1', (((hpre6.trans h7).trans h8).trans h9).trans hrun,
-          hpc', henv', hra', ha1k, hlt1, hterm1, ?_, hqx',
-          by simpa [s9, s8, s7, s6, s5, s4, s3, s2, s1] using hqy',
-          by simpa [s9, s8, s7, s6, s5, s4, s3, s2, s1] using hqz'⟩
-        intro r hr1 hr2
-        rw [hpres' r hr1 hr2]
-        simp only [s9, s8, s7, s6, s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putReal_natReg, putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    · have h2 : Runs prog k v target 1 s1 { s1 with pc := 228 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 45) s1
-          (by simp [s1, hpc]) (by rw [len_quad]; omega)
-          (ins := .ifNatLE 18 0 221 228) rfl
-        simpa [execIns, s1, henv.hk, hab] using h
-      let s2 := { s1 with pc := 228 }
-      exact ⟨2, by omega, a, s2, h1.trans h2, rfl, (henv.putNat_mid (by omega) (by omega) _).with_pc _,
-        by simp [s2, s1, hra], hak, hlt, ⟨k - a, by omega, Or.inl (by omega)⟩,
-        fun r hr1 hr2 => by simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)],
-        by simp [s2, s1, hqx], by simp [s2, s1], by simp [s2, s1]⟩
-
-lemma run_bsx (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) (qx : ℝ)
-    {s : State} (hpc : s.pc = 218) (henv : QuadEnv k B v target ordX ordY ry s)
-    (hqx : s.realReg 7 = qx) :
-    ∃ t ≤ 16 * B + 13, ∃ a s', Runs prog k v target t s s' ∧ s'.pc = 235 ∧
-      QuadEnv k B v target ordX ordY ry s' ∧ s'.natReg 26 = a ∧ a ≤ k ∧
-      (∀ p < k, qx ≤ v (ordX p) 0 ↔ a ≤ p) ∧
-      (∀ r, 22 ≤ r → r ≤ 25 → s'.natReg r = s.natReg r) ∧
-      s'.realReg 8 = s.realReg 8 ∧ s'.realReg 9 = s.realReg 9 := by
-  have h1 : Runs prog k v target 1 s (s.putNat 26 0) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 43) s hpc
-      (by rw [len_quad]; omega) (ins := .natConst 26 0) rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 26 0
-  rcases run_bsx_coarse k B v target ordX ordY ry qx B 0 s1 (Nat.zero_le k)
-    (by simpa using henv.hBk) (by simp [s1, hpc]) (henv.putNat_mid (by omega) (by omega) 0)
-    (by simp [s1]) (by simp [s1, hqx]) (fun i hi => absurd hi (Nat.not_lt_zero _)) with
-    ⟨tc, htc, a1, s2, hcoarse, hpc2, henv2, hra2, ha1k, hlt2, ⟨df, hdf, hterm⟩, hpres2, hqx2, hqy2, hqz2⟩
-  rcases run_bsx_fine k B v target ordX ordY ry qx df a1 s2 ha1k hterm hpc2 henv2 hra2 hqx2 hlt2 with
-    ⟨tf, htf, a, s', hfine, hpc', henv', hra', hak, hlt', hge', hpres', hqy', hqz'⟩
-  refine ⟨1 + tc + tf, by omega, a, s', (h1.trans hcoarse).trans hfine, hpc', henv', hra', hak, ?_,
-    fun r hr1 hr2 => by rw [hpres' r hr1 hr2, hpres2 r hr1 hr2]; simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)],
-    by simpa [s1] using hqy'.trans hqy2, by simpa [s1] using hqz'.trans hqz2⟩
-  intro p hp
-  constructor
-  · intro hle
-    by_contra hltp
-    exact absurd hle (not_le_of_gt (hlt' p (by omega)))
-  · intro hap
-    exact le_trans (hge' (by omega)) (henv.hmonoX a p hap hp)
-
-/-! #### 7.2 Block-Jump Search on `ordY` (`bsy`) -/
-
-lemma run_bsy_fine (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) (qy : ℝ) :
-    ∀ d (b : ℕ) (s : State), b ≤ k →
-      (b + d = k ∨ (b + d < k ∧ qy ≤ v (ordX (ordY (b + d))) 1)) →
-      s.pc = 250 → QuadEnv k B v target ordX ordY ry s →
-      s.natReg 27 = b → s.realReg 8 = qy →
-      (∀ i < b, v (ordX (ordY i)) 1 < qy) →
-      ∃ t ≤ 9 * d + 7, ∃ b' s', Runs prog k v target t s s' ∧ s'.pc = 259 ∧
-        QuadEnv k B v target ordX ordY ry s' ∧
-        s'.natReg 27 = b' ∧ b' ≤ k ∧
-        (∀ i < b', v (ordX (ordY i)) 1 < qy) ∧ (b' < k → qy ≤ v (ordX (ordY b')) 1) ∧
-        (∀ r, 22 ≤ r → r ≤ 26 → s'.natReg r = s.natReg r) ∧
-        s'.realReg 9 = s.realReg 9 := by
-  intro d
-  induction d with
-  | zero =>
-    intro b s hbk hterm hpc henv hrb hqy hlt
-    rcases hterm with hkeq | ⟨hbk', hle⟩
-    · have hkb : k ≤ b := by omega
-      have h1 : Runs prog k v target 1 s { s with pc := 259 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 75) s hpc
-          (by rw [len_quad]; omega) (ins := .ifNatLE 0 27 259 251) rfl
-        simpa [execIns, henv.hk, hrb, hkb] using h
-      exact ⟨1, by omega, b, _, h1, rfl, henv.with_pc _, hrb, hbk, hlt,
-        fun h => by omega, fun _ _ _ => rfl, rfl⟩
-    · have hnot : ¬ k ≤ b := by omega
-      have hb_lt : b < k := by omega
-      have h1 : Runs prog k v target 1 s { s with pc := 251 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 75) s hpc
-          (by rw [len_quad]; omega) (ins := .ifNatLE 0 27 259 251) rfl
-        simpa [execIns, henv.hk, hrb, hnot] using h
-      let s1 := { s with pc := 251 }
-      have h2 : Runs prog k v target 1 s1 (s1.putNat 20 (50 + k + b)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 76) s1 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 20 7 27) rfl
-        simpa [execIns, s1, henv.hby, hrb] using h
-      let s2 := s1.putNat 20 (50 + k + b)
-      have h3 : Runs prog k v target 1 s2 (s2.putNat 20 (ordY b)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 77) s2 rfl
-          (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-        have ht3 : s2.natReg 20 = 50 + k + b := by simp [s2]
-        have hval : s2.natReg (50 + k + b) = ordY b := by
-          simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv.hoy b hb_lt
-        simpa [execIns, ht3, hval] using h
-      let s3 := s2.putNat 20 (ordY b)
-      have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + ordY b)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 78) s3 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 20 6 20) rfl
-        simpa [execIns, s3, s2, s1, henv.hbx] using h
-      let s4 := s3.putNat 20 (50 + ordY b)
-      have h5 : Runs prog k v target 1 s4 (s4.putNat 20 (ordX (ordY b))) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 79) s4 rfl
-          (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-        have ht3 : s4.natReg 20 = 50 + ordY b := by simp [s4]
-        have hval : s4.natReg (50 + ordY b) = ordX (ordY b) := by
-          simp only [s4, s3, s2, s1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-          exact henv.hox (ordY b) (henv.hpermY.1 b hb_lt)
-        simpa [execIns, ht3, hval] using h
-      let s5 := s4.putNat 20 (ordX (ordY b))
-      have h6 : Runs prog k v target 1 s5 (s5.putReal 10 (v (ordX (ordY b)) 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 80) s5 rfl
-          (by rw [len_quad]; omega) (ins := .readPoint 10 20 1) rfl
-        simpa [execIns, s5, henv.hpermX.1 (ordY b) (henv.hpermY.1 b hb_lt)] using h
-      let s6 := s5.putReal 10 (v (ordX (ordY b)) 1)
-      have h7 : Runs prog k v target 1 s6 { s6 with pc := 259 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 81) s6 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 8 10 259 257) rfl
-        have hle' : qy ≤ v (ordX (ordY b)) 1 := by simpa using hle
-        simpa [execIns, s6, s5, s4, s3, s2, s1, hqy, hle'] using h
-      let s7 := { s6 with pc := 259 }
-      have henv7 : QuadEnv k B v target ordX ordY ry s7 :=
-        ((((((henv.with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _).with_pc _
-      refine ⟨7, by omega, b, s7, (((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7, rfl, henv7,
-        by simp [s7, s6, s5, s4, s3, s2, s1, hrb], hbk, hlt, fun _ => by simpa using hle, ?_,
-        by simp [s7, s6, s5, s4, s3, s2, s1]⟩
-      intro r hr1 hr2
-      simp only [s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-  | succ d ih =>
-    intro b s hbk hterm hpc henv hrb hqy hlt
-    have hb_lt : b < k := by rcases hterm with h1 | ⟨h1, _⟩ <;> omega
-    have hnot : ¬ k ≤ b := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 251 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 75) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 27 259 251) rfl
-      simpa [execIns, henv.hk, hrb, hnot] using h
-    let s1 := { s with pc := 251 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 20 (50 + k + b)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 76) s1 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 20 7 27) rfl
-      simpa [execIns, s1, henv.hby, hrb] using h
-    let s2 := s1.putNat 20 (50 + k + b)
-    have h3 : Runs prog k v target 1 s2 (s2.putNat 20 (ordY b)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 77) s2 rfl
-        (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-      have ht3 : s2.natReg 20 = 50 + k + b := by simp [s2]
-      have hval : s2.natReg (50 + k + b) = ordY b := by
-        simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv.hoy b hb_lt
-      simpa [execIns, ht3, hval] using h
-    let s3 := s2.putNat 20 (ordY b)
-    have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + ordY b)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 78) s3 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 20 6 20) rfl
-      simpa [execIns, s3, s2, s1, henv.hbx] using h
-    let s4 := s3.putNat 20 (50 + ordY b)
-    have h5 : Runs prog k v target 1 s4 (s4.putNat 20 (ordX (ordY b))) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 79) s4 rfl
-        (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-      have ht3 : s4.natReg 20 = 50 + ordY b := by simp [s4]
-      have hval : s4.natReg (50 + ordY b) = ordX (ordY b) := by
-        simp only [s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-        exact henv.hox (ordY b) (henv.hpermY.1 b hb_lt)
-      simpa [execIns, ht3, hval] using h
-    let s5 := s4.putNat 20 (ordX (ordY b))
-    have h6 : Runs prog k v target 1 s5 (s5.putReal 10 (v (ordX (ordY b)) 1)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 80) s5 rfl
-        (by rw [len_quad]; omega) (ins := .readPoint 10 20 1) rfl
-      simpa [execIns, s5, henv.hpermX.1 (ordY b) (henv.hpermY.1 b hb_lt)] using h
-    let s6 := s5.putReal 10 (v (ordX (ordY b)) 1)
-    have hpre6 := ((((h1.trans h2).trans h3).trans h4).trans h5).trans h6
-    have henv6 : QuadEnv k B v target ordX ordY ry s6 :=
-      (((((henv.with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _
-    by_cases hle : qy ≤ v (ordX (ordY b)) 1
-    · have h7 : Runs prog k v target 1 s6 { s6 with pc := 259 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 81) s6 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 8 10 259 257) rfl
-        simpa [execIns, s6, s5, s4, s3, s2, s1, hqy, hle] using h
-      let s7 := { s6 with pc := 259 }
-      refine ⟨7, by omega, b, s7, hpre6.trans h7, rfl, henv6.with_pc _,
-        by simp [s7, s6, s5, s4, s3, s2, s1, hrb], hbk, hlt, fun _ => hle, ?_,
-        by simp [s7, s6, s5, s4, s3, s2, s1]⟩
-      intro r hr1 hr2
-      simp only [s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    · have h7 : Runs prog k v target 1 s6 { s6 with pc := 257 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 81) s6 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 8 10 259 257) rfl
-        simpa [execIns, s6, s5, s4, s3, s2, s1, hqy, hle] using h
-      let s7 := { s6 with pc := 257 }
-      have h8 : Runs prog k v target 1 s7 (s7.putNat 27 (b + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 82) s7 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 27 27 3) rfl
-        simpa [execIns, s7, s6, s5, s4, s3, s2, s1, hrb, henv.h1] using h
-      let s8 := s7.putNat 27 (b + 1)
-      have h9 : Runs prog k v target 1 s8 { s8 with pc := 250 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 83) s8 rfl
-          (by rw [len_quad]; omega) (ins := .jump 250) rfl
-        simpa [execIns, s8] using h
-      let s9 := { s8 with pc := 250 }
-      have hterm' : (b + 1) + d = k ∨ ((b + 1) + d < k ∧ qy ≤ v (ordX (ordY ((b + 1) + d))) 1) := by
-        have heq : (b + 1) + d = b + (d + 1) := by omega
-        rw [heq]; exact hterm
-      have hlt' : ∀ i < b + 1, v (ordX (ordY i)) 1 < qy := by
-        intro i hi
-        by_cases hie : i = b
-        · subst hie; exact lt_of_not_ge hle
-        · exact hlt i (by omega)
-      rcases ih (b + 1) s9 (by omega) hterm' rfl ((henv6.with_pc _).putNat_mid (by omega) (by omega) _ |>.with_pc _)
-        (by simp [s9, s8]) (by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hqy]) hlt' with
-        ⟨t, ht, b', s', hrun, hpc', henv', hrb', hb'k, hlt', hge', hpres', hqz'⟩
-      refine ⟨9 + t, by omega, b', s', (((hpre6.trans h7).trans h8).trans h9).trans hrun,
-        hpc', henv', hrb', hb'k, hlt', hge', ?_, by simpa [s9, s8, s7, s6, s5, s4, s3, s2, s1] using hqz'⟩
-      intro r hr1 hr2
-      rw [hpres' r hr1 hr2]
-      simp only [s9, s8, s7, s6, s5, s4, s3, s2, s1]
-      rw [putNat_natReg_ne _ _ (by omega), putReal_natReg, putNat_natReg_ne _ _ (by omega),
-        putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-
-lemma run_bsy_coarse (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) (qy : ℝ) :
-    ∀ d (b : ℕ) (s : State), b ≤ k → k ≤ b + d * B →
-      s.pc = 239 → QuadEnv k B v target ordX ordY ry s →
-      s.natReg 27 = b → s.realReg 8 = qy →
-      (∀ i < b, v (ordX (ordY i)) 1 < qy) →
-      ∃ t ≤ 11 * d + 9, ∃ b1 s1, Runs prog k v target t s s1 ∧ s1.pc = 250 ∧
-        QuadEnv k B v target ordX ordY ry s1 ∧
-        s1.natReg 27 = b1 ∧ b1 ≤ k ∧ (∀ i < b1, v (ordX (ordY i)) 1 < qy) ∧
-        (∃ df ≤ B, b1 + df = k ∨ (b1 + df < k ∧ qy ≤ v (ordX (ordY (b1 + df))) 1)) ∧
-        (∀ r, 22 ≤ r → r ≤ 26 → s1.natReg r = s.natReg r) ∧
-        s1.realReg 8 = qy ∧ s1.realReg 9 = s.realReg 9 := by
-  intro d
-  induction d with
-  | zero =>
-    intro b s hbk hkd hpc henv hrb hqy hlt
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (b + B)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 64) s hpc
-        (by rw [len_quad]; omega) (ins := .natAdd 18 27 12) rfl
-      simpa [execIns, hrb, henv.hB] using h
-    let s1 := s.putNat 18 (b + B)
-    have hgt : ¬ b + B ≤ k := by have := henv.hB1; omega
-    have h2 : Runs prog k v target 1 s1 { s1 with pc := 250 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 65) s1
-        (by simp [s1, hpc]) (by rw [len_quad]; omega)
-        (ins := .ifNatLE 18 0 241 250) rfl
-      simpa [execIns, s1, henv.hk, hgt] using h
-    let s2 := { s1 with pc := 250 }
-    exact ⟨2, by omega, b, s2, h1.trans h2, rfl, (henv.putNat_mid (by omega) (by omega) _).with_pc _,
-      by simp [s2, s1, hrb], hbk, hlt, ⟨0, by omega, Or.inl (by omega)⟩,
-      fun r hr1 hr2 => by simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)],
-      by simp [s2, s1, hqy], by simp [s2, s1]⟩
-  | succ d ih =>
-    intro b s hbk hkd hpc henv hrb hqy hlt
-    have h1 : Runs prog k v target 1 s (s.putNat 18 (b + B)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 64) s hpc
-        (by rw [len_quad]; omega) (ins := .natAdd 18 27 12) rfl
-      simpa [execIns, hrb, henv.hB] using h
-    let s1 := s.putNat 18 (b + B)
-    by_cases hbb : b + B ≤ k
-    · have h2 : Runs prog k v target 1 s1 { s1 with pc := 241 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 65) s1
-          (by simp [s1, hpc]) (by rw [len_quad]; omega)
-          (ins := .ifNatLE 18 0 241 250) rfl
-        simpa [execIns, s1, henv.hk, hbb] using h
-      let s2 := { s1 with pc := 241 }
-      let idx := b + B - 1
-      have hidx_lt : idx < k := by have := henv.hB1; omega
-      have h3 : Runs prog k v target 1 s2 (s2.putNat 19 idx) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 66) s2 rfl
-          (by rw [len_quad]; omega) (ins := .natSub 19 18 3) rfl
-        simpa [execIns, s2, s1, henv.h1, idx] using h
-      let s3 := s2.putNat 19 idx
-      have h4 : Runs prog k v target 1 s3 (s3.putNat 20 (50 + k + idx)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 67) s3 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 20 7 19) rfl
-        simpa [execIns, s3, s2, s1, henv.hby] using h
-      let s4 := s3.putNat 20 (50 + k + idx)
-      have h5 : Runs prog k v target 1 s4 (s4.putNat 20 (ordY idx)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 68) s4 rfl
-          (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-        have ht3 : s4.natReg 20 = 50 + k + idx := by simp [s4]
-        have hval : s4.natReg (50 + k + idx) = ordY idx := by
-          simp only [s4, s3, s2, s1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-          exact henv.hoy idx hidx_lt
-        simpa [execIns, ht3, hval] using h
-      let s5 := s4.putNat 20 (ordY idx)
-      have h6 : Runs prog k v target 1 s5 (s5.putNat 20 (50 + ordY idx)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 69) s5 rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 20 6 20) rfl
-        simpa [execIns, s5, s4, s3, s2, s1, henv.hbx] using h
-      let s6 := s5.putNat 20 (50 + ordY idx)
-      have h7 : Runs prog k v target 1 s6 (s6.putNat 20 (ordX (ordY idx))) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 70) s6 rfl
-          (by rw [len_quad]; omega) (ins := .natLoad 20 20) rfl
-        have ht3 : s6.natReg 20 = 50 + ordY idx := by simp [s6]
-        have hval : s6.natReg (50 + ordY idx) = ordX (ordY idx) := by
-          simp only [s6, s5, s4, s3, s2, s1]
-          rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-            putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-          exact henv.hox (ordY idx) (henv.hpermY.1 idx hidx_lt)
-        simpa [execIns, ht3, hval] using h
-      let s7 := s6.putNat 20 (ordX (ordY idx))
-      have h8 : Runs prog k v target 1 s7 (s7.putReal 10 (v (ordX (ordY idx)) 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 71) s7 rfl
-          (by rw [len_quad]; omega) (ins := .readPoint 10 20 1) rfl
-        simpa [execIns, s7, henv.hpermX.1 (ordY idx) (henv.hpermY.1 idx hidx_lt)] using h
-      let s8 := s7.putReal 10 (v (ordX (ordY idx)) 1)
-      have hpre8 := ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8
-      have henv8 : QuadEnv k B v target ordX ordY ry s8 :=
-        ((((((((henv.putNat_mid (by omega) (by omega) _).with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _)
-      by_cases hle : qy ≤ v (ordX (ordY idx)) 1
-      · have h9 : Runs prog k v target 1 s8 { s8 with pc := 250 } := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 72) s8 rfl
-            (by rw [len_quad]; omega) (ins := .ifRealLE 8 10 250 248) rfl
-          simpa [execIns, s8, s7, s6, s5, s4, s3, s2, s1, hqy, hle] using h
-        let s9 := { s8 with pc := 250 }
-        refine ⟨9, by omega, b, s9, hpre8.trans h9, rfl, henv8.with_pc _,
-          by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hrb], hbk, hlt,
-          ⟨B - 1, by omega, Or.inr ⟨by have := henv.hB1; omega, by have : b + (B - 1) = idx := (by have := henv.hB1; omega); rw [this]; exact hle⟩⟩,
-          ?_, by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1, hqy],
-          by simp [s9, s8, s7, s6, s5, s4, s3, s2, s1]⟩
-        intro r hr1 hr2
-        simp only [s9, s8, s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      · have h9 : Runs prog k v target 1 s8 { s8 with pc := 248 } := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 72) s8 rfl
-            (by rw [len_quad]; omega) (ins := .ifRealLE 8 10 250 248) rfl
-          simpa [execIns, s8, s7, s6, s5, s4, s3, s2, s1, hqy, hle] using h
-        let s9 := { s8 with pc := 248 }
-        have h10 : Runs prog k v target 1 s9 (s9.putNat 27 (b + B)) := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 73) s9 rfl
-            (by rw [len_quad]; omega) (ins := .natAdd 27 18 2) rfl
-          simpa [execIns, s9, s8, s7, s6, s5, s4, s3, s2, s1, henv.h0] using h
-        let s10 := s9.putNat 27 (b + B)
-        have h11 : Runs prog k v target 1 s10 { s10 with pc := 239 } := by
-          have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 74) s10 rfl
-            (by rw [len_quad]; omega) (ins := .jump 239) rfl
-          simpa [execIns, s10] using h
-        let s11 := { s10 with pc := 239 }
-        have hlt' : ∀ i < b + B, v (ordX (ordY i)) 1 < qy := by
-          intro i hi
-          exact lt_of_le_of_lt (henv.hmonoY i idx (by have := henv.hB1; omega) hidx_lt) (lt_of_not_ge hle)
-        have hkd' : k ≤ (b + B) + d * B := by
-          have : b + (d + 1) * B = (b + B) + d * B := by ring
-          omega
-        rcases ih (b + B) s11 hbb hkd' rfl ((henv8.with_pc _).putNat_mid (by omega) (by omega) _ |>.with_pc _)
-          (by simp [s11, s10]) (by simp [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1, hqy]) hlt' with
-          ⟨t, ht, b1, s1', hrun, hpc', henv', hrb', hb1k, hlt1, hterm1, hpres', hqy', hqz'⟩
-        refine ⟨11 + t, by omega, b1, s1', (((hpre8.trans h9).trans h10).trans h11).trans hrun,
-          hpc', henv', hrb', hb1k, hlt1, hterm1, ?_, hqy',
-          by simpa [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1] using hqz'⟩
-        intro r hr1 hr2
-        rw [hpres' r hr1 hr2]
-        simp only [s11, s10, s9, s8, s7, s6, s5, s4, s3, s2, s1]
-        rw [putNat_natReg_ne _ _ (by omega), putReal_natReg, putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-          putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    · have h2 : Runs prog k v target 1 s1 { s1 with pc := 250 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 65) s1
-          (by simp [s1, hpc]) (by rw [len_quad]; omega)
-          (ins := .ifNatLE 18 0 241 250) rfl
-        simpa [execIns, s1, henv.hk, hbb] using h
-      let s2 := { s1 with pc := 250 }
-      exact ⟨2, by omega, b, s2, h1.trans h2, rfl, (henv.putNat_mid (by omega) (by omega) _).with_pc _,
-        by simp [s2, s1, hrb], hbk, hlt, ⟨k - b, by omega, Or.inl (by omega)⟩,
-        fun r hr1 hr2 => by simp only [s2, s1]; rw [putNat_natReg_ne _ _ (by omega)],
-        by simp [s2, s1, hqy], by simp [s2, s1]⟩
-
-lemma run_bsy (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) (qy : ℝ)
-    {s : State} (hpc : s.pc = 238) (henv : QuadEnv k B v target ordX ordY ry s)
-    (hqy : s.realReg 8 = qy) :
-    ∃ t ≤ 20 * B + 17, ∃ b s', Runs prog k v target t s s' ∧ s'.pc = 259 ∧
-      QuadEnv k B v target ordX ordY ry s' ∧ s'.natReg 27 = b ∧ b ≤ k ∧
-      (∀ p < k, qy ≤ v (ordX p) 1 ↔ b ≤ ry p) ∧
-      (∀ r, 22 ≤ r → r ≤ 26 → s'.natReg r = s.natReg r) ∧
-      s'.realReg 9 = s.realReg 9 := by
-  have h1 : Runs prog k v target 1 s (s.putNat 27 0) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 63) s hpc
-      (by rw [len_quad]; omega) (ins := .natConst 27 0) rfl
-    simpa [execIns] using h
-  let s1 := s.putNat 27 0
-  rcases run_bsy_coarse k B v target ordX ordY ry qy B 0 s1 (Nat.zero_le k)
-    (by simpa using henv.hBk) (by simp [s1, hpc]) (henv.putNat_mid (by omega) (by omega) 0)
-    (by simp [s1]) (by simp [s1, hqy]) (fun i hi => absurd hi (Nat.not_lt_zero _)) with
-    ⟨tc, htc, b1, s2, hcoarse, hpc2, henv2, hrb2, hb1k, hlt2, ⟨df, hdf, hterm⟩, hpres2, hqy2, hqz2⟩
-  rcases run_bsy_fine k B v target ordX ordY ry qy df b1 s2 hb1k hterm hpc2 henv2 hrb2 hqy2 hlt2 with
-    ⟨tf, htf, b, s', hfine, hpc', henv', hrb', hbk, hlt', hge', hpres', hqz'⟩
-  refine ⟨1 + tc + tf, by omega, b, s', (h1.trans hcoarse).trans hfine, hpc', henv', hrb', hbk, ?_,
-    fun r hr1 hr2 => by rw [hpres' r hr1 hr2, hpres2 r hr1 hr2]; simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)],
-    by simpa [s1] using hqz'.trans hqz2⟩
-  intro p hp
-  rcases henv.hry_inv p hp with ⟨hry_lt, hry_eq⟩
-  constructor
-  · intro hle
-    by_contra hltp
-    have := hlt' (ry p) (by omega)
-    rw [hry_eq] at this
-    exact absurd hle (not_le_of_gt this)
-  · intro hbp
-    have h := le_trans (hge' (by omega)) (henv.hmonoY b (ry p) hbp hry_lt)
-    rwa [hry_eq] at h
-
-/-! #### 7.3 Quad Body & Nested Loops (`183` .. `175`) -/
-
-def QuintOK (v : ℕ → Vector) (target : Vector) (ordX : ℕ → ℕ) (p0 p1 p2 p3 p4 : ℕ) : Prop :=
-  ∀ c : Fin 3, target c ≤ v (ordX p0) c + v (ordX p1) c + v (ordX p2) c + v (ordX p3) c + v (ordX p4) c
-
-lemma run_sub_vec {k B : ℕ} {v : ℕ → Vector} {target : Vector} {ordX ordY ry : ℕ → ℕ}
-    {base_i reg_p p : ℕ} {qx qy qz : ℝ} {s : State}
-    (hp : p < k) (hreg : s.natReg reg_p = p) (hpc : s.pc = 175 + base_i)
-    (henv : QuadEnv k B v target ordX ordY ry s)
-    (hqx : s.realReg 7 = qx) (hqy : s.realReg 8 = qy) (hqz : s.realReg 9 = qz)
-    (hi0 : blk_quad[base_i]? = some (.natAdd 18 6 reg_p))
-    (hi1 : blk_quad[base_i + 1]? = some (.natLoad 19 18))
-    (hi2 : blk_quad[base_i + 2]? = some (.readPoint 10 19 0))
-    (hi3 : blk_quad[base_i + 3]? = some (.realSub 7 7 10))
-    (hi4 : blk_quad[base_i + 4]? = some (.readPoint 10 19 1))
-    (hi5 : blk_quad[base_i + 5]? = some (.realSub 8 8 10))
-    (hi6 : blk_quad[base_i + 6]? = some (.readPoint 10 19 2))
-    (hi7 : blk_quad[base_i + 7]? = some (.realSub 9 9 10))
-    (hbi : base_i + 7 < blk_quad.length) :
-    ∃ s', Runs prog k v target 8 s s' ∧ s'.pc = 175 + (base_i + 8) ∧
-      QuadEnv k B v target ordX ordY ry s' ∧
-      s'.realReg 7 = qx - v (ordX p) 0 ∧
-      s'.realReg 8 = qy - v (ordX p) 1 ∧
-      s'.realReg 9 = qz - v (ordX p) 2 ∧
-      ∀ r, 22 ≤ r → r ≤ 25 → s'.natReg r = s.natReg r := by
-  have h1 : Runs prog k v target 1 s (s.putNat 18 (50 + p)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i) s hpc
-      (by omega) hi0
-    simpa [execIns, henv.hbx, hreg] using h
-  let s1 := s.putNat 18 (50 + p)
-  have h2 : Runs prog k v target 1 s1 (s1.putNat 19 (ordX p)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 1) s1
-      (by simp [s1, hpc]; omega) (by omega) hi1
-    have ht1 : s1.natReg 18 = 50 + p := by simp [s1]
-    have hval : s1.natReg (50 + p) = ordX p := by
-      simp only [s1]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv.hox p hp
-    simpa [execIns, ht1, hval] using h
-  let s2 := s1.putNat 19 (ordX p)
-  have hoxp_lt : ordX p < k := henv.hpermX.1 p hp
-  have h3 : Runs prog k v target 1 s2 (s2.putReal 10 (v (ordX p) 0)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 2) s2
-      (by simp [s2, s1, hpc]; omega) (by omega) hi2
-    simpa [execIns, s2, hoxp_lt] using h
-  let s3 := s2.putReal 10 (v (ordX p) 0)
-  have h4 : Runs prog k v target 1 s3 (s3.putReal 7 (qx - v (ordX p) 0)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 3) s3
-      (by simp [s3, s2, s1, hpc]; omega) (by omega) hi3
-    simpa [execIns, s3, s2, s1, hqx] using h
-  let s4 := s3.putReal 7 (qx - v (ordX p) 0)
-  have h5 : Runs prog k v target 1 s4 (s4.putReal 10 (v (ordX p) 1)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 4) s4
-      (by simp [s4, s3, s2, s1, hpc]; omega) (by omega) hi4
-    simpa [execIns, s4, s3, s2, hoxp_lt] using h
-  let s5 := s4.putReal 10 (v (ordX p) 1)
-  have h6 : Runs prog k v target 1 s5 (s5.putReal 8 (qy - v (ordX p) 1)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 5) s5
-      (by simp [s5, s4, s3, s2, s1, hpc]; omega) (by omega) hi5
-    simpa [execIns, s5, s4, s3, s2, s1, hqy] using h
-  let s6 := s5.putReal 8 (qy - v (ordX p) 1)
-  have h7 : Runs prog k v target 1 s6 (s6.putReal 10 (v (ordX p) 2)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 6) s6
-      (by simp [s6, s5, s4, s3, s2, s1, hpc]; omega) (by omega) hi6
-    simpa [execIns, s6, s5, s4, s3, s2, hoxp_lt] using h
-  let s7 := s6.putReal 10 (v (ordX p) 2)
-  have h8 : Runs prog k v target 1 s7 (s7.putReal 9 (qz - v (ordX p) 2)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := base_i + 7) s7
-      (by simp [s7, s6, s5, s4, s3, s2, s1, hpc]; omega) (by omega) hi7
-    simpa [execIns, s7, s6, s5, s4, s3, s2, s1, hqz] using h
-  let s8 := s7.putReal 9 (qz - v (ordX p) 2)
-  have henv8 : QuadEnv k B v target ordX ordY ry s8 :=
-    (((((((henv.putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _
-  refine ⟨s8, ((((((h1.trans h2).trans h3).trans h4).trans h5).trans h6).trans h7).trans h8,
-    by simp [s8, s7, s6, s5, s4, s3, s2, s1, hpc]; omega, henv8,
-    by simp [s8, s7, s6, s5, s4], by simp [s8, s7, s6], by simp [s8], ?_⟩
-  intro r hr1 hr2
-  simp only [s8, s7, s6, s5, s4, s3, s2, s1, putReal_natReg]
-  rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-
-lemma run_out_one {k B : ℕ} {v : ℕ → Vector} {target : Vector} {ordX ordY ry : ℕ → ℕ}
-    {bi idx reg pval : ℕ} {st : State}
-    (hreg_ne : reg ≠ 14) (hst : st.pc = 175 + bi) (hest : QuadEnv k B v target ordX ordY ry st)
-    (hreg : st.natReg reg = pval) (hpv : pval < k) (hlen : bi + 3 < blk_quad.length)
-    (hi0 : blk_quad[bi]? = some (.natConst 14 idx))
-    (hi1 : blk_quad[bi + 1]? = some (.natAdd 18 6 reg))
-    (hi2 : blk_quad[bi + 2]? = some (.natLoad 19 18))
-    (hi3 : blk_quad[bi + 3]? = some (.output 14 19)) :
-    ∃ st', Runs prog k v target 4 st st' ∧ st'.pc = 175 + (bi + 4) ∧
-      QuadEnv k B v target ordX ordY ry st' ∧
-      st'.result = Function.update st.result idx (ordX pval) ∧
-      ∀ r, 22 ≤ r → r ≤ 28 → st'.natReg r = st.natReg r := by
-  have ha1 : Runs prog k v target 1 st (st.putNat 14 idx) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := bi) st hst (by omega) hi0
-    simpa [execIns] using h
-  let st1 := st.putNat 14 idx
-  have ha2 : Runs prog k v target 1 st1 (st1.putNat 18 (50 + pval)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := bi + 1) st1
-      (by simp [st1, hst]; omega) (by omega) hi1
-    simpa [execIns, st1, hest.hbx, hreg_ne, hreg] using h
-  let st2 := st1.putNat 18 (50 + pval)
-  have ha3 : Runs prog k v target 1 st2 (st2.putNat 19 (ordX pval)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := bi + 2) st2
-      (by simp [st2, st1, hst]; omega) (by omega) hi2
-    have ht1 : st2.natReg 18 = 50 + pval := by simp [st2]
-    have hval : st2.natReg (50 + pval) = ordX pval := by
-      simp only [st2, st1]; rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      exact hest.hox pval hpv
-    simpa [execIns, ht1, hval] using h
-  let st3 := st2.putNat 19 (ordX pval)
-  have ha4 : Runs prog k v target 1 st3
-      { st3 with pc := st3.pc + 1, result := Function.update st3.result idx (ordX pval) } := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := bi + 3) st3
-      (by simp [st3, st2, st1, hst]; omega) (by omega) hi3
-    simpa [execIns, st3, st2, st1] using h
-  let st4 := { st3 with pc := st3.pc + 1, result := Function.update st3.result idx (ordX pval) }
-  have hest3 : QuadEnv k B v target ordX ordY ry st3 :=
-    ((hest.putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _
-  have hest4 : QuadEnv k B v target ordX ordY ry st4 :=
-    ⟨⟨⟨⟨hest3.hk, hest3.hn, hest3.h0, hest3.h1, hest3.h4, hest3.h5, hest3.hf0, hest3.htx, hest3.hty, hest3.htz⟩,
-      hest3.hbx, hest3.hby, hest3.hbr, hest3.hbo, hest3.hkp1, hest3.hbb⟩,
-      hest3.hB, hest3.hB1, hest3.hBk, hest3.hBsqrt⟩,
-      hest3.hpermX, hest3.hmonoX, hest3.hpermY, hest3.hmonoY, hest3.hry_inv,
-      hest3.hox, hest3.hoy, hest3.hroff, hest3.hbest⟩
-  refine ⟨st4, ((ha1.trans ha2).trans ha3).trans ha4,
-    by simp [st4, st3, st2, st1, hst]; omega, hest4, by simp [st4, st3, st2, st1], ?_⟩
-  intro r hr1 hr2
-  simp only [st4, st3, st2, st1]
-  rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-
-lemma run_quad_body (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ)
-    (p0 p1 p2 p3 : ℕ) (h01 : p0 < p1) (h12 : p1 < p2) (h23 : p2 < p3) (h3k : p3 < k)
-    {s : State} (hpc : s.pc = 183) (henv : QuadEnv k B v target ordX ordY ry s)
-    (hp0 : s.natReg 22 = p0) (hp1 : s.natReg 23 = p1)
-    (hp2 : s.natReg 24 = p2) (hp3 : s.natReg 25 = p3) :
-    ∃ t ≤ 40 * B + 100, ∃ s', Runs prog k v target t s s' ∧
-      ((s'.pc = 297 ∧ Valid k 5 v target (fun i => s'.result i.val)) ∨
-       (s'.pc = 289 ∧ QuadEnv k B v target ordX ordY ry s' ∧
-        s'.natReg 22 = p0 ∧ s'.natReg 23 = p1 ∧ s'.natReg 24 = p2 ∧ s'.natReg 25 = p3 ∧
-        ∀ p4 < k, p3 < p4 → ¬ QuintOK v target ordX p0 p1 p2 p3 p4)) := by
-  have h1 : Runs prog k v target 1 s (s.putReal 7 (target 0)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 8) s hpc
-      (by rw [len_quad]; omega) (ins := .realSub 7 1 0) rfl
-    simpa [execIns, henv.htx, henv.hf0] using h
-  let s1 := s.putReal 7 (target 0)
-  have h2 : Runs prog k v target 1 s1 (s1.putReal 8 (target 1)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 9) s1
-      (by simp [s1, hpc]) (by rw [len_quad]; omega) (ins := .realSub 8 2 0) rfl
-    simpa [execIns, s1, henv.hty, henv.hf0] using h
-  let s2 := s1.putReal 8 (target 1)
-  have h3 : Runs prog k v target 1 s2 (s2.putReal 9 (target 2)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 10) s2
-      (by simp [s2, s1, hpc]) (by rw [len_quad]; omega) (ins := .realSub 9 3 0) rfl
-    simpa [execIns, s2, s1, henv.htz, henv.hf0] using h
-  let s3 := s2.putReal 9 (target 2)
-  have henv3 : QuadEnv k B v target ordX ordY ry s3 :=
-    ((henv.putReal_ge (by omega) _).putReal_ge (by omega) _).putReal_ge (by omega) _
-  rcases run_sub_vec (base_i := 11) (reg_p := 22) (p := p0) (qx := target 0) (qy := target 1) (qz := target 2) (by omega) (by simp [s3, s2, s1, hp0])
-    (by simp [s3, s2, s1, hpc]) henv3 (by simp only [s3, s2, s1]; rw [putReal_realReg_ne _ _ (by omega), putReal_realReg_ne _ _ (by omega), putReal_realReg_self]) (by simp only [s3, s2]; rw [putReal_realReg_ne _ _ (by omega), putReal_realReg_self]) (by simp [s3])
-    rfl rfl rfl rfl rfl rfl rfl rfl (by rw [len_quad]; omega) with
-    ⟨s4, hs4, hpc4, henv4, hqx4, hqy4, hqz4, hpres4⟩
-  rcases run_sub_vec (base_i := 19) (reg_p := 23) (p := p1) (by omega)
-    (by rw [hpres4 _ (by omega) (by omega)]; simp [s3, s2, s1, hp1])
-    hpc4 henv4 hqx4 hqy4 hqz4 rfl rfl rfl rfl rfl rfl rfl rfl (by rw [len_quad]; omega) with
-    ⟨s5, hs5, hpc5, henv5, hqx5, hqy5, hqz5, hpres5⟩
-  rcases run_sub_vec (base_i := 27) (reg_p := 24) (p := p2) (by omega)
-    (by rw [hpres5 _ (by omega) (by omega), hpres4 _ (by omega) (by omega)]; simp [s3, s2, s1, hp2])
-    hpc5 henv5 hqx5 hqy5 hqz5 rfl rfl rfl rfl rfl rfl rfl rfl (by rw [len_quad]; omega) with
-    ⟨s6, hs6, hpc6, henv6, hqx6, hqy6, hqz6, hpres6⟩
-  rcases run_sub_vec (base_i := 35) (reg_p := 25) (p := p3) h3k
-    (by rw [hpres6 _ (by omega) (by omega), hpres5 _ (by omega) (by omega), hpres4 _ (by omega) (by omega)]; simp [s3, s2, s1, hp3])
-    hpc6 henv6 hqx6 hqy6 hqz6 rfl rfl rfl rfl rfl rfl rfl rfl (by rw [len_quad]; omega) with
-    ⟨s7, hs7, hpc7, henv7, hqx7, hqy7, hqz7, hpres7⟩
-  have hpre7 := (((((h1.trans h2).trans h3).trans hs4).trans hs5).trans hs6).trans hs7
-  have hpres_p7 : ∀ r, 22 ≤ r → r ≤ 25 → s7.natReg r = s.natReg r := fun r hr1 hr2 => by
-    rw [hpres7 r hr1 hr2, hpres6 r hr1 hr2, hpres5 r hr1 hr2, hpres4 r hr1 hr2]; simp [s3, s2, s1]
-  let qx := target 0 - v (ordX p0) 0 - v (ordX p1) 0 - v (ordX p2) 0 - v (ordX p3) 0
-  let qy := target 1 - v (ordX p0) 1 - v (ordX p1) 1 - v (ordX p2) 1 - v (ordX p3) 1
-  let qz := target 2 - v (ordX p0) 2 - v (ordX p1) 2 - v (ordX p2) 2 - v (ordX p3) 2
-  rcases run_bsx k B v target ordX ordY ry qx hpc7 henv7 hqx7 with
-    ⟨tx, htx, a, s8, hbsx, hpc8, henv8, hra8, hak, hax, hpres8, hqy8, hqz8⟩
-  -- Clamp a' = max a (p3 + 1)
-  have hcl1 : Runs prog k v target 1 s8 (s8.putNat 18 (p3 + 1)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 60) s8 hpc8
-      (by rw [len_quad]; omega) (ins := .natAdd 18 25 3) rfl
-    have hrp3 : s8.natReg 25 = p3 := by rw [hpres8 _ (by omega) (by omega), hpres_p7 _ (by omega) (by omega), hp3]
-    simpa [execIns, hrp3, henv8.h1] using h
-  let s9 := s8.putNat 18 (p3 + 1)
-  have hclamp : ∃ tc ≤ 2, ∃ s10, Runs prog k v target tc s9 s10 ∧ s10.pc = 238 ∧
-      QuadEnv k B v target ordX ordY ry s10 ∧ s10.natReg 26 = max a (p3 + 1) ∧
-      (∀ r, 22 ≤ r → r ≤ 25 → s10.natReg r = s.natReg r) ∧
-      s10.realReg 8 = qy ∧ s10.realReg 9 = qz := by
-    by_cases hale : a ≤ p3 + 1
-    · have hc2 : Runs prog k v target 1 s9 { s9 with pc := 237 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 61) s9
-          (by simp [s9, hpc8]) (by rw [len_quad]; omega)
-          (ins := .ifNatLE 26 18 237 238) rfl
-        simpa [execIns, s9, hra8, hale] using h
-      let s9' := { s9 with pc := 237 }
-      have hc3 : Runs prog k v target 1 s9' (s9'.putNat 26 (p3 + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 62) s9' rfl
-          (by rw [len_quad]; omega) (ins := .natAdd 26 18 2) rfl
-        simpa [execIns, s9', s9, henv8.h0] using h
-      let s10 := s9'.putNat 26 (p3 + 1)
-      refine ⟨2, le_rfl, s10, hc2.trans hc3, by simp [s10, s9'],
-        (((henv8.putNat_mid (by omega) (by omega) _).with_pc _).putNat_mid (by omega) (by omega) _),
-        by simp [s10, max_eq_right hale], ?_,
-        by simpa [s10, s9', s9, hqy7] using hqy8, by simpa [s10, s9', s9, hqz7] using hqz8⟩
-      intro r hr1 hr2
-      simp only [s10, s9', s9]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), hpres8 r hr1 hr2, hpres_p7 r hr1 hr2]
-    · have hc2 : Runs prog k v target 1 s9 { s9 with pc := 238 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 61) s9
-          (by simp [s9, hpc8]) (by rw [len_quad]; omega)
-          (ins := .ifNatLE 26 18 237 238) rfl
-        simpa [execIns, s9, hra8, hale] using h
-      let s10 := { s9 with pc := 238 }
-      refine ⟨1, by omega, s10, hc2, rfl, (henv8.putNat_mid (by omega) (by omega) _).with_pc _,
-        by simp [s10, s9, hra8, max_eq_left (le_of_not_ge hale)], ?_,
-        by simpa [s10, s9, hqy7] using hqy8, by simpa [s10, s9, hqz7] using hqz8⟩
-      intro r hr1 hr2
-      simp only [s10, s9]
-      rw [putNat_natReg_ne _ _ (by omega), hpres8 r hr1 hr2, hpres_p7 r hr1 hr2]
-  rcases hclamp with ⟨tc, htc, s10, hcl_run, hpc10, henv10, hra10, hpres10, hqy10, hqz10⟩
-  let a' := max a (p3 + 1)
-  have ha'k : a' ≤ k := by omega
-  rcases run_bsy k B v target ordX ordY ry qy hpc10 henv10 hqy10 with
-    ⟨ty, hty, b, s11, hbsy, hpc11, henv11, hrb11, hbk, hby, hpres11, hqz11⟩
-  have hpre11 := (((hpre7.trans hbsx).trans hcl1).trans hcl_run).trans hbsy
-  have hpres_p11 : ∀ r, 22 ≤ r → r ≤ 25 → s11.natReg r = s.natReg r := fun r hr1 hr2 =>
-    (hpres11 r hr1 (by omega)).trans (hpres10 r hr1 hr2)
-  have hra11 : s11.natReg 26 = a' := (hpres11 26 (by omega) (by omega)).trans hra10
-  have hqz11' : s11.realReg 9 = qz := hqz11.trans hqz10
-  -- Lookup best[a'][b]
-  have hl1 : Runs prog k v target 1 s11 (s11.putNat 18 (50 + 3 * k + a')) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 84) s11 hpc11
-      (by rw [len_quad]; omega) (ins := .natAdd 18 9 26) rfl
-    simpa [execIns, henv11.hbo, hra11] using h
-  let s12 := s11.putNat 18 (50 + 3 * k + a')
-  have hl2 : Runs prog k v target 1 s12 (s12.putNat 19 (50 + 4 * k + 1 + a' * (k + 1))) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 85) s12
-      (by simp [s12, hpc11]) (by rw [len_quad]; omega) (ins := .natLoad 19 18) rfl
-    have ht1 : s12.natReg 18 = 50 + 3 * k + a' := by simp [s12]
-    have hval : s12.natReg (50 + 3 * k + a') = 50 + 4 * k + 1 + a' * (k + 1) := by
-      simp only [s12]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv11.hroff a' ha'k
-    simpa [execIns, ht1, hval] using h
-  let s13 := s12.putNat 19 (50 + 4 * k + 1 + a' * (k + 1))
-  have hl3 : Runs prog k v target 1 s13 (s13.putNat 19 (50 + 4 * k + 1 + a' * (k + 1) + b)) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 86) s13
-      (by simp [s13, s12, hpc11]) (by rw [len_quad]; omega) (ins := .natAdd 19 19 27) rfl
-    simpa [execIns, s13, s12, hrb11] using h
-  let s14 := s13.putNat 19 (50 + 4 * k + 1 + a' * (k + 1) + b)
-  let best := s11.natReg (50 + 4 * k + 1 + a' * (k + 1) + b)
-  have hbest_spec : IsBest k v ordX ry a' b best := henv11.hbest a' b ha'k hbk
-  have hl4 : Runs prog k v target 1 s14 (s14.putNat 28 best) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 87) s14
-      (by simp [s14, s13, s12, hpc11]) (by rw [len_quad]; omega) (ins := .natLoad 28 19) rfl
-    have ht2 : s14.natReg 19 = 50 + 4 * k + 1 + a' * (k + 1) + b := by simp [s14]
-    have hval : s14.natReg (50 + 4 * k + 1 + a' * (k + 1) + b) = best := by
-      simp only [s14, s13, s12]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    simpa [execIns, ht2, hval] using h
-  let s15 := s14.putNat 28 best
-  have hpre15 := (((hpre11.trans hl1).trans hl2).trans hl3).trans hl4
-  have henv15 : QuadEnv k B v target ordX ordY ry s15 :=
-    (((henv11.putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _
-  have hpres_p15 : ∀ r, 22 ≤ r → r ≤ 25 → s15.natReg r = s.natReg r := fun r hr1 hr2 => by
-    simp only [s15, s14, s13, s12]
-    rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega),
-      putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-    exact hpres_p11 r hr1 hr2
-  by_cases hbk_ge : k ≤ best
-  · -- Empty: jump to 289
-    have hl5 : Runs prog k v target 1 s15 { s15 with pc := 289 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 88) s15
-        (by simp [s15, s14, s13, s12, hpc11]) (by rw [len_quad]; omega)
-        (ins := .ifNatLE 0 28 289 264) rfl
-      have hrb : s15.natReg 28 = best := by simp [s15]
-      simpa [execIns, henv15.hk, hrb, hbk_ge] using h
-    refine ⟨35 + tx + 1 + tc + ty + 5, by omega, _, hpre15.trans hl5, Or.inr ⟨rfl, henv15.with_pc _,
-      by simpa [hp0] using hpres_p15 22 (by omega) (by omega),
-      by simpa [hp1] using hpres_p15 23 (by omega) (by omega),
-      by simpa [hp2] using hpres_p15 24 (by omega) (by omega),
-      by simpa [hp3] using hpres_p15 25 (by omega) (by omega), ?_⟩⟩
-    intro p4 hp4 h34 hok
-    have hx : qx ≤ v (ordX p4) 0 := by have := hok 0; dsimp only [qx]; linarith
-    have hy : qy ≤ v (ordX p4) 1 := by have := hok 1; dsimp only [qy]; linarith
-    have hap4 : a' ≤ p4 := by have := (hax p4 hp4).mp hx; omega
-    have hbp4 : b ≤ ry p4 := (hby p4 hp4).mp hy
-    exact hbest_spec.2 hbk_ge p4 hp4 hap4 hbp4
-  · -- best < k: check z
-    have hbest_lt : best < k := by omega
-    rcases hbest_spec.1 hbest_lt with ⟨ha'best, hbbest, hmaxz⟩
-    have hl5 : Runs prog k v target 1 s15 { s15 with pc := 264 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 88) s15
-        (by simp [s15, s14, s13, s12, hpc11]) (by rw [len_quad]; omega)
-        (ins := .ifNatLE 0 28 289 264) rfl
-      have hrb : s15.natReg 28 = best := by simp [s15]
-      simpa [execIns, henv15.hk, hrb, hbk_ge] using h
-    let s16 := { s15 with pc := 264 }
-    have hl6 : Runs prog k v target 1 s16 (s16.putNat 18 (50 + best)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 89) s16 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 18 6 28) rfl
-      have hrb : s16.natReg 28 = best := by simp [s16, s15]
-      have hbx : s16.natReg 6 = 50 := henv15.hbx
-      simpa [execIns, hbx, hrb] using h
-    let s17 := s16.putNat 18 (50 + best)
-    have hl7 : Runs prog k v target 1 s17 (s17.putNat 19 (ordX best)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 90) s17 rfl
-        (by rw [len_quad]; omega) (ins := .natLoad 19 18) rfl
-      have ht1 : s17.natReg 18 = 50 + best := by simp [s17]
-      have hval : s17.natReg (50 + best) = ordX best := by
-        simp only [s17, s16]; rw [putNat_natReg_ne _ _ (by omega)]; exact henv15.hox best hbest_lt
-      simpa [execIns, ht1, hval] using h
-    let s18 := s17.putNat 19 (ordX best)
-    have hl8 : Runs prog k v target 1 s18 (s18.putReal 10 (v (ordX best) 2)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 91) s18 rfl
-        (by rw [len_quad]; omega) (ins := .readPoint 10 19 2) rfl
-      simpa [execIns, s18, henv15.hpermX.1 best hbest_lt] using h
-    let s19 := s18.putReal 10 (v (ordX best) 2)
-    have hpre19 := (((hpre15.trans hl5).trans hl6).trans hl7).trans hl8
-    have henv19 : QuadEnv k B v target ordX ordY ry s19 :=
-      (((henv15.with_pc _).putNat_mid (by omega) (by omega) _).putNat_mid (by omega) (by omega) _).putReal_ge (by omega) _
-    have hpres_p19 : ∀ r, 22 ≤ r → r ≤ 25 → s19.natReg r = s.natReg r := fun r hr1 hr2 => by
-      simp only [s19, s18, s17, s16, putReal_natReg]
-      rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega)]
-      exact hpres_p15 r hr1 hr2
-    have hqz19 : s19.realReg 9 = qz := by
-      simp only [s19, s18, s17, s16, s15, s14, s13, s12, putNat_realReg]
-      rw [putReal_realReg_ne _ _ (by omega)]; exact hqz11'
-    by_cases hzle : qz ≤ v (ordX best) 2
-    · -- Found! Output 5 indices and jump to 297
-      have hl9 : Runs prog k v target 1 s19 { s19 with pc := 268 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 92) s19 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 9 10 268 289) rfl
-        have hv1 : s19.realReg 10 = v (ordX best) 2 := by simp [s19]
-        simpa [execIns, hqz19, hv1, hzle] using h
-      let s20 := { s19 with pc := 268 }
-      have hbest20 : s20.natReg 28 = best := by
-        simp only [s20, s19, s18, s17, s16, s15, putReal_natReg]
-        rw [putNat_natReg_ne _ _ (by omega), putNat_natReg_ne _ _ (by omega), putNat_natReg_self]
-      rcases run_out_one (bi := 93) (idx := 0) (reg := 22) (pval := p0) (by omega) rfl (henv19.with_pc _)
-        (by simpa [s20, hp0] using hpres_p19 22 (by omega) (by omega)) (by omega) (by rw [len_quad]; omega)
-        rfl rfl rfl rfl with ⟨s21, ho0, hpc21, henv21, hres21, hpr21⟩
-      rcases run_out_one (bi := 97) (idx := 1) (reg := 23) (pval := p1) (by omega) hpc21 henv21
-        (by rw [hpr21 _ (by omega) (by omega)]; simpa [s20, hp1] using hpres_p19 23 (by omega) (by omega))
-        (by omega) (by rw [len_quad]; omega) rfl rfl rfl rfl with ⟨s22, ho1, hpc22, henv22, hres22, hpr22⟩
-      rcases run_out_one (bi := 101) (idx := 2) (reg := 24) (pval := p2) (by omega) hpc22 henv22
-        (by rw [hpr22 _ (by omega) (by omega), hpr21 _ (by omega) (by omega)]; simpa [s20, hp2] using hpres_p19 24 (by omega) (by omega))
-        (by omega) (by rw [len_quad]; omega) rfl rfl rfl rfl with ⟨s23, ho2, hpc23, henv23, hres23, hpr23⟩
-      rcases run_out_one (bi := 105) (idx := 3) (reg := 25) (pval := p3) (by omega) hpc23 henv23
-        (by rw [hpr23 _ (by omega) (by omega), hpr22 _ (by omega) (by omega), hpr21 _ (by omega) (by omega)]; simpa [s20, hp3] using hpres_p19 25 (by omega) (by omega))
-        h3k (by rw [len_quad]; omega) rfl rfl rfl rfl with ⟨s24, ho3, hpc24, henv24, hres24, hpr24⟩
-      rcases run_out_one (bi := 109) (idx := 4) (reg := 28) (pval := best) (by omega) hpc24 henv24
-        (by rw [hpr24 _ (by omega) (by omega), hpr23 _ (by omega) (by omega), hpr22 _ (by omega) (by omega), hpr21 _ (by omega) (by omega), hbest20])
-        hbest_lt (by rw [len_quad]; omega) rfl rfl rfl rfl with ⟨s25, ho4, hpc25, henv25, hres25, _⟩
-      have hjmp : Runs prog k v target 1 s25 { s25 with pc := 297 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 113) s25 hpc25
-          (by rw [len_quad]; omega) (ins := .jump 297) rfl
-        simpa [execIns] using h
-      let s26 := { s25 with pc := 297 }
-      have hres_val : s26.result 0 = ordX p0 ∧ s26.result 1 = ordX p1 ∧ s26.result 2 = ordX p2 ∧
-          s26.result 3 = ordX p3 ∧ s26.result 4 = ordX best := by
-        simp [s26, hres25, hres24, hres23, hres22, hres21]
-      have hvalid : Valid k 5 v target (fun i => s26.result i.val) := by
-        have hlt_best : p3 < best := by omega
-        refine ⟨?_, ?_, ?_⟩
-        · intro i j hij
-          fin_cases i <;> fin_cases j <;> dsimp only at hij ⊢
-          all_goals (
-            simp only [hres_val.1, hres_val.2.1, hres_val.2.2.1, hres_val.2.2.2.1, hres_val.2.2.2.2] at hij
-            have heq := henv.hpermX.2 _ (by omega) _ (by omega) hij
-            omega)
-        · intro i
-          fin_cases i <;> simp [hres_val.1, hres_val.2.1, hres_val.2.2.1, hres_val.2.2.2.1, hres_val.2.2.2.2]
-          · exact henv.hpermX.1 p0 (by omega)
-          · exact henv.hpermX.1 p1 (by omega)
-          · exact henv.hpermX.1 p2 (by omega)
-          · exact henv.hpermX.1 p3 h3k
-          · exact henv.hpermX.1 best hbest_lt
-        · intro c
-          rw [Fin.sum_univ_five]
-          have hv0 : s26.result (0 : Fin 5).val = ordX p0 := hres_val.1
-          have hv1 : s26.result (1 : Fin 5).val = ordX p1 := hres_val.2.1
-          have hv2 : s26.result (2 : Fin 5).val = ordX p2 := hres_val.2.2.1
-          have hv3 : s26.result (3 : Fin 5).val = ordX p3 := hres_val.2.2.2.1
-          have hv4 : s26.result (4 : Fin 5).val = ordX best := hres_val.2.2.2.2
-          dsimp only; rw [hv0, hv1, hv2, hv3, hv4]
-          fin_cases c
-          · have hx : qx ≤ v (ordX best) 0 := (hax best hbest_lt).mpr (by omega)
-            dsimp only [qx] at hx
-            change target 0 ≤ v (ordX p0) 0 + v (ordX p1) 0 + v (ordX p2) 0 + v (ordX p3) 0 + v (ordX best) 0
-            linarith
-          · have hy : qy ≤ v (ordX best) 1 := (hby best hbest_lt).mpr hbbest
-            dsimp only [qy] at hy
-            change target 1 ≤ v (ordX p0) 1 + v (ordX p1) 1 + v (ordX p2) 1 + v (ordX p3) 1 + v (ordX best) 1
-            linarith
-          · dsimp only [qz] at hzle
-            change target 2 ≤ v (ordX p0) 2 + v (ordX p1) 2 + v (ordX p2) 2 + v (ordX p3) 2 + v (ordX best) 2
-            linarith
-      exact ⟨35 + tx + 1 + tc + ty + 9 + 21, by omega, s26,
-        ((((((hpre19.trans hl9).trans ho0).trans ho1).trans ho2).trans ho3).trans ho4).trans hjmp,
-        Or.inl ⟨rfl, hvalid⟩⟩
-    · -- Failed z check: jump to 289
-      have hl9 : Runs prog k v target 1 s19 { s19 with pc := 289 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 92) s19 rfl
-          (by rw [len_quad]; omega) (ins := .ifRealLE 9 10 268 289) rfl
-        have hv1 : s19.realReg 10 = v (ordX best) 2 := by simp [s19]
-        simpa [execIns, hqz19, hv1, hzle] using h
-      refine ⟨35 + tx + 1 + tc + ty + 9, by omega, _, hpre19.trans hl9, Or.inr ⟨rfl, henv19.with_pc _,
-        by simpa [hp0] using hpres_p19 22 (by omega) (by omega),
-        by simpa [hp1] using hpres_p19 23 (by omega) (by omega),
-        by simpa [hp2] using hpres_p19 24 (by omega) (by omega),
-        by simpa [hp3] using hpres_p19 25 (by omega) (by omega), ?_⟩⟩
-      intro p4 hp4 h34 hok
-      have hok0 := hok 0
-      have hok1 := hok 1
-      have hok2 := hok 2
-      have hx : qx ≤ v (ordX p4) 0 := by dsimp only [qx]; linarith [hok0]
-      have hy : qy ≤ v (ordX p4) 1 := by dsimp only [qy]; linarith [hok1]
-      have hz : qz ≤ v (ordX p4) 2 := by dsimp only [qz]; linarith [hok2]
-      have hap4 : a' ≤ p4 := by have := (hax p4 hp4).mp hx; omega
-      have hbp4 : b ≤ ry p4 := (hby p4 hp4).mp hy
-      have hle_best : v (ordX p4) 2 ≤ v (ordX best) 2 := hmaxz p4 hp4 hap4 hbp4
-      exact hzle (le_trans hz hle_best)
-
-
-/-! #### 7.4 Nested Quadruple Loops (`182` .. `175`) -/
-
-lemma run_loop_p3 (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ)
-    (p0 p1 p2 : ℕ) (h01 : p0 < p1) (h12 : p1 < p2) :
-    ∀ d (p3 : ℕ) (s : State), p2 < p3 → p3 + d = k → s.pc = 182 →
-      QuadEnv k B v target ordX ordY ry s →
-      s.natReg 22 = p0 → s.natReg 23 = p1 → s.natReg 24 = p2 → s.natReg 25 = p3 →
-      ∃ t ≤ d * (40 * B + 105) + 1, ∃ s', Runs prog k v target t s s' ∧
-        ((s'.pc = 297 ∧ Valid k 5 v target (fun i => s'.result i.val)) ∨
-         (s'.pc = 291 ∧ QuadEnv k B v target ordX ordY ry s' ∧
-          s'.natReg 22 = p0 ∧ s'.natReg 23 = p1 ∧ s'.natReg 24 = p2 ∧
-          ∀ p3' p4, p3 ≤ p3' → p3' < p4 → p4 < k → ¬ QuintOK v target ordX p0 p1 p2 p3' p4)) := by
-  intro d
-  induction d with
-  | zero =>
-    intro p3 s _ hp3k hpc henv hp0 hp1 hp2 hp3
-    have hge : k ≤ p3 := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 291 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 7) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 25 291 183) rfl
-      simpa [execIns, henv.hk, hp3, hge] using h
-    exact ⟨1, by omega, _, hstep, Or.inr ⟨rfl, henv.with_pc _, hp0, hp1, hp2, fun _ _ _ _ _ => by omega⟩⟩
-  | succ d ih =>
-    intro p3 s h23 hp3k hpc henv hp0 hp1 hp2 hp3
-    have hlt : ¬ k ≤ p3 := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 183 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 7) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 25 291 183) rfl
-      simpa [execIns, henv.hk, hp3, hlt] using h
-    let s1 := { s with pc := 183 }
-    rcases run_quad_body k B v target ordX ordY ry p0 p1 p2 p3 h01 h12 h23 (by omega)
-      (s := s1) rfl (henv.with_pc 183) hp0 hp1 hp2 hp3 with ⟨tb, htb, s2, hbody, hres2⟩
-    rcases hres2 with ⟨hpc2, hval2⟩ | ⟨hpc2, henv2, hp02, hp12, hp22, hp32, hno2⟩
-    · refine ⟨1 + tb, ?_, s2, h1.trans hbody, Or.inl ⟨hpc2, hval2⟩⟩
-      have hmul : (d + 1) * (40 * B + 105) = d * (40 * B + 105) + (40 * B + 105) := by ring
-      omega
-    · have h3 : Runs prog k v target 1 s2 (s2.putNat 25 (p3 + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 114) s2 hpc2
-          (by rw [len_quad]; omega) (ins := .natAdd 25 25 3) rfl
-        simpa [execIns, hp32, henv2.h1] using h
-      let s3 := s2.putNat 25 (p3 + 1)
-      have h4 : Runs prog k v target 1 s3 { s3 with pc := 182 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 115) s3
-          (by simp [s3, hpc2]) (by rw [len_quad]; omega) (ins := .jump 182) rfl
-        simpa [execIns, s3] using h
-      let s4 := { s3 with pc := 182 }
-      rcases ih (p3 + 1) s4 (by omega) (by omega) rfl ((henv2.putNat_mid (by omega) (by omega) _).with_pc _)
-        (by simp [s4, s3, hp02]) (by simp [s4, s3, hp12]) (by simp [s4, s3, hp22]) (by simp [s4, s3]) with
-        ⟨tr, htr, s', hrest, hres'⟩
-      have htb_bound : 1 + tb + 2 + tr ≤ (d + 1) * (40 * B + 105) + 1 := by
-        have hmul : (d + 1) * (40 * B + 105) = d * (40 * B + 105) + (40 * B + 105) := by ring
-        omega
-      refine ⟨1 + tb + 2 + tr, htb_bound, s', (((h1.trans hbody).trans h3).trans h4).trans hrest, ?_⟩
-      rcases hres' with hacc | ⟨hpc', henv', hp0', hp1', hp2', hno'⟩
-      · exact Or.inl hacc
-      · refine Or.inr ⟨hpc', henv', hp0', hp1', hp2', fun p3' p4 hp3' h34 hp4 => ?_⟩
-        by_cases heq : p3' = p3
-        · subst heq; exact hno2 p4 hp4 h34
-        · exact hno' p3' p4 (by omega) h34 hp4
-
-lemma run_loop_p2 (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ)
-    (p0 p1 : ℕ) (h01 : p0 < p1) :
-    ∀ d (p2 : ℕ) (s : State), p1 < p2 → p2 + d = k → s.pc = 180 →
-      QuadEnv k B v target ordX ordY ry s →
-      s.natReg 22 = p0 → s.natReg 23 = p1 → s.natReg 24 = p2 →
-      ∃ t ≤ d * (k * (40 * B + 105) + 6) + 1, ∃ s', Runs prog k v target t s s' ∧
-        ((s'.pc = 297 ∧ Valid k 5 v target (fun i => s'.result i.val)) ∨
-         (s'.pc = 293 ∧ QuadEnv k B v target ordX ordY ry s' ∧
-          s'.natReg 22 = p0 ∧ s'.natReg 23 = p1 ∧
-          ∀ p2' p3 p4, p2 ≤ p2' → p2' < p3 → p3 < p4 → p4 < k → ¬ QuintOK v target ordX p0 p1 p2' p3 p4)) := by
-  intro d
-  induction d with
-  | zero =>
-    intro p2 s _ hp2k hpc henv hp0 hp1 hp2
-    have hge : k ≤ p2 := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 293 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 5) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 24 293 181) rfl
-      simpa [execIns, henv.hk, hp2, hge] using h
-    exact ⟨1, by omega, _, hstep, Or.inr ⟨rfl, henv.with_pc _, hp0, hp1, fun _ _ _ _ _ _ _ => by omega⟩⟩
-  | succ d ih =>
-    intro p2 s h12 hp2k hpc henv hp0 hp1 hp2
-    have hlt : ¬ k ≤ p2 := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 181 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 5) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 24 293 181) rfl
-      simpa [execIns, henv.hk, hp2, hlt] using h
-    let s1 := { s with pc := 181 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 25 (p2 + 1)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 6) s1 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 25 24 3) rfl
-      simpa [execIns, s1, hp2, henv.h1] using h
-    let s2 := s1.putNat 25 (p2 + 1)
-    rcases run_loop_p3 k B v target ordX ordY ry p0 p1 p2 h01 h12 (k - (p2 + 1)) (p2 + 1) s2
-      (by omega) (by omega) (by simp [s2, s1]) ((henv.with_pc _).putNat_mid (by omega) (by omega) _)
-      (by simp [s2, s1, hp0]) (by simp [s2, s1, hp1]) (by simp [s2, s1, hp2]) (by simp [s2]) with
-      ⟨t3, ht3, s3, hloop3, hres3⟩
-    have ht3_le : t3 ≤ k * (40 * B + 105) + 1 :=
-      le_trans ht3 (Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) 1)
-    rcases hres3 with ⟨hpc3, hval3⟩ | ⟨hpc3, henv3, hp03, hp13, hp23, hno3⟩
-    · refine ⟨2 + t3, ?_, s3, (h1.trans h2).trans hloop3, Or.inl ⟨hpc3, hval3⟩⟩
-      have hmul : (d + 1) * (k * (40 * B + 105) + 6) = d * (k * (40 * B + 105) + 6) + (k * (40 * B + 105) + 6) := by ring
-      omega
-    · have h4 : Runs prog k v target 1 s3 (s3.putNat 24 (p2 + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 116) s3 hpc3
-          (by rw [len_quad]; omega) (ins := .natAdd 24 24 3) rfl
-        simpa [execIns, hp23, henv3.h1] using h
-      let s4 := s3.putNat 24 (p2 + 1)
-      have h5 : Runs prog k v target 1 s4 { s4 with pc := 180 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 117) s4
-          (by simp [s4, hpc3]) (by rw [len_quad]; omega) (ins := .jump 180) rfl
-        simpa [execIns, s4] using h
-      let s5 := { s4 with pc := 180 }
-      rcases ih (p2 + 1) s5 (by omega) (by omega) rfl ((henv3.putNat_mid (by omega) (by omega) _).with_pc _)
-        (by simp [s5, s4, hp03]) (by simp [s5, s4, hp13]) (by simp [s5, s4]) with
-        ⟨tr, htr, s', hrest, hres'⟩
-      have hbound : 2 + t3 + 2 + tr ≤ (d + 1) * (k * (40 * B + 105) + 6) + 1 := by
-        have hmul : (d + 1) * (k * (40 * B + 105) + 6) = d * (k * (40 * B + 105) + 6) + (k * (40 * B + 105) + 6) := by ring
-        omega
-      refine ⟨2 + t3 + 2 + tr, hbound, s', ((((h1.trans h2).trans hloop3).trans h4).trans h5).trans hrest, ?_⟩
-      rcases hres' with hacc | ⟨hpc', henv', hp0', hp1', hno'⟩
-      · exact Or.inl hacc
-      · refine Or.inr ⟨hpc', henv', hp0', hp1', fun p2' p3 p4 hp2' h23 h34 hp4 => ?_⟩
-        by_cases heq : p2' = p2
-        · subst heq; exact hno3 p3 p4 (by omega) h34 hp4
-        · exact hno' p2' p3 p4 (by omega) h23 h34 hp4
-
-lemma run_loop_p1 (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ)
-    (p0 : ℕ) :
-    ∀ d (p1 : ℕ) (s : State), p0 < p1 → p1 + d = k → s.pc = 178 →
-      QuadEnv k B v target ordX ordY ry s →
-      s.natReg 22 = p0 → s.natReg 23 = p1 →
-      ∃ t ≤ d * (k * (k * (40 * B + 105) + 6) + 6) + 1, ∃ s', Runs prog k v target t s s' ∧
-        ((s'.pc = 297 ∧ Valid k 5 v target (fun i => s'.result i.val)) ∨
-         (s'.pc = 295 ∧ QuadEnv k B v target ordX ordY ry s' ∧
-          s'.natReg 22 = p0 ∧
-          ∀ p1' p2 p3 p4, p1 ≤ p1' → p1' < p2 → p2 < p3 → p3 < p4 → p4 < k →
-            ¬ QuintOK v target ordX p0 p1' p2 p3 p4)) := by
-  intro d
-  induction d with
-  | zero =>
-    intro p1 s _ hp1k hpc henv hp0 hp1
-    have hge : k ≤ p1 := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 295 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 23 295 179) rfl
-      simpa [execIns, henv.hk, hp1, hge] using h
-    exact ⟨1, by omega, _, hstep, Or.inr ⟨rfl, henv.with_pc _, hp0, fun _ _ _ _ _ _ _ _ _ => by omega⟩⟩
-  | succ d ih =>
-    intro p1 s h01 hp1k hpc henv hp0 hp1
-    have hlt : ¬ k ≤ p1 := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 179 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 3) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 23 295 179) rfl
-      simpa [execIns, henv.hk, hp1, hlt] using h
-    let s1 := { s with pc := 179 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 24 (p1 + 1)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 4) s1 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 24 23 3) rfl
-      simpa [execIns, s1, hp1, henv.h1] using h
-    let s2 := s1.putNat 24 (p1 + 1)
-    rcases run_loop_p2 k B v target ordX ordY ry p0 p1 h01 (k - (p1 + 1)) (p1 + 1) s2
-      (by omega) (by omega) (by simp [s2, s1]) ((henv.with_pc _).putNat_mid (by omega) (by omega) _)
-      (by simp [s2, s1, hp0]) (by simp [s2, s1, hp1]) (by simp [s2]) with
-      ⟨t2, ht2, s3, hloop2, hres2⟩
-    have ht2_le : t2 ≤ k * (k * (40 * B + 105) + 6) + 1 :=
-      le_trans ht2 (Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) 1)
-    rcases hres2 with ⟨hpc3, hval3⟩ | ⟨hpc3, henv3, hp03, hp13, hno2⟩
-    · refine ⟨2 + t2, ?_, s3, (h1.trans h2).trans hloop2, Or.inl ⟨hpc3, hval3⟩⟩
-      have hmul : (d + 1) * (k * (k * (40 * B + 105) + 6) + 6) =
-          d * (k * (k * (40 * B + 105) + 6) + 6) + (k * (k * (40 * B + 105) + 6) + 6) := by ring
-      omega
-    · have h4 : Runs prog k v target 1 s3 (s3.putNat 23 (p1 + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 118) s3 hpc3
-          (by rw [len_quad]; omega) (ins := .natAdd 23 23 3) rfl
-        simpa [execIns, hp13, henv3.h1] using h
-      let s4 := s3.putNat 23 (p1 + 1)
-      have h5 : Runs prog k v target 1 s4 { s4 with pc := 178 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 119) s4
-          (by simp [s4, hpc3]) (by rw [len_quad]; omega) (ins := .jump 178) rfl
-        simpa [execIns, s4] using h
-      let s5 := { s4 with pc := 178 }
-      rcases ih (p1 + 1) s5 (by omega) (by omega) rfl ((henv3.putNat_mid (by omega) (by omega) _).with_pc _)
-        (by simp [s5, s4, hp03]) (by simp [s5, s4]) with
-        ⟨tr, htr, s', hrest, hres'⟩
-      have hbound : 2 + t2 + 2 + tr ≤ (d + 1) * (k * (k * (40 * B + 105) + 6) + 6) + 1 := by
-        have hmul : (d + 1) * (k * (k * (40 * B + 105) + 6) + 6) =
-            d * (k * (k * (40 * B + 105) + 6) + 6) + (k * (k * (40 * B + 105) + 6) + 6) := by ring
-        omega
-      refine ⟨2 + t2 + 2 + tr, hbound, s', ((((h1.trans h2).trans hloop2).trans h4).trans h5).trans hrest, ?_⟩
-      rcases hres' with hacc | ⟨hpc', henv', hp0', hno'⟩
-      · exact Or.inl hacc
-      · refine Or.inr ⟨hpc', henv', hp0', fun p1' p2 p3 p4 hp1' h12 h23 h34 hp4 => ?_⟩
-        by_cases heq : p1' = p1
-        · subst heq; exact hno2 p2 p3 p4 (by omega) h23 h34 hp4
-        · exact hno' p1' p2 p3 p4 (by omega) h12 h23 h34 hp4
-
-lemma run_loop_p0 (k B : ℕ) (v : ℕ → Vector) (target : Vector) (ordX ordY ry : ℕ → ℕ) :
-    ∀ d (p0 : ℕ) (s : State), p0 + d = k → s.pc = 176 →
-      QuadEnv k B v target ordX ordY ry s → s.natReg 22 = p0 →
-      ∃ t ≤ d * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) + 1, ∃ s',
-        Runs prog k v target t s s' ∧
-        ((s'.pc = 297 ∧ Valid k 5 v target (fun i => s'.result i.val)) ∨
-         (s'.pc = 298 ∧
-          ∀ p0' p1 p2 p3 p4, p0 ≤ p0' → p0' < p1 → p1 < p2 → p2 < p3 → p3 < p4 → p4 < k →
-            ¬ QuintOK v target ordX p0' p1 p2 p3 p4)) := by
-  intro d
-  induction d with
-  | zero =>
-    intro p0 s hp0k hpc henv hp0
-    have hge : k ≤ p0 := by omega
-    have hstep : Runs prog k v target 1 s { s with pc := 298 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 22 298 177) rfl
-      simpa [execIns, henv.hk, hp0, hge] using h
-    exact ⟨1, by omega, _, hstep, Or.inr ⟨rfl, fun _ _ _ _ _ _ _ _ _ _ _ => by omega⟩⟩
-  | succ d ih =>
-    intro p0 s hp0k hpc henv hp0
-    have hlt : ¬ k ≤ p0 := by omega
-    have h1 : Runs prog k v target 1 s { s with pc := 177 } := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 1) s hpc
-        (by rw [len_quad]; omega) (ins := .ifNatLE 0 22 298 177) rfl
-      simpa [execIns, henv.hk, hp0, hlt] using h
-    let s1 := { s with pc := 177 }
-    have h2 : Runs prog k v target 1 s1 (s1.putNat 23 (p0 + 1)) := by
-      have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 2) s1 rfl
-        (by rw [len_quad]; omega) (ins := .natAdd 23 22 3) rfl
-      simpa [execIns, s1, hp0, henv.h1] using h
-    let s2 := s1.putNat 23 (p0 + 1)
-    rcases run_loop_p1 k B v target ordX ordY ry p0 (k - (p0 + 1)) (p0 + 1) s2
-      (by omega) (by omega) (by simp [s2, s1]) ((henv.with_pc _).putNat_mid (by omega) (by omega) _)
-      (by simp [s2, s1, hp0]) (by simp [s2]) with
-      ⟨t1, ht1, s3, hloop1, hres1⟩
-    have ht1_le : t1 ≤ k * (k * (k * (40 * B + 105) + 6) + 6) + 1 :=
-      le_trans ht1 (Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) 1)
-    rcases hres1 with ⟨hpc3, hval3⟩ | ⟨hpc3, henv3, hp03, hno1⟩
-    · refine ⟨2 + t1, ?_, s3, (h1.trans h2).trans hloop1, Or.inl ⟨hpc3, hval3⟩⟩
-      have hmul : (d + 1) * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) =
-          d * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) + (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) := by ring
-      omega
-    · have h4 : Runs prog k v target 1 s3 (s3.putNat 22 (p0 + 1)) := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 120) s3 hpc3
-          (by rw [len_quad]; omega) (ins := .natAdd 22 22 3) rfl
-        simpa [execIns, hp03, henv3.h1] using h
-      let s4 := s3.putNat 22 (p0 + 1)
-      have h5 : Runs prog k v target 1 s4 { s4 with pc := 176 } := by
-        have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 121) s4
-          (by simp [s4, hpc3]) (by rw [len_quad]; omega) (ins := .jump 176) rfl
-        simpa [execIns, s4] using h
-      let s5 := { s4 with pc := 176 }
-      rcases ih (p0 + 1) s5 (by omega) rfl ((henv3.putNat_mid (by omega) (by omega) _).with_pc _)
-        (by simp [s5, s4]) with ⟨tr, htr, s', hrest, hres'⟩
-      have hbound : 2 + t1 + 2 + tr ≤ (d + 1) * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) + 1 := by
-        have hmul : (d + 1) * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) =
-            d * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) + (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) := by ring
-        omega
-      refine ⟨2 + t1 + 2 + tr, hbound, s', ((((h1.trans h2).trans hloop1).trans h4).trans h5).trans hrest, ?_⟩
-      rcases hres' with hacc | ⟨hpc', hno'⟩
-      · exact Or.inl hacc
-      · refine Or.inr ⟨hpc', fun p0' p1 p2 p3 p4 hp0' h01 h12 h23 h34 hp4 => ?_⟩
-        by_cases heq : p0' = p0
-        · subst heq; exact hno1 p1 p2 p3 p4 (by omega) h12 h23 h34 hp4
-        · exact hno' p0' p1 p2 p3 p4 (by omega) h01 h12 h23 h34 hp4
-
-lemma no_valid_of_no_quint {k : ℕ} {v : ℕ → Vector} {target : Vector} {ordX : ℕ → ℕ}
-    (hpermX : IsPermOn k ordX)
-    (hno : ∀ p0 p1 p2 p3 p4, p0 < p1 → p1 < p2 → p2 < p3 → p3 < p4 → p4 < k →
-      ¬ QuintOK v target ordX p0 p1 p2 p3 p4) :
-    ¬ ∃ f, Valid k 5 v target f := by
-  rintro ⟨f, hinj, hlt, hsum⟩
-  have hpre : ∀ i : Fin 5, ∃ p < k, ordX p = f i := fun i => isPermOn_surj hpermX (f i) (hlt i)
-  choose g hglt hgeq using hpre
-  have hginj : Function.Injective g := by
-    intro a b hab
-    exact hinj (by rw [← hgeq a, ← hgeq b, hab])
-  let S : Finset ℕ := Finset.univ.image g
-  have hcard : S.card = 5 := by
-    rw [Finset.card_image_of_injective _ hginj, Finset.card_fin]
-  let e : Fin 5 ↪o ℕ := S.orderEmbOfFin hcard
-  have helt : ∀ i : Fin 5, e i < k := by
-    intro i
-    rcases Finset.mem_image.mp (Finset.orderEmbOfFin_mem S hcard i) with ⟨j, _, hj⟩
-    rw [← hj]; exact hglt j
-  refine hno (e 0) (e 1) (e 2) (e 3) (e 4)
-    (e.strictMono (by decide)) (e.strictMono (by decide))
-    (e.strictMono (by decide)) (e.strictMono (by decide)) (helt 4) ?_
-  intro c
-  have hsum_eq : ∑ i : Fin 5, v (ordX (e i)) c = ∑ i : Fin 5, v (f i) c := by
-    have h1 : ∑ i : Fin 5, v (ordX (e i)) c = ∑ x ∈ S, v (ordX x) c := by
-      rw [← Finset.sum_image (f := fun x => v (ordX x) c) (g := fun i : Fin 5 => e i)
-        (fun a _ b _ hab => e.injective hab)]
-      congr 1
-      ext x
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨i, rfl⟩; exact Finset.orderEmbOfFin_mem S hcard i
-      · intro hx
-        have hr : x ∈ Set.range e := by rw [Finset.range_orderEmbOfFin S hcard]; exact hx
-        exact hr
-    have h2 : ∑ x ∈ S, v (ordX x) c = ∑ i : Fin 5, v (ordX (g i)) c :=
-      Finset.sum_image (fun a _ b _ hab => hginj hab)
-    rw [h1, h2]
-    exact Finset.sum_congr rfl fun i _ => by rw [hgeq i]
-  have hle := hsum c
-  rw [← hsum_eq, Fin.sum_univ_five] at hle
-  linarith
-
-/-! ### 8. Complete Fast Path (`n = 5, k ≥ 5`) & Final Main Theorem -/
-
-lemma n5_time_bound (k B t1 t2 t3 t4 t5 t6 : ℕ) (hk : 5 ≤ k) (hB : B ≤ Nat.sqrt k + 1)
-    (ht1 : t1 ≤ 7 * k + 6 * Nat.sqrt k + 16)
-    (ht2 : t2 ≤ k * (14 * k + 6) + 2)
-    (ht3 : t3 ≤ k * (18 * k + 6) + 2)
-    (ht4 : t4 ≤ 13 * k + 12)
-    (ht5 : t5 ≤ k * (14 * (k + 1) + 12) + 5 * (k + 1) + 6)
-    (ht6 : t6 ≤ k * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) + 1) :
-    t1 + t2 + t3 + t4 + t5 + 1 + t6 ≤ 180 * (k + 1) ^ 4 * (Nat.sqrt k + 2) := by
-  set S := Nat.sqrt k + 2
-  set K := k + 1
-  set U := K ^ 4 * S
-  have hS2 : 2 ≤ S := by omega
-  have hK6 : 6 ≤ K := by omega
-  have hKsq : K ^ 2 = K * K := sq K
-  have hK4 : K ^ 2 ≤ K ^ 4 := Nat.pow_le_pow_right (by omega) (by decide)
-  have hK4_1 : 1 ≤ K ^ 4 := Nat.one_le_pow 4 K (by omega)
-  have ht2' : t2 ≤ 15 * K ^ 2 := by
-    have h : k * (14 * k + 6) ≤ K * (14 * K) := Nat.mul_le_mul (by omega) (by omega)
-    have h2 : K * (14 * K) = 14 * K ^ 2 := by ring
-    have h3 : 2 ≤ K ^ 2 := by nlinarith
-    omega
-  have ht3' : t3 ≤ 19 * K ^ 2 := by
-    have h : k * (18 * k + 6) ≤ K * (18 * K) := Nat.mul_le_mul (by omega) (by omega)
-    have h2 : K * (18 * K) = 18 * K ^ 2 := by ring
-    have h3 : 2 ≤ K ^ 2 := by nlinarith
-    omega
-  have ht5' : t5 ≤ 17 * K ^ 2 := by
-    have h : k * (14 * K + 12) ≤ K * (16 * K) := Nat.mul_le_mul (by omega) (by omega)
-    have h2 : K * (16 * K) = 16 * K ^ 2 := by ring
-    have h3 : 5 * K + 6 ≤ K ^ 2 := by nlinarith
-    omega
-  have ht14 : t1 + t4 + 1 ≤ 6 * K ^ 2 + 6 * S := by
-    have h3 : 20 * K + 29 ≤ 6 * K ^ 2 := by nlinarith
-    omega
-  have hprep : t1 + t2 + t3 + t4 + t5 + 1 ≤ 57 * K ^ 2 + 6 * S := by omega
-  have h0 : 40 * B + 105 ≤ 105 * S := by omega
-  have h1 : k * (40 * B + 105) + 6 ≤ 106 * K * S := by
-    have ha : k * (40 * B + 105) ≤ K * (105 * S) := Nat.mul_le_mul (by omega) h0
-    have hb : 6 ≤ K * S := by have := Nat.mul_le_mul hK6 hS2; omega
-    have hc : K * (105 * S) + K * S = 106 * K * S := by ring
-    omega
-  have h2 : k * (k * (40 * B + 105) + 6) + 6 ≤ 107 * K ^ 2 * S := by
-    have ha : k * (k * (40 * B + 105) + 6) ≤ K * (106 * K * S) := Nat.mul_le_mul (by omega) h1
-    have hb : 6 ≤ K ^ 2 * S := by
-      have := Nat.mul_le_mul (by nlinarith : 6 ≤ K ^ 2) hS2; omega
-    have hc : K * (106 * K * S) + K ^ 2 * S = 107 * K ^ 2 * S := by ring
-    omega
-  have h3 : k * (k * (k * (40 * B + 105) + 6) + 6) + 6 ≤ 108 * K ^ 3 * S := by
-    have ha : k * (k * (k * (40 * B + 105) + 6) + 6) ≤ K * (107 * K ^ 2 * S) := Nat.mul_le_mul (by omega) h2
-    have hK3 : 6 ≤ K ^ 3 := by
-      have hpow : K ≤ K ^ 3 := by simpa using Nat.pow_le_pow_right (by omega : 1 ≤ K) (by decide : 1 ≤ 3)
-      omega
-    have hb : 6 ≤ K ^ 3 * S := by have := Nat.mul_le_mul hK3 hS2; omega
-    have hc : K * (107 * K ^ 2 * S) + K ^ 3 * S = 108 * K ^ 3 * S := by ring
-    omega
-  have h4 : t6 ≤ 109 * U := by
-    have ha : k * (k * (k * (k * (40 * B + 105) + 6) + 6) + 6) ≤ K * (108 * K ^ 3 * S) :=
-      Nat.mul_le_mul (by omega) h3
-    have hb : 1 ≤ U := Nat.mul_pos hK4_1 (by omega)
-    have hc : K * (108 * K ^ 3 * S) + U = 109 * U := by dsimp only [U]; ring
-    omega
-  have hp1 : K ^ 2 ≤ U := le_trans hK4 (Nat.le_mul_of_pos_right _ (by omega))
-  have hp2 : S ≤ U := Nat.le_mul_of_pos_left _ hK4_1
-  have h180 : 180 * K ^ 4 * S = 180 * U := by dsimp only [U]; ring
+theorem sweep_init {k : ℕ} {coord : ℕ → ℝ} {need : ℝ} :
+    ∀ r, k ≤ r → r < k → need ≤ coord r := by
+  intro r h₁ h₂
   omega
 
-lemma run_n5_complete (k : ℕ) (hk : 5 ≤ k) (v : ℕ → Vector) (target : Vector) {s : State}
-    (hpc : s.pc = 63) (henv : InitEnv k 5 target s) :
-    ∃ t ≤ 180 * (k + 1) ^ 4 * (Nat.sqrt k + 2), ∃ s',
-      Runs prog k v target t s s' ∧ CorrectAnswer prog k 5 v target s' := by
-  rcases run_n5_setup k v target hpc henv with ⟨t1, ht1, B, s1, hrun1, hpc1, henv1, hfill1⟩
-  have hpermX0 : IsPermOn k (fun r => s1.natReg (50 + r)) := by
-    constructor
-    · intro i hi; dsimp only; rw [(hfill1 i hi).1]; exact hi
-    · intro i hi j hj heq; dsimp only at heq; rw [(hfill1 i hi).1, (hfill1 j hj).1] at heq; exact heq
-  rcases run_sortx k B v target (by omega) hpc1 henv1 hpermX0 with
-    ⟨t2, ht2, s2, hrun2, hpc2, henv2, hpermX2, hmonoX2, hpres2⟩
-  let ordX := fun r => s2.natReg (50 + r)
-  have hpermY0 : IsPermOn k (fun r => s2.natReg (50 + k + r)) := by
-    constructor
-    · intro i hi
-      dsimp only; rw [hpres2 (50 + k + i) (by omega), (hfill1 i hi).2]; exact hi
-    · intro i hi j hj heq
-      dsimp only at heq; rw [hpres2 (50 + k + i) (by omega), hpres2 (50 + k + j) (by omega),
-        (hfill1 i hi).2, (hfill1 j hj).2] at heq
-      exact heq
-  rcases run_sorty k B v target ordX hpermX2.1 (by omega) hpc2 henv2 (fun _ _ => rfl) hpermY0 with
-    ⟨t3, ht3, s3, hrun3, hpc3, henv3, hox3, hpermY3, hmonoY3⟩
-  let ordY := fun r => s3.natReg (50 + k + r)
-  rcases run_ry_roff k B v target ordX ordY hpermY3 hpc3 henv3 hox3 (fun _ _ => rfl) with
-    ⟨t4, ht4, s4, hrun4, hpc4, henv4, hox4, hoy4, hry4, hroff4⟩
-  let ry := fun p => s4.natReg (50 + 2 * k + p)
-  rcases run_best k B v target ordX ry hpermX2.1 hpc4 henv4 hox4 (fun _ _ => rfl) hroff4 with
-    ⟨t5, ht5, s5, hrun5, hpc5, henv5, hpres5, hbest5⟩
-  have hqenv5 : QuadEnv k B v target ordX ordY ry s5 :=
-    ⟨henv5, hpermX2, hmonoX2, hpermY3, hmonoY3, hry4,
-     fun r hr => (hpres5 _ (by omega) (by omega)).trans (hox4 r hr),
-     fun r hr => (hpres5 _ (by omega) (by omega)).trans (hoy4 r hr),
-     fun a ha => (hpres5 _ (by omega) (by omega)).trans (hroff4 a ha),
-     hbest5⟩
-  have hq0 : Runs prog k v target 1 s5 (s5.putNat 22 0) := by
-    have h := step_blk codeAt_quad (k := k) (v := v) (target := target) (i := 0) s5 hpc5
-      (by rw [len_quad]; omega) (ins := .natConst 22 0) rfl
-    simpa [execIns] using h
-  let s6 := s5.putNat 22 0
-  rcases run_loop_p0 k B v target ordX ordY ry k 0 s6 (Nat.zero_add k) (by simp [s6, hpc5])
-    (hqenv5.putNat_mid (by omega) (by omega) 0) (by simp [s6]) with
-    ⟨t6, ht6, s7, hrun6, hres7⟩
-  have hcorr : CorrectAnswer prog k 5 v target s7 := by
-    rcases hres7 with ⟨hpc7, hval7⟩ | ⟨hpc7, hno7⟩
-    · unfold CorrectAnswer; rw [hpc7, prog_accept]; exact hval7
-    · unfold CorrectAnswer; rw [hpc7, prog_reject]
-      exact no_valid_of_no_quint hpermX2 fun p0 p1 p2 p3 p4 h01 h12 h23 h34 hp4 =>
-        hno7 p0 p1 p2 p3 p4 (Nat.zero_le p0) h01 h12 h23 h34 hp4
-  refine ⟨t1 + t2 + t3 + t4 + t5 + 1 + t6, ?_, s7,
-    (((((hrun1.trans hrun2).trans hrun3).trans hrun4).trans hrun5).trans hq0).trans hrun6, hcorr⟩
-  exact n5_time_bound k B t1 t2 t3 t4 t5 t6 hk henv5.hBsqrt ht1 ht2 ht3 ht4 ht5 ht6
+theorem ThresholdRank.lower {k lo : ℕ} {coord : ℕ → ℝ} {old new : ℝ}
+    (h : ThresholdRank k coord old lo) (hn : new ≤ old) :
+    ∀ r, lo ≤ r → r < k → new ≤ coord r :=
+  fun r hlo hr => hn.trans ((h.2 r hr).mpr hlo)
 
-end OMA.S_mo_198895.Proof
+theorem sweep_decrease {k lo : ℕ} {coord : ℕ → ℝ} {need : ℝ}
+    (hlo : 0 < lo) (hpass : need ≤ coord (lo - 1))
+    (hqual : ∀ r, lo ≤ r → r < k → need ≤ coord r) :
+    ∀ r, lo - 1 ≤ r → r < k → need ≤ coord r := by
+  intro r h rlt
+  by_cases he : lo - 1 = r
+  · exact he ▸ hpass
+  · exact hqual r (by omega) rlt
+
+theorem sweep_finish {k lo : ℕ} {coord : ℕ → ℝ} {need : ℝ}
+    (hlo : lo ≤ k)
+    (hmono : ∀ r s, r ≤ s → s < k → coord r ≤ coord s)
+    (hqual : ∀ r, lo ≤ r → r < k → need ≤ coord r)
+    (hstop : lo = 0 ∨ coord (lo - 1) < need) :
+    ThresholdRank k coord need lo := by
+  refine ⟨hlo, fun r hr => ⟨?_, fun h => hqual r h hr⟩⟩
+  intro h
+  rcases hstop with hzero | hfail
+  · omega
+  · by_contra! hlt
+    have hle := hmono r (lo - 1) (by omega) (by omega)
+    exact (not_le_of_gt hfail) (h.trans hle)
+
+theorem sweep_next_need {k r s : ℕ} {coord : ℕ → ℝ} {residual : ℝ}
+    (hmono : ∀ r s, r ≤ s → s < k → coord r ≤ coord s) (hrs : r ≤ s)
+    (hs : s < k) : residual - coord s ≤ residual - coord r :=
+  sub_le_sub_left (hmono r s hrs hs) residual
+
+theorem orthant_iff_dominates {k : ℕ} {rank order : AxisRank}
+    {v : ℕ → Fin 3 → ℝ} {need : Fin 3 → ℝ} {x y z i : ℕ}
+    (hRank : ∀ axis j, j < k → rank axis j < k)
+    (hInv : ∀ axis j, j < k → order axis (rank axis j) = j)
+    (hx : ThresholdRank k (fun r => v (order 0 r) 0) (need 0) x)
+    (hy : ThresholdRank k (fun r => v (order 1 r) 1) (need 1) y)
+    (hz : ThresholdRank k (fun r => v (order 2 r) 2) (need 2) z) :
+    InOrthant k rank x y z i ↔ i < k ∧ ∀ axis, need axis ≤ v i axis := by
+  rcases lt_or_ge i k with hi | hi
+  · have h0 := hx.2 (rank 0 i) (hRank 0 i hi)
+    have h1 := hy.2 (rank 1 i) (hRank 1 i hi)
+    have h2 := hz.2 (rank 2 i) (hRank 2 i hi)
+    simp only [hInv _ i hi] at h0 h1 h2
+    unfold InOrthant
+    constructor
+    · rintro ⟨_, hX, hY, hZ⟩
+      exact ⟨hi, fun axis => by
+        fin_cases axis
+        · exact h0.mpr hX
+        · exact h1.mpr hY
+        · exact h2.mpr hZ⟩
+    · rintro ⟨_, h⟩
+      exact ⟨hi, h0.mp (h 0), h1.mp (h 1), h2.mp (h 2)⟩
+  · simp [InOrthant, Nat.not_lt.mpr hi]
+
+theorem increasing_witness {k n : ℕ} {v : ℕ → Fin 3 → ℝ} {target : Fin 3 → ℝ}
+    {f : Fin n → ℕ} (hf : Function.Injective f)
+    (hb : ∀ i, f i < k) (hs : ∀ axis, target axis ≤ ∑ i, v (f i) axis) :
+    ∃ g : Fin n → ℕ, StrictMono g ∧ (∀ i, g i < k) ∧
+      ∀ axis, target axis ≤ ∑ i, v (g i) axis := by
+  let e : Fin n ↪ ℕ := ⟨f, hf⟩
+  let s := Finset.univ.map e
+  have card : s.card = n := by simp [s]
+  let g := s.orderEmbOfFin card
+  refine ⟨g, g.strictMono, ?_, ?_⟩
+  · intro i
+    have hi : g i ∈ s := s.orderEmbOfFin_mem card i
+    obtain ⟨j, _, hj⟩ := Finset.mem_map.mp hi
+    exact hj ▸ hb j
+  · intro axis
+    have hreindex : ∑ i, v (g i) axis = ∑ i, v (f i) axis := by
+      calc
+        (∑ i, v (g i) axis) = ∑ j ∈ s, v j axis := by
+          rw [← Finset.map_orderEmbOfFin_univ s card, Finset.sum_map]
+          rfl
+        _ = ∑ i, v (f i) axis := Finset.sum_map _ _ _
+    rw [hreindex]
+    exact hs axis
+
+def indices5 (a b c d e : ℕ) : Fin 5 → ℕ := ![a, b, c, d, e]
+
+theorem indices5_strict {a b c d e : ℕ} (hab : a < b) (hbc : b < c) (hcd : c < d)
+    (hde : d < e) : StrictMono (indices5 a b c d e) := by
+  intro i j hij
+  fin_cases i <;> fin_cases j <;> simp_all [indices5] <;> omega
+
+theorem indices5_bound {k a b c d e : ℕ} (hab : a < b) (hbc : b < c) (hcd : c < d)
+    (hde : d < e) (hek : e < k) : ∀ i, indices5 a b c d e i < k := by
+  intro i
+  fin_cases i <;> simp [indices5] <;> omega
+
+theorem indices5_sum (v : ℕ → Fin 3 → ℝ) (axis : Fin 3) (a b c d e : ℕ) :
+    (∑ i, v (indices5 a b c d e i) axis) =
+      v a axis + v b axis + v c axis + v d axis + v e axis := by
+  simp [Fin.sum_univ_succ, indices5, add_assoc]
+
+theorem indices5_feasible {v : ℕ → Fin 3 → ℝ} {target : Fin 3 → ℝ}
+    {a b c d e : ℕ} :
+    (∀ axis, target axis - v a axis - v b axis - v c axis - v d axis ≤ v e axis) ↔
+      (∀ axis, target axis ≤ ∑ i, v (indices5 a b c d e i) axis) := by
+  constructor <;> intro h axis
+  · rw [indices5_sum]
+    have := h axis
+    linarith
+  · have hAxis := h axis
+    rw [indices5_sum] at hAxis
+    linarith
+
+theorem increasing_five {k : ℕ} {v : ℕ → Fin 3 → ℝ} {target : Fin 3 → ℝ}
+    {f : Fin 5 → ℕ} (hf : Function.Injective f)
+    (hb : ∀ i, f i < k) (hs : ∀ axis, target axis ≤ ∑ i, v (f i) axis) :
+    ∃ a b c d e : ℕ, a < b ∧ b < c ∧ c < d ∧ d < e ∧ e < k ∧
+      ∀ axis, target axis - v a axis - v b axis - v c axis - v d axis ≤ v e axis := by
+  obtain ⟨g, hm, hg, hs⟩ := increasing_witness hf hb hs
+  refine ⟨g 0, g 1, g 2, g 3, g 4,
+    hm (by decide), hm (by decide), hm (by decide), hm (by decide), hg 4, ?_⟩
+  apply indices5_feasible.mpr
+  have he : indices5 (g 0) (g 1) (g 2) (g 3) (g 4) = g := by
+    funext i
+    fin_cases i <;> rfl
+  simpa only [he] using hs
+
+/-- A suffix table that satisfies the seeded recurrence has the maximum-index
+    semantics at every address, including the three sentinel faces. -/
+theorem suffix_correct_from_recurrence {k : ℕ} {rank : AxisRank}
+    (hRank : ∀ axis i, i < k → rank axis i < k)
+    (seed table : ℕ → ℕ → ℕ → ℕ)
+    (hseed : ∀ x y z, x < k → y < k → z < k →
+      BestFor (AtCell k rank x y z) (seed x y z))
+    (hboundary : ∀ x y z, x ≤ k → y ≤ k → z ≤ k →
+      (x = k ∨ y = k ∨ z = k) → table x y z = 0)
+    (hrec : ∀ x y z, x < k → y < k → z < k → table x y z =
+      max (seed x y z) (max (table (x + 1) y z) (max (table x (y + 1) z)
+        (table x y (z + 1))))) :
+    ∀ x y z, x ≤ k → y ≤ k → z ≤ k →
+      BestFor (InOrthant k rank x y z) (table x y z) := by
+  have h : ∀ m x y z : ℕ, x ≤ k → y ≤ k → z ≤ k →
+      (k - x) + (k - y) + (k - z) = m →
+      BestFor (InOrthant k rank x y z) (table x y z) := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      intro x y z hx hy hz hm
+      by_cases he : x = k ∨ y = k ∨ z = k
+      · rw [hboundary x y z hx hy hz he]
+        exact suffix_cell_boundary hRank (by omega)
+      · have hX : x < k := by omega
+        have hY : y < k := by omega
+        have hZ : z < k := by omega
+        rw [hrec x y z hX hY hZ]
+        apply suffix_cell_step (hseed x y z hX hY hZ)
+        · exact ih _ (by omega) (x + 1) y z (by omega) hy hz rfl
+        · exact ih _ (by omega) x (y + 1) z hx (by omega) hz rfl
+        · exact ih _ (by omega) x y (z + 1) hx hy (by omega) rfl
+  exact fun x y z hx hy hz => h _ x y z hx hy hz rfl
+
+/-- The machine moves left from a qualifying suffix until its predecessor
+    fails. At zero there is no predecessor to read. -/
+noncomputable def sweepLeft (coord : ℕ → ℝ) (need : ℝ) : ℕ → ℕ
+  | 0 => 0
+  | lo + 1 => if need ≤ coord lo then sweepLeft coord need lo else lo + 1
+
+theorem sweepLeft_correct {k : ℕ} {coord : ℕ → ℝ} {need : ℝ}
+    (hmono : ∀ r s, r ≤ s → s < k → coord r ≤ coord s)
+    {start : ℕ} (hstart : start ≤ k)
+    (hqual : ∀ r, start ≤ r → r < k → need ≤ coord r) :
+    sweepLeft coord need start ≤ start ∧
+      ThresholdRank k coord need (sweepLeft coord need start) := by
+  induction start with
+  | zero =>
+    rw [sweepLeft]
+    exact ⟨Nat.le_refl 0, sweep_finish hstart hmono hqual (Or.inl rfl)⟩
+  | succ lo ih =>
+    rw [sweepLeft]
+    by_cases hp : need ≤ coord lo
+    · rw [if_pos hp]
+      have hnext : ∀ r, lo ≤ r → r < k → need ≤ coord r := by
+        apply sweep_decrease (by omega : 0 < lo + 1) hp hqual
+      obtain ⟨hle, hs⟩ := ih (by omega) hnext
+      exact ⟨hle.trans (Nat.le_succ lo), hs⟩
+    · rw [if_neg hp]
+      exact ⟨Nat.le_refl _, sweep_finish hstart hmono hqual (Or.inr (by simpa using hp))⟩
+
+/-- A downward-moving cursor consumes one unit of its initial budget per
+    decrement, independently of how the movements are split across queries. -/
+theorem sweep_decrease_budget {initial intermediate final : ℕ}
+    (h₁ : intermediate ≤ initial) (h₂ : final ≤ intermediate) :
+    (initial - intermediate) + (intermediate - final) = initial - final := by omega
+
+def FifthFits (k : ℕ) (v : ℕ → Fin 3 → ℝ) (target : Fin 3 → ℝ)
+    (a b c d e : ℕ) : Prop :=
+  e < k ∧ ∀ axis, target axis - v a axis - v b axis - v c axis - v d axis ≤ v e axis
+
+theorem query_best {k : ℕ} {rank order : AxisRank}
+    {v : ℕ → Fin 3 → ℝ} {target : Fin 3 → ℝ} {a b c d x y z code : ℕ}
+    (hRank : ∀ axis i, i < k → rank axis i < k)
+    (hInv : ∀ axis i, i < k → order axis (rank axis i) = i)
+    (hx : ThresholdRank k (fun r => v (order 0 r) 0)
+      (target 0 - v a 0 - v b 0 - v c 0 - v d 0) x)
+    (hy : ThresholdRank k (fun r => v (order 1 r) 1)
+      (target 1 - v a 1 - v b 1 - v c 1 - v d 1) y)
+    (hz : ThresholdRank k (fun r => v (order 2 r) 2)
+      (target 2 - v a 2 - v b 2 - v c 2 - v d 2) z)
+    (htable : BestFor (InOrthant k rank x y z) code) :
+    BestFor (FifthFits k v target a b c d) code :=
+  htable.congr fun _ => orthant_iff_dominates
+    (need := fun axis => target axis - v a axis - v b axis - v c axis - v d axis)
+    hRank hInv hx hy hz
+
+/-- The successful query produces the actual output tuple, with the same order
+    as the machine's output slots. -/
+theorem query_accept {k : ℕ} {v : ℕ → Fin 3 → ℝ} {target : Fin 3 → ℝ}
+    {a b c d code : ℕ} (hab : a < b) (hbc : b < c) (hcd : c < d)
+    (htable : BestFor (FifthFits k v target a b c d) code) (hfound : d + 1 < code) :
+    let f := indices5 a b c d (code - 1)
+    Function.Injective f ∧ (∀ i, f i < k) ∧
+      ∀ axis, target axis ≤ ∑ i, v (f i) axis := by
+  obtain ⟨hde, hek, hfit⟩ := htable.decode hfound
+  exact ⟨(indices5_strict hab hbc hcd hde).injective,
+    indices5_bound hab hbc hcd hde hek, indices5_feasible.mp hfit⟩
+
+/-- If every enumerated fourth index fails its best-fifth query, no indexed
+    five-vector witness exists. -/
+theorem queries_reject {k : ℕ} {v : ℕ → Fin 3 → ℝ} {target : Fin 3 → ℝ}
+    (query : ℕ → ℕ → ℕ → ℕ → ℕ)
+    (htable : ∀ a b c d, a < b → b < c → c < d → d < k →
+      BestFor (FifthFits k v target a b c d) (query a b c d))
+    (hmiss : ∀ a b c d, a < b → b < c → c < d → d < k → query a b c d ≤ d + 1) :
+    ¬ ∃ f : Fin 5 → ℕ, Function.Injective f ∧ (∀ i, f i < k) ∧
+      ∀ axis, target axis ≤ ∑ i, v (f i) axis := by
+  rintro ⟨f, hinj, hb, hsum⟩
+  obtain ⟨a, b, c, d, e, hab, hbc, hcd, hde, hek, hfit⟩ := increasing_five hinj hb hsum
+  have hdk := hde.trans hek
+  have hfail := hmiss a b c d hab hbc hcd hdk
+  have hfound := (htable a b c d hab hbc hcd hdk).exists_gt_iff.mpr ⟨e, hde, hek, hfit⟩
+  omega
+
+def LowerEntry (v : ℕ → Fin 3 → ℝ) (axis : Fin 3) (j i : ℕ) : Prop :=
+  v j axis < v i axis ∨ (v j axis = v i axis ∧ j < i)
+
+theorem lowerEntry_irrefl (v : ℕ → Fin 3 → ℝ) (axis : Fin 3) (i : ℕ) :
+    ¬ LowerEntry v axis i i := by simp [LowerEntry]
+
+theorem LowerEntry.trans {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {i j r : ℕ}
+    (hij : LowerEntry v axis i j) (hjr : LowerEntry v axis j r) : LowerEntry v axis i r := by
+  rcases hij with hij | ⟨hij, hij'⟩
+  · rcases hjr with hjr | ⟨hjr, _⟩
+    · exact Or.inl (hij.trans hjr)
+    · exact Or.inl (hij.trans_le hjr.le)
+  · rcases hjr with hjr | ⟨hjr, hjr'⟩
+    · exact Or.inl (hij.le.trans_lt hjr)
+    · exact Or.inr ⟨hij.trans hjr, hij'.trans hjr'⟩
+
+theorem lowerEntry_total {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {i j : ℕ}
+    (hne : i ≠ j) : LowerEntry v axis i j ∨ LowerEntry v axis j i := by
+  rcases lt_trichotomy (v i axis) (v j axis) with h | h | h
+  · exact Or.inl (Or.inl h)
+  · rcases lt_or_gt_of_ne hne with hij | hji
+    · exact Or.inl (Or.inr ⟨h, hij⟩)
+    · exact Or.inr (Or.inr ⟨h.symm, hji⟩)
+  · exact Or.inr (Or.inl h)
+
+noncomputable def rankAt (k : ℕ) (v : ℕ → Fin 3 → ℝ) (axis : Fin 3) (i : ℕ) : ℕ :=
+  open Classical in ((Finset.range k).filter (fun j => LowerEntry v axis j i)).card
+
+theorem rankAt_zero (v : ℕ → Fin 3 → ℝ) (axis : Fin 3) (i : ℕ) : rankAt 0 v axis i = 0 := by
+  classical
+  simp [rankAt]
+
+theorem rankAt_succ (v : ℕ → Fin 3 → ℝ) (axis : Fin 3) (i j : ℕ) :
+    open Classical in
+    rankAt (j + 1) v axis i = rankAt j v axis i + if LowerEntry v axis j i then 1 else 0 := by
+  classical
+  unfold rankAt
+  have hr : Finset.range (j + 1) = insert j (Finset.range j) := by
+    ext p
+    simp only [Finset.mem_range, Finset.mem_insert]
+    omega
+  rw [hr, Finset.filter_insert]
+  split
+  · rw [Finset.card_insert_of_notMem]
+    simp
+  · simp
+
+theorem rankAt_bound {k : ℕ} {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {i : ℕ}
+    (hi : i < k) : rankAt k v axis i < k := by
+  classical
+  conv => rhs; rw [← Finset.card_range k]
+  apply Finset.card_lt_card
+  apply Finset.ssubset_iff_subset_ne.mpr
+  refine ⟨Finset.filter_subset _ _, ?_⟩
+  intro he
+  have hm : i ∈ (Finset.range k).filter (fun j => LowerEntry v axis j i) := by
+    rw [he]
+    exact Finset.mem_range.mpr hi
+  exact lowerEntry_irrefl v axis i (Finset.mem_filter.mp hm).2
+
+theorem rankAt_strict {k : ℕ} {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {i j : ℕ}
+    (hi : i < k) (hij : LowerEntry v axis i j) : rankAt k v axis i < rankAt k v axis j := by
+  classical
+  apply Finset.card_lt_card
+  apply Finset.ssubset_iff_subset_ne.mpr
+  constructor
+  · intro p hp
+    obtain ⟨hpk, hpi⟩ := Finset.mem_filter.mp hp
+    exact Finset.mem_filter.mpr ⟨hpk, hpi.trans hij⟩
+  · intro he
+    have hm : i ∈ (Finset.range k).filter (fun p => LowerEntry v axis p i) := by
+      rw [he]
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hi, hij⟩
+    exact lowerEntry_irrefl v axis i (Finset.mem_filter.mp hm).2
+
+theorem rankAt_injective {k : ℕ} {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {i j : ℕ}
+    (hi : i < k) (hj : j < k) (he : rankAt k v axis i = rankAt k v axis j) : i = j := by
+  by_contra h
+  rcases lowerEntry_total (v := v) (axis := axis) h with hij | hji
+  · exact (rankAt_strict hi hij).ne he
+  · exact (rankAt_strict hj hji).ne he.symm
+
+theorem rankAt_surjective {k : ℕ} {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {r : ℕ} (hr : r < k) :
+    ∃ i, i < k ∧ rankAt k v axis i = r := by
+  let f : Fin k → Fin k := fun i => ⟨rankAt k v axis i, rankAt_bound i.isLt⟩
+  have hF : Function.Injective f := by
+    intro i j he
+    exact Fin.ext (rankAt_injective i.isLt j.isLt (congrArg Fin.val he))
+  obtain ⟨i, hi⟩ := (Finite.injective_iff_surjective.mp hF) ⟨r, hr⟩
+  exact ⟨i, i.isLt, congrArg Fin.val hi⟩
+
+theorem rankAt_sorted {k : ℕ} {v : ℕ → Fin 3 → ℝ} {axis : Fin 3} {order : ℕ → ℕ}
+    (horder : ∀ r, r < k → order r < k ∧ rankAt k v axis (order r) = r)
+    {r s : ℕ} (hrs : r ≤ s) (hs : s < k) : v (order r) axis ≤ v (order s) axis := by
+  apply le_of_not_gt
+  intro h
+  have hlt := rankAt_strict (horder s hs).1 (Or.inl h : LowerEntry v axis (order s) (order r))
+  rw [(horder s hs).2, (horder r (hrs.trans_lt hs)).2] at hlt
+  omega
+
+theorem packed_lt {stride x y x' y' : ℕ} (hy : y < stride) (hx : x < x') :
+    x * stride + y < x' * stride + y' := by
+  calc
+    x * stride + y < (x + 1) * stride := by rw [Nat.add_mul, Nat.one_mul]; omega
+    _ ≤ x' * stride := Nat.mul_le_mul_right stride hx
+    _ ≤ x' * stride + y' := Nat.le_add_right _ _
+
+theorem packed_inj {stride x y x' y' : ℕ} (hy : y < stride) (hy' : y' < stride)
+    (he : x * stride + y = x' * stride + y') : x = x' ∧ y = y' := by
+  have hx : x = x' := by
+    rcases lt_trichotomy x x' with hl | h | hg
+    · exact ((packed_lt (y' := y') hy hl).ne he).elim
+    · exact h
+    · exact ((packed_lt (y' := y) hy' hg).ne he.symm).elim
+  exact ⟨hx, by rw [hx] at he; omega⟩
+
+def cubeOffset (side x y z : ℕ) : ℕ :=
+  (x * side + y) * side + z
+
+theorem cubeOffset_inj {side x y z x' y' z' : ℕ}
+    (hy : y < side) (hy' : y' < side) (hz : z < side) (hz' : z' < side)
+    (he : cubeOffset side x y z = cubeOffset side x' y' z') :
+    x = x' ∧ y = y' ∧ z = z' := by
+  obtain ⟨hxy, hzz⟩ := packed_inj hz hz' he
+  obtain ⟨hx, hyy⟩ := packed_inj hy hy' hxy
+  exact ⟨hx, hyy, hzz⟩
+
+theorem cubeOffset_as_offsets (side x y z : ℕ) :
+    cubeOffset side x y z = x * (side * side) + y * side + z := by
+  simp [cubeOffset, Nat.add_mul, Nat.mul_assoc]
+
+theorem cubeOffset_bound {side x y z : ℕ} (hx : x < side) (hy : y < side) (hz : z < side) :
+    cubeOffset side x y z < side * (side * side) := by
+  unfold cubeOffset
+  have hxy : x * side + y < side * side := by
+    simpa using (packed_lt (y' := 0) hy hx)
+  simpa [Nat.mul_assoc] using (packed_lt (y' := 0) hz hxy)
+
+end OMA.S_mo_198895.VectorSearch
+
+namespace OMA.S_mo_198895.VectorFallback
+
+open scoped BigOperators
+
+theorem valid_of_candidate {n k : ℕ} {v : ℕ → Vector} {target : Vector} {f : ℕ → ℕ}
+    (candidate : Candidate n v target f) (bounds : ∀ i < n, f i < k) :
+    Valid k n v target (fun i => f i.val) := by
+  have mono : StrictMono (fun i : Fin n => f i.val) := by
+    cases n with
+    | zero => exact fun i => Fin.elim0 i
+    | succ n =>
+      apply Fin.strictMono_iff_lt_succ.mpr
+      intro i
+      exact candidate.1 i.val (Nat.zero_le _) (Nat.succ_lt_succ i.isLt)
+  refine ⟨mono.injective, fun i => bounds i.val i.isLt, ?_⟩
+  intro c
+  simpa only [prefixSum, ← Fin.sum_univ_eq_sum_range] using candidate.2 c
+
+theorem bounded_candidate_of_valid {n k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {f : Fin n → ℕ} (valid : Valid k n v target f) :
+    ∃ g : ℕ → ℕ, Candidate n v target g ∧ ∀ i < n, g i < k := by
+  obtain ⟨a,order,bounds,sums⟩ := VectorSearch.increasing_witness valid.1 valid.2.1 valid.2.2
+  let g (i : ℕ) := if hi : i < n then a ⟨i,hi⟩ else 0
+  have eq (i : Fin n) : g i.val = a i := by simp [g, i.isLt]
+  refine ⟨g,⟨?_,?_⟩,?_⟩
+  · intro i _ hi
+    have hi' : i < n := by omega
+    simpa [g,hi,hi'] using order (show (⟨i,hi'⟩ : Fin n) < ⟨i+1,hi⟩ from Nat.lt_succ_self i)
+  · intro c
+    rw [prefixSum, ← Fin.sum_univ_eq_sum_range]
+    simpa only [eq] using sums c
+  · intro i hi
+    simpa only [eq ⟨i,hi⟩] using bounds ⟨i,hi⟩
+
+/-- The fallback returns a valid selection on acceptance and rules out every
+valid selection on rejection. -/
+theorem fallbackCorrect (k n : ℕ) (v : ℕ → Vector) (target : Vector) (_hn : n ≠ 5) :
+    ∃ t u, RamExec k v target code (start k n) t u ∧
+      (u.natReg 2 ≤ u.natReg 3 → ¬ ∃ f, Valid k n v target f) ∧
+      (u.natReg 3 < u.natReg 2 → Valid k n v target (fun i => u.result i.val)) := by
+  obtain ⟨t,u,run,zero,status⟩ := execCandidate k n v target
+  refine ⟨t,u,run,?_⟩
+  rcases status with ⟨flag,bounds,accepted⟩ | ⟨flag,rejected⟩
+  · exact ⟨by omega, fun _ => valid_of_candidate accepted bounds⟩
+  · refine ⟨?_,by omega⟩
+    rintro _ ⟨f,valid⟩
+    rcases rejected with tooFew | exhausted
+    · let g (i : Fin n) : Fin k := ⟨f i, valid.2.1 i⟩
+      have inj : Function.Injective g := fun _ _ eq => valid.1 (congrArg Fin.val eq)
+      have size := Fintype.card_le_of_injective g inj
+      simp only [Fintype.card_fin] at size
+      omega
+    · obtain ⟨g,candidate,bounds⟩ := bounded_candidate_of_valid valid
+      exact exhausted g bounds candidate
+
+end OMA.S_mo_198895.VectorFallback
+
+namespace OMA.S_mo_198895.VectorFive
+
+open VectorSearch
+
+abbrev kReg := 0
+abbrev found := 2
+abbrev zero := 3
+abbrev one := 4
+abbrev five := 5
+abbrev last := 6
+abbrev side := 7
+abbrev area := 8
+
+abbrev ranksX := 9
+abbrev ranksY := 10
+abbrev ranksZ := 11
+abbrev orderX := 12
+abbrev orderY := 13
+abbrev orderZ := 14
+abbrev lowerX := 15
+abbrev lowerY := 16
+abbrev lowerZ := 17
+abbrev rows := 18
+abbrev planes := 19
+abbrev table := 20
+abbrev tableLast := 21
+
+abbrev i := 22
+abbrev j := 23
+abbrev rankCount := 24
+abbrev a := 25
+abbrev b := 26
+abbrev c := 27
+abbrev d := 28
+abbrev countX := 29
+abbrev countY := 30
+abbrev countZ := 31
+abbrev x := 32
+abbrev y := 33
+abbrev z := 34
+abbrev addr := 35
+abbrev offset := 36
+abbrev planeOffset := 37
+abbrev rowOffset := 38
+abbrev code := 39
+abbrev candidate := 40
+abbrev next := 41
+abbrev cursor := 42
+abbrev predPoint := 43
+abbrev scanning := 44
+abbrev orderPos := 45
+abbrev point := 46
+abbrev best := 47
+abbrev e := 48
+abbrev slot := 49
+abbrev clearAddr := 50
+
+-- Real registers use a separate address space.
+abbrev residual := 0
+abbrev coord := 1
+abbrev need := 2
+abbrev compareCoord := 3
+
+def blocks : List RamCode → RamCode
+  | [] => .skip
+  | code₁ :: rest => .seq code₁ (blocks rest)
+
+def op (x : RamOp) : RamCode := .op x
+def ops (xs : List RamOp) : RamCode := RamCode.ops xs
+
+def set (dst value : ℕ) : RamCode := op (.natConst dst value)
+def copy (dst src : ℕ) : RamCode := op (.natAdd dst src zero)
+def inc (r : ℕ) : RamCode := op (.natAdd r r one)
+def dec (r : ℕ) : RamCode := op (.natSub r r one)
+
+/-- Run the body at indices zero through the inclusive bound, in increasing order. -/
+def up (r bound : ℕ) (body : RamCode) : RamCode :=
+  .seq (set r 0) (.loop (.natLE r bound) (.seq body (inc r)))
+
+/-- Run the body with the counter ranging from its source value down through one. -/
+def down (r startAt : ℕ) (body : RamCode) : RamCode :=
+  .seq (copy r startAt) (.loop (.natLE one r) (.seq body (dec r)))
+
+def load (dst base index : ℕ) : RamCode :=
+  ops [.natAdd addr base index, .natLoad dst addr]
+
+def store (base index src : ℕ) : RamCode :=
+  ops [.natAdd addr base index, .natStore addr src]
+
+/-- The two lookup arrays implement the row-major address using additions. -/
+def cellAddr (rx ry rz : ℕ) : RamCode :=
+  blocks [
+    load planeOffset planes rx,
+    load rowOffset rows ry,
+    ops [.natAdd offset planeOffset rowOffset, .natAdd offset offset rz,
+      .natAdd addr table offset]]
+
+def loadCell (dst rx ry rz : ℕ) : RamCode :=
+  .seq (cellAddr rx ry rz) (op (.natLoad dst addr))
+
+def storeCell (rx ry rz src : ℕ) : RamCode :=
+  .seq (cellAddr rx ry rz) (op (.natStore addr src))
+
+/-- Rank, inverse order, and temporary threshold arrays each occupy three
+    length-`k` blocks. The suffix cube follows the row and plane offsets. -/
+def allocate : RamCode :=
+  blocks [
+    ops [.natSub last kReg one, .natAdd side kReg one, .natConst ranksX 64,
+      .natAdd ranksY ranksX kReg, .natAdd ranksZ ranksY kReg,
+      .natAdd orderX ranksZ kReg, .natAdd orderY orderX kReg, .natAdd orderZ orderY kReg,
+      .natAdd lowerX orderZ kReg, .natAdd lowerY lowerX kReg, .natAdd lowerZ lowerY kReg,
+      .natAdd rows lowerZ kReg, .natAdd planes rows side, .natAdd table planes side,
+      .natConst next 0],
+    up i kReg (blocks [store rows i next, op (.natAdd next next side)]),
+    copy area next,
+    set next 0,
+    up i kReg (blocks [store planes i next, op (.natAdd next next area)]),
+    ops [.natAdd tableLast table next, .natSub tableLast tableLast one,
+      .natAdd clearAddr table zero],
+    .loop (.natLE clearAddr tableLast) (ops [.natStore clearAddr zero, .natAdd clearAddr clearAddr one])]
+
+/-- Stable ranks are counts of lower entries in the lexicographic order
+    (coordinate, original index). Each count is computed in one linear scan. -/
+def rankAxis (axis : Fin 3) (rankBase orderBase : ℕ) : RamCode :=
+  up i last (blocks [
+    ops [.readPoint coord i axis, .natConst rankCount 0],
+    up j last (blocks [
+      op (.readPoint compareCoord j axis),
+      .branch (.realLE compareCoord coord)
+        (.branch (.realLE coord compareCoord)
+          (.branch (.natLE i j) .skip (inc rankCount))
+          (inc rankCount))
+        .skip]),
+    store rankBase i rankCount,
+    store orderBase rankCount i])
+
+def seedCells : RamCode :=
+  up i last (blocks [
+    load x ranksX i, load y ranksY i, load z ranksZ i,
+    op (.natAdd code i one), storeCell x y z code])
+
+def takeMax : RamCode :=
+  .branch (.natLE best candidate) (copy best candidate) .skip
+
+def fillCell : RamCode :=
+  blocks [
+    ops [.natSub x countX one, .natSub y countY one, .natSub z countZ one],
+    loadCell best x y z,
+    op (.natAdd next x one), loadCell candidate next y z, takeMax,
+    op (.natAdd next y one), loadCell candidate x next z, takeMax,
+    op (.natAdd next z one), loadCell candidate x y next, takeMax,
+    storeCell x y z best]
+
+def fillSuffix : RamCode :=
+  down countX kReg (down countY kReg (down countZ kReg fillCell))
+
+def residualOps (axis : Fin 3) : List RamOp :=
+  [.readTarget residual axis,
+    .readPoint coord a axis, .realSub residual residual coord,
+    .readPoint coord b axis, .realSub residual residual coord,
+    .readPoint coord c axis, .realSub residual residual coord]
+
+def sweepProbe (axis : Fin 3) (orderBase : ℕ) : List RamOp :=
+  [.natSub next cursor one, .natAdd addr orderBase next, .natLoad predPoint addr,
+    .readPoint compareCoord predPoint axis]
+
+def sweepTick (axis : Fin 3) (orderBase : ℕ) : RamCode :=
+  .branch (.natLE one cursor)
+    (.seq (ops (sweepProbe axis orderBase))
+      (.branch (.realLE need compareCoord) (copy cursor next) (set scanning 0)))
+    (set scanning 0)
+
+def sweepDown (axis : Fin 3) (orderBase : ℕ) : RamCode :=
+  .loop (.natLE one scanning) (sweepTick axis orderBase)
+
+def sweepStartOps (axis : Fin 3) : List RamOp :=
+  residualOps axis ++ [.natAdd cursor kReg zero]
+
+def sweepPointOps (axis : Fin 3) (orderBase : ℕ) : List RamOp :=
+  [.natAdd addr orderBase orderPos, .natLoad point addr, .readPoint coord point axis,
+    .realSub need residual coord, .natConst scanning 1]
+
+def sweepStoreOps (lowerBase : ℕ) : List RamOp :=
+  [.natAdd addr lowerBase point, .natStore addr cursor]
+
+def sweepBody (axis : Fin 3) (orderBase lowerBase : ℕ) : RamCode :=
+  .seq (ops (sweepPointOps axis orderBase))
+    (.seq (sweepDown axis orderBase) (ops (sweepStoreOps lowerBase)))
+
+/-- Walk fourth points in sorted coordinate order while maintaining a cursor
+    that only moves toward rank zero. Store each answer by original index. -/
+def sweepAxis (axis : Fin 3) (orderBase lowerBase : ℕ) : RamCode :=
+  .seq (ops (sweepStartOps axis)) (up orderPos last (sweepBody axis orderBase lowerBase))
+
+def outputFive : RamCode :=
+  ops [.natSub e code one, .natConst found 1, .natConst slot 0, .output slot a,
+    .natAdd slot slot one, .output slot b, .natAdd slot slot one, .output slot c,
+    .natAdd slot slot one, .output slot d, .natAdd slot slot one, .output slot e]
+
+def queryFourth : RamCode :=
+  blocks [
+    load x lowerX d,
+    load y lowerY d,
+    load z lowerZ d,
+    loadCell code x y z,
+    op (.natAdd next d one),
+    .branch (.natLE code next) .skip outputFive]
+
+def sweepAxes : RamCode :=
+  blocks [
+    sweepAxis 0 orderX lowerX,
+    sweepAxis 1 orderY lowerY,
+    sweepAxis 2 orderZ lowerZ]
+
+def searchTriple : RamCode :=
+  .seq sweepAxes (up d last (.branch (.natLE d c) .skip queryFourth))
+
+def search : RamCode :=
+  up a last (up b last (
+    .branch (.natLE b a) .skip (
+      up c last (.branch (.natLE c b) .skip searchTriple))))
+
+def rankAxes : RamCode :=
+  blocks [
+    rankAxis 0 ranksX orderX,
+    rankAxis 1 ranksY orderY,
+    rankAxis 2 ranksZ orderZ]
+
+def full : RamCode :=
+  blocks [
+    allocate,
+    rankAxes,
+    seedCells,
+    fillSuffix,
+    search]
+
+/-- The five-vector branch. Registers 0 and 1 hold the entry parameters.
+    Register 2 is zero on rejection and one on success. The branch may replace
+    one successful witness by another as it finishes the search. -/
+def initOps : List RamOp :=
+  [.natConst found 0, .natConst zero 0, .natConst one 1, .natConst five 5]
+
+def program : RamCode :=
+  .seq (ops initOps) (.branch (.natLE five kReg) full .skip)
+
+theorem run_up {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {r bound upper unit : ℕ} {body : RamCode}
+    (hr : r ≠ bound) (I : ℕ → State → Prop) (extra : State → ℕ)
+    (hStep : ∀ s m, m ≤ upper → s.natReg r = m → s.natReg bound = upper → I m s →
+      ∃ cost u, RamExec k v target (.seq body (inc r)) s cost u ∧
+        u.natReg r = m + 1 ∧ u.natReg bound = upper ∧ I (m + 1) u ∧
+        cost + extra u ≤ unit + extra s)
+    {s : State} (hb : s.natReg bound = upper)
+    (hi : I 0 ((RamOp.natConst r 0).eval k v target s)) :
+    ∃ time u, RamExec k v target (up r bound body) s time u ∧
+      u.natReg r = upper + 1 ∧ u.natReg bound = upper ∧ I (upper + 1) u ∧
+      time ≤ (upper + 1) * (unit + 2) + extra ((RamOp.natConst r 0).eval k v target s) + 2 := by
+  let s0 := (RamOp.natConst r 0).eval k v target s
+  have h0r : s0.natReg r = 0 := by simp [s0, RamOp.eval]
+  have h0b : s0.natReg bound = upper := by simp [s0, RamOp.eval, Ne.symm hr, hb]
+  let J (w : State) := w.natReg r ≤ upper + 1 ∧ w.natReg bound = upper ∧ I (w.natReg r) w
+  let fuel (w : State) := (upper + 1 - w.natReg r) * (unit + 2) + extra w
+  have hInit : J s0 := by
+    exact ⟨by omega, h0b, by simpa only [h0r] using hi⟩
+  have hTick (w : State) (hw : J w) (test : (RamTest.natLE r bound).holds w) :
+      ∃ cost u, RamExec k v target (.seq body (inc r)) w cost u ∧ J u ∧
+        1 + cost + 1 + fuel u ≤ fuel w := by
+    have hle : w.natReg r ≤ upper := by
+      simpa [RamTest.holds, hw.2.1] using test
+    obtain ⟨cost, u, hu, hur, hub, hI, hcost⟩ :=
+      hStep w (w.natReg r) hle rfl hw.2.1 hw.2.2
+    have hrem : upper + 1 - w.natReg r = (upper + 1 - u.natReg r) + 1 := by omega
+    refine ⟨cost, u, hu, ⟨by omega, hub, by simpa only [hur] using hI⟩, ?_⟩
+    simp only [fuel, hrem, Nat.add_mul, Nat.one_mul]
+    omega
+  obtain ⟨time, u, hRun, hu, hStop, hTime⟩ :=
+    RamExec.loop_of_budget J fuel hTick s0 hInit
+  have hgt : upper < u.natReg r := by
+    simpa [RamTest.holds, hu.2.1, Nat.not_le] using hStop
+  have hur : u.natReg r = upper + 1 := by have := hu.1; omega
+  refine ⟨1 + time, u, .seq (.op _ s) hRun, hur, hu.2.1, ?_, ?_⟩
+  · simpa only [hur] using hu.2.2
+  · simp only [fuel, h0r, Nat.sub_zero] at hTime
+    change 1 + time ≤ (upper + 1) * (unit + 2) + extra s0 + 2
+    omega
+
+theorem run_down {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {r origin startAt unit : ℕ} {body : RamCode}
+    (I : ℕ → State → Prop) (extra : State → ℕ)
+    (hStep : ∀ s m, 0 < m → s.natReg r = m → s.natReg one = 1 → I m s →
+      ∃ cost u, RamExec k v target (.seq body (dec r)) s cost u ∧
+        u.natReg r = m - 1 ∧ u.natReg one = 1 ∧ I (m - 1) u ∧
+        cost + extra u ≤ unit + extra s)
+    {s : State}
+    (hInit : let s0 := (RamOp.natAdd r origin zero).eval k v target s
+      s0.natReg r = startAt ∧ s0.natReg one = 1 ∧ I startAt s0) :
+    ∃ time u, RamExec k v target (down r origin body) s time u ∧
+      u.natReg r = 0 ∧ u.natReg one = 1 ∧ I 0 u ∧
+      time ≤ startAt * (unit + 2) + extra ((RamOp.natAdd r origin zero).eval k v target s) + 2 := by
+  let s0 := (RamOp.natAdd r origin zero).eval k v target s
+  obtain ⟨h0r, h0one, h0I⟩ := hInit
+  change s0.natReg r = startAt at h0r
+  change s0.natReg one = 1 at h0one
+  change I startAt s0 at h0I
+  let J (w : State) := w.natReg one = 1 ∧ I (w.natReg r) w
+  let fuel (w : State) := w.natReg r * (unit + 2) + extra w
+  have h0 : J s0 := ⟨h0one, by simpa only [h0r] using h0I⟩
+  have hTick (w : State) (hw : J w) (test : (RamTest.natLE one r).holds w) :
+      ∃ cost u, RamExec k v target (.seq body (dec r)) w cost u ∧ J u ∧
+        1 + cost + 1 + fuel u ≤ fuel w := by
+    have hpos : 0 < w.natReg r := by
+      change w.natReg one ≤ w.natReg r at test
+      have := hw.1
+      omega
+    obtain ⟨cost, u, hu, hur, huone, hI, hcost⟩ :=
+      hStep w (w.natReg r) hpos rfl hw.1 hw.2
+    have hrem : w.natReg r = u.natReg r + 1 := by omega
+    refine ⟨cost, u, hu, ⟨huone, by simpa only [hur] using hI⟩, ?_⟩
+    simp only [fuel, hrem, Nat.add_mul, Nat.one_mul]
+    omega
+  obtain ⟨time, u, hRun, hu, hStop, hTime⟩ :=
+    RamExec.loop_of_budget J fuel hTick s0 h0
+  have hur : u.natReg r = 0 := by
+    change ¬ u.natReg one ≤ u.natReg r at hStop
+    have := hu.1
+    omega
+  refine ⟨1 + time, u, .seq (.op _ s) hRun, hur, hu.1, ?_, ?_⟩
+  · simpa only [hur] using hu.2
+  · simp only [fuel, h0r] at hTime
+    change 1 + time ≤ startAt * (unit + 2) + extra s0 + 2
+    omega
+
+theorem program_small {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hk : s.natReg 0 = k) (hf : k < 5) :
+    ∃ u, RamExec k v target program s 5 u ∧ u.natReg 2 = 0 ∧ u.natReg 3 = 0 ∧
+      (¬ ∃ f, Valid k 5 v target f) := by
+  let u := RamOp.evalList k v target s initOps
+  have ntest : ¬ (RamTest.natLE five kReg).holds u := by
+    simpa [u, initOps, RamOp.evalList, RamOp.eval, RamTest.holds,
+      found, zero, one, five, kReg, hk, Nat.not_le] using hf
+  refine ⟨u, .seq (RamExec.ops k v target s initOps) (.no ntest (.skip u)), ?_, ?_, ?_⟩
+  · simp [u, initOps, RamOp.evalList, RamOp.eval, found, zero, one, five]
+  · simp [u, initOps, RamOp.evalList, RamOp.eval, found, zero, one, five]
+  · rintro ⟨f, hinj, hb, _⟩
+    let f' : Fin 5 → Fin k := fun i => ⟨f i, hb i⟩
+    have hi : Function.Injective f' := fun i j he => hinj (congrArg Fin.val he)
+    have hcard := Fintype.card_le_of_injective f' hi
+    simp only [Fintype.card_fin] at hcard
+    omega
+
+/-- The cursor's inner loop preserves all fields outside its scratch registers. -/
+structure SweepFrame (s u : State) : Prop where
+  nat : ∀ r, r ≠ addr → r ≠ next → r ≠ cursor → r ≠ predPoint → r ≠ scanning →
+    u.natReg r = s.natReg r
+  real : ∀ r, r ≠ compareCoord → u.realReg r = s.realReg r
+  result : u.result = s.result
+
+theorem SweepFrame.refl (s : State) : SweepFrame s s :=
+  ⟨fun _ _ _ _ _ _ => rfl, fun _ _ => rfl, rfl⟩
+
+theorem SweepFrame.trans {s t u : State} (h₁ : SweepFrame s t) (h₂ : SweepFrame t u) :
+    SweepFrame s u :=
+  ⟨fun r h₁' h₂' h₃' h₄' h₅' => (h₂.nat r h₁' h₂' h₃' h₄' h₅').trans
+      (h₁.nat r h₁' h₂' h₃' h₄' h₅'),
+    fun r hr => (h₂.real r hr).trans (h₁.real r hr), h₂.result.trans h₁.result⟩
+
+theorem SweepFrame.low {s u : State} (h : SweepFrame s u) {r : ℕ} (hr : r < 29) :
+    u.natReg r = s.natReg r :=
+  h.nat r (by change r ≠ 35; omega) (by change r ≠ 41; omega)
+    (by change r ≠ 42; omega) (by change r ≠ 43; omega) (by change r ≠ 44; omega)
+
+theorem SweepFrame.heap {s u : State} (h : SweepFrame s u) {r : ℕ} (hr : 64 ≤ r) :
+    u.natReg r = s.natReg r :=
+  h.nat r (by change r ≠ 35; omega) (by change r ≠ 41; omega)
+    (by change r ≠ 42; omega) (by change r ≠ 43; omega) (by change r ≠ 44; omega)
+
+theorem run_sweepTick {k : ℕ} {v : ℕ → Vector} {target : Vector} {axis : Fin 3}
+    {orderBase : ℕ} {order : ℕ → ℕ} {s : State} {required : ℝ}
+    (hbase : orderBase < 29) (hLarge : 64 ≤ s.natReg orderBase)
+    (hOne : s.natReg one = 1) (hZero : s.natReg zero = 0)
+    (hNeed : s.realReg need = required) (hCursor : s.natReg cursor ≤ k)
+    (hOrder : ∀ r, r < k → s.natReg (s.natReg orderBase + r) = order r ∧ order r < k) :
+    ∃ time u, RamExec k v target (sweepTick axis orderBase) s time u ∧
+      SweepFrame s u ∧ time ≤ 9 ∧
+      ((u.natReg scanning = 0 ∧ u.natReg cursor = s.natReg cursor ∧
+        (s.natReg cursor = 0 ∨ v (order (s.natReg cursor - 1)) axis < required)) ∨
+      (u.natReg scanning = s.natReg scanning ∧ 0 < s.natReg cursor ∧
+        u.natReg cursor + 1 = s.natReg cursor ∧ required ≤ v (order (u.natReg cursor)) axis)) := by
+  by_cases hp : 0 < s.natReg cursor
+  · have ht : (RamTest.natLE one cursor).holds s := by
+      change s.natReg one ≤ s.natReg cursor
+      omega
+    let r := s.natReg cursor - 1
+    have hr : r < k := by change s.natReg cursor - 1 < k; omega
+    let w := RamOp.evalList k v target s (sweepProbe axis orderBase)
+    have hPrep : RamExec k v target (ops (sweepProbe axis orderBase)) s 4 w :=
+      RamExec.ops k v target s (sweepProbe axis orderBase)
+    have hKeep : SweepFrame s w := by
+      constructor
+      · intro q hq₀ hq₁ _ hq₃ _
+        simp [w, sweepProbe, RamOp.evalList, RamOp.eval, hq₀, hq₁, hq₃]
+      · intro q hq
+        simp [w, sweepProbe, RamOp.evalList, RamOp.eval, hq]
+      · rfl
+    have hbase' : orderBase ≠ next := by change orderBase ≠ 41; omega
+    have hAddr : s.natReg orderBase + r ≠ addr := by change _ ≠ 35; omega
+    have hNext : s.natReg orderBase + r ≠ next := by change _ ≠ 41; omega
+    have hreal : w.realReg compareCoord = v (order r) axis := by
+      simp [w, sweepProbe, RamOp.evalList, RamOp.eval, hOne, hbase',
+        show s.natReg cursor - 1 = r from rfl, (hOrder r hr).1, (hOrder r hr).2, hAddr, hNext]
+    have hnr : w.realReg need = required := (hKeep.real _ (by decide)).trans hNeed
+    have hrNext : w.natReg next = r := by simp [w, sweepProbe, RamOp.evalList, RamOp.eval, hOne, r]
+    have hrCur : w.natReg cursor = s.natReg cursor := by
+      simp [w, sweepProbe, RamOp.evalList, RamOp.eval]
+    have hrScan : w.natReg scanning = s.natReg scanning := by
+      simp [w, sweepProbe, RamOp.evalList, RamOp.eval]
+    by_cases hpass : required ≤ v (order r) axis
+    · have hTestReal : (RamTest.realLE need compareCoord).holds w := by
+        simpa [RamTest.holds, hnr, hreal] using hpass
+      let u := (RamOp.natAdd cursor next zero).eval k v target w
+      have hKeep' : SweepFrame w u := by
+        exact ⟨fun q _ _ hq _ _ => by simp [u, RamOp.eval, hq], fun _ _ => rfl, rfl⟩
+      have huc : u.natReg cursor = r := by
+        have hZ : w.natReg zero = 0 := (hKeep.low (by decide)).trans hZero
+        simp [u, RamOp.eval, hrNext, hZ]
+      have hus : u.natReg scanning = s.natReg scanning := by simp [u, RamOp.eval, hrScan]
+      refine ⟨9, u, .yes ht (.seq hPrep (.yes hTestReal (.op _ w))), hKeep.trans hKeep', by decide, ?_⟩
+      exact Or.inr ⟨hus, hp, by rw [huc]; change s.natReg cursor - 1 + 1 = _; omega,
+        by simpa only [huc] using hpass⟩
+    · have hTestReal : ¬ (RamTest.realLE need compareCoord).holds w := by
+        simpa [RamTest.holds, hnr, hreal] using hpass
+      let u := (RamOp.natConst scanning 0).eval k v target w
+      have hKeep' : SweepFrame w u := by
+        exact ⟨fun q _ _ _ _ hq => by simp [u, RamOp.eval, hq], fun _ _ => rfl, rfl⟩
+      refine ⟨8, u, .yes ht (.seq hPrep (.no hTestReal (.op _ w))), hKeep.trans hKeep',
+        by decide, Or.inl ⟨by simp [u, RamOp.eval], ?_, Or.inr (lt_of_not_ge hpass)⟩⟩
+      simpa [u, RamOp.eval] using hrCur
+  · have ht : ¬ (RamTest.natLE one cursor).holds s := by
+      change ¬ s.natReg one ≤ s.natReg cursor
+      omega
+    let u := (RamOp.natConst scanning 0).eval k v target s
+    have hKeep' : SweepFrame s u := by
+      exact ⟨fun q _ _ _ _ hq => by simp [u, RamOp.eval, hq], fun _ _ => rfl, rfl⟩
+    exact ⟨2, u, .no ht (.op _ s), hKeep', by decide,
+      Or.inl ⟨by simp [u, RamOp.eval], by simp [u, RamOp.eval], Or.inl (by omega)⟩⟩
+
+/-- Keep the remaining budget in the result so a surrounding loop can
+    amortize work measured by the same cursor. -/
+theorem run_loop_budget {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {test : RamTest} {body : RamCode} (I : State → Prop) (fuel : State → ℕ)
+    (hStep : ∀ s, I s → test.holds s →
+      ∃ cost u, RamExec k v target body s cost u ∧ I u ∧ 1 + cost + 1 + fuel u ≤ fuel s)
+    (s : State) (hs : I s) :
+    ∃ time u, RamExec k v target (.loop test body) s time u ∧ I u ∧ ¬ test.holds u ∧
+      time + fuel u ≤ fuel s + 1 := by
+  induction hf : fuel s using Nat.strong_induction_on generalizing s with
+  | h f ih =>
+    by_cases htest : test.holds s
+    · obtain ⟨cost, u, hRun, hu, hbudget⟩ := hStep s hs htest
+      obtain ⟨rest, final, hRest, hfin, hstop, htime⟩ := ih (fuel u) (by omega) u hu rfl
+      exact ⟨1 + cost + 1 + rest, final, .again htest hRun hRest, hfin, hstop, by omega⟩
+    · exact ⟨1, s, .done htest, hs, htest, by omega⟩
+
+theorem run_sweepDown {k : ℕ} {v : ℕ → Vector} {target : Vector} {axis : Fin 3}
+    {orderBase : ℕ} {order : ℕ → ℕ} {s : State} {required : ℝ}
+    (hbase : orderBase < 29) (hLarge : 64 ≤ s.natReg orderBase)
+    (hOne : s.natReg one = 1) (hZero : s.natReg zero = 0)
+    (hNeed : s.realReg need = required) (hCursor : s.natReg cursor ≤ k)
+    (hStart : 0 < s.natReg scanning)
+    (hOrder : ∀ r, r < k → s.natReg (s.natReg orderBase + r) = order r ∧ order r < k)
+    (hMonotone : ∀ r s, r ≤ s → s < k → v (order r) axis ≤ v (order s) axis)
+    (hQual : ∀ r, s.natReg cursor ≤ r → r < k → required ≤ v (order r) axis) :
+    ∃ time u, RamExec k v target (sweepDown axis orderBase) s time u ∧
+      SweepFrame s u ∧ u.natReg scanning = 0 ∧ u.natReg cursor ≤ s.natReg cursor ∧
+      ThresholdRank k (fun r => v (order r) axis) required (u.natReg cursor) ∧
+      time + 12 * u.natReg cursor ≤ 12 * s.natReg cursor + 13 := by
+  let J (w : State) := SweepFrame s w ∧ w.natReg cursor ≤ s.natReg cursor ∧
+    (∀ r, w.natReg cursor ≤ r → r < k → required ≤ v (order r) axis) ∧
+    (w.natReg scanning = 0 →
+      w.natReg cursor = 0 ∨ v (order (w.natReg cursor - 1)) axis < required)
+  let fuel (w : State) :=
+    12 * w.natReg cursor + if w.natReg scanning = 0 then 0 else 12
+  have init : J s := ⟨SweepFrame.refl s, le_rfl, hQual, fun hh => (by omega : False).elim⟩
+  have advance (w : State) (hw : J w) (test : (RamTest.natLE one scanning).holds w) :
+      ∃ cost u, RamExec k v target (sweepTick axis orderBase) w cost u ∧ J u ∧
+        1 + cost + 1 + fuel u ≤ fuel w := by
+    have hwbase : w.natReg orderBase = s.natReg orderBase := hw.1.low hbase
+    have hwLarge : 64 ≤ w.natReg orderBase := hwbase ▸ hLarge
+    have hwOne : w.natReg one = 1 := (hw.1.low (by decide)).trans hOne
+    have hwZero : w.natReg zero = 0 := (hw.1.low (by decide)).trans hZero
+    have hwNeed : w.realReg need = required := (hw.1.real _ (by decide)).trans hNeed
+    have hwOrder (r : ℕ) (hr : r < k) :
+        w.natReg (w.natReg orderBase + r) = order r ∧ order r < k := by
+      rw [hwbase, hw.1.heap (by omega : 64 ≤ s.natReg orderBase + r)]
+      exact hOrder r hr
+    have hNotStopped : w.natReg scanning ≠ 0 := by
+      change w.natReg one ≤ w.natReg scanning at test
+      omega
+    obtain ⟨cost, u, hRun, hFrame, hcost, hCase⟩ :=
+      run_sweepTick (target := target) (axis := axis) hbase hwLarge hwOne hwZero hwNeed
+        (hw.2.1.trans hCursor) hwOrder
+    refine ⟨cost, u, hRun, ?_, ?_⟩
+    · rcases hCase with ⟨hstop, hsame, hfail⟩ | ⟨hscan, hpos, hprev, hpass⟩
+      · exact ⟨hw.1.trans hFrame, hsame ▸ hw.2.1,
+          fun r h₁ h₂ => hw.2.2.1 r (by omega) h₂, fun _ => by simpa only [hsame] using hfail⟩
+      · have hPred : u.natReg cursor = w.natReg cursor - 1 := by omega
+        refine ⟨hw.1.trans hFrame, by have := hw.2.1; omega, ?_, ?_⟩
+        · rw [hPred]
+          exact sweep_decrease hpos (hPred ▸ hpass) hw.2.2.1
+        · intro hz
+          exact (hNotStopped (hscan.symm.trans hz)).elim
+    · rcases hCase with ⟨hstop, hsame, _⟩ | ⟨hscan, _, hprev, _⟩
+      · simp [fuel, hstop, hNotStopped, hsame]
+        omega
+      · simp only [fuel, hscan, if_neg hNotStopped]
+        omega
+  obtain ⟨time, u, hRun, hu, hTest, hTime⟩ := run_loop_budget J fuel advance s init
+  have hFinish : u.natReg scanning = 0 := by
+    change ¬ u.natReg one ≤ u.natReg scanning at hTest
+    have hOne' : u.natReg one = 1 := (hu.1.low (by decide)).trans hOne
+    omega
+  refine ⟨time, u, hRun, hu.1, hFinish, hu.2.1,
+    sweep_finish (hu.2.1.trans hCursor) hMonotone hu.2.2.1 (hu.2.2.2 hFinish), ?_⟩
+  simp [fuel, hFinish, show s.natReg scanning ≠ 0 by omega] at hTime
+  omega
+
+def SweepScratch (r : ℕ) : Prop :=
+  r = addr ∨ r = next ∨ r = cursor ∨ r = predPoint ∨ r = scanning ∨ r = orderPos ∨ r = point
+
+structure AxisFrame (k lowerAddr : ℕ) (s u : State) : Prop where
+  nat : ∀ r, ¬ SweepScratch r → (r < lowerAddr ∨ lowerAddr + k ≤ r) → u.natReg r = s.natReg r
+  result : u.result = s.result
+
+theorem AxisFrame.trans {k base : ℕ} {s t u : State}
+    (h₁ : AxisFrame k base s t) (h₂ : AxisFrame k base t u) : AxisFrame k base s u :=
+  ⟨fun r hs ha => (h₂.nat r hs ha).trans (h₁.nat r hs ha), h₂.result.trans h₁.result⟩
+
+theorem AxisFrame.low {k base : ℕ} {s u : State} (h : AxisFrame k base s u)
+    (hbase : 64 ≤ base) {r : ℕ} (hr : r < 29) : u.natReg r = s.natReg r := by
+  apply h.nat r
+  · simp [SweepScratch, addr, next, cursor, predPoint, scanning, orderPos, point]
+    omega
+  · exact Or.inl (by omega)
+
+theorem AxisFrame.heap {k base : ℕ} {s u : State} (h : AxisFrame k base s u)
+    {r : ℕ} (hr : 64 ≤ r) (hout : r < base ∨ base + k ≤ r) : u.natReg r = s.natReg r := by
+  apply h.nat r _ hout
+  simp [SweepScratch, addr, next, cursor, predPoint, scanning, orderPos, point]
+  omega
+
+theorem SweepFrame.axisFrame {s u : State} (h : SweepFrame s u) (k base : ℕ) :
+    AxisFrame k base s u := by
+  refine ⟨?_, h.result⟩
+  intro r hr _
+  simp only [SweepScratch, not_or] at hr
+  exact h.nat r hr.1 hr.2.1 hr.2.2.1 hr.2.2.2.1 hr.2.2.2.2.1
+
+def residualValue (v : ℕ → Vector) (target : Vector) (axis : Fin 3) (s : State) : ℝ :=
+  target axis - v (s.natReg a) axis - v (s.natReg b) axis - v (s.natReg c) axis
+
+theorem run_sweepBody {k : ℕ} {v : ℕ → Vector} {target : Vector} {axis : Fin 3}
+    {orderBase lowerBase m : ℕ} {order : ℕ → ℕ} {remain : ℝ} {s : State}
+    (hOrderBase : orderBase < 29) (hLowerBase : lowerBase < 29)
+    (hOrderLarge : 64 ≤ s.natReg orderBase) (hLowerLarge : 64 ≤ s.natReg lowerBase)
+    (hOne : s.natReg one = 1) (hZero : s.natReg zero = 0)
+    (hPos : s.natReg orderPos = m) (hm : m < k) (hRemain : s.realReg residual = remain)
+    (hCursor : s.natReg cursor ≤ k)
+    (hOrder : ∀ r, r < k → s.natReg (s.natReg orderBase + r) = order r ∧ order r < k)
+    (hMono : ∀ r t, r ≤ t → t < k → v (order r) axis ≤ v (order t) axis)
+    (hQual : ∀ r, s.natReg cursor ≤ r → r < k →
+      remain - v (order m) axis ≤ v (order r) axis) :
+    ∃ time u, RamExec k v target (.seq (sweepBody axis orderBase lowerBase) (inc orderPos)) s time u ∧
+      AxisFrame k (s.natReg lowerBase) s u ∧ u.realReg residual = remain ∧
+      u.natReg orderPos = m + 1 ∧ u.natReg cursor ≤ s.natReg cursor ∧
+      ThresholdRank k (fun r => v (order r) axis) (remain - v (order m) axis) (u.natReg cursor) ∧
+      (∀ p, p < k → u.natReg (s.natReg lowerBase + p) =
+        if p = order m then u.natReg cursor else s.natReg (s.natReg lowerBase + p)) ∧
+      time + 12 * u.natReg cursor ≤ 21 + 12 * s.natReg cursor := by
+  let base := s.natReg lowerBase
+  let w := RamOp.evalList k v target s (sweepPointOps axis orderBase)
+  have hPrep : RamExec k v target (ops (sweepPointOps axis orderBase)) s 5 w :=
+    RamExec.ops k v target s (sweepPointOps axis orderBase)
+  have hPrepNat (r : ℕ) (h₁ : r ≠ addr) (h₂ : r ≠ point) (h₃ : r ≠ scanning) :
+      w.natReg r = s.natReg r := by
+    simp [w, sweepPointOps, RamOp.evalList, RamOp.eval, h₁, h₂, h₃]
+  have hPrepLow (r : ℕ) (hr : r < 29) : w.natReg r = s.natReg r :=
+    hPrepNat r (by change r ≠ 35; omega) (by change r ≠ 46; omega) (by change r ≠ 44; omega)
+  have hPrepHeap (r : ℕ) (hr : 64 ≤ r) : w.natReg r = s.natReg r :=
+    hPrepNat r (by change r ≠ 35; omega) (by change r ≠ 46; omega) (by change r ≠ 44; omega)
+  have hPrepFrame : AxisFrame k base s w := by
+    refine ⟨?_, rfl⟩
+    intro r hr _
+    simp only [SweepScratch, not_or] at hr
+    exact hPrepNat r hr.1 hr.2.2.2.2.2.2 hr.2.2.2.2.1
+  have hReadAddr : s.natReg orderBase + m ≠ addr := by change _ ≠ 35; omega
+  have hPoint : w.natReg point = order m := by
+    simp [w, sweepPointOps, RamOp.evalList, RamOp.eval, hPos, hReadAddr, (hOrder _ hm).1]
+  have hRequired : w.realReg need = remain - v (order m) axis := by
+    simp [w, sweepPointOps, RamOp.evalList, RamOp.eval, hPos, hReadAddr, (hOrder _ hm).1,
+      (hOrder _ hm).2, hRemain]
+  have hWCursor : w.natReg cursor = s.natReg cursor := hPrepNat _ (by decide) (by decide) (by decide)
+  have hActive : 0 < w.natReg scanning := by
+    simp [w, sweepPointOps, RamOp.evalList, RamOp.eval]
+  have hWOrder (r : ℕ) (hr : r < k) :
+      w.natReg (w.natReg orderBase + r) = order r ∧ order r < k := by
+    rw [hPrepLow _ hOrderBase, hPrepHeap _ (by omega : 64 ≤ s.natReg orderBase + r)]
+    exact hOrder r hr
+  obtain ⟨downTime, t, hDown, hDF, _, hCursorLe, hRank, hDownTime⟩ :=
+    run_sweepDown (target := target) (axis := axis) hOrderBase
+      (by simpa only [hPrepLow _ hOrderBase] using hOrderLarge)
+      ((hPrepLow _ (by decide)).trans hOne) ((hPrepLow _ (by decide)).trans hZero)
+      hRequired (by simpa only [hWCursor] using hCursor) hActive hWOrder hMono
+      (by simpa only [hWCursor] using hQual)
+  have hTFrame : AxisFrame k base s t := hPrepFrame.trans (hDF.axisFrame k base)
+  have hTLower : t.natReg lowerBase = base := hTFrame.low hLowerLarge hLowerBase
+  have hTPoint : t.natReg point = order m :=
+    (hDF.nat _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans hPoint
+  have hTPos : t.natReg orderPos = m := by
+    rw [hDF.nat _ (by decide) (by decide) (by decide) (by decide) (by decide),
+      hPrepNat _ (by decide) (by decide) (by decide), hPos]
+  have hTRemain : t.realReg residual = remain := by
+    rw [hDF.real _ (by decide)]
+    simpa [w, sweepPointOps, RamOp.evalList, RamOp.eval] using hRemain
+  let out := RamOp.evalList k v target t (sweepStoreOps lowerBase)
+  let u := (RamOp.natAdd orderPos orderPos one).eval k v target out
+  have hStore : RamExec k v target (ops (sweepStoreOps lowerBase)) t 2 out :=
+    RamExec.ops k v target t (sweepStoreOps lowerBase)
+  have hWriteLarge : 64 ≤ base + order m := by change 64 ≤ s.natReg lowerBase + order m; omega
+  have hUC : u.natReg cursor = t.natReg cursor := by
+    have hh : cursor ≠ base + order m := by change 42 ≠ _; omega
+    simp [u, out, sweepStoreOps, RamOp.evalList, RamOp.eval, hTLower, hTPoint, hh]
+  have hTOne : t.natReg one = 1 := (hTFrame.low hLowerLarge (by decide)).trans hOne
+  have hUPos : u.natReg orderPos = m + 1 := by
+    have h₁ : orderPos ≠ base + order m := by change 45 ≠ _; omega
+    have h₂ : one ≠ base + order m := by change 4 ≠ _; omega
+    simp [u, out, sweepStoreOps, RamOp.evalList, RamOp.eval, hTLower, hTPoint, h₁, h₂,
+      hTPos, hTOne]
+  have hUFrame : AxisFrame k base t u := by
+    refine ⟨?_, rfl⟩
+    intro r hscratch hout
+    simp only [SweepScratch, not_or] at hscratch
+    have hh : r ≠ base + order m := by
+      have hmp := (hOrder m hm).2
+      omega
+    simp [u, out, sweepStoreOps, RamOp.evalList, RamOp.eval, hTLower, hTPoint,
+      hscratch.1, hscratch.2.2.2.2.2.1, hh]
+  have hLowerEntry (p : ℕ) (hp : p < k) :
+      u.natReg (base + p) = if p = order m then u.natReg cursor else s.natReg (base + p) := by
+    have hLarge : 64 ≤ base + p := by change 64 ≤ s.natReg lowerBase + p; omega
+    have h₁ : base + p ≠ orderPos := by change _ ≠ 45; omega
+    have h₂ : base + p ≠ addr := by change _ ≠ 35; omega
+    by_cases h : p = order m
+    · subst p
+      rw [if_pos rfl, hUC]
+      simp [u, out, sweepStoreOps, RamOp.evalList, RamOp.eval, hTLower, hTPoint,
+        h₁]
+    · have hOrig : t.natReg (base + p) = s.natReg (base + p) := by
+        rw [hDF.heap hLarge, hPrepHeap _ hLarge]
+      simp [u, out, sweepStoreOps, RamOp.evalList, RamOp.eval, hTLower, hTPoint,
+        h₁, h₂, h, hOrig]
+  refine ⟨5 + (downTime + 2) + 1, u,
+    .seq (.seq hPrep (.seq hDown hStore)) (.op _ out),
+    hTFrame.trans hUFrame, hTRemain, hUPos, ?_, ?_, hLowerEntry, ?_⟩
+  · simpa only [hUC, hWCursor] using hCursorLe
+  · simpa only [hUC] using hRank
+  · rw [hUC]
+    rw [hWCursor] at hDownTime
+    omega
+
+theorem run_sweepAxis {k : ℕ} {v : ℕ → Vector} {target : Vector} {axis : Fin 3}
+    {orderBase lowerBase : ℕ} {order : ℕ → ℕ} {s : State}
+    (hkpos : 0 < k) (hK : s.natReg kReg = k) (hLast : s.natReg last = k - 1)
+    (hOne : s.natReg one = 1) (hZero : s.natReg zero = 0)
+    (ha : s.natReg a < k) (hb : s.natReg b < k) (hc : s.natReg c < k)
+    (hOrderBase : orderBase < 29) (hLowerBase : lowerBase < 29)
+    (hLarge : 64 ≤ s.natReg orderBase) (hBefore : s.natReg orderBase + k ≤ s.natReg lowerBase)
+    (hOrder : ∀ r, r < k → s.natReg (s.natReg orderBase + r) = order r ∧ order r < k)
+    (hInj : ∀ r t, r < k → t < k → order r = order t → r = t)
+    (hOnto : ∀ p, p < k → ∃ r, r < k ∧ order r = p)
+    (hMono : ∀ r t, r ≤ t → t < k → v (order r) axis ≤ v (order t) axis) :
+    ∃ time u, RamExec k v target (sweepAxis axis orderBase lowerBase) s time u ∧
+      AxisFrame k (s.natReg lowerBase) s u ∧
+      (∀ p, p < k → ThresholdRank k (fun r => v (order r) axis)
+        (residualValue v target axis s - v p axis) (u.natReg (s.natReg lowerBase + p))) ∧
+      time ≤ 40 * (k + 1) := by
+  let base := s.natReg lowerBase
+  let remain := residualValue v target axis s
+  have hBaseLarge : 64 ≤ base := by change 64 ≤ s.natReg lowerBase; omega
+  let J (m : ℕ) (t : State) :=
+    AxisFrame k base s t ∧ t.realReg residual = remain ∧ t.natReg cursor ≤ k ∧
+    (m = 0 → t.natReg cursor = k) ∧
+    (∀ r, r + 1 = m → r < k → ThresholdRank k (fun q => v (order q) axis)
+      (remain - v (order r) axis) (t.natReg cursor)) ∧
+    (∀ r, r < m → r < k → ThresholdRank k (fun q => v (order q) axis)
+      (remain - v (order r) axis) (t.natReg (base + order r)))
+  let prep := RamOp.evalList k v target s (sweepStartOps axis)
+  let first := (RamOp.natConst orderPos 0).eval k v target prep
+  have hPrep : RamExec k v target (ops (sweepStartOps axis)) s 8 prep :=
+    RamExec.ops k v target s (sweepStartOps axis)
+  have hPrepLast : prep.natReg last = k - 1 := by
+    simpa [prep, sweepStartOps, residualOps, RamOp.evalList, RamOp.eval] using hLast
+  have hFirstCursor : first.natReg cursor = k := by
+    simp [first, prep, sweepStartOps, residualOps, RamOp.evalList, RamOp.eval, hK, hZero]
+  have hInit : J 0 first := by
+    have hFrame : AxisFrame k base s first := by
+      refine ⟨?_, rfl⟩
+      intro r hr _
+      simp only [SweepScratch, not_or] at hr
+      simp [first, prep, sweepStartOps, residualOps, RamOp.evalList, RamOp.eval,
+        hr.2.2.1, hr.2.2.2.2.2.1]
+    have hResidual : first.realReg residual = remain := by
+      simp [first, prep, sweepStartOps, residualOps, RamOp.evalList, RamOp.eval,
+        remain, residualValue, ha, hb, hc]
+    exact ⟨hFrame, hResidual, hFirstCursor.le, fun _ => hFirstCursor,
+      fun r he _ => (by omega : False).elim, fun r hr _ => (by omega : False).elim⟩
+  have hStep (w : State) (m : ℕ) (hm : m ≤ k - 1) (hPos : w.natReg orderPos = m)
+      (_ : w.natReg last = k - 1) (hw : J m w) :
+      ∃ time u, RamExec k v target (.seq (sweepBody axis orderBase lowerBase) (inc orderPos)) w time u ∧
+        u.natReg orderPos = m + 1 ∧ u.natReg last = k - 1 ∧ J (m + 1) u ∧
+        time + 12 * u.natReg cursor ≤ 21 + 12 * w.natReg cursor := by
+    obtain ⟨hF, hRes, hC, hC0, hPrev, hStore⟩ := hw
+    have hmk : m < k := by omega
+    have hWOrderBase : w.natReg orderBase = s.natReg orderBase :=
+      hF.low hBaseLarge hOrderBase
+    have hWLowerBase : w.natReg lowerBase = base := hF.low hBaseLarge hLowerBase
+    have hWOrder (r : ℕ) (hr : r < k) :
+        w.natReg (w.natReg orderBase + r) = order r ∧ order r < k := by
+      rw [hWOrderBase]
+      have hBound : s.natReg orderBase + r < base := by
+        change s.natReg orderBase + r < s.natReg lowerBase
+        omega
+      rw [hF.heap (by omega : 64 ≤ s.natReg orderBase + r) (Or.inl hBound)]
+      exact hOrder r hr
+    have hQual : ∀ r, w.natReg cursor ≤ r → r < k →
+        remain - v (order m) axis ≤ v (order r) axis := by
+      by_cases hz : m = 0
+      · simpa only [hC0 hz] using (sweep_init :
+          ∀ r, k ≤ r → r < k → remain - v (order m) axis ≤ v (order r) axis)
+      · have hp := hPrev (m - 1) (by omega) (by omega)
+        exact hp.lower (sweep_next_need hMono (by omega : m - 1 ≤ m) hmk)
+    obtain ⟨time, u, hRun, hUFrame, hURemain, hUPos, hUBound, hURank, hUStore, hTime⟩ :=
+      run_sweepBody (target := target) hOrderBase hLowerBase
+        (by simpa only [hWOrderBase] using hLarge)
+        (by simpa only [hWLowerBase] using hBaseLarge)
+        ((hF.low hBaseLarge (by decide)).trans hOne) ((hF.low hBaseLarge (by decide)).trans hZero)
+        hPos hmk hRes hC hWOrder hMono hQual
+    rw [hWLowerBase] at hUFrame hUStore
+    have hUF := hF.trans hUFrame
+    refine ⟨time, u, hRun, hUPos, (hUF.low hBaseLarge (by decide)).trans hLast, ?_, hTime⟩
+    refine ⟨hUF, hURemain, hUBound.trans hC, fun he => (by omega : False).elim, ?_, ?_⟩
+    · intro r he _
+      have hEq : r = m := by omega
+      simpa only [hEq] using hURank
+    · intro r hr hrk
+      have hEntry := hUStore (order r) (hOrder r hrk).2
+      by_cases he : r = m
+      · subst r
+        rw [if_pos rfl] at hEntry
+        rwa [hEntry]
+      · have hDistinct : order r ≠ order m := fun h => he (hInj r m hrk hmk h)
+        rw [if_neg hDistinct] at hEntry
+        rw [hEntry]
+        exact hStore r (by omega) hrk
+  obtain ⟨time, u, hRun, _, _, hFinal, hTime⟩ :=
+    run_up (r := orderPos) (bound := last) (unit := 21) (by decide) J
+      (fun t => 12 * t.natReg cursor) hStep hPrepLast hInit
+  have hEq : k - 1 + 1 = k := by omega
+  rw [hEq] at hFinal hTime
+  obtain ⟨hFrame, _, _, _, _, hStore⟩ := hFinal
+  refine ⟨8 + time, u, .seq hPrep hRun, hFrame, ?_, ?_⟩
+  · intro p hp
+    obtain ⟨r, hr, he⟩ := hOnto p hp
+    simpa only [he] using hStore r hr hr
+  · change time ≤ k * (21 + 2) + 12 * first.natReg cursor + 2 at hTime
+    rw [hFirstCursor] at hTime
+    omega
+
+end OMA.S_mo_198895.VectorFive
+
+namespace OMA.S_mo_198895.VectorAllocation
+
+open VectorFive
+open VectorSearch
+
+def rowBase (k : ℕ) : ℕ := 64 + 9 * k
+def planeBase (k : ℕ) : ℕ := rowBase k + (k + 1)
+def cubeBase (k : ℕ) : ℕ := planeBase k + (k + 1)
+def cubeLength (k : ℕ) : ℕ := (k + 1) ^ 3
+
+/-- Read-only allocation data used throughout the five-vector branch. -/
+structure Layout (k : ℕ) (s : State) : Prop where
+  input : s.natReg kReg = k
+  zero_reg : s.natReg zero = 0
+  one_reg : s.natReg one = 1
+  last_reg : s.natReg last = k - 1
+  side_reg : s.natReg side = k + 1
+  area_reg : s.natReg area = (k + 1) * (k + 1)
+  rank_x : s.natReg ranksX = 64
+  rank_y : s.natReg ranksY = 64 + k
+  rank_z : s.natReg ranksZ = 64 + 2 * k
+  order_x : s.natReg orderX = 64 + 3 * k
+  order_y : s.natReg orderY = 64 + 4 * k
+  order_z : s.natReg orderZ = 64 + 5 * k
+  lower_x : s.natReg lowerX = 64 + 6 * k
+  lower_y : s.natReg lowerY = 64 + 7 * k
+  lower_z : s.natReg lowerZ = 64 + 8 * k
+  rows_reg : s.natReg rows = rowBase k
+  planes_reg : s.natReg planes = planeBase k
+  table_reg : s.natReg table = cubeBase k
+  table_last : s.natReg tableLast = cubeBase k + cubeLength k - 1
+  row_values : ∀ j ≤ k, s.natReg (rowBase k + j) = j * (k + 1)
+  plane_values : ∀ j ≤ k, s.natReg (planeBase k + j) = j * ((k + 1) * (k + 1))
+
+def CubeZero (k : ℕ) (s : State) : Prop :=
+  ∀ j < cubeLength k, s.natReg (cubeBase k + j) = 0
+
+/-- A later phase preserves the layout if it preserves the low address
+registers and the two offset arrays. -/
+theorem Layout.transport {k : ℕ} {s u : State} (h : Layout k s)
+    (hreg : ∀ q < 22, u.natReg q = s.natReg q)
+    (hmem : ∀ q, rowBase k ≤ q → q < cubeBase k → u.natReg q = s.natReg q) :
+    Layout k u := by
+  refine ⟨(hreg _ (by decide)).trans h.input, (hreg _ (by decide)).trans h.zero_reg,
+    (hreg _ (by decide)).trans h.one_reg, (hreg _ (by decide)).trans h.last_reg,
+    (hreg _ (by decide)).trans h.side_reg, (hreg _ (by decide)).trans h.area_reg,
+    (hreg _ (by decide)).trans h.rank_x, (hreg _ (by decide)).trans h.rank_y,
+    (hreg _ (by decide)).trans h.rank_z, (hreg _ (by decide)).trans h.order_x,
+    (hreg _ (by decide)).trans h.order_y, (hreg _ (by decide)).trans h.order_z,
+    (hreg _ (by decide)).trans h.lower_x, (hreg _ (by decide)).trans h.lower_y,
+    (hreg _ (by decide)).trans h.lower_z, (hreg _ (by decide)).trans h.rows_reg,
+    (hreg _ (by decide)).trans h.planes_reg, (hreg _ (by decide)).trans h.table_reg,
+    (hreg _ (by decide)).trans h.table_last, ?_, ?_⟩
+  · intro j hj
+    exact (hmem _ (by omega) (by unfold cubeBase planeBase; omega)).trans (h.row_values j hj)
+  · intro j hj
+    exact (hmem _ (by unfold planeBase; omega) (by unfold cubeBase; omega)).trans (h.plane_values j hj)
+
+theorem CubeZero.at_cell {k : ℕ} {s : State} (h : CubeZero k s) (hl : Layout k s)
+    {x y z : ℕ} (hx : x ≤ k) (hy : y ≤ k) (hz : z ≤ k) :
+    s.natReg (s.natReg table + cubeOffset (k + 1) x y z) = 0 := by
+  rw [hl.table_reg]
+  apply h
+  simpa [cubeLength, pow_succ, Nat.mul_assoc] using
+    cubeOffset_bound (side := k + 1) (by omega : x < k + 1) (by omega : y < k + 1)
+      (by omega : z < k + 1)
+
+private def offsetBody (baseReg strideReg : ℕ) : RamCode :=
+  blocks [store baseReg i next, op (.natAdd next next strideReg)]
+
+private def clearBody : RamCode :=
+  ops [.natStore clearAddr zero, .natAdd clearAddr clearAddr one]
+
+private structure OffsetInvariant (startState : State) (base stride m : ℕ) (s : State) : Prop where
+  next_reg : s.natReg next = m * stride
+  written : ∀ j < m, s.natReg (base + j) = j * stride
+  keep : ∀ q, q ≠ i → q ≠ addr → q ≠ next → (q < base ∨ base + m ≤ q) →
+    s.natReg q = startState.natReg q
+  real_keep : s.realReg = startState.realReg
+  result_keep : s.result = startState.result
+
+private theorem run_offsets {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {baseReg strideReg base stride : ℕ}
+    (hbase : s.natReg baseReg = base) (hstride : s.natReg strideReg = stride)
+    (hk : s.natReg kReg = k) (hone : s.natReg one = 1) (hnext : s.natReg next = 0)
+    (hbaseMem : 64 ≤ base)
+    (hbaseReg : baseReg = rows ∨ baseReg = planes)
+    (hstrideReg : strideReg = side ∨ strideReg = area) :
+    ∃ time u, RamExec k v target (up i kReg (offsetBody baseReg strideReg)) s time u ∧
+      OffsetInvariant s base stride (k + 1) u ∧ time ≤ 6 * (k + 1) + 2 := by
+  classical
+  have hbaseLow : baseReg < 64 := by rcases hbaseReg with rfl | rfl <;> decide
+  have hstrideLow : strideReg < 64 := by rcases hstrideReg with rfl | rfl <;> decide
+  have hbI : baseReg ≠ i := by rcases hbaseReg with rfl | rfl <;> decide
+  have hbA : baseReg ≠ addr := by rcases hbaseReg with rfl | rfl <;> decide
+  have hbN : baseReg ≠ next := by rcases hbaseReg with rfl | rfl <;> decide
+  have hsI : strideReg ≠ i := by rcases hstrideReg with rfl | rfl <;> decide
+  have hsA : strideReg ≠ addr := by rcases hstrideReg with rfl | rfl <;> decide
+  have hsN : strideReg ≠ next := by rcases hstrideReg with rfl | rfl <;> decide
+  have hoff (w : State) (m : ℕ) (_hm : m ≤ k) (hi : w.natReg i = m)
+      (hk' : w.natReg kReg = k) (hW : OffsetInvariant s base stride m w) :
+      ∃ n u, RamExec k v target (.seq (offsetBody baseReg strideReg) (inc i)) w n u ∧
+        u.natReg i = m + 1 ∧ u.natReg kReg = k ∧ OffsetInvariant s base stride (m + 1) u ∧
+        n + 0 ≤ 4 + 0 := by
+    have hwbase : w.natReg baseReg = base :=
+      (hW.keep _ hbI hbA hbN (.inl (hbaseLow.trans_le hbaseMem))).trans hbase
+    have hwstride : w.natReg strideReg = stride :=
+      (hW.keep _ hsI hsA hsN (.inl (hstrideLow.trans_le hbaseMem))).trans hstride
+    have hwone : w.natReg one = 1 :=
+      (hW.keep _ (by decide) (by decide) (by decide) (.inl ((show one < 64 by decide).trans_le hbaseMem))).trans hone
+    let used : List RamOp := [.natAdd addr baseReg i, .natStore addr next]
+    let w₁ := RamOp.evalList k v target w used
+    let w₂ := (RamOp.natAdd next next strideReg).eval k v target w₁
+    let u := (RamOp.natAdd i i one).eval k v target w₂
+    have hbody : RamExec k v target (.seq (offsetBody baseReg strideReg) (inc i)) w 4 u := by
+      exact .seq (.seq (RamExec.ops k v target w used)
+        (.seq (.op (.natAdd next next strideReg) w₁) (.skip w₂))) (.op (.natAdd i i one) w₂)
+    have w₁Regs :
+        w₁.natReg = Function.update (Function.update w.natReg addr (base + m)) (base + m) (m * stride) := by
+      simp [w₁, used, RamOp.evalList, RamOp.eval, hi, hwbase, hW.next_reg, addr, next]
+    have w₁read (q : ℕ) (ha : q ≠ addr) (hm : q ≠ base + m) : w₁.natReg q = w.natReg q := by
+      rw [w₁Regs, Function.update_of_ne hm, Function.update_of_ne ha]
+    have w₂Regs : w₂.natReg = Function.update w₁.natReg next ((m+1)*stride) := by
+      have hn : w₁.natReg next = m * stride := by
+        rw [w₁read _ (by decide) (by dsimp [next]; omega), hW.next_reg]
+      have hs : w₁.natReg strideReg = stride :=
+        (w₁read _ hsA (by omega)).trans hwstride
+      simp [w₂, RamOp.eval, hn, hs, Nat.add_mul]
+    have uRegs : u.natReg = Function.update w₂.natReg i (m + 1) := by
+      have w₂i : w₂.natReg i = m := by
+        rw [w₂Regs, Function.update_of_ne (show i ≠ next by decide),
+          w₁read _ (by decide) (by dsimp [i]; omega), hi]
+      have w₂one : w₂.natReg one = 1 := by
+        rw [w₂Regs, Function.update_of_ne (show one ≠ next by decide),
+          w₁read _ (by decide) (by dsimp [one]; omega), hwone]
+      simp [u, RamOp.eval, w₂i, w₂one]
+    have uRead (q : ℕ) (hi' : q ≠ i) (hn' : q ≠ next) (ha' : q ≠ addr) (hm : q ≠ base + m) :
+        u.natReg q = w.natReg q := by
+      rw [uRegs, Function.update_of_ne hi', w₂Regs, Function.update_of_ne hn', w₁read _ ha' hm]
+    refine ⟨4, u, hbody, by simp [uRegs], ?_, ?_, by omega⟩
+    · exact (uRead _ (by decide) (by decide) (by decide) (by dsimp [kReg]; omega)).trans hk'
+    · constructor
+      · rw [uRegs, Function.update_of_ne (show next ≠ i by decide), w₂Regs, Function.update_self]
+      · intro j hj
+        by_cases h : j = m
+        · subst j
+          rw [uRegs, Function.update_of_ne (show base + m ≠ i by dsimp [i]; omega),
+            w₂Regs, Function.update_of_ne (show base + m ≠ next by dsimp [next]; omega),
+            w₁Regs, Function.update_self]
+        · rw [uRead _ (by dsimp [i]; omega) (by dsimp [next]; omega)
+            (by dsimp [addr]; omega) (by omega), hW.written _ (by omega)]
+      · intro q hi' ha' hn' hout
+        rw [uRead _ hi' hn' ha' (by omega), hW.keep _ hi' ha' hn' (by omega)]
+      · exact hW.real_keep
+      · exact hW.result_keep
+  have hInit : OffsetInvariant s base stride 0 ((RamOp.natConst i 0).eval k v target s) := by
+    constructor
+    · simpa [RamOp.eval, i, next] using hnext
+    · omega
+    · intro q hi' _ _ _
+      exact Function.update_of_ne hi' _ _
+    · rfl
+    · rfl
+  obtain ⟨t, u, hRun, _, _, hInv, hCost⟩ :=
+    run_up (r := i) (bound := kReg) (unit := 4) (by decide)
+      (OffsetInvariant s base stride) (fun _ => 0) hoff hk hInit
+  exact ⟨t, u, hRun, hInv, by simpa [Nat.mul_comm] using hCost⟩
+
+private structure ClearInvariant (startState : State) (base len : ℕ) (s : State) : Prop where
+  lo : base ≤ s.natReg clearAddr
+  hi : s.natReg clearAddr ≤ base + len
+  written : ∀ q, base ≤ q → q < s.natReg clearAddr → s.natReg q = 0
+  keep : ∀ q, q ≠ clearAddr → (q < base ∨ s.natReg clearAddr ≤ q) →
+    s.natReg q = startState.natReg q
+  real_keep : s.realReg = startState.realReg
+  result_keep : s.result = startState.result
+
+private theorem run_clear {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {base len : ℕ}
+    (hbase : 64 ≤ base) (hpos : 0 < len)
+    (hstart : s.natReg clearAddr = base) (hLast : s.natReg tableLast = base + len - 1)
+    (hzero : s.natReg zero = 0) (hone : s.natReg one = 1) :
+    ∃ time u, RamExec k v target (.loop (.natLE clearAddr tableLast) clearBody) s time u ∧
+      u.natReg clearAddr = base + len ∧ ClearInvariant s base len u ∧ time ≤ 4 * len + 1 := by
+  classical
+  have hread (w : State) (hw : ClearInvariant s base len w) (q : ℕ) (hq : q < 64)
+      (hneq : q ≠ clearAddr) : w.natReg q = s.natReg q := hw.keep _ hneq (.inl (hq.trans_le hbase))
+  have hWLast (w : State) (hw : ClearInvariant s base len w) :
+      w.natReg tableLast = base + len - 1 :=
+    (hread w hw _ (by decide) (by decide)).trans hLast
+  let fuel (w : State) := (base + len - w.natReg clearAddr) * 4
+  have step (w : State) (hw : ClearInvariant s base len w)
+      (test : (RamTest.natLE clearAddr tableLast).holds w) :
+      ∃ cost u, RamExec k v target clearBody w cost u ∧ ClearInvariant s base len u ∧
+        1 + cost + 1 + fuel u ≤ fuel w := by
+    have hloc := hw.lo
+    have hlt : w.natReg clearAddr < base + len := by
+      rw [RamTest.holds, hWLast w hw] at test
+      omega
+    have hwzero : w.natReg zero = 0 := (hread w hw _ (by decide) (by decide)).trans hzero
+    have hwone : w.natReg one = 1 := (hread w hw _ (by decide) (by decide)).trans hone
+    let pos := w.natReg clearAddr
+    let u := RamOp.evalList k v target w [.natStore clearAddr zero, .natAdd clearAddr clearAddr one]
+    have hu : u.natReg = Function.update (Function.update w.natReg pos 0) clearAddr (pos + 1) := by
+      have hpA : clearAddr ≠ pos := ne_of_lt ((show clearAddr < 64 by decide).trans_le (hbase.trans hloc))
+      have hpOne : one ≠ pos := ne_of_lt ((show one < 64 by decide).trans_le (hbase.trans hloc))
+      simp [u, RamOp.evalList, RamOp.eval, pos, hwzero, hwone, hpA, hpOne]
+    have hCur : u.natReg clearAddr = pos + 1 := by simp [hu]
+    refine ⟨2, u, RamExec.ops k v target w _, ?_, ?_⟩
+    · constructor
+      · rw [hCur]; dsimp [pos]; omega
+      · rw [hCur]; dsimp [pos]; omega
+      · intro q hqlo hqhi
+        have hqA : q ≠ clearAddr := by dsimp [clearAddr]; omega
+        rw [hu, Function.update_of_ne hqA]
+        by_cases he : q = pos
+        · simp [he]
+        · rw [Function.update_of_ne he]
+          exact hw.written _ hqlo (by rw [hCur] at hqhi; dsimp [pos] at *; omega)
+      · intro q hqA hqout
+        have hqP : q ≠ pos := by rw [hCur] at hqout; dsimp [pos] at *; omega
+        rw [hu, Function.update_of_ne hqA, Function.update_of_ne hqP]
+        exact hw.keep _ hqA (by rw [hCur] at hqout; dsimp [pos] at *; omega)
+      · exact hw.real_keep
+      · exact hw.result_keep
+    · simp only [fuel, hCur, pos]
+      omega
+  have hInit : ClearInvariant s base len s := by
+    constructor
+    · rw [hstart]
+    · omega
+    · omega
+    · simp
+    · rfl
+    · rfl
+  obtain ⟨t, u, hRun, hu, hstop, hcost⟩ :=
+    RamExec.loop_of_budget (ClearInvariant s base len) fuel step s hInit
+  have hEnd : u.natReg clearAddr = base + len := by
+    rw [RamTest.holds, hWLast u hu] at hstop
+    have := hu.hi
+    omega
+  exact ⟨t, u, hRun, hEnd, hu, by simpa [fuel, hstart, Nat.mul_comm] using hcost⟩
+
+
+set_option maxHeartbeats 1200000 in
+/-- Execute the actual allocation block, including both offset tables and a
+full clear of the suffix cube, while preserving the search's entry flag. -/
+theorem allocate_spec {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hk : s.natReg kReg = k) (hz : s.natReg zero = 0) (ho : s.natReg one = 1) :
+    ∃ time u, RamExec k v target allocate s time u ∧ Layout k u ∧ CubeZero k u ∧
+      u.natReg found = s.natReg found ∧ u.realReg = s.realReg ∧ u.result = s.result ∧
+      time ≤ 4 * cubeLength k + 12 * (k + 1) + 25 := by
+  classical
+  let setup : List RamOp :=
+    [.natSub last kReg one, .natAdd side kReg one, .natConst ranksX 64,
+      .natAdd ranksY ranksX kReg, .natAdd ranksZ ranksY kReg,
+      .natAdd orderX ranksZ kReg, .natAdd orderY orderX kReg, .natAdd orderZ orderY kReg,
+      .natAdd lowerX orderZ kReg, .natAdd lowerY lowerX kReg, .natAdd lowerZ lowerY kReg,
+      .natAdd rows lowerZ kReg, .natAdd planes rows side, .natAdd table planes side,
+      .natConst next 0]
+  let s₀ := RamOp.evalList k v target s setup
+  have h₀k : s₀.natReg kReg = k := by simpa [s₀, setup, RamOp.evalList, RamOp.eval] using hk
+  have h₀one : s₀.natReg one = 1 := by simpa [s₀, setup, RamOp.evalList, RamOp.eval] using ho
+  have h₀zero : s₀.natReg zero = 0 := by simpa [s₀, setup, RamOp.evalList, RamOp.eval] using hz
+  have h₀next : s₀.natReg next = 0 := by simp [s₀, setup, RamOp.evalList, RamOp.eval]
+  have h₀side : s₀.natReg side = k + 1 := by simp [s₀, setup, RamOp.evalList, RamOp.eval, hk, ho]
+  have h₀rows : s₀.natReg rows = rowBase k := by
+    simp [s₀, setup, RamOp.evalList, RamOp.eval, hk, rowBase]
+    omega
+  have h₀planes : s₀.natReg planes = planeBase k := by
+    simp [s₀, setup, RamOp.evalList, RamOp.eval, hk, ho, planeBase, rowBase]
+    omega
+  have h₀table : s₀.natReg table = cubeBase k := by
+    simp [s₀, setup, RamOp.evalList, RamOp.eval, hk, ho, cubeBase, planeBase, rowBase]
+    omega
+  have hRowLow : 64 ≤ rowBase k := by simp [rowBase]
+  have hPlaneLow : 64 ≤ planeBase k := by unfold planeBase; omega
+  have hCubeLow : 64 ≤ cubeBase k := by unfold cubeBase; omega
+  obtain ⟨tRow, s₁, hRows, hRow, cRow⟩ :=
+    run_offsets (v := v) (target := target) h₀rows h₀side h₀k h₀one h₀next hRowLow
+      (.inl rfl) (.inl rfl)
+  have s₁low (q : ℕ) (hq : q < 22) : s₁.natReg q = s₀.natReg q :=
+    hRow.keep _ (by dsimp [i]; omega) (by dsimp [addr]; omega) (by dsimp [next]; omega) (by omega)
+  let s₁a := (RamOp.natAdd area next zero).eval k v target s₁
+  let s₂ := (RamOp.natConst next 0).eval k v target s₁a
+  have s₂low (q : ℕ) (hq : q < 22) (ha : q ≠ area) : s₂.natReg q = s₀.natReg q := by
+    simp [s₂, s₁a, RamOp.eval, Function.update_of_ne ha, s₁low _ hq,
+      Function.update_of_ne (show q ≠ next by dsimp [next]; omega)]
+  have s₂area : s₂.natReg area = (k + 1) * (k + 1) := by
+    simp [s₂, s₁a, RamOp.eval, hRow.next_reg, s₁low zero (by decide), h₀zero]
+  have s₂next : s₂.natReg next = 0 := by simp [s₂, RamOp.eval]
+  have s₂rows (j : ℕ) (hj : j ≤ k) : s₂.natReg (rowBase k + j) = j * (k + 1) := by
+    simpa [s₂, s₁a, RamOp.eval,
+      Function.update_of_ne (show rowBase k + j ≠ area by dsimp [area]; omega),
+      Function.update_of_ne (show rowBase k + j ≠ next by dsimp [next]; omega)]
+      using hRow.written j (by omega)
+  obtain ⟨tPlane, s₃, hPlanes, hPlane, cPlane⟩ := run_offsets
+    ((s₂low planes (by decide) (by decide)).trans h₀planes)
+    s₂area ((s₂low kReg (by decide) (by decide)).trans h₀k)
+    ((s₂low one (by decide) (by decide)).trans h₀one) s₂next hPlaneLow (.inr rfl) (.inr rfl)
+  have s₃low (q : ℕ) (hq : q < 22) : s₃.natReg q = s₂.natReg q :=
+    hPlane.keep _ (by dsimp [i]; omega) (by dsimp [addr]; omega) (by dsimp [next]; omega) (by omega)
+  have s₃next : s₃.natReg next = cubeLength k := by rw [hPlane.next_reg]; unfold cubeLength; ring
+  have s₃rows (j : ℕ) (hj : j ≤ k) : s₃.natReg (rowBase k + j) = j * (k + 1) := by
+    rw [hPlane.keep _ (by dsimp [i]; omega) (by dsimp [addr]; omega) (by dsimp [next]; omega)
+      (.inl (by unfold planeBase; omega))]
+    exact s₂rows j hj
+  let close : List RamOp := [.natAdd tableLast table next, .natSub tableLast tableLast one,
+    .natAdd clearAddr table zero]
+  let s₄ := RamOp.evalList k v target s₃ close
+  have s₄keep (q : ℕ) (he₁ : q ≠ tableLast) (he₂ : q ≠ clearAddr) :
+      s₄.natReg q = s₃.natReg q := by simp [s₄, close, RamOp.evalList, RamOp.eval, he₁, he₂]
+  have s₄tableLast : s₄.natReg tableLast = cubeBase k + cubeLength k - 1 := by
+    simp [s₄, close, RamOp.evalList, RamOp.eval, s₃next,
+      s₃low table (by decide), s₂low table (by decide) (by decide), h₀table,
+      s₃low one (by decide), s₂low one (by decide) (by decide), h₀one]
+  have s₄start : s₄.natReg clearAddr = cubeBase k := by
+    simp [s₄, close, RamOp.evalList, RamOp.eval,
+      s₃low table (by decide), s₂low table (by decide) (by decide), h₀table,
+      s₃low zero (by decide), s₂low zero (by decide) (by decide), h₀zero]
+  have hCubePos : 0 < cubeLength k := by unfold cubeLength; positivity
+  obtain ⟨tClear, u, hClear, huCursor, hu, cClear⟩ := run_clear hCubeLow hCubePos s₄start s₄tableLast
+    ((s₄keep zero (by decide) (by decide)).trans
+      ((s₃low zero (by decide)).trans ((s₂low zero (by decide) (by decide)).trans h₀zero)))
+    ((s₄keep one (by decide) (by decide)).trans
+      ((s₃low one (by decide)).trans ((s₂low one (by decide) (by decide)).trans h₀one)))
+  have uBefore (q : ℕ) (hq : q < cubeBase k) (hLast : q ≠ tableLast) (hClear' : q ≠ clearAddr) :
+      u.natReg q = s₃.natReg q :=
+    (hu.keep _ hClear' (.inl hq)).trans (s₄keep q hLast hClear')
+  have uLow (q : ℕ) (hq : q < 22) (ha : q ≠ area) (ht : q ≠ tableLast) :
+      u.natReg q = s₀.natReg q :=
+    (uBefore _ (by omega) ht (by dsimp [clearAddr]; omega)).trans
+      ((s₃low _ hq).trans (s₂low _ hq ha))
+  let total := 15 + (tRow + (1 + (1 + (tPlane + (3 + (tClear + 0))))))
+  have hRun : RamExec k v target allocate s total u := by
+    exact .seq (RamExec.ops k v target s setup)
+      (.seq hRows (.seq (.op (.natAdd area next zero) s₁)
+        (.seq (.op (.natConst next 0) s₁a) (.seq hPlanes
+          (.seq (RamExec.ops k v target s₃ close) (.seq hClear (.skip u)))))))
+  have hLayout : Layout k u := by
+    constructor
+    · exact (uLow kReg (by decide) (by decide) (by decide)).trans h₀k
+    · exact (uLow zero (by decide) (by decide) (by decide)).trans h₀zero
+    · exact (uLow one (by decide) (by decide) (by decide)).trans h₀one
+    · rw [uLow last (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk, ho]
+    · exact (uLow side (by decide) (by decide) (by decide)).trans h₀side
+    · exact (uBefore area (by dsimp [area]; omega) (by decide) (by decide)).trans
+        ((s₃low area (by decide)).trans s₂area)
+    · rw [uLow ranksX (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval]
+    · rw [uLow ranksY (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]
+    · rw [uLow ranksZ (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · rw [uLow orderX (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · rw [uLow orderY (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · rw [uLow orderZ (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · rw [uLow lowerX (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · rw [uLow lowerY (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · rw [uLow lowerZ (by decide) (by decide) (by decide)]
+      simp [s₀, setup, RamOp.evalList, RamOp.eval, hk]; omega
+    · exact (uLow rows (by decide) (by decide) (by decide)).trans h₀rows
+    · exact (uLow planes (by decide) (by decide) (by decide)).trans h₀planes
+    · exact (uLow table (by decide) (by decide) (by decide)).trans h₀table
+    · exact (hu.keep _ (by decide) (.inl (by dsimp [tableLast]; omega))).trans s₄tableLast
+    · intro j hj
+      rw [uBefore _ (by unfold cubeBase planeBase; omega)
+        (by dsimp [tableLast]; omega) (by dsimp [clearAddr]; omega)]
+      exact s₃rows j hj
+    · intro j hj
+      rw [uBefore _ (by unfold cubeBase; omega)
+        (by dsimp [tableLast]; omega) (by dsimp [clearAddr]; omega)]
+      exact hPlane.written j (by omega)
+  refine ⟨total, u, hRun, hLayout, ?_, ?_, ?_, ?_, ?_⟩
+  · intro j hj
+    exact hu.written _ (Nat.le_add_right _ _) (by rw [huCursor]; omega)
+  · rw [uLow found (by decide) (by decide) (by decide)]
+    simp [s₀, setup, RamOp.evalList, RamOp.eval]
+  · calc
+      u.realReg = s₄.realReg := hu.real_keep
+      _ = s₃.realReg := rfl
+      _ = s₂.realReg := hPlane.real_keep
+      _ = s₁.realReg := rfl
+      _ = s₀.realReg := hRow.real_keep
+      _ = s.realReg := rfl
+  · calc
+      u.result = s₄.result := hu.result_keep
+      _ = s₃.result := rfl
+      _ = s₂.result := hPlane.result_keep
+      _ = s₁.result := rfl
+      _ = s₀.result := hRow.result_keep
+      _ = s.result := rfl
+  · dsimp [total]; omega
+
+/-- The allocation execution certificate also gives an exact trace of the
+compiled instructions wherever the allocation block appears in a program. -/
+theorem allocate_instruction_trace {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    {prog : List Instruction} {pc : ℕ}
+    (hblock : RamCode.BlockAt prog pc (allocate.compile pc))
+    (hk : s.natReg kReg = k) (hz : s.natReg zero = 0) (ho : s.natReg one = 1) :
+    ∃ time u, ((step prog k v target)^[time]) (s.atPC pc) = u.atPC (pc + allocate.size) ∧
+      Layout k u ∧ CubeZero k u ∧ time ≤ 4 * cubeLength k + 12 * (k + 1) + 25 := by
+  obtain ⟨time, u, hRun, hLayout, hCube, _, _, _, hCost⟩ := allocate_spec (v := v) (target := target) hk hz ho
+  exact ⟨time, u, hRun.run hblock, hLayout, hCube, hCost⟩
+
+
+end OMA.S_mo_198895.VectorAllocation
+
+namespace OMA.S_mo_198895.VectorFive
+
+open VectorSearch
+open VectorAllocation
+
+private def markLower : RamCode :=
+  .branch (.realLE compareCoord coord)
+    (.branch (.realLE coord compareCoord)
+      (.branch (.natLE i j) .skip (inc rankCount))
+      (inc rankCount))
+    .skip
+
+private def comparePoint (axis : Fin 3) : RamCode :=
+  blocks [op (.readPoint compareCoord j axis), markLower]
+
+private theorem mark_lower {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {axis : Fin 3} {p q : ℕ}
+    (hi : s.natReg i = p) (hj : s.natReg j = q) (hOne : s.natReg one = 1)
+    (hx : s.realReg coord = v p axis) (hy : s.realReg compareCoord = v q axis) :
+    open Classical in
+    ∃ t u, RamExec k v target markLower s t u ∧ t ≤ 6 ∧
+      u.realReg = s.realReg ∧
+      u.natReg = Function.update s.natReg rankCount
+        (s.natReg rankCount + if LowerEntry v axis q p then 1 else 0) := by
+  classical
+  let u := (RamOp.natAdd rankCount rankCount one).eval k v target s
+  have hu : RamExec k v target (inc rankCount) s 1 u := .op _ _
+  have heval : u.natReg = Function.update s.natReg rankCount (s.natReg rankCount + 1) := by
+    simp [u, RamOp.eval, hOne]
+  by_cases hqp : v q axis ≤ v p axis
+  · have hyes : (RamTest.realLE compareCoord coord).holds s := by
+      simpa [RamTest.holds, hx, hy] using hqp
+    by_cases hpq : v p axis ≤ v q axis
+    · have hyes' : (RamTest.realLE coord compareCoord).holds s := by
+        simpa [RamTest.holds, hx, hy] using hpq
+      have he : v q axis = v p axis := le_antisymm hqp hpq
+      by_cases hpq' : p ≤ q
+      · have hi' : (RamTest.natLE i j).holds s := by
+          simpa [RamTest.holds, hi, hj] using hpq'
+        have hn : ¬ LowerEntry v axis q p := by
+          simp [LowerEntry, he, Nat.not_lt.mpr hpq']
+        refine ⟨6, s, .yes hyes (.yes hyes' (.yes hi' (.skip s))), by decide, rfl, ?_⟩
+        simp [hn]
+      · have hi' : ¬ (RamTest.natLE i j).holds s := by
+          simpa [RamTest.holds, hi, hj] using hpq'
+        have hl : LowerEntry v axis q p := Or.inr ⟨he, Nat.lt_of_not_ge hpq'⟩
+        refine ⟨6, u, .yes hyes (.yes hyes' (.no hi' hu)), by decide, rfl, ?_⟩
+        simpa [hl] using heval
+    · have hno' : ¬ (RamTest.realLE coord compareCoord).holds s := by
+        simpa [RamTest.holds, hx, hy] using hpq
+      have hl : LowerEntry v axis q p := Or.inl (lt_of_not_ge hpq)
+      refine ⟨4, u, .yes hyes (.no hno' hu), by decide, rfl, ?_⟩
+      simpa [hl] using heval
+  · have hno : ¬ (RamTest.realLE compareCoord coord).holds s := by
+      simpa [RamTest.holds, hx, hy] using hqp
+    have hn : ¬ LowerEntry v axis q p := by
+      rintro (h | ⟨h, _⟩)
+      · exact hqp h.le
+      · exact hqp h.le
+    refine ⟨1, s, .no hno (.skip s), by decide, rfl, ?_⟩
+    simp [hn]
+
+private theorem run_compare {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {axis : Fin 3} {p q : ℕ}
+    (hi : s.natReg i = p) (hj : s.natReg j = q) (hq : q < k)
+    (hOne : s.natReg one = 1) (hx : s.realReg coord = v p axis)
+    (hc : s.natReg rankCount = rankAt q v axis p) :
+    ∃ t u, RamExec k v target (.seq (comparePoint axis) (inc j)) s t u ∧ t ≤ 8 ∧
+      u.realReg coord = v p axis ∧ u.natReg j = q + 1 ∧
+      u.natReg rankCount = rankAt (q + 1) v axis p ∧
+      (∀ r, r ≠ j → r ≠ rankCount → u.natReg r = s.natReg r) := by
+  classical
+  let s₀ := (RamOp.readPoint compareCoord j axis).eval k v target s
+  have s₀nat : s₀.natReg = s.natReg := rfl
+  have s₀x : s₀.realReg coord = v p axis := by simp [s₀, RamOp.eval, hx]
+  have s₀y : s₀.realReg compareCoord = v q axis := by simp [s₀, RamOp.eval, hj, hq]
+  obtain ⟨t, w, hw, ht, hwr, hwn⟩ :=
+    mark_lower (s := s₀) hi hj hOne s₀x s₀y (k := k) (target := target)
+  let u := (RamOp.natAdd j j one).eval k v target w
+  have hu : RamExec k v target (inc j) w 1 u := .op _ _
+  have hc' : w.natReg rankCount = rankAt (q + 1) v axis p := by
+    rw [hwn, Function.update_self, s₀nat, hc, rankAt_succ]
+  have hj' : w.natReg j = q := by simp [hwn, s₀nat, hj]
+  have hOne' : w.natReg one = 1 := by simp [hwn, s₀nat, hOne]
+  refine ⟨1 + (t + 0) + 1, u, .seq (.seq (.op _ _) (.seq hw (.skip w))) hu,
+    by omega, ?_, ?_, ?_, ?_⟩
+  · simpa [u, RamOp.eval, hwr] using s₀x
+  · simp [u, RamOp.eval, hj', hOne']
+  · simp [u, RamOp.eval, hc']
+  · intro r hrj hrc
+    simp [u, RamOp.eval, hrj, hrc, hwn, s₀nat]
+
+private theorem count_lower {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {axis : Fin 3} {p : ℕ}
+    (hk : 0 < k) (hi : s.natReg i = p) (hlast : s.natReg last = k - 1)
+    (hOne : s.natReg one = 1) (hx : s.realReg coord = v p axis)
+    (hc : s.natReg rankCount = 0) :
+    ∃ t u, RamExec k v target (up j last (comparePoint axis)) s t u ∧ t ≤ k * 10 + 2 ∧
+      u.natReg rankCount = rankAt k v axis p ∧
+      (∀ r, r ≠ j → r ≠ rankCount → u.natReg r = s.natReg r) := by
+  let inv (q : ℕ) (u : State) :=
+    u.realReg coord = v p axis ∧ u.natReg rankCount = rankAt q v axis p ∧
+      (∀ r, r ≠ j → r ≠ rankCount → u.natReg r = s.natReg r)
+  have step (u : State) (q : ℕ) (hq : q ≤ k - 1) (hJ : u.natReg j = q)
+      (hLast : u.natReg last = k - 1) (hI : inv q u) :
+      ∃ cost w, RamExec k v target (.seq (comparePoint axis) (inc j)) u cost w ∧
+        w.natReg j = q + 1 ∧ w.natReg last = k - 1 ∧ inv (q + 1) w ∧
+        cost + (0 : ℕ) ≤ 8 + 0 := by
+    have hi' : u.natReg i = p := (hI.2.2 i (by decide) (by decide)).trans hi
+    have hOne' : u.natReg one = 1 := (hI.2.2 one (by decide) (by decide)).trans hOne
+    obtain ⟨t, w, hw, ht, hX, hj', hrc, hFrame⟩ :=
+      run_compare (k := k) hi' hJ (by omega) hOne' hI.1 hI.2.1 (target := target)
+    refine ⟨t, w, hw, hj', (hFrame last (by decide) (by decide)).trans hLast,
+      ⟨hX, hrc, fun r h₁ h₂ => (hFrame r h₁ h₂).trans (hI.2.2 r h₁ h₂)⟩, by omega⟩
+  have init : inv 0 ((RamOp.natConst j 0).eval k v target s) := by
+    refine ⟨hx, ?_, ?_⟩
+    · simp [RamOp.eval, hc, rankAt_zero]
+    · intro r h₁ _
+      simp [RamOp.eval, h₁]
+  obtain ⟨t, w, hw, _, _, hI, ht⟩ := run_up (by decide) inv (fun _ => 0) step hlast init
+  have he : k - 1 + 1 = k := by omega
+  exact ⟨t, w, hw, by simpa [he] using ht, by simpa [he] using hI.2⟩
+
+def RankWrites (k rBase oBase r : ℕ) : Prop :=
+  r = i ∨ r = j ∨ r = rankCount ∨ r = addr ∨
+    (rBase ≤ r ∧ r < rBase + k) ∨ (oBase ≤ r ∧ r < oBase + k)
+
+private def prepareRank (axis : Fin 3) : List RamOp :=
+  [.readPoint coord i axis, .natConst rankCount 0]
+
+private theorem commit_rank {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {rankBase orderBase rBase oBase p rc : ℕ}
+    (hr : s.natReg rankBase = rBase) (ho : s.natReg orderBase = oBase)
+    (hoReg : orderBase < i) (hrBase : 64 ≤ rBase)
+    (hi : s.natReg i = p) (hc : s.natReg rankCount = rc) :
+    ∃ u, RamExec k v target (blocks [store rankBase i rankCount, store orderBase rankCount i])
+      s 4 u ∧ (∀ q, q ≠ addr →
+      u.natReg q = Function.update (Function.update s.natReg (rBase + p) rc) (oBase + rc) p q) := by
+  classical
+  let first : List RamOp := [.natAdd addr rankBase i, .natStore addr rankCount]
+  let lastOps : List RamOp := [.natAdd addr orderBase rankCount, .natStore addr i]
+  let w := RamOp.evalList k v target s first
+  let u := RamOp.evalList k v target w lastOps
+  have hw (q : ℕ) (hq : q ≠ addr) :
+      w.natReg q = Function.update s.natReg (rBase + p) rc q := by
+    by_cases he : q = rBase + p
+    · simp [w, first, RamOp.evalList, RamOp.eval, hr, hi, hc, he]
+    · simp [w, first, RamOp.evalList, RamOp.eval, hr, hi, hc, he, hq]
+  have hw₁ : w.natReg orderBase = oBase := by
+    have h₁ : orderBase ≠ addr := by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega
+    have h₂ : orderBase ≠ rBase + p := by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega
+    rw [hw orderBase h₁, Function.update_of_ne h₂, ho]
+  have hw₂ : w.natReg i = p := by
+    have h₁ : i ≠ rBase + p := by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega
+    simpa [h₁, hi] using hw i (by decide)
+  have hw₃ : w.natReg rankCount = rc := by
+    have h₁ : rankCount ≠ rBase + p := by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega
+    simpa [h₁, hc] using hw rankCount (by decide)
+  refine ⟨u, .seq (RamExec.ops k v target s first)
+    (.seq (RamExec.ops k v target w lastOps) (.skip u)), ?_⟩
+  intro q hq
+  by_cases he : q = oBase + rc
+  · simp [u, lastOps, RamOp.evalList, RamOp.eval, hw₁, hw₂, hw₃, he]
+  · simp [u, lastOps, RamOp.evalList, RamOp.eval, hw₁, hw₂, hw₃, he, hq, hw q hq]
+
+theorem run_rankAxis {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {axis : Fin 3} {rankBase orderBase rBase oBase : ℕ}
+    (hk : 0 < k) (hLast : s.natReg last = k - 1) (hOne : s.natReg one = 1)
+    (hRankReg : rankBase < i) (hOrderReg : orderBase < i)
+    (hRankBase : 64 ≤ rBase) (hSeparated : rBase + k ≤ oBase)
+    (hRank : s.natReg rankBase = rBase) (hOrder : s.natReg orderBase = oBase) :
+    ∃ t u, RamExec k v target (rankAxis axis rankBase orderBase) s t u ∧
+      t ≤ k * (k * 10 + 11) + 2 ∧
+      (∀ p, p < k → u.natReg (rBase + p) = rankAt k v axis p ∧
+        u.natReg (oBase + rankAt k v axis p) = p) ∧
+      (∀ r, ¬ RankWrites k rBase oBase r → u.natReg r = s.natReg r) := by
+  classical
+  let body := blocks [ops (prepareRank axis), up j last (comparePoint axis),
+    store rankBase i rankCount, store orderBase rankCount i]
+  let inv (p : ℕ) (u : State) :=
+    (∀ n, n < p → u.natReg (rBase + n) = rankAt k v axis n ∧
+      u.natReg (oBase + rankAt k v axis n) = n) ∧
+    (∀ r, ¬ RankWrites k rBase oBase r → u.natReg r = s.natReg r)
+  have hOrderBase : 64 ≤ oBase := by omega
+  have step (u : State) (p : ℕ) (hp : p ≤ k - 1) (hi : u.natReg i = p)
+      (hL : u.natReg last = k - 1) (hI : inv p u) :
+      ∃ cost w, RamExec k v target (.seq body (inc i)) u cost w ∧
+        w.natReg i = p + 1 ∧ w.natReg last = k - 1 ∧ inv (p + 1) w ∧
+        cost + (0 : ℕ) ≤ k * 10 + 9 + 0 := by
+    have hp' : p < k := by omega
+    have hConst (r : ℕ) (hr : r < i) : u.natReg r = s.natReg r := by
+      apply hI.2
+      simp only [RankWrites]
+      simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *
+      omega
+    let w₀ := RamOp.evalList k v target u (prepareRank axis)
+    have h₀ (r : ℕ) (hr : r ≠ rankCount) : w₀.natReg r = u.natReg r := by
+      simp [w₀, prepareRank, RamOp.evalList, RamOp.eval, hr]
+    have h₀i : w₀.natReg i = p := (h₀ i (by decide)).trans hi
+    have h₀last : w₀.natReg last = k - 1 := (h₀ last (by decide)).trans hL
+    have h₀one : w₀.natReg one = 1 :=
+      (h₀ one (by decide)).trans ((hConst one (by decide)).trans hOne)
+    have h₀x : w₀.realReg coord = v p axis := by
+      simp [w₀, prepareRank, RamOp.evalList, RamOp.eval, hi, hp']
+    have h₀c : w₀.natReg rankCount = 0 := by
+      simp [w₀, prepareRank, RamOp.evalList, RamOp.eval]
+    obtain ⟨t, w₁, hw₁, ht, h₁c, h₁⟩ := count_lower (target := target) hk h₀i h₀last h₀one h₀x h₀c
+    have hU (r : ℕ) (hj : r ≠ j) (hc : r ≠ rankCount) : w₁.natReg r = u.natReg r :=
+      (h₁ r hj hc).trans (h₀ r hc)
+    have h₁rank : w₁.natReg rankBase = rBase := by
+      exact (hU rankBase (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+        (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)).trans ((hConst rankBase hRankReg).trans hRank)
+    have h₁order : w₁.natReg orderBase = oBase := by
+      exact (hU orderBase (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+        (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)).trans ((hConst orderBase hOrderReg).trans hOrder)
+    have h₁i : w₁.natReg i = p := (hU i (by decide) (by decide)).trans hi
+    obtain ⟨w₂, hw₂, h₂⟩ := commit_rank (k := k) (v := v) (target := target)
+      h₁rank h₁order hOrderReg hRankBase h₁i h₁c
+    let w := (RamOp.natAdd i i one).eval k v target w₂
+    have hLow (r : ℕ) (hr : r ≤ i) : w₂.natReg r = w₁.natReg r := by
+      have hr₁ : r ≠ rBase + p := by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega
+      have hr₂ : r ≠ oBase + rankAt k v axis p := by
+        simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *
+        omega
+      simpa [hr₁, hr₂] using h₂ r (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+    have hFinal (r : ℕ) (hr : r ≠ i) (ha : r ≠ addr) :
+        w.natReg r = Function.update (Function.update w₁.natReg (rBase + p)
+          (rankAt k v axis p)) (oBase + rankAt k v axis p) p r := by
+      simpa [w, RamOp.eval, hr] using h₂ r ha
+    refine ⟨(2 + (t + 4)) + 1, w,
+      .seq (.seq (RamExec.ops k v target u (prepareRank axis)) (.seq hw₁ hw₂)) (.op _ _),
+      ?_, ?_, ?_, by omega⟩
+    · have h₂i := (hLow i (by decide)).trans h₁i
+      have h₂one := (hLow one (by decide)).trans ((hU one (by decide) (by decide)).trans
+        ((hConst one (by decide)).trans hOne))
+      simp [w, RamOp.eval, h₂i, h₂one]
+    · simpa [w, RamOp.eval] using (hLow last (by decide)).trans
+        ((hU last (by decide) (by decide)).trans hL)
+    · constructor
+      · intro n hn
+        have hn' : n < k := by omega
+        have hrcp : rankAt k v axis p < k := rankAt_bound hp'
+        have hrcn : rankAt k v axis n < k := rankAt_bound hn'
+        have hX := hFinal (rBase + n) (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+          (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+        have hY := hFinal (oBase + rankAt k v axis n) (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+          (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+        have hxy : rBase + n ≠ oBase + rankAt k v axis p := by omega
+        have hyx : oBase + rankAt k v axis n ≠ rBase + p := by omega
+        by_cases he : n = p
+        · subst n
+          exact ⟨by simpa [hxy] using hX, by simpa using hY⟩
+        · have hprev := hI.1 n (by omega)
+          have hxn : rBase + n ≠ rBase + p := by omega
+          have hyn : oBase + rankAt k v axis n ≠ oBase + rankAt k v axis p := by
+            intro h
+            apply he
+            exact rankAt_injective (v := v) (axis := axis) hn' hp' (by omega)
+          have hxold := hU (rBase + n) (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+            (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+          have hyold := hU (oBase + rankAt k v axis n) (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+            (by simp only [VectorFive.i, VectorFive.j, rankCount, addr, last, one] at *; omega)
+          rw [Function.update_of_ne hxy, Function.update_of_ne hxn, hxold] at hX
+          rw [Function.update_of_ne hyn, Function.update_of_ne hyx, hyold] at hY
+          exact ⟨hX.trans hprev.1, hY.trans hprev.2⟩
+      · intro r hr
+        have hri : r ≠ i := by intro h; exact hr (Or.inl h)
+        have hrj : r ≠ j := by intro h; exact hr (Or.inr (Or.inl h))
+        have hrc : r ≠ rankCount := by intro h; exact hr (Or.inr (Or.inr (Or.inl h)))
+        have hra : r ≠ addr := by intro h; exact hr (Or.inr (Or.inr (Or.inr (Or.inl h))))
+        have hrx : r ≠ rBase + p := by
+          intro h
+          apply hr
+          simp only [RankWrites]
+          omega
+        have hry : r ≠ oBase + rankAt k v axis p := by
+          have := rankAt_bound (v := v) (axis := axis) hp'
+          intro h
+          apply hr
+          simp only [RankWrites]
+          omega
+        have hEq : w.natReg r = w₁.natReg r := by simpa [hrx, hry] using hFinal r hri hra
+        exact hEq.trans ((hU r hrj hrc).trans (hI.2 r hr))
+  have init : inv 0 ((RamOp.natConst i 0).eval k v target s) := by
+    refine ⟨by simp, ?_⟩
+    intro r hr
+    have hri : r ≠ i := by intro h; exact hr (Or.inl h)
+    simp [RamOp.eval, hri]
+  obtain ⟨t, u, hu, _, _, hI, ht⟩ := run_up (by decide) inv (fun _ => 0) step hLast init
+  have he : k - 1 + 1 = k := by omega
+  exact ⟨t, u, hu, by simpa [he, Nat.add_assoc] using ht, by simpa [he] using hI⟩
+
+/-- Address registers for the three rank arrays. -/
+def rankRegister (axis : Fin 3) : ℕ := ranksX + axis.val
+
+private def orderRegister (axis : Fin 3) : ℕ := orderX + axis.val
+
+def rankMemory (k : ℕ) (axis : Fin 3) : ℕ := 64 + axis.val * k
+
+def orderMemory (k : ℕ) (axis : Fin 3) : ℕ := 64 + (3 + axis.val) * k
+
+def Ranked (k : ℕ) (v : ℕ → Vector) (s : State) : Prop :=
+  ∀ axis p, p < k → s.natReg (rankMemory k axis + p) = rankAt k v axis p ∧
+    s.natReg (orderMemory k axis + rankAt k v axis p) = p
+
+def SeedScratch (q : ℕ) : Prop :=
+  q = i ∨ q = x ∨ q = y ∨ q = z ∨ q = addr ∨ q = code ∨
+    q = planeOffset ∨ q = rowOffset ∨ q = offset
+
+private def seedBody : RamCode := blocks [
+  load x ranksX i, load y ranksY i, load z ranksZ i,
+  op (.natAdd code i one), storeCell x y z code]
+
+private theorem load_regs {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s : State} {dst b idx p data : ℕ} (hp : s.natReg b + s.natReg idx = p)
+    (ha : p ≠ addr) (hd : s.natReg p = data) :
+    (RamOp.evalList k v target s [.natAdd addr b idx, .natLoad dst addr]).natReg =
+      Function.update (Function.update s.natReg addr p) dst data := by
+  simp [RamOp.evalList, RamOp.eval, hp, ha, hd]
+
+set_option maxHeartbeats 1000000 in
+private theorem eval_seed {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    {p rb₁ rb₂ rb₃ rowBase planeBase cubeBase rx ry rz rowVal planeVal : ℕ}
+    (hi : s.natReg i = p) (hOne : s.natReg one = 1)
+    (hrx : s.natReg ranksX = rb₁) (hry : s.natReg ranksY = rb₂) (hrz : s.natReg ranksZ = rb₃)
+    (h₁ : 64 ≤ rb₁) (h₂ : 64 ≤ rb₂) (h₃ : 64 ≤ rb₃)
+    (hx : s.natReg (rb₁ + p) = rx) (hy : s.natReg (rb₂ + p) = ry)
+    (hz : s.natReg (rb₃ + p) = rz)
+    (hRow : s.natReg rows = rowBase) (hPlane : s.natReg planes = planeBase)
+    (hCube : s.natReg table = cubeBase)
+    (h₄ : 64 ≤ rowBase) (h₅ : 64 ≤ planeBase) (h₆ : 64 ≤ cubeBase)
+    (hRv : s.natReg (rowBase + ry) = rowVal) (hPv : s.natReg (planeBase + rx) = planeVal) :
+    ∃ u, RamExec k v target (.seq seedBody (inc i)) s 16 u ∧
+      u.natReg i = p + 1 ∧
+      (∀ q, ¬ SeedScratch q → u.natReg q =
+        Function.update s.natReg (cubeBase + (planeVal + rowVal + rz)) (p + 1) q) := by
+  let lx : List RamOp := [.natAdd addr ranksX i, .natLoad x addr]
+  let ly : List RamOp := [.natAdd addr ranksY i, .natLoad y addr]
+  let lz : List RamOp := [.natAdd addr ranksZ i, .natLoad z addr]
+  let lp : List RamOp := [.natAdd addr planes x, .natLoad planeOffset addr]
+  let lr : List RamOp := [.natAdd addr rows y, .natLoad rowOffset addr]
+  let la : List RamOp := [.natAdd offset planeOffset rowOffset, .natAdd offset offset z,
+    .natAdd addr table offset]
+  let w₁ := RamOp.evalList k v target s lx
+  let w₂ := RamOp.evalList k v target w₁ ly
+  let w₃ := RamOp.evalList k v target w₂ lz
+  let w₄ := (RamOp.natAdd code i one).eval k v target w₃
+  let w₅ := RamOp.evalList k v target w₄ lp
+  let w₆ := RamOp.evalList k v target w₅ lr
+  let w₇ := RamOp.evalList k v target w₆ la
+  let w₈ := (RamOp.natStore addr code).eval k v target w₇
+  let u := (RamOp.natAdd i i one).eval k v target w₈
+  have r₁ : w₁.natReg = Function.update (Function.update s.natReg addr (rb₁ + p)) x rx := by
+    exact load_regs (by rw [hrx, hi]) (by dsimp [addr]; omega) hx
+  have r₂ : w₂.natReg = Function.update (Function.update w₁.natReg addr (rb₂ + p)) y ry := by
+    apply load_regs (by simp [r₁, hry, hi]) (by dsimp [addr]; omega)
+    have hx' : rb₂ + p ≠ x := by dsimp [x]; omega
+    have ha' : rb₂ + p ≠ addr := by dsimp [addr]; omega
+    simp [r₁, hx', ha', hy]
+  have r₃ : w₃.natReg = Function.update (Function.update w₂.natReg addr (rb₃ + p)) z rz := by
+    apply load_regs (by simp [r₂, r₁, hrz, hi]) (by dsimp [addr]; omega)
+    have hx' : rb₃ + p ≠ x := by dsimp [x]; omega
+    have hy' : rb₃ + p ≠ y := by dsimp [y]; omega
+    have ha' : rb₃ + p ≠ addr := by dsimp [addr]; omega
+    simp [r₂, r₁, hx', hy', ha', hz]
+  have r₄ : w₄.natReg = Function.update w₃.natReg code (p + 1) := by
+    simp [w₄, RamOp.eval, r₃, r₂, r₁, hi, hOne]
+  have r₅ : w₅.natReg = Function.update (Function.update w₄.natReg addr (planeBase + rx))
+      planeOffset planeVal := by
+    apply load_regs (by simp [r₄, r₃, r₂, r₁, hPlane]) (by dsimp [addr]; omega)
+    have hx' : planeBase + rx ≠ x := by dsimp [x]; omega
+    have hy' : planeBase + rx ≠ y := by dsimp [y]; omega
+    have hz' : planeBase + rx ≠ z := by dsimp [z]; omega
+    have hc' : planeBase + rx ≠ code := by dsimp [code]; omega
+    have ha' : planeBase + rx ≠ addr := by dsimp [addr]; omega
+    simp [r₄, r₃, r₂, r₁, hx', hy', hz', hc', ha', hPv]
+  have r₆ : w₆.natReg = Function.update (Function.update w₅.natReg addr (rowBase + ry))
+      rowOffset rowVal := by
+    apply load_regs (by simp [r₅, r₄, r₃, r₂, r₁, hRow]) (by dsimp [addr]; omega)
+    have hx' : rowBase + ry ≠ x := by dsimp [x]; omega
+    have hy' : rowBase + ry ≠ y := by dsimp [y]; omega
+    have hz' : rowBase + ry ≠ z := by dsimp [z]; omega
+    have hc' : rowBase + ry ≠ code := by dsimp [code]; omega
+    have ha' : rowBase + ry ≠ addr := by dsimp [addr]; omega
+    have hp' : rowBase + ry ≠ planeOffset := by dsimp [planeOffset]; omega
+    simp [r₅, r₄, r₃, r₂, r₁, hx', hy', hz', hc', ha', hp', hRv]
+  let writeAt := cubeBase + (planeVal + rowVal + rz)
+  have r₇ : w₇.natReg = Function.update (Function.update (Function.update w₆.natReg offset
+      (planeVal + rowVal)) offset (planeVal + rowVal + rz)) addr writeAt := by
+    simp [w₇, la, RamOp.evalList, RamOp.eval, r₆, r₅, r₄, r₃, r₂, r₁, hCube, writeAt]
+  have r₈ : w₈.natReg = Function.update w₇.natReg writeAt (p + 1) := by
+    simp [w₈, RamOp.eval, r₇, r₆, r₅, r₄, r₃, r₂, r₁]
+  have hi' : i ≠ writeAt := by dsimp [writeAt, i]; omega
+  have ho' : one ≠ writeAt := by dsimp [writeAt, one]; omega
+  have ru : u.natReg = Function.update w₈.natReg i (p + 1) := by
+    simp [u, RamOp.eval, r₈, r₇, r₆, r₅, r₄, r₃, r₂, r₁, hi', ho', hi, hOne]
+  have hAddr : RamExec k v target (cellAddr x y z) w₄ 7 w₇ := by
+    exact .seq (RamExec.ops k v target w₄ lp) (.seq (RamExec.ops k v target w₅ lr)
+      (.seq (RamExec.ops k v target w₆ la) (.skip w₇)))
+  have hStore : RamExec k v target (storeCell x y z code) w₄ 8 w₈ := by
+    exact .seq hAddr (.op (.natStore addr code) w₇)
+  have hBody : RamExec k v target seedBody s 15 w₈ := by
+    exact .seq (RamExec.ops k v target s lx) (.seq (RamExec.ops k v target w₁ ly)
+      (.seq (RamExec.ops k v target w₂ lz) (.seq (.op (.natAdd code i one) w₃)
+        (.seq hStore (.skip w₈)))))
+  refine ⟨u, .seq hBody (.op (.natAdd i i one) w₈), by simp [ru], ?_⟩
+  intro q hq
+  simp only [SeedScratch, not_or] at hq
+  obtain ⟨hi'', hx', hy', hz', ha', hc', hp', hr', hf'⟩ := hq
+  by_cases hw : q = writeAt
+  · rw [ru, Function.update_of_ne hi'', r₈, hw, Function.update_self]
+    simp only [writeAt, Function.update_self]
+  · have hw' : q ≠ cubeBase + (planeVal + rowVal + rz) := hw
+    simp [ru, r₈, r₇, r₆, r₅, r₄, r₃, r₂, r₁, hi'', hx', hy', hz', ha', hc', hp', hr', hf', hw, hw']
+
+private theorem seedScratch_low {q : ℕ} (h : SeedScratch q) : q < 64 := by
+  simp only [SeedScratch] at h
+  rcases h with h | h | h | h | h | h | h | h | h <;> subst q <;> decide
+
+private theorem cube_base_low (k : ℕ) : 64 ≤ cubeBase k := by
+  dsimp [cubeBase, planeBase, rowBase]
+  omega
+
+private theorem seed_address_eq {k x₁ y₁ z₁ x₂ y₂ z₂ : ℕ}
+    (hy₁ : y₁ ≤ k) (hy₂ : y₂ ≤ k) (hz₁ : z₁ ≤ k) (hz₂ : z₂ ≤ k)
+    (h : cubeBase k + cubeOffset (k + 1) x₁ y₁ z₁ =
+      cubeBase k + cubeOffset (k + 1) x₂ y₂ z₂) : x₁ = x₂ ∧ y₁ = y₂ ∧ z₁ = z₂ :=
+  cubeOffset_inj (side := k + 1) (by omega) (by omega) (by omega) (by omega) (by omega)
+
+theorem run_seedCells {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hk : 0 < k) (layout : Layout k s) (hRank : Ranked k v s) (hZero : CubeZero k s) :
+    ∃ t u, RamExec k v target seedCells s t u ∧ t ≤ k * 18 + 2 ∧
+      (∀ rx ry rz, rx ≤ k → ry ≤ k → rz ≤ k →
+        BestFor (AtCell k (rankAt k v) rx ry rz)
+          (u.natReg (cubeBase k + cubeOffset (k + 1) rx ry rz))) ∧
+      (∀ q, ¬ SeedScratch q → q < cubeBase k → u.natReg q = s.natReg q) := by
+  let home (rx ry rz : ℕ) := cubeBase k + cubeOffset (k + 1) rx ry rz
+  let inv (p : ℕ) (u : State) :=
+    (∀ rx ry rz, rx ≤ k → ry ≤ k → rz ≤ k →
+      BestFor (fun m => m < p ∧ AtCell k (rankAt k v) rx ry rz m) (u.natReg (home rx ry rz))) ∧
+    (∀ q, ¬ SeedScratch q → q < cubeBase k → u.natReg q = s.natReg q)
+  have hCubeLow := cube_base_low k
+  have hRowLow : 64 ≤ rowBase k := by simp [rowBase]
+  have hPlaneLow : 64 ≤ planeBase k := by dsimp [planeBase, rowBase]; omega
+  have step (u : State) (p : ℕ) (hp : p ≤ k - 1) (hi : u.natReg i = p)
+      (hLast : u.natReg last = k - 1) (hI : inv p u) :
+      ∃ cost w, RamExec k v target (.seq seedBody (inc i)) u cost w ∧
+        w.natReg i = p + 1 ∧ w.natReg last = k - 1 ∧ inv (p + 1) w ∧
+        cost + (0 : ℕ) ≤ 16 + 0 := by
+    have hp' : p < k := by omega
+    have hRead (q : ℕ) (h₁ : ¬ SeedScratch q) (h₂ : q < 64) : u.natReg q = s.natReg q :=
+      hI.2 q h₁ (h₂.trans_le hCubeLow)
+    have hOne : u.natReg one = 1 :=
+      (hRead one (by simp [SeedScratch]) (by decide)).trans layout.one_reg
+    have hRx : u.natReg ranksX = 64 :=
+      (hRead ranksX (by simp [SeedScratch]) (by decide)).trans layout.rank_x
+    have hRy : u.natReg ranksY = 64 + k :=
+      (hRead ranksY (by simp [SeedScratch]) (by decide)).trans layout.rank_y
+    have hRz : u.natReg ranksZ = 64 + 2 * k :=
+      (hRead ranksZ (by simp [SeedScratch]) (by decide)).trans layout.rank_z
+    have hRow : u.natReg rows = rowBase k :=
+      (hRead rows (by simp [SeedScratch]) (by decide)).trans layout.rows_reg
+    have hPlane : u.natReg planes = planeBase k :=
+      (hRead planes (by simp [SeedScratch]) (by decide)).trans layout.planes_reg
+    have hCube : u.natReg table = cubeBase k :=
+      (hRead table (by simp [SeedScratch]) (by decide)).trans layout.table_reg
+    let rx := rankAt k v 0 p
+    let ry := rankAt k v 1 p
+    let rz := rankAt k v 2 p
+    have hxp : rx < k := rankAt_bound hp'
+    have hyp : ry < k := rankAt_bound hp'
+    have hzp : rz < k := rankAt_bound hp'
+    have hBelow (q : ℕ) (h₁ : 64 ≤ q) (h₂ : q < cubeBase k) : u.natReg q = s.natReg q :=
+      hI.2 q (fun h => Nat.not_lt_of_ge h₁ (seedScratch_low h)) h₂
+    have hx : u.natReg (64 + p) = rx := by
+      rw [hBelow _ (by omega) (by dsimp [cubeBase, planeBase, rowBase]; omega)]
+      simpa [rankMemory] using (hRank 0 p hp').1
+    have hy : u.natReg (64 + k + p) = ry := by
+      rw [hBelow _ (by omega) (by dsimp [cubeBase, planeBase, rowBase]; omega)]
+      simpa [rankMemory] using (hRank 1 p hp').1
+    have hz : u.natReg (64 + 2 * k + p) = rz := by
+      rw [hBelow _ (by omega) (by dsimp [cubeBase, planeBase, rowBase]; omega)]
+      simpa [rankMemory] using (hRank 2 p hp').1
+    have hRv : u.natReg (rowBase k + ry) = ry * (k + 1) := by
+      rw [hBelow _ (by omega) (by dsimp [cubeBase, planeBase]; omega)]
+      exact layout.row_values _ (by omega)
+    have hPv : u.natReg (planeBase k + rx) = rx * ((k + 1) * (k + 1)) := by
+      rw [hBelow _ (by omega) (by dsimp [cubeBase]; omega)]
+      exact layout.plane_values _ (by omega)
+    obtain ⟨w, hw, hwi, hW⟩ := eval_seed (k := k) (v := v) (target := target)
+      hi hOne hRx hRy hRz (by decide) (by omega) (by omega) hx hy hz
+      hRow hPlane hCube hRowLow hPlaneLow hCubeLow hRv hPv
+    have hWrite (q : ℕ) (hq : ¬ SeedScratch q) :
+        w.natReg q = Function.update u.natReg (home rx ry rz) (p + 1) q := by
+      simpa [home, cubeOffset_as_offsets] using hW q hq
+    have hHome (a b c : ℕ) : 64 ≤ home a b c := by dsimp [home]; omega
+    have hHomeScratch (a b c : ℕ) : ¬ SeedScratch (home a b c) := by
+      intro h
+      exact Nat.not_lt_of_ge (hHome a b c) (seedScratch_low h)
+    refine ⟨16, w, hw, hwi, ?_, ⟨?_, ?_⟩, by decide⟩
+    · have hn : last ≠ home rx ry rz := by have := hHome rx ry rz; dsimp [last]; omega
+      simpa [hn, hLast] using hWrite last (by simp [SeedScratch])
+    · intro a b c ha hb hc
+      rw [hWrite _ (hHomeScratch a b c)]
+      by_cases hsame : home a b c = home rx ry rz
+      · obtain ⟨he₁, he₂, he₃⟩ := seed_address_eq hb (by omega) hc (by omega) hsame
+        rw [hsame, Function.update_self]
+        apply bestFor_singleton
+        intro m
+        constructor
+        · rintro ⟨_, hm, hxm, _, _⟩
+          exact rankAt_injective hm hp' (hxm.trans he₁)
+        · rintro rfl
+          exact ⟨by omega, hp', he₁.symm, he₂.symm, he₃.symm⟩
+      · rw [Function.update_of_ne hsame]
+        apply (hI.1 a b c ha hb hc).congr
+        intro m
+        constructor
+        · rintro ⟨hm, hAt⟩
+          exact ⟨by omega, hAt⟩
+        · rintro ⟨hm, hAt⟩
+          refine ⟨?_, hAt⟩
+          by_contra hn
+          have he : m = p := by omega
+          subst m
+          apply hsame
+          obtain ⟨_, hax, hay, haz⟩ := hAt
+          change rx = a at hax
+          change ry = b at hay
+          change rz = c at haz
+          rw [hax, hay, haz]
+    · intro q hq hq'
+      rw [hWrite q hq, Function.update_of_ne (show q ≠ home rx ry rz by dsimp [home]; omega)]
+      exact hI.2 q hq hq'
+  have init : inv 0 ((RamOp.natConst i 0).eval k v target s) := by
+    constructor
+    · intro a b c ha hb hc
+      have hout : cubeOffset (k + 1) a b c < cubeLength k := by
+        unfold cubeLength
+        rw [pow_succ, pow_two, Nat.mul_comm ((k + 1) * (k + 1))]
+        exact cubeOffset_bound (by omega) (by omega) (by omega)
+      have hne : home a b c ≠ i := by dsimp [home, i]; omega
+      rw [show ((RamOp.natConst i 0).eval k v target s).natReg (home a b c) = 0 by
+        simpa [RamOp.eval, hne] using hZero _ hout]
+      exact bestFor_empty (by intro m hm; omega)
+    · intro q hq _
+      have hn : q ≠ i := fun he => hq (Or.inl he)
+      simp [RamOp.eval, hn]
+  obtain ⟨t, u, hExec, _, _, hu, ht⟩ := run_up (r := i) (bound := last) (unit := 16)
+    (by decide) inv (fun _ => 0) step layout.last_reg init
+  have he : k - 1 + 1 = k := by omega
+  have hu' : inv k u := he ▸ hu
+  refine ⟨t, u, hExec, by simpa [he] using ht, ?_, hu'.2⟩
+  intro a b c ha hb hc
+  apply (hu'.1 a b c ha hb hc).congr
+  exact fun m => and_iff_right_of_imp fun h => h.1
+
+theorem Ranked.order_info {k : ℕ} {v : ℕ → Vector} {s : State}
+    (ranked : Ranked k v s) (axis : Fin 3) {r : ℕ} (hr : r < k) :
+    s.natReg (orderMemory k axis + r) < k ∧
+      rankAt k v axis (s.natReg (orderMemory k axis + r)) = r := by
+  obtain ⟨p, hp, he⟩ := rankAt_surjective (v := v) (axis := axis) hr
+  have hOrder : s.natReg (orderMemory k axis + r) = p := he ▸ (ranked axis p hp).2
+  rw [hOrder]
+  exact ⟨hp, he⟩
+
+def SeededCube (k : ℕ) (v : ℕ → Vector) (u : State) : Prop :=
+  ∀ rx ry rz, rx ≤ k → ry ≤ k → rz ≤ k →
+    BestFor (AtCell k (rankAt k v) rx ry rz)
+      (u.natReg (cubeBase k + cubeOffset (k + 1) rx ry rz))
+
+theorem run_seed_layout {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hk : 0 < k) (layout : Layout k s) (hRank : Ranked k v s) (hZero : CubeZero k s) :
+    ∃ t u, RamExec k v target seedCells s t u ∧ t ≤ k * 18 + 2 ∧
+      Layout k u ∧ Ranked k v u ∧ SeededCube k v u ∧ u.natReg found = s.natReg found := by
+  obtain ⟨t, u, hRun, ht, hSeed, hFrame⟩ := run_seedCells (target := target) hk layout hRank hZero
+  have hLow (q : ℕ) (hq : q < 22) : u.natReg q = s.natReg q := by
+    apply hFrame
+    · simp only [SeedScratch, i, x, y, z, addr, code, planeOffset, rowOffset, offset]
+      omega
+    · have := cube_base_low k
+      omega
+  have hMem (q : ℕ) (hq : 64 ≤ q) (hq' : q < cubeBase k) : u.natReg q = s.natReg q :=
+    hFrame q (fun hs => Nat.not_lt_of_ge hq (seedScratch_low hs)) hq'
+  refine ⟨t, u, hRun, ht, layout.transport hLow (fun q hq => hMem q (by dsimp [rowBase] at hq; omega)),
+    ?_, hSeed, hLow found (by decide)⟩
+  intro axis p hp
+  have ha := axis.isLt
+  have hr := rankAt_bound (v := v) (axis := axis) hp
+  have hAxis : axis.val * k ≤ 2 * k :=
+    Nat.mul_le_mul_right k (by omega)
+  have hOrderAxis : (3 + axis.val) * k ≤ 5 * k :=
+    Nat.mul_le_mul_right k (by omega)
+  rw [hMem (rankMemory k axis + p) (by dsimp [rankMemory]; omega)
+      (by dsimp [rankMemory, cubeBase, planeBase, rowBase]; omega),
+    hMem (orderMemory k axis + rankAt k v axis p) (by dsimp [orderMemory]; omega)
+      (by dsimp [orderMemory, cubeBase, planeBase, rowBase]; omega)]
+  exact hRank axis p hp
+
+private theorem run_rank_stage {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (axis : Fin 3) (hk : 0 < k) (layout : Layout k s) (hZero : CubeZero k s) :
+    ∃ t u, RamExec k v target (rankAxis axis (rankRegister axis) (orderRegister axis)) s t u ∧
+      t ≤ k * (k * 10 + 11) + 2 ∧ Layout k u ∧ CubeZero k u ∧
+      u.natReg found = s.natReg found ∧
+      (∀ p, p < k → u.natReg (rankMemory k axis + p) = rankAt k v axis p ∧
+        u.natReg (orderMemory k axis + rankAt k v axis p) = p) ∧
+      (∀ other, other ≠ axis → ∀ p, p < k →
+        u.natReg (rankMemory k other + p) = s.natReg (rankMemory k other + p) ∧
+        u.natReg (orderMemory k other + p) = s.natReg (orderMemory k other + p)) := by
+  have hR : s.natReg (rankRegister axis) = rankMemory k axis := by
+    fin_cases axis
+    · simpa [rankRegister, rankMemory] using layout.rank_x
+    · simpa [rankRegister, rankMemory] using layout.rank_y
+    · simpa [rankRegister, rankMemory] using layout.rank_z
+  have hO : s.natReg (orderRegister axis) = orderMemory k axis := by
+    fin_cases axis
+    · exact layout.order_x
+    · exact layout.order_y
+    · exact layout.order_z
+  have hRr : rankRegister axis < i := by
+    have := axis.isLt
+    dsimp [rankRegister, ranksX, i]
+    omega
+  have hOr : orderRegister axis < i := by
+    have := axis.isLt
+    dsimp [orderRegister, orderX, i]
+    omega
+  have hRlo : 64 ≤ rankMemory k axis := Nat.le_add_right _ _
+  have hSep : rankMemory k axis + k ≤ orderMemory k axis := by
+    simp only [rankMemory, orderMemory, Nat.add_mul]
+    omega
+  obtain ⟨t, u, hRun, ht, hAxis, hFrame⟩ := run_rankAxis (v := v) (target := target) (axis := axis)
+    hk layout.last_reg layout.one_reg hRr hOr hRlo hSep hR hO
+  have hLow (q : ℕ) (hq : q < 22) : u.natReg q = s.natReg q := by
+    apply hFrame
+    simp only [RankWrites, rankMemory, orderMemory, i, j, rankCount, addr]
+    omega
+  have hHigh (q : ℕ) (hq : 64 + 6 * k ≤ q) : u.natReg q = s.natReg q := by
+    have h₁ : axis.val * k ≤ 2 * k := Nat.mul_le_mul_right k (by have := axis.isLt; omega)
+    have h₂ : (3 + axis.val) * k ≤ 5 * k := Nat.mul_le_mul_right k (by have := axis.isLt; omega)
+    apply hFrame
+    simp only [RankWrites, rankMemory, orderMemory, i, j, rankCount, addr]
+    omega
+  refine ⟨t, u, hRun, ht, layout.transport hLow (fun q hq _ => hHigh q (by dsimp [rowBase] at hq; omega)),
+    ?_, hLow found (by decide), hAxis, ?_⟩
+  · intro q hq
+    rw [hHigh _ (by dsimp [cubeBase, planeBase, rowBase]; omega)]
+    exact hZero q hq
+  · intro other hne p hp
+    constructor <;> apply hFrame <;>
+      fin_cases axis <;> fin_cases other <;>
+      simp [rankMemory, orderMemory, RankWrites, i, j, rankCount, addr] at * <;> omega
+
+theorem run_rankAxes {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hk : 0 < k) (layout : Layout k s) (hZero : CubeZero k s) :
+    ∃ t u, RamExec k v target rankAxes s t u ∧
+      t ≤ 3 * (k * (k * 10 + 11) + 2) ∧ Layout k u ∧ Ranked k v u ∧
+      CubeZero k u ∧ u.natReg found = s.natReg found := by
+  obtain ⟨t₀, w₀, run₀, cost₀, layout₀, zero₀, found₀, rank₀, _⟩ :=
+    run_rank_stage (v := v) (target := target) 0 hk layout hZero
+  obtain ⟨t₁, w₁, run₁, cost₁, layout₁, zero₁, found₁, rank₁, keep₁⟩ :=
+    run_rank_stage (v := v) (target := target) 1 hk layout₀ zero₀
+  obtain ⟨t₂, w₂, run₂, cost₂, layout₂, zero₂, found₂, rank₂, keep₂⟩ :=
+    run_rank_stage (v := v) (target := target) 2 hk layout₁ zero₁
+  refine ⟨t₀ + (t₁ + (t₂ + 0)), w₂, .seq run₀ (.seq run₁ (.seq run₂ (.skip w₂))),
+    by omega, layout₂, ?_, zero₂, found₂.trans (found₁.trans found₀)⟩
+  intro axis p hp
+  have hr := rankAt_bound (v := v) (axis := axis) hp
+  fin_cases axis
+  · exact ⟨(keep₂ 0 (by decide) p hp).1.trans ((keep₁ 0 (by decide) p hp).1.trans (rank₀ p hp).1),
+      (keep₂ 0 (by decide) _ hr).2.trans ((keep₁ 0 (by decide) _ hr).2.trans (rank₀ p hp).2)⟩
+  · exact ⟨(keep₂ 1 (by decide) p hp).1.trans (rank₁ p hp).1,
+      (keep₂ 1 (by decide) _ hr).2.trans (rank₁ p hp).2⟩
+  · exact rank₂ p hp
+
+end OMA.S_mo_198895.VectorFive
+
+namespace OMA.S_mo_198895.VectorCube
+
+open VectorFive VectorSearch
+
+def address (k base a b c : ℕ) : ℕ := base + cubeOffset (k + 1) a b c
+
+structure AddressLayout (k base : ℕ) (s : State) : Prop where
+  baseHigh : 64 ≤ base
+  baseReg : s.natReg table = base
+  rowHigh : 64 ≤ s.natReg rows
+  planeHigh : 64 ≤ s.natReg planes
+  rowLow : ∀ a ≤ k, s.natReg rows + a < base
+  planeLow : ∀ a ≤ k, s.natReg planes + a < base
+  rowValue : ∀ a ≤ k, s.natReg (s.natReg rows + a) = a * (k + 1)
+  planeValue : ∀ a ≤ k, s.natReg (s.natReg planes + a) = a * ((k + 1) * (k + 1))
+
+structure Frame (base : ℕ) (s u : State) : Prop where
+  nat : ∀ q, q < 29 ∨ (64 ≤ q ∧ q < base) → u.natReg q = s.natReg q
+  real : u.realReg = s.realReg
+  result : u.result = s.result
+
+theorem Frame.refl (base : ℕ) (s : State) : Frame base s s := ⟨fun _ _ => rfl, rfl, rfl⟩
+
+theorem Frame.trans {base s t u} (hst : Frame base s t) (htu : Frame base t u) : Frame base s u :=
+  ⟨fun q hq => (htu.nat q hq).trans (hst.nat q hq), htu.real.trans hst.real,
+    htu.result.trans hst.result⟩
+
+theorem AddressLayout.frame {k base s u} (h : AddressLayout k base s) (hf : Frame base s u) :
+    AddressLayout k base u := by
+  have hr := hf.nat rows (Or.inl (by decide))
+  have hp := hf.nat planes (Or.inl (by decide))
+  have ht := hf.nat table (Or.inl (by decide))
+  refine ⟨h.baseHigh, ht.trans h.baseReg, hr.symm ▸ h.rowHigh, hp.symm ▸ h.planeHigh, ?_, ?_, ?_, ?_⟩
+  · simpa only [hr] using h.rowLow
+  · simpa only [hp] using h.planeLow
+  · intro a ha
+    rw [hr, hf.nat _ (.inr ⟨by have := h.rowHigh; omega, h.rowLow a ha⟩)]
+    exact h.rowValue a ha
+  · intro a ha
+    rw [hp, hf.nat _ (.inr ⟨by have := h.planeHigh; omega, h.planeLow a ha⟩)]
+    exact h.planeValue a ha
+
+private def addressOps (rx ry rz : ℕ) : List RamOp :=
+  [.natAdd addr planes rx, .natLoad planeOffset addr,
+    .natAdd addr rows ry, .natLoad rowOffset addr,
+    .natAdd offset planeOffset rowOffset, .natAdd offset offset rz, .natAdd addr table offset]
+
+private noncomputable def addressed (k : ℕ) (v : ℕ → Vector) (target : Vector)
+    (s : State) (rx ry rz : ℕ) : State := RamOp.evalList k v target s (addressOps rx ry rz)
+
+private theorem address_run (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) (rx ry rz : ℕ) :
+    RamExec k v target (cellAddr rx ry rz) s 7 (addressed k v target s rx ry rz) := by
+  let s₁ := RamOp.evalList k v target s [.natAdd addr planes rx, .natLoad planeOffset addr]
+  let s₂ := RamOp.evalList k v target s₁ [.natAdd addr rows ry, .natLoad rowOffset addr]
+  let s₃ := RamOp.evalList k v target s₂
+    [.natAdd offset planeOffset rowOffset, .natAdd offset offset rz, .natAdd addr table offset]
+  exact .seq (RamExec.ops k v target s _) (.seq (RamExec.ops k v target s₁ _)
+    (.seq (RamExec.ops k v target s₂ _) (.skip s₃)))
+
+private theorem address_keep {k v target s rx ry rz q}
+    (ha : q ≠ addr) (hp : q ≠ planeOffset) (hr : q ≠ rowOffset) (ho : q ≠ offset) :
+    (addressed k v target s rx ry rz).natReg q = s.natReg q := by
+  simp [addressed, addressOps, RamOp.evalList, RamOp.eval, Function.update_of_ne, ha, hp, hr, ho]
+
+private theorem address_value {k base v target s rx ry rz}
+    (h : AddressLayout k base s)
+    (hx : s.natReg rx ≤ k) (hy : s.natReg ry ≤ k)
+    (hry : ry ≠ addr) (hry' : ry ≠ planeOffset)
+    (hrz : rz ≠ addr) (hrz' : rz ≠ planeOffset) (hrz'' : rz ≠ rowOffset)
+    (hrz₀ : rz ≠ offset) :
+    (addressed k v target s rx ry rz).natReg addr =
+      address k base (s.natReg rx) (s.natReg ry) (s.natReg rz) := by
+  have hpHigh : 64 ≤ s.natReg planes + s.natReg rx := by have := h.planeHigh; omega
+  have hrHigh : 64 ≤ s.natReg rows + s.natReg ry := by have := h.rowHigh; omega
+  have hpAddr : s.natReg planes + s.natReg rx ≠ addr := by dsimp [addr]; omega
+  have hrAddr : s.natReg rows + s.natReg ry ≠ addr := by dsimp [addr]; omega
+  have hrPlane : s.natReg rows + s.natReg ry ≠ planeOffset := by dsimp [planeOffset]; omega
+  simp [addressed, addressOps, RamOp.evalList, RamOp.eval, Function.update_of_ne, hry, hry',
+    hrz, hrz', hrz'', hrz₀, address, cubeOffset_as_offsets, hpAddr, hrAddr, hrPlane,
+    h.rowValue _ hy, h.planeValue _ hx, h.baseReg, addr, planes, rows, planeOffset, rowOffset, offset,
+    table]
+
+theorem loadCell_run {k base v target s rx ry rz dst}
+    (h : AddressLayout k base s)
+    (hx : s.natReg rx ≤ k) (hy : s.natReg ry ≤ k) (_hz : s.natReg rz ≤ k)
+    (hry : ry ≠ addr) (hry' : ry ≠ planeOffset)
+    (hrz : rz ≠ addr) (hrz' : rz ≠ planeOffset) (hrz'' : rz ≠ rowOffset)
+    (hrz₀ : rz ≠ offset) :
+    ∃ u, RamExec k v target (loadCell dst rx ry rz) s 8 u ∧
+      u.natReg dst = s.natReg (address k base (s.natReg rx) (s.natReg ry) (s.natReg rz)) ∧
+      (∀ q, q ≠ addr → q ≠ offset → q ≠ planeOffset → q ≠ rowOffset → q ≠ dst →
+        u.natReg q = s.natReg q) ∧ u.realReg = s.realReg ∧ u.result = s.result := by
+  let s₁ := addressed k v target s rx ry rz
+  let p := address k base (s.natReg rx) (s.natReg ry) (s.natReg rz)
+  have hp : s₁.natReg addr = p := address_value h hx hy hry hry' hrz hrz' hrz'' hrz₀
+  have hpge : 64 ≤ p := by have := h.baseHigh; dsimp [p, address]; omega
+  refine ⟨(RamOp.natLoad dst addr).eval k v target s₁,
+    .seq (address_run k v target s rx ry rz) (.op _ _), ?_, ?_, rfl, rfl⟩
+  · simp only [RamOp.eval, Function.update_self, hp]
+    exact address_keep (by dsimp [addr]; omega) (by dsimp [planeOffset]; omega)
+      (by dsimp [rowOffset]; omega) (by dsimp [offset]; omega)
+  · intro q qa qo qp qr qd
+    simp only [RamOp.eval, Function.update_of_ne qd]
+    exact address_keep qa qp qr qo
+
+private theorem storeXYZ_run {k base v target s}
+    (h : AddressLayout k base s) (hx : s.natReg x ≤ k) (hy : s.natReg y ≤ k) :
+    ∃ u, RamExec k v target (storeCell x y z best) s 8 u ∧
+      u.natReg (address k base (s.natReg x) (s.natReg y) (s.natReg z)) = s.natReg best ∧
+      (∀ q, q < 32 ∨ 64 ≤ q →
+        q ≠ address k base (s.natReg x) (s.natReg y) (s.natReg z) → u.natReg q = s.natReg q) ∧
+      u.realReg = s.realReg ∧ u.result = s.result := by
+  let s₁ := addressed k v target s x y z
+  let p := address k base (s.natReg x) (s.natReg y) (s.natReg z)
+  have hp : s₁.natReg addr = p :=
+    address_value h hx hy (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hbest : s₁.natReg best = s.natReg best :=
+    address_keep (by decide) (by decide) (by decide) (by decide)
+  refine ⟨(RamOp.natStore addr best).eval k v target s₁,
+    .seq (address_run k v target s x y z) (.op _ _), ?_, ?_, rfl, rfl⟩
+  · simp only [RamOp.eval, hp, hbest]
+    change Function.update s₁.natReg p (s.natReg best) p = s.natReg best
+    exact Function.update_self _ _ _
+  · intro q hq hne
+    change q ≠ p at hne
+    simp only [RamOp.eval, hp, Function.update_of_ne hne]
+    exact address_keep (by dsimp [addr]; omega) (by dsimp [planeOffset]; omega)
+      (by dsimp [rowOffset]; omega) (by dsimp [offset]; omega)
+
+private structure Stable (low : ℕ) (s u : State) : Prop where
+  nat : ∀ q, q < low ∨ 64 ≤ q → u.natReg q = s.natReg q
+  real : u.realReg = s.realReg
+  result : u.result = s.result
+
+private theorem Stable.asFrame {base low s u} (h : Stable low s u) (hl : 29 ≤ low) : Frame base s u :=
+  ⟨fun q hq => h.nat q (by omega), h.real, h.result⟩
+
+private theorem Stable.trans {low s t u} (hst : Stable low s t) (htu : Stable low t u) : Stable low s u :=
+  ⟨fun q hq => (htu.nat q hq).trans (hst.nat q hq), htu.real.trans hst.real,
+    htu.result.trans hst.result⟩
+
+private theorem takeMax_run {k v target s} (hzero : s.natReg zero = 0) :
+    ∃ t u, RamExec k v target takeMax s t u ∧ t ≤ 3 ∧
+      u.natReg best = max (s.natReg best) (s.natReg candidate) ∧ Stable 35 s u := by
+  have hcopy : s.natReg zero = 0 → ∃ t u, RamExec k v target takeMax s t u ∧ t ≤ 3 ∧
+      u.natReg best = max (s.natReg best) (s.natReg candidate) ∧ Stable 35 s u := by
+    intro hz
+    by_cases h : s.natReg best ≤ s.natReg candidate
+    · refine ⟨3, (RamOp.natAdd best candidate zero).eval k v target s,
+        .yes (b := .natLE best candidate) h (.op _ _), by decide, ?_, ⟨?_, rfl, rfl⟩⟩
+      · simp [RamOp.eval, hz, max_eq_right h]
+      · intro q hq
+        simp [RamOp.eval, Function.update_of_ne (show q ≠ best by dsimp [best]; omega)]
+    · exact ⟨1, s, .no (b := .natLE best candidate) h (.skip _), by decide, (max_eq_left (by omega)).symm,
+        ⟨fun _ _ => rfl, rfl, rfl⟩⟩
+  -- Every call is from the initialized five-vector branch.
+  exact hcopy hzero
+
+private theorem blocks_append_run {k v target s t u m n} {xs ys : List RamCode}
+    (hx : RamExec k v target (blocks xs) s m t)
+    (hy : RamExec k v target (blocks ys) t n u) :
+    RamExec k v target (blocks (xs ++ ys)) s (m + n) u := by
+  induction xs generalizing s m with
+  | nil => cases hx; simpa using hy
+  | cons c cs ih =>
+    cases hx with
+    | seq ha hb =>
+      simpa [blocks, Nat.add_assoc] using (RamExec.seq ha (ih hb))
+
+private def xyz : Fin 3 → ℕ := ![x, y, z]
+
+private def probeReg (axis j : Fin 3) : ℕ := if j = axis then next else xyz j
+
+private def neighbor (axis : Fin 3) : List RamCode :=
+  [op (.natAdd next (xyz axis) one),
+    loadCell candidate (probeReg axis 0) (probeReg axis 1) (probeReg axis 2), takeMax]
+
+private theorem neighbor_run {k base v target s axis}
+    (h : AddressLayout k base s) (hz0 : s.natReg zero = 0) (ho : s.natReg one = 1)
+    (hcoords : ∀ j, s.natReg (xyz j) < k) :
+    ∃ t u, RamExec k v target (blocks (neighbor axis)) s t u ∧ t ≤ 12 ∧
+      Stable 35 s u ∧ u.natReg best = max (s.natReg best) (s.natReg
+        (address k base (s.natReg (xyz 0) + if (0 : Fin 3) = axis then 1 else 0)
+          (s.natReg (xyz 1) + if (1 : Fin 3) = axis then 1 else 0)
+          (s.natReg (xyz 2) + if (2 : Fin 3) = axis then 1 else 0))) := by
+  let s₁ := (RamOp.natAdd next (xyz axis) one).eval k v target s
+  have hfst : Stable 35 s s₁ := by
+    refine ⟨?_, rfl, rfl⟩
+    intro q hq
+    simp [s₁, RamOp.eval, Function.update_of_ne (show q ≠ next by dsimp [next]; omega)]
+  have hfirstBest : s₁.natReg best = s.natReg best := by simp [s₁, RamOp.eval, next, best]
+  have hprobe (j : Fin 3) : s₁.natReg (probeReg axis j) =
+      s.natReg (xyz j) + if j = axis then 1 else 0 := by
+    by_cases hj : j = axis
+    · subst j; simp [s₁, probeReg, RamOp.eval, ho]
+    · simp only [probeReg, if_neg hj, Nat.add_zero]
+      exact hfst.nat _ (.inl (by fin_cases j <;> decide))
+  have hbounded (j : Fin 3) : s₁.natReg (probeReg axis j) ≤ k := by
+    rw [hprobe]; split_ifs <;> (have := hcoords j; omega)
+  obtain ⟨s₂, hload, hcand, hkeep, hreal, hresult⟩ := loadCell_run (dst := candidate)
+    (h.frame (hfst.asFrame (by decide)))
+    (hbounded 0) (hbounded 1) (hbounded 2)
+    (by fin_cases axis <;> decide) (by fin_cases axis <;> decide) (by fin_cases axis <;> decide)
+    (by fin_cases axis <;> decide) (by fin_cases axis <;> decide) (by fin_cases axis <;> decide)
+  have hs₂ : Stable 35 s₁ s₂ := by
+    refine ⟨fun q hq => hkeep q (by dsimp [addr]; omega) (by dsimp [offset]; omega)
+      (by dsimp [planeOffset]; omega) (by dsimp [rowOffset]; omega)
+      (by dsimp [candidate]; omega), hreal, hresult⟩
+  have hsecondBest : s₂.natReg best = s₁.natReg best :=
+    hkeep _ (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hzero₂ : s₂.natReg zero = 0 := ((hfst.trans hs₂).nat _ (.inl (by decide))).trans hz0
+  obtain ⟨t, u, hmax, htime, hbest, hlast⟩ := takeMax_run (k := k) (v := v) (target := target) hzero₂
+  refine ⟨1 + (8 + (t + 0)), u, .seq (.op _ _) (.seq hload (.seq hmax (.skip _))),
+    by omega, (hfst.trans hs₂).trans hlast, ?_⟩
+  rw [hbest, hsecondBest, hfirstBest, hcand, hprobe, hprobe, hprobe]
+  have hm : 64 ≤ address k base (s.natReg (xyz 0) + if (0 : Fin 3) = axis then 1 else 0)
+      (s.natReg (xyz 1) + if (1 : Fin 3) = axis then 1 else 0)
+      (s.natReg (xyz 2) + if (2 : Fin 3) = axis then 1 else 0) := by
+    have := h.baseHigh; unfold address; omega
+  rw [hfst.nat _ (.inr hm)]
+
+private theorem Stable.restrict {low bound s u} (h : Stable bound s u) (hlt : low ≤ bound) :
+    Stable low s u := ⟨fun q hq => h.nat q (by omega), h.real, h.result⟩
+
+private def HasXYZ (s : State) (a b c : ℕ) : Prop :=
+  s.natReg x = a ∧ s.natReg y = b ∧ s.natReg z = c
+
+private theorem HasXYZ.keep {s u a b c} (h : HasXYZ s a b c) (hf : Stable 35 s u) :
+    HasXYZ u a b c := ⟨(hf.nat x (Or.inl (by decide))).trans h.1,
+      (hf.nat y (Or.inl (by decide))).trans h.2.1, (hf.nat z (Or.inl (by decide))).trans h.2.2⟩
+
+private theorem fillCell_run {k base v target s a b c}
+    (h : AddressLayout k base s) (hzero : s.natReg zero = 0) (hone : s.natReg one = 1)
+    (ha : a < k) (hb : b < k) (hc : c < k)
+    (hX : s.natReg countX = a + 1) (hY : s.natReg countY = b + 1) (hZ : s.natReg countZ = c + 1) :
+    ∃ t u, RamExec k v target fillCell s t u ∧ t ≤ 55 ∧ Frame base s u ∧
+      (∀ q, q < 32 ∨ 64 ≤ q → q ≠ address k base a b c → u.natReg q = s.natReg q) ∧
+      u.natReg (address k base a b c) = max (s.natReg (address k base a b c))
+        (max (s.natReg (address k base (a + 1) b c))
+          (max (s.natReg (address k base a (b + 1) c)) (s.natReg (address k base a b (c + 1))))) := by
+  let prep : List RamOp := [.natSub x countX one, .natSub y countY one, .natSub z countZ one]
+  let s₁ := RamOp.evalList k v target s prep
+  have hrun₁ : RamExec k v target (blocks [ops prep]) s 3 s₁ := .seq (RamExec.ops k v target s prep) (.skip _)
+  have hst₁ : Stable 32 s s₁ := by
+    refine ⟨?_, rfl, rfl⟩
+    intro q hq
+    simp [s₁, prep, RamOp.evalList, RamOp.eval, Function.update_of_ne,
+      show q ≠ x by dsimp [x]; omega, show q ≠ y by dsimp [y]; omega,
+      show q ≠ z by dsimp [z]; omega]
+  have hxyz₁ : HasXYZ s₁ a b c := by
+    simp [HasXYZ, s₁, prep, RamOp.evalList, RamOp.eval, x, y, z, one, countX, countY, countZ,
+      hX, hY, hZ, hone]
+  obtain ⟨s₂, hload, hseed, hkeep, hreal, hresult⟩ := loadCell_run (dst := best)
+    (h.frame (hst₁.asFrame (by decide)))
+    (hxyz₁.1.trans_le ha.le) (hxyz₁.2.1.trans_le hb.le) (hxyz₁.2.2.trans_le hc.le)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hrun₂ : RamExec k v target (blocks [loadCell best x y z]) s₁ 8 s₂ := .seq hload (.skip _)
+  have hst₂ : Stable 35 s₁ s₂ := ⟨fun q hq => hkeep q (by dsimp [addr]; omega)
+    (by dsimp [offset]; omega) (by dsimp [planeOffset]; omega) (by dsimp [rowOffset]; omega)
+    (by dsimp [best]; omega), hreal, hresult⟩
+  have hst0₂ : Stable 32 s s₂ := hst₁.trans (hst₂.restrict (by decide))
+  have hxyz₂ := hxyz₁.keep hst₂
+  have hcoords' (state : State) (hc' : HasXYZ state a b c) (j : Fin 3) : state.natReg (xyz j) < k := by
+    fin_cases j
+    · exact hc'.1.trans_lt ha
+    · exact hc'.2.1.trans_lt hb
+    · exact hc'.2.2.trans_lt hc
+  have hneighbor (state : State) (hf : Stable 32 s state) (hc' : HasXYZ state a b c) (axis : Fin 3) :=
+    neighbor_run (v := v) (target := target) (axis := axis) (h.frame (hf.asFrame (by decide)))
+      ((hf.nat zero (.inl (by decide))).trans hzero) ((hf.nat one (.inl (by decide))).trans hone)
+      (hcoords' state hc')
+  obtain ⟨t₃, s₃, hrun₃, ht₃, hst₃, hbest₃⟩ := hneighbor s₂ hst0₂ hxyz₂ 0
+  have hst0₃ : Stable 32 s s₃ := hst0₂.trans (hst₃.restrict (by decide))
+  have hxyz₃ := hxyz₂.keep hst₃
+  obtain ⟨t₄, s₄, hrun₄, ht₄, hst₄, hbest₄⟩ := hneighbor s₃ hst0₃ hxyz₃ 1
+  have hst0₄ : Stable 32 s s₄ := hst0₃.trans (hst₄.restrict (by decide))
+  have hxyz₄ := hxyz₃.keep hst₄
+  obtain ⟨t₅, s₅, hrun₅, ht₅, hst₅, hbest₅⟩ := hneighbor s₄ hst0₄ hxyz₄ 2
+  have hst0₅ : Stable 32 s s₅ := hst0₄.trans (hst₅.restrict (by decide))
+  have hxyz₅ := hxyz₄.keep hst₅
+  obtain ⟨u, hstore, hvalue, hkeep', hreal', hresult'⟩ := storeXYZ_run (h.frame (hst0₅.asFrame (by decide)))
+    (hxyz₅.1.trans_le ha.le) (hxyz₅.2.1.trans_le hb.le)
+  have hrun₆ : RamExec k v target (blocks [storeCell x y z best]) s₅ 8 u := .seq hstore (.skip _)
+  have hrun := blocks_append_run hrun₁ (blocks_append_run hrun₂
+    (blocks_append_run hrun₃ (blocks_append_run hrun₄ (blocks_append_run hrun₅ hrun₆))))
+  have hmem (state : State) (hf : Stable 32 s state) (i j l : ℕ) :
+      state.natReg (address k base i j l) = s.natReg (address k base i j l) :=
+    hf.nat _ (.inr (by have := h.baseHigh; unfold address; omega))
+  have hkeep'' (q : ℕ) (hq : q < 32 ∨ 64 ≤ q) (hne : q ≠ address k base a b c) :
+      u.natReg q = s.natReg q := by
+    refine (hkeep' q hq ?_).trans (hst0₅.nat q hq)
+    simpa only [hxyz₅.1, hxyz₅.2.1, hxyz₅.2.2] using hne
+  have hf : Frame base s u := ⟨fun q hq => hkeep'' q (by omega)
+    (by have := h.baseHigh; unfold address; omega), hreal'.trans hst0₅.real,
+    hresult'.trans hst0₅.result⟩
+  refine ⟨3 + (8 + (t₃ + (t₄ + (t₅ + 8)))), u, hrun, by omega, hf, hkeep'', ?_⟩
+  rw [hxyz₅.1, hxyz₅.2.1, hxyz₅.2.2] at hvalue
+  rw [hvalue, hbest₅, hbest₄, hbest₃, hseed]
+  simp [xyz, hxyz₁.1, hxyz₁.2.1, hxyz₁.2.2, hxyz₂.1, hxyz₂.2.1, hxyz₂.2.2,
+    hxyz₃.1, hxyz₃.2.1, hxyz₃.2.2, hxyz₄.1, hxyz₄.2.1, hxyz₄.2.2, hmem _ hst₁,
+    hmem _ hst0₂, hmem _ hst0₃, hmem _ hst0₄, max_assoc]
+
+private structure Ready (k base : ℕ) (s : State) : Prop where
+  layout : AddressLayout k base s
+  input : s.natReg kReg = k
+  zero_reg : s.natReg zero = 0
+  one_reg : s.natReg one = 1
+
+private theorem Ready.keep {k base s u} (h : Ready k base s) (hf : Frame base s u) :
+    Ready k base u :=
+  ⟨h.layout.frame hf, (hf.nat _ (.inl (by decide))).trans h.input,
+    (hf.nat _ (.inl (by decide))).trans h.zero_reg, (hf.nat _ (.inl (by decide))).trans h.one_reg⟩
+
+private def Done (a b c i j l : ℕ) : Prop :=
+  a ≤ i ∨ (i + 1 = a ∧ (b ≤ j ∨ (j + 1 = b ∧ c ≤ l)))
+
+private structure Progress (k base : ℕ) (rank : AxisRank) (a b c : ℕ) (s : State) : Prop where
+  boundary : ∀ i j l, i ≤ k → j ≤ k → l ≤ k → (i = k ∨ j = k ∨ l = k) →
+    s.natReg (address k base i j l) = 0
+  finished : ∀ i j l, i < k → j < k → l < k → Done a b c i j l →
+    BestFor (InOrthant k rank i j l) (s.natReg (address k base i j l))
+  unfinished : ∀ i j l, i < k → j < k → l < k → ¬ Done a b c i j l →
+    BestFor (AtCell k rank i j l) (s.natReg (address k base i j l))
+
+private theorem Progress.ortho {k base rank a b c s i j l}
+    (hrank : ∀ axis p, p < k → rank axis p < k) (h : Progress k base rank a b c s)
+    (hi : i ≤ k) (hj : j ≤ k) (hl : l ≤ k) (hd : Done a b c i j l) :
+    BestFor (InOrthant k rank i j l) (s.natReg (address k base i j l)) := by
+  by_cases he : i = k ∨ j = k ∨ l = k
+  · rw [h.boundary i j l hi hj hl he]
+    exact suffix_cell_boundary hrank (by omega)
+  · exact h.finished i j l (by omega) (by omega) (by omega) hd
+
+private theorem Progress.reindex {k base rank a b c a' b' c' s}
+    (p : Progress k base rank a b c s)
+    (he : ∀ i j l, i < k → j < k → l < k → (Done a b c i j l ↔ Done a' b' c' i j l)) :
+    Progress k base rank a' b' c' s :=
+  ⟨p.boundary, fun i j l hi hj hl h => p.finished i j l hi hj hl ((he i j l hi hj hl).mpr h),
+    fun i j l hi hj hl h => p.unfinished i j l hi hj hl (fun hd => h ((he i j l hi hj hl).mp hd))⟩
+
+private theorem Progress.keep {k base rank a b c s u} (p : Progress k base rank a b c s)
+    (h : ∀ q, base ≤ q → u.natReg q = s.natReg q) : Progress k base rank a b c u := by
+  have H (i j l : ℕ) : u.natReg (address k base i j l) = s.natReg (address k base i j l) :=
+    h _ (by unfold address; omega)
+  exact ⟨fun i j l hi hj hl he => (H i j l).trans (p.boundary i j l hi hj hl he),
+    fun i j l hi hj hl hd => by rw [H]; exact p.finished i j l hi hj hl hd,
+    fun i j l hi hj hl hd => by rw [H]; exact p.unfinished i j l hi hj hl hd⟩
+
+private theorem cell_other {k base a b c i j l : ℕ} (hb : b ≤ k) (hc : c ≤ k)
+    (hj : j ≤ k) (hl : l ≤ k) (hne : ¬ (i = a ∧ j = b ∧ l = c)) :
+    address k base i j l ≠ address k base a b c := by
+  intro h
+  have h' : cubeOffset (k + 1) i j l = cubeOffset (k + 1) a b c := by unfold address at h; omega
+  exact hne (cubeOffset_inj (by omega) (by omega) (by omega) (by omega) h')
+
+private theorem fill_tick {k base A B C : ℕ} {v : ℕ → Vector} {target : Vector}
+    {rank : AxisRank} {s : State}
+    (h : Ready k base s) (p : Progress k base rank A B C s)
+    (hrank : ∀ axis q, q < k → rank axis q < k)
+    (hA : 0 < A) (hB : 0 < B) (hC : 0 < C) (hAk : A ≤ k) (hBk : B ≤ k) (hCk : C ≤ k)
+    (hX : s.natReg countX = A) (hY : s.natReg countY = B) (hZ : s.natReg countZ = C) :
+    ∃ t u, RamExec k v target fillCell s t u ∧ t ≤ 55 ∧ Frame base s u ∧
+      u.natReg countX = A ∧ u.natReg countY = B ∧ u.natReg countZ = C ∧
+      Progress k base rank A B (C - 1) u := by
+  let a := A - 1
+  let b := B - 1
+  let c := C - 1
+  have ha : a < k := by dsimp [a]; omega
+  have hb : b < k := by dsimp [b]; omega
+  have hc : c < k := by dsimp [c]; omega
+  have haa : a + 1 = A := by dsimp [a]; omega
+  have hbb : b + 1 = B := by dsimp [b]; omega
+  have hcc : c + 1 = C := by dsimp [c]; omega
+  obtain ⟨t, u, hrun, htime, hframe, hkeep, hwrite⟩ := fillCell_run h.layout h.zero_reg h.one_reg
+    ha hb hc (hX.trans haa.symm) (hY.trans hbb.symm) (hZ.trans hcc.symm)
+  have hpKeep (q : ℕ) (hq : q < 32) : u.natReg q = s.natReg q :=
+    hkeep q (.inl hq) (by have := h.layout.baseHigh; unfold address; omega)
+  have hfinal : BestFor (InOrthant k rank a b c) (u.natReg (address k base a b c)) := by
+    rw [hwrite]
+    apply suffix_cell_step (p.unfinished a b c ha hb hc (by unfold Done; omega))
+    · exact p.ortho hrank (by omega) hb.le hc.le (by unfold Done; omega)
+    · exact p.ortho hrank ha.le (by omega) hc.le (by unfold Done; omega)
+    · exact p.ortho hrank ha.le hb.le (by omega) (by unfold Done; omega)
+  have hsame (i j l : ℕ) (hj : j ≤ k) (hl : l ≤ k) (hne : ¬ (i = a ∧ j = b ∧ l = c)) :
+      u.natReg (address k base i j l) = s.natReg (address k base i j l) :=
+    hkeep _ (.inr (by have := h.layout.baseHigh; unfold address; omega))
+      (cell_other hb.le hc.le hj hl hne)
+  refine ⟨t, u, hrun, htime, hframe, (hpKeep _ (by decide)).trans hX,
+    (hpKeep _ (by decide)).trans hY, (hpKeep _ (by decide)).trans hZ, ⟨?_, ?_, ?_⟩⟩
+  · intro i j l hi hj hl he
+    rw [hsame i j l hj hl (by omega)]
+    exact p.boundary i j l hi hj hl he
+  · intro i j l hi hj hl hd
+    by_cases he : i = a ∧ j = b ∧ l = c
+    · rcases he with ⟨rfl, rfl, rfl⟩
+      exact hfinal
+    · rw [hsame i j l hj.le hl.le he]
+      exact p.finished i j l hi hj hl (by unfold Done at hd ⊢; dsimp [c] at he; omega)
+  · intro i j l hi hj hl hd
+    have he : ¬ (i = a ∧ j = b ∧ l = c) := by unfold Done at hd; dsimp [c]; omega
+    rw [hsame i j l hj.le hl.le he]
+    exact p.unfinished i j l hi hj hl (by unfold Done at hd ⊢; omega)
+
+private def editCounter (s : State) (r n : ℕ) : State :=
+  { s with natReg := Function.update s.natReg r n }
+
+private theorem edit_read {s : State} {r n q : ℕ} (h : q ≠ r) :
+    (editCounter s r n).natReg q = s.natReg q := by simp [editCounter, h]
+
+private theorem edit_frame {base r n s} (hr : 29 ≤ r ∧ r < 32) : Frame base s (editCounter s r n) :=
+  ⟨fun _ hq => edit_read (by omega), rfl, rfl⟩
+
+private theorem Progress.edit {k base rank a b c s r n} (p : Progress k base rank a b c s)
+    (hb : 64 ≤ base) (hr : r < 32) : Progress k base rank a b c (editCounter s r n) :=
+  p.keep (fun _ hq => edit_read (by omega))
+
+private theorem run_down_frame {k base v target s r body unit}
+    (hr : 29 ≤ r ∧ r < 32) (hready : Ready k base s) (I : ℕ → State → Prop)
+    (hedit : ∀ m u amount, I m u → I m (editCounter u r amount))
+    (hbody : ∀ m w, 0 < m → m ≤ k → w.natReg r = m → Ready k base w → I m w →
+      ∃ t u, RamExec k v target body w t u ∧ t ≤ unit ∧ Frame base w u ∧
+        u.natReg r = m ∧ I (m - 1) u)
+    (hinit : I k s) :
+    ∃ t u, RamExec k v target (down r kReg body) s t u ∧ t ≤ k * (unit + 3) + 2 ∧
+      Frame base s u ∧ I 0 u := by
+  let J (m : ℕ) (u : State) := m ≤ k ∧ Frame base s u ∧ I m u
+  have hStart : let u := (RamOp.natAdd r kReg zero).eval k v target s
+      u.natReg r = k ∧ u.natReg one = 1 ∧ J k u := by
+    change ((RamOp.natAdd r kReg zero).eval k v target s).natReg r = k ∧
+      ((RamOp.natAdd r kReg zero).eval k v target s).natReg one = 1 ∧
+      J k ((RamOp.natAdd r kReg zero).eval k v target s)
+    have he : (RamOp.natAdd r kReg zero).eval k v target s = editCounter s r k := by
+      simp [RamOp.eval, editCounter, hready.input, hready.zero_reg]
+    rw [he]
+    refine ⟨by simp [editCounter], ?_, le_rfl, edit_frame hr, hedit k s k hinit⟩
+    rw [edit_read (by dsimp [one]; omega), hready.one_reg]
+  have hStep (w : State) (m : ℕ) (hm : 0 < m) (hmw : w.natReg r = m) (_ : w.natReg one = 1)
+      (hj : J m w) : ∃ time u, RamExec k v target (.seq body (dec r)) w time u ∧
+        u.natReg r = m - 1 ∧ u.natReg one = 1 ∧ J (m - 1) u ∧ time + 0 ≤ (unit + 1) + 0 := by
+    obtain ⟨t, u, hrun, htime, hf, hu, hi⟩ := hbody m w hm hj.1 hmw (hready.keep hj.2.1) hj.2.2
+    let u' := editCounter u r (m - 1)
+    have hone := ((hready.keep hj.2.1).keep hf).one_reg
+    have he : (RamOp.natSub r r one).eval k v target u = u' := by
+      simp [RamOp.eval, u', editCounter, hu, hone]
+    have hdec : RamExec k v target (dec r) u 1 u' := by rw [← he]; exact .op _ _
+    refine ⟨t + 1, u', .seq hrun hdec, by simp [u', editCounter], ?_, ?_, by omega⟩
+    · rw [edit_read (by dsimp [one]; omega), hone]
+    · exact ⟨by omega, (hj.2.1.trans hf).trans (edit_frame hr), hedit _ _ _ hi⟩
+  obtain ⟨t, u, hrun, _, _, hfin, ht⟩ := run_down (unit := unit + 1) J (fun _ => 0) hStep hStart
+  exact ⟨t, u, hrun, by simpa [Nat.add_assoc] using ht, hfin.2.1, hfin.2.2⟩
+
+private theorem fill_row {k base v target rank s A B}
+    (h : Ready k base s) (hrank : ∀ axis q, q < k → rank axis q < k)
+    (hA : 0 < A) (hB : 0 < B) (hAk : A ≤ k) (hBk : B ≤ k)
+    (hX : s.natReg countX = A) (hY : s.natReg countY = B)
+    (p : Progress k base rank A B k s) :
+    ∃ t u, RamExec k v target (down countZ kReg fillCell) s t u ∧ t ≤ k * 58 + 2 ∧
+      Frame base s u ∧ u.natReg countX = A ∧ u.natReg countY = B ∧ Progress k base rank A B 0 u := by
+  let I (m : ℕ) (u : State) := u.natReg countX = A ∧ u.natReg countY = B ∧ Progress k base rank A B m u
+  refine run_down_frame (unit := 55) (r := countZ) (by decide) h I ?_ ?_ ⟨hX, hY, p⟩
+  · intro m u amt hu
+    exact ⟨(edit_read (by decide : countX ≠ countZ)).trans hu.1,
+      (edit_read (by decide : countY ≠ countZ)).trans hu.2.1,
+      hu.2.2.edit h.layout.baseHigh (by decide)⟩
+  · intro m w hm hmk hZ hw hi
+    obtain ⟨t, u, hr, ht, hf, hx, hy, hz, hp⟩ :=
+      fill_tick hw hi.2.2 hrank hA hB hm hAk hBk hmk hi.1 hi.2.1 hZ
+    exact ⟨t, u, hr, ht, hf, hz, hx, hy, hp⟩
+
+private theorem fill_plane {k base v target rank s A}
+    (h : Ready k base s) (hrank : ∀ axis q, q < k → rank axis q < k)
+    (hA : 0 < A) (hAk : A ≤ k) (hX : s.natReg countX = A)
+    (p : Progress k base rank A k k s) :
+    ∃ t u, RamExec k v target (down countY kReg (down countZ kReg fillCell)) s t u ∧
+      t ≤ k * (k * 58 + 5) + 2 ∧ Frame base s u ∧ u.natReg countX = A ∧ Progress k base rank A 0 k u := by
+  let I (m : ℕ) (u : State) := u.natReg countX = A ∧ Progress k base rank A m k u
+  refine run_down_frame (unit := k * 58 + 2) (r := countY) (by decide) h I ?_ ?_ ⟨hX, p⟩
+  · intro m u amt hu
+    exact ⟨(edit_read (by decide : countX ≠ countY)).trans hu.1,
+      hu.2.edit h.layout.baseHigh (by decide)⟩
+  · intro m w hm hmk hY hw hi
+    obtain ⟨t, u, hr, ht, hf, hx, hy, hp⟩ := fill_row hw hrank hA hm hAk hmk hi.1 hY hi.2
+    refine ⟨t, u, hr, ht, hf, hy, hx, hp.reindex ?_⟩
+    intro i j l hi hj hl
+    unfold Done
+    omega
+
+theorem run_fillSuffix {k base v target rank s}
+    (hlayout : AddressLayout k base s) (hinput : s.natReg kReg = k)
+    (hzero : s.natReg zero = 0) (hone : s.natReg one = 1)
+    (hrank : ∀ axis q, q < k → rank axis q < k)
+    (hseed : ∀ i j l, i ≤ k → j ≤ k → l ≤ k →
+      BestFor (AtCell k rank i j l) (s.natReg (address k base i j l))) :
+    ∃ t u, RamExec k v target fillSuffix s t u ∧ t ≤ 70 * (k + 1) ^ 3 ∧ Frame base s u ∧
+      ∀ i j l, i ≤ k → j ≤ k → l ≤ k →
+        BestFor (InOrthant k rank i j l) (u.natReg (address k base i j l)) := by
+  have hready : Ready k base s := ⟨hlayout, hinput, hzero, hone⟩
+  let I (m : ℕ) (u : State) := Progress k base rank m k k u
+  have p : I k s := by
+    refine ⟨?_, ?_, fun i j l hi hj hl _ => hseed i j l hi.le hj.le hl.le⟩
+    · intro i j l hi hj hl he
+      rcases (hseed i j l hi hj hl).1 with h0 | ⟨q, hq, _⟩
+      · exact h0
+      · obtain ⟨hqk, hqi, hqj, hql⟩ := hq
+        have hx := hrank 0 q hqk
+        have hy := hrank 1 q hqk
+        have hz := hrank 2 q hqk
+        omega
+    · intro i j l hi hj hl hd
+      unfold Done at hd
+      omega
+  have hI (m : ℕ) (u : State) (amt : ℕ) (hu : I m u) : I m (editCounter u countX amt) :=
+    hu.edit hlayout.baseHigh (by decide)
+  have hbody : ∀ m w, 0 < m → m ≤ k → w.natReg countX = m → Ready k base w → I m w →
+      ∃ t u, RamExec k v target (down countY kReg (down countZ kReg fillCell)) w t u ∧
+        t ≤ k * (k * 58 + 5) + 2 ∧ Frame base w u ∧ u.natReg countX = m ∧ I (m - 1) u := by
+    intro m w hm hmk hX hw hi
+    obtain ⟨t, u, hr, ht, hf, hx, hp⟩ := fill_plane hw hrank hm hmk hX hi
+    refine ⟨t, u, hr, ht, hf, hx, hp.reindex ?_⟩
+    intro i j l hi hj hl
+    unfold Done
+    omega
+  obtain ⟨t, u, hrun, htime, hframe, hfinish⟩ := run_down_frame (r := countX)
+    (by decide) hready I hI hbody p
+  have hbound : k * (k * (k * 58 + 5) + 5) + 2 ≤ 70 * (k + 1) ^ 3 := by
+    refine Nat.le.intro (k := 12 * k ^ 3 + 205 * k ^ 2 + 205 * k + 68) ?_
+    ring
+  refine ⟨t, u, hrun, ?_, hframe, ?_⟩
+  · exact htime.trans (by simpa [Nat.add_assoc] using hbound)
+  · intro i j l hi hj hl
+    exact hfinish.ortho hrank hi hj hl (Or.inl (Nat.zero_le _))
+
+
+end OMA.S_mo_198895.VectorCube
+
+namespace OMA.S_mo_198895.VectorFive
+
+open VectorSearch
+
+def OuterFrame (k : ℕ) (s : State) : Prop := s.natReg one = 1 ∧ s.natReg last = k - 1
+
+def OuterSafe (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) : Prop :=
+  s.natReg found ≠ 0 → Valid k 5 v target (fun j => s.result j.val)
+
+def HeadPossible (k : ℕ) (v : ℕ → Vector) (target : Vector) (A B C : ℕ) : Prop :=
+  ∃ D E, C < D ∧ D < E ∧ E < k ∧
+    ∀ axis, target axis - v A axis - v B axis - v C axis - v D axis ≤ v E axis
+
+def CursorStable (P : State → Prop) (r : ℕ) : Prop :=
+  ∀ s u, (∀ q, q ≠ r → u.natReg q = s.natReg q) →
+    u.realReg = s.realReg → u.result = s.result → P s → P u
+
+def SearchTripleSpec (k : ℕ) (v : ℕ → Vector) (target : Vector) (P : State → Prop) (cost : ℕ) : Prop :=
+  ∀ s, P s → OuterFrame k s → OuterSafe k v target s →
+    s.natReg a < s.natReg b → s.natReg b < s.natReg c → s.natReg c < k →
+    ∃ t u, RamExec k v target searchTriple s t u ∧ t ≤ cost * (k+1) ∧
+      P u ∧ OuterFrame k u ∧ OuterSafe k v target u ∧
+      u.natReg a = s.natReg a ∧ u.natReg b = s.natReg b ∧ u.natReg c = s.natReg c ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧
+        ¬ HeadPossible k v target (s.natReg a) (s.natReg b) (s.natReg c))
+
+/-- A bounded upward search preserves answers and rules out every failed cursor value. -/
+private theorem run_search_up {k : ℕ} {v : ℕ → Vector} {target : Vector} {r cap : ℕ}
+    {body : RamCode} {P : State → Prop} {ruledOut : ℕ → Prop} (hk : 0 < k)
+    (hOne : r ≠ one) (hLast : r ≠ last) (hFound : r ≠ found) (stable : CursorStable P r)
+    (step : ∀ s m, m < k → s.natReg r = m → P s → OuterFrame k s → OuterSafe k v target s →
+      ∃ t u, RamExec k v target body s t u ∧ t ≤ cap ∧ u.natReg r = m ∧
+        P u ∧ OuterFrame k u ∧ OuterSafe k v target u ∧
+        (u.natReg found = 0 → s.natReg found = 0 ∧ ruledOut m))
+    {s : State} (hs : P s) (hf : OuterFrame k s) (hsafe : OuterSafe k v target s) :
+    ∃ t u, RamExec k v target (up r last body) s t u ∧ t ≤ k * (cap + 3) + 2 ∧
+      P u ∧ OuterFrame k u ∧ OuterSafe k v target u ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧ ∀ m < k, ruledOut m) := by
+  let I (m : ℕ) (w : State) := P w ∧ OuterFrame k w ∧ OuterSafe k v target w ∧
+    (w.natReg found = 0 → s.natReg found = 0 ∧ ∀ p < m, ruledOut p)
+  have transfer {x y : State} (hn : ∀ q, q ≠ r → y.natReg q = x.natReg q)
+      (hr : y.realReg = x.realReg) (hout : y.result = x.result)
+      (hp : P x) (hf : OuterFrame k x) (hsafe : OuterSafe k v target x) :
+      P y ∧ OuterFrame k y ∧ OuterSafe k v target y := by
+    refine ⟨stable x y hn hr hout hp, ⟨?_, ?_⟩, ?_⟩
+    · exact (hn one hOne.symm).trans hf.1
+    · exact (hn last hLast.symm).trans hf.2
+    · intro h
+      rw [hout]
+      exact hsafe (by rwa [hn found hFound.symm] at h)
+  have tick : ∀ w m, m ≤ k-1 → w.natReg r = m → w.natReg last = k-1 → I m w →
+      ∃ cost u, RamExec k v target (.seq body (inc r)) w cost u ∧
+        u.natReg r = m+1 ∧ u.natReg last = k-1 ∧ I (m+1) u ∧ cost + 0 ≤ cap+1+0 := by
+    rintro w m hm hw _ ⟨hp, hframe, hsafe₁, hinv⟩
+    obtain ⟨t, y, hrun, hcost, hyr, hyp, hyf, hysafe, hyout⟩ :=
+      step w m (by omega) hw hp hframe hsafe₁
+    let u := (RamOp.natAdd r r one).eval k v target y
+    have hn (q : ℕ) (hq : q ≠ r) : u.natReg q = y.natReg q := by
+      simp [u, RamOp.eval, Function.update_of_ne hq]
+    have hur : u.natReg r = m+1 := by simp [u, RamOp.eval, hyr, hyf.1]
+    obtain ⟨hup, huf, husafe⟩ := transfer hn rfl rfl hyp hyf hysafe
+    refine ⟨t+1, u, .seq hrun (.op _ y), hur, huf.2, ⟨hup, huf, husafe, ?_⟩, by omega⟩
+    intro hzero
+    obtain ⟨hwzero, hmout⟩ := hyout ((hn found hFound.symm).symm.trans hzero)
+    obtain ⟨hszero, hall⟩ := hinv hwzero
+    refine ⟨hszero, fun p hp => ?_⟩
+    by_cases he : p = m
+    · simpa [he] using hmout
+    · exact hall p (by omega)
+  let first := (RamOp.natConst r 0).eval k v target s
+  have initN (q : ℕ) (hq : q ≠ r) : first.natReg q = s.natReg q := by
+    simp [first, RamOp.eval, Function.update_of_ne hq]
+  obtain ⟨hip, hif, hisafe⟩ := transfer initN rfl rfl hs hf hsafe
+  have initial : I 0 first := ⟨hip, hif, hisafe, fun hz => ⟨
+    (initN found hFound.symm).symm.trans hz, by simp⟩⟩
+  obtain ⟨t, u, hrun, _, _, ⟨hup, huf, husafe, huall⟩, htime⟩ :=
+    run_up hLast I (fun _ => 0) tick hf.2 initial
+  have hk' : k-1+1 = k := by omega
+  refine ⟨t, u, hrun, ?_, hup, huf, husafe, ?_⟩
+  · simpa [hk', Nat.add_assoc] using htime
+  · simpa [hk'] using huall
+
+private def searchC : RamCode := up c last (.branch (.natLE c b) .skip searchTriple)
+
+private def searchB : RamCode := up b last (.branch (.natLE b a) .skip searchC)
+
+private def cBudget (k cost : ℕ) : ℕ := k * (cost * (k+1) + 5) + 2
+
+private def bBudget (k cost : ℕ) : ℕ := k * (cBudget k cost + 5) + 2
+
+private theorem run_searchC {k : ℕ} {v : ℕ → Vector} {target : Vector} {cost A B : ℕ}
+    {P : State → Prop} (hk : 0 < k) (hab : A < B) (st : CursorStable P c)
+    (triple : SearchTripleSpec k v target P cost) {s : State} (hs : P s) (hf : OuterFrame k s)
+    (hsafe : OuterSafe k v target s) (ha : s.natReg a = A) (hb : s.natReg b = B) :
+    ∃ t u, RamExec k v target searchC s t u ∧ t ≤ cBudget k cost ∧ P u ∧
+      OuterFrame k u ∧ OuterSafe k v target u ∧ u.natReg a = A ∧ u.natReg b = B ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧
+        ∀ C < k, B < C → ¬ HeadPossible k v target A B C) := by
+  let Q (w : State) := P w ∧ w.natReg a = A ∧ w.natReg b = B
+  let noHead C := B < C → ¬ HeadPossible k v target A B C
+  have stable : CursorStable Q c := by
+    rintro w u hn hr hout ⟨hp, hwa, hwb⟩
+    exact ⟨st w u hn hr hout hp, (hn a (by decide)).trans hwa, (hn b (by decide)).trans hwb⟩
+  have step : ∀ w m, m < k → w.natReg c = m → Q w → OuterFrame k w → OuterSafe k v target w →
+      ∃ t u, RamExec k v target (.branch (.natLE c b) .skip searchTriple) w t u ∧
+        t ≤ cost*(k+1)+2 ∧ u.natReg c = m ∧ Q u ∧ OuterFrame k u ∧ OuterSafe k v target u ∧
+        (u.natReg found = 0 → w.natReg found = 0 ∧ noHead m) := by
+    rintro w m hm hw ⟨hp, hwa, hwb⟩ hwf hws
+    by_cases h : m ≤ B
+    · have guard : (RamTest.natLE c b).holds w := by simpa [RamTest.holds, hw, hwb] using h
+      exact ⟨2, w, .yes guard (.skip w), by omega, hw, ⟨hp, hwa, hwb⟩, hwf, hws,
+        fun hz => ⟨hz, fun hl => False.elim (by omega)⟩⟩
+    · have guard : ¬ (RamTest.natLE c b).holds w := by simpa [RamTest.holds, hw, hwb] using h
+      obtain ⟨t, u, hrun, ht, hup, huf, hus, hua, hub, huc, hlast⟩ :=
+        triple w hp hwf hws (by rwa [hwa, hwb]) (by rw [hwb, hw]; omega) (by rwa [hw])
+      refine ⟨_, u, .no guard hrun, by omega, huc.trans hw, ⟨hup, hua.trans hwa, hub.trans hwb⟩,
+        huf, hus, fun hz => ⟨(hlast hz).1, fun _ => ?_⟩⟩
+      simpa [hwa, hwb, hw] using (hlast hz).2
+  obtain ⟨t, u, hrun, ht, ⟨hup, hua, hub⟩, huf, hus, hfinal⟩ :=
+    run_search_up hk (by decide) (by decide) (by decide) stable step ⟨hs, ha, hb⟩ hf hsafe
+  exact ⟨t, u, hrun, by simpa [cBudget, Nat.add_assoc] using ht, hup, huf, hus, hua, hub, hfinal⟩
+
+private theorem run_searchB {k : ℕ} {v : ℕ → Vector} {target : Vector} {cost A : ℕ}
+    {P : State → Prop} (hk : 0 < k) (stB : CursorStable P b) (stC : CursorStable P c)
+    (triple : SearchTripleSpec k v target P cost) {s : State} (hs : P s) (hf : OuterFrame k s)
+    (hsafe : OuterSafe k v target s) (ha : s.natReg a = A) :
+    ∃ t u, RamExec k v target searchB s t u ∧ t ≤ bBudget k cost ∧ P u ∧
+      OuterFrame k u ∧ OuterSafe k v target u ∧ u.natReg a = A ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧
+        ∀ B < k, A < B → ∀ C < k, B < C → ¬ HeadPossible k v target A B C) := by
+  let Q (w : State) := P w ∧ w.natReg a = A
+  let noHead B := A < B → ∀ C < k, B < C → ¬ HeadPossible k v target A B C
+  have stable : CursorStable Q b := by
+    rintro w u hn hr hout ⟨hp, hwa⟩
+    exact ⟨stB w u hn hr hout hp, (hn a (by decide)).trans hwa⟩
+  have step : ∀ w m, m < k → w.natReg b = m → Q w → OuterFrame k w → OuterSafe k v target w →
+      ∃ t u, RamExec k v target (.branch (.natLE b a) .skip searchC) w t u ∧
+        t ≤ cBudget k cost + 2 ∧ u.natReg b = m ∧ Q u ∧ OuterFrame k u ∧ OuterSafe k v target u ∧
+        (u.natReg found = 0 → w.natReg found = 0 ∧ noHead m) := by
+    rintro w m hm hw ⟨hp, hwa⟩ hwf hws
+    by_cases h : m ≤ A
+    · have guard : (RamTest.natLE b a).holds w := by simpa [RamTest.holds, hw, hwa] using h
+      exact ⟨2, w, .yes guard (.skip w), by omega, hw, ⟨hp, hwa⟩, hwf, hws,
+        fun hz => ⟨hz, fun hl => False.elim (by omega)⟩⟩
+    · have guard : ¬ (RamTest.natLE b a).holds w := by simpa [RamTest.holds, hw, hwa] using h
+      obtain ⟨t, u, hrun, ht, hup, huf, hus, hua, hub, hlast⟩ :=
+        run_searchC hk (by omega : A < m) stC triple hp hwf hws hwa hw
+      exact ⟨_, u, .no guard hrun, by omega, hub, ⟨hup, hua⟩, huf, hus,
+        fun hz => ⟨(hlast hz).1, fun _ => (hlast hz).2⟩⟩
+  obtain ⟨t, u, hrun, ht, ⟨hup, hua⟩, huf, hus, hfinal⟩ :=
+    run_search_up hk (by decide) (by decide) (by decide) stable step ⟨hs, ha⟩ hf hsafe
+  exact ⟨t, u, hrun, by simpa [bBudget, Nat.add_assoc] using ht, hup, huf, hus, hua, hfinal⟩
+
+private theorem raise_budget {k T C d j : ℕ} (hT : T ≤ C*(k+1)^d) :
+    k*(T+j)+2 ≤ (C+j+2)*(k+1)^(d+1) := by
+  let x := k+1
+  have hx : 0 < x := by dsimp [x]; omega
+  have hd (p : ℕ) : 1 ≤ x^p := Nat.pow_pos hx
+  have hj : j ≤ j*x^d := by simpa using Nat.mul_le_mul_left j (hd d)
+  have h₂ : 2 ≤ 2*x^(d+1) := by simpa using Nat.mul_le_mul_left 2 (hd (d+1))
+  calc
+    k*(T+j)+2 ≤ x*(T+j)+2 := Nat.add_le_add_right (Nat.mul_le_mul_right _ (by dsimp [x]; omega)) _
+    _ ≤ x*(C*x^d+j*x^d)+2 := Nat.add_le_add_right (Nat.mul_le_mul_left _ (Nat.add_le_add hT hj)) _
+    _ = (C+j)*x^(d+1)+2 := by rw [pow_succ]; ring
+    _ ≤ (C+j)*x^(d+1)+2*x^(d+1) := Nat.add_le_add_left h₂ _
+    _ = (C+j+2)*x^(d+1) := (Nat.add_mul (C+j) 2 _).symm
+
+theorem run_outer_search {k : ℕ} {v : ℕ → Vector} {target : Vector} {cost : ℕ}
+    {P : State → Prop} (hk : 0 < k) (stA : CursorStable P a) (stB : CursorStable P b)
+    (stC : CursorStable P c) (triple : SearchTripleSpec k v target P cost)
+    {s : State} (hs : P s) (hf : OuterFrame k s) (hsafe : OuterSafe k v target s) :
+    ∃ t u, RamExec k v target search s t u ∧ t ≤ (cost+20)*(k+1)^4 ∧ P u ∧
+      OuterFrame k u ∧ OuterSafe k v target u ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧ ¬ ∃ f, Valid k 5 v target f) := by
+  let noHead A := ∀ B < k, A < B → ∀ C < k, B < C → ¬ HeadPossible k v target A B C
+  have step : ∀ w m, m < k → w.natReg a = m → P w → OuterFrame k w → OuterSafe k v target w →
+      ∃ t u, RamExec k v target searchB w t u ∧ t ≤ bBudget k cost ∧ u.natReg a = m ∧
+        P u ∧ OuterFrame k u ∧ OuterSafe k v target u ∧
+        (u.natReg found = 0 → w.natReg found = 0 ∧ noHead m) := by
+    intro w m hm hw hp hwf hws
+    obtain ⟨t, u, ht, htime, hu, huf, hus, hua, hlast⟩ := run_searchB hk stB stC triple hp hwf hws hw
+    exact ⟨t, u, ht, htime, hua, hu, huf, hus, hlast⟩
+  obtain ⟨t, u, hrun, htime, hu, huf, hus, hlast⟩ :=
+    run_search_up hk (by decide) (by decide) (by decide) stA step hs hf hsafe
+  have hC : cBudget k cost ≤ (cost+7)*(k+1)^2 := by
+    simpa [cBudget] using raise_budget (k := k) (C := cost) (d := 1) (j := 5)
+      (T := cost*(k+1)) (by simp)
+  have hB : bBudget k cost ≤ (cost+14)*(k+1)^3 := by
+    simpa [bBudget, Nat.add_assoc] using raise_budget (j := 5) hC
+  have hA : k*(bBudget k cost+3)+2 ≤ (cost+19)*(k+1)^4 := by
+    simpa [Nat.add_assoc] using raise_budget (j := 3) hB
+  refine ⟨t, u, hrun, htime.trans (hA.trans (Nat.mul_le_mul_right _ (by omega))), hu, huf, hus, ?_⟩
+  intro hz
+  obtain ⟨hprior, hall⟩ := hlast hz
+  refine ⟨hprior, ?_⟩
+  rintro ⟨f, hvalid⟩
+  obtain ⟨A, B, C, D, E, hAB, hBC, hCD, hDE, hEk, hfit⟩ :=
+    increasing_five hvalid.1 hvalid.2.1 hvalid.2.2
+  exact hall A (by omega) B (by omega) hAB C (by omega) hBC ⟨D, E, hCD, hDE, hEk, hfit⟩
+
+end OMA.S_mo_198895.VectorFive
+
+namespace OMA.S_mo_198895.VectorSweepTrace
+
+open VectorAllocation VectorFive VectorSearch
+
+def orderRegister (axis : Fin 3) : ℕ := orderX + axis.val
+def lowerRegister (axis : Fin 3) : ℕ := lowerX + axis.val
+def lowerMemory (k : ℕ) (axis : Fin 3) : ℕ := 64 + (6 + axis.val) * k
+
+def orderFrom (k : ℕ) (s : State) : AxisRank :=
+  fun axis r => if r < k then s.natReg (orderMemory k axis + r) else 0
+
+theorem orderFrom_info {k : ℕ} {v : ℕ → Vector} {s : State} (hrank : Ranked k v s)
+    (axis : Fin 3) {r : ℕ} (hr : r < k) :
+    orderFrom k s axis r < k ∧ rankAt k v axis (orderFrom k s axis r) = r := by
+  simpa [orderFrom, hr] using Ranked.order_info hrank axis hr
+
+theorem orderFrom_inverse {k : ℕ} {v : ℕ → Vector} {s : State} (hrank : Ranked k v s)
+    (axis : Fin 3) {p : ℕ} (hp : p < k) : orderFrom k s axis (rankAt k v axis p) = p := by
+  simp [orderFrom, rankAt_bound hp, (hrank axis p hp).2]
+
+theorem orderFrom_injective {k : ℕ} {v : ℕ → Vector} {s : State} (hrank : Ranked k v s)
+    (axis : Fin 3) {r t : ℕ} (hr : r < k) (ht : t < k)
+    (he : orderFrom k s axis r = orderFrom k s axis t) : r = t := by
+  rw [← (orderFrom_info hrank axis hr).2, he, (orderFrom_info hrank axis ht).2]
+
+theorem orderFrom_sorted {k : ℕ} {v : ℕ → Vector} {s : State} (hrank : Ranked k v s)
+    (axis : Fin 3) {r t : ℕ} (hrt : r ≤ t) (ht : t < k) :
+    v (orderFrom k s axis r) axis ≤ v (orderFrom k s axis t) axis :=
+  rankAt_sorted (fun _ hr => orderFrom_info hrank axis hr) hrt ht
+
+theorem order_reg_eq {k : ℕ} {s : State} (lay : Layout k s) (axis : Fin 3) :
+    s.natReg (orderRegister axis) = orderMemory k axis := by
+  fin_cases axis
+  · exact lay.order_x
+  · exact lay.order_y
+  · exact lay.order_z
+
+theorem lower_reg_eq {k : ℕ} {s : State} (lay : Layout k s) (axis : Fin 3) :
+    s.natReg (lowerRegister axis) = lowerMemory k axis := by
+  fin_cases axis
+  · exact lay.lower_x
+  · exact lay.lower_y
+  · exact lay.lower_z
+
+theorem lower_mem_ge {k : ℕ} (axis : Fin 3) : 64 + 6 * k ≤ lowerMemory k axis := by
+  fin_cases axis <;> simp [lowerMemory] <;> omega
+
+theorem lower_mem_end {k : ℕ} (axis : Fin 3) : lowerMemory k axis + k ≤ rowBase k := by
+  fin_cases axis <;> simp [lowerMemory, rowBase] <;> omega
+
+theorem order_addr_before {k r : ℕ} (axis : Fin 3) (hr : r < k) :
+    64 ≤ orderMemory k axis + r ∧ orderMemory k axis + r < 64 + 6 * k := by
+  fin_cases axis <;> simp [orderMemory] <;> omega
+
+theorem rank_addr_before {k p : ℕ} (axis : Fin 3) (hp : p < k) :
+    64 ≤ rankMemory k axis + p ∧ rankMemory k axis + p < 64 + 6 * k := by
+  fin_cases axis <;> simp [rankMemory] <;> omega
+
+structure SweepsFrame (k : ℕ) (s u : State) : Prop where
+  nat : ∀ r, ¬ SweepScratch r → (r < 64 + 6 * k ∨ rowBase k ≤ r) → u.natReg r = s.natReg r
+  result : u.result = s.result
+
+theorem SweepsFrame.trans {k : ℕ} {s t u : State}
+    (h₁ : SweepsFrame k s t) (h₂ : SweepsFrame k t u) : SweepsFrame k s u :=
+  ⟨fun r hs ho => (h₂.nat r hs ho).trans (h₁.nat r hs ho), h₂.result.trans h₁.result⟩
+
+theorem SweepScratch.lt64 {r : ℕ} (h : SweepScratch r) : r < 64 := by
+  simp only [SweepScratch] at h
+  rcases h with h | h | h | h | h | h | h <;> subst r <;> decide
+
+theorem SweepsFrame.low {k : ℕ} {s u : State} (h : SweepsFrame k s u)
+    {r : ℕ} (hr : r < 29) : u.natReg r = s.natReg r := by
+  apply h.nat r _ (Or.inl (by omega))
+  simp [SweepScratch, addr, next, cursor, predPoint, scanning, orderPos, point]
+  omega
+
+theorem SweepsFrame.heap {k : ℕ} {s u : State} (h : SweepsFrame k s u)
+    {r : ℕ} (hr : 64 ≤ r) (hout : r < 64 + 6 * k ∨ rowBase k ≤ r) : u.natReg r = s.natReg r :=
+  h.nat r (fun hs => (Nat.not_lt.mpr hr) (SweepScratch.lt64 hs)) hout
+
+theorem AxisFrame.sweeps {k : ℕ} {s u : State} {axis : Fin 3}
+    (h : AxisFrame k (lowerMemory k axis) s u) : SweepsFrame k s u := by
+  refine ⟨?_, h.result⟩
+  intro r hs ho
+  apply h.nat r hs
+  rcases ho with hlo | hhi
+  · exact Or.inl (hlo.trans_le (lower_mem_ge axis))
+  · exact Or.inr ((lower_mem_end axis).trans hhi)
+
+theorem SweepsFrame.layout {k : ℕ} {s u : State} (h : SweepsFrame k s u)
+    (lay : Layout k s) : Layout k u := by
+  refine lay.transport (fun r hr => h.low (by omega)) ?_
+  intro r hr _
+  exact h.heap (by unfold rowBase at hr; omega) (Or.inr hr)
+
+theorem SweepsFrame.ranked {k : ℕ} {s u : State} {v : ℕ → Vector}
+    (h : SweepsFrame k s u) (ranked : Ranked k v s) : Ranked k v u := by
+  intro axis p hp
+  obtain ⟨h₁, h₂⟩ := rank_addr_before axis hp
+  obtain ⟨h₃, h₄⟩ := order_addr_before axis (rankAt_bound (v := v) (axis := axis) hp)
+  rw [h.heap h₁ (Or.inl h₂), h.heap h₃ (Or.inl h₄)]
+  exact ranked axis p hp
+
+theorem SweepsFrame.orderFrom {k : ℕ} {s u : State} (h : SweepsFrame k s u) :
+    orderFrom k u = orderFrom k s := by
+  funext axis r
+  by_cases hr : r < k
+  · obtain ⟨ha, hb⟩ := order_addr_before axis hr
+    simp [VectorSweepTrace.orderFrom, hr, h.heap ha (Or.inl hb)]
+  · simp [VectorSweepTrace.orderFrom, hr]
+
+theorem SweepsFrame.residual {k : ℕ} {s u : State} (h : SweepsFrame k s u)
+    (v : ℕ → Vector) (target : Vector) (axis : Fin 3) :
+    residualValue v target axis u = residualValue v target axis s := by
+  unfold residualValue
+  rw [h.low (show a < 29 by decide), h.low (show b < 29 by decide), h.low (show c < 29 by decide)]
+
+theorem run_axis {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State} (axis : Fin 3)
+    (hk : 0 < k) (lay : Layout k s) (ranked : Ranked k v s)
+    (ha : s.natReg a < k) (hb : s.natReg b < k) (hc : s.natReg c < k) :
+    ∃ time u, RamExec k v target (sweepAxis axis (orderRegister axis) (lowerRegister axis)) s time u ∧
+      AxisFrame k (lowerMemory k axis) s u ∧
+      (∀ p, p < k → ThresholdRank k (fun r => v (orderFrom k s axis r) axis)
+        (residualValue v target axis s - v p axis) (u.natReg (lowerMemory k axis + p))) ∧
+      time ≤ 40 * (k + 1) := by
+  have hOrderLow : orderRegister axis < 29 := by
+    unfold orderRegister orderX
+    have := axis.isLt
+    omega
+  have hLowerLow : lowerRegister axis < 29 := by
+    unfold lowerRegister lowerX
+    have := axis.isLt
+    omega
+  have hOrderLarge : 64 ≤ s.natReg (orderRegister axis) := by
+    rw [order_reg_eq lay]
+    simp [orderMemory]
+  have hBefore : s.natReg (orderRegister axis) + k ≤ s.natReg (lowerRegister axis) := by
+    rw [order_reg_eq lay, lower_reg_eq lay]
+    fin_cases axis <;> simp [lowerMemory, orderMemory] <;> omega
+  have hOrder (r : ℕ) (hr : r < k) :
+      s.natReg (s.natReg (orderRegister axis) + r) = orderFrom k s axis r ∧
+        orderFrom k s axis r < k := by
+    exact ⟨by simp [order_reg_eq lay, orderFrom, hr], (orderFrom_info ranked axis hr).1⟩
+  have hOnto (p : ℕ) (hp : p < k) : ∃ r, r < k ∧ orderFrom k s axis r = p :=
+    ⟨rankAt k v axis p, rankAt_bound hp, orderFrom_inverse ranked axis hp⟩
+  obtain ⟨time, u, hRun, hFrame, hStore, hTime⟩ :=
+    run_sweepAxis (target := target) hk lay.input lay.last_reg lay.one_reg lay.zero_reg ha hb hc
+      hOrderLow hLowerLow hOrderLarge hBefore hOrder
+      (fun _ _ => orderFrom_injective ranked axis) hOnto (fun _ _ => orderFrom_sorted ranked axis)
+  rw [lower_reg_eq lay] at hFrame hStore
+  exact ⟨time, u, hRun, hFrame, hStore, hTime⟩
+
+theorem run_sweepAxes {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hk : 0 < k) (lay : Layout k s) (ranked : Ranked k v s)
+    (ha : s.natReg a < k) (hb : s.natReg b < k) (hc : s.natReg c < k) :
+    ∃ time u, RamExec k v target sweepAxes s time u ∧
+      SweepsFrame k s u ∧
+      (∀ (axis : Fin 3) p, p < k → ThresholdRank k (fun r => v (orderFrom k s axis r) axis)
+        (residualValue v target axis s - v p axis) (u.natReg (lowerMemory k axis + p))) ∧
+      time ≤ 120 * (k + 1) := by
+  obtain ⟨time₀, s₁, hRun₀, hFrame₀, hLower₀, hTime₀⟩ :=
+    run_axis (target := target) 0 hk lay ranked ha hb hc
+  have hF₀ := AxisFrame.sweeps hFrame₀
+  obtain ⟨time₁, s₂, hRun₁, hFrame₁, hLower₁, hTime₁⟩ :=
+    run_axis (target := target) 1 hk (hF₀.layout lay) (hF₀.ranked ranked)
+      (by simpa only [hF₀.low (show a < 29 by decide)] using ha)
+      (by simpa only [hF₀.low (show b < 29 by decide)] using hb)
+      (by simpa only [hF₀.low (show c < 29 by decide)] using hc)
+  have hF₀₁ := hF₀.trans (AxisFrame.sweeps hFrame₁)
+  obtain ⟨time₂, u, hRun₂, hFrame₂, hLower₂, hTime₂⟩ :=
+    run_axis (target := target) 2 hk (hF₀₁.layout lay) (hF₀₁.ranked ranked)
+      (by simpa only [hF₀₁.low (show a < 29 by decide)] using ha)
+      (by simpa only [hF₀₁.low (show b < 29 by decide)] using hb)
+      (by simpa only [hF₀₁.low (show c < 29 by decide)] using hc)
+  refine ⟨time₀ + (time₁ + (time₂ + 0)), u,
+    .seq hRun₀ (.seq hRun₁ (.seq hRun₂ (.skip u))),
+    hF₀₁.trans (AxisFrame.sweeps hFrame₂), ?_, by omega⟩
+  intro axis p hp
+  have hLowerLarge (axis : Fin 3) : 64 ≤ lowerMemory k axis + p := by
+    have := lower_mem_ge (k := k) axis
+    omega
+  fin_cases axis
+  · change ThresholdRank k (fun r => v (orderFrom k s 0 r) 0)
+      (residualValue v target 0 s - v p 0) (u.natReg (lowerMemory k 0 + p))
+    have hBefore₁ : lowerMemory k 0 + p < lowerMemory k 1 := by
+      change 64 + 6 * k + p < 64 + 7 * k
+      omega
+    have hBefore₂ : lowerMemory k 0 + p < lowerMemory k 2 := by
+      change 64 + 6 * k + p < 64 + 8 * k
+      omega
+    rw [hFrame₂.heap (hLowerLarge 0) (Or.inl hBefore₂),
+      hFrame₁.heap (hLowerLarge 0) (Or.inl hBefore₁)]
+    exact hLower₀ p hp
+  · change ThresholdRank k (fun r => v (orderFrom k s 1 r) 1)
+      (residualValue v target 1 s - v p 1) (u.natReg (lowerMemory k 1 + p))
+    have hBefore₂ : lowerMemory k 1 + p < lowerMemory k 2 := by
+      change 64 + 7 * k + p < 64 + 8 * k
+      omega
+    rw [hFrame₂.heap (hLowerLarge 1) (Or.inl hBefore₂)]
+    simpa only [hF₀.orderFrom, hF₀.residual v target 1] using hLower₁ p hp
+  · change ThresholdRank k (fun r => v (orderFrom k s 2 r) 2)
+      (residualValue v target 2 s - v p 2) (u.natReg (lowerMemory k 2 + p))
+    simpa only [hF₀₁.orderFrom, hF₀₁.residual v target 2] using hLower₂ p hp
+
+end OMA.S_mo_198895.VectorSweepTrace
+
+namespace OMA.S_mo_198895.VectorFive
+
+open VectorAllocation VectorSearch
+
+/-- The read-only rank, address and suffix data consumed by the search. -/
+def SearchData (k : ℕ) (v : ℕ → Vector) (s : State) : Prop :=
+  Layout k s ∧ Ranked k v s ∧ ∀ x y z, x ≤ k → y ≤ k → z ≤ k →
+    BestFor (InOrthant k (rankAt k v) x y z)
+      (s.natReg (VectorCube.address k (cubeBase k) x y z))
+
+theorem layout_addressLayout {k : ℕ} {s : State} (h : Layout k s) :
+    VectorCube.AddressLayout k (cubeBase k) s := by
+  refine ⟨?_,h.table_reg,?_,?_,?_,?_,?_,?_⟩
+  · unfold cubeBase planeBase rowBase
+    omega
+  · rw [h.rows_reg]
+    unfold rowBase
+    omega
+  · rw [h.planes_reg]
+    unfold planeBase rowBase
+    omega
+  · intro j hj
+    rw [h.rows_reg]
+    unfold cubeBase planeBase
+    omega
+  · intro j hj
+    rw [h.planes_reg]
+    unfold cubeBase
+    omega
+  · simpa only [h.rows_reg] using h.row_values
+  · simpa only [h.planes_reg] using h.plane_values
+
+theorem SearchData.addressLayout {k : ℕ} {v : ℕ → Vector} {s : State} (data : SearchData k v s) :
+    VectorCube.AddressLayout k (cubeBase k) s := layout_addressLayout data.1
+
+theorem SearchData.transportCore {k : ℕ} {v : ℕ → Vector} {s u : State} (data : SearchData k v s)
+    (keep : ∀ q, q < 22 ∧ q ≠ found ∨ 64 ≤ q → u.natReg q = s.natReg q) :
+    SearchData k v u := by
+  obtain ⟨lay,ranked,cube⟩ := data
+  have layout' : Layout k u := by
+    rcases lay with ⟨h₀,h₁,h₂,h₃,h₄,h₅,h₆,h₇,h₈,h₉,h₁₀,h₁₁,h₁₂,h₁₃,h₁₄,h₁₅,h₁₆,h₁₇,h₁₈,rv,pv⟩
+    constructor
+    all_goals first | (rw [keep _ (Or.inl ⟨by decide, by decide⟩)]; assumption) | skip
+    · intro j hj
+      rw [keep _ (Or.inr (by unfold rowBase; omega))]
+      exact rv j hj
+    · intro j hj
+      rw [keep _ (Or.inr (by unfold planeBase rowBase; omega))]
+      exact pv j hj
+  refine ⟨layout',?_,?_⟩
+  · intro axis j hj
+    rw [keep _ (Or.inr (by unfold rankMemory; omega)),
+      keep _ (Or.inr (by unfold orderMemory; omega))]
+    exact ranked axis j hj
+  · intro x y z hx hy hz
+    rw [keep _ (Or.inr (by unfold VectorCube.address cubeBase planeBase rowBase; omega))]
+    exact cube x y z hx hy hz
+
+theorem SearchData.transport {k : ℕ} {v : ℕ → Vector} {s u : State} (data : SearchData k v s)
+    (keep : ∀ q, q < 29 ∧ q ≠ found ∨ 64 ≤ q → u.natReg q = s.natReg q) :
+    SearchData k v u :=
+  data.transportCore (fun q hq => keep q (hq.imp (fun h => ⟨by omega,h.2⟩) id))
+
+theorem SearchData.cursorStable {k : ℕ} {v : ℕ → Vector} {r : ℕ}
+    (lower : 22 ≤ r) (upper : r < 64) : CursorStable (SearchData k v) r := by
+  intro s u keep _ _ data
+  exact data.transportCore (fun q hq => keep q (by rcases hq with h | h <;> omega))
+
+theorem SearchData.cursorStableA {k : ℕ} {v : ℕ → Vector} : CursorStable (SearchData k v) a :=
+  SearchData.cursorStable (by decide) (by decide)
+
+theorem SearchData.cursorStableB {k : ℕ} {v : ℕ → Vector} : CursorStable (SearchData k v) b :=
+  SearchData.cursorStable (by decide) (by decide)
+
+theorem SearchData.cursorStableC {k : ℕ} {v : ℕ → Vector} : CursorStable (SearchData k v) c :=
+  SearchData.cursorStable (by decide) (by decide)
+
+theorem SearchData.afterSweeps {k : ℕ} {v : ℕ → Vector} {s u : State}
+    (data : SearchData k v s) (frame : VectorSweepTrace.SweepsFrame k s u) :
+    SearchData k v u := by
+  refine ⟨frame.layout data.1, frame.ranked data.2.1, ?_⟩
+  intro x y z hx hy hz
+  have high : rowBase k ≤ VectorCube.address k (cubeBase k) x y z := by
+    unfold VectorCube.address cubeBase planeBase
+    omega
+  have heap : 64 ≤ VectorCube.address k (cubeBase k) x y z := by
+    unfold rowBase at high
+    omega
+  rw [frame.heap heap (Or.inr high)]
+  exact data.2.2 x y z hx hy hz
+
+end OMA.S_mo_198895.VectorFive
+
+namespace OMA.S_mo_198895.VectorFastAssemble
+
+open VectorFive VectorAllocation VectorSearch
+
+/-- The suffix phase preserves the result flag and establishes the search data. -/
+def CubePhaseSpec (k : ℕ) (v : ℕ → Vector) (target : Vector) (P : State → Prop) (cost : ℕ) : Prop :=
+  ∀ s, Layout k s → Ranked k v s → SeededCube k v s →
+    ∃ t u, RamExec k v target fillSuffix s t u ∧ t ≤ cost*(k+1)^3 ∧
+      P u ∧ u.natReg found = s.natReg found
+
+private theorem preparation_budget (k : ℕ) :
+    6 + (4*cubeLength k + 12*(k+1)+25) + 3*(k*(k*10+11)+2) + (k*18+2) ≤
+      140*(k+1)^4 := by
+  have hx : 1 ≤ k+1 := by omega
+  have h2 : (k+1)^2 ≤ (k+1)^4 := Nat.pow_le_pow_right hx (by decide)
+  have h3 : (k+1)^3 ≤ (k+1)^4 := Nat.pow_le_pow_right hx (by decide)
+  have h4 : 1 ≤ (k+1)^4 := Nat.pow_pos (by omega : 0 < k+1)
+  have hp : k*k ≤ (k+1)^2 := by nlinarith
+  have hk2 := hp.trans h2
+  have h1 : k+1 ≤ (k+1)^4 := by
+    simpa using Nat.pow_le_pow_right hx (show 1 ≤ 4 by decide)
+  dsimp [cubeLength]
+  nlinarith only [h1, hk2, h3, h4]
+
+theorem fastCorrectOfPhases {P : ℕ → (ℕ → Vector) → State → Prop} {cubeCost tripleCost : ℕ}
+    (layoutOf : ∀ k v s, P k v s → Layout k s)
+    (stableA : ∀ k v, CursorStable (P k v) a) (stableB : ∀ k v, CursorStable (P k v) b)
+    (stableC : ∀ k v, CursorStable (P k v) c)
+    (cube : ∀ k v target, 0 < k → CubePhaseSpec k v target (P k v) cubeCost)
+    (triple : ∀ k v target, 0 < k → SearchTripleSpec k v target (P k v) tripleCost)
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) : ∃ t u,
+      RamExec k v target program (start k 5) t u ∧ t ≤ (cubeCost + tripleCost + 160)*(k+1)^4 ∧
+      (u.natReg 2 ≤ u.natReg 3 → ¬ ∃ f, Valid k 5 v target f) ∧
+      (u.natReg 3 < u.natReg 2 → Valid k 5 v target (fun j => u.result j.val)) := by
+  have hk : (start k 5).natReg kReg = k := by simp [start, kReg]
+  have hp : 1 ≤ (k+1)^4 := Nat.pow_pos (by omega : 0 < k+1)
+  by_cases hsmall : k < 5
+  · obtain ⟨u, hrun, hfound, hzero, hfailed⟩ :=
+      program_small (v := v) (target := target) hk hsmall
+    refine ⟨5, u, hrun, ?_, fun _ => hfailed, ?_⟩
+    · have h := Nat.mul_le_mul_left (cubeCost+tripleCost+160) hp
+      rw [Nat.mul_one] at h
+      omega
+    · simp [hfound, hzero]
+  · have hk' : 0 < k := by omega
+    let s := RamOp.evalList k v target (start k 5) initOps
+    have hstart : RamExec k v target (ops initOps) (start k 5) 4 s :=
+      RamExec.ops k v target (start k 5) initOps
+    have hsk : s.natReg kReg = k := by simp [s, initOps, RamOp.evalList, RamOp.eval, start]
+    have hsz : s.natReg zero = 0 := by simp [s, initOps, RamOp.evalList, RamOp.eval]
+    have hso : s.natReg one = 1 := by simp [s, initOps, RamOp.evalList, RamOp.eval]
+    have hsf : s.natReg found = 0 := by simp [s, initOps, RamOp.evalList, RamOp.eval]
+    have htest : (RamTest.natLE five kReg).holds s := by
+      simpa [s, initOps, RamOp.evalList, RamOp.eval, start, RamTest.holds] using (by omega : 5 ≤ k)
+    obtain ⟨tA, sA, runA, layoutA, zeroA, foundA, _, _, costA⟩ :=
+      allocate_spec (v := v) (target := target) hsk hsz hso
+    obtain ⟨tR, sR, runR, costR, layoutR, rankR, zeroR, foundR⟩ :=
+      run_rankAxes (v := v) (target := target) hk' layoutA zeroA
+    obtain ⟨tS, sS, runS, costS, layoutS, rankS, seedS, foundS⟩ :=
+      run_seed_layout (target := target) hk' layoutR rankR zeroR
+    obtain ⟨tC, sC, runC, costC, dataC, foundC⟩ := cube k v target hk' sS layoutS rankS seedS
+    have layoutC := layoutOf k v sC dataC
+    have noFound : sC.natReg found = 0 := foundC.trans (foundS.trans (foundR.trans (foundA.trans hsf)))
+    have outerFrame : OuterFrame k sC := ⟨layoutC.one_reg, layoutC.last_reg⟩
+    have outerSafe : OuterSafe k v target sC := fun h => (h noFound).elim
+    obtain ⟨tQ, u, runQ, costQ, dataQ, _, safeQ, noQ⟩ := run_outer_search hk'
+      (stableA k v) (stableB k v) (stableC k v) (triple k v target hk') dataC outerFrame outerSafe
+    have layoutQ := layoutOf k v u dataQ
+    have runFull : RamExec k v target full s (tA + (tR + (tS + (tC + (tQ + 0))))) u :=
+      .seq runA (.seq runR (.seq runS (.seq runC (.seq runQ (.skip u)))))
+    refine ⟨_, u, .seq hstart (.yes htest runFull), ?_, ?_, ?_⟩
+    · have hpre := preparation_budget k
+      have hpc : (k+1)^3 ≤ (k+1)^4 := Nat.pow_le_pow_right (by omega) (by decide)
+      have costC' := costC.trans (Nat.mul_le_mul_left cubeCost hpc)
+      rw [Nat.add_mul] at costQ
+      repeat rw [Nat.add_mul]
+      omega
+    · intro h
+      change u.natReg found ≤ u.natReg zero at h
+      rw [layoutQ.zero_reg] at h
+      exact (noQ (by omega)).2
+    · intro h
+      change u.natReg zero < u.natReg found at h
+      rw [layoutQ.zero_reg] at h
+      exact safeQ (by omega)
+
+private theorem searchDataAfterCube {k : ℕ} {v : ℕ → Vector} {s u : State}
+    (layout : Layout k s) (ranked : Ranked k v s) (frame : VectorCube.Frame (cubeBase k) s u)
+    (filled : ∀ x y z, x ≤ k → y ≤ k → z ≤ k →
+      BestFor (InOrthant k (rankAt k v) x y z)
+        (u.natReg (VectorCube.address k (cubeBase k) x y z))) :
+    SearchData k v u := by
+  have heap (q : ℕ) (hlo : 64 ≤ q) (hhi : q < cubeBase k) : u.natReg q = s.natReg q :=
+    frame.nat q (Or.inr ⟨hlo, hhi⟩)
+  refine ⟨layout.transport (fun q hq => frame.nat q (Or.inl (by omega)))
+    (fun q hq hhi => heap q (by unfold rowBase at hq; omega) hhi), ?_, filled⟩
+  intro axis p hp
+  have hAxis := axis.isLt
+  have hRank : rankAt k v axis p < k := rankAt_bound hp
+  have hm : axis.val * k ≤ 2*k := Nat.mul_le_mul_right k (by omega)
+  have ho : (3 + axis.val)*k ≤ 5*k := Nat.mul_le_mul_right k (by omega)
+  rw [heap (rankMemory k axis + p) (by unfold rankMemory; omega)
+      (by unfold rankMemory cubeBase planeBase rowBase; omega),
+    heap (orderMemory k axis + rankAt k v axis p) (by unfold orderMemory; omega)
+      (by unfold orderMemory cubeBase planeBase rowBase; omega)]
+  exact ranked axis p hp
+
+/-- Interface of the suffix-cube execution specialized to the allocated rank data. -/
+def FillTrace : Prop :=
+  ∀ k v target s, Layout k s → SeededCube k v s →
+    ∃ t u, RamExec k v target fillSuffix s t u ∧ t ≤ 70*(k+1)^3 ∧
+      VectorCube.Frame (cubeBase k) s u ∧
+      ∀ x y z, x ≤ k → y ≤ k → z ≤ k → BestFor (InOrthant k (rankAt k v) x y z)
+        (u.natReg (VectorCube.address k (cubeBase k) x y z))
+
+theorem fastCorrectOfFill (fill : FillTrace)
+    (triple : ∀ k v target, 0 < k → SearchTripleSpec k v target (SearchData k v) 160)
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) : ∃ t u,
+      RamExec k v target program (start k 5) t u ∧ t ≤ 390*(k+1)^4 ∧
+      (u.natReg 2 ≤ u.natReg 3 → ¬ ∃ f, Valid k 5 v target f) ∧
+      (u.natReg 3 < u.natReg 2 → Valid k 5 v target (fun j => u.result j.val)) := by
+  have cube (k : ℕ) (v : ℕ → Vector) (target : Vector) (_hk : 0 < k) :
+      CubePhaseSpec k v target (SearchData k v) 70 := by
+    intro s layout rank seed
+    obtain ⟨t, u, hrun, ht, frame, hfilled⟩ := fill k v target s layout seed
+    exact ⟨t, u, hrun, ht, searchDataAfterCube layout rank frame hfilled,
+      frame.nat found (Or.inl (by decide))⟩
+  exact fastCorrectOfPhases (fun _ _ _ data => data.1) (fun _ _ => SearchData.cursorStableA)
+    (fun _ _ => SearchData.cursorStableB) (fun _ _ => SearchData.cursorStableC) cube triple k v target
+
+theorem fillTrace : FillTrace := by
+  intro k v target s layout seed
+  exact VectorCube.run_fillSuffix (v := v) (target := target) (rank := rankAt k v)
+    (layout_addressLayout layout) layout.input layout.zero_reg layout.one_reg
+    (fun _ _ hq => rankAt_bound hq) seed
+
+theorem fastCorrect
+    (triple : ∀ k v target, 0 < k → SearchTripleSpec k v target (SearchData k v) 160)
+    (k : ℕ) (v : ℕ → Vector) (target : Vector) : ∃ t u,
+      RamExec k v target program (start k 5) t u ∧ t ≤ 390*(k+1)^4 ∧
+      (u.natReg 2 ≤ u.natReg 3 → ¬ ∃ f, Valid k 5 v target f) ∧
+      (u.natReg 3 < u.natReg 2 → Valid k 5 v target (fun j => u.result j.val)) :=
+  fastCorrectOfFill fillTrace triple k v target
+
+end OMA.S_mo_198895.VectorFastAssemble
+
+namespace OMA.S_mo_198895.VectorFive
+
+/-- A bounded index scan retains all of its negative answers while the
+    output flag is zero. The body's cost excludes the counter increment. -/
+theorem run_fourth_indexed {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    {body : RamCode} {unit : ℕ} (P Safe : State → Prop) (miss : ℕ → Prop)
+    (hk : 0 < k) (hLast : s.natReg last = k - 1) (hOne : s.natReg one = 1)
+    (hP : P s) (hSafe : Safe s)
+    (hSet : ∀ w n, P w → Safe w →
+      P {w with natReg := Function.update w.natReg d n} ∧
+        Safe {w with natReg := Function.update w.natReg d n})
+    (hStep : ∀ w n, n < k → w.natReg d = n → w.natReg last = k - 1 → w.natReg one = 1 →
+      P w → Safe w → ∃ cost u, RamExec k v target body w cost u ∧ cost ≤ unit ∧
+        u.natReg d = n ∧ u.natReg last = k - 1 ∧ u.natReg one = 1 ∧ P u ∧ Safe u ∧
+        (u.natReg found = 0 → w.natReg found = 0 ∧ miss n)) :
+    ∃ t u, RamExec k v target (up d last body) s t u ∧ t ≤ k * (unit + 3) + 2 ∧
+      P u ∧ Safe u ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧ ∀ j < k, miss j) := by
+  let I (n : ℕ) (w : State) :=
+    P w ∧ Safe w ∧ w.natReg one = 1 ∧
+      (w.natReg found = 0 → s.natReg found = 0 ∧ ∀ j < n, miss j)
+  have init : I 0 ((RamOp.natConst d 0).eval k v target s) := by
+    have hKeep := hSet s 0 hP hSafe
+    refine ⟨hKeep.1, hKeep.2, ?_, ?_⟩
+    · simpa [RamOp.eval] using hOne
+    · intro hFlag
+      exact ⟨by simpa [RamOp.eval] using hFlag, by omega⟩
+  have iter (w : State) (n : ℕ) (hn : n ≤ k - 1) (hD : w.natReg d = n)
+      (hL : w.natReg last = k - 1) (hI : I n w) :
+      ∃ cost u, RamExec k v target (.seq body (inc d)) w cost u ∧
+        u.natReg d = n + 1 ∧ u.natReg last = k - 1 ∧ I (n + 1) u ∧
+        cost + (0 : ℕ) ≤ unit + 1 + 0 := by
+    obtain ⟨cost, u, hRun, hTime, hUd, hUl, hUone, hUP, hUSafe, hUMiss⟩ :=
+      hStep w n (by omega) hD hL hI.2.2.1 hI.1 hI.2.1
+    let u' := (RamOp.natAdd d d one).eval k v target u
+    have hRegs : u' = {u with natReg := Function.update u.natReg d (n + 1)} := by
+      simp [u', RamOp.eval, hUd, hUone]
+    have hKeep := hSet u (n + 1) hUP hUSafe
+    refine ⟨cost + 1, u', .seq hRun (.op _ u), by simp [hRegs], ?_, ?_, by omega⟩
+    · simpa [hRegs] using hUl
+    · refine ⟨by simpa [hRegs] using hKeep.1, by simpa [hRegs] using hKeep.2, ?_, ?_⟩
+      · simpa [hRegs] using hUone
+      · intro hFlag
+        obtain ⟨hWFlag, hMiss⟩ := hUMiss (by simpa [hRegs] using hFlag)
+        obtain ⟨hStartFlag, hEarlier⟩ := hI.2.2.2 hWFlag
+        refine ⟨hStartFlag, ?_⟩
+        intro j hj
+        by_cases he : j = n
+        · simpa [he] using hMiss
+        · exact hEarlier j (by omega)
+  obtain ⟨t, u, hRun, _, _, hI, hTime⟩ :=
+    run_up (r := d) (bound := last) (unit := unit + 1) (by decide) I (fun _ => 0) iter hLast init
+  have he : k - 1 + 1 = k := by omega
+  have hFinal : I k u := he ▸ hI
+  exact ⟨t, u, hRun, by simpa [he, Nat.add_assoc] using hTime, hFinal.1, hFinal.2.1, hFinal.2.2.2⟩
+
+end OMA.S_mo_198895.VectorFive
+
+namespace OMA.S_mo_198895.VectorFive
+
+open VectorSearch VectorCube VectorAllocation VectorSweepTrace
+
+def SearchSafe (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) : Prop :=
+  s.natReg found ≠ 0 → Valid k 5 v target (fun j => s.result j.val)
+
+theorem run_query_load {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (dst base index : ℕ) (hn : s.natReg base + s.natReg index ≠ addr) :
+    ∃ u, RamExec k v target (load dst base index) s 2 u ∧
+      u.natReg dst = s.natReg (s.natReg base + s.natReg index) ∧
+      (∀ q, q ≠ addr → q ≠ dst → u.natReg q = s.natReg q) ∧
+      u.realReg = s.realReg ∧ u.result = s.result := by
+  let out := RamOp.evalList k v target s [.natAdd addr base index, .natLoad dst addr]
+  refine ⟨out, RamExec.ops k v target s _, ?_, ?_, rfl, rfl⟩
+  · simp [out, RamOp.evalList, RamOp.eval, hn]
+  · intro q hq₁ hq₂
+    simp [out, RamOp.evalList, RamOp.eval, hq₁, hq₂]
+
+theorem run_outputFive {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hOne : s.natReg one = 1) :
+    ∃ u, RamExec k v target outputFive s 12 u ∧ u.natReg found = 1 ∧
+      (∀ q, q ≠ found → q ≠ e → q ≠ slot → u.natReg q = s.natReg q) ∧
+      ∀ j : Fin 5, u.result j.val = indices5 (s.natReg a) (s.natReg b) (s.natReg c)
+        (s.natReg d) (s.natReg code - 1) j := by
+  let instructions : List RamOp := [.natSub e code one, .natConst found 1, .natConst slot 0,
+    .output slot a, .natAdd slot slot one, .output slot b, .natAdd slot slot one, .output slot c,
+    .natAdd slot slot one, .output slot d, .natAdd slot slot one, .output slot e]
+  let u := RamOp.evalList k v target s instructions
+  refine ⟨u, RamExec.ops k v target s instructions, ?_, ?_, ?_⟩
+  · simp [u, instructions, RamOp.evalList, RamOp.eval, found, slot, e]
+  · intro q hq₁ hq₂ hq₃
+    simp [u, instructions, RamOp.evalList, RamOp.eval, hq₁, hq₂, hq₃]
+  · intro j
+    fin_cases j <;> simp [u, instructions, RamOp.evalList, RamOp.eval, hOne, indices5,
+      found, slot, e, a, b, c, d, code, one]
+
+
+theorem run_threeLookups {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hx : 64 ≤ s.natReg lowerX) (hy : 64 ≤ s.natReg lowerY) (hz : 64 ≤ s.natReg lowerZ) :
+    ∃ u, RamExec k v target
+      (blocks [load x lowerX d, load y lowerY d, load z lowerZ d]) s 6 u ∧
+      u.natReg x = s.natReg (s.natReg lowerX + s.natReg d) ∧
+      u.natReg y = s.natReg (s.natReg lowerY + s.natReg d) ∧
+      u.natReg z = s.natReg (s.natReg lowerZ + s.natReg d) ∧
+      (∀ q, q < 32 ∨ 64 ≤ q → u.natReg q = s.natReg q) ∧
+      u.realReg = s.realReg ∧ u.result = s.result := by
+  obtain ⟨s₁, h₁, h₁x, h₁nat, h₁real, h₁res⟩ := run_query_load (k := k) (v := v) (target := target)
+    x lowerX d (s := s) (by dsimp [addr]; omega)
+  have keep₁ (q : ℕ) (hq : q < 32 ∨ 64 ≤ q) : s₁.natReg q = s.natReg q :=
+    h₁nat q (by dsimp [addr]; omega) (by dsimp [x]; omega)
+  have hy₁ : 64 ≤ s₁.natReg lowerY := by rw [keep₁ _ (Or.inl (by decide))]; exact hy
+  obtain ⟨s₂, h₂, h₂y, h₂nat, h₂real, h₂res⟩ := run_query_load (k := k) (v := v) (target := target)
+    y lowerY d (s := s₁) (by dsimp [addr]; omega)
+  have keep₂ (q : ℕ) (hq : q < 32 ∨ 64 ≤ q) : s₂.natReg q = s.natReg q :=
+    (h₂nat q (by dsimp [addr]; omega) (by dsimp [y]; omega)).trans (keep₁ q hq)
+  have hz₂ : 64 ≤ s₂.natReg lowerZ := by rw [keep₂ _ (Or.inl (by decide))]; exact hz
+  obtain ⟨u, h₃, h₃z, h₃nat, h₃real, h₃res⟩ := run_query_load (k := k) (v := v) (target := target)
+    z lowerZ d (s := s₂) (by dsimp [addr]; omega)
+  have keep₃ (q : ℕ) (hq : q < 32 ∨ 64 ≤ q) : u.natReg q = s.natReg q :=
+    (h₃nat q (by dsimp [addr]; omega) (by dsimp [z]; omega)).trans (keep₂ q hq)
+  refine ⟨u, .seq h₁ (.seq h₂ (.seq h₃ (.skip u))), ?_, ?_, ?_, keep₃, ?_, ?_⟩
+  · rwa [h₃nat x (by decide) (by decide), h₂nat x (by decide) (by decide)]
+  · rw [h₃nat y (by decide) (by decide), h₂y,
+      keep₁ _ (Or.inl (by decide : lowerY < 32)), keep₁ _ (Or.inl (by decide : d < 32)),
+      keep₁ _ (Or.inr (by omega))]
+  · rw [h₃z, keep₂ _ (Or.inl (by decide : lowerZ < 32)), keep₂ _ (Or.inl (by decide : d < 32)),
+      keep₂ _ (Or.inr (by omega))]
+  · exact h₃real.trans (h₂real.trans h₁real)
+  · exact h₃res.trans (h₂res.trans h₁res)
+
+
+theorem run_blocks_append {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {s u w : State} {t q : ℕ} {first rest : List RamCode}
+    (h₁ : RamExec k v target (blocks first) s t u)
+    (h₂ : RamExec k v target (blocks rest) u q w) :
+    RamExec k v target (blocks (first ++ rest)) s (t + q) w := by
+  induction first generalizing s t with
+  | nil =>
+    cases h₁
+    simpa using h₂
+  | cons c cs ih =>
+    cases h₁ with
+    | seq head tail =>
+      simpa only [List.cons_append, blocks, Nat.add_assoc] using
+        RamExec.seq head (ih tail)
+
+def QueryFrame (s u : State) : Prop :=
+  ∀ q, q < 32 ∨ 64 ≤ q → q ≠ found → u.natReg q = s.natReg q
+
+theorem run_queryFourth {k base : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hLayout : AddressLayout k base s)
+    (hxHigh : 64 ≤ s.natReg lowerX) (hyHigh : 64 ≤ s.natReg lowerY)
+    (hzHigh : 64 ≤ s.natReg lowerZ) (hOne : s.natReg one = 1)
+    (hab : s.natReg a < s.natReg b) (hbc : s.natReg b < s.natReg c)
+    (hcd : s.natReg c < s.natReg d)
+    (hSafe : SearchSafe k v target s)
+    {rx ry rz : ℕ}
+    (hrx : s.natReg (s.natReg lowerX + s.natReg d) = rx) (hx : rx ≤ k)
+    (hry : s.natReg (s.natReg lowerY + s.natReg d) = ry) (hy : ry ≤ k)
+    (hrz : s.natReg (s.natReg lowerZ + s.natReg d) = rz) (hz : rz ≤ k)
+    (hBest : BestFor (FifthFits k v target (s.natReg a) (s.natReg b) (s.natReg c) (s.natReg d))
+      (s.natReg (address k base rx ry rz))) :
+    ∃ t u, RamExec k v target queryFourth s t u ∧ t ≤ 28 ∧ QueryFrame s u ∧
+      SearchSafe k v target u ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧
+        ¬ ∃ j, s.natReg d < j ∧ FifthFits k v target (s.natReg a) (s.natReg b) (s.natReg c)
+          (s.natReg d) j) := by
+  obtain ⟨s₁, hLoads, h₁x, h₁y, h₁z, h₁keep, h₁real, h₁res⟩ := run_threeLookups
+    (k := k) (v := v) (target := target) hxHigh hyHigh hzHigh
+  rw [hrx] at h₁x
+  rw [hry] at h₁y
+  rw [hrz] at h₁z
+  have hLayout₁ := hLayout.frame ⟨fun q hq => h₁keep q (by omega), h₁real, h₁res⟩
+  obtain ⟨s₂, hLoadCell, h₂code, h₂keep, _, h₂res⟩ := loadCell_run (k := k) (base := base)
+    (v := v) (target := target) (s := s₁) (rx := x) (ry := y) (rz := z) (dst := code)
+    hLayout₁ (h₁x ▸ hx) (h₁y ▸ hy) (h₁z ▸ hz)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  let address' := address k base rx ry rz
+  have hAddress : 64 ≤ address' := by
+    have := hLayout.baseHigh
+    dsimp [address', address]
+    omega
+  have h₂co : s₂.natReg code = s.natReg address' := by
+    rw [h₂code, h₁x, h₁y, h₁z]
+    exact h₁keep _ (Or.inr hAddress)
+  have keep₂ (q : ℕ) (hq : q < 32 ∨ 64 ≤ q) : s₂.natReg q = s.natReg q :=
+    (h₂keep q (by dsimp [addr]; omega) (by dsimp [offset]; omega)
+      (by dsimp [planeOffset]; omega) (by dsimp [rowOffset]; omega)
+      (by dsimp [code]; omega)).trans (h₁keep q hq)
+  let s₃ := (RamOp.natAdd next d one).eval k v target s₂
+  have hnCode : s₃.natReg code = s.natReg address' := by
+    simpa [s₃, RamOp.eval, code, next] using h₂co
+  have hnNext : s₃.natReg next = s.natReg d + 1 := by
+    simp [s₃, RamOp.eval, keep₂ _ (Or.inl (by decide : d < 32)),
+      keep₂ _ (Or.inl (by decide : one < 32)), hOne]
+  have keep₃ (q : ℕ) (hq : q < 32 ∨ 64 ≤ q) : s₃.natReg q = s.natReg q := by
+    have hne : q ≠ next := by dsimp [next]; omega
+    simpa [s₃, RamOp.eval, hne] using keep₂ q hq
+  have hRes : s₃.result = s.result := h₂res.trans h₁res
+  have hFinish {n : ℕ} {u : State}
+      (hBranch : RamExec k v target (.branch (.natLE code next) .skip outputFive) s₃ n u) :
+      RamExec k v target queryFourth s (15 + n) u := by
+    have hTail := RamExec.seq hLoadCell
+      (RamExec.seq (RamExec.op (.natAdd next d one) s₂)
+        (RamExec.seq hBranch (.skip u)))
+    have h := run_blocks_append (first := [load x lowerX d, load y lowerY d, load z lowerZ d])
+      (rest := [loadCell code x y z, op (.natAdd next d one),
+        .branch (.natLE code next) .skip outputFive]) hLoads hTail
+    have hTime : 6 + (8 + (1 + (n + 0))) = 15 + n := by omega
+    rw [hTime] at h
+    exact h
+  by_cases hmiss : s.natReg address' ≤ s.natReg d + 1
+  · have hg : (RamTest.natLE code next).holds s₃ := by
+      simpa only [RamTest.holds, hnCode, hnNext] using hmiss
+    refine ⟨17, s₃, hFinish (.yes hg (.skip s₃)), by decide, fun q hq _ => keep₃ q hq, ?_, ?_⟩
+    · simpa only [SearchSafe, keep₃ _ (Or.inl (by decide : found < 32)), hRes] using hSafe
+    · intro hZero
+      refine ⟨(keep₃ _ (Or.inl (by decide : found < 32))).symm.trans hZero, ?_⟩
+      intro hw
+      exact (not_lt_of_ge hmiss) (hBest.exists_gt_iff.mpr hw)
+  · have hg : ¬ (RamTest.natLE code next).holds s₃ := by
+      simpa only [RamTest.holds, hnCode, hnNext] using hmiss
+    have hOne₃ : s₃.natReg one = 1 := (keep₃ one (Or.inl (by decide))).trans hOne
+    obtain ⟨u, ho, hov, hokeep, hout⟩ := run_outputFive (k := k) (v := v) (target := target) hOne₃
+    refine ⟨28, u, hFinish (.no hg ho), by decide, ?_, ?_, ?_⟩
+    · intro q hq hf
+      exact (hokeep q hf (by dsimp [e]; omega) (by dsimp [slot]; omega)).trans (keep₃ q hq)
+    · intro _
+      have hValid := query_accept hab hbc hcd hBest (lt_of_not_ge hmiss)
+      simpa only [address', Valid, hout, keep₃ _ (Or.inl (by decide : a < 32)),
+        keep₃ _ (Or.inl (by decide : b < 32)), keep₃ _ (Or.inl (by decide : c < 32)),
+        keep₃ _ (Or.inl (by decide : d < 32)), hnCode] using hValid
+    · omega
+
+
+def QueryThresholds (k : ℕ) (v : ℕ → Vector) (target : Vector) (s : State) : Prop :=
+  ∀ axis p, p < k →
+    ThresholdRank k (fun r => v (orderFrom k s axis r) axis)
+      (residualValue v target axis s - v p axis) (s.natReg (lowerMemory k axis + p))
+
+theorem QueryThresholds.transport {k : ℕ} {v : ℕ → Vector} {target : Vector} {s u : State}
+    (h : QueryThresholds k v target s)
+    (keep : ∀ q, q = a ∨ q = b ∨ q = c ∨ 64 ≤ q → u.natReg q = s.natReg q) :
+    QueryThresholds k v target u := by
+  intro axis p hp
+  have hOrder : orderFrom k u = orderFrom k s := by
+    funext ax r
+    by_cases hr : r < k
+    · simp [orderFrom, hr, keep _ (Or.inr (Or.inr (Or.inr (order_addr_before ax hr).1)))]
+    · simp [orderFrom, hr]
+  have hResidual : residualValue v target axis u = residualValue v target axis s := by
+    simp only [residualValue, keep a (Or.inl rfl), keep b (Or.inr (Or.inl rfl)),
+      keep c (Or.inr (Or.inr (Or.inl rfl)))]
+  have hAddr : 64 ≤ lowerMemory k axis + p := by
+    have := lower_mem_ge (k := k) axis
+    omega
+  rw [hOrder, hResidual, keep _ (Or.inr (Or.inr (Or.inr hAddr)))]
+  exact h axis p hp
+
+theorem QueryThresholds.cursor {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (h : QueryThresholds k v target s) (n : ℕ) :
+    QueryThresholds k v target {s with natReg := Function.update s.natReg d n} := by
+  apply h.transport
+  intro q hq
+  have hne : q ≠ d := by
+    rcases hq with rfl | rfl | rfl | hq
+    · decide
+    · decide
+    · decide
+    · dsimp [d]; omega
+  simp [hne]
+
+theorem run_query_ready {k : ℕ} {v : ℕ → Vector} {target : Vector} {s : State}
+    (hData : SearchData k v s) (hT : QueryThresholds k v target s)
+    (hab : s.natReg a < s.natReg b) (hbc : s.natReg b < s.natReg c)
+    (hcd : s.natReg c < s.natReg d) (hdk : s.natReg d < k)
+    (hSafe : SearchSafe k v target s) :
+    ∃ t u, RamExec k v target queryFourth s t u ∧ t ≤ 28 ∧ QueryFrame s u ∧
+      SearchSafe k v target u ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧
+        ¬ ∃ j, s.natReg d < j ∧ FifthFits k v target (s.natReg a) (s.natReg b) (s.natReg c)
+          (s.natReg d) j) := by
+  have hlx := lower_reg_eq hData.1 0
+  have hly := lower_reg_eq hData.1 1
+  have hlz := lower_reg_eq hData.1 2
+  change s.natReg lowerX = lowerMemory k 0 at hlx
+  change s.natReg lowerY = lowerMemory k 1 at hly
+  change s.natReg lowerZ = lowerMemory k 2 at hlz
+  have high (j : Fin 3) : 64 ≤ lowerMemory k j := by
+    have := lower_mem_ge (k := k) j
+    omega
+  have hx := hT 0 (s.natReg d) hdk
+  have hy := hT 1 (s.natReg d) hdk
+  have hz := hT 2 (s.natReg d) hdk
+  have hBest := query_best (rank := rankAt k v) (order := orderFrom k s)
+    (a := s.natReg a) (b := s.natReg b) (c := s.natReg c) (d := s.natReg d)
+    (x := s.natReg (lowerMemory k 0 + s.natReg d))
+    (y := s.natReg (lowerMemory k 1 + s.natReg d))
+    (z := s.natReg (lowerMemory k 2 + s.natReg d))
+    (fun _ _ h => rankAt_bound h)
+    (fun axis _ hi => orderFrom_inverse hData.2.1 axis hi)
+    (by simpa only [residualValue] using hx)
+    (by simpa only [residualValue] using hy)
+    (by simpa only [residualValue] using hz)
+    (hData.2.2 _ _ _ hx.1 hy.1 hz.1)
+  exact run_queryFourth hData.addressLayout (hlx.symm ▸ high 0) (hly.symm ▸ high 1)
+    (hlz.symm ▸ high 2) hData.1.one_reg hab hbc hcd hSafe
+    (by rw [hlx]) hx.1 (by rw [hly]) hy.1 (by rw [hlz]) hz.1
+    (by simpa only [address] using hBest)
+
+end OMA.S_mo_198895.VectorFive
+
+namespace OMA.S_mo_198895.VectorFive
+
+open VectorSearch VectorSweepTrace
+
+private theorem run_prepared_fourths {k : ℕ} {v : ℕ → Vector} {target : Vector}
+    {P : State → Prop} (hk : 0 < k)
+    (stable : ∀ w u, (∀ q, q < 32 ∨ 64 ≤ q → q ≠ found → q ≠ d → u.natReg q = w.natReg q) →
+      P w → P u)
+    (query : ∀ w, P w → OuterFrame k w → SearchSafe k v target w →
+      w.natReg a < w.natReg b → w.natReg b < w.natReg c →
+      w.natReg c < w.natReg d → w.natReg d < k →
+      ∃ time u, RamExec k v target queryFourth w time u ∧ time ≤ 28 ∧
+        (∀ q, q < 32 ∨ 64 ≤ q → q ≠ found → u.natReg q = w.natReg q) ∧
+        SearchSafe k v target u ∧ (u.natReg found = 0 → w.natReg found = 0 ∧
+          ¬ ∃ e, w.natReg d < e ∧ FifthFits k v target (w.natReg a) (w.natReg b)
+            (w.natReg c) (w.natReg d) e))
+    {s : State} (hP : P s) (hFrame : OuterFrame k s) (hSafe : SearchSafe k v target s)
+    (hab : s.natReg a < s.natReg b) (hbc : s.natReg b < s.natReg c) :
+    ∃ time u, RamExec k v target (up d last (.branch (.natLE d c) .skip queryFourth)) s time u ∧
+      time ≤ k * 32 + 2 ∧ P u ∧ OuterFrame k u ∧ SearchSafe k v target u ∧
+      u.natReg a = s.natReg a ∧ u.natReg b = s.natReg b ∧ u.natReg c = s.natReg c ∧
+      (u.natReg found = 0 → s.natReg found = 0 ∧
+        ¬ HeadPossible k v target (s.natReg a) (s.natReg b) (s.natReg c)) := by
+  let Q (w : State) := P w ∧ OuterFrame k w ∧
+    w.natReg a = s.natReg a ∧ w.natReg b = s.natReg b ∧ w.natReg c = s.natReg c
+  let miss n := s.natReg c < n → ¬ ∃ e, n < e ∧
+    FifthFits k v target (s.natReg a) (s.natReg b) (s.natReg c) n e
+  have keepQ {w u : State}
+      (hKeep : ∀ q, q < 32 ∨ 64 ≤ q → q ≠ found → q ≠ d → u.natReg q = w.natReg q)
+      (hQ : Q w) : Q u := by
+    obtain ⟨hPW, hFW, hA, hB, hC⟩ := hQ
+    refine ⟨stable w u hKeep hPW, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
+    · exact (hKeep one (.inl (by decide)) (by decide) (by decide)).trans hFW.1
+    · exact (hKeep last (.inl (by decide)) (by decide) (by decide)).trans hFW.2
+    · exact (hKeep a (.inl (by decide)) (by decide) (by decide)).trans hA
+    · exact (hKeep b (.inl (by decide)) (by decide) (by decide)).trans hB
+    · exact (hKeep c (.inl (by decide)) (by decide) (by decide)).trans hC
+  have hSet (w : State) (n : ℕ) (hQ : Q w) (hS : SearchSafe k v target w) :
+      Q {w with natReg := Function.update w.natReg d n} ∧
+        SearchSafe k v target {w with natReg := Function.update w.natReg d n} := by
+    have hD (q : ℕ) (hq : q ≠ d) :
+        ({w with natReg := Function.update w.natReg d n} : State).natReg q = w.natReg q := by
+      exact Function.update_of_ne hq _ _
+    refine ⟨keepQ (fun q _ _ hd => hD q hd) hQ, ?_⟩
+    intro h
+    exact hS (by simpa [hD found (by decide)] using h)
+  have step (w : State) (n : ℕ) (hn : n < k) (hd : w.natReg d = n)
+      (hLast : w.natReg last = k - 1) (hOne : w.natReg one = 1)
+      (hQ : Q w) (hS : SearchSafe k v target w) :
+      ∃ cost u, RamExec k v target (.branch (.natLE d c) .skip queryFourth) w cost u ∧
+        cost ≤ 29 ∧ u.natReg d = n ∧ u.natReg last = k - 1 ∧ u.natReg one = 1 ∧
+        Q u ∧ SearchSafe k v target u ∧ (u.natReg found = 0 → w.natReg found = 0 ∧ miss n) := by
+    obtain ⟨hPW, hFW, hA, hB, hC⟩ := hQ
+    by_cases h : n ≤ s.natReg c
+    · have guard : (RamTest.natLE d c).holds w := by simpa [RamTest.holds, hd, hC] using h
+      exact ⟨2, w, .yes guard (.skip w), by decide, hd, hLast, hOne,
+        ⟨hPW, hFW, hA, hB, hC⟩, hS, fun hz => ⟨hz, fun hlt => (Nat.not_lt_of_ge h hlt).elim⟩⟩
+    · have guard : ¬ (RamTest.natLE d c).holds w := by simpa [RamTest.holds, hd, hC] using h
+      obtain ⟨t, u, ht, hCost, hKeep, hSafe', hMiss⟩ := query w hPW hFW hS
+        (by rwa [hA, hB]) (by rwa [hB, hC]) (by rw [hC, hd]; omega) (by rwa [hd])
+      have hDu := (hKeep d (.inl (by decide)) (by decide)).trans hd
+      have hLastu := (hKeep last (.inl (by decide)) (by decide)).trans hLast
+      have hOneu := (hKeep one (.inl (by decide)) (by decide)).trans hOne
+      refine ⟨1 + t, u, .no guard ht, by omega, hDu, hLastu, hOneu,
+        keepQ (fun r hBounds hFlag _ => hKeep r hBounds hFlag) ⟨hPW, hFW, hA, hB, hC⟩, hSafe', ?_⟩
+      intro hZero
+      have hMiss' := hMiss hZero
+      exact ⟨hMiss'.1, fun _ => by simpa [hd, hA, hB, hC] using hMiss'.2⟩
+  obtain ⟨t, u, hExec, hTime, hQ, hS, hMiss⟩ := run_fourth_indexed Q (SearchSafe k v target) miss
+    hk hFrame.2 hFrame.1 ⟨hP, hFrame, rfl, rfl, rfl⟩ hSafe hSet step
+  refine ⟨t, u, hExec, by simpa using hTime, hQ.1, hQ.2.1, hS, hQ.2.2.1, hQ.2.2.2.1, hQ.2.2.2.2, ?_⟩
+  intro h
+  obtain ⟨hStart, hAll⟩ := hMiss h
+  refine ⟨hStart, ?_⟩
+  rintro ⟨D, E, hCD, hDE, hEk, hFit⟩
+  exact hAll D (hDE.trans hEk) hCD ⟨E, hDE, hEk, hFit⟩
+
+theorem searchTriple_spec {k : ℕ} {v : ℕ → Vector} {target : Vector} (hk : 0 < k) :
+    SearchTripleSpec k v target (SearchData k v) 160 := by
+  intro s hData hFrame hSafe hab hbc hck
+  obtain ⟨sweepTime, w, hSweep, hSweepFrame, hThresholds, hSweepTime⟩ :=
+    run_sweepAxes (target := target) hk hData.1 hData.2.1 (hab.trans (hbc.trans hck))
+      (hbc.trans hck) hck
+  have wa := hSweepFrame.low (show a < 29 by decide)
+  have wb := hSweepFrame.low (show b < 29 by decide)
+  have wc := hSweepFrame.low (show c < 29 by decide)
+  have wf := hSweepFrame.low (show found < 29 by decide)
+  have hWFrame : OuterFrame k w :=
+    ⟨(hSweepFrame.low (show one < 29 by decide)).trans hFrame.1,
+     (hSweepFrame.low (show last < 29 by decide)).trans hFrame.2⟩
+  have hWSafe : SearchSafe k v target w := by
+    intro hz
+    rw [hSweepFrame.result]
+    exact hSafe (by rwa [wf] at hz)
+  let P (u : State) := SearchData k v u ∧ QueryThresholds k v target u
+  have hWP : P w := by
+    refine ⟨hData.afterSweeps hSweepFrame, ?_⟩
+    intro axis p hp
+    simpa only [hSweepFrame.orderFrom, hSweepFrame.residual v target axis] using hThresholds axis p hp
+  have stable (u₀ u₁ : State)
+      (keep : ∀ q, q < 32 ∨ 64 ≤ q → q ≠ found → q ≠ d → u₁.natReg q = u₀.natReg q)
+      (hp : P u₀) : P u₁ := by
+    have heap (q : ℕ) (hq : 64 ≤ q) : u₁.natReg q = u₀.natReg q :=
+      keep q (.inr hq) (by dsimp [found]; omega) (by dsimp [d]; omega)
+    constructor
+    · apply hp.1.transportCore
+      intro q hq
+      rcases hq with ⟨hq, hneq⟩ | hq
+      · exact keep q (.inl (by omega)) hneq (by dsimp [d]; omega)
+      · exact heap q hq
+    · apply hp.2.transport
+      rintro q (rfl | rfl | rfl | hq)
+      · exact keep a (.inl (by decide)) (by decide) (by decide)
+      · exact keep b (.inl (by decide)) (by decide) (by decide)
+      · exact keep c (.inl (by decide)) (by decide) (by decide)
+      · exact heap q hq
+  obtain ⟨fourthTime, u, hFourth, hFourthTime, hUP, hUFrame, hUSafe, ua, ub, uc, hUMiss⟩ :=
+    run_prepared_fourths hk stable
+      (fun _ hp _ hsafe h₁ h₂ h₃ h₄ => run_query_ready hp.1 hp.2 h₁ h₂ h₃ h₄ hsafe)
+      hWP hWFrame hWSafe (by rwa [wa, wb]) (by rwa [wb, wc])
+  refine ⟨sweepTime + fourthTime, u, .seq hSweep hFourth, by omega, hUP.1, hUFrame, hUSafe,
+    ua.trans wa, ub.trans wb, uc.trans wc, ?_⟩
+  intro hz
+  have hr := hUMiss hz
+  exact ⟨wf.symm.trans hr.1, by simpa only [wa, wb, wc] using hr.2⟩
+
+end OMA.S_mo_198895.VectorFive
 
 theorem OMA.solution : type_of% @OMA.S_mo_198895.main := by
-  refine ⟨OMA.S_mo_198895.Proof.prog,
-    fun k => 200 * (k + 1) ^ 4 * (Nat.sqrt k + 2),
-    OMA.S_mo_198895.Proof.bound_isLittleO 200, ?_⟩
-  intro k n v target
-  rcases OMA.S_mo_198895.Proof.run_init_prefix k n v target with ⟨sp, hpre, hpcp, henvp⟩
-  by_cases hn0 : n = 0
-  · subst hn0
-    rcases OMA.S_mo_198895.Proof.run_init_zero k v target hpcp henvp with ⟨t, s, hrun, hcorr⟩
-    refine ⟨7 + t, fun h => absurd h (by decide), ?_⟩
-    have htot := hpre.trans hrun
-    unfold OMA.S_mo_198895.Proof.Runs at htot
-    rwa [htot]
-  · by_cases hnk : n ≤ k
-    · by_cases hn5 : n = 5
-      · subst hn5
-        rcases OMA.S_mo_198895.Proof.run_init_to_n5 k v target hpcp henvp hnk with
-          ⟨t0, ht0, s0, hrun0, hpc0, henv0⟩
-        rcases OMA.S_mo_198895.Proof.run_n5_complete k hnk v target hpc0 henv0 with
-          ⟨t1, ht1, s1, hrun1, hcorr1⟩
-        refine ⟨7 + t0 + t1, fun _ => ?_, ?_⟩
-        · have h1 : 1 ≤ (k + 1) ^ 4 := Nat.one_le_pow 4 (k + 1) (by omega)
-          have h2 : 2 ≤ Nat.sqrt k + 2 := by omega
-          nlinarith
-        · have htot := (hpre.trans hrun0).trans hrun1
-          unfold OMA.S_mo_198895.Proof.Runs at htot
-          rwa [htot]
-      · rcases OMA.S_mo_198895.Proof.run_init_to_gen k n v target hpcp henvp (by omega) hnk hn5 with
-          ⟨t0, s0, hrun0, hpc0, henv0⟩
-        rcases OMA.S_mo_198895.Proof.run_gen_complete k n v target hnk hpc0 henv0 with
-          ⟨t1, s1, hrun1, hcorr1⟩
-        refine ⟨7 + t0 + t1, fun h => absurd h hn5, ?_⟩
-        have htot := (hpre.trans hrun0).trans hrun1
-        unfold OMA.S_mo_198895.Proof.Runs at htot
-        rwa [htot]
-    · rcases OMA.S_mo_198895.Proof.run_init_gt k n v target hpcp henvp (by omega) (by omega) with
-        ⟨t, ht, s, hrun, hcorr⟩
-      refine ⟨7 + t, fun _ => ?_, ?_⟩
-      · have h1 : 1 ≤ (k + 1) ^ 4 := Nat.one_le_pow 4 (k + 1) (by omega)
-        have h2 : 2 ≤ Nat.sqrt k + 2 := by omega
-        nlinarith
-      · have htot := hpre.trans hrun
-        unfold OMA.S_mo_198895.Proof.Runs at htot
-        rwa [htot]
-
+  exact OMA.S_mo_198895.VectorDispatch.assemble OMA.S_mo_198895.VectorFive.program
+    OMA.S_mo_198895.VectorFallback.code 390
+    (OMA.S_mo_198895.VectorFastAssemble.fastCorrect
+      (fun _ _ _ hk => OMA.S_mo_198895.VectorFive.searchTriple_spec hk))
+    OMA.S_mo_198895.VectorFallback.fallbackCorrect

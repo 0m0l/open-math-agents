@@ -60,12 +60,7 @@ theorem b_rec (n : ℕ) :
 theorem a_rec (n : ℕ) :
     a (n+4)=3 * a (n+3)+3 * a (n+2)-a (n+1) := by
   dsimp [a]
-  have hn1 : n+1≠0 := by omega
-  have hn2 : n+2≠0 := by omega
-  have hn3 : n+3≠0 := by omega
-  have hn4 : n+4≠0 := by omega
-  have hr := b_rec n
-  convert hr using 1
+  convert b_rec n using 1
 
 
 open PowerSeries
@@ -78,11 +73,11 @@ theorem gf :
       mk a - C (3:ℤ)*(X^1*mk a) -
       C (3:ℤ)*(X^2*mk a) + X^3*mk a := by simp; ring
     _ = ((C (5:ℤ)*X)+(C (2:ℤ)*X^2)-X^3 : ℤ⟦X⟧) := by
-      apply PowerSeries.ext
+      apply ext
       intro n
-      simp only [map_add, map_sub, PowerSeries.coeff_mk]
-      simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
-        PowerSeries.coeff_mk, PowerSeries.coeff_X_pow, PowerSeries.coeff_X]
+      simp only [map_add, map_sub, coeff_mk]
+      simp only [coeff_C_mul, coeff_X_pow_mul',
+        coeff_mk, coeff_X_pow, coeff_X]
       by_cases h : n<4
       · interval_cases n <;> norm_num [a,b,evenConvergent,stride,evenHyp,oddHyp]
       · have h4 : (n-4)+4=n := by omega
@@ -98,13 +93,7 @@ theorem gf :
         omega
     _ = X*(5+2*X-X^2) := by simp; ring
 
-theorem main531 :
-  (∀ n : ℕ, a (n+4)=3 * a (n+3)+3 * a (n+2)-a (n+1)) ∧
-  (((1-3*X-3*X^2+X^3)*mk a : ℤ⟦X⟧) = X*(5+2*X-X^2)) := by
-  exact ⟨a_rec,gf⟩
-
-
 end MSL531
 
 open PowerSeries in
-theorem OMA.solution : type_of% @OMA.S_oeis_a195531.main := MSL531.main531
+theorem OMA.solution : type_of% @OMA.S_oeis_a195531.main := ⟨MSL531.a_rec, MSL531.gf⟩

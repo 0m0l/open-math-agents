@@ -20,8 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a203242.main := by
       C 47 * X ^ 2 - C 101 * X ^ 3 + C 116 * X ^ 4 - C 68 * X ^ 5 + C 16 * X ^ 6 by
     simp only [map_ofNat]; ring]
   ext n
-  simp only [add_mul, sub_mul, one_mul, map_add, map_sub, mul_assoc, coeff_mk,
-    coeff_C_mul, coeff_X_pow_mul', coeff_X_pow]
+  simp [add_mul, sub_mul, mul_assoc, coeff_X_pow_mul']
   rcases Nat.lt_or_ge n 6 with hn | hn
   · interval_cases n <;> norm_num [e]
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
