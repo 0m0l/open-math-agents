@@ -150,7 +150,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
         simpa [mul_comm] using Nat.mul_le_mul_right T.card hsB
   have hGsize : 3 * (T.card * T.card) ≤ 4 * s * G.card := by
     have h4 : 4 * (T.card * T.card) ≤ 4 * s * hfin.toFinset.card := by nlinarith
-    have h5 := mul_le_mul_left (4 * s) hG
+    have h5 := Nat.mul_le_mul_left (4 * s) hG
     nlinarith
   have hU'sub : T.filter (fun p => ∃ L ∈ A', p ∈ L) ⊆ T \ B := by
     intro p hp
