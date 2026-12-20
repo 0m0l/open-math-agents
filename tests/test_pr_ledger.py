@@ -1691,7 +1691,10 @@ class R9ReviewTest(unittest.TestCase):
             return got
         self.sender.post = lose_final
         self.assertEqual(self.sender.send(None), 'busy')
-        self.assertIsNotNone(self.site.read(['proofs/a.lean']))   # the seed landed: known
+        # the seed landed, unacknowledged: r18d-r18e left it known unless nothing could be vouched for; r18f: always
+        # 'publish-failed', invalidated at once (no vouching)
+        self.assertEqual(self.site.posts[-1], invalidated('publish-failed'))
+        self.assertIsNone(self.site.read(['proofs/a.lean']))
         self.sender.post = real
         before = len(self.site.posts)
         self.assertEqual(self.sender.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')
@@ -2781,8 +2784,11 @@ class SweepSpeedR14ReviewTest(SweepSpeedBase):
                 patch.object(ledger, 'ledger_rows', return_value=[row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
             self.assertEqual(sender.send(self.store), 'put')      # a probe and one chunk: the cap reached
             self.assertEqual(sender.send(self.store), 'site-cap')
-        self.assertEqual(len(self.site.posts), posts + 2)
-        self.assertEqual(self.store.pace['site'], ledger.HOURLY_SITE)
+        # r18f: the capped put is a failed publication: its invalidate (urgent, counted past the cap) goes out
+        self.assertEqual(len(self.site.posts), posts + 3)
+        self.assertEqual(self.site.posts[-1], invalidated('publish-failed'))
+        self.assertIsNone(sender.owed)
+        self.assertEqual(self.store.pace['site'], ledger.HOURLY_SITE + 1)   # the invalidate: counted past the cap
 
     def test_rate_the_bootstrap_stays_within_r10s_own_rate(self):
         # Neon (4 h simulation): r10 (801094f) bootstrapped at 628-1,284 GitHub requests an hour; sweep-speed at the
@@ -2918,13 +2924,21 @@ class SweepSpeedR15ReviewTest(SweepSpeedBase):
         # Neon: each 429 to a chunk made the next cycle a whole seed again: the site's rate rose with its errors
         self.steady()
 
+        chunks = []
+
         def busy(body):
             if 'probe' in body or 'invalidate' in body:
                 return self.site(body)
+            chunks.append(body)
             raise ledger.SiteBusy('HTTP 429')
         answers, calls, posts = self.simulate(3000, 30, post=busy)
         self.assertGreater(answers.count('busy'), 3)
-        self.assertLessEqual(len(posts), 30, answers[-40:])
+        self.assertLessEqual(len(chunks), 30, answers[-40:])   # the put back-off holds: no seed every cycle
+        # r18f (no vouching): every cycle whose put did not go through (busy, or backed off) invalidates, at most one
+        # invalidate (and no probe) for each: the availability cost, bounded by the cycles' own pace
+        invalidates = [p for p in self.site.posts if p.get('reason') == 'publish-failed']
+        self.assertLessEqual(len(invalidates), answers.count('busy'))
+        self.assertLessEqual(len(posts), 3 * answers.count('busy') + 30)
 
     def test_p2d_the_page_slot_is_kept_across_runs(self):
         # Codex: next_page lived in the run: a restart (or the next workflow run) listed at once
@@ -3917,11 +3931,10 @@ class R18bTest(SweepSpeedBase):
 
 
 class R18cTest(SweepSpeedBase):
-    """r18c (the site owner's r18b review, P2s, availability; read safety kept): a Deadline stop before any site write
-    in its cycle ends the run without the 'deadline' invalidate (the last acknowledged site state stays: freshness ages
-    it out), a write in the cycle keeps r18's invalidate; a main behind the stored tip (a "Re-run failed jobs" keeps
-    the old GITHUB_SHA) is checked against GitHub's live main before the rewind hold is set. Each fails on r18b
-    (f06c913) except the guards marked."""
+    """r18c (the site owner's r18b review, P2s, availability): (a) a Deadline stop before any site write in its cycle
+    ended the run without the 'deadline' invalidate; r18f removed that quiet deadline (two read-safety P1s: R18fTest),
+    so the (a) tests below now expect r18b's invalidate. (b) a main behind the stored tip (a "Re-run failed jobs" keeps
+    the old GITHUB_SHA) is checked against GitHub's live main before the rewind hold is set (kept)."""
     HELD = [row('proofs/a.lean', T0 - timedelta(hours=3), 1)]
 
     def sender(self, contains=None):
@@ -3931,11 +3944,11 @@ class R18cTest(SweepSpeedBase):
         return [p for p in self.site.posts if 'invalidate' in p]
 
     # --- (a) the deadline -------------------------------------------------------------------------------------------
-    def test_a_deadline_before_any_site_write_in_the_run_posts_no_invalidate(self):
+    def test_a_deadline_before_any_site_write_in_the_cycle_invalidates(self):
         # a store that can publish, the site seeded by an earlier run; this run puts in its first cycle, and its next
-        # cycle's sweep page meets the run's deadline (Spacing raises Deadline before the request). r18: that cycle
-        # invalidated ('deadline'): the site read unknown at once. r18c: nothing was written to the site in that
-        # cycle, so the run ends as at its time limit: the seed stays, nothing owed, exit 0
+        # cycle's sweep page meets the run's deadline (Spacing raises Deadline before the request). r18c-r18e: nothing
+        # was written to the site in that cycle, so no invalidate (exit 0, the seed readable). r18f (as r18/r18b):
+        # that cycle invalidates ('deadline'), acknowledged: exit 0, the site reads unknown
         self.seed_site()
         self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(minutes=10)))
         real, pages = ledger.sweep_page, []
@@ -3950,15 +3963,14 @@ class R18cTest(SweepSpeedBase):
             answers = self.run_ledger(minutes=5, sender=sender)
         self.assertEqual(answers[-1], 'deadline', answers)
         self.assertIn('put', answers)                               # the first cycle put
-        posts = len(self.site.posts)
-        self.assertEqual(pages[-1], posts)                          # nothing posted after the deadline (r18: one)
-        self.assertNotIn(invalidated('deadline'), self.site.posts)
-        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))   # the last acknowledged state stays
-        self.assertIsNone(sender.owed)                              # no debt
+        self.assertEqual(self.site.posts[pages[-1]:], [invalidated('deadline')])   # one post after the deadline
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))      # unknown until the next acknowledged seed
+        self.assertIsNone(sender.owed)                              # acknowledged: no debt
         self.assertEqual(ledger.exit_code(answers), 0)
 
-    def test_a_deadline_before_the_first_cycle_posts_no_invalidate(self):
-        # the main tip's ancestry read meets the deadline (r18: Throttled's branch: an invalidate and exit 3)
+    def test_a_deadline_before_the_first_cycle_invalidates(self):
+        # the main tip's ancestry read meets the deadline (r18: Throttled's branch: an invalidate and exit 3; r18c-r18e:
+        # no invalidate, exit 0, the old seed readable; r18f: the 'deadline' invalidate)
         self.seed_site()
         self.store.state['main_tip'] = 'b' * 40
         posts = len(self.site.posts)
@@ -3967,25 +3979,24 @@ class R18cTest(SweepSpeedBase):
             raise ledger.Deadline('late')
         with patch.object(ledger, 'contains', late):
             answers = self.run_ledger()
-        self.assertEqual(answers, ['deadline'])
-        self.assertEqual(len(self.site.posts), posts)
-        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
+        self.assertEqual(answers, ['deadline', 'deadline'])
+        self.assertEqual(self.site.posts[posts:], [dict(probe=True), invalidated('deadline')])   # (a fresh sender)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
         self.assertEqual(ledger.exit_code(answers), 0)
 
-    def test_a_deadline_in_the_main_binding_before_any_write_this_cycle_posts_no_invalidate(self):
-        # the cycle's probe found a site main to verify, and the ancestry read hit the deadline: a probe writes
-        # nothing, so no invalidate (r18: 'deadline' invalidated)
+    def test_a_deadline_in_the_main_binding_invalidates(self):
+        # the cycle's probe found a site main to verify, and the ancestry read hit the deadline: r18c-r18e posted
+        # nothing (a probe writes nothing); r18f (as r18): 'deadline' invalidates
         def late(a, d):
             raise ledger.Deadline('the run\'s deadline has passed: no new GitHub request')
         a = self.sender(contains=late)
         with patch.object(ledger, 'store_view', return_value=view(T0 - timedelta(minutes=2))), \
                 patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
             self.assertEqual(a.send(None), 'put')                   # (no verified main yet: no ancestry read)
-            a.begin_cycle()                                         # the next cycle
             with patch.object(ledger, 'main_state', return_value=dict(verified='a' * 40, merged=[], history=True)):
                 self.assertEqual(a.send(None), 'deadline')
-        self.assertEqual(self.invalidates(), [])
-        self.assertIsNotNone(self.site.read(['proofs/a.lean']))
+        self.assertEqual(self.invalidates(), [invalidated('deadline')])
+        self.assertIsNone(self.site.read(['proofs/a.lean']))
         self.assertIsNone(a.owed)
         self.assertEqual(ledger.exit_code(['put', 'deadline'] + ledger.unacked(a)), 0)
 
@@ -3999,7 +4010,7 @@ class R18cTest(SweepSpeedBase):
                 patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
             self.assertEqual(a.send(None), 'put')
             with patch.object(ledger, 'main_state', return_value=dict(verified='a' * 40, merged=[], history=True)):
-                self.assertEqual(a.send(None), 'deadline')         # same cycle: no begin_cycle in between
+                self.assertEqual(a.send(None), 'deadline')
         self.assertEqual(self.site.posts[-1], invalidated('deadline'))
         self.assertIsNone(self.site.read(['proofs/a.lean']))
 
@@ -4011,7 +4022,6 @@ class R18cTest(SweepSpeedBase):
         with patch.object(ledger, 'store_view', return_value=view(T0 - timedelta(minutes=2))), \
                 patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
             self.assertEqual(a.send(None), 'put')
-            a.begin_cycle()
             a.owed = 'step-failed'
             with patch.object(ledger, 'main_state', return_value=dict(verified='a' * 40, merged=[], history=True)):
                 self.assertEqual(a.send(None), 'deadline')
@@ -4169,9 +4179,9 @@ class R18dTest(SweepSpeedBase):
         self.assertIsNone(old_seed)                                                       # the old seed: unknown
         self.assertIsNone(sender.owed)
         self.assertEqual(code, 0)
-        # bounded: no invalidate without a chunk that failed since the last one (the put back-off holds)
-        chunks = self.site.refused.count('accept_shadow_disabled')
-        self.assertLessEqual(self.site.posts.count(invalidated('publish-failed')), chunks)
+        # bounded: r18d-r18e, by the chunks that failed (vouching); r18f (no vouching): one invalidate for each cycle
+        # whose put did not go through (a 404, or the put back-off after it), never more
+        self.assertLessEqual(self.site.posts.count(invalidated('publish-failed')), answers.count('busy'))
 
     def test_p1_a_seed_503_whose_invalidate_is_unanswered_exits_7(self):
         def post(body):
@@ -4193,9 +4203,10 @@ class R18dTest(SweepSpeedBase):
         code, old_seed = self.assert_never_silent(answers, sender)
         self.assertEqual(code, 7)
 
-    def test_p1_guard_a_pure_back_off_on_an_unmoved_store_stays_quiet(self):
-        # nothing new since the last acknowledged put (no chunk, nothing dirty, the store at the generation it left):
-        # a busy probe (or the put back-off) owes nothing and posts nothing. The store moved: owed, invalidated
+    def test_p1_a_back_off_after_an_acknowledged_put_still_invalidates(self):
+        # r18d-r18e: nothing new since the last acknowledged put (no chunk, nothing dirty, the store unmoved): a busy
+        # probe (or the put back-off) owed nothing and posted nothing (vouched). r18f: no vouching (another sender may
+        # have seeded since): every failed publication invalidates, acknowledged here (only invalidates answered)
         current = [view(T0 - timedelta(minutes=1), store_gen=4)]
         busy = dict(on=False)
 
@@ -4208,24 +4219,14 @@ class R18dTest(SweepSpeedBase):
                 patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(self.HELD)), \
                 redirect_stdout(io.StringIO()):
             self.assertEqual(a.send(None), 'put')
-            posts = len(self.site.posts)
             busy['on'] = True
-            for _ in range(3):
+            for n in range(1, 4):
                 self.assertEqual(a.send(None), 'busy')
-            self.assertEqual(len(self.site.posts), posts)                                  # nothing posted
-            self.assertIsNone(a.owed)
-            self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
-            current[0] = view(T0 - timedelta(minutes=1), store_gen=5)                      # another writer moved it
-            self.assertEqual(a.send(None), 'busy')
-            self.assertEqual(self.site.posts[-1], invalidated('publish-failed'))
-            self.assertIsNone(a.owed)                                                      # acknowledged
-            self.assertIsNone(self.site.read(['proofs/p0.lean']))
-            self.assertEqual(a.send(None), 'busy')                                         # invalidated: quiet again
-            self.assertEqual(self.site.posts.count(invalidated('publish-failed')), 1)
-            a.dirty.add(9)                                                                 # a PR re-recorded: loud
-            a.vouched = 'put'
-            self.assertEqual(a.send(None), 'busy')
-            self.assertEqual(self.site.posts.count(invalidated('publish-failed')), 2)
+                self.assertEqual(self.site.posts[-1], invalidated('publish-failed'))
+                self.assertEqual(self.site.posts.count(invalidated('publish-failed')), n)
+                self.assertIsNone(a.owed)                                                  # acknowledged
+                self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        self.assertFalse(hasattr(a, 'vouched') or hasattr(ledger.Sender, 'vouches'))
 
     # --- P2 -----------------------------------------------------------------------------------------------------------
     def test_p2_the_page_slot_is_claimed_on_the_database_clock_only(self):
@@ -4327,6 +4328,186 @@ class R18dTest(SweepSpeedBase):
         self.assertNotIn('run vectors 1-77', doc)
         vectors = doc.split('<!-- contract-12-vectors -->', 1)[1]
         self.assertIn('{"n": 78,', vectors)
+
+
+class R18fTest(SweepSpeedBase):
+    """r18f (Codex + Neon, the r18d/r18e review: two read-safety P1s, both from a "quiet" special case), fail safe by
+    removing the special cases. P1-A: no vouching (r18d's Sender.vouches): any site exchange of a publication that was
+    attempted and not acknowledged (a probe or a chunk busy, backed off, 404, 409, partial, 5xx, a timeout) owes
+    'publish-failed' and invalidates at once. P1-B: no quiet deadline (r18c item (a)): every Deadline stop invalidates
+    (owed, exit 7, unless acknowledged), and no run ends before its first cycle's gate decided. Each fails on r18e
+    (4c3adc9) except the guards marked."""
+    FREE = [row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]                  # x free
+    HELD = FREE + [row('proofs/x.lean', T0 - timedelta(hours=2), 7)]            # x held
+
+    def sender(self, post=None, **kw):
+        return ledger.Sender(post or self.site, clock=lambda: T0 + timedelta(minutes=5), **kw)
+
+    def late(self, *args, **kwargs):
+        raise ledger.Deadline('the run\'s deadline has passed: no new GitHub request')
+
+    # --- P1-A: no vouching -------------------------------------------------------------------------------------------
+    def two_senders(self, a_post, a_first):
+        """Codex's repro: A's invalidate acknowledged (a_first: how A got there); B seeds x known/free; the store moves
+        on to hold x; then A's next publication (a_post decides how it fails). A's send's outcome."""
+        current, rows = [view(T0 - timedelta(minutes=2), store_gen=1)], [self.FREE]
+        a, b = self.sender(a_post['post'], monotonic=lambda: 0.0), self.sender()
+        with patch.object(ledger, 'store_view', side_effect=lambda db: current[0]), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(rows[0])), \
+                redirect_stdout(io.StringIO()):
+            a_first(a)
+            self.assertIsNone(a.owed)                                                     # A: acknowledged
+            self.assertEqual(self.site.posts[-1]['invalidate'], True)
+            self.assertEqual(b.send(None), 'put')                                         # B seeds
+            self.assertEqual(self.site.read(['proofs/x.lean']), {'proofs/x.lean': None})  # x known/free
+            current[0], rows[0] = view(T0 - timedelta(minutes=1), store_gen=2), self.HELD  # the store holds x now
+            a_post['on'] = True
+            before = len(self.site.posts)
+            got = a.send(None)
+        return a, got, self.site.posts[before:]
+
+    def test_p1_a_two_senders_a_probe_503_after_an_acknowledged_invalidate_invalidates(self):
+        # r18e: A "vouched" for the site (its last exchange an acknowledged invalidate): owed None, nothing posted,
+        # exit 0, x reads known/free while the store holds it
+        state = dict(on=False)
+
+        def post(body):
+            if state['on'] and 'probe' in body:
+                raise ledger.SiteBusy('HTTP 503')
+            return self.site(body)
+        state['post'] = post
+        a, got, posts = self.two_senders(state, lambda a: self.assertEqual(a.invalidate('step-failed'), 'step-failed'))
+        self.assertEqual(got, 'busy')
+        self.assertEqual(posts, [invalidated('publish-failed')])
+        self.assertIsNone(self.site.read(['proofs/x.lean']))                             # unknown, not free
+        self.assertIsNone(a.owed)
+        self.assertEqual(ledger.exit_code(['busy'] + ledger.unacked(a)), 0)
+
+    def test_p1_a_two_senders_the_invalidate_unanswered_too_exits_7(self):
+        # the same, the site 503 to A's invalidate as well: r18e exit 0 (nothing owed); r18f owed, exit 7
+        state = dict(on=False)
+
+        def post(body):
+            if state['on'] and ('probe' in body or 'invalidate' in body):
+                raise ledger.SiteBusy('HTTP 503')
+            return self.site(body)
+        state['post'] = post
+        a, got, posts = self.two_senders(state, lambda a: self.assertEqual(a.invalidate('step-failed'), 'step-failed'))
+        self.assertEqual(got, 'busy')
+        self.assertEqual(self.site.read(['proofs/x.lean']), {'proofs/x.lean': None})     # the site: still free ...
+        self.assertEqual(a.owed, 'publish-failed')                                        # ... and the run says so
+        self.assertEqual(ledger.exit_code(['busy'] + ledger.unacked(a)), 7)
+
+    def test_p1_a_two_senders_a_put_back_off_after_an_acknowledged_invalidate_invalidates(self):
+        # A's chunk was busy (the put back-off starts), its fence invalidate acknowledged; B seeds, the store moves;
+        # A's next put is backed off (no request at all). r18e: quiet (vouched 'invalidated'). r18f: owed, invalidated
+        state = dict(on=False, chunk=True)
+
+        def post(body):
+            if 'gen' in body and state.pop('chunk', False):
+                raise ledger.SiteBusy('HTTP 503')                                         # A's first chunk
+            return self.site(body)
+        state['post'] = post
+
+        def first(a):
+            self.assertEqual(a.send(None), 'busy')
+            self.assertEqual(self.site.posts[-1], invalidated('publish-failed'))
+            self.assertIsNotNone(a.backoff_until)
+        a, got, posts = self.two_senders(state, first)
+        self.assertEqual(got, 'busy')
+        self.assertEqual(posts, [invalidated('publish-failed')])                          # no probe, no chunk
+        self.assertIsNone(self.site.read(['proofs/x.lean']))
+        self.assertIsNone(a.owed)
+
+    def test_p1_a_vouching_is_gone(self):
+        self.assertFalse(hasattr(ledger.Sender, 'vouches'))
+        a = self.sender()
+        for name in ('vouched', 'sent_view', 'writes', 'cycle_from'):
+            self.assertFalse(hasattr(a, name), name)
+
+    # --- P1-B: no quiet deadline -------------------------------------------------------------------------------------
+    def test_p1_b_a_hidden_store_whose_main_binding_meets_the_deadline_invalidates(self):
+        # Codex: the store hidden (a PR over 300 files), the probe 200, then bind_main's ancestry read meets the
+        # deadline: r18e returned 'deadline' with nothing posted (exit 0, the old seed known/free)
+        self.seed_site()
+        for unanswered in (False, True):
+            def post(body):
+                if unanswered and 'invalidate' in body:
+                    raise ledger.SiteBusy('HTTP 503')
+                return self.site(body)
+            a = self.sender(post, contains=self.late)
+            hidden = view(T0 - timedelta(minutes=2), hidden=[dict(pr=9, reason='too-many-files')], store_gen=3)
+            before = len(self.site.posts)
+            with patch.object(ledger, 'store_view', return_value=hidden), \
+                    patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)), \
+                    patch.object(ledger, 'main_state', return_value=dict(verified='a' * 40, merged=[], history=True)), \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(a.send(None), 'deadline')
+            if unanswered:   # owed: exit 7
+                self.assertEqual(a.owed, 'deadline')
+                self.assertEqual(ledger.exit_code(['deadline'] + ledger.unacked(a)), 7)
+            else:
+                self.assertEqual(self.site.posts[before:], [dict(probe=True), invalidated('deadline')])
+                self.assertIsNone(self.site.read(['proofs/p0.lean']))
+                self.assertIsNone(a.owed)
+
+    def test_p1_b_a_cycle_that_records_a_hidden_pr_then_meets_the_deadline_invalidates(self):
+        # Codex: cycle 1 puts; cycle 2's sweep page records a new hidden PR, then the deadline stops the listing:
+        # r18e ended quietly (no site write that cycle): exit 0, the old seed readable over a hidden store
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(minutes=10)))
+        state, real, pages = dict(hidden=False), ledger.sweep_page, []
+        base = self.current
+
+        def current(db):
+            got = base(db)
+            return dict(got, hidden=[dict(pr=61, reason='too-many-files')]) if state['hidden'] else got
+        self.current = current
+
+        def page(*args, **kwargs):
+            pages.append(len(self.site.posts))
+            if len(pages) == 2:
+                state['hidden'] = True   # recorded, then the deadline
+                raise ledger.Deadline('the run\'s deadline has passed: no new GitHub request')
+            return real(*args, **kwargs)
+        sender = self.sender()
+        with patch.object(ledger, 'sweep_page', page), redirect_stdout(io.StringIO()):
+            answers = self.run_ledger(minutes=5, sender=sender)
+        self.assertIn('put', answers)
+        self.assertEqual(answers[-1], 'deadline', answers)
+        self.assertEqual(self.site.posts[pages[-1]:], [invalidated('deadline')])
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        self.assertIsNone(sender.owed)
+
+    def test_p1_b_a_startup_ancestry_deadline_invalidates_a_bootstrap_store(self):
+        # Codex: a bootstrap store (no complete sweep), the site holding an old seed; the main tip's ancestry read
+        # meets the deadline: r18e returned before the first cycle's bootstrap gate (exit 0, the old seed readable)
+        self.seed_site()
+        self.store.state['main_tip'] = 'b' * 40
+        with patch.object(ledger, 'contains', self.late), redirect_stdout(io.StringIO()):
+            answers = self.run_ledger()
+        self.assertIn(invalidated('deadline'), self.site.posts)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        self.assertEqual(ledger.exit_code(answers), 0)
+
+    def test_p1_b_a_startup_that_used_up_the_time_still_runs_the_gate(self):
+        # the startup reads took the whole run (no Deadline raised there): r18e's cycle loop never ran (no gate), exit
+        # 0 with the old seed readable over a bootstrap store. r18f: the first cycle always runs, its gate first
+        self.seed_site()
+        sender = self.sender()
+        with redirect_stdout(io.StringIO()):
+            answers = self.run_ledger(step=10**3, sender=sender)
+        self.assertIn(invalidated('no-complete-sweep'), self.site.posts)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        self.assertIsNone(sender.owed)
+
+    def test_p1_b_the_quiet_deadline_is_gone(self):
+        self.assertFalse(any(hasattr(ledger.Sender, n) for n in ('quiet_deadline', 'begin_cycle', 'wrote_this_cycle')))
+
+    def test_r18f_is_documented(self):
+        doc = ' '.join((ROOT / 'docs/pr-ledger-put.md').read_text().split())
+        for text in ('The sender side of r18f', 'no vouching', 'no quiet deadline',
+                     'UNKNOWN until the next acknowledged'):
+            self.assertIn(text, doc)
 
 
 class SwitchTest(unittest.TestCase):
