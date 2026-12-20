@@ -99,8 +99,8 @@ lemma rat_bound (a : ℕ)
     push_cast
     ring
   have hden_cast : ((∏ j ∈ Icc (1 : ℕ) (a + 1), (6 * j + 1) : ℕ) : ℚ) =
-      ∏ j ∈ Icc (1 : ℕ) (a + 1), (6 * (j : ℚ) + 1) := by push_cast; rfl
-  rw [hfirst, hprod_eq, div_mul_div_comm, div_lt_iff₀]
+      ∏ j ∈ Finset.Icc (1 : ℕ) (a + 1), (6 * (j : ℚ) + 1) := by push_cast; rfl
+  rw [hfirst, hprod_eq, _root_.div_mul_div_comm, div_lt_iff₀]
   · have e2 : ((2 * 2 ^ a : ℕ) : ℚ) = 2 * ((2 ^ a : ℕ) : ℚ) := by push_cast; ring
     rw [e2] at hcast
     linarith [hcast]
