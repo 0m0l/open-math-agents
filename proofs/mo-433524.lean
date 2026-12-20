@@ -135,14 +135,14 @@ theorem basis_bound (x:Sig n) :
       ring
     rw [ne]
     calc
-      _ = ∑ i,∑ j,(P i j)^2*sqrt (e i) := by simp_rw [← sum_mul,row,one_mul]
-      _ = ∑ j,∑ i,(P i j)^2*sqrt (e i) := sum_comm
-      _ ≤ _ := sum_le_sum (fun j _ => by
+      _ = ∑ i,∑ j,(P i j)^2*Real.sqrt (e i) := by simp_rw [← Finset.sum_mul,row,one_mul]
+      _ = ∑ j,∑ i,(P i j)^2*Real.sqrt (e i) := Finset.sum_comm
+      _ ≤ _ := Finset.sum_le_sum (fun j _ => by
         rw [sumE]
-        apply le_sqrt_of_sq_le
-        have h := sum_mul_sq_le_sq_mul_sq univ (fun i => P i j) (fun i => P i j*sqrt (e i))
-        have z (i:Fin t) : P i j*(P i j*sqrt (e i)) = P i j^2*sqrt (e i) := by ring
-        simp_rw [z,mul_pow,sq_sqrt (ee _)] at h
+        apply Real.le_sqrt_of_sq_le
+        have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => P i j) (fun i => P i j*Real.sqrt (e i))
+        have z (i:Fin t) : P i j*(P i j*Real.sqrt (e i)) = P i j^2*Real.sqrt (e i) := by ring
+        simp_rw [z,mul_pow,Real.sq_sqrt (ee _)] at h
         rwa [col,one_mul] at h)
   · refine ⟨U,lu,?_⟩
     rw [ne]
