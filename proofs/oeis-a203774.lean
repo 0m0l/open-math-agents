@@ -102,7 +102,7 @@ lemma gamma_one (m : ℕ) :
     show -(Complex.I * ((m + 1 : ℕ) : ℂ)) + 1 = 1 - Complex.I * ((m + 1 : ℕ) : ℂ) by ring,
     mul_assoc, Complex.Gamma_mul_Gamma_one_sub,
     show (Real.pi : ℂ) * (Complex.I * ((m + 1 : ℕ) : ℂ)) =
-      ((m + 1 : ℕ) : ℂ) * (pi : ℂ) * I by ring, sin_mul_I]
+      ((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ) * Complex.I by ring, Complex.sin_mul_I]
 
 lemma prod_pair (m : ℕ) :
     (∏ k ∈ Icc 1 m, (I * ((m + 1 : ℕ) : ℂ) + (k : ℂ))) *
@@ -137,9 +137,9 @@ theorem prove_main : ∀ n : ℕ, 1 ≤ n →
   generalize Gamma (I * ((m + 1 : ℕ) : ℂ) + 1) = GA at hG ⊢
   generalize Gamma (-(I * ((m + 1 : ℕ) : ℂ)) + 1) = GB at hG ⊢
   generalize (∏ k ∈ Icc 1 m, (I * ((m + 1 : ℕ) : ℂ) + (k : ℂ))) = PA
-  generalize (∏ k ∈ Icc 1 m, (-(I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ))) = PB
-  generalize sinh (((m + 1 : ℕ) : ℂ) * (pi : ℂ)) = sh at hG hsh ⊢
-  have hI := I_ne_zero
+  generalize (∏ k ∈ Finset.Icc 1 m, (-(Complex.I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ))) = PB
+  generalize Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) = sh at hG hsh ⊢
+  have hI := Complex.I_ne_zero
   have key : PB * GB * (PA * GA) * sh / (pi : ℂ) =
       PA * PB * (GA * GB) * sh / (pi : ℂ) := by ring
   rw [key, hG]
