@@ -19,44 +19,21 @@ open OMA.S_oeis_a371567
 -- walk (n + 1) (k + 1) true = walk n (k + 2) true + (k + 1) * walk (n + 1) k false is then the
 -- recurrence of the array. Finally a (n + 1) = walk (n + 1) 0 false = walk n 1 true.
 
-namespace OMA.A371567
-
-theorem walk_zero_false (h : ℕ) : walk 0 h false = 1 := by
-  induction h <;> simp [walk, *]
-
-theorem walk_zero_true (h : ℕ) : walk 0 (h + 1) true = h + 1 := by
-  simp [walk, walk_zero_false]
-
-/-- After a down-step the remaining weight is a sum over the height at which the next up-step
-is taken. -/
 theorem walk_false (u h : ℕ) :
-    walk (u + 1) h false =
-      ∑ j ∈ Finset.range (h + 1), walk u (j + 1) true := by
+    walk (u + 1) h false = ∑ j ∈ Finset.range (h + 1), walk u (j + 1) true := by
   induction h with
-  | zero =>
-    rw [walk]
-    simp
+  | zero => simp [walk]
   | succ h ih =>
     rw [walk, ih, Finset.sum_range_succ (n := h + 1)]
     simp
     ring
 
-theorem table_eq (n : ℕ) :
-    ∀ k : ℕ, table n k = walk n (k + 1) true := by
-  induction n with
+theorem table_eq (n k : ℕ) : table n k = walk n (k + 1) true := by
+  induction n generalizing k with
   | zero =>
-    intro k
-    rw [walk_zero_true, table]
-  | succ n ih =>
-    intro k
-    rw [table, walk, walk_false, ih (k + 1)]
-    rw [Finset.sum_congr rfl (fun j _ => ih j)]
-    simp
+    have : ∀ h, walk 0 h false = 1 := fun h => by induction h <;> simp_all [walk]
+    simp [walk, this, table]
+  | succ n ih => simp [table, walk, walk_false, ih]
 
-end OMA.A371567
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a371567.main := by
-  intro n
-  rw [OMA.A371567.table_eq n 0]
-  unfold a
-  rw [walk]
+theorem OMA.solution : type_of% @OMA.S_oeis_a371567.main := fun n => by
+  rw [table_eq, a, walk]

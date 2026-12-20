@@ -1,8 +1,6 @@
 import OMAStatements.S_oeis_a288569
 import Mathlib.Tactic
 
-namespace OMA.P_oeis_a288569
-
 open OMA.S_oeis_a288569
 
 private lemma a087207_one : a087207 1 = 0 := by
@@ -80,10 +78,7 @@ private lemma iter_parity (n : ℕ) :
     rw [Function.iterate_succ_apply', a087207_opposite_parity _ (Nat.pos_of_ne_zero hprev_nz), hprev_par]
     omega
 
-private lemma prove_main :
-    (∀ k : ℕ, 1 ≤ k → ReachesZeroIn (2 ^ k) 2) ∧
-    (∀ p : ℕ, p.Prime → Odd p → ReachesZeroIn p 3) ∧
-    (∀ n t : ℕ, 1 < n → Odd n → ¬ n.Prime → ReachesZeroIn n t → Odd t) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a288569.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro k hk
     refine ⟨?_, ?_⟩
@@ -122,7 +117,3 @@ private lemma prove_main :
     rw [Nat.odd_iff]
     omega
 
-end OMA.P_oeis_a288569
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a288569.main :=
-  OMA.P_oeis_a288569.prove_main
