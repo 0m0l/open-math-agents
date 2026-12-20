@@ -5,6 +5,8 @@ Proof of step `wp-1-factorization-conjecture.R2.H1.R2.H1`: Cao–Chen's bound wi
 `Δ`-critical graphs with `Δ ≥ 10240 k^4` (average degree at least `(1 - 1/k)Δ`, few low-degree
 vertices). Vizing's theorem, vendored below, is used along the way.
 
+The statement proved is `OMA.solution`, the last theorem in this file.
+
 Vizing's theorem (upper bound), vendored into the h25 clean-room project.
 
 Attribution. This file is copied from Apache-2.0 licensed code by Juan Pablo Traverso Gianini
