@@ -17,7 +17,12 @@ The prime power and product calculations adapt the Apache-2.0 proof of
 the sibling H1 by The-PotatoKing (@Arav-Bhandari), commit a8f1e1c7b0ee.
 The cutoffs and cited results come from Jonas Whidden and contributors,
 https://github.com/kimihiro64/Robin1984/tree/b359826e62c50b6cef55db4b2fcab793232498cc.
-This reduction proves neither estimate by itself.
+The analytic side is split into the prime formula, a critical-line
+expansion including the second moment, and a weighted comparison.
+With H = log n, the budget is (113/50) / (sqrt H * log H). The
+excess logarithm plus the prime cost is strictly below that budget,
+while the prime cost alone is at least the budget. These inequalities
+are explicit hypotheses here. Each step has its own proof.
 -/
 
 namespace OMA.R_RiemannHypothesis_lagarias_criterion_R1_H1_R2_H4_R1_H2_R1
@@ -30,10 +35,77 @@ def H1 : Prop :=
   ∀ n : ℕ, 7560 ≤ n → log n < 74500 →
     (σ 1 n : ℝ) < exp eulerMascheroniConstant * n * log (log n)
 
-/-- The large-height Robin bound conditional on RH. -/
+open MeasureTheory Set
+
+/-- Exact partial summation with a one-sided Euler correction. -/
 def H2 : Prop :=
-  RiemannHypothesis → ∀ n : ℕ, 74500 ≤ log n →
-    (σ 1 n : ℝ) < exp eulerMascheroniConstant * n * log (log n)
+  ∃ M : ℝ, (∀ S : Finset ℕ, M - eulerMascheroniConstant ≤
+        ∑ p ∈ S, if p.Prime then log (1 - 1 / (p : ℝ)) + 1 / (p : ℝ) else 0) ∧
+      ∀ x : ℝ, 2 ≤ x →
+        IntegrableOn (fun t : ℝ => (Chebyshev.theta t - t) *
+          ((1 / log t + 1 / (log t)^2) / t^2)) (Ioi x) ∧
+        (∑ p ∈ Nat.primesLE ⌊x⌋₊, 1 / (p : ℝ)) =
+          log (log x) + M + (Chebyshev.theta x - x) / (x * log x) -
+            ∫ t in Ioi x, (Chebyshev.theta t - t) * ((1 / log t + 1 / (log t)^2) / t^2)
+
+/-- Critical-line factorization, with zeros indexed with their multiplicities. -/
+def H3 : Prop :=
+  RiemannHypothesis → ∃ (ι : Type) (ρ : ι → ℂ) (c : ℂ),
+    (∀ p, ρ p ≠ 0) ∧ (∀ p, (ρ p).re = 1/2) ∧
+    Summable (fun p => (‖ρ p‖⁻¹) ^ (3/2 : ℝ)) ∧
+    Summable (fun p => (‖ρ p‖⁻¹) ^ (2 : ℕ)) ∧
+    (∑' p, (‖ρ p‖⁻¹) ^ (2 : ℕ)) = eulerMascheroniConstant + 2 - log (4 * π) ∧
+    (-2 : ℂ) * c = (eulerMascheroniConstant : ℂ) + 2 - (log (4 * π) : ℂ) ∧
+    ∀ s : ℂ, 1 < s.re → -deriv riemannZeta s / riemannZeta s =
+      -c - (∑' p, (1 / (s - ρ p) + 1 / ρ p)) +
+      1 / (s - 1) - (1/2 : ℂ) * log π + (1/2 : ℂ) * Complex.digamma (s / 2 + 1)
+
+/-- Weighted explicit formula and the arithmetic cost comparison. -/
+def H4 : Prop :=
+  (∃ M : ℝ, (∀ S : Finset ℕ, M - eulerMascheroniConstant ≤
+        ∑ p ∈ S, if p.Prime then log (1 - 1 / (p : ℝ)) + 1 / (p : ℝ) else 0) ∧
+      ∀ x : ℝ, 2 ≤ x →
+        IntegrableOn (fun t : ℝ => (Chebyshev.theta t - t) *
+          ((1 / log t + 1 / (log t)^2) / t^2)) (Ioi x) ∧
+        (∑ p ∈ Nat.primesLE ⌊x⌋₊, 1 / (p : ℝ)) =
+          log (log x) + M + (Chebyshev.theta x - x) / (x * log x) -
+            ∫ t in Ioi x, (Chebyshev.theta t - t) * ((1 / log t + 1 / (log t)^2) / t^2)) →
+  (∃ (ι : Type) (ρ : ι → ℂ) (c : ℂ),
+    (∀ p, ρ p ≠ 0) ∧ (∀ p, (ρ p).re = 1/2) ∧
+    Summable (fun p => (‖ρ p‖⁻¹) ^ (3/2 : ℝ)) ∧
+    Summable (fun p => (‖ρ p‖⁻¹) ^ (2 : ℕ)) ∧
+    (∑' p, (‖ρ p‖⁻¹) ^ (2 : ℕ)) = eulerMascheroniConstant + 2 - log (4 * π) ∧
+    (-2 : ℂ) * c = (eulerMascheroniConstant : ℂ) + 2 - (log (4 * π) : ℂ) ∧
+    ∀ s : ℂ, 1 < s.re → -deriv riemannZeta s / riemannZeta s =
+      -c - (∑' p, (1 / (s - ρ p) + 1 / ρ p)) +
+      1 / (s - 1) - (1/2 : ℂ) * log π + (1/2 : ℂ) * Complex.digamma (s / 2 + 1)) →
+  ∀ n : ℕ, 74500 ≤ log n →
+    let H := log n
+    let b := 113 / 50 * (H^(-(1/2 : ℝ)) * (log H)⁻¹)
+    let cost := ∑ p ∈ Nat.primesLE ⌊H / 2⌋₊, min (log p / (H * log H)) (((p : ℝ)⁻¹)^2)
+    log ((σ 1 n : ℝ) / n) - eulerMascheroniConstant - log (log H) < b - cost ∧ b ≤ cost
+
+theorem large_bound (primes : H2) (expansion : H3) (comparison : H4)
+    (hRH : RiemannHypothesis) (n : ℕ) (hn : 74500 ≤ log n) :
+    (σ 1 n : ℝ) < exp eulerMascheroniConstant * n * log (log n) := by
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    norm_num at hn
+  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn0
+  have hσ : 0 < (σ 1 n : ℝ) := by
+    have hpos : 0 < σ 1 n := by
+      rw [ArithmeticFunction.sigma_apply]
+      exact Finset.sum_pos (fun i hi => pow_pos (Nat.pos_of_mem_divisors hi) _)
+        ⟨1, Nat.one_mem_divisors.mpr hn0⟩
+    exact_mod_cast hpos
+  have hlog : 0 < log (log n) := log_pos (by linarith)
+  obtain ⟨hUpper,hLower⟩ := comparison primes (expansion hRH) n hn
+  have hlt : log ((σ 1 n : ℝ) / n) < eulerMascheroniConstant + log (log (log n)) := by
+    exact sub_lt_iff_lt_add'.mp (sub_lt_iff_lt_add.mp
+      (lt_of_lt_of_le hUpper (sub_nonpos.mpr hLower)) |>.trans_eq (zero_add _))
+  rw [mul_right_comm, ← div_lt_iff₀ hn']
+  apply (log_lt_log_iff (div_pos hσ hn') (mul_pos (exp_pos _) hlog)).mp
+  rwa [log_mul (exp_pos _).ne' hlog.ne', log_exp]
 
 private lemma power_limit {e x y : ℝ} (he : e ≤ 1 / 28) (hx : 1 ≤ x)
     (hy : 0 ≤ y) (h : x < y ^ (28 : ℕ)) : x ^ e < y := by
@@ -70,8 +142,8 @@ private lemma product_formula (m : ℕ) (m0 : m ≠ 0) :
   ring
 
 set_option maxHeartbeats 750000 in
-theorem main : H1 → H2 → OMA.R_RiemannHypothesis_lagarias_criterion_R1_H1_R2_H4_R1.H2 := by
-  intro hfinite hlarge hRH m P hm _ _ hsupp e _ he hloc habsent
+theorem main : H1 → H2 → H3 → H4 → OMA.R_RiemannHypothesis_lagarias_criterion_R1_H1_R2_H4_R1.H2 := by
+  intro hfinite primes expansion comparison hRH m P hm _ _ hsupp e _ he hloc habsent
   have hP : 11 ≤ P := by
     by_contra! h
     have a := habsent 11 (by decide) h
@@ -110,7 +182,7 @@ theorem main : H1 → H2 → OMA.R_RiemannHypothesis_lagarias_criterion_R1_H1_R2
   have hbound : (σ 1 m : ℝ) < exp eulerMascheroniConstant * m * log (log m) := by
     rcases lt_or_ge (log m) 74500 with h | h
     · exact hfinite m hlo h
-    · exact hlarge hRH m h
+    · exact large_bound primes expansion comparison hRH m h
   have hmpos : 0 < m := lt_trans (by decide : 0 < 5040) hm
   rw [← hsupp, ← product_formula m hmpos.ne']
   have hlog : Real.log m = ∑ p ∈ m.primeFactors, (m.factorization p : ℝ) * Real.log p := by
