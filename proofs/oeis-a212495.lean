@@ -105,7 +105,7 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
         have : n % 11 < 11 := mod_lt _ (by decide)
         obtain ⟨j, hj⟩ := hodd
         omega
-      · rw [mem_insert]
+      · rw [Finset.mem_insert]
         by_cases h0 : n / 11 = 0
         · left; exact h0
         · right
