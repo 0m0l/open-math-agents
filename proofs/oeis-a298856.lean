@@ -13,8 +13,8 @@ theorem OMA.a298856_hd (i c : ℕ) (hi : 1 ≤ i) : i * (i + 1) ≤ 2 * (i * c) 
   · intro h
     nlinarith
   · intro h
-    have h1 : i < 2 * c := lt_of_mul_lt_mul_left (a := i) (by linarith)
-    have h2 := mul_le_mul_left i (show i + 1 ≤ 2 * c from h1)
+    have h1 : i < 2 * c := Nat.lt_of_mul_lt_mul_left (a := i) (by linarith)
+    have h2 := Nat.mul_le_mul_left i (show i + 1 ≤ 2 * c from h1)
     linarith
 
 /-- For `k (k+1)/2 ≤ n`: `k ∣ n - k (k+1)/2` iff `k ∣ n` (`k` odd) or `k ∣ n - k/2` (`k` even). -/
@@ -46,7 +46,7 @@ theorem OMA.a298856_P (n : ℕ) (hn : 1 ≤ n) :
   · rintro ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩
     have h1 : 1 ≤ i := by omega
     have hc : 1 ≤ c := by
-      rcases eq_zero_or_pos c with h | h
+      rcases Nat.eq_zero_or_pos c with h | h
       · subst h
         omega
       · exact h
@@ -83,8 +83,8 @@ theorem OMA.a298856_N (j : ℕ) (hj : 1 ≤ j) :
       · exact h'
     have hc : 2 * h < c := by
       have : h * (2 * h) < h * c := by linarith
-      exact lt_of_mul_lt_mul_left this
-    obtain ⟨t, ht | ht⟩ := even_or_odd' c
+      exact Nat.lt_of_mul_lt_mul_left this
+    obtain ⟨t, ht | ht⟩ := Nat.even_or_odd' c
     · exfalso
       apply h3
       exact ⟨t, by rw [ht]; ring⟩
@@ -244,10 +244,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
     exact this
   have hApos : 1 ≤ A := hA3 1 (one_dvd _) (by omega)
   obtain ⟨B, hB⟩ := hA1
-  have hBd : j / A = B := by rw [hB]; exact mul_div_cancel_left B hApos
+  have hBd : j / A = B := by rw [hB]; exact Nat.mul_div_cancel_left B hApos
   have hmid : (a240542 j = a240542 (j - 1)) ↔
       ∀ d, d ∣ j → ¬ (j ≤ 2 * (d * d) ∧ d * d < 2 * j) := by
-    rw [← sub_eq_zero, hd, cast_eq_zero, Finset.card_eq_zero, filter_eq_empty_iff]
+    rw [← sub_eq_zero, hd, Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     constructor
     · exact fun h d hd' => h (Nat.mem_divisors.mpr ⟨hd', by omega⟩)
     · exact fun h d hd' => h d (Nat.mem_divisors.mp hd').1
@@ -260,7 +260,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
   · rintro ⟨_, ⟨t, ht⟩, hno⟩
     obtain ⟨s, rfl | rfl⟩ := even_or_odd' t
     · rw [show 2 * s * (2 * s + 1) = 2 * (s * (2 * s + 1)) from by ring,
-        mul_div_cancel_left _ (by norm_num)] at ht
+        Nat.mul_div_cancel_left _ (by norm_num)] at ht
       have hs1 : 1 ≤ s := by
         rcases eq_zero_or_pos s with h | h
         · subst h
@@ -275,7 +275,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
       have : B = 2 * A + 1 := eq_of_mul_eq_mul_left hs1 (by rw [← hB, ht])
       omega
     · rw [show (2 * s + 1) * (2 * s + 1 + 1) = 2 * ((2 * s + 1) * (s + 1)) from by ring,
-        mul_div_cancel_left _ (by norm_num)] at ht
+        Nat.mul_div_cancel_left _ (by norm_num)] at ht
       exact absurd ⟨by nlinarith, by nlinarith⟩ (hno (s + 1) ⟨2 * s + 1, by rw [ht]; ring⟩)
   · intro h
     have hB2 : B = 2 * A + 1 := by
@@ -286,7 +286,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
     subst hB2
     refine ⟨hj, ⟨2 * A, ?_⟩, ?_⟩
     · rw [show 2 * A * (2 * A + 1) = 2 * (A * (2 * A + 1)) from by ring,
-        mul_div_cancel_left _ (by norm_num)]
+        Nat.mul_div_cancel_left _ (by norm_num)]
       exact hB
     · rintro d ⟨e, he⟩ ⟨h1, h2⟩
       rcases lt_or_ge A d with hlt | hle
