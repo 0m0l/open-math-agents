@@ -5,6 +5,7 @@ The repair theorem (step H1 of the parent: tolerances `(0.036, 0.151, 0.036)`, `
 circuit decomposition C5 (H1), the repair at the tolerance `2^-35` for `Δ ≥ 2^51` from C5 (H2, which
 contains balancing), and the amplification from `2^-35` to the parent's tolerances (H3).
 `R N₀ α β ε` below is the repair statement with threshold `N₀` and tolerances `α β ε`.
+All three holes are proved in the companion proof files; `main` only combines them.
 -/
 
 namespace OMA.R_wp_overfull_conjecture_R3_H1_R1_H2_R1_H1_R1
