@@ -19,6 +19,15 @@ root, path = sys.argv[1], sys.argv[2]
 con = sqlite3.connect(path)
 for mig in ("0002_sub_accept.sql", "0010_main_sync_hist.sql", "0011_pr_ledger_c9.sql", "0020_sub_accept_first_decision.sql"):
     con.executescript(open(os.path.join(root, "migrations", "submissions", mig)).read())
+# (since contract 12, 0012 and 0015 are no-ops: the epoch, from_at, c12_gen and hz receipt columns are the Worker's runtime
+# ADD COLUMNs, lib/acceptshadow.ts PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER, PR_LEDGER_C12_ALTER, ACCEPT_HZ_ALTERS,
+# applied here as its first use applies them)
+con.executescript("""
+ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT;
+ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER;
+ALTER TABLE sub_accept ADD COLUMN hz_key_id TEXT;
+ALTER TABLE sub_accept ADD COLUMN hz_seq INTEGER;""")
 con.executescript("""
 CREATE TABLE sub_queue (seq INTEGER PRIMARY KEY, submission TEXT NOT NULL, state TEXT NOT NULL, claim TEXT, claim_until TEXT,
   attempts INTEGER NOT NULL DEFAULT 0, reason TEXT, landed_sha TEXT, landed_at TEXT, credit TEXT, credit_due TEXT, retry_at TEXT,
