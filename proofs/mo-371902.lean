@@ -44,7 +44,7 @@ theorem main_aux : ∀ (n : ℕ) (block : Fin n → ℕ) (A : Matrix (Fin n) (Fi
       simp only [mul_assoc]
       rw [hV1, mul_one]
     intro i j
-    rw [mul_sub, sub_mul, h1, h2, sub_apply, diagonal_mul, mul_diagonal]
+    rw [mul_sub, sub_mul, h1, h2, Matrix.sub_apply, diagonal_mul, mul_diagonal]
     ring
   have htr : ∀ M : Matrix (Fin n) (Fin n) ℝ, trace (star M * M) = ∑ i, ∑ j, M i j ^ 2 := by
     intro M
@@ -73,7 +73,7 @@ theorem main_aux : ∀ (n : ℕ) (block : Fin n → ℕ) (A : Matrix (Fin n) (Fi
     have h1 : ∀ i j, W i j ^ 2 = ∑ σ : Equiv.Perm (Fin n), if σ i = j then w σ else 0 := by
       intro i j
       have := congrFun (congrFun hw2 i) j
-      rw [sum_apply] at this
+      rw [Matrix.sum_apply] at this
       rw [show W i j ^ 2 = (of fun i j => W i j ^ 2) i j from rfl, ← this]
       refine sum_congr rfl (fun σ _ => ?_)
       simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply]
