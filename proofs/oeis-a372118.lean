@@ -17,7 +17,7 @@ theorem G_rec (m N k : ℕ) : G (m + 1) (N + 1) k = ((k : ℚ) + m + 1) * G (m +
     rw [sum_range_succ']
     unfold G
     rw [mul_sum]
-    simp only [cast_zero, neg_zero, mul_zero, add_zero]
+    simp only [Nat.cast_zero, neg_zero, mul_zero, add_zero]
     refine sum_congr rfl fun i _ => ?_
     have := add_one_mul_choose_eq m i
     have e : (((m + 1).choose (i + 1) : ℕ) : ℚ) * ((i : ℚ) + 1) = ((m : ℚ) + 1) * (m.choose i : ℚ) := by
@@ -41,7 +41,7 @@ theorem G_small (k : ℕ) : ∀ m : ℕ, (∀ N, N < m → G m N k = 0) ∧ G m 
         simp only [G, pow_zero, mul_one]
         have h2 : (∑ i ∈ range (m + 2), ((-1 : ℤ) ^ i * ((m + 1).choose i : ℤ)) : ℤ) = 0 := by
           simpa using this
-        exact_mod_cast congrArg (cast : ℤ → ℚ) h2
+        exact_mod_cast congrArg (Int.cast : ℤ → ℚ) h2
       | succ N ihN =>
         intro hN
         rw [G_rec, ihN (by omega), ih.1 N (by omega)]; ring
@@ -167,8 +167,8 @@ theorem ogf_mul (m k : ℕ) : mk (fun n => fam m n k) *
       simp [fam, pow_succ]
   | succ m ih =>
     rw [← add_assoc, prod_Icc_succ_top (by omega), ← mul_assoc, mul_right_comm]
-    have : mk (fun n => fam (m + 1) n k) *
-        (1 - C ((k + m + 1 : ℕ) : ℚ) * X) = mk (fun n => fam m n k) := by
+    have : PowerSeries.mk (fun n => fam (m + 1) n k) *
+        (1 - PowerSeries.C ((k + m + 1 : ℕ) : ℚ) * PowerSeries.X) = PowerSeries.mk (fun n => fam m n k) := by
       ext n
       cases n with
       | zero => simp [fam_zero]
@@ -178,9 +178,9 @@ theorem ogf_mul (m k : ℕ) : mk (fun n => fam m n k) *
         rw [fam_rec]; push_cast; ring
     rw [this, ih]
 
-theorem ogf (m k : ℕ) : mk (fun n => fam m n k) =
-      (∏ i ∈ Icc k (k + m), (1 - C (i : ℚ) * X))⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one]
+theorem ogf (m k : ℕ) : PowerSeries.mk (fun n => fam m n k) =
+      (∏ i ∈ Icc k (k + m), (1 - PowerSeries.C (i : ℚ) * PowerSeries.X))⁻¹ := by
+  rw [PowerSeries.eq_inv_iff_mul_eq_one]
   · exact ogf_mul m k
   · simp [map_prod]
 
