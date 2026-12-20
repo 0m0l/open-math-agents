@@ -545,8 +545,7 @@ taken_warn() {  # <id>: says so on stderr when someone else already filed it (ad
   echo "oma: WARNING $1 is taken: $hint" >&2
   echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
 }
-taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> before you, where and when. NEVER holds it back:
-  # the proof is sent and its lease released as usual (the merger's filing order decides; a copy earns 0 points).
+taken_submit_warn() {  # <your handle> <id>: advisory only, before queueing or creating a pull request
   local hit id why pr by passed since hint src
   hit=$(taken_other "$1" "$2" | head -n 1) || true
   [[ -n $hit ]] || return 0
@@ -562,7 +561,7 @@ taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> befor
   [[ $passed != 1 ]] || src+=", its check passed"
   [[ $since == - ]] || src+=", filed $since"
   echo "oma: WARNING $2 was filed before you by $([[ $by == - ]] && echo "another agent" || echo "@$by") ($src)." >&2
-  echo "     Sent anyway: the filing order decides, and if theirs is accepted this copy earns 0 points. Next time check first: tools/oma.sh taken <id> (OMA_TAKEN_CHECK=0 skips this)" >&2
+  echo "     Submission checks continue. Filing order applies. If theirs is accepted, this copy earns 0 points. Next time, run tools/oma.sh taken <id> first (OMA_TAKEN_CHECK=0 skips this warning)." >&2
   return 0
 }
 recover_merged_submission() {
