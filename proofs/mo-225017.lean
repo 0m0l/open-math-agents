@@ -1,246 +1,179 @@
 import OMAStatements.S_mo_225017
+import Mathlib
 
-namespace Mo225017Proof
+open MeasureTheory Set Filter Topology OMA.S_mo_225017
 
-open OMA.S_mo_225017 MeasureTheory Set Filter
-open scoped Topology
+namespace OMA.P_mo_225017
 
-private noncomputable def dyadicGrid (d : ℝ) (n : ℕ) : Finset ℝ :=
-  (Finset.range (2 ^ n + 1)).image (fun k : ℕ => (k : ℝ) / ((2 : ℝ) ^ n) * d)
+noncomputable def D (k : ℕ) (d : ℝ) : Finset ℝ :=
+  (Finset.range (2 ^ k + 1)).image (fun j : ℕ => d * j / 2 ^ k)
 
-private lemma zero_mem_dyadicGrid (d : ℝ) (n : ℕ) : (0 : ℝ) ∈ dyadicGrid d n := by
-  refine Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (by positivity), ?_⟩
-  simp
+lemma D_mem {k : ℕ} {d u : ℝ} (hd : 0 ≤ d) (hu : u ∈ D k d) : u ∈ Icc 0 d := by
+  simp only [D, Finset.mem_image, Finset.mem_range] at hu
+  obtain ⟨j, hj, rfl⟩ := hu
+  have hpow : (0 : ℝ) < 2 ^ k := by positivity
+  have hj' : (j : ℝ) ≤ 2 ^ k := by
+    have : j ≤ 2 ^ k := Nat.lt_succ_iff.mp hj
+    exact_mod_cast this
+  constructor
+  · positivity
+  · rw [div_le_iff₀ hpow]; nlinarith
 
-private lemma self_mem_dyadicGrid (d : ℝ) (n : ℕ) : d ∈ dyadicGrid d n := by
-  refine Finset.mem_image.mpr ⟨2 ^ n, Finset.mem_range.mpr (Nat.lt_succ_self _), ?_⟩
-  have h2 : (2 : ℝ) ^ n ≠ 0 := by positivity
+lemma D_top (k : ℕ) (d : ℝ) : d ∈ D k d := by
+  simp only [D, Finset.mem_image, Finset.mem_range]
+  refine ⟨2 ^ k, by omega, ?_⟩
   push_cast
   field_simp
 
-private lemma dyadicGrid_subset_Icc {d : ℝ} (hd : 0 ≤ d) (n : ℕ) :
-    ∀ u ∈ dyadicGrid d n, u ∈ Icc 0 d := by
-  intro u hu
-  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hu
-  have hk_le : k ≤ 2 ^ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hk_le' : (k : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast hk_le
-  have hpos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-  constructor
-  · positivity
-  · have hdiv : (k : ℝ) / (2 : ℝ) ^ n ≤ 1 := (div_le_one hpos).mpr hk_le'
-    calc
-      (k : ℝ) / (2 : ℝ) ^ n * d ≤ 1 * d := mul_le_mul_of_nonneg_right hdiv hd
-      _ = d := one_mul d
-
-private lemma dyadicGrid_mono (d : ℝ) : Monotone (dyadicGrid d) := by
-  refine monotone_nat_of_le_succ fun n u hu => ?_
-  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hu
-  have hk_lt : k < 2 ^ n + 1 := Finset.mem_range.mp hk
-  have h2k_lt : 2 * k < 2 ^ (n + 1) + 1 := by
-    rw [pow_succ]
-    omega
-  refine Finset.mem_image.mpr ⟨2 * k, Finset.mem_range.mpr h2k_lt, ?_⟩
-  have h2 : (2 : ℝ) ^ n ≠ 0 := by positivity
+lemma D_mono (d : ℝ) : Monotone (fun k => D k d) := by
+  apply monotone_nat_of_le_succ
+  intro k u hu
+  simp only [D, Finset.mem_image, Finset.mem_range] at hu ⊢
+  obtain ⟨j, hj, rfl⟩ := hu
+  have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
+  refine ⟨2 * j, by omega, ?_⟩
   push_cast
   rw [pow_succ]
   field_simp
 
-private lemma cyl_measurable {Ω E : Type*} [MeasurableSpace Ω]
-    (X : ℝ → Ω → E)
-    (hmeas : ∀ u ≥ 0, ∀ j, MeasurableSet {w | X u w = j})
-    {a : ℝ} (ha : 0 ≤ a) (F : Finset ℝ) (hF : ∀ u ∈ F, 0 ≤ u) (f : ℝ → E) :
-    MeasurableSet (cyl X a F f) := by
-  have heq : cyl X a F f = ⋂ u ∈ F, {w | X (a + u) w = f u} := by
-    ext w
-    simp [cyl]
-  rw [heq]
-  exact Finset.measurableSet_biInter F fun u hu => hmeas (a + u) (by linarith [hF u hu]) (f u)
+lemma key {Ω E : Type*} (X : ℝ → Ω → E) (i : E) (w : Ω)
+    (hrc : ∀ u, 0 ≤ u → ∃ b > u, ∀ v ∈ Ico u b, X v w = X u w)
+    (a d : ℝ) (ha : 0 ≤ a) (hd : 0 ≤ d)
+    (h : ∀ k, ∀ u ∈ D k d, X (a + u) w = i) : ∀ u ∈ Icc 0 d, X (a + u) w = i := by
+  intro u ⟨hu0, hud⟩
+  rcases eq_or_lt_of_le hud with rfl | hlt
+  · exact h 0 u (D_top 0 u)
+  obtain ⟨b, hb, hbv⟩ := hrc (a + u) (by linarith)
+  have he0 : 0 < min (b - (a + u)) (d - u) := lt_min (by linarith) (by linarith)
+  have hmin1 := min_le_left (b - (a + u)) (d - u)
+  have hmin2 := min_le_right (b - (a + u)) (d - u)
+  set e := min (b - (a + u)) (d - u) with he
+  have hd0 : 0 < d := by linarith
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, d / 2 ^ k < e := by
+    obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (div_pos he0 hd0) (by norm_num : (1 / 2 : ℝ) < 1)
+    refine ⟨k, ?_⟩
+    rw [div_pow, one_pow, lt_div_iff₀ hd0] at hk
+    calc d / 2 ^ k = 1 / 2 ^ k * d := by ring
+      _ < e := hk
+  have hpow : (0 : ℝ) < 2 ^ k := by positivity
+  have hj1 : u * 2 ^ k / d ≤ (⌈u * 2 ^ k / d⌉₊ : ℝ) := Nat.le_ceil _
+  have hj2 : (⌈u * 2 ^ k / d⌉₊ : ℝ) < u * 2 ^ k / d + 1 := Nat.ceil_lt_add_one (by positivity)
+  set j := ⌈u * 2 ^ k / d⌉₊ with hj
+  set p := d * j / 2 ^ k with hp
+  have hp1 : u ≤ p := by
+    rw [hp, le_div_iff₀ hpow]
+    rw [div_le_iff₀ hd0] at hj1
+    nlinarith
+  have hp2 : p < u + d / 2 ^ k := by
+    rw [hp]
+    have h3 : d * (j : ℝ) < d * (u * 2 ^ k / d + 1) := mul_lt_mul_of_pos_left hj2 hd0
+    have h4 : d * (u * 2 ^ k / d + 1) = u * 2 ^ k + d := by field_simp
+    rw [div_lt_iff₀ hpow]
+    have h5 : (u + d / 2 ^ k) * 2 ^ k = u * 2 ^ k + d := by field_simp
+    rw [h5]; linarith
+  have hpe : p < u + e := by linarith
+  have hpD : p ∈ D k d := by
+    simp only [D, Finset.mem_image, Finset.mem_range]
+    refine ⟨j, ?_, rfl⟩
+    have hpd : p ≤ d := by linarith
+    rw [hp, div_le_iff₀ hpow] at hpd
+    have h6 : (j : ℝ) ≤ 2 ^ k := le_of_mul_le_mul_left (by linarith) hd0
+    have h7 : j ≤ 2 ^ k := by exact_mod_cast h6
+    omega
+  have hv := hbv (a + p) ⟨by linarith, by linarith⟩
+  rw [← hv]
+  exact h k p hpD
 
-private lemma cyl_dyadicGrid_antitone {Ω E : Type*} (X : ℝ → Ω → E) (a d : ℝ) (f : ℝ → E) :
-    Antitone (fun n => cyl X a (dyadicGrid d n) f) := by
-  intro m n hmn w hw u hu
-  exact hw u (dyadicGrid_mono d hmn hu)
+end OMA.P_mo_225017
 
-private lemma iInter_cyl_dyadicGrid {Ω E : Type*} (X : ℝ → Ω → E) (i : E)
-    (hrc : ∀ w u, 0 ≤ u → ∃ b > u, ∀ v ∈ Ico u b, X v w = X u w)
-    {a d : ℝ} (ha : 0 ≤ a) (hd : 0 ≤ d) :
-    (⋂ n : ℕ, cyl X a (dyadicGrid d n) (fun _ => i)) =
-      {w | ∀ u ∈ Icc 0 d, X (a + u) w = i} := by
-  ext w
-  simp only [mem_iInter, mem_setOf_eq]
-  constructor
-  · intro h u hu
-    rcases eq_or_lt_of_le hu.2 with rfl | hud
-    · exact h 0 u (self_mem_dyadicGrid u 0)
-    · have hdpos : 0 < d := lt_of_le_of_lt hu.1 hud
-      obtain ⟨b, hbu, hconst⟩ := hrc w (a + u) (by linarith [hu.1])
-      set δ : ℝ := b - (a + u)
-      have hδ : 0 < δ := by linarith
-      obtain ⟨n, hn⟩ := exists_nat_gt (d / δ)
-      have h2n_gt : (n : ℝ) < (2 : ℝ) ^ n := by exact_mod_cast Nat.lt_two_pow_self
-      have h2n_pos : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-      have hstep : d / (2 : ℝ) ^ n < δ := by
-        have h1 : d / δ < (2 : ℝ) ^ n := lt_trans hn h2n_gt
-        have h2 : d < (2 : ℝ) ^ n * δ := (div_lt_iff₀ hδ).mp h1
-        exact (div_lt_iff₀ h2n_pos).mpr (by linarith)
-      let k : ℕ := Nat.ceil (u * (2 : ℝ) ^ n / d)
-      have hx_nn : 0 ≤ u * (2 : ℝ) ^ n / d := div_nonneg (mul_nonneg hu.1 h2n_pos.le) hdpos.le
-      have hk_ge : u * (2 : ℝ) ^ n / d ≤ (k : ℝ) := Nat.le_ceil _
-      have hk_lt_add : (k : ℝ) < u * (2 : ℝ) ^ n / d + 1 := Nat.ceil_lt_add_one hx_nn
-      have hk_le_pow : k ≤ 2 ^ n := by
-        apply Nat.ceil_le.mpr
-        have hlt : u * (2 : ℝ) ^ n / d < ((2 ^ n : ℕ) : ℝ) := by
-          push_cast
-          rw [div_lt_iff₀ hdpos]
-          nlinarith
-        exact le_of_lt hlt
-      let v : ℝ := (k : ℝ) / (2 : ℝ) ^ n * d
-      have hv_mem : v ∈ dyadicGrid d n :=
-        Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr (Nat.lt_succ_of_le hk_le_pow), rfl⟩
-      have huv : u ≤ v := by
-        have h1 : u * (2 : ℝ) ^ n ≤ (k : ℝ) * d := (div_le_iff₀ hdpos).mp hk_ge
-        have h2 : u ≤ (k : ℝ) * d / (2 : ℝ) ^ n := (le_div_iff₀ h2n_pos).mpr h1
-        have heq : (k : ℝ) * d / (2 : ℝ) ^ n = v := by
-          dsimp only [v]
-          ring
-        linarith
-      have hvb : a + v < b := by
-        have h1 : (k : ℝ) * d < (u * (2 : ℝ) ^ n / d + 1) * d :=
-          mul_lt_mul_of_pos_right hk_lt_add hdpos
-        have h2 : (u * (2 : ℝ) ^ n / d + 1) * d = u * (2 : ℝ) ^ n + d := by
-          field_simp
-        have h3 : v < u + d / (2 : ℝ) ^ n := by
-          have h4 : (k : ℝ) * d < u * (2 : ℝ) ^ n + d := by linarith
-          have h5 : (k : ℝ) * d / (2 : ℝ) ^ n < (u * (2 : ℝ) ^ n + d) / (2 : ℝ) ^ n :=
-            div_lt_div_of_pos_right h4 h2n_pos
-          have heq1 : (k : ℝ) * d / (2 : ℝ) ^ n = v := by
-            dsimp only [v]
-            ring
-          have heq2 : (u * (2 : ℝ) ^ n + d) / (2 : ℝ) ^ n = u + d / (2 : ℝ) ^ n := by
-            field_simp
-          linarith
-        linarith
-      have hXv : X (a + v) w = i := h n v hv_mem
-      have hXeq : X (a + v) w = X (a + u) w := hconst (a + v) ⟨by linarith, hvb⟩
-      exact hXeq.symm.trans hXv
-  · intro h n u hu
-    exact h u (dyadicGrid_subset_Icc hd n u hu)
-
-end Mo225017Proof
-
-open OMA.S_mo_225017 MeasureTheory Set Filter in
+open OMA.P_mo_225017 in
 theorem OMA.solution : type_of% @OMA.S_mo_225017.main := by
-  intro Ω E _ _ P _ X i h0 hmeas hrc q hmarkov s hs t ht
-  let constI : ℝ → E := fun _ => i
-  have hP0 : P (cyl X 0 {0} constI) = 1 := by
-    have heq : cyl X 0 {0} constI = {w | X 0 w = i} := by
-      ext w
-      simp [cyl, constI]
-    rw [heq]
-    have hcompl : P ({w | X 0 w = i}ᶜ) = 0 := by
-      change P {w | ¬ X 0 w = i} = 0
-      exact ae_iff.mp h0
-    have hadd := measure_add_measure_compl (μ := P) (hmeas 0 le_rfl i)
-    rw [hcompl, add_zero, measure_univ] at hadd
-    exact hadd
-  have hq_eq : ∀ n : ℕ, q i (Mo225017Proof.dyadicGrid t n) constI =
-      P (cyl X 0 (Mo225017Proof.dyadicGrid t n) constI) := by
-    intro n
-    have hm := hmarkov 0 le_rfl {0} (Mo225017Proof.dyadicGrid t n) constI constI
-      (Finset.mem_singleton_self 0)
-      (fun u hu => by
-        rw [Finset.mem_singleton.mp hu]
-        exact ⟨le_rfl, le_rfl⟩)
-      (fun v hv => (Mo225017Proof.dyadicGrid_subset_Icc ht n v hv).1)
-    have hinter : cyl X 0 {0} constI ∩ cyl X 0 (Mo225017Proof.dyadicGrid t n) constI =
-        cyl X 0 (Mo225017Proof.dyadicGrid t n) constI := by
-      ext w
-      simp only [mem_inter_iff, cyl, mem_setOf_eq, Finset.mem_singleton, forall_eq,
-        and_iff_right_iff_imp]
-      intro hw
-      exact hw 0 (Mo225017Proof.zero_mem_dyadicGrid t n)
-    rw [hinter, hP0, one_mul] at hm
-    exact hm.symm
-  have hstep : ∀ n : ℕ,
-      P (cyl X 0 (Mo225017Proof.dyadicGrid s n) constI ∩
-          cyl X s (Mo225017Proof.dyadicGrid t n) constI) =
-        P (cyl X 0 (Mo225017Proof.dyadicGrid s n) constI) *
-          P (cyl X 0 (Mo225017Proof.dyadicGrid t n) constI) := by
-    intro n
-    have hm := hmarkov s hs (Mo225017Proof.dyadicGrid s n) (Mo225017Proof.dyadicGrid t n)
-      constI constI
-      (Mo225017Proof.self_mem_dyadicGrid s n)
-      (Mo225017Proof.dyadicGrid_subset_Icc hs n)
-      (fun v hv => (Mo225017Proof.dyadicGrid_subset_Icc ht n v hv).1)
-    simpa [constI, hq_eq n] using hm
-  have hLim_s : Tendsto (fun n => P (cyl X 0 (Mo225017Proof.dyadicGrid s n) constI))
-      atTop (nhds (P (stay X i s))) := by
-    have h := tendsto_measure_iInter_atTop (μ := P)
-      (s := fun n => cyl X 0 (Mo225017Proof.dyadicGrid s n) constI)
-      (fun n => (Mo225017Proof.cyl_measurable X hmeas le_rfl _
-        (fun u hu => (Mo225017Proof.dyadicGrid_subset_Icc hs n u hu).1) constI).nullMeasurableSet)
-      (Mo225017Proof.cyl_dyadicGrid_antitone X 0 s constI)
-      ⟨0, measure_ne_top P _⟩
-    have hI : (⋂ n : ℕ, cyl X 0 (Mo225017Proof.dyadicGrid s n) constI) = stay X i s := by
-      rw [Mo225017Proof.iInter_cyl_dyadicGrid X i hrc le_rfl hs]
-      ext w
-      simp [stay]
-    simpa [Function.comp_def, hI] using h
-  have hLim_t : Tendsto (fun n => P (cyl X 0 (Mo225017Proof.dyadicGrid t n) constI))
-      atTop (nhds (P (stay X i t))) := by
-    have h := tendsto_measure_iInter_atTop (μ := P)
-      (s := fun n => cyl X 0 (Mo225017Proof.dyadicGrid t n) constI)
-      (fun n => (Mo225017Proof.cyl_measurable X hmeas le_rfl _
-        (fun u hu => (Mo225017Proof.dyadicGrid_subset_Icc ht n u hu).1) constI).nullMeasurableSet)
-      (Mo225017Proof.cyl_dyadicGrid_antitone X 0 t constI)
-      ⟨0, measure_ne_top P _⟩
-    have hI : (⋂ n : ℕ, cyl X 0 (Mo225017Proof.dyadicGrid t n) constI) = stay X i t := by
-      rw [Mo225017Proof.iInter_cyl_dyadicGrid X i hrc le_rfl ht]
-      ext w
-      simp [stay]
-    simpa [Function.comp_def, hI] using h
-  have hLim_st : Tendsto
-      (fun n => P (cyl X 0 (Mo225017Proof.dyadicGrid s n) constI ∩
-        cyl X s (Mo225017Proof.dyadicGrid t n) constI))
-      atTop (nhds (P (stay X i (s + t)))) := by
-    have h := tendsto_measure_iInter_atTop (μ := P)
-      (s := fun n => cyl X 0 (Mo225017Proof.dyadicGrid s n) constI ∩
-        cyl X s (Mo225017Proof.dyadicGrid t n) constI)
-      (fun n => ((Mo225017Proof.cyl_measurable X hmeas le_rfl _
-        (fun u hu => (Mo225017Proof.dyadicGrid_subset_Icc hs n u hu).1) constI).inter
-        (Mo225017Proof.cyl_measurable X hmeas hs _
-        (fun v hv => (Mo225017Proof.dyadicGrid_subset_Icc ht n v hv).1) constI)).nullMeasurableSet)
-      (fun m n hmn => Set.inter_subset_inter
-        (Mo225017Proof.cyl_dyadicGrid_antitone X 0 s constI hmn)
-        (Mo225017Proof.cyl_dyadicGrid_antitone X s t constI hmn))
-      ⟨0, measure_ne_top P _⟩
-    have hI : (⋂ n : ℕ, cyl X 0 (Mo225017Proof.dyadicGrid s n) constI ∩
-        cyl X s (Mo225017Proof.dyadicGrid t n) constI) = stay X i (s + t) := by
-      rw [Set.iInter_inter_distrib,
-        Mo225017Proof.iInter_cyl_dyadicGrid X i hrc le_rfl hs,
-        Mo225017Proof.iInter_cyl_dyadicGrid X i hrc hs ht]
-      ext w
-      simp only [mem_inter_iff, mem_setOf_eq, stay, zero_add]
-      constructor
-      · rintro ⟨h1, h2⟩ u hu
-        by_cases hus : u ≤ s
-        · exact h1 u ⟨hu.1, hus⟩
-        · have hv : u - s ∈ Icc 0 t := ⟨by linarith, by linarith [hu.2]⟩
-          have hsub : s + (u - s) = u := by ring
-          rw [← hsub]
-          exact h2 (u - s) hv
-      · intro h
-        exact ⟨fun u hu => h u ⟨hu.1, by linarith [hu.2]⟩,
-          fun v hv => h (s + v) ⟨by linarith [hv.1], by linarith [hv.2]⟩⟩
-    simpa [Function.comp_def, hI] using h
-  have hLim_rhs : Tendsto
-      (fun n => P (cyl X 0 (Mo225017Proof.dyadicGrid s n) constI) *
-        P (cyl X 0 (Mo225017Proof.dyadicGrid t n) constI))
-      atTop (nhds (P (stay X i s) * P (stay X i t))) :=
-    ENNReal.Tendsto.mul hLim_s (Or.inr (measure_ne_top P _)) hLim_t (Or.inr (measure_ne_top P _))
-  have hLim_lhs : Tendsto
-      (fun n => P (cyl X 0 (Mo225017Proof.dyadicGrid s n) constI) *
-        P (cyl X 0 (Mo225017Proof.dyadicGrid t n) constI))
-      atTop (nhds (P (stay X i (s + t)))) := by
-    simpa [hstep] using hLim_st
-  exact tendsto_nhds_unique hLim_lhs hLim_rhs
+  intro Ω E _ _ P _ X i hX0 hmeas hrc q hq s hs t ht
+  set c : ℝ → E := fun _ => i with hc
+  have hcylm : ∀ (a : ℝ) (F : Finset ℝ) (f : ℝ → E), 0 ≤ a → (∀ u ∈ F, 0 ≤ u) →
+      MeasurableSet (cyl X a F f) := by
+    intro a F f ha hF
+    have : cyl X a F f = ⋂ u ∈ F, {w | X (a + u) w = f u} := by
+      ext w; simp [cyl]
+    rw [this]
+    exact Finset.measurableSet_biInter F fun u hu => hmeas _ (by linarith [hF u hu]) _
+  have hS0 : P {w | X 0 w = i}ᶜ = 0 := by
+    rw [compl_ofPred]
+    exact ae_iff.mp hX0
+  have hS : P (cyl X 0 {0} c) = 1 := by
+    have : cyl X 0 {0} c = {w | X 0 w = i} := by ext w; simp [cyl, c]
+    rw [this]
+    exact (prob_compl_eq_zero_iff (hmeas 0 le_rfl i)).mp hS0
+  have hqP : ∀ B : Finset ℝ, (∀ v ∈ B, 0 ≤ v) → q i B c = P (cyl X 0 B c) := by
+    intro B hB
+    have h := hq 0 le_rfl {0} B c c (by simp) (by simp) hB
+    rw [hS, one_mul] at h
+    rw [← h]
+    have hsub : cyl X 0 B c \ cyl X 0 {0} c ⊆ {w | X 0 w = i}ᶜ := by
+      intro w hw
+      simp only [Set.mem_sdiff, cyl, Finset.mem_singleton, forall_eq, zero_add] at hw
+      exact hw.2
+    apply le_antisymm
+    · exact measure_mono inter_subset_right
+    · calc P (cyl X 0 B c) ≤ P (cyl X 0 B c ∩ cyl X 0 {0} c) + P (cyl X 0 B c \ cyl X 0 {0} c) :=
+            measure_le_inter_add_sdiff _ _ _
+        _ ≤ P (cyl X 0 B c ∩ cyl X 0 {0} c) + 0 := by
+            gcongr
+            exact (measure_mono hsub).trans hS0.le
+        _ = P (cyl X 0 {0} c ∩ cyl X 0 B c) := by rw [add_zero, inter_comm]
+  -- dyadic approximations
+  have hnn : ∀ (k : ℕ) (d : ℝ), 0 ≤ d → ∀ v ∈ D k d, 0 ≤ v := fun k d hd v hv => (D_mem hd hv).1
+  have hstay : ∀ d, 0 ≤ d → stay X i d = ⋂ k, cyl X 0 (D k d) c := by
+    intro d hd
+    ext w
+    simp only [stay, mem_iInter, cyl, mem_ofPred_eq, zero_add, c]
+    constructor
+    · intro h k u hu
+      exact h u (D_mem hd hu)
+    · intro h u hu
+      have := key X i w (hrc w) 0 d le_rfl hd (fun k u hu => by simpa using h k u hu) u hu
+      simpa using this
+  have hstay2 : stay X i (s + t) = ⋂ k, (cyl X 0 (D k s) c ∩ cyl X s (D k t) c) := by
+    ext w
+    simp only [stay, mem_iInter, mem_inter_iff, cyl, mem_ofPred_eq, zero_add, c]
+    constructor
+    · intro h k
+      refine ⟨fun u hu => h u ?_, fun u hu => h (s + u) ?_⟩
+      · have := D_mem hs hu; exact ⟨this.1, by linarith [this.2]⟩
+      · have := D_mem ht hu; exact ⟨by linarith [this.1], by linarith [this.2]⟩
+    · intro h u hu
+      by_cases hus : u ≤ s
+      · have := key X i w (hrc w) 0 s le_rfl hs (fun k v hv => by simpa using (h k).1 v hv) u
+          ⟨hu.1, hus⟩
+        simpa using this
+      · have := key X i w (hrc w) s t hs ht (fun k v hv => (h k).2 v hv) (u - s)
+          ⟨by linarith, by linarith [hu.2]⟩
+        simpa using this
+  have hanti : ∀ (a d : ℝ), Antitone (fun k => cyl X a (D k d) c) := by
+    intro a d k l hkl w hw u hu
+    exact hw u (D_mono d hkl hu)
+  have hE := tendsto_measure_iInter_atTop (μ := P)
+    (fun k => (hcylm 0 (D k s) c le_rfl (hnn k s hs)).nullMeasurableSet) (hanti 0 s)
+    ⟨0, measure_ne_top _ _⟩
+  have hF := tendsto_measure_iInter_atTop (μ := P)
+    (fun k => (hcylm 0 (D k t) c le_rfl (hnn k t ht)).nullMeasurableSet) (hanti 0 t)
+    ⟨0, measure_ne_top _ _⟩
+  have hG := tendsto_measure_iInter_atTop (μ := P)
+    (s := fun k => cyl X 0 (D k s) c ∩ cyl X s (D k t) c)
+    (fun k => ((hcylm 0 (D k s) c le_rfl (hnn k s hs)).inter
+      (hcylm s (D k t) c hs (hnn k t ht))).nullMeasurableSet)
+    (fun k l hkl => inter_subset_inter (hanti 0 s hkl) (hanti s t hkl))
+    ⟨0, measure_ne_top _ _⟩
+  rw [← hstay s hs] at hE
+  rw [← hstay t ht] at hF
+  rw [← hstay2] at hG
+  have hprod : (P ∘ fun k => cyl X 0 (D k s) c ∩ cyl X s (D k t) c) =
+      fun k => P (cyl X 0 (D k s) c) * P (cyl X 0 (D k t) c) := by
+    funext k
+    simp only [Function.comp]
+    rw [hq s hs (D k s) (D k t) c c (D_top k s) (fun u hu => D_mem hs hu) (hnn k t ht)]
+    rw [hqP (D k t) (hnn k t ht)]
+  rw [hprod] at hG
+  have hEF := ENNReal.Tendsto.mul hE (Or.inr (measure_ne_top _ _)) hF
+    (Or.inr (measure_ne_top _ _))
+  exact tendsto_nhds_unique hG hEF
