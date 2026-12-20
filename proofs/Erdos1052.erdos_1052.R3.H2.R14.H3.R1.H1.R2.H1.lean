@@ -156,8 +156,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R1_H1_R2.H1 := by
   intro k
   let S (r : ℕ) := (fun a : Fin r → ℕ => ∏ i, a i) ''
     {a | (∀ i, 0 < a i) ∧ ∏ i, (1 + a i) = 2 * ∏ i, a i}
-  apply (Finite.biUnion (Finset.finite_Iic k) (fun r _ => (finite_tuples r).image _)
-    : (⋃ r ∈ Finset.Iic k, S r).Finite).subset
+  apply (Finite.biUnion (Set.finite_Iic k) (fun r _ => (finite_tuples r).image _)
+    : (⋃ r ∈ Set.Iic k, S r).Finite).subset
   intro n hn
   obtain ⟨hperfect, hcard⟩ := hn
   have hpos := hperfect.2
@@ -168,7 +168,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R1_H1_R2.H1 := by
     (e.prod_comp (fun p => f p.val)).trans (prod_coe_sort _ _)
   have hprod : ∏ i, q (e i).val = n :=
     (reindex q).trans (prod_primeFactors_pow_factorization hpos.ne').symm
-  apply Finset.mem_iUnion₂.mpr
+  apply Set.mem_iUnion₂.mpr
   refine ⟨_, hcard, fun i => q (e i).val, ⟨?_, ?_⟩, hprod⟩
   · intro i
     exact pow_pos (prime_of_mem_primeFactors (e i).property).pos _
