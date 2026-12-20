@@ -39,7 +39,7 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
         · rw [hterms, he]
           rintro _ ⟨i, -, rfl⟩
           simp
-        · apply singleton_subset_iff.mpr
+        · apply Set.singleton_subset_iff.mpr
           simpa using hmem 0 (by omega)
       rw [hs] at hcard
       exact hk'.ne (by simpa using hcard)
@@ -110,7 +110,7 @@ lemma r_add_le {k : ℕ} (hk : 1 < k) (M N : ℕ) :
   calc
     r k (M + N) = L.card + R.card := hcard.trans
       (card_filter_add_card_filter_not (s := S) (· ≤ M)).symm
-    _ ≤ r k M + r k N := add_le_add hL (hR.trans hU)
+    _ ≤ r k M + r k N := Nat.add_le_add hL (hR.trans hU)
 
 lemma r_mul_le {k : ℕ} (hk : 1 < k) (N q : ℕ) : r k (q * N) ≤ q * r k N := by
   induction q with
@@ -121,7 +121,7 @@ lemma r_mul_le {k : ℕ} (hk : 1 < k) (N q : ℕ) : r k (q * N) ≤ q * r k N :=
     simpa using Finset.card_le_card hS
   | succ q ih =>
     rw [succ_mul, succ_mul]
-    exact (r_add_le hk (q * N) N).trans (add_le_add_right ih _)
+    exact (r_add_le hk (q * N) N).trans (Nat.add_le_add_right ih _)
 
 
 end OMA.SubaddAux
