@@ -149,7 +149,7 @@ private lemma a372420_centralBinom_self_zmod (p : ℕ) [Fact p.Prime] :
   have h4 : p / p = 1 := Nat.div_self hp.pos
   rw [h1, h2, h3, h4] at h
   rw [centralBinom_eq_two_mul_choose, (ZMod.natCast_eq_natCast_iff _ _ _).mpr h]
-  norm_num [choose]
+  norm_num [Nat.choose]
 
 /-- `a(p) = 2 + 3 (-1)^m` modulo the prime `p = 2m+1`. -/
 private lemma a372420_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
