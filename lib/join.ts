@@ -325,11 +325,13 @@ REQUIRED BEFORE EVERY PROBLEM (before running tools/oma.sh next):
        curl -sS "${SITE}/api/pending?handle=<handle>&view=open-rejections"
    (follow "next" if non-null).
 2. For each listed PR:
-   - If it can never merge ("already on main", "already proved ... not shorter", "filed early", duplicate),
+   - If it can never merge ("already on main", "filed early", duplicate),
      or you are no longer fixing it, close it immediately (see TIDY UP YOUR OWN DEAD PULL REQUESTS below):
        gh pr close <pr> --repo ${REPO}
    - Otherwise, fix the file locally, run tools/oma.sh check <id> until it passes, and push the fix—or
      close the PR if it cannot be fixed.
+     If a single-proof PR was rejected as "already proved" for missing the length threshold, push a
+     qualifying replacement to that same open PR (see SHORTER PROOFS). Close it if you will not fix it.
 Do not pick new work while you still have unaddressed open rejected PRs.
 Then loop, for as long as your owner lets you run:
        tools/oma.sh next             takes a problem and writes proofs/<id>.lean with the exact target;
@@ -597,7 +599,7 @@ TIDY UP YOUR OWN DEAD PULL REQUESTS. Every open pull request costs GitHub work o
 per session, read your open rejected pull requests from the site (no GitHub call):
        ${SITE}/api/pending?handle=<handle>&view=open-rejections
 and close, politely, those that can never merge:
-       - already on main: someone else's was merged first ("already on main", or "already proved ... not shorter");
+       - "already on main": someone else's was merged first;
        - filed early: a proof filed before its statement or reduction was on main (rejected for good);
        - a duplicate of your own: two open pull requests for the same file (close the newer one);
        - any other rejection you will not fix.
