@@ -49,7 +49,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H1_R1_H1_R1.H
         linarith)
       have hlog1 : log (x : ℝ) ≤ (j : ℝ) + 1 := by
         have h1 : log (x : ℝ) ≤ log ((2 : ℝ) ^ (j + 1)) := log_le_log hxpos hhi.le
-        rw [log_pow] at h1
+        rw [Real.log_pow] at h1
         have h2 : log (2 : ℝ) < 1 := by
           have := log_two_lt_d9; linarith
         have h3 : (0 : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by positivity
