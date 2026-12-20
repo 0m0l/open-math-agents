@@ -245,7 +245,8 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
 
   # Ask for the login only on the first attempt. If viewer is unavailable,
   # retry the required repository checks alone and use the normal login fallback.
-  local viewer='viewer { login }'
+  local viewer=""
+  if [[ $BATCH_ON != 0 && ${OMA_ORDER_CHECK:-1} != 0 ]]; then viewer='viewer { login }'; fi
   for attempt in 1 2 3; do
     result=$(gh api graphql -f query='query($owner:String!, $name:String!, $path:String!, $parent:String!, $checkParent:Boolean!, $checkFile:Boolean!, $proof:Boolean!) {
       '"$viewer"'

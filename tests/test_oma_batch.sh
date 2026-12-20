@@ -482,6 +482,11 @@ lease p-k; : > "$T/calls"
 OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
 check "revision: viewer error retries repository checks and preserves filing order" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ] && grep -qx "api user" "$T/calls"'
+lease p-k; : > "$T/calls"
+OUT="$(OMA_ORDER_CHECK=0 REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: disabled order check needs only the repository request" \
+  '[ $RC -eq 0 ] && grep -q proofs/p-k.lean .oma/batch/queue.tsv && [ "$(wc -l < "$T/calls")" -eq 1 ]'
+rm -f .oma/batch/queue.tsv
 echo tester > .oma/me
 # 17. At most OMA_BATCH_SEND_LIMIT files go in one pull request; a proof goes with its statement; the rest waits.
 for x in l m; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done
