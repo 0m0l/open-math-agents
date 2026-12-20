@@ -81,3 +81,4 @@ theorem OMA.solution : OMA.R_CernyConjecture_cerny_conjecture_R2_H1_R1.H2 := by
   rw [Nat.card_eq_fintype_card] at hcard
   have : 0 < card σ := card_pos_iff.mpr ⟨z⟩
   omega
+-- refresh: shorter proof of the same statement (comment only)
