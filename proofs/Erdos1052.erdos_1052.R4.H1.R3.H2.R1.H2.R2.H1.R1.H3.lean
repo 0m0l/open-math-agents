@@ -52,7 +52,7 @@ theorem sub_closure {a : ℕ} {S C : Finset ℕ} (hp : ∀ p ∈ S, p.Prime ∧ 
   have hdR : p ∣ 2 * (2 ^ a * S.prod id) :=
     Dvd.dvd.mul_left (Dvd.dvd.mul_left (dvd_prod_of_mem id hpS) _) _
   rw [← he] at hdR
-  rcases (Prime.dvd_mul hpp).mp hdR with hd | hd
+  rcases (Prime.dvd_mul hpp.prime).mp hdR with hd | hd
   · exact hpC (good_mem (succ_ne_zero _) h1 hpp hp2 hd)
   · obtain ⟨q, hqS, hpq⟩ := (Prime.dvd_finset_prod_iff hpp.prime _).mp hd
     have hpq' : p ∣ q + 1 := hpq
@@ -63,7 +63,7 @@ theorem sub_closure {a : ℕ} {S C : Finset ℕ} (hp : ∀ p ∈ S, p.Prime ∧ 
       have hq1 : q % 2 = 1 := hq.1.eq_two_or_odd.resolve_left hq.2
       have hne : p ≠ q := by
         rintro rfl
-        have : p ∣ 1 := (dvd_add_right (dvd_refl p)).mp hpq'
+        have : p ∣ 1 := (Nat.dvd_add_right (dvd_refl p)).mp hpq'
         exact hpp.one_lt.ne' (dvd_one.mp this)
       omega
     have hqC : q ∈ C := by
