@@ -162,11 +162,11 @@ theorem upk1052_finite (r : ℕ) : ∀ ρ : ℚ,
     have hrest1 : (1 : ℚ) ≤ ∏ q ∈ s.erase (s.min' hne), (1 + 1 / (q : ℚ)) := by
       have := prod_le_prod (s := s.erase (s.min' hne)) (f := fun _ : ℕ => (1 : ℚ))
         (g := fun q : ℕ => 1 + 1 / (q : ℚ)) (fun _ _ => zero_le_one)
-        (fun q _ => by positivity)
+        (fun q _ => by simp; positivity)
       simpa using this
     have hupper : ρ ≤ (1 + 1 / ((s.min' hne : ℕ) : ℚ)) ^ (r + 1) := by
       rw [← hprod, ← hs, ← prod_const]
-      apply prod_le_prod (fun q _ => by positivity) (fun q hq => ?_)
+      apply prod_le_prod (fun q _ => by simp; positivity) (fun q hq => ?_)
       have hle : ((s.min' hne : ℕ) : ℚ) ≤ q := by exact_mod_cast hmin q hq
       have hq0 : (0 : ℚ) < q := lt_of_lt_of_le hmq hle
       have : 1 / (q : ℚ) ≤ 1 / ((s.min' hne : ℕ) : ℚ) := one_div_le_one_div_of_le hmq hle
@@ -183,7 +183,7 @@ theorem upk1052_finite (r : ℕ) : ∀ ρ : ℚ,
       have : ((s.min' hne : ℕ) : ℚ) ≤ 2 ^ (r + 1) / (ρ - 1) := by
         rw [le_div_iff₀ (by linarith)]; linarith
       exact_mod_cast this.trans (le_ceil _)
-    simp only [mem_iUnion, mem_image, mem_ofPred_eq]
+    simp only [mem_iUnion, Finset.mem_image, mem_ofPred_eq]
     refine ⟨s.min' hne, hmB, s.erase (s.min' hne), ⟨?_, ?_, ?_⟩, insert_erase hms⟩
     · rw [card_erase_of_mem hms, hs]; rfl
     · intro q hq; exact h2 q (mem_of_mem_erase hq)
