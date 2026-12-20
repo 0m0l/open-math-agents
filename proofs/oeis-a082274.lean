@@ -16,17 +16,17 @@ theorem d1 (k : ℕ) : digits 10 (10 ^ k - 1) = replicate k 9 := by
   induction k with
   | zero => simp
   | succ k ih =>
-    have h1 : 1 ≤ 10 ^ k := one_le_pow _ _ (by norm_num)
+    have h1 : 1 ≤ 10 ^ k := one_le_pow _ _ (by decide)
     rw [show 10 ^ (k + 1) - 1 = 9 + 10 * (10 ^ k - 1) by rw [pow_succ]; omega,
-      digits_add 10 (by norm_num) 9 _ (by norm_num) (Or.inl (by norm_num)), ih,
+      digits_add 10 (by decide) 9 _ (by decide) (Or.inl (by decide)), ih,
       replicate_succ]
 
 theorem d2 (k : ℕ) (hk : 0 < k) :
     digits 10 (10 ^ k + 1) = 1 :: (replicate (k - 1) 0 ++ [1]) := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   rw [show 10 ^ (j + 1) + 1 = 1 + 10 * 10 ^ j by rw [pow_succ]; ring,
-    digits_add 10 (by norm_num) 1 _ (by norm_num) (Or.inl (by norm_num)),
-    show (10 : ℕ) ^ j = 10 ^ j * 1 by ring, digits_base_pow_mul (by norm_num) (by norm_num)]
+    digits_add 10 (by decide) 1 _ (by decide) (Or.inl (by decide)),
+    show (10 : ℕ) ^ j = 10 ^ j * 1 by ring, digits_base_pow_mul (by decide) (by decide)]
   simp
 
 theorem pg (L : List ℕ) (a : ℕ) (h : (a :: L).reverse = a :: L) (hL : L ≠ []) :
@@ -52,9 +52,9 @@ theorem lb (x : ℕ) (hx : x ≠ 0) :
     simpa [ofDigits] using h.symm
   have hlt : ofDigits 10 D.dropLast < 10 ^ (D.length - 1) := by
     rw [← hlen]
-    apply ofDigits_lt_base_pow_length (by norm_num)
+    apply ofDigits_lt_base_pow_length (by decide)
     intro y hy
-    exact digits_lt_base (by norm_num) (mem_of_mem_dropLast hy)
+    exact digits_lt_base (by decide) (mem_of_mem_dropLast hy)
   show t * 10 ^ (D.length - 1) ≤ x ∧ x < (t + 1) * 10 ^ (D.length - 1)
   rw [hval]
   constructor
@@ -73,31 +73,31 @@ theorem main' : ∀ n : ℕ, 0 < n →
     right
     unfold Pal at h1 h2
     obtain ⟨d, m, hd, rfl⟩ : ∃ d m, d < 10 ∧ n = d + 10 * m :=
-      ⟨n % 10, n / 10, mod_lt _ (by norm_num), (mod_add_div n 10).symm⟩
+      ⟨n % 10, n / 10, mod_lt _ (by decide), (mod_add_div n 10).symm⟩
     rcases Nat.eq_zero_or_pos m with hm | hm
     · subst hm
       have : d = 8 ∨ d = 9 := by omega
       rcases this with rfl | rfl
-      · exact absurd h2 (by norm_num)
+      · exact absurd h2 (by decide)
       · exact ⟨1, by norm_num, by norm_num⟩
     have hm0 : m ≠ 0 := by omega
     have hDm : digits 10 m ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hm0
-    rw [digits_add 10 (by norm_num) d m hd (Or.inr hm0)] at h1
+    rw [digits_add 10 (by decide) d m hd (Or.inr hm0)] at h1
     have hlast := pg _ _ h1 hDm
     have hnz := getLast_digit_ne_zero 10 hm0
     have hd9 : d ≤ 7 ∨ d = 8 ∨ d = 9 := by omega
     rcases hd9 with hd7 | rfl | rfl
     · rw [show d + 10 * m + 2 = (d + 2) + 10 * m by ring,
-        digits_add 10 (by norm_num) (d + 2) m (by omega) (Or.inr hm0)] at h2
+        digits_add 10 (by decide) (d + 2) m (by omega) (Or.inr hm0)] at h2
       have := pg _ _ h2 hDm
       omega
     · rw [show 8 + 10 * m + 2 = 0 + 10 * (m + 1) by ring,
-        digits_add 10 (by norm_num) 0 (m + 1) (by norm_num) (Or.inr (by omega))] at h2
+        digits_add 10 (by decide) 0 (m + 1) (by decide) (Or.inr (by omega))] at h2
       have hm1 : m + 1 ≠ 0 := by omega
       have := pg _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
       exact absurd this (getLast_digit_ne_zero 10 hm1)
     · rw [show 9 + 10 * m + 2 = 1 + 10 * (m + 1) by ring,
-        digits_add 10 (by norm_num) 1 (m + 1) (by norm_num) (Or.inr (by omega))] at h2
+        digits_add 10 (by decide) 1 (m + 1) (by decide) (Or.inr (by omega))] at h2
       have hm1 : m + 1 ≠ 0 := by omega
       have hl1 := pg _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
       obtain ⟨b1, b2⟩ := lb m hm0
@@ -108,9 +108,9 @@ theorem main' : ∀ n : ℕ, 0 < n →
       set l' := (digits 10 (m + 1)).length - 1
       have hll : l < l' := by
         by_contra hc
-        have : 10 ^ l' ≤ 10 ^ l := pow_le_pow_right (by norm_num) (by omega)
+        have : 10 ^ l' ≤ 10 ^ l := Nat.pow_le_pow_right (by decide) (by omega)
         omega
-      have hll' : 10 ^ (l + 1) ≤ 10 ^ l' := pow_le_pow_right (by norm_num) hll
+      have hll' : 10 ^ (l + 1) ≤ 10 ^ l' := Nat.pow_le_pow_right (by decide) hll
       rw [pow_succ] at hll'
       have hm' : m + 1 = 10 ^ l * 10 := by omega
       refine ⟨l + 2, by omega, ?_⟩
