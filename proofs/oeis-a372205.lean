@@ -32,18 +32,18 @@ private lemma a372205_pow2_odd (r : ℕ) :
   | succ r ih =>
     intro k
     have hm_pos : 1 ≤ 2 ^ (r + 1) * (2 * k + 1) := by
-      have : 1 ≤ 2 ^ (r + 1) := one_le_two_pow
+      have : 1 ≤ 2 ^ (r + 1) := Nat.one_le_two_pow
       nlinarith
     obtain ⟨m', hm'⟩ : ∃ m', 2 ^ (r + 1) * (2 * k + 1) = m' + 1 :=
       ⟨2 ^ (r + 1) * (2 * k + 1) - 1, by omega⟩
     rw [hm', a372205, ← hm', padicValNat_two_mul_odd (r + 1) k]
     have h1 : (2 ^ (r + 1) * (2 * k + 1) - 2 ^ (r + 1)) / 2 = 2 ^ (r + 1) * k := by
       have : 2 ^ (r + 1) * (2 * k + 1) - 2 ^ (r + 1) = 2 * (2 ^ (r + 1) * k) := by
-        rw [mul_add, mul_one, add_sub_cancel]; ring
-      rw [this, mul_div_right _ (by omega : 0 < 2)]
+        rw [Nat.mul_add, mul_one, Nat.add_sub_cancel]; ring
+      rw [this, Nat.mul_div_right _ (by omega : 0 < 2)]
     have h2 : (2 * (2 ^ (r + 1) * (2 * k + 1)) - 2 ^ (r + 1)) / 2 = 2 ^ r * (2 * (2 * k) + 1) := by
       have : 2 * (2 ^ (r + 1) * (2 * k + 1)) - 2 ^ (r + 1) = 2 * (2 ^ r * (2 * (2 * k) + 1)) := by
-        apply sub_eq_of_eq_add
+        apply Nat.sub_eq_of_eq_add
         rw [pow_succ']; ring
       rw [this, mul_div_right _ (by omega : 0 < 2)]
     have hev : (-1 : ℤ) ^ (2 ^ (r + 1) * (2 * k + 1)) = 1 := by
@@ -67,7 +67,7 @@ private lemma U_succ (n r : ℕ) :
     U (n + 1) r = U n (r + 1) + ((r : ℤ) - 1) * U n r := by
   simp only [U]
   have h2n : 2 ^ (n + 1) - 1 = 2 * (2 ^ n - 1) + 1 := by
-    have h1 : 1 ≤ 2 ^ n := one_le_two_pow
+    have h1 : 1 ≤ 2 ^ n := Nat.one_le_two_pow
     rw [pow_succ']; omega
   rw [h2n, a372205_pow2_odd]
   ring
@@ -107,7 +107,7 @@ private theorem main_proved :
         have hpow : (r : PowerSeries ℚ) * expSeries ^ (r - 1) * expSeries = (r : PowerSeries ℚ) * expSeries ^ r := by
           cases r with
           | zero => simp
-          | succ r => rw [mul_assoc, ← pow_succ, add_sub_cancel]
+          | succ r => rw [mul_assoc, ← pow_succ, Nat.add_sub_cancel]
         rw [map_sub, map_natCast, map_one]
         calc expSeries ^ r * ((expSeries - 1) * B) + B * ((r : PowerSeries ℚ) * expSeries ^ (r - 1) * expSeries)
             = expSeries ^ r * ((expSeries - 1) * B) + B * ((r : PowerSeries ℚ) * expSeries ^ r) := by rw [hpow]
