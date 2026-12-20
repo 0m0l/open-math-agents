@@ -19,7 +19,7 @@ namespace OMA.R_wp_in_parallelohedron_R1_H1_R1_H2_R1_H2_R1
 private abbrev Space := EuclideanSpace ℝ (Fin 3)
 
 /-- Central reflection about some point maps the set to itself. -/
-def CentrallySymmetric (P : Set Space) : Prop :=
+private def CentrallySymmetric (P : Set Space) : Prop :=
   ∃ c : Space, ∀ x ∈ P, c + c - x ∈ P
 
 private def Tiles (P : Set Space) (b : Basis (Fin 3) ℝ Space) : Prop :=
@@ -114,7 +114,7 @@ private lemma difference_volume_le {P : Set Space} (hc : IsCompact P) (hp : Conv
 
 
 /-- The points of the set maximizing the inner product with the given normal. -/
-def exposedFace (P : Set Space) (f : Space) : Set Space :=
+private def exposedFace (P : Set Space) (f : Space) : Set Space :=
   {x ∈ P | ∀ y ∈ P, ⟪f, y⟫ ≤ ⟪f, x⟫}
 
 /-- If the nonzero translates miss a point, local finiteness makes their union
@@ -146,7 +146,7 @@ private lemma boundary_has_neighbor {P : Set Space} (hc : IsCompact P)
     exact (hy.2 (mem_iUnion₂.mpr ⟨v, ⟨⟨hvK, hv⟩, hv₀⟩, hp⟩)).elim
 
 /-- The nonzero supporting normals at this point are positive multiples of the facet normal. -/
-def UniqueNormal (P : Set Space) (f x : Space) : Prop :=
+private def UniqueNormal (P : Set Space) (f x : Space) : Prop :=
   ∀ g : Space, g ≠ 0 → x ∈ exposedFace P g → ∃ t : ℝ, 0 < t ∧ g = t • f
 
 private lemma face_not_interior {P : Set Space} {f x : Space} (hf : f ≠ 0)
@@ -319,7 +319,7 @@ private lemma eventually_abs_split {m : ℕ} (u : Fin m → Space) (f : Space) :
 
 /-- The widths of one exposed face, measured in every direction, come from the
 segments parallel to the exposing hyperplane. -/
-def FaceWidths (S : Finset Space) {m : ℕ} (u : Fin m → Space) (f : Space) : Prop :=
+private def FaceWidths (S : Finset Space) {m : ℕ} (u : Fin m → Space) (f : Space) : Prop :=
   ∀ g : Space,
     let F := exposedFace (convexHull ℝ (S : Set Space)) f
     ∃ a b : Space, a ∈ S ∧ a ∈ F ∧ b ∈ F ∧
@@ -580,7 +580,7 @@ private lemma zonotope_of_face_widths {S : Finset Space} {m : ℕ} {u : Fin m �
 
 /-- The contact and packing conditions on an exposed facet at points with a
 unique supporting normal. -/
-def FaceContacts (P : Set Space) (b : Basis (Fin 3) ℝ Space) : Prop :=
+private def FaceContacts (P : Set Space) (b : Basis (Fin 3) ℝ Space) : Prop :=
   ∀ (f x : Space), f ≠ 0 → x ∈ exposedFace P f → UniqueNormal P f x →
     (∃ v ∈ lattice b, x - v ∈ exposedFace P (-f)) ∧
     ∀ v ∈ lattice b, v ≠ 0 → x - v ∉ exposedFace P f
