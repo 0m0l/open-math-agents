@@ -46,7 +46,7 @@ private lemma exists_critical_subgraph {n k : ℕ} (hk : 4 ≤ k) (G : SimpleGra
     exact ⟨c.comp ⟨fun v => ⟨v, mem_univ v⟩, fun h => h⟩⟩
   obtain ⟨S, hSmem, hSmin⟩ := exists_min_image ℱ card ⟨univ, huniv⟩
   have hSnot : ¬ (G.induce (S : Set (Fin n))).Colorable (k - 1) :=
-    (mem_filter.mp hSmem).2
+    (Finset.mem_filter.mp hSmem).2
   have hSne : S.Nonempty := by
     by_contra hemp
     rw [not_nonempty_iff_eq_empty] at hemp
@@ -69,7 +69,7 @@ private lemma exists_critical_subgraph {n k : ℕ} (hk : 4 ≤ k) (G : SimpleGra
     let toS' : ∀ w ∈ Nv, ↥(S' : Set (Fin n)) := fun w hw =>
       ⟨w.1, mem_erase.mpr
         ⟨fun heq => ((G.induce _).ne_of_adj ((mem_neighborFinset _ _ _).mp hw))
-          (ext heq).symm, w.2⟩⟩
+          (Subtype.ext heq).symm, w.2⟩⟩
     let used : Finset (Fin (k - 1)) := Nv.attach.image fun w => c (toS' w.1 w.2)
     have hused_lt : used.card < k - 1 := by
       have h1 : used.card ≤ Nv.attach.card := card_image_le
@@ -163,7 +163,7 @@ private lemma isPath_concat_of_lt_egirth {V : Type*} {H : SimpleGraph V} {r : �
     exact not_lt_of_ge (hle_girth.trans hle_2r) hgirth
   rw [Walk.isPath_def, Walk.support_concat, nodup_append]
   exact ⟨hp.support_nodup, nodup_singleton w,
-    fun _ ha _ hb heq => hw_not ((heq.trans (mem_singleton.mp hb)) ▸ ha)⟩
+    fun _ ha _ hb heq => hw_not ((heq.trans (List.mem_singleton.mp hb)) ▸ ha)⟩
 
 private lemma eq_of_isPath_length_le {V : Type*} {H : SimpleGraph V} {r : ℕ}
     (hgirth : (2 * r : ℕ∞) < H.egirth) {v₀ u : V} {p q : H.Walk v₀ u}
@@ -229,7 +229,7 @@ private lemma moore_bound {V : Type*} [Fintype V] (H : SimpleGraph V) (v₀ : V)
       have hch_disj : ((layer t : Set V)).PairwiseDisjoint children := by
         intro u₁ hu₁ u₂ hu₂ hne
         change Disjoint (children u₁) (children u₂)
-        rw [disjoint_left]
+        rw [Finset.disjoint_left]
         intro w hw₁ hw₂
         have hu₁' : u₁ ∈ layer t := hu₁
         have hu₂' : u₂ ∈ layer t := hu₂
@@ -289,7 +289,7 @@ private lemma g_le_three_mul (k i : ℕ) (hk : 4 ≤ k) (hi : 0 < i) :
   have hcard_le : Fintype.card ↥(S : Set (Fin (2 ^ i))) ≤ 2 ^ i := by
     rw [show Fintype.card ↥(S : Set (Fin (2 ^ i))) = S.card from Fintype.card_coe S]
     exact (card_le_univ S).trans_eq (Fintype.card_fin (2 ^ i))
-  have hr_le : r ≤ i := (pow_le_pow_iff_right (by decide : 1 < 2)).mp (hcard.trans hcard_le)
+  have hr_le : r ≤ i := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (hcard.trans hcard_le)
   omega
 
 private lemma main_proof : OMA.R_Erdos626_erdos_626_parts_i_R1.H2 := by
