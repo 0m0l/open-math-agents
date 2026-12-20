@@ -124,5 +124,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a108625.main := by
   have h := OMA.S_oeis_a108625.key (m * n) n hn
   rw [h]
   have hf := OMA.S_oeis_a108625.fin (m * n) n hn
-  rw [show (m - 1) * n = m * n - n by rw [sub_mul, one_mul], show (m + 1) * n = m * n + n by rw [add_mul, one_mul]]
+  rw [show (m - 1) * n = m * n - n by rw [Nat.sub_mul, one_mul], show (m + 1) * n = m * n + n by rw [Nat.add_mul, one_mul]]
   exact_mod_cast hf
