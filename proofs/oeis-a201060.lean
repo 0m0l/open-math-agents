@@ -131,7 +131,7 @@ private lemma count_lt_1000 : count InSeq 1000 ≤ 15 := by
     rw [Finset.mem_filter, Finset.mem_range] at hm
     rw [Finset.mem_filter]
     refine ⟨?_, hm.2⟩
-    rcases eq_zero_or_pos m with rfl | hpos
+    rcases Nat.eq_zero_or_pos m with rfl | hpos
     · simp [repList3]
     obtain ⟨k, d, hd, rfl⟩ := repdigit_eq hm.2.1 hpos
     have hdig := digits_rep (d := d + 1) (by omega) (by omega) (k + 1)
