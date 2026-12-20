@@ -26,7 +26,7 @@ theorem key (n m : ℕ) (hm : n + 1 = 2 * m)
   have hα0 : 0 ≤ α := by
     rw [hα, ← arctan_zero]
     exact Real.arctan_strictMono.monotone (by positivity)
-  have hαlt : α < pi / 2 := by rw [hα]; exact arctan_lt_pi_div_two _
+  have hαlt : α < Real.pi / 2 := by rw [hα]; exact arctan_lt_pi_div_two _
   have htanα : tan α = 1 / y := by rw [hα]; exact tan_arctan _
   have hcosα : cos α ≠ 0 := by rw [hα]; exact (cos_arctan_pos _).ne'
   have hs1 : sin θ = y * cos θ := by rw [hy]; exact (tan_mul_cos hcos).symm
@@ -45,9 +45,9 @@ theorem key (n m : ℕ) (hm : n + 1 = 2 * m)
     rw [← htanα]
     exact le_tan hα0 hαlt
   have h2m : (2 * (m : ℝ)) = (n : ℝ) + 1 := by exact_mod_cast hm.symm
-  have hθ' : θ = (2 * k + 1) * pi / 2 - α := by linarith
+  have hθ' : θ = (2 * k + 1) * Real.pi / 2 - α := by linarith
   have e : (((n + 1).factorial : ℕ) : ℝ) =
-      ((m * (2 * k + 1) : ℤ) : ℝ) * pi - 2 * m * α := by
+      ((m * (2 * k + 1) : ℤ) : ℝ) * Real.pi - 2 * m * α := by
     have h1 : (((n + 1).factorial : ℕ) : ℝ) = ((n : ℝ) + 1) * θ := by
       rw [hθ, factorial_succ]
       push_cast
