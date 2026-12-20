@@ -18,7 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
       ∀ q d : ℤ, 0 < q → 0 < d → q ^ 3 + b * q ^ 2 * d + c * q * d ^ 2 + e * d ^ 3 ≠ 0 := by
     intro b c e h1 q d hq hd hF
     obtain ⟨g, q', d', hg, hcop, rfl, rfl⟩ :=
-      exists_gcd_one' (gcd_pos_of_ne_zero_left d hq.ne')
+      Int.exists_gcd_one' (Int.gcd_pos_of_ne_zero_left d hq.ne')
     have hg' : (0 : ℤ) < g := by exact_mod_cast hg
     have hq' : 0 < q' := by nlinarith
     have hd' : 0 < d' := by nlinarith
@@ -37,12 +37,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
   have r2 : ∀ x : ℤ, 0 < x → x ^ 3 + (-6) * x ^ 2 + (-12) * x + (-8) ≠ 0 := by
     intro x hx h
     have h8 : x ∣ 8 := ⟨x ^ 2 - 6 * x - 12, by linear_combination (-1 : ℤ) * h⟩
-    have hx8 : x ≤ 8 := le_of_dvd (by norm_num) h8
+    have hx8 : x ≤ 8 := Int.le_of_dvd (by norm_num) h8
     interval_cases x <;> norm_num at h
   have r3 : ∀ x : ℤ, 0 < x → x ^ 3 + (-22) * x ^ 2 + 20 * x + (-8) ≠ 0 := by
     intro x hx h
     have h8 : x ∣ 8 := ⟨x ^ 2 - 22 * x + 20, by linear_combination (-1 : ℤ) * h⟩
-    have hx8 : x ≤ 8 := le_of_dvd (by norm_num) h8
+    have hx8 : x ≤ 8 := Int.le_of_dvd (by norm_num) h8
     interval_cases x <;> norm_num at h
   have char : ∀ A : ℕ, IsArea A ↔ ∃ m : ℕ, 0 < m ∧ A = 84 * m ^ 2 := by
     intro A
@@ -86,11 +86,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
   have hf : StrictMono (fun i : ℕ => 84 * (i + 1) ^ 2) := by
     intro i j hij
     have h1 : (i + 1) ^ 2 < (j + 1) ^ 2 :=
-      pow_lt_pow_left₀ (by omega) (zero_le _) (by norm_num)
+      pow_lt_pow_left₀ (by omega) (Nat.zero_le _) (by norm_num)
     show 84 * (i + 1) ^ 2 < 84 * (j + 1) ^ 2
     linarith
   have hall : ∀ i : ℕ, IsArea (84 * (i + 1) ^ 2) := fun i => (char _).2 ⟨i + 1, by omega, rfl⟩
-  have h0 : ∀ k, IsArea k → k ∈ range (fun i : ℕ => 84 * (i + 1) ^ 2) := by
+  have h0 : ∀ k, IsArea k → k ∈ Set.range (fun i : ℕ => 84 * (i + 1) ^ 2) := by
     intro k hk
     obtain ⟨m, hm, rfl⟩ := (char k).1 hk
     refine Set.mem_range.mpr ⟨m - 1, ?_⟩
