@@ -133,20 +133,20 @@ private lemma log_ratio_lower_bound {k : ℕ} (hk : 3 ≤ k) :
       log (log (k : ℝ)) / log (k : ℝ) := by
   have hlog2_pos : (0 : ℝ) < log 2 := log_pos (by norm_num)
   have hlog2_gt : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
-  have hlog2_lt : log 2 < 1 := by have := log_two_lt_d9; linarith
+  have hlog2_lt : Real.log 2 < 1 := by have := log_two_lt_d9; linarith
   let L := log 2 k
   have hL1 : 1 ≤ L := (le_log_iff_pow_le (by omega) (by omega)).mpr (by omega)
   have hL_pos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast (by omega : 0 < L)
   have hpow_lo : (2 : ℝ) ^ L ≤ (k : ℝ) := by exact_mod_cast pow_log_le_self 2 (by omega)
   have hpow_hi : (k : ℝ) < (2 : ℝ) ^ (L + 1) := by exact_mod_cast lt_pow_succ_log_self (by omega : 1 < 2) k
-  have hlogk_lo : (L : ℝ) * log 2 ≤ log (k : ℝ) := by
+  have hlogk_lo : (L : ℝ) * Real.log 2 ≤ log (k : ℝ) := by
     have h1 := log_le_log (by positivity : (0 : ℝ) < (2 : ℝ) ^ L) hpow_lo
-    rwa [log_pow] at h1
-  have hlogk_hi : log (k : ℝ) < ((L : ℝ) + 1) * log 2 := by
+    rwa [Real.log_pow] at h1
+  have hlogk_hi : log (k : ℝ) < ((L : ℝ) + 1) * Real.log 2 := by
     have h1 := log_lt_log (by exact_mod_cast (by omega : 0 < k)) hpow_hi
-    rw [log_pow] at h1
+    rw [Real.log_pow] at h1
     simpa [cast_add, cast_one] using h1
-  have hlogk_le_2L : log (k : ℝ) ≤ 2 * (L : ℝ) * log 2 := by
+  have hlogk_le_2L : log (k : ℝ) ≤ 2 * (L : ℝ) * Real.log 2 := by
     have : (1 : ℝ) ≤ (L : ℝ) := by exact_mod_cast hL1
     nlinarith
   have hlogk_pos : 0 < log (k : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < k))
@@ -184,7 +184,7 @@ private lemma log_ratio_lower_bound {k : ℕ} (hk : 3 ≤ k) :
       have h1 := log_le_log (exp_pos _) (le_trans hexp hlogk_ge.le)
       rwa [log_exp] at h1
     have hnum_le : ((log 2 L + 1 : ℕ) : ℝ) ≤ 2 := by exact_mod_cast (show log 2 L + 1 ≤ 2 by omega)
-    have hlog2_lt7 : log 2 < 7 / 10 := by have := log_two_lt_d9; linarith
+    have hlog2_lt7 : Real.log 2 < 7 / 10 := by have := log_two_lt_d9; linarith
     rw [div_le_div_iff₀ (by positivity) hlogk_pos]
     nlinarith
   · have hk16' : 16 ≤ k := by omega
@@ -197,20 +197,20 @@ private lemma log_ratio_lower_bound {k : ℕ} (hk : 3 ≤ k) :
         have : LL = (LL - 1) + 1 := by omega
         conv_lhs => rw [this, pow_succ]
       nlinarith
-    have hll_ge : ((LL - 1 : ℕ) : ℝ) * log 2 ≤ log (log (k : ℝ)) := by
+    have hll_ge : ((LL - 1 : ℕ) : ℝ) * Real.log 2 ≤ log (log (k : ℝ)) := by
       have h1 := log_le_log (by positivity : (0 : ℝ) < (2 : ℝ) ^ (LL - 1)) hlogk_ge_2
-      rwa [log_pow] at h1
+      rwa [Real.log_pow] at h1
     have hLL_sub : ((LL + 1 : ℕ) : ℝ) ≤ 3 * ((LL - 1 : ℕ) : ℝ) := by
       have : LL + 1 ≤ 3 * (LL - 1) := by omega
       exact_mod_cast this
     rw [div_le_div_iff₀ (by positivity) hlogk_pos]
-    have h1 : ((LL + 1 : ℕ) : ℝ) * log (k : ℝ) ≤ 6 * ((LL - 1 : ℕ) : ℝ) * (L : ℝ) * log 2 := by
+    have h1 : ((LL + 1 : ℕ) : ℝ) * log (k : ℝ) ≤ 6 * ((LL - 1 : ℕ) : ℝ) * (L : ℝ) * Real.log 2 := by
       have := mul_le_mul hLL_sub hlogk_le_2L hlogk_pos.le (by positivity)
       linarith
-    have h2 : 6 * ((LL - 1 : ℕ) : ℝ) * (L : ℝ) * log 2 ≤ 72 * (L : ℝ) * log (log (k : ℝ)) := by
+    have h2 : 6 * ((LL - 1 : ℕ) : ℝ) * (L : ℝ) * Real.log 2 ≤ 72 * (L : ℝ) * log (log (k : ℝ)) := by
       have := mul_le_mul_of_nonneg_left hll_ge (by positivity : (0 : ℝ) ≤ 6 * (L : ℝ))
       have hll_nn : 0 ≤ log (log (k : ℝ)) := by
-        have : (0 : ℝ) ≤ ((LL - 1 : ℕ) : ℝ) * log 2 := by positivity
+        have : (0 : ℝ) ≤ ((LL - 1 : ℕ) : ℝ) * Real.log 2 := by positivity
         linarith
       nlinarith
     linarith
