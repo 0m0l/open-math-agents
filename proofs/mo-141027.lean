@@ -11,8 +11,7 @@ lemma deval (a b x : ℂ) :
 
 lemma crit (a b : ℂ) :
     ¬ conductorBound a (some b) 0 ↔ ∃ x : ℂ, x ^ 2 = a ∧ b = -2 * a * x := by
-  have hd : (fibre a (some b)).derivative ≠ 0 := by
-    intro h
+  have hd : (fibre a (some b)).derivative ≠ 0 := fun h => by
     have h0 := deval a b 0
     have h1 := deval a b 1
     rw [h] at h0 h1
@@ -31,10 +30,7 @@ lemma crit (a b : ℂ) :
       · exact sub_eq_zero.mp h
     change (fibre a (some b)).eval x = 0 at hx
     simp [fibre] at hx
-    refine ⟨x, hs, ?_⟩
-    have hcube : x ^ 3 = a * x := by rw [show x ^ 3 = x ^ 2 * x by ring, hs]
-    rw [hcube] at hx
-    linear_combination -hx
+    exact ⟨x, hs, by rw [show x ^ 3 = x ^ 2 * x by ring, hs] at hx; linear_combination -hx⟩
   · rintro ⟨x, hs, rfl⟩
     refine ⟨x, ?_, ?_⟩
     · change (fibre a (some (-2 * a * x))).eval x = 0
@@ -46,17 +42,11 @@ lemma crit (a b : ℂ) :
 
 lemma infcrit (a : ℂ) : ¬ conductorBound a none 0 := by
   intro h
-  have hx : (fibre a none).IsRoot 0 := by simp [fibre, IsRoot]
-  have hd : (fibre a none).derivative ≠ 0 := by
-    intro h
+  have hd : (fibre a none).derivative ≠ 0 := fun h => by
     have h1 := congrArg (eval (1 : ℂ)) h
     norm_num [fibre, derivative_X_pow] at h1
-  have hr : (fibre a none).derivative.IsRoot 0 := by
-    norm_num [fibre, IsRoot, derivative_X_pow]
-  have hp := (rootMultiplicity_pos hd).mpr hr
-  have hh : (fibre a none).derivative.rootMultiplicity 0 ≤ 0 := by
-    simpa only [zero_mul] using h 0 hx
-  exact (not_lt_of_ge hh) hp
+  exact (not_lt_of_ge (by simpa only [zero_mul] using h 0 (by simp [fibre, IsRoot]))) 
+    ((rootMultiplicity_pos hd).mpr (by norm_num [fibre, IsRoot, derivative_X_pow]))
 
 lemma total_zero : conductorTotal 0 = 2 := by
   have hset : {b : Option ℂ | ¬ conductorBound 0 b 0} = {none, some 0} := by
@@ -66,16 +56,12 @@ lemma total_zero : conductorTotal 0 = 2 := by
     | some b =>
       simp only [Set.mem_setOf_eq, crit, Set.mem_insert_iff, Set.mem_singleton_iff,
         Option.some_ne_none, false_or, Option.some.injEq, mul_zero, zero_mul]
-      constructor
-      · rintro ⟨x, _, h⟩
-        exact h
-      · intro h
-        exact ⟨0, by simp, h⟩
+      exact ⟨fun ⟨x, _, h⟩ => h, fun h => ⟨0, by simp, h⟩⟩
   rw [conductorTotal, hset, Set.encard_pair (by simp)]
 
 lemma total_ne (a : ℂ) (ha : a ≠ 0) : conductorTotal a = 3 := by
   obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq a (n := 2) (by decide)
-  have hn : s ≠ 0 := by intro h; simp [h] at hs; exact ha hs.symm
+  have hn : s ≠ 0 := fun h => by simp [h] at hs; exact ha hs.symm
   have hset : {b : Option ℂ | ¬ conductorBound a b 0} =
       {none, some (-2 * a * s), some (-2 * a * (-s))} := by
     ext b
@@ -97,9 +83,8 @@ lemma total_ne (a : ℂ) (ha : a ≠ 0) : conductorTotal a = 3 := by
   apply Set.encard_eq_three.mpr
   refine ⟨none, some (-2 * a * s), some (-2 * a * (-s)), by simp, by simp, ?_, hset⟩
   intro h
-  have he := Option.some.inj h
-  have hu : (4 : ℂ) * a * s = 0 := by linear_combination -he
-  exact (mul_ne_zero (mul_ne_zero (by norm_num) ha) hn) hu
+  exact (mul_ne_zero (mul_ne_zero (by norm_num) ha) hn)
+    (by linear_combination -(Option.some.inj h) : (4 : ℂ) * a * s = 0)
 
 end OMA.P_mo_141027
 
