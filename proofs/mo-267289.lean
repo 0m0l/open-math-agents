@@ -1,80 +1,95 @@
 import OMAStatements.S_mo_267289
+import Mathlib
 
-open OMA.S_mo_267289
 open FirstOrder Language Filter
-
-lemma mo267289_wrap_injective {L : Language} {V : Type*} :
-    Function.Injective (wrap : L.Formula V → L.Formula V) := by
-  intro p q h
-  change ((BoundedFormula.falsum.imp p).imp .falsum) =
-    ((BoundedFormula.falsum.imp q).imp .falsum) at h
-  have hi : BoundedFormula.falsum.imp p = BoundedFormula.falsum.imp q := by
-    injection h <;> assumption
-  injection hi <;> assumption
+open OMA.S_mo_267289
 
 theorem OMA.solution : type_of% @OMA.S_mo_267289.main := by
+  intro L V M N _ _ _ len s hs b d hb bound overhead hT
   classical
-  intro L V M N hM _ _ len s hs b d hb bound overhead hlim
-  obtain ⟨m⟩ := hM
-  let a : ℕ → ℕ := fun n => (s n).card
-  let c : ℕ → ℕ := fun n => (common M N (s n)).card
-  have hsub (n : ℕ) : common M N (s n) ⊆ s n :=
-    Finset.filter_subset _ _
-  have hcount (n : ℕ) : a n ≤ a (n + d) - c (n + d) := by
-    have himage : (s n).image wrap ⊆ s (n + d) \ common M N (s (n + d)) := by
+  have hwrap_inj : Function.Injective (wrap : L.Formula V → L.Formula V) := by
+    intro p q h
+    simp only [wrap, BoundedFormula.imp.injEq, and_true] at h
+    exact h.2
+  have hnot : ∀ p : L.Formula V, ¬ (∀ v : V → M, (wrap p).Realize v) := by
+    intro p h
+    have := h (fun _ => Classical.arbitrary M)
+    simp [wrap, Formula.Realize] at this
+    exact this (fun h => False.elim h)
+  have hsubc : ∀ n, common M N (s n) ⊆ s n := fun n => Finset.filter_subset _ _
+  have hkey : ∀ n, (s n).card + (common M N (s (n + d))).card ≤ (s (n + d)).card := by
+    intro n
+    have hsub : (s n).image wrap ⊆ s (n + d) \ common M N (s (n + d)) := by
       intro q hq
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hq
-      refine Finset.mem_sdiff.mpr ⟨(hs _ _).mpr ?_, ?_⟩
-      · exact (overhead p).trans (Nat.add_le_add_right ((hs _ _).mp hp) d)
-      · intro hc
-        have hreal := ((Finset.mem_filter.mp hc).2.1 (fun _ : V => m))
-        simp [wrap, Formula.Realize, BoundedFormula.Realize] at hreal
-    have hcard := Finset.card_le_card himage
-    rw [Finset.card_image_of_injective _ mo267289_wrap_injective,
-      Finset.card_sdiff_of_subset (hsub (n + d))] at hcard
-    exact hcard
-  let K : ℕ := b ^ (d + 1)
-  have hK : 0 < K := pow_pos hb _
-  have hKR : (0 : ℝ) < K := by exact_mod_cast hK
-  have hcut : (1 : ℝ) - 1 / K < 1 := sub_lt_self _ (div_pos zero_lt_one hKR)
-  change Tendsto (fun n => (c n : ℝ) / (a n : ℝ)) atTop (nhds 1) at hlim
-  obtain ⟨n₀, hn₀⟩ := eventually_atTop.mp ((tendsto_order.mp hlim).1 _ hcut)
-  let A := max n₀ (len BoundedFormula.falsum)
-  have hpos (n : ℕ) (hn : A ≤ n) : 0 < a n := by
-    apply Finset.card_pos.mpr
-    exact ⟨BoundedFormula.falsum, (hs _ _).mpr ((le_max_right _ _).trans hn)⟩
-  have hgrow (n : ℕ) (hn : A ≤ n) : K * a n < a (n + d) := by
-    have hnd : A ≤ n + d := hn.trans (Nat.le_add_right n d)
-    have hratio := hn₀ (n + d) ((le_max_left _ _).trans hnd)
-    have haR : (0 : ℝ) < a (n + d) := by exact_mod_cast hpos (n + d) hnd
-    have hcross := (lt_div_iff₀ haR).mp hratio
-    have hscale := mul_lt_mul_of_pos_right hcross hKR
-    have heq : (1 - 1 / (K : ℝ)) * (K : ℝ) = (K : ℝ) - 1 := by
-      field_simp
-    rw [mul_right_comm _ _ (K : ℝ), heq] at hscale
-    have hcountR : (a n : ℝ) ≤ (a (n + d) : ℝ) - (c (n + d) : ℝ) := by
-      have hc_le : c (n + d) ≤ a (n + d) := Finset.card_le_card (hsub (n + d))
-      have hh : a n + c (n + d) ≤ a (n + d) := by
-        have hncount := hcount n
+      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hq
+      rw [Finset.mem_sdiff]
+      constructor
+      · rw [hs]
+        have := (hs n p).1 hp
+        have := overhead p
         omega
-      exact le_sub_iff_add_le.mpr (by exact_mod_cast hh)
-    have hcountK := mul_le_mul_of_nonneg_left hcountR hKR.le
-    have hr : (K : ℝ) * (a n : ℝ) < (a (n + d) : ℝ) := by
-      nlinarith only [hscale, hcountK]
-    exact_mod_cast hr
-  have hiter (k : ℕ) : K ^ k ≤ a (A + k * d) := by
-    induction k with
-    | zero => simpa using Nat.succ_le_of_lt (hpos A le_rfl)
-    | succ k ih =>
-      rw [pow_succ', Nat.succ_mul, ← Nat.add_assoc]
-      exact (Nat.mul_le_mul_left K ih).trans
-        (hgrow _ (Nat.le_add_right _ _)).le
-  have hlast : K ^ (A + 1) < a (A + (A + 1) * d) := by
-    rw [pow_succ', Nat.add_mul, one_mul, ← Nat.add_assoc]
-    exact (Nat.mul_le_mul_left K (hiter A)).trans_lt
-      (hgrow _ (Nat.le_add_right _ _))
-  apply (not_lt_of_ge (bound (A + (A + 1) * d)))
-  change (b ^ (d + 1)) ^ (A + 1) < a (A + (A + 1) * d) at hlast
-  rw [← pow_mul] at hlast
-  have hexp : (d + 1) * (A + 1) = A + (A + 1) * d + 1 := by ring
-  rwa [hexp] at hlast
+      · intro hc
+        unfold common at hc
+        rw [Finset.mem_filter] at hc
+        exact hnot p hc.2.1
+    have h1 := Finset.card_le_card hsub
+    rw [Finset.card_image_of_injective _ hwrap_inj, Finset.card_sdiff_of_subset (hsubc _)] at h1
+    have := Finset.card_le_card (hsubc (n + d))
+    omega
+  set q : ℕ := 2 * b ^ d with hq
+  have hbd : 0 < b ^ d := pow_pos hb d
+  have hq2 : 2 ≤ q := by rw [hq]; omega
+  have hqR : (2 : ℝ) ≤ q := by exact_mod_cast hq2
+  have hlt : (1 : ℝ) - 1 / q < 1 := by
+    have : (0 : ℝ) < 1 / q := by positivity
+    linarith
+  have hev := hT.eventually (lt_mem_nhds hlt)
+  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.1 hev
+  have hpos : ∀ n ≥ N0, 0 < (s n).card := by
+    intro n hn
+    have hr := hN0 n hn
+    rcases Nat.eq_zero_or_pos (s n).card with h0 | h0
+    · rw [h0] at hr
+      simp only [Nat.cast_zero, div_zero] at hr
+      have : (1 : ℝ) / q ≤ 1 / 2 := by
+        rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
+      linarith
+    · exact h0
+  have hstep : ∀ n ≥ N0, q * (s n).card ≤ (s (n + d)).card := by
+    intro n hn
+    have hr := hN0 (n + d) (by omega)
+    have hk := hkey n
+    have ha : (0 : ℝ) < (s (n + d)).card := by exact_mod_cast hpos (n + d) (by omega)
+    rw [lt_div_iff₀ ha] at hr
+    have hk' : ((s n).card : ℝ) + (common M N (s (n + d))).card ≤ (s (n + d)).card := by
+      exact_mod_cast hk
+    have hq0 : (0 : ℝ) < q := by linarith
+    have h3 : ((s (n + d)).card : ℝ) - (common M N (s (n + d))).card <
+        (s (n + d)).card / q := by
+      have : (1 - 1 / (q : ℝ)) * (s (n + d)).card =
+          (s (n + d)).card - (s (n + d)).card / q := by ring
+      linarith
+    rw [lt_div_iff₀ hq0] at h3
+    have h4 : ((q * (s n).card : ℕ) : ℝ) < (s (n + d)).card := by
+      push_cast
+      nlinarith
+    exact_mod_cast h4.le
+  have hgrow : ∀ t : ℕ, q ^ t ≤ (s (N0 + t * d)).card := by
+    intro t
+    induction t with
+    | zero => simpa using hpos N0 le_rfl
+    | succ t ih =>
+      have := hstep (N0 + t * d) (by omega)
+      rw [show N0 + (t + 1) * d = N0 + t * d + d by ring, pow_succ]
+      calc q ^ t * q = q * q ^ t := by ring
+        _ ≤ q * (s (N0 + t * d)).card := Nat.mul_le_mul_left _ ih
+        _ ≤ _ := this
+  set t : ℕ := b ^ (N0 + 1) with ht
+  have h1 := le_trans (hgrow t) (bound (N0 + t * d))
+  have h2 : b ^ (N0 + t * d + 1) = b ^ (N0 + 1) * (b ^ d) ^ t := by
+    rw [← pow_mul, ← pow_add]; congr 1; ring
+  rw [h2, hq, mul_pow] at h1
+  have h3 : 2 ^ t ≤ b ^ (N0 + 1) :=
+    Nat.le_of_mul_le_mul_right h1 (pow_pos hbd t)
+  have h4 := Nat.lt_two_pow_self (n := t)
+  omega
