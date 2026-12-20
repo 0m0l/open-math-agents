@@ -196,6 +196,20 @@ OUT="$(LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
 check "submit: once its statement is queued, the id means the proof" '[ $RC -eq 0 ] && grep -q "proofs/s1.lean" .oma/batch/queue.tsv'
 check "submit: a proof whose statement waits in the batch is not told to wait" '[[ "$OUT" != *"Wait for"* ]] && [[ "$OUT" == *"(3 files)"* ]]'
 
+# A prerequisite near the front of an unconfirmed send must still be found with a large queue behind it.
+mv .oma/batch "$T/small-batch"; mkdir .oma/batch
+cp "$T/small-batch/site.identity" .oma/batch/
+awk -F'\t' '$2 == "statements/s1.lean"' "$T/small-batch/queue.tsv" > .oma/batch/sending.tsv
+awk -v at="$(date +%s)" -v b="$A_BLOB" 'BEGIN {
+  for (i=1; i<=20000; i++) printf "%s\tproofs/queued-%d.lean\t%s\tqueued-%d\tnone\n", at, i, b, i
+}' > .oma/batch/queue.tsv
+lease s1
+OUT="$(OMA_BATCH_MAX=30000 LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
+check "submit: finds an early prerequisite across a large pending batch" \
+  '[[ $RC == 0 && -f .oma/leases/s1 ]] && grep -qF "proofs/s1.lean" .oma/batch/queue.tsv'
+rm -rf .oma/batch; mv "$T/small-batch" .oma/batch
+
+
 echo 'theorem r : True := REJECTME' > proofs/p-r.lean; lease p-r
 OUT="$(tools/oma.sh submit p-r 2>&1)"; RC=$?
 check "submit: a failing check is not queued" '[ $RC -ne 0 ] && ! grep -q p-r .oma/batch/queue.tsv'

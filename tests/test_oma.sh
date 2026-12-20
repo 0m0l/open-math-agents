@@ -170,7 +170,7 @@ taken_sent() {  # the proof went out as usual and its lease was released as subm
 order_case tk-other; taken_reply "$id" submitted someone-else; : > "$TAKEN_LOG"
 OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "taken: a lease of another author released as submitted only warns, naming the source and time; the proof is sent" \
-  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Submitting anyway"* ]] && taken_sent'
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Submission checks continue."* ]] && taken_sent'
 check "taken: one question, for that problem, as you, with a 10 s limit" \
   '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && grep -q -- "-m 10 " "$TAKEN_LOG" && grep -q "/api/desk/taken?ids=$id&by=tester" "$TAKEN_LOG"'
 order_case tk-site; taken_reply "$id" site someone-else
