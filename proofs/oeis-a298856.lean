@@ -50,7 +50,7 @@ theorem OMA.a298856_P (n : ℕ) (hn : 1 ≤ n) :
       · subst h
         omega
       · exact h
-    exact ⟨⟨⟨h1, le_mul_of_pos_right i hc⟩, (OMA.a298856_hd i c h1).mpr h4⟩, h3, Dvd.intro c rfl⟩
+    exact ⟨⟨⟨h1, Nat.le_mul_of_pos_right i hc⟩, (OMA.a298856_hd i c h1).mpr h4⟩, h3, Dvd.intro c rfl⟩
 
 theorem OMA.a298856_N (j : ℕ) (hj : 1 ≤ j) :
     (((Icc 1 j).filter (fun k => k * (k + 1) / 2 ≤ j)).filter
@@ -72,13 +72,13 @@ theorem OMA.a298856_N (j : ℕ) (hj : 1 ≤ j) :
     refine ⟨⟨Dvd.intro _ hj'.symm, by omega⟩, ?_, by nlinarith⟩
     rintro ⟨s, hs⟩
     have : h * (2 * t + 1) = h * (2 * s) := by rw [← hj', hs]; ring
-    have := eq_of_mul_eq_mul_left hh this
+    have := Nat.eq_of_mul_eq_mul_left hh this
     omega
   · intro h hh
     simp only [mem_coe, mem_filter, mem_Icc, mem_divisors, OMA.a298856_tri] at hh ⊢
     obtain ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩ := hh
     have hh1 : 1 ≤ h := by
-      rcases eq_zero_or_pos h with h' | h'
+      rcases Nat.eq_zero_or_pos h with h' | h'
       · subst h'; simp at h0
       · exact h'
     have hc : 2 * h < c := by
@@ -214,7 +214,7 @@ theorem OMA.a298856_diff (m : ℕ) : a240542 (m + 1) - a240542 m =
   rw [if_neg (show k ≠ 0 by omega), if_neg (show k ≠ 0 by omega)]
   by_cases c : k * (k + 1) / 2 ≤ m
   · rw [if_pos c, if_pos (show k * (k + 1) / 2 ≤ m + 1 by omega),
-      show m + 1 - k * (k + 1) / 2 = m - k * (k + 1) / 2 + 1 from by omega, succ_div]
+      show m + 1 - k * (k + 1) / 2 = m - k * (k + 1) / 2 + 1 from by omega, Nat.succ_div]
     split_ifs <;> first | omega | (push_cast; ring)
   · rw [if_neg c]
     by_cases c' : k * (k + 1) / 2 ≤ m + 1
@@ -247,7 +247,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
   have hBd : j / A = B := by rw [hB]; exact mul_div_cancel_left B hApos
   have hmid : (a240542 j = a240542 (j - 1)) ↔
       ∀ d, d ∣ j → ¬ (j ≤ 2 * (d * d) ∧ d * d < 2 * j) := by
-    rw [← sub_eq_zero, hd, cast_eq_zero, card_eq_zero, filter_eq_empty_iff]
+    rw [← sub_eq_zero, hd, cast_eq_zero, Finset.card_eq_zero, filter_eq_empty_iff]
     constructor
     · exact fun h d hd' => h (Nat.mem_divisors.mpr ⟨hd', by omega⟩)
     · exact fun h d hd' => h d (Nat.mem_divisors.mp hd').1
@@ -279,7 +279,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
       exact absurd ⟨by nlinarith, by nlinarith⟩ (hno (s + 1) ⟨2 * s + 1, by rw [ht]; ring⟩)
   · intro h
     have hB2 : B = 2 * A + 1 := by
-      rcases eq_zero_or_pos B with h0 | h0
+      rcases Nat.eq_zero_or_pos B with h0 | h0
       · subst h0
         omega
       · omega
