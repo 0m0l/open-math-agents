@@ -12,7 +12,6 @@ Choose A inside G maximizing 4 s |A| - |T| |V(A)|, V(A) the points of T on lines
 cannot increase the functional). U avoids B and every line of A keeps its four points in U. -/
 
 open EuclideanGeometry Set Nat Finset
-open scoped Classical
 
 namespace OMA101Core
 
@@ -82,7 +81,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
       rw [← card_union_of_disjoint (disjoint_filter.mpr (fun x _ h1 h2 => h2 h1))]
       congr 1
       ext L
-      simp only [mem_union, mem_filter]
+      simp only [Finset.mem_union, Finset.mem_filter]
       tauto
     have hVc' : ((V (Ls.filter (fun L => ¬ p ∈ L))).card : ℤ) + 1 ≤ ((V Ls).card : ℤ) := by
       exact_mod_cast hVc
