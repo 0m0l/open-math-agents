@@ -134,7 +134,7 @@ theorem many (q m : ℕ) (hm : (6*q+1)^2 + 169 < m) : q < r m := by
   have sub : Icc 1 (6*q+1) ⊆ (allReps 6 m).biUnion f := by
     intro j hj
     obtain ⟨h₁,h₂⟩ := Finset.mem_Icc.mp hj
-    have hsq : j^2 ≤ (6*q+1)^2 := pow_le_pow_left h₂ 2
+    have hsq : j^2 ≤ (6*q+1)^2 := Nat.pow_le_pow_left h₂ 2
     obtain ⟨s,hs,hj⟩ := marker m j h₁ (by omega)
     exact Finset.mem_biUnion.mpr ⟨s,hs,Multiset.mem_toFinset.mpr hj⟩
   have h := (card_le_card sub).trans (card_biUnion_le_card_mul _ f 6 (fun s hs =>
@@ -159,7 +159,7 @@ theorem weight_le {s : Multiset ℕ} {b : ℕ} (h : ∀ x ∈ s, x ≤ b) :
     weight s ≤ s.card * b^2 := by
   have e := (s.map (·^2)).sum_le_card_nsmul (b^2) (fun x hx => by
     obtain ⟨y,hy,rfl⟩ := Multiset.mem_map.mp hx
-    exact pow_le_pow_left (h _ hy) 2)
+    exact Nat.pow_le_pow_left (h _ hy) 2)
   simpa [weight] using e
 
 /-- Count the same largest-root decomposition without retaining any multisets. -/
@@ -173,7 +173,7 @@ theorem enum_card (k m b : ℕ) : (enum k m b).card = num k m b := by
   | zero => by_cases h : m = 0 <;> simp [num,enum,h]
   | succ k ih =>
     by_cases impossible : (k+1)*b^2 < m
-    · rw [num,if_pos impossible,card_eq_zero,eq_empty_iff_forall_notMem]
+    · rw [num,if_pos impossible,Finset.card_eq_zero,Finset.eq_empty_iff_forall_notMem]
       intro s hs
       obtain ⟨⟨hc,_,hw⟩,hb⟩ := (in_enum _ _ _ _).mp hs
       have e := weight_le hb
