@@ -2277,16 +2277,17 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
   else
+    PR_UNCONFIRMED="GitHub did not confirm the submission. A PR may already exist. Before opening another PR, rerun tools/oma.sh submit $ID to recover."
     URL=$(gh api -X POST "repos/$UPSTREAM_REPO/pulls" -f base=main -f "head=$OWNER:$BR" \
       -f "title=$ID" -f "body=Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_url) || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_url) || die "$PR_UNCONFIRMED"
     [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
       "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
-      die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
+      die "$PR_UNCONFIRMED"
     printf '%s\n' "$URL"
   fi
   release_submitted_lease "$L" "$TARGET" "$FILE"
