@@ -305,14 +305,16 @@ test("snapshots: missing -> null; not JSON, not an object or too large -> an err
 
 // (what a failed upstream read may leave in a snapshot: a connection string with its password)
 const PSQL_SECRET = "SECRET-PSQL-PW-0009";
+// (a token-shaped string: matches ^[a-z0-9_]{1,40}$, so a spelling check alone passed it)
+const GHP = "ghp_1234567890abcdefghijklmnopqrstuvwxyz";
 const PSQL_ERROR = `psql: error: connection to server at "db.example" failed: FATAL: password authentication failed for user "x" (postgresql://x:${PSQL_SECRET}@db.example:5432/postgres)`;
-test("snapshots: allowlisted fields only, each of its kind; upstream text never shown, only a short code", async () => {
+test("snapshots: allowlisted fields only, each of its kind; upstream text never shown, only a code of the field's set", async () => {
   const { db, dbx } = await fullDb();
   globalThis.__env = env(dbx);
   const check = { updated_at: ISO(-10_000), since: ISO(-86_400_000), rows_checked: 40, bad_count: 0, awards_last_hour: "3", red: "false",
-    green: true, status: "Red: " + PSQL_ERROR, error: PSQL_ERROR, errors: ["d1_read_failed", PSQL_ERROR, 7], notes: [PSQL_ERROR, "x"],
+    green: true, status: "Red: " + PSQL_ERROR, error: PSQL_ERROR, errors: ["d1_unreadable", PSQL_ERROR, 7, "github_unreadable"], notes: [PSQL_ERROR, "x"],
     bad: [{ scope: "receipt", path: PSQL_ERROR }], dsn: PSQL_ERROR, nested: { secret: PSQL_SECRET }, since_raw: PSQL_SECRET };
-  const sender = { updated_at: "not a time " + PSQL_SECRET, rewind_hold: 1, caught_up_through: ISO(-60_000), error: "store_unreachable",
+  const sender = { updated_at: "not a time " + PSQL_SECRET, rewind_hold: 1, caught_up_through: ISO(-60_000), error: "writer_store_unreadable",
     last_run: { at: ISO(-90_000), exit_code: 7.5, owed_doubts: [PSQL_ERROR, "y"], stderr: PSQL_ERROR, error: PSQL_ERROR }, log: PSQL_ERROR };
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('credit_check_last', ?)").run(JSON.stringify(check));
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify(sender));
@@ -321,17 +323,59 @@ test("snapshots: allowlisted fields only, each of its kind; upstream text never 
   assert.ok(!text.includes(PSQL_SECRET), "leaked the password: " + text);
   assert.ok(!/psql|postgres|FATAL|password/i.test(text), text);
   const b = JSON.parse(text);
-  assert.deepEqual(b.credit_check, { updated_at: ISO(-10_000), status: "other", red: null, green: true, error: "other",
-    errors: ["d1_read_failed", "other", "other"], since: ISO(-86_400_000), rows_checked: 40, bad_count: 0, awards_last_hour: null, notes: 2 });
-  assert.deepEqual(b.sender, { updated_at: null, error: "store_unreachable", rewind_hold: null, caught_up_through: ISO(-60_000),
+  // (a code of the other job's set is "other" too: each field has its own set)
+  assert.deepEqual(b.credit_check, { updated_at: ISO(-10_000), red: null, error: "other", errors: ["d1_unreadable", "other", "other", "other"],
+    since: ISO(-86_400_000), rows_checked: 40, bad_count: 0, awards_last_hour: null, notes: 2 });
+  assert.deepEqual(b.sender, { updated_at: null, error: "writer_store_unreadable", rewind_hold: null, caught_up_through: ISO(-60_000),
     last_run: { at: ISO(-90_000), exit_code: null, owed_doubts: 2, error: "other" } });
-  // (a code is ^[a-z0-9_]{1,40}$: longer, upper case or spaced reads "other"; null stays null; last_run not an object: null)
-  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ error: "a".repeat(41), status: "OK",
-    red: false, last_run: "exit 1 " + PSQL_SECRET, errors: Array.from({ length: 30 }, () => "e") }));
+  // (a code that only LOOKS like one (a token's shape, ^[a-z0-9_]+$) is "other"; null stays null; last_run not an object: null)
+  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ error: GHP, red: false,
+    last_run: "exit 1 " + PSQL_SECRET, errors: Array.from({ length: 30 }, () => "no_finished_run") }));
   const s2 = (await get()).body.sender;
-  assert.deepEqual(s2, { status: "other", red: false, error: "other", errors: Array(20).fill("e"), last_run: null });
-  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ error: null, status: "ok_1" }));
-  assert.deepEqual((await get()).body.sender, { status: "ok_1", error: null });
+  assert.deepEqual(s2, { red: false, error: "other", errors: Array(20).fill("no_finished_run"), last_run: null });
+  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('credit_check_last', ?)").run(JSON.stringify({ error: GHP, errors: [GHP] }));
+  const c2 = await (await route.GET(new Request("https://example.test/api/ledger-status"))).text();
+  assert.ok(!c2.includes(GHP), c2);
+  assert.deepEqual(JSON.parse(c2).credit_check, { error: "other", errors: ["other"] });
+  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('sender_status', ?)").run(JSON.stringify({ error: null }));
+  assert.deepEqual((await get()).body.sender, { error: null });
+});
+
+test("meaning, not spelling: invalid_reason from its set, every time strict ISO (head, main, kill), else other / null", async () => {
+  // (today's reason, and each of the set, is shown as is)
+  for (const r of ["no-complete-sweep", "publish-failed", "run-aborted", "deadline", "contract-11"]) {
+    const { db, dbx } = await fullDb();
+    db.prepare("UPDATE pr_ledger_c9_head SET invalid_reason = ?, invalid_at = ? WHERE k = 1").run(r, ISO(-1000));
+    globalThis.__env = env(dbx);
+    const l = (await get()).body.ledger;
+    assert.equal(l.invalid_reason, r); assert.equal(l.invalid_at, ISO(-1000));
+  }
+  const { db, dbx } = await fullDb();
+  globalThis.__env = env(dbx);
+  for (const bad of [PSQL_ERROR, GHP, "ghp-secret-token", "No-Complete-Sweep", "no-complete-sweep " + PSQL_SECRET, ""]) {
+    db.prepare("UPDATE pr_ledger_c9_head SET invalid_reason = ? WHERE k = 1").run(bad);
+    const text = await (await route.GET(new Request("https://example.test/api/ledger-status"))).text();
+    assert.equal(JSON.parse(text).ledger.invalid_reason, "other", bad);
+    assert.ok(!text.includes(PSQL_SECRET) && !text.includes(GHP) && !text.includes("ghp-secret"), text);
+  }
+  db.prepare("UPDATE pr_ledger_c9_head SET invalid_reason = NULL WHERE k = 1").run();
+  assert.equal((await get()).body.ledger.invalid_reason, null);
+  // (free text in a time column or the kill row's time: null, never echoed; Date.parse alone accepts "ghp_... 9")
+  const FREE = "ghp_secrettoken 9";
+  assert.ok(Number.isFinite(Date.parse(FREE)));
+  db.prepare("UPDATE pr_ledger_c9_head SET invalid_at = ?, updated_at = ? WHERE k = 1").run(FREE, PSQL_ERROR);
+  db.prepare("UPDATE main_sync SET synced_at = ? WHERE k = 1").run(FREE);
+  db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('accept_kill', ?)").run(JSON.stringify({ at: FREE, detail: PSQL_SECRET }));
+  const text = await (await route.GET(new Request("https://example.test/api/ledger-status"))).text();
+  assert.ok(!text.includes("secrettoken") && !text.includes(PSQL_SECRET), text);
+  const b = JSON.parse(text);
+  assert.equal(b.ledger.invalid_at, null); assert.equal(b.ledger.updated_at, null);
+  assert.equal(b.main.synced_at, null);
+  assert.deepEqual(b.switches.kill, { present: true, at: null });
+  // (the interval vouched for is a time too: free text there reads null and never known)
+  db.prepare("UPDATE pr_ledger_c9_head SET from_at = ? WHERE k = 1").run("x " + ISO(-7 * 86_400_000).slice(0, 4) + " 9");
+  const lk = (await get()).body.ledger_known;
+  assert.equal(lk.known, false); assert.equal(lk.receipts_from, null);
 });
 
 test("no torn read: known only with the interval of the same read; the one statement failing reads unreadable", async () => {

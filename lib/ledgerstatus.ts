@@ -18,6 +18,11 @@ import { mainIndexUsable } from "@/lib/mainindex";
  * any env value other than the switches below as booleans and the Worker's version id, or any text a GitHub job stored:
  * the two snapshots pass only allowlisted fields (SENDER_FIELDS, CREDIT_CHECK_FIELDS), each of a fixed kind, so an
  * upstream error message (which may quote a connection string) is never published, only a short code.
+ *
+ * Every string shown is checked for meaning, not spelling (review round 3, Codex): a code is one of a fixed set
+ * (LEDGER_INVALID_REASONS, SENDER_ERROR_CODES, CREDIT_CHECK_ERROR_CODES), anything else reads "other"; a time is strict
+ * ISO 8601 (ISO_RE) or null, the head's and main_sync's columns and the kill row's time included. No stored string is
+ * ever truncated and passed on.
  */
 export const LEDGER_STATUS_CREDIT_CHECK_KEY = "credit_check_last";
 export const LEDGER_STATUS_SENDER_KEY = "sender_status";
@@ -26,22 +31,45 @@ export const LEDGER_COLUMNS = ["epoch", "gen", "done_gen", "c12_gen", "seeded", 
   "from_at", "through_at", "invalid_reason", "invalid_at", "updated_at"] as const;
 /** A stored snapshot larger than this (characters of its JSON) is not read. */
 export const SNAPSHOT_MAX_CHARS = 64_000;
-/** A short error or status code a snapshot may carry; any other string in a code field reads "other". */
-export const SNAPSHOT_CODE_RE = /^[a-z0-9_]{1,40}$/;
+/** Anything in a code field outside its set (null stays null). */
+export const OTHER_CODE = "other";
+/**
+ * The head's invalid_reason values the writers produce: the sender's invalidate reasons (tools/pr_ledger.py: its doubts,
+ * unpublishable(), bind_main, Sender.send/invalidate, run_cycles) and the Worker's own (lib/acceptshadow.ts
+ * PR_LEDGER_C11_REASON). Any other value reads "other".
+ */
+export const LEDGER_INVALID_REASONS: ReadonlySet<string> = new Set([
+  "no-complete-sweep", "not-caught-up", "hidden", "rewind-hold", "claim-before-coverage", "no-usable-main", "main-behind",
+  "main-not-descendant", "main-unverified", "main-rewound", "deadline", "throttled", "budget", "store-unreadable", "no-040",
+  "run-aborted", "step-failed", "publish-failed", "epoch-rewound", "refused", "contract-11"]);
+/**
+ * The error codes a snapshot's error / errors / last_run.error may carry, one per failure the job reports (the credit
+ * check's and the sender status's read failures, tools/status_snapshot.py); any other value (a job's free text, an
+ * upstream message) reads "other". A job stores these codes, never upstream text (docs/ledger-status.md).
+ */
+export const CREDIT_CHECK_ERROR_CODES: ReadonlySet<string> = new Set([
+  "since_invalid", "award_stats_unreadable", "award_log_empty", "award_log_unreadable", "award_log_unmarked", "award_log_incomplete",
+  "d1_unreadable", "d1_rows_partial", "d1_window_empty", "input_off_shape"]);
+export const SENDER_ERROR_CODES: ReadonlySet<string> = new Set([
+  "github_unreadable", "no_finished_run", "job_log_unreadable", "exit_code_unknown", "owed_doubts_unreadable", "last_run_unreadable",
+  "writer_store_unreadable", "writer_store_columns_missing"]);
 const SNAPSHOT_CODES_MAX = 20;
 /**
- * A snapshot field's kind: iso (an ISO time, else null), bool (a JSON boolean only, else null), int (a safe integer),
- * count (a non-negative safe integer, or an array's length), code (SNAPSHOT_CODE_RE, else "other"; null stays null),
- * codes (an array of codes, at most SNAPSHOT_CODES_MAX), or a nested object of such fields. Unlisted fields are dropped.
+ * A snapshot field's kind: iso (a strict ISO time, else null), bool (a JSON boolean only, else null), int (a safe
+ * integer), count (a non-negative safe integer, or an array's length), {code: set} (a value of the set, else "other";
+ * null stays null), {codes: set} (an array of such codes, at most SNAPSHOT_CODES_MAX), or {fields} (a nested object).
+ * Unlisted fields are dropped.
  */
-type FieldKind = "iso" | "bool" | "int" | "count" | "code" | "codes" | { readonly [k: string]: FieldKind };
-const COMMON_FIELDS = { updated_at: "iso", status: "code", red: "bool", green: "bool", error: "code", errors: "codes" } as const;
+type Fields = { readonly [k: string]: FieldKind };
+type FieldKind = "iso" | "bool" | "int" | "count" | { readonly code: ReadonlySet<string> } | { readonly codes: ReadonlySet<string> }
+  | { readonly fields: Fields };
 /** sender_status (docs/ledger-status.md): owed_doubts is shown as its count. */
-export const SENDER_FIELDS: { readonly [k: string]: FieldKind } = { ...COMMON_FIELDS, rewind_hold: "bool", caught_up_through: "iso",
-  from_sweep: "iso", caught_up_sweep: "iso", last_run: { at: "iso", exit_code: "int", owed_doubts: "count", error: "code" } };
+export const SENDER_FIELDS: Fields = { updated_at: "iso", red: "bool", error: { code: SENDER_ERROR_CODES }, errors: { codes: SENDER_ERROR_CODES },
+  rewind_hold: "bool", caught_up_through: "iso", from_sweep: "iso", caught_up_sweep: "iso",
+  last_run: { fields: { at: "iso", exit_code: "int", owed_doubts: "count", error: { code: SENDER_ERROR_CODES } } } };
 /** credit_check_last (docs/ledger-status.md): the bad rows themselves are not shown, only bad_count; notes as a count. */
-export const CREDIT_CHECK_FIELDS: { readonly [k: string]: FieldKind } = { ...COMMON_FIELDS, since: "iso", rows_checked: "count",
-  bad_count: "count", awards_last_hour: "count", notes: "count" };
+export const CREDIT_CHECK_FIELDS: Fields = { updated_at: "iso", red: "bool", error: { code: CREDIT_CHECK_ERROR_CODES },
+  errors: { codes: CREDIT_CHECK_ERROR_CODES }, since: "iso", rows_checked: "count", bad_count: "count", awards_last_hour: "count", notes: "count" };
 export const LAST_HOUR_MS = 3_600_000;
 
 export type LedgerStatusEnv = { shadow: boolean; credit: boolean; kill: boolean; versionId: string | null };
@@ -63,12 +91,13 @@ export type LedgerStatus = {
   main: { commit: string | null; synced_at: string | null; observed_at: string | null; loading: boolean; usable: boolean } | null;
 };
 
-const iso = (v: unknown): string | null => (typeof v === "string" && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : null);
-// (a snapshot's time: strictly ISO 8601, as Date.parse alone also accepts free text such as "x 9")
-const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
-const isoStrict = (v: unknown): string | null => (typeof v === "string" && ISO_RE.test(v) ? iso(v) : null);
+// (every time shown: strictly ISO 8601 and a real date, else null; Date.parse alone also accepts free text such as
+// "ghp_x 9")
+export const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+const iso = (v: unknown): string | null => (typeof v === "string" && ISO_RE.test(v) && Number.isFinite(Date.parse(v)) ? v : null);
 const num = (v: unknown): number | null => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
-const str40 = (v: unknown): string | null => (typeof v === "string" ? v.slice(0, 40) : null);
+const codeIn = (set: ReadonlySet<string>, v: unknown): string | null =>
+  (v === null || v === undefined ? null : typeof v === "string" && set.has(v) ? v : OTHER_CODE);
 
 function ledgerOf(h: Record<string, unknown> | null | undefined): LedgerStatus["ledger"] {
   if (!h) return null;
@@ -77,8 +106,8 @@ function ledgerOf(h: Record<string, unknown> | null | undefined): LedgerStatus["
     if (!Object.prototype.hasOwnProperty.call(h, c)) continue;
     const v = h[c];
     out[c] = c === "seeded" ? Number(v) === 1
-      : c === "invalid_reason" ? (typeof v === "string" ? v.slice(0, 200) : null)
-      : c.endsWith("_at") ? str40(v)
+      : c === "invalid_reason" ? codeIn(LEDGER_INVALID_REASONS, v)
+      : c.endsWith("_at") ? iso(v)
       : num(v);
   }
   const seededC12 = Number(h.seeded) === 1 && num(h.c12_gen) !== null && num(h.c12_gen) === num(h.done_gen);
@@ -159,20 +188,19 @@ function killOf(meta: Map<string, string> | null): LedgerStatus["switches"]["kil
   return { present: true, at };
 }
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
-const codeOf = (v: unknown): string | null => (v === null || v === undefined ? null : typeof v === "string" && SNAPSHOT_CODE_RE.test(v) ? v : "other");
 function fieldOf(kind: FieldKind, v: unknown): unknown {
   switch (kind) {
-    case "iso": return isoStrict(v);
+    case "iso": return iso(v);
     case "bool": return typeof v === "boolean" ? v : null;
     case "int": return typeof v === "number" && Number.isSafeInteger(v) ? v : null;
     case "count": return Array.isArray(v) ? v.length : typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
-    case "code": return codeOf(v);
-    case "codes": return Array.isArray(v) ? v.slice(0, SNAPSHOT_CODES_MAX).map((x) => codeOf(x) ?? "other") : null;
-    default: return isObj(v) ? pick(kind, v) : null;
   }
+  if ("code" in kind) return codeIn(kind.code, v);
+  if ("codes" in kind) return Array.isArray(v) ? v.slice(0, SNAPSHOT_CODES_MAX).map((x) => codeIn(kind.codes, x) ?? OTHER_CODE) : null;
+  return isObj(v) ? pick(kind.fields, v) : null;
 }
 /** Only the fields listed (those present in the stored object), each reduced to its kind. */
-function pick(fields: { readonly [k: string]: FieldKind }, o: Record<string, unknown>): Record<string, unknown> {
+function pick(fields: Fields, o: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, kind] of Object.entries(fields)) if (Object.prototype.hasOwnProperty.call(o, k)) out[k] = fieldOf(kind, o[k]);
   return out;
@@ -181,7 +209,7 @@ function pick(fields: { readonly [k: string]: FieldKind }, o: Record<string, unk
  * A snapshot a GitHub job wrote (docs/ledger-status.md), reduced to its allowlisted fields, or null (no row, or
  * unreadable). Never its stored text: a field outside the list, or text in place of a code, is not shown.
  */
-function snapshotOf(meta: Map<string, string> | null, key: string, fields: { readonly [k: string]: FieldKind }): Snapshot {
+function snapshotOf(meta: Map<string, string> | null, key: string, fields: Fields): Snapshot {
   const v = meta?.get(key);
   if (v === undefined) return null;
   if (v.length > SNAPSHOT_MAX_CHARS) return { error: "too_large", chars: v.length };
@@ -193,9 +221,9 @@ function snapshotOf(meta: Map<string, string> | null, key: string, fields: { rea
 function mainOf(m: MainRaw | null | undefined, now: Date): LedgerStatus["main"] {
   if (!m) return null;
   const commit = typeof m.commit_sha === "string" && /^[0-9a-f]{40}$/.test(m.commit_sha) ? m.commit_sha : null;
-  const observedAt = str40(m.observed_at);
+  const observedAt = iso(m.observed_at);
   const loading = m.pending !== null && m.pending !== undefined;
-  return { commit, synced_at: str40(m.synced_at), observed_at: observedAt, loading,
+  return { commit, synced_at: iso(m.synced_at), observed_at: observedAt, loading,
     usable: mainIndexUsable({ commit, observedAt, pending: loading ? "1" : null }, now) };
 }
 

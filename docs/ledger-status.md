@@ -17,6 +17,15 @@ is its own read: a missing table or a read error makes **that part** `null`. Nev
 data, addresses, the head's `op`, the kill row's detail, sync ids, any env value other than the switch booleans and the
 Worker's version id, or any text a job stored (snapshots: allowlisted fields only, below).
 
+**Meaning, not spelling.** Every string shown is either one of a fixed set or a strict time; nothing stored is
+truncated and passed on. `ledger.invalid_reason` is one of the reasons the writers produce (`tools/pr_ledger.py`'s
+invalidate reasons and the Worker's `contract-11`: `no-complete-sweep, not-caught-up, hidden, rewind-hold,
+claim-before-coverage, no-usable-main, main-behind, main-not-descendant, main-unverified, main-rewound, deadline,
+throttled, budget, store-unreadable, no-040, run-aborted, step-failed, publish-failed, epoch-rewound, refused,
+contract-11`), any other value `"other"`. Every time (`ledger.*_at`, `main.synced_at` / `observed_at`, `switches.kill.at`,
+`receipts_from` / `receipts_through`, the snapshots' times) is strict ISO 8601
+(`YYYY-MM-DDTHH:MM[:SS[.fff]]` and `Z` or an offset) or `null`.
+
 ## Fields
 
 | key | source | meaning |
@@ -58,12 +67,20 @@ each reduced to its kind; every other field is dropped, and no stored text is ev
 | time | a strict ISO 8601 string, else `null` |
 | boolean | a JSON `true`/`false` only (`"false"` reads `null`) |
 | integer / count | a safe integer (a count: non-negative; an array reads as its length), else `null` |
-| code | a string matching `^[a-z0-9_]{1,40}$`; any other non-null value reads `"other"` |
+| code | one of the field's set (below); any other non-null value reads `"other"` |
 | codes | an array of codes (at most 20), each as above |
 
-Fields of both: `updated_at` (time), `status` (code), `red`, `green` (boolean), `error` (code), `errors` (codes). So a
-job writes an error as a short code (`d1_read_failed`), never an upstream message: a psql or HTTP error text reads
-`"other"`. A value that is not JSON reads `{"error": "unparsable"}`, one that is not an object `{"error":
+Fields of both: `updated_at` (time), `red` (boolean), `error` (code), `errors` (codes). A job writes an error as one of
+its codes, never an upstream message: a psql or HTTP error text, or a token-shaped string, reads `"other"`.
+
+- credit check codes (`CREDIT_CHECK_ERROR_CODES`): `since_invalid, award_stats_unreadable, award_log_empty,
+  award_log_unreadable, award_log_unmarked, award_log_incomplete, d1_unreadable, d1_rows_partial, d1_window_empty,
+  input_off_shape`
+- sender codes (`SENDER_ERROR_CODES`): `github_unreadable, no_finished_run, job_log_unreadable, exit_code_unknown,
+  owed_doubts_unreadable, last_run_unreadable, writer_store_unreadable, writer_store_columns_missing`
+
+(`tools/status_snapshot.py` on the credit-check branches still stores free text in `error`; it reads `"other"` until it
+stores these codes.) A value that is not JSON reads `{"error": "unparsable"}`, one that is not an object `{"error":
 "not_an_object"}`, one over 64,000 characters `{"error": "too_large", "chars": n}`.
 
 `sender_status` (the PR ingest sender, from the writer database):
