@@ -121,7 +121,7 @@ theorem infinite_pos : (ofPred (fun i => 1 ≤ i ∧ A284505 i = 1)).Infinite :=
     omega
 
 /-- E(u) = r * (number of 1s in u) - (length of u). -/
-noncomputable def E (u : List ℕ) : ℝ := sqrt 3 * (u.count 1 : ℝ) - u.length
+noncomputable def E (u : List ℕ) : ℝ := Real.sqrt 3 * (u.count 1 : ℝ) - u.length
 
 theorem E_append (u v : List ℕ) : E (u ++ v) = E u + E v := by
   unfold E
@@ -129,54 +129,54 @@ theorem E_append (u v : List ℕ) : E (u ++ v) = E u + E v := by
   push_cast
   ring
 
-theorem hs_sq : sqrt 3 * sqrt 3 = (3 : ℝ) := mul_self_sqrt (by norm_num)
+theorem hs_sq : Real.sqrt 3 * Real.sqrt 3 = (3 : ℝ) := mul_self_sqrt (by norm_num)
 
-theorem s_lo : (692820323 / 400000000 : ℝ) < sqrt 3 := by
+theorem s_lo : (692820323 / 400000000 : ℝ) < Real.sqrt 3 := by
   rw [lt_sqrt (by norm_num)]
   norm_num
 
-theorem s_hi : sqrt 3 < (4330127019 / 2500000000 : ℝ) := by
+theorem s_hi : Real.sqrt 3 < (4330127019 / 2500000000 : ℝ) := by
   rw [sqrt_lt' (by norm_num)]
   norm_num
 
 theorem E_nil : E [] = 0 := by simp [E]
 
-theorem E_1_1 : E [1] = sqrt 3 * (1 : ℝ) - (1 : ℝ) := by
+theorem E_1_1 : E [1] = Real.sqrt 3 * (1 : ℝ) - (1 : ℝ) := by
   unfold E
   rw [show ([1] : List ℕ).count 1 = 1 by decide,
     show ([1] : List ℕ).length = 1 by rfl]
   push_cast
   ring
 
-theorem E_1_2 : E [1, 1] = sqrt 3 * (2 : ℝ) - (2 : ℝ) := by
+theorem E_1_2 : E [1, 1] = Real.sqrt 3 * (2 : ℝ) - (2 : ℝ) := by
   unfold E
   rw [show ([1, 1] : List ℕ).count 1 = 2 by decide,
     show ([1, 1] : List ℕ).length = 2 by rfl]
   push_cast
   ring
 
-theorem E_1_3 : E [1, 1, 0] = sqrt 3 * (2 : ℝ) - (3 : ℝ) := by
+theorem E_1_3 : E [1, 1, 0] = Real.sqrt 3 * (2 : ℝ) - (3 : ℝ) := by
   unfold E
   rw [show ([1, 1, 0] : List ℕ).count 1 = 2 by decide,
     show ([1, 1, 0] : List ℕ).length = 3 by rfl]
   push_cast
   ring
 
-theorem E_l0 : E [0] = sqrt 3 * (0 : ℝ) - (1 : ℝ) := by
+theorem E_l0 : E [0] = Real.sqrt 3 * (0 : ℝ) - (1 : ℝ) := by
   unfold E
   rw [show ([0] : List ℕ).count 1 = 0 by decide,
     show ([0] : List ℕ).length = 1 by rfl]
   push_cast
   ring
 
-theorem E_l1 : E [1] = sqrt 3 * (1 : ℝ) - (1 : ℝ) := by
+theorem E_l1 : E [1] = Real.sqrt 3 * (1 : ℝ) - (1 : ℝ) := by
   unfold E
   rw [show ([1] : List ℕ).count 1 = 1 by decide,
     show ([1] : List ℕ).length = 1 by rfl]
   push_cast
   ring
 
-theorem Etau0 : E (sigma 0) = ((1 : ℝ) + (-1 : ℝ) * sqrt 3) * E [0] := by
+theorem Etau0 : E (sigma 0) = ((1 : ℝ) + (-1 : ℝ) * Real.sqrt 3) * E [0] := by
   rw [show sigma 0 = [1] from rfl, E_l0]
   unfold E
   rw [show ([1] : List ℕ).count 1 = 1 by decide,
@@ -184,7 +184,7 @@ theorem Etau0 : E (sigma 0) = ((1 : ℝ) + (-1 : ℝ) * sqrt 3) * E [0] := by
   push_cast
   linear_combination (0 : ℝ) * hs_sq
 
-theorem Etau1 : E (sigma 1) = ((1 : ℝ) + (-1 : ℝ) * sqrt 3) * E [1] := by
+theorem Etau1 : E (sigma 1) = ((1 : ℝ) + (-1 : ℝ) * Real.sqrt 3) * E [1] := by
   rw [show sigma 1 = [1, 1, 0, 0] from rfl, E_l1]
   unfold E
   rw [show ([1, 1, 0, 0] : List ℕ).count 1 = 2 by decide,
@@ -194,7 +194,7 @@ theorem Etau1 : E (sigma 1) = ((1 : ℝ) + (-1 : ℝ) * sqrt 3) * E [1] := by
 
 /-- The substitution multiplies E by its second eigenvalue. -/
 theorem E_flatMap (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
-    E (u.flatMap sigma) = ((1 : ℝ) + (-1 : ℝ) * sqrt 3) * E u := by
+    E (u.flatMap sigma) = ((1 : ℝ) + (-1 : ℝ) * Real.sqrt 3) * E u := by
   induction u with
   | nil => simp [E]
   | cons x u ih =>
@@ -226,7 +226,7 @@ theorem letters_iter (k : ℕ) : ∀ y ∈ iter k, y ≤ 1 := by
   | zero => simp [iter]
   | succ k => rw [iter_succ]; exact letters_flatMap _
 
-theorem hmu : 0 ≤ ((-1 : ℝ) + (1 : ℝ) * sqrt 3) := by linarith [s_lo, s_hi]
+theorem hmu : 0 ≤ ((-1 : ℝ) + (1 : ℝ) * Real.sqrt 3) := by linarith [s_lo, s_hi]
 
 /-- If the bound holds before every letter of u (after the word pre), it holds before every
 letter of the image of u (after the image of pre). -/
@@ -242,7 +242,7 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
     have hu' : ∀ y ∈ u, y ≤ 1 := fun y hy => hu y (by simp [hy])
     have hb0 := hb 0 (by simp)
     rw [take_zero, append_nil, getD_cons_zero] at hb0
-    have hE : ∀ v, E (pre.flatMap sigma ++ v) = ((1 : ℝ) + (-1 : ℝ) * sqrt 3) * E pre + E v := by
+    have hE : ∀ v, E (pre.flatMap sigma ++ v) = ((1 : ℝ) + (-1 : ℝ) * Real.sqrt 3) * E pre + E v := by
       intro v
       rw [E_append, E_flatMap pre hpre]
     have hlo := s_lo
@@ -329,7 +329,7 @@ theorem bound_iter (k : ℕ) :
     exact this
 
 theorem conjecture : ∀ n : ℕ, 1 ≤ n →
-    -2 < (n : ℝ) * sqrt 3 - a n ∧ (n : ℝ) * sqrt 3 - a n < 4 := by
+    -2 < (n : ℝ) * Real.sqrt 3 - a n ∧ (n : ℝ) * Real.sqrt 3 - a n < 4 := by
   intro n hn
   have hinf := infinite_pos
   have hp : 1 ≤ a n ∧ A284505 (a n) = 1 := nth_mem_of_infinite hinf (n - 1)
