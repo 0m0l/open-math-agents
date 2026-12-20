@@ -2,8 +2,7 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R4_H2_R1_H2_R1_H2_R1
 
 open Nat Finset List
 
-private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) :
-    (hm : 0 < M) :
+private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) (hm : 0 < M) :
     M * (a.map succ).prod ≤ (M + (2 ^ a.length - 1)) * a.prod := by
   induction a with
   | nil => simp
