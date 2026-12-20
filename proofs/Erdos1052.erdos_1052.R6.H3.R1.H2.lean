@@ -14,8 +14,8 @@ private lemma unitary_prod_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
         Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
       constructor
       · rintro ⟨⟨hdn, _⟩, hcop⟩
-        have hdpos : 1 ≤ d := pos_of_dvd_of_pos hdn hn.2
-        have hdle : d ≤ n := le_of_dvd hn.2 hdn
+        have hdpos := pos_of_dvd_of_pos hdn hn.2
+        have hdle := le_of_dvd hn.2 hdn
         rcases eq_or_lt_of_le hdle with rfl | hlt
         · exact Or.inl rfl
         · exact Or.inr ⟨⟨hdpos, hlt⟩, hdn, hcop⟩
@@ -105,7 +105,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H2 := by
   intro n hn h50 hge7
   have hn0 : n ≠ 0 := hn.2.ne'
   haveI : Fact (Nat.Prime 2) := ⟨prime_two⟩
-  have ha_eq : padicValNat 2 n = n.factorization 2 := (factorization_def n prime_two).symm
+  have ha_eq := (factorization_def n prime_two).symm
   have h2dvd : 2 ∣ n := (prime_two.dvd_iff_one_le_factorization hn0).mpr (by omega)
   have h2mem : 2 ∈ n.primeFactors := mem_primeFactors.mpr ⟨prime_two, h2dvd, hn0⟩
   have hprod := unitary_prod_eq hn
