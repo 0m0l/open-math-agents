@@ -60,7 +60,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R2_H2_R2_H2_R1.H1 :=
       rw [Fintype.card_coe]; exact (hA j.1 j.2).1
     let eq := Fintype.equivFinOfCardEq hc
     exact ⟨fun i => (eq.symm i).val, fun i => (eq.symm i).2,
-      val_injective.comp eq.symm.injective⟩
+      Subtype.val_injective.comp eq.symm.injective⟩
   choose e he hinj using hex
   let T : ↥A → Finset α := fun j => univ.biUnion (fun i => ({a (e j i), b (e j i)} : Finset α))
   have hTc : ∀ j, (T j).card ≤ 8 := by
