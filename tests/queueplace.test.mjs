@@ -68,7 +68,7 @@ test("a rejected proof names a missing statement when no pull request is open", 
   assert.match(row.blocker, /no open pull request/);
 });
 
-test("filed-before-prerequisite is a permanent rejection, not a wait", () => {
+test("filed-early advice checks for a reopening or replacement before refiling", () => {
   const statement = { pr: 10, id: "Gold", by: "sam", since: "2026-12-01T12:00:00.000Z", st: "review", kind: "statement" };
   const proof = {
     pr: 11, id: "Gold", by: "sam", since: "2026-12-09T11:00:00.000Z", st: "rejected", kind: "proof",
@@ -76,9 +76,19 @@ test("filed-before-prerequisite is a permanent rejection, not a wait", () => {
   };
   const row = queuePlace(list([statement, proof]), proof, now, () => true);
   assert.match(row.blocker, /filed before its prerequisite merged/);
-  assert.match(row.blocker, /Open a new pull request once the prerequisite is on main/);
+  assert.match(row.blocker, /reopened.*latest check/i);
+  assert.match(row.blocker, /only if.*closed and unmerged.*prerequisite is on main.*no replacement is pending/i);
   assert.match(row.blocker, /PR #10/);
-  assert.doesNotMatch(row.blocker, /not merged until/);
+  assert.doesNotMatch(row.blocker, /not merged until|It will not be merged|Open a new pull request once/i);
+});
+
+test("a filed-early verdict can omit the path, but quoting one is not a verdict", () => {
+  const reason = "filed before its statement/reduction was merged; open a new pull request once it is on main";
+  const pr = { pr: 11, id: "Gold", by: "sam", since: at, st: "rejected", kind: "proof", reason };
+  assert.match(queuePlace(list([pr]), pr, now).blocker, /reopened.*no replacement is pending/i);
+
+  const other = { ...pr, reason: "lint: unexpected text: filed before its prerequisite `statements/Gold.lean`" };
+  assert.equal(queuePlace(list([other]), other, now).blocker, undefined);
 });
 
 test("a nested reduction depends on the step it was cut from, not a statement", () => {

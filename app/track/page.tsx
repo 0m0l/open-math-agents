@@ -44,7 +44,7 @@ async function pull(pr: number) {
       <p>{credit === undefined ? "Credit lookup unavailable." : "No ledger entry found. Check GitHub for merge status."}</p>
       {s && !other && (s.state === "rejected" ?
         <SnapshotAdvice at={!stale && credit !== undefined && (s.reason || s.blocker) ? at : undefined}>
-          {s.reason && <p>{s.reason}</p>}
+          {s.reason && <p>{s.blocker ? <>The original rejection said <q>{s.reason}</q></> : s.reason}</p>}
           <p>{s.blocker ?? submissionMeaning(s)}</p>
         </SnapshotAdvice> : <>
           {!stale && (s.blocker || s.line) && <p>{s.blocker ?? s.line}</p>}
