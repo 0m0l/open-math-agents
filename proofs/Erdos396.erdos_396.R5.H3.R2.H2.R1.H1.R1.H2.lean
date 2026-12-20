@@ -60,9 +60,9 @@ theorem bound (A : ℕ) : ∃ r ≥ 1, ∃ X₀ : ℕ, ∀ X ≥ X₀,
       have hl := le_log_of_pow_le hprime.one_lt hpow
       calc
         X ^ (A * b p) ≤ (p ^ (l + 1)) ^ (A * b p) :=
-          pow_le_pow_left (lt_pow_succ_log_self hprime.one_lt X).le _
+          Nat.pow_le_pow_left (Nat.lt_pow_succ_log_self hprime.one_lt X).le _
         _ = p ^ ((l + 1) * (A * b p)) := (pow_mul ..).symm
-        _ ≤ p ^ X.factorial.factorization p := pow_le_pow_right hprime.pos
+        _ ≤ p ^ X.factorial.factorization p := Nat.pow_le_pow_right hprime.pos
           ((exponent_budget A l (X / p) hl).trans (div_le_multiplicity X p hprime))
     _ ≤ ∏ p ∈ X.factorial.primeFactors, p ^ X.factorial.factorization p := by
       apply prod_le_prod_of_subset_of_one_le hsub (fun _ _ => zero_le _)
