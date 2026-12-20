@@ -768,7 +768,9 @@ assert set(re.findall(r"secrets\.([A-Za-z0-9_]+)", lt)) == {"LEANFAST_KEY_ID", "
 assert step["env"]["OMA_WRITER_PG_URL"] == "${{ secrets.OMA_WRITER_PG_URL }}" and "OMA_WRITER_PG_CA_FILE" in step["run"], step["env"]
 assert step["env"]["LEANFAST_KEY_ID"] == "${{ secrets.LEANFAST_KEY_ID }}" and step["env"]["LEANFAST_SECRET"] == "${{ secrets.LEANFAST_SECRET }}", step["env"]
 again = [s for s in ld["steps"] if s.get("name") == "Start this lane again"][0]
-assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}", again["if"]
+# (and not while a lost recheck record is not durable: the outbox_lost step skipped, or durable=1; the reserve-writers
+# review, P1-4)
+assert again["if"] == "${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1' && (steps.outbox_lost.outcome == 'skipped' || steps.outbox_lost.outputs.durable == '1'))) }}", again["if"]
 assert "(( n >= 3 ))" in again["run"] and '-f empties="$n"' in again["run"]
 # (a lane's next run that failed to start, startup_failure: dispatched again once, tools/lane_dispatch.sh, never this step's failure)
 assert 'RUN_ID=${{ github.run_id }} bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true' in again["run"], again["run"]
@@ -788,7 +790,8 @@ for s in ld["steps"]:
     assert "$D/claim" not in data and "split/claim" not in data and "result" not in data.replace('"$D/land.out"', ""), r
     assert not re.search(r"(^|[;&|(\s])(source|eval|exec|\.|chmod|python3?|node|sh|zsh)\s", r), r
     # (main's tools from this job's own checkout only: the landing, and the lane's clone slot and count, tools/site_lanes.sh)
-    assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"], ['bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0'],
+    # (and the recheck outbox's lost-record step, the same tool: --recheck-lost; the reserve-writers review, P1-3/P1-4)
+    assert re.findall(r"\bbash\b[^\n]*", r) in ([], ["bash tools/site_batch.sh || rc=$?"], ["bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?"], ['bash tools/site_lanes.sh slot "$LANE") && [[ $d =~ ^[0-9]+$ ]] || d=0'],
                                                    ['bash tools/site_lanes.sh past "$LANE"; then echo "the lane $LANE: not started again"; exit 0; fi',
                                                     'bash tools/lane_dispatch.sh check "$LANE" "$d0" -f lane="$LANE" -f empties="$n" || true']), re.findall(r"\bbash\b[^\n]*", r)
     assert not re.search(r"\$\{?\{?\s*(steps|needs)\.[^}]*outputs\.[^}]*\}\}[^\n]*\|\s*(bash|sh)", r), r
@@ -890,7 +893,8 @@ for n, t in src.items():
     for l in code_lines(t):
         assert not re.search(r"(^|[;&|({\s])eval\s", l), (n, l)
         for m in re.finditer(r"\bsource\s+(\S+)|(?:^|[;&|]|\b(?:then|do|else))\s*\.\s+(\S+)", l):
-            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', m.group(1) or m.group(2)), (n, l)
+            # (a trailing ";" ends the command: `{ ... && source "$ROOT/tools/x.sh"; }`)
+            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh";?', m.group(1) or m.group(2)), (n, l)
         if n != "site_split.sh":
             assert "SITE_SPLIT_CLAIM" not in l and "SITE_SPLIT_RESULT" not in l and "split.result" not in l, (n, l)
 t = src["site_split.sh"]

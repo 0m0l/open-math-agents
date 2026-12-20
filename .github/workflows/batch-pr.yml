@@ -1406,7 +1406,6 @@ jobs:
       - name: The recheck outbox (ALERT when mismatches were left)
         id: outbox_lost
         if: ${{ always() && steps.land.outcome != 'skipped' }}
-        timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}

@@ -293,7 +293,7 @@ recheck_mismatch() { recheck_valid "$1" && jq -e '.match == false' <<< "$1" > /d
 recheck_taken() {
   local ans=$1; shift
   (( $# )) || return 0
-  printf '%s\n' "$@" | jq -rs --slurpfile a "$ans" '($a[0] // {}) as $a | . as $sent
+  printf '%s\n' "$@" | jq -rs --slurpfile a "$ans" '. as $sent | ($a[0] // {}) as $a
     | if ($a | type) != "object" or $a.ok != true or ($a.results | type) != "array" then empty else
       $sent[] | select(type == "object") | .seq as $s | .match as $m
       | select(any($a.results[]; type == "object" and .seq == $s and .ok == true))
