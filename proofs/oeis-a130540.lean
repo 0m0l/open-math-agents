@@ -60,7 +60,7 @@ lemma evenT (n : ℕ) (hn : 1 ≤ n) :
   · rw [A007429_eq, ← sum_div_divisors (n / 2) sigma]
     apply sum_congr rfl
     intro j _
-    rw [div_div_eq_div_mul]
+    rw [Nat.div_div_eq_div_mul]
   · rfl
 
 lemma allT (n : ℕ) (hn : 1 ≤ n) :
@@ -128,7 +128,7 @@ lemma inv_one_sub (d : ℕ) (hd : 1 ≤ d) :
   by_cases hm : m = 0
   · subst m; simp [show d ≠ 0 by omega]
   · by_cases hdm : d ≤ m
-    · obtain ⟨r, rfl⟩ := exists_eq_add_of_le hdm
+    · obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hdm
       simp [show d ≠ 0 by omega]
     · have hnd : ¬ d ∣ m := not_dvd_of_pos_of_lt (pos_of_ne_zero hm) (by omega)
       simp [hnd, hdm, hm]
