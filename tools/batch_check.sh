@@ -1723,6 +1723,19 @@ worker() {
 }
 
 # ---- publishing ------------------------------------------------------------------------------------------------------
+# Trial only. Match these inputs to upload-artifact's subsequent success line in
+# the same job. A local fingerprint alone says nothing about delivery.
+publish_fingerprint() (
+  cd "$BC/pub" || exit 1
+  shopt -s dotglob nullglob
+  local files=(*) f
+  [[ ${#files[@]} == 3 ]] || exit 1
+  for f in done.tsv routes.tsv verdicts.jsonl; do
+    [[ -f $f && ! -L $f ]] || exit 1
+  done
+  sha256sum done.tsv routes.tsv verdicts.jsonl | sha256sum
+)
+
 # pub/verdicts.jsonl: every verdict of the last 3 hours (this job's and the ones it inherited), so a merger that was
 # slow to read one round still finds them in the next; pub/done.tsv: what the next job of this shard must not redo.
 publish_now() {
@@ -1752,6 +1765,7 @@ with open(os.path.join(bc, "pub", "done.tsv"), "w") as f:
         f.write(f"{pr}\t{head}\t{stamp}" + ("\t" + mark if mark else "") + "\n")
 open(os.path.join(bc, "published.count"), "w").write("%d\n" % n)
 PY
+  local prepared=$? digest
   # Each producer shares only its part of the verified file map. The next
   # census already downloads this artifact for the verdicts and receipts.
   if [[ -f "$BC/meta.tsv" && -f "$WS/tools/batch_routes.py" ]]; then
@@ -1759,6 +1773,8 @@ PY
   fi
   [ -n "${GITHUB_ENV:-}" ] && echo "BV_CHANGED=1" >> "$GITHUB_ENV"
   log "published $(wc -l < "$BC/pub/verdicts.jsonl") verdicts"
+  if (( prepared != 0 )) || ! digest=$(publish_fingerprint); then digest=unknown; fi
+  log "bv-inputs $CMD ${digest%% *}"
 }
 publish() {  # one round: new verdicts go out at most once a minute; a round waits at most PUBLISH_WAIT seconds
   [ -n "${GITHUB_ENV:-}" ] && echo "BV_CHANGED=0" >> "$GITHUB_ENV"

@@ -60,6 +60,30 @@ jq -e --arg head "$lost" '.pr == 1 and .head == $head and .rechecked and .verdic
 [[ -z $(pick 2) ]]
 echo 'Only the lost decision was checked again, and the new receipt drained it.'
 
+# A final refresh can change a receipt without changing the verdict count.
+# Even a failed measurement must leave the final upload enabled.
+(
+  export BC="$scratch/publish" GITHUB_ENV="$scratch/env"
+  mkdir "$BC"; touch "$BC/worker.done" "$BC/meta.tsv"
+  printf '{"t":%s}\n' "$now" > "$BC/verdicts.jsonl"
+  bash "$repo/tools/batch_check.sh" publish > "$BC/round"
+  digest=$(awk '/ bv-inputs publish / {print $NF}' "$BC/round")
+  [[ $digest =~ ^[0-9a-f]{64}$ ]]
+  bash "$repo/tools/batch_check.sh" stop > "$BC/final"
+  grep -q " bv-inputs stop $digest$" "$BC/final"
+  printf '1\t%s\t%s\n' "$lost" "$now" > "$BC/done.tsv"
+  bash "$repo/tools/batch_check.sh" stop > "$BC/final"
+  changed=$(awk '/ bv-inputs stop / {print $NF}' "$BC/final")
+  [[ $changed =~ ^[0-9a-f]{64}$ && $changed != "$digest" ]]
+  : > "$GITHUB_ENV"
+  # The manifest hash can succeed even when a file could not be read.
+  sha256sum() { [[ $# == 0 ]] && command sha256sum; }; export -f sha256sum
+  bash "$repo/tools/batch_check.sh" stop > "$BC/final"
+  grep -q ' bv-inputs stop unknown$' "$BC/final"
+  grep -qx 'BV_CHANGED=1' "$GITHUB_ENV"
+  cmp "$BC/done.tsv" "$BC/pub/done.tsv"
+)
+
 # Lose both the original run marker and the review. An accepted proof still
 # holds its turn after a restart. A fresh complete checkpoint can recover it.
 (
