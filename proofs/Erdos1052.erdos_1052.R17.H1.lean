@@ -25,7 +25,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R17.H1 := by
     have h2n : 2 * n = 2 * 2 ^ n.factorization 2 := congrArg (2 * ·) hpfprod.symm
     rw [h2n] at hprod
     have hpow_ge : 2 ≤ 2 ^ n.factorization 2 := by
-      have := pow_le_pow_right (by omega : 0 < 2) hv2
+      have := Nat.pow_le_pow_right (by omega : 0 < 2) hv2
       simpa using this
     omega
   let p_max : ℕ := (n.primeFactors.erase 2).max' hSodd_ne
@@ -58,7 +58,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R17.H1 := by
           Prime.factorization_pos_of_dvd hq_prime hn.ne' (dvd_of_mem_primeFactors hq_pf)
         have hq_pow : q ∣ q ^ n.factorization q := dvd_pow_self q hvq_pos.ne'
         rw [← heq] at hq_dvd
-        have h1 : q ∣ 1 := (dvd_add_left hq_pow).mp hq_dvd
+        have h1 : q ∣ 1 := (Nat.dvd_add_left hq_pow).mp hq_dvd
         exact hq_prime.not_dvd_one h1
       have hq_lt : q < p_max := lt_of_le_of_ne (hpmax_top q hq_pf) hq_ne_pmax
       have h2_dvd : 2 ∣ 1 + q ^ n.factorization q := by
