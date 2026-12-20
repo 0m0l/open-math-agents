@@ -25,7 +25,7 @@ lemma no_square_root (s : Circle → Circle) (hs : Continuous s)
     · exact Or.inr (Circle.coe_injective (by simpa using h))
   have h : r 0 = r Real.pi :=
     isPreconnected_univ.constant_of_mapsTo hd hc.continuousOn hm (mem_univ _) (mem_univ _)
-  have hv : s 1 = s 1 / Circle.exp pi := by
+  have hv : s 1 = s 1 / Circle.exp Real.pi := by
     simpa [r, Circle.exp_two_pi] using h
   exact Circle.exp_pi_ne_one (by
     have h := (eq_div_iff_mul_eq').mp hv
