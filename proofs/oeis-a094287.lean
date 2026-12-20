@@ -99,7 +99,7 @@ theorem kbase094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
     (kB094287 lo hi a R 0 k).card = if k = a ∧ lo ≤ a ∧ a ≤ hi then 1 else 0 := by
   split_ifs with h
   · obtain ⟨hka, h1, h2⟩ := h
-    rw [card_eq_one]
+    rw [Finset.card_eq_one]
     refine ⟨fun _ => k, ?_⟩
     ext s
     rw [kmem094287, mem_singleton]
@@ -113,7 +113,7 @@ theorem kbase094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
       refine ⟨fun _ => ?_, hka, rfl, fun i => i.elim0⟩
       show lo ≤ k ∧ k ≤ hi
       omega
-  · rw [card_eq_zero]
+  · rw [Finset.card_eq_zero]
     apply Finset.subset_empty.1
     intro s hs
     exfalso
@@ -146,27 +146,27 @@ theorem kr094287 (m : ℕ) :
       (kB094287 1 6 1 kR094287 m 5).card + (kB094287 1 6 1 kR094287 m 6).card := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [kcard094287 1 6 1 kR094287 m 1 (by norm_num) (by norm_num),
-      show (Icc 1 6).filter (fun j => kR094287 j 1) = {1, 2} by decide,
-      sum_pair (show (1 : ℕ) ≠ 2 by decide)]
+      show (Finset.Icc 1 6).filter (fun j => kR094287 j 1) = {1, 2} by decide,
+      Finset.sum_pair (show (1 : ℕ) ≠ 2 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 2 (by norm_num) (by norm_num),
-      show (Icc 1 6).filter (fun j => kR094287 j 2) = {1, 2, 3} by decide,
-      sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by decide),
+      show (Finset.Icc 1 6).filter (fun j => kR094287 j 2) = {1, 2, 3} by decide,
+      Finset.sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by decide),
       sum_pair (show (2 : ℕ) ≠ 3 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 3 (by norm_num) (by norm_num),
-      show (Icc 1 6).filter (fun j => kR094287 j 3) = {2, 3, 4} by decide,
-      sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by decide),
+      show (Finset.Icc 1 6).filter (fun j => kR094287 j 3) = {2, 3, 4} by decide,
+      Finset.sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by decide),
       sum_pair (show (3 : ℕ) ≠ 4 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 4 (by norm_num) (by norm_num),
-      show (Icc 1 6).filter (fun j => kR094287 j 4) = {3, 4, 5} by decide,
-      sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by decide),
+      show (Finset.Icc 1 6).filter (fun j => kR094287 j 4) = {3, 4, 5} by decide,
+      Finset.sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by decide),
       sum_pair (show (4 : ℕ) ≠ 5 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 5 (by norm_num) (by norm_num),
-      show (Icc 1 6).filter (fun j => kR094287 j 5) = {4, 5, 6} by decide,
-      sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by decide),
+      show (Finset.Icc 1 6).filter (fun j => kR094287 j 5) = {4, 5, 6} by decide,
+      Finset.sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by decide),
       sum_pair (show (5 : ℕ) ≠ 6 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 6 (by norm_num) (by norm_num),
-      show (Icc 1 6).filter (fun j => kR094287 j 6) = {5, 6} by decide,
-      sum_pair (show (5 : ℕ) ≠ 6 by decide)]
+      show (Finset.Icc 1 6).filter (fun j => kR094287 j 6) = {5, 6} by decide,
+      Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
 
 namespace A094287Transfer
 
@@ -186,7 +186,7 @@ def counts (n : ℕ) (i : Fin 6) : ℤ :=
 theorem advance (n : ℕ) : counts (n + 1) = step.mulVec (counts n) := by
   funext i
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := kr094287 n
-  fin_cases i <;> norm_num [counts, step, mulVec, dotProduct, Fin.sum_univ_succ] <;> omega
+  fin_cases i <;> norm_num [counts, step, Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> omega
 
 theorem column (n : ℕ) : counts n = fun i => (step ^ n) i 0 := by
   induction n with
@@ -197,7 +197,7 @@ theorem column (n : ℕ) : counts n = fun i => (step ^ n) i 0 := by
   | succ n ih =>
     rw [advance, ih]
     funext i
-    rw [pow_succ', mul_apply]
+    rw [pow_succ', Matrix.mul_apply]
     rfl
 
 theorem entry (n : ℕ) : (OMA.S_oeis_a094287.a n : ℤ) = (step ^ n) 0 0 :=
