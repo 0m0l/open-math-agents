@@ -21,7 +21,7 @@ private lemma rk (V : Finset ℝ²) :
     exact hf ⟨(⟨x,hx⟩,⟨y,hy⟩), fun h => hn (congrArg Subtype.val h)⟩
       (by simpa only [map_sub, sub_eq_zero] using he)
   let T := V.image f
-  let e := T.orderIsoOfFin (card_image_of_injOn inj)
+  let e := T.orderIsoOfFin (card_image_of_injOn hi)
   let a (x : ℝ²) (hx : x ∈ V) : T := ⟨f x, mem_image_of_mem _ hx⟩
   let r (x : ℝ²) := if h : x ∈ V then (e.symm (a x h)).val else 0
   refine ⟨f, r, ?_, ?_, ?_⟩
