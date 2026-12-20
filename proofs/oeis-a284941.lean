@@ -64,7 +64,7 @@ theorem count_eq (K m : ℕ) (hm : m ≤ (iter K).length) :
     rw [count_succ, ih (by omega), take_add_one, getElem?_eq_getElem hlt,
       Option.toList_some, count_append, count_singleton]
     have hag := agree K (m + 1) (by omega) (by omega)
-    rw [add_sub_cancel, getD_eq_getElem (iter K) 0 hlt] at hag
+    rw [Nat.add_sub_cancel, List.getD_eq_getElem (iter K) 0 hlt] at hag
     by_cases h : (iter K)[m] = 1
     · simp [h, hag]
     · simp [h, hag]
@@ -88,7 +88,7 @@ theorem infinite_ones : (ofPred (fun i => 1 ≤ i ∧ A284939 i = 1)).Infinite :
     show 1 ≤ t.length + 1 ∧ A284939 (t.length + 1) = 1
     refine ⟨by omega, ?_⟩
     rw [agree (N + 1) (t.length + 1) (by omega) (by rw [ht]; simp), ht,
-      add_sub_cancel, getD_append_right _ _ _ _ le_rfl]
+      Nat.add_sub_cancel, List.getD_append_right _ _ _ _ le_rfl]
     simp
   have := hN hmem
   omega
@@ -193,7 +193,7 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
           exact this
         have hpre' : ∀ y ∈ pre ++ [0], y ≤ 1 := by
           intro y hy
-          rw [mem_append, mem_singleton] at hy
+          rw [List.mem_append, List.mem_singleton] at hy
           rcases hy with hy | hy
           · exact hpre y hy
           · omega
@@ -229,7 +229,7 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
           exact this
         have hpre' : ∀ y ∈ pre ++ [1], y ≤ 1 := by
           intro y hy
-          rw [mem_append, mem_singleton] at hy
+          rw [List.mem_append, List.mem_singleton] at hy
           rcases hy with hy | hy
           · exact hpre y hy
           · omega
@@ -274,7 +274,7 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n →
   rw [count_succ, hc, if_pos hp] at h1
   have hcount : ((iter (m + 1)).take (m + 1)).count 1 = n := by omega
   have hag := agree (m + 1) (m + 1) (by omega) (by omega)
-  rw [add_sub_cancel] at hag
+  rw [Nat.add_sub_cancel] at hag
   have hw : (iter (m + 1)).getD m 0 = 1 := by rw [← hag]; exact hp.2
   have hb := bound_iter (m + 1) m (by omega)
   rw [hw, Bd_one] at hb
