@@ -451,6 +451,33 @@ order_note() {  # <file> <pull request> <author>
   echo "oma: left out $1: @$3 already has it waiting in #$2 (filed earlier, it goes first). If #$2 is rejected, send yours again."
   echo "     (https://github.com/$UPSTREAM_REPO/pull/$2; the site's list drops a closed pull request within 15 minutes, OMA_ORDER_CHECK=0 sends without asking)"
 }
+# On a changed single-file branch, ask for open PRs in place of the usual login lookup.
+# A branch can outlive its PR. Only warn on a positive match, never infer closure from a miss.
+order_login() {
+  local tip=$1 branch=$2 file=$3 rows login sha pr path
+  if [[ -z $tip ]]; then gh api user --jq .login 2>/dev/null; return; fi
+  rows=$(gh api graphql -f branch="$branch" -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" \
+    -f query='query($owner:String!, $name:String!, $branch:String!) {
+    viewer { login }
+    repository(owner:$owner,name:$name) {
+      pullRequests(first:10,states:[OPEN],baseRefName:"main",headRefName:$branch) {
+        nodes { number author { login } headRepositoryOwner { login } headRefOid changedFiles files(first:1) { nodes { path } } }
+      }
+    }
+  }' --jq '.data.viewer.login as $me | $me, (.data.repository.pullRequests.nodes[] |
+    select(.author.login == $me and .headRepositoryOwner.login == $me and .changedFiles == 1) |
+    [.headRefOid, .number, .files.nodes[0].path] | @tsv)' 2>/dev/null) || return 1
+  {
+    IFS= read -r login
+    echo "$login"
+    while IFS=$'\t' read -r sha pr path; do
+      if [[ $sha == "$tip" && $path == "$file" && $pr =~ ^[1-9][0-9]*$ ]]; then
+        echo "oma: $file is open in https://github.com/$UPSTREAM_REPO/pull/$pr. Batching submits it separately and leaves $branch unchanged." >&2
+        break
+      fi
+    done
+  } <<< "$rows"
+}
 order_skip() {  # <your handle> <file>: true (and says so) when another author's earlier open pull request has <file>
   local hit f pr by
   hit=$(earlier_open "$1" "$2" | head -n 1) || true
@@ -2103,6 +2130,7 @@ submit)
   fi
   [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; continuing submission checks"
   SINGLE_TIP=""
+  CHANGED_TIP=""
   if [[ $BATCH_ON != 0 ]]; then
     # Already pushed as its own pull request branch (an older client, or OMA_BATCH=0)? Then finish that one, below.
     SINGLE_TIP=$(submission_tip "$BR") || die "could not read your fork; try again"
@@ -2114,6 +2142,7 @@ submit)
     elif [[ -n $SINGLE_TIP && $BR == oma/id+* ]]; then
       die "the fallback branch $BR contains a different change; inspect it before batching"
     else
+      CHANGED_TIP=$SINGLE_TIP
       SINGLE_TIP=""
     fi
   fi
@@ -2125,7 +2154,7 @@ submit)
       exit 0
     fi
     # Another author has it waiting in an earlier open pull request (advisory: asked again when the batch goes out)
-    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]] && ME=$(gh api user --jq .login 2>/dev/null) && order_skip "$ME" "$FILE"; then
+    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]] && ME=$(order_login "$CHANGED_TIP" "$BR" "$FILE") && order_skip "$ME" "$FILE"; then
       release_submitted_lease "$L" "$TARGET" "$FILE"
       echo "oma: take the next problem now: tools/oma.sh next"
       exit 0
