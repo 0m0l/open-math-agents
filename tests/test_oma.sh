@@ -338,8 +338,9 @@ for outcome in created long-created missing closed merged merged-on-main merged-
   echo 22222222-2222-2222-2222-222222222222 > ".oma/leases/$id"
   OUT=$(CREATE_TIMEOUT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
   tip=$(git --git-dir="$T/origin.git" rev-parse "$branch")
-  check "submit ($outcome): the timeout leaves a pushed candidate and active lease" \
-    '[[ $RC != 0 && "$OUT" == *"HTTP 502"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
+  check "submit ($outcome): the timeout explains recovery and keeps the pushed candidate and lease" \
+    '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* &&
+       "$OUT" != *"pull request creation failed"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
   index=$(git write-tree)
   : > "$GH_LOG"
   if [[ $outcome == created || $outcome == long-created ]]; then
@@ -414,8 +415,8 @@ for outcome in created long-created missing closed merged merged-on-main merged-
     check "submit: an empty history response does not open a duplicate" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     OUT=$(EMPTY_CREATE_RESULT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
-    check "submit: a create response without a PR URL keeps the lease" \
-      '[[ $RC != 0 && "$OUT" == *"did not confirm"* && -f ".oma/leases/$id" ]]'
+    check "submit: a missing PR URL gives recovery advice and keeps the lease" \
+      '[[ $RC != 0 && "$OUT" == *"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* && -f ".oma/leases/$id" ]]'
     OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: opens the missing PR from the existing head" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG"'
   fi
