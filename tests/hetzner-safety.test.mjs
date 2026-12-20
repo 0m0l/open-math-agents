@@ -40,9 +40,9 @@ async function setup(t) {
   set(db, "history", JSON.stringify(head));
   for (const k of ["keys","catalogue","reviews","pr"]) set(db,k,"checked");
   set(db, "promoted", "0:"+head.hash);
-  control(db, "intake", ["0",head.hash]);
+  control(db, "intake", ["0",head.hash,"0",head.hash]);
   set(db, "activated", "1"); // Existing deployment, resuming after a pause.
-  control(db, "activate");
+  control(db, "activate", ["0",head.hash]);
   async function submit(path, content = random(), handle = who.handle) {
     const manifest = [MANIFEST_HEADER, "handle "+handle, "agent agent", "model model",
       "time "+new Date().toISOString().slice(0,19)+"Z", "nonce "+random(), "consent "+CONSENT_V1,
@@ -69,7 +69,7 @@ test("checker rotation cannot mix releases across hosts or reactivate with a sin
   worker("hz3", image);
   assert.throws(() => control(db, "activate"), /activation_blocked/);
   worker("hz4", image);
-  control(db, "activate");
+  control(db, "activate", ["0","0".repeat(64)]);
   assert.equal(setting(db, "pool"), "live");
   control(db, "revoke", ["hz3"]);
   control(db, "revoke", ["hz4"]);
@@ -273,7 +273,8 @@ test("retry after disagreement requires two fresh approvals even when sampling i
   a.verdict(job, "accept", "initial pass", undefined, true);
   b.verdict(b.claim(), "reject", "guard refused");
   control(db, "retry", [String(job.seq)]);
-  control(db, "activate");
+  const witness = db.prepare("SELECT seq,entry_hash FROM sub_receipts ORDER BY seq DESC LIMIT 1").get();
+  control(db, "activate", [String(witness.seq), witness.entry_hash]);
   const fresh = a.claim();
   a.verdict(fresh, "accept");
   assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
@@ -340,6 +341,18 @@ test("key ownership, review hold, dependency wake-up and a pinned catalogue", as
   const history = await (await fetch("https://coordinator.test/api/history?handle=SAM")).json();
   assert.deepEqual(history.rows.map(r => [r.seq,r.state]),[[2,"accepted"],[1,"accepted"]]);
   assert.equal((await fetch("https://coordinator.test/api/history")).status,400);
+});
+
+test("an append during a checking pause invalidates a prior witness", async t => {
+  const { db, submit, store } = await setup(t);
+  control(db, "pause");
+  const before = await store.head();
+  assert.equal((await submit("proofs/A.lean")).status, 200);
+  assert.throws(() => control(db, "activate", [String(before.seq), before.hash]), /live_head_mismatch/);
+  assert.equal(setting(db, "pool"), "paused");
+  const head = await store.head();
+  control(db, "activate", [String(head.seq), head.hash]);
+  assert.equal(setting(db, "pool"), "live");
 });
 
 test("armed writer requires a trusted ingress reading the exact fence before accepting direct requests", async t => {

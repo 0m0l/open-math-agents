@@ -97,6 +97,17 @@ export function verifyContinuity(db, file, sha256) {
   });
 }
 
+// An operator supplies the independently witnessed live tip before BEGIN IMMEDIATE.
+// verifyHistory allows a prefix. A writer must resume at exactly the witnessed tip.
+function requireLiveHead(db, action, args) {
+  const [seq, hash] = args;
+  const tip = db.prepare("SELECT seq,entry_hash AS hash FROM sub_receipts ORDER BY seq DESC LIMIT 1").get()
+    ?? { seq: 0, hash: "0".repeat(64) };
+  requireThat(args.length === 2 && Number.isSafeInteger(tip.seq) && tip.seq >= 0 &&
+    seq === String(tip.seq) && hash === tip.hash && /^[a-f0-9]{64}$/.test(hash), "live_head_mismatch");
+  audit(db, "live_head", { action, ...tip });
+}
+
 export function control(db, action, args = []) {
   return transaction(db, () => {
     const [arg] = args;
@@ -131,7 +142,11 @@ export function control(db, action, args = []) {
         const history = JSON.parse(setting(db,"history") ?? "null");
         requireThat(history && history.seq === Number(arg) && history.hash === args[1] &&
           setting(db, "catalogue") && setting(db, "keys") && !setting(db, "loading"), "handoff_incomplete");
-        if (!setting(db,"promoted")) {
+        if (setting(db,"promoted")) {
+          requireThat(setting(db,"promoted") === history.seq+":"+history.hash, "handoff_incomplete");
+          requireLiveHead(db, action, args.slice(2));
+        } else {
+          requireThat(args.length === 2 && !setting(db,"activated"), "handoff_incomplete");
           requireContinuity(db);
           set(db,"handoff",history.seq+":"+history.hash);
         }
@@ -148,7 +163,13 @@ export function control(db, action, args = []) {
           "activation_blocked");
         // Check the final pending authors under the same write lock as activation.
         // Recovery of a previously activated pool does not repeat the migration.
-        if (setting(db, "activated") !== "1") {
+        if (setting(db, "activated") === "1") {
+          requireLiveHead(db, action, args);
+        } else {
+          // A promoted writer can be backed up during the initial PR import.
+          if (db.prepare("SELECT 1 FROM hz_audit WHERE action='backup_paused' LIMIT 1").get())
+            requireLiveHead(db, action, args.slice(3));
+          else requireThat(args.length === 3, "identity_continuity_required");
           const [file, sha256, pr] = args;
           requireThat(setting(db, "promoted") && setting(db, "approved_roster") &&
             pr === setting(db, "pr") && freshRoster(db), "identity_continuity_required");

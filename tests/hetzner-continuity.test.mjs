@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { acceptSubmission, CONSENT_V1, gitBlobId, MANIFEST_HEADER, NAMESPACE, parseKeys } from "../lib/submitcore.ts";
-import { account, digest, importKeys, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
+import { account, audit, digest, importKeys, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
 import { checkContinuity } from "../tools/hetzner/continuity.mjs";
 import { syncHistory } from "../tools/hetzner/history.mjs";
 
@@ -142,9 +142,9 @@ async function activation(t, author) {
     path:"proofs/b.lean", content, sha256:digest(content), gitBlob:await gitBlobId(Buffer.from(content)) }]);
   writeFileSync(file, data);
   await ingest(db, "pr", file, digest(data));
-  function activate(rows, pr = digest(data)) {
+  function activate(rows, pr = digest(data), witness = []) {
     writeFileSync(file, encode(rows));
-    control(db, "activate", [file, digest(encode(rows)), pr]);
+    control(db, "activate", [file, digest(encode(rows)), pr, ...witness]);
   }
   return { db, key, activate, submit };
 }
@@ -166,8 +166,21 @@ test("first activation requires the final export and current key evidence, recov
   assert.equal(record.sha256, digest(encode([{ ...alice, handle:"alice" }])));
   control(db, "pause");
   set(db, "keys_at", 0);
-  control(db, "activate");
+  const tip = db.prepare("SELECT seq,entry_hash FROM sub_receipts ORDER BY seq DESC LIMIT 1").get();
+  control(db, "activate", [String(tip.seq), tip.entry_hash]);
   assert.equal(setting(db, "pool"), "live");
+});
+
+test("restoring before first activation requires both the live tip and full continuity evidence", async t => {
+  const { db, activate } = await activation(t, alice);
+  audit(db, "backup_paused", {}); // Older recovery archives already have this record.
+  const tip = db.prepare("SELECT seq,entry_hash FROM sub_receipts ORDER BY seq DESC LIMIT 1").get();
+  const witness = [String(tip.seq), tip.entry_hash];
+  assert.throws(() => activate([alice]), /live_head_mismatch/);
+  assert.throws(() => activate([alice], digest("older export"), witness), /identity_continuity_required/);
+  assert.equal(setting(db, "activated"), undefined);
+  activate([alice], undefined, witness);
+  assert.equal(setting(db,"pool"), "live");
 });
 
 test("post-handoff PR-only authors cannot be omitted or authorized by a PR and a public key", async t => {

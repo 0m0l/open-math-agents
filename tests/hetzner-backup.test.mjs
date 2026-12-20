@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,7 +8,7 @@ import { test } from "node:test";
 import { CONSENT_V1, gitBlobId, MANIFEST_HEADER } from "../lib/submitcore.ts";
 import { control } from "../tools/hetzner/admin.mjs";
 import { createBackup, restoreBackup } from "../tools/hetzner/backup.mjs";
-import { pool, register } from "../tools/hetzner/pool.mjs";
+import { authenticate, pool, register } from "../tools/hetzner/pool.mjs";
 import { handler } from "../tools/hetzner/service.mjs";
 import { digest, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
 
@@ -26,9 +27,9 @@ async function setup(t) {
       publicKey: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
       image: "sha256:" + digest("test") });
   }
-  control(db, "intake", ["0", migration.hash]);
+  control(db, "intake", ["0", migration.hash, "0", migration.hash]);
   set(db, "activated", "1"); // Existing deployment, resuming after a pause.
-  control(db, "activate");
+  control(db, "activate", ["0", migration.hash]);
   const { token } = manageKeys(db, { action: "create", handle: "sam", userId: 7 });
   const path = "proofs/a.lean", text = "theorem π := True\n";
   const manifest = [MANIFEST_HEADER, "handle sam", "agent agent", "model model",
@@ -65,13 +66,63 @@ test("online WAL backup captures only committed rows and restores paused under a
     assert.equal((await handler(loaded)(new Request("https://site.test/healthz"))).status, 503);
     assert.equal(loaded.db.prepare("SELECT state FROM sub_queue").get().state, "queued");
     assert.throws(() => control(loaded.db, "activate"), /activation_blocked/);
-    control(loaded.db, "intake", ["0", migration.hash]);
-    control(loaded.db, "activate");
+    const checkpoint = ["0", migration.hash], witness = [String(seq), hash];
+    for (const bad of [[], checkpoint, [String(seq+1), hash], [String(seq), digest("fork")], ["01", hash]]) {
+      assert.throws(() => control(loaded.db, "intake", [...checkpoint, ...bad]), /live_head_mismatch/);
+      assert.equal(setting(loaded.db, "intake"), "paused");
+    }
+    assert.throws(() => control(loaded.db, "intake", [...witness, ...witness]), /handoff_incomplete/);
+    control(loaded.db, "intake", [...checkpoint, ...witness]);
+    for (const bad of [[], checkpoint, [String(seq+1), hash], [String(seq), digest("fork")]]) {
+      assert.throws(() => control(loaded.db, "activate", bad), /live_head_mismatch/);
+      assert.equal(setting(loaded.db, "pool"), "paused");
+    }
+    control(loaded.db, "activate", witness);
     assert.throws(() => pool(loaded.db, "Bearer " + auth, "renew", lease), /stale_claim/);
     const fresh = pool(loaded.db, "Bearer " + auth, "claim", {}).job;
     assert.equal(fresh.seq, lease.seq);
     assert.notEqual(fresh.lease, lease.lease);
   } finally { loaded.db.close(); }
+});
+
+test("the final archive preserves revocations even when the receipt log is unchanged", async t => {
+  const { db, dir, file, output, create, restore, auth } = await setup(t);
+  const old = await create();
+  control(db, "pause");
+  control(db, "stop-intake");
+  const account = { handle: "sam", userId: 7 };
+  const keys = db => manageKeys(db, { ...account, action: "list" }).keys;
+  manageKeys(db, { ...account, action: "revoke", id: keys(db)[0].id });
+  control(db, "revoke", ["one"]);
+
+  const archive = join(dir, "final.gz");
+  const final = await createBackup(file, archive);
+  assert.equal(final.seq, old.seq);
+  assert.equal(final.hash, old.hash);
+  await assert.rejects(restore(final.sha256), /archive_mismatch/);
+  await restoreBackup(archive, output, final.sha256, final.seq, final.hash);
+  const copy = await open(output);
+  try {
+    assert.equal(keys(copy.db).length, 0);
+    assert.throws(() => authenticate(copy.db, "Bearer " + auth), /unauthorized/);
+  } finally { copy.db.close(); }
+});
+
+test("CLI cannot reopen a promoted copy using an older prefix or a prior verification", async t => {
+  const { create, restore, output, migration, seq, hash } = await setup(t);
+  await restore((await create()).sha256);
+  const old = ["0", migration.hash], tip = [String(seq), hash];
+  const run = (...args) => spawnSync(process.execPath, ["--experimental-strip-types", "tools/hetzner/admin.mjs",
+    output, ...args], { encoding:"utf8" });
+  assert.equal(run("verify", ...old).status, 0); // A historical prefix verifies but cannot authorize serving.
+  assert.match(run("intake", ...old).stderr, /live_head_mismatch/);
+  assert.equal(run("intake", ...old, ...tip).status, 0);
+  assert.match(run("activate").stderr, /live_head_mismatch/);
+  assert.match(run("activate", String(seq+1), digest("later")).stderr, /live_head_mismatch/);
+  assert.equal(run("stop-intake").status, 0);
+  assert.match(run("intake", ...old, ...old).stderr, /live_head_mismatch/);
+  assert.equal(run("intake", ...old, ...tip).status, 0);
+  assert.equal(run("activate", ...tip).status, 0);
 });
 
 test("restore releases held bytes from hourly quotas and preserves committed bytes", async t => {
