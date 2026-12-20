@@ -52,6 +52,20 @@ class Ledger(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_POST(self):
+        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.batches.append([entry["pr"] for entry in request["entries"]])
+        status, body, missing = self.server.reply
+        if body is None:
+            body = json.dumps({"ok": True, "accepted": len(request["entries"]), "rejected": 0}).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body) + missing))
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # curl can decline the oversized fixture before reading it
+
 
 GH_STUB = r'''#!/usr/bin/env python3
 import json, os, re, sys
@@ -381,6 +395,112 @@ class Backfill(unittest.TestCase):
             self.assertEqual(change[:2], (path, "added"))
         self.assertEqual(module.read_change(store, later[0], first[1]), "receipt_mismatch")
 
+    def test_ledger_post_checkpoints_only_after_a_complete_acknowledgment(self):
+        ledger = self.root / "ledger.jsonl"
+        ledger.write_text("".join(json.dumps({
+            "pr": n, "path": f"proofs/P{n}.lean", "handle": "prover", "merged_at": "2026-11-30T10:00:00Z",
+        }) + "\n" for n in range(1, 1002)))
+        sent = self.root / "ledger.sent"
+        env = {**self.env, "LEDGER_FILE": str(ledger), "ACTIONS_ID_TOKEN_REQUEST_URL": ""}
+        self.server.batches = []
+        cases = [
+            ("interrupted transfer", 200, b'{"ok":true}', 1, False),
+            ("server error", 503, b'{"ok":true}', 0, False),
+            ("redirect", 302, b'{"ok":true}', 0, False),
+            ("nested field", 200, b'{"detail":{"ok":true}}', 0, False),
+            ("multiple objects", 200, b'{} {"ok":true}', 0, False),
+            ("contradictory status", 200, b'{"ok":true,"error":"ledger_unavailable","accepted":1000,"rejected":0}', 0, False),
+            ("missing counts", 200, b'{"ok":true}', 0, False),
+            ("fractional counts", 200, b'{"ok":true,"accepted":999.5,"rejected":0.5}', 0, False),
+            ("oversized reply", 200, json.dumps({
+                "ok": True, "accepted": 1000, "rejected": 0, "padding": "x" * 65536,
+            }).encode(), 0, False),
+            ("partial acceptance", 200, b'{"ok":true,"accepted":999,"rejected":1,"changed":998,"total":1100}', 0, True),
+            ("complete success", 200, b'{\n  "ok" : true, "accepted":1000, "rejected":0\n}', 0, True),
+        ]
+        for name, status, body, missing, acknowledged in cases:
+            with self.subTest(name=name):
+                sent.unlink(missing_ok=True)
+                self.server.reply = status, body, missing
+                before = len(self.server.batches)
+                run = subprocess.run(["bash", TOOLS / "ledger_post.sh", "once"], env=env, cwd=self.root,
+                                     capture_output=True, check=True, timeout=10)
+                self.assertEqual(self.server.batches[before:], [list(range(1, 1001))])
+                if name == "partial acceptance":
+                    self.assertIn(b"accepted=999 rejected=1", run.stdout)
+                self.assertEqual(sent.read_text().strip() if sent.exists() else None,
+                                 "1000" if acknowledged else None)
+        # After acknowledgment the same 200-row overlap is sent on both attempts.
+        # An interrupted reply must preserve the existing cursor before a retry.
+        before = len(self.server.batches)
+        for missing, cursor in ((1, "1000"), (0, "1001")):
+            self.server.reply = 200, b'{"ok":true,"accepted":201,"rejected":0}', missing
+            subprocess.run(["bash", TOOLS / "ledger_post.sh", "once"], env=env, cwd=self.root,
+                           capture_output=True, check=True, timeout=10)
+            self.assertEqual(sent.read_text().strip(), cursor)
+        self.assertEqual(self.server.batches[before:], [list(range(801, 1002))] * 2)
+        # With no new lines the existing resend interval still avoids a POST.
+        before = len(self.server.batches)
+        subprocess.run(["bash", TOOLS / "ledger_post.sh", "once"], env=env, cwd=self.root,
+                       capture_output=True, check=True, timeout=10)
+        self.assertEqual(len(self.server.batches), before)
+
+    def test_overlapping_ledger_uploads_send_their_own_pages(self):
+        ledger = self.root / "ledger.jsonl"
+        with ledger.open("w") as out:
+            for n in range(1, 101):
+                out.write(json.dumps({"pr": n}) + "\n")
+        env = {**self.env, "LEDGER_FILE": str(ledger), "UPLOAD_SYNC": str(self.root)}
+        # Pause the small upload after it samples the line count and the large
+        # upload after it writes its request, just before curl reads the bytes.
+        for name, lane in (("date", "small"), ("curl", "large")):
+            wrapper = self.root / "bin" / name
+            env[f"REAL_{name.upper()}"] = shutil.which(name)
+            wrapper.write_text(f'''#!/bin/sh
+if [ "$UPLOAD_LANE" = "{lane}" ]; then
+  touch "$UPLOAD_SYNC/{lane}.ready"
+  until [ -f "$UPLOAD_SYNC/{lane}.go" ]; do sleep 0.01; done
+fi
+exec "$REAL_{name.upper()}" "$@"
+''')
+            wrapper.chmod(0o755)
+        self.server.batches = []
+        self.server.reply = 200, None, 0  # acknowledge the actual posted count
+        cmd = ["bash", TOOLS / "ledger_post.sh", "once"]
+        workers = []
+        def pause_at(lane):
+            process = subprocess.Popen(cmd, cwd=self.root, env={**env, "UPLOAD_LANE": lane},
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            workers.append(process)
+            marker = self.root / f"{lane}.ready"
+            for _ in range(500):
+                if marker.exists():
+                    return process
+                if process.poll() is not None:
+                    self.fail(f"{lane} upload exited before its barrier: {process.communicate()}")
+                threading.Event().wait(0.01)
+            self.fail(f"{lane} upload did not reach its barrier")
+
+        try:
+            small = pause_at("small")
+            with ledger.open("a") as out:
+                for n in range(101, 1001):
+                    out.write(json.dumps({"pr": n}) + "\n")
+            large = pause_at("large")
+            for lane, process in (("small", small), ("large", large)):
+                (self.root / f"{lane}.go").touch()
+                stdout, stderr = process.communicate(timeout=10)
+                self.assertEqual(process.returncode, 0, (stdout, stderr))
+        finally:
+            for lane in ("small", "large"):
+                (self.root / f"{lane}.go").touch()
+            for process in workers:
+                if process.poll() is None:
+                    process.communicate(timeout=10)
+        self.assertEqual(self.server.batches, [list(range(1, 101)), list(range(1, 1001))])
+        self.assertEqual((self.root / "ledger.sent").read_text().strip(), "1000")
+        self.assertEqual(list(self.root.glob("ledger-upload.*")), [])
+
     def test_real_credit_script_sends_the_merged_source(self):
         # The real credit.sh: no GitHub call, the source read from base/ at the merge, the ledger line written.
         for name in ("credit.sh", "ledger_entry.py", "prooflen.py"):
@@ -418,10 +538,9 @@ class Backfill(unittest.TestCase):
     NEW_ID = "2026-12-11-parents-registered"
     TWELVE = (78509, 79324, 95896, 101075, 104440, 108265, 111484, 120066, 120087, 120156, 120167, 120173)
 
-    def test_control_file_on_main_is_the_twelve_parents_registered(self):
-        # The control file this repository ships: the new id, the 12 receipts given up on step_not_registered_yet
-        # whose parents are now registered, and not 99617 (its chain starts at a 5th reduction of its target, which the
-        # site refuses for good: too_many_reductions).
+    def test_control_file_on_main_records_mo_432360(self):
+        # The same control ID keeps the status of 226396. Only the two missing
+        # parent reductions are appended. All three use the normal ledger check.
         import importlib.util
         spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
         module = importlib.util.module_from_spec(spec)
@@ -431,9 +550,12 @@ class Backfill(unittest.TestCase):
         (work / "base/.github").mkdir(parents=True)
         shutil.copy(root / ".github/merger-credit-backfill", work / "base/.github/merger-credit-backfill")
         ident, receipts = module.load_control(work)
-        self.assertEqual(ident, self.NEW_ID)
-        self.assertEqual(tuple(sorted(receipts)), self.TWELVE)
-        self.assertNotIn(99617, receipts)
+        self.assertEqual(ident, "2026-12-15-mo-432360")
+        self.assertEqual(receipts, {
+            226396: ("3fe16c70e8d786008bfa1ae3379f80d585ebf3c2", "1ee3e1d6531bcd6d950e88b493a5e80e61831ae2"),
+            242636: ("55936f340fbd234ad532cb14e4aa9469df947ab7", "79cf681f9cd090c3654443a5aa9c286700bb6919"),
+            242637: ("c5e1bf78036b000b8b8a6a98400dfbb3cc33ccb0", "a3a6ace09013deecce8131d6c9aa89405f86d3ba"),
+        })
         self.assertEqual(module.NO_LEDGER_CHECK, frozenset({self.NEW_ID}))
 
     def test_old_id_still_trusts_a_ledger_entry_before_its_first_attempt(self):

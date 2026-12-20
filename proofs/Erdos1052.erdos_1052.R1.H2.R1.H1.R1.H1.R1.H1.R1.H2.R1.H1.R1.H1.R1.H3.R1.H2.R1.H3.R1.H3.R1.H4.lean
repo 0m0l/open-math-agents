@@ -1,6 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1_H3_R1
 
-/-! Proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H3.R1.H2.R1.H3.R1.H3 (5, 7, 11 peeled, 17 not in R, 3-weight 2).
+/-! Adapted from the merged main proof by @PastaPastaPasta, Apache-2.0.
+Source: proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H3.R1.H2.R1.H3.R1.H3.lean.
+Specializes the search certificate to branch H4.
+Proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H3.R1.H2.R1.H3.R1.H3 (5, 7, 11 peeled, 17 not in R, 3-weight 2).
 Uses an accelerated dyadic search with exact Mersenne tail bounds up to 2^89 - 1,
 gap teleportation, ordered-parent modular/trial-division bounds, and sharp child bounds,
 building on the framework of @aroth01, @Raimo33, and @Saevarl. -/
@@ -52,7 +55,7 @@ def memB (v : ℕ) : List ℕ → Bool
   | [] => false
   | x :: t => or (Nat.beq v x) (memB v t)
 
-def isBad (v : ℕ) : Bool := or (Nat.beq v 17) (or (Nat.beq v 47) (or (Nat.beq v 103) (Nat.beq v 257)))
+def isBad (v : ℕ) : Bool := or (Nat.beq v 17) (or (Nat.beq v 47) (or (Nat.beq v 103) (or (Nat.beq v 257) (or (Nat.beq v 73) (or (Nat.beq v 887) (Nat.beq v 1523))))))
 def isMust (v : ℕ) : Bool := or (Nat.beq v 61) (Nat.beq v 43)
 def mustKill (N Pi : ℕ) : Bool := or (and (Nat.blt 61 N) (not (Nat.beq (Nat.mod Pi 61) 0))) (and (Nat.blt 43 N) (not (Nat.beq (Nat.mod Pi 43) 0)))
 
@@ -2904,239 +2907,22 @@ theorem inv_root {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X : List ℕ} {N fu :
 
 def x0 : List ℕ := [5, 7, 11, 23, 137, 547]
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 899 512 2 [] [(61, 32), (71, 64), (43, 32), (37, 32), (13, 8)] 69913627892310343680 35011721843704070465 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
-private theorem d1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3819 2048 2 [] [(1031, 1024), (73, 64), (61, 32), (13, 8)] 74155054651110504529920 37113904522854921907145 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1672 1024 2 [] [(1117, 1024), (73, 64), (61, 32)] 80334642538703046574080 40209729730386952250515 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12605 8192 2 [] [(8191, 4096), (7591, 4096), (6143, 4096), (1951, 1024), (2063, 2048)] 110623633332728381052759704091890810880 55341498045624665114406233988909293305 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 261153 131072 3 [] [(131071, 65536), (8191, 4096), (9343, 8192), (6143, 4096), (1663, 1024), (2063, 2048), (61, 32)] 15212758943671999329938171734801114611056640 7609915966645072038449580238512477279260095 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3667028 2097152 3 [] [(2096893, 1048576), (524287, 262144), (264127, 262144), (131071, 65536), (1663, 1024), (1951, 1024), (73, 64)] 314949910241029514958644596335413622051494048942003198393057280 157547003092834809610706952189967888578603273942103811532778355 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 135194 131072 3 [] [(131071, 65536), (8191, 4096), (4127, 4096), (1663, 1024), (1951, 1024), (73, 64)] 1034507767422044403634940063836494888960 517494224470447323553650571822199497745 → False := by
-  refine chunk_sound C [(157547003092834809610706952189967888578603273942103811532778355, 3667028, 314949910241029514958644596335413622051494048942003198393057280, 2097152, 3, [], [(2096893, 1048576), (524287, 262144), (264127, 262144), (131071, 65536), (1663, 1024), (1951, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d5 C
-
-set_option maxHeartbeats 0 in
-private theorem d7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 133099 131072 3 [] [(8191, 4096), (4127, 4096), (1663, 1024), (1951, 1024), (73, 64)] 7892667903305392483787079344455680 3948197728486448745745821515226095 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 65663 65536 3 [] [(15607, 8192), (8191, 4096), (6143, 4096), (1663, 1024), (73, 64), (43, 32)] 183350713502944098064295790747184005120 91720068652668238004927184039812236985 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 313449 262144 3 [] [(131071, 65536), (25111, 16384), (24571, 16384), (8191, 4096), (1663, 1024), (1951, 1024)] 950095111608267100818736921163313011733162885120 475267802527095915866696610966296031552581892605 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 156725 131072 3 [] [(131071, 65536), (25111, 16384), (24571, 16384), (8191, 4096), (1663, 1024), (1951, 1024)] 950095111608267100818736921163313011733162885120 475267802527095915866696610966296031552581892605 → False := by
-  refine chunk_sound C [(475267802527095915866696610966296031552581892605, 313449, 950095111608267100818736921163313011733162885120, 262144, 3, [], [(131071, 65536), (25111, 16384), (24571, 16384), (8191, 4096), (1663, 1024), (1951, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d9 C
-
-set_option maxHeartbeats 0 in
-private theorem d11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 42817 32768 3 [] [(24571, 16384), (8191, 4096), (1663, 1024), (1951, 1024), (73, 64), (43, 32)] 288652853164681085189382122644785070080 144400192661287324663232257259064937205 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 21409 16384 2 [] [(8191, 4096), (6143, 4096), (1663, 1024), (1951, 1024), (73, 64), (43, 32)] 11747226646780119045636583210352640 5876854530189545588833676173499855 → False := by
-  refine chunk_sound C [(475267802527095915866696610966296031552581892605, 156725, 950095111608267100818736921163313011733162885120, 131072, 3, [], [(131071, 65536), (25111, 16384), (24571, 16384), (8191, 4096), (1663, 1024), (1951, 1024)]), (144400192661287324663232257259064937205, 42817, 288652853164681085189382122644785070080, 32768, 3, [], [(24571, 16384), (8191, 4096), (1663, 1024), (1951, 1024), (73, 64), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d10 C
-  · exact d11 C
-
-set_option maxHeartbeats 0 in
-private theorem d13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 10705 8192 2 [] [(8191, 4096), (6143, 4096), (1663, 1024), (1951, 1024), (73, 64), (43, 32)] 11747226646780119045636583210352640 5876854530189545588833676173499855 → False := by
-  refine chunk_sound C [(91720068652668238004927184039812236985, 65663, 183350713502944098064295790747184005120, 65536, 3, [], [(15607, 8192), (8191, 4096), (6143, 4096), (1663, 1024), (73, 64), (43, 32)]), (5876854530189545588833676173499855, 21409, 11747226646780119045636583210352640, 16384, 2, [], [(8191, 4096), (6143, 4096), (1663, 1024), (1951, 1024), (73, 64), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d8 C
-  · exact d12 C
-
-set_option maxHeartbeats 0 in
-private theorem d14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 2726232 2097152 3 [] [(1606783, 1048576), (524287, 262144), (249727, 131072), (262111, 131072), (131071, 65536), (1663, 1024)] 1089128348522555168130659026657928553148566551199864863246600110080 544813374639304210663038118183150244277728290740460085499973168195 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1010951 524288 3 [] [(524287, 262144), (249727, 131072), (262111, 131072), (131071, 65536), (12553, 8192), (1663, 1024)] 677831213481435692744425527424923669359768675316573268869120 339070910408751032754913462603942314723100935683574001903165 → False := by
-  refine chunk_sound C [(544813374639304210663038118183150244277728290740460085499973168195, 2726232, 1089128348522555168130659026657928553148566551199864863246600110080, 2097152, 3, [], [(1606783, 1048576), (524287, 262144), (249727, 131072), (262111, 131072), (131071, 65536), (1663, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d14 C
-
-set_option maxHeartbeats 0 in
-private theorem d16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 218033 131072 3 [] [(131071, 65536), (12553, 8192), (8191, 4096), (1663, 1024), (1951, 1024)] 19751382653995692028250244624634271854755840 9880312838285322512812081419307901440011235 → False := by
-  refine chunk_sound C [(339070910408751032754913462603942314723100935683574001903165, 1010951, 677831213481435692744425527424923669359768675316573268869120, 524288, 3, [], [(524287, 262144), (249727, 131072), (262111, 131072), (131071, 65536), (12553, 8192), (1663, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d15 C
-
-set_option maxHeartbeats 0 in
-private theorem d17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 10705 8192 2 [] [(8191, 4096), (6277, 4096), (1663, 1024), (1951, 1024)] 12003432436276951069092849836359680 6005048980302747462332571274793845 → False := by
-  refine chunk_sound C [(9880312838285322512812081419307901440011235, 218033, 19751382653995692028250244624634271854755840, 131072, 3, [], [(131071, 65536), (12553, 8192), (8191, 4096), (1663, 1024), (1951, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d16 C
-
-set_option maxHeartbeats 0 in
-private theorem d18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 10705 8192 2 [] [(8191, 4096), (9343, 8192), (1663, 1024), (1951, 1024), (43, 32)] 17865573858644764381905636965744640 8938214532892873911195350234251855 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 32372443 16777216 4 [] [(1048573, 524288), (249727, 131072), (131071, 65536), (16381, 8192), (5503, 4096), (1663, 1024), (73, 64)] 3102241873877814199191190508484167734238500980755576452546560 1551830278782690339575026297972422240306167227313566170713785 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 984778 524288 3 [] [(524287, 262144), (249727, 131072), (131071, 65536), (16381, 8192), (5503, 4096), (1663, 1024), (73, 64)] 2958534041353127389379472033909068634391565097699901440 1479944914452966402506097618356015499451318341511336045 → False := by
-  refine chunk_sound C [(1551830278782690339575026297972422240306167227313566170713785, 32372443, 3102241873877814199191190508484167734238500980755576452546560, 16777216, 4, [], [(1048573, 524288), (249727, 131072), (131071, 65536), (16381, 8192), (5503, 4096), (1663, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d19 C
-
-set_option maxHeartbeats 0 in
-private theorem d21 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 144359 131072 3 [] [(131071, 65536), (16381, 8192), (5503, 4096), (1663, 1024), (1951, 1024), (73, 64)] 22596408327877241893796784167692612361256960 11303448538757048226811078784506429173492205 → False := by
-  refine chunk_sound C [(1479944914452966402506097618356015499451318341511336045, 984778, 2958534041353127389379472033909068634391565097699901440, 524288, 3, [], [(524287, 262144), (249727, 131072), (131071, 65536), (16381, 8192), (5503, 4096), (1663, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d20 C
-
-set_option maxHeartbeats 0 in
-private theorem d22 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 526989 524288 3 [] [(499423, 262144), (131071, 65536), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)] 10751997569273192963990877587918110328534870261760 5378467151979422370777320879225542406666415478105 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d23 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 33545231 16777216 4 [] [(4194271, 2097152), (3405823, 2097152), (2096893, 1048576), (524287, 262144), (15607, 8192), (5503, 4096), (73, 64)] 354480077327596904468248263800461592483836428010253443626067895479770808320 177321086491512514377228842858406167614097533971784464961922131028388785035 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d24 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 2051337 1048576 3 [] [(1048447, 524288), (524287, 262144), (131071, 65536), (15607, 8192), (5503, 4096), (1663, 1024), (73, 64)] 11834136165412509557517888135636274537566260390799605760 5919779795648485978681957358591519655204148307960467015 → False := by
-  refine chunk_sound C [(177321086491512514377228842858406167614097533971784464961922131028388785035, 33545231, 354480077327596904468248263800461592483836428010253443626067895479770808320, 16777216, 4, [], [(4194271, 2097152), (3405823, 2097152), (2096893, 1048576), (524287, 262144), (15607, 8192), (5503, 4096), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d23 C
-
-set_option maxHeartbeats 0 in
-private theorem d25 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 512835 262144 3 [] [(131071, 65536), (15607, 8192), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)] 21528796311897692069245526021813349635850240 10769362147877495371213021585360590935272135 → False := by
-  refine chunk_sound C [(5919779795648485978681957358591519655204148307960467015, 2051337, 11834136165412509557517888135636274537566260390799605760, 1048576, 3, [], [(1048447, 524288), (524287, 262144), (131071, 65536), (15607, 8192), (5503, 4096), (1663, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d24 C
-
-set_option maxHeartbeats 0 in
-private theorem d26 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 173469 131072 3 [] [(15607, 8192), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)] 164251680846387421182598312544352337920 82164339540230068979507454626580944185 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d27 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 86735 65536 3 [] [(15607, 8192), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)] 164251680846387421182598312544352337920 82164339540230068979507454626580944185 → False := by
-  refine chunk_sound C [(5378467151979422370777320879225542406666415478105, 526989, 10751997569273192963990877587918110328534870261760, 524288, 3, [], [(499423, 262144), (131071, 65536), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)]), (10769362147877495371213021585360590935272135, 512835, 21528796311897692069245526021813349635850240, 262144, 3, [], [(131071, 65536), (15607, 8192), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)]), (82164339540230068979507454626580944185, 173469, 164251680846387421182598312544352337920, 131072, 3, [], [(15607, 8192), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d22 C
-  · exact d25 C
-  · exact d26 C
-
-set_option maxHeartbeats 0 in
-private theorem d28 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 13227 8192 2 [] [(8191, 4096), (5503, 4096), (1663, 1024), (1951, 1024), (73, 64)] 10523557204407189978382772459274240 5264582529648879924361341361349455 → False := by
-  refine chunk_sound C [(11303448538757048226811078784506429173492205, 144359, 22596408327877241893796784167692612361256960, 131072, 3, [], [(131071, 65536), (16381, 8192), (5503, 4096), (1663, 1024), (1951, 1024), (73, 64)]), (82164339540230068979507454626580944185, 86735, 164251680846387421182598312544352337920, 65536, 3, [], [(15607, 8192), (8191, 4096), (5503, 4096), (1663, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d21 C
-  · exact d27 C
-
-set_option maxHeartbeats 0 in
-private theorem d29 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 5353 4096 2 [] [(1663, 1024), (1951, 1024), (73, 64), (43, 32)] 233396423792444051218759680 116795873622853143784400335 → False := by
-  refine chunk_sound C [(5876854530189545588833676173499855, 10705, 11747226646780119045636583210352640, 8192, 2, [], [(8191, 4096), (6143, 4096), (1663, 1024), (1951, 1024), (73, 64), (43, 32)]), (6005048980302747462332571274793845, 10705, 12003432436276951069092849836359680, 8192, 2, [], [(8191, 4096), (6277, 4096), (1663, 1024), (1951, 1024)]), (8938214532892873911195350234251855, 10705, 17865573858644764381905636965744640, 8192, 2, [], [(8191, 4096), (9343, 8192), (1663, 1024), (1951, 1024), (43, 32)]), (5264582529648879924361341361349455, 13227, 10523557204407189978382772459274240, 8192, 2, [], [(8191, 4096), (5503, 4096), (1663, 1024), (1951, 1024), (73, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d13 C
-  · exact d17 C
-  · exact d18 C
-  · exact d28 C
-
-set_option maxHeartbeats 0 in
-private theorem d30 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1339 1024 2 [] [(73, 64), (61, 32), (43, 32), (13, 8)] 71855673111541186560 35997967529442213295 → False := by
-  refine chunk_sound C [(55341498045624665114406233988909293305, 12605, 110623633332728381052759704091890810880, 8192, 2, [], [(8191, 4096), (7591, 4096), (6143, 4096), (1951, 1024), (2063, 2048)]), (7609915966645072038449580238512477279260095, 261153, 15212758943671999329938171734801114611056640, 131072, 3, [], [(131071, 65536), (8191, 4096), (9343, 8192), (6143, 4096), (1663, 1024), (2063, 2048), (61, 32)]), (517494224470447323553650571822199497745, 135194, 1034507767422044403634940063836494888960, 131072, 3, [], [(131071, 65536), (8191, 4096), (4127, 4096), (1663, 1024), (1951, 1024), (73, 64)]), (3948197728486448745745821515226095, 133099, 7892667903305392483787079344455680, 131072, 3, [], [(8191, 4096), (4127, 4096), (1663, 1024), (1951, 1024), (73, 64)]), (116795873622853143784400335, 5353, 233396423792444051218759680, 4096, 2, [], [(1663, 1024), (1951, 1024), (73, 64), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d3 C
-  · exact d4 C
-  · exact d6 C
-  · exact d7 C
-  · exact d29 C
-
-set_option maxHeartbeats 0 in
-private theorem d31 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 670 512 2 [] [(73, 64), (61, 32), (43, 32), (13, 8)] 71855673111541186560 35997967529442213295 → False := by
-  refine chunk_sound C [(37113904522854921907145, 3819, 74155054651110504529920, 2048, 2, [], [(1031, 1024), (73, 64), (61, 32), (13, 8)]), (40209729730386952250515, 1672, 80334642538703046574080, 1024, 2, [], [(1117, 1024), (73, 64), (61, 32)]), (35997967529442213295, 1339, 71855673111541186560, 1024, 2, [], [(73, 64), (61, 32), (43, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d1 C
-  · exact d2 C
-  · exact d30 C
-
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d32 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 184269 131072 3 [] [(131071, 65536), (15607, 8192), (8191, 4096), (761, 512), (191, 128), (43, 32), (37, 32), (13, 8)] 594870526144637190812445879295379263979520 297575453627587475853263766967509295272535 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d33 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 96117 65536 3 [] [(15391, 8192), (8191, 4096), (1951, 1024), (761, 512), (191, 128), (43, 32)] 4475693352423225356387538203144355840 2238916511876466697874885643034783105 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d34 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1388 1024 2 [] [(761, 512), (191, 128), (61, 32), (43, 32), (37, 32), (13, 8)] 18184254960278351149793280 9102839088400524703691455 → False := by
   refine chunk_sound C [(297575453627587475853263766967509295272535, 184269, 594870526144637190812445879295379263979520, 131072, 3, [], [(131071, 65536), (15607, 8192), (8191, 4096), (761, 512), (191, 128), (43, 32), (37, 32), (13, 8)]), (2238916511876466697874885643034783105, 96117, 4475693352423225356387538203144355840, 65536, 3, [], [(15391, 8192), (8191, 4096), (1951, 1024), (761, 512), (191, 128), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3145,69 +2931,30 @@ private theorem d34 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 13
   · exact d32 C
   · exact d33 C
 
-set_option maxHeartbeats 0 in
-private theorem d35 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 947061 524288 3 [] [(524287, 262144), (131071, 65536), (56767, 32768), (16381, 8192), (5503, 4096), (1951, 1024), (127, 64), (191, 128), (13, 8)] 119193356001719750878259260796321418927907842699684741120 59624066527976680320655037547569988668158112274795395245 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d36 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 226609 131072 3 [] [(56767, 32768), (15607, 8192), (8191, 4096), (5503, 4096), (127, 64), (191, 128), (13, 8)] 1652542124594993036430644559924384328298004480 826656168366151953139583868879191224921298695 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d37 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 11048 8192 2 [] [(8191, 4096), (5503, 4096), (1951, 1024), (887, 512), (127, 64), (191, 128), (13, 8)] 1865098138381089670014915980474449920 933059925205657252930268963630664655 → False := by
-  refine chunk_sound C [(59624066527976680320655037547569988668158112274795395245, 947061, 119193356001719750878259260796321418927907842699684741120, 524288, 3, [], [(524287, 262144), (131071, 65536), (56767, 32768), (16381, 8192), (5503, 4096), (1951, 1024), (127, 64), (191, 128), (13, 8)]), (826656168366151953139583868879191224921298695, 226609, 1652542124594993036430644559924384328298004480, 131072, 3, [], [(56767, 32768), (15607, 8192), (8191, 4096), (5503, 4096), (127, 64), (191, 128), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d35 C
-  · exact d36 C
-
-set_option maxHeartbeats 0 in
-private theorem d38 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 84280 65536 3 [] [(1117, 1024), (887, 512), (127, 64), (191, 128), (61, 32)] 23691650100373992871255080960 11851382140823105736397787245 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d39 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1103 1024 2 [] [(887, 512), (127, 64), (191, 128), (61, 32), (43, 32), (13, 8)] 21191100268670834410782720 10610010869134382933211985 → False := by
-  refine chunk_sound C [(933059925205657252930268963630664655, 11048, 1865098138381089670014915980474449920, 8192, 2, [], [(8191, 4096), (5503, 4096), (1951, 1024), (887, 512), (127, 64), (191, 128), (13, 8)]), (11851382140823105736397787245, 84280, 23691650100373992871255080960, 65536, 3, [], [(1117, 1024), (887, 512), (127, 64), (191, 128), (61, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d37 C
-  · exact d38 C
-
-set_option maxHeartbeats 0 in
-private theorem d40 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3929 2048 2 [] [(3181, 2048), (1663, 1024), (1523, 1024), (191, 128), (61, 32)] 192565732015839814057561298042880 96371369499626347262138246939695 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d41 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1965 1024 2 [] [(1663, 1024), (1951, 1024), (127, 64), (191, 128), (43, 32), (37, 32)] 77512844744906824361516728320 38809828855747242586002725015 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d42 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 983 512 2 [] [(127, 64), (191, 128), (61, 32), (43, 32), (37, 32), (13, 8)] 23863851653908597309440 11961680799475065313655 → False := by
-  refine chunk_sound C [(96371369499626347262138246939695, 3929, 192565732015839814057561298042880, 2048, 2, [], [(3181, 2048), (1663, 1024), (1523, 1024), (191, 128), (61, 32)]), (38809828855747242586002725015, 1965, 77512844744906824361516728320, 1024, 2, [], [(1663, 1024), (1951, 1024), (127, 64), (191, 128), (43, 32), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
+  refine chunk_sound C [(38809828855747242586002725015, 1965, 77512844744906824361516728320, 1024, 2, [], [(1663, 1024), (1951, 1024), (127, 64), (191, 128), (43, 32), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d40 C
+  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · exact d41 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d43 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 33531 32768 3 [] [(12241, 8192), (16381, 8192), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)] 702573310384185068150908443336491201124882186240 351457761579788257745373042350296642868224997965 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d44 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 98836 65536 3 [] [(75181, 65536), (24481, 16384), (8191, 4096), (311, 256), (61, 32), (43, 32)] 2967433029261554249903444921434378771875362150388659650560 1484409958901468003401715645723259086913930148250723495515 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d45 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 11121 8192 2 [] [(8191, 4096), (6121, 4096), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)] 3503259842715035316608631694676679720960 1752733270092976283603270533292051177665 → False := by
   refine chunk_sound C [(351457761579788257745373042350296642868224997965, 33531, 702573310384185068150908443336491201124882186240, 32768, 3, [], [(12241, 8192), (16381, 8192), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)]), (1484409958901468003401715645723259086913930148250723495515, 98836, 2967433029261554249903444921434378771875362150388659650560, 65536, 3, [], [(75181, 65536), (24481, 16384), (8191, 4096), (311, 256), (61, 32), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3216,61 +2963,61 @@ private theorem d45 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 11
   · exact d43 C
   · exact d44 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d46 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 5561 4096 2 [] [(3061, 2048), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)] 69853646482999870883200279511040 34958800679460296059006481911015 → False := by
   refine chunk_sound C [(1752733270092976283603270533292051177665, 11121, 3503259842715035316608631694676679720960, 8192, 2, [], [(8191, 4096), (6121, 4096), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d45 C
+  · exact d45 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d47 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1391 1024 2 [] [(383, 256), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)] 14891043432038964721090560 7459642330198290338771665 → False := by
   refine chunk_sound C [(34958800679460296059006481911015, 5561, 69853646482999870883200279511040, 4096, 2, [], [(3061, 2048), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d46 C
+  · exact d46 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d48 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 217953 131072 3 [] [(131071, 65536), (8191, 4096), (6121, 4096), (487, 256), (761, 512), (43, 32), (37, 32), (13, 8)] 547271051767132547625619286890103798260889026560 273763580493233528441681531764377042080012222455 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d49 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3292 2048 2 [] [(3061, 2048), (487, 256), (761, 512), (43, 32), (37, 32), (13, 8)] 83254799892892307651100394672619520 41659087599397884056399405921529055 → False := by
   refine chunk_sound C [(273763580493233528441681531764377042080012222455, 217953, 547271051767132547625619286890103798260889026560, 131072, 3, [], [(131071, 65536), (8191, 4096), (6121, 4096), (487, 256), (761, 512), (43, 32), (37, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d48 C
+  · exact d48 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d50 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3171 2048 2 [] [(1531, 1024), (487, 256), (761, 512), (43, 32), (37, 32), (13, 8)] 27189679912766919546407705640960 13609633322246940234040968938755 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d51 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 26312 16384 2 [] [(8191, 4096), (5503, 4096), (487, 256), (443, 256), (383, 256), (127, 64), (13, 8)] 466274534595272417503728995118612480 233252733450053614952551307698682395 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d52 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 18228 16384 2 [] [(12241, 8192), (1663, 1024), (1951, 1024), (443, 256), (127, 64), (43, 32)] 24198937271656478128686978949616356991497666560 12105665188017089232556848120103731456536627635 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d53 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 330332 262144 3 [] [(262111, 131072), (131071, 65536), (6121, 4096), (1663, 1024), (1951, 1024), (443, 256), (127, 64), (43, 32)] 556327710815936519107378241589925327914360279836487843840 278291887559592122382282161620106896909028219951184654685 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d54 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 584585 524288 3 [] [(524287, 262144), (453631, 262144), (131071, 65536), (8191, 4096), (6121, 4096), (1663, 1024), (1951, 1024), (127, 64), (43, 32)] 504797725041754966175705908327979705540043095967559534635909120 252514960765039340442475434153475999069799377192097108929724995 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d55 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 146147 131072 3 [] [(131071, 65536), (8191, 4096), (6121, 4096), (1663, 1024), (1951, 1024), (443, 256), (127, 64), (43, 32)] 2122480889146382153840260047574797521343396257464320 1061732958783080917558905050227220135396943355872835 → False := by
   refine chunk_sound C [(278291887559592122382282161620106896909028219951184654685, 330332, 556327710815936519107378241589925327914360279836487843840, 262144, 3, [], [(262111, 131072), (131071, 65536), (6121, 4096), (1663, 1024), (1951, 1024), (443, 256), (127, 64), (43, 32)]), (252514960765039340442475434153475999069799377192097108929724995, 584585, 504797725041754966175705908327979705540043095967559534635909120, 524288, 3, [], [(524287, 262144), (453631, 262144), (131071, 65536), (8191, 4096), (6121, 4096), (1663, 1024), (1951, 1024), (127, 64), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3279,25 +3026,25 @@ private theorem d55 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 14
   · exact d53 C
   · exact d54 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d56 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 260956 131072 3 [] [(131071, 65536), (26407, 16384), (8191, 4096), (12241, 8192), (5503, 4096), (1951, 1024), (443, 256)] 7494347853947416926367896830066881513386158264456852201212477440 3748901678428998192096115025667107613696782021944684819603938745 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d57 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6145 4096 2 [] [(5503, 4096), (3301, 2048), (6121, 4096), (1951, 1024), (443, 256)] 21589674308203892674523703977104219168529448960 10802506797041614915104998000493333534663351535 → False := by
   refine chunk_sound C [(3748901678428998192096115025667107613696782021944684819603938745, 260956, 7494347853947416926367896830066881513386158264456852201212477440, 131072, 3, [], [(131071, 65536), (26407, 16384), (8191, 4096), (12241, 8192), (5503, 4096), (1951, 1024), (443, 256)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d56 C
+  · exact d56 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d58 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (3301, 2048), (1951, 1024), (443, 256), (43, 32)] 393377924288047708459935529804963499253786067599360 196824365144445805809191367939742430579664760961695 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d59 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 769 512 2 [] [(443, 256), (383, 256), (127, 64), (61, 32), (43, 32), (13, 8)] 21191100268670834410782720 10625792772597564694777645 → False := by
   refine chunk_sound C [(12105665188017089232556848120103731456536627635, 18228, 24198937271656478128686978949616356991497666560, 16384, 2, [], [(12241, 8192), (1663, 1024), (1951, 1024), (443, 256), (127, 64), (43, 32)]), (1061732958783080917558905050227220135396943355872835, 146147, 2122480889146382153840260047574797521343396257464320, 131072, 3, [], [(131071, 65536), (8191, 4096), (6121, 4096), (1663, 1024), (1951, 1024), (443, 256), (127, 64), (43, 32)]), (10802506797041614915104998000493333534663351535, 6145, 21589674308203892674523703977104219168529448960, 4096, 2, [], [(5503, 4096), (3301, 2048), (6121, 4096), (1951, 1024), (443, 256)]), (196824365144445805809191367939742430579664760961695, 12289, 393377924288047708459935529804963499253786067599360, 8192, 2, [], [(8191, 4096), (12241, 8192), (3301, 2048), (1951, 1024), (443, 256), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3308,150 +3055,43 @@ private theorem d59 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 76
   · exact d57 C
   · exact d58 C
 
-set_option maxHeartbeats 0 in
-private theorem d60 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 449518 262144 3 [] [(131071, 65536), (15583, 8192), (8191, 4096), (6121, 4096), (1663, 1024), (1523, 1024), (43, 32), (37, 32)] 28383420651419370774673782417827816626501127595223941120 14198231033387416241948265118755610442082956138117749885 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d61 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(1663, 1024), (3061, 2048), (1523, 1024), (487, 256), (43, 32), (37, 32)] 277071974043545599862862113470477762560 138649162231652288365258264058274365995 → False := by
-  refine chunk_sound C [(14198231033387416241948265118755610442082956138117749885, 449518, 28383420651419370774673782417827816626501127595223941120, 262144, 3, [], [(131071, 65536), (15583, 8192), (8191, 4096), (6121, 4096), (1663, 1024), (1523, 1024), (43, 32), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d60 C
-
-set_option maxHeartbeats 0 in
-private theorem d62 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 256375 131072 3 [] [(131071, 65536), (25447, 16384), (15583, 8192), (8191, 4096), (12241, 8192), (6091, 4096), (13, 8)] 103009555447832227139214279566421621580466559052336734948718616248320 51528529136872856953885826420115961202268586112368490428509757236715 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d63 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (3181, 2048), (6091, 4096), (487, 256), (13, 8)] 1981686683361535106102516762415173430971630444693422080 991410404853471397162378116738440216111191598056111165 → False := by
-  refine chunk_sound C [(51528529136872856953885826420115961202268586112368490428509757236715, 256375, 103009555447832227139214279566421621580466559052336734948718616248320, 131072, 3, [], [(131071, 65536), (25447, 16384), (15583, 8192), (8191, 4096), (12241, 8192), (6091, 4096), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d62 C
-
-set_option maxHeartbeats 0 in
-private theorem d64 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6145 4096 2 [] [(3181, 2048), (6091, 4096), (6121, 4096), (487, 256), (13, 8)] 19760260800116904172656010310775075597157662720 9887799436814960763355419112365584872021029715 → False := by
-  refine chunk_sound C [(991410404853471397162378116738440216111191598056111165, 12289, 1981686683361535106102516762415173430971630444693422080, 8192, 2, [], [(8191, 4096), (12241, 8192), (3181, 2048), (6091, 4096), (487, 256), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d63 C
-
-set_option maxHeartbeats 0 in
-private theorem d65 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(3061, 2048), (1523, 1024), (487, 256), (43, 32), (37, 32), (13, 8)] 166509599785784615302200789345239040 83372917758059103045855841285793365 → False := by
-  refine chunk_sound C [(9887799436814960763355419112365584872021029715, 6145, 19760260800116904172656010310775075597157662720, 4096, 2, [], [(3181, 2048), (6091, 4096), (6121, 4096), (487, 256), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d64 C
-
-set_option maxHeartbeats 0 in
-private theorem d66 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(1663, 1024), (1531, 1024), (1523, 1024), (487, 256), (43, 32), (37, 32)] 90487254749688308250444844373114880 45295381323636814232361406095483295 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d67 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (9397, 8192), (12241, 8192), (1031, 1024), (487, 256), (13, 8)] 650586567091771210145277991600516556458184650260480 325498650771306790167600847204806118641698404502035 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d68 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(3061, 2048), (1031, 1024), (487, 256), (127, 64), (37, 32), (13, 8)] 112754532138405330047159589635358720 56439578600498315981797355460047905 → False := by
   refine chunk_sound C [(325498650771306790167600847204806118641698404502035, 12289, 650586567091771210145277991600516556458184650260480, 8192, 2, [], [(8191, 4096), (9397, 8192), (12241, 8192), (1031, 1024), (487, 256), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d67 C
+  · exact d67 C
 
-set_option maxHeartbeats 0 in
-private theorem d69 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 43315 32768 3 [] [(8191, 4096), (5503, 4096), (6121, 4096), (887, 512), (487, 256), (127, 64), (13, 8)] 26781134453786536764036672165420618326558638080 13396999318431534327979973932421138924667982105 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d70 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 221205 131072 3 [] [(131071, 65536), (15583, 8192), (24481, 16384), (8191, 4096), (887, 512), (127, 64), (43, 32), (13, 8)] 2978781714436178478363456127153373001443674045969443575562240 1490087453011655974632404381799971489396227685154410623552855 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d71 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (887, 512), (487, 256), (127, 64), (43, 32), (13, 8)] 59566614822539023085998717414440263363686563840 29800593977270654499146440288345840737208934935 → False := by
-  refine chunk_sound C [(1490087453011655974632404381799971489396227685154410623552855, 221205, 2978781714436178478363456127153373001443674045969443575562240, 131072, 3, [], [(131071, 65536), (15583, 8192), (24481, 16384), (8191, 4096), (887, 512), (127, 64), (43, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d70 C
-
-set_option maxHeartbeats 0 in
-private theorem d72 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(3061, 2048), (887, 512), (487, 256), (127, 64), (43, 32), (13, 8)] 97021341607465051435928018988564480 48556650066578085621585115706171185 → False := by
-  refine chunk_sound C [(13396999318431534327979973932421138924667982105, 43315, 26781134453786536764036672165420618326558638080, 32768, 3, [], [(8191, 4096), (5503, 4096), (6121, 4096), (887, 512), (487, 256), (127, 64), (13, 8)]), (29800593977270654499146440288345840737208934935, 12289, 59566614822539023085998717414440263363686563840, 8192, 2, [], [(8191, 4096), (12241, 8192), (887, 512), (487, 256), (127, 64), (43, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d69 C
-  · exact d71 C
-
-set_option maxHeartbeats 0 in
-private theorem d73 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 438839 262144 3 [] [(131071, 65536), (48991, 32768), (16381, 8192), (1663, 1024), (887, 512), (487, 256), (127, 64), (43, 32)] 45436761745829509891161241554224544912966373720719360 22728872378612831252459936988182381659936477864056505 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d74 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 110364 65536 3 [] [(48991, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (887, 512), (127, 64), (43, 32)] 329768723779979004040310127399429820503356866560 164961249525121175900738971804958045858656849165 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d75 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 946185 524288 3 [] [(524287, 262144), (131071, 65536), (56767, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (1531, 1024), (127, 64), (43, 32)] 26258368104514757194886443608055686842957404385772715376640 13135217812633021638988013235115971934300455373238039703085 → False := by
-  refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
-
-set_option maxHeartbeats 0 in
-private theorem d76 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 84339 65536 3 [] [(56767, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (1531, 1024), (127, 64), (43, 32)] 382109546692150720553566404968379164972537610240 191144399007829066407243151036967063118907010605 → False := by
-  refine chunk_sound C [(13135217812633021638988013235115971934300455373238039703085, 946185, 26258368104514757194886443608055686842957404385772715376640, 524288, 3, [], [(524287, 262144), (131071, 65536), (56767, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (1531, 1024), (127, 64), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d75 C
-
-set_option maxHeartbeats 0 in
-private theorem d77 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 4636 4096 2 [] [(1663, 1024), (1531, 1024), (887, 512), (487, 256), (127, 64), (43, 32)] 52724857098243581185298570737090560 26380172839176529365794200398354355 → False := by
-  refine chunk_sound C [(22728872378612831252459936988182381659936477864056505, 438839, 45436761745829509891161241554224544912966373720719360, 262144, 3, [], [(131071, 65536), (48991, 32768), (16381, 8192), (1663, 1024), (887, 512), (487, 256), (127, 64), (43, 32)]), (164961249525121175900738971804958045858656849165, 110364, 329768723779979004040310127399429820503356866560, 65536, 3, [], [(48991, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (887, 512), (127, 64), (43, 32)]), (191144399007829066407243151036967063118907010605, 84339, 382109546692150720553566404968379164972537610240, 65536, 3, [], [(56767, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (1531, 1024), (127, 64), (43, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
-  intro Pi N S PN fu F OQ h
-  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d73 C
-  · exact d74 C
-  · exact d76 C
-
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d78 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 82457 65536 3 [] [(18793, 16384), (8191, 4096), (12241, 8192), (5843, 4096), (1117, 1024)] 77409921676312918369690814808881024774097599388898264350720 38723597791516002989383723109288347280399043494865066731755 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d79 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (9397, 8192), (12241, 8192), (6143, 4096), (1117, 1024), (487, 256)] 4330304190562829174726970312093038199785677032133754880 2166328014020998751312824373318604746142987230671341535 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d80 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 393217 262144 3 [] [(262111, 131072), (131071, 65536), (97927, 65536), (75181, 65536), (49141, 32768), (15583, 8192), (1117, 1024)] 82445747614660846851449928105695451985151921855941356139138059537986647989549348767662080 41241947866715477971513350602461630716663602414144963980634891802919861929125662507626655 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d81 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (6143, 4096), (1117, 1024), (487, 256), (127, 64), (37, 32)] 460768694462952668091824889560868078291729839554560 230534001704905688125234050581952191778544985705155 → False := by
   refine chunk_sound C [(41241947866715477971513350602461630716663602414144963980634891802919861929125662507626655, 393217, 82445747614660846851449928105695451985151921855941356139138059537986647989549348767662080, 262144, 3, [], [(262111, 131072), (131071, 65536), (97927, 65536), (75181, 65536), (49141, 32768), (15583, 8192), (1117, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d80 C
+  · exact d80 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d82 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6145 4096 2 [] [(6121, 4096), (6143, 4096), (1117, 1024), (487, 256), (127, 64), (37, 32)] 4594525283720768817732220467568465454039040 2299223370125278900540443757885980265625005 → False := by
   refine chunk_sound C [(2166328014020998751312824373318604746142987230671341535, 12289, 4330304190562829174726970312093038199785677032133754880, 8192, 2, [], [(8191, 4096), (9397, 8192), (12241, 8192), (6143, 4096), (1117, 1024), (487, 256)]), (230534001704905688125234050581952191778544985705155, 12289, 460768694462952668091824889560868078291729839554560, 8192, 2, [], [(8191, 4096), (12241, 8192), (6143, 4096), (1117, 1024), (487, 256), (127, 64), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3460,7 +3100,7 @@ private theorem d82 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 61
   · exact d79 C
   · exact d81 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d83 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(3061, 2048), (1117, 1024), (487, 256), (127, 64), (37, 32)] 122150743149939107551089555438305280 61147438697145120224701887535279835 → False := by
   refine chunk_sound C [(38723597791516002989383723109288347280399043494865066731755, 82457, 77409921676312918369690814808881024774097599388898264350720, 65536, 3, [], [(18793, 16384), (8191, 4096), (12241, 8192), (5843, 4096), (1117, 1024)]), (2299223370125278900540443757885980265625005, 6145, 4594525283720768817732220467568465454039040, 4096, 2, [], [(6121, 4096), (6143, 4096), (1117, 1024), (487, 256), (127, 64), (37, 32)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3469,27 +3109,27 @@ private theorem d83 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 30
   · exact d78 C
   · exact d82 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d84 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6145 4096 2 [] [(6121, 4096), (1663, 1024), (2063, 2048), (487, 256), (127, 64), (37, 32)] 2297262641860384408866110233784232727019520 1149579349919332741013636018491358321962495 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d85 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6145 4096 2 [] [(3181, 2048), (6121, 4096), (5843, 4096), (1663, 1024), (127, 64)] 20697187771841133331679220151279044754082365440 10357126515929094181031240906194457699416692295 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d86 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 334734 262144 3 [] [(262111, 131072), (131071, 65536), (12241, 8192), (6361, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 476963508814551403510218664751836469514404818884841157416775980154880 238591512340792843662048078287453385984920155245486993729042202041445 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d87 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 588005 524288 3 [] [(524287, 262144), (391711, 262144), (131071, 65536), (8191, 4096), (6361, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 373710278860056027926686066509770977820419049952346434947502608041314877440 186941016335229412735687128536503926111155657679183775506665194127571498715 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d88 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 69290 65536 3 [] [(8191, 4096), (12241, 8192), (6361, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 13883159816244771885159299590821245493939642093069580369920 6944854154977531261742214389765799555561560546111780987845 → False := by
   refine chunk_sound C [(238591512340792843662048078287453385984920155245486993729042202041445, 334734, 476963508814551403510218664751836469514404818884841157416775980154880, 262144, 3, [], [(262111, 131072), (131071, 65536), (12241, 8192), (6361, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)]), (186941016335229412735687128536503926111155657679183775506665194127571498715, 588005, 373710278860056027926686066509770977820419049952346434947502608041314877440, 524288, 3, [], [(524287, 262144), (391711, 262144), (131071, 65536), (8191, 4096), (6361, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3498,45 +3138,45 @@ private theorem d88 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 69
   · exact d86 C
   · exact d87 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d89 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 569593 524288 3 [] [(524287, 262144), (131071, 65536), (49141, 32768), (15583, 8192), (12241, 8192), (6361, 4096), (1663, 1024), (127, 64)] 2191545527171216911795256480152663138696324734188579542083344867993654667509760 1096275727462457918194136324113240440306851365562170730348722486571846160175795 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d90 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 943707 524288 3 [] [(131071, 65536), (49141, 32768), (24481, 16384), (16381, 8192), (3181, 2048), (1663, 1024), (487, 256), (127, 64)] 138519761150499134302939332734866681241734233536198466834499322650136433131520 69291622898414107616797990464575627850630250557340544715701004390481450474945 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d91 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 16209360 8388608 4 [] [(4194271, 2097152), (1048573, 524288), (50893, 32768), (24481, 16384), (16381, 8192), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 342581759122645124892779046970176800806404858824857248927088699387017553695828840054329589104640 171369212437886419300491129774726360725915788985288815461350886607156247633934444787667031593545 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d92 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 797582 524288 3 [] [(524287, 262144), (131071, 65536), (50893, 32768), (24481, 16384), (16381, 8192), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 77894816573249768478049265319677697716635503393849113549323628818182739369792634880 38965265740885317006232279278933865159239765264225901601650417818990724695293142115 → False := by
   refine chunk_sound C [(171369212437886419300491129774726360725915788985288815461350886607156247633934444787667031593545, 16209360, 342581759122645124892779046970176800806404858824857248927088699387017553695828840054329589104640, 8388608, 4, [], [(4194271, 2097152), (1048573, 524288), (50893, 32768), (24481, 16384), (16381, 8192), (6143, 4096), (1663, 1024), (487, 256), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d91 C
+  · exact d91 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d93 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 14935628 8388608 4 [] [(1572511, 1048576), (524287, 262144), (131071, 65536), (25447, 16384), (16381, 8192), (12241, 8192), (1663, 1024), (487, 256), (127, 64)] 118708654472900273822972095323331974854343073541129705490018641765385103485433680683335680 59381470822352936568801973500945198851568605653587243466976364983247102544531547895265255 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d94 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 2845437 2097152 3 [] [(524287, 262144), (131071, 65536), (25447, 16384), (49141, 32768), (16381, 8192), (12241, 8192), (1663, 1024), (487, 256), (127, 64)] 75489824225761249404120347140964250100694349894391715605361766247497700167269744640 37762197416967472131388571209323940405865908507849702461207816659627247468877195705 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d95 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 2223569 2097152 3 [] [(1048573, 524288), (131071, 65536), (50893, 32768), (24571, 16384), (16381, 8192), (12241, 8192), (1663, 1024), (487, 256), (127, 64)] 81978743389288503420194881519084793972474467440604038856483137076659043973559873982955520 41008132419559198933048629165596505485882242807649885635077871065070109080828468626678445 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d96 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 24577 16384 2 [] [(24571, 16384), (16381, 8192), (12241, 8192), (3181, 2048), (1663, 1024), (487, 256), (127, 64)] 878419739582534638867224812791102843845835365363039555173744640 439441406921966796553557818770270992716619485858860936936955395 → False := by
   refine chunk_sound C [(59381470822352936568801973500945198851568605653587243466976364983247102544531547895265255, 14935628, 118708654472900273822972095323331974854343073541129705490018641765385103485433680683335680, 8388608, 4, [], [(1572511, 1048576), (524287, 262144), (131071, 65536), (25447, 16384), (16381, 8192), (12241, 8192), (1663, 1024), (487, 256), (127, 64)]), (37762197416967472131388571209323940405865908507849702461207816659627247468877195705, 2845437, 75489824225761249404120347140964250100694349894391715605361766247497700167269744640, 2097152, 3, [], [(524287, 262144), (131071, 65536), (25447, 16384), (49141, 32768), (16381, 8192), (12241, 8192), (1663, 1024), (487, 256), (127, 64)]), (41008132419559198933048629165596505485882242807649885635077871065070109080828468626678445, 2223569, 81978743389288503420194881519084793972474467440604038856483137076659043973559873982955520, 2097152, 3, [], [(1048573, 524288), (131071, 65536), (50893, 32768), (24571, 16384), (16381, 8192), (12241, 8192), (1663, 1024), (487, 256), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3546,22 +3186,22 @@ private theorem d96 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 24
   · exact d94 C
   · exact d95 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d97 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 799165 524288 3 [] [(524287, 262144), (131071, 65536), (50893, 32768), (49141, 32768), (24481, 16384), (8191, 4096), (1663, 1024), (487, 256), (127, 64)] 5741626948633851366820702832014203767641487100353025287995364140406447452602094489436160 2872129740139343349878097318484125174572555781786995014165026792380143037819373462521065 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d98 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 562293 524288 3 [] [(524287, 262144), (391711, 262144), (25447, 16384), (49141, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (127, 64)] 214613670384822929738285876588389995846253688569619217397137796232882614279895777280 107356185823277907871942906965125936863497551277609800306132354323771655051651200915 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d99 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 255943 131072 3 [] [(50893, 32768), (15583, 8192), (24571, 16384), (8191, 4096), (12241, 8192), (1663, 1024), (127, 64)] 1082266824865315118826193785453847365472394960060738766323799195553628160 541385074744123549887127089364305246273078328453306618325985825085993435 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d100 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 24577 16384 2 [] [(15583, 8192), (24571, 16384), (8191, 4096), (12241, 8192), (3181, 2048), (1663, 1024), (127, 64)] 835630156370053706025322395466765151904132482835893567807815680 418034029916672278291562877107449659941583630311863132915485985 → False := by
   refine chunk_sound C [(107356185823277907871942906965125936863497551277609800306132354323771655051651200915, 562293, 214613670384822929738285876588389995846253688569619217397137796232882614279895777280, 524288, 3, [], [(524287, 262144), (391711, 262144), (25447, 16384), (49141, 32768), (15583, 8192), (8191, 4096), (1663, 1024), (127, 64)]), (541385074744123549887127089364305246273078328453306618325985825085993435, 255943, 1082266824865315118826193785453847365472394960060738766323799195553628160, 131072, 3, [], [(50893, 32768), (15583, 8192), (24571, 16384), (8191, 4096), (12241, 8192), (1663, 1024), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3570,7 +3210,7 @@ private theorem d100 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 2
   · exact d98 C
   · exact d99 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d101 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (3181, 2048), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 2182200536976543836082882676960271218789632520130396160 1091786535918492573768623548147429579556918809324285645 → False := by
   refine chunk_sound C [(69291622898414107616797990464575627850630250557340544715701004390481450474945, 943707, 138519761150499134302939332734866681241734233536198466834499322650136433131520, 524288, 3, [], [(131071, 65536), (49141, 32768), (24481, 16384), (16381, 8192), (3181, 2048), (1663, 1024), (487, 256), (127, 64)]), (38965265740885317006232279278933865159239765264225901601650417818990724695293142115, 797582, 77894816573249768478049265319677697716635503393849113549323628818182739369792634880, 524288, 3, [], [(524287, 262144), (131071, 65536), (50893, 32768), (24481, 16384), (16381, 8192), (6143, 4096), (1663, 1024), (487, 256), (127, 64)]), (439441406921966796553557818770270992716619485858860936936955395, 24577, 878419739582534638867224812791102843845835365363039555173744640, 16384, 2, [], [(24571, 16384), (16381, 8192), (12241, 8192), (3181, 2048), (1663, 1024), (487, 256), (127, 64)]), (2872129740139343349878097318484125174572555781786995014165026792380143037819373462521065, 799165, 5741626948633851366820702832014203767641487100353025287995364140406447452602094489436160, 524288, 3, [], [(524287, 262144), (131071, 65536), (50893, 32768), (49141, 32768), (24481, 16384), (8191, 4096), (1663, 1024), (487, 256), (127, 64)]), (418034029916672278291562877107449659941583630311863132915485985, 24577, 835630156370053706025322395466765151904132482835893567807815680, 16384, 2, [], [(15583, 8192), (24571, 16384), (8191, 4096), (12241, 8192), (3181, 2048), (1663, 1024), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3582,7 +3222,7 @@ private theorem d101 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1
   · exact d97 C
   · exact d100 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d102 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6145 4096 2 [] [(3181, 2048), (6121, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)] 21759671743701561120779796134404252390328893440 10888897516233514556576230170589175705547961795 → False := by
   refine chunk_sound C [(6944854154977531261742214389765799555561560546111780987845, 69290, 13883159816244771885159299590821245493939642093069580369920, 65536, 3, [], [(8191, 4096), (12241, 8192), (6361, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)]), (1096275727462457918194136324113240440306851365562170730348722486571846160175795, 569593, 2191545527171216911795256480152663138696324734188579542083344867993654667509760, 524288, 3, [], [(524287, 262144), (131071, 65536), (49141, 32768), (15583, 8192), (12241, 8192), (6361, 4096), (1663, 1024), (127, 64)]), (1091786535918492573768623548147429579556918809324285645, 12289, 2182200536976543836082882676960271218789632520130396160, 8192, 2, [], [(8191, 4096), (12241, 8192), (3181, 2048), (6143, 4096), (1663, 1024), (487, 256), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3592,25 +3232,25 @@ private theorem d102 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 6
   · exact d89 C
   · exact d101 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d103 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1015301 524288 3 [] [(524287, 262144), (131071, 65536), (49141, 32768), (15583, 8192), (16381, 8192), (9397, 8192), (12241, 8192), (5503, 4096), (1663, 1024)] 751497237011010074621334469463881460890492474526417921364263495406614414308229743902720 375921192575763400606491155177620751858162027119565827777834078103932244667536980148695 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d104 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 824577 524288 3 [] [(524287, 262144), (131071, 65536), (150343, 131072), (49141, 32768), (15583, 8192), (8191, 4096), (12241, 8192), (5503, 4096), (1663, 1024)] 129618141417326267549432369595421808517209318147492039407425985162887671399364761460733378560 64838912974963092390221249207480483892279031006492325524730814062676495345262686581812177405 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d105 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 103073 65536 3 [] [(49141, 32768), (15583, 8192), (18793, 16384), (8191, 4096), (12241, 8192), (5503, 4096), (1663, 1024)] 12545842906689979414870785030722648816412184512666801966060977080829309091840 6275911504958408489449357602407057137794327763892702075425793982728751987355 → False := by
   refine chunk_sound C [(64838912974963092390221249207480483892279031006492325524730814062676495345262686581812177405, 824577, 129618141417326267549432369595421808517209318147492039407425985162887671399364761460733378560, 524288, 3, [], [(524287, 262144), (131071, 65536), (150343, 131072), (49141, 32768), (15583, 8192), (8191, 4096), (12241, 8192), (5503, 4096), (1663, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d104 C
+  · exact d104 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d106 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (9397, 8192), (12241, 8192), (5503, 4096), (6143, 4096), (1663, 1024), (487, 256)] 35473851929090696599363340796666168932644266247239719976960 17748546992573872732008100099693021333639516623660917343595 → False := by
   refine chunk_sound C [(375921192575763400606491155177620751858162027119565827777834078103932244667536980148695, 1015301, 751497237011010074621334469463881460890492474526417921364263495406614414308229743902720, 524288, 3, [], [(524287, 262144), (131071, 65536), (49141, 32768), (15583, 8192), (16381, 8192), (9397, 8192), (12241, 8192), (5503, 4096), (1663, 1024)]), (6275911504958408489449357602407057137794327763892702075425793982728751987355, 103073, 12545842906689979414870785030722648816412184512666801966060977080829309091840, 65536, 3, [], [(49141, 32768), (15583, 8192), (18793, 16384), (8191, 4096), (12241, 8192), (5503, 4096), (1663, 1024)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3619,30 +3259,30 @@ private theorem d106 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1
   · exact d103 C
   · exact d105 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d107 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3061963 2097152 3 [] [(1048573, 524288), (131071, 65536), (15583, 8192), (24481, 16384), (16381, 8192), (6361, 4096), (1663, 1024), (127, 64)] 1017674282388809362825331222848099847489642344246509006729288325015939249837776568320 509070138151381617448814586175386553658865034019386122500754684130336208913619184045 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d108 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1530982 1048576 3 [] [(1048573, 524288), (131071, 65536), (15583, 8192), (24481, 16384), (16381, 8192), (6361, 4096), (1663, 1024), (127, 64)] 1017674282388809362825331222848099847489642344246509006729288325015939249837776568320 509070138151381617448814586175386553658865034019386122500754684130336208913619184045 → False := by
   refine chunk_sound C [(509070138151381617448814586175386553658865034019386122500754684130336208913619184045, 3061963, 1017674282388809362825331222848099847489642344246509006729288325015939249837776568320, 2097152, 3, [], [(1048573, 524288), (131071, 65536), (15583, 8192), (24481, 16384), (16381, 8192), (6361, 4096), (1663, 1024), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  exact d107 C
+  · exact d107 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d109 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1244669 1048576 3 [] [(524287, 262144), (131071, 65536), (15583, 8192), (24481, 16384), (16381, 8192), (6361, 4096), (1663, 1024), (127, 64)] 970531676723635492416683250631905661869970401942551509697253913425222492487680 485488504998108493589682917808666209847921922478822287528626699457583028471665 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d110 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 29046 16384 2 [] [(15583, 8192), (12721, 8192), (8191, 4096), (12241, 8192), (1663, 1024), (127, 64)] 447993225634185083950517441536908229581715425556308307885424640 224106750135166230968524121484160817412953160708375675295845845 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d111 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (6361, 4096), (1663, 1024), (487, 256), (127, 64)] 2259628876341922507350146417776895425445905288585543680 1130531361708860697011592770595116320293270477960569915 → False := by
   refine chunk_sound C [(509070138151381617448814586175386553658865034019386122500754684130336208913619184045, 1530982, 1017674282388809362825331222848099847489642344246509006729288325015939249837776568320, 1048576, 3, [], [(1048573, 524288), (131071, 65536), (15583, 8192), (24481, 16384), (16381, 8192), (6361, 4096), (1663, 1024), (127, 64)]), (485488504998108493589682917808666209847921922478822287528626699457583028471665, 1244669, 970531676723635492416683250631905661869970401942551509697253913425222492487680, 1048576, 3, [], [(524287, 262144), (131071, 65536), (15583, 8192), (24481, 16384), (16381, 8192), (6361, 4096), (1663, 1024), (127, 64)]), (224106750135166230968524121484160817412953160708375675295845845, 29046, 447993225634185083950517441536908229581715425556308307885424640, 16384, 2, [], [(15583, 8192), (12721, 8192), (8191, 4096), (12241, 8192), (1663, 1024), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3652,7 +3292,7 @@ private theorem d111 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 1
   · exact d109 C
   · exact d110 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d112 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3073 2048 2 [] [(1663, 1024), (3061, 2048), (487, 256), (127, 64), (43, 32), (37, 32)] 181805757246420997285342594140733440 91036876054925993673839963268729065 → False := by
   refine chunk_sound C [(10357126515929094181031240906194457699416692295, 6145, 20697187771841133331679220151279044754082365440, 4096, 2, [], [(3181, 2048), (6121, 4096), (5843, 4096), (1663, 1024), (127, 64)]), (10888897516233514556576230170589175705547961795, 6145, 21759671743701561120779796134404252390328893440, 4096, 2, [], [(3181, 2048), (6121, 4096), (6143, 4096), (1663, 1024), (487, 256), (127, 64)]), (17748546992573872732008100099693021333639516623660917343595, 12289, 35473851929090696599363340796666168932644266247239719976960, 8192, 2, [], [(8191, 4096), (9397, 8192), (12241, 8192), (5503, 4096), (6143, 4096), (1663, 1024), (487, 256)]), (1130531361708860697011592770595116320293270477960569915, 12289, 2259628876341922507350146417776895425445905288585543680, 8192, 2, [], [(8191, 4096), (12241, 8192), (6361, 4096), (1663, 1024), (487, 256), (127, 64)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3663,29 +3303,24 @@ private theorem d112 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3
   · exact d106 C
   · exact d111 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d113 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 12289 8192 2 [] [(8191, 4096), (12241, 8192), (6361, 4096), (3301, 2048), (6143, 4096), (487, 256)] 27549395260360719209612985125535909027036477278434948546560 13785305812135195847871948106203790939812815010652428767815 → False := by
   refine chunk_sound C [] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   exact fun _ _ _ _ _ _ _ h => absurd h List.not_mem_nil
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d114 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 769 512 2 [] [(487, 256), (383, 256), (127, 64), (43, 32), (37, 32), (13, 8)] 23291119214214790974013440 11681176253397322813446305 → False := by
-  refine chunk_sound C [(138649162231652288365258264058274365995, 3073, 277071974043545599862862113470477762560, 2048, 2, [], [(1663, 1024), (3061, 2048), (1523, 1024), (487, 256), (43, 32), (37, 32)]), (83372917758059103045855841285793365, 3073, 166509599785784615302200789345239040, 2048, 2, [], [(3061, 2048), (1523, 1024), (487, 256), (43, 32), (37, 32), (13, 8)]), (45295381323636814232361406095483295, 3073, 90487254749688308250444844373114880, 2048, 2, [], [(1663, 1024), (1531, 1024), (1523, 1024), (487, 256), (43, 32), (37, 32)]), (56439578600498315981797355460047905, 3073, 112754532138405330047159589635358720, 2048, 2, [], [(3061, 2048), (1031, 1024), (487, 256), (127, 64), (37, 32), (13, 8)]), (48556650066578085621585115706171185, 3073, 97021341607465051435928018988564480, 2048, 2, [], [(3061, 2048), (887, 512), (487, 256), (127, 64), (43, 32), (13, 8)]), (26380172839176529365794200398354355, 4636, 52724857098243581185298570737090560, 4096, 2, [], [(1663, 1024), (1531, 1024), (887, 512), (487, 256), (127, 64), (43, 32)]), (61147438697145120224701887535279835, 3073, 122150743149939107551089555438305280, 2048, 2, [], [(3061, 2048), (1117, 1024), (487, 256), (127, 64), (37, 32)]), (1149579349919332741013636018491358321962495, 6145, 2297262641860384408866110233784232727019520, 4096, 2, [], [(6121, 4096), (1663, 1024), (2063, 2048), (487, 256), (127, 64), (37, 32)]), (91036876054925993673839963268729065, 3073, 181805757246420997285342594140733440, 2048, 2, [], [(1663, 1024), (3061, 2048), (487, 256), (127, 64), (43, 32), (37, 32)]), (13785305812135195847871948106203790939812815010652428767815, 12289, 27549395260360719209612985125535909027036477278434948546560, 8192, 2, [], [(8191, 4096), (12241, 8192), (6361, 4096), (3301, 2048), (6143, 4096), (487, 256)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
+  refine chunk_sound C [(56439578600498315981797355460047905, 3073, 112754532138405330047159589635358720, 2048, 2, [], [(3061, 2048), (1031, 1024), (487, 256), (127, 64), (37, 32), (13, 8)]), (61147438697145120224701887535279835, 3073, 122150743149939107551089555438305280, 2048, 2, [], [(3061, 2048), (1117, 1024), (487, 256), (127, 64), (37, 32)]), (1149579349919332741013636018491358321962495, 6145, 2297262641860384408866110233784232727019520, 4096, 2, [], [(6121, 4096), (1663, 1024), (2063, 2048), (487, 256), (127, 64), (37, 32)]), (91036876054925993673839963268729065, 3073, 181805757246420997285342594140733440, 2048, 2, [], [(1663, 1024), (3061, 2048), (487, 256), (127, 64), (43, 32), (37, 32)]), (13785305812135195847871948106203790939812815010652428767815, 12289, 27549395260360719209612985125535909027036477278434948546560, 8192, 2, [], [(8191, 4096), (12241, 8192), (6361, 4096), (3301, 2048), (6143, 4096), (487, 256)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact d61 C
-  · exact d65 C
-  · exact d66 C
+  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · exact d68 C
-  · exact d72 C
-  · exact d77 C
   · exact d83 C
   · exact d84 C
   · exact d112 C
   · exact d113 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d115 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 385 256 2 [547] [(383, 256), (127, 64), (61, 32), (43, 32), (37, 32), (13, 8)] 47727703307817194618880 23985988199994502697015 → False := by
   refine chunk_sound C [(41659087599397884056399405921529055, 3292, 83254799892892307651100394672619520, 2048, 2, [], [(3061, 2048), (487, 256), (761, 512), (43, 32), (37, 32), (13, 8)]), (13609633322246940234040968938755, 3171, 27189679912766919546407705640960, 2048, 2, [], [(1531, 1024), (487, 256), (761, 512), (43, 32), (37, 32), (13, 8)]), (233252733450053614952551307698682395, 26312, 466274534595272417503728995118612480, 16384, 2, [], [(8191, 4096), (5503, 4096), (487, 256), (443, 256), (383, 256), (127, 64), (13, 8)]), (10625792772597564694777645, 769, 21191100268670834410782720, 512, 2, [], [(443, 256), (383, 256), (127, 64), (61, 32), (43, 32), (13, 8)]), (11681176253397322813446305, 769, 23291119214214790974013440, 512, 2, [], [(487, 256), (383, 256), (127, 64), (43, 32), (37, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
@@ -3697,21 +3332,19 @@ private theorem d115 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 3
   · exact d59 C
   · exact d114 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 private theorem d116 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) : ∀ X, Inv P X 13 8 1 [23, 137, 547] [(5, 4), (7, 4), (11, 8)] 1045426176 663584845 → False := by
-  refine chunk_sound C [(35011721843704070465, 899, 69913627892310343680, 512, 2, [], [(61, 32), (71, 64), (43, 32), (37, 32), (13, 8)]), (35997967529442213295, 670, 71855673111541186560, 512, 2, [], [(73, 64), (61, 32), (43, 32), (13, 8)]), (9102839088400524703691455, 1388, 18184254960278351149793280, 1024, 2, [], [(761, 512), (191, 128), (61, 32), (43, 32), (37, 32), (13, 8)]), (10610010869134382933211985, 1103, 21191100268670834410782720, 1024, 2, [], [(887, 512), (127, 64), (191, 128), (61, 32), (43, 32), (13, 8)]), (11961680799475065313655, 983, 23863851653908597309440, 512, 2, [], [(127, 64), (191, 128), (61, 32), (43, 32), (37, 32), (13, 8)]), (7459642330198290338771665, 1391, 14891043432038964721090560, 1024, 2, [], [(383, 256), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)]), (23985988199994502697015, 385, 47727703307817194618880, 256, 2, [547], [(383, 256), (127, 64), (61, 32), (43, 32), (37, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
+  refine chunk_sound C [(35011721843704070465, 899, 69913627892310343680, 512, 2, [], [(61, 32), (71, 64), (43, 32), (37, 32), (13, 8)]), (9102839088400524703691455, 1388, 18184254960278351149793280, 1024, 2, [], [(761, 512), (191, 128), (61, 32), (43, 32), (37, 32), (13, 8)]), (11961680799475065313655, 983, 23863851653908597309440, 512, 2, [], [(127, 64), (191, 128), (61, 32), (43, 32), (37, 32), (13, 8)]), (7459642330198290338771665, 1391, 14891043432038964721090560, 1024, 2, [], [(383, 256), (311, 256), (127, 64), (61, 32), (43, 32), (37, 32)]), (23985988199994502697015, 385, 47727703307817194618880, 256, 2, [547], [(383, 256), (127, 64), (61, 32), (43, 32), (37, 32), (13, 8)])] ?_ 1000 _ _ _ _ _ _ _ (by decide) (by decide +kernel)
   intro Pi N S PN fu F OQ h
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at h
-  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  rcases h with ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · exact d0 C
-  · exact d31 C
   · exact d34 C
-  · exact d39 C
   · exact d42 C
   · exact d47 C
   · exact d115 C
 
-set_option maxHeartbeats 0 in
+set_option maxHeartbeats 8000000 in
 theorem root_false {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
     ∀ X, Inv P X 13 (2 ^ Nat.log2 13) 1 (keepGe 13 x0) (mkOQ x0) (succProd x0) x0.prod → False := by
   exact d116 C
@@ -3759,9 +3392,9 @@ theorem excluded {m : ℕ} {P : Finset ℕ} (hp : ∀ p ∈ P, p.Prime ∧ p ≠
     have hn2 := (hp p hpP).2
     interval_cases p <;> first | decide | exact absurd hpr (by decide) | exact False.elim (h3P hpP) | exact False.elim (hn2 rfl)
 
-theorem result : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1.H3 := by
+theorem result : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1_H3_R1.H4 := by
   refine ⟨255, ?_⟩
-  intro R hR ho hv hw he h_47 h_61 h_43 h_103 h_257
+  intro R hR ho hv hw he h_47 h_61 h_43 h_103 h_257 h_73 h_887 h_1523
   let b := ∑ x ∈ R, (x + 1).factorization 2
   change Odd (b + 13) at ho
   change (2 ^ (b + 13) + 1) * (∏ x ∈ R, (x + 1)) = 2 ^ b * 10395 * (∏ x ∈ R, x) at he
@@ -3798,11 +3431,14 @@ theorem result : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_
       have hne47 : p ≠ 47 := fun h => h_47 (h ▸ hpR)
       have hne103 : p ≠ 103 := fun h => h_103 (h ▸ hpR)
       have hne257 : p ≠ 257 := fun h => h_257 (h ▸ hpR)
+      have hne73 : p ≠ 73 := fun h => h_73 (h ▸ hpR)
+      have hne887 : p ≠ 887 := fun h => h_887 (h ▸ hpR)
+      have hne1523 : p ≠ 1523 := fun h => h_1523 (h ▸ hpR)
       unfold isBad
       rw [beq_false_iff.mpr hne17]
       rw [beq_false_iff.mpr hne47]
       rw [beq_false_iff.mpr hne103]
-      rw [beq_false_iff.mpr hne257]
+      rw [beq_false_iff.mpr hne257, beq_false_iff.mpr hne73, beq_false_iff.mpr hne887, beq_false_iff.mpr hne1523]
       rfl
   have hmust : ∀ y, isMust y = true → y ∈ P := by
     intro y hy
@@ -3825,14 +3461,4 @@ theorem result : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_
 
 end OMA.H3H2_H3_H3
 
-theorem oma_aux_7c26b1865f : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1.H3 := OMA.H3H2_H3_H3.result
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1_H3_R1.H4 := by
-  dsimp only [OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1_H3_R1.H4]
-  have aux2 := oma_aux_7c26b1865f
-  dsimp only [OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1.H3] at aux2
-  obtain ⟨oma_w0, aux2⟩ := aux2
-  refine ⟨oma_w0, ?_⟩
-  intros
-  apply aux2
-  all_goals assumption
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H3_R1_H3_R1.H4 := OMA.H3H2_H3_H3.result

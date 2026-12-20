@@ -1,66 +1,58 @@
 import OMAStatements.S_mo_86031
 
+/-!
+A fixed orthogonal transformation carries a nonzero difference of two points of
+the orbit to a vector whose coordinates are all equal and nonzero. Radial
+symmetry and the chain rule preserve the Hamiltonian equation under this
+transformation, so the same two times distinguish every coordinate.
+-/
+
 open OMA.S_mo_86031
-
-namespace OMA.P_mo_86031
-
-lemma grad_rot {N : ℕ} (V : Space N → ℝ) (hV : ∀ y z, ‖y‖ = ‖z‖ → V y = V z)
-    (R : Space N ≃ₗᵢ[ℝ] Space N) (g p : Space N) (h : HasGradientAt V g p) :
-    HasGradientAt V (R g) (R p) := by
-  rw [hasGradientAt_iff_hasFDerivAt] at h ⊢
-  have h1 : HasFDerivAt V (InnerProductSpace.toDual ℝ (Space N) g) (R.symm (R p)) := by
-    rw [R.symm_apply_apply]; exact h
-  have hL : HasFDerivAt (fun y : Space N => R.symm y)
-      (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N) (R p) :=
-    (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt
-  have h2 := HasFDerivAt.comp (R p) h1 hL
-  have h3 : (InnerProductSpace.toDual ℝ (Space N) g).comp
-      (R.symm.toContinuousLinearEquiv : Space N →L[ℝ] Space N)
-      = InnerProductSpace.toDual ℝ (Space N) (R g) := by
-    refine ContinuousLinearMap.ext fun y => ?_
-    show inner ℝ g (R.symm y) = inner ℝ (R g) y
-    rw [← R.inner_map_map g (R.symm y), R.apply_symm_apply]
-  rw [h3] at h2
-  exact h2.congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y => hV _ _ (R.symm.norm_map y).symm)
-
-end OMA.P_mo_86031
+open InnerProductSpace Submodule
+open scoped RealInnerProductSpace
 
 theorem OMA.solution : type_of% @OMA.S_mo_86031.main := by
-  intro N hN V hV T hT hex
-  obtain ⟨x, ⟨hper, v, a, hx⟩, s, t, hst⟩ := hex
-  have hw : x s - x t ≠ 0 := sub_ne_zero.mpr hst
-  obtain ⟨e, he⟩ : ∃ e : Space N, ∀ i, e i = 1 :=
-    ⟨WithLp.toLp 2 (fun _ => (1 : ℝ)), fun i => rfl⟩
-  have hne : e ≠ 0 := by
+  intro n hn V hV T _ horbit
+  obtain ⟨x, ⟨hper, v, a, hderiv⟩, s, t, hst⟩ := horbit
+  let d : Space n := x s - x t
+  have hd : d ≠ 0 := sub_ne_zero.mpr hst
+  let ones : Space n := WithLp.toLp 2 (fun _ : Fin n => (1 : ℝ))
+  have hones : ones ≠ 0 := by
     intro h
-    have h1 := he ⟨0, by omega⟩
-    rw [h] at h1
-    simp at h1
-  have hwn : ‖x s - x t‖ ≠ 0 := norm_ne_zero_iff.mpr hw
-  have hen : ‖e‖ ≠ 0 := norm_ne_zero_iff.mpr hne
-  obtain ⟨u, hu, hun⟩ : ∃ u : Space N, (∀ i, u i = ‖x s - x t‖ / ‖e‖) ∧ ‖x s - x t‖ = ‖u‖ := by
-    refine ⟨(‖x s - x t‖ / ‖e‖) • e, fun i => ?_, ?_⟩
-    · rw [PiLp.smul_apply, he i, smul_eq_mul, mul_one]
-    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity), div_mul_cancel₀ _ hen]
-  obtain ⟨R, hR⟩ : ∃ R : Space N ≃ₗᵢ[ℝ] Space N, R (x s - x t) = u :=
-    ⟨_, Submodule.reflection_sub hun⟩
-  refine ⟨fun τ => R (x τ), ⟨?_, fun τ => R (v τ), fun τ => R (a τ), fun τ => ⟨?_, ?_, ?_⟩⟩,
-    fun i => ⟨s, t, ?_⟩⟩
-  · intro τ
-    show R (x (τ + T)) = R (x τ)
-    rw [hper τ]
-  · exact HasFDerivAt.comp_hasDerivAt τ
-      (R.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt (hx τ).1
-  · exact HasFDerivAt.comp_hasDerivAt τ
-      (R.toContinuousLinearEquiv : Space N →L[ℝ] Space N).hasFDerivAt (hx τ).2.1
-  · have h := OMA.P_mo_86031.grad_rot V hV R _ _ (hx τ).2.2
-    rw [map_neg] at h
-    exact h
-  · intro h
-    have h1 : R (x s) - R (x t) = u := by rw [← map_sub]; exact hR
-    have h2 : u i = 0 := by
-      rw [← h1, PiLp.sub_apply]
-      exact sub_eq_zero.mpr h
-    rw [hu i] at h2
-    exact div_ne_zero hwn hen h2
+    have hc := congrArg (fun q : Space n => q ⟨0, by omega⟩) h
+    exact one_ne_zero hc
+  let c : ℝ := ‖d‖ / ‖ones‖
+  have hc : 0 < c := div_pos (norm_pos_iff.mpr hd) (norm_pos_iff.mpr hones)
+  have heq : ‖d‖ = ‖c • ones‖ := by
+    rw [norm_smul, Real.norm_of_nonneg hc.le]
+    exact (div_mul_cancel₀ ‖d‖ (norm_ne_zero_iff.mpr hones)).symm
+  let R := (ℝ ∙ (d - c • ones))ᗮ.reflection
+  have hR : R d = c • ones := reflection_sub heq
+  have invariant : V ∘ R.symm = V := funext fun y => hV _ _ (R.symm.norm_map y)
+  let L := R.toContinuousLinearEquiv.toContinuousLinearMap
+  let Linv := R.symm.toContinuousLinearEquiv.toContinuousLinearMap
+  refine ⟨fun u => R (x u), ⟨fun u => congrArg R (hper u), ?_⟩, ?_⟩
+  · refine ⟨fun u => R (v u), fun u => R (a u), fun u => ?_⟩
+    obtain ⟨hx, hv, hg⟩ := hderiv u
+    refine ⟨L.hasFDerivAt.comp_hasDerivAt u hx, L.hasFDerivAt.comp_hasDerivAt u hv, ?_⟩
+    have hg' : HasFDerivAt V (toDual ℝ (Space n) (-a u))
+        (R.symm (R (x u))) := by
+      simpa only [R.symm_apply_apply] using hg.hasFDerivAt
+    have h := hg'.comp (R (x u)) Linv.hasFDerivAt
+    change HasFDerivAt (V ∘ R.symm) ((toDual ℝ (Space n) (-a u)).comp Linv)
+      (R (x u)) at h
+    have hdual : (toDual ℝ (Space n) (-a u)).comp Linv =
+        toDual ℝ (Space n) (-R (a u)) := by
+      ext z
+      change ⟪-a u, R.symm z⟫_ℝ = ⟪-R (a u), z⟫_ℝ
+      simpa only [map_neg] using (R.inner_map_eq_flip (-a u) z).symm
+    rw [invariant, hdual] at h
+    exact hasGradientAt_iff_hasFDerivAt.mpr h
+  · intro i
+    refine ⟨s, t, fun hij => ?_⟩
+    have hh := congrArg (fun z : Space n => z i) hR
+    change R (x s - x t) i = (c • ones) i at hh
+    rw [R.map_sub] at hh
+    change R (x s) i - R (x t) i = c * 1 at hh
+    rw [hij, sub_self, mul_one] at hh
+    exact hc.ne' hh.symm

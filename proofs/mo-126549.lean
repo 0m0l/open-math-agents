@@ -1,11 +1,10 @@
 import OMAStatements.S_mo_126549
 
-open MeasureTheory Set
-
+-- Credit: @science-prince
+-- The wedge gives inclusion of the two interval preimages almost everywhere.
+-- This proves the stated bound only, not decay uniformly over Y as ε tends to zero.
 theorem OMA.solution : type_of% @OMA.S_mo_126549.main := by
-  intro Ω m P hp X Y fX fY _ _ _ _ lawX lawY β a ε hβ _ _ bounds
-  rw [← lawY _ measurableSet_Icc, ← lawX _ measurableSet_Icc]
-  apply measure_mono_ae
-  filter_upwards [bounds] with ω h hy
-  exact ⟨(div_le_iff₀ (zero_lt_one.trans hβ)).2
-    (by simpa [mul_comm] using hy.1.trans h.2.2), h.2.1.trans hy.2⟩
+  intro Ω _ P _ X Y f g _ _ _ _ x y b a e hb _ _ h
+  rw [← x _ measurableSet_Icc, ← y _ measurableSet_Icc]
+  exact MeasureTheory.measure_mono_ae (h.mono fun _ r t ↦
+    ⟨(div_le_iff₀' (by linarith)).2 (t.1.trans r.2.2), r.2.1.trans t.2⟩)

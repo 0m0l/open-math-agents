@@ -1,4 +1,12 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1_H4_R1
+open ArithmeticFunction renaming sigma_one_apply → 𝓋
+open Bool renaming and_eq_true → 𝒪,false_eq_true → 𝒯,eq_false_iff → 𝒳,noConfusion → 𝓍,not_true → 𝓏,or_eq_true → 𝓓,not_eq_true' → 𝕊,and_self → 𝕌
+open Finset renaming sum_le_sum_of_subset → 𝓃,mem_sdiff → 𝓇,prod_insert → 𝓈,mem_insert → 𝓉,mem_singleton → 𝓌,mem_filter → 𝓐,insert_subset_insert → 𝓔,sum_union → 𝓨,sdiff_union_of_subset → 𝓪,prod_singleton → 𝓳,disjoint_sdiff → 𝓴,subset_insert → 𝓹,union_subset → 𝓻,sum_insert → 𝔂,mul_sum → 𝔄,union_sdiff_of_subset → 𝔎,sum_sdiff → 𝔏,sum_range_succ → 𝔐,sum_image → 𝔑,ssubset_iff_subset_ne → 𝔒,sort_nodup → 𝔓,single_le_sum → 𝔔,sdiff_subset → 𝔖,pairwise_sort → 𝔗,pair_comm → 𝔘,notMem_empty → 𝔙,mem_union → 𝔚,mem_sort → 𝔛,mem_image → 𝔜,exists_of_ssubset → 𝔞,disjoint_right → 𝔟,disjoint_of_subset_left → 𝔡,disjoint_left → 𝔢,card_sdiff_of_subset → 𝔣,card_pair → 𝔤,card_eq_two → 𝔥,card_eq_three → 𝔦
+open Function renaming Injective → 𝓸
+open List renaming mem_cons → 𝒴,getElem_mem → 𝒷,mem_cons_of_mem → 𝒹,not_mem_nil → 𝒻,mem_cons_self → 𝒽,all_eq_true → 𝓅,mem_toFinset → 𝓊,sum_toFinset → 𝓒,mem_singleton → 𝓖,pairwise_append → 𝓛,pairwise_cons → 𝓦,any_eq_true → 𝓩,mem_append → 𝓮,sum_cons → 𝓲,mem_map → 𝓵,sum_map_mul_left → 𝓺,nodup_singleton → 𝓾,nodup_cons → 𝔅,map_id' → 𝔈,take_left → 𝔧,take_append_of_le_length → 𝔨,take_append_drop → 𝔩,take → 𝔪,sum → 𝔫,pairwise_singleton → 𝔬,nodup_nil → 𝔭,nodup_append → 𝔮,nil_append → 𝔯,mem_of_mem_take → 𝔰,mem_append_left → 𝔱,map_take → 𝔲,map_id → 𝔳,length_cons → 𝔴,length_append → 𝔵,length → 𝔶,getElem?_eq_getElem → 𝔷,getElem?_cons_zero → 𝔸,getElem?_append_right → 𝔹,getElem?_append_left → 𝔾,drop_eq_getElem_cons → 𝕀,contains_iff_mem → 𝕁,cons_append → 𝕂,append_of_mem → 𝕃,append_inj → 𝕄,all_append → 𝕆
+open List.Pairwise renaming cons → 𝓰,nil → 𝓱
+open Nat renaming mem_properDivisors → 𝒜,mul_le_mul → 𝒞,mul_lt_mul_of_pos_right → 𝒢,mul_le_mul_right → 𝒥,ble_eq → 𝒦,mul_le_mul_left → 𝒩,le_of_mul_le_mul_right → 𝒬,mul_dvd_mul_left → 𝒰,coprime_primes → 𝒱,mod_eq_zero_of_dvd → 𝒲,mul_dvd_mul → 𝒵,pow_lt_pow_right → 𝒶,dvd_of_mod_eq_zero → 𝒸,mul_lt_mul_of_pos_left → 𝒾,lt_of_mul_lt_mul_right → 𝒿,beq_eq → 𝓀,sum_divisors_eq_sum_properDivisors_add_self → 𝓁,le_of_dvd → 𝓂,Prime → 𝓆,eq_of_mul_eq_mul_left → 𝓎,le_mul_of_pos_right → 𝓑,one_le_pow → 𝓗,le_of_mul_le_mul_left → 𝓘,mul_dvd_mul_iff_left → 𝓙,factorization_mul → 𝓚,prod_primeFactors_pow_factorization → 𝓜,zero_le → 𝓠,mul_pos → 𝓢,mem_primeFactors → 𝓣,abundancyIndex → 𝓧,self_notMem_properDivisors → 𝓫,dvd_sub → 𝓬,Coprime → 𝓭,factorization_le_iff_dvd → 𝓯,dvd_of_mem_divisors → 𝓷,pos_of_dvd_of_pos → 𝓼,le_div_iff_mul_le → 𝓽,div_le_of_le_mul → 𝔀,add_le_add_right → 𝔁,add_le_add_left → 𝔃,mul_mod → 𝔉,sub_le → 𝔊
+
 
 -- Step Erdos470.erdos_470.variants.odd_weird_prime_div.R2.H2.R1.H4.R1.H2: hypothesis H2 of reduction Erdos470.erdos_470.variants.odd_weird_prime_div.R2.H2.R1.H4.R1
 -- Credit: @Stackcalw
@@ -194,7 +202,7 @@ private lemma pseudoperfect_of_excess {m : ℕ} (pos : 0 < m) {s : Finset ℕ}
     (sum : (∑ d ∈ s, (d : ℤ)) = (sigma 1 m : ℤ) - 2 * (m : ℤ)) : m.Pseudoperfect := by
   classical
   have total : (sigma 1 m : ℤ) = (∑ d ∈ m.properDivisors, (d : ℤ)) + m := by
-    rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+    rw [𝓋                                 , 𝓁                                              ]
     simp
   have rest := sum_sdiff subset (f := fun x : ℕ => (x : ℤ))
   refine ⟨pos, m.properDivisors \ s, sdiff_subset, Int.ofNat_inj.mp ?_⟩
@@ -210,7 +218,7 @@ private def properDivsSum (n : ℕ) : ℕ :=
 private lemma properDivsSum_eq_sigma_sub {n : ℕ} :
     properDivsSum n + n = sigma 1 n := by
   unfold properDivsSum
-  rw [ArithmeticFunction.sigma_one_apply, Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  rw [𝓋                                 , 𝓁                                              ]
 
 private lemma layers_nat {b m q : ℕ} (hm : 0 < m) (bm : b ∣ m) (hn : ¬ q ∣ b)
     (hq : 1 < q) {i y : ℕ} (hi : repNat m.properDivisors i) (hy : repNat b.properDivisors y) :
@@ -224,31 +232,31 @@ private lemma layers_nat {b m q : ℕ} (hm : 0 < m) (bm : b ∣ m) (hn : ¬ q �
     intro s' hs'
     let f (x : ℕ) := q * x
     have qpos : 0 < q := by omega
-    have inj : Function.Injective f := fun x y eq => Nat.eq_of_mul_eq_mul_left qpos eq
+    have inj : 𝓸                  f := fun x y eq => 𝓎                         qpos eq
     have subset : s' ⊆ (q * m).properDivisors := by
       intro x hx
-      have d := Nat.dvd_of_mem_divisors (hs' hx)
+      have d := 𝓷                       (hs' hx)
       have dm := d.trans bm
-      refine Nat.mem_properDivisors.mpr ⟨dm.trans (dvd_mul_left _ _), ?_⟩
-      exact lt_of_le_of_lt (Nat.le_of_dvd hm dm) (by simpa using Nat.mul_lt_mul_of_pos_right hq hm)
+      refine 𝒜.mpr                      ⟨dm.trans (dvd_mul_left _ _), ?_⟩
+      exact lt_of_le_of_lt (𝓂             hm dm) (by simpa using 𝒢                           hq hm)
     have scaled : t.image f ⊆ (q * m).properDivisors := by
       intro x hx
       obtain ⟨z, hz, rfl⟩ := mem_image.mp hx
-      obtain ⟨div, lt⟩ := Nat.mem_properDivisors.mp (ht hz)
-      exact Nat.mem_properDivisors.mpr ⟨Nat.mul_dvd_mul_left q div, Nat.mul_lt_mul_of_pos_left lt qpos⟩
+      obtain ⟨div, lt⟩ := 𝒜.mp                      (ht hz)
+      exact 𝒜.mpr                      ⟨𝒰                    q div, 𝒾                          lt qpos⟩
     have separate : Disjoint s' (t.image f) := by
-      apply Finset.disjoint_left.mpr
+      apply 𝔢.mpr                   
       intro x hx hx'
       obtain ⟨z, _, rfl⟩ := mem_image.mp hx'
-      exact hn ((dvd_mul_right q z).trans (Nat.dvd_of_mem_divisors (hs' hx)))
-    refine ⟨s' ∪ t.image f, Finset.union_subset subset scaled, ?_⟩
-    rw [sum_union separate, sum_image (fun _ _ _ _ eq => inj eq), Finset.mul_sum]
+      exact hn ((dvd_mul_right q z).trans (𝓷                       (hs' hx)))
+    refine ⟨s' ∪ t.image f, 𝓻                   subset scaled, ?_⟩
+    rw [sum_union separate, sum_image (fun _ _ _ _ eq => inj eq), 𝔄             ]
   constructor
   · exact combine (hs.trans Nat.properDivisors_subset_divisors)
   · have full : insert b s ⊆ b.divisors := by
       rw [← Nat.insert_self_properDivisors hb]
-      exact Finset.insert_subset_insert _ hs
-    have nb : b ∉ s := fun h => Nat.self_notMem_properDivisors (hs h)
+      exact 𝓔                           _ hs
+    have nb : b ∉ s := fun h => 𝓫                              (hs h)
     simpa [sum_insert nb, add_assoc] using combine full
 
 private lemma certified_prime_power_gen {b q j L g : ℕ} (bpos : 1 < b) (hq : q.Prime)
@@ -319,7 +327,7 @@ private lemma certified_prime_power_gen {b q j L g : ℕ} (bpos : 1 < b) (hq : q
     · subst j
       simp only [zero_add, pow_one] at highE primitive ⊢
       have hPb_le_b : properDivsSum b < b := by
-        have hmem : b ∈ (b * q).properDivisors := Nat.mem_properDivisors.mpr
+        have hmem : b ∈ (b * q).properDivisors := 𝒜.mpr                     
           ⟨dvd_mul_right b q, by nlinarith [hq.one_lt]⟩
         exact primitive b hmem
       have hD : 2 ≤ D := by
@@ -353,9 +361,9 @@ private lemma certified_prime_power_gen {b q j L g : ℕ} (bpos : 1 < b) (hq : q
         · rw [eq] at h; convert (translate 1 _ unit (middleZ _ h.1 h.2)).2 using 1; ring
       · simpa using (translate 0 _ zero (middleZ _ basic.1 basic.2)).1
     · have earlier (k : ℕ) (hk : k < j + 1) : properTotal (b * q ^ k) < (b * q ^ k : ℤ) := by
-        have mem : b * q ^ k ∈ (b * q ^ (j + 1)).properDivisors := Nat.mem_properDivisors.mpr
-          ⟨Nat.mul_dvd_mul_left b (pow_dvd_pow q hk.le),
-           Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_right hq.one_lt hk) bpos0⟩
+        have mem : b * q ^ k ∈ (b * q ^ (j + 1)).properDivisors := 𝒜.mpr                     
+          ⟨𝒰                    b (pow_dvd_pow q hk.le),
+           𝒾                          (𝒶                    hq.one_lt hk) bpos0⟩
         have defic : properDivsSum (b * q ^ k) < b * q ^ k := primitive _ mem
         dsimp [properTotal]; exact_mod_cast defic
       have earlierEx (k : ℕ) (hk : k < j + 1) : excess (b * q ^ k) < 0 := by
@@ -381,8 +389,8 @@ private lemma certified_prime_power_gen {b q j L g : ℕ} (bpos : 1 < b) (hq : q
         obtain ⟨t, sub, ht⟩ := hi
         have inclusion : represented (b * q ^ j) i := by
           refine ⟨t, fun d hd => ?_, ht⟩
-          obtain ⟨dvd, lt⟩ := Nat.mem_properDivisors.mp (sub hd)
-          exact Nat.mem_properDivisors.mpr ⟨dvd.trans divis, lt_of_lt_of_le lt (Nat.le_of_dvd pos divis)⟩
+          obtain ⟨dvd, lt⟩ := 𝒜.mp                      (sub hd)
+          exact 𝒜.mpr                      ⟨dvd.trans divis, lt_of_lt_of_le lt (𝓂             pos divis)⟩
         have holds := layersZ pos divis i y inclusion hy
         convert holds using 2 <;> ring
       rcases alt with ⟨wide, join, cap⟩ | ⟨wide, join, cap⟩
@@ -461,23 +469,23 @@ private lemma inIvs_coalesceAcc :
   | cur, q :: rest, x, h => by
     simp only [coalesceAcc] at h
     split_ifs at h with hle hmax
-    · have hle' : q.1 ≤ cur.2 + 1 := (Iff.of_eq Nat.ble_eq).mp hle
-      have hmax' : cur.2 ≤ q.2 := (Iff.of_eq Nat.ble_eq).mp hmax
+    · have hle' : q.1 ≤ cur.2 + 1 := (Iff.of_eq 𝒦         ).mp hle
+      have hmax' : cur.2 ≤ q.2 := (Iff.of_eq 𝒦         ).mp hmax
       obtain ⟨ab, hab, h1, h2⟩ := inIvs_coalesceAcc _ rest x h
-      rcases List.mem_cons.mp hab with rfl | hab'
+      rcases 𝒴.mp             hab with rfl | hab'
       · by_cases hx : x ≤ cur.2
-        · exact ⟨cur, List.mem_cons_self, h1, hx⟩
-        · exact ⟨q, List.mem_cons_of_mem cur List.mem_cons_self, by omega, by omega⟩
-      · exact ⟨ab, List.mem_cons_of_mem cur (List.mem_cons_of_mem q hab'), h1, h2⟩
+        · exact ⟨cur, 𝒽                 , h1, hx⟩
+        · exact ⟨q, 𝒹                    cur 𝒽                 , by omega, by omega⟩
+      · exact ⟨ab, 𝒹                    cur (𝒹                    q hab'), h1, h2⟩
     · obtain ⟨ab, hab, h1, h2⟩ := inIvs_coalesceAcc _ rest x h
-      rcases List.mem_cons.mp hab with rfl | hab'
-      · exact ⟨cur, List.mem_cons_self, h1, h2⟩
-      · exact ⟨ab, List.mem_cons_of_mem cur (List.mem_cons_of_mem q hab'), h1, h2⟩
+      rcases 𝒴.mp             hab with rfl | hab'
+      · exact ⟨cur, 𝒽                 , h1, h2⟩
+      · exact ⟨ab, 𝒹                    cur (𝒹                    q hab'), h1, h2⟩
     · obtain ⟨ab, hab, h1, h2⟩ := h
-      rcases List.mem_cons.mp hab with rfl | hab'
-      · exact ⟨ab, List.mem_cons_self, h1, h2⟩
+      rcases 𝒴.mp             hab with rfl | hab'
+      · exact ⟨ab, 𝒽                 , h1, h2⟩
       · obtain ⟨cd, hcd, c1, c2⟩ := inIvs_coalesceAcc q rest x ⟨ab, hab', h1, h2⟩
-        exact ⟨cd, List.mem_cons_of_mem cur hcd, c1, c2⟩
+        exact ⟨cd, 𝒹                    cur hcd, c1, c2⟩
 
 private lemma inIvs_coalesceIvs {l : List (ℕ × ℕ)} {x : ℕ}
     (h : inIvs (coalesceIvs l) x) : inIvs l x := by
@@ -491,13 +499,13 @@ private lemma mem_dupShift {d : ℕ} {ab : ℕ × ℕ} {l : List (ℕ × ℕ)} :
   | nil => intro h; cases h
   | cons p rest ih =>
     intro h
-    simp only [dupShift, List.mem_cons] at h
+    simp only [dupShift, 𝒴            ] at h
     rcases h with rfl | rfl | hrest
-    · exact Or.inl List.mem_cons_self
-    · exact Or.inr ⟨p, List.mem_cons_self, rfl⟩
+    · exact Or.inl 𝒽                 
+    · exact Or.inr ⟨p, 𝒽                 , rfl⟩
     · rcases ih hrest with h1 | ⟨cd, hcd, rfl⟩
-      · exact Or.inl (List.mem_cons_of_mem p h1)
-      · exact Or.inr ⟨cd, List.mem_cons_of_mem p hcd, rfl⟩
+      · exact Or.inl (𝒹                    p h1)
+      · exact Or.inr ⟨cd, 𝒹                    p hcd, rfl⟩
 
 private lemma repNat_of_inIvs_fold {S : Finset ℕ} {ds : List ℕ} {ivs : List (ℕ × ℕ)}
     (hnd : ds.Nodup) (hdisj : ∀ d ∈ ds, d ∉ S)
@@ -509,24 +517,24 @@ private lemma repNat_of_inIvs_fold {S : Finset ℕ} {ds : List ℕ} {ivs : List 
     intro x hx
     simpa using hbase x hx
   | cons d rest ih =>
-    rw [List.nodup_cons] at hnd
-    have hdS : d ∉ S := hdisj d List.mem_cons_self
+    rw [𝔅              ] at hnd
+    have hdS : d ∉ S := hdisj d 𝒽                 
     have hstep : ∀ x, inIvs (stepIvs ivs d) x → repNat (insert d S) x := by
       intro x hx
       obtain ⟨ab, hab, h1a, h2a⟩ := inIvs_coalesceIvs hx
       rw [mem_sortIvs] at hab
       rcases mem_dupShift hab with hab' | ⟨cd, hcd, rfl⟩
       · obtain ⟨s, hs, hsum⟩ := hbase x ⟨ab, hab', h1a, h2a⟩
-        exact ⟨s, hs.trans (Finset.subset_insert d S), hsum⟩
+        exact ⟨s, hs.trans (𝓹                    d S), hsum⟩
       · obtain ⟨s, hs, hsum⟩ := hbase (x - d) ⟨cd, hcd, by omega, by omega⟩
         have hds : d ∉ s := fun h => hdS (hs h)
-        refine ⟨insert d s, Finset.insert_subset_insert d hs, ?_⟩
-        rw [Finset.sum_insert hds, hsum]; omega
+        refine ⟨insert d s, 𝓔                           d hs, ?_⟩
+        rw [𝔂                 hds, hsum]; omega
     have hdisj' : ∀ z ∈ rest, z ∉ insert d S := by
       intro z hz hmem
-      rcases Finset.mem_insert.mp hmem with rfl | hzS
+      rcases 𝓉.mp                 hmem with rfl | hzS
       · exact hnd.1 hz
-      · exact hdisj z (List.mem_cons_of_mem d hz) hzS
+      · exact hdisj z (𝒹                    d hz) hzS
     intro x hx
     have hres := ih hnd.2 hdisj' hstep x hx
     have hEq : insert d S ∪ rest.toFinset = S ∪ (d :: rest).toFinset := by
@@ -538,17 +546,17 @@ private lemma repNat_of_inIvs {ds : List ℕ} (hnd : ds.Nodup) :
   intro x hx
   have hbase : ∀ y, inIvs [(0, 0)] y → repNat (∅ : Finset ℕ) y := by
     rintro y ⟨ab, hab, h1, h2⟩
-    simp only [List.mem_singleton] at hab
+    simp only [𝓖                 ] at hab
     subst hab
     exact ⟨∅, subset_rfl, by simp; omega⟩
-  simpa using repNat_of_inIvs_fold hnd (fun _ _ => Finset.notMem_empty _) hbase x hx
+  simpa using repNat_of_inIvs_fold hnd (fun _ _ => 𝔙                   _) hbase x hx
 
 private def checkCovB (ivs : List (ℕ × ℕ)) (lo hi : ℕ) : Bool :=
   ivs.any fun ab => Nat.ble ab.1 lo && Nat.ble hi ab.2
 
 private lemma inIvs_of_checkCovB {ivs : List (ℕ × ℕ)} {lo hi : ℕ}
     (h : checkCovB ivs lo hi = true) : ∀ y, lo ≤ y → y ≤ hi → inIvs ivs y := by
-  simp only [checkCovB, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq] at h
+  simp only [checkCovB, 𝓩               , 𝒪               , 𝒦         ] at h
   obtain ⟨ab, hab, h1, h2⟩ := h
   intro y hy1 hy2
   exact ⟨ab, hab, le_trans h1 hy1, le_trans hy2 h2⟩
@@ -570,30 +578,30 @@ private lemma gap_of_checkGapIvsB {g : ℕ} (hg : 1 ≤ g) :
           ∃ i, repNat S i ∧ k < i + g ∧ i ≤ k
   | [], prevEnd, _, S, _, _, k, _, _, ⟨ab, hab, _⟩ => by cases hab
   | (a, b) :: rest, prevEnd, hchk, S, hrep, hprev, k, hk_lo, hwf, hbound => by
-    simp only [checkGapIvsB, Bool.and_eq_true, Nat.ble_eq] at hchk
+    simp only [checkGapIvsB, 𝒪               , 𝒦         ] at hchk
     obtain ⟨hgap, hrest⟩ := hchk
     by_cases h1 : k < a
     · exact ⟨prevEnd, hprev, by omega, hk_lo⟩
     · by_cases h2 : k ≤ b
-      · exact ⟨k, hrep k ⟨(a, b), List.mem_cons_self, by omega, h2⟩, by omega, le_rfl⟩
+      · exact ⟨k, hrep k ⟨(a, b), 𝒽                 , by omega, h2⟩, by omega, le_rfl⟩
       · have hb_rep : repNat S b :=
-          hrep b ⟨(a, b), List.mem_cons_self, (hwf (a, b) List.mem_cons_self), le_rfl⟩
+          hrep b ⟨(a, b), 𝒽                 , (hwf (a, b) 𝒽                 ), le_rfl⟩
         have hbound' : ∃ ab ∈ rest, k ≤ ab.2 := by
           obtain ⟨ab, hab, hkab⟩ := hbound
-          rcases List.mem_cons.mp hab with rfl | hab'
+          rcases 𝒴.mp             hab with rfl | hab'
           · omega
           · exact ⟨ab, hab', hkab⟩
         exact gap_of_checkGapIvsB hg rest b hrest S
-          (fun x ⟨ab, hab, x1, x2⟩ => hrep x ⟨ab, List.mem_cons_of_mem _ hab, x1, x2⟩)
+          (fun x ⟨ab, hab, x1, x2⟩ => hrep x ⟨ab, 𝒹                    _ hab, x1, x2⟩)
           hb_rep k (by omega)
-          (fun ab hab => hwf ab (List.mem_cons_of_mem _ hab)) hbound'
+          (fun ab hab => hwf ab (𝒹                    _ hab)) hbound'
 
 private def inIvsB (ivs : List (ℕ × ℕ)) (x : ℕ) : Bool :=
   ivs.any fun ab => Nat.ble ab.1 x && Nat.ble x ab.2
 
 private lemma inIvs_of_inIvsB {ivs : List (ℕ × ℕ)} {x : ℕ} (h : inIvsB ivs x = true) :
     inIvs ivs x := by
-  simp only [inIvsB, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq] at h
+  simp only [inIvsB, 𝓩               , 𝒪               , 𝒦         ] at h
   obtain ⟨ab, hab, h1, h2⟩ := h
   exact ⟨ab, hab, h1, h2⟩
 
@@ -607,10 +615,10 @@ private lemma mod_of_checkModB {ivs : List (ℕ × ℕ)} {step : ℕ} :
       ∀ x : ℕ, 0 < x → x ≤ lim → x % step = 0 → inIvs ivs x
   | 0, _, x, hx, hle, _ => by omega
   | lim + 1, h, x, hx, hle, hmod => by
-    simp only [checkModB, Bool.and_eq_true] at h
+    simp only [checkModB, 𝒪               ] at h
     by_cases heq : x = lim + 1
     · subst heq
-      have hbeq : Nat.beq ((lim + 1) % step) 0 = true := (Iff.of_eq Nat.beq_eq).mpr hmod
+      have hbeq : Nat.beq ((lim + 1) % step) 0 = true := (Iff.of_eq 𝓀         ).mpr hmod
       rw [hbeq] at h
       exact inIvs_of_inIvsB h.1
     · exact mod_of_checkModB lim h.2 x hx (by omega) hmod
@@ -621,11 +629,11 @@ private lemma repNat_insert_interval {S : Finset ℕ} {L H x : ℕ}
   intro y hy1 hy2
   by_cases h1 : y ≤ H
   · obtain ⟨s, hs, hsum⟩ := hcov y hy1 h1
-    exact ⟨s, hs.trans (Finset.subset_insert x S), hsum⟩
+    exact ⟨s, hs.trans (𝓹                    x S), hsum⟩
   · obtain ⟨s, hs, hsum⟩ := hcov (y - x) (by omega) (by omega)
     have hxs : x ∉ s := fun h => hx (hs h)
-    refine ⟨insert x s, Finset.insert_subset_insert x hs, ?_⟩
-    rw [Finset.sum_insert hxs, hsum]; omega
+    refine ⟨insert x s, 𝓔                           x hs, ?_⟩
+    rw [𝔂                 hxs, hsum]; omega
 
 private lemma repNat_insert_list {S : Finset ℕ} {L H : ℕ} {l : List ℕ}
     (hnd : l.Nodup) (hdisj : ∀ z ∈ l, z ∉ S)
@@ -639,29 +647,29 @@ private lemma repNat_insert_list {S : Finset ℕ} {L H : ℕ} {l : List ℕ}
     intro y hy1 hy2
     simpa using hcov y hy1 (by simpa using hy2)
   | cons x rest ih =>
-    rw [List.nodup_cons] at hnd
-    have hxS : x ∉ S := hdisj x List.mem_cons_self
+    rw [𝔅              ] at hnd
+    have hxS : x ∉ S := hdisj x 𝒽                 
     have hstep0 : L + x ≤ H + 1 := by
       have := hsteps [] x rest rfl
       simpa using this
     have hcov1 := repNat_insert_interval hxS hcov hstep0
     have hdisj' : ∀ z ∈ rest, z ∉ insert x S := by
       intro z hz hmem
-      rcases Finset.mem_insert.mp hmem with rfl | hzS
+      rcases 𝓉.mp                 hmem with rfl | hzS
       · exact hnd.1 hz
-      · exact hdisj z (List.mem_cons_of_mem x hz) hzS
+      · exact hdisj z (𝒹                    x hz) hzS
     have hsteps' : ∀ (pre : List ℕ) (z : ℕ) (suf : List ℕ),
         rest = pre ++ z :: suf → L + z ≤ (H + x) + pre.sum + 1 := by
       intro pre z suf heq
       have := hsteps (x :: pre) z suf (by simp [heq])
-      simp only [List.sum_cons] at this
+      simp only [𝓲            ] at this
       omega
     have hres := ih hnd.2 hdisj' hcov1 hsteps'
     intro y hy1 hy2
     have hEq : S ∪ (x :: rest).toFinset = insert x S ∪ rest.toFinset := by
       ext z; simp
     rw [hEq]
-    exact hres y hy1 (by simp only [List.sum_cons] at hy2; omega)
+    exact hres y hy1 (by simp only [𝓲            ] at hy2; omega)
 
 private lemma repNat_union_gap {S T : Finset ℕ} {L g : ℕ} (hg : 1 ≤ g) (hST : S ⊆ T)
     (hLS : L ≤ ∑ d ∈ S, d)
@@ -670,7 +678,7 @@ private lemma repNat_union_gap {S T : Finset ℕ} {L g : ℕ} (hg : 1 ≤ g) (hS
     ∀ k, k < ∑ d ∈ T, d → ∃ i, repNat T i ∧ k < i + g ∧ i ≤ k := by
   classical
   have hsumT : ∑ d ∈ T, d = (∑ d ∈ S, d) + ∑ d ∈ T \ S, d := by
-    rw [← Finset.sum_union Finset.disjoint_sdiff, Finset.union_sdiff_of_subset hST]
+    rw [← 𝓨                𝓴                    , 𝔎                            hST]
   intro k hk
   by_cases h1 : k < L
   · obtain ⟨i, ⟨s, hs, hsum⟩, hi1, hi2⟩ := hgapS k (lt_of_lt_of_le h1 hLS)
@@ -681,9 +689,9 @@ private lemma repNat_union_gap {S T : Finset ℕ} {L g : ℕ} (hg : 1 ≤ g) (hS
       have hkS : k - Δ < ∑ d ∈ S, d := by omega
       obtain ⟨j, ⟨s, hs, hsum⟩, hj1, hj2⟩ := hgapS (k - Δ) hkS
       have hdisj : Disjoint s (T \ S) :=
-        Finset.disjoint_of_subset_left hs Finset.disjoint_sdiff
-      refine ⟨j + Δ, ⟨s ∪ (T \ S), Finset.union_subset (hs.trans hST) Finset.sdiff_subset, ?_⟩, ?_, ?_⟩
-      · rw [Finset.sum_union hdisj, hsum]
+        𝔡                              hs 𝓴                    
+      refine ⟨j + Δ, ⟨s ∪ (T \ S), 𝓻                   (hs.trans hST) 𝔖                  , ?_⟩, ?_, ?_⟩
+      · rw [𝓨                hdisj, hsum]
       · omega
       · omega
 
@@ -696,68 +704,68 @@ private lemma HasRelGap.mul_prime {u p a_num a_den : ℕ} (hp : p.Prime) (hu : 0
     (hdef : a_den * u ≤ a_num * (p * u) + a_den * ∑ e ∈ u.properDivisors, e) :
     HasRelGap (p * u) a_num a_den := by
   intro d hd
-  obtain ⟨hdvd, hlt⟩ := Nat.mem_properDivisors.mp hd
+  obtain ⟨hdvd, hlt⟩ := 𝒜.mp                      hd
   by_cases hdu : d ∣ u
   · by_cases heq : d = u
     · subst d
       have hsub : u.properDivisors ⊆ (p * u).properDivisors.filter (· < u) := by
         intro e he
-        obtain ⟨hed, hel⟩ := Nat.mem_properDivisors.mp he
-        exact Finset.mem_filter.mpr ⟨Nat.mem_properDivisors.mpr
+        obtain ⟨hed, hel⟩ := 𝒜.mp                      he
+        exact 𝓐.mpr                 ⟨𝒜.mpr                     
           ⟨hed.trans (dvd_mul_left u p), lt_trans hel (by nlinarith [hp.one_lt])⟩, hel⟩
-      have hle := Finset.sum_le_sum_of_subset (f := fun x => x) hsub
+      have hle := 𝓃                           (f := fun x => x) hsub
       calc a_den * u ≤ a_num * (p * u) + a_den * ∑ e ∈ u.properDivisors, e := hdef
         _ ≤ a_num * (p * u) + a_den * ∑ e ∈ (p * u).properDivisors.filter (· < u), e := by gcongr
     · have hdmem : d ∈ u.properDivisors :=
-        Nat.mem_properDivisors.mpr ⟨hdu, lt_of_le_of_ne (Nat.le_of_dvd hu hdu) heq⟩
+        𝒜.mpr                      ⟨hdu, lt_of_le_of_ne (𝓂             hu hdu) heq⟩
       have h1 := hrel d hdmem
       have hsub : u.properDivisors.filter (· < d) ⊆ (p * u).properDivisors.filter (· < d) := by
         intro e he
-        rw [Finset.mem_filter] at he ⊢
-        obtain ⟨hed, hel⟩ := Nat.mem_properDivisors.mp he.1
-        exact ⟨Nat.mem_properDivisors.mpr
+        rw [𝓐                ] at he ⊢
+        obtain ⟨hed, hel⟩ := 𝒜.mp                      he.1
+        exact ⟨𝒜.mpr                     
           ⟨hed.trans (dvd_mul_left u p), lt_trans hel (by nlinarith [hp.one_lt])⟩, he.2⟩
-      have hle := Finset.sum_le_sum_of_subset (f := fun x => x) hsub
-      have hup : a_num * u ≤ a_num * (p * u) := Nat.mul_le_mul_left a_num (Nat.le_mul_of_pos_left u hp.pos)
+      have hle := 𝓃                           (f := fun x => x) hsub
+      have hup : a_num * u ≤ a_num * (p * u) := 𝒩                   a_num (Nat.le_mul_of_pos_left u hp.pos)
       calc a_den * d ≤ a_num * u + a_den * ∑ e ∈ u.properDivisors.filter (· < d), e := h1
         _ ≤ a_num * (p * u) + a_den * ∑ e ∈ (p * u).properDivisors.filter (· < d), e :=
-            Nat.add_le_add hup (Nat.mul_le_mul_left a_den hle)
+            Nat.add_le_add hup (𝒩                   a_den hle)
   · have hpd : p ∣ d := by
       by_contra hnp
       exact hdu ((hp.coprime_iff_not_dvd.mpr hnp).symm.dvd_of_dvd_mul_left hdvd)
     obtain ⟨d', rfl⟩ := hpd
-    have hd'dvd : d' ∣ u := (Nat.mul_dvd_mul_iff_left hp.pos).mp hdvd
-    have hd'lt : d' < u := lt_of_mul_lt_mul_left hlt (Nat.zero_le p)
-    have hd'mem : d' ∈ u.properDivisors := Nat.mem_properDivisors.mpr ⟨hd'dvd, hd'lt⟩
+    have hd'dvd : d' ∣ u := (𝓙                        hp.pos).mp hdvd
+    have hd'lt : d' < u := lt_of_mul_lt_mul_left hlt (𝓠           p)
+    have hd'mem : d' ∈ u.properDivisors := 𝒜.mpr                      ⟨hd'dvd, hd'lt⟩
     have h1 := hrel d' hd'mem
     have hmul : a_den * (p * d') ≤ a_num * (p * u) +
         a_den * (p * ∑ e ∈ u.properDivisors.filter (· < d'), e) := by
       calc a_den * (p * d') = p * (a_den * d') := by ring
-        _ ≤ p * (a_num * u + a_den * ∑ e ∈ u.properDivisors.filter (· < d'), e) := Nat.mul_le_mul_left p h1
+        _ ≤ p * (a_num * u + a_den * ∑ e ∈ u.properDivisors.filter (· < d'), e) := 𝒩                   p h1
         _ = a_num * (p * u) + a_den * (p * ∑ e ∈ u.properDivisors.filter (· < d'), e) := by ring
     have hsub : (u.properDivisors.filter (· < d')).image (p * ·) ⊆
         (p * u).properDivisors.filter (· < p * d') := by
       intro x hx
-      obtain ⟨e, he, rfl⟩ := Finset.mem_image.mp hx
-      rw [Finset.mem_filter] at he ⊢
-      obtain ⟨hed, helt⟩ := Nat.mem_properDivisors.mp he.1
-      exact ⟨Nat.mem_properDivisors.mpr
-        ⟨Nat.mul_dvd_mul_left p hed, Nat.mul_lt_mul_of_pos_left helt hp.pos⟩,
-        Nat.mul_lt_mul_of_pos_left he.2 hp.pos⟩
+      obtain ⟨e, he, rfl⟩ := 𝔜.mp                hx
+      rw [𝓐                ] at he ⊢
+      obtain ⟨hed, helt⟩ := 𝒜.mp                      he.1
+      exact ⟨𝒜.mpr                     
+        ⟨𝒰                    p hed, 𝒾                          helt hp.pos⟩,
+        𝒾                          he.2 hp.pos⟩
     have hsum_im : ∑ x ∈ (u.properDivisors.filter (· < d')).image (p * ·), x =
         p * ∑ e ∈ u.properDivisors.filter (· < d'), e := by
-      rw [Finset.sum_image (fun x _ y _ h => Nat.eq_of_mul_eq_mul_left hp.pos h), Finset.mul_sum]
-    have hle := Finset.sum_le_sum_of_subset (f := fun x => x) hsub
+      rw [𝔑                (fun x _ y _ h => 𝓎                         hp.pos h), 𝔄             ]
+    have hle := 𝓃                           (f := fun x => x) hsub
     rw [hsum_im] at hle
-    exact le_trans hmul (Nat.add_le_add_left (Nat.mul_le_mul_left a_den hle) _)
+    exact le_trans hmul (𝔃                   (𝒩                   a_den hle) _)
 
 private lemma properDivsSum_ratio_mono {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (hab : a ∣ b) :
     properDivsSum a * b ≤ properDivsSum b * a := by
   have hle : a.abundancyIndex ≤ b.abundancyIndex := Nat.abundancyIndex_le_of_dvd hb.ne' hab
-  rw [Nat.abundancyIndex, Nat.abundancyIndex,
+  rw [𝓧                 , 𝓧                 ,
       div_le_div_iff₀ (by exact_mod_cast ha) (by exact_mod_cast hb)] at hle
   have h1 : (∑ d ∈ a.divisors, d) * b ≤ (∑ d ∈ b.divisors, d) * a := by exact_mod_cast hle
-  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self, Nat.sum_divisors_eq_sum_properDivisors_add_self] at h1
+  rw [𝓁                                              , 𝓁                                              ] at h1
   change (properDivsSum a + a) * b ≤ (properDivsSum b + b) * a at h1
   nlinarith
 
@@ -772,18 +780,18 @@ private lemma toFinset_eq_properDivisors_of_sum {u : ℕ} {ds : List ℕ} (hu : 
     (hsum : ds.sum = properDivsSum u) :
     ds.toFinset = u.properDivisors := by
   have hss : ds.toFinset ⊆ u.properDivisors := fun d hd =>
-    Nat.mem_properDivisors.mpr (hsub d (List.mem_toFinset.mp hd))
+    𝒜.mpr                      (hsub d (𝓊.mp                 hd))
   by_contra hne
-  have hps : ds.toFinset ⊂ u.properDivisors := Finset.ssubset_iff_subset_ne.mpr ⟨hss, hne⟩
-  obtain ⟨x, hx1, hx2⟩ := Finset.exists_of_ssubset hps
-  have hxpos : 0 < x := Nat.pos_of_dvd_of_pos (Nat.mem_properDivisors.mp hx1).1 hu
+  have hps : ds.toFinset ⊂ u.properDivisors := 𝔒.mpr                            ⟨hss, hne⟩
+  obtain ⟨x, hx1, hx2⟩ := 𝔞                        hps
+  have hxpos : 0 < x := 𝓼                     (𝒜.mp                      hx1).1 hu
   have hsum_eq : ∑ d ∈ ds.toFinset, d = ds.sum := by
-    calc ∑ d ∈ ds.toFinset, d = (ds.map id).sum := List.sum_toFinset id hnd
+    calc ∑ d ∈ ds.toFinset, d = (ds.map id).sum := 𝓒                 id hnd
       _ = ds.sum := by simp
   have hlt : ∑ d ∈ ds.toFinset, d < ∑ d ∈ u.properDivisors, d := by
-    have hsplit := Finset.sum_sdiff hss (f := id)
+    have hsplit := 𝔏                hss (f := id)
     have hge : x ≤ ∑ d ∈ u.properDivisors \ ds.toFinset, d :=
-      Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) (Finset.mem_sdiff.mpr ⟨hx1, hx2⟩)
+      𝔔                    (f := id) (fun _ _ => 𝓠           _) (𝓇.mpr                ⟨hx1, hx2⟩)
     change (∑ d ∈ u.properDivisors \ ds.toFinset, d) + ∑ d ∈ ds.toFinset, d = properDivsSum u at hsplit
     omega
   change ∑ d ∈ ds.toFinset, d < properDivsSum u at hlt
@@ -801,21 +809,21 @@ private def checkSortedRelGapB (u a_num a_den : ℕ) : List ℕ → ℕ → Bool
 private lemma checkSortedRelGapB_strict :
     ∀ (u a_num a_den : ℕ) (ds : List ℕ) (acc : ℕ),
       checkSortedRelGapB u a_num a_den ds acc = true → ds.Pairwise (· < ·)
-  | _, _, _, [], _, _ => List.Pairwise.nil
+  | _, _, _, [], _, _ => 𝓱                
   | u, a_num, a_den, d :: rest, acc, h => by
-    simp only [checkSortedRelGapB, Bool.and_eq_true] at h
+    simp only [checkSortedRelGapB, 𝒪               ] at h
     have htail := checkSortedRelGapB_strict u a_num a_den rest (acc + d) h.2
-    refine List.Pairwise.cons ?_ htail
+    refine 𝓰                  ?_ htail
     cases rest with
     | nil => intro _ hm; cases hm
     | cons d' rest' =>
       have hdd' : d < d' := by
-        have := (Iff.of_eq Nat.ble_eq).mp h.1.2
+        have := (Iff.of_eq 𝒦         ).mp h.1.2
         omega
       intro y hy
-      rcases List.mem_cons.mp hy with rfl | hy'
+      rcases 𝒴.mp             hy with rfl | hy'
       · exact hdd'
-      · exact lt_trans hdd' ((List.pairwise_cons.mp htail).1 y hy')
+      · exact lt_trans hdd' ((𝓦.mp                  htail).1 y hy')
 
 private lemma checkSortedRelGapB_bound :
     ∀ (u a_num a_den : ℕ) (ds : List ℕ) (pre : List ℕ) (d : ℕ) (suf : List ℕ),
@@ -833,17 +841,17 @@ private lemma checkSortedRelGapB_bound :
       cases pre <;> simp at heq
     | cons x xs ih =>
       intro acc pre d suf heq hchk
-      simp only [checkSortedRelGapB, Bool.and_eq_true] at hchk
+      simp only [checkSortedRelGapB, 𝒪               ] at hchk
       cases pre with
       | nil =>
-        simp only [List.nil_append, List.cons.injEq] at heq
+        simp only [𝔯              , List.cons.injEq] at heq
         rcases heq with ⟨rfl, rfl⟩
-        simpa using (Iff.of_eq Nat.ble_eq).mp hchk.1.1
+        simpa using (Iff.of_eq 𝒦         ).mp hchk.1.1
       | cons y ys =>
-        simp only [List.cons_append, List.cons.injEq] at heq
+        simp only [𝕂               , List.cons.injEq] at heq
         rcases heq with ⟨rfl, rfl⟩
         have := ih (acc + x) ys d suf rfl hchk.2
-        simpa [List.sum_cons, add_assoc] using this
+        simpa [𝓲            , add_assoc] using this
   intro u a_num a_den ds pre d suf heq hchk
   simpa using aux u a_num a_den ds 0 pre d suf heq hchk
 
@@ -853,24 +861,24 @@ private lemma hasRelGap_of_sorted_list {u a_num a_den : ℕ} {ds : List ℕ}
     HasRelGap u a_num a_den := by
   have hpw : ds.Pairwise (· < ·) := checkSortedRelGapB_strict u a_num a_den ds 0 hchk
   intro d hd
-  have hmem : d ∈ ds := List.mem_toFinset.mp (heq ▸ hd)
-  obtain ⟨pre, suf, rfl⟩ := List.append_of_mem hmem
+  have hmem : d ∈ ds := 𝓊.mp                 (heq ▸ hd)
+  obtain ⟨pre, suf, rfl⟩ := 𝕃                  hmem
   have hbd := checkSortedRelGapB_bound u a_num a_den (pre ++ d :: suf) pre d suf rfl hchk
-  have hpw_split := List.pairwise_append.mp hpw
+  have hpw_split := 𝓛.mp                    hpw
   have hpre_nd : pre.Nodup := hpw_split.1.imp (fun h => ne_of_lt h)
-  have hpre_lt : ∀ x ∈ pre, x < d := fun x hx => hpw_split.2.2 x hx d List.mem_cons_self
+  have hpre_lt : ∀ x ∈ pre, x < d := fun x hx => hpw_split.2.2 x hx d 𝒽                 
   have hsub : pre.toFinset ⊆ u.properDivisors.filter (· < d) := by
     intro x hx
-    have hxpre := List.mem_toFinset.mp hx
-    refine Finset.mem_filter.mpr ⟨?_, hpre_lt x hxpre⟩
+    have hxpre := 𝓊.mp                 hx
+    refine 𝓐.mpr                 ⟨?_, hpre_lt x hxpre⟩
     rw [← heq]
-    exact List.mem_toFinset.mpr (List.mem_append_left _ hxpre)
+    exact 𝓊.mpr                 (𝔱                    _ hxpre)
   have hsum_pre : ∑ e ∈ pre.toFinset, e = pre.sum := by
-    calc ∑ e ∈ pre.toFinset, e = (pre.map id).sum := List.sum_toFinset id hpre_nd
+    calc ∑ e ∈ pre.toFinset, e = (pre.map id).sum := 𝓒                 id hpre_nd
       _ = pre.sum := by simp
-  have hle := Finset.sum_le_sum_of_subset (f := fun x => x) hsub
+  have hle := 𝓃                           (f := fun x => x) hsub
   rw [hsum_pre] at hle
-  exact le_trans hbd (Nat.add_le_add_left (Nat.mul_le_mul_left a_den hle) _)
+  exact le_trans hbd (𝔃                   (𝒩                   a_den hle) _)
 
 private lemma lift_dividing_prime_step {B0 P0 B u s k L g : ℕ}
     (hs : s.Prime) (hu : 0 < u) (hcop : ¬ s ∣ u) (hk : 1 ≤ k) (hB : B = s ^ k * u)
@@ -889,93 +897,93 @@ private lemma lift_dividing_prime_step {B0 P0 B u s k L g : ℕ}
   -- Fresh proper divisors of s*B outside B.properDivisors are {B} ∪ (s^(k+1) * u.properDivisors)
   let freshP := (u.properDivisors.sort (· ≤ ·)).map (fun d => s ^ (k + 1) * d)
   let fresh := freshP ++ [B]
-  have hsort_nd : (u.properDivisors.sort (· ≤ ·)).Nodup := Finset.sort_nodup _ _
+  have hsort_nd : (u.properDivisors.sort (· ≤ ·)).Nodup := 𝔓                 _ _
   have hsort_mem : ∀ d, d ∈ u.properDivisors.sort (· ≤ ·) ↔ d ∈ u.properDivisors :=
-    fun d => Finset.mem_sort (· ≤ ·)
-  have hmul_inj : Function.Injective (fun d : ℕ => s ^ (k + 1) * d) :=
-    fun _ _ h => Nat.eq_of_mul_eq_mul_left hsk_pos h
+    fun d => 𝔛               (· ≤ ·)
+  have hmul_inj : 𝓸                  (fun d : ℕ => s ^ (k + 1) * d) :=
+    fun _ _ h => 𝓎                         hsk_pos h
   have hfreshP_nd : freshP.Nodup := hsort_nd.map hmul_inj
   have hB_not_freshP : B ∉ freshP := by
     intro hm
-    obtain ⟨d, hd, hEq⟩ := List.mem_map.mp hm
-    have hdlt : d < u := (Nat.mem_properDivisors.mp ((hsort_mem d).mp hd)).2
+    obtain ⟨d, hd, hEq⟩ := 𝓵.mp            hm
+    have hdlt : d < u := (𝒜.mp                      ((hsort_mem d).mp hd)).2
     have h1 : s ^ (k + 1) * d = s ^ k * u := hEq.trans hB
     have h2 : s ∣ u := by
       have : s ^ k * (s * d) = s ^ k * u := by rw [← h1, pow_succ]; ring
-      exact ⟨d, (Nat.eq_of_mul_eq_mul_left (pow_pos hs.pos k) this).symm⟩
+      exact ⟨d, (𝓎                         (pow_pos hs.pos k) this).symm⟩
     exact hcop h2
   have hfresh_nd : fresh.Nodup := by
-    rw [List.nodup_append]
-    refine ⟨hfreshP_nd, List.nodup_singleton B, ?_⟩
+    rw [𝔮                ]
+    refine ⟨hfreshP_nd, 𝓾                    B, ?_⟩
     intro x hx y hy heq
-    rw [List.mem_singleton] at hy; subst hy; subst heq
+    rw [𝓖                 ] at hy; subst hy; subst heq
     exact hB_not_freshP hx
   have hfresh_disj : ∀ z ∈ fresh, z ∉ B.properDivisors := by
     intro z hz hmem
-    rcases List.mem_append.mp hz with hz1 | hz2
-    · obtain ⟨d, _, rfl⟩ := List.mem_map.mp hz1
-      have hdvd : s ^ (k + 1) ∣ s ^ k * u := (dvd_mul_right _ d).trans (hB ▸ (Nat.mem_properDivisors.mp hmem).1)
+    rcases 𝓮.mp               hz with hz1 | hz2
+    · obtain ⟨d, _, rfl⟩ := 𝓵.mp            hz1
+      have hdvd : s ^ (k + 1) ∣ s ^ k * u := (dvd_mul_right _ d).trans (hB ▸ (𝒜.mp                      hmem).1)
       have hsd : s ∣ u := by
         rw [pow_succ] at hdvd
-        exact (Nat.mul_dvd_mul_iff_left (pow_pos hs.pos k)).mp hdvd
+        exact (𝓙                        (pow_pos hs.pos k)).mp hdvd
       exact hcop hsd
-    · rw [List.mem_singleton] at hz2; subst hz2
-      exact Nat.self_notMem_properDivisors hmem
+    · rw [𝓖                 ] at hz2; subst hz2
+      exact 𝓫                              hmem
   have hunion_eq : B.properDivisors ∪ fresh.toFinset = (s * B).properDivisors := by
     ext z
-    simp only [Finset.mem_union, List.mem_toFinset, fresh, List.mem_append, List.mem_singleton,
-      freshP, List.mem_map, hsort_mem]
+    simp only [𝔚               , 𝓊                , fresh, 𝓮              , 𝓖                 ,
+      freshP, 𝓵           , hsort_mem]
     constructor
     · rintro (hz | ⟨d, hd, rfl⟩ | hEq)
-      · obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hz
-        exact Nat.mem_properDivisors.mpr ⟨hd1.trans (dvd_mul_left B s),
+      · obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hz
+        exact 𝒜.mpr                      ⟨hd1.trans (dvd_mul_left B s),
           lt_trans hd2 (by nlinarith [hs.one_lt])⟩
-      · obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hd
+      · obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hd
         rw [hsB_eq]
-        exact Nat.mem_properDivisors.mpr ⟨Nat.mul_dvd_mul_left _ hd1,
-          Nat.mul_lt_mul_of_pos_left hd2 hsk_pos⟩
+        exact 𝒜.mpr                      ⟨𝒰                    _ hd1,
+          𝒾                          hd2 hsk_pos⟩
       · rw [hEq]
-        exact Nat.mem_properDivisors.mpr ⟨dvd_mul_left B s, by nlinarith [hs.one_lt]⟩
+        exact 𝒜.mpr                      ⟨dvd_mul_left B s, by nlinarith [hs.one_lt]⟩
     · intro hz
-      obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hz
+      obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hz
       by_cases hzB : z ∣ B
       · by_cases heq : z = B
         · exact Or.inr (Or.inr heq)
-        · exact Or.inl (Nat.mem_properDivisors.mpr ⟨hzB, lt_of_le_of_ne (Nat.le_of_dvd hBpos hzB) heq⟩)
+        · exact Or.inl (𝒜.mpr                      ⟨hzB, lt_of_le_of_ne (𝓂             hBpos hzB) heq⟩)
       · right; left
-        have hcop_sk : Nat.Coprime (s ^ (k + 1)) u := (hs.coprime_iff_not_dvd.mpr hcop).pow_left _
-        have hz_ne : z ≠ 0 := Nat.ne_of_gt (Nat.pos_of_dvd_of_pos hd1 (mul_pos hs.pos hBpos))
+        have hcop_sk : 𝓭           (s ^ (k + 1)) u := (hs.coprime_iff_not_dvd.mpr hcop).pow_left _
+        have hz_ne : z ≠ 0 := Nat.ne_of_gt (𝓼                     hd1 (mul_pos hs.pos hBpos))
         rw [hsB_eq] at hd1 hd2
         have hsk_z : s ^ (k + 1) ∣ z := by
           have hvs : k + 1 ≤ z.factorization s := by
             by_contra hlt
             have hle : z.factorization s ≤ k := by omega
             have hzdvd_B : z ∣ s ^ k * u := by
-              rw [← Nat.factorization_le_iff_dvd hz_ne (mul_ne_zero (pow_ne_zero k hs.ne_zero) hu.ne')]
+              rw [← 𝓯                            hz_ne (mul_ne_zero (pow_ne_zero k hs.ne_zero) hu.ne')]
               intro q
               by_cases hqs : q = s
               · subst q
-                rw [Nat.factorization_mul (pow_ne_zero k hs.ne_zero) hu.ne', Finsupp.add_apply,
+                rw [𝓚                     (pow_ne_zero k hs.ne_zero) hu.ne', Finsupp.add_apply,
                     hs.factorization_pow, Finsupp.single_eq_same]
                 omega
-              · have hle_all := (Nat.factorization_le_iff_dvd hz_ne (mul_ne_zero (pow_ne_zero (k + 1) hs.ne_zero) hu.ne')).mpr hd1 q
-                rw [Nat.factorization_mul (pow_ne_zero (k + 1) hs.ne_zero) hu.ne', Finsupp.add_apply,
+              · have hle_all := (𝓯                            hz_ne (mul_ne_zero (pow_ne_zero (k + 1) hs.ne_zero) hu.ne')).mpr hd1 q
+                rw [𝓚                     (pow_ne_zero (k + 1) hs.ne_zero) hu.ne', Finsupp.add_apply,
                     hs.factorization_pow, Finsupp.single_eq_of_ne hqs, zero_add] at hle_all
-                rw [Nat.factorization_mul (pow_ne_zero k hs.ne_zero) hu.ne', Finsupp.add_apply,
+                rw [𝓚                     (pow_ne_zero k hs.ne_zero) hu.ne', Finsupp.add_apply,
                     hs.factorization_pow, Finsupp.single_eq_of_ne hqs, zero_add]
                 exact hle_all
             exact hzB (hB.symm ▸ hzdvd_B)
           exact (hs.pow_dvd_iff_le_factorization hz_ne).mpr hvs
         obtain ⟨d, rfl⟩ := hsk_z
-        refine ⟨d, Nat.mem_properDivisors.mpr ⟨(Nat.mul_dvd_mul_iff_left hsk_pos).mp hd1,
-          lt_of_mul_lt_mul_left hd2 (Nat.zero_le _)⟩, rfl⟩
+        refine ⟨d, 𝒜.mpr                      ⟨(𝓙                        hsk_pos).mp hd1,
+          lt_of_mul_lt_mul_left hd2 (𝓠           _)⟩, rfl⟩
   have hfreshP_sum : freshP.sum = s ^ (k + 1) * properDivsSum u := by
     dsimp [freshP]
-    rw [List.sum_map_mul_left]
+    rw [𝓺                    ]
     congr 1
-    simp only [List.map_id']
-    have h1 := List.sum_toFinset (f := id) hsort_nd
-    simp only [List.map_id, id_eq] at h1
+    simp only [𝔈           ]
+    have h1 := 𝓒                 (f := id) hsort_nd
+    simp only [𝔳          , id_eq] at h1
     rw [← h1]
     congr 1; ext d; simp
   have hsteps : ∀ (pre : List ℕ) (z : ℕ) (suf : List ℕ),
@@ -986,81 +994,81 @@ private lemma lift_dividing_prime_step {B0 P0 B u s k L g : ℕ}
     · -- z must be B, pre = freshP!
       have hlen_eq : fresh.length = freshP.length + 1 := by simp [fresh]
       have hpre_eq : pre.length = freshP.length := by
-        have := congrArg List.length heq
-        simp only [List.length_append, List.length_cons, hlen_eq] at this
+        have := congrArg 𝔶           heq
+        simp only [𝔵                 , 𝔴               , hlen_eq] at this
         omega
       have hpre_eq' : pre = freshP ∧ [B] = z :: suf := by
-        have := List.append_inj heq hpre_eq.symm
+        have := 𝕄               heq hpre_eq.symm
         exact ⟨this.1.symm, this.2⟩
       have hzB : z = B := by injection hpre_eq'.2 with h; exact h.symm
       rw [hzB, hpre_eq'.1, hfreshP_sum]
       -- Need B <= (properDivsSum B - 2*L) + s^(k+1) * properDivsSum u + 1
       have hmul : B0 * B ≤ (properDivsSum B - 2 * L) * B0 + B0 * (s ^ (k + 1) * properDivsSum u) := by
         calc B0 * B = s ^ k * (B0 * u) := by rw [hB]; ring
-          _ ≤ s ^ k * ((P0 - 2 * L) * u + s * B0 * properDivsSum u) := Nat.mul_le_mul_left _ hfin
+          _ ≤ s ^ k * ((P0 - 2 * L) * u + s * B0 * properDivsSum u) := 𝒩                   _ hfin
           _ = (P0 - 2 * L) * B + B0 * (s ^ (k + 1) * properDivsSum u) := by rw [hB, pow_succ]; ring
           _ ≤ (properDivsSum B - 2 * L) * B0 + B0 * (s ^ (k + 1) * properDivsSum u) :=
-              Nat.add_le_add_right hPratio _
+              𝔁                    hPratio _
       have hB_le : B ≤ (properDivsSum B - 2 * L) + s ^ (k + 1) * properDivsSum u := by
-        apply Nat.le_of_mul_le_mul_left _ hB0
+        apply 𝓘                         _ hB0
         linarith
       omega
     · -- z is in freshP!
       have hpre_take : pre = freshP.take pre.length := by
-        have h2 := congrArg (List.take pre.length) heq
-        rw [List.take_append_of_le_length hlt.le, List.take_left] at h2
+        have h2 := congrArg (𝔪         pre.length) heq
+        rw [𝔨                             hlt.le, 𝔧             ] at h2
         exact h2.symm
       have hz_get : z = freshP[pre.length] := by
         have h2 := congrArg (fun l => l[pre.length]?) heq
-        rw [List.getElem?_append_left hlt, List.getElem?_append_right le_rfl,
-            Nat.sub_self, List.getElem?_cons_zero] at h2
-        rw [List.getElem?_eq_getElem hlt] at h2
+        rw [𝔾                         hlt, 𝔹                          le_rfl,
+            Nat.sub_self, 𝔸                      ] at h2
+        rw [𝔷                        hlt] at h2
         exact (Option.some.inj h2).symm
       let sd := u.properDivisors.sort (· ≤ ·)
       have hlt_sd : pre.length < sd.length := by simpa [freshP, sd] using hlt
       let d := sd[pre.length]
       have hz_eq : z = s ^ (k + 1) * d := by
         rw [hz_get]; simp [freshP, sd, d]
-      have hd_mem : d ∈ u.properDivisors := (hsort_mem d).mp (List.getElem_mem hlt_sd)
+      have hd_mem : d ∈ u.properDivisors := (hsort_mem d).mp (𝒷                hlt_sd)
       have hpre_sum : pre.sum = s ^ (k + 1) * (sd.take pre.length).sum := by
-        calc pre.sum = (freshP.take pre.length).sum := congrArg List.sum hpre_take
+        calc pre.sum = (freshP.take pre.length).sum := congrArg 𝔫        hpre_take
           _ = ((sd.take pre.length).map (fun d => s ^ (k + 1) * d)).sum := by
-              simp only [freshP, sd, List.map_take]
+              simp only [freshP, sd, 𝔲            ]
           _ = s ^ (k + 1) * (sd.take pre.length).sum := by
-              rw [List.sum_map_mul_left]; simp only [List.map_id']
+              rw [𝓺                    ]; simp only [𝔈           ]
       have hfilt_eq : (sd.take pre.length).sum = ∑ e ∈ u.properDivisors.filter (· < d), e := by
         -- Cleanly prove (sd.take m).toFinset = u.properDivisors.filter (< d)!
         have hpw_lt : sd.Pairwise (· < ·) :=
-          ((Finset.pairwise_sort u.properDivisors (· ≤ ·)).and hsort_nd).imp
+          ((𝔗                    u.properDivisors (· ≤ ·)).and hsort_nd).imp
             (fun h => lt_of_le_of_ne h.1 h.2)
         have hsplit_sd : sd = sd.take pre.length ++ d :: sd.drop (pre.length + 1) := by
-          have h1 := (List.take_append_drop pre.length sd).symm
+          have h1 := (𝔩                     pre.length sd).symm
           have h2 : sd.drop pre.length = d :: sd.drop (pre.length + 1) :=
-            List.drop_eq_getElem_cons hlt_sd
+            𝕀                         hlt_sd
           rw [h2] at h1; exact h1
         have htake_nd : (sd.take pre.length).Nodup := hsort_nd.take
         have htofin : (sd.take pre.length).toFinset = u.properDivisors.filter (· < d) := by
           ext e
-          simp only [List.mem_toFinset, Finset.mem_filter, ← hsort_mem]
+          simp only [𝓊                , 𝓐                , ← hsort_mem]
           constructor
           · intro he
-            have h1 : e ∈ sd := List.mem_of_mem_take he
+            have h1 : e ∈ sd := 𝔰                    he
             have h2 : e < d := by
-              rw [hsplit_sd, List.pairwise_append] at hpw_lt
-              exact hpw_lt.2.2 e he d List.mem_cons_self
+              rw [hsplit_sd, 𝓛                   ] at hpw_lt
+              exact hpw_lt.2.2 e he d 𝒽                 
             exact ⟨h1, h2⟩
           · rintro ⟨he, helt⟩
             change e ∈ sd at he
-            rw [hsplit_sd, List.mem_append, List.mem_cons] at he
+            rw [hsplit_sd, 𝓮              , 𝒴            ] at he
             rcases he with h | rfl | h
             · exact h
             · omega
-            · rw [hsplit_sd, List.pairwise_append] at hpw_lt
-              have hd_lt_e := (List.pairwise_cons.mp hpw_lt.2.1).1 e h
+            · rw [hsplit_sd, 𝓛                   ] at hpw_lt
+              have hd_lt_e := (𝓦.mp                  hpw_lt.2.1).1 e h
               omega
         rw [← htofin]
         calc (sd.take pre.length).sum = ((sd.take pre.length).map id).sum := by simp
-          _ = ∑ e ∈ (sd.take pre.length).toFinset, e := (List.sum_toFinset id htake_nd).symm
+          _ = ∑ e ∈ (sd.take pre.length).toFinset, e := (𝓒                 id htake_nd).symm
       rw [hz_eq, hpre_sum, hfilt_eq]
       have hrel_d := hrel d hd_mem
       -- s*B0 * d <= (P0 - 2*L)*u + s*B0 * sum_(e < d) e
@@ -1069,26 +1077,26 @@ private lemma lift_dividing_prime_step {B0 P0 B u s k L g : ℕ}
           B0 * (s ^ (k + 1) * ∑ e ∈ u.properDivisors.filter (· < d), e) := by
         calc B0 * (s ^ (k + 1) * d) = s ^ k * (s * B0 * d) := by rw [pow_succ]; ring
           _ ≤ s ^ k * ((P0 - 2 * L) * u + s * B0 * ∑ e ∈ u.properDivisors.filter (· < d), e) :=
-              Nat.mul_le_mul_left _ hrel_d
+              𝒩                   _ hrel_d
           _ = (P0 - 2 * L) * B + B0 * (s ^ (k + 1) * ∑ e ∈ u.properDivisors.filter (· < d), e) := by
               rw [hB, pow_succ]; ring
           _ ≤ (properDivsSum B - 2 * L) * B0 +
               B0 * (s ^ (k + 1) * ∑ e ∈ u.properDivisors.filter (· < d), e) :=
-              Nat.add_le_add_right hPratio _
+              𝔁                    hPratio _
       have hle : s ^ (k + 1) * d ≤ (properDivsSum B - 2 * L) +
           s ^ (k + 1) * ∑ e ∈ u.properDivisors.filter (· < d), e := by
-        apply Nat.le_of_mul_le_mul_left _ hB0
+        apply 𝓘                         _ hB0
         linarith
       omega
   have hcov_new : ∀ y, L ≤ y → y ≤ properDivsSum (s * B) - L → repNat (s * B).properDivisors y := by
     have hsum_all : (properDivsSum B) + fresh.sum = properDivsSum (s * B) := by
       have hdisj_fin : Disjoint B.properDivisors fresh.toFinset := by
-        rw [Finset.disjoint_right]
-        intro z hz; exact hfresh_disj z (List.mem_toFinset.mp hz)
-      have h1 := Finset.sum_union hdisj_fin (f := id)
+        rw [𝔟                    ]
+        intro z hz; exact hfresh_disj z (𝓊.mp                 hz)
+      have h1 := 𝓨                hdisj_fin (f := id)
       rw [hunion_eq] at h1
       have h2 : ∑ d ∈ fresh.toFinset, d = fresh.sum := by
-        calc ∑ d ∈ fresh.toFinset, d = (fresh.map id).sum := List.sum_toFinset id hfresh_nd
+        calc ∑ d ∈ fresh.toFinset, d = (fresh.map id).sum := 𝓒                 id hfresh_nd
           _ = fresh.sum := by simp
       change properDivsSum (s * B) = properDivsSum B + ∑ d ∈ fresh.toFinset, d at h1
       omega
@@ -1098,8 +1106,8 @@ private lemma lift_dividing_prime_step {B0 P0 B u s k L g : ℕ}
     exact hcov_u y hy1 (by omega)
   have hsub_divs : B.properDivisors ⊆ (s * B).properDivisors := by
     intro d hd
-    obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hd
-    exact Nat.mem_properDivisors.mpr ⟨hd1.trans (dvd_mul_left B s),
+    obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hd
+    exact 𝒜.mpr                      ⟨hd1.trans (dvd_mul_left B s),
       lt_trans hd2 (by nlinarith [hs.one_lt])⟩
   have hgap_new := repNat_union_gap hg hsub_divs (by change L ≤ properDivsSum B; omega) hcov_new hgapB
   exact ⟨hcov_new, hgap_new⟩
@@ -1125,11 +1133,11 @@ private lemma lift_coprime_prime_pow {B p L g : ℕ}
       let m := B * p ^ t
       have hmpos : 0 < m := by have := hp.pos; positivity
       have hP_ge : properDivsSum B ≤ properDivsSum m := by
-        apply Finset.sum_le_sum_of_subset
+        apply 𝓃                          
         intro d hd
-        obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hd
-        have hle : B ≤ m := Nat.le_mul_of_pos_right B (pow_pos hp.pos t)
-        exact Nat.mem_properDivisors.mpr ⟨hd1.trans (dvd_mul_right B _), lt_of_lt_of_le hd2 hle⟩
+        obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hd
+        have hle : B ≤ m := 𝓑                       B (pow_pos hp.pos t)
+        exact 𝒜.mpr                      ⟨hd1.trans (dvd_mul_right B _), lt_of_lt_of_le hd2 hle⟩
       have hP_next : properDivsSum (B * p ^ (t + 1)) = B + properDivsSum B + p * properDivsSum m := by
         have h1 : sigma 1 (B * p ^ (t + 1)) = p * sigma 1 m + sigma 1 B := by
           dsimp [m]
@@ -1180,10 +1188,10 @@ private lemma lift_coprime_prime_pow {B p L g : ℕ}
         rwa [← this]
       have hsub : m.properDivisors ⊆ (B * p ^ (t + 1)).properDivisors := by
         intro d hd
-        obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hd
+        obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hd
         have hEq : B * p ^ (t + 1) = p * m := by dsimp [m]; rw [pow_succ]; ring
         rw [hEq]
-        exact Nat.mem_properDivisors.mpr ⟨hd1.trans (dvd_mul_left m p),
+        exact 𝒜.mpr                      ⟨hd1.trans (dvd_mul_left m p),
           lt_trans hd2 (by nlinarith [hp.one_lt])⟩
       have hgap_next := repNat_union_gap hg hsub (by change L ≤ properDivsSum m; omega) hcov_next hgap_t
       exact ⟨hcov_next, hgap_next⟩
@@ -1210,29 +1218,29 @@ private def isStrictInc : List ℕ → Bool
   | a :: b :: rest => Nat.ble (a + 1) b && isStrictInc (b :: rest)
 
 private lemma isStrictInc_nodup : ∀ l : List ℕ, isStrictInc l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | [_], _ => List.nodup_singleton _
+  | [], _ => 𝔭             
+  | [_], _ => 𝓾                    _
   | a :: b :: rest, h => by
-    simp only [isStrictInc, Bool.and_eq_true, Nat.ble_eq] at h
+    simp only [isStrictInc, 𝒪               , 𝒦         ] at h
     have htail := isStrictInc_nodup (b :: rest) h.2
     have hpw : (a :: b :: rest).Pairwise (· < ·) := by
       have aux : ∀ l : List ℕ, isStrictInc l = true → l.Pairwise (· < ·) := by
         intro l
         induction l with
-        | nil => intro _; exact List.Pairwise.nil
+        | nil => intro _; exact 𝓱                
         | cons x xs ih =>
           cases xs with
-          | nil => intro _; exact List.pairwise_singleton _ _
+          | nil => intro _; exact 𝔬                       _ _
           | cons y ys =>
             intro h'
-            simp only [isStrictInc, Bool.and_eq_true, Nat.ble_eq] at h'
+            simp only [isStrictInc, 𝒪               , 𝒦         ] at h'
             have ht := ih h'.2
-            refine List.Pairwise.cons ?_ ht
+            refine 𝓰                  ?_ ht
             intro z hz
-            rcases List.mem_cons.mp hz with rfl | hz'
+            rcases 𝒴.mp             hz with rfl | hz'
             · omega
-            · exact lt_trans (by omega : x < y) ((List.pairwise_cons.mp ht).1 z hz')
-      exact aux (a :: b :: rest) (by simp [isStrictInc, Nat.ble_eq]; exact h)
+            · exact lt_trans (by omega : x < y) ((𝓦.mp                  ht).1 z hz')
+      exact aux (a :: b :: rest) (by simp [isStrictInc, 𝒦         ]; exact h)
     exact hpw.imp (fun hlt => ne_of_lt hlt)
 
 private def checkProperDivsB (n P : ℕ) (ds : List ℕ) : Bool :=
@@ -1243,10 +1251,10 @@ private def checkProperDivsB (n P : ℕ) (ds : List ℕ) : Bool :=
 private lemma properDivs_of_checkB {n P : ℕ} {ds : List ℕ} (hn : 0 < n)
     (hP : P = properDivsSum n) (h : checkProperDivsB n P ds = true) :
     ds.toFinset = n.properDivisors := by
-  simp only [checkProperDivsB, Bool.and_eq_true, Nat.beq_eq, List.all_eq_true, Nat.ble_eq] at h
+  simp only [checkProperDivsB, 𝒪               , 𝓀         , 𝓅               , 𝒦         ] at h
   obtain ⟨⟨hinc, hsum⟩, hall⟩ := h
   exact toFinset_eq_properDivisors_of_sum hn (isStrictInc_nodup ds hinc)
-    (fun d hd => ⟨Nat.dvd_of_mod_eq_zero (hall d hd).1, by have := (hall d hd).2; omega⟩)
+    (fun d hd => ⟨𝒸                      (hall d hd).1, by have := (hall d hd).2; omega⟩)
     (hsum.trans hP)
 
 private def checkBase3B (b : Base3Data) : Bool :=
@@ -1344,7 +1352,7 @@ private lemma ppSum_eq_sigma (p e : ℕ) (hp : p.Prime) :
   rw [sigma_one_apply_prime_pow hp]
   induction e with
   | zero => simp [ppSum]
-  | succ e ih => simp [ppSum, ih, Finset.sum_range_succ]
+  | succ e ih => simp [ppSum, ih, 𝔐                    ]
 
 private lemma ppSum_pos (p e : ℕ) : 0 < ppSum p e := by
   induction e with
@@ -1373,7 +1381,7 @@ private lemma ppSum_mono_exp {p a b : ℕ} (hp : 2 ≤ p) (hab : a ≤ b) :
   | @step m hm ih =>
     rw [ppSum, add_mul, pow_succ]
     calc ppSum p a * (p ^ m * p) = (ppSum p a * p ^ m) * p := by ring
-      _ ≤ (ppSum p m * p ^ a) * p := Nat.mul_le_mul_right p ih
+      _ ≤ (ppSum p m * p ^ a) * p := 𝒥                    p ih
       _ ≤ ppSum p m * p ^ a + p ^ (m + 1) * p ^ a := by
           have h1 : ppSum p m * (p - 1) ≤ p ^ (m + 1) := by
             have := ppSum_lt_lim (p := p) (e := m) hp; rw [pow_succ'] ; omega
@@ -1381,7 +1389,7 @@ private lemma ppSum_mono_exp {p a b : ℕ} (hp : 2 ≤ p) (hab : a ≤ b) :
             zify [show 1 ≤ p by omega]; ring
           have h3 : ppSum p m * p ≤ ppSum p m + p ^ (m + 1) := by omega
           calc (ppSum p m * p ^ a) * p = (ppSum p m * p) * p ^ a := by ring
-            _ ≤ (ppSum p m + p ^ (m + 1)) * p ^ a := Nat.mul_le_mul_right _ h3
+            _ ≤ (ppSum p m + p ^ (m + 1)) * p ^ a := 𝒥                    _ h3
             _ = ppSum p m * p ^ a + p ^ (m + 1) * p ^ a := by ring
 
 private lemma ppSum_anti_prime {p q e : ℕ} (_hp : 1 ≤ p) (hpq : p ≤ q) :
@@ -1392,21 +1400,21 @@ private lemma ppSum_anti_prime {p q e : ℕ} (_hp : 1 ≤ p) (hpq : p ≤ q) :
     rw [ppSum, ppSum, add_mul, add_mul, pow_succ, pow_succ]
     have h1 : ppSum q e * (p ^ e * p) ≤ ppSum p e * (q ^ e * q) := by
       calc ppSum q e * (p ^ e * p) = (ppSum q e * p ^ e) * p := by ring
-        _ ≤ (ppSum p e * q ^ e) * q := Nat.mul_le_mul ih hpq
+        _ ≤ (ppSum p e * q ^ e) * q := 𝒞              ih hpq
         _ = ppSum p e * (q ^ e * q) := by ring
     have h2 : q ^ e * q * (p ^ e * p) = p ^ e * p * (q ^ e * q) := by ring
     omega
 
 private lemma sigma_three_primes {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r) :
     sigma 1 (3 ^ a * 5 ^ b * r ^ c) = ppSum 3 a * ppSum 5 b * ppSum r c := by
-  have h3p : Nat.Prime 3 := by decide
-  have h5p : Nat.Prime 5 := by decide
+  have h3p : 𝓆         3 := by decide
+  have h5p : 𝓆         5 := by decide
   have h35 : (3 ^ a).Coprime (5 ^ b) :=
-    ((Nat.coprime_primes h3p h5p).mpr (by decide)).pow _ _
+    ((𝒱                  h3p h5p).mpr (by decide)).pow _ _
   have h3r : (3 ^ a).Coprime (r ^ c) :=
-    ((Nat.coprime_primes h3p hr).mpr (by omega)).pow _ _
+    ((𝒱                  h3p hr).mpr (by omega)).pow _ _
   have h5r' : (5 ^ b).Coprime (r ^ c) :=
-    ((Nat.coprime_primes h5p hr).mpr (by omega)).pow _ _
+    ((𝒱                  h5p hr).mpr (by omega)).pow _ _
   rw [isMultiplicative_sigma.map_mul_of_coprime (h3r.mul_left h5r'),
       isMultiplicative_sigma.map_mul_of_coprime h35,
       ppSum_eq_sigma 3 a h3p, ppSum_eq_sigma 5 b h5p, ppSum_eq_sigma r c hr]
@@ -1414,11 +1422,11 @@ private lemma sigma_three_primes {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r) :
 private lemma sigma_four_primes {r p a b c d : ℕ} (hr : r.Prime) (hp : p.Prime)
     (h5r : 5 < r) (hrp : r < p) :
     sigma 1 (3 ^ a * 5 ^ b * r ^ c * p ^ d) = ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d := by
-  have h3p : Nat.Prime 3 := by decide
-  have h5p : Nat.Prime 5 := by decide
-  have hc3 : (3 ^ a).Coprime (p ^ d) := ((Nat.coprime_primes h3p hp).mpr (by omega)).pow _ _
-  have hc5 : (5 ^ b).Coprime (p ^ d) := ((Nat.coprime_primes h5p hp).mpr (by omega)).pow _ _
-  have hcr : (r ^ c).Coprime (p ^ d) := ((Nat.coprime_primes hr hp).mpr (by omega)).pow _ _
+  have h3p : 𝓆         3 := by decide
+  have h5p : 𝓆         5 := by decide
+  have hc3 : (3 ^ a).Coprime (p ^ d) := ((𝒱                  h3p hp).mpr (by omega)).pow _ _
+  have hc5 : (5 ^ b).Coprime (p ^ d) := ((𝒱                  h5p hp).mpr (by omega)).pow _ _
+  have hcr : (r ^ c).Coprime (p ^ d) := ((𝒱                  hr hp).mpr (by omega)).pow _ _
   rw [isMultiplicative_sigma.map_mul_of_coprime ((hc3.mul_left hc5).mul_left hcr),
       sigma_three_primes hr h5r, ppSum_eq_sigma p d hp]
 
@@ -1426,12 +1434,12 @@ private lemma sigma_five_primes {r p q a b c d e : ℕ} (hr : r.Prime) (hp : p.P
     (h5r : 5 < r) (hrp : r < p) (hpq : p < q) :
     sigma 1 (3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e) =
       ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * ppSum q e := by
-  have h3p : Nat.Prime 3 := by decide
-  have h5p : Nat.Prime 5 := by decide
-  have hc3 : (3 ^ a).Coprime (q ^ e) := ((Nat.coprime_primes h3p hq).mpr (by omega)).pow _ _
-  have hc5 : (5 ^ b).Coprime (q ^ e) := ((Nat.coprime_primes h5p hq).mpr (by omega)).pow _ _
-  have hcr : (r ^ c).Coprime (q ^ e) := ((Nat.coprime_primes hr hq).mpr (by omega)).pow _ _
-  have hcp : (p ^ d).Coprime (q ^ e) := ((Nat.coprime_primes hp hq).mpr (by omega)).pow _ _
+  have h3p : 𝓆         3 := by decide
+  have h5p : 𝓆         5 := by decide
+  have hc3 : (3 ^ a).Coprime (q ^ e) := ((𝒱                  h3p hq).mpr (by omega)).pow _ _
+  have hc5 : (5 ^ b).Coprime (q ^ e) := ((𝒱                  h5p hq).mpr (by omega)).pow _ _
+  have hcr : (r ^ c).Coprime (q ^ e) := ((𝒱                  hr hq).mpr (by omega)).pow _ _
+  have hcp : (p ^ d).Coprime (q ^ e) := ((𝒱                  hp hq).mpr (by omega)).pow _ _
   rw [isMultiplicative_sigma.map_mul_of_coprime (((hc3.mul_left hc5).mul_left hcr).mul_left hcp),
       sigma_four_primes hr hp h5r hrp, ppSum_eq_sigma q e hq]
 
@@ -1465,18 +1473,18 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
     (2 * bd.L ≤ properDivsSum B) ∧
     (bd.maxP * 2 ≤ properDivsSum B - 2 * bd.L + 1) ∧
     (B + 2 * bd.L ≤ properDivsSum B + 19 * properDivsSum B + 1) := by
-  have hchk : checkBase3B bd = true := List.all_eq_true.mp bases3List_ok bd hmem
+  have hchk : checkBase3B bd = true := 𝓅.mp                bases3List_ok bd hmem
   dsimp only [checkBase3B] at hchk
-  repeat rw [Bool.and_eq_true] at hchk
+  repeat rw [𝒪               ] at hchk
   rcases hchk with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨ha0ge2, hb0ge1⟩, hbig⟩, h2L⟩, hmp⟩, hov⟩, hdsB0⟩, hdsUr⟩, hdsU5⟩, hdsU3⟩,
     hcovB⟩, hgapB⟩, hwfB⟩, hP0in⟩, hmodB⟩, hrelUr⟩, hrelU5⟩, hmu5r⟩, hrelU3⟩, hmu35⟩, hmu3r⟩,
     hfinr⟩, hfin5⟩, hfin3⟩
-  have ha0_2 : 2 ≤ bd.a0 := (Iff.of_eq Nat.ble_eq).mp ha0ge2
-  have hb0_1 : 1 ≤ bd.b0 := (Iff.of_eq Nat.ble_eq).mp hb0ge1
-  have hbig' : 5 * (2 * bd.L + 24) ≤ bd.P0 := (Iff.of_eq Nat.ble_eq).mp hbig
-  have h2L' : 2 * bd.L ≤ bd.P0 := (Iff.of_eq Nat.ble_eq).mp h2L
-  have hmp' : bd.maxP * 2 ≤ bd.P0 - 2 * bd.L + 1 := (Iff.of_eq Nat.ble_eq).mp hmp
-  have hov' : 3 ^ bd.a0 * 5 ^ bd.b0 * bd.r + 2 * bd.L ≤ 20 * bd.P0 := (Iff.of_eq Nat.ble_eq).mp hov
+  have ha0_2 : 2 ≤ bd.a0 := (Iff.of_eq 𝒦         ).mp ha0ge2
+  have hb0_1 : 1 ≤ bd.b0 := (Iff.of_eq 𝒦         ).mp hb0ge1
+  have hbig' : 5 * (2 * bd.L + 24) ≤ bd.P0 := (Iff.of_eq 𝒦         ).mp hbig
+  have h2L' : 2 * bd.L ≤ bd.P0 := (Iff.of_eq 𝒦         ).mp h2L
+  have hmp' : bd.maxP * 2 ≤ bd.P0 - 2 * bd.L + 1 := (Iff.of_eq 𝒦         ).mp hmp
+  have hov' : 3 ^ bd.a0 * 5 ^ bd.b0 * bd.r + 2 * bd.L ≤ 20 * bd.P0 := (Iff.of_eq 𝒦         ).mp hov
   let B0 := 3 ^ bd.a0 * 5 ^ bd.b0 * bd.r
   let ur := 3 ^ bd.a0 * 5 ^ bd.b0
   let u5 := 3 ^ bd.a0 * bd.r
@@ -1492,7 +1500,7 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
   have htoU5 : bd.dsU5.toFinset = u5.properDivisors := properDivs_of_checkB hu5pos hPu5_eq hdsU5
   have htoU3 : bd.dsU3.toFinset = u3.properDivisors := properDivs_of_checkB hu3pos hPu3_eq hdsU3
   have hndB0 : bd.dsB0.Nodup := by
-    simp only [checkProperDivsB, Bool.and_eq_true] at hdsB0
+    simp only [checkProperDivsB, 𝒪               ] at hdsB0
     exact isStrictInc_nodup _ hdsB0.1.1
   have hrep0 : ∀ x, inIvs (ivsOfList bd.dsB0) x → repNat B0.properDivisors x := by
     intro x hx; rw [← htoB0]; exact repNat_of_inIvs hndB0 x hx
@@ -1502,10 +1510,10 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
   have hgap0 : ∀ k, k < properDivsSum B0 → ∃ i, repNat B0.properDivisors i ∧ k < i + 2 ∧ i ≤ k := by
     intro k hk
     have hwf : ∀ ab ∈ ivsOfList bd.dsB0, ab.1 ≤ ab.2 := fun ab hab =>
-      (Iff.of_eq Nat.ble_eq).mp (List.all_eq_true.mp hwfB ab hab)
+      (Iff.of_eq 𝒦         ).mp (𝓅.mp                hwfB ab hab)
     obtain ⟨ab0, hab0, _, hP0ab⟩ := inIvs_of_inIvsB hP0in
     exact gap_of_checkGapIvsB (by decide) (ivsOfList bd.dsB0) 0 hgapB B0.properDivisors hrep0
-      ⟨∅, by simp, by simp⟩ k (Nat.zero_le k) hwf ⟨ab0, hab0, by omega⟩
+      ⟨∅, by simp, by simp⟩ k (𝓠           k) hwf ⟨ab0, hab0, by omega⟩
   have hmod0 : ∀ x, 0 < x → x < bd.L → x % bd.modStep = 0 → repNat B0.properDivisors x := by
     intro x hx1 hx2 hx3
     exact hrep0 x (mod_of_checkModB (bd.L - 1) hmodB x hx1 (by omega) hx3)
@@ -1515,7 +1523,7 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
     intro M hM hMpos
     have hmo := properDivsSum_ratio_mono hB0pos hMpos hM
     rw [← hP0_eq] at hmo
-    have hB0le : B0 ≤ M := Nat.le_of_dvd hMpos hM
+    have hB0le : B0 ≤ M := 𝓂             hMpos hM
     have hPge : bd.P0 ≤ properDivsSum M := by nlinarith
     exact ⟨sub_mul_le_sub_mul_of_mul_le h2L' (le_trans h2L' hPge) hB0le hmo, hPge⟩
   have hrelUr' : HasRelGap ur (bd.P0 - 2 * bd.L) (bd.r * B0) :=
@@ -1541,18 +1549,18 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
         let Bcur := 3 ^ bd.a0 * 5 ^ bd.b0 * bd.r ^ (m' + 1)
         have hdvd : B0 ∣ Bcur := by
           dsimp [B0, Bcur]
-          exact Nat.mul_dvd_mul_left _ (dvd_pow_self bd.r (by omega))
+          exact 𝒰                    _ (dvd_pow_self bd.r (by omega))
         have hpos : 0 < Bcur := by have := hr.pos; positivity
         have hrat := hratio Bcur hdvd hpos
         have hcop_r : ¬ bd.r ∣ ur := by
           intro h; dsimp [ur] at h
           rcases hr.dvd_mul.mp h with h3 | h5
-          · exact absurd (hr.dvd_of_dvd_pow h3) (by intro hd; have := Nat.le_of_dvd (by decide) hd; omega)
-          · exact absurd (hr.dvd_of_dvd_pow h5) (by intro hd; have := Nat.le_of_dvd (by decide) hd; omega)
+          · exact absurd (hr.dvd_of_dvd_pow h3) (by intro hd; have := 𝓂             (by decide) hd; omega)
+          · exact absurd (hr.dvd_of_dvd_pow h5) (by intro hd; have := 𝓂             (by decide) hd; omega)
         have hres := lift_dividing_prime_step hr hurpos hcop_r (show 1 ≤ m' + 1 by omega)
           (show Bcur = bd.r ^ (m' + 1) * ur by dsimp [Bcur, ur]; ring) hB0pos (by decide)
           (le_trans h2L' hrat.2) hc1 hg1 hrat.1 hrelUr'
-          (by rw [← hPur_eq]; exact (Iff.of_eq Nat.ble_eq).mp hfinr)
+          (by rw [← hPur_eq]; exact (Iff.of_eq 𝒦         ).mp hfinr)
         have hEq : bd.r * Bcur = 3 ^ bd.a0 * 5 ^ bd.b0 * bd.r ^ (m' + 2) := by
           dsimp [Bcur]; rw [pow_succ]; ring
         rwa [hEq] at hres
@@ -1564,16 +1572,16 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
     | succ t ih =>
       have hpos : 0 < 3 ^ bd.a0 * bd.r ^ (t + 1) := by have := hr.pos; positivity
       have hdvd : u5 ∣ 3 ^ bd.a0 * bd.r ^ (t + 1) := by
-        dsimp [u5]; exact Nat.mul_dvd_mul_left _ (dvd_pow_self bd.r (by omega))
+        dsimp [u5]; exact 𝒰                    _ (dvd_pow_self bd.r (by omega))
       have hmo := properDivsSum_ratio_mono hu5pos hpos hdvd
       have hfin5' : 5 * B0 * u5 ≤ (bd.P0 - 2 * bd.L) * (bd.r * u5) + 5 * B0 * properDivsSum u5 := by
-        rw [← hPu5_eq]; exact (Iff.of_eq Nat.ble_eq).mp hmu5r
+        rw [← hPu5_eq]; exact (Iff.of_eq 𝒦         ).mp hmu5r
       have hdef : 5 * B0 * (3 ^ bd.a0 * bd.r ^ (t + 1)) ≤
           (bd.P0 - 2 * bd.L) * (bd.r * (3 ^ bd.a0 * bd.r ^ (t + 1))) +
           5 * B0 * properDivsSum (3 ^ bd.a0 * bd.r ^ (t + 1)) := by
-        have h1 := Nat.mul_le_mul_right (3 ^ bd.a0 * bd.r ^ (t + 1)) hfin5'
-        have h2 := Nat.mul_le_mul_left (5 * B0) hmo
-        apply Nat.le_of_mul_le_mul_right _ hu5pos
+        have h1 := 𝒥                    (3 ^ bd.a0 * bd.r ^ (t + 1)) hfin5'
+        have h2 := 𝒩                   (5 * B0) hmo
+        apply 𝒬                          _ hu5pos
         linarith
       have h := ih.mul_prime hr hpos hdef
       have hEq : bd.r * (3 ^ bd.a0 * bd.r ^ (t + 1)) = 3 ^ bd.a0 * bd.r ^ (t + 2) := by rw [pow_succ]; ring
@@ -1598,10 +1606,10 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
         have hBcur_pos : 0 < Bcur := by have := hr.pos; positivity
         have hdvdB0 : B0 ∣ Bcur := by
           dsimp [B0, Bcur]
-          exact Nat.mul_dvd_mul (Nat.mul_dvd_mul_left _ (pow_dvd_pow 5 (by omega)))
+          exact 𝒵               (𝒰                    _ (pow_dvd_pow 5 (by omega)))
             (by simpa using pow_dvd_pow bd.r hc)
         have hrat := hratio Bcur hdvdB0 hBcur_pos
-        have h5p : Nat.Prime 5 := by decide
+        have h5p : 𝓆         5 := by decide
         have hcop5 : ¬ 5 ∣ u5c := by
           intro h; dsimp [u5c] at h
           rcases h5p.dvd_mul.mp h with h3 | hr'
@@ -1612,13 +1620,13 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
           rwa [show c - 1 + 1 = c by omega] at this
         have hfin5c : B0 * u5c ≤ (bd.P0 - 2 * bd.L) * u5c + 5 * B0 * properDivsSum u5c := by
           have hdvd_u5 : u5 ∣ u5c := by
-            dsimp [u5, u5c]; exact Nat.mul_dvd_mul_left _ (by simpa using pow_dvd_pow bd.r hc)
+            dsimp [u5, u5c]; exact 𝒰                    _ (by simpa using pow_dvd_pow bd.r hc)
           have hmo := properDivsSum_ratio_mono hu5pos hu5c_pos hdvd_u5
           have hfin5_0 : B0 * u5 ≤ (bd.P0 - 2 * bd.L) * u5 + 5 * B0 * properDivsSum u5 := by
-            rw [← hPu5_eq]; exact (Iff.of_eq Nat.ble_eq).mp hfin5
-          have h1 := Nat.mul_le_mul_right u5c hfin5_0
-          have h2 := Nat.mul_le_mul_left (5 * B0) hmo
-          apply Nat.le_of_mul_le_mul_right _ hu5pos
+            rw [← hPu5_eq]; exact (Iff.of_eq 𝒦         ).mp hfin5
+          have h1 := 𝒥                    u5c hfin5_0
+          have h2 := 𝒩                   (5 * B0) hmo
+          apply 𝒬                          _ hu5pos
           linarith
         have hres := lift_dividing_prime_step h5p hu5c_pos hcop5 hm1
           (show Bcur = 5 ^ m * u5c by dsimp [Bcur, u5c]; ring) hB0pos (by decide)
@@ -1634,16 +1642,16 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
     | succ t ih =>
       have hpos : 0 < 5 ^ bd.b0 * bd.r ^ (t + 1) := by have := hr.pos; positivity
       have hdvd : u3 ∣ 5 ^ bd.b0 * bd.r ^ (t + 1) := by
-        dsimp [u3]; exact Nat.mul_dvd_mul_left _ (dvd_pow_self bd.r (by omega))
+        dsimp [u3]; exact 𝒰                    _ (dvd_pow_self bd.r (by omega))
       have hmo := properDivsSum_ratio_mono hu3pos hpos hdvd
       have hmu : 3 * B0 * u3 ≤ (bd.P0 - 2 * bd.L) * (bd.r * u3) + 3 * B0 * properDivsSum u3 := by
-        rw [← hPu3_eq]; exact (Iff.of_eq Nat.ble_eq).mp hmu3r
+        rw [← hPu3_eq]; exact (Iff.of_eq 𝒦         ).mp hmu3r
       have hdef : 3 * B0 * (5 ^ bd.b0 * bd.r ^ (t + 1)) ≤
           (bd.P0 - 2 * bd.L) * (bd.r * (5 ^ bd.b0 * bd.r ^ (t + 1))) +
           3 * B0 * properDivsSum (5 ^ bd.b0 * bd.r ^ (t + 1)) := by
-        have h1 := Nat.mul_le_mul_right (5 ^ bd.b0 * bd.r ^ (t + 1)) hmu
-        have h2 := Nat.mul_le_mul_left (3 * B0) hmo
-        apply Nat.le_of_mul_le_mul_right _ hu3pos
+        have h1 := 𝒥                    (5 ^ bd.b0 * bd.r ^ (t + 1)) hmu
+        have h2 := 𝒩                   (3 * B0) hmo
+        apply 𝒬                          _ hu3pos
         linarith
       have h := ih.mul_prime hr hpos hdef
       have hEq : bd.r * (5 ^ bd.b0 * bd.r ^ (t + 1)) = 5 ^ bd.b0 * bd.r ^ (t + 2) := by rw [pow_succ]; ring
@@ -1659,15 +1667,15 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
         have hpos : 0 < 5 ^ m * bd.r ^ c := by have := hr.pos; positivity
         have hdvd : u3 ∣ 5 ^ m * bd.r ^ c := by
           dsimp [u3]
-          exact Nat.mul_dvd_mul (pow_dvd_pow 5 (by omega)) (by simpa using pow_dvd_pow bd.r hc)
+          exact 𝒵               (pow_dvd_pow 5 (by omega)) (by simpa using pow_dvd_pow bd.r hc)
         have hmo := properDivsSum_ratio_mono hu3pos hpos hdvd
         have hmu : 3 * B0 * u3 ≤ (bd.P0 - 2 * bd.L) * (5 * u3) + 3 * B0 * properDivsSum u3 := by
-          rw [← hPu3_eq]; exact (Iff.of_eq Nat.ble_eq).mp hmu35
+          rw [← hPu3_eq]; exact (Iff.of_eq 𝒦         ).mp hmu35
         have hdef : 3 * B0 * (5 ^ m * bd.r ^ c) ≤
             (bd.P0 - 2 * bd.L) * (5 * (5 ^ m * bd.r ^ c)) + 3 * B0 * properDivsSum (5 ^ m * bd.r ^ c) := by
-          have h1 := Nat.mul_le_mul_right (5 ^ m * bd.r ^ c) hmu
-          have h2 := Nat.mul_le_mul_left (3 * B0) hmo
-          apply Nat.le_of_mul_le_mul_right _ hu3pos
+          have h1 := 𝒥                    (5 ^ m * bd.r ^ c) hmu
+          have h2 := 𝒩                   (3 * B0) hmo
+          apply 𝒬                          _ hu3pos
           linarith
         have h := ih'.mul_prime (by decide) hpos hdef
         have hEq : 5 * (5 ^ m * bd.r ^ c) = 5 ^ (m + 1) * bd.r ^ c := by rw [pow_succ]; ring
@@ -1692,10 +1700,10 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
         have hBcur_pos : 0 < Bcur := by have := hr.pos; positivity
         have hdvdB0 : B0 ∣ Bcur := by
           dsimp [B0, Bcur]
-          exact Nat.mul_dvd_mul (Nat.mul_dvd_mul (pow_dvd_pow 3 (by omega)) (pow_dvd_pow 5 hb))
+          exact 𝒵               (𝒵               (pow_dvd_pow 3 (by omega)) (pow_dvd_pow 5 hb))
             (by simpa using pow_dvd_pow bd.r hc)
         have hrat := hratio Bcur hdvdB0 hBcur_pos
-        have h3p : Nat.Prime 3 := by decide
+        have h3p : 𝓆         3 := by decide
         have hcop3 : ¬ 3 ∣ u3bc := by
           intro h; dsimp [u3bc] at h
           rcases h3p.dvd_mul.mp h with h5 | hr'
@@ -1704,13 +1712,13 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
         have hfin3bc : B0 * u3bc ≤ (bd.P0 - 2 * bd.L) * u3bc + 3 * B0 * properDivsSum u3bc := by
           have hdvd_u3 : u3 ∣ u3bc := by
             dsimp [u3, u3bc]
-            exact Nat.mul_dvd_mul (pow_dvd_pow 5 hb) (by simpa using pow_dvd_pow bd.r hc)
+            exact 𝒵               (pow_dvd_pow 5 hb) (by simpa using pow_dvd_pow bd.r hc)
           have hmo := properDivsSum_ratio_mono hu3pos hu3bc_pos hdvd_u3
           have hfin3_0 : B0 * u3 ≤ (bd.P0 - 2 * bd.L) * u3 + 3 * B0 * properDivsSum u3 := by
-            rw [← hPu3_eq]; exact (Iff.of_eq Nat.ble_eq).mp hfin3
-          have h1 := Nat.mul_le_mul_right u3bc hfin3_0
-          have h2 := Nat.mul_le_mul_left (3 * B0) hmo
-          apply Nat.le_of_mul_le_mul_right _ hu3pos
+            rw [← hPu3_eq]; exact (Iff.of_eq 𝒦         ).mp hfin3
+          have h1 := 𝒥                    u3bc hfin3_0
+          have h2 := 𝒩                   (3 * B0) hmo
+          apply 𝒬                          _ hu3pos
           linarith
         have hres := lift_dividing_prime_step h3p hu3bc_pos hcop3 hm1
           (show Bcur = 3 ^ m * u3bc by dsimp [Bcur, u3bc]; ring) hB0pos (by decide)
@@ -1723,13 +1731,13 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
   have hBpos : 0 < B := by have := hr.pos; positivity
   have hdvdB0 : B0 ∣ B := by
     dsimp [B0, B]
-    exact Nat.mul_dvd_mul (Nat.mul_dvd_mul (pow_dvd_pow 3 ha) (pow_dvd_pow 5 hb))
+    exact 𝒵               (𝒵               (pow_dvd_pow 3 ha) (pow_dvd_pow 5 hb))
       (by simpa using pow_dvd_pow bd.r hc)
   have hrat := hratio B hdvdB0 hBpos
   have hsubB0 : B0.properDivisors ⊆ B.properDivisors := by
     intro d hd
-    obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp hd
-    exact Nat.mem_properDivisors.mpr ⟨hd1.trans hdvdB0, lt_of_lt_of_le hd2 (Nat.le_of_dvd hBpos hdvdB0)⟩
+    obtain ⟨hd1, hd2⟩ := 𝒜.mp                      hd
+    exact 𝒜.mpr                      ⟨hd1.trans hdvdB0, lt_of_lt_of_le hd2 (𝓂             hBpos hdvdB0)⟩
   obtain ⟨hcovB, hgapB⟩ := hstep3 a ha
   have hP0_le : bd.P0 ≤ properDivsSum B := hrat.2
   refine ⟨hcovB, hgapB, ?_, le_trans hbig' hP0_le, le_trans h2L' hP0_le, ?_, ?_⟩
@@ -1739,15 +1747,15 @@ private lemma lift_base3_core (bd : Base3Data) (hmem : bd ∈ bases3List)
   · change bd.maxP * 2 ≤ properDivsSum B - 2 * bd.L + 1; omega
   · have hmo := properDivsSum_ratio_mono hB0pos hBpos hdvdB0
     rw [← hP0_eq] at hmo
-    have hB0le : B0 ≤ B := Nat.le_of_dvd hBpos hdvdB0
+    have hB0le : B0 ≤ B := 𝓂             hBpos hdvdB0
     have h20 : 20 * bd.P0 * B ≤ 20 * properDivsSum B * B0 := by
-      have := Nat.mul_le_mul_left 20 hmo; linarith only [this]
+      have := 𝒩                   20 hmo; linarith only [this]
     have h2 : B0 * B + 2 * bd.L * B ≤ 20 * bd.P0 * B := by
-      have := Nat.mul_le_mul_right B hov'; linarith only [this]
-    have h2L : 2 * bd.L * B0 ≤ 2 * bd.L * B := Nat.mul_le_mul_left (2 * bd.L) hB0le
+      have := 𝒥                    B hov'; linarith only [this]
+    have h2L : 2 * bd.L * B0 ≤ 2 * bd.L * B := 𝒩                   (2 * bd.L) hB0le
     have h1 : B0 * (B + 2 * bd.L) ≤ B0 * (20 * properDivsSum B) := by
       linarith only [h20, h2, h2L]
-    have h3 : B + 2 * bd.L ≤ 20 * properDivsSum B := Nat.le_of_mul_le_mul_left h1 hB0pos
+    have h3 : B + 2 * bd.L ≤ 20 * properDivsSum B := 𝓘                         h1 hB0pos
     change B + 2 * bd.L ≤ properDivsSum B + 19 * properDivsSum B + 1; omega
 
 private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
@@ -1758,7 +1766,7 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
     (5 * (2 * 12 + 24) ≤ properDivsSum B) := by
   have hchk := base45_17_19_ok
   dsimp only [checkBase45_17_19] at hchk
-  repeat rw [Bool.and_eq_true] at hchk
+  repeat rw [𝒪               ] at hchk
   rcases hchk with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hdsB0, hds19⟩, hds17⟩, hcovB⟩, hgapB⟩, hwfB⟩, hP0in⟩, hmodB⟩,
     hrel19⟩, hrel17⟩, hmu17⟩, hfin19⟩, hfin17⟩
   have hB0_eq : 3 ^ 2 * 5 ^ 1 * 17 ^ 1 * 19 ^ 1 = 14535 := by decide
@@ -1778,7 +1786,7 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
   have hto17 : ds45_17.toFinset = (765 : ℕ).properDivisors :=
     properDivs_of_checkB (by decide) hP17_eq hds17
   have hndB0 : ds45_17_19.Nodup := by
-    simp only [checkProperDivsB, Bool.and_eq_true] at hdsB0
+    simp only [checkProperDivsB, 𝒪               ] at hdsB0
     exact isStrictInc_nodup _ hdsB0.1.1
   have hrep0 : ∀ x, inIvs (ivsOfList ds45_17_19) x → repNat (14535 : ℕ).properDivisors x := by
     intro x hx; rw [← htoB0]; exact repNat_of_inIvs hndB0 x hx
@@ -1787,10 +1795,10 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
   have hgap0 : ∀ k, k < properDivsSum 14535 → ∃ i, repNat (14535 : ℕ).properDivisors i ∧ k < i + 2 ∧ i ≤ k := by
     intro k hk
     have hwf : ∀ ab ∈ ivsOfList ds45_17_19, ab.1 ≤ ab.2 := fun ab hab =>
-      (Iff.of_eq Nat.ble_eq).mp (List.all_eq_true.mp hwfB ab hab)
+      (Iff.of_eq 𝒦         ).mp (𝓅.mp                hwfB ab hab)
     obtain ⟨ab0, hab0, _, hP0ab⟩ := inIvs_of_inIvsB hP0in
     exact gap_of_checkGapIvsB (by decide) (ivsOfList ds45_17_19) 0 hgapB (14535 : ℕ).properDivisors hrep0
-      ⟨∅, by simp, by simp⟩ k (Nat.zero_le k) hwf ⟨ab0, hab0, by omega⟩
+      ⟨∅, by simp, by simp⟩ k (𝓠           k) hwf ⟨ab0, hab0, by omega⟩
   have hmod0 : ∀ x, 0 < x → x < 12 → x % 6 = 0 → repNat (14535 : ℕ).properDivisors x := by
     intro x hx1 hx2 hx3; exact hrep0 x (mod_of_checkModB 11 hmodB x hx1 (by omega) hx3)
   have hratio : ∀ M : ℕ, 14535 ∣ M → 0 < M →
@@ -1798,7 +1806,7 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
     intro M hM hMpos
     have hmo := properDivsSum_ratio_mono (by decide) hMpos hM
     rw [← hP0_eq] at hmo
-    have hle : 14535 ≤ M := Nat.le_of_dvd hMpos hM
+    have hle : 14535 ≤ M := 𝓂             hMpos hM
     have hPge : 13545 ≤ properDivsSum M := by nlinarith
     exact ⟨sub_mul_le_sub_mul_of_mul_le (by decide) (by omega) hle hmo, hPge⟩
   have hrel19' : HasRelGap 855 (13545 - 2 * 12) (17 * 14535) :=
@@ -1823,13 +1831,13 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
         have hpos : 0 < Bcur := by positivity
         have hdvd : 14535 ∣ Bcur := by
           rw [← hB0_eq]; dsimp [Bcur]
-          exact Nat.mul_dvd_mul_right (Nat.mul_dvd_mul_left _ (by simpa using pow_dvd_pow 17 (show 1 ≤ m' + 1 by omega))) _
+          exact Nat.mul_dvd_mul_right (𝒰                    _ (by simpa using pow_dvd_pow 17 (show 1 ≤ m' + 1 by omega))) _
         have hrat := hratio Bcur hdvd hpos
-        have hres := lift_dividing_prime_step (by decide : Nat.Prime 17) (by decide : 0 < 855)
+        have hres := lift_dividing_prime_step (by decide : 𝓆         17) (by decide : 0 < 855)
           (by decide : ¬ 17 ∣ 855) (show 1 ≤ m' + 1 by omega)
           (show Bcur = 17 ^ (m' + 1) * 855 by dsimp [Bcur]; ring) (by decide) (by decide)
           (by omega) hc1 hg1 hrat.1 hrel19'
-          (by rw [← hP19_eq]; exact (Iff.of_eq Nat.ble_eq).mp hfin19)
+          (by rw [← hP19_eq]; exact (Iff.of_eq 𝒦         ).mp hfin19)
         have hEq : 17 * Bcur = 3 ^ 2 * 5 ^ 1 * 17 ^ (m' + 2) * 19 ^ 1 := by
           dsimp [Bcur]; rw [pow_succ]; ring
         rwa [hEq] at hres
@@ -1841,18 +1849,18 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
       have hpos : 0 < 3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1) := by positivity
       have hdvd : 765 ∣ 3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1) := by
         rw [show (765 : ℕ) = 3 ^ 2 * 5 ^ 1 * 17 ^ 1 by decide]
-        exact Nat.mul_dvd_mul_left _ (pow_dvd_pow 17 (show 1 ≤ t + 1 by omega))
+        exact 𝒰                    _ (pow_dvd_pow 17 (show 1 ≤ t + 1 by omega))
       have hmo := properDivsSum_ratio_mono (by decide) hpos hdvd
       have hmu : 19 * 14535 * 765 ≤ (13545 - 2 * 12) * (17 * 765) + 19 * 14535 * properDivsSum 765 := by
-        rw [← hP17_eq]; exact (Iff.of_eq Nat.ble_eq).mp hmu17
+        rw [← hP17_eq]; exact (Iff.of_eq 𝒦         ).mp hmu17
       have hdef : 19 * 14535 * (3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1)) ≤
           (13545 - 2 * 12) * (17 * (3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1))) +
           19 * 14535 * properDivsSum (3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1)) := by
-        have h1 := Nat.mul_le_mul_right (3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1)) hmu
-        have h2 := Nat.mul_le_mul_left (19 * 14535) hmo
-        apply Nat.le_of_mul_le_mul_right _ (by decide : 0 < 765)
+        have h1 := 𝒥                    (3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1)) hmu
+        have h2 := 𝒩                   (19 * 14535) hmo
+        apply 𝒬                          _ (by decide : 0 < 765)
         linarith
-      have h := ih.mul_prime (by decide : Nat.Prime 17) hpos hdef
+      have h := ih.mul_prime (by decide : 𝓆         17) hpos hdef
       have hEq : 17 * (3 ^ 2 * 5 ^ 1 * 17 ^ (t + 1)) = 3 ^ 2 * 5 ^ 1 * 17 ^ (t + 2) := by rw [pow_succ]; ring
       rwa [hEq] at h
   -- Step 2: lift 19 from 1 to d
@@ -1875,10 +1883,10 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
         have hpos : 0 < Bcur := by positivity
         have hdvd : 14535 ∣ Bcur := by
           rw [← hB0_eq]; dsimp [Bcur]
-          exact Nat.mul_dvd_mul (Nat.mul_dvd_mul_left _ (by simpa using pow_dvd_pow 17 hc))
+          exact 𝒵               (𝒰                    _ (by simpa using pow_dvd_pow 17 hc))
             (by simpa using pow_dvd_pow 19 (show 1 ≤ m' + 1 by omega))
         have hrat := hratio Bcur hdvd hpos
-        have h19p : Nat.Prime 19 := by decide
+        have h19p : 𝓆         19 := by decide
         have hcop19 : ¬ 19 ∣ u17 := by
           intro h; dsimp [u17] at h
           rcases h19p.dvd_mul.mp h with h45 | h17
@@ -1890,13 +1898,13 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
         have hfin17c : 14535 * u17 ≤ (13545 - 2 * 12) * u17 + 19 * 14535 * properDivsSum u17 := by
           have hdvd_u : 765 ∣ u17 := by
             rw [show (765 : ℕ) = 3 ^ 2 * 5 ^ 1 * 17 ^ 1 by decide]
-            exact Nat.mul_dvd_mul_left _ (pow_dvd_pow 17 hc)
+            exact 𝒰                    _ (pow_dvd_pow 17 hc)
           have hmo := properDivsSum_ratio_mono (by decide) hu_pos hdvd_u
           have hf0 : 14535 * 765 ≤ (13545 - 2 * 12) * 765 + 19 * 14535 * properDivsSum 765 := by
-            rw [← hP17_eq]; exact (Iff.of_eq Nat.ble_eq).mp hfin17
-          have h1 := Nat.mul_le_mul_right u17 hf0
-          have h2 := Nat.mul_le_mul_left (19 * 14535) hmo
-          apply Nat.le_of_mul_le_mul_right _ (by decide : 0 < 765)
+            rw [← hP17_eq]; exact (Iff.of_eq 𝒦         ).mp hfin17
+          have h1 := 𝒥                    u17 hf0
+          have h2 := 𝒩                   (19 * 14535) hmo
+          apply 𝒬                          _ (by decide : 0 < 765)
           linarith
         have hres := lift_dividing_prime_step h19p hu_pos hcop19 (show 1 ≤ m' + 1 by omega)
           (show Bcur = 19 ^ (m' + 1) * u17 by dsimp [Bcur, u17]; ring) (by decide) (by decide)
@@ -1908,13 +1916,13 @@ private lemma lift_base_45_17_19 {c d : ℕ} (hc : 1 ≤ c) (hd : 1 ≤ d) :
   have hBpos : 0 < B := by positivity
   have hdvd : 14535 ∣ B := by
     rw [← hB0_eq]; dsimp [B]
-    exact Nat.mul_dvd_mul (Nat.mul_dvd_mul_left _ (by simpa using pow_dvd_pow 17 hc))
+    exact 𝒵               (𝒰                    _ (by simpa using pow_dvd_pow 17 hc))
       (by simpa using pow_dvd_pow 19 hd)
   have hrat := hratio B hdvd hBpos
   have hsub : (14535 : ℕ).properDivisors ⊆ B.properDivisors := by
     intro x hx
-    obtain ⟨h1, h2⟩ := Nat.mem_properDivisors.mp hx
-    exact Nat.mem_properDivisors.mpr ⟨h1.trans hdvd, lt_of_lt_of_le h2 (Nat.le_of_dvd hBpos hdvd)⟩
+    obtain ⟨h1, h2⟩ := 𝒜.mp                      hx
+    exact 𝒜.mpr                      ⟨h1.trans hdvd, lt_of_lt_of_le h2 (𝓂             hBpos hdvd)⟩
   have hP0_le : 13545 ≤ properDivsSum B := hrat.2
   obtain ⟨hcovB, hgapB⟩ := hstep2 d hd
   refine ⟨hcovB, hgapB, ?_, by change 5 * (2 * 12 + 24) ≤ properDivsSum B; omega⟩
@@ -1958,7 +1966,7 @@ private lemma optBle_false {q x : ℕ} {o : Option ℕ}
   | some v =>
     have h1 : v + 1 ≤ x := by
       first
-        | exact (Iff.of_eq Nat.ble_eq).mp h
+        | exact (Iff.of_eq 𝒦         ).mp h
         | simpa using h
     have h2 : q ≤ v := ho
     omega
@@ -1991,21 +1999,21 @@ private lemma ppSum_le_hi_prime {q0 q e : ℕ} (hq0 : 2 ≤ q0) (hq0q : q0 ≤ q
     have h1 := (ppSum_lt_lim (p := q) (e := e) (by omega)).le
     have h2 : q * (q0 - 1) ≤ q0 * (q - 1) := by
       zify [show 1 ≤ q0 by omega, show 1 ≤ q by omega]; nlinarith
-    apply Nat.le_of_mul_le_mul_right _ (show 0 < q - 1 by omega)
+    apply 𝒬                          _ (show 0 < q - 1 by omega)
     calc ppSum q e * (q0 - 1) * (q - 1) = (ppSum q e * (q - 1)) * (q0 - 1) := by ring
-      _ ≤ (q * q ^ e) * (q0 - 1) := Nat.mul_le_mul_right _ h1
+      _ ≤ (q * q ^ e) * (q0 - 1) := 𝒥                    _ h1
       _ = (q * (q0 - 1)) * q ^ e := by ring
-      _ ≤ (q0 * (q - 1)) * q ^ e := Nat.mul_le_mul_right _ h2
+      _ ≤ (q0 * (q - 1)) * q ^ e := 𝒥                    _ h2
       _ = q0 * q ^ e * (q - 1) := by ring
   | some e1 =>
     simp only [hiNum, hiDen]
     have h1 := ppSum_mono_exp (p := q) (a := e) (b := e1) (by omega) ho
     have h2 := ppSum_anti_prime (p := q0) (q := q) (e := e1) (by omega) hq0q
-    apply Nat.le_of_mul_le_mul_right _ (pow_pos (show 0 < q by omega) e1)
+    apply 𝒬                          _ (pow_pos (show 0 < q by omega) e1)
     calc ppSum q e * q0 ^ e1 * q ^ e1 = (ppSum q e * q ^ e1) * q0 ^ e1 := by ring
-      _ ≤ (ppSum q e1 * q ^ e) * q0 ^ e1 := Nat.mul_le_mul_right _ h1
+      _ ≤ (ppSum q e1 * q ^ e) * q0 ^ e1 := 𝒥                    _ h1
       _ = (ppSum q e1 * q0 ^ e1) * q ^ e := by ring
-      _ ≤ (ppSum q0 e1 * q ^ e1) * q ^ e := Nat.mul_le_mul_right _ h2
+      _ ≤ (ppSum q0 e1 * q ^ e1) * q ^ e := 𝒥                    _ h2
       _ = ppSum q0 e1 * q ^ e * q ^ e1 := by ring
 
 private def smallPs : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
@@ -2014,13 +2022,13 @@ private def isCompSmall (x : ℕ) : Bool :=
   smallPs.any (fun sp => Nat.ble (sp + 1) x && Nat.beq (x % sp) 0)
 
 private lemma not_prime_of_isCompSmall {x : ℕ} (h : isCompSmall x = true) : ¬ x.Prime := by
-  simp only [isCompSmall, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq] at h
+  simp only [isCompSmall, 𝓩               , 𝒪               , 𝒦         , 𝓀         ] at h
   obtain ⟨sp, hsp, hgt, hmod⟩ := h
   have hsp2 : 2 ≤ sp := by
-    simp only [smallPs, List.mem_cons, List.not_mem_nil, or_false] at hsp
+    simp only [smallPs, 𝒴            , 𝒻               , or_false] at hsp
     rcases hsp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   intro hp
-  have hdvd : sp ∣ x := Nat.dvd_of_mod_eq_zero hmod
+  have hdvd : sp ∣ x := 𝒸                      hmod
   rcases hp.eq_one_or_self_of_dvd sp hdvd with h1 | h2 <;> omega
 
 private def skipUp : ℕ → ℕ → ℕ
@@ -2055,7 +2063,7 @@ private lemma le_skipDn {q : ℕ} (hq : q.Prime) : ∀ (fuel x : ℕ), q ≤ x �
     · simpa [h2] using h
     · cases hc : isCompSmall x
       · simpa [h2, hc] using h
-      · simp only [Bool.and_self, ↓reduceIte]
+      · simp only [𝕌            , ↓reduceIte]
         have hne : x ≠ q := fun heq => not_prime_of_isCompSmall hc (heq ▸ hq)
         exact le_skipDn hq fuel (x - 1) (by omega)
 
@@ -2113,7 +2121,7 @@ private lemma ppSum_mod3_of_prime_mod3 {p e : ℕ} :
         rw [hpow]
         have hmod : (p ^ (2 * k + 1 + 1) + p ^ (2 * k + 1 + 1) * p) % 3 = 0 := by
           have : p ^ (2 * k + 1 + 1) + p ^ (2 * k + 1 + 1) * p = p ^ (2 * k + 1 + 1) * (p + 1) := by ring
-          rw [this, Nat.mul_mod]
+          rw [this, 𝔉          ]
           have : (p + 1) % 3 = 0 := by omega
           simp [this]
         omega
@@ -2124,7 +2132,7 @@ private lemma ppSum_mod3_of_prime_mod3 {p e : ℕ} :
       intro k
       induction k with
       | zero => simp
-      | succ k ih => rw [pow_succ, Nat.mul_mod, ih, hp]
+      | succ k ih => rw [pow_succ, 𝔉          , ih, hp]
     have hsum : ∀ k : ℕ, ppSum p k % 3 = (k + 1) % 3 := by
       intro k
       induction k with
@@ -2145,23 +2153,23 @@ private lemma exp_step_of_not_dvd3' {p e e0 : ℕ} (hp : p.Prime) (hp5 : 5 < p)
       rcases hp.eq_one_or_self_of_dvd 3 h with h1 | h2 <;> omega
     omega
   split_ifs with h1 h2
-  · have hp2 : p % 3 = 2 := (Iff.of_eq Nat.beq_eq).mp h1
+  · have hp2 : p % 3 = 2 := (Iff.of_eq 𝓀         ).mp h1
     have he_even : e % 2 = 0 := by
       by_contra hodd
       exact hno3 (ppSum_mod3_of_prime_mod3.1 hp2 (by omega))
     have := he0_even hp2
     omega
   · have hp1 : p % 3 = 1 := by
-      have hne2 : p % 3 ≠ 2 := fun h => h1 ((Iff.of_eq Nat.beq_eq).mpr h)
+      have hne2 : p % 3 ≠ 2 := fun h => h1 ((Iff.of_eq 𝓀         ).mpr h)
       omega
-    have he01 : e0 % 3 = 1 := (Iff.of_eq Nat.beq_eq).mp h2
+    have he01 : e0 % 3 = 1 := (Iff.of_eq 𝓀         ).mp h2
     have hne2 : e % 3 ≠ 2 := fun h => hno3 (ppSum_mod3_of_prime_mod3.2 hp1 h)
     omega
   · omega
 
 private lemma abund_iff_nat {m : ℕ} (hm : 0 < m) : m.Abundant ↔ 2 * m < sigma 1 m := by
-  rw [Nat.abundant_iff_two_lt_abundancyIndex, Nat.abundancyIndex,
-      lt_div_iff₀ (by exact_mod_cast hm), ← ArithmeticFunction.sigma_one_apply]
+  rw [Nat.abundant_iff_two_lt_abundancyIndex, 𝓧                 ,
+      lt_div_iff₀ (by exact_mod_cast hm), ← 𝓋                                 ]
   exact_mod_cast Iff.rfl
 
 private lemma defic_iff_nat {m : ℕ} (_hm : 0 < m) : m.Deficient ↔ sigma 1 m < 2 * m := by
@@ -2226,24 +2234,24 @@ private lemma checkD2_sound :
       have m5 := ppSum_mono_exp (p := 5) (by decide) hb0
       have mr := ppSum_mono_exp (p := r) hr.two_le hc0
       have mp := ppSum_mono_exp (p := p) hp.two_le hd0
-      have m12 := Nat.mul_le_mul m3 m5
-      have m34 := Nat.mul_le_mul mr mp
-      have m1234 := Nat.mul_le_mul m12 m34
+      have m12 := 𝒞              m3 m5
+      have m34 := 𝒞              mr mp
+      have m1234 := 𝒞              m12 m34
       dsimp only [lN, lD, B, sB]
       linarith [m1234]
     have hlD_le_B : lD ≤ B := by
       dsimp [lD, B]
-      exact Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0)
+      exact 𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0)
         (pow_le_pow_right₀ (by decide) hb0)) (pow_le_pow_right₀ hr.one_lt.le hc0))
         (pow_le_pow_right₀ hp.one_lt.le hd0)
     simp only [checkD2] at hok
     by_cases h1 : Nat.ble (2 * lD + 1) lN = true
-    · have hgt : 2 * lD < lN := by have := (Iff.of_eq Nat.ble_eq).mp h1; omega
-      have : 2 * lD * B < lN * B := Nat.mul_lt_mul_of_pos_right hgt hBpos
-      have : sB * lD < 2 * B * lD := Nat.mul_lt_mul_of_pos_right hdef hlDpos
+    · have hgt : 2 * lD < lN := by have := (Iff.of_eq 𝒦         ).mp h1; omega
+      have : 2 * lD * B < lN * B := 𝒢                           hgt hBpos
+      have : sB * lD < 2 * B * lD := 𝒢                           hdef hlDpos
       linarith
-    · rw [Bool.eq_false_iff.mpr h1] at hok
-      simp only [Bool.false_eq_true, ↓reduceIte] at hok
+    · rw [𝒳.mpr                 h1] at hok
+      simp only [𝒯                 , ↓reduceIte] at hok
       let hN := hiNum 3 a1 * hiNum 5 b1 * hiNum r c1 * hiNum p d1
       let hD := hiDen 3 a1 * hiDen 5 b1 * hiDen r c1 * hiDen p d1
       have hhDpos : 0 < hD := by
@@ -2257,26 +2265,26 @@ private lemma checkD2_sound :
         have u5 := ppSum_le_hi (p := 5) (by decide) hb1
         have ur := ppSum_le_hi (p := r) hr.two_le hc1
         have up := ppSum_le_hi (p := p) hp.two_le hd1
-        have u12 := Nat.mul_le_mul u3 u5
-        have u34 := Nat.mul_le_mul ur up
-        have u1234 := Nat.mul_le_mul u12 u34
+        have u12 := 𝒞              u3 u5
+        have u34 := 𝒞              ur up
+        have u1234 := 𝒞              u12 u34
         dsimp only [hN, hD, B, sB]
         linarith [u1234]
       by_cases h2 : (Nat.ble (hN + 1) (2 * hD) && Nat.ble (2 * hD) (lD * (2 * hD - hN))) = true
-      · rw [Bool.and_eq_true] at h2
-        have hlt : hN < 2 * hD := by have := (Iff.of_eq Nat.ble_eq).mp h2.1; omega
-        have hgap : 2 * hD ≤ lD * (2 * hD - hN) := (Iff.of_eq Nat.ble_eq).mp h2.2
+      · rw [𝒪               ] at h2
+        have hlt : hN < 2 * hD := by have := (Iff.of_eq 𝒦         ).mp h2.1; omega
+        have hgap : 2 * hD ≤ lD * (2 * hD - hN) := (Iff.of_eq 𝒦         ).mp h2.2
         have hmul : 2 * hD ≤ B * (2 * hD - hN) :=
-          le_trans hgap (Nat.mul_le_mul_right _ hlD_le_B)
+          le_trans hgap (𝒥                    _ hlD_le_B)
         have hdiff : (2 * B - sB) * hD ≥ 2 * hD := by
           zify [hdef.le, hlt.le] at hhi_ratio hmul ⊢
           nlinarith
-        exact Nat.le_of_mul_le_mul_right hdiff hhDpos
-      · rw [Bool.eq_false_iff.mpr h2] at hok
-        simp only [Bool.false_eq_true, ↓reduceIte] at hok
+        exact 𝒬                          hdiff hhDpos
+      · rw [𝒳.mpr                 h2] at hok
+        simp only [𝒯                 , ↓reduceIte] at hok
         by_cases h3 : ((a1 == some a0) && (b1 == some b0) && (c1 == some c0) && (d1 == some d0)) = true
         · rw [h3] at hok; simp only [↓reduceIte] at hok
-          repeat rw [Bool.and_eq_true] at h3
+          repeat rw [𝒪               ] at h3
           rcases h3 with ⟨⟨⟨ea, eb⟩, ec⟩, ed⟩
           have ea' : a1 = some a0 := by simpa using ea
           have eb' : b1 = some b0 := by simpa using eb
@@ -2288,18 +2296,18 @@ private lemma checkD2_sound :
           have hc_eq : c = c0 := le_antisymm hc1 hc0
           have hd_eq : d = d0 := le_antisymm hd1 hd0
           subst ha_eq; subst hb_eq; subst hc_eq; subst hd_eq
-          rw [Bool.or_eq_true] at hok
+          rw [𝓓              ] at hok
           rcases hok with hge | hok2
-          · have := (Iff.of_eq Nat.ble_eq).mp hge; omega
-          · have := (Iff.of_eq Nat.ble_eq).mp hok2; omega
-        · rw [Bool.eq_false_iff.mpr h3] at hok
-          simp only [Bool.false_eq_true, ↓reduceIte] at hok
+          · have := (Iff.of_eq 𝒦         ).mp hge; omega
+          · have := (Iff.of_eq 𝒦         ).mp hok2; omega
+        · rw [𝒳.mpr                 h3] at hok
+          simp only [𝒯                 , ↓reduceIte] at hok
           have hdef' : sigma 1 (3 ^ a * 5 ^ b * r ^ c * p ^ d) < 2 * (3 ^ a * 5 ^ b * r ^ c * p ^ d) := by
             rwa [hsig]
           suffices H : 2 ≤ 2 * (3 ^ a * 5 ^ b * r ^ c * p ^ d) - sigma 1 (3 ^ a * 5 ^ b * r ^ c * p ^ d) by
             rw [hsig] at H; exact H
           split at hok
-          · rw [Bool.and_eq_true] at hok
+          · rw [𝒪               ] at hok
             by_cases heq : a = a0
             · exact checkD2_sound fuel r p a0 (some a0) b0 b1 c0 c1 d0 d1 a b c d
                 hr hp h5r hrp ha0 (show a ≤ a0 by omega) hae ha0e hb0 hb1 hbe hb0e hc0 hc1 hce hc0e hd0 hd1 hde hd0e
@@ -2307,7 +2315,7 @@ private lemma checkD2_sound :
             · exact checkD2_sound fuel r p (a0 + 2) a1 b0 b1 c0 c1 d0 d1 a b c d
                 hr hp h5r hrp (by omega) ha1 hae (by omega) hb0 hb1 hbe hb0e hc0 hc1 hce hc0e hd0 hd1 hde hd0e
                 hdef' hok.2
-          · rw [Bool.and_eq_true] at hok
+          · rw [𝒪               ] at hok
             by_cases heq : b = b0
             · exact checkD2_sound fuel r p a0 a1 b0 (some b0) c0 c1 d0 d1 a b c d
                 hr hp h5r hrp ha0 ha1 hae ha0e hb0 (show b ≤ b0 by omega) hbe hb0e hc0 hc1 hce hc0e hd0 hd1 hde hd0e
@@ -2315,7 +2323,7 @@ private lemma checkD2_sound :
             · exact checkD2_sound fuel r p a0 a1 (b0 + 2) b1 c0 c1 d0 d1 a b c d
                 hr hp h5r hrp ha0 ha1 hae ha0e (by omega) hb1 hbe (by omega) hc0 hc1 hce hc0e hd0 hd1 hde hd0e
                 hdef' hok.2
-          · rw [Bool.and_eq_true] at hok
+          · rw [𝒪               ] at hok
             by_cases heq : c = c0
             · exact checkD2_sound fuel r p a0 a1 b0 b1 c0 (some c0) d0 d1 a b c d
                 hr hp h5r hrp ha0 ha1 hae ha0e hb0 hb1 hbe hb0e hc0 (show c ≤ c0 by omega) hce hc0e hd0 hd1 hde hd0e
@@ -2323,7 +2331,7 @@ private lemma checkD2_sound :
             · exact checkD2_sound fuel r p a0 a1 b0 b1 (c0 + 2) c1 d0 d1 a b c d
                 hr hp h5r hrp ha0 ha1 hae ha0e hb0 hb1 hbe hb0e (by omega) hc1 hce (by omega) hd0 hd1 hde hd0e
                 hdef' hok.2
-          · rw [Bool.and_eq_true] at hok
+          · rw [𝒪               ] at hok
             by_cases heq : d = d0
             · exact checkD2_sound fuel r p a0 a1 b0 b1 c0 c1 d0 (some d0) a b c d
                 hr hp h5r hrp ha0 ha1 hae ha0e hb0 hb1 hbe hb0e hc0 hc1 hce hc0e hd0 (show d ≤ d0 by omega) hde hd0e
@@ -2356,13 +2364,13 @@ private lemma findMinExp_sound :
       by_cases heq : k = d0
       · subst heq
         by_contra hgt
-        have : Nat.ble (2 * B * p ^ k + 1) (sB * ppSum p k) = true := (Iff.of_eq Nat.ble_eq).mpr (by omega)
-        rw [hle] at this; exact Bool.noConfusion this
+        have : Nat.ble (2 * B * p ^ k + 1) (sB * ppSum p k) = true := (Iff.of_eq 𝒦         ).mpr (by omega)
+        rw [hle] at this; exact 𝓍                this
       · exact h3 k (by omega) hk2
     · rw [hle] at h
       have heq : d0 = d := Option.some.inj h
       subst heq
-      have hgt := (Iff.of_eq Nat.ble_eq).mp hle
+      have hgt := (Iff.of_eq 𝒦         ).mp hle
       exact ⟨le_rfl, by omega, fun k hk1 hk2 => by omega⟩
 
 private def checkFixedB3 (r p a0 b0 c0 d0 : ℕ) (d1 : Option ℕ) (Lcut : ℕ) : Bool :=
@@ -2401,29 +2409,29 @@ private lemma checkFixedB3_sound {r p a0 b0 c0 d0 d Lcut : ℕ} {d1 : Option ℕ
     have h1 := (abund_iff_nat hmpos).mp hab
     rw [hsig] at h1; dsimp [B, sB] at h1 ⊢; linarith
   have hBdef : sB < 2 * B := by
-    have hmem : B ∈ (B * p ^ d).properDivisors := Nat.mem_properDivisors.mpr
+    have hmem : B ∈ (B * p ^ d).properDivisors := 𝒜.mpr                     
       ⟨dvd_mul_right B _, lt_mul_of_one_lt_right hBpos (one_lt_pow₀ hp.one_lt (by omega))⟩
     have h1 := (defic_iff_nat hBpos).mp (hprim B hmem)
     rw [sigma_three_primes hr h5r] at h1; exact h1
   have hlim : 2 * B * (p - 1) < sB * p := by
     have h1 := ppSum_lt_lim (p := p) (e := d) hp.two_le
     have h2 : 2 * B * p ^ d * (p - 1) < sB * ppSum p d * (p - 1) :=
-      Nat.mul_lt_mul_of_pos_right hmab (by have := hp.two_le; omega)
+      𝒢                           hmab (by have := hp.two_le; omega)
     have h3 : sB * ppSum p d * (p - 1) ≤ sB * (p * p ^ d) := by
       calc sB * ppSum p d * (p - 1) = sB * (ppSum p d * (p - 1)) := by ring
-        _ ≤ sB * (p * p ^ d) := Nat.mul_le_mul_left sB h1.le
+        _ ≤ sB * (p * p ^ d) := 𝒩                   sB h1.le
     have h4 : 2 * B * (p - 1) * p ^ d < sB * p * p ^ d := by linarith
-    exact Nat.lt_of_mul_lt_mul_right h4
+    exact 𝒿                          h4
   dsimp only [checkFixedB3] at hok
   have hble1 : Nat.ble (2 * B) sB = false := by
     cases h : Nat.ble (2 * B) sB
     · rfl
-    · have := (Iff.of_eq Nat.ble_eq).mp h; omega
-  have hble2 : Nat.ble (2 * B * (p - 1)) (sB * p) = true := (Iff.of_eq Nat.ble_eq).mpr hlim.le
+    · have := (Iff.of_eq 𝒦         ).mp h; omega
+  have hble2 : Nat.ble (2 * B * (p - 1)) (sB * p) = true := (Iff.of_eq 𝒦         ).mpr hlim.le
   rw [hble1, hble2] at hok
-  simp only [Bool.false_eq_true, ↓reduceIte] at hok
+  simp only [𝒯                 , ↓reduceIte] at hok
   cases hfind : findMinExp 50 sB B p d0 with
-  | none => rw [hfind] at hok; exact Bool.noConfusion hok
+  | none => rw [hfind] at hok; exact 𝓍                hok
   | some d_min =>
     rw [hfind] at hok
     obtain ⟨hdmin_lo, hdmin_ab, hdmin_lt⟩ := findMinExp_sound 50 sB B p d0 d_min hfind
@@ -2434,9 +2442,9 @@ private lemma checkFixedB3_sound {r p a0 b0 c0 d0 d Lcut : ℕ} {d1 : Option ℕ
     have hd_eq : d = d_min := by
       by_contra hne
       have hgt : d_min < d := by omega
-      have hmem : B * p ^ d_min ∈ (B * p ^ d).properDivisors := Nat.mem_properDivisors.mpr
-        ⟨Nat.mul_dvd_mul_left B (pow_dvd_pow p hgt.le),
-         Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_right hp.one_lt hgt) hBpos⟩
+      have hmem : B * p ^ d_min ∈ (B * p ^ d).properDivisors := 𝒜.mpr                     
+        ⟨𝒰                    B (pow_dvd_pow p hgt.le),
+         𝒾                          (𝒶                    hp.one_lt hgt) hBpos⟩
       have hdef := (defic_iff_nat (mul_pos hBpos (pow_pos hp.pos _))).mp (hprim _ hmem)
       rw [sigma_four_primes hr hp h5r hrp] at hdef
       change sB * ppSum p d_min < 2 * (B * p ^ d_min) at hdef
@@ -2450,15 +2458,15 @@ private lemma checkFixedB3_sound {r p a0 b0 c0 d0 d Lcut : ℕ} {d1 : Option ℕ
         have hnotgt : Nat.ble (d1v + 1) d = false := by
           cases h : Nat.ble (d1v + 1) d
           · rfl
-          · have := (Iff.of_eq Nat.ble_eq).mp h; change d ≤ d1v at hd1; omega
+          · have := (Iff.of_eq 𝒦         ).mp h; change d ≤ d1v at hd1; omega
         rw [hnotgt] at hok; simpa using hok
-    rw [Bool.or_eq_true] at hok'
+    rw [𝓓              ] at hok'
     rcases hok' with hE | h3
-    · have := (Iff.of_eq Nat.ble_eq).mp hE
+    · have := (Iff.of_eq 𝒦         ).mp hE
       rw [hsig]; change Lcut ≤ sB * ppSum p d - 2 * (B * p ^ d)
       have : 2 * (B * p ^ d) = 2 * B * p ^ d := by ring
       omega
-    · exfalso; exact hno3 ((Iff.of_eq Nat.beq_eq).mp h3)
+    · exfalso; exact hno3 ((Iff.of_eq 𝓀         ).mp h3)
 
 private def checkBox4 (fuel r p a0 : ℕ) (a1 : Option ℕ) (b0 : ℕ) (b1 : Option ℕ)
     (c0 : ℕ) (c1 : Option ℕ) (d0 : ℕ) (d1 : Option ℕ) (Lcut : ℕ) : Bool :=
@@ -2530,9 +2538,9 @@ private lemma checkBox4_sound :
       have u5 := ppSum_le_hi (p := 5) (by decide) hb1
       have ur := ppSum_le_hi (p := r) hr.two_le hc1
       have up := ppSum_le_hi (p := p) hp.two_le hd1'
-      have u12 := Nat.mul_le_mul u3 u5
-      have u34 := Nat.mul_le_mul ur up
-      have u1234 := Nat.mul_le_mul u12 u34
+      have u12 := 𝒞              u3 u5
+      have u34 := 𝒞              ur up
+      have u1234 := 𝒞              u12 u34
       dsimp only [M, sM]
       linarith [u1234]
     have hup_kill : ∀ {d1' : Option ℕ}, leOpt d d1' →
@@ -2546,8 +2554,8 @@ private lemma checkBox4_sound :
         have := hiDen_pos (p := p) hp.two_le d1'
         positivity
       have h1 := hup hd1'
-      have h2 := Nat.mul_lt_mul_of_pos_right hMab hDpos
-      have h3 := Nat.mul_le_mul_right M hle
+      have h2 := 𝒢                           hMab hDpos
+      have h3 := 𝒥                    M hle
       linarith
     have hdom_eq : ∀ d_t : ℕ, d_t ≤ d →
         2 * (3 ^ a0 * 5 ^ b0 * r ^ c0) * p ^ d_t < ppSum 3 a0 * ppSum 5 b0 * ppSum r c0 * ppSum p d_t →
@@ -2557,88 +2565,88 @@ private lemma checkBox4_sound :
       have hM0pos : 0 < M0 := by have := hr.pos; have := hp.pos; positivity
       have hM0dvd : M0 ∣ M := by
         dsimp [M0, M]
-        exact Nat.mul_dvd_mul (Nat.mul_dvd_mul (Nat.mul_dvd_mul (pow_dvd_pow 3 ha0) (pow_dvd_pow 5 hb0))
+        exact 𝒵               (𝒵               (𝒵               (pow_dvd_pow 3 ha0) (pow_dvd_pow 5 hb0))
           (pow_dvd_pow r hc0)) (pow_dvd_pow p hdt)
       have hM0eq : M0 = M := by
         by_contra hne
-        have hmem : M0 ∈ M.properDivisors := Nat.mem_properDivisors.mpr
-          ⟨hM0dvd, lt_of_le_of_ne (Nat.le_of_dvd hMpos hM0dvd) hne⟩
+        have hmem : M0 ∈ M.properDivisors := 𝒜.mpr                     
+          ⟨hM0dvd, lt_of_le_of_ne (𝓂             hMpos hM0dvd) hne⟩
         have hdef := (defic_iff_nat hM0pos).mp (hprim M0 hmem)
         rw [sigma_four_primes hr hp h5r hrp] at hdef
         dsimp [M0] at hdef; linarith
       have ha_eq : a = a0 := by
         by_contra hne
-        have hlt : 3 ^ a0 < 3 ^ a := Nat.pow_lt_pow_right (by decide) (by omega)
+        have hlt : 3 ^ a0 < 3 ^ a := 𝒶                    (by decide) (by omega)
         have hle1 : 5 ^ b0 * r ^ c0 * p ^ d_t ≤ 5 ^ b * r ^ c * p ^ d :=
-          Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) hb0) (pow_le_pow_right₀ hr.one_lt.le hc0))
+          𝒞              (𝒞              (pow_le_pow_right₀ (by decide) hb0) (pow_le_pow_right₀ hr.one_lt.le hc0))
             (pow_le_pow_right₀ hp.one_lt.le hdt)
         have hltM : M0 < M := by
           dsimp [M0, M]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d_t = 3 ^ a0 * (5 ^ b0 * r ^ c0 * p ^ d_t) := by ring
             _ < 3 ^ a * (5 ^ b * r ^ c * p ^ d) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; have := hp.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; have := hp.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d := by ring
         omega
       have hb_eq : b = b0 := by
         by_contra hne
-        have hlt : 5 ^ b0 < 5 ^ b := Nat.pow_lt_pow_right (by decide) (by omega)
+        have hlt : 5 ^ b0 < 5 ^ b := 𝒶                    (by decide) (by omega)
         have hle1 : 3 ^ a0 * r ^ c0 * p ^ d_t ≤ 3 ^ a * r ^ c * p ^ d :=
-          Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0) (pow_le_pow_right₀ hr.one_lt.le hc0))
+          𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0) (pow_le_pow_right₀ hr.one_lt.le hc0))
             (pow_le_pow_right₀ hp.one_lt.le hdt)
         have hltM : M0 < M := by
           dsimp [M0, M]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d_t = 5 ^ b0 * (3 ^ a0 * r ^ c0 * p ^ d_t) := by ring
             _ < 5 ^ b * (3 ^ a * r ^ c * p ^ d) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; have := hp.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; have := hp.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d := by ring
         omega
       have hc_eq : c = c0 := by
         by_contra hne
-        have hlt : r ^ c0 < r ^ c := Nat.pow_lt_pow_right hr.one_lt (by omega)
+        have hlt : r ^ c0 < r ^ c := 𝒶                    hr.one_lt (by omega)
         have hle1 : 3 ^ a0 * 5 ^ b0 * p ^ d_t ≤ 3 ^ a * 5 ^ b * p ^ d :=
-          Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0) (pow_le_pow_right₀ (by decide) hb0))
+          𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0) (pow_le_pow_right₀ (by decide) hb0))
             (pow_le_pow_right₀ hp.one_lt.le hdt)
         have hltM : M0 < M := by
           dsimp [M0, M]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d_t = r ^ c0 * (3 ^ a0 * 5 ^ b0 * p ^ d_t) := by ring
             _ < r ^ c * (3 ^ a * 5 ^ b * p ^ d) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hp.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hp.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d := by ring
         omega
       have hd_eq : d = d_t := by
         by_contra hne
-        have hlt : p ^ d_t < p ^ d := Nat.pow_lt_pow_right hp.one_lt (by omega)
+        have hlt : p ^ d_t < p ^ d := 𝒶                    hp.one_lt (by omega)
         have hle1 : 3 ^ a0 * 5 ^ b0 * r ^ c0 ≤ 3 ^ a * 5 ^ b * r ^ c :=
-          Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0) (pow_le_pow_right₀ (by decide) hb0))
+          𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0) (pow_le_pow_right₀ (by decide) hb0))
             (pow_le_pow_right₀ hr.one_lt.le hc0)
         have hltM : M0 < M := by
           dsimp [M0, M]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d_t = p ^ d_t * (3 ^ a0 * 5 ^ b0 * r ^ c0) := by ring
             _ < p ^ d * (3 ^ a * 5 ^ b * r ^ c) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d := by ring
         omega
       exact ⟨ha_eq, hb_eq, hc_eq, hd_eq⟩
     simp only [checkBox4] at hok
     by_cases h1 : Nat.ble (hiNum 3 a1 * hiNum 5 b1 * hiNum r c1 * hiNum p d1)
         (2 * (hiDen 3 a1 * hiDen 5 b1 * hiDen r c1 * hiDen p d1)) = true
-    · exact (hup_kill hd1 ((Iff.of_eq Nat.ble_eq).mp h1)).elim
-    · rw [Bool.eq_false_iff.mpr h1] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+    · exact (hup_kill hd1 ((Iff.of_eq 𝒦         ).mp h1)).elim
+    · rw [𝒳.mpr                 h1] at hok; simp only [𝒯                 , ↓reduceIte] at hok
       let lN3 := ppSum 3 a0 * ppSum 5 b0 * ppSum r c0
       let lD3 := 3 ^ a0 * 5 ^ b0 * r ^ c0
       by_cases h2 : Nat.ble (2 * lD3 * p ^ d0 + 1) (lN3 * ppSum p d0) = true
       · rw [h2] at hok; simp only [↓reduceIte] at hok
-        have hgt : 2 * lD3 * p ^ d0 < lN3 * ppSum p d0 := by have := (Iff.of_eq Nat.ble_eq).mp h2; omega
+        have hgt : 2 * lD3 * p ^ d0 < lN3 * ppSum p d0 := by have := (Iff.of_eq 𝒦         ).mp h2; omega
         obtain ⟨rfl, rfl, rfl, rfl⟩ := hdom_eq d0 hd0 hgt
         exact checkFixedB3_sound hr hp h5r hrp hd_pos le_rfl le_rfl hno3 hab hprim hok
-      · rw [Bool.eq_false_iff.mpr h2] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+      · rw [𝒳.mpr                 h2] at hok; simp only [𝒯                 , ↓reduceIte] at hok
         by_cases h3 : ((a1 == some a0) && (b1 == some b0) && (c1 == some c0)) = true
         · rw [h3] at hok; simp only [↓reduceIte] at hok
-          repeat rw [Bool.and_eq_true] at h3
+          repeat rw [𝒪               ] at h3
           rcases h3 with ⟨⟨ea, eb⟩, ec⟩
           have ea' : a1 = some a0 := by simpa using ea
           have eb' : b1 = some b0 := by simpa using eb
@@ -2649,7 +2657,7 @@ private lemma checkBox4_sound :
           have hc_eq : c = c0 := le_antisymm hc1 hc0
           subst ha_eq; subst hb_eq; subst hc_eq
           exact checkFixedB3_sound hr hp h5r hrp hd_pos hd0 hd1 hno3 hab hprim hok
-        · rw [Bool.eq_false_iff.mpr h3] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+        · rw [𝒳.mpr                 h3] at hok; simp only [𝒯                 , ↓reduceIte] at hok
           -- Handle the d1' tightening step cleanly
           have hstep_d1 : ∀ (d1' : Option ℕ), leOpt d d1' →
               (if (match d1' with | some dv => Nat.ble (dv + 1) d0 | none => false) ||
@@ -2668,38 +2676,38 @@ private lemma checkBox4_sound :
               Lcut ≤ sigma 1 (3 ^ a * 5 ^ b * r ^ c * p ^ d) - 2 * (3 ^ a * 5 ^ b * r ^ c * p ^ d) := by
             intro d1' hd1' hrem
             rcases ite_true_or hrem with hkill | hrem
-            · rw [Bool.or_eq_true] at hkill
+            · rw [𝓓              ] at hkill
               rcases hkill with hemp | hlim
               · exact (optBle_false hemp hd1' hd0).elim
-              · exact (hup_kill hd1' ((Iff.of_eq Nat.ble_eq).mp hlim)).elim
+              · exact (hup_kill hd1' ((Iff.of_eq 𝒦         ).mp hlim)).elim
             · split at hrem
-              · rw [Bool.and_eq_true] at hrem
+              · rw [𝒪               ] at hrem
                 by_cases heq : a = a0
                 · exact checkBox4_sound fuel r p a0 (some a0) b0 b1 c0 c1 d0 d1' Lcut a b c d
                     hr hp h5r hrp ha0 (show a ≤ a0 by omega) hb0 hb1 hbe hb0e hc0 hc1 hc0e hd_pos hd0 hd1' hno3 hab hprim hrem.1
                 · exact checkBox4_sound fuel r p (a0 + 1) a1 b0 b1 c0 c1 d0 d1' Lcut a b c d
                     hr hp h5r hrp (by omega) ha1 hb0 hb1 hbe hb0e hc0 hc1 hc0e hd_pos hd0 hd1' hno3 hab hprim hrem.2
-              · rw [Bool.and_eq_true] at hrem
+              · rw [𝒪               ] at hrem
                 by_cases heq : b = b0
                 · exact checkBox4_sound fuel r p a0 a1 b0 (some b0) c0 c1 d0 d1' Lcut a b c d
                     hr hp h5r hrp ha0 ha1 hb0 (show b ≤ b0 by omega) hbe hb0e hc0 hc1 hc0e hd_pos hd0 hd1' hno3 hab hprim hrem.1
                 · exact checkBox4_sound fuel r p a0 a1 (b0 + 2) b1 c0 c1 d0 d1' Lcut a b c d
                     hr hp h5r hrp ha0 ha1 (by omega) hb1 hbe (by omega) hc0 hc1 hc0e hd_pos hd0 hd1' hno3 hab hprim hrem.2
-              · rw [Bool.and_eq_true] at hrem
+              · rw [𝒪               ] at hrem
                 by_cases heq : c = c0
                 · exact checkBox4_sound fuel r p a0 a1 b0 b1 c0 (some c0) d0 d1' Lcut a b c d
                     hr hp h5r hrp ha0 ha1 hb0 hb1 hbe hb0e hc0 (show c ≤ c0 by omega) hc0e hd_pos hd0 hd1' hno3 hab hprim hrem.1
                 · have hno3_r : ppSum r c % 3 ≠ 0 := by
                     intro h3; apply hno3
-                    have : 3 ∣ ppSum r c := Nat.dvd_of_mod_eq_zero h3
-                    exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right this _) _)
+                    have : 3 ∣ ppSum r c := 𝒸                      h3
+                    exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right this _) _)
                   have hstep_c := exp_step_of_not_dvd3' hr h5r hno3_r hc0 heq hc0e
                   have hstep_c' : c0 + (if Nat.beq (r % 3) 2 then 2 else if Nat.beq (c0 % 3) 1 then 2 else 1) ≤ c := by
                     split_ifs at hstep_c ⊢ <;> omega
                   have hstep_even : r % 3 = 2 →
                       (c0 + if Nat.beq (r % 3) 2 then 2 else if Nat.beq (c0 % 3) 1 then 2 else 1) % 2 = 0 := by
                     intro hr2
-                    rw [(Iff.of_eq Nat.beq_eq).mpr hr2]; simp; have := hc0e hr2; omega
+                    rw [(Iff.of_eq 𝓀         ).mpr hr2]; simp; have := hc0e hr2; omega
                   exact checkBox4_sound fuel r p a0 a1 b0 b1
                     (c0 + if Nat.beq (r % 3) 2 then 2 else if Nat.beq (c0 % 3) 1 then 2 else 1)
                     c1 d0 d1' Lcut a b c d
@@ -2717,7 +2725,7 @@ private lemma checkBox4_sound :
               · obtain ⟨rfl, rfl, rfl, rfl⟩ := hdom_eq dhit hge hdhit_ab
                 exact checkFixedB3_sound hr hp h5r hrp hd_pos le_rfl le_rfl hno3 hab hprim hfix
               · exact hstep_d1 (minOpt d1 (dhit - 1)) (leOpt_minOpt hd1 (by omega)) hok
-          · simp only [Bool.eq_false_iff.mpr hcut, Bool.false_eq_true, ↓reduceIte, Bool.not_true] at hok
+          · simp only [𝒳.mpr                 hcut, 𝒯                 , ↓reduceIte, 𝓏            ] at hok
             exact hstep_d1 d1 hd1 hok
 
 /- ### 3c. Pure-Nat verifier `checkBox5` for omega = 5 small excess -/
@@ -2759,7 +2767,7 @@ private lemma checkFixedB5Loop_mem (sB B Lcut : ℕ) :
   | 0, start, q, h1, h2, _ => by omega
   | rem + 1, start, q, h1, h2, hok => by
     dsimp only [checkFixedB5Loop] at hok
-    rw [Bool.and_eq_true] at hok
+    rw [𝒪               ] at hok
     by_cases heq : q = start
     · subst heq; exact hok.1
     · exact checkFixedB5Loop_mem sB B Lcut rem (start + 1) q (by omega) (by omega) hok.2
@@ -2794,7 +2802,7 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
     have h1 := (abund_iff_nat hmpos).mp hab
     rw [hsig] at h1; dsimp [B, sB] at h1 ⊢; linarith
   have hBdef : sB < 2 * B := by
-    have hmem : B ∈ (B * q ^ e).properDivisors := Nat.mem_properDivisors.mpr
+    have hmem : B ∈ (B * q ^ e).properDivisors := 𝒜.mpr                     
       ⟨dvd_mul_right B _, lt_mul_of_one_lt_right hBpos (one_lt_pow₀ hq.one_lt (by omega))⟩
     have h1 := (defic_iff_nat hBpos).mp (hprim B hmem)
     rw [sigma_four_primes hr hp h5r hrp] at h1; exact h1
@@ -2803,12 +2811,12 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
   have hlim : 2 * B * (q - 1) < sB * q := by
     have h1 := ppSum_lt_lim (p := q) (e := e) hq.two_le
     have h2 : 2 * B * q ^ e * (q - 1) < sB * ppSum q e * (q - 1) :=
-      Nat.mul_lt_mul_of_pos_right hmab (by have := hq.two_le; omega)
+      𝒢                           hmab (by have := hq.two_le; omega)
     have h3 : sB * ppSum q e * (q - 1) ≤ sB * (q * q ^ e) := by
       calc sB * ppSum q e * (q - 1) = sB * (ppSum q e * (q - 1)) := by ring
-        _ ≤ sB * (q * q ^ e) := Nat.mul_le_mul_left sB h1.le
+        _ ≤ sB * (q * q ^ e) := 𝒩                   sB h1.le
     have h4 : 2 * B * (q - 1) * q ^ e < sB * q * q ^ e := by linarith
-    exact Nat.lt_of_mul_lt_mul_right h4
+    exact 𝒿                          h4
   have hq_le_raw : q ≤ sB / D + 1 := by
     have hqD : q * D < sB + D := by
       have hBD : 2 * B = sB + D := by omega
@@ -2833,10 +2841,10 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
         have h5 : 2 * (B * q) = (sB + D) * q := by rw [← hBD]; ring
         have h6 : (sB + D) * q = sB * q + q * D := by ring
         omega
-      exact Nat.div_le_of_le_mul (by rwa [mul_comm])
-    · have hmem : B * q ∈ (B * q ^ e).properDivisors := Nat.mem_properDivisors.mpr
-        ⟨Nat.mul_dvd_mul_left B (dvd_pow_self q (by omega)),
-         Nat.mul_lt_mul_of_pos_left (by simpa using Nat.pow_lt_pow_right hq.one_lt (show 1 < e by omega)) hBpos⟩
+      exact 𝔀                    (by rwa [mul_comm])
+    · have hmem : B * q ∈ (B * q ^ e).properDivisors := 𝒜.mpr                     
+        ⟨𝒰                    B (dvd_pow_self q (by omega)),
+         𝒾                          (by simpa using 𝒶                    hq.one_lt (show 1 < e by omega)) hBpos⟩
       have hdef1 := (defic_iff_nat (mul_pos hBpos hq.pos)).mp (hprim _ hmem)
       have hsig1 := sigma_five_primes hr hp hq h5r hrp hpq (a := a0) (b := b0) (c := c0) (d := d0) (e := 1)
       simp only [pow_one, ppSum, zero_add] at hsig1
@@ -2848,13 +2856,13 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
         have h5 : 2 * (B * q) = (sB + D) * q := by rw [← hBD]; ring
         have h6 : (sB + D) * q = sB * q + q * D := by ring
         omega
-      exact Nat.div_le_of_le_mul (by rw [mul_comm]; omega)
+      exact 𝔀                    (by rw [mul_comm]; omega)
   dsimp only [checkFixedB5] at hok
   have hble1 : Nat.ble (2 * B) sB = false := by
     cases h : Nat.ble (2 * B) sB
     · rfl
-    · have := (Iff.of_eq Nat.ble_eq).mp h; omega
-  rw [hble1] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+    · have := (Iff.of_eq 𝒦         ).mp h; omega
+  rw [hble1] at hok; simp only [𝒯                 , ↓reduceIte] at hok
   let q_lo := max q0 ((sB - Lcut) / D)
   let q_hi := match q1 with | none => sB / D + 1 | some v => min v (sB / D + 1)
   have hq_lo : q_lo ≤ q := max_le hq0 hq_ge_div
@@ -2865,8 +2873,8 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
   have hnot_empty : Nat.ble (q_hi + 1) q_lo = false := by
     cases h : Nat.ble (q_hi + 1) q_lo
     · rfl
-    · have := (Iff.of_eq Nat.ble_eq).mp h; omega
-  rw [hnot_empty] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+    · have := (Iff.of_eq 𝒦         ).mp h; omega
+  rw [hnot_empty] at hok; simp only [𝒯                 , ↓reduceIte] at hok
   have hq_ok := checkFixedB5Loop_mem sB B Lcut (q_hi - q_lo + 1) q_lo q hq_lo (by omega) hok
   by_cases he1 : e = 1
   · subst he1
@@ -2874,15 +2882,15 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
     have hqcomm : 1 + q = q + 1 := by ring
     have hBmul : 2 * (B * q) = 2 * B * q := by ring
     have hble_e1 : Nat.ble (2 * B * q + 1) (sB * (q + 1)) = true :=
-      (Iff.of_eq Nat.ble_eq).mpr (by rw [← hqcomm]; omega)
-    rw [hble_e1] at hq_ok; simp only [↓reduceIte, Bool.or_eq_true] at hq_ok
+      (Iff.of_eq 𝒦         ).mpr (by rw [← hqcomm]; omega)
+    rw [hble_e1] at hq_ok; simp only [↓reduceIte, 𝓓              ] at hq_ok
     rcases hq_ok with (hE | h3) | hcomp
-    · have := (Iff.of_eq Nat.ble_eq).mp hE; rw [← hqcomm] at this; omega
-    · rw [← hqcomm] at h3; exact hno3 ((Iff.of_eq Nat.beq_eq).mp h3)
+    · have := (Iff.of_eq 𝒦         ).mp hE; rw [← hqcomm] at this; omega
+    · rw [← hqcomm] at h3; exact hno3 ((Iff.of_eq 𝓀         ).mp h3)
     · exact not_prime_of_isCompSmall hcomp hq
-  · have hmem : B * q ∈ (B * q ^ e).properDivisors := Nat.mem_properDivisors.mpr
-      ⟨Nat.mul_dvd_mul_left B (dvd_pow_self q (by omega)),
-       Nat.mul_lt_mul_of_pos_left (by simpa using Nat.pow_lt_pow_right hq.one_lt (show 1 < e by omega)) hBpos⟩
+  · have hmem : B * q ∈ (B * q ^ e).properDivisors := 𝒜.mpr                     
+      ⟨𝒰                    B (dvd_pow_self q (by omega)),
+       𝒾                          (by simpa using 𝒶                    hq.one_lt (show 1 < e by omega)) hBpos⟩
     have hdef1 := (defic_iff_nat (mul_pos hBpos hq.pos)).mp (hprim _ hmem)
     have hsig1 := sigma_five_primes hr hp hq h5r hrp hpq (a := a0) (b := b0) (c := c0) (d := d0) (e := 1)
     simp only [pow_one, ppSum, zero_add] at hsig1
@@ -2890,17 +2898,17 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
     have hnot_e1 : Nat.ble (2 * B * q + 1) (sB * (q + 1)) = false := by
       cases h : Nat.ble (2 * B * q + 1) (sB * (q + 1))
       · rfl
-      · have := (Iff.of_eq Nat.ble_eq).mp h
+      · have := (Iff.of_eq 𝒦         ).mp h
         change sB * (1 + q) < 2 * (B * q) at hdef1
         have : sB * (q + 1) = sB * (1 + q) := by ring
         have : 2 * B * q = 2 * (B * q) := by ring
         omega
     have hcond2 : (Nat.ble 2 q && Nat.ble (2 * B * (q - 1) + 1) (sB * q)) = true := by
-      rw [Bool.and_eq_true]
-      exact ⟨(Iff.of_eq Nat.ble_eq).mpr hq.two_le, (Iff.of_eq Nat.ble_eq).mpr (by omega)⟩
-    rw [hnot_e1, hcond2] at hq_ok; simp only [Bool.false_eq_true, ↓reduceIte] at hq_ok
+      rw [𝒪               ]
+      exact ⟨(Iff.of_eq 𝒦         ).mpr hq.two_le, (Iff.of_eq 𝒦         ).mpr (by omega)⟩
+    rw [hnot_e1, hcond2] at hq_ok; simp only [𝒯                 , ↓reduceIte] at hq_ok
     cases hfind : findMinExp 50 sB B q 2 with
-    | none => rw [hfind] at hq_ok; exact Bool.noConfusion hq_ok
+    | none => rw [hfind] at hq_ok; exact 𝓍                hq_ok
     | some e_min =>
       rw [hfind] at hq_ok
       obtain ⟨hemin_lo, hemin_ab, hemin_lt⟩ := findMinExp_sound 50 sB B q 2 e_min hfind
@@ -2911,20 +2919,20 @@ private lemma checkFixedB5_sound {r p q a0 b0 c0 d0 q0 e Lcut : ℕ} {q1 : Optio
       have he_eq : e = e_min := by
         by_contra hne
         have hgt : e_min < e := by omega
-        have hmem' : B * q ^ e_min ∈ (B * q ^ e).properDivisors := Nat.mem_properDivisors.mpr
-          ⟨Nat.mul_dvd_mul_left B (pow_dvd_pow q hgt.le),
-           Nat.mul_lt_mul_of_pos_left (Nat.pow_lt_pow_right hq.one_lt hgt) hBpos⟩
+        have hmem' : B * q ^ e_min ∈ (B * q ^ e).properDivisors := 𝒜.mpr                     
+          ⟨𝒰                    B (pow_dvd_pow q hgt.le),
+           𝒾                          (𝒶                    hq.one_lt hgt) hBpos⟩
         have hdef' := (defic_iff_nat (mul_pos hBpos (pow_pos hq.pos _))).mp (hprim _ hmem')
         rw [sigma_five_primes hr hp hq h5r hrp hpq] at hdef'
         change sB * ppSum q e_min < 2 * (B * q ^ e_min) at hdef'
         linarith
       subst he_eq
-      simp only [Bool.or_eq_true] at hq_ok
+      simp only [𝓓              ] at hq_ok
       rcases hq_ok with (hE | h3) | hcomp
-      · have := (Iff.of_eq Nat.ble_eq).mp hE
+      · have := (Iff.of_eq 𝒦         ).mp hE
         have : 2 * (B * q ^ e) = 2 * B * q ^ e := by ring
         omega
-      · exact hno3 ((Iff.of_eq Nat.beq_eq).mp h3)
+      · exact hno3 ((Iff.of_eq 𝓀         ).mp h3)
       · exact not_prime_of_isCompSmall hcomp hq
 
 private def checkBox5 (fuel r p a0 : ℕ) (a1 : Option ℕ) (b0 : ℕ) (b1 : Option ℕ)
@@ -3031,9 +3039,9 @@ private lemma checkBox5_sound :
       have u5 := ppSum_le_hi (p := 5) (by decide) hb1
       have ur := ppSum_le_hi (p := r) hr.two_le hc1
       have up := ppSum_le_hi (p := p) hp.two_le hd1
-      have u12 := Nat.mul_le_mul u3 u5
-      have u34 := Nat.mul_le_mul ur up
-      have u1234 := Nat.mul_le_mul u12 u34
+      have u12 := 𝒞              u3 u5
+      have u34 := 𝒞              ur up
+      have u1234 := 𝒞              u12 u34
       calc sB * hD
           = (ppSum 3 a * hiDen 3 a1 * (ppSum 5 b * hiDen 5 b1)) *
             (ppSum r c * hiDen r c1 * (ppSum p d * hiDen p d1)) := by dsimp [sB, hD]; ring
@@ -3044,13 +3052,13 @@ private lemma checkBox5_sound :
         hN * hiNum qb eb ≤ 2 * hD * hiDen qb eb → False := by
       intro qb eb hqb2 hqbq heb hle
       have hqhi := ppSum_le_hi_prime hqb2 hqbq heb
-      have hden_pos : 0 < hD * hiDen qb eb := Nat.mul_pos hhDpos (hiDen_pos hqb2 eb)
+      have hden_pos : 0 < hD * hiDen qb eb := 𝓢           hhDpos (hiDen_pos hqb2 eb)
       have hmul : sB * ppSum q e * (hD * hiDen qb eb) ≤ hN * hiNum qb eb * (B * q ^ e) := by
-        have := Nat.mul_le_mul hhiB hqhi; linarith
+        have := 𝒞              hhiB hqhi; linarith
       have h1 : 2 * (B * q ^ e) * (hD * hiDen qb eb) < sB * ppSum q e * (hD * hiDen qb eb) :=
-        Nat.mul_lt_mul_of_pos_right hMab hden_pos
+        𝒢                           hMab hden_pos
       have h2 : hN * hiNum qb eb * (B * q ^ e) ≤ 2 * hD * hiDen qb eb * (B * q ^ e) :=
-        Nat.mul_le_mul_right _ hle
+        𝒥                    _ hle
       linarith
     have hdom_eq : ∀ e_t : ℕ, 1 ≤ e_t → e_t ≤ e →
         2 * (3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0) * q ^ e_t <
@@ -3061,83 +3069,83 @@ private lemma checkBox5_sound :
       have hM0pos : 0 < M0 := by have := hr.pos; have := hp.pos; have := hq.pos; positivity
       have hM0dvd : M0 ∣ B * q ^ e := by
         dsimp [M0, B]
-        exact Nat.mul_dvd_mul (Nat.mul_dvd_mul (Nat.mul_dvd_mul (Nat.mul_dvd_mul (pow_dvd_pow 3 ha0)
+        exact 𝒵               (𝒵               (𝒵               (𝒵               (pow_dvd_pow 3 ha0)
           (pow_dvd_pow 5 hb0)) (pow_dvd_pow r hc0)) (pow_dvd_pow p hd0)) (pow_dvd_pow q het)
       have hM0eq : M0 = B * q ^ e := by
         by_contra hne
-        have hmem : M0 ∈ (B * q ^ e).properDivisors := Nat.mem_properDivisors.mpr
-          ⟨hM0dvd, lt_of_le_of_ne (Nat.le_of_dvd hMpos hM0dvd) hne⟩
+        have hmem : M0 ∈ (B * q ^ e).properDivisors := 𝒜.mpr                     
+          ⟨hM0dvd, lt_of_le_of_ne (𝓂             hMpos hM0dvd) hne⟩
         have hdef := (defic_iff_nat hM0pos).mp (hprim M0 hmem)
         rw [sigma_five_primes hr hp hq h5r hrp hpq] at hdef
         dsimp [M0] at hdef; linarith
       have ha_eq : a = a0 := by
         by_contra hne
-        have hlt : 3 ^ a0 < 3 ^ a := Nat.pow_lt_pow_right (by decide) (by omega)
+        have hlt : 3 ^ a0 < 3 ^ a := 𝒶                    (by decide) (by omega)
         have hle1 : 5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t ≤ 5 ^ b * r ^ c * p ^ d * q ^ e :=
-          Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) hb0)
+          𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) hb0)
             (pow_le_pow_right₀ hr.one_lt.le hc0)) (pow_le_pow_right₀ hp.one_lt.le hd0)) (pow_le_pow_right₀ hq.one_lt.le het)
         have hltM : M0 < B * q ^ e := by
           dsimp [M0, B]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t = 3 ^ a0 * (5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t) := by ring
             _ < 3 ^ a * (5 ^ b * r ^ c * p ^ d * q ^ e) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; have := hp.pos; have := hq.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; have := hp.pos; have := hq.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e := by ring
         omega
       have hb_eq : b = b0 := by
         by_contra hne
-        have hlt : 5 ^ b0 < 5 ^ b := Nat.pow_lt_pow_right (by decide) (by omega)
+        have hlt : 5 ^ b0 < 5 ^ b := 𝒶                    (by decide) (by omega)
         have hle1 : 3 ^ a0 * r ^ c0 * p ^ d0 * q ^ e_t ≤ 3 ^ a * r ^ c * p ^ d * q ^ e :=
-          Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0)
+          𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0)
             (pow_le_pow_right₀ hr.one_lt.le hc0)) (pow_le_pow_right₀ hp.one_lt.le hd0)) (pow_le_pow_right₀ hq.one_lt.le het)
         have hltM : M0 < B * q ^ e := by
           dsimp [M0, B]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t = 5 ^ b0 * (3 ^ a0 * r ^ c0 * p ^ d0 * q ^ e_t) := by ring
             _ < 5 ^ b * (3 ^ a * r ^ c * p ^ d * q ^ e) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; have := hp.pos; have := hq.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; have := hp.pos; have := hq.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e := by ring
         omega
       have hc_eq : c = c0 := by
         by_contra hne
-        have hlt : r ^ c0 < r ^ c := Nat.pow_lt_pow_right hr.one_lt (by omega)
+        have hlt : r ^ c0 < r ^ c := 𝒶                    hr.one_lt (by omega)
         have hle1 : 3 ^ a0 * 5 ^ b0 * p ^ d0 * q ^ e_t ≤ 3 ^ a * 5 ^ b * p ^ d * q ^ e :=
-          Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0)
+          𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0)
             (pow_le_pow_right₀ (by decide) hb0)) (pow_le_pow_right₀ hp.one_lt.le hd0)) (pow_le_pow_right₀ hq.one_lt.le het)
         have hltM : M0 < B * q ^ e := by
           dsimp [M0, B]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t = r ^ c0 * (3 ^ a0 * 5 ^ b0 * p ^ d0 * q ^ e_t) := by ring
             _ < r ^ c * (3 ^ a * 5 ^ b * p ^ d * q ^ e) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hp.pos; have := hq.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hp.pos; have := hq.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e := by ring
         omega
       have hd_eq : d = d0 := by
         by_contra hne
-        have hlt : p ^ d0 < p ^ d := Nat.pow_lt_pow_right hp.one_lt (by omega)
+        have hlt : p ^ d0 < p ^ d := 𝒶                    hp.one_lt (by omega)
         have hle1 : 3 ^ a0 * 5 ^ b0 * r ^ c0 * q ^ e_t ≤ 3 ^ a * 5 ^ b * r ^ c * q ^ e :=
-          Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0)
+          𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0)
             (pow_le_pow_right₀ (by decide) hb0)) (pow_le_pow_right₀ hr.one_lt.le hc0)) (pow_le_pow_right₀ hq.one_lt.le het)
         have hltM : M0 < B * q ^ e := by
           dsimp [M0, B]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t = p ^ d0 * (3 ^ a0 * 5 ^ b0 * r ^ c0 * q ^ e_t) := by ring
             _ < p ^ d * (3 ^ a * 5 ^ b * r ^ c * q ^ e) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; have := hq.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; have := hq.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e := by ring
         omega
       have he_eq : e = e_t := by
         by_contra hne
-        have hlt : q ^ e_t < q ^ e := Nat.pow_lt_pow_right hq.one_lt (by omega)
+        have hlt : q ^ e_t < q ^ e := 𝒶                    hq.one_lt (by omega)
         have hle1 : 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0 ≤ 3 ^ a * 5 ^ b * r ^ c * p ^ d :=
-          Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0)
+          𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0)
             (pow_le_pow_right₀ (by decide) hb0)) (pow_le_pow_right₀ hr.one_lt.le hc0)) (pow_le_pow_right₀ hp.one_lt.le hd0)
         have hltM : M0 < B * q ^ e := by
           dsimp [M0, B]
           calc 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0 * q ^ e_t = q ^ e_t * (3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0) := by ring
             _ < q ^ e * (3 ^ a * 5 ^ b * r ^ c * p ^ d) :=
-                lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_right hlt (by have := hr.pos; have := hp.pos; positivity))
-                  (Nat.mul_le_mul_left _ hle1)
+                lt_of_lt_of_le (𝒢                           hlt (by have := hr.pos; have := hp.pos; positivity))
+                  (𝒩                   _ hle1)
             _ = 3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e := by ring
         omega
       exact ⟨ha_eq, hb_eq, hc_eq, hd_eq, he_eq⟩
@@ -3146,25 +3154,25 @@ private lemma checkBox5_sound :
     have hq0'_le : q0' ≤ q := skipUp_le hq 50 q0 hq0
     by_cases hq0_bad : Nat.ble q0' 1 = true
     · rw [hq0_bad] at hok; simp at hok
-    · rw [Bool.eq_false_iff.mpr hq0_bad] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+    · rw [𝒳.mpr                 hq0_bad] at hok; simp only [𝒯                 , ↓reduceIte] at hok
       have hq0'_ge2 : 2 ≤ q0' := by
         by_contra hlt
-        exact hq0_bad ((Iff.of_eq Nat.ble_eq).mpr (by omega))
+        exact hq0_bad ((Iff.of_eq 𝒦         ).mpr (by omega))
       let q1' := if Nat.ble (hN + 1) (2 * hD) then minOpt q1 ((2 * hD - 1) / (2 * hD - hN)) else q1
       have hq1'_le : leOpt q q1' := by
         dsimp only [q1']
         split_ifs with hlt
-        · have hlt' : hN < 2 * hD := by have := (Iff.of_eq Nat.ble_eq).mp hlt; omega
+        · have hlt' : hN < 2 * hD := by have := (Iff.of_eq 𝒦         ).mp hlt; omega
           have hq_bound : q ≤ (2 * hD - 1) / (2 * hD - hN) := by
             have hqlim := ppSum_lt_lim (p := q) (e := e) hq.two_le
             have h1 : 2 * (B * q ^ e) * (hD * (q - 1)) < sB * ppSum q e * (hD * (q - 1)) :=
-              Nat.mul_lt_mul_of_pos_right hMab (Nat.mul_pos hhDpos (by have := hq.two_le; omega))
+              𝒢                           hMab (𝓢           hhDpos (by have := hq.two_le; omega))
             have h2 : sB * ppSum q e * (hD * (q - 1)) ≤ hN * q * (B * q ^ e) := by
-              have := Nat.mul_le_mul hhiB hqlim.le; linarith
-            have h3 : 2 * hD * (q - 1) < hN * q := Nat.lt_of_mul_lt_mul_right (show 2 * hD * (q - 1) * (B * q ^ e) < hN * q * (B * q ^ e) by linarith)
+              have := 𝒞              hhiB hqlim.le; linarith
+            have h3 : 2 * hD * (q - 1) < hN * q := 𝒿                          (show 2 * hD * (q - 1) * (B * q ^ e) < hN * q * (B * q ^ e) by linarith)
             have h4 : (2 * hD - hN) * q ≤ 2 * hD - 1 := by
               zify [hlt'.le, show 1 ≤ q by omega, show 1 ≤ 2 * hD by omega] at h3 ⊢; nlinarith
-            exact (Nat.le_div_iff_mul_le (by omega)).mpr (by rwa [mul_comm])
+            exact (𝓽                     (by omega)).mpr (by rwa [mul_comm])
           exact leOpt_minOpt hq1 hq_bound
         · exact hq1
       let q1'' := match q1' with | none => none | some v => some (skipDn 50 v)
@@ -3179,34 +3187,34 @@ private lemma checkBox5_sound :
         have hle := hq1''_le
         generalize hq1''_eq : q1'' = o at hemp1 hle
         cases o with
-        | none => exact Bool.noConfusion hemp1
+        | none => exact 𝓍                hemp1
         | some v =>
-          have := (Iff.of_eq Nat.ble_eq).mp hemp1
+          have := (Iff.of_eq 𝒦         ).mp hemp1
           change q ≤ v at hle; omega
-      · rw [Bool.eq_false_iff.mpr hemp1] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+      · rw [𝒳.mpr                 hemp1] at hok; simp only [𝒯                 , ↓reduceIte] at hok
         by_cases hlim1 : Nat.ble (hN * hiNum q0' e1) (2 * hD * hiDen q0' e1) = true
-        · exact (hup_kill hq0'_ge2 hq0'_le he1 ((Iff.of_eq Nat.ble_eq).mp hlim1)).elim
-        · rw [Bool.eq_false_iff.mpr hlim1] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+        · exact (hup_kill hq0'_ge2 hq0'_le he1 ((Iff.of_eq 𝒦         ).mp hlim1)).elim
+        · rw [𝒳.mpr                 hlim1] at hok; simp only [𝒯                 , ↓reduceIte] at hok
           let lN := ppSum 3 a0 * ppSum 5 b0 * ppSum r c0 * ppSum p d0
           let lD := 3 ^ a0 * 5 ^ b0 * r ^ c0 * p ^ d0
           by_cases hlo_ab : Nat.ble (2 * lD + 1) lN = true
-          · have hgt : 2 * lD < lN := by have := (Iff.of_eq Nat.ble_eq).mp hlo_ab; omega
+          · have hgt : 2 * lD < lN := by have := (Iff.of_eq 𝒦         ).mp hlo_ab; omega
             have hlDpos : 0 < lD := by have := hr.pos; have := hp.pos; positivity
             have hdvd : lD ∣ B * q ^ e := by
               dsimp [lD, B]
-              exact dvd_mul_of_dvd_left (Nat.mul_dvd_mul (Nat.mul_dvd_mul (Nat.mul_dvd_mul
+              exact dvd_mul_of_dvd_left (𝒵               (𝒵               (𝒵              
                 (pow_dvd_pow 3 ha0) (pow_dvd_pow 5 hb0)) (pow_dvd_pow r hc0)) (pow_dvd_pow p hd0)) _
             have hlt : lD < B * q ^ e := by
-              have hle : lD ≤ B := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (pow_le_pow_right₀ (by decide) ha0)
+              have hle : lD ≤ B := 𝒞              (𝒞              (𝒞              (pow_le_pow_right₀ (by decide) ha0)
                 (pow_le_pow_right₀ (by decide) hb0)) (pow_le_pow_right₀ hr.one_lt.le hc0)) (pow_le_pow_right₀ hp.one_lt.le hd0)
               exact lt_of_le_of_lt hle (lt_mul_of_one_lt_right hBpos (one_lt_pow₀ hq.one_lt (by omega)))
-            have hdef := (defic_iff_nat hlDpos).mp (hprim lD (Nat.mem_properDivisors.mpr ⟨hdvd, hlt⟩))
+            have hdef := (defic_iff_nat hlDpos).mp (hprim lD (𝒜.mpr                      ⟨hdvd, hlt⟩))
             rw [sigma_four_primes hr hp h5r hrp] at hdef
             change lN < 2 * lD at hdef; omega
-          · rw [Bool.eq_false_iff.mpr hlo_ab] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+          · rw [𝒳.mpr                 hlo_ab] at hok; simp only [𝒯                 , ↓reduceIte] at hok
             by_cases hfixed : ((a1 == some a0) && (b1 == some b0) && (c1 == some c0) && (d1 == some d0)) = true
             · rw [hfixed] at hok; simp only [↓reduceIte] at hok
-              repeat rw [Bool.and_eq_true] at hfixed
+              repeat rw [𝒪               ] at hfixed
               rcases hfixed with ⟨⟨⟨ea, eb⟩, ec⟩, ed⟩
               have ea' : a1 = some a0 := by simpa using ea
               have eb' : b1 = some b0 := by simpa using eb
@@ -3219,7 +3227,7 @@ private lemma checkBox5_sound :
               have hd_eq : d = d0 := le_antisymm hd1 hd0
               subst ha_eq; subst hb_eq; subst hc_eq; subst hd_eq
               exact checkFixedB5_sound hr hp hq h5r hrp hpq hq0'_le hq1''_le he_lo hno3 hab hprim hok
-            · rw [Bool.eq_false_iff.mpr hfixed] at hok; simp only [Bool.false_eq_true, ↓reduceIte] at hok
+            · rw [𝒳.mpr                 hfixed] at hok; simp only [𝒯                 , ↓reduceIte] at hok
               -- Continue after q_cut step
               have hafter_cut : ∀ (q0'' : ℕ), 2 ≤ q0'' → q0'' ≤ q →
                   (if (match (generalizing := false) q1'' with | some v => Nat.ble (v + 1) q0'' | none => false) then true
@@ -3259,14 +3267,14 @@ private lemma checkBox5_sound :
                   have hle := hq1''_le
                   generalize hq1''_eq : q1'' = o at hemp2 hle
                   cases o with
-                  | none => exact Bool.noConfusion hemp2
+                  | none => exact 𝓍                hemp2
                   | some v =>
-                    have := (Iff.of_eq Nat.ble_eq).mp hemp2
+                    have := (Iff.of_eq 𝒦         ).mp hemp2
                     change q ≤ v at hle; omega
-                · rw [Bool.eq_false_iff.mpr hemp2] at hrem; simp only [Bool.false_eq_true, ↓reduceIte] at hrem
+                · rw [𝒳.mpr                 hemp2] at hrem; simp only [𝒯                 , ↓reduceIte] at hrem
                   by_cases hlim2 : Nat.ble (hN * hiNum q0'' e1) (2 * hD * hiDen q0'' e1) = true
-                  · exact (hup_kill hq0''_2 hq0''_le he1 ((Iff.of_eq Nat.ble_eq).mp hlim2)).elim
-                  · rw [Bool.eq_false_iff.mpr hlim2] at hrem; simp only [Bool.false_eq_true, ↓reduceIte] at hrem
+                  · exact (hup_kill hq0''_2 hq0''_le he1 ((Iff.of_eq 𝒦         ).mp hlim2)).elim
+                  · rw [𝒳.mpr                 hlim2] at hrem; simp only [𝒯                 , ↓reduceIte] at hrem
                     have hafter_e1 : ∀ (e1' : Option ℕ), leOpt e e1' →
                         (if Nat.ble (hN * hiNum q0'' e1') (2 * hD * hiDen q0'' e1') then true
                          else
@@ -3287,10 +3295,10 @@ private lemma checkBox5_sound :
                           2 * (3 ^ a * 5 ^ b * r ^ c * p ^ d * q ^ e) := by
                       intro e1' he1' hrem2
                       by_cases hlim3 : Nat.ble (hN * hiNum q0'' e1') (2 * hD * hiDen q0'' e1') = true
-                      · exact (hup_kill hq0''_2 hq0''_le he1' ((Iff.of_eq Nat.ble_eq).mp hlim3)).elim
-                      · rw [Bool.eq_false_iff.mpr hlim3] at hrem2; simp only [Bool.false_eq_true, ↓reduceIte] at hrem2
+                      · exact (hup_kill hq0''_2 hq0''_le he1' ((Iff.of_eq 𝒦         ).mp hlim3)).elim
+                      · rw [𝒳.mpr                 hlim3] at hrem2; simp only [𝒯                 , ↓reduceIte] at hrem2
                         split at hrem2
-                        · rw [Bool.and_eq_true] at hrem2
+                        · rw [𝒪               ] at hrem2
                           by_cases heq : a = a0
                           · exact checkBox5_sound fuel r p a0 (some a0) b0 b1 c0 c1 d0 d1 q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq ha0 (by simp [leOpt, heq]) hb0 hb1 hbe hb0e hc0 hc1 hc0e hd0 hd1 hd0e
@@ -3298,7 +3306,7 @@ private lemma checkBox5_sound :
                           · exact checkBox5_sound fuel r p (a0 + 1) a1 b0 b1 c0 c1 d0 d1 q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq (by omega) ha1 hb0 hb1 hbe hb0e hc0 hc1 hc0e hd0 hd1 hd0e
                               hq0''_le hq1''_le he_lo he1' hno3 hab hprim hrem2.2
-                        · rw [Bool.and_eq_true] at hrem2
+                        · rw [𝒪               ] at hrem2
                           by_cases heq : b = b0
                           · exact checkBox5_sound fuel r p a0 a1 b0 (some b0) c0 c1 d0 d1 q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq ha0 ha1 hb0 (by simp [leOpt, heq]) hbe hb0e hc0 hc1 hc0e hd0 hd1 hd0e
@@ -3306,37 +3314,37 @@ private lemma checkBox5_sound :
                           · exact checkBox5_sound fuel r p a0 a1 (b0 + 2) b1 c0 c1 d0 d1 q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq ha0 ha1 (by omega) hb1 hbe (by omega) hc0 hc1 hc0e hd0 hd1 hd0e
                               hq0''_le hq1''_le he_lo he1' hno3 hab hprim hrem2.2
-                        · rw [Bool.and_eq_true] at hrem2
+                        · rw [𝒪               ] at hrem2
                           by_cases heq : c = c0
                           · exact checkBox5_sound fuel r p a0 a1 b0 b1 c0 (some c0) d0 d1 q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq ha0 ha1 hb0 hb1 hbe hb0e hc0 (by simp [leOpt, heq]) hc0e hd0 hd1 hd0e
                               hq0''_le hq1''_le he_lo he1' hno3 hab hprim hrem2.1
                           · have hno3_r : ppSum r c % 3 ≠ 0 := by
                               intro h3; apply hno3
-                              have : 3 ∣ ppSum r c := Nat.dvd_of_mod_eq_zero h3
-                              exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right this _) _) _)
+                              have : 3 ∣ ppSum r c := 𝒸                      h3
+                              exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right this _) _) _)
                             have hstep_c := exp_step_of_not_dvd3' hr h5r hno3_r hc0 heq hc0e
                             have hstep_even : r % 3 = 2 →
                                 (c0 + if Nat.beq (r % 3) 2 then 2 else if Nat.beq (c0 % 3) 1 then 2 else 1) % 2 = 0 := by
-                              intro hr2; rw [(Iff.of_eq Nat.beq_eq).mpr hr2]; simp; have := hc0e hr2; omega
+                              intro hr2; rw [(Iff.of_eq 𝓀         ).mpr hr2]; simp; have := hc0e hr2; omega
                             exact checkBox5_sound fuel r p a0 a1 b0 b1
                               (c0 + if Nat.beq (r % 3) 2 then 2 else if Nat.beq (c0 % 3) 1 then 2 else 1)
                               c1 d0 d1 q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq ha0 ha1 hb0 hb1 hbe hb0e (by split_ifs at hstep_c ⊢ <;> omega) hc1 hstep_even hd0 hd1 hd0e
                               hq0''_le hq1''_le he_lo he1' hno3 hab hprim hrem2.2
-                        · rw [Bool.and_eq_true] at hrem2
+                        · rw [𝒪               ] at hrem2
                           by_cases heq : d = d0
                           · exact checkBox5_sound fuel r p a0 a1 b0 b1 c0 c1 d0 (some d0) q0'' q1'' e1' Lcut a b c d q e
                               hr hp hq h5r hrp hpq ha0 ha1 hb0 hb1 hbe hb0e hc0 hc1 hc0e hd0 (by simp [leOpt, heq]) hd0e
                               hq0''_le hq1''_le he_lo he1' hno3 hab hprim hrem2.1
                           · have hno3_p : ppSum p d % 3 ≠ 0 := by
                               intro h3; apply hno3
-                              have : 3 ∣ ppSum p d := Nat.dvd_of_mod_eq_zero h3
-                              exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right this _) _)
+                              have : 3 ∣ ppSum p d := 𝒸                      h3
+                              exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right this _) _)
                             have hstep_d := exp_step_of_not_dvd3' hp (by omega) hno3_p hd0 heq hd0e
                             have hstep_even : p % 3 = 2 →
                                 (d0 + if Nat.beq (p % 3) 2 then 2 else if Nat.beq (d0 % 3) 1 then 2 else 1) % 2 = 0 := by
-                              intro hp2; rw [(Iff.of_eq Nat.beq_eq).mpr hp2]; simp; have := hd0e hp2; omega
+                              intro hp2; rw [(Iff.of_eq 𝓀         ).mpr hp2]; simp; have := hd0e hp2; omega
                             exact checkBox5_sound fuel r p a0 a1 b0 b1 c0 c1
                               (d0 + if Nat.beq (p % 3) 2 then 2 else if Nat.beq (d0 % 3) 1 then 2 else 1)
                               d1 q0'' q1'' e1' Lcut a b c d q e
@@ -3354,7 +3362,7 @@ private lemma checkBox5_sound :
                               (checkFixedB5 r p a0 b0 c0 d0 qv (some qv) Lcut, minOpt e1 (e0 - 1))
                           else (true, e1)
                         | none => (true, e1)) = (true, e1) := by rw [hq1'']
-                      rw [hred] at hrem; simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hrem
+                      rw [hred] at hrem; simp only [𝓏            , 𝒯                 , ↓reduceIte] at hrem
                       exact hafter_e1 e1 he1 hrem
                     | some qv =>
                       rw [hq1''] at hle_q
@@ -3376,8 +3384,8 @@ private lemma checkBox5_sound :
                       rw [hred] at hrem
                       by_cases hcond : (Nat.beq q0'' qv && Nat.ble (2 * lD * hiDen qv e1 + 1) (lN * hiNum qv e1)) = true
                       · simp only [hcond, ↓reduceIte] at hrem
-                        rw [Bool.and_eq_true] at hcond
-                        have hqv_eq : q0'' = qv := (Iff.of_eq Nat.beq_eq).mp hcond.1
+                        rw [𝒪               ] at hcond
+                        have hqv_eq : q0'' = qv := (Iff.of_eq 𝓀         ).mp hcond.1
                         have hq_eq : q = qv := le_antisymm hle_q (hqv_eq ▸ hq0''_le)
                         cases hfind : findMinExp 50 lN lD qv 2 with
                         | none => rw [hfind] at hrem; simp at hrem
@@ -3386,28 +3394,28 @@ private lemma checkBox5_sound :
                           obtain ⟨he0_2, he0_ab, _⟩ := findMinExp_sound 50 lN lD qv 2 e0 hfind
                           cases hfix : checkFixedB5 r p a0 b0 c0 d0 qv (some qv) Lcut
                           · rw [hfix] at hrem; simp at hrem
-                          · rw [hfix] at hrem; simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hrem
+                          · rw [hfix] at hrem; simp only [𝓏            , 𝒯                 , ↓reduceIte] at hrem
                             by_cases hge : e0 ≤ e
                             · rw [← hq_eq] at he0_ab
                               obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hdom_eq e0 (by omega) hge he0_ab
                               exact checkFixedB5_sound hr hp hq h5r hrp hpq (by omega) (by omega) he_lo hno3 hab hprim hfix
                             · exact hafter_e1 (minOpt e1 (e0 - 1)) (leOpt_minOpt he1 (by omega)) hrem
-                      · simp only [Bool.eq_false_iff.mpr hcond, Bool.false_eq_true, ↓reduceIte, Bool.not_true] at hrem
+                      · simp only [𝒳.mpr                 hcond, 𝒯                 , ↓reduceIte, 𝓏            ] at hrem
                         exact hafter_e1 e1 he1 hrem
               -- Now dispatch the q_cut step into hafter_cut!
               by_cases hlt : Nat.ble (lN + 1) (2 * lD) = true
               · rw [hlt] at hok; simp only [↓reduceIte] at hok
-                have hlt' : lN < 2 * lD := by have := (Iff.of_eq Nat.ble_eq).mp hlt; omega
+                have hlt' : lN < 2 * lD := by have := (Iff.of_eq 𝒦         ).mp hlt; omega
                 let q_cut := (lN - 1) / (2 * lD - lN)
                 by_cases hle_cut : Nat.ble q0' q_cut = true
                 · rw [hle_cut] at hok; simp only [↓reduceIte] at hok
                   cases hfix : checkFixedB5 r p a0 b0 c0 d0 q0' (minOpt q1'' q_cut) Lcut
                   · rw [hfix] at hok; simp at hok
-                  · rw [hfix] at hok; simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
+                  · rw [hfix] at hok; simp only [𝓏            , 𝒯                 , ↓reduceIte] at hok
                     by_cases hq_le_cut : q ≤ q_cut
                     · have hqD_lt : (2 * lD - lN) * q < lN := by
                         have hmul : q * (2 * lD - lN) ≤ lN - 1 :=
-                          (Nat.le_div_iff_mul_le (by omega)).mp hq_le_cut
+                          (𝓽                     (by omega)).mp hq_le_cut
                         have hlN_pos : 0 < lN := by
                           dsimp [lN]; have := ppSum_pos 3 a0; have := ppSum_pos 5 b0
                           have := ppSum_pos r c0; have := ppSum_pos p d0; positivity
@@ -3420,13 +3428,13 @@ private lemma checkBox5_sound :
                         he_lo hno3 hab hprim hfix
                     · have hq0''_le : skipUp 50 (q_cut + 1) ≤ q := skipUp_le hq 50 (q_cut + 1) (by omega)
                       have hq0''_2 : 2 ≤ skipUp 50 (q_cut + 1) := by
-                        have h1 : q0' ≤ q_cut := (Iff.of_eq Nat.ble_eq).mp hle_cut
+                        have h1 : q0' ≤ q_cut := (Iff.of_eq 𝒦         ).mp hle_cut
                         have h2 := le_skipUp 50 (q_cut + 1)
                         omega
                       exact hafter_cut (skipUp 50 (q_cut + 1)) hq0''_2 hq0''_le hok
-                · rw [Bool.eq_false_iff.mpr hle_cut] at hok; simp only [Bool.false_eq_true, ↓reduceIte, Bool.not_true] at hok
+                · rw [𝒳.mpr                 hle_cut] at hok; simp only [𝒯                 , ↓reduceIte, 𝓏            ] at hok
                   exact hafter_cut q0' hq0'_ge2 hq0'_le hok
-              · rw [Bool.eq_false_iff.mpr hlt] at hok; simp only [Bool.false_eq_true, ↓reduceIte, Bool.not_true] at hok
+              · rw [𝒳.mpr                 hlt] at hok; simp only [𝒯                 , ↓reduceIte, 𝓏            ] at hok
                 exact hafter_cut q0' hq0'_ge2 hq0'_le hok
 
 /- ### 3d. Chunked `decide +kernel` certificates -/
@@ -3525,7 +3533,7 @@ private def pairs5List : List (ℕ × ℕ) :=
   pairs5_19a ++ pairs5_19b ++ pairs5_23 ++ pairs5_hi
 
 private lemma all_box5_ok : pairs5List.all checkBox5Pair = true := by
-  simp only [pairs5List, List.all_append, Bool.and_eq_true]
+  simp only [pairs5List, 𝕆              , 𝒪               ]
   exact ⟨⟨⟨⟨⟨⟨⟨pairs5_17a_ok, pairs5_17b_ok⟩, pairs5_17c_ok⟩, pairs5_17d_ok⟩,
     pairs5_19a_ok⟩, pairs5_19b_ok⟩, pairs5_23_ok⟩, pairs5_hi_ok⟩
 
@@ -3584,22 +3592,22 @@ private lemma d_ge_two_three_primes {r a b c : ℕ} (hr : r.Prime) (h17 : 17 ≤
   have hr' := ppSum_lt_lim (p := r) (e := c) hr.two_le
   have hrr : r * 16 ≤ 17 * (r - 1) := by omega
   have h1 : ppSum r c * 16 ≤ 17 * r ^ c := by
-    apply Nat.le_of_mul_le_mul_right _ (show 0 < r - 1 by omega)
+    apply 𝒬                          _ (show 0 < r - 1 by omega)
     calc ppSum r c * 16 * (r - 1) = (ppSum r c * (r - 1)) * 16 := by ring
-      _ ≤ (r * r ^ c) * 16 := Nat.mul_le_mul_right 16 hr'.le
+      _ ≤ (r * r ^ c) * 16 := 𝒥                    16 hr'.le
       _ = (r * 16) * r ^ c := by ring
-      _ ≤ (17 * (r - 1)) * r ^ c := Nat.mul_le_mul_right _ hrr
+      _ ≤ (17 * (r - 1)) * r ^ c := 𝒥                    _ hrr
       _ = 17 * r ^ c * (r - 1) := by ring
   have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * 128 ≤ 255 * B := by
-    have h12 := Nat.mul_le_mul h3.le h5.le
-    have h123 := Nat.mul_le_mul h12 h1
+    have h12 := 𝒞              h3.le h5.le
+    have h123 := 𝒞              h12 h1
     dsimp [B]; linarith
   have hBge : 256 ≤ B := by
     dsimp [B]
     have h1' : 9 ≤ 3 ^ a := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ 3) ha
     have h2' : 5 ≤ 5 ^ b := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ 5) hb
     have h3' : 17 ≤ r ^ c := le_trans h17 (by simpa using pow_le_pow_right₀ hr.one_lt.le hc)
-    nlinarith [Nat.mul_le_mul (Nat.mul_le_mul h1' h2') h3']
+    nlinarith [𝒞              (𝒞              h1' h2') h3']
   have hP := properDivsSum_eq_sigma_sub (n := B)
   rw [hsig] at hP
   change 2 ≤ B - properDivsSum B
@@ -3634,11 +3642,11 @@ private lemma d_ge_two_four_primes {r p a b c d : ℕ} (hr : r.Prime) (hp : p.Pr
       have htest : pairs5List.all (fun x =>
           if Nat.ble (16 * (x.1 - 1) * (x.2 - 1) + 1) (15 * x.1 * x.2) then pairs4List.contains x else true) = true := by
         decide +kernel
-      have h1 := List.all_eq_true.mp htest (r, p) hmem
-      have h2 : Nat.ble (16 * (r - 1) * (p - 1) + 1) (15 * r * p) = true := (Iff.of_eq Nat.ble_eq).mpr (by omega)
+      have h1 := 𝓅.mp                htest (r, p) hmem
+      have h2 : Nat.ble (16 * (r - 1) * (p - 1) + 1) (15 * r * p) = true := (Iff.of_eq 𝒦         ).mpr (by omega)
       rw [h2] at h1
-      exact List.contains_iff_mem.mp (by simpa using h1)
-    have hok := List.all_eq_true.mp all_D2_ok (r, p) hmem4
+      exact 𝕁.mp                     (by simpa using h1)
+    have hok := 𝓅.mp                all_D2_ok (r, p) hmem4
     have hres := checkD2_sound 40 r p 2 none 2 none 2 none 2 none a b c d
       hr hp (by omega) hrp ha trivial (by omega) (by decide)
       hb2 trivial (by omega) (by decide) hc2 trivial (by omega) (by decide)
@@ -3650,19 +3658,19 @@ private lemma d_ge_two_four_primes {r p a b c d : ℕ} (hr : r.Prime) (hp : p.Pr
     have hlt4 : 15 * r * p < 16 * (r - 1) * (p - 1) := by
       have hneq : pairs5List.all (fun x => !(Nat.beq (15 * x.1 * x.2) (16 * (x.1 - 1) * (x.2 - 1)))) = true := by
         decide +kernel
-      have h1 := List.all_eq_true.mp hneq (r, p) hmem
-      simp only [Bool.not_eq_true'] at h1
+      have h1 := 𝓅.mp                hneq (r, p) hmem
+      simp only [𝕊                ] at h1
       have hne : 15 * r * p ≠ 16 * (r - 1) * (p - 1) := fun heq => by
-        have := (Iff.of_eq Nat.beq_eq).mpr heq; rw [this] at h1; exact Bool.noConfusion h1
+        have := (Iff.of_eq 𝓀         ).mpr heq; rw [this] at h1; exact 𝓍                h1
       omega
     have h3 := ppSum_lt_lim (p := 3) (e := a) (by decide)
     have h5 := ppSum_lt_lim (p := 5) (e := b) (by decide)
     have hr' := ppSum_lt_lim (p := r) (e := c) hr.two_le
     have hp' := ppSum_lt_lim (p := p) (e := d) hp.two_le
     have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * (8 * (r - 1) * (p - 1)) ≤ 15 * r * p * B := by
-      have h12 := Nat.mul_le_mul h3.le h5.le
-      have h34 := Nat.mul_le_mul hr'.le hp'.le
-      have h1234 := Nat.mul_le_mul h12 h34
+      have h12 := 𝒞              h3.le h5.le
+      have h34 := 𝒞              hr'.le hp'.le
+      have h1234 := 𝒞              h12 h34
       dsimp [B]; linarith
     have hBge : 16 * (r - 1) * (p - 1) ≤ B := by
       dsimp [B]
@@ -3671,13 +3679,13 @@ private lemma d_ge_two_four_primes {r p a b c d : ℕ} (hr : r.Prime) (hp : p.Pr
       have h3' : r ≤ r ^ c := by simpa using pow_le_pow_right₀ hr.one_lt.le hc
       have h4' : p ≤ p ^ d := by simpa using pow_le_pow_right₀ hp.one_lt.le hd
       have h45 : 45 * r * p ≤ B := by
-        have := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul h1' h2') h3') h4'
+        have := 𝒞              (𝒞              (𝒞              h1' h2') h3') h4'
         dsimp [B]; linarith
-      have : (r - 1) * (p - 1) ≤ r * p := Nat.mul_le_mul (Nat.sub_le r 1) (Nat.sub_le p 1)
+      have : (r - 1) * (p - 1) ≤ r * p := 𝒞              (𝔊          r 1) (𝔊          p 1)
       have h16 : 16 * (r - 1) * (p - 1) ≤ 45 * r * p := by
         calc 16 * (r - 1) * (p - 1) = 16 * ((r - 1) * (p - 1)) := by ring
-          _ ≤ 16 * (r * p) := Nat.mul_le_mul_left _ this
-          _ ≤ 45 * (r * p) := Nat.mul_le_mul_right _ (by decide)
+          _ ≤ 16 * (r * p) := 𝒩                   _ this
+          _ ≤ 45 * (r * p) := 𝒥                    _ (by decide)
           _ = 45 * r * p := by ring
       exact le_trans h16 h45
     have hP := properDivsSum_eq_sigma_sub (n := B)
@@ -3686,7 +3694,7 @@ private lemma d_ge_two_four_primes {r p a b c d : ℕ} (hr : r.Prime) (hp : p.Pr
         2 * (8 * (r - 1) * (p - 1)) := by
       have h1 : 1 ≤ 16 * (r - 1) * (p - 1) - 15 * r * p := by omega
       have h2 : 16 * (r - 1) * (p - 1) ≤ B * (16 * (r - 1) * (p - 1) - 15 * r * p) :=
-        le_trans hBge (Nat.le_mul_of_pos_right B h1)
+        le_trans hBge (𝓑                       B h1)
       have hdef' : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d < 2 * B := by
         rw [hsig] at hdef; exact hdef
       have hr1 : 1 ≤ r := by omega
@@ -3698,7 +3706,7 @@ private lemma d_ge_two_four_primes {r p a b c d : ℕ} (hr : r.Prime) (hp : p.Pr
       have : 1 ≤ p - 1 := by omega
       positivity
     have hge2 : 2 ≤ 2 * B - ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d :=
-      Nat.le_of_mul_le_mul_right hgap hden_pos
+      𝒬                          hgap hden_pos
     change 2 ≤ B - properDivsSum B
     omega
 
@@ -3744,7 +3752,7 @@ private lemma base3_for_odd {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
       (2 * L ≤ properDivsSum B) ∧
       (maxP * 2 ≤ properDivsSum B - 2 * L + 1) ∧
       (B + 2 * L ≤ properDivsSum B + 19 * properDivsSum B + 1) := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem
+  simp only [𝒴            , 𝒻               , or_false] at hr_mem
   have hP35r : ∀ (a0 b0 r0 : ℕ), r0.Prime → 5 < r0 →
       properDivsSum (3 ^ a0 * 5 ^ b0 * r0) = ppSum 3 a0 * ppSum 5 b0 * ppSum r0 1 - 3 ^ a0 * 5 ^ b0 * r0 := by
     intro a0 b0 r0 hr0 h5
@@ -3752,7 +3760,7 @@ private lemma base3_for_odd {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
   have hP35 : ∀ (a0 b0 : ℕ),
       properDivsSum (3 ^ a0 * 5 ^ b0) = ppSum 3 a0 * ppSum 5 b0 - 3 ^ a0 * 5 ^ b0 := by
     intro a0 b0
-    have h := properDivsSum_35r (by decide : Nat.Prime 7) (by decide) (a := a0) (b := b0) (c := 0)
+    have h := properDivsSum_35r (by decide : 𝓆         7) (by decide) (a := a0) (b := b0) (c := 0)
     simpa [ppSum] using h
   have hP3r : ∀ (a0 r0 : ℕ), r0.Prime → 5 < r0 →
       properDivsSum (3 ^ a0 * r0) = ppSum 3 a0 * ppSum r0 1 - 3 ^ a0 * r0 := by
@@ -3765,25 +3773,25 @@ private lemma base3_for_odd {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
     have h := properDivsSum_35r hr0 h5 (a := 0) (b := b0) (c := 1)
     simpa [ppSum] using h
   rcases hr_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h := lift_base3_core' (bases3List[2]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[2]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨12, 509, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[3]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[3]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨27, 191, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[4]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[4]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨35, 97, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[5]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[5]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨68, 67, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[6]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[6]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨39, 61, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[7]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[7]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨72, 53, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[8]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[8]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨80, 47, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by decide, h⟩
 
@@ -3805,7 +3813,7 @@ private lemma base3_for_a3_odd {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
     intro a0 b0 r0 hr0 h5; simpa using properDivsSum_35r hr0 h5 (a := a0) (b := b0) (c := 1)
   have hP35 : ∀ (a0 b0 : ℕ),
       properDivsSum (3 ^ a0 * 5 ^ b0) = ppSum 3 a0 * ppSum 5 b0 - 3 ^ a0 * 5 ^ b0 := by
-    intro a0 b0; simpa [ppSum] using properDivsSum_35r (by decide : Nat.Prime 7) (by decide) (a := a0) (b := b0) (c := 0)
+    intro a0 b0; simpa [ppSum] using properDivsSum_35r (by decide : 𝓆         7) (by decide) (a := a0) (b := b0) (c := 0)
   have hP3r : ∀ (a0 r0 : ℕ), r0.Prime → 5 < r0 →
       properDivsSum (3 ^ a0 * r0) = ppSum 3 a0 * ppSum r0 1 - 3 ^ a0 * r0 := by
     intro a0 r0 hr0 h5; simpa [ppSum] using properDivsSum_35r hr0 h5 (a := a0) (b := 0) (c := 1)
@@ -3813,10 +3821,10 @@ private lemma base3_for_a3_odd {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
       properDivsSum (5 ^ b0 * r0) = ppSum 5 b0 * ppSum r0 1 - 5 ^ b0 * r0 := by
     intro b0 r0 hr0 h5; simpa [ppSum] using properDivsSum_35r hr0 h5 (a := 0) (b := b0) (c := 1)
   rcases hr_mem with rfl | rfl
-  · have h := lift_base3_core' (bases3List[0]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[0]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨12, 31, by omega, by omega, by decide, h⟩
-  · have h := lift_base3_core' (bases3List[1]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[1]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨27, 29, by omega, by omega, by decide, h⟩
 
@@ -3836,13 +3844,13 @@ private lemma base3_for_b2 {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
       (2 * L ≤ properDivsSum B) ∧
       (maxP * 2 ≤ properDivsSum B - 2 * L + 1) ∧
       (B + 2 * L ≤ properDivsSum B + 19 * properDivsSum B + 1) := by
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem
+  simp only [𝒴            , 𝒻               , or_false] at hr_mem
   have hP35r : ∀ (a0 b0 r0 : ℕ), r0.Prime → 5 < r0 →
       properDivsSum (3 ^ a0 * 5 ^ b0 * r0) = ppSum 3 a0 * ppSum 5 b0 * ppSum r0 1 - 3 ^ a0 * 5 ^ b0 * r0 := by
     intro a0 b0 r0 hr0 h5; simpa using properDivsSum_35r hr0 h5 (a := a0) (b := b0) (c := 1)
   have hP35 : ∀ (a0 b0 : ℕ),
       properDivsSum (3 ^ a0 * 5 ^ b0) = ppSum 3 a0 * ppSum 5 b0 - 3 ^ a0 * 5 ^ b0 := by
-    intro a0 b0; simpa [ppSum] using properDivsSum_35r (by decide : Nat.Prime 7) (by decide) (a := a0) (b := b0) (c := 0)
+    intro a0 b0; simpa [ppSum] using properDivsSum_35r (by decide : 𝓆         7) (by decide) (a := a0) (b := b0) (c := 0)
   have hP3r : ∀ (a0 r0 : ℕ), r0.Prime → 5 < r0 →
       properDivsSum (3 ^ a0 * r0) = ppSum 3 a0 * ppSum r0 1 - 3 ^ a0 * r0 := by
     intro a0 r0 hr0 h5; simpa [ppSum] using properDivsSum_35r hr0 h5 (a := a0) (b := 0) (c := 1)
@@ -3850,29 +3858,29 @@ private lemma base3_for_b2 {r a b c : ℕ} (hr : r.Prime) (h5r : 5 < r)
       properDivsSum (5 ^ b0 * r0) = ppSum 5 b0 * ppSum r0 1 - 5 ^ b0 * r0 := by
     intro b0 r0 hr0 h5; simpa [ppSum] using properDivsSum_35r hr0 h5 (a := 0) (b := b0) (c := 1)
   rcases hr_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have h := lift_base3_core' (bases3List[9]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[9]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨509, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
-  · have h := lift_base3_core' (bases3List[10]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[10]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨191, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
-  · have h := lift_base3_core' (bases3List[11]'(by decide)) (List.getElem_mem _) hr h5r
+  · have h := lift_base3_core' (bases3List[11]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha hb hc
     exact ⟨97, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
   · have ha3 := ha_hi (by decide)
-    have h := lift_base3_core' (bases3List[12]'(by decide)) (List.getElem_mem _) hr h5r
+    have h := lift_base3_core' (bases3List[12]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha3 hb hc
     exact ⟨67, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
   · have ha3 := ha_hi (by decide)
-    have h := lift_base3_core' (bases3List[13]'(by decide)) (List.getElem_mem _) hr h5r
+    have h := lift_base3_core' (bases3List[13]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha3 hb hc
     exact ⟨61, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
   · have ha3 := ha_hi (by decide)
-    have h := lift_base3_core' (bases3List[14]'(by decide)) (List.getElem_mem _) hr h5r
+    have h := lift_base3_core' (bases3List[14]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha3 hb hc
     exact ⟨53, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
   · have ha3 := ha_hi (by decide)
-    have h := lift_base3_core' (bases3List[15]'(by decide)) (List.getElem_mem _) hr h5r
+    have h := lift_base3_core' (bases3List[15]'(by decide)) (𝒷                _) hr h5r
       (by decide) (by decide) (by decide) (by decide) ha3 hb hc
     exact ⟨47, by omega, by omega, by omega, by omega, by omega, by omega, by omega, h⟩
 
@@ -3893,9 +3901,9 @@ private lemma finish_from_core {B q e L : ℕ} (hB1 : 1 < B) (hq : q.Prime) (hco
   · obtain ⟨s, hs, hsum⟩ := hsmall hE_lt
     have hsub : s ⊆ (B * q ^ e).properDivisors := by
       intro x hx
-      obtain ⟨hd1, hd2⟩ := Nat.mem_properDivisors.mp (hs hx)
-      exact Nat.mem_properDivisors.mpr ⟨hd1.trans (dvd_mul_right B _),
-        lt_of_lt_of_le hd2 (Nat.le_mul_of_pos_right B (pow_pos hq.pos e))⟩
+      obtain ⟨hd1, hd2⟩ := 𝒜.mp                      (hs hx)
+      exact 𝒜.mpr                      ⟨hd1.trans (dvd_mul_right B _),
+        lt_of_lt_of_le hd2 (𝓑                       B (pow_pos hq.pos e))⟩
     exact pseudoperfect_of_excess hmpos hsub (by
       have : (∑ d ∈ s, (d : ℤ)) = ((∑ d ∈ s, d : ℕ) : ℤ) := by simp
       rw [this, hsum]; omega)
@@ -3927,16 +3935,16 @@ private lemma solve_omega4 {r p a b c d : ℕ}
     have hr' := ppSum_lt_lim (p := r) (e := c) hr.two_le
     have hp' := ppSum_lt_lim (p := p) (e := d) hp.two_le
     have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * (8 * (r - 1) * (p - 1)) ≤ 15 * r * p * M := by
-      have := Nat.mul_le_mul (Nat.mul_le_mul h3.le h5.le) (Nat.mul_le_mul hr'.le hp'.le)
+      have := 𝒞              (𝒞              h3.le h5.le) (𝒞              hr'.le hp'.le)
       dsimp [M]; linarith
     have hden_pos : 0 < 8 * (r - 1) * (p - 1) := by
       have : 1 ≤ r - 1 := by omega
       have : 1 ≤ p - 1 := by omega
       positivity
-    have h1 := Nat.mul_lt_mul_of_pos_right hMab hden_pos
-    exact Nat.lt_of_mul_lt_mul_right (show 16 * (r - 1) * (p - 1) * M < 15 * r * p * M by linarith)
+    have h1 := 𝒢                           hMab hden_pos
+    exact 𝒿                          (show 16 * (r - 1) * (p - 1) * M < 15 * r * p * M by linarith)
   have hr_le29 : r ∈ ([17, 19, 23, 29] : List ℕ) := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem ⊢
+    simp only [𝒴            , 𝒻               , or_false] at hr_mem ⊢
     rcases hr_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
@@ -3944,11 +3952,11 @@ private lemma solve_omega4 {r p a b c d : ℕ}
     · exact Or.inr (Or.inr (Or.inr rfl))
     all_goals omega
   have hr_mem7 : r ∈ ([17, 19, 23, 29, 31, 37, 41] : List ℕ) := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_le29 ⊢
+    simp only [𝒴            , 𝒻               , or_false] at hr_le29 ⊢
     rcases hr_le29 with rfl | rfl | rfl | rfl <;> tauto
   have hmem4 : (r, p) ∈ pairs4List := by
     have hp_lt : p < 256 := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_le29
+      simp only [𝒴            , 𝒻               , or_false] at hr_le29
       rcases hr_le29 with rfl | rfl | rfl | rfl <;> omega
     have hchk : ∀ i : Fin 256, i.val.Prime →
         ∀ r0 ∈ ([17, 19, 23, 29] : List ℕ), r0 < i.val →
@@ -3959,15 +3967,15 @@ private lemma solve_omega4 {r p a b c d : ℕ}
   have hB1 : 1 < B := by
     dsimp [B]
     have h1 : 9 ≤ 3 ^ a := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ 3) ha
-    have h2 : 1 ≤ 5 ^ b := Nat.one_le_pow _ _ (by decide)
-    have h3 : 1 ≤ r ^ c := Nat.one_le_pow _ _ hr.pos
-    have h23 : 1 ≤ 5 ^ b * r ^ c := Nat.mul_pos h2 h3
+    have h2 : 1 ≤ 5 ^ b := 𝓗              _ _ (by decide)
+    have h3 : 1 ≤ r ^ c := 𝓗              _ _ hr.pos
+    have h23 : 1 ≤ 5 ^ b * r ^ c := 𝓢           h2 h3
     nlinarith
   have hcop : B.Coprime p := by
     dsimp [B]
-    have h3p : Nat.Coprime (3 ^ a) p := ((Nat.coprime_primes (by decide) hp).mpr (by omega)).pow_left a
-    have h5p : Nat.Coprime (5 ^ b) p := ((Nat.coprime_primes (by decide) hp).mpr (by omega)).pow_left b
-    have hrp' : Nat.Coprime (r ^ c) p := ((Nat.coprime_primes hr hp).mpr (by omega)).pow_left c
+    have h3p : 𝓭           (3 ^ a) p := ((𝒱                  (by decide) hp).mpr (by omega)).pow_left a
+    have h5p : 𝓭           (5 ^ b) p := ((𝒱                  (by decide) hp).mpr (by omega)).pow_left b
+    have hrp' : 𝓭           (r ^ c) p := ((𝒱                  hr hp).mpr (by omega)).pow_left c
     exact (h3p.mul_left h5p).mul_left hrp'
   have hD2 : d = 1 → 2 ≤ B - properDivsSum B := fun _ => d_ge_two_three_primes hr h17 ha hb hc
   by_cases hb1 : b = 1
@@ -3984,18 +3992,18 @@ private lemma solve_omega4 {r p a b c d : ℕ}
       have hrr : r * 16 ≤ 17 * (r - 1) := by omega
       have hpp : p * 18 ≤ 19 * (p - 1) := by omega
       have h1r : ppSum r c * 16 ≤ 17 * r ^ c := by
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < r - 1 by omega)
+        apply 𝒬                          _ (show 0 < r - 1 by omega)
         calc ppSum r c * 16 * (r - 1) = (ppSum r c * (r - 1)) * 16 := by ring
-          _ ≤ (r * r ^ c) * 16 := Nat.mul_le_mul_right 16 hr'.le
+          _ ≤ (r * r ^ c) * 16 := 𝒥                    16 hr'.le
           _ = (r * 16) * r ^ c := by ring
-          _ ≤ (17 * (r - 1)) * r ^ c := Nat.mul_le_mul_right _ hrr
+          _ ≤ (17 * (r - 1)) * r ^ c := 𝒥                    _ hrr
           _ = 17 * r ^ c * (r - 1) := by ring
       have h1p : ppSum p d * 18 ≤ 19 * p ^ d := by
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < p - 1 by omega)
+        apply 𝒬                          _ (show 0 < p - 1 by omega)
         calc ppSum p d * 18 * (p - 1) = (ppSum p d * (p - 1)) * 18 := by ring
-          _ ≤ (p * p ^ d) * 18 := Nat.mul_le_mul_right 18 hp'.le
+          _ ≤ (p * p ^ d) * 18 := 𝒥                    18 hp'.le
           _ = (p * 18) * p ^ d := by ring
-          _ ≤ (19 * (p - 1)) * p ^ d := Nat.mul_le_mul_right _ hpp
+          _ ≤ (19 * (p - 1)) * p ^ d := 𝒥                    _ hpp
           _ = 19 * p ^ d * (p - 1) := by ring
       have h3v : ppSum 3 3 = 40 := by decide
       rw [h3v] at h3
@@ -4003,8 +4011,8 @@ private lemma solve_omega4 {r p a b c d : ℕ}
         rw [h5, hb1]; linarith
       have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * (135 * 16 * 18) ≤
           240 * 17 * 19 * M := by
-        have := Nat.mul_le_mul h35 (Nat.mul_le_mul h1r h1p); dsimp [M]; linarith
-      have hlt2 := Nat.mul_lt_mul_of_pos_right hMab (by decide : 0 < 135 * 16 * 18)
+        have := 𝒞              h35 (𝒞              h1r h1p); dsimp [M]; linarith
+      have hlt2 := 𝒢                           hMab (by decide : 0 < 135 * 16 * 18)
       linarith
     obtain ⟨L, _, _, _, _, _, _, _, _, hL1, hcov, hgap, hmod6, hbig, _, _, _⟩ :=
       base3_for_odd hr (by omega) ha4 hb hc hr_mem7
@@ -4017,8 +4025,8 @@ private lemma solve_omega4 {r p a b c d : ℕ}
       have h3M : 3 ∣ M := dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
         (dvd_pow_self 3 (by omega)) _) _) _
       obtain ⟨k, hk⟩ := h3M; exact ⟨k, by omega⟩
-    have h6E : 6 ∣ sigma 1 M - 2 * M := Nat.dvd_sub h6sig h6M
-    exact hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (Nat.mod_eq_zero_of_dvd h6E)
+    have h6E : 6 ∣ sigma 1 M - 2 * M := 𝓬           h6sig h6M
+    exact hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (𝒲                      h6E)
   · -- b >= 2!
     have hb2 : 2 ≤ b := by omega
     have ha_hi : 29 ≤ r → 3 ≤ a := by
@@ -4034,25 +4042,25 @@ private lemma solve_omega4 {r p a b c d : ℕ}
       have hrr : r * 28 ≤ 29 * (r - 1) := by omega
       have hpp : p * 30 ≤ 31 * (p - 1) := by omega
       have h1r : ppSum r c * 28 ≤ 29 * r ^ c := by
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < r - 1 by omega)
+        apply 𝒬                          _ (show 0 < r - 1 by omega)
         calc ppSum r c * 28 * (r - 1) = (ppSum r c * (r - 1)) * 28 := by ring
-          _ ≤ (r * r ^ c) * 28 := Nat.mul_le_mul_right 28 hr'.le
+          _ ≤ (r * r ^ c) * 28 := 𝒥                    28 hr'.le
           _ = (r * 28) * r ^ c := by ring
-          _ ≤ (29 * (r - 1)) * r ^ c := Nat.mul_le_mul_right _ hrr
+          _ ≤ (29 * (r - 1)) * r ^ c := 𝒥                    _ hrr
           _ = 29 * r ^ c * (r - 1) := by ring
       have h1p : ppSum p d * 30 ≤ 31 * p ^ d := by
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < p - 1 by omega)
+        apply 𝒬                          _ (show 0 < p - 1 by omega)
         calc ppSum p d * 30 * (p - 1) = (ppSum p d * (p - 1)) * 30 := by ring
-          _ ≤ (p * p ^ d) * 30 := Nat.mul_le_mul_right 30 hp'.le
+          _ ≤ (p * p ^ d) * 30 := 𝒥                    30 hp'.le
           _ = (p * 30) * p ^ d := by ring
-          _ ≤ (31 * (p - 1)) * p ^ d := Nat.mul_le_mul_right _ hpp
+          _ ≤ (31 * (p - 1)) * p ^ d := 𝒥                    _ hpp
           _ = 31 * p ^ d * (p - 1) := by ring
       have h35 : ppSum 3 a * ppSum 5 b * 36 ≤ 65 * (3 ^ a * 5 ^ b) := by
         rw [h3, ha2]; linarith
       have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * (36 * 28 * 30) ≤
           65 * 29 * 31 * M := by
-        have := Nat.mul_le_mul h35 (Nat.mul_le_mul h1r h1p); dsimp [M]; linarith
-      have hlt2 := Nat.mul_lt_mul_of_pos_right hMab (by decide : 0 < 36 * 28 * 30)
+        have := 𝒞              h35 (𝒞              h1r h1p); dsimp [M]; linarith
+      have hlt2 := 𝒢                           hMab (by decide : 0 < 36 * 28 * 30)
       linarith
     obtain ⟨_, _, _, _, _, _, _, _, hcov, hgap, hmod3, hbig, _, _, _⟩ :=
       base3_for_b2 hr (by omega) ha hb2 hc ha_hi hr_mem7
@@ -4061,38 +4069,38 @@ private lemma solve_omega4 {r p a b c d : ℕ}
     intro hElt
     change sigma 1 (3 ^ a * 5 ^ b * r ^ c * p ^ d) - 2 * (3 ^ a * 5 ^ b * r ^ c * p ^ d) < LcutOf r at hElt
     by_cases h3sig : (ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d) % 3 = 0
-    · have h3s : 3 ∣ sigma 1 M := by rw [hsig]; exact Nat.dvd_of_mod_eq_zero h3sig
+    · have h3s : 3 ∣ sigma 1 M := by rw [hsig]; exact 𝒸                      h3sig
       have h3M : 3 ∣ 2 * M := dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
         (dvd_mul_of_dvd_left (dvd_pow_self 3 (by omega)) _) _) _) 2
-      have h3E : 3 ∣ sigma 1 M - 2 * M := Nat.dvd_sub h3s h3M
-      exact hmod3 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (Nat.mod_eq_zero_of_dvd h3E)
+      have h3E : 3 ∣ sigma 1 M - 2 * M := 𝓬           h3s h3M
+      exact hmod3 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (𝒲                      h3E)
     · exfalso
       have hbe : b % 2 = 0 := by
         by_contra hodd
         apply h3sig
-        exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right
+        exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right
           (dvd_trans (by decide : 3 ∣ 6) (not_div3_of_dvd_sigma_five_odd (by omega))) _) _) _)
       have hc0_le : (if Nat.beq (r % 3) 2 then 2 else 1) ≤ c := by
         split_ifs with hr2
-        · have hr2' : r % 3 = 2 := (Iff.of_eq Nat.beq_eq).mp hr2
+        · have hr2' : r % 3 = 2 := (Iff.of_eq 𝓀         ).mp hr2
           have hce : c % 2 = 0 := by
             by_contra hodd; apply h3sig
-            have h3r : 3 ∣ ppSum r c := Nat.dvd_of_mod_eq_zero (ppSum_mod3_of_prime_mod3.1 hr2' (by omega))
-            exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h3r _) _)
+            have h3r : 3 ∣ ppSum r c := 𝒸                      (ppSum_mod3_of_prime_mod3.1 hr2' (by omega))
+            exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h3r _) _)
           omega
         · exact hc
       have hd0_le : (if Nat.beq (p % 3) 2 then 2 else 1) ≤ d := by
         split_ifs with hp2
-        · have hp2' : p % 3 = 2 := (Iff.of_eq Nat.beq_eq).mp hp2
+        · have hp2' : p % 3 = 2 := (Iff.of_eq 𝓀         ).mp hp2
           have hde : d % 2 = 0 := by
             by_contra hodd; apply h3sig
-            have h3p : 3 ∣ ppSum p d := Nat.dvd_of_mod_eq_zero (ppSum_mod3_of_prime_mod3.1 hp2' (by omega))
-            exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right h3p _)
+            have h3p : 3 ∣ ppSum p d := 𝒸                      (ppSum_mod3_of_prime_mod3.1 hp2' (by omega))
+            exact 𝒲                      (dvd_mul_of_dvd_right h3p _)
           omega
         · exact hd
       have hc0_even : r % 3 = 2 → (if Nat.beq (r % 3) 2 then 2 else 1) % 2 = 0 := by
-        intro hr2; rw [(Iff.of_eq Nat.beq_eq).mpr hr2]; decide
-      have hok := List.all_eq_true.mp all_box4_ok (r, p) hmem4
+        intro hr2; rw [(Iff.of_eq 𝓀         ).mpr hr2]; decide
+      have hok := 𝓅.mp                all_box4_ok (r, p) hmem4
       have hge := checkBox4_sound 40 r p 2 none 2 none (if Nat.beq (r % 3) 2 then 2 else 1) none
         (if Nat.beq (p % 3) 2 then 2 else 1) none (LcutOf r) a b c d
         hr hp (by omega) hrp ha trivial hb2 trivial hbe (by decide) hc0_le trivial hc0_even
@@ -4122,16 +4130,16 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
     have hq' := ppSum_lt_lim (p := q) (e := e) hq.two_le
     have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * ppSum q e *
         (8 * (r - 1) * (p - 1) * (q - 1)) ≤ 15 * r * p * q * M := by
-      have h1 := Nat.mul_le_mul (Nat.mul_le_mul h3.le h5.le) (Nat.mul_le_mul hr'.le hp'.le)
-      have h2 := Nat.mul_le_mul h1 hq'.le
+      have h1 := 𝒞              (𝒞              h3.le h5.le) (𝒞              hr'.le hp'.le)
+      have h2 := 𝒞              h1 hq'.le
       dsimp [M]; linarith
     have hden_pos : 0 < 8 * (r - 1) * (p - 1) * (q - 1) := by
       have : 1 ≤ r - 1 := by omega
       have : 1 ≤ p - 1 := by omega
       have : 1 ≤ q - 1 := by omega
       positivity
-    have h1 := Nat.mul_lt_mul_of_pos_right hMab hden_pos
-    exact Nat.lt_of_mul_lt_mul_right (show 16 * (r - 1) * (p - 1) * (q - 1) * M < 15 * r * p * q * M by linarith)
+    have h1 := 𝒢                           hMab hden_pos
+    exact 𝒿                          (show 16 * (r - 1) * (p - 1) * (q - 1) * M < 15 * r * p * q * M by linarith)
   have hq_ge : p + 2 ≤ q := by
     have hp_odd := hp.odd_of_ne_two (by omega)
     have hq_odd := hq.odd_of_ne_two (by omega)
@@ -4140,15 +4148,15 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
     have hqp : q * (p - 1) ≤ p * (q - 1) := by
       zify [show 1 ≤ p by omega, show 1 ≤ q by omega]; nlinarith
     have h1 : 16 * (r - 1) * (p - 1) * (q - 1) * (p - 1) < 15 * r * p * q * (p - 1) :=
-      Nat.mul_lt_mul_of_pos_right hlim5 (by omega)
+      𝒢                           hlim5 (by omega)
     have h2 : 15 * r * p * q * (p - 1) ≤ 15 * r * p * p * (q - 1) := by
       calc 15 * r * p * q * (p - 1) = 15 * r * p * (q * (p - 1)) := by ring
-        _ ≤ 15 * r * p * (p * (q - 1)) := Nat.mul_le_mul_left _ hqp
+        _ ≤ 15 * r * p * (p * (q - 1)) := 𝒩                   _ hqp
         _ = 15 * r * p * p * (q - 1) := by ring
-    exact Nat.lt_of_mul_lt_mul_right (show 16 * (r - 1) * (p - 1) * (p - 1) * (q - 1) <
+    exact 𝒿                          (show 16 * (r - 1) * (p - 1) * (p - 1) * (q - 1) <
       15 * r * p * p * (q - 1) by linarith)
   have hr_mem7 : r ∈ ([17, 19, 23, 29, 31, 37, 41] : List ℕ) := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem ⊢
+    simp only [𝒴            , 𝒻               , or_false] at hr_mem ⊢
     rcases hr_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
@@ -4167,17 +4175,17 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
       have hp47' : p * 46 ≤ 47 * (p - 1) := by omega
       have hq53' : q * 52 ≤ 53 * (q - 1) := by omega
       have h1 : 15 * 43 * p * q * 46 * 52 ≤ 15 * 43 * 47 * 53 * (p - 1) * (q - 1) := by
-        have := Nat.mul_le_mul hp47' hq53'; linarith
-      have h2 := Nat.mul_lt_mul_of_pos_right hlim5 (by decide : 0 < 46 * 52)
+        have := 𝒞              hp47' hq53'; linarith
+      have h2 := 𝒢                           hlim5 (by decide : 0 < 46 * 52)
       nlinarith
   have hmem5 : (r, p) ∈ pairs5List := by
     have hp_lt : p < 512 := by
       by_contra hge
       push_neg at hge
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem7
+      simp only [𝒴            , 𝒻               , or_false] at hr_mem7
       obtain ⟨k, rfl⟩ : ∃ k, p = k + 1 := ⟨p - 1, by omega⟩
       simp only [Nat.add_sub_cancel] at hlim5_sq
-      have hk := Nat.mul_le_mul_right k hge
+      have hk := 𝒥                    k hge
       rcases hr_mem7 with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> nlinarith
     have hchk : ∀ i : Fin 512, i.val.Prime →
         ∀ r0 ∈ ([17, 19, 23, 29, 31, 37, 41] : List ℕ), r0 < i.val →
@@ -4194,8 +4202,8 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
         else if Nat.beq x.1 23 then 97 else if Nat.beq x.1 29 then 67
         else if Nat.beq x.1 31 then 61 else if Nat.beq x.1 37 then 53 else 47)) = true := by
       decide +kernel
-    have h1 := (Iff.of_eq Nat.ble_eq).mp (List.all_eq_true.mp hchk (r, p) hmem5)
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem7
+    have h1 := (Iff.of_eq 𝒦         ).mp (𝓅.mp                hchk (r, p) hmem5)
+    simp only [𝒴            , 𝒻               , or_false] at hr_mem7
     rcases hr_mem7 with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all
   let B := 3 ^ a * 5 ^ b * r ^ c * p ^ d
   let B3 := 3 ^ a * 5 ^ b * r ^ c
@@ -4203,24 +4211,24 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
   have hB1 : 1 < B := by
     dsimp [B]
     have h1 : 9 ≤ 3 ^ a := by simpa using pow_le_pow_right₀ (by decide : 1 ≤ 3) ha
-    have h2 : 1 ≤ 5 ^ b := Nat.one_le_pow _ _ (by decide)
-    have h3 : 1 ≤ r ^ c := Nat.one_le_pow _ _ hr.pos
-    have h4 : 1 ≤ p ^ d := Nat.one_le_pow _ _ hp.pos
-    have h234 : 1 ≤ 5 ^ b * r ^ c * p ^ d := Nat.mul_pos (Nat.mul_pos h2 h3) h4
+    have h2 : 1 ≤ 5 ^ b := 𝓗              _ _ (by decide)
+    have h3 : 1 ≤ r ^ c := 𝓗              _ _ hr.pos
+    have h4 : 1 ≤ p ^ d := 𝓗              _ _ hp.pos
+    have h234 : 1 ≤ 5 ^ b * r ^ c * p ^ d := 𝓢           (𝓢           h2 h3) h4
     nlinarith
   have hB3cop_p : B3.Coprime p := by
     dsimp [B3]
-    exact (((Nat.coprime_primes (by decide) hp).mpr (by omega)).pow_left a |>.mul_left
-      (((Nat.coprime_primes (by decide) hp).mpr (by omega)).pow_left b)).mul_left
-      (((Nat.coprime_primes hr hp).mpr (by omega)).pow_left c)
+    exact (((𝒱                  (by decide) hp).mpr (by omega)).pow_left a |>.mul_left
+      (((𝒱                  (by decide) hp).mpr (by omega)).pow_left b)).mul_left
+      (((𝒱                  hr hp).mpr (by omega)).pow_left c)
   have hBcop_q : B.Coprime q := by
     dsimp [B]
-    exact ((((Nat.coprime_primes (by decide) hq).mpr (by omega)).pow_left a |>.mul_left
-      (((Nat.coprime_primes (by decide) hq).mpr (by omega)).pow_left b)).mul_left
-      (((Nat.coprime_primes hr hq).mpr (by omega)).pow_left c)).mul_left
-      (((Nat.coprime_primes hp hq).mpr (by omega)).pow_left d)
+    exact ((((𝒱                  (by decide) hq).mpr (by omega)).pow_left a |>.mul_left
+      (((𝒱                  (by decide) hq).mpr (by omega)).pow_left b)).mul_left
+      (((𝒱                  hr hq).mpr (by omega)).pow_left c)).mul_left
+      (((𝒱                  hp hq).mpr (by omega)).pow_left d)
   have hBdef : sigma 1 B < 2 * B := by
-    have hmem : B ∈ M.properDivisors := Nat.mem_properDivisors.mpr
+    have hmem : B ∈ M.properDivisors := 𝒜.mpr                     
       ⟨dvd_mul_right B _, lt_mul_of_one_lt_right (by have := hr.pos; have := hp.pos; positivity)
         (one_lt_pow₀ hq.one_lt (by omega))⟩
     exact (defic_iff_nat (by omega)).mp (hprim B hmem)
@@ -4241,16 +4249,16 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
     have hov_p : B3 + 2 * L ≤ properDivsSum B3 + p * properDivsSum B3 + 1 := by
       have hp19 : 19 ≤ p := by
         obtain ⟨m, hm⟩ := hp.odd_of_ne_two (by omega); omega
-      have : 19 * properDivsSum B3 ≤ p * properDivsSum B3 := Nat.mul_le_mul_right _ hp19
+      have : 19 * properDivsSum B3 ≤ p * properDivsSum B3 := 𝒥                    _ hp19
       omega
     obtain ⟨hcovB, hgapB⟩ := lift_coprime_prime_pow hB3pos hp hB3cop_p (by decide)
       h2L3 hwide_p hov_p hcov3 hgap3 d hd
     have hsub3 : B3.properDivisors ⊆ B.properDivisors := by
       intro x hx
-      obtain ⟨h1, h2⟩ := Nat.mem_properDivisors.mp hx
-      exact Nat.mem_properDivisors.mpr ⟨h1.trans (dvd_mul_right B3 _),
-        lt_of_lt_of_le h2 (Nat.le_mul_of_pos_right B3 (pow_pos hp.pos d))⟩
-    have hP3_le_PB : properDivsSum B3 ≤ properDivsSum B := Finset.sum_le_sum_of_subset hsub3
+      obtain ⟨h1, h2⟩ := 𝒜.mp                      hx
+      exact 𝒜.mpr                      ⟨h1.trans (dvd_mul_right B3 _),
+        lt_of_lt_of_le h2 (𝓑                       B3 (pow_pos hp.pos d))⟩
+    have hP3_le_PB : properDivsSum B3 ≤ properDivsSum B := 𝓃                           hsub3
     apply finish_from_core hB1 hq hBcop_q (by omega) hL1 he hab hprim (le_trans hbig3 hP3_le_PB) hcovB hgapB hD2
     intro hElt
     obtain ⟨s, hs, hsum⟩ := hsmall3 hElt
@@ -4265,7 +4273,7 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
         have h3M : 3 ∣ M := dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
           (dvd_pow_self 3 (by omega)) _) _) _) _
         obtain ⟨k, hk⟩ := h3M; exact ⟨k, by omega⟩
-      exact Nat.dvd_sub h6s h6M
+      exact 𝓬           h6s h6M
     by_cases ha2 : a = 2
     · -- a = 2, b = 1: only (r, p) = (17, 19) survives!
       have hrp_17_19 : r = 17 ∧ p = 19 := by
@@ -4277,19 +4285,19 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
         have hlim_21 : 15 * (r - 1) * (p - 1) * (q - 1) < 13 * r * p * q := by
           have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * ppSum q e *
               ((r - 1) * (p - 1) * (q - 1)) ≤ 78 * r * p * q * (r ^ c * p ^ d * q ^ e) := by
-            have := Nat.mul_le_mul (Nat.mul_le_mul hr'.le hp'.le) hq'.le
+            have := 𝒞              (𝒞              hr'.le hp'.le) hq'.le
             rw [h35]; linarith
           have hden_pos : 0 < (r - 1) * (p - 1) * (q - 1) := by
             have : 1 ≤ r - 1 := by omega
             have : 1 ≤ p - 1 := by omega
             have : 1 ≤ q - 1 := by omega
             positivity
-          have h1 := Nat.mul_lt_mul_of_pos_right hMab hden_pos
+          have h1 := 𝒢                           hMab hden_pos
           have hM_eq : M = 45 * (r ^ c * p ^ d * q ^ e) := by dsimp [M]; rw [hB35]; ring
           rw [hM_eq] at h1
           have h2 : 90 * (r - 1) * (p - 1) * (q - 1) * (r ^ c * p ^ d * q ^ e) <
               78 * r * p * q * (r ^ c * p ^ d * q ^ e) := by linarith
-          have h3 := Nat.lt_of_mul_lt_mul_right h2
+          have h3 := 𝒿                          h2
           have e1 : 90 * (r - 1) * (p - 1) * (q - 1) = 6 * (15 * (r - 1) * (p - 1) * (q - 1)) := by ring
           have e2 : 78 * r * p * q = 6 * (13 * r * p * q) := by ring
           rw [e1, e2] at h3
@@ -4297,7 +4305,7 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
         have hr17 : r = 17 := by
           by_contra hne
           have hr19 : 19 ≤ r := by
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem7
+            simp only [𝒴            , 𝒻               , or_false] at hr_mem7
             rcases hr_mem7 with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
           have hp23 : 23 ≤ p := by
             have hchk : ∀ i : Fin 23, i.val.Prime → 19 < i.val → False := by decide
@@ -4309,8 +4317,8 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
           have h2 : p * 22 ≤ 23 * (p - 1) := by omega
           have h3 : q * 28 ≤ 29 * (q - 1) := by omega
           have h123 : r * p * q * (18 * 22 * 28) ≤ 19 * 23 * 29 * ((r - 1) * (p - 1) * (q - 1)) := by
-            have := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3; linarith
-          have hlt2 := Nat.mul_lt_mul_of_pos_right hlim_21 (by decide : 0 < 18 * 22 * 28)
+            have := 𝒞              (𝒞              h1 h2) h3; linarith
+          have hlt2 := 𝒢                           hlim_21 (by decide : 0 < 18 * 22 * 28)
           nlinarith
         subst hr17
         have hp19 : p = 19 := by
@@ -4324,8 +4332,8 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
           have h2 : p * 22 ≤ 23 * (p - 1) := by omega
           have h3 : q * 28 ≤ 29 * (q - 1) := by omega
           have h23 : p * q * (22 * 28) ≤ 23 * 29 * ((p - 1) * (q - 1)) := by
-            have := Nat.mul_le_mul h2 h3; linarith
-          have hlt2 := Nat.mul_lt_mul_of_pos_right hlim_21 (by decide : 0 < 22 * 28)
+            have := 𝒞              h2 h3; linarith
+          have hlt2 := 𝒢                           hlim_21 (by decide : 0 < 22 * 28)
           nlinarith
         exact ⟨rfl, hp19⟩
       obtain ⟨rfl, rfl⟩ := hrp_17_19
@@ -4333,7 +4341,7 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
       obtain ⟨hcovB, hgapB, hmod6, hbigB⟩ := lift_base_45_17_19 hc hd
       apply finish_from_core hB1 hq hBcop_q (by omega) (by decide) he hab hprim hbigB hcovB hgapB hD2
       intro hElt
-      exact hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (Nat.mod_eq_zero_of_dvd h6E)
+      exact hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (𝒲                      h6E)
     · by_cases ha3 : a = 3
       · -- a = 3, b = 1: r in {17, 19} and p <= 31 (if r=17) or p <= 29 (if r=19)!
         have h35 : ppSum 3 a * ppSum 5 b = 240 := by rw [ha3, hb1]; decide
@@ -4344,19 +4352,19 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
           have hq' := ppSum_lt_lim (p := q) (e := e) hq.two_le
           have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * ppSum q e *
               ((r - 1) * (p - 1) * (q - 1)) ≤ 240 * r * p * q * (r ^ c * p ^ d * q ^ e) := by
-            have := Nat.mul_le_mul (Nat.mul_le_mul hr'.le hp'.le) hq'.le
+            have := 𝒞              (𝒞              hr'.le hp'.le) hq'.le
             rw [h35]; linarith
           have hden_pos : 0 < (r - 1) * (p - 1) * (q - 1) := by
             have : 1 ≤ r - 1 := by omega
             have : 1 ≤ p - 1 := by omega
             have : 1 ≤ q - 1 := by omega
             positivity
-          have h1 := Nat.mul_lt_mul_of_pos_right hMab hden_pos
+          have h1 := 𝒢                           hMab hden_pos
           have hM_eq : M = 135 * (r ^ c * p ^ d * q ^ e) := by dsimp [M]; rw [hB35]; ring
           rw [hM_eq] at h1
           have h2 : 270 * (r - 1) * (p - 1) * (q - 1) * (r ^ c * p ^ d * q ^ e) <
               240 * r * p * q * (r ^ c * p ^ d * q ^ e) := by linarith
-          have h3 := Nat.lt_of_mul_lt_mul_right h2
+          have h3 := 𝒿                          h2
           have e1 : 270 * (r - 1) * (p - 1) * (q - 1) = 30 * (9 * (r - 1) * (p - 1) * (q - 1)) := by ring
           have e2 : 240 * r * p * q = 30 * (8 * r * p * q) := by ring
           rw [e1, e2] at h3
@@ -4364,7 +4372,7 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
         have hr_17_19 : r = 17 ∨ r = 19 := by
           by_contra hne; push Not at hne
           have hr23 : 23 ≤ r := by
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr_mem7
+            simp only [𝒴            , 𝒻               , or_false] at hr_mem7
             rcases hr_mem7 with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
           have hp29 : 29 ≤ p := by
             have hchk : ∀ i : Fin 29, i.val.Prime → 23 < i.val → False := by decide
@@ -4374,8 +4382,8 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
           have h2 : p * 28 ≤ 29 * (p - 1) := by omega
           have h3 : q * 30 ≤ 31 * (q - 1) := by omega
           have h123 : r * p * q * (22 * 28 * 30) ≤ 23 * 29 * 31 * ((r - 1) * (p - 1) * (q - 1)) := by
-            have := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3; linarith
-          have hlt2 := Nat.mul_lt_mul_of_pos_right hlim_31 (by decide : 0 < 22 * 28 * 30)
+            have := 𝒞              (𝒞              h1 h2) h3; linarith
+          have hlt2 := 𝒢                           hlim_31 (by decide : 0 < 22 * 28 * 30)
           nlinarith
         have hp_le_31 : (r = 17 → p ≤ 31) ∧ (r = 19 → p ≤ 29) := by
           constructor
@@ -4390,8 +4398,8 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
             have h2 : p * 36 ≤ 37 * (p - 1) := by omega
             have h3 : q * 40 ≤ 41 * (q - 1) := by omega
             have h23 : p * q * (36 * 40) ≤ 37 * 41 * ((p - 1) * (q - 1)) := by
-              have := Nat.mul_le_mul h2 h3; linarith
-            have hlt2 := Nat.mul_lt_mul_of_pos_right hlim_31 (by decide : 0 < 36 * 40)
+              have := 𝒞              h2 h3; linarith
+            have hlt2 := 𝒢                           hlim_31 (by decide : 0 < 36 * 40)
             nlinarith
           · rintro rfl
             by_contra hgt
@@ -4403,14 +4411,14 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
             have h2 : p * 30 ≤ 31 * (p - 1) := by omega
             have h3 : q * 36 ≤ 37 * (q - 1) := by omega
             have h23 : p * q * (30 * 36) ≤ 31 * 37 * ((p - 1) * (q - 1)) := by
-              have := Nat.mul_le_mul h2 h3; linarith
-            have hlt2 := Nat.mul_lt_mul_of_pos_right hlim_31 (by decide : 0 < 30 * 36)
+              have := 𝒞              h2 h3; linarith
+            have hlt2 := 𝒢                           hlim_31 (by decide : 0 < 30 * 36)
             nlinarith
         obtain ⟨L, maxP, hm17, hm19, hL1, hcov3, hgap3, hmod6, hbig3, h2L3, hwide3, hov3⟩ :=
           base3_for_a3_odd (a := a) hr (by omega) (by omega) hb hc hr_17_19
         have hple : p ≤ maxP := by rcases hr_17_19 with rfl | rfl <;> [rw [hm17 rfl]; rw [hm19 rfl]] <;> [exact hp_le_31.1 rfl; exact hp_le_31.2 rfl]
         exact hfrom_B3 L maxP hL1 hple hcov3 hgap3 hbig3 h2L3 hwide3 hov3
-          (fun hElt => hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (Nat.mod_eq_zero_of_dvd h6E))
+          (fun hElt => hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (𝒲                      h6E))
       · -- a >= 4, b = 1!
         have ha4 : 4 ≤ a := by omega
         obtain ⟨L, maxP, h17', h19', h23', h29', h31', h37', h41', hL1,
@@ -4418,7 +4426,7 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
           base3_for_odd hr (by omega) ha4 hb hc hr_mem7
         exact hfrom_B3 L maxP hL1 (hp_le_maxP maxP h17' h19' h23' h29' h31' h37' h41')
           hcov3 hgap3 hbig3 h2L3 hwide3 hov3
-          (fun hElt => hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (Nat.mod_eq_zero_of_dvd h6E))
+          (fun hElt => hmod6 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (𝒲                      h6E))
   · -- b >= 2!
     have hb2 : 2 ≤ b := by omega
     have ha_hi : 29 ≤ r → 3 ≤ a := by
@@ -4437,35 +4445,35 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
         by_contra hlt'; exact hchk ⟨q, by omega⟩ hq (show _ < q by omega)
       have h1r : ppSum r c * 28 ≤ 29 * r ^ c := by
         have hrr : r * 28 ≤ 29 * (r - 1) := by omega
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < r - 1 by omega)
+        apply 𝒬                          _ (show 0 < r - 1 by omega)
         calc ppSum r c * 28 * (r - 1) = (ppSum r c * (r - 1)) * 28 := by ring
-          _ ≤ (r * r ^ c) * 28 := Nat.mul_le_mul_right 28 hr'.le
+          _ ≤ (r * r ^ c) * 28 := 𝒥                    28 hr'.le
           _ = (r * 28) * r ^ c := by ring
-          _ ≤ (29 * (r - 1)) * r ^ c := Nat.mul_le_mul_right _ hrr
+          _ ≤ (29 * (r - 1)) * r ^ c := 𝒥                    _ hrr
           _ = 29 * r ^ c * (r - 1) := by ring
       have h1p : ppSum p d * 30 ≤ 31 * p ^ d := by
         have hpp : p * 30 ≤ 31 * (p - 1) := by omega
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < p - 1 by omega)
+        apply 𝒬                          _ (show 0 < p - 1 by omega)
         calc ppSum p d * 30 * (p - 1) = (ppSum p d * (p - 1)) * 30 := by ring
-          _ ≤ (p * p ^ d) * 30 := Nat.mul_le_mul_right 30 hp'.le
+          _ ≤ (p * p ^ d) * 30 := 𝒥                    30 hp'.le
           _ = (p * 30) * p ^ d := by ring
-          _ ≤ (31 * (p - 1)) * p ^ d := Nat.mul_le_mul_right _ hpp
+          _ ≤ (31 * (p - 1)) * p ^ d := 𝒥                    _ hpp
           _ = 31 * p ^ d * (p - 1) := by ring
       have h1q : ppSum q e * 36 ≤ 37 * q ^ e := by
         have hqq : q * 36 ≤ 37 * (q - 1) := by omega
-        apply Nat.le_of_mul_le_mul_right _ (show 0 < q - 1 by omega)
+        apply 𝒬                          _ (show 0 < q - 1 by omega)
         calc ppSum q e * 36 * (q - 1) = (ppSum q e * (q - 1)) * 36 := by ring
-          _ ≤ (q * q ^ e) * 36 := Nat.mul_le_mul_right 36 hq'.le
+          _ ≤ (q * q ^ e) * 36 := 𝒥                    36 hq'.le
           _ = (q * 36) * q ^ e := by ring
-          _ ≤ (37 * (q - 1)) * q ^ e := Nat.mul_le_mul_right _ hqq
+          _ ≤ (37 * (q - 1)) * q ^ e := 𝒥                    _ hqq
           _ = 37 * q ^ e * (q - 1) := by ring
       have h35 : ppSum 3 a * ppSum 5 b * 36 ≤ 65 * (3 ^ a * 5 ^ b) := by
         rw [h3, ha2]; linarith
       have hprod : ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * ppSum q e * (36 * 28 * 30 * 36) ≤
           65 * 29 * 31 * 37 * M := by
-        have := Nat.mul_le_mul (Nat.mul_le_mul h35 (Nat.mul_le_mul h1r h1p)) h1q
+        have := 𝒞              (𝒞              h35 (𝒞              h1r h1p)) h1q
         dsimp [M]; linarith
-      have hlt2 := Nat.mul_lt_mul_of_pos_right hMab (by decide : 0 < 36 * 28 * 30 * 36)
+      have hlt2 := 𝒢                           hMab (by decide : 0 < 36 * 28 * 30 * 36)
       linarith
     obtain ⟨maxP, h17', h19', h23', h29', h31', h37', h41',
       hcov3, hgap3, hmod3, hbig3, h2L3, hwide3, hov3⟩ :=
@@ -4475,39 +4483,39 @@ private lemma solve_omega5 {r p q a b c d e : ℕ}
       hcov3 hgap3 hbig3 h2L3 hwide3 hov3
     intro hElt
     by_cases h3sig : (ppSum 3 a * ppSum 5 b * ppSum r c * ppSum p d * ppSum q e) % 3 = 0
-    · have h3s : 3 ∣ sigma 1 M := by rw [hsig]; exact Nat.dvd_of_mod_eq_zero h3sig
+    · have h3s : 3 ∣ sigma 1 M := by rw [hsig]; exact 𝒸                      h3sig
       have h3M : 3 ∣ 2 * M := dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
         (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_pow_self 3 (by omega)) _) _) _) _) 2
-      have h3E : 3 ∣ sigma 1 M - 2 * M := Nat.dvd_sub h3s h3M
-      exact hmod3 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (Nat.mod_eq_zero_of_dvd h3E)
+      have h3E : 3 ∣ sigma 1 M - 2 * M := 𝓬           h3s h3M
+      exact hmod3 (sigma 1 M - 2 * M) (by rw [hsig]; omega) hElt (𝒲                      h3E)
     · exfalso
       have hbe : b % 2 = 0 := by
         by_contra hodd; apply h3sig
-        exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
+        exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
           (dvd_mul_of_dvd_right (dvd_trans (by decide : 3 ∣ 6) (not_div3_of_dvd_sigma_five_odd (by omega))) _) _) _) _)
       have hc0_le : (if Nat.beq (r % 3) 2 then 2 else 1) ≤ c := by
         split_ifs with hr2
-        · have hr2' : r % 3 = 2 := (Iff.of_eq Nat.beq_eq).mp hr2
+        · have hr2' : r % 3 = 2 := (Iff.of_eq 𝓀         ).mp hr2
           have hce : c % 2 = 0 := by
             by_contra hodd; apply h3sig
-            have h3r : 3 ∣ ppSum r c := Nat.dvd_of_mod_eq_zero (ppSum_mod3_of_prime_mod3.1 hr2' (by omega))
-            exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h3r _) _) _)
+            have h3r : 3 ∣ ppSum r c := 𝒸                      (ppSum_mod3_of_prime_mod3.1 hr2' (by omega))
+            exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h3r _) _) _)
           omega
         · exact hc
       have hd0_le : (if Nat.beq (p % 3) 2 then 2 else 1) ≤ d := by
         split_ifs with hp2
-        · have hp2' : p % 3 = 2 := (Iff.of_eq Nat.beq_eq).mp hp2
+        · have hp2' : p % 3 = 2 := (Iff.of_eq 𝓀         ).mp hp2
           have hde : d % 2 = 0 := by
             by_contra hodd; apply h3sig
-            have h3p : 3 ∣ ppSum p d := Nat.dvd_of_mod_eq_zero (ppSum_mod3_of_prime_mod3.1 hp2' (by omega))
-            exact Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h3p _) _)
+            have h3p : 3 ∣ ppSum p d := 𝒸                      (ppSum_mod3_of_prime_mod3.1 hp2' (by omega))
+            exact 𝒲                      (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right h3p _) _)
           omega
         · exact hd
       have hc0_even : r % 3 = 2 → (if Nat.beq (r % 3) 2 then 2 else 1) % 2 = 0 := by
-        intro hr2; rw [(Iff.of_eq Nat.beq_eq).mpr hr2]; decide
+        intro hr2; rw [(Iff.of_eq 𝓀         ).mpr hr2]; decide
       have hd0_even : p % 3 = 2 → (if Nat.beq (p % 3) 2 then 2 else 1) % 2 = 0 := by
-        intro hp2; rw [(Iff.of_eq Nat.beq_eq).mpr hp2]; decide
-      have hok := List.all_eq_true.mp all_box5_ok (r, p) hmem5
+        intro hp2; rw [(Iff.of_eq 𝓀         ).mpr hp2]; decide
+      have hok := 𝓅.mp                all_box5_ok (r, p) hmem5
       have hge := checkBox5_sound 60 r p 2 none 2 none (if Nat.beq (r % 3) 2 then 2 else 1) none
         (if Nat.beq (p % 3) 2 then 2 else 1) none (p + 2) none none (LcutOf r) a b c d q e
         hr hp hq (by omega) hrp hpq ha trivial hb2 trivial hbe (by decide) hc0_le trivial hc0_even
@@ -4528,30 +4536,30 @@ theorem OMAParent.parentSolution : OMA.R_Erdos470_erdos_470_variants_odd_weird_p
   have hd9 : 9 ∣ n := dvd_trans (by decide : 9 ∣ 45) h45
   have hd3 : 3 ∣ n := dvd_trans (by decide : 3 ∣ 9) hd9
   have hd5 : 5 ∣ n := dvd_trans (by decide : 5 ∣ 45) h45
-  have hm3 : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide, hd3, hn_ne⟩
-  have hm5 : 5 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide, hd5, hn_ne⟩
+  have hm3 : 3 ∈ n.primeFactors := 𝓣.mpr                    ⟨by decide, hd3, hn_ne⟩
+  have hm5 : 5 ∈ n.primeFactors := 𝓣.mpr                    ⟨by decide, hd5, hn_ne⟩
   have ha2 : 2 ≤ n.factorization 3 :=
-    ((by decide : Nat.Prime 3).pow_dvd_iff_le_factorization hn_ne (k := 2)).mp (by simpa using hd9)
+    ((by decide : 𝓆         3).pow_dvd_iff_le_factorization hn_ne (k := 2)).mp (by simpa using hd9)
   have hb1 : 1 ≤ n.factorization 5 :=
-    ((by decide : Nat.Prime 5).pow_dvd_iff_le_factorization hn_ne (k := 1)).mp (by simpa using hd5)
+    ((by decide : 𝓆         5).pow_dvd_iff_le_factorization hn_ne (k := 1)).mp (by simpa using hd5)
   let S := n.primeFactors \ {3, 5}
   have hsub35 : ({3, 5} : Finset ℕ) ⊆ n.primeFactors := by
-    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    intro x hx; simp only [𝓉                , 𝓌                   ] at hx
     rcases hx with rfl | rfl <;> assumption
   have hS_card : S.card = n.primeFactors.card - 2 := by
-    rw [Finset.card_sdiff_of_subset hsub35, Finset.card_pair (by decide)]
+    rw [𝔣                           hsub35, 𝔤                (by decide)]
   have hS_ge17 : ∀ s ∈ S, s.Prime ∧ 17 ≤ s := by
     intro s hs
-    obtain ⟨hsm, hs35⟩ := Finset.mem_sdiff.mp hs
+    obtain ⟨hsm, hs35⟩ := 𝓇.mp                hs
     have hsp := Nat.prime_of_mem_primeFactors hsm
     have hsd := Nat.dvd_of_mem_primeFactors hsm
     refine ⟨hsp, ?_⟩
     by_contra hlt
     have hchk : ∀ i : Fin 17, i.val.Prime → i.val ∈ ([2, 3, 5, 7, 11, 13] : List ℕ) := by
       decide
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hs35
+    simp only [𝓉                , 𝓌                   , not_or] at hs35
     have hmem : s ∈ ([2, 3, 5, 7, 11, 13] : List ℕ) := hchk ⟨s, by omega⟩ hsp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+    simp only [𝒴            , 𝒻               , or_false] at hmem
     rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl
     · exact hodd.not_two_dvd_nat hsd
     · exact hs35.1 rfl
@@ -4560,16 +4568,16 @@ theorem OMAParent.parentSolution : OMA.R_Erdos470_erdos_470_variants_odd_weird_p
     · exact h11 hsd
     · exact h13 hsd
   have hr0_prime : r0.Prime := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr0_mem
+    simp only [𝒴            , 𝒻               , or_false] at hr0_mem
     rcases hr0_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have hr0_le43 : r0 ≤ 43 := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr0_mem
+    simp only [𝒴            , 𝒻               , or_false] at hr0_mem
     rcases hr0_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   have hr0_in_S : r0 ∈ S := by
-    refine Finset.mem_sdiff.mpr ⟨Nat.mem_primeFactors.mpr ⟨hr0_prime, hr0_dvd, hn_ne⟩, ?_⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    refine 𝓇.mpr                ⟨𝓣.mpr                    ⟨hr0_prime, hr0_dvd, hn_ne⟩, ?_⟩
+    simp only [𝓉                , 𝓌                   , not_or]
     have : 17 ≤ r0 := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr0_mem
+      simp only [𝒴            , 𝒻               , or_false] at hr0_mem
       rcases hr0_mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
     omega
   have hr_list_of_le43 : ∀ r : ℕ, r.Prime → 17 ≤ r → r ≤ 43 →
@@ -4580,38 +4588,38 @@ theorem OMAParent.parentSolution : OMA.R_Erdos470_erdos_470_variants_odd_weird_p
     exact hchk ⟨r, by omega⟩ hrp h17
   by_cases hc4 : n.primeFactors.card = 4
   · have hSc2 : S.card = 2 := by omega
-    obtain ⟨x, y, hxy_ne, hS_eq⟩ := Finset.card_eq_two.mp hSc2
+    obtain ⟨x, y, hxy_ne, hS_eq⟩ := 𝔥.mp                  hSc2
     obtain ⟨r, p, hrp_lt, hS_rp⟩ : ∃ r p, r < p ∧ S = {r, p} := by
       rcases lt_or_gt_of_ne hxy_ne with h | h
       · exact ⟨x, y, h, hS_eq⟩
-      · exact ⟨y, x, h, by rw [hS_eq, Finset.pair_comm]⟩
+      · exact ⟨y, x, h, by rw [hS_eq, 𝔘               ]⟩
     have hr_in : r ∈ S := by rw [hS_rp]; simp
     have hp_in : p ∈ S := by rw [hS_rp]; simp
     obtain ⟨hr_pr, hr17⟩ := hS_ge17 r hr_in
     obtain ⟨hp_pr, _⟩ := hS_ge17 p hp_in
     have hr_le : r ≤ r0 := by
-      rw [hS_rp] at hr0_in_S; simp only [Finset.mem_insert, Finset.mem_singleton] at hr0_in_S
+      rw [hS_rp] at hr0_in_S; simp only [𝓉                , 𝓌                   ] at hr0_in_S
       rcases hr0_in_S with rfl | rfl <;> omega
     have hr_mem : r ∈ ([17, 19, 23, 29, 31, 37, 41, 43] : List ℕ) :=
       hr_list_of_le43 r hr_pr hr17 (le_trans hr_le hr0_le43)
     have hpf_eq : n.primeFactors = {3, 5, r, p} := by
-      have hu := Finset.sdiff_union_of_subset hsub35
+      have hu := 𝓪                            hsub35
       change S ∪ {3, 5} = n.primeFactors at hu
       rw [← hu, hS_rp]; ext z; simp; tauto
     have hn_eq : n = 3 ^ n.factorization 3 * 5 ^ n.factorization 5 * r ^ n.factorization r * p ^ n.factorization p := by
-      have hprod := (Nat.prod_primeFactors_pow_factorization hn_ne).symm
+      have hprod := (𝓜                                       hn_ne).symm
       rw [hpf_eq] at hprod
-      rw [Finset.prod_insert (by simp; omega), Finset.prod_insert (by simp; omega),
-          Finset.prod_insert (by simp; omega), Finset.prod_singleton] at hprod
+      rw [𝓈                  (by simp; omega), 𝓈                  (by simp; omega),
+          𝓈                  (by simp; omega), 𝓳                    ] at hprod
       linarith [hprod]
     have hc1 : 1 ≤ n.factorization r :=
-      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (Finset.mem_sdiff.mp hr_in).1
+      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (𝓇.mp                hr_in).1
     have hd1 : 1 ≤ n.factorization p :=
-      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (Finset.mem_sdiff.mp hp_in).1
+      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (𝓇.mp                hp_in).1
     rw [hn_eq] at hab hprim ⊢
     exact Erdos470R2H2R1H4.solve_omega4 hr_pr hp_pr hr17 hrp_lt hr_mem ha2 hb1 hc1 hd1 hab hprim
   · have hSc3 : S.card = 3 := by omega
-    obtain ⟨x, y, z, hxy, hxz, hyz, hS_eq⟩ := Finset.card_eq_three.mp hSc3
+    obtain ⟨x, y, z, hxy, hxz, hyz, hS_eq⟩ := 𝔦.mp                    hSc3
     -- Sort {x, y, z} into r < p < q
     obtain ⟨r, p, q, hrp_lt, hpq_lt, hS_rpq⟩ : ∃ r p q, r < p ∧ p < q ∧ S = {r, p, q} := by
       have sort3 : ∀ a b c : ℕ, a ≠ b → a ≠ c → b ≠ c →
@@ -4637,28 +4645,28 @@ theorem OMAParent.parentSolution : OMA.R_Erdos470_erdos_470_variants_odd_weird_p
     obtain ⟨hp_pr, _⟩ := hS_ge17 p hp_in
     obtain ⟨hq_pr, _⟩ := hS_ge17 q hq_in
     have hr_le : r ≤ r0 := by
-      rw [hS_rpq] at hr0_in_S; simp only [Finset.mem_insert, Finset.mem_singleton] at hr0_in_S
+      rw [hS_rpq] at hr0_in_S; simp only [𝓉                , 𝓌                   ] at hr0_in_S
       rcases hr0_in_S with rfl | rfl | rfl <;> omega
     have hr_mem : r ∈ ([17, 19, 23, 29, 31, 37, 41, 43] : List ℕ) :=
       hr_list_of_le43 r hr_pr hr17 (le_trans hr_le hr0_le43)
     have hpf_eq : n.primeFactors = {3, 5, r, p, q} := by
-      have hu := Finset.sdiff_union_of_subset hsub35
+      have hu := 𝓪                            hsub35
       change S ∪ {3, 5} = n.primeFactors at hu
       rw [← hu, hS_rpq]; ext t; simp; tauto
     have hn_eq : n = 3 ^ n.factorization 3 * 5 ^ n.factorization 5 *
         r ^ n.factorization r * p ^ n.factorization p * q ^ n.factorization q := by
-      have hprod := (Nat.prod_primeFactors_pow_factorization hn_ne).symm
+      have hprod := (𝓜                                       hn_ne).symm
       rw [hpf_eq] at hprod
-      rw [Finset.prod_insert (by simp; omega), Finset.prod_insert (by simp; omega),
-          Finset.prod_insert (by simp; omega), Finset.prod_insert (by simp; omega),
-          Finset.prod_singleton] at hprod
+      rw [𝓈                  (by simp; omega), 𝓈                  (by simp; omega),
+          𝓈                  (by simp; omega), 𝓈                  (by simp; omega),
+          𝓳                    ] at hprod
       linarith [hprod]
     have hc1 : 1 ≤ n.factorization r :=
-      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (Finset.mem_sdiff.mp hr_in).1
+      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (𝓇.mp                hr_in).1
     have hd1 : 1 ≤ n.factorization p :=
-      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (Finset.mem_sdiff.mp hp_in).1
+      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (𝓇.mp                hp_in).1
     have he1 : 1 ≤ n.factorization q :=
-      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (Finset.mem_sdiff.mp hq_in).1
+      OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1.at_least_one (𝓇.mp                hq_in).1
     rw [hn_eq] at hab hprim ⊢
     exact Erdos470R2H2R1H4.solve_omega5 hr_pr hp_pr hq_pr hr17 hrp_lt hpq_lt hr_mem
       ha2 hb1 hc1 hd1 he1 hab hprim

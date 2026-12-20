@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_265046
+open Finset
 
 namespace OMA.P_mo_265046
 
@@ -185,69 +186,69 @@ theorem T4_val (b ρ : ℝ) (hb : |b| < 1) (hbρ : |b * ρ| < 1) :
 
 
 def fs2 (N : ℕ) (f : ℕ → ℕ → ℝ) : ℝ :=
-  ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, if i < j then f i j else 0
+  ∑ i ∈ range N, ∑ j ∈ range N, if i < j then f i j else 0
 
 def fs3 (N : ℕ) (f : ℕ → ℕ → ℕ → ℝ) : ℝ :=
-  ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N,
+  ∑ i ∈ range N, ∑ j ∈ range N, ∑ k ∈ range N,
     if i < j ∧ j < k then f i j k else 0
 
 theorem fs2_succ (N : ℕ) (f : ℕ → ℕ → ℝ) :
-    fs2 (N + 1) f = fs2 N f + ∑ i ∈ Finset.range N, f i N := by
+    fs2 (N + 1) f = fs2 N f + ∑ i ∈ range N, f i N := by
   unfold fs2
-  rw [Finset.sum_range_succ]
-  have h0 : (∑ j ∈ Finset.range (N + 1), if N < j then f N j else 0) = 0 := by
-    apply Finset.sum_eq_zero
+  rw [sum_range_succ]
+  have h0 : (∑ j ∈ range (N + 1), if N < j then f N j else 0) = 0 := by
+    apply sum_eq_zero
     intro j hj
-    rw [Finset.mem_range] at hj
+    rw [mem_range] at hj
     rw [if_neg (by omega)]
-  have h1 : ∀ i ∈ Finset.range N, (∑ j ∈ Finset.range (N + 1), if i < j then f i j else 0) =
-      (∑ j ∈ Finset.range N, if i < j then f i j else 0) + f i N := by
+  have h1 : ∀ i ∈ range N, (∑ j ∈ range (N + 1), if i < j then f i j else 0) =
+      (∑ j ∈ range N, if i < j then f i j else 0) + f i N := by
     intro i hi
-    rw [Finset.sum_range_succ, if_pos (Finset.mem_range.mp hi)]
-  rw [h0, add_zero, Finset.sum_congr rfl h1, Finset.sum_add_distrib]
+    rw [sum_range_succ, if_pos (mem_range.mp hi)]
+  rw [h0, add_zero, sum_congr rfl h1, sum_add_distrib]
 
 theorem fs3_succ (N : ℕ) (f : ℕ → ℕ → ℕ → ℝ) :
     fs3 (N + 1) f = fs3 N f + fs2 N (fun i j => f i j N) := by
   unfold fs3 fs2
-  rw [Finset.sum_range_succ]
-  have h0 : (∑ j ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (N + 1),
+  rw [sum_range_succ]
+  have h0 : (∑ j ∈ range (N + 1), ∑ k ∈ range (N + 1),
       if N < j ∧ j < k then f N j k else 0) = 0 := by
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro j hj
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro k hk
-    rw [Finset.mem_range] at hj
+    rw [mem_range] at hj
     rw [if_neg (by omega)]
-  have h1 : ∀ i ∈ Finset.range N, (∑ j ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (N + 1),
+  have h1 : ∀ i ∈ range N, (∑ j ∈ range (N + 1), ∑ k ∈ range (N + 1),
       if i < j ∧ j < k then f i j k else 0) =
-      (∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N, if i < j ∧ j < k then f i j k else 0) +
-        ∑ j ∈ Finset.range N, if i < j then f i j N else 0 := by
+      (∑ j ∈ range N, ∑ k ∈ range N, if i < j ∧ j < k then f i j k else 0) +
+        ∑ j ∈ range N, if i < j then f i j N else 0 := by
     intro i hi
-    rw [Finset.sum_range_succ]
-    have h2 : (∑ k ∈ Finset.range (N + 1), if i < N ∧ N < k then f i N k else 0) = 0 := by
-      apply Finset.sum_eq_zero
+    rw [sum_range_succ]
+    have h2 : (∑ k ∈ range (N + 1), if i < N ∧ N < k then f i N k else 0) = 0 := by
+      apply sum_eq_zero
       intro k hk
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       rw [if_neg (by omega)]
-    rw [h2, add_zero, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [h2, add_zero, ← sum_add_distrib]
+    apply sum_congr rfl
     intro j hj
-    rw [Finset.mem_range] at hj
-    rw [Finset.sum_range_succ]
+    rw [mem_range] at hj
+    rw [sum_range_succ]
     congr 1
     by_cases hij : i < j
     · rw [if_pos ⟨hij, hj⟩, if_pos hij]
     · rw [if_neg (by tauto), if_neg hij]
-  rw [h0, add_zero, Finset.sum_congr rfl h1, Finset.sum_add_distrib]
+  rw [h0, add_zero, sum_congr rfl h1, sum_add_distrib]
 
 theorem fs2_add (N : ℕ) (f g : ℕ → ℕ → ℝ) :
     fs2 N (fun i j => f i j + g i j) = fs2 N f + fs2 N g := by
   unfold fs2
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro i _
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro j _
   split_ifs <;> simp
 
@@ -255,72 +256,72 @@ theorem fs2_const_mul (N : ℕ) (c : ℝ) (f : ℕ → ℕ → ℝ) :
     fs2 N (fun i j => c * f i j) = c * fs2 N f := by
   unfold fs2
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   split_ifs <;> simp
 
 theorem fs2_congr (N : ℕ) (f g : ℕ → ℕ → ℝ) (h : ∀ i j, i < j → j < N → f i j = g i j) :
     fs2 N f = fs2 N g := by
   unfold fs2
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j hj
   by_cases hij : i < j
   · rw [if_pos hij, if_pos hij]
-    exact h i j hij (Finset.mem_range.mp hj)
+    exact h i j hij (mem_range.mp hj)
   · rw [if_neg hij, if_neg hij]
 
 theorem qs11 (u v : ℕ → ℝ) (N : ℕ) :
-    (∑ i ∈ Finset.range N, u i) * (∑ j ∈ Finset.range N, v j) =
-      ∑ i ∈ Finset.range N, u i * v i + fs2 N (fun i j => u i * v j + u j * v i) := by
+    (∑ i ∈ range N, u i) * (∑ j ∈ range N, v j) =
+      ∑ i ∈ range N, u i * v i + fs2 N (fun i j => u i * v j + u j * v i) := by
   induction N with
   | zero => simp [fs2]
   | succ N ih =>
-    have e : ∑ i ∈ Finset.range N, (u i * v N + u N * v i) =
-        (∑ i ∈ Finset.range N, u i) * v N + u N * ∑ i ∈ Finset.range N, v i := by
-      rw [Finset.sum_add_distrib, Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_range_succ u, Finset.sum_range_succ v,
-      Finset.sum_range_succ (fun i => u i * v i), fs2_succ, e]
+    have e : ∑ i ∈ range N, (u i * v N + u N * v i) =
+        (∑ i ∈ range N, u i) * v N + u N * ∑ i ∈ range N, v i := by
+      rw [sum_add_distrib, Finset.sum_mul, Finset.mul_sum]
+    rw [sum_range_succ u, sum_range_succ v,
+      sum_range_succ (fun i => u i * v i), fs2_succ, e]
     linear_combination ih
 
 theorem G2fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
-    (∑ i ∈ Finset.range N, a i) ^ 2 - 2 * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) =
-      (∑ i ∈ Finset.range N, a i ^ 2) + 2 * fs2 N (fun i j => a i * a j * ρ ^ (j - i)) := by
+    (∑ i ∈ range N, a i) ^ 2 - 2 * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) =
+      (∑ i ∈ range N, a i ^ 2) + 2 * fs2 N (fun i j => a i * a j * ρ ^ (j - i)) := by
   induction N with
   | zero => simp [fs2]
   | succ N ih =>
     have hA : fs2 (N + 1) (fun i j => a i * a j * (1 - ρ ^ (j - i))) =
         fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) +
-          a N * ((∑ i ∈ Finset.range N, a i) - ∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) := by
-      rw [fs2_succ, ← Finset.sum_sub_distrib, Finset.mul_sum]
+          a N * ((∑ i ∈ range N, a i) - ∑ i ∈ range N, a i * ρ ^ (N - i)) := by
+      rw [fs2_succ, ← sum_sub_distrib, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       ring
     have hM : fs2 (N + 1) (fun i j => a i * a j * ρ ^ (j - i)) =
         fs2 N (fun i j => a i * a j * ρ ^ (j - i)) +
-          a N * ∑ i ∈ Finset.range N, a i * ρ ^ (N - i) := by
+          a N * ∑ i ∈ range N, a i * ρ ^ (N - i) := by
       rw [fs2_succ, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       ring
-    have hS : ∑ i ∈ Finset.range (N + 1), a i = ∑ i ∈ Finset.range N, a i + a N :=
-      Finset.sum_range_succ _ _
-    have hZ : ∑ i ∈ Finset.range (N + 1), a i ^ 2 = ∑ i ∈ Finset.range N, a i ^ 2 + a N ^ 2 :=
-      Finset.sum_range_succ _ _
+    have hS : ∑ i ∈ range (N + 1), a i = ∑ i ∈ range N, a i + a N :=
+      sum_range_succ _ _
+    have hZ : ∑ i ∈ range (N + 1), a i ^ 2 = ∑ i ∈ range N, a i ^ 2 + a N ^ 2 :=
+      sum_range_succ _ _
     rw [hA, hM, hS, hZ]
     linear_combination ih
 
 theorem G3fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
-    (∑ i ∈ Finset.range N, a i) ^ 3
-      - 3 * (∑ i ∈ Finset.range N, a i) * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i)))
+    (∑ i ∈ range N, a i) ^ 3
+      - 3 * (∑ i ∈ range N, a i) * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i)))
       + 3 * fs3 N (fun i j k => a i * a j * a k * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j))) =
-    (∑ i ∈ Finset.range N, a i ^ 3)
+    (∑ i ∈ range N, a i ^ 3)
       + 3 * fs2 N (fun i j => a i * a j ^ 2 * ρ ^ (j - i))
       + 3 * fs2 N (fun i j => a i ^ 2 * a j * ρ ^ (j - i))
       + 6 * fs3 N (fun i j k => a i * a j * a k * ρ ^ (k - i)) := by
@@ -329,10 +330,10 @@ theorem G3fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
   | succ N ih =>
     have hA : fs2 (N + 1) (fun i j => a i * a j * (1 - ρ ^ (j - i))) =
         fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) +
-          a N * ((∑ i ∈ Finset.range N, a i) - ∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) := by
-      rw [fs2_succ, ← Finset.sum_sub_distrib, Finset.mul_sum]
+          a N * ((∑ i ∈ range N, a i) - ∑ i ∈ range N, a i * ρ ^ (N - i)) := by
+      rw [fs2_succ, ← sum_sub_distrib, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       ring
     have hB : fs3 (N + 1) (fun i j k =>
@@ -354,18 +355,18 @@ theorem G3fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
       rw [h, fs2_const_mul, fs2_add, fs2_add, fs2_const_mul]
     have hX : fs2 (N + 1) (fun i j => a i * a j ^ 2 * ρ ^ (j - i)) =
         fs2 N (fun i j => a i * a j ^ 2 * ρ ^ (j - i)) +
-          a N ^ 2 * ∑ i ∈ Finset.range N, a i * ρ ^ (N - i) := by
+          a N ^ 2 * ∑ i ∈ range N, a i * ρ ^ (N - i) := by
       rw [fs2_succ, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       ring
     have hY : fs2 (N + 1) (fun i j => a i ^ 2 * a j * ρ ^ (j - i)) =
         fs2 N (fun i j => a i ^ 2 * a j * ρ ^ (j - i)) +
-          a N * ∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i) := by
+          a N * ∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i) := by
       rw [fs2_succ, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       ring
     have hW : fs3 (N + 1) (fun i j k => a i * a j * a k * ρ ^ (k - i)) =
@@ -377,16 +378,16 @@ theorem G3fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
       apply fs2_congr
       intro i j _ _
       ring
-    have hS : ∑ i ∈ Finset.range (N + 1), a i = ∑ i ∈ Finset.range N, a i + a N :=
-      Finset.sum_range_succ _ _
-    have hZ : ∑ i ∈ Finset.range (N + 1), a i ^ 3 = ∑ i ∈ Finset.range N, a i ^ 3 + a N ^ 3 :=
-      Finset.sum_range_succ _ _
-    have hR1 : (∑ i ∈ Finset.range N, a i) * (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) =
-        (∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i)) +
+    have hS : ∑ i ∈ range (N + 1), a i = ∑ i ∈ range N, a i + a N :=
+      sum_range_succ _ _
+    have hZ : ∑ i ∈ range (N + 1), a i ^ 3 = ∑ i ∈ range N, a i ^ 3 + a N ^ 3 :=
+      sum_range_succ _ _
+    have hR1 : (∑ i ∈ range N, a i) * (∑ i ∈ range N, a i * ρ ^ (N - i)) =
+        (∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i)) +
           fs2 N (fun i j => a i * a j * ρ ^ (N - i)) +
           fs2 N (fun i j => a i * a j * ρ ^ (N - j)) := by
-      have h : (∑ i ∈ Finset.range N, a i) * (∑ j ∈ Finset.range N, a j * ρ ^ (N - j)) =
-          ∑ i ∈ Finset.range N, a i * (a i * ρ ^ (N - i)) +
+      have h : (∑ i ∈ range N, a i) * (∑ j ∈ range N, a j * ρ ^ (N - j)) =
+          ∑ i ∈ range N, a i * (a i * ρ ^ (N - i)) +
             fs2 N (fun i j => a i * (a j * ρ ^ (N - j)) + a j * (a i * ρ ^ (N - i))) :=
         qs11 a (fun j => a j * ρ ^ (N - j)) N
       have e : fs2 N (fun i j => a i * (a j * ρ ^ (N - j)) + a j * (a i * ρ ^ (N - i))) =
@@ -396,9 +397,9 @@ theorem G3fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         apply fs2_congr
         intro i j _ _
         ring
-      have e2 : ∑ i ∈ Finset.range N, a i * (a i * ρ ^ (N - i)) =
-          ∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i) := by
-        apply Finset.sum_congr rfl
+      have e2 : ∑ i ∈ range N, a i * (a i * ρ ^ (N - i)) =
+          ∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i) := by
+        apply sum_congr rfl
         intro i _
         ring
       rw [h, e, e2]
@@ -407,7 +408,7 @@ theorem G3fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
     linear_combination ih + 3 * a N * hR1
 
 theorem conv_single (g : ℕ → ℝ) (N : ℕ) (hg : ∀ i, N ≤ i → g i = 0) :
-    ∑' i, g i = ∑ i ∈ Finset.range N, g i := by
+    ∑' i, g i = ∑ i ∈ range N, g i := by
   apply tsum_eq_sum
   intro i hi
   exact hg i (by simpa using hi)
@@ -415,10 +416,10 @@ theorem conv_single (g : ℕ → ℝ) (N : ℕ) (hg : ∀ i, N ≤ i → g i = 0
 theorem conv2 (f : ℕ → ℕ → ℝ) (N : ℕ) (hf : ∀ i j, (N ≤ i ∨ N ≤ j) → f i j = 0) :
     sum2 f = fs2 N f := by
   unfold sum2 fs2
-  rw [tsum_eq_sum (s := Finset.range N)]
-  · apply Finset.sum_congr rfl
+  rw [tsum_eq_sum (s := range N)]
+  · apply sum_congr rfl
     intro i _
-    rw [tsum_eq_sum (s := Finset.range N)]
+    rw [tsum_eq_sum (s := range N)]
     intro j hj
     have hj' : N ≤ j := by simpa using hj
     by_cases hij : i < j
@@ -438,13 +439,13 @@ theorem conv2 (f : ℕ → ℕ → ℝ) (N : ℕ) (hf : ∀ i j, (N ≤ i ∨ N 
 theorem conv3 (f : ℕ → ℕ → ℕ → ℝ) (N : ℕ)
     (hf : ∀ i j k, (N ≤ i ∨ N ≤ j ∨ N ≤ k) → f i j k = 0) : sum3 f = fs3 N f := by
   unfold sum3 fs3
-  rw [tsum_eq_sum (s := Finset.range N)]
-  · apply Finset.sum_congr rfl
+  rw [tsum_eq_sum (s := range N)]
+  · apply sum_congr rfl
     intro i _
-    rw [tsum_eq_sum (s := Finset.range N)]
-    · apply Finset.sum_congr rfl
+    rw [tsum_eq_sum (s := range N)]
+    · apply sum_congr rfl
       intro j _
-      rw [tsum_eq_sum (s := Finset.range N)]
+      rw [tsum_eq_sum (s := range N)]
       intro k hk
       have hk' : N ≤ k := by simpa using hk
       by_cases h : i < j ∧ j < k
@@ -473,10 +474,10 @@ theorem conv3 (f : ℕ → ℕ → ℕ → ℝ) (N : ℕ)
 theorem G_part (a : ℕ → ℝ) (ρ : ℝ) (hfin : ∃ N : ℕ, ∀ i : ℕ, N ≤ i → a i = 0) :
     bracket2 a ρ = simple2 a ρ ∧ bracket3 a ρ = simple3 a ρ := by
   obtain ⟨N, hN⟩ := hfin
-  have e1 : ∑' i, a i = ∑ i ∈ Finset.range N, a i := conv_single a N hN
-  have e2 : ∑' i, a i ^ 2 = ∑ i ∈ Finset.range N, a i ^ 2 :=
+  have e1 : ∑' i, a i = ∑ i ∈ range N, a i := conv_single a N hN
+  have e2 : ∑' i, a i ^ 2 = ∑ i ∈ range N, a i ^ 2 :=
     conv_single (fun i => a i ^ 2) N (fun i hi => by simp [hN i hi])
-  have e3 : ∑' i, a i ^ 3 = ∑ i ∈ Finset.range N, a i ^ 3 :=
+  have e3 : ∑' i, a i ^ 3 = ∑ i ∈ range N, a i ^ 3 :=
     conv_single (fun i => a i ^ 3) N (fun i hi => by simp [hN i hi])
   have c1 : sum2 (fun i j => a i * a j * (1 - ρ ^ (j - i))) =
       fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) :=
@@ -503,14 +504,14 @@ theorem G_part (a : ℕ → ℝ) (ρ : ℝ) (hfin : ∃ N : ℕ, ∀ i : ℕ, N 
 theorem fs3_add (N : ℕ) (f g : ℕ → ℕ → ℕ → ℝ) :
     fs3 N (fun i j k => f i j k + g i j k) = fs3 N f + fs3 N g := by
   unfold fs3
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro i _
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro j _
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro k _
   split_ifs <;> simp
 
@@ -518,28 +519,28 @@ theorem fs3_const_mul (N : ℕ) (c : ℝ) (f : ℕ → ℕ → ℕ → ℝ) :
     fs3 N (fun i j k => c * f i j k) = c * fs3 N f := by
   unfold fs3
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   split_ifs <;> simp
 
 theorem fs3_congr (N : ℕ) (f g : ℕ → ℕ → ℕ → ℝ)
     (h : ∀ i j k, i < j → j < k → k < N → f i j k = g i j k) : fs3 N f = fs3 N g := by
   unfold fs3
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k hk
   by_cases hijk : i < j ∧ j < k
   · rw [if_pos hijk, if_pos hijk]
-    exact h i j k hijk.1 hijk.2 (Finset.mem_range.mp hk)
+    exact h i j k hijk.1 hijk.2 (mem_range.mp hk)
   · rw [if_neg hijk, if_neg hijk]
 
 theorem fs2_eq1 (N : ℕ) (F f1 : ℕ → ℕ → ℝ) (c1 : ℝ)
@@ -583,60 +584,60 @@ theorem fs3_eq3 (N : ℕ) (F f1 f2 f3 : ℕ → ℕ → ℕ → ℝ) (c1 c2 c3 :
     fs3_add, fs3_add, fs3_const_mul, fs3_const_mul, fs3_const_mul]
 
 def fs4 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℝ) : ℝ :=
-  ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N, ∑ l ∈ Finset.range N,
+  ∑ i ∈ range N, ∑ j ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N,
     if i < j ∧ j < k ∧ k < l then f i j k l else 0
 
 theorem fs4_succ (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℝ) :
     fs4 (N + 1) f = fs4 N f + fs3 N (fun i j k => f i j k N) := by
   unfold fs4 fs3
-  rw [Finset.sum_range_succ]
-  have h0 : (∑ j ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (N + 1),
-      ∑ l ∈ Finset.range (N + 1), if N < j ∧ j < k ∧ k < l then f N j k l else 0) = 0 := by
-    apply Finset.sum_eq_zero
+  rw [sum_range_succ]
+  have h0 : (∑ j ∈ range (N + 1), ∑ k ∈ range (N + 1),
+      ∑ l ∈ range (N + 1), if N < j ∧ j < k ∧ k < l then f N j k l else 0) = 0 := by
+    apply sum_eq_zero
     intro j hj
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro k hk
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro l hl
-    rw [Finset.mem_range] at hj
+    rw [mem_range] at hj
     rw [if_neg (by omega)]
-  have h1 : ∀ i ∈ Finset.range N, (∑ j ∈ Finset.range (N + 1), ∑ k ∈ Finset.range (N + 1),
-      ∑ l ∈ Finset.range (N + 1), if i < j ∧ j < k ∧ k < l then f i j k l else 0) =
-      (∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N, ∑ l ∈ Finset.range N,
+  have h1 : ∀ i ∈ range N, (∑ j ∈ range (N + 1), ∑ k ∈ range (N + 1),
+      ∑ l ∈ range (N + 1), if i < j ∧ j < k ∧ k < l then f i j k l else 0) =
+      (∑ j ∈ range N, ∑ k ∈ range N, ∑ l ∈ range N,
         if i < j ∧ j < k ∧ k < l then f i j k l else 0) +
-        ∑ j ∈ Finset.range N, ∑ k ∈ Finset.range N, if i < j ∧ j < k then f i j k N else 0 := by
+        ∑ j ∈ range N, ∑ k ∈ range N, if i < j ∧ j < k then f i j k N else 0 := by
     intro i hi
-    rw [Finset.sum_range_succ]
-    have h2 : (∑ k ∈ Finset.range (N + 1), ∑ l ∈ Finset.range (N + 1),
+    rw [sum_range_succ]
+    have h2 : (∑ k ∈ range (N + 1), ∑ l ∈ range (N + 1),
         if i < N ∧ N < k ∧ k < l then f i N k l else 0) = 0 := by
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro k hk
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro l hl
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       rw [if_neg (by omega)]
-    rw [h2, add_zero, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [h2, add_zero, ← sum_add_distrib]
+    apply sum_congr rfl
     intro j hj
-    rw [Finset.sum_range_succ]
-    have h3 : (∑ l ∈ Finset.range (N + 1), if i < j ∧ j < N ∧ N < l then f i j N l else 0) = 0 := by
-      apply Finset.sum_eq_zero
+    rw [sum_range_succ]
+    have h3 : (∑ l ∈ range (N + 1), if i < j ∧ j < N ∧ N < l then f i j N l else 0) = 0 := by
+      apply sum_eq_zero
       intro l hl
-      rw [Finset.mem_range] at hl
+      rw [mem_range] at hl
       rw [if_neg (by omega)]
-    rw [h3, add_zero, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [h3, add_zero, ← sum_add_distrib]
+    apply sum_congr rfl
     intro k hk
-    rw [Finset.mem_range] at hk
-    rw [Finset.sum_range_succ]
+    rw [mem_range] at hk
+    rw [sum_range_succ]
     congr 1
     by_cases hijk : i < j ∧ j < k
     · rw [if_pos ⟨hijk.1, hijk.2, hk⟩, if_pos hijk]
     · rw [if_neg (by tauto), if_neg hijk]
-  rw [h0, add_zero, Finset.sum_congr rfl h1, Finset.sum_add_distrib]
+  rw [h0, add_zero, sum_congr rfl h1, sum_add_distrib]
 
 theorem qs12 (u : ℕ → ℝ) (F : ℕ → ℕ → ℝ) (N : ℕ) :
-    (∑ m ∈ Finset.range N, u m) * fs2 N F =
+    (∑ m ∈ range N, u m) * fs2 N F =
       fs3 N (fun i j k => u i * F j k + u j * F i k + u k * F i j) +
         fs2 N (fun i j => u i * F i j + u j * F i j) := by
   induction N with
@@ -650,15 +651,15 @@ theorem qs12 (u : ℕ → ℝ) (F : ℕ → ℕ → ℝ) (N : ℕ) :
       rw [fs2_add, fs2_const_mul]
     have e2 : fs2 (N + 1) (fun i j => u i * F i j + u j * F i j) =
         fs2 N (fun i j => u i * F i j + u j * F i j) +
-          ((∑ i ∈ Finset.range N, u i * F i N) + u N * ∑ i ∈ Finset.range N, F i N) := by
+          ((∑ i ∈ range N, u i * F i N) + u N * ∑ i ∈ range N, F i N) := by
       rw [fs2_succ]
       congr 1
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    have e3 : fs2 (N + 1) F = fs2 N F + ∑ i ∈ Finset.range N, F i N := fs2_succ N F
-    have e4 : ∑ m ∈ Finset.range (N + 1), u m = ∑ m ∈ Finset.range N, u m + u N :=
-      Finset.sum_range_succ _ _
-    have e5 : (∑ m ∈ Finset.range N, u m) * (∑ j ∈ Finset.range N, F j N) =
-        ∑ i ∈ Finset.range N, u i * F i N + fs2 N (fun i j => u i * F j N + u j * F i N) :=
+      rw [Finset.mul_sum, ← sum_add_distrib]
+    have e3 : fs2 (N + 1) F = fs2 N F + ∑ i ∈ range N, F i N := fs2_succ N F
+    have e4 : ∑ m ∈ range (N + 1), u m = ∑ m ∈ range N, u m + u N :=
+      sum_range_succ _ _
+    have e5 : (∑ m ∈ range N, u m) * (∑ j ∈ range N, F j N) =
+        ∑ i ∈ range N, u i * F i N + fs2 N (fun i j => u i * F j N + u j * F i N) :=
       qs11 u (fun j => F j N) N
     rw [e1, e2, e3, e4]
     linear_combination ih + e5
@@ -678,24 +679,24 @@ theorem G4alg (S A B C x P1 P2 P3 P2p Q R Qp Ya Yb Yc Yd T1 T2 T3 Y AT AP Z4 F2s
     + (8 * x) * R4 + (-4 * x) * R5 + (4 * x) * Xt + (4 * x) * Xp
 
 theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
-    (∑ i ∈ Finset.range N, a i) ^ 4
-      - 4 * (∑ i ∈ Finset.range N, a i) ^ 2 * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i)))
-      + 4 * (∑ i ∈ Finset.range N, a i) * fs3 N (fun i j k => a i * a j * a k * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j)))
+    (∑ i ∈ range N, a i) ^ 4
+      - 4 * (∑ i ∈ range N, a i) ^ 2 * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i)))
+      + 4 * (∑ i ∈ range N, a i) * fs3 N (fun i j k => a i * a j * a k * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j)))
       + 2 * (fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i)))) ^ 2
       - 4 * fs4 N (fun i j k l => a i * a j * a k * a l * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j)) * (1 - ρ ^ (l - k))) =
-    (∑ i ∈ Finset.range N, a i ^ 4) + fs2 N (fun i j => 4 * (a i ^ 3 * a j + a i * a j ^ 3) * ρ ^ (j - i) + a i ^ 2 * a j ^ 2 * (4 * ρ ^ (j - i) + 2 * ρ ^ (2 * (j - i)))) + fs3 N (fun i j k => a i ^ 2 * a j * a k * (8 * ρ ^ (k - i) + 4 * ρ ^ ((j - i) + (k - i))) + 12 * a i * a j ^ 2 * a k * ρ ^ (k - i) + a i * a j * a k ^ 2 * (8 * ρ ^ (k - i) + 4 * ρ ^ ((k - i) + (k - j)))) + fs4 N (fun i j k l => a i * a j * a k * a l * (16 * ρ ^ (l - i) + 8 * ρ ^ ((l - i) + (k - j)))) := by
+    (∑ i ∈ range N, a i ^ 4) + fs2 N (fun i j => 4 * (a i ^ 3 * a j + a i * a j ^ 3) * ρ ^ (j - i) + a i ^ 2 * a j ^ 2 * (4 * ρ ^ (j - i) + 2 * ρ ^ (2 * (j - i)))) + fs3 N (fun i j k => a i ^ 2 * a j * a k * (8 * ρ ^ (k - i) + 4 * ρ ^ ((j - i) + (k - i))) + 12 * a i * a j ^ 2 * a k * ρ ^ (k - i) + a i * a j * a k ^ 2 * (8 * ρ ^ (k - i) + 4 * ρ ^ ((k - i) + (k - j)))) + fs4 N (fun i j k l => a i * a j * a k * a l * (16 * ρ ^ (l - i) + 8 * ρ ^ ((l - i) + (k - j)))) := by
   induction N with
   | zero => simp [fs2, fs3, fs4]
   | succ N ih =>
-    have hS : ∑ i ∈ Finset.range (N + 1), a i = ∑ i ∈ Finset.range N, a i + a N :=
-      Finset.sum_range_succ _ _
-    have hZ4 : ∑ i ∈ Finset.range (N + 1), a i ^ 4 = ∑ i ∈ Finset.range N, a i ^ 4 + a N ^ 4 :=
-      Finset.sum_range_succ _ _
+    have hS : ∑ i ∈ range (N + 1), a i = ∑ i ∈ range N, a i + a N :=
+      sum_range_succ _ _
+    have hZ4 : ∑ i ∈ range (N + 1), a i ^ 4 = ∑ i ∈ range N, a i ^ 4 + a N ^ 4 :=
+      sum_range_succ _ _
     have hA : fs2 (N + 1) (fun i j => a i * a j * (1 - ρ ^ (j - i))) =
-        fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) + a N * ((∑ i ∈ Finset.range N, a i) - (∑ i ∈ Finset.range N, a i * ρ ^ (N - i))) := by
-      rw [fs2_succ, ← Finset.sum_sub_distrib, Finset.mul_sum]
+        fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) + a N * ((∑ i ∈ range N, a i) - (∑ i ∈ range N, a i * ρ ^ (N - i))) := by
+      rw [fs2_succ, ← sum_sub_distrib, Finset.mul_sum]
       congr 1
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro i _
       ring
     have hB : fs3 (N + 1) (fun i j k => a i * a j * a k * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j))) =
@@ -725,12 +726,12 @@ theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         ring
       rw [h, fs3_const_mul, fs3_add, fs3_const_mul]
     have hF2 : fs2 (N + 1) (fun i j => 4 * (a i ^ 3 * a j + a i * a j ^ 3) * ρ ^ (j - i) + a i ^ 2 * a j ^ 2 * (4 * ρ ^ (j - i) + 2 * ρ ^ (2 * (j - i)))) = fs2 N (fun i j => 4 * (a i ^ 3 * a j + a i * a j ^ 3) * ρ ^ (j - i) + a i ^ 2 * a j ^ 2 * (4 * ρ ^ (j - i) + 2 * ρ ^ (2 * (j - i)))) +
-        (4 * a N * (∑ i ∈ Finset.range N, a i ^ 3 * ρ ^ (N - i)) + 4 * a N ^ 3 * (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) + 4 * a N ^ 2 * (∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i)) + 2 * a N ^ 2 * (∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (2 * (N - i)))) := by
+        (4 * a N * (∑ i ∈ range N, a i ^ 3 * ρ ^ (N - i)) + 4 * a N ^ 3 * (∑ i ∈ range N, a i * ρ ^ (N - i)) + 4 * a N ^ 2 * (∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i)) + 2 * a N ^ 2 * (∑ i ∈ range N, a i ^ 2 * ρ ^ (2 * (N - i)))) := by
       rw [fs2_succ]
       congr 1
       rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
-        ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+        ← sum_add_distrib, ← sum_add_distrib, ← sum_add_distrib]
+      apply sum_congr rfl
       intro i _
       ring
     have hF3 : fs3 (N + 1) (fun i j k => a i ^ 2 * a j * a k * (8 * ρ ^ (k - i) + 4 * ρ ^ ((j - i) + (k - i))) + 12 * a i * a j ^ 2 * a k * ρ ^ (k - i) + a i * a j * a k ^ 2 * (8 * ρ ^ (k - i) + 4 * ρ ^ ((k - i) + (k - j)))) = fs3 N (fun i j k => a i ^ 2 * a j * a k * (8 * ρ ^ (k - i) + 4 * ρ ^ ((j - i) + (k - i))) + 12 * a i * a j ^ 2 * a k * ρ ^ (k - i) + a i * a j * a k ^ 2 * (8 * ρ ^ (k - i) + 4 * ρ ^ ((k - i) + (k - j)))) +
@@ -753,9 +754,9 @@ theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         ring
       rw [e]
       ring
-    have R1 : (∑ i ∈ Finset.range N, a i) * (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) = (∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j * ρ ^ (N - j)) := by
-      have h : (∑ i ∈ Finset.range N, a i) * (∑ j ∈ Finset.range N, a j * ρ ^ (N - j)) =
-          ∑ i ∈ Finset.range N, a i * (a i * ρ ^ (N - i)) +
+    have R1 : (∑ i ∈ range N, a i) * (∑ i ∈ range N, a i * ρ ^ (N - i)) = (∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j * ρ ^ (N - j)) := by
+      have h : (∑ i ∈ range N, a i) * (∑ j ∈ range N, a j * ρ ^ (N - j)) =
+          ∑ i ∈ range N, a i * (a i * ρ ^ (N - i)) +
             fs2 N (fun i j => a i * (a j * ρ ^ (N - j)) + a j * (a i * ρ ^ (N - i))) :=
         qs11 a (fun j => a j * ρ ^ (N - j)) N
       have e : fs2 N (fun i j => a i * (a j * ρ ^ (N - j)) + a j * (a i * ρ ^ (N - i))) =
@@ -763,17 +764,17 @@ theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         apply fs2_eq2
         intro i j _ _
         ring
-      have e2 : ∑ i ∈ Finset.range N, a i * (a i * ρ ^ (N - i)) =
-          ∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i) := by
-        apply Finset.sum_congr rfl
+      have e2 : ∑ i ∈ range N, a i * (a i * ρ ^ (N - i)) =
+          ∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i) := by
+        apply sum_congr rfl
         intro i _
         ring
       rw [h, e, e2]
       ring
-    have R2 : (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) * (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) = (∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (2 * (N - i))) + 2 * fs2 N (fun i j => a i * a j * ρ ^ ((N - i) + (N - j))) := by
-      have h : (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) *
-          (∑ j ∈ Finset.range N, a j * ρ ^ (N - j)) =
-          ∑ i ∈ Finset.range N, a i * ρ ^ (N - i) * (a i * ρ ^ (N - i)) +
+    have R2 : (∑ i ∈ range N, a i * ρ ^ (N - i)) * (∑ i ∈ range N, a i * ρ ^ (N - i)) = (∑ i ∈ range N, a i ^ 2 * ρ ^ (2 * (N - i))) + 2 * fs2 N (fun i j => a i * a j * ρ ^ ((N - i) + (N - j))) := by
+      have h : (∑ i ∈ range N, a i * ρ ^ (N - i)) *
+          (∑ j ∈ range N, a j * ρ ^ (N - j)) =
+          ∑ i ∈ range N, a i * ρ ^ (N - i) * (a i * ρ ^ (N - i)) +
             fs2 N (fun i j => a i * ρ ^ (N - i) * (a j * ρ ^ (N - j)) +
               a j * ρ ^ (N - j) * (a i * ρ ^ (N - i))) :=
         qs11 (fun i => a i * ρ ^ (N - i)) (fun j => a j * ρ ^ (N - j)) N
@@ -782,15 +783,15 @@ theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         apply fs2_eq1
         intro i j _ _
         ring
-      have e2 : ∑ i ∈ Finset.range N, a i * ρ ^ (N - i) * (a i * ρ ^ (N - i)) =
-          ∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (2 * (N - i)) := by
-        apply Finset.sum_congr rfl
+      have e2 : ∑ i ∈ range N, a i * ρ ^ (N - i) * (a i * ρ ^ (N - i)) =
+          ∑ i ∈ range N, a i ^ 2 * ρ ^ (2 * (N - i)) := by
+        apply sum_congr rfl
         intro i _
         ring
       rw [h, e, e2]
-    have R3 : (∑ i ∈ Finset.range N, a i) * (∑ i ∈ Finset.range N, a i ^ 2 * ρ ^ (N - i)) = (∑ i ∈ Finset.range N, a i ^ 3 * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j ^ 2 * ρ ^ (N - j)) + fs2 N (fun i j => a i ^ 2 * a j * ρ ^ (N - i)) := by
-      have h : (∑ i ∈ Finset.range N, a i) * (∑ j ∈ Finset.range N, a j ^ 2 * ρ ^ (N - j)) =
-          ∑ i ∈ Finset.range N, a i * (a i ^ 2 * ρ ^ (N - i)) +
+    have R3 : (∑ i ∈ range N, a i) * (∑ i ∈ range N, a i ^ 2 * ρ ^ (N - i)) = (∑ i ∈ range N, a i ^ 3 * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j ^ 2 * ρ ^ (N - j)) + fs2 N (fun i j => a i ^ 2 * a j * ρ ^ (N - i)) := by
+      have h : (∑ i ∈ range N, a i) * (∑ j ∈ range N, a j ^ 2 * ρ ^ (N - j)) =
+          ∑ i ∈ range N, a i * (a i ^ 2 * ρ ^ (N - i)) +
             fs2 N (fun i j => a i * (a j ^ 2 * ρ ^ (N - j)) + a j * (a i ^ 2 * ρ ^ (N - i))) :=
         qs11 a (fun j => a j ^ 2 * ρ ^ (N - j)) N
       have e : fs2 N (fun i j => a i * (a j ^ 2 * ρ ^ (N - j)) +
@@ -798,15 +799,15 @@ theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         apply fs2_eq2
         intro i j _ _
         ring
-      have e2 : ∑ i ∈ Finset.range N, a i * (a i ^ 2 * ρ ^ (N - i)) =
-          ∑ i ∈ Finset.range N, a i ^ 3 * ρ ^ (N - i) := by
-        apply Finset.sum_congr rfl
+      have e2 : ∑ i ∈ range N, a i * (a i ^ 2 * ρ ^ (N - i)) =
+          ∑ i ∈ range N, a i ^ 3 * ρ ^ (N - i) := by
+        apply sum_congr rfl
         intro i _
         ring
       rw [h, e, e2]
       ring
-    have R4 : (∑ i ∈ Finset.range N, a i) * fs2 N (fun i j => a i * a j * ρ ^ (N - i)) = fs3 N (fun i j k => a i * a j * a k * ρ ^ (N - j)) + 2 * fs3 N (fun i j k => a i * a j * a k * ρ ^ (N - i)) + fs2 N (fun i j => a i ^ 2 * a j * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j ^ 2 * ρ ^ (N - i)) := by
-      have h : (∑ i ∈ Finset.range N, a i) * fs2 N (fun i j => a i * a j * ρ ^ (N - i)) =
+    have R4 : (∑ i ∈ range N, a i) * fs2 N (fun i j => a i * a j * ρ ^ (N - i)) = fs3 N (fun i j k => a i * a j * a k * ρ ^ (N - j)) + 2 * fs3 N (fun i j k => a i * a j * a k * ρ ^ (N - i)) + fs2 N (fun i j => a i ^ 2 * a j * ρ ^ (N - i)) + fs2 N (fun i j => a i * a j ^ 2 * ρ ^ (N - i)) := by
+      have h : (∑ i ∈ range N, a i) * fs2 N (fun i j => a i * a j * ρ ^ (N - i)) =
           fs3 N (fun i j k => a i * (a j * a k * ρ ^ (N - j)) +
             a j * (a i * a k * ρ ^ (N - i)) + a k * (a i * a j * ρ ^ (N - i))) +
           fs2 N (fun i j => a i * (a i * a j * ρ ^ (N - i)) +
@@ -825,7 +826,7 @@ theorem G4fin (a : ℕ → ℝ) (ρ : ℝ) (N : ℕ) :
         ring
       rw [h, e1, e2]
       ring
-    have R5 : (∑ i ∈ Finset.range N, a i * ρ ^ (N - i)) * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) = fs3 N (fun i j k => a i * ρ ^ (N - i) * (a j * a k * (1 - ρ ^ (k - j))) + a j * ρ ^ (N - j) * (a i * a k * (1 - ρ ^ (k - i))) + a k * ρ ^ (N - k) * (a i * a j * (1 - ρ ^ (j - i)))) + fs2 N (fun i j => a i * ρ ^ (N - i) * (a i * a j * (1 - ρ ^ (j - i))) + a j * ρ ^ (N - j) * (a i * a j * (1 - ρ ^ (j - i)))) :=
+    have R5 : (∑ i ∈ range N, a i * ρ ^ (N - i)) * fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) = fs3 N (fun i j k => a i * ρ ^ (N - i) * (a j * a k * (1 - ρ ^ (k - j))) + a j * ρ ^ (N - j) * (a i * a k * (1 - ρ ^ (k - i))) + a k * ρ ^ (N - k) * (a i * a j * (1 - ρ ^ (j - i)))) + fs2 N (fun i j => a i * ρ ^ (N - i) * (a i * a j * (1 - ρ ^ (j - i))) + a j * ρ ^ (N - j) * (a i * a j * (1 - ρ ^ (j - i)))) :=
       qs12 (fun m => a m * ρ ^ (N - m)) (fun p q => a p * a q * (1 - ρ ^ (q - p))) N
     have Xt : 2 * fs3 N (fun i j k => a i * a j * a k * ρ ^ (N - j)) + fs3 N (fun i j k => a i * a j * a k * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j)) * ρ ^ (N - k)) = fs3 N (fun i j k => a i * ρ ^ (N - i) * (a j * a k * (1 - ρ ^ (k - j))) + a j * ρ ^ (N - j) * (a i * a k * (1 - ρ ^ (k - i))) + a k * ρ ^ (N - k) * (a i * a j * (1 - ρ ^ (j - i)))) + 2 * fs3 N (fun i j k => a i * a j * a k * ρ ^ ((N - i) + (k - j))) := by
       have e : fs3 N (fun i j k => a i * a j * a k * ρ ^ ((N - i) + (k - j))) = 1 * fs3 N (fun i j k => a i * a j * a k * ρ ^ (N - j)) + (1 / 2) * fs3 N (fun i j k => a i * a j * a k * (1 - ρ ^ (j - i)) * (1 - ρ ^ (k - j)) * ρ ^ (N - k)) + (-1 / 2) * fs3 N (fun i j k => a i * ρ ^ (N - i) * (a j * a k * (1 - ρ ^ (k - j))) + a j * ρ ^ (N - j) * (a i * a k * (1 - ρ ^ (k - i))) + a k * ρ ^ (N - k) * (a i * a j * (1 - ρ ^ (j - i)))) := by
@@ -864,16 +865,16 @@ theorem conv4 (f : ℕ → ℕ → ℕ → ℕ → ℝ) (N : ℕ)
     (hf : ∀ i j k l, (N ≤ i ∨ N ≤ j ∨ N ≤ k ∨ N ≤ l) → f i j k l = 0) :
     sum4 f = fs4 N f := by
   unfold sum4 fs4
-  rw [tsum_eq_sum (s := Finset.range N)]
-  · apply Finset.sum_congr rfl
+  rw [tsum_eq_sum (s := range N)]
+  · apply sum_congr rfl
     intro i _
-    rw [tsum_eq_sum (s := Finset.range N)]
-    · apply Finset.sum_congr rfl
+    rw [tsum_eq_sum (s := range N)]
+    · apply sum_congr rfl
       intro j _
-      rw [tsum_eq_sum (s := Finset.range N)]
-      · apply Finset.sum_congr rfl
+      rw [tsum_eq_sum (s := range N)]
+      · apply sum_congr rfl
         intro k _
-        rw [tsum_eq_sum (s := Finset.range N)]
+        rw [tsum_eq_sum (s := range N)]
         intro l hl
         have hl' : N ≤ l := by simpa using hl
         by_cases h : i < j ∧ j < k ∧ k < l
@@ -911,8 +912,8 @@ theorem conv4 (f : ℕ → ℕ → ℕ → ℕ → ℝ) (N : ℕ)
 theorem G4_part (a : ℕ → ℝ) (ρ : ℝ) (hfin : ∃ N : ℕ, ∀ i : ℕ, N ≤ i → a i = 0) :
     bracket4 a ρ = simple4 a ρ := by
   obtain ⟨N, hN⟩ := hfin
-  have e1 : ∑' i, a i = ∑ i ∈ Finset.range N, a i := conv_single a N hN
-  have e4 : ∑' i, a i ^ 4 = ∑ i ∈ Finset.range N, a i ^ 4 :=
+  have e1 : ∑' i, a i = ∑ i ∈ range N, a i := conv_single a N hN
+  have e4 : ∑' i, a i ^ 4 = ∑ i ∈ range N, a i ^ 4 :=
     conv_single (fun i => a i ^ 4) N (fun i hi => by simp [hN i hi])
   have c1 : sum2 (fun i j => a i * a j * (1 - ρ ^ (j - i))) = fs2 N (fun i j => a i * a j * (1 - ρ ^ (j - i))) :=
     conv2 _ N (fun i j h => by rcases h with h | h <;> simp [hN _ h])

@@ -21,6 +21,7 @@ case "$*" in
   "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
   "api repos/example/test/commits?"*) echo "1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ;;
   "api repos/example/test/commits/"*"/pulls?per_page=100") echo '[]' ;;
+  "api repos/example/test/contents/proofs/mo-9.lean?ref="*) printf 'proof\\n' | git hash-object --stdin; echo base64; printf 'proof\\n' | base64 ;;
   "api -X PUT repos/example/test/pulls/7/merge"*) echo '{"sha": "0000000000000000000000000000000000000001"}' ;;
   *"/comments -f body="*) [ -z "$GH_COMMENT_FAIL" ] || exit 1 ;;
   *"/labels -f labels[]="*|"api -X PATCH repos/example/test/pulls/7 -f state=closed") ;;
@@ -79,6 +80,9 @@ class SiteReceiptYieldTest(unittest.TestCase):
         self.git("config", "user.name", "t")
         (self.source / "statements").mkdir()
         (self.source / "statements/mo-9.lean").write_text("statement\n")
+        for d in ("reductions", "data"):   # main always has these: lint checks them out from main
+            (self.source / d).mkdir()
+            (self.source / d / ".keep").write_text("")
         self.git("add", ".")
         self.git("commit", "-qm", "main")
         for name, text in (("gh", GH), ("curl", CURL), ("flock", "#!/bin/sh\nexit 0\n")):
@@ -89,7 +93,8 @@ class SiteReceiptYieldTest(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.source), *args], text=True).strip()
 
-    def run_verdict(self, answers=(), live=(LIVE,), switch="on", author="alice", extra_env=None, fresh=True, title=None):
+    def run_verdict(self, answers=(), live=(LIVE,), switch="on", author="alice", extra_env=None, fresh=True, title=None,
+                    reserve=None):
         if fresh:
             main = self.git("rev-parse", "main")
             self.git("checkout", "-q", "-B", "pr")
@@ -103,7 +108,7 @@ class SiteReceiptYieldTest(unittest.TestCase):
             self.git("checkout", "-q", "main")
             shutil.rmtree(self.slot / "base", ignore_errors=True)
             subprocess.run(["git", "clone", "-q", self.source.as_uri(), "base"], cwd=self.slot, check=True)
-            (self.slot / "base/data").mkdir()
+            (self.slot / "base/data").mkdir(exist_ok=True)
             (self.slot / "base/data/catalog.json").write_text('{"problems": []}')
             (self.slot / "base/tools").mkdir()
             (self.slot / "base/tools/lint.py").write_text(
@@ -121,6 +126,11 @@ class SiteReceiptYieldTest(unittest.TestCase):
             control.unlink(missing_ok=True)
         else:
             control.write_text(switch + "\n")
+        rs = self.slot / "base/.github/path-reserve"      # the final reservation's switch (tools/path_reserve.sh)
+        if reserve is None:
+            rs.unlink(missing_ok=True)
+        else:
+            rs.write_text(reserve + "\n")
         for name in ("reason.txt", "decision.txt", "order_hold.flag"):
             (self.slot / name).unlink(missing_ok=True)
         (self.root / "answers").write_text("".join(a + "\n" for a in answers))
@@ -254,6 +264,49 @@ class SiteReceiptYieldTest(unittest.TestCase):
         self.assert_held(comment=True)
         self.run_verdict(answers=[NONE], fresh=False)
         self.assert_merged()
+
+    # a receipt credited at the checking server's acceptance holds the path whoever sent it and whenever: here a later
+    # receipt of the pull request's own author, which would not hold it otherwise
+    def test_accepted_receipt_holds(self):
+        body = json.dumps({"enabled": True, "live": True, "earliest": {self.path: {
+            "seq": 61, "handle": "alice", "receivedAt": "2026-12-01T21:00:00Z", "accepted": True}}})
+        self.run_verdict(answers=["200 " + body])
+        self.assert_held(comment=True)
+        self.assertIn("held: site receipt 61 (2026-12-01T21:00:00Z) was credited at acceptance", self.out)
+        self.assertIn("credited", self.calls)
+        self.run_verdict(answers=[NONE], fresh=False)    # its bytes on main: the usual checks take over
+        self.assert_merged()
+
+    # The cross-lane race (the final reservation of the path): the receipts read "none", then the site credits a
+    # receipt at acceptance before the merge; the reservation right before the merge is refused: held, not merged,
+    # not rejected; asked again, a reservation granted merges. Switch off: the site is never asked.
+    def test_final_reservation(self):
+        ans, log = self.root / "reserve.json", self.root / "reserve.log"
+        env = {"OMA_PATH_RESERVE_ANSWER": str(ans), "OMA_PATH_RESERVE_LOG": str(log)}
+        until = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 2700))
+        ans.write_text(json.dumps({"ok": True, "required": True, "reserved": True, "until": until,
+                                   "results": {self.path: {"ok": False, "by": "receipt 60"}}}))
+        self.run_verdict(answers=[NONE], reserve="on", extra_env=env)
+        self.assert_held()
+        self.assertIn(f"held: site receipt 60 was credited at acceptance for {self.path}", self.out)
+        self.assertEqual([json.loads(l) for l in log.read_text().splitlines()],
+                         [{"holder": "merger:7", "items": [{"path": self.path}], "ttl": 2700}])
+        ans.unlink()                                       # no answer: held too, asked again soon
+        self.run_verdict(answers=[NONE], reserve="on", extra_env=env, fresh=False)
+        self.assertTrue((self.slot / "order_hold.flag").exists(), self.out)
+        self.assertNotIn("/merge", self.calls)
+        self.assertRegex(self.out, r"(?m)^held: site receipt check busy for ")
+        ans.write_text(json.dumps({"ok": True, "required": True, "reserved": True, "until": until,
+                                   "results": {self.path: {"ok": True}}}))
+        self.run_verdict(answers=[NONE], reserve="on", extra_env=env, fresh=False)
+        self.assert_merged()
+        log.unlink()
+        self.run_verdict(answers=[NONE], reserve="off", extra_env=env)
+        self.assert_merged()
+        self.assertFalse(log.exists())
+        self.run_verdict(answers=[NONE], extra_env=env)
+        self.assert_merged()
+        self.assertFalse(log.exists())
 
     def test_switch_turned_off_releases(self):
         self.run_verdict(answers=[receipt(self.path)])
@@ -711,12 +764,12 @@ class BatchTest(unittest.TestCase):
 
 class ParseTest(unittest.TestCase):
     """site_receipt_parse alone: the one place that knows the answer's format."""
-    def parse(self, body, created=CREATED, path="proofs/a.lean"):
+    def parse(self, body, created=CREATED, path="proofs/a.lean", author=""):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             f.write(body)
         self.addCleanup(os.unlink, f.name)
-        r = subprocess.run(["bash", "-c", 'source "$1"; site_receipt_parse "$2" "$3" "$4"', "_",
-                            REPO / "tools/site_receipt.sh", f.name, path, created], text=True, capture_output=True)
+        r = subprocess.run(["bash", "-c", 'source "$1"; site_receipt_parse "$2" "$3" "$4" "$5"', "_",
+                            REPO / "tools/site_receipt.sh", f.name, path, created, author], text=True, capture_output=True)
         return r.returncode, r.stdout.strip()
 
     def r(self, at, seq=5):
@@ -734,6 +787,30 @@ class ParseTest(unittest.TestCase):
                     '{"enabled": true, "earliest": {"proofs/a.lean": 5}}'):
             self.assertEqual(self.parse(bad)[0], 3, bad)
         self.assertEqual(self.parse(self.r("2026-12-01T19:00:00Z"), created="2026-12-01")[0], 3)
+
+    def test_accepted(self):
+        # a receipt credited at acceptance holds the path whoever sent it and whenever: the author's own, a later one,
+        # or the "other" behind the author's own
+        def acc(at, seq=7, handle="b", other=None):
+            e = {"seq": seq, "handle": handle, "receivedAt": at, "accepted": True}
+            if other is not None:
+                e["other"] = other
+            return json.dumps({"enabled": True, "earliest": {"proofs/a.lean": e}})
+        late = "2026-12-01T21:00:00Z"
+        self.assertEqual(self.parse(acc(late)), (0, f"accepted 7 {late}"))
+        self.assertEqual(self.parse(acc(late, handle="me"), author="me"), (0, f"accepted 7 {late}"))
+        own = json.dumps({"enabled": True, "earliest": {"proofs/a.lean": {
+            "seq": 3, "handle": "me", "receivedAt": "2026-12-01T19:00:00Z",
+            "other": {"seq": 9, "handle": "c", "receivedAt": late, "accepted": True}}}})
+        self.assertEqual(self.parse(own, author="me"), (0, f"accepted 9 {late}"))
+        # "accepted": false, or absent, changes nothing
+        plain = json.loads(self.r("2026-12-01T19:59:59Z"))
+        plain["earliest"]["proofs/a.lean"]["accepted"] = False
+        self.assertEqual(self.parse(json.dumps(plain)), (0, "earlier 5 2026-12-01T19:59:59Z"))
+        for bad in (acc(late, seq=0), acc(late, seq=True), acc("2026-12-01 21:00"),
+                    json.dumps({"enabled": True, "earliest": {"proofs/a.lean": {
+                        "seq": 3, "handle": "b", "receivedAt": late, "other": 5}}})):
+            self.assertEqual(self.parse(bad)[0], 3, bad)
 
 
 class SwitchTest(unittest.TestCase):

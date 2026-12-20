@@ -1,395 +1,364 @@
 import OMAStatements.S_mo_483588
+import Mathlib
 
-namespace OMA.MO483588
+-- Disproof.  Vertices: FreeGroup (Fin 2) x Fin 11.  Each site g carries five reference vertices
+-- (a K5, glued to the K5 of the neighbouring sites so that all sites agree on which colour is
+-- which), four ports (one per direction) and two auxiliaries.  In a proper 5-colouring a port is
+-- coloured like reference 0 (selected) or like its own reference; at most one port per site is
+-- selected, and every tree edge has a selected port at one of its ends.  Pointing towards the
+-- identity gives such a colouring, but an invariant measure would give 2 <= 1 by mass transport.
 
-abbrev G := FreeGroup Bool
-abbrev V := G × Fin 4
+namespace OMA.D483588
 
-def ga : G := FreeGroup.of false
-def gb : G := FreeGroup.of true
+abbrev G := FreeGroup (Fin 2)
+abbrev V := G × Fin 11
 
-def patA (i j : Fin 4) : Prop :=
-  (i = 0 ∧ j = 1) ∨ (i = 3 ∧ j = 3) ∨ (i = 3 ∧ j = 1) ∨ (i = 0 ∧ j = 3)
-def patB (i j : Fin 4) : Prop :=
-  (i = 2 ∧ j = 2) ∨ (i = 3 ∧ j = 3) ∨ (i = 3 ∧ j = 2) ∨ (i = 2 ∧ j = 3)
+-- same-site table: refs 0..4, ports 5..8, auxiliaries 9, 10
+def T0 (i j : Fin 11) : Bool :=
+  (i.val < 5 && j.val < 5 && i.val != j.val)
+  || (5 ≤ i.val && i.val < 9 && j.val < 5 && j.val != 0 && j.val + 4 != i.val)
+  || (5 ≤ i.val && i.val < 9 && 5 ≤ j.val && j.val < 9 && i.val != j.val)
+  || (i.val == 9 && (j.val == 0 || j.val == 3 || j.val == 4 || j.val == 5))
+  || (i.val == 10 && (j.val == 0 || j.val == 1 || j.val == 2 || j.val == 7))
 
-instance (i j : Fin 4) : Decidable (patA i j) := by unfold patA; infer_instance
-instance (i j : Fin 4) : Decidable (patB i j) := by unfold patB; infer_instance
+-- table for edges from site g to site g * of t
+def T1 (t : Fin 2) (i j : Fin 11) : Bool :=
+  (i.val < 5 && j.val < 5 && i.val != j.val) || (i.val == 9 + t.val && j.val == 6 + 2 * t.val)
 
 def R (u v : V) : Prop :=
-  (v.1 = u.1 ∧ u.2 < v.2 ∧ v.2 < 3) ∨
-  (v.1 = ga * u.1 ∧ patA u.2 v.2) ∨
-  (v.1 = gb * u.1 ∧ patB u.2 v.2)
+  (v.1 = u.1 ∧ T0 u.2 v.2 = true) ∨ ∃ t : Fin 2, v.1 = u.1 * FreeGroup.of t ∧ T1 t u.2 v.2 = true
 
-lemma ga_ne : ga ≠ 1 := FreeGroup.of_ne_one _
-lemma gb_ne : gb ≠ 1 := FreeGroup.of_ne_one _
+def Gr : SimpleGraph V := SimpleGraph.fromRel R
 
-lemma R_irrefl (u : V) : ¬ R u u := by
-  rintro (⟨-, h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩)
-  · exact lt_irrefl _ h
-  · exact ga_ne (by simpa using h.symm)
-  · exact gb_ne (by simpa using h.symm)
+def ref (j : Fin 5) : Fin 11 := ⟨j.val, by omega⟩
+def port (s : Fin 4) : Fin 11 := ⟨s.val + 5, by omega⟩
+def aux (t : Fin 2) : Fin 11 := ⟨t.val + 9, by omega⟩
+def pf (t : Fin 2) : Fin 4 := ⟨2 * t.val, by omega⟩
+def pb (t : Fin 2) : Fin 4 := ⟨2 * t.val + 1, by omega⟩
 
-def Γ : SimpleGraph V where
-  Adj u v := R u v ∨ R v u
-  symm := ⟨fun _ _ h => Or.symm h⟩
-  loopless := ⟨fun u h => by rcases h with h | h <;> exact R_irrefl u h⟩
+lemma adj0 (g : G) (i j : Fin 11) (h : T0 i j = true) : Gr.Adj (g, i) (g, j) := by
+  rw [Gr, SimpleGraph.fromRel_adj]
+  refine ⟨?_, Or.inl (Or.inl ⟨rfl, h⟩)⟩
+  intro e
+  have hij : i = j := (Prod.mk.inj e).2
+  subst hij
+  have hir : ∀ i : Fin 11, T0 i i = false := by decide
+  rw [hir i] at h
+  exact Bool.false_ne_true h
 
-/-! ### words -/
+lemma adj1 (g : G) (t : Fin 2) (i j : Fin 11) (h : T1 t i j = true) :
+    Gr.Adj (g, i) (g * FreeGroup.of t, j) := by
+  rw [Gr, SimpleGraph.fromRel_adj]
+  refine ⟨?_, Or.inl (Or.inr ⟨t, rfl, h⟩)⟩
+  intro e
+  have hg : g = g * FreeGroup.of t := (Prod.mk.inj e).1
+  exact FreeGroup.of_ne_one t (by simp at hg)
 
-lemma toWord_mk_mul (x : Bool × Bool) (g : G) :
-    (FreeGroup.mk [x] * g).toWord =
-      if g.toWord.head? = some (x.1, !x.2) then g.toWord.tail else x :: g.toWord := by
-  rw [FreeGroup.toWord_mul, FreeGroup.toWord_mk]
-  have h1 : FreeGroup.reduce [x] = [x] := rfl
-  rw [h1, List.singleton_append, FreeGroup.reduce.cons, FreeGroup.reduce_toWord]
-  have hr : FreeGroup.IsReduced g.toWord := FreeGroup.isReduced_toWord
-  rcases hw : g.toWord with _ | ⟨hd, tl⟩
-  · simp
-  · obtain ⟨x1, x2⟩ := x
-    obtain ⟨h1, h2⟩ := hd
-    simp only [List.head?_cons, Option.some.injEq, Prod.mk.injEq, List.tail_cons]
-    by_cases h : x1 = h1 ∧ x2 = !h2
-    · obtain ⟨rfl, rfl⟩ := h
-      simp
-    · rw [if_neg h, if_neg]
-      rintro ⟨rfl, rfl⟩
-      exact h ⟨rfl, by simp⟩
+lemma R_shift (g : G) (u v : V) : R (g * u.1, u.2) (g * v.1, v.2) ↔ R u v := by
+  simp only [R, mul_assoc, mul_right_inj]
 
-
-lemma head_tail_ne (g : G) (a : Bool × Bool) (w : List (Bool × Bool)) (h : g.toWord = a :: w) :
-    w.head? ≠ some (a.1, !a.2) := by
-  have hr : FreeGroup.IsReduced g.toWord := FreeGroup.isReduced_toWord
-  rw [h] at hr
-  rcases w with _ | ⟨b, w⟩
-  · simp
-  · rw [FreeGroup.isReduced_cons_cons] at hr
-    simp only [List.head?_cons, Option.some.injEq, ne_eq]
-    rintro rfl
-    have := hr.1 rfl
-    cases a with | mk a1 a2 => cases a2 <;> simp_all
-
-/-! ### colouring -/
-
-def sig : Option (Bool × Bool) → Fin 3
-  | none => 2
-  | some (false, true) => 1
-  | some (false, false) => 0
-  | some (true, _) => 2
-
-def dl : Bool × Bool → Fin 3 → Fin 3
-  | (false, true) => ![0, 1, 0]
-  | (false, false) => ![2, 0, 0]
-  | (true, true) => ![2, 1, 1]
-  | (true, false) => ![2, 1, 2]
-
-def off : List (Bool × Bool) → Fin 3
-  | [] => 0
-  | y :: w => off w + dl y (sig w.head?)
-
-def pv : Fin 4 → Fin 3 := ![0, 1, 2, 0]
-
-def colorAt (o : Fin 3) (hd : Option (Bool × Bool)) (i : Fin 4) : Fin 3 :=
-  if i = 3 then sig hd + o else pv i + o
-
-def col (v : V) : Fin 3 := colorAt (off v.1.toWord) v.1.toWord.head? v.2
-
-lemma kT : ∀ (o : Fin 3) (hd : Option (Bool × Bool)) (i j : Fin 4), i < j → j < 3 →
-    colorAt o hd i ≠ colorAt o hd j := by decide
-
-lemma kA1 : ∀ (o : Fin 3) (hd : Option (Bool × Bool)), hd ≠ some (false, false) →
-    ∀ i j, patA i j →
-    colorAt o hd i ≠ colorAt (o + dl (false, true) (sig hd)) (some (false, true)) j := by decide
-
-lemma kA2 : ∀ (o : Fin 3) (hd : Option (Bool × Bool)), hd ≠ some (false, true) →
-    ∀ i j, patA i j →
-    colorAt (o + dl (false, false) (sig hd)) (some (false, false)) i ≠ colorAt o hd j := by decide
-
-lemma kB1 : ∀ (o : Fin 3) (hd : Option (Bool × Bool)), hd ≠ some (true, false) →
-    ∀ i j, patB i j →
-    colorAt o hd i ≠ colorAt (o + dl (true, true) (sig hd)) (some (true, true)) j := by decide
-
-lemma kB2 : ∀ (o : Fin 3) (hd : Option (Bool × Bool)), hd ≠ some (true, true) →
-    ∀ i j, patB i j →
-    colorAt (o + dl (true, false) (sig hd)) (some (true, false)) i ≠ colorAt o hd j := by decide
-
-lemma edge_case (x : Bool × Bool) (u v : V) (hv : v.1 = FreeGroup.mk [x] * u.1)
-    (P : Fin 4 → Fin 4 → Prop) (hP : P u.2 v.2)
-    (k1 : ∀ (o : Fin 3) (hd : Option (Bool × Bool)), hd ≠ some (x.1, !x.2) →
-      ∀ i j, P i j → colorAt o hd i ≠ colorAt (o + dl x (sig hd)) (some x) j)
-    (k2 : ∀ (o : Fin 3) (hd : Option (Bool × Bool)), hd ≠ some x →
-      ∀ i j, P i j → colorAt (o + dl (x.1, !x.2) (sig hd)) (some (x.1, !x.2)) i ≠ colorAt o hd j) :
-    col u ≠ col v := by
-  unfold col
-  have hw := toWord_mk_mul x u.1
-  rw [← hv] at hw
-  rcases hu : u.1.toWord with _ | ⟨a, w⟩
-  · rw [hu] at hw
-    simp only [List.head?_nil, reduceCtorEq, if_false] at hw
-    rw [hw]
-    exact k1 _ _ (by simp) _ _ hP
-  · rw [hu] at hw
-    by_cases ha : a = (x.1, !x.2)
-    · subst ha
-      simp only [List.head?_cons, if_true, List.tail_cons] at hw
-      rw [hw]
-      have hne := head_tail_ne u.1 _ w hu
-      simp only [Bool.not_not] at hne
-      exact k2 _ _ hne _ _ hP
-    · simp only [List.head?_cons, Option.some.injEq, ha, if_false] at hw
-      rw [hw]
-      exact k1 _ _ (by simpa using ha) _ _ hP
-
-lemma ga_eq : ga = FreeGroup.mk [(false, true)] := rfl
-lemma gb_eq : gb = FreeGroup.mk [(true, true)] := rfl
-
-lemma col_ne_of_R (u v : V) (h : R u v) : col u ≠ col v := by
-  rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · unfold col; rw [h1]; exact kT _ _ _ _ h2 h3
-  · exact edge_case (false, true) u v h1 patA h2 kA1 kA2
-  · exact edge_case (true, true) u v h1 patB h2 kB1 kB2
-
-def coloring : Γ.Coloring (Fin 3) :=
-  SimpleGraph.Coloring.mk col (fun {u v} h => by
-    rcases h with h | h
-    · exact col_ne_of_R u v h
-    · exact (col_ne_of_R v u h).symm)
-
-lemma chi : Γ.chromaticNumber = ((3 : ℕ) : ℕ∞) := by
-  apply le_antisymm
-  · exact SimpleGraph.chromaticNumber_le_iff_colorable.2 ⟨coloring⟩
-  · have hc : Γ.IsClique (({((1 : G), (0 : Fin 4)), (1, 1), (1, 2)} : Finset V) : Set V) := by
-      intro x hx y hy hxy
-      simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-        Set.mem_singleton_iff] at hx hy
-      rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
-        first
-        | exact absurd rfl hxy
-        | (left; left; refine ⟨rfl, by decide, by decide⟩)
-        | (right; left; refine ⟨rfl, by decide, by decide⟩)
-    have := hc.card_le_chromaticNumber
-    simpa using this
-
-def aut (k : G) : Γ ≃g Γ where
-  toEquiv := Equiv.prodCongr (Equiv.mulRight k) (Equiv.refl _)
+def shift (g : G) : Gr ≃g Gr where
+  toEquiv := Equiv.prodCongr (Equiv.mulLeft g) (Equiv.refl _)
   map_rel_iff' := by
     intro u v
-    simp only [Γ, R, Equiv.prodCongr_apply, Equiv.coe_mulRight, Equiv.coe_refl, Prod.map_fst,
-      Prod.map_snd, id_eq, ← mul_assoc, mul_left_inj]
+    obtain ⟨u1, u2⟩ := u
+    obtain ⟨v1, v2⟩ := v
+    simp only [Gr, SimpleGraph.fromRel_adj, Equiv.prodCongr_apply, Prod.map_apply,
+      Equiv.coe_mulLeft, Equiv.refl_apply]
+    rw [R_shift g (u1, u2) (v1, v2), R_shift g (v1, v2) (u1, u2)]
+    simp
 
-lemma aut_apply (k : G) (v : V) : aut k v = (v.1 * k, v.2) := rfl
+lemma shift_apply (g : G) (v : V) : shift g v = (g * v.1, v.2) := rfl
 
-lemma adjR {u v : V} (h : R u v) : Γ.Adj u v := Or.inl h
+-- the colouring
 
-lemma adjT (g : G) (i j : Fin 4) (h1 : i < j) (h2 : j < 3) : Γ.Adj (g, i) (g, j) :=
-  adjR (Or.inl ⟨rfl, h1, h2⟩)
-lemma adjA (g : G) (i j : Fin 4) (h : patA i j) : Γ.Adj (g, i) (ga * g, j) :=
-  adjR (Or.inr (Or.inl ⟨rfl, h⟩))
-lemma adjB (g : G) (i j : Fin 4) (h : patB i j) : Γ.Adj (g, i) (gb * g, j) :=
-  adjR (Or.inr (Or.inr ⟨rfl, h⟩))
+def code (t : Fin 2) (b : Bool) : Fin 4 := ⟨2 * t.val + (if b then 1 else 0), by split <;> omega⟩
 
-lemma reach_of (k : G) : ∀ h : G, Γ.Reachable (h, 0) (k * h, 0) := by
-  induction k using FreeGroup.induction_on with
+def xdir (g : G) : Fin 4 :=
+  match (FreeGroup.toWord g).getLast? with
+  | none => 0
+  | some (t, b) => code t b
+
+lemma xdir_spec (g : G) (t : Fin 2) :
+    xdir g = pf t ∨ xdir (g * FreeGroup.of t) = pb t := by
+  by_cases h : (FreeGroup.toWord g).getLast? = some (t, false)
+  · left
+    simp [xdir, h, code, pf]
+  · right
+    have hred : FreeGroup.IsReduced (FreeGroup.toWord g ++ [(t, true)]) := by
+      rw [FreeGroup.IsReduced, List.isChain_append]
+      refine ⟨FreeGroup.isReduced_toWord, List.isChain_singleton _, ?_⟩
+      intro x hx y hy
+      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      subst hy
+      intro h1
+      by_contra h2
+      apply h
+      rw [Option.mem_def] at hx
+      rw [hx]
+      obtain ⟨x1, x2⟩ := x
+      simp only at h1 h2
+      subst h1
+      simp only [Bool.not_eq_true] at h2
+      rw [h2]
+    have hw : FreeGroup.toWord (g * FreeGroup.of t) = FreeGroup.toWord g ++ [(t, true)] := by
+      rw [FreeGroup.toWord_mul, FreeGroup.toWord_of, hred.reduce_eq]
+    simp [xdir, hw, code, pb]
+
+def colT (s : Fin 4) (k : Fin 11) : Fin 5 :=
+  if h : k.val < 5 then ⟨k.val, h⟩
+  else if h2 : k.val < 9 then (if s.val + 5 = k.val then 0 else ⟨k.val - 4, by omega⟩)
+  else if k.val = 9 then (if s.val = 0 then 1 else 2)
+  else (if s.val = 2 then 3 else 4)
+
+def col (v : V) : Fin 5 := colT (xdir v.1) v.2
+
+lemma colT0 : ∀ (s : Fin 4) (i j : Fin 11), T0 i j = true → colT s i ≠ colT s j := by decide
+
+lemma colT1 : ∀ (t : Fin 2) (s s' : Fin 4), (s = pf t ∨ s' = pb t) →
+    ∀ (i j : Fin 11), T1 t i j = true → colT s i ≠ colT s' j := by decide
+
+lemma col_R (u v : V) (h : R u v) : col u ≠ col v := by
+  obtain ⟨u1, u2⟩ := u
+  obtain ⟨v1, v2⟩ := v
+  rcases h with ⟨h1, h2⟩ | ⟨t, h1, h2⟩
+  · simp only at h1 h2
+    subst h1
+    exact colT0 _ _ _ h2
+  · simp only at h1 h2
+    subst h1
+    exact colT1 t _ _ (xdir_spec u1 t) _ _ h2
+
+lemma colorable5 : Gr.Colorable 5 := by
+  refine ⟨SimpleGraph.Coloring.mk col ?_⟩
+  intro u v huv
+  rw [Gr, SimpleGraph.fromRel_adj] at huv
+  rcases huv.2 with h | h
+  · exact col_R u v h
+  · exact (col_R v u h).symm
+
+lemma ref_T0 : ∀ i j : Fin 5, i ≠ j → T0 (ref i) (ref j) = true := by decide
+
+lemma refs_inj {α : Type} (c : V → α) (hc : ∀ u v, Gr.Adj u v → c u ≠ c v) (g : G) :
+    Function.Injective (fun j : Fin 5 => c (g, ref j)) := by
+  intro i j hij
+  by_contra hne
+  exact hc _ _ (adj0 g (ref i) (ref j) (ref_T0 i j hne)) hij
+
+lemma not_colorable4 : ¬ Gr.Colorable 4 := by
+  rintro ⟨C⟩
+  have hinj := refs_inj (fun v => C v) (fun u v h => C.valid h) 1
+  have := Fintype.card_le_of_injective _ hinj
+  simp at this
+
+lemma chrom : Gr.chromaticNumber = ((5 : ℕ) : ℕ∞) := by
+  have h := (SimpleGraph.chromaticNumber_eq_iff_colorable_not_colorable (G := Gr) (n := 4)).mpr
+    ⟨colorable5, not_colorable4⟩
+  rw [h]
+  norm_cast
+
+-- connectedness, degree, cocompactness
+
+lemma T1_01 : ∀ t : Fin 2, T1 t 0 1 = true := by decide
+
+lemma reach_gen (g : G) (t : Fin 2) : Gr.Reachable (g, 0) (g * FreeGroup.of t, 0) :=
+  ((adj1 g t 0 1 (T1_01 t)).reachable).trans (adj0 _ 1 0 (by decide)).reachable
+
+lemma reach_site (g : G) : ∀ h : G, Gr.Reachable (h, 0) (h * g, 0) := by
+  induction g using FreeGroup.induction_on with
   | C1 => intro h; simp
-  | of x =>
+  | of t => intro h; exact reach_gen h t
+  | inv_of t _ =>
     intro h
-    cases x
-    · exact (adjA h 0 1 (by decide)).reachable.trans
-        (adjT (ga * h) 0 1 (by decide) (by decide)).symm.reachable
-    · exact ((adjT h 0 2 (by decide) (by decide)).reachable.trans
-        (adjB h 2 2 (by decide)).reachable).trans
-        (adjT (gb * h) 0 2 (by decide) (by decide)).symm.reachable
-  | inv_of x ih =>
+    have := reach_gen (h * (FreeGroup.of t)⁻¹) t
+    simpa using this.symm
+  | mul x y hx hy =>
     intro h
-    have := ih ((FreeGroup.of x)⁻¹ * h)
-    rw [mul_inv_cancel_left] at this
-    exact this.symm
-  | mul x y ihx ihy =>
-    intro h
-    have := (ihy h).trans (ihx (y * h))
-    rwa [mul_assoc]
+    rw [← mul_assoc]
+    exact (hx h).trans (hy (h * x))
 
-lemma reach0 (v : V) : Γ.Reachable (1, 0) v := by
-  obtain ⟨g, i⟩ := v
-  have h0 : Γ.Reachable (1, 0) (g, 0) := by simpa using reach_of g 1
-  refine h0.trans ?_
-  have hga : Γ.Reachable (g, 0) (ga * g, 0) := reach_of ga g
-  fin_cases i
+lemma reach_tab : ∀ k : Fin 11, k = 0 ∨ T0 0 k = true ∨ T0 k 0 = true ∨
+    ∃ j : Fin 11, T0 0 j = true ∧ T0 k j = true := by decide
+
+lemma reach_zero (v : V) : Gr.Reachable (v.1, 0) v := by
+  obtain ⟨g, k⟩ := v
+  rcases reach_tab k with rfl | h | h | ⟨j, h1, h2⟩
   · exact SimpleGraph.Reachable.refl _
-  · exact (adjT g 0 1 (by decide) (by decide)).reachable
-  · exact (adjT g 0 2 (by decide) (by decide)).reachable
-  · exact (hga.trans (adjT (ga * g) 0 1 (by decide) (by decide)).reachable).trans
-      (adjA g 3 1 (by decide)).symm.reachable
+  · exact (adj0 g 0 k h).reachable
+  · exact (adj0 g k 0 h).symm.reachable
+  · exact (adj0 g 0 j h1).reachable.trans (adj0 g k j h2).symm.reachable
 
-lemma conn : Γ.Connected := by
-  refine ⟨fun u v => (reach0 u).symm.trans (reach0 v)⟩
+lemma connected : Gr.Connected := by
+  refine { preconnected := ?_, nonempty := ⟨(1, 0)⟩ }
+  intro u v
+  have h := reach_site (u.1⁻¹ * v.1) u.1
+  rw [mul_inv_cancel_left] at h
+  exact (reach_zero u).symm.trans (h.trans (reach_zero v))
 
-def nbhd (g : G) : Finset V :=
-  ({g, ga * g, ga⁻¹ * g, gb * g, gb⁻¹ * g} : Finset G) ×ˢ Finset.univ
+def dirG : Option (Fin 2 × Bool) → G
+  | none => 1
+  | some (t, true) => FreeGroup.of t
+  | some (t, false) => (FreeGroup.of t)⁻¹
 
-lemma nb_sub (u : V) : Γ.neighborSet u ⊆ (nbhd u.1 : Set V) := by
-  intro v hv
-  simp only [SimpleGraph.mem_neighborSet] at hv
-  simp only [nbhd, Finset.coe_product, Finset.coe_univ, Set.mem_prod, Finset.mem_coe,
-    Finset.mem_insert, Finset.mem_singleton, Set.mem_univ, and_true]
-  rcases hv with (⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩) | (⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩)
-  · exact Or.inl h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-  · exact Or.inl h.symm
-  · right; right; left; rw [h]; group
-  · right; right; right; right; rw [h]; group
+lemma deg_bound (v : V) : (Gr.neighborSet v).encard ≤ ((55 : ℕ) : ℕ∞) := by
+  have hsub : Gr.neighborSet v ⊆
+      Set.range (fun p : Option (Fin 2 × Bool) × Fin 11 => ((v.1 * dirG p.1, p.2) : V)) := by
+    intro w hw
+    rw [SimpleGraph.mem_neighborSet, Gr, SimpleGraph.fromRel_adj] at hw
+    obtain ⟨w1, w2⟩ := w
+    rcases hw.2 with (⟨h1, _⟩ | ⟨t, h1, _⟩) | (⟨h1, _⟩ | ⟨t, h1, _⟩)
+    · exact ⟨(none, w2), by simp only at h1; simp [dirG, h1]⟩
+    · exact ⟨(some (t, true), w2), by simp only at h1; simp [dirG, h1]⟩
+    · exact ⟨(none, w2), by simp only at h1; simp [dirG, h1]⟩
+    · exact ⟨(some (t, false), w2), by simp only at h1; simp [dirG, h1]⟩
+  refine (Set.encard_le_encard hsub).trans ?_
+  rw [← Set.image_univ]
+  refine (Set.encard_image_le _ _).trans ?_
+  rw [Set.encard_univ, ENat.card_eq_coe_fintype_card]
+  simp
 
-lemma bdd : ∃ D : ℕ, ∀ v, (Γ.neighborSet v).encard ≤ D := by
-  refine ⟨20, fun v => ?_⟩
-  refine (Set.encard_le_encard (nb_sub v)).trans ?_
-  rw [Set.encard_coe_eq_coe_finsetCard]
-  have : (nbhd v.1).card ≤ 20 := by
-    unfold nbhd
-    rw [Finset.card_product]
-    have h5 : ({v.1, ga * v.1, ga⁻¹ * v.1, gb * v.1, gb⁻¹ * v.1} : Finset G).card ≤ 5 :=
-      Finset.card_le_five
-    simp only [Finset.card_univ, Fintype.card_fin]
-    omega
-  exact_mod_cast this
+lemma cocompact : ∃ S : Finset V, ∀ v, ∃ φ : Gr ≃g Gr, ∃ s ∈ S, φ s = v := by
+  refine ⟨Finset.univ.image (fun k : Fin 11 => ((1 : G), k)), ?_⟩
+  intro v
+  refine ⟨shift v.1, (1, v.2), Finset.mem_image.mpr ⟨v.2, Finset.mem_univ _, rfl⟩, ?_⟩
+  rw [shift_apply]
+  simp
 
-lemma coc : ∃ S : Finset V, ∀ v, ∃ φ : Γ ≃g Γ, ∃ s ∈ S, φ s = v := by
-  refine ⟨Finset.univ.image (fun i : Fin 4 => ((1 : G), i)), fun v => ⟨aut v.1, (1, v.2),
-    by simp, by simp [aut_apply]⟩⟩
+-- what a proper colouring forces
 
-lemma fin3 : ∀ x y z w : Fin 3, x ≠ y → z ≠ y → w ≠ x → z ≠ w → z = x ∨ w = y := by decide
+lemma list_lemma (c : V → Fin 5) (hc : ∀ u v, Gr.Adj u v → c u ≠ c v) (g : G) (w : V) :
+    ∃ j : Fin 5, c w = c (g, ref j) ∧ ¬ Gr.Adj w (g, ref j) := by
+  obtain ⟨j, hj⟩ := Finite.surjective_of_injective (refs_inj c hc g) (c w)
+  exact ⟨j, hj.symm, fun h => hc _ _ h hj.symm⟩
 
-open MeasureTheory in
-lemma no_measure (μ : @Measure (V → Fin 3) (borel (V → Fin 3)))
-    (h1 : μ Set.univ = 1) (h0 : μ {c | ∃ u v, Γ.Adj u v ∧ c u = c v} = 0)
-    (hinv : ∀ φ : Γ ≃g Γ,
-      @Measure.map _ _ (borel _) (borel _) (fun c => c ∘ φ) μ = μ) : False := by
-  letI : MeasurableSpace (V → Fin 3) := borel _
-  haveI : BorelSpace (V → Fin 3) := ⟨rfl⟩
-  set bad := {c : V → Fin 3 | ∃ u v, Γ.Adj u v ∧ c u = c v} with hbad
-  have meas : ∀ u w : V, MeasurableSet {c : V → Fin 3 | c u = c w} := by
-    intro u w
-    apply IsOpen.measurableSet
-    have : {c : V → Fin 3 | c u = c w} =
-        (fun c : V → Fin 3 => (c u, c w)) ⁻¹' {p | p.1 = p.2} := rfl
-    rw [this]
-    exact (isOpen_discrete _).preimage
-      ((continuous_apply u).prodMk (continuous_apply w))
-  have inv : ∀ (k : G) (u w : V), μ {c : V → Fin 3 | c u = c w} =
-      μ {c : V → Fin 3 | c (aut k u) = c (aut k w)} := by
-    intro k u w
-    have hm : Measurable (fun c : V → Fin 3 => c ∘ (aut k)) :=
-      (continuous_pi fun v => continuous_apply _).measurable
-    conv_lhs => rw [← hinv (aut k)]
-    rw [Measure.map_apply hm (meas u w)]
-    rfl
-  have good : ∀ c, c ∉ bad → ∀ u v, Γ.Adj u v → c u ≠ c v := by
+lemma ref_T1 : ∀ (t : Fin 2) (i j : Fin 5), i ≠ j → T1 t (ref i) (ref j) = true := by decide
+
+lemma ref_cons (c : V → Fin 5) (hc : ∀ u v, Gr.Adj u v → c u ≠ c v) (g : G) (t : Fin 2)
+    (j : Fin 5) : c (g * FreeGroup.of t, ref j) = c (g, ref j) := by
+  obtain ⟨i, hi, hna⟩ := list_lemma c hc g (g * FreeGroup.of t, ref j)
+  by_cases hij : i = j
+  · subst hij; exact hi
+  · exact absurd (adj1 g t (ref i) (ref j) (ref_T1 t i j hij)).symm hna
+
+lemma port_T0 : ∀ s s' : Fin 4, s ≠ s' → T0 (port s) (port s') = true := by decide
+
+lemma ports_excl (c : V → Fin 5) (hc : ∀ u v, Gr.Adj u v → c u ≠ c v) (g : G) (s s' : Fin 4)
+    (hss : s ≠ s') (h : c (g, port s) = c (g, 0)) (h' : c (g, port s') = c (g, 0)) : False :=
+  hc _ _ (adj0 g (port s) (port s') (port_T0 s s' hss)) (h.trans h'.symm)
+
+lemma key0 : ∀ (t : Fin 2) (j : Fin 5), ¬ (j = 0 ∨ j.val = 2 * t.val + 1) →
+    T0 (port (pf t)) (ref j) = true := by decide
+
+lemma key1 : ∀ (t : Fin 2) (j : Fin 5), ¬ (j = 0 ∨ j.val = 2 * t.val + 2) →
+    T0 (port (pb t)) (ref j) = true := by decide
+
+lemma key2 : ∀ (t : Fin 2) (j : Fin 5), ¬ (j.val = 2 * t.val + 1 ∨ j.val = 2 * t.val + 2) →
+    T0 (aux t) (ref j) = true := by decide
+
+lemma keyA : ∀ t : Fin 2, T0 (aux t) (port (pf t)) = true := by decide
+
+lemma keyB : ∀ t : Fin 2, T1 t (aux t) (port (pb t)) = true := by decide
+
+lemma edge_cov (c : V → Fin 5) (hc : ∀ u v, Gr.Adj u v → c u ≠ c v) (g : G) (t : Fin 2) :
+    c (g, port (pf t)) = c (g, 0) ∨
+      c (g * FreeGroup.of t, port (pb t)) = c (g * FreeGroup.of t, 0) := by
+  obtain ⟨j0, h0, n0⟩ := list_lemma c hc g (g, port (pf t))
+  have hj0 : j0 = 0 ∨ j0.val = 2 * t.val + 1 := by
+    by_contra hcon
+    exact n0 (adj0 g _ _ (key0 t j0 hcon))
+  obtain ⟨j1, h1, n1⟩ := list_lemma c hc (g * FreeGroup.of t) (g * FreeGroup.of t, port (pb t))
+  have hj1 : j1 = 0 ∨ j1.val = 2 * t.val + 2 := by
+    by_contra hcon
+    exact n1 (adj0 _ _ _ (key1 t j1 hcon))
+  obtain ⟨j2, h2, n2⟩ := list_lemma c hc g (g, aux t)
+  have hj2 : j2.val = 2 * t.val + 1 ∨ j2.val = 2 * t.val + 2 := by
+    by_contra hcon
+    exact n2 (adj0 g _ _ (key2 t j2 hcon))
+  have a1 : c (g, aux t) ≠ c (g, port (pf t)) := hc _ _ (adj0 g _ _ (keyA t))
+  have a2 : c (g, aux t) ≠ c (g * FreeGroup.of t, port (pb t)) := hc _ _ (adj1 g t _ _ (keyB t))
+  rcases hj0 with rfl | hj0
+  · left; exact h0
+  rcases hj1 with rfl | hj1
+  · right; exact h1
+  exfalso
+  rw [ref_cons c hc g t j1] at h1
+  rcases hj2 with hj2 | hj2
+  · have e : j2 = j0 := Fin.ext (by omega)
+    subst e; exact a1 (h2.trans h0.symm)
+  · have e : j2 = j1 := Fin.ext (by omega)
+    subst e; exact a2 (h2.trans h1.symm)
+
+-- no invariant measure
+
+lemma no_measure (μ : @MeasureTheory.Measure (V → Fin 5) (borel (V → Fin 5)))
+    (h1 : μ Set.univ = 1) (h0 : μ {c | ∃ u v, Gr.Adj u v ∧ c u = c v} = 0)
+    (hinv : ∀ φ : Gr ≃g Gr,
+      @MeasureTheory.Measure.map _ _ (borel _) (borel _) (fun c => c ∘ φ) μ = μ) : False := by
+  let _ : MeasurableSpace (V → Fin 5) := borel _
+  have _ : BorelSpace (V → Fin 5) := ⟨rfl⟩
+  have hprop : ∀ c : V → Fin 5, c ∉ {c : V → Fin 5 | ∃ u v, Gr.Adj u v ∧ c u = c v} →
+      ∀ u v, Gr.Adj u v → c u ≠ c v := by
     intro c hc u v huv he
     exact hc ⟨u, v, huv, he⟩
-  set E0 := {c : V → Fin 3 | c (1, 0) = c (1, 3)}
-  set E1 := {c : V → Fin 3 | c (1, 1) = c (1, 3)}
-  set E2 := {c : V → Fin 3 | c (1, 2) = c (1, 3)}
-  set Fa := {c : V → Fin 3 | c (ga, 1) = c (ga, 3)}
-  set Fb := {c : V → Fin 3 | c (gb, 2) = c (gb, 3)}
-  have hFa : μ Fa = μ E1 := by
-    rw [inv ga (1, 1) (1, 3)]; simp [aut_apply, Fa]
-  have hFb : μ Fb = μ E2 := by
-    rw [inv gb (1, 2) (1, 3)]; simp [aut_apply, Fb]
-  have cA : Set.univ ⊆ bad ∪ (E0 ∪ Fa) := by
-    intro c _
-    by_cases hc : c ∈ bad
-    · exact Or.inl hc
-    · right
-      have g := good c hc
-      have := fin3 (c (1, 0)) (c (ga, 1)) (c (1, 3)) (c (ga, 3))
-        (by simpa using g _ _ (adjA 1 0 1 (by decide)))
-        (by simpa using g _ _ (adjA 1 3 1 (by decide)))
-        (by simpa using (g _ _ (adjA 1 0 3 (by decide))).symm)
-        (by simpa using g _ _ (adjA 1 3 3 (by decide)))
-      rcases this with h | h
-      · exact Or.inl h.symm
-      · exact Or.inr h.symm
-  have cB : Set.univ ⊆ bad ∪ (E2 ∪ Fb) := by
-    intro c _
-    by_cases hc : c ∈ bad
-    · exact Or.inl hc
-    · right
-      have g := good c hc
-      have := fin3 (c (1, 2)) (c (gb, 2)) (c (1, 3)) (c (gb, 3))
-        (by simpa using g _ _ (adjB 1 2 2 (by decide)))
-        (by simpa using g _ _ (adjB 1 3 2 (by decide)))
-        (by simpa using (g _ _ (adjB 1 2 3 (by decide))).symm)
-        (by simpa using g _ _ (adjB 1 3 3 (by decide)))
-      rcases this with h | h
-      · exact Or.inl h.symm
-      · exact Or.inr h.symm
-  have sub1 : E1 ⊆ (E1 \ E0) ∪ bad := by
+  let E : Fin 4 → G → Set (V → Fin 5) := fun s g => {c | c (g, port s) = c (g, 0)}
+  have hEm : ∀ s g, MeasurableSet (E s g) := fun s g =>
+    (isClosed_eq (continuous_apply (g, port s)) (continuous_apply (g, (0 : Fin 11)))).measurableSet
+  have hEinv : ∀ s g, μ (E s g) = μ (E s 1) := by
+    intro s g
+    have hmeas : Measurable (fun c : V → Fin 5 => c ∘ (shift g)) :=
+      (continuous_pi fun v => continuous_apply _).measurable
+    have h := MeasureTheory.Measure.map_apply (μ := μ) hmeas (hEm s 1)
+    rw [hinv] at h
+    rw [h]
+    congr 1
+    ext c
+    simp [E, shift_apply]
+  have hdisj : Set.Pairwise (↑(Finset.univ : Finset (Fin 4)))
+      (Function.onFun (MeasureTheory.AEDisjoint μ) (fun s => E s 1)) := by
+    intro s _ s' _ hss
+    refine MeasureTheory.measure_mono_null ?_ h0
     intro c hc
-    by_cases h : c ∈ E0
-    · right
-      exact ⟨(1, 0), (1, 1), adjT 1 0 1 (by decide) (by decide),
-        (show c (1, 0) = c (1, 3) from h).trans (show c (1, 1) = c (1, 3) from hc).symm⟩
-    · exact Or.inl ⟨hc, h⟩
-  have sub2 : E2 ⊆ (E2 \ (E0 ∪ E1)) ∪ bad := by
-    intro c hc
-    by_cases h : c ∈ E0 ∪ E1
-    · right
-      rcases h with h | h
-      · exact ⟨(1, 0), (1, 2), adjT 1 0 2 (by decide) (by decide),
-          (show c (1, 0) = c (1, 3) from h).trans (show c (1, 2) = c (1, 3) from hc).symm⟩
-      · exact ⟨(1, 1), (1, 2), adjT 1 1 2 (by decide) (by decide),
-          (show c (1, 1) = c (1, 3) from h).trans (show c (1, 2) = c (1, 3) from hc).symm⟩
-    · exact Or.inl ⟨hc, h⟩
-  have m0 : MeasurableSet E0 := meas _ _
-  have m1 : MeasurableSet E1 := meas _ _
-  have m2 : MeasurableSet E2 := meas _ _
-  have u1 : μ (E0 ∪ (E1 \ E0)) = μ E0 + μ (E1 \ E0) :=
-    measure_union Set.disjoint_sdiff_right (m1.diff m0)
-  have u2 : μ ((E0 ∪ (E1 \ E0)) ∪ (E2 \ (E0 ∪ E1))) =
-      μ (E0 ∪ (E1 \ E0)) + μ (E2 \ (E0 ∪ E1)) := by
-    apply measure_union _ (m2.diff (m0.union m1))
-    rw [Set.union_diff_self]
-    exact Set.disjoint_sdiff_right
-  have le1 : μ ((E0 ∪ (E1 \ E0)) ∪ (E2 \ (E0 ∪ E1))) ≤ 1 :=
-    h1 ▸ measure_mono (Set.subset_univ _)
-  have y1 : μ E1 ≤ μ (E1 \ E0) := by
-    calc μ E1 ≤ μ ((E1 \ E0) ∪ bad) := measure_mono sub1
-      _ ≤ μ (E1 \ E0) + μ bad := measure_union_le _ _
-      _ = μ (E1 \ E0) := by rw [h0, add_zero]
-  have y2 : μ E2 ≤ μ (E2 \ (E0 ∪ E1)) := by
-    calc μ E2 ≤ μ ((E2 \ (E0 ∪ E1)) ∪ bad) := measure_mono sub2
-      _ ≤ μ (E2 \ (E0 ∪ E1)) + μ bad := measure_union_le _ _
-      _ = μ (E2 \ (E0 ∪ E1)) := by rw [h0, add_zero]
-  have lA : 1 ≤ μ E0 + μ E1 := by
+    by_contra hcB
+    exact ports_excl c (hprop c hcB) 1 s s' hss hc.1 hc.2
+  have hsum := MeasureTheory.measure_biUnion_finset₀ hdisj
+    (fun s _ => (hEm s 1).nullMeasurableSet)
+  have hle : ∑ s : Fin 4, μ (E s 1) ≤ 1 := by
+    rw [← hsum, ← h1]
+    exact MeasureTheory.measure_mono (Set.subset_univ _)
+  have hcov : ∀ t : Fin 2, 1 ≤ μ (E (pf t) 1) + μ (E (pb t) 1) := by
+    intro t
+    have hsub : (Set.univ : Set (V → Fin 5)) ⊆
+        (E (pf t) 1 ∪ E (pb t) (FreeGroup.of t)) ∪
+          {c : V → Fin 5 | ∃ u v, Gr.Adj u v ∧ c u = c v} := by
+      intro c _
+      by_cases hcB : c ∈ {c : V → Fin 5 | ∃ u v, Gr.Adj u v ∧ c u = c v}
+      · exact Or.inr hcB
+      · have h := edge_cov c (hprop c hcB) 1 t
+        rw [one_mul] at h
+        exact Or.inl h
     calc (1 : ENNReal) = μ Set.univ := h1.symm
-      _ ≤ μ (bad ∪ (E0 ∪ Fa)) := measure_mono cA
-      _ ≤ μ bad + μ (E0 ∪ Fa) := measure_union_le _ _
-      _ ≤ μ bad + (μ E0 + μ Fa) := by gcongr; exact measure_union_le _ _
-      _ = μ E0 + μ E1 := by rw [h0, zero_add, hFa]
-  have lB : 1 ≤ μ E2 + μ E2 := by
-    calc (1 : ENNReal) = μ Set.univ := h1.symm
-      _ ≤ μ (bad ∪ (E2 ∪ Fb)) := measure_mono cB
-      _ ≤ μ bad + μ (E2 ∪ Fb) := measure_union_le _ _
-      _ ≤ μ bad + (μ E2 + μ Fb) := by gcongr; exact measure_union_le _ _
-      _ = μ E2 + μ E2 := by rw [h0, zero_add, hFb]
-  rw [u2, u1] at le1
-  set z := μ (E2 \ (E0 ∪ E1))
-  have hz : 1 + z ≤ 1 + 0 := by
-    calc 1 + z ≤ μ E0 + μ (E1 \ E0) + z := by gcongr; exact lA.trans (by gcongr)
-      _ ≤ 1 := le1
-      _ = 1 + 0 := (add_zero 1).symm
-  have hz0 : z ≤ 0 := (ENNReal.add_le_add_iff_left ENNReal.one_ne_top).1 hz
-  have : (1 : ENNReal) ≤ 0 := by
-    calc (1 : ENNReal) ≤ μ E2 + μ E2 := lB
-      _ ≤ z + z := by gcongr
-      _ ≤ 0 + 0 := by gcongr
-      _ = 0 := add_zero 0
-  exact absurd this (by norm_num)
+      _ ≤ μ ((E (pf t) 1 ∪ E (pb t) (FreeGroup.of t)) ∪
+          {c : V → Fin 5 | ∃ u v, Gr.Adj u v ∧ c u = c v}) := MeasureTheory.measure_mono hsub
+      _ ≤ μ (E (pf t) 1 ∪ E (pb t) (FreeGroup.of t)) +
+          μ {c : V → Fin 5 | ∃ u v, Gr.Adj u v ∧ c u = c v} :=
+        MeasureTheory.measure_union_le _ _
+      _ = μ (E (pf t) 1 ∪ E (pb t) (FreeGroup.of t)) := by rw [h0, add_zero]
+      _ ≤ μ (E (pf t) 1) + μ (E (pb t) (FreeGroup.of t)) := MeasureTheory.measure_union_le _ _
+      _ = μ (E (pf t) 1) + μ (E (pb t) 1) := by rw [hEinv (pb t) (FreeGroup.of t)]
+  have h01 : 1 ≤ μ (E 0 1) + μ (E 1 1) := hcov 0
+  have h23 : 1 ≤ μ (E 2 1) + μ (E 3 1) := hcov 1
+  rw [Fin.sum_univ_four] at hle
+  have h2 : (1 : ENNReal) + 1 ≤ 1 :=
+    calc (1 : ENNReal) + 1 ≤ (μ (E 0 1) + μ (E 1 1)) + (μ (E 2 1) + μ (E 3 1)) :=
+          add_le_add h01 h23
+      _ = μ (E 0 1) + μ (E 1 1) + μ (E 2 1) + μ (E 3 1) := by ring
+      _ ≤ 1 := hle
+  norm_num at h2
 
-end OMA.MO483588
+end OMA.D483588
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_483588.main) := by
-  intro H
-  obtain ⟨μ, h1, h0, hinv⟩ := H OMA.MO483588.V OMA.MO483588.Γ 3 OMA.MO483588.conn
-    OMA.MO483588.chi OMA.MO483588.bdd OMA.MO483588.coc
-  exact OMA.MO483588.no_measure μ h1 h0 hinv
+  intro h
+  obtain ⟨μ, h1, h0, hinv⟩ := h OMA.D483588.V OMA.D483588.Gr 5 OMA.D483588.connected
+    OMA.D483588.chrom ⟨55, OMA.D483588.deg_bound⟩ OMA.D483588.cocompact
+  exact OMA.D483588.no_measure μ h1 h0 hinv

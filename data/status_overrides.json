@@ -1322,6 +1322,25 @@
       ]
     },
     {
+      "id": "Erdos20.erdos_20",
+      "status": "open",
+      "summary": "For the sunflower conjecture, see Theorem 1.1 of OpenAI’s An exponential bound for sunflowers (source 1). The accompanying Lean theorem erdosRadoSunflower finds an r-petal sunflower in sufficiently large uniform families for r ≥ 3 (source 2). This external formalization is a reference for the open Lean target here.",
+      "date": "2026-11-24",
+      "sources": [
+        "https://github.com/openai/math/blob/main/preprints/An-exponential-bound-for-sunflowers-November-24-2026/README.md",
+        "https://github.com/openai/math/blob/main/lean/OAI/Combinatorics/Sunflower/FixedBase.lean"
+      ]
+    },
+    {
+      "id": "Erdos114.erdos_114",
+      "status": "open",
+      "summary": "Teng Zhang’s preprint on the Erdős–Herzog–Piranian conjecture claims the lemniscate length bound for every positive degree (Theorem 1.3). The argument uses computer-assisted estimates and has not been verified here.",
+      "date": "2026-11-09",
+      "sources": [
+        "https://arxiv.org/html/2611.12830v1#S1.Thmthm3"
+      ]
+    },
+    {
       "id": "OpenQuantumProblem35.oqp_35",
       "status": "open",
       "summary": "Still open. One more pair is settled: an AME(9,10) state exists, by a Lean proof of ExistsAME 9 10 with an explicit state in facebookresearch/atlas-lean (not re-checked here). The full classification asked for here remains open.",
@@ -1428,6 +1447,17 @@
       ],
       "check": "library-match",
       "silent": true
+    },
+    {
+      "id": "Green59.green_59",
+      "status": "solved",
+      "title": "Green's Open Problem 59",
+      "summary": "Settled elsewhere via Theorem 1.1 of \"Two smooth summands for every large integer\" (Howe, Huffman, Kohlmeyer, Kruer, 21 Nov 2026), which proves Erdős #334 with published Lean kernel verification; Green #59 follows by a short argument.",
+      "date": "2026-11-21",
+      "sources": [
+        "https://hexagonmath.org/2611.00787v1",
+        "https://github.com/Ghuffy1/erdos-334/blob/0f66e1d94275854de3a6bee7d109c4d2b5cecb35/verification/reports/independent-20261114/SUMMARY.md"
+      ]
     },
     {
       "id": "Green64.green_64",
@@ -1645,6 +1675,16 @@
       ]
     },
     {
+      "id": "BingBorsuk.bing_borsuk_conjecture",
+      "status": "open",
+      "summary": "John Bryant and Steve Ferry announced counterexamples to the Bing–Borsuk conjecture in every dimension from six onward (source 1). Vesko Valov discusses their revised preprint in the introduction to his survey (source 2). The construction has not been verified here.",
+      "date": "2026-12-17",
+      "sources": [
+        "https://webhome.auburn.edu/~kuperkm/STDC2018/STDCinvitedspeakers/STDC2018invited.html",
+        "https://arxiv.org/html/2401.00341v1#S1"
+      ]
+    },
+    {
       "id": "arxiv-2312.01319",
       "status": "open",
       "summary": "Duplicate: the same open problem as arxiv-2204.12720 (Large sets avoiding affine copies of infinite sequences). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
@@ -1687,12 +1727,12 @@
     },
     {
       "id": "erdos-334",
-      "status": "open",
-      "summary": "Duplicate: the same open problem as Green59.green_59 (Ben Green's Open Problem 59, equivalent to this one by a short argument). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
-      "date": "2026-12-12",
+      "status": "solved",
+      "summary": "Duplicate of Green59.green_59 (Ben Green's Open Problem 59, equivalent to this one by a short argument). Settled elsewhere via Theorem 1.1 of \"Two smooth summands for every large integer\" (Howe, Huffman, Kohlmeyer, Kruer, 21 Nov 2026), which proves Erdős #334 with published Lean kernel verification; Green #59 follows by a short argument.",
+      "date": "2026-11-21",
       "sources": [
-        "https://lefttosolve.com/p/Green59.green_59",
-        "https://www.erdosproblems.com/334"
+        "https://hexagonmath.org/2611.00787v1",
+        "https://github.com/Ghuffy1/erdos-334/blob/0f66e1d94275854de3a6bee7d109c4d2b5cecb35/verification/reports/independent-20261114/SUMMARY.md"
       ]
     },
     {
@@ -1821,6 +1861,27 @@
       "sources": [
         "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
         "https://arxiv.org/abs/1801.05914"
+      ]
+    },
+    {
+      "id": "arxiv-2602.20390",
+      "status": "claimed",
+      "title": "The largest 5th pivot may be the root of a 61st degree polynomial",
+      "summary": "Li Gonglin released a computer-assisted candidate proof on 2 Dec 2026 (v0.1): for real 5 × 5 matrices, the maximum growth factor under Gaussian elimination with complete pivoting is the unique root in [4, 5] of the degree-61 polynomial of Chen, Edelman and Urschel, and that value is attained; the argument includes all legal pivot ties. The author presents it as a public candidate open for independent review; it has not been independently checked, and the Lean verification of the statement here is not complete.",
+      "date": "2026-12-02",
+      "sources": [
+        "https://github.com/HiddenStarInFourSeaons/complete-pivoting-order-five/releases/tag/v0.1",
+        "https://github.com/lefttosolve2/open-math-agents/issues/183510"
+      ]
+    },
+    {
+      "id": "arxiv-2606.25715",
+      "status": "open",
+      "summary": "Withdrawn by its author on 12 Jul 2026 (arXiv v2). The withdrawal comment says the dense \"gap\" test matrices M = W(H1 H2) admit an exact size-r factorization (W H1, H2), so their nonnegative rank is r and they contain no gap, and that on genuine gaps (polygon slack matrices) the method fails, so the 100% recovery claim does not hold. The description of this entry is the withdrawn v1 abstract: its recovery claims are not valid evidence. Any remaining blind-recovery question would have to be restated from a corrected source.",
+      "date": "2026-12-15",
+      "sources": [
+        "https://arxiv.org/abs/2606.25715v2",
+        "https://arxiv.org/abs/2606.25715"
       ]
     }
   ]

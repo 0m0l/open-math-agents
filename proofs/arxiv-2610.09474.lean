@@ -7,7 +7,6 @@ open Polynomial Algebra
 -- for a unique integer polynomial p, and z = p(α) gets the color p(1) mod 2; each step ±αⁿ
 -- changes p(1) by ±1. This (2, 1)-coloring and the edge 0 1 give χ = χc = 2.
 
-namespace OMA.Proof_arxiv_2610_09474
 
 open OMA.S_arxiv_2610_09474
 
@@ -66,8 +65,7 @@ theorem par_ne (α : ℂ) (hα : Transcendental ℤ α) (u v : adjoin ℤ ({α} 
 theorem adj01 (α : ℂ) : (monCay α).Adj 0 1 := by
   refine ⟨by simp, Or.inl ⟨0, Or.inl (by simp)⟩⟩
 
-theorem main_proof : ∀ α : ℂ, Transcendental ℤ α → ‖α‖ = 1 →
-    (monCay α).chromaticNumber = 2 ∧ circularChromaticNumber (monCay α) = 2 := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2610_09474.main := by
   intro α hα _
   refine ⟨?_, ?_⟩
   · rw [SimpleGraph.chromaticNumber_eq_two_iff]
@@ -90,8 +88,3 @@ theorem main_proof : ∀ α : ℂ, Transcendental ℤ α → ‖α‖ = 1 →
       have hpq : 2 * q ≤ p := by omega
       rw [le_div_iff₀ (by exact_mod_cast hq)]
       exact_mod_cast hpq
-
-end OMA.Proof_arxiv_2610_09474
-
-open OMA.Proof_arxiv_2610_09474 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2610_09474.main := main_proof

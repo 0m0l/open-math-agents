@@ -1,82 +1,81 @@
 import OMAReductions.R_oeis_a263171_R1
-import Mathlib.Tactic
 
-private lemma count_between_zero (a b : ℕ) (hab : a < b)
-    (hnone : ∀ m, a < m → m < b → ¬ m.Prime) :
-    Nat.count Nat.Prime b = Nat.count Nat.Prime (a + 1) := by
-  have haux : ∀ k, a + 1 + k ≤ b → Nat.count Nat.Prime (a + 1 + k) = Nat.count Nat.Prime (a + 1) := by
-    intro k
-    induction k with
-    | zero => intro _; simp
-    | succ k ih =>
-      intro hk
-      rw [← Nat.add_assoc, Nat.count_succ, ih (by omega)]
-      have hnp : ¬ (a + 1 + k).Prime := hnone (a + 1 + k) (by omega) (by omega)
-      simp [hnp]
-  have := haux (b - (a + 1)) (by omega)
-  rwa [show a + 1 + (b - (a + 1)) = b by omega] at this
+-- Step oeis-a263171.R1.H1: hypothesis H1 of reduction oeis-a263171.R1
+-- Credit: @sn31122
+-- uses note #1543603
 
-private lemma quad_ok (n p0 p1 p2 p3 : ℕ)
-    (hp0 : p0.Prime) (hp1 : p1.Prime) (hp2 : p2.Prime) (hp3 : p3.Prime)
-    (hgt2 : 2 < p0) (h01 : p0 < p1) (h12 : p1 < p2) (h23 : p2 < p3)
-    (hgap : p2 - p1 = 2 * n) (heq : p1 - p0 = p3 - p2)
-    (hn1 : ∀ m, p0 < m → m < p1 → ¬ m.Prime)
-    (hn2 : ∀ m, p1 < m → m < p2 → ¬ m.Prime)
-    (hn3 : ∀ m, p2 < m → m < p3 → ¬ m.Prime) :
-    ∃ i : ℕ, 1 ≤ i ∧ Nat.nth Nat.Prime (i + 2) - Nat.nth Nat.Prime (i + 1) = 2 * n ∧
-      Nat.nth Nat.Prime (i + 1) - Nat.nth Nat.Prime i = Nat.nth Nat.Prime (i + 3) - Nat.nth Nat.Prime (i + 2) := by
-  let i := Nat.count Nat.Prime p0
-  have hi1 : 1 ≤ i := by
-    have : Nat.count Nat.Prime 3 ≤ Nat.count Nat.Prime p0 := Nat.count_monotone Nat.Prime (by omega)
-    have h3 : Nat.count Nat.Prime 3 = 1 := by decide
-    omega
-  have h_p0 : Nat.nth Nat.Prime i = p0 := Nat.nth_count hp0
-  have hc1 : Nat.count Nat.Prime p1 = i + 1 := by
-    rw [count_between_zero p0 p1 h01 hn1, Nat.count_succ]; simp [i, hp0]
-  have h_p1 : Nat.nth Nat.Prime (i + 1) = p1 := by rw [← hc1]; exact Nat.nth_count hp1
-  have hc2 : Nat.count Nat.Prime p2 = i + 2 := by
-    rw [count_between_zero p1 p2 h12 hn2, Nat.count_succ, hc1]; simp [hp1]
-  have h_p2 : Nat.nth Nat.Prime (i + 2) = p2 := by rw [← hc2]; exact Nat.nth_count hp2
-  have hc3 : Nat.count Nat.Prime p3 = i + 3 := by
-    rw [count_between_zero p2 p3 h23 hn3, Nat.count_succ, hc2]; simp [hp2]
-  have h_p3 : Nat.nth Nat.Prime (i + 3) = p3 := by rw [← hc3]; exact Nat.nth_count hp3
-  exact ⟨i, hi1, by rw [h_p2, h_p1, hgap], by rw [h_p1, h_p0, h_p3, h_p2, heq]⟩
+/- Michel Lagneau's OEIS A263171, finite step of reduction receipt 24455.
+Each entry gives the starting prime and outer gap. To certify consecutiveness
+we count primes only in the three intervening half-open intervals. -/
+namespace SymmetricPrimeGaps
+
+private def primeCheck (n : ℕ) : Bool :=
+  decide (2 ≤ n) && (List.range (n.sqrt + 1)).all (fun d => decide (d < 2 ∨ n % d ≠ 0))
+
+private theorem primeCheck_spec (n : ℕ) : primeCheck n = true ↔ n.Prime := by
+  rw [Nat.prime_def_le_sqrt]
+  simp only [primeCheck, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range]
+  constructor
+  · rintro ⟨hn, h⟩
+    refine ⟨hn, fun d hd hu => ?_⟩
+    rw [Nat.dvd_iff_mod_eq_zero]
+    exact (h d (by omega)).resolve_left (by omega)
+  · rintro ⟨hn, h⟩
+    refine ⟨hn, fun d hd => ?_⟩
+    by_cases hsmall : d < 2
+    · exact Or.inl hsmall
+    · exact Or.inr (fun hm => h d (by omega) (by omega) (Nat.dvd_of_mod_eq_zero hm))
+
+local instance (priority := high) (n : ℕ) : Decidable n.Prime :=
+  decidable_of_iff (primeCheck n = true) (primeCheck_spec n)
+
+private abbrev Link (p d : ℕ) : Prop :=
+  (p + d).Prime ∧ Nat.count (fun t => (p + t).Prime) d = 1
+
+private abbrev Certificate (n p d : ℕ) : Prop :=
+  2 < p ∧ p.Prime ∧ Link p d ∧ Link (p + d) (2*n) ∧ Link (p + d + 2*n) d
+
+private abbrev HasGaps (n : ℕ) : Prop :=
+  ∃ i : ℕ, 1 ≤ i ∧ Nat.nth Nat.Prime (i+2) - Nat.nth Nat.Prime (i+1) = 2*n ∧
+    Nat.nth Nat.Prime (i+1) - Nat.nth Nat.Prime i =
+      Nat.nth Nat.Prime (i+3) - Nat.nth Nat.Prime (i+2)
+
+private theorem realize {n p d : ℕ} (h : Certificate n p d) : HasGaps n := by
+  obtain ⟨hp, h₀, h₁, h₂, h₃⟩ := h
+  let i := Nat.count Nat.Prime p
+  have ltCount := Nat.count_strict_mono Nat.prime_two hp
+  have step {a g : ℕ} (s : Link a g) :
+      Nat.count Nat.Prime (a+g) = Nat.count Nat.Prime a + 1 := by
+    rw [Nat.count_add, s.2]
+  have a : Nat.count Nat.Prime (p+d) = i+1 := step h₁
+  have b : Nat.count Nat.Prime (p+d+2*n) = i+2 := by rw [step h₂, a]
+  have c : Nat.count Nat.Prime (p+d+2*n+d) = i+3 := by rw [step h₃, b]
+  refine ⟨i, by dsimp [i]; omega, ?_⟩
+  rw [← c, ← b, ← a, Nat.nth_count h₃.1, Nat.nth_count h₂.1, Nat.nth_count h₁.1]
+  change _ ∧ p + d - Nat.nth Nat.Prime (Nat.count Nat.Prime p) = _
+  rw [Nat.nth_count h₀]
+  omega
+
+private def windows : List (ℕ × ℕ) :=
+  [(7, 4), (5, 2), (251, 6), (353, 6), (137, 2),
+    (2393, 6), (109, 4), (1931, 2), (1753, 6), (883, 4),
+    (3733, 6), (7351, 18), (12007, 4), (2969, 2), (8887, 6),
+    (27697, 4), (1321, 6), (22811, 6), (38377, 16), (62987, 2),
+    (183823, 6), (15679, 4), (124001, 20), (180563, 6), (45887, 6),
+    (48677, 2), (100847, 6), (178693, 4), (152993, 8), (557087, 6),
+    (34057, 4), (367949, 8), (294551, 12), (134507, 6), (173357, 2)]
+
+set_option maxRecDepth 10000 in
+private theorem verified (j : Fin 35) :
+    Certificate (j.val+1) (windows[j.val]!).1 (windows[j.val]!).2 := by
+  fin_cases j <;> decide +kernel
+
+end SymmetricPrimeGaps
+
+open SymmetricPrimeGaps
 
 theorem OMA.solution : OMA.R_oeis_a263171_R1.H1 := by
-  intro n h1 h35
-  interval_cases n
-  · exact quad_ok 1 7 11 13 17 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 2 5 7 11 13 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 3 251 257 263 269 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 4 353 359 367 373 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 5 137 139 149 151 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 6 2393 2399 2411 2417 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 7 109 113 127 131 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 8 1931 1933 1949 1951 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 9 1753 1759 1777 1783 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 10 883 887 907 911 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 11 3733 3739 3761 3767 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 12 7351 7369 7393 7411 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 13 12007 12011 12037 12041 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 14 2969 2971 2999 3001 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 15 8887 8893 8923 8929 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 16 27697 27701 27733 27737 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 17 1321 1327 1361 1367 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 18 22811 22817 22853 22859 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 19 38377 38393 38431 38447 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 20 62987 62989 63029 63031 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 21 183823 183829 183871 183877 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 22 15679 15683 15727 15731 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 23 124001 124021 124067 124087 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 24 180563 180569 180617 180623 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 25 45887 45893 45943 45949 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 26 48677 48679 48731 48733 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 27 100847 100853 100907 100913 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 28 178693 178697 178753 178757 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 29 152993 153001 153059 153067 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 30 557087 557093 557153 557159 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 31 34057 34061 34123 34127 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 32 367949 367957 368021 368029 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 33 294551 294563 294629 294641 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 34 134507 134513 134581 134587 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
-  · exact quad_ok 35 173357 173359 173429 173431 (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by omega) (by omega) (by omega) (by omega) rfl rfl (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num) (fun m h1 h2 => by interval_cases m <;> norm_num)
+  intro n hn hN
+  let j : Fin 35 := ⟨n-1, by omega⟩
+  have e : j.val+1 = n := by dsimp [j]; omega
+  exact e ▸ realize (verified j)

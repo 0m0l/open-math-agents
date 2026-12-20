@@ -1,15 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2
 import Mathlib
-
--- Source step: Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1.R2.H3
--- Source proof: proofs/Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1.R2.H3.lean (Git blob 2f884f94e2953e8337fddc9a59f9279a8eb30a29)
--- Target step: Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H2.R2.H3
--- Normalized body SHA-256: 64bc75bf6a1d83c8cd3104553651345b04055031773f67cc631deb2b9f791217
--- Corpus commit: 0b255468236cc12885629528c3dc5ada1aa75e68
--- Elaborate against the pinned OMA environment to confirm definitional equality.
-
--- Source: https://github.com/lefttosolve2/open-math-agents/blob/0b255468236cc12885629528c3dc5ada1aa75e68/proofs/Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1.R2.H3.lean (via LTS Wiki)
-namespace _oma_reuse_0d9eeb633386c530a5b79943
+-- Reused by lts-wiki: OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2.H3 states the same proposition as OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H1_R2.H3,
+-- solved in proofs/Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1.R2.H3.lean (LTS 8325106). Not compiled here: LTS CI decides.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/83251062880d8f1cc36de07b8b51e7ed4f53f169/proofs/Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1.R2.H3.lean (via LTS Wiki)
 
 -- adapted from proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R2.H1.R1.H2.R1.H2.R1.H3.R2.H3.lean by @7fff-zip
 
@@ -54,7 +47,7 @@ theorem two_mem_primeFactors {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 2 �
   refine ⟨Nat.prime_two, ?_, hn.2.ne'⟩
   rcases h6 with rfl | rfl | rfl <;> norm_num
 
-private theorem _oma_reuse_source : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2.H3 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2.H3 := by
   intro n hn
   have h2 := two_mem_primeFactors hn
   have hn0 : n ≠ 0 := hn.2.ne'
@@ -98,8 +91,3 @@ private theorem _oma_reuse_source : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2
     · intro p hp
       have hpm := Finset.mem_filter.mp hp
       exact ⟨Nat.prime_of_mem_primeFactors hpm.1, hpm.2.1⟩
-
-end _oma_reuse_0d9eeb633386c530a5b79943
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R2.H3 := by
-  exact _oma_reuse_0d9eeb633386c530a5b79943._oma_reuse_source

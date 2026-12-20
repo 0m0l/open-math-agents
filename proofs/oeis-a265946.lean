@@ -18,11 +18,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265946.main := by
     unfold diff
     rw [sum_range_sub (fun i => ((collatz^[i] n : ℕ) : ℤ)), hstop]
     simp
-  have split : ∀ i, max (diff n i) 0 + min (diff n i) 0 = diff n i := by
-    intro i
-    simp only [max_def, min_def]
-    split_ifs <;> omega
+  have split : ∀ i, max (diff n i) 0 + min (diff n i) 0 = diff n i := by omega
   have hs : ∑ i ∈ range (stop n), max (diff n i) 0 + ∑ i ∈ range (stop n), min (diff n i) 0 =
       (1 : ℤ) - n := by
     rw [← sum_add_distrib, sum_congr rfl (fun i _ => split i), tele]
   linarith
+

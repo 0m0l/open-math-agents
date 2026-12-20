@@ -1,85 +1,93 @@
 import OMAStatements.S_mo_256448
+open OMA.S_mo_256448
+namespace OMAAux_S_mo_256448
 
-namespace OMA.Aux
-
-variable {B : Type} [BooleanAlgebra B]
-
-lemma l2 (a b c : B) : (a ⊔ c) ⊔ b \ c = (a ⊔ b) ⊔ c := by
-  rw [sup_assoc, sup_assoc, sup_sdiff_self_right, sup_comm c b]
-lemma l3 (a b c : B) : a \ c ⊔ (b ⊔ c) = (a ⊔ b) ⊔ c := by
-  rw [sup_comm, l2, sup_comm b a]
-lemma l4 (a b c : B) : (a ⊓ b) ⊔ c = (a ⊔ c) ⊓ (b ⊔ c) := sup_inf_right _ _ _
-lemma l6 (a b c : B) : a \ c ⊓ b \ c = (a ⊓ b) \ c := inf_sdiff.symm
-lemma l5 (a b c : B) : a \ c ⊓ (b ⊔ c) = (a ⊓ b) \ c := by
-  simp only [sdiff_eq, inf_sup_left, inf_assoc, compl_inf_self, inf_bot_eq, sup_bot_eq]
-  rw [inf_comm cᶜ b]
-lemma l7 (a b c : B) : (a ⊔ c) ⊓ b \ c = (a ⊓ b) \ c := by
-  rw [inf_comm, l5, inf_comm]
-lemma s1 (a c : B) : symmDiff a (a \ c) ≤ c := by
-  rw [symmDiff_def, sdiff_sdiff_right_self, sdiff_sdiff_self]
-  simp
-lemma s2 (a c : B) : symmDiff a (a ⊔ c) ≤ c := by
-  rw [symmDiff_def, sdiff_eq_bot_iff.2 le_sup_left, sup_sdiff_left_self]
-  simp
-
-end OMA.Aux
-
-open Order in
-theorem OMA.solution : type_of% @OMA.S_mo_256448.main := by
+theorem main_aux :
+    ∀ (A B : Type) [BooleanAlgebra A] [BooleanAlgebra B] [Nontrivial B]
+      (h : BoundedLatticeHom A B) (x y : A) (b : B),
+      (∃ g : BoundedLatticeHom A B, g x ≤ g y ∧ ∀ z, symmDiff (h z) (g z) ≤ b) ↔
+        x \ y ≠ ⊤ ∧ h (x \ y) ≤ b  := by
   intro A B _ _ _ h x y b
   constructor
-  · rintro ⟨g, hg, hb⟩
-    have h0 : g (x \ y) = ⊥ := by rw [map_sdiff]; exact sdiff_eq_bot_iff.2 hg
-    refine ⟨fun e => ?_, ?_⟩
-    · rw [e, map_top] at h0; exact top_ne_bot h0
-    · have := hb (x \ y); rwa [h0, symmDiff_bot] at this
+  · rintro ⟨g, hg, hs⟩
+    have hg0 : g (x \ y) = ⊥ := by
+      rw [map_sdiff', sdiff_eq_bot_iff]
+      exact hg
+    constructor
+    · intro ht
+      rw [ht, map_top] at hg0
+      exact top_ne_bot hg0
+    · have := hs (x \ y)
+      rw [hg0, symmDiff_bot] at this
+      exact this
   · rintro ⟨hne, hle⟩
-    classical
-    have hdisj : Disjoint ((PFilter.principal (⊤ : A) : PFilter A) : Set A)
-        ((Ideal.principal (x \ y) : Ideal A) : Set A) := by
+    have hdis : Disjoint ((Order.PFilter.principal (⊤ : A)) : Set A)
+        ((Order.Ideal.principal (x \ y)) : Set A) := by
       rw [Set.disjoint_left]
-      intro z hz hz'
-      have h1 : (⊤ : A) ≤ z := PFilter.mem_principal.1 hz
-      have h2 : z ≤ x \ y := Ideal.mem_principal.1 hz'
-      exact hne (top_le_iff.1 (h1.trans h2))
-    obtain ⟨J, hJ, hIJ, hJd⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hdisj
-    have hxy : x \ y ∈ J := hIJ (Ideal.mem_principal_self)
-    have htop : (⊤ : A) ∉ J := fun ht =>
-      Set.disjoint_left.1 hJd (PFilter.mem_principal.2 le_rfl) ht
-    have hbot : (⊥ : A) ∈ J := J.bot_mem
-    have hsup : ∀ z w : A, z ⊔ w ∈ J ↔ z ∈ J ∧ w ∈ J := fun z w => Ideal.sup_mem_iff
-    have hinf : ∀ z w : A, z ⊓ w ∈ J ↔ z ∈ J ∨ w ∈ J := fun z w =>
-      ⟨hJ.mem_or_mem, fun h' => h'.elim (fun hz => J.lower inf_le_left hz)
-        (fun hw => J.lower inf_le_right hw)⟩
-    set c := h (x \ y)
+      intro a ha ha'
+      have h1 : ⊤ ≤ a := by simpa using ha
+      have h2 : a ≤ x \ y := by simpa using ha'
+      exact hne (top_le_iff.mp (le_trans h1 h2))
+    obtain ⟨J, hJ, hIJ, hFJ⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hdis
+    have hxy : x \ y ∈ J := hIJ (show x \ y ≤ x \ y from le_refl _)
+    have htop : (⊤ : A) ∉ J := by
+      intro ht
+      exact Set.disjoint_left.mp hFJ (show (⊤ : A) ∈ Order.PFilter.principal (⊤ : A) by simp) ht
+    have hsup : ∀ a c : A, a ⊔ c ∈ J ↔ a ∈ J ∧ c ∈ J := fun a c => Order.Ideal.sup_mem_iff
+    have hinf : ∀ a c : A, a ⊓ c ∈ J ↔ a ∈ J ∨ c ∈ J := by
+      intro a c
+      constructor
+      · exact fun h => hJ.mem_or_mem h
+      · rintro (h | h)
+        · exact J.lower inf_le_left h
+        · exact J.lower inf_le_right h
+    have hbot : (⊥ : A) ∈ J := J.lower bot_le hxy
+    classical
+    let φ : A → B := fun a => if a ∈ J then ⊥ else b
+    have φsup : ∀ a c, φ (a ⊔ c) = φ a ⊔ φ c := by
+      intro a c
+      by_cases ha : a ∈ J <;> by_cases hc : c ∈ J <;> simp [φ, hsup, ha, hc]
+    have φinf : ∀ a c, φ (a ⊓ c) = φ a ⊓ φ c := by
+      intro a c
+      by_cases ha : a ∈ J <;> by_cases hc : c ∈ J <;> simp [φ, hinf, ha, hc]
+    have φle : ∀ a, φ a ≤ b := by
+      intro a
+      by_cases ha : a ∈ J <;> simp [φ, ha]
+    let gf : A → B := fun a => (h a \ b) ⊔ φ a
+    have gsup : ∀ a c, gf (a ⊔ c) = gf a ⊔ gf c := by
+      intro a c
+      simp only [gf, map_sup, φsup, sup_sdiff]
+      ac_rfl
+    have ginf : ∀ a c, gf (a ⊓ c) = gf a ⊓ gf c := by
+      intro a c
+      have d : ∀ u v : B, v ≤ b → (u \ b) ⊓ v = ⊥ := fun u v hv =>
+        (disjoint_sdiff_self_left.mono_right hv).eq_bot
+      simp only [gf, map_inf, φinf]
+      rw [inf_sup_left, inf_sup_right, inf_sup_right, d _ _ (φle c),
+        inf_comm (φ a) (h c \ b), d _ _ (φle a), sup_bot_eq, bot_sup_eq]
+      congr 1
+      rw [sdiff_eq, sdiff_eq, sdiff_eq]
+      rw [inf_inf_inf_comm, inf_idem]
+    have gtop : gf ⊤ = ⊤ := by
+      simp [gf, φ, htop]
+    have gbot : gf ⊥ = ⊥ := by
+      simp [gf, φ, hbot]
     let g : BoundedLatticeHom A B :=
-      { toFun := fun z => if z ∈ J then h z \ c else h z ⊔ c
-        map_sup' := by
-          intro z w
-          simp only [hsup, map_sup]
-          by_cases hz : z ∈ J <;> by_cases hw : w ∈ J
-          · rw [if_pos ⟨hz, hw⟩, if_pos hz, if_pos hw, sup_sdiff]
-          · rw [if_neg (fun h' => hw h'.2), if_pos hz, if_neg hw, OMA.Aux.l3]
-          · rw [if_neg (fun h' => hz h'.1), if_neg hz, if_pos hw, OMA.Aux.l2]
-          · rw [if_neg (fun h' => hz h'.1), if_neg hz, if_neg hw, sup_sup_distrib_right]
-        map_inf' := by
-          intro z w
-          simp only [hinf, map_inf]
-          by_cases hz : z ∈ J <;> by_cases hw : w ∈ J
-          · rw [if_pos (Or.inl hz), if_pos hz, if_pos hw, OMA.Aux.l6]
-          · rw [if_pos (Or.inl hz), if_pos hz, if_neg hw, OMA.Aux.l5]
-          · rw [if_pos (Or.inr hw), if_neg hz, if_pos hw, OMA.Aux.l7]
-          · rw [if_neg (by tauto), if_neg hz, if_neg hw, OMA.Aux.l4]
-        map_top' := by simp [htop]
-        map_bot' := by simp [hbot] }
-    refine ⟨g, ?_, fun z => ?_⟩
-    · have : g (x \ y) = ⊥ := by
-        show (if x \ y ∈ J then h (x \ y) \ c else h (x \ y) ⊔ c) = ⊥
-        rw [if_pos hxy, sdiff_self]
-      rw [map_sdiff] at this
-      exact sdiff_eq_bot_iff.1 this
-    · refine le_trans ?_ hle
-      show symmDiff (h z) (if z ∈ J then h z \ c else h z ⊔ c) ≤ c
-      split_ifs
-      · exact OMA.Aux.s1 _ _
-      · exact OMA.Aux.s2 _ _
+      { toFun := gf, map_sup' := gsup, map_inf' := ginf, map_top' := gtop, map_bot' := gbot }
+    refine ⟨g, ?_, ?_⟩
+    · rw [← sdiff_eq_bot_iff, ← map_sdiff']
+      show (h (x \ y) \ b) ⊔ φ (x \ y) = ⊥
+      rw [sdiff_eq_bot_iff.mpr hle]
+      simp [φ, hxy]
+    · intro z
+      show symmDiff (h z) ((h z \ b) ⊔ φ z) ≤ b
+      rw [symmDiff_def]
+      apply sup_le
+      · rw [sdiff_le_iff]
+        calc h z ≤ (h z \ b) ⊔ b := le_sdiff_sup
+          _ ≤ ((h z \ b) ⊔ φ z) ⊔ b := sup_le_sup_right le_sup_left _
+      · rw [sdiff_le_iff]
+        exact sup_le (le_trans sdiff_le le_sup_left) (le_trans (φle z) le_sup_right)
+end OMAAux_S_mo_256448
+
+theorem OMA.solution : type_of% @OMA.S_mo_256448.main := by exact @OMAAux_S_mo_256448.main_aux

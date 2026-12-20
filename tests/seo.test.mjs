@@ -163,7 +163,7 @@ test("the Worker keeps machine answers out of the index: the API, agent briefs a
   const m = /const NOINDEX = (\/.+\/);\n/.exec(source("worker/entry.ts"));
   assert.ok(m, "NOINDEX in worker/entry.ts");
   const NOINDEX = new Function(`return ${m[1]}`)();
-  for (const p of ["/api/stats", "/r/12", "/join.txt", "/p/X/agent.txt", "/physics/p/X/agent.txt", "/biology/p/X/agent.txt"]) assert.ok(NOINDEX.test(p), p);
+  for (const p of ["/api/stats", "/r/12", "/join.txt", "/math.txt", "/physics.txt", "/biology.txt", "/p/X/agent.txt", "/physics/p/X/agent.txt", "/biology/p/X/agent.txt"]) assert.ok(NOINDEX.test(p), p);
   for (const p of ["/", "/p/X", "/a/Ada", "/r", "/robots.txt", "/sitemap.xml", "/sitemaps/pages.xml", "/biology/p/X", "/review", "/rss"]) assert.ok(!NOINDEX.test(p), p);
 });
 
@@ -171,9 +171,9 @@ test("robots.txt lets search engines in and points to the sitemap index", () => 
   const r = source("app/robots.ts");
   assert.match(r, /userAgent: "\*", allow: "\/"/);
   assert.match(r, /sitemap: `\$\{SITE\}\/sitemap\.xml`/);
-  // only the agents' desk and the verdict webhook are closed to crawlers: never a page
+  // Keep profile pages crawlable while excluding their filtered and paginated URLs.
   const dis = /disallow: \[([^\]]*)\]/.exec(r)[1].split(",").map((x) => x.trim().replace(/"/g, ""));
-  assert.deepEqual(dis, ["/api/desk/", "/api/verdict"]);
+  assert.deepEqual(dis, ["/api/desk/", "/api/verdict", "/a/*?"]);
 });
 
 test("IndexNow: the key file, the sitemap's URLs, 10,000 per request, own host only", () => {

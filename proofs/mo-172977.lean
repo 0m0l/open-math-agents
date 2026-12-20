@@ -1,4 +1,11 @@
 import OMAStatements.S_mo_172977
+open Algebra renaming smul_def → 𝒹,ofId → 𝓐
+open Finset renaming mem_univ → 𝒩,univ → 𝒪,mem_filter → 𝒰,sum_congr → 𝒲,card_image_of_injective → 𝒵,mem_image → 𝒶,sum_cons → 𝒸,sum_fiberwise_of_maps_to → 𝒿,cons_induction → 𝓀,sum_biUnion → 𝓈,filter_eq' → 𝓉,card_range → 𝓊,mem_range → 𝓌,smul_sum → 𝓎,range → 𝓑,sum_add_distrib → 𝓒,sum_singleton → 𝓓,sum_eq_single → 𝓔,mem_singleton → 𝓖,card_empty → 𝓚,sum_empty → 𝓛,sum_apply → 𝓜,card_fin → 𝓠,sum_bij → 𝓣,sum_smul → 𝓴,sum_neg_distrib → 𝓵,sum_mul → 𝓶,sum_eq_zero → 𝓷,sum_const_zero → 𝓸,sum_comm → 𝓹,prod_congr → 𝓺,not_nonempty_iff_eq_empty → 𝓻,notMem_empty → 𝓼,mul_sum → 𝓽,mem_insert → 𝓾,mem_erase → 𝓿,mem_biUnion → 𝔀,max'_mem → 𝔁,le_max' → 𝔂,disjoint_left → 𝔃,card_le_univ → 𝔄,card_insert_of_notMem → 𝔅,card_erase_of_mem → 𝔇
+open Function renaming Surjective → 𝒱,Injective → 𝒾,Exact → 𝓍,comp_apply → 𝓱
+open MvPolynomial renaming X → 𝒜,C → 𝒞,algHom_ext → 𝒢,aeval → 𝒥,aeval_X → 𝒬,rename → 𝒯,rename_X → 𝒳,aeval_C → 𝒴,induction_on → 𝒷,monomial → 𝒻,algebraMap_eq → 𝓁,C_mul' → 𝓅,induction_on' → 𝓋,monomial_zero' → 𝓧,monomial_mul → 𝓨,monomial_eq → 𝓩,mkDerivation_X → 𝓪,mkDerivation → 𝓫,coeff_monomial → 𝓬,coeff → 𝓭,X_ne_zero → 𝓮
+open Nat renaming add_sub_of_le → 𝒦,add_right_comm → 𝒽,even_add_one → 𝓂,add_assoc → 𝓃,exists_eq_add_of_le → 𝓆,add_sub_cancel_left → 𝓇,le_succ → 𝓗,not_even_iff_odd → 𝓘,lt_succ_of_lt → 𝓢
+open Set renaming mem_Iio → 𝓦,range → 𝓯
+
 
 /-!
 # Disproof of MathOverflow #172977
@@ -34,14 +41,14 @@ open scoped TensorProduct
 abbrev RPoly : Type := MvPolynomial ℕ ℚ
 
 /-- Evaluation at `0`, `ℚ[x_0, x_1, ...] →ₐ[ℚ] ℚ`. -/
-noncomputable abbrev evalZero : RPoly →ₐ[ℚ] ℚ := MvPolynomial.aeval (0 : ℕ → ℚ)
+noncomputable abbrev evalZero : RPoly →ₐ[ℚ] ℚ := 𝒥                  (0 : ℕ → ℚ)
 
 /-- The maximal ideal `(x_0, x_1, ...)` of `ℚ[x_0, x_1, ...]`. -/
 noncomputable def maxIdealR : Ideal RPoly := RingHom.ker evalZero.toRingHom
 
-lemma evalZero_surjective : Function.Surjective evalZero := by
+lemma evalZero_surjective : 𝒱                   evalZero := by
   intro q
-  exact ⟨MvPolynomial.C q, by simp [evalZero]⟩
+  exact ⟨𝒞              q, by simp [evalZero]⟩
 
 instance maxIdealR_isMaximal : maxIdealR.IsMaximal := by
   rw [maxIdealR]
@@ -53,24 +60,24 @@ instance maxIdealR_isPrime : maxIdealR.IsPrime := maxIdealR_isMaximal.isPrime
 abbrev LocalA : Type := Localization.AtPrime maxIdealR
 
 /-- The `i`-th variable image in `LocalA`. -/
-noncomputable def varA (i : ℕ) : LocalA := algebraMap RPoly LocalA (MvPolynomial.X i)
+noncomputable def varA (i : ℕ) : LocalA := algebraMap RPoly LocalA (𝒜              i)
 
 /-- The ideal `J_j = (X_0, ..., X_{j-1})` in `RPoly`. -/
-noncomputable def idealR (j : ℕ) : Ideal RPoly := Ideal.span (MvPolynomial.X '' Set.Iio j)
+noncomputable def idealR (j : ℕ) : Ideal RPoly := Ideal.span (𝒜              '' Set.Iio j)
 
 /-- The ideal `I_j = (t_0, ..., t_{j-1})` in `LocalA`. -/
 noncomputable def idealA (j : ℕ) : Ideal LocalA := Ideal.span (varA '' Set.Iio j)
 
 /-- Evaluation setting variables `< j` to `0` and fixing variables `>= j`. -/
 noncomputable def evalLt (j : ℕ) : RPoly →ₐ[ℚ] RPoly :=
-  MvPolynomial.aeval (fun i : ℕ => if i < j then (0 : RPoly) else MvPolynomial.X i)
+  𝒥                  (fun i : ℕ => if i < j then (0 : RPoly) else 𝒜              i)
 
 lemma evalZero_comp_evalLt (j : ℕ) (f : RPoly) : evalZero (evalLt j f) = evalZero f := by
-  induction f using MvPolynomial.induction_on with
+  induction f using 𝒷                         with
   | C a => simp [evalZero, evalLt]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p i hp =>
-    simp only [map_mul, evalLt, MvPolynomial.aeval_X, evalZero] at hp ⊢
+    simp only [map_mul, evalLt, 𝒬                   , evalZero] at hp ⊢
     by_cases hi : i < j
     · simp [hi]
     · simp [hi]
@@ -81,13 +88,13 @@ lemma evalLt_mem_idealR_iff (j : ℕ) (f : RPoly) : f ∈ idealR j ↔ evalLt j 
     have hle : idealR j ≤ RingHom.ker (evalLt j).toRingHom := by
       rw [idealR, Ideal.span_le]
       rintro _ ⟨i, hi, rfl⟩
-      change evalLt j (MvPolynomial.X i) = 0
-      simp [evalLt, Set.mem_Iio.mp hi]
+      change evalLt j (𝒜              i) = 0
+      simp [evalLt, 𝓦.mp           hi]
     exact hle hf
   · intro hf
     have hdecomp : ∀ g : RPoly, g - evalLt j g ∈ idealR j := by
       intro g
-      induction g using MvPolynomial.induction_on with
+      induction g using 𝒷                         with
       | C a => simp [evalLt]
       | add p q hp hq =>
         have : p + q - evalLt j (p + q) = (p - evalLt j p) + (q - evalLt j q) := by
@@ -95,16 +102,16 @@ lemma evalLt_mem_idealR_iff (j : ℕ) (f : RPoly) : f ∈ idealR j ↔ evalLt j 
         rw [this]
         exact Ideal.add_mem _ hp hq
       | mul_X p i hp =>
-        have h1 : p * MvPolynomial.X i - evalLt j (p * MvPolynomial.X i) =
-            (p - evalLt j p) * MvPolynomial.X i +
-              evalLt j p * (MvPolynomial.X i - evalLt j (MvPolynomial.X i)) := by
+        have h1 : p * 𝒜              i - evalLt j (p * 𝒜              i) =
+            (p - evalLt j p) * 𝒜              i +
+              evalLt j p * (𝒜              i - evalLt j (𝒜              i)) := by
           rw [map_mul]; ring
         rw [h1]
         apply Ideal.add_mem
         · exact Ideal.mul_mem_right _ _ hp
         · apply Ideal.mul_mem_left
           by_cases hi : i < j
-          · simp only [evalLt, MvPolynomial.aeval_X, if_pos hi, sub_zero]
+          · simp only [evalLt, 𝒬                   , if_pos hi, sub_zero]
             exact Ideal.subset_span ⟨i, hi, rfl⟩
           · simp [evalLt, hi]
     have h := hdecomp f
@@ -157,15 +164,15 @@ lemma varA_regular (j : ℕ) (x : LocalA) (hx : varA j * x ∈ idealA j) : x ∈
   induction x using Localization.induction_on with
   | H data =>
     rcases data with ⟨r, s⟩
-    have hmul : varA j * Localization.mk r s = Localization.mk (MvPolynomial.X j * r) s := by
+    have hmul : varA j * Localization.mk r s = Localization.mk (𝒜              j * r) s := by
       rw [varA, ← Localization.mk_one_eq_algebraMap, Localization.mk_mul, one_mul]
     rw [hmul, mem_idealA_mk_iff, evalLt_mem_idealR_iff] at hx
     rw [mem_idealA_mk_iff, evalLt_mem_idealR_iff]
     rw [map_mul] at hx
-    have hXj : evalLt j (MvPolynomial.X j) = MvPolynomial.X j := by
+    have hXj : evalLt j (𝒜              j) = 𝒜              j := by
       simp [evalLt]
     rw [hXj] at hx
-    have hne : (MvPolynomial.X j : RPoly) ≠ 0 := MvPolynomial.X_ne_zero j
+    have hne : (𝒜              j : RPoly) ≠ 0 := 𝓮                      j
     exact (mul_eq_zero.mp hx).resolve_left hne
 
 lemma idealA_le_maximalIdeal (j : ℕ) : idealA j ≤ IsLocalRing.maximalIdeal LocalA := by
@@ -173,7 +180,7 @@ lemma idealA_le_maximalIdeal (j : ℕ) : idealA j ≤ IsLocalRing.maximalIdeal L
   rintro _ ⟨i, _, rfl⟩
   rw [varA, ← IsLocalization.AtPrime.map_eq_maximalIdeal maxIdealR LocalA]
   apply Ideal.mem_map_of_mem
-  change evalZero (MvPolynomial.X i) = 0
+  change evalZero (𝒜              i) = 0
   simp [evalZero]
 
 lemma idealA_ne_top (j : ℕ) : idealA j ≠ ⊤ := by
@@ -186,14 +193,14 @@ lemma idealA_succ (j : ℕ) : idealA (j + 1) = idealA j ⊔ Ideal.span {varA j} 
   rw [idealA, idealA, ← Ideal.span_union]
   congr 1
   ext x
-  simp only [Set.mem_image, Set.mem_Iio, Set.mem_union, Set.mem_singleton_iff]
+  simp only [Set.mem_image, 𝓦          , Set.mem_union, Set.mem_singleton_iff]
   constructor
   · rintro ⟨i, hi, rfl⟩
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | rfl
     · exact Or.inl ⟨i, h, rfl⟩
     · exact Or.inr rfl
   · rintro (⟨i, hi, rfl⟩ | rfl)
-    · exact ⟨i, Nat.lt_succ_of_lt hi, rfl⟩
+    · exact ⟨i, 𝓢                 hi, rfl⟩
     · exact ⟨j, Nat.lt_succ_self j, rfl⟩
 
 /-! ## Pillar 1: `Ext^j_A(A / I_j, A) ≃ₗ[A] A / I_j` and infinite injective dimension -/
@@ -226,7 +233,7 @@ noncomputable abbrev regShortComplex (j : ℕ) : ShortComplex (ModuleCat.{0} Loc
       exact Ideal.mem_sup_right (Ideal.subset_span rfl))
 
 lemma regShortComplex_shortExact (j : ℕ) : (regShortComplex j).ShortExact := by
-  have hf_inj : Function.Injective (regShortComplex j).f.hom := by
+  have hf_inj : 𝒾                  (regShortComplex j).f.hom := by
     intro x y hxy
     induction x using Submodule.Quotient.induction_on with
     | H a =>
@@ -237,11 +244,11 @@ lemma regShortComplex_shortExact (j : ℕ) : (regShortComplex j).ShortExact := b
         rw [Submodule.Quotient.eq] at hxy ⊢
         have : varA j * (a - b) ∈ idealA j := by simpa [mul_sub] using hxy
         exact varA_regular j (a - b) this
-  have hg_surj : Function.Surjective (regShortComplex j).g.hom := by
+  have hg_surj : 𝒱                   (regShortComplex j).g.hom := by
     intro y
     induction y using Submodule.Quotient.induction_on with
     | H a => exact ⟨Submodule.Quotient.mk a, rfl⟩
-  have hexact : Function.Exact (regShortComplex j).f.hom (regShortComplex j).g.hom := by
+  have hexact : 𝓍              (regShortComplex j).f.hom (regShortComplex j).g.hom := by
     intro x
     induction x using Submodule.Quotient.induction_on with
     | H a =>
@@ -324,7 +331,7 @@ lemma ext_modQ_induction :
         Ext.mk₀_smul (R := LocalA) (varA j) (𝟙 (modQ j))
       change (Ext.mk₀ (varA j • 𝟙 (modQ j))).comp x (zero_add n) = varA j • x
       rw [hmk, Ext.smul_comp, Ext.mk₀_id_comp]
-    have hsmul_inj : Function.Injective (fun x : Ext.{0} (modQ j) (ModuleCat.of LocalA LocalA) j =>
+    have hsmul_inj : 𝒾                  (fun x : Ext.{0} (modQ j) (ModuleCat.of LocalA LocalA) j =>
         varA j • x) := by
       intro x y hxy
       dsimp only at hxy
@@ -375,7 +382,7 @@ lemma ext_modQ_induction :
     · let δ : Ext.{0} (modQ j) (ModuleCat.of LocalA LocalA) j →ₗ[LocalA]
           Ext.{0} (modQ (j + 1)) (ModuleCat.of LocalA LocalA) (j + 1) :=
         Ext.precompOfLinear hS.extClass LocalA (ModuleCat.of LocalA LocalA) (by omega : 1 + j = j + 1)
-      have hδ_surj : Function.Surjective δ := by
+      have hδ_surj : 𝒱                   δ := by
         intro y
         have hgy : (Ext.mk₀ (regShortComplex j).g).comp y (zero_add (j + 1)) = 0 :=
           (hvan (j + 1) (Nat.succ_ne_self j)).elim _ _
@@ -384,7 +391,7 @@ lemma ext_modQ_induction :
         exact ⟨x, hx⟩
       let φ : LocalA →ₗ[LocalA] Ext.{0} (modQ (j + 1)) (ModuleCat.of LocalA LocalA) (j + 1) :=
         δ.comp (eJ.symm.toLinearMap.comp (idealA j).mkQ)
-      have hφ_surj : Function.Surjective φ :=
+      have hφ_surj : 𝒱                   φ :=
         hδ_surj.comp (eJ.symm.surjective.comp (Submodule.mkQ_surjective (idealA j)))
       have hφ_ker : LinearMap.ker φ = idealA (j + 1) := by
         ext a
@@ -459,117 +466,117 @@ lemma iterFreeCast_comp (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
 
 lemma renameHom_X {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
     {m n : ℕ} (φ : iterFree A B m ⟶ iterFree A B n) (x : iterFree A B m) :
-    (renameHom φ).hom (MvPolynomial.X x) = MvPolynomial.X (φ.hom x) :=
-  MvPolynomial.rename_X φ.hom x
+    (renameHom φ).hom (𝒜              x) = 𝒜              (φ.hom x) :=
+  𝒳                     φ.hom x
 
 lemma renameHom_comp {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
     {k m n : ℕ} (φ : iterFree A B k ⟶ iterFree A B m) (ψ : iterFree A B m ⟶ iterFree A B n) :
     renameHom φ ≫ renameHom ψ = renameHom (φ ≫ ψ) := by
   apply CommAlgCat.hom_ext
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   intro x
-  change (renameHom ψ).hom ((renameHom φ).hom (MvPolynomial.X x)) =
-    (renameHom (φ ≫ ψ)).hom (MvPolynomial.X x)
+  change (renameHom ψ).hom ((renameHom φ).hom (𝒜              x)) =
+    (renameHom (φ ≫ ψ)).hom (𝒜              x)
   rw [renameHom_X, renameHom_X, renameHom_X]
   rfl
 
 lemma iterX_add (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] (m r s : ℕ)
     (x : iterFree A B m) :
-    (iterFreeCast A B (Nat.add_assoc m r s)).hom (iterX A B (m + r) s (iterX A B m r x)) =
+    (iterFreeCast A B (𝓃             m r s)).hom (iterX A B (m + r) s (iterX A B m r x)) =
       iterX A B m (r + s) x := by
   induction s with
   | zero => rfl
   | succ s ih =>
     have h1 : ∀ {a b : ℕ} (h : a = b) (y : iterFree A B a),
-        (iterFreeCast A B (congrArg Nat.succ h)).hom (MvPolynomial.X y) =
-          MvPolynomial.X ((iterFreeCast A B h).hom y) := by
+        (iterFreeCast A B (congrArg Nat.succ h)).hom (𝒜              y) =
+          𝒜              ((iterFreeCast A B h).hom y) := by
       intro a b h y; subst h; rfl
-    change (iterFreeCast A B (congrArg Nat.succ (Nat.add_assoc m r s))).hom
-      (MvPolynomial.X (iterX A B (m + r) s (iterX A B m r x))) =
-      MvPolynomial.X (iterX A B m (r + s) x)
-    rw [h1 (Nat.add_assoc m r s), ih]
+    change (iterFreeCast A B (congrArg Nat.succ (𝓃             m r s))).hom
+      (𝒜              (iterX A B (m + r) s (iterX A B m r x))) =
+      𝒜              (iterX A B m (r + s) x)
+    rw [h1 (𝓃             m r s), ih]
 
 lemma comulPow_zero_X (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] (m : ℕ)
     (x : iterFree A B m) :
-    (comulPow A B m 0).hom (MvPolynomial.X x) = x :=
-  MvPolynomial.aeval_X id x
+    (comulPow A B m 0).hom (𝒜              x) = x :=
+  𝒬                    id x
 
 lemma comulPow_succ_X (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] (m r : ℕ)
     (x : iterFree A B m) :
-    (comulPow A B m (r + 1)).hom (MvPolynomial.X x) = iterX A B m (r + 1) x :=
-  MvPolynomial.rename_X (iterX A B m r) x
+    (comulPow A B m (r + 1)).hom (𝒜              x) = iterX A B m (r + 1) x :=
+  𝒳                     (iterX A B m r) x
 
 lemma comulPow_one (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] (m : ℕ) :
     comulPow A B m 1 = 𝟙 (iterFree A B (m + 1)) := by
   apply CommAlgCat.hom_ext
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   intro x
-  exact MvPolynomial.rename_X (iterX A B m 0) x
+  exact 𝒳                     (iterX A B m 0) x
 
 lemma belowCount_le {k s : ℕ} (f : Fin k →o Fin s) (m : ℕ) : belowCount f m ≤ k := by
-  simpa [belowCount] using Finset.card_le_univ (Finset.univ.filter (fun i : Fin k => (f i : ℕ) < m))
+  simpa [belowCount] using 𝔄                   (𝒪.filter           (fun i : Fin k => (f i : ℕ) < m))
 
 lemma val_lt_iff_lt_belowCount {k s : ℕ} (f : Fin k →o Fin s) (m : ℕ) (i : Fin k) :
     (f i : ℕ) < m ↔ (i : ℕ) < belowCount f m := by
   have hmono : ∀ a b : Fin k, a ≤ b → (f b : ℕ) < m → (f a : ℕ) < m :=
     fun a b hab hb => lt_of_le_of_lt (f.monotone hab) hb
-  set S : Finset (Fin k) := Finset.univ.filter (fun x : Fin k => (f x : ℕ) < m)
-  have hS : S = Finset.univ.filter (fun x : Fin k => (x : ℕ) < S.card) := by
+  set S : Finset (Fin k) := 𝒪.filter           (fun x : Fin k => (f x : ℕ) < m)
+  have hS : S = 𝒪.filter           (fun x : Fin k => (x : ℕ) < S.card) := by
     by_cases hne : S.Nonempty
     · set mx : Fin k := S.max' hne
-      have hS_eq : S = Finset.univ.filter (fun x : Fin k => x ≤ mx) := by
+      have hS_eq : S = 𝒪.filter           (fun x : Fin k => x ≤ mx) := by
         ext x
-        simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨fun hx => Finset.le_max' S x (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩),
-          fun hx => hmono x mx hx (Finset.mem_filter.mp (Finset.max'_mem S hne)).2⟩
+        simp only [S, 𝒰                , 𝒩              , true_and]
+        exact ⟨fun hx => 𝔂              S x (𝒰.mpr                 ⟨𝒩               _, hx⟩),
+          fun hx => hmono x mx hx (𝒰.mp                 (𝔁               S hne)).2⟩
       have hcard : S.card = (mx : ℕ) + 1 := by
         rw [hS_eq]
-        have : (Finset.univ.filter (fun x : Fin k => x ≤ mx)).image Fin.val =
-            Finset.range ((mx : ℕ) + 1) := by
+        have : (𝒪.filter           (fun x : Fin k => x ≤ mx)).image Fin.val =
+            𝓑            ((mx : ℕ) + 1) := by
           ext a
-          simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-            Finset.mem_range]
+          simp only [𝒶               , 𝒰                , 𝒩              , true_and,
+            𝓌               ]
           exact ⟨fun ⟨x, hx, hxa⟩ => hxa ▸ Nat.lt_succ_of_le hx,
             fun ha => ⟨⟨a, lt_of_lt_of_le ha mx.isLt⟩, Nat.le_of_lt_succ ha, rfl⟩⟩
-        rw [← Finset.card_image_of_injective _ Fin.val_injective, this, Finset.card_range]
+        rw [← 𝒵                              _ Fin.val_injective, this, 𝓊                ]
       rw [hcard]
       ext x
       rw [hS_eq]
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.lt_succ_iff, Fin.le_iff_val_le_val]
-    · rw [Finset.not_nonempty_iff_eq_empty] at hne
-      rw [hne, Finset.card_empty]
+      simp only [𝒰                , 𝒩              , true_and, Nat.lt_succ_iff, Fin.le_iff_val_le_val]
+    · rw [𝓻                               ] at hne
+      rw [hne, 𝓚                ]
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
+      simp only [𝒰                , 𝒩              , true_and, 𝓼                  ,
         Nat.not_lt_zero]
   have hmem : (f i : ℕ) < m ↔ i ∈ S :=
-    ⟨fun h => Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩, fun h => (Finset.mem_filter.mp h).2⟩
+    ⟨fun h => 𝒰.mpr                 ⟨𝒩               i, h⟩, fun h => (𝒰.mp                 h).2⟩
   rw [hmem, hS]
-  exact Finset.mem_filter.trans ⟨fun h => h.2, fun h => ⟨Finset.mem_univ _, h⟩⟩
+  exact 𝒰.trans                 ⟨fun h => h.2, fun h => ⟨𝒩               _, h⟩⟩
 
 lemma restrictBelow_val {k s : ℕ} (f : Fin k →o Fin s) (m : ℕ) (i : Fin (belowCount f m)) :
     (restrictBelow f m i).val = (f (Fin.castLE (belowCount_le f m) i)).val := rfl
 
 lemma belowCount_eq_self {k s : ℕ} (f : Fin k →o Fin s) {m : ℕ} (hsm : s ≤ m) :
     belowCount f m = k := by
-  have : Finset.univ.filter (fun i : Fin k => (f i : ℕ) < m) = Finset.univ := by
+  have : 𝒪.filter           (fun i : Fin k => (f i : ℕ) < m) = 𝒪           := by
     ext i
     simp [lt_of_lt_of_le (f i).isLt hsm]
   simp [belowCount, this]
 
 lemma belowCount_restrictBelow {k s : ℕ} (f : Fin k →o Fin s) {m n : ℕ} (hmn : m ≤ n) :
     belowCount (restrictBelow f n) m = belowCount f m := by
-  have hbij : (Finset.univ.filter (fun i : Fin (belowCount f n) =>
+  have hbij : (𝒪.filter           (fun i : Fin (belowCount f n) =>
       (restrictBelow f n i : ℕ) < m)).image (Fin.castLE (belowCount_le f n)) =
-      Finset.univ.filter (fun i : Fin k => (f i : ℕ) < m) := by
+      𝒪.filter           (fun i : Fin k => (f i : ℕ) < m) := by
     ext j
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒶               , 𝒰                , 𝒩              , true_and]
     constructor
     · rintro ⟨i, hi, rfl⟩; exact hi
     · intro hj
       have hjn : (j : ℕ) < belowCount f n :=
         (val_lt_iff_lt_belowCount f n j).mp (lt_of_lt_of_le hj hmn)
       exact ⟨⟨j.val, hjn⟩, hj, rfl⟩
-  rw [belowCount, ← Finset.card_image_of_injective _ (Fin.castLE_injective (belowCount_le f n)), hbij]
+  rw [belowCount, ← 𝒵                              _ (Fin.castLE_injective (belowCount_le f n)), hbij]
   rfl
 
 lemma belowCount_comp {k m l : ℕ} (f : Fin k →o Fin m) (g : Fin m →o Fin (l + 1)) :
@@ -577,7 +584,7 @@ lemma belowCount_comp {k m l : ℕ} (f : Fin k →o Fin m) (g : Fin m →o Fin (
   unfold belowCount
   congr 1
   ext i
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, OrderHom.comp_coe, Function.comp_apply]
+  simp only [𝒰                , 𝒩              , true_and, OrderHom.comp_coe, 𝓱                  ]
   exact val_lt_iff_lt_belowCount g l (f i)
 
 lemma barMap_succ (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
@@ -585,7 +592,7 @@ lemma barMap_succ (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
     barMap A B f =
       renameHom (barMap A B (restrictBelow f l)) ≫
         comulPow A B (belowCount f l) (k - belowCount f l) ≫
-          iterFreeCast A B (Nat.add_sub_of_le (belowCount_le f l)) := by
+          iterFreeCast A B (𝒦                 (belowCount_le f l)) := by
   cases k <;> rfl
 
 lemma barMap_congr_dom (A B : Type u) [CommRing A] [CommRing B] [Algebra A B]
@@ -602,14 +609,14 @@ lemma barMap_id (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
   | 0 => rfl
   | l + 1 => by
     have hm : belowCount (OrderHom.id : Fin (l + 1) →o Fin (l + 1)) l = l := by
-      have : (Finset.univ.filter (fun i : Fin (l + 1) => (i : ℕ) < l)).image Fin.val =
-          Finset.range l := by
+      have : (𝒪.filter           (fun i : Fin (l + 1) => (i : ℕ) < l)).image Fin.val =
+          𝓑            l := by
         ext a
-        simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.mem_range]
-        exact ⟨fun ⟨x, hx, hxa⟩ => hxa ▸ hx, fun ha => ⟨⟨a, Nat.lt_succ_of_lt ha⟩, ha, rfl⟩⟩
-      change (Finset.univ.filter (fun i : Fin (l + 1) => (i : ℕ) < l)).card = l
-      rw [← Finset.card_image_of_injective _ Fin.val_injective, this, Finset.card_range]
+        simp only [𝒶               , 𝒰                , 𝒩              , true_and,
+          𝓌               ]
+        exact ⟨fun ⟨x, hx, hxa⟩ => hxa ▸ hx, fun ha => ⟨⟨a, 𝓢                 ha⟩, ha, rfl⟩⟩
+      change (𝒪.filter           (fun i : Fin (l + 1) => (i : ℕ) < l)).card = l
+      rw [← 𝒵                              _ Fin.val_injective, this, 𝓊                ]
     have hinner : barMap A B (restrictBelow (OrderHom.id : Fin (l + 1) →o Fin (l + 1)) l) ≫
         iterFreeCast A B hm = barMap A B (OrderHom.id : Fin l →o Fin l) := by
       apply barMap_congr_dom
@@ -619,63 +626,63 @@ lemma barMap_id (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
         (hm_le : m ≤ k) (inner : iterFree A B l ⟶ iterFree A B m)
         (hinner' : inner ≫ iterFreeCast A B hmk = barMap A B (restrictBelow f l)),
         barMap A B f =
-          renameHom inner ≫ comulPow A B m (k - m) ≫ iterFreeCast A B (Nat.add_sub_of_le hm_le) := by
+          renameHom inner ≫ comulPow A B m (k - m) ≫ iterFreeCast A B (𝒦                 hm_le) := by
       intro k f m hmk hm_le inner hinner'
       subst hmk
       simp only [iterFreeCast_refl, Category.comp_id] at hinner'
       rw [hinner', barMap_succ]
-    rw [hspec OrderHom.id l hm.symm (Nat.le_succ l) (𝟙 (iterFree A B l)) (by
+    rw [hspec OrderHom.id l hm.symm (𝓗           l) (𝟙 (iterFree A B l)) (by
       have := congrArg (fun g => g ≫ iterFreeCast A B hm.symm) hinner
       simpa [Category.assoc, iterFreeCast_comp] using this.symm)]
-    have hsub : l + 1 - l = 1 := Nat.add_sub_cancel_left l 1
+    have hsub : l + 1 - l = 1 := 𝓇                       l 1
     apply CommAlgCat.hom_ext
-    apply MvPolynomial.algHom_ext
+    apply 𝒢                      
     intro x
-    change (iterFreeCast A B (Nat.add_sub_of_le (Nat.le_succ l))).hom
+    change (iterFreeCast A B (𝒦                 (𝓗           l))).hom
       ((comulPow A B l (l + 1 - l)).hom
-        ((renameHom (𝟙 (iterFree A B l))).hom (MvPolynomial.X x))) = MvPolynomial.X x
+        ((renameHom (𝟙 (iterFree A B l))).hom (𝒜              x))) = 𝒜              x
     rw [renameHom_X]
     have haux : ∀ (r : ℕ) (hr : r = 1) (hsum : l + r = l + 1),
-        (iterFreeCast A B hsum).hom ((comulPow A B l r).hom (MvPolynomial.X x)) =
-          MvPolynomial.X x := by
+        (iterFreeCast A B hsum).hom ((comulPow A B l r).hom (𝒜              x)) =
+          𝒜              x := by
       intro r hr hsum
       subst hr
       rw [comulPow_one]
       rfl
-    exact haux (l + 1 - l) hsub (Nat.add_sub_of_le (Nat.le_succ l))
+    exact haux (l + 1 - l) hsub (𝒦                 (𝓗           l))
 
 lemma barMap_comp_comulPow (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
     ∀ {r k m : ℕ} (f : Fin k →o Fin (m + r)),
       comulPow A B m r ≫ barMap A B f =
         renameHom (barMap A B (restrictBelow f m)) ≫
           comulPow A B (belowCount f m) (k - belowCount f m) ≫
-            iterFreeCast A B (Nat.add_sub_of_le (belowCount_le f m))
+            iterFreeCast A B (𝒦                 (belowCount_le f m))
   | 0, k, m, f => by
     have hbc : belowCount f m = k := belowCount_eq_self f le_rfl
     have hcongr : barMap A B (restrictBelow f m) ≫ iterFreeCast A B hbc = barMap A B f := by
       apply barMap_congr_dom
       intro i; rfl
     apply CommAlgCat.hom_ext
-    apply MvPolynomial.algHom_ext
+    apply 𝒢                      
     intro x
-    change (barMap A B f).hom ((comulPow A B m 0).hom (MvPolynomial.X x)) =
-      (iterFreeCast A B (Nat.add_sub_of_le (belowCount_le f m))).hom
+    change (barMap A B f).hom ((comulPow A B m 0).hom (𝒜              x)) =
+      (iterFreeCast A B (𝒦                 (belowCount_le f m))).hom
         ((comulPow A B (belowCount f m) (k - belowCount f m)).hom
-          ((renameHom (barMap A B (restrictBelow f m))).hom (MvPolynomial.X x)))
+          ((renameHom (barMap A B (restrictBelow f m))).hom (𝒜              x)))
     rw [comulPow_zero_X, renameHom_X]
     have hgen : ∀ (n : ℕ) (h1 : n = k) (h2 : n + (k - n) = k)
         (g : iterFree A B m ⟶ iterFree A B n),
-        (iterFreeCast A B h2).hom ((comulPow A B n (k - n)).hom (MvPolynomial.X (g.hom x))) =
+        (iterFreeCast A B h2).hom ((comulPow A B n (k - n)).hom (𝒜              (g.hom x))) =
           (iterFreeCast A B h1).hom (g.hom x) := by
       intro n h1 h2 g
       subst h1
       have hsub : n - n = 0 := Nat.sub_self n
       have haux : ∀ (t : ℕ) (ht : t = 0) (hs : n + t = n),
-          (iterFreeCast A B hs).hom ((comulPow A B n t).hom (MvPolynomial.X (g.hom x))) =
+          (iterFreeCast A B hs).hom ((comulPow A B n t).hom (𝒜              (g.hom x))) =
             g.hom x := by
         intro t ht hs; subst ht; exact comulPow_zero_X A B n (g.hom x)
       exact haux (n - n) hsub h2
-    rw [hgen (belowCount f m) hbc (Nat.add_sub_of_le (belowCount_le f m))
+    rw [hgen (belowCount f m) hbc (𝒦                 (belowCount_le f m))
       (barMap A B (restrictBelow f m))]
     exact (congrArg (fun h => h.hom x) hcongr).symm
   | 1, k, m, f => by
@@ -691,26 +698,26 @@ lemma barMap_comp_comulPow (A B : Type u) [CommRing A] [CommRing B] [Algebra A B
       apply barMap_congr_dom
       intro i; rfl
     apply CommAlgCat.hom_ext
-    apply MvPolynomial.algHom_ext
+    apply 𝒢                      
     intro x
     rw [barMap_succ A B f]
-    change (iterFreeCast A B (Nat.add_sub_of_le hk1)).hom
+    change (iterFreeCast A B (𝒦                 hk1)).hom
       ((comulPow A B k1 (k - k1)).hom
         ((renameHom (barMap A B f1)).hom
-          ((comulPow A B m (r + 2)).hom (MvPolynomial.X x)))) =
-      (iterFreeCast A B (Nat.add_sub_of_le (belowCount_le f m))).hom
+          ((comulPow A B m (r + 2)).hom (𝒜              x)))) =
+      (iterFreeCast A B (𝒦                 (belowCount_le f m))).hom
         ((comulPow A B (belowCount f m) (k - belowCount f m)).hom
-          ((renameHom (barMap A B (restrictBelow f m))).hom (MvPolynomial.X x)))
+          ((renameHom (barMap A B (restrictBelow f m))).hom (𝒜              x)))
     rw [comulPow_succ_X, iterX, renameHom_X, renameHom_X]
     have hih_x : (barMap A B f1).hom (iterX A B m (r + 1) x) =
-        (iterFreeCast A B (Nat.add_sub_of_le (belowCount_le f1 m))).hom
+        (iterFreeCast A B (𝒦                 (belowCount_le f1 m))).hom
           ((comulPow A B (belowCount f1 m) (k1 - belowCount f1 m)).hom
-            (MvPolynomial.X ((barMap A B (restrictBelow f1 m)).hom x))) := by
-      have := congrArg (fun g => g.hom (MvPolynomial.X x)) ih
-      change (barMap A B f1).hom ((comulPow A B m (r + 1)).hom (MvPolynomial.X x)) =
-        (iterFreeCast A B (Nat.add_sub_of_le (belowCount_le f1 m))).hom
+            (𝒜              ((barMap A B (restrictBelow f1 m)).hom x))) := by
+      have := congrArg (fun g => g.hom (𝒜              x)) ih
+      change (barMap A B f1).hom ((comulPow A B m (r + 1)).hom (𝒜              x)) =
+        (iterFreeCast A B (𝒦                 (belowCount_le f1 m))).hom
           ((comulPow A B (belowCount f1 m) (k1 - belowCount f1 m)).hom
-            ((renameHom (barMap A B (restrictBelow f1 m))).hom (MvPolynomial.X x))) at this
+            ((renameHom (barMap A B (restrictBelow f1 m))).hom (𝒜              x))) at this
       rw [comulPow_succ_X, renameHom_X] at this
       exact this
     rw [hih_x]
@@ -720,24 +727,24 @@ lemma barMap_comp_comulPow (A B : Type u) [CommRing A] [CommRing B] [Algebra A B
     set y0 : iterFree A B m0 := (barMap A B (restrictBelow f m)).hom x
     have hy : (iterFreeCast A B hbc).hom y1 = y0 := congrArg (fun g => g.hom x) hcongr
     have hcase : ∀ (a b c : ℕ) (hab : a ≤ b) (hbc' : b ≤ c) (y : iterFree A B a),
-        (iterFreeCast A B (Nat.add_sub_of_le hbc')).hom
-          ((comulPow A B b (c - b)).hom (MvPolynomial.X
-            ((iterFreeCast A B (Nat.add_sub_of_le hab)).hom
-              ((comulPow A B a (b - a)).hom (MvPolynomial.X y))))) =
-        (iterFreeCast A B (Nat.add_sub_of_le (le_trans hab hbc'))).hom
-          ((comulPow A B a (c - a)).hom (MvPolynomial.X y)) := by
+        (iterFreeCast A B (𝒦                 hbc')).hom
+          ((comulPow A B b (c - b)).hom (𝒜             
+            ((iterFreeCast A B (𝒦                 hab)).hom
+              ((comulPow A B a (b - a)).hom (𝒜              y))))) =
+        (iterFreeCast A B (𝒦                 (le_trans hab hbc'))).hom
+          ((comulPow A B a (c - a)).hom (𝒜              y)) := by
       intro a b c hab hbc' y
-      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-      obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le hbc'
-      have hda : a + d - a = d := Nat.add_sub_cancel_left a d
-      have heb : a + d + e - (a + d) = e := Nat.add_sub_cancel_left (a + d) e
+      obtain ⟨d, rfl⟩ := 𝓆                       hab
+      obtain ⟨e, rfl⟩ := 𝓆                       hbc'
+      have hda : a + d - a = d := 𝓇                       a d
+      have heb : a + d + e - (a + d) = e := 𝓇                       (a + d) e
       have hdea : a + d + e - a = d + e := by omega
       have hsimp : ∀ (n1 n2 n3 : ℕ) (hn1 : n1 = d) (hn2 : n2 = e) (hn3 : n3 = d + e)
           (hs1 : a + n1 = a + d) (hs2 : a + d + n2 = a + d + e) (hs3 : a + n3 = a + d + e),
           (iterFreeCast A B hs2).hom
-            ((comulPow A B (a + d) n2).hom (MvPolynomial.X
-              ((iterFreeCast A B hs1).hom ((comulPow A B a n1).hom (MvPolynomial.X y))))) =
-          (iterFreeCast A B hs3).hom ((comulPow A B a n3).hom (MvPolynomial.X y)) := by
+            ((comulPow A B (a + d) n2).hom (𝒜             
+              ((iterFreeCast A B hs1).hom ((comulPow A B a n1).hom (𝒜              y))))) =
+          (iterFreeCast A B hs3).hom ((comulPow A B a n3).hom (𝒜              y)) := by
         intro n1 n2 n3 hn1 hn2 hn3 hs1 hs2 hs3
         subst hn1; subst hn2; subst hn3
         cases n2 with
@@ -750,20 +757,20 @@ lemma barMap_comp_comulPow (A B : Type u) [CommRing A] [CommRing B] [Algebra A B
             simp only [Nat.add_zero, comulPow_zero_X, iterFreeCast_refl]
             have h0 : (0 : ℕ) + (e + 1) = e + 1 := Nat.zero_add (e + 1)
             have hgen0 : ∀ (t : ℕ) (ht : t = e + 1) (hs : a + t = a + (e + 1)),
-                (comulPow A B a (e + 1)).hom (MvPolynomial.X y) =
-                  (iterFreeCast A B hs).hom ((comulPow A B a t).hom (MvPolynomial.X y)) := by
+                (comulPow A B a (e + 1)).hom (𝒜              y) =
+                  (iterFreeCast A B hs).hom ((comulPow A B a t).hom (𝒜              y)) := by
               intro t ht hs; subst ht; rfl
             exact hgen0 (0 + (e + 1)) h0 hs3
           | succ d =>
             rw [comulPow_succ_X, comulPow_succ_X]
-            have h3 : (comulPow A B a (d + 1 + (e + 1))).hom (MvPolynomial.X y) =
+            have h3 : (comulPow A B a (d + 1 + (e + 1))).hom (𝒜              y) =
                 iterX A B a (d + 1 + (e + 1)) y :=
               comulPow_succ_X A B a (d + 1 + e) y
             rw [h3]
             have hx := iterX_add A B a (d + 1) (e + 1) y
-            have hx' := congrArg (iterFreeCast A B (Nat.add_assoc a (d + 1) (e + 1)).symm).hom hx
-            change ((iterFreeCast A B (Nat.add_assoc a (d + 1) (e + 1)) ≫
-              iterFreeCast A B (Nat.add_assoc a (d + 1) (e + 1)).symm).hom _) = _ at hx'
+            have hx' := congrArg (iterFreeCast A B (𝓃             a (d + 1) (e + 1)).symm).hom hx
+            change ((iterFreeCast A B (𝓃             a (d + 1) (e + 1)) ≫
+              iterFreeCast A B (𝓃             a (d + 1) (e + 1)).symm).hom _) = _ at hx'
             rw [iterFreeCast_comp] at hx'
             simpa using hx'
       exact hsimp (a + d - a) (a + d + e - (a + d)) (a + d + e - a) hda heb hdea _ _ _
@@ -771,10 +778,10 @@ lemma barMap_comp_comulPow (A B : Type u) [CommRing A] [CommRing B] [Algebra A B
     have htrans : ∀ (n1 n2 : ℕ) (h12 : n1 = n2) (hn1 : n1 ≤ k) (hn2 : n2 ≤ k)
         (z1 : iterFree A B n1) (z2 : iterFree A B n2)
         (hz : (iterFreeCast A B h12).hom z1 = z2),
-        (iterFreeCast A B (Nat.add_sub_of_le hn1)).hom
-            ((comulPow A B n1 (k - n1)).hom (MvPolynomial.X z1)) =
-          (iterFreeCast A B (Nat.add_sub_of_le hn2)).hom
-            ((comulPow A B n2 (k - n2)).hom (MvPolynomial.X z2)) := by
+        (iterFreeCast A B (𝒦                 hn1)).hom
+            ((comulPow A B n1 (k - n1)).hom (𝒜              z1)) =
+          (iterFreeCast A B (𝒦                 hn2)).hom
+            ((comulPow A B n2 (k - n2)).hom (𝒜              z2)) := by
       intro n1 n2 h12 hn1 hn2 z1 z2 hz
       subst h12
       change z1 = z2 at hz
@@ -791,7 +798,7 @@ lemma barMap_comp (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
   | k, m, l + 1, f, g => by
     rw [barMap_succ A B g, Category.assoc, Category.assoc]
     set m0 := belowCount g l
-    have hm0 : m0 + (m - m0) = m := Nat.add_sub_of_le (belowCount_le g l)
+    have hm0 : m0 + (m - m0) = m := 𝒦                 (belowCount_le g l)
     let f' : Fin k →o Fin (m0 + (m - m0)) :=
       (Fin.castOrderIso hm0.symm).toOrderEmbedding.toOrderHom.comp f
     have hcomp_eq : iterFreeCast A B hm0 ≫ barMap A B f = barMap A B f' := by
@@ -825,8 +832,8 @@ lemma barMap_comp (A B : Type u) [CommRing A] [CommRing B] [Algebra A B] :
         (φ1 : iterFree A B l ⟶ iterFree A B a)
         (φ2 : iterFree A B l ⟶ iterFree A B b)
         (hφ : φ1 ≫ iterFreeCast A B hab = φ2),
-        renameHom φ1 ≫ comulPow A B a (k - a) ≫ iterFreeCast A B (Nat.add_sub_of_le ha) =
-        renameHom φ2 ≫ comulPow A B b (k - b) ≫ iterFreeCast A B (Nat.add_sub_of_le hb) := by
+        renameHom φ1 ≫ comulPow A B a (k - a) ≫ iterFreeCast A B (𝒦                 ha) =
+        renameHom φ2 ≫ comulPow A B b (k - b) ≫ iterFreeCast A B (𝒦                 hb) := by
       intro a b hab ha hb φ1 φ2 hφ
       subst hab
       simp only [iterFreeCast_refl, Category.comp_id] at hφ
@@ -923,19 +930,19 @@ variable {A : Type} [CommRing A]
 noncomputable def iterRename {S T : Type} [CommRing S] [Algebra A S] [CommRing T] [Algebra A T]
     (φ : S →ₐ[A] T) : ∀ n : ℕ, iterFree A S n ⟶ iterFree A T n
   | 0 => CommAlgCat.ofHom φ
-  | n + 1 => CommAlgCat.ofHom (MvPolynomial.rename (iterRename φ n).hom)
+  | n + 1 => CommAlgCat.ofHom (𝒯                   (iterRename φ n).hom)
 
 lemma iterRename_X {S T : Type} [CommRing S] [Algebra A S] [CommRing T] [Algebra A T]
     (φ : S →ₐ[A] T) (n : ℕ) (x : iterFree A S n) :
-    (iterRename φ (n + 1)).hom (MvPolynomial.X x) = MvPolynomial.X ((iterRename φ n).hom x) :=
-  MvPolynomial.rename_X (iterRename φ n).hom x
+    (iterRename φ (n + 1)).hom (𝒜              x) = 𝒜              ((iterRename φ n).hom x) :=
+  𝒳                     (iterRename φ n).hom x
 
 lemma iterRename_id {S : Type} [CommRing S] [Algebra A S] :
     ∀ n : ℕ, iterRename (AlgHom.id A S) n = 𝟙 (iterFree A S n)
   | 0 => rfl
   | n + 1 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (iterRename (AlgHom.id A S) (n + 1)).hom (MvPolynomial.X x) = MvPolynomial.X x
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (iterRename (AlgHom.id A S) (n + 1)).hom (𝒜              x) = 𝒜              x
     rw [iterRename_X, iterRename_id n]
     rfl
 
@@ -944,9 +951,9 @@ lemma iterRename_comp {S T U : Type} [CommRing S] [Algebra A S] [CommRing T] [Al
     ∀ n : ℕ, iterRename (ψ.comp φ) n = iterRename φ n ≫ iterRename ψ n
   | 0 => rfl
   | n + 1 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (iterRename (ψ.comp φ) (n + 1)).hom (MvPolynomial.X x) =
-      (iterRename ψ (n + 1)).hom ((iterRename φ (n + 1)).hom (MvPolynomial.X x))
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (iterRename (ψ.comp φ) (n + 1)).hom (𝒜              x) =
+      (iterRename ψ (n + 1)).hom ((iterRename φ (n + 1)).hom (𝒜              x))
     rw [iterRename_X, iterRename_X, iterRename_X, iterRename_comp φ ψ n]
     rfl
 
@@ -961,8 +968,8 @@ lemma iterRename_iterX {S T : Type} [CommRing S] [Algebra A S] [CommRing T] [Alg
       (iterRename φ (m + r)).hom (iterX A S m r x) = iterX A T m r ((iterRename φ m).hom x)
   | 0, _ => rfl
   | r + 1, x => by
-    change (iterRename φ (m + r + 1)).hom (MvPolynomial.X (iterX A S m r x)) =
-      MvPolynomial.X (iterX A T m r ((iterRename φ m).hom x))
+    change (iterRename φ (m + r + 1)).hom (𝒜              (iterX A S m r x)) =
+      𝒜              (iterX A T m r ((iterRename φ m).hom x))
     rw [iterRename_X, iterRename_iterX φ m r x]
 
 lemma iterRename_comulPow {S T : Type} [CommRing S] [Algebra A S] [CommRing T] [Algebra A T]
@@ -970,14 +977,14 @@ lemma iterRename_comulPow {S T : Type} [CommRing S] [Algebra A S] [CommRing T] [
     ∀ r : ℕ,
       iterRename φ (m + 1) ≫ comulPow A T m r = comulPow A S m r ≫ iterRename φ (m + r)
   | 0 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (comulPow A T m 0).hom ((iterRename φ (m + 1)).hom (MvPolynomial.X x)) =
-      (iterRename φ m).hom ((comulPow A S m 0).hom (MvPolynomial.X x))
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (comulPow A T m 0).hom ((iterRename φ (m + 1)).hom (𝒜              x)) =
+      (iterRename φ m).hom ((comulPow A S m 0).hom (𝒜              x))
     rw [iterRename_X, comulPow_zero_X, comulPow_zero_X]
   | r + 1 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (comulPow A T m (r + 1)).hom ((iterRename φ (m + 1)).hom (MvPolynomial.X x)) =
-      (iterRename φ (m + (r + 1))).hom ((comulPow A S m (r + 1)).hom (MvPolynomial.X x))
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (comulPow A T m (r + 1)).hom ((iterRename φ (m + 1)).hom (𝒜              x)) =
+      (iterRename φ (m + (r + 1))).hom ((comulPow A S m (r + 1)).hom (𝒜              x))
     rw [iterRename_X, comulPow_succ_X, comulPow_succ_X]
     exact (iterRename_iterX φ m (r + 1) x).symm
 
@@ -991,17 +998,17 @@ lemma barMap_natural {S T : Type} [CommRing S] [Algebra A S] [CommRing T] [Algeb
     rw [barMap_succ A T f, barMap_succ A S f]
     have h1 : iterRename φ (l + 1) ≫ renameHom (barMap A T (restrictBelow f l)) =
         renameHom (barMap A S (restrictBelow f l)) ≫ iterRename φ (belowCount f l + 1) := by
-      apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
+      apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
       change (renameHom (barMap A T (restrictBelow f l))).hom
-          ((iterRename φ (l + 1)).hom (MvPolynomial.X x)) =
+          ((iterRename φ (l + 1)).hom (𝒜              x)) =
         (iterRename φ (belowCount f l + 1)).hom
-          ((renameHom (barMap A S (restrictBelow f l))).hom (MvPolynomial.X x))
+          ((renameHom (barMap A S (restrictBelow f l))).hom (𝒜              x))
       rw [iterRename_X, renameHom_X, renameHom_X, iterRename_X]
       congr 1
       exact congrArg (fun g => g.hom x) (barMap_natural φ (restrictBelow f l))
     rw [← Category.assoc, h1, Category.assoc, ← Category.assoc (iterRename φ _),
       iterRename_comulPow φ (belowCount f l) (k - belowCount f l),
-      Category.assoc, iterRename_iterFreeCast φ (Nat.add_sub_of_le (belowCount_le f l))]
+      Category.assoc, iterRename_iterFreeCast φ (𝒦                 (belowCount_le f l))]
     simp only [Category.assoc]
 
 /-- Lift `f : Fin k →o Fin l` to `Fin (k + 1) →o Fin (l + 1)` by fixing `0` and shifting others. -/
@@ -1025,19 +1032,19 @@ lemma liftOrderSucc_succ {k l : ℕ} (f : Fin k →o Fin l) (i : Fin k) :
 lemma belowCount_liftOrderSucc {k l : ℕ} (f : Fin k →o Fin l) (m : ℕ) :
     belowCount (liftOrderSucc f) (m + 1) = belowCount f m + 1 := by
   unfold belowCount
-  have hS : Finset.univ.filter (fun i : Fin (k + 1) => (liftOrderSucc f i : ℕ) < m + 1) =
+  have hS : 𝒪.filter           (fun i : Fin (k + 1) => (liftOrderSucc f i : ℕ) < m + 1) =
       insert (0 : Fin (k + 1))
-        ((Finset.univ.filter (fun i : Fin k => (f i : ℕ) < m)).image Fin.succ) := by
+        ((𝒪.filter           (fun i : Fin k => (f i : ℕ) < m)).image Fin.succ) := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_image]
+    simp only [𝒰                , 𝒩              , true_and, 𝓾                , 𝒶               ]
     cases i using Fin.cases with
     | zero =>
       simp only [liftOrderSucc_zero, Fin.val_zero, Nat.zero_lt_succ, true_or]
     | succ i' =>
       simp only [liftOrderSucc_succ, Fin.val_succ, Nat.succ_lt_succ_iff, Fin.succ_ne_zero,
         false_or, Fin.succ_inj, exists_eq_right]
-  rw [hS, Finset.card_insert_of_notMem, Finset.card_image_of_injective _ (Fin.succ_injective _)]
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
+  rw [hS, 𝔅                           , 𝒵                              _ (Fin.succ_injective _)]
+  simp only [𝒶               , 𝒰                , 𝒩              , true_and, not_exists]
   intro i' ⟨_, h0⟩
   exact Fin.succ_ne_zero i' h0
 
@@ -1064,8 +1071,8 @@ lemma iterFreeShiftHom_renameHom {S : Type} [CommRing S] [Algebra A S] {m n : �
       (f1 : X1 ⟶ Y1) (f2 : X2 ⟶ Y2)
       (_ : eqToHom hX ≫ f2 = f1 ≫ eqToHom hY),
       eqToHom (show CommAlgCat.of A (MvPolynomial X1 A) = CommAlgCat.of A (MvPolynomial X2 A) by
-        rw [hX]) ≫ CommAlgCat.ofHom (MvPolynomial.rename f2.hom) =
-      CommAlgCat.ofHom (MvPolynomial.rename f1.hom) ≫
+        rw [hX]) ≫ CommAlgCat.ofHom (𝒯                   f2.hom) =
+      CommAlgCat.ofHom (𝒯                   f1.hom) ≫
         eqToHom (show CommAlgCat.of A (MvPolynomial Y1 A) = CommAlgCat.of A (MvPolynomial Y2 A) by
           rw [hY]) := by
     intro X1 X2 Y1 Y2 hX hY f1 f2 hf
@@ -1076,11 +1083,11 @@ lemma iterFreeShiftHom_renameHom {S : Type} [CommRing S] [Algebra A S] {m n : �
 
 lemma iterFreeShiftHom_comulPow {S : Type} [CommRing S] [Algebra A S] (m r : ℕ) :
     iterFreeShiftHom (m + 1) ≫ comulPow A S (m + 1) r ≫
-        iterFreeCast A S (Nat.add_right_comm m 1 r) =
+        iterFreeCast A S (𝒽                  m 1 r) =
       comulPow A (iterFree A S 1) m r ≫ iterFreeShiftHom (m + r) := by
   have hstep : ∀ (X1 X2 : CommAlgCat.{0} A) (hX : X1 = X2) (y : X1),
       (eqToHom (show CommAlgCat.of A (MvPolynomial X1 A) = CommAlgCat.of A (MvPolynomial X2 A) by
-        rw [hX])).hom (MvPolynomial.X y) = MvPolynomial.X ((eqToHom hX).hom y) := by
+        rw [hX])).hom (𝒜              y) = 𝒜              ((eqToHom hX).hom y) := by
     intro X1 X2 hX y; subst hX; rfl
   cases r with
   | zero =>
@@ -1088,35 +1095,35 @@ lemma iterFreeShiftHom_comulPow {S : Type} [CommRing S] [Algebra A S] (m r : ℕ
     have hm := iterFreeShiftEq (A := A) (S := S) m
     have hgen : ∀ (X1 X2 : CommAlgCat.{0} A) (hX : X1 = X2),
         eqToHom (show CommAlgCat.of A (MvPolynomial X1 A) = CommAlgCat.of A (MvPolynomial X2 A) by
-          rw [hX]) ≫ CommAlgCat.ofHom (MvPolynomial.aeval (R := A) (id : X2 → X2)) =
-        CommAlgCat.ofHom (MvPolynomial.aeval (R := A) (id : X1 → X1)) ≫ eqToHom hX := by
+          rw [hX]) ≫ CommAlgCat.ofHom (𝒥                  (R := A) (id : X2 → X2)) =
+        CommAlgCat.ofHom (𝒥                  (R := A) (id : X1 → X1)) ≫ eqToHom hX := by
       intro X1 X2 hX; subst hX; simp
     exact hgen _ _ hm
   | succ d =>
     have hshiftX : ∀ (t : ℕ) (x : iterFree A (iterFree A S 1) m),
         (iterFreeShiftHom (m + t)).hom (iterX A (iterFree A S 1) m t x) =
-          (iterFreeCast A S (Nat.add_right_comm m 1 t)).hom
+          (iterFreeCast A S (𝒽                  m 1 t)).hom
             (iterX A S (m + 1) t ((iterFreeShiftHom m).hom x)) := by
       intro t x
       induction t with
       | zero => rfl
       | succ t ih =>
         have hcastX : ∀ {a b : ℕ} (h : a = b) (y : iterFree A S a),
-            (iterFreeCast A S (congrArg Nat.succ h)).hom (MvPolynomial.X y) =
-              MvPolynomial.X ((iterFreeCast A S h).hom y) := by
+            (iterFreeCast A S (congrArg Nat.succ h)).hom (𝒜              y) =
+              𝒜              ((iterFreeCast A S h).hom y) := by
           intro a b h y; subst h; rfl
-        change (iterFreeShiftHom (m + t + 1)).hom (MvPolynomial.X (iterX A (iterFree A S 1) m t x)) =
-          (iterFreeCast A S (congrArg Nat.succ (Nat.add_right_comm m 1 t))).hom
-            (MvPolynomial.X (iterX A S (m + 1) t ((iterFreeShiftHom m).hom x)))
-        rw [hcastX (Nat.add_right_comm m 1 t), ← ih]
+        change (iterFreeShiftHom (m + t + 1)).hom (𝒜              (iterX A (iterFree A S 1) m t x)) =
+          (iterFreeCast A S (congrArg Nat.succ (𝒽                  m 1 t))).hom
+            (𝒜              (iterX A S (m + 1) t ((iterFreeShiftHom m).hom x)))
+        rw [hcastX (𝒽                  m 1 t), ← ih]
         exact hstep _ _ (iterFreeShiftEq (m + t)) (iterX A (iterFree A S 1) m t x)
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (iterFreeCast A S (Nat.add_right_comm m 1 (d + 1))).hom
-        ((comulPow A S (m + 1) (d + 1)).hom ((iterFreeShiftHom (m + 1)).hom (MvPolynomial.X x))) =
-      (iterFreeShiftHom (m + (d + 1))).hom ((comulPow A (iterFree A S 1) m (d + 1)).hom (MvPolynomial.X x))
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (iterFreeCast A S (𝒽                  m 1 (d + 1))).hom
+        ((comulPow A S (m + 1) (d + 1)).hom ((iterFreeShiftHom (m + 1)).hom (𝒜              x))) =
+      (iterFreeShiftHom (m + (d + 1))).hom ((comulPow A (iterFree A S 1) m (d + 1)).hom (𝒜              x))
     have hx := hstep _ _ (iterFreeShiftEq (A := A) (S := S) m) x
-    change (iterFreeShiftHom (m + 1)).hom (MvPolynomial.X x) =
-      MvPolynomial.X ((iterFreeShiftHom m).hom x) at hx
+    change (iterFreeShiftHom (m + 1)).hom (𝒜              x) =
+      𝒜              ((iterFreeShiftHom m).hom x) at hx
     rw [hx, comulPow_succ_X, comulPow_succ_X]
     exact (hshiftX (d + 1) x).symm
 
@@ -1165,9 +1172,9 @@ lemma barMap_liftOrderSucc {S : Type} [CommRing S] [Algebra A S] :
         (g2 : iterFree A (iterFree A S 1) l ⟶ iterFree A (iterFree A S 1) m2)
         (hg : iterFreeShiftHom l ≫ g1 ≫ iterFreeCast A S hm12 = g2 ≫ iterFreeShiftHom m2),
         iterFreeShiftHom (l + 1) ≫ renameHom g1 ≫ comulPow A S m1 (k + 1 - m1) ≫
-            iterFreeCast A S (Nat.add_sub_of_le hm1) =
+            iterFreeCast A S (𝒦                 hm1) =
         (renameHom g2 ≫ comulPow A (iterFree A S 1) m2 (k - m2) ≫
-            iterFreeCast A (iterFree A S 1) (Nat.add_sub_of_le hm2)) ≫ iterFreeShiftHom k := by
+            iterFreeCast A (iterFree A S 1) (𝒦                 hm2)) ≫ iterFreeShiftHom k := by
       intro m1 m2 hm12 hm1 hm2 g1 g2 hg
       subst hm12
       simp only [iterFreeCast_refl, Category.comp_id] at hg
@@ -1181,7 +1188,7 @@ lemma barMap_liftOrderSucc {S : Type} [CommRing S] [Algebra A S] :
         intro r1 r2 hr hs1 hs2
         subst hr
         have hcast : iterFreeCast A S hs1 =
-            iterFreeCast A S (Nat.add_right_comm m2 1 r1) ≫
+            iterFreeCast A S (𝒽                  m2 1 r1) ≫
               iterFreeCast A S (congrArg Nat.succ hs2) := by
           rw [iterFreeCast_comp]
         rw [hcast, ← Category.assoc (comulPow A S _ _), ← Category.assoc,
@@ -1189,20 +1196,20 @@ lemma barMap_liftOrderSucc {S : Type} [CommRing S] [Algebra A S] :
         congr 1
         subst hs2
         simp [iterFreeShiftHom, iterFreeCast]
-      rw [haux (k + 1 - (m2 + 1)) (k - m2) hsub (Nat.add_sub_of_le hm1) (Nat.add_sub_of_le hm2)]
+      rw [haux (k + 1 - (m2 + 1)) (k - m2) hsub (𝒦                 hm1) (𝒦                 hm2)]
       simp only [Category.assoc]
     exact hspec (belowCount (liftOrderSucc f) (l + 1)) (belowCount f l) hbc
       (belowCount_le (liftOrderSucc f) (l + 1)) (belowCount_le f l) _ _
       (by rw [hcongr, hih])
 
 lemma stdAug_one_X {S : Type} [CommRing S] [Algebra A S] (x : S) :
-    stdAug A S 1 (MvPolynomial.X x) = x := by
+    stdAug A S 1 (𝒜              x) = x := by
   let x' : iterFree A S 0 := x
-  change (barMap A S (finZeroOrderHom 1)).hom (MvPolynomial.X x') = x'
+  change (barMap A S (finZeroOrderHom 1)).hom (𝒜              x') = x'
   rw [barMap_succ]
   have hrb : barMap A S (restrictBelow (finZeroOrderHom 1) 0) = 𝟙 (iterFree A S 0) := rfl
   rw [hrb]
-  change (comulPow A S 0 0).hom ((renameHom (𝟙 (iterFree A S 0))).hom (MvPolynomial.X x')) = x'
+  change (comulPow A S 0 0).hom ((renameHom (𝟙 (iterFree A S 0))).hom (𝒜              x')) = x'
   rw [renameHom_X, comulPow_zero_X]
   rfl
 
@@ -1214,15 +1221,15 @@ lemma barMap_δ0 {S : Type} [CommRing S] [Algebra A S] :
     rw [barMap_succ]
     have hbc : belowCount (SimplexCategory.δ (0 : Fin 2)).toOrderHom 1 = 0 := by
       unfold belowCount
-      have hemp : Finset.univ.filter (fun i : Fin 1 =>
+      have hemp : 𝒪.filter           (fun i : Fin 1 =>
           ((SimplexCategory.δ (0 : Fin 2)).toOrderHom i : ℕ) < 1) = ∅ := by
         ext i; fin_cases i; decide
-      rw [hemp, Finset.card_empty]
+      rw [hemp, 𝓚                ]
     have hspec : ∀ (m : ℕ) (hm : m = 0) (hle : m ≤ 1)
         (g : iterFree A S 1 ⟶ iterFree A S m)
         (hg : g ≫ iterFreeCast A S hm = barMap A S (finZeroOrderHom 1)),
         iterFreeShiftHom 1 ≫ renameHom g ≫ comulPow A S m (1 - m) ≫
-            iterFreeCast A S (Nat.add_sub_of_le hle) =
+            iterFreeCast A S (𝒦                 hle) =
           iterRename (stdAug A S 1) 1 := by
       intro m hm hle g hg
       subst hm
@@ -1231,7 +1238,7 @@ lemma barMap_δ0 {S : Type} [CommRing S] [Algebra A S] :
       have haux : ∀ (r : ℕ) (hr : r = 1) (hs : 0 + r = 1),
           comulPow A S 0 r ≫ iterFreeCast A S hs = 𝟙 (iterFree A S 1) := by
         intro r hr hs; subst hr; rw [comulPow_one]; simp
-      rw [haux (1 - 0) rfl (Nat.add_sub_of_le hle), Category.comp_id]
+      rw [haux (1 - 0) rfl (𝒦                 hle), Category.comp_id]
       rfl
     apply hspec _ hbc (belowCount_le _ 1)
     apply barMap_congr_dom; intro i; exact Fin.elim0 (Fin.cast hbc i)
@@ -1239,11 +1246,11 @@ lemma barMap_δ0 {S : Type} [CommRing S] [Algebra A S] :
     rw [barMap_succ]
     have hbc : belowCount (SimplexCategory.δ (0 : Fin (p + 3))).toOrderHom (p + 2) = p + 1 := by
       unfold belowCount
-      have hset : (Finset.univ.filter (fun i : Fin (p + 2) =>
+      have hset : (𝒪.filter           (fun i : Fin (p + 2) =>
           ((SimplexCategory.δ (0 : Fin (p + 3))).toOrderHom i : ℕ) < p + 2)).image Fin.val =
-          Finset.range (p + 1) := by
+          𝓑            (p + 1) := by
         ext a
-        simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range]
+        simp only [𝒶               , 𝒰                , 𝒩              , true_and, 𝓌               ]
         constructor
         · rintro ⟨x, hx, rfl⟩
           change (0 : Fin (p + 3)).succAbove x < p + 2 at hx
@@ -1256,7 +1263,7 @@ lemma barMap_δ0 {S : Type} [CommRing S] [Algebra A S] :
           rw [Fin.succAbove_zero]
           change a + 1 < p + 2
           omega
-      rw [← Finset.card_image_of_injective _ Fin.val_injective, hset, Finset.card_range]
+      rw [← 𝒵                              _ Fin.val_injective, hset, 𝓊                ]
     have hcongr : barMap A S (restrictBelow (SimplexCategory.δ (0 : Fin (p + 3))).toOrderHom (p + 2)) ≫
         iterFreeCast A S hbc = barMap A S (SimplexCategory.δ (0 : Fin (p + 2))).toOrderHom := by
       apply barMap_congr_dom
@@ -1271,7 +1278,7 @@ lemma barMap_δ0 {S : Type} [CommRing S] [Algebra A S] :
         (hg : iterFreeShiftHom (p + 1) ≫ g ≫ iterFreeCast A S hm =
           iterRename (stdAug A S 1) (p + 1)),
         iterFreeShiftHom (p + 2) ≫ renameHom g ≫ comulPow A S m (p + 2 - m) ≫
-            iterFreeCast A S (Nat.add_sub_of_le hle) =
+            iterFreeCast A S (𝒦                 hle) =
           iterRename (stdAug A S 1) (p + 2) := by
       intro m hm hle g hg
       subst hm
@@ -1280,12 +1287,12 @@ lemma barMap_δ0 {S : Type} [CommRing S] [Algebra A S] :
       have haux : ∀ (r : ℕ) (hr : r = 1) (hs : p + 1 + r = p + 2),
           comulPow A S (p + 1) r ≫ iterFreeCast A S hs = 𝟙 (iterFree A S (p + 2)) := by
         intro r hr hs; subst hr; rw [comulPow_one]; simp
-      rw [haux (p + 2 - (p + 1)) hsub (Nat.add_sub_of_le hle), Category.comp_id]
+      rw [haux (p + 2 - (p + 1)) hsub (𝒦                 hle), Category.comp_id]
       have hgen : ∀ (X1 X2 Y : CommAlgCat.{0} A) (hX : X1 = X2) (g' : X2 ⟶ Y) (f' : X1 ⟶ Y)
           (_ : eqToHom hX ≫ g' = f'),
           eqToHom (show CommAlgCat.of A (MvPolynomial X1 A) = CommAlgCat.of A (MvPolynomial X2 A) by
-            rw [hX]) ≫ CommAlgCat.ofHom (MvPolynomial.rename g'.hom) =
-          CommAlgCat.ofHom (MvPolynomial.rename f'.hom) := by
+            rw [hX]) ≫ CommAlgCat.ofHom (𝒯                   g'.hom) =
+          CommAlgCat.ofHom (𝒯                   f'.hom) := by
         intro X1 X2 Y hX g' f' hf; subst hX; simp at hf; subst hf; simp
       exact hgen _ _ _ (iterFreeShiftEq (p + 1)) g (iterRename (stdAug A S 1) (p + 1)) hg
     exact hspec _ hbc (belowCount_le _ _) _ (by rw [hcongr, barMap_δ0 p])
@@ -1315,78 +1322,78 @@ noncomputable def setIterFreeHom (S : Type) [CommRing S] [Algebra A S] (p : ℕ)
 
 noncomputable def setRename {X Y : Type} (g : X → Y) :
     ∀ p : ℕ, setIterFree A X p ⟶ setIterFree A Y p
-  | 0 => CommAlgCat.ofHom (MvPolynomial.rename g)
-  | p + 1 => CommAlgCat.ofHom (MvPolynomial.rename (setRename g p).hom)
+  | 0 => CommAlgCat.ofHom (𝒯                   g)
+  | p + 1 => CommAlgCat.ofHom (𝒯                   (setRename g p).hom)
 
 lemma setRename_X {X Y : Type} (g : X → Y) (p : ℕ) (x : setIterFree A X p) :
-    (setRename (A := A) g (p + 1)).hom (MvPolynomial.X x) =
-      MvPolynomial.X ((setRename (A := A) g p).hom x) :=
-  MvPolynomial.rename_X _ x
+    (setRename (A := A) g (p + 1)).hom (𝒜              x) =
+      𝒜              ((setRename (A := A) g p).hom x) :=
+  𝒳                     _ x
 
 lemma setRename_id (X : Type) : ∀ p : ℕ, setRename (A := A) (id : X → X) p = 𝟙 (setIterFree A X p)
   | 0 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    exact MvPolynomial.rename_X id x
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    exact 𝒳                     id x
   | p + 1 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (setRename (A := A) (id : X → X) (p + 1)).hom (MvPolynomial.X x) = MvPolynomial.X x
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (setRename (A := A) (id : X → X) (p + 1)).hom (𝒜              x) = 𝒜              x
     rw [setRename_X, setRename_id X p]; rfl
 
 lemma setRename_comp {X Y Z : Type} (g : X → Y) (h : Y → Z) :
     ∀ p : ℕ, setRename (A := A) (h ∘ g) p = setRename g p ≫ setRename h p
   | 0 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change MvPolynomial.rename (h ∘ g) (MvPolynomial.X x) =
-      MvPolynomial.rename h (MvPolynomial.rename g (MvPolynomial.X x))
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change 𝒯                   (h ∘ g) (𝒜              x) =
+      𝒯                   h (𝒯                   g (𝒜              x))
     simp
   | p + 1 => by
-    apply CommAlgCat.hom_ext; apply MvPolynomial.algHom_ext; intro x
-    change (setRename (h ∘ g) (p + 1)).hom (MvPolynomial.X x) =
-      (setRename h (p + 1)).hom ((setRename g (p + 1)).hom (MvPolynomial.X x))
+    apply CommAlgCat.hom_ext; apply 𝒢                      ; intro x
+    change (setRename (h ∘ g) (p + 1)).hom (𝒜              x) =
+      (setRename h (p + 1)).hom ((setRename g (p + 1)).hom (𝒜              x))
     rw [setRename_X, setRename_X, setRename_X, setRename_comp g h p]; rfl
 
 noncomputable def setAug {X : Type} (f : X → B) : ∀ p : ℕ, ↑(setIterFree A X p) →ₐ[A] B
-  | 0 => MvPolynomial.aeval f
-  | p + 1 => MvPolynomial.aeval (setAug f p)
+  | 0 => 𝒥                  f
+  | p + 1 => 𝒥                  (setAug f p)
 
 lemma setAug_comp_setRename {X Y : Type} (g : X → Y) (fX : X → B) (fY : Y → B)
     (hfg : fY ∘ g = fX) :
     ∀ p : ℕ, (setAug (A := A) fY p).comp (setRename (A := A) g p).hom = setAug fX p
   | 0 => by
-    apply MvPolynomial.algHom_ext; intro x
-    change MvPolynomial.aeval fY (MvPolynomial.rename g (MvPolynomial.X x)) =
-      MvPolynomial.aeval fX (MvPolynomial.X x)
-    rw [MvPolynomial.rename_X, MvPolynomial.aeval_X, MvPolynomial.aeval_X]
+    apply 𝒢                      ; intro x
+    change 𝒥                  fY (𝒯                   g (𝒜              x)) =
+      𝒥                  fX (𝒜              x)
+    rw [𝒳                    , 𝒬                   , 𝒬                   ]
     exact congrFun hfg x
   | p + 1 => by
-    apply MvPolynomial.algHom_ext; intro x
-    change MvPolynomial.aeval (setAug (A := A) fY p)
-        ((setRename (A := A) g (p + 1)).hom (MvPolynomial.X x)) =
-      MvPolynomial.aeval (setAug (A := A) fX p) (MvPolynomial.X x)
-    rw [setRename_X, MvPolynomial.aeval_X, MvPolynomial.aeval_X]
+    apply 𝒢                      ; intro x
+    change 𝒥                  (setAug (A := A) fY p)
+        ((setRename (A := A) g (p + 1)).hom (𝒜              x)) =
+      𝒥                  (setAug (A := A) fX p) (𝒜              x)
+    rw [setRename_X, 𝒬                   , 𝒬                   ]
     exact AlgHom.congr_fun (setAug_comp_setRename g fX fY hfg p) x
 
 lemma setAug_eq_comp_stdAug {S : Type} [CommRing S] [Algebra A S] (aug : S →ₐ[A] B) :
     ∀ p : ℕ, (aug.comp (stdAug A S (p + 1))).comp (setIterFreeHom (A := A) S p).hom =
       setAug (A := A) (aug : S → B) p
   | 0 => by
-    apply MvPolynomial.algHom_ext; intro x
-    change aug (stdAug A S 1 (MvPolynomial.X x)) = MvPolynomial.aeval (aug : S → B) (MvPolynomial.X x)
-    rw [stdAug_one_X, MvPolynomial.aeval_X]
+    apply 𝒢                      ; intro x
+    change aug (stdAug A S 1 (𝒜              x)) = 𝒥                  (aug : S → B) (𝒜              x)
+    rw [stdAug_one_X, 𝒬                   ]
   | p + 1 => by
     have hstep : ∀ (X1 X2 : CommAlgCat.{0} A) (hX : X1 = X2) (y : X1),
         (eqToHom (show CommAlgCat.of A (MvPolynomial X1 A) = CommAlgCat.of A (MvPolynomial X2 A) by
-          rw [hX])).hom (MvPolynomial.X y) = MvPolynomial.X ((eqToHom hX).hom y) := by
+          rw [hX])).hom (𝒜              y) = 𝒜              ((eqToHom hX).hom y) := by
       intro X1 X2 hX y; subst hX; rfl
-    apply MvPolynomial.algHom_ext; intro x
+    apply 𝒢                      ; intro x
     have hx := hstep _ _ (setIterFreeEq (A := A) S p) x
-    change (setIterFreeHom (A := A) S (p + 1)).hom (MvPolynomial.X x) =
-      MvPolynomial.X ((setIterFreeHom (A := A) S p).hom x) at hx
-    let x' : setIterFree A S (p + 1) := MvPolynomial.X x
+    change (setIterFreeHom (A := A) S (p + 1)).hom (𝒜              x) =
+      𝒜              ((setIterFreeHom (A := A) S p).hom x) at hx
+    let x' : setIterFree A S (p + 1) := 𝒜              x
     change aug (stdAug A S (p + 2) ((setIterFreeHom (A := A) S (p + 1)).hom x')) =
-      MvPolynomial.aeval (setAug (A := A) (aug : S → B) p) (MvPolynomial.X x)
-    rw [MvPolynomial.aeval_X]
-    change aug (stdAug A S (p + 2) ((setIterFreeHom (A := A) S (p + 1)).hom (MvPolynomial.X x))) = _
+      𝒥                  (setAug (A := A) (aug : S → B) p) (𝒜              x)
+    rw [𝒬                   ]
+    change aug (stdAug A S (p + 2) ((setIterFreeHom (A := A) S (p + 1)).hom (𝒜              x))) = _
     rw [hx, stdAug, barMap_succ]
     have hbc : belowCount (finZeroOrderHom (p + 2)) (p + 1) = 0 := by
       unfold belowCount; simp
@@ -1396,9 +1403,9 @@ lemma setAug_eq_comp_stdAug {S : Type} [CommRing S] [Algebra A S] (aug : S →�
     have hspec : ∀ (m : ℕ) (hm : m = 0) (hle : m ≤ 0)
         (g : iterFree A S (p + 1) ⟶ iterFree A S m)
         (hg : g ≫ iterFreeCast A S hm = barMap A S (finZeroOrderHom (p + 1))),
-        aug ((iterFreeCast A S (Nat.add_sub_of_le hle)).hom
+        aug ((iterFreeCast A S (𝒦                 hle)).hom
           ((comulPow A S m (0 - m)).hom
-            ((renameHom g).hom (MvPolynomial.X ((setIterFreeHom (A := A) S p).hom x))))) =
+            ((renameHom g).hom (𝒜              ((setIterFreeHom (A := A) S p).hom x))))) =
           setAug (A := A) (aug : S → B) p x := by
       intro m hm hle g hg
       subst hm
@@ -1417,11 +1424,11 @@ lemma setRename_eq_iterRename {S T : Type} [CommRing S] [Algebra A S] [CommRing 
     have hgen : ∀ (X1 X2 Y1 Y2 : CommAlgCat.{0} A) (hX : X1 = X2) (hY : Y1 = Y2)
         (f1 : X1 ⟶ Y1) (f2 : X2 ⟶ Y2)
         (_ : f1 ≫ eqToHom hY = eqToHom hX ≫ f2),
-        CommAlgCat.ofHom (MvPolynomial.rename f1.hom) ≫
+        CommAlgCat.ofHom (𝒯                   f1.hom) ≫
           eqToHom (show CommAlgCat.of A (MvPolynomial Y1 A) = CommAlgCat.of A (MvPolynomial Y2 A) by
             rw [hY]) =
         eqToHom (show CommAlgCat.of A (MvPolynomial X1 A) = CommAlgCat.of A (MvPolynomial X2 A) by
-          rw [hX]) ≫ CommAlgCat.ofHom (MvPolynomial.rename f2.hom) := by
+          rw [hX]) ≫ CommAlgCat.ofHom (𝒯                   f2.hom) := by
       intro X1 X2 Y1 Y2 hX hY f1 f2 hf
       subst hX; subst hY
       simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hf ⊢
@@ -1731,7 +1738,7 @@ instance liftEpiSucc_epi {q m : ℕ} (e : ⦋q⦌ ⟶ ⦋m⦌) [Epi e] : Epi (li
   cases y using Fin.cases with
   | zero => exact ⟨0, rfl⟩
   | succ y' =>
-    obtain ⟨x, hx⟩ := ‹Function.Surjective e.toOrderHom› y'
+    obtain ⟨x, hx⟩ := ‹𝒱                   e.toOrderHom› y'
     exact ⟨x.succ, congrArg Fin.succ hx⟩
 
 def liftEpiSame {q m : ℕ} (e : ⦋q⦌ ⟶ ⦋m⦌) : ⦋q + 1⦌ ⟶ ⦋m⦌ :=
@@ -1756,7 +1763,7 @@ lemma liftEpiSame_succ {q m : ℕ} (e : ⦋q⦌ ⟶ ⦋m⦌) (x : Fin (q + 1)) :
 instance liftEpiSame_epi {q m : ℕ} (e : ⦋q⦌ ⟶ ⦋m⦌) [Epi e] : Epi (liftEpiSame e) := by
   rw [SimplexCategory.epi_iff_surjective] at *
   intro y
-  obtain ⟨x, hx⟩ := ‹Function.Surjective e.toOrderHom› y
+  obtain ⟨x, hx⟩ := ‹𝒱                   e.toOrderHom› y
   exact ⟨x.succ, hx⟩
 
 lemma simplex_δ_apply {n : ℕ} (i : Fin (n + 2)) (x : Fin (n + 1)) :
@@ -1771,7 +1778,7 @@ lemma simplex_hom_ext {a b : ℕ} {f g : ⦋a⦌ ⟶ ⦋b⦌}
 
 lemma exists_contracting_splitting {k : Type} [Field k]
     (K : ChainComplex (ModuleCat.{0} k) ℕ)
-    (hsurj0 : Function.Surjective (K.d 1 0).hom)
+    (hsurj0 : 𝒱                   (K.d 1 0).hom)
     (hexact : ∀ n : ℕ, ∀ x : K.X (n + 1), (K.d (n + 1) n).hom x = 0 →
       ∃ y : K.X (n + 2), (K.d (n + 2) (n + 1)).hom y = x) :
     ∃ (p : ∀ n : ℕ, K.X n ⟶ K.X n) (h : ∀ n : ℕ, K.X n ⟶ K.X (n + 1)),
@@ -1794,7 +1801,7 @@ lemma exists_contracting_splitting {k : Type} [Field k]
       exact h0
   let dToZ : ∀ n : ℕ, K.X (n + 1) →ₗ[k] Z n := fun n =>
     (K.d (n + 1) n).hom.codRestrict (Z n) (hd_mem n)
-  have hdToZ_surj : ∀ n : ℕ, Function.Surjective (dToZ n) := by
+  have hdToZ_surj : ∀ n : ℕ, 𝒱                   (dToZ n) := by
     intro n ⟨z, hz⟩
     cases n with
     | zero =>
@@ -2112,9 +2119,9 @@ noncomputable def extraDegeneracyOfSplitting {k : Type} [Field k]
             have hμ2_id : μ2 = 𝟙 ⦋r2⦌ := SimplexCategory.eq_id_of_mono μ2
             subst hμ2_id
             rw [Category.comp_id] at hfac2
-            have hsurj : Function.Surjective ψ2.toOrderHom := by
+            have hsurj : 𝒱                   ψ2.toOrderHom := by
               rw [← hfac2]; exact (SimplexCategory.epi_iff_surjective (f := f2)).mp inferInstance
-            have hmem : ∀ y : Fin (r2 + 1), y ≠ 0 → y ∈ Set.range μ.toOrderHom := by
+            have hmem : ∀ y : Fin (r2 + 1), y ≠ 0 → y ∈ 𝓯         μ.toOrderHom := by
               intro y hy
               obtain ⟨x, hx⟩ := hsurj y
               cases x using Fin.cases with
@@ -2126,27 +2133,27 @@ noncomputable def extraDegeneracyOfSplitting {k : Type} [Field k]
                 change (liftEpiSame e).toOrderHom (i.succ.succAbove x'.succ) = y at hx
                 rw [Fin.succ_succAbove_succ, liftEpiSame_succ] at hx
                 exact hfx.trans hx
-            by_cases h0mem : (0 : Fin (r2 + 1)) ∈ Set.range μ.toOrderHom
-            · have hμ_surj : Function.Surjective μ.toOrderHom := fun y =>
+            by_cases h0mem : (0 : Fin (r2 + 1)) ∈ 𝓯         μ.toOrderHom
+            · have hμ_surj : 𝒱                   μ.toOrderHom := fun y =>
                 if hy : y = 0 then hy ▸ h0mem else hmem y hy
-              have hμ_inj : Function.Injective μ.toOrderHom :=
+              have hμ_inj : 𝒾                  μ.toOrderHom :=
                 SimplexCategory.mono_iff_injective.mp inferInstance
               have hcard := Fintype.card_of_bijective ⟨hμ_inj, hμ_surj⟩
               simp only [Fintype.card_fin] at hcard
               exact hrm (congrArg SimplexCategory.mk (Nat.succ.inj hcard))
-            · have hμ_inj : Function.Injective μ.toOrderHom :=
+            · have hμ_inj : 𝒾                  μ.toOrderHom :=
                 SimplexCategory.mono_iff_injective.mp inferInstance
-              have hcard : (Finset.univ.image μ.toOrderHom).card = r2 := by
-                have heq_set : Finset.univ.image μ.toOrderHom = Finset.univ.erase 0 := by
+              have hcard : (𝒪.image           μ.toOrderHom).card = r2 := by
+                have heq_set : 𝒪.image           μ.toOrderHom = 𝒪.erase           0 := by
                   ext y
-                  simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_erase,
+                  simp only [𝒶               , 𝒩              , true_and, 𝓿               ,
                     and_true]
                   constructor
                   · rintro ⟨x, rfl⟩ h0; exact h0mem ⟨x, h0⟩
                   · intro hy; exact hmem y hy
-                rw [heq_set, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_fin]
+                rw [heq_set, 𝔇                        (𝒩               _), 𝓠              ]
                 exact Nat.add_sub_cancel r2 1
-              rw [Finset.card_image_of_injective _ hμ_inj, Finset.card_fin] at hcard
+              rw [𝒵                              _ hμ_inj, 𝓠              ] at hcard
               apply hδ0
               exact ⟨hcard.symm, fun h0 => h0mem ⟨0, h0⟩⟩
           · intro h0
@@ -2209,7 +2216,7 @@ noncomputable def extraDegeneracyOfSplitting {k : Type} [Field k]
 
 lemma nonempty_extraDegeneracy_of_exact_alt {k : Type} [Field k]
     (X : SimplicialObject (ModuleCat.{0} k))
-    (hsurj0 : Function.Surjective (((alternatingFaceMapComplex (ModuleCat.{0} k)).obj X).d 1 0).hom)
+    (hsurj0 : 𝒱                   (((alternatingFaceMapComplex (ModuleCat.{0} k)).obj X).d 1 0).hom)
     (hexact : ∀ n : ℕ, ∀ x : ((alternatingFaceMapComplex (ModuleCat.{0} k)).obj X).X (n + 1),
       (((alternatingFaceMapComplex (ModuleCat.{0} k)).obj X).d (n + 1) n).hom x = 0 →
       ∃ y : ((alternatingFaceMapComplex (ModuleCat.{0} k)).obj X).X (n + 2),
@@ -2219,12 +2226,12 @@ lemma nonempty_extraDegeneracy_of_exact_alt {k : Type} [Field k]
   let incl : N ⟶ AlternatingFaceMapComplex.obj X := inclusionOfMooreComplexMap X
   let retr : AlternatingFaceMapComplex.obj X ⟶ N := PInftyToNormalizedMooreComplex X
   have hri : incl ≫ retr = 𝟙 N := (splitMonoInclusionOfMooreComplexMap X).id
-  have hsurj0' : Function.Surjective ((AlternatingFaceMapComplex.obj X).d 1 0).hom := hsurj0
+  have hsurj0' : 𝒱                   ((AlternatingFaceMapComplex.obj X).d 1 0).hom := hsurj0
   have hexact' : ∀ n : ℕ, ∀ x : (AlternatingFaceMapComplex.obj X).X (n + 1),
       ((AlternatingFaceMapComplex.obj X).d (n + 1) n).hom x = 0 →
       ∃ y : (AlternatingFaceMapComplex.obj X).X (n + 2),
         ((AlternatingFaceMapComplex.obj X).d (n + 2) (n + 1)).hom y = x := hexact
-  have hN_surj0 : Function.Surjective (N.d 1 0).hom := by
+  have hN_surj0 : 𝒱                   (N.d 1 0).hom := by
     intro z
     obtain ⟨y, hy⟩ := hsurj0' ((incl.f 0).hom z)
     refine ⟨(retr.f 1).hom y, ?_⟩
@@ -2275,7 +2282,7 @@ lemma alt_d_eq_objD {R : Type} [Ring R] (X : SimplicialObject (ModuleCat.{0} R))
 lemma exact_of_extraDegeneracy {R : Type} [Ring R]
     (X : SimplicialObject.Augmented (ModuleCat.{0} R))
     (ed : SimplicialObject.Augmented.ExtraDegeneracy X) :
-    Function.Surjective (X.hom.app (op ⦋0⦌)).hom ∧
+    𝒱                   (X.hom.app (op ⦋0⦌)).hom ∧
     (∀ x : X.left _⦋0⦌, (X.hom.app (op ⦋0⦌)).hom x = 0 →
       ∃ y : X.left _⦋1⦌,
         (((alternatingFaceMapComplex (ModuleCat.{0} R)).obj X.left).d 1 0).hom y = x) ∧
@@ -2309,8 +2316,8 @@ lemma exact_of_extraDegeneracy {R : Type} [Ring R]
         Preadditive.sum_comp, Preadditive.comp_zsmul, Preadditive.zsmul_comp, ed.s_comp_δ₀ (n + 1)]
       rw [sub_eq_add_neg]
       congr 1
-      rw [← Finset.sum_neg_distrib]
-      apply Finset.sum_congr rfl
+      rw [← 𝓵                     ]
+      apply 𝒲                rfl
       intro i _
       rw [Fin.val_succ, pow_succ, mul_neg_one, neg_zsmul, ed.s_comp_δ n i]
     rw [alt_d_eq_objD] at hx ⊢
@@ -2323,38 +2330,38 @@ lemma exact_of_extraDegeneracy {R : Type} [Ring R]
 
 lemma sum_filter_δ_succ {M : Type*} [AddCommMonoid M] {q : ℕ} (i : Fin (q + 2))
     (u : Fin (q + 2)) (F : Fin (q + 2) → M) :
-    ∑ v ∈ Finset.univ.filter (fun v : Fin (q + 2) => (SimplexCategory.δ i.succ).toOrderHom v = u.succ),
+    ∑ v ∈ 𝒪.filter           (fun v : Fin (q + 2) => (SimplexCategory.δ i.succ).toOrderHom v = u.succ),
       F v =
-    ∑ v' ∈ Finset.univ.filter (fun v' : Fin (q + 1) => (SimplexCategory.δ i).toOrderHom v' = u),
+    ∑ v' ∈ 𝒪.filter           (fun v' : Fin (q + 1) => (SimplexCategory.δ i).toOrderHom v' = u),
       F v'.succ := by
   have h0 : (SimplexCategory.δ i.succ).toOrderHom (0 : Fin (q + 2)) = 0 := by
     change i.succ.succAbove 0 = 0
     rw [Fin.succAbove_of_castSucc_lt _ _ (by simp [Fin.lt_def])]
     rfl
   symm
-  refine Finset.sum_bij (fun v' _ => v'.succ) ?_ ?_ ?_ (fun _ _ => rfl)
+  refine 𝓣              (fun v' _ => v'.succ) ?_ ?_ ?_ (fun _ _ => rfl)
   · intro v' hv'
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv' ⊢
+    simp only [𝒰                , 𝒩              , true_and] at hv' ⊢
     change i.succ.succAbove v'.succ = u.succ
     rw [Fin.succ_succAbove_succ]
     exact congrArg Fin.succ hv'
   · intro a _ b _ h; exact Fin.succ_injective _ h
   · intro v hv
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
+    simp only [𝒰                , 𝒩              , true_and] at hv
     have hvne : v ≠ 0 := by
       intro hz; subst hz; rw [h0] at hv; exact Fin.succ_ne_zero u hv.symm
     obtain ⟨v', rfl⟩ := Fin.eq_succ_of_ne_zero hvne
     refine ⟨v', ?_, rfl⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒰                , 𝒩              , true_and]
     change i.succ.succAbove v'.succ = u.succ at hv
     rw [Fin.succ_succAbove_succ] at hv
     exact Fin.succ_injective _ hv
 
 lemma sum_filter_σ_succ {M : Type*} [AddCommMonoid M] {q : ℕ} (i : Fin (q + 1))
     (u : Fin (q + 1)) (F : Fin (q + 3) → M) :
-    ∑ v ∈ Finset.univ.filter (fun v : Fin (q + 3) => (SimplexCategory.σ i.succ).toOrderHom v = u.succ),
+    ∑ v ∈ 𝒪.filter           (fun v : Fin (q + 3) => (SimplexCategory.σ i.succ).toOrderHom v = u.succ),
       F v =
-    ∑ v' ∈ Finset.univ.filter (fun v' : Fin (q + 2) => (SimplexCategory.σ i).toOrderHom v' = u),
+    ∑ v' ∈ 𝒪.filter           (fun v' : Fin (q + 2) => (SimplexCategory.σ i).toOrderHom v' = u),
       F v'.succ := by
   have hpred : ∀ (x' : Fin (q + 2)), i.succ.predAbove x'.succ = (i.predAbove x').succ := by
     intro x'
@@ -2367,30 +2374,30 @@ lemma sum_filter_σ_succ {M : Type*} [AddCommMonoid M] {q : ℕ} (i : Fin (q + 1
   have h0 : (SimplexCategory.σ i.succ).toOrderHom (0 : Fin (q + 3)) = 0 := by
     change i.succ.predAbove 0 = 0; simp [Fin.predAbove]
   symm
-  refine Finset.sum_bij (fun v' _ => v'.succ) ?_ ?_ ?_ (fun _ _ => rfl)
+  refine 𝓣              (fun v' _ => v'.succ) ?_ ?_ ?_ (fun _ _ => rfl)
   · intro v' hv'
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv' ⊢
+    simp only [𝒰                , 𝒩              , true_and] at hv' ⊢
     change i.succ.predAbove v'.succ = u.succ
     rw [hpred]
     exact congrArg Fin.succ hv'
   · intro a _ b _ h; exact Fin.succ_injective _ h
   · intro v hv
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
+    simp only [𝒰                , 𝒩              , true_and] at hv
     have hvne : v ≠ 0 := by
       intro hz; subst hz; rw [h0] at hv; exact Fin.succ_ne_zero u hv.symm
     obtain ⟨v', rfl⟩ := Fin.eq_succ_of_ne_zero hvne
     refine ⟨v', ?_, rfl⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒰                , 𝒩              , true_and]
     change i.succ.predAbove v'.succ = u.succ at hv
     rw [hpred] at hv
     exact Fin.succ_injective _ hv
 
 lemma filter_comp_biUnion {k m n : ℕ} (f : ⦋k⦌ ⟶ ⦋m⦌) (g : ⦋m⦌ ⟶ ⦋n⦌) (u : Fin (n + 1)) :
-    Finset.univ.filter (fun w : Fin (k + 1) => (f ≫ g).toOrderHom w = u) =
-      (Finset.univ.filter (fun v : Fin (m + 1) => g.toOrderHom v = u)).biUnion
-        (fun v => Finset.univ.filter (fun w : Fin (k + 1) => f.toOrderHom w = v)) := by
+    𝒪.filter           (fun w : Fin (k + 1) => (f ≫ g).toOrderHom w = u) =
+      (𝒪.filter           (fun v : Fin (m + 1) => g.toOrderHom v = u)).biUnion
+        (fun v => 𝒪.filter           (fun w : Fin (k + 1) => f.toOrderHom w = v)) := by
   ext w
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
+  simp only [𝒰                , 𝒩              , true_and, 𝔀                 ]
   constructor
   · intro hw
     exact ⟨f.toOrderHom w, hw, rfl⟩
@@ -2401,12 +2408,12 @@ lemma filter_comp_biUnion {k m n : ℕ} (f : ⦋k⦌ ⟶ ⦋m⦌) (g : ⦋m⦌ �
 lemma pairwiseDisjoint_filter_fiber {k m : ℕ} (f : ⦋k⦌ ⟶ ⦋m⦌)
     (s : Finset (Fin (m + 1))) :
     Set.PairwiseDisjoint (s : Set (Fin (m + 1)))
-      (fun v => Finset.univ.filter (fun w : Fin (k + 1) => f.toOrderHom w = v)) := by
+      (fun v => 𝒪.filter           (fun w : Fin (k + 1) => f.toOrderHom w = v)) := by
   intro v1 _ v2 _ hne
   change Disjoint _ _
-  rw [Finset.disjoint_left]
+  rw [𝔃                   ]
   intro w hw1 hw2
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw1 hw2
+  simp only [𝒰                , 𝒩              , true_and] at hw1 hw2
   exact hne (hw1.symm.trans hw2)
 
 /-! ### Generic `tmulD` helper, `cotangentMvPolyEquiv`, and generic simplicial `P_•` cotangent vanishing -/
@@ -2420,17 +2427,17 @@ noncomputable def tmulD {A B S : Type} [CommRing A] [CommRing B] [Algebra A B]
 lemma moduleCat_sum_apply {R : Type} [Ring R] {M N : ModuleCat.{0} R} {ι : Type*}
     (s : Finset ι) (f : ι → (M ⟶ N)) (x : M) :
     (∑ i ∈ s, f i).hom x = ∑ i ∈ s, (f i).hom x := by
-  induction s using Finset.cons_induction with
+  induction s using 𝓀                     with
   | empty => simp
   | cons a s ha ih =>
-    rw [Finset.sum_cons, Finset.sum_cons, ModuleCat.hom_add, LinearMap.add_apply, ih]
+    rw [𝒸              , 𝒸              , ModuleCat.hom_add, LinearMap.add_apply, ih]
 
 lemma altD_apply {R : Type} [Ring R] (X : SimplicialObject (ModuleCat.{0} R)) (n : ℕ)
     (x : X _⦋n + 1⦌) :
     (((alternatingFaceMapComplex (ModuleCat.{0} R)).obj X).d (n + 1) n).hom x =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (X.δ i).hom x := by
   rw [alt_d_eq_objD, AlternatingFaceMapComplex.objD, moduleCat_sum_apply]
-  apply Finset.sum_congr rfl
+  apply 𝒲                rfl
   intro i _
   simp
 
@@ -2481,7 +2488,7 @@ noncomputable def cotangentMvPolyEquiv {A B : Type} [CommRing A] [CommRing B] [A
     change (aug (a • f)) • v = a • ((aug f) • v)
     rw [map_smul, smul_assoc]
   let d0 : Derivation A (MvPolynomial σ A) (σ →₀ B) :=
-    MvPolynomial.mkDerivation A (fun s => Finsupp.single s (1 : B))
+    𝓫                         A (fun s => Finsupp.single s (1 : B))
   let liftD0 : KaehlerDifferential A (MvPolynomial σ A) →ₗ[MvPolynomial σ A] (σ →₀ B) :=
     d0.liftKaehlerDifferential
   let fwd : (B ⊗[MvPolynomial σ A] KaehlerDifferential A (MvPolynomial σ A)) →ₗ[B] (σ →₀ B) :=
@@ -2491,14 +2498,14 @@ noncomputable def cotangentMvPolyEquiv {A B : Type} [CommRing A] [CommRing B] [A
         map_smul' := fun b1 b2 => by ext ω; simp [mul_smul] }
   let bwd : (σ →₀ B) →ₗ[B] (B ⊗[MvPolynomial σ A] KaehlerDifferential A (MvPolynomial σ A)) :=
     Finsupp.linearCombination B (fun s =>
-      (1 : B) ⊗ₜ[MvPolynomial σ A] KaehlerDifferential.D A (MvPolynomial σ A) (MvPolynomial.X s))
+      (1 : B) ⊗ₜ[MvPolynomial σ A] KaehlerDifferential.D A (MvPolynomial σ A) (𝒜              s))
   have hfwd_X : ∀ s : σ,
       fwd ((1 : B) ⊗ₜ[MvPolynomial σ A]
-        KaehlerDifferential.D A (MvPolynomial σ A) (MvPolynomial.X s)) = Finsupp.single s (1 : B) := by
+        KaehlerDifferential.D A (MvPolynomial σ A) (𝒜              s)) = Finsupp.single s (1 : B) := by
     intro s
     simp only [fwd, TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul,
       LinearMap.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      one_smul, liftD0, Derivation.liftKaehlerDifferential_comp_D, d0, MvPolynomial.mkDerivation_X]
+      one_smul, liftD0, Derivation.liftKaehlerDifferential_comp_D, d0, 𝓪                          ]
   have hfb : fwd.comp bwd = LinearMap.id := by
     apply Finsupp.lhom_ext'
     intro s
@@ -2516,9 +2523,9 @@ noncomputable def cotangentMvPolyEquiv {A B : Type} [CommRing A] [CommRing B] [A
       have h1 : bwd (fwd ((1 : B) ⊗ₜ[MvPolynomial σ A]
           KaehlerDifferential.D A (MvPolynomial σ A) f)) =
           (1 : B) ⊗ₜ[MvPolynomial σ A] KaehlerDifferential.D A (MvPolynomial σ A) f := by
-        induction f using MvPolynomial.induction_on with
+        induction f using 𝒷                         with
         | C a =>
-          rw [← MvPolynomial.algebraMap_eq, Derivation.map_algebraMap, TensorProduct.tmul_zero,
+          rw [← 𝓁                         , Derivation.map_algebraMap, TensorProduct.tmul_zero,
             map_zero, map_zero]
         | add p q hp hq =>
           rw [map_add, TensorProduct.tmul_add, map_add, map_add, hp, hq]
@@ -2529,9 +2536,9 @@ noncomputable def cotangentMvPolyEquiv {A B : Type} [CommRing A] [CommRing B] [A
                 aug g • ((1 : B) ⊗ₜ[MvPolynomial σ A] ω) := by
             intro g ω
             rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul',
-              Algebra.smul_def, smul_eq_mul, mul_one, mul_one]
+              𝒹               , smul_eq_mul, mul_one, mul_one]
             rfl
-          rw [hmul p _, hmul (MvPolynomial.X s) _, map_smul, map_smul, map_smul, map_smul, hp]
+          rw [hmul p _, hmul (𝒜              s) _, map_smul, map_smul, map_smul, map_smul, hp]
           congr 1
           rw [hfwd_X s]
           simp [bwd]
@@ -2548,17 +2555,17 @@ noncomputable def cotangentMvPolyEquiv {A B : Type} [CommRing A] [CommRing B] [A
 lemma cotangentMvPolyEquiv_symm_single {A B : Type} [CommRing A] [CommRing B] [Algebra A B]
     (σ : Type) (aug : MvPolynomial σ A →ₐ[A] B) (s : σ) :
     (cotangentMvPolyEquiv σ aug).symm (Finsupp.single s (1 : B)) =
-      tmulD aug (1 : B) (MvPolynomial.X s) := by
+      tmulD aug (1 : B) (𝒜              s) := by
   let _ : Algebra (MvPolynomial σ A) B := aug.toRingHom.toAlgebra
   change Finsupp.linearCombination B (fun s' : σ =>
-      (1 : B) ⊗ₜ[MvPolynomial σ A] KaehlerDifferential.D A (MvPolynomial σ A) (MvPolynomial.X s'))
+      (1 : B) ⊗ₜ[MvPolynomial σ A] KaehlerDifferential.D A (MvPolynomial σ A) (𝒜              s'))
       (Finsupp.single s (1 : B)) = _
   rw [Finsupp.linearCombination_single, one_smul]
   rfl
 
 lemma cotangentMvPolyEquiv_tmulD_X {A B : Type} [CommRing A] [CommRing B] [Algebra A B]
     (σ : Type) (aug : MvPolynomial σ A →ₐ[A] B) (s : σ) :
-    cotangentMvPolyEquiv σ aug (tmulD aug (1 : B) (MvPolynomial.X s)) =
+    cotangentMvPolyEquiv σ aug (tmulD aug (1 : B) (𝒜              s)) =
       Finsupp.single s (1 : B) := by
   rw [← cotangentMvPolyEquiv_symm_single, LinearEquiv.apply_symm_apply]
 
@@ -2572,79 +2579,79 @@ abbrev GenPRing (A : Type) [CommRing A] (q : ℕ) : Type := MvPolynomial (Fin q 
 
 noncomputable def genTP (t : ℕ → A) (q : ℕ) : Fin (q + 1) × ℕ → GenPRing A q :=
   fun ⟨u, i⟩ =>
-    Fin.cases (MvPolynomial.C (t i) - ∑ r : Fin q, MvPolynomial.X (r, i))
-      (fun r => MvPolynomial.X (r, i)) u
+    Fin.cases (𝒞              (t i) - ∑ r : Fin q, 𝒜              (r, i))
+      (fun r => 𝒜              (r, i)) u
 
 @[simp]
 lemma genTP_zero (t : ℕ → A) (q i : ℕ) :
-    genTP t q (0, i) = MvPolynomial.C (t i) - ∑ r : Fin q, MvPolynomial.X (r, i) := rfl
+    genTP t q (0, i) = 𝒞              (t i) - ∑ r : Fin q, 𝒜              (r, i) := rfl
 
 @[simp]
 lemma genTP_succ (t : ℕ → A) (q : ℕ) (r : Fin q) (i : ℕ) :
-    genTP t q (r.succ, i) = MvPolynomial.X (r, i) := rfl
+    genTP t q (r.succ, i) = 𝒜              (r, i) := rfl
 
 lemma sum_genTP (t : ℕ → A) (q i : ℕ) :
-    ∑ u : Fin (q + 1), genTP t q (u, i) = MvPolynomial.C (t i) := by
+    ∑ u : Fin (q + 1), genTP t q (u, i) = 𝒞              (t i) := by
   rw [Fin.sum_univ_succ]
   simp only [genTP_zero, genTP_succ, sub_add_cancel]
 
 noncomputable def genPMapAlg (t : ℕ → A) {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
     GenPRing A n →ₐ[A] GenPRing A m :=
-  MvPolynomial.aeval (fun p : Fin n × ℕ =>
-    ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = p.1.succ),
+  𝒥                  (fun p : Fin n × ℕ =>
+    ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = p.1.succ),
       genTP t m (v, p.2))
 
 lemma genPMapAlg_tP (t : ℕ → A) {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (u : Fin (n + 1)) (i : ℕ) :
     genPMapAlg t f (genTP t n (u, i)) =
-      ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = u),
+      ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = u),
         genTP t m (v, i) := by
   cases u using Fin.cases with
   | succ r =>
-    simp only [genTP_succ, genPMapAlg, MvPolynomial.aeval_X]
+    simp only [genTP_succ, genPMapAlg, 𝒬                   ]
   | zero =>
     simp only [genTP_zero, map_sub, map_sum]
-    have hC : genPMapAlg t f (MvPolynomial.C (t i)) = MvPolynomial.C (t i) :=
+    have hC : genPMapAlg t f (𝒞              (t i)) = 𝒞              (t i) :=
       (genPMapAlg t f).commutes (t i)
     rw [hC]
-    have htot : MvPolynomial.C (t i) =
+    have htot : 𝒞              (t i) =
         ∑ u' : Fin (n + 1),
-          ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = u'),
+          ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = u'),
             genTP t m (v, i) := by
       rw [← sum_genTP t m i]
-      exact (Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _)
+      exact (𝒿                               (fun _ _ => 𝒩               _)
         (fun v => genTP t m (v, i))).symm
     rw [htot, Fin.sum_univ_succ]
-    simp_rw [genPMapAlg, MvPolynomial.aeval_X]
+    simp_rw [genPMapAlg, 𝒬                   ]
     exact add_sub_cancel_right _ _
 
 lemma genPMapAlg_id (t : ℕ → A) (n : ℕ) : genPMapAlg t (𝟙 ⦋n⦌) = AlgHom.id A (GenPRing A n) := by
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   rintro ⟨r, i⟩
-  change genPMapAlg t (𝟙 ⦋n⦌) (genTP t n (r.succ, i)) = MvPolynomial.X (r, i)
+  change genPMapAlg t (𝟙 ⦋n⦌) (genTP t n (r.succ, i)) = 𝒜              (r, i)
   rw [genPMapAlg_tP]
-  simp [Finset.filter_eq']
+  simp [𝓉                ]
 
 lemma genPMapAlg_comp (t : ℕ → A) {k m n : ℕ} (f : ⦋k⦌ ⟶ ⦋m⦌) (g : ⦋m⦌ ⟶ ⦋n⦌) :
     genPMapAlg t (f ≫ g) = (genPMapAlg t f).comp (genPMapAlg t g) := by
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   rintro ⟨r, i⟩
   change genPMapAlg t (f ≫ g) (genTP t n (r.succ, i)) =
     genPMapAlg t f (genPMapAlg t g (genTP t n (r.succ, i)))
   rw [genPMapAlg_tP, genPMapAlg_tP, map_sum]
   simp_rw [genPMapAlg_tP]
-  rw [filter_comp_biUnion f g r.succ, Finset.sum_biUnion (pairwiseDisjoint_filter_fiber f _)]
+  rw [filter_comp_biUnion f g r.succ, 𝓈                  (pairwiseDisjoint_filter_fiber f _)]
 
 noncomputable def genAugP (A B : Type) [CommRing A] [CommRing B] [Algebra A B] (q : ℕ) :
     GenPRing A q →ₐ[A] B :=
-  MvPolynomial.aeval (0 : Fin q × ℕ → B)
+  𝒥                  (0 : Fin q × ℕ → B)
 
 lemma genAugP_tP (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) = 0)
     (q : ℕ) (u : Fin (q + 1)) (i : ℕ) :
     genAugP A B q (genTP t q (u, i)) = 0 := by
   cases u using Fin.cases with
   | zero =>
-    simp only [genTP_zero, map_sub, map_sum, genAugP, MvPolynomial.aeval_C, MvPolynomial.aeval_X,
-      Pi.zero_apply, Finset.sum_const_zero, sub_zero]
+    simp only [genTP_zero, map_sub, map_sum, genAugP, 𝒴                   , 𝒬                   ,
+      Pi.zero_apply, 𝓸                    , sub_zero]
     exact ht i
   | succ r =>
     simp [genTP_succ, genAugP]
@@ -2652,28 +2659,28 @@ lemma genAugP_tP (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) = 0)
 lemma genAugP_comp_genPMapAlg (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) = 0)
     {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
     (genAugP A B m).comp (genPMapAlg t f) = genAugP A B n := by
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   rintro ⟨r, i⟩
   simp only [AlgHom.comp_apply]
   change genAugP A B m (genPMapAlg t f (genTP t n (r.succ, i))) =
     genAugP A B n (genTP t n (r.succ, i))
   rw [genPMapAlg_tP, map_sum, genAugP_tP t ht]
-  apply Finset.sum_eq_zero
+  apply 𝓷                 
   intro v _
   exact genAugP_tP t ht m v i
 
 noncomputable def genWMap (B : Type) [CommRing B] {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
     ((Fin (n + 1) × ℕ) →₀ B) →ₗ[B] ((Fin (m + 1) × ℕ) →₀ B) :=
   Finsupp.linearCombination B (fun p : Fin (n + 1) × ℕ =>
-    ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = p.1),
+    ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = p.1),
       Finsupp.single (v, p.2) (1 : B))
 
 lemma genWMap_single (B : Type) [CommRing B] {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     (u : Fin (n + 1)) (i : ℕ) (c : B) :
     genWMap B f (Finsupp.single (u, i) c) =
-      ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = u),
+      ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = u),
         Finsupp.single (v, i) c := by
-  simp only [genWMap, Finsupp.linearCombination_single, Finset.smul_sum, Finsupp.smul_single,
+  simp only [genWMap, Finsupp.linearCombination_single, 𝓎              , Finsupp.smul_single,
     smul_eq_mul, mul_one]
 
 noncomputable def genWSimp (B : Type) [CommRing B] : SimplicialObject (ModuleCat.{0} B) where
@@ -2682,15 +2689,15 @@ noncomputable def genWSimp (B : Type) [CommRing B] : SimplicialObject (ModuleCat
   map_id Δ := by
     apply ModuleCat.hom_ext; apply Finsupp.lhom_ext'; rintro ⟨u, i⟩
     apply LinearMap.ext_ring
-    simp [genWMap_single, Finset.filter_eq']
+    simp [genWMap_single, 𝓉                ]
   map_comp f g := by
     apply ModuleCat.hom_ext; apply Finsupp.lhom_ext'; rintro ⟨u, i⟩
     apply LinearMap.ext_ring
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Finsupp.lsingle_apply, ModuleCat.hom_ofHom,
       genWMap_single, map_sum]
-    change ∑ w ∈ Finset.univ.filter (fun w => (g.unop ≫ f.unop).toOrderHom w = u),
+    change ∑ w ∈ 𝒪.filter           (fun w => (g.unop ≫ f.unop).toOrderHom w = u),
         Finsupp.single (w, i) (1 : B) = _
-    rw [filter_comp_biUnion g.unop f.unop u, Finset.sum_biUnion (pairwiseDisjoint_filter_fiber g.unop _)]
+    rw [filter_comp_biUnion g.unop f.unop u, 𝓈                  (pairwiseDisjoint_filter_fiber g.unop _)]
 
 noncomputable def genWSimpAug (B : Type) [CommRing B] :
     SimplicialObject.Augmented (ModuleCat.{0} B) :=
@@ -2713,10 +2720,10 @@ noncomputable def genWExtraDegeneracy (B : Type) [CommRing B] :
     fin_cases u
     simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, Finsupp.lsingle_apply,
       Finsupp.lmapDomain_apply, Finsupp.mapDomain_single, genWMap_single, LinearMap.zero_apply]
-    have hemp : Finset.univ.filter (fun v : Fin 1 =>
+    have hemp : 𝒪.filter           (fun v : Fin 1 =>
         (SimplexCategory.δ (1 : Fin 2)).toOrderHom v = (⟨0, by decide⟩ : Fin 1).succ) = ∅ := by
       ext v; fin_cases v; decide
-    rw [hemp, Finset.sum_empty]
+    rw [hemp, 𝓛               ]
   s_comp_δ₀ q := by
     change ModuleCat.ofHom
       ((genWMap B (SimplexCategory.δ (0 : Fin (q + 2)))).comp
@@ -2726,13 +2733,13 @@ noncomputable def genWExtraDegeneracy (B : Type) [CommRing B] :
     apply LinearMap.ext_ring
     simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, Finsupp.lsingle_apply,
       Finsupp.lmapDomain_apply, Finsupp.mapDomain_single, genWMap_single, LinearMap.id_apply]
-    have hsing : Finset.univ.filter (fun v : Fin (q + 1) =>
+    have hsing : 𝒪.filter           (fun v : Fin (q + 1) =>
         (SimplexCategory.δ (0 : Fin (q + 2))).toOrderHom v = u.succ) = {u} := by
       ext v
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      simp only [𝒰                , 𝒩              , true_and, 𝓖                   ]
       change (0 : Fin (q + 2)).succAbove v = u.succ ↔ v = u
       rw [Fin.succAbove_zero]; exact Fin.succ_inj
-    rw [hsing, Finset.sum_singleton]
+    rw [hsing, 𝓓                   ]
   s_comp_δ q i := by
     change ModuleCat.ofHom
       ((genWMap B (SimplexCategory.δ i.succ)).comp
@@ -2813,7 +2820,7 @@ lemma genDiagToW_natural (B : Type) [CommRing B] {m n : ℕ} (f : ⦋m⦌ ⟶ �
     apply LinearMap.ext_ring
     simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, genDiagToW,
       Finsupp.linearCombination_single, one_smul, map_sum, genWMap_single]
-    exact Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _)
+    exact 𝒿                               (fun _ _ => 𝒩               _)
       (fun v => Finsupp.single (v, i) (1 : B))
   exact LinearMap.congr_fun h z
 
@@ -2824,22 +2831,22 @@ lemma genDiagToW_apply (B : Type) [CommRing B] (q : ℕ) (z : ℕ →₀ B) (u :
   | add a b ha hb => simp [map_add, ha, hb]
   | single j c =>
     simp only [genDiagToW, Finsupp.linearCombination_single, Finsupp.coe_smul, Pi.smul_apply,
-      Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.single_apply, smul_eq_mul]
-    rw [Finset.sum_eq_single u]
+      Finsupp.coe_finsetSum, 𝓜               , Finsupp.single_apply, smul_eq_mul]
+    rw [𝓔                    u]
     · by_cases hji : j = i
       · subst hji; simp
       · simp [hji]
     · intro u' _ hu'; simp [hu']
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · intro h; exact absurd (𝒩               _) h
 
-lemma genDiagToW_injective (B : Type) [CommRing B] (q : ℕ) : Function.Injective (genDiagToW B q) := by
+lemma genDiagToW_injective (B : Type) [CommRing B] (q : ℕ) : 𝒾                  (genDiagToW B q) := by
   intro z1 z2 hz
   ext i
   have hval := congrArg (fun f : (Fin (q + 1) × ℕ) →₀ B => f (0, i)) hz
   rwa [genDiagToW_apply, genDiagToW_apply] at hval
 
 lemma genWToCotP_surjective (t : ℕ → A) (q : ℕ) :
-    Function.Surjective (genWToCotP (B := B) t q) := by
+    𝒱                   (genWToCotP (B := B) t q) := by
   intro x
   let e := cotangentMvPolyEquiv (Fin q × ℕ) (genAugP A B q)
   refine ⟨Finsupp.lmapDomain B B (fun p : Fin q × ℕ => (p.1.succ, p.2)) (e x), ?_⟩
@@ -2883,30 +2890,30 @@ lemma genWToCotP_exact (t : ℕ → A) (q : ℕ) (w : (Fin (q + 1) × ℕ) →�
             have he0 : e (tmulD (genAugP A B q) (1 : B) (genTP t q (0, j))) =
                 -∑ s : Fin q, Finsupp.single (s, j) (1 : B) := by
               rw [genTP_zero, tmulD_sub, tmulD_sum]
-              have hC0 : tmulD (genAugP A B q) (1 : B) (MvPolynomial.C (t j)) = 0 :=
+              have hC0 : tmulD (genAugP A B q) (1 : B) (𝒞              (t j)) = 0 :=
                 tmulD_algebraMap (genAugP A B q) (1 : B) (t j)
               rw [hC0, zero_sub, map_neg, map_sum]
               congr 1
-              apply Finset.sum_congr rfl
+              apply 𝒲                rfl
               intro s _
               exact cotangentMvPolyEquiv_tmulD_X (Fin q × ℕ) (genAugP A B q) (s, j)
             rw [he0]
-            simp only [Finsupp.coe_neg, Pi.neg_apply, Finsupp.coe_finsetSum, Finset.sum_apply,
+            simp only [Finsupp.coe_neg, Pi.neg_apply, Finsupp.coe_finsetSum, 𝓜               ,
               Finsupp.single_apply, Prod.mk.injEq, (Fin.succ_ne_zero r).symm, false_and, ↓reduceIte,
               zero_sub, true_and]
-            rw [Finset.sum_eq_single r]
+            rw [𝓔                    r]
             · by_cases hji : j = i
               · subst hji; simp
               · simp [hji]
             · intro s _ hsr; simp [hsr]
-            · intro h; exact absurd (Finset.mem_univ _) h
+            · intro h; exact absurd (𝒩               _) h
       have hri := congrArg (fun f : (Fin q × ℕ) →₀ B => f (r, i)) hew
       rw [hcomp w, Finsupp.zero_apply, sub_eq_zero] at hri
       exact hri
     let z : ℕ →₀ B :=
       Finsupp.onFinset (w.support.image Prod.snd) (fun i => w (0, i)) (by
         intro i hi
-        exact Finset.mem_image.mpr ⟨(0, i), Finsupp.mem_support_iff.mpr hi, rfl⟩)
+        exact 𝒶.mpr                ⟨(0, i), Finsupp.mem_support_iff.mpr hi, rfl⟩)
     refine ⟨z, ?_⟩
     ext ⟨u, i⟩
     rw [genDiagToW_apply]
@@ -2948,7 +2955,7 @@ lemma genCotangentPSimp_homology_vanish (t : ℕ → A) (ht : ∀ i, algebraMap 
       genWToCotP (B := B) t n
         (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • genWMap B (SimplexCategory.δ i) w)
     rw [map_sum]
-    apply Finset.sum_congr rfl
+    apply 𝒲                rfl
     intro i _
     rw [map_zsmul]
     congr 1
@@ -2958,8 +2965,8 @@ lemma genCotangentPSimp_homology_vanish (t : ℕ → A) (ht : ∀ i, algebraMap 
           (genDiagToW B (n + 1) z) =
         (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ)) • genDiagToW B n z := by
     intro n z
-    rw [altD_apply (genWSimp B) n (genDiagToW B (n + 1) z), Finset.sum_smul]
-    apply Finset.sum_congr rfl
+    rw [altD_apply (genWSimp B) n (genDiagToW B (n + 1) z), 𝓴              ]
+    apply 𝒲                rfl
     intro i _
     congr 1
     exact genDiagToW_natural B (SimplexCategory.δ i) z
@@ -2985,10 +2992,10 @@ lemma genCotangentPSimp_homology_vanish (t : ℕ → A) (ht : ∀ i, algebraMap 
       simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih]
       by_cases hk : Even k
-      · have hk1 : ¬ Even (k + 1) := by simpa [Nat.even_add_one] using hk
-        simp only [hk, ↓reduceIte, hk1, Odd.neg_one_pow (Nat.not_even_iff_odd.mp hk1)]
+      · have hk1 : ¬ Even (k + 1) := by simpa [𝓂               ] using hk
+        simp only [hk, ↓reduceIte, hk1, Odd.neg_one_pow (𝓘.mp                    hk1)]
         ring
-      · have hk1 : Even (k + 1) := by simpa [Nat.even_add_one] using hk
+      · have hk1 : Even (k + 1) := by simpa [𝓂               ] using hk
         simp only [hk, ↓reduceIte, hk1, Even.neg_one_pow hk1]
         ring
   have hz_bdry : ∃ z' : ℕ →₀ B,
@@ -2999,7 +3006,7 @@ lemma genCotangentPSimp_homology_vanish (t : ℕ → A) (ht : ∀ i, algebraMap 
       refine ⟨0, ?_⟩
       rw [hdz0, map_zero, map_zero, alt_d_eq_objD]
       exact LinearMap.map_zero (AlternatingFaceMapComplex.objD (genWSimp B) m).hom
-    · have hm1_even : Even (m + 1) := by simpa [Nat.even_add_one] using hm_even
+    · have hm1_even : Even (m + 1) := by simpa [𝓂               ] using hm_even
       refine ⟨z, ?_⟩
       rw [hd_diag m z, hsum_alt (m + 1), if_pos hm1_even, one_zsmul]
   obtain ⟨z', hz'⟩ := hz_bdry
@@ -3037,8 +3044,8 @@ noncomputable def evalZeroA : LocalA →+* ℚ :=
 lemma evalZeroA_algebraMap (r : RPoly) : evalZeroA (algebraMap RPoly LocalA r) = evalZero r :=
   IsLocalization.lift_eq _ r
 
-lemma evalZeroA_surjective : Function.Surjective evalZeroA := fun q =>
-  ⟨algebraMap RPoly LocalA (MvPolynomial.C q), by simp [evalZero]⟩
+lemma evalZeroA_surjective : 𝒱                   evalZeroA := fun q =>
+  ⟨algebraMap RPoly LocalA (𝒞              q), by simp [evalZero]⟩
 
 lemma ker_evalZeroA : RingHom.ker evalZeroA = IsLocalRing.maximalIdeal LocalA :=
   IsLocalRing.eq_maximalIdeal
@@ -3052,12 +3059,12 @@ lemma resKEquivRat_residue (a : LocalA) :
     resKEquivRat (IsLocalRing.residue LocalA a) = evalZeroA a := rfl
 
 noncomputable def secA : ResK →+* LocalA :=
-  ((algebraMap RPoly LocalA).comp MvPolynomial.C).comp resKEquivRat.toRingHom
+  ((algebraMap RPoly LocalA).comp 𝒞             ).comp resKEquivRat.toRingHom
 
 lemma residue_secA (c : ResK) : IsLocalRing.residue LocalA (secA c) = c := by
   apply resKEquivRat.injective
   rw [resKEquivRat_residue]
-  change evalZeroA (algebraMap RPoly LocalA (MvPolynomial.C (resKEquivRat c))) = resKEquivRat c
+  change evalZeroA (algebraMap RPoly LocalA (𝒞              (resKEquivRat c))) = resKEquivRat c
   rw [evalZeroA_algebraMap]
   simp [evalZero]
 
@@ -3071,7 +3078,7 @@ lemma residue_varA (i : ℕ) : IsLocalRing.residue LocalA (varA i) = 0 := by
 abbrev QRing (q : ℕ) : Type := MvPolynomial (Fin (q + 1) × ℕ) ℚ
 
 noncomputable def rpolyToQ (q : ℕ) : RPoly →ₐ[ℚ] QRing q :=
-  MvPolynomial.aeval (fun i : ℕ => ∑ u : Fin (q + 1), MvPolynomial.X (u, i))
+  𝒥                  (fun i : ℕ => ∑ u : Fin (q + 1), 𝒜              (u, i))
 
 /-- Explicit structure wrapper around `QRing q` carrying the `RPoly`-module structure `rpolyToQ q`. -/
 structure QMod (q : ℕ) : Type where
@@ -3126,43 +3133,43 @@ noncomputable instance : Module RPoly RatMod where
   zero_smul x := congrArg RatMod.mk (by simp)
 
 noncomputable def qMapRing {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) : QRing n →ₐ[ℚ] QRing m :=
-  MvPolynomial.aeval (fun p : Fin (n + 1) × ℕ =>
-    ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = p.1),
-      MvPolynomial.X (v, p.2))
+  𝒥                  (fun p : Fin (n + 1) × ℕ =>
+    ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = p.1),
+      𝒜              (v, p.2))
 
 lemma qMapRing_X {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (u : Fin (n + 1)) (i : ℕ) :
-    qMapRing f (MvPolynomial.X (u, i)) =
-      ∑ v ∈ Finset.univ.filter (fun v : Fin (m + 1) => f.toOrderHom v = u),
-        MvPolynomial.X (v, i) :=
-  MvPolynomial.aeval_X _ (u, i)
+    qMapRing f (𝒜              (u, i)) =
+      ∑ v ∈ 𝒪.filter           (fun v : Fin (m + 1) => f.toOrderHom v = u),
+        𝒜              (v, i) :=
+  𝒬                    _ (u, i)
 
 lemma qMapRing_comp_rpolyToQ {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (r : RPoly) :
     qMapRing f (rpolyToQ n r) = rpolyToQ m r := by
   have h : (qMapRing f).comp (rpolyToQ n) = rpolyToQ m := by
-    apply MvPolynomial.algHom_ext
+    apply 𝒢                      
     intro i
-    simp only [AlgHom.comp_apply, rpolyToQ, MvPolynomial.aeval_X, map_sum, qMapRing_X]
-    exact Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _)
-      (fun v => MvPolynomial.X (v, i))
+    simp only [AlgHom.comp_apply, rpolyToQ, 𝒬                   , map_sum, qMapRing_X]
+    exact 𝒿                               (fun _ _ => 𝒩               _)
+      (fun v => 𝒜              (v, i))
   exact AlgHom.congr_fun h r
 
 lemma qMapRing_id (n : ℕ) : qMapRing (𝟙 ⦋n⦌) = AlgHom.id ℚ (QRing n) := by
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   rintro ⟨u, i⟩
   rw [qMapRing_X]
-  simp [Finset.filter_eq']
+  simp [𝓉                ]
 
 lemma qMapRing_comp {k m n : ℕ} (f : ⦋k⦌ ⟶ ⦋m⦌) (g : ⦋m⦌ ⟶ ⦋n⦌) :
     qMapRing (f ≫ g) = (qMapRing f).comp (qMapRing g) := by
-  apply MvPolynomial.algHom_ext
+  apply 𝒢                      
   rintro ⟨u, i⟩
   simp only [AlgHom.comp_apply, qMapRing_X, map_sum]
-  rw [filter_comp_biUnion f g u, Finset.sum_biUnion (pairwiseDisjoint_filter_fiber f _)]
+  rw [filter_comp_biUnion f g u, 𝓈                  (pairwiseDisjoint_filter_fiber f _)]
 
 lemma aeval_zero_comp_qMapRing {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
-    (MvPolynomial.aeval (0 : Fin (m + 1) × ℕ → ℚ)).comp (qMapRing f) =
-      MvPolynomial.aeval (0 : Fin (n + 1) × ℕ → ℚ) := by
-  apply MvPolynomial.algHom_ext
+    (𝒥                  (0 : Fin (m + 1) × ℕ → ℚ)).comp (qMapRing f) =
+      𝒥                  (0 : Fin (n + 1) × ℕ → ℚ) := by
+  apply 𝒢                      
   rintro ⟨u, i⟩
   simp [qMapRing_X]
 
@@ -3183,15 +3190,15 @@ noncomputable def qSimp : SimplicialObject (ModuleCat.{0} RPoly) where
 
 noncomputable def qAugHom (n : ℕ) : qSimp _⦋n⦌ ⟶ ModuleCat.of RPoly RatMod :=
   ModuleCat.ofHom
-    { toFun := fun x => ⟨MvPolynomial.aeval (0 : Fin (n + 1) × ℕ → ℚ) x.val⟩
+    { toFun := fun x => ⟨𝒥                  (0 : Fin (n + 1) × ℕ → ℚ) x.val⟩
       map_add' := fun x y => congrArg RatMod.mk (map_add _ x.val y.val)
       map_smul' := fun r x => congrArg RatMod.mk (by
-        change MvPolynomial.aeval (0 : Fin (n + 1) × ℕ → ℚ) (rpolyToQ n r * x.val) =
-          evalZero r * MvPolynomial.aeval (0 : Fin (n + 1) × ℕ → ℚ) x.val
+        change 𝒥                  (0 : Fin (n + 1) × ℕ → ℚ) (rpolyToQ n r * x.val) =
+          evalZero r * 𝒥                  (0 : Fin (n + 1) × ℕ → ℚ) x.val
         rw [map_mul]
         congr 1
-        have h : (MvPolynomial.aeval (0 : Fin (n + 1) × ℕ → ℚ)).comp (rpolyToQ n) = evalZero := by
-          apply MvPolynomial.algHom_ext
+        have h : (𝒥                  (0 : Fin (n + 1) × ℕ → ℚ)).comp (rpolyToQ n) = evalZero := by
+          apply 𝒢                      
           intro i
           simp [rpolyToQ, evalZero]
         exact AlgHom.congr_fun h r) }
@@ -3208,7 +3215,7 @@ noncomputable def qSimpRat : SimplicialObject (ModuleCat.{0} ℚ) where
 
 noncomputable def qSimpRatAug : SimplicialObject.Augmented (ModuleCat.{0} ℚ) :=
   SimplicialObject.augment qSimpRat (ModuleCat.of ℚ ℚ)
-    (ModuleCat.ofHom (MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)).toLinearMap) (by
+    (ModuleCat.ofHom (𝒥                  (0 : Fin 1 × ℕ → ℚ)).toLinearMap) (by
       intro i g₁ g₂
       apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
       exact (AlgHom.congr_fun (aeval_zero_comp_qMapRing g₁) x).trans
@@ -3216,74 +3223,74 @@ noncomputable def qSimpRatAug : SimplicialObject.Augmented (ModuleCat.{0} ℚ) :
 
 noncomputable def qExtraDegeneracy :
     SimplicialObject.Augmented.ExtraDegeneracy qSimpRatAug where
-  s' := ModuleCat.ofHom (Algebra.ofId ℚ (QRing 0)).toLinearMap
+  s' := ModuleCat.ofHom (𝓐            ℚ (QRing 0)).toLinearMap
   s q := ModuleCat.ofHom
-    (MvPolynomial.rename (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2)) :
+    (𝒯                   (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2)) :
       QRing q →ₐ[ℚ] QRing (q + 1)).toLinearMap
   s'_comp_ε := by
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro (c : ℚ)
-    change MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)
-      (qMapRing (⦋0⦌.const ⦋0⦌ 0) (MvPolynomial.C c)) = c
+    change 𝒥                  (0 : Fin 1 × ℕ → ℚ)
+      (qMapRing (⦋0⦌.const ⦋0⦌ 0) (𝒞              c)) = c
     have h0 : (⦋0⦌.const ⦋0⦌ 0 : ⦋0⦌ ⟶ ⦋0⦌) = 𝟙 ⦋0⦌ := by ext x; fin_cases x; rfl
     rw [h0, qMapRing_id]; simp
   s₀_comp_δ₁ := by
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro (x : QRing 0)
     change qMapRing (SimplexCategory.δ (1 : Fin 2))
-        (MvPolynomial.rename (fun p : Fin 1 × ℕ => (p.1.succ, p.2)) x) =
-      MvPolynomial.C (MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) (qMapRing (⦋0⦌.const ⦋0⦌ 0) x))
+        (𝒯                   (fun p : Fin 1 × ℕ => (p.1.succ, p.2)) x) =
+      𝒞              (𝒥                  (0 : Fin 1 × ℕ → ℚ) (qMapRing (⦋0⦌.const ⦋0⦌ 0) x))
     have h0 : (⦋0⦌.const ⦋0⦌ 0 : ⦋0⦌ ⟶ ⦋0⦌) = 𝟙 ⦋0⦌ := by ext u; fin_cases u; rfl
     rw [h0, qMapRing_id, AlgHom.id_apply]
     have h : (qMapRing (SimplexCategory.δ (1 : Fin 2))).comp
-        (MvPolynomial.rename (fun p : Fin 1 × ℕ => (p.1.succ, p.2))) =
-        (Algebra.ofId ℚ (QRing 0)).comp (MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)) := by
-      apply MvPolynomial.algHom_ext
+        (𝒯                   (fun p : Fin 1 × ℕ => (p.1.succ, p.2))) =
+        (𝓐            ℚ (QRing 0)).comp (𝒥                  (0 : Fin 1 × ℕ → ℚ)) := by
+      apply 𝒢                      
       rintro ⟨u, i⟩
       fin_cases u
-      simp only [AlgHom.comp_apply, MvPolynomial.rename_X, qMapRing_X, MvPolynomial.aeval_X,
+      simp only [AlgHom.comp_apply, 𝒳                    , qMapRing_X, 𝒬                   ,
         Pi.zero_apply, map_zero]
-      have hemp : Finset.univ.filter (fun v : Fin 1 =>
+      have hemp : 𝒪.filter           (fun v : Fin 1 =>
           (SimplexCategory.δ (1 : Fin 2)).toOrderHom v = (⟨0, by decide⟩ : Fin 1).succ) = ∅ := by
         ext v; fin_cases v; decide
-      rw [hemp, Finset.sum_empty]
+      rw [hemp, 𝓛               ]
     exact AlgHom.congr_fun h x
   s_comp_δ₀ q := by
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro (x : QRing q)
     have h : (qMapRing (SimplexCategory.δ (0 : Fin (q + 2)))).comp
-        (MvPolynomial.rename (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2))) =
+        (𝒯                   (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2))) =
         AlgHom.id ℚ (QRing q) := by
-      apply MvPolynomial.algHom_ext
+      apply 𝒢                      
       rintro ⟨u, i⟩
-      simp only [AlgHom.comp_apply, MvPolynomial.rename_X, qMapRing_X, AlgHom.id_apply]
-      have hsing : Finset.univ.filter (fun v : Fin (q + 1) =>
+      simp only [AlgHom.comp_apply, 𝒳                    , qMapRing_X, AlgHom.id_apply]
+      have hsing : 𝒪.filter           (fun v : Fin (q + 1) =>
           (SimplexCategory.δ (0 : Fin (q + 2))).toOrderHom v = u.succ) = {u} := by
         ext v
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+        simp only [𝒰                , 𝒩              , true_and, 𝓖                   ]
         change (0 : Fin (q + 2)).succAbove v = u.succ ↔ v = u
         rw [Fin.succAbove_zero]
         exact Fin.succ_inj
-      rw [hsing, Finset.sum_singleton]
+      rw [hsing, 𝓓                   ]
     exact AlgHom.congr_fun h x
   s_comp_δ q i := by
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro (x : QRing (q + 1))
     have h : (qMapRing (SimplexCategory.δ i.succ)).comp
-        (MvPolynomial.rename (fun p : Fin (q + 2) × ℕ => (p.1.succ, p.2))) =
-        (MvPolynomial.rename (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2))).comp
+        (𝒯                   (fun p : Fin (q + 2) × ℕ => (p.1.succ, p.2))) =
+        (𝒯                   (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2))).comp
           (qMapRing (SimplexCategory.δ i)) := by
-      apply MvPolynomial.algHom_ext
+      apply 𝒢                      
       rintro ⟨u, j⟩
-      simp only [AlgHom.comp_apply, MvPolynomial.rename_X, qMapRing_X, map_sum]
-      exact sum_filter_δ_succ i u (fun v => MvPolynomial.X (v, j))
+      simp only [AlgHom.comp_apply, 𝒳                    , qMapRing_X, map_sum]
+      exact sum_filter_δ_succ i u (fun v => 𝒜              (v, j))
     exact AlgHom.congr_fun h x
   s_comp_σ q i := by
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro (x : QRing q)
     have h : (qMapRing (SimplexCategory.σ i.succ)).comp
-        (MvPolynomial.rename (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2))) =
-        (MvPolynomial.rename (fun p : Fin (q + 2) × ℕ => (p.1.succ, p.2))).comp
+        (𝒯                   (fun p : Fin (q + 1) × ℕ => (p.1.succ, p.2))) =
+        (𝒯                   (fun p : Fin (q + 2) × ℕ => (p.1.succ, p.2))).comp
           (qMapRing (SimplexCategory.σ i)) := by
-      apply MvPolynomial.algHom_ext
+      apply 𝒢                      
       rintro ⟨u, j⟩
-      simp only [AlgHom.comp_apply, MvPolynomial.rename_X, qMapRing_X, map_sum]
-      exact sum_filter_σ_succ i u (fun v => MvPolynomial.X (v, j))
+      simp only [AlgHom.comp_apply, 𝒳                    , qMapRing_X, map_sum]
+      exact sum_filter_σ_succ i u (fun v => 𝒜              (v, j))
     exact AlgHom.congr_fun h x
 
 /-! ### Base change isomorphisms `LocalA ⊗[RPoly] QMod q ≃ₗ[LocalA] PRing q` and `LocalA ⊗[RPoly] RatMod ≃ₗ[LocalA] ResK` -/
@@ -3293,139 +3300,139 @@ section GenBaseChange
 variable (A : Type) [CommRing A] [Algebra ℚ A] [Algebra RPoly A] [IsScalarTower ℚ RPoly A]
 
 noncomputable def genQToPAlg (q : ℕ) : QRing q →ₐ[ℚ] GenPRing A q :=
-  MvPolynomial.aeval (genTP (fun i => algebraMap RPoly A (MvPolynomial.X i)) q)
+  𝒥                  (genTP (fun i => algebraMap RPoly A (𝒜              i)) q)
 
 lemma genQToPAlg_rpolyToQ (q : ℕ) (r : RPoly) :
-    genQToPAlg A q (rpolyToQ q r) = MvPolynomial.C (algebraMap RPoly A r) := by
+    genQToPAlg A q (rpolyToQ q r) = 𝒞              (algebraMap RPoly A r) := by
   have h : (genQToPAlg A q).comp (rpolyToQ q) =
-      ((Algebra.ofId A (GenPRing A q)).restrictScalars ℚ).comp
+      ((𝓐            A (GenPRing A q)).restrictScalars ℚ).comp
         (IsScalarTower.toAlgHom ℚ RPoly A) := by
-    apply MvPolynomial.algHom_ext
+    apply 𝒢                      
     intro i
-    simp only [AlgHom.comp_apply, rpolyToQ, MvPolynomial.aeval_X, map_sum, genQToPAlg,
+    simp only [AlgHom.comp_apply, rpolyToQ, 𝒬                   , map_sum, genQToPAlg,
       AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom']
-    exact sum_genTP (fun i => algebraMap RPoly A (MvPolynomial.X i)) q i
+    exact sum_genTP (fun i => algebraMap RPoly A (𝒜              i)) q i
   exact AlgHom.congr_fun h r
 
 noncomputable def genBaseChangeEquivP (q : ℕ) :
     (A ⊗[RPoly] QMod q) ≃ₗ[A] GenPRing A q := by
-  let t : ℕ → A := fun i => algebraMap RPoly A (MvPolynomial.X i)
+  let t : ℕ → A := fun i => algebraMap RPoly A (𝒜              i)
   let fwd : (A ⊗[RPoly] QMod q) →ₗ[A] GenPRing A q :=
     TensorProduct.AlgebraTensorModule.lift
       { toFun := fun a =>
-          { toFun := fun x : QMod q => MvPolynomial.C a * genQToPAlg A q x.val
+          { toFun := fun x : QMod q => 𝒞              a * genQToPAlg A q x.val
             map_add' := fun x y => by
-              change MvPolynomial.C a * genQToPAlg A q (x.val + y.val) = _
+              change 𝒞              a * genQToPAlg A q (x.val + y.val) = _
               rw [map_add, mul_add]
             map_smul' := fun r x => by
-              change MvPolynomial.C a * genQToPAlg A q (rpolyToQ q r * x.val) =
-                (r : RPoly) • (MvPolynomial.C a * genQToPAlg A q x.val)
-              rw [map_mul, genQToPAlg_rpolyToQ A q r, Algebra.smul_def]
-              change MvPolynomial.C a * (MvPolynomial.C (algebraMap RPoly A r) * genQToPAlg A q x.val) =
-                MvPolynomial.C (algebraMap RPoly A r) * (MvPolynomial.C a * genQToPAlg A q x.val)
+              change 𝒞              a * genQToPAlg A q (rpolyToQ q r * x.val) =
+                (r : RPoly) • (𝒞              a * genQToPAlg A q x.val)
+              rw [map_mul, genQToPAlg_rpolyToQ A q r, 𝒹               ]
+              change 𝒞              a * (𝒞              (algebraMap RPoly A r) * genQToPAlg A q x.val) =
+                𝒞              (algebraMap RPoly A r) * (𝒞              a * genQToPAlg A q x.val)
               ring }
         map_add' := fun a1 a2 => by apply LinearMap.ext; intro x; simp [map_add, add_mul]
         map_smul' := fun a1 a2 => by
           apply LinearMap.ext; intro x
-          change MvPolynomial.C (a1 * a2) * genQToPAlg A q x.val =
-            a1 • (MvPolynomial.C a2 * genQToPAlg A q x.val)
-          rw [map_mul, mul_assoc, MvPolynomial.C_mul'] }
+          change 𝒞              (a1 * a2) * genQToPAlg A q x.val =
+            a1 • (𝒞              a2 * genQToPAlg A q x.val)
+          rw [map_mul, mul_assoc, 𝓅                  ] }
   let monQ : ((Fin q × ℕ) →₀ ℕ) → QRing q := fun m =>
-    m.prod fun s k => (MvPolynomial.X (s.1.succ, s.2) : QRing q) ^ k
+    m.prod fun s k => (𝒜              (s.1.succ, s.2) : QRing q) ^ k
   let bwd : GenPRing A q →ₗ[A] (A ⊗[RPoly] QMod q) :=
     (Finsupp.linearCombination A (fun m : (Fin q × ℕ) →₀ ℕ =>
       (1 : A) ⊗ₜ[RPoly] (⟨monQ m⟩ : QMod q))).comp
       (AddMonoidAlgebra.coeffLinearEquiv A).toLinearMap
   have hbwd_mon : ∀ (m : (Fin q × ℕ) →₀ ℕ) (a : A),
-      bwd (MvPolynomial.monomial m a) = a ⊗ₜ[RPoly] (⟨monQ m⟩ : QMod q) := by
+      bwd (𝒻                     m a) = a ⊗ₜ[RPoly] (⟨monQ m⟩ : QMod q) := by
     intro m a
     simp only [bwd, LinearMap.comp_apply, LinearEquiv.coe_coe]
-    have hcoeff : AddMonoidAlgebra.coeffLinearEquiv A (MvPolynomial.monomial m a) =
+    have hcoeff : AddMonoidAlgebra.coeffLinearEquiv A (𝒻                     m a) =
         Finsupp.single m a := by
       ext m'
-      change MvPolynomial.coeff m' (MvPolynomial.monomial m a) = Finsupp.single m a m'
-      rw [MvPolynomial.coeff_monomial, Finsupp.single_apply]
+      change 𝓭                  m' (𝒻                     m a) = Finsupp.single m a m'
+      rw [𝓬                          , Finsupp.single_apply]
     rw [hcoeff, Finsupp.linearCombination_single, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   have hfb : fwd.comp bwd = LinearMap.id := by
     apply LinearMap.ext; intro p
-    induction p using MvPolynomial.induction_on' with
+    induction p using 𝓋                          with
     | add p1 p2 h1 h2 =>
       simp only [LinearMap.comp_apply, LinearMap.id_apply, map_add] at h1 h2 ⊢; rw [h1, h2]
     | monomial m a =>
       simp only [LinearMap.comp_apply, LinearMap.id_apply, hbwd_mon]
-      change MvPolynomial.C a * genQToPAlg A q (monQ m) = MvPolynomial.monomial m a
-      rw [MvPolynomial.monomial_eq]
+      change 𝒞              a * genQToPAlg A q (monQ m) = 𝒻                     m a
+      rw [𝓩                       ]
       congr 1
-      change genQToPAlg A q (m.prod fun s k => (MvPolynomial.X (s.1.succ, s.2) : QRing q) ^ k) =
-        m.prod fun s k => (MvPolynomial.X s : GenPRing A q) ^ k
+      change genQToPAlg A q (m.prod fun s k => (𝒜              (s.1.succ, s.2) : QRing q) ^ k) =
+        m.prod fun s k => (𝒜              s : GenPRing A q) ^ k
       rw [Finsupp.prod, map_prod]
-      apply Finset.prod_congr rfl
+      apply 𝓺                 rfl
       intro s _
       simp [genQToPAlg]
   let mulQHom : Fin (q + 1) × ℕ → (QMod q →ₗ[RPoly] QMod q) := fun ui =>
-    { toFun := fun x => ⟨x.val * MvPolynomial.X ui⟩
+    { toFun := fun x => ⟨x.val * 𝒜              ui⟩
       map_add' := fun x y => congrArg QMod.mk (add_mul _ _ _)
       map_smul' := fun r' x => congrArg QMod.mk (by
-        change rpolyToQ q r' * x.val * MvPolynomial.X ui =
-          rpolyToQ q r' * (x.val * MvPolynomial.X ui)
+        change rpolyToQ q r' * x.val * 𝒜              ui =
+          rpolyToQ q r' * (x.val * 𝒜              ui)
         ring) }
   have hmulX : ∀ (u : Fin (q + 1)) (i : ℕ) (p : GenPRing A q),
       bwd (p * genTP t q (u, i)) = ((mulQHom (u, i)).lTensor A) (bwd p) := by
     have hsucc : ∀ (r : Fin q) (i : ℕ) (p : GenPRing A q),
-        bwd (p * MvPolynomial.X (r, i)) = ((mulQHom (r.succ, i)).lTensor A) (bwd p) := by
+        bwd (p * 𝒜              (r, i)) = ((mulQHom (r.succ, i)).lTensor A) (bwd p) := by
       intro r i p
-      induction p using MvPolynomial.induction_on' with
+      induction p using 𝓋                          with
       | add p1 p2 h1 h2 => rw [add_mul, map_add, map_add, map_add, h1, h2]
       | monomial m a =>
-        rw [MvPolynomial.X, MvPolynomial.monomial_mul, mul_one, hbwd_mon, hbwd_mon,
+        rw [𝒜             , 𝓨                        , mul_one, hbwd_mon, hbwd_mon,
           LinearMap.lTensor_tmul]
         congr 2
-        change monQ (m + Finsupp.single (r, i) 1) = monQ m * MvPolynomial.X (r.succ, i)
+        change monQ (m + Finsupp.single (r, i) 1) = monQ m * 𝒜              (r.succ, i)
         simp only [monQ]
         rw [Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
         have hsing : (Finsupp.single (r, i) 1).prod
-            (fun (s : Fin q × ℕ) (k : ℕ) => (MvPolynomial.X (s.1.succ, s.2) : QRing q) ^ k) =
-            MvPolynomial.X (r.succ, i) := by
+            (fun (s : Fin q × ℕ) (k : ℕ) => (𝒜              (s.1.succ, s.2) : QRing q) ^ k) =
+            𝒜              (r.succ, i) := by
           simp [Finsupp.prod_single_index]
         rw [hsing]
     intro u i p
     cases u using Fin.cases with
     | succ r => exact hsucc r i p
     | zero =>
-      change bwd (p * (MvPolynomial.C (t i) - ∑ r : Fin q, MvPolynomial.X (r, i))) = _
-      rw [mul_sub, map_sub, Finset.mul_sum, map_sum]
-      have hCvar : bwd (p * MvPolynomial.C (t i)) =
+      change bwd (p * (𝒞              (t i) - ∑ r : Fin q, 𝒜              (r, i))) = _
+      rw [mul_sub, map_sub, 𝓽             , map_sum]
+      have hCvar : bwd (p * 𝒞              (t i)) =
           ∑ u' : Fin (q + 1), ((mulQHom (u', i)).lTensor A) (bwd p) := by
-        have hsm : p * MvPolynomial.C (t i) = t i • p := by
-          rw [mul_comm, MvPolynomial.C_mul']
+        have hsm : p * 𝒞              (t i) = t i • p := by
+          rw [mul_comm, 𝓅                  ]
         rw [hsm, map_smul]
         generalize bwd p = z
         induction z using TensorProduct.induction_on with
         | zero => simp
-        | add z1 z2 h1 h2 => simp [smul_add, map_add, Finset.sum_add_distrib, h1, h2]
+        | add z1 z2 h1 h2 => simp [smul_add, map_add, 𝓒                     , h1, h2]
         | tmul a x =>
           rw [TensorProduct.smul_tmul', smul_eq_mul]
-          have h1 : t i * a = (MvPolynomial.X i : RPoly) • a := (Algebra.smul_def _ _).symm
+          have h1 : t i * a = (𝒜              i : RPoly) • a := (𝒹                _ _).symm
           rw [h1, TensorProduct.smul_tmul]
           simp only [LinearMap.lTensor_tmul, ← TensorProduct.tmul_sum]
           congr 1
-          change (⟨rpolyToQ q (MvPolynomial.X i) * x.val⟩ : QMod q) =
-            ∑ u' : Fin (q + 1), (⟨x.val * MvPolynomial.X (u', i)⟩ : QMod q)
+          change (⟨rpolyToQ q (𝒜              i) * x.val⟩ : QMod q) =
+            ∑ u' : Fin (q + 1), (⟨x.val * 𝒜              (u', i)⟩ : QMod q)
           have hsumQ : ∀ (s : Finset (Fin (q + 1))) (g : Fin (q + 1) → QRing q),
               (∑ u' ∈ s, (⟨g u'⟩ : QMod q)) = ⟨∑ u' ∈ s, g u'⟩ := by
             intro s g
-            induction s using Finset.cons_induction with
+            induction s using 𝓀                     with
             | empty => rfl
-            | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons, ih]; rfl
+            | cons a s ha ih => rw [𝒸              , 𝒸              , ih]; rfl
           rw [hsumQ]
           congr 1
-          simp only [rpolyToQ, MvPolynomial.aeval_X, Finset.sum_mul]
-          apply Finset.sum_congr rfl
+          simp only [rpolyToQ, 𝒬                   , 𝓶             ]
+          apply 𝒲                rfl
           intro u' _; ring
       rw [hCvar, Fin.sum_univ_succ]
-      have hsub_eq : ∑ r : Fin q, bwd (p * MvPolynomial.X (r, i)) =
+      have hsub_eq : ∑ r : Fin q, bwd (p * 𝒜              (r, i)) =
           ∑ r : Fin q, ((mulQHom (r.succ, i)).lTensor A) (bwd p) := by
-        apply Finset.sum_congr rfl
+        apply 𝒲                rfl
         intro r _
         exact hsucc r i p
       rw [hsub_eq, add_sub_cancel_right]
@@ -3438,42 +3445,42 @@ noncomputable def genBaseChangeEquivP (q : ℕ) :
       rw [h1, h2]
     | tmul a x =>
       simp only [LinearMap.comp_apply, LinearMap.id_apply]
-      have hfwd_tmul : fwd (a ⊗ₜ[RPoly] x) = MvPolynomial.C a * genQToPAlg A q x.val := by
+      have hfwd_tmul : fwd (a ⊗ₜ[RPoly] x) = 𝒞              a * genQToPAlg A q x.val := by
         simp only [fwd, TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul,
           LinearMap.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk]
       rw [hfwd_tmul]
-      have ha : MvPolynomial.C a * genQToPAlg A q x.val = a • genQToPAlg A q x.val :=
-        MvPolynomial.C_mul' (a := a) (p := genQToPAlg A q x.val)
+      have ha : 𝒞              a * genQToPAlg A q x.val = a • genQToPAlg A q x.val :=
+        𝓅                   (a := a) (p := genQToPAlg A q x.val)
       rw [ha, map_smul]
       suffices h1 : bwd (genQToPAlg A q x.val) = (1 : A) ⊗ₜ[RPoly] x by
         rw [h1, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       clear hfwd_tmul ha
       rcases x with ⟨y⟩
-      induction y using MvPolynomial.induction_on with
+      induction y using 𝒷                         with
       | C c =>
-        simp only [genQToPAlg, MvPolynomial.aeval_C]
+        simp only [genQToPAlg, 𝒴                   ]
         have hC : algebraMap ℚ (GenPRing A q) c =
-            MvPolynomial.monomial 0 (algebraMap RPoly A (MvPolynomial.C c)) := by
-          rw [MvPolynomial.monomial_zero', ← MvPolynomial.algebraMap_eq,
-            ← MvPolynomial.algebraMap_eq (R := ℚ),
+            𝒻                     0 (algebraMap RPoly A (𝒞              c)) := by
+          rw [𝓧                          , ← 𝓁                         ,
+            ← 𝓁                          (R := ℚ),
             ← IsScalarTower.algebraMap_apply ℚ RPoly A,
             ← IsScalarTower.algebraMap_apply ℚ A (GenPRing A q)]
         rw [hC, hbwd_mon]
-        have hsm : algebraMap RPoly A (MvPolynomial.C c) =
-            (MvPolynomial.C c : RPoly) • (1 : A) := by
-          rw [Algebra.smul_def, mul_one]
+        have hsm : algebraMap RPoly A (𝒞              c) =
+            (𝒞              c : RPoly) • (1 : A) := by
+          rw [𝒹               , mul_one]
         rw [hsm, TensorProduct.smul_tmul]
         congr 1
-        change (⟨rpolyToQ q (MvPolynomial.C c) * monQ 0⟩ : QMod q) = ⟨MvPolynomial.C c⟩
+        change (⟨rpolyToQ q (𝒞              c) * monQ 0⟩ : QMod q) = ⟨𝒞              c⟩
         congr 1
         simp [rpolyToQ, monQ]
       | add y1 y2 h1 h2 =>
         have hqadd : (⟨y1 + y2⟩ : QMod q) = ⟨y1⟩ + ⟨y2⟩ := rfl
         rw [map_add, map_add, h1, h2, hqadd, TensorProduct.tmul_add]
       | mul_X y ui hy =>
-        have hstep : bwd (genQToPAlg A q (y * MvPolynomial.X ui)) =
+        have hstep : bwd (genQToPAlg A q (y * 𝒜              ui)) =
             bwd (genQToPAlg A q y * genTP t q ui) := by
-          rw [map_mul, genQToPAlg, MvPolynomial.aeval_X]
+          rw [map_mul, genQToPAlg, 𝒬                   ]
         rw [hstep, hmulX ui.1 ui.2 (genQToPAlg A q y), hy, LinearMap.lTensor_tmul]
         rfl
   exact LinearEquiv.ofLinearMap fwd bwd hfb hbf
@@ -3489,20 +3496,20 @@ noncomputable def qDiffLin (n : ℕ) : QMod (n + 1) →ₗ[RPoly] QMod n :=
   ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • qMapLin (SimplexCategory.δ i)
 
 noncomputable def qAugLin : QMod 0 →ₗ[RPoly] RatMod where
-  toFun x := ⟨MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) x.val⟩
+  toFun x := ⟨𝒥                  (0 : Fin 1 × ℕ → ℚ) x.val⟩
   map_add' x y := congrArg RatMod.mk (map_add _ x.val y.val)
   map_smul' r x := congrArg RatMod.mk (by
-    change MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) (rpolyToQ 0 r * x.val) =
-      evalZero r * MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) x.val
+    change 𝒥                  (0 : Fin 1 × ℕ → ℚ) (rpolyToQ 0 r * x.val) =
+      evalZero r * 𝒥                  (0 : Fin 1 × ℕ → ℚ) x.val
     rw [map_mul]
     congr 1
-    have h : (MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)).comp (rpolyToQ 0) = evalZero := by
-      apply MvPolynomial.algHom_ext; intro i; simp [rpolyToQ, evalZero]
+    have h : (𝒥                  (0 : Fin 1 × ℕ → ℚ)).comp (rpolyToQ 0) = evalZero := by
+      apply 𝒢                      ; intro i; simp [rpolyToQ, evalZero]
     exact AlgHom.congr_fun h r)
 
 lemma genBaseChangeEquivP_natural {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     (x : A ⊗[RPoly] QMod n) :
-    genPMapAlg (fun i => algebraMap RPoly A (MvPolynomial.X i)) f (genBaseChangeEquivP A n x) =
+    genPMapAlg (fun i => algebraMap RPoly A (𝒜              i)) f (genBaseChangeEquivP A n x) =
       genBaseChangeEquivP A m (((qMapLin f).lTensor A) x) := by
   induction x using TensorProduct.induction_on with
   | zero =>
@@ -3512,25 +3519,25 @@ lemma genBaseChangeEquivP_natural {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
   | tmul a y =>
     rw [LinearMap.lTensor_tmul]
     have h1 : ∀ k (u : QMod k),
-        genBaseChangeEquivP A k (a ⊗ₜ[RPoly] u) = MvPolynomial.C a * genQToPAlg A k u.val := by
+        genBaseChangeEquivP A k (a ⊗ₜ[RPoly] u) = 𝒞              a * genQToPAlg A k u.val := by
       intro k u
       simp only [genBaseChangeEquivP, LinearEquiv.coe_ofLinearMap,
         TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul,
         LinearMap.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [h1 n y, h1 m (qMapLin f y), map_mul, genPMapAlg, MvPolynomial.aeval_C]
+    rw [h1 n y, h1 m (qMapLin f y), map_mul, genPMapAlg, 𝒴                   ]
     congr 1
-    have h : ((genPMapAlg (fun i => algebraMap RPoly A (MvPolynomial.X i)) f).restrictScalars ℚ).comp
+    have h : ((genPMapAlg (fun i => algebraMap RPoly A (𝒜              i)) f).restrictScalars ℚ).comp
         (genQToPAlg A n) = (genQToPAlg A m).comp (qMapRing f) := by
-      apply MvPolynomial.algHom_ext
+      apply 𝒢                      
       rintro ⟨u, i⟩
-      simp only [AlgHom.comp_apply, AlgHom.coe_restrictScalars', genQToPAlg, MvPolynomial.aeval_X,
+      simp only [AlgHom.comp_apply, AlgHom.coe_restrictScalars', genQToPAlg, 𝒬                   ,
         qMapRing_X, map_sum]
-      exact genPMapAlg_tP (fun i => algebraMap RPoly A (MvPolynomial.X i)) f u i
+      exact genPMapAlg_tP (fun i => algebraMap RPoly A (𝒜              i)) f u i
     exact AlgHom.congr_fun h y.val
 
 lemma genBaseChangeEquivP_diff (n : ℕ) (z : A ⊗[RPoly] QMod (n + 1)) :
     (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) •
-        genPMapAlg (fun j => algebraMap RPoly A (MvPolynomial.X j)) (SimplexCategory.δ i)
+        genPMapAlg (fun j => algebraMap RPoly A (𝒜              j)) (SimplexCategory.δ i)
           (genBaseChangeEquivP A (n + 1) z)) =
       genBaseChangeEquivP A n (((qDiffLin n).lTensor A) z) := by
   induction z using TensorProduct.induction_on with
@@ -3538,8 +3545,8 @@ lemma genBaseChangeEquivP_diff (n : ℕ) (z : A ⊗[RPoly] QMod (n + 1)) :
     simp [LinearMap.map_zero, LinearEquiv.map_zero]
   | add z1 z2 h1 h2 =>
     rw [LinearMap.map_add, LinearEquiv.map_add, LinearEquiv.map_add, ← h1, ← h2,
-      ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+      ← 𝓒                     ]
+    apply 𝒲                rfl
     intro i _
     rw [map_add, smul_add]
   | tmul a y =>
@@ -3547,7 +3554,7 @@ lemma genBaseChangeEquivP_diff (n : ℕ) (z : A ⊗[RPoly] QMod (n + 1)) :
     have hsum : qDiffLin n y = ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • qMapLin (SimplexCategory.δ i) y := by
       simp [qDiffLin]
     rw [hsum, TensorProduct.tmul_sum, map_sum]
-    apply Finset.sum_congr rfl
+    apply 𝒲                rfl
     intro i _
     have hzm : a ⊗ₜ[RPoly] (((-1 : ℤ) ^ (i : ℕ)) • qMapLin (SimplexCategory.δ i) y) =
         ((-1 : ℤ) ^ (i : ℕ)) • (a ⊗ₜ[RPoly] qMapLin (SimplexCategory.δ i) y) :=
@@ -3578,7 +3585,7 @@ noncomputable def baseChangeEquivK : (LocalA ⊗[RPoly] RatMod) ≃ₗ[LocalA] R
             map_smul' := fun r q => by
               change IsLocalRing.residue LocalA a * resKEquivRat.symm (evalZero r * q.val) =
                 (r : RPoly) • (IsLocalRing.residue LocalA a * resKEquivRat.symm q.val)
-              rw [map_mul, Algebra.smul_def]
+              rw [map_mul, 𝒹               ]
               have hr : resKEquivRat.symm (evalZero r) = algebraMap RPoly ResK r := by
                 apply resKEquivRat.injective
                 rw [resKEquivRat.apply_symm_apply, IsScalarTower.algebraMap_apply RPoly LocalA ResK]
@@ -3620,14 +3627,14 @@ noncomputable def baseChangeEquivK : (LocalA ⊗[RPoly] RatMod) ≃ₗ[LocalA] R
               (⟨resKEquivRat c⟩ : RatMod) =
               Localization.mk 1 s ⊗ₜ[RPoly] (⟨evalZero r * resKEquivRat c⟩ : RatMod) := by
             have hsm : algebraMap RPoly LocalA r * Localization.mk 1 s =
-                r • Localization.mk 1 s := (Algebra.smul_def r _).symm
+                r • Localization.mk 1 s := (𝒹                r _).symm
             rw [hsm, TensorProduct.smul_tmul]
             rfl
           have hstep2 : (1 : LocalA) ⊗ₜ[RPoly]
               (⟨evalZero r * (evalZero s)⁻¹ * resKEquivRat c⟩ : RatMod) =
               Localization.mk 1 s ⊗ₜ[RPoly] (⟨evalZero r * resKEquivRat c⟩ : RatMod) := by
             have hsm : (1 : LocalA) = (s : RPoly) • Localization.mk 1 s := by
-              rw [Algebra.smul_def, mul_comm, hsinv]
+              rw [𝒹               , mul_comm, hsinv]
             rw [hsm, TensorProduct.smul_tmul]
             congr 1
             apply congrArg RatMod.mk
@@ -3671,43 +3678,43 @@ lemma baseChangeEquivK_natural (x : LocalA ⊗[RPoly] QMod 0) :
     rw [LinearMap.map_add, LinearEquiv.map_add, LinearEquiv.map_add, map_add, hx, hy]
   | tmul a y =>
     rw [LinearMap.lTensor_tmul]
-    have hP0 : baseChangeEquivP 0 (a ⊗ₜ[RPoly] y) = MvPolynomial.C a * qToPAlg 0 y.val := by
+    have hP0 : baseChangeEquivP 0 (a ⊗ₜ[RPoly] y) = 𝒞              a * qToPAlg 0 y.val := by
       simp only [baseChangeEquivP, genBaseChangeEquivP, LinearEquiv.coe_ofLinearMap,
         TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul,
         LinearMap.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk]
     have hK0 : baseChangeEquivK (a ⊗ₜ[RPoly] qAugLin y) =
-        IsLocalRing.residue LocalA a * resKEquivRat.symm (MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) y.val) := by
+        IsLocalRing.residue LocalA a * resKEquivRat.symm (𝒥                  (0 : Fin 1 × ℕ → ℚ) y.val) := by
       simp only [baseChangeEquivK, LinearEquiv.coe_ofLinearMap,
         TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul,
         LinearMap.restrictScalars_apply, LinearMap.coe_mk, AddHom.coe_mk, qAugLin]
       rfl
     rw [hP0, hK0, map_mul]
     congr 1
-    · change MvPolynomial.aeval (0 : Fin 0 × ℕ → ResK) (MvPolynomial.C a) =
+    · change 𝒥                  (0 : Fin 0 × ℕ → ResK) (𝒞              a) =
         IsLocalRing.residue LocalA a
-      rw [MvPolynomial.aeval_C]; rfl
+      rw [𝒴                   ]; rfl
     · clear hP0 hK0
       rcases y with ⟨y⟩
-      induction y using MvPolynomial.induction_on with
+      induction y using 𝒷                         with
       | C c =>
-        simp only [qToPAlg, genQToPAlg, MvPolynomial.aeval_C]
+        simp only [qToPAlg, genQToPAlg, 𝒴                   ]
         apply resKEquivRat.injective
         rw [resKEquivRat.apply_symm_apply]
-        change resKEquivRat (augP 0 (MvPolynomial.C (algebraMap RPoly LocalA (MvPolynomial.C c)))) = c
-        have h1 : augP 0 (MvPolynomial.C (algebraMap RPoly LocalA (MvPolynomial.C c))) =
-            IsLocalRing.residue LocalA (algebraMap RPoly LocalA (MvPolynomial.C c)) := by
-          change MvPolynomial.aeval (0 : Fin 0 × ℕ → ResK) _ = _
-          rw [MvPolynomial.aeval_C]; rfl
+        change resKEquivRat (augP 0 (𝒞              (algebraMap RPoly LocalA (𝒞              c)))) = c
+        have h1 : augP 0 (𝒞              (algebraMap RPoly LocalA (𝒞              c))) =
+            IsLocalRing.residue LocalA (algebraMap RPoly LocalA (𝒞              c)) := by
+          change 𝒥                  (0 : Fin 0 × ℕ → ResK) _ = _
+          rw [𝒴                   ]; rfl
         rw [h1, resKEquivRat_residue, evalZeroA_algebraMap]
         simp [evalZero]
       | add p q hp hq =>
         rw [map_add, map_add, map_add, map_add, hp, hq]
       | mul_X p ui hp =>
         rw [map_mul, map_mul, map_mul, map_mul]
-        have hX0 : augP 0 (qToPAlg 0 (MvPolynomial.X ui)) = 0 := by
-          simp only [qToPAlg, genQToPAlg, MvPolynomial.aeval_X]
+        have hX0 : augP 0 (qToPAlg 0 (𝒜              ui)) = 0 := by
+          simp only [qToPAlg, genQToPAlg, 𝒬                   ]
           exact genAugP_tP varA residue_varA 0 ui.1 ui.2
-        rw [hX0, mul_zero, MvPolynomial.aeval_X, Pi.zero_apply, map_zero, mul_zero]
+        rw [hX0, mul_zero, 𝒬                   , Pi.zero_apply, map_zero, mul_zero]
 
 /-! ### Exactness of `Alt(P_•) → ResK` via flatness of `LocalA` over `RPoly` -/
 
@@ -3722,7 +3729,7 @@ noncomputable def pSimpMod : SimplicialObject (ModuleCat.{0} LocalA) where
     exact AlgHom.congr_fun (genPMapAlg_comp varA g.unop f.unop) x
 
 lemma pSimpMod_exact :
-    Function.Surjective (augP 0) ∧
+    𝒱                   (augP 0) ∧
     (∀ x : PRing 0, augP 0 x = 0 →
       ∃ y : PRing 1,
         (((alternatingFaceMapComplex (ModuleCat.{0} LocalA)).obj pSimpMod).d 1 0).hom y = x) ∧
@@ -3743,16 +3750,16 @@ lemma pSimpMod_exact :
     have hsumVal : ∀ (s : Finset (Fin (n + 2))) (g : Fin (n + 2) → QMod n),
         (∑ i ∈ s, g i).val = ∑ i ∈ s, (g i).val := by
       intro s g
-      induction s using Finset.cons_induction with
+      induction s using 𝓀                     with
       | empty => rfl
-      | cons a s ha ih => rw [Finset.sum_cons, Finset.sum_cons, ← ih]; rfl
+      | cons a s ha ih => rw [𝒸              , 𝒸              , ← ih]; rfl
     rw [hsumVal]
     have hzsmulVal : ∀ (k : ℤ) (x : QMod n), (k • x).val = k • x.val := by
       intro k x
       let f : QMod n →+ QRing n :=
         { toFun := QMod.val, map_zero' := rfl, map_add' := fun _ _ => rfl }
       exact f.map_zsmul k x
-    apply Finset.sum_congr rfl
+    apply 𝒲                rfl
     intro i _
     exact hzsmulVal ((-1 : ℤ) ^ (i : ℕ)) (qMapLin (SimplexCategory.δ i) y)
   have hP_d_nat : ∀ n (z : LocalA ⊗[RPoly] QMod (n + 1)),
@@ -3764,16 +3771,16 @@ lemma pSimpMod_exact :
     exact genBaseChangeEquivP_diff LocalA n z
   refine ⟨?_, ?_, ?_⟩
   · intro c
-    refine ⟨MvPolynomial.C (secA c), ?_⟩
-    change MvPolynomial.aeval (0 : Fin 0 × ℕ → ResK) (MvPolynomial.C (secA c)) = c
-    rw [MvPolynomial.aeval_C]; exact residue_secA c
+    refine ⟨𝒞              (secA c), ?_⟩
+    change 𝒥                  (0 : Fin 0 × ℕ → ResK) (𝒞              (secA c)) = c
+    rw [𝒴                   ]; exact residue_secA c
   · intro x hx
-    have hExQ0 : Function.Exact (qDiffLin 0) qAugLin := by
+    have hExQ0 : 𝓍              (qDiffLin 0) qAugLin := by
       intro z
       constructor
       · intro hz
         have hz' : (qSimpRatAug.hom.app (op ⦋0⦌)).hom z.val = 0 := by
-          change MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) (qMapRing (⦋0⦌.const ⦋0⦌ 0) z.val) = 0
+          change 𝒥                  (0 : Fin 1 × ℕ → ℚ) (qMapRing (⦋0⦌.const ⦋0⦌ 0) z.val) = 0
           have h0 : (⦋0⦌.const ⦋0⦌ 0 : ⦋0⦌ ⟶ ⦋0⦌) = 𝟙 ⦋0⦌ := by ext u; fin_cases u; rfl
           rw [h0, qMapRing_id, AlgHom.id_apply]
           exact congrArg RatMod.val hz
@@ -3783,20 +3790,20 @@ lemma pSimpMod_exact :
         exact congrArg QMod.mk ((hQ_d_val 0 ⟨y⟩).trans hy)
       · rintro ⟨y, rfl⟩
         apply congrArg RatMod.mk
-        change MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ) (qDiffLin 0 y).val = 0
+        change 𝒥                  (0 : Fin 1 × ℕ → ℚ) (qDiffLin 0 y).val = 0
         rw [hQ_d_val 0 y, altD_apply qSimpRat 0 y.val, Fin.sum_univ_two]
         simp only [Fin.val_zero, pow_zero, one_zsmul, Fin.val_one, pow_one, neg_smul, one_zsmul]
-        change MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)
+        change 𝒥                  (0 : Fin 1 × ℕ → ℚ)
           (qMapRing (SimplexCategory.δ (0 : Fin 2)) y.val +
             -(qMapRing (SimplexCategory.δ (1 : Fin 2)) y.val)) = 0
         rw [map_add, map_neg]
-        have h0 : MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)
+        have h0 : 𝒥                  (0 : Fin 1 × ℕ → ℚ)
             (qMapRing (SimplexCategory.δ (0 : Fin 2)) y.val) =
-            MvPolynomial.aeval (0 : Fin 2 × ℕ → ℚ) y.val :=
+            𝒥                  (0 : Fin 2 × ℕ → ℚ) y.val :=
           AlgHom.congr_fun (aeval_zero_comp_qMapRing (SimplexCategory.δ (0 : Fin 2))) y.val
-        have h1 : MvPolynomial.aeval (0 : Fin 1 × ℕ → ℚ)
+        have h1 : 𝒥                  (0 : Fin 1 × ℕ → ℚ)
             (qMapRing (SimplexCategory.δ (1 : Fin 2)) y.val) =
-            MvPolynomial.aeval (0 : Fin 2 × ℕ → ℚ) y.val :=
+            𝒥                  (0 : Fin 2 × ℕ → ℚ) y.val :=
           AlgHom.congr_fun (aeval_zero_comp_qMapRing (SimplexCategory.δ (1 : Fin 2))) y.val
         rw [h0, h1, add_neg_cancel]
     have hExA0 := Module.Flat.lTensor_exact LocalA hExQ0
@@ -3807,7 +3814,7 @@ lemma pSimpMod_exact :
     refine ⟨baseChangeEquivP 1 w, ?_⟩
     rw [hP_d_nat 0 w, hw, LinearEquiv.apply_symm_apply]
   · intro n x hx
-    have hExQn : Function.Exact (qDiffLin (n + 1)) (qDiffLin n) := by
+    have hExQn : 𝓍              (qDiffLin (n + 1)) (qDiffLin n) := by
       intro z
       constructor
       · intro hz
@@ -4111,39 +4118,39 @@ lemma doubleComplex_comm (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) = 0) 
         (∑ j : Fin (q + 2), ((-1 : ℤ) ^ (j : ℕ)) • ((colSimp (B := B) t ht (p + 1)).δ j).hom x) =
       ∑ i : Fin (p + 2), ∑ j : Fin (q + 2), ((-1 : ℤ) ^ (i : ℕ)) • ((-1 : ℤ) ^ (j : ℕ)) •
         ((rowSimp (genAugP A B q)).δ i).hom (((colSimp (B := B) t ht (p + 1)).δ j).hom x) := by
-    apply Finset.sum_congr rfl; intro i _
+    apply 𝒲                rfl; intro i _
     have hmap : ((rowSimp (genAugP A B q)).δ i).hom
         (∑ j : Fin (q + 2), ((-1 : ℤ) ^ (j : ℕ)) • ((colSimp (B := B) t ht (p + 1)).δ j).hom x) =
         ∑ j : Fin (q + 2), ((-1 : ℤ) ^ (j : ℕ)) •
           ((rowSimp (genAugP A B q)).δ i).hom (((colSimp (B := B) t ht (p + 1)).δ j).hom x) :=
       (map_sum ((rowSimp (genAugP A B q)).δ i).hom
         (fun j : Fin (q + 2) => ((-1 : ℤ) ^ (j : ℕ)) • ((colSimp (B := B) t ht (p + 1)).δ j).hom x)
-        Finset.univ).trans (Finset.sum_congr rfl fun j _ =>
+        𝒪          ).trans (𝒲                rfl fun j _ =>
           map_zsmul ((rowSimp (genAugP A B q)).δ i).hom _ _)
-    rw [hmap, Finset.smul_sum]
+    rw [hmap, 𝓎              ]
   have hR : ∑ j : Fin (q + 2), ((-1 : ℤ) ^ (j : ℕ)) •
       ((colSimp (B := B) t ht p).δ j).hom
         (∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i : ℕ)) • ((rowSimp (genAugP A B (q + 1))).δ i).hom x) =
       ∑ j : Fin (q + 2), ∑ i : Fin (p + 2), ((-1 : ℤ) ^ (j : ℕ)) • ((-1 : ℤ) ^ (i : ℕ)) •
         ((colSimp (B := B) t ht p).δ j).hom (((rowSimp (genAugP A B (q + 1))).δ i).hom x) := by
-    apply Finset.sum_congr rfl; intro j _
+    apply 𝒲                rfl; intro j _
     have hmap : ((colSimp (B := B) t ht p).δ j).hom
         (∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i : ℕ)) • ((rowSimp (genAugP A B (q + 1))).δ i).hom x) =
         ∑ i : Fin (p + 2), ((-1 : ℤ) ^ (i : ℕ)) •
           ((colSimp (B := B) t ht p).δ j).hom (((rowSimp (genAugP A B (q + 1))).δ i).hom x) :=
       (map_sum ((colSimp (B := B) t ht p).δ j).hom
         (fun i : Fin (p + 2) => ((-1 : ℤ) ^ (i : ℕ)) • ((rowSimp (genAugP A B (q + 1))).δ i).hom x)
-        Finset.univ).trans (Finset.sum_congr rfl fun i _ =>
+        𝒪          ).trans (𝒲                rfl fun i _ =>
           map_zsmul ((colSimp (B := B) t ht p).δ j).hom _ _)
-    rw [hmap, Finset.smul_sum]
+    rw [hmap, 𝓎              ]
   have hmid :
       (∑ i : Fin (p + 2), ∑ j : Fin (q + 2), ((-1 : ℤ) ^ (i : ℕ)) • ((-1 : ℤ) ^ (j : ℕ)) •
         ((rowSimp (genAugP A B q)).δ i).hom (((colSimp (B := B) t ht (p + 1)).δ j).hom x)) =
       ∑ j : Fin (q + 2), ∑ i : Fin (p + 2), ((-1 : ℤ) ^ (j : ℕ)) • ((-1 : ℤ) ^ (i : ℕ)) •
         ((colSimp (B := B) t ht p).δ j).hom (((rowSimp (genAugP A B (q + 1))).δ i).hom x) := by
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl; intro j _
-    apply Finset.sum_congr rfl; intro i _
+    rw [𝓹              ]
+    apply 𝒲                rfl; intro j _
+    apply 𝒲                rfl; intro i _
     rw [smul_comm]
     exact congrArg (fun z => ((-1 : ℤ) ^ (j : ℕ)) • ((-1 : ℤ) ^ (i : ℕ)) • z)
       (doubleComplex_delta_comm t ht p q i j x)
@@ -4242,7 +4249,7 @@ lemma doubleComplex_eH_dV (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) = 0)
     ((augmentedCotangentMap (stdAug A (GenPRing A (q + 1)) 1) rfl).hom x)
   rw [h1, h2]
   erw [map_sum]
-  apply Finset.sum_congr rfl; intro j _
+  apply 𝒲                rfl; intro j _
   erw [map_zsmul]
   congr 1
   have hcomm : (colSimp (B := B) t ht 0).δ j ≫
@@ -4273,7 +4280,7 @@ lemma doubleComplex_eV_dH (p : ℕ)
       (aug_iterRename_genAugP (A := A) (B := B) 0 (p + 1))).hom x)
   rw [h1, h2]
   erw [map_sum]
-  apply Finset.sum_congr rfl; intro i _
+  apply 𝒲                rfl; intro i _
   erw [map_zsmul]
   congr 1
   have hcomm : (rowSimp (genAugP A B 0)).δ i ≫
@@ -4318,7 +4325,7 @@ lemma genDoubleComplex_vanish (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) 
     (augmentedCotangentMap (iterRename (genAugP A B 0) (p + 1)).hom
       (aug_iterRename_genAugP (A := A) (B := B) 0 p)).hom.toAddMonoidHom
   have hrow_ex : ∀ q : ℕ,
-      Function.Surjective ((rowSimpAug (genAugP A B q)).hom.app (op ⦋0⦌)).hom ∧
+      𝒱                   ((rowSimpAug (genAugP A B q)).hom.app (op ⦋0⦌)).hom ∧
       (∀ x : (rowSimp (genAugP A B q)) _⦋0⦌,
         ((rowSimpAug (genAugP A B q)).hom.app (op ⦋0⦌)).hom x = 0 →
         ∃ y : (rowSimp (genAugP A B q)) _⦋1⦌,
@@ -4332,18 +4339,18 @@ lemma genDoubleComplex_vanish (t : ℕ → A) (ht : ∀ i, algebraMap A B (t i) 
             (rowSimp (genAugP A B q))).d (p + 2) (p + 1)).hom y = x) := by
     intro q
     let σ : GenPRing A q →ₐ[A] iterFree A (GenPRing A q) 1 :=
-      MvPolynomial.rename (fun p : Fin q × ℕ => (MvPolynomial.X p : GenPRing A q))
+      𝒯                   (fun p : Fin q × ℕ => (𝒜              p : GenPRing A q))
     have hσ : (stdAug A (GenPRing A q) 1).comp σ = AlgHom.id A (GenPRing A q) := by
-      apply MvPolynomial.algHom_ext; intro p
-      have h1 : σ (MvPolynomial.X p) = MvPolynomial.X (MvPolynomial.X p) :=
-        MvPolynomial.rename_X _ p
-      change stdAug A (GenPRing A q) 1 (σ (MvPolynomial.X p)) = MvPolynomial.X p
+      apply 𝒢                      ; intro p
+      have h1 : σ (𝒜              p) = 𝒜              (𝒜              p) :=
+        𝒳                     _ p
+      change stdAug A (GenPRing A q) 1 (σ (𝒜              p)) = 𝒜              p
       rw [h1]
-      exact stdAug_one_X (MvPolynomial.X p)
+      exact stdAug_one_X (𝒜              p)
     exact exact_of_extraDegeneracy (rowSimpAug (genAugP A B q))
       (rowExtraDegeneracy (genAugP A B q) σ hσ)
   have hcol_ex : ∀ p : ℕ,
-      Function.Surjective ((colSimpAug (B := B) t ht p).hom.app (op ⦋0⦌)).hom ∧
+      𝒱                   ((colSimpAug (B := B) t ht p).hom.app (op ⦋0⦌)).hom ∧
       (∀ x : (colSimp (B := B) t ht p) _⦋0⦌,
         ((colSimpAug (B := B) t ht p).hom.app (op ⦋0⦌)).hom x = 0 →
         ∃ y : (colSimp (B := B) t ht p) _⦋1⦌,
@@ -4462,22 +4469,22 @@ noncomputable instance (q : ℕ) : AddCommGroup (KerP q) where
     rw [Int.negSucc_eq, neg_zsmul, Nat.cast_succ])
 
 noncomputable instance (q : ℕ) : Module ResK (KerP q) where
-  smul c x := ⟨MvPolynomial.C (secA c) * x.val, by rw [map_mul, x.mem, mul_zero]⟩
+  smul c x := ⟨𝒞              (secA c) * x.val, by rw [map_mul, x.mem, mul_zero]⟩
   one_smul x := KerP.ext (by
-    change MvPolynomial.C (secA 1) * x.val = x.val
+    change 𝒞              (secA 1) * x.val = x.val
     rw [map_one, map_one, one_mul])
   mul_smul c1 c2 x := KerP.ext (by
-    change MvPolynomial.C (secA (c1 * c2)) * x.val =
-      MvPolynomial.C (secA c1) * (MvPolynomial.C (secA c2) * x.val)
+    change 𝒞              (secA (c1 * c2)) * x.val =
+      𝒞              (secA c1) * (𝒞              (secA c2) * x.val)
     rw [map_mul, map_mul, mul_assoc])
   smul_zero c := KerP.ext (mul_zero _)
   smul_add c x y := KerP.ext (mul_add _ _ _)
   add_smul c1 c2 x := KerP.ext (by
-    change MvPolynomial.C (secA (c1 + c2)) * x.val =
-      MvPolynomial.C (secA c1) * x.val + MvPolynomial.C (secA c2) * x.val
+    change 𝒞              (secA (c1 + c2)) * x.val =
+      𝒞              (secA c1) * x.val + 𝒞              (secA c2) * x.val
     rw [map_add, map_add, add_mul])
   zero_smul x := KerP.ext (by
-    change MvPolynomial.C (secA 0) * x.val = 0
+    change 𝒞              (secA 0) * x.val = 0
     rw [map_zero, map_zero, zero_mul])
 
 noncomputable def kerPSimp : SimplicialObject (ModuleCat.{0} ResK) where
@@ -4488,11 +4495,11 @@ noncomputable def kerPSimp : SimplicialObject (ModuleCat.{0} ResK) where
         exact h.trans x.mem⟩
       map_add' := fun x y => KerP.ext (map_add (pMapAlg f.unop) x.val y.val)
       map_smul' := fun c x => KerP.ext (by
-        change pMapAlg f.unop (MvPolynomial.C (secA c) * x.val) =
-          MvPolynomial.C (secA c) * pMapAlg f.unop x.val
+        change pMapAlg f.unop (𝒞              (secA c) * x.val) =
+          𝒞              (secA c) * pMapAlg f.unop x.val
         rw [map_mul]
         congr 1
-        exact MvPolynomial.aeval_C _ _) }
+        exact 𝒴                    _ _) }
   map_id Δ := by
     apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
     exact KerP.ext (AlgHom.congr_fun (genPMapAlg_id varA Δ.unop.len) x.val)
@@ -4501,16 +4508,16 @@ noncomputable def kerPSimp : SimplicialObject (ModuleCat.{0} ResK) where
     exact KerP.ext (AlgHom.congr_fun (genPMapAlg_comp varA g.unop f.unop) x.val)
 
 lemma pMapAlg_C {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (r : LocalA) :
-    pMapAlg f (MvPolynomial.C r) = MvPolynomial.C r :=
-  MvPolynomial.aeval_C _ r
+    pMapAlg f (𝒞              r) = 𝒞              r :=
+  𝒴                    _ r
 
 lemma augP_pMapAlg {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (x : PRing n) :
     augP m (pMapAlg f x) = augP n x :=
   AlgHom.congr_fun (genAugP_comp_genPMapAlg varA residue_varA f) x
 
-lemma augP_C_secA (q : ℕ) (c : ResK) : augP q (MvPolynomial.C (secA c)) = c := by
-  change MvPolynomial.aeval (0 : Fin q × ℕ → ResK) (MvPolynomial.C (secA c)) = c
-  rw [MvPolynomial.aeval_C]; exact residue_secA c
+lemma augP_C_secA (q : ℕ) (c : ResK) : augP q (𝒞              (secA c)) = c := by
+  change 𝒥                  (0 : Fin q × ℕ → ResK) (𝒞              (secA c)) = c
+  rw [𝒴                   ]; exact residue_secA c
 
 lemma nonempty_kerPSimp_extraDegeneracy :
     Nonempty (SimplicialObject.Augmented.ExtraDegeneracy (augmentedZero kerPSimp)) := by
@@ -4527,9 +4534,9 @@ lemma nonempty_kerPSimp_extraDegeneracy :
   have hsum_zsmul : ∀ {ι : Type} {M : Type} [AddCommGroup M] (s : Finset ι) (f : ι → ℤ) (a : M),
       ∑ i ∈ s, f i • a = (∑ i ∈ s, f i) • a := by
     intro ι M _ s f a
-    induction s using Finset.cons_induction with
+    induction s using 𝓀                     with
     | empty => simp
-    | cons x s hx ih => rw [Finset.sum_cons, Finset.sum_cons, ih, add_zsmul]
+    | cons x s hx ih => rw [𝒸              , 𝒸              , ih, add_zsmul]
   let valHom : ∀ n : ℕ, KerP n →+ PRing n := fun n =>
     { toFun := KerP.val, map_zero' := rfl, map_add' := fun _ _ => rfl }
   have hK_d_val : ∀ n (y : KerP (n + 1)),
@@ -4542,18 +4549,18 @@ lemma nonempty_kerPSimp_extraDegeneracy :
     rw [h1, hpD_apply n y.val]
     change valHom n (∑ i : Fin (n + 2), ((-1 : ℤ) ^ (i : ℕ)) • (kerPSimp.δ i).hom y) = _
     erw [map_sum]
-    apply Finset.sum_congr rfl
+    apply 𝒲                rfl
     intro i _
     erw [map_zsmul]
     rfl
   have hC_const : ∀ (n : ℕ) (c : ResK),
       (((alternatingFaceMapComplex (ModuleCat.{0} LocalA)).obj pSimpMod).d (n + 1) n).hom
-          (MvPolynomial.C (secA c) : PRing (n + 1)) =
-        (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ)) • (MvPolynomial.C (secA c) : PRing n) := by
+          (𝒞              (secA c) : PRing (n + 1)) =
+        (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ)) • (𝒞              (secA c) : PRing n) := by
     intro n c
-    rw [hpD_apply n (MvPolynomial.C (secA c))]
+    rw [hpD_apply n (𝒞              (secA c))]
     simp_rw [pMapAlg_C]
-    exact hsum_zsmul Finset.univ (fun i : Fin (n + 2) => (-1 : ℤ) ^ (i : ℕ)) _
+    exact hsum_zsmul 𝒪           (fun i : Fin (n + 2) => (-1 : ℤ) ^ (i : ℕ)) _
   have hsum_alt : ∀ k : ℕ, ∑ i : Fin (k + 1), (-1 : ℤ) ^ (i : ℕ) = if Even k then 1 else 0 := by
     intro k
     induction k with
@@ -4563,23 +4570,23 @@ lemma nonempty_kerPSimp_extraDegeneracy :
       simp only [Fin.val_castSucc, Fin.val_last]
       rw [ih]
       by_cases hk : Even k
-      · have hk1 : ¬ Even (k + 1) := by simpa [Nat.even_add_one] using hk
-        simp only [hk, ↓reduceIte, hk1, Odd.neg_one_pow (Nat.not_even_iff_odd.mp hk1)]
+      · have hk1 : ¬ Even (k + 1) := by simpa [𝓂               ] using hk
+        simp only [hk, ↓reduceIte, hk1, Odd.neg_one_pow (𝓘.mp                    hk1)]
         ring
-      · have hk1 : Even (k + 1) := by simpa [Nat.even_add_one] using hk
+      · have hk1 : Even (k + 1) := by simpa [𝓂               ] using hk
         simp only [hk, ↓reduceIte, hk1, Even.neg_one_pow hk1]
         ring
-  have hK_surj0 : Function.Surjective
+  have hK_surj0 : 𝒱                  
       (((alternatingFaceMapComplex (ModuleCat.{0} ResK)).obj kerPSimp).d 1 0).hom := by
     intro x
     obtain ⟨y, hy⟩ := hP.2.1 x.val x.mem
     let y0 : PRing 1 := y
-    let y' : KerP 1 := ⟨y0 - MvPolynomial.C (secA (augP 1 y0)), by
+    let y' : KerP 1 := ⟨y0 - 𝒞              (secA (augP 1 y0)), by
       rw [map_sub, augP_C_secA, sub_self]⟩
     refine ⟨y', KerP.ext ?_⟩
     rw [hK_d_val 0 y']
     change (((alternatingFaceMapComplex (ModuleCat.{0} LocalA)).obj pSimpMod).d 1 0).hom
-      (y0 - MvPolynomial.C (secA (augP 1 y0))) = x.val
+      (y0 - 𝒞              (secA (augP 1 y0))) = x.val
     erw [hpD_sub 0 y0]
     rw [hy, hC_const 0, hsum_alt 1]
     simp only [Nat.not_even_one, ↓reduceIte, zero_zsmul]
@@ -4593,16 +4600,16 @@ lemma nonempty_kerPSimp_extraDegeneracy :
       rw [← hK_d_val n x, hx]; rfl
     obtain ⟨y, hy⟩ := hP.2.2 n x.val hx'
     let y0 : PRing (n + 2) := y
-    let y' : KerP (n + 2) := ⟨y0 - MvPolynomial.C (secA (augP (n + 2) y0)), by
+    let y' : KerP (n + 2) := ⟨y0 - 𝒞              (secA (augP (n + 2) y0)), by
       rw [map_sub, augP_C_secA, sub_self]⟩
     refine ⟨y', KerP.ext ?_⟩
     rw [hK_d_val (n + 1) y']
     change (((alternatingFaceMapComplex (ModuleCat.{0} LocalA)).obj pSimpMod).d (n + 2) (n + 1)).hom
-      (y0 - MvPolynomial.C (secA (augP (n + 2) y0))) = x.val
+      (y0 - 𝒞              (secA (augP (n + 2) y0))) = x.val
     erw [hpD_sub (n + 1) y0]
     rw [hy, hC_const (n + 1)]
     have hkill : (∑ i : Fin (n + 3), (-1 : ℤ) ^ (i : ℕ)) •
-        (MvPolynomial.C (secA (augP (n + 2) y0)) : PRing (n + 1)) = 0 := by
+        (𝒞              (secA (augP (n + 2) y0)) : PRing (n + 1)) = 0 := by
       rw [hsum_alt (n + 2)]
       by_cases hev : Even (n + 2)
       · rw [if_pos hev, one_zsmul]
@@ -4614,10 +4621,10 @@ lemma nonempty_kerPSimp_extraDegeneracy :
           have h2 : ∑ i : Fin (n + 3), augP (n + 1) (((-1 : ℤ) ^ (i : ℕ)) • pMapAlg (SimplexCategory.δ i) y0) =
               (∑ i : Fin (n + 3), (-1 : ℤ) ^ (i : ℕ)) • augP (n + 2) y0 := by
             trans ∑ i : Fin (n + 3), ((-1 : ℤ) ^ (i : ℕ)) • augP (n + 2) y0
-            · apply Finset.sum_congr rfl
+            · apply 𝒲                rfl
               intro i _
               rw [map_zsmul, augP_pMapAlg]
-            · exact hsum_zsmul Finset.univ (fun i : Fin (n + 3) => (-1 : ℤ) ^ (i : ℕ)) _
+            · exact hsum_zsmul 𝒪           (fun i : Fin (n + 3) => (-1 : ℤ) ^ (i : ℕ)) _
           rw [h2, hsum_alt (n + 2), if_pos hev, one_zsmul] at h1
           exact h1
         rw [haug_y, map_zero, map_zero]
@@ -4631,37 +4638,37 @@ lemma nonempty_pSimpOverExtraDegeneracy :
       (genPSimpOverAug (B := ResK) varA residue_varA)) := by
   obtain ⟨edK⟩ := nonempty_kerPSimp_extraDegeneracy
   let proj : ∀ q : ℕ, PRing q → KerP q := fun q x =>
-    ⟨x - MvPolynomial.C (secA (augP q x)), by rw [map_sub, augP_C_secA, sub_self]⟩
+    ⟨x - 𝒞              (secA (augP q x)), by rw [map_sub, augP_C_secA, sub_self]⟩
   have hproj_nat : ∀ {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (x : PRing n),
       (kerPSimp.map f.op).hom (proj n x) = proj m (pMapAlg f x) := by
     intro m n f x
     apply KerP.ext
-    change pMapAlg f (x - MvPolynomial.C (secA (augP n x))) =
-      pMapAlg f x - MvPolynomial.C (secA (augP m (pMapAlg f x)))
+    change pMapAlg f (x - 𝒞              (secA (augP n x))) =
+      pMapAlg f x - 𝒞              (secA (augP m (pMapAlg f x)))
     rw [map_sub, pMapAlg_C, augP_pMapAlg]
   refine ⟨{
-    s' := Over.homMk (TypeCat.ofHom (fun c : ResK => (MvPolynomial.C (secA c) : PRing 0))) (by
+    s' := Over.homMk (TypeCat.ofHom (fun c : ResK => (𝒞              (secA c) : PRing 0))) (by
       ext c; exact augP_C_secA 0 c)
     s := fun q => Over.homMk
       (TypeCat.ofHom (fun x : PRing q =>
-        MvPolynomial.C (secA (augP q x)) + ((edK.s q).hom (proj q x)).val))
+        𝒞              (secA (augP q x)) + ((edK.s q).hom (proj q x)).val))
       (by
         ext x
         let x' : PRing q := x
-        change augP (q + 1) (MvPolynomial.C (secA (augP q x')) + ((edK.s q).hom (proj q x')).val) =
+        change augP (q + 1) (𝒞              (secA (augP q x')) + ((edK.s q).hom (proj q x')).val) =
           augP q x'
         rw [map_add, augP_C_secA, ((edK.s q).hom (proj q x')).mem, add_zero])
     s'_comp_ε := by
       apply Over.OverMorphism.ext; ext c
       let c' : ResK := c
-      change augP 0 (pMapAlg (⦋0⦌.const ⦋0⦌ 0) (MvPolynomial.C (secA c'))) = c'
+      change augP 0 (pMapAlg (⦋0⦌.const ⦋0⦌ 0) (𝒞              (secA c'))) = c'
       rw [pMapAlg_C, augP_C_secA]
     s₀_comp_δ₁ := by
       apply Over.OverMorphism.ext; ext x
       let x' : PRing 0 := x
       change pMapAlg (SimplexCategory.δ (1 : Fin 2))
-          (MvPolynomial.C (secA (augP 0 x')) + ((edK.s 0).hom (proj 0 x')).val) =
-        MvPolynomial.C (secA (augP 0 (pMapAlg (⦋0⦌.const ⦋0⦌ 0) x')))
+          (𝒞              (secA (augP 0 x')) + ((edK.s 0).hom (proj 0 x')).val) =
+        𝒞              (secA (augP 0 (pMapAlg (⦋0⦌.const ⦋0⦌ 0) x')))
       rw [map_add, pMapAlg_C, augP_pMapAlg]
       have hkill : pMapAlg (SimplexCategory.δ (1 : Fin 2)) (((edK.s 0).hom (proj 0 x')).val) = 0 := by
         have h1 := congrArg (fun φ => (φ.hom (proj 0 x')).val) edK.s₀_comp_δ₁
@@ -4673,18 +4680,18 @@ lemma nonempty_pSimpOverExtraDegeneracy :
       apply Over.OverMorphism.ext; ext x
       let x' : PRing q := x
       change pMapAlg (SimplexCategory.δ (0 : Fin (q + 2)))
-          (MvPolynomial.C (secA (augP q x')) + ((edK.s q).hom (proj q x')).val) = x'
+          (𝒞              (secA (augP q x')) + ((edK.s q).hom (proj q x')).val) = x'
       rw [map_add, pMapAlg_C]
       have hid : pMapAlg (SimplexCategory.δ (0 : Fin (q + 2))) (((edK.s q).hom (proj q x')).val) =
-          x' - MvPolynomial.C (secA (augP q x')) :=
+          x' - 𝒞              (secA (augP q x')) :=
         congrArg (fun φ => (φ.hom (proj q x')).val) (edK.s_comp_δ₀ q)
       rw [hid, add_sub_cancel]
     s_comp_δ := fun q i => by
       apply Over.OverMorphism.ext; ext x
       let x' : PRing (q + 1) := x
       change pMapAlg (SimplexCategory.δ i.succ)
-          (MvPolynomial.C (secA (augP (q + 1) x')) + ((edK.s (q + 1)).hom (proj (q + 1) x')).val) =
-        MvPolynomial.C (secA (augP q (pMapAlg (SimplexCategory.δ i) x'))) +
+          (𝒞              (secA (augP (q + 1) x')) + ((edK.s (q + 1)).hom (proj (q + 1) x')).val) =
+        𝒞              (secA (augP q (pMapAlg (SimplexCategory.δ i) x'))) +
           ((edK.s q).hom (proj q (pMapAlg (SimplexCategory.δ i) x'))).val
       rw [map_add, pMapAlg_C, augP_pMapAlg]
       congr 1
@@ -4696,8 +4703,8 @@ lemma nonempty_pSimpOverExtraDegeneracy :
       apply Over.OverMorphism.ext; ext x
       let x' : PRing q := x
       change pMapAlg (SimplexCategory.σ i.succ)
-          (MvPolynomial.C (secA (augP q x')) + ((edK.s q).hom (proj q x')).val) =
-        MvPolynomial.C (secA (augP (q + 1) (pMapAlg (SimplexCategory.σ i) x'))) +
+          (𝒞              (secA (augP q x')) + ((edK.s q).hom (proj q x')).val) =
+        𝒞              (secA (augP (q + 1) (pMapAlg (SimplexCategory.σ i) x'))) +
           ((edK.s (q + 1)).hom (proj (q + 1) (pMapAlg (SimplexCategory.σ i) x'))).val
       rw [map_add, pMapAlg_C, augP_pMapAlg]
       congr 1
@@ -4710,7 +4717,7 @@ lemma nonempty_pSimpOverExtraDegeneracy :
 theorem andreQuillenHomology_subsingleton (n : ℕ) (hn : 2 ≤ n) :
     Subsingleton (AndreQuillenHomology LocalA ResK n) := by
   obtain ⟨edP⟩ := nonempty_pSimpOverExtraDegeneracy
-  rcases Nat.exists_eq_add_of_le hn with ⟨k, rfl⟩
+  rcases 𝓆                       hn with ⟨k, rfl⟩
   have hdeg : 2 + k = (k + 1) + 1 := by omega
   rw [hdeg]
   exact genDoubleComplex_vanish varA residue_varA edP (k + 1) (by omega)

@@ -1,437 +1,295 @@
 import OMAReductions.R_oeis_a227259_R1
+import Mathlib.Tactic
 
-/-!
-# OEIS A227259: Automaton Equivalence Proof of `arrayCount n = ternaryCount n`
-
-We prove `OMA.R_oeis_a227259_R1.H1` by:
-1. Encoding `actualImage` as a 32-state NFA tracking `(lastRow, col01Strict, col12Strict)`.
-2. Determinizing to its exact 18-state reachable DFA and quotienting to a 6-state minimal DFA
-   (both verified by finite kernel `decide`).
-3. Deriving the length-`n` counting recurrences for both the 6-state DFA and `ternaryCount n`
-   via head/tail splitting on `Fin (n + 1) → α`, and proving their equality by simultaneous
-   induction on `n`.
--/
-
-namespace OMA.P_oeis_a227259_R1_H1
-
+namespace OMA.A227259Proof
 open OMA.S_oeis_a227259
-open Finset
 
-abbrev NFAState := Row × Bool × Bool
+def nb (r : Row) (j : Fin 3) : ℕ := r.val / 2 ^ (2 - j.val) % 2
 
-private def nextFlag (c : Bool) (a b : Fin 2) : Option Bool :=
-  if c then some true
-  else if a.val < b.val then some true
-  else if a.val == b.val then some false
-  else none
+lemma bits_val : ∀ (r : Row) (j : Fin 3), (bits r j).val = nb r j := by decide
 
-private def nfaInit : NFAState → Bool
-  | (r, c01, c12) =>
-    nextFlag false (bits r 0) (bits r 1) == some c01 &&
-    nextFlag false (bits r 1) (bits r 2) == some c12
+def lab (r s : Row) : ℕ :=
+  (if nb r 0 + nb r 1 + nb s 0 + nb s 1 ≤ 2 then 2 else 0) +
+  (if nb r 1 + nb r 2 + nb s 1 + nb s 2 ≤ 2 then 1 else 0)
 
-private def nfaEdge (st : NFAState) (sym : Symbol) (st' : NFAState) : Bool :=
-  match st, st' with
-  | (r, c01, c12), (s, c01', c12') =>
-    decide (r.val ≤ s.val) &&
-    (label r s == sym) &&
-    (nextFlag c01 (bits s 0) (bits s 1) == some c01') &&
-    (nextFlag c12 (bits s 1) (bits s 2) == some c12')
+lemma label_val : ∀ r s : Row, (label r s).val = lab r s := by decide
 
-private lemma rowLex_iff_le (r s : Row) : rowLex r s ↔ r.val ≤ s.val := by
+lemma rowLex_iff (r s : Row) : rowLex r s ↔ r ≤ s := by
   fin_cases r <;> fin_cases s <;> simp [rowLex, lexLE, bits]
 
-private def acceptNFA : NFAState → List Symbol → Prop
-  | _, [] => True
-  | st, sym :: w => ∃ st' : NFAState, nfaEdge st sym st' = true ∧ acceptNFA st' w
+def cond (c : Bool) (xs ys : List ℕ) : Prop := c = true ∨ lexLE xs ys
 
-private lemma nextFlag_iff (c : Bool) (a b : Fin 2) (xs ys : List ℕ) :
-    (c = true ∨ lexLE (a.val :: xs) (b.val :: ys)) ↔
-    ∃ c', nextFlag c a b = some c' ∧ (c' = true ∨ lexLE xs ys) := by
-  cases c <;> fin_cases a <;> fin_cases b <;> simp [nextFlag, lexLE]
+lemma cond_cons (c : Bool) (x y : ℕ) (xs ys : List ℕ) :
+    cond c (x :: xs) (y :: ys) ↔ (c = true ∨ x ≤ y) ∧ cond (c || decide (x < y)) xs ys := by
+  unfold cond
+  cases c
+  · simp only [lexLE, Bool.false_eq_true, false_or, Bool.false_or, decide_eq_true_eq]
+    rcases lt_trichotomy x y with h | h | h
+    · simp [h, h.le]
+    · subst h; simp
+    · constructor
+      · rintro (h' | ⟨h', _⟩) <;> omega
+      · rintro ⟨h', _⟩; omega
+  · simp
 
-private lemma acceptNFA_iff (r : Row) (c01 c12 : Bool) (w : List Symbol) :
-    acceptNFA (r, c01, c12) w ↔
-    ∃ tail : List Row, tail.length = w.length ∧
-      rowsOrdered (r :: tail) ∧
-      (c01 = true ∨ lexLE (column tail 0) (column tail 1)) ∧
-      (c12 = true ∨ lexLE (column tail 1) (column tail 2)) ∧
-      thresholds (r :: tail) = w := by
-  induction w generalizing r c01 c12 with
-  | nil =>
-    constructor
-    · intro _
-      refine ⟨[], rfl, trivial, Or.inr trivial, Or.inr trivial, rfl⟩
-    · intro _
-      trivial
-  | cons sym w ih =>
-    constructor
-    · rintro ⟨⟨s, c01', c12'⟩, hedge, hacc⟩
-      simp only [nfaEdge, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hedge
-      obtain ⟨⟨⟨hrs, hlab⟩, hc01⟩, hc12⟩ := hedge
-      obtain ⟨tail, hlen, hord, h01, h12, hthr⟩ := (ih s c01' c12').mp hacc
-      refine ⟨s :: tail, by simp [hlen], ⟨(rowLex_iff_le r s).mpr hrs, hord⟩, ?_, ?_, ?_⟩
-      · exact (nextFlag_iff c01 (bits s 0) (bits s 1) _ _).mpr ⟨c01', hc01, h01⟩
-      · exact (nextFlag_iff c12 (bits s 1) (bits s 2) _ _).mpr ⟨c12', hc12, h12⟩
-      · simp [thresholds, hlab, hthr]
-    · rintro ⟨tail, hlen, hord, h01, h12, hthr⟩
-      cases tail with
-      | nil => simp at hlen
-      | cons s tail' =>
-        simp only [List.length_cons, Nat.succ.injEq] at hlen
-        obtain ⟨hrs, hord'⟩ := hord
-        simp only [thresholds, List.cons.injEq] at hthr
-        obtain ⟨hlab, hthr'⟩ := hthr
-        obtain ⟨c01', hc01, h01'⟩ := (nextFlag_iff c01 (bits s 0) (bits s 1) _ _).mp h01
-        obtain ⟨c12', hc12, h12'⟩ := (nextFlag_iff c12 (bits s 1) (bits s 2) _ _).mp h12
-        refine ⟨(s, c01', c12'), ?_, (ih s c01' c12').mpr ⟨tail', hlen, hord', h01', h12', hthr'⟩⟩
-        simp only [nfaEdge, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
-        exact ⟨⟨⟨(rowLex_iff_le r s).mp hrs, hlab⟩, hc01⟩, hc12⟩
+lemma cond_nil (c : Bool) : cond c [] [] := Or.inr trivial
 
-private lemma actualImage_iff_nfa (w : List Symbol) :
-    actualImage w ↔ ∃ st : NFAState, nfaInit st = true ∧ acceptNFA st w := by
+lemma column_cons (s : Row) (rs : List Row) (j : Fin 3) :
+    column (s :: rs) j = nb s j :: column rs j := by
+  simp [column, bits_val]
+
+lemma column_length (rs : List Row) (j : Fin 3) : (column rs j).length = rs.length := by
+  simp [column]
+
+/-- Valid tails after row `r`, with column-order flags. -/
+def Acc (r : Row) (c0 c1 : Bool) (w : List Symbol) : Prop :=
+  ∃ rest : List Row, rest.length = w.length ∧ rowsOrdered (r :: rest) ∧
+    cond c0 (column rest 0) (column rest 1) ∧ cond c1 (column rest 1) (column rest 2) ∧
+    thresholds (r :: rest) = w
+
+lemma acc_nil (r : Row) (c0 c1 : Bool) : Acc r c0 c1 [] :=
+  ⟨[], rfl, trivial, cond_nil _, cond_nil _, rfl⟩
+
+lemma acc_cons (r : Row) (c0 c1 : Bool) (a : Symbol) (w : List Symbol) :
+    Acc r c0 c1 (a :: w) ↔ ∃ s : Row, r ≤ s ∧ lab r s = a.val ∧
+      (c0 = true ∨ nb s 0 ≤ nb s 1) ∧ (c1 = true ∨ nb s 1 ≤ nb s 2) ∧
+      Acc s (c0 || decide (nb s 0 < nb s 1)) (c1 || decide (nb s 1 < nb s 2)) w := by
   constructor
-  · rintro ⟨rs, hlen, hord, ⟨h01, h12⟩, hthr⟩
+  · rintro ⟨rest, hl, ho, h0, h1, ht⟩
+    cases rest with
+    | nil => simp at hl
+    | cons s rest =>
+      simp only [rowsOrdered, thresholds, List.cons.injEq] at ho ht
+      rw [column_cons, column_cons, cond_cons] at h0
+      rw [column_cons, column_cons, cond_cons] at h1
+      refine ⟨s, (rowLex_iff r s).mp ho.1, ?_, h0.1, h1.1, rest, ?_, ho.2, h0.2, h1.2, ht.2⟩
+      · rw [← label_val, ht.1]
+      · simpa using hl
+  · rintro ⟨s, hrs, hl, h0, h1, rest, hlen, ho, hc0, hc1, ht⟩
+    refine ⟨s :: rest, by simp [hlen], ⟨(rowLex_iff r s).mpr hrs, ho⟩, ?_, ?_, ?_⟩
+    · rw [column_cons, column_cons, cond_cons]; exact ⟨h0, hc0⟩
+    · rw [column_cons, column_cons, cond_cons]; exact ⟨h1, hc1⟩
+    · simp only [thresholds, ht, List.cons.injEq, and_true]
+      exact Fin.ext (by rw [label_val, hl])
+
+lemma actualImage_iff (w : List Symbol) :
+    actualImage w ↔ ∃ r : Row, nb r 0 ≤ nb r 1 ∧ nb r 1 ≤ nb r 2 ∧
+      Acc r (decide (nb r 0 < nb r 1)) (decide (nb r 1 < nb r 2)) w := by
+  constructor
+  · rintro ⟨rs, hl, ho, hc, ht⟩
     cases rs with
-    | nil => simp at hlen
-    | cons r tail =>
-      simp only [List.length_cons, Nat.succ.injEq] at hlen
-      have h01' : false = true ∨ lexLE (column (r :: tail) 0) (column (r :: tail) 1) := Or.inr h01
-      have h12' : false = true ∨ lexLE (column (r :: tail) 1) (column (r :: tail) 2) := Or.inr h12
-      obtain ⟨c01, hc01, h01t⟩ := (nextFlag_iff false (bits r 0) (bits r 1) _ _).mp h01'
-      obtain ⟨c12, hc12, h12t⟩ := (nextFlag_iff false (bits r 1) (bits r 2) _ _).mp h12'
-      refine ⟨(r, c01, c12), ?_, (acceptNFA_iff r c01 c12 w).mpr ⟨tail, hlen, hord, h01t, h12t, hthr⟩⟩
-      simp [nfaInit, hc01, hc12]
-  · rintro ⟨⟨r, c01, c12⟩, hinit, hacc⟩
-    simp only [nfaInit, Bool.and_eq_true, beq_iff_eq] at hinit
-    obtain ⟨hc01, hc12⟩ := hinit
-    obtain ⟨tail, hlen, hord, h01t, h12t, hthr⟩ := (acceptNFA_iff r c01 c12 w).mp hacc
-    have h01 : lexLE (column (r :: tail) 0) (column (r :: tail) 1) := by
-      have h := (nextFlag_iff false (bits r 0) (bits r 1) _ _).mpr ⟨c01, hc01, h01t⟩
-      simpa [column] using h
-    have h12 : lexLE (column (r :: tail) 1) (column (r :: tail) 2) := by
-      have h := (nextFlag_iff false (bits r 1) (bits r 2) _ _).mpr ⟨c12, hc12, h12t⟩
-      simpa [column] using h
-    exact ⟨r :: tail, by simp [hlen], hord, ⟨h01, h12⟩, hthr⟩
+    | nil => simp at hl
+    | cons r rest =>
+      obtain ⟨h0, h1⟩ := hc
+      have h0' : cond false (column (r :: rest) 0) (column (r :: rest) 1) := Or.inr h0
+      have h1' : cond false (column (r :: rest) 1) (column (r :: rest) 2) := Or.inr h1
+      rw [column_cons, column_cons, cond_cons] at h0' h1'
+      simp only [Bool.false_eq_true, false_or, Bool.false_or] at h0' h1'
+      exact ⟨r, h0'.1, h1'.1, rest, by simpa using hl, ho, h0'.2, h1'.2, ht⟩
+  · rintro ⟨r, h0, h1, rest, hl, ho, hc0, hc1, ht⟩
+    refine ⟨r :: rest, by simp [hl], ho, ⟨?_, ?_⟩, ht⟩
+    · have : cond false (column (r :: rest) 0) (column (r :: rest) 1) := by
+        rw [column_cons, column_cons, cond_cons]
+        exact ⟨Or.inr h0, by simpa using hc0⟩
+      rcases this with h | h
+      · simp at h
+      · exact h
+    · have : cond false (column (r :: rest) 1) (column (r :: rest) 2) := by
+        rw [column_cons, column_cons, cond_cons]
+        exact ⟨Or.inr h1, by simpa using hc1⟩
+      rcases this with h | h
+      · simp at h
+      · exact h
 
-private def dfaMembersList : Fin 18 → List NFAState
-  | 0 => [(0, false, false), (1, false, true), (3, true, false), (7, false, false)]
-  | 1 => [(7, false, false), (7, true, false)]
-  | 2 => [(3, true, false), (3, true, true), (5, true, true), (7, false, true)]
-  | 3 => [(0, false, false), (1, false, true), (2, true, true), (3, true, false),
-          (4, true, false), (6, false, true), (7, false, false)]
-  | 4 => [(6, true, true), (7, false, true), (7, true, false), (7, true, true)]
-  | 5 => [(6, true, true)]
-  | 6 => [(3, true, false), (3, true, true), (5, true, true)]
-  | 7 => [(4, true, false), (4, true, true), (5, true, true)]
-  | 8 => [(7, false, false), (7, false, true), (7, true, false), (7, true, true)]
-  | 9 => [(6, false, true), (6, true, true), (7, true, false)]
-  | 10 => [(0, false, false), (1, false, true), (2, true, true), (3, true, false),
-           (4, true, false), (4, true, true), (5, true, true), (6, false, true), (7, false, false)]
-  | 11 => [(7, false, true), (7, true, false), (7, true, true)]
-  | 12 => [(7, true, true)]
-  | 13 => [(6, true, true), (7, true, false), (7, true, true)]
-  | 14 => [(6, false, true), (6, true, true)]
-  | 15 => [(6, false, true), (6, true, true), (7, true, false), (7, true, true)]
-  | 16 => [(7, true, false), (7, true, true)]
-  | _ => [(7, false, true), (7, true, true)]
+abbrev St := Row × Bool × Bool
 
-private def dfaMem (q : Fin 18) (st : NFAState) : Bool :=
-  (dfaMembersList q).elem st
+def trans (st : St) (a : Symbol) (st' : St) : Bool :=
+  decide (st.1 ≤ st'.1) && decide (lab st.1 st'.1 = a.val) &&
+  (st.2.1 || decide (nb st'.1 0 ≤ nb st'.1 1)) && (st.2.2 || decide (nb st'.1 1 ≤ nb st'.1 2)) &&
+  (st'.2.1 == (st.2.1 || decide (nb st'.1 0 < nb st'.1 1))) &&
+  (st'.2.2 == (st.2.2 || decide (nb st'.1 1 < nb st'.1 2)))
 
-private def dfaStep : Fin 18 → Symbol → Option (Fin 18)
-  | 0, 0 => some 1 | 0, 1 => none | 0, 2 => some 2 | 0, 3 => some 3
-  | 1, 0 => some 1 | 1, _ => none
-  | 2, 0 => some 4 | 2, 1 => some 5 | 2, 2 => some 6 | 2, 3 => some 7
-  | 3, 0 => some 8 | 3, 1 => some 9 | 3, 2 => some 2 | 3, 3 => some 10
-  | 4, 0 => some 11 | 4, 1 => some 5 | 4, _ => none
-  | 5, 0 => some 12 | 5, 1 => some 5 | 5, _ => none
-  | 6, 0 => some 13 | 6, 1 => some 5 | 6, 2 => some 6 | 6, 3 => some 7
-  | 7, 0 => some 12 | 7, 1 => some 13 | 7, 2 => none | 7, 3 => some 7
-  | 8, 0 => some 8 | 8, _ => none
-  | 9, 0 => some 11 | 9, 1 => some 14 | 9, _ => none
-  | 10, 0 => some 8 | 10, 1 => some 15 | 10, 2 => some 2 | 10, 3 => some 10
-  | 11, 0 => some 11 | 11, _ => none
-  | 12, 0 => some 12 | 12, _ => none
-  | 13, 0 => some 16 | 13, 1 => some 5 | 13, _ => none
-  | 14, 0 => some 17 | 14, 1 => some 14 | 14, _ => none
-  | 15, 0 => some 11 | 15, 1 => some 14 | 15, _ => none
-  | 16, 0 => some 16 | 16, _ => none
-  | 17, 0 => some 17 | 17, _ => none
-  | _, _ => none
+def allSt : List St :=
+  (List.finRange 8).flatMap fun r => [(r, false, false), (r, false, true), (r, true, false), (r, true, true)]
 
-private def allNFAStates : List NFAState :=
-  (List.finRange 8).flatMap fun r =>
-    [false, true].flatMap fun c01 =>
-      [false, true].map fun c12 => (r, c01, c12)
+lemma mem_allSt (st : St) : st ∈ allSt := by
+  obtain ⟨r, b0, b1⟩ := st
+  cases b0 <;> cases b1 <;> simp [allSt]
 
-private lemma mem_allNFAStates (st : NFAState) : st ∈ allNFAStates := by
-  rcases st with ⟨r, c01, c12⟩
-  simp only [allNFAStates, List.mem_flatMap, List.mem_map, List.mem_finRange, true_and]
-  refine ⟨r, c01, ?_, c12, ?_, rfl⟩ <;> cases ‹Bool› <;> simp
+def accB : List Symbol → St → Bool
+  | [], _ => true
+  | a :: w, st => allSt.any fun st' => trans st a st' && accB w st'
 
-private lemma dfaMem_zero (st : NFAState) : dfaMem 0 st = nfaInit st := by
-  rcases st with ⟨r, c01, c12⟩
-  revert r c01 c12
+lemma acc_iff (w : List Symbol) :
+    ∀ (r : Row) (c0 c1 : Bool), Acc r c0 c1 w ↔ accB w (r, c0, c1) = true := by
+  induction w with
+  | nil => intro r c0 c1; simp [accB, acc_nil]
+  | cons a w ih =>
+    intro r c0 c1
+    rw [acc_cons]
+    simp only [accB, List.any_eq_true, Bool.and_eq_true]
+    constructor
+    · rintro ⟨s, h1, h2, h3, h4, h5⟩
+      refine ⟨(s, _, _), mem_allSt _, ?_, (ih _ _ _).mp h5⟩
+      cases c0 <;> cases c1 <;> simp_all [trans]
+    · rintro ⟨⟨s, d0, d1⟩, -, ht, hacc⟩
+      simp only [trans, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq] at ht
+      obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := ht
+      rw [h5, h6] at hacc
+      exact ⟨s, h1, h2, h3, h4, (ih _ _ _).mpr hacc⟩
+
+def step (S : List St) (a : Symbol) : List St :=
+  allSt.filter fun st' => S.any fun st => trans st a st'
+
+lemma any_step (S : List St) (a : Symbol) (w : List Symbol) :
+    S.any (accB (a :: w)) = (step S a).any (accB w) := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [List.any_eq_true, accB, step, List.mem_filter, Bool.and_eq_true]
+  constructor
+  · rintro ⟨st, hS, st', -, ht, hw⟩
+    exact ⟨st', ⟨mem_allSt _, st, hS, ht⟩, hw⟩
+  · rintro ⟨st', ⟨-, st, hS, ht⟩, hw⟩
+    exact ⟨st, hS, st', mem_allSt _, ht, hw⟩
+
+def δ : Fin 7 → Symbol → Fin 7 :=
+  ![![1, 2, 3, 4], ![1, 2, 2, 2], ![2, 2, 2, 2], ![5, 5, 3, 6], ![1, 5, 3, 4], ![1, 5, 2, 2],
+    ![1, 5, 2, 6]]
+
+def live : Fin 7 → List Symbol → Bool
+  | q, [] => q != 2
+  | q, a :: w => live (δ q a) w
+
+def S0 : List St := [(0, false, false), (1, false, true), (3, true, false), (7, false, false)]
+
+def RC : List (List St × Fin 7) := [
+  (S0, 0),
+  ([(7, false, false), (7, true, false)], 1),
+  ([], 2),
+  ([(3, true, false), (3, true, true), (5, true, true), (7, false, true)], 3),
+  ([(0, false, false), (1, false, true), (2, true, true), (3, true, false), (4, true, false), (6, false, true), (7, false, false)], 4),
+  ([(6, true, true), (7, false, true), (7, true, false), (7, true, true)], 5),
+  ([(6, true, true)], 5),
+  ([(3, true, false), (3, true, true), (5, true, true)], 3),
+  ([(4, true, false), (4, true, true), (5, true, true)], 6),
+  ([(7, false, false), (7, false, true), (7, true, false), (7, true, true)], 1),
+  ([(6, false, true), (6, true, true), (7, true, false)], 5),
+  ([(0, false, false), (1, false, true), (2, true, true), (3, true, false), (4, true, false), (4, true, true), (5, true, true), (6, false, true), (7, false, false)], 4),
+  ([(7, false, true), (7, true, false), (7, true, true)], 1),
+  ([(7, true, true)], 1),
+  ([(6, true, true), (7, true, false), (7, true, true)], 5),
+  ([(6, false, true), (6, true, true)], 5),
+  ([(6, false, true), (6, true, true), (7, true, false), (7, true, true)], 5),
+  ([(7, true, false), (7, true, true)], 1),
+  ([(7, false, true), (7, true, true)], 1)
+]
+
+lemma rc_nil : ∀ p ∈ RC, p.1.any (fun _ => true) = (p.2 != 2) := by decide
+
+lemma rc_step : ∀ p ∈ RC, ∀ a : Symbol, ∃ p' ∈ RC, p'.1 = step p.1 a ∧ p'.2 = δ p.2 a := by
   decide
 
-private lemma dfaMembersList_nonempty (q : Fin 18) : (dfaMembersList q).isEmpty = false := by
-  revert q
+lemma any_live (w : List Symbol) : ∀ p ∈ RC, p.1.any (accB w) = live p.2 w := by
+  induction w with
+  | nil => intro p hp; exact rc_nil p hp
+  | cons a w ih =>
+    intro p hp
+    obtain ⟨p', hp', h1, h2⟩ := rc_step p hp a
+    rw [any_step, ← h1, ih p' hp', h2]
+    rfl
+
+lemma S0_spec : ∀ st ∈ S0, nb st.1 0 ≤ nb st.1 1 ∧ nb st.1 1 ≤ nb st.1 2 ∧
+    st.2.1 = decide (nb st.1 0 < nb st.1 1) ∧ st.2.2 = decide (nb st.1 1 < nb st.1 2) := by
   decide
 
-private lemma dfaStep_spec (q : Fin 18) (sym : Symbol) (st' : NFAState) :
-    (allNFAStates.any fun st => dfaMem q st && nfaEdge st sym st') =
-    match dfaStep q sym with
-    | some q' => dfaMem q' st'
-    | none => false := by
-  rcases st' with ⟨r', c01', c12'⟩
-  revert q sym r' c01' c12'
+lemma S0_complete : ∀ r : Row, nb r 0 ≤ nb r 1 → nb r 1 ≤ nb r 2 →
+    (r, decide (nb r 0 < nb r 1), decide (nb r 1 < nb r 2)) ∈ S0 := by
   decide
 
-private def acceptDFA : Fin 18 → List Symbol → Bool
-  | _, [] => true
-  | q, sym :: w =>
-    match dfaStep q sym with
-    | some q' => acceptDFA q' w
-    | none => false
+lemma actualImage_iff_live (w : List Symbol) : actualImage w ↔ live 0 w = true := by
+  rw [actualImage_iff, ← any_live w (S0, 0) (by simp [RC]), List.any_eq_true]
+  constructor
+  · rintro ⟨r, h0, h1, hA⟩
+    exact ⟨_, S0_complete r h0 h1, (acc_iff w _ _ _).mp hA⟩
+  · rintro ⟨⟨r, d0, d1⟩, hm, hA⟩
+    obtain ⟨h0, h1, e0, e1⟩ := S0_spec _ hm
+    simp only at e0 e1 h0 h1
+    rw [e0, e1] at hA
+    exact ⟨r, h0, h1, (acc_iff w _ _ _).mpr hA⟩
 
-private lemma acceptDFA_iff (q : Fin 18) (w : List Symbol) :
-    (∃ st : NFAState, dfaMem q st = true ∧ acceptNFA st w) ↔ acceptDFA q w = true := by
-  induction w generalizing q with
-  | nil =>
-    simp only [acceptNFA, and_true, acceptDFA]
-    have hne := dfaMembersList_nonempty q
-    cases h : dfaMembersList q with
-    | nil => simp [h] at hne
-    | cons st tl =>
-      exact ⟨fun _ => by simp, fun _ => ⟨st, by simp [dfaMem, h]⟩⟩
-  | cons sym w ih =>
-    simp only [acceptNFA, acceptDFA]
-    cases hstep : dfaStep q sym with
-    | none =>
-      simp only [Bool.false_eq_true, iff_false, not_exists, not_and]
-      intro st hmem st' hedge _
-      have hspec := dfaStep_spec q sym st'
-      rw [hstep] at hspec
-      have hany : (allNFAStates.any fun s => dfaMem q s && nfaEdge s sym st') = true :=
-        List.any_eq_true.mpr ⟨st, mem_allNFAStates st, by simp [hmem, hedge]⟩
-      rw [hany] at hspec
-      cases hspec
-    | some q' =>
-      rw [← ih q']
-      constructor
-      · rintro ⟨st, hmem, st', hedge, hacc⟩
-        have hspec := dfaStep_spec q sym st'
-        rw [hstep] at hspec
-        have hany : (allNFAStates.any fun s => dfaMem q s && nfaEdge s sym st') = true :=
-          List.any_eq_true.mpr ⟨st, mem_allNFAStates st, by simp [hmem, hedge]⟩
-        rw [hany] at hspec
-        exact ⟨st', hspec.symm, hacc⟩
-      · rintro ⟨st', hmem', hacc⟩
-        have hspec : (allNFAStates.any fun s => dfaMem q s && nfaEdge s sym st') = true := by
-          have h0 := dfaStep_spec q sym st'
-          rw [hstep] at h0
-          exact h0.trans hmem'
-        obtain ⟨st, _, hboth⟩ := List.any_eq_true.mp hspec
-        simp only [Bool.and_eq_true] at hboth
-        exact ⟨st, hboth.1, st', hboth.2, hacc⟩
+/-! Counting. -/
 
-private def dfaQuot : Fin 18 → Fin 6
-  | 0 => 0
-  | 1 | 8 | 11 | 12 | 16 | 17 => 5
-  | 4 | 5 | 9 | 13 | 14 | 15 => 4
-  | 7 => 3
-  | 2 | 6 => 2
-  | 3 | 10 => 1
-  | _ => 0
+lemma card_succ {β : Type} [Fintype β] [DecidableEq β] {n : ℕ} (P : β → (Fin n → β) → Prop)
+    [∀ a v, Decidable (P a v)] :
+    (Finset.univ.filter fun w : Fin (n + 1) → β => P (w 0) (Fin.tail w)).card =
+      ∑ a, (Finset.univ.filter (P a)).card := by
+  simp only [Finset.card_filter]
+  rw [← (Fin.consEquiv fun _ => β).sum_comp, Fintype.sum_prod_type]
+  simp [Fin.consEquiv]
 
-private def minStep : Fin 6 → Symbol → Option (Fin 6)
-  | 0, 0 => some 5 | 0, 1 => none | 0, 2 => some 2 | 0, 3 => some 1
-  | 1, 0 => some 5 | 1, 1 => some 4 | 1, 2 => some 2 | 1, 3 => some 1
-  | 2, 0 => some 4 | 2, 1 => some 4 | 2, 2 => some 2 | 2, 3 => some 3
-  | 3, 0 => some 5 | 3, 1 => some 4 | 3, 2 => none | 3, 3 => some 3
-  | 4, 0 => some 5 | 4, 1 => some 4 | 4, _ => none
-  | 5, 0 => some 5 | 5, _ => none
+def cnt (q : Fin 7) (n : ℕ) : ℕ :=
+  (Finset.univ.filter fun w : Fin n → Symbol => live q (List.ofFn w) = true).card
 
-private lemma dfaQuot_comm (q : Fin 18) (sym : Symbol) :
-    (dfaStep q sym).map dfaQuot = minStep (dfaQuot q) sym := by
-  revert q sym
-  decide
+lemma cnt_succ (q : Fin 7) (n : ℕ) : cnt q (n + 1) = ∑ a : Symbol, cnt (δ q a) n := by
+  unfold cnt
+  have : ∀ w : Fin (n + 1) → Symbol,
+      live q (List.ofFn w) = live (δ q (w 0)) (List.ofFn (Fin.tail w)) := by
+    intro w; rw [List.ofFn_succ]; rfl
+  simp_rw [this]
+  exact card_succ (fun a v => live (δ q a) (List.ofFn v) = true)
 
-private def acceptMin : Fin 6 → List Symbol → Bool
-  | _, [] => true
-  | q, sym :: w =>
-    match minStep q sym with
-    | some q' => acceptMin q' w
-    | none => false
+lemma cnt_zero (q : Fin 7) : cnt q 0 = if q = 2 then 0 else 1 := by
+  fin_cases q <;> rfl
 
-private lemma acceptDFA_eq_acceptMin (q : Fin 18) (w : List Symbol) :
-    acceptDFA q w = acceptMin (dfaQuot q) w := by
-  induction w generalizing q with
-  | nil => rfl
-  | cons sym w ih =>
-    simp only [acceptDFA, acceptMin]
-    have hc := dfaQuot_comm q sym
-    cases h : dfaStep q sym with
-    | none =>
-      rw [h] at hc
-      simp only [Option.map_none] at hc
-      rw [← hc]
-    | some q' =>
-      rw [h] at hc
-      simp only [Option.map_some] at hc
-      rw [← hc]
-      exact ih q'
+def U (k n : ℕ) : ℕ :=
+  (Finset.univ.filter fun w : Fin n → Fin 3 => ∑ i, (w i).val ≤ k).card
 
-private lemma actualImage_iff_acceptMin (w : List Symbol) :
-    actualImage w ↔ acceptMin 0 w = true := by
-  rw [actualImage_iff_nfa]
-  have h0 : (∃ st : NFAState, nfaInit st = true ∧ acceptNFA st w) ↔
-      (∃ st : NFAState, dfaMem 0 st = true ∧ acceptNFA st w) := by
-    simp only [dfaMem_zero]
-  rw [h0, acceptDFA_iff, acceptDFA_eq_acceptMin]
+lemma U_zero (k : ℕ) : U k 0 = 1 := by
+  simp [U]
+
+lemma U_shift (d k n : ℕ) :
+    (Finset.univ.filter fun v : Fin n → Fin 3 => d + ∑ i, (v i).val ≤ k).card =
+      if d ≤ k then U (k - d) n else 0 := by
+  split_ifs with h
+  · unfold U
+    congr 1
+    apply Finset.filter_congr
+    intro v _
+    omega
+  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    intro v _
+    omega
+
+lemma U_succ (k n : ℕ) : U k (n + 1) =
+    (if 0 ≤ k then U (k - 0) n else 0) + (if 1 ≤ k then U (k - 1) n else 0) +
+      (if 2 ≤ k then U (k - 2) n else 0) := by
+  have h := card_succ (n := n) (fun (d : Fin 3) (v : Fin n → Fin 3) => d.val + ∑ i, (v i).val ≤ k)
+  have e : U k (n + 1) = (Finset.univ.filter fun w : Fin (n + 1) → Fin 3 =>
+      (w 0).val + ∑ i, (Fin.tail w i).val ≤ k).card := by
+    unfold U
+    simp_rw [Fin.sum_univ_succ]
+    rfl
+  rw [e, h, Fin.sum_univ_three]
+  simp only [U_shift]
   rfl
 
-private lemma card_filter_succ {α : Type*} [Fintype α] [DecidableEq α] (n : ℕ)
-    (P : (Fin (n + 1) → α) → Prop) [DecidablePred P] :
-    (Finset.univ.filter P).card =
-    ∑ a : α, (Finset.univ.filter (fun f : Fin n → α => P (Fin.cons a f))).card := by
-  have heq : (Finset.univ.filter P).card =
-      (Finset.univ.filter (fun p : α × (Fin n → α) => P (Fin.cons p.1 p.2))).card := by
-    refine Finset.card_bij' (fun f _ => (f 0, Fin.tail f)) (fun p _ => Fin.cons p.1 p.2)
-      ?_ ?_ ?_ ?_
-    · intro f hf
-      simpa [Fin.cons_self_tail] using hf
-    · intro p hp
-      simpa using hp
-    · intro f _
-      simp [Fin.cons_self_tail]
-    · intro p _
-      simp
-  rw [heq, Finset.card_filter, Fintype.sum_prod_type]
-  simp only [Finset.card_filter]
-
-private def sCount (q : Fin 6) (n : ℕ) : ℕ :=
-  (Finset.univ.filter (fun w : Fin n → Symbol => acceptMin q (List.ofFn w) = true)).card
-
-private lemma sCount_zero (q : Fin 6) : sCount q 0 = 1 := by
-  unfold sCount
-  have h : Finset.univ.filter (fun w : Fin 0 → Symbol => acceptMin q (List.ofFn w) = true) =
-      Finset.univ := by
-    ext w
-    simp [acceptMin]
-  rw [h, Finset.card_univ]
-  simp [Fintype.card_fun]
-
-private lemma sCount_succ (q : Fin 6) (n : ℕ) :
-    sCount q (n + 1) =
-    ∑ sym : Symbol, match minStep q sym with
-      | some q' => sCount q' n
-      | none => 0 := by
-  unfold sCount
-  rw [card_filter_succ]
-  refine Finset.sum_congr rfl fun sym _ => ?_
-  have hof : ∀ f : Fin n → Symbol,
-      acceptMin q (List.ofFn (Fin.cons sym f)) =
-      match minStep q sym with
-      | some q' => acceptMin q' (List.ofFn f)
-      | none => false := by
-    intro f
-    rw [List.ofFn_succ]
-    simp [acceptMin]
-  simp_rw [hof]
-  cases minStep q sym with
-  | none => simp
-  | some q' => rfl
-
-private def tCount (s n : ℕ) : ℕ :=
-  (Finset.univ.filter (fun w : Fin n → Fin 3 => (∑ i, (w i).val) ≤ s)).card
-
-private lemma tCount_zero (s : ℕ) : tCount s 0 = 1 := by
-  unfold tCount
-  have h : Finset.univ.filter (fun w : Fin 0 → Fin 3 => (∑ i, (w i).val) ≤ s) =
-      Finset.univ := by
-    ext w
-    simp
-  rw [h, Finset.card_univ]
-  simp [Fintype.card_fun]
-
-private lemma tCount_succ (s n : ℕ) :
-    tCount s (n + 1) =
-    ∑ d : Fin 3, if d.val ≤ s then tCount (s - d.val) n else 0 := by
-  unfold tCount
-  rw [card_filter_succ]
-  refine Finset.sum_congr rfl fun d _ => ?_
-  have hsum : ∀ f : Fin n → Fin 3,
-      (∑ i : Fin (n + 1), ((Fin.cons d f : Fin (n + 1) → Fin 3) i).val) =
-      d.val + ∑ i, (f i).val := by
-    intro f
-    rw [Fin.sum_univ_succ]
-    simp
-  simp_rw [hsum]
-  split_ifs with hd
-  · congr 1
-    ext f
-    simp only [mem_filter, mem_univ, true_and]
-    omega
-  · have hemp : Finset.univ.filter (fun f : Fin n → Fin 3 => d.val + ∑ i, (f i).val ≤ s) = ∅ := by
-      ext f
-      simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
-      omega
-    rw [hemp, Finset.card_empty]
-
-private lemma sCount_eq_tCount (n : ℕ) :
-    sCount 5 n = tCount 0 n ∧
-    sCount 4 n = tCount 1 n ∧
-    sCount 3 n = tCount 2 n ∧
-    sCount 2 n + tCount 1 n = tCount 3 n + tCount 2 n ∧
-    sCount 1 n + 1 = sCount 0 n + tCount 1 n ∧
-    sCount 0 n = tCount 4 n := by
+lemma key (n : ℕ) : cnt 0 n = U 4 n ∧ cnt 1 n = U 0 n ∧ cnt 2 n = 0 ∧ cnt 5 n = U 1 n ∧
+    cnt 6 n = U 2 n ∧ cnt 3 n + U 1 n = U 3 n + U 2 n ∧ cnt 4 n + U 0 n = U 4 n + U 1 n := by
   induction n with
-  | zero =>
-    simp [sCount_zero, tCount_zero]
+  | zero => simp [cnt_zero, U_zero]
   | succ n ih =>
-    obtain ⟨h5, h4, h3, h2, h1, h0⟩ := ih
-    have hs5 : sCount 5 (n + 1) = sCount 5 n := by
-      rw [sCount_succ, Fin.sum_univ_four]; rfl
-    have hs4 : sCount 4 (n + 1) = sCount 5 n + sCount 4 n := by
-      rw [sCount_succ, Fin.sum_univ_four]; simp [minStep]
-    have hs3 : sCount 3 (n + 1) = sCount 5 n + sCount 4 n + sCount 3 n := by
-      rw [sCount_succ, Fin.sum_univ_four]; simp [minStep]
-    have hs2 : sCount 2 (n + 1) = sCount 4 n + sCount 4 n + sCount 2 n + sCount 3 n := by
-      rw [sCount_succ, Fin.sum_univ_four]; simp [minStep]
-    have hs1 : sCount 1 (n + 1) = sCount 5 n + sCount 4 n + sCount 2 n + sCount 1 n := by
-      rw [sCount_succ, Fin.sum_univ_four]; simp [minStep]
-    have hs0 : sCount 0 (n + 1) = sCount 5 n + sCount 2 n + sCount 1 n := by
-      rw [sCount_succ, Fin.sum_univ_four]; simp [minStep]
-    have ht0 : tCount 0 (n + 1) = tCount 0 n := by
-      rw [tCount_succ, Fin.sum_univ_three]; simp
-    have ht1 : tCount 1 (n + 1) = tCount 1 n + tCount 0 n := by
-      rw [tCount_succ, Fin.sum_univ_three]; simp
-    have ht2 : tCount 2 (n + 1) = tCount 2 n + tCount 1 n + tCount 0 n := by
-      rw [tCount_succ, Fin.sum_univ_three]; simp
-    have ht3 : tCount 3 (n + 1) = tCount 3 n + tCount 2 n + tCount 1 n := by
-      rw [tCount_succ, Fin.sum_univ_three]; simp
-    have ht4 : tCount 4 (n + 1) = tCount 4 n + tCount 3 n + tCount 2 n := by
-      rw [tCount_succ, Fin.sum_univ_three]; simp
-    have ht0_one : tCount 0 n = 1 := by
-      clear hs5 hs4 hs3 hs2 hs1 hs0 ht0 ht1 ht2 ht3 ht4 h5 h4 h3 h2 h1 h0
-      induction n with
-      | zero => exact tCount_zero 0
-      | succ k ihk =>
-        rw [tCount_succ, Fin.sum_univ_three]
-        simpa using ihk
+    simp only [cnt_succ, U_succ, Fin.sum_univ_four]
+    simp [δ]
     omega
 
-end OMA.P_oeis_a227259_R1_H1
+end OMA.A227259Proof
 
 theorem OMA.solution : OMA.R_oeis_a227259_R1.H1 := by
   intro n _
-  have h1 : OMA.S_oeis_a227259.arrayCount n = OMA.P_oeis_a227259_R1_H1.sCount 0 n := by
-    unfold OMA.S_oeis_a227259.arrayCount OMA.P_oeis_a227259_R1_H1.sCount
+  have h1 : OMA.S_oeis_a227259.arrayCount n = OMA.A227259Proof.cnt 0 n := by
+    unfold OMA.S_oeis_a227259.arrayCount OMA.A227259Proof.cnt
     congr 1
     ext w
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact OMA.P_oeis_a227259_R1_H1.actualImage_iff_acceptMin (List.ofFn w)
+    exact OMA.A227259Proof.actualImage_iff_live _
   rw [h1]
-  exact (OMA.P_oeis_a227259_R1_H1.sCount_eq_tCount n).2.2.2.2.2
+  exact (OMA.A227259Proof.key n).1

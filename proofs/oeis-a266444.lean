@@ -4,9 +4,6 @@ namespace OMA.S_oeis_a266444
 
 open PowerSeries
 
-
-
-
 lemma state_succ (t : ℕ) (i : ℤ) :
     state (t + 1) i = rule (state t (i - 1)) (state t i) (state t (i + 1)) := rfl
 
@@ -153,36 +150,19 @@ lemma values : a 0 = 1 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 1 ∧ a 5 =
   · rw [show 12 = 2 * 6 from rfl, a_even 6 (by norm_num)]; decide
   · rw [show 13 = 2 * 6 + 1 from rfl, a_odd 6 (by norm_num)]; decide
 
-/-- Barker's g.f., as an identity in Q[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
-    (1 - X ^ 2 + X ^ 4 + X ^ 9 - X ^ 10 - X ^ 11 + X ^ 13) * ((1 - X) * (1 + X))⁻¹ := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  have hden : constantCoeff ((1 - X) * (1 + X) : ℚ⟦X⟧) ≠ 0 := by simp
-  have key : A * ((1 - X) * (1 + X)) = 1 - X ^ 2 + X ^ 4 + X ^ 9 - X ^ 10 - X ^ 11 + X ^ 13 := by
-    have e1 : A * ((1 - X) * (1 + X)) = A - A * X ^ 2 := by ring
-    rw [e1]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_one, coeff_X_pow, hA, coeff_mk]
-    obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13⟩ := values
-    rcases Nat.lt_or_ge n 14 with hn | hn
-    · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13]
-    · rw [if_pos (by omega)]
-      simp only [show n ≠ 0 by omega, show n ≠ 2 by omega, show n ≠ 4 by omega,
-        show n ≠ 9 by omega, show n ≠ 10 by omega, show n ≠ 11 by omega, show n ≠ 13 by omega,
-        if_false]
-      rw [recurrence n (by omega)]
-      ring
-  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
-
-/-- All three of Barker's conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 11 < n → (a n : ℚ) = (1 - (-1) ^ n) / 2) ∧
-    (∀ n : ℕ, 13 < n → a n = a (n - 2)) ∧
-    PowerSeries.mk (fun n => (a n : ℚ)) =
-      (1 - X ^ 2 + X ^ 4 + X ^ 9 - X ^ 10 - X ^ 11 + X ^ 13) * ((1 - X) * (1 + X))⁻¹ :=
-  ⟨closed_form, recurrence, gf⟩
-
 end OMA.S_oeis_a266444
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a266444.main :=
-  OMA.S_oeis_a266444.conjecture
+open OMA.S_oeis_a266444 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a266444.main := by
+  refine ⟨closed_form, recurrence, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) : ℚ⟦X⟧) = 1 - X ^ 2 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, coeff_mk]
+  rcases Nat.lt_or_ge n 14 with hn | hn
+  · interval_cases n <;> simp [values]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 14 := ⟨n - 14, by omega⟩
+    have h := recurrence (m + 14) (by omega)
+    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+    qify at h
+    linear_combination h

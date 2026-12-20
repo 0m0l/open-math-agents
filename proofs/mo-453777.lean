@@ -1,127 +1,113 @@
 import OMAStatements.S_mo_453777
 import Mathlib
 
-/-- A form vanishing on the unit vectors vanishes on every vector supported below `k`. -/
-theorem OMA.vanish_of_support {R : Type} [CommRing R] (μ : (ℕ → R) →ₗ[R] R)
-    (h : ∀ i : ℕ, μ (Pi.single i 1) = 0) :
-    ∀ (k : ℕ) (v : ℕ → R), (∀ n, k ≤ n → v n = 0) → μ v = 0 := by
-  intro k
-  induction k with
-  | zero =>
-    intro v hv
-    have : v = 0 := by
-      funext n
-      exact hv n (Nat.zero_le n)
-    rw [this, map_zero]
-  | succ k ih =>
-    intro v hv
-    have hdec : v = Function.update v k 0 + v k • Pi.single k (1 : R) := by
-      funext n
-      by_cases hn : n = k
-      · subst hn
-        simp
-      · simp [Function.update_of_ne hn, Pi.single_eq_of_ne hn]
-    have h1 : μ (Function.update v k 0) = 0 := by
-      apply ih
-      intro n hn
-      by_cases hnk : n = k
-      · subst hnk
-        simp
-      · rw [Function.update_of_ne hnk]
-        exact hv n (by omega)
-    rw [hdec, map_add, map_smul, h1, h k]
-    simp
+namespace MO453777
 
-/-- The value of such a form on a vector `n ↦ c ^ n * a n` is divisible by every power of `c`. -/
-theorem OMA.dvd_of_geometric {R : Type} [CommRing R] (μ : (ℕ → R) →ₗ[R] R)
-    (h : ∀ i : ℕ, μ (Pi.single i 1) = 0) (c : R) (a : ℕ → R) (k : ℕ) :
-    ∃ r : R, μ (fun n => c ^ n * a n) = c ^ k * r := by
-  refine ⟨μ (fun n => if n < k then 0 else c ^ (n - k) * a n), ?_⟩
-  have h0 : μ ((fun n => c ^ n * a n) - c ^ k • (fun n => if n < k then 0 else c ^ (n - k) * a n))
-      = 0 := by
-    apply OMA.vanish_of_support μ h k
-    intro n hn
-    have hnk : ¬ n < k := by omega
-    have hpow : c ^ n = c ^ k * c ^ (n - k) := by
-      rw [← pow_add]
-      congr 1
-      omega
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, if_neg hnk]
-    rw [hpow]
-    ring
-  rw [map_sub, map_smul, sub_eq_zero] at h0
-  rw [h0, smul_eq_mul]
+open OMA.S_mo_453777
 
-/-- An integer divisible by all powers of some `c ≥ 2` is zero. -/
-theorem OMA.int_eq_zero_of_pow_dvd (c z : ℤ) (hc : 2 ≤ c) (h : ∀ k : ℕ, c ^ k ∣ z) : z = 0 := by
-  apply Int.eq_zero_of_abs_lt_dvd (h z.natAbs)
-  have h1 : (z.natAbs : ℤ) < (2 : ℤ) ^ z.natAbs := by
-    exact_mod_cast Nat.lt_two_pow_self
-  have h2 : (2 : ℤ) ^ z.natAbs ≤ c ^ z.natAbs := pow_le_pow_left₀ (by norm_num) hc _
-  rw [Int.abs_eq_natAbs]
-  omega
+theorem mu_zero_of {R : Type} [CommRing R] (μ : (ℕ → R) →ₗ[R] R)
+    (hμ : ∀ i : ℕ, μ (Pi.single i 1) = 0) (a : R)
+    (ha : ∀ z : R, (∀ n : ℕ, a ^ n ∣ z) → z = 0) (A : ℕ → R) :
+    μ (fun i => a ^ i * A i) = 0 := by
+  refine ha _ ?_
+  intro n
+  have hdec : (fun i => a ^ i * A i)
+      = (∑ b ∈ Finset.range n, (a ^ b * A b) • (Pi.single b (1 : R) : ℕ → R))
+        + a ^ n • (fun i => if i < n then (0 : R) else a ^ (i - n) * A i) := by
+    funext i
+    rw [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    by_cases hi : i < n
+    · rw [Finset.sum_eq_single i, if_pos hi]
+      · rw [Pi.smul_apply, Pi.single_eq_same, smul_eq_mul]
+        ring
+      · intro b _ hb
+        rw [Pi.smul_apply, Pi.single_eq_of_ne (Ne.symm hb), smul_zero]
+      · intro h
+        exact absurd (Finset.mem_range.mpr hi) h
+    · rw [Finset.sum_eq_zero, if_neg hi]
+      · rw [zero_add, ← mul_assoc, ← pow_add]
+        congr 2
+        omega
+      · intro b hb
+        have hbi : i ≠ b := by
+          have := Finset.mem_range.mp hb
+          omega
+        rw [Pi.smul_apply, Pi.single_eq_of_ne hbi, smul_zero]
+  have hsum : ∑ b ∈ Finset.range n, μ ((a ^ b * A b) • (Pi.single b (1 : R) : ℕ → R)) = 0 := by
+    apply Finset.sum_eq_zero
+    intro b _
+    rw [map_smul, hμ, smul_zero]
+  rw [hdec, map_add, map_sum, hsum, zero_add, map_smul, smul_eq_mul]
+  exact Dvd.intro _ rfl
 
-/-- If no nonzero element of `R` is divisible by all powers of `2`, nor by all powers of `3`,
-then `R` is prespeckerian (Specker's argument). -/
-theorem OMA.prespeckerian_of_sep {R : Type} [CommRing R]
-    (h2 : ∀ z : R, (∀ k : ℕ, (2 : R) ^ k ∣ z) → z = 0)
-    (h3 : ∀ z : R, (∀ k : ℕ, (3 : R) ^ k ∣ z) → z = 0) :
-    OMA.S_mo_453777.Prespeckerian R := by
-  intro μ h
-  have hcop : ∀ n : ℕ, ∃ p : ℤ × ℤ, p.1 * 2 ^ n + p.2 * 3 ^ n = 1 := by
-    intro n
-    have h23 : IsCoprime (2 : ℤ) 3 := ⟨-1, 1, by norm_num⟩
-    obtain ⟨x, y, hxy⟩ := (h23.pow : IsCoprime ((2 : ℤ) ^ n) ((3 : ℤ) ^ n))
-    exact ⟨(x, y), hxy⟩
-  choose p hp using hcop
+theorem presp_of {R : Type} [CommRing R] (a b : R) (hab : IsCoprime a b)
+    (ha : ∀ z : R, (∀ n : ℕ, a ^ n ∣ z) → z = 0) (hb : ∀ z : R, (∀ n : ℕ, b ^ n ∣ z) → z = 0) :
+    Prespeckerian R := by
+  intro μ hμ
   apply LinearMap.ext
   intro v
-  have hv : v = (fun n => (2 : R) ^ n * (((p n).1 : R) * v n))
-      + (fun n => (3 : R) ^ n * (((p n).2 : R) * v n)) := by
-    funext n
-    have hpn : (((p n).1 : ℤ) : R) * 2 ^ n + (((p n).2 : ℤ) : R) * 3 ^ n = 1 := by
-      exact_mod_cast congrArg (Int.cast : ℤ → R) (hp n)
-    simp only [Pi.add_apply]
-    linear_combination (- v n) * hpn
-  have k2 : μ (fun n => (2 : R) ^ n * (((p n).1 : R) * v n)) = 0 :=
-    h2 _ (fun k => by
-      obtain ⟨r, hr⟩ := OMA.dvd_of_geometric μ h 2 (fun n => ((p n).1 : R) * v n) k
-      exact ⟨r, hr⟩)
-  have k3 : μ (fun n => (3 : R) ^ n * (((p n).2 : R) * v n)) = 0 :=
-    h3 _ (fun k => by
-      obtain ⟨r, hr⟩ := OMA.dvd_of_geometric μ h 3 (fun n => ((p n).2 : R) * v n) k
-      exact ⟨r, hr⟩)
-  rw [hv, map_add, k2, k3]
-  simp
+  have hcop : ∀ i : ℕ, ∃ s t : R, s * a ^ i + t * b ^ i = 1 := fun i => hab.pow
+  choose s t hst using hcop
+  have hv : v = (fun i => a ^ i * (s i * v i)) + (fun i => b ^ i * (t i * v i)) := by
+    funext i
+    rw [Pi.add_apply]
+    linear_combination (-(v i)) * hst i
+  rw [hv, map_add, mu_zero_of μ hμ a ha, mu_zero_of μ hμ b hb, add_zero]
+  rfl
 
-/-- A form that is nonzero on every unit vector is not in the image of the biduality map. -/
-theorem OMA.not_speckerian_of_form {R : Type} [CommRing R] (μ : (ℕ → R) →ₗ[R] R)
-    (hμ : ∀ i : ℕ, μ (Pi.single i 1) ≠ 0) : ¬ OMA.S_mo_453777.Speckerian R := by
-  intro hS
-  obtain ⟨x, hx⟩ := hS μ
-  obtain ⟨j, hj⟩ := Infinite.exists_notMem_finset x.support
-  apply hμ j
-  rw [hx (Pi.single j 1)]
+theorem not_speck_of {R : Type} [CommRing R] (μ : (ℕ → R) →ₗ[R] R)
+    (hμ : ∀ i : ℕ, μ (Pi.single i 1) ≠ 0) : ¬ Speckerian R := by
+  intro h
+  obtain ⟨x, hx⟩ := h μ
+  obtain ⟨i, hi⟩ := Infinite.exists_notMem_finset x.support
+  apply hμ i
+  rw [hx, Finsupp.sum]
   apply Finset.sum_eq_zero
-  intro i hi
-  have hij : i ≠ j := fun hij => hj (hij ▸ hi)
-  show (Pi.single j (1 : R) : ℕ → R) i * x i = 0
-  rw [Pi.single_eq_of_ne hij, zero_mul]
+  intro k hk
+  have hki : k ≠ i := fun e => hi (e ▸ hk)
+  rw [Pi.single_eq_of_ne hki, zero_mul]
 
-theorem OMA.pi_sep (c : ℤ) (hc : 2 ≤ c) (z : ℕ → ℤ)
-    (h : ∀ k : ℕ, (fun _ => c : ℕ → ℤ) ^ k ∣ z) : z = 0 := by
-  funext m
-  apply OMA.int_eq_zero_of_pow_dvd c _ hc
-  intro k
-  obtain ⟨r, hr⟩ := h k
-  exact ⟨r m, by rw [hr]; simp⟩
+def mkLin {R : Type} [CommRing R] (d : (ℕ → R) → R) (hadd : ∀ v w, d (v + w) = d v + d w)
+    (hsmul : ∀ (c : R) (v : ℕ → R), d (c • v) = c * d v) : (ℕ → R) →ₗ[R] R where
+  toFun := d
+  map_add' := hadd
+  map_smul' := fun c v => hsmul c v
 
-theorem OMA.solution : type_of% @OMA.S_mo_453777.main :=
-  ⟨ℕ → ℤ, inferInstance,
-    OMA.prespeckerian_of_sep (OMA.pi_sep 2 (by norm_num)) (OMA.pi_sep 3 (by norm_num)),
-    OMA.not_speckerian_of_form
-      (@LinearMap.mk _ _ _ _ _ _ _ _ _ (Pi.Function.module ℕ (ℕ → ℤ) (ℕ → ℤ)) _
-        ⟨fun v n => v n n, fun _ _ => rfl⟩ (fun _ _ => rfl))
-      (fun i h => by
-        have h1 : (Pi.single i (1 : ℕ → ℤ) : ℕ → ℕ → ℤ) i i = 0 := congrFun h i
-        simp at h1)⟩
+theorem mkLin_apply {R : Type} [CommRing R] (d : (ℕ → R) → R) (hadd : ∀ v w, d (v + w) = d v + d w)
+    (hsmul : ∀ (c : R) (v : ℕ → R), d (c • v) = c * d v) (v : ℕ → R) :
+    mkLin d hadd hsmul v = d v := rfl
+
+theorem int_zero_of_pow_dvd (a z : ℤ) (ha : 2 ≤ a) (h : ∀ n : ℕ, a ^ n ∣ z) : z = 0 := by
+  refine Int.eq_zero_of_abs_lt_dvd (h z.natAbs) ?_
+  rw [Int.abs_eq_natAbs]
+  have h1 : (z.natAbs : ℤ) < 2 ^ z.natAbs := by exact_mod_cast Nat.lt_two_pow_self
+  exact lt_of_lt_of_le h1 (pow_le_pow_left₀ (by norm_num) ha _)
+
+theorem div_const (a : ℤ) (ha : 2 ≤ a) (z : ℕ → ℤ)
+    (h : ∀ n : ℕ, (fun _ => a : ℕ → ℤ) ^ n ∣ z) : z = 0 := by
+  funext j
+  refine int_zero_of_pow_dvd a (z j) ha ?_
+  intro n
+  obtain ⟨c, hc⟩ := h n
+  refine ⟨c j, ?_⟩
+  rw [hc]
+  rfl
+
+end MO453777
+
+theorem OMA.solution : type_of% @OMA.S_mo_453777.main := by
+  refine ⟨ℕ → ℤ, inferInstance,
+    MO453777.presp_of (fun _ => 2) (fun _ => 3) ⟨-1, 1, ?_⟩
+      (MO453777.div_const 2 (by norm_num)) (MO453777.div_const 3 (by norm_num)),
+    MO453777.not_speck_of (MO453777.mkLin (fun v j => v j j) (fun _ _ => rfl) (fun _ _ => rfl)) ?_⟩
+  · funext j
+    show (-1 : ℤ) * 2 + 1 * 3 = 1
+    norm_num
+  · intro i h
+    have h2 := congrFun h i
+    rw [MO453777.mkLin_apply] at h2
+    have h3 : ((Pi.single i (1 : ℕ → ℤ) : ℕ → ℕ → ℤ) i) i = 1 := by
+      rw [Pi.single_eq_same]
+      rfl
+    rw [h3] at h2
+    exact one_ne_zero h2

@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R2_H1_R1_H1_R1_H2_R1_H4_R1
+set_option maxHeartbeats 1800000 in
+section
+set_option maxRecDepth 16384 in
+section
 
 /-! Quantitative terminal and predecessor sizes for the pure Fermat-source case. -/
 
@@ -203,7 +207,6 @@ theorem paid_count {a : ℕ} {W : Finset ℕ} (low : 19≤a) (pr : ∀r∈W,perm
   rw [filter_or]
   exact (card_union_le ..).trans (Nat.add_le_add h3 hq)
 
-set_option maxHeartbeats 1500000 in
 theorem sources {k a : ℕ} {W : Finset ℕ} (k4 : 4≤k) (shape : a=2^k)
     (pr : ∀r∈W,permitted r) (bal : residual a 7 257 W) :
     (∀r∈(2^a+1).primeFactors,r∈W ∧ 4*a∣r-1 ∧ ¬r^2∣2^a+1 ∧ ∀v∈W,¬r∣v+1) ∧
@@ -448,34 +451,22 @@ A nonsurviving index has a proper divisor, its Mersenne number has a
 proper divisor, or it fails the necessary Lucas–Lehmer test. -/
 namespace OMA.FermatBudget257.Sieve4096
 open Finset
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 
 
 private def possibleList : List ℕ := ([5,7,13,17,19,31,61,67,89,101,103,107,109,127,137,139,149,157,199,227,257,271,293,331,347,349,379,389,401,409,421,433,439,457,467,503,521,523,541,563,599,607,613,631,647,653,661,673,677,691,709,727,733,739,751,769,787,797,809,821,823,853,919,947,971,983,991,997,1061,1063,1069,1109,1123,1151,1163,1171,1217,1237,1259,1277,1279,1283,1289,1291,1297,1301,1307,1319,1373,1409,1427,1429,1471,1483,1487,1493,1549,1553,1567,1571,1579,1597,1601,1613,1619,1621,1637,1657,1669,1699,1733,1747,1753,1759,1783,1787,1831,1867,1873,1889,1907,1933,1949,1951,2027,2029,2053,2087,2089,2129,2137,2143,2153,2161,2203,2221,2237,2239,2243,2267,2269,2273,2281,2287,2293,2309,2311,2341,2347,2357,2371,2377,2381,2383,2423,2437,2441,2467,2473,2477,2503,2521,2551,2557,2633,2647,2659,2671,2683,2693,2713,2719,2729,2731,2749,2777,2789,2791,2797,2801,2803,2833,2851,2861,2879,2887,2927,2957,2969,2971,3019,3049,3061,3079,3089,3109,3169,3187,3191,3203,3209,3217,3229,3251,3253,3259,3271,3301,3307,3313,3331,3343,3371,3373,3389,3407,3413,3449,3461,3463,3467,3469,3547,3559,3583,3607,3613,3617,3631,3637,3643,3671,3673,3677,3691,3697,3709,3727,3739,3761,3769,3821,3833,3847,3877,3881,3889,3919,3929,3943,3947,4007,4027,4049,4051,4079,4091,4093] : List ℕ)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 def possible := possibleList.toFinset
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 def stop : Finset ℕ := ([67,101,103,109,137,139,149,157,199,227] : List ℕ).toFinset
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 def live := possible \ stop
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def entry (h c : ℕ) : Prop :=
   h<5 ∨ (if c=0 then h∈possibleList else
     (1<c ∧ c<h ∧ c∣h) ∨ (1<c ∧ c<2^h-1 ∧ c∣2^h-1))
 
 private instance (h c : ℕ) : Decidable (entry h c) := by unfold entry;infer_instance
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem keeper {h c : ℕ} (valid : entry h c) (h5 : 5≤h) (hp : h.Prime) (hm : (2^h-1).Prime) : h∈possible := by
   rcases valid with small|row
@@ -486,521 +477,263 @@ private theorem keeper {h c : ℕ} (valid : entry h c) (h5 : 5≤h) (hp : h.Prim
       rcases row with ⟨d1,dh,dv⟩|⟨d1,dh,dv⟩
       · rcases (Nat.dvd_prime hp).mp dv with e|e <;> omega
       · rcases (Nat.dvd_prime hm).mp dv with e|e <;> omega
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 
 private def row0 : List ℕ := [0,0,0,0,0,0,2,0,2,3,2,23,2,0,2,3,2,0,2,0,2,3,2,47,2,5,2,3,2,233,2,0,2,3,2,5,2,223,2,3,2,13367,2,431,2,3,2,2351,2,7,2,3,2,6361,2,5,2,3,2,179951,2,0,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good0 : ∀i:Fin 64, entry (0+i.val) (row0.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row1 : List ℕ := [2,5,2,0,2,3,2,228479,2,439,2,3,2,7,2,2687,2,3,2,167,2,5,2,3,2,0,2,7,2,3,2,5,2,11447,2,3,2,0,2,0,2,3,2,0,2,0,2,3,2,3391,2,5,2,3,2,7,2,11,2,3,2,5,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good1 : ∀i:Fin 64, entry (64+i.val) (row1.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row2 : List ℕ := [2,3,2,263,2,7,2,3,2,0,2,0,2,3,2,11,2,5,2,3,2,0,2,18121,2,3,2,5,2,0,2,3,2,7,2,150287,2,3,2,2349023,2,13,2,3,2,730753,2,5,2,3,2,359,2,43441,2,3,2,5,2,11,2,3,2,383]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good2 : ∀i:Fin 64, entry (128+i.val) (row2.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row3 : List ℕ := [2,13821503,2,3,2,7487,2,0,2,3,2,7,2,5,2,3,2,11,2,15193,2,3,2,5,2,7,2,3,2,13,2,18287,2,3,2,0,2,1504073,2,3,2,1399,2,5,2,3,2,479,2,22000409,2,3,2,5,2,13,2,3,2,503,2,11,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good3 : ∀i:Fin 64, entry (192+i.val) (row3.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row4 : List ℕ := [2,0,2,7,2,3,2,23671,2,5,2,3,2,13822297,2,0,2,3,2,5,2,1121297,2,3,2,80929,2,9623,2,3,2,7,2,17,2,3,2,0,2,5,2,3,2,13,2,7,2,3,2,5,2,14608903,2,3,2,5344847,2,10960009,2,3,2,9511,2,11]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good4 : ∀i:Fin 64, entry (256+i.val) (row4.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row5 : List ℕ := [2,3,2,17,2,5,2,3,2,7,2,0,2,3,2,5,2,18199,2,3,2,11,2,7,2,3,2,0,2,0,2,3,2,931921,2,5,2,3,2,719,2,19,2,3,2,5,2,12479,2,3,2,7,2,25569151,2,3,2,13,2,0,2,3,2,1440847]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good5 : ∀i:Fin 64, entry (320+i.val) (row5.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row6 : List ℕ := [2,5,2,3,2,0,2,17,2,3,2,5,2,2383,2,3,2,0,2,13,2,3,2,11,2,0,2,3,2,7,2,5,2,3,2,839,2,0,2,3,2,5,2,7,2,3,2,863,2,0,2,3,2,19,2,0,2,3,2,887,2,5,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good6 : ∀i:Fin 64, entry (384+i.val) (row6.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row7 : List ℕ := [2,1256303,2,11,2,3,2,5,2,0,2,3,2,2767,2,11113,2,3,2,0,2,7,2,3,2,11,2,5,2,3,2,33385343,2,13,2,3,2,5,2,4871,2,3,2,983,2,17,2,3,2,7,2,20959,2,3,2,0,2,5,2,3,2,12619129,2,7]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good7 : ∀i:Fin 64, entry (448+i.val) (row7.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row8 : List ℕ := [2,3,2,5,2,11,2,3,2,0,2,0,2,3,2,17,2,23,2,3,2,13,2,5,2,3,2,7,2,0,2,3,2,5,2,5471,2,3,2,19,2,7,2,3,2,3343,2,13,2,3,2,0,2,5,2,3,2,15854617,2,5711,2,3,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good8 : ∀i:Fin 64, entry (512+i.val) (row8.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row9 : List ℕ := [2,3463,2,3,2,7,2,11,2,3,2,554129,2,19,2,3,2,104369,2,5,2,3,2,0,2,3607,2,3,2,5,2,0,2,3,2,13,2,0,2,3,2,59233,2,110183,2,3,2,7,2,5,2,3,2,17,2,0,2,3,2,5,2,7,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good9 : ∀i:Fin 64, entry (576+i.val) (row9.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row10 : List ℕ := [2,35897,2,3189281,2,3,2,0,2,11,2,3,2,0,2,5,2,3,2,1319,2,0,2,3,2,5,2,23,2,3,2,11,2,0,2,3,2,0,2,7,2,3,2,1367,2,5,2,3,2,13,2,0,2,3,2,5,2,17,2,3,2,796337,2,19]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good10 : ∀i:Fin 64, entry (640+i.val) (row10.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row11 : List ℕ := [2,3,2,7,2,0,2,3,2,23,2,5,2,3,2,1439,2,7,2,3,2,5,2,0,2,3,2,17,2,0,2,3,2,11,2,0,2,3,2,1487,2,5,2,3,2,7,2,0,2,3,2,5,2,9815263,2,3,2,4567,2,7,2,3,2,13]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good11 : ∀i:Fin 64, entry (704+i.val) (row11.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row12 : List ℕ := [2,0,2,3,2,6864241,2,5,2,3,2,19,2,11,2,3,2,5,2,0,2,3,2,7,2,13,2,3,2,0,2,17,2,3,2,11,2,5,2,3,2,0,2,326023,2,3,2,5,2,19,2,3,2,0,2,0,2,3,2,66161,2,72953,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good12 : ∀i:Fin 64, entry (768+i.val) (row12.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row13 : List ℕ := [2,7,2,5,2,3,2,26849,2,29,2,3,2,5,2,7,2,3,2,23,2,0,2,3,2,6857,2,7215601,2,3,2,8258911,2,5,2,3,2,11,2,13,2,3,2,5,2,35081,2,3,2,26431,2,8831,2,3,2,16173559,2,7,2,3,2,19,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good13 : ∀i:Fin 64, entry (832+i.val) (row13.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row14 : List ℕ := [2,3,2,29,2,17,2,3,2,5,2,1170031,2,3,2,1823,2,11,2,3,2,7,2,0,2,3,2,13,2,5,2,3,2,13007,2,7,2,3,2,5,2,28111,2,3,2,7529,2,23,2,3,2,0,2,13,2,3,2,343081,2,5,2,3,2,7]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good14 : ∀i:Fin 64, entry (896+i.val) (row14.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row15 : List ℕ := [2,31,2,3,2,5,2,23209,2,3,2,0,2,7,2,3,2,867577,2,11,2,3,2,0,2,5,2,3,2,23,2,0,2,3,2,5,2,0,2,3,2,7,2,17,2,3,2,19,2,3454817,2,3,2,6079,2,5,2,3,2,2039,2,40841,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good15 : ∀i:Fin 64, entry (960+i.val) (row15.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row16 : List ℕ := [2,5,2,13,2,3,2,2063,2,196271,2,3,2,17,2,5080711,2,3,2,7,2,5,2,3,2,33569,2,3575503,2,3,2,5,2,7,2,3,2,0,2,0,2,3,2,11,2,0,2,3,2,29,2,5,2,3,2,13,2,23,2,3,2,5,2,10722169]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good16 : ∀i:Fin 64, entry (1024+i.val) (row16.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row17 : List ℕ := [2,3,2,87281,2,43721,2,3,2,980719,2,7,2,3,2,2207,2,5,2,3,2,0,2,11,2,3,2,5,2,53617,2,3,2,19,2,0,2,3,2,7,2,33871,2,3,2,11,2,5,2,3,2,17,2,7,2,3,2,5,2,31,2,3,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good17 : ∀i:Fin 64, entry (1088+i.val) (row17.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row18 : List ℕ := [2,267497,2,3,2,13,2,19,2,3,2,0,2,5,2,3,2,7,2,0,2,3,2,5,2,11,2,3,2,4742897,2,7,2,3,2,256393,2,29,2,3,2,121687,2,5,2,3,2,11,2,57649,2,3,2,5,2,17,2,3,2,7,2,327511,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good18 : ∀i:Fin 64, entry (1152+i.val) (row18.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row19 : List ℕ := [2,0,2,23,2,3,2,2447,2,5,2,3,2,36871,2,531793,2,3,2,5,2,0,2,3,2,17,2,11,2,3,2,29,2,97423,2,3,2,7,2,5,2,3,2,0,2,13,2,3,2,5,2,7,2,3,2,31,2,19,2,3,2,0,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good19 : ∀i:Fin 64, entry (1216+i.val) (row19.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row20 : List ℕ := [2,3,2,0,2,5,2,3,2,0,2,0,2,3,2,5,2,0,2,3,2,0,2,10444849,2,3,2,0,2,7,2,3,2,13,2,5,2,3,2,0,2,7927,2,3,2,5,2,2730967,2,3,2,11,2,31,2,3,2,7,2,13,2,3,2,17]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good20 : ∀i:Fin 64, entry (1280+i.val) (row20.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row21 : List ℕ := [2,5,2,3,2,19,2,7,2,3,2,5,2,23,2,3,2,8167,2,29,2,3,2,10937,2,37,2,3,2,0,2,5,2,3,2,7,2,8287,2,3,2,5,2,19,2,3,2,13,2,7,2,3,2,11,2,28875361,2,3,2,23,2,5,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good21 : ∀i:Fin 64, entry (1344+i.val) (row21.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row22 : List ℕ := [2,0,2,17,2,3,2,5,2,13,2,3,2,7,2,1699063,2,3,2,0,2,0,2,3,2,20063,2,5,2,3,2,2879,2,11,2,3,2,5,2,57881,2,3,2,2903,2,8719,2,3,2,31,2,14591,2,3,2,7,2,5,2,3,2,13,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good22 : ∀i:Fin 64, entry (1408+i.val) (row22.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row23 : List ℕ := [2,3,2,5,2,7,2,3,2,71089,2,0,2,3,2,0,2,71473,2,3,2,0,2,5,2,3,2,2999,2,19,2,3,2,5,2,11,2,3,2,3023,2,17,2,3,2,37,2,7,2,3,2,2522089,2,5,2,3,2,11,2,88799,2,3,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good23 : ∀i:Fin 64, entry (1472+i.val) (row23.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row24 : List ℕ := [2,29,2,3,2,23,2,101839,2,3,2,7,2,0,2,3,2,0,2,5,2,3,2,3119,2,7,2,3,2,5,2,0,2,3,2,0,2,11,2,3,2,19,2,0,2,3,2,3167,2,5,2,3,2,7,2,37,2,3,2,5,2,0,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good24 : ∀i:Fin 64, entry (1536+i.val) (row24.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row25 : List ℕ := [2,0,2,7,2,3,2,28927,2,2394193,2,3,2,0,2,5,2,3,2,0,2,0,2,3,2,5,2,25722871,2,3,2,7,2,23,2,3,2,0,2,11,2,3,2,31,2,5,2,3,2,17,2,13,2,3,2,5,2,0,2,3,2,11,2,16631]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good25 : ∀i:Fin 64, entry (1600+i.val) (row25.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row26 : List ℕ := [2,3,2,13337,2,0,2,3,2,7,2,5,2,3,2,23,2,41,2,3,2,5,2,7,2,3,2,19,2,10159,2,3,2,1235417,2,0,2,3,2,13,2,5,2,3,2,379399,2,29,2,3,2,5,2,17,2,3,2,175543,2,17231,2,3,2,11]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good26 : ∀i:Fin 64, entry (1664+i.val) (row26.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row27 : List ℕ := [2,7,2,3,2,0,2,5,2,3,2,37,2,1002817,2,3,2,5,2,0,2,3,2,17,2,0,2,3,2,7,2,0,2,3,2,41,2,5,2,3,2,29,2,7,2,3,2,5,2,10663,2,3,2,13,2,0,2,3,2,0,2,39359,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good27 : ∀i:Fin 64, entry (1728+i.val) (row27.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row28 : List ℕ := [2,11,2,5,2,3,2,7,2,28817,2,3,2,5,2,13,2,3,2,3623,2,7,2,3,2,23,2,17,2,3,2,120319,2,5,2,3,2,31,2,0,2,3,2,5,2,11,2,3,2,7,2,19,2,3,2,33247,2,43,2,3,2,17,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good28 : ∀i:Fin 64, entry (1792+i.val) (row28.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row29 : List ℕ := [2,3,2,11,2,1023551,2,3,2,5,2,0,2,3,2,14969,2,0,2,3,2,15017,2,605039,2,3,2,7,2,5,2,3,2,0,2,31,2,3,2,5,2,7,2,3,2,12147391,2,11,2,3,2,0,2,23,2,3,2,6301423,2,5,2,3,2,19]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good29 : ∀i:Fin 64, entry (1856+i.val) (row29.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row30 : List ℕ := [2,17,2,3,2,5,2,41,2,3,2,3863,2,0,2,3,2,13,2,7,2,3,2,29,2,5,2,3,2,0,2,0,2,3,2,5,2,19,2,3,2,37,2,13,2,3,2,7,2,11,2,3,2,122327,2,5,2,3,2,32392273,2,7,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good30 : ∀i:Fin 64, entry (1920+i.val) (row30.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row31 : List ℕ := [2,5,2,67559,2,3,2,11,2,11959,2,3,2,395407,2,1807097,2,3,2,4007,2,5,2,3,2,7,2,2171881,2,3,2,5,2,9338711,2,3,2,43,2,7,2,3,2,0,2,0,2,3,2,19,2,5,2,3,2,4079,2,13,2,3,2,5,2,23]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good31 : ∀i:Fin 64, entry (1984+i.val) (row31.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row32 : List ℕ := [2,3,2,7,2,0,2,3,2,11,2,29,2,3,2,4127,2,5,2,3,2,326903,2,19,2,3,2,5,2,31,2,3,2,266369,2,7269671,2,3,2,0,2,0,2,3,2,7,2,5,2,3,2,22858111,2,11,2,3,2,5,2,7,2,3,2,341983]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good32 : ∀i:Fin 64, entry (2048+i.val) (row32.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row33 : List ℕ := [2,2231329,2,3,2,29,2,13,2,3,2,11,2,5,2,3,2,0,2,3273217,2,3,2,5,2,0,2,3,2,389663,2,0,2,3,2,19,2,7,2,3,2,0,2,5,2,3,2,17,2,0,2,3,2,5,2,11,2,3,2,13,2,41,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good33 : ∀i:Fin 64, entry (2112+i.val) (row33.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row34 : List ℕ := [2,7,2,248407,2,3,2,37,2,5,2,3,2,11,2,7,2,3,2,5,2,13,2,3,2,31,2,0,2,3,2,123593,2,47,2,3,2,53113,2,5,2,3,2,7,2,0,2,3,2,5,2,17,2,3,2,23,2,7,2,3,2,0,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good34 : ∀i:Fin 64, entry (2176+i.val) (row34.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row35 : List ℕ := [2,3,2,0,2,5,2,3,2,13,2,400679,2,3,2,5,2,37,2,3,2,7,2,31,2,3,2,0,2,0,2,3,2,0,2,5,2,3,2,43,2,0,2,3,2,5,2,0,2,3,2,29,2,0,2,3,2,5765471,2,11,2,3,2,7]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good35 : ∀i:Fin 64, entry (2240+i.val) (row35.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row36 : List ℕ := [2,5,2,3,2,0,2,0,2,3,2,5,2,7,2,3,2,11,2,23,2,3,2,13,2,17,2,3,2,312623,2,5,2,3,2,4679,2,0,2,3,2,5,2,0,2,3,2,4703,2,13,2,3,2,0,2,7,2,3,2,17,2,5,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good36 : ∀i:Fin 64, entry (2304+i.val) (row36.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row37 : List ℕ := [2,23,2,0,2,3,2,5,2,0,2,3,2,0,2,0,2,3,2,7,2,71671,2,3,2,33503,2,5,2,3,2,4799,2,7,2,3,2,5,2,29,2,3,2,19289,2,19,2,3,2,14503,2,41,2,3,2,0,2,5,2,3,2,7,2,11]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good37 : ∀i:Fin 64, entry (2368+i.val) (row37.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row38 : List ℕ := [2,3,2,5,2,0,2,3,2,0,2,7,2,3,2,8163193,2,31,2,3,2,11,2,5,2,3,2,4919,2,23,2,3,2,5,2,0,2,3,2,7,2,0,2,3,2,0,2,37,2,3,2,13,2,5,2,3,2,19,2,47,2,3,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good38 : ∀i:Fin 64, entry (2432+i.val) (row38.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row39 : List ℕ := [2,11,2,3,2,41,2,0,2,3,2,23,2,13,2,3,2,7,2,5,2,3,2,11,2,0,2,3,2,5,2,7,2,3,2,789673,2,17,2,3,2,43,2,25391,2,3,2,5087,2,5,2,3,2,4363889,2,0,2,3,2,5,2,0,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good39 : ∀i:Fin 64, entry (2496+i.val) (row39.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row40 : List ℕ := [2,13,2,11,2,3,2,17,2,7,2,3,2,31,2,5,2,3,2,19868617,2,29,2,3,2,5,2,13,2,3,2,766937,2,15559,2,3,2,7,2,23,2,3,2,19,2,5,2,3,2,36527,2,7,2,3,2,5,2,78511,2,3,2,15727,2,43]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good40 : ∀i:Fin 64, entry (2560+i.val) (row40.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row41 : List ℕ := [2,3,2,37,2,11,2,3,2,0,2,5,2,3,2,7,2,19,2,3,2,5,2,0,2,3,2,11,2,7,2,3,2,37199,2,0,2,3,2,63913,2,5,2,3,2,17,2,0,2,3,2,5,2,364073,2,3,2,7,2,0,2,3,2,198839]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good41 : ∀i:Fin 64, entry (2624+i.val) (row41.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row42 : List ℕ := [2,7158119,2,3,2,0,2,5,2,3,2,5399,2,37,2,3,2,5,2,173249,2,3,2,585577,2,0,2,3,2,11,2,0,2,3,2,7,2,5,2,3,2,0,2,0,2,3,2,5,2,7,2,3,2,82231,2,13,2,3,2,41,2,0,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good42 : ∀i:Fin 64, entry (2688+i.val) (row42.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row43 : List ℕ := [2,4795727,2,5,2,3,2,31,2,11,2,3,2,5,2,625343,2,3,2,17,2,47,2,3,2,0,2,7,2,3,2,11,2,5,2,3,2,0,2,0,2,3,2,5,2,0,2,3,2,0,2,0,2,3,2,7,2,53,2,3,2,29,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good43 : ∀i:Fin 64, entry (2752+i.val) (row43.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row44 : List ℕ := [2,3,2,5639,2,7,2,3,2,5,2,11,2,3,2,19,2,0,2,3,2,22697,2,17,2,3,2,142151,2,5,2,3,2,7,2,0,2,3,2,5,2,3679817,2,3,2,0,2,7,2,3,2,47,2,19,2,3,2,13,2,5,2,3,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good44 : ∀i:Fin 64, entry (2816+i.val) (row44.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row45 : List ℕ := [2,43,2,3,2,5,2,0,2,3,2,7,2,11,2,3,2,17383,2,13,2,3,2,5807,2,5,2,3,2,110543,2,41,2,3,2,5,2,22869281,2,3,2,23,2,37,2,3,2,0,2,29,2,3,2,7,2,5,2,3,2,5879,2,17,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good45 : ∀i:Fin 64, entry (2880+i.val) (row45.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row46 : List ℕ := [2,5,2,7,2,3,2,13,2,88591,2,3,2,0,2,11,2,3,2,5927,2,5,2,3,2,0,2,0,2,3,2,5,2,13,2,3,2,11,2,19,2,3,2,29,2,7,2,3,2,41,2,5,2,3,2,671777,2,3217073,2,3,2,5,2,31]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good46 : ∀i:Fin 64, entry (2944+i.val) (row46.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row47 : List ℕ := [2,3,2,2023393,2,23,2,3,2,7,2,0,2,3,2,6047,2,5,2,3,2,13,2,7,2,3,2,5,2,18223,2,3,2,24329,2,17,2,3,2,11,2,0,2,3,2,43,2,5,2,3,2,7,2,0,2,3,2,5,2,22063999,2,3,2,37]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good47 : ∀i:Fin 64, entry (3008+i.val) (row47.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row48 : List ℕ := [2,7,2,3,2,17,2,0,2,3,2,15914447,2,5,2,3,2,0,2,11,2,3,2,5,2,19,2,3,2,7,2,29,2,3,2,13,2,0,2,3,2,11,2,5,2,3,2,24953,2,1123561,2,3,2,5,2,53,2,3,2,31,2,13,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good48 : ∀i:Fin 64, entry (3072+i.val) (row48.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row49 : List ℕ := [2,2001407,2,43,2,3,2,7,2,5,2,3,2,47,2,23,2,3,2,5,2,7,2,3,2,29,2,455473,2,3,2,12237289,2,0,2,3,2,19,2,5,2,3,2,11,2,19087,2,3,2,5,2,0,2,3,2,0,2,31,2,3,2,23,2,7]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good49 : ∀i:Fin 64, entry (3136+i.val) (row49.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row50 : List ℕ := [2,3,2,0,2,5,2,3,2,0,2,13,2,3,2,5,2,0,2,3,2,644201,2,11,2,3,2,7,2,0,2,3,2,53,2,5,2,3,2,41,2,7,2,3,2,5,2,17,2,3,2,0,2,0,2,3,2,97711,2,0,2,3,2,13]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good50 : ∀i:Fin 64, entry (3200+i.val) (row50.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row51 : List ℕ := [2,5,2,3,2,7,2,0,2,3,2,5,2,29,2,3,2,17,2,7,2,3,2,19,2,11,2,3,2,37,2,5,2,3,2,6599,2,0,2,3,2,5,2,0,2,3,2,7,2,0,2,3,2,31,2,33191,2,3,2,2312809,2,5,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good51 : ∀i:Fin 64, entry (3264+i.val) (row51.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row52 : List ℕ := [2,26633,2,0,2,3,2,5,2,47,2,3,2,13,2,0,2,3,2,26777,2,17,2,3,2,7,2,5,2,3,2,6719,2,557927,2,3,2,5,2,7,2,3,2,0,2,0,2,3,2,11,2,31,2,3,2,17,2,5,2,3,2,0,2,298409]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good52 : ∀i:Fin 64, entry (3328+i.val) (row52.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row53 : List ℕ := [2,3,2,5,2,43,2,3,2,19,2,41,2,3,2,0,2,7,2,3,2,0,2,5,2,3,2,13,2,11,2,3,2,5,2,23,2,3,2,47,2,4442303,2,3,2,7,2,19,2,3,2,11,2,5,2,3,2,0,2,7,2,3,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good53 : ∀i:Fin 64, entry (3392+i.val) (row53.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row54 : List ℕ := [2,20743,2,3,2,0,2,0,2,3,2,0,2,0,2,3,2,23,2,5,2,3,2,7,2,59,2,3,2,5,2,11,2,3,2,6983,2,7,2,3,2,13,2,3582977,2,3,2,31,2,5,2,3,2,11,2,35111,2,3,2,5,2,562721,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good54 : ∀i:Fin 64, entry (3456+i.val) (row54.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row55 : List ℕ := [2,7,2,13,2,3,2,63487,2,105871,2,3,2,190783,2,5,2,3,2,7079,2,764857,2,3,2,5,2,0,2,3,2,53,2,11,2,3,2,426841,2,0,2,3,2,7,2,5,2,3,2,43,2,64279,2,3,2,5,2,7,2,3,2,21487,2,0]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good55 : ∀i:Fin 64, entry (3520+i.val) (row55.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row56 : List ℕ := [2,3,2,17,2,37,2,3,2,21559,2,5,2,3,2,59,2,13,2,3,2,5,2,0,2,3,2,23,2,0,2,3,2,0,2,7,2,3,2,7247,2,5,2,3,2,19,2,0,2,3,2,5,2,0,2,3,2,11,2,0,2,3,2,7]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good56 : ∀i:Fin 64, entry (3584+i.val) (row56.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row57 : List ℕ := [2,41,2,3,2,13,2,5,2,3,2,4105399,2,7,2,3,2,5,2,19,2,3,2,0,2,0,2,3,2,0,2,13,2,3,2,29,2,5,2,3,2,7,2,0,2,3,2,5,2,0,2,3,2,111031,2,7,2,3,2,11,2,0,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good57 : ∀i:Fin 64, entry (3648+i.val) (row57.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row58 : List ℕ := [2,47,2,5,2,3,2,4351231,2,61,2,3,2,5,2,0,2,3,2,7,2,1314017,2,3,2,37,2,0,2,3,2,19,2,5,2,3,2,23,2,11,2,3,2,5,2,13,2,3,2,0,2,53,2,3,2,30137,2,0,2,3,2,7,2,5]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good58 : ∀i:Fin 64, entry (3712+i.val) (row58.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row59 : List ℕ := [2,3,2,7559,2,19,2,3,2,5,2,7,2,3,2,17,2,60689,2,3,2,91129,2,29,2,3,2,7607,2,5,2,3,2,13,2,37,2,3,2,5,2,11,2,3,2,0,2,8968759,2,3,2,43,2,7,2,3,2,0,2,5,2,3,2,11]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good59 : ∀i:Fin 64, entry (3776+i.val) (row59.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row60 : List ℕ := [2,23,2,3,2,5,2,0,2,3,2,7703,2,3390641,2,3,2,7,2,17,2,3,2,7727,2,5,2,3,2,53,2,7,2,3,2,5,2,0,2,3,2,0,2,11,2,3,2,13,2,0,2,3,2,17,2,5,2,3,2,7,2,47,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good60 : ∀i:Fin 64, entry (3840+i.val) (row60.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row61 : List ℕ := [2,5,2,531353,2,3,2,7823,2,7,2,3,2,407369,2,0,2,3,2,219689,2,5,2,3,2,0,2,2618047,2,3,2,5,2,31,2,3,2,7,2,0,2,3,2,0,2,11,2,3,2,59,2,5,2,3,2,37,2,17,2,3,2,5,2,63473]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good61 : ∀i:Fin 64, entry (3904+i.val) (row61.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row62 : List ℕ := [2,3,2,11,2,29,2,3,2,41,2,23,2,3,2,7,2,5,2,3,2,191473,2,13,2,3,2,5,2,7,2,3,2,24007,2,16756559,2,3,2,0,2,19,2,3,2,120391,2,5,2,3,2,8039,2,10800407,2,3,2,5,2,0,2,3,2,29]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good62 : ∀i:Fin 64, entry (3968+i.val) (row62.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private def row63 : List ℕ := [2,37,2,3,2,11,2,7,2,3,2,13,2,5,2,3,2,0,2,0,2,3,2,5,2,97369,2,3,2,31,2,17,2,3,2,7,2,13,2,3,2,5669617,2,5,2,3,2,0,2,7,2,3,2,5,2,61,2,3,2,0,2,0,2,3]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 private theorem good63 : ∀i:Fin 64, entry (4032+i.val) (row63.getD i.val 0) := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 1800000 in
 
 theorem obligation {h : ℕ} (h5 : 5≤h) (bound : h<4096) (hp : h.Prime) (hm : (2^h-1).Prime) : h∈possible := by
 
@@ -1394,40 +1127,28 @@ end
 section
 namespace OMA.FermatBudget257.Sieve4096
 open Finset
-set_option maxRecDepth 16384 in
 
 private theorem failed_test (h : ℕ) (large : 3≤h) (bad : LucasLehmer.sMod h (h-2)≠0) (p : (2^h-1).Prime) : False :=
   bad ((LucasLehmer.residue_eq_zero_iff_sMod_eq_zero h (by omega)).mp (lucas_lehmer_necessity h large p))
-set_option maxRecDepth 16384 in
 private theorem reject67 : ¬(2^67-1).Prime := fun p => failed_test 67 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject101 : ¬(2^101-1).Prime := fun p => failed_test 101 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject103 : ¬(2^103-1).Prime := fun p => failed_test 103 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject109 : ¬(2^109-1).Prime := fun p => failed_test 109 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject137 : ¬(2^137-1).Prime := fun p => failed_test 137 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject139 : ¬(2^139-1).Prime := fun p => failed_test 139 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject149 : ¬(2^149-1).Prime := fun p => failed_test 149 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject157 : ¬(2^157-1).Prime := fun p => failed_test 157 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject199 : ¬(2^199-1).Prime := fun p => failed_test 199 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem reject227 : ¬(2^227-1).Prime := fun p => failed_test 227 (by decide) (by decide +kernel) p
-set_option maxRecDepth 16384 in
 
 private theorem no_stop {h : ℕ} (m : h∈stop) : ¬(2^h-1).Prime := by
 
@@ -1454,7 +1175,6 @@ private theorem no_stop {h : ℕ} (m : h∈stop) : ¬(2^h-1).Prime := by
   · exact reject199
 
   · exact reject227
-set_option maxRecDepth 16384 in
 
 theorem contained : exponents 4096⊆live := by
   intro h mem
@@ -1465,11 +1185,9 @@ theorem contained : exponents 4096⊆live := by
     have eq : h=4096 := by omega
     exact (by decide +kernel : ¬Nat.Prime 4096) (eq ▸ hp)
   exact mem_sdiff.mpr ⟨obligation h5 lt hp hm,fun m=>no_stop m hm⟩
-set_option maxRecDepth 16384 in
 
 theorem count : (exponents 4096).card≤248 := by
   exact (card_le_card contained).trans (by decide +kernel)
-set_option maxRecDepth 16384 in
 
 theorem count226 : (exponents 226).card≤10 := by
   have sub : exponents 226 ⊆ live.filter fun h=>h≤226 := by

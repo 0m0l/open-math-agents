@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a254074
 
-open OMA.S_oeis_a254074 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a254074.main := by
   rintro n ⟨⟨h5, -, h⟩, -, -, g⟩ d
   have p : n ≠ 0 := by rintro rfl; simp at h5

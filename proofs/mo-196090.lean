@@ -7,6 +7,8 @@ namespace OMA_mo_196090_Proof
 
 open OMA.S_mo_196090
 
+private abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
+
 /-- Finite-dimensional Cramér–Wold convergence for a family of `C_c(ℝ, ℝ)` test functions. -/
 private lemma cramer_wold_pi {M : Type*} [TopologicalSpace M] [MeasurableSpace M] [BorelSpace M]
     (eval : M → C_c(ℝ, ℝ) →ₗ[ℝ] ℝ)
@@ -16,7 +18,7 @@ private lemma cramer_wold_pi {M : Type*} [TopologicalSpace M] [MeasurableSpace M
       Tendsto (fun n => (P n).map (heval_cont f).measurable.aemeasurable)
         atTop (𝓝 (P₀.map (heval_cont f).measurable.aemeasurable)))
     {N : ℕ} (g : Fin N → C_c(ℝ, ℝ)) :
-    let π : M → EuclideanSpace ℝ (Fin N) := fun μ => WithLp.toLp 2 (fun i => eval μ (g i))
+    let π : M → (E N) := fun μ => WithLp.toLp 2 (fun i => eval μ (g i))
     have hπ_cont : Continuous π :=
       (PiLp.continuous_toLp 2 (fun _ : Fin N => ℝ)).comp
         (continuous_pi fun i => heval_cont (g i))
@@ -31,8 +33,8 @@ private lemma cramer_wold_pi {M : Type*} [TopologicalSpace M] [MeasurableSpace M
     simp only [π, f_t, map_sum, map_smul, smul_eq_mul, EuclideanSpace.inner_eq_star_dotProduct,
       star_trivial, dotProduct]
   have hchar_eq : ∀ Q : ProbabilityMeasure M,
-      charFun ((Q.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure (EuclideanSpace ℝ (Fin N)))
-        : Measure (EuclideanSpace ℝ (Fin N))) t =
+      charFun ((Q.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure (E N))
+        : Measure (E N)) t =
       charFun ((Q.map (heval_cont f_t).measurable.aemeasurable : ProbabilityMeasure ℝ) : Measure ℝ)
         (1 : ℝ) := by
     intro Q
@@ -166,17 +168,19 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
     let N : ℕ := S.card
     let e : Fin N ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
     let g : Fin N → C_c(ℝ, ℝ) := fun i => (e i).1
-    let π : M → EuclideanSpace ℝ (Fin N) := fun μ => WithLp.toLp 2 (fun i => eval μ (g i))
+    let π : M → (E N) := fun μ => WithLp.toLp 2 (fun i => eval μ (g i))
     have hπ_cont : Continuous π :=
       (PiLp.continuous_toLp 2 (fun _ : Fin N => ℝ)).comp
         (continuous_pi fun i => heval_cont (g i))
-    -- Corresponding open sets U a in EuclideanSpace ℝ (Fin N)
-    let U : K → Set (EuclideanSpace ℝ (Fin N)) := fun a =>
+    let mp (Q : ProbabilityMeasure M) : Measure (E N) :=
+      (Q.map hπ_cont.measurable.aemeasurable : Measure _)
+    -- Corresponding open sets U a in (E N)
+    let U : K → Set (E N) := fun a =>
       { y | ∀ i : Fin N, g i ∈ sμ a → |y i - eval a.1 (g i)| < δμ a }
     have hU_open : ∀ a : K, IsOpen (U a) := by
       intro a
       have heq : U a = ⋂ i : Fin N, ⋂ (_ : g i ∈ sμ a),
-          { y : EuclideanSpace ℝ (Fin N) | |y i - eval a.1 (g i)| < δμ a } := by
+          { y : (E N) | |y i - eval a.1 (g i)| < δμ a } := by
         ext y; simp [U]
       rw [heq]
       refine isOpen_iInter_of_finite fun i => isOpen_iInter_of_finite fun _ => ?_
@@ -194,11 +198,11 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
       rcases Set.mem_iUnion₂.1 hmem with ⟨a, ha, hV⟩
       refine Set.mem_iUnion₂.2 ⟨a, ha, fun i hi => ?_⟩
       simpa [π] using hV (g i) hi
-    let W : Set (EuclideanSpace ℝ (Fin N)) := ⋃ a ∈ t, U a
+    let W : Set (E N) := ⋃ a ∈ t, U a
     have hW_open : IsOpen W := isOpen_biUnion fun a _ => hU_open a
     have hK_img_comp : IsCompact (π '' K) := hK_comp.image hπ_cont
     obtain ⟨ρ, hρ_pos, hρ_sub⟩ := hK_img_comp.exists_cthickening_subset_open hW_open hK_img_sub
-    let W₀ : Set (EuclideanSpace ℝ (Fin N)) := Metric.thickening (ρ / 2) (π '' K)
+    let W₀ : Set (E N) := Metric.thickening (ρ / 2) (π '' K)
     have hW₀_open : IsOpen W₀ := Metric.isOpen_thickening
     have hK_sub_W₀ : π '' K ⊆ W₀ := Metric.self_subset_thickening (by positivity) _
     have hclW₀_sub : closure W₀ ⊆ W :=
@@ -206,11 +210,11 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
         ((Metric.cthickening_mono (by linarith) _).trans hρ_sub)
     have hclW₀_ne : (closure W₀).Nonempty :=
       (hK_ne.image π).mono (hK_sub_W₀.trans subset_closure)
-    -- Explicit distance-based partition of unity on EuclideanSpace ℝ (Fin N)
-    let da : K → EuclideanSpace ℝ (Fin N) → ℝ := fun a y =>
+    -- Explicit distance-based partition of unity on (E N)
+    let da : K → (E N) → ℝ := fun a y =>
       if (U a)ᶜ = ∅ then 1 else Metric.infDist y (U a)ᶜ
-    let d₀ : EuclideanSpace ℝ (Fin N) → ℝ := fun y => Metric.infDist y (closure W₀)
-    let D : EuclideanSpace ℝ (Fin N) → ℝ := fun y => d₀ y + ∑ a ∈ t, da a y
+    let d₀ : (E N) → ℝ := fun y => Metric.infDist y (closure W₀)
+    let D : (E N) → ℝ := fun y => d₀ y + ∑ a ∈ t, da a y
     have hda_nonneg : ∀ a y, 0 ≤ da a y := fun a y => by
       dsimp [da]; split_ifs
       · exact zero_le_one
@@ -249,7 +253,7 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
         linarith
     have hD_cont : Continuous D :=
       hd₀_cont.add (continuous_finsetSum t fun a _ => hda_cont a)
-    let Φ_fun : EuclideanSpace ℝ (Fin N) → ℝ := fun y => (∑ a ∈ t, F a.1 * da a y) / D y
+    let Φ_fun : (E N) → ℝ := fun y => (∑ a ∈ t, F a.1 * da a y) / D y
     have hΦ_cont : Continuous Φ_fun :=
       (continuous_finsetSum t fun a _ => continuous_const.mul (hda_cont a)).div hD_cont
         (fun y => (hD_pos y).ne')
@@ -267,7 +271,7 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
             rw [← Real.norm_eq_abs]; exact F.norm_coe_le_norm a.1
         _ = C * ∑ a ∈ t, da a y := (Finset.mul_sum _ _ _).symm
         _ ≤ C * D y := mul_le_mul_of_nonneg_left (by dsimp [D]; linarith [hd₀_nonneg y]) hC0
-    let Φ : EuclideanSpace ℝ (Fin N) →ᵇ ℝ :=
+    let Φ : (E N) →ᵇ ℝ :=
       BoundedContinuousFunction.ofNormedAddCommGroup Φ_fun hΦ_cont C hΦ_bdd
     -- Approximation error on W₀
     have happrox_W₀ : ∀ ν : M, π ν ∈ W₀ → |F ν - Φ (π ν)| ≤ ε := by
@@ -303,11 +307,12 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
     -- Integral approximation bound for any probability measure Q on M
     have hint_approx : ∀ Q : ProbabilityMeasure M,
         |(∫ ν, F ν ∂(Q : Measure M)) -
-          (∫ y, Φ y ∂((Q.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))| ≤
-          ε + 2 * C * ((Q.map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ).toReal := by
+          (∫ y, Φ y ∂(mp Q))| ≤
+          ε + 2 * C * (mp Q W₀ᶜ).toReal := by
       intro Q
-      have hmap_int : ∫ y, Φ y ∂((Q.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _) =
+      have hmap_int : ∫ y, Φ y ∂(mp Q) =
           ∫ ν, Φ (π ν) ∂(Q : Measure M) := by
+        dsimp only [mp]
         rw [ProbabilityMeasure.toMeasure_map]
         exact integral_map hπ_cont.measurable.aemeasurable Φ.continuous.aestronglyMeasurable
       have hΦπ_int : Integrable (fun ν : M => Φ (π ν)) (Q : Measure M) :=
@@ -336,65 +341,67 @@ private lemma tendsto_iff_eval_of_tight {M : Type*}
         _ ≤ ∫ ν, (ε + 2 * C * (π ⁻¹' W₀ᶜ).indicator (fun _ => (1 : ℝ)) ν) ∂(Q : Measure M) :=
             integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => norm_nonneg _)
               hint_dom (Filter.Eventually.of_forall hdom)
-        _ = ε + 2 * C * ((Q.map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ).toReal := by
+        _ = ε + 2 * C * (mp Q W₀ᶜ).toReal := by
+            dsimp only [mp]
             rw [integral_add (integrable_const ε)
               (((integrable_indicator_iff hmW₀).2 (integrableOn_const (measure_ne_top _ _))).const_mul _),
               integral_const, smul_eq_mul, Measure.real, measure_univ, ENNReal.toReal_one, one_mul,
               integral_const_mul, integral_indicator hmW₀, setIntegral_const, smul_eq_mul, mul_one,
               Measure.real, ProbabilityMeasure.map_apply' _ _ hW₀_open.isClosed_compl.measurableSet]
-    -- Apply Cramér–Wold + Portmanteau on EuclideanSpace ℝ (Fin N)
+    -- Apply Cramér–Wold + Portmanteau on (E N)
     have hπ_lim := cramer_wold_pi eval heval_cont h_eval g
     have hΦ_lim : Tendsto
-        (fun n => ∫ y, Φ y ∂(((P n).map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))
-        atTop (𝓝 (∫ y, Φ y ∂((P₀.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))) :=
+        (fun n => ∫ y, Φ y ∂((mp (P n))))
+        atTop (𝓝 (∫ y, Φ y ∂(mp P₀))) :=
       (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hπ_lim) Φ
-    have hP₀_W₀c : ((P₀.map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ) < ENNReal.ofReal ε := by
+    have hP₀_W₀c : (mp P₀ W₀ᶜ) < ENNReal.ofReal ε := by
+      dsimp only [mp]
       rw [ProbabilityMeasure.map_apply' _ _ hW₀_open.isClosed_compl.measurableSet]
       have hsub : π ⁻¹' W₀ᶜ ⊆ Kᶜ := fun ν hν hK => hν (hK_sub_W₀ ⟨ν, hK, rfl⟩)
       exact (measure_mono hsub).trans_lt hK_meas
-    have hP₀_W₀c_real : ((P₀.map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ).toReal ≤ ε := by
+    have hP₀_W₀c_real : (mp P₀ W₀ᶜ).toReal ≤ ε := by
       have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hP₀_W₀c.le
       rwa [ENNReal.toReal_ofReal hε0.le] at h1
     have hlimsup : atTop.limsup
-        (fun n => ((P n).map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ) ≤
-        ((P₀.map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ) :=
+        (fun n => (mp (P n)) W₀ᶜ) ≤
+        (mp P₀ W₀ᶜ) :=
       ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hπ_lim hW₀_open.isClosed_compl
     have hev_W₀c : ∀ᶠ n in atTop,
-        ((P n).map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ < ENNReal.ofReal ε :=
+        (mp (P n)) W₀ᶜ < ENNReal.ofReal ε :=
       eventually_lt_of_limsup_lt (hlimsup.trans_lt hP₀_W₀c)
     have hev_Φ : ∀ᶠ n in atTop,
-        |(∫ y, Φ y ∂(((P n).map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _)) -
-         (∫ y, Φ y ∂((P₀.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))| < ε := by
+        |(∫ y, Φ y ∂((mp (P n)))) -
+         (∫ y, Φ y ∂(mp P₀))| < ε := by
       rw [Metric.tendsto_atTop] at hΦ_lim
       rcases hΦ_lim ε hε0 with ⟨N₀, hN₀⟩
       exact Filter.eventually_atTop.2 ⟨N₀, fun n hn => by simpa [Real.dist_eq] using hN₀ n hn⟩
     rcases (hev_W₀c.and hev_Φ).exists_forall_of_atTop with ⟨N₀, hN₀⟩
     refine ⟨N₀, fun n hn => ?_⟩
     rcases hN₀ n hn with ⟨hW_n, hΦ_n⟩
-    have hW_n_real : (((P n).map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ).toReal ≤ ε := by
+    have hW_n_real : ((mp (P n)) W₀ᶜ).toReal ≤ ε := by
       have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top hW_n.le
       rwa [ENNReal.toReal_ofReal hε0.le] at h1
     have ha1 := hint_approx (P n)
     have ha0 := hint_approx P₀
     have htri : |(∫ ν, F ν ∂(P n : Measure M)) - (∫ ν, F ν ∂(P₀ : Measure M))| ≤
         |(∫ ν, F ν ∂(P n : Measure M)) -
-          (∫ y, Φ y ∂(((P n).map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))| +
-        |(∫ y, Φ y ∂(((P n).map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _)) -
-          (∫ y, Φ y ∂((P₀.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))| +
+          (∫ y, Φ y ∂((mp (P n))))| +
+        |(∫ y, Φ y ∂((mp (P n)))) -
+          (∫ y, Φ y ∂(mp P₀))| +
         |(∫ ν, F ν ∂(P₀ : Measure M)) -
-          (∫ y, Φ y ∂((P₀.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))| := by
+          (∫ y, Φ y ∂(mp P₀))| := by
       have h1 := abs_sub_le (∫ ν, F ν ∂(P n : Measure M))
-        (∫ y, Φ y ∂(((P n).map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))
+        (∫ y, Φ y ∂((mp (P n))))
         (∫ ν, F ν ∂(P₀ : Measure M))
       have h2 := abs_sub_le
-        (∫ y, Φ y ∂(((P n).map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))
-        (∫ y, Φ y ∂((P₀.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))
+        (∫ y, Φ y ∂((mp (P n))))
+        (∫ y, Φ y ∂(mp P₀))
         (∫ ν, F ν ∂(P₀ : Measure M))
-      rw [abs_sub_comm (∫ y, Φ y ∂((P₀.map hπ_cont.measurable.aemeasurable : ProbabilityMeasure _) : Measure _))] at h2
+      rw [abs_sub_comm (∫ y, Φ y ∂(mp P₀))] at h2
       linarith
-    have hbound1 : 2 * C * (((P n).map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ).toReal ≤ 2 * C * ε :=
+    have hbound1 : 2 * C * ((mp (P n)) W₀ᶜ).toReal ≤ 2 * C * ε :=
       mul_le_mul_of_nonneg_left hW_n_real (by linarith)
-    have hbound0 : 2 * C * ((P₀.map hπ_cont.measurable.aemeasurable : Measure _) W₀ᶜ).toReal ≤ 2 * C * ε :=
+    have hbound0 : 2 * C * (mp P₀ W₀ᶜ).toReal ≤ 2 * C * ε :=
       mul_le_mul_of_nonneg_left hP₀_W₀c_real (by linarith)
     have hε_bound : (3 + 4 * C) * ε ≤ η := by
       have hle : ε ≤ η / (3 + 4 * C) := min_le_right _ _

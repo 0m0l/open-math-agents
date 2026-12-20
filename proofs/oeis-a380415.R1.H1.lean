@@ -4,21 +4,21 @@ import OMAReductions.R_oeis_a380415_R1
 
 open OMA.S_oeis_a380415
 
-private def leastFactorAux (n : ℕ) : ℕ → ℕ → ℕ
+private def q0 (n : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => n
   | fuel + 1, d =>
     if n < d * d then n else
-    if d ∣ n then d else leastFactorAux n fuel (d + 2)
+    if d ∣ n then d else q0 n fuel (d + 2)
 
-private theorem leastFactorAux_eq (n fuel d : ℕ) (hd : 1 ≤ d)
-    (h : n < d + 2 * fuel) : leastFactorAux n fuel d = Nat.minFacAux n d := by
+private theorem q1 (n fuel d : ℕ) (hd : 1 ≤ d)
+    (h : n < d + 2 * fuel) : q0 n fuel d = Nat.minFacAux n d := by
   induction fuel generalizing d with
   | zero =>
     have hlt : n < d * d :=
       lt_of_lt_of_le (by omega : n < d) (Nat.le_mul_of_pos_right d (by omega))
-    rw [leastFactorAux, Nat.minFacAux, if_pos hlt]
+    rw [q0, Nat.minFacAux, if_pos hlt]
   | succ fuel ih =>
-    rw [leastFactorAux, Nat.minFacAux]
+    rw [q0, Nat.minFacAux]
     by_cases hlt : n < d * d
     · simp only [if_pos hlt]
     · by_cases hdvd : d ∣ n
@@ -26,82 +26,82 @@ private theorem leastFactorAux_eq (n fuel d : ℕ) (hd : 1 ≤ d)
       · simp only [if_neg hlt, if_neg hdvd]
         exact ih (d + 2) (by omega) (by omega)
 
-private def leastFactor (n : ℕ) : ℕ :=
-  if 2 ∣ n then 2 else leastFactorAux n n 3
+private def q2 (n : ℕ) : ℕ :=
+  if 2 ∣ n then 2 else q0 n n 3
 
-private theorem leastFactor_eq (n : ℕ) : leastFactor n = n.minFac := by
-  rw [leastFactor, Nat.minFac]
+private theorem q3 (n : ℕ) : q2 n = n.minFac := by
+  rw [q2, Nat.minFac]
   by_cases h : 2 ∣ n
   · simp only [if_pos h]
   · simp only [if_neg h]
-    exact leastFactorAux_eq n n 3 (by decide) (by omega)
+    exact q1 n n 3 (by decide) (by omega)
 
-private def totientByFactors : ℕ → ℕ → ℕ
+private def q4 : ℕ → ℕ → ℕ
   | 0, n => n
   | fuel + 1, n =>
     if n ≤ 1 then n else
-    let p := leastFactor n
+    let p := q2 n
     let q := n / p
-    if p ∣ q then p * totientByFactors fuel q
-    else (p - 1) * totientByFactors fuel q
+    if p ∣ q then p * q4 fuel q
+    else (p - 1) * q4 fuel q
 
-private theorem totientByFactors_eq (fuel n : ℕ) (hn : n ≤ fuel + 1) :
-    totientByFactors fuel n = n.totient := by
+private theorem q5 (fuel n : ℕ) (hn : n ≤ fuel + 1) :
+    q4 fuel n = n.totient := by
   induction fuel generalizing n with
   | zero => interval_cases n <;> decide
   | succ fuel ih =>
     by_cases hsmall : n ≤ 1
-    · interval_cases n <;> simp [totientByFactors]
+    · interval_cases n <;> simp [q4]
     · have hp := Nat.minFac_prime (n := n) (by omega)
       have hdiv : n / n.minFac < n := Nat.div_lt_self (by omega) hp.one_lt
       have hmul : n.minFac * (n / n.minFac) = n :=
         Nat.mul_div_cancel' (Nat.minFac_dvd n)
-      simp only [totientByFactors, if_neg hsmall, leastFactor_eq,
+      simp only [q4, if_neg hsmall, q3,
         ih (n / n.minFac) (by omega)]
       split_ifs with hd
       · rw [← Nat.totient_mul_of_prime_of_dvd hp hd, hmul]
       · rw [← Nat.totient_mul_of_prime_of_not_dvd hp hd, hmul]
 
-private def fastNest : List ℕ → ℕ
+private def q6 : List ℕ → ℕ
   | [] => 0
   | x :: xs =>
-    let n := x + fastNest xs
-    totientByFactors n n
+    let n := x + q6 xs
+    q4 n n
 
-private theorem fastNest_eq (xs : List ℕ) : fastNest xs = nest xs := by
+private theorem q7 (xs : List ℕ) : q6 xs = nest xs := by
   induction xs with
   | nil => rfl
   | cons x xs ih =>
-    simp only [fastNest, nest, ih]
-    exact totientByFactors_eq _ _ (Nat.le_succ _)
+    simp only [q6, nest, ih]
+    exact q5 _ _ (Nat.le_succ _)
 
-private def allowed : Finset ℕ := {1, 2, 6, 12, 18, 20, 22, 36, 42, 48, 72, 96, 108}
+private def q8 : Finset ℕ := {1, 2, 6, 12, 18, 20, 22, 36, 42, 48, 72, 96, 108}
 
-private abbrev suffix (n cut : ℕ) : List ℕ :=
+private abbrev q9 (n cut : ℕ) : List ℕ :=
   (List.range' cut (n - cut)).map fun i => 2 * i + 1
 
-private theorem nest_append_eq {initial left right : List ℕ} (h : nest left = nest right) :
+private theorem q10 {initial left right : List ℕ} (h : nest left = nest right) :
     nest (initial ++ left) = nest (initial ++ right) := by
   induction initial with
   | nil => simpa only [List.nil_append] using h
   | cons x xs ih => simp only [List.cons_append, nest, ih]
 
-private theorem a_eq_of_suffix_eq {n m cut : ℕ} (hn : cut ≤ n) (hm : cut ≤ m)
-    (heq : nest (suffix n cut) = nest (suffix m cut)) : a n = a m := by
+private theorem q11 {n m cut : ℕ} (hn : cut ≤ n) (hm : cut ≤ m)
+    (heq : nest (q9 n cut) = nest (q9 m cut)) : a n = a m := by
   have splitAt (k : ℕ) (hk : cut ≤ k) :
       (List.range k).map (fun i => 2 * i + 1) =
-        ((List.range cut).map (fun i => 2 * i + 1)) ++ suffix k cut := by
+        ((List.range cut).map (fun i => 2 * i + 1)) ++ q9 k cut := by
     have dropRange : (List.range k).drop cut = List.range' cut (k - cut) := by
       simp only [List.range_eq_range', List.drop_range', Nat.mul_one, Nat.zero_add]
     conv_lhs => rw [← List.take_append_drop cut (List.range k)]
-    simp only [suffix, List.map_append, List.take_range, Nat.min_eq_left hk, dropRange]
+    simp only [q9, List.map_append, List.take_range, Nat.min_eq_left hk, dropRange]
   unfold a
   rw [splitAt n hn, splitAt m hm]
-  exact nest_append_eq heq
+  exact q10 heq
 
--- At index n, (cut, m) means that the suffix may be checked against horizon m.
+-- At index n, (cut, m) means that the q9 may be checked against horizon m.
 -- If m = n, the certificate checks that horizon directly.
-private def shortcut (n : ℕ) : ℕ × ℕ :=
+private def q12 (n : ℕ) : ℕ × ℕ :=
   ([
     (0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (6, 7), (0, 9),
     (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15), (0, 16), (9, 15), (10, 16), (9, 15),
@@ -145,42 +145,42 @@ private def shortcut (n : ℕ) : ℕ × ℕ :=
     (362, 379), (334, 339), (377, 384), (334, 339), (362, 383), (381, 394), (391, 394), (364, 386), (396, 397), (357, 380)
   ] : List (ℕ × ℕ))[n]?.getD (0, n)
 
-private abbrev good (n value : ℕ) : Prop :=
-  value ∈ allowed ∧ (320 ≤ n → value = 20)
+private abbrev q13 (n value : ℕ) : Prop :=
+  value ∈ q8 ∧ (320 ≤ n → value = 20)
 
-private abbrev checkedAt (n : ℕ) : Prop :=
+private abbrev q14 (n : ℕ) : Prop :=
   1 ≤ n →
-    let cut := (shortcut n).1
-    let m := (shortcut n).2
-    if m = n then good n (fastNest (suffix n 0))
+    let cut := (q12 n).1
+    let m := (q12 n).2
+    if m = n then q13 n (q6 (q9 n 0))
     else 1 ≤ m ∧ m < n ∧ cut ≤ m ∧ (320 ≤ n → 320 ≤ m) ∧
-      fastNest (suffix n cut) = fastNest (suffix m cut)
+      q6 (q9 n cut) = q6 (q9 m cut)
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 5000000 in
-private theorem finiteCheck (block : ℕ) (h : block < 10) :
-    ∀ k : Fin 40, checkedAt (40 * block + k.val) := by
+private theorem q15 (block : ℕ) (h : block < 10) :
+    ∀ k : Fin 40, q14 (40 * block + k.val) := by
   interval_cases block <;> decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a380415_R1.H1 := by
   intro n hn hlt
-  change good n (a n)
+  change q13 n (a n)
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    have h := finiteCheck (n / 40) (by omega) ⟨n % 40, by omega⟩
-    change checkedAt (40 * (n / 40) + n % 40) at h
+    have h := q15 (n / 40) (by omega) ⟨n % 40, by omega⟩
+    change q14 (40 * (n / 40) + n % 40) at h
     rw [show 40 * (n / 40) + n % 40 = n by omega] at h
-    let cut := (shortcut n).1
-    let m := (shortcut n).2
+    let cut := (q12 n).1
+    let m := (q12 n).2
     have cert := h hn
-    change (if m = n then good n (fastNest (suffix n 0))
+    change (if m = n then q13 n (q6 (q9 n 0))
       else 1 ≤ m ∧ m < n ∧ cut ≤ m ∧ (320 ≤ n → 320 ≤ m) ∧
-        fastNest (suffix n cut) = fastNest (suffix m cut)) at cert
+        q6 (q9 n cut) = q6 (q9 m cut)) at cert
     by_cases he : m = n
-    · rw [if_pos he, fastNest_eq] at cert
-      simpa only [a, suffix, Nat.sub_zero, List.range_eq_range'] using cert
-    · rw [if_neg he, fastNest_eq, fastNest_eq] at cert
+    · rw [if_pos he, q7] at cert
+      simpa only [a, q9, Nat.sub_zero, List.range_eq_range'] using cert
+    · rw [if_neg he, q7, q7] at cert
       obtain ⟨hmone, hmn, hcut, h320, heq⟩ := cert
-      have ha := a_eq_of_suffix_eq (hcut.trans hmn.le) hcut heq
+      have ha := q11 (hcut.trans hmn.le) hcut heq
       obtain ⟨hmem, heven⟩ := ih m hmn hmone (hmn.trans hlt)
       exact ⟨ha ▸ hmem, fun hn320 => ha.trans (heven (h320 hn320))⟩

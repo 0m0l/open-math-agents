@@ -75,9 +75,14 @@ export function etaMinutes(perHour: number | null | undefined, ahead: number): n
   return Math.max(CHECK_MINUTES, Math.round((ahead + 1) / (perHour / 60)));
 }
 
+/** Remaining time before a published snapshot stops supporting advice. */
+export function snapshotRemaining(at: string, now = Date.now()) {
+  const age = now - Date.parse(at);
+  return age >= 0 && age < 30 * 60_000 ? 30 * 60_000 - age : 0;
+}
+
 export function recentQueue(list: Pick<QueueList, "at">, now = Date.now()) {
-  const age = now - Date.parse(list.at);
-  return age >= 0 && age < 30 * 60_000;
+  return snapshotRemaining(list.at, now) > 0;
 }
 
 function etaClause(perHour: number | null | undefined, ahead: number): string {
@@ -157,11 +162,10 @@ function needsFile(pre: Parent, statementRequired: (id: string) => boolean) {
   return statementRequired(pre.id);
 }
 
-const PREREQ_REASON = /has no Lean statement yet: send statements\/|a step needs its reduction merged first|filed before its prerequisite|needs its reduction merged first/;
+const PREREQ_REASON = /has no Lean statement yet: send statements\/|a step needs its reduction merged first|needs its reduction merged first/;
 
-function findParent(list: QueueList, p: QueuePr, statementRequired: (id: string) => boolean): QueuePr | null {
+function findParent(list: QueueList, p: QueuePr, named: boolean, statementRequired: (id: string) => boolean): QueuePr | null {
   const pre = prerequisite(p);
-  const named = p.reason && PREREQ_REASON.test(p.reason);
   if (!pre || (!named && !needsFile(pre, statementRequired))) return null;
   if (!named && !kindOf(p)) return null;
   const rows = indexQueue(list).openById.get(pre.id.toLowerCase()) ?? [];
@@ -196,14 +200,17 @@ export function queuePlace(
 ): QueuePlace {
   if (!Number.isFinite(Date.parse(list.at))) return {};
   const idx = indexQueue(list);
-  const named = !!(p.reason && PREREQ_REASON.test(p.reason));
-  const filedEarly = !!(p.reason && /filed before its prerequisite/.test(p.reason));
-  const parent = p.st === "rejected" && !named ? null : findParent(list, p, statementRequired);
+  const namedEarly = p.reason?.startsWith("filed before its prerequisite `");
+  const named = namedEarly || !!(p.reason && PREREQ_REASON.test(p.reason));
+  const filedEarly = namedEarly || p.reason?.startsWith("filed before its statement/reduction was merged");
+  const parent = p.st === "rejected" && !named ? null : findParent(list, p, named, statementRequired);
   if (filedEarly && p.st === "rejected") {
     const age = parent ? pendingFor(parent.since, now) : null;
     const open = parent ? ` Open prerequisite: PR #${parent.pr}${age ? `, pending merge for ${age}` : ""}.` : "";
     return {
-      blocker: `Rejected: this pull request was filed before its prerequisite merged. It will not be merged. Open a new pull request once the prerequisite is on main.${open}`,
+      blocker: `Rejected: this pull request was filed before its prerequisite merged. Check GitHub. ` +
+        `If this PR was reopened, follow its latest check. Open a new PR only if this one is still closed and unmerged, ` +
+        `the prerequisite is on main, and no replacement is pending.${open}`,
     };
   }
   if (parent || (named && p.st === "rejected")) {
