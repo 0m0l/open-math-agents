@@ -83,6 +83,7 @@ END $r$;'''
 MAIN = 'f' * 40
 H = timedelta(hours=1)
 M = timedelta(minutes=1)
+S = timedelta(seconds=1)
 MIGRATION = ROOT / 'supabase/pending-review/040_pr_ledger_holds.sql'
 ROLLBACK = ROOT / 'supabase/pending-review/040_pr_ledger_holds_rollback.sql'
 
@@ -879,6 +880,11 @@ class LedgerStoreTest(unittest.TestCase):
         self.cycle(full=True)                                                    # (the invariant runs after posts)
         self.assertIsNone(self.site.read(['proofs/a.lean']))                    # unknown, never free
         self.site.main_sha = 'd' * 40                                            # main forward again: known
+        if hasattr(ledger, 'QUIET'):   # r18 (Neon P2): main-not-descendant set the rewind hold: still unknown
+            self.assertEqual(store('SELECT rewind_hold FROM merger_handoff.pr_ingest_ledger;'), 't')
+            self.assertEqual(self.cycle(full=True), 'rewind-hold')
+            self.assertIsNone(self.site.read(['proofs/a.lean']))
+            store('UPDATE merger_handoff.pr_ingest_ledger SET rewind_hold = false WHERE singleton;')   # the operator
         self.assertEqual(self.cycle(full=True), 'put')
 
     def test_r10_p1_9_a_merged_pr_retires_once_the_sites_main_contains_its_merge(self):
@@ -1391,13 +1397,43 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertEqual(row, '%d|t' % ledger.HOURLY_GITHUB)   # nothing lost, the hour not moved back
 
     def test_the_page_slot_is_a_pace_column(self):
-        # r15 review (P2-d): PAGE_SQL keeps the next page's slot in the store (across runs), never a store write
+        # r15 review (P2-d): PAGE_SQL keeps the next page's slot in the store (across runs), never a store write.
+        # r18 (review P2): and it is CLAIMED: only when free at the claimer's now (one runner a slot)
         gen = store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger;').strip()
-        at = '2030-01-01T00:00:06.000Z'
-        self.assertEqual(store(ledger.PAGE_SQL % f"'{at}'").strip(), 't')
-        self.assertEqual(store(ledger.PAGE_SQL % "'2030-01-01T00:00:01.000Z'").strip(), 't')   # never moves back
-        self.assertEqual(ingest.timestamp(ledger.ledger_state(store)['pace_page_at']), ingest.timestamp(at))
+        now = ingest.timestamp('2030-01-01T00:00:00Z')
+        self.assertEqual(store(ledger.page_sql(now)).strip(), 't')
+        self.assertEqual(store(ledger.page_sql(now)).strip(), '')                       # the other runner: no page
+        self.assertEqual(store(ledger.page_sql(now - 5 * S)).strip(), '')               # nor earlier
+        at = ledger.ledger_state(store)['pace_page_at']
+        self.assertEqual(ingest.timestamp(at), now + ledger.PAGE_EVERY * S)               # never moved back
+        self.assertEqual(store(ledger.page_sql(now + ledger.PAGE_EVERY * S)).strip(), 't')   # the slot's own time
+        self.assertEqual(store(ledger.page_sql(now - H)).strip(), 't')                   # a clock far ahead elsewhere
+        self.assertEqual(ingest.timestamp(ledger.ledger_state(store)['pace_page_at']), now + 2 * ledger.PAGE_EVERY * S)
         self.assertEqual(store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger;').strip(), gen)
+
+    def test_r18_two_runners_waiting_for_one_slot_page_once(self):
+        # r17 review (P2, Codex): two runners that waited for the same slot both wrote greatest(...) and both paged;
+        # the claim is one UPDATE (row lock, WHERE re-checked after the wait): exactly one gets it
+        from concurrent.futures import ThreadPoolExecutor
+        now = ingest.timestamp('2030-01-01T00:00:00Z')
+        page_sql = getattr(ledger, 'page_sql', None) or (   # r17's PAGE_SQL (to show this test failing there)
+            lambda at: ledger.PAGE_SQL % f"'{ledger.iso_ms(at + ledger.PAGE_EVERY * S)}'")
+        store(page_sql(now - ledger.PAGE_EVERY * S))
+        with ThreadPoolExecutor(8) as pool:
+            got = list(pool.map(lambda i: store(page_sql(now)).strip(), range(8)))
+        self.assertEqual(got.count('t'), 1, got)
+
+    def test_r18_an_urgent_exchange_past_the_site_cap_never_refuses_github(self):
+        # r17 review (P2): an invalidate counted past HOURLY_SITE (up to URGENT_SITE_CAP) made every GitHub reservation
+        # of the hour fail (pace_site + 0 > site_cap): the listing stopped (exit 4) because of a safety invalidate
+        store('UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = date_trunc(\'hour\', clock_timestamp()), '
+              'pace_github = 10, pace_site = %d;' % ledger.HOURLY_SITE)
+        ledger.Pace(store).site(urgent=True)                                   # counted past the cap
+        self.assertTrue(self.reserve(github=1)['ok'])                          # r17: refused
+        ledger.Pace(store, ledger.LedgerBudget()).github()
+        self.assertIs(self.reserve(site=1)['ok'], False)                       # a put's exchange still is
+        got = store('SELECT pace_github, pace_site FROM merger_handoff.pr_ingest_ledger;').strip()
+        self.assertEqual(got, '12|%d' % (ledger.HOURLY_SITE + 1))
 
     def test_one_clock_value_per_reservation(self):
         # P2: RESERVE_SQL reads clock_timestamp() once (an hour boundary inside the statement cannot split it)
@@ -1642,8 +1678,9 @@ class LedgerStoreTest(unittest.TestCase):
         hold = 'SELECT rewind_hold FROM merger_handoff.pr_ingest_ledger;'
         self.assertIsNone(ledger.main_tip(store, 'a' * 40, lambda a, d: False))
         self.assertEqual(ledger.main_tip(store, 'z' * 40, lambda a, d: (a, d) == ('z' * 40, 'a' * 40)),
-                         'main-rewound')                                         # behind: no hold
-        self.assertEqual(store(hold), 'f')
+                         'main-rewound')                                         # behind: r18 (Neon P2): a hold too
+        self.assertEqual(store(hold), 't')
+        store('UPDATE merger_handoff.pr_ingest_ledger SET rewind_hold = false WHERE singleton;')   # the operator
         before = self.gen()
         self.assertEqual(ledger.main_tip(store, 'c' * 40, lambda a, d: False), 'main-rewound')   # diverged
         self.assertEqual(store(hold), 't')
@@ -1681,6 +1718,29 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertEqual(sender.owed, 'ledger-off')
         self.assertEqual(store('SELECT pace_site FROM merger_handoff.pr_ingest_ledger;').strip(),
                          str(ledger.URGENT_SITE_CAP))
+
+    # --- r16 + r17 review (Codex + Neon, with receiver c12), fixed in r18 -------------------------------------------
+    def test_r18_a_hold_set_after_the_start_stops_the_next_put_on_the_real_store(self):
+        # Codex P1: rewind_hold was read at start-up only (main_tip); a sender past it seeded after another run set the
+        # hold and invalidated: UNKNOWN -> known/free. r18: STORE_VIEW reads it, in the put's own snapshot
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        self.assertIsNotNone(self.site.read(['proofs/a.lean']))
+        self.assertFalse(ledger.snapshot(store)[0].get('rewind_hold'))
+        store(ledger.SET_HOLD_SQL)                                                # another run: a diverged main ...
+        other = self.new_sender()
+        self.assertEqual(other.send(store, doubt='main-rewound'), 'main-rewound')   # ... and its invalidate
+        posts = len(self.site.posts)
+        self.assertEqual(self.send(full=True), 'rewind-hold')
+        self.assertEqual([p for p in self.site.posts[posts:] if 'gen' in p], [])   # r17: a seed
+        self.assertIsNone(self.site.read(['proofs/a.lean']))
+        view, _ = ledger.snapshot(store)
+        self.assertEqual(ledger.unpublishable(view), 'rewind-hold')
+        store('UPDATE merger_handoff.pr_ingest_ledger SET rewind_hold = false WHERE singleton;')   # the import
+        self.assertIsNone(ledger.unpublishable(ledger.snapshot(store)[0]))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -5,6 +5,7 @@ sender) is tests/test_pr_ledger_store.py. FakeSite implements the site's side of
 (docs/pr-ledger-put.md) strictly: it is the reference a receiver is checked against.
 """
 from contextlib import redirect_stdout
+import copy
 from datetime import datetime, timedelta, timezone
 import hashlib
 import io
@@ -199,6 +200,7 @@ class FakeStore:
         self.pace = dict(github=0, site=0)   # sweep speed: this hour's reservations (RESERVE_SQL), every run together
         self.reserved = []   # each reservation made: ('github' | 'site', events so far), in order
         self.slot_events = False   # sweep speed r15: log each page-slot write (PAGE_SQL) in events
+        self.claims = False        # r18: PAGE_SQL's slot claim is exclusive (see __call__)
 
     @staticmethod
     def payload(query):
@@ -218,7 +220,11 @@ class FakeStore:
         if 'pace_github' in query:   # sweep speed: RESERVE_SQL (the hour: T0's)
             want = dict(zip(('github', 'site'), map(int, re.findall(r"END \+ (\d+),", query))))
             caps = [int(c) for c in re.findall(r"<= (\d+)", query)]
-            ok = (self.pace['github'] + want['github'] <= caps[0] and self.pace['site'] + want['site'] <= caps[1])
+            if 'OR CASE' in query:   # r18 (review P2): each cap checked only for what is asked (RESERVE_SQL)
+                ok = ((not want['github'] or self.pace['github'] + want['github'] <= caps[0])
+                      and (not want['site'] or self.pace['site'] + want['site'] <= caps[1]))
+            else:
+                ok = (self.pace['github'] + want['github'] <= caps[0] and self.pace['site'] + want['site'] <= caps[1])
             if ok:
                 for k in ('github', 'site'):
                     self.pace[k] += want[k]
@@ -227,8 +233,16 @@ class FakeStore:
             return json.dumps(dict(ok=ok, hour=z(T0), github=self.pace['github'] if ok else None,
                                    site=self.pace['site'] if ok else None))
         if 'SET pace_page_at' in query:   # sweep speed r15: PAGE_SQL, the next page's slot
-            at = re.search(r"'([0-9T:.\-]+Z)'", query)[1]
-            if not self.state.get('pace_page_at') or ingest.timestamp(self.state['pace_page_at']) < ingest.timestamp(at):
+            stamps = re.findall(r"'([0-9T:.\-]+Z)'", query)
+            at, slot = stamps[0], self.state.get('pace_page_at')
+            # r18 (review P2): claimed only when free at now (or far ahead); claims: model it (the run_ledger tests run
+            # on a frozen clock, on which a claimed slot never comes free; the real SQL: test_pr_ledger_store)
+            if self.claims and len(stamps) == 3 and slot:
+                now, far = map(ingest.timestamp, stamps[1:])
+                if now < ingest.timestamp(slot) <= far:
+                    self.events.append('slot-taken') if self.slot_events else None
+                    return ''
+            if not slot or ingest.timestamp(slot) < ingest.timestamp(at):
                 self.state['pace_page_at'] = at
             self.events.append('slot') if self.slot_events else None
             return 't'
@@ -311,7 +325,12 @@ class FakeSite:
     delta's final chunk only when c12_gen was the doneGen it built on; the reader requires c12_gen = doneGen, so a
     generation completed by older code (legacy11 for one request: vectors' "old") reads unknown until a contract-12
     seed. A body with a duplicate key (raw(): any object, any depth) is a 400; a seed whose from_at is after its
-    through_at is a 400."""
+    through_at is a 400.
+    r18b (receiver claude/c12-epoch-r2, docs item 25): every epoch move (an invalidate) is max(epoch + 1, now_ms),
+    now_ms from epoch_ms() (injectable; default: the site's clock in ms; lambda: 0 gives r15-r18's epoch + 1).
+    shadow (default True): with shadow off the receiver still applies a valid invalidate and answers a probe (200,
+    the 9 keys); every chunk and any malformed body is a 404 (SiteOff: {"error":"accept_shadow_disabled"}), the
+    ledger untouched."""
     MAIN_USABLE = timedelta(minutes=30)
     REASON = re.compile(r'[a-z][a-z0-9-]{0,39}')
     ROW_KEYS = {'path', 'filing_at', 'pr', 'merged', 'blob'}
@@ -319,8 +338,10 @@ class FakeSite:
                   'contract'}
     CONTRACT = 12
 
-    def __init__(self, clock):
+    def __init__(self, clock, epoch_ms=None):
         self.clock, self.rows, self.through, self.posts = clock, {}, None, []
+        self.epoch_ms = epoch_ms or (lambda: int(self.clock().timestamp() * 1000))
+        self.shadow = True   # r18b: False: the receiver's shadow-off branch (invalidate and probe only)
         self.seeded, self.gen, self.done_gen, self.next_part = False, 0, 0, None
         self.gen_seed, self.gen_parts, self.gen_base, self.gen_paths = False, 0, None, set()
         self.epoch = 0
@@ -334,6 +355,16 @@ class FakeSite:
         self.since = None    # contract 11: the coverage start of the last complete seed
         self.legacy11 = getattr(ledger, 'CONTRACT', 9) < 12  # r12/r13's sender: contract 11 (no contract field)
         self.c12_gen = 0     # r15 (receiver item 19): the doneGen the last contract-12 final chunk completed
+
+    def bump_epoch(self):
+        """r18b (receiver item 25): every epoch move is max(epoch + 1, now_ms)."""
+        self.epoch = max(self.epoch + 1, self.epoch_ms())
+        return self.epoch
+
+    def off(self):
+        """r18b: the receiver's shadow-off answer to anything but a valid probe or invalidate (ledger untouched)."""
+        self.refused.append('accept_shadow_disabled')
+        raise ledger.SiteOff('HTTP 404 accept_shadow_disabled')
 
     def usable_main(self, now=None):
         now = now or self.clock()
@@ -351,6 +382,8 @@ class FakeSite:
         return got
 
     def bad(self, why):
+        if not self.shadow:
+            self.off()   # r18b: shadow off: a malformed body is the receiver's 404 too, never a 400
         self.refused.append(why)
         raise ledger.SiteRefused(f'400 {why}')
 
@@ -390,11 +423,13 @@ class FakeSite:
                     or not isinstance(body['reason'], str) or not self.REASON.fullmatch(body['reason'])):
                 self.bad('invalidate')
             self.seeded, self.next_part = False, None
-            self.epoch += 1
+            self.bump_epoch()   # r18b: max(epoch + 1, now_ms), shadow on or off
             self.posts.append(body)
             if self.after_post:
                 self.after_post(self)
             return self.answer()
+        if not self.shadow:
+            self.off()   # r18b: a chunk (or anything else) while shadow is off: 404, nothing applied
         if self.legacy and isinstance(body.get('rows'), list):
             body = dict(body, rows=[dict(dict(merged=False, blob=None), **r) for r in body['rows']])
         if self.legacy9 and 'epoch' not in body:
@@ -994,7 +1029,7 @@ class SenderTest(unittest.TestCase):
         def racing(body):
             got = real(body)
             if 'probe' in body:
-                real.epoch += 1
+                real.bump_epoch()   # r18b: max(epoch + 1, now_ms)
             return got
         self.sender.post = racing
         self.sender.dirty.add(5)
@@ -1031,7 +1066,7 @@ class SenderTest(unittest.TestCase):
             def post(body):
                 raise error
             return post
-        for error, expect, stops in ((ledger.SiteOff('404'), 'site-off', True),
+        for error, expect, stops in ((ledger.SiteOff('404'), 'busy', False),   # r18 (review P1-1): never "off"
                                      (ledger.SiteRefused('401'), 'refused', True),
                                      (ledger.SiteConflict('409'), 'conflict', False),
                                      (ledger.SiteBusy('503'), 'busy', False)):
@@ -1560,7 +1595,7 @@ class ContractVectorTest(unittest.TestCase):
     def test_every_vector_of_the_contract(self):
         vectors = self.vectors()
         self.assertEqual([v['n'] for v in vectors], list(range(1, len(vectors) + 1)))
-        self.assertGreaterEqual(len(vectors), 77)   # r14: 42-66 appended (contract 12); r15: 67-77
+        self.assertGreaterEqual(len(vectors), 78)   # r14: 42-66 appended (contract 12); r15: 67-77; r18b: 78
         now = [None]
         site = FakeSite(lambda: now[0])
         for v in vectors:
@@ -1815,9 +1850,10 @@ class R10ReviewTest(unittest.TestCase):
         # r10: a sender that had not probed yet (a doubt or no-040 at the start of a run, or a shutdown) took any
         # seeded: false answer as acknowledged, whatever its epoch
         def same_epoch(body):
+            prior = self.site.epoch
             got = self.site(body)
             if 'invalidate' in body:
-                got['epoch'] -= 1   # an answer that did not come from a new invalidate
+                got['epoch'] = prior   # an answer that did not come from a new invalidate (r18b: not epoch - 1)
             return got
         self.assertEqual(self.sender().send(None), 'put')
         sender = self.sender(same_epoch)
@@ -2143,7 +2179,7 @@ class R12ReviewTest(unittest.TestCase):
         self.assertEqual(self.sender(lose_final).send(None), 'busy')                   # B: part 0 of 2 staged
         epoch = self.site.epoch
         self.assertTrue(a.shutdown('ledger-off'))
-        self.assertEqual(self.site.epoch, epoch + 1)                                    # r12: no post
+        self.assertGreater(self.site.epoch, epoch)                                      # r12: no post
         self.assertEqual(self.site.posts[-1], invalidated('ledger-off'))
         with self.assertRaises(ledger.SiteConflict):
             self.site(delayed[0])
@@ -2876,15 +2912,14 @@ class SweepSpeedR15ReviewTest(SweepSpeedBase):
         self.assertGreater(ingest.timestamp(self.store.state['pace_page_at']), T0 + timedelta(seconds=6))
 
     def test_p2e_a_404_to_the_bootstrap_invalidate_does_not_pause(self):
-        # Codex: gate() treated a 404 (the site takes no puts: it reads unknown) like an unanswered invalidate
+        # Codex (r15): gate() treated a 404 like an unanswered invalidate. r18 (r16+r17 review P1-1) reverses it: a 404
+        # (any body, the receiver's shadow-off one included) is unanswered: the gate holds (nothing read), owed, exit 7
         def off(body):
-            raise ledger.SiteOff('the site takes no ledger puts now (404)')
-        pauses = []
-        with patch.object(ledger, 'retry_delay', side_effect=lambda: pauses.append(len(self.events)) or 17.0):
-            answers = self.run_ledger(sender=ledger.Sender(off, clock=lambda: T0 + timedelta(minutes=5)))
-        self.assertIn('page', self.events)
-        self.assertFalse([p for p in pauses if p <= self.events.index('page')], (pauses, self.events[:5]))
-        self.assertNotEqual(ledger.exit_code(answers), 7)
+            raise ledger.SiteOff('HTTP 404 accept_shadow_disabled')
+        answers = self.run_ledger(sender=ledger.Sender(off, clock=lambda: T0 + timedelta(minutes=5)))
+        self.assertNotIn('page', self.events)
+        self.assertEqual(self.gh.calls, [])
+        self.assertEqual(ledger.exit_code(answers), 7)
 
     def test_p2e_a_refused_bootstrap_invalidate_stops_the_listing(self):
         # Codex: and a refusal like a 404: the cycle after it read GitHub with the site possibly still readable
@@ -3008,8 +3043,8 @@ class R14ReviewTest(SweepSpeedBase):
         self.assertGreaterEqual(len([t for t in slept if 15 <= t <= 30]), answers.count('hidden') - 1, slept)
 
     def test_p2_a_404_to_the_invalidate_is_no_alert(self):
-        # Neon: a probe answered, then the invalidate 404 (the site turned the ledger off): r14 printed "ALERT ...
-        # the invalidate was not acknowledged (site-off)", though the site reads unknown
+        # Neon (r14): r14 ALERTed on a 404 to the invalidate. r18 (r16+r17 review P1-1) reverses r15's answer: the
+        # receiver's 404 leaves its ledger (and an old seed) untouched: it is an unacknowledged invalidate, ALERT, owed
         def post(body):
             if 'invalidate' in body:
                 raise ledger.SiteOff('404')
@@ -3017,9 +3052,9 @@ class R14ReviewTest(SweepSpeedBase):
         a = self.sender(post)
         out = io.StringIO()
         with redirect_stdout(out):
-            self.assertEqual(a.invalidate('hidden'), 'site-off')
-        self.assertNotIn('ALERT', out.getvalue())
-        self.assertIsNone(a.owed)
+            self.assertEqual(a.invalidate('hidden'), 'busy')
+        self.assertIn('ALERT', out.getvalue())
+        self.assertEqual(a.owed, 'hidden')
 
     def test_p2_a_claim_before_the_coverage_start_invalidates_instead_of_seeding(self):
         # Neon: a runner 1 s behind the one whose bootstrap set the coverage start: claim (now - 120 s on its clock)
@@ -3058,8 +3093,10 @@ class R14ReviewTest(SweepSpeedBase):
             self.assertEqual(self.site.posts[-1], invalidated('main-rewound'))
             self.assertIsNone(self.site.read(['proofs/p0.lean']))
             self.assertEqual(self.events.count('page'), pages)                         # nothing listed
-            # r16: two compares (does c contain b? does b contain c? neither: diverged, the rewind hold is set)
-            self.assertEqual(len(self.gh.calls), calls + 2)
+            # r16: two compares (does c contain b? does b contain c? neither: diverged, the rewind hold is set); r18
+            # (Neon P2): one (a main behind the tip sets the hold too)
+            self.assertEqual(len(self.gh.calls), calls + 1)
+            self.assertTrue(self.store.state.get('rewind_hold'))
             self.assertEqual(self.store.state.get('main_tip'), 'b' * 40)               # kept
         self.assertEqual(ledger.EXIT['main-rewound'], 6)
         self.assertEqual(ledger.exit_code(['put', 'main-rewound']), 6)
@@ -3112,8 +3149,9 @@ class R15ReviewTest(SweepSpeedBase):
             self.assertEqual([p for p in self.site.posts[posts:] if 'invalidate' in p], [])
 
     def test_p2_the_site_main_doubts_are_persistent_while_the_store_is_unmoved(self):
-        # r15 review P2: no-usable-main (and main-behind, main-unverified) posted an invalidate every cycle. r16: one,
-        # then probes, as the store's persistent doubts; a store that moved posts again
+        # r15 review P2: no-usable-main (and main-behind, main-unverified) posted an invalidate every cycle; r16 made
+        # them quiet on an unmoved store. r18 (r16+r17 review P1-2, Neon) reverses that: they are not caused by the
+        # store, so they post every cycle again, and the run pauses 15-30 s between such cycles (LASTING)
         current = [view(T0, store_gen=5)]
         a = self.sender()
         self.site.main_sha = None
@@ -3121,12 +3159,11 @@ class R15ReviewTest(SweepSpeedBase):
                 patch.object(ledger, 'ledger_rows', return_value=[row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
             for _ in range(4):
                 self.assertEqual(a.send(None), 'no-usable-main')
-            self.assertEqual(sum('invalidate' in p for p in self.site.posts), 1)   # r15: 4
-            current[0] = view(T0, store_gen=6)
-            self.assertEqual(a.send(None), 'no-usable-main')
-            self.assertEqual(sum('invalidate' in p for p in self.site.posts), 2)
-        for why in ('no-usable-main', 'main-behind', 'main-unverified'):
+            self.assertEqual(sum('invalidate' in p for p in self.site.posts), 4)
+        for why in ('no-usable-main', 'main-behind', 'main-unverified', 'claim-before-coverage'):
             self.assertIn(why, ledger.PERSISTENT)
+            self.assertIn(why, ledger.LASTING)
+            self.assertNotIn(why, ledger.QUIET)
 
     def test_p1_the_bootstrap_stays_quiet_while_its_pages_move_the_store(self):
         # (a guard, passes on the base too: there the quiet rule ignored the store) r16's store rule must not turn the
@@ -3207,8 +3244,10 @@ class R15ReviewTest(SweepSpeedBase):
             self.assertEqual(ledger.exit_code(run('a' * 40)), 0)
             self.gh.push_main('b' * 40, 'a' * 40)
             self.assertEqual(ledger.exit_code(run('b' * 40)), 0)
-            self.assertEqual(ledger.exit_code(run('a' * 40)), 6)            # behind the tip: this run only
-            self.assertFalse(self.store.state.get('rewind_hold'))
+            self.assertEqual(ledger.exit_code(run('a' * 40)), 6)            # behind the tip
+            # r18 (Neon P2): behind sets the hold too (a force-push to an ancestor looks the same); r16/r17: no hold
+            self.assertTrue(self.store.state.get('rewind_hold'))
+            self.store.state['rewind_hold'] = False                          # the operator: no rewind after all
             self.assertEqual(ledger.exit_code(run('c' * 40)), 6)            # diverged: a rewind, the hold is set
             self.assertTrue(self.store.state.get('rewind_hold'))
             self.store.state['main_tip'] = None                              # the incident's 040 reset (keeps it)
@@ -3259,9 +3298,10 @@ class R16ReviewTest(SweepSpeedBase):
     OFF = b'{"error": "accept_shadow_disabled"}'
 
     def test_p1_only_the_receivers_exact_404_body_means_site_off(self):
+        # r18 (r16+r17 review P1-1): NO 404 body means "off" any more: every one is busy (SiteOff is a SiteBusy)
         for body in (self.OFF, b'{"error":"accept_shadow_disabled"}', b' {"error" : "accept_shadow_disabled"}\n'):
             with patch.object(ledger.urllib.request, 'urlopen', side_effect=http_404(body)), \
-                    self.assertRaises(ledger.SiteOff, msg=body):
+                    self.assertRaises(ledger.SiteBusy, msg=body):
                 ledger.site_post(dict(probe=True), site='https://s', token=lambda: 'jwt')
         for body in (None, b'', b'Not Found', b'<html>404</html>', b'{"error": "not_found"}', b'{}', b'null',
                      b'{"error": "ACCEPT_SHADOW_DISABLED"}', b'["accept_shadow_disabled"]',
@@ -3286,17 +3326,19 @@ class R16ReviewTest(SweepSpeedBase):
         self.assertEqual(ledger.exit_code(answers), 7)
         self.assertNotIn('site-off', answers)
         self.assertEqual(self.gh.calls, [])            # the gate stays held: nothing read
-        # the receiver's own answer is still "off": recording goes on, nothing owed
+        # r18 (r16+r17 review P1-1): the receiver's own shadow-off 404 too: owed, nothing read, exit 7
         answers = self.run_ledger(sender=ledger.Sender(posting_404(self.OFF), clock=lambda: T0 + timedelta(minutes=5)))
-        self.assertIn('site-off', answers)
-        self.assertNotEqual(ledger.exit_code(answers), 7)
+        self.assertNotIn('site-off', answers)
+        self.assertEqual(self.gh.calls, [])
+        self.assertEqual(ledger.exit_code(answers), 7)
 
     def test_p1_the_off_mode_shutdown_is_green_only_on_the_receivers_404(self):
-        for body, ok in ((self.OFF, True), (b'Not Found', False), (None, False), (b'{"error": "nope"}', False)):
+        # r18 (r16+r17 review P1-1): green only on an acknowledged invalidate; the receiver's 404 is not one
+        for body, ok in ((self.OFF, False), (b'Not Found', False), (None, False), (b'{"error": "nope"}', False)):
             sender = ledger.Sender(posting_404(body), clock=lambda: T0, reserve=lambda urgent=False: None)
             self.assertEqual(ledger.shutdown_off(self.store, sender), ok, body)
         real = ledger.Sender
-        for body, code in ((self.OFF, 0), (b'Not Found', 7), (b'{"error": "accept_shadow_disabled", "x": 1}', 7)):
+        for body, code in ((self.OFF, 7), (b'Not Found', 7), (b'{"error": "accept_shadow_disabled", "x": 1}', 7)):
             (self.root / 'base/.github/pr-ingest').write_bytes(b'off\n')
             with patch.object(ledger, 'Sender', lambda: real(posting_404(body), clock=lambda: T0,
                                                               reserve=lambda urgent=False: None)), \
@@ -3413,6 +3455,438 @@ class R16ReviewTest(SweepSpeedBase):
         status = doc.split('## 5. Other status codes', 1)[1].split('## 6.', 1)[0]
         self.assertIn('accept_shadow_disabled', status)
         self.assertIn('owed', status)
+
+
+class R17ReviewTest(SweepSpeedBase):
+    """pr-ingest r16 + r17 review (Codex + Neon, with receiver c12), fixed in r18: no 404 is an acknowledgement; the
+    quiet path only for the bootstrap and the post-probe 'hidden' view; the rewind hold checked in every put's
+    snapshot (and set on a main behind the tip, or a site main that does not descend); and the P2s. Each fails on r17
+    (e7a2ade) and passes on r18."""
+    OFF = b'{"error": "accept_shadow_disabled"}'
+    HELD = [row('proofs/a.lean', T0 - timedelta(hours=3), 1), row('proofs/x.lean', T0 - timedelta(hours=2), 7)]
+
+    def sender(self, post=None, clock=None, contains=None):
+        return ledger.Sender(post or self.site, clock=clock or (lambda: T0 + timedelta(minutes=5)), contains=contains)
+
+    # --- P1-1: a 404 is never an acknowledgement ------------------------------------------------------------------
+    def test_p1_1_no_404_body_acknowledges_an_invalidate(self):
+        # both reviewers: the receiver's shadow-off branch answers 404 {"error":"accept_shadow_disabled"} WITHOUT
+        # touching its ledger; r17 recorded it as "site off", nothing owed, and the old seed read known/free again
+        # once shadow was back on. Any body, any spacing, BOM or UTF-16, any Content-Type: busy, owed
+        self.seed_site()
+        bodies = (self.OFF, b'{"error":"accept_shadow_disabled"}', b' {"error" : "accept_shadow_disabled"}\n',
+                  b'\xef\xbb\xbf{"error":"accept_shadow_disabled"}',
+                  '{"error":"accept_shadow_disabled"}'.encode('utf-16'),
+                  b'Not Found', None)
+        for body in bodies:
+            sender = self.sender(posting_404(body))
+            self.assertEqual(sender.invalidate('step-failed'), 'busy', body)
+            self.assertEqual(sender.owed, 'step-failed', body)
+            self.assertEqual(ledger.unacked(sender), ['unacked'], body)
+            self.assertFalse(ledger.shutdown_off(self.store, self.sender(posting_404(body))), body)
+        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))   # the receiver kept its seed: it must stay owed
+        # a proxy that echoes the request back (200) is no acknowledgement either
+        echo = self.sender(lambda body: dict(body))
+        self.assertIn(echo.invalidate('step-failed'), ('busy', 'refused'))
+        self.assertEqual(echo.owed, 'step-failed')
+        # only the receiver's real answer clears the debt: 200, contract 12, seeded false, an epoch above any seen
+        real = self.sender()
+        self.assertEqual(real.invalidate('step-failed'), 'step-failed')
+        self.assertIsNone(real.owed)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+
+    def test_p1_1_a_bootstrap_against_a_shadow_off_site_reads_nothing_and_exits_7(self):
+        # Neon: the bootstrap made 7 GitHub reads and exited 0 against the receiver's 404. r18: the gate holds
+        self.seed_site()
+        answers = self.run_ledger(sender=self.sender(posting_404(self.OFF)))
+        self.assertEqual(self.gh.calls, [])
+        self.assertEqual(ledger.exit_code(answers), 7)
+        real = ledger.Sender
+        (self.root / 'base/.github/pr-ingest').write_bytes(b'off\n')   # the off mode's shutdown: exit 7 too
+        with patch.object(ledger, 'Sender', lambda: real(posting_404(self.OFF), clock=lambda: T0,
+                                                          reserve=lambda urgent=False: None)), \
+                patch.object(ledger, 'run') as run, patch.object(sys, 'argv', ['x', str(self.root), 'o/r']), \
+                redirect_stdout(io.StringIO()):
+            self.assertEqual(ledger.main(), 7)
+        run.assert_not_called()
+
+    # --- P1-2: quiet only for the bootstrap and the post-probe 'hidden' view ---------------------------------------
+    def race(self, a, b, before_a=None, before_b=None):
+        """A doubts (posts), B (another sender) probes that epoch and prepares a seed that stays on the wire, A doubts
+        again at the same store_gen, then B's chunk arrives. Returns what the site then reads for the held paths."""
+        late = []
+
+        def delayed(body):
+            if 'gen' in body:
+                late.append(body)
+                raise ledger.SiteBusy('timeout')   # on the wire, not answered yet
+            return self.site(body)
+        b.post = delayed
+        current = view(T0, store_gen=5)
+        with patch.object(ledger, 'store_view', return_value=current), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(self.HELD)):
+            (before_a or (lambda: None))()
+            first = a.send(None)
+            (before_b or (lambda: None))()
+            self.assertEqual(b.send(None), 'busy')
+            (before_a or (lambda: None))()
+            again = a.send(None)
+            self.assertEqual(first, again)
+            (before_b or (lambda: None))()
+        try:
+            self.site(late[0])                  # r17: 200, the seed completes
+        except ledger.SiteConflict:
+            self.assertEqual(self.site.refused[-1], 'stale_epoch')
+        return first, self.site.read([r['path'] for r in self.HELD])
+
+    def test_p1_2_main_unverified_is_never_quiet(self):
+        def unreadable(a, d):
+            raise RuntimeError('compare: HTTP 502')
+        with patch.object(ledger, 'main_state', return_value=dict(verified='a' * 40, merged=[], history=True)):
+            why, read = self.race(self.sender(contains=unreadable), self.sender(contains=lambda a, d: True))
+        self.assertEqual(why, 'main-unverified')
+        self.assertIsNone(read)                 # r17: A stayed quiet, B's seed read known
+
+    def test_p1_2_no_usable_main_is_never_quiet(self):
+        main = self.site.main_sha
+
+        def unusable():
+            self.site.main_sha = None
+
+        def usable():
+            self.site.main_sha = main
+        why, read = self.race(self.sender(), self.sender(), before_a=unusable, before_b=usable)
+        self.assertEqual(why, 'no-usable-main')
+        self.assertIsNone(read)
+
+    def test_p1_2_claim_before_coverage_is_never_quiet(self):
+        # A's clock is behind the coverage start (its claim, now - 120 s, before since); B's is not
+        since = T0 - timedelta(seconds=60)
+        late, a, b = [], self.sender(clock=lambda: T0), self.sender()
+        current = dict(view(T0, store_gen=5), since=since)
+
+        def delayed(body):
+            if 'gen' in body:
+                late.append(body)
+                raise ledger.SiteBusy('timeout')
+            return self.site(body)
+        b.post = delayed
+        with patch.object(ledger, 'store_view', return_value=current), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(self.HELD)):
+            self.assertEqual(a.send(None), 'claim-before-coverage')
+            self.assertEqual(b.send(None), 'busy')
+            self.assertEqual(a.send(None), 'claim-before-coverage')
+        with self.assertRaises(ledger.SiteConflict):   # r17: A stayed quiet and the seed landed
+            self.site(late[0])
+        self.assertIsNone(self.site.read(['proofs/x.lean']))
+
+    def test_p1_2_a_store_gen_moved_after_the_probe_is_seen(self):
+        # Neon: send_once passed the PRE-probe view to a main doubt: store_gen 10 before the probe, 11 after it,
+        # and the quiet check compared 10. r18: a main doubt is never quiet, whatever the views
+        # the store view read BEFORE each probe stays at store_gen 10; another sender's write lands just after the
+        # probe (11, and back to the same rows): r17 compared the pre-probe 10 with the recorded 10 and stayed quiet
+        def probed(body):
+            got = self.site(body)
+            if 'probe' in body:
+                moved.append(11)
+            return got
+        moved = []
+        a = self.sender(probed)
+        self.site.main_sha = None
+        with patch.object(ledger, 'store_view', side_effect=lambda db: view(T0, store_gen=10)), \
+                patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
+            for _ in range(3):
+                self.assertEqual(a.send(None), 'no-usable-main')
+        self.assertEqual(sum('invalidate' in p for p in self.site.posts), 3)   # r17: 1
+        self.assertEqual(len(moved), 3)                                         # a probe each cycle
+
+    def test_p1_2_hidden_and_the_bootstrap_stay_quiet_on_an_unmoved_store(self):
+        # (a guard, passes on r17 too) the two quiet doubts keep their rate
+        a = self.sender()
+        hidden = view(T0, hidden=[dict(pr=9, reason='too-many-files')], store_gen=3)
+        with patch.object(ledger, 'store_view', return_value=hidden), \
+                patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
+            for _ in range(3):
+                self.assertEqual(a.send(None), 'hidden')
+        self.assertEqual(sum('invalidate' in p for p in self.site.posts), 1)
+
+    # --- P1-3: the rewind hold in every put's snapshot ------------------------------------------------------------
+    def test_p1_3_a_hold_set_by_another_sender_stops_the_next_seed(self):
+        # Codex: rewind_hold was checked at start-up only; a sender already past it published a seed after another
+        # sender set the hold and invalidated: UNKNOWN -> known/free. r18: read in the put's snapshot
+        hold = [False]
+        a = self.sender()
+        with patch.object(ledger, 'store_view', side_effect=lambda db: dict(view(T0, store_gen=1),
+                                                                          rewind_hold=hold[0])), \
+                patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
+            self.assertEqual(a.send(None), 'put')
+            hold[0] = True                                         # B: a diverged main, the hold set ...
+            self.assertEqual(self.sender().send(None, doubt='main-rewound'), 'main-rewound')   # ... and invalidated
+            posts = len(self.site.posts)
+            self.assertEqual(a.send(None, full=True), 'rewind-hold')
+        self.assertEqual([p for p in self.site.posts[posts:] if 'gen' in p], [])
+        self.assertIn(invalidated('rewind-hold'), self.site.posts[posts:])
+        self.assertIsNone(self.site.read(['proofs/x.lean']))
+
+    def test_p1_3_a_run_stops_on_a_hold_set_after_its_start(self):
+        seen, plain = [], self.current
+
+        def current(db):
+            return dict(plain(db), rewind_hold=bool(self.store.state.get('rewind_hold')))
+
+        def other_runner(site):
+            if site.seeded and not seen:           # the first seed of this run landed: another run sets the hold
+                seen.append(len(self.gh.calls))
+                self.store.state['rewind_hold'] = True
+                site.seeded = False
+                site.bump_epoch()   # and invalidates (r18b: max(epoch + 1, now_ms))
+        self.site.after_post = other_runner
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(minutes=10)))
+        with patch.object(self, 'current', side_effect=current):
+            answers = self.run_ledger(minutes=5)
+        self.assertTrue(seen)
+        self.assertEqual(self.events.count('seed'), 1, self.events)   # r17: seeds again after the hold
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        self.assertEqual(len(self.gh.calls), seen[0])                   # nothing more read
+        self.assertEqual(ledger.exit_code(answers), 6)
+        self.assertEqual(self.site.posts[-1], invalidated('rewind-hold'))
+
+    def test_p2_neon_the_hold_is_set_on_a_main_behind_the_tip_and_a_site_main_not_descending(self):
+        self.store.state['main_tip'] = 'b' * 40
+        self.assertEqual(ledger.main_tip(self.store, 'a' * 40, lambda a, d: (a, d) == ('a' * 40, 'b' * 40)),
+                         'main-rewound')                               # a force-push back to an ancestor
+        self.assertTrue(self.store.state.get('rewind_hold'))          # r17: no hold (an old checkout, it assumed)
+        self.store.state['rewind_hold'] = False
+        a = self.sender(self.site, contains=lambda x, y: False)
+        with patch.object(ledger, 'main_state', return_value=dict(verified='a' * 40, merged=[], history=True)), \
+                patch.object(ledger, 'store_view', return_value=view(T0, store_gen=1)), \
+                patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
+            self.assertEqual(a.send(self.store), 'main-rewound')
+        self.assertTrue(self.store.state.get('rewind_hold'))          # r17: not set
+        self.assertEqual(self.site.posts[-1], invalidated('main-not-descendant'))
+
+    # --- P2 ---------------------------------------------------------------------------------------------------------
+    def test_p2_a_failed_immediate_reseed_is_owed(self):
+        # r17: a 409 seed_required, then the reseed's chunk unanswered: the send ended 'busy', nothing owed: exit 0
+        # with the site unseeded. r18: owed (exit 7), and the next cycle invalidates first
+        a = self.sender()
+        with patch.object(ledger, 'store_view', return_value=view(T0 - timedelta(minutes=2))), \
+                patch.object(ledger, 'ledger_rows', return_value=list(self.HELD)):
+            self.assertEqual(a.send(None), 'put')
+            state = dict(raced=False, chunks=0)
+
+            def racing(body):
+                if 'gen' in body:
+                    state['chunks'] += 1
+                    if state['chunks'] == 2:
+                        raise ledger.SiteBusy('HTTP 503')   # the reseed
+                got = self.site(body)
+                if 'probe' in body and not state['raced']:
+                    state['raced'] = True
+                    self.site.seeded = False
+                return got
+            a.post = racing
+            a.dirty.add(1)
+            self.assertEqual(a.send(None), 'busy')
+        self.assertIn('seed_required', self.site.refused)
+        self.assertEqual(ledger.exit_code(['put'] + ledger.unacked(a)), 7)
+
+    def test_p2_no_github_request_starts_past_the_deadline(self):
+        # Codex: the deadline bounded the waits only: a request could start after it (into the job's timeout)
+        time_ = FakeTime(latency=0.0)
+        spacing = ledger.Spacing(time_.monotonic, time_.sleep, end=10.0)
+        calls = []
+        read = ledger.spaced(lambda *a: calls.append(a) or {}, spacing)
+        read('o/r', 'q', {}, None, None)
+        time_.t = 10.0
+        with self.assertRaises(ingest.Throttled):
+            read('o/r', 'q', {}, None, None)
+        self.assertEqual((len(calls), time_.slept), (1, []))
+
+    def test_p2_a_run_past_its_deadline_ends_without_exit_3(self):
+        # slow GitHub answers (40 s each): r17 went on starting requests after the run's deadline (the cycle in
+        # progress); r18: none starts at or after it, the cut step is a doubt (invalidated), and the exit is not 3
+        time_ = FakeTime(latency=0.01)
+        starts = []
+
+        def slow(variables):
+            starts.append(time_.t)
+            time_.t += 40
+        self.gh.fail = slow
+        self.site.clock = time_.clock
+        sender = ledger.Sender(self.site, clock=time_.clock)
+        with patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'ledger_rows', return_value=[row('proofs/p0.lean', T0 - timedelta(days=2), 1)]):
+            answers = ledger.run(self.root, 'o/r', 2, 'f' * 40, read=self.gh, db=self.store, sender=sender,
+                                 clock=time_.clock, monotonic=time_.monotonic, sleep=time_.sleep)
+        self.assertTrue(starts)
+        self.assertLess(max(starts), 2 * 60 + 0.1, (starts, answers))
+        self.assertIn('deadline', answers)
+        self.assertNotIn(ledger.exit_code(answers), (3, 7))
+
+    def test_p2_page_slots_are_exclusive_between_runners(self):
+        # Neon: two runners that waited for the same slot both wrote greatest(...) and both paged
+        self.store.claims = True
+        now = T0 + timedelta(minutes=5)
+        self.assertEqual(self.store(ledger.page_sql(now)), 't')
+        self.assertEqual(self.store(ledger.page_sql(now)), '')            # the other runner: no page
+        self.assertEqual(self.store(ledger.page_sql(now + timedelta(seconds=ledger.PAGE_EVERY))), 't')
+
+    def test_r18_the_rules_are_documented(self):
+        doc = ' '.join((ROOT / 'docs/pr-ledger-put.md').read_text().split())
+        for text in ('Sender r18', 'never an acknowledgement', 'shadow is ON', 'rewind_hold', 'LASTING'):
+            self.assertIn(text, doc)
+        status = doc.split('## 5. Other status codes', 1)[1].split('## 6.', 1)[0]
+        self.assertIn('never an acknowledgement', status)
+        flow = (ROOT / '.github/workflows/pr-ingest.yml').read_text()
+        self.assertIn('r18', flow)
+
+
+class R18bTest(SweepSpeedBase):
+    """r18b (receiver claude/c12-epoch-r2 b8e0429): every epoch move is max(epoch + 1, now_ms) (docs item 25); with
+    shadow off the receiver applies a valid invalidate and answers a probe (200, 9 keys), a chunk or a bad body is
+    still 404; a site restored from a backup (its epoch below one seen) is a doubt, owed."""
+    OFF = b'{"error": "accept_shadow_disabled"}'
+
+    def sender(self, post=None, clock=None):
+        return ledger.Sender(post or self.site, clock=clock or (lambda: T0 + timedelta(minutes=5)))
+
+    def put(self, sender, rows=None):
+        with patch.object(ledger, 'store_view', return_value=view(T0 - timedelta(minutes=1))), \
+                patch.object(ledger, 'ledger_rows',
+                             return_value=rows or [row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            return sender.send(None)
+
+    def test_the_epoch_is_max_of_old_plus_one_and_now_ms_and_the_sender_only_compares(self):
+        now_ms = [int((T0 + timedelta(minutes=5)).timestamp() * 1000)]
+        self.site.epoch_ms = lambda: now_ms[0]
+        sender = self.sender()
+        self.assertEqual(sender.invalidate('step-failed'), 'step-failed')
+        self.assertEqual(self.site.epoch, now_ms[0])                    # 0 -> now_ms (about 1.8e12)
+        self.assertGreater(self.site.epoch, 2 ** 40)
+        self.assertEqual(sender.epoch_seen, now_ms[0])
+        self.assertEqual(sender.invalidate('step-failed'), 'step-failed')
+        self.assertEqual(self.site.epoch, now_ms[0] + 1)                # the same millisecond: + 1
+        now_ms[0] -= 3_600_000                                          # the receiver's clock an hour behind
+        self.assertEqual(sender.invalidate('step-failed'), 'step-failed')
+        self.assertEqual(self.site.epoch, now_ms[0] + 3_600_000 + 2)    # still above every epoch: + 1
+        now_ms[0] += 7_200_000
+        self.assertEqual(sender.invalidate('step-failed'), 'step-failed')
+        self.assertEqual(self.site.epoch, now_ms[0])                    # a jump, not + 1: acknowledged all the same
+        self.assertIsNone(sender.owed)
+        # seeds and deltas carry the large epoch as read (no width, no + 1)
+        self.assertEqual(self.put(sender), 'put')
+        self.assertEqual(self.site.posts[-1]['epoch'], now_ms[0])
+        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
+        self.assertEqual(json.loads(json.dumps(self.site.answer()))['epoch'], now_ms[0])   # exact through JSON
+        self.assertEqual(ledger.answer_state(self.site.answer())['epoch'], now_ms[0])
+
+    def test_a_shadow_off_site_acknowledges_an_invalidate_and_the_debt_clears(self):
+        self.seed_site()
+        before = self.site.epoch
+        self.site.shadow = False
+        # a probe is answered (200, the 9 keys), the ledger untouched
+        probe = self.site(dict(probe=True))
+        self.assertEqual(set(probe), set(ledger.ANSWER))
+        self.assertEqual(len(probe), 9)
+        # a chunk, or a malformed body, is still the receiver's 404 (nothing applied)
+        for body in (dict(probe=True, x=1), dict(invalidate=True, reason='Bad Reason', contract=12),
+                     dict(invalidate=True, reason='x', contract=11)):
+            with self.assertRaises(ledger.SiteOff):
+                self.site(dict(body))
+        self.assertEqual(self.site.epoch, before)
+        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
+        # a sender owing a doubt: the invalidate is applied and answered 200: acknowledged, the debt cleared
+        sender = self.sender()
+        sender.owed = 'step-failed'
+        self.assertEqual(sender.invalidate('step-failed'), 'step-failed')
+        self.assertIsNone(sender.owed)
+        self.assertEqual(ledger.unacked(sender), [])
+        self.assertGreater(self.site.epoch, before)
+        self.assertFalse(self.site.seeded)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        # a put while shadow is off is a 404: busy, never applied
+        self.assertEqual(self.put(sender), 'busy')
+        self.assertEqual(self.site.refused[-1], 'accept_shadow_disabled')
+        self.assertFalse(self.site.seeded)
+
+    def test_the_off_mode_shutdown_is_green_with_shadow_off_and_fences_an_earlier_seed(self):
+        self.seed_site()
+        old = self.site.epoch
+        late = dict(gen=int((T0 + timedelta(minutes=4)).timestamp() * 1000), part=0, parts=1, seed=True,
+                    base_gen=self.site.done_gen, final=True, through_at=ledger.iso_ms(T0),
+                    from_at=ledger.iso_ms(T0 - timedelta(hours=4)),
+                    rows=[ledger.wire(row('proofs/p0.lean', T0 - timedelta(hours=3), 1))], epoch=old,
+                    contract=ledger.CONTRACT)   # prepared (probed) before the shutdown
+        self.site.shadow = False
+        sender = ledger.Sender(self.site, clock=lambda: T0 + timedelta(minutes=5), reserve=lambda urgent=False: None)
+        self.assertTrue(ledger.shutdown_off(self.store, sender))
+        self.assertGreater(self.site.epoch, old)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        real = ledger.Sender
+        (self.root / 'base/.github/pr-ingest').write_bytes(b'off\n')
+        with patch.object(ledger, 'Sender', lambda: real(self.site, clock=lambda: T0 + timedelta(minutes=5),
+                                                          reserve=lambda urgent=False: None)), \
+                patch.object(ledger, 'run') as run, patch.object(sys, 'argv', ['x', str(self.root), 'o/r']), \
+                redirect_stdout(io.StringIO()):
+            self.assertEqual(ledger.main(), 0)                          # not 7
+        run.assert_not_called()
+        self.site.shadow = True                                          # back on: the late seed is fenced
+        with self.assertRaises(ledger.SiteConflict):
+            self.site(late)
+        self.assertEqual(self.site.refused[-1], 'stale_epoch')
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        # and a 404 (any body) is still never an acknowledgement
+        for body in (self.OFF, b'Not Found', None):
+            off = self.sender(posting_404(body))
+            self.assertEqual(off.invalidate('ledger-off'), 'busy')
+            self.assertEqual(ledger.unacked(off), ['unacked'])
+
+    def test_a_restored_site_whose_epoch_went_back_is_a_doubt_owed(self):
+        self.seed_site()
+        backup = {k: copy.deepcopy(v) for k, v in vars(self.site).items() if k not in ('clock', 'epoch_ms', 'events')}
+        sender = self.sender()
+        self.assertEqual(sender.invalidate('step-failed'), 'step-failed')
+        seen = sender.epoch_seen
+        self.assertGreater(seen, 0)
+        # D1 restored (no operator invalidate yet): the old seed reads again, at its older epoch
+        vars(self.site).update(copy.deepcopy(backup))
+        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
+        self.assertLess(self.site.epoch, seen)
+        posts = len(self.site.posts)
+        self.assertEqual(self.put(sender), 'busy')                      # the probe's answer is no answer
+        self.assertEqual(len(self.site.posts), posts + 1)               # the probe only: nothing put on it
+        self.assertEqual(sender.owed, 'epoch-rewound')
+        self.assertEqual(ledger.unacked(sender), ['unacked'])
+        self.assertEqual(ledger.exit_code(ledger.unacked(sender)), 7)
+        # a receiver still on epoch + 1: its invalidate answers below the epoch seen: not acknowledged, owed
+        self.site.epoch_ms = lambda: 0
+        self.assertEqual(sender.invalidate('epoch-rewound'), 'busy')
+        self.assertLess(self.site.epoch, seen)
+        self.assertEqual(sender.owed, 'epoch-rewound')
+        self.assertEqual(sender.epoch_seen, seen)                       # never lowered
+        # the same millisecond on a max-rule receiver is not enough either (now_ms <= the epoch seen)
+        self.site.epoch_ms = lambda: seen
+        self.assertEqual(sender.invalidate('epoch-rewound'), 'busy')
+        self.assertEqual(sender.owed, 'epoch-rewound')
+        # the operator's fresh invalidate, later (max(epoch + 1, now_ms) above every epoch seen): acknowledged
+        self.site.epoch_ms = lambda: seen + 60_000
+        self.assertEqual(sender.invalidate('epoch-rewound'), 'epoch-rewound')
+        self.assertIsNone(sender.owed)
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+        self.assertEqual(self.put(sender), 'put')                        # then a seed, as usual
+
+    def test_r18b_is_documented(self):
+        doc = ' '.join((ROOT / 'docs/pr-ledger-put.md').read_text().split())
+        for text in ('Incident: a D1 restore (r18b)', 'a fresh invalidate', 'before anything reads the ledger',
+                     'claude/c12-epoch-r2', 'epoch-rewound', 'green with shadow off'):
+            self.assertIn(text, doc)
+        incident = doc.split('**Incident: a D1 restore (r18b).**', 1)[1].split('**', 1)[0]
+        self.assertIn('operator', incident)
+        status = doc.split('## 5. Other status codes', 1)[1].split('## 6.', 1)[0]
+        self.assertIn('9 keys', status)
+        self.assertIn('never an acknowledgement', status)
+
 
 class SwitchTest(unittest.TestCase):
     def test_only_shadow_runs(self):
