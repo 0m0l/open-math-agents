@@ -62,7 +62,7 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
       .run(seq, state, claim ?? null, claim ? ISO(3600_000) : null, state === "landed" ? "f".repeat(40) : null, ISO(-60_000));
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
-  if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
+  if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
   return { db, dbx: d1(db), store };
 }
 const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'sub_path_reserve', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
@@ -97,7 +97,8 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
-    + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8");
+    + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8")
+    + readFileSync(new URL("../migrations/submissions/0017_pr_ledger_c11_from.sql", import.meta.url), "utf8");
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
   assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
@@ -106,7 +107,7 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 14, 6, 4], "0012 adds the head's epoch");
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 15, 6, 4], "0012 adds the head's epoch, 0017 its from_at (contract 11)");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -509,10 +510,16 @@ test("P2 (r2 review): acceptSummary reads a window (7 days by default), never al
 
 // --- the PR ledger bridge (pr_ledger_c9_rows, _head, _stage; the queue's 'pr_ledger_put': Julian's contract 9) ------------
 // (a chunk without epoch is sent as the sender does: with the epoch a probe answers just before, where answers carry one)
+// (contract 11: a chunk without from_at is sent as an r12 sender does: from_at null, but the coverage start C11_FROM on a
+// seed's final chunk; and a seed's base_gen null (contract 10's) as the doneGen a probe answers just before)
+const C11_FROM = "2000-01-01T00:00:00.000Z";
 const withEpoch = async (t, p, now) => {
-  if (!("gen" in p) || "epoch" in p) return p;
+  if (!("gen" in p)) return p;
+  if (!("from_at" in p)) p = { ...p, from_at: p.seed && p.final ? C11_FROM : null };
+  if ("epoch" in p && !(p.seed && p.base_gen === null)) return p;
   const a = await prLedgerPut(t.dbx, parsePrLedgerPut({ probe: true }, now), now);
-  return "epoch" in a ? { ...p, epoch: a.epoch } : p;
+  if (p.seed && p.base_gen === null) p = { ...p, base_gen: a.doneGen };
+  return "epoch" in p ? p : { ...p, epoch: a.epoch };
 };
 const put = async (t, p, now = NOW) => { p = await withEpoch(t, p, now); const x = parsePrLedgerPut(p, now); assert.ok(x, JSON.stringify(p)); return prLedgerPut(t.dbx, x, now); };
 // (a chunk: through_at on the final chunk only, null on the others; base_gen null on a seed, the site's doneGen on a delta;
@@ -522,8 +529,10 @@ const ch = (gen, part, parts, seed, through, rows = [], base = null) => ({ gen, 
 // (r5: the answer carries the head's invalidation epoch and every chunk sends one; HAS_EPOCH lets the older tests run
 // unchanged on a site without it, to show which new tests fail there)
 const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
-const che = (...a) => HAS_EPOCH ? { ...ch(...a), epoch: 0 } : ch(...a);
-const C9 = HAS_EPOCH ? { contract: 10, epoch: 0 } : { contract: 10 };
+// (che: the full contract 11 chunk, for parse and raw puts: epoch 0, a seed's base_gen 0 (an empty site's doneGen) and its
+// final chunk's from_at C11_FROM)
+const che = (...a) => { const c = ch(...a); return { ...c, ...(c.seed ? { base_gen: 0 } : {}), from_at: c.seed && c.final ? C11_FROM : null, ...(HAS_EPOCH ? { epoch: 0 } : {}) }; };
+const C9 = HAS_EPOCH ? { contract: 11, epoch: 0 } : { contract: 11 };
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };
@@ -539,7 +548,7 @@ test("contract 9 put: the probe changes nothing and answers the state (doneGen, 
   assert.deepEqual([paths(t), staged(t)], [[], 1]);
   // part 1 (final): the generation's rows reach the ledger, seeded, through_at set, doneGen = gen, nothing left staged
   assert.deepEqual(await put(t, ch(1000, 1, 2, true, ISO(-60_000), [b])), { ...C9, applied: 1, throughAt: ISO(-60_000), seeded: true, gen: 1000, doneGen: 1000, mainSha: ENV });
-  assert.deepEqual(st(t), { gen: 1000, next_part: null, gen_parts: 2, gen_seed: 1, gen_base: null, done_gen: 1000, seeded: 1, through_at: ISO(-60_000) });
+  assert.deepEqual(st(t), { gen: 1000, next_part: null, gen_parts: 2, gen_seed: 1, gen_base: 0, done_gen: 1000, seeded: 1, through_at: ISO(-60_000) });
   assert.deepEqual([paths(t).map((x) => [x.path, x.pr, x.gen]), staged(t)], [[["proofs/a.lean", 3, 1000], ["proofs/b.lean", null, 1000]], 0]);
   // a delta on doneGen, one chunk: every row upserted as sent, through_at = max(old, new)
   assert.equal((await put(t, ch(1001, 0, 1, false, ISO(-90_000), [{ ...a, filing_at: null, pr: null }], 1000))).applied, 1);
@@ -594,16 +603,18 @@ test("contract 9 put: 409 stale_gen, out_of_order (part, gen, seed, parts, base_
   assert.equal((await put(t, ch(13, 0, 1, true, ISO(-40_000), []))).doneGen, 13);
   // the batch's own guard: the state moved between the read and the write (a race): refused, answered from the state it
   // lost to (here another sender's gen 99 completed: stale_gen), no row staged
-  const { prLedgerPut: raw } = await import("../lib/acceptshadow.ts");
-  let calls = 0;   // (the second batch is the put's: the first creates the tables for this db object)
-  const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 2) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99"); return t.dbx.batch(s); } };
+  const { prLedgerPut: raw, ensurePrLedgerSchema } = await import("../lib/acceptshadow.ts");
+  let calls = -100;   // (the schema's batches, once per db object, run first here and not counted: the put's is the first)
+  const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99"); return t.dbx.batch(s); } };
+  await ensurePrLedgerSchema(racy); calls = 0;
   const n0 = paths(t).length;
   assert.deepEqual(await raw(racy, parsePrLedgerPut(che(14, 0, 1, false, ISO(-30_000), [a(7)], 13), NOW), NOW), { error: "stale_gen" });
   assert.deepEqual([paths(t).length, staged(t)], [n0, 0]);
   // (P1-1 of the r8 review, in the write: a delta's part 0 checked against the head the write sees, gen == done_gen; a
   // seed's part 0 opened another generation between the read and the write: gen_in_flight, nothing written)
-  calls = 0;
+  calls = -100;
   const racy2 = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 150, next_part = 1, gen_parts = 2, gen_seed = 1"); return t.dbx.batch(s); } };
+  await ensurePrLedgerSchema(racy2); calls = 0;
   const s0 = { ...t.db.prepare("SELECT * FROM pr_ledger_c9_head").get(), gen: 150, next_part: 1, gen_parts: 2, gen_seed: 1 };
   assert.deepEqual(await raw(racy2, parsePrLedgerPut(che(160, 0, 1, false, ISO(-30_000), [a(8)], 99), NOW), NOW), { error: "gen_in_flight" });
   assert.deepEqual({ ...t.db.prepare("SELECT * FROM pr_ledger_c9_head").get() }, s0);
@@ -619,8 +630,8 @@ test("contract 9 put: 400 shapes: unknown or missing fields, the probe or invali
     { through_at: "2000-01-01T00:00:00.000Z", final: false, rows: [] }, { probe: true, rows: [] }, { probe: false }, { probe: 1 },
     // through_at: null on a non-final chunk (r7 echoed the site's), required on the final one, at most 5 min ahead
     { ...che(1, 0, 2, true, null), through_at: ISO(0) }, che(1, 0, 1, true, null), che(1, 0, 1, true, ISO(3600_000)), che(1, 0, 1, true, "yesterday"),
-    // base_gen: null on a seed, an integer >= 0 on a delta, present on every chunk
-    { ...ok, base_gen: 3 }, che(2, 0, 1, false, ISO(0), [], null), che(2, 0, 1, false, ISO(0), [], -1), che(2, 0, 1, false, ISO(0), [], 1.5),
+    // base_gen: an integer >= 0 on every chunk, a seed's too (contract 11: contract 10's null on a seed is a 400), present on every chunk
+    { ...ok, base_gen: null }, che(2, 0, 1, false, ISO(0), [], null), che(2, 0, 1, false, ISO(0), [], -1), che(2, 0, 1, false, ISO(0), [], 1.5),
     (({ base_gen, ...x }) => x)(ok),
     // unknown fields: a 400, never ignored (r8 section 7.7)
     { ...ok, extra: 1 }, { ...ok, seeded: true },
@@ -1116,7 +1127,8 @@ test("r3 review P2: the final ledger chunk copies its generation PR_LEDGER_MAX_R
   const u = await setup([], { ledger: false }); const ulog = [];
   await prLedgerPut(mk(u.db, ulog), parsePrLedgerPut(che(9, 0, 3, true, null, rows(0)), NOW), NOW);
   await prLedgerPut(mk(u.db, ulog), parsePrLedgerPut(che(9, 1, 3, true, null, rows(1)), NOW), NOW);
-  await assert.rejects(prLedgerPut(mk(u.db, ulog, 3), parsePrLedgerPut(che(9, 2, 3, true, ISO(-60_000), rows(2)), NOW), NOW));
+  // (contract 11: a new handle runs two schema batches first, the table statements and the rollout's check)
+  await assert.rejects(prLedgerPut(mk(u.db, ulog, 4), parsePrLedgerPut(che(9, 2, 3, true, ISO(-60_000), rows(2)), NOW), NOW));
   assert.deepEqual([st(u).gen, st(u).done_gen, st(u).next_part, st(u).seeded], [9, 0, 3, 0]);
   assert.equal(await prLedgerRead(u.dbx, ["proofs/g0_0000.lean"], ISO(-120_000), NOW), null, "unknown while publishing");
   assert.deepEqual(await prLedgerPut(u.dbx, parsePrLedgerPut(che(10, 0, 1, false, ISO(-60_000), [], 0), NOW), NOW), { error: "seed_required" });

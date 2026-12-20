@@ -593,13 +593,17 @@ export const MAIN_HIST_KEEP = 500;
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
 /**
- * The PR ledger's head and staging tables (contract 10: lib/acceptshadow.ts PR_LEDGER_SCHEMA and PR_LEDGER_EPOCH_ALTER,
- * the same statements; this module imports no values, tests/mainindex.test.mjs checks that they agree), created here
- * before a full load or an invalidation of the index of main resets the ledger (ledgerMainReset).
+ * The PR ledger's head and staging tables (contract 11: lib/acceptshadow.ts PR_LEDGER_SCHEMA, PR_LEDGER_EPOCH_ALTER and
+ * PR_LEDGER_FROM_ALTER, the same statements; this module imports no values, tests/acceptledger9.test.mjs and
+ * tests/acceptledger11.test.mjs check that they agree), created here before a full load or an invalidation of the index
+ * of main resets the ledger (ledgerMainReset). A head created before contract 11 gets its from_at column (and the
+ * rollout's invalidation) from lib/acceptshadow.ts ensurePrLedgerSchema, before any put or read; ledgerMainReset names
+ * no from_at, so it runs on either shape, and keeps from_at as an invalidate does (unknown until the next seed sets it).
  */
 export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
-     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0)`;
+     through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0,
+     from_at TEXT)`;
 export const PR_LEDGER_STAGE_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`;
 const PR_LEDGER_EPOCH_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";

@@ -65,6 +65,29 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
 - Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
 
+## PR ledger bridge: contract 11 (pr-ingest r12, receiver first)
+
+Contract 11 (`docs/pr-ledger-put.md` section 10 on Julian's `pr-ingest-r12`, `ccc130d`) changes the receiver in four
+places (lib/acceptshadow.ts; tests/acceptledger11.test.mjs runs section 11's 34 vectors and each change):
+- every answer says `contract: 11` (`PR_LEDGER_CONTRACT`). An r10/r11 sender checks for 10 in every answer, its probe's
+  first, so it stops there; its chunks are refused besides (400: no `from_at`, and a seed's `base_gen` null);
+- `from_at` is a required key on every chunk: an ISO time on a seed's final chunk (the coverage start), null on every
+  other chunk;
+- a seed's `base_gen` is the `doneGen` it replaces: part 0 on another base is 409 `base_gen` (after `stale_epoch` and
+  `stale_gen`), also inside the write (the head's conditional upsert, and the empty head's INSERT only on base 0);
+- the head keeps the last complete seed's `from_at` (column `from_at`, migration `0017_pr_ledger_c11_from.sql`); the
+  accept reads `pr_ledger_unknown` while it is unset or for a receipt received before it. A head seeded without it
+  (contract 10) is never read, answered `seeded: false`, and takes no delta.
+
+Rollout, in this order: (1) deploy the Worker. Its first use of the ledger adds the column and, in the same batch,
+invalidates every contract-10 coverage (epoch + 1, `seeded = 0`, no generation open, the staged rows dropped, reason
+`contract-11`), acknowledged by the next probe; a head an older Worker seeds meanwhile (no `from_at`) is invalidated the
+same way on the next first use. (2) Optionally, apply 0017 once (it fails harmlessly with "duplicate column name" when
+the Worker already added the column). (3) Then switch on the r12+ sender: its first seed (`base_gen` = the probe's
+`doneGen`, the new epoch, `from_at`) makes the ledger readable again. Policy (20 Dec 2026): a closed PR holds nothing and
+a reopened or released PR is filed anew at its reopen time; both are the sender's rows (a closed PR's paths sent with
+`filing_at` null, the reopen's filing later than any receipt before it), so the receiver needs nothing for it.
+
 ## PR ledger bridge (`pr_ledger_put`): Julian's contract 9 (pr-ingest r9)
 
 The Worker cannot reach the writer Postgres. The PR ingester (`tools/pr_ledger.py` on Julian's `pr-ingest-r9`,

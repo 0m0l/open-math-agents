@@ -64,7 +64,16 @@ async function site() {
 const HAS_EPOCH = AS.PR_LEDGER_SCHEMA[0].includes("epoch");
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 /** One request: {status, answer | error}. */
+// (contract 11, r12: a chunk without from_at is sent as an r12 sender would send it: from_at on a seed's final chunk
+// (C11_FROM, before every receipt read here), null on every other; a seed's base_gen (null under contract 9) the
+// site's doneGen. tests/acceptledger11.test.mjs runs contract 11's own vectors.)
+const C11_FROM = "2000-01-01T00:00:00.000Z";
 async function post(t, body, now = NOW) {
+  if ("gen" in body && !("from_at" in body)) body = { ...body, from_at: body.seed && body.final ? C11_FROM : null };
+  if ("gen" in body && body.seed && body.base_gen === null) {
+    const a = await AS.prLedgerPut(t.dbx, AS.parsePrLedgerPut({ probe: true }, now), now);
+    body = { ...body, base_gen: a.doneGen };
+  }
   if ("gen" in body && !("epoch" in body)) {
     const a = await AS.prLedgerPut(t.dbx, AS.parsePrLedgerPut({ probe: true }, now), now);
     if ("epoch" in a) body = { ...body, epoch: a.epoch };
@@ -217,11 +226,12 @@ test("r3 review 08:09Z: the invalidation epoch: a seed prepared before an invali
   assert.equal((await post(t, { ...chunk(3, 0, 1, true, T("11:44"), free), epoch: 1 })).status, 200);
   assert.equal(await read(t), "free");
   // the race: an invalidate between the sender's read and the write is caught by the write's own guard
-  // (the first batch is the schema's, for this new db object; the second is the put's)
+  // (the first two batches are the schema's, for this new db object (contract 11: the tables, then the rollout's
+  // check); the third is the put's)
   let n = 0;
-  const raw = t.dbx, racy = { prepare: raw.prepare.bind(raw), batch: async (s) => { if (++n === 2) t.db.exec("UPDATE pr_ledger_c9_head SET epoch = epoch + 1, seeded = 0"); return raw.batch(s); } };
-  assert.deepEqual(await AS.prLedgerPut(racy, AS.parsePrLedgerPut({ ...chunk(4, 0, 1, true, T("11:44"), [R]), epoch: 1 }, NOW), NOW), { error: "stale_epoch" });
-  assert.equal(n, 2, "refused by the write, not the read before it");
+  const raw = t.dbx, racy = { prepare: raw.prepare.bind(raw), batch: async (s) => { if (++n === 3) t.db.exec("UPDATE pr_ledger_c9_head SET epoch = epoch + 1, seeded = 0"); return raw.batch(s); } };
+  assert.deepEqual(await AS.prLedgerPut(racy, AS.parsePrLedgerPut({ ...chunk(4, 0, 1, true, T("11:44"), [R]), base_gen: 3, from_at: C11_FROM, epoch: 1 }, NOW), NOW), { error: "stale_epoch" });
+  assert.equal(n, 3, "refused by the write, not the read before it");
   assert.equal(t.db.prepare("SELECT gen FROM pr_ledger_c9_head").get().gen, 3, "nothing written");
 });
 
@@ -337,7 +347,7 @@ test("c11 P1-2: every full load resets the ledger in its own transaction; a refu
 });
 
 test("c11 P2: isoOk is strict: only ISO 8601 UTC with milliseconds that round-trips (a rolled-over date or time is refused)", () => {
-  const ok = (filing_at, through_at = T("11:40")) => AS.parsePrLedgerPut({ ...chunk(1, 0, 1, true, through_at, [{ ...R, filing_at }]), epoch: 0 }, NOW);
+  const ok = (filing_at, through_at = T("11:40")) => AS.parsePrLedgerPut({ ...chunk(1, 0, 1, true, through_at, [{ ...R, filing_at }]), base_gen: 0, from_at: C11_FROM, epoch: 0 }, NOW);
   assert.ok(ok(T("10:00")), "canonical");
   assert.ok(ok("2024-02-29T10:00:00.000Z"), "a real leap day");
   for (const bad of ["2026-02-30T10:00:00.000Z", "2026-02-29T10:00:00.000Z", "2026-11-31T10:00:00.000Z", "2026-12-18T24:00:00.000Z",
@@ -371,9 +381,10 @@ test("c11 P2: a seed's replace deletes the other generations' rows PR_LEDGER_MAX
     return r;
   } };
   const put = async (body) => { const p = AS.parsePrLedgerPut(body, NOW); return AS.prLedgerPut(dbx, p, NOW); };
-  assert.equal((await put({ ...chunk(2, 0, 2, true, null, []), epoch: 0 })).applied, 0);
+  // (contract 11: a seed on doneGen 1, from_at on its final chunk)
+  assert.equal((await put({ ...chunk(2, 0, 2, true, null, []), base_gen: 1, from_at: null, epoch: 0 })).applied, 0);
   cut = true; n = 0; drops.length = 0;
-  await assert.rejects(put({ ...chunk(2, 1, 2, true, T("11:44"), [R]), epoch: 0 }), /cut short/);
+  await assert.rejects(put({ ...chunk(2, 1, 2, true, T("11:44"), [R]), base_gen: 1, from_at: C11_FROM, epoch: 0 }), /cut short/);
   assert.ok(drops.every((d) => d <= M), `each batch deletes at most ${M}: ${drops}`);
   assert.equal(old(), N - 2 * M, "two pieces deleted, the rest left");
   const mid = (await post(t, { probe: true })).answer;
@@ -381,7 +392,7 @@ test("c11 P2: a seed's replace deletes the other generations' rows PR_LEDGER_MAX
   assert.equal(await read(t), "UNKNOWN", "nothing read while the seed is publishing");
   // the same final chunk again: resumes, deletes the rest, completes
   cut = false; drops.length = 0;
-  const done = await put({ ...chunk(2, 1, 2, true, T("11:44"), [R]), epoch: 0 });
+  const done = await put({ ...chunk(2, 1, 2, true, T("11:44"), [R]), base_gen: 1, from_at: C11_FROM, epoch: 0 });
   assert.deepEqual([done.gen, done.doneGen, done.seeded], [2, 2, true]);
   assert.ok(drops.every((d) => d <= M), `each batch deletes at most ${M}: ${drops}`);
   assert.equal(old(), 0, "every row of gen 1 gone");
