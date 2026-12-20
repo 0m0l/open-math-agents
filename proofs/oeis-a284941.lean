@@ -94,7 +94,7 @@ theorem infinite_ones : (ofPred (fun i => 1 ≤ i ∧ A284939 i = 1)).Infinite :
   omega
 
 /-- E(u) = sqrt 2 * (number of 1s in u) - (length of u). -/
-noncomputable def E (u : List ℕ) : ℝ := sqrt 2 * (u.count 1 : ℝ) - u.length
+noncomputable def E (u : List ℕ) : ℝ := Real.sqrt 2 * (u.count 1 : ℝ) - u.length
 
 theorem E_append (u v : List ℕ) : E (u ++ v) = E u + E v := by
   unfold E
@@ -102,27 +102,27 @@ theorem E_append (u v : List ℕ) : E (u ++ v) = E u + E v := by
   push_cast
   ring
 
-theorem sq2 : sqrt 2 * sqrt 2 = 2 := mul_self_sqrt (by norm_num)
+theorem sq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := mul_self_sqrt (by norm_num)
 
-theorem s_lo : (4 : ℝ) / 3 < sqrt 2 := by
+theorem s_lo : (4 : ℝ) / 3 < Real.sqrt 2 := by
   rw [lt_sqrt (by norm_num)]
   norm_num
 
-theorem s_hi : sqrt 2 < 2 := by
+theorem s_hi : Real.sqrt 2 < 2 := by
   rw [sqrt_lt' (by norm_num)]
   norm_num
 
 theorem E_nil : E [] = 0 := by simp [E]
 theorem E_0 : E [0] = -1 := by simp [E]
-theorem E_1 : E [1] = sqrt 2 - 1 := by simp [E]
-theorem E_11 : E [1, 1] = 2 * sqrt 2 - 2 := by simp [E]; ring
-theorem E_110 : E [1, 1, 0] = 2 * sqrt 2 - 3 := by simp [E]; ring
-theorem E_01 : E [0, 1] = sqrt 2 - 2 := by simp [E]
-theorem E_1101 : E [1, 1, 0, 1] = 3 * sqrt 2 - 4 := by simp [E]; ring
+theorem E_1 : E [1] = Real.sqrt 2 - 1 := by simp [E]
+theorem E_11 : E [1, 1] = 2 * Real.sqrt 2 - 2 := by simp [E]; ring
+theorem E_110 : E [1, 1, 0] = 2 * Real.sqrt 2 - 3 := by simp [E]; ring
+theorem E_01 : E [0, 1] = Real.sqrt 2 - 2 := by simp [E]
+theorem E_1101 : E [1, 1, 0, 1] = 3 * Real.sqrt 2 - 4 := by simp [E]; ring
 
 /-- The morphism multiplies E by the second eigenvalue 2 - sqrt 2. -/
 theorem E_flatMap (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
-    E (u.flatMap sigma) = (2 - sqrt 2) * E u := by
+    E (u.flatMap sigma) = (2 - Real.sqrt 2) * E u := by
   induction u with
   | nil => simp [E]
   | cons x u ih =>
@@ -137,9 +137,9 @@ theorem E_flatMap (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
       linear_combination sq2
 
 /-- The bound on E of the letters before a position, by the letter at that position. -/
-def Bd (e : ℝ) (x : ℕ) : Prop := if x = 0 then 0 ≤ e ∧ e ≤ sqrt 2 else -1 ≤ e ∧ e ≤ 1
+def Bd (e : ℝ) (x : ℕ) : Prop := if x = 0 then 0 ≤ e ∧ e ≤ Real.sqrt 2 else -1 ≤ e ∧ e ≤ 1
 
-theorem Bd_zero (e : ℝ) : Bd e 0 ↔ 0 ≤ e ∧ e ≤ sqrt 2 := by simp [Bd]
+theorem Bd_zero (e : ℝ) : Bd e 0 ↔ 0 ≤ e ∧ e ≤ Real.sqrt 2 := by simp [Bd]
 theorem Bd_one (e : ℝ) : Bd e 1 ↔ -1 ≤ e ∧ e ≤ 1 := by simp [Bd]
 
 theorem letters_flatMap (u : List ℕ) : ∀ y ∈ u.flatMap sigma, y ≤ 1 := by
@@ -167,7 +167,7 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
     have hu' : ∀ y ∈ u, y ≤ 1 := fun y hy => hu y (by simp [hy])
     have hb0 := hb 0 (by simp)
     rw [take_zero, append_nil, getD_cons_zero] at hb0
-    have hE : ∀ v, E (pre.flatMap sigma ++ v) = (2 - sqrt 2) * E pre + E v := by
+    have hE : ∀ v, E (pre.flatMap sigma ++ v) = (2 - Real.sqrt 2) * E pre + E v := by
       intro v
       rw [E_append, E_flatMap pre hpre]
     have hlo := s_lo
@@ -261,7 +261,7 @@ theorem bound_iter (k : ℕ) :
     exact this
 
 theorem conjecture : ∀ n : ℕ, 1 ≤ n →
-    -1 < (n : ℝ) * sqrt 2 - a n ∧ (n : ℝ) * sqrt 2 - a n < 2 := by
+    -1 < (n : ℝ) * Real.sqrt 2 - a n ∧ (n : ℝ) * Real.sqrt 2 - a n < 2 := by
   intro n hn
   have hinf := infinite_ones
   have hp : 1 ≤ a n ∧ A284939 (a n) = 1 := nth_mem_of_infinite hinf (n - 1)
