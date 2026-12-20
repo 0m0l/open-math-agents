@@ -1324,9 +1324,14 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   local GREEN_PR="" STEP_NOTE=""
   # A restored review can outlive its artifact. Only a confirmed comment from
   # this run and attempt permits retrying the close at the recorded PR and head.
-  if [[ -s $close_retry ]]; then
-    IFS=$'\t' read -r close_pr close_head close_count why < "$close_retry" || return 1
-    [[ $close_pr =~ ^[1-9][0-9]{0,8}$ && $close_head == "$SHA" && $close_count =~ ^[12]$ && -n $why ]] || return 1
+  if [[ -e $close_retry ]]; then
+    local record
+    record=$(python3 -I "$B/tools/merger_turn.py" read-close "$close_retry") || return 1
+    IFS=$'\t' read -r close_pr close_head close_count why <<< "$record"
+    if [[ $record == invalid || $close_head != "$SHA" ]]; then
+      echo "$(date -u +%H:%M:%S) row $ID.$ATT: invalid close retry, retired without posting or closing" >> "$ROOT/vlog.txt"
+      return 0
+    fi
   elif [ "$CONC" = success ] && [[ "$TITLE" =~ ^check-proof\ \#([0-9]+)$ ]]; then
     GREEN_PR="${BASH_REMATCH[1]}"
     local method="" positive=0 step_start=""

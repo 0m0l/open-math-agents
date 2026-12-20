@@ -455,7 +455,8 @@ fi
 # Retry only the failed close after the live PR, title and head checks above.
 if [[ $CLOSE_ONLY == 1 ]]; then
   cp close-retry reason.txt
-  if close_if_rejected_wanted; then close_rejected_pr; fi
+  close_if_rejected_wanted || exit 0
+  close_rejected_pr || exit 1
   exit 0
 fi
 # The changed files and the checked file come from git, which does not use the API budget. The head comes first:

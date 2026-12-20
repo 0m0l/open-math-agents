@@ -201,16 +201,25 @@ def restore_writer_turns(source, directory):
 CREDIT_INTENT = re.compile(
     rb"[1-9][0-9]{0,8}\t[0-9a-f]{40}\t(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+[.]lean\t[0-9a-f]{40}\n"
 )
-CLOSE_RETRY = re.compile(rb"[1-9][0-9]{0,8}\t[0-9a-f]{40}\t[12]\t[^\t\r\n]{1,300}\n")
+CLOSE_RETRY = re.compile(rb"[1-9][0-9]{0,8}\t[0-9a-f]{40}\t[12]\t[^\x00\t\r\n]{1,300}\n")
+
+
+def review_record(pattern, evidence):
+    if pattern.fullmatch(evidence):
+        return evidence
+    if pattern is CLOSE_RETRY:
+        # Keep a non-actionable marker through checkpoint/restore. Dropping it would replay the comment.
+        return b"invalid\n"
+    raise ValueError("invalid saved review record")
 
 
 def restore_review_records(source, directory, pattern):
     directory.mkdir(parents=True, exist_ok=True)
     for line in source.read_bytes().splitlines(keepends=True):
         key, _, evidence = line.partition(b"\t")
-        if not re.fullmatch(rb"[A-Za-z0-9][A-Za-z0-9_.-]*", key) or not pattern.fullmatch(evidence):
+        if not re.fullmatch(rb"[A-Za-z0-9][A-Za-z0-9_.-]*", key):
             raise ValueError("invalid saved review record")
-        (directory / key.decode("ascii")).write_bytes(evidence)
+        (directory / key.decode("ascii")).write_bytes(review_record(pattern, evidence))
 
 
 def checkpoint(directory, destination):
@@ -235,9 +244,7 @@ def checkpoint(directory, destination):
                 key = record.name.encode()
                 if key not in waiting_keys:
                     continue
-                evidence = record.read_bytes()
-                if not pattern.fullmatch(evidence):
-                    raise ValueError(f"invalid review record in {folder}")
+                evidence = review_record(pattern, record.read_bytes())
                 output.write(key + b'\t' + evidence)
     turns = directory.parent / 'writer-turns'
     if turns.is_dir():
@@ -386,6 +393,8 @@ if __name__ == "__main__":
         restore_writer_turns(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == 'restore-credit':
         restore_review_records(Path(sys.argv[2]), Path(sys.argv[3]), CREDIT_INTENT)
+    elif sys.argv[1] == 'read-close':
+        sys.stdout.buffer.write(review_record(CLOSE_RETRY, Path(sys.argv[2]).read_bytes()))
     elif sys.argv[1] == 'restore-close':
         restore_review_records(Path(sys.argv[2]), Path(sys.argv[3]), CLOSE_RETRY)
     elif sys.argv[1] == 'writer':

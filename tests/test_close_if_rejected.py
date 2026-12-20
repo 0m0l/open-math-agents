@@ -99,7 +99,7 @@ class CloseIfRejectedTest(unittest.TestCase):
         row_id = "b7-" + env["HEAD_SHA"][:12]
         (self.slot / "artifact").rename(self.root / "batch" / row_id)
         self.row = self.root / "review-rows" / (row_id + ".3")
-        for name in ("gh_get.sh", "verdict_one.sh"):
+        for name in ("gh_get.sh", "verdict_one.sh", "merger_turn.py"):
             shutil.copy(REPO / "tools" / name, self.root / "base_1/tools")
         (self.root / "done").mkdir()
         script = r"""
@@ -154,6 +154,35 @@ ordered_verdict "$id" "$HEAD_SHA" 3 "$RUN_URL" 0 1 failure "batch #7" batch
         self.assertFalse(self.row.exists())
         self.assertFalse((self.row.parent / ".close" / self.row.name).exists())
         self.assertFalse((self.slot / "rerun.flag").exists())
+
+    def test_three_failed_closes_share_one_comment(self):
+        run = self.merger()
+        first = run("close")
+        self.assertIn("state=closed", first)
+        self.assertEqual(first.count("/comments"), 1)
+        retry = self.row.parent / ".close" / self.row.name
+        second = run("close")
+        self.assertNotIn("/comments", second)
+        self.assertEqual(second.count("state=closed"), 1)
+        self.assertEqual(retry.read_text().split("\t")[2], "2")
+        third = run("close")
+        self.assertNotIn("/comments", third)
+        self.assertEqual(third.count("state=closed"), 1)
+        self.assertIn("close failed, retry limit reached", (self.root / "vlog.txt").read_text())
+        self.assertFalse(self.row.exists() or retry.exists())
+
+    def test_bad_close_retry_retires_without_replaying_verdict(self):
+        run = self.merger()
+        self.assertIn("state=closed", run("close"))
+        retry = self.row.parent / ".close" / self.row.name
+        good = retry.read_bytes()
+        for bad in (b"bad\n", b"", good[:-1], good + good, good.replace(b"\t1\t", b"\t3\t"),
+                    good.replace(good.split(b"\t")[1], b"0" * 40), good[:-1] + b"\textra\n"):
+            with self.subTest(bad=bad):
+                retry.write_bytes(bad)
+                self.assertEqual(run(), "")
+                self.assertFalse(self.row.exists() or retry.exists())
+                self.assertIn("invalid close retry", (self.root / "vlog.txt").read_text())
 
     def test_close_retry_requires_current_opt_in(self):
         run = self.merger()
