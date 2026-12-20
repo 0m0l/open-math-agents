@@ -1,63 +1,40 @@
 import OMAReductions.R_oeis_a260577_R1
 
-namespace A260577H1
+/-! Bounded range `6 ≤ x ≤ 25` of A260577: the first twenty-five terms are identified through
+`Nat.nth_count` (each listed value is a term and has the right number of smaller terms), and the
+majority count of multiples of `3` is then a kernel-checked table. -/
+
+namespace OMA.P_oeis_a260577_R1_H1
 
 open OMA.S_oeis_a260577
 
-local instance : DecidablePred P := fun n => by
-  unfold P
-  infer_instance
+instance decP : DecidablePred P := fun n => by unfold P; infer_instance
 
-private def terms : List ℕ :=
-  [4, 15, 16, 20, 21, 24, 27, 28, 30, 32, 33, 36, 39,
-   42, 45, 48, 52, 54, 55, 56, 57, 63, 64, 66, 68]
+/-- The first twenty-five terms of A260577. -/
+def tl : List ℕ := [4, 15, 16, 20, 21, 24, 27, 28, 30, 32, 33, 36, 39, 42, 45, 48, 52, 54, 55, 56,
+  57, 63, 64, 66, 68]
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem p_iff_mem_terms (n : ℕ) (hn : n ≤ 68) :
-    P n ↔ n ∈ terms := by
-  interval_cases n <;> decide
+theorem tl_spec : ∀ i ∈ Finset.range 25, P (tl.getD i 0) ∧ Nat.count P (tl.getD i 0) = i := by
+  decide +kernel
 
-private theorem filter_p_eq (n : ℕ) (hn : n ≤ 68) :
-    ((Finset.range n).filter P) =
-      ((Finset.range n).filter fun k => k ∈ terms) := by
-  apply Finset.ext
-  intro k
-  simp only [Finset.mem_filter, Finset.mem_range]
-  exact and_congr_right fun hk =>
-    p_iff_mem_terms k (le_trans (Nat.le_of_lt hk) hn)
+theorem nth_eq {i : ℕ} (hi : i < 25) : Nat.nth P i = tl.getD i 0 := by
+  obtain ⟨hp, hc⟩ := tl_spec i (Finset.mem_range.2 hi)
+  have := Nat.nth_count hp
+  rwa [hc] at this
 
-private theorem nth_from_table (i n : ℕ) (hn : n ≤ 68) (hm : n ∈ terms)
-    (hc : ((Finset.range n).filter fun k => k ∈ terms).card = i) :
-    Nat.nth P i = n := by
-  have hp : P n := (p_iff_mem_terms n hn).2 hm
-  have hcount : Nat.count P n = i := by
-    simpa only [Nat.count_eq_card_filter_range, filter_p_eq n hn] using hc
-  simpa only [hcount] using (Nat.nth_count hp)
+theorem table : ∀ x ∈ Finset.Icc 6 25,
+    x ≤ 2 * ((Finset.range x).filter fun i => 3 ∣ tl.getD i 0).card := by
+  decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem nth_eq_terms (i : ℕ) (hi : i < 25) :
-    Nat.nth P i = terms[i]! := by
-  interval_cases i <;> apply nth_from_table <;> decide
+end OMA.P_oeis_a260577_R1_H1
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem bound (x : ℕ) (hlo : 6 ≤ x) (hhi : x ≤ 25) :
-    x ≤ 2 * ((Finset.range x).filter fun i => 3 ∣ Nat.nth P i).card := by
-  have hf :
-      ((Finset.range x).filter fun i => 3 ∣ Nat.nth P i) =
-        ((Finset.range x).filter fun i => 3 ∣ terms[i]!) := by
-    apply Finset.ext
-    intro i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    apply and_congr_right
-    intro hi
-    rw [nth_eq_terms i (lt_of_lt_of_le hi hhi)]
+open OMA.S_oeis_a260577 OMA.P_oeis_a260577_R1_H1 in
+theorem OMA.solution : OMA.R_oeis_a260577_R1.H1 := by
+  intro x hx hx'
+  have hf : ((Finset.range x).filter fun i => 3 ∣ Nat.nth P i) =
+      ((Finset.range x).filter fun i => 3 ∣ tl.getD i 0) := by
+    apply Finset.filter_congr
+    intro i hi
+    rw [nth_eq (by simp at hi; omega)]
   rw [hf]
-  interval_cases x <;> decide
-
-end A260577H1
-
-theorem OMA.solution : OMA.R_oeis_a260577_R1.H1 :=
-  A260577H1.bound
+  exact table x (Finset.mem_Icc.2 ⟨hx, hx'⟩)

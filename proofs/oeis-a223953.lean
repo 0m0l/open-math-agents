@@ -1311,160 +1311,121 @@ def LC : List (ℕ × ℕ) := [(1, 7), (21, 5), (35, 3), (7, 1)]
 def RC : List (ℕ × ℕ) := [(7, 6), (35, 4), (21, 2), (1, 0)]
 
 set_option maxRecDepth 100000 in
-theorem h1_0 : (List.range' 0 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+section
 
-set_option maxRecDepth 100000 in
-theorem h1_1 : (List.range' 16 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+def ck (a k : ℕ) (f : ℕ → Bool) : Bool := (List.range' a k).all f
 
-set_option maxRecDepth 100000 in
-theorem h1_2 : (List.range' 32 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+def G1 : ℕ → Bool := c1 6 2 COc true [1,2] RL SI 474
 
-set_option maxRecDepth 100000 in
-theorem h1_3 : (List.range' 48 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+def G2 : ℕ → Bool := c2 SI BL BS 62
 
-set_option maxRecDepth 100000 in
-theorem h1_4 : (List.range' 64 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_0 : ck 0 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_5 : (List.range' 80 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_1 : ck 16 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_6 : (List.range' 96 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_2 : ck 32 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_7 : (List.range' 112 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_3 : ck 48 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_8 : (List.range' 128 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_4 : ck 64 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_9 : (List.range' 144 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_5 : ck 80 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_10 : (List.range' 160 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_6 : ck 96 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_11 : (List.range' 176 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_7 : ck 112 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_12 : (List.range' 192 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_8 : ck 128 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_13 : (List.range' 208 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_9 : ck 144 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_14 : (List.range' 224 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_10 : ck 160 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_15 : (List.range' 240 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_11 : ck 176 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_16 : (List.range' 256 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_12 : ck 192 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_17 : (List.range' 272 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_13 : ck 208 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_18 : (List.range' 288 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_14 : ck 224 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_19 : (List.range' 304 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_15 : ck 240 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_20 : (List.range' 320 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_16 : ck 256 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_21 : (List.range' 336 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_17 : ck 272 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_22 : (List.range' 352 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_18 : ck 288 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_23 : (List.range' 368 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_19 : ck 304 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_24 : (List.range' 384 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_20 : ck 320 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_25 : (List.range' 400 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_21 : ck 336 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_26 : (List.range' 416 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_22 : ck 352 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_27 : (List.range' 432 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_23 : ck 368 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_28 : (List.range' 448 16).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_24 : ck 384 16 G1 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h1_29 : (List.range' 464 10).all (c1 6 2 COc true [1,2] RL SI 474) = true := by decide +kernel
+theorem h1_25 : ck 400 16 G1 = true := by decide +kernel
+
+theorem h1_26 : ck 416 16 G1 = true := by decide +kernel
+
+theorem h1_27 : ck 432 16 G1 = true := by decide +kernel
+
+theorem h1_28 : ck 448 16 G1 = true := by decide +kernel
+
+theorem h1_29 : ck 464 10 G1 = true := by decide +kernel
 
 theorem h1 : chk1 6 2 COc true [1,2] RL SI 474 = true :=
-  chk1_of 6 2 COc true [1,2] RL SI 474 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 464 10 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 448 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 432 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 416 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 400 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 384 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 368 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 352 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 336 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 320 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 304 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 288 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 272 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 256 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 240 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 224 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 208 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 192 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 176 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 160 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 144 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 128 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 112 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 96 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 80 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 64 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 48 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 32 16 (all_split (c1 6 2 COc true [1,2] RL SI 474) 0 16 16 h1_0 h1_1) h1_2) h1_3) h1_4) h1_5) h1_6) h1_7) h1_8) h1_9) h1_10) h1_11) h1_12) h1_13) h1_14) h1_15) h1_16) h1_17) h1_18) h1_19) h1_20) h1_21) h1_22) h1_23) h1_24) h1_25) h1_26) h1_27) h1_28) h1_29)
+  chk1_of 6 2 COc true [1,2] RL SI 474 (all_split G1 0 464 10 (all_split G1 0 448 16 (all_split G1 0 432 16 (all_split G1 0 416 16 (all_split G1 0 400 16 (all_split G1 0 384 16 (all_split G1 0 368 16 (all_split G1 0 352 16 (all_split G1 0 336 16 (all_split G1 0 320 16 (all_split G1 0 304 16 (all_split G1 0 288 16 (all_split G1 0 272 16 (all_split G1 0 256 16 (all_split G1 0 240 16 (all_split G1 0 224 16 (all_split G1 0 208 16 (all_split G1 0 192 16 (all_split G1 0 176 16 (all_split G1 0 160 16 (all_split G1 0 144 16 (all_split G1 0 128 16 (all_split G1 0 112 16 (all_split G1 0 96 16 (all_split G1 0 80 16 (all_split G1 0 64 16 (all_split G1 0 48 16 (all_split G1 0 32 16 (all_split G1 0 16 16 h1_0 h1_1) h1_2) h1_3) h1_4) h1_5) h1_6) h1_7) h1_8) h1_9) h1_10) h1_11) h1_12) h1_13) h1_14) h1_15) h1_16) h1_17) h1_18) h1_19) h1_20) h1_21) h1_22) h1_23) h1_24) h1_25) h1_26) h1_27) h1_28) h1_29)
 
-set_option maxRecDepth 100000 in
-theorem h2_0 : (List.range' 0 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_0 : ck 0 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_1 : (List.range' 32 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_1 : ck 32 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_2 : (List.range' 64 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_2 : ck 64 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_3 : (List.range' 96 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_3 : ck 96 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_4 : (List.range' 128 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_4 : ck 128 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_5 : (List.range' 160 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_5 : ck 160 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_6 : (List.range' 192 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_6 : ck 192 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_7 : (List.range' 224 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_7 : ck 224 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_8 : (List.range' 256 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_8 : ck 256 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_9 : (List.range' 288 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_9 : ck 288 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_10 : (List.range' 320 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_10 : ck 320 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_11 : (List.range' 352 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_11 : ck 352 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_12 : (List.range' 384 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_12 : ck 384 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_13 : (List.range' 416 32).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_13 : ck 416 32 G2 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem h2_14 : (List.range' 448 26).all (c2 SI BL BS 62) = true := by decide +kernel
+theorem h2_14 : ck 448 26 G2 = true := by decide +kernel
 
 theorem h2 : chk2 SI BL BS 474 62 = true :=
-  chk2_of SI BL BS 474 62 (all_split (c2 SI BL BS 62) 0 448 26 (all_split (c2 SI BL BS 62) 0 416 32 (all_split (c2 SI BL BS 62) 0 384 32 (all_split (c2 SI BL BS 62) 0 352 32 (all_split (c2 SI BL BS 62) 0 320 32 (all_split (c2 SI BL BS 62) 0 288 32 (all_split (c2 SI BL BS 62) 0 256 32 (all_split (c2 SI BL BS 62) 0 224 32 (all_split (c2 SI BL BS 62) 0 192 32 (all_split (c2 SI BL BS 62) 0 160 32 (all_split (c2 SI BL BS 62) 0 128 32 (all_split (c2 SI BL BS 62) 0 96 32 (all_split (c2 SI BL BS 62) 0 64 32 (all_split (c2 SI BL BS 62) 0 32 32 h2_0 h2_1) h2_2) h2_3) h2_4) h2_5) h2_6) h2_7) h2_8) h2_9) h2_10) h2_11) h2_12) h2_13) h2_14)
+  chk2_of SI BL BS 474 62 (all_split G2 0 448 26 (all_split G2 0 416 32 (all_split G2 0 384 32 (all_split G2 0 352 32 (all_split G2 0 320 32 (all_split G2 0 288 32 (all_split G2 0 256 32 (all_split G2 0 224 32 (all_split G2 0 192 32 (all_split G2 0 160 32 (all_split G2 0 128 32 (all_split G2 0 96 32 (all_split G2 0 64 32 (all_split G2 0 32 32 h2_0 h2_1) h2_2) h2_3) h2_4) h2_5) h2_6) h2_7) h2_8) h2_9) h2_10) h2_11) h2_12) h2_13) h2_14)
 
-set_option maxRecDepth 100000 in
 theorem hV : chkV BS VT 62 12 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hI : chkI VT 62 LC RC 5 = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem h3 : chk3 6 2 COc RL 474 IL = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hJ : ∀ p ∈ LC ++ RC, 5 + p.2 ≤ 12 := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem hAV : ∀ N ≤ 12, (IL.map (fun t => gL (VT.getD N []) (gL BL t))).sum = gL AV (N + 1) := by decide +kernel
+
+end
 
 theorem hid (M : ℕ) : Lin LC (Ac 6 2 COc true [1,2]) (5 + M) = Lin RC (Ac 6 2 COc true [1,2]) (5 + M) :=
   A_ident 6 2 COc true [1,2] RL SI BL BS VT 474 62 12 h1 h2 hV LC RC 5 hI hJ IL h3 M

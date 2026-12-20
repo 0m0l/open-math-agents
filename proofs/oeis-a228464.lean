@@ -79,6 +79,20 @@ lemma XS_lt {N : ℕ} (Y : Fin 7 → ℕ) (h : ∀ i, Y i < N) (j : Fin 9) : XS 
   have := h 0
   fin_cases j <;> simp [XS, min_lt_iff, h]
 
+private lemma mx1 {a b c d : ℕ} :
+    max (min a b) (max (min a (min b c)) (min b (min c d))) ≤ b :=
+  max_le (min_le_right _ _) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _))
+
+private lemma mx2 {a b c d e : ℕ} :
+    max (min a (min b c)) (max (min b (min c d)) (min c (min d e))) ≤ c :=
+  max_le ((min_le_right _ _).trans (min_le_right _ _))
+    (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _))
+
+private lemma mx3 {a b c d : ℕ} :
+    max (min a (min b c)) (max (min b (min c d)) (min c d)) ≤ c :=
+  max_le ((min_le_right _ _).trans (min_le_right _ _))
+    (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _))
+
 /-- y is a maxima array iff it satisfies `good`. -/
 lemma mem_iff {n : ℕ} (y : Fin 7 → Fin (n + 1)) :
     (∃ x : Fin 9 → Fin (n + 1), maxima x = y) ↔ good (fun i => (y i : ℕ)) := by
@@ -90,46 +104,46 @@ lemma mem_iff {n : ℕ} (y : Fin 7 → Fin (n + 1)) :
     funext i
     apply Fin.ext
     fin_cases i
-    · show max ((y 0 : ℕ)) (max (min ((y 0 : ℕ)) ((y 1 : ℕ))) (min ((y 0 : ℕ)) (min ((y 1 : ℕ)) ((y 2 : ℕ))))) = (y 0 : ℕ)
+    · show max (y 0 : ℕ) (max (min (y 0 : ℕ) (y 1 : ℕ)) (min (y 0 : ℕ) (min (y 1 : ℕ) (y 2 : ℕ)))) = (y 0 : ℕ)
       exact le_antisymm (max_le (le_refl _) (max_le (min_le_left _ _) (min_le_left _ _)))
         (le_max_of_le_left (le_refl _))
-    · show max (min ((y 0 : ℕ)) ((y 1 : ℕ))) (max (min ((y 0 : ℕ)) (min ((y 1 : ℕ)) ((y 2 : ℕ)))) (min ((y 1 : ℕ)) (min ((y 2 : ℕ)) ((y 3 : ℕ))))) = (y 1 : ℕ)
+    · show max (min (y 0 : ℕ) (y 1 : ℕ)) (max (min (y 0 : ℕ) (min (y 1 : ℕ) (y 2 : ℕ))) (min (y 1 : ℕ) (min (y 2 : ℕ) (y 3 : ℕ)))) = (y 1 : ℕ)
       rcases hg.1 with h1 | ⟨h1, h2⟩
-      · exact le_antisymm (max_le (min_le_right _ _) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_left (le_min (h1) (le_refl _)))
-      · exact le_antisymm (max_le (min_le_right _ _) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min (h1) (h2)))))
-    · show max (min ((y 0 : ℕ)) (min ((y 1 : ℕ)) ((y 2 : ℕ)))) (max (min ((y 1 : ℕ)) (min ((y 2 : ℕ)) ((y 3 : ℕ)))) (min ((y 2 : ℕ)) (min ((y 3 : ℕ)) ((y 4 : ℕ))))) = (y 2 : ℕ)
+      · exact le_antisymm mx1
+          (le_max_of_le_left (le_min h1 (le_refl _)))
+      · exact le_antisymm mx1
+          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min h1 h2))))
+    · show max (min (y 0 : ℕ) (min (y 1 : ℕ) (y 2 : ℕ))) (max (min (y 1 : ℕ) (min (y 2 : ℕ) (y 3 : ℕ))) (min (y 2 : ℕ) (min (y 3 : ℕ) (y 4 : ℕ)))) = (y 2 : ℕ)
       rcases hg.2.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_left (le_min (h1) (le_min (h2) (le_refl _))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_left (le_min (h1) (le_min (le_refl _) (h2)))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min (h1) (h2)))))
-    · show max (min ((y 1 : ℕ)) (min ((y 2 : ℕ)) ((y 3 : ℕ)))) (max (min ((y 2 : ℕ)) (min ((y 3 : ℕ)) ((y 4 : ℕ)))) (min ((y 3 : ℕ)) (min ((y 4 : ℕ)) ((y 5 : ℕ))))) = (y 3 : ℕ)
+      · exact le_antisymm mx2
+          (le_max_of_le_left (le_min h1 (le_min h2 (le_refl _))))
+      · exact le_antisymm mx2
+          (le_max_of_le_right (le_max_of_le_left (le_min h1 (le_min (le_refl _) h2))))
+      · exact le_antisymm mx2
+          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min h1 h2))))
+    · show max (min (y 1 : ℕ) (min (y 2 : ℕ) (y 3 : ℕ))) (max (min (y 2 : ℕ) (min (y 3 : ℕ) (y 4 : ℕ))) (min (y 3 : ℕ) (min (y 4 : ℕ) (y 5 : ℕ)))) = (y 3 : ℕ)
       rcases hg.2.2.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_left (le_min (h1) (le_min (h2) (le_refl _))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_left (le_min (h1) (le_min (le_refl _) (h2)))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min (h1) (h2)))))
-    · show max (min ((y 2 : ℕ)) (min ((y 3 : ℕ)) ((y 4 : ℕ)))) (max (min ((y 3 : ℕ)) (min ((y 4 : ℕ)) ((y 5 : ℕ)))) (min ((y 4 : ℕ)) (min ((y 5 : ℕ)) ((y 6 : ℕ))))) = (y 4 : ℕ)
+      · exact le_antisymm mx2
+          (le_max_of_le_left (le_min h1 (le_min h2 (le_refl _))))
+      · exact le_antisymm mx2
+          (le_max_of_le_right (le_max_of_le_left (le_min h1 (le_min (le_refl _) h2))))
+      · exact le_antisymm mx2
+          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min h1 h2))))
+    · show max (min (y 2 : ℕ) (min (y 3 : ℕ) (y 4 : ℕ))) (max (min (y 3 : ℕ) (min (y 4 : ℕ) (y 5 : ℕ))) (min (y 4 : ℕ) (min (y 5 : ℕ) (y 6 : ℕ)))) = (y 4 : ℕ)
       rcases hg.2.2.2.1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_left (le_min (h1) (le_min (h2) (le_refl _))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_left (le_min (h1) (le_min (le_refl _) (h2)))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min (h1) (h2)))))
-    · show max (min ((y 3 : ℕ)) (min ((y 4 : ℕ)) ((y 5 : ℕ)))) (max (min ((y 4 : ℕ)) (min ((y 5 : ℕ)) ((y 6 : ℕ)))) (min ((y 5 : ℕ)) ((y 6 : ℕ)))) = (y 5 : ℕ)
+      · exact le_antisymm mx2
+          (le_max_of_le_left (le_min h1 (le_min h2 (le_refl _))))
+      · exact le_antisymm mx2
+          (le_max_of_le_right (le_max_of_le_left (le_min h1 (le_min (le_refl _) h2))))
+      · exact le_antisymm mx2
+          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (le_min h1 h2))))
+    · show max (min (y 3 : ℕ) (min (y 4 : ℕ) (y 5 : ℕ))) (max (min (y 4 : ℕ) (min (y 5 : ℕ) (y 6 : ℕ))) (min (y 5 : ℕ) (y 6 : ℕ))) = (y 5 : ℕ)
       rcases hg.2.2.2.2 with ⟨h1, h2⟩ | h1
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_left (le_min (h1) (le_min (h2) (le_refl _))))
-      · exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le ((min_le_right _ _).trans (min_le_left _ _)) (min_le_left _ _)))
-          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) (h1))))
-    · show max (min ((y 4 : ℕ)) (min ((y 5 : ℕ)) ((y 6 : ℕ)))) (max (min ((y 5 : ℕ)) ((y 6 : ℕ))) ((y 6 : ℕ))) = (y 6 : ℕ)
+      · exact le_antisymm mx3
+          (le_max_of_le_left (le_min h1 (le_min h2 (le_refl _))))
+      · exact le_antisymm mx3
+          (le_max_of_le_right (le_max_of_le_right (le_min (le_refl _) h1)))
+    · show max (min (y 4 : ℕ) (min (y 5 : ℕ) (y 6 : ℕ))) (max (min (y 5 : ℕ) (y 6 : ℕ)) (y 6 : ℕ)) = (y 6 : ℕ)
       exact le_antisymm (max_le ((min_le_right _ _).trans (min_le_right _ _)) (max_le (min_le_right _ _) (le_refl _)))
         (le_max_of_le_right (le_max_of_le_right (le_refl _)))
 
@@ -458,40 +472,10 @@ lemma hW5 (y : Fin 7 → ℕ) :
   rw [show List.ofFn y = [y 0, y 1, y 2, y 3, y 4, y 5, y 6] from rfl]
   simp [good, startE, wins5E, W5, S5, E5, or_assoc, and_assoc]
 
-lemma bv0 : b 0 = 1 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 0]
-  decide +kernel
+private def bt : Fin 7 → ℕ := ![1, 44, 383, 1821, 6254, 17487, 42386]
 
-lemma bv1 : b 1 = 44 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 1]
-  decide +kernel
-
-lemma bv2 : b 2 = 383 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 2]
-  decide +kernel
-
-lemma bv3 : b 3 = 1821 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 3]
-  decide +kernel
-
-lemma bv4 : b 4 = 6254 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 4]
-  decide +kernel
-
-lemma bv5 : b 5 = 17487 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 5]
-  decide +kernel
-
-lemma bv6 : b 6 = 42386 := by
-  unfold b
-  rw [count_eq_dp5 good W5 E5 S5 hW5 6]
-  decide +kernel
+lemma bv (k : Fin 7) : b k = bt k := by
+  fin_cases k <;> unfold b <;> rw [count_eq_dp5 good W5 E5 S5 hW5 _] <;> decide +kernel
 
 lemma pc0 : pc good 0 = 0 := by
   decide +kernel
@@ -510,9 +494,9 @@ lemma lin (p : ℕ → ℕ) (h0 : p 0 = 0) (e0 : 1 = ∑ j ∈ Finset.range (7 +
 
 lemma pcv : pc good 0 = 0 ∧ pc good 1 = 1 ∧ pc good 2 = 42 ∧ pc good 3 = 254 ∧ pc good 4 = 549 ∧ pc
     good 5 = 544 ∧ pc good 6 = 272 ∧ pc good 7 = 64 :=
-  lin (pc good) pc0 (bv0.symm.trans (count_eq hP 0)) (bv1.symm.trans (count_eq hP 1))
-    (bv2.symm.trans (count_eq hP 2)) (bv3.symm.trans (count_eq hP 3)) (bv4.symm.trans (count_eq hP
-    4)) (bv5.symm.trans (count_eq hP 5)) (bv6.symm.trans (count_eq hP 6))
+  lin (pc good) pc0 ((bv 0).symm.trans (count_eq hP 0)) ((bv 1).symm.trans (count_eq hP 1))
+    ((bv 2).symm.trans (count_eq hP 2)) ((bv 3).symm.trans (count_eq hP 3)) ((bv 4).symm.trans (count_eq hP
+    4)) ((bv 5).symm.trans (count_eq hP 5)) ((bv 6).symm.trans (count_eq hP 6))
 
 /-- The closed form a(n) = Sum_j c_j binomial(n+1, j). -/
 lemma a_eq (n : ℕ) : (a n : ℚ) =

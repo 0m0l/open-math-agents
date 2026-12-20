@@ -161,9 +161,14 @@ site_live_state() {
 
 # site_receipt_parse <body file> <path> <created_at of the pull request> [<author>]: prints "none", "later <seq>
 # <receivedAt>" (a receipt the pull request goes before: received at or after it was opened; a tie goes to the pull
-# request) or "earlier <seq> <receivedAt>" (the pull request yields). With <author>: a receipt of that handle is the
-# pull request's own, its "other" counts instead. Exit 3 on anything that does not parse. The answer's format lives here
-# only.
+# request), "earlier <seq> <receivedAt>" (the pull request yields) or "accepted <seq> <receivedAt>" (a receipt credited
+# at the checking server's acceptance, "accepted": true: final on the site, its bytes on their way to main, so a final
+# barrier on its path whatever its author or time, the pull request author's own one too: the pull request is held,
+# never merged beside it; Julian's P1, 19 Dec 13:36Z, as tools/batch_pr.sh's filing order since r3 P1-c). With
+# <author>: a receipt of that handle is the pull request's own, its "other" counts instead (but never past an accepted
+# one). Exit 3 on anything that does not parse. The answer's format lives here only. (The kept answer, below, serves
+# only "none" and "later": an acceptance after it was read is caught at the push by the path's final reservation,
+# tools/path_reserve.sh.)
 site_receipt_parse() {
   python3 -I - "$1" "$2" "$3" "${4:-}" <<'PY'
 import json, re, sys
@@ -193,6 +198,16 @@ try:
         print("none"); sys.exit(0)
     if not isinstance(r, dict):
         raise ValueError("receipt")
+    # a receipt credited at acceptance (the earliest, or the other one) holds the path whoever sent it and whenever
+    for cand in (r, r.get("other")):
+        if isinstance(cand, dict) and cand.get("accepted") is True:
+            seq = cand.get("seq")
+            if isinstance(seq, bool) or not isinstance(seq, int) or seq <= 0:
+                raise ValueError("seq")
+            when(cand.get("receivedAt"))
+            print("accepted", seq, cand["receivedAt"]); sys.exit(0)
+        if cand is not None and not isinstance(cand, dict):
+            raise ValueError("other")
     if author:
         handle = r.get("handle")
         if not isinstance(handle, str) or not handle:

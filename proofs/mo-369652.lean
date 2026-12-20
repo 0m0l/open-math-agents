@@ -24,38 +24,19 @@ private theorem edist_two_iff (u v : ℤ × ℤ) :
     exact ⟨fun h => hout (Or.inl h.symm), fun h => hout (Or.inr h),
       w, huw, hwv.symm⟩
 
-private theorem mem_secondShell (u v : ℤ × ℤ) :
-    v ∈ secondShell u ↔ tilingGraph.edist u v = 2 := by
-  rw [secondShell, Finset.mem_filter]
-  exact ⟨And.right, fun h => ⟨((edist_two_iff u v).mp h).1, h⟩⟩
-
-private theorem secondShell_eq (u : ℤ × ℤ) :
-    secondShell u = (neighbors u).biUnion neighbors \ insert u (neighbors u) := by
-  ext v
-  rw [mem_secondShell, Finset.mem_sdiff, edist_two_iff]
-
-private def originShell : Finset (ℤ × ℤ) :=
-  {(-2, 0), (-1, -1), (-1, 1), (-1, 2), (0, -2),
-    (0, 2), (1, -2), (1, 1), (2, -1), (2, 0)}
-
-private theorem originShell_eq : secondShell (0, 0) = originShell := by
-  rw [secondShell_eq]
-  decide
-
-private theorem origin_counterexample :
-    ((secondShell (0, 0)).card : ℤ) = 10 ∧
-      proposedDistanceTwo 5 1 faceSizes = 12 ∧
-      ((secondShell (0, 0)).card : ℤ) ≠ proposedDistanceTwo 5 1 faceSizes := by
-  have actual : ((secondShell (0, 0)).card : ℤ) = 10 := by
-    rw [originShell_eq]
-    decide
-  have proposed : proposedDistanceTwo 5 1 faceSizes = 12 := by decide
-  refine ⟨actual, proposed, ?_⟩
-  rw [actual, proposed]
+private theorem origin_count : (secondShell (0, 0)).card = 10 := by
+  have h : secondShell (0, 0) =
+      (neighbors (0, 0)).biUnion neighbors \ insert (0, 0) (neighbors (0, 0)) := by
+    ext v
+    rw [secondShell, Finset.mem_filter, edist_two_iff, Finset.mem_sdiff, and_self_left]
+  rw [h]
   decide
 
 end OMA.S_mo_369652
 
+open OMA.S_mo_369652 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369652.main) := by
   intro claim
-  exact OMA.S_mo_369652.origin_counterexample.2.2 (claim (0, 0))
+  have h := claim (0, 0)
+  rw [origin_count] at h
+  exact (by decide : (10 : ℤ) ≠ proposedDistanceTwo 5 1 faceSizes) (by simpa using h)

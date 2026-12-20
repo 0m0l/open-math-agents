@@ -1,0 +1,51 @@
+// GET /api/desk/taken (app/api/desk/taken/route.ts) with its sources stubbed: the site queue's earliest view is read
+// without by= too, where only a receipt credited at acceptance (accepted: final, whoever asks) is answered (r3 review P2:
+// an empty by skipped the read, so such a receipt was never answered).
+// Run: node --experimental-strip-types --no-warnings --test tests/desk-taken-route.test.mjs   (Node 22.15+, module.registerHooks)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+
+const STUBS = {
+  "next/server": `export const NextResponse = { json: (b, init = {}) => new Response(JSON.stringify(b), { status: init.status ?? 200, headers: init.headers }) };`,
+  "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status });`,
+  "@/lib/params": `export const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;`,
+  "@/lib/site": `export const REPO = "o/r";`,
+  "@/lib/pendingprs": `export const getPending = async () => new Map(); export const pendingCapped = () => new Set();`,
+  "@/lib/submitenv": `export const submitStore = () => ({}); export const submitLive = async () => true;`,
+  "@/lib/edgecache": `export const cachedJSON = async (k, t, f) => f();`,
+  "@/lib/submitcore": `export const EARLIEST_TTL = 30; export const earliestCacheKey = async (p, by) => "k:" + by;
+    export const earliestView = async (store, live, paths, by, acc) => { globalThis.__reads = (globalThis.__reads ?? 0) + 1; return { earliest: globalThis.__earliest }; };`,
+  "@/lib/mainindex": `export const freshMainSnapshot = async () => null;`,
+  "@/lib/acceptholds": `export const acceptHolds = async () => ({ credit: true });`,
+  "@/lib/deskonmain": `export const ON_MAIN_MAX_AGE_MS = 1800000;`,
+};
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier in STUBS) return { url: `stub:${specifier}`, shortCircuit: true, format: "module" };
+    if (!specifier.startsWith("@/")) return next(specifier, context);
+    return next(new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href, context);
+  },
+  load(url, context, next) {
+    if (url.startsWith("stub:")) return { format: "module", source: STUBS[url.slice(5)], shortCircuit: true };
+    return next(url, context);
+  },
+});
+const { GET } = await import("../app/api/desk/taken/route.ts");
+
+test("r3 review P2: without by=, a receipt credited at acceptance is answered (the queue is read); an ordinary receipt still needs by=", async () => {
+  const at = new Date(Date.now() - 60_000).toISOString();
+  globalThis.__earliest = {
+    "proofs/zz_acc_1.lean": { seq: 5, handle: "alice", receivedAt: at, accepted: true },
+    "proofs/zz_plain_2.lean": { seq: 6, handle: "bob", receivedAt: at },
+  };
+  const ask = async (by) => (await (await GET(new Request(`https://x/api/desk/taken?ids=zz_acc_1,zz_plain_2${by === null ? "" : `&by=${by}`}`))).json());
+  globalThis.__reads = 0;
+  const a = await ask(null);
+  assert.equal(globalThis.__reads, 1, "the queue is read without by=");
+  assert.ok(a.sources.includes("queue"));
+  assert.deepEqual(Object.keys(a.taken), ["zz_acc_1"], "only the receipt credited at acceptance");
+  assert.equal(a.taken.zz_acc_1.why, "site");
+  const c = await ask("carol");
+  assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_plain_2"], "with by=, both (another author's)");
+});

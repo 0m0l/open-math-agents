@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_55103
-import Mathlib
-open OMA.S_mo_55103
-
 theorem OMA.solution : type_of% @OMA.S_mo_55103.main := by
   intro G _ _ hG H hr
   obtain ⟨r, hr⟩ := hr

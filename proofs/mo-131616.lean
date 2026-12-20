@@ -1,159 +1,91 @@
 import OMAStatements.S_mo_131616
-import Mathlib
 
-namespace OMA.W236
+open Filter Topology OMA.S_mo_131616
 
-lemma exp_ge_sq {t : ℝ} (ht : 0 ≤ t) : 2 * t ^ 2 ≤ Real.exp (2 * t) := by
-  have := Real.quadratic_le_exp_of_nonneg (x := 2 * t) (by linarith)
-  nlinarith
-
-lemma g_lower {a b t : ℝ} (ha : 0 < a) (hb : 0 < b) :
-    -(b ^ 2 / (4 * a)) ≤ a / 2 * Real.exp (2 * t) - b * t := by
-  have hq : 0 ≤ b ^ 2 / (4 * a) := by positivity
-  rcases le_or_gt 0 t with ht | ht
-  · have h1 := exp_ge_sq ht
-    have h2 : a * t ^ 2 ≤ a / 2 * Real.exp (2 * t) := by nlinarith
-    have h3 : b ^ 2 / (4 * a) = (b / (2 * a)) ^ 2 * a := by field_simp; ring
-    have h4 : 0 ≤ a * (t - b / (2 * a)) ^ 2 := by positivity
-    have h5 : a * (t - b / (2 * a)) ^ 2 = a * t ^ 2 - b * t + b ^ 2 / (4 * a) := by
-      field_simp; ring
-    linarith
-  · have : 0 < Real.exp (2 * t) := Real.exp_pos _
-    have : 0 ≤ a / 2 * Real.exp (2 * t) := by positivity
-    nlinarith
-
-lemma g_large {a b t T : ℝ} (ha : 0 < a) (hb : 0 < b) (hT : 0 ≤ T)
-    (ht : T / b + T / a + b / a + 1 ≤ |t|) : T ≤ a / 2 * Real.exp (2 * t) - b * t := by
-  have e1 : 0 ≤ T / b := by positivity
-  have e2 : 0 ≤ T / a := by positivity
-  have e3 : 0 ≤ b / a := by positivity
-  rcases le_or_gt 0 t with h0 | h0
-  · rw [abs_of_nonneg h0] at ht
-    have h1 := exp_ge_sq h0
-    have h2 : a * t ^ 2 ≤ a / 2 * Real.exp (2 * t) := by nlinarith
-    have h3 : a * (T / a + b / a + 1) = T + b + a := by field_simp
-    have h4 : T + b + a ≤ a * t := by
-      rw [← h3]; exact mul_le_mul_of_nonneg_left (by linarith) ha.le
-    have ht1 : 1 ≤ t := by linarith
-    nlinarith
-  · rw [abs_of_neg h0] at ht
-    have h3 : b * (T / b) = T := by field_simp
-    have h4 : T ≤ b * (-t) := by
-      rw [← h3]; exact mul_le_mul_of_nonneg_left (by linarith) hb.le
-    have : 0 ≤ a / 2 * Real.exp (2 * t) := by positivity
-    linarith
-
-lemma hupd {n : ℕ} (y : Fin n → ℝ) (i j : Fin n) (s : ℝ) :
-    HasDerivAt (fun s => Function.update y i s j) (if j = i then 1 else 0) s := by
-  by_cases h : j = i
-  · subst h; simpa using hasDerivAt_id' s
-  · simpa [h] using hasDerivAt_const s (y j)
-
-end OMA.W236
-
-open Finset OMA.W236 in
 theorem OMA.solution : type_of% @OMA.S_mo_131616.main := by
   intro n A b hA hS hb
-  set E := OMA.S_mo_131616.energy A b with hE
-  have cont : Continuous E := by
-    rw [hE]; unfold OMA.S_mo_131616.energy; fun_prop
-  have hlow : ∀ y : Fin n → ℝ,
-      ∑ i, (A i i / 2 * Real.exp (2 * y i) - b i * y i) ≤ E y := by
-    intro y
-    rw [hE]; unfold OMA.S_mo_131616.energy
-    rw [Finset.sum_sub_distrib]
-    have : ∑ i, A i i / 2 * Real.exp (2 * y i) ≤ (∑ i, ∑ j, A i j * Real.exp (y i + y j)) / 2 := by
-      rw [Finset.sum_div]
-      apply Finset.sum_le_sum
-      intro i _
-      have := Finset.single_le_sum (f := fun j => A i j * Real.exp (y i + y j))
-        (fun j _ => (mul_pos (hA i j) (Real.exp_pos _)).le) (Finset.mem_univ i)
-      rw [show y i + y i = 2 * y i by ring] at this
+  have hg : ∀ (a c t : ℝ), 0 < a → 0 < c →
+      c * |t| - c ^ 2 / a ≤ a / 2 * Real.exp (2 * t) - c * t := by
+    intro a c t ha hc
+    rcases le_total t 0 with ht | ht
+    · rw [abs_of_nonpos ht]
+      have : 0 < a / 2 * Real.exp (2 * t) := by positivity
+      have : 0 ≤ c ^ 2 / a := by positivity
       linarith
-    linarith
-  set L : Fin n → ℝ := fun i => -(b i ^ 2 / (4 * A i i)) with hL
-  have hLnp : ∀ i, L i ≤ 0 := fun i => by
-    simp only [hL]; have : 0 ≤ b i ^ 2 / (4 * A i i) := by have := hA i i; positivity
-    linarith
-  set T : ℝ := max (E 0 - ∑ i, L i) 0 with hT
-  have hT0 : 0 ≤ T := le_max_right _ _
-  set rr : Fin n → ℝ := fun i => T / b i + T / A i i + b i / A i i + 1 with hrr
-  have hrr0 : ∀ i, 0 ≤ rr i := fun i => by
-    simp only [hrr]; have := hA i i; have := hb i; positivity
-  set r : ℝ := ∑ i, rr i with hr
-  have hr0 : 0 ≤ r := Finset.sum_nonneg (fun i _ => hrr0 i)
-  have far : ∀ z : Fin n → ℝ, r < ‖z‖ → E 0 ≤ E z := by
-    intro z hz
-    obtain ⟨i, hi⟩ : ∃ i, r < |z i| := by
-      by_contra hcon
-      push Not at hcon
-      have : ‖z‖ ≤ r := (pi_norm_le_iff_of_nonneg hr0).2 (fun i => by
-        rw [Real.norm_eq_abs]; exact hcon i)
-      linarith
-    have hri : rr i ≤ r := Finset.single_le_sum (fun j _ => hrr0 j) (Finset.mem_univ i)
-    have hg : T ≤ A i i / 2 * Real.exp (2 * z i) - b i * z i :=
-      g_large (hA i i) (hb i) hT0 (by simp only [hrr] at hri; linarith)
-    have hsum : ∑ j, (L j + if j = i then T else 0) ≤
-        ∑ j, (A j j / 2 * Real.exp (2 * z j) - b j * z j) := by
-      apply Finset.sum_le_sum
-      intro j _
-      by_cases hj : j = i
-      · subst hj; simp only [if_true]; have := hLnp j; linarith
-      · simp only [hj, if_false, add_zero, hL]; exact g_lower (hA j j) (hb j)
-    rw [Finset.sum_add_distrib, Finset.sum_ite_eq' Finset.univ i] at hsum
-    simp only [Finset.mem_univ, if_true] at hsum
-    have := hlow z
-    have : E 0 - ∑ j, L j ≤ T := le_max_left _ _
-    linarith
-  obtain ⟨x, -, hxmin⟩ := (isCompact_closedBall (0 : Fin n → ℝ) r).exists_isMinOn
-    ⟨0, Metric.mem_closedBall_self hr0⟩ cont.continuousOn
-  have hmin : ∀ z, E x ≤ E z := by
-    intro z
-    have h0 : E x ≤ E 0 := hxmin (Metric.mem_closedBall_self hr0)
-    by_cases hz : ‖z‖ ≤ r
-    · exact hxmin (by rw [Metric.mem_closedBall, dist_zero_right]; exact hz)
-    · exact h0.trans (far z (lt_of_not_ge hz))
-  refine ⟨x, hmin, ?_⟩
-  intro i
-  -- derivative along coordinate i
-  set u : ℝ → Fin n → ℝ := fun s => Function.update x i s with hu
-  have hderiv : HasDerivAt (fun s => E (u s))
-      ((∑ j, ∑ k, A j k * (Real.exp (u (x i) j + u (x i) k) *
-          ((if j = i then 1 else 0) + (if k = i then 1 else 0)))) / 2 -
-        ∑ j, b j * (if j = i then 1 else 0)) (x i) := by
-    simp only [hE, hu]
-    unfold OMA.S_mo_131616.energy
-    apply HasDerivAt.sub
-    · apply HasDerivAt.div_const
-      apply HasDerivAt.fun_sum
-      intro j _
-      apply HasDerivAt.fun_sum
-      intro k _
-      apply HasDerivAt.const_mul
-      exact ((hupd x i j (x i)).add (hupd x i k (x i))).exp
-    · apply HasDerivAt.fun_sum
-      intro j _
-      exact (hupd x i j (x i)).const_mul (b j)
-  have hloc : IsLocalMin (fun s => E (u s)) (x i) := by
-    apply Filter.Eventually.of_forall
-    intro s
-    simp only [hu, Function.update_eq_self]
-    exact hmin _
-  have hz := hloc.hasDerivAt_eq_zero hderiv
-  have hux : u (x i) = x := by simp [hu]
-  rw [hux] at hz
-  simp only [mul_add, mul_ite, mul_one, mul_zero, Finset.sum_add_distrib,
-    Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, if_true] at hz
-  have hsymm : ∑ j, A j i * Real.exp (x j + x i) = ∑ j, A i j * Real.exp (x i + x j) := by
-    apply Finset.sum_congr rfl; intro j _; rw [hS j i, add_comm (x j)]
-  have key : (∑ j, ∑ k, if j = i then A j k * Real.exp (x j + x k) else 0) =
-      ∑ k, A i k * Real.exp (x i + x k) := by
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro j _ hj; simp [hj]
-    · simp
-  rw [key, hsymm] at hz
-  have : ∑ j, A i j * Real.exp (x i) * Real.exp (x j) = ∑ j, A i j * Real.exp (x i + x j) := by
-    apply Finset.sum_congr rfl; intro j _; rw [Real.exp_add]; ring
-  rw [this]
+    · rw [abs_of_nonneg ht]
+      have he := Real.quadratic_le_exp_of_nonneg (by linarith : (0:ℝ) ≤ 2 * t)
+      have key : a * t ^ 2 - 2 * c * t + c ^ 2 / a = (a * t - c) ^ 2 / a := by
+        field_simp; ring
+      have h0 : 0 ≤ a * t ^ 2 - 2 * c * t + c ^ 2 / a := by rw [key]; positivity
+      have h1 : a / 2 * (1 + 2 * t + (2 * t) ^ 2 / 2) ≤ a / 2 * Real.exp (2 * t) := by
+        apply mul_le_mul_of_nonneg_left he; positivity
+      have hat : 0 ≤ a * t := by positivity
+      nlinarith
+  have hlow : ∀ (y : Fin n → ℝ) (k : Fin n),
+      b k * ‖y k‖ - ∑ j, b j ^ 2 / A j j ≤ energy A b y := by
+    intro y k
+    have h1 : ∑ j, A j j * Real.exp (y j + y j) ≤ ∑ j, ∑ k, A j k * Real.exp (y j + y k) :=
+      Finset.sum_le_sum fun j _ => Finset.single_le_sum
+        (f := fun k => A j k * Real.exp (y j + y k))
+        (fun k _ => by have := hA j k; positivity) (Finset.mem_univ j)
+    have h2 : ∀ j, b j * |y j| - b j ^ 2 / A j j ≤ A j j / 2 * Real.exp (2 * y j) - b j * y j :=
+      fun j => hg _ _ _ (hA j j) (hb j)
+    have h3 : b k * |y k| ≤ ∑ j, b j * |y j| :=
+      Finset.single_le_sum (f := fun j => b j * |y j|)
+        (fun j _ => by have := hb j; positivity) (Finset.mem_univ k)
+    have h4 := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) => h2 j
+    simp only [Finset.sum_sub_distrib] at h4
+    have h5 : ∑ j, A j j / 2 * Real.exp (2 * y j) = (∑ j, A j j * Real.exp (y j + y j)) / 2 := by
+      rw [Finset.sum_div]; congr 1; ext j; rw [two_mul]; ring
+    unfold energy; rw [Real.norm_eq_abs]; linarith
+  have hcont : Continuous (energy A b) := by unfold energy; fun_prop
+  have hcoer : Tendsto (energy A b) (cocompact _) atTop := by
+    rw [← Filter.coprodᵢ_cocompact, Filter.coprodᵢ, tendsto_iSup]
+    intro k
+    have hT : Tendsto (fun y : Fin n → ℝ => b k * ‖y k‖ + -∑ j, b j ^ 2 / A j j)
+        (comap (fun y : Fin n → ℝ => y k) (cocompact ℝ)) atTop := by
+      apply tendsto_atTop_add_const_right
+      apply Tendsto.const_mul_atTop (hb k)
+      exact tendsto_norm_cocompact_atTop.comp tendsto_comap
+    exact tendsto_atTop_mono (fun y => by have := hlow y k; linarith) hT
+  obtain ⟨y, hy⟩ := hcont.exists_forall_le hcoer
+  refine ⟨y, hy, fun i => ?_⟩
+  obtain ⟨e, he⟩ : ∃ e : Fin n → ℝ, e = fun j => if j = i then 1 else 0 := ⟨_, rfl⟩
+  have hmin : IsLocalMin (fun t : ℝ => energy A b (fun j => y j + t * e j)) 0 := by
+    have h0 : (fun j => y j + (0:ℝ) * e j) = y := by funext j; simp
+    refine Filter.Eventually.of_forall fun t => ?_
+    simp only [h0]
+    exact hy _
+  have hlin : ∀ j, HasDerivAt (fun t : ℝ => y j + t * e j) (e j) 0 := fun j => by
+    simpa using ((hasDerivAt_id (0:ℝ)).mul_const (e j)).const_add (y j)
+  have hin : ∀ j k, HasDerivAt (fun t : ℝ => A j k * Real.exp (y j + t * e j + (y k + t * e k)))
+      (A j k * (Real.exp (y j + y k) * (e j + e k))) 0 := fun j k => by
+    have := (((hlin j).add (hlin k)).exp).const_mul (A j k)
+    simpa using this
+  have hs := HasDerivAt.fun_sum (u := Finset.univ)
+    (A := fun j t => ∑ k, A j k * Real.exp (y j + t * e j + (y k + t * e k)))
+    (A' := fun j => ∑ k, A j k * (Real.exp (y j + y k) * (e j + e k)))
+    (fun j _ => HasDerivAt.fun_sum (u := Finset.univ)
+      (A := fun k t => A j k * Real.exp (y j + t * e j + (y k + t * e k)))
+      (A' := fun k => A j k * (Real.exp (y j + y k) * (e j + e k)))
+      (fun k _ => hin j k))
+  have hbl := HasDerivAt.fun_sum (u := Finset.univ)
+    (A := fun j t => b j * (y j + t * e j)) (A' := fun j => b j * e j)
+    (fun j _ => (hlin j).const_mul (b j))
+  have hd : HasDerivAt (fun t : ℝ => energy A b (fun j => y j + t * e j))
+      ((∑ j, ∑ k, A j k * (Real.exp (y j + y k) * (e j + e k))) / 2 - ∑ j, b j * e j) 0 :=
+    (hs.div_const 2).sub hbl
+  have hD := hmin.hasDerivAt_eq_zero hd
+  have hsum : ∑ j, ∑ k, A j k * (Real.exp (y j + y k) * (e j + e k)) =
+      2 * ∑ k, A i k * Real.exp (y i) * Real.exp (y k) := by
+    have h1 : ∀ j k, A j k * (Real.exp (y j + y k) * (e j + e k)) =
+        e j * (A j k * Real.exp (y j + y k)) + e k * (A k j * Real.exp (y k + y j)) := by
+      intro j k; rw [hS j k, add_comm (y k)]; ring
+    simp only [h1, Finset.sum_add_distrib]
+    rw [Finset.sum_comm (f := fun j k => e k * (A k j * Real.exp (y k + y j)))]
+    rw [← two_mul]
+    congr 1
+    simp [← Finset.mul_sum, he, Real.exp_add, mul_assoc]
+  have hbe : ∑ j, b j * e j = b i := by simp [he]
+  rw [hsum, hbe] at hD
   linarith

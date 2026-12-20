@@ -1,7 +1,5 @@
 import OMAReductions.R_oeis_a234429_R1_H2_R1
-import Mathlib
 
-open OMA.S_oeis_a234429
 /-! Each `m ≤ 112` is settled by an explicit witness; primality is checked by `norm_num`. -/
 
 theorem OMA.solution : OMA.R_oeis_a234429_R1_H2_R1.H1 := by

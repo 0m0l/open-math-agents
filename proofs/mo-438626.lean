@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_438626
 import Mathlib
-
 open OMA.S_mo_438626 Metric
 
 private abbrev E := EuclideanSpace ℝ (Fin 2)
@@ -13,14 +12,6 @@ private lemma outer (p : E) (hp : p ∈ T) : ‖p‖ ≤ 2 := by
   have h := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)
   have d := mul_nonneg (sub_nonneg.mpr b) (sub_nonneg.mpr c)
   nlinarith [sqn p, mul_nonneg (show 0 ≤ 2-p 1 by linarith) (show 0 ≤ p 1+1 by linarith), mul_nonneg (show 0 ≤ p 1+1 by linarith) (show 0 ≤ 2-p 1 by linarith), congrArg (fun x : ℝ => x*(p 0)^2) h]
-
-private lemma inner (p : E) (hp : ‖p‖ ≤ 1) : p ∈ T := by
-  have h := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)
-  have s : (p 0)^2+(p 1)^2 ≤ 1 := by nlinarith [sqn p, norm_nonneg p]
-  change -1 ≤ p 1 ∧ _ ∧ _
-  constructor
-  · nlinarith [sq_nonneg (p 0), sq_nonneg (p 1+1)]
-  constructor <;> nlinarith [sq_nonneg (p 0-Real.sqrt 3*p 1), sq_nonneg (p 0+Real.sqrt 3*p 1), congrArg (fun x : ℝ => x*(p 1)^2) h, congrArg (fun x : ℝ => x*(p 0)^2) h, sq_nonneg (Real.sqrt 3*p 0+p 1-2), sq_nonneg (- (Real.sqrt 3*p 0)+p 1-2)]
 
 private lemma inside (p : E) (hp : ‖p‖ ≤ 1) : p ∈ T := by
   have h := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)

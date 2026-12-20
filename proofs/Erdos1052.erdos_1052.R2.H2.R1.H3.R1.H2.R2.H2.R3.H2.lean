@@ -1,47 +1,47 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H2_R2_H2_R3
-import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib
 
-open Finset
+/-!
+# Step `H2` of the reduction `Erdos1052.erdos_1052.R2.H2.R1.H3.R1.H2.R2.H2.R3`
 
-private theorem pow_mod_three {p k : ℕ} (h : p % 3 = 2) : p ^ (2 * k + 1) % 3 = 2 := by
-  induction k with
-  | zero => simpa using h
-  | succ k ih =>
-    have hk : 2 * (k + 1) + 1 = 2 * k + 1 + 2 := by omega
-    have hsq : p ^ 2 % 3 = 1 := by
-      rw [pow_two, Nat.mul_mod, h]
-    rw [hk, pow_add, Nat.mul_mod, ih, hsq]
+Every `p ≡ 2 (mod 3)` with an odd exponent makes `1 + p ^ e p` divisible by `3`, so
+`3 ^ (filtered.card)` divides the sub-product, hence the full product; comparing the two
+`3`-adic exponents gives the bound on the factorization.
+-/
 
-private theorem one_le_factorization_three {p e : ℕ} (hmod : p % 3 = 2) (hodd : Odd e) :
-    1 ≤ (1 + p ^ e).factorization 3 := by
-  obtain ⟨k, rfl⟩ := hodd
-  have hpow : p ^ (2 * k + 1) % 3 = 2 := pow_mod_three hmod
-  have hdvd : 3 ∣ 1 + p ^ (2 * k + 1) := by
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.add_mod, hpow]
-  exact (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three (by omega)).mp hdvd
+-- Credit: @TnzGit
+
+private theorem pow_dvd_prod {P : Finset ℕ} {g : ℕ → ℕ} {p : ℕ}
+    (hp : ∀ i ∈ P, p ∣ g i) : p ^ P.card ∣ ∏ i ∈ P, g i := by
+  induction P using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.card_insert_of_notMem hi, Finset.prod_insert hi, ← Nat.succ_eq_add_one,
+      Nat.pow_succ, mul_comm (g i)]
+    exact mul_dvd_mul (ih fun j hj => hp j (Finset.mem_insert_of_mem hj))
+      (hp i (Finset.mem_insert_self i s))
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R1_H2_R2_H2_R3.H2 := by
   intro P e
-  classical
-  let pred : ℕ → Prop := fun p => p % 3 = 2 ∧ Odd (e p)
-  have hcard :
-      (P.filter pred).card ≤ ∑ p ∈ P.filter pred, (1 + p ^ e p).factorization 3 := by
-    rw [card_eq_sum_ones]
-    refine sum_le_sum ?_
+  have hprod : (∏ p ∈ P, (1 + p ^ e p)) ≠ 0 := by positivity
+  have hd3 : ∀ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), 3 ∣ 1 + p ^ e p := by
     intro p hp
-    rcases mem_filter.mp hp with ⟨_, hpred⟩
-    simpa using one_le_factorization_three hpred.1 hpred.2
-  have hsum :
-      ∑ p ∈ P.filter pred, (1 + p ^ e p).factorization 3 ≤
-        ∑ p ∈ P, (1 + p ^ e p).factorization 3 :=
-    sum_le_sum_of_subset (filter_subset _ _)
-  have hprod :
-      (∑ p ∈ P, (1 + p ^ e p).factorization 3) =
-        (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
-    have hfac :=
-      Nat.factorization_prod (fun p (_ : p ∈ P) => by positivity : ∀ p ∈ P, 1 + p ^ e p ≠ 0)
-    simpa [Finsupp.finsetSum_apply] using (congrArg (fun f : ℕ →₀ ℕ => f 3) hfac).symm
-  calc
-    (P.filter pred).card ≤ ∑ p ∈ P.filter pred, (1 + p ^ e p).factorization 3 := hcard
-    _ ≤ ∑ p ∈ P, (1 + p ^ e p).factorization 3 := hsum
-    _ = (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := hprod
+    obtain ⟨_, h2, hm⟩ := Finset.mem_filter.mp hp
+    obtain ⟨m, hmul⟩ := (odd_iff_exists_bit1 (α := ℕ)).2 hm
+    rw [hmul, Nat.pow_add, Nat.pow_mul, Nat.pow_one]
+    have hsq : p ^ 2 % 3 = 1 := by
+      rw [Nat.pow_mod, h2]
+    have hpow : (p ^ 2) ^ m % 3 = 1 := by
+      rw [Nat.pow_mod, hsq]
+      norm_num
+    have hsum : (1 + (p ^ 2) ^ m * p) % 3 = 0 := by
+      rw [Nat.add_mod, Nat.mul_mod, hpow, h2]
+    exact Nat.dvd_of_mod_eq_zero hsum
+  have hle : 3 ^ (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card
+      ∣ ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) :=
+    pow_dvd_prod hd3
+  have hsub : P.filter (fun p => p % 3 = 2 ∧ Odd (e p)) ⊆ P :=
+    @Finset.filter_subset ℕ (fun p => p % 3 = 2 ∧ Odd (e p)) _ P
+  exact Iff.mp (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_three hprod)
+    (Nat.dvd_trans hle (Finset.prod_dvd_prod_of_subset _ _ _ hsub))
+

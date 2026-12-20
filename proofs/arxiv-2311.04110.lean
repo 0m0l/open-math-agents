@@ -1,6 +1,5 @@
 import OMAStatements.S_arxiv_2311_04110
 
-open OMA.S_arxiv_2311_04110
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2311_04110.main := by
   intro ζ hζ

@@ -1,126 +1,97 @@
 import OMAReductions.R_oeis_a074063_R1_H2_R1
 import Mathlib
 
-namespace A074063H1
+/-!
+Step oeis-a074063.R1.H2.R1.H1: an explicit arrangement of `1, …, 200`.
 
-def L : List ℕ :=
-  [19, 84, 179, 194, 89, 144, 149, 24, 199, 174, 139, 154, 109, 184, 129, 104, 159, 134, 39, 34,
-    189, 44, 119, 54, 169, 94, 79, 114, 59, 14, 69, 164, 29, 74, 9, 64, 165, 106, 61, 76,
-    91, 166, 181, 156, 101, 176, 161, 146, 111, 46, 151, 186, 41, 66, 131, 126, 115, 178, 73, 138,
-    173, 108, 83, 198, 133, 48, 53, 188, 143, 168, 103, 78, 163, 118, 93, 200, 147, 122, 185, 96,
-    31, 120, 107, 162, 197, 182, 177, 140, 191, 116, 195, 158, 33, 190, 21, 160, 153, 88, 183, 98,
-    5, 68, 113, 128, 35, 92, 105, 62, 47, 80, 17, 42, 137, 180, 167, 60, 71, 26, 81, 110,
-    63, 170, 123, 8, 23, 18, 193, 30, 49, 90, 121, 36, 95, 56, 11, 20, 51, 16, 45, 38,
-    65, 86, 171, 70, 187, 130, 99, 4, 1, 150, 13, 58, 3, 100, 37, 112, 67, 82, 145, 6,
-    175, 132, 97, 102, 155, 192, 125, 152, 77, 50, 141, 136, 75, 196, 85, 148, 43, 28, 135, 172,
-    55, 124, 25, 12, 7, 72, 157, 40, 127, 142, 15, 2, 87, 52, 27, 10, 117, 32, 57, 22]
+`vals` lists the arrangement (found by a depth-first search that tries the value with the fewest
+remaining neighbours first). `σ` reads it off as a permutation of `Fin 200`, with inverse given by
+`List.idxOf`; the kernel checks both inverse laws position by position. Each adjacent sum `a + b` and
+sum of squares `a² + b²` is below `283²`, so it is prime when no `m` with `2 ≤ m ≤ 282`, `m < n`,
+divides it (a composite `n` has `minFac n ^ 2 ≤ n`); the kernel runs these trial divisions as a
+single `Bool` computation.
+-/
 
-def Li : List ℕ :=
-  [148, 191, 152, 147, 100, 159, 184, 123, 34, 195, 134, 183, 150, 29, 190, 137, 110, 125, 0, 135,
-    94, 199, 124, 7, 182, 117, 194, 177, 32, 127, 80, 197, 92, 19, 104, 131, 154, 139, 18, 187,
-    52, 111, 176, 21, 138, 49, 108, 65, 128, 169, 136, 193, 66, 23, 180, 133, 198, 151, 28, 115,
-    38, 107, 120, 35, 140, 53, 156, 101, 30, 143, 116, 185, 58, 33, 172, 39, 168, 71, 26, 109,
-    118, 157, 62, 1, 174, 141, 192, 97, 4, 129, 40, 105, 74, 25, 132, 79, 162, 99, 146, 153,
-    44, 163, 70, 15, 106, 37, 82, 61, 12, 119, 48, 155, 102, 27, 56, 89, 196, 73, 22, 81,
-    130, 77, 122, 181, 166, 55, 188, 103, 14, 145, 54, 161, 64, 17, 178, 171, 112, 59, 10, 87,
-    170, 189, 68, 5, 158, 47, 76, 175, 6, 149, 50, 167, 96, 11, 164, 43, 186, 91, 16, 95,
-    46, 83, 72, 31, 36, 41, 114, 69, 24, 121, 142, 179, 60, 9, 160, 45, 86, 57, 2, 113,
-    42, 85, 98, 13, 78, 51, 144, 67, 20, 93, 88, 165, 126, 3, 90, 173, 84, 63, 8, 75]
+namespace OMA.A074063R1H2R1H1
 
-def PL0 : List ℕ :=
-  [5, 17, 19, 31, 37, 41, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 127,
-    131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233]
+/-- The arrangement: position `i` holds `vals[i]`. -/
+def vals : List ℕ := [191, 116, 11, 96, 101, 156, 181, 166, 61, 106, 31, 76, 91, 66, 131, 126, 151, 186, 41, 90, 49, 34, 139, 154, 199, 24, 149, 144, 89, 194, 179, 84, 19, 174, 109, 114, 79, 4, 99, 94, 69, 164, 189, 44, 119, 104, 159, 134, 39, 74, 29, 120, 187, 180, 167, 72, 157, 150, 47, 62, 137, 42, 97, 102, 7, 192, 77, 162, 107, 92, 17, 122, 147, 190, 169, 184, 129, 140, 59, 54, 125, 132, 145, 112, 67, 82, 115, 178, 73, 138, 173, 108, 83, 200, 197, 60, 71, 36, 1, 6, 55, 124, 25, 22, 117, 32, 5, 26, 81, 46, 21, 160, 121, 70, 37, 30, 193, 18, 163, 118, 175, 142, 127, 12, 185, 14, 9, 64, 165, 152, 195, 16, 111, 86, 95, 56, 171, 136, 75, 196, 85, 88, 153, 110, 183, 98, 93, 148, 43, 10, 103, 78, 133, 130, 141, 40, 33, 28, 15, 158, 53, 198, 13, 48, 65, 176, 161, 146, 35, 8, 23, 168, 113, 68, 123, 128, 105, 58, 135, 172, 177, 20, 143, 80, 51, 100, 27, 170, 3, 188, 63, 50, 57, 52, 87, 182, 155, 38, 45, 2]
 
-theorem pl0 : ∀ x ∈ PL0, x.Prime := by
-  simp only [PL0, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
+/-- Position `i` holds the value `σ i + 1`. -/
+def f (i : Fin 200) : Fin 200 := ⟨(vals.getD i.val 1 - 1) % 200, Nat.mod_lt _ (by norm_num)⟩
 
-def PL1 : List ℕ :=
-  [241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 353, 359, 373,
-    379, 521, 593, 769, 829, 853, 2053, 2281, 2633, 2677, 2857, 3001, 3257, 3301, 3373, 3433, 3469, 3533, 3677, 3733]
+/-- The position of the value `j + 1`. -/
+def g (j : Fin 200) : Fin 200 := ⟨(vals.idxOf (j.val + 1)) % 200, Nat.mod_lt _ (by norm_num)⟩
 
-theorem pl1 : ∀ x ∈ PL1, x.Prime := by
-  simp only [PL1, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
+theorem hA : ∀ k < 200, 1 ≤ vals.getD k 1 ∧ vals.getD k 1 ≤ 200 ∧
+    vals.idxOf (vals.getD k 1) = k := by
+  decide +kernel
 
-def PL2 : List ℕ :=
-  [4177, 4273, 4649, 4957, 5113, 5233, 5557, 5669, 5717, 6037, 6053, 6317, 6689, 7237, 7417, 7573, 8429, 8609, 8641, 9497,
-    9629, 9689, 9817, 10009, 10177, 10273, 10321, 10501, 11213, 11369, 11621, 12161, 13789, 13913, 14057, 14437, 14713, 14869, 14957, 15077]
+theorem hB : ∀ v < 200, vals.idxOf (v + 1) < 200 ∧ vals.getD (vals.idxOf (v + 1)) 1 = v + 1 := by
+  decide +kernel
 
-theorem pl2 : ∀ x ∈ PL2, x.Prime := by
-  simp only [PL2, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
+theorem g_f (i : Fin 200) : g (f i) = i := by
+  obtain ⟨h1, h2, h3⟩ := hA i.val i.isLt
+  apply Fin.ext
+  show (vals.idxOf ((vals.getD i.val 1 - 1) % 200 + 1)) % 200 = i.val
+  rw [Nat.mod_eq_of_lt (by omega : vals.getD i.val 1 - 1 < 200), Nat.sub_add_cancel h1, h3,
+    Nat.mod_eq_of_lt i.isLt]
 
-def PL3 : List ℕ :=
-  [15193, 15361, 15937, 16001, 16069, 16097, 16477, 16693, 17033, 17077, 17393, 17609, 17729, 18401, 18553, 18661, 19009, 19237, 19477, 19489,
-    19813, 19993, 20389, 20533, 21061, 21517, 22381, 22501, 22573, 22669, 22741, 22777, 23753, 24121, 24373, 24917, 25849, 26041, 26053, 26249]
+theorem f_g (j : Fin 200) : f (g j) = j := by
+  obtain ⟨h1, h2⟩ := hB j.val j.isLt
+  apply Fin.ext
+  show (vals.getD ((vals.idxOf (j.val + 1)) % 200) 1 - 1) % 200 = j.val
+  rw [Nat.mod_eq_of_lt h1, h2, Nat.add_sub_cancel, Nat.mod_eq_of_lt j.isLt]
 
-theorem pl3 : ∀ x ∈ PL3, x.Prime := by
-  simp only [PL3, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
-
-def PL4 : List ℕ :=
-  [26701, 26833, 27457, 27737, 27749, 28657, 29033, 29101, 29129, 29153, 29833, 30661, 31153, 31321, 31477, 31489, 31657, 32609, 32653, 32869,
-    33037, 33637, 34141, 34429, 34537, 35597, 35837, 36097, 36277, 36293, 36493, 36541, 36637, 36877, 37013, 37189, 37397, 37573, 37657, 37693]
-
-theorem pl4 : ∀ x ∈ PL4, x.Prime := by
-  simp only [PL4, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
-
-def PL5 : List ℕ :=
-  [38149, 38153, 38377, 38461, 38729, 38833, 39097, 39869, 40177, 40493, 41177, 41233, 41593, 42937, 43037, 43093, 43237, 43441, 44029, 44041,
-    44909, 45557, 45641, 45737, 46093, 47237, 47809, 48049, 48649, 48673, 48973, 49009, 49109, 49597, 49937, 50497, 50929, 51169, 51481, 51869]
-
-theorem pl5 : ∀ x ∈ PL5, x.Prime := by
-  simp only [PL5, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
-
-def PL6 : List ℕ :=
-  [52489, 55793, 56081, 56893, 56897, 57097, 57397, 60289, 60317, 60889, 61609, 62989, 64453, 65053, 69677, 69877, 71933]
-
-theorem pl6 : ∀ x ∈ PL6, x.Prime := by
-  simp only [PL6, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-  norm_num
-
-def PL : List ℕ := PL0 ++ (PL1 ++ (PL2 ++ (PL3 ++ (PL4 ++ (PL5 ++ (PL6))))))
-
-theorem plp : ∀ x ∈ PL, x.Prime := by
-  intro x hx
-  simp only [PL, List.mem_append] at hx
-  rcases hx with h | h | h | h | h | h | h
-  · exact pl0 x h
-  · exact pl1 x h
-  · exact pl2 x h
-  · exact pl3 x h
-  · exact pl4 x h
-  · exact pl5 x h
-  · exact pl6 x h
-
-def f (i : Fin 200) : Fin 200 := ⟨(L.getD i.val 1 - 1) % 200, Nat.mod_lt _ (by norm_num)⟩
-def g (i : Fin 200) : Fin 200 := ⟨(Li.getD i.val 0) % 200, Nat.mod_lt _ (by norm_num)⟩
-
-theorem gf : ∀ i : Fin 200, g (f i) = i := by decide +kernel
-theorem fg : ∀ i : Fin 200, f (g i) = i := by decide +kernel
-theorem fval : ∀ i : Fin 200, ((f i : ℕ) + 1) = L.getD i.val 1 := by decide +kernel
-theorem chain : ∀ i : Fin 199, (L.getD i.val 1 + L.getD (i.val + 1) 1) ∈ PL ∧
-    (L.getD i.val 1 ^ 2 + L.getD (i.val + 1) 1 ^ 2) ∈ PL := by decide +kernel
-
+/-- The arrangement as a permutation. -/
 def σ : Fin 200 ≃ Fin 200 where
   toFun := f
   invFun := g
-  left_inv := gf
-  right_inv := fg
+  left_inv := g_f
+  right_inv := f_g
 
-end A074063H1
+theorem σ_val (i : Fin 200) : ((σ i : Fin 200) : ℕ) + 1 = vals.getD i.val 1 := by
+  obtain ⟨h1, h2, _⟩ := hA i.val i.isLt
+  show (vals.getD i.val 1 - 1) % 200 + 1 = vals.getD i.val 1
+  rw [Nat.mod_eq_of_lt (by omega)]
+  omega
 
+/-- Trial division by `2, …, 282`, for numbers below `283²`. -/
+def checkB (n : ℕ) : Bool :=
+  2 ≤ n && n < 283 * 283 && (List.range' 2 281).all (fun m => !(decide (m < n)) || n % m != 0)
+
+theorem prime_of_checkB (n : ℕ) (h : checkB n = true) : n.Prime := by
+  simp only [checkB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  obtain ⟨⟨h2, hlt⟩, hc⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hmin2 : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hm283 : n.minFac < 283 := by nlinarith
+  have hmn : n.minFac < n := by nlinarith
+  have hx := hc n.minFac (List.mem_range'_1.mpr ⟨hmin2, by omega⟩)
+  have h0 : n % n.minFac = 0 := Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n)
+  simp [h0, hmn] at hx
+
+/-- All 199 adjacent sums and sums of squares pass the trial division. -/
+def allOk : Bool :=
+  (List.range 199).all (fun k => checkB (vals.getD k 1 + vals.getD (k + 1) 1) &&
+    checkB (vals.getD k 1 ^ 2 + vals.getD (k + 1) 1 ^ 2))
+
+theorem allOk_eq : allOk = true := by decide +kernel
+
+end OMA.A074063R1H2R1H1
+
+open OMA.A074063R1H2R1H1 in
 theorem OMA.solution : OMA.R_oeis_a074063_R1_H2_R1.H1 := by
-  unfold OMA.R_oeis_a074063_R1_H2_R1.H1
-  refine ⟨A074063H1.σ, ?_⟩
+  refine ⟨σ, ?_⟩
+  show ∀ i j : Fin 200, (j : ℕ) = (i : ℕ) + 1 →
+    (((σ i : Fin 200) : ℕ) + 1 + (((σ j : Fin 200) : ℕ) + 1)).Prime ∧
+      ((((σ i : Fin 200) : ℕ) + 1) ^ 2 + (((σ j : Fin 200) : ℕ) + 1) ^ 2).Prime
   intro i j hij
-  have hi : (i : ℕ) < 199 := by omega
-  have hc := A074063H1.chain ⟨i, hi⟩
-  have e1 : ((A074063H1.σ i : Fin 200) : ℕ) + 1 = A074063H1.L.getD i.val 1 := A074063H1.fval i
-  have e2 : ((A074063H1.σ j : Fin 200) : ℕ) + 1 = A074063H1.L.getD (i.val + 1) 1 := by
-    rw [← hij]; exact A074063H1.fval j
-  rw [e1, e2]
-  exact ⟨A074063H1.plp _ hc.1, A074063H1.plp _ hc.2⟩
+  rw [σ_val i, σ_val j, hij]
+  have hi : i.val < 199 := by
+    have := j.isLt
+    omega
+  have hk := List.all_eq_true.mp allOk_eq i.val (List.mem_range.mpr hi)
+  rw [Bool.and_eq_true] at hk
+  exact ⟨prime_of_checkB _ hk.1, prime_of_checkB _ hk.2⟩

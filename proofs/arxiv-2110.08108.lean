@@ -6,16 +6,11 @@ private theorem mem_covers {n m : ℕ} {p : Nat.Partition n} :
     p ∈ covers n m ↔ requiredParts m ≤ p.parts := by
   simp [covers]
 
-private theorem required_pos {m i : ℕ} (h : i ∈ requiredParts m) : 0 < i := by
-  exact (Finset.mem_Icc.mp (show i ∈ Icc 1 m from h)).1
+private theorem required_pos {m i : ℕ} (h : i ∈ requiredParts m) : 0 < i :=
+  (mem_Icc.mp (show i ∈ Icc 1 m from h)).1
 
-private theorem covers_subset (n m : ℕ) : covers n (m + 1) ⊆ covers n m := by
-  intro p hp
-  apply mem_covers.mpr
-  refine le_trans ?_ (mem_covers.mp hp)
-  apply (Multiset.le_iff_subset (Icc 1 m).nodup).mpr
-  intro i hi
-  exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hi).1, (Finset.mem_Icc.mp hi).2.trans (Nat.le_succ m)⟩
+private theorem covers_subset (n m : ℕ) : covers n (m + 1) ⊆ covers n m := fun p hp =>
+  mem_covers.2 ((val_le_iff.2 (Icc_subset_Icc_right m.le_succ)).trans (mem_covers.1 hp))
 
 private theorem card_covers (n m : ℕ) : (covers n m).card = shiftedPartitionCount n m := by
   classical
@@ -54,9 +49,8 @@ private theorem card_covers (n m : ℕ) : (covers n m).card = shiftedPartitionCo
 private theorem final_cover (n : ℕ) : covers n (n + 1) = ∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
   intro p hp
-  have hmem : n + 1 ∈ requiredParts (n + 1) := by
-    change n + 1 ∈ Icc 1 (n + 1)
-    exact Finset.mem_Icc.mpr ⟨Nat.succ_le_succ (Nat.zero_le n), le_rfl⟩
+  have hmem : n + 1 ∈ requiredParts (n + 1) :=
+    (mem_Icc.2 ⟨n.succ_pos, le_rfl⟩ : n + 1 ∈ Icc 1 (n + 1))
   have hle := p.le_of_mem_parts (Multiset.mem_of_le (mem_covers.mp hp) hmem)
   omega
 

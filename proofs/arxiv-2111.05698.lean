@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2111_05698
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2111_05698.main := by
   intro k t u v
@@ -8,22 +7,16 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2111_05698.main := by
     rw [← hσ i, ← hσ j]
     exact σ.injective.eq_iff.symm
   · intro h
-    classical
-    let f : {x // x ∈ Set.range u} → {x // x ∈ Set.range v} :=
-      fun x => ⟨v (Classical.choose x.2), ⟨_, rfl⟩⟩
-    have hf : ∀ i, f ⟨u i, ⟨i, rfl⟩⟩ = ⟨v i, ⟨i, rfl⟩⟩ := by
-      intro i
-      apply Subtype.ext
-      exact (h _ _).1 (Classical.choose_spec (⟨i, rfl⟩ : u i ∈ Set.range u))
-    have hbij : Function.Bijective f := by
-      constructor
-      · rintro ⟨x, i, rfl⟩ ⟨y, j, rfl⟩ hxy
-        rw [hf, hf] at hxy
-        apply Subtype.ext
-        exact (h i j).2 (congrArg Subtype.val hxy)
-      · rintro ⟨y, j, rfl⟩
-        exact ⟨⟨u j, j, rfl⟩, hf j⟩
-    let e := Equiv.ofBijective f hbij
-    refine ⟨e.extendSubtype, fun i => ?_⟩
-    rw [Equiv.extendSubtype_apply_of_mem e _ ⟨i, rfl⟩]
-    exact congrArg Subtype.val (hf i)
+    let f : Set.range u ↪ Fin k :=
+      ⟨fun x => v x.2.choose, by
+        rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
+        simp only at hxy
+        have := (h _ _).2 hxy
+        rw [hx.choose_spec, hy.choose_spec] at this
+        exact Subtype.ext this⟩
+    obtain ⟨g, hg⟩ := Cardinal.extend_function_finite f ⟨Equiv.refl _⟩
+    refine ⟨g, fun i => ?_⟩
+    have := hg ⟨u i, i, rfl⟩
+    rw [this]
+    show v (Exists.choose (⟨i, rfl⟩ : ∃ j, u j = u i)) = v i
+    exact (h _ _).1 (Exists.choose_spec (⟨i, rfl⟩ : ∃ j, u j = u i))
