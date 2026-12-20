@@ -35,7 +35,7 @@ def setUpModule():
     for name, fake in (
             ('certified_now', lambda db, clock=ledger.utc_now: clock() if db is None else real_now(db, clock)),
             ('main_state', lambda db: dict(verified=None, merged=[]) if db is None else real_state(db)),
-            ('bind_store', lambda db, *a: None if db is None else real_bind(db, *a))):
+            ('bind_store', lambda db, *a, **k: None if db is None else real_bind(db, *a, **k))):
         p = patch.object(ledger, name, side_effect=fake, create=True)
         p.start()
         _SHIMS.append(p)
@@ -190,13 +190,21 @@ class FakeStore:
     record statement, recorded. events: the order of store writes (and, when given to FakeSite, of site posts)."""
     def __init__(self, events=None, **state):
         self.state = dict(generation=1, sweep=1, complete_sweep=0, cursor=None, scan_started=None,
-                          last_created=None, through_at=None, failures=0, caught_up_sweep=0, **state)
+                          last_created=None, through_at=None, failures=0, caught_up_sweep=0, store_gen=0, **state)
         self.pages, self.catchups, self.fails = [], [], []
         self.events = events if events is not None else []
 
     @staticmethod
     def payload(query):
         return json.loads(bytes.fromhex(re.search(r"decode\('([0-9a-f]+)'", query)[1]).decode())
+
+    def gens(self):
+        """r14 (P1-2): the store generation around one write (tools/pr_ledger.write's last line)."""
+        before = self.state['store_gen']
+        self.state['store_gen'] = before + 1
+        if not hasattr(ledger, 'GEN_BEFORE'):   # r13's tools (to show r14's tests failing there): no such line
+            return ''
+        return '\n' + json.dumps(dict(store_gen_before=before, store_gen=before + 1))
 
     def __call__(self, query, **kwargs):
         if query in (ledger.NEEDS_040, ledger.REVISION_040):
@@ -207,7 +215,7 @@ class FakeStore:
             return json.dumps(dict(verified=self.state.get('verified_main'), merged=[]))
         if '$bind$' in query:
             self.state['verified_main'] = self.payload(query)['main']
-            return ''
+            return self.gens()
         if 'l.caught_up_sweep' in query and '$ledger$' not in query:   # LEDGER_STATE
             return json.dumps(dict(self.state, from_sweep=1))
         if 'row_to_json(s) FROM merger_handoff.pr_ingest_state' in query:
@@ -226,7 +234,7 @@ class FakeStore:
             self.state.update(cursor=page['next_cursor'], generation=self.state['generation'] + 1)
             if page['complete']:
                 self.state.update(scan_started=None, complete_sweep=self.state['sweep'], through_at=z(T0))
-            return 'complete' if page['complete'] else 'page'
+            return ('complete' if page['complete'] else 'page') + self.gens()
         if '$ledger$' in query:   # RECORD_SQL
             page = self.payload(query)
             self.catchups.append(page)
@@ -236,7 +244,7 @@ class FakeStore:
                                                ingest.timestamp(page['through_at'])).isoformat()
             if page['sweep'] is not None:
                 self.state['caught_up_sweep'] = max(self.state['caught_up_sweep'], page['sweep'])
-            return ''
+            return self.gens()
         if 'json_object_agg' in query:   # KNOWN_SQL
             return '{}'
         if 'LIMIT' in query and 'pr_ingest_gone' in query:   # VANISHED_SQL
@@ -259,11 +267,16 @@ class FakeSite:
     Contract 11 (r12): every chunk carries from_at (a contract-10 chunk, without it, is a 400); a seed names the
     doneGen it replaces (base_gen, 409 base_gen otherwise: a delayed seed of another sender never lands); a seed's
     final chunk sets the coverage start (from_at), and a receipt before it reads unknown. legacy10: the r10/r11
-    contract (to show r11's sender failing r12's scenarios)."""
+    contract (to show r11's sender failing r12's scenarios).
+    Contract 12 (r14): every chunk and every invalidate carries contract: 12 (missing, or any other value: 400); a
+    seeded head without a coverage start (since None: a head written before from_at existed) reads unknown, also after
+    a delta. legacy11: the r12/r13 contract (to show r13's sender failing r14's scenarios)."""
     MAIN_USABLE = timedelta(minutes=30)
     REASON = re.compile(r'[a-z][a-z0-9-]{0,39}')
     ROW_KEYS = {'path', 'filing_at', 'pr', 'merged', 'blob'}
-    CHUNK_KEYS = {'gen', 'part', 'parts', 'seed', 'base_gen', 'final', 'through_at', 'rows', 'epoch', 'from_at'}
+    CHUNK_KEYS = {'gen', 'part', 'parts', 'seed', 'base_gen', 'final', 'through_at', 'rows', 'epoch', 'from_at',
+                  'contract'}
+    CONTRACT = 12
 
     def __init__(self, clock):
         self.clock, self.rows, self.through, self.posts = clock, {}, None, []
@@ -278,6 +291,7 @@ class FakeSite:
         self.legacy9 = getattr(ledger, 'CONTRACT', 9) < 10   # r9's sender: contract 9, no epoch
         self.legacy10 = getattr(ledger, 'CONTRACT', 9) < 11  # r10/r11's sender: contract 10 (no from_at, no seed base)
         self.since = None    # contract 11: the coverage start of the last complete seed
+        self.legacy11 = getattr(ledger, 'CONTRACT', 9) < 12  # r12/r13's sender: contract 11 (no contract field)
 
     def usable_main(self, now=None):
         now = now or self.clock()
@@ -286,7 +300,8 @@ class FakeSite:
                 and now - at <= self.MAIN_USABLE)
 
     def answer(self, applied=0):
-        got = dict(ok=True, contract=9 if self.legacy9 else 10 if self.legacy10 else 11, applied=applied,
+        got = dict(ok=True, contract=9 if self.legacy9 else 10 if self.legacy10 else 11 if self.legacy11 else 12,
+                   applied=applied,
                    throughAt=ledger.iso_ms(self.through) if self.through else None, seeded=self.seeded,
                    gen=self.gen, doneGen=self.done_gen, mainSha=self.main_sha if self.usable_main() else None)
         if not self.legacy9:
@@ -311,7 +326,9 @@ class FakeSite:
             self.posts.append(body)
             return self.answer()
         if 'invalidate' in body:   # the ledger reads unknown until a later seed's final chunk; a new epoch
-            if (set(body) != {'invalidate', 'reason'} or body['invalidate'] is not True
+            if (set(body) != {'invalidate', 'reason'} | (set() if self.legacy11 else {'contract'})
+                    or body['invalidate'] is not True
+                    or not self.legacy11 and (type(body['contract']) is not int or body['contract'] != self.CONTRACT)
                     or not isinstance(body['reason'], str) or not self.REASON.fullmatch(body['reason'])):
                 self.bad('invalidate')
             self.seeded, self.next_part = False, None
@@ -326,8 +343,10 @@ class FakeSite:
             body = dict(body, epoch=self.epoch)
         if self.legacy10 and 'from_at' not in body:
             body = dict(body, from_at=None)
-        if set(body) != self.CHUNK_KEYS:
+        if set(body) != self.CHUNK_KEYS - ({'contract'} if self.legacy11 else set()):
             self.bad(f'fields {sorted(body)}')
+        if not self.legacy11 and (type(body['contract']) is not int or body['contract'] != self.CONTRACT):
+            self.bad('contract')   # r14: a contract-11 (or any other) sender's chunk
         now = self.clock()
         gen, part, parts, seed, final = body['gen'], body['part'], body['parts'], body['seed'], body['final']
         base, rows, epoch = body['base_gen'], body['rows'], body['epoch']
@@ -419,7 +438,8 @@ class FakeSite:
         if (not self.seeded or self.gen != self.done_gen or self.through is None
                 or (now - self.through).total_seconds() * 1000 > 60 * 60_000
                 or received_at is not None and received_at > self.through or not self.usable_main(now)
-                or received_at is not None and self.since is not None and received_at < self.since):
+                or received_at is not None and self.since is not None and received_at < self.since
+                or not self.legacy10 and self.since is None):   # r14: a head without a coverage start
             return None
         out = {}
         for p in paths:
@@ -431,15 +451,34 @@ class FakeSite:
         return out
 
 
+    def holds(self, paths, received_at):
+        """r14: the reader's verdict for a receipt received at received_at: None (unknown), else path -> whether
+        the path holds it: a filing at or before it (ties are earlier), or an unlanded merged row whatever its filing
+        time (the c11 rule); a free path or a later plain filing does not."""
+        got = self.read(paths, received_at=received_at)
+        if got is None:
+            return None
+        out = {}
+        for p in paths:
+            r = self.rows.get(p)
+            out[p] = got[p] is not None and (r['merged'] or ingest.timestamp(got[p]) <= received_at)
+        return out
+
+
+def invalidated(reason):
+    """An invalidate as the sender posts it (r14, contract 12: with contract: 12)."""
+    return dict(invalidate=True, reason=reason, **({'contract': ledger.CONTRACT} if ledger.CONTRACT >= 12 else {}))
+
+
 def row(path, filed=None, pr=None, merged=False, blob=None):
     return dict(path=path, filing_at=filed, pr=pr if filed else None, merged=merged and bool(filed),
                 blob=blob if merged and filed else None)
 
 
-def view(through, complete=1, hidden=(), caught_up=True, since=T0 - timedelta(days=1)):
-    """What tools/pr_ledger.store_view returns (r12: since, the coverage start)."""
+def view(through, complete=1, hidden=(), caught_up=True, since=T0 - timedelta(days=1), store_gen=0):
+    """What tools/pr_ledger.store_view returns (r12: since, the coverage start; r14: store_gen)."""
     return dict(through=through, complete_sweep=complete, caught_up=caught_up and complete > 0, hidden=list(hidden),
-                since=since)
+                since=since, store_gen=store_gen)
 
 
 class ListingModeTest(unittest.TestCase):
@@ -739,9 +778,11 @@ class SenderTest(unittest.TestCase):
         self.assertEqual(self.sender.send(None), 'not-caught-up')
         self.view = view(T0, 1, [dict(pr=9, reason='too-many-files')])
         self.assertEqual(self.sender.send(None), 'hidden')
-        # one invalidate (acknowledged, nothing put since): the site reads unknown, nothing else was posted
+        # r14 (P1-3): every doubt posts its own invalidate (r10-r13 posted one, then reused its acknowledgement): the
+        # site reads unknown, nothing else was posted
         self.assertEqual([p for p in self.site.posts if 'probe' not in p],   # (r10: each cycle probes first)
-                         [dict(invalidate=True, reason='no-complete-sweep')])
+                         [invalidated(w) for w in ('no-complete-sweep', 'no-complete-sweep', 'not-caught-up',
+                                                   'hidden')])
         self.assertIsNone(self.site.read(['proofs/a.lean']))   # unknown: never credited
 
     def test_first_put_is_a_seed_later_ones_only_dirty_and_through_never_decreases(self):
@@ -986,12 +1027,12 @@ class UncertainWriteTest(unittest.TestCase):
                 kind, through, prs = next(steps)
                 if kind == 'throttled':
                     raise ingest.Throttled('stop')
-                before = current[0]['through']
-                current[0] = view(through)   # the write committed: rows and watermark are in the store
+                before = current[0]['store_gen']
+                current[0] = view(through, store_gen=before + 1)   # the write committed: rows and watermark are in
                 if kind == 'lost':
                     raise RuntimeError('server closed the connection after COMMIT')
-                if k.get('owner'):   # r13 (P1-2): the claim this sender's own catch-up moved
-                    k['owner'].caught_up(ledger.iso_ms(before), through)
+                if k.get('owner'):   # r14 (P1-2): the store generation this sender's own write moved
+                    k['owner'].wrote(before, before + 1)
                 return through, prs
             ticks = iter(range(0, 10**6, 10))
             reads = []
@@ -1226,6 +1267,8 @@ class R8ReviewTest(unittest.TestCase):
                     final=final, through_at=through if final else None, rows=rows, epoch=epoch)
         if ledger.CONTRACT >= 11:
             body['from_at'] = since if final and seed else None
+        if ledger.CONTRACT >= 12:   # r14
+            body['contract'] = ledger.CONTRACT
         return body
 
     def test_p1_1_a_delta_never_takes_over_an_incomplete_generation(self):
@@ -1309,10 +1352,10 @@ class R8ReviewTest(unittest.TestCase):
             self.assertIsNotNone(site.read(['proofs/a.lean']))
             current[0] = view(T0 - timedelta(minutes=4), hidden=[dict(pr=7, reason='too-many-files')])
             self.assertEqual(sender.send(None), 'hidden')
-            self.assertEqual(site.posts[-1], dict(invalidate=True, reason='hidden'))
+            self.assertEqual(site.posts[-1], invalidated('hidden'))
             self.assertIsNone(site.read(['proofs/a.lean']))
-            self.assertEqual(sender.send(None), 'hidden')     # acknowledged once: not posted again
-            self.assertEqual(sum('invalidate' in p for p in site.posts), 1)
+            self.assertEqual(sender.send(None), 'hidden')     # r14 (P1-3): posted again (r9-r13: not posted again)
+            self.assertEqual(sum('invalidate' in p for p in site.posts), 2)
             with self.assertRaises(ledger.SiteConflict):     # a delta cannot clear it
                 site(self.chunk(site.gen + 1, [], seed=False, base=site.done_gen, through=ledger.iso_ms(T0),
                                 epoch=site.epoch))
@@ -1433,7 +1476,7 @@ class R8ReviewTest(unittest.TestCase):
     def test_p2_needs_040_checks_the_revision_and_the_grants(self):
         for needed in ("has_table_privilege('merger_handoff.pr_ingest_gone'", "'caught_up_sweep'", "'absent_at'"):
             self.assertIn(needed, ledger.NEEDS_040)
-        self.assertIn('revision >= 7', ledger.REVISION_040)
+        self.assertIn('revision >= 8', ledger.REVISION_040)
         self.assertEqual(ledger.exit_code(['no-040']), 6)
 
 
@@ -1443,19 +1486,23 @@ class ContractVectorTest(unittest.TestCase):
     through_at is valid: not a 400) were wrong; they are fixed and run here."""
     def vectors(self):
         doc = (ROOT / 'docs/pr-ledger-put.md').read_text()
-        block = doc.split('<!-- contract-11-vectors -->', 1)[1].split('```jsonl\n', 1)[1].split('```', 1)[0]
+        block = doc.split('<!-- contract-12-vectors -->', 1)[1].split('```jsonl\n', 1)[1].split('```', 1)[0]
         return [json.loads(line) for line in block.splitlines() if line.strip()]
 
     def test_every_vector_of_the_contract(self):
         vectors = self.vectors()
         self.assertEqual([v['n'] for v in vectors], list(range(1, len(vectors) + 1)))
-        self.assertGreaterEqual(len(vectors), 24)
+        self.assertGreaterEqual(len(vectors), 66)   # r14: 42-66 appended (contract 12)
         now = [None]
         site = FakeSite(lambda: now[0])
         for v in vectors:
             with self.subTest(n=v['n']):
                 if 'now' in v:
                     now[0] = ingest.timestamp(v['now'])
+                if v.get('fresh'):   # r14: a new, empty site (the start state)
+                    site = FakeSite(lambda: now[0])
+                if 'head' in v and 'from_at' in v['head']:   # r14: the head row's from_at set in place (NULL)
+                    site.since = None if v['head']['from_at'] is None else ingest.timestamp(v['head']['from_at'])
                 main = v.get('main', {})
                 if 'blobs' in main:
                     site.main_blobs = dict(main['blobs'])
@@ -1483,6 +1530,8 @@ class ContractVectorTest(unittest.TestCase):
                         self.assertIsNone(got)
                     else:
                         self.assertEqual(got, v['read'])
+                if 'hold' in v:   # r14: whether each path holds a receipt received at read_at
+                    self.assertEqual(site.holds(sorted(v['hold']), ingest.timestamp(v['read_at'])), v['hold'])
 
 
 class R9ReviewTest(unittest.TestCase):
@@ -1522,7 +1571,7 @@ class R9ReviewTest(unittest.TestCase):
         self.sender.post = real
         before = len(self.site.posts)
         self.assertEqual(self.sender.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')
-        self.assertIn(dict(invalidate=True, reason='catch-up-unproven'), self.site.posts[before:])
+        self.assertIn(invalidated('catch-up-unproven'), self.site.posts[before:])
         self.assertIsNone(self.site.read(['proofs/a.lean']))       # r9: still known (0 requests)
 
     def test_p1_1_a_chunk_prepared_before_an_invalidate_never_lands_after_it(self):
@@ -1563,10 +1612,10 @@ class R9ReviewTest(unittest.TestCase):
             if ledger.CONTRACT >= 10:   # the store unreadable without any doubt: an invalidate too
                 before = len(self.site.posts)
                 self.assertEqual(self.sender.send(None), 'store-unreadable')
-                self.assertNotIn('invalidate', str(self.site.posts[before:]))   # (acknowledged, nothing since)
+                self.assertEqual(self.site.posts[before:][-1], invalidated('store-unreadable'))   # r14: every doubt
                 self.sender.forget()
                 self.assertEqual(self.sender.send(None), 'store-unreadable')
-                self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='store-unreadable'))
+                self.assertEqual(self.site.posts[-1], invalidated('store-unreadable'))
 
     def run_once(self, db, sender, sleep=no_sleep):
         ticks = iter(range(0, 10**6, 7))
@@ -1675,16 +1724,16 @@ class R10ReviewTest(unittest.TestCase):
         self.assertIsNotNone(self.site.read(['proofs/a.lean']))
         self.current = view(T0 - timedelta(minutes=4), hidden=[dict(pr=7, reason='too-many-files')])
         self.assertEqual(a.send(None), 'hidden')                                 # A's probe sees seeded: true
-        self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='hidden'))
+        self.assertEqual(self.site.posts[-1], invalidated('hidden'))
         self.assertIsNone(self.site.read(['proofs/a.lean']))
         self.current = view(T0 - timedelta(minutes=3))
         self.assertEqual(b.send(None, full=True), 'put')                         # B seeds again
         self.assertEqual(a.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')   # a doubt: no probe in r10
-        self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='catch-up-unproven'))
+        self.assertEqual(self.site.posts[-1], invalidated('catch-up-unproven'))
         self.assertIsNone(self.site.read(['proofs/a.lean']))
         before = len(self.site.posts)
-        self.assertEqual(a.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')   # still acknowledged
-        self.assertEqual(self.site.posts[before:], [dict(probe=True)])
+        self.assertEqual(a.send(None, doubt='catch-up-unproven'), 'catch-up-unproven')   # r14: posted again
+        self.assertEqual(self.site.posts[before:], [invalidated('catch-up-unproven')])
 
     def test_p1_e_an_invalidate_counts_only_with_a_greater_epoch_even_before_any_probe(self):
         # r10: a sender that had not probed yet (a doubt or no-040 at the start of a run, or a shutdown) took any
@@ -1746,7 +1795,7 @@ class R10ReviewTest(unittest.TestCase):
                 raise error
             sender = ledger.Sender(self.site, clock=lambda: self.now, contains=contains)
             self.assertEqual(sender.send(store), why)
-            self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason=why))
+            self.assertEqual(self.site.posts[-1], invalidated(why))
             self.assertEqual(ledger.exit_code([why]), ledger.EXIT[why])
 
     def test_p2_the_rest_rename_source_is_pinned_to_the_graphql_head(self):
@@ -1811,7 +1860,7 @@ class R11ReviewTest(unittest.TestCase):
 
     def test_p1_6_neither_side_takes_a_contract_10_peer(self):
         # r11 and c11 both said contract 10: an r10/r11 sender and a c10 receiver passed each other's checks
-        self.assertEqual(ledger.CONTRACT, 11)
+        self.assertGreaterEqual(ledger.CONTRACT, 11)   # r14: 12
         old = self.sender(lambda body: dict(self.site(body), contract=10))
         self.assertEqual(old.send(None), 'refused')                                  # a contract-10 site: no put
         self.assertEqual([p for p in self.site.posts if 'gen' in p], [])
@@ -1977,7 +2026,7 @@ class R12ReviewTest(unittest.TestCase):
         # A (no dirty PR) sent a 0-row delta under B's claim: b.lean read free at that claim
         a = self.sender()
         self.assertEqual(a.send(None), 'put')
-        self.current = view(T0 - timedelta(minutes=2))                                 # B's claim
+        self.current = view(T0 - timedelta(minutes=2), store_gen=1)                    # B's claim (r14: B's write)
         self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5), row('proofs/b.lean', T0 - timedelta(minutes=3), 9)]
         self.assertEqual(self.sender(lambda body: (_ for _ in ()).throw(ledger.SiteBusy('503'))).send(None), 'busy')
         self.assertEqual(a.send(None), 'put')
@@ -1985,17 +2034,18 @@ class R12ReviewTest(unittest.TestCase):
         self.assertIsNotNone(self.site.read(['proofs/b.lean'])['proofs/b.lean'])
 
     def test_p1_2_a_catch_up_after_another_senders_claim_is_not_ours(self):
-        # the chain of claims: A's own catch-up moves the claim on from B's (PRs only B recorded are not in A's dirty
-        # set): A's next put is a seed; once a seed was put, A's own catch-ups give deltas again
+        # the chain of store writes (r14: the store generation; r13: the claim): A's own write moves the store on from
+        # B's (PRs only B recorded are not in A's dirty set): A's next put is a seed; once a seed was put, A's own
+        # writes give deltas again
         a = self.sender()
         self.assertEqual(a.send(None), 'put')
-        a.caught_up(ledger.iso_ms(T0 - timedelta(minutes=5)), T0 - timedelta(minutes=4))
-        self.current = view(T0 - timedelta(minutes=4))
+        a.wrote(0, 1)                                                                  # A's catch-up
+        self.current = view(T0 - timedelta(minutes=4), store_gen=1)
         a.dirty.add(5)
         self.assertEqual(a.send(None), 'put')
-        self.assertFalse(self.site.posts[-1]['seed'])                                  # our own claim: a delta
-        a.caught_up(ledger.iso_ms(T0 - timedelta(minutes=3)), T0 - timedelta(minutes=2))   # from B's 11:57 claim
-        self.current = view(T0 - timedelta(minutes=2))
+        self.assertFalse(self.site.posts[-1]['seed'])                                  # our own write: a delta
+        a.wrote(2, 3)                                                                  # B wrote 1 -> 2 before it
+        self.current = view(T0 - timedelta(minutes=2), store_gen=3)
         a.dirty.add(5)
         self.assertEqual(a.send(None), 'put')
         self.assertTrue(self.site.posts[-1]['seed'])
@@ -2018,7 +2068,7 @@ class R12ReviewTest(unittest.TestCase):
         epoch = self.site.epoch
         self.assertTrue(a.shutdown('ledger-off'))
         self.assertEqual(self.site.epoch, epoch + 1)                                    # r12: no post
-        self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='ledger-off'))
+        self.assertEqual(self.site.posts[-1], invalidated('ledger-off'))
         with self.assertRaises(ledger.SiteConflict):
             self.site(delayed[0])
         self.assertIsNone(self.site.read(['proofs/s1.lean']))
@@ -2061,6 +2111,124 @@ class R12ReviewTest(unittest.TestCase):
         self.assertIn('catch-up-none', answers)
         self.assertEqual(store.pages, [], answers)                                     # r12: a new sweep's pages
         self.assertIn('bootstrap-wait', answers)
+
+
+
+class R13ReviewTest(unittest.TestCase):
+    """pr-ingest r13 review (Codex + Neon, against r13 + receiver c11b), fixed in r14: the sender-side items the
+    offline tests can show; the store ones are tests/test_pr_ledger_store.py test_r14_* and tests/test_pr_ingest_store.py
+    test_040_r14_*. Each fails on r13's tools and passes on r14's."""
+    def setUp(self):
+        self.now = T0
+        self.site = FakeSite(lambda: self.now)
+        self.current = view(T0 - timedelta(minutes=5))
+        self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5)]
+        for p in (patch.object(ledger, 'store_view', side_effect=lambda db: self.current),
+                  patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(self.rows))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def sender(self, post=None):
+        return ledger.Sender(post or self.site, clock=lambda: self.now)
+
+    def test_p1_2_a_delta_never_misses_another_senders_record_that_left_the_claim(self):
+        # Neon: B recorded #99 MERGED (an overlapping catch-up chunk, or read_vanished) without moving the claim; A,
+        # its claim and the site's doneGen/epoch unchanged and nothing dirty, put nothing ('not-newer') or a 0-row
+        # delta: m99 read free. r14: B's write moved the store generation: A seeds
+        a = self.sender()
+        self.assertEqual(a.send(None), 'put')
+        self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5),
+                     row('proofs/m99.lean', T0 - timedelta(minutes=8), 99, merged=True, blob='9' * 40)]
+        self.current = view(T0 - timedelta(minutes=5), store_gen=1)                    # B's record, same claim
+        self.now += timedelta(minutes=1)
+        self.assertEqual(a.send(None), 'put')                                          # r13: 'not-newer'
+        self.assertTrue(self.site.posts[-1]['seed'])
+        self.assertIsNotNone(self.site.read(['proofs/m99.lean'])['proofs/m99.lean'])
+
+    def test_p1_2_only_this_senders_own_writes_continue_its_chain(self):
+        # Codex: B committed 100 of 101 catch-up chunks (store generation 0 -> 100) and crashed; A's own catch-up
+        # (100 -> 101) moved the claim on and A sent a 1-row delta: the 100 merged paths only B recorded read free
+        a = self.sender()
+        self.assertEqual(a.send(None), 'put')
+        a.wrote(100, 101)
+        self.current = view(T0 - timedelta(minutes=4), store_gen=101)
+        a.dirty.add(5)
+        self.assertEqual(a.send(None), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])
+        a.wrote(101, 102)                                                              # A's own: the chain goes on
+        self.current = view(T0 - timedelta(minutes=3), store_gen=102)
+        a.dirty.add(5)
+        self.assertEqual(a.send(None), 'put')
+        self.assertFalse(self.site.posts[-1]['seed'])
+        a.uncertain('a write that raised')                                             # may have committed: unknown
+        self.current = view(T0 - timedelta(minutes=2), store_gen=103)
+        a.full_sent = True
+        a.dirty.add(5)
+        self.assertEqual(a.send(None), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])
+
+    def test_p1_3_every_doubt_posts_its_own_invalidate(self):
+        # Codex: A invalidated for 'hidden' (epoch 1); B staged part 0 of a 2-part seed at epoch 1; A's next 'hidden'
+        # doubt reused its acknowledgement (unseeded, same epoch) and posted nothing; B's final chunk landed and the
+        # omitted path read free. r14: every doubt posts and needs an epoch greater than any A has seen
+        a = self.sender()
+        self.assertEqual(a.send(None), 'put')
+        self.current = view(T0 - timedelta(minutes=4), hidden=[dict(pr=7, reason='too-many-files')])
+        self.assertEqual(a.send(None), 'hidden')
+        epoch = self.site.epoch
+        self.rows = [row(f'proofs/s{i}.lean', T0 - timedelta(hours=1), 3) for i in range(2500)]
+        delayed = []
+
+        def lose_final(body):
+            if body.get('final'):
+                delayed.append(body)
+                raise ledger.SiteBusy('timed out')
+            return self.site(body)
+        b = self.sender(lose_final)
+        b.full_sent = True
+        self.current = view(T0 - timedelta(minutes=4))
+        self.assertEqual(b.send(None, full=True), 'busy')                              # B: part 0 of 2 staged
+        self.assertEqual((self.site.epoch, self.site.seeded), (epoch, False))
+        self.current = view(T0 - timedelta(minutes=3), hidden=[dict(pr=7, reason='too-many-files')])
+        before = len(self.site.posts)
+        self.assertEqual(a.send(None), 'hidden')
+        self.assertEqual(self.site.posts[-1], invalidated('hidden'))                    # r13: no post
+        self.assertGreater(self.site.epoch, epoch)
+        with self.assertRaises(ledger.SiteConflict):
+            self.site(delayed[0])
+        self.assertEqual(self.site.refused[-1], 'stale_epoch')
+        self.assertIsNone(self.site.read(['proofs/s1.lean']))
+        self.assertIn(invalidated('hidden'), self.site.posts[before:])
+
+    def test_p1_4_contract_12_on_both_sides(self):
+        # Codex: r12 and r13 both spoke contract 11, so a contract-11 receiver took an r12 sender's chunks (its
+        # empty-delta hole included), and an r13 sender took a c11 receiver. r14: contract 12, carried by every chunk
+        # and invalidate; anything else is refused by either side
+        self.assertEqual(ledger.CONTRACT, 12)
+        old = self.sender(lambda body: dict(self.site(body), contract=11))
+        self.assertEqual(old.send(None), 'refused')                                    # a contract-11 site: no put
+        self.assertEqual([p for p in self.site.posts if 'gen' in p], [])
+        self.assertEqual(ledger.unacked(old), ['unacked'])
+        a = self.sender()
+        self.assertEqual(a.send(None), 'put')
+        self.assertEqual(a.send(None, doubt='step-failed'), 'step-failed')
+        sent = [p for p in self.site.posts if 'probe' not in p]
+        self.assertTrue(sent and all(p.get('contract') == 12 for p in sent), sent)
+        seed = [p for p in sent if 'gen' in p][-1]
+        for body in ({k: v for k, v in seed.items() if k != 'contract'}, dict(seed, contract=11),
+                     dict(invalidate=True, reason='hidden'), dict(invalidate=True, reason='hidden', contract=11)):
+            with self.subTest(body=sorted(body)):
+                with self.assertRaises(ledger.SiteRefused):
+                    self.site(dict(body, gen=self.site.gen + 1) if 'gen' in body else body)
+
+    def test_p1_4_and_p1_5_the_rollout_and_the_main_rewind_are_documented(self):
+        doc = (ROOT / 'docs/pr-ledger-put.md').read_text()
+        rollout = ' '.join(doc.split('## Rollout of contract 12', 1)[1].split('\n## ', 1)[0].split())
+        for step in ('`.github/pr-ingest` to `off`', 'answer `contract: 12` for 10 min', 'revision 8',
+                     'dispatch'):
+            self.assertIn(step, rollout)
+        self.assertIn('Incident: a rewind of main', doc)
+        self.assertIn('`contract: 12`', doc.split('## 10.', 1)[1])
 
 
 class WorkflowTest(unittest.TestCase):

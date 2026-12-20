@@ -5,8 +5,8 @@ unset): unlike tests/test_pr_ingest_store.py, which rolls each case back, the to
 EMPTIES the 039/040 tables first. After every request to the site its copy is checked against GitHub's truth: no
 path that an open PR (any base: a retargeted PR counts) or a merged PR whose final blob the site's usable main does
 not have yet had at or before the site's through_at may read as "no open PR" (or as filed later than that path's push)
-for a receipt received at or before that through_at. r13 policy: a closed PR holds nothing, and a reopened one holds
-from when the ledger sees it reopened (its filing is not checked against the reopen time).
+for a receipt received at or before that through_at. r13 policy: a closed PR holds nothing, and a reopened one is a
+new hold (r14, review P1-1: filed no later than its reopen, which the oracle now checks; r13's did not).
 
 The r9 tests (R8 review) also run against r8's tools and 040 (to show them failing there): the few helpers below that
 differ between the two are the only compatibility code.
@@ -28,13 +28,14 @@ sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'tests'))
 import pr_ingest as ingest   # noqa: E402
 import pr_ledger as ledger   # noqa: E402
-from test_pr_ledger import FakeGitHub, FakeSite   # noqa: E402
+from test_pr_ledger import FakeGitHub, FakeSite, invalidated   # noqa: E402
 from writer_admission import database_environment, store   # noqa: E402
 
 PSQL = ['psql', '-XAtq', '-v', 'ON_ERROR_STOP=1']
 R9 = hasattr(ledger, 'CONTRACT')   # False only when these tests are run against r8's tools (to show them failing)
 R10 = getattr(ledger, 'CONTRACT', 0) >= 10   # False when run against r9's tools (to show r10's tests failing there)
 R13 = hasattr(ledger, 'bootstrap_pending')   # False when run against r12's tools (to show r13's tests failing there)
+R14 = hasattr(ledger, 'GEN_BEFORE')          # False when run against r13's tools (to show r14's tests failing there)
 RESET = '''TRUNCATE merger_handoff.pr_ingest_pr CASCADE;
 UPDATE merger_handoff.pr_ingest_state SET generation = 0, sweep = 0, complete_sweep = 0, cursor = NULL,
     scan_started = NULL, last_created = NULL, through_at = NULL, progress_at = NULL, failures = 0;
@@ -142,10 +143,9 @@ class LedgerStoreTest(unittest.TestCase):
                 if pushed > site.through:
                     continue
                 self.assertIsNotNone(got[path], f'{path} (PR {number}) read as no open PR at {site.through}')
-                if number in self.reopened and (number, path) not in self.added:
-                    continue   # r13 policy: filed when the ledger saw it reopened
-                # filed no later than the push (createdAt for the PR's first paths); r12: or than the coverage start
-                # (no receipt before it is read)
+                # filed no later than the push (createdAt for the PR's first paths; r14, review P1-1: the reopen for a
+                # reopened PR, whose filing r13 did not check); r12: or than the coverage start (no receipt before
+                # it is read)
                 self.assertLessEqual(ingest.timestamp(got[path]), max(pushed, site.since or pushed), path)
         self.checked += 1
 
@@ -155,15 +155,17 @@ class LedgerStoreTest(unittest.TestCase):
 
     def sweep(self):
         while True:
-            answer, prs = ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)
+            answer, prs = ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
+                                            **self.owner(r14=True))
             self.sender.dirty.update(prs)
             if answer == 'complete':
                 return
             self.assertIn(self.send(), ('no-complete-sweep', 'not-caught-up', 'not-newer', 'put', 'hidden'))
 
-    def owner(self):
-        """r13 (P1-2): the sender learns which store claim its own catch-up moved (run_cycles passes it too)."""
-        return dict(owner=self.sender) if R13 else {}
+    def owner(self, r14=False, sender=None):
+        """r13 (P1-2): the sender learns which store claim its own catch-up moved (run_cycles passes it too); r14: the
+        store generation around each of its writes (sweep pages and vanished-PR records too)."""
+        return dict(owner=sender or self.sender) if (R14 if r14 else R13) else {}
 
     def catch_up(self, db=store):
         got = ledger.guarded(self.sender, 'catch-up', ledger.catch_up, self.root, 'o/r', ledger.LedgerBudget(),
@@ -176,7 +178,7 @@ class LedgerStoreTest(unittest.TestCase):
         """The vanished PRs: r9 read_vanished (by number, with files); r8 confirm_gone (states, compares)."""
         if R9:
             got = ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, MAIN, clock,
-                                       sleep=lambda s: None)
+                                       sleep=lambda s: None, **self.owner(r14=True))
         else:
             got = ledger.confirm_gone(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store,
                                       self.sender.fresh_main(), clock,
@@ -253,7 +255,8 @@ class LedgerStoreTest(unittest.TestCase):
 
         # a second sweep is under way (one page) when the catch-up runs: 039's sweep goes on after it
         self.pager.n = 2
-        ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)
+        ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
+                          **self.owner(r14=True))
         before = ingest.timestamp(json.loads(store(ingest.STATE))['through_at'])
         claim, prs = self.catch_up()
         self.assertEqual(sorted(prs), [1, 2, 6, 7])                          # r9: the closed PR 1 is read too
@@ -433,7 +436,7 @@ class LedgerStoreTest(unittest.TestCase):
         self.sweep()
         self.assertEqual(self.cycle(full=True), 'hidden')
         self.assertEqual(self.chunks(), [])
-        self.assertEqual([p for p in self.site.posts if 'probe' not in p], [dict(invalidate=True, reason='hidden')])
+        self.assertEqual([p for p in self.site.posts if 'probe' not in p], [invalidated('hidden')])
 
     def test_catch_up_needs_a_complete_sweep(self):
         with self.assertRaises(RuntimeError):
@@ -740,7 +743,7 @@ class LedgerStoreTest(unittest.TestCase):
         self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
         while True:
             answer, prs = ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager,
-                                            MAIN, clock=slow)
+                                            MAIN, clock=slow, **self.owner(r14=True))
             self.sender.dirty.update(prs)
             if answer == 'complete':
                 break
@@ -752,7 +755,7 @@ class LedgerStoreTest(unittest.TestCase):
             if got:
                 self.sender.dirty.update(got[1])
             self.sender.dirty.update(ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store,
-                                                          MAIN, slow, sleep=lambda s: None))
+                                                          MAIN, slow, sleep=lambda s: None, **self.owner(r14=True)))
             return self.sender.send(store, full=True)
         self.assertEqual(cycle(), 'put')
         t = slow()
@@ -1027,7 +1030,7 @@ class LedgerStoreTest(unittest.TestCase):
         for number, created, files in prs:
             self.gh.add(number, created, files)
         while ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
-                                clock=slow)[0] != 'complete':
+                                clock=slow, **self.owner(r14=True))[0] != 'complete':
             pass
         self.slow_cycle(slow, full=True)
         return slow
@@ -1039,7 +1042,7 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertIsNotNone(got)
         self.sender.dirty.update(got[1])
         self.sender.dirty.update(ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, MAIN,
-                                                      clock, sleep=lambda s: None))
+                                                      clock, sleep=lambda s: None, **self.owner(r14=True)))
         self.assertEqual(self.sender.send(store, full), 'put')
 
     def gap_page(self, now):
@@ -1048,7 +1051,8 @@ class LedgerStoreTest(unittest.TestCase):
         for number, ago in ((4, 4 * M), (6, 3 * M), (7, 150 * timedelta(seconds=1))):
             self.gh.add(number, now - ago, [(f'proofs/o{number}.lean', 'ADDED')])
         self.pager.n = 2
-        answer, prs = ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)
+        answer, prs = ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
+                                        **self.owner(r14=True))
         self.assertEqual(answer, 'page')
         self.sender.dirty.update(prs)
         self.assertGreaterEqual(ingest.timestamp(json.loads(store(ingest.STATE))['through_at']), now - 3 * M - M)
@@ -1204,7 +1208,7 @@ class LedgerStoreTest(unittest.TestCase):
         self.sender = self.new_sender(clock=slow)
         self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
         while ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
-                                clock=slow)[0] != 'complete':
+                                clock=slow, **self.owner(r14=True))[0] != 'complete':
             pass
         tail = json.loads(store(ingest.STATE))['through_at']
         self.gh.fail = lambda v: RuntimeError('502') if 'cursor' in v and 'field' not in v and 'number' not in v \
@@ -1276,6 +1280,109 @@ class LedgerStoreTest(unittest.TestCase):
         filed = ingest.timestamp(self.site.read(['proofs/a.lean'])['proofs/a.lean'])
         self.assertGreater(filed, claimed)                                         # r12: now - 3 h
         self.assertLessEqual(filed, self.site.through)
+
+
+    # --- r13 review (r14) -----------------------------------------------------------------------------------------
+    def shifted_cycle(self, clock, full=False):
+        """A cycle (catch-up, vanished PRs, put) whose every certified time is clock's (behind the database's)."""
+        time.sleep(1.1)
+        got = ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN, clock=clock,
+                              **self.owner())
+        self.assertIsNotNone(got)
+        self.sender.dirty.update(got[1])
+        self.sender.dirty.update(ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, MAIN,
+                                                      clock, sleep=lambda s: None, **self.owner(r14=True)))
+        return self.sender.send(store, full)
+
+    def test_r14_p1_1_a_reopen_is_filed_no_later_than_the_reopen(self):
+        # Neon: normal 5-min catch-ups; PR 1 recorded CLOSED by catch-up 1, reopened right after it (11:04), a receipt
+        # at 11:06; catch-up 2 (11:10) read it open and r13 filed it at that listing - 120 s (11:08:01), after its
+        # own claim (11:08): the 11:06 and 11:08 receipts read free while PR 1 was open. r14: filed at the previous
+        # claim + 1 ms (the oracle now checks a reopen's filing too)
+        shift = [10 * M]
+        clock = lambda: ledger.utc_now() - shift[0]   # noqa: E731
+        self.sender = self.new_sender(clock=clock)
+        now = clock().replace(microsecond=0)
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, now - 2 * H, [('proofs/b.lean', 'ADDED')])
+        while ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
+                                clock=clock, **self.owner(r14=True))[0] != 'complete':
+            pass
+        self.assertEqual(self.shifted_cycle(clock, full=True), 'put')              # the bootstrap seed
+        time.sleep(1.1)
+        self.gh.prs[1].update(open=False, updated=clock())                         # closed
+        shift[0] = 9 * M
+        self.assertEqual(self.shifted_cycle(clock), 'put')                         # catch-up 1: recorded CLOSED
+        self.assertEqual(store('SELECT state FROM merger_handoff.pr_ingest_gone WHERE pr = 1;'), 'CLOSED')
+        claim_1 = self.site.through
+        shift[0] = 8 * M
+        reopened = clock()
+        self.reopened[1] = reopened
+        self.gh.prs[1].update(open=True, updated=reopened)                         # reopened, 1 min after
+        shift[0] = 3 * M                                                           # catch-up 2, 5 min later
+        self.assertEqual(self.shifted_cycle(clock), 'put')                         # (the oracle: r13 failed here)
+        filed = ingest.timestamp(self.site.read(['proofs/a.lean'])['proofs/a.lean'])
+        self.assertLessEqual(filed, reopened)                                      # r13: reopen + 3 min
+        self.assertGreater(filed, claim_1)                                         # never ahead of a covered receipt
+        self.assertEqual(filed, claim_1 + timedelta(milliseconds=1))
+        between = reopened + (self.site.through - reopened) / 2                    # a receipt while it is open
+        self.assertLessEqual(ingest.timestamp(self.site.read(['proofs/a.lean'], received_at=between)['proofs/a.lean']),
+                             between)
+
+    def test_r14_p1_2_a_crashed_senders_committed_chunks_are_never_missing_from_a_delta(self):
+        # Codex: B's catch-up committed 100 of its 101 chunks (merged PRs) and crashed before the last (the claim did
+        # not move); A's own catch-up then saw those PRs recorded final (not read again), moved the claim on from the
+        # one it accounted for and sent a 1-row delta: the paths only B recorded read free. r14: B's chunks moved the
+        # store generation, A's next put is a seed
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        time.sleep(1.1)
+        t = ledger.utc_now()
+        for n in (10, 11):
+            self.gh.add(n, t.replace(microsecond=0), [(f'proofs/m{n}.lean', 'ADDED')])
+            self.gh.merge(n, t.replace(microsecond=0), f'{0xabc000 + n:040x}')
+        b = self.new_sender()
+        writes = []
+
+        def crashing(query, **kwargs):
+            if '$ledger$' in query:
+                writes.append(query)
+                if len(writes) == 2:
+                    raise RuntimeError('B killed before its last chunk')
+            return store(query, **kwargs)
+        time.sleep(1.1)
+        with patch.object(ledger, 'CHUNK', 1), self.assertRaises(RuntimeError):
+            ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, crashing, self.pager, MAIN,
+                            **self.owner(sender=b))
+        self.assertEqual(store("SELECT string_agg(pr::text, ',' ORDER BY pr) FROM merger_handoff.pr_ingest_gone "
+                               "WHERE state = 'MERGED';"), '10')                     # B's first chunk committed
+        self.assertEqual(self.cycle(), 'put')                                      # (the oracle: r13 failed here)
+        self.assertTrue(self.site.posts[-1]['seed'])                               # r13: a delta of PR 11 only
+        got = self.site.read(['proofs/m10.lean', 'proofs/m11.lean'])
+        self.assertIsNotNone(got['proofs/m10.lean'])
+        self.assertIsNotNone(got['proofs/m11.lean'])
+
+    def test_r14_p1_2_own_writes_chain_and_any_other_write_breaks_it(self):
+        # the real store: this sender's sweep pages, catch-ups and vanished reads continue its chain (deltas); any
+        # other write (here an operator's release, through 040's trigger) moves the store generation: a seed
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, now - 2 * H, [('proofs/b.lean', 'ADDED')])
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        time.sleep(1.1)
+        self.gh.prs[2].update(open=False, updated=ledger.utc_now())
+        self.assertEqual(self.cycle(), 'put')
+        self.assertFalse(self.site.posts[-1]['seed'])                              # its own writes: a delta
+        self.release(2)
+        self.sender.dirty.add(1)
+        self.assertEqual(self.cycle(), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])                               # r13: a delta
+        self.sender.dirty.add(1)
+        self.assertEqual(self.cycle(), 'put')
+        self.assertFalse(self.site.posts[-1]['seed'])
 
 
 if __name__ == '__main__':

@@ -372,7 +372,7 @@ class IngestStoreTest(unittest.TestCase):
 
     def test_040_r10_p1_7_a_released_pr_listed_again_is_filed_anew(self):
         # r10 (review P1-7): an operator released closed PR 8; it is listed open again (reopened): every path is
-        # filed anew, not at its old filing (r10-r12: at the floor; r13 policy: when seen, listed_at - 120 s)
+        # filed anew, not at its old filing (r10-r12 and r14: at the floor; r13: when seen, listed_at - 120 s)
         if not self.with_040:
             self.skipTest('040 not applied')
         self.check(f"""
@@ -381,14 +381,15 @@ class IngestStoreTest(unittest.TestCase):
             SELECT pr, observed_at, 'CLOSED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
         UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';   -- (r11: the certified floor)
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
-        SELECT pg_temp.require(filing_at = '2026-12-18T12:38:00Z', 'reopened after a release: filed anew: '
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened after a release: filed anew: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
         """)
 
     def test_040_r13_a_pr_recorded_closed_and_listed_again_is_filed_when_seen(self):
         # r13 policy: a closed PR holds nothing, so a reopen is a new hold: PR 8, recorded CLOSED (not released), is
-        # listed open again: every path is filed at greatest(createdAt, listed_at - 120 s, floor), never at its old
-        # filing (r12 kept createdAt: the reopened PR regained its place ahead of receipts it never held)
+        # listed open again: never at its old filing (r12 kept createdAt: the reopened PR regained its place ahead of
+        # receipts it never held). r14 (review P1-1): filed from the floor (the previous certified claim + 1 ms), as
+        # a PR never seen; r13 filed it at listed_at - 120 s (12:38), after receipts made while it was open
         if not self.with_040:
             self.skipTest('040 not applied')
         self.check(f"""
@@ -397,7 +398,7 @@ class IngestStoreTest(unittest.TestCase):
             SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8;
         UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
-        SELECT pg_temp.require(filing_at = '2026-12-18T12:38:00Z', 'reopened: filed when seen: ' || filing_at)
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened: filed from the floor: ' || filing_at)
             FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
         UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:50:00Z';
         INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
@@ -406,6 +407,36 @@ class IngestStoreTest(unittest.TestCase):
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:51:00Z')])});
         SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00.001Z', 'reopened again: never before the floor: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        """)
+
+    def test_040_r14_every_write_moves_the_store_generation(self):
+        # r14 (review P1-2): a sender's delta builds only on the store generation its own last write left; every write
+        # moves it: a page (blob mode too, and one that lists no PR), and any direct write (an operator's release, a
+        # manual fix) through the statement triggers. r13 had no generation (only the claim)
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        CREATE TEMP TABLE g AS SELECT store_gen FROM pr_ingest_ledger;
+        CREATE FUNCTION pg_temp.moved() RETURNS boolean LANGUAGE plpgsql AS $m$
+        DECLARE moved boolean;
+        BEGIN
+            SELECT l.store_gen > g.store_gen INTO moved FROM pr_ingest_ledger l, g;
+            UPDATE g SET store_gen = (SELECT store_gen FROM pr_ingest_ledger);
+            RETURN moved;
+        END $m$;
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)])])});
+        SELECT pg_temp.require(pg_temp.moved(), 'a blob-mode page');
+        SELECT pg_temp.ingest('[]'::jsonb);
+        SELECT pg_temp.require(pg_temp.moved(), 'a page without a PR');
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
+            SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'a gone row');
+        UPDATE pr_ingest_gone SET released_at = now() WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'an operator release');
+        UPDATE pr_ingest_path SET filing_at = filing_at WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'a manual fix of a filing');
+        DELETE FROM pr_ingest_file WHERE pr = 8;
+        SELECT pg_temp.require(pg_temp.moved(), 'a deleted file row');
         """)
 
     def test_040_r10_p2_merged_needs_a_merge_commit(self):

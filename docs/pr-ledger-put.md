@@ -1,11 +1,28 @@
-# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 11; sender r13)
+# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r14)
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
 site's side of this contract strictly, and the sender's tests run against it: it is the reference implementation,
 and a receiver is correct when it answers the test vectors of section 11 as `FakeSite` does (the tests run that
-block verbatim). A receiver that does not answer `contract: 11` gets no put at all (the sender ALERTs `refused` and
+block verbatim). A receiver that does not answer `contract: 12` gets no put at all (the sender ALERTs `refused` and
 stops putting for the run; r13: the run then exits 7, since the site may still read an older seed).
+
+**Contract 12 vs 11 (r14).** The wire is contract 11's plus one field, and the receiver reads two more cases as
+UNKNOWN:
+- **Every chunk and every invalidate carries `"contract": 12`** (an integer). A chunk or an invalidate without it,
+  or with any other value, is a 400. That is what tells a contract-12 request from a contract-11 one: an r12/r13
+  sender (contract 11) never sends the field, so none of its chunks lands on a contract-12 receiver (r12's
+  empty-delta hole cannot come back through an old sender still running), and an r14 sender refuses any answer that
+  is not `contract: 12` (a contract-11 receiver gets nothing, and the run exits 7). Probes keep their shape,
+  `{"probe": true}`, so any sender can read which contract a site answers.
+- **A seeded head without a coverage start reads UNKNOWN** (`from` NULL: a head written before the column existed),
+  also after a delta (a delta never sets `from`); only a seed's final chunk makes it known (section 6).
+- **An invalidate (and the receiver's own main reset) also clears `from`**, so a rollback to an older receiver and
+  a re-upgrade can never leave a stale coverage start behind (section 10, item 15).
+
+The sender side of r14 (no change on the wire): every doubt posts its own invalidate and needs an epoch greater than
+any it has seen (no acknowledgement is reused, section 2.2); a delta only on the store generation of the sender's
+own last write (section 9); a reopened PR is filed from the previous certified claim on (section 9).
 
 **Contract 11 vs 10 (r12).** Three changes, all checked by the receiver (section 10 lists them):
 - **Every chunk carries `from_at`** (section 2.3): the coverage start of a seed, on its final chunk; `null` on every
@@ -22,7 +39,7 @@ migration invalidates: `epoch + 1`, `seeded = false`, `next_part = null`, staged
 epoch (a Postgres reset of the sender's store sends nothing to the site, and an r12/r13 sender cannot invalidate a
 contract-10 receiver); (3) the sender (040 revision 7 restarts the store; the first r13 run seeds after a full sweep
 and catch-up). Contract 11 is unchanged in r13: the wire, the answers and vectors 1-34 are the same; vectors 35-41
-are new cases of the same rules.
+are new cases of the same rules. (r14: superseded by the contract-12 rollout below.)
 
 **Contract 10 vs 9.** Contract 10 is contract 9 plus the receiver's **invalidation epoch** (shadow-accept r5,
 `5cc21a8`, D1 migration `0013_pr_ledger_epoch.sql`): every answer carries `epoch`, every invalidate adds 1, every
@@ -51,6 +68,29 @@ contains (GitHub ancestry against the `mainSha` of a probe made in the same cycl
 can land nothing more, and its paths are put again without it. Every other hold stays until the PR's own record
 changes (a push, a re-add, r13: a close).
 
+## Rollout of contract 12 (r14): hard steps, in this order
+
+An r12 or r13 sender also speaks contract 11, so nothing on the wire fences old code out unless the receiver and the
+sender both move to contract 12 together, with the ledger stopped in between. Do every step, in order:
+
+1. **Stop the ledger.** Switch `.github/pr-ingest` to `off` on main, and wait until no pr-ingest.yml run is in flight
+   (the workflow's own off-mode run ends green: its shutdown got an acknowledged invalidate from the current
+   receiver, or a 404; exit 7 means it did not, and the old seed may stay readable until it ages out, 60 min). Cancel
+   nothing by hand while a run is putting.
+2. **Deploy the contract-12 Worker** (section 10, items 13-17), then **confirm that probes answer `contract: 12` for
+   10 min** (a probe every minute or so; every answer must be 12, so old isolates have drained). Its migration
+   invalidates (`epoch + 1`, `seeded = false`, `next_part = null`, `from = null`, staged rows deleted).
+3. **Apply 040 revision 8** (`supabase/pending-review/040_pr_ledger_holds.sql`; its first application resets the
+   store, as revision 7's did: the next run seeds after a full sweep and a catch-up), then re-run the grant block
+   (the ledger's role also needs UPDATE on `pr_ingest_ledger`, as before; the store-generation triggers run as the
+   writer's role).
+4. **Land r14** (tools/pr_ledger.py, contract 12) **and dispatch**: switch `.github/pr-ingest` back to `shadow` and
+   dispatch pr-ingest.yml once. Its first cycles invalidate (no complete sweep yet), then it seeds.
+
+Rollback reverses it: `off` and a green off-mode run first, then the receiver (its rollback invalidates and clears
+`from`, section 10 item 12), then 040's rollback. A sender left running against a receiver of another contract
+refuses it and exits 7 on every run.
+
 ## 1. Transport and identity
 
 - `POST {OMA_SITE}/api/queue`, `Content-Type: application/json`. `OMA_SITE` must be `https://host[:port]` (no path,
@@ -78,11 +118,13 @@ its chunks carry that answer's `epoch`, and its main binding (section 9) uses th
 ### 2.2 Invalidate
 
 ```json
-{"invalidate": true, "reason": "catch-up-unproven"}
+{"invalidate": true, "reason": "catch-up-unproven", "contract": 12}
 ```
 
-`reason` matches `^[a-z][a-z0-9-]{0,39}$` (for the site's log). In one transaction: `epoch = epoch + 1`,
-`seeded = false` and `next_part = null` (the generation in flight, if any, is dead: its later chunks get 409). `gen`,
+`reason` matches `^[a-z][a-z0-9-]{0,39}$` (for the site's log). `contract` (contract 12) must be the integer 12
+(missing or any other value: 400, nothing changes). In one transaction: `epoch = epoch + 1`, `seeded = false`,
+`next_part = null` (the generation in flight, if any, is dead: its later chunks get 409) and (contract 12)
+`from = null`. `gen`,
 `done_gen`, `through` and the rows are kept. From then on the reader reads UNKNOWN until the final chunk of a later
 **seed** generation (a complete publication) sets `seeded` again; deltas get 409 `seed_required`, and any chunk
 prepared before the invalidate gets 409 `stale_epoch`. Answer 200 (section 4), which must show `seeded: false` and
@@ -114,13 +156,22 @@ the same sender (r12 trusted its earlier acknowledgement: another sender could h
 epoch since, and its final chunk then made the stopped ledger readable; vectors 35-39). A refusal (400/401/403/413,
 or an answer that is not `contract: 11`, at the probe too) leaves the run owing an invalidate: exit 7.
 
+Sender r14 (review P1-3): **every doubt** posts its own invalidate and counts it only when the answer shows
+`seeded: false` and an epoch **greater than any epoch this sender has seen** in any answer (it probes first only
+when it has seen none). No acknowledgement is cached or reused: r13 still let an ordinary doubt (`hidden`, say)
+reuse the acknowledgement of an earlier one while the site showed `seeded: false` at that epoch, and another
+sender's seed staged at that same epoch then completed and read the omitted path free. A sender therefore posts
+one invalidate per cycle for as long as it cannot publish. The off-mode shutdown of a fresh run is a probe (for the
+epoch to exceed) and an invalidate: 2 requests per run (a probe alone that shows `seeded: false` cannot see a chunk
+still on the wire, so it is not enough).
+
 ### 2.3 Chunk
 
 One put is one **generation** (`gen`) of 1..n **chunks** (`part` 0..parts-1), sent in order, one request each.
 
 ```json
 {"gen": 1766102400123, "part": 0, "parts": 3, "seed": true, "base_gen": 1766102300456, "final": false,
- "through_at": null, "from_at": null, "epoch": 4,
+ "through_at": null, "from_at": null, "epoch": 4, "contract": 12,
  "rows": [{"path": "proofs/x.lean", "filing_at": "2026-12-01T10:00:00.000Z", "pr": 123, "merged": false, "blob": null},
           {"path": "proofs/m.lean", "filing_at": "2026-12-02T09:00:00.000Z", "pr": 124, "merged": true,
            "blob": "0123456789abcdef0123456789abcdef01234567"}]}
@@ -136,6 +187,7 @@ One put is one **generation** (`gen`) of 1..n **chunks** (`part` 0..parts-1), se
 | `through_at` | ISO 8601 UTC (ms) or null | Final chunk: the claim (section 9), required, at most now + 5 min. Non-final chunk: must be `null`. |
 | `from_at` | ISO 8601 UTC (ms) or null | Contract 11. A seed's final chunk: the coverage start (section 9), required. Every other chunk (a seed's non-final ones, every delta chunk): must be `null`. The key is required on every chunk. |
 | `epoch` | integer >= 0 | The `epoch` of the answer the sender read before preparing the generation (its probe). Every chunk. |
+| `contract` | integer | Contract 12: exactly `12`, on every chunk (missing or any other value: 400). |
 | `rows` | array, at most 2,000 | Each path once (section 2.4). |
 
 ### 2.4 Row
@@ -156,8 +208,8 @@ Site state (one row): `through`, `seeded`, `gen`, `done_gen`, `next_part` (null:
 `gen_parts`, `gen_base`, `epoch`, `from` (contract 11: the last complete seed's `from_at`). Each request is handled in **one D1 transaction** (or a batch whose every write is
 conditioned on the state it read), after OIDC verification. On any 400 or 409 nothing changes: no row, no state.
 
-1. **400** (malformed) when: a field is missing or unknown (request or row; `epoch` and, contract 11, `from_at` are
-   required on every chunk); a type is wrong; `part` is out of range; `final` != (`part == parts - 1`); `through_at`
+1. **400** (malformed) when: a field is missing or unknown (request or row; `epoch`, contract 11's `from_at` and
+   contract 12's `contract` are required on every chunk); `contract` is not the integer 12; a type is wrong; `part` is out of range; `final` != (`part == parts - 1`); `through_at`
    is missing or unparsable on the final chunk, non-null on a non-final one, or more than 5 min ahead of the site's
    clock; `base_gen` is not an integer >= 0 (contract 11: seeds too); `from_at` is missing or unparsable on a seed's
    final chunk, or non-null on any other chunk; a row breaks section 2.4 (path shape, a path twice,
@@ -187,7 +239,7 @@ conditioned on the state it read), after OIDC verification. On any 400 or 409 no
 ## 4. Answer (every 200: probe, invalidate or chunk)
 
 ```json
-{"ok": true, "contract": 11, "applied": 1, "throughAt": "2026-12-18T21:58:00.000Z", "seeded": true,
+{"ok": true, "contract": 12, "applied": 1, "throughAt": "2026-12-18T21:58:00.000Z", "seeded": true,
  "gen": 1766102400123, "doneGen": 1766102400123, "mainSha": "0123456789abcdef0123456789abcdef01234567", "epoch": 4}
 ```
 
@@ -195,7 +247,7 @@ Every key is required (`mainSha` too: explicit `null`).
 
 | Field | Type | Meaning |
 |---|---|---|
-| `contract` | integer | `11`. Anything else: the sender puts nothing (ALERT). |
+| `contract` | integer | `12`. Anything else: the sender puts nothing (ALERT, exit 7). |
 | `applied` | integer | Rows written by this request (0 for a probe or an invalidate). |
 | `throughAt` | ISO ms or null | `through` (null while unset). |
 | `seeded` | boolean | A seed's final chunk applied since the last invalidate. |
@@ -226,7 +278,8 @@ The ledger is **UNKNOWN** unless all of these hold:
 - the site's main is **usable** (section 7).
 
 - (contract 11) `receipt.received_at >= from` (the last complete seed's `from_at`): the ledger has never read what
-  was open into main before it.
+  was open into main before it. (contract 12) `from` is set: a head without one (NULL) is UNKNOWN, whatever deltas
+  came since.
 
 When known, per path: no row, or a row with `filing_at` null: "no open PR". A row with `merged: true`: "no open PR"
 if the usable main has the path at exactly `blob` (`blob` null: the usable main lacks the path); otherwise (the
@@ -271,7 +324,9 @@ UPDATE merger_handoff.pr_ingest_gone g SET released_at = now() FROM merger_hando
 WHERE g.pr = <N> AND r.pr = g.pr AND r.observed_at = g.observed_at AND g.state = 'CLOSED';
 ```
 
-The next seed (or a delta naming the PR) puts its paths without it. The release stands until the ledger reads the PR
+The next seed (or a delta naming the PR) puts its paths without it. (r14: the release moves the store generation,
+through 040's trigger, so the next put is a seed. The trigger locks the ledger row after `pr_ingest_gone`: run it
+with the ledger off, or retry it if PostgreSQL reports a deadlock with a writer in flight.) The release stands until the ledger reads the PR
 again, which it does whenever the PR is updated (r11: a reopen and close between two catch-ups cannot be told from a
 comment, so any update ends the release). The read records it again; seen open, it gets **new** filings (r13:
 greatest(createdAt, that listing - 120 s, the certified floor + 1 ms, section 9) for every path, as any reopened
@@ -294,13 +349,29 @@ before the store's coverage start is covered only within the bootstrap catch-up'
 merge older than the lookback that the rewind dropped is never read by the ledger, and its paths can read free
 until an operator holds them by hand (there is no store row for them).
 
-## 9. What the sender guarantees (r13)
+**Incident: a rewind of main (r14, review item 5).** GitHub's main can only move backwards by a force-push, and
+branch protection forbids one; a rewind is therefore an operator incident, never a normal event. The ledger cannot
+cover it: a merge older than the bootstrap catch-up's lookback (60 min before the coverage start) that the rewind
+dropped from main was never read by the ledger, has no store row, and its paths can read free. After **any** rewind
+of main, whoever did it:
+1. switches `.github/pr-ingest` to `off` and waits for a green off-mode run (the site reads UNKNOWN, acknowledged);
+2. resets the store: `UPDATE merger_handoff.pr_ingest_ledger SET revision = 3;`, then re-applies 040 (its first
+   application of revision 8 resets everything, as above);
+3. switches back to `shadow`: the next run reseeds after a full sweep and its catch-up (whose merge lookback starts
+   from the rewound main's history).
+Until step 3 completes the site reads UNKNOWN, which is the safe answer.
+
+## 9. What the sender guarantees (r14)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
-  delta only on the site generation and epoch of this sender's own last complete put (`doneGen`, `epoch`), and only
-  while the store's claim (`caught_up_through`) is the one its own last put carried or its own catch-ups moved on from
-  that one; otherwise a seed (another sender's generation, or another sender's catch-up whose PRs are not in this
-  sender's dirty set).
+  delta only on the site generation and epoch of this sender's own last complete put (`doneGen`, `epoch`). r14
+  (review P1-2): and only while the **store generation** (`pr_ingest_ledger.store_gen`, shown in the store view) is
+  the one this sender's own last put read or its own last write left. Every store write moves it: each catch-up
+  chunk, vanished-PR record, sweep page and main binding (each in one transaction that reads the generation under the
+  writers' locks before and after the write; the chain goes on only when "before" is the sender's own), and any other
+  write through 040's statement triggers (an operator's release, a manual fix, the merger's blob mode). Otherwise a
+  seed: another sender's committed chunk (r13 tracked only the claim, so B's 100 committed merged PRs of a crashed
+  101-PR catch-up, or B's record of a merged PR that did not move the claim, were missing from A's delta).
 - **The bootstrap (r13, review P1-1)**: between the first complete sweep after the store's reset and the commit of
   the catch-up after it, no ledger sweep page runs (040 refuses one): the bootstrap catch-up's floor and the coverage
   start are that sweep's own bound, never a later page's (a page lists open PRs only, so it raised the floor past a
@@ -318,14 +389,20 @@ until an operator holds them by hand (there is no store row for them).
   the first catch-up after the store's reset: every PR open into main at or after it was listed by a complete sweep
   or by that catch-up (it lists every PR updated since floor - 120 s). A PR closed or merged before it was never
   read, so a receipt before it is not covered (UNKNOWN).
+- **Reopened PRs (r14, review P1-1)**: a PR the store recorded closed (or released) and read again open or merged is
+  filed exactly as a PR never seen: greatest(createdAt, floor), the previous certified claim + 1 ms. The reopen came
+  after that claim (a catch-up that read it open would have recorded it open), so receipts the claim covered keep
+  their place, and every receipt after it is held. r13 filed it at that read's listing time - 120 s: with 5-min
+  catch-ups, a PR reopened at 11:04 was filed at 11:08:01, and the receipts of 11:06 and 11:08 read free while it was
+  open.
 - **Filing times**: the floor is `pr_ingest_ledger.caught_up_through` + 1 ms: the last claim a committed catch-up
   certified (r11; NULL, no floor, until the first catch-up commits, and never the bound of the sweep or catch-up
   being certified, so the first seed files every PR it finds, merged ones included, at its createdAt). A
   PR's createdAt for the paths of its first observation, except that a PR never listed before is filed at
-  greatest(createdAt, floor), and (r13 policy) a PR recorded closed (or released) and read again open or merged at
-  greatest(createdAt, that listing's request time - 120 s, floor); a path new to a PR seen with a complete list, or
+  greatest(createdAt, floor), and (r14) so is a PR recorded closed (or released) and read again open or merged; a
+  path new to a PR seen with a complete list, or
   back after a complete list did not show it, at greatest(createdAt, that listing's request time - 120 s, floor).
-  Never later than the push (r13: a reopen's filings excepted, by policy). A filing is moved after a claim only when that claim certified the PR could not have been holding
+  Never later than the push (or the reopen). A filing is moved after a claim only when that claim certified the PR could not have been holding
   the path then (not open into main, or that path not in its complete list); a claim the sender published from a
   sweep page alone (no catch-up since) does not move the floor, so such filings stay earlier (held), never later.
 - **Holds**: open PRs (r13 policy: a closed PR holds nothing; it is recorded closed, also when opened and closed
@@ -351,21 +428,23 @@ until an operator holds them by hand (there is no store row for them).
   (the paths of the PRs re-recorded or retired since the last put) with `base_gen` = the site's `doneGen`. r13: also a
   seed whenever the site's `doneGen`/`epoch` is not this sender's own last put, or the store's claim moved other than
   by this sender's own catch-ups (first bullet).
-- **Shutdown and refusals (r13)**: every shutdown posts an invalidate and needs a new epoch; a refusal makes the run
+- **Shutdown, doubts and refusals (r13, r14)**: every shutdown and (r14) every doubt posts an invalidate and needs an
+  epoch greater than any this sender has seen; a refusal (also an answer that is not `contract: 12`) makes the run
   exit 7 (section 2.2).
 
-## 10. What the receiver must implement (contract 11, vs c11 on main `32a6736`)
+## 10. What the receiver must implement (contract 12, vs c11 on main `32a6736` and c11b `c3baa0a`)
 
 c11 (`lib/submitstore.ts`, `app/` `acceptshadow.ts`) implements contract 10 with the epoch, the seed that replaces
 the ledger, the usable-main gate and the c11 merged rule (an unlanded `merged` row holds whatever its filing time).
 Contract 11 needs these receiver changes (items 1-6: r12; items 7-12: r13, from the review of a receiver built
 to items 1-6, which still read free in the cases below):
 
-1. **Answer `contract: 11`** (`PR_LEDGER_CONTRACT`). An r12 sender puts nothing to a site that answers 10.
+1. **Answer `contract: 11`** (`PR_LEDGER_CONTRACT`; contract 12: `12`, item 13). An r12 sender puts nothing to a
+   site that answers 10.
 2. **Refuse contract-10 chunks**: `from_at` is a required key on every chunk (400 when missing; 400 when not null on
    a non-final chunk or on a delta; 400 when missing or not ISO 8601 on a seed's final chunk). A sender before r12
-   sends no `from_at`, so its chunks never land. (Probes and invalidates keep their shapes; an old sender reads
-   `contract: 11` and stops on its own.)
+   sends no `from_at`, so its chunks never land. (Probes keep their shape; contract 12 adds `contract` to
+   invalidates, item 14.)
 3. **Check a seed's base**: `base_gen` is an integer >= 0 on every chunk, seeds included (400 otherwise). On part 0,
    after `stale_epoch` and `stale_gen`, a seed whose `base_gen` != `state.done_gen` is a 409 `base_gen` (the delta
    checks `seed_required` and `gen_in_flight` first, as before). Later parts keep the `out_of_order` check on
@@ -391,7 +470,8 @@ to items 1-6, which still read free in the cases below):
 10. **Staged rows of an older generation are deleted at rollout**: the migration deletes every staged (not yet
     final) row together with the invalidation of item 5, so no contract-10 generation's part can complete later.
 11. **Rollout order**: the receiver (items 1-10) first; then an acknowledged invalidation of the old coverage (a probe
-    showing `contract: 11`, `seeded: false` at the new epoch); then the sender (040 revision 7). A Postgres reset of
+    showing `contract: 11`, `seeded: false` at the new epoch); then the sender (040 revision 7; contract 12: see
+    "Rollout of contract 12" above). A Postgres reset of
     the sender's store sends nothing to the site, and an r12/r13 sender refuses (and so cannot invalidate) a
     contract-10 receiver: a site still seeded by an r10/r11 sender would otherwise read that seed for up to 60 min.
 12. **Rollback of the receiver** (back to contract 10) needs the same care in reverse: switch `.github/pr-ingest` to
@@ -399,6 +479,29 @@ to items 1-6, which still read free in the cases below):
     rollback then also invalidates (`epoch + 1`, `seeded = false`, staged rows deleted), because a contract-10 reader
     ignores `from` and would read a contract-11 seed for receipts before its coverage start. A sender left running
     against a contract-10 receiver refuses it and exits 7 every run (r13).
+
+**Receiver must (contract 12, r14)**, on top of items 1-12:
+
+13. **Answer `contract: 12`** (`PR_LEDGER_CONTRACT`) on every 200 (probe, invalidate, chunk). An r14 sender puts
+    nothing to a site that answers 11 and exits 7.
+14. **Require `contract: 12` on every chunk and every invalidate**: the key is required (400 when missing) and must
+    be the integer 12 (400 otherwise; `"12"`, `12.0` and `11` are 400). Probes keep their shape (`{"probe": true}`,
+    any other key a 400). This is what fences r12/r13 senders out (they speak contract 11 and never send the key).
+15. **`invalidate` and the receiver's own `ledgerMainReset` also set `from_at = NULL`** (with `epoch + 1`,
+    `seeded = false`, `next_part = null`), so a head can never keep a coverage start across an invalidation: after a
+    rollback to c11 and a re-upgrade, the next seed sets it again (r13 review: otherwise the re-upgrade is a no-op).
+16. **A seeded head with `from_at` NULL reads UNKNOWN** (item 7), and a delta never sets `from_at` (vector 54-55).
+17. **Column adds tolerate an existing column**: the runtime upgrade and the D1 migrations (`0017`-style
+    `ALTER TABLE ... ADD COLUMN`) must not fail with `duplicate column` when the other path already added it (the
+    r13 review hit `duplicate column from_at` running 0017 after the runtime upgrade, and the older
+    `duplicate column epoch` of the r5 migration name). D1 has no `ADD COLUMN IF NOT EXISTS`: check
+    `pragma_table_info` first, or create the column in exactly one place.
+18. **Run vectors 1-66** against the receiver's own route. Vectors 42-66 are new in contract 12: a contract-11 chunk
+    and invalidate refused (42-45), a foreign seed with another `from_at` then a delta (46-48), `from_at` on the final
+    chunk of a multi-part seed (49-51), a merged row filed after the receipt (52-53), a seeded head with `from_at`
+    NULL (54-56), an empty head with `base_gen != 0` and the 409 precedence (57-62), malformed `from_at` (63-66).
+    Vectors 1-41 now carry `"contract": 12` on every chunk and invalidate (numbers unchanged). Every chunk and
+    invalidate vector fails against a contract-11 receiver (it refuses the unknown key, or answers 11).
 
 What the wire shows of the r12 review (vectors 35-41): every invalidate moves the epoch, also on an unseeded site
 (a second shutdown voids a seed staged since the first, review P1-3), and a delta on a `base_gen` that is not the
@@ -420,48 +523,80 @@ per line, applied in order to one site:
   `error`: the 409 code; `answer`: keys the 200 answer must have with these values;
 - `read`: what the reader answers for a receipt received at `through`, or (contract 11) at `read_at` when the line
   has it (`"unknown"`, or path -> filing / null).
+- (contract 12) `fresh: true` (before anything else on the line): start again from a new, empty site (the start
+  state above; the clock is kept);
+- (contract 12) `head: {"from_at": null}`: set the head row's coverage start to NULL in place (a head written before
+  the column existed), before the request;
+- (contract 12) `hold`: path -> whether the path holds a receipt received at `read_at` (`true`: a filing at or before
+  it, or a `merged` row whose blob the usable main does not have, whatever its filing time; `false`: free, or a plain
+  filing after it). `null` would mean unknown; lines with `hold` always read known.
 
-<!-- contract-11-vectors -->
+<!-- contract-12-vectors -->
 ```jsonl
-{"n": 1, "now": "2026-12-18T12:00:00.000Z", "request": {"probe": true}, "status": 200, "answer": {"seeded": false, "gen": 0, "doneGen": 0, "contract": 11, "epoch": 0, "mainSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}
+{"n": 1, "now": "2026-12-18T12:00:00.000Z", "request": {"probe": true}, "status": 200, "answer": {"seeded": false, "gen": 0, "doneGen": 0, "contract": 12, "epoch": 0, "mainSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}
 {"n": 2, "request": {"probe": true, "x": 1}, "status": 400}
-{"n": 3, "request": {"gen": 1, "part": 0, "parts": 1, "seed": false, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": null, "epoch": 0, "rows": []}, "status": 409, "error": "seed_required"}
-{"n": 4, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 1, "seeded": true, "applied": 1}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
-{"n": 5, "request": {"gen": 10, "part": 0, "parts": 3, "seed": true, "base_gen": 1, "final": false, "through_at": null, "from_at": null, "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}]}, "status": 200, "answer": {"gen": 10, "doneGen": 1}, "read": "unknown"}
-{"n": 6, "request": {"gen": 11, "part": 0, "parts": 1, "seed": false, "base_gen": 1, "final": true, "through_at": "2026-12-18T11:41:00.000Z", "from_at": null, "epoch": 0, "rows": []}, "status": 409, "error": "gen_in_flight", "read": "unknown"}
-{"n": 7, "request": {"gen": 10, "part": 1, "parts": 3, "seed": true, "base_gen": 1, "final": false, "through_at": "2026-12-18T11:40:00.000Z", "from_at": null, "epoch": 0, "rows": []}, "status": 400, "read": "unknown"}
-{"n": 8, "request": {"gen": 12, "part": 0, "parts": 1, "seed": true, "base_gen": 1, "final": true, "through_at": "2026-12-18T11:42:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}, {"path": "proofs/b.lean", "filing_at": "2026-12-18T10:30:00.000Z", "pr": 6, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 12, "seeded": true}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z", "proofs/b.lean": "2026-12-18T10:30:00.000Z"}}
-{"n": 9, "request": {"invalidate": true, "reason": "hidden"}, "status": 200, "answer": {"seeded": false, "epoch": 1, "applied": 0}, "read": "unknown"}
-{"n": 10, "request": {"gen": 13, "part": 0, "parts": 1, "seed": false, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": null, "epoch": 1, "rows": []}, "status": 409, "error": "seed_required", "read": "unknown"}
-{"n": 11, "request": {"gen": 13, "part": 0, "parts": 1, "seed": true, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}]}, "status": 409, "error": "stale_epoch", "read": "unknown"}
-{"n": 12, "request": {"gen": 13, "part": 0, "parts": 1, "seed": true, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "rows": []}, "status": 400, "read": "unknown"}
-{"n": 13, "request": {"gen": 13, "part": 0, "parts": 1, "seed": true, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": true, "blob": "0123456789abcdef0123456789abcdef01234567"}, {"path": "proofs/b.lean", "filing_at": "2026-12-18T10:30:00.000Z", "pr": 6, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 13, "seeded": true, "epoch": 1}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z", "proofs/b.lean": "2026-12-18T10:30:00.000Z"}}
+{"n": 3, "request": {"gen": 1, "part": 0, "parts": 1, "seed": false, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": null, "epoch": 0, "rows": [], "contract": 12}, "status": 409, "error": "seed_required"}
+{"n": 4, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 1, "seeded": true, "applied": 1}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 5, "request": {"gen": 10, "part": 0, "parts": 3, "seed": true, "base_gen": 1, "final": false, "through_at": null, "from_at": null, "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"gen": 10, "doneGen": 1}, "read": "unknown"}
+{"n": 6, "request": {"gen": 11, "part": 0, "parts": 1, "seed": false, "base_gen": 1, "final": true, "through_at": "2026-12-18T11:41:00.000Z", "from_at": null, "epoch": 0, "rows": [], "contract": 12}, "status": 409, "error": "gen_in_flight", "read": "unknown"}
+{"n": 7, "request": {"gen": 10, "part": 1, "parts": 3, "seed": true, "base_gen": 1, "final": false, "through_at": "2026-12-18T11:40:00.000Z", "from_at": null, "epoch": 0, "rows": [], "contract": 12}, "status": 400, "read": "unknown"}
+{"n": 8, "request": {"gen": 12, "part": 0, "parts": 1, "seed": true, "base_gen": 1, "final": true, "through_at": "2026-12-18T11:42:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}, {"path": "proofs/b.lean", "filing_at": "2026-12-18T10:30:00.000Z", "pr": 6, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 12, "seeded": true}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z", "proofs/b.lean": "2026-12-18T10:30:00.000Z"}}
+{"n": 9, "request": {"invalidate": true, "reason": "hidden", "contract": 12}, "status": 200, "answer": {"seeded": false, "epoch": 1, "applied": 0}, "read": "unknown"}
+{"n": 10, "request": {"gen": 13, "part": 0, "parts": 1, "seed": false, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": null, "epoch": 1, "rows": [], "contract": 12}, "status": 409, "error": "seed_required", "read": "unknown"}
+{"n": 11, "request": {"gen": 13, "part": 0, "parts": 1, "seed": true, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 409, "error": "stale_epoch", "read": "unknown"}
+{"n": 12, "request": {"gen": 13, "part": 0, "parts": 1, "seed": true, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "rows": [], "contract": 12}, "status": 400, "read": "unknown"}
+{"n": 13, "request": {"gen": 13, "part": 0, "parts": 1, "seed": true, "base_gen": 12, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": true, "blob": "0123456789abcdef0123456789abcdef01234567"}, {"path": "proofs/b.lean", "filing_at": "2026-12-18T10:30:00.000Z", "pr": 6, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 13, "seeded": true, "epoch": 1}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z", "proofs/b.lean": "2026-12-18T10:30:00.000Z"}}
 {"n": 14, "main": {"blobs": {"proofs/a.lean": "0123456789abcdef0123456789abcdef01234567"}}, "read": {"proofs/a.lean": null, "proofs/b.lean": "2026-12-18T10:30:00.000Z"}}
-{"n": 15, "request": {"gen": 14, "part": 0, "parts": 1, "seed": true, "base_gen": 13, "final": true, "through_at": "2026-12-18T11:44:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/c.lean", "filing_at": "2026-12-18T11:00:00.000Z", "pr": 7, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 14}, "read": {"proofs/a.lean": null, "proofs/b.lean": null, "proofs/c.lean": "2026-12-18T11:00:00.000Z"}}
-{"n": 16, "request": {"gen": 15, "part": 0, "parts": 1, "seed": false, "base_gen": 14, "final": true, "through_at": "2026-12-18T11:45:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/c.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 15, "throughAt": "2026-12-18T11:45:00.000Z"}, "read": {"proofs/c.lean": null}}
+{"n": 15, "request": {"gen": 14, "part": 0, "parts": 1, "seed": true, "base_gen": 13, "final": true, "through_at": "2026-12-18T11:44:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/c.lean", "filing_at": "2026-12-18T11:00:00.000Z", "pr": 7, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 14}, "read": {"proofs/a.lean": null, "proofs/b.lean": null, "proofs/c.lean": "2026-12-18T11:00:00.000Z"}}
+{"n": 16, "request": {"gen": 15, "part": 0, "parts": 1, "seed": false, "base_gen": 14, "final": true, "through_at": "2026-12-18T11:45:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/c.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 15, "throughAt": "2026-12-18T11:45:00.000Z"}, "read": {"proofs/c.lean": null}}
 {"n": 17, "main": {"observed": 31}, "request": {"probe": true}, "status": 200, "answer": {"mainSha": null}, "read": "unknown"}
 {"n": 18, "main": {"observed": null}, "request": {"probe": true}, "status": 200, "answer": {"mainSha": null}, "read": "unknown"}
 {"n": 19, "main": {"observed": -10}, "request": {"probe": true}, "status": 200, "answer": {"mainSha": null}, "read": "unknown"}
 {"n": 20, "main": {"observed": 5}, "request": {"probe": true}, "status": 200, "answer": {"mainSha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}, "read": {"proofs/c.lean": null}}
-{"n": 21, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": null, "pr": null, "merged": false, "blob": "0123456789abcdef0123456789abcdef01234567"}]}, "status": 400}
-{"n": 22, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": "0123456789abcdef0123456789abcdef01234567"}]}, "status": 400}
-{"n": 23, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null, "x": 1}]}, "status": 400}
-{"n": 24, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [], "x": 1}, "status": 400}
-{"n": 25, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 14, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": []}, "status": 409, "error": "base_gen", "read": {"proofs/c.lean": null}}
-{"n": 26, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": null, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": []}, "status": 400}
-{"n": 27, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "epoch": 1, "rows": []}, "status": 400}
-{"n": 28, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": []}, "status": 400}
-{"n": 29, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": []}, "status": 400}
-{"n": 30, "request": {"gen": 16, "part": 0, "parts": 2, "seed": true, "base_gen": 15, "final": false, "through_at": null, "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": []}, "status": 400}
-{"n": 31, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 16, "seeded": true, "contract": 11}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 21, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": null, "pr": null, "merged": false, "blob": "0123456789abcdef0123456789abcdef01234567"}], "contract": 12}, "status": 400}
+{"n": 22, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": "0123456789abcdef0123456789abcdef01234567"}], "contract": 12}, "status": 400}
+{"n": 23, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null, "x": 1}], "contract": 12}, "status": 400}
+{"n": 24, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [], "x": 1, "contract": 12}, "status": 400}
+{"n": 25, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 14, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [], "contract": 12}, "status": 409, "error": "base_gen", "read": {"proofs/c.lean": null}}
+{"n": 26, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": null, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [], "contract": 12}, "status": 400}
+{"n": 27, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "epoch": 1, "rows": [], "contract": 12}, "status": 400}
+{"n": 28, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": null, "epoch": 1, "rows": [], "contract": 12}, "status": 400}
+{"n": 29, "request": {"gen": 16, "part": 0, "parts": 1, "seed": false, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [], "contract": 12}, "status": 400}
+{"n": 30, "request": {"gen": 16, "part": 0, "parts": 2, "seed": true, "base_gen": 15, "final": false, "through_at": null, "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [], "contract": 12}, "status": 400}
+{"n": 31, "request": {"gen": 16, "part": 0, "parts": 1, "seed": true, "base_gen": 15, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 16, "seeded": true, "contract": 12}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
 {"n": 32, "read_at": "2026-12-18T10:59:59.999Z", "read": "unknown"}
 {"n": 33, "read_at": "2026-12-18T11:00:00.000Z", "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
-{"n": 34, "request": {"gen": 17, "part": 0, "parts": 1, "seed": false, "base_gen": 16, "final": true, "through_at": "2026-12-18T11:47:00.000Z", "from_at": null, "epoch": 1, "rows": []}, "status": 200, "answer": {"doneGen": 17}, "read_at": "2026-12-18T10:59:59.999Z", "read": "unknown"}
-{"n": 35, "request": {"invalidate": true, "reason": "ledger-off"}, "status": 200, "answer": {"seeded": false, "epoch": 2, "applied": 0}, "read": "unknown"}
-{"n": 36, "request": {"gen": 18, "part": 0, "parts": 2, "seed": true, "base_gen": 17, "final": false, "through_at": null, "from_at": null, "epoch": 2, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}]}, "status": 200, "answer": {"gen": 18, "doneGen": 17, "seeded": false, "epoch": 2}, "read": "unknown"}
-{"n": 37, "request": {"invalidate": true, "reason": "ledger-off"}, "status": 200, "answer": {"seeded": false, "epoch": 3, "applied": 0}, "read": "unknown"}
-{"n": 38, "request": {"gen": 18, "part": 1, "parts": 2, "seed": true, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:48:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 2, "rows": []}, "status": 409, "error": "stale_epoch", "read": "unknown"}
-{"n": 39, "request": {"gen": 19, "part": 0, "parts": 1, "seed": true, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:48:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 19, "seeded": true, "epoch": 3}, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
-{"n": 40, "request": {"gen": 20, "part": 0, "parts": 1, "seed": false, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:49:00.000Z", "from_at": null, "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}]}, "status": 409, "error": "base_gen", "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
-{"n": 41, "request": {"gen": 20, "part": 0, "parts": 1, "seed": false, "base_gen": 19, "final": true, "through_at": "2026-12-18T11:49:00.000Z", "from_at": null, "epoch": 3, "rows": []}, "status": 200, "answer": {"doneGen": 20, "throughAt": "2026-12-18T11:49:00.000Z"}, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 34, "request": {"gen": 17, "part": 0, "parts": 1, "seed": false, "base_gen": 16, "final": true, "through_at": "2026-12-18T11:47:00.000Z", "from_at": null, "epoch": 1, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 17}, "read_at": "2026-12-18T10:59:59.999Z", "read": "unknown"}
+{"n": 35, "request": {"invalidate": true, "reason": "ledger-off", "contract": 12}, "status": 200, "answer": {"seeded": false, "epoch": 2, "applied": 0}, "read": "unknown"}
+{"n": 36, "request": {"gen": 18, "part": 0, "parts": 2, "seed": true, "base_gen": 17, "final": false, "through_at": null, "from_at": null, "epoch": 2, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"gen": 18, "doneGen": 17, "seeded": false, "epoch": 2}, "read": "unknown"}
+{"n": 37, "request": {"invalidate": true, "reason": "ledger-off", "contract": 12}, "status": 200, "answer": {"seeded": false, "epoch": 3, "applied": 0}, "read": "unknown"}
+{"n": 38, "request": {"gen": 18, "part": 1, "parts": 2, "seed": true, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:48:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 2, "rows": [], "contract": 12}, "status": 409, "error": "stale_epoch", "read": "unknown"}
+{"n": 39, "request": {"gen": 19, "part": 0, "parts": 1, "seed": true, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:48:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 19, "seeded": true, "epoch": 3}, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 40, "request": {"gen": 20, "part": 0, "parts": 1, "seed": false, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:49:00.000Z", "from_at": null, "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}], "contract": 12}, "status": 409, "error": "base_gen", "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 41, "request": {"gen": 20, "part": 0, "parts": 1, "seed": false, "base_gen": 19, "final": true, "through_at": "2026-12-18T11:49:00.000Z", "from_at": null, "epoch": 3, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 20, "throughAt": "2026-12-18T11:49:00.000Z"}, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 42, "request": {"gen": 21, "part": 0, "parts": 1, "seed": false, "base_gen": 20, "final": true, "through_at": "2026-12-18T11:50:00.000Z", "from_at": null, "epoch": 3, "rows": []}, "status": 400, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 43, "request": {"gen": 21, "part": 0, "parts": 1, "seed": false, "base_gen": 20, "final": true, "through_at": "2026-12-18T11:50:00.000Z", "from_at": null, "epoch": 3, "rows": [], "contract": 11}, "status": 400, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 44, "request": {"invalidate": true, "reason": "hidden"}, "status": 400, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 45, "request": {"invalidate": true, "reason": "hidden", "contract": 11}, "status": 400, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 46, "request": {"gen": 21, "part": 0, "parts": 1, "seed": true, "base_gen": 20, "final": true, "through_at": "2026-12-18T11:50:00.000Z", "from_at": "2026-12-18T11:20:00.000Z", "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 21, "seeded": true}, "read_at": "2026-12-18T11:10:00.000Z", "read": "unknown"}
+{"n": 47, "request": {"gen": 22, "part": 0, "parts": 1, "seed": false, "base_gen": 21, "final": true, "through_at": "2026-12-18T11:50:30.000Z", "from_at": null, "epoch": 3, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 22}, "read_at": "2026-12-18T11:19:59.999Z", "read": "unknown"}
+{"n": 48, "read_at": "2026-12-18T11:20:00.000Z", "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 49, "request": {"gen": 23, "part": 0, "parts": 2, "seed": true, "base_gen": 22, "final": false, "through_at": null, "from_at": null, "epoch": 3, "rows": [{"path": "proofs/e.lean", "filing_at": "2026-12-18T11:40:00.000Z", "pr": 9, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"gen": 23, "doneGen": 22}, "read": "unknown"}
+{"n": 50, "request": {"gen": 23, "part": 1, "parts": 2, "seed": true, "base_gen": 22, "final": true, "through_at": "2026-12-18T11:51:00.000Z", "from_at": "2026-12-18T11:30:00.000Z", "epoch": 3, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 23, "seeded": true}, "read_at": "2026-12-18T11:29:59.999Z", "read": "unknown"}
+{"n": 51, "read_at": "2026-12-18T11:30:00.000Z", "read": {"proofs/d.lean": null, "proofs/e.lean": "2026-12-18T11:40:00.000Z"}}
+{"n": 52, "request": {"gen": 24, "part": 0, "parts": 1, "seed": false, "base_gen": 23, "final": true, "through_at": "2026-12-18T11:52:00.000Z", "from_at": null, "epoch": 3, "rows": [{"path": "proofs/m.lean", "filing_at": "2026-12-18T11:45:00.000Z", "pr": 10, "merged": true, "blob": "0123456789abcdef0123456789abcdef01234567"}, {"path": "proofs/p.lean", "filing_at": "2026-12-18T11:45:00.000Z", "pr": 11, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 24}, "read_at": "2026-12-18T11:40:00.000Z", "read": {"proofs/m.lean": "2026-12-18T11:45:00.000Z", "proofs/p.lean": "2026-12-18T11:45:00.000Z"}, "hold": {"proofs/m.lean": true, "proofs/p.lean": false}}
+{"n": 53, "main": {"blobs": {"proofs/m.lean": "0123456789abcdef0123456789abcdef01234567"}}, "read_at": "2026-12-18T11:40:00.000Z", "read": {"proofs/m.lean": null, "proofs/p.lean": "2026-12-18T11:45:00.000Z"}, "hold": {"proofs/m.lean": false, "proofs/p.lean": false}}
+{"n": 54, "head": {"from_at": null}, "read": "unknown"}
+{"n": 55, "request": {"gen": 25, "part": 0, "parts": 1, "seed": false, "base_gen": 24, "final": true, "through_at": "2026-12-18T11:53:00.000Z", "from_at": null, "epoch": 3, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 25}, "read": "unknown"}
+{"n": 56, "request": {"gen": 26, "part": 0, "parts": 1, "seed": true, "base_gen": 25, "final": true, "through_at": "2026-12-18T11:54:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 3, "rows": [{"path": "proofs/e.lean", "filing_at": "2026-12-18T11:40:00.000Z", "pr": 9, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 26, "seeded": true}, "read": {"proofs/e.lean": "2026-12-18T11:40:00.000Z"}}
+{"n": 57, "fresh": true, "request": {"probe": true}, "status": 200, "answer": {"gen": 0, "doneGen": 0, "epoch": 0, "seeded": false}}
+{"n": 58, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 5, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [], "contract": 12}, "status": 409, "error": "stale_epoch"}
+{"n": 59, "request": {"gen": 1, "part": 0, "parts": 1, "seed": false, "base_gen": 5, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": null, "epoch": 0, "rows": [], "contract": 12}, "status": 409, "error": "seed_required"}
+{"n": 60, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 5, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [], "contract": 12}, "status": 409, "error": "base_gen"}
+{"n": 61, "request": {"probe": true}, "status": 200, "answer": {"gen": 0, "doneGen": 0, "seeded": false}, "read": "unknown"}
+{"n": 62, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T25:00:00.000Z", "epoch": 0, "rows": [], "contract": 12}, "status": 400}
+{"n": 63, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000", "epoch": 0, "rows": [], "contract": 12}, "status": 400}
+{"n": 64, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "yesterday", "epoch": 0, "rows": [], "contract": 12}, "status": 400}
+{"n": 65, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": 1766048400000, "epoch": 0, "rows": [], "contract": 12}, "status": 400}
+{"n": 66, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 1, "seeded": true, "contract": 12}, "read_at": "2026-12-18T09:00:00.000Z", "read": {"proofs/a.lean": null}}
 ```
