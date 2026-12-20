@@ -118,16 +118,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272261.main := by
   have e1 : m + 1 + 1 - 1 = m + 1 := rfl
   have e2 : m + 1 + 1 - 2 = m := rfl
   rw [e1, e2]
-  have hS0c : constantCoeff S = 1 := by simpa using hS0
+  have hS0c : PowerSeries.constantCoeff S = 1 := by simpa using hS0
   unfold OMA.S_oeis_a272261.a
   cases m with
   | zero =>
     have r := A272261Aux.relE0 G S hS hS0c hG
-    simp only [factorial_succ, factorial_zero]
+    simp only [Nat.factorial_succ, Nat.factorial_zero]
     push_cast
     linear_combination (1 : ℚ) * r
   | succ m =>
     have r := A272261Aux.rel G S hS hS0c hG m
-    simp only [factorial_succ]
+    simp only [Nat.factorial_succ]
     push_cast
     linear_combination (((m : ℚ) + 1) * (m.factorial : ℚ)) * r
