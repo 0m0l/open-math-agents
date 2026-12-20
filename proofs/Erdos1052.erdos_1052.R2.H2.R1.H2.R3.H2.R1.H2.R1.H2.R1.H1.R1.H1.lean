@@ -38,7 +38,7 @@ theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H
     rw [← hpfP, hu, primeFactors_mul hc.ne' hu0]
   have hdisj : Disjoint c.primeFactors u.primeFactors := hcu.disjoint_primeFactors
   have hdu : Coprime u d := by
-    rw [coprime_comm, Prime.coprime_iff_not_dvd hd]
+    rw [coprime_comm, Nat.Prime.coprime_iff_not_dvd hd]
     intro h
     apply hdT
     rw [hpf, mem_union]
@@ -58,7 +58,6 @@ theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H
       rcases mem_insert.mp hx with rfl | hx
       · exact ⟨hd, hd2⟩
       · exact hT x hx
-    have hdc0 : d * c ≠ 0 := mul_ne_zero hd.ne_zero hc.ne'
     have hMdc : M ∈ (d * c).primeFactors := by
       rw [primeFactors_mul hd.ne_zero hc.ne', mem_union]
       rcases mem_insert.mp hMS with h | h
@@ -70,8 +69,8 @@ theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H
         have hMP : M ∣ P := dvd_prod_of_mem _ h
         have hML : M ∣ c * (1 + d) * ∏ p ∈ T, (1 + p) := by
           rw [heq]; exact Dvd.dvd.mul_left hMP A
-        rcases (Prime.dvd_mul hMp.1).mp hML with h1 | h1
-        · rcases (Prime.dvd_mul hMp.1).mp h1 with h2 | h2
+        rcases (Nat.Prime.dvd_mul hMp.1).mp hML with h1 | h1
+        · rcases (Nat.Prime.dvd_mul hMp.1).mp h1 with h2 | h2
           · exact hMc h2
           · exact not_dvd_succ_of_le hd hd2 hMp.1 hMp.2
               (S.le_max' d (mem_insert_self d T)) h2
@@ -86,7 +85,7 @@ theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H
       intro hpM
       have h1 : p ∣ u := dvd_of_mem_primeFactors hp
       have h2 : p ∣ d * c := hpM ▸ dvd_of_mem_primeFactors hMdc
-      have h3 : p ∣ gcd u (d * c) := dvd_gcd h1 h2
+      have h3 : p ∣ Nat.gcd u (d * c) := dvd_gcd h1 h2
       rw [hcop] at h3
       exact (prime_of_mem_primeFactors hp).one_lt.ne' (dvd_one.mp h3)
     omega
@@ -96,7 +95,7 @@ theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H
           = c * (1 + d) * ∏ p ∈ T, (1 + p) := by rw [hsplit]; ring
         _ = A * P := heq
         _ = c * (A * u) := by rw [hu]; ring
-    exact eq_of_mul_eq_mul_left hc h2
+    exact Nat.eq_of_mul_eq_mul_left hc h2
 
 end E1052CmpH1
 
