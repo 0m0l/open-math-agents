@@ -134,7 +134,7 @@ private theorem tail_product (T : Finset ℕ) (x : ℕ → ℕ) (m : ℕ)
   | empty => simp
   | @insert i T hi ih =>
     have h := ih fun j hj => least j (mem_insert_of_mem hj)
-    have hm := le_mul_of_pos_right m (by positivity : 0 < 2 ^ T.card)
+    have hm := Nat.le_mul_of_pos_right m (by positivity : 0 < 2 ^ T.card)
     have hx := mul_le_mul_left (2 ^ T.card) (least i (mem_insert_self ..))
     have step : (m + 2 ^ T.card) * (x i + 1) ≤ (m + 2 ^ (T.card + 1)) * x i := by
       rw [pow_succ]
@@ -212,7 +212,7 @@ theorem valuation_bound (K n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
   calc
     padicValNat 2 n ≤ n := padicValNat_le_self n
     _ ≤ 2 * n * 2 ^ K := by
-      have := le_mul_of_pos_right (2 * n) (by positivity : 0 < 2 ^ K)
+      have := Nat.le_mul_of_pos_right (2 * n) (by positivity : 0 < 2 ^ K)
       omega
     _ ≤ _ := bound.trans (Nat.pow_le_pow_right (by positivity) hc)
 
