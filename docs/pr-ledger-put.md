@@ -431,6 +431,15 @@ Until step 3 completes the site reads UNKNOWN, which is the safe answer.
 - **Shutdown, doubts and refusals (r13, r14)**: every shutdown and (r14) every doubt posts an invalidate and needs an
   epoch greater than any this sender has seen; a refusal (also an answer that is not `contract: 12`) makes the run
   exit 7 (section 2.2).
+- **Request rates (sweep speed on r14)**: caps, never targets. Every GitHub request and every site exchange (probe,
+  invalidate, chunk) is reserved in the store before it is made (`pr_ingest_ledger.pace_hour`, `pace_github`,
+  `pace_site`: one atomic UPDATE shared by every runner, kept across crashes); past 1,500 GitHub requests or 3,000
+  site exchanges in the hour the reservation is refused: no more GitHub requests (exit 4, retried the next hour) or
+  no more posts (a doubt then stays owed, exit 7). A cap never delays an invalidate: a cycle whose store cannot be
+  published (no complete sweep, or none caught up) first posts its own invalidate, an owed one is retried first, and
+  until the site acknowledges it the cycle reads nothing (it pauses 15-30 s and retries). A complete sweep starts one
+  hour after the previous one started (`sweep_listed_at`), whatever its length; bootstrap sweep pages start at least
+  6 s apart (r10's own rate or less); catch-ups every 5 min from each one's start.
 
 ## 10. What the receiver must implement (contract 12, vs c11 on main `32a6736` and c11b `c3baa0a`)
 

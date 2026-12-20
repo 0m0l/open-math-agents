@@ -193,6 +193,8 @@ class FakeStore:
                           last_created=None, through_at=None, failures=0, caught_up_sweep=0, store_gen=0, **state)
         self.pages, self.catchups, self.fails = [], [], []
         self.events = events if events is not None else []
+        self.pace = dict(github=0, site=0)   # sweep speed: this hour's reservations (RESERVE_SQL), every run together
+        self.reserved = []   # each reservation made: ('github' | 'site', events so far), in order
 
     @staticmethod
     def payload(query):
@@ -209,6 +211,17 @@ class FakeStore:
     def __call__(self, query, **kwargs):
         if query in (ledger.NEEDS_040, ledger.REVISION_040):
             return 't'
+        if 'pace_github' in query:   # sweep speed: RESERVE_SQL (the hour: T0's)
+            want = dict(zip(('github', 'site'), map(int, re.findall(r"END \+ (\d+),", query))))
+            caps = [int(c) for c in re.findall(r"<= (\d+)", query)]
+            ok = (self.pace['github'] + want['github'] <= caps[0] and self.pace['site'] + want['site'] <= caps[1])
+            if ok:
+                for k in ('github', 'site'):
+                    self.pace[k] += want[k]
+                    if want[k]:
+                        self.reserved.append((k, len(self.events)))
+            return json.dumps(dict(ok=ok, hour=z(T0), github=self.pace['github'] if ok else None,
+                                   site=self.pace['site'] if ok else None))
         if query == getattr(ledger, 'PG_NOW', None):   # r10: the database's clock (far ahead: the runner's wins)
             return json.dumps('2100-01-01T00:00:00Z')
         if query == getattr(ledger, 'MAIN_STATE_SQL', None):
@@ -221,7 +234,7 @@ class FakeStore:
         if 'row_to_json(s) FROM merger_handoff.pr_ingest_state' in query:
             return json.dumps(self.state)
         if 'pr_ingest_begin' in query:
-            self.state.update(generation=self.state['generation'] + 1, scan_started=z(T0))
+            self.state.update(generation=self.state['generation'] + 1, scan_started=z(T0), sweep_first=True)
             return json.dumps(self.state)
         if 'pr_ingest_fail' in query:
             self.fails.append(self.state['generation'])
@@ -231,6 +244,8 @@ class FakeStore:
             assert page['generation'] == self.state['generation'] and page['cursor'] == self.state['cursor']
             self.pages.append(page)
             self.events.append('complete' if page['complete'] else 'page')
+            if self.state.pop('sweep_first', False) and page.get('listed_at'):   # 040: the sweep's first page
+                self.state.update(sweep_of=self.state['sweep'], sweep_listed_at=page['listed_at'])
             self.state.update(cursor=page['next_cursor'], generation=self.state['generation'] + 1)
             if page['complete']:
                 self.state.update(scan_started=None, complete_sweep=self.state['sweep'], through_at=z(T0))
@@ -1691,7 +1706,9 @@ class R9ReviewTest(unittest.TestCase):
         pages = [i for i, e in enumerate(events) if e == 'page']
         self.assertGreaterEqual(len(pages), 2)
         for a, b in zip(pages, pages[1:]):
-            self.assertIn('send', events[a:b], events)   # r9: page, page, complete, then the put
+            # r9: page, page, complete, then the put. Sweep speed (review P1-4): in the bootstrap, the cycle's
+            # invalidate comes first (before its page), and is that cycle's only post
+            self.assertTrue({'send', 'invalidate'} & set(events[a:b]), events)
 
 
 class R10ReviewTest(unittest.TestCase):
@@ -2229,6 +2246,416 @@ class R13ReviewTest(unittest.TestCase):
             self.assertIn(step, rollout)
         self.assertIn('Incident: a rewind of main', doc)
         self.assertIn('`contract: 12`', doc.split('## 10.', 1)[1])
+class FakeTime:
+    """One clock for a whole simulated run: monotonic() advances `latency` a call (the run's own work), sleep() by what
+    it is asked; clock() is T0 plus the elapsed time (the runner's, the site's and so the store's certified now)."""
+    def __init__(self, latency=0.05):
+        self.t, self.latency, self.slept = 0.0, latency, []
+
+    def monotonic(self):
+        self.t += self.latency
+        return self.t
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+        self.t += seconds
+
+    def clock(self):
+        return T0 + timedelta(seconds=self.t)
+
+
+class SweepSpeedBase(unittest.TestCase):
+    """A store (FakeStore), GitHub with 60 open PRs, and a site."""
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / 'base/.github').mkdir(parents=True)
+        self.gh, self.events = FakeGitHub(), []
+        for i in range(60):   # three listing pages (25 a page)
+            self.gh.add(i + 1, T0 - timedelta(hours=3, minutes=-i), [(f'proofs/p{i}.lean', 'ADDED')])
+        self.store = FakeStore(self.events)
+        self.site = FakeSite(lambda: T0 + timedelta(minutes=5))
+        self.site.events = self.events
+
+    def current(self, db):
+        s = self.store.state
+        return view(ingest.timestamp(s['through_at']) if s['through_at'] else None, s['complete_sweep'],
+                    caught_up=s['caught_up_sweep'] >= s['complete_sweep'])
+
+    def run_ledger(self, db=None, sleep=no_sleep, minutes=1, step=1, sender=None):
+        sender = sender or ledger.Sender(self.site, clock=lambda: T0 + timedelta(minutes=5))
+        ticks = iter(range(0, 10**6, step))
+        with patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: [
+                    row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            return ledger.run(self.root, 'o/r', minutes, 'f' * 40, read=self.gh, db=db or self.store, sender=sender,
+                              clock=lambda: T0 + timedelta(minutes=5), monotonic=lambda: next(ticks), sleep=sleep)
+
+    def seed_site(self, site=None):
+        """An existing receiver seed (an earlier run's), readable before this run starts."""
+        site = site or self.site
+        earlier = ledger.Sender(site, clock=lambda: T0 + timedelta(minutes=5))
+        with patch.object(ledger, 'store_view', return_value=view(T0 - timedelta(minutes=10))), \
+                patch.object(ledger, 'ledger_rows', return_value=[row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            self.assertEqual(earlier.send(None), 'put')
+        self.assertIsNotNone(site.read(['proofs/p0.lean']))
+
+    def simulate(self, prs, minutes, **kw):
+        """A whole run on one simulated clock (FakeTime): its GitHub requests (time, the first sweep complete yet)
+        and site posts (time), with GitHub holding `prs` open PRs."""
+        time_ = FakeTime(**kw)
+        for i in range(len(self.gh.prs), prs):
+            self.gh.add(i + 1, T0 - timedelta(days=5, seconds=-i), [(f'proofs/p{i}.lean', 'ADDED')])
+        calls, posts = [], []
+        self.gh.fail = lambda v: calls.append((time_.t, 'complete' in self.events))
+        self.site.clock = time_.clock
+
+        def post(body):
+            posts.append(time_.t)
+            return self.site(body)
+        sender = ledger.Sender(post, clock=time_.clock)
+        with patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: [
+                    row('proofs/p0.lean', T0 - timedelta(days=2), 1)]):
+            answers = ledger.run(self.root, 'o/r', minutes, 'f' * 40, read=self.gh, db=self.store, sender=sender,
+                                 clock=time_.clock, monotonic=time_.monotonic, sleep=time_.sleep)
+        return answers, calls, posts
+
+
+class SweepSpeedTest(SweepSpeedBase):
+    """The first sweep's pace: a bootstrap catch-up (no complete sweep yet) is not a failed step (no skipped page, no
+    15-30 s pause), and each cycle's store reads go through one psql session, closed before any pause."""
+    def test_a_bootstrap_catch_up_neither_skips_the_page_nor_pauses(self):
+        # r10 skipped the cycle's page and slept 15-30 s after every bootstrap catch-up (every CATCHUP_RETRY): about a
+        # third of the first sweep's time. The site still reads unknown: the store has no complete sweep.
+        with patch.object(ledger, 'retry_delay', return_value=0.0) as pause:
+            answers = self.run_ledger()
+        # (r14 review P1-4: the bootstrap's invalidate comes first, before the cycle reads anything)
+        self.assertEqual(answers[:4], ['no-complete-sweep', 'catch-up-none', 'page', 'no-complete-sweep'])
+        self.assertNotIn('catch-up-unproven', answers)
+        pause.assert_not_called()
+        self.assertIn('complete', self.events)
+        self.assertIn('seed', self.events)   # then the catch-up after the complete sweep, then the seed
+        self.assertLess(self.events.index('complete'), self.events.index('catch-up'))
+        self.assertLess(self.events.index('catch-up'), self.events.index('seed'))
+        self.assertIsNotNone(self.site.read(['proofs/p0.lean']))
+
+    def test_a_bootstrap_catch_up_still_invalidates_the_site(self):
+        answers = self.run_ledger()
+        first = self.events.index('page')
+        self.assertIn('invalidate', self.events[:first])
+        self.assertIn(invalidated('no-complete-sweep'), self.site.posts)
+        self.assertNotIn('catch-up-unproven', answers)
+
+    def test_a_catch_up_that_fails_after_a_complete_sweep_is_still_a_doubt(self):
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(minutes=10)))
+        slept = []
+        with patch.object(ledger, 'catch_up', return_value=None):
+            answers = self.run_ledger(sleep=slept.append)
+        self.assertIn('catch-up-unproven', answers)
+        self.assertTrue(slept and 15 <= slept[0] <= 30, slept)
+        self.assertNotIn('seed', self.events)
+
+    def test_page_reads_failing_in_a_bootstrap_still_stop_after_5(self):
+        # r10: each bootstrap catch-up (a cycle without an error) reset the count: failing pages looped all run
+        self.gh.fail = lambda v: RuntimeError('502')
+        answers = self.run_ledger(minutes=50, step=7)
+        self.assertEqual(answers.count('failed'), 5)
+        self.assertIn('read-errors', answers)
+
+    def test_one_psql_session_a_cycle_closed_before_any_pause(self):
+        import writer_admission
+        inside, paused = [], []
+
+        def sleep(seconds):
+            paused.append(writer_admission._persistent)
+        writes = []
+
+        def db(query, **kwargs):   # the second page's write fails once: a failed step, then a pause
+            inside.append((writer_admission._persistent, query.rstrip().endswith(';')))
+            if 'pr_ingest_page' in query:
+                writes.append(1)
+                if len(writes) == 2:
+                    raise RuntimeError('durable acknowledgement could not be confirmed')
+            return self.store(query, **kwargs)
+        self.run_ledger(db=db, sleep=sleep)
+        in_cycles = inside[2:-1]   # the 040 checks before the cycles, the coverage alert after them
+        self.assertTrue(in_cycles and all(level >= 1 for level, _ in in_cycles), inside)
+        self.assertTrue(all(ends for _, ends in in_cycles), 'a persistent store() refuses a query without its ;')
+        self.assertTrue(paused, 'a failed cycle pauses')
+        self.assertEqual(set(paused), {0})
+        self.assertEqual(writer_admission._persistent, 0)
+
+    def test_an_existing_seed_is_invalidated_before_the_bootstrap_page(self):
+        # sweep-speed review 1 (r13): the bootstrap's vanished reads and the cycle's page ran while the site still read
+        # the earlier seed
+        self.seed_site()
+        readable = []
+
+        def listed(variables):   # every GitHub request of the bootstrap: may the site still read the old seed?
+            if 'complete' not in self.events:
+                readable.append(self.site.read(['proofs/p0.lean']) is not None)
+        self.gh.fail = listed
+        self.run_ledger()
+        self.assertTrue(readable)
+        self.assertFalse(any(readable), 'the site read the old seed while the bootstrap listed')
+        self.assertLess(self.events.index('invalidate'), self.events.index('page'))
+
+    def test_one_post_a_bootstrap_cycle_its_own_invalidate_and_no_probe(self):
+        # sweep-speed review 2 (r13): every bootstrap cycle probed the site for nothing to publish. r14 review P1-2:
+        # and no acknowledgement is reused: one invalidate per cycle, each with a new epoch
+        for i in range(60, 400):
+            self.gh.add(i + 1, T0 - timedelta(hours=2, minutes=-i % 50), [(f'proofs/p{i}.lean', 'ADDED')])
+        self.run_ledger()
+        before = self.events[:self.events.index('complete')]
+        self.assertGreater(before.count('page'), 8)
+        self.assertLessEqual(before.count('probe'), 1, before)       # the first invalidate's probe only
+        self.assertEqual(before.count('invalidate'), before.count('page') + 1, before)   # + the completing one
+
+    def test_an_invalidate_the_store_needs_is_owed_even_when_the_probe_fails(self):
+        # sweep-speed review 3 (r13): a failed probe returned 'busy' and owed nothing (exit 5 or 0, old seed readable)
+        self.seed_site()
+
+        def down(body):
+            raise ledger.SiteBusy('503')
+        sender = ledger.Sender(down, clock=lambda: T0 + timedelta(minutes=5))
+        with patch.object(ledger, 'store_view', return_value=view(T0 - timedelta(minutes=10), caught_up=False)):
+            self.assertEqual(sender.send(None), 'busy')
+        self.assertEqual(sender.owed, 'not-caught-up')
+        self.assertEqual(ledger.exit_code(['read-errors'] + ledger.unacked(sender)), 7)
+
+    def test_no_psql_session_is_held_through_a_wait_inside_a_cycle(self):
+        # sweep-speed review 4 (r13): the session stayed open through the catch-up's pass pauses and the pager's
+        # 15-30 s retries
+        import writer_admission
+        opened, during = [], []
+
+        class Session:   # the persistent psql session, answering from the fake store
+            def __init__(self):
+                self.used, self.process, self.closed = 0.0, self, False
+                opened.append(self)
+
+            def poll(self):
+                return 0 if self.closed else None
+
+            def run(inner, query, timeout=8):
+                return self.store(query)
+
+            def close(self):
+                self.closed = True
+        failed = []
+
+        def fail(variables):   # the first listing request fails once: the pager waits 15-30 s, then retries
+            if not failed:
+                failed.append(1)
+                return RuntimeError('502')
+        self.gh.fail = fail
+
+        def db(query, **kwargs):   # the cycles' store() goes through the (fake) persistent session
+            return (writer_admission.store if writer_admission._persistent else self.store)(query, **kwargs)
+        with patch.object(writer_admission, 'Session', Session), \
+                patch.object(writer_admission, '_session', None):
+            self.run_ledger(db=db, sleep=lambda s: during.append(writer_admission._session))
+        self.assertTrue(during, 'the pager waited')
+        self.assertEqual(during, [None] * len(during), 'a wait held a psql session')
+        self.assertGreater(len(opened), 1)
+        self.assertTrue(all(s.closed for s in opened))
+
+
+class SweepSpeedR14ReviewTest(SweepSpeedBase):
+    """Review of sweep-speed-r13 0fca513 (Codex + Neon), fixed on r14: each test fails with its fix reverted."""
+    def test_p1_1_send_reads_the_store_again_after_the_probe(self):
+        # Codex: send() read STORE_VIEW before the probe and again only if that view had hidden PRs; #7 turned
+        # too-many-files while the probe was on the wire and the seed published its path as free. (Neon: a 040 reset
+        # during the probe published a 0-row seed the same way.)
+        views = [view(T0 - timedelta(minutes=5)),
+                 view(T0 - timedelta(minutes=5), hidden=[dict(pr=7, reason='too-many-files')])]
+        sender = ledger.Sender(self.site, clock=lambda: T0 + timedelta(minutes=5))
+        with patch.object(ledger, 'store_view', side_effect=lambda db: views.pop(0) if len(views) > 1 else views[0]), \
+                patch.object(ledger, 'ledger_rows', return_value=[]):
+            self.assertEqual(sender.send(None), 'hidden')
+        self.assertEqual([p for p in self.site.posts if 'gen' in p], [])
+        self.assertEqual(self.site.posts[-1], invalidated('hidden'))
+
+    def test_p1_2_no_acknowledgement_is_trusted_for_a_minute(self):
+        # Neon: A invalidated (the store not publishable); B seeded 1 s later; A, trusting its acknowledgement for
+        # IDLE_RECHECK (60 s), sent nothing, and B's seed stayed readable. r14: every doubt posts its own invalidate
+        now = [T0 + timedelta(minutes=5)]
+        self.site.clock = lambda: now[0]
+        a = ledger.Sender(self.site, clock=lambda: now[0])
+        with patch.object(ledger, 'store_view', return_value=view(None, complete=0)):
+            self.assertEqual(a.send(None), 'no-complete-sweep')
+        self.seed_site()                                        # B: a seed of its own, 1 s later
+        now[0] += timedelta(seconds=1)
+        posts = len(self.site.posts)
+        with patch.object(ledger, 'store_view', return_value=view(None, complete=0)):
+            self.assertEqual(a.send(None), 'no-complete-sweep')
+        self.assertEqual(self.site.posts[posts:], [invalidated('no-complete-sweep')])
+        self.assertIsNone(self.site.read(['proofs/p0.lean']))
+
+    def test_p1_2_no_hidden_invalidate_in_the_catch_up_step(self):
+        # the r13 fix merged an invalidate into catch_up_and_read (idle: trusted); r14: gate() posts the cycle's
+        # invalidate first, and nothing in the catch-up step posts one
+        with patch.object(ledger.Sender, 'invalidate', autospec=True,
+                          side_effect=lambda s, why, **kw: self.assertEqual(kw, {}) or why):
+            self.run_ledger()
+
+    def test_p1_3_an_ahead_pace_never_skips_the_bootstrap_invalidate(self):
+        # Codex: an empty ledger, an existing seed and 800 requests used this hour: ['paced'], no site request, exit
+        # 0, the seed readable (a sleep of up to 45 min). r14: the invalidate first, before any pace or wait
+        self.seed_site()
+        self.store.pace['github'] = 800
+        mark = len(self.events)
+        readable = []
+        self.gh.fail = lambda v: readable.append(self.site.read(['proofs/p0.lean']) is not None
+                                                 and 'seed' not in self.events[mark:])
+        answers = self.run_ledger(sleep=lambda s: self.events.append('sleep'))
+        self.assertNotIn('paced', answers)
+        self.assertEqual(self.events[mark:mark + 2], ['probe', 'invalidate'], self.events[mark:])
+        self.assertTrue(readable)
+        self.assertFalse(any(readable), 'a GitHub request while the old seed was readable')
+        self.assertNotEqual(ledger.exit_code(answers), 7)
+
+    def test_p1_3_an_owed_invalidate_is_retried_before_anything_else(self):
+        # Codex: an invalidate owed (its post failed) was not retried while the run was paced
+        self.seed_site()
+        self.store.pace['github'] = 800
+        failed = []
+
+        def flaky(body):
+            if 'invalidate' in body and not failed:
+                failed.append(1)
+                raise ledger.SiteBusy('503')
+            return self.site(body)
+        calls, mark = [], len(self.events)
+        self.gh.fail = lambda v: calls.append(self.site.read(['proofs/p0.lean']) is not None
+                                              and 'seed' not in self.events[mark:])
+        answers = self.run_ledger(sender=ledger.Sender(flaky, clock=lambda: T0 + timedelta(minutes=5)))
+        self.assertEqual(answers[:2], ['busy', 'no-complete-sweep'], answers)
+        self.assertTrue(calls)
+        self.assertFalse(any(calls), 'a GitHub request while the old seed was readable')
+        self.assertNotIn('unacked', answers)
+
+    def test_p1_4_a_resumed_bootstrap_catch_up_runs_after_the_invalidate(self):
+        # Neon: resuming at complete_sweep 1, caught_up_sweep 0 ran the whole first catch-up (up to 400 requests and
+        # 5 x 60 s) before send() invalidated
+        self.seed_site()
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(minutes=30)))
+        readable, mark = [], len(self.events)
+        self.gh.fail = lambda v: readable.append(self.site.read(['proofs/p0.lean']) is not None
+                                                 and 'seed' not in self.events[mark:])   # (not this run's own)
+        answers = self.run_ledger()
+        self.assertEqual(answers[0], 'not-caught-up')
+        self.assertTrue(readable)
+        self.assertFalse(any(readable), 'the bootstrap catch-up listed while the site read the old seed')
+
+    def test_p1_4_an_unacknowledged_bootstrap_invalidate_stops_the_cycle(self):
+        # Neon: a 503 on the first bootstrap invalidate, and the run went on to sweep pages while the seed was
+        # readable; r10 (801094f) paused 15-30 s and tried again
+        self.seed_site()
+        down = [3]
+
+        def flaky(body):
+            if 'invalidate' in body and down[0]:
+                down[0] -= 1
+                raise ledger.SiteBusy('503')
+            return self.site(body)
+        readable, slept, mark = [], [], len(self.events)
+        self.gh.fail = lambda v: readable.append(self.site.read(['proofs/p0.lean']) is not None
+                                                 and 'seed' not in self.events[mark:])
+        answers = self.run_ledger(sleep=slept.append,
+                                  sender=ledger.Sender(flaky, clock=lambda: T0 + timedelta(minutes=5)))
+        self.assertEqual(answers[:4], ['busy', 'busy', 'busy', 'no-complete-sweep'], answers)
+        self.assertTrue(len(slept) >= 3 and all(15 <= s <= 30 for s in slept[:3]), slept)
+        self.assertTrue(readable)
+        self.assertFalse(any(readable), 'a sweep page while the old seed was readable')
+
+    def test_p1_4_a_hidden_store_whose_probe_fails_owes_its_invalidate(self):
+        # Neon: a hidden view and a 503 probe dropped the owed invalidate (exit 0 or 5, not 7)
+        self.seed_site()
+
+        def down(body):
+            raise ledger.SiteBusy('503')
+        sender = ledger.Sender(down, clock=lambda: T0 + timedelta(minutes=5))
+        with patch.object(ledger, 'store_view',
+                          return_value=view(T0 - timedelta(minutes=10), hidden=[dict(pr=7, reason='too-many-files')])):
+            self.assertEqual(sender.send(None), 'busy')
+        self.assertEqual(sender.owed, 'hidden')
+        self.assertEqual(ledger.exit_code(['read-errors'] + ledger.unacked(sender)), 7)
+
+    def test_p1_4_a_site_down_all_run_reads_nothing_and_exits_7(self):
+        self.seed_site()
+
+        def down(body):
+            raise ledger.SiteBusy('503')
+        answers = self.run_ledger(minutes=5, step=7,
+                                  sender=ledger.Sender(down, clock=lambda: T0 + timedelta(minutes=5)))
+        self.assertEqual(self.gh.calls, [])
+        self.assertEqual(answers[-1], 'unacked')
+        self.assertEqual(ledger.exit_code(answers), 7)
+
+    # --- the request rate: reserved before each request, hard caps, cadence anchored to the sweep's start ----------
+    def test_rate_every_github_request_is_reserved_before_it_is_made(self):
+        # Codex: the caps were counted after the fact (1,499 + a 21-request cycle = 1,520; two runners 1,699; a crash
+        # before the flush counted 0)
+        self.store.pace['github'] = ledger.HOURLY_GITHUB - 3
+        answers = self.run_ledger()
+        self.assertEqual(len(self.gh.calls), 3)
+        self.assertEqual(self.store.pace['github'], ledger.HOURLY_GITHUB)
+        self.assertIn('budget', answers)
+        self.assertEqual(ledger.exit_code(answers), 4)
+        self.assertEqual((self.root / ledger.RESET_FILE).read_text().strip(), '2026-12-18T13:00:00.000Z')
+        second = self.run_ledger()                            # a second runner, the same hour: not one more
+        self.assertEqual(len(self.gh.calls), 3)
+        self.assertIn('budget', second)
+
+    def test_rate_a_crash_right_after_a_request_still_counts_it(self):
+        def crash(variables):
+            raise KeyboardInterrupt
+        self.gh.fail = crash
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_ledger()
+        self.assertEqual(self.store.pace['github'], 1)
+
+    def test_rate_the_site_cap_is_a_hard_stop(self):
+        # Codex: the site had no hard stop
+        self.store.pace['site'] = ledger.HOURLY_SITE - 2
+        answers = self.run_ledger(minutes=5)
+        self.assertEqual(len(self.site.posts), 2)                # the first probe and invalidate; nothing after
+        self.assertEqual(self.store.pace['site'], ledger.HOURLY_SITE)
+        self.assertIn('budget', answers)
+        self.assertEqual(ledger.exit_code(answers), 7)          # the next cycle's invalidate could not be posted
+
+    def test_rate_the_bootstrap_stays_within_r10s_own_rate(self):
+        # Neon (4 h simulation): r10 (801094f) bootstrapped at 628-1,284 GitHub requests an hour; sweep-speed at the
+        # 1,500 cap (the cap became a target)
+        answers, calls, posts = self.simulate(3000, 30)
+        self.assertIn('complete', self.events)
+        bootstrap = [t for t, swept in calls if not swept]
+        span = max(bootstrap) - min(bootstrap)
+        self.assertGreater(len(bootstrap), 20)
+        self.assertLessEqual(len(bootstrap) - 1, span / ledger.BOOTSTRAP_PAGE_EVERY + 1e-6)
+        self.assertLessEqual((len(bootstrap) - 1) / span * 3600, 628)
+
+    def test_rate_sweeps_are_anchored_to_their_start(self):
+        # Neon: steady state, 5,000 PRs: 491 / 951 GitHub / site requests an hour (r10) became 748 / 1,464: the next
+        # sweep began 5 min after the last one ENDED, so a faster sweep meant more sweeps
+        answers, calls, posts = self.simulate(5000, 180)
+        starts = [p['listed_at'] for p in self.store.pages if p['cursor'] is None]
+        self.assertGreaterEqual(len(starts), 2)
+        gaps = [(ingest.timestamp(b) - ingest.timestamp(a)).total_seconds() for a, b in zip(starts, starts[1:])]
+        self.assertTrue(all(g >= ledger.SWEEP_EVERY for g in gaps), gaps)
+        hours = 3
+        steady = [t for t, _ in calls if t >= 3600]
+        self.assertLessEqual(len(steady) / (hours - 1), 491)
+        self.assertLessEqual(len([t for t in posts if t >= 3600]) / (hours - 1), 951)
+        self.assertLessEqual(max(sum(1 for t, _ in calls if h * 3600 <= t < (h + 1) * 3600) for h in range(hours)),
+                             ledger.HOURLY_GITHUB)
+
+    def test_p2_one_clock_value_per_reservation(self):
+        self.assertEqual(ledger.RESERVE_SQL.count('clock_timestamp()'), 1)
+        self.assertFalse(hasattr(ledger, 'PACE_SQL'))
 
 
 class WorkflowTest(unittest.TestCase):

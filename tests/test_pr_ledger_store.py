@@ -59,6 +59,10 @@ DO $r$ BEGIN
                    AND attname = 'coverage_from') THEN   -- r12
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = NULL';
         END IF;
+        IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
+                   AND attname = 'pace_site') THEN   -- sweep speed: the hourly pace
+            EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = NULL, pace_github = 0, pace_site = 0';
+        END IF;
     END IF;
     IF to_regclass('merger_handoff.pr_ingest_path_040_backup') IS NOT NULL THEN
         TRUNCATE merger_handoff.pr_ingest_path_040_backup;
@@ -1280,6 +1284,72 @@ class LedgerStoreTest(unittest.TestCase):
         filed = ingest.timestamp(self.site.read(['proofs/a.lean'])['proofs/a.lean'])
         self.assertGreater(filed, claimed)                                         # r12: now - 3 h
         self.assertLessEqual(filed, self.site.through)
+
+    def test_a_whole_run_on_one_psql_session_a_cycle_seeds_after_the_first_sweep(self):
+        # sweep speed: run() reads and writes the store through one psql session a cycle (writer_admission.persistent)
+        # and keeps sweeping through the bootstrap catch-ups; the seed still waits for the catch-up after the sweep
+        now = self.now()
+        for i in range(7):
+            self.gh.add(i + 1, now - 3 * H + i * M, [(f'proofs/r{i}.lean', 'ADDED')])
+        self.gh.push_main(self.site.main_sha, MAIN)   # r12 (P1-3): the site's main contains the run's own main
+        ticks = iter(range(0, 10**6))
+        answers = ledger.run(self.root, 'o/r', 1, MAIN, read=self.gh, db=store, sender=self.sender,
+                             monotonic=lambda: next(ticks), sleep=lambda s: None)
+        # (review fix 1: the bootstrap invalidates the site at once, before the page; r14 review P1-4: before
+        # anything else, the catch-up included)
+        self.assertEqual(answers[:3], ['no-complete-sweep', 'catch-up-none', 'complete'])
+        self.assertNotIn('failed', answers)
+        self.assertNotIn('catch-up-unproven', answers)
+        self.assertIn('put', answers)
+        self.assertTrue(self.site.seeded)
+        got = self.site.read([f'proofs/r{i}.lean' for i in range(7)])
+        self.assertEqual(got['proofs/r0.lean'], ledger.iso_ms(now - 3 * H))
+        self.assertGreater(self.checked, 0)
+
+    def reserve(self, github=0, site=0, github_cap=None, site_cap=None):
+        return json.loads(store(ledger.RESERVE_SQL % dict(
+            github=github, site=site, github_cap=ledger.HOURLY_GITHUB if github_cap is None else github_cap,
+            site_cap=ledger.HOURLY_SITE if site_cap is None else site_cap)))
+
+    def test_the_hourly_reservations_add_up_across_runs_and_restart_each_hour(self):
+        # sweep speed r14 (rate): every request is reserved in the store before it is made, by every run together
+        first = self.reserve(github=40, site=7)
+        self.assertEqual((first['ok'], first['github'], first['site']), (True, 40, 7))
+        again = self.reserve(github=5, site=1)   # another run (a restart) in the same hour
+        self.assertEqual((again['ok'], again['github'], again['site'], again['hour']), (True, 45, 8, first['hour']))
+        store("UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = pace_hour - interval '1 hour';")
+        fresh = self.reserve(github=2, site=3)   # a new hour starts from this reservation alone
+        self.assertEqual((fresh['ok'], fresh['github'], fresh['site']), (True, 2, 3))
+        self.assertEqual(store(ledger.NEEDS_040).strip(), 't')
+
+    def test_a_reservation_past_the_cap_is_refused_and_counts_nothing(self):
+        store('UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = date_trunc(\'hour\', clock_timestamp()), '
+              'pace_github = %d, pace_site = %d;' % (ledger.HOURLY_GITHUB - 1, ledger.HOURLY_SITE))
+        refused = self.reserve(site=1)
+        self.assertIs(refused['ok'], False)
+        self.assertTrue(self.reserve(github=1)['ok'])           # the last GitHub request of the hour
+        self.assertIs(self.reserve(github=1)['ok'], False)      # and no more
+        got = store('SELECT pace_github, pace_site FROM merger_handoff.pr_ingest_ledger;').strip()
+        self.assertEqual(got, '%d|%d' % (ledger.HOURLY_GITHUB, ledger.HOURLY_SITE))
+        budget = ledger.LedgerBudget()
+        pace = ledger.Pace(store, budget)
+        with self.assertRaises(ingest.OverBudget):
+            pace.github()
+        with self.assertRaises(ledger.SiteCapped):
+            pace.site(urgent=True)                               # a cap reached stops even an invalidate
+        self.assertTrue(str(budget.reset_at).endswith(':00:00.000Z'), budget.reset_at)
+
+    def test_concurrent_runners_never_reserve_past_the_cap(self):
+        # two runners (or a dozen) at once: the reservation is one atomic UPDATE, so the cap holds exactly
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(12) as pool:
+            got = list(pool.map(lambda i: self.reserve(github=1, github_cap=20)['ok'], range(48)))
+        self.assertEqual(got.count(True), 20)
+        self.assertEqual(store('SELECT pace_github FROM merger_handoff.pr_ingest_ledger;').strip(), '20')
+
+    def test_one_clock_value_per_reservation(self):
+        # P2: RESERVE_SQL reads clock_timestamp() once (an hour boundary inside the statement cannot split it)
+        self.assertEqual(ledger.RESERVE_SQL.count('clock_timestamp()'), 1)
 
 
     # --- r13 review (r14) -----------------------------------------------------------------------------------------

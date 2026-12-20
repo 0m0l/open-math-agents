@@ -9,6 +9,11 @@
 --    greatest(createdAt, floor) (review P1-1: the previous certified claim + 1 ms; r13 used that read's listed_at -
 --    120 s, after receipts made while the PR was already reopened). The reset below (first application of revision 8)
 --    restarts the coverage again.
+-- Sweep speed (on revision 8, no revision bump and no reset of its own): pr_ingest_ledger.pace_hour, pace_github and
+--    pace_site, the hour's request reservations of every ledger runner together (tools/pr_ledger.py RESERVE_SQL: one
+--    atomic UPDATE before each GitHub request or site exchange, refused past 1,500 / 3,000 an hour). Additive columns
+--    (add column if not exists), no trigger: a reservation never moves store_gen. The rollback drops them with the
+--    table.
 -- r13: pr_ingest_page refuses a ledger page (one with listed_at) after the first complete sweep from from_sweep and
 --    before the bootstrap catch-up committed (caught_up_sweep < from_sweep) (P1-1): such a page raised through_at,
 --    the bootstrap catch-up's floor and the coverage start, past PRs closed in between that no sweep page lists. The
@@ -130,6 +135,9 @@ alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_liste
 alter table merger_handoff.pr_ingest_ledger add column if not exists caught_up_through timestamptz;   -- r11
 alter table merger_handoff.pr_ingest_ledger add column if not exists coverage_from timestamptz;       -- r12
 alter table merger_handoff.pr_ingest_ledger add column if not exists store_gen bigint not null default 0;   -- r14
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_hour timestamptz;           -- sweep speed
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_github integer not null default 0;
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_site integer not null default 0;
 create table if not exists merger_handoff.pr_ingest_path_040_backup (
     pr integer not null,
     path text not null,
