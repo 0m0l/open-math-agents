@@ -3,12 +3,13 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R4_H2_R1_H2_R1_H2_R1
 open Nat Finset List
 
 private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) :
+    (hm : 0 < M) :
     M * (a.map succ).prod ≤ (M + (2 ^ a.length - 1)) * a.prod := by
   induction a with
   | nil => simp
   | cons x xs ih =>
     have hx := h x (by simp)
-    have hi := ih (fun y hy => h y (by simp [hy]))
+    have hi := ih (fun y hy => h y (by simp [hy])) hm
     have hc : 0 < (2 : ℕ) ^ xs.length := by positivity
     have he : 2 ^ (xs.length + 1) - 1 = 2 * (2 ^ xs.length - 1) + 1 := by
       rw [pow_succ]
@@ -60,7 +61,7 @@ private lemma boundedRatio (k p q : ℕ) (hp : 0 < p) :
       nlinarith [mul_le_mul_right a.prod h, mul_lt_mul_of_pos_left (strict a hnil) hp]
     have small : ∃ x ∈ a, x < M := by
       by_contra! h
-      have est := ratioEstimate a M h
+      have est := ratioEstimate a M h (by dsimp [M]; positivity)
       have hk : 2 ^ a.length ≤ (2:ℕ) ^ (k+1) := Nat.pow_le_pow_right (by decide) ha
       have gap : p * (2 ^ a.length - 1) < M := by
         dsimp [M]
