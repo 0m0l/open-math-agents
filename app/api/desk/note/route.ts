@@ -96,3 +96,4 @@ async function post(req: Request) {
   return json(r, 200);
 }
 export const POST = guarded(post);
+export { postRequired as GET, postOptions as OPTIONS } from "@/lib/desk";
