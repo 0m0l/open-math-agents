@@ -82,11 +82,11 @@ private lemma bipartiteDistance_le_sq {V : Type} (G : SimpleGraph V) (T : Set V)
     have h2 : 2 * (G.induce T).edgeFinset.card = ∑ v : T, (G.induce T).degree v :=
       (G.induce T).sum_degrees_eq_twice_card_edges.symm
     have h3 : ∑ v : T, (G.induce T).degree v ≤ ∑ _v : T, Fintype.card T := by
-      apply sum_le_sum
+      apply Finset.sum_le_sum
       intro v _
       rw [← card_neighborFinset_eq_degree]
       exact card_le_univ _
-    simp only [sum_const, card_univ, smul_eq_mul, hcardT] at h3
+    simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, hcardT] at h3
     omega
   omega
 
