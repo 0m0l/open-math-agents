@@ -441,3 +441,4 @@ end
 
 theorem OMA.solution : OMA.R_Erdos694_erdos_694_R1_H2_R1.H4 :=
   LeanClassics.MertensSecond.sum_inv_prime_explicit
+-- refresh: shorter proof of the same statement (comment only)
