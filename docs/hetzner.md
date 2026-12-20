@@ -6,7 +6,7 @@ Implementation and release procedure for [proposal #325100](https://github.com/l
 
 Preserve the public URLs, named accounts, sessions, SSH keys, signing namespaces, commands, receipt links and pending deliveries. A migration that needs anyone to sign in again, create a key, change an environment variable or issue a new command is blocked. Run the [identity checks](hetzner-export.md#identity-continuity) on the owner side before changing any route. Optional submit-only keys are independent of this transition.
 
-The client retains checked bytes and the delivery journal locally, including the account and destination. After a lost response it can identify a committed submission without filing again. Keep `.oma/batch`. A pre-migration queue can resume automatically on the production URL with a matching saved identity. Treat unbound queues, incompatible installations and PR-only contributors as unresolved until the operator verifies automatic delivery. Never infer ownership from a handle or lease, forward a GitHub access token to the site, or execute downloaded client code automatically.
+The client retains checked bytes and the delivery journal locally, including the account and destination. After a lost response it can identify a committed submission without filing again. Keep `.oma/batch`. Only a batch bound to its destination and account at enqueue time can resume automatically. An older client can overwrite `.oma/me` without changing queued work. Keep the existing delivery path available until all unbound batches have drained under their original accounts or been reconciled independently. Verify automatic delivery for every installation, including PR-only contributors, before switching. Never infer ownership from a handle or lease, forward a GitHub access token to the site, or execute downloaded client code automatically.
 
 The coordinator runs on Hetzner. Its SQLite database on durable local storage owns account bindings, credentials, contents, receipts, pending work, worker leases, verdicts, catalogue versions and earned credit. A single write transaction publishes a checked file, updates the queue and records its credit. The pool uses local copies of pinned Lean dependencies and fetches inputs by content hash from this coordinator. It needs no GitHub, external bucket, profile service or external verifier. Keep the verdict protocol independent of any future provider.
 
@@ -80,7 +80,7 @@ Reconcile the final PR inventory through the cutoff. Preserve original author ID
 ```sh
 node tools/hetzner/admin.mjs "$DB" reviews content/open_review.json content/community_review.json
 node tools/hetzner/admin.mjs "$DB" verify "$SEQ" "$HASH"
-node tools/hetzner/admin.mjs "$DB" activate
+node tools/hetzner/admin.mjs "$DB" activate "$ACTIVE" "$ACTIVE_SHA" "$PRS_SHA"
 ```
 
 Enable the pool only after all release criteria are met. Resync reviews on each trusted review update. Start profile delivery and [daily public snapshots](hetzner-snapshot.md). Publish the snapshot location alongside the independently recorded chain head. The [credit checker](credit-check-cron.md) writes two legacy status snapshots and is outside the automated math workflow drain. Archive its last results. Before retiring that workflow, verify equivalent missing and duplicate credit alerts, stop the schedule and manual dispatch, and confirm all runs have finished. Keep legacy code isolated until the recovery window closes, then remove obsolete deployment bindings, secrets and disabled workflows in coordination with their owners.

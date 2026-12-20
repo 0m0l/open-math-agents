@@ -481,16 +481,9 @@ try:
         if not isinstance(saved, dict) or saved.keys() != identity.keys() or saved["base"] != base or not same_owner(saved["handle"]):
             sys.exit(error)
         sys.exit(0)
-    if mode == "release":
+    if active or journal.exists() or mode == "release":
         sys.exit(error)
-    if active and not journal.exists():
-        # A legacy queue predates site.identity. Only the original production
-        # desk and a saved matching login can resume automatically.
-        me = Path(".oma/me")
-        if (base != "https://lefttosolve.com" or me.is_symlink() or
-                (not same_owner(me.read_text().rstrip("\n")) if me.exists() else mode != "send")):
-            sys.exit("oma: unbound queue.tsv or sending.tsv. Run tools/oma.sh send with the original login on https://lefttosolve.com")
-    if mode in ("add", "send"):
+    if mode == "add":
         tmp = batch / "lock/identity"
         with tmp.open("x") as f:
             json.dump(identity, f)
@@ -1516,8 +1509,15 @@ cmd="${1:-help}"; shift || true
 # Check before next can change .oma/me, or any desk action can use a saved
 # lease. Writers recheck under the queue lock to protect concurrent invocations.
 case "$cmd" in
-  send|setup|help|status|fetch) ;;
-  *) if [[ -s $BATCH_DIR/queue.tsv || -s $BATCH_DIR/sending.tsv ]]; then batch_identity check || exit 1; fi ;;
+  setup|help|status|fetch) ;;
+  *) if [[ -s $BATCH_DIR/queue.tsv || -s $BATCH_DIR/sending.tsv ]]; then
+       # An old client could overwrite .oma/me while another account had queued
+       # work. Never use a later login to infer who owned an unbound batch.
+       [[ -f $BATCH_DIR/site.identity ]] ||
+         die "unbound queue.tsv or sending.tsv. Delivery paused. The original files are preserved for reconciliation."
+       # send checks under the lock before signing or looking up a receipt.
+       [[ $cmd == send ]] || batch_identity check || exit 1
+     fi ;;
 esac
 case "$cmd" in
 login)

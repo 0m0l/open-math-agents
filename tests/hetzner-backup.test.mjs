@@ -27,6 +27,7 @@ async function setup(t) {
       image: "sha256:" + digest("test") });
   }
   control(db, "intake", ["0", migration.hash]);
+  set(db, "activated", "1"); // Existing deployment, resuming after a pause.
   control(db, "activate");
   const { token } = manageKeys(db, { action: "create", handle: "sam", userId: 7 });
   const path = "proofs/a.lean", text = "theorem π := True\n";

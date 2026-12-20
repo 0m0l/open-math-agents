@@ -32,7 +32,7 @@ Verify representative old and new receipts, review holds, catalogue contents, ac
 
 For real failover, isolate the failed host from all writers and workers before rearming any replacement. Compare the recovered state with the **latest** independently observed receipt head, the last published catalogue and subsequent operator and credit records. Recover newer acknowledged transactions from intact primary storage, WAL or a more recent consistent copy. A matching receipt head alone cannot prove there were no later verdicts, zero-receipt submissions, key revocations or pending credit changes. If state is missing, keep the replacement paused. Periodic backups alone cannot guarantee zero loss or uninterrupted failover.
 
-After reconciling all changes, rotate compromised credentials, run `verify` against the latest known head, point the supervised service at the recovered file and confirm the paused health response. The restore output includes the original `migration` checkpoint used by `intake`. Keep it distinct from the latest recovery checkpoint.
+After reconciling all changes, rotate compromised credentials, run `verify` against the latest known head, point the supervised service at the recovered file and confirm the paused health response. The restore output includes the original `migration` checkpoint used by `intake`. Keep it distinct from the latest recovery checkpoint. The commands below resume a previously activated pool. If the restored writer had never activated, follow the [first activation checks](hetzner.md) with the verified roster and final PR inventory.
 
 ```sh
 node tools/hetzner/admin.mjs "$NEW_DB" intake "$MIGRATION_SEQ" "$MIGRATION_HASH"

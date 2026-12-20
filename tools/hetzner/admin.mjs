@@ -77,7 +77,7 @@ function freshRoster(db) {
 }
 
 function requireContinuity(db) {
-  requireThat(freshRoster(db) && setting(db, "continuity") === identityCheckpoint(db),
+  requireThat(freshRoster(db) && setting(db, "approved_roster") && setting(db, "continuity") === identityCheckpoint(db),
     "identity_continuity_required");
 }
 
@@ -85,7 +85,8 @@ export function verifyContinuity(db, file, sha256) {
   return transaction(db, () => {
     requireThat(setting(db, "history") && !setting(db, "promoted") && !setting(db, "handoff") &&
       setting(db, "intake") !== "live" && freshRoster(db), "need_fresh_identity_snapshot");
-    const result = checkContinuity(db, file, sha256);
+    const { people, result } = checkContinuity(db, file, sha256);
+    if (result.ok) set(db, "approved_roster", JSON.stringify([...people]));
     set(db, "continuity", result.ok ? identityCheckpoint(db) : "");
     audit(db, "continuity", result);
     return result;
@@ -141,12 +142,24 @@ export function control(db, action, args = []) {
             HAVING count(*)>=2 AND count(DISTINCT image)=1`).get() &&
           !db.prepare("SELECT 1 FROM sub_queue WHERE reason='verification disagreement' AND state='quarantined'").get(),
           "activation_blocked");
+        // Check the final pending authors under the same write lock as activation.
+        // Recovery of a previously activated pool does not repeat the migration.
+        if (setting(db, "activated") !== "1") {
+          const [file, sha256, pr] = args;
+          requireThat(setting(db, "promoted") && setting(db, "approved_roster") &&
+            pr === setting(db, "pr") && freshRoster(db), "identity_continuity_required");
+          const { people, result } = checkContinuity(db, file, sha256);
+          const approved = JSON.parse(setting(db, "approved_roster"));
+          requireThat(approved.every(([id, handle]) => people.get(id) === handle), "approved_roster_shrank");
+          requireThat(result.ok && freshRoster(db), "identity_continuity_required");
+          audit(db, "activation_continuity", { ...result, pr, keys: setting(db, "keys") });
+        }
         set(db,"activated","1");
         set(db,"pool","live");
         break;
       default: throw Error("unknown operator action");
     }
-    audit(db,action,{ arg });
+    audit(db,action,action === "activate" ? {} : { arg });
   });
 }
 

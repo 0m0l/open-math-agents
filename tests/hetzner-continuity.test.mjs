@@ -1,11 +1,15 @@
 import test from "node:test";
+import { generateKeyPairSync } from "node:crypto";
+import { control, verifyContinuity } from "../tools/hetzner/admin.mjs";
+import { ingest } from "../tools/hetzner/import.mjs";
+import { register } from "../tools/hetzner/pool.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { acceptSubmission, CONSENT_V1, gitBlobId, MANIFEST_HEADER, NAMESPACE, parseKeys } from "../lib/submitcore.ts";
-import { account, digest, importKeys, manageKeys, open, random, set } from "../tools/hetzner/store.mjs";
+import { account, digest, importKeys, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
 import { checkContinuity } from "../tools/hetzner/continuity.mjs";
 import { syncHistory } from "../tools/hetzner/history.mjs";
 
@@ -15,17 +19,28 @@ const encode = rows => rows.map(row => JSON.stringify(row) + "\n").join("");
 async function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), "oma-continuity-"));
   const file = join(dir, "approved.ndjson");
-  const { db } = await open(":memory:", true);
+  const { db, store } = await open(":memory:", true);
   t.after(() => { db.close(); rmSync(dir, { recursive:true, force:true }); });
   const check = rows => {
     const data = encode(rows);
     writeFileSync(file, data);
-    return checkContinuity(db, file, digest(data));
+    return checkContinuity(db, file, digest(data)).result;
   };
   function key() {
     const path = join(dir, random());
     execFileSync("ssh-keygen", ["-q","-t","ed25519","-N","","-f",path]);
     return { path, pub:readFileSync(path + ".pub","utf8").trim() };
+  }
+  async function signed(target, who, signer) {
+    const now = new Date(), content = "fixture", file = "proofs/" + who.userId + ".lean";
+    const manifest = [MANIFEST_HEADER,"handle " + who.handle.toLowerCase(),"agent test","model test",
+      "time " + now.toISOString().slice(0,19) + "Z","nonce " + random(),"consent " + CONSENT_V1,
+      ["file",file,await gitBlobId(Buffer.from(content)),digest(content)].join(" "),""].join("\n");
+    const signature = execFileSync("ssh-keygen", ["-Y","sign","-q","-f",signer.path,"-n",NAMESPACE],
+      { input:manifest, encoding:"utf8" });
+    const result = await acceptSubmission(target, async () => parseKeys(signer.pub),
+      { manifest, signature, files:{ [file]:content } }, now, { live:true });
+    assert.equal(result.ok, true);
   }
   async function history() {
     const path = join(dir, "legacy.sqlite");
@@ -34,19 +49,11 @@ async function setup(t) {
     importKeys(db, { ...alice, keys:[signer.pub] });
     account(legacy.db, alice.handle, alice.userId);
     try {
-      const now = new Date(), content = "fixture", file = "proofs/a.lean";
-      const manifest = [MANIFEST_HEADER,"handle alice","agent test","model test",
-        "time " + now.toISOString().slice(0,19) + "Z","nonce " + random(),"consent " + CONSENT_V1,
-        ["file",file,await gitBlobId(Buffer.from(content)),digest(content)].join(" "),""].join("\n");
-      const signature = execFileSync("ssh-keygen", ["-Y","sign","-q","-f",signer.path,"-n",NAMESPACE],
-        { input:manifest, encoding:"utf8" });
-      const result = await acceptSubmission(legacy.store, async () => parseKeys(signer.pub),
-        { manifest, signature, files:{ [file]:content } }, now, { live:true });
-      assert.equal(result.ok, true);
+      await signed(legacy.store, alice, signer);
     } finally { legacy.db.close(); }
     await syncHistory(db, path, dir, true);
   }
-  return { db, file, check, key, history };
+  return { db, file, check, key, history, submit:(who, signer) => signed(store, who, signer) };
 }
 
 test("a retained verified signer passes in a read-only snapshot and inside the intake transaction", async t => {
@@ -115,4 +122,66 @@ test("invalid exports and unchecked histories fail without disclosing roster con
   assert.throws(() => checkContinuity(db,file,digest("wrong")), /checksum_mismatch/);
   symlinkSync(file, file+".link");
   assert.throws(() => checkContinuity(db,file+".link",digest(JSON.stringify(alice))), {message:"invalid_active_roster"});
+});
+
+async function activation(t, author) {
+  const { db, file, history, key, submit } = await setup(t);
+  await history();
+  for (const worker of ["one","two"]) register(db, { worker, tokenHash:digest(worker), slots:1,
+    publicKey:generateKeyPairSync("ed25519").publicKey.export({ type:"spki", format:"pem" }),
+    image:"sha256:" + digest("checker") });
+  set(db, "keys", digest("keys"));
+  set(db, "keys_at", Date.now());
+  writeFileSync(file, encode([alice]));
+  assert.equal(verifyContinuity(db, file, digest(encode([alice]))).ok, true);
+  set(db, "promoted", "checkpoint");
+  set(db, "intake", "live");
+  set(db, "reviews", "checked");
+  const content = "imported";
+  const data = encode([{ ...author, kind:"pr", pr:11, head:"b".repeat(40), receivedAt:"2024-01-01T00:00:00.000Z",
+    path:"proofs/b.lean", content, sha256:digest(content), gitBlob:await gitBlobId(Buffer.from(content)) }]);
+  writeFileSync(file, data);
+  await ingest(db, "pr", file, digest(data));
+  function activate(rows, pr = digest(data)) {
+    writeFileSync(file, encode(rows));
+    control(db, "activate", [file, digest(encode(rows)), pr]);
+  }
+  return { db, key, activate, submit };
+}
+
+test("first activation requires the final export and current key evidence, recovery does not repeat it", async t => {
+  const { db, activate } = await activation(t, alice);
+  assert.throws(() => control(db, "activate"), /identity_continuity_required/);
+  assert.throws(() => activate([alice], digest("older export")), /identity_continuity_required/);
+  assert.throws(() => activate([{ handle:"Other", userId:1 }]), /approved_roster_shrank/);
+  set(db, "keys_at", Date.now() - 600_000);
+  assert.throws(() => activate([alice]), /identity_continuity_required/);
+  assert.equal(setting(db, "activated"), undefined);
+  set(db, "keys_at", Date.now());
+  activate([{ ...alice, handle:"alice" }]);
+  assert.equal(setting(db, "pool"), "live");
+  const record = JSON.parse(db.prepare("SELECT detail FROM hz_audit WHERE action='activation_continuity'").get().detail);
+  assert.equal(record.keys, setting(db, "keys"));
+  assert.equal(record.pr, setting(db, "pr"));
+  assert.equal(record.sha256, digest(encode([{ ...alice, handle:"alice" }])));
+  control(db, "pause");
+  set(db, "keys_at", 0);
+  control(db, "activate");
+  assert.equal(setting(db, "pool"), "live");
+});
+
+test("post-handoff PR-only authors cannot be omitted or authorized by a PR and a public key", async t => {
+  const bob = { handle:"Bob", userId:2 };
+  const { db, key, activate, submit } = await activation(t, bob);
+  const signer = key();
+  importKeys(db, { ...bob, keys:[signer.pub] });
+  assert.throws(() => activate([alice]), /identity_continuity_required/);
+  assert.throws(() => activate([alice,bob]), /identity_continuity_required/);
+  assert.equal(setting(db, "activated"), undefined);
+  assert.notEqual(setting(db, "pool"), "live");
+  // A second contributor with verified signing evidence can join the original roster.
+  await submit(bob, signer);
+  assert.throws(() => activate([bob]), /approved_roster_shrank/);
+  activate([bob,alice]);
+  assert.equal(setting(db, "pool"), "live");
 });

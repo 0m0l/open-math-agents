@@ -79,25 +79,28 @@ esac""",
         self.cli("next", "--problem", "Example", OMA_HANDLE="ada")
         self.assertFalse((self.root / "gh.calls").exists())
 
-    def test_legacy_queue_requires_saved_production_identity_for_auto_send(self):
+    def test_unbound_batches_cannot_inherit_the_last_desk_login(self):
         batch = self.root / ".oma/batch"
         batch.mkdir()
-        queue = batch / "queue.tsv"
         row = "1\tproofs/A.lean\t" + "0"*40 + "\tA\tnone\n"
-        queue.write_text(row)
-        production = "https://lefttosolve.com"
-        for saved, site in [(None, production), ("other", production), ("ada", self.env["OMA_SITE"])]:
-            if saved:
-                (self.root / ".oma/me").write_text(saved + "\n")
-            result = self.cli("next", "--problem", "Example", OMA_SITE=site, OMA_HANDLE="ada")
-            self.assertIn("unbound queue", result.stderr)
-            self.assertFalse((self.root / "requests").exists())
-            self.assertEqual(queue.read_text(), row)
-        # Stop at the missing local blob. No network request is made by send.
-        (self.root / "tools/oma.sh").chmod(0o700)
-        self.cli("next", "--problem", "Example", OMA_SITE=production)
-        self.assertEqual(json.loads((batch / "site.identity").read_text()), {"base": production, "handle": "ada"})
-        self.assertFalse((self.root / "gh.calls").exists())
+        for name in ("queue.tsv", "sending.tsv"):
+            queue = batch / name
+            queue.write_text(row)
+            for saved in (None, "other", "ada"):
+                if saved:
+                    (self.root / ".oma/me").write_text(saved + "\n")
+                for command in ("next", "send"):
+                    with self.subTest(queue=name, saved=saved, command=command):
+                        result = self.cli(command, OMA_SITE="https://lefttosolve.com", GH_TOKEN="test-only",
+                                          OMA_HANDLE="ada" if saved else "")
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("unbound queue", result.stderr)
+                        self.assertFalse((self.root / "gh.calls").exists())
+                        self.assertFalse((batch / "site.identity").exists())
+                        self.assertFalse((self.root / "requests").exists())
+                        self.assertEqual(queue.read_text(), row)
+            queue.unlink()
+            (self.root / ".oma/me").unlink()
 
     def test_saved_handle_and_explicit_override(self):
         (self.root / ".oma/me").write_text("ada\n")

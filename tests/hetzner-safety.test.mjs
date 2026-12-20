@@ -40,6 +40,7 @@ async function setup(t) {
   for (const k of ["keys","catalogue","reviews","pr"]) set(db,k,"checked");
   set(db, "promoted", "0:"+head.hash);
   control(db, "intake", ["0",head.hash]);
+  set(db, "activated", "1"); // Existing deployment, resuming after a pause.
   control(db, "activate");
   async function submit(path, content = random(), handle = who.handle) {
     const manifest = [MANIFEST_HEADER, "handle "+handle, "agent agent", "model model",
@@ -88,6 +89,7 @@ test("atomic legacy fence checks reservations, duplicate-only submissions and si
   set(db, "history_queue_revision", "0");
   assert.throws(() => fence(db), /identity_continuity_required/);
   const attest = () => {
+    set(db, "approved_roster", JSON.stringify([[7,"sam"]]));
     set(db, "keys_at", Date.now());
     set(db, "continuity", digest(JSON.stringify(["history","history_tail","keys"].map(k => setting(db, k)))));
   };

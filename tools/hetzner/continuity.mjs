@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { HANDLE_RE, keyType, NAMESPACE, parseSshSig } from "../../lib/submitcore.ts";
 import { digest, requireThat, setting } from "./store.mjs";
 
-function roster(path, expected) {
+function readRoster(path, expected) {
   requireThat(typeof expected === "string" && /^[a-f0-9]{64}$/.test(expected), "checksum_mismatch");
   let fd, bytes;
   try {
@@ -42,7 +42,7 @@ function supported({ credential }) {
   } catch { return false; }
 }
 
-function inspect(db, people, sha256) {
+function inspectRoster(db, people, sha256) {
   requireThat(setting(db,"history") || setting(db,"history_stage"), "need_verified_history");
   const account = db.prepare("SELECT 1 FROM hz_accounts WHERE user_id=? AND handle=?");
   const keys = db.prepare("SELECT credential FROM hz_keys WHERE user_id=? AND type='ssh' AND revoked_at IS NULL");
@@ -73,9 +73,10 @@ function inspect(db, people, sha256) {
 }
 
 export function checkContinuity(db, path, expectedSHA256) {
-  const people = roster(path, expectedSHA256);
-  if (db.isTransaction) return inspect(db, people, expectedSHA256);
+  const people = readRoster(path, expectedSHA256);
+  const inspect = () => ({ people, result: inspectRoster(db, people, expectedSHA256) });
+  if (db.isTransaction) return inspect();
   db.exec("BEGIN");
-  try { return inspect(db, people, expectedSHA256); }
+  try { return inspect(); }
   finally { db.exec("ROLLBACK"); }
 }
