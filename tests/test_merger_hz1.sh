@@ -35,6 +35,13 @@
 #     files, direct children only, each non-ASCII-alphanumeric character as _, a shared key left out) on representative
 #     file names; the header's import names mapped to the same keys
 #  11 hz1/held.tsv rewritten at the start of a pass: its last hour (the hold, if longer), well-formed rows only
+#  12 top-up (MERGER_HZ1_TOPUP, on by default): while a pass's first batch runs, the capacity asked at most every
+#     MERGER_HZ1_TOPUP_SECONDS (a proxy in front of the mock sets queued_all and free_slots): free_slots > 0 or
+#     queued_all < 2 -> a small batch of the next oldest vetted heads (at most 4; order after the first batch's; the
+#     same claim, -p2, -p3, ...; receipts verified, rows, tries, results as for the first; a head decided meanwhile left
+#     out); queued_all >= 2 and free_slots == 0 -> none; the merger's unanswered files never over 20 (the key's cap);
+#     stopped: every batch in flight cancelled (a TERM: by the pass; a KILL: hz1/inflight lists them all, `cancel`,
+#     and an earlier version's one-id file still read); MERGER_HZ1_TOPUP=0: one batch a pass, as before
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -485,6 +492,141 @@ printf '%s\t8\t%s\tprerequisite\tproofs/mid.lean\n' $((now - 5000)) "$hx" >> "$R
 MERGER_HZ1_HOLD_SECONDS=7200 merger_hz1_py pass > /dev/null 2>&1
 [[ $(cut -f2 "$R/hz1/held.tsv" | tr '\n' ' ') == "9 8 " ]] || fail "11: a hold longer than the hour cut short: $(cat "$R/hz1/held.tsv")"
 ok "11 held.tsv: its last hour (or the hold), well-formed rows only, rewritten at a pass's start"
+
+# --- 12: top-up ------------------------------------------------------------------------------------------------------
+# a proxy in front of the mock: every request passed through as is (signed, so it must not change); GET /v1/capacity's
+# answer merged with $MOCK_LF/capover (JSON) when it exists: the mock's own free_slots is always 10
+cat > "$fx/capproxy.py" <<'PY'
+import http.client, json, os, sys, urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+UP, D = int(sys.argv[1]), os.environ["MOCK_LF"]
+class P(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+    def go(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(n) if n else None
+        hd = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection", "content-length")}
+        c = http.client.HTTPConnection("127.0.0.1", UP, timeout=120)
+        c.request(self.command, self.path, body=body, headers=hd)
+        r = c.getresponse(); out = r.read(); st = r.status
+        if self.command == "GET" and urllib.parse.urlparse(self.path).path == "/v1/capacity" and st == 200:
+            try:
+                over = json.load(open(os.path.join(D, "capover")))
+                out = json.dumps(dict(json.loads(out), **over)).encode()
+            except FileNotFoundError:
+                pass
+        self.send_response(st)
+        for k in ("Retry-After", "Content-Type"):
+            if r.getheader(k):
+                self.send_header(k, r.getheader(k))
+        self.send_header("Content-Length", str(len(out)))
+        self.end_headers()
+        try:
+            self.wfile.write(out)
+        except (BrokenPipeError, ConnectionResetError):   # (a pass killed mid-request)
+            pass
+    do_GET = do_POST = do_DELETE = go
+srv = ThreadingHTTPServer(("127.0.0.1", 0), P)
+open(sys.argv[2] + ".tmp", "w").write(str(srv.server_address[1])); os.replace(sys.argv[2] + ".tmp", sys.argv[2])
+srv.serve_forever()
+PY
+python3 -I "$fx/capproxy.py" "$LPORT" "$fx/px.port" & CAPPX=$!
+trap 'kill $MOCKLF $CAPPX 2>/dev/null; rm -rf "$fx"' EXIT
+for _ in $(seq 1 100); do [[ -s $fx/px.port ]] && break; sleep 0.05; done
+PPORT=$(cat "$fx/px.port" 2>/dev/null); [[ $PPORT =~ ^[0-9]+$ ]] || fail "12: the proxy did not start"
+ids() { jq -sc --argjson i "$1" '.[$i].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null; }
+orders() { jq -sc --argjson i "$1" '.[$i].files | map(.order)' "$MOCK_LF/posts.log" 2>/dev/null; }
+seqids() { local n o=""; for n in $(seq "$1" "$2"); do o+="\"s$n\","; done; printf '[%s]' "${o%,}"; }
+caps() { jq -s 'map(select(.path | startswith("/v1/capacity"))) | length' "$MOCK_LF/calls.log"; }
+deleted() { jq -sr 'map(select(.method == "DELETE") | .path | split("?")[0] | split("/")[-1]) | sort | join(" ")' "$MOCK_LF/calls.log"; }
+# topup_case <case> <first pr> <last pr> <stragglers: the first n> <capover JSON> [<rooms>]: the origin, the merger
+# pointed at the proxy (no key caps in the mock: its count of a key's open jobs spans cases, an earlier case's straggler
+# would take this one's room; the 20 open are checked from the merger's own counts, 12d)
+topup_case() {
+  local n c
+  fresh "$1"
+  for n in $(seq "$2" "$3"); do c=trivial; (( n < $2 + $4 )) && c='by straggler'; pr "$n" 1 "proofs/t$n.lean=theorem t$n : True := $c" > /dev/null; done
+  printf '%s' "$5" > "$MOCK_LF/capover"
+  [[ -z ${6:-} ]] || printf '%s\n' "$6" > "$MOCK_LF/rooms"
+  load hz1 "$MERGER_SECRET"; MERGER_HZ1_URL="http://127.0.0.1:$PPORT"
+}
+# 12a free_slots > 0 (queued_all 5): 26 heads, the first batch 20 (one straggler, 8 s), top-ups of 4 then 2 from the
+# 6 vetted heads left, oldest first, each followed: every file answered, its receipt verified, a row, a try
+topup_case 12a 120 145 1 '{"free_slots": 3, "queued_all": 5}'; echo 8 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+cb=$(jq -sr '.[0].client_batch_id' "$MOCK_LF/posts.log"); cb=${cb%-p1}
+[[ $rc == 0 && $(posts) == 3 && $(ids 0) == "$(seqids 120 139)" && $(ids 1) == "$(seqids 140 143)" && $(ids 2) == "$(seqids 144 145)" ]] ||
+  fail "12a: rc $rc, posts $(posts): $(ids 0) $(ids 1) $(ids 2) $(cat "$fx/err")"
+[[ $(orders 1) == "[20,21,22,23]" && $(orders 2) == "[24,25]" ]] && jq -se --arg c "$cb" '[.[].client_batch_id] == [$c+"-p1", $c+"-p2", $c+"-p3"]' "$MOCK_LF/posts.log" > /dev/null &&
+  jq -se --arg m "$MAIN" 'all(.[]; .oma_commit == $m)' "$MOCK_LF/posts.log" > /dev/null || fail "12a: orders, claim or main: $(jq -sc 'map([.client_batch_id, (.files|map(.order))])' "$MOCK_LF/posts.log")"
+[[ $(wc -l < "$fx/rows") == 26 && $(wc -l < "$R/hz1/tries.tsv") == 26 && ! -e $R/hz1/inflight ]] ||
+  fail "12a: rows $(wc -l < "$fx/rows"), tries $(wc -l < "$R/hz1/tries.tsv" 2>/dev/null)"
+jq -se 'length == 26 and all(.[]; .hz1 == "accepted" and .receipt == "ok") and (map(.batch_id) | unique | length) == 3' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "12a: results $(jq -sc 'map([.pr, .hz1, .receipt, .batch_id])' "$R/hz1/results.jsonl" 2>/dev/null)"
+[[ $(grep -c 'top-up: batch ' "$fx/err") == 2 ]] && grep -q 'and 2 top-up batches (6 files): accepted 26; 26 rows$' "$fx/err" &&
+  ! grep -qE 'theorem|trivial' "$fx/err" || fail "12a: the log: $(cat "$fx/err")"
+ok "12a top-up: free_slots > 0 -> the next oldest vetted heads sent in small batches, each verified as the first"
+# 12b queued_all < 2 with no free slot: a top-up (the first batch one file: the room 1)
+topup_case 12b 150 152 1 '{"free_slots": 0, "queued_all": 1}' 1; echo 6 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 && $(ids 0) == '["s150"]' && $(ids 1) == '["s151","s152"]' && $(wc -l < "$fx/rows") == 3 ]] ||
+  fail "12b: rc $rc, posts $(posts): $(ids 0) $(ids 1) $(cat "$fx/err")"
+# a spare head decided meanwhile (check-proof's done marker, made at the first POST): not in the top-up
+topup_case 12b 150 152 1 '{"free_slots": 0, "queued_all": 1}' 1; echo 6 > "$MOCK_LF/delay"
+printf 'touch %q' "$R/done/pr.151.$(G -C "$O" rev-parse refs/pull/151/head)" > "$MOCK_LF/onpost"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 && $(ids 1) == '["s152"]' && $(wc -l < "$fx/rows") == 2 ]] || fail "12b: a decided head in a top-up: $(ids 1) $(cat "$fx/err")"
+ok "12b top-up: queued_all < 2 -> sent (a head decided meanwhile left out)"
+# 12c queued_all >= 2 and free_slots == 0: the site lanes keep first claim, no top-up; the capacity not asked more
+# often than every MERGER_HZ1_TOPUP_SECONDS
+topup_case 12c 150 152 1 '{"free_slots": 0, "queued_all": 2}' 1; echo 7 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+nc=$(caps)
+[[ $rc == 0 && $(posts) == 1 && $(wc -l < "$fx/rows") == 1 && $(wc -l < "$R/hz1/tries.tsv") == 1 ]] && (( nc >= 2 && nc <= 5 )) &&
+  ! grep -q 'top-up' "$fx/err" || fail "12c: rc $rc, posts $(posts), capacity asked $nc times: $(cat "$fx/err")"
+topup_case 12c 150 152 1 '{"free_slots": 0, "queued_all": 9}' 1; echo 4 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > /dev/null 2>&1
+[[ $(posts) == 1 ]] || fail "12c: a top-up with queued_all 9 and no free slot"
+ok "12c top-up: queued_all >= 2 and free_slots == 0 -> none (lanes first), the capacity asked sparingly"
+# 12d the key's 20 open: 17 stragglers in the first batch -> top-ups of 3 at most (17 + 3 = 20); every top-up's files
+# and the merger's unanswered ones before it within 20 (its log: counts only)
+topup_case 12d 160 199 17 '{"free_slots": 3, "queued_all": 0}'; echo 9 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) -ge 3 && $(ids 0) == "$(seqids 160 179)" ]] &&
+  jq -se '.[1:] | all(.[]; (.files | length) <= 3)' "$MOCK_LF/posts.log" > /dev/null &&
+  [[ $(wc -l < "$fx/rows") == $(jq -s 'map(.files | length) | add' "$MOCK_LF/posts.log") ]] ||
+  fail "12d: rc $rc, posts $(jq -sc 'map(.files | length)' "$MOCK_LF/posts.log")"
+grep -oP 'top-up: batch \S+ \(\S+\): \K[0-9]+ files \(open before [0-9]+' "$fx/err" | sed -E 's/ files \(open before / /' > "$fx/opens"
+[[ $(wc -l < "$fx/opens") == $(( $(posts) - 1 )) ]] || fail "12d: top-ups not logged: $(cat "$fx/err")"
+while read -r n o; do (( n + o <= 20 && o >= 17 )) || fail "12d: a top-up of $n with $o open"; done < "$fx/opens"
+ok "12d top-up: the merger's unanswered files never over the key's 20"
+# 12e stopped while a batch and its top-up run: a TERM cancels both; a KILL leaves hz1/inflight naming both, and
+# `cancel` (the next pass's start does the same) cancels both; an earlier version's one-id file still read
+for how in TERM KILL; do
+  topup_case "12e$how" 210 211 2 '{"free_slots": 3, "queued_all": 0}' 1; echo 30 > "$MOCK_LF/delay"
+  ( MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err" ) & bg=$!
+  for _ in $(seq 1 100); do [[ $(posts) == 2 ]] && break; sleep 0.2; done
+  [[ $(posts) == 2 ]] || fail "12e: no top-up sent ($how): $(cat "$fx/err")"
+  sleep 0.5; inf=(); mapfile -t inf < "$R/hz1/inflight" 2>/dev/null
+  [[ ${#inf[@]} == 2 && ${inf[0]} != "${inf[1]}" ]] || fail "12e: hz1/inflight does not name both batches ($how): ${inf[*]:-}"
+  pkill "-$how" -f "$R/base/tools/merger_hz1.py pass"; wait "$bg" 2>/dev/null
+  if [[ $how == KILL ]]; then
+    [[ -s $R/hz1/inflight && -z $(deleted) ]] || fail "12e: hz1/inflight gone, or a batch cancelled, after a KILL"
+    merger_hz1_py cancel 2>> "$fx/err"
+  fi
+  want=$(printf '%s\n' "${inf[@]:-}" | sort | tr '\n' ' '); want=${want% }
+  [[ -n ${inf[0]:-} && $(deleted) == "$want" && ! -e $R/hz1/inflight && ! -s $fx/rows ]] || fail "12e: cancelled '$(deleted)', in flight '$want' ($how)"
+done
+printf 'b_oldform' > "$R/hz1/inflight"; merger_hz1_py cancel 2> /dev/null
+[[ " $(deleted) " == *" b_oldform "* && ! -e $R/hz1/inflight ]] || fail "12e: an earlier version's inflight: $(deleted)"
+ok "12e stopped: every batch in flight cancelled (TERM by the pass; KILL by cancel from hz1/inflight)"
+# 12f MERGER_HZ1_TOPUP=0: as before, one batch a pass, the capacity asked once
+topup_case 12f 120 145 1 '{"free_slots": 3, "queued_all": 0}'; echo 5 > "$MOCK_LF/delay"
+MERGER_HZ1_TOPUP=0 MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 && $(ids 0) == "$(seqids 120 139)" && $(caps) == 1 && $(wc -l < "$fx/rows") == 20 && $(wc -l < "$R/hz1/tries.tsv") == 20 ]] &&
+  ! grep -q 'top-up' "$fx/err" || fail "12f: rc $rc, posts $(posts), capacity $(caps): $(cat "$fx/err")"
+ok "12f MERGER_HZ1_TOPUP=0: one batch a pass, as before"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"
