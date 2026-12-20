@@ -5,21 +5,21 @@ open scoped Topology
 
 namespace EmbeddedBoundState
 
-private noncomputable def h (δ x : ℝ) : ℝ := δ * (x - sin x * cos x)
+noncomputable def h (δ x : ℝ) : ℝ := δ * (x - sin x * cos x)
 
-private noncomputable def denom (δ x : ℝ) : ℝ := 1 + h δ x ^ 2
+noncomputable def denom (δ x : ℝ) : ℝ := 1 + h δ x ^ 2
 
-private noncomputable def wave (δ x : ℝ) : ℝ := sin x / denom δ x
+noncomputable def wave (δ x : ℝ) : ℝ := sin x / denom δ x
 
-private noncomputable def pot (δ x : ℝ) : ℝ :=
+noncomputable def pot (δ x : ℝ) : ℝ :=
   -16 * δ * sin x * cos x * (h δ x / denom δ x) +
     8 * δ ^ 2 * sin x ^ 4 * (4 * (h δ x / denom δ x) ^ 2 - 1 / denom δ x)
 
-private lemma denom_pos (δ x : ℝ) : 0 < denom δ x := by
+lemma denom_pos (δ x : ℝ) : 0 < denom δ x := by
   unfold denom
   positivity
 
-private lemma hprime (δ x : ℝ) :
+lemma hprime (δ x : ℝ) :
     HasDerivAt (h δ) (2 * δ * sin x ^ 2) x := by
   have hf := ((hasDerivAt_id x).sub
     ((hasDerivAt_sin x).fun_mul (hasDerivAt_cos x))).const_mul δ
@@ -29,16 +29,16 @@ private lemma hprime (δ x : ℝ) :
   rw [← he]
   exact hf
 
-private lemma denom_prime (δ x : ℝ) :
+lemma denom_prime (δ x : ℝ) :
     HasDerivAt (denom δ) (4 * δ * h δ x * sin x ^ 2) x := by
   have hf := ((hprime δ x).pow 2).const_add 1
   convert hf using 1 <;> try rfl
   norm_num
   ring
 
-private noncomputable def dPrime (δ x : ℝ) : ℝ := 4 * δ * h δ x * sin x ^ 2
+noncomputable def dPrime (δ x : ℝ) : ℝ := 4 * δ * h δ x * sin x ^ 2
 
-private lemma dPrime_deriv (δ x : ℝ) :
+lemma dPrime_deriv (δ x : ℝ) :
     HasDerivAt (dPrime δ) (8 * δ ^ 2 * sin x ^ 4 +
       8 * δ * h δ x * sin x * cos x) x := by
   convert ((hprime δ x).fun_mul ((hasDerivAt_sin x).pow 2)).const_mul (4 * δ)
@@ -52,7 +52,7 @@ private lemma dPrime_deriv (δ x : ℝ) :
     norm_num
     ring
 
-private lemma wave_equation (δ x : ℝ) :
+lemma wave_equation (δ x : ℝ) :
     -deriv (deriv (wave δ)) x + pot δ x * wave δ x = wave δ x := by
   have hd (y : ℝ) : HasDerivAt (denom δ) (dPrime δ y) y := denom_prime δ y
   have hb (y : ℝ) : denom δ y ≠ 0 := (denom_pos δ y).ne'
@@ -74,14 +74,14 @@ private lemma wave_equation (δ x : ℝ) :
   field_simp [hb x]
   ring
 
-private lemma wave_smooth (δ : ℝ) : ContDiff ℝ ⊤ (wave δ) := by
+lemma wave_smooth (δ : ℝ) : ContDiff ℝ ⊤ (wave δ) := by
   unfold wave
   apply Real.contDiff_sin.div
   · unfold denom h
     fun_prop
   · exact fun x => (denom_pos δ x).ne'
 
-private lemma pot_smooth (δ : ℝ) : ContDiff ℝ ⊤ (pot δ) := by
+lemma pot_smooth (δ : ℝ) : ContDiff ℝ ⊤ (pot δ) := by
   have hd : ContDiff ℝ ⊤ (denom δ) := by unfold denom h; fun_prop
   have hh : ContDiff ℝ ⊤ (h δ) := by unfold h; fun_prop
   have hf : ContDiff ℝ ⊤ (fun x => h δ x / denom δ x) :=
@@ -91,11 +91,11 @@ private lemma pot_smooth (δ : ℝ) : ContDiff ℝ ⊤ (pot δ) := by
   unfold pot
   fun_prop
 
-private lemma small_trig_product (x : ℝ) : |sin x * cos x| ≤ 1 := by
+lemma small_trig_product (x : ℝ) : |sin x * cos x| ≤ 1 := by
   rw [abs_mul]
   exact mul_le_one₀ (abs_sin_le_one x) (abs_nonneg _) (abs_cos_le_one x)
 
-private lemma wave_integrable (δ : ℝ) (hδ : 0 < δ) :
+lemma wave_integrable (δ : ℝ) (hδ : 0 < δ) :
     Integrable (fun x => wave δ x ^ 2) := by
   have hdom := (integrable_inv_one_add_sq.const_mul (3 + 2 / δ ^ 2))
   refine hdom.mono' ((wave_smooth δ).continuous.pow 2).aestronglyMeasurable
@@ -133,7 +133,7 @@ private lemma wave_integrable (δ : ℝ) (hδ : 0 < δ) :
       have hbb : b ≤ b ^ 2 := by nlinarith
       exact hh.trans (mul_le_mul_of_nonneg_left hbb (by positivity))
 
-private lemma potential_estimate (δ x : ℝ) (hδ : 0 ≤ δ) :
+lemma potential_estimate (δ x : ℝ) (hδ : 0 ≤ δ) :
     |pot δ x| ≤ 16 * δ * |h δ x / denom δ x| +
       8 * δ ^ 2 * (4 * |h δ x / denom δ x| ^ 2 + 1 / denom δ x) := by
   let f := h δ x / denom δ x
@@ -159,7 +159,7 @@ private lemma potential_estimate (δ x : ℝ) (hδ : 0 ≤ δ) :
     _ ≤ (16 * δ * 1 * 1 * |f| + 8 * δ ^ 2 * 1 * (4 * |f| ^ 2 + g)) := by gcongr
     _ = _ := by ring
 
-private lemma scaled_potential (δ x r : ℝ) (hδ : 0 ≤ δ) (hr : 0 ≤ r)
+lemma scaled_potential (δ x r : ℝ) (hδ : 0 ≤ δ) (hr : 0 ≤ r)
     (hfr : r * |h δ x / denom δ x| ≤ 1) (hgr : r * (1 / denom δ x) ≤ 1)
     (hf : |h δ x / denom δ x| ≤ 1) :
     r * |pot δ x| ≤ 16 * δ + 40 * δ ^ 2 := by
@@ -175,7 +175,7 @@ private lemma scaled_potential (δ x r : ℝ) (hδ : 0 ≤ δ) (hr : 0 ≤ r)
     _ ≤ 16 * δ * 1 + 8 * δ ^ 2 * (4 * 1 + 1) := by gcongr
     _ = _ := by ring
 
-private lemma scalar_bounds (δ x : ℝ) :
+lemma scalar_bounds (δ x : ℝ) :
     |h δ x / denom δ x| ≤ 1 ∧ 1 / denom δ x ≤ 1 ∧
     |h δ x| * |h δ x / denom δ x| ≤ 1 ∧
     |h δ x| * (1 / denom δ x) ≤ 1 := by
@@ -194,7 +194,7 @@ private lemma scalar_bounds (δ x : ℝ) :
     linarith
   · simpa only [← mul_div_assoc, mul_one] using hf
 
-private lemma potential_small (δ x : ℝ) (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ 1) :
+lemma potential_small (δ x : ℝ) (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ 1) :
     |pot δ x| ≤ 56 * δ := by
   obtain ⟨hf, hg, _, _⟩ := scalar_bounds δ x
   have h := scaled_potential δ x 1 hδ₀ zero_le_one (by simpa using hf) (by simpa using hg) hf
@@ -202,7 +202,7 @@ private lemma potential_small (δ x : ℝ) (hδ₀ : 0 ≤ δ) (hδ₁ : δ ≤ 
   have hsq := mul_le_mul_of_nonneg_left hδ₁ hδ₀
   nlinarith
 
-private lemma potential_decays (δ : ℝ) (hδ : 0 < δ) :
+lemma potential_decays (δ : ℝ) (hδ : 0 < δ) :
     ∀ η : ℝ, 0 < η → ∃ R : ℝ, ∀ x, R ≤ |x| → |pot δ x| < η := by
   intro η hη
   let c := (16 * δ + 40 * δ ^ 2) / δ
@@ -242,5 +242,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_443116.main := by
   · intro x
     have hh := potential_small δ x hδ.le hδ₁
     linarith
-  · refine ⟨pi / 2, ?_⟩
-    simp [wave, (denom_pos δ (pi / 2)).ne']
+  · refine ⟨Real.pi / 2, ?_⟩
+    simp [wave, (denom_pos δ (Real.pi / 2)).ne']
