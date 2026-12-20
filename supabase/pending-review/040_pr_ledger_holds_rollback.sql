@@ -1,10 +1,13 @@
--- Rollback of 040_pr_ledger_holds.sql (revision 6; also undoes revisions 1-5). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- Rollback of 040_pr_ledger_holds.sql (revision 7; also undoes revisions 1-6). PENDING REVIEW, NOT APPLIED. Idempotent.
 -- Restores the filing times 040 first reset (pr_ingest_path_040_backup: 039's own, or r7's / r8's 040's when 040 was
 -- upgraded from those), drops pr_ingest_gone, pr_ingest_ledger, the backup, pr_ingest_pr.listed_at and
 -- pr_ingest_path.absent_at, and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039. A path
 -- recorded after 040 keeps its 040 filing (no earlier one exists). through_at stays as it is (NULL right after 040:
 -- 039's readers read unknown until a sweep completes).
--- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r9) needs 040.
+-- Switch .github/pr-ingest to off and wait for a pr-ingest.yml run that ends green in that mode first (r13: its
+-- shutdown posted an invalidate the site acknowledged with a new epoch; exit 7 means it did not, and the last seed may
+-- stay readable for up to 60 min): tools/pr_ledger.py needs 040, and nothing here reaches the site. Rolling back the
+-- site's receiver is a separate step with its own invalidation (docs/pr-ledger-put.md section 10, item 12).
 -- r12 (P2): every lock first, in the writers' order, as 040 itself: the state row's tables, then pr_ingest_ledger,
 -- then pr_ingest_gone (tools/pr_ledger.py BIND_SQL writes the ledger row, then pr_ingest_gone; r11 dropped
 -- pr_ingest_gone before it locked the ledger: a binding in flight and this rollback deadlocked).

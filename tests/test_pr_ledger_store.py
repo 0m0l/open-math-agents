@@ -33,6 +33,7 @@ from writer_admission import database_environment, store   # noqa: E402
 PSQL = ['psql', '-XAtq', '-v', 'ON_ERROR_STOP=1']
 R9 = hasattr(ledger, 'CONTRACT')   # False only when these tests are run against r8's tools (to show them failing)
 R10 = getattr(ledger, 'CONTRACT', 0) >= 10   # False when run against r9's tools (to show r10's tests failing there)
+R13 = hasattr(ledger, 'bootstrap_pending')   # False when run against r12's tools (to show r13's tests failing there)
 RESET = '''TRUNCATE merger_handoff.pr_ingest_pr CASCADE;
 UPDATE merger_handoff.pr_ingest_state SET generation = 0, sweep = 0, complete_sweep = 0, cursor = NULL,
     scan_started = NULL, last_created = NULL, through_at = NULL, progress_at = NULL, failures = 0;
@@ -161,9 +162,13 @@ class LedgerStoreTest(unittest.TestCase):
                 return
             self.assertIn(self.send(), ('no-complete-sweep', 'not-caught-up', 'not-newer', 'put', 'hidden'))
 
+    def owner(self):
+        """r13 (P1-2): the sender learns which store claim its own catch-up moved (run_cycles passes it too)."""
+        return dict(owner=self.sender) if R13 else {}
+
     def catch_up(self, db=store):
         got = ledger.guarded(self.sender, 'catch-up', ledger.catch_up, self.root, 'o/r', ledger.LedgerBudget(),
-                             self.gh, db, self.pager, MAIN)
+                             self.gh, db, self.pager, MAIN, **self.owner())
         if got:
             self.sender.dirty.update(got[1])
         return got
@@ -676,6 +681,8 @@ class LedgerStoreTest(unittest.TestCase):
         self.gh.add(1, now - H, [('proofs/a.lean', 'ADDED')])
         self.gh.add(2, now - H + M, [('proofs/b.lean', 'ADDED')])
         self.sweep()
+        time.sleep(1.1)
+        self.assertIsNotNone(self.catch_up())   # r13 (P1-1): no ledger page before the bootstrap catch-up
         old = '2026-01-01 00:00:00+00'
         store(f"UPDATE merger_handoff.pr_ingest_path SET filing_at = '{old}';")   # the filings 040 will reset
         self.pager.n = 1
@@ -735,7 +742,7 @@ class LedgerStoreTest(unittest.TestCase):
         def cycle():
             time.sleep(1.1)
             got = ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
-                                  clock=slow)
+                                  clock=slow, **self.owner())
             if got:
                 self.sender.dirty.update(got[1])
             self.sender.dirty.update(ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store,
@@ -1019,7 +1026,8 @@ class LedgerStoreTest(unittest.TestCase):
 
     def slow_cycle(self, clock, full=False):
         time.sleep(1.1)
-        got = ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN, clock=clock)
+        got = ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN, clock=clock,
+                              **self.owner())
         self.assertIsNotNone(got)
         self.sender.dirty.update(got[1])
         self.sender.dirty.update(ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, MAIN,
@@ -1176,6 +1184,63 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertEqual((writer.returncode, rollback.returncode), (0, 0), err + r_err)
         self.assertNotIn('deadlock', err + r_err)
         self.assertEqual(store("SELECT to_regclass('merger_handoff.pr_ingest_gone') IS NULL;"), 't')
+
+    # --- r12 review (r13) -----------------------------------------------------------------------------------------
+    def test_r13_p1_1_no_sweep_page_moves_the_bootstrap_floor(self):
+        # Neon: the store's first sweep completed, its bootstrap catch-up failed once; PR 1 was pushed (b.lean) and
+        # closed; a page of the next sweep (open PRs only) raised through_at past that, and the bootstrap catch-up
+        # then used it as its floor (and the coverage start): PR 1 was never read again, b.lean read free
+        now = self.now()
+        slow = lambda: ledger.utc_now() - 10 * M   # noqa: E731
+        self.sender = self.new_sender(clock=slow)
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        while ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
+                                clock=slow)[0] != 'complete':
+            pass
+        tail = json.loads(store(ingest.STATE))['through_at']
+        self.gh.fail = lambda v: RuntimeError('502') if 'cursor' in v and 'field' not in v and 'number' not in v \
+            else None
+        with self.assertRaises(RuntimeError):
+            ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN, clock=slow)
+        self.gh.fail = lambda v: None
+        self.sender.clock = ledger.utc_now
+        t = now - 5 * M
+        self.gh.prs[1]['files'].append(('proofs/b.lean', 'ADDED'))                 # pushed, then closed
+        self.gh.prs[1].update(head='e' * 40, open=False, updated=t)
+        self.added[(1, 'proofs/b.lean')] = t
+        for number, ago in ((4, 4 * M), (6, 3 * M), (7, 150 * timedelta(seconds=1))):
+            self.gh.add(number, now - ago, [(f'proofs/o{number}.lean', 'ADDED')])
+        self.pager.n = 2
+        try:
+            ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)
+        except RuntimeError:
+            pass                                                                    # r13: refused by 040
+        self.assertEqual(json.loads(store(ingest.STATE))['through_at'], tail)      # r12: now - 3 min
+        time.sleep(1.1)
+        self.assertIsNotNone(self.catch_up())
+        self.read()
+        self.assertEqual(self.send(full=True), 'put')                              # (the invariant: r12 failed here)
+        self.assertEqual(store("SELECT count(*) FROM merger_handoff.pr_ingest_path "
+                               "WHERE pr = 1 AND path = 'proofs/b.lean';"), '1')
+        self.assertEqual(self.site.since, ingest.timestamp(tail))
+
+    def test_r13_p1_4_a_merge_before_the_coverage_start_is_held_until_it_retires(self):
+        # PR 1 merged 20 min before the store's first sweep (the bootstrap catch-up's merge lookback finds it); the
+        # site's main does not contain its merge commit (main rewound before this run's checkout) but has its blob at
+        # a.lean (the same content landed otherwise). r12 put it merged with that blob: free while PR 1 can still land
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'MODIFIED')])
+        self.gh.merge(1, now - 20 * M, '1' * 40)
+        self.site.main_blobs = {'proofs/a.lean': self.gh.blob(1, 'proofs/a.lean')}
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        row = self.site.rows['proofs/a.lean']
+        self.assertEqual((row['merged'], row['pr']), (False, 1))                   # r12: merged, blob
+        self.assertIsNotNone(self.site.read(['proofs/a.lean'])['proofs/a.lean'])
+        self.gh.push_main('c' * 40, 'e' * 40, '1' * 40)                             # a main that contains the merge
+        self.site.main_sha = 'c' * 40
+        self.cycle()
+        self.assertIsNone(self.site.read(['proofs/a.lean'])['proofs/a.lean'])      # retired
 
 
 if __name__ == '__main__':

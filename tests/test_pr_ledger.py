@@ -986,9 +986,12 @@ class UncertainWriteTest(unittest.TestCase):
                 kind, through, prs = next(steps)
                 if kind == 'throttled':
                     raise ingest.Throttled('stop')
+                before = current[0]['through']
                 current[0] = view(through)   # the write committed: rows and watermark are in the store
                 if kind == 'lost':
                     raise RuntimeError('server closed the connection after COMMIT')
+                if k.get('owner'):   # r13 (P1-2): the claim this sender's own catch-up moved
+                    k['owner'].caught_up(ledger.iso_ms(before), through)
                 return through, prs
             ticks = iter(range(0, 10**6, 10))
             reads = []
@@ -1122,9 +1125,10 @@ class R7ReviewTest(unittest.TestCase):
         site.done_gen = site.gen
         sender.dirty.add(5)
         base = site.done_gen
-        # r10: the cycle's probe reads the new doneGen first: the delta names it
+        # r10: the cycle's probe reads the new doneGen first: the put names it. r13 (P1-2): a generation this sender
+        # did not complete is not what its dirty set builds on: a seed (r12: a delta on it)
         self.assertEqual(sender.send(None), 'put')
-        self.assertEqual((site.posts[-1]['seed'], site.posts[-1]['base_gen']), (False, base))
+        self.assertEqual((site.posts[-1]['seed'], site.posts[-1]['base_gen']), (True, base))
         # a delta on a base the site no longer has is refused (409 base_gen), straight on the site
         with self.assertRaises(ledger.SiteConflict):
             site(dict(site.posts[-1], gen=site.gen + 1, base_gen=site.done_gen - 1, part=0, parts=1, final=True))
@@ -1429,7 +1433,7 @@ class R8ReviewTest(unittest.TestCase):
     def test_p2_needs_040_checks_the_revision_and_the_grants(self):
         for needed in ("has_table_privilege('merger_handoff.pr_ingest_gone'", "'caught_up_sweep'", "'absent_at'"):
             self.assertIn(needed, ledger.NEEDS_040)
-        self.assertIn('revision >= 6', ledger.REVISION_040)
+        self.assertIn('revision >= 7', ledger.REVISION_040)
         self.assertEqual(ledger.exit_code(['no-040']), 6)
 
 
@@ -1850,7 +1854,7 @@ class R11ReviewTest(unittest.TestCase):
         self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5), row('proofs/b.lean', T0, 6)]
         self.assertEqual(sender.send(None, full=True), 'refused')
         self.assertEqual(sender.send(None, doubt='step-failed'), 'refused')
-        self.assertEqual(sender.owed, 'step-failed')
+        self.assertEqual(sender.owed, 'refused')   # r13 (P2): owed from the refusal on (r12: from the doubt)
         self.assertEqual(ledger.unacked(sender), ['unacked'])
 
     def test_p1_7_the_invalidated_alert_only_after_the_acknowledgement(self):
@@ -1926,6 +1930,137 @@ class R11ReviewTest(unittest.TestCase):
         gh.fail = lambda variables: None
         got = ledger.pr_row('o/r', gh.node(1), self.root, ledger.LedgerBudget(), gh, T0, no_sleep)
         self.assertEqual(sorted(f['path'] for f in got['files']), ['proofs/new.lean', 'proofs/other.lean'])
+
+
+class R12ReviewTest(unittest.TestCase):
+    """pr-ingest r12 review (Codex + Neon, against c11 and a receiver built to section 10), fixed in r13: the
+    sender-side items the offline tests can show; the store ones are tests/test_pr_ledger_store.py test_r13_*."""
+    def setUp(self):
+        self.now = T0
+        self.site = FakeSite(lambda: self.now)
+        self.current = view(T0 - timedelta(minutes=5))
+        self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5)]
+        for p in (patch.object(ledger, 'store_view', side_effect=lambda db: self.current),
+                  patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(self.rows))):
+            p.start()
+            self.addCleanup(p.stop)
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / 'base/.github').mkdir(parents=True)
+
+    def sender(self, post=None):
+        return ledger.Sender(post or self.site, clock=lambda: self.now)
+
+    def test_p1_2_a_delta_never_builds_on_another_senders_generation(self):
+        # Codex: A seeds with coverage from 11:00 (a merged hold beside an open one filed at 11:00, r12 P1-5); B seeds
+        # with coverage from 09:00 (its rows filed at 09:00); A, still full_sent, sent a delta on B's generation:
+        # the site kept from 09:00 with A's 11:00 filing, and a 10:30 receipt read free
+        at = lambda hour, minute=0: T0.replace(hour=hour, minute=minute)   # noqa: E731
+        a, b = self.sender(), self.sender()
+        self.current = view(T0 - timedelta(minutes=5), since=at(11))
+        self.rows = [row('proofs/a.lean', at(11), 1)]
+        self.assertEqual(a.send(None), 'put')
+        self.current = view(T0 - timedelta(minutes=5), since=at(9))
+        self.rows = [row('proofs/a.lean', at(9), 1)]
+        self.assertEqual(b.send(None, full=True), 'put')                              # B replaces A's seed
+        self.current = view(T0 - timedelta(minutes=5), since=at(11))
+        self.rows = [row('proofs/a.lean', at(11), 1)]
+        a.dirty.add(1)
+        self.assertEqual(a.send(None), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])                                   # r12: a delta on B's gen
+        got = self.site.read(['proofs/a.lean'], received_at=at(10, 30))
+        self.assertTrue(got is None or ingest.timestamp(got['proofs/a.lean']) <= at(10, 30), got)
+
+    def test_p1_2_a_delta_never_carries_another_senders_store_claim(self):
+        # Neon: B's catch-up recorded PR 9 (b.lean) in the shared store and moved its claim, then B's put failed;
+        # A (no dirty PR) sent a 0-row delta under B's claim: b.lean read free at that claim
+        a = self.sender()
+        self.assertEqual(a.send(None), 'put')
+        self.current = view(T0 - timedelta(minutes=2))                                 # B's claim
+        self.rows = [row('proofs/a.lean', T0 - timedelta(hours=1), 5), row('proofs/b.lean', T0 - timedelta(minutes=3), 9)]
+        self.assertEqual(self.sender(lambda body: (_ for _ in ()).throw(ledger.SiteBusy('503'))).send(None), 'busy')
+        self.assertEqual(a.send(None), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])                                   # r12: a 0-row delta
+        self.assertIsNotNone(self.site.read(['proofs/b.lean'])['proofs/b.lean'])
+
+    def test_p1_2_a_catch_up_after_another_senders_claim_is_not_ours(self):
+        # the chain of claims: A's own catch-up moves the claim on from B's (PRs only B recorded are not in A's dirty
+        # set): A's next put is a seed; once a seed was put, A's own catch-ups give deltas again
+        a = self.sender()
+        self.assertEqual(a.send(None), 'put')
+        a.caught_up(ledger.iso_ms(T0 - timedelta(minutes=5)), T0 - timedelta(minutes=4))
+        self.current = view(T0 - timedelta(minutes=4))
+        a.dirty.add(5)
+        self.assertEqual(a.send(None), 'put')
+        self.assertFalse(self.site.posts[-1]['seed'])                                  # our own claim: a delta
+        a.caught_up(ledger.iso_ms(T0 - timedelta(minutes=3)), T0 - timedelta(minutes=2))   # from B's 11:57 claim
+        self.current = view(T0 - timedelta(minutes=2))
+        a.dirty.add(5)
+        self.assertEqual(a.send(None), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])
+
+    def test_p1_3_every_shutdown_posts_its_own_invalidate(self):
+        # Codex: A shut down (epoch 1); B staged part 0 of a seed at epoch 1; A's second shutdown() saw its cached
+        # acknowledgement (unseeded, same epoch) and returned true without posting: B's final chunk then landed and
+        # the stopped ledger was readable
+        a = self.sender()
+        self.assertTrue(a.shutdown('ledger-off'))
+        self.rows = [row(f'proofs/s{i}.lean', T0 - timedelta(hours=1), 3) for i in range(2500)]
+        delayed = []
+
+        def lose_final(body):
+            if body.get('final'):
+                delayed.append(body)
+                raise ledger.SiteBusy('timed out')
+            return self.site(body)
+        self.assertEqual(self.sender(lose_final).send(None), 'busy')                   # B: part 0 of 2 staged
+        epoch = self.site.epoch
+        self.assertTrue(a.shutdown('ledger-off'))
+        self.assertEqual(self.site.epoch, epoch + 1)                                    # r12: no post
+        self.assertEqual(self.site.posts[-1], dict(invalidate=True, reason='ledger-off'))
+        with self.assertRaises(ledger.SiteConflict):
+            self.site(delayed[0])
+        self.assertIsNone(self.site.read(['proofs/s1.lean']))
+
+    def test_p2_a_refusal_at_the_probe_fails_the_run(self):
+        # r12: a site answering contract 10 (or a 401) at the probe stopped the puts with an ALERT and the run exited
+        # 0 while the site could go on reading an older seed
+        self.assertEqual(self.sender().send(None), 'put')
+        old = self.sender(lambda body: dict(self.site(body), contract=10))
+        answers = [old.send(None), old.send(None)]   # every later cycle publishable: no doubt to owe
+        self.assertEqual(answers, ['refused', 'refused'])
+        self.assertEqual(ledger.exit_code(answers + ledger.unacked(old)), 7)      # r12: 0
+
+    def test_p2_a_store_doubt_after_a_refusal_is_owed(self):
+        # Neon: after a refused chunk, a store the sender cannot publish (hidden) set nothing owed: exit 0
+        self.assertEqual(self.sender().send(None), 'put')
+
+        def refuse_chunks(body):
+            if 'gen' in body:
+                raise ledger.SiteRefused('400 row')
+            return self.site(body)
+        sender = self.sender(refuse_chunks)
+        sender.full_sent = False
+        self.assertEqual(sender.send(None), 'refused')
+        self.current = view(T0 - timedelta(minutes=4), hidden=[dict(pr=7, reason='too-many-files')])
+        self.assertEqual(sender.send(None), 'refused')
+        self.assertIsNotNone(sender.owed)
+        self.assertEqual(ledger.unacked(sender), ['unacked'])
+
+    def test_p1_1_no_sweep_page_before_the_bootstrap_catch_up(self):
+        # Neon: the bootstrap catch-up failed once; the next cycles ran pages of a new sweep, which raised the store's
+        # watermark, that catch-up's floor and the coverage start, past PRs closed in between (no page lists them)
+        gh, store = FakeGitHub(), FakeStore()
+        for i in range(150):   # updated now, every pass: more than one listing request, the catch-up never settles
+            gh.add(i + 1, T0 - timedelta(hours=3, minutes=-i), [(f'proofs/p{i}.lean', 'ADDED')], updated=T0)
+        store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(minutes=30)))   # caught_up_sweep 0
+        ticks = iter(range(0, 10**6, 1))
+        answers = ledger.run(self.root, 'o/r', 10, 'f' * 40, read=gh, db=store, sender=self.sender(),
+                             clock=lambda: self.now, monotonic=lambda: next(ticks), sleep=no_sleep)
+        self.assertIn('catch-up-none', answers)
+        self.assertEqual(store.pages, [], answers)                                     # r12: a new sweep's pages
+        self.assertIn('bootstrap-wait', answers)
 
 
 class WorkflowTest(unittest.TestCase):

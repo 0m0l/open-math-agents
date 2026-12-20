@@ -1,11 +1,11 @@
-# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 11; sender r12)
+# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 11; sender r13)
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
 site's side of this contract strictly, and the sender's tests run against it: it is the reference implementation,
 and a receiver is correct when it answers the test vectors of section 11 as `FakeSite` does (the tests run that
 block verbatim). A receiver that does not answer `contract: 11` gets no put at all (the sender ALERTs `refused` and
-stops putting for the run).
+stops putting for the run; r13: the run then exits 7, since the site may still read an older seed).
 
 **Contract 11 vs 10 (r12).** Three changes, all checked by the receiver (section 10 lists them):
 - **Every chunk carries `from_at`** (section 2.3): the coverage start of a seed, on its final chunk; `null` on every
@@ -16,9 +16,13 @@ stops putting for the run).
   second sender, delayed past another seed that completed, never replaces that seed's rows.
 - **The reader** reads UNKNOWN for a receipt before the last complete seed's `from_at` (section 6), and a `merged`
   row whose blob the usable main does not have holds whatever its filing time (the receiver's c11 rule).
-Rollout: the receiver first (it answers 11 and refuses contract-10 chunks; its migration invalidates: `epoch + 1`,
-`seeded = false`, so no contract-10 seed stays readable), then the sender (040 revision 6 restarts the store; the
-first r12 run seeds after a full sweep and catch-up).
+Rollout, in this order (section 10, item 11): (1) the receiver (it answers 11 and refuses contract-10 chunks; its
+migration invalidates: `epoch + 1`, `seeded = false`, `next_part = null`, staged rows deleted); (2) an
+**acknowledged** invalidation of the old coverage: a probe that shows `contract: 11`, `seeded: false` and the new
+epoch (a Postgres reset of the sender's store sends nothing to the site, and an r12/r13 sender cannot invalidate a
+contract-10 receiver); (3) the sender (040 revision 7 restarts the store; the first r13 run seeds after a full sweep
+and catch-up). Contract 11 is unchanged in r13: the wire, the answers and vectors 1-34 are the same; vectors 35-41
+are new cases of the same rules.
 
 **Contract 10 vs 9.** Contract 10 is contract 9 plus the receiver's **invalidation epoch** (shadow-accept r5,
 `5cc21a8`, D1 migration `0013_pr_ledger_epoch.sql`): every answer carries `epoch`, every invalidate adds 1, every
@@ -96,6 +100,11 @@ Sender r12: the shutdown **always** invalidates after its probe (an unseeded sit
 part way or on the wire, whose final chunk would make it readable; the new epoch makes it a 409). A doubt that comes
 after the site refused the sender (`refused`) stays owed, and a run that ends owing one exits 7 **before** any other
 exit code (3 to 6). The sender logs "the site is invalidated" only after the acknowledgement.
+
+Sender r13: **every** shutdown posts its own invalidate and needs a new epoch in its answer, also a second shutdown of
+the same sender (r12 trusted its earlier acknowledgement: another sender could have staged part of a seed at that
+epoch since, and its final chunk then made the stopped ledger readable; vectors 35-39). A refusal (400/401/403/413,
+or an answer that is not `contract: 11`, at the probe too) leaves the run owing an invalidate: exit 7.
 
 ### 2.3 Chunk
 
@@ -233,11 +242,14 @@ Why 30 min: a usable main contains every merge older than about 30 min. The stor
 merged PRs back to 60 min (`MERGE_LOOKBACK` >= `MAIN_USABLE` + 2 x 120 s), and later catch-ups record every merge
 after that. The first main the sender verifies after a reset is a usable main probed **after that first catch-up
 committed** (r11: no main is verified, and nothing retired, before it) and that **contains the sender run's own
-main** (r12: its trusted checkout, taken before that catch-up's merge lookback began), so it contains every merge
-older than the lookback, also after a rewind or a stale sync of the site; every later site main must contain it
-(section 9). So a merge the usable main may lack is always in
-the rows (as `merged`), held until the site has it. A site that cannot compare blob ids must treat every `merged`
-row as a filing (safe; merged paths then stay held until retired).
+main** (r12: its trusted checkout), so a stale sync of the site cannot read a merge older than the lookback free;
+every later site main must contain it (section 9). r13 (review: a checkout taken after a rewind of GitHub's main
+does not contain the merges that rewind dropped): a merge the bootstrap catch-up's lookback finds (merged before the
+coverage start `from_at`) is never put as `merged`: it is a plain filing (no later than `from_at`) until a verified
+main contains its merge commit (it is then retired), so neither a blob on the site's main nor a rewound main reads
+it free. A merge after the coverage start is in the rows as `merged`, held until the site has its blob. A merge older
+than the lookback that a rewind dropped from main is outside the ledger (section 8). A site that cannot compare blob
+ids must treat every `merged` row as a filing (safe; merged paths then stay held until retired).
 
 ## 8. Operator actions
 
@@ -267,9 +279,24 @@ main was really rewound, restart the ledger's coverage (040's reset is the simpl
 `UPDATE merger_handoff.pr_ingest_ledger SET revision = 3;`); clearing `verified_main` alone would trust merges the
 store never recorded.
 
-## 9. What the sender guarantees (r12)
+**Rewinds of GitHub's main and older history (r13).** A rewind after the ledger's first verified main is the
+receiver's `main_invalidate` (the receiver resets on a rewound main) and the sender's `main-not-descendant`. A rewind
+before the store's coverage start is covered only within the bootstrap catch-up's merge lookback (60 min before
+`from_at`, held until retired, section 7). Whoever rewinds main must switch the ledger off and reset it (above): a
+merge older than the lookback that the rewind dropped is never read by the ledger, and its paths can read free
+until an operator holds them by hand (there is no store row for them).
 
-- **One sender**: the `pr-ingest` concurrency group and a file lock.
+## 9. What the sender guarantees (r13)
+
+- **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
+  delta only on the site generation and epoch of this sender's own last complete put (`doneGen`, `epoch`), and only
+  while the store's claim (`caught_up_through`) is the one its own last put carried or its own catch-ups moved on from
+  that one; otherwise a seed (another sender's generation, or another sender's catch-up whose PRs are not in this
+  sender's dirty set).
+- **The bootstrap (r13, review P1-1)**: between the first complete sweep after the store's reset and the commit of
+  the catch-up after it, no ledger sweep page runs (040 refuses one): the bootstrap catch-up's floor and the coverage
+  start are that sweep's own bound, never a later page's (a page lists open PRs only, so it raised the floor past a
+  PR closed in between).
 - **Certified time**: every "now" the ledger turns into a bound, a claim or a filing is min(runner clock, database
   clock). A ledger sweep's tail is least(`scan_started`, its first page's certified time) - 120 s.
 - **The claim** (`through_at` of a final chunk) is min(`pr_ingest_ledger.caught_up_through`, certified now - 120 s),
@@ -299,7 +326,8 @@ store never recorded.
 - **Merged rows**: `merged: true` only when every hold of the path is a merged PR and the latest merge is known;
   merges in the same second with different blobs, or any open or closed hold beside them, give a plain filing at
   min(the earliest hold, `from_at`) with the latest merged PR (r12: held for every receipt the site can read, as
-  section 6 holds an unlanded merged row; once the merged PR retires the row is the other holds' own filing).
+  section 6 holds an unlanded merged row; once the merged PR retires the row is the other holds' own filing). r13: a
+  merge before the coverage start (the bootstrap lookback's) counts as such a plain hold, alone too (section 7).
 - **Retirement and the verified main**: each cycle the sender probes; the site's `mainSha` M must contain the last
   verified main (GitHub REST compare: ahead or identical), else the site is invalidated (a compare GitHub refuses for
   a rate limit or the budget is the run's `throttled` / `budget` doubt, which stops the run even when its
@@ -311,13 +339,18 @@ store never recorded.
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever
   the site's state shows a generation in flight or a `through` ahead of the store's claim. A seed carries the held
   paths only, `base_gen` = the site's `doneGen` of the cycle's probe and (final chunk) `from_at`. Otherwise a delta
-  (the paths of the PRs re-recorded or retired since the last put) with `base_gen` = the site's `doneGen`.
+  (the paths of the PRs re-recorded or retired since the last put) with `base_gen` = the site's `doneGen`. r13: also a
+  seed whenever the site's `doneGen`/`epoch` is not this sender's own last put, or the store's claim moved other than
+  by this sender's own catch-ups (first bullet).
+- **Shutdown and refusals (r13)**: every shutdown posts an invalidate and needs a new epoch; a refusal makes the run
+  exit 7 (section 2.2).
 
 ## 10. What the receiver must implement (contract 11, vs c11 on main `32a6736`)
 
 c11 (`lib/submitstore.ts`, `app/` `acceptshadow.ts`) implements contract 10 with the epoch, the seed that replaces
 the ledger, the usable-main gate and the c11 merged rule (an unlanded `merged` row holds whatever its filing time).
-Contract 11 needs exactly these receiver changes:
+Contract 11 needs these receiver changes (items 1-6: r12; items 7-12: r13, from the review of a receiver built
+to items 1-6, which still read free in the cases below):
 
 1. **Answer `contract: 11`** (`PR_LEDGER_CONTRACT`). An r12 sender puts nothing to a site that answers 10.
 2. **Refuse contract-10 chunks**: `from_at` is a required key on every chunk (400 when missing; 400 when not null on
@@ -334,6 +367,35 @@ Contract 11 needs exactly these receiver changes:
 5. **Rollout invalidates old coverage**: the migration that adds `from` also sets `epoch = epoch + 1`,
    `seeded = false`, `next_part = null`, so no contract-10 seed stays readable; the first r12 seed sets `from`.
 6. **Run the vectors** of section 11 against the receiver's own route (they are FakeSite's answers).
+7. **A head row without a coverage start is UNKNOWN**: `ledgerKnown` also requires `h.from_at IS NOT NULL`. Where the
+   receiver adds the column at runtime (`ADD COLUMN from_at`), the same step invalidates (`epoch + 1`,
+   `seeded = false`, `next_part = null`): a head row written before the column existed has `from_at` NULL and must
+   never read known, nor become known by a delta.
+8. **One schema**: `PR_LEDGER_HEAD_DDL` (`lib/submitstore.ts`, about line 600) creates the head table with every
+   column the D1 migration adds (`from_at`, `epoch`, `gen_base`); a database created from the DDL and one migrated
+   must be the same (the r5 migration-name collision, `duplicate column epoch`, is the same class of drift and is
+   still open on the receiver).
+9. **The empty-head INSERT is conditioned too**: the INSERT that creates the head row when there is none
+   (`acceptshadow.ts`, about line 1111) applies only `AND base_gen = 0` (an empty site's `doneGen` is 0): a chunk
+   naming another base against an empty head is a 409 `base_gen`, as against an existing one, and never creates the
+   head.
+10. **Staged rows of an older generation are deleted at rollout**: the migration deletes every staged (not yet
+    final) row together with the invalidation of item 5, so no contract-10 generation's part can complete later.
+11. **Rollout order**: the receiver (items 1-10) first; then an acknowledged invalidation of the old coverage (a probe
+    showing `contract: 11`, `seeded: false` at the new epoch); then the sender (040 revision 7). A Postgres reset of
+    the sender's store sends nothing to the site, and an r12/r13 sender refuses (and so cannot invalidate) a
+    contract-10 receiver: a site still seeded by an r10/r11 sender would otherwise read that seed for up to 60 min.
+12. **Rollback of the receiver** (back to contract 10) needs the same care in reverse: switch `.github/pr-ingest` to
+    `off` and wait for a green shutdown run (the site acknowledged an invalidate, section 8) first; the receiver's
+    rollback then also invalidates (`epoch + 1`, `seeded = false`, staged rows deleted), because a contract-10 reader
+    ignores `from` and would read a contract-11 seed for receipts before its coverage start. A sender left running
+    against a contract-10 receiver refuses it and exits 7 every run (r13).
+
+What the wire shows of the r12 review (vectors 35-41): every invalidate moves the epoch, also on an unseeded site
+(a second shutdown voids a seed staged since the first, review P1-3), and a delta on a `base_gen` that is not the
+site's `doneGen` is a 409 `base_gen` (review P1-2; the sender-side half, a delta only on its own last generation,
+epoch and store claim, is in section 9). Review P1-1 (no sweep page before the bootstrap catch-up) and P1-4 (a merge
+before the coverage start is a plain hold) change only what the sender puts, not the wire.
 
 ## 11. Test vectors
 
@@ -386,4 +448,11 @@ per line, applied in order to one site:
 {"n": 32, "read_at": "2026-12-18T10:59:59.999Z", "read": "unknown"}
 {"n": 33, "read_at": "2026-12-18T11:00:00.000Z", "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
 {"n": 34, "request": {"gen": 17, "part": 0, "parts": 1, "seed": false, "base_gen": 16, "final": true, "through_at": "2026-12-18T11:47:00.000Z", "from_at": null, "epoch": 1, "rows": []}, "status": 200, "answer": {"doneGen": 17}, "read_at": "2026-12-18T10:59:59.999Z", "read": "unknown"}
+{"n": 35, "request": {"invalidate": true, "reason": "ledger-off"}, "status": 200, "answer": {"seeded": false, "epoch": 2, "applied": 0}, "read": "unknown"}
+{"n": 36, "request": {"gen": 18, "part": 0, "parts": 2, "seed": true, "base_gen": 17, "final": false, "through_at": null, "from_at": null, "epoch": 2, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}]}, "status": 200, "answer": {"gen": 18, "doneGen": 17, "seeded": false, "epoch": 2}, "read": "unknown"}
+{"n": 37, "request": {"invalidate": true, "reason": "ledger-off"}, "status": 200, "answer": {"seeded": false, "epoch": 3, "applied": 0}, "read": "unknown"}
+{"n": 38, "request": {"gen": 18, "part": 1, "parts": 2, "seed": true, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:48:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 2, "rows": []}, "status": 409, "error": "stale_epoch", "read": "unknown"}
+{"n": 39, "request": {"gen": 19, "part": 0, "parts": 1, "seed": true, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:48:00.000Z", "from_at": "2026-12-18T11:00:00.000Z", "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": "2026-12-18T11:30:00.000Z", "pr": 8, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 19, "seeded": true, "epoch": 3}, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 40, "request": {"gen": 20, "part": 0, "parts": 1, "seed": false, "base_gen": 17, "final": true, "through_at": "2026-12-18T11:49:00.000Z", "from_at": null, "epoch": 3, "rows": [{"path": "proofs/d.lean", "filing_at": null, "pr": null, "merged": false, "blob": null}]}, "status": 409, "error": "base_gen", "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
+{"n": 41, "request": {"gen": 20, "part": 0, "parts": 1, "seed": false, "base_gen": 19, "final": true, "through_at": "2026-12-18T11:49:00.000Z", "from_at": null, "epoch": 3, "rows": []}, "status": 200, "answer": {"doneGen": 20, "throughAt": "2026-12-18T11:49:00.000Z"}, "read": {"proofs/d.lean": "2026-12-18T11:30:00.000Z"}}
 ```
