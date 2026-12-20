@@ -47,7 +47,7 @@ lemma dvd_centralBinom_iff (n p a : ℕ) (hp : p.Prime) (ha : 2 * n < p ^ a) :
     · intro h
       exact absurd h hp.one_lt.ne'
     · rintro ⟨i, _, h⟩
-      exact absurd h hp.ne_zero
+      exact absurd h (by simp [hp.ne_zero])
   have hC : n.centralBinom ≠ 0 := (Nat.centralBinom_pos n).ne'
   rw [hp.dvd_iff_one_le_factorization hC, centralBinom_eq_two_mul_choose,
     show 2 * n = n + n from two_mul n,
