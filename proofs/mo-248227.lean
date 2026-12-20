@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_248227
-import Mathlib
+
+-- Random-scale walk from #80450, following Anthony Quas (https://mathoverflow.net/a/248253).
+-- Both possible values of the predictable variation occur with probability 1/2.
+-- No deterministic normalization can make both close to 1, so we need no moment formula.
 
 namespace MO248227
 open MeasureTheory ProbabilityTheory Filter Topology OMA.S_mo_248227
@@ -45,7 +48,7 @@ lemma meas_Sf {m : MeasurableSpace Ω} (i : ℕ) (h : Measurable[m] (fun ω : Ω
     Measurable[m] (Sf i) := (Measurable.of_discrete (f := sg)).comp h
 
 /-- the σ-algebra of the first `n` coordinates -/
-def G (n : ℕ) : MeasurableSpace Ω :=
+abbrev G (n : ℕ) : MeasurableSpace Ω :=
   MeasurableSpace.comap (fun ω (k : Finset.range n) => ω k) inferInstance
 
 lemma coord_meas_G {n k : ℕ} (hk : k < n) : Measurable[G n] (fun ω : Ω => ω k) := by
@@ -73,7 +76,7 @@ lemma comap_le_F {j n : ℕ} (hj : j ≤ n) :
   le_iSup₂ (f := fun j (_ : j ≤ n) => MeasurableSpace.comap (M j) inferInstance) j hj
 
 lemma F_le_G (n : ℕ) : F n ≤ G n :=
-  iSup₂_le fun j hj => (meas_M_G hj).comap_le
+  iSup₂_le fun _ hj => (meas_M_G hj).comap_le
 
 lemma adapted : StronglyAdapted F M := fun n =>
   (Measurable.of_comap_le (comap_le_F (le_refl n))).stronglyMeasurable
@@ -150,55 +153,10 @@ lemma mart : Martingale M F P := by
   filter_upwards [h1, h3] with ω h1ω h3ω
   rw [h1ω, Pi.add_apply, h2, h3ω]; simp
 
-/-! second moments -/
-lemma int_MY (n : ℕ) : ∫ ω, M n ω * Y n ω ∂P = 0 := by
-  have hX : Measurable[G n] (fun ω => M n ω * Wf n ω) :=
-    (meas_M_G (le_refl n)).mul (meas_Wf n (fun hn => coord_meas_G (Nat.pos_of_ne_zero hn)))
-  have hS : Measurable[MeasurableSpace.comap (fun ω : Ω => ω n) inferInstance] (Sf n) :=
-    meas_Sf n (Measurable.of_comap_le le_rfl)
-  have hind : IndepFun (fun ω => M n ω * Wf n ω) (Sf n) P :=
-    indep_of_indep_of_le_right (indep_of_indep_of_le_left (indep_G n) hX.comap_le) hS.comap_le
-  have h := hind.integral_mul_eq_mul_integral
-    ((hX.mono (G_le n) le_rfl).aestronglyMeasurable) ((meas_Sf n (meas_coord n)).aestronglyMeasurable)
-  have he : (fun ω => M n ω * Y n ω) = (fun ω => M n ω * Wf n ω) * Sf n := by
-    funext ω; simp only [Y, Pi.mul_apply]; ring
-  rw [he, h, int_Sf, mul_zero]
-
 lemma Ysq (n : ℕ) (ω : Ω) : Y n ω ^ 2 = (if n = 0 then 1 else zf (ω 0) ^ 2) := by
   unfold Y Sf
   rw [mul_pow, sg_sq, mul_one]
   unfold Wf; split_ifs <;> simp
-
-lemma int_Ysq (n : ℕ) (hn : 1 ≤ n) : ∫ ω, Y n ω ^ 2 ∂P = 5 / 2 := by
-  have : (fun ω => Y n ω ^ 2) = fun ω => (fun b => zf b ^ 2) (ω 0) := by
-    funext ω; rw [Ysq]; simp [show n ≠ 0 by omega]
-  rw [this]
-  exact (int_bool (fun b => zf b ^ 2) 0).trans (by simp [zf]; norm_num)
-
-lemma int_Msq (n : ℕ) (hn : 1 ≤ n) : ∫ ω, M n ω ^ 2 ∂P = 1 + 5 / 2 * ((n : ℝ) - 1) := by
-  induction n, hn using Nat.le_induction with
-  | base =>
-    have : (fun ω => M 1 ω ^ 2) = fun _ => (1 : ℝ) := by
-      funext ω; simp [M, Y, Wf, Sf, sg_sq]
-    rw [this]; simp
-  | succ n hn ih =>
-    have hexp : (fun ω => M (n + 1) ω ^ 2) =
-        fun ω => M n ω ^ 2 + (2 * (M n ω * Y n ω) + Y n ω ^ 2) := by
-      funext ω; rw [M_succ]; ring
-    have iM2 : Integrable (fun ω => M n ω ^ 2) P :=
-      integrable_bdd ((meas_M n).pow_const 2) ((2 * n) ^ 2) (fun ω => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (abs_M n ω) 2)
-    have iMY : Integrable (fun ω => M n ω * Y n ω) P :=
-      integrable_bdd ((meas_M n).mul (meas_Y n)) (2 * n * 2) (fun ω => by
-        rw [abs_mul]; exact mul_le_mul (abs_M n ω) (abs_Y n ω) (abs_nonneg _) (by positivity))
-    have iY2 : Integrable (fun ω => Y n ω ^ 2) P :=
-      integrable_bdd ((meas_Y n).pow_const 2) (2 ^ 2) (fun ω => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (abs_Y n ω) 2)
-    have i3 : Integrable (fun ω => 2 * (M n ω * Y n ω)) P := iMY.const_mul 2
-    have i2 : Integrable (fun ω => 2 * (M n ω * Y n ω) + Y n ω ^ 2) P := i3.add iY2
-    rw [hexp, integral_add iM2 i2, integral_add i3 iY2, integral_const_mul, int_MY, ih,
-      int_Ysq n hn]
-    push_cast; ring
 
 /-! the predictable quadratic variation -/
 lemma term_eq (j : ℕ) (hj : 1 ≤ j) (ω : Ω) :
@@ -229,7 +187,7 @@ lemma term_eq (j : ℕ) (hj : 1 ≤ j) (ω : Ω) :
       exact Measurable.of_comap_le ((comap_le_F (le_refl 1)).trans (F.mono (by omega)))
     have hint : Integrable (fun ω : Ω => zf (ω 0) ^ 2) P :=
       integrable_bdd ((Measurable.of_discrete (f := fun b => zf b ^ 2)).comp (meas_coord 0)) 4
-        (fun ω => by cases ω 0 <;> simp [zf] <;> norm_num)
+        (fun ω => by cases ω 0 <;> norm_num [zf])
     rw [condExp_of_stronglyMeasurable (F.le _) hmeas.stronglyMeasurable hint]
     simp [h1]
 
@@ -240,55 +198,44 @@ lemma V_eq (n : ℕ) (hn : 1 ≤ n) (ω : Ω) :
   | base => rw [Finset.Icc_self, Finset.sum_singleton, term_eq 1 le_rfl]; simp
   | succ n hn ih =>
     rw [Finset.sum_Icc_succ_top (by omega), ih, term_eq (n + 1) (by omega)]
-    simp [show n + 1 ≠ 1 by omega, show n ≠ 0 by omega]; ring
+    simp [show n ≠ 0 by omega]; ring
 
-theorem disproof : ¬ (∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-    (M : ℕ → Ω → ℝ) (hM : ∀ n, StronglyMeasurable (M n)),
-    (∀ ω, M 0 ω = 0) → (∃ C : ℝ, ∀ n ω, |M (n + 1) ω - M n ω| ≤ C) →
-    Martingale M (Filtration.natural M hM) P →
-    ∀ ε : ℝ, 0 < ε →
-      Tendsto (fun n : ℕ => P {ω | ε < |(∑ j ∈ Finset.Icc 1 n,
-          condExp (Filtration.natural M hM (j - 1)) P (fun ω => (M j ω - M (j - 1) ω) ^ 2) ω) /
-          (∫ ω, (M n ω) ^ 2 ∂P) - 1|}) atTop (𝓝 0)) := by
-  intro h
-  have ht := h Ω P M hMs (fun ω => by simp [M])
-    ⟨2, fun n ω => by rw [M_succ, add_sub_cancel_left]; exact abs_Y n ω⟩ mart (1 / 4) (by norm_num)
-  have hev : ∀ᶠ n : ℕ in atTop, P {ω | (1 / 4 : ℝ) < |(∑ j ∈ Finset.Icc 1 n,
-      condExp (Filtration.natural M hMs (j - 1)) P (fun ω => (M j ω - M (j - 1) ω) ^ 2) ω) /
-      (∫ ω, (M n ω) ^ 2 ∂P) - 1|} = 1 := by
-    filter_upwards [eventually_ge_atTop 2] with n hn
-    have hset : {ω | (1 / 4 : ℝ) < |(∑ j ∈ Finset.Icc 1 n,
-        condExp (Filtration.natural M hMs (j - 1)) P (fun ω => (M j ω - M (j - 1) ω) ^ 2) ω) /
-        (∫ ω, (M n ω) ^ 2 ∂P) - 1|} = Set.univ := by
-      ext ω
-      simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
-      rw [V_eq n (by omega) ω, int_Msq n (by omega)]
-      have hx : (1 : ℝ) ≤ (n : ℝ) - 1 := by
-        have : (2 : ℝ) ≤ n := by exact_mod_cast hn
-        linarith
-      set x := (n : ℝ) - 1
-      have hD : 0 < 1 + 5 / 2 * x := by linarith
-      cases ω 0
-      · -- `Z = 1`
-        simp only [zf, Bool.false_eq_true, if_false, one_pow, mul_one]
-        rw [lt_abs]; right
-        have : (1 + x) / (1 + 5 / 2 * x) < 3 / 4 := by
-          rw [div_lt_iff₀ hD]; linarith
-        linarith
-      · -- `Z = 2`
-        simp only [zf, if_true]
-        rw [lt_abs]; left
-        have : 5 / 4 < (1 + x * 2 ^ 2) / (1 + 5 / 2 * x) := by
-          rw [lt_div_iff₀ hD]; nlinarith
-        linarith
-    rw [hset, measure_univ]
-  have h1 : Tendsto (fun n : ℕ => P {ω | (1 / 4 : ℝ) < |(∑ j ∈ Finset.Icc 1 n,
-      condExp (Filtration.natural M hMs (j - 1)) P (fun ω => (M j ω - M (j - 1) ω) ^ 2) ω) /
-      (∫ ω, (M n ω) ^ 2 ∂P) - 1|}) atTop (𝓝 1) :=
-    tendsto_const_nhds.congr' (hev.mono fun n hn => hn.symm)
-  have := tendsto_nhds_unique ht h1
-  simp at this
+lemma coin (b : Bool) : P {ω | ω 0 = b} = (2 : ENNReal)⁻¹ := by
+  change P ((fun ω : Ω => ω 0) ⁻¹' {b}) = _
+  rw [← Measure.map_apply (meas_coord 0) (measurableSet_singleton _),
+    show P.map (fun ω => ω 0) = μB from Measure.infinitePi_map_eval _ 0]
+  simp [μB, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
+    PMF.uniformOfFintype_apply]
 
 end MO248227
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_248227.main) := MO248227.disproof
+open MO248227 MeasureTheory Filter Topology
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_248227.main) := by
+  intro h
+  have ht := h Ω P M hMs (fun ω => by simp [M])
+    ⟨2, fun n ω => by rw [M_succ, add_sub_cancel_left]; exact abs_Y n ω⟩ mart (1 / 4) (by norm_num)
+  obtain ⟨n, hn, hsmall⟩ := ((eventually_ge_atTop 2).and
+    (ht.eventually (gt_mem_nhds (show (0 : ENNReal) < 2⁻¹ from ENNReal.inv_pos.mpr (by norm_num))))).exists
+  let x := (n : ℝ) - 1
+  let D := ∫ ω, M n ω ^ 2 ∂P
+  -- Each first-coin event must contain an outcome outside the exceptional set.
+  have good (b : Bool) : |(1 + x * zf b ^ 2) / D - 1| ≤ 1 / 4 := by
+    by_contra! he
+    apply hsmall.not_ge
+    rw [← coin b]
+    apply measure_mono
+    intro ω hω
+    change ω 0 = b at hω
+    simp only [Set.mem_ofPred_eq]
+    rw [V_eq n (by omega) ω, hω]
+    exact he
+  have lo := (abs_le.mp (good false)).1
+  have hi := (abs_le.mp (good true)).2
+  norm_num [zf, div_eq_mul_inv] at lo hi
+  have hx : 1 ≤ x := by
+    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+    unfold x
+    linarith
+  have hD : 0 ≤ D⁻¹ := inv_nonneg.mpr (integral_nonneg fun _ => sq_nonneg _)
+  linarith [mul_le_mul_of_nonneg_right hx hD]
