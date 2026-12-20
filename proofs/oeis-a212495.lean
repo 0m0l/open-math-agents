@@ -96,7 +96,7 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
       intro n hn
       simp at hn
       obtain ⟨hlt, hpos, hod⟩ := hn
-      rw [mem_image]
+      rw [Finset.mem_image]
       refine ⟨(n % 11, n / 11), ?_, by simp only; omega⟩
       rw [mem_product]
       have hdig := digits_def' (b := 11) (by norm_num) hpos
