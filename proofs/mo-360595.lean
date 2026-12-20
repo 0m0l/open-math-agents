@@ -1,387 +1,268 @@
 import OMAStatements.S_mo_360595
 
+namespace OMAProof
 open OMA.S_mo_360595
 
-namespace OMA.P_mo_360595
-
-lemma scal (r : ℝ) (hr : 1 < r) (x y : ℝ) :
-    |x + y| ^ r ≤ 2 ^ (r - 1) * (|x| ^ r + |y| ^ r) ∧
-      (x ≠ y → |x + y| ^ r < 2 ^ (r - 1) * (|x| ^ r + |y| ^ r)) := by
-  have h2 : (2:ℝ) ^ r = 2 * 2 ^ (r - 1) := by
+lemma conv_le {q : ℝ} (hq : 1 < q) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a ≠ b) :
+    (a + b) ^ q < 2 ^ (q - 1) * (a ^ q + b ^ q) := by
+  have h := (strictConvexOn_rpow hq).2 (Set.mem_Ici.2 ha) (Set.mem_Ici.2 hb) hab
+    (by norm_num : (0:ℝ) < 1/2) (by norm_num : (0:ℝ) < 1/2) (by norm_num)
+  simp only [smul_eq_mul] at h
+  have e1 : (1/2 * a + 1/2 * b) ^ q = (a+b)^q / 2^q := by
+    rw [show 1/2*a+1/2*b = (a+b)/2 by ring, Real.div_rpow (by linarith) (by norm_num)]
+  have e2 : (2:ℝ)^q = 2^(q-1) * 2 := by
     rw [Real.rpow_sub_one (by norm_num)]; field_simp
-  have key : (|x| + |y|) ^ r = 2 ^ r * ((|x| + |y|) / 2) ^ r := by
-    rw [← Real.mul_rpow (by norm_num) (by positivity)]; congr 1; ring
-  have mono : |x + y| ^ r ≤ (|x| + |y|) ^ r :=
-    Real.rpow_le_rpow (abs_nonneg _) (abs_add_le x y) (by linarith)
-  have hx := Set.mem_Ici.2 (abs_nonneg x)
-  have hy := Set.mem_Ici.2 (abs_nonneg y)
-  have e1 : ((|x| + |y|) / 2) = (1/2 : ℝ) • |x| + (1/2 : ℝ) • |y| := by
-    simp only [smul_eq_mul]; ring
-  have conv : ((|x| + |y|) / 2) ^ r ≤ (|x| ^ r + |y| ^ r) / 2 := by
-    have := (strictConvexOn_rpow hr).convexOn.2 hx hy (by norm_num : (0:ℝ) ≤ 1/2)
-      (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)
-    simp only [smul_eq_mul] at this
-    rw [e1]; simp only [smul_eq_mul]; linarith
-  have hpos : (0:ℝ) < 2 ^ r := by positivity
-  refine ⟨?_, ?_⟩
-  · calc |x + y| ^ r ≤ (|x| + |y|) ^ r := mono
-      _ = 2 ^ r * ((|x| + |y|) / 2) ^ r := key
-      _ ≤ 2 ^ r * ((|x| ^ r + |y| ^ r) / 2) := by gcongr
-      _ = 2 ^ (r - 1) * (|x| ^ r + |y| ^ r) := by rw [h2]; ring
-  · intro hne
-    by_cases hxy : |x| = |y|
-    · have hyx : x = -y := by
-        rcases abs_eq_abs.1 hxy with h | h
-        · exact absurd h hne
-        · exact h
-      have hy0 : y ≠ 0 := by
-        intro h0; apply hne; rw [hyx, h0]; simp
-      have : x + y = 0 := by rw [hyx]; ring
-      rw [this, abs_zero, Real.zero_rpow (by linarith)]
-      have : 0 < |y| ^ r := Real.rpow_pos_of_pos (abs_pos.2 hy0) r
-      have : 0 ≤ |x| ^ r := Real.rpow_nonneg (abs_nonneg _) r
-      have : (0:ℝ) < 2 ^ (r - 1) := by positivity
-      positivity
-    · have conv' : ((|x| + |y|) / 2) ^ r < (|x| ^ r + |y| ^ r) / 2 := by
-        have := (strictConvexOn_rpow hr).2 hx hy hxy (by norm_num : (0:ℝ) < 1/2)
-          (by norm_num : (0:ℝ) < 1/2) (by norm_num)
-        simp only [smul_eq_mul] at this
-        rw [e1]; simp only [smul_eq_mul]; linarith
-      calc |x + y| ^ r ≤ (|x| + |y|) ^ r := mono
-        _ = 2 ^ r * ((|x| + |y|) / 2) ^ r := key
-        _ < 2 ^ r * ((|x| ^ r + |y| ^ r) / 2) := by gcongr
-        _ = 2 ^ (r - 1) * (|x| ^ r + |y| ^ r) := by rw [h2]; ring
+  rw [e1, e2] at h
+  have : (0:ℝ) < 2^(q-1) := by positivity
+  rw [div_lt_iff₀ (by positivity)] at h
+  nlinarith
 
-lemma lpkey {α : Type} {p : ENNReal} [Fact (1 ≤ p)] (hp1 : 1 < p) (hpt : p < ⊤)
-    (u v : lp (fun _ : α => ℝ) p) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ‖u + v‖ = 2) :
-    u = v := by
-  have hr : 1 < p.toReal := by
+lemma pt_lt {q : ℝ} (hq : 1 < q) {x y : ℝ} (hxy : x + y ≠ 0) :
+    |x - y| ^ q < 2 ^ (q - 1) * (|x| ^ q + |y| ^ q) := by
+  have hq0 : 0 < q := by linarith
+  by_cases h : |x| = |y|
+  · have hxy' : x = y := by
+      rcases abs_eq_abs.1 h with h | h
+      · exact h
+      · exact absurd (by linarith) hxy
+    subst hxy'
+    have hx : x ≠ 0 := by intro h0; apply hxy; simp [h0]
+    simp only [sub_self, abs_zero, Real.zero_rpow hq0.ne']
+    have : 0 < |x| ^ q := Real.rpow_pos_of_pos (abs_pos.2 hx) q
+    positivity
+  · calc |x - y| ^ q ≤ (|x| + |y|) ^ q :=
+          Real.rpow_le_rpow (abs_nonneg _) (abs_sub _ _) hq0.le
+      _ < _ := conv_le hq (abs_nonneg _) (abs_nonneg _) h
+
+lemma pt_le {q : ℝ} (hq : 1 < q) (x y : ℝ) :
+    |x - y| ^ q ≤ 2 ^ (q - 1) * (|x| ^ q + |y| ^ q) := by
+  by_cases hxy : x + y = 0
+  · have : y = -x := by linarith
+    subst this
+    have e : |x - -x| = 2 * |x| := by
+      rw [show x - -x = 2 * x by ring, abs_mul]; norm_num
+    rw [e, abs_neg, Real.mul_rpow (by norm_num) (abs_nonneg _)]
+    have e2 : (2:ℝ)^q = 2^(q-1) * 2 := by
+      rw [Real.rpow_sub_one (by norm_num)]; field_simp
+    rw [e2]; ring_nf; rfl
+  · exact (pt_lt hq hxy).le
+
+lemma lp_key {α : Type} {p : ENNReal} [Fact (1 ≤ p)] (hp1 : 1 < p) (hpt : p < ⊤)
+    (u v : lp (fun _ : α => ℝ) p) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ‖u - v‖ = 2) :
+    u + v = 0 := by
+  set q := p.toReal with hqdef
+  have hq : 1 < q := by
     have := (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hpt.ne).2 hp1
     simpa using this
-  have hr0 : 0 < p.toReal := by linarith
-  have eu := lp.norm_rpow_eq_tsum hr0 u
-  have ev := lp.norm_rpow_eq_tsum hr0 v
-  have euv := lp.norm_rpow_eq_tsum hr0 (u + v)
-  rw [hu, Real.one_rpow] at eu
-  rw [hv, Real.one_rpow] at ev
-  rw [huv] at euv
-  have su := (lp.memℓp u).summable hr0
-  have sv := (lp.memℓp v).summable hr0
-  have suv := (lp.memℓp (u + v)).summable hr0
-  simp only [lp.coeFn_add, Pi.add_apply, Real.norm_eq_abs] at eu ev euv su sv suv
-  have h2 : (2:ℝ) ^ p.toReal = 2 * 2 ^ (p.toReal - 1) := by
-    rw [Real.rpow_sub_one (by norm_num)]; field_simp
-  set r := p.toReal
-  let g : α → ℝ := fun i => 2 ^ (r - 1) * (|u i| ^ r + |v i| ^ r) - |u i + v i| ^ r
-  have gs : Summable g := ((su.add sv).mul_left _).sub suv
-  have gnn : ∀ i, 0 ≤ g i := fun i => sub_nonneg.2 (scal r hr _ _).1
-  have gsum : HasSum g 0 := by
-    have := gs.hasSum
-    convert this using 1
-    rw [Summable.tsum_sub ((su.add sv).mul_left _) suv, tsum_mul_left,
-      Summable.tsum_add su sv, ← eu, ← ev, ← euv, h2]
-    ring
-  have g0 := (hasSum_zero_iff_of_nonneg gnn).1 gsum
-  apply lp.ext
-  funext i
+  have hq0 : 0 < q := by linarith
+  have su := (lp.memℓp u).summable hq0
+  have sv := (lp.memℓp v).summable hq0
+  have suv := (lp.memℓp (u - v)).summable hq0
+  have tu := lp.norm_rpow_eq_tsum hq0 u
+  have tv := lp.norm_rpow_eq_tsum hq0 v
+  have tuv := lp.norm_rpow_eq_tsum hq0 (u - v)
+  rw [hu, Real.one_rpow] at tu
+  rw [hv, Real.one_rpow] at tv
+  rw [huv] at tuv
+  set g : α → ℝ := fun i => 2 ^ (q - 1) * (‖u i‖ ^ q + ‖v i‖ ^ q) - ‖(u - v) i‖ ^ q with hg
+  have sg : Summable g := ((su.add sv).mul_left _).sub suv
+  have tg : ∑' i, g i = 0 := by
+    rw [hg, Summable.tsum_sub ((su.add sv).mul_left _) suv, tsum_mul_left,
+      Summable.tsum_add su sv, ← tu, ← tv, ← tuv]
+    have e2 : (2:ℝ)^q = 2^(q-1) * 2 := by
+      rw [Real.rpow_sub_one (by norm_num)]; field_simp
+    rw [e2]; ring
+  have gnn : ∀ i, 0 ≤ g i := by
+    intro i
+    simp only [hg, Real.norm_eq_abs, lp.coeFn_sub, Pi.sub_apply]
+    linarith [pt_le hq (u i) (v i)]
+  ext i
+  simp only [lp.coeFn_add, Pi.add_apply, lp.coeFn_zero, Pi.zero_apply]
   by_contra hne
-  have h1 := (scal r hr (u i) (v i)).2 hne
-  have h3 := congrFun g0 i
-  simp only [g, Pi.zero_apply] at h3
+  have hlt : 0 < g i := by
+    simp only [hg, Real.norm_eq_abs, lp.coeFn_sub, Pi.sub_apply]
+    linarith [pt_lt hq hne]
+  have := sg.le_tsum i (fun j _ => gnn j)
   linarith
 
-structure T : Type where
-  a : ℝ
-  b : ℝ
-  hb : 0 ≤ b
-  hab : a * b = 0
 
-lemma T.ext' {x y : T} (h1 : x.a = y.a) (h2 : x.b = y.b) : x = y := by
-  cases x; cases y; cases h1; cases h2; rfl
+def TSet : Set (WithLp 1 (ℝ × ℝ)) := {z | 0 ≤ z.snd ∧ z.fst * z.snd = 0}
 
-noncomputable instance : MetricSpace T where
-  dist x y := |x.a - y.a| + |x.b - y.b|
-  dist_self x := by simp
-  dist_comm x y := by
-    show |x.a - y.a| + |x.b - y.b| = |y.a - x.a| + |y.b - x.b|
-    rw [abs_sub_comm x.a, abs_sub_comm x.b]
-  dist_triangle x y z := by
-    show |x.a - z.a| + |x.b - z.b| ≤ (|x.a - y.a| + |x.b - y.b|) + (|y.a - z.a| + |y.b - z.b|)
-    have := abs_sub_le x.a y.a z.a
-    have := abs_sub_le x.b y.b z.b
-    linarith
-  eq_of_dist_eq_zero := by
-    intro x y h
-    change |x.a - y.a| + |x.b - y.b| = 0 at h
-    have h1 := abs_nonneg (x.a - y.a)
-    have h2 := abs_nonneg (x.b - y.b)
-    apply T.ext'
-    · have : |x.a - y.a| = 0 := by linarith
-      linarith [abs_eq_zero.1 this]
-    · have : |x.b - y.b| = 0 := by linarith
-      linarith [abs_eq_zero.1 this]
+abbrev T : Type := ↥TSet
 
-lemma dist_def (x y : T) : dist x y = |x.a - y.a| + |x.b - y.b| := rfl
+def mk (a b : ℝ) (h : 0 ≤ b ∧ a * b = 0) : T := ⟨WithLp.toLp 1 (a, b), by simpa [TSet] using h⟩
 
-noncomputable def c1 (d1 s : ℝ) : ℝ := max 0 (min s d1)
-noncomputable def c2 (d1 d2 s : ℝ) : ℝ := max 0 (min (s - d1) d2)
+lemma dist_T (z w : T) : dist z w = |z.1.fst - w.1.fst| + |z.1.snd - w.1.snd| := by
+  rw [Subtype.dist_eq, WithLp.prod_dist_eq_of_L1, Real.dist_eq, Real.dist_eq]
 
-lemma c1_nn (d1 s : ℝ) : 0 ≤ c1 d1 s := le_max_left _ _
-lemma c2_nn (d1 d2 s : ℝ) : 0 ≤ c2 d1 d2 s := le_max_left _ _
-lemma c1_le (d1 s : ℝ) (h : 0 ≤ d1) : c1 d1 s ≤ d1 := max_le h (min_le_right _ _)
-lemma c2_le (d1 d2 s : ℝ) (h : 0 ≤ d2) : c2 d1 d2 s ≤ d2 := max_le h (min_le_right _ _)
-lemma c1_mono (d1 : ℝ) {s t : ℝ} (h : s ≤ t) : c1 d1 s ≤ c1 d1 t :=
-  max_le_max le_rfl (min_le_min h le_rfl)
-lemma c2_mono (d1 d2 : ℝ) {s t : ℝ} (h : s ≤ t) : c2 d1 d2 s ≤ c2 d1 d2 t :=
-  max_le_max le_rfl (min_le_min (by linarith) le_rfl)
-lemma c_sum (d1 d2 s : ℝ) (h1 : 0 ≤ d1) (h2 : 0 ≤ d2) (hs0 : 0 ≤ s) (hs : s ≤ d1 + d2) :
-    c1 d1 s + c2 d1 d2 s = s := by
-  unfold c1 c2
-  rcases le_total s d1 with h | h
-  · rw [min_eq_left h, max_eq_right hs0, min_eq_left (by linarith : s - d1 ≤ d2),
-      max_eq_left (by linarith : s - d1 ≤ 0)]; ring
-  · rw [min_eq_right h, max_eq_right h1, min_eq_left (by linarith : s - d1 ≤ d2),
-      max_eq_right (by linarith : 0 ≤ s - d1)]; ring
-lemma c2_pos (d1 d2 s : ℝ) (h1 : 0 ≤ d1) (h : 0 < c2 d1 d2 s) : c1 d1 s = d1 := by
-  unfold c1 c2 at *
-  have : d1 < s := by
-    by_contra hc
-    push Not at hc
-    have : min (s - d1) d2 ≤ 0 := le_trans (min_le_left _ _) (by linarith)
-    rw [max_eq_left this] at h
-    exact lt_irrefl _ h
-  rw [min_eq_right this.le, max_eq_right h1]
-lemma c1_of_le {d1 s : ℝ} (h0 : 0 ≤ s) (h : s ≤ d1) : c1 d1 s = s := by
-  unfold c1; rw [min_eq_left h, max_eq_right h0]
-lemma c1_of_ge {d1 s : ℝ} (h0 : 0 ≤ d1) (h : d1 ≤ s) : c1 d1 s = d1 := by
-  unfold c1; rw [min_eq_right h, max_eq_right h0]
-lemma c2_of_le {d1 d2 s : ℝ} (h : s ≤ d1) (h2 : 0 ≤ d2) : c2 d1 d2 s = 0 := by
-  unfold c2; rw [max_eq_left (le_trans (min_le_left _ _) (by linarith))]
-lemma c2_of_mid {d1 d2 s : ℝ} (h : d1 ≤ s) (h2 : s - d1 ≤ d2) : c2 d1 d2 s = s - d1 := by
-  unfold c2; rw [min_eq_left h2, max_eq_right (by linarith)]
+@[simp] lemma mk_fst (a b : ℝ) (h) : (mk a b h).1.fst = a := by simp [mk]
+@[simp] lemma mk_snd (a b : ℝ) (h) : (mk a b h).1.snd = b := by simp [mk]
 
-noncomputable def sg (x y : T) : ℝ := if x.a ≤ y.a then 1 else -1
+lemma T_ext {z w : T} (h1 : z.1.fst = w.1.fst) (h2 : z.1.snd = w.1.snd) : z = w := by
+  apply Subtype.ext
+  rw [WithLp.ext_iff]
+  exact Prod.ext h1 h2
 
-lemma sg_abs (x y : T) : |sg x y| = 1 := by
-  unfold sg; split_ifs <;> simp
+lemma T_prop (z : T) : 0 ≤ z.1.snd ∧ z.1.fst * z.1.snd = 0 := z.2
 
-noncomputable def gam (x y : T) (h : y.b ≤ x.b) (s : ℝ) : T where
-  a := x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| s
-  b := x.b - c1 (x.b - y.b) s
-  hb := by have := c1_le (x.b - y.b) s (by linarith); linarith [y.hb]
-  hab := by
-    rcases (c2_nn (x.b - y.b) |x.a - y.a| s).eq_or_lt with h0 | hpos
-    · rw [← h0, mul_zero, add_zero]
-      rcases mul_eq_zero.1 x.hab with ha | hb
-      · rw [ha, zero_mul]
-      · have hd : x.b - y.b = 0 := by linarith [y.hb]
-        rw [hd]
-        have := c1_le 0 s le_rfl
-        have := c1_nn 0 s
-        have : c1 0 s = 0 := by linarith
-        rw [this, hb]; ring
-    · rw [c2_pos _ _ _ (by linarith) hpos]
-      have : x.b - (x.b - y.b) = y.b := by ring
-      rw [this]
-      rcases y.hb.eq_or_lt with hyb | hyb
-      · rw [← hyb]; ring
-      · exfalso
-        have ya : y.a = 0 := (mul_eq_zero.1 y.hab).resolve_right hyb.ne'
-        have xa : x.a = 0 := (mul_eq_zero.1 x.hab).resolve_right (by linarith)
-        have := c2_le (x.b - y.b) |x.a - y.a| s (abs_nonneg _)
-        rw [xa, ya, sub_zero, abs_zero] at this hpos
-        linarith
 
-lemma dist_xy (x y : T) (h : y.b ≤ x.b) : dist x y = (x.b - y.b) + |x.a - y.a| := by
-  rw [dist_def, abs_of_nonneg (by linarith : 0 ≤ x.b - y.b)]; ring
+lemma geo_of_line {X : Type} [MetricSpace X] (e : ℝ → X) (he : ∀ u v, dist (e u) (e v) = |u - v|)
+    (a b : ℝ) (x y : X) (hx : x = e a) (hy : y = e b)
+    (hcl : ∀ z, dist x z + dist z y = dist x y → ∃ c, z = e c) :
+    ∃ γ : ℝ → X, IsGeodesic x y γ ∧
+      ∀ γ' : ℝ → X, IsGeodesic x y γ' → Set.EqOn γ' γ (Set.Icc (0:ℝ) (dist x y)) := by
+  subst hx hy
+  have hD : dist (e a) (e b) = |a - b| := he a b
+  set σ : ℝ := if a ≤ b then 1 else -1 with hσ
+  have hσa : |σ| = 1 := by rw [hσ]; split_ifs <;> norm_num
+  have hend : a + σ * |a - b| = b := by
+    rw [hσ]; split_ifs with h
+    · rw [abs_of_nonpos (by linarith)]; ring
+    · rw [abs_of_pos (by linarith)]; ring
+  refine ⟨fun s => e (a + σ * s), ⟨by simp, by simp only; rw [hD, hend], ?_⟩, ?_⟩
+  · intro s _ t _
+    simp only
+    rw [he, show a + σ * s - (a + σ * t) = σ * (s - t) by ring, abs_mul, hσa, one_mul]
+  · rintro γ' ⟨h0, h1, hiso⟩ s hs
+    have hD0 : (0:ℝ) ∈ Set.Icc 0 (dist (e a) (e b)) := ⟨le_refl _, dist_nonneg⟩
+    have hDD : dist (e a) (e b) ∈ Set.Icc 0 (dist (e a) (e b)) := ⟨dist_nonneg, le_refl _⟩
+    have d1 : dist (e a) (γ' s) = s := by
+      rw [← h0, hiso 0 hD0 s hs]; simp [abs_of_nonneg hs.1]
+    have d2 : dist (γ' s) (e b) = dist (e a) (e b) - s := by
+      conv_lhs => rw [← h1]
+      rw [hiso s hs _ hDD, abs_of_nonpos (by linarith [hs.2])]; ring
+    obtain ⟨c, hc⟩ := hcl (γ' s) (by rw [d1, d2]; ring)
+    rw [hc, he] at d1 d2
+    rw [hD] at d2 hs
+    show γ' s = e (a + σ * s)
+    rw [hc]; congr 1
+    rw [hσ]; split_ifs with h
+    · rw [abs_of_nonpos (by linarith : a - b ≤ 0)] at d2 hs
+      rcases abs_cases (a - c) with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
+        rcases abs_cases (c - b) with ⟨h2, _⟩ | ⟨h2, _⟩ <;>
+        simp only [h1, h2] at d1 d2 <;> linarith [hs.1, hs.2]
+    · rw [abs_of_pos (by linarith : 0 < a - b)] at d2 hs
+      rcases abs_cases (a - c) with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
+        rcases abs_cases (c - b) with ⟨h2, _⟩ | ⟨h2, _⟩ <;>
+        simp only [h1, h2] at d1 d2 <;> linarith [hs.1, hs.2]
 
-lemma gam_dist (x y : T) (h : y.b ≤ x.b) (s : ℝ) (hs : s ∈ Set.Icc (0:ℝ) (dist x y))
-    (t : ℝ) (ht : t ∈ Set.Icc (0:ℝ) (dist x y)) : dist (gam x y h s) (gam x y h t) = |s - t| := by
-  rw [dist_xy x y h] at hs ht
-  rw [dist_def]
-  simp only [gam]
-  have e1 : x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| s -
-      (x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| t) =
-      sg x y * (c2 (x.b - y.b) |x.a - y.a| s - c2 (x.b - y.b) |x.a - y.a| t) := by ring
-  rw [e1, abs_mul, sg_abs, one_mul]
-  have hs' := c_sum (x.b - y.b) |x.a - y.a| s (by linarith) (abs_nonneg _) hs.1 hs.2
-  have ht' := c_sum (x.b - y.b) |x.a - y.a| t (by linarith) (abs_nonneg _) ht.1 ht.2
-  rcases le_total s t with hst | hst
-  · have m1 := c1_mono (x.b - y.b) hst
-    have m2 := c2_mono (x.b - y.b) |x.a - y.a| hst
-    have q1 : |c2 (x.b - y.b) |x.a - y.a| s - c2 (x.b - y.b) |x.a - y.a| t| =
-        c2 (x.b - y.b) |x.a - y.a| t - c2 (x.b - y.b) |x.a - y.a| s := by
-      rw [abs_of_nonpos (by linarith)]; ring
-    have q2 : |x.b - c1 (x.b - y.b) s - (x.b - c1 (x.b - y.b) t)| =
-        c1 (x.b - y.b) t - c1 (x.b - y.b) s := by
-      rw [abs_of_nonneg (by linarith)]; ring
-    have q3 : |s - t| = t - s := by rw [abs_of_nonpos (by linarith)]; ring
-    rw [q1, q2, q3]
-    linarith
-  · have m1 := c1_mono (x.b - y.b) hst
-    have m2 := c2_mono (x.b - y.b) |x.a - y.a| hst
-    have q1 : |c2 (x.b - y.b) |x.a - y.a| s - c2 (x.b - y.b) |x.a - y.a| t| =
-        c2 (x.b - y.b) |x.a - y.a| s - c2 (x.b - y.b) |x.a - y.a| t := by
-      rw [abs_of_nonneg (by linarith)]
-    have q2 : |x.b - c1 (x.b - y.b) s - (x.b - c1 (x.b - y.b) t)| =
-        c1 (x.b - y.b) s - c1 (x.b - y.b) t := by
-      rw [abs_of_nonpos (by linarith)]; ring
-    have q3 : |s - t| = s - t := by rw [abs_of_nonneg (by linarith)]
-    rw [q1, q2, q3]
+def e1 (u : ℝ) : T := mk u 0 (by simp)
+def e2 (u : ℝ) : T := mk (min u 0) (max u 0)
+  ⟨le_max_right _ _, by rcases le_total u 0 with h | h <;> simp [h]⟩
+def e3 (u : ℝ) : T := mk (max u 0) (max (-u) 0)
+  ⟨le_max_right _ _, by rcases le_total u 0 with h | h <;> simp [h]⟩
+
+lemma he1 (u v : ℝ) : dist (e1 u) (e1 v) = |u - v| := by
+  simp [dist_T, e1]
+
+lemma he2 (u v : ℝ) : dist (e2 u) (e2 v) = |u - v| := by
+  rw [dist_T]; simp only [e2, mk_fst, mk_snd]
+  rcases le_total u 0 with hu | hu <;> rcases le_total v 0 with hv | hv <;>
+    simp [hu, hv] <;>
+    rcases abs_cases (u - v) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> simp [h1, abs_of_nonneg, abs_of_nonpos, *] <;>
     linarith
 
-lemma gam_geo (x y : T) (h : y.b ≤ x.b) : IsGeodesic x y (gam x y h) := by
-  have hd1 : 0 ≤ x.b - y.b := by linarith
-  have hd2 := abs_nonneg (x.a - y.a)
-  refine ⟨?_, ?_, gam_dist x y h⟩
-  · have := c_sum (x.b - y.b) |x.a - y.a| 0 hd1 hd2 le_rfl (by linarith)
-    have := c1_nn (x.b - y.b) 0
-    have := c2_nn (x.b - y.b) |x.a - y.a| 0
-    have e1 : c1 (x.b - y.b) 0 = 0 := by linarith
-    have e2 : c2 (x.b - y.b) |x.a - y.a| 0 = 0 := by linarith
-    apply T.ext'
-    · show x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| 0 = x.a
-      rw [e2]; ring
-    · show x.b - c1 (x.b - y.b) 0 = x.b
-      rw [e1]; ring
-  · rw [dist_xy x y h]
-    have := c_sum (x.b - y.b) |x.a - y.a| _ hd1 hd2 (by linarith) le_rfl
-    have := c1_le (x.b - y.b) (x.b - y.b + |x.a - y.a|) hd1
-    have := c2_le (x.b - y.b) |x.a - y.a| (x.b - y.b + |x.a - y.a|) hd2
-    have e1 : c1 (x.b - y.b) (x.b - y.b + |x.a - y.a|) = x.b - y.b := by linarith
-    have e2 : c2 (x.b - y.b) |x.a - y.a| (x.b - y.b + |x.a - y.a|) = |x.a - y.a| := by linarith
-    apply T.ext'
-    · show x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| (x.b - y.b + |x.a - y.a|) = y.a
-      rw [e2]; unfold sg
-      split_ifs with hle
-      · rw [abs_of_nonpos (by linarith)]; ring
-      · rw [abs_of_nonneg (by linarith)]; ring
-    · show x.b - c1 (x.b - y.b) (x.b - y.b + |x.a - y.a|) = y.b
-      rw [e1]; ring
+lemma he3 (u v : ℝ) : dist (e3 u) (e3 v) = |u - v| := by
+  rw [dist_T]; simp only [e3, mk_fst, mk_snd]
+  rcases le_total u 0 with hu | hu <;> rcases le_total v 0 with hv | hv <;>
+    simp [hu, hv] <;>
+    rcases abs_cases (u - v) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> simp [h1, abs_of_nonneg, abs_of_nonpos, *] <;>
+    (try rw [show -u + v = -(u - v) by ring, abs_neg]) <;> linarith
 
-lemma betw (x y z : T) (h : y.b ≤ x.b) (hz : dist x z + dist z y = dist x y) :
-    z = gam x y h (dist x z) := by
-  rw [dist_def, dist_def, dist_def] at hz
-  rw [dist_def]
-  have t1 := abs_sub_le x.a z.a y.a
-  have t2 := abs_sub_le x.b z.b y.b
-  have h1 : |x.a - z.a| + |z.a - y.a| = |x.a - y.a| := by linarith
-  have h2 : |x.b - z.b| + |z.b - y.b| = |x.b - y.b| := by linarith
-  have hv : y.b ≤ z.b ∧ z.b ≤ x.b := by
-    rcases abs_cases (x.b - z.b) with ⟨a1, _⟩ | ⟨a1, _⟩ <;>
-    rcases abs_cases (z.b - y.b) with ⟨a2, _⟩ | ⟨a2, _⟩ <;>
-    rcases abs_cases (x.b - y.b) with ⟨a3, _⟩ | ⟨a3, _⟩ <;>
-    constructor <;> linarith
-  rw [abs_of_nonneg (by linarith : 0 ≤ x.b - z.b)]
-  have hd1 : 0 ≤ x.b - y.b := by linarith
-  by_cases hu : z.a = x.a
-  · have e1 : c2 (x.b - y.b) |x.a - y.a| (|x.a - z.a| + (x.b - z.b)) = 0 := by
-      apply c2_of_le _ (abs_nonneg _)
-      rw [hu, sub_self, abs_zero]; linarith
-    have e2 : c1 (x.b - y.b) (|x.a - z.a| + (x.b - z.b)) = x.b - z.b := by
-      rw [hu, sub_self, abs_zero, zero_add]; exact c1_of_le (by linarith) (by linarith)
-    apply T.ext'
-    · show z.a = x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| (|x.a - z.a| + (x.b - z.b))
-      rw [e1, hu]; ring
-    · show z.b = x.b - c1 (x.b - y.b) (|x.a - z.a| + (x.b - z.b))
-      rw [e2]; ring
-  · have hvb : z.b = y.b := by
-      by_contra hne
-      have : y.b < z.b := lt_of_le_of_ne hv.1 (Ne.symm hne)
-      have zb : 0 < z.b := by linarith [y.hb]
-      have za : z.a = 0 := (mul_eq_zero.1 z.hab).resolve_right zb.ne'
-      have xa : x.a = 0 := (mul_eq_zero.1 x.hab).resolve_right (by linarith)
-      exact hu (za.trans xa.symm)
-    have hle : |x.a - z.a| ≤ |x.a - y.a| := by linarith [abs_nonneg (z.a - y.a)]
-    have e1 : c2 (x.b - y.b) |x.a - y.a| (|x.a - z.a| + (x.b - z.b)) = |x.a - z.a| := by
-      rw [c2_of_mid] <;> rw [hvb] <;> linarith [abs_nonneg (x.a - z.a)]
-    have e2 : c1 (x.b - y.b) (|x.a - z.a| + (x.b - z.b)) = x.b - y.b := by
-      apply c1_of_ge hd1; rw [hvb]; linarith [abs_nonneg (x.a - z.a)]
-    apply T.ext'
-    · show z.a = x.a + sg x y * c2 (x.b - y.b) |x.a - y.a| (|x.a - z.a| + (x.b - z.b))
-      rw [e1]; unfold sg
-      split_ifs with hl
-      · rcases abs_cases (x.a - z.a) with ⟨a1, _⟩ | ⟨a1, _⟩ <;>
-        rcases abs_cases (z.a - y.a) with ⟨a2, _⟩ | ⟨a2, _⟩ <;>
-        rcases abs_cases (x.a - y.a) with ⟨a3, _⟩ | ⟨a3, _⟩ <;>
-        linarith
-      · rcases abs_cases (x.a - z.a) with ⟨a1, _⟩ | ⟨a1, _⟩ <;>
-        rcases abs_cases (z.a - y.a) with ⟨a2, _⟩ | ⟨a2, _⟩ <;>
-        rcases abs_cases (x.a - y.a) with ⟨a3, _⟩ | ⟨a3, _⟩ <;>
-        linarith
-    · show z.b = x.b - c1 (x.b - y.b) (|x.a - z.a| + (x.b - z.b))
-      rw [e2, hvb]; ring
 
-lemma ug_aux (x y : T) (h : y.b ≤ x.b) : ∃ γ : ℝ → T, IsGeodesic x y γ ∧
-    ∀ γ' : ℝ → T, IsGeodesic x y γ' → Set.EqOn γ' γ (Set.Icc (0:ℝ) (dist x y)) := by
-  refine ⟨gam x y h, gam_geo x y h, ?_⟩
-  intro γ' hγ' s hs
-  obtain ⟨h0, hd, hiso⟩ := hγ'
-  have e1 : dist x (γ' s) = s := by
-    have := hiso 0 ⟨le_rfl, dist_nonneg⟩ s hs
-    rw [h0] at this
-    rw [this, zero_sub, abs_neg, abs_of_nonneg hs.1]
-  have e2 : dist (γ' s) y = dist x y - s := by
-    have := hiso s hs (dist x y) ⟨dist_nonneg, le_rfl⟩
-    rw [hd] at this
-    rw [this, abs_sub_comm, abs_of_nonneg (by linarith [hs.2])]
-  have := betw x y (γ' s) h (by rw [e1, e2]; ring)
-  rw [this, e1]
+lemma on_e1 (z : T) (h : z.1.snd = 0) : z = e1 z.1.fst := T_ext (by simp [e1]) (by simp [e1, h])
 
-lemma rev_geo (x y : T) (γ : ℝ → T) (hγ : IsGeodesic x y γ) :
-    IsGeodesic y x (fun s => γ (dist x y - s)) := by
-  obtain ⟨h0, hd, hiso⟩ := hγ
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [sub_zero]; exact hd
-  · simp only [dist_comm y x, sub_self]; exact h0
-  · intro s hs t ht
-    rw [dist_comm y x] at hs ht
-    rw [hiso _ ⟨by linarith [hs.2], by linarith [hs.1]⟩ _ ⟨by linarith [ht.2], by linarith [ht.1]⟩]
-    rw [abs_sub_comm]; congr 1; ring
+lemma on_e2 (z : T) (h : z.1.fst ≤ 0) : z = e2 (z.1.fst + z.1.snd) := by
+  obtain ⟨h2, h3⟩ := T_prop z
+  rcases mul_eq_zero.1 h3 with h4 | h4
+  · exact T_ext (by simp [e2, h4, h2]) (by simp [e2, h4, h2])
+  · exact T_ext (by simp [e2, h4, h]) (by simp [e2, h4, h])
 
-lemma ug : UniquelyGeodesic T := by
+lemma on_e3 (z : T) (h : 0 ≤ z.1.fst) : z = e3 (z.1.fst - z.1.snd) := by
+  obtain ⟨h2, h3⟩ := T_prop z
+  rcases mul_eq_zero.1 h3 with h4 | h4
+  · exact T_ext (by simp [e3, h4, h2]) (by simp [e3, h4, h2])
+  · exact T_ext (by simp [e3, h4, h]) (by simp [e3, h4, h])
+
+lemma between (x y z : T) (h : dist x z + dist z y = dist x y) :
+    |x.1.fst - z.1.fst| + |z.1.fst - y.1.fst| = |x.1.fst - y.1.fst| ∧
+    |x.1.snd - z.1.snd| + |z.1.snd - y.1.snd| = |x.1.snd - y.1.snd| := by
+  rw [dist_T, dist_T, dist_T] at h
+  have a1 := abs_sub_le x.1.fst z.1.fst y.1.fst
+  have a2 := abs_sub_le x.1.snd z.1.snd y.1.snd
+  constructor <;> linarith
+
+theorem T_ug : UniquelyGeodesic T := by
   intro x y
-  rcases le_total y.b x.b with h | h
-  · exact ug_aux x y h
-  · obtain ⟨γ, hγ, huniq⟩ := ug_aux y x h
-    refine ⟨fun s => γ (dist y x - s), ?_, ?_⟩
-    · have := rev_geo y x γ hγ
-      exact this
-    · intro γ' hγ' s hs
-      have hs' : dist x y - s ∈ Set.Icc (0:ℝ) (dist y x) := by
-        rw [dist_comm y x]; exact ⟨by linarith [hs.2], by linarith [hs.1]⟩
-      have := huniq _ (rev_geo x y γ' hγ') hs'
-      simp only [sub_sub_cancel] at this
-      rw [this, dist_comm y x]
+  obtain ⟨x2, x3⟩ := T_prop x
+  obtain ⟨y2, y3⟩ := T_prop y
+  by_cases c1 : x.1.snd = 0 ∧ y.1.snd = 0
+  · refine geo_of_line e1 he1 _ _ x y (on_e1 x c1.1) (on_e1 y c1.2) ?_
+    intro z hz
+    obtain ⟨-, b2⟩ := between x y z hz
+    have z2 := (T_prop z).1
+    rw [c1.1, c1.2] at b2
+    simp only [zero_sub, sub_zero, abs_neg, sub_self, abs_zero, abs_of_nonneg z2] at b2
+    exact ⟨_, on_e1 z (by linarith)⟩
+  by_cases c2 : x.1.fst ≤ 0 ∧ y.1.fst ≤ 0
+  · refine geo_of_line e2 he2 _ _ x y (on_e2 x c2.1) (on_e2 y c2.2) ?_
+    intro z hz
+    obtain ⟨b1, -⟩ := between x y z hz
+    refine ⟨_, on_e2 z ?_⟩
+    by_contra hc
+    push_neg at hc
+    rw [abs_of_neg (by linarith [c2.1] : x.1.fst - z.1.fst < 0),
+      abs_of_pos (by linarith [c2.2] : 0 < z.1.fst - y.1.fst)] at b1
+    rcases abs_cases (x.1.fst - y.1.fst) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith [c2.1, c2.2]
+  by_cases c3 : 0 ≤ x.1.fst ∧ 0 ≤ y.1.fst
+  · refine geo_of_line e3 he3 _ _ x y (on_e3 x c3.1) (on_e3 y c3.2) ?_
+    intro z hz
+    obtain ⟨b1, -⟩ := between x y z hz
+    refine ⟨_, on_e3 z ?_⟩
+    by_contra hc
+    push_neg at hc
+    rw [abs_of_pos (by linarith [c3.1] : 0 < x.1.fst - z.1.fst),
+      abs_of_neg (by linarith [c3.2] : z.1.fst - y.1.fst < 0)] at b1
+    rcases abs_cases (x.1.fst - y.1.fst) with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith [c3.1, c3.2]
+  exfalso
+  apply c1
+  have hx : x.1.fst ≠ 0 := by
+    intro h
+    rcases le_total y.1.fst 0 with h' | h'
+    · exact c2 ⟨h.le, h'⟩
+    · exact c3 ⟨h.ge, h'⟩
+  have hy : y.1.fst ≠ 0 := by
+    intro h
+    rcases le_total x.1.fst 0 with h' | h'
+    · exact c2 ⟨h', h.le⟩
+    · exact c3 ⟨h', h.ge⟩
+  exact ⟨(mul_eq_zero.1 x3).resolve_left hx, (mul_eq_zero.1 y3).resolve_left hy⟩
 
-def tA : T := ⟨-1, 0, le_rfl, by ring⟩
-def tB : T := ⟨1, 0, le_rfl, by ring⟩
-def tC : T := ⟨0, 1, zero_le_one, by ring⟩
-def tO : T := ⟨0, 0, le_rfl, by ring⟩
+theorem T_not_embed {α : Type} {p : ENNReal} [Fact (1 ≤ p)] (hp1 : 1 < p) (hpt : p < ⊤)
+    (f : T → lp (fun _ : α => ℝ) p) (hf : Isometry f) : False := by
+  let a := mk (-1) 0 (by simp)
+  let b := mk 1 0 (by simp)
+  let o := mk 0 0 (by simp)
+  let c := mk 0 1 (by simp)
+  have d : ∀ z w : T, ‖f z - f w‖ = |z.1.fst - w.1.fst| + |z.1.snd - w.1.snd| := by
+    intro z w; rw [← dist_eq_norm, hf.dist_eq, dist_T]
+  have k1 := lp_key hp1 hpt (f b - f o) (f a - f o)
+    (by rw [d]; norm_num [b, o]) (by rw [d]; norm_num [a, o])
+    (by rw [show f b - f o - (f a - f o) = f b - f a by abel, d]; norm_num [a, b])
+  have k2 := lp_key hp1 hpt (f c - f o) (f a - f o)
+    (by rw [d]; norm_num [c, o]) (by rw [d]; norm_num [a, o])
+    (by rw [show f c - f o - (f a - f o) = f c - f a by abel, d]; norm_num [a, c])
+  have hbc : f b = f c := by
+    have : f b - f o = f c - f o := by
+      rw [eq_neg_of_add_eq_zero_left k1, eq_neg_of_add_eq_zero_left k2]
+    simpa using this
+  have := d b c
+  rw [hbc, sub_self, norm_zero] at this
+  norm_num [b, c] at this
 
-end OMA.P_mo_360595
+end OMAProof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_360595.main) := by
-  intro H
-  obtain ⟨p, hp, α, f, hp1, hpt, hf⟩ := H OMA.P_mo_360595.T OMA.P_mo_360595.ug
-  have dd : ∀ x y : OMA.P_mo_360595.T, ‖f x - f y‖ = |x.a - y.a| + |x.b - y.b| := by
-    intro x y; rw [← dist_eq_norm, hf.dist_eq]; rfl
-  have hAO : ‖f OMA.P_mo_360595.tA - f OMA.P_mo_360595.tO‖ = 1 := by
-    rw [dd]; norm_num [OMA.P_mo_360595.tA, OMA.P_mo_360595.tO]
-  have hOB : ‖f OMA.P_mo_360595.tO - f OMA.P_mo_360595.tB‖ = 1 := by
-    rw [dd]; norm_num [OMA.P_mo_360595.tB, OMA.P_mo_360595.tO]
-  have hOC : ‖f OMA.P_mo_360595.tO - f OMA.P_mo_360595.tC‖ = 1 := by
-    rw [dd]; norm_num [OMA.P_mo_360595.tC, OMA.P_mo_360595.tO]
-  have hAB : ‖f OMA.P_mo_360595.tA - f OMA.P_mo_360595.tB‖ = 2 := by
-    rw [dd]; norm_num [OMA.P_mo_360595.tA, OMA.P_mo_360595.tB]
-  have hAC : ‖f OMA.P_mo_360595.tA - f OMA.P_mo_360595.tC‖ = 2 := by
-    rw [dd]; norm_num [OMA.P_mo_360595.tA, OMA.P_mo_360595.tC]
-  have hBC : ‖f OMA.P_mo_360595.tB - f OMA.P_mo_360595.tC‖ = 2 := by
-    rw [dd]; norm_num [OMA.P_mo_360595.tB, OMA.P_mo_360595.tC]
-  have k1 := OMA.P_mo_360595.lpkey hp1 hpt _ _ hAO hOB (by rw [sub_add_sub_cancel]; exact hAB)
-  have k2 := OMA.P_mo_360595.lpkey hp1 hpt _ _ hAO hOC (by rw [sub_add_sub_cancel]; exact hAC)
-  have : f OMA.P_mo_360595.tB = f OMA.P_mo_360595.tC := by
-    have := k1.symm.trans k2
-    exact sub_right_injective this
-  rw [this, sub_self, norm_zero] at hBC
-  norm_num at hBC
+  intro h
+  obtain ⟨p, hp, α, f, h1, h2, hf⟩ := h OMAProof.T OMAProof.T_ug
+  exact OMAProof.T_not_embed h1 h2 f hf

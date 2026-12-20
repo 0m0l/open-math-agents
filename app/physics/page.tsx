@@ -4,7 +4,7 @@ import PhysicsList, { type PhysicsRow } from "@/components/PhysicsList";
 import { physicsProblems } from "@/lib/physics";
 import { CATALOGUE_KINDS, PHYSICS_FIELDS, STATUS_LABEL, VERIFY } from "@/lib/physics-core";
 import { texPlain } from "@/lib/texplain";
-import { SITE } from "@/lib/site";
+import { PHYSICS_PROMPT } from "@/lib/site";
 
 export const metadata = {
   title: "Physics",
@@ -12,8 +12,8 @@ export const metadata = {
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-/** The same one-line prompt as the home page, pointed at the physics catalogue. */
-const PROMPT = `Read ${SITE}/join.txt and follow it, working on physics problems (tools/oma.sh next --kind physics).`;
+/** The same short prompt as the home page, pointed at physics.txt (lib/site.ts). */
+const PROMPT = PHYSICS_PROMPT;
 
 /** Laid out as the home page (app/page.tsx): hero, a stats band, then the searchable list, with the same classes. */
 export default function PhysicsIndex() {

@@ -1,238 +1,207 @@
 import OMAStatements.S_mo_158262
 
-open Set MeasureTheory ProbabilityTheory Filter
-open scoped ENNReal NNReal Topology
+open OMA.S_mo_158262
+open Set MeasureTheory ProbabilityTheory TopologicalSpace
 
-namespace OMA.S_mo_158262
+namespace OMA.P_mo_158262
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G : Type*} [MetricSpace G] [SecondCountableTopology G]
+    [Group G] [IsTopologicalGroup G]
 
-private theorem shift_add (t u : ℝ) (ω : Path G) :
-    shift t (shift u ω) = shift (t + u) ω := by
+lemma sh_zero (w : Path G) : shift 0 w = w := by
   apply Subtype.ext
   ext s
-  change (ω.val ((s + t) + u) * (ω.val u)⁻¹) * (ω.val (t + u) * (ω.val u)⁻¹)⁻¹ =
-    ω.val (s + (t + u)) * (ω.val (t + u))⁻¹
-  rw [add_assoc]
+  change w.val (s + 0) * (w.val 0)⁻¹ = w.val s
+  simp [w.property]
+
+lemma sh_add (s t : ℝ) (w : Path G) : shift s (shift t w) = shift (s+t) w := by
+  apply Subtype.ext
+  ext a
+  change w.val (a+s+t) * (w.val t)⁻¹ * (w.val (s+t) * (w.val t)⁻¹)⁻¹ =
+    w.val (a+(s+t)) * (w.val (s+t))⁻¹
+  rw [add_assoc a s t, mul_inv_rev, inv_inv]
   group
 
-private theorem visits_shift (A : Set (Path G)) (u : ℝ) (hu : 0 ≤ u) :
-    shift u ⁻¹' visits A = visits A := by
-  ext ω
-  change (∀ n : ℕ, ∃ t : ℝ, (n : ℝ) ≤ t ∧ shift t (shift u ω) ∈ A) ↔
-    (∀ n : ℕ, ∃ t : ℝ, (n : ℝ) ≤ t ∧ shift t ω ∈ A)
-  constructor
-  · intro h n
-    obtain ⟨t, ht, hm⟩ := h n
-    exact ⟨t + u, by linarith, shift_add t u ω ▸ hm⟩
-  · intro h n
-    obtain ⟨m, hm⟩ := exists_nat_ge ((n : ℝ) + u)
-    obtain ⟨v, hv, hA⟩ := h m
-    refine ⟨v - u, by linarith, ?_⟩
-    rwa [shift_add, sub_add_cancel]
+lemma sh_inj (t : ℝ) : Function.Injective (shift t : Path G → Path G) := by
+  intro x y h
+  have := congrArg (shift (-t)) h
+  simpa only [sh_add, neg_add_cancel, sh_zero] using this
 
-omit [IsTopologicalGroup G] in
-private theorem eval_cont (s : ℝ) : Continuous (fun ω : Path G => ω.val s) :=
-  (continuous_eval_const s).comp continuous_subtype_val
+lemma sh_cont (t : ℝ) : Continuous (shift t : Path G → Path G) := by
+  apply Continuous.subtype_mk
+  apply ContinuousMap.continuous_of_continuous_uncurry
+  change Continuous (fun p : Path G × ℝ => p.1.val (p.2+t) * (p.1.val t)⁻¹)
+  fun_prop
 
-private theorem shift_eval_cont (s : ℝ) (ω : Path G) :
-    Continuous (fun t : ℝ => (shift t ω).val s) :=
-  (ω.val.continuous.comp (continuous_const.add continuous_id)).mul ω.val.continuous.inv
+lemma orbit_cont (w : Path G) : Continuous (fun t : ℝ => shift t w) := by
+  apply Continuous.subtype_mk
+  apply ContinuousMap.continuous_of_continuous_uncurry
+  change Continuous (fun p : ℝ × ℝ => w.val (p.2+p.1) * (w.val p.1)⁻¹)
+  fun_prop
 
-/-- Each open target with positive mass is visited arbitrarily late almost surely. -/
-private theorem visits_open_full {μ : Measure (Path G)} [IsProbabilityMeasure μ]
-    (he : ErgodicShifts μ) {f : Path G → ℝ} (hf : Continuous f)
-    (ht : ∀ ω, Continuous (fun t : ℝ => f (shift t ω))) {U : Set ℝ} (hU : IsOpen U)
-    (hpos : 0 < μ (f ⁻¹' U)) :
-    MeasurableSet (visits (f ⁻¹' U)) ∧ μ (visits (f ⁻¹' U))ᶜ = 0 := by
-  let E (n : ℕ) := ⋃ (q : ℚ) (_ : (n : ℝ) < (q : ℝ)), shift (q : ℝ) ⁻¹' (f ⁻¹' U)
-  have hEm (n : ℕ) : MeasurableSet (E n) := by
-    refine MeasurableSet.iUnion fun q => MeasurableSet.iUnion fun hq => ?_
-    have hq' : 0 ≤ (q : ℝ) := (Nat.cast_nonneg n).trans hq.le
-    exact (hf.measurable hU.measurableSet).preimage (he.preserving q hq').measurable
-  have hEanti : Antitone E := by
-    intro n m hnm x hx
-    simp only [E, mem_iUnion] at hx ⊢
-    obtain ⟨q, hmq, hqx⟩ := hx
-    exact ⟨q, lt_of_le_of_lt (by exact_mod_cast hnm) hmq, hqx⟩
-  have hE : visits (f ⁻¹' U) = ⋂ n, E n := by
-    ext ω
-    simp only [mem_iInter, E, mem_iUnion]
-    change (∀ n : ℕ, ∃ t : ℝ, (n : ℝ) ≤ t ∧ f (shift t ω) ∈ U) ↔ _
+lemma full_of_nondirac (μ : Measure (Path G)) [IsProbabilityMeasure μ]
+    (h : ErgodicShifts μ) (hn : ∀ w, μ {w} ≠ 1) : HasAll μ := by
+  classical
+  let F : Set (Path G) := {w | ∀ t : ℝ, 0 ≤ t → shift t w = w}
+  have hFclosed : IsClosed F := by
+    have he : F = ⋂ t ∈ Ici (0:ℝ), {w | shift t w = w} := by ext w; simp [F]
+    rw [he]
+    exact isClosed_biInter fun t _ => isClosed_eq (sh_cont t) continuous_id
+  have hinv (t : ℝ) (ht : 0 ≤ t) : shift t ⁻¹' F = F := by
+    ext w
+    change (∀ s : ℝ, 0 ≤ s → shift s (shift t w) = shift t w) ↔
+      (∀ s : ℝ, 0 ≤ s → shift s w = w)
     constructor
-    · intro h n
-      obtain ⟨t, hnt, hm⟩ := h (n + 1)
-      have hp : t ∈ Ioi (n : ℝ) ∩ (fun v : ℝ => f (shift v ω)) ⁻¹' U := by
-        refine ⟨?_, hm⟩
-        simp only [mem_Ioi]
-        push_cast at hnt
-        linarith
-      obtain ⟨q, hq⟩ :=
-        (Rat.denseRange_cast (𝕜 := ℝ)).exists_mem_open
-          (isOpen_Ioi.inter (hU.preimage (ht ω))) ⟨t, hp⟩
-      exact ⟨q, hq.1, hq.2⟩
-    · intro h n
-      obtain ⟨q, hq, hmem⟩ := h n
-      exact ⟨q, hq.le, hmem⟩
-  have hVm : MeasurableSet (visits (f ⁻¹' U)) := hE ▸ MeasurableSet.iInter hEm
-  refine ⟨hVm, (he.trivial _ hVm (visits_shift _)).resolve_left ?_⟩
-  have hbound (n : ℕ) : μ (f ⁻¹' U) ≤ μ (E n) := by
-    let q : ℚ := (n : ℚ) + 1
-    have hq : (n : ℝ) < (q : ℝ) := by simp [q]
-    have hp : μ (shift (q : ℝ) ⁻¹' (f ⁻¹' U)) = μ (f ⁻¹' U) :=
-      (he.preserving q ((Nat.cast_nonneg n).trans hq.le)).measure_preimage
-        (hf.measurable hU.measurableSet).nullMeasurableSet
-    rw [← hp]
-    apply measure_mono
-    intro ω hm
-    simp only [E, mem_iUnion]
-    exact ⟨q, hq, hm⟩
-  have hmeasure : μ (⋂ n, E n) = ⨅ n, μ (E n) := by
-    exact hEanti.measure_iInter (fun n => (hEm n).nullMeasurableSet) ⟨0, measure_ne_top μ _⟩
-  rw [hE, hmeasure]
-  exact ne_of_gt (hpos.trans_le (le_iInf hbound))
+    · intro hw s hs
+      apply sh_inj t
+      rw [sh_add, add_comm t s, ← sh_add]
+      exact hw s hs
+    · intro hw s hs
+      rw [hw t ht, hw s hs]
+  have hF : μ F = 0 := by
+    rcases h.trivial F hFclosed.measurableSet hinv with hz | hc
+    · exact hz
+    have hone (B : Set (Path G)) (hB : MeasurableSet B) : μ B = 0 ∨ μ Bᶜ = 0 := by
+      have hInv : ∀ t : ℝ, 0 ≤ t → shift t ⁻¹' (B ∩ F) = B ∩ F := by
+        intro t ht
+        rw [preimage_inter, hinv t ht]
+        ext w
+        constructor <;> intro hw
+        · exact ⟨by simpa only [mem_preimage, hw.2 t ht] using hw.1, hw.2⟩
+        · exact ⟨by simpa only [mem_preimage, hw.2 t ht] using hw.1, hw.2⟩
+      rcases h.trivial (B ∩ F) (hB.inter hFclosed.measurableSet) hInv with hb | hb
+      · left
+        rw [← measure_eq_measure_of_null_sdiff (μ := μ) (s := B ∩ F) (t := B)
+          inter_subset_left (measure_mono_null (by intro w hw; exact fun hf => hw.2 ⟨hw.1,hf⟩) hc)]
+        exact hb
+      · exact Or.inr (measure_mono_null (compl_subset_compl.mpr inter_subset_left) hb)
+    obtain ⟨x, hx⟩ := μ.nonempty_inter_support_of_pos (s := univ) (by simp)
+    have hx' : x ∈ μ.support := hx.2
+    have he : μ.support = {x} := by
+      apply eq_singleton_iff_unique_mem.mpr
+      refine ⟨hx', ?_⟩
+      intro y hy
+      by_contra hne
+      obtain ⟨U, V, hU, hV, hxU, hyV, hd⟩ := t2_separation (Ne.symm hne)
+      have hpU := (μ.mem_support_iff_forall x).mp hx' U (hU.mem_nhds hxU)
+      have hpV := (μ.mem_support_iff_forall y).mp hy V (hV.mem_nhds hyV)
+      rcases hone U hU.measurableSet with hu | hu
+      · exact (ne_of_gt hpU) hu
+      · exact (ne_of_gt hpV) (measure_mono_null (fun v hv hu' => disjoint_left.mp hd hu' hv) hu)
+    exfalso
+    apply hn x
+    apply (prob_compl_eq_zero_iff (measurableSet_singleton x)).mp
+    rw [← he]
+    exact μ.measure_compl_support
+  obtain ⟨d, hd⟩ := exists_dense_seq G
+  let f (j : ℕ × ℚ) (w : Path G) := dist (w.val (j.2 : ℝ)) (d j.1)
+  have hf (j : ℕ × ℚ) : Continuous (f j) :=
+    ((continuous_eval_const (j.2 : ℝ)).comp continuous_subtype_val).dist continuous_const
+  have hsep : ∀ x y : Path G, x ≠ y → ∃ j, f j x < f j y := by
+    intro x y hxy
+    have hdiff : ∃ q : ℚ, x.val (q : ℝ) ≠ y.val (q : ℝ) := by
+      by_contra! he
+      apply hxy
+      apply Subtype.ext
+      ext t
+      exact Rat.denseRange_cast.induction_on t
+        (isClosed_eq x.val.continuous y.val.continuous) he
+    obtain ⟨q, hq⟩ := hdiff
+    have hp : 0 < dist (x.val (q:ℝ)) (y.val (q:ℝ)) := dist_pos.mpr hq
+    obtain ⟨j, hj⟩ := hd.exists_dist_lt (x.val (q:ℝ))
+      (show 0 < dist (x.val (q:ℝ)) (y.val (q:ℝ)) / 2 by positivity)
+    refine ⟨(j,q), ?_⟩
+    have ht := dist_triangle (x.val (q:ℝ)) (d j) (y.val (q:ℝ))
+    rw [dist_comm (d j) (y.val (q:ℝ))] at ht
+    change dist (x.val (q:ℝ)) (d j) < dist (y.val (q:ℝ)) (d j)
+    linarith
+  have hlevels (j : ℕ × ℚ) : ∃ C : Set ℝ, C.Countable ∧ Dense C ∧
+      ∀ r ∈ C, μ {w | f j w = r} = 0 := by
+    have hc := Measure.countable_meas_level_set_pos (μ := μ) (hf j).measurable
+    obtain ⟨C, hsub, hC, hD⟩ := (hc.dense_compl ℝ).exists_countable_dense_subset
+    exact ⟨C, hC, hD, fun r hr => le_antisymm (not_lt.mp (hsub hr)) bot_le⟩
+  choose C hC hD hnull using hlevels
+  let A := F ∪ ⋃ j, ⋃ r ∈ C j, {w | f j w = r}
+  refine ⟨A, hFclosed.measurableSet.union (MeasurableSet.iUnion fun j =>
+    MeasurableSet.biUnion (hC j) fun r _ => (isClosed_eq (hf j) continuous_const).measurableSet),
+    measure_union_null hF ((measure_iUnion_null_iff).2 fun j =>
+      (measure_biUnion_null_iff (hC j)).2 (hnull j)), ?_⟩
+  apply eq_univ_of_forall
+  intro w n
+  by_cases hw : shift (n:ℝ) w ∈ F
+  · exact ⟨n, le_rfl, Or.inl hw⟩
+  · change ¬ (∀ t : ℝ, 0 ≤ t → shift t (shift (n:ℝ) w) = shift (n:ℝ) w) at hw
+    push_neg at hw
+    obtain ⟨u, hu, hne⟩ := hw
+    obtain ⟨j, hj⟩ := hsep _ _ (Ne.symm hne)
+    obtain ⟨r, hrI, hrC⟩ := (hD j).inter_open_nonempty _ isOpen_Ioo
+      (nonempty_Ioo.mpr hj)
+    have hcont : Continuous (fun t : ℝ => f j (shift t w)) := (hf j).comp (orbit_cont w)
+    have hru : r ∈ Icc (f j (shift (n:ℝ) w)) (f j (shift ((n:ℝ)+u) w)) := by
+      rw [add_comm (n:ℝ) u, ← sh_add]
+      exact ⟨hrI.1.le, hrI.2.le⟩
+    obtain ⟨t, ht, he⟩ := intermediate_value_Icc (show (n:ℝ) ≤ (n:ℝ)+u by linarith)
+      hcont.continuousOn hru
+    refine ⟨t, ht.1, Or.inr ?_⟩
+    exact mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨r, mem_iUnion.mpr ⟨hrC, he⟩⟩⟩
 
-private theorem whole_space_recurrence {μ : Measure (Path G)} [IsProbabilityMeasure μ]
-    (he : ErgodicShifts μ) {f : Path G → ℝ} (hf : Continuous f)
-    (ht : ∀ ω, Continuous (fun t : ℝ => f (shift t ω))) {a : ℝ}
-    (hlo : 0 < μ (f ⁻¹' Iio a)) (hhi : 0 < μ (f ⁻¹' Ioi a)) (hzero : μ (f ⁻¹' {a}) = 0) :
-    HasAll μ := by
-  let L := visits (f ⁻¹' Iio a)
-  let H := visits (f ⁻¹' Ioi a)
-  obtain ⟨hLm, hLn⟩ := visits_open_full he hf ht isOpen_Iio hlo
-  obtain ⟨hHm, hHn⟩ := visits_open_full he hf ht isOpen_Ioi hhi
-  let A := (f ⁻¹' {a}) ∪ (L ∩ H)ᶜ
-  have hn : μ (L ∩ H)ᶜ = 0 := by
-    rw [compl_inter]
-    exact measure_union_null hLn hHn
-  refine ⟨A, (hf.measurable (measurableSet_singleton a)).union (hLm.inter hHm).compl,
-    measure_union_null hzero hn, eq_univ_iff_forall.mpr ?_⟩
-  intro ω n
-  by_cases hgood : ω ∈ L ∩ H
-  · obtain ⟨s, hns, hs⟩ := hgood.1 n
-    obtain ⟨m, hsm⟩ := exists_nat_ge s
-    obtain ⟨t, hmt, ht'⟩ := hgood.2 m
-    have hst : s ≤ t := hsm.trans hmt
-    have ha : a ∈ Icc (f (shift s ω)) (f (shift t ω)) :=
-      ⟨le_of_lt hs, le_of_lt ht'⟩
-    obtain ⟨v, hv, hv'⟩ := intermediate_value_Icc hst (ht ω).continuousOn ha
-    exact ⟨v, hns.trans hv.1, Or.inl (mem_singleton_iff.mpr hv')⟩
-  · refine ⟨n, le_rfl, Or.inr ?_⟩
-    intro hshift
-    apply hgood
-    have hn' : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
-    have hl : ω ∈ shift (n : ℝ) ⁻¹' visits (f ⁻¹' Iio a) := hshift.1
-    have hh : ω ∈ shift (n : ℝ) ⁻¹' visits (f ⁻¹' Ioi a) := hshift.2
-    rw [visits_shift _ _ hn'] at hl hh
-    exact ⟨hl, hh⟩
-
-private theorem mass_one_of_compl_null {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} [IsProbabilityMeasure μ] {B : Set X}
-    (hB : MeasurableSet B) (h0 : μ Bᶜ = 0) : μ B = 1 := by
-  simpa [h0] using (measure_add_measure_compl (μ := μ) hB)
-
-/-- A non-Dirac law has two support paths distinguished by one time evaluation. -/
-private theorem recurrence_of_non_dirac {G : Type*} [MetricSpace G] [SecondCountableTopology G]
-    [Group G] [IsTopologicalGroup G] {μ : Measure (Path G)} [IsProbabilityMeasure μ]
-    (he : ErgodicShifts μ) (hμ : ∀ ω, μ {ω} ≠ 1) : HasAll μ := by
-  have hs0 : μ μ.supportᶜ = 0 := Measure.measure_compl_support
-  have hsup : μ.support.Nonempty := by
+lemma positive_nondirac (μ : Measure (Path G)) [IsProbabilityMeasure μ]
+    (h : ErgodicShifts μ) : HasPositive μ → ∀ w, μ {w} ≠ 1 := by
+  rintro ⟨A, hA, hz, hp⟩ w hw
+  have hc := (prob_compl_eq_zero_iff (measurableSet_singleton w)).mpr hw
+  have hfix (t : ℝ) (ht : 0 ≤ t) : shift t w = w := by
     by_contra hn
-    simp [Set.not_nonempty_iff_eq_empty.mp hn] at hs0
-  obtain ⟨x, hx⟩ := hsup
-  have hex : ∃ y ∈ μ.support, y ≠ x := by
-    by_contra! hh
-    have hsub : ({x}ᶜ : Set (Path G)) ⊆ μ.supportᶜ := by
-      intro y hy hys
-      exact hy (mem_singleton_iff.mpr (hh y hys))
-    exact hμ x (mass_one_of_compl_null (measurableSet_singleton x) (measure_mono_null hsub hs0))
-  obtain ⟨y, hy, hyx⟩ := hex
-  have hdiff : ∃ s : ℝ, y.val s ≠ x.val s := by
-    by_contra! hsame
-    exact hyx (Subtype.ext (ContinuousMap.ext hsame))
-  obtain ⟨s, hs⟩ := hdiff
-  let f (ω : Path G) := dist (ω.val s) (x.val s)
-  have hf : Continuous f := (eval_cont s).dist continuous_const
-  have hft (ω : Path G) : Continuous (fun t : ℝ => f (shift t ω)) :=
-    (shift_eval_cont s ω).dist continuous_const
-  have hfx : f x = 0 := dist_self _
-  have hfy : 0 < f y := dist_pos.mpr hs
-  let bad : Set ℝ := {a | 0 < μ (f ⁻¹' {a})}
-  have hbad : bad.Countable := Measure.countable_meas_level_set_pos (μ := μ) hf.measurable
-  have hI : ¬ (Ioo 0 (f y)).Countable := by
-    intro h
-    have hv : volume (Ioo 0 (f y)) = 0 := h.measure_zero _
-    rw [Real.volume_Ioo, sub_zero, ENNReal.ofReal_eq_zero] at hv
-    exact (not_le_of_gt hfy) hv
-  obtain ⟨a, ha, ha0⟩ := not_subset.mp (fun hsub => hI (hbad.mono hsub))
-  have ha0' : μ (f ⁻¹' {a}) = 0 := le_antisymm (not_lt.mp ha0) bot_le
-  have hxU : x ∈ f ⁻¹' Iio a := by
-    change f x < a
-    simpa [hfx] using ha.1
-  have hyU : y ∈ f ⁻¹' Ioi a := ha.2
-  have hlo := (μ.mem_support_iff_forall x).mp hx _ ((isOpen_Iio.preimage hf).mem_nhds hxU)
-  have hhi := (μ.mem_support_iff_forall y).mp hy _ ((isOpen_Ioi.preimage hf).mem_nhds hyU)
-  exact whole_space_recurrence he hf hft hlo hhi ha0'
+    have he : μ (shift t ⁻¹' {w}) = 1 :=
+      ((h.preserving t ht).measure_preimage (measurableSet_singleton w).nullMeasurableSet).trans hw
+    have hz' := measure_mono_null (μ := μ) (s := shift t ⁻¹' {w}) (t := {w}ᶜ)
+      (by intro z hz; simp only [mem_compl_iff, mem_singleton_iff]; rintro rfl; exact hn hz) hc
+    simp_all
+  have hnot : w ∉ A := by
+    intro ha
+    have := measure_mono (μ := μ) (singleton_subset_iff.mpr ha)
+    simp_all
+  apply hp
+  apply measure_mono_null _ hc
+  intro z hz'
+  simp only [mem_compl_iff, mem_singleton_iff]
+  rintro rfl
+  obtain ⟨t, ht, hmem⟩ := hz' 0
+  exact hnot (hfix t (by simpa using ht) ▸ hmem)
 
-private theorem no_positive_of_mass_one [T1Space G] {μ : Measure (Path G)} [IsProbabilityMeasure μ]
-    (he : ErgodicShifts μ) {x : Path G} (hx : μ {x} = 1) : ¬ HasPositive μ := by
-  have hxc : μ ({x}ᶜ) = 0 := by
-    rw [measure_compl (measurableSet_singleton x) (measure_ne_top μ _), measure_univ, hx, tsub_self]
-  have hfix (t : ℝ) (ht : 0 ≤ t) : shift t x = x := by
-    by_contra hne
-    have hin : shift t ⁻¹' {x} ⊆ {x}ᶜ := by
-      intro y hy hyx
-      have h : y = x := mem_singleton_iff.mp hyx
-      subst y
-      exact hne (mem_singleton_iff.mp hy)
-    have hz := measure_mono_null hin hxc
-    rw [(he.preserving t ht).measure_preimage (measurableSet_singleton x).nullMeasurableSet, hx] at hz
-    exact one_ne_zero hz
-  rintro ⟨A, -, hA, hpos⟩
-  apply hpos
-  apply measure_mono_null _ hxc
-  intro y hy hyx
-  have h : y = x := mem_singleton_iff.mp hyx
-  subst y
-  obtain ⟨t, ht, htA⟩ := hy 0
-  have hxA : x ∈ A := by rwa [hfix t (by simpa using ht)] at htA
-  have hle : μ {x} ≤ μ A := measure_mono (singleton_subset_iff.mpr hxA)
-  simp [hx, hA] at hle
+lemma all_full (μ : Measure (Path G)) : HasAll μ → HasFull μ := by
+  rintro ⟨A, hA, hz, he⟩
+  exact ⟨A, hA, hz, by simp [he]⟩
 
-private theorem all_to_full {μ : Measure (Path G)} (h : HasAll μ) : HasFull μ := by
-  obtain ⟨A, hm, hz, hA⟩ := h
-  exact ⟨A, hm, hz, by simp [hA]⟩
+lemma full_positive (μ : Measure (Path G)) [IsProbabilityMeasure μ] :
+    HasFull μ → HasPositive μ := by
+  rintro ⟨A, hA, hz, hc⟩
+  refine ⟨A, hA, hz, fun hh => ?_⟩
+  have := measure_union_null hh hc
+  simp at this
 
-private theorem full_to_positive {μ : Measure (Path G)} [IsProbabilityMeasure μ]
-    (h : HasFull μ) : HasPositive μ := by
-  obtain ⟨A, hm, hz, hA⟩ := h
-  refine ⟨A, hm, hz, fun h0 => ?_⟩
-  have hall := measure_union_null h0 hA
-  simp at hall
+end OMA.P_mo_158262
 
-end OMA.S_mo_158262
+open OMA.P_mo_158262
 
-open OMA.S_mo_158262 in
 theorem OMA.solution : type_of% @OMA.S_mo_158262.main := by
-  refine ⟨?_, ?_⟩
-  · intro G _ _ _ _ _ μ _ he
-    have hnecess : HasPositive μ → ∀ ω, μ {ω} ≠ 1 :=
-      fun h ω hω => no_positive_of_mass_one he hω h
-    have hsuff : (∀ ω, μ {ω} ≠ 1) → HasAll μ := recurrence_of_non_dirac he
-    exact ⟨⟨hnecess, fun h => full_to_positive (all_to_full (hsuff h))⟩,
-      ⟨fun h => hnecess (full_to_positive h), fun h => all_to_full (hsuff h)⟩,
-      ⟨fun h => hnecess (full_to_positive (all_to_full h)), hsuff⟩⟩
-  · intro μ _ he hB
-    apply recurrence_of_non_dirac he
-    intro ω hω
-    let f (η : Path (Multiplicative ℝ)) : ℝ := Multiplicative.toAdd (η.val 1)
-    have hlaw : Measure.map f μ = gaussianReal 0 1 := by
-      simpa [f] using (hB.hasLaw_eval 1).map_eq
-    have hf' : Continuous f := eval_cont (G := Multiplicative ℝ) 1
-    have hf : Measurable f := hf'.measurable
-    have hzero : μ (f ⁻¹' {f ω}) = 0 := by
-      have : NullSingletonClass (gaussianReal 0 1) :=
-        nullSingletonClass_gaussianReal one_ne_zero
-      rw [← Measure.map_apply hf (measurableSet_singleton (f ω)), hlaw, measure_singleton]
-    have hle : μ {ω} ≤ μ (f ⁻¹' {f ω}) := measure_mono (singleton_subset_iff.mpr rfl)
-    simp [hω, hzero] at hle
+  constructor
+  · intro G _ _ _ _ _ μ _ h
+    have ha := full_of_nondirac μ h
+    have hp := positive_nondirac μ h
+    have hf := all_full μ
+    have hfp := full_positive μ
+    exact ⟨⟨hp, hfp ∘ hf ∘ ha⟩, ⟨hp ∘ hfp, hf ∘ ha⟩, ⟨hp ∘ hfp ∘ hf, ha⟩⟩
+  · intro μ _ h hb
+    apply full_of_nondirac μ h
+    intro w hw
+    letI := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+    have he := (hb.hasLaw_eval 1).measure_eq (p := fun x => x = Multiplicative.toAdd (w.val 1))
+      (measurableSet_singleton _)
+    have hzero : μ {z : Path (Multiplicative ℝ) | Multiplicative.toAdd (z.val 1) =
+      Multiplicative.toAdd (w.val 1)} = 0 := he.trans (measure_singleton _)
+    have hsub : {w} ⊆ {z : Path (Multiplicative ℝ) | Multiplicative.toAdd (z.val 1) =
+        Multiplicative.toAdd (w.val 1)} := by
+      intro z hz
+      rw [mem_singleton_iff.mp hz]
+      rfl
+    exact (ne_of_gt (show (0:ENNReal) < 1 by simp)) (hw.symm.trans (measure_mono_null hsub hzero))

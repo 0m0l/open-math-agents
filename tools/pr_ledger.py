@@ -123,6 +123,15 @@ invalidate, or an acknowledged put on an unmoved store with nothing dirty; no ch
 older seed readable. (P2) The sweep page slot is claimed on the database's clock only (PAGE_SQL); 'reseed-failed' is
 paid only by an acknowledged seed (reseed_owed); an answer's contract is checked before its epoch; a 409 after a
 mid-run restore is a failed publication (invalidated at once).
+r18f (Codex + Neon, r18d/r18e review, two read-safety P1s; fail safe by removing special cases): (P1) no vouching: any
+publication that was not acknowledged (a probe or chunk busy, backed off, 404, 409, partial, 5xx, a timeout) owes
+'publish-failed' and invalidates at once (Sender.vouches and its state are gone: another sender's seed since an
+acknowledged invalidate stayed readable on a moved store, exit 0). (P1) no quiet deadline: every Deadline stop
+invalidates as in r18b (r18c's item (a), with Sender.writes / begin_cycle / quiet_deadline, is gone: a store turned
+unpublishable, or a startup ancestry read, hit the deadline and exited 0 with an old seed readable). The run's first
+cycle always runs (its gate first), even when the startup reads used up the time, so no run exits 0 before the
+bootstrap / rewind gate decided. Availability cost: a busy site or a deadline means an invalidate and UNKNOWN until
+the next acknowledged seed.
 
 Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
 the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
@@ -398,10 +407,8 @@ class SiteOff(SiteBusy):
 
 class Deadline(ingest.Throttled):
     """r18 (review P2): the run's deadline has passed: no new GitHub request starts (Spacing). run_cycles stops the
-    listing; the exit code is not throttled's. r18c (site owner's r18b review, P2, availability): the doubt
-    ('deadline') invalidates only when this cycle already posted a site write (a chunk or an invalidate: Sender.writes)
-    or an invalidate is owed; a deadline before any site write ends the run as its time limit does: no invalidate,
-    nothing owed, the last acknowledged site state stays (the site's 60 min freshness ages it out)."""
+    listing; the exit code is not throttled's. The doubt ('deadline') invalidates, always (r18f: r18c's quiet deadline,
+    no invalidate before any site write this cycle, is gone): owed (exit 7) unless acknowledged."""
 
 
 class SiteConflict(Exception):
@@ -1492,10 +1499,6 @@ class Sender:
                 raise SiteBackoff(f'the site was busy: no {"invalidate" if urgent else "put"} for {wait:.0f} s')
             if self.reserve is not None:
                 self.reserve(urgent=urgent)
-            if 'probe' not in body:   # r18c: a site write (a chunk or an invalidate) is about to go out
-                self.writes += 1
-            if 'gen' in body:   # r18d: a chunk: until its generation is acknowledged, nothing is vouched for
-                self.vouched = None
             try:
                 got = post(body)
                 self.check_epoch(got)   # r18b: an epoch below one already seen (a restored site) is no answer
@@ -1533,37 +1536,8 @@ class Sender:
                                    # could have been seeded since (run_cycles pauses 15-30 s between such cycles);
                                    # r16: and store_gen / phase, the store it was posted for (read before posting)
         self.conflict = None       # r16: the last 409's error code (guard)
-        self.writes = 0            # r18c: site writes attempted (chunks, invalidates: every post but a probe)
-        self.vouched = None        # r18d: what the site's current state is, as far as this sender can vouch for it:
-                                   # 'put' (its last exchange: an acknowledged put, no chunk since), 'invalidated'
-                                   # (an acknowledged invalidate, no chunk since), None (a chunk not acknowledged,
-                                   # or nothing yet this run: an earlier run's seed is not vouched for)
         self.reseed_owed = False   # r18d (r18c review P2): a 409 seed_required whose immediate reseed failed: owed
                                    # (exit 7) until a SEED is acknowledged (an acknowledged invalidate does not pay it)
-        self.sent_view = None      # r18d: the store view send() read before its probe (the fence's store check)
-        self.cycle_from = 0        # r18c: self.writes when the current cycle began (begin_cycle)
-
-    def begin_cycle(self):
-        """r18c: a new cycle (run_cycles) or the run's start (run): the site writes counted from here on are this
-        cycle's (wrote_this_cycle)."""
-        self.cycle_from = self.writes
-
-    def wrote_this_cycle(self):
-        """r18c: True when a site write (a chunk, an invalidate; answered or not) was attempted since begin_cycle."""
-        return self.writes != self.cycle_from
-
-    def quiet_deadline(self):
-        """r18c (site owner's r18b review, P2, availability): a Deadline stop needs no invalidate when nothing was
-        written to the site in this cycle and nothing is owed: the site then holds exactly what it held at the last
-        acknowledged exchange, as when a run ends at its time limit, and freshness (60 min) ages it out. A seed is
-        never left half readable: its chunks are site posts with no GitHub request between them (no Deadline inside
-        one), and a generation in flight (gen != done_gen, an abandoned seed included) reads UNKNOWN on the site
-        until a later seed completes (docs section 6). Any write this cycle (or a debt) keeps r18's doubt."""
-        if self.owed or self.wrote_this_cycle():
-            return False
-        print('PR ledger: the run\'s deadline came before any site write this cycle: no invalidate (the last '
-              'acknowledged site state stays; freshness ages it out)', flush=True)
-        return True
 
     @property
     def site_main(self):
@@ -1723,7 +1697,7 @@ class Sender:
             self.owed = why
             print(f'ALERT PR ledger: {why}: the invalidate was not acknowledged ({failed})', flush=True)
             return failed
-        self.full_sent, self.owed, self.vouched = False, None, 'invalidated'
+        self.full_sent, self.owed = False, None
         if why in QUIET:   # r15 (P2): the pause before the same doubt posts again (r18: QUIET only)
             self.quiet = dict(why=why, epoch=self.site['epoch'], gen=self.site['gen'], done_gen=self.site['done_gen'],
                               store_gen=(view or {}).get('store_gen'), phase=(view or {}).get('phase'))
@@ -1806,19 +1780,6 @@ class Sender:
         self.dirty.update(retired)
         return None
 
-    def vouches(self, view):
-        """r18d (r18c review P1): True when this sender can vouch that the site's current state is still right
-        without a new publication: its last site exchange was an acknowledged invalidate (the site reads unknown) and
-        no chunk went out since, or an acknowledged put with no chunk since, nothing dirty and the store (view, read
-        this send before its probe) at the generation that put (and this sender's own writes since) left. Anything
-        else (a chunk unacknowledged, a store moved by anyone, an earlier run's seed, no view): False."""
-        if self.owed or self.vouched is None:
-            return False
-        if self.vouched == 'invalidated':
-            return True
-        return (not self.dirty and isinstance(view, dict) and view.get('store_gen') is not None
-                and self.own is not None and view['store_gen'] == self.own)
-
     def send(self, db, full=False, doubt=None):
         """One put (one generation, possibly chunked), or an invalidate when the store cannot be published or a step of
         this cycle failed (doubt). Returns what happened, for the log and the tests. r16 (r15 review P2): a 409
@@ -1828,13 +1789,14 @@ class Sender:
         r18d (r18c review P1, Codex): the publish-failed fence. A publication that was not acknowledged (its probe or
         a chunk busy, a 404, a 409, a partial answer, the cap) left the site as it was: an older seed of this or an
         earlier run, still readable known/free, while the store has moved on (r18c: owed nothing, exit 0, the old
-        seed readable; only the shutdown made a debt). Unless the sender can vouch for the site's current state
-        (vouches(): no chunk since an acknowledged put on an unmoved store, or since an acknowledged invalidate), the
-        doubt 'publish-failed' is owed and its invalidate is posted at once (urgent: its own back-off and cap, as every
-        invalidate); not acknowledged by the run's end: exit 7. A pure back-off of a cycle with nothing new since the
-        last acknowledgement stays quiet. A failed immediate reseed is 'reseed-failed' (owed the same way) and, on top,
-        reseed_owed: exit 7 until a seed is acknowledged."""
-        self.sent_view = None
+        seed readable; only the shutdown made a debt): the doubt 'publish-failed' is owed and its invalidate is posted
+        at once (urgent: its own back-off and cap, as every invalidate); not acknowledged by the run's end: exit 7.
+        r18f (r18d/r18e review P1): ALWAYS, a back-off (SiteBackoff) included: r18d let a sender that "vouched" for the
+        site (its last exchange an acknowledged invalidate or put) stay quiet, but another sender may have seeded
+        since, on a store that has moved on again (its old seed readable, exit 0). No vouching: a busy site costs an
+        invalidate and UNKNOWN until the next acknowledged seed. (A debt already owed for another reason stays owed
+        as it is: exit 7, and the next cycle's gate invalidates first.) A failed immediate reseed is 'reseed-failed'
+        (owed the same way) and, on top, reseed_owed: exit 7 until a seed is acknowledged."""
         got = self.send_once(db, full, doubt)
         why = 'publish-failed'
         if got == 'conflict' and self.conflict == 'seed_required' and not self.stopped:
@@ -1848,7 +1810,7 @@ class Sender:
                 self.reseed_owed, why = True, 'reseed-failed'
                 self.owed = self.owed or why
                 print(f'ALERT PR ledger: the seed the site asked for did not go through ({got}): owed', flush=True)
-        if got in PUBLISH_FAILED and (self.owed == why or not self.owed and not self.vouches(self.sent_view)):
+        if got in PUBLISH_FAILED and (self.owed == why or not self.owed):   # r18f: no vouching, every time
             self.owed = self.owed or why
             print(f'ALERT PR ledger: a publication was not acknowledged ({got}) and the site may still read an older '
                   f'seed: {why} is owed, invalidating now', flush=True)
@@ -1869,7 +1831,7 @@ class Sender:
             # no catch-up after it: nothing is bound or retired before the bootstrap catch-up, bind_main) needs no
             # probe: it posts its own invalidate (r14: every doubt does; invalidate() probes only when this sender has
             # seen no epoch yet), owed (exit 7) when not acknowledged
-            first = self.sent_view = store_view(db)
+            first = store_view(db)
             early = unpublishable(first)
             if early in BOOTSTRAP:
                 return self.invalidate(early, view=first)
@@ -1883,8 +1845,6 @@ class Sender:
                     self.owed = self.owed or early         # ('hidden') owes its invalidate when the probe fails
                 return failed
             why = self.bind_main(db, self.site['main'])
-            if why == 'deadline' and self.quiet_deadline():   # r18c: nothing written to the site this cycle
-                return why
             if why:
                 # r18 (review P1-2): a site main doubt is not caused by the store: an unmoved store_gen says nothing
                 # of it (r16/r17 kept it quiet on the PRE-probe view: another sender's delayed seed then landed). It
@@ -1981,7 +1941,6 @@ class Sender:
         if state['result'] != 'put':
             return state['result']
         self.full_sent, self.owed, self.mine, self.own, self.quiet = True, None, state['mine'], store_gen, None
-        self.vouched = 'put'
         if state['seed'] and self.reseed_owed:   # r18d: only an acknowledged seed pays a failed reseed
             self.reseed_owed = False
             print('PR ledger: the seed the site asked for is acknowledged: the reseed debt is paid', flush=True)
@@ -2042,43 +2001,43 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
         pace = Pace(db, budget)
         if hasattr(budget, 'pace'):
             budget.pace = pace
-        if sender:
-            sender.reserve = pace.site
-            # r15: the main-tip descent fence (fail closed): this run's main must descend from the last one a run
-            # verified (pr_ingest_ledger.main_tip), else main was rewound (docs section 8): invalidate, exit 6
-            # r18c: a main behind (or off) the tip is checked against GitHub's live main first (a re-run's stale
-            # GITHUB_SHA); the run then goes on from the live main (its anchor too)
-            followed = []
-            sender.begin_cycle()
-            try:
-                why = main_tip(db, main, sender.contains, live=lambda: live_main(read, repo, root, budget),
-                               follow=followed.append)
-            except Deadline:   # r18c: before any site write: the run ends, nothing invalidated (quiet_deadline)
-                why = 'deadline'
-            except ingest.Throttled:
-                why = 'throttled'
-            except ingest.OverBudget:
-                why = 'budget'
-            except READ_ERRORS as error:
-                print(f'PR ledger: main tip not verified ({type(error).__name__})', flush=True)
-                why = 'main-unverified'
-            if followed:
-                if sender.anchor == main:
-                    sender.anchor = followed[-1]
-                main = followed[-1]
-            if why == 'deadline' and sender.quiet_deadline():
-                return answers + ['deadline'] + unacked(sender)
-            if why:
-                if why == 'main-rewound':
-                    print(f'ALERT PR ledger: this run\'s main {main} does not descend from the last main tip a run '
-                          'verified (rewound?): the ledger stops until the incident procedure (docs section 8)',
-                          flush=True)
-                if why == 'rewind-hold':
-                    print('ALERT PR ledger: a rewind of main is not resolved (pr_ingest_ledger.rewind_hold): nothing '
-                          'runs until the rewind\'s holds are imported (docs section 8, step 3)', flush=True)
-                answers.append(sender.send(db, doubt=why))
-                return answers + [{'main-unverified': 'read-errors'}.get(why, why)] + unacked(sender)
+        # r18f: the startup fence (main tip) is inside the abort path too: an unexpected error there invalidates
+        # (run-aborted) instead of leaving through main() (exit 1) with the site as it was
         try:
+            if sender:
+                sender.reserve = pace.site
+                # r15: the main-tip descent fence (fail closed): this run's main must descend from the last one a run
+                # verified (pr_ingest_ledger.main_tip), else main was rewound (docs section 8): invalidate, exit 6
+                # r18c: a main behind (or off) the tip is checked against GitHub's live main first (a re-run's stale
+                # GITHUB_SHA); the run then goes on from the live main (its anchor too)
+                followed = []
+                try:
+                    why = main_tip(db, main, sender.contains, live=lambda: live_main(read, repo, root, budget),
+                                   follow=followed.append)
+                except Deadline:   # r18f: a doubt like any other (invalidated; owed, exit 7, unless acknowledged)
+                    why = 'deadline'
+                except ingest.Throttled:
+                    why = 'throttled'
+                except ingest.OverBudget:
+                    why = 'budget'
+                except READ_ERRORS as error:
+                    print(f'PR ledger: main tip not verified ({type(error).__name__})', flush=True)
+                    why = 'main-unverified'
+                if followed:
+                    if sender.anchor == main:
+                        sender.anchor = followed[-1]
+                    main = followed[-1]
+                if why:
+                    if why == 'main-rewound':
+                        print(f'ALERT PR ledger: this run\'s main {main} does not descend from the last main tip a '
+                              'run verified (rewound?): the ledger stops until the incident procedure (docs section 8)',
+                              flush=True)
+                    if why == 'rewind-hold':
+                        print('ALERT PR ledger: a rewind of main is not resolved (pr_ingest_ledger.rewind_hold): '
+                              'nothing runs until the rewind\'s holds are imported (docs section 8, step 3)',
+                              flush=True)
+                    answers.append(sender.send(db, doubt=why))
+                    return answers + [{'main-unverified': 'read-errors'}.get(why, why)] + unacked(sender)
             return run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budget, pager, light,
                               answers, end) + unacked(sender)
         except BaseException:   # r10 (P1-2): an error, a signal (SIGTERM is SystemExit): unknown, then out
@@ -2258,12 +2217,11 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
         return why, 'held'
 
     next_catch, next_page, failures, listing = 0.0, 0.0, 0, True
-    try:
-        while monotonic() < end:
+    first = True   # r18f: the first cycle always runs (its gate first): no run ends before the gate decided, even when
+    try:           # the startup reads used up the time (its GitHub reads then raise Deadline: invalidate)
+        while first or monotonic() < end:
+            first = False
             full, doubt, wait, held, gated, changed, stepped = False, None, False, False, None, False, False
-            quiet_end = False   # r18c: a deadline before any site write this cycle: the run ends, no invalidate
-            if sender:
-                sender.begin_cycle()
             # one psql session a cycle (writer_admission.persistent, for the default store): a cycle made ~5 psql
             # connections (TLS and authentication each); the session is closed before any wait (paused_sleep) and
             # not reused after SESSION_IDLE unused
@@ -2344,13 +2302,9 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                     except Deadline as error:   # r18 (review P2): no GitHub request past the deadline
                         print(f'PR ledger: listing stops ({error})', flush=True)
                         answers.append('deadline')
-                        listing = False
-                        # r18c (site owner's r18b review, P2): the doubt only when this cycle wrote to the site (or
-                        # owes an invalidate); otherwise the run ends as at its time limit (Sender.quiet_deadline)
-                        if sender and sender.quiet_deadline():
-                            quiet_end = True
-                        else:
-                            doubt = 'deadline'
+                        # r18f: every deadline stop invalidates (r18b; r18c's quiet deadline is gone: a store that
+                        # turned unpublishable while the site still read an old seed stayed readable, exit 0)
+                        listing, doubt = False, 'deadline'
                     except ingest.Throttled:
                         print('PR ledger: stopped (rate limited, refused or paused)', flush=True)
                         answers.append('throttled')
@@ -2367,7 +2321,7 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                 # r9 (P1-4): a failed step, or a store that cannot be published, invalidates the site's copy. A
                 # cycle whose gate() just posted the invalidate (acknowledged or not) and changed nothing the store
                 # can publish (no complete sweep, no catch-up proven, no failed step) sends nothing more
-                if sender and not quiet_end and (doubt or not (held or gated and not changed)):
+                if sender and (doubt or not (held or gated and not changed)):
                     answers.append(sender.send(db, full, doubt))
                     if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
                         break   # r11 (P2): GitHub limited the main binding: stop; r15: a rewound site main stops the

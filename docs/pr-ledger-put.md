@@ -1,4 +1,4 @@
-# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r18d)
+# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r18f)
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
@@ -111,6 +111,31 @@ as above, and the run exits 7 until a seed is acknowledged; an acknowledged inva
 unseeded) does not pay it. An answer's **contract is checked before its epoch** (an answer off contract 12 is a
 refusal whatever its epoch; r18b/r18c read its epoch first and called a contract-11 answer `epoch-rewound`). The sweep
 page slot is claimed on **the database's clock** only (section 9).
+
+The sender side of r18f (no change on the wire; Codex + Neon, the r18d/r18e review: two read-safety P1s, both from a
+"quiet" special case of r18c/r18d; fixed by removing the special cases, not by patching them):
+- **no vouching.** r18d let a sender skip the `publish-failed` invalidate when it "vouched" for the site (its last
+  exchange an acknowledged invalidate, or an acknowledged put on an unmoved store). Repro: A's invalidate is
+  acknowledged; sender B seeds, path x known/free; the store moves on to hold x; A's probe gets a 503 (or A's put is
+  in its back-off): A owed nothing, exit 0, and x read known/free. From r18f **any publication exchange that was
+  attempted and not acknowledged** (a probe or a chunk busy or backed off, any 404, a 409, a partial answer, a 5xx, a
+  timeout, the cap) owes `publish-failed`, and its invalidate is posted at once; not acknowledged by the run's end,
+  exit 7. (A debt already owed for another reason stays owed as it was: exit 7, and the next cycle's gate
+  invalidates first.) The put back-off itself is not a quiet case either (another sender may have seeded since):
+  `Sender.vouches` and its state are gone.
+- **no quiet deadline.** r18c item (a) (no invalidate when the deadline came before any site write in the cycle) is
+  reverted: **every `Deadline` stop invalidates** (`deadline`), as r18/r18b did; owed, exit 7, unless acknowledged.
+  Repros of r18c-r18e: the store hidden (a PR over 300 files), the probe 200, then the main binding's ancestry read met
+  the deadline (exit 0, the old seed known/free); a cycle that recorded a new hidden PR and then met the deadline; and
+  a deadline in the start-up ancestry read (the main tip), which ended the run before the first cycle's bootstrap
+  gate. The run's first cycle now always runs (its gate first), even when the start-up reads used up the time, so no
+  run ends with exit 0 before the bootstrap / rewind gate decided; an unexpected error in the start-up fence takes
+  the abort path (`run-aborted`, invalidated) instead of leaving with the site as it was.
+- **availability cost.** A busy site (or one in the puts' back-off) or a deadline now means an invalidate and the site
+  reading UNKNOWN until the next acknowledged seed. One invalidate (no probe) for each cycle whose put did not go
+  through, each reserved against `URGENT_SITE_CAP` and paced by the invalidates' own back-off when unanswered (under a
+  site that 429s only chunks, about one invalidate a cycle: well under `HOURLY_SITE`); a run that ends at its deadline
+  leaves the site UNKNOWN until the next run's seed (r18c's availability gain is given up).
 
 **Contract 11 vs 10 (r12).** Three changes, all checked by the receiver (section 10 lists them):
 - **Every chunk carries `from_at`** (section 2.3): the coverage start of a seed, on its final chunk; `null` on every
@@ -326,6 +351,10 @@ Sender r18d (r18c review): a put cycle whose probe or chunk is not acknowledged 
 invalidate, or an acknowledged put on an unmoved store with nothing dirty, no chunk since); owed (exit 7) until
 acknowledged. `reseed-failed` is invalidated the same way and, on top, keeps the run at exit 7 until a seed is
 acknowledged (an acknowledged invalidate does not pay it). New reason: `publish-failed`.
+
+Sender r18f (r18d/r18e review P1): no vouching. Every put cycle whose probe or chunk is not acknowledged (a back-off
+with no request included) posts `publish-failed` at once; owed (exit 7) until acknowledged. Every `deadline` posts its
+invalidate (r18c's quiet deadline is gone).
 
 ### 2.3 Chunk
 
@@ -732,7 +761,8 @@ Until step 4 completes the site reads UNKNOWN, which is the safe answer.
   step is a doubt, `deadline`, invalidated; not exit 3); the site exchanges of that last cycle (its put or
   invalidate) still go out. r18c: the `deadline` doubt only when the cycle the deadline cut already wrote to the
   site (a chunk or an invalidate) or an invalidate is owed; otherwise no invalidate, nothing owed (the last
-  acknowledged state ages out), as at the run's time limit.
+  acknowledged state ages out), as at the run's time limit. r18f: reverted, every deadline invalidates (r18b's rule;
+  owed, exit 7, unless acknowledged), and the first cycle (its gate) always runs.
   Each cap is checked only for what a reservation asks for (r17: an invalidate counted past
   3,000 site exchanges refused every GitHub reservation of the hour). The sweep page slot is **claimed**: `PAGE_SQL`
   updates `pace_page_at` only when the slot is free, so of two runners that waited for the same slot one pages and
