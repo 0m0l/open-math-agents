@@ -214,7 +214,7 @@ private lemma coeff_mod2_iff_pow_two (Y : (ZMod 2)⟦X⟧)
       · obtain ⟨m, rfl⟩ := hdvd
         have hm0 : 0 < m := by omega
         have hmlt : m < 2 * m := by omega
-        rw [mul_div_cancel_left m (by norm_num : 0 < 2), ih m hmlt hm0]
+        rw [Nat.mul_div_cancel_left m (by norm_num : 0 < 2), ih m hmlt hm0]
         constructor
         · rintro ⟨k, rfl⟩
           exact ⟨k + 1, by ring⟩
@@ -242,13 +242,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a301933.main := by
     simp [Y, hA.2.1]
   have h4 : (map (Int.castRingHom (ZMod 2))) (4 : ℤ⟦X⟧) = 0 := by
     ext m
-    change (castRingHom (ZMod 2)) (coeff m (C (4 : ℤ))) = 0
-    rw [coeff_C]
+    change (Int.castRingHom (ZMod 2)) (coeff m (C (4 : ℤ))) = 0
+    rw [PowerSeries.coeff_C]
     split_ifs
     · decide
     · simp
   have hYrel : Y * (1 + Y * derivative (ZMod 2) Y) = X := by
-    have hm := congrArg (map (castRingHom (ZMod 2))) hA.2.2
+    have hm := congrArg (map (Int.castRingHom (ZMod 2))) hA.2.2
     rw [map_mul, map_add, map_one, map_mul, map_deriv_zmod2,
       map_mul, map_X, map_add, map_one, map_mul, map_mul, h4,
       zero_mul, zero_mul, add_zero, mul_one] at hm
@@ -274,7 +274,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a301933.main := by
       _ = (Y + Y ^ 2) + Y ^ 2 := by ring
       _ = X + Y ^ 2 := by rw [h1]
   have hmapQ :
-      map (castRingHom (ZMod 2)) (A * derivative ℤ A) = Y := by
+      map (Int.castRingHom (ZMod 2)) (A * derivative ℤ A) = Y := by
     rw [map_mul, map_deriv_zmod2]
     change Y * derivative (ZMod 2) Y = Y
     rw [hdY, mul_one]
@@ -292,7 +292,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a301933.main := by
         ((coeff (R := ℤ) n (A * derivative ℤ A) : ZMod 2)) =
           coeff (R := ZMod 2) n Y := by
       have hm := congrArg (coeff (R := ZMod 2) n) hmapQ
-      rwa [coeff_map] at hm
+      rwa [PowerSeries.coeff_map] at hm
     rw [hc]
     exact hYpow
   exact ⟨hAodd, hQodd⟩
