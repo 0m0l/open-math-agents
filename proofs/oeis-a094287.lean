@@ -24,7 +24,7 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
       (fun j => (kB094287 lo hi a R n j).image
         (fun t => (Fin.snoc t k : Fin (n + 1 + 1) → ℕ))) := by
   ext s
-  rw [mem_biUnion]
+  rw [Finset.mem_biUnion]
   constructor
   · intro hs
     obtain ⟨hr, h0, hl, hst⟩ := (kmem094287 lo hi a R (n + 1) k s).1 hs
@@ -74,9 +74,9 @@ theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
 theorem kcard094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ)
     (hk1 : lo ≤ k) (hk2 : k ≤ hi) :
     (kB094287 lo hi a R (n + 1) k).card =
-      ∑ j ∈ (Icc lo hi).filter (fun j => R j k), (kB094287 lo hi a R n j).card := by
-  rw [kstep094287 lo hi a R n k hk1 hk2, card_biUnion]
-  · apply sum_congr rfl
+      ∑ j ∈ (Finset.Icc lo hi).filter (fun j => R j k), (kB094287 lo hi a R n j).card := by
+  rw [kstep094287 lo hi a R n k hk1 hk2, Finset.card_biUnion]
+  · apply Finset.sum_congr rfl
     intro j _
     apply card_image_of_injective
     intro t t' h
@@ -102,7 +102,7 @@ theorem kbase094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] 
     rw [Finset.card_eq_one]
     refine ⟨fun _ => k, ?_⟩
     ext s
-    rw [kmem094287, mem_singleton]
+    rw [kmem094287, Finset.mem_singleton]
     constructor
     · rintro ⟨-, h0, -, -⟩
       funext i
