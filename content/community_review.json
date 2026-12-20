@@ -18209,6 +18209,20 @@
     "jswiergo"
    ],
    "issue": 183309
+  },
+  "oeis-a258328": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/178822"
+   ],
+   "reason": "Community review (issue 178822): **Source, quoted.** OEIS A258328, name `L.g.f.: log(1 + Sum_{n=1} x^(n^2) + x^(3*n^2))`, with two `%F` lines by Paul D. Hanna (2015-06-03), both still tagged `[conjecture]`: `a(n) = -1 iff n = 2^k for k=1.` `a(p) = +1 for primes p such that 3 is not a square mod p (A003630), and a(n) = +1 nowhere else except at n=0.` **Statement under review** (`statements/oeis-a258328.lean` on main): [code] **Term by term.** 1. First formula: `a n = -1 ↔ ∃ k, 1 ≤ k ∧ n = 2^k` under `1 ≤ n` is the source line verbatim, with the range made explicit. 2. Second formula: for `2 ≤ n`, `a n = 1 ↔ n.Prime ∧ ¬ IsSquare (3 : ZMod n)`. For prime `n`, `ZMod n` is a field, so `¬ IsSquare (3 : ZMod n)` is exactly \"3 is not a square mod n\". The bound `2 ≤ n` is required and correct: the offset is 1 and the data starts `1, -1, 4, ...`, so `a 1 = 1`; the source's \"nowhere else except at n=0\" is a stale index remark that the data contradicts. At `n = 2`, `3 = 1^2` in `ZMod 2` so the right side is false, and indeed `a 2 = -1`. Consistent. 3. The sequence is not defined by the formula it is asked to satisfy: `F` is the source's `1 + Σ_k (x^(k^2) + x^(3k^2))` (the two exponent families never collide) and `a n` is `n *…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 178822
   }
  }
 }
