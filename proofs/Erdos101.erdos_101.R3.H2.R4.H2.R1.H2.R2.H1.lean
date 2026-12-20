@@ -3,8 +3,7 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2
 namespace OMA.S101an
 
 open EuclideanGeometry Set Finset
-open scoped Classical
-open OMA.R_Erdos101_erdos_101_R3_H2_R4 (four_lines_finite four_points line_through)
+open OMA.R_Erdos101_erdos_101_R3_H2_R4 (four_lines_finite line_through)
 
 lemma four_cases : ∀ j : Fin 4, j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by decide
 
@@ -74,10 +73,10 @@ lemma anchors_inj {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²
 
 /-- Points whose secant has a prescribed endpoint inject into the other endpoints. -/
 lemma fiber_le {V B : Finset ℝ²} {f : ℝ² → AffineSubspace ℝ ℝ²} {c d : ℝ² → ℝ²}
-    (hf : Set.InjOn f V)
+    (hf : InjOn f V)
     (hc : ∀ p ∈ V, c p ∈ B ∧ d p ∈ B ∧ f p = line[ℝ, c p, d p]) (b : ℝ²) :
     (V.filter (fun x => c x = b ∨ d x = b)).card ≤ B.card := by
-  have hinj : Set.InjOn f (V.filter (fun x => c x = b ∨ d x = b) : Finset ℝ²) :=
+  have hinj : InjOn f (V.filter (fun x => c x = b ∨ d x = b) : Finset ℝ²) :=
     hf.mono (coe_subset.mpr (filter_subset _ _))
   rw [← card_image_of_injOn hinj]
   refine (Finset.card_le_card ?_).trans
@@ -96,7 +95,7 @@ lemma fiber_le {V B : Finset ℝ²} {f : ℝ² → AffineSubspace ℝ ℝ²} {c 
 
 /-- A given anchor occurs at at most twice as many points as there are anchors. -/
 lemma anchor_fiber_le {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
-    {a : ℝ² → Fin 4 → ℝ²} (hf : Set.InjOn f V) (hg : Set.InjOn g V)
+    {a : ℝ² → Fin 4 → ℝ²} (hf : InjOn f V) (hg : InjOn g V)
     (ha : ∀ p ∈ V, (∀ j, a p j ∈ B) ∧ f p = line[ℝ,a p 0,a p 1] ∧ g p = line[ℝ,a p 2,a p 3])
     (b : ℝ²) : (V.filter (fun x => ∃ j, a x j = b)).card ≤ 2 * B.card := by
   have h1 : (V.filter (fun x => a x 0 = b ∨ a x 1 = b)).card ≤ B.card :=
@@ -122,16 +121,16 @@ lemma anchor_fiber_le {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ �
 
 /-- The counting core: few four-point lines carry a repeated anchor. -/
 lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²} {a : ℝ² → Fin 4 → ℝ²}
-    (hdis : Disjoint V B) (hf : Set.InjOn f V) (hg : Set.InjOn g V)
+    (hdis : Disjoint V B) (hf : InjOn f V) (hg : InjOn g V)
     (hfg : Disjoint (V.image f) (V.image g))
     (hp : ∀ p ∈ V, p ∈ f p ∧ p ∈ g p)
     (ha : ∀ p ∈ V, (∀ j, a p j ∈ B) ∧ f p = line[ℝ,a p 0,a p 1] ∧ g p = line[ℝ,a p 2,a p 3])
     (hne : ∀ p ∈ V, a p 0 ≠ a p 1 ∧ a p 2 ≠ a p 3) :
     (((four_lines_finite V).toFinset).filter
-      (fun L => ¬ Set.InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
+      (fun L => ¬ InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
         {x | x.1 ∈ V ∧ x.1 ∈ L})).card ≤ 8 * B.card * V.card := by
   have hsub : ((four_lines_finite V).toFinset).filter
-      (fun L => ¬ Set.InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
+      (fun L => ¬ InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
         {x | x.1 ∈ V ∧ x.1 ∈ L}) ⊆
       (V ×ˢ (univ : Finset (Fin 4))).biUnion (fun xi =>
         (V.filter (fun y => ∃ j, a y j = a xi.1 xi.2)).image
@@ -139,7 +138,7 @@ lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
     intro L hL
     obtain ⟨hLA, hnot⟩ := mem_filter.mp hL
     have hL4 : L ∈ linesWithPointsFor 4 (V : Set ℝ²) := (Finite.mem_toFinset _).mp hLA
-    unfold Set.InjOn at hnot
+    unfold InjOn at hnot
     push Not at hnot
     obtain ⟨⟨p, i⟩, ⟨hpV, hpL⟩, ⟨q, i'⟩, ⟨hqV, hqL⟩, heq, hxy⟩ := hnot
     have heq' : a p i = a q i' := heq
@@ -152,7 +151,7 @@ lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
     exact mem_image.mpr
       ⟨q, mem_filter.mpr ⟨hqV, i', heq'.symm⟩, line_through hL4 hpL hqL hpq⟩
   calc (((four_lines_finite V).toFinset).filter
-      (fun L => ¬ Set.InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
+      (fun L => ¬ InjOn (fun x : ℝ² × Fin 4 => a x.1 x.2)
         {x | x.1 ∈ V ∧ x.1 ∈ L})).card
       ≤ ((V ×ˢ (univ : Finset (Fin 4))).biUnion (fun xi =>
         (V.filter (fun y => ∃ j, a y j = a xi.1 xi.2)).image
@@ -169,6 +168,7 @@ lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
         ring
 
 lemma solution_aux : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2.H1 := by
+  classical
   intro V B f g hdis hf hg hfg hp hsec
   have h1 : ∀ p : ℝ², ∃ u v : ℝ², p ∈ V →
       (u ∈ B ∧ v ∈ B ∧ u ≠ v ∧ f p = line[ℝ,u,v]) := by
