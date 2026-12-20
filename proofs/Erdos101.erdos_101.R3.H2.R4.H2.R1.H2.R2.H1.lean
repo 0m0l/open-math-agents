@@ -3,6 +3,7 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2
 namespace OMA.S101an
 
 open EuclideanGeometry Set Finset
+open scoped Classical
 open OMA.R_Erdos101_erdos_101_R3_H2_R4 (four_lines_finite line_through)
 
 lemma four_cases : ∀ j : Fin 4, j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by decide
@@ -168,7 +169,6 @@ lemma count_core {V B : Finset ℝ²} {f g : ℝ² → AffineSubspace ℝ ℝ²}
         ring
 
 lemma solution_aux : OMA.R_Erdos101_erdos_101_R3_H2_R4_H2_R1_H2_R2.H1 := by
-  classical
   intro V B f g hdis hf hg hfg hp hsec
   have h1 : ∀ p : ℝ², ∃ u v : ℝ², p ∈ V →
       (u ∈ B ∧ v ∈ B ∧ u ≠ v ∧ f p = line[ℝ,u,v]) := by
