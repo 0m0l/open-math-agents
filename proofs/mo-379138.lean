@@ -1,57 +1,51 @@
 import OMAStatements.S_mo_379138
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Convex.Function
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic
+
+/-! Wang Ming's question and the supporting-line/minimax discussion by katago,
+Denis Serre, and Jason Gaitonde: https://mathoverflow.net/questions/379138.
+The merged proof by @lucasfreund2-cmd uses convex separation. Here the open lower quadrant can
+be separated directly from the closed upper quadrants above the value pairs.
+The coordinate rays determine the signs of both separating coefficients.
+Source: https://github.com/lefttosolve2/open-math-agents/blob/786dcd5883a8b33fd3a3e17c2a1ce335da79119a/proofs/mo-379138.lean
+-/
 
 open Set
 
-theorem OMA.solution : type_of% @OMA.S_mo_379138.main := fun f g ε hf hg hε hmax => by
-  have ws {a b u v U V : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) (hu : u < U) (hv : v < V) :
-      a * u + b * v < a * U + b * V := by
-    rcases lt_or_eq_of_le ha with ha | rfl
-    · exact add_lt_add_of_lt_of_le (mul_lt_mul_of_pos_left hu ha) (mul_le_mul_of_nonneg_left hv.le hb)
-    · simpa [show b = 1 by linarith] using hv
-  have sn {a c : ℝ} (h : ∀ t : ℝ, 0 ≤ t → 0 < c + t * a) : 0 ≤ a := by
-    by_contra ha; have ha' : a < 0 := lt_of_not_ge ha
-    have hc : 0 < c := by simpa using h 0 le_rfl
-    have hz := h (-c / a) (div_nonneg_of_nonpos (by linarith) ha'.le)
-    rw [div_mul_cancel₀ _ ha'.ne] at hz; linarith
-  let C : Set (ℝ × ℝ) := {p | ∃ x ∈ Icc (0 : ℝ) 1, f x - ε < p.1 ∧ g x - ε < p.2}
-  have hCo : IsOpen C := by
-    rw [show C = ⋃ x ∈ Icc (0 : ℝ) 1, {p : ℝ × ℝ | f x - ε < p.1 ∧ g x - ε < p.2} by ext p; simp [C, and_assoc, and_left_comm]]
-    exact isOpen_iUnion fun _ => isOpen_iUnion fun _ => (isOpen_lt continuous_const continuous_fst).inter (isOpen_lt continuous_const continuous_snd)
-  have hCc : Convex ℝ C := by
-    rintro p ⟨x, hx, hpx, hpy⟩ q ⟨y, hy, hqx, hqy⟩ a b ha hb hab
-    refine ⟨a * x + b * y, by simpa only [smul_eq_mul] using hf.1 hx hy ha hb hab, ?_, ?_⟩
-    · change f (a * x + b * y) - ε < a * p.1 + b * q.1
-      have := show f (a * x + b * y) ≤ a * f x + b * f y by simpa only [smul_eq_mul] using hf.2 hx hy ha hb hab
-      have := ws ha hb hab hpx hqx; have := congrArg (fun t : ℝ => t * ε) hab; nlinarith
-    · change g (a * x + b * y) - ε < a * p.2 + b * q.2
-      have := show g (a * x + b * y) ≤ a * g x + b * g y by simpa only [smul_eq_mul] using hg.2 hx hy ha hb hab
-      have := ws ha hb hab hpy hqy; have := congrArg (fun t : ℝ => t * ε) hab; nlinarith
-  have h0 : (0 : ℝ × ℝ) ∉ C := fun ⟨x, hx, hfx, hgx⟩ =>
-    (not_lt_of_ge (max_le (by simpa using hfx : f x < ε).le (by simpa using hgx : g x < ε).le)) (hmax x hx)
-  obtain ⟨φ, hφ⟩ := geometric_hahn_banach_point_open hCc hCo h0
-  let a := φ (1, 0); let b := φ (0, 1)
-  have hc (u v : ℝ) : φ (u, v) = u * a + v * b := by
-    rw [show (u, v) = u • (1, 0) + v • (0, 1) by ext <;> simp, map_add, map_smul, map_smul]; rfl
-  have h00 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have ha : 0 ≤ a := sn (c := f 0 * a + g 0 * b) fun t ht => by
-    have := hφ (f 0 + t, g 0) ⟨0, h00, by linarith, by linarith⟩
-    rw [map_zero, hc] at this; nlinarith
-  have hb : 0 ≤ b := sn (c := f 0 * a + g 0 * b) fun t ht => by
-    have := hφ (f 0, g 0 + t) ⟨0, h00, by linarith, by linarith⟩
-    rw [map_zero, hc] at this; nlinarith
-  have hp : ∀ x ∈ Icc (0 : ℝ) 1, 0 < a * f x + b * g x := fun x hx => by
-    have := hφ (f x, g x) ⟨x, hx, by linarith, by linarith⟩
-    rw [map_zero, hc] at this; nlinarith
+theorem OMA.solution : type_of% @OMA.S_mo_379138.main := by
+  intro f g ε hf hg he major
+  let T : Set (ℝ × ℝ) := {p | ∃ x ∈ Icc (0 : ℝ) 1, f x ≤ p.1 ∧ g x ≤ p.2}
+  have convex : Convex ℝ T := by
+    rintro p ⟨x, hx, hfx, hgx⟩ q ⟨y, hy, hfy, hgy⟩ a b ha hb hab
+    refine ⟨_, hf.1 hx hy ha hb hab, (hf.2 hx hy ha hb hab).trans ?_,
+      (hg.2 hx hy ha hb hab).trans ?_⟩ <;>
+      change _ ≤ a * _ + b * _ <;> simp only [smul_eq_mul] <;> gcongr
+  have disjoint : Disjoint (Iio ε ×ˢ Iio ε) T := by
+    rw [Set.disjoint_left]
+    rintro p ⟨hp, hq⟩ ⟨x, hx, hfx, hgx⟩
+    exact (major x hx).not_ge (max_le (hfx.trans hp.le) (hgx.trans hq.le))
+  obtain ⟨φ, c, low, high⟩ := geometric_hahn_banach_open
+    ((convex_Iio ε).prod (convex_Iio ε)) (isOpen_Iio.prod isOpen_Iio) convex disjoint
+  let a := φ (1, 0)
+  let b := φ (0, 1)
+  have coords (u v : ℝ) : φ (u, v) = u * a + v * b := by
+    rw [show (u, v) = u • (1, 0) + v • (0, 1) by ext <;> simp, map_add, map_smul, map_smul]
+    rfl
+  have hc : 0 < c := by simpa using low (0 : ℝ × ℝ) ⟨he, he⟩
+  have sign (s : ℝ) (h : ∀ t < ε, t * s < c) : 0 ≤ s := by
+    by_contra! hs
+    have := h (c / s) ((div_neg_of_pos_of_neg hc hs).trans he)
+    simp [hs.ne] at this
+  have ha := sign a fun t ht => by simpa [coords] using low (t, 0) ⟨ht, he⟩
+  have hb := sign b fun t ht => by simpa [coords] using low (0, t) ⟨he, ht⟩
+  have pos (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) : 0 < f x * a + g x * b := by
+    rw [← coords]
+    exact hc.trans_le (high _ ⟨x, hx, le_rfl, le_rfl⟩)
   have hab : 0 < a + b := by
-    by_contra h
-    have ha0 : a = 0 := by linarith
-    have hb0 : b = 0 := by linarith
-    have := hp 0 h00; simp [ha0, hb0] at this
-  exact ⟨a / (a + b), ⟨div_nonneg ha hab.le, (div_le_one hab).mpr (by linarith)⟩, fun x hx => by
-    rw [show a / (a + b) * f x + (1 - a / (a + b)) * g x = (a * f x + b * g x) / (a + b) by field_simp; ring]
-    exact div_pos (hp x hx) hab⟩
+    by_contra! h
+    have := pos 0 ⟨le_rfl, zero_le_one⟩
+    simp [show a = 0 by linarith, show b = 0 by linarith] at this
+  refine ⟨a / (a + b), ⟨div_nonneg ha hab.le, (div_le_one hab).2 (by linarith)⟩, fun x hx => ?_⟩
+  rw [show 1 - a / (a + b) = b / (a + b) by field_simp; ring,
+    div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+  exact div_pos (by linarith [pos x hx]) hab
