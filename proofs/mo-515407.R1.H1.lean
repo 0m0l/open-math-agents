@@ -1,13 +1,5 @@
 import OMAReductions.R_mo_515407_R1
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Tactic.FunProp
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.FieldSimp
+import Mathlib
 
 -- Agent: codex
 -- Model: gpt-6
@@ -22,8 +14,7 @@ private lemma support_nonneg {n : ℕ} {K : Set (RC n)} (h : (0 : RC n) ∈ K)
     (z : CC n) : 0 ≤ sSup ((fun x : RC n => ∑ i, x i * (z i).im) '' K) := by
   classical
   by_cases hb : BddAbove ((fun x : RC n => ∑ i, x i * (z i).im) '' K)
-  · apply le_csSup hb
-    exact ⟨0, h, by simp⟩
+  · exact le_csSup hb ⟨0, h, by simp⟩
   · rw [Real.sSup_of_not_bddAbove hb]
 
 private lemma affine_type {n : ℕ} {K : Set (RC n)} (h : (0 : RC n) ∈ K)
@@ -35,8 +26,7 @@ private lemma affine_type {n : ℕ} {K : Set (RC n)} (h : (0 : RC n) ∈ K)
   intro z
   have hi : ‖z i‖ ≤ ‖z‖ := norm_le_pi_norm z i
   have hh := support_nonneg h z
-  have he : 1 ≤ Real.exp (sSup ((fun x : RC n => ∑ i, x i * (z i).im) '' K)) :=
-    Real.one_le_exp_iff.mpr hh
+  have he := Real.one_le_exp_iff.mpr hh
   have hb : ‖(u : ℂ) * z i + (v : ℂ)‖ ≤ (1 + |u| + |v|) * (1 + ‖z‖) := by
     calc
       _ ≤ ‖(u : ℂ) * z i‖ + ‖(v : ℂ)‖ := norm_add_le _ _
@@ -71,13 +61,8 @@ private lemma square_decomp {n : ℕ} (hn : 0 < n) (K : Set (RC n)) (hK : (0 : R
   have hu (i : Fin n) : (u i)^2 = a i := Real.sq_sqrt (le_of_lt (ha i))
   let g : Fin (n+1) → CC n → ℂ := Fin.cases (fun _ => (Real.sqrt d : ℂ))
     (fun i z => (u i : ℂ) * z i + (u i * t i : ℝ))
-  have hg : ∀ j, HT K (g j) := by
-    intro j
-    refine Fin.cases ?_ (fun i => ?_) j
-    · simpa [g] using (affine_type hK (⟨0, by omega⟩ : Fin n) 0 (Real.sqrt d))
-    · exact affine_type hK i (u i) (u i * t i)
-  refine ⟨g, hg, ?_⟩
-  intro z
+  refine ⟨g, Fin.cases (by simpa [g] using affine_type hK ⟨0, hn⟩ 0 (Real.sqrt d))
+    fun i => affine_type hK i (u i) (u i * t i), fun z => ?_⟩
   rw [Fin.sum_univ_succ]
   have hconstant : g 0 z * star (g 0 (fun i => star (z i))) = (d : ℂ) := by
     simp only [g, Fin.cases_zero, Complex.star_def, Complex.conj_ofReal, ← pow_two]
@@ -99,8 +84,4 @@ private lemma square_decomp {n : ℕ} (hn : 0 < n) (K : Set (RC n)) (hK : (0 : R
 
 theorem OMA.solution : OMA.R_mo_515407_R1.H1 := by
   intro n K hn hK ε hε a b c ha hp
-  have hK' : (0 : RC n) ∈ OMA.S_mo_515407.thickenedHalf K ε := by
-    refine ⟨0, hK, 0, ?_, ?_⟩
-    · simpa using (sq_nonneg ε)
-    · simp
-  exact square_decomp (by omega : 0 < n) _ hK' a b c ha hp
+  exact square_decomp (by omega) (OMA.S_mo_515407.thickenedHalf K ε) ⟨0, hK, 0, by simpa using sq_nonneg ε, by simp⟩ a b c ha hp
