@@ -43,7 +43,7 @@ theorem bezout_const {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationM
 theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
     ∃ q : Polynomial ℝ, q ≠ 0 ∧
       ∀ w : Fin 1 → ℝ, MvPolynomial.eval w h = eval (w 0) q := by
-  have hinj : Function.Injective (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ)) := by
+  have hi : Function.Injective (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ)) := by
     intro a b hab
     have ha := MvPolynomial.eq_C_of_isEmpty a
     have hb := MvPolynomial.eq_C_of_isEmpty b
@@ -53,7 +53,7 @@ theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
     (MvPolynomial.finSuccEquiv ℝ 0 h), ?_, ?_⟩
   · intro h0
     apply hh
-    have h1 := map_injective _ hinj (h0.trans (map_zero _).symm)
+    have h1 := map_injective _ hi (h0.trans (Polynomial.map_zero _).symm)
     exact (MvPolynomial.finSuccEquiv ℝ 0).injective (h1.trans (Polynomial.map_zero _).symm)
   · intro w
     have hw : w = Fin.cons (w 0) (Fin.elim0 : Fin 0 → ℝ) := by
