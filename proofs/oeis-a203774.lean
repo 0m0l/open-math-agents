@@ -140,8 +140,8 @@ theorem prove_main : ∀ n : ℕ, 1 ≤ n →
   generalize (∏ k ∈ Finset.Icc 1 m, (-(Complex.I * ((m + 1 : ℕ) : ℂ)) + (k : ℂ))) = PB
   generalize Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ)) = sh at hG hsh ⊢
   have hI := Complex.I_ne_zero
-  have key : PB * GB * (PA * GA) * sh / (pi : ℂ) =
-      PA * PB * (GA * GB) * sh / (pi : ℂ) := by ring
+  have key : PB * GB * (PA * GA) * sh / (Real.pi : ℂ) =
+      PA * PB * (GA * GB) * sh / (Real.pi : ℂ) := by ring
   rw [key, hG]
   field_simp
 
