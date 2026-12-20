@@ -3,6 +3,15 @@ Copyright (c) 2026 yizhizhangxiu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import FormalConjectures.GreensOpenProblems.«76»
+open Bool renaming false_eq_true → 𝓿
+open Finset renaming mem_filter → 𝒜,card_le_card → 𝒞,mem_image → 𝒢,sum_le_sum → 𝒦,sum_congr → 𝒩,mem_range → 𝒪,filter_subset → 𝒬,range → 𝒯,disjoint_left → 𝒰,mem_image_of_mem → 𝒱,sum_filter → 𝒳,sum_add_distrib → 𝒴,mul_sum → 𝒶,not_nonempty_iff_eq_empty → 𝒷,mem_biUnion → 𝒸,sum_comm → 𝒻,card_union_le → 𝒽,sum_le_sum_of_subset → 𝒾,sum_fiberwise_of_maps_to → 𝒿,mem_union → 𝓀,sum_eq_zero → 𝓁,mem_product → 𝓂,sum_nonneg → 𝓃,mem_insert → 𝓅,card_insert_of_notMem → 𝓆,card_insert_le → 𝓉,card_image_iff → 𝓊,card_pos → 𝓌,univ → 𝓍,mem_powerset → 𝓏,sum_const → 𝓐,mem_powersetCard → 𝓑,filter_subset_filter → 𝓒,sum_mul → 𝓓,insert_subset → 𝓔,card_image_le → 𝓖,mem_erase → 𝓘,sum_le_sum_of_subset_of_nonneg → 𝓙,empty_subset → 𝓛,mem_univ → 𝓜,mem_union_right → 𝓣,mem_union_left → 𝓦,card_singleton → 𝓧,eq_of_subset_of_card_le → 𝓨,exists_subset_card_eq → 𝓭,card_lt_card → 𝓯,card_biUnion → 𝓰,singleton_subset_iff → 𝓱,card_range → 𝓶,strongInductionOn → 𝓸,erase_subset → 𝓼,sum_filter_add_sum_filter_not → 𝓽,card_biUnion_le_card_mul → 𝔁,sum_image → 𝔂,card_image_of_injective → 𝔃,sum_const_zero → 𝔎,single_le_sum → 𝔑,erase_ssubset → 𝔒,erase_insert → 𝔔,sum_product → 𝔗,card_empty → 𝔞,card → 𝔤,sup'_le → 𝔷,sum_range_succ → 𝔸,sum_range_add → 𝔹,sum_mul_sq_le_sq_mul_sq → 𝔾,sum_ite_eq' → 𝕀,sum_ite_eq → 𝕁,sum_insert → 𝕂,sum_fiberwise_eq_sum_filter → 𝕃,sum_eq_single_of_mem → 𝕄,sum_empty → 𝕆,sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow → 𝕊,subset_univ → 𝕌,ssubset_iff_subset_ne → 𝕍,singleton_inj → 𝕎,range_mono → 𝕏,not_subset → 𝕐,not_disjoint_iff → 𝕒,notMem_empty → 𝕓,mem_sdiff → 𝕔,mem_insert_self → 𝕕,mem_coe → 𝕖,le_sup' → 𝕗,le_inf' → 𝕘,inf'_le → 𝕙,ext → 𝕚,exists_mem_notMem_of_card_lt_card → 𝕛,exists_le_of_sum_le → 𝕜,card_univ → 𝕝,card_union_of_disjoint → 𝕞,card_sdiff_of_subset → 𝕟,card_product → 𝕠,card_powersetCard → 𝕡,card_mul_le_card_mul → 𝕢,card_le_mul_card_image_of_maps_to → 𝕣,card_le_card_of_injOn → 𝕤,card_filter_le → 𝕥,card_erase_add_one → 𝕦,card_bij → 𝕧
+open Finset.Subset renaming refl → 𝓪,antisymm → 𝔪
+open Fintype renaming equivFin → 𝓗,mem_piFinset → 𝓩,piFinset → 𝔀,sum_option → 𝔰,sum_bool → 𝔱,card_piFinset_const → 𝔲,card_piFinset → 𝔳,card_fun → 𝔴,card_fin → 𝔵,card → 𝔶
+open Function renaming update_of_ne → 𝓈,update → 𝓫,update_self → 𝓻,Injective → 𝔐
+open Nat renaming mul_le_mul_right → 𝒥,mul_assoc → 𝒲,mul_comm → 𝓇,div_lt_iff_lt_mul → 𝓋,zero_le → 𝓎,mul_le_mul_left → 𝓠,cast_nonneg → 𝓢,add_le_add → 𝓥,succ_le_succ → 𝓬,cast_le → 𝓮,two_pow_pos → 𝓲,lt_two_pow_self → 𝓳,div_mul_le_self → 𝓴,le_of_mul_le_mul_right → 𝓷,add_mul → 𝓹,lt_succ_self → 𝓺,le_succ → 𝓾,add_comm → 𝔄,mul_left_comm → 𝔅,le_of_lt_succ → 𝔇,not_le_of_lt → 𝔈,le_add_right → 𝔉,pow_le_pow_iff_right → 𝔍,succ_pos → 𝔓,sub_le_iff_le_add → 𝔖,mul_add → 𝔘,pow_le_pow_right → 𝔚,div_le_div_right → 𝔛,add_le_add_right → 𝔜,pow_le_pow_left → 𝔡,add_left_cancel → 𝔢,pos_of_ne_zero → 𝔣,zero_mul → 𝔦,succ_mul → 𝔧,cast_sub → 𝔨,cast_one → 𝔩,pow_pos → 𝔫,one_mul → 𝔬,mul_pos → 𝔭,mul_one → 𝔮,mod_lt → 𝔯
+open Real renaming exp → 𝒹,exp_nat_mul → 𝓚,one_sub_le_exp_neg → 𝔊,exp_add → 𝔏,exp_one_gt_d9 → 𝔟,exp_pos → 𝔥,pow_div_factorial_le_exp → 𝕨,exp_zero → 𝕩,exp_lt_one_iff → 𝕪
+open Set renaming disjoint_left → 𝒵,InjOn → 𝓵,not_disjoint_iff → 𝔙
+
 
 -- Problem: Ben Green's Open Problem 76 — weak net
 -- Upstream: FormalConjectures/GreensOpenProblems/76.lean
@@ -49,28 +58,28 @@ theorem mem_bbox {S : Finset Pt} {p : Pt} (hp : p ∈ S) :
     p ∈ Set.Icc (bbox S).1 (bbox S).2 := by
   have hn : S.Nonempty := ⟨p, hp⟩
   simp only [bbox, dif_pos hn]
-  exact ⟨Finset.inf'_le id hp, Finset.le_sup' id hp⟩
+  exact ⟨𝕙              id hp, 𝕗              id hp⟩
 
 theorem bbox_minimal {S : Finset Pt} {a b : Pt}
     (hn : S.Nonempty) (h : ∀ p ∈ S, p ∈ Set.Icc a b) :
     Set.Icc (bbox S).1 (bbox S).2 ⊆ Set.Icc a b := by
   simp only [bbox, dif_pos hn]
   apply Set.Icc_subset_Icc
-  · exact Finset.le_inf' hn id (fun p hp => (h p hp).1)
-  · exact Finset.sup'_le hn id (fun p hp => (h p hp).2)
+  · exact 𝕘              hn id (fun p hp => (h p hp).1)
+  · exact 𝔷              hn id (fun p hp => (h p hp).2)
 
 noncomputable def boxes (k : ℕ) (A : Finset Pt) : Finset Rect :=
   (A.powersetCard k).image bbox
 
 theorem boxes_rich {k : ℕ} {A : Finset Pt} {R : Rect} (hR : R ∈ boxes k A) :
     k ≤ #{p ∈ A | p ∈ Set.Icc R.1 R.2} := by
-  obtain ⟨S, hS, rfl⟩ := Finset.mem_image.mp hR
-  obtain ⟨hSA, hSk⟩ := Finset.mem_powersetCard.mp hS
+  obtain ⟨S, hS, rfl⟩ := 𝒢.mp                hR
+  obtain ⟨hSA, hSk⟩ := 𝓑.mp                       hS
   calc
     k = #S := hSk.symm
-    _ ≤ _ := Finset.card_le_card (by
+    _ ≤ _ := 𝒞                   (by
       intro p hp
-      exact Finset.mem_filter.mpr ⟨hSA hp, mem_bbox hp⟩)
+      exact 𝒜.mpr                 ⟨hSA hp, mem_bbox hp⟩)
 
 theorem hits_iff_boxes {k : ℕ} (hk : 0 < k) (A N : Finset Pt) :
     HitsRichRectangles k A N ↔
@@ -78,12 +87,12 @@ theorem hits_iff_boxes {k : ℕ} (hk : 0 < k) (A N : Finset Pt) :
   constructor
   · exact fun h R hR => h R.1 R.2 (boxes_rich hR)
   · intro h a b hr
-    obtain ⟨S, hs, hcard⟩ := Finset.exists_subset_card_eq hr
-    have hsub (p : Pt) (hp : p ∈ S) := Finset.mem_filter.mp (hs hp)
+    obtain ⟨S, hs, hcard⟩ := 𝓭                            hr
+    have hsub (p : Pt) (hp : p ∈ S) := 𝒜.mp                 (hs hp)
     have hS : S ∈ A.powersetCard k :=
-      Finset.mem_powersetCard.mpr ⟨fun ⦃p⦄ hp => (hsub p hp).1, hcard⟩
-    have hn : S.Nonempty := Finset.card_pos.mp (hcard.symm ▸ hk)
-    obtain ⟨p, hpN, hp⟩ := h (bbox S) (Finset.mem_image_of_mem bbox hS)
+      𝓑.mpr                       ⟨fun ⦃p⦄ hp => (hsub p hp).1, hcard⟩
+    have hn : S.Nonempty := 𝓌.mp               (hcard.symm ▸ hk)
+    obtain ⟨p, hpN, hp⟩ := h (bbox S) (𝒱                       bbox hS)
     exact ⟨p, hpN, bbox_minimal hn (fun x hx => (hsub x hx).2) hp⟩
 
 /- ## Encoding partitions into groups whose closed bounding boxes are disjoint
@@ -112,18 +121,18 @@ noncomputable def group (P : Blocks) (x : Pt) : Finset Pt :=
 
 theorem Valid.atPoint (h : Valid U P) (hx : x ∈ U) :
     group P x ∈ P ∧ x ∈ group P x := by
-  have he : ∃ S ∈ P, x ∈ S := Finset.mem_biUnion.mp (h.cover.symm ▸ hx)
+  have he : ∃ S ∈ P, x ∈ S := 𝒸.mp                  (h.cover.symm ▸ hx)
   rw [group, dif_pos he]
   exact he.choose_spec
 
 theorem Valid.inU (h : Valid U P) (hS : S ∈ P) (hx : x ∈ S) : x ∈ U := by
   rw [← h.cover]
-  exact Finset.mem_biUnion.mpr ⟨S, hS, hx⟩
+  exact 𝒸.mpr                  ⟨S, hS, hx⟩
 
 theorem Valid.eqGroup (h : Valid U P) (hS : S ∈ P) (hx : x ∈ S) : group P x = S := by
   obtain ⟨h1,h2⟩ := h.atPoint (h.inU hS hx)
   by_contra hn
-  exact Set.disjoint_left.mp (h.sep _ h1 _ hS hn) (mem_bbox h2) (mem_bbox hx)
+  exact 𝒵.mp                 (h.sep _ h1 _ hS hn) (mem_bbox h2) (mem_bbox hx)
 
 /-- The chosen point of least first coordinate in a block. -/
 noncomputable def leftmost (S : Finset Pt) : Pt :=
@@ -159,7 +168,7 @@ theorem Valid.same (h : Valid U P) (hx : x ∈ U) (hy : y ∈ U) :
 theorem Valid.subset (h : Valid U P) (k : Valid U Q)
     (hs : ∀ p ∈ U, start P p = start Q p) : P ⊆ Q := by
   intro B hb
-  obtain ⟨p,hp⟩ := Finset.card_pos.mp (show 0 < B.card by rw [h.size B hb]; decide)
+  obtain ⟨p,hp⟩ := 𝓌.mp               (show 0 < B.card by rw [h.size B hb]; decide)
   have hpu := h.inU hb hp
   have hsub : B ⊆ group Q p := by
     intro z hz
@@ -167,7 +176,7 @@ theorem Valid.subset (h : Valid U P) (k : Valid U Q)
     apply (k.same hpu hzu).mp
     rw [← hs p hpu, ← hs z hzu, h.same hpu hzu, h.eqGroup hb hp]
     exact hz
-  have he := Finset.eq_of_subset_of_card_le hsub
+  have he := 𝓨                              hsub
     (show (group Q p).card ≤ B.card by rw [h.size B hb, k.size _ (k.atPoint hpu).1])
   exact he.symm ▸ (k.atPoint hpu).1
 
@@ -234,11 +243,11 @@ theorem impossible (h : Valid U P) (k : Valid U Q) (hx : x ∈ U)
     exact hne (k.eqGroup (k.atPoint ha).1 hxa).symm
   have hdiff : ¬ group Q a ⊆ group P x := by
     intro hsub
-    have he := Finset.eq_of_subset_of_card_le hsub
+    have he := 𝓨                              hsub
       (show (group P x).card ≤ (group Q a).card by
         rw [h.size _ (h.atPoint hx).1, k.size _ (k.atPoint ha).1])
     exact hxa (he.symm ▸ (h.atPoint hx).2)
-  obtain ⟨q,hq,hq'⟩ := Finset.not_subset.mp hdiff
+  obtain ⟨q,hq,hq'⟩ := 𝕐.mp                 hdiff
   have hqu := k.inU (k.atPoint ha).1 hq
   have hqx : x.1 ≤ q.1 := by
     apply hmin q hqu
@@ -254,7 +263,7 @@ theorem impossible (h : Valid U P) (k : Valid U Q) (hx : x ∈ U)
     rcases hb with ⟨l,r⟩ | ⟨l,r⟩
     · exact inRegion hp hp hs hp le_rfl le_rfl l r
     · exact inRegion hp hp hp hs le_rfl le_rfl l r
-  exact Set.disjoint_left.mp (k.sep _ (k.atPoint ha).1 _ (k.atPoint hx).1 hne) hb1 hb2
+  exact 𝒵.mp                 (k.sep _ (k.atPoint ha).1 _ (k.atPoint hx).1 hne) hb1 hb2
 
 theorem decode (h : Valid U P) (k : Valid U Q)
     (hc : ∀ z ∈ U, letter P z = letter Q z) : P = Q := by
@@ -263,15 +272,15 @@ theorem decode (h : Valid U P) (k : Valid U Q)
     let diff := U.filter fun z => start P z ≠ start Q z
     have hd : diff.Nonempty := by
       obtain ⟨z,hz,hnz⟩ := hn
-      exact ⟨z,Finset.mem_filter.mpr ⟨hz,hnz⟩⟩
+      exact ⟨z,𝒜.mpr                 ⟨hz,hnz⟩⟩
     obtain ⟨p,hp,hmin⟩ := diff.exists_min_image Prod.fst hd
-    obtain ⟨hpu,hne⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hpu,hne⟩ := 𝒜.mp                 hp
     rcases on_same_side hne (hc p hpu) with h1|h2
     · exact impossible h k hpu hc hne
-        (fun z hz hz' => hmin z (Finset.mem_filter.mpr ⟨hz,hz'⟩)) h1
+        (fun z hz hz' => hmin z (𝒜.mpr                 ⟨hz,hz'⟩)) h1
     · exact impossible k h hpu (fun z hz => (hc z hz).symm) hne.symm
-        (fun z hz hz' => hmin z (Finset.mem_filter.mpr ⟨hz,hz'.symm⟩)) h2
-  exact Finset.Subset.antisymm (h.subset k hs) (k.subset h fun z hz => (hs z hz).symm)
+        (fun z hz hz' => hmin z (𝒜.mpr                 ⟨hz,hz'.symm⟩)) h2
+  exact 𝔪                      (h.subset k hs) (k.subset h fun z hz => (hs z hz).symm)
 
 end Encoding
 
@@ -284,13 +293,13 @@ theorem card_partitions_le (U : Finset Pt) (M : Finset (Finset (Finset Pt)))
     M.card ≤ 3^U.card := by
   classical
   let f : Encoding.Blocks → (↥U → Fin 3) := fun P x => Encoding.letter P x.val
-  have hinj : Set.InjOn f (M : Set Encoding.Blocks) := by
+  have hinj : 𝓵         f (M : Set Encoding.Blocks) := by
     intro P hP Q hQ he
     exact Encoding.decode (U := U) ⟨hU P hP, h4 P hP, hdis P hP⟩
       ⟨hU Q hQ, h4 Q hQ, hdis Q hQ⟩ (fun z hz => congrFun he ⟨z,hz⟩)
-  have hle := Finset.card_le_card_of_injOn (s := M)
-    (t := Finset.univ) f (fun x _ => Finset.mem_univ _) hinj
-  simpa [Fintype.card_fun] using hle
+  have hle := 𝕤                            (s := M)
+    (t := 𝓍          ) f (fun x _ => 𝓜               _) hinj
+  simpa [𝔴               ] using hle
 
 end G76
 
@@ -302,10 +311,10 @@ def Separated (G : Finset Rect) : Prop :=
 
 /-- All ordered samples of length m. Repetitions are allowed. -/
 noncomputable def draws (m : ℕ) (A : Finset Pt) : Finset (Fin m → Pt) :=
-  Fintype.piFinset (fun _ : Fin m => A)
+  𝔀                (fun _ : Fin m => A)
 
 theorem card_draws (m : ℕ) (A : Finset Pt) : (draws m A).card = A.card^m :=
-  Fintype.card_piFinset_const A m
+  𝔲                           A m
 
 end G76
 
@@ -318,23 +327,23 @@ private theorem cut_least (f : Pt → ℝ) (t : ℕ) (A : Finset Pt) (h : t ≤ 
     ∃ L B : Finset Pt, L ⊆ A ∧ B ⊆ A ∧ Disjoint L B ∧ L.card = t ∧ B.card+t = A.card ∧
       ∀ p ∈ L, ∀ q ∈ B, f p ≤ f q := by
   induction t generalizing A with
-  | zero => exact ⟨∅, A, Finset.empty_subset _, Finset.Subset.refl _, by simp, rfl,
+  | zero => exact ⟨∅, A, 𝓛                   _, 𝓪                  _, by simp, rfl,
                     by simp, by simp⟩
   | succ t ih =>
-    obtain ⟨p, hp, hmin⟩ := A.exists_min_image f (Finset.card_pos.mp (by omega))
-    have hc := Finset.card_erase_add_one hp
+    obtain ⟨p, hp, hmin⟩ := A.exists_min_image f (𝓌.mp               (by omega))
+    have hc := 𝕦                         hp
     obtain ⟨L,B,hL,hB,hdis,hcard,hrem,hle⟩ := ih (A.erase p) (by omega)
-    have hx : p ∉ L := fun hx => (Finset.mem_erase.mp (hL hx)).1 rfl
-    have he := Finset.erase_subset p A
-    refine ⟨insert p L,B,Finset.insert_subset hp (hL.trans he),hB.trans he,?_,
-      by rw [Finset.card_insert_of_notMem hx,hcard],by omega,?_⟩
-    · apply Finset.disjoint_left.mpr
+    have hx : p ∉ L := fun hx => (𝓘.mp                (hL hx)).1 rfl
+    have he := 𝓼                   p A
+    refine ⟨insert p L,B,𝓔                    hp (hL.trans he),hB.trans he,?_,
+      by rw [𝓆                            hx,hcard],by omega,?_⟩
+    · apply 𝒰.mpr                   
       intro y hy hz
-      rcases Finset.mem_insert.mp hy with rfl | hyl
-      · exact (Finset.mem_erase.mp (hB hz)).1 rfl
-      · exact Finset.disjoint_left.mp hdis hyl hz
+      rcases 𝓅.mp                 hy with rfl | hyl
+      · exact (𝓘.mp                (hB hz)).1 rfl
+      · exact 𝒰.mp                    hdis hyl hz
     · intro y hy z hz
-      rcases Finset.mem_insert.mp hy with rfl | hyl
+      rcases 𝓅.mp                 hy with rfl | hyl
       · exact hmin z (he (hB hz))
       · exact hle y hyl z hz
 
@@ -343,14 +352,14 @@ private theorem split_insert {L B S T : Finset Pt} {p q : Pt} (hd : Disjoint L B
     (hp : p ∈ L) (hq : q ∈ L) (hs : S ⊆ B) (ht : T ⊆ B)
     (he : insert p S = insert q T) : p = q ∧ S = T := by
   have hpq : p = q := by
-    have h : p ∈ insert q T := he ▸ Finset.mem_insert_self p S
-    exact (Finset.mem_insert.mp h).resolve_right
-      (fun hpt => Finset.disjoint_left.mp hd hp (ht hpt))
+    have h : p ∈ insert q T := he ▸ 𝕕                      p S
+    exact (𝓅.mp                 h).resolve_right
+      (fun hpt => 𝒰.mp                    hd hp (ht hpt))
   subst q
   have hep := congrArg (fun I : Finset Pt => I.erase p) he
-  have hnS : p ∉ S := fun h => Finset.disjoint_left.mp hd hp (hs h)
-  have hnT : p ∉ T := fun h => Finset.disjoint_left.mp hd hp (ht h)
-  exact ⟨rfl, by simpa only [Finset.erase_insert hnS,Finset.erase_insert hnT] using hep⟩
+  have hnS : p ∉ S := fun h => 𝒰.mp                    hd hp (hs h)
+  have hnT : p ∉ T := fun h => 𝒰.mp                    hd hp (ht h)
+  exact ⟨rfl, by simpa only [𝔔                   hnS,𝔔                   hnT] using hep⟩
 
 /-- Choose one representative from each of four disjoint extreme groups.
 The remaining core is in every chosen box, even for degenerate rectangles. -/
@@ -370,49 +379,49 @@ theorem many_four (A : Finset Pt) (R : Rect) (k t : ℕ) (ht : 0 < t) (hb : 4*t 
   obtain ⟨U,F,hU,hF,_,cU,cF,leU⟩ :=
     cut_least (fun p => -p.2) t E (by omega)
   have subU {u : Pt} (hu : u ∈ U) : ({u} : Finset Pt) ⊆ E :=
-    Finset.singleton_subset_iff.mpr (hU hu)
+    𝓱.mpr                           (hU hu)
   have subD {d u : Pt} (hd : d ∈ D) (hu : u ∈ U) : ({d,u} : Finset Pt) ⊆ C :=
-    Finset.insert_subset (hD hd) ((subU hu).trans hE)
+    𝓔                    (hD hd) ((subU hu).trans hE)
   have subH {r d u : Pt} (hr : r ∈ H) (hd : d ∈ D) (hu : u ∈ U) :
       ({r,d,u} : Finset Pt) ⊆ B :=
-    Finset.insert_subset (hH hr) ((subD hd hu).trans hC)
+    𝓔                    (hH hr) ((subD hd hu).trans hC)
   let Q := L ×ˢ (H ×ˢ (D ×ˢ U))
   let g : Pt × Pt × Pt × Pt → Finset Pt := fun (l,r,d,u) => {l,r,d,u}
-  have inj : Set.InjOn g (Q : Set (Pt × Pt × Pt × Pt)) := by
+  have inj : 𝓵         g (Q : Set (Pt × Pt × Pt × Pt)) := by
     rintro ⟨l,r,d,u⟩ hp ⟨l',r',d',u'⟩ hq he
-    simp only [Finset.mem_coe, Q, Finset.mem_product] at hp hq
+    simp only [𝕖             , Q, 𝓂                 ] at hp hq
     obtain ⟨hl,hr,hd,hu⟩ := hp
     obtain ⟨hl',hr',hd',hu'⟩ := hq
     obtain ⟨rfl,he1⟩ := split_insert hLB hl hl' (subH hr hd hu) (subH hr' hd' hu') he
     obtain ⟨rfl,he2⟩ := split_insert hHC hr hr' (subD hd hu) (subD hd' hu') he1
     obtain ⟨rfl,he3⟩ := split_insert hDE hd hd' (subU hu) (subU hu') he2
-    have : u = u' := Finset.singleton_inj.mp he3
+    have : u = u' := 𝕎.mp                    he3
     subst u'
     rfl
   refine ⟨Q.image g, ?_, ?_⟩
-  · rw [Finset.card_image_iff.mpr inj]
-    simp only [Q,Finset.card_product,cL,cH,cD,cU]
-    simp [pow_succ, Nat.mul_assoc]
+  · rw [𝓊.mpr                     inj]
+    simp only [Q,𝕠                  ,cL,cH,cD,cU]
+    simp [pow_succ, 𝒲            ]
   intro S hs
-  obtain ⟨⟨l,r,d,u⟩, hp, rfl⟩ := Finset.mem_image.mp hs
-  simp only [Q, Finset.mem_product] at hp
+  obtain ⟨⟨l,r,d,u⟩, hp, rfl⟩ := 𝒢.mp                hs
+  simp only [Q, 𝓂                 ] at hp
   obtain ⟨hl,hr,hd,hu⟩ := hp
   change ({l,r,d,u} : Finset Pt) ⊆ A ∧ _
   have subW : ({l,r,d,u} : Finset Pt) ⊆ W :=
-    Finset.insert_subset (hL hl) ((subH hr hd hu).trans hB)
-  refine ⟨subW.trans (Finset.filter_subset _ _),?_,
-    fun _ hz => (Finset.mem_filter.mp (subW hz)).2,?_⟩
+    𝓔                    (hL hl) ((subH hr hd hu).trans hB)
+  refine ⟨subW.trans (𝒬                    _ _),?_,
+    fun _ hz => (𝒜.mp                 (subW hz)).2,?_⟩
   · have hnL : l ∉ ({r,d,u} : Finset Pt) :=
-      fun h => Finset.disjoint_left.mp hLB hl (subH hr hd hu h)
+      fun h => 𝒰.mp                    hLB hl (subH hr hd hu h)
     have hnH : r ∉ ({d,u} : Finset Pt) :=
-      fun h => Finset.disjoint_left.mp hHC hr (subD hd hu h)
+      fun h => 𝒰.mp                    hHC hr (subD hd hu h)
     have hnD : d ∉ ({u} : Finset Pt) :=
-      fun h => Finset.disjoint_left.mp hDE hd (subU hu h)
+      fun h => 𝒰.mp                    hDE hd (subU hu h)
     change ({l,r,d,u} : Finset Pt).card = 4
-    rw [Finset.card_insert_of_notMem hnL,Finset.card_insert_of_notMem hnH,
-        Finset.card_insert_of_notMem hnD,Finset.card_singleton]
+    rw [𝓆                            hnL,𝓆                            hnH,
+        𝓆                            hnD,𝓧                    ]
   · have hcore : k - 4*t ≤ F.card := by omega
-    refine hcore.trans (Finset.card_le_card ?_)
+    refine hcore.trans (𝒞                   ?_)
     intro p hp
     have pe := hF hp
     have pc := hE pe
@@ -421,7 +430,7 @@ theorem many_four (A : Finset Pt) (R : Rect) (k t : ℕ) (ht : 0 < t) (hb : 4*t 
     have hpr : p.1 ≤ r.1 := neg_le_neg_iff.mp (leH r hr p pc)
     have hdp := leD d hd p pe
     have hpu : p.2 ≤ u.2 := neg_le_neg_iff.mp (leU u hu p hp)
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (hB pb)).1,
+    exact 𝒜.mpr                 ⟨(𝒜.mp                 (hB pb)).1,
       Encoding.inRegion (S := {l,r,d,u}) (a := l) (b := r) (c := d) (d := u)
         (by simp) (by simp) (by simp) (by simp) hlp hpr hdp hpu⟩
 
@@ -447,18 +456,18 @@ theorem many_groups (A : Finset Pt) (G : Finset Rect) (b t : ℕ) (hd : Separate
       ∀ S ∈ M, S ⊆ A ∧ S.card = 4 ∧ (∀ p ∈ S, p ∈ Set.Icc R.val.1 R.val.2) ∧
         b ≤ (A.filter (fun p => p ∈ Set.Icc (bbox S).1 (bbox S).2)).card := by
     obtain ⟨M, hc, hav⟩ := hm R.val R.property
-    obtain ⟨M', hsub, hc'⟩ := Finset.exists_subset_card_eq hc
+    obtain ⟨M', hsub, hc'⟩ := 𝓭                            hc
     exact ⟨M', hc', fun S hS => hav S (hsub hS)⟩
   choose M hsize hav using exactSize
-  let F : Finset (↥G → Finset Pt) := Fintype.piFinset M
-  let groups : (↥G → Finset Pt) → Finset (Finset Pt) := fun f => Finset.univ.image f
+  let F : Finset (↥G → Finset Pt) := 𝔀                M
+  let groups : (↥G → Finset Pt) → Finset (Finset Pt) := fun f => 𝓍.image           f
   have hF : F.card = (t^4)^G.card := by
-    rw [show F = Fintype.piFinset M from rfl, Fintype.card_piFinset]
+    rw [show F = 𝔀                M from rfl, 𝔳                    ]
     simp [hsize]
   have hbelongs (f : ↥G → Finset Pt) (hf : f ∈ F) (R : ↥G) : f R ∈ M R :=
-    Fintype.mem_piFinset.mp hf R
+    𝓩.mp                    hf R
   have hne (f : ↥G → Finset Pt) (hf : f ∈ F) (R : ↥G) : (f R).Nonempty := by
-    apply Finset.card_pos.mp
+    apply 𝓌.mp              
     rw [(hav _ _ (hbelongs f hf R)).2.1]
     decide
   have unique (f : ↥G → Finset Pt) (hf : f ∈ F) (g : ↥G → Finset Pt) (hg : g ∈ F)
@@ -467,33 +476,33 @@ theorem many_groups (A : Finset Pt) (G : Finset Rect) (b t : ℕ) (hd : Separate
     by_contra hne'
     obtain ⟨p, hp⟩ := hne f hf R
     have hp' : p ∈ g T := he ▸ hp
-    exact Set.disjoint_left.mp (hd R.val R.property T.val T.property hne')
+    exact 𝒵.mp                 (hd R.val R.property T.val T.property hne')
       ((hav _ _ (hbelongs f hf R)).2.2.1 p hp)
       ((hav _ _ (hbelongs g hg T)).2.2.1 p hp')
-  have hinj : Set.InjOn groups (F : Set (↥G → Finset Pt)) := by
+  have hinj : 𝓵         groups (F : Set (↥G → Finset Pt)) := by
     intro f hf g hg he
     funext R
-    have hR : f R ∈ groups g := he ▸ Finset.mem_image_of_mem f (Finset.mem_univ R)
-    obtain ⟨T, _, hT⟩ := Finset.mem_image.mp hR
+    have hR : f R ∈ groups g := he ▸ 𝒱                       f (𝓜               R)
+    obtain ⟨T, _, hT⟩ := 𝒢.mp                hR
     have hRT := unique f hf g hg R T hT.symm
     exact hT.symm.trans (congrArg g hRT.symm)
   refine ⟨F.image groups, ?_, ?_⟩
-  · rw [Finset.card_image_iff.mpr hinj, hF]
+  · rw [𝓊.mpr                     hinj, hF]
   · intro P hp
-    obtain ⟨f, hf, rfl⟩ := Finset.mem_image.mp hp
+    obtain ⟨f, hf, rfl⟩ := 𝒢.mp                hp
     refine ⟨?_, ?_, ?_⟩
-    · have hfi : Set.InjOn f (↑(Finset.univ : Finset ↥G) : Set ↥G) :=
+    · have hfi : 𝓵         f (↑(𝓍           : Finset ↥G) : Set ↥G) :=
         fun R _ T _ he => unique f hf f hf R T he
       unfold groups
-      rw [Finset.card_image_iff.mpr hfi]
+      rw [𝓊.mpr                     hfi]
       simp
     · intro S hS
-      obtain ⟨R, _, rfl⟩ := Finset.mem_image.mp hS
+      obtain ⟨R, _, rfl⟩ := 𝒢.mp                hS
       obtain ⟨ha, hc, hr, hb⟩ := hav _ _ (hbelongs f hf R)
       exact ⟨ha, hc, ⟨R.val, R.property, hr⟩, hb⟩
     · intro S hS T hT hst
-      obtain ⟨R, _, rfl⟩ := Finset.mem_image.mp hS
-      obtain ⟨Q, _, rfl⟩ := Finset.mem_image.mp hT
+      obtain ⟨R, _, rfl⟩ := 𝒢.mp                hS
+      obtain ⟨Q, _, rfl⟩ := 𝒢.mp                hT
       have hn : R.val ≠ Q.val := fun he => hst (congrArg f (Subtype.ext he))
       have hr := bbox_minimal (hne f hf R) (hav _ _ (hbelongs f hf R)).2.2.1
       have hq := bbox_minimal (hne f hf Q) (hav _ _ (hbelongs f hf Q)).2.2.1
@@ -520,10 +529,10 @@ noncomputable def certificates (A : Finset Pt) (b s : ℕ) := by
 theorem mem_cert {A : Finset Pt} {b s : ℕ} {P : Finset (Finset Pt)} :
     P ∈ certificates A b s ↔ Qualified A b s P := by
   classical
-  refine ⟨fun h => (Finset.mem_filter.mp h).2, fun h => Finset.mem_filter.mpr ⟨?_,h⟩⟩
-  refine Finset.mem_powerset.mpr ?_
+  refine ⟨fun h => (𝒜.mp                 h).2, fun h => 𝒜.mpr                 ⟨?_,h⟩⟩
+  refine 𝓏.mpr                   ?_
   intro S hS
-  exact Finset.mem_powersetCard.mpr ⟨(h.2.1 S hS).1, (h.2.1 S hS).2.1⟩
+  exact 𝓑.mpr                       ⟨(h.2.1 S hS).1, (h.2.1 S hS).2.1⟩
 
 theorem count_cert (A : Finset Pt) (b s : ℕ) :
     (certificates A b s).card ≤ A.card.choose (4*s) * 3^(4*s) := by
@@ -532,31 +541,31 @@ theorem count_cert (A : Finset Pt) (b s : ℕ) :
   have support (P : Finset (Finset Pt)) (hP : P ∈ M) :
       P.biUnion id ∈ A.powersetCard (4*s) := by
     obtain ⟨hsize, four, sep⟩ := mem_cert.mp hP
-    apply Finset.mem_powersetCard.mpr
+    apply 𝓑.mpr                      
     constructor
     · intro p hp
-      obtain ⟨S, hS, h⟩ := Finset.mem_biUnion.mp hp
+      obtain ⟨S, hS, h⟩ := 𝒸.mp                  hp
       exact (four S hS).1 h
     · have pd : (P : Set (Finset Pt)).PairwiseDisjoint id := by
         intro S hS T hT hne
-        apply Finset.disjoint_left.mpr
+        apply 𝒰.mpr                   
         intro p hp hq
-        exact Set.disjoint_left.mp (sep S hS T hT hne) (mem_bbox hp) (mem_bbox hq)
-      rw [Finset.card_biUnion pd]
+        exact 𝒵.mp                 (sep S hS T hT hne) (mem_bbox hp) (mem_bbox hq)
+      rw [𝓰                   pd]
       calc
-        _ = ∑ _S ∈ P, (4 : ℕ) := Finset.sum_congr rfl (fun S hS => (four S hS).2.1)
-        _ = 4*s := by simp [hsize, Nat.mul_comm]
+        _ = ∑ _S ∈ P, (4 : ℕ) := 𝒩                rfl (fun S hS => (four S hS).2.1)
+        _ = 4*s := by simp [hsize, 𝓇           ]
   have bound : M.card ≤ 3^(4*s) * (A.powersetCard (4*s)).card := by
-    refine Finset.card_le_mul_card_image_of_maps_to
+    refine 𝕣                                       
       (f := fun P : Finset (Finset Pt) => P.biUnion id) support _ ?_
     intro U hU
-    rw [← (Finset.mem_powersetCard.mp hU).2]
+    rw [← (𝓑.mp                       hU).2]
     let L := M.filter (fun P => P.biUnion id = U)
     have hL (P : Finset (Finset Pt)) (hp : P ∈ L) : Qualified A b s P :=
-      mem_cert.mp (Finset.mem_filter.mp hp).1
-    exact card_partitions_le U L (fun _ hp => (Finset.mem_filter.mp hp).2)
+      mem_cert.mp (𝒜.mp                 hp).1
+    exact card_partitions_le U L (fun _ hp => (𝒜.mp                 hp).2)
       (fun P hp S hS => ((hL P hp).2.1 S hS).2.1) (fun P hp => (hL P hp).2.2)
-  rw [Finset.card_powersetCard, Nat.mul_comm] at bound
+  rw [𝕡                       , 𝓇           ] at bound
   exact bound
 
 def Escapes {m : ℕ} (u : Fin m → Pt) (P : Finset (Finset Pt)) : Prop :=
@@ -569,31 +578,31 @@ theorem avoid_cert (m : ℕ) {A : Finset Pt} {P : Finset (Finset Pt)}
   let Y := fun S : Finset Pt => A.filter (fun p => p ∈ Set.Icc (bbox S).1 (bbox S).2)
   have ha : P.biUnion Y ⊆ A := by
     intro p hp
-    obtain ⟨S, _, hs⟩ := Finset.mem_biUnion.mp hp
-    exact (Finset.mem_filter.mp hs).1
+    obtain ⟨S, _, hs⟩ := 𝒸.mp                  hp
+    exact (𝒜.mp                 hs).1
   have hd : (P : Set (Finset Pt)).PairwiseDisjoint Y := by
     intro S hS T hT hne
-    apply Finset.disjoint_left.mpr
+    apply 𝒰.mpr                   
     intro p hp hq
-    exact Set.disjoint_left.mp (h.2.2 S hS T hT hne)
-      (Finset.mem_filter.mp hp).2 (Finset.mem_filter.mp hq).2
+    exact 𝒵.mp                 (h.2.2 S hS T hT hne)
+      (𝒜.mp                 hp).2 (𝒜.mp                 hq).2
   have hb : b*s ≤ (P.biUnion Y).card := by
-    rw [Finset.card_biUnion hd]
+    rw [𝓰                   hd]
     calc
-      _ = ∑ _S ∈ P, b := by simp [h.1, Nat.mul_comm]
-      _ ≤ _ := Finset.sum_le_sum (fun S hS => (h.2.1 S hS).2.2)
+      _ = ∑ _S ∈ P, b := by simp [h.1, 𝓇           ]
+      _ ≤ _ := 𝒦                 (fun S hS => (h.2.1 S hS).2.2)
   have hsub : (draws m A).bipartiteBelow Escapes P ⊆ draws m (A \ P.biUnion Y) := by
     intro u hu
-    obtain ⟨hua, he⟩ := Finset.mem_filter.mp hu
-    apply Fintype.mem_piFinset.mpr
+    obtain ⟨hua, he⟩ := 𝒜.mp                 hu
+    apply 𝓩.mpr                   
     intro i
-    refine Finset.mem_sdiff.mpr ⟨Fintype.mem_piFinset.mp hua i, ?_⟩
+    refine 𝕔.mpr                ⟨𝓩.mp                    hua i, ?_⟩
     intro hi
-    obtain ⟨S, hS, h'⟩ := Finset.mem_biUnion.mp hi
-    exact he S hS i (Finset.mem_filter.mp h').2
-  apply (Finset.card_le_card hsub).trans
-  rw [card_draws, Finset.card_sdiff_of_subset ha]
-  exact Nat.pow_le_pow_left (Nat.sub_le_sub_left hb _) _
+    obtain ⟨S, hS, h'⟩ := 𝒸.mp                  hi
+    exact he S hS i (𝒜.mp                 h').2
+  apply (𝒞                   hsub).trans
+  rw [card_draws, 𝕟                           ha]
+  exact 𝔡                   (Nat.sub_le_sub_left hb _) _
 
 theorem few_certificates {k s t m : ℕ} (A : Finset Pt)
     (hlt : A.card.choose (4*s) * 3^(4*s) * (A.card - (k-4*t)*s)^m <
@@ -606,14 +615,14 @@ theorem few_certificates {k s t m : ℕ} (A : Finset Pt)
   have lower (u : Fin m → Pt) (hu : u ∈ draws m A) :
       (t^4)^s ≤ (M.bipartiteAbove Escapes u).card := by
     obtain ⟨L,hL,hp,he⟩ := hn u hu
-    exact hL.trans (Finset.card_le_card (fun P hP =>
-      Finset.mem_filter.mpr ⟨mem_cert.mpr (hp P hP), he P hP⟩))
+    exact hL.trans (𝒞                   (fun P hP =>
+      𝒜.mpr                 ⟨mem_cert.mpr (hp P hP), he P hP⟩))
   have upper (P : Finset (Finset Pt)) (hP : P ∈ M) :
       ((draws m A).bipartiteBelow Escapes P).card ≤ (A.card-(k-4*t)*s)^m :=
     avoid_cert m (mem_cert.mp hP)
-  have double := Finset.card_mul_le_card_mul Escapes lower upper
+  have double := 𝕢                           Escapes lower upper
   rw [card_draws] at double
-  exact (not_lt_of_ge (double.trans (Nat.mul_le_mul_right _ (count_cert A _ _)))) hlt
+  exact (not_lt_of_ge (double.trans (𝒥                    _ (count_cert A _ _)))) hlt
 
 end G76
 
@@ -632,70 +641,70 @@ noncomputable def before (x : ℝ) := ∑ p ∈ P.filter (fun p => p.1 < x), w p
 noncomputable def through (x : ℝ) := ∑ p ∈ P.filter (fun p => p.1 ≤ x), w p
 
 theorem before_mono {x y : ℝ} (h : x ≤ y) : before P w x ≤ before P w y := by
-  apply Finset.sum_le_sum_of_subset
+  apply 𝒾                          
   intro p hp
-  obtain ⟨hP,hx⟩ := Finset.mem_filter.mp hp
-  exact Finset.mem_filter.mpr ⟨hP,hx.trans_le h⟩
+  obtain ⟨hP,hx⟩ := 𝒜.mp                 hp
+  exact 𝒜.mpr                 ⟨hP,hx.trans_le h⟩
 
 theorem through_mono {x y : ℝ} (h : x ≤ y) : through P w x ≤ through P w y := by
-  apply Finset.sum_le_sum_of_subset
+  apply 𝒾                          
   intro p hp
-  obtain ⟨hP,hx⟩ := Finset.mem_filter.mp hp
-  exact Finset.mem_filter.mpr ⟨hP,hx.trans h⟩
+  obtain ⟨hP,hx⟩ := 𝒜.mp                 hp
+  exact 𝒜.mpr                 ⟨hP,hx.trans h⟩
 
 theorem gap {x y : ℝ} (h : x < y) : through P w x ≤ before P w y := by
-  apply Finset.sum_le_sum_of_subset
+  apply 𝒾                          
   intro p hp
-  obtain ⟨hP,hx⟩ := Finset.mem_filter.mp hp
-  exact Finset.mem_filter.mpr ⟨hP,hx.trans_lt h⟩
+  obtain ⟨hP,hx⟩ := 𝒜.mp                 hp
+  exact 𝒜.mpr                 ⟨hP,hx.trans_lt h⟩
 
 theorem space {p : Pt} (hp : p ∈ P) : before P w p.1 + w p ≤ through P w p.1 := by
   let T := P.filter (fun q => q.1 < p.1)
   have hn : p ∉ T := by simp [T]
   have sub : insert p T ⊆ P.filter (fun q => q.1 ≤ p.1) := by
     intro q hq
-    rcases Finset.mem_insert.mp hq with rfl | hm
-    · exact Finset.mem_filter.mpr ⟨hp,le_rfl⟩
-    · obtain ⟨hP,hx⟩ := Finset.mem_filter.mp hm
-      exact Finset.mem_filter.mpr ⟨hP,hx.le⟩
-  have h := Finset.sum_le_sum_of_subset (f := w) sub
-  rw [Finset.sum_insert hn, Nat.add_comm] at h
+    rcases 𝓅.mp                 hq with rfl | hm
+    · exact 𝒜.mpr                 ⟨hp,le_rfl⟩
+    · obtain ⟨hP,hx⟩ := 𝒜.mp                 hm
+      exact 𝒜.mpr                 ⟨hP,hx.le⟩
+  have h := 𝒾                           (f := w) sub
+  rw [𝕂                 hn, 𝔄           ] at h
   exact h
 
 theorem ordered {l u x : ℝ} (hl : (before P w l : ℝ) ≤ x)
     (hu : x ≤ (through P w u : ℝ) - 1) : l ≤ u := by
   by_contra h
   have hgap : (through P w u : ℝ) ≤ (before P w l : ℝ) :=
-    Nat.cast_le.mpr (gap P w (lt_of_not_ge h))
+    𝓮.mpr           (gap P w (lt_of_not_ge h))
   exact (lt_irrefl x) ((hu.trans_lt (sub_lt_self _ zero_lt_one)).trans_le (hgap.trans hl))
 
 noncomputable def block (p : Pt) : Finset Pt :=
-  (Finset.range (w p)).image (fun i => (↑(before P w p.1 + i), p.2))
+  (𝒯            (w p)).image (fun i => (↑(before P w p.1 + i), p.2))
 
 noncomputable def expand (R : Rect) : Rect :=
   ((↑(before P w R.1.1), R.1.2), ((through P w R.2.1 : ℝ) - 1, R.2.2))
 
 theorem block_size (p : Pt) : (block P w p).card = w p := by
   unfold block
-  have hi : Function.Injective (fun i : ℕ => ((↑(before P w p.1 + i) : ℝ), p.2)) := by
+  have hi : 𝔐                  (fun i : ℕ => ((↑(before P w p.1 + i) : ℝ), p.2)) := by
     intro i j h
-    exact Nat.add_left_cancel (Nat.cast_injective (congrArg Prod.fst h))
-  rw [Finset.card_image_of_injective _ hi, Finset.card_range]
+    exact 𝔢                   (Nat.cast_injective (congrArg Prod.fst h))
+  rw [𝔃                              _ hi, 𝓶                ]
 
 theorem position {p a : Pt} (hp : p ∈ P) (ha : a ∈ block P w p) :
     (before P w p.1 : ℝ) ≤ a.1 ∧ a.1 ≤ (through P w p.1 : ℝ) - 1 ∧ a.2 = p.2 := by
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp ha
-  have hi' := Finset.mem_range.mp hi
+  obtain ⟨i, hi, rfl⟩ := 𝒢.mp                ha
+  have hi' := 𝒪.mp                hi
   have hh : before P w p.1 + i + 1 ≤ through P w p.1 :=
     le_trans (by omega) (space P w hp)
-  refine ⟨Nat.cast_le.mpr (Nat.le_add_right _ _), ?_, rfl⟩
+  refine ⟨𝓮.mpr           (𝔉                _ _), ?_, rfl⟩
   apply le_sub_iff_add_le.mpr
   change (↑(before P w p.1 + i) : ℝ) + 1 ≤ ↑(through P w p.1)
   exact_mod_cast hh
 
 theorem block_disjoint {p q : Pt} (hp : p ∈ P) (hq : q ∈ P) (hn : p ≠ q) :
     Disjoint (block P w p) (block P w q) := by
-  refine Finset.disjoint_left.mpr ?_
+  refine 𝒰.mpr                    ?_
   intro a hap haq
   obtain ⟨lp,up,yp⟩ := position P w hp hap
   obtain ⟨lq,uq,yq⟩ := position P w hq haq
@@ -705,8 +714,8 @@ theorem union_card {T : Finset Pt} (ht : T ⊆ P) :
     (T.biUnion (block P w)).card = ∑ p ∈ T, w p := by
   have pd : (T : Set Pt).PairwiseDisjoint (block P w) :=
     fun _ hp _ hq hn => block_disjoint P w (ht hp) (ht hq) hn
-  rw [Finset.card_biUnion pd]
-  exact Finset.sum_congr rfl fun p _ => block_size P w p
+  rw [𝓰                   pd]
+  exact 𝒩                rfl fun p _ => block_size P w p
 
 theorem block_iff {p a : Pt} (hp : p ∈ P) (ha : a ∈ block P w p) (R : Rect) :
     a ∈ Set.Icc (expand P w R).1 (expand P w R).2 ↔ p ∈ Set.Icc R.1 R.2 := by
@@ -716,20 +725,20 @@ theorem block_iff {p a : Pt} (hp : p ∈ P) (ha : a ∈ block P w p) (R : Rect) 
     exact ⟨⟨ordered P w h.1.1 up,yp ▸ h.1.2⟩, ⟨ordered P w lp h.2.1,yp ▸ h.2.2⟩⟩
   · intro h
     have h1 : (before P w R.1.1 : ℝ) ≤ a.1 :=
-      le_trans (Nat.cast_le.mpr (before_mono P w h.1.1)) lp
+      le_trans (𝓮.mpr           (before_mono P w h.1.1)) lp
     have h2 : a.1 ≤ (through P w R.2.1 : ℝ) - 1 :=
-      up.trans (sub_le_sub (Nat.cast_le.mpr (through_mono P w h.2.1)) le_rfl)
+      up.trans (sub_le_sub (𝓮.mpr           (through_mono P w h.2.1)) le_rfl)
     exact ⟨⟨h1,yp.symm ▸ h.1.2⟩, ⟨h2,yp.symm ▸ h.2.2⟩⟩
 
 theorem expand_disjoint {R T : Rect} (hd : Disjoint (Set.Icc R.1 R.2) (Set.Icc T.1 T.2)) :
     Disjoint (Set.Icc (expand P w R).1 (expand P w R).2)
       (Set.Icc (expand P w T).1 (expand P w T).2) := by
-  refine Set.disjoint_left.mpr ?_
+  refine 𝒵.mpr                 ?_
   intro a hr ht
   have hR : (max R.1.1 T.1.1,a.2) ∈ Set.Icc R.1 R.2 := by
     exact ⟨⟨le_max_left _ _,hr.1.2⟩,
       ⟨max_le (ordered P w hr.1.1 hr.2.1) (ordered P w ht.1.1 hr.2.1),hr.2.2⟩⟩
-  apply Set.disjoint_left.mp hd hR
+  apply 𝒵.mp                 hd hR
   exact ⟨⟨le_max_right _ _,ht.1.2⟩,
       ⟨max_le (ordered P w hr.1.1 ht.2.1) (ordered P w ht.1.1 ht.2.1),ht.2.2⟩⟩
 
@@ -745,16 +754,16 @@ theorem lift_weights (P : Finset Pt) (w : Pt → ℕ) :
         Disjoint (Set.Icc (f R).1 (f R).2) (Set.Icc (f T).1 (f T).2)) := by
   classical
   let A := P.biUnion (block P w)
-  have hh : ∀ a ∈ A, ∃ p ∈ P, a ∈ block P w p := fun _ ha => Finset.mem_biUnion.mp ha
+  have hh : ∀ a ∈ A, ∃ p ∈ P, a ∈ block P w p := fun _ ha => 𝒸.mp                  ha
   choose! g hg ha using hh
-  refine ⟨A,expand P w,g,union_card P w (Finset.Subset.refl _),?_,?_,?_⟩
+  refine ⟨A,expand P w,g,union_card P w (𝓪                  _),?_,?_,?_⟩
   · intro R
-    rw [← union_card P w (Finset.filter_subset _ _)]
-    apply Finset.card_le_card
+    rw [← union_card P w (𝒬                    _ _)]
+    apply 𝒞                  
     intro a h
-    obtain ⟨p,hp,hap⟩ := Finset.mem_biUnion.mp h
-    obtain ⟨hpP,hpr⟩ := Finset.mem_filter.mp hp
-    exact Finset.mem_filter.mpr ⟨Finset.mem_biUnion.mpr ⟨p,hpP,hap⟩,
+    obtain ⟨p,hp,hap⟩ := 𝒸.mp                  h
+    obtain ⟨hpP,hpr⟩ := 𝒜.mp                 hp
+    exact 𝒜.mpr                 ⟨𝒸.mpr                  ⟨p,hpP,hap⟩,
       (block_iff P w hpP hap R).mpr hpr⟩
   · exact fun R a h => (block_iff P w (hg a h) (ha a h) R).mp
   · exact fun _ _ => expand_disjoint P w
@@ -766,7 +775,7 @@ end G76
 namespace G76
 /-- Expand an integer weight into separate labelled copies. -/
 noncomputable def taggedBoxes (F : Finset Rect) (v : Rect → ℕ) : Finset (Rect × ℕ) :=
-  F.biUnion fun R => (Finset.range (v R)).image fun j => (R,j)
+  F.biUnion fun R => (𝒯            (v R)).image fun j => (R,j)
 
 private theorem tagged_mem {F : Finset Rect} {v : Rect → ℕ} {R : Rect} {j : ℕ} :
     (R,j) ∈ taggedBoxes F v ↔ R ∈ F ∧ j < v R := by
@@ -775,18 +784,18 @@ private theorem tagged_mem {F : Finset Rect} {v : Rect → ℕ} {R : Rect} {j : 
 private theorem tagged_card (F : Finset Rect) (v : Rect → ℕ) :
     (taggedBoxes F v).card = ∑ R ∈ F, v R := by
   have hpd : (↑F : Set Rect).PairwiseDisjoint
-      (fun R => (Finset.range (v R)).image fun j => (R,j)) := by
+      (fun R => (𝒯            (v R)).image fun j => (R,j)) := by
     intro R _ T _ hne
-    apply Finset.disjoint_left.mpr
+    apply 𝒰.mpr                   
     intro i hi hj
-    obtain ⟨a,_,rfl⟩ := Finset.mem_image.mp hi
-    obtain ⟨b,_,he⟩ := Finset.mem_image.mp hj
+    obtain ⟨a,_,rfl⟩ := 𝒢.mp                hi
+    obtain ⟨b,_,he⟩ := 𝒢.mp                hj
     exact hne (congrArg Prod.fst he.symm)
-  rw [taggedBoxes, Finset.card_biUnion hpd]
-  apply Finset.sum_congr rfl
+  rw [taggedBoxes, 𝓰                   hpd]
+  apply 𝒩                rfl
   intro R _
-  rw [Finset.card_image_of_injective _ (show Function.Injective (fun j : ℕ => (R,j))
-    from fun _ _ he => congrArg Prod.snd he), Finset.card_range]
+  rw [𝔃                              _ (show 𝔐                  (fun j : ℕ => (R,j))
+    from fun _ _ he => congrArg Prod.snd he), 𝓶                ]
 
 private theorem tagged_depth (F : Finset Rect) (v : Rect → ℕ) (p : Pt) :
     ((taggedBoxes F v).filter (fun i => p ∈ Set.Icc i.1.1 i.1.2)).card =
@@ -794,7 +803,7 @@ private theorem tagged_depth (F : Finset Rect) (v : Rect → ℕ) (p : Pt) :
   rw [← tagged_card]
   congr 1
   ext ⟨R,j⟩
-  simp only [Finset.mem_filter, tagged_mem]
+  simp only [𝒜                , tagged_mem]
   exact ⟨fun h => ⟨⟨h.1.1,h.2⟩,h.1.2⟩, fun h => ⟨⟨h.1.1,h.2⟩,h.1.2⟩⟩
 
 /-- Only finitely many membership patterns can be realized by points. -/
@@ -806,10 +815,10 @@ private theorem max_pattern (F : Finset Rect) (v : Rect → ℕ) :
   let pattern (p : Pt) := F.filter (fun R => p ∈ Set.Icc R.1 R.2)
   let candidates := F.powerset.filter (fun T => ∃ p : Pt, T = pattern p)
   have ok (p : Pt) : pattern p ∈ candidates :=
-    Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _),p,rfl⟩
+    𝒜.mpr                 ⟨𝓏.mpr                   (𝒬                    _ _),p,rfl⟩
   obtain ⟨T,hT,hmax⟩ := candidates.exists_max_image (fun G => ∑ R ∈ G, v R)
     (show candidates.Nonempty from ⟨_,ok (0,0)⟩)
-  obtain ⟨p,rfl⟩ := (Finset.mem_filter.mp hT).2
+  obtain ⟨p,rfl⟩ := (𝒜.mp                 hT).2
   exact ⟨p,fun z => hmax _ (ok z)⟩
 
 theorem depth_weighted_local {K : ℕ} (F : Finset Rect)
@@ -830,29 +839,29 @@ theorem depth_weighted_local {K : ℕ} (F : Finset Rect)
   have hD (z : Pt) : (E.filter (fun i => z ∈ Set.Icc i.1.1 i.1.2)).card ≤ D :=
     (tagged_depth F v z).trans_le (hpmax z)
   obtain ⟨I,hI,hsep,hcard⟩ := hp E D hf he hD
-  have hinj : Set.InjOn Prod.fst (↑I : Set (Rect × ℕ)) := by
+  have hinj : 𝓵         Prod.fst (↑I : Set (Rect × ℕ)) := by
     intro i hi j hj hij
     by_contra hne
     have h1 : i.1.1 ∈ Set.Icc i.1.1 i.1.2 := ⟨le_rfl,he _ (hI hi)⟩
     have h2 : i.1.1 ∈ Set.Icc j.1.1 j.1.2 := by
       rw [show i.1 = j.1 from hij]
       exact ⟨le_rfl,he _ (hI hj)⟩
-    exact Set.disjoint_left.mp (hsep _ hi _ hj hne) h1 h2
+    exact 𝒵.mp                 (hsep _ hi _ hj hne) h1 h2
   have hsub : I.image Prod.fst ⊆ F := by
     intro R hR
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hR
+    obtain ⟨i,hi,rfl⟩ := 𝒢.mp                hR
     exact hf _ (hI hi)
   have hs : Separated (I.image Prod.fst) := by
     intro R hR T hT hne
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hR
-    obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hT
+    obtain ⟨i,hi,rfl⟩ := 𝒢.mp                hR
+    obtain ⟨j,hj,rfl⟩ := 𝒢.mp                hT
     exact hsep _ hi _ hj (fun hij => hne (congrArg Prod.fst hij))
   have hId : I.card ≤ d := by
-    rw [← Finset.card_image_iff.mpr hinj]
+    rw [← 𝓊.mpr                     hinj]
     exact hd _ hsub hs
   refine ⟨p, ?_⟩
   rw [← tagged_card]
-  exact hcard.trans (Nat.mul_le_mul_right D (Nat.mul_le_mul_left K hId))
+  exact hcard.trans (𝒥                    D (𝓠                   K hId))
 
 end G76
 
@@ -872,11 +881,11 @@ private theorem sum_increment (P : Finset Pt) (w : Pt → ℕ) (p : Pt)
     (∑ x ∈ P.filter B, w x) + if B p then 1 else 0 := by
   have hh : ((insert p P).filter B).filter (fun x => x ∈ P) = P.filter B := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_insert]
+    simp only [𝒜                , 𝓅                ]
     constructor
     · exact fun h => ⟨h.2,h.1.2⟩
     · exact fun h => ⟨⟨Or.inr h.1,h.2⟩,h.1⟩
-  rw [Finset.sum_add_distrib, ← Finset.sum_filter, hh, Finset.sum_ite_eq]
+  rw [𝒴                     , ← 𝒳                , hh, 𝕁                ]
   simp
 
 /-- If at least a 1/r share of the old potential is hit, then doubling the
@@ -887,17 +896,17 @@ private theorem potential_next (m r n V H W : ℕ) (h : V ≤ r * H)
     W * (2*r)^(m+1) ≤ n * (2*r-1)^(m+1) * 2^(m+1) := by
   have aux := congrArg (fun z => r * z) he
   change r * (W + H) = r * (V + V) at aux
-  rw [Nat.mul_add, Nat.mul_add] at aux
+  rw [𝔘          , 𝔘          ] at aux
   have step : W * (2*r) ≤ V * (2*r-1) * 2 := by
-    rw [Nat.mul_sub, Nat.mul_one, Nat.mul_left_comm W 2 r, Nat.mul_left_comm V 2 r,
-        Nat.mul_comm W r, Nat.mul_comm V r]
+    rw [Nat.mul_sub, 𝔮          , 𝔅                 W 2 r, 𝔅                 V 2 r,
+        𝓇            W r, 𝓇            V r]
     omega
   calc
     _ = W * (2*r) * (2*r)^m := by rw [pow_succ]; ac_rfl
-    _ ≤ V * (2*r-1) * 2 * (2*r)^m := Nat.mul_le_mul_right _ step
+    _ ≤ V * (2*r-1) * 2 * (2*r)^m := 𝒥                    _ step
     _ = V * (2*r)^m * (2*r-1) * 2 := by ac_rfl
     _ ≤ n * (2*r-1)^m * 2^m * (2*r-1) * 2 :=
-      Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hv)
+      𝒥                    _ (𝒥                    _ hv)
     _ = _ := by rw [pow_succ, pow_succ]; ac_rfl
 
 /-- After m steps, the weight of R is 2 to the number of misses of R.
@@ -921,11 +930,11 @@ private theorem weighted_steps (F : Finset Rect) (r : ℕ) (h : DepthAt F r) (m 
       dsimp only [w',v']
       rw [sum_increment]
       by_cases hin : p ∈ Set.Icc R.1 R.2
-      · rw [if_pos hin, if_pos hin, pow_succ, ← Nat.mul_assoc, hi R hR, pow_succ]
-      · rw [if_neg hin, if_neg hin, Nat.add_zero, Nat.mul_assoc, hi R hR, pow_succ, Nat.mul_comm]
+      · rw [if_pos hin, if_pos hin, pow_succ, ← 𝒲            , hi R hR, pow_succ]
+      · rw [if_neg hin, if_neg hin, Nat.add_zero, 𝒲            , hi R hR, pow_succ, 𝓇           ]
     · refine potential_next _ _ _ _ _ _ hp ?_ hv
-      rw [Finset.sum_filter, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl ?_
+      rw [𝒳                , ← 𝒴                     , ← 𝒴                     ]
+      refine 𝒩                rfl ?_
       intro R _
       dsimp only [v']
       split <;> simp [two_mul]
@@ -951,11 +960,11 @@ theorem hits_union {F : Finset Rect} {S T : Finset Pt} (hh : Hits (remains F S) 
     Hits F (S ∪ T) := by
   intro R hR
   by_cases hm : ∀ p ∈ S, p ∉ Set.Icc R.1 R.2
-  · obtain ⟨p,hp,hq⟩ := hh R (Finset.mem_filter.mpr ⟨hR,hm⟩)
-    exact ⟨p,Finset.mem_union.mpr (.inr hp),hq⟩
+  · obtain ⟨p,hp,hq⟩ := hh R (𝒜.mpr                 ⟨hR,hm⟩)
+    exact ⟨p,𝓀.mpr                (.inr hp),hq⟩
   · push Not at hm
     obtain ⟨p,hp,hq⟩ := hm
-    exact ⟨p,Finset.mem_union.mpr (.inl hp),hq⟩
+    exact ⟨p,𝓀.mpr                (.inl hp),hq⟩
 
 /-- The geometric input to the iteration. -/
 def DepthControl (K : ℕ) : Prop :=
@@ -991,13 +1000,13 @@ noncomputable def rank (T : Finset Key) (a : Key) : ℝ :=
 
 theorem rank_lt (ha : a ∈ T) (hab : a < b) : rank T a < rank T b := by
   apply Nat.cast_lt.mpr
-  apply Finset.card_lt_card
+  apply 𝓯                  
   constructor
   · intro z hz
-    obtain ⟨ht,hl⟩ := Finset.mem_filter.mp hz
-    exact Finset.mem_filter.mpr ⟨ht, hl.trans hab⟩
+    obtain ⟨ht,hl⟩ := 𝒜.mp                 hz
+    exact 𝒜.mpr                 ⟨ht, hl.trans hab⟩
   · intro h
-    exact (lt_irrefl a) (Finset.mem_filter.mp (h (Finset.mem_filter.mpr ⟨ha,hab⟩))).2
+    exact (lt_irrefl a) (𝒜.mp                 (h (𝒜.mpr                 ⟨ha,hab⟩))).2
 
 theorem rank_inj (ha : a ∈ T) (hb : b ∈ T) (h : rank T a = rank T b) : a = b := by
   rcases lt_trichotomy a b with hl|he|hg
@@ -1006,11 +1015,11 @@ theorem rank_inj (ha : a ∈ T) (hb : b ∈ T) (h : rank T a = rank T b) : a = b
   · exact ((rank_lt hb hg).ne h.symm).elim
 
 noncomputable def label (E : Finset Idx) (i : Idx) : ℕ :=
-  if h : i ∈ E then (Fintype.equivFin ↥E ⟨i,h⟩).val else 0
+  if h : i ∈ E then (𝓗                ↥E ⟨i,h⟩).val else 0
 
 theorem label_inj (hi : i ∈ E) (hj : j ∈ E) (h : label E i = label E j) : i = j := by
   simp only [label, dif_pos hi, dif_pos hj] at h
-  exact congrArg Subtype.val ((Fintype.equivFin ↥E).injective (Fin.ext h))
+  exact congrArg Subtype.val ((𝓗                ↥E).injective (Fin.ext h))
 
 noncomputable def lo (E : Finset Idx) (x : Pt → ℝ) (i : Idx) : Key :=
   toLex (x i.1.1, toLex (0, label E i))
@@ -1028,10 +1037,10 @@ noncomputable def upper (E : Finset Idx) (x : Pt → ℝ) (i : Idx) : ℝ :=
 variable (x : Pt → ℝ)
 
 theorem in_lo (h : i ∈ E) : lo E x i ∈ keys E x :=
-  Finset.mem_union.mpr (.inl (Finset.mem_image_of_mem _ h))
+  𝓀.mpr                (.inl (𝒱                       _ h))
 
 theorem in_hi (h : i ∈ E) : hi E x i ∈ keys E x :=
-  Finset.mem_union.mpr (.inr (Finset.mem_image_of_mem _ h))
+  𝓀.mpr                (.inr (𝒱                       _ h))
 
 theorem lower_inj (ha : i ∈ E) (hb : j ∈ E)
     (h : lower E x i = lower E x j) : i = j := by
@@ -1064,7 +1073,7 @@ theorem reflect (hb : j ∈ E) (h : lower E x i ≤ upper E x j) : x i.1.1 ≤ x
 noncomputable def box (E : Finset Idx) (i : Idx) : Rect :=
   ((lower E Prod.fst i, lower E Prod.snd i), (upper E Prod.fst i, upper E Prod.snd i))
 
-theorem box_inj : Set.InjOn (box E) (↑E : Set Idx) := by
+theorem box_inj : 𝓵         (box E) (↑E : Set Idx) := by
   intro i ha j hb h
   exact lower_inj Prod.fst ha hb (congrArg (fun R : Rect => R.1.1) h)
 
@@ -1075,22 +1084,22 @@ theorem regular (h : ∀ i ∈ E, i.1.1 ≤ i.1.2)
     AxisRegular (E.image (box E)) x := by
   refine ⟨?_,?_,?_,?_⟩
   · intro R hR
-    obtain ⟨i,ha,rfl⟩ := Finset.mem_image.mp hR
+    obtain ⟨i,ha,rfl⟩ := 𝒢.mp                hR
     rw [l,u]
     exact preserve x ha (le _ _ (h i ha))
   · intro R hR T hT he
-    obtain ⟨i,ha,rfl⟩ := Finset.mem_image.mp hR
-    obtain ⟨j,hb,rfl⟩ := Finset.mem_image.mp hT
+    obtain ⟨i,ha,rfl⟩ := 𝒢.mp                hR
+    obtain ⟨j,hb,rfl⟩ := 𝒢.mp                hT
     rw [l,l] at he
     exact congrArg _ (lower_inj x ha hb he)
   · intro R hR T hT he
-    obtain ⟨i,ha,rfl⟩ := Finset.mem_image.mp hR
-    obtain ⟨j,hb,rfl⟩ := Finset.mem_image.mp hT
+    obtain ⟨i,ha,rfl⟩ := 𝒢.mp                hR
+    obtain ⟨j,hb,rfl⟩ := 𝒢.mp                hT
     rw [u,u] at he
     exact congrArg _ (upper_inj x ha hb he)
   · intro R hR T hT
-    obtain ⟨i,ha,rfl⟩ := Finset.mem_image.mp hR
-    obtain ⟨j,hb,rfl⟩ := Finset.mem_image.mp hT
+    obtain ⟨i,ha,rfl⟩ := 𝒢.mp                hR
+    obtain ⟨j,hb,rfl⟩ := 𝒢.mp                hT
     rw [l,u]
     exact lower_ne_upper x ha hb
 
@@ -1110,22 +1119,22 @@ theorem pull_depth (D : ℕ)
   have sub : (E.image (box E)).filter (fun R => p ∈ Set.Icc R.1 R.2) ⊆
       U.image (box E) := by
     intro R hr
-    obtain ⟨hm,hp⟩ := Finset.mem_filter.mp hr
-    obtain ⟨i,ha,rfl⟩ := Finset.mem_image.mp hm
-    exact Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨ha,hp⟩)
-  refine (Finset.card_le_card sub).trans (Finset.card_image_le.trans ?_)
+    obtain ⟨hm,hp⟩ := 𝒜.mp                 hr
+    obtain ⟨i,ha,rfl⟩ := 𝒢.mp                hm
+    exact 𝒱                       _ (𝒜.mpr                 ⟨ha,hp⟩)
+  refine (𝒞                   sub).trans (𝓖.trans                    ?_)
   by_cases hu : U.Nonempty
   · obtain ⟨a,ha,hx⟩ := U.exists_max_image (fun i => i.1.1.1) hu
     obtain ⟨b,hb,hy⟩ := U.exists_max_image (fun i => i.1.1.2) hu
     have pair (i : Idx) (hi : i ∈ U) (j : Idx) (hj : j ∈ U) : i.1.1 ≤ j.1.2 :=
-      reflects_le (Finset.mem_filter.mp hj).1
-        ((Finset.mem_filter.mp hi).2.1.trans (Finset.mem_filter.mp hj).2.2)
-    refine le_trans (Finset.card_le_card ?_) (hd (a.1.1.1,b.1.1.2))
+      reflects_le (𝒜.mp                 hj).1
+        ((𝒜.mp                 hi).2.1.trans (𝒜.mp                 hj).2.2)
+    refine le_trans (𝒞                   ?_) (hd (a.1.1.1,b.1.1.2))
     intro i h
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp h).1,
+    exact 𝒜.mpr                 ⟨(𝒜.mp                 h).1,
       ⟨hx i h,hy i h⟩, ⟨(pair a ha i h).1,(pair b hb i h).2⟩⟩
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hu]
-    exact Nat.zero_le _
+  · rw [𝒷.mp                                hu]
+    exact 𝓎           _
 
 /-- Any disjoint subfamily of refined boxes lifts to equally many labelled
 originals. This uses the other direction of endpoint preservation. -/
@@ -1136,21 +1145,21 @@ theorem pull_packing {K D : ℕ}
       Disjoint (Set.Icc i.1.1 i.1.2) (Set.Icc j.1.1 j.1.2)) ∧ E.card ≤ K * I.card * D := by
   obtain ⟨G,hg,hsep,hc⟩ := h
   let I := E.filter fun i => box E i ∈ G
-  have hI : I ⊆ E := Finset.filter_subset _ _
+  have hI : I ⊆ E := 𝒬                    _ _
   have hback : G ⊆ I.image (box E) := by
     intro R hr
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp (hg hr)
-    exact Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hi,hr⟩)
-  have gle := (Finset.card_le_card hback).trans Finset.card_image_le
-  rw [Finset.card_image_iff.mpr box_inj] at hc
-  refine ⟨I,hI,?_,hc.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ gle))⟩
+    obtain ⟨i,hi,rfl⟩ := 𝒢.mp                (hg hr)
+    exact 𝒱                       _ (𝒜.mpr                 ⟨hi,hr⟩)
+  have gle := (𝒞                   hback).trans 𝓖                   
+  rw [𝓊.mpr                     box_inj] at hc
+  refine ⟨I,hI,?_,hc.trans (𝒥                    _ (𝓠                   _ gle))⟩
   intro i hi j hj hne
   have hdiff : box E i ≠ box E j :=
     fun he => hne (box_inj (hI hi) (hI hj) he)
-  have hdis := hsep _ (Finset.mem_filter.mp hi).2 _ (Finset.mem_filter.mp hj).2 hdiff
-  apply Set.disjoint_left.mpr
+  have hdis := hsep _ (𝒜.mp                 hi).2 _ (𝒜.mp                 hj).2 hdiff
+  apply 𝒵.mpr                
   intro p hp hq
-  refine Set.disjoint_left.mp hdis (show (box E i).1 ⊔ (box E j).1 ∈
+  refine 𝒵.mp                 hdis (show (box E i).1 ⊔ (box E j).1 ∈
     Set.Icc (box E i).1 (box E i).2 from ?_) ?_
   · exact ⟨le_sup_left, sup_le (preserves_le (hI hi) (ho _ (hI hi)))
       (preserves_le (hI hj) (hq.1.trans hp.2))⟩
@@ -1162,7 +1171,7 @@ theorem pos_depth {D : ℕ} (hE : E.Nonempty)
     (hd : ∀ p : Pt, (E.filter (fun i => p ∈ Set.Icc i.1.1 i.1.2)).card ≤ D) :
     1 ≤ D := by
   obtain ⟨i,hi⟩ := hE
-  exact le_trans (Finset.card_pos.mpr ⟨i,Finset.mem_filter.mpr ⟨hi,le_rfl,ho i hi⟩⟩)
+  exact le_trans (𝓌.mpr               ⟨i,𝒜.mpr                 ⟨hi,le_rfl,ho i hi⟩⟩)
     (hd i.1.1)
 
 theorem rank_le_reflect (hb : b ∈ T) (h : rank T a ≤ rank T b) : a ≤ b := by
@@ -1192,8 +1201,8 @@ the same copy label. Containment forces equality of those labels. -/
 theorem anti_image (h : AntiOrig E) :
     ∀ R ∈ E.image (box E), ∀ T ∈ E.image (box E), R.1 ≤ T.1 → T.2 ≤ R.2 → R = T := by
   intro R hR T hT hl hu
-  obtain ⟨i,ha,rfl⟩ := Finset.mem_image.mp hR
-  obtain ⟨j,hb,rfl⟩ := Finset.mem_image.mp hT
+  obtain ⟨i,ha,rfl⟩ := 𝒢.mp                hR
+  obtain ⟨j,hb,rfl⟩ := 𝒢.mp                hT
   have lx := lower_order Prod.fst hb (i := i) hl.1
   have ly := lower_order Prod.snd hb (i := i) hl.2
   have ux := upper_order Prod.fst ha (i := j) hu.1
@@ -1218,28 +1227,28 @@ theorem minimal_selector (F : Finset Rect) :
   classical
   let inside (R : Rect) := F.filter fun T => R.1 ≤ T.1 ∧ T.2 ≤ R.2
   have refl (R : Rect) (hR : R ∈ F) : R ∈ inside R :=
-    Finset.mem_filter.mpr ⟨hR,le_rfl,le_rfl⟩
+    𝒜.mpr                 ⟨hR,le_rfl,le_rfl⟩
   have sub {R T : Rect} (hl : R.1 ≤ T.1) (hu : T.2 ≤ R.2) : inside T ⊆ inside R := by
     intro S hs
-    obtain ⟨hF,h1,h2⟩ := Finset.mem_filter.mp hs
-    exact Finset.mem_filter.mpr ⟨hF,hl.trans h1,h2.trans hu⟩
+    obtain ⟨hF,h1,h2⟩ := 𝒜.mp                 hs
+    exact 𝒜.mpr                 ⟨hF,hl.trans h1,h2.trans hu⟩
   have pick (R : Rect) (hR : R ∈ F) : ∃ T ∈ inside R, ∀ S ∈ inside R,
       (inside T).card ≤ (inside S).card :=
     (inside R).exists_min_image (fun T => (inside T).card) ⟨R,refl R hR⟩
   choose! f hf hmin using pick
   have prop (R : Rect) (hR : R ∈ F) : f R ∈ F ∧ R.1 ≤ (f R).1 ∧ (f R).2 ≤ R.2 :=
-    Finset.mem_filter.mp (hf R hR)
+    𝒜.mp                 (hf R hR)
   refine ⟨f,prop,?_⟩
   intro S hs T ht hl hu
-  obtain ⟨R,hR,rfl⟩ := Finset.mem_image.mp hs
-  obtain ⟨U,hU,rfl⟩ := Finset.mem_image.mp ht
+  obtain ⟨R,hR,rfl⟩ := 𝒢.mp                hs
+  obtain ⟨U,hU,rfl⟩ := 𝒢.mp                ht
   obtain ⟨hr,ha,hb⟩ := prop R hR
   have hUR : f U ∈ inside R :=
     sub (ha.trans hl) (hu.trans hb) (refl _ (prop U hU).1)
   have he : inside (f U) = inside (f R) :=
-    Finset.eq_of_subset_of_card_le (sub hl hu) (hmin R hR _ hUR)
+    𝓨                              (sub hl hu) (hmin R hR _ hUR)
   have hrev : f R ∈ inside (f U) := he.symm ▸ refl _ hr
-  obtain ⟨-,hl',hu'⟩ := Finset.mem_filter.mp hrev
+  obtain ⟨-,hl',hu'⟩ := 𝒜.mp                 hrev
   exact Prod.ext (le_antisymm hl hl') (le_antisymm hu' hu)
 
 /-- Push the weights to chosen minimal members. The total weight stays
@@ -1252,24 +1261,24 @@ theorem reduce_control {K : ℕ}
   obtain ⟨f,hf,ha⟩ := minimal_selector F
   have hsub : F.image f ⊆ F := by
     intro S hs
-    obtain ⟨R,hR,rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨R,hR,rfl⟩ := 𝒢.mp                hs
     exact (hf R hR).1
   let w (T : Rect) := ∑ R ∈ F.filter (fun R => f R = T), v R
   have hmd : AtMost (F.image f) d :=
     fun G hg => hd G (hg.trans hsub)
   obtain ⟨p,hp⟩ := h (F.image f) (fun _ hR => ho _ (hsub hR)) ha d hmd w
   have total : (∑ T ∈ F.image f, w T) = ∑ R ∈ F, v R :=
-    Finset.sum_fiberwise_of_maps_to (g := f) (fun _ hr => Finset.mem_image_of_mem f hr) v
+    𝒿                               (g := f) (fun _ hr => 𝒱                       f hr) v
   rw [total] at hp
-  refine ⟨p,hp.trans (Nat.mul_le_mul_left _ ?_)⟩
+  refine ⟨p,hp.trans (𝓠                   _ ?_)⟩
   unfold w
-  rw [Finset.sum_fiberwise_eq_sum_filter]
-  apply Finset.sum_le_sum_of_subset
+  rw [𝕃                                 ]
+  apply 𝒾                          
   intro R hR
-  obtain ⟨hr,hfr⟩ := Finset.mem_filter.mp hR
-  obtain ⟨-,hpl,hpu⟩ := Finset.mem_filter.mp hfr
+  obtain ⟨hr,hfr⟩ := 𝒜.mp                 hR
+  obtain ⟨-,hpl,hpu⟩ := 𝒜.mp                 hfr
   obtain ⟨-,hl,hu⟩ := hf R hr
-  exact Finset.mem_filter.mpr ⟨hr,hl.trans hpl,hpu.trans hu⟩
+  exact 𝒜.mpr                 ⟨hr,hl.trans hpl,hpu.trans hu⟩
 
 end G76
 
@@ -1296,8 +1305,8 @@ theorem control_of_core {K : ℕ} (h : CorePacking K) : DepthControl K := by
       (regular Prod.fst hE (fun _ _ hh => hh.1) (fun _ => rfl) (fun _ => rfl))
       (regular Prod.snd hE (fun _ _ hh => hh.2) (fun _ => rfl) (fun _ => rfl))
       (anti_image hanti) (pull_depth D hD))
-  · rw [Finset.not_nonempty_iff_eq_empty.mp he]
-    exact ⟨∅,Finset.empty_subset _,by simp,Nat.zero_le _⟩
+  · rw [𝒷.mp                                he]
+    exact ⟨∅,𝓛                   _,by simp,𝓎           _⟩
 
 end G76
 
@@ -1317,46 +1326,46 @@ theorem sparse_coloring (F : Finset Rect) (ar : Rect → Rect → Prop) [Decidab
       ∀ R ∈ F, ∀ T ∈ F, R ≠ T → c R = c T →
         Disjoint (Set.Icc R.1 R.2) (Set.Icc T.1 T.2) := by
   classical
-  induction F using Finset.strongInductionOn with
+  induction F using 𝓸                        with
   | _ F ih =>
     by_cases hn : F.Nonempty
     · have htot : (∑ R ∈ F, (F.filter (fun T => ar T R)).card) ≤ ∑ _R ∈ F, b := by
         calc
           _ = ∑ R ∈ F, (F.filter (ar R)).card :=
-            (Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+            (𝕊                                                        
               (s := F) (t := F) ar).symm
-          _ ≤ _ := Finset.sum_le_sum hdeg
-      obtain ⟨R, hR, hin⟩ := Finset.exists_le_of_sum_le hn htot
-      have hlt : F.erase R ⊂ F := Finset.erase_ssubset hR
-      have hsub : F.erase R ⊆ F := Finset.erase_subset _ _
+          _ ≤ _ := 𝒦                 hdeg
+      obtain ⟨R, hR, hin⟩ := 𝕜                          hn htot
+      have hlt : F.erase R ⊂ F := 𝔒                    hR
+      have hsub : F.erase R ⊆ F := 𝓼                   _ _
       have hdeg' : ∀ S ∈ F.erase R, ((F.erase R).filter (ar S)).card ≤ b := by
         intro S hS
         apply le_trans _ (hdeg S (hsub hS))
-        exact Finset.card_le_card (Finset.filter_subset_filter _ hsub)
+        exact 𝒞                   (𝓒                           _ hsub)
       obtain ⟨c,hc,hsep⟩ := ih (F.erase R) hlt hdeg'
         (fun S hS T hT => hor S (hsub hS) T (hsub hT))
       let N := F.filter (ar R) ∪ F.filter (fun T => ar T R)
-      have hsize : (N.image c).card < (Finset.range (2*b+1)).card := by
-        rw [Finset.card_range]
-        refine lt_of_le_of_lt (Finset.card_image_le.trans (Finset.card_union_le _ _)) ?_
-        have hh := Nat.add_le_add (hdeg R hR) hin
+      have hsize : (N.image c).card < (𝒯            (2*b+1)).card := by
+        rw [𝓶                ]
+        refine lt_of_le_of_lt (𝓖.trans                    (𝒽                    _ _)) ?_
+        have hh := 𝓥              (hdeg R hR) hin
         omega
-      obtain ⟨j, hj, hjfree⟩ := Finset.exists_mem_notMem_of_card_lt_card hsize
+      obtain ⟨j, hj, hjfree⟩ := 𝕛                                        hsize
       let c' := fun S : Rect => if S = R then j else c S
       have hlocal (S : Rect) (hS : S ∈ F) (hne : S ≠ R) (he : c' S = c' R) :
           Disjoint (Set.Icc R.1 R.2) (Set.Icc S.1 S.2) := by
         by_contra hd
         have hs : S ∈ N := by
           rcases hor R hR S hS hne.symm hd with h|h
-          · exact Finset.mem_union.mpr (.inl (Finset.mem_filter.mpr ⟨hS,h⟩))
-          · exact Finset.mem_union.mpr (.inr (Finset.mem_filter.mpr ⟨hS,h⟩))
+          · exact 𝓀.mpr                (.inl (𝒜.mpr                 ⟨hS,h⟩))
+          · exact 𝓀.mpr                (.inr (𝒜.mpr                 ⟨hS,h⟩))
         have hcs : c S = j := by simpa [c',hne] using he
-        exact hjfree (Finset.mem_image.mpr ⟨S,hs,hcs⟩)
+        exact hjfree (𝒢.mpr                ⟨S,hs,hcs⟩)
       refine ⟨c', ?_, ?_⟩
       · intro S hS
         by_cases he : S = R
-        · simpa [c',he] using Finset.mem_range.mp hj
-        · simpa [c',he] using hc S (Finset.mem_erase.mpr ⟨he,hS⟩)
+        · simpa [c',he] using 𝒪.mp                hj
+        · simpa [c',he] using hc S (𝓘.mpr                ⟨he,hS⟩)
       · intro S hS T hT hne he
         by_cases hs : S = R
         · subst S
@@ -1364,7 +1373,7 @@ theorem sparse_coloring (F : Finset Rect) (ar : Rect → Rect → Prop) [Decidab
         by_cases ht : T = R
         · subst T
           exact (hlocal S hS hne he).symm
-        exact hsep S (Finset.mem_erase.mpr ⟨hs,hS⟩) T (Finset.mem_erase.mpr ⟨ht,hT⟩)
+        exact hsep S (𝓘.mpr                ⟨hs,hS⟩) T (𝓘.mpr                ⟨ht,hT⟩)
           hne (by simpa [c',hs,ht] using he)
     · exact ⟨fun _ => 0,fun R hR => (hn ⟨R,hR⟩).elim,fun R hR => (hn ⟨R,hR⟩).elim⟩
 
@@ -1376,20 +1385,20 @@ theorem sparse_packing_weighted (F : Finset Rect)
     (w : Rect → ℕ) :
     ∃ G ⊆ F, Separated G ∧ (∑ R ∈ F, w R) ≤ (2*b+1)*(∑ R ∈ G, w R) := by
   obtain ⟨c,hc,hsep⟩ := sparse_coloring F ar b hdeg hor
-  let colors := Finset.range (2*b+1)
+  let colors := 𝒯            (2*b+1)
   let total := fun i => ∑ R ∈ F.filter (fun R => c R = i), w R
   obtain ⟨i, -, hmax⟩ := colors.exists_max_image total
-    (show colors.Nonempty from ⟨0,Finset.mem_range.mpr (Nat.succ_pos _)⟩)
-  refine ⟨F.filter (fun R => c R = i), Finset.filter_subset _ _, ?_, ?_⟩
+    (show colors.Nonempty from ⟨0,𝒪.mpr                (𝔓            _)⟩)
+  refine ⟨F.filter (fun R => c R = i), 𝒬                    _ _, ?_, ?_⟩
   · intro R hR T hT hne
-    obtain ⟨hr,hri⟩ := Finset.mem_filter.mp hR
-    obtain ⟨ht,hti⟩ := Finset.mem_filter.mp hT
+    obtain ⟨hr,hri⟩ := 𝒜.mp                 hR
+    obtain ⟨ht,hti⟩ := 𝒜.mp                 hT
     exact hsep R hr T ht hne (hri.trans hti.symm)
   · have hmap (R : Rect) (hR : R ∈ F) : c R ∈ colors :=
-      Finset.mem_range.mpr (hc R hR)
+      𝒪.mpr                (hc R hR)
     calc
-      _ = ∑ j ∈ colors, total j := (Finset.sum_fiberwise_of_maps_to hmap w).symm
-      _ ≤ ∑ _j ∈ colors, total i := Finset.sum_le_sum hmax
+      _ = ∑ j ∈ colors, total j := (𝒿                               hmap w).symm
+      _ ≤ ∑ _j ∈ colors, total i := 𝒦                 hmax
       _ = (2*b+1)*total i := by simp [colors]
 
 theorem sparse_packing (F : Finset Rect) (ar : Rect → Rect → Prop) [DecidableRel ar]
@@ -1412,10 +1421,10 @@ noncomputable def corners (R : Rect) : Finset Pt :=
 
 lemma corners_le (R : Rect) : (corners R).card ≤ 4 := by
   unfold corners
-  refine (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-  refine (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-  refine (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-  exact (Finset.card_singleton _).le
+  refine (𝓉                     _ _).trans (𝓬                ?_)
+  refine (𝓉                     _ _).trans (𝓬                ?_)
+  refine (𝓉                     _ _).trans (𝓬                ?_)
+  exact (𝓧                     _).le
 
 namespace Layers
 
@@ -1432,10 +1441,10 @@ theorem maximum (F : Finset Rect) (R : Rect) (h : R.1.1 ≤ R.2.1) :
   let C := F.powerset.filter fun G =>
     ∃ x : ℝ, (R.1.1 ≤ x ∧ x ≤ R.2.1) ∧ G = above F R x
   have hc (x : ℝ) (a : R.1.1 ≤ x) (b : x ≤ R.2.1) : above F R x ∈ C :=
-    Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _),x,⟨a,b⟩,rfl⟩
-  obtain ⟨G,hG,hmax⟩ := C.exists_max_image Finset.card
+    𝒜.mpr                 ⟨𝓏.mpr                   (𝒬                    _ _),x,⟨a,b⟩,rfl⟩
+  obtain ⟨G,hG,hmax⟩ := C.exists_max_image 𝔤          
     (show C.Nonempty from ⟨_,hc R.1.1 le_rfl h⟩)
-  obtain ⟨x,hx,rfl⟩ := (Finset.mem_filter.mp hG).2
+  obtain ⟨x,hx,rfl⟩ := (𝒜.mp                 hG).2
   exact ⟨x,hx,fun y ha hb => hmax _ (hc y ha hb)⟩
 
 /-- The count at x is strictly less than the depth because R itself is
@@ -1444,15 +1453,15 @@ theorem below_depth {F : Finset Rect} {D : ℕ}
     (hD : ∀ p : Pt, (F.filter (fun S => p ∈ Set.Icc S.1 S.2)).card ≤ D)
     {R : Rect} (hR : R ∈ F) (hy : R.1.2 ≤ R.2.2) {x : ℝ}
     (hx : R.1.1 ≤ x ∧ x ≤ R.2.1) : (above F R x).card < D := by
-  refine lt_of_lt_of_le (Finset.card_lt_card ?_) (hD (x,R.1.2))
+  refine lt_of_lt_of_le (𝓯                   ?_) (hD (x,R.1.2))
   constructor
   · intro T ht
-    obtain ⟨hT,hl,hu,hb,ha⟩ := Finset.mem_filter.mp ht
-    exact Finset.mem_filter.mpr ⟨hT,⟨hl,hb.le⟩,⟨hu,hy.trans ha.le⟩⟩
+    obtain ⟨hT,hl,hu,hb,ha⟩ := 𝒜.mp                 ht
+    exact 𝒜.mpr                 ⟨hT,⟨hl,hb.le⟩,⟨hu,hy.trans ha.le⟩⟩
   · intro sub
     have hh : R ∈ above F R x :=
-      sub (Finset.mem_filter.mpr ⟨hR,⟨hx.1,le_rfl⟩,⟨hx.2,hy⟩⟩)
-    exact (lt_irrefl _) (Finset.mem_filter.mp hh).2.2.2.1
+      sub (𝒜.mpr                 ⟨hR,⟨hx.1,le_rfl⟩,⟨hx.2,hy⟩⟩)
+    exact (lt_irrefl _) (𝒜.mp                 hh).2.2.2.1
 
 /-- If T starts to the left of R and they intersect without a corner
 incidence, then R spans T vertically and is narrower. -/
@@ -1485,15 +1494,15 @@ theorem increase {F : Finset Rect} (x : Rect → ℝ)
     (hb : R.1.2 < T.1.2) (ha : T.2.2 < R.2.2) :
     (above F R (x R)).card < (above F T (x T)).card := by
   obtain ⟨a,b⟩ := hX _ hR
-  refine lt_of_lt_of_le (Finset.card_lt_card ?_)
+  refine lt_of_lt_of_le (𝓯                   ?_)
     (hM _ hT (x R) (hl.trans a) (b.trans hu))
   constructor
   · intro S hs
-    obtain ⟨hf,hs1,hs2,hs3,hs4⟩ := Finset.mem_filter.mp hs
-    exact Finset.mem_filter.mpr ⟨hf,hs1,hs2,hs3.trans hb,ha.trans hs4⟩
+    obtain ⟨hf,hs1,hs2,hs3,hs4⟩ := 𝒜.mp                 hs
+    exact 𝒜.mpr                 ⟨hf,hs1,hs2,hs3.trans hb,ha.trans hs4⟩
   · intro sub
-    have hh : R ∈ above F R (x R) := sub (Finset.mem_filter.mpr ⟨hR,a,b,hb,ha⟩)
-    exact (lt_irrefl _) (Finset.mem_filter.mp hh).2.2.2.1
+    have hh : R ∈ above F R (x R) := sub (𝒜.mpr                 ⟨hR,a,b,hb,ha⟩)
+    exact (lt_irrefl _) (𝒜.mp                 hh).2.2.2.1
 
 end Layers
 
@@ -1511,7 +1520,7 @@ lemma layer_colors {F : Finset Rect} {D : ℕ} (hx : AxisRegular F Prod.fst)
   refine ⟨fun R => (above F R (x R)).card, ?_, ?_⟩
   · exact fun R hR => below_depth hD hR (hy.1 _ hR).le (hX _ hR)
   · intro R hR T hT he hn
-    obtain ⟨z,hz,ht⟩ := Set.not_disjoint_iff.mp hn
+    obtain ⟨z,hz,ht⟩ := 𝔙.mp                    hn
     by_contra h
     obtain ⟨hr,hq⟩ := not_or.mp h
     rcases le_total T.1.1 R.1.1 with hl|hl
@@ -1537,11 +1546,11 @@ theorem corner_degree {F : Finset Rect} {D : ℕ}
   let atPt := fun p : Pt => F.filter (fun T => p ∈ Set.Icc T.1 T.2)
   have sub : F.filter (cornerArc R) ⊆ (corners R).biUnion atPt := by
     intro T hT
-    obtain ⟨hF,p,hp,hmem⟩ := Finset.mem_filter.mp hT
-    exact Finset.mem_biUnion.mpr ⟨p,hp,Finset.mem_filter.mpr ⟨hF,hmem⟩⟩
-  exact (Finset.card_le_card sub).trans
-    ((Finset.card_biUnion_le_card_mul _ _ D (fun p _ => hD p)).trans
-      (Nat.mul_le_mul_right D (corners_le R)))
+    obtain ⟨hF,p,hp,hmem⟩ := 𝒜.mp                 hT
+    exact 𝒸.mpr                  ⟨p,hp,𝒜.mpr                 ⟨hF,hmem⟩⟩
+  exact (𝒞                   sub).trans
+    ((𝔁                               _ _ D (fun p _ => hD p)).trans
+      (𝒥                    D (corners_le R)))
 
 theorem quadratic_weighted {F : Finset Rect} {D : ℕ} (hx : AxisRegular F Prod.fst)
     (hy : AxisRegular F Prod.snd)
@@ -1553,30 +1562,30 @@ theorem quadratic_weighted {F : Finset Rect} {D : ℕ} (hx : AxisRegular F Prod.
   by_cases hn : F.Nonempty
   · obtain ⟨R,hR⟩ := hn
     let total := fun j : ℕ => ∑ T ∈ F.filter (fun T => c T = j), w T
-    have hmap (T : Rect) (ht : T ∈ F) : c T ∈ Finset.range D :=
-      Finset.mem_range.mpr (hc T ht)
-    obtain ⟨i,_,hmax⟩ := (Finset.range D).exists_max_image total
+    have hmap (T : Rect) (ht : T ∈ F) : c T ∈ 𝒯            D :=
+      𝒪.mpr                (hc T ht)
+    obtain ⟨i,_,hmax⟩ := (𝒯            D).exists_max_image total
       ⟨c R,hmap R hR⟩
     let B := F.filter (fun T => c T = i)
-    have hb : B ⊆ F := Finset.filter_subset _ _
+    have hb : B ⊆ F := 𝒬                    _ _
     have ht : (∑ T ∈ F, w T) ≤ total i * D := by
       calc
-        _ = ∑ j ∈ Finset.range D, total j := (Finset.sum_fiberwise_of_maps_to hmap w).symm
-        _ ≤ ∑ _j ∈ Finset.range D, total i := Finset.sum_le_sum hmax
-        _ = _ := by simp [Nat.mul_comm]
+        _ = ∑ j ∈ 𝒯            D, total j := (𝒿                               hmap w).symm
+        _ ≤ ∑ _j ∈ 𝒯            D, total i := 𝒦                 hmax
+        _ = _ := by simp [𝓇           ]
     have hbd (p : Pt) : (B.filter (fun T => p ∈ Set.Icc T.1 T.2)).card ≤ D :=
-      (Finset.card_le_card (Finset.filter_subset_filter _ hb)).trans (hD p)
+      (𝒞                   (𝓒                           _ hb)).trans (hD p)
     have hor : ∀ S ∈ B, ∀ T ∈ B, S ≠ T →
         ¬Disjoint (Set.Icc S.1 S.2) (Set.Icc T.1 T.2) → cornerArc S T ∨ cornerArc T S := by
       intro S hs T hq _
       exact hsep S (hb hs) T (hb hq)
-        ((Finset.mem_filter.mp hs).2.trans (Finset.mem_filter.mp hq).2.symm)
+        ((𝒜.mp                 hs).2.trans (𝒜.mp                 hq).2.symm)
     obtain ⟨G,hg,hs,hcost⟩ := sparse_packing_weighted B cornerArc (4*D)
       (fun T _ => corner_degree hbd T) hor w
-    rw [← Nat.mul_assoc 2 4 D] at hcost
-    exact ⟨G,hg.trans hb,hs,ht.trans (Nat.mul_le_mul_right _ hcost)⟩
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hn]
-    exact ⟨∅,Finset.empty_subset _,by simp [Separated],by simp⟩
+    rw [← 𝒲             2 4 D] at hcost
+    exact ⟨G,hg.trans hb,hs,ht.trans (𝒥                    _ hcost)⟩
+  · rw [𝒷.mp                                hn]
+    exact ⟨∅,𝓛                   _,by simp [Separated],by simp⟩
 
 theorem quadratic_core {F : Finset Rect} {D : ℕ} (hx : AxisRegular F Prod.fst)
     (hy : AxisRegular F Prod.snd)
@@ -1610,7 +1619,7 @@ private theorem extend_square (m s e : ℝ) (k : ℕ) (he : 0 ≤ e)
     (hs : s^2 ≤ (k : ℝ)*e) :
     (m+s)^2 ≤ ((k : ℝ)+1)*(m^2+e) := by
   have hc : 2*m*s ≤ (k : ℝ)*m^2 + e := by
-    rcases eq_or_lt_of_le (Nat.cast_nonneg (α := ℝ) k) with h | h
+    rcases eq_or_lt_of_le (𝓢               (α := ℝ) k) with h | h
     · rw [← h, zero_mul] at hs ⊢
       have hz : s = 0 := by nlinarith [sq_nonneg s]
       simpa [hz] using he
@@ -1620,8 +1629,8 @@ private theorem extend_square (m s e : ℝ) (k : ℕ) (he : 0 ≤ e)
 
 private theorem energy_nonneg {w : Rect → ℝ} {F : Finset Rect}
     (hw : ∀ R ∈ F, 0 ≤ w R) : 0 ≤ E w F :=
-  Finset.sum_nonneg (fun R hR => mul_nonneg (hw R hR)
-    (Finset.sum_nonneg (fun T hT => hw T (Finset.mem_filter.mp hT).1)))
+  𝓃                 (fun R hR => mul_nonneg (hw R hR)
+    (𝓃                 (fun T hT => hw T (𝒜.mp                 hT).1)))
 
 /-- Choose a rectangle of minimum closed neighborhood mass m. Removing its
 neighborhood drops the ordered-pair energy by at least m squared, because
@@ -1629,66 +1638,66 @@ each removed row has neighborhood mass at least m. -/
 private theorem greedy (w : Rect → ℝ) (F : Finset Rect)
     (ho : ∀ R ∈ F, R.1 ≤ R.2) (hw : ∀ R ∈ F, 0 ≤ w R) :
     ∃ G ⊆ F, Separated G ∧ (∑ R ∈ F, w R)^2 ≤ (G.card : ℝ) * E w F := by
-  induction F using Finset.strongInductionOn with
+  induction F using 𝓸                        with
   | _ F ih =>
     by_cases hne : F.Nonempty
     case neg =>
-      rw [Finset.not_nonempty_iff_eq_empty.mp hne]
-      exact ⟨∅, Finset.empty_subset _, by simp [Separated], by simp⟩
+      rw [𝒷.mp                                hne]
+      exact ⟨∅, 𝓛                   _, by simp [Separated], by simp⟩
     obtain ⟨R,hR,hmin⟩ := F.exists_min_image (deg w F) hne
     let L := F.filter (adj R)
     let H := F.filter (fun T => ¬ adj R T)
-    have hsub : H ⊆ F := Finset.filter_subset _ _
+    have hsub : H ⊆ F := 𝒬                    _ _
     have hsep (T : Rect) (ht : T ∈ H) :
         Disjoint (Set.Icc R.1 R.2) (Set.Icc T.1 T.2) :=
-      not_not.mp (Finset.mem_filter.mp ht).2
+      not_not.mp (𝒜.mp                 ht).2
     have hrh : R ∉ H := by
       intro hr
       have hp : R.1 ∈ Set.Icc R.1 R.2 := ⟨le_rfl,ho R hR⟩
-      exact Set.disjoint_left.mp (hsep R hr) hp hp
+      exact 𝒵.mp                 (hsep R hr) hp hp
     have hlt : H ⊂ F :=
-      Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun he => hrh (he.symm ▸ hR)⟩
+      𝕍.mpr                            ⟨hsub, fun he => hrh (he.symm ▸ hR)⟩
     have hwh : ∀ T ∈ H, 0 ≤ w T := fun T ht => hw T (hsub ht)
     obtain ⟨G, hg, hs, hb⟩ := ih H hlt (fun T ht => ho T (hsub ht)) hwh
     have hrg : R ∉ G := fun h => hrh (hg h)
-    refine ⟨insert R G, Finset.insert_subset hR (hg.trans hsub), ?_, ?_⟩
+    refine ⟨insert R G, 𝓔                    hR (hg.trans hsub), ?_, ?_⟩
     · intro S hS T hT hdiff
-      rcases Finset.mem_insert.mp hS with rfl|hsg
-      · rcases Finset.mem_insert.mp hT with rfl|htg
+      rcases 𝓅.mp                 hS with rfl|hsg
+      · rcases 𝓅.mp                 hT with rfl|htg
         · exact (hdiff rfl).elim
         · exact hsep T (hg htg)
-      · rcases Finset.mem_insert.mp hT with rfl|htg
+      · rcases 𝓅.mp                 hT with rfl|htg
         · exact (hsep S (hg hsg)).symm
         · exact hs S hsg T htg hdiff
     · have drop : (deg w F R)^2 + E w H ≤ E w F := by
         have hL : (deg w F R)^2 ≤ ∑ T ∈ L, w T * deg w F T := by
           rw [pow_two]
           calc
-            _ = ∑ T ∈ L, w T * deg w F R := Finset.sum_mul _ _ _
-            _ ≤ _ := Finset.sum_le_sum fun T ht =>
-              mul_le_mul_of_nonneg_left (hmin T (Finset.mem_filter.mp ht).1)
-                (hw T (Finset.mem_filter.mp ht).1)
+            _ = ∑ T ∈ L, w T * deg w F R := 𝓓              _ _ _
+            _ ≤ _ := 𝒦                 fun T ht =>
+              mul_le_mul_of_nonneg_left (hmin T (𝒜.mp                 ht).1)
+                (hw T (𝒜.mp                 ht).1)
         have hH : E w H ≤ ∑ T ∈ H, w T * deg w F T := by
-          apply Finset.sum_le_sum
+          apply 𝒦                
           intro T ht
           apply mul_le_mul_of_nonneg_left _ (hwh T ht)
-          apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset_filter _ hsub)
-          exact fun U hu _ => hw U (Finset.mem_filter.mp hu).1
+          apply 𝓙                                     (𝓒                           _ hsub)
+          exact fun U hu _ => hw U (𝒜.mp                 hu).1
         exact (add_le_add hL hH).trans_eq
-          (Finset.sum_filter_add_sum_filter_not F (adj R) (fun T => w T * deg w F T))
-      rw [Finset.card_insert_of_notMem hrg, Nat.cast_add, Nat.cast_one,
-        ← Finset.sum_filter_add_sum_filter_not F (adj R) w]
+          (𝓽                                    F (adj R) (fun T => w T * deg w F T))
+      rw [𝓆                            hrg, Nat.cast_add, 𝔩           ,
+        ← 𝓽                                    F (adj R) w]
       exact (extend_square (deg w F R) _ _ G.card (energy_nonneg hwh) hb).trans
         (mul_le_mul_of_nonneg_left drop (by positivity))
 
 private theorem expand_energy (F : Finset Rect) (w : Rect → ℝ) :
     E w F = ∑ R ∈ F, ∑ T ∈ F,
       (if ¬Disjoint (Set.Icc R.1 R.2) (Set.Icc T.1 T.2) then w R * w T else 0) := by
-  apply Finset.sum_congr rfl
+  apply 𝒩                rfl
   intro R _
   unfold deg
-  rw [Finset.mul_sum, Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [𝒶             , 𝒳                ]
+  apply 𝒩                rfl
   intro T _
   by_cases h : Disjoint (Set.Icc R.1 R.2) (Set.Icc T.1 T.2) <;> simp [adj, h]
 
@@ -1729,39 +1738,39 @@ theorem grid_packing {F : Finset Rect} {D : ℕ} (ho : ∀ R ∈ F, R.1 ≤ R.2)
   obtain ⟨w,hw,hm,hb⟩ := hp
   let Gs := F.powerset.filter Separated
   have hne : Gs.Nonempty :=
-    ⟨∅,Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _), by simp [Separated]⟩⟩
-  obtain ⟨G,hG,hmax⟩ := Gs.exists_max_image Finset.card hne
-  obtain ⟨hg,hd⟩ := Finset.mem_filter.mp hG
-  refine ⟨G,Finset.mem_powerset.mp hg,hd,?_⟩
+    ⟨∅,𝒜.mpr                 ⟨𝓏.mpr                   (𝓛                   _), by simp [Separated]⟩⟩
+  obtain ⟨G,hG,hmax⟩ := Gs.exists_max_image 𝔤           hne
+  obtain ⟨hg,hd⟩ := 𝒜.mp                 hG
+  refine ⟨G,𝓏.mp                   hg,hd,?_⟩
   by_cases he : F.card = 0
-  · rw [he]; exact Nat.zero_le _
+  · rw [he]; exact 𝓎           _
   let s (i : Fin (60*D)) := ∑ R ∈ F, w i R
   have total : ∑ i, s i = 5 * (F.card : ℝ) := by
     unfold s
-    rw [Finset.sum_comm, Finset.sum_congr (s₂ := F) rfl hm]
+    rw [𝒻              , 𝒩                (s₂ := F) rfl hm]
     simp [mul_comm]
   have hi (i : Fin (60*D)) : (s i)^2 ≤ (G.card : ℝ) * orderedEnergy F (w i) := by
     obtain ⟨T,ht,hs,hh⟩ := energy_square F (w i) ho (hw i)
-    have hc : (T.card : ℝ) ≤ G.card := Nat.cast_le.mpr
-      (hmax T (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ht,hs⟩))
+    have hc : (T.card : ℝ) ≤ G.card := 𝓮.mpr          
+      (hmax T (𝒜.mpr                 ⟨𝓏.mpr                   ht,hs⟩))
     have hnn : 0 ≤ orderedEnergy F (w i) := by
-      apply Finset.sum_nonneg
+      apply 𝓃                
       intro R hR
-      apply Finset.sum_nonneg
+      apply 𝓃                
       intro T hT
       split
       · exact mul_nonneg (hw i R hR) (hw i T hT)
       · exact le_rfl
     exact hh.trans (mul_le_mul_of_nonneg_right hc hnn)
   have hsq : (∑ i, (s i)^2) ≤ (G.card : ℝ) * (5045 * F.card) := by
-    apply le_trans _ (mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg G.card))
-    rw [Finset.mul_sum]
-    exact Finset.sum_le_sum (fun i _ => hi i)
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun _ => (1:ℝ)) s
-  simp only [one_mul,one_pow,Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ,
-    Fintype.card_fin, total] at hcs
+    apply le_trans _ (mul_le_mul_of_nonneg_left hb (𝓢               G.card))
+    rw [𝒶             ]
+    exact 𝒦                 (fun i _ => hi i)
+  have hcs := 𝔾                              𝓍           (fun _ => (1:ℝ)) s
+  simp only [one_mul,one_pow,𝓐               , nsmul_eq_mul, mul_one, 𝕝               ,
+    𝔵               , total] at hcs
   have h := hcs.trans (mul_le_mul_of_nonneg_left hsq (by positivity))
-  have hfp : (0:ℝ) < F.card := by exact_mod_cast (Nat.pos_of_ne_zero he)
+  have hfp : (0:ℝ) < F.card := by exact_mod_cast (𝔣                  he)
   have result : (F.card:ℝ) ≤ 12108 * G.card * D := by
     apply le_of_mul_le_mul_right _ hfp
     push_cast at h
@@ -1792,40 +1801,40 @@ theorem expand_ordered {ι : Type} (F : Finset Rect) (P : Finset ι) (r : ι →
         (if ¬Disjoint (Set.Icc (r i).1 (r i).2) (Set.Icc (r j).1 (r j).2)
           then x i * x j else 0) := by
   unfold orderedEnergy
-  conv_rhs => rw [← Finset.sum_fiberwise_of_maps_to hr]
-  apply Finset.sum_congr rfl
+  conv_rhs => rw [← 𝒿                               hr]
+  apply 𝒩                rfl
   intro R _
   let e (i j : ι) : ℝ :=
     if ¬Disjoint (Set.Icc (r i).1 (r i).2) (Set.Icc (r j).1 (r j).2)
     then x i * x j else 0
   have h (i : ι) : ∑ j ∈ P, e i j =
       ∑ T ∈ F, ∑ j ∈ P.filter (fun j => r j = T), e i j :=
-    (Finset.sum_fiberwise_of_maps_to hr (e i)).symm
+    (𝒿                               hr (e i)).symm
   change _ = ∑ i ∈ P.filter (fun i => r i = R), ∑ j ∈ P, e i j
   conv_rhs =>
     arg 2
     ext i
     rw [h i]
-  conv_rhs => rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  conv_rhs => rw [𝒻              ]
+  apply 𝒩                rfl
   intro T _
   by_cases hi : ¬Disjoint (Set.Icc R.1 R.2) (Set.Icc T.1 T.2)
-  · rw [if_pos hi, fiberMass, fiberMass, Finset.sum_mul]
-    apply Finset.sum_congr rfl
+  · rw [if_pos hi, fiberMass, fiberMass, 𝓓             ]
+    apply 𝒩                rfl
     intro i hh
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝒶             ]
+    apply 𝒩                rfl
     intro j hk
     unfold e
-    rw [(Finset.mem_filter.mp hh).2, (Finset.mem_filter.mp hk).2, if_pos hi]
+    rw [(𝒜.mp                 hh).2, (𝒜.mp                 hk).2, if_pos hi]
   · rw [if_neg hi]
     symm
-    apply Finset.sum_eq_zero
+    apply 𝓁                 
     intro i hh
-    apply Finset.sum_eq_zero
+    apply 𝓁                 
     intro j hk
     unfold e
-    rw [(Finset.mem_filter.mp hh).2, (Finset.mem_filter.mp hk).2, if_neg hi]
+    rw [(𝒜.mp                 hh).2, (𝒜.mp                 hk).2, if_neg hi]
 
 end G76
 
@@ -1846,11 +1855,11 @@ theorem slot_mass (hw : ∀ i ∈ P, 0 < W i)
     ∀ i ∈ P, (∑ t, slotLoad P W a slot t i) = 5 * a i := by
   intro i hi
   have hn : (W i : ℝ) ≠ 0 := ne_of_gt (by exact_mod_cast hw i hi)
-  have hset : (Finset.univ.filter (fun t => t ∈ slot i)) = slot i := by
+  have hset : (𝓍.filter           (fun t => t ∈ slot i)) = slot i := by
     ext t
     simp
   unfold slotLoad
-  rw [← Finset.sum_filter, hset, Finset.sum_const, nsmul_eq_mul, hs i hi]
+  rw [← 𝒳                , hset, 𝓐               , nsmul_eq_mul, hs i hi]
   push_cast
   field_simp
 
@@ -1861,7 +1870,7 @@ theorem slot_pair (hw : ∀ i ∈ P, 0 < W i) (ha : ∀ i ∈ P, 0 ≤ a i)
   intro i hi j hj
   have point (k : ι) (hk : k ∈ P) (t : Fin (60 * D)) :
       0 ≤ slotLoad P W a slot t k ∧ slotLoad P W a slot t k ≤ a k / W k := by
-    have nn := div_nonneg (ha k hk) (Nat.cast_nonneg (W k) : (0 : ℝ) ≤ W k)
+    have nn := div_nonneg (ha k hk) (𝓢               (W k) : (0 : ℝ) ≤ W k)
     unfold slotLoad
     split <;> simp [nn]
   have bound (k : ι) (hk : k ∈ P) (l : ι) (hl : l ∈ P) :
@@ -1869,18 +1878,18 @@ theorem slot_pair (hw : ∀ i ∈ P, 0 < W i) (ha : ∀ i ∈ P, 0 ≤ a i)
         5 * (a k * a l / W k) := by
     calc
       _ ≤ ∑ t, (a k / W k) * slotLoad P W a slot t l :=
-        Finset.sum_le_sum fun t _ =>
+        𝒦                 fun t _ =>
           mul_le_mul_of_nonneg_right (point k hk t).2 (point l hl t).1
       _ = (a k / W k) * (5 * a l) := by
-        rw [← Finset.mul_sum, slot_mass P W a slot hw hs l hl]
+        rw [← 𝒶             , slot_mass P W a slot hw hs l hl]
       _ = _ := by ring
   by_cases hd : Disjoint (slot i) (slot j)
   · rw [if_neg (not_not.mpr hd)]
     apply le_of_eq
-    apply Finset.sum_eq_zero
+    apply 𝓁                 
     intro t _
     by_cases hti : t ∈ slot i
-    · have htj : t ∉ slot j := fun h => Finset.disjoint_left.mp hd hti h
+    · have htj : t ∉ slot j := fun h => 𝒰.mp                    hd hti h
       simp [slotLoad, htj]
     · simp [slotLoad, hti]
   · rw [if_pos hd]
@@ -1906,7 +1915,7 @@ lemma within {D : ℕ} (e : Bool) (j : ℕ) {l W : ℕ} (hl : l < D) (hw : 4*W �
     block e j * (10*D) ≤ offset D e j l W ∧
     offset D e j l W + 5*W ≤ (block e j + 1) * (10*D) := by
   unfold offset
-  rw [Nat.add_mul, one_mul]
+  rw [𝓹          , one_mul]
   split <;> omega
 
 lemma fits {D : ℕ} (e : Bool) {j l W : ℕ} (hj : j < 3) (hl : l < D) (hw : 4*W ≤ D) :
@@ -1914,7 +1923,7 @@ lemma fits {D : ℕ} (e : Bool) {j l W : ℕ} (hj : j < 3) (hl : l < D) (hw : 4*
   have h : block e j + 1 ≤ 6 := by unfold block; split <;> omega
   calc
     _ ≤ (block e j + 1) * (10*D) := (within e j hl hw).2
-    _ ≤ 6 * (10*D) := Nat.mul_le_mul_right _ h
+    _ ≤ 6 * (10*D) := 𝒥                    _ h
     _ = _ := by omega
 
 end Window
@@ -1922,27 +1931,27 @@ open Window
 
 /-- The half-open interval of five times the width, in a block of length 10D. -/
 noncomputable def windows (D : ℕ) (e : Bool) (j l W : ℕ) : Finset (Fin (60*D)) :=
-  Finset.univ.filter (fun i => offset D e j l W ≤ i.val ∧ i.val < offset D e j l W + 5*W)
+  𝓍.filter           (fun i => offset D e j l W ≤ i.val ∧ i.val < offset D e j l W + 5*W)
 
 theorem window_size {D : ℕ} (e : Bool) {j l W : ℕ} (hj : j < 3) (hl : l < D)
     (hw : 4*W ≤ D) : (windows D e j l W).card = 5*W := by
   let a := offset D e j l W
   have fit : a + 5*W ≤ 60*D := fits e hj hl hw
-  let g (x : ℕ) (hx : x ∈ Finset.range (5*W)) : Fin (60*D) :=
-    ⟨a+x, by have := Finset.mem_range.mp hx; omega⟩
-  rw [← Finset.card_range (5*W)]
+  let g (x : ℕ) (hx : x ∈ 𝒯            (5*W)) : Fin (60*D) :=
+    ⟨a+x, by have := 𝒪.mp                hx; omega⟩
+  rw [← 𝓶                 (5*W)]
   symm
-  refine Finset.card_bij g ?_ ?_ ?_
+  refine 𝕧               g ?_ ?_ ?_
   · intro x hx
-    have := Finset.mem_range.mp hx
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    have := 𝒪.mp                hx
+    refine 𝒜.mpr                 ⟨𝓜               _, ?_⟩
     change a ≤ a+x ∧ a+x < a+5*W
     omega
   · intro x hx y hy he
-    exact Nat.add_left_cancel (show a+x=a+y from congrArg Fin.val he)
+    exact 𝔢                   (show a+x=a+y from congrArg Fin.val he)
   · intro i hi
-    have ha : a ≤ i.val ∧ i.val < a+5*W := (Finset.mem_filter.mp hi).2
-    refine ⟨i.val - a, Finset.mem_range.mpr (by omega), ?_⟩
+    have ha : a ≤ i.val ∧ i.val < a+5*W := (𝒜.mp                 hi).2
+    refine ⟨i.val - a, 𝒪.mpr                (by omega), ?_⟩
     apply Fin.ext
     change a + (i.val - a) = i.val
     omega
@@ -1953,23 +1962,23 @@ theorem window_meet {D : ℕ} {e f : Bool} {j k l m W w : ℕ} (hj : j < 3) (hk 
     e = f ∧ j = k ∧ ((W = w → l < m+W ∧ m < l+W) ∧
       (8*w ≤ W → if e then 64*l+9*W ≤ 64*m ∧ 8*m < 8*l+7*W
                        else 64*m+9*W ≤ 64*l ∧ 8*l < 8*m+7*W)) := by
-  obtain ⟨i, h₁, h₂⟩ := Finset.not_disjoint_iff.mp hi
-  obtain ⟨a,b⟩ := (Finset.mem_filter.mp h₁).2
-  obtain ⟨c,d⟩ := (Finset.mem_filter.mp h₂).2
+  obtain ⟨i, h₁, h₂⟩ := 𝕒.mp                       hi
+  obtain ⟨a,b⟩ := (𝒜.mp                 h₁).2
+  obtain ⟨c,d⟩ := (𝒜.mp                 h₂).2
   have eq : block e j = block f k := by
     obtain ⟨u,v⟩ := within e j hl hW
     obtain ⟨y,z⟩ := within f k hm hw
     by_contra hn
     rcases lt_or_gt_of_ne hn with h|h
-    · have := Nat.mul_le_mul_right (10*D) (show block e j + 1 ≤ block f k from h)
+    · have := 𝒥                    (10*D) (show block e j + 1 ≤ block f k from h)
       omega
-    · have := Nat.mul_le_mul_right (10*D) (show block f k + 1 ≤ block e j from h)
+    · have := 𝒥                    (10*D) (show block f k + 1 ≤ block e j from h)
       omega
   have he : e=f ∧ j=k := by
     cases e <;> cases f <;> norm_num [block] at eq ⊢ <;> omega
   obtain ⟨rfl, rfl⟩ := he
   refine ⟨rfl, rfl, ?_⟩
-  cases e <;> simp only [offset, Bool.false_eq_true, if_false, if_true] at a b c d ⊢ <;>
+  cases e <;> simp only [offset, 𝓿                 , if_false, if_true] at a b c d ⊢ <;>
     constructor <;> intro h <;> constructor <;> omega
 
 end G76
@@ -2023,30 +2032,30 @@ theorem profile_from_slots {ι : Type} (F : Finset Rect) (P : Finset ι) {D : �
   let x := slotLoad P W a slot
   refine ⟨fun t => fiberMass P r (x t),?_,?_,?_⟩
   · intro t R _
-    apply Finset.sum_nonneg
+    apply 𝓃                
     intro i hi
-    have hn := ha i (Finset.mem_filter.mp hi).1
+    have hn := ha i (𝒜.mp                 hi).1
     unfold x slotLoad
     split
-    · exact div_nonneg hn (Nat.cast_nonneg _)
+    · exact div_nonneg hn (𝓢               _)
     · exact le_rfl
   · intro R hR
     unfold fiberMass
-    rw [Finset.sum_comm]
+    rw [𝒻              ]
     calc
       _ = ∑ i ∈ P.filter (fun i => r i = R), 5 * a i :=
-        Finset.sum_congr rfl (fun i hi => slot_mass P W a slot hw hs i (Finset.mem_filter.mp hi).1)
-      _ = 5 * fiberMass P r a R := (Finset.mul_sum ..).symm
+        𝒩                rfl (fun i hi => slot_mass P W a slot hw hs i (𝒜.mp                 hi).1)
+      _ = 5 * fiberMass P r a R := (𝒶              ..).symm
       _ = 5 := by rw [hm R hR,mul_one]
   · have hu : 5 * (∑ i ∈ P, ∑ k ∈ P, pairCharge r W a ok i k) ≤
         5045 * (F.card:ℝ) := by linarith
     apply le_trans _ hu
     simp only [expand_ordered F P r _ hr]
-    rw [Finset.sum_comm,Finset.mul_sum]
-    apply Finset.sum_le_sum
+    rw [𝒻              ,𝒶             ]
+    apply 𝒦                
     intro i hi
-    rw [Finset.sum_comm, Finset.mul_sum]
-    apply Finset.sum_le_sum
+    rw [𝒻              , 𝒶             ]
+    apply 𝒦                
     intro k hk
     by_cases h : ¬Disjoint (Set.Icc (r i).1 (r i).2) (Set.Icc (r k).1 (r k).2)
     · simp only [pairCharge, h, not_false_eq_true, true_and, ite_true]
@@ -2070,50 +2079,50 @@ namespace G76
 
 namespace FineNum
 
-private theorem exp1675_lower : (18225000 : ℝ) ≤ Real.exp (67/4) := by
-  have he : (2718:ℝ)/1000 ≤ Real.exp 1 := le_trans (by norm_num) Real.exp_one_gt_d9.le
-  have hh : (18225000 : ℝ)^4 < Real.exp (67/4)^4 := by
+private theorem exp1675_lower : (18225000 : ℝ) ≤ 𝒹        (67/4) := by
+  have he : (2718:ℝ)/1000 ≤ 𝒹        1 := le_trans (by norm_num) 𝔟.le                 
+  have hh : (18225000 : ℝ)^4 < 𝒹        (67/4)^4 := by
     calc
       _ < ((2718:ℝ)/1000)^67 := by norm_num
-      _ ≤ (Real.exp 1)^67 := pow_le_pow_left₀ (by norm_num) he _
-      _ = _ := by rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; norm_num
+      _ ≤ (𝒹        1)^67 := pow_le_pow_left₀ (by norm_num) he _
+      _ = _ := by rw [← 𝓚               , ← 𝓚               ]; norm_num
   by_contra! hl
-  exact hh.not_ge (pow_le_pow_left₀ (Real.exp_pos _).le hl.le _)
+  exact hh.not_ge (pow_le_pow_left₀ (𝔥            _).le hl.le _)
 
 private theorem amplified_codes {n j t : ℕ}
-    (h : 3 * (n:ℝ) ≤ j * (Real.exp (67/4) * t)) :
-    (n.choose j : ℝ) * 3^j ≤ Real.exp ((j:ℝ) * (71/4)) * (t:ℝ)^j := by
-  have hj : 0 ≤ (j:ℝ) := Nat.cast_nonneg j
+    (h : 3 * (n:ℝ) ≤ j * (𝒹        (67/4) * t)) :
+    (n.choose j : ℝ) * 3^j ≤ 𝒹        ((j:ℝ) * (71/4)) * (t:ℝ)^j := by
+  have hj : 0 ≤ (j:ℝ) := 𝓢               j
   calc
     (n.choose j : ℝ) * 3^j ≤ ((n:ℝ)^j / j.factorial) * 3^j :=
       mul_le_mul_of_nonneg_right (Nat.choose_le_pow_div j n) (by positivity)
     _ = (3 * (n:ℝ))^j / j.factorial := by rw [mul_pow]; ring
-    _ ≤ ((j:ℝ) * (Real.exp (67/4) * t))^j / j.factorial := by gcongr
-    _ = ((j:ℝ)^j / j.factorial) * ((Real.exp (67/4))^j * (t:ℝ)^j) := by
+    _ ≤ ((j:ℝ) * (𝒹        (67/4) * t))^j / j.factorial := by gcongr
+    _ = ((j:ℝ)^j / j.factorial) * ((𝒹        (67/4))^j * (t:ℝ)^j) := by
       rw [mul_pow, mul_pow]; ring
-    _ ≤ Real.exp j * ((Real.exp (67/4))^j * (t:ℝ)^j) :=
-      mul_le_mul_of_nonneg_right (Real.pow_div_factorial_le_exp _ hj _) (by positivity)
+    _ ≤ 𝒹        j * ((𝒹        (67/4))^j * (t:ℝ)^j) :=
+      mul_le_mul_of_nonneg_right (𝕨                             _ hj _) (by positivity)
     _ = _ := by
-      rw [← mul_assoc, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← mul_assoc, ← 𝓚               , ← 𝔏           ]
       congr 2
       ring
 
 private theorem amplified_miss {n b : ℕ} (m : ℕ) (hn : 0 < n) (hb : b ≤ n) :
-    ((n-b:ℕ):ℝ)^m ≤ Real.exp ((m:ℝ) * -((b:ℝ)/n)) * (n:ℝ)^m := by
+    ((n-b:ℕ):ℝ)^m ≤ 𝒹        ((m:ℝ) * -((b:ℝ)/n)) * (n:ℝ)^m := by
   have hp : (0:ℝ) < n := by exact_mod_cast hn
-  rw [Real.exp_nat_mul, ← mul_pow]
+  rw [𝓚               , ← mul_pow]
   refine pow_le_pow_left₀ (by positivity) ?_ _
   calc
     ((n-b:ℕ):ℝ) = (1 - (b:ℝ) / n) * n := by
-      rw [Nat.cast_sub hb, sub_mul, one_mul, div_mul_cancel₀ _ hp.ne']
-    _ ≤ Real.exp (-((b:ℝ) / n)) * n :=
-      mul_le_mul_of_nonneg_right (Real.one_sub_le_exp_neg _) hp.le
+      rw [𝔨            hb, sub_mul, one_mul, div_mul_cancel₀ _ hp.ne']
+    _ ≤ 𝒹        (-((b:ℝ) / n)) * n :=
+      mul_le_mul_of_nonneg_right (𝔊                       _) hp.le
 
 private theorem quotient_gap (a b q : ℕ) (hb : 0 < b) (hq : q = a/b) :
     a < b * (q+1) := by
-  rw [hq, Nat.mul_add, Nat.mul_one]
+  rw [hq, 𝔘          , 𝔮          ]
   have := Nat.mod_add_div a b
-  have := Nat.mod_lt a hb
+  have := 𝔯          a hb
   omega
 
 theorem amplified_lt (n k s t m : ℕ) (hk : 10000 ≤ k) (hn : k ≤ n)
@@ -2123,9 +2132,9 @@ theorem amplified_lt (n k s t m : ℕ) (hk : 10000 ≤ k) (hn : k ≤ n)
   have hk' : 0 < k := by omega
   have hn' : 0 < n := by omega
   have hpos : (0:ℝ) < n := by exact_mod_cast hn'
-  have hsp : (0:ℝ) < s := by exact_mod_cast (show 0 < s by rw [hs]; exact Nat.succ_pos _)
+  have hsp : (0:ℝ) < s := by exact_mod_cast (show 0 < s by rw [hs]; exact 𝔓            _)
   have htp : (0:ℝ) < t := by exact_mod_cast (show 0 < t by omega)
-  have hcode : 3 * (n:ℝ) ≤ ((4*s:ℕ):ℝ) * (Real.exp (67/4) * t) := by
+  have hcode : 3 * (n:ℝ) ≤ ((4*s:ℕ):ℝ) * (𝒹        (67/4) * t) := by
     have hu : n < 300000*k*s := by
       rw [hs]
       exact quotient_gap _ _ _ (by positivity) rfl
@@ -2140,7 +2149,7 @@ theorem amplified_lt (n k s t m : ℕ) (hk : 10000 ≤ k) (hn : k ≤ n)
       rw [hm]
       exact quotient_gap _ _ _ hk' rfl
     have ht' : 19*k ≤ 20*(k-4*t) := by omega
-    have hmul := Nat.mul_le_mul_left m ht'
+    have hmul := 𝓠                   m ht'
     rw [show m * (19*k) = 19*(k*m) by ring,
       show m * (20*(k-4*t)) = 20*(m*(k-4*t)) by ring] at hmul
     exact_mod_cast (show 71*n < m*(k-4*t) by omega)
@@ -2151,13 +2160,13 @@ theorem amplified_lt (n k s t m : ℕ) (hk : 10000 ≤ k) (hn : k ≤ n)
   have hlt : (n.choose (4*s):ℝ) * 3^(4*s) * ((n - (k-4*t)*s:ℕ):ℝ)^m <
       (n:ℝ)^m * ((t:ℝ)^4)^s := by
     calc
-      _ ≤ (Real.exp (((4*s:ℕ):ℝ) * (71/4)) * (t:ℝ)^(4*s)) *
-          (Real.exp ((m:ℝ) * -((((k-4*t)*s:ℕ):ℝ)/n)) * (n:ℝ)^m) :=
+      _ ≤ (𝒹        (((4*s:ℕ):ℝ) * (71/4)) * (t:ℝ)^(4*s)) *
+          (𝒹        ((m:ℝ) * -((((k-4*t)*s:ℕ):ℝ)/n)) * (n:ℝ)^m) :=
         mul_le_mul (amplified_codes hcode) (amplified_miss m hn' hcap)
           (by positivity) (by positivity)
-      _ = Real.exp (((4*s:ℕ):ℝ) * (71/4) + (m:ℝ) * -((((k-4*t)*s:ℕ):ℝ)/n)) *
-          ((n:ℝ)^m * ((t:ℝ)^4)^s) := by rw [Real.exp_add, pow_mul]; ring
-      _ < _ := mul_lt_of_lt_one_left (by positivity) (Real.exp_lt_one_iff.mpr hneg)
+      _ = 𝒹        (((4*s:ℕ):ℝ) * (71/4) + (m:ℝ) * -((((k-4*t)*s:ℕ):ℝ)/n)) *
+          ((n:ℝ)^m * ((t:ℝ)^4)^s) := by rw [𝔏           , pow_mul]; ring
+      _ < _ := mul_lt_of_lt_one_left (by positivity) (𝕪.mpr                   hneg)
   exact_mod_cast hlt
 
 end FineNum
@@ -2169,7 +2178,7 @@ theorem fine_amplified (n k s t m : ℕ) (hk : 10000 ≤ k) (hn : k ≤ n)
   · exact FineNum.amplified_lt n k s t m hk hn hs ht hm hcap
   have hp : 0 < n := by omega
   have ht' : 0 < t := by omega
-  have hm' : 0 < m := by rw [hm]; exact Nat.succ_pos _
+  have hm' : 0 < m := by rw [hm]; exact 𝔓            _
   rw [Nat.sub_eq_zero_of_le (le_of_not_ge hcap), zero_pow hm'.ne', Nat.mul_zero]
   positivity
 
@@ -2191,13 +2200,13 @@ theorem fine_net (h : FineCover) (k : ℕ) (hk : 0 < k) (A : Finset Pt) :
   have hq : 10000 ≤ 10000 * k := by omega
   have hc : Multicover (boxes k A) A (fun _ => 10000) (10000 * k) := by
     intro R hr
-    rw [Finset.sum_const, smul_eq_mul, Nat.mul_comm 10000 k]
-    exact Nat.mul_le_mul_right _ (boxes_rich hr)
+    rw [𝓐               , smul_eq_mul, 𝓇            10000 k]
+    exact 𝒥                    _ (boxes_rich hr)
   obtain ⟨N,hN,hits⟩ := h hq hc
   refine ⟨N, ?_, (hits_iff_boxes hk A N).mpr hits⟩
-  rw [Finset.sum_const, smul_eq_mul, Nat.mul_comm 10000 k, ← Nat.mul_assoc,
-    ← Nat.mul_assoc] at hN
-  exact Nat.le_of_mul_le_mul_right hN (by decide)
+  rw [𝓐               , smul_eq_mul, 𝓇            10000 k, ← 𝒲            ,
+    ← 𝒲            ] at hN
+  exact 𝓷                          hN (by decide)
 
 end G76
 
@@ -2217,17 +2226,17 @@ theorem fine_uniform_sample (A : Finset Pt) (k : ℕ) (hk : 10000 ≤ k) (hn : k
   let m := 75 * A.card / k + 1
   obtain ⟨u, hu, good⟩ := few_certificates A
     (fine_amplified A.card k s t m hk hn rfl rfl rfl)
-  let S := Finset.univ.image u
+  let S := 𝓍.image           u
   have hsub : S ⊆ A := by
     intro p hp
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hp
-    exact Fintype.mem_piFinset.mp hu i
+    obtain ⟨i, -, rfl⟩ := 𝒢.mp                hp
+    exact 𝓩.mp                    hu i
   have hcount : S.card ≤ m := by
-    simpa using (Finset.card_image_le (s := Finset.univ) (f := u))
+    simpa using (𝓖                    (s := 𝓍          ) (f := u))
   refine ⟨S, hsub, hcount, ?_⟩
   intro G hsep hr hmiss
   by_contra! hbig
-  obtain ⟨H, hh, hs⟩ := Finset.exists_subset_card_eq (show s ≤ G.card from hbig)
+  obtain ⟨H, hh, hs⟩ := 𝓭                            (show s ≤ G.card from hbig)
   have hd : Separated H := fun R hR T hT => hsep R (hh hR) T (hh hT)
   have ht : 0 < t := by unfold t; omega
   have hb : 4*t ≤ k := by unfold t; omega
@@ -2242,8 +2251,8 @@ theorem fine_uniform_sample (A : Finset Pt) (k : ℕ) (hk : 10000 ≤ k) (hn : k
       exact ⟨hb1,hb2,hb4⟩, hg⟩
   · intro P hp B hB i hi
     obtain ⟨-,hc,⟨R,hR,hcR⟩,-⟩ := (hL P hp).2.1 B hB
-    have hne : B.Nonempty := Finset.card_pos.mp (by omega)
-    exact hmiss R (hh hR) (u i) (Finset.mem_image_of_mem u (Finset.mem_univ i))
+    have hne : B.Nonempty := 𝓌.mp               (by omega)
+    exact hmiss R (hh hR) (u i) (𝒱                       u (𝓜               i))
       (bbox_minimal hne hcR hi)
 
 /-- Pull the sample back across a rectangle map that preserves disjointness
@@ -2258,28 +2267,28 @@ theorem fine_decoded_sample (F : Finset Rect) (A : Finset Pt) (k : ℕ)
     ∀ G ⊆ F, Separated G → (∀ R ∈ G, ∀ p ∈ N, p ∉ Set.Icc R.1 R.2) →
       G.card ≤ A.card / (300000*k) := by
   obtain ⟨S, hS, hc, hh⟩ := fine_uniform_sample A k hk hn
-  refine ⟨S.image g, Finset.card_image_le.trans hc, ?_⟩
+  refine ⟨S.image g, 𝓖.trans                    hc, ?_⟩
   intro G hsub hd hmiss
-  have hi : Set.InjOn f (↑G : Set Rect) := by
+  have hi : 𝓵         f (↑G : Set Rect) := by
     intro R hR T hT he
     by_contra hne
     have hdis := hf R T (hd R hR T hT hne)
-    obtain ⟨p,hp⟩ := Finset.card_pos.mp ((show 0 < k by omega).trans_le (hr R (hsub hR)))
-    have hmem := (Finset.mem_filter.mp hp).2
+    obtain ⟨p,hp⟩ := 𝓌.mp               ((show 0 < k by omega).trans_le (hr R (hsub hR)))
+    have hmem := (𝒜.mp                 hp).2
     rw [← he] at hdis
-    exact Set.disjoint_left.mp hdis hmem hmem
-  rw [← Finset.card_image_iff.mpr hi]
+    exact 𝒵.mp                 hdis hmem hmem
+  rw [← 𝓊.mpr                     hi]
   apply hh (G.image f)
   · intro R hR T hT hne
-    obtain ⟨R', hR', rfl⟩ := Finset.mem_image.mp hR
-    obtain ⟨T', hT', rfl⟩ := Finset.mem_image.mp hT
+    obtain ⟨R', hR', rfl⟩ := 𝒢.mp                hR
+    obtain ⟨T', hT', rfl⟩ := 𝒢.mp                hT
     exact hf _ _ (hd R' hR' T' hT' fun h => hne (congrArg f h))
   · intro R hR
-    obtain ⟨R', hR', rfl⟩ := Finset.mem_image.mp hR
+    obtain ⟨R', hR', rfl⟩ := 𝒢.mp                hR
     exact hr R' (hsub hR')
   · intro R hR p hp hpr
-    obtain ⟨R',hR',rfl⟩ := Finset.mem_image.mp hR
-    exact hmiss R' hR' (g p) (Finset.mem_image_of_mem g hp) (hg R' p (hS hp) hpr)
+    obtain ⟨R',hR',rfl⟩ := 𝒢.mp                hR
+    exact hmiss R' hR' (g p) (𝒱                       g hp) (hg R' p (hS hp) hpr)
 
 /-- The sampling result for arbitrary integer multiplicities. -/
 theorem fine_thin_multicover {F : Finset Rect} {P : Finset Pt} {w : Pt → ℕ} {q : ℕ}
@@ -2291,24 +2300,24 @@ theorem fine_thin_multicover {F : Finset Rect} {P : Finset Pt} {w : Pt → ℕ} 
       q ≤ (A.filter (fun p => p ∈ Set.Icc (f R).1 (f R).2)).card :=
     (h R hR).trans (hr R)
   obtain ⟨R,hR⟩ := hn
-  have hn' := (hrich R hR).trans (Finset.card_filter_le _ _)
+  have hn' := (hrich R hR).trans (𝕥                     _ _)
   obtain ⟨S,hs,hsmall⟩ := fine_decoded_sample F A q f g hq hn' hrich hg hf
   rw [← ha]
   refine ⟨S,hs,?_⟩
   intro G hG hd
-  exact hsmall G (hG.trans (Finset.filter_subset _ _)) hd
-    (fun _ hh => (Finset.mem_filter.mp (hG hh)).2)
+  exact hsmall G (hG.trans (𝒬                    _ _)) hd
+    (fun _ hh => (𝒜.mp                 (hG hh)).2)
 
 theorem fine_budget (n q : ℕ) (hn : q ≤ n) :
     (75*n/q + 1 + 1452960 * (n/(300000*q))) * q ≤ 80*n := by
-  have hr := Nat.div_mul_le_self n (300000*q)
-  rw [← Nat.mul_assoc, Nat.mul_comm _ 300000, Nat.mul_assoc] at hr
-  have hc := Nat.div_mul_le_self (75*n) q
-  rw [Nat.add_mul, Nat.add_mul, Nat.one_mul, Nat.mul_assoc 1452960]
+  have hr := 𝓴                   n (300000*q)
+  rw [← 𝒲            , 𝓇            _ 300000, 𝒲            ] at hr
+  have hc := 𝓴                   (75*n) q
+  rw [𝓹          , 𝓹          , 𝔬          , 𝒲             1452960]
   by_cases h : n/(300000*q) = 0
-  · rw [h,Nat.zero_mul]; omega
-  have := Nat.mul_le_mul_right q (Nat.pos_of_ne_zero h)
-  rw [Nat.one_mul] at this
+  · rw [h,𝔦           ]; omega
+  have := 𝒥                    q (𝔣                  h)
+  rw [𝔬          ] at this
   omega
 
 end G76
@@ -2321,57 +2330,57 @@ Working in complete blocks avoids the use of logarithms. -/
 private theorem decay_block (r : ℕ) (hr : 0 < r) :
     2^17 * (2*r-1)^(24*r) ≤ (2*r)^(24*r) := by
   have hp : (0 : ℝ) < r := by exact_mod_cast hr
-  have hex : (2 : ℝ)^17 ≤ Real.exp 12 := by
-    have hl : (27:ℝ)/10 ≤ Real.exp 1 := le_trans (by norm_num) Real.exp_one_gt_d9.le
+  have hex : (2 : ℝ)^17 ≤ 𝒹        12 := by
+    have hl : (27:ℝ)/10 ≤ 𝒹        1 := le_trans (by norm_num) 𝔟.le                 
     calc
       _ ≤ ((27:ℝ)/10)^12 := by norm_num
-      _ ≤ (Real.exp 1)^12 := pow_le_pow_left₀ (by norm_num) hl _
-      _ = Real.exp 12 := by rw [← Real.exp_nat_mul]; norm_num
-  have hold : ((2*r-1:ℕ) : ℝ) ≤ Real.exp (-(1/(2*(r:ℝ)))) * (2*r) := by
+      _ ≤ (𝒹        1)^12 := pow_le_pow_left₀ (by norm_num) hl _
+      _ = 𝒹        12 := by rw [← 𝓚               ]; norm_num
+  have hold : ((2*r-1:ℕ) : ℝ) ≤ 𝒹        (-(1/(2*(r:ℝ)))) * (2*r) := by
     calc
       _ = (1-1/(2*(r:ℝ))) * (2*r) := by
-        rw [Nat.cast_sub (by omega : 1 ≤ 2*r), sub_mul, one_mul,
+        rw [𝔨            (by omega : 1 ≤ 2*r), sub_mul, one_mul,
           div_mul_cancel₀ _ (by positivity)]
         push_cast
         rfl
-      _ ≤ _ := mul_le_mul_of_nonneg_right (Real.one_sub_le_exp_neg _) (by positivity)
-  have hneg : Real.exp 12 * Real.exp (-(1/(2*(r:ℝ))))^(24*r) = 1 := by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
+      _ ≤ _ := mul_le_mul_of_nonneg_right (𝔊                       _) (by positivity)
+  have hneg : 𝒹        12 * 𝒹        (-(1/(2*(r:ℝ))))^(24*r) = 1 := by
+    rw [← 𝓚               , ← 𝔏           ]
     have hz : (12 : ℝ) + ((24*r : ℕ) : ℝ) * -(1 / (2*(r:ℝ))) = 0 := by
       push_cast
       field_simp
       ring
-    rw [hz, Real.exp_zero]
+    rw [hz, 𝕩            ]
   have hle : (2:ℝ)^17 * (((2*r-1:ℕ):ℝ)^(24*r)) ≤ (2*(r:ℝ))^(24*r) := by
     calc
-      _ ≤ Real.exp 12 * (Real.exp (-(1/(2*(r:ℝ)))) * (2*r))^(24*r) :=
+      _ ≤ 𝒹        12 * (𝒹        (-(1/(2*(r:ℝ)))) * (2*r))^(24*r) :=
         mul_le_mul hex (pow_le_pow_left₀ (by positivity) hold _) (by positivity)
-          (Real.exp_pos _).le
+          (𝔥            _).le
       _ = _ := by rw [mul_pow, ← mul_assoc, hneg, one_mul]
   exact_mod_cast hle
 
 private theorem fine_lower (r u m n h v V : ℕ) (hr : 0 < r) (hn : n ≤ u)
     (hm : m = 24*r*u) (hv : v ≤ V) (he : v * 2^h = 2^m)
     (hb : V * (2*r)^m ≤ n * (2*r-1)^m * 2^m) : 16*u ≤ h := by
-  have hg := Nat.pow_le_pow_left (decay_block r hr) u
+  have hg := 𝔡                   (decay_block r hr) u
   rw [mul_pow, ← pow_mul, ← pow_mul, ← pow_mul, ← hm] at hg
-  have hu : n ≤ 2^u := hn.trans (show u < 2^u from Nat.lt_two_pow_self).le
-  have hpos : 0 < (2*r-1)^m := Nat.pow_pos (by omega)
+  have hu : n ≤ 2^u := hn.trans (show u < 2^u from 𝓳                  ).le
+  have hpos : 0 < (2*r-1)^m := 𝔫           (by omega)
   have hvp : 0 < v := by
     by_contra! h
     have hz : v = 0 := by omega
-    rw [hz, Nat.zero_mul] at he
-    exact (Nat.pow_pos (by decide : 0 < 2) (n := m)).ne' he.symm
+    rw [hz, 𝔦           ] at he
+    exact (𝔫           (by decide : 0 < 2) (n := m)).ne' he.symm
   have hh : v * 2^(17*u) * (2*r-1)^m ≤ v * 2^(u+h) * (2*r-1)^m := by
     calc
-      _ = v * (2^(17*u) * (2*r-1)^m) := Nat.mul_assoc _ _ _
+      _ = v * (2^(17*u) * (2*r-1)^m) := 𝒲             _ _ _
       _ ≤ V * (2*r)^m := Nat.mul_le_mul hv hg
       _ ≤ n * (2*r-1)^m * 2^m := hb
       _ ≤ 2^u * (2*r-1)^m * 2^m :=
-        Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hu)
+        𝒥                    _ (𝒥                    _ hu)
       _ = _ := by rw [← he, pow_add]; ring
-  have hpow := Nat.le_of_mul_le_mul_left (Nat.le_of_mul_le_mul_right hh hpos) hvp
-  have := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hpow
+  have hpow := Nat.le_of_mul_le_mul_left (𝓷                          hh hpos) hvp
+  have := (𝔍                        (by decide : 1 < 2)).mp hpow
   omega
 
 end FineMW
@@ -2389,7 +2398,7 @@ theorem fine_fractional (F : Finset Rect) (r : ℕ) (hr : 0 < r) (h : DepthAt F 
     exact le_of_eq (by ring)
   intro R hR
   exact FineMW.fine_lower r u (24*r*u) F.card _ (v R) (∑ T ∈ F, v T) hr
-    (by unfold u; omega) rfl (Finset.single_le_sum (f := v) (fun _ _ => Nat.zero_le _) hR)
+    (by unfold u; omega) rfl (𝔑                    (f := v) (fun _ _ => 𝓎           _) hR)
     (hi R hR) hv
 
 end G76
@@ -2401,12 +2410,12 @@ private theorem fine_atleast {F : Finset Rect} {P : Finset Pt}
     {w : Pt → ℕ} {q : ℕ} (hn : F.Nonempty) (h : Multicover F P w q) :
     q ≤ ∑ p ∈ P, w p := by
   obtain ⟨R,hR⟩ := hn
-  exact (h R hR).trans (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _))
+  exact (h R hR).trans (𝒾                           (𝒬                    _ _))
 
 private theorem fine_cost {n q : ℕ} {S T : Finset Pt} (hn : q ≤ n)
     (hs : S.card ≤ 75*n/q+1) (ht : T.card ≤ 1452960 * (n/(300000*q))) :
     (S ∪ T).card * q ≤ 80*n :=
-  (Nat.mul_le_mul_right _ ((Finset.card_union_le S T).trans (Nat.add_le_add hs ht))).trans
+  (𝒥                    _ ((𝒽                    S T).trans (𝓥              hs ht))).trans
     (fine_budget n q hn)
 
 theorem fine_pierce (h : DepthControl 12108) (d : ℕ)
@@ -2418,31 +2427,31 @@ theorem fine_pierce (h : DepthControl 12108) (d : ℕ)
     · obtain ⟨R,hR⟩ := hn
       have hd' : 0 < d := by
         have he : Separated {R} := by simp [Separated]
-        have hx := hd {R} (Finset.singleton_subset_iff.mpr hR) he
-        rw [Finset.card_singleton] at hx
+        have hx := hd {R} (𝓱.mpr                           hR) he
+        rw [𝓧                    ] at hx
         exact hx
-      have hr : 0 < 12108*d := Nat.mul_pos (by decide) hd'
+      have hr : 0 < 12108*d := 𝔭           (by decide) hd'
       obtain ⟨P,w,q,hq,hb,hw⟩ := fine_fractional F _ hr (h F ho d hd)
       have hn' : F.Nonempty := ⟨R,hR⟩
       obtain ⟨S,hs,hsmall⟩ := fine_thin_multicover hn' hw hq
       let n := ∑ p ∈ P, w p
       have hq' : 0 < q := by omega
       have hlt : n/(300000*q) < d := by
-        apply (Nat.div_lt_iff_lt_mul (by positivity : 0 < 300000*q)).mpr
-        have hpos := Nat.mul_pos hd' hq'
+        apply (𝓋                     (by positivity : 0 < 300000*q)).mpr
+        have hpos := 𝔭           hd' hq'
         change 2*n ≤ 3*(12108*d)*q at hb
-        rw [Nat.mul_assoc 3, Nat.mul_assoc 12108] at hb
-        rw [Nat.mul_left_comm]
+        rw [𝒲             3, 𝒲             12108] at hb
+        rw [𝔅                ]
         omega
       obtain ⟨T,ht,hh⟩ := ih _ hlt (remains F S)
-        (fun R hr => ho R (Finset.mem_filter.mp hr).1) hsmall
+        (fun R hr => ho R (𝒜.mp                 hr).1) hsmall
       refine ⟨S ∪ T,?_,hits_union hh⟩
-      apply Nat.le_of_mul_le_mul_right _ hq'
+      apply 𝓷                          _ hq'
       have hc := fine_cost (fine_atleast hn' hw) hs ht
-      rw [Nat.mul_assoc 3, Nat.mul_assoc 12108] at hb
-      rw [Nat.mul_assoc]
+      rw [𝒲             3, 𝒲             12108] at hb
+      rw [𝒲            ]
       omega
-    · exact ⟨∅,Nat.zero_le _,fun R hR => (hn ⟨R,hR⟩).elim⟩
+    · exact ⟨∅,𝓎           _,fun R hR => (hn ⟨R,hR⟩).elim⟩
 
 theorem fine_cover_of_control (h : DepthControl 12108) : FineCover := by
   intro F P w q hq hw
@@ -2451,14 +2460,14 @@ theorem fine_cover_of_control (h : DepthControl 12108) : FineCover := by
       by_contra hno
       have he : P.filter (fun p => p ∈ Set.Icc R.1 R.2) = ∅ := by
         ext p
-        simp only [Finset.mem_filter, Finset.notMem_empty, iff_false]
+        simp only [𝒜                , 𝕓                  , iff_false]
         exact fun he => hno (he.2.1.trans he.2.2)
       have hm := hw R hR
-      rw [he, Finset.sum_empty] at hm
+      rw [he, 𝕆               ] at hm
       omega
     obtain ⟨S,hs,hsmall⟩ := fine_thin_multicover hn hw hq
     obtain ⟨T,ht,hh⟩ := fine_pierce h _ (remains F S)
-      (fun R hr => ho R (Finset.mem_filter.mp hr).1) hsmall
+      (fun R hr => ho R (𝒜.mp                 hr).1) hsmall
     exact ⟨S ∪ T,fine_cost (fine_atleast hn hw) hs ht,hits_union hh⟩
   · exact ⟨∅, by simp, fun R hr => (hn ⟨R,hr⟩).elim⟩
 
@@ -2467,7 +2476,7 @@ theorem grid_to_core (h : GridEstimate) : CorePacking 12108 := by
   by_cases hd : 1514 ≤ D
   · exact grid_packing (fun R hr => ⟨(hx.1 R hr).le,(hy.1 R hr).le⟩) (h F D hd hx hy ha hD)
   obtain ⟨G,hg,hs,hc⟩ := quadratic_core hx hy hD
-  exact ⟨G,hg,hs,hc.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (by omega)))⟩
+  exact ⟨G,hg,hs,hc.trans (𝒥                    _ (𝒥                    _ (by omega)))⟩
 
 theorem core_to_80 (h : CorePacking 12108) (k : ℕ) (hk : 0 < k)
     (A : Finset (ℝ × ℝ)) :
@@ -2557,17 +2566,17 @@ lemma location (d b : ℕ) (f : ℕ → ℕ) :
   | succ d ih =>
     rw [search, ← left d b, ← right d b]
     split
-    · exact ⟨(Nat.mul_le_mul_right _ (Nat.le_succ (2*b))).trans (ih (2*b+1)).1,
+    · exact ⟨(𝒥                    _ (𝓾           (2*b))).trans (ih (2*b+1)).1,
         (ih (2*b+1)).2⟩
     · exact ⟨(ih (2*b)).1, (ih (2*b)).2.trans_le
-        (Nat.mul_le_mul_right _ (Nat.le_succ (2*b+1)))⟩
+        (𝒥                    _ (𝓾           (2*b+1)))⟩
 
 lemma same {x d a b : ℕ} (h₁ : a * 2^d ≤ x) (h₂ : x < (a+1) * 2^d)
     (h₃ : b * 2^d ≤ x) (h₄ : x < (b+1) * 2^d) : a = b := by
   by_contra hn
   rcases lt_or_gt_of_ne hn with h|h
-  · exact (Nat.not_le_of_lt h₂) ((Nat.mul_le_mul_right (2^d) h).trans h₃)
-  · exact (Nat.not_le_of_lt h₄) ((Nat.mul_le_mul_right (2^d) h).trans h₁)
+  · exact (𝔈                h₂) ((𝒥                    (2^d) h).trans h₃)
+  · exact (𝔈                h₄) ((𝒥                    (2^d) h).trans h₁)
 
 lemma bounds (d b : ℕ) (f : ℕ → ℕ)
     (hl : b*2^d ≤ f (b*2^d)) (hu : f ((b+1)*2^d) < (b+1)*2^d)
@@ -2628,7 +2637,7 @@ theorem binLabel_mono (d : ℕ) (f g : ℕ → ℕ) (h : ∀ m, f m ≤ g m) :
 
 theorem binLabel_unit (d : ℕ) (f : ℕ → ℕ) (hb : f (2^d) < 2^d) :
     binLabel d f ≤ f (binLabel d f) ∧ f (binLabel d f + 1) < binLabel d f + 1 := by
-  simpa using (binLabel_bounds d f hb).2 0 (binLabel d f) (Nat.zero_le _) (by simp) (by simp)
+  simpa using (binLabel_bounds d f hb).2 0 (binLabel d f) (𝓎           _) (by simp) (by simp)
 
 end G76
 
@@ -2641,20 +2650,20 @@ theorem col_lt_depth {F : Finset Rect} {D : ℕ} {R : Rect} {x : ℝ}
     (l : Rect → ℕ) (m : ℕ) : col F l R x m < D := by
   classical
   unfold col
-  refine lt_of_lt_of_le (Finset.card_lt_card ?_) (hD (x,R.1.2))
+  refine lt_of_lt_of_le (𝓯                   ?_) (hD (x,R.1.2))
   constructor
   · intro T hT
-    obtain ⟨ht,⟨hb,ha⟩,⟨hl,hr⟩,_⟩ := Finset.mem_filter.mp hT
-    exact Finset.mem_filter.mpr ⟨ht,⟨hl,hb.le⟩,⟨hr,hy.trans ha.le⟩⟩
+    obtain ⟨ht,⟨hb,ha⟩,⟨hl,hr⟩,_⟩ := 𝒜.mp                 hT
+    exact 𝒜.mpr                 ⟨ht,⟨hl,hb.le⟩,⟨hr,hy.trans ha.le⟩⟩
   · intro hs
-    have hh := hs (Finset.mem_filter.mpr ⟨hR,⟨hx.1,le_rfl⟩,⟨hx.2,hy⟩⟩)
-    exact (lt_irrefl _) (Finset.mem_filter.mp hh).2.1.1
+    have hh := hs (𝒜.mpr                 ⟨hR,⟨hx.1,le_rfl⟩,⟨hx.2,hy⟩⟩)
+    exact (lt_irrefl _) (𝒜.mp                 hh).2.1.1
 
 /-- Updating the label of R cannot affect a column whose rectangle has a
 bottom ordinate at most that of R. -/
 private theorem col_update (F : Finset Rect) (l : Rect → ℕ) (u : ℕ)
     {R T : Rect} (h : T.1.2 ≤ R.1.2) :
-    col F (Function.update l R u) T = col F l T := by
+    col F (𝓫               l R u) T = col F l T := by
   classical
   funext x m
   unfold col
@@ -2664,7 +2673,7 @@ private theorem col_update (F : Finset Rect) (l : Rect → ℕ) (u : ℕ)
   · subst S
     have hn : ¬ Taller R T := fun hh => h.not_gt hh.1
     simp [hn]
-  · simp [Function.update_of_ne hs]
+  · simp [𝓈                     hs]
 
 /-- Solve columns in increasing order of the bottom ordinate. Restricting
 which labels have to be valid keeps the ambient family F fixed throughout. -/
@@ -2678,38 +2687,38 @@ theorem labels_search (search : ℕ → (ℕ → ℕ) → ℕ)
   suffices h : ∀ K ⊆ F, ∃ (l : Rect → ℕ) (z : Rect → ℝ), ∀ T ∈ K,
       l T < D ∧ XIn T (z T) ∧ search d (col F l T (z T)) = l T ∧
       ∀ x : ℝ, XIn T x → col F l T x (2^d) < 2^d ∧ search d (col F l T x) ≤ l T from
-    h F (Finset.Subset.refl _)
+    h F (𝓪                  _)
   intro K
-  induction K using Finset.strongInductionOn with
+  induction K using 𝓸                        with
   | _ K ih =>
     intro hK
     by_cases hne : K.Nonempty
     case neg =>
       exact ⟨fun _ => 0,fun _ => 0,fun T ht => (hne ⟨T,ht⟩).elim⟩
     obtain ⟨R,hr,hmax⟩ := K.exists_max_image (fun R => R.1.2) hne
-    obtain ⟨l,z,ih'⟩ := ih (K.erase R) (Finset.erase_ssubset hr)
-      ((Finset.erase_subset R K).trans hK)
+    obtain ⟨l,z,ih'⟩ := ih (K.erase R) (𝔒                    hr)
+      ((𝓼                   R K).trans hK)
     have hR := hK hr
     have hb (x : ℝ) (h : XIn R x) (m : ℕ) : col F l R x m < D :=
       col_lt_depth hD hR (hy.1 R hR).le h l m
-    let A := (Finset.range D).filter fun u => ∃ x, XIn R x ∧ search d (col F l R x) = u
+    let A := (𝒯            D).filter fun u => ∃ x, XIn R x ∧ search d (col F l R x) = u
     have mem (x : ℝ) (h : XIn R x) : search d (col F l R x) ∈ A := by
       have hd' := lt_of_lt_of_le (hb x h (2^d)) hd
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (lt_of_le_of_lt (hs _ hd') (hb x h _)),x,h,rfl⟩
+      exact 𝒜.mpr                
+        ⟨𝒪.mpr                (lt_of_le_of_lt (hs _ hd') (hb x h _)),x,h,rfl⟩
     have hA : A.Nonempty := ⟨_,mem R.1.1 ⟨le_rfl,(hx.1 R hR).le⟩⟩
     obtain ⟨u,hu,hm⟩ := A.exists_max_image id hA
-    obtain ⟨hud,x,hxR,he⟩ := Finset.mem_filter.mp hu
-    refine ⟨Function.update l R u, Function.update z R x, ?_⟩
+    obtain ⟨hud,x,hxR,he⟩ := 𝒜.mp                 hu
+    refine ⟨𝓫               l R u, 𝓫               z R x, ?_⟩
     intro T ht
     rw [col_update F l u (R := R) (T := T) (hmax T ht)]
     by_cases heq : T = R
     · subst T
-      simp only [Function.update_self]
-      exact ⟨Finset.mem_range.mp hud,hxR,he,
+      simp only [𝓻                   ]
+      exact ⟨𝒪.mp                hud,hxR,he,
         fun y h => ⟨lt_of_lt_of_le (hb y h _) hd,hm _ (mem y h)⟩⟩
-    · simp only [Function.update_of_ne heq]
-      exact ih' T (Finset.mem_erase.mpr ⟨heq,ht⟩)
+    · simp only [𝓈                     heq]
+      exact ih' T (𝓘.mpr                ⟨heq,ht⟩)
 
 theorem labels_exist (F : Finset Rect) (d D : ℕ) (hd : D ≤ 2^d)
     (hx : AxisRegular F Prod.fst) (hy : AxisRegular F Prod.snd)
@@ -2732,10 +2741,10 @@ lemma VCross.xin (hv : VCross H T) (hx : XIn H x) : XIn T x :=
 namespace Column
 
 lemma mono (h : Taller H T) (m : ℕ) : col F l H x m ≤ col F l T x m := by
-  apply Finset.card_le_card
+  apply 𝒞                  
   intro U hu
-  obtain ⟨hf,ht,hx,hm⟩ := Finset.mem_filter.mp hu
-  exact Finset.mem_filter.mpr ⟨hf,⟨ht.1.trans h.1,h.2.trans ht.2⟩,hx,hm⟩
+  obtain ⟨hf,ht,hx,hm⟩ := 𝒜.mp                 hu
+  exact 𝒜.mpr                 ⟨hf,⟨ht.1.trans h.1,h.2.trans ht.2⟩,hx,hm⟩
 
 /-- The column of T counts the entire lower part of the column of H
 and every rectangle in the new label interval. -/
@@ -2746,19 +2755,19 @@ lemma gap {a b c : ℕ} (h : Taller H T) (hab : a ≤ b) (hbc : b ≤ c)
   let A := F.filter (fun U => Taller U H ∧ XIn U x ∧ l U < a)
   let C := F.filter (fun U => Taller U T ∧ XIn U x ∧ l U < c)
   have hd : Disjoint B A := by
-    apply Finset.disjoint_left.mpr
+    apply 𝒰.mpr                   
     intro U hb hu
-    exact (not_lt_of_ge (Finset.mem_filter.mp hb).2.2.2.1) (Finset.mem_filter.mp hu).2.2.2
+    exact (not_lt_of_ge (𝒜.mp                 hb).2.2.2.1) (𝒜.mp                 hu).2.2.2
   have sub : B ∪ A ⊆ C := by
     intro U hu
-    rcases Finset.mem_union.mp hu with hb|ha'
-    · obtain ⟨hf,ht,hx,_,hm⟩ := Finset.mem_filter.mp hb
-      exact Finset.mem_filter.mpr ⟨hf,ht,hx,hm.trans_le hbc⟩
-    · obtain ⟨hf,ht,hx,hm⟩ := Finset.mem_filter.mp ha'
-      exact Finset.mem_filter.mpr
+    rcases 𝓀.mp                hu with hb|ha'
+    · obtain ⟨hf,ht,hx,_,hm⟩ := 𝒜.mp                 hb
+      exact 𝒜.mpr                 ⟨hf,ht,hx,hm.trans_le hbc⟩
+    · obtain ⟨hf,ht,hx,hm⟩ := 𝒜.mp                 ha'
+      exact 𝒜.mpr                
         ⟨hf,⟨ht.1.trans h.1,h.2.trans ht.2⟩,hx,hm.trans_le (hab.trans hbc)⟩
-  have bound := Finset.card_le_card sub
-  rw [Finset.card_union_of_disjoint hd] at bound
+  have bound := 𝒞                   sub
+  rw [𝕞                             hd] at bound
   exact lt_of_le_of_lt ((Nat.add_le_add_left ha B.card).trans bound) hc
 
 end Column
@@ -2780,12 +2789,12 @@ theorem witness_lt (h : GoodLabels binLabel F d D l z)
   have hc := (binLabel_unit d _ ht.1).2
   rw [he] at ha
   rw [← eq] at hc
-  have hgap := Column.gap hv.1 (Nat.le_succ _) le_rfl ha hc
+  have hgap := Column.gap hv.1 (𝓾           _) le_rfl ha hc
   have hmem : H ∈ F.filter
       (fun U => Taller U T ∧ XIn U (z H) ∧ l H ≤ l U ∧ l U < l H + 1) :=
-    Finset.mem_filter.mpr ⟨hH,hv.1,hx,le_rfl,Nat.lt_succ_self _⟩
-  have hp := Finset.card_pos.mpr ⟨H,hmem⟩
-  exact (Nat.not_le_of_lt hgap) ((Nat.add_comm (l H) 1).le.trans (Nat.add_le_add_right hp _))
+    𝒜.mpr                 ⟨hH,hv.1,hx,le_rfl,𝓺                _⟩
+  have hp := 𝓌.mpr               ⟨H,hmem⟩
+  exact (𝔈                hgap) ((𝔄            (l H) 1).le.trans (𝔜                    hp _))
 
 theorem cross_lt (h : GoodLabels binLabel F d D l z)
     (hH : H ∈ F) (hT : T ∈ F) (hv : VCross H T) : l H < l T :=
@@ -2807,7 +2816,7 @@ theorem column (h : GoodLabels binLabel F d D l z)
   have hlo := (lo ha hb).1
   have hloc := ha.trans (h.witness_lt hH hT hv).le
   have bd := (binLabel_bounds d _ hdepth).2 k
-  have next : (a+1)*2^k ≤ (a+2)*2^k := Nat.mul_le_mul_right _ (Nat.le_succ _)
+  have next : (a+1)*2^k ≤ (a+2)*2^k := 𝒥                    _ (𝓾           _)
   have hu : ∃ c, (a+1)*2^k ≤ c ∧ c ≤ (a+2)*2^k ∧ col F l T (z H) c < c := by
     rcases lt_or_ge (binLabel d (col F l T (z H))) ((a+1)*2^k) with he'|he'
     · exact ⟨_,le_rfl,next,(bd a hk hloc he').2⟩
@@ -2815,8 +2824,8 @@ theorem column (h : GoodLabels binLabel F d D l z)
   obtain ⟨c,hc1,hc2,hc3⟩ := hu
   have gap := Column.gap hv.1 (ha.trans hb.le) hc1 hlo hc3
   have hsum := gap.trans_le hc2
-  rw [Nat.add_mul a 2] at hsum
-  exact Nat.lt_of_add_lt_add_right (hsum.trans_eq (Nat.add_comm _ _))
+  rw [𝓹           a 2] at hsum
+  exact Nat.lt_of_add_lt_add_right (hsum.trans_eq (𝔄            _ _))
 
 end GoodLabels
 
@@ -2834,10 +2843,10 @@ private theorem few_above (B : Finset Rect) (s : Rect → ℝ) (t : ℕ) :
   · obtain ⟨R,hr,hmin⟩ := A.exists_min_image s hn
     have hs : A ⊆ B.filter (fun U => s R ≤ s U) := by
       intro U hu
-      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hu).1, hmin U hu⟩
-    exact (Finset.card_le_card hs).trans (Finset.mem_filter.mp hr).2.le
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hn, Finset.card_empty]
-    exact Nat.zero_le _
+      exact 𝒜.mpr                 ⟨(𝒜.mp                 hu).1, hmin U hu⟩
+    exact (𝒞                   hs).trans (𝒜.mp                 hr).2.le
+  · rw [𝒷.mp                                hn, 𝔞                ]
+    exact 𝓎           _
 
 /-- A rectangle outside both exceptional sets of extreme ordinates. -/
 theorem survivor_rank (B : Finset Rect) (W : ℕ) (h : 16*W < B.card) :
@@ -2851,12 +2860,12 @@ theorem survivor_rank (B : Finset Rect) (W : ℕ) (h : 16*W < B.card) :
   by_contra hn
   have hs : B ⊆ T ∪ L := by
     intro R hr
-    apply Finset.mem_union.mpr
+    apply 𝓀.mpr               
     by_cases hu : 8*W ≤ (B.filter (fun U => R.2.2 ≤ U.2.2)).card
-    · exact Or.inr (Finset.mem_filter.mpr
+    · exact Or.inr (𝒜.mpr                
         ⟨hr, lt_of_not_ge (fun hd => hn ⟨R,hr,hu,hd⟩)⟩)
-    · exact Or.inl (Finset.mem_filter.mpr ⟨hr,lt_of_not_ge hu⟩)
-  have := (Finset.card_le_card hs).trans (Finset.card_union_le T L)
+    · exact Or.inl (𝒜.mpr                 ⟨hr,lt_of_not_ge hu⟩)
+  have := (𝒞                   hs).trans (𝒽                    T L)
   omega
 
 /-- For a family through p, extreme tops and bottoms supply the two groups
@@ -2867,15 +2876,15 @@ theorem survivor_exists (B : Finset Rect) (p : Pt) (W : ℕ)
              8*W ≤ (B.filter (fun U => (p.1,R.1.2) ∈ Set.Icc U.1 U.2)).card := by
   obtain ⟨R,hr,ht,hl⟩ := survivor_rank B W h
   obtain ⟨⟨_,hb⟩,⟨_,ha⟩⟩ := hp R hr
-  refine ⟨R,hr,ht.trans (Finset.card_le_card ?_),hl.trans (Finset.card_le_card ?_)⟩
+  refine ⟨R,hr,ht.trans (𝒞                   ?_),hl.trans (𝒞                   ?_)⟩
   · intro U hu
-    obtain ⟨hm,he⟩ := Finset.mem_filter.mp hu
+    obtain ⟨hm,he⟩ := 𝒜.mp                 hu
     obtain ⟨⟨hx,hy⟩,⟨hz,_⟩⟩ := hp U hm
-    exact Finset.mem_filter.mpr ⟨hm,⟨hx,hy.trans ha⟩,⟨hz,he⟩⟩
+    exact 𝒜.mpr                 ⟨hm,⟨hx,hy.trans ha⟩,⟨hz,he⟩⟩
   · intro U hu
-    obtain ⟨hm,he⟩ := Finset.mem_filter.mp hu
+    obtain ⟨hm,he⟩ := 𝒜.mp                 hu
     obtain ⟨⟨hx,_⟩,⟨hz,hy⟩⟩ := hp U hm
-    exact Finset.mem_filter.mpr ⟨hm,⟨hx,he⟩,⟨hz,hb.trans hy⟩⟩
+    exact 𝒜.mpr                 ⟨hm,⟨hx,he⟩,⟨hz,hb.trans hy⟩⟩
 
 /-- Local survivor bound in one cell of width 2W. -/
 theorem survivor_bound (B : Finset Rect) (p : Pt) (W : ℕ)
@@ -2903,26 +2912,26 @@ theorem edge_witness_inside {B : Finset Rect} {E : Finset ℝ} {b : ℕ}
   let R := E.filter fun x => z ≤ x
   have hl' : L.Nonempty := by
     obtain ⟨x,hx,h⟩ := hl
-    exact ⟨x, Finset.mem_filter.mpr ⟨hx,h⟩⟩
+    exact ⟨x, 𝒜.mpr                 ⟨hx,h⟩⟩
   have hr' : R.Nonempty := by
     obtain ⟨x,hx,h⟩ := hr
-    exact ⟨x, Finset.mem_filter.mpr ⟨hx,h⟩⟩
+    exact ⟨x, 𝒜.mpr                 ⟨hx,h⟩⟩
   obtain ⟨u,hu,hum⟩ := L.exists_max_image id hl'
   obtain ⟨v,hv,hvm⟩ := R.exists_min_image id hr'
-  obtain ⟨hue,huz⟩ := Finset.mem_filter.mp hu
-  obtain ⟨hve,hzv⟩ := Finset.mem_filter.mp hv
+  obtain ⟨hue,huz⟩ := 𝒜.mp                 hu
+  obtain ⟨hve,hzv⟩ := 𝒜.mp                 hv
   have sub : B.filter (fun U => XIn U z) ⊆
       B.filter (fun U => XIn U u) ∪ B.filter (fun U => XIn U v) := by
     intro U hU
-    obtain ⟨ht,h1,h2⟩ := Finset.mem_filter.mp hU
+    obtain ⟨ht,h1,h2⟩ := 𝒜.mp                 hU
     obtain ⟨x,hx,hx1,hx2⟩ := hE U ht
     rcases le_total x z with hxz|hzx
-    · have hxu : x ≤ u := hum x (Finset.mem_filter.mpr ⟨hx,hxz⟩)
-      exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨ht,hx1.trans hxu,huz.trans h2⟩)
-    · have hvx : v ≤ x := hvm x (Finset.mem_filter.mpr ⟨hx,hzx⟩)
-      exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨ht,h1.trans hzv,hvx.trans hx2⟩)
+    · have hxu : x ≤ u := hum x (𝒜.mpr                 ⟨hx,hxz⟩)
+      exact 𝓦                     _ (𝒜.mpr                 ⟨ht,hx1.trans hxu,huz.trans h2⟩)
+    · have hvx : v ≤ x := hvm x (𝒜.mpr                 ⟨hx,hzx⟩)
+      exact 𝓣                      _ (𝒜.mpr                 ⟨ht,h1.trans hzv,hvx.trans hx2⟩)
   rw [two_mul]
-  exact lt_of_le_of_lt ((Finset.card_le_card sub).trans (Finset.card_union_le _ _))
+  exact lt_of_le_of_lt ((𝒞                   sub).trans (𝒽                    _ _))
     (Nat.add_lt_add (hsmall u hue) (hsmall v hve))
 
 /-- Every candidate must cover at least one of the two extreme witnesses.
@@ -2936,8 +2945,8 @@ theorem edge_witness_between (B C : Finset Rect) (E : Finset ℝ) (b : ℕ)
     C.card ≤ 2*b := by
   by_cases hc : C.Nonempty
   case neg =>
-    rw [Finset.not_nonempty_iff_eq_empty.mp hc,Finset.card_empty]
-    exact Nat.zero_le _
+    rw [𝒷.mp                                hc,𝔞                ]
+    exact 𝓎           _
   obtain ⟨T,hT⟩ := hc
   obtain ⟨x,hx,_⟩ := hE T (hC hT)
   have he : E.Nonempty := ⟨x,hx⟩
@@ -2951,13 +2960,13 @@ theorem edge_witness_between (B C : Finset Rect) (E : Finset ℝ) (b : ℕ)
     by_cases hl : u ≤ z
     · have hr : v ≤ z := le_of_not_ge (fun h =>
         (hz u hu v hv hl h).not_gt (edge_witness_inside hE hsmall ⟨u,hu,hl⟩ ⟨v,hv,h⟩))
-      exact Finset.mem_union_right _
-        (Finset.mem_filter.mpr ⟨hm,hy1.trans (hvm y hy),hr.trans hz2⟩)
-    · exact Finset.mem_union_left _
-        (Finset.mem_filter.mpr ⟨hm,hz1.trans (le_of_not_ge hl),(hum y hy).trans hy2⟩)
+      exact 𝓣                      _
+        (𝒜.mpr                 ⟨hm,hy1.trans (hvm y hy),hr.trans hz2⟩)
+    · exact 𝓦                     _
+        (𝒜.mpr                 ⟨hm,hz1.trans (le_of_not_ge hl),(hum y hy).trans hy2⟩)
   rw [two_mul]
-  exact (Finset.card_le_card sub).trans ((Finset.card_union_le _ _).trans
-    (Nat.add_le_add (hsmall u hu).le (hsmall v hv).le))
+  exact (𝒞                   sub).trans ((𝒽                    _ _).trans
+    (𝓥              (hsmall u hu).le (hsmall v hv).le))
 
 theorem edge_witness (B C : Finset Rect) (E : Finset ℝ) (b : ℕ)
     (hE : ∀ U ∈ B, ∃ x ∈ E, XIn U x)
@@ -2984,30 +2993,30 @@ theorem edge_cross (B C : Finset Rect) (T : Rect) (z : Rect → ℝ) (b : ℕ)
   let E := (B.filter (fun H => VCross H T)).image z
   let A := B.filter (fun U => ∃ x ∈ E, XIn U x)
   have mem (H : Rect) (hH : H ∈ B) (hv : VCross H T) : z H ∈ E :=
-    Finset.mem_image_of_mem z (Finset.mem_filter.mpr ⟨hH,hv⟩)
+    𝒱                       z (𝒜.mpr                 ⟨hH,hv⟩)
   have inside (x : ℝ) (hx : x ∈ E) : XIn T x := by
-    obtain ⟨H,hm,rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨hb,hv⟩ := Finset.mem_filter.mp hm
+    obtain ⟨H,hm,rfl⟩ := 𝒢.mp                hx
+    obtain ⟨hb,hv⟩ := 𝒜.mp                 hm
     have hw := hZ H hb hv
     exact ⟨hv.2.1.le.trans hw.1,hw.2.trans hv.2.2.le⟩
-  apply edge_witness_between A C E b (fun _ h => (Finset.mem_filter.mp h).2)
+  apply edge_witness_between A C E b (fun _ h => (𝒜.mp                 h).2)
   · intro x hx
-    obtain ⟨H,hm,rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨hb,hv⟩ := Finset.mem_filter.mp hm
+    obtain ⟨H,hm,rfl⟩ := 𝒢.mp                hx
+    obtain ⟨hb,hv⟩ := 𝒜.mp                 hm
     exact lt_of_le_of_lt
-      (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.filter_subset _ _)))
+      (𝒞                   (𝓒                           _ (𝒬                    _ _)))
       (hsmall H hb hv)
   · intro H hm
-    exact Finset.mem_filter.mpr ⟨hC hm,z H,mem H (hC hm) (hcross H hm),
+    exact 𝒜.mpr                 ⟨hC hm,z H,mem H (hC hm) (hcross H hm),
       hZ H (hC hm) (hcross H hm)⟩
   · intro H hm
     obtain ⟨w,hw,hc⟩ := hbig H hm
     refine ⟨w,hw,?_⟩
     intro u hu v hv huw hwv
-    refine hc.trans (Finset.card_le_card ?_)
+    refine hc.trans (𝒞                   ?_)
     intro U hU
-    obtain ⟨hUb,hx⟩ := Finset.mem_filter.mp hU
-    refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hUb,?_⟩,hx⟩
+    obtain ⟨hUb,hx⟩ := 𝒜.mp                 hU
+    refine 𝒜.mpr                 ⟨𝒜.mpr                 ⟨hUb,?_⟩,hx⟩
     rcases le_or_gt U.1.1 T.1.1 with hl|hl
     · exact ⟨u,hu,hl.trans (inside u hu).1,huw.trans hx.2⟩
     rcases le_or_gt T.2.1 U.2.1 with hr|hr
@@ -3044,19 +3053,19 @@ theorem MissMark.tall_column {a W : ℕ} (hm : MissMark F l H T a W)
   obtain ⟨p,hp,hout,htop,hbot⟩ := hm
   refine ⟨p.1,⟨hp.1.1,hp.2.1⟩,?_⟩
   rcases lt_or_ge p.2 T.1.2 with hb|hb
-  · refine htop.trans (Finset.card_le_card ?_)
+  · refine htop.trans (𝒞                   ?_)
     intro U hu
-    obtain ⟨hf,ha,hc,hp',ht⟩ := Finset.mem_filter.mp hu
+    obtain ⟨hf,ha,hc,hp',ht⟩ := 𝒜.mp                 hu
     have tall : Taller U T := ⟨hp'.1.2.trans_lt hb,hv.1.2.trans_le ht⟩
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_filter.mpr ⟨hf,tall,ha,hc⟩,hp'.1.1,hp'.2.1⟩
+    exact 𝒜.mpr                
+      ⟨𝒜.mpr                 ⟨hf,tall,ha,hc⟩,hp'.1.1,hp'.2.1⟩
   · have hupp : T.2.2 < p.2 := lt_of_not_ge (fun h => hout ⟨hb,h⟩)
-    refine hbot.trans (Finset.card_le_card ?_)
+    refine hbot.trans (𝒞                   ?_)
     intro U hu
-    obtain ⟨hf,ha,hc,hp',ht⟩ := Finset.mem_filter.mp hu
+    obtain ⟨hf,ha,hc,hp',ht⟩ := 𝒜.mp                 hu
     have tall : Taller U T := ⟨ht.trans_lt hv.1.1,hupp.trans_le hp'.2.2⟩
-    exact Finset.mem_filter.mpr
-      ⟨Finset.mem_filter.mpr ⟨hf,tall,ha,hc⟩,hp'.1.1,hp'.2.1⟩
+    exact 𝒜.mpr                
+      ⟨𝒜.mpr                 ⟨hf,tall,ha,hc⟩,hp'.1.1,hp'.2.1⟩
 
 /-- The single-cell estimate in (6). -/
 theorem GoodLabels.mark_cell (h : GoodLabels binLabel F d D l z)
@@ -3068,17 +3077,17 @@ theorem GoodLabels.mark_cell (h : GoodLabels binLabel F d D l z)
   let B := F.filter (fun U => Taller U T ∧ a*2^k ≤ l U ∧ l U < (a+1)*2^k)
   have small (H : Rect) (hH : H ∈ B) (hc : VCross H T) :
       (B.filter (fun U => XIn U (z H))).card < 2*2^k := by
-    obtain ⟨hf,_,ha,hb⟩ := Finset.mem_filter.mp hH
-    refine lt_of_le_of_lt (Finset.card_le_card ?_) (h.column hf hT hc k a hk ha hb ht)
+    obtain ⟨hf,_,ha,hb⟩ := 𝒜.mp                 hH
+    refine lt_of_le_of_lt (𝒞                   ?_) (h.column hf hT hc k a hk ha hb ht)
     intro U hu
-    obtain ⟨hm',hx⟩ := Finset.mem_filter.mp hu
-    obtain ⟨hfu,htall,hcell⟩ := Finset.mem_filter.mp hm'
-    exact Finset.mem_filter.mpr ⟨hfu,htall,hx,hcell⟩
-  have he : 4*2^k = 2*(2*2^k) := by rw [← Nat.mul_assoc]
+    obtain ⟨hm',hx⟩ := 𝒜.mp                 hu
+    obtain ⟨hfu,htall,hcell⟩ := 𝒜.mp                 hm'
+    exact 𝒜.mpr                 ⟨hfu,htall,hx,hcell⟩
+  have he : 4*2^k = 2*(2*2^k) := by rw [← 𝒲            ]
   rw [he]
-  refine edge_cross B C T z (2*2^k) (fun _ hu => (Finset.mem_filter.mp hu).2.1)
-    (fun H hH _ => (h H (Finset.mem_filter.mp hH).1).2.1) small ?_ hv ?_
-  · exact fun H hH => Finset.mem_filter.mpr ⟨hC hH,(hv H hH).1,hl H hH⟩
+  refine edge_cross B C T z (2*2^k) (fun _ hu => (𝒜.mp                 hu).2.1)
+    (fun H hH _ => (h H (𝒜.mp                 hH).1).2.1) small ?_ hv ?_
+  · exact fun H hH => 𝒜.mpr                 ⟨hC hH,(hv H hH).1,hl H hH⟩
   · intro H hH
     rw [← he]
     exact (hm H hH).tall_column (hv H hH)
@@ -3092,40 +3101,40 @@ theorem GoodLabels.missed_crossings (h : GoodLabels binLabel F d D l z)
     (hm : ∀ H ∈ C, MissMark F l H T (l H / 2^k) (2^k)) :
     C.card ≤ 8*2^k := by
   let W : ℕ := 2^k
-  have hw : 0 < W := Nat.two_pow_pos _
+  have hw : 0 < W := 𝓲               _
   let a := (l T - W) / W
   let cell := fun j => C.filter (fun H => l H / W = j)
   have upper (x : ℕ) : x < (x / W + 1)*W :=
-    (Nat.div_lt_iff_lt_mul hw).mp (Nat.lt_succ_self _)
+    (𝓋                     hw).mp (𝓺                _)
   have ht : l T < (a+2)*W := by
     have hu : l T - W < (a+1)*W := upper _
-    rw [Nat.succ_mul (a+1) W]
+    rw [𝔧            (a+1) W]
     omega
   have bound (j : ℕ) (hj : a ≤ j) : (cell j).card ≤ 4*W := by
     have ht' : l T < (j+2)*W :=
-      ht.trans_le (Nat.mul_le_mul_right W (Nat.add_le_add_right hj _))
-    refine h.mark_cell hT k j hk ht' (cell j) ((Finset.filter_subset _ _).trans hC)
-      (fun H hh => hv H (Finset.mem_filter.mp hh).1) ?_ ?_
+      ht.trans_le (𝒥                    W (𝔜                    hj _))
+    refine h.mark_cell hT k j hk ht' (cell j) ((𝒬                    _ _).trans hC)
+      (fun H hh => hv H (𝒜.mp                 hh).1) ?_ ?_
     · intro H hh
-      obtain ⟨_,he⟩ := Finset.mem_filter.mp hh
+      obtain ⟨_,he⟩ := 𝒜.mp                 hh
       rw [← he]
-      exact ⟨Nat.div_mul_le_self _ _,upper _⟩
+      exact ⟨𝓴                   _ _,upper _⟩
     · intro H hh
-      obtain ⟨hc,he⟩ := Finset.mem_filter.mp hh
+      obtain ⟨hc,he⟩ := 𝒜.mp                 hh
       rw [← he]
       exact hm H hc
   have sub : C ⊆ cell a ∪ cell (a+1) := by
     intro H hh
-    have lo : a ≤ l H / W := Nat.div_le_div_right
-      (Nat.sub_le_iff_le_add.mpr (hl H hh).le)
-    have hi : l H / W < a+2 := (Nat.div_lt_iff_lt_mul hw).mpr
+    have lo : a ≤ l H / W := 𝔛                   
+      (𝔖.mpr                     (hl H hh).le)
+    have hi : l H / W < a+2 := (𝓋                     hw).mpr
       ((h.cross_lt (hC hh) hT (hv H hh)).trans ht)
     by_cases he : l H / W = a
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hh,he⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hh,by omega⟩)
-  have total := ((Finset.card_le_card sub).trans (Finset.card_union_le _ _)).trans
-    (Nat.add_le_add (bound a le_rfl) (bound (a+1) (Nat.le_succ _)))
-  rwa [← Nat.add_mul] at total
+    · exact 𝓦                     _ (𝒜.mpr                 ⟨hh,he⟩)
+    · exact 𝓣                      _ (𝒜.mpr                 ⟨hh,by omega⟩)
+  have total := ((𝒞                   sub).trans (𝒽                    _ _)).trans
+    (𝓥              (bound a le_rfl) (bound (a+1) (𝓾           _)))
+  rwa [← 𝓹          ] at total
 
 end G76
 
@@ -3151,7 +3160,7 @@ theorem transfer_band {s r t w W : ℕ} (e : Bool) (hW : W = 8*w)
     (hb : if e then 64*s+9*W ≤ 64*r ∧ 8*r < 8*s+7*W
           else 64*r+9*W ≤ 64*s ∧ 8*s < 8*r+7*W) :
     if e then s < t ∧ t < s+W else t < s ∧ s < t+W := by
-  cases e <;> simp only [Bool.false_eq_true, if_false, if_true] at hb ⊢ <;> omega
+  cases e <;> simp only [𝓿                 , if_false, if_true] at hb ⊢ <;> omega
 
 /-- If R is an intermediate rectangle, it contains one of the same two
 points determined by S and T, independently of the choice of R. -/
@@ -3175,12 +3184,12 @@ theorem transfer_multiplicity (C : Finset Rect) (T S : Rect) {b : ℕ}
   let atPt := fun p : Pt => C.filter (fun R => p ∈ Set.Icc R.1 R.2)
   have sub : C ⊆ atPt (S.1.1,T.1.2) ∪ atPt (S.2.1,T.1.2) := by
     intro R hR
-    apply Finset.mem_union.mpr
+    apply 𝓀.mpr               
     exact (transfer_point (hv R hR) ht (ha R hR)).imp
-      (fun h => Finset.mem_filter.mpr ⟨hR,h⟩) (fun h => Finset.mem_filter.mpr ⟨hR,h⟩)
+      (fun h => 𝒜.mpr                 ⟨hR,h⟩) (fun h => 𝒜.mpr                 ⟨hR,h⟩)
   rw [two_mul]
-  exact (Finset.card_le_card sub).trans ((Finset.card_union_le _ _).trans
-    (Nat.add_le_add (hdepth _) (hdepth _)))
+  exact (𝒞                   sub).trans ((𝒽                    _ _).trans
+    (𝓥              (hdepth _) (hdepth _)))
 
 end G76
 
@@ -3205,7 +3214,7 @@ def width (k : ℕ) : ℝ := (scale k : ℝ)
 theorem width_pos (k : ℕ) : 0 < width k := by unfold width scale; positivity
 theorem scale_step (k : ℕ) : scale (k+3) = 8*scale k := by
   unfold scale
-  rw [pow_add,Nat.mul_comm]; rfl
+  rw [pow_add,𝓇           ]; rfl
 theorem width_step (k : ℕ) : width (k+3) = 8*width k := by
   unfold width
   rw [scale_step]
@@ -3234,7 +3243,7 @@ structure Scene where
 namespace Scene
 variable (g : Scene)
 
-def pool : Finset Part := g.F ×ˢ (Finset.univ : Finset Kind)
+def pool : Finset Part := g.F ×ˢ (𝓍           : Finset Kind)
 def live (k : ℕ) (R : Rect) : Prop := R ∈ g.F ∧ g.s R ≤ k
 def close (k : ℕ) (S T : Rect) : Prop := near k (g.l S) (g.l T)
 def six (S : Rect) : Finset Pt :=
@@ -3271,7 +3280,7 @@ end Scene
 
 def mass (a : Weight) (R : Rect) : ℝ := ∑ t : Kind, a (R,t)
 def tail (a : ℕ → Weight) (k : ℕ) (R : Rect) : ℝ :=
-  ∑ j ∈ Finset.range (k+1), mass (a j) R
+  ∑ j ∈ 𝒯            (k+1), mass (a j) R
 
 namespace Scene
 variable (g : Scene)
@@ -3315,10 +3324,10 @@ theorem toward_close {d : Bool} {k x y : ℕ} (h : towards d k x y) :
 
 theorem band_towards {d : Bool} {k x y : ℕ} (h : inBand d x y (scale k)) :
     towards d k x y := by
-  have hp : 0 < scale k := Nat.two_pow_pos _
+  have hp : 0 < scale k := 𝓲               _
   unfold towards
   unfold inBand at h
-  cases d <;> simp only [Bool.false_eq_true,if_true,if_false] at * <;> omega
+  cases d <;> simp only [𝓿                 ,if_true,if_false] at * <;> omega
 
 namespace Scene
 variable (g : Scene)
@@ -3327,11 +3336,11 @@ theorem mem_pool {i : Part} : i ∈ g.pool ↔ i.1 ∈ g.F := by simp [pool]
 
 theorem sum_pool (f : Part → ℝ) :
     (∑ i ∈ g.pool, f i) = ∑ R ∈ g.F, ∑ t : Kind, f (R,t) :=
-  Finset.sum_product _ _ _
+  𝔗                  _ _ _
 
 theorem B_nonneg {k : ℕ} {a : Weight} (h : g.Basic k a) (d : Bool) (T : Rect) :
     0 ≤ g.B k a d T := by
-  apply Finset.sum_nonneg
+  apply 𝓃                
   intro i hi
   split
   · exact h.nn i hi
@@ -3339,7 +3348,7 @@ theorem B_nonneg {k : ℕ} {a : Weight} (h : g.Basic k a) (d : Bool) (T : Rect) 
 
 theorem B_le_L {k : ℕ} {a : Weight} (h : g.Basic k a) (d : Bool) (T : Rect) :
     g.B k a d T ≤ g.L k a d T := by
-  apply Finset.sum_le_sum
+  apply 𝒦                
   intro i hi
   by_cases hb : g.band k d i T
   · have hw : g.wide k d i T := ⟨hb.1,band_towards hb.2⟩
@@ -3382,10 +3391,10 @@ variable {F : Finset Rect} {l s : Rect → ℕ} {y : Rect → ℝ}
 theorem Witness.depth (hw : Witness F l R k p)
     (hD : ∀ q : Pt, (F.filter (fun U => q ∈ Set.Icc U.1 U.2)).card ≤ D) :
     4*2^k ≤ D := by
-  refine hw.2.1.trans ((Finset.card_le_card ?_).trans (hD p))
+  refine hw.2.1.trans ((𝒞                   ?_).trans (hD p))
   intro U hu
-  obtain ⟨hm,_,_,hp,_⟩ := Finset.mem_filter.mp hu
-  exact Finset.mem_filter.mpr ⟨hm,hp⟩
+  obtain ⟨hm,_,_,hp,_⟩ := 𝒜.mp                 hu
+  exact 𝒜.mpr                 ⟨hm,hp⟩
 
 /-- The largest witnessing scale exists, with zero as a fallback. -/
 def Chosen (F : Finset Rect) (l : Rect → ℕ) (R : Rect) (i : ℕ) (t : ℝ) : Prop :=
@@ -3395,15 +3404,15 @@ def Chosen (F : Finset Rect) (l : Rect → ℕ) (R : Rect) (i : ℕ) (t : ℝ) :
 theorem select (l : Rect → ℕ)
     (hD : ∀ q : Pt, (F.filter (fun U => q ∈ Set.Icc U.1 U.2)).card ≤ D) (R : Rect) :
     ∃ i t, Chosen F l R i t := by
-  let A := (Finset.range (D+1)).filter (fun i => i = 0 ∨ ∃ p, Witness F l R i p)
-  have h0 : 0 ∈ A := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),Or.inl rfl⟩
+  let A := (𝒯            (D+1)).filter (fun i => i = 0 ∨ ∃ p, Witness F l R i p)
+  have h0 : 0 ∈ A := 𝒜.mpr                 ⟨𝒪.mpr                (by omega),Or.inl rfl⟩
   obtain ⟨i,hi,hmax⟩ := A.exists_max_image id ⟨0,h0⟩
   have hle (k : ℕ) (p : Pt) (hw : Witness F l R k p) : k ≤ i := by
-    have hk : k < 2^k := Nat.lt_two_pow_self
+    have hk : k < 2^k := 𝓳                  
     have := hw.depth hD
-    exact hmax k (Finset.mem_filter.mpr
-      ⟨Finset.mem_range.mpr (by omega),Or.inr ⟨p,hw⟩⟩)
-  rcases (Finset.mem_filter.mp hi).2 with h|⟨p,h⟩
+    exact hmax k (𝒜.mpr                
+      ⟨𝒪.mpr                (by omega),Or.inr ⟨p,hw⟩⟩)
+  rcases (𝒜.mp                 hi).2 with h|⟨p,h⟩
   · exact ⟨i,R.1.2,Or.inl h,hle⟩
   · exact ⟨i,p.2,Or.inr ⟨p,h,rfl⟩,hle⟩
 
@@ -3427,22 +3436,22 @@ theorem parent_cell (hs : ∀ U ∈ F, Chosen F l U (s U) (y U))
       U ∈ F ∧ a*2^(k+1) ≤ l U ∧ l U < (a+1)*2^(k+1) ∧ p ∈ Set.Icc U.1 U.2 := by
     obtain ⟨_,he,hq⟩ := ha U hu
     rw [← he]
-    exact ⟨hB hu,Nat.div_mul_le_self _ _,
-      (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).mp (Nat.lt_succ_self _),hq⟩
+    exact ⟨hB hu,𝓴                   _ _,
+      (𝓋                     (𝓲               _)).mp (𝓺                _),hq⟩
   have hw : Witness F l R (k+1) p := by
     have he : 4 * 2^(k+1) = 8 * 2^k := by rw [pow_succ]; omega
     unfold Witness
     dsimp only
     rw [hc,he]
-    refine ⟨hp,ht.trans (Finset.card_le_card ?_),hb.trans (Finset.card_le_card ?_)⟩
+    refine ⟨hp,ht.trans (𝒞                   ?_),hb.trans (𝒞                   ?_)⟩
     · intro U hu
-      obtain ⟨hm,hu'⟩ := Finset.mem_filter.mp hu
+      obtain ⟨hm,hu'⟩ := 𝒜.mp                 hu
       obtain ⟨hf,hl,hr',hq⟩ := sub U hm
-      exact Finset.mem_filter.mpr ⟨hf,hl,hr',hq,hu'⟩
+      exact 𝒜.mpr                 ⟨hf,hl,hr',hq,hu'⟩
     · intro U hu
-      obtain ⟨hm,hu'⟩ := Finset.mem_filter.mp hu
+      obtain ⟨hm,hu'⟩ := 𝒜.mp                 hu
       obtain ⟨hf,hl,hr',hq⟩ := sub U hm
-      exact Finset.mem_filter.mpr ⟨hf,hl,hr',hq,hu'⟩
+      exact 𝒜.mpr                 ⟨hf,hl,hr',hq,hu'⟩
   exact (Nat.not_succ_le_self k) (((hs R (hB hr)).2 _ _ hw).trans hi)
 
 /-- A label window of radius 2^k meets at most two parent cells. -/
@@ -3451,33 +3460,33 @@ theorem local_depth (hs : ∀ U ∈ F, Chosen F l U (s U) (y U)) (k c : ℕ) (p 
       32*scale k := by
   let A := F.filter (fun R => s R ≤ k ∧ near k (l R) c ∧ p ∈ Set.Icc R.1 R.2)
   let W := 2^(k+1)
-  have hw : 0 < W := Nat.two_pow_pos _
+  have hw : 0 < W := 𝓲               _
   have he : W = scale k * 2 := pow_succ _ _
   let a := (c - scale k) / W
   let cell := fun j => A.filter (fun R => l R / W = j)
   have bound (j : ℕ) : (cell j).card ≤ 16*scale k := by
     refine parent_cell hs k j p (cell j)
-      ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _)) ?_
+      ((𝒬                    _ _).trans (𝒬                    _ _)) ?_
     intro U hu
-    obtain ⟨hm,hc⟩ := Finset.mem_filter.mp hu
-    obtain ⟨_,hi,_,hp⟩ := Finset.mem_filter.mp hm
+    obtain ⟨hm,hc⟩ := 𝒜.mp                 hu
+    obtain ⟨_,hi,_,hp⟩ := 𝒜.mp                 hm
     exact ⟨hi,hc,hp⟩
   have upper : c - scale k < (a+1)*W :=
-    (Nat.div_lt_iff_lt_mul hw).mp (Nat.lt_succ_self _)
+    (𝓋                     hw).mp (𝓺                _)
   have sub : A ⊆ cell a ∪ cell (a+1) := by
     intro R hr
-    obtain ⟨_,_,⟨hl,hu⟩,_⟩ := Finset.mem_filter.mp hr
-    have lo : a ≤ l R / W := Nat.div_le_div_right (Nat.sub_le_iff_le_add.mpr hu.le)
+    obtain ⟨_,_,⟨hl,hu⟩,_⟩ := 𝒜.mp                 hr
+    have lo : a ≤ l R / W := 𝔛                    (𝔖.mpr                     hu.le)
     have hi : l R / W < a+2 := by
-      apply (Nat.div_lt_iff_lt_mul hw).mpr
-      rw [Nat.succ_mul (a+1) W]
+      apply (𝓋                     hw).mpr
+      rw [𝔧            (a+1) W]
       omega
     by_cases hh : l R / W = a
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hr,hh⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hr,by omega⟩)
-  have := ((Finset.card_le_card sub).trans (Finset.card_union_le _ _)).trans
-    (Nat.add_le_add (bound a) (bound (a+1)))
-  rwa [← Nat.add_mul] at this
+    · exact 𝓦                     _ (𝒜.mpr                 ⟨hr,hh⟩)
+    · exact 𝓣                      _ (𝒜.mpr                 ⟨hr,by omega⟩)
+  have := ((𝒞                   sub).trans (𝒽                    _ _)).trans
+    (𝓥              (bound a) (bound (a+1)))
+  rwa [← 𝓹          ] at this
 
 /-- At scale zero a crossing cannot have close labels. At positive
 scales the chosen point and its two groups give a missed mark. -/
@@ -3485,11 +3494,11 @@ theorem missed {z : Rect → ℝ} {d : ℕ} (h : GoodLabels binLabel F d D l z)
     (hs : ∀ U ∈ F, Chosen F l U (s U) (y U)) (hk : k ≤ d) (ht : T ∈ F) :
     (F.filter (fun H => s H = k ∧ VCross H T ∧ near k (l H) (l T) ∧
       y H ∉ Set.Icc T.1.2 T.2.2)).card ≤ 8*scale k := by
-  refine h.missed_crossings ht k hk _ (Finset.filter_subset _ _)
-    (fun _ hu => (Finset.mem_filter.mp hu).2.2.1)
-    (fun _ hu => (Finset.mem_filter.mp hu).2.2.2.1.2) ?_
+  refine h.missed_crossings ht k hk _ (𝒬                    _ _)
+    (fun _ hu => (𝒜.mp                 hu).2.2.1)
+    (fun _ hu => (𝒜.mp                 hu).2.2.2.1.2) ?_
   intro H hu
-  obtain ⟨hf,hi,hv,hc,ho⟩ := Finset.mem_filter.mp hu
+  obtain ⟨hf,hi,hv,hc,ho⟩ := 𝒜.mp                 hu
   have hc' : l T < l H + 2^k := hc.2
   rcases (hs H hf).1 with he|⟨p,hw,hp⟩
   · have := h.cross_lt hf ht hv
@@ -3502,15 +3511,15 @@ theorem missed {z : Rect → ℝ} {d : ℕ} (h : GoodLabels binLabel F d D l z)
 /-- Select the largest admissible dyadic exponent. -/
 theorem last_scale (h4 : 4 ≤ D) :
     ∃ n : ℕ, 4*2^n ≤ D ∧ n ≤ D ∧ ∀ i : ℕ, 4*2^i ≤ D → i ≤ n := by
-  let A := (Finset.range (D+1)).filter (fun i => 4*2^i ≤ D)
-  have h0 : 0 ∈ A := Finset.mem_filter.mpr
-    ⟨Finset.mem_range.mpr (by omega),by simpa using h4⟩
+  let A := (𝒯            (D+1)).filter (fun i => 4*2^i ≤ D)
+  have h0 : 0 ∈ A := 𝒜.mpr                
+    ⟨𝒪.mpr                (by omega),by simpa using h4⟩
   obtain ⟨n,hn,hmax⟩ := A.exists_max_image id ⟨0,h0⟩
-  obtain ⟨hu,ht⟩ := Finset.mem_filter.mp hn
-  refine ⟨n,ht,Nat.le_of_lt_succ (Finset.mem_range.mp hu),?_⟩
+  obtain ⟨hu,ht⟩ := 𝒜.mp                 hn
+  refine ⟨n,ht,𝔇                 (𝒪.mp                hu),?_⟩
   intro i hi
-  have : i < 2^i := Nat.lt_two_pow_self
-  exact hmax i (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hi⟩)
+  have : i < 2^i := 𝓳                  
+  exact hmax i (𝒜.mpr                 ⟨𝒪.mpr                (by omega),hi⟩)
 
 end Prune
 
@@ -3520,7 +3529,7 @@ theorem scene_exists (F : Finset Rect) (D : ℕ) (hd : 1514 ≤ D)
     ∃ g : Scene, g.F = F ∧ g.D = D ∧ g.Valid := by
   have h4 : 4 ≤ D := by omega
   obtain ⟨n,hcap,hn,hmax⟩ := Prune.last_scale h4
-  obtain ⟨l,z,h⟩ := labels_exist F D D (show D < 2^D from Nat.lt_two_pow_self).le hx hy hD
+  obtain ⟨l,z,h⟩ := labels_exist F D D (show D < 2^D from 𝓳                  ).le hx hy hD
   choose s y hs using Prune.select l hD
   have hb : ∀ R ∈ F, Prune.Chosen F l R (s R) (y R) := fun R _ => hs R
   refine ⟨⟨F,D,n,l,s,y⟩,rfl,rfl,hcap,fun R hr => (h R hr).1,?_,hx,hy,ha,?_,?_,?_⟩
@@ -3545,17 +3554,17 @@ private lemma points_count {B : Finset Rect} {n b : ℕ} (P : Finset Pt)
   have sub : B ⊆ P.biUnion atPt := by
     intro R hR
     obtain ⟨p,hp',hm⟩ := h R hR
-    exact Finset.mem_biUnion.mpr ⟨p,hp',Finset.mem_filter.mpr ⟨hR,hm⟩⟩
-  exact (Finset.card_le_card sub).trans
-    ((Finset.card_biUnion_le_card_mul _ _ b (fun p _ => hd p)).trans
-      (Nat.mul_le_mul_right b hp))
+    exact 𝒸.mpr                  ⟨p,hp',𝒜.mpr                 ⟨hR,hm⟩⟩
+  exact (𝒞                   sub).trans
+    ((𝔁                               _ _ b (fun p _ => hd p)).trans
+      (𝒥                    b hp))
 
 private lemma two_points {B : Finset Rect} {w : ℕ} (p q : Pt)
     (hd : ∀ z : Pt, (B.filter (fun R => z ∈ Set.Icc R.1 R.2)).card ≤ 32*w)
     (h : ∀ R ∈ B, p ∈ Set.Icc R.1 R.2 ∨ q ∈ Set.Icc R.1 R.2) :
     B.card ≤ 64*w := by
-  rw [show 64 = 2 * 32 by rfl, Nat.mul_assoc]
-  refine points_count {p,q} (by simpa using Finset.card_insert_le p ({q} : Finset Pt)) hd ?_
+  rw [show 64 = 2 * 32 by rfl, 𝒲            ]
+  refine points_count {p,q} (by simpa using 𝓉                     p ({q} : Finset Pt)) hd ?_
   intro R hR
   rcases h R hR with h|h
   · exact ⟨p,by simp,h⟩
@@ -3577,11 +3586,11 @@ include v in
 private lemma local_depth {k : ℕ} (hk : k ≤ g.n) (T : Rect) {C : Finset Rect}
     (hc : ∀ R ∈ C, R ∈ g.F ∧ g.s R ≤ k ∧ g.close k R T) (p : Pt) :
     (C.filter (fun R => p ∈ Set.Icc R.1 R.2)).card ≤ 32 * scale k := by
-  refine (Finset.card_le_card ?_).trans (v.depth k hk (g.l T) p)
+  refine (𝒞                   ?_).trans (v.depth k hk (g.l T) p)
   intro R hr
-  obtain ⟨hR,hp⟩ := Finset.mem_filter.mp hr
+  obtain ⟨hR,hp⟩ := 𝒜.mp                 hr
   obtain ⟨hf,hs,hl⟩ := hc R hR
-  exact Finset.mem_filter.mpr ⟨hf,hs,hl,hp⟩
+  exact 𝒜.mpr                 ⟨hf,hs,hl,hp⟩
 
 include v in
 theorem marked_count (k : ℕ) (hk : k ≤ g.n) (S : Rect) :
@@ -3589,14 +3598,14 @@ theorem marked_count (k : ℕ) (hk : k ≤ g.n) (S : Rect) :
     192 * scale k := by
   have h6 : (g.six S).card ≤ 6 := by
     unfold six
-    refine (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ?_)
-    exact (Finset.card_insert_le _ _).trans (Nat.succ_le_succ (corners_le S))
-  rw [show 192 = 6 * 32 by rfl, Nat.mul_assoc]
+    refine (𝓉                     _ _).trans (𝓬                ?_)
+    exact (𝓉                     _ _).trans (𝓬                (corners_le S))
+  rw [show 192 = 6 * 32 by rfl, 𝒲            ]
   refine points_count (g.six S) h6 (v.local_depth hk S ?_) ?_
   · intro R hr
-    obtain ⟨hf,hs,hc,_⟩ := Finset.mem_filter.mp hr
+    obtain ⟨hf,hs,hc,_⟩ := 𝒜.mp                 hr
     exact ⟨hf,hs,hc⟩
-  · exact fun R hr => (Finset.mem_filter.mp hr).2.2.2
+  · exact fun R hr => (𝒜.mp                 hr).2.2.2
 
 include v in
 theorem noncross_count (k : ℕ) (hk : k ≤ g.n) (d : Bool) (T : Rect) (hT : T ∈ g.F) :
@@ -3606,12 +3615,12 @@ theorem noncross_count (k : ℕ) (hk : k ≤ g.n) (d : Bool) (T : Rect) (hT : T 
   have hd : ∀ p : Pt, (C.filter (fun R => p ∈ Set.Icc R.1 R.2)).card ≤ 32 * scale k := by
     refine v.local_depth hk T ?_
     intro R hr
-    obtain ⟨hf,hs,hc,_⟩ := Finset.mem_filter.mp hr
+    obtain ⟨hf,hs,hc,_⟩ := 𝒜.mp                 hr
     exact ⟨hf,hs,hc⟩
   cases d
   · refine two_points T.1 (T.1.1,T.2.2) hd ?_
     intro S hs
-    obtain ⟨_,_,_,ha,hn⟩ := Finset.mem_filter.mp hs
+    obtain ⟨_,_,_,ha,hn⟩ := 𝒜.mp                 hs
     change (S.1.1 < T.1.1 ∧ T.2.1 < S.2.1) ∧ S.1.2 ≤ T.2.2 ∧ T.1.2 ≤ S.2.2 at ha
     change ¬ VCross T S at hn
     have hx := (v.hx.1 T hT).le.trans ha.1.2.le
@@ -3621,7 +3630,7 @@ theorem noncross_count (k : ℕ) (hk : k ≤ g.n) (d : Bool) (T : Rect) (hT : T 
       exact .inr ⟨⟨ha.1.1.le,ha.2.1⟩,⟨hx,hy⟩⟩
   · refine two_points T.1 (T.2.1,T.1.2) hd ?_
     intro S hs
-    obtain ⟨_,_,_,ha,hn⟩ := Finset.mem_filter.mp hs
+    obtain ⟨_,_,_,ha,hn⟩ := 𝒜.mp                 hs
     change Taller S T ∧ S.1.1 ≤ T.2.1 ∧ T.1.1 ≤ S.2.1 at ha
     change ¬ VCross S T at hn
     have hy := (v.hy.1 T hT).le.trans ha.1.2.le
@@ -3645,10 +3654,10 @@ theorem transfer_count (k : ℕ) (hk : k ≤ g.n) (d : Bool) (T : Rect) (hT : T 
   let C := (g.links k d T).filter (fun R => g.band (k+3) d i R)
   have info (R : Rect) (hr : R ∈ C) : R ∈ g.F ∧ g.s R ≤ k ∧ g.close k R T ∧
       cross d R T ∧ arrow d i.1 R ∧ ¬ (i.1.1 ≤ R.1 ∧ R.2 ≤ i.1.2) := by
-    obtain ⟨hl,hb⟩ := Finset.mem_filter.mp hr
-    obtain ⟨hf,hs,hc,hcl⟩ := Finset.mem_filter.mp hl
+    obtain ⟨hl,hb⟩ := 𝒜.mp                 hr
+    obtain ⟨hf,hs,hc,hcl⟩ := 𝒜.mp                 hl
     have ha := hb.1.1
-    exact ⟨hf,hs,hcl,hc,ha,v.arrow_anti (Finset.mem_product.mp hi).1 hf ha⟩
+    exact ⟨hf,hs,hcl,hc,ha,v.arrow_anti (𝓂.mp                  hi).1 hf ha⟩
   have hd : ∀ p : Pt, (C.filter (fun R => p ∈ Set.Icc R.1 R.2)).card ≤ 32 * scale k := by
     refine v.local_depth hk T ?_
     intro R hr
@@ -3669,7 +3678,7 @@ theorem transfer_count (k : ℕ) (hk : k ≤ g.n) (d : Bool) (T : Rect) (hT : T 
 
 theorem transfer_wide {k : ℕ} {d : Bool} {T R : Rect} {i : Part}
     (hR : R ∈ g.links k d T) (hb : g.band (k+3) d i R) : g.wide (k+3) d i T := by
-  obtain ⟨_,_,hc,hcl⟩ := Finset.mem_filter.mp hR
+  obtain ⟨_,_,hc,hcl⟩ := 𝒜.mp                 hR
   obtain ⟨⟨ha,hn⟩,hband⟩ := hb
   refine ⟨⟨?_,?_⟩,transfer_band (sign i.2) (scale_step k) hcl.1 hcl.2 hband⟩
   · cases d
@@ -3701,7 +3710,7 @@ private theorem endpoint {a b c d : ℝ} (hl : a ≤ d) (hr : c ≤ b)
 private theorem unmarked_arrow {S T : Rect}
     (h : ¬Disjoint (Set.Icc S.1 S.2) (Set.Icc T.1 T.2)) (hn : ¬g.marked S T) :
     arrow true S T ∨ arrow false S T := by
-  obtain ⟨p,hp,hq⟩ := Set.not_disjoint_iff.mp h
+  obtain ⟨p,hp,hq⟩ := 𝔙.mp                    h
   have xl := hp.1.1.trans hq.2.1
   have xr := hq.1.1.trans hp.2.1
   have yl := hp.1.2.trans hq.2.2
@@ -3722,7 +3731,7 @@ private theorem unmarked_rel {i : Part} {T : Rect} {d : Bool} (hi : i ∈ g.pool
     (ht : T ∈ g.F) (hn : ¬g.marked i.1 T) (ha : arrow d i.1 T) : g.rel d i T := by
   refine ⟨ha,?_⟩
   rintro ⟨_,rfl,hy⟩
-  have hnc := v.arrow_anti (Finset.mem_product.mp hi).1 ht ha
+  have hnc := v.arrow_anti (𝓂.mp                  hi).1 ht ha
   change Taller i.1 T ∧ i.1.1.1 ≤ T.2.1 ∧ T.1.1 ≤ i.1.2.1 at ha
   apply hn
   rcases le_or_gt T.1.1 i.1.1.1 with h|h
@@ -3743,7 +3752,7 @@ private theorem orient {k : ℕ} {i j : Part} (hi : i ∈ g.pool) (hj : j ∈ g.
     (ha : g.rel true i j.1) (hb : g.rel false j i.1) :
     g.wide k (sign j.2) i j.1 ∨ g.wide k (sign i.2) j i.1 := by
   have hv : VCross i.1 j.1 := ⟨ha.1.1,hb.1.1⟩
-  have hlt := v.order _ (Finset.mem_product.mp hi).1 _ (Finset.mem_product.mp hj).1 hv
+  have hlt := v.order _ (𝓂.mp                  hi).1 _ (𝓂.mp                  hj).1 hv
   cases he : sign i.2
   · refine .inr ⟨hb,?_⟩
     rw [← hs,he]
@@ -3764,8 +3773,8 @@ theorem class_equal {k : ℕ} {i j : Part} (hi : i ∈ g.pool) (hj : j ∈ g.poo
   by_cases hm : g.marked j.1 i.1
   · exact .inr (.inl hm)
   refine .inr (.inr ?_)
-  have a := v.unmarked_incidence hi (Finset.mem_product.mp hj).1 h hn
-  have b := v.unmarked_incidence hj (Finset.mem_product.mp hi).1 (fun hd => h hd.symm) hm
+  have a := v.unmarked_incidence hi (𝓂.mp                  hj).1 h hn
+  have b := v.unmarked_incidence hj (𝓂.mp                  hi).1 (fun hd => h hd.symm) hm
   rcases a with a|a <;> rcases b with b|b
   · exact (lt_asymm a.1.1.1 b.1.1.1).elim
   · exact v.orient hi hj hs hc a b
@@ -3799,8 +3808,8 @@ def miss (g : Scene) (k : ℕ) (T R : Rect) : Prop :=
 theorem one_kind (h : g.Basic k a) {R : Rect} (hR : R ∈ g.F) (t : Kind) :
     a (R,t) ≤ 1 := by
   apply le_trans _ (h.one R hR)
-  exact Finset.single_le_sum (f := fun u : Kind => a (R,u))
-    (fun u _ => h.nn (R,u) (g.mem_pool.mpr hR)) (Finset.mem_univ t)
+  exact 𝔑                    (f := fun u : Kind => a (R,u))
+    (fun u _ => h.nn (R,u) (g.mem_pool.mpr hR)) (𝓜               t)
 
 theorem local_row (v : g.Valid) (h : g.Basic k a) (d : Bool) (T : Rect)
     (ht : T ∈ g.F) (R : Rect) (hr : R ∈ g.F) :
@@ -3817,7 +3826,7 @@ theorem local_row (v : g.Valid) (h : g.Basic k a) (d : Bool) (T : Rect)
   · rw [if_pos hs]
     have hh : (∑ t : Kind, if g.wide k d (R,t) T then a (R,t) else 0) ≤ 1 := by
       refine le_trans ?_ (h.one R hr)
-      apply Finset.sum_le_sum
+      apply 𝒦                
       intro t _
       split
       · exact le_rfl
@@ -3851,11 +3860,11 @@ theorem local_row (v : g.Valid) (h : g.Basic k a) (d : Bool) (T : Rect)
       | some e =>
         change e = d at he
         subst e
-        have hmem : R ∈ g.links k d T := Finset.mem_filter.mpr ⟨hr,hl,hx,hc⟩
+        have hmem : R ∈ g.links k d T := 𝒜.mpr                 ⟨hr,hl,hx,hc⟩
         simp [z,hmem]
     · rw [if_neg hw]; exact hnz
-  simpa only [Finset.sum_add_distrib,Finset.sum_ite_eq',Finset.mem_univ,ite_true,m,z]
-    using (Finset.sum_le_sum (s := Finset.univ) (fun t _ => b t))
+  simpa only [𝒴                     ,𝕀                 ,𝓜              ,ite_true,m,z]
+    using (𝒦                 (s := 𝓍          ) (fun t _ => b t))
 
 theorem local_L (v : g.Valid) (hk : k ≤ g.n) (h : g.Basic k a) (d : Bool)
     (T : Rect) (ht : T ∈ g.F) :
@@ -3863,7 +3872,7 @@ theorem local_L (v : g.Valid) (hk : k ≤ g.n) (h : g.Basic k a) (d : Bool)
   have hside : ((g.F.filter (side g k d T)).card : ℝ) ≤ 64 * width k := by
     have he : g.F.filter (side g k d T) =
         g.F.filter (fun S => g.s S ≤ k ∧ g.close k S T ∧ arrow d S T ∧ ¬cross d S T) := by
-      ext; simp only [Finset.mem_filter,side]
+      ext; simp only [𝒜                ,side]
     rw [he]
     unfold width
     exact_mod_cast v.noncross_count k hk d T ht
@@ -3871,18 +3880,18 @@ theorem local_L (v : g.Valid) (hk : k ≤ g.n) (h : g.Basic k a) (d : Bool)
     have he : g.F.filter (miss g k T) =
         g.F.filter (fun H => g.s H = k ∧ VCross H T ∧ g.close k H T ∧
           g.y H ∉ Set.Icc T.1.2 T.2.2) := by
-      ext; simp only [Finset.mem_filter,miss]
+      ext; simp only [𝒜                ,miss]
     rw [he]
     unfold width
     exact_mod_cast v.miss k hk T ht
   have he : g.F.filter (fun R => R ∈ g.links k d T) = g.links k d T := by
     ext R
-    exact Finset.mem_filter.trans (and_iff_right_of_imp (fun h => (Finset.mem_filter.mp h).1))
+    exact 𝒜.trans                 (and_iff_right_of_imp (fun h => (𝒜.mp                 h).1))
   unfold L
   rw [g.sum_pool]
-  apply le_trans (Finset.sum_le_sum (fun R hr => local_row v h d T ht R hr))
-  rw [Finset.sum_add_distrib,Finset.sum_add_distrib,← Finset.sum_filter,← Finset.sum_filter,
-    ← Finset.sum_filter,he,Finset.sum_const,Finset.sum_const,nsmul_eq_mul,nsmul_eq_mul,
+  apply le_trans (𝒦                 (fun R hr => local_row v h d T ht R hr))
+  rw [𝒴                     ,𝒴                     ,← 𝒳                ,← 𝒳                ,
+    ← 𝒳                ,he,𝓐               ,𝓐               ,nsmul_eq_mul,nsmul_eq_mul,
     mul_one,mul_one]
   linarith
 
@@ -3900,17 +3909,17 @@ theorem transfer_sum {g : Scene} (v : g.Valid) {k : ℕ} (hk : k ≤ g.n)
     (∑ R ∈ g.links k d T, g.B (k+3) b d R) ≤
       (64 * width k) * g.L (k+3) b d T := by
   unfold B L
-  rw [Finset.sum_comm,Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝒻              ,𝒶             ]
+  apply 𝒦                
   intro i hi
   by_cases hw : g.wide (k+3) d i T
-  · rw [if_pos hw, ← Finset.sum_filter, Finset.sum_const,nsmul_eq_mul]
+  · rw [if_pos hw, ← 𝒳                , 𝓐               ,nsmul_eq_mul]
     apply mul_le_mul_of_nonneg_right _ (hb.nn i hi)
     unfold width
     exact_mod_cast (v.transfer_count k hk d T ht i hi)
   · rw [if_neg hw, mul_zero]
     apply le_of_eq
-    apply Finset.sum_eq_zero
+    apply 𝓁                 
     intro R hr
     exact if_neg (fun h => hw (Valid.transfer_wide hr h))
 
@@ -3920,11 +3929,11 @@ theorem link_sum {g : Scene} (v : g.Valid) {k : ℕ} (hk : k ≤ g.n)
     (hq : ∀ R ∈ g.F, ∀ e : Bool, a (R,some e) ≤
       if k+3 ≤ g.n then g.B (k+3) b e R / (208 * width (k+3)) else 0) :
     (∑ R ∈ g.links k d T, a (R,some d)) ≤ 32 * width k := by
-  refine le_trans (Finset.sum_le_sum (fun R hr => hq R (Finset.mem_filter.mp hr).1 d)) ?_
+  refine le_trans (𝒦                 (fun R hr => hq R (𝒜.mp                 hr).1 d)) ?_
   by_cases hp : k+3 ≤ g.n
   · obtain ⟨hb,hl⟩ := hpar hp
-    have hL := hl d T ⟨ht.1,ht.2.trans (Nat.le_add_right _ _)⟩
-    simp only [if_pos hp,div_eq_mul_inv,← Finset.sum_mul]
+    have hL := hl d T ⟨ht.1,ht.2.trans (𝔉                _ _)⟩
+    simp only [if_pos hp,div_eq_mul_inv,← 𝓓             ]
     rw [← div_eq_mul_inv]
     have hw := width_pos k
     have hw' := width_pos (k+3)
@@ -3935,7 +3944,7 @@ theorem link_sum {g : Scene} (v : g.Valid) {k : ℕ} (hk : k ≤ g.n)
         mul_le_mul_of_nonneg_left hL (by positivity)
       _ = _ := by ring
   · have hw := width_pos k
-    simp only [if_neg hp,Finset.sum_const_zero]
+    simp only [if_neg hp,𝔎                    ]
     positivity
 
 theorem step {g : Scene} (v : g.Valid) : g.Step := by
@@ -3965,8 +3974,8 @@ private theorem fill_slices {A B : Type} [Inhabited A] {n : ℕ}
   suffices h : ∀ m ≤ n+1, ∃ (a : ℕ → A) (r : ℕ → B),
       r (n+1) = start ∧ ready m (r m) ∧ ∀ k, m ≤ k → k ≤ n →
       valid k (a k) ∧ step k (a k) (a (k+3)) (r (k+1)) (r k) by
-    obtain ⟨a,r,hs,hr,hk⟩ := h 0 (Nat.zero_le _)
-    exact ⟨a,r,hs,hr,fun k => hk k (Nat.zero_le _)⟩
+    obtain ⟨a,r,hs,hr,hk⟩ := h 0 (𝓎           _)
+    exact ⟨a,r,hs,hr,fun k => hk k (𝓎           _)⟩
   intro m hm
   induction hm using Nat.decreasingInduction with
   | self =>
@@ -3975,17 +3984,17 @@ private theorem fill_slices {A B : Type} [Inhabited A] {n : ℕ}
     obtain ⟨a,r,hs,hr,hk⟩ := ih
     obtain ⟨b,t,ht,hb,he⟩ := advance m (by omega) (a (m+3))
       (fun hu => (hk (m+3) (by omega) hu).1) (r (m+1)) hr
-    refine ⟨Function.update a m b,Function.update r m t,?_,?_,?_⟩
-    · rwa [Function.update_of_ne (show n+1 ≠ m by omega)]
-    · rwa [Function.update_self]
+    refine ⟨𝓫               a m b,𝓫               r m t,?_,?_,?_⟩
+    · rwa [𝓈                     (show n+1 ≠ m by omega)]
+    · rwa [𝓻                   ]
     · intro k hmk hkn
-      rw [Function.update_of_ne (show k+3 ≠ m by omega),
-        Function.update_of_ne (show k+1 ≠ m by omega)]
+      rw [𝓈                     (show k+3 ≠ m by omega),
+        𝓈                     (show k+1 ≠ m by omega)]
       by_cases h : k = m
       · subst k
-        simp only [Function.update_self]
+        simp only [𝓻                   ]
         exact ⟨hb,he⟩
-      · simp only [Function.update_of_ne h]
+      · simp only [𝓈                     h]
         exact hk k (by omega) hkn
 
 /-- At the start of level k the state has index k+1. Inactive rectangles
@@ -4046,7 +4055,7 @@ private theorem advance (g : Scene) (hs : g.Step) (k : ℕ) (hk : k ≤ g.n)
       exact le_antisymm (hu.trans_eq ((hr R hR).2.2 (by omega))) hl
   have balance (R : Rect) : t R + mass a R = r R := by
     unfold mass
-    rw [Fintype.sum_option,Fintype.sum_bool]
+    rw [𝔰                 ,𝔱               ]
     change t R + ((if g.s R = k then rest R else 0) + (q R true + q R false)) = r R
     unfold t
     split <;> simp [rest]
@@ -4097,11 +4106,11 @@ theorem assign (g : Scene) (hg : g.Valid) (hs : g.Step) :
   obtain ⟨a,r,hs',hr,h⟩ := fill_slices (Ready g)
     (fun k b => g.Basic k b ∧ g.Bound k b) (Flow g) _ init (advance g hs)
   have eq (R : Rect) (hR : R ∈ g.F) (k : ℕ) (hk : k ≤ g.n+1) :
-      (∑ j ∈ Finset.range k, mass (a j) R) = r k R := by
+      (∑ j ∈ 𝒯            k, mass (a j) R) = r k R := by
     induction k with
-    | zero => simpa using ((hr R hR).2.2 (Nat.zero_le _)).symm
+    | zero => simpa using ((hr R hR).2.2 (𝓎           _)).symm
     | succ k ih =>
-      rw [Finset.sum_range_succ,ih (by omega)]
+      rw [𝔸                    ,ih (by omega)]
       exact (h k (by omega)).2.1 R hR
   refine ⟨a,fun k hk => (h k hk).1.1,fun k hk => (h k hk).1.2,?_,?_⟩
   · intro R hR
@@ -4131,7 +4140,7 @@ def wt (a : Plan) (i : Chunk) := a i.1 i.2
 
 namespace Scene
 variable (g : Scene)
-def pieces : Finset Chunk := Finset.range (g.n+1) ×ˢ g.pool
+def pieces : Finset Chunk := 𝒯            (g.n+1) ×ˢ g.pool
 def labOf (i : Chunk) := g.l (boxOf i)
 def fits := compatible dirOf resOf g.labOf sizeOfPart
 def charge (a : Plan) (i j : Chunk) :=
@@ -4154,8 +4163,8 @@ theorem mem_pieces {i : Chunk} :
   simp [pieces]
 
 theorem sum_pieces (f : Chunk → ℝ) :
-    (∑ i ∈ g.pieces, f i) = ∑ k ∈ Finset.range (g.n+1), ∑ u ∈ g.pool, f (k,u) :=
-  Finset.sum_product _ _ _
+    (∑ i ∈ g.pieces, f i) = ∑ k ∈ 𝒯            (g.n+1), ∑ u ∈ g.pool, f (k,u) :=
+  𝔗                  _ _ _
 
 theorem wt_nn {g : Scene} {a : Plan} (h : g.Assigned a) {i : Chunk} (hi : i ∈ g.pieces) :
     0 ≤ wt a i := by
@@ -4177,18 +4186,18 @@ namespace LevelSum
 
 lemma div_out {ι : Type} (s : Finset ι) (f : ι → ℝ) (x : ℝ) :
     (∑ i ∈ s, f i) / x = ∑ i ∈ s, f i / x := by
-  simp only [div_eq_mul_inv,Finset.sum_mul]
+  simp only [div_eq_mul_inv,𝓓             ]
 
 /-- Only the level of the receiving part contributes to the equal-scale fee. -/
 lemma same_column {g : Scene} (a : Plan) (j : Chunk) (hj : j ∈ g.pieces) :
     (∑ i ∈ g.pieces, g.sameFee a i j) =
       g.L j.1 (a j.1) (sign j.2.2) j.2.1 * wt a j / width j.1 := by
-  have hk : j.1 ∈ Finset.range (g.n+1) :=
-    Finset.mem_range.mpr (Nat.lt_succ_of_le (g.mem_pieces.mp hj).1)
-  rw [g.sum_pieces,Finset.sum_eq_single_of_mem j.1 hk]
+  have hk : j.1 ∈ 𝒯            (g.n+1) :=
+    𝒪.mpr                (Nat.lt_succ_of_le (g.mem_pieces.mp hj).1)
+  rw [g.sum_pieces,𝕄                           j.1 hk]
   · unfold L
-    rw [Finset.sum_mul,div_out]
-    apply Finset.sum_congr rfl
+    rw [𝓓             ,div_out]
+    apply 𝒩                rfl
     intro u _
     by_cases hu : g.wide j.1 (sign j.2.2) u j.2.1 <;> simp [sameFee,wt,hu]
   · intro k _ hn
@@ -4200,15 +4209,15 @@ lemma mass_on {g : Scene} {a : Plan} (h : g.Assigned a)
     (∑ j ∈ g.pieces, if j.2.1 ∈ B then wt a j else 0) = B.card := by
   rw [g.sum_pieces]
   simp_rw [g.sum_pool]
-  rw [Finset.sum_comm]
+  rw [𝒻              ]
   have he : (∑ T ∈ g.F, if T ∈ B then (1:ℝ) else 0) = B.card := by
     have hh : g.F.filter (fun T => T ∈ B) = B := by
-      exact Finset.ext (fun T => Finset.mem_filter.trans
+      exact 𝕚          (fun T => 𝒜.trans                
         ⟨fun h' => h'.2,fun h' => ⟨hb h',h'⟩⟩)
-    rw [← Finset.sum_filter,hh]
+    rw [← 𝒳                ,hh]
     simp
   refine Eq.trans ?_ he
-  apply Finset.sum_congr rfl
+  apply 𝒩                rfl
   intro T ht
   by_cases hm : T ∈ B
   · simp only [hm,if_true]
@@ -4229,8 +4238,8 @@ lemma corner_row {g : Scene} {a : Plan} (h : g.Assigned a)
   have hn := wt_nn h hi
   calc
     _ ≤ wt a i * (∑ j ∈ g.pieces, if j.2.1 ∈ B then wt a j else 0) / width i.1 := by
-      rw [Finset.mul_sum,div_out]
-      apply Finset.sum_le_sum
+      rw [𝒶             ,div_out]
+      apply 𝒦                
       intro j hj
       by_cases hz : wt a j = 0
       · simp [cornerFee,hz]
@@ -4238,12 +4247,12 @@ lemma corner_row {g : Scene} {a : Plan} (h : g.Assigned a)
       unfold cornerFee
       split
       · next hfit =>
-        have hb : j.2.1 ∈ B := Finset.mem_filter.mpr
+        have hb : j.2.1 ∈ B := 𝒜.mpr                
           ⟨hl.1,hl.2.trans hfit.1,hfit.2⟩
         rw [if_pos hb]
       · exact div_nonneg (mul_nonneg hn (ite_nonneg (wt_nn h hj) le_rfl)) hw.le
     _ ≤ _ := by
-      rw [mass_on h B (Finset.filter_subset _ _)]
+      rw [mass_on h B (𝒬                    _ _)]
       apply (div_le_iff₀ hw).mpr
       exact (mul_le_mul_of_nonneg_left hc' hn).trans_eq (by ring)
 
@@ -4252,8 +4261,8 @@ end LevelSum
 theorem same_total {g : Scene} {a : Plan} (h : g.Assigned a) :
     (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.sameFee a i j) ≤
       104 * ∑ i ∈ g.pieces, wt a i := by
-  rw [Finset.sum_comm,Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝒻              ,𝒶             ]
+  apply 𝒦                
   intro j hj
   rw [LevelSum.same_column a j hj]
   by_cases hz : wt a j = 0
@@ -4267,8 +4276,8 @@ theorem corner_total {g : Scene} {a : Plan} (h : g.Assigned a)
       g.s T ≤ k ∧ g.close k T S ∧ g.marked S T)).card ≤ 192*scale k) :
     (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.cornerFee a i j) ≤
       192 * ∑ i ∈ g.pieces, wt a i := by
-  rw [Finset.mul_sum]
-  exact Finset.sum_le_sum (fun i hi =>
+  rw [𝒶             ]
+  exact 𝒦                 (fun i hi =>
     LevelSum.corner_row h i hi (hc _ (g.mem_pieces.mp hi).1 _))
 
 end G76.MS.Scene
@@ -4285,8 +4294,8 @@ lemma collect (g : Scene) (a : Plan) (d : Bool) (m : ℕ) (j : Chunk) :
   by_cases h : j.1 + 3 ≤ m
   · rw [if_pos h]
     unfold B
-    rw [Finset.mul_sum,div_eq_mul_inv,Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    rw [𝒶             ,div_eq_mul_inv,𝓓             ]
+    apply 𝒩                rfl
     intro u _
     by_cases hb : g.band m d u j.2.1 <;> simp [deepFee,h,hb,wt,div_eq_mul_inv,mul_comm]
   · simp [deepFee,h]
@@ -4296,45 +4305,45 @@ entire mass up to exponent k, exactly the tail in the payment inequality. -/
 lemma row (g : Scene) (a : Plan) (d : Bool) (k : ℕ) (hk : k+3 ≤ g.n) :
     (∑ u ∈ g.pool, ∑ j ∈ g.pieces, g.deepFee a d (k+3,u) j) =
     ∑ T ∈ g.F, tail a k T * g.B (k+3) (a (k+3)) d T / width (k+3) := by
-  rw [Finset.sum_comm]
+  rw [𝒻              ]
   simp_rw [collect]
   rw [g.sum_pieces]
   simp_rw [g.sum_pool]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [𝒻              ]
+  apply 𝒩                rfl
   intro T _
   let b := g.B (k+3) (a (k+3)) d T
-  have hf : (Finset.range (g.n+1)).filter (fun j => j+3 ≤ k+3) = Finset.range (k+1) := by
+  have hf : (𝒯            (g.n+1)).filter (fun j => j+3 ≤ k+3) = 𝒯            (k+1) := by
     ext j
-    simp only [Finset.mem_filter,Finset.mem_range]
+    simp only [𝒜                ,𝒪               ]
     omega
   calc
-    _ = ∑ j ∈ Finset.range (g.n+1), if j+3 ≤ k+3 then
+    _ = ∑ j ∈ 𝒯            (g.n+1), if j+3 ≤ k+3 then
           (∑ t : Kind, a j (T,t) * b / width (k+3)) else 0 := by
-      apply Finset.sum_congr rfl
+      apply 𝒩                rfl
       intro j _
-      by_cases hj : j+3 ≤ k+3 <;> simp only [wt,b,hj,if_true,if_false,Finset.sum_const_zero]
+      by_cases hj : j+3 ≤ k+3 <;> simp only [wt,b,hj,if_true,if_false,𝔎                    ]
     _ = _ := by
-      rw [← Finset.sum_filter,hf]
-      simp only [b,tail,mass,div_eq_mul_inv,Finset.sum_mul]
+      rw [← 𝒳                ,hf]
+      simp only [b,tail,mass,div_eq_mul_inv,𝓓             ]
 
 /-- Sum the two signs at a fixed larger exponent. -/
 lemma row_bound {g : Scene} {a : Plan} (h : g.Assigned a) (k : ℕ) (hk : k+3 ≤ g.n) :
     (∑ u ∈ g.pool, ∑ j ∈ g.pieces,
       (g.deepFee a true (k+3,u) j + g.deepFee a false (k+3,u) j)) ≤
         208 * ∑ u ∈ g.pool, a k u := by
-  simp_rw [Finset.sum_add_distrib]
-  rw [row g a true k hk,row g a false k hk,← Finset.sum_add_distrib,
-      g.sum_pool,Finset.mul_sum]
-  apply Finset.sum_le_sum
+  simp_rw [𝒴                     ]
+  rw [row g a true k hk,row g a false k hk,← 𝒴                     ,
+      g.sum_pool,𝒶             ]
+  apply 𝒦                
   intro T ht
   refine (add_le_add (h.pay k hk T ht true) (h.pay k hk T ht false)).trans ?_
   rw [← mul_add]
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
-  have sub : ({some true,some false} : Finset Kind) ⊆ Finset.univ := Finset.subset_univ _
+  have sub : ({some true,some false} : Finset Kind) ⊆ 𝓍           := 𝕌                  _
   have hle : (∑ t ∈ ({some true,some false} : Finset Kind), a k (T,t)) ≤
       ∑ t : Kind, a k (T,t) := by
-    refine Finset.sum_le_sum_of_subset_of_nonneg sub ?_
+    refine 𝓙                                     sub ?_
     exact fun t _ _ => (h.basic k (by omega)).nn (T,t) (g.mem_pool.mpr ht)
   simpa using hle
 
@@ -4342,23 +4351,23 @@ lemma row_bound {g : Scene} {a : Plan} (h : g.Assigned a) (k : ℕ) (hk : k+3 �
 each exponent charges a different exponent three steps below it. -/
 lemma shift (n : ℕ) (r c : ℕ → ℝ) (hz : ∀ m, m < 3 → r m = 0)
     (hc : ∀ k, k ≤ n → 0 ≤ c k) (hr : ∀ k, k+3 ≤ n → r (k+3) ≤ c k) :
-    (∑ m ∈ Finset.range (n+1), r m) ≤ ∑ k ∈ Finset.range (n+1), c k := by
+    (∑ m ∈ 𝒯            (n+1), r m) ≤ ∑ k ∈ 𝒯            (n+1), c k := by
   by_cases h : n+1 ≤ 3
-  · rw [Finset.sum_eq_zero (fun m hm => hz m ((Finset.mem_range.mp hm).trans_le h))]
-    exact Finset.sum_nonneg (fun k hk => hc k (Nat.le_of_lt_succ (Finset.mem_range.mp hk)))
+  · rw [𝓁                  (fun m hm => hz m ((𝒪.mp                hm).trans_le h))]
+    exact 𝓃                 (fun k hk => hc k (𝔇                 (𝒪.mp                hk)))
   have he : n+1 = 3 + (n+1-3) := by omega
-  conv_lhs => rw [he,Finset.sum_range_add]
-  have hz' : (∑ m ∈ Finset.range 3, r m) = 0 :=
-    Finset.sum_eq_zero (fun m hm => hz m (Finset.mem_range.mp hm))
+  conv_lhs => rw [he,𝔹                   ]
+  have hz' : (∑ m ∈ 𝒯            3, r m) = 0 :=
+    𝓁                  (fun m hm => hz m (𝒪.mp                hm))
   rw [hz',zero_add]
-  have hs : Finset.range (n+1-3) ⊆ Finset.range (n+1) :=
-    Finset.range_mono (Nat.sub_le _ _)
-  refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg hs
-    (fun k hk _ => hc k (Nat.le_of_lt_succ (Finset.mem_range.mp hk))))
-  apply Finset.sum_le_sum
+  have hs : 𝒯            (n+1-3) ⊆ 𝒯            (n+1) :=
+    𝕏                 (Nat.sub_le _ _)
+  refine le_trans ?_ (𝓙                                     hs
+    (fun k hk _ => hc k (𝔇                 (𝒪.mp                hk))))
+  apply 𝒦                
   intro k hk
-  rw [Nat.add_comm 3 k]
-  have := Finset.mem_range.mp hk
+  rw [𝔄            3 k]
+  have := 𝒪.mp                hk
   exact hr k (by omega)
 
 end DeepSum
@@ -4366,17 +4375,17 @@ end DeepSum
 theorem deep_total {g : Scene} {a : Plan} (h : g.Assigned a) :
     (∑ i ∈ g.pieces, ∑ j ∈ g.pieces,
       (g.deepFee a true i j + g.deepFee a false i j)) ≤ 208 * ∑ i ∈ g.pieces, wt a i := by
-  rw [g.sum_pieces,g.sum_pieces (wt a),Finset.mul_sum]
+  rw [g.sum_pieces,g.sum_pieces (wt a),𝒶             ]
   refine DeepSum.shift g.n _ _ ?_ ?_ (DeepSum.row_bound h)
   · intro m hm
-    apply Finset.sum_eq_zero
+    apply 𝓁                 
     intro u _
-    apply Finset.sum_eq_zero
+    apply 𝓁                 
     intro j _
     have hn : ¬ j.1 + 3 ≤ m := by omega
     simp [deepFee,hn]
   · intro k hk
-    exact mul_nonneg (by norm_num) (Finset.sum_nonneg (h.basic k hk).nn)
+    exact mul_nonneg (by norm_num) (𝓃                 (h.basic k hk).nn)
 
 end G76.MS.Scene
 
@@ -4396,7 +4405,7 @@ private def covered (g : Scene) (i j : Chunk) : Prop :=
 variable {g : Scene} {a : Plan} {i j : Chunk}
 
 private theorem level_le {k l : ℕ} (h : scale k ≤ scale l) : k ≤ l :=
-  (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp h
+  (𝔍                        (by decide : 1 < 2)).mp h
 
 private theorem cover_diff (v : g.Valid) (hi : i ∈ g.pieces) (hj : j ∈ g.pieces)
     (h : ¬Disjoint (Set.Icc i.2.1.1 i.2.1.2) (Set.Icc j.2.1.1 j.2.1.2))
@@ -4406,7 +4415,7 @@ private theorem cover_diff (v : g.Valid) (hi : i ∈ g.pieces) (hj : j ∈ g.pie
   rcases v.class_diff (k := i.1) (g.mem_pieces.mp hi).2
       (g.mem_pool.mp (g.mem_pieces.mp hj).2) h hb with hm|hp|hm
   · have hn : g.close i.1 i.2.1 j.2.1 := toward_close (band_towards hb)
-    exact .inl ⟨(Nat.le_add_right j.1 3).trans hk,⟨hn.2,hn.1⟩,hm⟩
+    exact .inl ⟨(𝔉                j.1 3).trans hk,⟨hn.2,hn.1⟩,hm⟩
   · exact .inr (.inr (.inl ⟨hk,hp⟩))
   · exact .inr (.inr (.inr ⟨hk,hm⟩))
 
@@ -4453,10 +4462,10 @@ private theorem pay_covered (h : g.Assigned a) (hi : i ∈ g.pieces) (hj : j ∈
   have hn := mul_nonneg (wt_nn h hi) (wt_nn h hj)
   have li : wt a i * wt a j / (max (sizeOfPart i) (sizeOfPart j) : ℕ) ≤
       wt a i * wt a j / width i.1 :=
-    div_le_div_of_nonneg_left hn (width_pos _) (Nat.cast_le.mpr (le_max_left _ _))
+    div_le_div_of_nonneg_left hn (width_pos _) (𝓮.mpr           (le_max_left _ _))
   have lj : wt a i * wt a j / (max (sizeOfPart i) (sizeOfPart j) : ℕ) ≤
       wt a i * wt a j / width j.1 :=
-    div_le_div_of_nonneg_left hn (width_pos _) (Nat.cast_le.mpr (le_max_right _ _))
+    div_le_div_of_nonneg_left hn (width_pos _) (𝓮.mpr           (le_max_right _ _))
   obtain ⟨hnc,hns,hnd⟩ := fees_nn h hi hj
   have left := add_nonneg hnc hns
   have right := add_nonneg (hnd true) (hnd false)
@@ -4500,18 +4509,18 @@ theorem rect_mem {i : Chunk} (hi : i ∈ g.pieces) : boxOf i ∈ g.F :=
 
 theorem wt_fiber (h : g.Assigned a) (R : Rect) (hr : R ∈ g.F) :
     fiberMass g.pieces boxOf (wt a) R = 1 := by
-  have he := LevelSum.mass_on h {R} (Finset.singleton_subset_iff.mpr hr)
+  have he := LevelSum.mass_on h {R} (𝓱.mpr                           hr)
   unfold fiberMass
-  rw [Finset.sum_filter]
-  rw [Finset.card_singleton,Nat.cast_one] at he
+  rw [𝒳                ]
+  rw [𝓧                    ,𝔩           ] at he
   refine Eq.trans ?_ he
-  apply Finset.sum_congr rfl
+  apply 𝒩                rfl
   intro j _
   by_cases h : j.2.1 = R <;> simp [boxOf,h]
 
 theorem wt_sum (h : g.Assigned a) : (∑ i ∈ g.pieces, wt a i) = (g.F.card : ℝ) := by
-  refine Eq.trans ?_ (LevelSum.mass_on h g.F (Finset.Subset.refl _))
-  exact Finset.sum_congr rfl (fun _ hi => (if_pos (rect_mem hi)).symm)
+  refine Eq.trans ?_ (LevelSum.mass_on h g.F (𝓪                  _))
+  exact 𝒩                rfl (fun _ hi => (if_pos (rect_mem hi)).symm)
 
 theorem fee_total (v : g.Valid) (h : g.Assigned a) :
     (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.fee a i j) ≤ 504 * (g.F.card : ℝ) := by
@@ -4519,7 +4528,7 @@ theorem fee_total (v : g.Valid) (h : g.Assigned a) :
   have h₂ := same_total h
   have h₃ := deep_total h
   rw [wt_sum h] at h₁ h₂ h₃
-  simp only [fee,Finset.sum_add_distrib] at h₃ ⊢
+  simp only [fee,𝒴                     ] at h₃ ⊢
   exact (add_le_add (add_le_add h₁ h₂) h₃).trans_eq (by ring)
 
 /-- Both orientations together cover the full ordered sum, including all
@@ -4528,12 +4537,12 @@ theorem charge_total (v : g.Valid) (h : g.Assigned a) :
     (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.charge a i j) ≤ 1008 * (g.F.card : ℝ) := by
   calc
     _ ≤ ∑ i ∈ g.pieces, ∑ j ∈ g.pieces, (g.fee a i j + g.fee a j i) :=
-      Finset.sum_le_sum (fun _ hi => Finset.sum_le_sum (fun _ hj => charge_le v h hi hj))
+      𝒦                 (fun _ hi => 𝒦                 (fun _ hj => charge_le v h hi hj))
     _ = (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.fee a i j) +
         (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.fee a i j) := by
-      simp only [Finset.sum_add_distrib]
+      simp only [𝒴                     ]
       exact congrArg (fun r => (∑ i ∈ g.pieces, ∑ j ∈ g.pieces, g.fee a i j) + r)
-        Finset.sum_comm
+        𝒻              
     _ ≤ _ := by linarith [fee_total v h]
 
 theorem gap {i j : Chunk} (hr : resOf i = resOf j) :
@@ -4542,7 +4551,7 @@ theorem gap {i j : Chunk} (hr : resOf i = resOf j) :
   unfold resOf at hr
   unfold sizeOfPart
   rw [← scale_step,← scale_step]
-  have hm : Monotone scale := fun _ _ huv => Nat.pow_le_pow_right (by decide : 0 < 2) huv
+  have hm : Monotone scale := fun _ _ huv => 𝔚                    (by decide : 0 < 2) huv
   rcases (show i.1 = j.1 ∨ j.1+3 ≤ i.1 ∨ i.1+3 ≤ j.1 by omega) with he|hl|hr
   · exact .inl (congrArg scale he)
   · exact .inr (.inl (hm hl))
@@ -4560,29 +4569,29 @@ variable {ι : Type} (P : Finset ι)
 
 /-- Only the elements of P need distinct codes. -/
 noncomputable def code (i : ι) : ℕ :=
-  if h : i ∈ P then (Fintype.equivFin ↥P ⟨i,h⟩).val else 0
+  if h : i ∈ P then (𝓗                ↥P ⟨i,h⟩).val else 0
 
-theorem inject : Set.InjOn (code P) (P : Set ι) := by
+theorem inject : 𝓵         (code P) (P : Set ι) := by
   intro i hi j hj he
   have hi' : i ∈ P := hi
   have hj' : j ∈ P := hj
   simp only [code,dif_pos hi',dif_pos hj'] at he
-  exact congrArg Subtype.val ((Fintype.equivFin ↥P).injective (Fin.ext he))
+  exact congrArg Subtype.val ((𝓗                ↥P).injective (Fin.ext he))
 
 /-- Outside the range, use a default in the target type. This works even
 for an empty index type. -/
 noncomputable def copy {α : Type} [Inhabited α] (f : ι → α) (n : ℕ) : α :=
-  if h : n < Fintype.card ↥P then f ((Fintype.equivFin ↥P).symm ⟨n,h⟩).val else default
+  if h : n < 𝔶            ↥P then f ((𝓗                ↥P).symm ⟨n,h⟩).val else default
 
 theorem recover {α : Type} [Inhabited α] (f : ι → α) {i : ι} (hi : i ∈ P) :
     copy P f (code P i) = f i := by
-  rw [code,dif_pos hi,copy,dif_pos ((Fintype.equivFin ↥P) ⟨i,hi⟩).isLt]
+  rw [code,dif_pos hi,copy,dif_pos ((𝓗                ↥P) ⟨i,hi⟩).isLt]
   simp
 
 theorem transfer {α : Type} [Inhabited α] (f : ι → α) (p : α → Prop)
     (h : ∀ i ∈ P, p (f i)) : ∀ n ∈ P.image (code P), p (copy P f n) := by
   intro n hn
-  obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hn
+  obtain ⟨i,hi,rfl⟩ := 𝒢.mp                hn
   rw [recover P f hi]
   exact h i hi
 
@@ -4609,22 +4618,22 @@ theorem number_parts {ι : Type} (P : Finset ι) (r : ι → Rect) (W : ι → �
     transfer P r (· ∈ F) hr,transfer P W (0 < ·) hw,transfer P W (4 * · ≤ D) hfit,
     transfer P a (0 ≤ ·) ha,transfer P j (· < 3) hj,transfer P l (· < D) hl,?_,?_,?_⟩
   · intro R hR
-    rw [← hm R hR,fiberMass,fiberMass,Finset.sum_filter,Finset.sum_filter,
-      Finset.sum_image (inject P)]
-    apply Finset.sum_congr rfl
+    rw [← hm R hR,fiberMass,fiberMass,𝒳                ,𝒳                ,
+      𝔂                (inject P)]
+    apply 𝒩                rfl
     intro i hi
     rw [recover P r hi,recover P a hi]
   · intro n hn m hm'
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hn
-    obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hm'
+    obtain ⟨i,hi,rfl⟩ := 𝒢.mp                hn
+    obtain ⟨k,hk,rfl⟩ := 𝒢.mp                hm'
     rw [recover P j hi,recover P j hk,recover P W hi,recover P W hk]
     exact hgap i hi k hk
   · refine le_trans (le_of_eq ?_) hc
-    rw [Finset.sum_image (inject P)]
-    apply Finset.sum_congr rfl
+    rw [𝔂                (inject P)]
+    apply 𝒩                rfl
     intro i hi
-    rw [Finset.sum_image (inject P)]
-    apply Finset.sum_congr rfl
+    rw [𝔂                (inject P)]
+    apply 𝒩                rfl
     intro k hk
     simp only [pairCharge,compatible,recover P _ hi,recover P _ hk]
     split
@@ -4646,15 +4655,15 @@ theorem portion_estimate : PortionEstimate := by
   subst F D
   obtain ⟨a,h⟩ := assign g v (Scene.step v)
   apply number_parts g.pieces boxOf sizeOfPart (wt a) dirOf resOf g.labOf g.F g.D
-    (fun _ hi => Scene.rect_mem hi) (fun i _ => Nat.two_pow_pos i.1) _
-    (fun _ hi => Scene.wt_nn h hi) (fun i _ => Nat.mod_lt i.1 (by decide : 0 < 3))
+    (fun _ hi => Scene.rect_mem hi) (fun i _ => 𝓲               i.1) _
+    (fun _ hi => Scene.wt_nn h hi) (fun i _ => 𝔯          i.1 (by decide : 0 < 3))
     (fun _ hi => v.labels _ (Scene.rect_mem hi)) (Scene.wt_fiber h)
     (fun _ _ _ _ hh => Scene.gap hh)
   · exact (Scene.charge_total v h).trans (mul_le_mul_of_nonneg_right (by norm_num)
-      (Nat.cast_nonneg g.F.card))
+      (𝓢               g.F.card))
   · intro i hi
     have hk := (g.mem_pieces.mp hi).1
-    exact le_trans (Nat.mul_le_mul_left 4 (Nat.pow_le_pow_right (by decide : 0 < 2) hk)) v.cap
+    exact le_trans (𝓠                   4 (𝔚                    (by decide : 0 < 2) hk)) v.cap
 
 end G76
 
