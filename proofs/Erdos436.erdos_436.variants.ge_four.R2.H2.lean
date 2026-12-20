@@ -28,9 +28,9 @@ theorem OMA.solution : OMA.R_Erdos436_erdos_436_variants_ge_four_R2.H2 := by
   have hccop : Coprime c (8 * R) := by
     apply Coprime.mul_right
     · have : Coprime c 2 := by
-        rw [coprime_comm, Prime.coprime_iff_not_dvd prime_two]; omega
+        rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two]; omega
       simpa using this.pow_right 3
-    · rw [Coprime, ModEq.gcd_eq hcR]; simp
+    · rw [Nat.Coprime, Nat.ModEq.gcd_eq hcR]; simp
   apply Set.infinite_of_forall_exists_gt
   intro N
   obtain ⟨p, hpN, hp, hpmod⟩ := forall_exists_prime_gt_and_zmodEq (max N M) (q := 8 * R)
