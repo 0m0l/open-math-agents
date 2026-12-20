@@ -55,7 +55,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_88214.main := by
   have kp : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
   have kn : (k : ℂ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
   have hh : ‖(k : ℂ) • rep U V e‖ < 1 := by
-    rw [norm_smul, norm_natCast]; apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left hnorm kp.le); field_simp at hc; nlinarith
+    rw [norm_smul, Complex.norm_natCast]; apply lt_of_le_of_lt (mul_le_mul_of_nonneg_left hnorm kp.le); field_simp at hc; nlinarith
   have hu := isUnit_one_sub_of_norm_lt_one hh
   rw [← he, smul_sub, smul_smul, mul_inv_cancel₀ kn, one_smul] at hu
   simp only [sub_sub_cancel] at hu
