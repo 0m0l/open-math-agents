@@ -94,23 +94,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_412168.main := by
   change tFun 0 (x + y) = tFun 0 x * tFun 0 y + tFun 2 x * tFun 1 y + tFun 1 x * tFun 2 y ∧
     tFun 1 (x + y) = tFun 1 x * tFun 0 y + tFun 0 x * tFun 1 y + tFun 2 x * tFun 2 y ∧
     tFun 2 (x + y) = tFun 2 x * tFun 0 y + tFun 1 x * tFun 1 y + tFun 0 x * tFun 2 y
-  let ω : ℂ := exp (2 * pi * I / 3)
+  let ω : ℂ := exp (2 * Real.pi * I / 3)
   have hω3 : ω ^ 3 = 1 := by
     dsimp [ω]
     rw [← exp_nat_mul]
-    have harg : (↑(3 : ℕ) : ℂ) * (2 * ↑pi * I / 3) = 2 * ↑pi * I := by
+    have harg : (↑(3 : ℕ) : ℂ) * (2 * ↑Real.pi * I / 3) = 2 * ↑Real.pi * I := by
       push_cast; ring
     rw [harg]
     exact exp_two_pi_mul_I
   have hω_ne_one : ω ≠ 1 := by
     intro h
     have him : ω.im = (1 : ℂ).im := congr_arg im h
-    have hω_im : ω.im = sin (2 * pi / 3) := by
+    have hω_im : ω.im = sin (2 * Real.pi / 3) := by
       dsimp [ω]
-      rw [show (2 * ↑pi * I / 3 : ℂ) = ↑(2 * pi / 3) * I by
+      rw [show (2 * ↑Real.pi * I / 3 : ℂ) = ↑(2 * Real.pi / 3) * I by
         push_cast; ring, exp_ofReal_mul_I_im]
     rw [hω_im, one_im] at him
-    have hpos : 0 < sin (2 * pi / 3) :=
+    have hpos : 0 < sin (2 * Real.pi / 3) :=
       sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])
     linarith
   have hω2 : ω ^ 2 + ω + 1 = 0 := by
