@@ -115,9 +115,9 @@ end OMA.P337841
 
 theorem OMA.solution : type_of% @OMA.S_mo_337841.main := by
   intro n G hG
-  refine ⟨fun x => ContinuousMap.toLp 1 volume ℝ (OMA.P337841.N G hG x.val.1), ?_, ?_⟩
+  refine ⟨fun x => ContinuousMap.toLp 1 MeasureTheory.volume ℝ (OMA.P337841.N G hG x.val.1), ?_, ?_⟩
   · intro x
-    filter_upwards [ContinuousMap.coeFn_toLp (p := 1) (𝕜 := ℝ) volume
+    filter_upwards [ContinuousMap.coeFn_toLp (p := 1) (𝕜 := ℝ) MeasureTheory.volume
       (OMA.P337841.N G hG x.val.1)] with t ht
     rw [ht]
     rfl
@@ -125,5 +125,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_337841.main := by
         OMA.S_mo_337841.paths n → _) := ContinuousLinearMap.contDiff _
     have h1 : ContDiff ℝ 1 (fun x : OMA.S_mo_337841.paths n => x.val.1) :=
       contDiff_fst.comp h0
-    exact (toLp 1 volume ℝ).contDiff.comp
+    exact (ContinuousMap.toLp 1 MeasureTheory.volume ℝ).contDiff.comp
       ((OMA.P337841.contDiff_N G hG).comp h1)
