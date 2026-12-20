@@ -12,7 +12,7 @@ theorem det_mul_eq_zero_of_minors {n : ℕ} {m : Type*} [Fintype m] [DecidableEq
     (N * M).det = 0 := by
   have hNM : (N * M) = of fun i => ∑ a, N i a • M a := by
     ext i j
-    simp [mul_apply, sum_apply]
+    simp [Matrix.mul_apply, Finset.sum_apply]
   rw [hNM]
   change (detRowAlternating (R := ℂ) (n := Fin n)).toMultilinearMap
     (fun i => ∑ a, N i a • M a) = 0
