@@ -14,7 +14,7 @@ private lemma prod_eq_two_mul_and_self {n : ℕ} (h : Erdos1052.IsUnitaryPerfect
   obtain ⟨hs, hpos⟩ := h
   have hn : n ≠ 0 := hpos.ne'
   have hself_mem : n ∈ filter (fun d => Coprime d (n / d)) n.divisors := by
-    rw [mem_udiv, div_self hpos]; exact ⟨dvd_rfl, hn, coprime_one_right n⟩
+    rw [mem_udiv, Nat.div_self hpos]; exact ⟨dvd_rfl, hn, coprime_one_right n⟩
   have hprop : Erdos1052.properUnitaryDivisors n =
       (filter (fun d => Coprime d (n / d)) n.divisors).erase n := by
     ext d
@@ -38,9 +38,9 @@ private lemma prod_eq_two_mul_and_self {n : ℕ} (h : Erdos1052.IsUnitaryPerfect
       sum_ite_eq']
   have hpf_pp : ∀ S ⊆ n.primeFactors, (∏ p ∈ S, p ^ n.factorization p).primeFactors = S := by
     intro S hS; ext q
-    rw [← support_factorization, Finsupp.mem_support_iff, hfac_pp S hS]
+    rw [← Nat.support_factorization, Finsupp.mem_support_iff, hfac_pp S hS]
     split_ifs with hq
-    · simp only [hq, iff_true]; exact Finsupp.mem_support_iff.mp (by rw [support_factorization]; exact hS hq)
+    · simp only [hq, iff_true]; exact Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hS hq)
     · simp [hq]
   have hmem_pp : ∀ S ⊆ n.primeFactors,
       (∏ p ∈ S, p ^ n.factorization p) ∈ filter (fun d => Coprime d (n / d)) n.divisors := by
@@ -67,11 +67,11 @@ private lemma prod_eq_two_mul_and_self {n : ℕ} (h : Erdos1052.IsUnitaryPerfect
     split_ifs with hq
     · have hqp := prime_of_mem_primeFactors hq
       have hqd := dvd_of_mem_primeFactors hq
-      have hnd : ¬ q ∣ n / d := fun h' => hqp.not_dvd_one (hc.gcd_eq_one ▸ dvd_gcd hqd h')
+      have hnd : ¬ q ∣ n / d := fun h' => hqp.not_dvd_one (hc.gcd_eq_one ▸ Nat.dvd_gcd hqd h')
       have hq0 : n / d ≠ 0 := (div_pos (le_of_dvd hpos hdn) (pos_of_ne_zero hd0)).ne'
-      conv_rhs => rw [← mul_div_cancel' hdn]
+      conv_rhs => rw [← Nat.mul_div_cancel' hdn]
       rw [factorization_mul hd0 hq0, Finsupp.add_apply, factorization_eq_zero_of_not_dvd hnd, add_zero]
-    · by_contra h'; exact hq (support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
+    · by_contra h'; exact hq (Nat.support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
   refine ⟨?_, (heq_pp n hself_mem).symm⟩
   rw [← hsum, prod_one_add]
   exact (sum_nbij' (fun d => d.primeFactors) (fun S => ∏ p ∈ S, p ^ n.factorization p)
@@ -88,7 +88,7 @@ private lemma two_odd_bound {a b : ℕ} (ha : Odd a) (hb : Odd b) (ha3 : 3 ≤ a
     have hy5 : 5 ≤ 2 * ty + 1 := by omega
     calc 15 * ((1 + (2 * tx + 1)) * (1 + (2 * ty + 1)))
         = (3 * (1 + (2 * tx + 1))) * (5 * (1 + (2 * ty + 1))) := by ring
-      _ ≤ (4 * (2 * tx + 1)) * (6 * (2 * ty + 1)) := mul_le_mul (by omega) (by omega)
+      _ ≤ (4 * (2 * tx + 1)) * (6 * (2 * ty + 1)) := Nat.mul_le_mul (by omega) (by omega)
       _ = 24 * ((2 * tx + 1) * (2 * ty + 1)) := by ring
   rcases lt_or_gt_of_ne hab with h | h
   · exact hord a b ha hb ha3 h
@@ -105,7 +105,7 @@ private lemma three_odd_bound {a b c : ℕ} (ha : Odd a) (hb : Odd b) (hc : Odd 
     calc 105 * ((1 + (2 * tx + 1)) * (1 + (2 * ty + 1)) * (1 + (2 * tz + 1)))
         = (3 * (1 + (2 * tx + 1))) * (5 * (1 + (2 * ty + 1))) * (7 * (1 + (2 * tz + 1))) := by ring
       _ ≤ (4 * (2 * tx + 1)) * (6 * (2 * ty + 1)) * (8 * (2 * tz + 1)) :=
-          mul_le_mul (mul_le_mul (by omega) (by omega)) (by omega)
+          mul_le_mul (Nat.mul_le_mul (by omega) (by omega)) (by omega)
       _ = 192 * ((2 * tx + 1) * (2 * ty + 1) * (2 * tz + 1)) := by ring
   rcases lt_or_gt_of_ne hab with h1 | h1 <;> rcases lt_or_gt_of_ne hac with h2 | h2 <;>
     rcases lt_or_gt_of_ne hbc with h3 | h3
@@ -133,7 +133,7 @@ private lemma card_odd_primeFactors_le {n : ℕ} (h : Erdos1052.IsUnitaryPerfect
     rw [← h1, ← prod_const]
     exact (prod_dvd_prod_of_dvd _ _ hev).trans
       (prod_dvd_prod_of_subset _ _ _ (erase_subset _ _))
-  have : Fact (Prime 2) := ⟨prime_two⟩
+  have : Fact (Nat.Prime 2) := ⟨prime_two⟩
   have hle := (padicValNat_dvd_iff_le (by omega : 2 * n ≠ 0)).mp hdvd
   rw [padicValNat.mul (by norm_num) hpos.ne', padicValNat_self] at hle
   omega
@@ -141,7 +141,7 @@ private lemma card_odd_primeFactors_le {n : ℕ} (h : Erdos1052.IsUnitaryPerfect
 private lemma two_pow_add_one_dvd_odd_part {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     (ha : 1 ≤ padicValNat 2 n) :
     2 ^ padicValNat 2 n + 1 ∣ n / 2 ^ padicValNat 2 n := by
-  have : Fact (Prime 2) := ⟨prime_two⟩
+  have : Fact (Nat.Prime 2) := ⟨prime_two⟩
   have hpos : 0 < n := h.2
   have h2mem : 2 ∈ n.primeFactors :=
     mem_primeFactors.mpr ⟨prime_two, dvd_of_one_le_padicValNat (by omega), hpos.ne'⟩
@@ -149,13 +149,13 @@ private lemma two_pow_add_one_dvd_odd_part {n : ℕ} (h : Erdos1052.IsUnitaryPer
   rw [← mul_prod_erase _ _ h2mem, factorization_def n prime_two] at hbal
   have hdvd_mul : 2 ^ padicValNat 2 n + 1 ∣ 2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) := by
     have heq : 2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) = 2 * n := by
-      rw [pow_succ', mul_assoc, mul_div_cancel' pow_padicValNat_dvd]
+      rw [Nat.pow_succ', mul_assoc, Nat.mul_div_cancel' pow_padicValNat_dvd]
     rw [heq, ← hbal, add_comm]
     exact dvd_mul_right _ _
   have hnd2 : ¬ 2 ∣ 2 ^ padicValNat 2 n + 1 := by
     intro h2
     have h2pow : 2 ∣ 2 ^ padicValNat 2 n := dvd_pow_self 2 (by omega)
-    have h1 : 2 ∣ 1 := (dvd_add_right h2pow).mp h2
+    have h1 : 2 ∣ 1 := (Nat.dvd_add_right h2pow).mp h2
     omega
   have hcop : Coprime (2 ^ padicValNat 2 n + 1) (2 ^ (padicValNat 2 n + 1)) :=
     ((prime_two.coprime_iff_not_dvd.mpr hnd2).symm).pow_right _
@@ -165,7 +165,7 @@ private lemma card_primeFactors_ge_five {n : ℕ} (hn : Erdos1052.IsUnitaryPerfe
     (ha4 : 4 ≤ padicValNat 2 n) : 5 ≤ n.primeFactors.card := by
   obtain ⟨hbal, hself⟩ := prod_eq_two_mul_and_self hn
   have hpos : 0 < n := hn.2
-  have : Fact (Prime 2) := ⟨prime_two⟩
+  have : Fact (Nat.Prime 2) := ⟨prime_two⟩
   have h2dvd : 2 ∣ n := dvd_of_one_le_padicValNat (by omega)
   have h2mem : 2 ∈ n.primeFactors := mem_primeFactors.mpr ⟨prime_two, h2dvd, hpos.ne'⟩
   set S := n.primeFactors.erase 2
@@ -173,7 +173,7 @@ private lemma card_primeFactors_ge_five {n : ℕ} (hn : Erdos1052.IsUnitaryPerfe
   have ha_eq : n.factorization 2 = padicValNat 2 n := factorization_def n prime_two
   have h2pow16 : 16 ≤ 2 ^ n.factorization 2 := by
     calc 16 = 2 ^ 4 := by norm_num
-      _ ≤ 2 ^ n.factorization 2 := pow_le_pow_right (by norm_num) (by omega)
+      _ ≤ 2 ^ n.factorization 2 := Nat.pow_le_pow_right (by norm_num) (by omega)
   rw [← mul_prod_erase _ _ h2mem] at hbal hself
   have hpe : ∀ p ∈ S, p * (1 + p ^ n.factorization p) ≤ (1 + p) * p ^ n.factorization p := by
     intro p hp
@@ -183,7 +183,7 @@ private lemma card_primeFactors_ge_five {n : ℕ} (hn : Erdos1052.IsUnitaryPerfe
       (hpp.dvd_iff_one_le_factorization hpos.ne').mp (dvd_of_mem_primeFactors hpm)
     have hple : p ≤ p ^ n.factorization p := by
       calc p = p ^ 1 := (pow_one p).symm
-        _ ≤ p ^ n.factorization p := pow_le_pow_right hpp.pos he1
+        _ ≤ p ^ n.factorization p := Nat.pow_le_pow_right hpp.pos he1
     nlinarith
   have hprod_le : (∏ p ∈ S, p) * ∏ p ∈ S, (1 + p ^ n.factorization p) ≤
       (∏ p ∈ S, (1 + p)) * ∏ p ∈ S, p ^ n.factorization p := by
@@ -196,7 +196,7 @@ private lemma card_primeFactors_ge_five {n : ℕ} (hn : Erdos1052.IsUnitaryPerfe
     calc (16 * ∏ p ∈ S, p) * ((1 + 2 ^ n.factorization 2) * ∏ p ∈ S, (1 + p ^ n.factorization p))
         = (16 * (1 + 2 ^ n.factorization 2)) * ((∏ p ∈ S, p) * ∏ p ∈ S, (1 + p ^ n.factorization p)) := by ring
       _ ≤ (17 * 2 ^ n.factorization 2) * ((∏ p ∈ S, (1 + p)) * ∏ p ∈ S, p ^ n.factorization p) :=
-          mul_le_mul h16 hprod_le
+          Nat.mul_le_mul h16 hprod_le
   have hKpos : 0 < 2 ^ n.factorization 2 * ∏ p ∈ S, p ^ n.factorization p := by
     rw [hself]; exact hpos
   have hineq : 32 * ∏ p ∈ S, p ≤ 17 * ∏ p ∈ S, (1 + p) := by
