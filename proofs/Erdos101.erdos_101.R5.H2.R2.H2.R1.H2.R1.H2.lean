@@ -34,7 +34,8 @@ theorem bezout_const {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationM
     · exact mul_ne_zero (nonZeroDivisors.ne_zero hsm) (nonZeroDivisors.ne_zero htm)
     · apply map_injective (algebraMap R (FractionRing R))
         (IsFractionRing.injective R (FractionRing R))
-      simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, hs, ht]
+      simp only [map_add, map_mul, map_C, hs, ht]
+      rw [Polynomial.C_mul]
       linear_combination (C (algebraMap R (FractionRing R) s) *
         C (algebraMap R (FractionRing R) t)) * hab
 
@@ -48,11 +49,12 @@ theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
     have hb := MvPolynomial.eq_C_of_isEmpty b
     rw [ha, hb, MvPolynomial.eval_C, MvPolynomial.eval_C] at hab
     rw [ha, hb, hab]
-  refine ⟨Polynomial.map (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ))
+  refine ⟨map (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ))
     (MvPolynomial.finSuccEquiv ℝ 0 h), ?_, ?_⟩
   · intro h0
     apply hh
-    have h1 := map_injective _ hinj (h0.trans (Polynomial.map_zero _).symm)
+    have h1 := Polynomial.map_injective (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ)) hinj
+      (h0.trans (Polynomial.map_zero _).symm)
     exact (MvPolynomial.finSuccEquiv ℝ 0).injective (h1.trans (Polynomial.map_zero _).symm)
   · intro w
     have hw : w = Fin.cons (w 0) (Fin.elim0 : Fin 0 → ℝ) := by
@@ -73,16 +75,16 @@ theorem coord_one (F G : MvPolynomial (Fin 2) ℝ) (hF : Irreducible F) (hFG : �
   obtain ⟨q, hq, hqe⟩ := uni_roots h hh
   refine ⟨q, hq, ?_⟩
   intro v hvF hvG
-  have hvF' : eval (v 0) (Polynomial.map (MvPolynomial.eval (Fin.tail v))
+  have hvF' : eval (v 0) (map (MvPolynomial.eval (Fin.tail v))
       (MvPolynomial.finSuccEquiv ℝ 1 F)) = 0 := by
     rw [← MvPolynomial.eval_eq_eval_mv_eval', Fin.cons_self_tail]
     exact hvF
-  have hvG' : eval (v 0) (Polynomial.map (MvPolynomial.eval (Fin.tail v))
+  have hvG' : eval (v 0) (map (MvPolynomial.eval (Fin.tail v))
       (MvPolynomial.finSuccEquiv ℝ 1 G)) = 0 := by
     rw [← MvPolynomial.eval_eq_eval_mv_eval', Fin.cons_self_tail]
     exact hvG
   have key := congrArg (fun P => eval (v 0)
-    (Polynomial.map (MvPolynomial.eval (Fin.tail v)) P)) hab
+    (map (MvPolynomial.eval (Fin.tail v)) P)) hab
   simp only [map_add, map_mul, eval_add, eval_mul,
     map_C, eval_C] at key
   rw [hvF', hvG', mul_zero, mul_zero, add_zero] at key
