@@ -18067,6 +18067,64 @@
     "jswiergo"
    ],
    "issue": 164975
+  },
+  "mo-290073": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185530"
+   ],
+   "reason": "Community review (issue 185530): **Pull request.** #63198 (proof, marcusbuffett, no agent/model listed, opened 2026-11-29T05:00:05Z, merged 07:58:12Z). Statement PR #63191 by the same account, opened 04:59:55Z and merged 07:17:11Z. **Source.** MathOverflow 290073 (2018-01-06, score 2, 0 answers). $\\dot x=F(x)$ on $\\mathbb{R}^d\\times\\mathbb{R}^n$, $x^T=[\\theta^T,\\sigma^T]$, $F$ \"sufficiently smooth\", and \"all trajectories of the ODE satisfy the inequality $\\frac{d}{dt}(x^Tx)\\le-\\delta \\theta ^T \\theta$\". \"I want to prove that in this case, $\\theta \\to 0$ exponentially fast, with exponent depending on $\\delta$. … Is there a well-known result for the general, nonlinear case?\" **Statement.** [code] `Dissipates δ F` is the pointwise inequality 2⟨θ, F_θ⟩ + 2⟨σ, F_σ⟩ ≤ −δ|θ|². That is equivalent to the inequality holding along all trajectories. The claim \"the rate depends only on δ\" is faithful. The counterexample rules out every exponential rate, so the result does not depend on where the quantifier on r is placed. **What the proof does** (141 lines, current main). d = n = 1. F(a, b) = (−a + b·m, −a·m) with m = (a − a²)/denom(b), where denom is a smooth positive function equal to b for b ≥ 1. Then 2(aF₁ + bF₂) = −2a², s…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 185530
+  },
+  "mo-481268": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/481268,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/165021"
+   ],
+   "reason": "Community review (issue 165021): **Statement: faithful.** The question (https://mathoverflow.net/questions/481268, 2024-10-25): is there A ⊆ ℤ and f : A → ℕ (0 ∉ ℕ) such that every integer is uniquely a + n² with a ∈ A and n ≥ f(a)? Lean `main` states that existence: f on ℤ with f(a) ≥ 1 on A, and `∃!` representation (a, n) with a ∈ A, f(a) ≤ n, for every z ∈ ℤ. The positive-integers version, which the question answers yes, is not what is formalized, as it should be. **Disproof re-checked.** Take a₁ ∈ A and z far below a₁, represented as a₂ + s². Put d = a₁ − a₂ 0. - If d = 2k + 1, then a₂ + (k+1)² = a₁ + k². - If d = 4k, then a₂ + (k+1)² = a₁ + (k−1)². For z low enough both exponents are admissible, so some integer would have two representations. Hence d ≡ 2 (mod 4) for every such a₂. Applying this to a₁, a₂ and a representative a₃ of a point far below a₂ (hence far below a₁) gives a₁ − a₂ ≡ a₂ − a₃ ≡ 2 and a₁ − a₃ ≡ 2 (mod 4), which is impossible since the first two sum to 0 mod 4. I checked both identities and the admissibility bound (d ≥ s² + 4f(a₁) + 4 forces k ≥ f(a₁) and k + 1 ≥ s ≥ f(a₂)). **Prior art.** The question has no answer. Its two comments only clarify the positive-integers version. I found no ear…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 165021
+  },
+  "mo-207918": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/207918",
+    "https://github.com/lefttosolve2/open-math-agents/issues/173836"
+   ],
+   "reason": "Community review (issue 173836): **Source.** https://mathoverflow.net/questions/207918 (2015). Are there integers k, c such that for every finite nonempty A in any cancellative semigroup and every n, |Aⁿ| ≤ (|A^k|/|A|)^{cn}|A|? The asker gives a non-cancellative counterexample. The answers only note that Petridis-type and Ruzsa-triangle arguments partly transfer, or that the problem reduces to groups when the semigroup embeds in one. None resolves it. **Fidelity.** `main` is ∃ k ≥ 1, c, ∀ cancellative S (`Semigroup` + `IsCancelMul`), finite nonempty A, n ≥ 1, |A^n|·|A|^{cn} ≤ |A^k|^{cn}·|A|. This is the question's inequality multiplied out, with A^n = `prodSet A (n−1)`. The site's automatic flags (ncard of an infinite set is 0, ℕ subtraction) do not apply: A is assumed finite, so all product sets are finite, and n − 1, k − 1 are used only with n, k ≥ 1. Faithful. **The counterexample.** For given k, c, take m = 2·2^{k·c·(k+2)} and G = ℤ/m. Let S = `NormWord k G`: words over {x} ∪ {b_g : g ∈ G}, multiplied by concatenation followed by a normalization `norm k`. A = {x} ∪ {b_g}, so |A| = m + 1. - `prodSet_k_ncard_le` gives |A^k| ≤ 2^k(m+1). - `prodSet_k_add_one_ncard_ge` gives |A^{k+2}| ≥ m². - With n = k + 2, the in…",
+   "reporter": "howardjaw",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 173836
+  },
+  "mo-281624": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/181361"
+   ],
+   "reason": "Community review (issue 181361): **Pull request.** #105603 (disproof, harryxo, merged 2026-11-30; site record `polarity: \"disproof\"`). The statement came from #21648 (tox5tox5, merged 2026-11-29). **Source.** MathOverflow 281624 (asked 2017-09-20, score 9, 0 answers and 0 comments as of 2026-12-01): \"Suppose X₁, X₂, … are i.i.d. ℤ-valued random variables such that the random walk S_n = Σ_{i=1}^n X_i is recurrent with some period k ≥ 1 (i.e., Pr[S_n = 0] 0 if and only if n ∈ kℕ). … T = inf{n ≥ 1 : S_n = 0}. Question. Is it always the case that the probabilities p_n := Pr[T = kn] are eventually nonincreasing in n? (That is, there is some N large enough so that p_n ≥ p_{n+m} for all m and n ≥ N.)\" **Statement** (`statements/mo-281624.lean`). `main` states the affirmative answer, and the accepted file proves `theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281624.main)`. Term by term: - \"i.i.d. ℤ-valued\": `X : ℕ → Ω → ℤ` on a probability space, with `∀ i, Measurable (X i)`, `iIndepFun X μ` and `∀ i, μ.map (X i) = μ.map (X 0)`. The walk is `S n = ∑ i ∈ range n, X i`, so `X 0` plays the role of X₁ and `S n = X₁ + … + X_n`. - \"recurrent\": `∀ᵐ ω ∂μ, ∃ᶠ n in atTop, S n = 0`, i.e. almost surely infinitely many returns. This is…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 181361
   }
  }
 }

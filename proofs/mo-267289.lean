@@ -1,95 +1,59 @@
 import OMAStatements.S_mo_267289
-import Mathlib
-
-open FirstOrder Language Filter
-open OMA.S_mo_267289
-
+open FirstOrder Language Filter OMA.S_mo_267289
 theorem OMA.solution : type_of% @OMA.S_mo_267289.main := by
-  intro L V M N _ _ _ len s hs b d hb bound overhead hT
   classical
-  have hwrap_inj : Function.Injective (wrap : L.Formula V → L.Formula V) := by
+  intro L V M N hM iM iN len s hs b d hb bound overhead hlim
+  let B := 2 * b ^ d
+  have hB : 0 < B := by dsimp [B]; positivity
+  have hinj : Function.Injective (wrap (L := L) (V := V)) := by
     intro p q h
-    simp only [wrap, BoundedFormula.imp.injEq, and_true] at h
-    exact h.2
-  have hnot : ∀ p : L.Formula V, ¬ (∀ v : V → M, (wrap p).Realize v) := by
-    intro p h
-    have := h (fun _ => Classical.arbitrary M)
-    simp [wrap, Formula.Realize] at this
-    exact this (fun h => False.elim h)
-  have hsubc : ∀ n, common M N (s n) ⊆ s n := fun n => Finset.filter_subset _ _
-  have hkey : ∀ n, (s n).card + (common M N (s (n + d))).card ≤ (s (n + d)).card := by
-    intro n
-    have hsub : (s n).image wrap ⊆ s (n + d) \ common M N (s (n + d)) := by
-      intro q hq
-      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hq
-      rw [Finset.mem_sdiff]
-      constructor
-      · rw [hs]
-        have := (hs n p).1 hp
-        have := overhead p
-        omega
-      · intro hc
-        unfold common at hc
-        rw [Finset.mem_filter] at hc
-        exact hnot p hc.2.1
-    have h1 := Finset.card_le_card hsub
-    rw [Finset.card_image_of_injective _ hwrap_inj, Finset.card_sdiff_of_subset (hsubc _)] at h1
-    have := Finset.card_le_card (hsubc (n + d))
-    omega
-  set q : ℕ := 2 * b ^ d with hq
-  have hbd : 0 < b ^ d := pow_pos hb d
-  have hq2 : 2 ≤ q := by rw [hq]; omega
-  have hqR : (2 : ℝ) ≤ q := by exact_mod_cast hq2
-  have hlt : (1 : ℝ) - 1 / q < 1 := by
-    have : (0 : ℝ) < 1 / q := by positivity
-    linarith
-  have hev := hT.eventually (lt_mem_nhds hlt)
-  obtain ⟨N0, hN0⟩ := Filter.eventually_atTop.1 hev
-  have hpos : ∀ n ≥ N0, 0 < (s n).card := by
-    intro n hn
-    have hr := hN0 n hn
-    rcases Nat.eq_zero_or_pos (s n).card with h0 | h0
-    · rw [h0] at hr
-      simp only [Nat.cast_zero, div_zero] at hr
-      have : (1 : ℝ) / q ≤ 1 / 2 := by
-        rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
-      linarith
-    · exact h0
-  have hstep : ∀ n ≥ N0, q * (s n).card ≤ (s (n + d)).card := by
-    intro n hn
-    have hr := hN0 (n + d) (by omega)
-    have hk := hkey n
-    have ha : (0 : ℝ) < (s (n + d)).card := by exact_mod_cast hpos (n + d) (by omega)
-    rw [lt_div_iff₀ ha] at hr
-    have hk' : ((s n).card : ℝ) + (common M N (s (n + d))).card ≤ (s (n + d)).card := by
-      exact_mod_cast hk
-    have hq0 : (0 : ℝ) < q := by linarith
-    have h3 : ((s (n + d)).card : ℝ) - (common M N (s (n + d))).card <
-        (s (n + d)).card / q := by
-      have : (1 - 1 / (q : ℝ)) * (s (n + d)).card =
-          (s (n + d)).card - (s (n + d)).card / q := by ring
-      linarith
-    rw [lt_div_iff₀ hq0] at h3
-    have h4 : ((q * (s n).card : ℕ) : ℝ) < (s (n + d)).card := by
-      push_cast
-      nlinarith
-    exact_mod_cast h4.le
-  have hgrow : ∀ t : ℕ, q ^ t ≤ (s (N0 + t * d)).card := by
-    intro t
-    induction t with
-    | zero => simpa using hpos N0 le_rfl
-    | succ t ih =>
-      have := hstep (N0 + t * d) (by omega)
-      rw [show N0 + (t + 1) * d = N0 + t * d + d by ring, pow_succ]
-      calc q ^ t * q = q * q ^ t := by ring
-        _ ≤ q * (s (N0 + t * d)).card := Nat.mul_le_mul_left _ ih
-        _ ≤ _ := this
-  set t : ℕ := b ^ (N0 + 1) with ht
-  have h1 := le_trans (hgrow t) (bound (N0 + t * d))
-  have h2 : b ^ (N0 + t * d + 1) = b ^ (N0 + 1) * (b ^ d) ^ t := by
-    rw [← pow_mul, ← pow_add]; congr 1; ring
-  rw [h2, hq, mul_pow] at h1
-  have h3 : 2 ^ t ≤ b ^ (N0 + 1) :=
-    Nat.le_of_mul_le_mul_right h1 (pow_pos hbd t)
-  have h4 := Nat.lt_two_pow_self (n := t)
+    simpa [wrap] using h
+  have dis (n : ℕ) : (s n).card + (common M N (s (n+d))).card ≤ (s (n+d)).card := by
+    let t := (s n).image wrap
+    have ht : t ⊆ s (n+d) := by
+      intro x hx
+      obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hx
+      exact (hs _ _).2 ((overhead p).trans (Nat.add_le_add_right ((hs _ _).1 hp) _))
+    have hd : Disjoint t (common M N (s (n+d))) := by
+      rw [Finset.disjoint_left]
+      intro x hx hc
+      obtain ⟨p,hp,rfl⟩ := Finset.mem_image.mp hx
+      have hh := (Finset.mem_filter.mp hc).2.1 (fun _ => Classical.arbitrary M)
+      exact hh (fun hf => False.elim hf)
+    have hs' : common M N (s (n+d)) ⊆ s (n+d) := by intro a ha; exact (Finset.mem_filter.mp ha).1
+    have hu := Finset.card_le_card (Finset.union_subset ht hs')
+    rwa [Finset.card_union_of_disjoint hd, Finset.card_image_of_injective _ hinj] at hu
+  have hc : (1:ℝ) - 1 / B < 1 := by
+    have hp : (0:ℝ) < B := by exact_mod_cast hB
+    linarith [one_div_pos.mpr hp]
+  obtain ⟨a,ha⟩ := eventually_atTop.1 (hlim.eventually (lt_mem_nhds hc))
+  let m := max a (len (.falsum))
+  have pos (n : ℕ) (hn : m ≤ n) : 0 < (s n).card :=
+    Finset.card_pos.mpr ⟨.falsum, (hs _ _).2 ((le_max_right _ _).trans hn)⟩
+  have grow (n : ℕ) (hn : m ≤ n) : B * (s n).card ≤ (s (n+d)).card := by
+    have h := ha (n+d) (by dsimp [m] at hn; omega)
+    have hn' : m ≤ n+d := by omega
+    have hpos : (0:ℝ) < (s (n+d)).card := by exact_mod_cast pos _ hn'
+    have hBr : (0:ℝ) < B := by exact_mod_cast hB
+    change 1 - 1 / (B:ℝ) < _ / _ at h
+    rw [lt_div_iff₀ hpos] at h
+    have h' := mul_lt_mul_of_pos_right h hBr
+    field_simp at h'
+    have hdis : ((s n).card : ℝ) + (common M N (s (n+d))).card ≤ (s (n+d)).card := by exact_mod_cast dis n
+    exact_mod_cast (show (B:ℝ) * (s n).card ≤ (s (n+d)).card by nlinarith [mul_le_mul_of_nonneg_left hdis hBr.le])
+  have iter (k : ℕ) : B^k ≤ (s (m+d*k)).card := by
+    induction k with
+    | zero => simpa using pos m le_rfl
+    | succ k ih =>
+      rw [pow_succ, Nat.mul_succ, ← Nat.add_assoc]
+      exact (Nat.mul_le_mul_right B ih).trans (by simpa [Nat.mul_comm B] using grow (m+d*k) (by omega))
+  have lim (k : ℕ) : 2^k ≤ b^(m+1) := by
+    have hi := (iter k).trans (bound _)
+    change (2*b^d)^k ≤ _ at hi
+    rw [mul_pow, ← pow_mul, show m+d*k+1=m+1+d*k by omega, pow_add] at hi
+    exact Nat.le_of_mul_le_mul_right hi (by positivity)
+  have hi := lim (b^(m+1)+1)
+  have hj := Nat.lt_two_pow_self (n := b^(m+1)+1)
   omega
+
+

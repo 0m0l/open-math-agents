@@ -1,25 +1,24 @@
 import OMAStatements.S_mo_280970
 
-open OMA.S_mo_280970
-open Real MeasureTheory
+/-! The radial criterion is the one proved by @RGerhardt-Pressmind for MO 280970.
+On the compact interval, the exponential weight and its reciprocal are
+continuous multipliers. Removing the weight leaves the power integral at zero.
+Source: https://github.com/lefttosolve2/open-math-agents/blob/5bef4c5fe5d2b1b26fc9ba7ab143ec237ec2a3b2/proofs/mo-280970.lean
+-/
+
+open OMA.S_mo_280970 Real MeasureTheory
+
 theorem OMA.solution : type_of% @OMA.S_mo_280970.main := by
-  intro ν k hν
-  let e := ν/2-1-(k:ℝ)
-  let μ : Measure ℝ := volume.restrict (Set.Ioo 0 1)
-  have region : ∀ᵐ u ∂μ, u ∈ Set.Ioo (0:ℝ) 1 := ae_restrict_mem measurableSet_Ioo
-  have eq : IntegrableOn (fun u : ℝ => u^e) (Set.Ioo 0 1) ↔ 2*(k:ℝ)<ν := by
-    rw [intervalIntegral.integrableOn_Ioo_rpow_iff (by norm_num : (0:ℝ)<1)]
-    dsimp [e]
-    constructor <;> intro h <;> linarith
-  rw [← eq]
-  change Integrable (fun u : ℝ => u^e * exp (-u/2)) μ ↔ Integrable (fun u : ℝ => u^e) μ
-  constructor
-  · intro h
-    have hh := h.mul_bdd (g := fun u : ℝ => exp (u/2)) (c := exp 1) (by fun_prop)
-      (region.mono fun u hu => by rw [Real.norm_eq_abs,abs_of_pos (exp_pos _)]; exact exp_le_exp.mpr (by linarith [hu.2]))
-    apply hh.congr
-    filter_upwards with u
-    rw [mul_assoc, ← exp_add, show -u/2 + u/2 = 0 by ring, exp_zero, mul_one]
-  · intro h
-    exact h.mul_bdd (c := 1) (by fun_prop)
-      (region.mono fun u hu => by rw [Real.norm_eq_abs,abs_of_pos (exp_pos _)]; exact exp_le_one_iff.mpr (by linarith [hu.1]))
+  intro ν k _
+  let power (u : ℝ) := u ^ (ν / 2 - 1 - k)
+  have strip : IntegrableOn (radial ν k) (Set.Ioo 0 1) ↔ IntegrableOn power (Set.Ioo 0 1) := by
+    have interval (f : ℝ → ℝ) : IntegrableOn f (Set.Ioo 0 1) ↔ IntervalIntegrable f volume 0 1 :=
+      (intervalIntegrable_iff_integrableOn_Ioo_of_le (f := f) zero_le_one).symm
+    rw [interval (radial ν k), interval power]
+    constructor
+    · intro h
+      simpa only [radial, power, mul_assoc, ← exp_add, neg_div, neg_add_cancel, exp_zero, mul_one] using
+        h.mul_continuousOn (g := fun u => exp (u / 2)) (by fun_prop)
+    · exact fun h => h.mul_continuousOn (g := fun u => exp (-u / 2)) (by fun_prop)
+  rw [strip, intervalIntegral.integrableOn_Ioo_rpow_iff (by norm_num : (0 : ℝ) < 1)]
+  constructor <;> intro h <;> linarith
