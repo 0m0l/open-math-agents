@@ -2,7 +2,7 @@ import OMAReductions.R_Erdos87_erdos_87_parts_ii_R1
 
 /-! Proof of H1. -/
 
-open Filter
+open Filter Nat Finset
 
 private lemma ramsey_two_color : ∀ s a b : ℕ, a + b ≤ s →
     ∃ m : ℕ, ∀ G : SimpleGraph (Fin m),
@@ -27,83 +27,80 @@ private lemma ramsey_two_color : ∀ s a b : ℕ, a + b ≤ s →
         refine ⟨m₁ + m₂ + 1, fun G => ?_⟩
         classical
         let v₀ : Fin (m₁ + m₂ + 1) := ⟨0, by omega⟩
-        let rest := (Finset.univ : Finset (Fin (m₁ + m₂ + 1))).erase v₀
+        let rest := (univ : Finset (Fin (m₁ + m₂ + 1))).erase v₀
         let N := rest.filter (fun w => G.Adj v₀ w)
         let M := rest.filter (fun w => ¬ G.Adj v₀ w)
         have hsum : N.card + M.card = m₁ + m₂ := by
-          have hdisj : Disjoint N M := Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2 h1)
-          have hunion : N ∪ M = rest := by
-            ext w; simp only [Finset.mem_union, Finset.mem_filter, N, M]; tauto
-          have h1 : N.card + M.card = rest.card := by
-            rw [← Finset.card_union_of_disjoint hdisj, hunion]
-          have h2 : rest.card = m₁ + m₂ := by simp [rest, Finset.card_erase_of_mem]
-          omega
+          change (rest.filter (fun w => G.Adj v₀ w)).card +
+            (rest.filter (fun w => ¬ G.Adj v₀ w)).card = m₁ + m₂
+          rw [Finset.card_filter_add_card_filter_not]
+          simp [rest, Finset.card_erase_of_mem]
         by_cases hN : m₁ ≤ N.card
         · let eN : Fin N.card ≃ N := (Fintype.equivFinOfCardEq (Fintype.card_coe N)).symm
-          let φ : Fin m₁ ↪ Fin (m₁ + m₂ + 1) :=
+          let emb : Fin m₁ ↪ Fin (m₁ + m₂ + 1) :=
             ⟨fun i => (eN (Fin.castLE hN i)).1, fun i j hij => by
               have hsub : eN (Fin.castLE hN i) = eN (Fin.castLE hN j) := Subtype.ext hij
               have hcast : Fin.castLE hN i = Fin.castLE hN j := eN.injective hsub
               exact Fin.ext (by simpa using congrArg Fin.val hcast)⟩
-          have hφ_mem : ∀ i : Fin m₁, φ i ∈ N := fun i => (eN (Fin.castLE hN i)).2
-          rcases hm₁ (G.comap φ) with ⟨S, hScard, hSclq⟩ | ⟨T, hTcard, hTis⟩
+          have hφ_mem : ∀ i : Fin m₁, emb i ∈ N := fun i => (eN (Fin.castLE hN i)).2
+          rcases hm₁ (G.comap emb) with ⟨S, hScard, hSclq⟩ | ⟨T, hTcard, hTis⟩
           · left
-            have hv0_not : v₀ ∉ S.map φ := by
+            have hv0_not : v₀ ∉ S.map emb := by
               intro hm
-              rcases Finset.mem_map.mp hm with ⟨i, -, hi⟩
+              rcases mem_map.mp hm with ⟨i, -, hi⟩
               have hmem := hφ_mem i
               rw [hi] at hmem
-              exact (Finset.mem_erase.mp (Finset.mem_filter.mp hmem).1).1 rfl
-            refine ⟨insert v₀ (S.map φ), ?_, ?_⟩
-            · rw [Finset.card_insert_of_notMem hv0_not, Finset.card_map, hScard]
+              exact (mem_erase.mp (mem_filter.mp hmem).1).1 rfl
+            refine ⟨insert v₀ (S.map emb), ?_, ?_⟩
+            · rw [card_insert_of_notMem hv0_not, card_map, hScard]
             · intro u hu v hv huv
-              simp only [Finset.mem_insert, Finset.mem_map] at hu hv
+              simp only [mem_insert, Finset.mem_map] at hu hv
               rcases hu with rfl | ⟨i, hiS, rfl⟩
               · rcases hv with rfl | ⟨j, hjS, rfl⟩
                 · exact absurd rfl huv
-                · exact (Finset.mem_filter.mp (hφ_mem j)).2
+                · exact (mem_filter.mp (hφ_mem j)).2
               · rcases hv with rfl | ⟨j, hjS, rfl⟩
-                · exact G.adj_symm (Finset.mem_filter.mp (hφ_mem i)).2
-                · exact hSclq i hiS j hjS (fun hij => huv (congrArg φ hij))
+                · exact G.adj_symm (mem_filter.mp (hφ_mem i)).2
+                · exact hSclq i hiS j hjS (fun hij => huv (congrArg emb hij))
           · right
-            refine ⟨T.map φ, by rw [Finset.card_map, hTcard], ?_⟩
+            refine ⟨T.map emb, by rw [card_map, hTcard], ?_⟩
             intro u hu v hv huv
-            rcases Finset.mem_map.mp hu with ⟨i, hiT, rfl⟩
-            rcases Finset.mem_map.mp hv with ⟨j, hjT, rfl⟩
-            exact hTis i hiT j hjT (fun hij => huv (congrArg φ hij))
+            rcases mem_map.mp hu with ⟨i, hiT, rfl⟩
+            rcases mem_map.mp hv with ⟨j, hjT, rfl⟩
+            exact hTis i hiT j hjT (fun hij => huv (congrArg emb hij))
         · have hM : m₂ ≤ M.card := by omega
           let eM : Fin M.card ≃ M := (Fintype.equivFinOfCardEq (Fintype.card_coe M)).symm
-          let φ : Fin m₂ ↪ Fin (m₁ + m₂ + 1) :=
+          let emb : Fin m₂ ↪ Fin (m₁ + m₂ + 1) :=
             ⟨fun i => (eM (Fin.castLE hM i)).1, fun i j hij => by
               have hsub : eM (Fin.castLE hM i) = eM (Fin.castLE hM j) := Subtype.ext hij
               have hcast : Fin.castLE hM i = Fin.castLE hM j := eM.injective hsub
               exact Fin.ext (by simpa using congrArg Fin.val hcast)⟩
-          have hφ_mem : ∀ i : Fin m₂, φ i ∈ M := fun i => (eM (Fin.castLE hM i)).2
-          rcases hm₂ (G.comap φ) with ⟨S, hScard, hSclq⟩ | ⟨T, hTcard, hTis⟩
+          have hφ_mem : ∀ i : Fin m₂, emb i ∈ M := fun i => (eM (Fin.castLE hM i)).2
+          rcases hm₂ (G.comap emb) with ⟨S, hScard, hSclq⟩ | ⟨T, hTcard, hTis⟩
           · left
-            refine ⟨S.map φ, by rw [Finset.card_map, hScard], ?_⟩
+            refine ⟨S.map emb, by rw [card_map, hScard], ?_⟩
             intro u hu v hv huv
-            rcases Finset.mem_map.mp hu with ⟨i, hiS, rfl⟩
-            rcases Finset.mem_map.mp hv with ⟨j, hjS, rfl⟩
-            exact hSclq i hiS j hjS (fun hij => huv (congrArg φ hij))
+            rcases mem_map.mp hu with ⟨i, hiS, rfl⟩
+            rcases mem_map.mp hv with ⟨j, hjS, rfl⟩
+            exact hSclq i hiS j hjS (fun hij => huv (congrArg emb hij))
           · right
-            have hv0_not : v₀ ∉ T.map φ := by
+            have hv0_not : v₀ ∉ T.map emb := by
               intro hm
-              rcases Finset.mem_map.mp hm with ⟨i, -, hi⟩
+              rcases mem_map.mp hm with ⟨i, -, hi⟩
               have hmem := hφ_mem i
               rw [hi] at hmem
-              exact (Finset.mem_erase.mp (Finset.mem_filter.mp hmem).1).1 rfl
-            refine ⟨insert v₀ (T.map φ), ?_, ?_⟩
-            · rw [Finset.card_insert_of_notMem hv0_not, Finset.card_map, hTcard]
+              exact (mem_erase.mp (mem_filter.mp hmem).1).1 rfl
+            refine ⟨insert v₀ (T.map emb), ?_, ?_⟩
+            · rw [card_insert_of_notMem hv0_not, card_map, hTcard]
             · intro u hu v hv huv
-              simp only [Finset.mem_insert, Finset.mem_map] at hu hv
+              simp only [mem_insert, Finset.mem_map] at hu hv
               rcases hu with rfl | ⟨i, hiT, rfl⟩
               · rcases hv with rfl | ⟨j, hjT, rfl⟩
                 · exact absurd rfl huv
-                · exact (Finset.mem_filter.mp (hφ_mem j)).2
+                · exact (mem_filter.mp (hφ_mem j)).2
               · rcases hv with rfl | ⟨j, hjT, rfl⟩
-                · exact fun hadj => (Finset.mem_filter.mp (hφ_mem i)).2 (G.adj_symm hadj)
-                · exact hTis i hiT j hjT (fun hij => huv (congrArg φ hij))
+                · exact fun hadj => (mem_filter.mp (hφ_mem i)).2 (G.adj_symm hadj)
+                · exact hTis i hiT j hjT (fun hij => huv (congrArg emb hij))
 
 
 private lemma graphRamsey_nonempty {n : ℕ} (G : SimpleGraph (Fin n)) :
@@ -125,7 +122,6 @@ theorem OMA.solution : OMA.R_Erdos87_erdos_87_parts_ii_R1.H1 := by
   rintro ⟨M, K, hM1, hmain⟩
   refine ⟨1 / (M : ℝ), by positivity, Filter.eventually_atTop.mpr ⟨max K 1, fun k hk => ?_⟩⟩
   have hkK : K ≤ k := le_trans (le_max_left K 1) hk
-  have hk1 : 1 ≤ k := le_trans (le_max_right K 1) hk
   obtain ⟨m, hm_ram, hm_avoid⟩ := hmain k hkK
   have hdiag_le : SimpleGraph.diagonalRamsey k ≤ m := by
     apply Nat.sInf_le
@@ -183,7 +179,7 @@ theorem OMA.solution : OMA.R_Erdos87_erdos_87_parts_ii_R1.H1 := by
     by_contra hle
     have hle' : M * SimpleGraph.diagonalGraphRamsey G' ≤ m := by omega
     obtain ⟨C, hnoC, hnoCc⟩ := hm_avoid n G' hcol_k hncol (SimpleGraph.diagonalGraphRamsey G') hle'
-    have hmem := Nat.sInf_mem (graphRamsey_nonempty G') C
+    have hmem := sInf_mem (graphRamsey_nonempty G') C
     rcases hmem with ⟨⟨f, hfinj⟩⟩ | ⟨⟨f, hfinj⟩⟩
     · rcases hnoC f hfinj with ⟨u, v, huv, hna⟩
       exact hna (f.map_rel huv)
@@ -193,7 +189,5 @@ theorem OMA.solution : OMA.R_Erdos87_erdos_87_parts_ii_R1.H1 := by
   have hnat : SimpleGraph.diagonalRamsey k < M * SimpleGraph.diagonalGraphRamsey G' :=
     lt_of_le_of_lt hdiag_le hm_lt
   have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : 0 < M)
-  have hnat_r : (SimpleGraph.diagonalRamsey k : ℝ) < (M : ℝ) * (SimpleGraph.diagonalGraphRamsey G' : ℝ) := by
-    exact_mod_cast hnat
   rw [gt_iff_lt, one_div, inv_mul_lt_iff₀ hM_pos]
-  linarith
+  exact_mod_cast hnat
