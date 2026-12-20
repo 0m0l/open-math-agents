@@ -112,7 +112,7 @@ private theorem noLinear (a b:ℝ) (h:∀ t:ℝ,0≤a*t+b*t^2) : a=0 := by
   have mini : IsLocalMin (fun t:ℝ => a*t+b*t^2) 0 :=
     Filter.Eventually.of_forall (fun t => by simpa using h t)
   have he := ((hasDerivAt_id (0:ℝ)).const_mul a).add (((hasDerivAt_id (0:ℝ)).pow 2).const_mul b)
-  simp [id_def] at he
+  simp [Function.id_def] at he
   exact mini.hasDerivAt_eq_zero he
 private theorem compression {W:Submodule ℝ (Mat n)} (hW:∀ X∈W,orbit lam X)
     (diag_in:diagonal lam∈W) {i:Fin n} (hi:∀ j,|lam j|≤|lam i|) (hne:lam i≠0)
