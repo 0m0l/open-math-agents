@@ -1,8 +1,9 @@
 
-open Nat Finset
 -- Credit: @longvvy
 import OMAReductions.R_Erdos1052_erdos_1052_R6_H3_R2_H3_R1_H2_R2_H2_R1
 import Mathlib.Tactic
+
+open Nat Finset
 
 /-!
 For a unitary perfect number `n`, the unitary divisor sum satisfies
