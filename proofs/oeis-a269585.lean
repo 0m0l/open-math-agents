@@ -55,7 +55,7 @@ def cr (a b c d e : ℕ) (F : ℕ → ℕ → ℚ) : ℚ :=
   + δ a b * (1 - δ b c) * δ c d * δ d e * F a c
 
 theorem link (x y : ℕ) :
-    (if x ≤ y + 1 ∧ y ≤ x + 1 then (1 : ℚ) else 0) = δ y x + δ y (x + 1) + δ x (y + 1) := by
+    (if x ≤ y + 1 ∧ y ≤ x + 1 then 1 else 0) = δ y x + δ y (x + 1) + δ x (y + 1) := by
   unfold δ
   split_ifs <;> first | (norm_num; done) | (exfalso; omega)
 
@@ -63,7 +63,7 @@ theorem δ_one {x y : ℕ} (h : x = y) : δ x y = 1 := by simp [δ, h]
 theorem δ_zero {x y : ℕ} (h : x ≠ y) : δ x y = 0 := by simp [δ, h]
 
 theorem ind_eq (a b c d e : ℕ) :
-    (if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) =
+    (if allowed (repeatsN a b c d e) then 1 else 0) =
       nc a b c d e + cr a b c d e (fun v w => δ w v + δ w (v + 1) + δ v (w + 1)) := by
   unfold nc cr repeatsN
   by_cases h1 : b = a <;> by_cases h2 : c = b <;> by_cases h3 : d = c <;> by_cases h4 : e = d <;>
@@ -75,7 +75,7 @@ theorem ind_eq (a b c d e : ℕ) :
     (try simp only [if_neg h3])
     (try simp only [if_pos h4])
     (try simp only [if_neg h4])
-    simp only [if_true, if_false, nil_append, cons_append, allowed]
+    simp only [if_true, if_false, List.nil_append, List.cons_append, allowed]
     (try simp only [eq_true h1, δ_one h1.symm])
     (try simp only [eq_false h1, δ_zero (Ne.symm h1)])
     (try simp only [eq_true h2, δ_one h2.symm])
@@ -85,7 +85,7 @@ theorem ind_eq (a b c d e : ℕ) :
     (try simp only [eq_true h4, δ_one h4.symm])
     (try simp only [eq_false h4, δ_zero (Ne.symm h4)])
     (try simp only [h1, h2, h3, h4])
-    (try simp only [le_refl, le_succ, and_self, true_and, and_true, self_ne1, self_ne1', ne_eq,
+    (try simp only [le_refl, Nat.le_succ, and_self, true_and, and_true, self_ne1, self_ne1', ne_eq,
       not_false_eq_true, decide_true, decide_eq_true_eq, Bool.and_true, Bool.true_and, Bool.and_self])
     (try simp only [decide_eq_true_eq, Bool.and_true, Bool.true_and, Bool.and_self, link])
     (try norm_num)
@@ -109,7 +109,7 @@ theorem good_sum (t : ℕ) :
     card_range]
   have m5 : min (t + 1) t = t := by omega
   have m6 : min t (t + 1) = t := by omega
-  simp only [if_true, add_sub_cancel, m5, m6, min_self, card_range, self_ne1, self_ne2,
+  simp only [if_true, Nat.add_sub_cancel, m5, m6, min_self, card_range, self_ne1, self_ne2,
     if_false, sum_const_zero, sub_zero]
   push_cast
   ring
@@ -159,25 +159,25 @@ theorem box_bad (m : ℕ) :
   simp only [cr, dr ha hb, dr hb hc, dr hc hd, dr hd he, dr1 ha hc, dr1 ha hd, dr1 hb hd]
 
 theorem count_box (k : ℕ) :
-    count k = box (k + 1) (fun a b c d e => if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) := by
+    count k = box (k + 1) (fun a b c d e => if allowed (repeatsN a b c d e) then 1 else 0) := by
   simp only [count, box, repeats_eq]
   rw [Fin.sum_univ_eq_sum_range (fun a => ∑ b : Fin (k+1), ∑ c : Fin (k+1), ∑ d : Fin (k+1),
-    ∑ e : Fin (k+1), if allowed (repeatsN a ↑b ↑c ↑d ↑e) then (1 : ℚ) else 0) (k + 1)]
+    ∑ e : Fin (k+1), if allowed (repeatsN a ↑b ↑c ↑d ↑e) then 1 else 0) (k + 1)]
   refine sum_congr rfl fun a _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun b => ∑ c : Fin (k+1), ∑ d : Fin (k+1),
-    ∑ e : Fin (k+1), if allowed (repeatsN a b ↑c ↑d ↑e) then (1 : ℚ) else 0) (k + 1)]
+    ∑ e : Fin (k+1), if allowed (repeatsN a b ↑c ↑d ↑e) then 1 else 0) (k + 1)]
   refine sum_congr rfl fun b _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun c => ∑ d : Fin (k+1),
-    ∑ e : Fin (k+1), if allowed (repeatsN a b c ↑d ↑e) then (1 : ℚ) else 0) (k + 1)]
+    ∑ e : Fin (k+1), if allowed (repeatsN a b c ↑d ↑e) then 1 else 0) (k + 1)]
   refine sum_congr rfl fun c _ => ?_
   rw [Fin.sum_univ_eq_sum_range (fun d =>
-    ∑ e : Fin (k+1), if allowed (repeatsN a b c d ↑e) then (1 : ℚ) else 0) (k + 1)]
+    ∑ e : Fin (k+1), if allowed (repeatsN a b c d ↑e) then 1 else 0) (k + 1)]
   refine sum_congr rfl fun d _ => ?_
-  rw [Fin.sum_univ_eq_sum_range (fun e => if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) (k + 1)]
+  rw [Fin.sum_univ_eq_sum_range (fun e => if allowed (repeatsN a b c d e) then 1 else 0) (k + 1)]
 
 theorem count_eq (n : ℕ) : count n = (n:ℚ)^5 + 5*n^4 + 7*n^3 + 12*n^2 + 6*n + 1 := by
   rw [count_box, ← good_sum n]
-  have e1 : (fun a b c d e => if allowed (repeatsN a b c d e) then (1 : ℚ) else 0) =
+  have e1 : (fun a b c d e => if allowed (repeatsN a b c d e) then 1 else 0) =
       fun a b c d e => (nc a b c d e + cr a b c d e (fun v w => δ w v + δ w (v + 1))) +
         cr a b c d e (fun v w => δ v (w + 1)) := by
     funext a b c d e; rw [ind_eq]; unfold cr; ring
@@ -206,8 +206,8 @@ theorem recurrence (n : ℕ) : terms (n+7) = 6*terms (n+6) - 15*terms (n+5) +
   ring
 
 open PowerSeries in
-theorem gf : (1-X)^6 * mk terms = (X * (32 + 37*X + 70*X^2 - 20*X^3 + 2*X^4 - X^5) : PowerSeries ℚ) := by
-  set A := mk terms with hA
+theorem gf : (1-X)^6 * PowerSeries.mk terms = (X * (32 + 37*X + 70*X^2 - 20*X^3 + 2*X^4 - X^5) : PowerSeries ℚ) := by
+  set A := PowerSeries.mk terms with hA
   have hl : (1 - X) ^ 6 * A =
       A - C (6:ℚ) * (A * X ^ 1) + C (15:ℚ) * (A * X ^ 2) - C (20:ℚ) * (A * X ^ 3) +
         C (15:ℚ) * (A * X ^ 4) - C (6:ℚ) * (A * X ^ 5) + A * X ^ 6 := by
@@ -231,7 +231,7 @@ theorem gf : (1-X)^6 * mk terms = (X * (32 + 37*X + 70*X^2 - 20*X^3 + 2*X^4 - X^
     have e6 : m + 1 + 1 + 1 + 1 + 1 + 1 + 1 - 6 = m + 1 := by omega
     simp only [e1, e2, e3, e4, e5, e6, show 1 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega, show 2 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega,
       show 3 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega, show 4 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega, show 5 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega,
-      show 6 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega, if_true, coeff_C, add_one_ne_zero, if_false]
+      show 6 ≤ m + 1 + 1 + 1 + 1 + 1 + 1 + 1 by omega, if_true, coeff_C, Nat.add_one_ne_zero, if_false]
     rw [e0, terms_succ, terms_succ, terms_succ, terms_succ, terms_succ, terms_succ, terms_succ]
     push_cast
     ring
