@@ -1034,10 +1034,15 @@ echo 'theorem swh : True := trivial' > proofs/sw.R1.H1.lean; lease sw.R1.H1 "$LC
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: within the day of S's batch, R and H wait" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"reductions/sw.R1.lean waits until statements/sw.lean"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv | sort | paste -sd" " -)" = "proofs/sw.R1.H1.lean reductions/sw.R1.lean" ] && [ ! -s "$GH_LOG" ]'
+check "2-hop: the wait points to the statement's PR" '[[ "$OUT" == *"https://github.com/lefttosolve2/open-math-agents/pull/153"* ]]'
+# A later send of the same prerequisite went through the site.
+receipt="$OMA_SITE/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"
+printf '%s\t%s\tstatements/sw.lean\t%s\tsw\n' "$(date +%s)" "$receipt" "$(git hash-object statements/sw.lean)" >> .oma/batch/sent.tsv
 awk -F'\t' -v OFS='\t' '$3 == "statements/sw.lean" { $1 = $1 - 86401 } { print }' .oma/batch/sent.tsv > s.tmp && mv s.tmp .oma/batch/sent.tsv
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: a day after S's batch, R is left out and H with it, both problems handed back" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"left out reductions/sw.R1.lean: statements/sw.lean, sent a day ago"* ]] && [[ "$OUT" == *"left out proofs/sw.R1.H1.lean: reductions/sw.R1.lean"* ]] && released "$LB" && released "$LC" && [ ! -e .oma/batch/queue.tsv ] && [ "$(cut -f2 .oma/batch/dropped.tsv)" = reductions/sw.R1.lean ] && [ ! -s "$GH_LOG" ]'
+check "2-hop: expiry points to the later site receipt" '[[ "$OUT" == *"$receipt"* && "$OUT" != *"/pull/153"* ]]'
 land statements/sw.lean
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "2-hop: once S lands, nothing is left waiting for R" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]] && [ ! -s "$GH_LOG" ]'

@@ -623,8 +623,8 @@ batch_sent_url() {  # the pull request that already carried this exact file (wit
   awk -F'\t' -v f="$1" -v b="$2" -v since="$(( $(date +%s) - ${3:-999999999} ))" \
     '$3 == f && $4 == b && $1 >= since { u = $2 } END { if (u == "") exit 1; print u }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
-batch_sent_at() {  # when a batch last carried this file (any version)
-  awk -F'\t' -v f="$1" '$3 == f { t = $1 } END { if (t == "") exit 1; print t }' "$BATCH_DIR/sent.tsv" 2>/dev/null
+batch_sent_at() {  # timestamp and URL of the last send of this path (any version)
+  awk -F'\t' -v f="$1" '$3 == f { t = $1; url = $2 } END { if (t == "") exit 1; print t "\t" url }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
 prereq_of() {  # the statement or reduction a proof or reduction is checked against (as tools/batch_pr.sh)
   local id
@@ -987,12 +987,13 @@ batch_send() (
     # before its statement is merged is rejected), at most a day.
     if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! cut -f2 "$sending" | grep -qxF -- "$pre" &&
         pre_at=$(batch_sent_at "$pre"); then
+      IFS=$'\t' read -r pre_at pre_url <<< "$pre_at"
       held_at=$(batch_epoch) || die "could not timestamp your batch"
       if (( held_at - pre_at < 86400 )); then
-        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main"
+        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
       else   # (what needs it is left out with it, in the split below; what needs it later waits a day at most, as above)
-        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict); its problem is handed back"
+        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main. Handing back the problem for $file.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.expired" || die "could not write your batch"
         dropped "$file"
       fi
