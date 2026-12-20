@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2
+import Mathlib
 
 open Nat Finset
 
@@ -19,7 +20,7 @@ theorem upk1052_sum (n : ℕ) (hn : 0 < n) :
       · left; exact h
     · rintro (rfl | ⟨⟨_, _⟩, hd, hc⟩)
       · refine ⟨⟨dvd_rfl, hn.ne'⟩, ?_⟩
-        rw [Nat.div_self hn.ne']; exact coprime_one_right _
+        rw [Nat.div_self hn]; exact coprime_one_right _
       · exact ⟨⟨hd, hn.ne'⟩, hc⟩
   rw [hset, sum_insert, add_comm]
   simp [Erdos1052.properUnitaryDivisors]
