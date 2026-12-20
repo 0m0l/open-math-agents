@@ -17,8 +17,8 @@ private lemma two_mem_pf {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
   have hdvd : 2 ^ n.primeFactors.card ∣ 2 * n := by
     rw [← hprod, ← prod_const]
     exact prod_dvd_prod_of_dvd _ _ hev
-  have : Fact (Prime 2) := ⟨prime_two⟩
-  have hle := (padicValNat_dvd_iff_le (by omega : 2 * n ≠ 0)).mp hdvd
+  have : Fact (Nat.Prime 2) := ⟨prime_two⟩
+  have hle := (padicValNat_dvd_iff_le (by omega)).mp hdvd
   rw [padicValNat.mul (by norm_num) hpos.ne', padicValNat_self, padicValNat.eq_zero_of_not_dvd hndvd] at hle
   rcases le_one_iff_eq_zero_or_eq_one.mp (by omega : n.primeFactors.card ≤ 1) with hc0 | hc1
   · rw [card_eq_zero.mp hc0, prod_empty] at hprod; omega
@@ -30,7 +30,7 @@ private lemma two_mem_pf {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     have hfac : 1 ≤ n.factorization p :=
       (hpp.dvd_iff_one_le_factorization hpos.ne').mp (dvd_of_mem_primeFactors hpmem)
     have hpow : 2 ≤ p ^ n.factorization p :=
-      hpp.two_le.trans ((pow_one p).symm.le.trans (pow_le_pow_right hpp.pos hfac))
+      hpp.two_le.trans (by simpa using Nat.pow_le_pow_right hpp.pos hfac)
     omega
 
 private lemma split_facts {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
@@ -42,7 +42,7 @@ private lemma split_facts {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
   have hprod := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
   have h2mem := two_mem_pf hn
   have hfac2 : n.factorization 2 = padicValNat 2 n := factorization_def n prime_two
-  have : Fact (Prime 2) := ⟨prime_two⟩
+  have : Fact (Nat.Prime 2) := ⟨prime_two⟩
   have hsplit : (1 + 2 ^ padicValNat 2 n) *
       ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) = 2 * n := by
     rw [← hfac2, mul_prod_erase n.primeFactors (fun p => 1 + p ^ n.factorization p) h2mem, hprod]
@@ -51,20 +51,20 @@ private lemma split_facts {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     rw [← hfac2]; exact (prime_two.dvd_iff_one_le_factorization hpos.ne').mp h2dvd
   have hndvd_ferm : ¬ 2 ∣ 1 + 2 ^ padicValNat 2 n := by
     have h2p : 2 ∣ 2 ^ padicValNat 2 n := dvd_pow_self 2 (by omega)
-    intro hd; have : 2 ∣ 1 := (dvd_add_left h2p).mp hd; omega
+    intro hd; have := (Nat.dvd_add_left h2p).mp hd; omega
   refine ⟨?_, ?_, ?_⟩
   · have h2pow : 2 ^ padicValNat 2 n ∣ n := pow_padicValNat_dvd
     have heq : 2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) = 2 * n := by
-      rw [pow_succ, mul_comm (2 ^ padicValNat 2 n) 2, mul_assoc, mul_div_cancel' h2pow]
+      rw [pow_succ, mul_comm (2 ^ padicValNat 2 n) 2, mul_assoc, Nat.mul_div_cancel' h2pow]
     have hdvd : 1 + 2 ^ padicValNat 2 n ∣
         2 ^ (padicValNat 2 n + 1) * (n / 2 ^ padicValNat 2 n) := by
       rw [heq, ← hsplit]; exact dvd_mul_right _ _
     have hcop2 : Coprime (1 + 2 ^ padicValNat 2 n) 2 :=
-      ((Prime.coprime_iff_not_dvd prime_two).mpr hndvd_ferm).symm
+      ((Nat.Prime.coprime_iff_not_dvd prime_two).mpr hndvd_ferm).symm
     exact (hcop2.pow_right (padicValNat 2 n + 1)).dvd_of_dvd_mul_left hdvd
   · have hv := congrArg (fun m : ℕ => m.factorization 2) hprod
     rw [factorization_prod (fun _ _ => by positivity), Finsupp.finsetSum_apply,
-      factorization_mul (by norm_num) hpos.ne', Finsupp.add_apply,
+      Nat.factorization_mul (by norm_num) hpos.ne', Finsupp.add_apply,
       prime_two.factorization_self,
       ← add_sum_erase n.primeFactors (fun p => (1 + p ^ n.factorization p).factorization 2) h2mem] at hv
     have hodd2 : (1 + 2 ^ n.factorization 2).factorization 2 = 0 := by
@@ -80,7 +80,7 @@ private lemma split_facts {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
       rw [← hprod]; exact dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) hqm
     have hr2n : r ∣ 2 * n := hrdvd.trans hq2n
     have hrn : r ∣ n := by
-      rcases (Prime.dvd_mul hr).mp hr2n with h | h
+      rcases (Nat.Prime.dvd_mul hr).mp hr2n with h | h
       · exact absurd ((prime_dvd_prime_iff_eq hr prime_two).mp h) hr2
       · exact h
     refine ⟨mem_erase.mpr ⟨hr2, mem_primeFactors.mpr ⟨hr, hrn, hpos.ne'⟩⟩, ?_⟩
@@ -90,12 +90,10 @@ private lemma split_facts {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     have he : 1 ≤ n.factorization q :=
       (hqp.dvd_iff_one_le_factorization hpos.ne').mp (dvd_of_mem_primeFactors hqm)
     have hqpow : q ∣ q ^ n.factorization q := dvd_pow_self q (by omega)
-    have h1 : q ∣ 1 := (dvd_add_left hqpow).mp hrdvd
-    have := le_of_dvd one_pos h1
+    have := le_of_dvd one_pos ((Nat.dvd_add_left hqpow).mp hrdvd)
     have := hqp.two_le
     omega
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R3_H2_R1_H3_R1.H2 := by
   intro n hn
-  intros
   exact split_facts hn
