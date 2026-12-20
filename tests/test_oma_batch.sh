@@ -251,7 +251,7 @@ awk -v at="$(date +%s)" -v b="$A_BLOB" 'BEGIN {
 lease s1
 OUT="$(OMA_BATCH_MAX=30000 LOCAL_PARENT=statements/s1.lean tools/oma.sh submit s1 2>&1)"; RC=$?
 check "submit: finds an early prerequisite across a large pending batch" \
-  '[[ $RC == 0 && ! -f .oma/leases/s1 ]] && grep -qF "proofs/s1.lean" .oma/batch/queue.tsv'
+  '[[ $RC == 0 && -f .oma/leases/s1 ]] && grep -qF "proofs/s1.lean" .oma/batch/queue.tsv'
 rm -rf .oma/batch; mv "$T/small-batch" .oma/batch
 
 # 3. A proof whose statement is neither on main nor in the batch still waits, as before.
