@@ -1876,5 +1876,19 @@ setup
 echo "189 statements/ov4.lean alice ov4" | claim
 BATCH_MAIN_REF=refs/heads/main run; (( RC != 0 )) && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" || fail "own ref: a bad ref not refused (rc $RC)"
 
+# (20 Dec, hz1: no check spent on a known verdict) Before any check: a step proof whose reduction is neither on main nor
+# in the claim waits (a deferral, not the lint's rejection); a proof not shorter than main's (tools/prooflen.py in the
+# tools tree) is rejected in the stock check's words; a shorter one is checked as before.
+setup; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "theorem old : True := by trivial -- a long proof" > "$fx/seed/proofs/old.lean"; echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"
+git -C "$fx/seed" add -A; GIT_COMMITTER_DATE="2026-11-01T00:00:01Z" git -C "$fx/seed" commit -qm p; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+printf '%s\n' "191 proofs/q1.R1.H1.lean alice p-q1" "192 proofs/old.lean bob theorem old : True := by   trivial" "193 proofs/s2.lean carol p-s2" | claim
+run || fail "known verdicts: $(tail -5 "$fx/err")"
+[[ $(reported 191) == "defer its prerequisite reductions/q1.R1.lean is not on main yet: tried again once it is" ]] || fail "known verdicts, a reduction not on main: $(reported 191)"
+[[ $(reported 192) == "rejected already proved: proofs/old.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: 25, current: 25); otherwise take another problem" ]] ||
+  fail "known verdicts, not shorter: $(reported 192)"
+! grep -qE 'proofs/(q1\.R1\.H1|old)\.lean \(receipt 19[12]\): (accepted|rejected)' "$fx/err" || fail "known verdicts: checked: $(grep -E 'receipt 19[12]' "$fx/err")"
+[[ $(reported 193) == rejected* ]] && grep -q 'proofs/s2.lean (receipt 193): rejected' "$fx/err" || fail "known verdicts, shorter: checked as before: $(reported 193)"
+
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi

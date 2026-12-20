@@ -416,6 +416,51 @@ r_sendable() {
   fi
   RFILE[$k]=1
 }
+# r_newest: R_NEWEST, the newest main known here that holds START and is newer than it, without a fetch: the newest
+# env_commit a verdict was read against (RSRV), or main as fetched here (BATCH_MAIN_REF, moved by r_fetch_main); ""
+# when none is
+R_NEWEST=""
+r_newest() {
+  local c m=""
+  R_NEWEST=""
+  for c in "$RSRV" "$(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "${BATCH_MAIN_REF:-refs/batch/main}^{commit}" 2>/dev/null)"; do
+    [[ $c =~ ^[0-9a-f]{40}$ && $c != "$START" ]] || continue
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$START" "$c" 2>/dev/null || continue
+    if [[ -z $m ]] || GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$m" "$c" 2>/dev/null; then m=$c; fi
+  done
+  R_NEWEST=$m
+}
+# r_moved <index>: 0 when main moved under the file since this claim began, as far as is known here (R_NEWEST, set by
+# r_newest): its own path, or a prerequisite of its chain that is not a file of this claim, is not on R_NEWEST as on
+# START. Sent, the checking server would weigh it against that main (env_commit: "already proved" for a path that
+# reached main meanwhile, its prerequisites not those meant), a slot spent on a verdict this claim cannot take (r_ctx_rej,
+# r_ctx_same: checked again). So it is not sent: back, keeping its place, no try used; the next claim decides it on
+# that main (already on main, the shortest-proof rule, filing order). 1 when not, or when it cannot be read here without
+# a fetch (r_blob0: sent, as before)
+r_blob0() {  # <commit> <path>: as r_blob, from the trees here only (never a fetch, nor tree_ready's)
+  local o; o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null) || return 2
+  if [[ -z $o ]]; then echo -; else o=${o#* blob }; echo "${o%%$'\t'*}"; fi
+}
+r_moved() {
+  local i=$1 p=${PATHS[$1]} pre a b
+  [[ -n $R_NEWEST ]] || return 1
+  a=$(r_blob0 "$R_NEWEST" "$p") && b=$(r_blob0 "$START" "$p") || return 1
+  if [[ $a != "$b" ]]; then
+    keep_place "$i" "$p changed on main after this claim began: tried again on main as it is"
+    log "$p (receipt ${SEQ[$i]}): its path changed on main ${R_NEWEST:0:12} since the claim began: not sent, back keeping its place"; return 0
+  fi
+  while pre=$(prerequisite_of "$p"); do
+    if ! index_of "$pre" > /dev/null; then
+      a=$(r_blob0 "$R_NEWEST" "$pre") && b=$(r_blob0 "$START" "$pre") || return 1
+      if [[ $a != "$b" ]]; then
+        keep_place "$i" "its prerequisite $pre changed on main after this claim began: tried again on main as it is"
+        log "$p (receipt ${SEQ[$i]}): its prerequisite $pre changed on main ${R_NEWEST:0:12} since the claim began: not sent, back keeping its place"; return 0
+      fi
+    fi
+    p=$pre
+  done
+  return 1
+}
 # r_submit <base commit> <index>...: the files sent, in receipt order, in parts that fit the server's room. Returns 0
 # when all were sent or decided, 3 when some wait (for room, for a part of at least SITE_REMOTE_MIN_PART files while
 # others are in flight, or for a 429's Retry-After: left undecided and unsent, the main loop polling, landing and
@@ -424,7 +469,8 @@ r_sendable() {
 # run's deadline (else the files left go back, keeping their place). The files' content is read once (cached).
 r_submit() {
   local base=$1 k size want left=() chunk=() cap=${R_PART_MAX:-500} why cbid st; shift
-  for k; do r_sendable "$k" && left+=("$k"); done
+  r_newest
+  for k; do r_moved "$k" && continue; r_sendable "$k" && left+=("$k"); done
   (( ${#left[@]} )) || return 0
   (( $(date +%s) >= r_hold )) || return 3   # (a 429's Retry-After)
   while (( ${#left[@]} )); do
