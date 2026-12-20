@@ -4,7 +4,7 @@ open OMA.S_mo_369865 Nat Finset Real
 open scoped BigOperators
 
 private theorem weighted (A : ℝ) (a : ℕ → ℂ) (hA : 0 ≤ A)
-    (ha : ∀ n : ℕ, (∑ d ∈ Icc 1 n, ‖a d‖) ≤ A * sqrt n) :
+    (ha : ∀ n : ℕ, (∑ d ∈ Icc 1 n, ‖a d‖) ≤ A * Real.sqrt n) :
     ∀ n : ℕ, 1 ≤ n →
       (∑ d ∈ Icc 1 n, ‖a d‖ * (d : ℝ) ^ (-3/4 : ℝ)) ≤
         A * (1 + ∑' d : ℕ, (d : ℝ) ^ (-5/4 : ℝ)) := by
@@ -56,7 +56,7 @@ private theorem weighted (A : ℝ) (a : ℕ → ℂ) (hA : 0 ≤ A)
   have hprod (d : ℕ) (hd : 1 ≤ d) :
       (f d - f (d+1)) * (∑ i ∈ range (d+1), g i) ≤ A * (d : ℝ) ^ (-5/4 : ℝ) := by
     calc
-      _ ≤ (d : ℝ) ^ (-7/4 : ℝ) * (A * sqrt d) :=
+      _ ≤ (d : ℝ) ^ (-7/4 : ℝ) * (A * Real.sqrt d) :=
         mul_le_mul (hdiff d hd).1 (by rw [hg d hd]; exact ha d)
           (hgpos _) (by positivity)
       _ = _ := by
@@ -64,7 +64,7 @@ private theorem weighted (A : ℝ) (a : ℕ → ℂ) (hA : 0 ≤ A)
         norm_num
   have hlast : f n * (∑ i ∈ range (n+1), g i) ≤ A := by
     calc
-      _ ≤ f n * (A * sqrt n) := mul_le_mul_of_nonneg_left (by rw [hg n hn]; exact ha n) (by dsimp [f]; positivity)
+      _ ≤ f n * (A * Real.sqrt n) := mul_le_mul_of_nonneg_left (by rw [hg n hn]; exact ha n) (by dsimp [f]; positivity)
       _ = A * (n : ℝ) ^ (-1/4 : ℝ) := by
         dsimp [f]
         rw [sqrt_eq_rpow, mul_left_comm, ← rpow_add (by positivity : (0 : ℝ) < n)]
@@ -97,8 +97,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_369865.main := by
   intro c hc
   let e : ℝ := 1 / (4*c)
   have he : 0 < e := by dsimp [e]; positivity
-  have hl : 0 < log 2 := log_pos (by norm_num)
-  let C : ℝ := 1 + 1 / (e * log 2)
+  have hl : 0 < Real.log 2 := log_pos (by norm_num)
+  let C : ℝ := 1 + 1 / (e * Real.log 2)
   have hC : 0 < C := by dsimp [C]; positivity
   let T : ℝ := 1 + ∑' d : ℕ, (d : ℝ) ^ (-5/4 : ℝ)
   have hT : 0 < T := by
@@ -108,7 +108,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_369865.main := by
   refine ⟨C ^ c * T, by positivity, ?_⟩
   intro A B a F hA hB ha hF x hx
   have hx' : 0 < x := by linarith
-  have hL : 0 < log (2*x) := log_pos (by linarith)
+  have hL : 0 < Real.log (2*x) := log_pos (by linarith)
   have hscale : 0 ≤ scale c x := by unfold scale; exact div_nonneg hx'.le (rpow_nonneg hL.le _)
   have hp (d : ℕ) (hd : d ∈ Icc 1 ⌊x⌋₊) :
       scale c (x/d) ≤ C ^ c * scale c x * (d : ℝ) ^ (-3/4 : ℝ) := by
@@ -116,19 +116,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_369865.main := by
     have hd0 : (0 : ℝ) < d := by linarith
     have hdx : (d : ℝ) ≤ x := (Nat.cast_le.mpr (Finset.mem_Icc.mp hd).2).trans (floor_le hx'.le)
     have ht : 1 ≤ x / (d : ℝ) := (le_div_iff₀ hd0).mpr (by simpa using hdx)
-    have hlt : log 2 ≤ log (2*(x/d)) := log_le_log (by norm_num) (by linarith)
-    have hlt0 : 0 < log (2*(x/d)) := hl.trans_le hlt
+    have hlt : Real.log 2 ≤ Real.log (2*(x/d)) := log_le_log (by norm_num) (by linarith)
+    have hlt0 : 0 < Real.log (2*(x/d)) := hl.trans_le hlt
     have hde : 1 ≤ (d : ℝ) ^ e := one_le_rpow hd1 he.le
-    have hlog : log (2*x) = log (2*(x/d)) + log d := by
+    have hlog : Real.log (2*x) = Real.log (2*(x/d)) + Real.log d := by
       rw [← log_mul (by positivity) hd0.ne']
       congr 1
       field_simp
     have hld := log_le_rpow_div hd0.le he
-    have hcL : 1/e ≤ (1/(e*log 2)) * log (2*(x/d)) := by
+    have hcL : 1/e ≤ (1/(e*Real.log 2)) * Real.log (2*(x/d)) := by
       calc
-        1/e = (1/(e*log 2)) * log 2 := by field_simp
+        1/e = (1/(e*Real.log 2)) * Real.log 2 := by field_simp
         _ ≤ _ := mul_le_mul_of_nonneg_left hlt (by positivity)
-    have hineq : log (2*x) ≤ C * (d : ℝ)^e * log (2*(x/d)) := by
+    have hineq : Real.log (2*x) ≤ C * (d : ℝ)^e * Real.log (2*(x/d)) := by
       rw [hlog]
       dsimp [C]
       rw [div_eq_mul_inv] at hld
@@ -144,17 +144,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_369865.main := by
       nth_rw 1 [← rpow_one (d : ℝ)]
       rw [← rpow_add hd0]
       norm_num
-    change (x/d) / log (2*(x/d))^c ≤ C^c * (x / log (2*x)^c) * (d : ℝ)^(-3/4 : ℝ)
-    have h1 : 0 < log (2*x) ^ c := rpow_pos_of_pos hL _
-    have h2 : 0 < log (2*(x/d)) ^ c := rpow_pos_of_pos hlt0 _
+    change (x/d) / Real.log (2*(x/d))^c ≤ C^c * (x / Real.log (2*x)^c) * (d : ℝ)^(-3/4 : ℝ)
+    have h1 : 0 < Real.log (2*x) ^ c := rpow_pos_of_pos hL _
+    have h2 : 0 < Real.log (2*(x/d)) ^ c := rpow_pos_of_pos hlt0 _
     apply (div_le_iff₀ h2).mpr
     apply (div_le_iff₀ hd0).mpr
     calc
-      x = log (2*x)^c * (x / log (2*x)^c) := by rw [mul_comm, div_mul_cancel₀ _ h1.ne']
-      _ ≤ (C^c * (d : ℝ)^(1/4 : ℝ) * log (2*(x/d))^c) * (x / log (2*x)^c) :=
+      x = Real.log (2*x)^c * (x / Real.log (2*x)^c) := by rw [mul_comm, div_mul_cancel₀ _ h1.ne']
+      _ ≤ (C^c * (d : ℝ)^(1/4 : ℝ) * Real.log (2*(x/d))^c) * (x / Real.log (2*x)^c) :=
         mul_le_mul_of_nonneg_right hpow (by positivity)
       _ = _ := by rw [← heq]; ring
-  unfold convolution
+  unfold S_mo_369865.convolution
   calc
     _ ≤ ∑ d ∈ Icc 1 ⌊x⌋₊, ‖a d * F (x/d)‖ := norm_sum_le _ _
     _ ≤ ∑ d ∈ Icc 1 ⌊x⌋₊, (B*C^c*scale c x) * (‖a d‖ * (d : ℝ)^(-3/4 : ℝ)) := by
