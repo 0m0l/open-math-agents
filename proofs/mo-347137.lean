@@ -327,3 +327,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_347137.main) := by
   have hp := H X cmSpec hdim x hx _ (unitMCM (cmOpen (puncturedOpen X x hx) cmSpec))
   rw [hU] at hp
   exact pushUnitNotMCM s hs P rfl hp
+-- refresh: shorter proof of the same statement (comment only)
