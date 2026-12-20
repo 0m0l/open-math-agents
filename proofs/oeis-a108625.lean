@@ -61,7 +61,7 @@ lemma Tswap (N n k : ℕ) (hk : k ≤ n) :
     · rw [choose_eq_zero_of_lt (by omega : N < i)]; simp
 
 lemma vand (N n : ℕ) : ∑ i ∈ range (n + 1), (choose N i : ℕ) * choose n i = choose (N + n) n := by
-  rw [add_choose_eq, sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   apply sum_congr rfl
   intro i hi
   simp at hi
@@ -120,7 +120,7 @@ end OMA.S_oeis_a108625
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a108625.main := by
   intro m n hm
-  have hn : n ≤ m * n := le_mul_of_pos_left n hm
+  have hn : n ≤ m * n := Nat.le_mul_of_pos_left n hm
   have h := OMA.S_oeis_a108625.key (m * n) n hn
   rw [h]
   have hf := OMA.S_oeis_a108625.fin (m * n) n hn
