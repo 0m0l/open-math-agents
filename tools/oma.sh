@@ -222,7 +222,9 @@ statement_batched() {
 # key to the desk (beat, note, board, review, release as you), and pull requests are public.
 lease_ref() { local l=${1:-none}; [[ $l == none ]] && { printf none; return; }; printf '%s' "${l:0:8}"; }
 lease_target() { if [[ "$1" =~ ^(.+)\.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "${BASH_REMATCH[1]}"; else echo "$1"; fi; }
+# Keep the signed-in login separate from the verdict so a failed PR lookup cannot bypass filing order.
 check_upstream_submission() {
+  PREFLIGHT_LOGIN=""
   local file="$1" dependency check_dependency=false check_file=true proof=false result attempt
   case "$file" in
     proofs/*) proof=true ;;
@@ -237,13 +239,14 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
   if [[ -n "$dependency" ]]; then
     check_dependency=true
   elif [[ "$check_file" == false ]]; then
-    echo clear
+    PREFLIGHT=clear
     return
   fi
 
   # Use the contributor's token and the canonical main ref for both lookups.
   for attempt in 1 2 3; do
     result=$(gh api graphql -f query='query($owner:String!, $name:String!, $path:String!, $parent:String!, $checkParent:Boolean!, $checkFile:Boolean!, $proof:Boolean!) {
+      viewer { login }
       repository(owner:$owner,name:$name) {
         main:ref(qualifiedName:"refs/heads/main") { target { oid } }
         object(expression:$path) @include(if:$checkFile) { __typename oid ... on Blob { isTruncated text @include(if:$proof) } }
@@ -251,7 +254,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
       }
     }' -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" -f path="refs/heads/main:$file" \
       -f parent="refs/heads/main:$dependency" -F checkParent="$check_dependency" -F checkFile="$check_file" -F proof="$proof" --jq "
-        select((.errors | length) == 0) | .data.repository | select(.main.target.oid | type == \"string\") |
+        select((.errors | length) == 0) | .data.viewer.login as \$login | .data.repository | select(.main.target.oid | type == \"string\") |
         if $check_dependency and ((has(\"dependency\") | not) or (.dependency != null and (.dependency.oid | type) != \"string\")) then empty
         elif $check_dependency and .dependency == null then \"wait\"
         elif ($check_file | not) then \"clear\"
@@ -262,12 +265,14 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
         elif $proof and .object.__typename == \"Blob\"
           and (.object.isTruncated == true or .object.text == null)
           and (.main.target.oid | test(\"^[0-9a-f]{40}$\")) then \"git:\" + .main.target.oid
-        else empty end" 2>/dev/null) || result=""
+        else empty end | (\$login // \"\") + \"\\n\" + ." 2>/dev/null) || result=""
+    PREFLIGHT_LOGIN=${result%%$'\n'*}
+    result=${result#*$'\n'}
     case "$result" in
-      wait) printf 'wait %s\n' "$dependency"; return ;;
-      clear|duplicate) printf '%s\n' "$result"; return ;;
-      git:*) printf 'git %s\n' "${result#git:}"; return ;;
-      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"; return ;;
+      wait) PREFLIGHT="wait $dependency"; return ;;
+      clear|duplicate) PREFLIGHT=$result; return ;;
+      git:*) PREFLIGHT="git ${result#git:}"; return ;;
+      proof:*) PREFLIGHT=$(printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"); return ;;
     esac
     if [[ "$attempt" != 3 ]]; then sleep "$attempt"; fi
   done
@@ -451,11 +456,9 @@ order_note() {  # <file> <pull request> <author>
   echo "oma: left out $1: @$3 already has it waiting in #$2 (filed earlier, it goes first). If #$2 is rejected, send yours again."
   echo "     (https://github.com/$UPSTREAM_REPO/pull/$2; the site's list drops a closed pull request within 15 minutes, OMA_ORDER_CHECK=0 sends without asking)"
 }
-# On a changed single-file branch, ask for open PRs in place of the usual login lookup.
-# A branch can outlive its PR. Only warn on a positive match, never infer closure from a miss.
-order_login() {
-  local tip=$1 branch=$2 file=$3 rows login sha pr path
-  if [[ -z $tip ]]; then gh api user --jq .login 2>/dev/null; return; fi
+# A branch can outlive its PR. Only warn on a positive match.
+warn_open_revision() {
+  local tip=$1 branch=$2 file=$3 rows sha pr path
   rows=$(gh api graphql -f branch="$branch" -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" \
     -f query='query($owner:String!, $name:String!, $branch:String!) {
     viewer { login }
@@ -464,19 +467,15 @@ order_login() {
         nodes { number author { login } headRepositoryOwner { login } headRefOid changedFiles files(first:1) { nodes { path } } }
       }
     }
-  }' --jq '.data.viewer.login as $me | $me, (.data.repository.pullRequests.nodes[] |
-    select(.author.login == $me and .headRepositoryOwner.login == $me and .changedFiles == 1) |
-    [.headRefOid, .number, .files.nodes[0].path] | @tsv)' 2>/dev/null) || return 1
-  {
-    IFS= read -r login
-    echo "$login"
-    while IFS=$'\t' read -r sha pr path; do
-      if [[ $sha == "$tip" && $path == "$file" && $pr =~ ^[1-9][0-9]*$ ]]; then
-        echo "oma: $file is open in https://github.com/$UPSTREAM_REPO/pull/$pr. Batching submits it separately and leaves $branch unchanged." >&2
-        break
-      fi
-    done
-  } <<< "$rows"
+  }' --jq '.data.viewer.login as $me | .data.repository.pullRequests.nodes[] |
+    select($me != null and .author.login == $me and .headRepositoryOwner.login == $me and .changedFiles == 1) |
+    [.headRefOid, .number, .files.nodes[0].path] | @tsv' 2>/dev/null) || return 0
+  while IFS=$'\t' read -r sha pr path; do
+    if [[ $sha == "$tip" && $path == "$file" && $pr =~ ^[1-9][0-9]*$ ]]; then
+      echo "oma: $file is open in https://github.com/$UPSTREAM_REPO/pull/$pr. Batching submits it separately and leaves $branch unchanged." >&2
+      break
+    fi
+  done <<< "$rows"
 }
 order_skip() {  # <your handle> <file>: true (and says so) when another author's earlier open pull request has <file>
   local hit f pr by
@@ -2096,7 +2095,7 @@ submit)
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
-  PREFLIGHT=$(check_upstream_submission "$FILE") || die "could not verify $FILE on upstream main; try submitting again later"
+  check_upstream_submission "$FILE" || die "could not verify $FILE on upstream main; try submitting again later"
   if [[ "$PREFLIGHT" == "wait "* && $BATCH_ON != 0 ]] && batch_has "${PREFLIGHT#wait }"; then
     PREFLIGHT=clear   # its statement or reduction waits in your batch: they go out together, in one pull request
   fi
@@ -2154,10 +2153,18 @@ submit)
       exit 0
     fi
     # Another author has it waiting in an earlier open pull request (advisory: asked again when the batch goes out)
-    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]] && ME=$(order_login "$CHANGED_TIP" "$BR" "$FILE") && order_skip "$ME" "$FILE"; then
-      release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: take the next problem now: tools/oma.sh next"
-      exit 0
+    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]]; then
+      ME=$PREFLIGHT_LOGIN
+      [[ -n $ME ]] || ME=$(gh api user --jq .login 2>/dev/null) || ME=""
+      if order_skip "$ME" "$FILE"; then
+        release_submitted_lease "$L" "$TARGET" "$FILE"
+        echo "oma: take the next problem now: tools/oma.sh next"
+        exit 0
+      fi
+      # Spend the saved login request only when a single-file branch differs.
+      if [[ -n $CHANGED_TIP && -n $PREFLIGHT_LOGIN ]]; then
+        warn_open_revision "$CHANGED_TIP" "$BR" "$FILE"
+      fi
     fi
     [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
     [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
