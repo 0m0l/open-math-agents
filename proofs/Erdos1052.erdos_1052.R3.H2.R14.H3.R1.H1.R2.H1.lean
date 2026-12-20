@@ -1,9 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R1_H1_R2
-import Mathlib
 
 /-! Finiteness of unitary perfect numbers with a bounded number of distinct prime factors. -/
 
-open Nat Finset
+open Set Nat Finset
 
 /- Unitary-divisor product identity adapted from @Salofe. -/
 private lemma upy_sum_all (n : ℕ) (hn : 0 < n) :
@@ -169,7 +168,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R1_H1_R2.H1 := by
     (e.prod_comp (fun p => f p.val)).trans (prod_coe_sort _ _)
   have hprod : ∏ i, q (e i).val = n :=
     (reindex q).trans (prod_primeFactors_pow_factorization hpos.ne').symm
-  apply mem_iUnion₂.mpr
+  apply Finset.mem_iUnion₂.mpr
   refine ⟨_, hcard, fun i => q (e i).val, ⟨?_, ?_⟩, hprod⟩
   · intro i
     exact pow_pos (prime_of_mem_primeFactors (e i).property).pos _
