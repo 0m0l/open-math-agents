@@ -6,12 +6,12 @@ namespace GowersPop4
 open Finset Real Complex Nat
 
 noncomputable def eChar (q : ℕ) (t : ZMod q) : ℂ :=
-  Complex.exp (2 * pi * I * ((t.val : ℕ) : ℂ) / (q : ℂ))
+  Complex.exp (2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ))
 
 lemma eChar_norm (q : ℕ) (t : ZMod q) : ‖eChar q t‖ = 1 := by
   unfold eChar
-  rw [show 2 * pi * I * ((t.val : ℕ) : ℂ) / (q : ℂ) =
-      (((2 * pi * (t.val : ℝ) / (q : ℝ)) : ℝ) : ℂ) * I by push_cast; ring,
+  rw [show 2 * Real.pi * Complex.I * ((t.val : ℕ) : ℂ) / (q : ℂ) =
+      (((2 * Real.pi * (t.val : ℝ) / (q : ℝ)) : ℝ) : ℂ) * Complex.I by push_cast; ring,
     norm_exp_ofReal_mul_I]
 
 lemma fourier_sq_le_sq_card (q : ℕ) [NeZero q] (g : ZMod q → ℝ) (hg : ∀ x, |g x| ≤ 1) (r : ZMod q) :
