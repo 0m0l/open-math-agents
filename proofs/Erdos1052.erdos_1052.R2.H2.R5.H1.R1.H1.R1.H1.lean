@@ -24,6 +24,7 @@ private theorem mersenne_divisor_of_seed {p a : ℕ} (hp : p.Prime) (ha : a ≠ 
     rw [ht, pow_add] at hpk
     let x := 2 ^ t
     change 1 + p = x * x at hpk
+    have hp2 := hp.two_le
     have hx : 1 < x := by
       by_contra! hh
       have hs := Nat.mul_le_mul hh hh
