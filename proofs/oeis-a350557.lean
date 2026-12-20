@@ -39,7 +39,7 @@ private lemma T_rec0 (n : ℕ) : T (n + 1) 0 = (2 * (n : ℚ) + 1) * T n 0 := by
   unfold T; simp only [if_pos]; exact df_succ n
 
 private lemma T_diag (n : ℕ) : T n n = 1 := by
-  rcases eq_zero_or_pos n with h | h
+  rcases Nat.eq_zero_or_pos n with h | h
   · subst h; simp [T, df]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     rw [T_rec m (m + 1) (by omega), T_zero_lt m (m + 1) (by omega), show m + 1 - 1 = m by omega,
@@ -54,8 +54,8 @@ private lemma Mrec (j k : ℕ) (hk : k ≠ 0) :
   · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]; ring
   · rcases eq_or_lt_of_le h with h2 | h2
     · subst h2
-      rw [if_pos le_rfl, if_neg (by omega), if_pos le_rfl, sub_self, T_diag,
-        show j + 1 - 1 = j by omega, choose_self]
+      rw [if_pos le_rfl, if_neg (by omega), if_pos le_rfl, Nat.sub_self, T_diag,
+        show j + 1 - 1 = j by omega, Nat.choose_self]
       ring
     · rw [if_pos h, if_pos (by omega), if_pos h, T_rec j k hk,
         show j + 1 - k = (j - k) + 1 by omega, pow_succ]
@@ -63,14 +63,14 @@ private lemma Mrec (j k : ℕ) (hk : k ≠ 0) :
 
 private lemma Mrec0 (j : ℕ) : M (j + 1) 0 + (2 * (j : ℚ) + 1) * M j 0 = 0 := by
   unfold M
-  rw [if_pos (by omega), if_pos (by omega), T_rec0, sub_zero, sub_zero, pow_succ]
+  rw [if_pos (by omega), if_pos (by omega), T_rec0, Nat.sub_zero, Nat.sub_zero, pow_succ]
   ring
 
 private lemma Ldec (N j : ℕ) (hj : j ≤ N + 1) :
     L (N + 1) j = (if j = 0 then 0 else (N.choose (j - 1) : ℚ)) + (2 * (j : ℚ) + 1) * (N.choose j : ℚ) := by
   unfold L
   rw [if_pos hj]
-  rcases eq_zero_or_pos j with h0 | hpos
+  rcases Nat.eq_zero_or_pos j with h0 | hpos
   · subst h0; simp
   · rw [if_neg (by omega), if_neg (by omega), show N + 1 - 1 = N by omega]
     obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
@@ -121,8 +121,8 @@ private lemma BI (N m : ℕ) :
     · subst hr; simp
     · rw [if_neg hr, if_neg (by omega)]; ring
 
-private lemma prod1 (n k : ℕ) : (∑ j ∈ range (n + 1), L n j * M j k) = (if n = k then 1 else 0) := by
-  rcases eq_zero_or_pos n with h0 | hpos
+private lemma prod1 (n k : ℕ) : (∑ j ∈ Finset.range (n + 1), L n j * M j k) = (if n = k then 1 else 0) := by
+  rcases Nat.eq_zero_or_pos n with h0 | hpos
   · subst h0
     simp [L, M]
     rcases eq_zero_or_pos k with hk | hk
