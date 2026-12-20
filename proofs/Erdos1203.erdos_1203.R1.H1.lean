@@ -37,7 +37,7 @@ private lemma half_pow_le_prod_primeFactors {m : ℕ} (hm : 1 ≤ m) :
   have hpow_le_big : h ^ big.card ≤ ∏ p ∈ big, p := by
     calc h ^ big.card = ∏ _p ∈ big, h := by rw [prod_const]
       _ ≤ ∏ p ∈ big, p := prod_le_prod' (fun p hp => (mem_filter.mp hp).2)
-  have hpow_mono : h ^ h ≤ h ^ big.card := pow_le_pow_right (by omega) hbig_ge
+  have hpow_mono : h ^ h ≤ h ^ big.card := Nat.pow_le_pow_right (by omega) hbig_ge
   have hbig_le_S : ∏ p ∈ big, p ≤ ∏ p ∈ S, p := by
     apply prod_le_prod_of_subset_of_one_le' (filter_subset _ _)
     intro p hp _
@@ -64,9 +64,9 @@ private lemma bddAbove_F_terms (n : ℕ) :
     have hk16 : 16 ≤ k := le_trans (le_max_right n 16) hkK
     have hlogk_gt : 2 < log (k : ℝ) := by
       have h16 : (2 : ℝ) ^ 4 ≤ (k : ℝ) := by exact_mod_cast (show 16 ≤ k by omega)
-      have hlog2 : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
+      have hlog2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
       have h1 := log_le_log (by positivity : (0 : ℝ) < (2 : ℝ) ^ 4) h16
-      rw [log_pow] at h1
+      rw [Real.log_pow] at h1
       norm_num at h1
       linarith
     have hlogk_pos : 0 < log (k : ℝ) := by linarith
@@ -79,7 +79,7 @@ private lemma bddAbove_F_terms (n : ℕ) :
         have hsqrt_pos : 0 < sqrt (log (k : ℝ)) := sqrt_pos.mpr hlogk_pos
         have hlog_sq : log (log (k : ℝ)) = 2 * log (sqrt (log (k : ℝ))) := by
           conv_lhs => rw [← sq_sqrt hlogk_pos.le]
-          rw [log_pow]
+          rw [Real.log_pow]
           norm_num
         have hle1 : log (sqrt (log (k : ℝ))) ≤ sqrt (log (k : ℝ)) :=
           le_trans (log_le_sub_one_of_pos hsqrt_pos) (by linarith)
@@ -95,7 +95,7 @@ private lemma bddAbove_F_terms (n : ℕ) :
     · push Not at hr
       have hr_big : 4 ≤ r := by
         have hsq1 : (1 : ℝ) < sqrt (log (k : ℝ)) := by
-          rw [← sqrt_one]; exact sqrt_lt_sqrt (by norm_num) (by linarith)
+          rw [← Real.sqrt_one]; exact Real.sqrt_lt_sqrt (by norm_num) (by linarith)
         have : (4 : ℝ) < (r : ℝ) := by linarith
         have : 4 < r := by exact_mod_cast this
         omega
@@ -110,7 +110,7 @@ private lemma bddAbove_F_terms (n : ℕ) :
           log_lt_log (sqrt_pos.mpr hlogk_pos) hh_gt_sqrt
         have h2 : log (log (k : ℝ)) = 2 * log (sqrt (log (k : ℝ))) := by
           conv_lhs => rw [← sq_sqrt hlogk_pos.le]
-          rw [log_pow]
+          rw [Real.log_pow]
           norm_num
         linarith
       have hpow_nat : h ^ h ≤ n + k := half_pow_le_prod_primeFactors (by omega)
@@ -120,7 +120,7 @@ private lemma bddAbove_F_terms (n : ℕ) :
       have hlog_pow : (h : ℝ) * log (h : ℝ) ≤ 2 * log (k : ℝ) := by
         have hh_pos : (0 : ℝ) < (h : ℝ) := lt_trans (sqrt_pos.mpr hlogk_pos) hh_gt_sqrt
         have h1 := log_le_log (pow_pos hh_pos h) hpow_r
-        rw [log_pow, log_pow] at h1
+        rw [Real.log_pow, Real.log_pow] at h1
         norm_num at h1
         exact h1
       have hmul_le : ((r : ℝ) / 4) * ((1 / 2 : ℝ) * log (log (k : ℝ))) ≤ (h : ℝ) * log (h : ℝ) :=
@@ -131,8 +131,8 @@ private lemma bddAbove_F_terms (n : ℕ) :
 private lemma log_ratio_lower_bound {k : ℕ} (hk : 3 ≤ k) :
     ((log 2 (log 2 k) + 1 : ℕ) : ℝ) / (72 * (log 2 k : ℝ)) ≤
       log (log (k : ℝ)) / log (k : ℝ) := by
-  have hlog2_pos : (0 : ℝ) < log 2 := log_pos (by norm_num)
-  have hlog2_gt : (1 / 2 : ℝ) < log 2 := by have := log_two_gt_d9; linarith
+  have hlog2_pos : (0 : ℝ) < log 2 := Real.log_pos (by norm_num)
+  have hlog2_gt : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
   have hlog2_lt : Real.log 2 < 1 := by have := log_two_lt_d9; linarith
   let L := log 2 k
   have hL1 : 1 ≤ L := (le_log_iff_pow_le (by omega) (by omega)).mpr (by omega)
