@@ -22,6 +22,11 @@ printf 'first pending row\nsecond pending row\n' > "$ROOT/queue.tsv"
 printf '99\t%040d\t1\thttps://example.invalid/99\t0\tsuccess\tcheck-proof #7\n' 1 >> "$ROOT/queue.tsv"
 mkdir -p "$ORDER_ROWS/.credit"
 printf '7\t%040d\tproofs/example.lean\t%040d\n' 1 4 > "$ORDER_ROWS/.credit/99.1"
+# Only a pending review carries its posted verdict and failed close count to a cold runner.
+mkdir -p "$ORDER_ROWS/.close"
+printf '98\t%040d\t1\thttps://example.invalid/98\t0\tfailure\tcheck-proof #8\n' 2 > "$ORDER_ROWS/98.1"
+printf '8\t%040d\t2\tdoes not compile\n' 2 > "$ORDER_ROWS/.close/98.1"
+cp "$ORDER_ROWS/.close/98.1" "$ORDER_ROWS/.close/97.1"
 touch "$ROOT/done/pr.101.head"; echo 2 > "$ROOT/remerge/102"
 echo 101 > "$CREDIT_RETRY_FILE"; echo 103 > "$ROOT/rejected.txt"
 printf '104 %040d %040d\n' 3 4 >> "$CREDIT_RETRY_FILE"
@@ -64,7 +69,10 @@ timeout() {
 }
 sleep() { :; }
 state_load
-cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"
+cat "$tmp/first/review-rows/98.1" "$tmp/first/queue.tsv" > "$tmp/expected-queue"
+cmp "$tmp/expected-queue" "$ROOT/queue.tsv"
+cmp "$tmp/first/review-rows/.close/98.1" "$ORDER_ROWS/.close/98.1"
+test ! -e "$ORDER_ROWS/.close/97.1"
 cmp "$tmp/first/review-rows/.credit/99.1" "$ORDER_ROWS/.credit/99.1"
 for i in {1..12}; do printf '%040d\treductions/p%d.R1.lean\n' "$i" "$i"; done > "$tmp/expected"
 printf '%040d\tstatements/new.lean\n' 13 >> "$tmp/expected"
@@ -107,7 +115,7 @@ legacy_tree=$(git -C "$tmp/remote" ls-tree "$saved" -- done.list queue.tsv saved
 legacy=$(git -C "$tmp/remote" -c user.name=test -c user.email=test@localhost commit-tree "$legacy_tree" -m legacy)
 git -C "$tmp/remote" update-ref refs/heads/merger-state "$legacy" "$saved"
 state_load
-cmp "$tmp/first/queue.tsv" "$ROOT/queue.tsv"; test -f "$ROOT/done/pr.101.head"
+cmp "$tmp/expected-queue" "$ROOT/queue.tsv"; test -f "$ROOT/done/pr.101.head"
 test ! -s "$ROOT/publications.tsv"
 test ! -s "$CREDIT_RETRY_FILE"; test ! -e "$ROOT/writer-receipt.cursor"
 test -f "$ROOT/credit_backfill.state"; test ! -s "$ROOT/credit_backfill.state"   # restored as an empty file

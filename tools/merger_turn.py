@@ -201,14 +201,15 @@ def restore_writer_turns(source, directory):
 CREDIT_INTENT = re.compile(
     rb"[1-9][0-9]{0,8}\t[0-9a-f]{40}\t(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+[.]lean\t[0-9a-f]{40}\n"
 )
+CLOSE_RETRY = re.compile(rb"[1-9][0-9]{0,8}\t[0-9a-f]{40}\t[12]\t[^\t\r\n]{1,300}\n")
 
 
-def restore_credit_intents(source, directory):
+def restore_review_records(source, directory, pattern):
     directory.mkdir(parents=True, exist_ok=True)
     for line in source.read_bytes().splitlines(keepends=True):
         key, _, evidence = line.partition(b"\t")
-        if not re.fullmatch(rb"[A-Za-z0-9][A-Za-z0-9_.-]*", key) or not CREDIT_INTENT.fullmatch(evidence):
-            raise ValueError("invalid saved merge credit intent")
+        if not re.fullmatch(rb"[A-Za-z0-9][A-Za-z0-9_.-]*", key) or not pattern.fullmatch(evidence):
+            raise ValueError("invalid saved review record")
         (directory / key.decode("ascii")).write_bytes(evidence)
 
 
@@ -224,17 +225,20 @@ def checkpoint(directory, destination):
         fields = row.split(b'\t', 3)
         if len(fields) == 4:
             waiting_keys.add(fields[0] + b'.' + fields[2])
-    intents = directory / '.credit'
-    if intents.is_dir():
-        with (destination / 'credit-intents.tsv').open('wb') as credit:
-            for intent in intents.iterdir():
-                key = intent.name.encode()
+    for folder, filename, pattern in (('.credit', 'credit-intents.tsv', CREDIT_INTENT),
+                                      ('.close', 'close-retries.tsv', CLOSE_RETRY)):
+        records = directory / folder
+        if not records.is_dir():
+            continue
+        with (destination / filename).open('wb') as output:
+            for record in records.iterdir():
+                key = record.name.encode()
                 if key not in waiting_keys:
                     continue
-                evidence = intent.read_bytes()
-                if not CREDIT_INTENT.fullmatch(evidence):
-                    raise ValueError("invalid merge credit intent")
-                credit.write(key + b'\t' + evidence)
+                evidence = record.read_bytes()
+                if not pattern.fullmatch(evidence):
+                    raise ValueError(f"invalid review record in {folder}")
+                output.write(key + b'\t' + evidence)
     turns = directory.parent / 'writer-turns'
     if turns.is_dir():
         with (destination / 'writer-turns.tsv').open('w', encoding='utf-8') as checkpoint:
@@ -381,7 +385,9 @@ if __name__ == "__main__":
     elif sys.argv[1] == 'restore-writer':
         restore_writer_turns(Path(sys.argv[2]), Path(sys.argv[3]))
     elif sys.argv[1] == 'restore-credit':
-        restore_credit_intents(Path(sys.argv[2]), Path(sys.argv[3]))
+        restore_review_records(Path(sys.argv[2]), Path(sys.argv[3]), CREDIT_INTENT)
+    elif sys.argv[1] == 'restore-close':
+        restore_review_records(Path(sys.argv[2]), Path(sys.argv[3]), CLOSE_RETRY)
     elif sys.argv[1] == 'writer':
         directory, number, path = sys.argv[2:]
         sys.exit(any(older < int(number) and file == path

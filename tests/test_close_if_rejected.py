@@ -96,14 +96,21 @@ class CloseIfRejectedTest(unittest.TestCase):
         # Use the merger's real retry counter and fresh work directory on each pass.
         (self.slot / "base").rename(self.root / "base_1")
         (self.root / "batch").mkdir()
-        (self.slot / "artifact").rename(self.root / "batch/1")
+        row_id = "b7-" + env["HEAD_SHA"][:12]
+        (self.slot / "artifact").rename(self.root / "batch" / row_id)
+        self.row = self.root / "review-rows" / (row_id + ".3")
         for name in ("gh_get.sh", "verdict_one.sh"):
             shutil.copy(REPO / "tools" / name, self.root / "base_1/tools")
         (self.root / "done").mkdir()
         script = r"""
-ROOT=$PWD
+ROOT=$PWD ORDER_ROWS=$PWD/review-rows ORDER_DIR="" ORDER_SEQ=0 OMA_ORDER_MODE=off
+source "${1%/*}/merger_order.sh"
 eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$1")"
-verdict 1 "$HEAD_SHA" 1 "$RUN_URL" 0 1 failure "batch #7" batch
+id=b7-${HEAD_SHA:0:12}
+row=$(printf '%s\t%s\t3\t%s\t2026-12-01T10:00:00Z\tfailure\tbatch #7\tbatch' "$id" "$HEAD_SHA" "$RUN_URL")
+reserve_merger_turn "$row" "$id.3" || exit 1
+touch "done/$id.3"
+ordered_verdict "$id" "$HEAD_SHA" 3 "$RUN_URL" 0 1 failure "batch #7" batch
 """
 
         def run(fail=""):
@@ -121,18 +128,41 @@ verdict 1 "$HEAD_SHA" 1 "$RUN_URL" 0 1 failure "batch #7" batch
         self.assertIn("**REJECTED**", calls)
         self.assertIn("state=closed", calls)
         self.assertTrue((self.slot / "rerun.flag").exists())
+        self.assertTrue(self.row.exists(), "dispatcher lost the close retry")
+        (self.root / "spool").mkdir()
+        subprocess.run(["python3", "-I", REPO / "tools/merger_turn.py", "recover", self.root,
+                        str(int(self.row.stat().st_mtime) + 121)], check=True)
+        self.assertEqual(next((self.root / "spool").glob("c.*")).read_bytes(), self.row.read_bytes())
+        self.assertFalse((self.root / "done" / self.row.name).exists())
         calls = run()
+        self.assertFalse(self.row.exists())
         self.assertNotIn("/comments", calls)
         self.assertEqual(calls.count("state=closed"), 1)
         self.assertFalse((self.slot / "rerun.flag").exists())
         self.assertEqual((self.slot / "reason.txt").read_text().strip(), "does not compile")
+
+    def test_close_retry_keeps_limit_without_original_artifact(self):
+        run = self.merger()
+        self.assertNotIn("state=closed", run("comment"))
+        self.assertIn("state=closed", run("close"))
+        # A cold runner has the saved review and close record, but no local counter or artifact.
+        shutil.rmtree(self.root / "noart")
+        shutil.rmtree(self.root / "batch")
+        calls = run("close")
+        self.assertNotIn("/comments", calls)
+        self.assertEqual(calls.count("state=closed"), 1)
+        self.assertFalse(self.row.exists())
+        self.assertFalse((self.row.parent / ".close" / self.row.name).exists())
+        self.assertFalse((self.slot / "rerun.flag").exists())
 
     def test_close_retry_requires_current_opt_in(self):
         run = self.merger()
         self.assertIn("state=closed", run("close"))
         pr = self.root / "pr.json"
         pr.write_text(json.dumps({**json.loads(pr.read_text()), "body": ""}))
+        self.assertTrue(self.row.exists(), "dispatcher lost the close retry")
         calls = run()
+        self.assertFalse(self.row.exists())
         self.assertNotIn("/comments", calls)
         self.assertNotIn("state=closed", calls)
 

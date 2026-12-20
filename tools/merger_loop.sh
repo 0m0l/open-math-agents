@@ -582,7 +582,7 @@ restore_durable_writer() {
 # to the branch merger-state, as one commit that replaces the previous one, and read back by the next merger: a
 # hand-over used to drop the whole queue (2,805 items on 28 November). Git, not the API: no budget. Never main.
 state_save() {
-  local D="$ROOT/state_out" G="git -C $ROOT/base" T C F INTAKE_OFF; rm -rf "$D" && mkdir -p "$D" || return 1
+  local D="$ROOT/state_out" G="git -C $ROOT/base" T C F OPTIONAL_FILES; rm -rf "$D" && mkdir -p "$D" || return 1
   # An unreadable queue or receipt directory must leave the previous checkpoint in place.
   : > "$D/writer-turns.tsv" || return 1
   : > "$D/credit-intents.tsv" || return 1
@@ -596,7 +596,7 @@ state_save() {
     if [[ -s "$ROOT/restored-queue.tsv" && -s "$ROOT/base/.github/merger-batch-recovery" ]]; then
       python3 -I "$ROOT/base/tools/batch_handover.py" "$D" --repo "$REPO" --carry-from "$ROOT" || exit 1
     fi
-    if [[ -d "$ROOT/writer-turns" || -d "$ORDER_ROWS/.credit" ]] || compgen -G "$ORDER_ROWS/[!.]*" >/dev/null; then
+    if [[ -d "$ROOT/writer-turns" || -d "$ORDER_ROWS/.credit" || -d "$ORDER_ROWS/.close" ]] || compgen -G "$ORDER_ROWS/[!.]*" >/dev/null; then
       python3 -I "$ROOT/base/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$D" || exit 1
     fi
   ) 9>> "$ROOT/review-checkpoint.lock" || return 1
@@ -660,10 +660,11 @@ for line in sys.stdin.buffer:
   else : > "$D/writer-selection.json" || return 1; fi
   # Intake (tools/merger_intake.sh): heads whose reviews gave up their record; the file exists only when there are any
   # (so with the switch off the checkpoint is the same as without it).
-  INTAKE_OFF=()
+  OPTIONAL_FILES=()
   if declare -F intake_off_save >/dev/null; then intake_off_save "$D" || :; fi
-  [[ ! -s "$D/intake-off.tsv" ]] || INTAKE_OFF=(intake-off.tsv)
-  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${INTAKE_OFF[@]}"; do
+  [[ ! -s "$D/intake-off.tsv" ]] || OPTIONAL_FILES+=(intake-off.tsv)
+  [[ ! -s "$D/close-retries.tsv" ]] || OPTIONAL_FILES+=(close-retries.tsv)
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json "${OPTIONAL_FILES[@]}"; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 1
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
@@ -693,7 +694,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   [ $(( $(date -u +%s) - S )) -lt 43200 ] || { echo "merger: saved state too old, ignored"; return 0; }
   D=$(mktemp -d "$ROOT/state-load.XXXXXXXX") || return 1
   files=$($G ls-tree --name-only "$ref") || return 1
-  for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv writer-decisions.log flaghold.tsv; do
+  for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv credit-intents.tsv close-retries.tsv writer-decisions.log flaghold.tsv; do
     if grep -Fqx "$F" <<< "$files"; then $G show "$ref:$F" > "$D/$F" || return 1
     elif [[ $F == queue.tsv || $F == done.list ]]; then return 1
     else : > "$D/$F" || return 1; fi   # older checkpoints predate some of the retry files
@@ -703,6 +704,9 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   fi
   if [[ -s "$D/credit-intents.tsv" ]]; then
     python3 -I "$ROOT/base/tools/merger_turn.py" restore-credit "$D/credit-intents.tsv" "$ORDER_ROWS/.credit" || return 1
+  fi
+  if [[ -s "$D/close-retries.tsv" ]]; then
+    python3 -I "$ROOT/base/tools/merger_turn.py" restore-close "$D/close-retries.tsv" "$ORDER_ROWS/.close" || return 1
   fi
   mv "$D/publications.tsv" "$ROOT/publications.tsv" || return 1
   cat "$D/queue.tsv" >> "$ROOT/queue.tsv" || return 1
@@ -1259,8 +1263,8 @@ tracked_credit_intent() {
 }
 # The ordinary watch list can rediscover a run, but cannot restore its
 # exact intent after ordered cleanup. Keep it through existing waits.
-keep_tracked_credit_intent() {
-  if tracked_credit_intent; then ORDER_RETRY=1; fi
+keep_tracked_review() {
+  if tracked_credit_intent || [[ -s ${close_retry:-} ]]; then ORDER_RETRY=1; fi
 }
 # If an artifact limit or another verdict would retire an exact OPEN
 # intent, allow one more check on this runner's saved-row retry cadence.
@@ -1298,6 +1302,7 @@ late_credit_without_artifact() {
 }
 verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot, $7 conclusion, $8 title, $9 mode
   local ID="$1" SHA="$2" ATT="$3" URL="$4" OLD="$5" B="$ROOT/base_$6" W="$ROOT/work_$6" CONC="$7" TITLE="$8" MODE="${9:-}" PR
+  local close_retry="${ORDER_ROWS:-$ROOT/review-rows}/.close/$ID.$ATT" close_pr close_head close_count="" why
   rm -rf "$W" && mkdir -p "$W" && ln -s "$B" "$W/base" || return 1
   # Held for an earlier site receipt (verdict_one.sh, tools/site_receipt.sh) at this head: no worker, no API read and
   # no site read until the wait saved in sitehold/<head> has passed (site_hold_save below); then verdict_one.sh asks the
@@ -1309,7 +1314,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
      [[ $SHP =~ ^[1-9][0-9]{0,11}$ && $SHN =~ ^[0-9]{1,4}$ && $SHT =~ ^[1-9][0-9]{9}$ ]] &&
      (( $(date -u +%s) < SHT )); then
     echo "$(date -u +%H:%M:%S) #$SHP run $ID.$ATT: held for an earlier site receipt (hold $SHN), asked again in $(( SHT - $(date -u +%s) ))s, no verdict yet" >> "$ROOT/vlog.txt"
-    keep_tracked_credit_intent
+    keep_tracked_review
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   # green = accepted, but only for a run of the current check-proof (it ends with the step "Fail unless accepted"):
@@ -1317,7 +1322,12 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # its title must never be trusted; those runs (and anything unusual) go through the artifact, whose pr.txt is the
   # run's own pull request number. Kind and polarity come from the trusted re-lint either way.
   local GREEN_PR="" STEP_NOTE=""
-  if [ "$CONC" = success ] && [[ "$TITLE" =~ ^check-proof\ \#([0-9]+)$ ]]; then
+  # A restored review can outlive its artifact. Only a confirmed comment from
+  # this run and attempt permits retrying the close at the recorded PR and head.
+  if [[ -s $close_retry ]]; then
+    IFS=$'\t' read -r close_pr close_head close_count why < "$close_retry" || return 1
+    [[ $close_pr =~ ^[1-9][0-9]{0,8}$ && $close_head == "$SHA" && $close_count =~ ^[12]$ && -n $why ]] || return 1
+  elif [ "$CONC" = success ] && [[ "$TITLE" =~ ^check-proof\ \#([0-9]+)$ ]]; then
     GREEN_PR="${BASH_REMATCH[1]}"
     local method="" positive=0 step_start=""
     if [[ $ATT == 1 && -r "$ROOT/step-read-until" ]] && method=$(step_read_mode "$6"); then
@@ -1336,7 +1346,10 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       fi
     fi
   fi
-  if [ -n "$GREEN_PR" ]; then
+  if [[ -n $close_count ]]; then
+    mkdir -p "$W/artifact" && printf '%s\n' "$close_pr" > "$W/artifact/pr.txt" &&
+      printf '%s\n' "$why" > "$W/close-retry" || return 1
+  elif [ -n "$GREEN_PR" ]; then
     mkdir -p "$W/artifact" && printf '%s\n' "$GREEN_PR" > "$W/artifact/pr.txt" &&
       printf '%s\n' '{"verdict":"accepted","reason":""}' > "$W/artifact/verdict.json" || return 1
   elif [ "$MODE" = batch ]; then
@@ -1362,7 +1375,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact after $NA tries, left to the batch checker" >> "$ROOT/vlog.txt"; return 0
     fi
     echo "$(date -u +%H:%M:%S) run $ID.$ATT ($TITLE): no artifact yet (try $NA)" >> "$ROOT/vlog.txt"
-    keep_tracked_credit_intent
+    keep_tracked_review
     echo "$ID" >> "$ROOT/watch.txt"; rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   PR=$(head -c 12 "$W/artifact/pr.txt" 2>/dev/null | tr -cd '0-9'); [ -n "$PR" ] || return 0
@@ -1387,7 +1400,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # together would close an open variant of Erdős #142).
   if [ -s "$B/tools/merger_hold.txt" ] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' "$B/tools/merger_hold.txt"); then
     echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held (tools/merger_hold.txt), no verdict yet" >> "$ROOT/vlog.txt"
-    keep_tracked_credit_intent
+    keep_tracked_review
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   # A proof of a flagged statement (content/open_review.json "flagged" on main, no proof on main yet) that
@@ -1399,7 +1412,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $FHMSG, no verdict yet" >> "$ROOT/vlog.txt"
       # the dispatcher skips this head's runs while nothing it depends on changes (tools/flagged_hold.sh)
       if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi
-      keep_tracked_credit_intent
+      keep_tracked_review
       rm -f "$ROOT/done/$ID.$ATT"; return 0
     fi
     rm -f "$ROOT/flaghold/$PR.$SHA" "$ROOT/flaghold/$PR.$SHA.ctx"
@@ -1417,11 +1430,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   local RM; RM=$(cat "$ROOT/remerge/$PR" 2>/dev/null || echo 0)
   [ "$MODE" = remerge ] && [ "$RM" = 0 ] && RM=1               # requeued: accepted and reported before, merge again
-  # A confirmed comment leaves only the close to retry, even for an old run.
-  local close_retry="$ROOT/noart/close.$ID.$ATT.$PR.$SHA"
-  if [[ -s $close_retry ]]; then
-    cp "$close_retry" "$W/close-retry" || return 1
-  elif [ "$OLD" = 1 ] && [ "$CONC" != success ] && gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -qF "$URL"; then
+  if [[ -z $close_count ]] && [ "$OLD" = 1 ] && [ "$CONC" != success ] && gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -qF "$URL"; then
     # already reported (by an earlier merger): a rejection stays reported; an accepted proof still open was not merged
     # (a refused merge whose retries were lost in a restart): merge it now without repeating the verdict
     [ "$CONC" = success ] || return 0
@@ -1464,22 +1473,32 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # Argument 10 is the dispatch epoch when supplied by the dispatcher.
   SUM="#$PR run $ID.$ATT: ${VT}s ${STEP_NOTE}head=$SHA dispatched_at=${10:-unknown} verdict_started_at=$VT0 order_mode=${OMA_ORDER_MODE:-off}"
   SUM="$SUM $(grep -m1 'group commit:' "$W/git_merge.log" 2>/dev/null | sed -E 's/ in one push \([0-9a-f]+\)//' || true) $(grep -m1 -oE '^T[a-z_]+=[0-9 a-z_=]+' "$W/log.txt" 2>/dev/null || true)exit $RC $OUTCOME"
-  # A refused rejection comment or close gets at most three attempts on this runner.
+  # The comment and close share three attempts. After a successful post, keep only the close pending.
   if [ "$RC" != 0 ] && [ -s "$W/reason.txt" ] && [ ! -e "$W/remerge.flag" ]; then
-    local NC; NC=$(( $(cat "$ROOT/noart/c.$ID.$ATT" 2>/dev/null || echo 0) + 1 )); mkdir -p "$ROOT/noart"; echo "$NC" > "$ROOT/noart/c.$ID.$ATT"
+    local NC=$close_count
+    [[ -n $NC ]] || NC=$(cat "$ROOT/noart/c.$ID.$ATT" 2>/dev/null || echo 0)
+    NC=$((NC + 1))
     if [ "$NC" -lt 3 ]; then
-      keep_tracked_credit_intent
-      if [[ -e $W/close-failed.flag ]]; then
-        cp "$W/reason.txt" "$close_retry" || return 1
+      if [[ -e $W/close-failed.flag || -n $close_count ]]; then
+        # Keep the posted verdict with its review row. A new slot or restored runner
+        # must recheck the live opt-in without posting again or resetting the count.
+        why=$(head -c 300 "$W/reason.txt") || return 1
+        why=${why//[[:space:]]/ }
+        mkdir -p "${close_retry%/*}" &&
+          printf '%s\t%s\t%s\t%s\n' "$PR" "$SHA" "$NC" "${why:-rejected}" > "$close_retry.tmp" &&
+          mv -f "$close_retry.tmp" "$close_retry" || return 1
+        ORDER_RETRY=1
         SUM="$SUM (close failed, retried later)"
       else
+        keep_tracked_review
+        mkdir -p "$ROOT/noart"; echo "$NC" > "$ROOT/noart/c.$ID.$ATT"
+        rm -f "$ROOT/done/$ID.$ATT"
         SUM="$SUM (comment refused, retried later)"
       fi
-      rm -f "$ROOT/done/$ID.$ATT"; echo "$ID" >> "$ROOT/watch.txt"; touch "$W/rerun.flag"
+      touch "$W/rerun.flag"
+    elif [[ -e $W/close-failed.flag || -n $close_count ]]; then
+      SUM="$SUM (close failed, retry limit reached)"
     fi
-  fi
-  if [[ -e $W/close-retry && ! -e $W/rerun.flag && ( $RC == 0 || -e $W/close-failed.flag ) ]]; then
-    rm -f "$close_retry"
   fi
   echo "$SUM"
   if declare -F site_hold_save >/dev/null; then site_hold_save "$PR" "$SHA" "$W"; fi
@@ -1509,7 +1528,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
       echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $OUTCOME" >> "$ROOT/vlog.txt"
       if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FLAGGED_ID" || true; fi
     fi
-    keep_tracked_credit_intent
+    keep_tracked_review
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   if [ -s "$W/reason.txt" ]; then
@@ -1518,13 +1537,14 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   # a batch rejection whose comment waits for the gate: not given yet, it comes back with the next batch pass
   if [ -e "$W/defer.flag" ]; then
-    keep_tracked_credit_intent
+    keep_tracked_review
     rm -f "$ROOT/done/$ID.$ATT"; git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null
     return 0
   fi
-  [ -e "$W/rerun.flag" ] && echo "$ID" >> "$ROOT/watch.txt"   # a fault re-runs the check: same run id, next attempt
+  # A pending close uses saved-row recovery. Watching the run as well could admit it twice.
+  [[ -e "$W/rerun.flag" && ! -s $close_retry ]] && echo "$ID" >> "$ROOT/watch.txt"
   if [ -e "$W/remerge.flag" ]; then                               # merge refused: try the same verdict again later
-    keep_tracked_credit_intent
+    keep_tracked_review
     echo $((RM + 1)) > "$ROOT/remerge/$PR"; rm -f "$ROOT/done/$ID.$ATT"
     [ "$MODE" = batch ] || echo "$ID" >> "$ROOT/watch.txt"        # a batch verdict comes back with the next pass
   fi

@@ -124,7 +124,12 @@ release_rejected_turn() {
   jq -se 'length == 1 and .[0].verdict == "rejected"' artifact/verdict.json >/dev/null 2>&1 || return 1
   printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"
 }
-if release_rejected_turn; then tick nonwriter; fi
+# A close retry never reaches the writer. Release the turn before the pre-path watchdog starts.
+CLOSE_ONLY=0
+[[ ! -s close-retry ]] || CLOSE_ONLY=1
+if [[ $CLOSE_ONLY == 1 && -n ${OMA_ORDER_TICKET:-} ]]; then
+  printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path" || exit 1
+elif release_rejected_turn; then tick nonwriter; fi
 # Pre-path deadline. Every later review waits for this one until it publishes its filing-order path
 # (tools/merger_turn.py). On 11 Dec (10:15-10:35Z) one review hung in its reads after prquery for the whole 1200 s worker
 # timeout while 78 later reviews gave up after 300 s each; merges stopped for 20 minutes. A watchdog now gives the turn
@@ -275,7 +280,7 @@ read_pr_rest() {
       (.head.sha | type == "string" and test("^[0-9a-f]{40}$"))))'
 }
 read_pr() {
-  if [[ ${OMA_LATE_CREDIT_ONLY:-0} == 1 ]]; then
+  if [[ ${OMA_LATE_CREDIT_ONLY:-0} == 1 || $CLOSE_ONLY == 1 ]]; then
     read_pr_rest
   elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-pr-reads" ]]; then
     source base/tools/merger_step_read.sh
@@ -322,7 +327,7 @@ REVIEW_TREE="" REVIEW_PENDING=""
 # checked file. Any doubt: today's reads.
 INTAKE=0 INTAKE_LIVE=0
 rm -f -- intake-head.flag intake-evidence 2>/dev/null || :
-if [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 && ! -s close-retry ]] &&
+if [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 && $CLOSE_ONLY == 0 ]] &&
     source "$(dirname "${BASH_SOURCE[0]}")/merger_intake.sh" 2>/dev/null && intake_take; then
   tick intake; : > pr.err
 elif ! read_pr 2> pr.err; then
@@ -425,6 +430,7 @@ intake_live() {
 # (the marker sitetitle.<pr>, as the waiting comment's), with what to do: rename it and push again; while the comment
 # gate is closed the pull request is held (not given a verdict), so the comment is tried again at a later pass.
 if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' pr.json >/dev/null; then
+  [[ $CLOSE_ONLY == 0 ]] || exit 0
   prepath_disarm
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
@@ -447,7 +453,7 @@ if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' 
   exit 0
 fi
 # Retry only the failed close after the live PR, title and head checks above.
-if [[ -s close-retry ]]; then
+if [[ $CLOSE_ONLY == 1 ]]; then
   cp close-retry reason.txt
   if close_if_rejected_wanted; then close_rejected_pr; fi
   exit 0
