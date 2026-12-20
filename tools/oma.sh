@@ -83,12 +83,15 @@ batch_table_rewrite() {
 }
 # Called only for a new math PR. stdout goes into the body, stderr to the contributor.
 close_if_rejected_body() {
+  local preference
   case "${OMA_CLOSE_IF_REJECTED:-}" in
     1|true|TRUE|yes|YES)
-      echo "oma: PR rejection preference: Auto-close after an eligible rejection (even a fixable one)." >&2 || :
+      preference="Auto-close after an eligible rejection (even a fixable one)."
       printf '\nclose_if_rejected=true' ;;
-    *) echo "oma: PR rejection preference: Keep open for fixes (other closure rules still apply)." >&2 || : ;;
+    *) preference="Keep open for fixes (other closure rules still apply)." ;;
   esac
+  # A log reader can exit early. Keep SIGPIPE from dropping the marker or aborting send.
+  (echo "oma: PR rejection preference: $preference") >&2 || :
 }
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
 INVOCATION_DIR="$PWD"

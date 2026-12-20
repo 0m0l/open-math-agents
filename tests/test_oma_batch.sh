@@ -364,7 +364,9 @@ check "send: says it went alone" '[[ "$OUT" == *"one file, so it went as an ordi
 # OMA_BATCH_ALONE=0: a one-file batch goes as "[batch] 1 files", as before.
 echo 'theorem h2 : True := trivial' > proofs/p-h2.lean; lease p-h2
 tools/oma.sh submit p-h2 > /dev/null 2>&1; : > "$GH_LOG"
-OUT="$(OMA_BATCH_ALONE=0 PR_NUMBER=181 tools/oma.sh send 2>&1)"; RC=$?
+# The reader of stderr exits before the preview. The PR must still carry the requested marker.
+OUT="$(OMA_CLOSE_IF_REJECTED=1 OMA_BATCH_ALONE=0 PR_NUMBER=181 tools/oma.sh send 2> >(true))"; RC=$?
+check "send: a broken stderr pipe preserves the opt-in" '[ $RC -eq 0 ] && [ "$(grep -cx close_if_rejected=true "$GH_LOG")" = 1 ]'
 check "send: OMA_BATCH_ALONE=0 keeps a one-file batch a [batch]" '[ $RC -eq 0 ] && grep -qx "\[batch\] 1 files: p-h2" "$GH_LOG" && [[ "$OUT" != *"went as an ordinary pull request"* ]]'
 # Two files stay one [batch] pull request (unchanged).
 echo 'theorem h3 : True := trivial' > proofs/p-h3.lean; lease p-h3
