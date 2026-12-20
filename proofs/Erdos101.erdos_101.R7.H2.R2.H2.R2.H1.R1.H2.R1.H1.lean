@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R2_H2_R2_H1_R1_H2_R1
-import Mathlib.Combinatorics.Triangle.Tripartite
-import Mathlib.Combinatorics.Triangle.Removal
+import Mathlib.Combinatorics.SimpleGraph.Triangle.Tripartite
+import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
 
 /-!
 A quantitative bridge-counting consequence of the triangle removal lemma.
