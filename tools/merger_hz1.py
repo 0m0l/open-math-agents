@@ -1,0 +1,704 @@
+#!/usr/bin/env python3
+"""The merger's own check on hz1 (the checking server), behind the repository variable MERGER_CHECK (backlog.yml):
+
+  off (unset, "off", anything else): nothing here runs (tools/merger_hz1.sh starts no poller): the merger as before.
+  shadow: the heads check-proof gave a verdict to in this merger (tools/merger_hz1.sh merger_hz1_note_checkproof:
+          hz1/checkproof.tsv) are checked on hz1 too, and the two verdicts compared (`report`): every head that hz1
+          accepts and check-proof rejected is listed (lines "MERGER_SHADOW ...", merger_hz1_parity.jsonl, the job's
+          summary). Decisions still come only from check-proof: no queue row is ever written in shadow.
+  hz1:    the open pull requests' heads (oldest pull request first) are checked on hz1 before check-proof answers; an
+          accept whose signed receipt verifies HERE becomes a batch row (the same files and row as tools/batch_verdicts.sh
+          writes for the batch checker's remote accept: "checker": "remote" and the receipt's env_commit, so the land
+          audit names it), which tools/verdict_one.sh then reviews exactly like any other verdict (the diff from Git,
+          the trusted re-lint from main, the shortest-proof rule, filing order, holds, merge, credit). Anything else
+          (a rejection, a fault, no answer, hz1 unreachable, a receipt that does not verify) writes no row: check-proof
+          decides that head as today. A fault never becomes an accept.
+
+Never runs pull request code: a head's file is only read as bytes from Git (no checkout) and sent to hz1, which checks
+it in its own sandbox. Only a pull request that adds exactly one file under proofs/, reductions/ or statements/ (as the
+head's tree differs from the main sent) is sent; a replacement of a file on main is left to check-proof.
+
+Julian's rules (hz1 operator):
+  - oma_commit is the main the merger lands on (base/'s HEAD); hz1 checks at its newest main at or after it, and the
+    receipt's env_commit says which: recorded, and named for the land audit.
+  - Only a file whose bytes are the head's counts: the receipt (Ed25519, pinned key, tools/accept_lane.py
+    verify_receipt: canonical record, key id, signature, version, expiry, verdict) must carry the path, the sha256 and
+    the git blob of the head's blob that would be merged; and parity "reviewed" with the compile step (proofs and
+    reductions: guard and axioms too) and no failed check.
+  - At most MERGER_HZ1_BATCH files in a batch (default 20, never more: the key lts-merger-1 holds 20 open jobs; the
+    site lanes' key, the fallback, is shared with them), one batch in flight at a time, only submitted and read; its events are read until the batch ends (the lease renewed meanwhile), however long
+    the waves; a batch not ended at the deadline is cancelled.
+
+Subcommands (ROOT: the merger's directory, with base/ = main):
+  pass     one cycle: candidates, Git reads, one POST /v1/batches, its events, the verdicts recorded; in hz1 mode the
+           rows printed on stdout (for the merger's spool). Exit 0: a batch was checked; 3: nothing to send; 4: no room on
+           hz1 (its capacity's room, or a 429: the shared queue cap or the key's): nothing sent, the caller asks again
+           in MERGER_HZ1_ROOM_SECONDS, like the lanes; 2: an error (Git, the server unreachable or refusing): the caller
+           waits longer.
+  report   the shadow parity: hz1's verdicts joined with check-proof's for the same pull request and head; each new
+           pair appended to $ROOT/merger_hz1_parity.jsonl; a line "MERGER_SHADOW <kind> pr=.. head=.. path=.." printed
+           for each new pair that differs (hz1 accepts / check-proof rejects first of all).
+  summary  the counts and the list of hz1-accepts that check-proof rejected, as Markdown (the job's summary).
+  cancel   cancel the batch recorded in flight (after a hard stop).
+
+Environment: MERGER_CHECK_MODE (shadow | hz1; else nothing is done), ROOT, REPO, GITHUB_RUN_ID (the row's URL),
+LEANFAST_URL, LEANFAST_KEY_ID (lts-merger-1, or the site lanes' key: tools/merger_hz1.sh), LEANFAST_SECRET_FILE (the key,
+never logged), MERGER_HZ1_GIT_URL (default
+https://github.com/$REPO), MERGER_HZ1_BATCH (20, 1..20), MERGER_HZ1_SCAN (heads read per pass, 60, 1..400),
+MERGER_HZ1_WAIT_MAX (3600, 60..14400), MERGER_HZ1_LEASE (900, 60..7200), MERGER_HZ1_TRY_TIMEOUT (1800, 60..3600),
+MERGER_HZ1_LOST_SECONDS (600, 30..3600), MERGER_HZ1_DEADLINE (unix time: no wait past it), MERGER_HZ1_MAX_BYTES (262144),
+MERGER_HZ1_TRIES (3: a head that got no answer that often is left to check-proof), MERGER_HZ1_REFS_MAX_AGE (900),
+MERGER_HZ1_RECEIPT_KEYS (JSON key_id -> base64 public key; default hz1's production key, tests/hz1_prod_receipt.json).
+Logs: ids, paths, hashes and counts only; never the key, a file's text or hz1's reasons (they can quote the file).
+"""
+import datetime, hashlib, importlib.util, json, os, re, secrets, signal, subprocess, sys, tempfile, threading, time, urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STOP = threading.Event()
+# hz1's production receipt key (public; live since 18 Dec 2026; also GET /v1/receipt-key on hz1)
+PROD_KEYS = '{"748a0fabf475b93f": "QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}'
+PATH_RE = re.compile(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]+)\.lean")
+HEX40 = re.compile(r"[0-9a-f]{40}")
+BATCH_CAP = 20   # (the key lts-merger-1: 20 open jobs, Julian 20 Dec)
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+AL = _load("accept_lane")   # verify_receipt, parse_receipt_keys, git_blob, sync_fault; AL.LF: tools/leanfast.py
+LF = AL.LF
+
+
+def log(msg):
+    print(time.strftime("%H:%M:%S", time.gmtime()) + " merger hz1: " + msg, file=sys.stderr, flush=True)
+
+
+def num(name, default, lo, hi):
+    v = os.environ.get(name, "").strip()
+    n = int(v) if re.fullmatch(r"[0-9]{1,7}", v) else default
+    return max(lo, min(hi, n))
+
+
+class Cfg:
+    def __init__(self):
+        self.root = os.environ.get("ROOT") or os.getcwd()
+        self.mode = os.environ.get("MERGER_CHECK_MODE", "off")
+        self.repo = os.environ.get("REPO", "")
+        self.run_id = os.environ.get("GITHUB_RUN_ID", "")
+        self.git_url = os.environ.get("MERGER_HZ1_GIT_URL") or (f"https://github.com/{self.repo}" if self.repo else "")
+        self.batch = num("MERGER_HZ1_BATCH", BATCH_CAP, 1, BATCH_CAP)
+        self.scan = num("MERGER_HZ1_SCAN", 60, 1, 400)
+        self.wait_max = num("MERGER_HZ1_WAIT_MAX", 3600, 60, 14400)
+        self.lease = num("MERGER_HZ1_LEASE", 900, 60, 7200)
+        self.try_timeout = num("MERGER_HZ1_TRY_TIMEOUT", 1800, 60, 3600)
+        self.lost = num("MERGER_HZ1_LOST_SECONDS", 600, 30, 3600)
+        self.max_bytes = num("MERGER_HZ1_MAX_BYTES", 262144, 1024, 4194304)
+        self.tries = num("MERGER_HZ1_TRIES", 3, 1, 20)
+        self.refs_age = num("MERGER_HZ1_REFS_MAX_AGE", 900, 10, 86400)
+        d = os.environ.get("MERGER_HZ1_DEADLINE", "")
+        self.deadline = int(d) if re.fullmatch(r"[1-9][0-9]{9}", d) else 0
+        self.keys = AL.parse_receipt_keys(os.environ.get("MERGER_HZ1_RECEIPT_KEYS") or PROD_KEYS)
+        self.dir = os.path.join(self.root, "hz1")
+        self.base = os.path.join(self.root, "base")
+
+    def p(self, *a):
+        return os.path.join(self.dir, *a)
+
+
+# --- state -------------------------------------------------------------------------------------------------------------
+def append(path, line):
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def jsonl(path):
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    v = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(v, dict):
+                    out.append(v)
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def tsv(path, n):
+    rows = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                r = line.rstrip("\n").split("\t")
+                if len(r) >= n:
+                    rows.append(r)
+    except FileNotFoundError:
+        pass
+    return rows
+
+
+def write_atomic(path, data: bytes):
+    d = os.path.dirname(path)
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".tmp.")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def answered(cfg):
+    """(pr, head) -> hz1's last recorded class (accepted, rejected, fault); a head without an answer is not here."""
+    return {(r.get("pr"), r.get("head")): r.get("hz1") for r in jsonl(cfg.p("results.jsonl"))}
+
+
+def tries(cfg):
+    t = {}
+    for r in tsv(cfg.p("tries.tsv"), 2):
+        if r[0].isdigit():
+            t[(int(r[0]), r[1])] = t.get((int(r[0]), r[1]), 0) + 1
+    return t
+
+
+def skipped(cfg):
+    return {(int(r[0]), r[1]) for r in tsv(cfg.p("skip.tsv"), 2) if r[0].isdigit()}
+
+
+# --- Git (no checkout: trees and blobs read as data) ------------------------------------------------------------------
+def git(cfg, *args, timeout=300, data=None):
+    # (GIT_NO_LAZY_FETCH: a missing object is never fetched behind our back, one at a time or with its history; only
+    # fetch() below asks the remote, for exactly what it names)
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
+    return subprocess.run(["git", "-C", cfg.p("store"), *args], capture_output=True, timeout=timeout, input=data, env=env)
+
+
+def store_ready(cfg) -> bool:
+    s = cfg.p("store")
+    if not os.path.isfile(os.path.join(s, "HEAD")):
+        r = subprocess.run(["git", "init", "-q", "--bare", s], capture_output=True)
+        if r.returncode != 0:
+            return False
+    for k, v in (("remote.origin.url", cfg.git_url), ("remote.origin.promisor", "true"),
+                 ("remote.origin.partialclonefilter", "blob:none"), ("core.hooksPath", "/dev/null"), ("gc.auto", "0")):
+        if git(cfg, "config", k, v, timeout=30).returncode != 0:
+            return False
+    return True
+
+
+def fetch(cfg, wants, filt=True, depth=True) -> bool:
+    """Commits (depth 1, trees only): negotiated from refs/hz1/main, the last main fetched, so GitHub sends the heads'
+    trees as deltas against it (each proofs/ tree is megabytes). Blobs by id: no negotiation (nothing to share)."""
+    if not wants:
+        return True
+    args = ["fetch", "-q", "--no-tags", "--no-write-fetch-head"]
+    if not depth:
+        args = ["-c", "fetch.negotiationAlgorithm=noop"] + args
+    if depth:
+        args.append("--depth=1")
+    if filt:
+        args.append("--filter=blob:none")
+    try:
+        r = git(cfg, *args, "origin", *wants, timeout=600)
+    except subprocess.TimeoutExpired:
+        log(f"git fetch of {len(wants)} objects timed out")
+        return False
+    if r.returncode != 0:
+        log(f"git fetch of {len(wants)} objects failed (exit {r.returncode})")
+        return False
+    return True
+
+
+def has(cfg, oid) -> bool:
+    return git(cfg, "cat-file", "-e", oid, timeout=30).returncode == 0
+
+
+def added_files(cfg, oma, head):
+    """The files under proofs/, reductions/, statements/ that head has and main (oma) has not: names only."""
+    r = git(cfg, "diff-tree", "-r", "--no-renames", "--diff-filter=A", "--name-only", "-z", oma, head, "--",
+            "proofs", "reductions", "statements", timeout=120)
+    if r.returncode != 0:
+        return None
+    return [n for n in r.stdout.decode("utf-8", "replace").split("\0") if n]
+
+
+def tree_blob(cfg, head, path):
+    r = git(cfg, "ls-tree", "-z", head, "--", path, timeout=60)
+    if r.returncode != 0:
+        return None
+    for ent in r.stdout.decode("utf-8", "replace").split("\0"):
+        m = re.fullmatch(r"(100644|100755) blob ([0-9a-f]{40})\t(.+)", ent)
+        if m and m.group(3) == path:
+            return m.group(2)
+    return None
+
+
+def blob_bytes(cfg, oid):
+    r = git(cfg, "cat-file", "blob", oid, timeout=60)
+    return r.stdout if r.returncode == 0 else None
+
+
+# --- candidates -------------------------------------------------------------------------------------------------------
+def read_refs(cfg):
+    """{pr: head} of the open pull requests GitHub has a merge ref for (git ls-remote: no API call). The merger's
+    batch pass writes the listing every 5 minutes (batchv/refs.txt); a fresh one is reused, else listed here."""
+    now = time.time()
+    path = None
+    for p in (os.path.join(cfg.root, "batchv", "refs.txt"), cfg.p("refs.txt")):
+        try:
+            if now - os.path.getmtime(p) <= cfg.refs_age and os.path.getsize(p) > 0:
+                path = p
+                break
+        except OSError:
+            continue
+    if path is None:
+        tmp = cfg.p("refs.tmp")
+        try:
+            with open(tmp, "wb") as out:
+                r = subprocess.run(["git", "ls-remote", cfg.git_url, "refs/pull/*/head", "refs/pull/*/merge"],
+                                   stdout=out, stderr=subprocess.DEVNULL, timeout=240, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        except subprocess.TimeoutExpired:
+            log("git ls-remote timed out")
+            return None
+        if r.returncode != 0:
+            log(f"git ls-remote failed (exit {r.returncode})")
+            return None
+        os.replace(tmp, cfg.p("refs.txt"))
+        path = cfg.p("refs.txt")
+    head, merge = {}, set()
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = re.fullmatch(r"([0-9a-f]{40})\trefs/pull/([1-9][0-9]{0,8})/(head|merge)", line.strip())
+            if m:
+                if m.group(3) == "head":
+                    head[int(m.group(2))] = m.group(1)
+                else:
+                    merge.add(int(m.group(2)))
+    return {pr: h for pr, h in head.items() if pr in merge}
+
+
+def hz1_candidates(cfg, ans, tr, sk):
+    refs = read_refs(cfg)
+    if refs is None:
+        return None
+    out = []
+    for pr in sorted(refs):   # oldest pull request first
+        h = refs[pr]
+        if (pr, h) in ans or (pr, h) in sk or tr.get((pr, h), 0) >= cfg.tries:
+            continue
+        if os.path.exists(os.path.join(cfg.root, "done", f"pr.{pr}.{h}")):
+            continue   # (this head has its verdict already)
+        out.append((pr, h, None))
+        if len(out) >= cfg.scan:
+            break
+    return out
+
+
+def shadow_candidates(cfg, ans, tr, sk):
+    """The heads check-proof gave a verdict to (accepted or rejected; a new file), not yet asked of hz1: its
+    rejections first (an hz1 accept there is what the shadow is for), then in the order they were decided."""
+    last = {}
+    for r in tsv(cfg.p("checkproof.tsv"), 6):
+        t, pr, h, v, path, fmode = r[:6]
+        if not (t.isdigit() and pr.isdigit() and HEX40.fullmatch(h) and v in ("accepted", "rejected") and fmode == "new"
+                and PATH_RE.fullmatch(path)):
+            continue
+        last[(int(pr), h)] = (int(t), v, path)
+    out = []
+    for (pr, h), (t, v, path) in sorted(last.items(), key=lambda kv: (kv[1][1] != "rejected", kv[1][0], kv[0][0])):
+        if (pr, h) in ans or (pr, h) in sk or tr.get((pr, h), 0) >= cfg.tries:
+            continue
+        out.append((pr, h, path))
+        if len(out) >= cfg.scan:
+            break
+    return out
+
+
+# --- hz1 ---------------------------------------------------------------------------------------------------------------
+def time_left(cfg):
+    return float("inf") if not cfg.deadline else cfg.deadline - time.time()
+
+
+def cancel(bid):
+    for _ in range(3):
+        c = LF.call("DELETE", f"/v1/batches/{urllib.parse.quote(bid, safe='')}", timeout=10)
+        if c.get("status") in (200, 202, 204, 404):
+            return True
+    return False
+
+
+def cancel_inflight(cfg):
+    try:
+        bid = open(cfg.p("inflight")).read().strip()
+    except FileNotFoundError:
+        return
+    if re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", bid):
+        ok = cancel(bid)
+        log(f"batch {bid} left in flight by an earlier pass: cancel {'done' if ok else 'failed'}")
+    os.unlink(cfg.p("inflight"))
+
+
+def next_claim(cfg):
+    n = 0
+    try:
+        n = int(open(cfg.p("claim.n")).read().strip() or 0)
+    except (FileNotFoundError, ValueError):
+        pass
+    n += 1
+    write_atomic(cfg.p("claim.n"), str(n).encode())
+    run = cfg.run_id if re.fullmatch(r"[0-9]{1,20}", cfg.run_id) else "0"
+    # (random too: a re-run attempt of the same job starts its count again, and hz1 answers a client_batch_id it knows
+    # with the batch it made for it then)
+    return f"mhz{run}x{n:04d}{secrets.token_hex(3)}"
+
+
+def capacity_room(cfg):
+    """The room hz1 leaves this key now: GET /v1/capacity's room, bounded by the key's own room when the answer names it
+    (lts-api: "key": {max_open, room}); None when it did not answer (or answered nothing usable)."""
+    ans = LF.call("GET", "/v1/capacity", timeout=30)
+    body = ans.get("body") if ans.get("status") == 200 else None
+    if not isinstance(body, dict) or not isinstance(body.get("room"), (int, float)) or isinstance(body.get("room"), bool):
+        return None
+    room = max(int(body["room"]), 0)
+    k = body.get("key")
+    if isinstance(k, dict) and isinstance(k.get("room"), (int, float)) and not isinstance(k.get("room"), bool):
+        room = min(room, max(int(k["room"]), 0))
+    return room
+
+
+def receipt_ok(cfg, res, pr, path, sha, blob, now, claim):
+    """(ok, why, record): the accept's signed receipt, verified here against the pinned key and THIS head's bytes."""
+    ok, why, rec = AL.verify_receipt(res.get("receipt"), cfg.keys, pr, path, sha, blob, now, "accepted", claim=claim)
+    if not ok:
+        return False, why, rec
+    if not (isinstance(rec.get("env_commit"), str) and HEX40.fullmatch(rec["env_commit"])):
+        return False, "no_env_commit", rec
+    if rec.get("git_blob") != blob or rec.get("sha256") != sha:   # (verify_receipt checks both; said again: the rule)
+        return False, "blob_mismatch", rec
+    checks = rec.get("checks") if isinstance(rec.get("checks"), list) else []
+    need = ["compile"] if path.startswith("statements/") else ["compile", "guard", "axioms"]
+    if rec.get("parity") != "reviewed" or any(c not in checks for c in need) or rec.get("failed_check") is not None:
+        return False, "checks_incomplete", rec
+    return True, "", rec
+
+
+def follow(cfg, bid, n_ids, by_id, on_result):
+    """Events until every file has a result, the batch ends, the wait or the deadline runs out, or hz1 stays silent for
+    MERGER_HZ1_LOST_SECONDS; on_result(id, result) for each file's first result, as it comes. Returns {id: result}."""
+    results, after = {}, 0
+    start = last_lease = last_ok = time.time()
+    while len(results) < n_ids and not STOP.is_set():
+        now = time.time()
+        if now - start > cfg.wait_max or time_left(cfg) <= 0:
+            log(f"batch {bid}: {n_ids - len(results)} files without a result in time")
+            break
+        if now - last_ok > cfg.lost:
+            log(f"batch {bid}: the checking server unanswered for {int(now - last_ok)} s")
+            break
+        if now - last_lease >= cfg.lease / 3:
+            LF.call("POST", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/renew", {}, timeout=10)
+            last_lease = now
+        ev = LF.call("GET", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/events?after={after}&wait=20", timeout=35)
+        body = ev.get("body") if isinstance(ev.get("body"), dict) else {}
+        if ev.get("status") != 200:
+            if ev.get("status") == 404:
+                log(f"batch {bid}: gone (HTTP 404)")
+                break
+            STOP.wait(5)
+            continue
+        last_ok = time.time()
+        for e in body.get("events") or []:
+            r = LF._result(e) if isinstance(e, dict) else None
+            sid = r.get("id") if r else None
+            if isinstance(sid, str) and sid in by_id and sid not in results:
+                results[sid] = r
+                on_result(sid, r)
+        na = body.get("next_after")
+        if isinstance(na, int) and not isinstance(na, bool):
+            after = max(after, na)
+        if body.get("batch_done") and len(results) < n_ids:
+            break
+    return results
+
+
+def batch_row(cfg, pr, head, path, rec, t):
+    """tools/batch_verdicts.sh's files and row for a remote accept: batch/<id>/pr.txt, verdict.json, order.json."""
+    vid = "b%d-%s-r%d" % (pr, head[:12], t)
+    when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pid = PATH_RE.fullmatch(path).group(2)
+    verdict_data = {"verdict": "accepted", "reason": "", "problem": pid, "kind": None, "polarity": None}
+    audit = {"checker": "remote", "env_commit": rec["env_commit"]}
+    w = os.path.join(cfg.root, "batch", vid)
+    write_atomic(os.path.join(w, "pr.txt"), f"{pr}\n".encode())
+    write_atomic(os.path.join(w, "verdict.json"), json.dumps(dict(verdict_data, **audit)).encode())
+    write_atomic(os.path.join(w, "order.json"),
+                 json.dumps(dict(verdict_data, **audit, batch=dict(id=vid, pr=pr, head=head, checked_at=when))).encode())
+    url = f"https://github.com/{cfg.repo}/actions/runs/{cfg.run_id}#pr-{pr}-{head[:12]}"
+    return "\t".join([vid, head, "3", url, when, "success", f"batch #{pr}", "batch"])
+
+
+def do_pass(cfg) -> int:
+    if cfg.mode not in ("shadow", "hz1"):
+        return 0
+    os.makedirs(cfg.dir, exist_ok=True)
+    if not (os.environ.get("LEANFAST_SECRET") or "").strip():
+        try:
+            if not open(os.environ.get("LEANFAST_SECRET_FILE", "")).read().strip():
+                raise OSError
+        except OSError:
+            log("no key: nothing sent")
+            return 0
+    if not cfg.keys:
+        log("no pinned receipt key: nothing sent")
+        return 2
+    cancel_inflight(cfg)
+    r = subprocess.run(["git", "-C", cfg.base, "rev-parse", "HEAD"], capture_output=True, text=True)
+    oma = r.stdout.strip()
+    if r.returncode != 0 or not HEX40.fullmatch(oma):
+        log("base/ has no main commit")
+        return 2
+    emit = cfg.mode == "hz1"
+    if emit and os.path.exists(os.path.join(cfg.base, ".github", "land-audit-stop")):
+        log("the land audit stop is on main: hz1's accepts are recorded only, check-proof decides")
+        emit = False
+    if emit and not (re.fullmatch(r"[1-9][0-9]{0,19}", cfg.run_id) and cfg.repo):
+        log("no GITHUB_RUN_ID or REPO for the row: hz1's accepts are recorded only")
+        emit = False
+    ans, tr, sk = answered(cfg), tries(cfg), skipped(cfg)
+    cands = shadow_candidates(cfg, ans, tr, sk) if cfg.mode == "shadow" else hz1_candidates(cfg, ans, tr, sk)
+    if cands is None:
+        return 2
+    if not cands:
+        return 3
+    if not store_ready(cfg):
+        log("the object store could not be set up")
+        return 2
+    heads = sorted({h for _, h, _ in cands} | {oma})
+    if not fetch(cfg, [h for h in heads if not has(cfg, h)]):
+        return 2
+    git(cfg, "update-ref", "refs/hz1/main", oma, timeout=30)
+    picked, seen_pr = [], set()
+    for pr, h, path in cands:
+        if pr in seen_pr or not has(cfg, h):
+            continue
+        if path is None:
+            added = added_files(cfg, oma, h)
+            if added is None:
+                continue
+            if len(added) != 1 or not PATH_RE.fullmatch(added[0]):
+                append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot one new file")
+                continue
+            path = added[0]
+        oid = tree_blob(cfg, h, path)
+        if oid is None:
+            append(cfg.p("skip.tsv"), f"{pr}\t{h}\tno such file at the head")
+            continue
+        picked.append([pr, h, path, oid])
+        seen_pr.add(pr)
+        if len(picked) >= cfg.batch:
+            break
+    if not picked:
+        return 3
+    # Room first, as the site lanes (tools/site_batch_remote.sh r_cap): GET /v1/capacity's room (the shared queue cap,
+    # LTS_MAX_QUEUED_ALL) and the key's own room bound the batch; no room: nothing sent, the caller asks again later
+    # (exit 4). No answer: the POST's own 429 bounds it.
+    room = capacity_room(cfg)
+    if room is not None:
+        if room < 1:
+            log("no room on hz1 now: nothing sent, asked again later")
+            return 4
+        picked = picked[:room]
+    if not fetch(cfg, sorted({p[3] for p in picked if not has(cfg, p[3])}), filt=False, depth=False):
+        return 2
+    files, rows = [], {}
+    base_ms = int(time.time() * 1000)
+    for pr, h, path, oid in picked:
+        data = blob_bytes(cfg, oid)
+        if data is None:
+            continue
+        if AL.git_blob(data) != oid or len(data) > cfg.max_bytes:
+            append(cfg.p("skip.tsv"), f"{pr}\t{h}\tbytes not sendable")
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot UTF-8")
+            continue
+        sid = f"s{pr}"
+        # (order: as if received now, like the site's files: the merger's batch never jumps the shared queue)
+        files.append({"id": sid, "path": path, "order": base_ms * 1000 + len(files), "content": text})
+        rows[sid] = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest()}
+    if not files:
+        return 3
+    claim = next_claim(cfg)
+    payload = {"files": files, "oma_commit": oma, "client_batch_id": f"{claim}-p1",
+               "try_timeout_s": cfg.try_timeout, "lease_s": cfg.lease}
+    ans_post = {"status": 0}
+    for t in range(3):   # (the same client_batch_id: a POST retried never queues twice)
+        ans_post = LF.call("POST", "/v1/batches", payload, timeout=120)
+        if ans_post.get("status") in (200, 202) and isinstance((ans_post.get("body") or {}).get("batch_id"), str):
+            break
+        st = ans_post.get("status", 0)
+        if (st != 0 and st < 500) or STOP.is_set() or t == 2:   # (429: the queue or the key full: no wait here)
+            break
+        STOP.wait(min(60, ans_post.get("retry_after") or 5 * (t + 1)))
+    payload = files = None
+    bid = (ans_post.get("body") or {}).get("batch_id") if ans_post.get("status") in (200, 202) else None
+    if not isinstance(bid, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", bid):
+        if ans_post.get("status") == 429:
+            log(f"hz1's queue or the key is full (HTTP 429): {len(rows)} files sent later, check-proof meanwhile")
+            return 4
+        log(f"the checking server took no batch (HTTP {ans_post.get('status')}): {len(rows)} files left to check-proof for now")
+        return 2
+    write_atomic(cfg.p("inflight"), bid.encode())
+    log(f"batch {bid} ({claim}): {len(rows)} files on main {oma[:12]}")
+    done_batch = False
+    counts, handled, n_rows = {}, set(), [0]
+
+    def on_result(sid, res):
+        """Each verdict as it arrives (a batch can take a long wave): an accept's row goes out at once."""
+        r = rows[sid]
+        if AL.sync_fault(res):
+            return   # (hz1 could not sync main: no check ran; counted below as no answer)
+        handled.add(sid)
+        now = time.time()
+        v = res.get("verdict")
+        rec, why = None, "none"
+        if v == "accepted":
+            ok, why, rec = receipt_ok(cfg, res, r["pr"], r["path"], r["sha"], r["blob"], now, claim)
+            klass = "accepted" if ok else "unverified"
+            why = "ok" if ok else why
+        elif v == "rejected":
+            klass = "rejected"
+        else:
+            klass = "fault"
+        counts[klass] = counts.get(klass, 0) + 1
+        if klass == "unverified":
+            # (never an accept: check-proof decides; asked again later, MERGER_HZ1_TRIES at most)
+            append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
+            log(f"#{r['pr']} {r['path']}: accept with a receipt refused here ({why}): no row, check-proof decides")
+            return
+        env = rec.get("env_commit") if klass == "accepted" else None
+        t = int(now)
+        append(cfg.p("results.jsonl"), json.dumps({
+            "t": t, "pr": r["pr"], "head": r["head"], "path": r["path"], "hz1": klass, "receipt": why, "sha256": r["sha"],
+            "oma_commit": oma, "env_commit": env, "batch_id": bid, "mode": cfg.mode}, sort_keys=True))
+        if klass == "accepted":
+            write_atomic(cfg.p("receipts", f"{r['pr']}.{r['head']}.json"), json.dumps(res.get("receipt")).encode())
+            if emit and not os.path.exists(os.path.join(cfg.root, "done", f"pr.{r['pr']}.{r['head']}")):
+                print(batch_row(cfg, r["pr"], r["head"], r["path"], rec, t), flush=True)
+                n_rows[0] += 1
+
+    try:
+        results = follow(cfg, bid, len(rows), rows, on_result)
+        done_batch = len(results) == len(rows)
+        for sid, r in rows.items():
+            if sid not in handled:   # (no answer: asked again later, MERGER_HZ1_TRIES at most)
+                append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
+                counts["noanswer"] = counts.get("noanswer", 0) + 1
+        log(f"batch {bid}: " + ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) +
+            (f"; {n_rows[0]} rows" if cfg.mode == "hz1" else " (shadow: no rows)"))
+    finally:
+        if not done_batch:
+            ok = cancel(bid)
+            log(f"batch {bid}: cancelled ({'done' if ok else 'failed'})")
+        try:
+            os.unlink(cfg.p("inflight"))
+        except FileNotFoundError:
+            pass
+    return 0
+
+
+# --- the shadow parity --------------------------------------------------------------------------------------------------
+def pairs(cfg):
+    hz = {}
+    for r in jsonl(cfg.p("results.jsonl")):
+        if isinstance(r.get("pr"), int) and isinstance(r.get("head"), str):
+            hz[(r["pr"], r["head"])] = r
+    cp = {}
+    for r in tsv(cfg.p("checkproof.tsv"), 6):
+        if r[1].isdigit() and HEX40.fullmatch(r[2]) and r[3] in ("accepted", "rejected", "fault"):
+            cp[(int(r[1]), r[2])] = {"verdict": r[3], "path": r[4]}
+    out = []
+    for k in sorted(set(hz) & set(cp)):
+        h, c = hz[k], cp[k]
+        if h["hz1"] == "accepted" and c["verdict"] == "rejected":
+            kind = "hz1_accept_checkproof_reject"
+        elif h["hz1"] == "rejected" and c["verdict"] == "accepted":
+            kind = "hz1_reject_checkproof_accept"
+        elif h["hz1"] == c["verdict"]:
+            kind = "agree_" + c["verdict"]
+        else:
+            kind = f"hz1_{h['hz1']}_checkproof_{c['verdict']}"
+        out.append({"pr": k[0], "head": k[1], "path": h.get("path"), "hz1": h["hz1"], "checkproof": c["verdict"],
+                    "kind": kind, "env_commit": h.get("env_commit"), "t": h.get("t")})
+    return out
+
+
+def do_report(cfg) -> int:
+    os.makedirs(cfg.dir, exist_ok=True)
+    seen = {tuple(r[:2]) for r in tsv(cfg.p("reported.tsv"), 2)}
+    for p in pairs(cfg):
+        key = (str(p["pr"]), p["head"])
+        if key in seen:
+            continue
+        append(os.path.join(cfg.root, "merger_hz1_parity.jsonl"), json.dumps(p, sort_keys=True))
+        append(cfg.p("reported.tsv"), f"{p['pr']}\t{p['head']}")
+        if p["kind"] in ("hz1_accept_checkproof_reject", "hz1_reject_checkproof_accept"):
+            print(f"MERGER_SHADOW {p['kind']} pr={p['pr']} head={p['head']} path={p['path']} env={p['env_commit'] or '-'}", flush=True)
+    return 0
+
+
+def do_summary(cfg) -> int:
+    ps = pairs(cfg)
+    n = {}
+    for p in ps:
+        n[p["kind"]] = n.get(p["kind"], 0) + 1
+    hz = jsonl(cfg.p("results.jsonl"))
+    by = {}
+    for r in hz:
+        by[r.get("hz1")] = by.get(r.get("hz1"), 0) + 1
+    bad = [p for p in ps if p["kind"] == "hz1_accept_checkproof_reject"]
+    print(f"### Merger hz1 check ({cfg.mode})\n")
+    print(f"hz1 answers: {sum(by.values())} (" + ", ".join(f"{k} {v}" for k, v in sorted(by.items(), key=lambda kv: str(kv[0]))) + ")\n")
+    print(f"Compared with check-proof: {len(ps)} heads\n")
+    print("| kind | heads |\n|---|---|")
+    for k, v in sorted(n.items()):
+        print(f"| {k} | {v} |")
+    print(f"\n**hz1 accepts that check-proof rejected: {len(bad)}**\n")
+    for p in bad:
+        print(f"- #{p['pr']} `{p['path']}` head {p['head'][:12]} (hz1 env {(p['env_commit'] or '-')[:12]})")
+    print(f"\nMERGER_SHADOW summary heads={len(ps)} hz1_accept_checkproof_reject={len(bad)} "
+          f"hz1_reject_checkproof_accept={n.get('hz1_reject_checkproof_accept', 0)}")
+    return 0
+
+
+def main(argv):
+    cfg = Cfg()
+    signal.signal(signal.SIGTERM, lambda *_: STOP.set())
+    signal.signal(signal.SIGINT, lambda *_: STOP.set())
+    cmd = argv[0] if argv else ""
+    if cmd == "pass":
+        return do_pass(cfg)
+    if cmd == "report":
+        return do_report(cfg)
+    if cmd == "summary":
+        return do_summary(cfg)
+    if cmd == "cancel":
+        cancel_inflight(cfg)
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
