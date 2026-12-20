@@ -94,7 +94,7 @@ theorem ruzsa_succ (q : ℕ) (hp : (q + 1).Prime) : ∃ A : Finset ℕ,
     have hprod : u a * u c = u b * u d := by
       rw [hu, hu, hu, hu, ← Units.val_mul, ← Units.val_mul, ← pow_add, ← pow_add, hgpow]
     have hadd : u a + u c = u b + u d := by
-      have e := congrArg (cast : ℕ → ZMod (q + 1)) hsum
+      have e := congrArg (Nat.cast : ℕ → ZMod (q + 1)) hsum
       rw [cast_add, cast_add, hfcast, hfcast, hfcast, hfcast] at e
       linear_combination e
     have hzero : (u a - u b) * (u a - u d) = 0 := by
@@ -113,7 +113,7 @@ theorem ruzsa_succ (q : ℕ) (hp : (q + 1).Prime) : ∃ A : Finset ℕ,
         have : u d + u c = u d + u b := by rw [hadd]; ring
         exact add_left_cancel this
       exact Or.inr ⟨by rw [had], by rw [hcb]⟩
-  · rw [card_image_of_injOn, card_range]
+  · rw [Finset.card_image_of_injOn, Finset.card_range]
     intro i hi j hj hij
     have hi' : i < q := mem_range.1 (mem_coe.1 hi)
     have hj' : j < q := mem_range.1 (mem_coe.1 hj)
