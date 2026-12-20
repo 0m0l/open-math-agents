@@ -78,7 +78,9 @@ CHUNK = 200                # candidates read (metadata, files) at a time
 SITE_PAGES = 400           # pages of 100 rejections read per author at most
 MARKER = "<!-- oma:close-rejected -->"
 SHA_RE = re.compile(r"[0-9a-f]{40}")
-META_FIELDS = sd.META_FIELDS + " comments(last: 30) { nodes { body } pageInfo { hasPreviousPage } }"
+# Git counts files and close() rechecks via REST. Asking GraphQL for changedFiles can time out the whole batch.
+META_FIELDS = (sd.META_FIELDS.replace(" changedFiles ", " ")
+               + " comments(last: 30) { nodes { body } pageInfo { hasPreviousPage } }")
 KEPT_TTL = 12 * 3600       # a kept pull request is not read again for this long while its head is unchanged
 ORIG_PROTECTED = sd.protected_pr
 RUN_SECONDS = 2400         # default --run-seconds: no new pull request is picked after this long (RUN_SECONDS env)

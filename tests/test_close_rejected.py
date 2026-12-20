@@ -352,11 +352,13 @@ class RunTest(unittest.TestCase):
                 return 1, "", e
         if path == "graphql":
             query = json.loads(inp)["query"]
+            self.assertNotIn("changedFiles", query)
             numbers = re.findall(r"p(\d+): pullRequest", query)
             if self.gql and self.gql[-1] is None:
                 self.gql.pop()
             self.gql.append(len(numbers))
-            nodes = {f"p{n}": self.meta.get(int(n)) for n in numbers}
+            nodes = {f"p{n}": {k: v for k, v in self.meta[int(n)].items() if k != "changedFiles"}
+                     for n in numbers if int(n) in self.meta}
             return 0, json.dumps({"data": {"repository": nodes}}), ""
         q = path.split("/")
         if q[3] == "pulls" and len(q) == 5:
