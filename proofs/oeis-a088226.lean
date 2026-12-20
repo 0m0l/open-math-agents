@@ -66,7 +66,7 @@ lemma m_kd (k d : ℕ) (hd : d ≤ 2 * k) : m (k * k + d) = 2 * f k d := by
     · have h3 := mul_le_mul (le_sub_one_of_lt h) (le_sub_one_of_lt h)
       have e2 : (k - 1) * (k - 1) + 2 * k = k * k + 1 := by
         obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-        simp only [add_sub_cancel]; ring
+        simp only [Nat.add_sub_cancel]; ring
       split_ifs <;> omega
     · rcases lt_or_ge s (k + 2) with h' | h'
       · obtain rfl | rfl : s = k ∨ s = k + 1 := by omega
@@ -87,7 +87,7 @@ lemma m_eq (x : ℕ) : m x = 2 * B x := by
 theorem a088226 : type_of% @OMA.S_oeis_a088226.main := by
   intro n hn
   obtain ⟨x, rfl⟩ : ∃ x, n = x + 1 := ⟨n - 1, by omega⟩
-  rw [add_sub_cancel, m_eq, mul_div_cancel_left _ (by norm_num)]
+  rw [Nat.add_sub_cancel, m_eq, Nat.mul_div_cancel_left _ (by norm_num)]
   exact (a_eq x).1
 
 end OMA.A088226proof
