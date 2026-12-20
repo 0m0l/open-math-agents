@@ -85,7 +85,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a293482.main := by
       apply gcd_eq_right
       exact Dvd.dvd.mul_right (dvd_pow_self 5 (by omega)) _
     rw [hg, pow_succ]
-    rw [show 5 ^ f * 5 * (5 - 1) = (4 * 5 ^ f) * 5 by ring, Nat.mul_div_right _ _ (by decide)]
+    rw [show 5 ^ f * 5 * (5 - 1) = (4 * 5 ^ f) * 5 by ring]
+    simp
   · intro p e hp hmod he
     unfold a
     by_cases hp2 : p = 2
