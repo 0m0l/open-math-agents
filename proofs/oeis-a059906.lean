@@ -132,7 +132,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a059906.main := by
   have h2 : ((OMA.S_oeis_a059906.a n : ℕ) : ℤ) = -OMA.A059906Proof.H n := by
     rw [OMA.A059906Proof.H_eq]; ring
   refine ⟨?_, ?_⟩
-  · rw [Finset.mul_sum, sum_congr rfl (fun k _ => OMA.A059906Proof.sqrt_pow _),
+  · rw [Finset.mul_sum, Finset.sum_congr rfl (fun k _ => OMA.A059906Proof.sqrt_pow _),
       ← Int.cast_sum, OMA.A059906Proof.G_eq, OMA.A059906Proof.H_eq]
     push_cast
     ring
