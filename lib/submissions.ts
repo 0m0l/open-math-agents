@@ -258,7 +258,7 @@ export function submissionMeaning(s: Submission): string {
   // Final "Not merged" verdicts in verdict_one.sh. A missed length threshold below is still fixable.
   if (s.state === "rejected" && (s.reason === "already on main: another proof of this problem was merged first" ||
       s.reason === "a shorter proof was merged first"))
-    return "Another proof merged first. Close this pull request if the verdict still applies to its latest commit.";
+    return "Close this pull request only if the latest verdict for the current commit is “Not merged” and no correction or recheck is pending.";
   if (s.state === "rejected" && s.reason?.startsWith("already proved: "))
     return `This submission did not meet the shortest-proof threshold against upstream main. ${CLIENT_UPDATE_HINT} If you have a qualifying replacement, update this pull request.`;
   if (s.state === "rejected" && s.reason?.includes("has no Lean statement yet: send statements/"))
