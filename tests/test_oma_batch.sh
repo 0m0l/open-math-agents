@@ -271,7 +271,8 @@ rm -f proofs/p-z.lean proofs/p-r.lean .oma/leases/p-z .oma/leases/p-r
 
 # 5. status shows the batch; next tells the desk this client batches, and does not send a batch that is not due.
 OUT="$(tools/oma.sh status 2>&1)"
-check "status: lists the waiting files" '[[ "$OUT" == *"batch: 3 files waiting"* ]]'
+check "status: a queued batch still offers to send now" \
+  '[[ "$OUT" == *"batch: 3 files waiting"*"tools/oma.sh send sends them now"* && "$OUT" != *"unconfirmed"* ]]'
 : > "$MOCK_LOG"; : > "$GH_LOG"
 OUT="$(tools/oma.sh next --problem q1 2>&1)"; RC=$?
 check "next: tells the desk it batches" 'grep -q "\"batch\": \"1\"" "$MOCK_LOG"'
@@ -313,7 +314,9 @@ BR2=$(cat .oma/batch/branch 2>/dev/null)
 check "send: a failed creation keeps the batch and its branch" '[ $RC -ne 0 ] && [[ "$OUT" == *"your batch is kept"* ]] && grep -q p-b .oma/batch/sending.tsv && git --git-dir="$T/origin.git" rev-parse -q --verify "refs/heads/$BR2" >/dev/null'
 echo 'theorem c : True := trivial' > proofs/p-c.lean; lease p-c
 tools/oma.sh submit p-c > /dev/null 2>&1
-check "submit: counts the unconfirmed batch too" '[ "$(tools/oma.sh status | grep -o "batch: [0-9]* files")" = "batch: 2 files" ]'
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a mixed batch lists both files and advises checking before retrying" \
+  '[[ "$OUT" == *"batch: 2 files waiting (proofs/p-b.lean proofs/p-c.lean)"*"unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send"* && "$OUT" != *"send sends them now"* ]]'
 # A stale cleanup must preserve a replacement. A broken lock for the other
 # problem must not turn a confirmed pull request into a retry.
 lease p-c replacement
@@ -887,6 +890,9 @@ OUT="$(CREATE_LOST=1 PR_NUMBER=140 tools/oma.sh send 2>&1)"; RC=$?
 BRL=$(cat .oma/batch/branch); TIPL=$(tip_of "$BRL")
 check "lost answer: the send fails and keeps the batch; GitHub has #140 titled p-la" \
   '[ $RC -ne 0 ] && grep -q p-la .oma/batch/sending.tsv && [ "$(cat "$T/open-pr")" = "$(printf "140\tp-la\ttester:%s" "$BRL")" ]'
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a lost response alone does not prompt an immediate resend" \
+  '[[ "$OUT" == *"proofs/p-la.lean"*"unconfirmed"*"existing PR or live site receipt"* && "$OUT" != *"send sends them now"* ]]'
 check "recover: recognizes the prepared branch and commit from a real lost response" \
   '[[ "$(tools/oma.sh recover)" == *"sending record $BRL $TIPL"* ]]'
 echo 'theorem lb : True := trivial' > proofs/p-lb.lean; lease p-lb; tools/oma.sh submit p-lb > /dev/null 2>&1

@@ -2845,7 +2845,11 @@ status)
   ls "$STATE/leases" 2>/dev/null | sed 's/^/holding: /' || true
   N="$(batch_count)"
   if (( N > 0 )); then
-    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
+    BATCH_HINT="tools/oma.sh send sends them now"
+    if [[ ! -L "$BATCH_DIR/sending.tsv" && -f "$BATCH_DIR/sending.tsv" && -s "$BATCH_DIR/sending.tsv" ]]; then
+      BATCH_HINT="a batch send is unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
+    fi
+    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); $BATCH_HINT"
   fi
   STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
   python3 -I -c 'import json, sys
