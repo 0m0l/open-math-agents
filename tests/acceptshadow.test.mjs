@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE, ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX } from "../lib/acceptshadow.ts";
+import { ACCEPT_SCHEMA, ACCEPT_RED_ALERT_PREFIX, acceptRedAlertDrill, prLedgerRead, acceptUnmirroredExist, resetAcceptUnmirrored, ACCEPT_MAX_PREREQS, acceptKillRecord, acceptRecheck, acceptShadow, acceptShadowOn, acceptSummary, acceptedCreditGate, parseAcceptFiles, parsePrLedgerPut, PR_LEDGER_SCHEMA, PR_LEDGER_CONTRACT, PR_LEDGER_FROM_ALTER, prLedgerPut, resetAcceptSchema, resetPrLedgerSchema, acceptCreditArmed, ACCEPT_CREDIT_ARM_MS, ACCEPT_UNMIRRORED_TTL_MS, ACCEPT_OUTCOME_FILL, ACCEPT_FILL_ADVANCE, ACCEPT_ALERT_TWICE, ACCEPT_HZ_ALTERS, ACCEPT_HZ_INDEX } from "../lib/acceptshadow.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
 const NOW = new Date("2026-12-19T00:00:00Z");
@@ -96,9 +96,11 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   assert.deepEqual(cols([MIG]), cols(ACCEPT_SCHEMA));
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
+  // (0017 is a no-op since contract 12: from_at is the Worker's runtime ADD COLUMN, PR_LEDGER_FROM_ALTER, applied here after it)
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
     + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8")
-    + readFileSync(new URL("../migrations/submissions/0017_pr_ledger_c11_from.sql", import.meta.url), "utf8");
+    + readFileSync(new URL("../migrations/submissions/0017_pr_ledger_c11_from.sql", import.meta.url), "utf8")
+    + ";\n" + PR_LEDGER_FROM_ALTER + ";";
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
   assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
@@ -107,7 +109,7 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 15, 6, 4], "0012 adds the head's epoch, 0017 its from_at (contract 11)");
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 15, 6, 4], "0012 adds the head's epoch, the Worker's runtime ADD COLUMN its from_at (contract 11; 0017 a no-op, contract 12)");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -532,7 +534,7 @@ const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
 // (che: the full contract 11 chunk, for parse and raw puts: epoch 0, a seed's base_gen 0 (an empty site's doneGen) and its
 // final chunk's from_at C11_FROM)
 const che = (...a) => { const c = ch(...a); return { ...c, ...(c.seed ? { base_gen: 0 } : {}), from_at: c.seed && c.final ? C11_FROM : null, ...(HAS_EPOCH ? { epoch: 0 } : {}) }; };
-const C9 = HAS_EPOCH ? { contract: 11, epoch: 0 } : { contract: 11 };
+const C9 = HAS_EPOCH ? { contract: PR_LEDGER_CONTRACT, epoch: 0 } : { contract: PR_LEDGER_CONTRACT };   // (12: r14)
 const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };

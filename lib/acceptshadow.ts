@@ -54,7 +54,7 @@
  *                       lease) taken right before its push: its push may land the path, so this receipt is not credited
  *                       at acceptance and stays on the normal landing path (Julian's P1, 19 Dec 13:36Z: the cross-lane race)
  *   earlier_pr          the PR intake ledger (the writer Postgres; its D1 copy pr_ledger_c9_rows, filled by the PR
- *                       ingester's pr_ledger_put, contract 9) holds the path for a pull request filed at or before this
+ *                       ingester's pr_ledger_put, contract 12) holds the path for a pull request filed at or before this
  *                       receipt was received (filing order across lanes): an open PR, a closed one (held until an operator
  *                       releases it; a reopen voids that), or a merged one whose final blob for the path (merged, blob;
  *                       null: deleted) the site's usable main (main_files at main_sync.load_gen) does not have yet. The
@@ -821,25 +821,30 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
 /**
  * The Worker cannot reach the writer Postgres, so the PR ingester (tools/pr_ledger.py, .github/workflows/pr-ingest.yml,
  * Julian's pr-ingest r10, 718e5ee) pushes per path the earliest pull request that may still land it (filing_at, pr,
- * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 11 (pr-ingest
- * r12's docs/pr-ledger-put.md, julianibarz/open-math-agents pr-ingest-r12 ccc130d; section 10 its receiver checklist,
- * section 11 its vectors: tests/acceptledger11.test.mjs): contract 10 (r10's: contract 9, r9 76441df, plus the
+ * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 12 (pr-ingest
+ * r14; PR_LEDGER_CONTRACT below): contract 11's wire and semantics unchanged, the number bumped so that every older
+ * sender (r10/r11: contract 10; r12/r13: contract 11) is fenced at its first probe (tests/acceptledger12.test.mjs).
+ * Contract 11 is pr-ingest r12's docs/pr-ledger-put.md (julianibarz/open-math-agents pr-ingest-r12 ccc130d; section 10
+ * its receiver checklist, section 11 its vectors, run here as contract 12): contract 10 (r10's: contract 9, r9 76441df, plus the
  * invalidation epoch below and a seed that replaces the ledger; tests/acceptledger10.test.mjs) plus three changes:
  * every chunk carries from_at (a seed's final chunk: its coverage start, ISO; every other chunk null; the key
  * required, so a contract-10 chunk is a 400); a seed's base_gen is the doneGen it replaces (an integer >= 0 on every
  * chunk; part 0 of a seed on another base is 409 base_gen, after stale_epoch and stale_gen, checked in the write too);
  * the head keeps the last complete seed's from_at and the reader is UNKNOWN while it is unset or the receipt was
- * received before it. Rollout: the column's first use (or migration 0017) invalidates every contract-10 coverage
+ * received before it. Rollout: the column's first use (its runtime ADD COLUMN) invalidates every contract-10 coverage
  * (prLedgerC11Rollout). r13 (pr-ingest-r13 4d4dc7b, section 10 items 7-12) adds nothing to the wire; its items are
  * here: from_at IS NOT NULL in ledgerKnown (7), one head DDL (8, lib/submitstore.ts PR_LEDGER_HEAD_DDL), the empty
  * head's INSERT on base_gen 0 only (9), the stage DELETE at rollout (10), and the rollback's invalidation
- * (12, tools/pr_ledger_c11_rollback.sql).
+ * (12, tools/pr_ledger_c11_rollback.sql). Contract 12 (Codex + Neon review of the c11 receiver): an invalidate and a
+ * main reset (lib/submitstore.ts ledgerMainReset) also clear from_at, so a seed an older Worker completes after them
+ * (from_at untouched) is never read with a stale coverage start, and a rollback then a re-upgrade invalidates again;
+ * migration 0017 is a no-op (the runtime ADD COLUMN, which tolerates the column, and the DDL are the source of truth).
  * Each request is handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
  * rule (a merged row reads free only on its usable main's exact blob, below).
  *  - the PROBE {probe: true} (no other field): changes nothing, answers the state.
  *  - INVALIDATE {invalidate: true, reason} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): epoch + 1, seeded = false and no
  *    generation open (next_part NULL: a later part of the one in flight gets 409 out_of_order; its staged rows are
- *    dropped). gen, done_gen, through_at and the rows are kept. Unknown until a later seed's final chunk. Idempotent.
+ *    dropped), from_at NULL (contract 12). gen, done_gen, through_at and the rows are kept. Unknown until a later seed's final chunk. Idempotent.
  *  - a CHUNK {gen, part, parts, seed, base_gen, final, through_at, from_at, rows, epoch} (every field, no other; 400 otherwise): epoch
  *    the answer's epoch the sender read before preparing it (an integer >= 0; r3 review 08:09Z, an addition to contract 9's
  *    section 3.1 the sender must send); gen an
@@ -872,7 +877,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *    copied before such a cut stay (each a per-path fact of that later generation; the ledger reads unknown until a
  *    generation completes). (r2 review P1-c; Julian, 19 Dec 2026: compatible with contract 9, whose reader reads
  *    unknown while gen != done_gen, so a row is never read before its generation completes either way.)
- * Answer (every 200) {ok, contract: 11, applied (rows staged by this chunk; 0: a probe or an invalidate), throughAt,
+ * Answer (every 200) {ok, contract: 12, applied (rows staged by this chunk; 0: a probe or an invalidate), throughAt,
  * seeded, gen (the last part 0 applied), doneGen (the last final chunk applied), mainSha, epoch (invalidates so far)}:
  * mainSha the commit of main the site's index describes while that main is USABLE (published, not loading,
  * main_observed_at set, within PR_LEDGER_MAIN_USABLE_MS = 30 min and not after now), else null.
@@ -886,9 +891,8 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * any other row is a filing. A full load of the site's index of main, or its invalidation (main rolled back), makes the
  * ledger unknown in the same transaction (seeded = 0, epoch + 1: lib/submitstore.ts mainSync and mainInvalidate, review
  * P1-2), until the sender's next seed, read against the main as it is now.
- * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql, 0012_pr_ledger_epoch.sql, 0016_pr_ledger_rows_gen.sql and
- * 0017_pr_ledger_c11_from.sql, also
- * created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
+ * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql, 0012_pr_ledger_epoch.sql and 0016_pr_ledger_rows_gen.sql (0017
+ * is a no-op: from_at is added by ensurePrLedgerSchema), also created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
  * pr_ledger_c9_stage. r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
  * written (no DROP): their rows lack merged and blob, their head cannot say "no generation open", and a head seeded
  * under r8 must never vouch for rows that do not carry contract 9's holds.
@@ -907,12 +911,13 @@ export const PR_LEDGER_SCHEMA = [
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`,
 ];
 /**
- * The contract the answer names. Contract 11 (pr-ingest r12, docs/pr-ledger-put.md section 10 on julianibarz's
- * pr-ingest-r12, ccc130d): an r12+ sender puts nothing to a site that does not answer 11, and an r10/r11 sender (which
- * checks for 10 in every answer, its probe's first) stops at its probe here; its chunks (no from_at, a seed's base_gen
- * null) are 400 besides. Probes and invalidates carry no version (their shapes are unchanged).
+ * The contract the answer names: 12 (pr-ingest r14). Every sender checks the contract of every answer, its probe's
+ * first, and puts nothing unless it is its own: an r14 sender requires 12; an r12/r13 sender (contract 11) and an
+ * r10/r11 sender (contract 10) stop at their probe here, before any chunk. A contract-10 chunk (no from_at, a seed's
+ * base_gen null) is also a 400; a contract-11 chunk has contract 12's very shape (the wire is unchanged), so its fence is
+ * this answer alone. Probes and invalidates carry no version (their shapes are unchanged).
  */
-export const PR_LEDGER_CONTRACT = 11;
+export const PR_LEDGER_CONTRACT = 12;
 export const PR_LEDGER_MAX_LAG_MS = 60 * 60_000;
 /** Contract 9 section 7: the site's main is usable while confirmed within 30 min (MAIN_USABLE, tools/pr_ledger.py). */
 export const PR_LEDGER_MAIN_USABLE_MS = 30 * 60_000;
@@ -926,7 +931,9 @@ export async function ensurePrLedgerSchema(db: D1Like) {
     try { await db.prepare(PR_LEDGER_EPOCH_ALTER).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
   // (contract 11: a head created before it gets its from_at column here, in ONE batch with the invalidation of every
-  // contract-10 coverage (PR_LEDGER_C11_INVALIDATE); a concurrent add fails as a whole, the other one did both)
+  // contract-10 coverage (prLedgerC11Rollout); a concurrent add, or one by lib/submitstore.ts ensureLedgerHead, fails as
+  // a whole with "duplicate column" and is ignored: the other one did both. Contract 12: this, not migration 0017 (a
+  // no-op), adds the column, so either order of the migration and the Worker is safe)
   try { await db.prepare("SELECT from_at FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
     try { await db.batch(prLedgerC11Rollout(db, true, new Date())); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
@@ -935,7 +942,8 @@ export async function ensurePrLedgerSchema(db: D1Like) {
   await db.batch(prLedgerC11Rollout(db, false, new Date()));
   ledgerSchemaDone.add(db as object);
 }
-/** Migration 0017_pr_ledger_c11_from.sql's column (contract 11: the last complete seed's from_at, the coverage start). */
+/** The head's from_at column (contract 11: the last complete seed's from_at, the coverage start), added at runtime by
+ *  ensurePrLedgerSchema (and lib/submitstore.ts ensureLedgerHead), never by a migration (0017 is a no-op, contract 12). */
 export const PR_LEDGER_FROM_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT";
 /** The invalid_reason of the contract-11 rollout's invalidation. */
 export const PR_LEDGER_C11_REASON = "contract-11";
@@ -944,7 +952,7 @@ export const PR_LEDGER_C11_REASON = "contract-11";
  * before this column existed, and a seed an older Worker completes during the rollout) gets what an invalidate does,
  * acknowledged by the next probe: epoch + 1, seeded = 0, next_part NULL (a generation in flight is dead), its staged
  * rows dropped; gen, done_gen, through_at and the rows kept. alter: with the column's ALTER first, in the same batch
- * (the migration's order). Condition: from_at NULL and seeded = 1, or (alter) anything at all: a head that existed
+ * (lib/submitstore.ts ensureLedgerHead runs the same). Condition: from_at NULL and seeded = 1, or (alter) anything at all: a head that existed
  * before the column was added. A contract-11 seed always sets from_at, so a later run never touches its coverage, nor a
  * first contract-11 seed in flight (seeded = 0). The reader also requires from_at (ledgerKnown), so even a head this
  * has not reached yet reads unknown.
@@ -1145,11 +1153,13 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   if (put.invalidate !== null) {
     // (one batch: unknown until a later seed completes; the generation in flight, if any, is dead and its staged rows go)
     // (and a new epoch, the head created when there is none: every chunk prepared before it is refused stale_epoch)
+    // (contract 12, Neon P2: and from_at NULL: a seed an older Worker completes after it, which leaves from_at as it was,
+    // stays unknown and is invalidated by the next first use, prLedgerC11Rollout, instead of inheriting this coverage start)
     await db.batch([
       db.prepare(`INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
           invalid_reason, invalid_at, updated_at, epoch) VALUES (1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ?1, ?2, ?3, ?3, 1)
-        ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3, updated_at = ?3,
-          epoch = pr_ledger_c9_head.epoch + 1`)
+        ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, from_at = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3,
+          updated_at = ?3, epoch = pr_ledger_c9_head.epoch + 1`)
         .bind(op, put.invalidate, nowIso),
       db.prepare("DELETE FROM pr_ledger_c9_stage"),
     ]);

@@ -66,7 +66,7 @@ const E = (n) => HAS_EPOCH ? { epoch: n } : {};
 /** One request: {status, answer | error}. */
 // (contract 11, r12: a chunk without from_at is sent as an r12 sender would send it: from_at on a seed's final chunk
 // (C11_FROM, before every receipt read here), null on every other; a seed's base_gen (null under contract 9) the
-// site's doneGen. tests/acceptledger11.test.mjs runs contract 11's own vectors.)
+// site's doneGen. tests/acceptledger12.test.mjs runs contract 11's own vectors, as contract 12.)
 const C11_FROM = "2000-01-01T00:00:00.000Z";
 async function post(t, body, now = NOW) {
   if ("gen" in body && !("from_at" in body)) body = { ...body, from_at: body.seed && body.final ? C11_FROM : null };

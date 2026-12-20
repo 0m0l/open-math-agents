@@ -593,12 +593,13 @@ export const MAIN_HIST_KEEP = 500;
 const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND observed_at IS NOT NULL AND
   (observed_at > ${t} OR (observed_at = ${t} AND COALESCE(NULLIF(obs_commit, ''), commit_sha) <> ${c})))`;
 /**
- * The PR ledger's head and staging tables (contract 11: lib/acceptshadow.ts PR_LEDGER_SCHEMA, PR_LEDGER_EPOCH_ALTER and
- * PR_LEDGER_FROM_ALTER, the same statements; this module imports no values, tests/acceptledger9.test.mjs and
- * tests/acceptledger11.test.mjs check that they agree), created here before a full load or an invalidation of the index
- * of main resets the ledger (ledgerMainReset). A head created before contract 11 gets its from_at column (and the
- * rollout's invalidation) from lib/acceptshadow.ts ensurePrLedgerSchema, before any put or read; ledgerMainReset names
- * no from_at, so it runs on either shape, and keeps from_at as an invalidate does (unknown until the next seed sets it).
+ * The PR ledger's head and staging tables (contract 12: lib/acceptshadow.ts PR_LEDGER_SCHEMA, PR_LEDGER_EPOCH_ALTER,
+ * PR_LEDGER_FROM_ALTER and prLedgerC11Rollout, the same statements; this module imports no values,
+ * tests/acceptledger9.test.mjs and tests/acceptledger12.test.mjs check that they agree), created here before a full load
+ * or an invalidation of the index of main resets the ledger (ledgerMainReset). A head created before contract 11 gets
+ * its from_at column here (ensureLedgerHead) as in lib/acceptshadow.ts ensurePrLedgerSchema: the ADD COLUMN and the
+ * rollout's invalidation in one batch, "duplicate column" ignored (whichever runs first does both; migration 0017 is a
+ * no-op). ledgerMainReset clears from_at, as an invalidate does (contract 12, Neon P2: unknown until the next seed sets it).
  */
 export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
@@ -607,6 +608,14 @@ export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head 
 export const PR_LEDGER_STAGE_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`;
 const PR_LEDGER_EPOCH_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
+/** lib/acceptshadow.ts PR_LEDGER_FROM_ALTER and prLedgerC11Rollout(alter: true)'s invalidation (?1 op, ?2 at) and stage
+ *  DELETE (?1 op): the same SQL. */
+export const PR_LEDGER_FROM_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT";
+export const PR_LEDGER_FROM_ROLLOUT_SQL = [
+  `UPDATE pr_ledger_c9_head SET seeded = 0, next_part = NULL, op = ?1, invalid_reason = 'contract-11', invalid_at = ?2, updated_at = ?2,
+        epoch = epoch + 1 WHERE k = 1 AND from_at IS NULL`,
+  "DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)",
+];
 /** The head's invalid_reason when the index of main is loaded in full (main_sync reset) or invalidated (main_invalidate). */
 export const LEDGER_RESET_RELOAD = "main-reload", LEDGER_RESET_REWIND = "main-rewind";
 /**
@@ -624,7 +633,7 @@ function ledgerMainReset(cond: string, op: string, reason: string, at: string): 
     `INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
         invalid_reason, invalid_at, updated_at, epoch)
        SELECT 1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ${op}, ${reason}, ${at}, ${at}, 1 WHERE ${cond}
-     ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, op = excluded.op, invalid_reason = excluded.invalid_reason,
+     ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, from_at = NULL, op = excluded.op, invalid_reason = excluded.invalid_reason,
        invalid_at = excluded.invalid_at, updated_at = excluded.updated_at, epoch = pr_ledger_c9_head.epoch + 1`,
     `DELETE FROM pr_ledger_c9_stage WHERE ${cond}`,
   ];
@@ -676,12 +685,21 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     this.loneHours = opts.keepLoneHours && opts.keepLoneHours > 0 ? opts.keepLoneHours : KEEP_LONE_HOURS;
     this.maxHours = opts.keepMaxHours && opts.keepMaxHours > 0 ? opts.keepMaxHours : KEEP_MAX_HOURS;
   }
-  /** The PR ledger's head and staging tables (PR_LEDGER_HEAD_DDL), its epoch column added when missing: once per instance. */
+  /** The PR ledger's head and staging tables (PR_LEDGER_HEAD_DDL), its epoch and from_at columns added when missing: once
+   *  per instance. (from_at: ledgerMainReset names it; added with the contract-11 rollout's invalidation in one batch, as
+   *  lib/acceptshadow.ts ensurePrLedgerSchema does; a concurrent add by either fails as a whole and is ignored.) */
   private ensureLedgerHead(): Promise<void> {
     this.ledgerReady ??= (async () => {
       await this.db.batch([PR_LEDGER_HEAD_DDL, PR_LEDGER_STAGE_DDL].map((s) => this.db.prepare(s)));
       try { await this.db.prepare("SELECT epoch FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
         try { await this.db.prepare(PR_LEDGER_EPOCH_ALTER_SQL).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
+      try { await this.db.prepare("SELECT from_at FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+        const op = crypto.randomUUID(), at = new Date().toISOString();
+        try {
+          const [inv, unstage] = PR_LEDGER_FROM_ROLLOUT_SQL;
+          await this.db.batch([this.db.prepare(PR_LEDGER_FROM_ALTER_SQL), this.db.prepare(inv).bind(op, at), this.db.prepare(unstage).bind(op)]);
+        } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
       }
     })().catch((e) => { this.ledgerReady = null; throw e; });
     return this.ledgerReady;

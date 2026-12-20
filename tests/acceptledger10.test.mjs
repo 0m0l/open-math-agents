@@ -83,7 +83,7 @@ db.prepare("INSERT INTO main_sync (k, commit_sha, synced_at, observed_at, obs_co
 
 // (contract 11, r12: the site now takes only contract 11 chunks. Contract 10's vectors are sent as an r12 sender would
 // send the same chunk: from_at on a seed's final chunk (C11_FROM, before every receipt read here), null on every other;
-// a seed's base_gen (null under contract 10) the site's doneGen. tests/acceptledger11.test.mjs runs contract 11's own.)
+// a seed's base_gen (null under contract 10) the site's doneGen. tests/acceptledger12.test.mjs runs contract 11's own, as contract 12.)
 const C11_FROM = "2000-01-01T00:00:00.000Z";
 const c11 = (body) => {
   if (!("gen" in body)) return body;

@@ -65,25 +65,45 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
   pending row and its oldest through it, and the lag of the newest 5000 mirrored rows.
 - Migration `0005_sub_accept_fill.sql` (0004 is the hz-accept-lane branch's `0004_sub_lane_rate`).
 
+## PR ledger bridge: contract 12 (pr-ingest r14, receiver first)
+
+The receiver answers `contract: 12` (`PR_LEDGER_CONTRACT`, lib/acceptshadow.ts); the wire and the semantics are
+contract 11's below, unchanged (tests/acceptledger12.test.mjs runs contract 11's 41 vectors as contract 12: their
+requests as they are, the `contract` their answers name read as 12). The bump fences every older sender: each checks
+the contract of every answer, its probe's first, and puts nothing unless it is its own, so an r12/r13 sender (11) and
+an r10/r11 sender (10) stop at their probe; a contract-10 chunk is also a 400 (no `from_at`, a seed's `base_gen` null).
+A contract-11 chunk has contract 12's very shape, so its fence is that answer alone. Two fixes from the Codex + Neon
+review of the contract-11 receiver:
+- an invalidate and a main reset (lib/submitstore.ts `ledgerMainReset`: a full load of the index of main, or
+  `main_invalidate`) also set `from_at` NULL (Neon P2), so a seed an older Worker completes after them (it never sets
+  `from_at`) is never read with a stale coverage start, and a rollback then a re-upgrade invalidates it again;
+- migration `0017_pr_ledger_c11_from.sql` is a no-op (D1 has no `ADD COLUMN IF NOT EXISTS`: it failed with "duplicate
+  column name: from_at" after the Worker's runtime upgrade). The column, with the rollout's invalidation in the same
+  batch, is added only by the code (lib/acceptshadow.ts `ensurePrLedgerSchema`, lib/submitstore.ts `ensureLedgerHead`,
+  "duplicate column" ignored); a fresh database gets it from the head's DDL. Either order of the migration and the
+  Worker is safe.
+
+Rollout: (1) deploy the contract-12 Worker (from here on the r12/r13 sender stops at its probe: `refused`); (2) switch
+on the r14 sender. 0017 needs no applying (harmless if applied, in any order, any number of times).
+
 ## PR ledger bridge: contract 11 (pr-ingest r12, receiver first)
 
 Contract 11 (`docs/pr-ledger-put.md` section 10 on Julian's `pr-ingest-r12`, `ccc130d`) changes the receiver in four
-places (lib/acceptshadow.ts; tests/acceptledger11.test.mjs runs section 11's 34 vectors and each change):
+places (lib/acceptshadow.ts; tests/acceptledger12.test.mjs, formerly acceptledger11, runs section 11's vectors and each change):
 - every answer says `contract: 11` (`PR_LEDGER_CONTRACT`). An r10/r11 sender checks for 10 in every answer, its probe's
   first, so it stops there; its chunks are refused besides (400: no `from_at`, and a seed's `base_gen` null);
 - `from_at` is a required key on every chunk: an ISO time on a seed's final chunk (the coverage start, not after
   that chunk's `through_at`: equal is allowed, later is a 400), null on every other chunk;
 - a seed's `base_gen` is the `doneGen` it replaces: part 0 on another base is 409 `base_gen` (after `stale_epoch` and
   `stale_gen`), also inside the write (the head's conditional upsert, and the empty head's INSERT only on base 0);
-- the head keeps the last complete seed's `from_at` (column `from_at`, migration `0017_pr_ledger_c11_from.sql`); the
+- the head keeps the last complete seed's `from_at` (column `from_at`, added at runtime; 0017 a no-op since contract 12); the
   accept reads `pr_ledger_unknown` while it is unset or for a receipt received before it. A head seeded without it
   (contract 10) is never read, answered `seeded: false`, and takes no delta.
 
 Rollout, in this order: (1) deploy the Worker. Its first use of the ledger adds the column and, in the same batch,
 invalidates every contract-10 coverage (epoch + 1, `seeded = 0`, no generation open, the staged rows dropped, reason
 `contract-11`), acknowledged by the next probe; a head an older Worker seeds meanwhile (no `from_at`) is invalidated the
-same way on the next first use. (2) Optionally, apply 0017 once (it fails harmlessly with "duplicate column name" when
-the Worker already added the column). (3) Then switch on the r12+ sender: its first seed (`base_gen` = the probe's
+same way on the next first use. (2) (0017: a no-op since contract 12, see above.) (3) Then switch on the r12+ sender: its first seed (`base_gen` = the probe's
 `doneGen`, the new epoch, `from_at`) makes the ledger readable again. Policy (20 Dec 2026): a closed PR holds nothing and
 a reopened or released PR is filed anew at its reopen time; both are the sender's rows (a closed PR's paths sent with
 `filing_at` null, the reopen's filing later than any receipt before it), so the receiver needs nothing for it.
