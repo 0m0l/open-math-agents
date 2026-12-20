@@ -19,7 +19,7 @@ lemma key {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : Stric
     intro k
     rw [PowerSeries.X_pow_dvd_iff]
     intro m hm
-    rw [map_sub, coeff_coe, coeff_trunc]
+    rw [map_sub, Polynomial.coeff_coe, coeff_trunc]
     split_ifs with h
     · simp
     · have := hgap k m (by omega) hm
@@ -54,7 +54,7 @@ lemma key {K : Type} [Field K] (g : PowerSeries K) (e : ℕ → ℕ) (he : Stric
     have h1 := hev k
     rw [PowerSeries.X_pow_dvd_iff] at h1
     have h2 := h1 (p.eval (T k)).natDegree (lt_of_le_of_lt (hbd k) (hk0 k hk))
-    rw [coeff_coe] at h2
+    rw [Polynomial.coeff_coe] at h2
     exact hq (leadingCoeff_eq_zero.mp h2)
   have hTinj : ∀ j k, j < k → T j ≠ T k := by
     intro j k hjk hE
