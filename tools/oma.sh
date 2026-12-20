@@ -1190,14 +1190,22 @@ save_rows(sys.argv[4], rest)' \
       die "could not push $br to your fork; check for an existing PR before resending (your batch is kept)"
     printf '%s %s\n' "$c" "$payload" > "$BATCH_DIR/commit"
   fi
+  # a [batch] pull request's description: its files, one table row each (the site's claims read it, tools/batch_lib.sh
+  # list_open_batches: a file it does not list may be taken by a later site receipt while the batch is unread)
+  body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
+    "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
+    while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
   if [[ -n $existing ]]; then
     url="https://github.com/$UPSTREAM_REPO/pull/$existing"   # its head is the branch pushed above
+    # (a [batch] one: its description listed the files of the send that made it; it now lists those just pushed, so a
+    # file added since is not left out of it. Best effort: the head is what the batch holds, the site's map reads it)
+    if [[ $ex_title == "[batch]"* ]]; then
+      gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$existing" -f "body=$body" --silent > /dev/null 2>&1 ||
+        echo "oma: warning: could not update the description of #$existing to list its $n files (its head holds them)" >&2
+    fi
   else
     ids=$(cut -f2 "$sending" | sed -E 's#^[a-z]+/##; s#\.lean$##' | sort -u | paste -sd, - | sed 's/,/, /g')
     (( ${#ids} <= 180 )) || ids="${ids:0:177}..."
-    body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
-      "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
     title="[batch] $n files: $ids"
     if (( alone )); then
       IFS=$'\t' read -r _ file blob problem lease < "$sending"

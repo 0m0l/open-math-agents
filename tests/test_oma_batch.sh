@@ -82,6 +82,8 @@ if [[ "$1 $2" == "pr create" || "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2
   fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/${PR_NUMBER:-77}"; exit 0
 fi
+# A [batch] pull request's description rewritten (tools/oma.sh send onto one already open): logged in $GH_EDIT_LOG
+if [[ "$1 $2 $3" == "api -X PATCH" ]]; then printf '%s\n' "$@" > "$GH_EDIT_LOG"; [[ ${EDIT_FAIL:-} == 1 ]] && exit 1; exit 0; fi
 echo "fake gh: unexpected $*" >&2; exit 1
 EOF
 cat > "$T/bin/stubcheck" <<'EOF'
@@ -110,7 +112,7 @@ exec "$REAL_CURL" "\$@"
 EOF
 chmod +x "$T/bin/gh" "$T/bin/stubcheck" "$T/bin/curl"
 export PENDING_LOG="$T/pending.log" PENDING_REPLY="$T/pending.json"
-export GH_SEARCH_LOG="$T/gh-search.log"
+export GH_SEARCH_LOG="$T/gh-search.log" GH_EDIT_LOG="$T/gh-edit.log"
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" GH_LIST_LOG="$T/gh-list.log" OMA_SITE="http://127.0.0.1:$PORT" \
   OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model OPEN_PR_FILE="$T/open-pr"
 unset OMA_BATCH OMA_BATCH_MAX OMA_BATCH_MINUTES || true
@@ -295,7 +297,7 @@ echo 'theorem d : True := trivial' > proofs/p-d.lean; lease p-d
 tools/oma.sh submit p-d > /dev/null 2>&1
 CREATE_FAIL=1 tools/oma.sh send > /dev/null 2>&1
 BR3=$(cat .oma/batch/branch); TIP3=$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")
-printf '79\tp-d\n' > "$T/open-pr"; : > "$GH_LOG"
+printf '79\tp-d\n' > "$T/open-pr"; : > "$GH_LOG"; : > "$GH_EDIT_LOG"
 check "send: no receipt for an unconfirmed reply" '! grep -q proofs/p-d.lean .oma/batch/sent.tsv'
 # A directory at the append target fails even as root. The confirmed PR must remain recoverable.
 mv .oma/batch/sent.tsv "$T/sent" && mkdir .oma/batch/sent.tsv || exit 1
@@ -308,6 +310,7 @@ check "send: receipt write failure keeps the pending row, saved copy, branch, co
    [ "$(cut -d" " -f1 .oma/batch/commit)" = "$TIP3" ] && [ -f .oma/leases/p-d ]'
 OUT="$(CREATE_FAIL=1 tools/oma.sh send 2>&1)"; RC=$?
 check "send: an open pull request on the branch is recognized" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/79"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
+check "send: an ordinary pull request's description is left as it is" '[ ! -s "$GH_EDIT_LOG" ]'
 check "send: an unchanged batch keeps its pushed head (no new push)" '[ "$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")" = "$TIP3" ]'
 check "send: the single-file receipt records the reused push" \
   '[ "$(tail -n 1 .oma/batch/sent.tsv | cut -f2-)" = "$(printf "https://github.com/lefttosolve2/open-math-agents/pull/79\tproofs/p-d.lean\t%s\tp-d\t%s\t%s" "$D_BLOB" "$TIP3" "$BR3")" ]'
@@ -834,6 +837,10 @@ BRN=$(cat .oma/batch/branch); land proofs/p-nb.lean
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "lost answer, 2 -> 1: a [batch] pull request stays a [batch] (its commit, what is printed), with the one file left" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 1 files sent: https://github.com/lefttosolve2/open-math-agents/pull/144"* ]] && [[ "$OUT" != *"ordinary"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" log -1 --format=%s "refs/heads/$BRN")" = "[batch] 1 files" ] && [ "$(git --git-dir="$T/origin.git" diff-tree -r --no-commit-id --name-only "refs/heads/$BRN^" "refs/heads/$BRN")" = proofs/p-na.lean ] && grep -q "pull/144.proofs/p-na.lean" .oma/batch/sent.tsv'
+# (review, 19 Dec: descriptions go stale) its description is rewritten to list the files just pushed (the site's claims
+# read it: a file it leaves out may be taken by a later receipt while the batch is unread)
+check "lost answer, 2 -> 1: the [batch] pull request's description lists the files pushed, no others" \
+  'grep -qx "repos/lefttosolve2/open-math-agents/pulls/144" "$GH_EDIT_LOG" && grep -q "^| \`proofs/p-na.lean\` | http://127.0.0.1:$PORT/p/p-na |" "$GH_EDIT_LOG" && grep -q "^1 files that passed" "$GH_EDIT_LOG" && ! grep -q "p-nb" "$GH_EDIT_LOG"'
 # The prepared commit's hash covers its subject: a one-file batch pushed as "[batch] 1 files" (no pull request made), then
 # sent alone, is committed anew with its id as subject.
 echo 'theorem fq : True := trivial' > proofs/p-fq.lean; lease p-fq; tools/oma.sh submit p-fq > /dev/null 2>&1

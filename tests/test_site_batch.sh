@@ -387,8 +387,8 @@ PATH="$fx/mbwrap:$PATH" FAKE_MB_RC=1 FAKE_SHALLOW=false run || fail "merge-base 
 # 3g. The batches that may hold the claim's files are read first (tools/batch_lib.sh build_open_paths, $3): a batch whose
 # description lists one of the claim's files is read before older batches that list only other files (the order the
 # heads are read in: the merge-base calls), so the time budget is not spent on the others first; its verdict as before.
-# (19 Dec: the others, #80 and #81, which list only other files, are not fetched at all for a claim: unread, they hold
-# none of its files; tools/batch_lib.sh build_open_paths, SITE_HEADS_READ_SECONDS)
+# (19 Dec: the others, #80 and #81, which list only other files, are read after it, within the claim's heads deadline,
+# SITE_HEADS_READ_SECONDS: a description can be stale, 3j; tools/batch_lib.sh build_open_paths)
 setup
 for n in 80 81 82; do
   rm -rf "$fx/b$n"; git clone -q "file://$fx/origin.git" "$fx/b$n"
@@ -413,8 +413,7 @@ chmod +x "$fx/mbog/git"
 echo "40 statements/z1.lean gina z1" | claim
 PATH="$fx/mbog:$PATH" run || fail "needed first: $(tail -5 "$fx/err")"
 got=""; while read -r sha; do got+="$(git --git-dir="$fx/origin.git" for-each-ref --points-at "$sha" --format='%(refname)' refs/pull | sed 's#refs/pull/##; s#/head##') "; done < "$fx/mb-order"
-[[ $got == "82 " ]] || fail "needed first: the heads were read in the order $got(want 82 only: 80 and 81 not fetched)"
-grep -qE 'refs/pull/8[01]/head' "$fx/fetches.3g" 2>/dev/null && fail "needed first: #80 or #81 fetched: $(cat "$fx/fetches.3g")"
+[[ $got == "82 80 81 " ]] || fail "needed first: the heads were read in the order $got(want 82 80 81)"
 [[ $(reported 40) == "defer an earlier open batch from another author (#82)"* ]] || fail "needed first: the verdict changed: $(reported 40)"
 rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
 
@@ -456,6 +455,25 @@ PATH="$fx/slow:$PATH" SITE_HEADS_READ_SECONDS=60 run || fail "heads deadline: $(
 grep -q "::warning title=open heads deadline::" "$fx/err" || fail "heads deadline: no warning: $(grep 'open batches map' "$fx/err")"
 grep -q 'refs/pull/94/head' "$fx/fetches.3i" && fail "heads deadline: #94 (none of the claim's files) fetched: $(cat "$fx/fetches.3i")"
 rm -rf "$fx/b93" "$fx/b94" "$fx/slow"
+
+# 3j. (review, 19 Dec: descriptions go stale) #95's description lists statements/q5.lean only, but its head also holds
+# statements/w1.lean (tools/oma.sh's resend pushed it onto the open batch; an older client leaves the description as it
+# was). The receipt of statements/w1.lean, received after #95 was opened, waits behind #95 (filing order): a batch is
+# never taken as holding none of the claim's files on its description alone (its head, with no kept file list for it,
+# is fetched and read). Was: #95 not fetched, unread, holding only q5.lean, and the later receipt landed first.
+setup
+rm -rf "$fx/b95"; git clone -q "file://$fx/origin.git" "$fx/b95"
+echo "batch 95" > "$fx/b95/statements/q5.lean"; git -C "$fx/b95" add -A && git -C "$fx/b95" commit -qm "b95"
+echo "batch 95 w1" > "$fx/b95/statements/w1.lean"; git -C "$fx/b95" add -A && git -C "$fx/b95" commit -qm "b95, sent again"
+git -C "$fx/b95" push -q origin "HEAD:refs/pull/95/head"
+jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 1, incomplete_results: false, items: [
+    {number: 95, title: "[batch] 1 files: q5", user: {login: "mallory"}, created_at: $t0, body: "| `statements/q5.lean` | new |"}]}' > "$fx/search.json"
+echo "47 statements/w1.lean gina w1" | claim
+run || fail "stale description: $(tail -5 "$fx/err")"
+[[ $(reported 47) == "defer an earlier open batch from another author (#95)"* ]] ||
+  fail "stale description: a later receipt of a file #95's head holds went ahead of it: $(reported 47)"
+rm -rf "$fx/b95"
 
 # 3h. The shared open-batch map (BATCH_MAP_KEEP, restored by batch-pr.yml from an earlier job): a head whose kept
 # entry is whole and still right is neither fetched nor diffed, and its kept list decides (#84: it lists z2, which the
