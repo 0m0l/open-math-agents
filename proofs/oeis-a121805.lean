@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a121805
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 50000 in
+section
 
 /-!
 # Decimal comma-sequence termination
@@ -515,60 +519,10 @@ private theorem allDead_sound {lo n off : ℕ} (h : allDead lo n = true)
         cases hs : survives 288 ⟨1, 0, lo + n⟩ <;> simp [hs] at hterms ⊢
       · exact ih hterms.2 (by omega)
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead0 : allDead 0 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead10 : allDead 10 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead20 : allDead 20 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead30 : allDead 30 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead40 : allDead 40 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead50 : allDead 50 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead60 : allDead 60 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead70 : allDead 70 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead80 : allDead 80 10 = true := by decide +kernel
-
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 2000000 in
-private theorem dead90 : allDead 90 10 = true := by decide +kernel
-
 private theorem certified_starts (off : ℕ) (ho : off < 100) :
     survives 288 ⟨1, 0, off⟩ = false := by
   have groups (g : ℕ) (hg : g < 10) : allDead (10 * g) 10 = true := by
-    interval_cases g
-    · exact dead0
-    · exact dead10
-    · exact dead20
-    · exact dead30
-    · exact dead40
-    · exact dead50
-    · exact dead60
-    · exact dead70
-    · exact dead80
-    · exact dead90
+    interval_cases g <;> decide +kernel
   exact allDead_sound (groups (off / 10) (by omega)) (by omega) (by omega)
 
 theorem terminates : ∀ s : ℕ, 0 < s → ∃ n : ℕ, OMA.S_oeis_a121805.commaSeq s n = none :=
