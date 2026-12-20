@@ -22,7 +22,7 @@ private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) 
         have ht := Nat.mul_le_mul_right (2 ^ xs.length - 1) (show 1 ≤ x by omega)
         have hh : (x + 1) * (M + (2 ^ xs.length - 1)) ≤
             (M + (2 * (2 ^ xs.length - 1) + 1)) * x := by nlinarith
-        simpa only [mul_assoc] using mul_le_mul_right xs.prod hh
+        simpa only [mul_assoc] using Nat.mul_le_mul_right xs.prod hh
 
 private lemma boundedRatio (k p q : ℕ) (hp : 0 < p) :
     ∃ B : ℕ, ∀ a : List ℕ, a.length ≤ k →
