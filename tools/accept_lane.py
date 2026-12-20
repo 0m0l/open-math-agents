@@ -90,6 +90,9 @@ Config, environment only (no secret in the environment: both keys are read from 
                                with `git ls-remote`, no redirect followed, no proxy, no credential helper)
   ACCEPT_LANE_RECHECK_REF      their tags' prefix (default refs/tags/oma-recheck-lost, as SITE_RECHECK_LOST_REF);
   ACCEPT_LANE_RECHECK_TIMEOUT  seconds a listing may take (30, 5..120; past it: held)
+  ACCEPT_LANE_RECHECK_FILE     optional absolute path: read the obligations from this file instead of running git
+                               ({"checked_at": epoch s, "ok": bool, "tags": [...]}, rewritten by a host timer; held when
+                               missing, malformed, ok false, tags non-empty, or checked_at older than 180 s)
   ACCEPT_LANE_NEW_PATHS ("1": every claim asks newPaths, so the site leaves out the submissions with a file whose path is
   already on main, which can never be credited at acceptance (path_on_main); "" or "0", the default: off, the claim as
   before; a site that does not echo it ignored it: logged, the claim goes on).
@@ -400,7 +403,11 @@ def recheck_hold(cfg) -> str:
     mismatch a GitHub lane found that the site has not confirmed: its pending-recheck obligation, a lost outbox, or a raw
     one an operator has not retired), or why they could not be read (fail closed: no git, git failing or past
     cfg.recheck_timeout, a line that is not a ref). Only ref names are logged; git runs with no proxy, no credential
-    helper, no prompt, no redirect followed and no configuration but its own."""
+    helper, no prompt, no redirect followed and no configuration but its own.
+    With cfg.recheck_file set (ACCEPT_LANE_RECHECK_FILE), git is not run: the file a root timer on the host rewrites
+    from the same listing is read instead (recheck_hold_file)."""
+    if getattr(cfg, "recheck_file", ""):
+        return recheck_hold_file(cfg.recheck_file)
     git = shutil.which("git")
     if not git:
         return "git not found: the pending-recheck obligations cannot be read"
@@ -430,6 +437,44 @@ def recheck_hold(cfg) -> str:
         # (the names as listed: printable ASCII with no space, RECHECK_LINE_RE; at most 3, 120 characters each)
         return (f"{len(refs)} pending-recheck obligation(s) under {cfg.recheck_ref}/ ({', '.join(r[:120] for r in refs[:3])}"
                 + (", ..." if len(refs) > 3 else "") + "): a re-check mismatch the site has not confirmed")
+    return ""
+
+
+RECHECK_FILE_MAX_AGE = 180   # seconds: an older listing holds (the timer runs every 60 s)
+
+
+def recheck_hold_file(path: str, now=None) -> str:
+    """recheck_hold from the host's listing file, {"checked_at": <epoch seconds>, "ok": true|false, "tags": [<ref>...]}
+    (hz1: /var/lib/lts-recheck/hold.json, a root timer's `git ls-remote` every 60 s, written atomically). Fail closed:
+    held when the file is missing, unreadable, too large or malformed, ok is not true, tags is not an empty list, or
+    checked_at is not a number, older than RECHECK_FILE_MAX_AGE or more than 60 s in the future."""
+    now = time.time() if now is None else now
+    try:
+        with open(path, "rb") as f:
+            raw = f.read(65537)
+    except OSError:
+        return "the pending-recheck listing file cannot be read (held)"
+    if len(raw) > 65536:
+        return "the pending-recheck listing file is too large (held)"
+    try:
+        d = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return "the pending-recheck listing file is not JSON (held)"
+    if not isinstance(d, dict):
+        return "the pending-recheck listing file is not an object (held)"
+    at, ok, tags = d.get("checked_at"), d.get("ok"), d.get("tags")
+    if isinstance(at, bool) or not isinstance(at, (int, float)):
+        return "the pending-recheck listing has no numeric checked_at (held)"
+    if at < now - RECHECK_FILE_MAX_AGE or at > now + 60:
+        return f"the pending-recheck listing is stale or from the future (checked_at {int(at)}, now {int(now)}; held)"
+    if ok is not True:
+        return "the host could not list the pending-recheck obligations (ok is not true; held)"
+    if not isinstance(tags, list):
+        return "the pending-recheck listing's tags is not a list (held)"
+    if tags:
+        names = [t[:120] if isinstance(t, str) and t.isprintable() else "?" for t in tags[:3]]
+        return (f"{len(tags)} pending-recheck obligation(s) listed by the host ({', '.join(names)}"
+                + (", ..." if len(tags) > 3 else "") + "): a re-check mismatch the site has not confirmed")
     return ""
 
 
@@ -1160,6 +1205,9 @@ def config() -> "Cfg | None":
     if not RECHECK_REF_RE.match(c.recheck_ref):
         errs.append("ACCEPT_LANE_RECHECK_REF must be a tag prefix refs/tags/<name>")
     c.recheck_timeout = num("ACCEPT_LANE_RECHECK_TIMEOUT", 30, 5, 120)
+    c.recheck_file = e.get("ACCEPT_LANE_RECHECK_FILE", "").strip()
+    if c.recheck_file and not os.path.isabs(c.recheck_file):
+        errs.append("ACCEPT_LANE_RECHECK_FILE must be an absolute path")
     c.status_file = e.get("ACCEPT_LANE_STATUS_FILE", "").strip()
     c.once = e.get("ACCEPT_LANE_ONCE") == "1"
     np = e.get("ACCEPT_LANE_NEW_PATHS", "").strip()

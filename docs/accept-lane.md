@@ -328,10 +328,15 @@ ACCEPT_LANE_STATUS_FILE=/run/lts-lane/status.json
 so a wrong one fails the start instead of being skipped; `-` only on paths that may be absent. `IPAddressAllow`:
 the resolver, hz1 and Cloudflare's ranges as of 2026-12-19 (re-check at install; if they change, site calls fail
 closed). Exit 2 stays down (`RestartPreventExitStatus=2`); exit 3 and crashes restart 300 s later, at most 4 times an
-hour; the give-back first on stop (`TimeoutStopSec=180`). **Open for Julian (the pending-recheck obligations, above):**
-the lane now also needs `git` on hz1 and HTTPS to github.com (the `git` ranges of `https://api.github.com/meta`, not in
-the list below as given). Without them every listing fails and the lane holds (nothing claimed, logged every cycle):
-fail closed, never a claim without the read.
+hour; the give-back first on stop (`TimeoutStopSec=180`). **The pending-recheck obligations on hz1 (above):** the lane
+gets no GitHub egress. A root timer on hz1 runs every 60 s
+`git ls-remote https://github.com/lefttosolve2/open-math-agents 'refs/tags/oma-recheck-lost/*'` (hz1's existing egress)
+and writes `/var/lib/lts-recheck/hold.json` = `{"checked_at": <epoch seconds>, "ok": true|false, "tags": [<ref>...]}`
+atomically, readable by the lane's user. The lane runs with `ACCEPT_LANE_RECHECK_FILE=/var/lib/lts-recheck/hold.json`
+and `ReadOnlyPaths=/var/lib/lts-recheck`; `IPAddressAllow` is unchanged. With that variable set the lane never runs git;
+it holds (nothing claimed, logged every cycle) when the file is missing, unreadable, over 64 KB or malformed, `ok` is not
+true, `tags` is not an empty list, or `checked_at` is older than 180 s or more than 60 s ahead: fail closed, never a claim
+without a fresh read. Without the variable (other deployments) the lane lists the tags with git itself.
 
 ```ini
 [Unit]

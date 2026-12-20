@@ -672,5 +672,34 @@ done
 no_secrets 23
 (( FAILS == f0 )) && ok "23 the pending-recheck obligations: held (nothing claimed) while one is there, claims again once it is gone; unreadable or no git: held; one pushed mid-claim: nothing sent to accept; bad config refused"
 
+# --- 24 the host's listing file (ACCEPT_LANE_RECHECK_FILE): no git run, same fail-closed meaning -------------------
+f0=$FAILS
+hf="$fx/hold.json"; now() { date +%s; }
+# (a) fresh, ok, no tags, and no git on the PATH (so git is not run): claims and credits
+printf '{"checked_at":%s,"ok":true,"tags":[]}' "$(now)" > "$hf"
+reset; claim "2401:proofs/rf-1.lean:theorem good : True := trivial"; echo 2401 > "$MOCK_SITE/accept_credit"
+lane ACCEPT_LANE_RECHECK_FILE="$hf" PATH="$fx/nogit"; st=$?
+[[ $st == 0 && $(lane_actions) == "main_state claim accept " ]] && grep -q "1 of 1 credited" "$fx/out" || fail "24a: exit $st, actions [$(lane_actions)]: $(tail -3 "$fx/out")"
+# (b)-(f) held, nothing claimed: a tag listed, stale, from the future, ok false, malformed, missing
+held_by() {  # <label> <expected log fragment>
+  reset; claim "2402:proofs/rf-2.lean:theorem good : True := trivial"; echo 2402 > "$MOCK_SITE/accept_credit"
+  lane ACCEPT_LANE_RECHECK_FILE="$hf"; st=$?
+  [[ $st == 0 && -z $(lane_actions) ]] && grep -qF "held, nothing claimed: $2" "$fx/out" || fail "24$1: exit $st, actions [$(lane_actions)]: $(tail -2 "$fx/out")"
+}
+printf '{"checked_at":%s,"ok":true,"tags":["refs/tags/oma-recheck-lost/900-1-0"]}' "$(now)" > "$hf"
+held_by b "1 pending-recheck obligation(s) listed by the host (refs/tags/oma-recheck-lost/900-1-0)"
+printf '{"checked_at":%s,"ok":true,"tags":[]}' "$(( $(now) - 200 ))" > "$hf"; held_by c "the pending-recheck listing is stale or from the future"
+printf '{"checked_at":%s,"ok":true,"tags":[]}' "$(( $(now) + 600 ))" > "$hf"; held_by c2 "the pending-recheck listing is stale or from the future"
+printf '{"checked_at":%s,"ok":false,"tags":[]}' "$(now)" > "$hf"; held_by d "the host could not list the pending-recheck obligations"
+printf '{"checked_at":"now","ok":true,"tags":[]}' > "$hf"; held_by e "the pending-recheck listing has no numeric checked_at"
+printf 'not json' > "$hf"; held_by e2 "the pending-recheck listing file is not JSON"
+printf '{"checked_at":%s,"ok":true}' "$(now)" > "$hf"; held_by e3 "the pending-recheck listing's tags is not a list"
+rm -f "$hf"; held_by f "the pending-recheck listing file cannot be read"
+# (g) a relative path is refused (exit 2, no request)
+reset; lane ACCEPT_LANE_RECHECK_FILE=hold.json; st=$?
+[[ $st == 2 && -z $(lane_actions) ]] && grep -q "config: ACCEPT_LANE_RECHECK_FILE must be an absolute path" "$fx/out" || fail "24g: exit $st: $(grep config "$fx/out" | head -2)"
+no_secrets 24
+(( FAILS == f0 )) && ok "24 the host's listing file: claims when fresh, ok and empty (git not run); held when a tag is listed, stale, from the future, ok false, malformed or missing; a relative path refused"
+
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"
