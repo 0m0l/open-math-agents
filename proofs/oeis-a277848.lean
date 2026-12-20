@@ -97,7 +97,7 @@ private theorem log_growth (n : ℕ) :
     have hf : (candidate n : ℝ) ≤ log (current n : ℝ) := floor_le hnonneg
     linarith [log_le_sub_one_of_pos hc]
   · push_cast
-    simp only [log_pow, cast_ofNat, le_refl]
+    simp only [Real.log_pow, cast_ofNat, le_refl]
 
 private theorem candidate_growth (n : ℕ) : candidate (n + 1) ≤ 2 * candidate n + 1 := by
   have hnonneg : 0 ≤ log (current (n + 1) : ℝ) :=
@@ -162,10 +162,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a277848.main := by
   intro n
   induction n with
   | zero =>
-    have hlog : log 2 < 2 := by
+    have hlog : Real.log 2 < 2 := by
       linarith [log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)]
     have hnonneg : 0 ≤ log (2 : ℝ) := log_nonneg (by norm_num)
-    have hle : (candidate 0 : ℝ) ≤ log 2 := floor_le hnonneg
+    have hle : (candidate 0 : ℝ) ≤ Real.log 2 := floor_le hnonneg
     linarith
   | succ n ih =>
     by_contra! hn
