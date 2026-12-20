@@ -13,13 +13,13 @@ def p (t : ℕ) (i : ℤ) : Bool :=
 
 lemma tr (t : ℕ) (i : ℤ) (l c r : Bool) (hl : p t (i - 1) = l) (hc : p t i = c)
     (hr : p t (i + 1) = r) :
-    p (t + 1) i = testBit 47 (4 * l.toNat + 2 * c.toNat + r.toNat) := by
+    p (t + 1) i = Nat.testBit 47 (4 * l.toNat + 2 * c.toNat + r.toNat) := by
   cases l <;> cases c <;> cases r <;>
     simp only [p, decide_eq_true_eq, decide_eq_false_iff_not, Bool.toNat_true, Bool.toNat_false,
-      testBit_eq_decide_div_mod_eq] at hl hc hr ⊢ <;>
+      Nat.testBit_eq_decide_div_mod_eq] at hl hc hr ⊢ <;>
     norm_num <;> push_cast <;> omega
 
-open OMA.S_oeis_a266660 in Nat Finset PowerSeries
+open OMA.S_oeis_a266660 in
 lemma rowP (t : ℕ) : ∀ i, row t i = p t i := by
   induction t with
   | zero =>
@@ -35,25 +35,25 @@ lemma rowP (t : ℕ) : ∀ i, row t i = p t i := by
     exact (tr k i _ _ _ rfl rfl rfl).symm
 
 lemma S_even (m : ℕ) (hm : 2 ≤ m) :
-    ∑ k ∈ range m, (if k ≤ 1 then 10 ^ k else 0) = 11 := by
-  induction m, hm using le_induction with
+    ∑ k ∈ Finset.range m, (if k ≤ 1 then 10 ^ k else 0) = 11 := by
+  induction m, hm using Nat.le_induction with
   | base => decide
   | succ k hk ih =>
-    rw [sum_range_succ, if_neg (by omega), ih]
+    rw [Finset.sum_range_succ, if_neg (by omega), ih]
 
 lemma S_odd (m : ℕ) (hm : 2 ≤ m) :
-    9 * ∑ k ∈ range m, (if 2 ≤ k then 10 ^ k else 0) + 100 = 10 ^ m := by
-  induction m, hm using le_induction with
+    9 * ∑ k ∈ Finset.range m, (if 2 ≤ k then 10 ^ k else 0) + 100 = 10 ^ m := by
+  induction m, hm using Nat.le_induction with
   | base => decide
   | succ k hk ih =>
-    rw [sum_range_succ, if_pos (by omega), pow_succ]
+    rw [Finset.sum_range_succ, if_pos (by omega), pow_succ]
     omega
 
 open OMA.S_oeis_a266660 in
 lemma aE (n : ℕ) (hn : 2 ≤ n) (he : n % 2 = 0) : a n = 11 := by
   unfold a
   rw [← S_even (2 * n + 1) (by omega)]
-  refine sum_congr rfl (fun k hk => ?_)
+  refine Finset.sum_congr rfl (fun k hk => ?_)
   have hk' := Finset.mem_range.mp hk
   rw [rowP]
   have e : p n ((n : ℤ) - (k : ℤ)) = decide (k ≤ 1) := by
@@ -68,7 +68,7 @@ lemma aO (n : ℕ) (hn : 2 ≤ n) (ho : n % 2 = 1) : 9 * a n + 100 = 10 ^ (2 * n
   unfold a
   rw [← S_odd (2 * n + 1) (by omega)]
   congr 2
-  refine sum_congr rfl (fun k hk => ?_)
+  refine Finset.sum_congr rfl (fun k hk => ?_)
   have hk' := Finset.mem_range.mp hk
   rw [rowP]
   have e : p n ((n : ℤ) - (k : ℤ)) = decide (2 ≤ k) := by
@@ -86,7 +86,7 @@ lemma a1 : a 1 = 110 := by decide
 
 open OMA.S_oeis_a266660 in
 lemma recN (m : ℕ) : a (m + 6) + 10000 * a (m + 2) = 10001 * a (m + 4) := by
-  rcases mod_two_eq_zero_or_one m with h | h
+  rcases Nat.mod_two_eq_zero_or_one m with h | h
   · rw [aE (m + 6) (by omega) (by omega), aE (m + 4) (by omega) (by omega),
       aE (m + 2) (by omega) (by omega)]
   · have h6 := aO (m + 6) (by omega) (by omega)
@@ -128,7 +128,7 @@ open OMA.S_oeis_a266660 A266660Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266660.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
-    rcases even_or_odd n with he | ho
+    rcases Nat.even_or_odd n with he | ho
     · rw [aE n (by omega) (Nat.even_iff.mp he), he.neg_one_pow]
       norm_num
     · have h := aOQ n (by omega) (Nat.odd_iff.mp ho)
