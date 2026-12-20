@@ -11,7 +11,7 @@ private lemma pair_bound {V I : Type} {A : Finset I} {E : I → Finset V}
     D.card ≤ T.card := by
   classical
   choose f hf using fun i : D => w i i.property
-  apply card_le_card_of_injective (f := fun i : D => (⟨f i, (hf i).1⟩ : T))
+  apply Finset.card_le_card_of_injective (f := fun i : D => (⟨f i, (hf i).1⟩ : T))
   intro i j eq
   have h : f i = f j := congrArg val eq
   apply ext
@@ -40,12 +40,12 @@ private lemma block_size {V : Type} (S : Finset V) (x : V → ℝ)
     have inc : L u ∪ B ⊆ L v ∪ S.filter (fun p => x p = x v) := by
       intro q hq
       rcases mem_union.mp hq with hl | hb
-      · exact Set.mem_union_left _ (mem_filter.mpr
+      · exact Finset.mem_union_left _ (mem_filter.mpr
           ⟨(mem_filter.mp hl).1, (mem_filter.mp hl).2.trans_le (high u hu)⟩)
       · have hs := (mem_filter.mp hb).1
         rcases (high q hb).lt_or_eq with lt | eq
-        · exact Set.mem_union_left _ (mem_filter.mpr ⟨hs, lt⟩)
-        · exact Set.mem_union_right _ (mem_filter.mpr ⟨hs, eq⟩)
+        · exact Finset.mem_union_left _ (mem_filter.mpr ⟨hs, lt⟩)
+        · exact Finset.mem_union_right _ (mem_filter.mpr ⟨hs, eq⟩)
     have bound := (card_le_card inc).trans (card_union_le ..)
     rw [card_union_of_disjoint dis] at bound
     have := cap (x v)
@@ -78,7 +78,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
   let bucket := fun p : V => (S.filter (fun q => x q < x p)).card / k
   let block := fun b => S.filter (fun p => bucket p = b)
   let m := S.card / k + 1
-  have within (p : V) : bucket p < m := lt_succ_of_le (div_le_div_right (card_filter_le ..))
+  have within (p : V) : bucket p < m := lt_succ_of_le (Nat.div_le_div_right (card_filter_le ..))
   have mBound : (m : ℝ) * ρ ≤ 4 := by
     have mulDiv : ((S.card / k : ℕ) : ℝ) * k ≤ (S.card : ℝ) := by exact_mod_cast div_mul_le_self S.card k
     have prod := mul_le_mul_of_nonneg_left klo (Nat.cast_nonneg (S.card / k) : (0:ℝ) ≤ _)
@@ -96,7 +96,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
     obtain ⟨ha, hn⟩ := mem_filter.mp hi
     have fail : ¬ Set.InjOn bucket (E i) := fun inj =>
       hn ((card_image_iff.mpr inj).trans (edges i ha).2)
-    simp only [Set.InjOn, Set.mem_setOf_eq, Set.mem_coe, not_forall] at fail
+    simp only [Set.InjOn, Set.mem_setOf_eq, Finset.mem_coe, not_forall] at fail
     push_neg at fail
     obtain ⟨p,hp,q,hq,eq,ne⟩ := fail
     exact ⟨(p,q), mem_biUnion.mpr ⟨p,(edges i ha).1 hp, mem_image.mpr
@@ -144,7 +144,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R37_H2_R2.H1 := by
     have h := order.strictMono ij
     rw [← (mem_filter.mp hp).2, ← (mem_filter.mp hq).2] at h
     by_contra! rev
-    exact h.not_ge (div_le_div_right (card_le_card (by intro a ha; obtain ⟨hs,lt⟩ := mem_filter.mp ha; exact mem_filter.mpr ⟨hs,lt.trans_le rev⟩)))
+    exact h.not_ge (Nat.div_le_div_right (Finset.card_le_card (by intro a ha; obtain ⟨hs,lt⟩ := mem_filter.mp ha; exact mem_filter.mpr ⟨hs,lt.trans_le rev⟩)))
   · intro i hi
     obtain ⟨hg,eq⟩ := mem_filter.mp hi
     have ha := (mem_filter.mp hg).1
