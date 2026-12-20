@@ -57,6 +57,10 @@ DO $r$ BEGIN   -- 040 (r9): no publishable watermark unless a case makes one
                AND attname = 'caught_up_through') THEN   -- 040 r11
         EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET caught_up_through = NULL';
     END IF;
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+               AND attname = 'coverage_from') THEN   -- 040 r12
+        EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = NULL';
+    END IF;
 END $r$;
 
 CREATE FUNCTION pg_temp.require(ok boolean, message text) RETURNS void

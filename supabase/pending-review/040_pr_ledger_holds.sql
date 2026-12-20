@@ -1,6 +1,12 @@
--- 040: PR ledger holds, sweep margin, filing times and the r11 rescan (pr-ingest r11). 19 Dec 2026. PENDING REVIEW,
--- NOT APPLIED. Revision 5. Needs 039 (applied live; 039 itself is not edited). Idempotent; also upgrades a database
--- that has r7's, r8's, r9's or r10's 040 (revision 1, 2, 3 or 4), which then gets the same reset as 039 alone.
+-- 040: PR ledger holds, sweep margin, filing times and the r12 rescan (pr-ingest r12). 19 Dec 2026. PENDING REVIEW,
+-- NOT APPLIED. Revision 6. Needs 039 (applied live; 039 itself is not edited). Idempotent; also upgrades a database
+-- that has r7's to r11's 040 (revision 1 to 5), which then gets the same reset as 039 alone.
+-- r12: pr_ingest_ledger.coverage_from (P1-3): the floor of the first catch-up after the reset (tools/pr_ledger.py
+--    RECORD_SQL sets it once, with the first caught_up_through): every PR open into main at or after it was listed by
+--    a sweep or by that catch-up, a PR closed or merged before it never was. Every seed carries it (contract 11
+--    from_at): the site reads a receipt before it as unknown. The ledger's claim is caught_up_through (P1-1, the
+--    sender's STORE_VIEW), never through_at, which a page of the next sweep raises past PRs it cannot list. The
+--    reset below (first application of revision 6) restarts the coverage: r11's seeds claimed what they never read.
 -- r11: the filing floor (P1-A) is pr_ingest_ledger.caught_up_through + 1 ms: the last claim a committed catch-up
 --    certified (tools/pr_ledger.py RECORD_SQL raises it with caught_up_sweep), NULL until the first one. r10 used the
 --    store's watermark, which a complete sweep raises before any catch-up certified it: the first seed filed every
@@ -40,8 +46,9 @@
 --    no head, blob mode): createdAt. Never later than the push, always later than a time the ledger already claimed.
 -- 3. pr_ingest_ledger (one row): from_sweep, the first sweep the ledger may build on; caught_up_sweep, the last
 --    complete sweep a catch-up begun after it has certified (r9, P1-2: nothing is put after a complete sweep until
---    then); caught_up_through (r11), the filing floor; revision (5). Applying this file to a database whose row is
---    missing or older (039 alone, r7-r10's 040) invalidates everything recorded before: the sweep in flight is abandoned (cursor, scan_started and
+--    then); caught_up_through (r11), the filing floor and (r12) the claim; coverage_from (r12); revision (6).
+--    Applying this file to a database whose row is missing or older (039 alone, r7-r11's 040) invalidates everything
+--    recorded before: the sweep in flight is abandoned (cursor, scan_started and
 --    last_created cleared: a pre-migration sweep cannot complete into the watermark), from_sweep = the next sweep,
 --    through_at is cleared (039's readers read unknown until that sweep completes), every filing_at is reset to its
 --    PR's createdAt after being copied to pr_ingest_path_040_backup (the rollback restores it), listed_at and
@@ -103,6 +110,7 @@ alter table merger_handoff.pr_ingest_ledger add column if not exists verified_ma
 alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_of bigint;
 alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_listed_at timestamptz;
 alter table merger_handoff.pr_ingest_ledger add column if not exists caught_up_through timestamptz;   -- r11
+alter table merger_handoff.pr_ingest_ledger add column if not exists coverage_from timestamptz;       -- r12
 create table if not exists merger_handoff.pr_ingest_path_040_backup (
     pr integer not null,
     path text not null,
@@ -111,17 +119,17 @@ create table if not exists merger_handoff.pr_ingest_path_040_backup (
 );
 do $$
 begin
-    if not exists (select from merger_handoff.pr_ingest_ledger where revision >= 5) then
-        -- first application of revision 5 (039 alone, r7-r10's 040): nothing recorded before may be built on
+    if not exists (select from merger_handoff.pr_ingest_ledger where revision >= 6) then
+        -- first application of revision 6 (039 alone, r7-r11's 040): nothing recorded before may be built on
         insert into merger_handoff.pr_ingest_path_040_backup (pr, path, filing_at)
             select pr, path, filing_at from merger_handoff.pr_ingest_path on conflict do nothing;
         update merger_handoff.pr_ingest_state set cursor = null, scan_started = null, last_created = null,
             through_at = null, generation = generation + 1 where singleton;
         insert into merger_handoff.pr_ingest_ledger (singleton, from_sweep, applied_at, caught_up_sweep, revision)
-            select true, s.sweep + 1, clock_timestamp(), 0, 5 from merger_handoff.pr_ingest_state s where s.singleton
+            select true, s.sweep + 1, clock_timestamp(), 0, 6 from merger_handoff.pr_ingest_state s where s.singleton
             on conflict (singleton) do update set from_sweep = excluded.from_sweep, applied_at = excluded.applied_at,
-                caught_up_sweep = 0, revision = 5, verified_main = null, sweep_of = null, sweep_listed_at = null,
-                caught_up_through = null;
+                caught_up_sweep = 0, revision = 6, verified_main = null, sweep_of = null, sweep_listed_at = null,
+                caught_up_through = null, coverage_from = null;
         update merger_handoff.pr_ingest_path a set filing_at = r.created_at, absent_at = null
             from merger_handoff.pr_ingest_pr r
             where r.pr = a.pr and (a.filing_at is distinct from r.created_at or a.absent_at is not null);
@@ -268,7 +276,7 @@ end $$;
 do $$
 begin
     if to_regclass('merger_handoff.schema_version') is not null then
-        insert into merger_handoff.schema_version (migration, revision) values ('040', 5)
+        insert into merger_handoff.schema_version (migration, revision) values ('040', 6)
             on conflict (migration) do update
             set revision = greatest(merger_handoff.schema_version.revision, excluded.revision);
     end if;

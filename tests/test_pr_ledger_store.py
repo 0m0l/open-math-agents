@@ -52,6 +52,10 @@ DO $r$ BEGIN
                    AND attname = 'caught_up_through') THEN   -- r11
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET caught_up_through = NULL';
         END IF;
+        IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
+                   AND attname = 'coverage_from') THEN   -- r12
+            EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = NULL';
+        END IF;
     END IF;
     IF to_regclass('merger_handoff.pr_ingest_path_040_backup') IS NOT NULL THEN
         TRUNCATE merger_handoff.pr_ingest_path_040_backup;
@@ -100,6 +104,7 @@ class LedgerStoreTest(unittest.TestCase):
         self.added = {}       # (pr, path) -> when a path joined an existing PR
         self.unseen = set()   # PRs closed before the ledger ever listed them (nothing to hold)
         self.released = set()   # PRs an operator released
+        self.reopened = {}      # r12: PR -> when it was reopened after its release (the release no longer exempts it)
         self.ancestry = set()   # r8 only (its compare): (merge oid, site main) pairs
 
     def now(self):
@@ -113,14 +118,17 @@ class LedgerStoreTest(unittest.TestCase):
 
     # --- the truth ---------------------------------------------------------------------------------------------------
     def must_hold(self, number, path, site):
-        """GitHub's truth: may PR `number` still land `path` on a main the site does not show?"""
+        """GitHub's truth: may PR `number` still land `path` on a main the site does not show? r12 (review P1-4): a
+        release exempts a PR only while it is still closed at the site's claim, never once it reopened by then; and a
+        PR closed before the ledger ever listed it is exempt only when it closed before the seed's coverage start."""
         p = self.gh.prs[number]
-        if number in self.released:
+        if number in self.released and (number not in self.reopened or self.reopened[number] > site.through):
             return False
         if p['merged']:   # not on the site's main yet: neither its blob, nor (r10) its merge commit
             return (site.main_blobs.get(path) != self.gh.blob(number, path)
                     and not self.gh.contains(p['merge_oid'], site.main_sha))
-        return p['open'] or number not in self.unseen                      # open, or closed and reopenable
+        return (p['open'] or number not in self.unseen                      # open, or closed and reopenable
+                or site.since is not None and p['updated'] >= site.since)
 
     def invariant(self, site):
         paths = sorted({f for p in self.gh.prs.values() for f, _ in p['files'] if ingest.PATH.fullmatch(f)})
@@ -131,11 +139,14 @@ class LedgerStoreTest(unittest.TestCase):
             for path, _ in p['files']:
                 if not ingest.PATH.fullmatch(path) or not self.must_hold(number, path, site):
                     continue
-                if self.added.get((number, path), p['created']) > site.through:
+                pushed = self.added.get((number, path), self.reopened.get(number) if number in self.released
+                                        else p['created'])
+                if pushed > site.through:
                     continue
                 self.assertIsNotNone(got[path], f'{path} (PR {number}) read as no open PR at {site.through}')
-                # filed no later than the push (createdAt for the PR's first paths)
-                self.assertLessEqual(ingest.timestamp(got[path]), self.added.get((number, path), p['created']), path)
+                # filed no later than the push (createdAt for the PR's first paths); r12: or than the coverage start
+                # (no receipt before it is read)
+                self.assertLessEqual(ingest.timestamp(got[path]), max(pushed, site.since or pushed), path)
         self.checked += 1
 
     # --- the ledger's steps ------------------------------------------------------------------------------------------
@@ -990,6 +1001,181 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertIsNotNone(got)
         self.assertGreater(ingest.timestamp(got), claimed)
         self.assertEqual(store('SELECT released_at IS NULL FROM merger_handoff.pr_ingest_gone WHERE pr = 1;'), 't')
+
+    # --- r11 review (r12) -----------------------------------------------------------------------------------------
+    def slow_bootstrap(self, *prs):
+        """The store's first sweep, its catch-up and the first seed, 10 min ago (the runner's clock lags the
+        database's: every certified time is the runner's), so that later events can fall between that claim and a
+        sweep page of now. prs: (number, created, files) open PRs. Returns the slow clock."""
+        slow = lambda: ledger.utc_now() - 10 * M   # noqa: E731
+        self.sender = self.new_sender(clock=slow)
+        for number, created, files in prs:
+            self.gh.add(number, created, files)
+        while ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN,
+                                clock=slow)[0] != 'complete':
+            pass
+        self.slow_cycle(slow, full=True)
+        return slow
+
+    def slow_cycle(self, clock, full=False):
+        time.sleep(1.1)
+        got = ledger.catch_up(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN, clock=clock)
+        self.assertIsNotNone(got)
+        self.sender.dirty.update(got[1])
+        self.sender.dirty.update(ledger.read_vanished(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, MAIN,
+                                                      clock, sleep=lambda s: None))
+        self.assertEqual(self.sender.send(store, full), 'put')
+
+    def gap_page(self, now):
+        """Open PRs created 4, 3 and 2.5 min ago, then page 1 (of 2) of the next sweep, now: 040 raises the store's
+        watermark to the page's last createdAt (3 min ago), past everything since the last catch-up's claim."""
+        for number, ago in ((4, 4 * M), (6, 3 * M), (7, 150 * timedelta(seconds=1))):
+            self.gh.add(number, now - ago, [(f'proofs/o{number}.lean', 'ADDED')])
+        self.pager.n = 2
+        answer, prs = ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)
+        self.assertEqual(answer, 'page')
+        self.sender.dirty.update(prs)
+        self.assertGreaterEqual(ingest.timestamp(json.loads(store(ingest.STATE))['through_at']), now - 3 * M - M)
+
+    def test_r12_p1_1_an_unfinished_sweep_page_never_publishes_past_the_catch_up(self):
+        # Neon's repro: the last catch-up certified 11:40; PRs open and close, and open and merge, at 11:42, and an
+        # existing PR is pushed and closed then; page 1 of the next sweep (OPEN PRs only) lifts through_at to 11:43.
+        # r11 published through_at (11:43) and the next catch-up started from it: an 11:42 receipt read all three
+        # paths free, for good. r12 publishes caught_up_through and catches up from it
+        now = self.now()
+        self.slow_bootstrap((1, now - 3 * H, [('proofs/a.lean', 'ADDED')]))
+        certified = self.site.through
+        self.sender.clock = ledger.utc_now
+        t = now - 5 * M
+        self.gh.add(2, t, [('proofs/b.lean', 'ADDED')], open=False)              # opened and closed
+        self.gh.add(3, t, [('proofs/c.lean', 'ADDED')])
+        self.gh.merge(3, t, '3' * 40)                                              # opened and merged
+        self.gh.prs[1]['files'].append(('proofs/d.lean', 'ADDED'))                 # pushed, then closed
+        self.gh.prs[1].update(head='e' * 40, open=False, updated=t)
+        self.added[(1, 'proofs/d.lean')] = t
+        self.gap_page(now)
+        self.send()                                   # (the invariant runs on every post: r11 failed here)
+        self.assertEqual(self.site.through, certified)
+        time.sleep(1.1)
+        claim, prs = self.catch_up()
+        self.assertTrue({1, 2, 3} <= set(prs), prs)
+        self.read()
+        self.assertEqual(self.send(), 'put')
+        self.assertGreater(self.site.through, t)
+        got = self.site.read(['proofs/b.lean', 'proofs/c.lean', 'proofs/d.lean'], received_at=t + timedelta(seconds=1))
+        self.assertTrue(all(got.values()), got)
+
+    def test_r12_p1_3_a_closed_pr_the_ledger_never_read_is_not_covered(self):
+        # PR 2 was open 5 h to 4 h ago and closed long before the store's first sweep: no sweep or catch-up reads it.
+        # r11's first seed covered every receipt up to its claim: one from 4.5 h ago read z.lean free (PR 2 can be
+        # reopened). r12: the seed's from_at is the bootstrap catch-up's floor; before it the site reads unknown
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, now - 5 * H, [('proofs/z.lean', 'ADDED')], open=False, updated=now - 4 * H)
+        self.unseen.add(2)
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        self.assertIsNone(self.site.read(['proofs/z.lean'], received_at=now - 4 * H - 30 * M))
+        self.assertEqual(self.site.read(['proofs/a.lean']), {'proofs/a.lean': ledger.iso_ms(now - 3 * H)})
+        since = ingest.timestamp(json.loads(store('SELECT to_json(coverage_from) '
+                                                  'FROM merger_handoff.pr_ingest_ledger;')))
+        self.assertEqual(self.site.since, since)
+        self.assertLessEqual(since, self.site.through)
+
+    def test_r12_p1_3_the_first_verified_main_contains_the_runs_main(self):
+        # PR 1 merged 2 h ago (before the bootstrap lookback: never recorded); GitHub's main (this run's checkout)
+        # has it, the site's main d does not (rewound, or a stale sync). r11 verified d and read a.lean free
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.gh.merge(1, now - 2 * H, 'a' * 40)
+        self.gh.push_main(MAIN, 'a' * 40)
+        self.site.main_sha, self.site.main_blobs = 'd' * 40, {}
+        self.sender.anchor = MAIN
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'main-behind')   # (r11: put, and the invariant failed on it)
+        self.assertIsNone(self.site.read(['proofs/a.lean']))
+        self.assertEqual(store("SELECT coalesce(verified_main::text, 'none') FROM merger_handoff.pr_ingest_ledger;"),
+                         'none')
+        self.gh.push_main('c' * 40, MAIN)                         # the site syncs past the run's main
+        self.site.main_sha, self.site.main_blobs = 'c' * 40, {'proofs/a.lean': self.gh.blob(1, 'proofs/a.lean')}
+        self.assertEqual(self.cycle(full=True), 'put')
+        self.assertIsNone(self.site.read(['proofs/a.lean'])['proofs/a.lean'])
+
+    def test_r12_p1_4_a_released_pr_reopened_before_the_claim_is_held(self):
+        # PR 1 closed, read, released (a.lean free). It is reopened (and closed again) after the last catch-up, and a
+        # page of the next sweep lifts the store's watermark past that. r11 put that watermark with PR 1 still
+        # released: a.lean read free at a claim after its reopening. (The oracle no longer exempts a released PR
+        # once it reopened at or before the claim.)
+        now = self.now()
+        slow = self.slow_bootstrap((1, now - 3 * H, [('proofs/a.lean', 'ADDED')]))
+        self.gh.prs[1].update(open=False, updated=slow().replace(microsecond=0))
+        self.slow_cycle(slow)
+        self.release(1)
+        self.assertEqual(self.send(full=True), 'put')
+        self.assertIsNone(self.site.read(['proofs/a.lean'])['proofs/a.lean'])   # released: free
+        claimed = self.site.through
+        self.sender.clock = ledger.utc_now
+        self.reopened[1] = now - 6 * M
+        self.gh.prs[1].update(updated=now - 5 * M)                 # reopened 6 min ago, closed again 5 min ago
+        self.gap_page(now)
+        self.send()                                                # (r11: the invariant failed here)
+        self.assertEqual(self.site.through, claimed)
+        time.sleep(1.1)
+        self.assertIn(1, self.catch_up()[1])
+        self.assertEqual(self.send(), 'put')
+        got = self.site.read(['proofs/a.lean'])['proofs/a.lean']
+        self.assertIsNotNone(got)
+        self.assertGreater(ingest.timestamp(got), claimed)
+        self.assertLessEqual(ingest.timestamp(got), self.reopened[1])
+
+    def test_r12_p1_5_a_merged_hold_beside_an_open_one_holds_every_readable_receipt(self):
+        # PRs 1 and 2 both change a.lean after the first seed; PR 1 merges (not on the site's main yet). r11 put a
+        # plain filing at PR 1's createdAt: a receipt between the seed's claim and it read free, where the merged
+        # row alone holds it whatever its filing time (the receiver's c11 rule)
+        now = self.now()
+        self.gh.add(9, now - 3 * H, [('proofs/x.lean', 'ADDED')])
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        first = self.site.through
+        time.sleep(1.1)
+        t = ledger.utc_now().replace(microsecond=0)
+        self.gh.add(1, t, [('proofs/a.lean', 'MODIFIED')], updated=t)
+        self.gh.add(2, t, [('proofs/a.lean', 'MODIFIED')], updated=t)
+        time.sleep(1.1)
+        self.assertEqual(self.cycle(), 'put')
+        self.assertEqual(self.site.rows['proofs/a.lean']['filing_at'], ledger.iso_ms(t))   # two open holds: createdAt
+        self.gh.merge(1, ledger.utc_now(), '1' * 40)
+        time.sleep(1.1)
+        self.assertEqual(self.cycle(), 'put')
+        row = self.site.rows['proofs/a.lean']
+        self.assertEqual((row['merged'], row['pr']), (False, 1))
+        self.assertLessEqual(ingest.timestamp(row['filing_at']), first)                    # r11: t
+        self.assertIsNotNone(self.site.read(['proofs/a.lean'], received_at=first)['proofs/a.lean'])
+        self.gh.push_main('c' * 40, 'e' * 40, '1' * 40)                                     # PR 1 lands and retires
+        self.site.main_sha, self.site.main_blobs = 'c' * 40, {'proofs/a.lean': self.gh.blob(1, 'proofs/a.lean')}
+        self.cycle()
+        self.assertEqual((self.site.rows['proofs/a.lean']['pr'], self.site.rows['proofs/a.lean']['filing_at']),
+                         (2, ledger.iso_ms(t)))                                             # PR 2's own filing
+
+    def test_r12_p2_the_rollback_waits_for_a_main_binding_in_flight_without_a_deadlock(self):
+        # BIND_SQL writes the ledger row, then pr_ingest_gone. r11's rollback dropped pr_ingest_gone (taking it)
+        # before it locked the ledger: AB-BA with a binding in flight, one of the two was killed
+        self.addCleanup(apply, MIGRATION)
+        writer = subprocess.Popen(PSQL, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  text=True, env=database_environment())
+        writer.stdin.write('BEGIN;\nUPDATE merger_handoff.pr_ingest_ledger SET verified_main = verified_main '
+                           'WHERE singleton;\n')
+        writer.stdin.flush()
+        time.sleep(0.5)
+        rollback = subprocess.Popen(PSQL + ['-f', str(ROLLBACK)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    text=True, env=database_environment())
+        time.sleep(1.5)
+        out, err = writer.communicate('UPDATE merger_handoff.pr_ingest_gone SET retire_checked_at = clock_timestamp() '
+                                      'WHERE false;\nCOMMIT;\n', timeout=60)
+        r_out, r_err = rollback.communicate(timeout=60)
+        self.assertEqual((writer.returncode, rollback.returncode), (0, 0), err + r_err)
+        self.assertNotIn('deadlock', err + r_err)
+        self.assertEqual(store("SELECT to_regclass('merger_handoff.pr_ingest_gone') IS NULL;"), 't')
 
 
 if __name__ == '__main__':

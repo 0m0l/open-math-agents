@@ -1,13 +1,25 @@
--- Rollback of 040_pr_ledger_holds.sql (revision 5; also undoes revisions 1-4). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- Rollback of 040_pr_ledger_holds.sql (revision 6; also undoes revisions 1-5). PENDING REVIEW, NOT APPLIED. Idempotent.
 -- Restores the filing times 040 first reset (pr_ingest_path_040_backup: 039's own, or r7's / r8's 040's when 040 was
 -- upgraded from those), drops pr_ingest_gone, pr_ingest_ledger, the backup, pr_ingest_pr.listed_at and
 -- pr_ingest_path.absent_at, and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039. A path
 -- recorded after 040 keeps its 040 filing (no earlier one exists). through_at stays as it is (NULL right after 040:
 -- 039's readers read unknown until a sweep completes).
 -- Switch .github/pr-ingest to off (and let a running pr-ingest.yml end) first: tools/pr_ledger.py (r9) needs 040.
+-- r12 (P2): every lock first, in the writers' order, as 040 itself: the state row's tables, then pr_ingest_ledger,
+-- then pr_ingest_gone (tools/pr_ledger.py BIND_SQL writes the ledger row, then pr_ingest_gone; r11 dropped
+-- pr_ingest_gone before it locked the ledger: a binding in flight and this rollback deadlocked).
 begin;
 lock table merger_handoff.pr_ingest_state, merger_handoff.pr_ingest_pr, merger_handoff.pr_ingest_path,
     merger_handoff.pr_ingest_file in access exclusive mode;
+do $$
+begin
+    if to_regclass('merger_handoff.pr_ingest_ledger') is not null then
+        lock table merger_handoff.pr_ingest_ledger in access exclusive mode;
+    end if;
+    if to_regclass('merger_handoff.pr_ingest_gone') is not null then
+        lock table merger_handoff.pr_ingest_gone in access exclusive mode;
+    end if;
+end $$;
 do $$
 begin
     if to_regclass('merger_handoff.pr_ingest_path_040_backup') is not null then
