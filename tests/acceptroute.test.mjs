@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
 import { D1SubmitStore } from "../lib/submitstore.ts";
 import { ACCEPT_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored, ACCEPT_CREDIT_ARM_MS } from "../lib/acceptshadow.ts";
 
@@ -356,5 +357,39 @@ test("path_reserve (the final reservation, Julian's P1 19 Dec): every switch off
   assert.equal(st, 200);
   assert.deepEqual([a.required, a.reserved, a.results], [true, true, { "proofs/a.lean": { ok: false, by: "receipt 5" }, "proofs/b.lean": { ok: true } }]);
   assert.deepEqual(db.prepare("SELECT path, kind, holder FROM sub_path_reserve ORDER BY path").all().map((x) => ({ ...x })), [{ path: "proofs/b.lean", kind: "publish", holder: "merger:7" }]);
+  globalThis.__hold = undefined;
+});
+
+test("path_reserve, the shared hold (the live-reserve review of 0f1a254, Codex P1, finding C): with the kill row set the merger's backlog.yml gets no reservation (503 accept_killed, retryable: the backlog pass holds the pull request and asks again), nothing written; the lanes' reservations unchanged; cleared: reserved as before", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (body) => { const r = await POST(new Request("http://x/api/queue", { method: "POST", body: JSON.stringify(body) })); return [r.status, await r.json()]; };
+  const ask = (oidc, paths) => post({ action: "path_reserve", oidc, holder: "backlog:7", paths });
+  globalThis.__acc = null;
+  for (const q of ACCEPT_SCHEMA) db.exec(q);
+  // the kill row set (a re-check mismatch, or --recheck-lost's accept_kill), the accept switches off or on
+  db.prepare("INSERT INTO sub_meta (k, v) VALUES ('accept_kill', ?)").run(JSON.stringify({ at: ISO(0), why: "recheck outbox lost", run: "1-1-0", seqs: [71] }));
+  for (const credit of [false, true]) {
+    globalThis.__hold = { db: dbx, credit, kill: false };
+    const [st, a] = await ask("merger", ["proofs/b.lean"]);
+    assert.deepEqual([st, a.error, JSON.parse(a.kill).why], [503, "accept_killed", "recheck outbox lost"], `credit ${credit}`);
+  }
+  assert.equal(db.prepare("SELECT count(*) AS n FROM sub_path_reserve").get().n, 0, "no lease written while held");
+  // (the Worker's OMA_ACCEPT_KILL alone holds it too)
+  db.prepare("DELETE FROM sub_meta WHERE k = 'accept_kill'").run();
+  globalThis.__hold = { db: dbx, credit: false, kill: true };
+  assert.deepEqual(await ask("merger", ["proofs/b.lean"]), [503, { error: "accept_killed", kill: "OMA_ACCEPT_KILL" }]);
+  // (the lanes' batch-pr.yml: unchanged by the row; their credits are held by /api/verdict)
+  db.prepare("INSERT INTO sub_meta (k, v) VALUES ('accept_kill', '{}')").run();
+  globalThis.__hold = { db: dbx, credit: true, kill: false };
+  const [ls, la] = await ask("good", ["proofs/c.lean"]);
+  assert.deepEqual([ls, la.ok, la.results], [200, true, { "proofs/c.lean": { ok: true } }]);
+  // cleared by an operator: the backlog's reservation is taken as before
+  db.prepare("DELETE FROM sub_meta WHERE k = 'accept_kill'").run();
+  const [s2, a2] = await ask("merger", ["proofs/b.lean"]);
+  assert.deepEqual([s2, a2.reserved, a2.results], [200, true, { "proofs/b.lean": { ok: true } }]);
+  // tools/path_reserve.sh reads any answer but HTTP 200 as "no usable answer" (2): the backlog pass holds, left open
+  const sh = readFileSync(new URL("../tools/path_reserve.sh", import.meta.url), "utf8");
+  assert.match(sh, /2 no usable answer \(no token, no HTTP 200/);
   globalThis.__hold = undefined;
 });

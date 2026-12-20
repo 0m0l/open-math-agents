@@ -9,7 +9,7 @@ import sys
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MUST = ("tests/desk-taken-route.test.mjs", "tests/pathreserve.test.mjs")
+MUST = ("tests/desk-taken-route.test.mjs", "tests/pathreserve.test.mjs", "tests/verdict-kill.test.mjs", "tests/acceptroute.test.mjs")
 
 
 def main():

@@ -130,6 +130,8 @@ async function get(req: Request) {
  *          receipt credited at acceptance (mirror not done) answers ok: false, by "receipt <seq>": not pushed. With every
  *          accept switch off and no credited row unmirrored nothing can hold a path: all ok, nothing written (reserved:
  *          false); required: whether a credit at acceptance may exist (the holds, lib/acceptholds.ts)
+ *          The merger's backlog.yml while the kill switch is set (OMA_ACCEPT_KILL or sub_meta 'accept_kill'): 503
+ *          accept_killed, no reservation (the shared hold; retried by its next pass)
  */
 async function post(req: Request) {
   const store = submitStore();
@@ -148,6 +150,8 @@ async function post(req: Request) {
   // renew and report only, for a claim in flight); the body passed on is the gate's, not the caller's
   const authz = req.headers.get("authorization");
   let lane: LaneMode | null = null;
+  // (the OIDC caller's workflow file on main, e.g. "backlog.yml": path_reserve's shared hold below)
+  let workflow: string | null = null;
   if (authz !== null && b.oidc === undefined) {
     const a = await acceptEnv();
     const le = a && typeof a.acceptLaneEnv === "function" ? a.acceptLaneEnv() : null;
@@ -187,9 +191,8 @@ async function post(req: Request) {
     const ledgerPut = b.action === "pr_ledger_put";
     const files = ledgerPut ? QUEUE_LEDGER_FILES : b.action === "path_reserve" ? QUEUE_RESERVE_FILES : QUEUE_FILES;
     const claims = await verifyWorkflowToken(b.oidc, files);
-    if (!claims || !files.some((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`)) {
-      return json({ error: "unauthorized" }, 401);
-    }
+    workflow = claims ? files.find((w) => claims.workflow_ref === `${claims.repository}/.github/workflows/${w}@refs/heads/main`) ?? null : null;
+    if (!workflow) return json({ error: "unauthorized" }, 401);
   }
   switch (b.action) {
     case "claim": {
@@ -417,6 +420,15 @@ async function post(req: Request) {
       // (no submissions binding: no receipt can be credited at acceptance; nothing to reserve against)
       if (!h) return json({ ok: true, required: false, reserved: false, results: allOk() });
       await store.init();
+      // (the shared hold, the live-reserve review of 0f1a254, Codex P1, finding C: the merger's backlog pass merges a
+      // pull request, and credits it, right after this answer; while the kill switch is set (OMA_ACCEPT_KILL, or the D1
+      // row sub_meta 'accept_kill'; unreadable: set) it gets no reservation: 503 accept_killed, which tools/path_reserve.sh
+      // reads as no usable answer, so tools/backlog_pass.sh holds the pull request, left open, and asks again next pass. A
+      // hold, never a loss; the lanes' reservations are unchanged (their credits are held by /api/verdict))
+      if (workflow === "backlog.yml") {
+        const kill = h.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(h.db);
+        if (kill !== null) return json({ error: "accept_killed", kill }, 503);
+      }
       const required = h.credit || h.kill || (await acceptUnmirroredExist(h.db));
       // (every accept switch off and no credited row unmirrored: nothing written, as before; the shadow records leases, so
       // its rows show the receipts a live credit would have refused 'path_reserved')

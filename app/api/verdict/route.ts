@@ -44,6 +44,28 @@ async function missingStep(id: string, final: "unknown_target" | "unknown_step")
   return json(final === "unknown_target" ? { error: final, target: id } : { error: final, id }, 409);
 }
 
+/**
+ * The shared hold (the live-reserve review of 0f1a254, Codex P1, finding C; the owner's decision, 20 Dec 2026): while the
+ * kill switch is set (OMA_ACCEPT_KILL "1", or the D1 row sub_meta 'accept_kill' that a runner's re-check mismatch or
+ * tools/site_batch.sh --recheck-lost writes) no NEW credit is awarded through this route: a landed receipt's, a pull
+ * request's, a maintainer's replay. A HOLD, never a loss: nothing already awarded changes, and the answer is 503
+ * accept_killed with Retry-After, which every caller keeps to send again (tools/credit.sh: on its retry list;
+ * tools/credit_batch.py: a 5xx item stays owed; tools/site_batch.sh credit_one: owed, tried again by the next sweep),
+ * so a held credit is awarded once an operator removed the row. Read from the submissions binding whatever the accept
+ * switches say (lib/acceptenv.ts acceptHoldsEnv); no binding: no row can be set, no hold; a row that cannot be read:
+ * held (lib/acceptshadow.ts acceptKillRecord, fail closed).
+ */
+async function killHold(): Promise<Response | null> {
+  const h = (await import("@/lib/acceptenv").catch(() => null))?.acceptHoldsEnv() ?? null;
+  if (!h) return null;
+  const kill = h.kill ? "OMA_ACCEPT_KILL" : await acceptKillRecord(h.db);
+  if (kill === null) return null;
+  return new Response(JSON.stringify({
+    error: "accept_killed", kill,
+    hint: "No credit is awarded while the accept kill switch is set (a re-check mismatch is open). Nothing is lost: send it again once an operator has removed it.",
+  }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": "900" } });
+}
+
 /** GitHub refused or failed the site's own read of the merged file (anonymous calls are limited, shared by every
  * Cloudflare IP): a temporary condition, so 503 with Retry-After, never a 502 that looks final. */
 function githubBusy(status: number) {
@@ -80,6 +102,8 @@ async function post(req: Request) {
     // a reclassified problem is scored at the merge time (pointsAtMerge): a replay without it could record fewer points
     // than the ledger shows for a merge before the change
     if (p?.was && mergeTime(b.mergedAt) === null) return json({ error: "merged_at_required", hint: "send mergedAt (ISO): when the pull request reached main" }, 400);
+    const held = await killHold();
+    if (held) return held;
     return json(await verdict2({
       problem: b.problem, handle: String(b.handle).slice(0, 39), pr: b.pr, verdict: b.verdict,
       polarity: b.polarity === "disproof" ? "disproof" : "proof", agent: b.agent ?? null, model: b.model ?? null,
@@ -148,6 +172,10 @@ async function post(req: Request) {
     mergedAt = mergeTime(b.mergedAt);
   }
   if (!pr.merged || pr.base !== "main") return json({ error: "not_merged" }, 409);
+  // (the shared hold, before any write below: a landed receipt's credit and a pull request's alike; the receipts
+  // credited at acceptance are held by acceptedCreditGate above as well)
+  const held = await killHold();
+  if (held) return held;
   const files = pr.files;
   // A new file, or (shortest-proof rule) a shorter version of a proof already merged: the verdict workflow merged it
   // only after checking it is at least 5% shorter (tools/prooflen.py).
