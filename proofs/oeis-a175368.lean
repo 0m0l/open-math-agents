@@ -106,8 +106,8 @@ theorem tcount (N m : ℕ) (hm : m ≤ N) :
         constructor
         · rintro ⟨-, h⟩
           have hx : x.natAbs = j :=
-            pow_left_injective (by norm_num : (3 : ℕ) ≠ 0) (h.symm.trans hj.symm)
-          rcases natAbs_eq x with h1 | h1
+            Nat.pow_left_injective (by norm_num : (3 : ℕ) ≠ 0) (h.symm.trans hj.symm)
+          rcases Int.natAbs_eq x with h1 | h1
           · rw [hx] at h1
             exact Or.inl h1
           · rw [hx] at h1
@@ -120,7 +120,7 @@ theorem tcount (N m : ℕ) (hm : m ≤ N) :
         rw [mem_filter, mem_singleton]
         constructor
         · rintro ⟨-, h⟩
-          exact pow_left_injective (by norm_num : (3 : ℕ) ≠ 0) (h.trans hj.symm)
+          exact Nat.pow_left_injective (by norm_num : (3 : ℕ) ≠ 0) (h.trans hj.symm)
         · rintro rfl
           exact ⟨Finset.mem_Icc.mpr ⟨hj1, hjle⟩, hj⟩
       have hne : (j : ℤ) ≠ -(j : ℤ) := by omega
