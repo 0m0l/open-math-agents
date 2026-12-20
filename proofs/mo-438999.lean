@@ -2,9 +2,9 @@ import OMAStatements.S_mo_438999
 import Mathlib
 -- Credit: @pankajarm
 
-namespace OMA.X210w2H
-
 open MeasureTheory Set Finset Measure Real Complex
+
+namespace OMA.X210w2H
 
 theorem abs_log_mul_le (a b : ℝ) : |Real.log (a * b)| ≤ |Real.log a| + |Real.log b| := by
   by_cases ha : a = 0
@@ -117,10 +117,10 @@ theorem oneD (m d : ℕ) (R M c₁ c₂ : ℝ) (u : (Fin m → ℝ) × ℝ → �
       have l2 := log_le_log (hc1.trans_le h1) h2
       rw [abs_le]
       constructor
-      · have := neg_abs_le (log c₁)
+      · have := neg_abs_le (Real.log c₁)
         have := le_max_left |log c₁| |log c₂|
         linarith
-      · have := le_abs_self (log c₂)
+      · have := le_abs_self (Real.log c₂)
         have := le_max_right |log c₁| |log c₂|
         linarith
     · refine (abs_log_prod_le _ _).trans (sum_le_sum fun j _ => ?_)
