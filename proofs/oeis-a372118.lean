@@ -67,7 +67,7 @@ theorem shift (f : ℕ → ℚ) (k : ℕ) (h0 : f 0 = 0) (hk : f (k + 1) = 0) :
     ∑ i ∈ range (k + 1), f i = ∑ i ∈ range (k + 1), f (i + 1) := by
   rw [sum_range_succ', sum_range_succ, h0, hk]
 
-theorem kchoose (k i : ℕ) (hi : i ∈ range (k + 1)) :
+theorem kchoose (k i : ℕ) (hi : i ∈ Finset.range (k + 1)) :
     (k : ℚ) * (k.choose i : ℚ) = i * (k.choose i : ℚ) + (i + 1) * (k.choose (i + 1) : ℚ) := by
   have hi' : i ≤ k := by have := mem_range.mp hi; omega
   have := choose_succ_right_eq k i
@@ -209,6 +209,7 @@ theorem egf (m n : ℕ) : mk (fun k => fam m n k / (k.factorial : ℚ)) =
   have e1 : k - (k - i) = i := by omega
   have h1 := choose_mul_factorial_mul_factorial (sub_le k i)
   rw [e1] at h1
+  rw [show k + 1 - 1 = k by omega]
   generalize k - i = j at *
   have h2 := add_choose_mul_factorial_mul_factorial j m
   have h1' : (k.choose j : ℚ) * j.factorial * i.factorial = k.factorial := by exact_mod_cast h1
