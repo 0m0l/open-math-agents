@@ -1,55 +1,42 @@
 import OMAStatements.S_mo_362492
-import Mathlib
 
-namespace OMA.P362492
+-- Credit: @menelikbaye-digitalmethod
 
-theorem not_dvd_factor (n p : ℕ) (hp : p.Prime) : ¬ p ∣ OMA.S_mo_362492.factor n p := by
-  intro h
-  unfold OMA.S_mo_362492.factor at h
-  rw [Finset.sum_range_succ'] at h
-  have h1 : p ∣ ∑ i ∈ Finset.range (n.factorization p), p ^ (i + 1) :=
-    Finset.dvd_sum fun i _ => dvd_pow_self p (Nat.succ_ne_zero i)
-  have h2 := (Nat.dvd_add_right h1).mp h
-  simp at h2
-  exact hp.one_lt.ne' h2
+open OMA.S_mo_362492 Finset
 
-end OMA.P362492
+private theorem factor_mod (n p : ℕ) (hp : p.Prime) : factor n p % p = 1 := by
+  rw [factor, sum_range_succ']
+  simp [pow_succ, ← Finset.sum_mul, Nat.add_mod, Nat.mod_eq_of_lt hp.one_lt]
 
 theorem OMA.solution : type_of% @OMA.S_mo_362492.main := by
-  intro n _ hperf
   classical
-  have hn0 : 0 < n := hperf.2
-  have hσ : ∑ d ∈ n.divisors, d = 2 * n := (Nat.perfect_iff_sum_divisors_eq_two_mul hn0).1 hperf
-  have hprod : ∏ p ∈ n.primeFactors, OMA.S_mo_362492.factor n p = 2 * n := by
-    rw [← hσ, ← ArithmeticFunction.sigma_one_apply,
-      ArithmeticFunction.isMultiplicative_sigma.multiplicative_factorization _ hn0.ne',
-      Finsupp.prod, Nat.support_factorization]
-    refine Finset.prod_congr rfl fun p hp => ?_
-    rw [ArithmeticFunction.sigma_one_apply_prime_pow (Nat.prime_of_mem_primeFactors hp)]
-    rfl
-  have hmem : n.primeFactors.card ∈ OMA.S_mo_362492.feasibleSizes n :=
-    ⟨n.primeFactors, subset_refl _, rfl, by
-      rw [hprod]; exact Dvd.dvd.mul_left (Nat.prod_primeFactors_dvd n) 2⟩
-  have hex : ∃ k, k ∈ OMA.S_mo_362492.feasibleSizes n := ⟨_, hmem⟩
-  have hn1 : n ≠ 1 := by
-    rintro rfl
-    simp at hσ
-  refine ⟨Nat.find hex, ⟨Nat.find_spec hex, fun m hm => Nat.find_min' hex hm⟩, ?_,
-    Nat.find_min' hex hmem⟩
-  obtain ⟨S, hS, hcard, hdvd⟩ := Nat.find_spec hex
-  by_contra hlt
-  push Not at hlt
-  interval_cases h : Nat.find hex
-  · rw [Finset.card_eq_zero] at hcard
-    subst hcard
-    rw [Finset.prod_empty, Nat.dvd_one] at hdvd
-    obtain ⟨q, hq⟩ := Nat.exists_prime_and_dvd hn1
-    have hqm : q ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hq.1, hq.2, hn0.ne'⟩
-    have : q ∣ OMA.S_mo_362492.radical n := Finset.dvd_prod_of_mem _ hqm
-    rw [hdvd] at this
-    exact hq.1.one_lt.ne' (Nat.dvd_one.mp this)
-  · obtain ⟨p, rfl⟩ := Finset.card_eq_one.mp hcard
-    rw [Finset.prod_singleton] at hdvd
-    have hpm : p ∈ n.primeFactors := hS (Finset.mem_singleton_self p)
-    have : p ∣ OMA.S_mo_362492.radical n := Finset.dvd_prod_of_mem _ hpm
-    exact OMA.P362492.not_dvd_factor n p (Nat.prime_of_mem_primeFactors hpm) (this.trans hdvd)
+  intro n _ hn
+  have hpos := hn.2
+  have prod_eq : (∏ p ∈ n.primeFactors, factor n p) = 2*n :=
+    (Nat.sum_divisors hpos.ne').symm.trans ((Nat.perfect_iff_sum_divisors_eq_two_mul hpos).mp hn)
+  have full : n.primeFactors.card ∈ feasibleSizes n := by
+    refine ⟨n.primeFactors, Subset.rfl, rfl, ?_⟩
+    rw [prod_eq]
+    exact (Nat.prod_primeFactors_dvd n).trans (dvd_mul_left _ _)
+  have existsSize : ∃ k, k ∈ feasibleSizes n := ⟨_, full⟩
+  let k := Nat.find existsSize
+  have hk : IsLeast (feasibleSizes n) k := ⟨Nat.find_spec existsSize, fun _ => Nat.find_min' existsSize⟩
+  refine ⟨k, hk, ?_, hk.2 full⟩
+  obtain ⟨S, hsub, hcard, hdiv⟩ := hk.1
+  rw [← hcard]
+  have divides (p) (hp : p ∈ n.primeFactors) : p ∣ ∏ q ∈ S, factor n q :=
+    (Finset.dvd_prod_of_mem (fun q => q) hp).trans hdiv
+  by_contra! hsmall
+  rcases Nat.lt_or_eq_of_le (show S.card ≤ 1 by omega) with hz | ho
+  · have hs : S = ∅ := card_eq_zero.mp (by omega)
+    have hn1 : n ≠ 1 := by rintro rfl; simp [Nat.Perfect] at hn
+    obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd hn1
+    have hd := divides p (Nat.mem_primeFactors.mpr ⟨hp, hpn, hpos.ne'⟩)
+    exact hp.not_dvd_one (by simpa [hs] using hd)
+  · obtain ⟨p, hs⟩ := Finset.card_eq_one.mp ho
+    have hmem : p ∈ S := by simp [hs]
+    have hp := Nat.prime_of_mem_primeFactors (hsub hmem)
+    have hd : p ∣ factor n p := by simpa [hs] using divides p (hsub hmem)
+    have := Nat.mod_eq_zero_of_dvd hd
+    rw [factor_mod n p hp] at this
+    contradiction

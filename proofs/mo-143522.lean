@@ -1,105 +1,106 @@
 import OMAStatements.S_mo_143522
+import Mathlib
 
-open scoped BigOperators
-open OMA.S_mo_143522
-
+open OMA.S_mo_143522 in
 theorem OMA.solution : type_of% @OMA.S_mo_143522.main := by
-  constructor
+  refine ⟨?_, ?_⟩
   · intro n q hq
-    let d : ℕ := ∏ i : Fin n, (q i).den
-    have hdpos : 0 < d := Finset.prod_pos fun i _ => (q i).pos
-    let a : Fin n → ℤ := fun i => (q i).num * ↑(∏ k ∈ Finset.univ.erase i, (q k).den)
-    have hmul_den : ∀ i : Fin n, ((q i).den : ℕ) * ∏ k ∈ Finset.univ.erase i, (q k).den = d :=
-      fun i => Finset.mul_prod_erase Finset.univ (fun k => (q k).den) (Finset.mem_univ i)
-    have haR : ∀ i : Fin n, (a i : ℝ) = (d : ℝ) * (q i : ℝ) := by
+    set d : ℕ := ∏ i, (q i).den with hd
+    have hdpos : 0 < d := Finset.prod_pos (fun i _ => (q i).pos)
+    have hdvd : ∀ i, (q i).den ∣ d := fun i => Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
+    let a : Fin n → ℤ := fun i => (q i).num * ((d / (q i).den : ℕ) : ℤ)
+    have haq : ∀ i, ((a i : ℤ) : ℚ) = (d : ℚ) * q i := by
       intro i
-      have hdQ : (d : ℚ) = ((q i).den : ℚ) * ((∏ k ∈ Finset.univ.erase i, (q k).den : ℕ) : ℚ) := by
-        exact_mod_cast (hmul_den i).symm
-      have haQ : (a i : ℚ) = (d : ℚ) * q i := by
-        dsimp [a]
-        rw [hdQ]
-        push_cast
-        have hmul : (∏ k ∈ Finset.univ.erase i, ((q k).den : ℚ)) * (q i * ((q i).den : ℚ)) =
-            (∏ k ∈ Finset.univ.erase i, ((q k).den : ℚ)) * ((q i).num : ℚ) := by
-          rw [Rat.mul_den_eq_num]
-        linear_combination -hmul
-      exact_mod_cast haQ
-    have hane : ∀ i : Fin n, a i ≠ 0 := by
+      obtain ⟨k, hk⟩ := hdvd i
+      have hden : ((q i).den : ℚ) ≠ 0 := by exact_mod_cast (q i).den_nz
+      have hk' : d / (q i).den = k := by
+        rw [hk]; exact Nat.mul_div_cancel_left k (q i).pos
+      simp only [a, hk']
+      push_cast
+      rw [hk]
+      push_cast
+      rw [← Rat.mul_den_eq_num (q i)]
+      ring
+    have haC : ∀ i, ((a i : ℤ) : ℂ) = (d : ℂ) * ((q i : ℝ) : ℂ) := by
       intro i
-      have hnum : (q i).num ≠ 0 := Rat.num_ne_zero.mpr (hq i)
-      have hprod_pos : 0 < ∏ k ∈ Finset.univ.erase i, (q k).den :=
-        Finset.prod_pos fun k _ => (q k).pos
-      exact mul_ne_zero hnum (by exact_mod_cast hprod_pos.ne')
-    refine ⟨d, a, hdpos, fun i => ⟨haR i, hane i⟩, ?_, ?_, ?_⟩
+      have : ((a i : ℚ) : ℂ) = (((d : ℚ) * q i : ℚ) : ℂ) := by rw [haq]
+      push_cast at this
+      simpa using this
+    have hdC : (d : ℂ) ≠ 0 := by exact_mod_cast hdpos.ne'
+    have ha0 : ∀ i, a i ≠ 0 := by
+      intro i h
+      have := haq i
+      rw [h] at this
+      simp at this
+      rcases this with h1 | h1
+      · omega
+      · exact hq i h1
+    refine ⟨d, a, hdpos, fun i => ⟨?_, ha0 i⟩, ?_, ?_, ?_⟩
+    · have := haq i
+      have : (((a i : ℚ)) : ℝ) = (((d : ℚ) * q i : ℚ) : ℝ) := by rw [this]
+      push_cast at this
+      exact this
     · intro x y
       constructor
       · rintro ⟨t, ht⟩
-        refine ⟨Complex.exp (t / (d : ℂ)), Complex.exp_ne_zero _, fun i => ?_⟩
-        rw [ht i, ← Complex.exp_int_mul]
+        refine ⟨Complex.exp (t / d), Complex.exp_ne_zero _, fun i => ?_⟩
+        rw [ht i, ← Complex.exp_int_mul, haC i]
         congr 2
-        have hdC : (d : ℂ) ≠ 0 := by exact_mod_cast hdpos.ne'
-        have haC : (a i : ℂ) = (d : ℂ) * ((q i : ℝ) : ℂ) := by exact_mod_cast haR i
-        rw [haC]
-        field_simp [hdC]
-      · rintro ⟨z, hz, hz_eq⟩
-        refine ⟨(d : ℂ) * Complex.log z, fun i => ?_⟩
-        rw [hz_eq i]
-        congr 1
-        have haC : (a i : ℂ) = (d : ℂ) * ((q i : ℝ) : ℂ) := by exact_mod_cast haR i
-        have hmul : ((q i : ℝ) : ℂ) * ((d : ℂ) * Complex.log z) = (a i : ℂ) * Complex.log z := by
-          rw [haC]; ring
-        rw [hmul, Complex.exp_int_mul, Complex.exp_log hz]
-    · intro j x hxj
-      let z : ℂ := Complex.exp (Complex.log ((x j)⁻¹) / (a j : ℂ))
-      have hz : z ≠ 0 := Complex.exp_ne_zero _
-      have haj : (a j : ℂ) ≠ 0 := by exact_mod_cast hane j
-      have hzaj : z ^ a j = (x j)⁻¹ := by
-        dsimp [z]
-        rw [← Complex.exp_int_mul]
-        have heq : (a j : ℂ) * (Complex.log ((x j)⁻¹) / (a j : ℂ)) = Complex.log ((x j)⁻¹) :=
-          mul_div_cancel₀ _ haj
-        rw [heq, Complex.exp_log (inv_ne_zero hxj)]
-      refine ⟨⟨fun i => z ^ a i * x i, ?_⟩, z, hz, fun _ => rfl⟩
-      dsimp only
-      rw [hzaj, inv_mul_cancel₀ hxj]
+        field_simp
+      · rintro ⟨z, hz, hzy⟩
+        refine ⟨d * Complex.log z, fun i => ?_⟩
+        rw [hzy i, ← Complex.exp_log hz, ← Complex.exp_int_mul, haC i, Complex.exp_log hz]
+        congr 2
+        ring
+    · intro j x hx
+      have hw : (x j)⁻¹ ≠ 0 := inv_ne_zero hx
+      have haj : ((a j : ℤ) : ℂ) ≠ 0 := by exact_mod_cast ha0 j
+      let z := Complex.exp (Complex.log (x j)⁻¹ / (a j))
+      have hz : z ^ (a j) = (x j)⁻¹ := by
+        simp only [z]
+        rw [← Complex.exp_int_mul, mul_div_cancel₀ _ haj, Complex.exp_log hw]
+      refine ⟨⟨fun i => z ^ (a i) * x i, ?_⟩, z, Complex.exp_ne_zero _, fun i => rfl⟩
+      show z ^ (a j) * x j = 1
+      rw [hz, inv_mul_cancel₀ hx]
     · intro j x y
+      have hxj : x.val j = 1 := x.property
+      have hyj : y.val j = 1 := y.property
+      have hpos : 0 < (a j).natAbs := Int.natAbs_pos.mpr (ha0 j)
       constructor
-      · rintro ⟨z, hz, hxy⟩
-        have hj := hxy j
-        rw [x.prop, y.prop, mul_one] at hj
-        refine ⟨z, ?_, hxy⟩
-        rcases le_or_gt 0 (a j) with hnonneg | hneg
-        · have habs : ((a j).natAbs : ℤ) = a j := Int.natAbs_of_nonneg hnonneg
-          rw [← zpow_natCast, habs, ← hj]
-        · have habs : ((a j).natAbs : ℤ) = -a j := by
-            rw [← Int.natAbs_neg (a j), Int.natAbs_of_nonneg (by omega)]
-          rw [← zpow_natCast, habs, zpow_neg, ← hj, inv_one]
-      · rintro ⟨z, hzpow, hxy⟩
-        have hne : z ≠ 0 := by
-          intro hz0
-          subst hz0
-          have hpos : 0 < (a j).natAbs := Int.natAbs_pos.mpr (hane j)
-          rw [zero_pow hpos.ne'] at hzpow
-          exact zero_ne_one hzpow
-        exact ⟨z, hne, hxy⟩
+      · rintro ⟨z, hz, hzy⟩
+        refine ⟨z, ?_, hzy⟩
+        have h1 : z ^ (a j) = 1 := by
+          have := hzy j
+          rw [hxj, hyj, mul_one] at this
+          exact this.symm
+        rcases Int.natAbs_eq (a j) with h | h
+        · rw [h, zpow_natCast] at h1; exact h1
+        · rw [h, zpow_neg, zpow_natCast, inv_eq_one] at h1; exact h1
+      · rintro ⟨z, hz, hzy⟩
+        refine ⟨z, ?_, hzy⟩
+        rintro rfl
+        rw [zero_pow hpos.ne'] at hz
+        exact zero_ne_one hz
   · intro n w
     constructor
-    · intro hw
-      have hex : ∀ i : Fin n, ∃ k : ℤ, w i = (k : ℝ) := by
+    · intro h
+      have : ∀ i, ∃ m : ℤ, w i = m := by
         intro i
-        have hexp : Complex.exp (2 * Real.pi * Complex.I) = Complex.exp 0 := by
-          rw [Complex.exp_two_pi_mul_I, Complex.exp_zero]
-        have hi := hw (2 * Real.pi * Complex.I) 0 hexp i
-        rw [mul_zero, Complex.exp_zero] at hi
-        obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hi
-        have h2pi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
+        have h2 := h (2 * Real.pi * Complex.I) 0 (by simp) i
+        rw [mul_zero, Complex.exp_zero, Complex.exp_eq_one_iff] at h2
+        obtain ⟨m, hm⟩ := h2
+        refine ⟨m, ?_⟩
+        have hpi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
           simp [Real.pi_ne_zero, Complex.I_ne_zero]
-        have hwC : (w i : ℂ) = (k : ℂ) := mul_right_cancel₀ h2pi hk
-        have hwre := congrArg Complex.re hwC
-        simp only [Complex.ofReal_re, Complex.intCast_re] at hwre
-        exact ⟨k, hwre⟩
-      exact ⟨fun i => (hex i).choose, fun i => (hex i).choose_spec⟩
+        have : ((w i : ℝ) : ℂ) = ((m : ℝ) : ℂ) := by
+          have := mul_right_cancel₀ hpi hm
+          rw [this]; push_cast; rfl
+        exact_mod_cast this
+      choose a ha using this
+      exact ⟨a, ha⟩
     · rintro ⟨a, ha⟩ s t hst i
-      rw [ha i]
-      have haC : ((a i : ℝ) : ℂ) = (a i : ℤ) := by simp
-      rw [haC, Complex.exp_int_mul, Complex.exp_int_mul, hst]
+      obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp hst
+      rw [hk, ha i, mul_add, Complex.exp_add]
+      have : ((a i : ℝ) : ℂ) * (k * (2 * Real.pi * Complex.I)) = ((a i * k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+        push_cast; ring
+      rw [this, Complex.exp_int_mul_two_pi_mul_I, mul_one]

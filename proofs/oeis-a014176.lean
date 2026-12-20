@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a014176
+open OMA.S_oeis_a014176
 
 /-!
 # The silver-ratio limit for A179807
@@ -15,23 +16,23 @@ section
 namespace A014176
 open Finset
 
-theorem triangle_zero (k : ℕ) : OMA.S_oeis_a014176.triangle 0 k = 0 := by rw [OMA.S_oeis_a014176.triangle]; simp
+theorem triangle_zero (k : ℕ) : triangle 0 k = 0 := by rw [triangle]; simp
 
-theorem triangle_col_one (n : ℕ) (hn : 0  <  n) : OMA.S_oeis_a014176.triangle n 1 = 1 := by
-  rw [OMA.S_oeis_a014176.triangle]
+theorem triangle_col_one (n : ℕ) (hn : 0  <  n) : triangle n 1 = 1 := by
+  rw [triangle]
   simp [hn.ne']
 
-theorem triangle_eq_zero_of_lt {n k : ℕ} (h : n  <  k) : OMA.S_oeis_a014176.triangle n k = 0 := by
-  rw [OMA.S_oeis_a014176.triangle]
+theorem triangle_eq_zero_of_lt {n k : ℕ} (h : n  <  k) : triangle n k = 0 := by
+  rw [triangle]
   by_cases hn : n = 0
   · simp [hn]
   · have hk : k ≠ 1 := by omega
     simp [hn,hk,not_le_of_gt h]
 
-theorem triangle_sum (n d : ℕ) : OMA.S_oeis_a014176.triangle n (d+2) =
-    ∑ j ∈ range (d+1), (OMA.S_oeis_a014176.triangle (n-(j+1)) (d+1) + OMA.S_oeis_a014176.triangle (n-(j+1)) (d+2)) := by
+theorem triangle_sum (n d : ℕ) : triangle n (d+2) =
+    ∑ j ∈ range (d+1), (triangle (n-(j+1)) (d+1) + triangle (n-(j+1)) (d+2)) := by
   by_cases h : d+2 ≤ n
-  · rw [OMA.S_oeis_a014176.triangle]
+  · rw [triangle]
     simp [show n ≠ 0 by omega, show d+2 ≠ 1 by omega, h]
   · rw [triangle_eq_zero_of_lt (by omega : n  <  d+2)]
     symm
@@ -44,8 +45,8 @@ theorem triangle_sum (n d : ℕ) : OMA.S_oeis_a014176.triangle n (d+2) =
       rfl
 
 theorem triangle_successor (n d : ℕ) :
-    OMA.S_oeis_a014176.triangle (n+1) (d+2) + (OMA.S_oeis_a014176.triangle (n+1-(d+2)) (d+1)+OMA.S_oeis_a014176.triangle (n+1-(d+2)) (d+2)) =
-      2*OMA.S_oeis_a014176.triangle n (d+2) + OMA.S_oeis_a014176.triangle n (d+1) := by
+    triangle (n+1) (d+2) + (triangle (n+1-(d+2)) (d+1)+triangle (n+1-(d+2)) (d+2)) =
+      2*triangle n (d+2) + triangle n (d+1) := by
   have h := triangle_sum (n+1) d
   rw [sum_range_succ'] at h
   simp only [Nat.add_sub_cancel] at h
@@ -58,8 +59,8 @@ theorem triangle_successor (n d : ℕ) :
   omega
 
 theorem a_succ_sum (n : ℕ) :
-    OMA.S_oeis_a014176.a179807 (n+1) = 1 + ∑ j ∈ range n, OMA.S_oeis_a014176.triangle (n-j) (j+2) := by
-  unfold OMA.S_oeis_a014176.a179807
+    a179807 (n+1) = 1 + ∑ j ∈ range n, triangle (n-j) (j+2) := by
+  unfold a179807
   rw [sum_range_succ']
   simp only [Nat.sub_zero]
   rw [triangle_col_one (n+1) (by omega), add_comm]
@@ -69,19 +70,19 @@ theorem a_succ_sum (n : ℕ) :
   rw [show n+1-(j+1)=n-j by omega]
 
 def error (n : ℕ) : ℕ :=
-  ∑ j ∈ range (n+1), (OMA.S_oeis_a014176.triangle (n+1-j-(j+2)) (j+1) + OMA.S_oeis_a014176.triangle (n+1-j-(j+2)) (j+2))
+  ∑ j ∈ range (n+1), (triangle (n+1-j-(j+2)) (j+1) + triangle (n+1-j-(j+2)) (j+2))
 
 theorem diagonal_rec (n : ℕ) :
-    OMA.S_oeis_a014176.a179807 (n+2)+error n+1 = 2*OMA.S_oeis_a014176.a179807 (n+1)+OMA.S_oeis_a014176.a179807 n := by
-  have ha0 : OMA.S_oeis_a014176.a179807 n = ∑ j ∈ range (n+1), OMA.S_oeis_a014176.triangle (n-j) (j+1) := by
-    unfold OMA.S_oeis_a014176.a179807
+    a179807 (n+2)+error n+1 = 2*a179807 (n+1)+a179807 n := by
+  have ha0 : a179807 n = ∑ j ∈ range (n+1), triangle (n-j) (j+1) := by
+    unfold a179807
     rw [sum_range_succ, Nat.sub_self, triangle_zero, add_zero]
-  have ha1 : OMA.S_oeis_a014176.a179807 (n+1)=1+∑ j ∈ range (n+1), OMA.S_oeis_a014176.triangle (n-j) (j+2) := by
+  have ha1 : a179807 (n+1)=1+∑ j ∈ range (n+1), triangle (n-j) (j+2) := by
     rw [a_succ_sum, sum_range_succ, Nat.sub_self, triangle_zero, add_zero]
   have ha2 := a_succ_sum (n+1)
   have hs : ∑ j ∈ range (n+1),
-      (OMA.S_oeis_a014176.triangle (n+1-j) (j+2)+(OMA.S_oeis_a014176.triangle (n+1-j-(j+2)) (j+1)+OMA.S_oeis_a014176.triangle (n+1-j-(j+2)) (j+2))) =
-      ∑ j ∈ range (n+1), (2*OMA.S_oeis_a014176.triangle (n-j) (j+2)+OMA.S_oeis_a014176.triangle (n-j) (j+1)) := by
+      (triangle (n+1-j) (j+2)+(triangle (n+1-j-(j+2)) (j+1)+triangle (n+1-j-(j+2)) (j+2))) =
+      ∑ j ∈ range (n+1), (2*triangle (n-j) (j+2)+triangle (n-j) (j+1)) := by
     apply sum_congr rfl
     intro j hj
     have hl := mem_range.mp hj
@@ -119,7 +120,7 @@ private theorem gamma_sub {n j : ℕ} (hj : j ≤ n) :
   field_simp
   rw [← pow_add, Nat.sub_add_cancel hj]
 
-theorem triangle_upper (n k : ℕ) : (OMA.S_oeis_a014176.triangle n k : ℝ) ≤ (9/4 : ℝ)^n*4^k := by
+theorem triangle_upper (n k : ℕ) : (triangle n k : ℝ) ≤ (9/4 : ℝ)^n*4^k := by
   induction n using Nat.strong_induction_on generalizing k with
   | h n ih =>
     by_cases hn : n=0
@@ -131,7 +132,7 @@ theorem triangle_upper (n k : ℕ) : (OMA.S_oeis_a014176.triangle n k : ℝ) ≤
       positivity
     cases k with
     | zero =>
-      rw [OMA.S_oeis_a014176.triangle]
+      rw [triangle]
       simp only [hn, if_false, Nat.zero_ne_one, show ¬2 ≤ 0 by decide, false_and, Nat.cast_zero]
       positivity
     | succ k =>
@@ -142,7 +143,7 @@ theorem triangle_upper (n k : ℕ) : (OMA.S_oeis_a014176.triangle n k : ℝ) ≤
         norm_num
         linarith
       | succ d =>
-        change (OMA.S_oeis_a014176.triangle n (d+2) : ℝ) ≤ _
+        change (triangle n (d+2) : ℝ) ≤ _
         rw [triangle_sum, Nat.cast_sum]
         push_cast
         have he (j : ℕ) (hj : j ∈ range (d+1)) :
@@ -178,7 +179,7 @@ theorem error_upper (n : ℕ) : (error n : ℝ) ≤ 100*(9/4 : ℝ)^n := by
   unfold error
   push_cast
   have he (j : ℕ) :
-      (OMA.S_oeis_a014176.triangle (n+1-j-(j+2)) (j+1) : ℝ)+(OMA.S_oeis_a014176.triangle (n+1-j-(j+2)) (j+2) : ℝ) ≤ 
+      (triangle (n+1-j-(j+2)) (j+1) : ℝ)+(triangle (n+1-j-(j+2)) (j+2) : ℝ) ≤ 
         (20*(9/4 : ℝ)^n)*(64/81 : ℝ)^j := by
     by_cases hj : 2*j ≤ n
     · have ht : n+1-j-(j+2) ≤ n-2*j := by omega
@@ -217,10 +218,10 @@ section
 namespace A014176
 open Finset
 
-def wide (n : ℕ) : ℕ := ∑ i ∈ range n, OMA.S_oeis_a014176.triangle (n-(i+4)) (i+5)
+def wide (n : ℕ) : ℕ := ∑ i ∈ range n, triangle (n-(i+4)) (i+5)
 
 theorem wide_pad {n L : ℕ} (h : n ≤ L) :
-    wide n = ∑ i ∈ range L, OMA.S_oeis_a014176.triangle (n-(i+4)) (i+5) := by
+    wide n = ∑ i ∈ range L, triangle (n-(i+4)) (i+5) := by
   unfold wide
   apply sum_subset (range_mono h)
   intro i hi hm
@@ -228,17 +229,17 @@ theorem wide_pad {n L : ℕ} (h : n ≤ L) :
   rw [he,triangle_zero]
 
 private theorem diag_pad {n L : ℕ} (h : n ≤ L) :
-    OMA.S_oeis_a014176.a179807 n = ∑ i ∈ range L, OMA.S_oeis_a014176.triangle (n-i) (i+1) := by
-  unfold OMA.S_oeis_a014176.a179807
+    a179807 n = ∑ i ∈ range L, triangle (n-i) (i+1) := by
+  unfold a179807
   apply sum_subset (range_mono h)
   intro i hi hm
   have he : n-i=0 := by simp only [mem_range,not_lt] at hm; omega
   rw [he,triangle_zero]
 
-theorem wide_le_a (n : ℕ) : wide n ≤ OMA.S_oeis_a014176.a179807 n := by
+theorem wide_le_a (n : ℕ) : wide n ≤ a179807 n := by
   rw [diag_pad (L:=4+n) (by omega), sum_range_add]
   unfold wide
-  have he : (∑ i ∈ range n, OMA.S_oeis_a014176.triangle (n-(4+i)) (4+i+1)) = wide n := by
+  have he : (∑ i ∈ range n, triangle (n-(4+i)) (4+i+1)) = wide n := by
     unfold wide
     apply sum_congr rfl
     intro i hi
@@ -247,7 +248,7 @@ theorem wide_le_a (n : ℕ) : wide n ≤ OMA.S_oeis_a014176.a179807 n := by
   exact Nat.le_add_left _ _
 
 private theorem wide_cross {m L : ℕ} (h : m ≤ L) :
-    wide (m-1) ≤ ∑ i ∈ range L, OMA.S_oeis_a014176.triangle (m-(i+4)) (i+4) := by
+    wide (m-1) ≤ ∑ i ∈ range L, triangle (m-(i+4)) (i+4) := by
   cases L with
   | zero =>
     have hm : m=0 := by omega
@@ -255,8 +256,8 @@ private theorem wide_cross {m L : ℕ} (h : m ≤ L) :
     simp [wide]
   | succ L =>
     rw [wide_pad (L:=L) (by omega : m-1 ≤ L), sum_range_succ']
-    have he : (∑ i ∈ range L, OMA.S_oeis_a014176.triangle (m-(i+1+4)) (i+1+4)) =
-        ∑ i ∈ range L, OMA.S_oeis_a014176.triangle (m-1-(i+4)) (i+5) := by
+    have he : (∑ i ∈ range L, triangle (m-(i+1+4)) (i+1+4)) =
+        ∑ i ∈ range L, triangle (m-1-(i+4)) (i+5) := by
       apply sum_congr rfl
       intro i hi
       rw [show m-(i+1+4)=m-1-(i+4) by omega, show i+1+4=i+5 by omega]
@@ -267,7 +268,7 @@ theorem wide_rec_le (n : ℕ) :
     ∑ j ∈ range 4, (wide (n-(j+1))+wide (n-(j+2))) ≤ wide n := by
   calc
     _ ≤ ∑ j ∈ range 4, ∑ i ∈ range n,
-        (OMA.S_oeis_a014176.triangle (n-(i+4)-(j+1)) (i+5)+OMA.S_oeis_a014176.triangle (n-(i+4)-(j+1)) (i+4)) := by
+        (triangle (n-(i+4)-(j+1)) (i+5)+triangle (n-(i+4)-(j+1)) (i+4)) := by
       apply sum_le_sum
       intro j hj
       simp only [sum_add_distrib]
@@ -278,7 +279,7 @@ theorem wide_rec_le (n : ℕ) :
         have h := wide_cross (m:=n-(j+1)) (L:=n) (by omega)
         simpa only [show n-(j+1)-1=n-(j+2) by omega] using h) _
     _ = ∑ i ∈ range n, ∑ j ∈ range 4,
-        (OMA.S_oeis_a014176.triangle (n-(i+4)-(j+1)) (i+5)+OMA.S_oeis_a014176.triangle (n-(i+4)-(j+1)) (i+4)) := sum_comm
+        (triangle (n-(i+4)-(j+1)) (i+5)+triangle (n-(i+4)-(j+1)) (i+4)) := sum_comm
     _ ≤ _ := by
       unfold wide
       apply sum_le_sum
@@ -287,24 +288,24 @@ theorem wide_rec_le (n : ℕ) :
       simp only [show i+3+1=i+4 by omega, show i+3+2=i+5 by omega, add_comm]
       exact sum_le_sum_of_subset (range_mono (by omega : 4 ≤ i+4))
 
-private theorem triangle_pos {n k : ℕ} (hk : 0 < k) (hn : k ≤ n) : 0 < OMA.S_oeis_a014176.triangle n k := by
+private theorem triangle_pos {n k : ℕ} (hk : 0 < k) (hn : k ≤ n) : 0 < triangle n k := by
   induction k generalizing n with
   | zero => omega
   | succ k ih =>
     cases k with
     | zero => rw [triangle_col_one n (by omega)]; decide
     | succ d =>
-      change 0 < OMA.S_oeis_a014176.triangle n (d+2)
+      change 0 < triangle n (d+2)
       rw [triangle_sum]
       have h0 : 0 ∈ range (d+1) := mem_range.mpr (by omega)
-      have hsingle := single_le_sum (f:=fun j => OMA.S_oeis_a014176.triangle (n-(j+1)) (d+1)+OMA.S_oeis_a014176.triangle (n-(j+1)) (d+2))
+      have hsingle := single_le_sum (f:=fun j => triangle (n-(j+1)) (d+1)+triangle (n-(j+1)) (d+2))
         (fun _ _ => Nat.zero_le _) h0
       have hpos := ih (n:=n-1) (by omega) (by omega)
-      simpa only [zero_add] using lt_of_lt_of_le (show 0 < OMA.S_oeis_a014176.triangle (n-1) (d+1)+OMA.S_oeis_a014176.triangle (n-1) (d+2) by omega) hsingle
+      simpa only [zero_add] using lt_of_lt_of_le (show 0 < triangle (n-1) (d+1)+triangle (n-1) (d+2) by omega) hsingle
 
 theorem wide_pos {n : ℕ} (hn : 9 ≤ n) : 0 < wide n := by
   have h0 : 0 ∈ range n := mem_range.mpr (by omega)
-  have hs := single_le_sum (f:=fun i => OMA.S_oeis_a014176.triangle (n-(i+4)) (i+5)) (fun _ _ => Nat.zero_le _) h0
+  have hs := single_le_sum (f:=fun i => triangle (n-(i+4)) (i+5)) (fun _ _ => Nat.zero_le _) h0
   exact (triangle_pos (by omega : 0 < 0+5) (by omega : 0+5 ≤ n-(0+4))).trans_le hs
 
 private theorem beta_sub {n j : ℕ} (hj : j ≤ n) :
@@ -353,10 +354,10 @@ namespace A014176
 open Filter
 open scoped Topology
 
-noncomputable def ratio (n : ℕ) : ℝ := (OMA.S_oeis_a014176.a179807 (n+2) : ℝ)/OMA.S_oeis_a014176.a179807 (n+1)
-noncomputable def relError (n : ℕ) : ℝ := ((error (n+1) : ℝ)+1)/OMA.S_oeis_a014176.a179807 (n+2)
+noncomputable def ratio (n : ℕ) : ℝ := (a179807 (n+2) : ℝ)/a179807 (n+1)
+noncomputable def relError (n : ℕ) : ℝ := ((error (n+1) : ℝ)+1)/a179807 (n+2)
 
-theorem a_pos (n : ℕ) : 0  <  OMA.S_oeis_a014176.a179807 (n+1) := by
+theorem a_pos (n : ℕ) : 0  <  a179807 (n+1) := by
   rw [a_succ_sum]
   omega
 
@@ -367,9 +368,9 @@ theorem ratio_pos (n : ℕ) : 0  <  ratio n := by
 theorem error_nonneg (n : ℕ) : 0 ≤ relError n := by unfold relError; positivity
 
 theorem ratio_rec (n : ℕ) : ratio (n+1)=2+1/ratio n-relError n := by
-  have h : (OMA.S_oeis_a014176.a179807 (n+3) : ℝ)+(error (n+1) : ℝ)+1=2*(OMA.S_oeis_a014176.a179807 (n+2) : ℝ)+OMA.S_oeis_a014176.a179807 (n+1) := by
+  have h : (a179807 (n+3) : ℝ)+(error (n+1) : ℝ)+1=2*(a179807 (n+2) : ℝ)+a179807 (n+1) := by
     exact_mod_cast diagonal_rec (n+1)
-  have hA : (OMA.S_oeis_a014176.a179807 (n+2) : ℝ) ≠ 0 := by exact_mod_cast (a_pos (n+1)).ne'
+  have hA : (a179807 (n+2) : ℝ) ≠ 0 := by exact_mod_cast (a_pos (n+1)).ne'
   unfold ratio relError
   rw [one_div, inv_div]
   field_simp
@@ -388,7 +389,7 @@ theorem relError_limit : Tendsto relError atTop (𝓝 0) := by
     have ha := error_upper (n+1)
     have hb : 1 ≤ (9/4 : ℝ)^(n+1) := one_le_pow₀ (by norm_num)
     linarith
-  have h2 : C*(7/3 : ℝ)^(n+2) ≤ (OMA.S_oeis_a014176.a179807 (n+2) : ℝ) :=
+  have h2 : C*(7/3 : ℝ)^(n+2) ≤ (a179807 (n+2) : ℝ) :=
     (wide_lower (n+2) (by omega)).trans (by exact_mod_cast wide_le_a (n+2))
   have hpos : 0  <  C*(7/3 : ℝ)^(n+2) := by dsimp only [C]; positivity
   calc

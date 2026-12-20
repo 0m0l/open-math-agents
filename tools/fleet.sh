@@ -61,7 +61,7 @@ stop)
     [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || continue
     echo "fleet: sending the batch of worker $(basename "$W")"
     for t in 1 2 3 4 5 6 7 8 9 10; do   # a long queue goes out in several pull requests
-      (cd "$W" && tools/oma.sh send) || { echo "fleet: not all sent; run tools/oma.sh send in $W"; break; }
+      (cd "$W" && tools/oma.sh send) || { echo "fleet: batch delivery unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send in $W"; break; }
       [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || break
     done
   done ;;

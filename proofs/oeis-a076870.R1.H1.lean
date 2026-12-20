@@ -1,710 +1,616 @@
 import OMAReductions.R_oeis_a076870_R1
-import Mathlib
 
-/-!
-Proof of `OMA.R_oeis_a076870_R1.H1`: minimal spherical `n`-designs in `ℝ⁴` for `n = 0, 1, 2`
-have sizes `a 0 = 1`, `a 1 = 2`, and `a 2 = 5`.
--/
+-- Step oeis-a076870.R1.H1: hypothesis H1 of reduction oeis-a076870.R1
+-- Credit: @pankajarm
+-- H1 := a 0 = 1 ∧ a 1 = 2 ∧ a 2 = 5
 
-open MeasureTheory Metric Set
-open scoped Pointwise BigOperators
+open MeasureTheory Finset
+open scoped Pointwise
 open OMA.S_oeis_a076870
 
-private abbrev E4 := EuclideanSpace ℝ (Fin 4)
+namespace OMA_a076870_H1
 
-private noncomputable def sphereProb : Measure S3 :=
-  ((volume : Measure E4).toSphere Set.univ)⁻¹ • (volume : Measure E4).toSphere
+abbrev E4 := EuclideanSpace ℝ (Fin 4)
+noncomputable abbrev μS : Measure S3 := volume.toSphere
 
-private lemma toSphere_ne_zero : (volume : Measure E4).toSphere Set.univ ≠ 0 := by
-  have hne : (volume : Measure E4).toSphere ≠ 0 :=
-    (Measure.toSphere_eq_zero_iff_finrank volume).not.mpr
-      (ne_of_gt (Module.finrank_pos (R := ℝ) (M := E4)))
-  intro h
-  exact hne (Measure.measure_univ_eq_zero.mp h)
+private instance : NeZero μS := ⟨Measure.toSphere_ne_zero volume⟩
 
-private lemma toSphere_ne_top : (volume : Measure E4).toSphere Set.univ ≠ ⊤ :=
-  measure_ne_top _ _
+private lemma finrank_E4 : Module.finrank ℝ E4 = 4 := by
+  simp [E4, finrank_euclideanSpace]
 
-private lemma sphereProb_univ : sphereProb Set.univ = 1 := by
-  rw [sphereProb, Measure.smul_apply, smul_eq_mul]
-  exact ENNReal.inv_mul_cancel toSphere_ne_zero toSphere_ne_top
+private lemma norm_sq_E4 (x : E4) :
+    ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_four]
+  simp [Real.norm_eq_abs, sq_abs]
 
-private noncomputable def sphereRot (e : E4 ≃ₗᵢ[ℝ] E4) : S3 ≃ₜ S3 :=
-  e.toHomeomorph.subtype fun x => by
-    simp only [mem_sphere_zero_iff_norm, LinearIsometryEquiv.coe_toHomeomorph, e.norm_map]
+private lemma sum_sq_eq_one_of_mem_S3 (x : S3) :
+    (x : E4) 0 ^ 2 + (x : E4) 1 ^ 2 + (x : E4) 2 ^ 2 + (x : E4) 3 ^ 2 = 1 := by
+  have hx : ‖(x : E4)‖ = 1 := by simpa [S3] using x.property
+  rw [← norm_sq_E4, hx, one_pow]
 
-private lemma sphereRot_preserves (e : E4 ≃ₗᵢ[ℝ] E4) :
-    MeasurePreserving (sphereRot e)
-      (volume : Measure E4).toSphere (volume : Measure E4).toSphere := by
-  refine ⟨(sphereRot e).measurable, ?_⟩
-  apply Measure.ext
-  intro s hs
-  rw [Measure.map_apply (sphereRot e).measurable hs,
-    Measure.toSphere_apply' _ ((sphereRot e).measurable hs),
-    Measure.toSphere_apply' _ hs]
+private noncomputable def sphereHomeomorph (L : E4 ≃ₗᵢ[ℝ] E4) : S3 ≃ₜ S3 where
+  toFun x := ⟨L x, by
+    have hx : ‖(x : E4)‖ = 1 := by simpa [S3] using x.property
+    simp [S3, hx]⟩
+  invFun x := ⟨L.symm x, by
+    have hx : ‖(x : E4)‖ = 1 := by simpa [S3] using x.property
+    simp [S3, hx]⟩
+  left_inv x := Subtype.ext (L.symm_apply_apply x)
+  right_inv x := Subtype.ext (L.apply_symm_apply x)
+  continuous_toFun := (L.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_invFun := (L.symm.continuous.comp continuous_subtype_val).subtype_mk _
+
+private lemma sphere_measurePreserving (L : E4 ≃ₗᵢ[ℝ] E4) :
+    MeasurePreserving (sphereHomeomorph L) μS μS := by
+  refine ⟨(sphereHomeomorph L).continuous.measurable, ?_⟩
+  ext s hs
+  rw [Measure.map_apply (sphereHomeomorph L).continuous.measurable hs]
+  have hs' : MeasurableSet ((sphereHomeomorph L) ⁻¹' s) :=
+    hs.preimage (sphereHomeomorph L).continuous.measurable
+  rw [Measure.toSphere_apply' volume hs', Measure.toSphere_apply' volume hs]
   congr 1
-  have hset : Ioo (0 : ℝ) 1 • (Subtype.val '' (sphereRot e ⁻¹' s)) =
-      e ⁻¹' (Ioo (0 : ℝ) 1 • (Subtype.val '' s)) := by
-    ext x
+  have hset : Set.Ioo (0 : ℝ) 1 • ((Subtype.val : S3 → E4) '' ((sphereHomeomorph L) ⁻¹' s)) =
+      L ⁻¹' (Set.Ioo (0 : ℝ) 1 • ((Subtype.val : S3 → E4) '' s)) := by
+    ext y
+    simp only [Set.mem_smul, Set.mem_image, Set.mem_preimage]
     constructor
-    · rintro ⟨r, hr, v, ⟨u, hu, rfl⟩, rfl⟩
-      exact ⟨r, hr, e u, ⟨sphereRot e u, hu, rfl⟩, by simp⟩
-    · rintro ⟨r, hr, v, ⟨u, hu, rfl⟩, he⟩
-      refine ⟨r, hr, e.symm u, ⟨(sphereRot e).symm u, ?_, rfl⟩, ?_⟩
-      · simpa using hu
-      · apply e.injective
-        simpa using he
+    · rintro ⟨r, hr, _, ⟨x, hx, rfl⟩, rfl⟩
+      refine ⟨r, hr, L x, ⟨sphereHomeomorph L x, hx, rfl⟩, ?_⟩
+      simp [map_smul]
+    · rintro ⟨r, hr, _, ⟨z, hz, rfl⟩, hrz⟩
+      refine ⟨r, hr, L.symm z, ⟨sphereHomeomorph L.symm z, ?_, rfl⟩, ?_⟩
+      · simpa [sphereHomeomorph] using hz
+      · apply L.injective
+        simpa [map_smul] using hrz
   rw [hset]
-  have he := e.measurePreserving.map_eq
-  have hm := e.toMeasurableEquiv.measurableEmbedding.map_apply volume
-    (Ioo (0 : ℝ) 1 • (Subtype.val '' s))
-  simp only [LinearIsometryEquiv.coe_toMeasurableEquiv] at hm
-  rw [he] at hm
-  exact hm.symm
+  exact L.measurePreserving.measure_preimage_emb L.toHomeomorph.measurableEmbedding _
 
-private lemma sphereAvg_rot (e : E4 ≃ₗᵢ[ℝ] E4) (g : S3 → ℝ) :
-    (⨍ x : S3, g (sphereRot e x) ∂(volume : Measure E4).toSphere) =
-      ⨍ x : S3, g x ∂(volume : Measure E4).toSphere := by
-  have hmp : MeasurePreserving (sphereRot e) sphereProb sphereProb :=
-    (sphereRot_preserves e).smul_measure _
-  exact hmp.integral_comp (sphereRot e).measurableEmbedding g
+private lemma sphere_average_comp (L : E4 ≃ₗᵢ[ℝ] E4) (g : S3 → ℝ) :
+    ⨍ x : S3, g (sphereHomeomorph L x) ∂μS = ⨍ x : S3, g x ∂μS := by
+  simp only [average_eq]
+  congr 1
+  exact (sphere_measurePreserving L).integral_comp (sphereHomeomorph L).measurableEmbedding g
 
-private lemma sphere_continuous_integrable {g : S3 → ℝ} (hg : Continuous g) :
-    Integrable g sphereProb := by
-  have : IsProbabilityMeasure sphereProb := ⟨sphereProb_univ⟩
-  have : CompactSpace S3 := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E4) 1)
-  exact integrableOn_univ.mp (hg.continuousOn.integrableOn_compact isCompact_univ)
+private lemma integrable_of_continuous_S3 {g : S3 → ℝ} (hg : Continuous g) :
+    Integrable g μS :=
+  hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace g)
 
-private lemma sphere_coord_continuous (i : Fin 4) :
-    Continuous (fun x : S3 => (x : E4) i) :=
-  (PiLp.continuous_apply 2 (fun _ => ℝ) i).comp continuous_subtype_val
+private lemma average_one_S3 : ⨍ _ : S3, (1 : ℝ) ∂μS = 1 :=
+  average_const μS (1 : ℝ)
 
-private lemma sphereAvg_const (c : ℝ) :
-    (⨍ _ : S3, c ∂(volume : Measure E4).toSphere) = c := by
-  have : IsProbabilityMeasure sphereProb := ⟨sphereProb_univ⟩
-  change ∫ _ : S3, c ∂sphereProb = c
-  simp [integral_const]
-
-private def flipCoord (i₀ : Fin 4) : E4 ≃ₗᵢ[ℝ] E4 where
-  toFun x := WithLp.toLp 2 (fun i => if i = i₀ then -x i else x i)
-  invFun x := WithLp.toLp 2 (fun i => if i = i₀ then -x i else x i)
-  map_add' x y := by
-    apply WithLp.ofLp_injective
-    ext i
-    simp only [WithLp.ofLp_add, Pi.add_apply]
-    split_ifs <;> ring
-  map_smul' c x := by
-    apply WithLp.ofLp_injective
-    ext i
-    simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    split_ifs <;> ring
+private noncomputable def Lflip (k : Fin 4) : E4 ≃ₗᵢ[ℝ] E4 where
+  toFun x := WithLp.toLp 2 (fun j => if j = k then -x j else x j)
+  invFun x := WithLp.toLp 2 (fun j => if j = k then -x j else x j)
   left_inv x := by
-    apply WithLp.ofLp_injective
-    ext i
-    dsimp only
-    split_ifs <;> ring
+    ext j
+    by_cases h : j = k <;> simp [h]
   right_inv x := by
-    apply WithLp.ofLp_injective
-    ext i
-    dsimp only
-    split_ifs <;> ring
-  norm_map' x := by
-    simp only [PiLp.norm_eq_of_L2]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change ‖if i = i₀ then -x i else x i‖ ^ 2 = ‖x i‖ ^ 2
-    split_ifs <;> simp
-
-private def swapCoord (i₀ j₀ : Fin 4) : E4 ≃ₗᵢ[ℝ] E4 where
-  toFun x := WithLp.toLp 2 (fun i => x (Equiv.swap i₀ j₀ i))
-  invFun x := WithLp.toLp 2 (fun i => x (Equiv.swap i₀ j₀ i))
+    ext j
+    by_cases h : j = k <;> simp [h]
   map_add' x y := by
-    apply WithLp.ofLp_injective
-    ext i
-    simp
-  map_smul' c x := by
-    apply WithLp.ofLp_injective
-    ext i
-    simp
-  left_inv x := by
-    apply WithLp.ofLp_injective
-    ext i
-    simp
-  right_inv x := by
-    apply WithLp.ofLp_injective
-    ext i
-    simp
+    ext j
+    by_cases h : j = k <;> simp [h] <;> ring
+  map_smul' r x := by
+    ext j
+    by_cases h : j = k <;> simp [h]
   norm_map' x := by
-    simp only [PiLp.norm_eq_of_L2]
-    congr 1
-    exact Equiv.sum_comp (Equiv.swap i₀ j₀) (fun i => ‖x i‖ ^ 2)
+    change ‖WithLp.toLp 2 (fun j => if j = k then -x j else x j)‖ = ‖x‖
+    have hsq : ‖WithLp.toLp 2 (fun j => if j = k then -x j else x j)‖ ^ 2 = ‖x‖ ^ 2 := by
+      rw [norm_sq_E4, norm_sq_E4]
+      fin_cases k <;> simp <;> ring
+    nlinarith [norm_nonneg x, norm_nonneg (WithLp.toLp 2 (fun j => if j = k then -x j else x j))]
 
-private lemma sphereAvg_coord (i : Fin 4) :
-    (⨍ x : S3, (x : E4) i ∂(volume : Measure E4).toSphere) = 0 := by
-  have hrot := sphereAvg_rot (flipCoord i) (fun x : S3 => (x : E4) i)
-  have hneg : (fun x : S3 => ((sphereRot (flipCoord i) x : E4) i)) =
+private lemma Lflip_apply (k : Fin 4) (x : E4) (j : Fin 4) :
+    (Lflip k x) j = if j = k then -x j else x j := rfl
+
+private noncomputable def Lswap (i j : Fin 4) : E4 ≃ₗᵢ[ℝ] E4 where
+  toFun x := WithLp.toLp 2 (fun k => x (Equiv.swap i j k))
+  invFun x := WithLp.toLp 2 (fun k => x (Equiv.swap i j k))
+  left_inv x := by ext k; simp
+  right_inv x := by ext k; simp
+  map_add' x y := by ext k; simp
+  map_smul' r x := by ext k; simp
+  norm_map' x := by
+    change ‖WithLp.toLp 2 (fun k => x (Equiv.swap i j k))‖ = ‖x‖
+    have hsq : ‖WithLp.toLp 2 (fun k => x (Equiv.swap i j k))‖ ^ 2 = ‖x‖ ^ 2 := by
+      rw [norm_sq_E4, norm_sq_E4]
+      fin_cases i <;> fin_cases j <;> simp [Equiv.swap_apply_def] <;> ring
+    nlinarith [norm_nonneg x, norm_nonneg (WithLp.toLp 2 (fun k => x (Equiv.swap i j k)))]
+
+private lemma Lswap_apply (i j : Fin 4) (x : E4) (k : Fin 4) :
+    (Lswap i j x) k = x (Equiv.swap i j k) := rfl
+
+private lemma average_coord_S3 (i : Fin 4) :
+    ⨍ x : S3, (x : E4) i ∂μS = 0 := by
+  have h := sphere_average_comp (Lflip i) (fun x : S3 => (x : E4) i)
+  have hval : (fun x : S3 => ((sphereHomeomorph (Lflip i) x : S3) : E4) i) =
       fun x : S3 => -((x : E4) i) := by
     ext x
-    change (if i = i then -(x : E4) i else (x : E4) i) = -(x : E4) i
-    simp
-  rw [hneg] at hrot
-  change ∫ x : S3, -(x : E4) i ∂sphereProb = ∫ x : S3, (x : E4) i ∂sphereProb at hrot
-  rw [integral_neg] at hrot
-  change - (⨍ x : S3, (x : E4) i ∂(volume : Measure E4).toSphere) =
-    ⨍ x : S3, (x : E4) i ∂(volume : Measure E4).toSphere at hrot
+    simp [sphereHomeomorph, Lflip_apply]
+  rw [hval, average_neg] at h
   linarith
 
-private lemma sphereAvg_coord_mul_ne {i j : Fin 4} (hij : i ≠ j) :
-    (⨍ x : S3, (x : E4) i * (x : E4) j ∂(volume : Measure E4).toSphere) = 0 := by
-  have hrot := sphereAvg_rot (flipCoord i) (fun x : S3 => (x : E4) i * (x : E4) j)
-  have hneg : (fun x : S3 => ((sphereRot (flipCoord i) x : E4) i) *
-      ((sphereRot (flipCoord i) x : E4) j)) =
+private lemma average_coord_mul_S3 {i j : Fin 4} (hij : i ≠ j) :
+    ⨍ x : S3, (x : E4) i * (x : E4) j ∂μS = 0 := by
+  have h := sphere_average_comp (Lflip i) (fun x : S3 => (x : E4) i * (x : E4) j)
+  have hval : (fun x : S3 => ((sphereHomeomorph (Lflip i) x : S3) : E4) i *
+        ((sphereHomeomorph (Lflip i) x : S3) : E4) j) =
       fun x : S3 => -((x : E4) i * (x : E4) j) := by
     ext x
-    change (if i = i then -(x : E4) i else (x : E4) i) *
-      (if j = i then -(x : E4) j else (x : E4) j) = -((x : E4) i * (x : E4) j)
-    simp [hij.symm]
-  rw [hneg] at hrot
-  change ∫ x : S3, -((x : E4) i * (x : E4) j) ∂sphereProb =
-    ∫ x : S3, (x : E4) i * (x : E4) j ∂sphereProb at hrot
-  rw [integral_neg] at hrot
-  change - (⨍ x : S3, (x : E4) i * (x : E4) j ∂(volume : Measure E4).toSphere) =
-    ⨍ x : S3, (x : E4) i * (x : E4) j ∂(volume : Measure E4).toSphere at hrot
+    simp [sphereHomeomorph, Lflip_apply, hij.symm]
+  rw [hval, average_neg] at h
   linarith
 
-private lemma sphereAvg_coord_sq_eq (i j : Fin 4) :
-    (⨍ x : S3, (x : E4) i ^ 2 ∂(volume : Measure E4).toSphere) =
-      ⨍ x : S3, (x : E4) j ^ 2 ∂(volume : Measure E4).toSphere := by
-  have hrot := sphereAvg_rot (swapCoord i j) (fun x : S3 => (x : E4) i ^ 2)
-  have heq : (fun x : S3 => ((sphereRot (swapCoord i j) x : E4) i) ^ 2) =
-      fun x : S3 => (x : E4) j ^ 2 := by
+private lemma average_coord_sq_eq (i j : Fin 4) :
+    ⨍ x : S3, (x : E4) i ^ 2 ∂μS = ⨍ x : S3, (x : E4) j ^ 2 ∂μS := by
+  have h := sphere_average_comp (Lswap i j) (fun x : S3 => (x : E4) j ^ 2)
+  have hval : (fun x : S3 => ((sphereHomeomorph (Lswap i j) x : S3) : E4) j ^ 2) =
+      fun x : S3 => (x : E4) i ^ 2 := by
     ext x
-    change ((x : E4) (Equiv.swap i j i)) ^ 2 = (x : E4) j ^ 2
-    simp
-  rw [heq] at hrot
-  exact hrot.symm
+    simp [sphereHomeomorph, Lswap_apply]
+  rw [hval] at h
+  exact h
 
-private lemma sphereAvg_coord_sq (i : Fin 4) :
-    (⨍ x : S3, (x : E4) i ^ 2 ∂(volume : Measure E4).toSphere) = 1 / 4 := by
-  have hsum_one : (fun x : S3 => ∑ j : Fin 4, (x : E4) j ^ 2) = fun _ : S3 => (1 : ℝ) := by
+private lemma average_coord_sq_S3 (i : Fin 4) :
+    ⨍ x : S3, (x : E4) i ^ 2 ∂μS = 1 / 4 := by
+  have hint : ∀ k : Fin 4, Integrable (fun x : S3 => (x : E4) k ^ 2) μS := fun k =>
+    integrable_of_continuous_S3
+      (((EuclideanSpace.proj k).continuous.comp continuous_subtype_val).pow 2)
+  have hsum : ⨍ x : S3, (∑ k : Fin 4, (x : E4) k ^ 2) ∂μS =
+      ∑ k : Fin 4, ⨍ x : S3, (x : E4) k ^ 2 ∂μS := by
+    simp only [average_eq, integral_finset_sum _ (fun k _ => hint k), smul_sum]
+  have hone : (fun x : S3 => ∑ k : Fin 4, (x : E4) k ^ 2) = fun _ => (1 : ℝ) := by
     ext x
-    have hnx : ‖(x : E4)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-    have hsq := PiLp.norm_sq_eq_of_L2 (β := fun _ : Fin 4 => ℝ) (x : E4)
-    simp only [Real.norm_eq_abs, sq_abs] at hsq
-    linarith [sq_eq_one_iff.mpr (Or.inl hnx) |>.symm]
-  have hint : ∫ x : S3, (∑ j : Fin 4, (x : E4) j ^ 2) ∂sphereProb =
-      ∑ j : Fin 4, ∫ x : S3, (x : E4) j ^ 2 ∂sphereProb :=
-    integral_finsetSum Finset.univ fun j _ =>
-      sphere_continuous_integrable ((sphere_coord_continuous j).pow 2)
-  have havg_sum : ∑ j : Fin 4, (⨍ x : S3, (x : E4) j ^ 2 ∂(volume : Measure E4).toSphere) = 1 := by
-    change ∑ j : Fin 4, ∫ x : S3, (x : E4) j ^ 2 ∂sphereProb = 1
-    rw [← hint, hsum_one]
-    exact sphereAvg_const 1
-  have hconst : ∑ j : Fin 4, (⨍ x : S3, (x : E4) j ^ 2 ∂(volume : Measure E4).toSphere) =
-      4 * ⨍ x : S3, (x : E4) i ^ 2 ∂(volume : Measure E4).toSphere := by
-    have hcon : ∀ j : Fin 4, (⨍ x : S3, (x : E4) j ^ 2 ∂(volume : Measure E4).toSphere) =
-        ⨍ x : S3, (x : E4) i ^ 2 ∂(volume : Measure E4).toSphere :=
-      fun j => sphereAvg_coord_sq_eq j i
-    simp_rw [hcon, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [Fin.sum_univ_four]
+    exact sum_sq_eq_one_of_mem_S3 x
+  rw [hone, average_one_S3] at hsum
+  have hsame : ∑ k : Fin 4, ⨍ x : S3, (x : E4) k ^ 2 ∂μS =
+      4 * ⨍ x : S3, (x : E4) i ^ 2 ∂μS := by
+    rw [Fin.sum_univ_four]
+    rw [average_coord_sq_eq 0 i, average_coord_sq_eq 1 i,
+        average_coord_sq_eq 2 i, average_coord_sq_eq 3 i]
     ring
   linarith
 
 private lemma ev_continuous (f : MvPolynomial (Fin 4) ℝ) :
     Continuous (fun x : S3 => ev f (x : E4)) := by
-  induction f using MvPolynomial.induction_on with
-  | C c => simpa [ev] using continuous_const
-  | add p q hp hq =>
-      simp only [ev, map_add]
-      exact hp.add hq
-  | mul_X p i hp =>
-      simp only [ev, map_mul, MvPolynomial.eval_X]
-      exact hp.mul (sphere_coord_continuous i)
+  unfold ev
+  exact (MvPolynomial.continuous_eval f).comp
+    (continuous_pi fun i => (EuclideanSpace.proj i).continuous.comp continuous_subtype_val)
 
-private lemma sphereAvg_linear_design_of_cond (X : Finset E4) (hXnorm : ∀ x ∈ X, ‖x‖ = 1)
-    (hXne : X.card ≠ 0)
-    (hdeg1 : ∀ i : Fin 4, ∑ x ∈ X, x i = 0)
-    (hdeg2_eq : ∀ i : Fin 4, (∑ x ∈ X, x i ^ 2) / (X.card : ℝ) = 1 / 4)
-    (hdeg2_ne : ∀ i j : Fin 4, i ≠ j → ∑ x ∈ X, x i * x j = 0) :
-    IsSphericalDesign 2 X := by
-  refine ⟨hXnorm, fun f hf => ?_⟩
-  rw [MvPolynomial.as_sum f]
-  have hL : (∑ x ∈ X, ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) x) / (X.card : ℝ) =
-      ∑ d ∈ f.support, f.coeff d * ((∑ x ∈ X, ev (MvPolynomial.monomial d 1) x) / (X.card : ℝ)) := by
-    simp only [ev, map_sum]
-    have hswap : ∑ x ∈ X, ∑ d ∈ f.support, MvPolynomial.eval (fun i => x i)
-        (MvPolynomial.monomial d (f.coeff d)) =
-        ∑ d ∈ f.support, f.coeff d *
-          ∑ x ∈ X, MvPolynomial.eval (fun i => x i) (MvPolynomial.monomial d 1) := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      simp [MvPolynomial.eval_monomial]
-    rw [hswap, Finset.sum_div]
-    refine Finset.sum_congr rfl fun d _ => ?_
-    ring
-  have hR : (⨍ x : S3, ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) (x : E4)
-        ∂(volume : Measure E4).toSphere) =
-      ∑ d ∈ f.support, f.coeff d *
-        (⨍ x : S3, ev (MvPolynomial.monomial d 1) (x : E4) ∂(volume : Measure E4).toSphere) := by
-    change ∫ x : S3, ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) (x : E4) ∂sphereProb =
-      ∑ d ∈ f.support, f.coeff d *
-        ∫ x : S3, ev (MvPolynomial.monomial d 1) (x : E4) ∂sphereProb
-    have hfn : (fun x : S3 => ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) (x : E4)) =
-        fun x : S3 => ∑ d ∈ f.support, f.coeff d * ev (MvPolynomial.monomial d 1) (x : E4) := by
-      ext x
-      simp only [ev, map_sum, MvPolynomial.eval_monomial, one_mul]
-    rw [hfn, integral_finsetSum f.support]
-    · refine Finset.sum_congr rfl fun d _ => integral_const_mul _ _
-    · intro d _
-      exact (sphere_continuous_integrable (ev_continuous (MvPolynomial.monomial d 1))).const_mul _
-  rw [hL, hR]
-  refine Finset.sum_congr rfl fun d hd => ?_
-  congr 1
-  have hdeg_d : d.sum (fun _ e => e) ≤ 2 :=
-    le_trans (Finset.le_sup (f := fun s : Fin 4 →₀ ℕ => s.sum fun _ e => e) hd) hf
-  have hd_sum : d.sum (fun _ e => e) = d 0 + d 1 + d 2 + d 3 := by
-    rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_four]
-  rw [hd_sum] at hdeg_d
-  have hev_m : ∀ x : E4, ev (MvPolynomial.monomial d 1) x =
-      x 0 ^ d 0 * x 1 ^ d 1 * x 2 ^ d 2 * x 3 ^ d 3 := by
+private lemma ev_integrable (f : MvPolynomial (Fin 4) ℝ) :
+    Integrable (fun x : S3 => ev f (x : E4)) μS :=
+  integrable_of_continuous_S3 (ev_continuous f)
+
+private lemma isSphericalDesign_of_monomials {t : ℕ} {X : Finset E4}
+    (hnorm : ∀ x ∈ X, ‖x‖ = 1)
+    (hmon : ∀ d : Fin 4 →₀ ℕ, d 0 + d 1 + d 2 + d 3 ≤ t →
+      (∑ x ∈ X, ev (MvPolynomial.monomial d 1) x) / (X.card : ℝ) =
+        ⨍ x : S3, ev (MvPolynomial.monomial d 1) (x : E4) ∂μS) :
+    IsSphericalDesign t X := by
+  refine ⟨hnorm, fun f hf => ?_⟩
+  conv_lhs => rw [f.as_sum]
+  conv_rhs => rw [f.as_sum]
+  have hev_sum : ∀ x : E4,
+      ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) x =
+        ∑ d ∈ f.support, f.coeff d * ev (MvPolynomial.monomial d 1) x := by
     intro x
-    simp [ev, MvPolynomial.eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_four, mul_assoc]
-  simp_rw [hev_m]
-  have hi_deg1 : ∀ i : Fin 4,
-      (∑ x ∈ X, x i) / (X.card : ℝ) =
-        ⨍ x : S3, (x : E4) i ∂(volume : Measure E4).toSphere := by
-    intro i; rw [hdeg1 i, zero_div, sphereAvg_coord i]
-  have hi_deg2 : ∀ i : Fin 4,
-      (∑ x ∈ X, x i ^ 2) / (X.card : ℝ) =
-        ⨍ x : S3, (x : E4) i ^ 2 ∂(volume : Measure E4).toSphere := by
-    intro i; rw [hdeg2_eq i, sphereAvg_coord_sq i]
-  have hij_deg2 : ∀ i j : Fin 4, i ≠ j →
-      (∑ x ∈ X, x i * x j) / (X.card : ℝ) =
-        ⨍ x : S3, (x : E4) i * (x : E4) j ∂(volume : Measure E4).toSphere := by
-    intro i j hij; rw [hdeg2_ne i j hij, zero_div, sphereAvg_coord_mul_ne hij]
-  rcases h0 : d 0 with _ | _ | _ | k0 <;>
-  rcases h1 : d 1 with _ | _ | _ | k1 <;>
-  rcases h2 : d 2 with _ | _ | _ | k2 <;>
-  rcases h3 : d 3 with _ | _ | _ | k3 <;>
-  try (omega)
-  all_goals simp [one_add_one_eq_two]
-  · exact (div_self (Nat.cast_ne_zero.mpr hXne)).trans (sphereAvg_const 1).symm
-  · exact hi_deg1 3
-  · exact hi_deg2 3
-  · exact hi_deg1 2
-  · exact hij_deg2 2 3 (by decide)
-  · exact hi_deg2 2
-  · exact hi_deg1 1
-  · exact hij_deg2 1 3 (by decide)
-  · exact hij_deg2 1 2 (by decide)
-  · exact hi_deg2 1
-  · exact hi_deg1 0
-  · exact hij_deg2 0 3 (by decide)
-  · exact hij_deg2 0 2 (by decide)
-  · exact hij_deg2 0 1 (by decide)
-  · exact hi_deg2 0
-
-private lemma zero_card_not_design (n : ℕ) (X : Finset E4) (hX : IsSphericalDesign n X) :
-    1 ≤ X.card := by
-  by_contra hlt
-  have hcard : X.card = 0 := by omega
-  have h1 := hX.2 (1 : MvPolynomial (Fin 4) ℝ) (by simp)
-  simp [hcard, ev, sphereAvg_const] at h1
-
-private lemma a_zero_eq : a 0 = 1 := by
-  let e0 : E4 := WithLp.toLp 2 ![1, 0, 0, 0]
-  have he0_norm : ‖e0‖ = 1 := by
-    simp [e0, PiLp.norm_eq_of_L2, Fin.sum_univ_four]
-  have hdes : IsSphericalDesign 0 {e0} := by
-    refine ⟨fun x hx => by rw [Finset.mem_singleton.mp hx]; exact he0_norm, fun f hf => ?_⟩
-    have hf0 : f = MvPolynomial.C (f.coeff 0) := by
-      rw [MvPolynomial.as_sum f]
-      rcases eq_or_ne f.support ∅ with h | h
-      · simp [h]
-      · have hsup : ∀ d ∈ f.support, d = 0 := by
-          intro d hd
-          have hle : d.sum (fun _ e => e) ≤ 0 :=
-            le_trans (Finset.le_sup (f := fun s : Fin 4 →₀ ℕ => s.sum fun _ e => e) hd) hf
-          ext i
-          rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_four] at hle
-          simp only [Finsupp.coe_zero, Pi.zero_apply]
-          have hd0 : d 0 = 0 := by omega
-          have hd1 : d 1 = 0 := by omega
-          have hd2 : d 2 = 0 := by omega
-          have hd3 : d 3 = 0 := by omega
-          fin_cases i <;> assumption
-        have heq : f.support = {0} :=
-          Finset.eq_singleton_iff_nonempty_unique_mem.mpr
-            ⟨Finset.nonempty_iff_ne_empty.mpr h, hsup⟩
-        simp [heq]
-    conv_lhs => rw [hf0]
-    conv_rhs => rw [hf0]
-    simp [ev, sphereAvg_const]
-  refine le_antisymm (Nat.sInf_le ⟨{e0}, Finset.card_singleton e0, hdes⟩) ?_
-  refine le_csInf ⟨1, ⟨{e0}, Finset.card_singleton e0, hdes⟩⟩ ?_
-  rintro m ⟨X, rfl, hX⟩
-  exact zero_card_not_design 0 X hX
-
-private lemma a_one_eq : a 1 = 2 := by
-  let e0 : E4 := WithLp.toLp 2 ![1, 0, 0, 0]
-  let X1 : Finset E4 := {e0, -e0}
-  have hne : e0 ≠ -e0 := by
-    intro h
-    have h0 := congrArg (fun v : E4 => v 0) h
-    simp [e0] at h0
-    norm_num at h0
-  have hcard : X1.card = 2 := Finset.card_pair hne
-  have hnorm : ∀ x ∈ X1, ‖x‖ = 1 := by
-    have he0 : ‖e0‖ = 1 := by simp [e0, PiLp.norm_eq_of_L2, Fin.sum_univ_four]
-    intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx'
-    · exact he0
-    · rw [Finset.mem_singleton.mp hx', norm_neg]
-      exact he0
-  have hdes : IsSphericalDesign 1 X1 := by
-    refine ⟨hnorm, fun f hf => ?_⟩
-    rw [MvPolynomial.as_sum f]
-    have hL : (∑ x ∈ X1, ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) x) / (X1.card : ℝ) =
-        ∑ d ∈ f.support, f.coeff d * ((∑ x ∈ X1, ev (MvPolynomial.monomial d 1) x) / (X1.card : ℝ)) := by
-      simp only [ev, map_sum]
-      have hswap : ∑ x ∈ X1, ∑ d ∈ f.support, MvPolynomial.eval (fun i => x i)
-          (MvPolynomial.monomial d (f.coeff d)) =
-          ∑ d ∈ f.support, f.coeff d *
-            ∑ x ∈ X1, MvPolynomial.eval (fun i => x i) (MvPolynomial.monomial d 1) := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun d _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        simp [MvPolynomial.eval_monomial]
-      rw [hswap, Finset.sum_div]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      ring
-    have hR : (⨍ x : S3, ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) (x : E4)
-          ∂(volume : Measure E4).toSphere) =
-        ∑ d ∈ f.support, f.coeff d *
-          (⨍ x : S3, ev (MvPolynomial.monomial d 1) (x : E4) ∂(volume : Measure E4).toSphere) := by
-      change ∫ x : S3, ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) (x : E4) ∂sphereProb =
-        ∑ d ∈ f.support, f.coeff d *
-          ∫ x : S3, ev (MvPolynomial.monomial d 1) (x : E4) ∂sphereProb
-      have hfn : (fun x : S3 => ev (∑ d ∈ f.support, MvPolynomial.monomial d (f.coeff d)) (x : E4)) =
-          fun x : S3 => ∑ d ∈ f.support, f.coeff d * ev (MvPolynomial.monomial d 1) (x : E4) := by
-        ext x
-        simp only [ev, map_sum, MvPolynomial.eval_monomial, one_mul]
-      rw [hfn, integral_finsetSum f.support]
-      · refine Finset.sum_congr rfl fun d _ => integral_const_mul _ _
-      · intro d _
-        exact (sphere_continuous_integrable (ev_continuous (MvPolynomial.monomial d 1))).const_mul _
-    rw [hL, hR]
-    refine Finset.sum_congr rfl fun d hd => ?_
-    congr 1
-    have hdeg_d : d.sum (fun _ e => e) ≤ 1 :=
-      le_trans (Finset.le_sup (f := fun s : Fin 4 →₀ ℕ => s.sum fun _ e => e) hd) hf
-    have hd_sum : d.sum (fun _ e => e) = d 0 + d 1 + d 2 + d 3 := by
+    simp only [ev, map_sum, MvPolynomial.eval_monomial, one_mul]
+  simp_rw [hev_sum]
+  rw [Finset.sum_comm, Finset.sum_div]
+  have hrhs : ⨍ x : S3, (∑ d ∈ f.support, f.coeff d * ev (MvPolynomial.monomial d 1) (x : E4)) ∂μS =
+      ∑ d ∈ f.support, f.coeff d * ⨍ x : S3, ev (MvPolynomial.monomial d 1) (x : E4) ∂μS := by
+    simp only [average_eq]
+    rw [integral_finset_sum _ (fun d _ => (ev_integrable _).const_mul _), smul_sum]
+    refine Finset.sum_congr rfl fun d _ => ?_
+    rw [integral_const_mul, smul_eq_mul, smul_eq_mul]
+    ring
+  rw [hrhs]
+  refine Finset.sum_congr rfl fun d hd => ?_
+  rw [← Finset.mul_sum, mul_div_assoc]
+  congr 1
+  have hd_le : d 0 + d 1 + d 2 + d 3 ≤ t := by
+    have h1 : d.sum (fun _ k => k) ≤ f.totalDegree := MvPolynomial.le_totalDegree hd
+    have h2 : d.sum (fun _ k => k) = d 0 + d 1 + d 2 + d 3 := by
       rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_four]
-    rw [hd_sum] at hdeg_d
-    have hev_m : ∀ x : E4, ev (MvPolynomial.monomial d 1) x =
-        x 0 ^ d 0 * x 1 ^ d 1 * x 2 ^ d 2 * x 3 ^ d 3 := by
-      intro x
-      simp [ev, MvPolynomial.eval_monomial, Finsupp.prod_fintype, Fin.prod_univ_four, mul_assoc]
-    simp_rw [hev_m]
-    have hcoord_sum : ∀ i : Fin 4, ∑ x ∈ X1, x i = 0 := by
-      intro i
-      rw [Finset.sum_pair hne]
-      simp [e0]
-    rcases h0 : d 0 with _ | _ | k0 <;>
-    rcases h1 : d 1 with _ | _ | k1 <;>
-    rcases h2 : d 2 with _ | _ | k2 <;>
-    rcases h3 : d 3 with _ | _ | k3 <;>
-    try (omega)
-    all_goals simp
-    · rw [hcard]; norm_num; exact (sphereAvg_const 1).symm
-    · rw [hcoord_sum 3, zero_div, sphereAvg_coord 3]
-    · rw [hcoord_sum 2, zero_div, sphereAvg_coord 2]
-    · rw [hcoord_sum 1, zero_div, sphereAvg_coord 1]
-    · rw [hcoord_sum 0, zero_div, sphereAvg_coord 0]
-  refine le_antisymm (Nat.sInf_le ⟨X1, hcard, hdes⟩) ?_
-  refine le_csInf ⟨2, ⟨X1, hcard, hdes⟩⟩ ?_
-  rintro m ⟨X, rfl, hX⟩
-  have hge1 : 1 ≤ X.card := zero_card_not_design 1 X hX
-  by_contra hlt
-  have hm1 : X.card = 1 := by omega
-  obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hm1
-  subst hp
-  let f : MvPolynomial (Fin 4) ℝ :=
-    ∑ i : Fin 4, MvPolynomial.C (p i) * MvPolynomial.X i
-  have hf_deg : f.totalDegree ≤ 1 := by
-    refine le_trans (MvPolynomial.totalDegree_finsetSum Finset.univ _) (Finset.sup_le fun i _ => ?_)
-    exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
-  have hdes_f := hX.2 f hf_deg
-  have hp_norm : ‖p‖ = 1 := hX.1 p (Finset.mem_singleton_self p)
-  have hL : (∑ x ∈ ({p} : Finset E4), ev f x) / (({p} : Finset E4).card : ℝ) = 1 := by
-    have hsq := PiLp.norm_sq_eq_of_L2 (β := fun _ : Fin 4 => ℝ) p
-    simp only [hp_norm, one_pow, Real.norm_eq_abs, sq_abs] at hsq
-    simp only [f, ev, Finset.sum_singleton, Finset.card_singleton, Nat.cast_one, div_one,
-      map_sum, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, ← sq]
-    exact hsq.symm
-  have hR : (⨍ x : S3, ev f (x : E4) ∂(volume : Measure E4).toSphere) = 0 := by
+    omega
+  exact hmon d hd_le
+
+private lemma ev_monomial_one (d : Fin 4 →₀ ℕ) (x : E4) :
+    ev (MvPolynomial.monomial d 1) x =
+      x 0 ^ d 0 * x 1 ^ d 1 * x 2 ^ d 2 * x 3 ^ d 3 := by
+  simp only [ev, MvPolynomial.eval_monomial, one_mul]
+  rw [Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_four]
+
+private lemma not_design_empty (t : ℕ) : ¬ IsSphericalDesign t ∅ := by
+  intro h
+  have h1 := h.2 1 (by simp)
+  have hev1 : ∀ x : E4, ev (1 : MvPolynomial (Fin 4) ℝ) x = 1 := fun x => by
+    simp [ev]
+  simp [hev1, average_one_S3] at h1
+
+private lemma not_design_card_one {X : Finset E4} (hcard : X.card = 1) :
+    ¬ IsSphericalDesign 1 X := by
+  intro h
+  obtain ⟨p, rfl⟩ := Finset.card_eq_one.mp hcard
+  have hp : ‖p‖ = 1 := h.1 p (mem_singleton_self p)
+  let f : MvPolynomial (Fin 4) ℝ := ∑ i : Fin 4, MvPolynomial.C (p i) * MvPolynomial.X i
+  have hdeg : f.totalDegree ≤ 1 := by
+    refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) (Finset.sup_le fun i _ => ?_)
+    calc (MvPolynomial.C (p i) * MvPolynomial.X i).totalDegree
+        ≤ (MvPolynomial.C (p i)).totalDegree + (MvPolynomial.X i).totalDegree :=
+          MvPolynomial.totalDegree_mul _ _
+      _ ≤ 0 + 1 := by simp [MvPolynomial.totalDegree_X]
+      _ = 1 := by norm_num
+  have havg := h.2 f hdeg
+  have hev_f : ∀ x : E4, ev f x = p 0 * x 0 + p 1 * x 1 + p 2 * x 2 + p 3 * x 3 := by
+    intro x
+    simp [f, ev, Fin.sum_univ_four]
+  have hlhs : (∑ x ∈ ({p} : Finset E4), ev f x) / (({p} : Finset E4).card : ℝ) = 1 := by
+    simp only [sum_singleton, card_singleton, Nat.cast_one, div_one, hev_f]
+    have hsq := norm_sq_E4 p
+    rw [hp, one_pow] at hsq
+    nlinarith
+  have hrhs : ⨍ x : S3, ev f (x : E4) ∂μS = 0 := by
     have heq : (fun x : S3 => ev f (x : E4)) =
         fun x : S3 => ∑ i : Fin 4, p i * (x : E4) i := by
-      ext x; simp [f, ev]
-    change ∫ x : S3, ev f (x : E4) ∂sphereProb = 0
-    rw [heq, integral_finsetSum Finset.univ fun i _ =>
-      (sphere_continuous_integrable (sphere_coord_continuous i)).const_mul _]
+      ext x
+      rw [hev_f, Fin.sum_univ_four]
+    rw [heq]
+    have hint : ∀ i : Fin 4, Integrable (fun x : S3 => p i * (x : E4) i) μS := fun i =>
+      integrable_of_continuous_S3
+        (continuous_const.mul ((EuclideanSpace.proj i).continuous.comp continuous_subtype_val))
+    simp only [average_eq, integral_finset_sum _ (fun i _ => hint i), smul_sum]
     refine Finset.sum_eq_zero fun i _ => ?_
-    rw [integral_const_mul]
-    have h0 := sphereAvg_coord i
-    change ∫ x : S3, (x : E4) i ∂sphereProb = 0 at h0
-    rw [h0, mul_zero]
+    rw [integral_const_mul, smul_eq_mul, ← mul_assoc, mul_comm _ (p i), mul_assoc]
+    have hz := average_coord_S3 i
+    simp only [average_eq, smul_eq_mul] at hz
+    rw [hz, mul_zero]
   linarith
 
-private lemma a_two_lower (X : Finset E4) (hX : IsSphericalDesign 2 X) : 5 ≤ X.card := by
-  have hge1 : 1 ≤ X.card := zero_card_not_design 2 X hX
-  by_contra hlt
-  have hm4 : X.card ≤ 4 := by omega
-  obtain ⟨p0, hp0⟩ := Finset.card_pos.mp hge1
-  let Y := X.erase p0
+private lemma exists_hyperplane_of_card_le_four {X : Finset E4}
+    (hne : X.Nonempty) (hcard : X.card ≤ 4) :
+    ∃ (u : E4) (c : ℝ), u ≠ 0 ∧ ∀ x ∈ X,
+      u 0 * x 0 + u 1 * x 1 + u 2 * x 2 + u 3 * x 3 = c := by
+  obtain ⟨p₀, hp₀⟩ := hne
+  let Y := X.erase p₀
   have hYcard : Y.card ≤ 3 := by
-    have h1 : Y.card = X.card - 1 := Finset.card_erase_of_mem hp0
+    have : Y.card = X.card - 1 := Finset.card_erase_of_mem hp₀
     omega
-  let T : (Fin 4 → ℝ) →ₗ[ℝ] (Y → ℝ) :=
-    { toFun := fun v q => ∑ i : Fin 4, q.1 i * v i
+  let T : E4 →ₗ[ℝ] (↥Y → ℝ) :=
+    { toFun := fun u q => ∑ i : Fin 4, u i * (q.val i - p₀ i)
       map_add' := fun u v => by
-        ext q; simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-      map_smul' := fun c u => by
         ext q
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ => by ring }
-  have hker_pos : 0 < Module.finrank ℝ (LinearMap.ker T) := by
-    have h1 := LinearMap.finrank_range_add_finrank_ker T
-    have h2 : Module.finrank ℝ (LinearMap.range T) ≤ Module.finrank ℝ (Y → ℝ) :=
-      Submodule.finrank_le (LinearMap.range T)
-    have h3 : Module.finrank ℝ (Y → ℝ) = Y.card := by
-      rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
-    have h4 : Module.finrank ℝ (Fin 4 → ℝ) = 4 := by
-      rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+        simp [add_mul, Finset.sum_add_distrib]
+      map_smul' := fun r u => by
+        ext q
+        simp [mul_assoc, Finset.mul_sum] }
+  have hlt : Module.finrank ℝ (↥Y → ℝ) < Module.finrank ℝ E4 := by
+    rw [Module.finrank_pi, finrank_E4, Fintype.card_coe]
     omega
-  have hker_nt : Nontrivial (LinearMap.ker T) :=
-    Module.nontrivial_of_finrank_pos hker_pos
-  obtain ⟨⟨v, hvker⟩, hvne⟩ := exists_ne (0 : LinearMap.ker T)
-  have hv_ne : v ≠ 0 := by
-    intro h
-    apply hvne
-    exact Subtype.ext h
-  have hv_ortho : ∀ q ∈ Y, ∑ i : Fin 4, q i * v i = 0 := by
-    intro q hq
-    exact congrFun (LinearMap.mem_ker.mp hvker) ⟨q, hq⟩
-  let f1 : MvPolynomial (Fin 4) ℝ :=
-    ∑ i : Fin 4, MvPolynomial.C (v i) * MvPolynomial.X i
-  have hf1_deg : f1.totalDegree ≤ 1 := by
-    refine le_trans (MvPolynomial.totalDegree_finsetSum Finset.univ _) (Finset.sup_le fun i _ => ?_)
-    exact le_trans (MvPolynomial.totalDegree_mul _ _) (by simp)
-  have havg1 : (⨍ x : S3, ev f1 (x : E4) ∂(volume : Measure E4).toSphere) = 0 := by
-    have heq : (fun x : S3 => ev f1 (x : E4)) =
-        fun x : S3 => ∑ i : Fin 4, v i * (x : E4) i := by
-      ext x; simp [f1, ev]
-    change ∫ x : S3, ev f1 (x : E4) ∂sphereProb = 0
-    rw [heq, integral_finsetSum Finset.univ fun i _ =>
-      (sphere_continuous_integrable (sphere_coord_continuous i)).const_mul _]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rw [integral_const_mul]
-    have h0 := sphereAvg_coord i
-    change ∫ x : S3, (x : E4) i ∂sphereProb = 0 at h0
-    rw [h0, mul_zero]
-  have hdes1 := hX.2 f1 (le_trans hf1_deg (by omega))
-  rw [havg1] at hdes1
-  have hsum1 : ∑ x ∈ X, ev f1 x = 0 := by
-    have hcpos : (0 : ℝ) < X.card := by exact_mod_cast hge1
-    exact (div_eq_zero_iff.mp hdes1).resolve_right hcpos.ne'
-  have hsplit : ∑ x ∈ X, ev f1 x = ev f1 p0 + ∑ q ∈ Y, ev f1 q :=
-    (Finset.add_sum_erase X (fun x => ev f1 x) hp0).symm
-  have hY0 : ∑ q ∈ Y, ev f1 q = 0 := by
-    refine Finset.sum_eq_zero fun q hq => ?_
-    simpa [f1, ev, mul_comm] using hv_ortho q hq
-  have hp0_zero : ev f1 p0 = 0 := by linarith
-  have hX_zero : ∀ x ∈ X, ev f1 x = 0 := by
-    intro x hx
-    by_cases hxp : x = p0
-    · rw [hxp]; exact hp0_zero
-    · have hxq : x ∈ Y := Finset.mem_erase.mpr ⟨hxp, hx⟩
-      simpa [f1, ev, mul_comm] using hv_ortho x hxq
-  let f2 : MvPolynomial (Fin 4) ℝ := f1 ^ 2
-  have hf2_deg : f2.totalDegree ≤ 2 := by
-    have hpow := MvPolynomial.totalDegree_pow f1 2
-    dsimp [f2]
+  have hnotinj : ¬ Function.Injective T := fun hinj => by
+    have hle := LinearMap.finrank_le_finrank_of_injective hinj
     omega
-  have hdes2 := hX.2 f2 hf2_deg
-  have hL2 : (∑ x ∈ X, ev f2 x) / (X.card : ℝ) = 0 := by
-    have hsum2 : ∑ x ∈ X, ev f2 x = 0 := by
-      refine Finset.sum_eq_zero fun x hx => ?_
-      simp [f2, ev, show MvPolynomial.eval (fun i => x i) f1 = 0 from hX_zero x hx]
-    rw [hsum2, zero_div]
-  have hR2 : (⨍ x : S3, ev f2 (x : E4) ∂(volume : Measure E4).toSphere) =
-      (1 / 4 : ℝ) * ∑ i : Fin 4, v i ^ 2 := by
-    have heq : (fun x : S3 => ev f2 (x : E4)) =
-        fun x : S3 => ∑ i : Fin 4, ∑ j : Fin 4, (v i * v j) * ((x : E4) i * (x : E4) j) := by
-      ext x
-      have hf1x : ev f1 (x : E4) = ∑ i : Fin 4, v i * (x : E4) i := by
-        simp [f1, ev]
-      simp only [f2, ev, map_pow]
-      change (ev f1 (x : E4)) ^ 2 = _
-      rw [hf1x, sq, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => by ring
-    change ∫ x : S3, ev f2 (x : E4) ∂sphereProb = (1 / 4 : ℝ) * ∑ i : Fin 4, v i ^ 2
-    rw [heq, integral_finsetSum Finset.univ]
-    · have hinner : ∀ i : Fin 4,
-          (∫ x : S3, ∑ j : Fin 4, (v i * v j) * ((x : E4) i * (x : E4) j) ∂sphereProb) =
-          (1 / 4 : ℝ) * v i ^ 2 := by
-        intro i
-        rw [integral_finsetSum Finset.univ]
-        · rw [Finset.sum_eq_single i]
-          · rw [integral_const_mul]
-            have hsq := sphereAvg_coord_sq i
-            change ∫ x : S3, (x : E4) i ^ 2 ∂sphereProb = 1 / 4 at hsq
-            have hsq' : ∫ x : S3, (x : E4) i * (x : E4) i ∂sphereProb = 1 / 4 := by
-              simpa only [sq] using hsq
-            rw [hsq']
-            ring
-          · intro j _ hji
-            rw [integral_const_mul]
-            have hne := sphereAvg_coord_mul_ne hji.symm
-            change ∫ x : S3, (x : E4) i * (x : E4) j ∂sphereProb = 0 at hne
-            rw [hne, mul_zero]
-          · intro hi
-            exact absurd (Finset.mem_univ i) hi
-        · intro j _
-          exact (sphere_continuous_integrable
-            ((sphere_coord_continuous i).mul (sphere_coord_continuous j))).const_mul _
-      simp_rw [hinner, ← Finset.mul_sum]
-    · intro i _
-      exact integrable_finsetSum Finset.univ fun j _ =>
-        (sphere_continuous_integrable
-          ((sphere_coord_continuous i).mul (sphere_coord_continuous j))).const_mul _
-  have hsum_v_zero : ∑ i : Fin 4, v i ^ 2 = 0 := by linarith
-  have hsq0 : ∀ i ∈ (Finset.univ : Finset (Fin 4)), v i ^ 2 = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg (v i)).mp hsum_v_zero
-  apply hv_ne
-  ext i
-  exact sq_eq_zero_iff.mp (hsq0 i (Finset.mem_univ i))
+  rw [← LinearMap.ker_eq_bot] at hnotinj
+  obtain ⟨u, hu_ker, hu_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hnotinj
+  refine ⟨u, u 0 * p₀ 0 + u 1 * p₀ 1 + u 2 * p₀ 2 + u 3 * p₀ 3, hu_ne, fun x hx => ?_⟩
+  by_cases hxp : x = p₀
+  · subst hxp; rfl
+  · have hxY : x ∈ Y := Finset.mem_erase.mpr ⟨hxp, hx⟩
+    have h0 : T u ⟨x, hxY⟩ = 0 := congrFun (LinearMap.mem_ker.mp hu_ker) ⟨x, hxY⟩
+    simp only [T, LinearMap.coe_mk, AddHom.coe_mk, Fin.sum_univ_four] at h0
+    linarith
 
-private def mkE4 (x0 x1 x2 x3 : ℝ) : E4 :=
-  WithLp.toLp 2 fun i : Fin 4 =>
-    if i = 0 then x0 else if i = 1 then x1 else if i = 2 then x2 else x3
-
-@[simp] private lemma mkE4_0 (x0 x1 x2 x3 : ℝ) : (mkE4 x0 x1 x2 x3) 0 = x0 := by simp [mkE4]
-@[simp] private lemma mkE4_1 (x0 x1 x2 x3 : ℝ) : (mkE4 x0 x1 x2 x3) 1 = x1 := by simp [mkE4]
-@[simp] private lemma mkE4_2 (x0 x1 x2 x3 : ℝ) : (mkE4 x0 x1 x2 x3) 2 = x2 := by simp [mkE4]
-@[simp] private lemma mkE4_3 (x0 x1 x2 x3 : ℝ) : (mkE4 x0 x1 x2 x3) 3 = x3 := by simp [mkE4]
-
-private def pts5 (p0 p1 p2 p3 p4 : E4) : Fin 5 → E4
-  | 0 => p0
-  | 1 => p1
-  | 2 => p2
-  | 3 => p3
-  | 4 => p4
-
-private lemma a_two_eq : a 2 = 5 := by
-  let s : ℝ := Real.sqrt 5
-  have hs_pos : 0 < s := Real.sqrt_pos.mpr (by norm_num)
-  have hs2 : s ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  let α : ℝ := (1 + 3 * s) / 8
-  let β : ℝ := (1 - s) / 8
-  let p0 : E4 := mkE4 (-1 / 2) (-1 / 2) (-1 / 2) (-1 / 2)
-  let p1 : E4 := mkE4 α β β β
-  let p2 : E4 := mkE4 β α β β
-  let p3 : E4 := mkE4 β β α β
-  let p4 : E4 := mkE4 β β β α
-  have hs_lt : s < 5 := by nlinarith [hs2]
-  let pts : Fin 5 → E4 := pts5 p0 p1 p2 p3 p4
-  have hpts_inj : Function.Injective pts := by
-    intro a b hab
-    fin_cases a <;> fin_cases b <;> first
-      | rfl
-      | (exfalso
-         have h0 := congrArg (fun v : E4 => v 0) hab
-         have h1 := congrArg (fun v : E4 => v 1) hab
-         have h2 := congrArg (fun v : E4 => v 2) hab
-         have h3 := congrArg (fun v : E4 => v 3) hab
-         simp [pts, pts5, p0, p1, p2, p3, p4] at h0 h1 h2 h3
-         dsimp [α, β] at h0 h1 h2 h3
-         linarith)
-  let X2 : Finset E4 := Finset.univ.image pts
-  have hcard : X2.card = 5 := by
-    rw [Finset.card_image_of_injective _ hpts_inj, Finset.card_fin]
-  have hnorm : ∀ x ∈ X2, ‖x‖ = 1 := by
-    have hαβ_norm : α ^ 2 + 3 * β ^ 2 = 1 := by
-      dsimp [α, β]
-      linear_combination (3 / 16 : ℝ) * hs2
-    have hp0_norm : ‖p0‖ = 1 := by
-      rw [PiLp.norm_eq_of_L2]
-      simp only [Fin.sum_univ_four, p0, mkE4_0, mkE4_1, mkE4_2, mkE4_3,
-        Real.norm_eq_abs, sq_abs]
-      norm_num
-    have hp1_norm : ‖p1‖ = 1 := by
-      rw [PiLp.norm_eq_of_L2]
-      simp only [Fin.sum_univ_four, p1, mkE4_0, mkE4_1, mkE4_2, mkE4_3,
-        Real.norm_eq_abs, sq_abs]
-      rw [show α ^ 2 + β ^ 2 + β ^ 2 + β ^ 2 = α ^ 2 + 3 * β ^ 2 by ring, hαβ_norm, Real.sqrt_one]
-    have hp2_norm : ‖p2‖ = 1 := by
-      rw [PiLp.norm_eq_of_L2]
-      simp only [Fin.sum_univ_four, p2, mkE4_0, mkE4_1, mkE4_2, mkE4_3,
-        Real.norm_eq_abs, sq_abs]
-      rw [show β ^ 2 + α ^ 2 + β ^ 2 + β ^ 2 = α ^ 2 + 3 * β ^ 2 by ring, hαβ_norm, Real.sqrt_one]
-    have hp3_norm : ‖p3‖ = 1 := by
-      rw [PiLp.norm_eq_of_L2]
-      simp only [Fin.sum_univ_four, p3, mkE4_0, mkE4_1, mkE4_2, mkE4_3,
-        Real.norm_eq_abs, sq_abs]
-      rw [show β ^ 2 + β ^ 2 + α ^ 2 + β ^ 2 = α ^ 2 + 3 * β ^ 2 by ring, hαβ_norm, Real.sqrt_one]
-    have hp4_norm : ‖p4‖ = 1 := by
-      rw [PiLp.norm_eq_of_L2]
-      simp only [Fin.sum_univ_four, p4, mkE4_0, mkE4_1, mkE4_2, mkE4_3,
-        Real.norm_eq_abs, sq_abs]
-      rw [show β ^ 2 + β ^ 2 + β ^ 2 + α ^ 2 = α ^ 2 + 3 * β ^ 2 by ring, hαβ_norm, Real.sqrt_one]
-    intro x hx
-    obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hx
-    fin_cases k
-    · exact hp0_norm
-    · exact hp1_norm
-    · exact hp2_norm
-    · exact hp3_norm
-    · exact hp4_norm
-  have hsum_X : ∀ g : E4 → ℝ, ∑ x ∈ X2, g x = ∑ k : Fin 5, g (pts k) :=
-    fun g => Finset.sum_image fun a _ b _ hab => hpts_inj hab
-  have hdeg1 : ∀ i : Fin 4, ∑ x ∈ X2, x i = 0 := by
-    intro i
-    rw [hsum_X, Fin.sum_univ_five]
-    fin_cases i <;>
-    · simp [pts, pts5, p0, p1, p2, p3, p4]
-      dsimp [α, β]
+private lemma not_design_two_of_card_le_four {X : Finset E4} (hcard : X.card ≤ 4) :
+    ¬ IsSphericalDesign 2 X := by
+  intro h
+  rcases X.eq_empty_or_nonempty with rfl | hne
+  · exact not_design_empty 2 h
+  obtain ⟨u, c, hu_ne, hplane⟩ := exists_hyperplane_of_card_le_four hne hcard
+  let L : MvPolynomial (Fin 4) ℝ :=
+    (∑ i : Fin 4, MvPolynomial.C (u i) * MvPolynomial.X i) - MvPolynomial.C c
+  let f : MvPolynomial (Fin 4) ℝ := L ^ 2
+  have hLdeg : L.totalDegree ≤ 1 := by
+    refine le_trans (MvPolynomial.totalDegree_sub _ _) (max_le ?_ (by simp))
+    refine le_trans (MvPolynomial.totalDegree_finset_sum _ _) (Finset.sup_le fun i _ => ?_)
+    calc (MvPolynomial.C (u i) * MvPolynomial.X i).totalDegree
+        ≤ (MvPolynomial.C (u i)).totalDegree + (MvPolynomial.X i).totalDegree :=
+          MvPolynomial.totalDegree_mul _ _
+      _ ≤ 0 + 1 := by simp [MvPolynomial.totalDegree_X]
+      _ = 1 := by norm_num
+  have hfdeg : f.totalDegree ≤ 2 := by
+    calc (L ^ 2).totalDegree ≤ 2 * L.totalDegree := MvPolynomial.totalDegree_pow L 2
+      _ ≤ 2 * 1 := Nat.mul_le_mul_left 2 hLdeg
+      _ = 2 := by norm_num
+  have havg := h.2 f hfdeg
+  have hev_L : ∀ x : E4, ev L x = u 0 * x 0 + u 1 * x 1 + u 2 * x 2 + u 3 * x 3 - c := by
+    intro x
+    simp [L, ev, Fin.sum_univ_four]
+  have hev_f : ∀ x : E4, ev f x = (u 0 * x 0 + u 1 * x 1 + u 2 * x 2 + u 3 * x 3 - c) ^ 2 := by
+    intro x
+    simp [f, ev, ← hev_L]
+  have hlhs : (∑ x ∈ X, ev f x) / (X.card : ℝ) = 0 := by
+    have hzero : ∑ x ∈ X, ev f x = 0 := Finset.sum_eq_zero fun x hx => by
+      rw [hev_f, hplane x hx, sub_self, sq, mul_zero]
+    rw [hzero, zero_div]
+  have hexpand : ∀ x : E4, ev f x =
+      (∑ i : Fin 4, u i ^ 2 * x i ^ 2) +
+      (∑ i : Fin 4, ∑ j ∈ Finset.univ.filter (fun j => i ≠ j), u i * u j * (x i * x j)) -
+      (∑ i : Fin 4, (2 * c * u i) * x i) + c ^ 2 := by
+    intro x
+    rw [hev_f]
+    simp [Fin.sum_univ_four, Finset.filter_eq', Finset.sum_filter]
+    ring
+  have hrhs : ⨍ x : S3, ev f (x : E4) ∂μS =
+      (1 / 4) * (u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2) + c ^ 2 := by
+    have h1 : ∀ i : Fin 4, ⨍ x : S3, u i ^ 2 * (x : E4) i ^ 2 ∂μS = u i ^ 2 * (1 / 4) := fun i => by
+      simp only [average_eq, integral_const_mul, smul_eq_mul]
+      have hsq := average_coord_sq_S3 i
+      simp only [average_eq, smul_eq_mul] at hsq
+      rw [← mul_assoc, mul_comm _ (u i ^ 2), mul_assoc, hsq]
+    have h2 : ∀ i j : Fin 4, i ≠ j →
+        ⨍ x : S3, u i * u j * ((x : E4) i * (x : E4) j) ∂μS = 0 := fun i j hij => by
+      simp only [average_eq, integral_const_mul, smul_eq_mul]
+      have hm := average_coord_mul_S3 hij
+      simp only [average_eq, smul_eq_mul] at hm
+      rw [← mul_assoc, mul_comm _ (u i * u j), mul_assoc, hm, mul_zero]
+    have h3 : ∀ i : Fin 4, ⨍ x : S3, (2 * c * u i) * (x : E4) i ∂μS = 0 := fun i => by
+      simp only [average_eq, integral_const_mul, smul_eq_mul]
+      have hc := average_coord_S3 i
+      simp only [average_eq, smul_eq_mul] at hc
+      rw [← mul_assoc, mul_comm _ (2 * c * u i), mul_assoc, hc, mul_zero]
+    have hint1 : Integrable (fun x : S3 => ∑ i : Fin 4, u i ^ 2 * (x : E4) i ^ 2) μS :=
+      integrable_of_continuous_S3 (continuous_finset_sum _ fun i _ =>
+        continuous_const.mul (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).pow 2))
+    have hint2 : Integrable (fun x : S3 => ∑ i : Fin 4,
+        ∑ j ∈ Finset.univ.filter (fun j => i ≠ j), u i * u j * ((x : E4) i * (x : E4) j)) μS :=
+      integrable_of_continuous_S3 (continuous_finset_sum _ fun i _ =>
+        continuous_finset_sum _ fun j _ => continuous_const.mul
+          (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).mul
+            ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val)))
+    have hint3 : Integrable (fun x : S3 => ∑ i : Fin 4, (2 * c * u i) * (x : E4) i) μS :=
+      integrable_of_continuous_S3 (continuous_finset_sum _ fun i _ =>
+        continuous_const.mul ((EuclideanSpace.proj i).continuous.comp continuous_subtype_val))
+    have hint4 : Integrable (fun _ : S3 => c ^ 2) μS := integrable_const _
+    simp_rw [hexpand]
+    have hsplit : ⨍ x : S3, ((∑ i : Fin 4, u i ^ 2 * (x : E4) i ^ 2) +
+        (∑ i : Fin 4, ∑ j ∈ Finset.univ.filter (fun j => i ≠ j), u i * u j * ((x : E4) i * (x : E4) j)) -
+        (∑ i : Fin 4, (2 * c * u i) * (x : E4) i) + c ^ 2) ∂μS =
+        (⨍ x : S3, (∑ i : Fin 4, u i ^ 2 * (x : E4) i ^ 2) ∂μS) +
+        (⨍ x : S3, (∑ i : Fin 4, ∑ j ∈ Finset.univ.filter (fun j => i ≠ j),
+          u i * u j * ((x : E4) i * (x : E4) j)) ∂μS) -
+        (⨍ x : S3, (∑ i : Fin 4, (2 * c * u i) * (x : E4) i) ∂μS) +
+        (⨍ _ : S3, c ^ 2 ∂μS) := by
+      simp only [average_eq]
+      have h12 : Integrable (fun x : S3 =>
+          (∑ i : Fin 4, u i ^ 2 * (x : E4) i ^ 2) +
+          (∑ i : Fin 4, ∑ j ∈ Finset.univ.filter (fun j => i ≠ j),
+            u i * u j * ((x : E4) i * (x : E4) j))) μS := hint1.add hint2
+      have h123 : Integrable (fun x : S3 =>
+          (∑ i : Fin 4, u i ^ 2 * (x : E4) i ^ 2) +
+          (∑ i : Fin 4, ∑ j ∈ Finset.univ.filter (fun j => i ≠ j),
+            u i * u j * ((x : E4) i * (x : E4) j)) -
+          (∑ i : Fin 4, (2 * c * u i) * (x : E4) i)) μS := h12.sub hint3
+      rw [integral_add h123 hint4, integral_sub h12 hint3, integral_add hint1 hint2]
+      simp only [smul_eq_mul]
       ring
-  have hdeg2_eq : ∀ i : Fin 4, (∑ x ∈ X2, x i ^ 2) / (X2.card : ℝ) = 1 / 4 := by
-    intro i
-    rw [hcard, hsum_X, Fin.sum_univ_five]
-    have hval : (-1 / 2 : ℝ) ^ 2 + α ^ 2 + 3 * β ^ 2 = 5 / 4 := by
-      dsimp [α, β]
-      linear_combination (3 / 16 : ℝ) * hs2
-    fin_cases i <;>
-    · simp [pts, pts5, p0, p1, p2, p3, p4]
-      linarith [hval]
-  have hdeg2_ne : ∀ i j : Fin 4, i ≠ j → ∑ x ∈ X2, x i * x j = 0 := by
-    intro i j hij
-    rw [hsum_X, Fin.sum_univ_five]
-    have hval : (-1 / 2 : ℝ) * (-1 / 2) + 2 * α * β + 2 * β ^ 2 = 0 := by
-      dsimp [α, β]
-      linear_combination (-1 / 16 : ℝ) * hs2
-    fin_cases i <;> fin_cases j <;> first
-      | exact absurd rfl hij
-      | (simp [pts, pts5, p0, p1, p2, p3, p4]
-         linarith [hval])
-  have hdes : IsSphericalDesign 2 X2 :=
-    sphereAvg_linear_design_of_cond X2 hnorm (by rw [hcard]; decide)
-      hdeg1 hdeg2_eq hdeg2_ne
-  refine le_antisymm (Nat.sInf_le ⟨X2, hcard, hdes⟩) ?_
-  refine le_csInf ⟨5, ⟨X2, hcard, hdes⟩⟩ ?_
+    rw [hsplit, average_const]
+    have hsum1 : ⨍ x : S3, (∑ i : Fin 4, u i ^ 2 * (x : E4) i ^ 2) ∂μS =
+        (1 / 4) * (u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2) := by
+      have hint1i : ∀ i : Fin 4, Integrable (fun x : S3 => u i ^ 2 * (x : E4) i ^ 2) μS := fun i =>
+        integrable_of_continuous_S3 (continuous_const.mul
+          (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).pow 2))
+      rw [average_eq, integral_finset_sum _ (fun i _ => hint1i i), smul_sum]
+      have : ∀ i : Fin 4, (μS.real Set.univ)⁻¹ • ∫ x : S3, u i ^ 2 * (x : E4) i ^ 2 ∂μS =
+          u i ^ 2 * (1 / 4) := fun i => by simpa [average_eq] using h1 i
+      simp_rw [this, Fin.sum_univ_four]
+      ring
+    have hsum2 : ⨍ x : S3, (∑ i : Fin 4,
+        ∑ j ∈ Finset.univ.filter (fun j => i ≠ j), u i * u j * ((x : E4) i * (x : E4) j)) ∂μS = 0 := by
+      have hint2j : ∀ i j : Fin 4,
+          Integrable (fun x : S3 => u i * u j * ((x : E4) i * (x : E4) j)) μS := fun i j =>
+        integrable_of_continuous_S3 (continuous_const.mul
+          (((EuclideanSpace.proj i).continuous.comp continuous_subtype_val).mul
+            ((EuclideanSpace.proj j).continuous.comp continuous_subtype_val)))
+      have hint2i : ∀ i : Fin 4,
+          Integrable (fun x : S3 =>
+            ∑ j ∈ Finset.univ.filter (fun j => i ≠ j), u i * u j * ((x : E4) i * (x : E4) j)) μS :=
+        fun i => integrable_finset_sum _ (fun j _ => hint2j i j)
+      rw [average_eq, integral_finset_sum _ (fun i _ => hint2i i), smul_sum]
+      refine Finset.sum_eq_zero fun i _ => ?_
+      rw [integral_finset_sum _ (fun j _ => hint2j i j), smul_sum]
+      refine Finset.sum_eq_zero fun j hj => ?_
+      have hij : i ≠ j := (Finset.mem_filter.mp hj).2
+      simpa [average_eq] using h2 i j hij
+    have hsum3 : ⨍ x : S3, (∑ i : Fin 4, (2 * c * u i) * (x : E4) i) ∂μS = 0 := by
+      have hint3' : ∀ i : Fin 4, Integrable (fun x : S3 => (2 * c * u i) * (x : E4) i) μS := fun i =>
+        integrable_of_continuous_S3 (continuous_const.mul
+          ((EuclideanSpace.proj i).continuous.comp continuous_subtype_val))
+      rw [average_eq, integral_finset_sum _ (fun i _ => hint3' i), smul_sum]
+      refine Finset.sum_eq_zero fun i _ => ?_
+      simpa [average_eq] using h3 i
+    rw [hsum1, hsum2, hsum3]
+    ring
+  have hu_pos : 0 < u 0 ^ 2 + u 1 ^ 2 + u 2 ^ 2 + u 3 ^ 2 := by
+    rw [← norm_sq_E4]
+    exact pow_pos (norm_pos_iff.mpr hu_ne) 2
+  nlinarith
+
+private noncomputable def e0 : E4 := WithLp.toLp 2 ![1, 0, 0, 0]
+
+private lemma norm_e0 : ‖e0‖ = 1 := by
+  have hsq : ‖e0‖ ^ 2 = 1 := by
+    rw [norm_sq_E4]
+    simp [e0]
+  nlinarith [norm_nonneg e0]
+
+private lemma a_zero : a 0 = 1 := by
+  unfold a
+  have hmem : 1 ∈ {m : ℕ | ∃ X : Finset E4, X.card = m ∧ IsSphericalDesign 0 X} := by
+    refine ⟨{e0}, card_singleton _, ?_⟩
+    refine isSphericalDesign_of_monomials (fun x hx => by
+      rw [mem_singleton.mp hx]; exact norm_e0) (fun d hd => ?_)
+    have hd0 : d 0 = 0 := by omega
+    have hd1 : d 1 = 0 := by omega
+    have hd2 : d 2 = 0 := by omega
+    have hd3 : d 3 = 0 := by omega
+    simp [ev_monomial_one, hd0, hd1, hd2, hd3, average_one_S3]
+  refine le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨1, hmem⟩ ?_)
   rintro m ⟨X, rfl, hX⟩
-  exact a_two_lower X hX
+  by_contra hlt
+  have h0 : X = ∅ := Finset.card_eq_zero.mp (by omega)
+  exact not_design_empty 0 (h0 ▸ hX)
+
+private lemma a_one : a 1 = 2 := by
+  unfold a
+  have hne : e0 ≠ -e0 := by
+    intro h
+    have h0 := congrFun (congrArg WithLp.ofLp h) 0
+    simp [e0] at h0
+    linarith
+  have hmem : 2 ∈ {m : ℕ | ∃ X : Finset E4, X.card = m ∧ IsSphericalDesign 1 X} := by
+    refine ⟨{e0, -e0}, card_pair hne, ?_⟩
+    refine isSphericalDesign_of_monomials (fun x hx => ?_) (fun d hd => ?_)
+    · rcases mem_insert.mp hx with rfl | hx
+      · exact norm_e0
+      · rw [mem_singleton.mp hx, norm_neg]; exact norm_e0
+    · simp only [sum_pair hne, card_pair hne, Nat.cast_ofNat, ev_monomial_one]
+      have h0 : d 0 ≤ 1 := by omega
+      have h1 : d 1 ≤ 1 := by omega
+      have h2 : d 2 ≤ 1 := by omega
+      have h3 : d 3 ≤ 1 := by omega
+      interval_cases h0v : d 0 <;> interval_cases h1v : d 1 <;>
+        interval_cases h2v : d 2 <;> interval_cases h3v : d 3 <;> try omega
+      · simp [average_one_S3]
+      · simp [e0, average_coord_S3 3]
+      · simp [e0, average_coord_S3 2]
+      · simp [e0, average_coord_S3 1]
+      · simp [e0, average_coord_S3 0]
+  refine le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨2, hmem⟩ ?_)
+  rintro m ⟨X, rfl, hX⟩
+  by_contra hlt
+  have hle : X.card = 0 ∨ X.card = 1 := by omega
+  rcases hle with h0 | h1
+  · exact not_design_empty 1 (Finset.card_eq_zero.mp h0 ▸ hX)
+  · exact not_design_card_one h1 hX
+
+private noncomputable def c5 : ℝ := Real.sqrt 5 / 4
+
+private lemma c5_sq : c5 ^ 2 = 5 / 16 := by
+  unfold c5
+  rw [div_pow, Real.sq_sqrt (by norm_num)]
+  norm_num
+
+private lemma c5_pos : 0 < c5 := by
+  unfold c5
+  positivity
+
+private noncomputable def v0 : E4 := WithLp.toLp 2 ![0, 0, 0, 1]
+private noncomputable def v1 : E4 := WithLp.toLp 2 ![c5, c5, c5, -1 / 4]
+private noncomputable def v2 : E4 := WithLp.toLp 2 ![c5, -c5, -c5, -1 / 4]
+private noncomputable def v3 : E4 := WithLp.toLp 2 ![-c5, c5, -c5, -1 / 4]
+private noncomputable def v4 : E4 := WithLp.toLp 2 ![-c5, -c5, c5, -1 / 4]
+
+private lemma norm_v0 : ‖v0‖ = 1 := by
+  have hsq : ‖v0‖ ^ 2 = 1 := by rw [norm_sq_E4]; simp [v0]
+  nlinarith [norm_nonneg v0]
+
+private lemma norm_v1 : ‖v1‖ = 1 := by
+  have hsq : ‖v1‖ ^ 2 = 1 := by rw [norm_sq_E4]; simp [v1]; linarith [c5_sq]
+  nlinarith [norm_nonneg v1]
+
+private lemma norm_v2 : ‖v2‖ = 1 := by
+  have hsq : ‖v2‖ ^ 2 = 1 := by rw [norm_sq_E4]; simp [v2]; linarith [c5_sq]
+  nlinarith [norm_nonneg v2]
+
+private lemma norm_v3 : ‖v3‖ = 1 := by
+  have hsq : ‖v3‖ ^ 2 = 1 := by rw [norm_sq_E4]; simp [v3]; linarith [c5_sq]
+  nlinarith [norm_nonneg v3]
+
+private lemma norm_v4 : ‖v4‖ = 1 := by
+  have hsq : ‖v4‖ ^ 2 = 1 := by rw [norm_sq_E4]; simp [v4]; linarith [c5_sq]
+  nlinarith [norm_nonneg v4]
+
+private lemma v_ne_01 : v0 ≠ v1 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 3; simp [v0, v1] at this; norm_num at this
+private lemma v_ne_02 : v0 ≠ v2 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 3; simp [v0, v2] at this; norm_num at this
+private lemma v_ne_03 : v0 ≠ v3 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 3; simp [v0, v3] at this; norm_num at this
+private lemma v_ne_04 : v0 ≠ v4 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 3; simp [v0, v4] at this; norm_num at this
+private lemma v_ne_12 : v1 ≠ v2 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 1; simp [v1, v2] at this; linarith [c5_pos]
+private lemma v_ne_13 : v1 ≠ v3 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 0; simp [v1, v3] at this; linarith [c5_pos]
+private lemma v_ne_14 : v1 ≠ v4 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 0; simp [v1, v4] at this; linarith [c5_pos]
+private lemma v_ne_23 : v2 ≠ v3 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 0; simp [v2, v3] at this; linarith [c5_pos]
+private lemma v_ne_24 : v2 ≠ v4 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 0; simp [v2, v4] at this; linarith [c5_pos]
+private lemma v_ne_34 : v3 ≠ v4 := by
+  intro h; have := congrFun (congrArg WithLp.ofLp h) 1; simp [v3, v4] at this; linarith [c5_pos]
+
+private noncomputable def simplex5 : Finset E4 := {v0, v1, v2, v3, v4}
+
+private lemma card_simplex5 : simplex5.card = 5 := by
+  unfold simplex5
+  rw [card_insert_of_notMem, card_insert_of_notMem, card_insert_of_notMem, card_pair v_ne_34]
+  · simp [v_ne_23, v_ne_24]
+  · simp [v_ne_12, v_ne_13, v_ne_14]
+  · simp [v_ne_01, v_ne_02, v_ne_03, v_ne_04]
+
+private lemma sum_simplex5 (g : E4 → ℝ) :
+    ∑ x ∈ simplex5, g x = g v0 + g v1 + g v2 + g v3 + g v4 := by
+  unfold simplex5
+  rw [sum_insert, sum_insert, sum_insert, sum_pair v_ne_34]
+  · ring
+  · simp [v_ne_23, v_ne_24]
+  · simp [v_ne_12, v_ne_13, v_ne_14]
+  · simp [v_ne_01, v_ne_02, v_ne_03, v_ne_04]
+
+private lemma a_two : a 2 = 5 := by
+  unfold a
+  have hmem : 5 ∈ {m : ℕ | ∃ X : Finset E4, X.card = m ∧ IsSphericalDesign 2 X} := by
+    refine ⟨simplex5, card_simplex5, ?_⟩
+    refine isSphericalDesign_of_monomials (fun x hx => ?_) (fun d hd => ?_)
+    · simp only [simplex5, mem_insert, mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl | rfl | rfl
+      · exact norm_v0
+      · exact norm_v1
+      · exact norm_v2
+      · exact norm_v3
+      · exact norm_v4
+    · rw [sum_simplex5, card_simplex5]
+      simp only [Nat.cast_ofNat, ev_monomial_one]
+      have h0 : d 0 ≤ 2 := by omega
+      have h1 : d 1 ≤ 2 := by omega
+      have h2 : d 2 ≤ 2 := by omega
+      have h3 : d 3 ≤ 2 := by omega
+      interval_cases h0v : d 0 <;> interval_cases h1v : d 1 <;>
+        interval_cases h2v : d 2 <;> interval_cases h3v : d 3 <;> try omega
+      · simp; norm_num
+      · simp [v0, v1, v2, v3, v4, average_coord_S3 3]; ring
+      · simp [v0, v1, v2, v3, v4, average_coord_sq_S3 3]; norm_num
+      · simp [v0, v1, v2, v3, v4, average_coord_S3 2]
+      · simp [v0, v1, v2, v3, v4, average_coord_mul_S3 (show (2 : Fin 4) ≠ 3 by decide)]
+      · simp [v0, v1, v2, v3, v4, average_coord_sq_S3 2]; linarith [c5_sq]
+      · simp [v0, v1, v2, v3, v4, average_coord_S3 1]
+      · simp [v0, v1, v2, v3, v4, average_coord_mul_S3 (show (1 : Fin 4) ≠ 3 by decide)]
+      · simp [v0, v1, v2, v3, v4, average_coord_mul_S3 (show (1 : Fin 4) ≠ 2 by decide)]
+      · simp [v0, v1, v2, v3, v4, average_coord_sq_S3 1]; linarith [c5_sq]
+      · simp [v0, v1, v2, v3, v4, average_coord_S3 0]
+      · simp [v0, v1, v2, v3, v4, average_coord_mul_S3 (show (0 : Fin 4) ≠ 3 by decide)]
+      · simp [v0, v1, v2, v3, v4, average_coord_mul_S3 (show (0 : Fin 4) ≠ 2 by decide)]
+      · simp [v0, v1, v2, v3, v4, average_coord_mul_S3 (show (0 : Fin 4) ≠ 1 by decide)]
+      · simp [v0, v1, v2, v3, v4, average_coord_sq_S3 0]; linarith [c5_sq]
+  refine le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨5, hmem⟩ ?_)
+  rintro m ⟨X, rfl, hX⟩
+  by_contra hlt
+  exact not_design_two_of_card_le_four (by omega) hX
+
+end OMA_a076870_H1
 
 theorem OMA.solution : OMA.R_oeis_a076870_R1.H1 :=
-  ⟨a_zero_eq, a_one_eq, a_two_eq⟩
+  ⟨OMA_a076870_H1.a_zero, OMA_a076870_H1.a_one, OMA_a076870_H1.a_two⟩

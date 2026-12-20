@@ -2,20 +2,15 @@ import OMAStatements.S_arxiv_2009_04585
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2009_04585.main := by
   intro ι N _ _ v q hq w
-  classical
-  refine Set.Finite.subset
-    (Finset.finite_toSet (Fintype.piFinset fun _ : ι => Finset.range ((q w).toNat + 1))) ?_
+  apply Set.Finite.subset (Set.Finite.pi (t := fun _ : ι => {n : ℕ | n ≤ (q w).toNat}) (fun _ => Set.finite_le_nat _))
   intro a ha
-  simp only [Set.mem_setOf_eq] at ha
-  have hq2 : ∑ i, (a i : ℤ) * q (v i) = q w := by
-    rw [← ha, map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [map_nsmul, nsmul_eq_mul]
-  simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_range]
-  intro i
-  have h1 : (a i : ℤ) * q (v i) ≤ ∑ j, (a j : ℤ) * q (v j) :=
-    Finset.single_le_sum (f := fun j => (a j : ℤ) * q (v j))
-      (fun j _ => mul_nonneg (Int.natCast_nonneg _) (hq j).le) (Finset.mem_univ i)
-  have h2 : (a i : ℤ) ≤ (a i : ℤ) * q (v i) :=
-    le_mul_of_one_le_right (Int.natCast_nonneg _) (hq i)
+  have ha' : ∑ i, a i • v i = w := ha
+  show a ∈ Set.pi Set.univ _
+  intro i _
+  show a i ≤ (q w).toNat
+  have h1 : q w = ∑ j, (a j : ℤ) * q (v j) := by
+    rw [← ha']; simp [map_sum]
+  have h2 : (a i : ℤ) * q (v i) ≤ ∑ j, (a j : ℤ) * q (v j) :=
+    Finset.single_le_sum (f := fun j => (a j : ℤ) * q (v j)) (fun j _ => mul_nonneg (Int.natCast_nonneg _) (hq j).le) (Finset.mem_univ i)
+  have h3 : (a i : ℤ) ≤ (a i : ℤ) * q (v i) := le_mul_of_one_le_right (Int.natCast_nonneg _) (hq i)
   omega

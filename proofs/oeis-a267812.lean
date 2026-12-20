@@ -64,15 +64,6 @@ theorem OMA.a267812_val (t : ℕ) : a (t + 2) = 2 ^ (2 * (t + 2) + 1) - 1 - 2 ^ 
   have e : 2 * (t + 2) - (t + 2) = t + 2 := by omega
   rw [e]
 
-theorem OMA.a267812_a0 : a 0 = 1 := by
-  unfold a
-  simp [cell]
-
-theorem OMA.a267812_a1 : a 1 = 1 := by
-  unfold a
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, OMA.a267812_s1]
-  simp
-
 theorem OMA.a267812_rec (m : ℕ) :
     a (m + 5) = 7 * a (m + 4) - 14 * a (m + 3) + 8 * a (m + 2) := by
   rw [show m + 5 = (m + 3) + 2 by ring, show m + 4 = (m + 2) + 2 by ring,
@@ -81,58 +72,27 @@ theorem OMA.a267812_rec (m : ℕ) :
   ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a267812.main := by
-  have v2 : a 2 = 27 := by rw [OMA.a267812_val 0]; norm_num
-  have v3 : a 3 = 119 := by rw [OMA.a267812_val 1]; norm_num
-  have v4 : a 4 = 495 := by rw [OMA.a267812_val 2]; norm_num
-  refine ⟨?_, ?_⟩
-  · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have h := OMA.a267812_rec m
-    have s1 : m + 5 - 1 = m + 4 := by omega
-    have s2 : m + 5 - 2 = m + 3 := by omega
-    have s3 : m + 5 - 3 = m + 2 := by omega
-    rw [s1, s2, s3, h]
-    push_cast
-    ring
-  · have h7 : (7 : ℚ⟦X⟧) = C (7 : ℚ) := (map_ofNat C 7).symm
-    have h14 : (14 : ℚ⟦X⟧) = C (14 : ℚ) := (map_ofNat C 14).symm
-    have h8 : (8 : ℚ⟦X⟧) = C (8 : ℚ) := (map_ofNat C 8).symm
-    have h6 : (6 : ℚ⟦X⟧) = C (6 : ℚ) := (map_ofNat C 6).symm
-    have h34 : (34 : ℚ⟦X⟧) = C (34 : ℚ) := (map_ofNat C 34).symm
-    have h64 : (64 : ℚ⟦X⟧) = C (64 : ℚ) := (map_ofNat C 64).symm
-    have h32 : (32 : ℚ⟦X⟧) = C (32 : ℚ) := (map_ofNat C 32).symm
-    have e1 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 - 4 * X)) =
-        PowerSeries.mk (fun n => (a n : ℚ)) - (7 : ℚ⟦X⟧) * (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 1)
-          + (14 : ℚ⟦X⟧) * (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 2)
-          - (8 : ℚ⟦X⟧) * (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 3) := by ring
-    have e2 : (1 - 6 * X + 34 * X ^ 2 - 64 * X ^ 3 + 32 * X ^ 4 : ℚ⟦X⟧) =
-        1 * X ^ 0 - (6 : ℚ⟦X⟧) * (1 * X ^ 1) + (34 : ℚ⟦X⟧) * (1 * X ^ 2)
-          - (64 : ℚ⟦X⟧) * (1 * X ^ 3) + (32 : ℚ⟦X⟧) * (1 * X ^ 4) := by ring
-    rw [e1, e2, h7, h14, h8, h6, h34, h64, h32]
+  have v : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 27 ∧ a 3 = 119 ∧ a 4 = 495 := by decide +kernel
+  obtain ⟨v0, v1, v2, v3, v4⟩ := v
+  have hr : ∀ m, (a (m + 5) : ℚ) = 7 * a (m + 4) - 14 * a (m + 3) + 8 * a (m + 2) := fun m => by
+    exact_mod_cast OMA.a267812_rec m
+  refine ⟨fun n hn => ?_, ?_⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+      show m + 5 - 3 = m + 2 by omega]
+    exact hr m
+  · have e : ((1 - X) * (1 - 2 * X) * (1 - 4 * X) : ℚ⟦X⟧) =
+        1 - X ^ 1 * C 7 + X ^ 2 * C 14 - X ^ 3 * C 8 := by
+      simp only [map_ofNat]; ring
+    have f : (1 - 6 * X + 34 * X ^ 2 - 64 * X ^ 3 + 32 * X ^ 4 : ℚ⟦X⟧) =
+        1 - C 6 * X ^ 1 + C 34 * X ^ 2 - C 64 * X ^ 3 + C 32 * X ^ 4 := by
+      simp only [map_ofNat]; ring
+    rw [e, f]
     ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_mk]
-    match n with
-    | 0 => simp [OMA.a267812_a0]
-    | 1 => simp [OMA.a267812_a0, OMA.a267812_a1]; norm_num
-    | 2 => simp [OMA.a267812_a0, OMA.a267812_a1, v2]; norm_num
-    | 3 => simp [OMA.a267812_a0, OMA.a267812_a1, v2, v3]; norm_num
-    | 4 => simp [OMA.a267812_a1, v2, v3, v4]; norm_num
-    | (m + 5) =>
-      have h := OMA.a267812_rec m
-      have hq : (a (m + 5) : ℚ) = 7 * a (m + 4) - 14 * a (m + 3) + 8 * a (m + 2) := by
-        exact_mod_cast h
-      have s1 : m + 5 - 1 = m + 4 := by omega
-      have s2 : m + 5 - 2 = m + 3 := by omega
-      have s3 : m + 5 - 3 = m + 2 := by omega
-      have c1 : (1 : ℕ) ≤ m + 5 := by omega
-      have c2 : (2 : ℕ) ≤ m + 5 := by omega
-      have c3 : (3 : ℕ) ≤ m + 5 := by omega
-      have c4 : (4 : ℕ) ≤ m + 5 := by omega
-      have t0 : ¬ (m + 5 = 0) := by omega
-      have t1 : ¬ (m + 4 = 0) := by omega
-      have t2 : ¬ (m + 3 = 0) := by omega
-      have t3 : ¬ (m + 2 = 0) := by omega
-      have t4 : ¬ (m + 5 - 4 = 0) := by omega
-      simp only [s1, s2, s3, c1, c2, c3, c4, if_true, zero_le, t0, t1, t2, t3, t4, if_false,
-        Nat.sub_zero]
-      rw [hq]; ring
+    simp only [mul_add, mul_sub, ← mul_assoc, mul_one, map_add, map_sub, coeff_mul_C, coeff_C_mul,
+      coeff_mul_X_pow', coeff_X_pow, coeff_mk, coeff_one]
+    rcases n.lt_or_ge 5 with h | h
+    · interval_cases n <;> simp [v0, v1, v2, v3, v4] <;> norm_num
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+      simp (disch := omega) [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+        show m + 5 - 3 = m + 2 by omega] <;> linarith [hr m]

@@ -404,7 +404,7 @@ remember_credit_intent() {
 merge_alone() {
   ensure_head
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
-  local TRY C OUT MAIN CHANGES TREE RES PRC
+  local TRY C OUT MAIN CHANGES TREE RES PRC t_push
   publisher_owns_main && fail "publisher owns main" 3
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     flock -w 1200 8 || fail "main locked"
@@ -427,8 +427,13 @@ merge_alone() {
     CHANGES=$($G diff-tree -r --name-status "$MAIN" "$TREE")
     [ "$CHANGES" = "$(printf 'A\t%s' "$FPATH")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$FPATH")" ] || fail "unexpected change: $CHANGES"
     C=$($G "${ID[@]}" commit-tree "$TREE" -p "$MAIN" -p "$HEAD_SHA" -m "$MSG") || fail "cannot commit"
-    if OUT=$(writer_transport timeout -k 5 "$PUSH_TIMEOUT" $G -c push.negotiate=true push -q origin "$C:refs/heads/main" 2>&1); then echo "$C"; exit 0
-    else PRC=$?; [[ $PRC == 124 || $PRC == 137 ]] && OUT+=" (push timed out after ${PUSH_TIMEOUT} s)"; fi
+    # One merge commit: no push.negotiate. Its fetch listed every ref and took up to ~2 min under load (19 Dec);
+    # without it the pack only adds this head's objects. Timed per push so the change can be checked.
+    t_push=$(date +%s%N)
+    if OUT=$(writer_transport timeout -k 5 "$PUSH_TIMEOUT" $G -c push.negotiate=false push -q origin "$C:refs/heads/main" 2>&1); then
+      echo "single push: rc=0 ms=$(( ($(date +%s%N) - t_push) / 1000000 )) negotiate=off" >&2; echo "$C"; exit 0
+    else PRC=$?; echo "single push: rc=$PRC ms=$(( ($(date +%s%N) - t_push) / 1000000 )) negotiate=off" >&2
+      [[ $PRC == 124 || $PRC == 137 ]] && OUT+=" (push timed out after ${PUSH_TIMEOUT} s)"; fi
     if [[ $OUT == *"push timed out after"* ]]; then
       # Never fall through to the single-parent push after a timeout: the two-parent push may still land.
       if refs_landed "$C"; then echo "$C"; exit 0; fi

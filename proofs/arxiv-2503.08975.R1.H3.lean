@@ -4,7 +4,6 @@ import OMAReductions.R_arxiv_2503_08975_R1
 -- Credit: @StarExplorerWorldDestroyer
 -- H3 := remaining.card = 30
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_arxiv_2503_08975_R1.H3 := by
   (try unfold OMA.R_arxiv_2503_08975_R1.H3)
   first

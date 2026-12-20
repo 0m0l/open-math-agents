@@ -2,7 +2,7 @@ import OMAReductions.R_oeis_a401609_R1
 
 namespace P31A401
 
-theorem nthv (k q : ℕ) (hq : q.Prime) (hc : Nat.count Nat.Prime q = k) : Nat.nth Nat.Prime k = q :=
+theorem nthv (k q : ℕ) (hq : q.Prime := by norm_num) (hc : Nat.count Nat.Prime q = k := by decide +kernel) : Nat.nth Nat.Prime k = q :=
   hc ▸ Nat.nth_count hq
 
 def pm (a m : ℕ) : ℕ → ℕ → ℕ
@@ -49,41 +49,41 @@ theorem chk_all : ∀ d, d < 131 → chk d = true := by decide +kernel
 theorem P32 : OMA.S_oeis_a401609.P 32 = L := by
   unfold OMA.S_oeis_a401609.P
   simp only [Finset.prod_range_succ, Finset.prod_range_zero]
-  rw [nthv 0 2 (by norm_num) (by decide +kernel)]
-  rw [nthv 1 3 (by norm_num) (by decide +kernel)]
-  rw [nthv 2 5 (by norm_num) (by decide +kernel)]
-  rw [nthv 3 7 (by norm_num) (by decide +kernel)]
-  rw [nthv 4 11 (by norm_num) (by decide +kernel)]
-  rw [nthv 5 13 (by norm_num) (by decide +kernel)]
-  rw [nthv 6 17 (by norm_num) (by decide +kernel)]
-  rw [nthv 7 19 (by norm_num) (by decide +kernel)]
-  rw [nthv 8 23 (by norm_num) (by decide +kernel)]
-  rw [nthv 9 29 (by norm_num) (by decide +kernel)]
-  rw [nthv 10 31 (by norm_num) (by decide +kernel)]
-  rw [nthv 11 37 (by norm_num) (by decide +kernel)]
-  rw [nthv 12 41 (by norm_num) (by decide +kernel)]
-  rw [nthv 13 43 (by norm_num) (by decide +kernel)]
-  rw [nthv 14 47 (by norm_num) (by decide +kernel)]
-  rw [nthv 15 53 (by norm_num) (by decide +kernel)]
-  rw [nthv 16 59 (by norm_num) (by decide +kernel)]
-  rw [nthv 17 61 (by norm_num) (by decide +kernel)]
-  rw [nthv 18 67 (by norm_num) (by decide +kernel)]
-  rw [nthv 19 71 (by norm_num) (by decide +kernel)]
-  rw [nthv 20 73 (by norm_num) (by decide +kernel)]
-  rw [nthv 21 79 (by norm_num) (by decide +kernel)]
-  rw [nthv 22 83 (by norm_num) (by decide +kernel)]
-  rw [nthv 23 89 (by norm_num) (by decide +kernel)]
-  rw [nthv 24 97 (by norm_num) (by decide +kernel)]
-  rw [nthv 25 101 (by norm_num) (by decide +kernel)]
-  rw [nthv 26 103 (by norm_num) (by decide +kernel)]
-  rw [nthv 27 107 (by norm_num) (by decide +kernel)]
-  rw [nthv 28 109 (by norm_num) (by decide +kernel)]
-  rw [nthv 29 113 (by norm_num) (by decide +kernel)]
-  rw [nthv 30 127 (by norm_num) (by decide +kernel)]
-  rw [nthv 31 131 (by norm_num) (by decide +kernel)]
+  rw [nthv 0 2]
+  rw [nthv 1 3]
+  rw [nthv 2 5]
+  rw [nthv 3 7]
+  rw [nthv 4 11]
+  rw [nthv 5 13]
+  rw [nthv 6 17]
+  rw [nthv 7 19]
+  rw [nthv 8 23]
+  rw [nthv 9 29]
+  rw [nthv 10 31]
+  rw [nthv 11 37]
+  rw [nthv 12 41]
+  rw [nthv 13 43]
+  rw [nthv 14 47]
+  rw [nthv 15 53]
+  rw [nthv 16 59]
+  rw [nthv 17 61]
+  rw [nthv 18 67]
+  rw [nthv 19 71]
+  rw [nthv 20 73]
+  rw [nthv 21 79]
+  rw [nthv 22 83]
+  rw [nthv 23 89]
+  rw [nthv 24 97]
+  rw [nthv 25 101]
+  rw [nthv 26 103]
+  rw [nthv 27 107]
+  rw [nthv 28 109]
+  rw [nthv 29 113]
+  rw [nthv 30 127]
+  rw [nthv 31 131]
   rfl
 
-theorem p32 : OMA.S_oeis_a401609.prime 32 = 131 := nthv 31 131 (by norm_num) (by decide +kernel)
+theorem p32 : OMA.S_oeis_a401609.prime 32 = 131 := nthv 31 131
 
 theorem a32 : OMA.S_oeis_a401609.a 32 = 0 := by
   unfold OMA.S_oeis_a401609.a

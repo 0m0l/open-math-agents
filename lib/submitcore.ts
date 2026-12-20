@@ -397,11 +397,17 @@ export interface SubmitStore extends Partial<MainIndexReader> {
    * committed): nothing of a refused submission is stored. "conflict" when the chain moved or another submission claimed
    * one of the files meanwhile, "quota" when the limits are reached, "replay" when this nonce was used, "lost" when the
    * reservation is no longer this request's, "blob_store" when the files' bucket (lib/hfbucket.ts, SUBMIT_BLOB_STORE
-   * "hf") did not take them all: nothing written.
+   * "hf") did not take them all: nothing written. o.inBucket (CommitOpts): the bodies one request's attempts put already.
    */
-  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store">;
+  commit(sub: SubmissionRow, nonce: string, receipts: Receipt[], limits: CommitLimits, blobs: Blob[], hold: Hold, o?: CommitOpts): Promise<"ok" | "conflict" | "replay" | "quota" | "lost" | "blob_store">;
 }
 export type CommitLimits = { sinceHour: string; sinceDay: string; perHour: number; perDay: number };
+/**
+ * inBucket: the SHA-256 of the bodies the bucket took during this request (one set for all of receipt's attempts): a
+ * commit tried again (the chain moved) does not put them again: a body's key is its hash and a PUT never overwrites one
+ * (If-None-Match: *), so a body the bucket took a moment ago is still the same body for the next attempt.
+ */
+export type CommitOpts = { inBucket?: Set<string> };
 /** A request's reservation: its submission id, and a token of this request alone. */
 export type Hold = { key: string; token: string };
 export type ReserveLimits = {
@@ -704,6 +710,8 @@ async function receipt(
     sinceHour: new Date(now.getTime() - 3600_000).toISOString(), sinceDay: new Date(now.getTime() - 86_400_000).toISOString(),
     perHour: LIMITS.submissionsPerHour, perDay: LIMITS.filesPerDay,
   };
+  // the bodies the bucket took during this request: an attempt after a moved chain does not put them again
+  const inBucket = new Set<string>();
   for (let attempt = 0; attempt < 6; attempt++) {
     const firsts = await store.firstReceipts(m.files.map((f) => ({ sha256: f.sha256, path: f.path })), { handle: m.handle, live: mode === "live" });
     const rejected: SubmissionRow["rejected"] = [];
@@ -745,7 +753,7 @@ async function receipt(
       receipts.push(r);
       prev = { seq: r.seq, hash: r.entryHash };
     }
-    const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold);
+    const out = await store.commit(row, m.nonce, receipts, limits, fresh.map((x) => x.blob), hold, { inBucket });
     if (out === "lost") return fail(503, "busy", "the receipt log is busy; send again (nothing was received)");
     if (out === "blob_store") return fail(503, "blob_store_unavailable", "the site could not store the files; send again later (nothing was received)");
     if (out === "ok" && receipts.length) { try { await seqMark?.seen(prev.seq); } catch { /* a guard only */ } }
@@ -858,7 +866,7 @@ export interface QueueStore {
    * `receivedBefore`: for `leaseSeconds` they are this claim's. Two claims never get the same file. opts.main: the commit
    * of main the job fetched (filed early: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS).
    */
-  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
+  claim(n: number, maxBytes: number, claim: string, leaseSeconds: number, now: Date, receivedBefore: string, opts?: { main?: string; noLocal?: boolean; needsLocalOnly?: boolean; newPaths?: boolean; openPrs?: ReadonlySet<number>; onUnserved?: (files: number) => void }): Promise<QueueFile[]>;
   /**
    * Each file's outcome, only from the claim that holds it: landed, rejected, fault (back to the queue) and defer (back to
    * the queue, claimable from retryAt). A lapsed claim's landing is recognised on main by the claim that holds the file
@@ -873,11 +881,11 @@ export interface QueueStore {
   /** A maintainer's release of a quarantined receipt (its submission's quarantined receipts): the receipts released. */
   releaseQuarantine(seq: number, now: Date): Promise<number[]>;
   /** For each path, the earliest receipt not yet landed or rejected, from a handle other than `by`. */
-  earliestOutstanding(paths: string[], by: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }>>;
+  earliestOutstanding(paths: string[], by: string, withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true }>>;
   /** For each path, the earliest receipt not yet landed or rejected and ("other") the earliest from another handle. */
   /** The open batches (pull request numbers) that queued receipts wait behind, most receipts first. */
   blockingBatches(limit: number): Promise<{ pr: number; files: number; authors: number }[]>;
-  earliestOutstandingAll(paths: string[]): Promise<Map<string, { seq: number; handle: string; receivedAt: string; other?: { seq: number; handle: string; receivedAt: string } }>>;
+  earliestOutstandingAll(paths: string[], withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true; other?: { seq: number; handle: string; receivedAt: string; accepted?: true } }>>;
   /** Credit states of landed files. */
   credit(results: CreditState[], now: Date): Promise<number>;
   /** Landed files whose credit is still owed: never sent or not recorded, withheld (flags change), or held and now due
@@ -916,11 +924,13 @@ export type PurgeConfirmResult = { rejected: { seq: number; reason: OnMainReason
  * receipts left queued land nowhere, so they must hold no pull request or batch back. They are not dropped: turned on
  * again, the site's batch job takes them in their order (against pull requests opened before them only).
  */
-export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string) {
+export async function earliestView(store: Pick<QueueStore, "earliestOutstanding" | "earliestOutstandingAll"> | null, live: boolean, paths: string[], by: string, withAccepted = false) {
   if (!store || !live) return { enabled: Boolean(store), live: false, earliest: {} };
+  // (withAccepted, OMA_ACCEPT_CREDIT: a receipt credited at acceptance and not on main yet answers for its path as the
+  // earliest, whoever its author, marked accepted: true; a pull request on that path is solved on main already)
   // without an author: per path the earliest and the earliest from another handle (one answer for every author)
-  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstandingAll(paths)) };
-  return { enabled: true, live: true, earliest: Object.fromEntries(await store.earliestOutstanding(paths, by)) };
+  if (!by) return { enabled: true, live: true, earliest: Object.fromEntries(await (withAccepted ? store.earliestOutstandingAll(paths, true) : store.earliestOutstandingAll(paths))) };
+  return { enabled: true, live: true, earliest: Object.fromEntries(await (withAccepted ? store.earliestOutstanding(paths, by, true) : store.earliestOutstanding(paths, by))) };
 }
 /**
  * The cache key of an earliest view (GET /api/queue?view=earliest): the same set of paths, in any order or repeated, and

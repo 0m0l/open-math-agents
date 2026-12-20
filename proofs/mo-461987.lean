@@ -23,41 +23,27 @@ structure Heis where
   c : ZMod 3
 
 theorem Heis.ext' {x y : Heis} (h1 : x.a = y.a) (h2 : x.b = y.b) (h3 : x.c = y.c) : x = y := by
-  cases x
-  cases y
-  simp_all
+  cases x; cases y; simp_all
 
 noncomputable instance : Group Heis where
   mul x y := ⟨x.a + y.a, x.b + y.b, x.c + y.c + B x.a y.b⟩
   one := ⟨0, 0, 0⟩
   inv x := ⟨-x.a, -x.b, -x.c + B x.a x.b⟩
-  mul_assoc x y z := by
-    apply Heis.ext'
-    · exact add_assoc _ _ _
-    · exact add_assoc _ _ _
-    · show x.c + y.c + B x.a y.b + z.c + B (x.a + y.a) z.b =
+  mul_assoc x y z := Heis.ext' (add_assoc _ _ _) (add_assoc _ _ _) (by
+    show x.c + y.c + B x.a y.b + z.c + B (x.a + y.a) z.b =
         x.c + (y.c + z.c + B y.a z.b) + B x.a (y.b + z.b)
-      simp only [map_add, LinearMap.add_apply]
-      ring
-  one_mul x := by
-    apply Heis.ext'
-    · exact zero_add _
-    · exact zero_add _
-    · show 0 + x.c + B 0 x.b = x.c
-      simp
-  mul_one x := by
-    apply Heis.ext'
-    · exact add_zero _
-    · exact add_zero _
-    · show x.c + 0 + B x.a 0 = x.c
-      simp
-  inv_mul_cancel x := by
-    apply Heis.ext'
-    · exact neg_add_cancel _
-    · exact neg_add_cancel _
-    · show -x.c + B x.a x.b + x.c + B (-x.a) x.b = 0
-      simp only [map_neg, LinearMap.neg_apply]
-      ring
+    simp only [map_add, LinearMap.add_apply]
+    ring)
+  one_mul x := Heis.ext' (zero_add _) (zero_add _) (by
+    show 0 + x.c + B 0 x.b = x.c
+    simp)
+  mul_one x := Heis.ext' (add_zero _) (add_zero _) (by
+    show x.c + 0 + B x.a 0 = x.c
+    simp)
+  inv_mul_cancel x := Heis.ext' (neg_add_cancel _) (neg_add_cancel _) (by
+    show -x.c + B x.a x.b + x.c + B (-x.a) x.b = 0
+    simp only [map_neg, LinearMap.neg_apply]
+    ring)
 
 theorem mul_a (x y : Heis) : (x * y).a = x.a + y.a := rfl
 theorem mul_b (x y : Heis) : (x * y).b = x.b + y.b := rfl
@@ -82,22 +68,12 @@ def Z : Subgroup Heis where
 theorem comm_le : commutator Heis ≤ Z := by
   rw [commutator_def, Subgroup.commutator_le]
   intro g _ h _
-  constructor
-  · simp only [commutatorElement_def, mul_a, inv_a]
-    abel
-  · simp only [commutatorElement_def, mul_b, inv_b]
-    abel
+  exact ⟨by simp only [commutatorElement_def, mul_a, inv_a]; abel,
+    by simp only [commutatorElement_def, mul_b, inv_b]; abel⟩
 
-instance : Finite Z := by
-  refine Finite.of_injective (fun g : Z => g.1.c) ?_
-  intro x y hxy
-  have hx := x.2
-  have hy := y.2
-  apply Subtype.ext
-  apply Heis.ext'
-  · rw [hx.1, hy.1]
-  · rw [hx.2, hy.2]
-  · exact hxy
+instance : Finite Z :=
+  Finite.of_injective (fun g : Z => g.1.c) fun x y hxy =>
+    Subtype.ext (Heis.ext' (by rw [x.2.1, y.2.1]) (by rw [x.2.2, y.2.2]) hxy)
 
 theorem comm_finite : Finite (commutator Heis) :=
   Finite.of_injective (Subgroup.inclusion comm_le) (Subgroup.inclusion_injective comm_le)
@@ -111,9 +87,7 @@ theorem key (i j : ℕ) (hij : i ≠ j) :
   have h3 := congrArg Heis.c h
   simp only [mul_c, inv_c, mul_a, inv_a, mul_b, inv_b, X, Y,
     map_add, map_neg, map_zero, LinearMap.add_apply, LinearMap.neg_apply, LinearMap.zero_apply,
-    B_single, Finsupp.single_apply, if_pos rfl, if_neg hij, if_neg (Ne.symm hij),
-    Finsupp.coe_add, Finsupp.coe_neg, Pi.add_apply, Pi.neg_apply, Finsupp.coe_zero,
-    Pi.zero_apply] at h3
+    B_single, Finsupp.single_apply, if_neg hij, if_neg (Ne.symm hij)] at h3
   revert h3
   decide
 

@@ -1,1150 +1,885 @@
 import OMAStatements.S_mo_495084
 import Mathlib
 
-namespace OMA.S_mo_495084
+namespace OMA.P495084
 
-open MatrixAnswer MatrixRankCounts GrassmannIncidence GrassmannDesign
 open Module Finset
 
-private lemma card_subtype_add_compl {α : Type*} [Fintype α] (P : α → Prop) [DecidablePred P] :
-    Fintype.card {x : α // ¬ P x} + Fintype.card {x : α // P x} = Fintype.card α := by
-  have h1 := Fintype.card_subtype_compl P
-  have h2 := Fintype.card_subtype_le P
-  omega
+section Generic
+variable {F : Type*} [Field F] [Fintype F]
+variable {E : Type*} [AddCommGroup E] [Module F E] [Fintype E]
 
-private lemma card_ne_zero {α : Type*} [Fintype α] [Zero α] [DecidableEq α] :
-    Fintype.card {x : α // x ≠ 0} = Fintype.card α - 1 := by
+abbrev Sp (F E : Type*) [Field F] [AddCommGroup E] [Module F E] (d : ℕ) :=
+  {V : Submodule F E // finrank F V = d}
+
+theorem exists_equiv_of_li {k : ℕ} {v w : Fin k → E} (hv : LinearIndependent F v)
+    (hw : LinearIndependent F w) : ∃ g : E ≃ₗ[F] E, ∀ i, g (v i) = w i := by
+  let f := hv.linearCombinationEquiv.symm ≪≫ₗ hw.linearCombinationEquiv
+  have : FiniteDimensional F (Submodule.span F (Set.range v)) :=
+    FiniteDimensional.span_of_finite F (Set.finite_range _)
+  obtain ⟨g, hg⟩ := Submodule.exists_linearEquiv_restrict_eq f
+  refine ⟨g, fun i => ?_⟩
+  have h1 : hv.linearCombinationEquiv (Finsupp.single i 1) = ⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩ := by
+    ext; simp
+  have h2 : hw.linearCombinationEquiv (Finsupp.single i 1) = ⟨w i, Submodule.subset_span ⟨i, rfl⟩⟩ := by
+    ext; simp
+  have := hg ⟨v i, Submodule.subset_span ⟨i, rfl⟩⟩
+  rw [← this, ← h1]
+  simp [f, h2]
+
+open Classical in
+noncomputable def cnt2 (d : ℕ) [Fintype (Sp F E d)] (x y : E) : ℕ :=
+  (univ.filter (fun W : Sp F E d => x ∈ W.1 ∧ y ∈ W.1)).card
+
+def mapSp (d : ℕ) (g : E ≃ₗ[F] E) : Sp F E d ≃ Sp F E d where
+  toFun W := ⟨W.1.map (g : E →ₗ[F] E), by rw [LinearEquiv.finrank_map_eq]; exact W.2⟩
+  invFun W := ⟨W.1.map (g.symm : E →ₗ[F] E), by rw [LinearEquiv.finrank_map_eq]; exact W.2⟩
+  left_inv W := by
+    apply Subtype.ext
+    ext x
+    simp [Submodule.mem_map_equiv]
+  right_inv W := by
+    apply Subtype.ext
+    ext x
+    simp [Submodule.mem_map_equiv]
+
+theorem cnt2_map (d : ℕ) [Fintype (Sp F E d)] (g : E ≃ₗ[F] E) (x y : E) :
+    cnt2 (F := F) d (g x) (g y) = cnt2 (F := F) d x y := by
+  classical
+  unfold cnt2
+  symm
+  apply Finset.card_equiv (mapSp d g)
+  intro W
+  simp [mapSp, Submodule.mem_map_equiv]
+
+theorem cnt2_const1 (d : ℕ) [Fintype (Sp F E d)] {x x' : E} (hx : x ≠ 0) (hx' : x' ≠ 0) :
+    cnt2 (F := F) d x x = cnt2 (F := F) d x' x' := by
+  have hv : LinearIndependent F ![x] := by
+    rw [linearIndependent_unique_iff]; simpa using hx
+  have hw : LinearIndependent F ![x'] := by
+    rw [linearIndependent_unique_iff]; simpa using hx'
+  obtain ⟨g, hg⟩ := exists_equiv_of_li hv hw
+  have := hg 0
+  simp only [Matrix.cons_val_fin_one] at this
+  rw [← this, cnt2_map]
+
+def LIP (x y : E) : Prop := x ≠ 0 ∧ y ∉ Submodule.span F {x}
+
+omit [Fintype F] [Fintype E] in
+theorem li_of_LIP {x y : E} (h : LIP (F := F) x y) : LinearIndependent F ![x, y] := by
+  rw [LinearIndependent.pair_iff' h.1]
+  intro a ha
+  exact h.2 (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)
+
+theorem cnt2_const2 (d : ℕ) [Fintype (Sp F E d)] {x y x' y' : E} (h : LIP (F := F) x y)
+    (h' : LIP (F := F) x' y') :
+    cnt2 (F := F) d x y = cnt2 (F := F) d x' y' := by
+  obtain ⟨g, hg⟩ := exists_equiv_of_li (li_of_LIP h) (li_of_LIP h')
+  have h0 := hg 0
+  have h1 := hg 1
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
+  rw [← h0, ← h1, cnt2_map]
+
+open Classical in
+theorem card_mem (W : Submodule F E) :
+    (univ.filter (fun x : E => x ∈ W)).card = Fintype.card F ^ finrank F W := by
+  rw [← Module.card_eq_pow_finrank (K := F) (V := W)]
   rw [Fintype.card_subtype]
-  have h : Finset.univ.filter (fun x : α => x ≠ 0) = Finset.univ.erase (0 : α) := by
-    ext x; simp
-  rw [h, Finset.card_erase_of_mem (Finset.mem_univ 0), Finset.card_univ]
 
-private lemma cantelli_fin {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (f : Ω → ℝ) (p v s : ℝ)
-    (hΩ : 0 < Fintype.card Ω)
-    (hmean : (∑ w : Ω, f w) / (Fintype.card Ω : ℝ) = p)
-    (hvar : (∑ w : Ω, (f w - p) ^ 2) / (Fintype.card Ω : ℝ) = v)
-    (hs : 0 < s) :
-    ((Finset.univ.filter (fun w : Ω => p + s ≤ f w)).card : ℝ) / (Fintype.card Ω : ℝ) ≤
-      v / (v + s ^ 2) := by
-  have hΩR : (0 : ℝ) < (Fintype.card Ω : ℝ) := Nat.cast_pos.mpr hΩ
-  have hv_nn : 0 ≤ v := by
-    rw [← hvar]
-    exact div_nonneg (Finset.sum_nonneg fun w _ => sq_nonneg _) (le_of_lt hΩR)
-  by_cases hv0 : v = 0
-  · have hsum0 : ∑ w : Ω, (f w - p) ^ 2 = 0 := by
-      rw [hv0] at hvar
-      exact (div_eq_zero_iff.mp hvar).resolve_right (ne_of_gt hΩR)
-    have hall : ∀ w : Ω, f w = p := fun w => by
-      have hw0 : (f w - p) ^ 2 = 0 :=
-        (Finset.sum_eq_zero_iff_of_nonneg fun u _ => sq_nonneg _).mp hsum0 w (Finset.mem_univ w)
-      linarith [sq_eq_zero_iff.mp hw0]
-    have hemp : Finset.univ.filter (fun w : Ω => p + s ≤ f w) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro w _
-      rw [hall w]
-      linarith
-    rw [hemp, Finset.card_empty, Nat.cast_zero, zero_div, hv0, zero_div]
-  · have hv_pos : 0 < v := lt_of_le_of_ne hv_nn (Ne.symm hv0)
-    let a : ℝ := v / s
-    have ha_pos : 0 < a := div_pos hv_pos hs
-    have hsa_pos : 0 < s + a := by linarith
-    have hsum_f : ∑ w : Ω, f w = p * (Fintype.card Ω : ℝ) :=
-      (div_eq_iff (ne_of_gt hΩR)).mp hmean
-    have hsum_y : ∑ w : Ω, (f w - p) = 0 := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hsum_f]
-      ring
-    have hsum_y2 : ∑ w : Ω, (f w - p) ^ 2 = v * (Fintype.card Ω : ℝ) :=
-      (div_eq_iff (ne_of_gt hΩR)).mp hvar
-    have hsum_shift : ∑ w : Ω, (f w - p + a) ^ 2 = (Fintype.card Ω : ℝ) * (v + a ^ 2) := by
-      have : ∀ w : Ω, (f w - p + a) ^ 2 = (f w - p) ^ 2 + 2 * a * (f w - p) + a ^ 2 := fun w => by ring
-      simp_rw [this, Finset.sum_add_distrib, ← Finset.mul_sum, hsum_y, hsum_y2,
-        Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      ring
-    have hle_sum : ((Finset.univ.filter (fun w : Ω => p + s ≤ f w)).card : ℝ) * (s + a) ^ 2 ≤
-        ∑ w : Ω, (f w - p + a) ^ 2 := by
-      calc ((Finset.univ.filter (fun w : Ω => p + s ≤ f w)).card : ℝ) * (s + a) ^ 2
-          = ∑ _w ∈ Finset.univ.filter (fun w : Ω => p + s ≤ f w), (s + a) ^ 2 := by
-              rw [Finset.sum_const, nsmul_eq_mul]
-        _ ≤ ∑ w ∈ Finset.univ.filter (fun w : Ω => p + s ≤ f w), (f w - p + a) ^ 2 := by
-              refine Finset.sum_le_sum fun w hw => ?_
-              have hleW : p + s ≤ f w := (Finset.mem_filter.mp hw).2
-              have h1 : s + a ≤ f w - p + a := by linarith
-              nlinarith
-        _ ≤ ∑ w : Ω, (f w - p + a) ^ 2 :=
-              Finset.sum_le_univ_sum_of_nonneg fun w => sq_nonneg _
-    rw [hsum_shift] at hle_sum
-    have hdiv : ((Finset.univ.filter (fun w : Ω => p + s ≤ f w)).card : ℝ) / (Fintype.card Ω : ℝ) ≤
-        (v + a ^ 2) / (s + a) ^ 2 := by
-      rw [div_le_div_iff₀ hΩR (pow_pos hsa_pos 2)]
-      linarith
-    have hident : (v + a ^ 2) / (s + a) ^ 2 = v / (v + s ^ 2) := by
-      dsimp only [a]
-      have hs0 : s ≠ 0 := ne_of_gt hs
-      have hvs0 : v + s ^ 2 ≠ 0 := by positivity
-      field_simp [hs0, hvs0]
-      ring
-    linarith
+open Classical in
+theorem card_mem_ne (W : Submodule F E) :
+    (univ.filter (fun x : E => x ≠ 0 ∧ x ∈ W)).card = Fintype.card F ^ finrank F W - 1 := by
+  rw [← card_mem W]
+  have : univ.filter (fun x : E => x ≠ 0 ∧ x ∈ W) = (univ.filter (fun x : E => x ∈ W)).erase 0 := by
+    ext x; simp [and_comm]
+  rw [this, Finset.card_erase_of_mem (by simp)]
 
-private lemma paley_zygmund_fin {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (f : Ω → ℝ) (p v : ℝ)
-    (hΩ : 0 < Fintype.card Ω)
-    (hf_nn : ∀ w : Ω, 0 ≤ f w)
-    (hmean : (∑ w : Ω, f w) / (Fintype.card Ω : ℝ) = p)
-    (hvar : (∑ w : Ω, (f w - p) ^ 2) / (Fintype.card Ω : ℝ) = v)
-    (hp : 0 < p) :
-    p ^ 2 / (v + p ^ 2) ≤
-      ((Finset.univ.filter (fun w : Ω => 0 < f w)).card : ℝ) / (Fintype.card Ω : ℝ) := by
-  have hΩR : (0 : ℝ) < (Fintype.card Ω : ℝ) := Nat.cast_pos.mpr hΩ
-  have hv_nn : 0 ≤ v := by
-    rw [← hvar]
-    exact div_nonneg (Finset.sum_nonneg fun w _ => sq_nonneg _) (le_of_lt hΩR)
-  have hsum_f : ∑ w : Ω, f w = p * (Fintype.card Ω : ℝ) :=
-    (div_eq_iff (ne_of_gt hΩR)).mp hmean
-  have hsum_f2 : ∑ w : Ω, (f w) ^ 2 = (Fintype.card Ω : ℝ) * (v + p ^ 2) := by
-    have h1 : ∑ w : Ω, (f w - p) ^ 2 = v * (Fintype.card Ω : ℝ) :=
-      (div_eq_iff (ne_of_gt hΩR)).mp hvar
-    have h2 : ∑ w : Ω, (f w - p) ^ 2 =
-        (∑ w : Ω, (f w) ^ 2) - 2 * p * (∑ w : Ω, f w) + (Fintype.card Ω : ℝ) * p ^ 2 := by
-      have : ∀ w : Ω, (f w - p) ^ 2 = (f w) ^ 2 - 2 * p * f w + p ^ 2 := fun w => by ring
-      simp_rw [this, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-        Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    rw [hsum_f] at h2
-    linarith
-  let Spos : Finset Ω := Finset.univ.filter (fun w : Ω => 0 < f w)
-  have hsum_on_Spos : ∑ w ∈ Spos, f w = ∑ w : Ω, f w := by
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun w _ hw => ?_
-    have hnot : ¬ 0 < f w := fun h => hw (Finset.mem_filter.mpr ⟨Finset.mem_univ w, h⟩)
-    linarith [hf_nn w]
-  have hcs : (∑ w ∈ Spos, f w * (1 : ℝ)) ^ 2 ≤
-      (∑ w ∈ Spos, (f w) ^ 2) * (∑ _w ∈ Spos, (1 : ℝ) ^ 2) :=
-    Finset.sum_mul_sq_le_sq_mul_sq Spos f (fun _ => 1)
-  simp only [mul_one, one_pow, Finset.sum_const, nsmul_eq_mul] at hcs
-  rw [hsum_on_Spos, hsum_f] at hcs
-  have hsub_sq : ∑ w ∈ Spos, (f w) ^ 2 ≤ ∑ w : Ω, (f w) ^ 2 :=
-    Finset.sum_le_univ_sum_of_nonneg fun w => sq_nonneg _
-  have hcs2 : (p * (Fintype.card Ω : ℝ)) ^ 2 ≤
-      ((Fintype.card Ω : ℝ) * (v + p ^ 2)) * (Spos.card : ℝ) := by
-    have hSnn : (0 : ℝ) ≤ (Spos.card : ℝ) := Nat.cast_nonneg _
-    nlinarith [hsum_f2]
-  rw [div_le_div_iff₀ (by positivity : 0 < v + p ^ 2) hΩR]
-  nlinarith
+open Classical in
+theorem card_span_ne {x : E} (hx : x ≠ 0) :
+    (univ.filter (fun y : E => y ≠ 0 ∧ y ∈ Submodule.span F {x})).card = Fintype.card F - 1 := by
+  rw [card_mem_ne, finrank_span_singleton hx, pow_one]
 
-private lemma bonferroni_fin {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (X : Ω → ℕ) (mu m2 : ℝ)
-    (hΩ : 0 < Fintype.card Ω)
-    (h1 : (∑ w : Ω, (X w : ℝ)) / (Fintype.card Ω : ℝ) = mu)
-    (h2 : (∑ w : Ω, (X w : ℝ) * ((X w : ℝ) - 1)) / (Fintype.card Ω : ℝ) = m2) :
-    mu - m2 / 2 ≤ ((Finset.univ.filter (fun w : Ω => 0 < X w)).card : ℝ) / (Fintype.card Ω : ℝ) ∧
-    ((Finset.univ.filter (fun w : Ω => 0 < X w)).card : ℝ) / (Fintype.card Ω : ℝ) ≤ mu := by
-  have hΩR : (0 : ℝ) < (Fintype.card Ω : ℝ) := Nat.cast_pos.mpr hΩ
-  have hhit_sum : ((Finset.univ.filter (fun w : Ω => 0 < X w)).card : ℝ) / (Fintype.card Ω : ℝ) =
-      (∑ w : Ω, if 0 < X w then (1 : ℝ) else 0) / (Fintype.card Ω : ℝ) := by
-    congr 1
-    rw [Finset.card_filter, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    split_ifs <;> simp
-  rw [hhit_sum]
-  constructor
-  · have hpt : ∀ k : ℕ, (k : ℝ) - (k : ℝ) * ((k : ℝ) - 1) / 2 ≤ if 0 < k then (1 : ℝ) else 0 := by
-      intro k
-      rcases k with _ | _ | k
-      · simp
-      · simp
-      · rw [if_pos (Nat.succ_pos _)]
-        have hk : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-        push_cast
-        nlinarith
-    have hsum_le : ∑ w : Ω, ((X w : ℝ) - (X w : ℝ) * ((X w : ℝ) - 1) / 2) ≤
-        ∑ w : Ω, if 0 < X w then (1 : ℝ) else 0 :=
-      Finset.sum_le_sum fun w _ => hpt (X w)
-    have hdiv_le := div_le_div_of_nonneg_right hsum_le (le_of_lt hΩR)
-    rw [Finset.sum_sub_distrib, ← Finset.sum_div, sub_div, div_div, mul_comm (2 : ℝ), ← div_div,
-      h1, h2] at hdiv_le
-    exact hdiv_le
-  · have hpt : ∀ k : ℕ, (if 0 < k then (1 : ℝ) else 0) ≤ (k : ℝ) := by
-      intro k
-      cases k with
-      | zero => simp
-      | succ k => simp
-    have hsum_le : ∑ w : Ω, (if 0 < X w then (1 : ℝ) else 0) ≤ ∑ w : Ω, (X w : ℝ) :=
-      Finset.sum_le_sum fun w _ => hpt (X w)
-    have hdiv_le := div_le_div_of_nonneg_right hsum_le (le_of_lt hΩR)
-    rw [h1] at hdiv_le
-    exact hdiv_le
+open Classical in
+theorem inner_single (W : Submodule F E) :
+    ∑ x ∈ univ.filter (fun x : E => x ≠ 0), (if x ∈ W then 1 else 0) =
+      Fintype.card F ^ finrank F W - 1 := by
+  rw [← Finset.sum_filter, Finset.filter_filter, ← Finset.card_eq_sum_ones, card_mem_ne]
 
-section FieldHelpers
+open Classical in
+theorem inner_pair_y (W : Submodule F E) {x : E} (hx : x ≠ 0) (hxW : x ∈ W) :
+    (univ.filter (fun y : E => y ∉ Submodule.span F {x} ∧ y ∈ W)).card =
+      Fintype.card F ^ finrank F W - Fintype.card F := by
+  have hsub : univ.filter (fun y : E => y ∈ Submodule.span F {x}) ⊆ univ.filter (fun y : E => y ∈ W) := by
+    intro y; simp only [mem_filter, mem_univ, true_and]
+    intro hy
+    exact (Submodule.span_le.mpr (by simpa using hxW)) hy
+  have : univ.filter (fun y : E => y ∉ Submodule.span F {x} ∧ y ∈ W) =
+      univ.filter (fun y : E => y ∈ W) \ univ.filter (fun y : E => y ∈ Submodule.span F {x}) := by
+    ext y; simp [and_comm]
+  rw [this, Finset.card_sdiff_of_subset hsub, card_mem, card_mem, finrank_span_singleton hx, pow_one]
 
-variable {F : Type*} [Field F] [Finite F]
+open Classical in
+theorem inner_pair (W : Submodule F E) :
+    ∑ x ∈ univ.filter (fun x : E => x ≠ 0),
+      ∑ y ∈ univ.filter (fun y : E => y ∉ Submodule.span F {x}),
+        (if x ∈ W ∧ y ∈ W then 1 else 0) =
+      (Fintype.card F ^ finrank F W - 1) * (Fintype.card F ^ finrank F W - Fintype.card F) := by
+  have : ∀ x ∈ univ.filter (fun x : E => x ≠ 0),
+      ∑ y ∈ univ.filter (fun y : E => y ∉ Submodule.span F {x}),
+        (if x ∈ W ∧ y ∈ W then 1 else 0) =
+      (if x ∈ W then Fintype.card F ^ finrank F W - Fintype.card F else 0) := by
+    intro x hx
+    simp only [mem_filter, mem_univ, true_and] at hx
+    by_cases hxW : x ∈ W
+    · simp only [hxW, true_and, if_true]
+      rw [← Finset.sum_filter, Finset.filter_filter, ← Finset.card_eq_sum_ones]
+      exact inner_pair_y W hx hxW
+    · simp [hxW]
+  rw [Finset.sum_congr rfl this, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul,
+    Finset.filter_filter, card_mem_ne]
 
-private lemma card_F_ge_two : 2 ≤ Nat.card F := by
-  classical
-  let : Fintype F := Fintype.ofFinite F
-  rw [Nat.card_eq_fintype_card]
-  exact Fintype.one_lt_card
+open Classical in
+theorem sum_cnt1 (d : ℕ) [Fintype (Sp F E d)] :
+    ∑ x ∈ univ.filter (fun x : E => x ≠ 0), cnt2 (F := F) d x x =
+      Fintype.card (Sp F E d) * (Fintype.card F ^ d - 1) := by
+  unfold cnt2
+  simp_rw [Finset.card_filter, and_self]
+  rw [Finset.sum_comm]
+  have : ∀ W : Sp F E d, ∑ x ∈ univ.filter (fun x : E => x ≠ 0), (if x ∈ W.1 then 1 else 0) =
+      Fintype.card F ^ d - 1 := by
+    intro W; rw [inner_single, W.2]
+  rw [Finset.sum_congr rfl (fun W _ => this W), Finset.sum_const, smul_eq_mul, Finset.card_univ]
 
-private lemma natCard_eq_pow_finrank {V : Type*} [AddCommGroup V] [Module F V] [Finite V] :
-    Nat.card V = Nat.card F ^ Module.finrank F V := by
-  classical
-  let : Fintype F := Fintype.ofFinite F
-  let : Fintype V := Fintype.ofFinite V
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := F) (V := V)]
+open Classical in
+theorem sum_cnt2 (d : ℕ) [Fintype (Sp F E d)] :
+    ∑ x ∈ univ.filter (fun x : E => x ≠ 0),
+      ∑ y ∈ univ.filter (fun y : E => y ∉ Submodule.span F {x}), cnt2 (F := F) d x y =
+      Fintype.card (Sp F E d) *
+        ((Fintype.card F ^ d - 1) * (Fintype.card F ^ d - Fintype.card F)) := by
+  unfold cnt2
+  simp_rw [Finset.card_filter]
+  have h1 : ∀ x ∈ univ.filter (fun x : E => x ≠ 0),
+      ∑ y ∈ univ.filter (fun y : E => y ∉ Submodule.span F {x}),
+        ∑ W : Sp F E d, (if x ∈ W.1 ∧ y ∈ W.1 then 1 else 0) =
+      ∑ W : Sp F E d, ∑ y ∈ univ.filter (fun y : E => y ∉ Submodule.span F {x}),
+        (if x ∈ W.1 ∧ y ∈ W.1 then 1 else 0) := fun x _ => Finset.sum_comm
+  rw [Finset.sum_congr rfl h1, Finset.sum_comm]
+  have : ∀ W : Sp F E d, ∑ x ∈ univ.filter (fun x : E => x ≠ 0),
+      ∑ y ∈ univ.filter (fun y : E => y ∉ Submodule.span F {x}),
+        (if x ∈ W.1 ∧ y ∈ W.1 then 1 else 0) =
+      (Fintype.card F ^ d - 1) * (Fintype.card F ^ d - Fintype.card F) := by
+    intro W; rw [inner_pair, W.2]
+  rw [Finset.sum_congr rfl (fun W _ => this W), Finset.sum_const, smul_eq_mul, Finset.card_univ]
 
-private lemma eq_bot_of_finrank_eq_zero {V : Type*} [AddCommGroup V] [Module F V] [Finite V]
-    {S : Submodule F V} (h : Module.finrank F S = 0) : S = ⊥ := by
-  have hcard : Nat.card S = 1 := by
-    rw [natCard_eq_pow_finrank (F := F), h, pow_zero]
-  have hss : Subsingleton S := (Nat.card_eq_one_iff_unique.mp hcard).1
-  exact (Submodule.eq_bot_iff S).mpr fun x hx => congrArg Subtype.val (hss.elim ⟨x, hx⟩ 0)
+open Classical in
+theorem card_ne_zero_eq :
+    (univ.filter (fun x : E => x ≠ 0)).card = Fintype.card F ^ finrank F E - 1 := by
+  have := card_mem_ne (F := F) (E := E) ⊤
+  rw [finrank_top] at this
+  rw [← this]
+  congr 1
+  ext x; simp
 
-private lemma blockSize_mul (k : ℕ) :
-    (Nat.card F - 1) * blockSize F k = Nat.card F ^ k - 1 := by
-  unfold blockSize
-  have hq : 2 ≤ Nat.card F := card_F_ge_two (F := F)
-  have hdvd : (Nat.card F - 1) ∣ (Nat.card F ^ k - 1) := by
-    have h1 : ((Nat.card F : ℤ) - 1) ∣ ((Nat.card F : ℤ) ^ k - 1 ^ k) :=
-      sub_dvd_pow_sub_pow (Nat.card F : ℤ) 1 k
-    rw [one_pow] at h1
-    have hq1 : 1 ≤ Nat.card F := by omega
-    have hqk1 : 1 ≤ Nat.card F ^ k := Nat.one_le_pow k (Nat.card F) (by omega)
-    have h2 : (((Nat.card F - 1 : ℕ) : ℤ)) ∣ (((Nat.card F ^ k - 1 : ℕ) : ℤ)) := by
-      rw [Nat.cast_sub hq1, Nat.cast_sub hqk1, Nat.cast_pow, Nat.cast_one]
-      exact h1
-    exact Int.ofNat_dvd.mp h2
-  exact Nat.mul_div_cancel' hdvd
-
-private lemma blockSize_pos {k : ℕ} (hk : 0 < k) : 0 < blockSize F k := by
-  have hmul := blockSize_mul (F := F) k
-  have hq : 2 ≤ Nat.card F := card_F_ge_two (F := F)
-  have hpow : 1 < Nat.card F ^ k := one_lt_pow₀ (by omega : 1 < Nat.card F) (Nat.ne_of_gt hk)
-  by_contra h0
-  have hb0 : blockSize F k = 0 := by omega
-  rw [hb0, mul_zero] at hmul
-  omega
-
-private lemma blockSize_gt_one {k : ℕ} (hk : 1 < k) : 1 < blockSize F k := by
-  have hmul := blockSize_mul (F := F) k
-  have hq : 2 ≤ Nat.card F := card_F_ge_two (F := F)
-  have hpow : Nat.card F ^ 2 ≤ Nat.card F ^ k := Nat.pow_le_pow_right (by omega) hk
-  have h2q : 2 * Nat.card F ≤ Nat.card F ^ 2 := by nlinarith
-  have h2 : Nat.card F - 1 < Nat.card F ^ 2 - 1 := by omega
-  by_contra hle
-  have hb1 : blockSize F k ≤ 1 := by omega
-  have : (Nat.card F - 1) * blockSize F k ≤ Nat.card F - 1 := by nlinarith
-  omega
-
-private lemma card_linearIndependent (n : ℕ) :
-    ∀ m : ℕ, m ≤ n →
-      Nat.card {f : Fin m → (Fin n → F) // LinearIndependent F f} =
-        ∏ j : Fin m, (Nat.card F ^ n - Nat.card F ^ j.val)
-  | 0, _ => by
-    have : Unique {f : Fin 0 → (Fin n → F) // LinearIndependent F f} :=
-      { default := ⟨Fin.elim0, linearIndependent_empty_type⟩
-        uniq := fun ⟨f, _⟩ => Subtype.ext (funext fun i => Fin.elim0 i) }
-    rw [Nat.card_unique]
-    simp
-  | m + 1, hmn => by
-    classical
-    let : Fintype F := Fintype.ofFinite F
-    let S := {g : Fin m → (Fin n → F) // LinearIndependent F g}
-    let T := {f : Fin (m + 1) → (Fin n → F) // LinearIndependent F f}
-    let Fiber (g : S) := {v : Fin n → F // v ∉ Submodule.span F (Set.range g.1)}
-    let mapE : (Σ g : S, Fiber g) → T := fun ⟨g, v⟩ =>
-      ⟨Fin.snoc g.1 v.1, by
-        rw [linearIndependent_iff_notMem_span]
-        intro i
-        refine Fin.lastCases ?_ ?_ i
-        · intro hmem
-          apply v.2
-          have hsub : (Fin.snoc g.1 v.1) '' (Set.univ \ {Fin.last m} : Set (Fin (m + 1))) ⊆
-              Set.range g.1 := by
-            rintro _ ⟨j, hj, rfl⟩
-            obtain ⟨k, rfl⟩ := Fin.exists_castSucc_eq.mpr hj.2
-            exact ⟨k, by simp⟩
-          have h1 := Submodule.span_mono hsub hmem
-          simpa using h1
-        · intro j hmem
-          have hsub : (Fin.snoc g.1 v.1) '' (Set.univ \ {Fin.castSucc j} : Set (Fin (m + 1))) ⊆
-              insert v.1 (g.1 '' (Set.univ \ {j} : Set (Fin m))) := by
-            rintro _ ⟨k, hk, rfl⟩
-            revert hk
-            refine Fin.lastCases ?_ ?_ k
-            · intro _; left; simp
-            · intro l hl
-              right
-              refine ⟨l, ⟨Set.mem_univ _, ?_⟩, by simp⟩
-              intro hlj
-              rw [Set.mem_singleton_iff] at hlj
-              apply hl.2
-              rw [Set.mem_singleton_iff, hlj]
-          have hmem' : g.1 j ∈ Submodule.span F (insert v.1 (g.1 '' (Set.univ \ {j} : Set (Fin m)))) := by
-            have h1 := Submodule.span_mono hsub hmem
-            simpa using h1
-          rw [Submodule.mem_span_insert] at hmem'
-          rcases hmem' with ⟨c, w, hw, hcw⟩
-          by_cases hc : c = 0
-          · rw [hc, zero_smul, zero_add] at hcw
-            rw [← hcw] at hw
-            exact linearIndependent_iff_notMem_span.mp g.2 j hw
-          · have hv_mem : v.1 ∈ Submodule.span F (Set.range g.1) := by
-              have h1 : v.1 = c⁻¹ • (g.1 j - w) := by
-                have : c • v.1 = g.1 j - w := eq_sub_of_add_eq hcw.symm
-                rw [← this, inv_smul_smul₀ hc]
-              rw [h1]
-              refine Submodule.smul_mem _ _ (Submodule.sub_mem _ (Submodule.subset_span ⟨j, rfl⟩) ?_)
-              exact Submodule.span_mono (Set.image_subset_range _ _) hw
-            exact v.2 hv_mem⟩
-    have hbijE : Function.Bijective mapE := by
-      refine ⟨?_, ?_⟩
-      · rintro ⟨g1, ⟨v1, hv1⟩⟩ ⟨g2, ⟨v2, hv2⟩⟩ heq
-        have hfun : Fin.snoc (α := fun _ => Fin n → F) g1.1 v1 =
-            Fin.snoc (α := fun _ => Fin n → F) g2.1 v2 := by
-          simpa [mapE] using congrArg Subtype.val heq
-        have hg_eq : g1 = g2 := by
-          apply Subtype.ext; funext i
-          have := congrFun hfun (Fin.castSucc i)
-          simpa using this
-        subst hg_eq
-        have hv_eq : v1 = v2 := by
-          have := congrFun hfun (Fin.last m)
-          simpa using this
-        subst hv_eq
-        rfl
-      · intro f
-        let g : S := ⟨f.1 ∘ Fin.castSucc, f.2.comp Fin.castSucc (Fin.castSucc_injective m)⟩
-        let v : Fiber g := ⟨f.1 (Fin.last m), by
-          intro hmem
-          have hnot := linearIndependent_iff_notMem_span.mp f.2 (Fin.last m)
-          apply hnot
-          have hsub : Set.range (f.1 ∘ Fin.castSucc) ⊆
-              f.1 '' (Set.univ \ {Fin.last m} : Set (Fin (m + 1))) := by
-            rintro _ ⟨i, rfl⟩
-            exact ⟨Fin.castSucc i, ⟨Set.mem_univ _, Fin.castSucc_ne_last i⟩, rfl⟩
-          exact Submodule.span_mono hsub hmem⟩
-        refine ⟨⟨g, v⟩, ?_⟩
-        apply Subtype.ext; funext i
-        refine Fin.lastCases ?_ ?_ i <;> simp [mapE, g, v]
-    let e : (Σ g : S, Fiber g) ≃ T := Equiv.ofBijective mapE hbijE
-    have hfib : ∀ g : S, Fintype.card (Fiber g) = Nat.card F ^ n - Nat.card F ^ m := by
-      intro g
-      let U := Submodule.span F (Set.range g.1)
-      have hfinU : Module.finrank F U = m := by
-        rw [finrank_span_eq_card g.2, Fintype.card_fin]
-      have hcardU : Fintype.card {v : Fin n → F // v ∈ U} = Nat.card F ^ m := by
-        change Fintype.card U = Nat.card F ^ m
-        rw [← Nat.card_eq_fintype_card, natCard_eq_pow_finrank (F := F), hfinU]
-      have hcardAll : Fintype.card (Fin n → F) = Nat.card F ^ n := by
-        rw [Fintype.card_fun, Fintype.card_fin, Nat.card_eq_fintype_card]
-      have hcomp := card_subtype_add_compl (fun v : Fin n → F => v ∈ U)
-      change Fintype.card (Fiber g) + Fintype.card {v : Fin n → F // v ∈ U} = Fintype.card (Fin n → F) at hcomp
-      omega
-    have hcardT : Nat.card T = Nat.card S * (Nat.card F ^ n - Nat.card F ^ m) := by
-      rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma]
-      have hsum : ∑ g : S, Fintype.card (Fiber g) =
-          ∑ _g : S, (Nat.card F ^ n - Nat.card F ^ m) :=
-        Finset.sum_congr rfl fun g _ => hfib g
-      rw [hsum, Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card]
-    rw [hcardT, card_linearIndependent n m (by omega), Fin.prod_univ_castSucc]
-    rfl
-
-private lemma not_deficient_iff_li {n m : ℕ} (A : Mat F n m) :
-    ¬ Deficient A ↔ LinearIndependent F (fun j : Fin m => fun i : Fin n => A i j) := by
-  unfold Deficient
-  rw [not_lt]
-  have hle : A.rank ≤ m := by
-    have := Matrix.rank_le_card_width A
-    simpa using this
-  have hrm : m ≤ A.rank ↔ A.rank = m := ⟨fun h => le_antisymm hle h, fun h => le_of_eq h.symm⟩
-  rw [hrm]
-  have hrk : A.rank + Module.finrank F (LinearMap.ker A.mulVecLin) = m := by
-    have h := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-    simpa [Matrix.rank, Module.finrank_pi] using h
-  have hker0 : A.rank = m ↔ LinearMap.ker A.mulVecLin = ⊥ := by
-    constructor
-    · intro h
-      have hk0 : Module.finrank F (LinearMap.ker A.mulVecLin) = 0 := by omega
-      exact eq_bot_of_finrank_eq_zero (F := F) hk0
-    · intro h
-      rw [h, finrank_bot, add_zero] at hrk
-      exact hrk
-  rw [hker0, LinearMap.ker_eq_bot, Fintype.linearIndependent_iff]
-  constructor
-  · intro hinj g hg
-    have hmv : A.mulVecLin g = 0 := by
-      funext i
-      have hi := congrFun hg i
-      simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, mul_comm] using hi
-    have hg0 : g = 0 := hinj (by rw [hmv, map_zero])
-    intro j; rw [hg0]; rfl
-  · intro hli
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-    intro g hg
-    have hsum : ∑ j : Fin m, g j • (fun i : Fin n => A i j) = 0 := by
-      funext i
-      have hi := congrFun hg i
-      simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, mul_comm] using hi
-    funext j
-    exact hli g hsum j
-
-omit [Finite F] in
-private lemma deficient_smul_iff {n m : ℕ} {c : F} (hc : c ≠ 0) (A : Mat F n m) :
-    Deficient (c • A) ↔ Deficient A := by
-  unfold Deficient
-  have hrank : (c • A).rank = A.rank := by
-    change Module.finrank F (LinearMap.range (c • A).mulVecLin) =
-      Module.finrank F (LinearMap.range A.mulVecLin)
-    have hr : LinearMap.range (c • A).mulVecLin = LinearMap.range A.mulVecLin := by
-      ext y
-      simp only [LinearMap.mem_range, Matrix.mulVecLin_apply, Matrix.smul_mulVec]
-      constructor
-      · rintro ⟨x, rfl⟩
-        exact ⟨c • x, by simp [Matrix.mulVec_smul]⟩
-      · rintro ⟨x, rfl⟩
-        exact ⟨c⁻¹ • x, by simp [Matrix.mulVec_smul, smul_smul, mul_inv_cancel₀ hc]⟩
-    rw [hr]
-  rw [hrank]
-
-omit [Finite F] in
-private lemma map_symm_map {E : Type*} [AddCommGroup E] [Module F E]
-    (e : E ≃ₗ[F] E) (S : Submodule F E) :
-    (S.map (e : E →ₗ[F] E)).map (e.symm : E →ₗ[F] E) = S := by
-  rw [← Submodule.map_comp]
-  ext x
+open Classical in
+theorem card_pairs :
+    ∑ x ∈ univ.filter (fun x : E => x ≠ 0),
+      (univ.filter (fun y : E => y ∉ Submodule.span F {x})).card =
+      (Fintype.card F ^ finrank F E - 1) * (Fintype.card F ^ finrank F E - Fintype.card F) := by
+  have := inner_pair (F := F) (E := E) ⊤
+  rw [finrank_top] at this
+  rw [← this]
+  apply Finset.sum_congr rfl
+  intro x _
   simp
 
-omit [Finite F] in
-private lemma linearEquiv_of_finrank_eq {V W : Type*} [AddCommGroup V] [Module F V]
-    [AddCommGroup W] [Module F W] [Finite V] [Finite W]
-    (h : Module.finrank F V = Module.finrank F W) : Nonempty (V ≃ₗ[F] W) := by
-  have : Module.Finite F V := Module.Finite.of_finite
-  have : Module.Finite F W := Module.Finite.of_finite
-  exact ⟨LinearEquiv.ofFinrankEq V W h⟩
+theorem c1_eq (d : ℕ) [Fintype (Sp F E d)] {x : E} (hx : x ≠ 0) :
+    cnt2 (F := F) d x x * (Fintype.card F ^ finrank F E - 1) =
+      Fintype.card (Sp F E d) * (Fintype.card F ^ d - 1) := by
+  classical
+  rw [← sum_cnt1, ← card_ne_zero_eq, mul_comm, ← smul_eq_mul, ← Finset.sum_const]
+  apply Finset.sum_congr rfl
+  intro y hy
+  simp only [mem_filter, mem_univ, true_and] at hy
+  exact cnt2_const1 d hx hy
 
-omit [Finite F] in
-private lemma exists_linearEquiv_line {E : Type*} [AddCommGroup E] [Module F E] [Finite E]
-    (L1 L2 : Grass F E 1) : ∃ e : E ≃ₗ[F] E, L1.1.map (e : E →ₗ[F] E) = L2.1 := by
-  have : Module.Finite F E := Module.Finite.of_finite
-  obtain ⟨C1, hC1⟩ := Submodule.exists_isCompl L1.1
-  obtain ⟨C2, hC2⟩ := Submodule.exists_isCompl L2.1
-  have hf1 : Module.finrank F L1.1 + Module.finrank F C1 = Module.finrank F E :=
-    Submodule.finrank_add_eq_of_isCompl hC1
-  have hf2 : Module.finrank F L2.1 + Module.finrank F C2 = Module.finrank F E :=
-    Submodule.finrank_add_eq_of_isCompl hC2
-  have hL : Module.finrank F L1.1 = Module.finrank F L2.1 := by rw [L1.2, L2.2]
-  have hC : Module.finrank F C1 = Module.finrank F C2 := by omega
-  obtain ⟨eL⟩ := linearEquiv_of_finrank_eq (F := F) hL
-  obtain ⟨eC⟩ := linearEquiv_of_finrank_eq (F := F) hC
-  let d1 : (L1.1 × C1) ≃ₗ[F] E := Submodule.prodEquivOfIsCompl L1.1 C1 hC1
-  let d2 : (L2.1 × C2) ≃ₗ[F] E := Submodule.prodEquivOfIsCompl L2.1 C2 hC2
-  let e : E ≃ₗ[F] E := d1.symm.trans ((eL.prodCongr eC).trans d2)
-  have he_on : ∀ u : L1.1, e u.1 = (eL u).1 := by
-    intro u
-    have hd1 : d1.symm u.1 = (u, 0) := by
-      apply d1.injective
-      rw [LinearEquiv.apply_symm_apply]
-      simp [d1]
-    change d2 (eL (d1.symm u.1).1, eC (d1.symm u.1).2) = (eL u).1
-    rw [hd1]
-    simp [d2]
-  refine ⟨e, ?_⟩
+theorem c2_eq (d : ℕ) [Fintype (Sp F E d)] {x y : E} (h : LIP (F := F) x y) :
+    cnt2 (F := F) d x y * ((Fintype.card F ^ finrank F E - 1) *
+      (Fintype.card F ^ finrank F E - Fintype.card F)) =
+      Fintype.card (Sp F E d) * ((Fintype.card F ^ d - 1) * (Fintype.card F ^ d - Fintype.card F)) := by
+  classical
+  rw [← sum_cnt2, ← card_pairs, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro x' hx'
+  simp only [mem_filter, mem_univ, true_and] at hx'
+  rw [mul_comm, ← smul_eq_mul, ← Finset.sum_const]
+  apply Finset.sum_congr rfl
+  intro y' hy'
+  simp only [mem_filter, mem_univ, true_and] at hy'
+  exact cnt2_const2 d h ⟨hx', hy'⟩
+
+section DPart
+variable (P : E → Prop)
+
+open Classical in
+noncomputable def acnt (W : Submodule F E) : ℕ :=
+  (univ.filter (fun x : E => x ∈ W ∧ x ≠ 0 ∧ P x)).card
+
+open Classical in
+noncomputable def Dset : Finset E := univ.filter (fun x : E => x ≠ 0 ∧ P x)
+
+open Classical in
+theorem acnt_eq (W : Submodule F E) :
+    acnt P W = ∑ x ∈ Dset P, (if x ∈ W then 1 else 0) := by
+  unfold acnt Dset
+  rw [← Finset.sum_filter, Finset.filter_filter, ← Finset.card_eq_sum_ones]
+  congr 1; ext x; simp only [mem_filter, mem_univ, true_and]; tauto
+
+open Classical in
+theorem sum_acnt (d : ℕ) [Fintype (Sp F E d)] :
+    ∑ W : Sp F E d, acnt P W.1 = ∑ x ∈ Dset P, cnt2 (F := F) d x x := by
+  simp_rw [acnt_eq]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro x _
+  unfold cnt2
+  rw [Finset.card_filter]
+  simp
+
+open Classical in
+theorem sum_acnt_sq (d : ℕ) [Fintype (Sp F E d)] :
+    ∑ W : Sp F E d, acnt P W.1 ^ 2 = ∑ x ∈ Dset P, ∑ y ∈ Dset P, cnt2 (F := F) d x y := by
+  have h1 : ∀ W : Sp F E d, acnt P W.1 ^ 2 =
+      ∑ x ∈ Dset P, ∑ y ∈ Dset P, (if x ∈ W.1 ∧ y ∈ W.1 then 1 else 0) := by
+    intro W
+    rw [acnt_eq, sq, Finset.sum_mul_sum]
+    apply Finset.sum_congr rfl; intro x _
+    apply Finset.sum_congr rfl; intro y _
+    by_cases hx : x ∈ W.1 <;> by_cases hy : y ∈ W.1 <;> simp [hx, hy]
+  simp_rw [h1]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro y _
+  unfold cnt2
+  rw [Finset.card_filter]
+
+variable {P}
+variable (hP : ∀ c : F, c ≠ 0 → ∀ x : E, P x → P (c • x))
+include hP
+
+open Classical in
+theorem dspan_eq {x : E} (hx : x ∈ Dset P) :
+    (Dset P).filter (fun y => y ∈ Submodule.span F {x}) =
+      univ.filter (fun y : E => y ≠ 0 ∧ y ∈ Submodule.span F {x}) := by
+  unfold Dset at *
+  simp only [mem_filter, mem_univ, true_and] at hx
   ext y
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [mem_filter, mem_univ, true_and]
   constructor
-  · rintro ⟨x, hx, rfl⟩
-    rw [he_on ⟨x, hx⟩]
-    exact (eL ⟨x, hx⟩).2
-  · intro hy
-    let u : L1.1 := eL.symm ⟨y, hy⟩
-    refine ⟨u.1, u.2, ?_⟩
-    rw [he_on u]
-    simp [u]
+  · rintro ⟨⟨h1, _⟩, h3⟩; exact ⟨h1, h3⟩
+  · rintro ⟨h1, h3⟩
+    refine ⟨⟨h1, ?_⟩, h3⟩
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp h3
+    have ha : a ≠ 0 := by rintro rfl; simp at h1
+    exact hP a ha x hx.2
 
-private lemma line_inf_bot_of_ne {E : Type*} [AddCommGroup E] [Module F E] [Finite E]
-    {L1 L2 : Grass F E 1} (hne : L1 ≠ L2) : L1.1 ⊓ L2.1 = ⊥ := by
-  have : Module.Finite F E := Module.Finite.of_finite
-  have hle1 : Module.finrank F (L1.1 ⊓ L2.1 : Submodule F E) ≤ 1 := by
-    calc Module.finrank F (L1.1 ⊓ L2.1 : Submodule F E) ≤ Module.finrank F L1.1 :=
-          Submodule.finrank_mono inf_le_left
-      _ = 1 := L1.2
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle1 with h0 | h1
-  · exact eq_bot_of_finrank_eq_zero (F := F) h0
-  · exfalso
-    apply hne
-    have eq1 : (L1.1 ⊓ L2.1 : Submodule F E) = L1.1 :=
-      Submodule.eq_of_le_of_finrank_eq inf_le_left (by rw [h1, L1.2])
-    have eq2 : (L1.1 ⊓ L2.1 : Submodule F E) = L2.1 :=
-      Submodule.eq_of_le_of_finrank_eq inf_le_right (by rw [h1, L2.2])
-    exact Subtype.ext (eq1.symm.trans eq2)
+open Classical in
+theorem card_dspan {x : E} (hx : x ∈ Dset P) :
+    ((Dset P).filter (fun y => y ∈ Submodule.span F {x})).card = Fintype.card F - 1 := by
+  rw [dspan_eq hP hx, card_span_ne]
+  unfold Dset at hx
+  simp only [mem_filter, mem_univ, true_and] at hx
+  exact hx.1
 
-omit [Finite F] in
-private lemma sum_equiv_of_inf_bot {E : Type*} [AddCommGroup E] [Module F E]
-    (A B : Submodule F E) (hinf : A ⊓ B = ⊥) :
-    ∃ d : (A × B) ≃ₗ[F] (A ⊔ B : Submodule F E), ∀ p : A × B, (d p).1 = p.1.1 + p.2.1 := by
-  let f : (A × B) →ₗ[F] (A ⊔ B : Submodule F E) := {
-    toFun := fun p => ⟨p.1.1 + p.2.1, Submodule.add_mem _ (Submodule.mem_sup_left p.1.2)
-      (Submodule.mem_sup_right p.2.2)⟩
-    map_add' := fun p q => by apply Subtype.ext; simp; abel
-    map_smul' := fun c p => by apply Subtype.ext; simp [smul_add]
-  }
-  have hbij : Function.Bijective f := by
-    refine ⟨fun p q hpq => ?_, fun ⟨z, hz⟩ => ?_⟩
-    · have heq : p.1.1 + p.2.1 = q.1.1 + q.2.1 := congrArg Subtype.val hpq
-      have hdiff : p.1.1 - q.1.1 = q.2.1 - p.2.1 :=
-        sub_eq_sub_iff_add_eq_add.mpr (by rw [add_comm q.2.1]; exact heq)
-      have hmem1 : p.1.1 - q.1.1 ∈ A := Submodule.sub_mem _ p.1.2 q.1.2
-      have hmem2 : p.1.1 - q.1.1 ∈ B := by rw [hdiff]; exact Submodule.sub_mem _ q.2.2 p.2.2
-      have hbot : p.1.1 - q.1.1 = 0 := by
-        have : p.1.1 - q.1.1 ∈ (A ⊓ B : Submodule F E) := ⟨hmem1, hmem2⟩
-        rw [hinf, Submodule.mem_bot] at this
-        exact this
-      have h1eq : p.1 = q.1 := Subtype.ext (sub_eq_zero.mp hbot)
-      have h2eq : p.2 = q.2 := Subtype.ext (sub_eq_zero.mp (by rw [← hdiff, hbot])).symm
-      exact Prod.ext h1eq h2eq
-    · rcases Submodule.mem_sup.mp hz with ⟨a, ha, b, hb, hab⟩
-      exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext hab⟩
-  exact ⟨LinearEquiv.ofBijective f hbij, fun _ => rfl⟩
+end DPart
 
-private lemma exists_linearEquiv_pair {E : Type*} [AddCommGroup E] [Module F E] [Finite E]
-    {L1 L2 L1' L2' : Grass F E 1} (h12 : L1 ≠ L2) (h12' : L1' ≠ L2') :
-    ∃ e : E ≃ₗ[F] E, L1.1.map (e : E →ₗ[F] E) = L1'.1 ∧ L2.1.map (e : E →ₗ[F] E) = L2'.1 := by
-  have : Module.Finite F E := Module.Finite.of_finite
-  have hinf : L1.1 ⊓ L2.1 = ⊥ := line_inf_bot_of_ne h12
-  have hinf' : L1'.1 ⊓ L2'.1 = ⊥ := line_inf_bot_of_ne h12'
-  set P : Submodule F E := L1.1 ⊔ L2.1
-  set P' : Submodule F E := L1'.1 ⊔ L2'.1
-  have hfP : Module.finrank F P = 2 := by
-    have h := Submodule.finrank_sup_add_finrank_inf_eq L1.1 L2.1
-    rw [hinf, finrank_bot, add_zero, L1.2, L2.2] at h
-    exact h
-  have hfP' : Module.finrank F P' = 2 := by
-    have h := Submodule.finrank_sup_add_finrank_inf_eq L1'.1 L2'.1
-    rw [hinf', finrank_bot, add_zero, L1'.2, L2'.2] at h
-    exact h
-  obtain ⟨C, hC⟩ := Submodule.exists_isCompl P
-  obtain ⟨C', hC'⟩ := Submodule.exists_isCompl P'
-  have hfc : Module.finrank F C = Module.finrank F C' := by
-    have h1 := Submodule.finrank_add_eq_of_isCompl hC
-    have h2 := Submodule.finrank_add_eq_of_isCompl hC'
+section Moments
+
+theorem cast_pow_sub_one (k : ℕ) :
+    ((Fintype.card F ^ k - 1 : ℕ) : ℝ) = (Fintype.card F : ℝ) ^ k - 1 := by
+  rw [Nat.cast_sub (Nat.one_le_pow _ _ Fintype.card_pos)]
+  push_cast; ring
+
+theorem cast_pow_sub_q {k : ℕ} (hk : 1 ≤ k) :
+    ((Fintype.card F ^ k - Fintype.card F : ℕ) : ℝ) = (Fintype.card F : ℝ) ^ k - Fintype.card F := by
+  rw [Nat.cast_sub (Nat.le_self_pow (by omega) _)]
+  push_cast; ring
+
+theorem c1R (d : ℕ) [Fintype (Sp F E d)] {x : E} (hx : x ≠ 0) :
+    (cnt2 (F := F) d x x : ℝ) * ((Fintype.card F : ℝ) ^ finrank F E - 1) =
+      Fintype.card (Sp F E d) * ((Fintype.card F : ℝ) ^ d - 1) := by
+  have := c1_eq (F := F) d hx
+  have h := congrArg (fun n : ℕ => (n : ℝ)) this
+  simp only [Nat.cast_mul, cast_pow_sub_one] at h
+  exact h
+
+theorem c2R (d : ℕ) [Fintype (Sp F E d)] (hd : 1 ≤ d) (hM : 1 ≤ finrank F E) {x y : E}
+    (hxy : LIP (F := F) x y) :
+    (cnt2 (F := F) d x y : ℝ) * (((Fintype.card F : ℝ) ^ finrank F E - 1) *
+      ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F)) =
+      Fintype.card (Sp F E d) * (((Fintype.card F : ℝ) ^ d - 1) *
+        ((Fintype.card F : ℝ) ^ d - Fintype.card F)) := by
+  have := c2_eq (F := F) d hxy
+  have h := congrArg (fun n : ℕ => (n : ℝ)) this
+  simp only [Nat.cast_mul, cast_pow_sub_one, cast_pow_sub_q hd, cast_pow_sub_q hM] at h
+  exact h
+
+omit [Fintype F] [Fintype E] in
+theorem cnt2_span_aux {x y : E} {W : Submodule F E} (hy : y ∈ Submodule.span F {x}) :
+    (x ∈ W ∧ y ∈ W) ↔ (x ∈ W ∧ x ∈ W) := by
+  constructor
+  · rintro ⟨h1, _⟩; exact ⟨h1, h1⟩
+  · rintro ⟨h1, _⟩
+    exact ⟨h1, (Submodule.span_le.mpr (by simpa using h1)) hy⟩
+
+theorem cnt2_span (d : ℕ) [Fintype (Sp F E d)] {x y : E} (hy : y ∈ Submodule.span F {x}) :
+    cnt2 (F := F) d x y = cnt2 (F := F) d x x := by
+  classical
+  unfold cnt2
+  congr 1
+  ext W
+  simp only [mem_filter, mem_univ, true_and]
+  exact cnt2_span_aux hy
+
+variable {P : E → Prop}
+
+theorem moment1 (d : ℕ) [Fintype (Sp F E d)] :
+    (∑ W : Sp F E d, (acnt P W.1 : ℝ)) * ((Fintype.card F : ℝ) ^ finrank F E - 1) =
+      ((Dset P).card : ℝ) * (Fintype.card (Sp F E d) * ((Fintype.card F : ℝ) ^ d - 1)) := by
+  classical
+  have h := sum_acnt (F := F) P d
+  have hR : (∑ W : Sp F E d, (acnt P W.1 : ℝ)) = ∑ x ∈ Dset P, (cnt2 (F := F) d x x : ℝ) := by
+    exact_mod_cast h
+  rw [hR, Finset.sum_mul, Finset.card_eq_sum_ones, Nat.cast_sum, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro x hx
+  rw [Nat.cast_one, one_mul]
+  unfold Dset at hx
+  simp only [mem_filter, mem_univ, true_and] at hx
+  exact c1R d hx.1
+
+theorem moment2 (hP : ∀ c : F, c ≠ 0 → ∀ x : E, P x → P (c • x))
+    (d : ℕ) [Fintype (Sp F E d)] (hd : 1 ≤ d) (hM : 1 ≤ finrank F E) :
+    (∑ W : Sp F E d, (acnt P W.1 : ℝ) ^ 2) * (((Fintype.card F : ℝ) ^ finrank F E - 1) *
+      ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F)) =
+      ((Dset P).card : ℝ) * (Fintype.card (Sp F E d) * (((Fintype.card F : ℝ) ^ d - 1) *
+        ((Fintype.card F - 1) * ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F) +
+          (((Dset P).card : ℝ) - (Fintype.card F - 1)) *
+            ((Fintype.card F : ℝ) ^ d - Fintype.card F)))) := by
+  classical
+  have h := sum_acnt_sq (F := F) P d
+  have hR : (∑ W : Sp F E d, (acnt P W.1 : ℝ) ^ 2) =
+      ∑ x ∈ Dset P, ∑ y ∈ Dset P, (cnt2 (F := F) d x y : ℝ) := by
+    exact_mod_cast h
+  rw [hR, Finset.sum_mul]
+  have key : ∀ x ∈ Dset P, (∑ y ∈ Dset P, (cnt2 (F := F) d x y : ℝ)) *
+      (((Fintype.card F : ℝ) ^ finrank F E - 1) *
+        ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F)) =
+      (Fintype.card (Sp F E d) * (((Fintype.card F : ℝ) ^ d - 1) *
+        ((Fintype.card F - 1) * ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F) +
+          (((Dset P).card : ℝ) - (Fintype.card F - 1)) *
+            ((Fintype.card F : ℝ) ^ d - Fintype.card F)))) := by
+    intro x hx
+    have hx0 : x ≠ 0 := by
+      unfold Dset at hx; simp only [mem_filter, mem_univ, true_and] at hx; exact hx.1
+    rw [← Finset.sum_filter_add_sum_filter_not (Dset P) (fun y => y ∈ Submodule.span F {x}),
+      add_mul, Finset.sum_mul, Finset.sum_mul]
+    have e1 : ∀ y ∈ (Dset P).filter (fun y => y ∈ Submodule.span F {x}),
+        (cnt2 (F := F) d x y : ℝ) * (((Fintype.card F : ℝ) ^ finrank F E - 1) *
+          ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F)) =
+        Fintype.card (Sp F E d) * ((Fintype.card F : ℝ) ^ d - 1) *
+          ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F) := by
+      intro y hy
+      simp only [mem_filter] at hy
+      rw [cnt2_span d hy.2, ← mul_assoc, c1R d hx0]
+    have e2 : ∀ y ∈ (Dset P).filter (fun y => ¬ y ∈ Submodule.span F {x}),
+        (cnt2 (F := F) d x y : ℝ) * (((Fintype.card F : ℝ) ^ finrank F E - 1) *
+          ((Fintype.card F : ℝ) ^ finrank F E - Fintype.card F)) =
+        Fintype.card (Sp F E d) * (((Fintype.card F : ℝ) ^ d - 1) *
+          ((Fintype.card F : ℝ) ^ d - Fintype.card F)) := by
+      intro y hy
+      simp only [mem_filter] at hy
+      exact c2R d hd hM ⟨hx0, hy.2⟩
+    rw [Finset.sum_congr rfl e1, Finset.sum_congr rfl e2, Finset.sum_const, Finset.sum_const,
+      nsmul_eq_mul, nsmul_eq_mul, card_dspan hP hx]
+    have hc := Finset.card_filter_add_card_filter_not (s := Dset P)
+      (fun y => y ∈ Submodule.span F {x})
+    rw [card_dspan hP hx] at hc
+    have hc' : (((Dset P).filter (fun y => ¬ y ∈ Submodule.span F {x})).card : ℝ) =
+        ((Dset P).card : ℝ) - (Fintype.card F - 1) := by
+      have hq : 1 ≤ Fintype.card F := Fintype.card_pos
+      have : ((Fintype.card F - 1 : ℕ) : ℝ) = (Fintype.card F : ℝ) - 1 := by
+        rw [Nat.cast_sub hq]; simp
+      rw [← hc]; push_cast; rw [this]; ring
+    rw [hc', Nat.cast_sub Fintype.card_pos]
+    push_cast
+    ring
+
+  rw [Finset.sum_congr rfl key, Finset.sum_const, nsmul_eq_mul]
+end Moments
+
+section Gap
+variable {P : E → Prop}
+
+open Classical in
+theorem span_sub_acnt (hP : ∀ c : F, c ≠ 0 → ∀ x : E, P x → P (c • x)) (W : Submodule F E)
+    {x : E} (hx : x ∈ univ.filter (fun x : E => x ∈ W ∧ x ≠ 0 ∧ P x)) :
+    univ.filter (fun y : E => y ≠ 0 ∧ y ∈ Submodule.span F {x}) ⊆
+      univ.filter (fun x : E => x ∈ W ∧ x ≠ 0 ∧ P x) := by
+  simp only [mem_filter, mem_univ, true_and] at hx
+  intro y hy
+  simp only [mem_filter, mem_univ, true_and] at hy ⊢
+  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hy.2
+  have ha : a ≠ 0 := by rintro rfl; simp at hy
+  exact ⟨W.smul_mem a hx.1, hy.1, hP a ha x hx.2.2⟩
+
+theorem acnt_gap (hP : ∀ c : F, c ≠ 0 → ∀ x : E, P x → P (c • x)) (W : Submodule F E) :
+    acnt P W = 0 ∨ acnt P W = Fintype.card F - 1 ∨ 2 * (Fintype.card F - 1) ≤ acnt P W := by
+  classical
+  unfold acnt
+  set A := univ.filter (fun x : E => x ∈ W ∧ x ≠ 0 ∧ P x) with hA
+  rcases A.eq_empty_or_nonempty with h | ⟨x, hx⟩
+  · left; rw [h]; rfl
+  right
+  have hx0 : x ≠ 0 := by
+    simp only [hA, mem_filter, mem_univ, true_and] at hx; exact hx.2.1
+  have hLx := span_sub_acnt hP W hx
+  by_cases hsub : A ⊆ univ.filter (fun y : E => y ≠ 0 ∧ y ∈ Submodule.span F {x})
+  · left
+    have := Finset.Subset.antisymm hsub hLx
+    rw [this, card_span_ne hx0]
+  · right
+    obtain ⟨y, hyA, hyL⟩ := Finset.not_subset.mp hsub
+    have hy0 : y ≠ 0 := by
+      simp only [hA, mem_filter, mem_univ, true_and] at hyA; exact hyA.2.1
+    have hyx : y ∉ Submodule.span F {x} := by
+      intro h; apply hyL; simp only [mem_filter, mem_univ, true_and]; exact ⟨hy0, h⟩
+    have hLy := span_sub_acnt hP W hyA
+    have hdisj : Disjoint (univ.filter (fun z : E => z ≠ 0 ∧ z ∈ Submodule.span F {x}))
+        (univ.filter (fun z : E => z ≠ 0 ∧ z ∈ Submodule.span F {y})) := by
+      rw [Finset.disjoint_left]
+      intro z hz1 hz2
+      simp only [mem_filter, mem_univ, true_and] at hz1 hz2
+      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz2.2
+      have ha : a ≠ 0 := by rintro rfl; simp at hz1
+      apply hyx
+      have := Submodule.smul_mem _ a⁻¹ hz1.2
+      rwa [smul_smul, inv_mul_cancel₀ ha, one_smul] at this
+    have hcard := Finset.card_le_card (Finset.union_subset hLx hLy)
+    rw [Finset.card_union_of_disjoint hdisj, card_span_ne hx0, card_span_ne hy0, ← hA] at hcard
     omega
-  obtain ⟨e1⟩ := linearEquiv_of_finrank_eq (F := F) (by rw [L1.2, L1'.2] : Module.finrank F L1.1 = Module.finrank F L1'.1)
-  obtain ⟨e2⟩ := linearEquiv_of_finrank_eq (F := F) (by rw [L2.2, L2'.2] : Module.finrank F L2.1 = Module.finrank F L2'.1)
-  obtain ⟨eC⟩ := linearEquiv_of_finrank_eq (F := F) hfc
-  obtain ⟨dP, hdP_app⟩ := sum_equiv_of_inf_bot (F := F) L1.1 L2.1 hinf
-  obtain ⟨dP', hdP'_app⟩ := sum_equiv_of_inf_bot (F := F) L1'.1 L2'.1 hinf'
-  let eP : P ≃ₗ[F] P' := dP.symm.trans ((e1.prodCongr e2).trans dP')
-  let d1 : (P × C) ≃ₗ[F] E := Submodule.prodEquivOfIsCompl P C hC
-  let d2 : (P' × C') ≃ₗ[F] E := Submodule.prodEquivOfIsCompl P' C' hC'
-  let e : E ≃ₗ[F] E := d1.symm.trans ((eP.prodCongr eC).trans d2)
-  have he_on_L1 : ∀ u : L1.1, e u.1 = (e1 u).1 := by
-    intro u
-    have huP : u.1 ∈ P := Submodule.mem_sup_left u.2
-    have hd1 : d1.symm u.1 = (⟨u.1, huP⟩, 0) := by
-      apply d1.injective; rw [LinearEquiv.apply_symm_apply]; simp [d1]
-    have hdP : dP.symm ⟨u.1, huP⟩ = (u, 0) := by
-      apply dP.injective; rw [LinearEquiv.apply_symm_apply]; apply Subtype.ext; rw [hdP_app]; simp
-    change d2 (eP (d1.symm u.1).1, eC (d1.symm u.1).2) = (e1 u).1
-    rw [hd1]
-    have hstep : d2 (eP ⟨u.1, huP⟩, eC 0) = (eP ⟨u.1, huP⟩).1 := by simp [d2]
-    rw [hstep]
-    change (dP' (e1 (dP.symm ⟨u.1, huP⟩).1, e2 (dP.symm ⟨u.1, huP⟩).2)).1 = (e1 u).1
-    rw [hdP, hdP'_app]
-    simp
-  have he_on_L2 : ∀ u : L2.1, e u.1 = (e2 u).1 := by
-    intro u
-    have huP : u.1 ∈ P := Submodule.mem_sup_right u.2
-    have hd1 : d1.symm u.1 = (⟨u.1, huP⟩, 0) := by
-      apply d1.injective; rw [LinearEquiv.apply_symm_apply]; simp [d1]
-    have hdP : dP.symm ⟨u.1, huP⟩ = (0, u) := by
-      apply dP.injective; rw [LinearEquiv.apply_symm_apply]; apply Subtype.ext; rw [hdP_app]; simp
-    change d2 (eP (d1.symm u.1).1, eC (d1.symm u.1).2) = (e2 u).1
-    rw [hd1]
-    have hstep : d2 (eP ⟨u.1, huP⟩, eC 0) = (eP ⟨u.1, huP⟩).1 := by simp [d2]
-    rw [hstep]
-    change (dP' (e1 (dP.symm ⟨u.1, huP⟩).1, e2 (dP.symm ⟨u.1, huP⟩).2)).1 = (e2 u).1
-    rw [hdP, hdP'_app]
-    simp
-  refine ⟨e, ?_, ?_⟩
-  · ext y
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+
+end Gap
+
+section Prob
+variable {ι : Type*} [Fintype ι]
+
+theorem cantelli (X : ι → ℝ) (p v s : ℝ) (hs : 0 < s) (hv : 0 ≤ v)
+    (h1 : ∑ i, (X i - p) = 0) (h2 : ∑ i, (X i - p) ^ 2 = Fintype.card ι * v) :
+    ((univ.filter (fun i => p + s ≤ X i)).card : ℝ) ≤ Fintype.card ι * (v / (v + s ^ 2)) := by
+  classical
+  set a : ℝ := v / s with ha
+  have ha0 : 0 ≤ a := div_nonneg hv hs.le
+  have hsa : 0 < s + a := by linarith
+  have hb : ∀ i, (if p + s ≤ X i then (1 : ℝ) else 0) ≤ (X i - p + a) ^ 2 / (s + a) ^ 2 := by
+    intro i
+    split_ifs with h
+    · rw [le_div_iff₀ (by positivity), one_mul]
+      have : s + a ≤ X i - p + a := by linarith
+      nlinarith
+    · positivity
+  rw [Finset.natCast_card_filter]
+  refine (Finset.sum_le_sum (fun i _ => hb i)).trans (le_of_eq ?_)
+  rw [← Finset.sum_div]
+  have hexp : ∑ i, (X i - p + a) ^ 2 = ∑ i, (X i - p) ^ 2 + 2 * a * ∑ i, (X i - p) +
+      Fintype.card ι * a ^ 2 := by
+    rw [Finset.mul_sum]
+    simp only [← Finset.sum_add_distrib]
+    rw [show (Fintype.card ι : ℝ) * a ^ 2 = ∑ _i : ι, a ^ 2 by
+      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]]
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro i _; ring
+  rw [hexp, h1, h2, ha]
+  rcases hv.lt_or_eq with hv' | hv'
+  · field_simp
+    ring
+  · subst hv'; simp
+
+theorem bonf_term (Y : ℝ) (hY : Y = 0 ∨ Y = 1 ∨ 2 ≤ Y) :
+    Y - Y * (Y - 1) / 2 ≤ (if 0 < Y then (1 : ℝ) else 0) ∧
+      (if 0 < Y then (1 : ℝ) else 0) ≤ Y := by
+  rcases hY with h | h | h
+  · subst h; simp
+  · subst h; norm_num
+  · have : 0 < Y := by linarith
+    simp only [this, if_true]
     constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [he_on_L1 ⟨x, hx⟩]
-      exact (e1 ⟨x, hx⟩).2
-    · intro hy
-      let u : L1.1 := e1.symm ⟨y, hy⟩
-      refine ⟨u.1, u.2, ?_⟩
-      rw [he_on_L1 u]; simp [u]
-  · ext y
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe]
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      rw [he_on_L2 ⟨x, hx⟩]
-      exact (e2 ⟨x, hx⟩).2
-    · intro hy
-      let u : L2.1 := e2.symm ⟨y, hy⟩
-      refine ⟨u.1, u.2, ?_⟩
-      rw [he_on_L2 u]; simp [u]
+    · nlinarith
+    · linarith
 
-private lemma card_lines_in_subspace {E : Type*} [AddCommGroup E] [Module F E] [Finite E]
-    (W : Submodule F E) (P : E → Prop)
-    (hP_scale : ∀ (c : F) (v : E), c ≠ 0 → (P (c • v) ↔ P v)) :
-    (Nat.card F - 1) * Nat.card {L : Grass F E 1 // L.1 ≤ W ∧ ∃ v ∈ L.1, v ≠ 0 ∧ P v} =
-      Nat.card {v : W // v ≠ 0 ∧ P v.1} := by
+theorem pz (X : ι → ℝ) (hX : ∀ i, 0 ≤ X i) :
+    (∑ i, X i) ^ 2 ≤ ((univ.filter (fun i => 0 < X i)).card : ℝ) * ∑ i, X i ^ 2 := by
   classical
-  let : Fintype F := Fintype.ofFinite F
-  let : Fintype E := Fintype.ofFinite E
-  have : Finite (Submodule F E) := Finite.of_injective
-    (fun L : Submodule F E => (L : Set E)) SetLike.coe_injective
-  let : Fintype (Submodule F E) := Fintype.ofFinite (Submodule F E)
-  let LinesW := {L : Grass F E 1 // L.1 ≤ W ∧ ∃ v ∈ L.1, v ≠ 0 ∧ P v}
-  let VecsW := {v : W // v ≠ 0 ∧ P v.1}
-  let Fiber (L : LinesW) := {v : L.1.1 // v ≠ 0}
-  have hspan_one : ∀ v : E, v ≠ 0 → Module.finrank F (Submodule.span F ({v} : Set E)) = 1 :=
-    fun v hv => finrank_span_singleton hv
-  have hline_all : ∀ (L : LinesW) (v : E), v ∈ L.1.1 → v ≠ 0 → P v := by
-    intro L v hvL hv0
-    rcases L.2.2 with ⟨w, hwL, hw0, hwP⟩
-    have hsp : Submodule.span F ({w} : Set E) = L.1.1 :=
-      Submodule.eq_of_le_of_finrank_eq
-        (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwL))
-        (by rw [hspan_one w hw0, L.1.2])
-    rw [← hsp, Submodule.mem_span_singleton] at hvL
-    rcases hvL with ⟨c, rfl⟩
-    have hc : c ≠ 0 := by intro h; rw [h, zero_smul] at hv0; exact hv0 rfl
-    exact (hP_scale c w hc).mpr hwP
-  let mapF : (Σ L : LinesW, Fiber L) → VecsW := fun ⟨L, u⟩ =>
-    ⟨⟨u.1.1, L.2.1 u.1.2⟩,
-     by intro h; apply u.2; exact Subtype.ext (congrArg (fun x : W => x.1) h),
-     hline_all L u.1.1 u.1.2 (by intro h; apply u.2; exact Subtype.ext h)⟩
-  have hbij : Function.Bijective mapF := by
-    refine ⟨?_, ?_⟩
-    · rintro ⟨L1, ⟨⟨u1, hu1⟩, hu10⟩⟩ ⟨L2, ⟨⟨u2, hu2⟩, hu20⟩⟩ heq
-      have hu_eq : u1 = u2 := congrArg (fun x : VecsW => x.1.1) heq
-      subst hu_eq
-      have hu10' : u1 ≠ 0 := by intro h; apply hu10; exact Subtype.ext h
-      have hsp1 : Submodule.span F ({u1} : Set E) = L1.1.1 :=
-        Submodule.eq_of_le_of_finrank_eq
-          (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hu1))
-          (by rw [hspan_one u1 hu10', L1.1.2])
-      have hsp2 : Submodule.span F ({u1} : Set E) = L2.1.1 :=
-        Submodule.eq_of_le_of_finrank_eq
-          (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hu2))
-          (by rw [hspan_one u1 hu10', L2.1.2])
-      have hLeq : L1 = L2 := Subtype.ext (Subtype.ext (hsp1.symm.trans hsp2))
-      subst hLeq
-      rfl
-    · intro v
-      have hv0 : v.1.1 ≠ 0 := by intro h; apply v.2.1; exact Subtype.ext h
-      let L : LinesW := ⟨⟨Submodule.span F ({v.1.1} : Set E), hspan_one v.1.1 hv0⟩,
-        Submodule.span_le.mpr (Set.singleton_subset_iff.mpr v.1.2),
-        ⟨v.1.1, Submodule.subset_span (Set.mem_singleton _), hv0, v.2.2⟩⟩
-      let u : Fiber L := ⟨⟨v.1.1, Submodule.subset_span (Set.mem_singleton _)⟩,
-        by intro h; apply hv0; exact congrArg Subtype.val h⟩
-      exact ⟨⟨L, u⟩, rfl⟩
-  let e : (Σ L : LinesW, Fiber L) ≃ VecsW := Equiv.ofBijective mapF hbij
-  have hfib : ∀ L : LinesW, Fintype.card (Fiber L) = Nat.card F - 1 := by
-    intro L
-    have hcardL : Fintype.card L.1.1 = Nat.card F := by
-      rw [← Nat.card_eq_fintype_card, natCard_eq_pow_finrank (F := F), L.1.2, pow_one]
-    dsimp only [Fiber]
-    rw [card_ne_zero, hcardL]
-  have hcard_sig : Nat.card (Σ L : LinesW, Fiber L) = (Nat.card F - 1) * Nat.card LinesW := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_sigma]
-    have hsum : ∑ L : LinesW, Fintype.card (Fiber L) = ∑ _L : LinesW, (Nat.card F - 1) :=
-      Finset.sum_congr rfl fun L _ => hfib L
-    rw [hsum, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm, ← Nat.card_eq_fintype_card]
-  rw [← Nat.card_congr e, hcard_sig]
+  have h1 : ∑ i, X i = ∑ i, (if 0 < X i then (1 : ℝ) else 0) * X i := by
+    apply Finset.sum_congr rfl; intro i _
+    split_ifs with h
+    · ring
+    · have : X i = 0 := le_antisymm (not_lt.mp h) (hX i)
+      rw [this]; ring
+  rw [h1, Finset.natCast_card_filter]
+  have := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => if 0 < X i then (1 : ℝ) else 0) X
+  refine this.trans (le_of_eq ?_)
+  congr 1
+  apply Finset.sum_congr rfl; intro i _
+  split_ifs <;> ring
 
-omit [Finite F] in
-private lemma nonempty_space {E : Type*} [AddCommGroup E] [Module F E] [Finite E]
-    {d : ℕ} (hd : d ≤ Module.finrank F E) : Nonempty (Grass F E d) := by
-  classical
-  have : Module.Finite F E := Module.Finite.of_finite
-  let b := Module.finBasis F E
-  let s : Finset (Fin (Module.finrank F E)) :=
-    Finset.univ.filter (fun i : Fin (Module.finrank F E) => i.val < d)
-  have hcard_s : s.card = d := by
-    have hbij : s = (Finset.range d).attach.image
-        (fun i => (⟨i.1, lt_of_lt_of_le (Finset.mem_range.mp i.2) hd⟩ : Fin (Module.finrank F E))) := by
-      ext i
-      simp only [s, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
-        Finset.mem_attach, Subtype.exists, Finset.mem_range, Fin.ext_iff]
-      constructor
-      · intro hi; exact ⟨i.val, hi, rfl⟩
-      · rintro ⟨j, hj, rfl⟩; exact hj
-    rw [hbij, Finset.card_image_of_injective]
-    · simp
-    · intro a b hab; exact Subtype.ext (congrArg Fin.val hab)
-  have hli : LinearIndependent F (fun i : s => b i.1) :=
-    b.linearIndependent.comp (fun i : s => i.1) Subtype.val_injective
-  let W : Submodule F E := Submodule.span F (Set.range (fun i : s => b i.1))
-  have hfinW : Module.finrank F W = d := by
-    dsimp only [W]
-    rw [finrank_span_eq_card hli, Fintype.card_coe, hcard_s]
-  exact ⟨⟨W, hfinW⟩⟩
+end Prob
 
-private lemma fraction_top_formula (n m : ℕ) (hm : 0 < m) (hmn : m ≤ n) :
-    fraction (⊤ : Submodule F (Mat F n m)) =
-      ((Nat.card F ^ (n * m) - 1 - ∏ j : Fin m, (Nat.card F ^ n - Nat.card F ^ j.val) : ℕ) : ℝ) /
-        (Nat.card F ^ (n * m) - 1 : ℕ) := by
+end Generic
+
+end OMA.P495084
+
+namespace OMA.P495084
+
+open Module Finset
+open OMA.S_mo_495084.MatrixRankCounts
+
+section Mat
+variable {F : Type*} [Field F] [Fintype F] {n m : ℕ}
+
+theorem def_smul (c : F) (hc : c ≠ 0) (A : Mat F n m) (h : Deficient A) : Deficient (c • A) := by
+  unfold Deficient at *
+  rw [Matrix.rank_smul_of_mem_nonZeroDivisors A (mem_nonZeroDivisors_of_ne_zero hc)]
+  exact h
+
+theorem finrank_mat : finrank F (Mat F n m) = n * m := by
+  rw [Module.finrank_matrix, Module.finrank_self]; simp
+
+theorem natcard_frac (V : Submodule F (Mat F n m)) :
+    Nat.card {A : V // A ≠ 0 ∧ Deficient A.val} = acnt (fun A : Mat F n m => Deficient A) V := by
   classical
-  let E := Mat F n m
-  have hfinTop : Module.finrank F (⊤ : Submodule F E) = n * m := by
-    rw [finrank_top]; simp [E, Mat, Module.finrank_matrix]
-  have hcardTop : Nat.card (⊤ : Submodule F E) = Nat.card F ^ (n * m) := by
-    rw [natCard_eq_pow_finrank (F := F), hfinTop]
+  unfold acnt
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  apply Nat.card_congr
+  exact {
+    toFun := fun A => ⟨A.1.1, A.1.2, fun h => A.2.1 (Subtype.ext h), A.2.2⟩
+    invFun := fun x => ⟨⟨x.1, x.2.1⟩, fun h => x.2.2.1 (congrArg Subtype.val h), x.2.2.2⟩
+    left_inv := fun A => rfl
+    right_inv := fun x => rfl }
+
+theorem natcard_sub (V : Submodule F (Mat F n m)) :
+    Nat.card V = Fintype.card F ^ finrank F V := by
+  classical
+  have := Module.card_eq_pow_finrank (K := F) (V := V)
+  rw [Fintype.card_eq_nat_card] at this
+  exact this
+
+theorem fraction_eq (V : Submodule F (Mat F n m)) :
+    fraction V = (acnt (fun A : Mat F n m => Deficient A) V : ℝ) /
+      ((Fintype.card F : ℝ) ^ finrank F V - 1) := by
   unfold fraction
-  rw [hcardTop]
-  congr 2
-  let : Fintype (⊤ : Submodule F E) := Fintype.ofFinite _
-  have hcard_all : Nat.card {A : (⊤ : Submodule F E) // A ≠ 0} = Nat.card F ^ (n * m) - 1 := by
-    rw [Nat.card_eq_fintype_card, card_ne_zero, ← Nat.card_eq_fintype_card, hcardTop]
-  have hcard_full : Nat.card {A : (⊤ : Submodule F E) // A ≠ 0 ∧ ¬ Deficient A.1} =
-      ∏ j : Fin m, (Nat.card F ^ n - Nat.card F ^ j.val) := by
-    let e1 : {A : (⊤ : Submodule F E) // A ≠ 0 ∧ ¬ Deficient A.1} ≃
-        {f : Fin m → (Fin n → F) // LinearIndependent F f} := {
-      toFun := fun A => ⟨fun j i => A.1.1 i j, (not_deficient_iff_li A.1.1).mp A.2.2⟩
-      invFun := fun f =>
-        let M : Mat F n m := fun i j => f.1 j i
-        have hnd : ¬ Deficient M := (not_deficient_iff_li M).mpr f.2
-        have hM0 : M ≠ 0 := by
-          intro h0; apply hnd; rw [h0]; change (0 : Mat F n m).rank < m; simpa using hm
-        ⟨⟨M, Submodule.mem_top⟩, by intro h; apply hM0; exact congrArg Subtype.val h, hnd⟩
-      left_inv := fun ⟨⟨_, _⟩, _, _⟩ => rfl
-      right_inv := fun ⟨_, _⟩ => rfl
-    }
-    rw [Nat.card_congr e1, card_linearIndependent n m hmn]
-  have hpart : Nat.card {A : (⊤ : Submodule F E) // A ≠ 0 ∧ Deficient A.1} +
-      Nat.card {A : (⊤ : Submodule F E) // A ≠ 0 ∧ ¬ Deficient A.1} =
-      Nat.card {A : (⊤ : Submodule F E) // A ≠ 0} := by
-    have eA : {A : (⊤ : Submodule F E) // A ≠ 0 ∧ Deficient A.1} ≃
-        {A : {x : (⊤ : Submodule F E) // x ≠ 0} // Deficient A.1.1} :=
-      ⟨fun x => ⟨⟨x.1, x.2.1⟩, x.2.2⟩, fun x => ⟨x.1.1, x.1.2, x.2⟩, fun _ => rfl, fun _ => rfl⟩
-    have eB : {A : (⊤ : Submodule F E) // A ≠ 0 ∧ ¬ Deficient A.1} ≃
-        {A : {x : (⊤ : Submodule F E) // x ≠ 0} // ¬ Deficient A.1.1} :=
-      ⟨fun x => ⟨⟨x.1, x.2.1⟩, x.2.2⟩, fun x => ⟨x.1.1, x.1.2, x.2⟩, fun _ => rfl, fun _ => rfl⟩
-    rw [Nat.card_congr eA, Nat.card_congr eB, Nat.card_eq_fintype_card,
-      Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-    have hcomp := card_subtype_add_compl (fun A : {x : (⊤ : Submodule F E) // x ≠ 0} => Deficient A.1.1)
-    omega
-  rw [hcard_all, hcard_full] at hpart
-  exact Nat.eq_sub_of_add_eq hpart
+  rw [natcard_frac, natcard_sub, cast_pow_sub_one]
 
-end FieldHelpers
+theorem card_full (hmn : m ≤ n) :
+    ((univ.filter (fun A : Mat F n m => A.rank = m)).card) =
+      ∏ j : Fin m, (Fintype.card F ^ n - Fintype.card F ^ j.val) := by
+  classical
+  have h := card_linearIndependent (K := F) (V := Fin n → F) (k := m)
+    (by rw [Module.finrank_fin_fun]; exact hmn)
+  rw [Module.finrank_fin_fun] at h
+  rw [← h, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  apply Nat.card_congr
+  have key : ∀ A : Mat F n m, A.rank = m ↔ LinearIndependent F (fun j i => A i j) := by
+    intro A
+    rw [linearIndependent_iff_card_eq_finrank_span, Matrix.rank_eq_finrank_span_cols,
+      Fintype.card_fin, Set.finrank]
+    constructor
+    · intro h; exact h.symm
+    · intro h; exact h.symm
+  exact {
+    toFun := fun A => ⟨fun j i => A.1 i j, (key A.1).mp A.2⟩
+    invFun := fun s => ⟨Matrix.of (fun i j => s.1 j i), (key _).mpr s.2⟩
+    left_inv := fun A => rfl
+    right_inv := fun s => rfl }
 
-private lemma main_proof :
-    ∀ (F : Type*) [Field F] [Finite F] (n m d : ℕ), 0 < m → m ≤ n →
-      0 < d → d ≤ n * m →
-      let p := fraction (⊤ : Submodule F (Mat F n m))
-      let v := variance F n m d
-      p = ((Nat.card F ^ (n * m) - 1 - ∏ j : Fin m, (Nat.card F ^ n - Nat.card F ^ j.val) : ℕ) : ℝ) /
-        (Nat.card F ^ (n * m) - 1 : ℕ) ∧
-      expectation (fun W : Space F n m d => fraction W.1) = p ∧
-      expectation (fun W : Space F n m d => (fraction W.1 - p) ^ 2) = v ∧
-      (∀ s : ℝ, 0 < s → tail F n m d (p + s) ≤ v / (v + s ^ 2)) ∧
-      (let N : ℝ := GrassmannDesign.blockSize F (n * m)
-       let K : ℝ := GrassmannDesign.blockSize F d
-       (1 < n * m → K * p - K * (K - 1) / 2 * p * (N * p - 1) / (N - 1) ≤ hit F n m d ∧
-         hit F n m d ≤ K * p) ∧
-       (0 < p → p ^ 2 / (v + p ^ 2) ≤ hit F n m d)) := by
+theorem card_D (hm : 0 < m) (hmn : m ≤ n) :
+    (Dset (fun A : Mat F n m => Deficient A)).card =
+      Fintype.card F ^ (n * m) - 1 - ∏ j : Fin m, (Fintype.card F ^ n - Fintype.card F ^ j.val) := by
+  classical
+  have h1 := card_ne_zero_eq (F := F) (E := Mat F n m)
+  rw [finrank_mat] at h1
+  have h2 := Finset.card_filter_add_card_filter_not (s := univ.filter (fun A : Mat F n m => A ≠ 0))
+    (fun A : Mat F n m => A.rank < m)
+  have h1' : (univ.filter (fun A : Mat F n m => A ≠ 0)).card = Fintype.card F ^ (n * m) - 1 := by
+    convert h1
+  rw [Finset.filter_filter, Finset.filter_filter, h1'] at h2
+  have e1 : univ.filter (fun A : Mat F n m => A ≠ 0 ∧ A.rank < m) =
+      Dset (fun A : Mat F n m => Deficient A) := by
+    unfold Dset Deficient; ext A; simp
+  have e2 : univ.filter (fun A : Mat F n m => A ≠ 0 ∧ ¬ A.rank < m) =
+      univ.filter (fun A : Mat F n m => A.rank = m) := by
+    ext A
+    simp only [mem_filter, mem_univ, true_and]
+    have hle := Matrix.rank_le_width A
+    constructor
+    · rintro ⟨_, h⟩; omega
+    · intro h
+      refine ⟨?_, by omega⟩
+      rintro rfl
+      rw [Matrix.rank_zero] at h
+      omega
+  rw [e1, e2, card_full hmn] at h2
+  omega
+
+end Mat
+
+end OMA.P495084
+
+namespace OMA.P495084
+
+open Module Finset
+open OMA.S_mo_495084.MatrixRankCounts OMA.S_mo_495084.MatrixAnswer OMA.S_mo_495084.GrassmannDesign
+
+theorem blockSize_cast {F : Type*} [Field F] [Fintype F] (k : ℕ) :
+    (blockSize F k : ℝ) = ((Fintype.card F : ℝ) ^ k - 1) / ((Fintype.card F : ℝ) - 1) := by
+  unfold blockSize
+  rw [Nat.card_eq_fintype_card]
+  have hq : 1 < Fintype.card F := Fintype.one_lt_card
+  have hdvd : Fintype.card F - 1 ∣ Fintype.card F ^ k - 1 := by
+    simpa only [one_pow] using Nat.sub_dvd_pow_sub_pow (Fintype.card F) 1 k
+  rw [Nat.cast_div hdvd (Nat.cast_ne_zero.mpr (by omega)), cast_pow_sub_one, Nat.cast_sub hq.le]
+  simp
+
+theorem exists_sub {F E : Type*} [Field F] [AddCommGroup E] [Module F E] [FiniteDimensional F E]
+    {d : ℕ} (hd : d ≤ finrank F E) : ∃ V : Submodule F E, finrank F V = d := by
+  let b := Module.finBasis F E
+  refine ⟨Submodule.span F (Set.range (b ∘ Fin.castLE hd)), ?_⟩
+  rw [finrank_span_eq_card ((b.linearIndependent).comp _ (Fin.castLE_injective hd)), Fintype.card_fin]
+
+theorem expectation_eq {F : Type*} [Field F] [Finite F] {n m d : ℕ}
+    [inst : Fintype (Sp F (Mat F n m) d)] (f : Space F n m d → ℝ) :
+    expectation f = (∑ W : Sp F (Mat F n m) d, f W) / Fintype.card (Sp F (Mat F n m) d) := by
+  unfold expectation OMA.S_mo_495084.DesignMoments.mean
+  convert rfl
+
+theorem natcard_filter {ι : Type*} [Fintype ι] (P : ι → Prop) [DecidablePred P] :
+    Nat.card {i : ι // P i} = (univ.filter (fun i => P i)).card := by
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+theorem alg_var (q Q t D S2 Ns : ℝ) (hq : 1 < q) (hQ : q < Q) (ht : 1 < t) (hNs : 0 < Ns)
+    (h : S2 * ((Q - 1) * (Q - q)) = D * (Ns * ((t - 1) * ((q - 1) * (Q - q) +
+      (D - (q - 1)) * (t - q))))) :
+    S2 / (t - 1) ^ 2 = Ns * (D / (Q - 1) * (1 - D / (Q - 1)) *
+      ((Q - 1) / (q - 1) - (t - 1) / (q - 1)) /
+        ((t - 1) / (q - 1) * ((Q - 1) / (q - 1) - 1)) + (D / (Q - 1)) ^ 2) := by
+  have h1 : Q - 1 ≠ 0 := by intro h; linarith
+  have h2 : Q - q ≠ 0 := by intro h; linarith
+  have h3 : t - 1 ≠ 0 := by intro h; linarith
+  have h4 : q - 1 ≠ 0 := by intro h; linarith
+  have h5 : (Q - 1) / (q - 1) - 1 = (Q - q) / (q - 1) := by field_simp; ring
+  have hS2 : S2 = D * (Ns * ((t - 1) * ((q - 1) * (Q - q) + (D - (q - 1)) * (t - q)))) /
+      ((Q - 1) * (Q - q)) := by
+    rw [eq_div_iff (mul_ne_zero h1 h2)]; exact h
+  rw [hS2, h5]
+  field_simp
+  ring
+
+theorem alg_bonf (p v K N : ℝ) (hK : 0 < K) (hN : N - 1 ≠ 0) (hv : v = p * (1 - p) * (N - K) / (K * (N - 1))) :
+    3 / 2 * (K * p) - K ^ 2 * (v + p ^ 2) / 2 = K * p - K * (K - 1) / 2 * p * (N * p - 1) / (N - 1) := by
+  rw [hv]
+  field_simp
+  ring
+
+end OMA.P495084
+
+open OMA.P495084 in
+open Module Finset in
+open OMA.S_mo_495084.MatrixRankCounts OMA.S_mo_495084.MatrixAnswer OMA.S_mo_495084.GrassmannDesign in
+theorem OMA.solution : type_of% @OMA.S_mo_495084.main := by
   intro F _ _ n m d hm hmn hd hle
   classical
-  let : Fintype F := Fintype.ofFinite F
-  let E := Mat F n m
-  have : Finite E := inferInstance
-  have : Module.Finite F E := Module.Finite.of_finite
-  have hfinE : Module.finrank F E = n * m := by
-    simp [E, Mat, Module.finrank_matrix]
-  have hfinTop : Module.finrank F (⊤ : Submodule F E) = n * m := by
-    rw [finrank_top, hfinE]
-  have hq : 2 ≤ Nat.card F := card_F_ge_two (F := F)
-  have hq1_pos : 0 < Nat.card F - 1 := by omega
-  have hnm_pos : 0 < n * m := Nat.mul_pos (lt_of_lt_of_le hm hmn) hm
-  have hp_formula := fraction_top_formula (F := F) n m hm hmn
-  have : Finite (Submodule F E) := Finite.of_injective
-    (fun L : Submodule F E => (L : Set E)) SetLike.coe_injective
-  let Ω := Space F n m d
-  let : Fintype Ω := Fintype.ofFinite Ω
-  let LineE := Grass F E 1
-  let : Fintype LineE := Fintype.ofFinite LineE
-  have hΩ_ne : Nonempty Ω := nonempty_space (F := F) (by rw [hfinE]; exact hle)
-  have hΩ_pos : 0 < Fintype.card Ω := Fintype.card_pos_iff.mpr hΩ_ne
-  have hΩ_pos_R : (0 : ℝ) < (Fintype.card Ω : ℝ) := Nat.cast_pos.mpr hΩ_pos
-  let N_nat : ℕ := blockSize F (n * m)
-  let K_nat : ℕ := blockSize F d
-  have hN_pos : 0 < N_nat := blockSize_pos (F := F) hnm_pos
-  have hK_pos : 0 < K_nat := blockSize_pos (F := F) hd
-  let DefLine : LineE → Prop := fun L => ∃ v ∈ L.1, v ≠ 0 ∧ Deficient v
-  let B : Finset LineE := Finset.univ.filter DefLine
-  have hcard_lines_W : ∀ (W : Submodule F E),
-      (Finset.univ.filter (fun L : LineE => L.1 ≤ W)).card = blockSize F (Module.finrank F W) := by
-    intro W
-    have h1 := card_lines_in_subspace (F := F) W (fun _ => True) (fun _ _ _ => Iff.rfl)
-    have hL_eq : Nat.card {L : LineE // L.1 ≤ W ∧ ∃ v ∈ L.1, v ≠ 0 ∧ True} =
-        (Finset.univ.filter (fun L : LineE => L.1 ≤ W)).card := by
-      rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-      refine Nat.card_congr {
-        toFun := fun L => ⟨L.1, by simp [L.2.1]⟩
-        invFun := fun L => ⟨L.1, (Finset.mem_filter.mp L.2).2, by
-          have hne : (L.1.1 : Submodule F E) ≠ ⊥ := by
-            intro hbot; have := L.1.2; rw [hbot, finrank_bot] at this; omega
-          obtain ⟨v, hvL, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-          exact ⟨v, hvL, hv0, trivial⟩⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl
-      }
-    have hV_eq : Nat.card {v : W // v ≠ 0 ∧ True} = Nat.card F ^ Module.finrank F W - 1 := by
-      let : Fintype W := Fintype.ofFinite W
-      have eV : {v : W // v ≠ 0 ∧ True} ≃ {v : W // v ≠ 0} :=
-        ⟨fun x => ⟨x.1, x.2.1⟩, fun x => ⟨x.1, x.2, trivial⟩, fun _ => rfl, fun _ => rfl⟩
-      rw [Nat.card_congr eV, Nat.card_eq_fintype_card, card_ne_zero,
-        ← Nat.card_eq_fintype_card, natCard_eq_pow_finrank (F := F)]
-    rw [hL_eq, hV_eq, ← blockSize_mul (F := F)] at h1
-    exact Nat.eq_of_mul_eq_mul_left hq1_pos h1
-  have hcard_LineE : Fintype.card LineE = N_nat := by
-    have h := hcard_lines_W (⊤ : Submodule F E)
-    have htop_f : (Finset.univ.filter (fun L : LineE => L.1 ≤ (⊤ : Submodule F E))) = Finset.univ := by
-      ext L; simp
-    rw [htop_f, Finset.card_univ, hfinTop] at h
-    exact h
-  have hfrac_W : ∀ (W : Submodule F E), 0 < Module.finrank F W →
-      fraction W = ((Finset.univ.filter (fun L : LineE => L.1 ≤ W ∧ DefLine L)).card : ℝ) /
-        (blockSize F (Module.finrank F W) : ℝ) := by
-    intro W hWpos
-    unfold fraction
-    have hdef := card_lines_in_subspace (F := F) W Deficient (fun c v hc => deficient_smul_iff hc v)
-    have hL_eq : Nat.card {L : LineE // L.1 ≤ W ∧ DefLine L} =
-        (Finset.univ.filter (fun L : LineE => L.1 ≤ W ∧ DefLine L)).card := by
-      rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-      exact Nat.card_congr ⟨fun x => ⟨x.1, by simp [x.2]⟩, fun x => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-        fun _ => rfl, fun _ => rfl⟩
-    rw [hL_eq] at hdef
-    have hcardW : Nat.card W - 1 = (Nat.card F - 1) * blockSize F (Module.finrank F W) := by
-      rw [natCard_eq_pow_finrank (F := F), blockSize_mul]
-    rw [← hdef, hcardW]
-    push_cast
-    have hq1R : ((Nat.card F - 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hq1_pos)
-    have hbR : (blockSize F (Module.finrank F W) : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.ne_of_gt (blockSize_pos (F := F) hWpos))
-    field_simp [hq1R, hbR]
-  set p : ℝ := fraction (⊤ : Submodule F E)
-  have hp_B : p = (B.card : ℝ) / (N_nat : ℝ) := by
-    have h := hfrac_W (⊤ : Submodule F E) (by rw [hfinTop]; exact hnm_pos)
-    have hfil : (Finset.univ.filter (fun L : LineE => L.1 ≤ (⊤ : Submodule F E) ∧ DefLine L)) = B := by
-      ext L; simp [B]
-    rw [hfil, hfinTop] at h
-    exact h
-  let X : Ω → ℕ := fun W => (B.filter (fun L : LineE => L.1 ≤ W.1)).card
-  have hfrac_X : ∀ W : Ω, fraction W.1 = (X W : ℝ) / (K_nat : ℝ) := by
-    intro W
-    have h := hfrac_W W.1 (by rw [W.2]; exact hd)
-    have hfil : (Finset.univ.filter (fun L : LineE => L.1 ≤ W.1 ∧ DefLine L)) =
-        B.filter (fun L : LineE => L.1 ≤ W.1) := by
-      ext L; simp [B, and_comm]
-    rw [hfil, W.2] at h
-    exact h
-  -- 1-design
-  have hr1_const : ∀ L1 L2 : LineE,
-      (Finset.univ.filter (fun W : Ω => L1.1 ≤ W.1)).card =
-      (Finset.univ.filter (fun W : Ω => L2.1 ≤ W.1)).card := by
-    intro L1 L2
-    obtain ⟨e, he⟩ := exists_linearEquiv_line (F := F) L1 L2
-    refine Finset.card_bij (fun W _ => (⟨W.1.map (e : E →ₗ[F] E), by
-      rw [LinearEquiv.finrank_map_eq, W.2]⟩ : Ω)) ?_ ?_ ?_
-    · intro W hW
-      rw [Finset.mem_filter] at hW ⊢
-      exact ⟨Finset.mem_univ _, he ▸ Submodule.map_mono hW.2⟩
-    · intro W1 _ W2 _ hEq
-      apply Subtype.ext
-      have h1 : W1.1.map (e : E →ₗ[F] E) = W2.1.map (e : E →ₗ[F] E) := congrArg Subtype.val hEq
-      have h2 := congrArg (Submodule.map (e.symm : E →ₗ[F] E)) h1
-      rw [map_symm_map, map_symm_map] at h2
-      exact h2
-    · intro W' hW'
-      rw [Finset.mem_filter] at hW'
-      let W : Ω := ⟨W'.1.map (e.symm : E →ₗ[F] E), by
-        rw [LinearEquiv.finrank_map_eq, W'.2]⟩
-      refine ⟨W, ?_, ?_⟩
-      · rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
-        have h1 : L2.1.map (e.symm : E →ₗ[F] E) ≤ W'.1.map (e.symm : E →ₗ[F] E) :=
-          Submodule.map_mono hW'.2
-        rw [← he, map_symm_map] at h1
-        exact h1
-      · apply Subtype.ext; dsimp only [W]; exact map_symm_map e.symm W'.1
-  have hL0 : Nonempty LineE := nonempty_space (F := F) (by rw [hfinE]; omega)
-  let L0 : LineE := Classical.arbitrary LineE
-  let r1 : ℕ := (Finset.univ.filter (fun W : Ω => L0.1 ≤ W.1)).card
-  have hr1_eq : ∀ L : LineE, (Finset.univ.filter (fun W : Ω => L.1 ≤ W.1)).card = r1 :=
-    fun L => hr1_const L L0
-  have hdouble1 : Fintype.card Ω * K_nat = N_nat * r1 := by
-    have h1 : ∑ W : Ω, (Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).card =
-        ∑ L : LineE, (Finset.univ.filter (fun W : Ω => L.1 ≤ W.1)).card := by
-      simp only [Finset.card_filter]
-      exact Finset.sum_comm
-    have hL : ∑ W : Ω, (Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).card =
-        Fintype.card Ω * K_nat := by
-      have : ∀ W : Ω, (Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).card = K_nat := by
-        intro W; rw [hcard_lines_W W.1, W.2]
-      simp [this]
-    have hR : ∑ L : LineE, (Finset.univ.filter (fun W : Ω => L.1 ≤ W.1)).card = N_nat * r1 := by
-      simp [hr1_eq, hcard_LineE]
-    linarith
-  have hsumX : ∑ W : Ω, X W = B.card * r1 := by
-    have h1 : ∑ W : Ω, X W = ∑ L ∈ B, (Finset.univ.filter (fun W : Ω => L.1 ≤ W.1)).card := by
-      dsimp only [X]
-      simp only [Finset.card_filter]
-      exact Finset.sum_comm
-    rw [h1]
-    simp [hr1_eq]
-  have hexp_eq : ∀ f : Ω → ℝ, expectation f = (∑ W : Ω, f W) / (Fintype.card Ω : ℝ) := by
-    intro f
-    unfold expectation DesignMoments.mean
-    congr 1
-  have hmean_sum : (∑ W : Ω, fraction W.1) / (Fintype.card Ω : ℝ) = p := by
-    have hsumf : ∑ W : Ω, fraction W.1 = (∑ W : Ω, (X W : ℝ)) / (K_nat : ℝ) := by
-      simp_rw [hfrac_X, ← Finset.sum_div]
-    rw [hsumf, ← Nat.cast_sum, hsumX, hp_B]
-    have hdouble1R : (Fintype.card Ω : ℝ) * (K_nat : ℝ) = (N_nat : ℝ) * (r1 : ℝ) := by
-      exact_mod_cast hdouble1
-    have hNR : (N_nat : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN_pos)
-    have hKR : (K_nat : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hK_pos)
-    have hΩR : (Fintype.card Ω : ℝ) ≠ 0 := ne_of_gt hΩ_pos_R
-    push_cast
-    field_simp [hNR, hKR, hΩR]
-    linear_combination (B.card : ℝ) * hdouble1R.symm
-  have hmean_eq : expectation (fun W : Ω => fraction W.1) = p := by
-    rw [hexp_eq]; exact hmean_sum
-  have hexpX : (∑ W : Ω, (X W : ℝ)) / (Fintype.card Ω : ℝ) = (K_nat : ℝ) * p := by
-    have hKR : (K_nat : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hK_pos)
-    have hm1 := hmean_sum
-    have hsf : ∑ W : Ω, fraction W.1 = (∑ W : Ω, (X W : ℝ)) / (K_nat : ℝ) := by
-      simp_rw [hfrac_X, ← Finset.sum_div]
-    rw [hsf, div_div, mul_comm (K_nat : ℝ), ← div_div] at hm1
-    rw [(div_eq_iff hKR).mp hm1, mul_comm]
-  -- 2-design: factorial second moment
-  have hfact2 : 1 < n * m →
-      (∑ W : Ω, (X W : ℝ) * ((X W : ℝ) - 1)) / (Fintype.card Ω : ℝ) =
-        (K_nat : ℝ) * ((K_nat : ℝ) - 1) * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1) := by
-    intro hnm1
-    have hN1 : 1 < N_nat := blockSize_gt_one (F := F) hnm1
-    have hN1R : (N_nat : ℝ) - 1 ≠ 0 := by
-      have : (1 : ℝ) < (N_nat : ℝ) := by exact_mod_cast hN1
-      linarith
-    have hpair_const : ∀ (L1 L2 L1' L2' : LineE), L1 ≠ L2 → L1' ≠ L2' →
-        (Finset.univ.filter (fun W : Ω => L1.1 ≤ W.1 ∧ L2.1 ≤ W.1)).card =
-        (Finset.univ.filter (fun W : Ω => L1'.1 ≤ W.1 ∧ L2'.1 ≤ W.1)).card := by
-      intro L1 L2 L1' L2' h12 h12'
-      obtain ⟨e, he1, he2⟩ := exists_linearEquiv_pair (F := F) h12 h12'
-      refine Finset.card_bij (fun W _ => (⟨W.1.map (e : E →ₗ[F] E), by
-        rw [LinearEquiv.finrank_map_eq, W.2]⟩ : Ω)) ?_ ?_ ?_
-      · intro W hW
-        rw [Finset.mem_filter] at hW ⊢
-        exact ⟨Finset.mem_univ _, he1 ▸ Submodule.map_mono hW.2.1, he2 ▸ Submodule.map_mono hW.2.2⟩
-      · intro W1 _ W2 _ hEq
-        apply Subtype.ext
-        have h1 : W1.1.map (e : E →ₗ[F] E) = W2.1.map (e : E →ₗ[F] E) := congrArg Subtype.val hEq
-        have h2 := congrArg (Submodule.map (e.symm : E →ₗ[F] E)) h1
-        rw [map_symm_map, map_symm_map] at h2
-        exact h2
-      · intro W' hW'
-        rw [Finset.mem_filter] at hW'
-        let W : Ω := ⟨W'.1.map (e.symm : E →ₗ[F] E), by
-          rw [LinearEquiv.finrank_map_eq, W'.2]⟩
-        refine ⟨W, ?_, ?_⟩
-        · rw [Finset.mem_filter]
-          have h1 : L1'.1.map (e.symm : E →ₗ[F] E) = L1.1 := by rw [← he1]; exact map_symm_map e L1.1
-          have h2 : L2'.1.map (e.symm : E →ₗ[F] E) = L2.1 := by rw [← he2]; exact map_symm_map e L2.1
-          exact ⟨Finset.mem_univ _, h1 ▸ Submodule.map_mono hW'.2.1,
-            h2 ▸ Submodule.map_mono hW'.2.2⟩
-        · apply Subtype.ext; dsimp only [W]; exact map_symm_map e.symm W'.1
-    have htwo : ∃ a b : LineE, a ≠ b := by
-      have : 1 < Fintype.card LineE := by rw [hcard_LineE]; exact hN1
-      exact Fintype.exists_pair_of_one_lt_card this
-    rcases htwo with ⟨L1_0, L2_0, h12_0⟩
-    let lam : ℕ := (Finset.univ.filter (fun W : Ω => L1_0.1 ≤ W.1 ∧ L2_0.1 ≤ W.1)).card
-    have hlam_eq : ∀ L1 L2 : LineE, L1 ≠ L2 →
-        (Finset.univ.filter (fun W : Ω => L1.1 ≤ W.1 ∧ L2.1 ≤ W.1)).card = lam :=
-      fun L1 L2 hne => hpair_const L1 L2 L1_0 L2_0 hne h12_0
-    have hoff_card : ∀ (S : Finset LineE), (S.offDiag).card = S.card * (S.card - 1) := by
-      intro S
-      rw [Finset.offDiag_card]
-      cases h : S.card with
-      | zero => simp
-      | succ k =>
-        have hmul : (k + 1) * (k + 1) = (k + 1) * k + (k + 1) := by ring
-        simp only [Nat.add_sub_cancel]
-        omega
-    have hdouble2 : Fintype.card Ω * (K_nat * (K_nat - 1)) = N_nat * (N_nat - 1) * lam := by
-      have h1 : ∑ W : Ω, ((Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-          ∑ p ∈ (Finset.univ : Finset LineE).offDiag,
-            (Finset.univ.filter (fun W : Ω => p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1)).card := by
-        have hrew : ∀ W : Ω, ((Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-            ∑ p ∈ (Finset.univ : Finset LineE).offDiag,
-              if p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1 then 1 else 0 := by
-          intro W
-          rw [← Finset.card_filter]
-          congr 1
-          ext ⟨a, b⟩
-          simp [Finset.mem_offDiag]
-          tauto
-        simp_rw [hrew]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        rw [Finset.card_filter]
-      have hL : ∑ W : Ω, ((Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-          Fintype.card Ω * (K_nat * (K_nat - 1)) := by
-        have : ∀ W : Ω, ((Finset.univ.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-            K_nat * (K_nat - 1) := by
-          intro W; rw [hoff_card, hcard_lines_W W.1, W.2]
-        simp [this]
-      have hR : ∑ p ∈ (Finset.univ : Finset LineE).offDiag,
-            (Finset.univ.filter (fun W : Ω => p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1)).card =
-          N_nat * (N_nat - 1) * lam := by
-        have : ∑ p ∈ (Finset.univ : Finset LineE).offDiag,
-              (Finset.univ.filter (fun W : Ω => p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1)).card =
-            ∑ _p ∈ (Finset.univ : Finset LineE).offDiag, lam :=
-          Finset.sum_congr rfl fun p hp => hlam_eq p.1 p.2 (Finset.mem_offDiag.mp hp).2.2
-        rw [this, Finset.sum_const, hoff_card, Finset.card_univ, hcard_LineE, smul_eq_mul]
-      linarith
-    have hsumX2 : ∑ W : Ω, X W * (X W - 1) = B.card * (B.card - 1) * lam := by
-      have h1 : ∑ W : Ω, ((B.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-          ∑ p ∈ B.offDiag, (Finset.univ.filter (fun W : Ω => p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1)).card := by
-        have hrew : ∀ W : Ω, ((B.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-            ∑ p ∈ B.offDiag, if p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1 then 1 else 0 := by
-          intro W
-          rw [← Finset.card_filter]
-          congr 1
-          ext ⟨a, b⟩
-          simp [Finset.mem_offDiag]
-          tauto
-        simp_rw [hrew]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        rw [Finset.card_filter]
-      have hL : ∑ W : Ω, ((B.filter (fun L : LineE => L.1 ≤ W.1)).offDiag).card =
-          ∑ W : Ω, X W * (X W - 1) :=
-        Finset.sum_congr rfl fun W _ => hoff_card _
-      have hR : ∑ p ∈ B.offDiag, (Finset.univ.filter (fun W : Ω => p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1)).card =
-          B.card * (B.card - 1) * lam := by
-        have : ∑ p ∈ B.offDiag, (Finset.univ.filter (fun W : Ω => p.1.1 ≤ W.1 ∧ p.2.1 ≤ W.1)).card =
-            ∑ _p ∈ B.offDiag, lam :=
-          Finset.sum_congr rfl fun p hp => hlam_eq p.1 p.2 (Finset.mem_offDiag.mp hp).2.2
-        rw [this, Finset.sum_const, hoff_card, smul_eq_mul]
-      linarith
-    have hcast_mul : ∀ k : ℕ, ((k * (k - 1) : ℕ) : ℝ) = (k : ℝ) * ((k : ℝ) - 1) := by
-      intro k
-      cases k with
-      | zero => simp
-      | succ k => push_cast; ring
-    have hsumR : ∑ W : Ω, (X W : ℝ) * ((X W : ℝ) - 1) =
-        (B.card : ℝ) * ((B.card : ℝ) - 1) * (lam : ℝ) := by
-      have : ∑ W : Ω, (X W : ℝ) * ((X W : ℝ) - 1) =
-          ((∑ W : Ω, X W * (X W - 1) : ℕ) : ℝ) := by
-        rw [Nat.cast_sum]
-        exact Finset.sum_congr rfl fun W _ => (hcast_mul (X W)).symm
-      rw [this, hsumX2, Nat.cast_mul, hcast_mul]
-    have hdouble2R : (Fintype.card Ω : ℝ) * ((K_nat : ℝ) * ((K_nat : ℝ) - 1)) =
-        (N_nat : ℝ) * ((N_nat : ℝ) - 1) * (lam : ℝ) := by
-      have h := congrArg (Nat.cast (R := ℝ)) hdouble2
-      simpa [Nat.cast_mul, hcast_mul] using h
-    have hNR : (N_nat : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN_pos)
-    have hΩR : (Fintype.card Ω : ℝ) ≠ 0 := ne_of_gt hΩ_pos_R
-    rw [hsumR, hp_B]
-    field_simp [hNR, hN1R, hΩR]
-    linear_combination (B.card : ℝ) * ((B.card : ℝ) - 1) * hdouble2R.symm
-  have hvar_sum : (∑ W : Ω, (fraction W.1 - p) ^ 2) / (Fintype.card Ω : ℝ) = variance F n m d := by
-    by_cases hnm1 : 1 < n * m
-    · have hN1 : 1 < N_nat := blockSize_gt_one (F := F) hnm1
-      have hN1R : (N_nat : ℝ) - 1 ≠ 0 := by
-        have : (1 : ℝ) < (N_nat : ℝ) := by exact_mod_cast hN1
-        linarith
-      have hKR : (K_nat : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hK_pos)
-      have hΩR : (Fintype.card Ω : ℝ) ≠ 0 := ne_of_gt hΩ_pos_R
-      have hf2 := hfact2 hnm1
-      have hexpX2 : (∑ W : Ω, (X W : ℝ) ^ 2) / (Fintype.card Ω : ℝ) =
-          (K_nat : ℝ) * p + (K_nat : ℝ) * ((K_nat : ℝ) - 1) * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1) := by
-        have hsplit : ∑ W : Ω, (X W : ℝ) ^ 2 =
-            (∑ W : Ω, (X W : ℝ)) + ∑ W : Ω, (X W : ℝ) * ((X W : ℝ) - 1) := by
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun W _ => ?_
-          ring
-        rw [hsplit, add_div, hexpX, hf2]
-      have hexpf2 : (∑ W : Ω, (fraction W.1) ^ 2) / (Fintype.card Ω : ℝ) =
-          ((∑ W : Ω, (X W : ℝ) ^ 2) / (Fintype.card Ω : ℝ)) / (K_nat : ℝ) ^ 2 := by
-        have : ∑ W : Ω, (fraction W.1) ^ 2 = (∑ W : Ω, (X W : ℝ) ^ 2) / (K_nat : ℝ) ^ 2 := by
-          simp_rw [hfrac_X, div_pow, ← Finset.sum_div]
-        rw [this, div_div, mul_comm ((K_nat : ℝ) ^ 2), ← div_div]
-      have hexp_expand : (∑ W : Ω, (fraction W.1 - p) ^ 2) / (Fintype.card Ω : ℝ) =
-          (∑ W : Ω, (fraction W.1) ^ 2) / (Fintype.card Ω : ℝ) - p ^ 2 := by
-        have hsum_exp : ∑ W : Ω, (fraction W.1 - p) ^ 2 =
-            (∑ W : Ω, (fraction W.1) ^ 2) - 2 * p * (∑ W : Ω, fraction W.1) +
-              (Fintype.card Ω : ℝ) * p ^ 2 := by
-          have : ∀ W : Ω, (fraction W.1 - p) ^ 2 =
-              (fraction W.1) ^ 2 - 2 * p * fraction W.1 + p ^ 2 := fun W => by ring
-          simp_rw [this, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
-            Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        have hsum_f : ∑ W : Ω, fraction W.1 = p * (Fintype.card Ω : ℝ) :=
-          (div_eq_iff hΩR).mp hmean_sum
-        rw [hsum_exp, hsum_f]
-        field_simp [hΩR]
-        ring
-      rw [hexp_expand, hexpf2, hexpX2]
-      unfold variance
-      change ((K_nat : ℝ) * p +
-          (K_nat : ℝ) * ((K_nat : ℝ) - 1) * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1)) /
-          (K_nat : ℝ) ^ 2 - p ^ 2 =
-        p * (1 - p) * ((N_nat : ℝ) - (K_nat : ℝ)) / ((K_nat : ℝ) * ((N_nat : ℝ) - 1))
-      field_simp [hKR, hN1R]
-      ring
-    · have hnm_eq1 : n * m = 1 := by omega
-      have hd_eq1 : d = 1 := by omega
-      have hW_top : ∀ W : Ω, W.1 = ⊤ := fun W =>
-        Submodule.eq_top_of_finrank_eq (by rw [W.2, hfinE, hnm_eq1, hd_eq1])
-      have hzero : (∑ W : Ω, (fraction W.1 - p) ^ 2) / (Fintype.card Ω : ℝ) = 0 := by
-        have : ∀ W : Ω, (fraction W.1 - p) ^ 2 = 0 := fun W => by rw [hW_top W]; simp [p]
-        simp [this]
-      rw [hzero]
-      unfold variance
-      dsimp only
-      rw [hnm_eq1, hd_eq1, sub_self, mul_zero, zero_div]
-  have hvar_eq : expectation (fun W : Ω => (fraction W.1 - p) ^ 2) = variance F n m d := by
-    rw [hexp_eq]; exact hvar_sum
-  have hcantelli : ∀ s : ℝ, 0 < s → tail F n m d (p + s) ≤ variance F n m d / (variance F n m d + s ^ 2) := by
-    intro s hs
+  letI : Fintype F := Fintype.ofFinite F
+  letI : Finite (Submodule F (Mat F n m)) := Finite.of_injective
+    (fun L : Submodule F (Mat F n m) => (L : Set (Mat F n m))) SetLike.coe_injective
+  letI instS : Fintype (Sp F (Mat F n m) d) := Fintype.ofFinite _
+  intro p v
+  have hp : p = fraction (⊤ : Submodule F (Mat F n m)) := rfl
+  set P : Mat F n m → Prop := fun A => Deficient A with hPdef
+  have hP : ∀ c : F, c ≠ 0 → ∀ x : Mat F n m, P x → P (c • x) := fun c hc x hx => def_smul c hc x hx
+  have hqN : Nat.card F = Fintype.card F := Nat.card_eq_fintype_card
+  have hq1 : (1 : ℝ) < Fintype.card F := by exact_mod_cast Fintype.one_lt_card
+  have hM : finrank F (Mat F n m) = n * m := finrank_mat
+  have hnm : 1 ≤ n * m := by nlinarith
+  have hQ1 : (1 : ℝ) < (Fintype.card F : ℝ) ^ (n * m) := one_lt_pow₀ hq1 (by omega)
+  have ht1 : (1 : ℝ) < (Fintype.card F : ℝ) ^ d := one_lt_pow₀ hq1 (by omega)
+  have ht0 : (Fintype.card F : ℝ) ^ d - 1 ≠ 0 := by linarith
+  have hQ0 : (Fintype.card F : ℝ) ^ (n * m) - 1 ≠ 0 := by linarith
+  have hq0 : (Fintype.card F : ℝ) - 1 ≠ 0 := by linarith
+  -- the number of subspaces
+  have hNs : 0 < Fintype.card (Sp F (Mat F n m) d) := by
+    obtain ⟨V, hV⟩ := exists_sub (F := F) (E := Mat F n m) (d := d) (by rw [hM]; exact hle)
+    exact Fintype.card_pos_iff.mpr ⟨⟨V, hV⟩⟩
+  have hNsR : (0 : ℝ) < Fintype.card (Sp F (Mat F n m) d) := by exact_mod_cast hNs
+  -- p in terms of the deficient set
+  have hacntTop : acnt P (⊤ : Submodule F (Mat F n m)) = (Dset P).card := by
+    unfold acnt Dset; congr 1; ext x; simp
+  have hpD : p = ((Dset P).card : ℝ) / ((Fintype.card F : ℝ) ^ (n * m) - 1) := by
+    rw [hp, fraction_eq, finrank_top, hM, hacntTop]
+  have hX : ∀ W : Sp F (Mat F n m) d,
+      fraction W.1 = (acnt P W.1 : ℝ) / ((Fintype.card F : ℝ) ^ d - 1) := by
+    intro W; rw [fraction_eq, W.2]
+  -- first moment
+  have E1 : ∑ W : Sp F (Mat F n m) d, fraction W.1 = Fintype.card (Sp F (Mat F n m) d) * p := by
+    simp_rw [hX]
+    rw [← Finset.sum_div]
+    have m1 := moment1 (P := P) (F := F) d
+    rw [hM] at m1
+    have hsum : (∑ W : Sp F (Mat F n m) d, (acnt P W.1 : ℝ)) = ((Dset P).card : ℝ) *
+        (Fintype.card (Sp F (Mat F n m) d) * ((Fintype.card F : ℝ) ^ d - 1)) /
+          ((Fintype.card F : ℝ) ^ (n * m) - 1) := by
+      rw [eq_div_iff (by linarith)]; exact m1
+    rw [hsum, hpD]
+    field_simp
+  have hvdef : v = p * (1 - p) * ((blockSize F (n * m) : ℝ) - blockSize F d) /
+      ((blockSize F d : ℝ) * ((blockSize F (n * m) : ℝ) - 1)) := rfl
+  -- second moment
+  have E2 : ∑ W : Sp F (Mat F n m) d, fraction W.1 ^ 2 =
+      Fintype.card (Sp F (Mat F n m) d) * (v + p ^ 2) := by
+    rcases Nat.lt_or_ge 1 (n * m) with h2 | h1
+    · simp_rw [hX, div_pow]
+      rw [← Finset.sum_div]
+      have m2 := moment2 (F := F) hP d (by omega) (by rw [hM]; omega)
+      rw [hM] at m2
+      have hQq : (Fintype.card F : ℝ) < (Fintype.card F : ℝ) ^ (n * m) := by
+        calc (Fintype.card F : ℝ) = (Fintype.card F : ℝ) ^ 1 := (pow_one _).symm
+          _ < _ := pow_lt_pow_right₀ hq1 h2
+      have := alg_var _ _ _ _ _ _ hq1 hQq ht1 hNsR m2
+      rw [this, hvdef, hpD, blockSize_cast, blockSize_cast]
+    · have hnm1 : n * m = 1 := by omega
+      have hd1 : d = 1 := by omega
+      have hall : ∀ W : Sp F (Mat F n m) d, fraction W.1 = p := by
+        intro W
+        have : W.1 = ⊤ := Submodule.eq_top_of_finrank_eq (by rw [W.2, hM]; omega)
+        rw [this]
+      have hv0 : v = 0 := by
+        rw [hvdef]
+        have : (blockSize F (n * m) : ℝ) - blockSize F d = 0 := by rw [hnm1, hd1]; ring
+        rw [this]; ring
+      simp_rw [hall]
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hv0]; ring
+  have hS1 : ∑ W : Sp F (Mat F n m) d, (fraction W.1 - p) = 0 := by
+    rw [Finset.sum_sub_distrib, E1, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+  have hS2 : ∑ W : Sp F (Mat F n m) d, (fraction W.1 - p) ^ 2 =
+      Fintype.card (Sp F (Mat F n m) d) * v := by
+    have : ∀ W : Sp F (Mat F n m) d, (fraction W.1 - p) ^ 2 =
+        fraction W.1 ^ 2 - 2 * p * fraction W.1 + p ^ 2 := fun W => by ring
+    simp_rw [this]
+    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, E2, ← Finset.mul_sum, E1,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    ring
+  have hv0 : 0 ≤ v := by
+    have : 0 ≤ ∑ W : Sp F (Mat F n m) d, (fraction W.1 - p) ^ 2 :=
+      Finset.sum_nonneg (fun W _ => sq_nonneg _)
+    rw [hS2] at this
+    exact (mul_nonneg_iff_of_pos_left hNsR).mp this
+  have hXnn : ∀ W : Sp F (Mat F n m) d, 0 ≤ fraction W.1 := by
+    intro W; rw [hX]; exact div_nonneg (Nat.cast_nonneg _) (by linarith)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [hpD, card_D hm hmn, hqN, cast_pow_sub_one]
+  · rw [expectation_eq, E1]; field_simp
+  · rw [expectation_eq, hS2]; field_simp
+  · intro s hs
     unfold tail
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.card_eq_fintype_card]
-    exact cantelli_fin (fun W : Ω => fraction W.1) p (variance F n m d) s hΩ_pos hmean_sum hvar_sum hs
-  have hhit_eq : hit F n m d =
-      ((Finset.univ.filter (fun W : Ω => 0 < fraction W.1)).card : ℝ) / (Fintype.card Ω : ℝ) := by
-    unfold hit
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.card_eq_fintype_card]
-  have hpos_iff : ∀ W : Ω, 0 < fraction W.1 ↔ 0 < X W := fun W => by
-    rw [hfrac_X W, div_pos_iff_of_pos_right (Nat.cast_pos.mpr hK_pos), Nat.cast_pos]
-  have hbonf : 1 < n * m →
-      (K_nat : ℝ) * p - (K_nat : ℝ) * ((K_nat : ℝ) - 1) / 2 * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1) ≤
-        hit F n m d ∧ hit F n m d ≤ (K_nat : ℝ) * p := by
-    intro hnm1
-    have hfil : Finset.univ.filter (fun W : Ω => 0 < fraction W.1) =
-        Finset.univ.filter (fun W : Ω => 0 < X W) := by
-      ext W; simp [hpos_iff]
-    rw [hhit_eq, hfil]
-    have hb := bonferroni_fin X ((K_nat : ℝ) * p)
-      ((K_nat : ℝ) * ((K_nat : ℝ) - 1) * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1))
-      hΩ_pos hexpX (hfact2 hnm1)
-    have hrew : (K_nat : ℝ) * ((K_nat : ℝ) - 1) * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1) / 2 =
-        (K_nat : ℝ) * ((K_nat : ℝ) - 1) / 2 * p * ((N_nat : ℝ) * p - 1) / ((N_nat : ℝ) - 1) := by
-      ring
-    rw [hrew] at hb
-    exact hb
-  have hpz : 0 < p → p ^ 2 / (variance F n m d + p ^ 2) ≤ hit F n m d := by
-    intro hp_pos
-    rw [hhit_eq]
-    have hnn : ∀ W : Ω, 0 ≤ fraction W.1 := fun W => by
-      rw [hfrac_X W]
-      exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-    exact paley_zygmund_fin (fun W : Ω => fraction W.1) p (variance F n m d) hΩ_pos
-      hnn hmean_sum hvar_sum hp_pos
-  exact ⟨hp_formula, hmean_eq, hvar_eq, hcantelli, hbonf, hpz⟩
-
-end OMA.S_mo_495084
-
-theorem OMA.solution : type_of% @OMA.S_mo_495084.main :=
-  OMA.S_mo_495084.main_proof
+    rw [natcard_filter, Nat.card_eq_fintype_card]
+    have := cantelli (fun W : Sp F (Mat F n m) d => fraction W.1) p v s hs hv0 hS1 hS2
+    rw [div_le_iff₀ hNsR]
+    linarith [this]
+  · intro N K
+    have hN : N = ((Fintype.card F : ℝ) ^ (n * m) - 1) / ((Fintype.card F : ℝ) - 1) :=
+      blockSize_cast _
+    have hK : K = ((Fintype.card F : ℝ) ^ d - 1) / ((Fintype.card F : ℝ) - 1) :=
+      blockSize_cast _
+    have hv' : v = p * (1 - p) * (N - K) / (K * (N - 1)) := hvdef
+    have hKpos : 0 < K := by rw [hK]; exact div_pos (by linarith) (by linarith)
+    have hhit : hit F n m d = ((univ.filter (fun W : Sp F (Mat F n m) d => 0 < fraction W.1)).card : ℝ) /
+        Fintype.card (Sp F (Mat F n m) d) := by
+      unfold hit
+      rw [natcard_filter, Nat.card_eq_fintype_card]
+    refine ⟨fun h2 => ?_, fun hp0 => ?_⟩
+    · have hQq : (Fintype.card F : ℝ) < (Fintype.card F : ℝ) ^ (n * m) := by
+        calc (Fintype.card F : ℝ) = (Fintype.card F : ℝ) ^ 1 := (pow_one _).symm
+          _ < _ := pow_lt_pow_right₀ hq1 h2
+      have hN1 : N - 1 ≠ 0 := by
+        rw [hN]
+        intro h
+        have : ((Fintype.card F : ℝ) ^ (n * m) - 1) / ((Fintype.card F : ℝ) - 1) = 1 := by linarith
+        rw [div_eq_one_iff_eq hq0] at this
+        linarith
+      have hYeq : ∀ W : Sp F (Mat F n m) d, K * fraction W.1 =
+          (acnt P W.1 : ℝ) / ((Fintype.card F : ℝ) - 1) := by
+        intro W; rw [hX, hK]; field_simp
+      have hY : ∀ W : Sp F (Mat F n m) d,
+          K * fraction W.1 = 0 ∨ K * fraction W.1 = 1 ∨ 2 ≤ K * fraction W.1 := by
+        intro W
+        rw [hYeq]
+        rcases acnt_gap hP W.1 with h | h | h
+        · left; rw [h]; simp
+        · right; left
+          rw [h, Nat.cast_sub Fintype.card_pos]
+          push_cast
+          exact div_self hq0
+        · right; right
+          rw [le_div_iff₀ (by linarith)]
+          have : ((2 * (Fintype.card F - 1) : ℕ) : ℝ) ≤ (acnt P W.1 : ℝ) := by exact_mod_cast h
+          rw [Nat.cast_mul, Nat.cast_sub Fintype.card_pos] at this
+          push_cast at this
+          linarith
+      have hind : ∀ W : Sp F (Mat F n m) d,
+          (if 0 < K * fraction W.1 then (1 : ℝ) else 0) =
+            (if 0 < fraction W.1 then (1 : ℝ) else 0) := by
+        intro W
+        congr 1
+        exact propext (mul_pos_iff_of_pos_left hKpos)
+      have hcard : ((univ.filter (fun W : Sp F (Mat F n m) d => 0 < fraction W.1)).card : ℝ) =
+          ∑ W : Sp F (Mat F n m) d, (if 0 < K * fraction W.1 then (1 : ℝ) else 0) := by
+        rw [Finset.natCast_card_filter]
+        exact Finset.sum_congr rfl (fun W _ => (hind W).symm)
+      have hSY : ∑ W : Sp F (Mat F n m) d, K * fraction W.1 =
+          K * (Fintype.card (Sp F (Mat F n m) d) * p) := by
+        rw [← Finset.mul_sum, E1]
+      have hSY2 : ∑ W : Sp F (Mat F n m) d, (K * fraction W.1) ^ 2 =
+          K ^ 2 * (Fintype.card (Sp F (Mat F n m) d) * (v + p ^ 2)) := by
+        simp_rw [mul_pow]
+        rw [← Finset.mul_sum, E2]
+      have hlow : ∑ W : Sp F (Mat F n m) d,
+          (K * fraction W.1 - K * fraction W.1 * (K * fraction W.1 - 1) / 2) ≤
+          ((univ.filter (fun W : Sp F (Mat F n m) d => 0 < fraction W.1)).card : ℝ) := by
+        rw [hcard]
+        exact Finset.sum_le_sum (fun W _ => (bonf_term _ (hY W)).1)
+      have hup : ((univ.filter (fun W : Sp F (Mat F n m) d => 0 < fraction W.1)).card : ℝ) ≤
+          ∑ W : Sp F (Mat F n m) d, K * fraction W.1 := by
+        rw [hcard]
+        exact Finset.sum_le_sum (fun W _ => (bonf_term _ (hY W)).2)
+      have hlow' : ∑ W : Sp F (Mat F n m) d,
+          (K * fraction W.1 - K * fraction W.1 * (K * fraction W.1 - 1) / 2) =
+          Fintype.card (Sp F (Mat F n m) d) * (3 / 2 * (K * p) - K ^ 2 * (v + p ^ 2) / 2) := by
+        have : ∀ W : Sp F (Mat F n m) d,
+            (K * fraction W.1 - K * fraction W.1 * (K * fraction W.1 - 1) / 2) =
+            3 / 2 * (K * fraction W.1) - (K * fraction W.1) ^ 2 / 2 := fun W => by ring
+        simp_rw [this]
+        rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_div, hSY, hSY2]
+        ring
+      rw [hlow', alg_bonf p v K N hKpos hN1 hv'] at hlow
+      rw [hSY] at hup
+      rw [hhit]
+      constructor
+      · rw [le_div_iff₀ hNsR]; linarith
+      · rw [div_le_iff₀ hNsR]; linarith
+    · have hpz := pz (fun W : Sp F (Mat F n m) d => fraction W.1) hXnn
+      rw [E1, E2] at hpz
+      rw [hhit, div_le_div_iff₀ (by positivity) hNsR]
+      have hc0 : (0 : ℝ) ≤ ((univ.filter (fun W : Sp F (Mat F n m) d => 0 < fraction W.1)).card : ℝ) :=
+        Nat.cast_nonneg _
+      nlinarith [hpz, hNsR, hv0]

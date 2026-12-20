@@ -1,7 +1,5 @@
 -- Credit: @zhibuzhibu
 import OMAReductions.R_oeis_a103959_R1
-import Mathlib
-
 -- Credit: @zhibuzhibu
 
 namespace OMA.A103959H1Certificate
@@ -252,73 +250,59 @@ theorem chunkTotal_spec (b : ℕ) :
         tally_spec 2000 (2000 * b)]
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally0 : 300 ≤ tally (2000 * 0) 2000 := by
+theorem tally0 : 300 ≤ tally (2000 * 0) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally1 : 240 ≤ tally (2000 * 1) 2000 := by
+theorem tally1 : 240 ≤ tally (2000 * 1) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally2 : 230 ≤ tally (2000 * 2) 2000 := by
+theorem tally2 : 230 ≤ tally (2000 * 2) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally3 : 220 ≤ tally (2000 * 3) 2000 := by
+theorem tally3 : 220 ≤ tally (2000 * 3) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally4 : 220 ≤ tally (2000 * 4) 2000 := by
+theorem tally4 : 220 ≤ tally (2000 * 4) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally5 : 200 ≤ tally (2000 * 5) 2000 := by
+theorem tally5 : 200 ≤ tally (2000 * 5) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally6 : 210 ≤ tally (2000 * 6) 2000 := by
+theorem tally6 : 210 ≤ tally (2000 * 6) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally7 : 210 ≤ tally (2000 * 7) 2000 := by
+theorem tally7 : 210 ≤ tally (2000 * 7) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally8 : 200 ≤ tally (2000 * 8) 2000 := by
+theorem tally8 : 200 ≤ tally (2000 * 8) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally9 : 190 ≤ tally (2000 * 9) 2000 := by
+theorem tally9 : 190 ≤ tally (2000 * 9) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally10 : 200 ≤ tally (2000 * 10) 2000 := by
+theorem tally10 : 200 ≤ tally (2000 * 10) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally11 : 200 ≤ tally (2000 * 11) 2000 := by
+theorem tally11 : 200 ≤ tally (2000 * 11) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally12 : 190 ≤ tally (2000 * 12) 2000 := by
+theorem tally12 : 190 ≤ tally (2000 * 12) 2000 := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem tally13 : 190 ≤ tally (2000 * 13) 2000 := by
+theorem tally13 : 190 ≤ tally (2000 * 13) 2000 := by
   decide +kernel
 
 theorem count_bound :
@@ -343,73 +327,59 @@ theorem count_bound :
   simpa only [chunkTotal_spec] using h
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good0 : allRange good 0 2000 = true := by
+theorem good0 : allRange good 0 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good1 : allRange good 2000 2000 = true := by
+theorem good1 : allRange good 2000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good2 : allRange good 4000 2000 = true := by
+theorem good2 : allRange good 4000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good3 : allRange good 6000 2000 = true := by
+theorem good3 : allRange good 6000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good4 : allRange good 8000 2000 = true := by
+theorem good4 : allRange good 8000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good5 : allRange good 10000 2000 = true := by
+theorem good5 : allRange good 10000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good6 : allRange good 12000 2000 = true := by
+theorem good6 : allRange good 12000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good7 : allRange good 14000 2000 = true := by
+theorem good7 : allRange good 14000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good8 : allRange good 16000 2000 = true := by
+theorem good8 : allRange good 16000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good9 : allRange good 18000 2000 = true := by
+theorem good9 : allRange good 18000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good10 : allRange good 20000 2000 = true := by
+theorem good10 : allRange good 20000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good11 : allRange good 22000 2000 = true := by
+theorem good11 : allRange good 22000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good12 : allRange good 24000 2000 = true := by
+theorem good12 : allRange good 24000 2000 = true := by
   decide +kernel
 
 set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-private theorem good13 : allRange good 26000 2000 = true := by
+theorem good13 : allRange good 26000 2000 = true := by
   decide +kernel
 
 theorem good_blocks :

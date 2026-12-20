@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a000961_R1_H2_R1_H2_R1_H1_R1
 
+-- Credit: @sturdy4days
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/3f346faa8727a8046dd7f574e07ab0fb4a74b095/proofs/Erdos1003.erdos_1003.variants.eps87.lean#L140-L156 (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/3f346faa8727a8046dd7f574e07ab0fb4a74b095/proofs/Erdos1003.erdos_1003.variants.eps87.lean#L174-L218 (via LTS Wiki)
+
 /-
 # A bound on reciprocal mass in the nontrivial residue class modulo three
 
@@ -9,7 +13,8 @@ its absolute terms still have the ordinary series as a majorant. Taking
 logs bounds the sum of p^(-s). A factorial controls the error in passing
 to p^(-1). Neither the largest prime nor the product of the set is bounded.
 
-Credit: @jmillertasirio
+Shorter proof: @jmillertasirio. The credit and sources above are retained
+from the previous proof on main.
 -/
 
 namespace Thirds

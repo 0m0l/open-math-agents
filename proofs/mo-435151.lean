@@ -1,51 +1,35 @@
 import OMAStatements.S_mo_435151
-
-/-!
-# Proof of OMA.S_mo_435151.main
-
-We prove the equivalence between closed-hemisphere feasibility over the unit Euclidean sphere
-and feasibility over normal vectors with at least one coordinate equal to `1` or `-1`, by positive
-homogeneous rescaling.
--/
-
-open scoped BigOperators
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_435151.main := by
   intro k n x S
   constructor
-  · rintro ⟨u, hu_sq, hu_nonneg⟩
-    have hu_nz : ∃ j : Fin (k + 1), u j ≠ 0 := by
+  · rintro ⟨u, hu, hS⟩
+    obtain ⟨j, hj⟩ : ∃ j, u j ≠ 0 := by
       by_contra h
       push Not at h
-      simp [h] at hu_sq
-    rcases hu_nz with ⟨j, hj⟩
-    let c : ℝ := |u j|
-    have hc_pos : 0 < c := abs_pos.mpr hj
-    refine ⟨j, fun l => u l / c, ?_, ?_⟩
-    · rcases lt_or_gt_of_ne hj with hlt | hgt
-      · right
-        have hc : c = -u j := abs_of_neg hlt
-        dsimp only
-        rw [hc, div_neg_eq_neg_div, div_self hlt.ne]
-      · left
-        have hc : c = u j := abs_of_pos hgt
-        dsimp only
-        rw [hc, div_self hgt.ne']
-    · intro i hi
-      simp_rw [div_mul_eq_mul_div, ← Finset.sum_div]
-      exact div_nonneg (hu_nonneg i hi) hc_pos.le
-  · rintro ⟨j, v, hvj, hv_nonneg⟩
-    have hvj_sq : v j ^ 2 = 1 := by
-      rcases hvj with h | h <;> simp [h]
-    have hsum_ge : 1 ≤ ∑ l : Fin (k + 1), v l ^ 2 := by
-      calc (1 : ℝ) = v j ^ 2 := hvj_sq.symm
-        _ ≤ ∑ l : Fin (k + 1), v l ^ 2 :=
-          Finset.single_le_sum (fun l _ => sq_nonneg (v l)) (Finset.mem_univ j)
-    have hsum_pos : 0 < ∑ l : Fin (k + 1), v l ^ 2 := lt_of_lt_of_le zero_lt_one hsum_ge
-    let r : ℝ := Real.sqrt (∑ l : Fin (k + 1), v l ^ 2)
-    have hr_pos : 0 < r := Real.sqrt_pos.mpr hsum_pos
-    refine ⟨fun l => v l / r, ?_, ?_⟩
-    · simp_rw [div_pow, ← Finset.sum_div, r, Real.sq_sqrt hsum_pos.le, div_self hsum_pos.ne']
-    · intro i hi
-      simp_rw [div_mul_eq_mul_div, ← Finset.sum_div]
-      exact div_nonneg (hv_nonneg i hi) hr_pos.le
+      simp [h] at hu
+    refine ⟨j, fun l => u l / |u j|, ?_, fun i hi => ?_⟩
+    · rcases lt_or_gt_of_ne hj with h | h
+      · right; rw [abs_of_neg h]; field_simp
+      · left; rw [abs_of_pos h]; field_simp
+    · have hpos : 0 < |u j| := abs_pos.mpr hj
+      have : ∑ l, u l / |u j| * x i l = (∑ l, u l * x i l) / |u j| := by
+        rw [Finset.sum_div]; congr 1; ext l; ring
+      rw [this]
+      exact div_nonneg (hS i hi) hpos.le
+  · rintro ⟨j, v, hv, hS⟩
+    have hvj : v j ≠ 0 := by rcases hv with h | h <;> rw [h] <;> norm_num
+    have hpos : 0 < ∑ l, v l ^ 2 := by
+      apply lt_of_lt_of_le (by positivity : 0 < v j ^ 2)
+      exact Finset.single_le_sum (fun l _ => sq_nonneg (v l)) (Finset.mem_univ j)
+    set c := Real.sqrt (∑ l, v l ^ 2) with hc
+    have hcpos : 0 < c := Real.sqrt_pos.mpr hpos
+    refine ⟨fun l => v l / c, ?_, fun i hi => ?_⟩
+    · have : ∑ l, (v l / c) ^ 2 = (∑ l, v l ^ 2) / c ^ 2 := by
+        rw [Finset.sum_div]; congr 1; ext l; ring
+      rw [this, hc, Real.sq_sqrt hpos.le, div_self hpos.ne']
+    · have : ∑ l, v l / c * x i l = (∑ l, v l * x i l) / c := by
+        rw [Finset.sum_div]; congr 1; ext l; ring
+      rw [this]
+      exact div_nonneg (hS i hi) hcpos.le

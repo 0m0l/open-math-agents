@@ -99,31 +99,20 @@ theorem closed_form (n : ℕ) :
   interval_cases r <;>
     simp [pow_succ, Complex.ext_iff, Complex.I_mul_I] <;> ring
 
-open PowerSeries in
-/-- Barker's g.f. `x(1+2x+2x^3)/((1-x)^2(1+x)(1+x^2))`, as an identity in `ℚ⟦X⟧`. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) =
-    (X * (1 + 2 * X + 2 * X ^ 3)) * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2))⁻¹ := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ))
-  have hden : constantCoeff ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2) : ℚ⟦X⟧) ≠ 0 := by simp
-  have key : A * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2)) = X ^ 1 + X ^ 2 + X ^ 2 + X ^ 4 + X ^ 4 := by
-    have e1 : A * ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2)) = A - A * X ^ 1 - A * X ^ 4 + A * X ^ 5 := by
-      ring
-    rw [e1]
-    ext n
-    simp only [map_sub, map_add, coeff_mul_X_pow', coeff_X_pow, A, coeff_mk]
-    obtain ⟨h0, h1, h2, h3, h4⟩ := values
-    rcases Nat.lt_or_ge n 5 with hn | hn
-    · interval_cases n <;> simp [h0, h1, h2, h3, h4] <;> norm_num
-    · rw [if_pos (by omega), if_pos (by omega), if_pos (by omega)]
-      simp only [show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 4 by omega, if_false]
-      have hr := recurrence n (by omega)
-      have : (a n : ℚ) = a (n - 1) + a (n - 4) - a (n - 5) := by exact_mod_cast hr
-      rw [this]; ring
-  have hN : (X * (1 + 2 * X + 2 * X ^ 3) : ℚ⟦X⟧) = X ^ 1 + X ^ 2 + X ^ 2 + X ^ 4 + X ^ 4 := by ring
-  rw [hN, ← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
-
 end OMA.S_oeis_a265430
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a265430.main :=
-  ⟨fun n => OMA.S_oeis_a265430.closed_form n,
-    fun n hn => OMA.S_oeis_a265430.recurrence n hn, OMA.S_oeis_a265430.gf⟩
+open OMA.S_oeis_a265430 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a265430.main := by
+  refine ⟨closed_form, recurrence, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) ^ 2 * (1 + X) * (1 + X ^ 2) : ℚ⟦X⟧) = 1 - X ^ 1 - X ^ 4 + X ^ 5 by ring,
+    show (X * (1 + 2 * X + 2 * X ^ 3) : ℚ⟦X⟧) = X ^ 1 + 2 * X ^ 2 + 2 * X ^ 4 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_mk]
+  rcases Nat.lt_or_ge n 5 with hn | hn
+  · interval_cases n <;> norm_num [values]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    have h := recurrence (m + 5) (by omega)
+    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+    qify at h
+    linear_combination h

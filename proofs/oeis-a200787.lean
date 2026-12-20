@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a200787
 import Mathlib
+open OMA.S_oeis_a200787
 
 open PowerSeries
 
@@ -131,12 +132,12 @@ theorem c3 : cnt 5 Q5 3 = 123 := by decide +kernel
 theorem c4 : cnt 5 Q5 4 = 164 := by decide +kernel
 theorem c5 : cnt 5 Q5 5 = 70 := by decide +kernel
 
-theorem a_sum (n : ℕ) : OMA.S_oeis_a200787.a n =
+theorem a_sum (n : ℕ) : a n =
     (n + 1).choose 1 + (n + 1).choose 2 * 30 + (n + 1).choose 3 * 123
       + (n + 1).choose 4 * 164 + (n + 1).choose 5 * 70 := by
-  have h : OMA.S_oeis_a200787.a n =
+  have h : a n =
       (univ.filter fun x : Fin 5 → Fin (n + 1) => Q5 (fun i => (x i).val)).card := by
-    unfold OMA.S_oeis_a200787.a
+    unfold a
     exact congrArg Finset.card (Finset.filter_congr (fun x _ => char n x))
   rw [h, pattern_count 5 (n + 1) Q5 hQ5]
   have e1 : ∑ k ∈ range (n + 1 + 1), (n + 1).choose k * cnt 5 Q5 k =
@@ -201,9 +202,9 @@ theorem ch5 (N : ℕ) :
     push_cast
     linarith
 
-theorem h12 (n : ℕ) : 12 * (OMA.S_oeis_a200787.a n : ℤ) =
+theorem h12 (n : ℕ) : 12 * (a n : ℤ) =
     (1 + (n : ℤ)) ^ 2 * (12 + 44 * (n : ℤ) + 33 * (n : ℤ) ^ 2 + 7 * (n : ℤ) ^ 3) := by
-  have ha : (OMA.S_oeis_a200787.a n : ℤ) =
+  have ha : (a n : ℤ) =
       ((n + 1).choose 1 : ℤ) + ((n + 1).choose 2 : ℤ) * 30 + ((n + 1).choose 3 : ℤ) * 123
         + ((n + 1).choose 4 : ℤ) * 164 + ((n + 1).choose 5 : ℤ) * 70 := by
     rw [a_sum]
@@ -236,21 +237,21 @@ theorem h12 (n : ℕ) : 12 * (OMA.S_oeis_a200787.a n : ℤ) =
 
 theorem a_val (n : ℕ) (v : ℤ)
     (h : (1 + (n : ℤ)) ^ 2 * (12 + 44 * (n : ℤ) + 33 * (n : ℤ) ^ 2 + 7 * (n : ℤ) ^ 3) = 12 * v) :
-    (OMA.S_oeis_a200787.a n : ℤ) = v := by
+    (a n : ℤ) = v := by
   have := h12 n
   linarith
 
 /-- the coefficients of the entry's generating function (offset 1) -/
-def b (n : ℕ) : ℤ := if n = 0 then (0 : ℤ) else (OMA.S_oeis_a200787.a n : ℤ)
+def b (n : ℕ) : ℤ := if n = 0 then (0 : ℤ) else (a n : ℤ)
 
 end A200787
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a200787.main := by
   have hrec : ∀ n : ℕ, 6 < n →
-      (OMA.S_oeis_a200787.a n : ℤ) = 6 * OMA.S_oeis_a200787.a (n - 1)
-        - 15 * OMA.S_oeis_a200787.a (n - 2) + 20 * OMA.S_oeis_a200787.a (n - 3)
-        - 15 * OMA.S_oeis_a200787.a (n - 4) + 6 * OMA.S_oeis_a200787.a (n - 5)
-        - OMA.S_oeis_a200787.a (n - 6) := by
+      (a n : ℤ) = 6 * a (n - 1)
+        - 15 * a (n - 2) + 20 * a (n - 3)
+        - 15 * a (n - 4) + 6 * a (n - 5)
+        - a (n - 6) := by
     intro n hn
     obtain ⟨j, rfl⟩ : ∃ j, n = j + 7 := ⟨n - 7, by omega⟩
     have e1 : j + 7 - 1 = j + 6 := by omega
@@ -268,21 +269,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a200787.main := by
     have g2 := A200787.h12 (j + 2)
     have g1 := A200787.h12 (j + 1)
     push_cast at g7 g6 g5 g4 g3 g2 g1
-    have key12 : 12 * (OMA.S_oeis_a200787.a (j + 7) : ℤ) =
-        12 * (6 * (OMA.S_oeis_a200787.a (j + 6) : ℤ)
-        - 15 * OMA.S_oeis_a200787.a (j + 5) + 20 * OMA.S_oeis_a200787.a (j + 4)
-        - 15 * OMA.S_oeis_a200787.a (j + 3) + 6 * OMA.S_oeis_a200787.a (j + 2)
-        - OMA.S_oeis_a200787.a (j + 1)) := by
+    have key12 : 12 * (a (j + 7) : ℤ) =
+        12 * (6 * (a (j + 6) : ℤ)
+        - 15 * a (j + 5) + 20 * a (j + 4)
+        - 15 * a (j + 3) + 6 * a (j + 2)
+        - a (j + 1)) := by
       linear_combination g7 - 6 * g6 + 15 * g5 - 20 * g4 + 15 * g3 - 6 * g2 + g1
     linarith
   refine ⟨A200787.h12, hrec, ?_⟩
-  have v1 : (OMA.S_oeis_a200787.a 1 : ℤ) = 32 := A200787.a_val 1 32 (by norm_num)
-  have v2 : (OMA.S_oeis_a200787.a 2 : ℤ) = 216 := A200787.a_val 2 216 (by norm_num)
-  have v3 : (OMA.S_oeis_a200787.a 3 : ℤ) = 840 := A200787.a_val 3 840 (by norm_num)
-  have v4 : (OMA.S_oeis_a200787.a 4 : ℤ) = 2425 := A200787.a_val 4 2425 (by norm_num)
-  have v5 : (OMA.S_oeis_a200787.a 5 : ℤ) = 5796 := A200787.a_val 5 5796 (by norm_num)
-  have v6 : (OMA.S_oeis_a200787.a 6 : ℤ) = 12152 := A200787.a_val 6 12152 (by norm_num)
-  have hb : ∀ m : ℕ, 0 < m → A200787.b m = (OMA.S_oeis_a200787.a m : ℤ) :=
+  have v1 : (a 1 : ℤ) = 32 := A200787.a_val 1 32 (by norm_num)
+  have v2 : (a 2 : ℤ) = 216 := A200787.a_val 2 216 (by norm_num)
+  have v3 : (a 3 : ℤ) = 840 := A200787.a_val 3 840 (by norm_num)
+  have v4 : (a 4 : ℤ) = 2425 := A200787.a_val 4 2425 (by norm_num)
+  have v5 : (a 5 : ℤ) = 5796 := A200787.a_val 5 5796 (by norm_num)
+  have v6 : (a 6 : ℤ) = 12152 := A200787.a_val 6 12152 (by norm_num)
+  have hb : ∀ m : ℕ, 0 < m → A200787.b m = (a m : ℤ) :=
     fun m hm => if_neg (by omega)
   have key : ∀ n : ℕ, A200787.b n
       - 6 * (if 1 ≤ n then A200787.b (n - 1) else 0)

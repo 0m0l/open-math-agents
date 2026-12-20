@@ -1,113 +1,75 @@
 import OMAStatements.S_mo_415025
-import Mathlib
+import Mathlib.Analysis.SpecificLimits.Basic
 
-private lemma sum_mul_fact :
-    ∀ N : ℕ, 1 ≤ N → (∑ n ∈ Finset.range N, n * n.factorial) + 1 = N.factorial := by
-  intro N hN
-  induction N, hN using Nat.le_induction with
-  | base => simp
-  | succ N hN ih =>
-    rw [Finset.sum_range_succ, Nat.factorial_succ]
-    linarith
+open Filter Topology
 
-private lemma sum_fact_mul_sq_add_one :
-    ∀ N : ℕ, 1 ≤ N →
-      ∑ n ∈ Finset.range N, n.factorial * (n ^ 2 + 1) = (N - 1) * N.factorial + 1 := by
-  intro N hN
-  induction N, hN using Nat.le_induction with
-  | base => simp
-  | succ N hN ih =>
-    rw [Finset.sum_range_succ, ih, Nat.factorial_succ]
-    have hsub : N + 1 - 1 = N := Nat.add_sub_cancel N 1
-    rw [hsub]
-    have hsubN : (N - 1) + 1 = N := Nat.sub_add_cancel hN
-    zify [hN]
-    ring
-
-private lemma pow_dvd_factorial_mul (p : ℕ) (hp0 : p ≠ 0) : ∀ k : ℕ, p ^ k ∣ (p * k).factorial := by
+lemma OMA.aux_pow_dvd (p : ℕ) (hp : 0 < p) : ∀ k : ℕ, p ^ k ∣ (p * k).factorial := by
   intro k
   induction k with
   | zero => simp
   | succ k ih =>
-    have hpos : 0 < p * (k + 1) := Nat.mul_pos (Nat.pos_of_ne_zero hp0) (Nat.succ_pos k)
-    have hle : p * k ≤ p * (k + 1) - 1 := by
-      have : p * (k + 1) = p * k + p := by ring
-      omega
-    have hd1 : p ^ k ∣ (p * (k + 1) - 1).factorial :=
-      dvd_trans ih (Nat.factorial_dvd_factorial hle)
-    have hd2 : p ∣ p * (k + 1) := dvd_mul_right p (k + 1)
-    have hfac : (p * (k + 1)).factorial = (p * (k + 1)) * (p * (k + 1) - 1).factorial :=
-      (Nat.mul_factorial_pred hpos.ne').symm
-    rw [hfac, pow_succ']
-    exact mul_dvd_mul hd2 hd1
+    have h1 : p * (k + 1) = (p * k + p - 1) + 1 := by
+      rw [mul_add, mul_one]; omega
+    rw [h1, Nat.factorial_succ, pow_succ, mul_comm (p ^ k) p]
+    apply mul_dvd_mul
+    · exact ⟨k + 1, by rw [← h1]⟩
+    · exact ih.trans (Nat.factorial_dvd_factorial (by omega))
 
-private lemma padic_norm_nat_le_one (p : ℕ) [Fact p.Prime] (q : ℕ) :
-    ‖(q : ℚ_[p])‖ ≤ 1 := by
-  induction q with
+lemma OMA.aux_tendsto (p : ℕ) [hp : Fact p.Prime] (f : ℕ → ℕ)
+    (hf : ∀ N, N.factorial ∣ f N) :
+    Tendsto (fun N => ((f N : ℕ) : ℚ_[p])) atTop (𝓝 0) := by
+  have pp := hp.out
+  have hp0 : 0 < p := pp.pos
+  have hbound : ∀ N, ‖((f N : ℕ) : ℚ_[p])‖ ≤ ((p : ℝ)⁻¹) ^ (N / p) := by
+    intro N
+    have hd : p ^ (N / p) ∣ f N :=
+      (OMA.aux_pow_dvd p hp0 (N / p)).trans
+        ((Nat.factorial_dvd_factorial (Nat.mul_div_le N p)).trans (hf N))
+    have := (Padic.norm_int_le_pow_iff_dvd (p := p) ((f N : ℕ) : ℤ) (N / p)).2
+      (by exact_mod_cast hd)
+    rw [inv_pow, ← zpow_natCast, ← zpow_neg]
+    exact_mod_cast this
+  apply squeeze_zero_norm hbound
+  have h1 : Tendsto (fun n : ℕ => ((p : ℝ)⁻¹) ^ n) atTop (𝓝 0) := by
+    apply tendsto_pow_atTop_nhds_zero_of_lt_one
+    · positivity
+    · exact inv_lt_one_of_one_lt₀ (by exact_mod_cast pp.one_lt)
+  exact h1.comp (Nat.tendsto_div_const_atTop pp.ne_zero)
+
+lemma OMA.aux_sum1 (N : ℕ) : ∑ n ∈ Finset.range N, n * n.factorial + 1 = N.factorial := by
+  induction N with
   | zero => simp
-  | succ q ih =>
-    rw [Nat.cast_succ]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ih (by simp))
+  | succ N ih =>
+    rw [Finset.sum_range_succ, Nat.factorial_succ]
+    nlinarith
 
-private lemma tendsto_factorial_padic (p : ℕ) [hp : Fact p.Prime] :
-    Filter.Tendsto (fun N : ℕ => (N.factorial : ℚ_[p])) Filter.atTop (nhds 0) := by
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  have hp_gt1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.out.one_lt
-  have hinv_lt1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp_gt1
-  have hinv_nn : 0 ≤ (p : ℝ)⁻¹ := inv_nonneg.mpr (by positivity)
-  have htend : Filter.Tendsto (fun k : ℕ => ((p : ℝ)⁻¹) ^ k) Filter.atTop (nhds 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one hinv_nn hinv_lt1
-  rw [Metric.tendsto_atTop] at htend
-  obtain ⟨k, hk⟩ := htend ε hε
-  refine ⟨p * k, fun N hN => ?_⟩
-  have hdvd : p ^ k ∣ N.factorial :=
-    dvd_trans (pow_dvd_factorial_mul p hp.out.ne_zero k) (Nat.factorial_dvd_factorial hN)
-  obtain ⟨q, hq⟩ := hdvd
-  rw [dist_zero_right, hq, Nat.cast_mul, Nat.cast_pow, norm_mul, norm_pow, Padic.norm_p]
-  have hq1 : ‖(q : ℚ_[p])‖ ≤ 1 := padic_norm_nat_le_one p q
-  have hle : ((p : ℝ)⁻¹) ^ k * ‖(q : ℚ_[p])‖ ≤ ((p : ℝ)⁻¹) ^ k := by
-    calc ((p : ℝ)⁻¹) ^ k * ‖(q : ℚ_[p])‖
-        ≤ ((p : ℝ)⁻¹) ^ k * 1 := mul_le_mul_of_nonneg_left hq1 (pow_nonneg hinv_nn k)
-      _ = ((p : ℝ)⁻¹) ^ k := mul_one _
-  have hlt := hk k le_rfl
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (pow_nonneg hinv_nn k)] at hlt
-  exact lt_of_le_of_lt hle hlt
+lemma OMA.aux_sum2 (N : ℕ) :
+    ∑ n ∈ Finset.range N, n.factorial * (n ^ 2 + 1) + N.factorial = N.factorial * N + 1 := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, Nat.factorial_succ]
+    nlinarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_415025.main := by
-  intro p hp
-  have hfac := tendsto_factorial_padic p
+  intro p _
   constructor
-  · have heq : (fun N : ℕ => ∑ n ∈ Finset.range N, ((n * n.factorial : ℕ) : ℚ_[p])) =ᶠ[Filter.atTop]
-        (fun N : ℕ => (N.factorial : ℚ_[p]) - 1) := by
-      filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-      have h := congrArg (fun m : ℕ => (m : ℚ_[p])) (sum_mul_fact N hN)
-      simp only [Nat.cast_add, Nat.cast_sum, Nat.cast_one] at h
-      exact eq_sub_of_add_eq h
-    have hlim : Filter.Tendsto (fun N : ℕ => (N.factorial : ℚ_[p]) - 1) Filter.atTop (nhds (-1)) := by
-      simpa using hfac.sub tendsto_const_nhds
-    exact hlim.congr' heq.symm
-  · have hmul : Filter.Tendsto (fun N : ℕ => (((N - 1 : ℕ) : ℚ_[p]) * (N.factorial : ℚ_[p])))
-        Filter.atTop (nhds 0) := by
-      rw [Metric.tendsto_atTop] at hfac ⊢
-      intro ε hε
-      obtain ⟨M, hM⟩ := hfac ε hε
-      refine ⟨M, fun N hN => ?_⟩
-      rw [dist_zero_right, norm_mul]
-      have h1 : ‖((N - 1 : ℕ) : ℚ_[p])‖ ≤ 1 := padic_norm_nat_le_one p (N - 1)
-      have h2 := hM N hN
-      rw [dist_zero_right] at h2
-      calc ‖((N - 1 : ℕ) : ℚ_[p])‖ * ‖(N.factorial : ℚ_[p])‖
-          ≤ 1 * ‖(N.factorial : ℚ_[p])‖ := mul_le_mul_of_nonneg_right h1 (norm_nonneg _)
-        _ = ‖(N.factorial : ℚ_[p])‖ := one_mul _
-        _ < ε := h2
-    have heq : (fun N : ℕ => ∑ n ∈ Finset.range N, ((n.factorial * (n ^ 2 + 1) : ℕ) : ℚ_[p])) =ᶠ[Filter.atTop]
-        (fun N : ℕ => ((N - 1 : ℕ) : ℚ_[p]) * (N.factorial : ℚ_[p]) + 1) := by
-      filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-      have h := congrArg (fun m : ℕ => (m : ℚ_[p])) (sum_fact_mul_sq_add_one N hN)
-      simpa only [Nat.cast_sum, Nat.cast_add, Nat.cast_mul, Nat.cast_one] using h
-    have hlim : Filter.Tendsto
-        (fun N : ℕ => ((N - 1 : ℕ) : ℚ_[p]) * (N.factorial : ℚ_[p]) + 1)
-        Filter.atTop (nhds 1) := by
-      simpa using hmul.add tendsto_const_nhds
-    exact hlim.congr' heq.symm
+  · have h : ∀ N : ℕ, ∑ n ∈ Finset.range N, ((n * n.factorial : ℕ) : ℚ_[p])
+        = ((N.factorial : ℕ) : ℚ_[p]) - 1 := by
+      intro N
+      rw [← OMA.aux_sum1 N]
+      push_cast
+      ring
+    simp_rw [h]
+    have := (OMA.aux_tendsto p (fun N => N.factorial) (fun N => dvd_rfl)).sub_const (1 : ℚ_[p])
+    simpa using this
+  · have h : ∀ N : ℕ, ∑ n ∈ Finset.range N, ((n.factorial * (n ^ 2 + 1) : ℕ) : ℚ_[p])
+        = ((N.factorial * N : ℕ) : ℚ_[p]) + 1 - ((N.factorial : ℕ) : ℚ_[p]) := by
+      intro N
+      have key := congrArg (fun x : ℕ => (x : ℚ_[p])) (OMA.aux_sum2 N)
+      simp only [Nat.cast_add, Nat.cast_sum, Nat.cast_mul, Nat.cast_one, Nat.cast_pow] at key ⊢
+      rw [eq_sub_iff_add_eq]; exact key
+    simp_rw [h]
+    have := ((OMA.aux_tendsto p (fun N => N.factorial * N) (fun N => dvd_mul_right _ _)).add_const
+      (1 : ℚ_[p])).sub (OMA.aux_tendsto p (fun N => N.factorial) (fun N => dvd_rfl))
+    simpa using this
