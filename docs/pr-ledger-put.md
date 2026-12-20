@@ -1,4 +1,4 @@
-# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r18)
+# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r18d)
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
@@ -70,6 +70,47 @@ body) is still never an acknowledgement. So the off-mode shutdown is green with 
 deployed (rollout step 1). New: an answer whose epoch is **below** one this run has already seen (a site restored
 from a backup, item 20) is no answer (busy): the doubt `epoch-rewound` is owed (exit 7) until a fresh invalidate is
 acknowledged with an epoch above every one seen (section 8, the D1 restore incident).
+
+The sender side of r18c (no change on the wire; the site owner's r18b review, P2s, availability only, read safety
+kept): **a deadline stop before any site write in its cycle posts no invalidate.** r18 turned every `Deadline` (no
+GitHub request at or after the run's deadline) into the doubt `deadline` and invalidated, so a run that simply ran out
+of time left the site reading UNKNOWN until the next run's seed. From r18c, when nothing was written to the site in
+the cycle the deadline cut (no chunk, no invalidate; a probe is not a write) and no invalidate is owed, the run ends as
+it does at its time limit: no invalidate, no debt, exit code as before (0 unless something else set one); the last
+acknowledged site state stays and its 60 min freshness ages it out (section 6). Any site write in that cycle, or a debt,
+keeps r18's `deadline` invalidate. A seed is never left half readable: its chunks are site posts with no GitHub request
+between them (no deadline can fall inside one), and a generation in flight (`gen != done_gen`, an abandoned seed
+included) reads UNKNOWN until a later seed completes (section 6). The same holds for a deadline met at the run's start
+(the main tip check; r18: exit 3 and an invalidate) and in the main binding after the cycle's probe. **A re-run's stale
+GITHUB_SHA sets no rewind hold.** "Re-run failed jobs" keeps the old run's `GITHUB_SHA`, which can be behind the stored
+main tip: r18 set `rewind_hold` on it, a hold only an operator clears. From r18c a main that does not descend from the
+tip first reads GitHub's **live** `refs/heads/main` (one REST read, `git/ref/heads/main`, through the run's budget,
+hourly pace, spacing and deadline). If the live main is the tip or descends from it, the run logs `stale GITHUB_SHA
+(re-run?)`, records the live main as the tip when it moved, and goes on from the live main (also its anchor, section
+7); no hold. Only a live main that is neither the tip nor a descendant of it (truly rewound) sets the hold (exit 6). A
+live read that fails (an error, a rate limit, the budget, the deadline, an answer that is not a commit id) sets the hold
+as r18 did (fail safe), logged with why. The unused `PERSISTENT` set is removed (it was `BOOTSTRAP | LASTING`).
+
+The sender side of r18d (no change on the wire; Codex's r18c review with the real receiver): **a publication that
+was not acknowledged owes an invalidate.** r18c owed nothing when an ordinary put failed: against a shadow-off
+receiver (probe 200, invalidate 200, every chunk 404) holding an old seed known/free, the replacement seed's 404 (or a
+503 to the probe or a chunk) became `busy`, the next cycles backed off, and the run exited 0 with the old seed still
+readable (once shadow is back on) while the store had moved on; only the shutdown made a debt. From r18d, when a put
+cycle's probe or any of its chunks is not acknowledged (busy, any 404, a 409, a partial answer, the hourly cap) and
+the sender cannot vouch for what the site holds, the doubt `publish-failed` is owed and its invalidate is posted at
+once (urgent: the invalidates' own back-off and cap, section 2.2); not acknowledged by the run's end, exit 7. The
+sender vouches only when its last site exchange was an acknowledged invalidate (the site reads unknown) or an
+acknowledged put with nothing dirty since and the store at the generation that put (and its own writes since) left,
+and no chunk went out after it; an earlier run's seed is never vouched for. So a pure back-off of a cycle with
+nothing new since the last acknowledgement stays quiet, and one failed publication costs at most one invalidate (an
+acknowledged invalidate no longer ends the puts' back-off: a shadow-off receiver answers invalidates and 404s every
+chunk). A 409 after a mid-run restore (the probe answered, the site restored, the chunk refused) is a failed
+publication too: invalidated at once (an epoch not above every one seen leaves it owed, exit 7). **`reseed-failed`
+is paid only by an acknowledged seed:** a 409 `seed_required` whose immediate reseed fails is owed and invalidated
+as above, and the run exits 7 until a seed is acknowledged; an acknowledged invalidate alone (which leaves the site
+unseeded) does not pay it. An answer's **contract is checked before its epoch** (an answer off contract 12 is a
+refusal whatever its epoch; r18b/r18c read its epoch first and called a contract-11 answer `epoch-rewound`). The sweep
+page slot is claimed on **the database's clock** only (section 9).
 
 **Contract 11 vs 10 (r12).** Three changes, all checked by the receiver (section 10 lists them):
 - **Every chunk carries `from_at`** (section 2.3): the coverage start of a seed, on its final chunk; `null` on every
@@ -280,6 +321,12 @@ each such cycle (`LASTING`, about 2 site requests per 15-30 s). A 409 `seed_requ
 go through (no answer, another 409, a partial answer, the cap) is owed (`reseed-failed`, exit 7). New reasons:
 `reseed-failed`, `deadline` (section 9).
 
+Sender r18d (r18c review): a put cycle whose probe or chunk is not acknowledged posts the invalidate
+`publish-failed` at once unless the sender can vouch for the site's state (its last exchange an acknowledged
+invalidate, or an acknowledged put on an unmoved store with nothing dirty, no chunk since); owed (exit 7) until
+acknowledged. `reseed-failed` is invalidated the same way and, on top, keeps the run at exit 7 until a seed is
+acknowledged (an acknowledged invalidate does not pay it). New reason: `publish-failed`.
+
 ### 2.3 Chunk
 
 One put is one **generation** (`gen`) of 1..n **chunks** (`part` 0..parts-1), sent in order, one request each.
@@ -473,6 +520,11 @@ items 20 and 25; with `claude/c12-epoch-r2` the off-mode shutdown does it, shado
 **before anything reads the ledger** (no shadow or credit read, no accept); only then switch shadow, then credit, then
 `.github/pr-ingest` back on. A sender that meets a restored site mid-run (an epoch below one it has seen) treats it
 as unacknowledged (`epoch-rewound`, owed, exit 7) and does not put on it.
+r18e (Codex, r18b review P1 1): `max(epoch + 1, now_ms)` beats the restored epoch, but not an epoch issued after the
+backup if the Worker clock is at or behind it. So after the fresh invalidate, compare its epoch (the off-mode
+shutdown prints `site epoch N` and `invalidated at epoch N`) with the highest `site epoch` line in every
+pr-ingest.yml run log since the backup was taken: it must be above all of them; if not, wait until the clock passes
+that epoch and invalidate again, before any read. Every put and invalidate line prints its epoch from r18e on.
 
 **Re-anchor after a main rewind.** When the site's usable main stops containing the last main the sender verified
 (`pr_ingest_ledger.verified_main`), the sender invalidates the site (`main-not-descendant`); r15: and the run stops
@@ -482,7 +534,10 @@ invalidates (`main-rewound`) and exits 6 before it reads anything. Both stay so 
 incident procedure below re-anchors: 040's reset clears `verified_main` and `main_tip`; clearing either by hand
 alone would trust merges the store never recorded. (A re-run of an old workflow job whose checkout is behind the tip
 also exits 6; the tip is not moved back. r18, Neon: such a run sets the hold too, below: a pure force-push to an
-ancestor of the tip looks the same, so the operator clears the hold after checking that main was not rewound.) r16:
+ancestor of the tip looks the same, so the operator clears the hold after checking that main was not rewound. r18c:
+before the hold, the run reads GitHub's live main: if it is the tip or descends from it, the run's main was a stale
+`GITHUB_SHA`, "Re-run failed jobs", logged, and the run goes on from the live main with no hold; a live read that
+fails sets the hold, fail safe.) r16:
 a run whose main has **diverged** from the tip (neither contains the other: a rewind) also sets
 `pr_ingest_ledger.rewind_hold` (r18: as does a main behind the tip, and a site main that does not descend from the
 verified one, `main-not-descendant`); while it is set, every run
@@ -675,11 +730,18 @@ Until step 4 completes the site reads UNKNOWN, which is the safe answer.
   GitHub back-off that would start the next request after the run's deadline stops the run instead (exit 3). r18
   (review P2): **no GitHub request starts at or after the run's deadline** (`Deadline`: the listing stops, the cut
   step is a doubt, `deadline`, invalidated; not exit 3); the site exchanges of that last cycle (its put or
-  invalidate) still go out. Each cap is checked only for what a reservation asks for (r17: an invalidate counted past
+  invalidate) still go out. r18c: the `deadline` doubt only when the cycle the deadline cut already wrote to the
+  site (a chunk or an invalidate) or an invalidate is owed; otherwise no invalidate, nothing owed (the last
+  acknowledged state ages out), as at the run's time limit.
+  Each cap is checked only for what a reservation asks for (r17: an invalidate counted past
   3,000 site exchanges refused every GitHub reservation of the hour). The sweep page slot is **claimed**: `PAGE_SQL`
-  updates `pace_page_at` only when the slot is free at the claimer's certified now (or more than 12 s ahead: a clock
-  far ahead elsewhere), so of two runners that waited for the same slot one pages and the other waits (r17 wrote
-  it unconditionally: both paged). The site main doubts and `claim-before-coverage` post every cycle and pause 15-30 s
+  updates `pace_page_at` only when the slot is free, so of two runners that waited for the same slot one pages and
+  the other waits (r17 wrote it unconditionally: both paged). r18d: free is read on the database's clock only
+  (`clock_timestamp()` under the row lock: no slot, one at or before it, or a value more than 12 s ahead of it, which
+  only an older sender's fast clock wrote), and the new slot is the database's now + 6 s (r18 compared with the
+  claimer's clock and kept greatest(slot, its now + 6 s): two runners ~15 s slow both saw the slot far ahead, left it
+  unchanged and both paged). A runner's own clock only sizes its wait before the claim.
+  The site main doubts and `claim-before-coverage` post every cycle and pause 15-30 s
   between cycles (`LASTING`): about 2 site exchanges per 15-30 s while they last (r16/r17: quiet; r15: no pause).
   The reservation takes the ledger row's lock before it reads the hour, and its hour never moves
   back (the hour returned is the one the request counts in). A cap never delays an invalidate: a cycle whose store
@@ -796,8 +858,9 @@ the wire; these are for the site (the sender's repository does not change receiv
 23. **Refuse a seed whose `from_at` is after its `through_at`** (400, as c12 does; vector 77). The r15 sender never
     sends one (it invalidates with `claim-before-coverage` instead).
 24. **Accept any positive integer `pr`** in a row: the incident procedure of section 8 imports synthetic holds with
-    numbers above 999,999,999 (never a GitHub PR). And **run vectors 1-77** (r18b: 1-78) against the receiver's own
-    route.
+    numbers above 999,999,999 (never a GitHub PR). And **run vectors 1-78** against the receiver's own route
+    (r18d: vector 78, the `epoch + 1` branch of item 25 with the receiver's clock an hour behind, is part of the
+    block the receiver copies; its own copy of the vectors file must include it).
 
 **Receiver must (r16, from the review of r15 + receiver c12 `9c9cae7`)**, on top of items 1-24 (receiver P2; the
 sender does not change the wire):

@@ -1398,30 +1398,41 @@ class LedgerStoreTest(unittest.TestCase):
 
     def test_the_page_slot_is_a_pace_column(self):
         # r15 review (P2-d): PAGE_SQL keeps the next page's slot in the store (across runs), never a store write.
-        # r18 (review P2): and it is CLAIMED: only when free at the claimer's now (one runner a slot)
+        # r18 (review P2): and it is CLAIMED: only when free (one runner a slot). r18d: on the database's clock only
         gen = store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger;').strip()
-        now = ingest.timestamp('2030-01-01T00:00:00Z')
-        self.assertEqual(store(ledger.page_sql(now)).strip(), 't')
-        self.assertEqual(store(ledger.page_sql(now)).strip(), '')                       # the other runner: no page
-        self.assertEqual(store(ledger.page_sql(now - 5 * S)).strip(), '')               # nor earlier
-        at = ledger.ledger_state(store)['pace_page_at']
-        self.assertEqual(ingest.timestamp(at), now + ledger.PAGE_EVERY * S)               # never moved back
-        self.assertEqual(store(ledger.page_sql(now + ledger.PAGE_EVERY * S)).strip(), 't')   # the slot's own time
-        self.assertEqual(store(ledger.page_sql(now - H)).strip(), 't')                   # a clock far ahead elsewhere
-        self.assertEqual(ingest.timestamp(ledger.ledger_state(store)['pace_page_at']), now + 2 * ledger.PAGE_EVERY * S)
+        self.assertEqual(store(ledger.page_sql()).strip(), 't')
+        self.assertEqual(store(ledger.page_sql()).strip(), '')                          # the other runner: no page
+        at = ingest.timestamp(ledger.ledger_state(store)['pace_page_at'])
+        db_now = ingest.timestamp(json.loads(store(ledger.PG_NOW)))
+        self.assertTrue(db_now < at <= db_now + ledger.PAGE_EVERY * S, (db_now, at))   # the database's now + 6 s
+        store("UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = clock_timestamp() - interval '1 second';")
+        self.assertEqual(store(ledger.page_sql()).strip(), 't')                         # the slot's time has passed
+        store("UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = clock_timestamp() + interval '1 hour';")
+        self.assertEqual(store(ledger.page_sql()).strip(), 't')                         # an old fast clock's value
+        at = ingest.timestamp(ledger.ledger_state(store)['pace_page_at'])
+        self.assertLessEqual(at, ingest.timestamp(json.loads(store(ledger.PG_NOW))) + ledger.PAGE_EVERY * S)
         self.assertEqual(store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger;').strip(), gen)
 
     def test_r18_two_runners_waiting_for_one_slot_page_once(self):
         # r17 review (P2, Codex): two runners that waited for the same slot both wrote greatest(...) and both paged;
         # the claim is one UPDATE (row lock, WHERE re-checked after the wait): exactly one gets it
         from concurrent.futures import ThreadPoolExecutor
-        now = ingest.timestamp('2030-01-01T00:00:00Z')
-        page_sql = getattr(ledger, 'page_sql', None) or (   # r17's PAGE_SQL (to show this test failing there)
-            lambda at: ledger.PAGE_SQL % f"'{ledger.iso_ms(at + ledger.PAGE_EVERY * S)}'")
-        store(page_sql(now - ledger.PAGE_EVERY * S))
+        store("UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = clock_timestamp() - interval '1 second';")
         with ThreadPoolExecutor(8) as pool:
-            got = list(pool.map(lambda i: store(page_sql(now)).strip(), range(8)))
+            got = list(pool.map(lambda i: store(ledger.page_sql()).strip(), range(8)))
         self.assertEqual(got.count('t'), 1, got)
+
+    def test_r18d_runners_with_slow_clocks_never_share_a_slot(self):
+        # r18c review (P2, Codex): a slot claimed by a runner on time is "more than 12 s ahead" of two runners ~15 s
+        # slow; r18's greatest(slot, their now + 6 s) left it unchanged and both paged. r18d: no runner clock in the
+        # claim: the slot is taken for all of them
+        from concurrent.futures import ThreadPoolExecutor
+        store("UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = clock_timestamp() - interval '1 second';")
+        self.assertEqual(store(ledger.page_sql()).strip(), 't')                         # the runner on time
+        with ThreadPoolExecutor(2) as pool:
+            got = list(pool.map(lambda i: store(ledger.page_sql()).strip(), range(2)))  # the two slow runners
+        self.assertEqual(got, ['', ''])
+        self.assertNotIn('%(now)s', ledger.PAGE_SQL)
 
     def test_r18_an_urgent_exchange_past_the_site_cap_never_refuses_github(self):
         # r17 review (P2): an invalidate counted past HOURLY_SITE (up to URGENT_SITE_CAP) made every GitHub reservation
