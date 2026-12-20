@@ -17,8 +17,8 @@ theorem OMAbz_bezout {A : Type} [CommRing A] [IsDomain A] [NormalizedGCDMonoid A
     C b1 * IsLocalization.integerNormalization (nonZeroDivisors A) v, ?_⟩
   apply map_injective (algebraMap A (FractionRing A))
     (IsFractionRing.injective A (FractionRing A))
-  simp only [map_add, map_mul, map_C, h1, h2]
-  rw [Algebra.smul_def, Algebra.smul_def, algebraMap_apply, algebraMap_apply]
+  simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, h1, h2]
+  rw [Algebra.smul_def, Algebra.smul_def, Polynomial.algebraMap_apply, Polynomial.algebraMap_apply]
   have : C ((algebraMap A (FractionRing A)) b2) * (C ((algebraMap A (FractionRing A)) b1) * u) *
         map (algebraMap A (FractionRing A)) p +
       C ((algebraMap A (FractionRing A)) b1) * (C ((algebraMap A (FractionRing A)) b2) * v) *
@@ -89,11 +89,11 @@ theorem OMAbz_core (p q : ℝ[X][X]) (hp : Irreducible p) (hpq : ¬ p ∣ q) :
   obtain ⟨d, hd, hroot⟩ := OMAbz_base p q hp hpq
   have hfin : (⋃ a ∈ {a : ℝ | d.IsRoot a},
       (Prod.mk a) '' {b : ℝ | p.evalEval a b = 0 ∧ q.evalEval a b = 0}).Finite :=
-    Finite.biUnion (finite_setOfPred_isRoot hd)
+    Set.Finite.biUnion (finite_setOfPred_isRoot hd)
       (fun a _ => (OMAbz_fiber p q hp hpq a).image _)
   refine hfin.subset ?_
   rintro ⟨a, b⟩ ⟨h1, h2⟩
-  simp only [mem_iUnion, mem_image, mem_ofPred_eq, exists_prop]
+  simp only [Set.mem_iUnion, Set.mem_image, Set.mem_ofPred_eq, exists_prop]
   exact ⟨a, hroot a b h1 h2, b, ⟨h1, h2⟩, rfl⟩
 
 /-- The splitting of two-variable polynomials into iterated one-variable polynomials. -/
@@ -110,7 +110,7 @@ theorem OMAbz_compat (v : Fin 2 → ℝ) (P : MvPolynomial (Fin 2) ℝ) :
       have hc : OMAbz_phi (MvPolynomial.C r) = C (C r) := by
         have h0 : (MvPolynomial.C r : MvPolynomial (Fin 2) ℝ) = algebraMap ℝ _ r := rfl
         rw [h0, AlgEquiv.commutes]
-        simp [algebraMap_apply]
+        simp [Polynomial.algebraMap_apply]
       simp [hc]
     · intro i
       fin_cases i
@@ -122,7 +122,7 @@ theorem OMAbz_compat (v : Fin 2 → ℝ) (P : MvPolynomial (Fin 2) ℝ) :
   simpa using this
 
 theorem OMAbz_main (P Q : MvPolynomial (Fin 2) ℝ) (hP : Irreducible P)
-    (hinf : Infinite {x : EuclideanSpace ℝ (Fin 2) |
+    (hinf : Set.Infinite {x : EuclideanSpace ℝ (Fin 2) |
       MvPolynomial.eval (fun i => x i) P = 0 ∧ MvPolynomial.eval (fun i => x i) Q = 0}) :
     P ∣ Q := by
   by_contra hnd
