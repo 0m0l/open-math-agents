@@ -64,12 +64,12 @@ private lemma bddAbove_F_terms (n : ℕ) :
     have hk16 : 16 ≤ k := le_trans (le_max_right n 16) hkK
     have hlogk_gt : 2 < log (k : ℝ) := by
       have h16 : (2 : ℝ) ^ 4 ≤ (k : ℝ) := by exact_mod_cast (show 16 ≤ k by omega)
-      have hlog2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
-      have h1 := log_le_log (by positivity : (0 : ℝ) < (2 : ℝ) ^ 4) h16
+      have hlog2 : (1 / 2 : ℝ) < Real.log 2 := by have := Real.log_two_gt_d9; linarith
+      have h1 := Real.log_le_log (by positivity : (0 : ℝ) < (2 : ℝ) ^ 4) h16
       rw [Real.log_pow] at h1
       norm_num at h1
       linarith
-    have hlogk_pos : 0 < log (k : ℝ) := by linarith
+    have hlogk_pos : 0 < Real.log (k : ℝ) := by linarith
     have hloglog_pos : 0 < log (log (k : ℝ)) := log_pos (by linarith)
     dsimp only
     rw [omega_eq_primeFactors_card]
@@ -130,10 +130,10 @@ private lemma bddAbove_F_terms (n : ℕ) :
 
 private lemma log_ratio_lower_bound {k : ℕ} (hk : 3 ≤ k) :
     ((log 2 (log 2 k) + 1 : ℕ) : ℝ) / (72 * (log 2 k : ℝ)) ≤
-      log (log (k : ℝ)) / log (k : ℝ) := by
-  have hlog2_pos : (0 : ℝ) < log 2 := Real.log_pos (by norm_num)
-  have hlog2_gt : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
-  have hlog2_lt : Real.log 2 < 1 := by have := log_two_lt_d9; linarith
+      Real.log (Real.log (k : ℝ)) / Real.log (k : ℝ) := by
+  have hlog2_pos : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hlog2_gt : (1 / 2 : ℝ) < Real.log 2 := by have := Real.log_two_gt_d9; linarith
+  have hlog2_lt : Real.log 2 < 1 := by have := Real.log_two_lt_d9; linarith
   let L := log 2 k
   have hL1 : 1 ≤ L := (le_log_iff_pow_le (by omega) (by omega)).mpr (by omega)
   have hL_pos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast (by omega : 0 < L)
