@@ -79,7 +79,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R3_H2_R2_H3_R4.H1 :=
       (descFactorial_eq_factorial_mul_choose n (k + 1)).symm
     have hfac_add : (factorial (k + 1)).factorization p + (choose n (k + 1)).factorization p =
         (n.descFactorial (k + 1)).factorization p := by
-      rw [← hmul_eq, factorization_mul hfac_ne0 hch_ne0, Finsupp.add_apply]
+      rw [← hmul_eq, Nat.factorization_mul hfac_ne0 hch_ne0, Finsupp.add_apply]
     rw [hfac_add, descFactorial_eq_prod_range]
     have hne : ∀ i ∈ range (k + 1), n - i ≠ 0 := fun i hi => by
       have := mem_range.mp hi; omega
