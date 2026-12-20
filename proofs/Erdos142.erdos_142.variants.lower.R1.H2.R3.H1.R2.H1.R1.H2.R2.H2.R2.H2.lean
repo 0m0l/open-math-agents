@@ -35,7 +35,7 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
       by_contra! h
       have he : d = 0 := eq_zero_of_le_zero h
       have hs : T = {a} := by
-        apply Subset.antisymm
+        apply Set.Subset.antisymm
         · rw [hterms, he]
           rintro _ ⟨i, -, rfl⟩
           simp
@@ -57,7 +57,7 @@ lemma exists_maximizer {k : ℕ} (hk : 1 < k) (N : ℕ) :
   have hb : BddAbove C := by
     refine ⟨N, ?_⟩
     rintro _ ⟨S, hS, -, rfl⟩
-    simpa using card_le_card hS
+    simpa using Finset.card_le_card hS
   obtain ⟨S, hS, hf, he⟩ := sSup_mem ⟨0, hz⟩ hb
   exact ⟨S, hS, hf, he.symm⟩
 
@@ -67,7 +67,7 @@ lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Icc 1 N)
   refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
   refine ⟨N, ?_⟩
   rintro _ ⟨U, hU, -, rfl⟩
-  simpa using card_le_card hU
+  simpa using Finset.card_le_card hU
 
 lemma r_mono {k : ℕ} (hk : 1 < k) : Monotone (r k) := by
   intro M N hMN
@@ -80,7 +80,7 @@ lemma r_add_le {k : ℕ} (hk : 1 < k) (M N : ℕ) :
   obtain ⟨S, hS, hf, hcard⟩ := exists_maximizer hk (M + N)
   let L := S.filter (· ≤ M)
   let R := S.filter (fun x => ¬ x ≤ M)
-  let U := (Icc 1 N).filter (fun x => M + x ∈ S)
+  let U := (Finset.Icc 1 N).filter (fun x => M + x ∈ S)
   have hL : L.card ≤ r k M := by
     apply card_le_r
     · intro x hx
@@ -118,7 +118,7 @@ lemma r_mul_le {k : ℕ} (hk : 1 < k) (N q : ℕ) : r k (q * N) ≤ q * r k N :=
     simp only [zero_mul]
     obtain ⟨S, hS, -, hcard⟩ := exists_maximizer hk 0
     rw [hcard]
-    simpa using card_le_card hS
+    simpa using Finset.card_le_card hS
   | succ q ih =>
     rw [succ_mul, succ_mul]
     exact (r_add_le hk (q * N) N).trans (add_le_add_right ih _)
@@ -131,7 +131,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1
   rcases lt_or_ge 1 k with hk | hk
   · exact (OMA.SubaddAux.r_mono hk h).trans (OMA.SubaddAux.r_mul_le hk M q)
   · interval_cases k
-    · simp only [Erdos142.r, IsAPOfLengthFree.maxCard_zero]
+    · simp only [Erdos142.r, Set.IsAPOfLengthFree.maxCard_zero]
       exact h
-    · simp only [Erdos142.r, IsAPOfLengthFree.maxCard_one]
+    · simp only [Erdos142.r, Set.IsAPOfLengthFree.maxCard_one]
       exact h
