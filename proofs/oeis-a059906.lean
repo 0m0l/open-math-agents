@@ -49,12 +49,12 @@ theorem H_succ (n : ℕ) :
       c k * (((n + 1) / 2 ^ k : ℕ) : ℤ) =
         c k * ((n / 2 ^ k : ℕ) : ℤ) + (if 2 ^ k ∣ n + 1 then c k else 0) := by
     intro k _
-    rw [succ_div]
+    rw [Nat.succ_div]
     split_ifs <;> push_cast <;> ring
   rw [sum_congr rfl hsplit, sum_add_distrib,
     sum_Icc_succ_top (by omega)]
   have hz : (n / 2 ^ (n + 1) : ℕ) = 0 :=
-    div_eq_of_lt (lt_trans (lt_succ_self n) lt_two_pow_self)
+    div_eq_of_lt (lt_trans (lt_succ_self n) Nat.lt_two_pow_self)
   rw [hz, ← sum_filter]
   have hf : (Icc 1 (n + 1)).filter (fun k => 2 ^ k ∣ n + 1) =
       Icc 1 (padicValNat 2 (n + 1)) := by
@@ -62,7 +62,7 @@ theorem H_succ (n : ℕ) :
     simp only [mem_filter, mem_Icc]
     rw [padicValNat_dvd_iff_le (by omega)]
     have := le_of_dvd (succ_pos n) (pow_padicValNat_dvd (p := 2) (n := n + 1))
-    have := @lt_two_pow_self (padicValNat 2 (n + 1))
+    have := @Nat.lt_two_pow_self (padicValNat 2 (n + 1))
     omega
   rw [hf]
   push_cast
@@ -86,7 +86,7 @@ theorem pairs (n N : ℕ) :
       sum_Icc_succ_top (by omega), sum_Icc_succ_top (by omega), ih,
       sum_range_succ, show 2 * N + 1 + 1 = 2 * N + 2 from rfl, c_odd, c_even]
     have hq : n / 2 ^ (2 * N + 2) = n / 2 ^ (2 * N + 1) / 2 := by
-      rw [div_div_eq_div_mul, ← pow_succ]
+      rw [Nat.div_div_eq_div_mul, ← pow_succ]
     rw [hq]
     have hm := mod_add_div (n / 2 ^ (2 * N + 1)) 2
     have hm' : (((n / 2 ^ (2 * N + 1) % 2 : ℕ) : ℤ)) +
@@ -108,13 +108,13 @@ theorem H_eq (n : ℕ) : H n = -(a n : ℤ) := by
   · intro k hk hk'
     rw [mem_Icc] at hk hk'
     have hlt : n < 2 ^ k :=
-      lt_of_lt_of_le lt_two_pow_self (pow_le_pow_right (by norm_num) (by omega))
+      lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_right (by norm_num) (by omega))
     rw [div_eq_of_lt hlt]
     simp
 
 theorem sqrt_pow (v : ℕ) :
-    (1 / 2 : ℝ) * (sqrt 2 ^ v + (-sqrt 2) ^ v) = ((E v : ℤ) : ℝ) := by
-  have hs : sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
+    (1 / 2 : ℝ) * (Real.sqrt 2 ^ v + (-Real.sqrt 2) ^ v) = ((E v : ℤ) : ℝ) := by
+  have hs : Real.sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
   obtain ⟨i, rfl | rfl⟩ : ∃ i, v = 2 * i ∨ v = 2 * i + 1 := ⟨v / 2, by omega⟩
   · unfold E
     rw [if_pos (by omega), show 2 * i / 2 = i by omega, pow_mul, pow_mul, neg_sq, hs]
@@ -132,7 +132,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a059906.main := by
   have h2 : ((OMA.S_oeis_a059906.a n : ℕ) : ℤ) = -OMA.A059906Proof.H n := by
     rw [OMA.A059906Proof.H_eq]; ring
   refine ⟨?_, ?_⟩
-  · rw [mul_sum, sum_congr rfl (fun k _ => OMA.A059906Proof.sqrt_pow _),
+  · rw [Finset.mul_sum, sum_congr rfl (fun k _ => OMA.A059906Proof.sqrt_pow _),
       ← Int.cast_sum, OMA.A059906Proof.G_eq, OMA.A059906Proof.H_eq]
     push_cast
     ring
