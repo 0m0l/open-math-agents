@@ -1,6 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R5_H2_R2_H2_R1_H2_R2
 
-open Polynomial in Set
+open Polynomial
 theorem OMAbz_bezout {A : Type} [CommRing A] [IsDomain A] [NormalizedGCDMonoid A]
     (p q : A[X]) (hp : Irreducible p) (hdeg : p.natDegree ≠ 0) (hpq : ¬ p ∣ q) :
     ∃ d : A, d ≠ 0 ∧ ∃ u v : A[X], u * p + v * q = C d := by
