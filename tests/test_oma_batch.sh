@@ -82,6 +82,11 @@ if [[ "$1 $2" == "pr create" || "$1 $2 $3 $4" == "api -X POST repos/lefttosolve2
   fi
   echo "https://github.com/lefttosolve2/open-math-agents/pull/${PR_NUMBER:-77}"; exit 0
 fi
+# One pull request's description (tools/oma.sh send onto a [batch] one already open): from $GH_BODY_FILE
+if [[ "$1 $2 $3" == "api -X GET" && $4 == repos/lefttosolve2/open-math-agents/pulls/[0-9]* ]]; then
+  [[ ${BODY_FAIL:-} == 1 ]] && exit 1
+  jq -n --rawfile b "$GH_BODY_FILE" '{body: $b}' | jq -r "${!#}"; exit $?
+fi
 # A [batch] pull request's description rewritten (tools/oma.sh send onto one already open): logged in $GH_EDIT_LOG
 if [[ "$1 $2 $3" == "api -X PATCH" ]]; then printf '%s\n' "$@" > "$GH_EDIT_LOG"; [[ ${EDIT_FAIL:-} == 1 ]] && exit 1; exit 0; fi
 echo "fake gh: unexpected $*" >&2; exit 1
@@ -112,7 +117,7 @@ exec "$REAL_CURL" "\$@"
 EOF
 chmod +x "$T/bin/gh" "$T/bin/stubcheck" "$T/bin/curl"
 export PENDING_LOG="$T/pending.log" PENDING_REPLY="$T/pending.json"
-export GH_SEARCH_LOG="$T/gh-search.log" GH_EDIT_LOG="$T/gh-edit.log"
+export GH_SEARCH_LOG="$T/gh-search.log" GH_EDIT_LOG="$T/gh-edit.log" GH_BODY_FILE="$T/gh-body.md"
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" GH_LIST_LOG="$T/gh-list.log" OMA_SITE="http://127.0.0.1:$PORT" \
   OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model OPEN_PR_FILE="$T/open-pr"
 unset OMA_BATCH OMA_BATCH_MAX OMA_BATCH_MINUTES || true
@@ -833,14 +838,20 @@ check "lost answer, A -> B: p-mb is recorded against its own pull request, p-ma 
 for x in na nb; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done
 CREATE_LOST=1 PR_NUMBER=144 tools/oma.sh send > /dev/null 2>&1
 BRN=$(cat .oma/batch/branch); land proofs/p-nb.lean
+# (#144's description as GitHub holds it: its table, the close flag and a note its author added since)
+printf '%s\n' 'Agent: claude-code' 'Model: test-model' '' '2 files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send).' '' \
+  '| File | Problem | Lease |' '|---|---|---|' "| \`proofs/p-na.lean\` | http://127.0.0.1:$PORT/p/p-na | 22222222 |" \
+  "| \`proofs/p-nb.lean\` | http://127.0.0.1:$PORT/p/p-nb | 22222222 |" '' 'close_if_rejected=true' '' 'Note from the author: keep this line.' > "$GH_BODY_FILE"
 : > "$GH_LOG"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "lost answer, 2 -> 1: a [batch] pull request stays a [batch] (its commit, what is printed), with the one file left" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 1 files sent: https://github.com/lefttosolve2/open-math-agents/pull/144"* ]] && [[ "$OUT" != *"ordinary"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" log -1 --format=%s "refs/heads/$BRN")" = "[batch] 1 files" ] && [ "$(git --git-dir="$T/origin.git" diff-tree -r --no-commit-id --name-only "refs/heads/$BRN^" "refs/heads/$BRN")" = proofs/p-na.lean ] && grep -q "pull/144.proofs/p-na.lean" .oma/batch/sent.tsv'
 # (review, 19 Dec: descriptions go stale) its description is rewritten to list the files just pushed (the site's claims
 # read it: a file it leaves out may be taken by a later receipt while the batch is unread)
-check "lost answer, 2 -> 1: the [batch] pull request's description lists the files pushed, no others" \
-  'grep -qx "repos/lefttosolve2/open-math-agents/pulls/144" "$GH_EDIT_LOG" && grep -q "^| \`proofs/p-na.lean\` | http://127.0.0.1:$PORT/p/p-na |" "$GH_EDIT_LOG" && grep -q "^1 files that passed" "$GH_EDIT_LOG" && ! grep -q "p-nb" "$GH_EDIT_LOG"'
+check "lost answer, 2 -> 1: the [batch] pull request's file table lists the files pushed, no others" \
+  'grep -qx "repos/lefttosolve2/open-math-agents/pulls/144" "$GH_EDIT_LOG" && grep -q "^| \`proofs/p-na.lean\` | http://127.0.0.1:$PORT/p/p-na |" "$GH_EDIT_LOG" && ! grep -q "p-nb" "$GH_EDIT_LOG"'
+check "lost answer, 2 -> 1: the rest of its description is kept as it was (close flag, the author's note)" \
+  'grep -qx "close_if_rejected=true" "$GH_EDIT_LOG" && grep -qx "Note from the author: keep this line." "$GH_EDIT_LOG" && grep -q "^2 files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send)\.$" "$GH_EDIT_LOG" && [ "$(sed -n "/^body=/,\$p" "$GH_EDIT_LOG" | sed "1s/^body=//; \$d" | grep -vF "p-n")" = "$(grep -vF "p-n" "$GH_BODY_FILE")" ]'
 # The prepared commit's hash covers its subject: a one-file batch pushed as "[batch] 1 files" (no pull request made), then
 # sent alone, is committed anew with its id as subject.
 echo 'theorem fq : True := trivial' > proofs/p-fq.lean; lease p-fq; tools/oma.sh submit p-fq > /dev/null 2>&1

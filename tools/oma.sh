@@ -63,6 +63,25 @@
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
 # One line in the pull request body. The merger (tools/verdict_one.sh, tools/batch_pr.sh) reads it; unset leaves the body unchanged.
+# batch_table_rewrite <number>: the open [batch] pull request's description with its file table ("| File | Problem |
+# Lease |", "|---|---|---|", then one "| `<path>` | ... |" row a file) holding the rows of $sending instead (the files
+# just pushed onto it), every other line as it was. 1 (nothing changed) when the description cannot be read, has no
+# such table, or cannot be written back. Reads the caller's $sending, $SITE and $UPSTREAM_REPO.
+batch_table_rewrite() {
+  local cur rows new
+  cur=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls/$1" --jq '.body // ""' 2>/dev/null) || return 1
+  rows=$(while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending") || return 1
+  new=$(ROWS=$rows awk '
+    function bare(x) { sub(/\r$/, "", x); return x }
+    st == 0 && bare($0) == "| File | Problem | Lease |" { print; st = 1; next }
+    st == 1 { print; if (bare($0) == "|---|---|---|") { print ENVIRON["ROWS"]; st = 2 } else st = 0; next }
+    st == 2 && bare($0) ~ /^\| `[^`]+` \|/ { next }
+    st == 2 { st = 3 }
+    { print }
+    END { exit (st >= 2 ? 0 : 1) }' <<< "$cur") || return 1
+  [[ $new == "$cur" ]] && return 0
+  gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$1" -f "body=$new" --silent > /dev/null 2>&1
+}
 close_if_rejected_body() {
   case "${OMA_CLOSE_IF_REJECTED:-}" in
     1|true|TRUE|yes|YES) printf '\nclose_if_rejected=true' ;;
@@ -1197,11 +1216,14 @@ save_rows(sys.argv[4], rest)' \
     while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
   if [[ -n $existing ]]; then
     url="https://github.com/$UPSTREAM_REPO/pull/$existing"   # its head is the branch pushed above
-    # (a [batch] one: its description listed the files of the send that made it; it now lists those just pushed, so a
-    # file added since is not left out of it. Best effort: the head is what the batch holds, the site's map reads it)
+    # (a [batch] one: its description's file table listed the files of the send that made it; it now lists those just
+    # pushed, so a file added since is not left out of it. Only the table's rows change: the rest of the description
+    # (close_if_rejected, notes, anything its author wrote) is kept as it is. Best effort: the head is what the batch
+    # holds, the site's map reads it)
     if [[ $ex_title == "[batch]"* ]]; then
-      gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$existing" -f "body=$body" --silent > /dev/null 2>&1 ||
-        echo "oma: warning: could not update the description of #$existing to list its $n files (its head holds them)" >&2
+      if ! batch_table_rewrite "$existing"; then
+        echo "oma: warning: could not update the file table in the description of #$existing to list its $n files (its head holds them)" >&2
+      fi
     fi
   else
     ids=$(cut -f2 "$sending" | sed -E 's#^[a-z]+/##; s#\.lean$##' | sort -u | paste -sd, - | sed 's/,/, /g')

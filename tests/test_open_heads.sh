@@ -402,7 +402,10 @@ case " \$* " in
   *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
   *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
   *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
-    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && sleep 200 ;;
+    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && sleep 200
+    [[ -e "$T/hang405" && " \$* " == *"refs/pull/405/head:"* ]] && exec sleep 200
+    [[ -e "$T/hang401one" && " \$* " == *"refs/pull/401/head:"* && " \$* " != *"refs/pull/998/"* ]] && exec sleep 200 ;;
+  *" merge-base "*) [[ -e "$T/slowmb" ]] && exec sleep 200 ;;
 esac
 exec $rg "\$@"
 SH
@@ -496,6 +499,49 @@ WS=$T/ws18e3 BATCH_MAP_KEEP=$T/ws18e2.keep build_open_paths "$T/q18e" "$T/m18e3"
 [[ ! -s $T/byname.args ]] || fail "18e(3): #405 fetched although its head's kept file list is right: $(cat "$T/byname.args")"
 [[ $(files "$T/m18e3") == "proofs/s1.lean	405 proofs/s5.lean	405 " && ! -s $T/m18e3.missing ]] ||
   fail "18e(3): from the kept file list: map '$(files "$T/m18e3")', missing '$(cat "$T/m18e3.missing" | tr '\n' ' ')'"
+
+
+# Round 2 (review, 02:07Z). The REST list's head.sha: "<number>:<epoch>:<sha>" a pull request list, newest update first
+pulls_sha() { local x; for x in "$@"; do IFS=: read -r n e h <<< "$x"; jq -nc --argjson n "$n" --arg u "$(iso "$e")" --arg h "$h" \
+  '{number: $n, updated_at: $u, head: {sha: $h}}'; done | jq -s 'sort_by(.updated_at) | reverse'; }
+h401=$(git -C "$T/origin.git" rev-parse refs/pull/401/head); h402=$(git -C "$T/origin.git" rev-parse refs/pull/402/head)
+h403=$(git -C "$T/origin.git" rev-parse refs/pull/403/head); h404=$(git -C "$T/origin.git" rev-parse refs/pull/404/head)
+# 18f. #405 only commented on since the shared heads (updated, its head.sha the shared one): not read again by name
+clear_tags; put_heads_list "$(now)" "$v2	refs/pull/405/head"; noupd; pulls_sha "405:$(now):$v2" > "$T/pulls.json"
+rm -f "$T/byname.args"; mkws "$T/ws18f"
+map18 "$T/ws18f" "$T/m18f" "$T/q18e" || fail "18f: map failed: $(cat "$T/m18f.log")"
+grep -q "0 read again by name (new or updated since)" "$T/m18f.log" || fail "18f: a comment-only update read again: $(grep 'read again' "$T/m18f.log")"
+[[ $(files "$T/m18f") == "proofs/s1.lean	405 proofs/s5.lean	405 " && ! -s $T/m18f.missing && ! -s $T/m18f.moved ]] ||
+  fail "18f: map '$(files "$T/m18f")', missing '$(cat "$T/m18f.missing" | tr '\n' ' ')'"
+# 18g. #405 pushed since the shared heads (its head.sha not the shared one), its fetch hangs: left unread by the claim's
+# deadline and in <map>.moved (it holds every later receipt, tools/site_batch.sh); #401, unread too (its shared head
+# current, its fetch hanging), is not (it holds what its description lists)
+printf '%s\n' "401 eve 2026-12-05T00:00:00Z" "405 ivy 2026-12-05T00:00:04Z" > "$T/q18g"; printf '401\tproofs/s1.lean\n405\tproofs/s5.lean\n' > "$T/q18g.paths"
+clear_tags; put_heads_list "$(now)" "$h401	refs/pull/401/head" "$v1	refs/pull/405/head"; noupd; pulls_sha "405:$(now):$v2" > "$T/pulls.json"
+touch "$T/hang18" "$T/hang405"; mkws "$T/ws18g"; s0=$(now)
+SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g" "$T/m18g" "$T/q18g" || fail "18g: map failed: $(cat "$T/m18g.log")"
+rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18g: $e18 s for a 60 s deadline"
+[[ $(sort -n "$T/m18g.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ') == "405 " ]] ||
+  fail "18g: missing '$(cat "$T/m18g.missing" | tr '\n' ' ')', moved '$(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ')'"
+# 18h. cold (no kept file list, no head here, none updated): the heads fetched in the map's own chunks, those that may
+# hold the claim's files (#401, #403) never in one fetch with the others; and no head read past the claim's deadline:
+# each merge-base hangs, the claim's map still ends by SITE_HEADS_READ_SECONDS (60), every batch unread (was: 60 s each)
+clear_tags; put_heads_list "$(now)" "$h401	refs/pull/401/head" "$h402	refs/pull/402/head" "$h403	refs/pull/403/head" "$h404	refs/pull/404/head"
+noupd; rm -f "$T/byname.args"; mkws "$T/ws18h"; touch "$T/slowmb"; s0=$(now)
+SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18h" "$T/m18h" "$T/q18" || fail "18h: map failed: $(cat "$T/m18h.log")"
+rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18h: $e18 s for a 60 s deadline (the heads read past it)"
+[[ $(sort -n "$T/m18h.missing" | tr '\n' ' ') == "401 402 403 404 " && -e $T/m18h.partial ]] || fail "18h: missing '$(cat "$T/m18h.missing" | tr '\n' ' ')'"
+[[ $(head -1 "$T/byname.args" | grep -oE 'refs/pull/[0-9]+/head:' | sort | tr '\n' ' ') == "refs/pull/401/head: refs/pull/403/head: " ]] ||
+  fail "18h: the first fetch mixes the claim's batches with the others: $(head -1 "$T/byname.args")"
+# 18i. a site claim's fetch one at a time that times out (#401, after #998's chunk failed for want of a head): #401 and
+# the rest unread, not every head listed here (was: listed here)
+git -C "$T/origin.git" update-ref -d refs/pull/998/head 2>/dev/null
+printf '%s\n' "998 dan 2026-12-05T00:00:00Z" "401 eve 2026-12-05T00:00:01Z" > "$T/q18i"; printf '401\tproofs/s1.lean\n' > "$T/q18i.paths"
+clear_tags; put_heads_list "$(now)" "$h402	refs/pull/402/head"; noupd; touch "$T/hang401one"; f0=$(full); mkws "$T/ws18i"
+SITE_HEADS_READ_SECONDS=120 map18 "$T/ws18i" "$T/m18i" "$T/q18i" || fail "18i: map failed: $(cat "$T/m18i.log")"
+rm -f "$T/hang401one"
+[[ $(full) == "$f0" ]] || fail "18i: listed here after a fetch one at a time timed out ($(( $(full) - f0 )))"
+grep -qx 401 "$T/m18i.missing" && grep -qx 998 "$T/m18i.nohead" || fail "18i: missing '$(cat "$T/m18i.missing" | tr '\n' ' ')', nohead '$(cat "$T/m18i.nohead" | tr '\n' ' ')'"
 
 if (( FAILS )); then echo "$FAILS failures"; exit 1; fi
 echo "ok: shared open-batch heads"

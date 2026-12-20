@@ -26,6 +26,8 @@ mkdir -p "$fx/bin"
 cat > "$fx/bin/gh" <<EOF
 #!/usr/bin/env bash
 if [[ " \$* " == *" search/issues "* ]]; then jq -r "\${!#}" "$fx/search.json"; exit \$?; fi
+# (the REST list of pull requests updated since the shared heads, tools/batch_lib.sh _open_heads_updated: 3k)
+if [[ " \$* " == *"/pulls?"* ]]; then jq -r "\${!#}" "$fx/pulls.json"; exit \$?; fi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 chmod +x "$fx/bin/gh"; export PATH="$fx/bin:$PATH"
@@ -474,6 +476,39 @@ run || fail "stale description: $(tail -5 "$fx/err")"
 [[ $(reported 47) == "defer an earlier open batch from another author (#95)"* ]] ||
   fail "stale description: a later receipt of a file #95's head holds went ahead of it: $(reported 47)"
 rm -rf "$fx/b95"
+
+# 3k. (round 2) The open batches' heads shared (BATCH_HEADS_SHARE=1): #96's shared head holds statements/q6.lean, the
+# file its description lists; #96 was pushed since with statements/w2.lean (its description unchanged), the REST list of
+# pull requests says so (its head.sha not the shared one), and the fetch of its head hangs (GitHub slow). Unread by the
+# claim's deadline, #96 holds every later receipt, not only q6.lean's: the receipt of w2.lean waits (was: it landed).
+setup
+rm -rf "$fx/b96"; git clone -q "file://$fx/origin.git" "$fx/b96"
+echo "batch 96" > "$fx/b96/statements/q6.lean"; git -C "$fx/b96" add -A && git -C "$fx/b96" commit -qm "b96"
+git -C "$fx/b96" push -q origin "HEAD:refs/pull/96/head"; v96=$(git -C "$fx/b96" rev-parse HEAD)
+at96=$(date +%s); og=(git --git-dir="$fx/origin.git")
+hb=$(printf '%s\trefs/pull/96/head\n' "$v96" | "${og[@]}" hash-object -w --stdin)
+mb=$(printf 'heads at %s count 1 nohead 0\n' "$at96" | "${og[@]}" hash-object -w --stdin); nb=$("${og[@]}" hash-object -w /dev/null)
+tr=$(printf '100644 blob %s\theads\n100644 blob %s\tmeta\n100644 blob %s\tnohead\n' "$hb" "$mb" "$nb" | "${og[@]}" mktree)
+"${og[@]}" update-ref "refs/tags/oma-open-batches/heads/$at96" "$("${og[@]}" commit-tree "$tr" -m "heads $at96")"
+echo "batch 96 w2" > "$fx/b96/statements/w2.lean"; git -C "$fx/b96" add -A && git -C "$fx/b96" commit -qm "b96, sent again"
+git -C "$fx/b96" push -q origin "HEAD:refs/pull/96/head"
+jq -n --arg u "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg h "$(git -C "$fx/b96" rev-parse HEAD)" '[{number: 96, updated_at: $u, head: {sha: $h}}]' > "$fx/pulls.json"
+jq -n --arg t0 "$(date -u -d "@$(( $(date +%s) - 9000 ))" +%Y-%m-%dT%H:%M:%SZ)" \
+  '{total_count: 1, incomplete_results: false, items: [
+    {number: 96, title: "[batch] 1 files: q6", user: {login: "mallory"}, created_at: $t0, body: "| `statements/q6.lean` | new |"}]}' > "$fx/search.json"
+mkdir -p "$fx/hang96"
+cat > "$fx/hang96/git" <<EOF
+#!/usr/bin/env bash
+# (test: GitHub slow: any fetch of #96's head hangs)
+if [[ " \$* " == *" fetch "*"refs/pull/96/head:"* ]]; then exec sleep 200; fi
+exec "$realgit" "\$@"
+EOF
+chmod +x "$fx/hang96/git"
+echo "48 statements/w2.lean gina w2" | claim
+PATH="$fx/hang96:$PATH" BATCH_HEADS_SHARE=1 SITE_HEADS_READ_SECONDS=60 run || fail "pushed since the shared heads: $(tail -5 "$fx/err")"
+[[ $(reported 48) == "defer an open batch from another author opened before this file was received (#96) could not be read yet"* ]] ||
+  fail "pushed since the shared heads: a later receipt went ahead of an unread batch pushed since: $(reported 48) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
+rm -rf "$fx/b96" "$fx/hang96"
 
 # 3h. The shared open-batch map (BATCH_MAP_KEEP, restored by batch-pr.yml from an earlier job): a head whose kept
 # entry is whole and still right is neither fetched nor diffed, and its kept list decides (#84: it lists z2, which the
