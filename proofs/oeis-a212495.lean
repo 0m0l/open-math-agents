@@ -67,7 +67,7 @@ theorem a212495_even_card (k : ℕ) : 6 ^ k ≤ #{x ∈ range (11 ^ k) | evenDig
     have hmaps : ∀ p ∈ D ×ˢ E, (fun p : ℕ × ℕ => p.1 + 11 * p.2) p ∈
         ({x ∈ range (11 ^ (k + 1)) | evenDigits x} : Finset ℕ) := by
       rintro ⟨a, b⟩ hp
-      rw [mem_product] at hp
+      rw [Finset.mem_product] at hp
       obtain ⟨ha, hb⟩ := hp
       simp [E] at hb
       have ha' : a < 11 ∧ Even a := by
@@ -114,8 +114,8 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
           refine ⟨?_, pos_of_ne_zero h0, fun d hd => hod d ?_⟩
           · rw [pow_succ] at hlt; exact (div_lt_iff_lt_mul (by norm_num)).2 hlt
           · rw [hdig]; exact mem_cons_of_mem (n % 11) hd
-    have h1 := card_le_card hsub
-    have h2 := card_image_le (s := D ×ˢ (insert 0 O)) (f := fun p : ℕ × ℕ => p.1 + 11 * p.2)
+    have h1 := Finset.card_le_card hsub
+    have h2 := Finset.card_image_le (s := D ×ˢ (insert 0 O)) (f := fun p : ℕ × ℕ => p.1 + 11 * p.2)
     rw [card_product, hD] at h2
     have h3 := card_insert_le 0 O
     rw [pow_succ 5 (k + 1)]
@@ -177,7 +177,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a212495.main := by
   push_neg at hge
   have hinf := a212495_odd_infinite
   have hle : i ≤ nth oddDigits i := le_nth (fun hf => absurd hf hinf)
-  have hc : count oddDigits (nth oddDigits i + 1) = i + 1 := by
+  have hc : Nat.count oddDigits (nth oddDigits i + 1) = i + 1 := by
     rw [count_succ, count_nth_of_infinite hinf, if_pos (nth_mem_of_infinite hinf i)]
   have hcnt := a212495_count (nth oddDigits i + 1) (by omega)
   have hlt : nth evenDigits i < nth oddDigits i + 1 :=
