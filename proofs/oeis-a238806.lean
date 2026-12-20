@@ -34,7 +34,7 @@ theorem aboveSum_cons {n : ℕ} (r : Fin 2 → Fin 3) (y : Fin n → Fin 2 → F
   constructor
   · simp [aboveSum]
   · intro i
-    simp only [aboveSum, sum_filter, Fin.sum_univ_succ]
+    simp only [aboveSum, Finset.sum_filter, Fin.sum_univ_succ]
     simp
 
 theorem goodS_cons {n : ℕ} (s r : St) (y : Fin n → Fin 2 → Fin 3) :
@@ -49,9 +49,9 @@ theorem goodS_cons {n : ℕ} (s r : St) (y : Fin n → Fin 2 → Fin 3) :
     intro j; simp [leftSum]
   simp only [l1, l0, (hA 0).1, (hA 1).1, (hA 0).2, (hA 1).2]
   have e0 : ∑ j' ∈ Finset.univ.filter (· < (0 : Fin 2)), (r j' : ℕ) = 0 := by
-    simp [sum_filter, Fin.sum_univ_two]
+    simp [Finset.sum_filter, Fin.sum_univ_two]
   have e1 : ∑ j' ∈ Finset.univ.filter (· < (1 : Fin 2)), (r j' : ℕ) = (r 0 : ℕ) := by
-    simp [sum_filter, Fin.sum_univ_two]
+    simp [Finset.sum_filter, Fin.sum_univ_two]
   have h0 : ∀ A : ℕ, (1 + ((s 0 : ℕ) + (r 0 : ℕ)) % 3 + A) % 3 = (1 + (s 0 : ℕ) + ((r 0 : ℕ) + A)) % 3 := by
     intro A; omega
   have h1 : ∀ A : ℕ, (1 + ((s 1 : ℕ) + (r 1 : ℕ)) % 3 + A) % 3 = (1 + (s 1 : ℕ) + ((r 1 : ℕ) + A)) % 3 := by
@@ -60,15 +60,15 @@ theorem goodS_cons {n : ℕ} (s r : St) (y : Fin n → Fin 2 → Fin 3) :
   tauto
 
 theorem cardS (n : ℕ) : ∀ s : St,
-    ((univ : Finset (Fin n → Fin 2 → Fin 3)).filter (goodS s)).card = V n s := by
+    ((Finset.univ : Finset (Fin n → Fin 2 → Fin 3)).filter (goodS s)).card = V n s := by
   induction n with
   | zero =>
     intro s
     simp only [V]
-    rw [card_eq_one]
+    rw [Finset.card_eq_one]
     refine ⟨fun i => i.elim0, ?_⟩
     ext x
-    simp only [mem_filter, mem_univ, true_and, mem_singleton]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     constructor
     · intro _; funext i; exact i.elim0
     · intro _ i; exact i.elim0
@@ -88,7 +88,7 @@ theorem cardS (n : ℕ) : ∀ s : St,
     rw [Fintype.card_congr e2, Fintype.card_sigma]
     simp only [V]
     rw [← (Equiv.subRight s).sum_comp]
-    apply sum_congr rfl
+    apply Finset.sum_congr rfl
     intro r _
     have hr : s + (Equiv.subRight s) r = r := by
       simp [Equiv.subRight]
@@ -115,7 +115,7 @@ theorem a_eq (n : ℕ) : a n = V n 0 := by
 
 def cc : ℕ → ℤ := fun j => [(1 : ℤ), -4, 6, -4, 1].getD j 0
 
-theorem rec_gen (n : ℕ) : ∀ s : St, ∑ j ∈ range 5, cc j * (V (n + 1 + j) s : ℤ) = 0 := by
+theorem rec_gen (n : ℕ) : ∀ s : St, ∑ j ∈ Finset.range 5, cc j * (V (n + 1 + j) s : ℤ) = 0 := by
   induction n with
   | zero =>
     intro s
@@ -127,28 +127,28 @@ theorem rec_gen (n : ℕ) : ∀ s : St, ∑ j ∈ range 5, cc j * (V (n + 1 + j)
       intro j
       rw [show n + 1 + 1 + j = (n + 1 + j) + 1 by omega]
       simp [V]
-    simp only [this, mul_sum]
-    rw [sum_comm]
-    apply sum_eq_zero
+    simp only [this, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    apply Finset.sum_eq_zero
     intro t _
     by_cases h : R s t
     · have := ih t
       simp only [h, if_true]
-      simpa [← mul_sum] using this
+      simpa [← Finset.mul_sum] using this
     · simp [h]
 
 theorem hrec (n : ℕ) : (a (n + 5) : ℤ) = 4 * a (n + 4) - 6 * a (n + 3) + 4 * a (n + 2) - a (n + 1) := by
   have h := rec_gen n 0
-  simp only [sum_range_succ, sum_range_zero] at h
-  simp only [cc, getD_cons_zero, getD_cons_succ] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero] at h
+  simp only [cc, List.getD_cons_zero, List.getD_cons_succ] at h
   simp only [a_eq]
-  simp only [add_assoc, reduceAdd] at h
+  simp only [Nat.add_assoc, Nat.reduceAdd] at h
   push_cast at h
   linarith
 
 end OMA.S_oeis_a238806
 
-open PowerSeries in Nat Finset List
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a238806.main := by
   open OMA.S_oeis_a238806 in
   have a1 : a 1 = 3 := by rw [a_eq]; decide +kernel
