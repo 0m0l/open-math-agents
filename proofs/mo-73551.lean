@@ -16,10 +16,7 @@ theorem F_smul (t : ℝ) (v : Fin 2 → ℝ) : F (t • v) = t * F v := by
   simp only [Pi.smul_apply, smul_eq_mul]
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  · have ht2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht
-    rw [show (t * v 0) ^ 3 = (t * v 0 ^ 3) * t ^ 2 by ring,
-      show (t * v 0) ^ 2 + (t * v 1) ^ 2 = (v 0 ^ 2 + v 1 ^ 2) * t ^ 2 by ring,
-      mul_div_mul_right _ _ ht2, mul_div_assoc]
+  · grind
 
 end OMA.P73551
 

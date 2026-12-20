@@ -78,15 +78,11 @@ lemma exchange {j n : ℕ} (hj : 1 ≤ j) (hn : j + 1 ≤ n) (d : ℕ) (hd : 1 �
   have m1 : Function.update a i (a i + 1) ∈ T (j + 1) (n + 1) := by
     refine mem_T.mpr ⟨?_, fun x => ?_⟩
     · rw [Finset.sum_update_of_mem (mem_univ i), Finset.sdiff_singleton_eq_erase]; omega
-    · by_cases hx : x = i
-      · subst hx; simp
-      · rw [Function.update_of_ne hx]; exact ha'.2 x
+    · grind
   have m2 : Function.update b i' (b i' - 1) ∈ T j n := by
     refine mem_T.mpr ⟨?_, fun x => ?_⟩
     · rw [Finset.sum_update_of_mem (mem_univ i'), Finset.sdiff_singleton_eq_erase]; omega
-    · by_cases hx : x = i'
-      · subst hx; simp; omega
-      · rw [Function.update_of_ne hx]; exact hb'.2 x
+    · grind
   have e1 := le_E m1
   have e2 := le_E m2
   rw [Finset.prod_update_of_mem (mem_univ i), Finset.sdiff_singleton_eq_erase] at e1
@@ -191,7 +187,7 @@ lemma split {j n : ℕ} (hj : 1 ≤ j) (hn : j + 2 ≤ n) :
     have hd' := mem_T.mp hd
     have hs : Fin.snoc (α := fun _ => ℕ) d t ∈ T (j + 1) n := by
       refine mem_T.mpr ⟨?_, fun i => ?_⟩
-      · rw [Fin.sum_univ_castSucc]; simp [hd'.1]; omega
+      · aesop
       · refine Fin.lastCases ?_ (fun i => ?_) i
         · simpa using ht
         · simpa using hd'.2 i
@@ -210,19 +206,12 @@ theorem main_proof :
     have hj : 1 ≤ j := by omega
     obtain ⟨m, t, hm, ht, hmt, h1, h2⟩ := split hj (n := n) (by omega)
     have hc := chain hj hm n (by omega)
-    calc E n j * E n (j + 1 + 1) ≤ E n j * (E m (j + 1) * t) := Nat.mul_le_mul_left _ h1
-      _ = (E m (j + 1) * E n j) * t := by ring
-      _ ≤ (E n (j + 1) * E m j) * t := Nat.mul_le_mul_right _ hc
-      _ = E n (j + 1) * (E m j * t) := by ring
-      _ ≤ E n (j + 1) * E n (j + 1) := Nat.mul_le_mul_left _ h2
-      _ = E n (j + 1) ^ 2 := by ring
+    nlinarith
   · intro n k _ hk hkn hk2
     obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
     simp only [Nat.add_sub_cancel]
     have hj : 1 ≤ j := by omega
-    have hn2 : j ^ 2 + 1 ≤ n := by
-      have e : (j + 1) ^ 2 = j ^ 2 + 2 * j + 1 := by ring
-      rw [e] at hk2; omega
+    have hn2 : j ^ 2 + 1 ≤ n := by grind
     obtain ⟨m, t, hm, ht, hmt, h1, h2⟩ := split hj (n := n) (by omega)
     -- strict chain from m to n through n - 1
     obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
@@ -238,14 +227,8 @@ theorem main_proof :
             = E m (j + 1) * E n' j * (E n' (j + 1) * E (n' + 1) j) := by ring
           _ < E n' (j + 1) * E m j * (E (n' + 1) (j + 1) * E n' j) := hmul
           _ = (E n' (j + 1) * E n' j) * (E (n' + 1) (j + 1) * E m j) := by ring
-      exact Nat.lt_of_mul_lt_mul_left h'
-    calc E (n' + 1) j * E (n' + 1) (j + 1 + 1)
-        ≤ E (n' + 1) j * (E m (j + 1) * t) := Nat.mul_le_mul_left _ h1
-      _ = (E m (j + 1) * E (n' + 1) j) * t := by ring
-      _ < (E (n' + 1) (j + 1) * E m j) * t := Nat.mul_lt_mul_of_pos_right hstrict ht
-      _ = E (n' + 1) (j + 1) * (E m j * t) := by ring
-      _ ≤ E (n' + 1) (j + 1) * E (n' + 1) (j + 1) := Nat.mul_le_mul_left _ h2
-      _ = E (n' + 1) (j + 1) ^ 2 := by ring
+      simp_all
+    nlinarith
 
 end OMA.P_arxiv_2309_07358
 
