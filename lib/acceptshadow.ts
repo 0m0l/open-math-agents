@@ -822,15 +822,18 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * The Worker cannot reach the writer Postgres, so the PR ingester (tools/pr_ledger.py, .github/workflows/pr-ingest.yml,
  * Julian's pr-ingest r10, 718e5ee) pushes per path the earliest pull request that may still land it (filing_at, pr,
  * merged, blob; null: none) into D1 with the queue's 'pr_ledger_put' (OIDC). The contract is CONTRACT 12 (pr-ingest
- * r14's docs/pr-ledger-put.md, julianibarz/open-math-agents pr-ingest-r14 2a13517; section 10 items 13-18 its receiver
- * checklist, section 11 its 66 vectors: tests/pr_ledger_c12_vectors.jsonl, tests/acceptledger12.test.mjs): contract 11
+ * r14's docs/pr-ledger-put.md, julianibarz/open-math-agents pr-ingest-r14 2a13517, as r15 8c72779 has it; section 10
+ * items 13-24 its receiver checklist, section 11 its 77 vectors: tests/pr_ledger_c12_vectors.jsonl,
+ * tests/acceptledger12.test.mjs. Rollout step 2: deploy; confirm probes show contract 12 for 10 min; no invalidation by
+ * the Worker: older coverage reads UNKNOWN via c12_gen, and the r15 sender reseeds): contract 11
  * plus "contract": 12 REQUIRED on every chunk and every invalidate (missing or any other value: 400; an r12/r13 sender
  * never sends it, so none of its requests lands; an r10/r11 one is refused besides by from_at), every answer naming 12,
  * an invalidate and a main reset clearing from_at, a seeded head with from_at NULL read UNKNOWN (and still taking a
- * delta, which never sets it), and (round 3, Codex + Neon) coverage BOUND TO ITS WRITER: the head's c12_gen is the
- * done_gen of the last generation contract-12 code completed (a seed's final chunk sets it; a delta's moves it on only
- * while it already equals done_gen), and nothing reads the ledger, nor answers it seeded, nor takes a delta on it,
- * unless c12_gen = done_gen (ledgerSeededC12). Any generation older code completes (a contract-11 Worker after a
+ * delta, which never sets it), and (round 3, Codex + Neon; r15 item 19) coverage BOUND TO ITS WRITER: the head's
+ * c12_gen is the done_gen of the last generation contract-12 code completed (a seed's final chunk sets it; a delta's
+ * moves it on only while it already equals done_gen, the base it built on), and nothing reads the ledger unless
+ * c12_gen = done_gen (ledgerSeededC12, in ledgerKnown; the answer's seeded and a delta's acceptance are the head's
+ * own, vectors 74-75). Any generation older code completes (a contract-11 Worker after a
  * rollback, one still draining, a restore of a backup it wrote) moves done_gen without it, so it reads UNKNOWN by
  * construction, never on a one-time mark. After a backup restore, invalidate anyway (publishers stopped): a restore of
  * contract-12 coverage is consistent in itself but older than what the sender has published since.
@@ -950,13 +953,13 @@ export async function ensurePrLedgerSchema(db: D1Like) {
     try { await db.batch(prLedgerC11Rollout(db, true, new Date())); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
   // (contract 12, round 3: the head's c12_gen (ledgerSeededC12), added here when missing, NULL: a head from before it
-  // reads unknown and is answered unseeded until a contract-12 seed completes; no invalidation needed, none done)
+  // reads unknown until a contract-12 seed completes; no invalidation needed, none done)
   try { await db.prepare("SELECT c12_gen FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
     try { await db.prepare(PR_LEDGER_C12_ALTER).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
   // (and, every first use: a head seeded without a coverage start, a contract-10 seed applied by an older Worker still
   // serving during the rollout, is invalidated the same way; idempotent, never touches a contract-11 seed or one in flight;
-  // liveness only since round 3: such a head is unknown and unseeded by c12_gen already)
+  // liveness only since round 3: such a head is unknown by c12_gen already)
   await db.batch(prLedgerC11Rollout(db, false, new Date()));
   ledgerSchemaDone.add(db as object);
 }
@@ -992,7 +995,7 @@ export function prLedgerC11Rollout(db: D1Like, alter: boolean, now: Date): D1Stm
  */
 export const PR_LEDGER_C12_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER";
 /** SQL: the head h is seeded BY CONTRACT 12: seeded, and its last complete generation completed by contract-12 code.
- *  The one predicate of every reader (ledgerKnown: the accept, prLedgerRead) and of the receiver's answer and delta. */
+ *  The one predicate of every reader (ledgerKnown: the accept's ACCEPT_UPSERT and prLedgerRead). */
 export function ledgerSeededC12(h: string): string {
   return `(${h}.seeded = 1 AND ${h}.c12_gen IS NOT NULL AND ${h}.c12_gen = ${h}.done_gen)`;
 }
@@ -1220,13 +1223,13 @@ export function parsePrLedgerPut(b: Record<string, unknown>, now: Date, raw?: st
   return { throughAt, fromAt, rows, invalidate: null,
     chunk: { gen: b.gen, part: b.part, parts: b.parts, seed: b.seed, final: b.final, base: b.base_gen as number, epoch: b.epoch as number } };
 }
-// (seeded: seeded by contract 12, ledgerSeededC12 (round 3: a generation older code completed is answered unseeded, so
-// the sender seeds, and takes no delta); whatever its from_at (r14 item 16 and vectors 54-55: a seeded head whose
-// from_at is NULL answers seeded and takes a delta, which never sets from_at; the reader alone reads it UNKNOWN,
-// ledgerKnown. c11 answered such a head unseeded and refused its deltas))
+// (seeded: the head's own (contract 12, r14 item 16 and vectors 54-55: a seeded head whose from_at is NULL answers
+// seeded and takes a delta, which never sets from_at; r15 item 19 and vectors 74-75: so does a head whose last
+// generation older code completed, c12_gen != done_gen: the delta never moves c12_gen; the reader alone reads them
+// UNKNOWN, ledgerKnown, until a contract-12 seed. c11 answered such a head unseeded and refused its deltas)
 type LedgerHead = { gen: number; next_part: number | null; gen_parts: number; gen_seed: number; gen_base: number | null; done_gen: number; seeded: number; through_at: string | null; epoch: number };
-const HEAD_SQL = `SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen,
-  CASE WHEN ${ledgerSeededC12("pr_ledger_c9_head")} THEN 1 ELSE 0 END AS seeded, through_at, epoch FROM pr_ledger_c9_head WHERE k = 1`;
+const HEAD_SQL = `SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded,
+  through_at, epoch FROM pr_ledger_c9_head WHERE k = 1`;
 // the record of the site's index of main (the queue's main_state), for mainSha
 const MAIN_SQL = "SELECT commit_sha, observed_at, pending FROM main_sync WHERE k = 1";
 export type PrLedgerAnswer = { contract: number; applied: number; throughAt: string | null; seeded: boolean; gen: number; doneGen: number; mainSha: string | null; epoch: number };
@@ -1296,10 +1299,10 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   if (pre) return { error: pre };
   // the head moves first, under the same conditions, inside the write (?1 op ?2 gen ?3 part ?4 parts ?5 seed ?6 final
   // ?7 through_at ?8 now ?9 base_gen ?10 epoch) (contract 11: part 0's done_gen = base_gen for a seed too, so a seed whose
-  // part 0 read done_gen X never applies once another final chunk moved it; a delta needs the head seeded by contract
-  // 12, ledgerSeededC12, whatever its from_at, vector 55)
+  // part 0 read done_gen X never applies once another final chunk moved it; a delta needs the head seeded, contract 12:
+  // whatever its from_at, vector 55, and whoever completed its last generation, vector 75: only the reader binds it)
   const cond = `pr_ledger_c9_head.epoch = ?10 AND ` + (c.part === 0
-    ? `pr_ledger_c9_head.gen < ?2 AND pr_ledger_c9_head.done_gen = ?9 AND (?5 = 1 OR (${ledgerSeededC12("pr_ledger_c9_head")}
+    ? `pr_ledger_c9_head.gen < ?2 AND pr_ledger_c9_head.done_gen = ?9 AND (?5 = 1 OR (pr_ledger_c9_head.seeded = 1
          AND pr_ledger_c9_head.gen = pr_ledger_c9_head.done_gen))`
     : `pr_ledger_c9_head.next_part IS NOT NULL AND pr_ledger_c9_head.gen = ?2
        AND (pr_ledger_c9_head.next_part = ?3 OR (?6 = 1 AND pr_ledger_c9_head.next_part = ?4))

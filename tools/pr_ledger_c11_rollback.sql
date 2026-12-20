@@ -8,7 +8,7 @@
 -- (epoch + 1, seeded = 0, no generation open, staged rows deleted) and clears from_at.
 -- Rolled forward again, the contract-12 Worker never reads a generation the older Worker completed: it reads only
 -- coverage whose last generation contract-12 code completed (the head's c12_gen = done_gen, lib/acceptshadow.ts
--- ledgerSeededC12; review round 3), so the older seeds read UNKNOWN and are answered unseeded until a contract-12 seed.
+-- ledgerSeededC12; review round 3, r15 item 19), so the older seeds read UNKNOWN until a contract-12 seed.
 -- Safe to run twice (the second run changes nothing while the head is still as the first left it: epoch kept), on a
 -- site with no head row (the invalid head is created, epoch 1), with no ledger tables at all (created, contract 11's
 -- shape), and on a database that never had contract 12 (no c12_gen named here). It needs no c12_gen; the column, if
@@ -33,6 +33,8 @@ INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base,
     invalid_at = excluded.invalid_at, updated_at = excluded.updated_at, epoch = pr_ledger_c9_head.epoch + 1
   WHERE NOT (pr_ledger_c9_head.op IS 'rollback-c11' AND pr_ledger_c9_head.seeded = 0 AND pr_ledger_c9_head.next_part IS NULL
     AND pr_ledger_c9_head.from_at IS NULL);
--- the staged rows: only while the head is as this file leaves it (no generation open: every staged row is dead)
-DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op IS 'rollback-c11' AND seeded = 0
-  AND next_part IS NULL);
+-- the staged rows (r15 item 22): only rows of a generation that is not complete (gen != done_gen), and only while the
+-- head is as this file leaves it (no generation open: every such row is dead). The guard reads the head the statement
+-- above wrote, so the delete is safe whether or not the file runs as one transaction (no BEGIN here: D1 takes none).
+DELETE FROM pr_ledger_c9_stage WHERE gen != (SELECT done_gen FROM pr_ledger_c9_head WHERE k = 1)
+  AND EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op IS 'rollback-c11' AND seeded = 0 AND next_part IS NULL);
