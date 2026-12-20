@@ -96,8 +96,14 @@ for mig in ("0005_sub_accept_fill.sql", "0012_pr_ledger_epoch.sql", "0013_sub_ac
 con.commit()' "$here" "$fx/d1.sqlite"
 rc=0; out=$(OMA_SCORECARD_SQLITE="$fx/d1.sqlite" bash "$here/tools/shadow_scorecard.sh" "$since") || rc=$?
 [[ $rc == 0 ]] || fail "every table there: exit $rc: $(grep -B1 'skipped\|failed' <<< "$out")"
-rc=0; OMA_SCORECARD_SQLITE="$fx/d1.sqlite" bash "$here/tools/shadow_scorecard.sh" "$since" no_such_statement > /dev/null || rc=$?
-[[ $rc == 1 ]] || fail "no statement selected: exit $rc, not 1"
+rc=0; OMA_SCORECARD_SQLITE="$fx/d1.sqlite" bash "$here/tools/shadow_scorecard.sh" "$since" no_such_statement > /dev/null 2>&1 || rc=$?
+[[ $rc == 2 ]] || fail "an unknown statement: exit $rc, not 2"
+# (the live-reserve review P2: a known statement next to an unknown one exited 0)
+rc=0; out=$(OMA_SCORECARD_SQLITE="$fx/d1.sqlite" bash "$here/tools/shadow_scorecard.sh" "$since" volume no_such_statement 2>&1) || rc=$?
+[[ $rc == 2 && $out == *"no such statement: @no_such_statement"* ]] || fail "known and unknown statements: exit $rc, not 2: $out"
+# (the fill lag by queue state: rows still open in the queue apart from decided ones not filled yet)
+rc=0; out=$(OMA_SCORECARD_SQLITE="$fx/d1.sqlite" bash "$here/tools/shadow_scorecard.sh" "$since" fill_lag) || rc=$?
+[[ $rc == 0 && $(sect fill_lag | head -1) == queue_state$'\t'open_rows* ]] || fail "@fill_lag by queue state: exit $rc: $(sect fill_lag)"
 cp "$here/tools/shadow_scorecard.sh" "$fx/"
 sed 's/^SELECT COUNT(\*) AS accepted FROM sub_queue WHERE/SELECT COUNT(*) AS accepted FROM sub_queue WHERE nope(1) AND/' \
   "$here/tools/shadow_scorecard.sql" > "$fx/shadow_scorecard.sql"

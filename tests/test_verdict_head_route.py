@@ -47,6 +47,10 @@ SHORT = "theorem t : True := trivial\n"
 MERGED_BY_GIT = "#!/bin/sh\necho 0000000000000000000000000000000000000002\n"   # git_merge.sh: merged
 
 
+# (every path these tests merge: the site's reservation answer, reserved)
+RESERVE_PATHS = ("proofs/A.lean", "proofs/B.lean", "proofs/New.lean", "proofs/Old.lean", "reductions/Base.lean",
+                 "reductions/R.lean", "statements/S.lean", "statements/T.lean", "statements/U.lean")
+
 class HeadRouteTest(unittest.TestCase):
     attempt = 1
     allow_rerun = False
@@ -209,6 +213,13 @@ class HeadRouteTest(unittest.TestCase):
                "CONTENTS_RC": "1" if fail_contents else "0",
                "PATH": str(self.bin) + os.pathsep + os.environ["PATH"], **(extra_env or {})}
         env.setdefault("MERGE_FORBIDDEN", "")
+        # (the final reservation, asked before every merge API attempt since the live-reserve review P1 1: the site
+        # answers reserved here, so no read of the live main's switch is added to these tests' transport)
+        if "OMA_PATH_RESERVE_ANSWER" not in (extra_env or {}):
+            ans = ws / "reserve.json"
+            ans.write_text(json.dumps({"ok": True, "required": True, "reserved": True, "until": "2099-01-01T00:00:00.000Z",
+                                       "results": {p: {"ok": True} for p in RESERVE_PATHS}}))
+            env["OMA_PATH_RESERVE_ANSWER"] = str(ans)
         for name in ("OMA_PREREQ_CACHE", "OMA_ORDER_TICKET", "OMA_ORDER_MODE", "RUNNER_TEMP", "REMERGE",
                      "MERGER_INTAKE_MAX_AGE", "MERGER_INTAKE_MAIN_AGE"):
             if name not in (extra_env or {}):

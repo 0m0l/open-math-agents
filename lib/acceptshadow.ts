@@ -154,11 +154,13 @@ export const ACCEPT_HZ_ALTERS = [
 ];
 export const ACCEPT_HZ_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS sub_accept_hz_receipt ON sub_accept (hz_key_id, hz_seq) WHERE hz_seq IS NOT NULL";
 /**
- * The row's FIRST decision (the live-prep review of a4ebb677, P1 5: would_credit is the newest evaluation's, so a row that
- * was eligible, would have been credited live at once, then refused on a later evaluation and rejected, read as
- * agreement). first_would_credit, first_would_credit_sans_ledger and first_decided_at are set when the row is inserted
- * and never changed after (ACCEPT_UPSERT); a row from before them gets its stored decision as its first on its next
- * evaluation (the best known). The view sub_accept_vs_outcome and the scorecard compare the FIRST decision with the
+ * The row's FIRST POSITIVE decision (the live-prep review of a4ebb677, P1 5: would_credit is the newest evaluation's, so a
+ * row that was eligible, would have been credited live at once, then refused on a later evaluation and rejected, read as
+ * agreement; the live-reserve review P1 4: the first evaluation is not the one live credits either, a row refused first
+ * and eligible on a later evaluation is credited live then). first_would_credit is 1 once any evaluation would credit
+ * (0 while none has), first_decided_at the time of the first that would (NULL while none has), and neither changes after
+ * (ACCEPT_UPSERT); the same for first_would_credit_sans_ledger. A row from before them takes its stored decision as known
+ * on its next evaluation (positive: at its updated_at, the best known). The view sub_accept_vs_outcome and the scorecard compare the FIRST decision with the
  * outcome (would_credit there is COALESCE(first_would_credit, would_credit); last_would_credit the newest). Also
  * migration 0018 (three ALTERs and the view); ensureAcceptSchema adds them on first use, each only when missing.
  */
@@ -547,7 +549,7 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?17, ?18, ?19, ?20, ?10, ?11, ?12, ?13, ?14, ?14, 1, CASE WHEN x.r = '' THEN 1 ELSE 0 END, NULLIF(x.r, ''), ?21, ?22,
      CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END,
      CASE WHEN ?30 IS NULL OR ${REUSED} THEN NULL ELSE ?29 END, CASE WHEN ?29 IS NULL OR ${REUSED} THEN NULL ELSE ?30 END,
-     CASE WHEN x.r = '' THEN 1 ELSE 0 END, CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END, ?14
+     CASE WHEN x.r = '' THEN 1 ELSE 0 END, CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END, CASE WHEN x.r = '' THEN ?14 END
    FROM (SELECT rtrim(?15 ||
      ${reason(`?29 IS NOT NULL AND ?30 IS NOT NULL AND EXISTS (SELECT 1 FROM sub_accept o WHERE o.hz_seq IS NOT NULL AND o.hz_key_id = ?29
         AND o.hz_seq = ?30 AND o.seq != ?1)`, "receipt_reused")} ||
@@ -578,9 +580,13 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      sig_ok = excluded.sig_ok, updated_at = excluded.updated_at, seen = sub_accept.seen + 1, would_credit = excluded.would_credit,
      would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256,
      hz_key_id = excluded.hz_key_id, hz_seq = excluded.hz_seq,
-     first_would_credit = COALESCE(sub_accept.first_would_credit, sub_accept.would_credit),
-     first_would_credit_sans_ledger = COALESCE(sub_accept.first_would_credit_sans_ledger, sub_accept.would_credit_sans_ledger),
-     first_decided_at = COALESCE(sub_accept.first_decided_at, sub_accept.accepted_at)
+     first_would_credit = CASE WHEN COALESCE(sub_accept.first_would_credit, sub_accept.would_credit) = 1 OR excluded.would_credit = 1
+       THEN 1 ELSE 0 END,
+     first_would_credit_sans_ledger = CASE WHEN COALESCE(sub_accept.first_would_credit_sans_ledger, sub_accept.would_credit_sans_ledger) = 1
+       OR excluded.would_credit_sans_ledger = 1 THEN 1 ELSE 0 END,
+     first_decided_at = CASE WHEN sub_accept.first_would_credit = 1 THEN COALESCE(sub_accept.first_decided_at, sub_accept.accepted_at)
+       WHEN sub_accept.first_would_credit IS NULL AND sub_accept.would_credit = 1 THEN sub_accept.updated_at
+       WHEN excluded.would_credit = 1 THEN excluded.updated_at ELSE NULL END
    WHERE sub_accept.mirror_state IS NULL`;   // (a row credited at acceptance is final: never re-evaluated)
 
 export type AcceptDeps = {
@@ -777,6 +783,22 @@ export async function acceptKillRecord(db: D1Like): Promise<string | null> {
     const r = await db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(ACCEPT_KILL_KEY).first<{ v: string }>();
     return r ? String(r.v) : null;
   } catch { return "unreadable"; }
+}
+
+/**
+ * The kill switch set on its own (the queue's 'accept_kill' action; the live-reserve review, Codex + Neon P1 3): a runner
+ * whose recheck outbox could not reach the site, nor be uploaded (tools/site_batch.sh --recheck-lost, recheck_kill_post),
+ * writes the SAME D1 row a re-check mismatch writes (sub_meta 'accept_kill': what, when, the run, the seqs it holds), so
+ * every accepting lane holds as it already does for a mismatch (the 'accept' action 503 accept_killed, the accept lane's
+ * gate, the mirror 409, owed and ACCEPT_CREDITABLE) until an operator removes it. INSERT OR IGNORE: an earlier record
+ * (a mismatch's) is kept. No new table: sub_meta is the store's own (lib/submitstore.ts init, CREATE TABLE IF NOT EXISTS).
+ * Returns the record now in D1 (null: not set, which the caller answers as not killed).
+ */
+export async function acceptKillSet(db: D1Like, rec: { why: string; run: string | null; seqs: number[] }, now: Date): Promise<string | null> {
+  await db.prepare("INSERT OR IGNORE INTO sub_meta (k, v) VALUES (?1, ?2)")
+    .bind(ACCEPT_KILL_KEY, JSON.stringify({ at: now.toISOString(), why: rec.why.slice(0, 300), run: rec.run, seqs: rec.seqs.slice(0, 50) })).run();
+  const r = await acceptKillRecord(db);
+  return r === "unreadable" ? null : r;
 }
 
 /**

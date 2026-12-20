@@ -4,7 +4,7 @@ import { getPrList } from "@/lib/submissions";
 import { cachedJSON } from "@/lib/edgecache";
 import { BLOCKERS_MAX, BLOCKERS_TTL, EARLIEST_TTL, PATH_SHAPE_RE, HANDLE_RE, QUEUE_BODY_MAX, deadBatchSet, earliestCacheKey, earliestView, openPrSet, parseCredits, parseResults, readLimited, restoreGate } from "@/lib/submitcore";
 import { mainIndexMaxAgeMs, submitLive, submitLiveStrict, submitRestoreGuard, submitRestoreGuardStrict, submitSeqMark, submitStore } from "@/lib/submitenv";
-import { PR_LEDGER_MAX_ROWS, acceptRedAlertDrill, acceptCreditArmed, acceptKillRecord, acceptRecheck, acceptShadow, acceptSummary, acceptUnmirroredExist, ensureAcceptSchema, parseAcceptFiles, parsePathReserve, parsePrLedgerPut, pathReserve, prLedgerPut } from "@/lib/acceptshadow";
+import { PR_LEDGER_MAX_ROWS, acceptRedAlertDrill, acceptCreditArmed, acceptKillRecord, acceptKillSet, acceptRecheck, acceptShadow, acceptSummary, acceptUnmirroredExist, ensureAcceptSchema, parseAcceptFiles, parsePathReserve, parsePrLedgerPut, pathReserve, prLedgerPut } from "@/lib/acceptshadow";
 import { acceptHolds } from "@/lib/acceptholds";
 import { laneGate, laneKeyName, laneMode, laneRejections, laneSkipMarks, takeLaneRate, type LaneMode } from "@/lib/acceptlane";
 import { laneAdmit } from "@/lib/acceptadmit";
@@ -119,6 +119,9 @@ async function get(req: Request) {
  *   accept_red_alert_drill {seq}: one forced RED ALERT for that shadow row (never a credited one): the alert row, the
  *          summary's redAlertDrills and the ACCEPT_RED_ALERT log line, crediting nothing (lib/acceptshadow.ts
  *          acceptRedAlertDrill): {ok, alerted}
+ *   accept_kill {why, run?, seqs?}: the kill switch's D1 row (sub_meta 'accept_kill') set by a runner whose recheck outbox
+ *          the site did not take and that could not be uploaded (tools/site_batch.sh recheck_kill_post): every accepting
+ *          lane holds until an operator removes it; an earlier record kept: {ok, killed, kill}; 404 without the binding
  *   path_reserve {holder, items: [{path, seq?}] (or paths), ttl?}: a publisher's final reservation of the paths it is about
  *          to push (lib/acceptshadow.ts pathReserve; tools/path_reserve.sh), the one action that also takes the merger's
  *          backlog.yml@main token: {ok, required, reserved, until?, results: {<path>: {ok, by?}}}. A path held by a
@@ -387,6 +390,21 @@ async function post(req: Request) {
       if (bad.length) console.error(`ALERT accept kill switch set: runner re-check mismatch on receipt(s) ${bad.map((x) => x.seq).join(", ")} (D1 sub_meta 'accept_kill'; no accept write or mirror until an operator removes it)`);
       return json({ ok: true, killed: r.killed, results: r.results });
     }
+    case "accept_kill": {
+      // the SHARED hold of a recheck outbox the site did not take (tools/site_batch.sh --recheck-lost, recheck_kill_post;
+      // the live-reserve review P1 3): the kill switch's D1 row (lib/acceptshadow.ts acceptKillSet), whatever the accept
+      // switches say (the binding alone: acceptHoldsEnv); never overwrites an earlier record; never a credit
+      const why = typeof b.why === "string" ? b.why.trim().slice(0, 300) : "";
+      const run = typeof b.run === "string" && /^[A-Za-z0-9._-]{1,120}$/.test(b.run) ? b.run : null;
+      const seqs = b.seqs === undefined ? [] : Array.isArray(b.seqs) && b.seqs.length <= 200 && b.seqs.every((x: unknown) => Number.isSafeInteger(x) && (x as number) > 0) ? (b.seqs as number[]) : null;
+      if (!why || !seqs) return json({ error: "bad_request", hint: "why: 1-300 characters; seqs?: up to 200 receipt numbers; run?: [A-Za-z0-9._-]{1,120}" }, 400);
+      const h = (await acceptEnv())?.acceptHoldsEnv() ?? null;
+      if (!h) return json({ error: "accept_shadow_disabled" }, 404);
+      await store.init();   // (sub_meta)
+      const kill = await acceptKillSet(h.db, { why, run, seqs }, now);
+      console.error(`ALERT accept kill switch set: ${why.slice(0, 200)} (run ${run ?? "?"}; D1 sub_meta 'accept_kill'; no accept write or mirror until an operator removes it)`);
+      return json({ ok: true, killed: kill !== null, kill });
+    }
     case "path_reserve": {
       // (the final reservation of each path a publisher is about to push: lib/acceptshadow.ts PATH_RESERVE_*)
       const body = parsePathReserve(b);
@@ -426,7 +444,7 @@ async function post(req: Request) {
       return json({ ok: true, ...(await acceptRedAlertDrill(sh.db, b.seq as number, now)) });
     }
     default:
-      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill | path_reserve" }, 400);
+      return json({ error: "bad_request", hint: "action: claim | renew | report | credit | owed | release | blockers | main_state | main_sync | main_invalidate | purge_candidates | purge_confirm | accept | mirrored | mirror_pending | pr_ledger_put | recheck | accept_summary | accept_red_alert_drill | accept_kill | path_reserve" }, 400);
   }
 }
 export const GET = guarded(get);

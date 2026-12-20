@@ -33,6 +33,30 @@ rc=0; path_reserve_on_commit "$fx/r" no-such-commit || rc=$?
 rc=0; path_reserve_on_commit "$fx/nonrepo" main || rc=$?
 [[ $rc == 2 ]] || fail "a repository that cannot be read: rc $rc (want 2: held)"
 echo "ok: an unreadable switch (file, commit, repository) is unknown: held, never off"
+# (the live-reserve review P1 1) the fallback reader tools/batch_pr.sh and tools/site_batch.sh define when
+# tools/path_reserve.sh is missing: " on" (blanks first) read as off; now blanks are trimmed and anything but a clear
+# "off" (or no word) is on or unknown: held
+for tool in batch_pr site_batch; do
+  (
+    unset -f path_reserve_on_commit; eval "$(awk '/^if ! \{ \[\[ -r \$ROOT\/tools\/path_reserve.sh \]\]/ {on = 1; next} on && /^fi$/ {exit} on' "$here/tools/$tool.sh")"
+    declare -F path_reserve_on_commit > /dev/null || { echo "FAIL: $tool: no fallback reader found" >&2; exit 1; }
+    commit_switch() { mkdir -p "$fx/fb/.github"; printf '%b' "$1" > "$fx/fb/.github/path-reserve"
+      git -C "$fx/fb" add -A && git -C "$fx/fb" -c user.name=t -c user.email=t@t commit -qm sw --allow-empty; }
+    rm -rf "$fx/fb"; git init -q -b main "$fx/fb"
+    for c in 'on\n' ' on\n' '\ton 4102444800\n' '  on' 'on x\n' 'yes\n' 'of\n' 'off 123\n' '#on\n'; do
+      commit_switch "$c"; rc=0; path_reserve_on_commit "$fx/fb" main || rc=$?
+      [[ $rc != 1 ]] || { echo "FAIL: $tool: the switch '$c' read off without tools/path_reserve.sh" >&2; exit 1; }
+    done
+    for c in 'off\n' '  off\n' '\n' ''; do
+      commit_switch "$c"; rc=0; path_reserve_on_commit "$fx/fb" main || rc=$?
+      [[ $rc == 1 ]] || { echo "FAIL: $tool: the switch '$c' read $rc (want off)" >&2; exit 1; }
+    done
+    git -C "$fx/fb" rm -q .github/path-reserve && git -C "$fx/fb" -c user.name=t -c user.email=t@t commit -qm none
+    rc=0; path_reserve_on_commit "$fx/fb" main || rc=$?; [[ $rc == 1 ]] || { echo "FAIL: $tool: no switch file read $rc" >&2; exit 1; }
+    rc=0; path_reserve_on_commit "$fx/fb" no-such-commit || rc=$?; [[ $rc == 2 ]] || { echo "FAIL: $tool: unreadable read $rc" >&2; exit 1; }
+  ) || fail "the fallback switch reader of tools/$tool.sh"
+done
+echo "ok: the fallback readers trim blanks and hold on doubt"
 
 # --- answers (the test file form) -----------------------------------------------------------------------------------
 ans() { printf '%s\n' "$1" > "$fx/ans"; }

@@ -1651,11 +1651,32 @@ case "$VERDICT" in
     # (the reserve-writers review, 984e3a7 P1-2: the lease was taken once, before every transport, and never renewed:
     # the merge API path takes it again right before EACH attempt; the git path reads main's switch and reserves again
     # right before its push, tools/git_merge.sh reserve_recheck)
+    # (the live-reserve review, Codex + Neon P1 1: the renewal ran only while THIS checkout's copy of main said on, and
+    # the merge API merges onto the LIVE main, which can have the switch on meanwhile: so the site is asked before EVERY
+    # merge API attempt, whatever the checkout said. A path held: held. No answer: held, unless the switch is read off on
+    # the live main too (reserve_live_switch, fetched here; on or unreadable: held). The helper missing: held while the
+    # switch file is in this checkout or on the live main.)
+    reserve_live_switch() {  # 0 on, 1 off, 2 unknown: .github/path-reserve on the live main, fetched now
+      local ls
+      timeout -k 5 60 git -C base fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:refs/oma/reserve-main" 2>/dev/null || return 2
+      if declare -F path_reserve_on_commit >/dev/null; then path_reserve_on_commit base refs/oma/reserve-main; return; fi
+      ls=$(git -C base ls-tree refs/oma/reserve-main -- .github/path-reserve 2>/dev/null) || return 2
+      [[ -z $ls ]] || return 2   # (no helper to read it with: a switch file there is held on)
+      return 1
+    }
     reserve_renew() {
-      (( ${RESERVE_SW:-1} == 0 )) || return 0
-      local rc=0 by
-      OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || rc=$?
-      (( rc )) || return 0
+      local rc=0 by sw
+      if (( ${RESERVE_FRESH:-0} )); then RESERVE_FRESH=0; return 0; fi   # (taken just before the first attempt)
+      if ! declare -F path_reserve >/dev/null && ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null; then
+        rc=2
+        if (( ${RESERVE_SW:-1} == 1 )) && ! [[ -e $RESERVE_SWITCH || -L $RESERVE_SWITCH ]]; then
+          sw=0; reserve_live_switch || sw=$?; (( sw != 1 )) || return 0
+        fi
+      else
+        OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || rc=$?
+        (( rc )) || return 0
+        if (( rc == 2 && ${RESERVE_SW:-1} == 1 )); then sw=0; reserve_live_switch || sw=$?; (( sw != 1 )) || return 0; fi
+      fi
       if (( rc == 1 )); then
         by=$(cut -f2 reserve-lost.tsv 2>/dev/null | head -1)
         [[ $by =~ ^receipt\ [0-9]{1,18}$ ]] || by="receipt (number not given)"
@@ -1720,6 +1741,8 @@ case "$VERDICT" in
         LAND_API_LINE="Land-audit: leanfast $FPATH"; [[ ! $LAND_AUDIT_REMOTE =~ ^[0-9a-f]{40}$ ]] || LAND_API_LINE+=" $LAND_AUDIT_REMOTE"
         LAND_API_MSG=(-f "commit_message=$LAND_API_LINE"); LAND_PR_MSG=(--body "$LAND_API_LINE")
       fi
+      # (the reservation for the first merge API attempt, taken before the ACCEPTED comment: a path held says nothing)
+      reserve_renew; RESERVE_FRESH=1
       if [[ ${OMA_WRITER_SPACING:-} != 1 && ${REMERGE:-0} == 0 ]]; then intake_live; comment "$MSG"; fi
       # Many verdicts merge at once: GitHub refuses a merge when main moved a moment before ("Base branch
       # was modified"). That is a race, not a rejection: retry once after a random pause. Every attempt makes GitHub

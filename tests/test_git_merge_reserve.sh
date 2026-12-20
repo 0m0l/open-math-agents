@@ -113,5 +113,53 @@ wait "$a"; wait "$b"
   fail "4: exit $(cat "$fixture/rc11")/$(cat "$fixture/rc12")"
 [[ ! -s $OMA_PATH_RESERVE_LOG ]] || fail "4: the site was asked with the switch off"
 
+# 5. (the live-reserve review P2) Alone, the switch on: the two-parent push refused by a rule, the single-parent push
+# renews the reservation first: the site now holds the path (the hook swaps the answer): held (exit 5), nothing pushed
+setup 1; answer proofs/p11.lean=ok; cp "$fixture/answer.json" "$fixture/answer-ok.json"
+answer proofs/p11.lean="receipt 63"; cp "$fixture/answer.json" "$fixture/answer-held.json"; cp "$fixture/answer-ok.json" "$fixture/answer.json"
+mkdir -p "$fixture/bin"; printf '#!/bin/sh\nexit 0\n' > "$fixture/bin/gh"; chmod +x "$fixture/bin/gh"
+cat > "$fixture/origin.git/hooks/pre-receive" <<HOOK
+#!/usr/bin/env bash
+while read -r old new ref; do
+  if (( \$(git rev-list --parents -n 1 "\$new" | wc -w) > 2 )); then
+    cp "$fixture/answer-held.json" "$fixture/answer.json"; echo "merge commits are not allowed here" >&2; exit 1
+  fi
+done
+HOOK
+chmod +x "$fixture/origin.git/hooks/pre-receive"
+rc=$(merge 1 11 OMA_MERGE_ALONE=1 OMA_PATH_RESERVE_ANSWER="$fixture/answer.json" PATH="$fixture/bin:$PATH")
+[[ $rc == 5 ]] || fail "5: exit $rc (want 5): $(tail -2 "$fixture/work_1/gm.log")"
+! pushed || fail "5: the single-parent push did not renew the reservation"
+grep -q "held: site receipt 63 was credited at acceptance for proofs/p11.lean" "$fixture/work_1/gm.log" || fail "5: not said: $(tail -2 "$fixture/work_1/gm.log")"
+# (still reserved: the single-parent push lands)
+cp "$fixture/answer-ok.json" "$fixture/answer-held.json"; cp "$fixture/answer-ok.json" "$fixture/answer.json"
+rc=$(merge 1 11 OMA_MERGE_ALONE=1 OMA_PATH_RESERVE_ANSWER="$fixture/answer.json" PATH="$fixture/bin:$PATH")
+[[ $rc == 0 ]] && main_has proofs/p11.lean || fail "5: reserved, exit $rc: $(tail -2 "$fixture/work_1/gm.log")"
+
+# 6. (the live-reserve review P2) The group's final reservation over more than 200 paths: in calls of 200; the switch
+# off: nothing asked, pushed (it was held whole, the switch off or not)
+g6() {  # $1 switch on (1) or off (0); then answer args: prints reserve_hold_requests' status
+  local d="$fixture/g6" i rc=0
+  rm -rf "$d"; mkdir -p "$d/q/req" "$d/q/res" "$d/base/tools"; cp "$here/tools/path_reserve.sh" "$d/base/tools/"
+  git init -q -b main "$d/m"; mkdir -p "$d/m/.github"; [[ $1 == 0 ]] && echo off > "$d/m/.github/path-reserve" || echo on > "$d/m/.github/path-reserve"
+  git -C "$d/m" add -A && git -C "$d/m" commit -qm m; shift
+  : > "$d/gm_results"
+  for i in $(seq 1 450); do printf 'R%s\tOK\t-\n' "$i" >> "$d/gm_results"; printf '%s\t%s\tproofs/q%s.lean\tx\t1\tb\ts\n' "$i" "$ENV" "$i" > "$d/q/req/R$i"; done
+  ( cd "$d" && G="git -C $d/m" Q="$d/q" MAIN=$(git -C "$d/m" rev-parse HEAD) \
+      bash -c "$(awk '/^(reserve_recheck|reserve_paths|reserve_hold_requests)\(\) \{/,/^\}/' "$here/tools/git_merge.sh"); reserve_hold_requests" 2> "$d/log" ) || rc=$?
+  echo "$rc"
+}
+: > "$OMA_PATH_RESERVE_LOG"
+[[ $(g6 0) == 1 ]] || fail "6: the switch off, 450 paths: not pushed (status $(g6 0); want 1): $(tail -2 "$fixture/g6/log")"
+[[ ! -s $OMA_PATH_RESERVE_LOG ]] || fail "6: the site asked with the switch off"
+args=(); for i in $(seq 1 450); do args+=("proofs/q$i.lean=ok"); done; answer "${args[@]}"
+rc6=$(OMA_PATH_RESERVE_ANSWER="$fixture/answer.json" g6 1)
+[[ $rc6 == 1 ]] || fail "6: the switch on, 450 reserved: status $rc6 (want 1): $(tail -2 "$fixture/g6/log")"
+[[ $(grep -c . "$OMA_PATH_RESERVE_LOG") == 3 ]] || fail "6: $(grep -c . "$OMA_PATH_RESERVE_LOG") calls (want 3 of at most 200)"
+args[400]="proofs/q401.lean=receipt 64"; answer "${args[@]}"
+rc6=$(OMA_PATH_RESERVE_ANSWER="$fixture/answer.json" g6 1)
+[[ $rc6 == 0 && $(cut -f1 "$fixture/g6/q/res/R401") == RHOLD && ! -e $fixture/g6/q/req/R401 && -e $fixture/g6/q/req/R400 ]] ||
+  fail "6: a path of the third call held: status $rc6 (want 0, R401 RHOLD alone)"
+
 if (( fails )); then echo "test_git_merge_reserve: $fails FAILED"; exit 1; fi
 echo "test_git_merge_reserve: ok"

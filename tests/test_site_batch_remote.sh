@@ -2429,7 +2429,7 @@ if want 103g; then
   r=$fx/u99g; rm -rf "$r"; git init -q -b main "$r"; mkdir -p "$r/tools" "$r/statements" "$r/reductions" "$r/proofs"
   echo a > "$r/tools/lint.py"; echo s > "$r/statements/s2.lean"; echo d > "$r/reductions/r2.lean"; echo p > "$r/proofs/s2.lean"
   git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm a; c1=$(git -C "$r" rev-parse HEAD)
-  eval "$(sed -n '/^accept_admit() {/,/^}/p; /^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
+  eval "$(sed -n '/^accept_admit() {/,/^}/p; /^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_artifacts_fresh() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
   for f in accept_admit recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_list recheck_outbox_take recheck_outbox_pull recheck_outbox_pending recheck_outbox_send index_of on_tree; do
     declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
   done
@@ -2481,9 +2481,15 @@ printf '%s\n' "$*" >> "$GHLOG"
 case "$*" in
   *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-0*) [[ -n ${GHFAIL:-} ]] && exit 1; echo '{"total_count": 1, "artifacts": [{"id": 41, "expired": false}]}' ;;
   *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-1*) echo '{"total_count": 1, "artifacts": [{"id": 40, "expired": true}]}' ;;
+  # (the newest artifacts, every name: NEW42, another job's upload after this run's pull; 41 still listed, as a listing
+  # can lag a deletion; 43 another workflow's artifact)
+  "api -X GET repos/o/r/actions/artifacts -f per_page=100") [[ -n ${LISTFAIL:-} ]] && exit 1
+    [[ -n ${NEW42:-} ]] || { echo '{"total_count": 0, "artifacts": []}'; exit 0; }
+    echo '{"total_count": 3, "artifacts": [{"id": 43, "name": "other", "expired": false, "created_at": "2099-01-01T00:00:01Z"}, {"id": 42, "name": "oma-recheck-outbox-0", "expired": false, "created_at": "2099-01-01T00:00:00Z"}, {"id": 41, "name": "oma-recheck-outbox-0", "expired": false, "created_at": "2000-01-01T00:00:00Z"}]}' ;;
   *"-X GET repos/o/r/actions/artifacts"*) echo '{"total_count": 0, "artifacts": []}' ;;
   "api repos/o/r/actions/artifacts/41/zip") cat "$ZD/a41.zip" ;;
-  "api -X DELETE repos/o/r/actions/artifacts/41") exit 0 ;;
+  "api repos/o/r/actions/artifacts/42/zip") cat "$ZD/a42.zip" ;;
+  "api -X DELETE repos/o/r/actions/artifacts/4"[12]) exit 0 ;;
   *) exit 1 ;;
 esac
 GH
@@ -2495,6 +2501,20 @@ GH
   recheck_outbox_pending && ! grep -q DELETE "$BC/gh.log" || { echo "pull: the artifact deleted before the site took it"; FAILS=1; }
   recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "pull: not sent after 200"; FAILS=1; }
   grep -qx 'api -X DELETE repos/o/r/actions/artifacts/41' "$BC/gh.log" || { echo "pull: the artifact not deleted: $(cat "$BC/gh.log")"; FAILS=1; }
+  # (the live-reserve review P1 3) another job uploads an artifact AFTER this run's pull (once a run): the very next
+  # acceptance check sees it (one listing of the newest artifacts at every call), pulls it, and holds until the site took
+  # it; 41, spent (deleted once taken) but still listed, is not pulled again; a listing that fails holds
+  printf '%s\n' '{"seq": 510, "match": false, "detail": "other job"}' > "$zd/oma-recheck-outbox.jsonl"
+  (cd "$zd" && rm -f a42.zip && zip -q a42.zip oma-recheck-outbox.jsonl)
+  : > "$BC/gh.log"; export NEW42=1
+  recheck_outbox_pending || { echo "fresh: an artifact uploaded after the pull did not hold"; FAILS=1; }
+  jq -se 'map(.seq) == [510]' "$SITE_RECHECK_OUTBOX" > /dev/null || { echo "fresh: the outbox $(cat "$SITE_RECHECK_OUTBOX" 2>/dev/null)"; FAILS=1; }
+  ! grep -q 'artifacts/41/zip' "$BC/gh.log" || { echo "fresh: a spent artifact pulled again"; FAILS=1; }
+  ! grep -q 'name=' "$BC/gh.log" || { echo "fresh: one listing per name, not one listing: $(cat "$BC/gh.log")"; FAILS=1; }
+  recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "fresh: not released once the site took it"; FAILS=1; }
+  grep -qx 'api -X DELETE repos/o/r/actions/artifacts/42' "$BC/gh.log" || { echo "fresh: 42 not deleted once taken"; FAILS=1; }
+  LISTFAIL=1 recheck_outbox_pending || { echo "fresh: a failed listing did not hold"; FAILS=1; }
+  unset NEW42
   # (a listing that fails, in a later run: every acceptance held)
   GITHUB_RUN_ID=78; rm -f "$BC/log"
   export GHFAIL=1; recheck_outbox_pull && { echo "pull: 0 on a failed listing"; FAILS=1; }
@@ -2515,7 +2535,7 @@ if want 103h; then
 (
   FAILS=0
   r=$fx/u99h; rm -rf "$r"; mkdir -p "$r"
-  eval "$(sed -n '/^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_lost_print() {/,/^}/p; /^recheck_lost_retire() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p' "$here/tools/site_batch.sh")"
+  eval "$(sed -n '/^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_lost_print() {/,/^}/p; /^recheck_lost_retire() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_artifacts_fresh() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p' "$here/tools/site_batch.sh")"
   for f in recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pull recheck_outbox_pending recheck_outbox_send; do
     declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
   done
@@ -2558,6 +2578,7 @@ case "$*" in
   *"-X GET repos/o/r/actions/artifacts"*name=oma-recheck-outbox-1*)
     [[ -n ${NOTLIST:-} ]] && { echo '{"message": "Bad credentials"}'; exit 0; }
     echo '{"total_count": 3, "artifacts": [{"id": 2003, "expired": false}, {"id": 2002, "expired": false}, {"id": 2001, "expired": false}]}' ;;
+  "api -X GET repos/o/r/actions/artifacts -f per_page=100") echo '{"total_count": 0, "artifacts": []}' ;;
   "api repos/o/r/actions/artifacts/"*/zip) id=${2#repos/o/r/actions/artifacts/}; cat "$ZD/${id%/zip}.zip" ;;
   "api -X DELETE repos/o/r/actions/artifacts/"*) exit 0 ;;
   *) exit 1 ;;
@@ -2620,7 +2641,7 @@ if want 103i; then
 (
   FAILS=0
   r=$fx/u99i; rm -rf "$r"; mkdir -p "$r"
-  eval "$(sed -n '/^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_lost_print() {/,/^}/p; /^recheck_lost_retire() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^recheck_lost_prefix() {/,/^}/p; /^recheck_lost_remote() {/p; /^recheck_lost_git() {/,/^}/p; /^recheck_lost_take() {/,/^}/p; /^recheck_outbox_lost() {/,/^}/p' "$here/tools/site_batch.sh")"
+  eval "$(sed -n '/^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_lost_print() {/,/^}/p; /^recheck_lost_retire() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_artifacts_fresh() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^recheck_lost_prefix() {/,/^}/p; /^recheck_lost_remote() {/p; /^recheck_lost_git() {/,/^}/p; /^recheck_lost_take() {/,/^}/p; /^recheck_kill_post() {/,/^}/p; /^recheck_lost_push() {/,/^}/p; /^recheck_lost_commit() {/,/^}/p; /^recheck_outbox_lost() {/,/^}/p' "$here/tools/site_batch.sh")"
   for f in recheck_valid recheck_mismatch recheck_taken recheck_lost_print recheck_lost_retire recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pull recheck_outbox_pending recheck_outbox_send recheck_lost_prefix recheck_lost_remote recheck_lost_git recheck_lost_take recheck_outbox_lost; do
     declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
   done
@@ -2629,9 +2650,15 @@ if want 103i; then
   token() { echo t; }; sleep() { :; }; SITE=http://127.0.0.1:9; REPO=o/r; unset GH_TOKEN SITE_RECHECK_ARTIFACTS
   export SITE_RECHECK_OUTBOX=$BC/rbox.jsonl
   # (the site's answer as lib/acceptshadow.ts acceptRecheck gives it: killed, per result {seq, ok}; ANSWER: another one)
+  # (the 'accept_kill' action, the shared hold: its bodies in kbody, answered KILL_CODE (default 200: set))
   curl() {
     local o=/dev/null b; while (( $# )); do [[ $1 == -o ]] && { o=$2; shift; }; shift; done
-    b=$(cat); printf '%s\n' "$b" >> "$BC/rbody"
+    b=$(cat)
+    if [[ $(jq -r .action <<< "$b" 2>/dev/null) == accept_kill ]]; then
+      printf '%s\n' "$b" >> "$BC/kbody"; [[ ${KILL_CODE:-200} != 200 ]] || echo '{"ok": true, "killed": true, "kill": "{}"}' > "$o"
+      printf '%s' "${KILL_CODE:-200}"; return 0
+    fi
+    printf '%s\n' "$b" >> "$BC/rbody"
     if [[ -n ${ANSWER:-} ]]; then printf '%s' "$ANSWER" > "$o"
     else jq -c '{ok: true, killed: true, results: [.results[] | {seq, ok: true}]}' <<< "$b" > "$o" 2>/dev/null; fi
     printf '%s' "${CODE:-200}"
@@ -2747,8 +2774,67 @@ if want 103i; then
   rm -f "$BC/log"; unset -f curl sleep token log
   rc=0; env REPO=o/r WS="$r/ws" BC="$BC/run" OMA_SITE=http://127.0.0.1:9 SITE_OIDC=t GITHUB_RUN_ID=504 \
     bash "$here/tools/site_batch.sh" --recheck-lost 2> "$BC/e2e.log" || rc=$?
-  [[ $rc == 0 && $(tags) == refs/tags/oma-recheck-lost/504-2-3 ]] || { echo "command: rc $rc, tags $(tags): $(tail -3 "$BC/e2e.log")"; FAILS=1; }
+  # (the site down: the records kept as the tag, but the shared hold (the kill row) cannot be set: 1, no restart)
+  [[ $rc == 1 && $(tags) == refs/tags/oma-recheck-lost/504-2-3 ]] || { echo "command: rc $rc, tags $(tags): $(tail -3 "$BC/e2e.log")"; FAILS=1; }
   grep -q "ALERT recheck lost: 2 mismatch(es) (seqs: 71 72) the site has not taken kept as the tag" "$BC/e2e.log" || { echo "command: not logged: $(cat "$BC/e2e.log")"; FAILS=1; }
+  grep -q "the shared hold (the site's kill switch) could NOT be set (only the lanes that read the tags hold)" "$BC/e2e.log" || { echo "command: the missing hold not said: $(cat "$BC/e2e.log")"; FAILS=1; }
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  # --- the live-reserve review (Codex + Neon) ---
+  token() { echo t; }; sleep() { :; }; log() { printf '%s\n' "$*" >> "$BC/log"; }
+  curl() {
+    local o=/dev/null b; while (( $# )); do [[ $1 == -o ]] && { o=$2; shift; }; shift; done
+    b=$(cat)
+    if [[ $(jq -r .action <<< "$b" 2>/dev/null) == accept_kill ]]; then
+      printf '%s\n' "$b" >> "$BC/kbody"; [[ ${KILL_CODE:-200} != 200 ]] || echo '{"ok": true, "killed": true, "kill": "{}"}' > "$o"
+      printf '%s' "${KILL_CODE:-200}"; return 0
+    fi
+    printf '%s\n' "$b" >> "$BC/rbody"
+    jq -c '{ok: true, killed: true, results: [.results[] | {seq, ok: true}]}' <<< "$b" > "$o" 2>/dev/null
+    printf '%s' "${CODE:-200}"
+  }
+  # (15, P1 2) a corrupt FIRST line: before, jq's failure was lost (nothing sent, 0, "taken by the site", durable=1, the
+  # valid lines dropped). Now the valid lines are still sent, the send is not complete, the raw outbox is kept whole as
+  # <ref>-raw (every lane holds on it), the kill row is set, and the step answers 1
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=700
+  printf '%s\n' 'garbage{' '{"seq": 73, "match": false, "detail": "a"}' '{"seq": 74, "match": false, "detail": "b"}' > "$SITE_RECHECK_OUTBOX"
+  rc=0; recheck_outbox_lost || rc=$?
+  [[ $rc == 1 ]] || { echo "corrupt: rc $rc (want 1: never durable on a parse failure)"; FAILS=1; }
+  jq -se 'map(.results[].seq) == [73, 74]' "$BC/rbody" > /dev/null 2>&1 || { echo "corrupt: the valid lines not sent: $(cat "$BC/rbody" 2>/dev/null)"; FAILS=1; }
+  [[ $(tags) == refs/tags/oma-recheck-lost/700-2-3-raw ]] || { echo "corrupt: tags $(tags)"; FAILS=1; }
+  git -C "$r/origin.git" cat-file blob refs/tags/oma-recheck-lost/700-2-3-raw:oma-recheck-outbox.jsonl 2>/dev/null | grep -qx 'garbage{' || { echo "corrupt: the raw tag does not hold the raw line"; FAILS=1; }
+  [[ -s $BC/kbody ]] || { echo "corrupt: no shared hold asked"; FAILS=1; }
+  ! grep -q "taken by the site at the last try" "$BC/log" || { echo "corrupt: said taken by the site"; FAILS=1; }
+  grep -qx 'garbage{' "$SITE_RECHECK_OUTBOX" && ! grep -q '"seq": 7[34]' "$SITE_RECHECK_OUTBOX" || { echo "corrupt: the outbox $(cat "$SITE_RECHECK_OUTBOX")"; FAILS=1; }
+  # (a later run holds on the raw tag (it cannot be read as results): never accepts until an operator retires it)
+  rm -rf "$BC"; mkdir -p "$BC"; GITHUB_RUN_ID=701 recheck_outbox_pull && { echo "corrupt: the raw tag pulled as fine"; FAILS=1; }
+  recheck_outbox_pending || { echo "corrupt: the raw tag does not hold"; FAILS=1; }
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  # (a corrupt line in the middle: the lines after it are still sent; the one before too)
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=702
+  printf '%s\n' '{"seq": 75, "match": false}' '{"seq": ' '{"seq": 76, "match": false}' > "$SITE_RECHECK_OUTBOX"
+  recheck_outbox_send 1 && { echo "corrupt middle: send 0"; FAILS=1; }
+  jq -se 'map(.results[].seq) == [75, 76]' "$BC/rbody" > /dev/null 2>&1 || { echo "corrupt middle: sent $(cat "$BC/rbody" 2>/dev/null)"; FAILS=1; }
+  [[ $(cat "$SITE_RECHECK_OUTBOX") == '{"seq": ' ]] || { echo "corrupt middle: the outbox $(cat "$SITE_RECHECK_OUTBOX")"; FAILS=1; }
+  # (16, P1 3) the site took nothing: the SHARED hold (the kill row) is asked for, with the seqs, whatever else works
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=703; two
+  rc=0; CODE=503 SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_outbox_lost || rc=$?
+  [[ $rc == 1 ]] || { echo "hold: rc $rc with no tag"; FAILS=1; }
+  jq -se '.[0].action == "accept_kill" and .[0].seqs == [71, 72] and .[0].run == "703-2-3"' "$BC/kbody" > /dev/null 2>&1 || { echo "hold: the kill asked $(cat "$BC/kbody" 2>/dev/null)"; FAILS=1; }
+  grep -q "the shared hold (the site's kill switch) is set" "$BC/log" || { echo "hold: not said: $(cat "$BC/log")"; FAILS=1; }
+  # (the tag kept, the kill row NOT set: 1 (before: 0, the restarts ran while the accept lane and the mirror held nothing))
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=704; two
+  rc=0; CODE=503 KILL_CODE=503 recheck_outbox_lost || rc=$?
+  [[ $rc == 1 && $(tags) == refs/tags/oma-recheck-lost/704-2-3 ]] || { echo "no kill: rc $rc, tags $(tags)"; FAILS=1; }
+  (( $(grep -c . "$BC/kbody") == 3 )) || { echo "no kill: $(grep -c . "$BC/kbody") tries, not 3"; FAILS=1; }
+  # (nothing at all: 1, "NO shared hold")
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=705; two
+  rc=0; CODE=503 KILL_CODE=503 SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_outbox_lost || rc=$?
+  [[ $rc == 1 ]] && grep -q "could NOT be set: NO shared hold" "$BC/log" || { echo "nothing: rc $rc: $(cat "$BC/log")"; FAILS=1; }
+  # (the tag AND the kill row: 0, the restarts may run)
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=706; two
+  rc=0; CODE=503 recheck_outbox_lost || rc=$?
+  [[ $rc == 0 && $(tags) == refs/tags/oma-recheck-lost/706-2-3 && -s $BC/kbody ]] || { echo "both: rc $rc, tags $(tags)"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "103i: the lost recheck outbox (above)"
 
@@ -2784,7 +2870,7 @@ if want 103e; then
   echo b > "$r/tools/lint.py"; git -C "$r" -c user.name=t -c user.email=t@t commit -qam b; c1=$(git -C "$r" rev-parse HEAD)
   echo p > "$r/proofs/s2.lean"; git -C "$r" add -A; git -C "$r" -c user.name=t -c user.email=t@t commit -qm c; c2=$(git -C "$r" rev-parse HEAD)
   pblob=$(git -C "$r" rev-parse "$c2:proofs/s2.lean")
-  eval "$(sed -n '/^plan() {/,/^}/p; /^accept_admit() {/,/^}/p; /^accept_pre_state() {/,/^}/p; /^recheck_report() {/,/^}/p; /^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
+  eval "$(sed -n '/^plan() {/,/^}/p; /^accept_admit() {/,/^}/p; /^accept_pre_state() {/,/^}/p; /^recheck_report() {/,/^}/p; /^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_artifacts_fresh() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^index_of() {/p; /^on_tree() {/p' "$here/tools/site_batch.sh")"
   eval "$(sed -n '/^prerequisite_of() {/,/^}/p' "$here/tools/batch_lib.sh")"
   for f in plan accept_admit accept_pre_state recheck_report recheck_post recheck_outbox_file recheck_outbox_add recheck_outbox_pending recheck_outbox_send index_of on_tree prerequisite_of; do
     declare -F "$f" > /dev/null || { echo "$f not found"; exit 1; }

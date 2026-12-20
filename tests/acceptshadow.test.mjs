@@ -1055,6 +1055,40 @@ test("P1 5 (a4ebb677 review): a row eligible first, refused later and rejected i
   assert.ok(t.db.prepare("SELECT 1 FROM sub_accept_alert WHERE seq = 331 AND kind = 'would_double_credit'").get(), "alerted");
 });
 
+test("the live-reserve review P1 4: the FIRST POSITIVE decision: a row refused first, eligible later, refused again and rejected is a disagreement at its eligible time", async () => {
+  const P = { 335: "proofs/h0.lean", 336: "proofs/h1.lean" };
+  const t = await setup(Object.entries(P).map(([s, p]) => [Number(s), p, "claimed", CLAIM])); const { k, deps: dp } = await deps(); t.deps = dp;
+  const go = async (n, now) => { const f = file(n, P[n]); return (await run(t, [{ ...f, receipt: await receiptFor(k, f) }], now))[0]; };
+  const at = (s) => new Date(NOW.getTime() + s * 1000);
+  const row = (n) => ({ ...t.db.prepare("SELECT would_credit, first_would_credit, first_decided_at FROM sub_accept WHERE seq = ?").get(n) });
+  const onMain = (n) => t.db.prepare("INSERT INTO main_files (path, blob, load_gen) VALUES (?, ?, 2)").run(P[n], "7".repeat(40));
+  const offMain = (n) => t.db.prepare("DELETE FROM main_files WHERE path = ?").run(P[n]);
+  // 335: refused first (path_on_main), eligible on the next evaluation (live credits it then), refused again, rejected
+  onMain(335);
+  assert.equal((await go(335, at(0))).wouldCredit, false);
+  assert.deepEqual(row(335), { would_credit: 0, first_would_credit: 0, first_decided_at: null }, "no positive decision yet");
+  offMain(335);
+  assert.equal((await go(335, at(60))).wouldCredit, true);
+  onMain(335);
+  assert.equal((await go(335, at(120))).wouldCredit, false);
+  assert.deepEqual(row(335), { would_credit: 0, first_would_credit: 1, first_decided_at: at(60).toISOString() }, "the first positive kept");
+  t.db.prepare("UPDATE sub_queue SET state = 'rejected', reason = 'already on main' WHERE seq = 335").run();
+  const v = t.db.prepare("SELECT would_credit, last_would_credit, outcome, agree, first_decided_at FROM sub_accept_vs_outcome WHERE seq = 335").get();
+  assert.deepEqual({ ...v }, { would_credit: 1, last_would_credit: 0, outcome: "rejected", agree: 0, first_decided_at: at(60).toISOString() },
+    "refused, then eligible, then rejected: a false credit, NOT agreement");
+  // 336: refused at every evaluation, then rejected: agreement (never positive)
+  onMain(336);
+  for (const s of [0, 60]) assert.equal((await go(336, at(s))).wouldCredit, false);
+  t.db.prepare("UPDATE sub_queue SET state = 'rejected', reason = 'already on main' WHERE seq = 336").run();
+  assert.deepEqual(row(336), { would_credit: 0, first_would_credit: 0, first_decided_at: null });
+  assert.equal(t.db.prepare("SELECT agree FROM sub_accept_vs_outcome WHERE seq = 336").get().agree, 1);
+  // a row from before the columns (first_* NULL) whose stored decision was positive: positive at its updated_at
+  t.db.prepare("UPDATE sub_accept SET first_would_credit = NULL, first_would_credit_sans_ledger = NULL, first_decided_at = NULL, would_credit = 1, updated_at = ? WHERE seq = 336").run(at(30).toISOString());
+  t.db.prepare("UPDATE sub_queue SET state = 'claimed' WHERE seq = 336").run();
+  assert.equal((await go(336, at(90))).wouldCredit, false);
+  assert.deepEqual(row(336), { would_credit: 0, first_would_credit: 1, first_decided_at: at(30).toISOString() });
+});
+
 test("P1 5 (a4ebb677 review): migration 0018 and the code agree (columns, view, index); an old table gets them on first use", async () => {
   const MIG18 = readFileSync(new URL("../migrations/submissions/0018_sub_accept_first_decision.sql", import.meta.url), "utf8");
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8");

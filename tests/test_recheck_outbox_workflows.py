@@ -56,7 +56,7 @@ def main():
     w = sg["jobs"]["worker"]
     assert w["env"]["SITE_RECHECK_LOST_REF"] == "refs/tags/oma-recheck-lost" and w["env"]["SITE_RECHECK_OUTBOX"]
     assert set(w["env"]["SITE_RECHECK_ARTIFACTS"].split()) == set(arts)
-    assert w["permissions"].get("actions") == "read" and w["permissions"].get("contents") == "write"
+    assert w["permissions"].get("actions") == "write" and w["permissions"].get("contents") == "write"
     last = w["steps"][-1]
     assert "--recheck-lost" in last["run"] and last["if"] == "${{ always() }}", last
     assert "needs.worker.result != 'failure'" in sg["jobs"]["next"]["if"], sg["jobs"]["next"]["if"]

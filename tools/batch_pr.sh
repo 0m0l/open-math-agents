@@ -39,8 +39,12 @@ source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2
 # not pushed, held (left open, tried again later, when the filing order rejects the file the receipt holds).
 if ! { [[ -r $ROOT/tools/path_reserve.sh ]] && source "$ROOT/tools/path_reserve.sh"; }; then
   # (tools/path_reserve.sh not there, a partial copy: the switch is still read on main; on, nothing is pushed: held)
-  path_reserve_on_commit() { local m; m=$(git -C "$1" ls-tree "$2" -- .github/path-reserve 2>/dev/null) || return 2; [[ -n $m ]] || return 1
-    m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 2; [[ $m =~ ^on($|[[:space:]]) ]]; }
+  # (the live-reserve review P1 1: " on", blanks first, read as off; now its first line's first word, blanks trimmed as
+  # tools/path_reserve.sh reads it: "on" (any until) on, so held; "off" alone, or no word, off; anything else unknown:
+  # held. Never off on doubt)
+  path_reserve_on_commit() { local m mode until extra; m=$(git -C "$1" ls-tree "$2" -- .github/path-reserve 2>/dev/null) || return 2; [[ -n $m ]] || return 1
+    m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 2; read -r mode until extra <<< "${m%%$'\n'*}" || :
+    [[ $mode == on ]] && return 0; [[ -z $mode || ( $mode == off && -z $until ) ]] && return 1; return 2; }
   path_reserve() { : > "$2"; echo "path reserve: tools/path_reserve.sh is missing: held" >&2; return 2; }
 fi
 # reserve_before_push <repository> <main pushed onto> <holder> <file of paths, one a line>: 0 reserved (or the switch

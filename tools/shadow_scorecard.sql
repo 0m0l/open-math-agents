@@ -18,12 +18,14 @@
 -- through an index (sub_queue_state, the primary keys); @queue_states is one pass over the sub_queue_state index. The column names are lib/acceptshadow.ts's (ACCEPT_SCHEMA).
 --
 -- Exit criteria (Julian, 19 Dec 2026 00:26Z and 05:37Z), and the statement that measures each:
---   1. >= 5 h of shadow with the ledger seeded and fresh (decided 19 Dec 2026: 5 h, not the earlier 24 h / 1,000
---      rows), with the breakdown by refuse_reason                                @volume, @by_refuse_reason, @by_reason
+--   1. 1 h after the first seed: 1 clean shadow hour after the ledger's first full scan and seed (Julian, 20 Dec 2026
+--      07:54Z; not the earlier 5 h / 24 h / 1,000 rows), with the breakdown
+--      by refuse_reason                                                          @volume, @by_refuse_reason, @by_reason
 --   2. 0 would-credit rows later rejected for a checker reason; every other one
 --      explained (non-checker: on main, not shorter, timeout). "would credit" is the
---      row's FIRST decision (first_would_credit, migration 0018): in live that one
---      credits, and a later refusal of the same row does not undo it             @false_credits, @false_credit_rows
+--      row's FIRST POSITIVE decision (first_would_credit, migration 0018): in live
+--      the first evaluation that would credit credits; a later
+--      refusal of the same row does not undo it                              @false_credits, @false_credit_rows
 --   3. sig_ok = 100 % (on rows accepted at or after __AFTER__: the seq fix's deploy, b42d56d6f; rows before it read
 --      receipt_mismatch, hz1 signing its own seq)                                 @signatures, @receipt_binding
 --   4. RECHECK_ONE_IN=100 for the whole window, 0 checker mismatches (by recheck_at:
@@ -213,12 +215,15 @@ WHERE at >= '__SINCE__' GROUP BY 1, 2 ORDER BY 1, 2;
 SELECT seq, kind, path, at, substr(detail, 1, 120) AS detail, forced FROM sub_accept_alert
 WHERE at >= '__SINCE__' ORDER BY at LIMIT 50;
 
--- @fill_lag [needs: sub_accept] (criterion 7: rows whose real outcome is not recorded yet, through the partial index
--- sub_accept_open; open_minutes_oldest should stay flat, not grow with the window)
-SELECT COUNT(*) AS open_rows, MIN(accepted_at) AS oldest_open,
-       CAST((julianday('now') - julianday(MIN(accepted_at))) * 1440 AS INTEGER) AS open_minutes_oldest,
+-- @fill_lag [needs: sub_accept, sub_queue] (criterion 7: rows whose real outcome is not recorded yet, through the partial
+-- index sub_accept_open, by their queue state (the live-reserve review P2: one lump hid a stuck fill behind rows that
+-- are only still open in the queue): 'landed' / 'rejected' rows here are the fill's lag, and open_minutes_oldest there
+-- should stay flat, not grow with the window; 'queued' / 'claimed' rows are only not decided yet)
+SELECT COALESCE(q.state, '(no queue row)') AS queue_state, COUNT(*) AS open_rows, MIN(a.accepted_at) AS oldest_open,
+       CAST((julianday('now') - julianday(MIN(a.accepted_at))) * 1440 AS INTEGER) AS open_minutes_oldest,
        (SELECT after FROM sub_accept_fill WHERE k = 1) AS fill_cursor
-FROM sub_accept INDEXED BY sub_accept_open WHERE outcome IS NULL;
+FROM sub_accept a INDEXED BY sub_accept_open LEFT JOIN sub_queue q ON q.seq = a.seq WHERE a.outcome IS NULL
+GROUP BY 1 ORDER BY 1;
 
 -- @row_counts [needs: sub_accept, sub_accept_double, sub_accept_alert, main_sync_hist, pr_ledger_c9_rows] (criterion 7: compare with the pre-flight
 -- baseline; the queue's own size is @queue_states)

@@ -11,7 +11,8 @@
 # receipt_reused (@receipt_binding, @signatures_after, @receipt_mismatch_rows, @receipt_reused_rows).
 #
 # Exit: 0 every selected statement ran; 1 one failed (or none was selected); 3 none failed but one was skipped (a missing
-# table or column: its criterion is not measured, so the scorecard is not a pass); 2 bad arguments.
+# table or column: its criterion is not measured, so the scorecard is not a pass); 2 bad arguments (a statement name
+# that is not in the scorecard among them, even next to known ones: the live-reserve review P2, it exited 0).
 #
 # The scorecard does NOT measure "credited exactly once" (agree is per row): run tools/credit_check.py for that.
 #
@@ -59,6 +60,9 @@ awk -v s="$since" -v a="$after" '
   /^--/ || name == "" { next }
   { gsub(/__SINCE__/, s); gsub(/__AFTER__/, a); body = body " " $0 }
   END { if (name != "") print name "\037" needs "\037" body }' "$sql" > "$stmts" || { echo "cannot read $sql" >&2; exit 1; }
+# (a name asked for that is no statement: bad arguments, nothing run)
+unknown=""; for n in $want; do cut -d $'\037' -f1 "$stmts" | grep -Fxq -- "$n" || unknown="$unknown @$n"; done
+[[ -z $unknown ]] || { echo "no such statement:$unknown" >&2; exit 2; }
 # (\037 between the fields: a tab is IFS whitespace, and an empty needs would vanish. Read from a file, not a pipe: the
 # counters below must survive the loop)
 ran=0; failed=0; skipped=0

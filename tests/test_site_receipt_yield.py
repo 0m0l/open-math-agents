@@ -150,7 +150,7 @@ class SiteReceiptYieldTest(unittest.TestCase):
                "CURL_LOG": str(self.root / "curl.log"), "CURL_SCRIPT": str(self.root / "answers"),
                "CURL_LIVE": str(self.root / "live"),
                "PATH": str(self.bin) + os.pathsep + os.environ["PATH"], "OMA_FILED_EARLY_RULE_AT": "2000-01-01T00:00:00Z",
-               "OMA_SITE": "https://site.invalid", "OMA_SITE_RECEIPT_RETRY_SLEEP": "0", "OMA_COMMENT_EVERY": "0",
+               "OMA_SITE": "https://site.invalid", "OMA_SITE_RECEIPT_RETRY_SLEEP": "0", "OMA_PATH_RESERVE_RETRY_SLEEP": "0", "OMA_COMMENT_EVERY": "0",
                "OMA_SITE_YIELD_MARKS": str(self.marks), "OMA_SITE_YIELD_DIR": str(self.cache),
                "RELINT": str(self.root / "relint.json")}   # (this test's own: /tmp/relint.json is shared)
         for k in ("GITHUB_WORKSPACE", "OMA_PREREQ_CACHE", "RUNNER_TEMP", "OMA_ORDER_TICKET"):
@@ -306,13 +306,48 @@ class SiteReceiptYieldTest(unittest.TestCase):
                                    "results": {self.path: {"ok": True}}}))
         self.run_verdict(answers=[NONE], reserve="on", extra_env=env, fresh=False)
         self.assert_merged()
+        # (the live-reserve review P1 1: the switch off or absent in THIS checkout no longer skips the site: the merge API
+        # merges onto the live main, so the path is reserved right before each attempt all the same; an ok answer merges)
         log.unlink()
         self.run_verdict(answers=[NONE], reserve="off", extra_env=env)
         self.assert_merged()
-        self.assertFalse(log.exists())
+        self.assertEqual(len(log.read_text().splitlines()), 1, log.read_text())
+        log.unlink()
         self.run_verdict(answers=[NONE], extra_env=env)
         self.assert_merged()
-        self.assertFalse(log.exists())
+        self.assertEqual(len(log.read_text().splitlines()), 1, log.read_text())
+        # (no answer, the switch off here AND on the live main (read again): merged as before)
+        ans.unlink()
+        self.run_verdict(answers=[NONE], reserve="off", extra_env=env)
+        self.assert_merged()
+
+    # (the live-reserve review, Codex + Neon P1 1) a stale checkout: .github/path-reserve on on the LIVE main, off (absent)
+    # in the merger's checkout. Before: no reservation at all, merged through the merge API. Now: asked before the merge
+    # API attempt; a path the site holds is held; no answer is held too (the live main read again says on)
+    def test_stale_checkout_switch_off_live_main_on(self):
+        ans, log = self.root / "reserve.json", self.root / "reserve.log"
+        env = {"OMA_PATH_RESERVE_ANSWER": str(ans), "OMA_PATH_RESERVE_LOG": str(log)}
+        until = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 2700))
+        held = {"ok": True, "required": True, "reserved": True, "until": until, "results": {self.path: {"ok": False, "by": "receipt 62"}}}
+        ans.write_text(json.dumps(held))
+        self.run_verdict(answers=[NONE], reserve=None, extra_env=env)     # (the checkout cloned before the switch)
+        (self.source / ".github").mkdir(exist_ok=True)
+        (self.source / ".github/path-reserve").write_text("on\n")        # the switch turned on on the live main
+        self.git("add", ".github/path-reserve")
+        self.git("commit", "-qm", "path reserve on")
+        log.unlink(missing_ok=True)
+        self.run_verdict(answers=[NONE], reserve=None, extra_env=env, fresh=False)
+        self.assert_held()
+        self.assertIn(f"held: site receipt 62 was credited at acceptance for {self.path}", self.out)
+        self.assertEqual([json.loads(l)["holder"] for l in log.read_text().splitlines()], ["merger:7"])
+        ans.unlink()                                       # no answer: the live main's switch is on: held
+        self.run_verdict(answers=[NONE], reserve=None, extra_env=env, fresh=False)
+        self.assertTrue((self.slot / "order_hold.flag").exists(), self.out)
+        self.assertNotIn("/merge", self.calls)
+        self.assertRegex(self.out, r"(?m)^held: site receipt check busy for ")
+        ans.write_text(json.dumps({**held, "results": {self.path: {"ok": True}}}))
+        self.run_verdict(answers=[NONE], reserve=None, extra_env=env, fresh=False)
+        self.assert_merged()
 
     # (the reserve-writers review, 984e3a7 P1-2) the lease is taken again right before EACH merge API attempt: a race
     # refused the first attempt; the second is reserved again, and held when the site's answer is now a receipt's

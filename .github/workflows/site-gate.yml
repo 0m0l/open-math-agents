@@ -122,7 +122,7 @@ jobs:
     permissions:
       contents: write        # the staging tag the publisher fetches a claim's files from (tools/site_batch.sh lane_land_site); never main;
                              # and the recheck outbox's lost tags (refs/tags/oma-recheck-lost/*, below)
-      actions: read          # the earlier runs' recheck outboxes (artifacts), pulled before any acceptance
+      actions: write         # the earlier runs' recheck outboxes (artifacts): pulled before any acceptance, deleted once sent
       pull-requests: read    # the open batches, for the filing order (GitHub's search)
       id-token: write        # the site's queue and credit (lib/ghoidc.ts: batch-pr.yml's token, this workflow's caller)
     strategy:

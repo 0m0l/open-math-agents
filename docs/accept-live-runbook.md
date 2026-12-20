@@ -17,25 +17,28 @@ file has been applied. **Live needs Julian's explicit go** (and the owner's, giv
 
 ## Go gate for `OMA_ACCEPT_CREDIT "1"`
 
-All of these, each checked by a person and written down with its evidence; none implies another:
+In this order (Julian, Discord 20 Dec 2026 07:54Z: the window is 1 clean shadow hour after the ledger's first full
+scan and seed; the earlier 5 h, 24 h and 1,000-row windows are superseded). Each step checked by a person and written
+down with its evidence; none implies another. `OMA_ACCEPT_CREDIT` stays `"0"` until step 3.
 
-1. **The ledger pair deployed and reseeded**: the c11 receiver (site) and Julian's r11 sender, both on main and
-   deployed, the ledger reseeded by them (`@ledger_now`: `seeded = 1`, `no_gen_in_flight = 1`, `through_age_min` < 60).
-   Main has contract 10 today (`lib/acceptshadow.ts` `PR_LEDGER_CONTRACT = 10`, `tools/pr_ledger.py` `CONTRACT = 10`):
-   c11 is not on main yet.
-2. **≥ 5 clean shadow hours counted from that reseed** (the owner's window; Julian's criteria 1-9 under
-   [Preconditions](#0-preconditions-all-before-step-l1) are the full bar, and only Julian can shorten them): the
-   scorecard clean over those hours, no `accept_kill`, no real RED ALERT, 0 re-check mismatches.
-3. **Path reservation ON** (L2): `.github/path-reserve` = `on` on main, `@path_reserve` showing `publish` leases, the
-   queue still landing.
-4. **The two outbox P1s confirmed closed** by a reviewer on the tree being deployed: the re-check outbox fails closed
-   (`tools/site_batch.sh` `recheck_outbox_list` / `recheck_outbox_take`, on main since 691bc30d7) and
-   `ACCEPT_ALERT_TWICE` is bounded (`lib/acceptshadow.ts`, reads only a path's credited receipts through
-   `sub_accept_credited_path`; `claude/live-prep-3`).
-5. **The independent credit check** ([Credited exactly once](#credited-exactly-once-the-independent-credit-check)) over
-   the same window, from the award log (`041_credit_awards.sql`): every row `ok`, exit 0 (`--mode shadow` before the
-   flip; a pending row is not clean: exit 3).
-6. **The owner's GO**, in writing, after 1-5 (and Julian's, as the review asks).
+1. **The ledger's first full scan and seed**: the c11 receiver (site) and Julian's r11 sender, both on main and
+   deployed, the ledger fully scanned and seeded by them (`@ledger_now`: `seeded = 1`, `no_gen_in_flight = 1`,
+   `through_age_min` < 60). Main has contract 10 today (`lib/acceptshadow.ts` `PR_LEDGER_CONTRACT = 10`,
+   `tools/pr_ledger.py` `CONTRACT = 10`): c11 is not on main yet. The shadow window starts at this seed.
+2. **1 clean shadow hour after the first seed** (Julian's criteria 1-10 under
+   [Preconditions](#0-preconditions-all-before-step-l1), over that hour): the scorecard clean over it
+   (`tools/shadow_scorecard.sh <seed time>`, exit 0), no `accept_kill`, no real RED ALERT, 0 re-check mismatches.
+3. **`OMA_ACCEPT_CREDIT "1"` only with the owner's own GO**, in writing (and Julian's, as the review asks), and only once
+   all of these hold:
+   - **the fix reviews passed** on the tree being deployed (among them the two outbox P1s: the re-check outbox fails
+     closed, `tools/site_batch.sh` `recheck_outbox_list` / `recheck_outbox_take`, on main since 691bc30d7; and
+     `ACCEPT_ALERT_TWICE` bounded, `lib/acceptshadow.ts`, through `sub_accept_credited_path`, `claude/live-prep-3`);
+   - **`tools/credit_check.py` `bad` false on those rows**
+     ([Credited exactly once](#credited-exactly-once-the-independent-credit-check)): over the same hour, from the award
+     log (`041_credit_awards.sql`), every row `ok` (`bad` = 0), exit 0 (`--mode shadow` before the flip; a pending row
+     is not clean: exit 3);
+   - **path reservation ON** (L2): `.github/path-reserve` = `on` on main, `@path_reserve` showing `publish` leases, the
+     queue still landing.
 
 The scorecard alone can never pass this gate: it compares each row with its own outcome and does not see award rows.
 
@@ -105,14 +108,17 @@ re-check in `lib/acceptshadow.ts`). The shadow still changes the queue's ORDER, 
 2. **The PR ledger is seeded and fresh** (go gate 1: the c11 receiver and r11 sender deployed, then reseeded; main
    has contract 10 today): scorecard `@ledger_now` shows `seeded = 1`,
    `no_gen_in_flight = 1`, `through_age_min` < 60. Without it every accept refuses `pr_ledger_unknown`, so live would
-   credit nothing (safe, but useless). The shadow window (exit criterion 1) is counted from this moment.
+   credit nothing (safe, but useless). The shadow window (exit criterion 1) is counted from the ledger's first full scan
+   and seed.
 3. **Shadow exit criteria met** (Julian, 19 Dec 00:26Z/05:37Z), measured with the scorecard (below) over the window:
-   1. ≥ 5 h of shadow with the ledger seeded and fresh (decided: 5 h; the earlier "≥ 24 h and ≥ 1,000 decided rows" no
-      longer applies); breakdown by `refuse_reason` attached (`@volume`, `@by_refuse_reason`, `@by_reason`).
+   1. 1 h after the first seed: 1 clean shadow hour with the ledger seeded and fresh (Julian, 20 Dec 07:54Z; the earlier
+      5 h, 24 h and 1,000-row windows no longer apply); breakdown by `refuse_reason` attached (`@volume`,
+      `@by_refuse_reason`, `@by_reason`).
    2. 0 would-credit rows later rejected **for a checker reason** (`@false_credits` class `checker` = 0); every other
       class explained in writing (`@false_credit_rows`). Excluded: on main, not shorter, timeout. "Would credit" is the
-      row's **first** decision (`first_would_credit`, migration 0018): in live that one credits at once, so a row
-      eligible at first and refused at a later evaluation counts here (and as a disagreement in `@volume`).
+      row's **first positive** decision (`first_would_credit`, migration 0018): in live the first evaluation that
+      would credit credits at once, so a row eligible at any evaluation (first or later) and refused at a later one
+      counts here (and as a disagreement in `@volume`).
    3. `sig_ok` = 100 % of rows with a receipt, counted from the seq fix's deploy (`--after <deploy time>`:
       `@receipt_binding`, `@signatures_after`): `receipt_mismatch` 0 there (`@receipt_mismatch_rows` lists any), and each
       `receipt_reused` row explained (`@receipt_reused_rows`: the row holding that hz1 receipt; refused, nothing credited).
@@ -122,7 +128,7 @@ re-check in `lib/acceptshadow.ts`). The shadow still changes the queue's ORDER, 
    5. No `pr_ledger_unknown` in hours the ledger was seeded and fresh (`@ledger_unknown` against the sender's log).
    6. `sub_accept_double` with `double_at` set = 0, or each explained (`@double_credit`, by `double_at` / `credit_at`;
       `double_why = main_other_bytes_late`: a later landing put other bytes on main after the fill). Each one blocks live.
-   7. Row counts and outcome-fill lag flat (`@row_counts`, `@fill_lag` against the baseline at the window start).
+   7. Row counts and outcome-fill lag flat (`@row_counts`, `@fill_lag` against the baseline at the window start; its `landed` and `rejected` rows are the fill's lag).
    8. In shadow, `@queue_accepted` = 0 and `@alerts` shows only the drill.
    9. The after-the-fact audit (`tools/accept_audit.py`, docs/accept-at-hz1.md round 6) exits 0 over the window's rows
       (or each violation explained by hand). It reads the D1 tables, not the award rows: it does not replace 10.
@@ -346,7 +352,7 @@ only. The exactly-once check is `tools/credit_check.py`, next section.
 | `@kill` | 4 | no `accept_kill`; no `accept_credit_on` while shadow |
 | `@queue_accepted`, `@queue_states` | shadow | 0 `accepted` (`@queue_states` reads ~100k index entries) |
 | `@ledger_now`, `@main_now` | 5 | seeded 1, no generation in flight, through < 60 min; `observed_age_min` ≤ 30 |
-| `@volume`, `@by_refuse_reason`, `@by_reason`, `@per_hour` | 1 | ≥ 5 h with the ledger fresh |
+| `@volume`, `@by_refuse_reason`, `@by_reason`, `@per_hour` | 1 | 1 h after the first seed, the ledger fresh |
 | `@false_credits`, `@false_credit_rows`, `@missed_credits` | 2 | class `checker` 0; others explained |
 | `@signatures` | 3 | one row per key: sig_ok 100 % where a key is present (pre-fix rows lower it: expected) |
 | `@receipt_binding`, `@signatures_after` | 3 | from `--after`: sig_ok 100 % of rows with a receipt, `receipt_mismatch` 0 |
@@ -357,7 +363,7 @@ only. The exactly-once check is `tools/credit_check.py`, next section.
 | `@alerts`, `@alert_rows` | drill | only `drill` rows (forced 1) |
 | `@fill_lag`, `@row_counts` | 7 | flat |
 | `@carried_in` | window | rows first evaluated before the window, re-evaluated inside it (counted everywhere) |
-| `@exactly_once_d1` | go gate 5 (D1 half) | empty; NOT the credit check |
+| `@exactly_once_d1` | go gate 3, credit check (D1 half) | empty; NOT the credit check |
 | `@path_reserve`, `@mirror`, `@accepted_credit` | live | leases/accept rows; pending drains; owed → `ok` (paid) |
 | `@accepted_unpaid` | rollback | empty before `OMA_ACCEPT_CREDIT "0"` (owed/held/withheld at any age, or unset) |
 
@@ -371,7 +377,7 @@ each needs a written explanation (the accept should have refused them: `not_admi
 
 `tools/credit_check.py` (Julian's SQL of 19 Dec 21:09Z, from Codex's review; READ ONLY: one SELECT on D1, one on
 Supabase, then an in-memory SQLite). Every row it prints must be status `ok` (exit 0) before `OMA_ACCEPT_CREDIT "1"`
-(go gate 5).
+(go gate 3).
 
 **Where the award rows live**: the credit store, the Supabase Postgres behind `lib/db.ts` (written by
 `app/api/verdict/route.ts`): `public.oma_solutions` (a first solve, `proofs/<problem>.lean`, `verdict = 'accepted'`,
@@ -416,8 +422,8 @@ first-eligible-in-window, a reduction's double, `#closed` parents, no `sub_queue
   receipt mirrors one row per round (`receipt_reused`). It needs the site's `mirror_pending` to serve `claim`, `hzKeyId`,
   `hzSeq` (`lib/submitstore.ts`, same branch).
 - **Shadow volume** (19 Dec 15:4xZ: `sub_accept` did not exist yet; ~21:30Z a read-only count found 218 rows and
-  `sub_path_reserve` present and empty). The window for go gate 2 starts only at the c11/r11 reseed.
-- **Window length.** Decided: criterion 1 is ≥ 5 h of shadow with the ledger seeded and fresh (the earlier ≥ 24 h and
-  ≥ 1,000 decided rows are superseded).
+  `sub_path_reserve` present and empty). The window for go gate 2 starts only at the ledger's first full scan and seed (the c11/r11 reseed).
+- **Window length.** Decided (Julian, Discord 20 Dec 2026 07:54Z): criterion 1 is 1 h after the first seed, 1 clean
+  shadow hour after the ledger's first full scan and seed (the earlier 5 h, 24 h and 1,000-row windows are superseded).
 - The mirror pushes credited paths without a `path_reserve` lease; it relies on the site's own `accept` reservation
   (kind `accept`, held until mirrored). Confirm that is the intended contract.

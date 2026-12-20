@@ -311,6 +311,22 @@ reserve_recheck() {
   rc=0; OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-1800} path_reserve "$holder" "$lost" "$@" || rc=$?
   return "$rc"
 }
+# reserve_paths <holder> <lost file> <path>...: reserve_recheck on MAIN in calls of at most 200 paths (the site's limit),
+# every held path in <lost file>; 0 every path reserved or the switch off, 1 a path held, 2 no answer in any call (the
+# live-reserve review P2: a group of more than 200 paths was held whole, even with the switch off)
+reserve_paths() {
+  local holder=$1 lost=$2 off rc=0 crc; shift 2
+  local -a all=("$@")
+  : > "$lost" || return 2
+  for (( off = 0; off < ${#all[@]}; off += 200 )); do
+    crc=0; reserve_recheck "$MAIN" "$holder" "$lost.part" "${all[@]:off:200}" || crc=$?
+    cat -- "$lost.part" >> "$lost" 2>/dev/null || crc=2
+    if (( crc == 2 )); then rm -f -- "$lost.part"; return 2; fi
+    (( crc == 0 )) || rc=1
+  done
+  rm -f -- "$lost.part"
+  return "$rc"
+}
 ID=(-c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com")
 # one merge of a given file at a time on this runner (the merger works several pull requests at once, oldest first):
 # two copies of the same proof never race (nor sit in the same chain), and the one taken first (the older) goes first
@@ -480,6 +496,10 @@ merge_alone() {
       flock -u 8; sleep 1; continue
     fi
     echo "two-parent push refused: ${OUT:0:200}" >&2
+    # (the live-reserve review P2: the single-parent push renews the path's final reservation too, like every push)
+    rrc=0; reserve_recheck "$MAIN" "merger:$PR" gm_reserve_lost.tsv "$FPATH" || rrc=$?
+    if (( rrc == 1 )); then flock -u 8; fail "held: site $(cut -f2 gm_reserve_lost.tsv | head -1) was credited at acceptance for $FPATH (its final reservation holds the path, read again before the push)" 5; fi
+    if (( rrc != 0 )); then flock -u 8; fail "held: site receipt check busy for $FPATH (its final reservation, read again before the push, got no answer)" 5; fi
     C=$($G "${ID[@]}" commit-tree "$TREE" -p "$MAIN" -m "$MSG") || fail "cannot commit"
     writer_pacing_ready || fail "writer cooldown" 3
     if OUT=$(writer_transport timeout -k 5 "$PUSH_TIMEOUT" $G push -q origin "$C:refs/heads/main" 2>&1) ||
@@ -1351,6 +1371,14 @@ recover_group_transport() {
   # Never rebuild or force: even a delayed first push and this retry can only
   # publish one set of commits. Recheck main if the second reply is lost too.
   [[ $(transport_retry_mode "$slot") == "$mode" ]] || return 1
+  # (the live-reserve review P2: the retried push renews every path's final reservation first; held or no answer: not
+  # retried here, the usual fallback reads it again before any push)
+  local -a rpaths=(); local rf
+  for request in "${REQS[@]}"; do IFS=$'\t' read -r _ _ rf _ < "$Q/req/$request" || return 1; rpaths+=("$rf"); done
+  RESERVE_CTX=(${push_context[@]+"${push_context[@]}"}); RESERVE_ENV=(${push_env[@]+"${push_env[@]}"})
+  if ! reserve_paths "merger:group" gm_reserve_lost.tsv "${rpaths[@]}"; then
+    echo "group: the final reservation, renewed before the retried push, did not reserve every path: not retried" >&2; return 1
+  fi
   if timeout 15 env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" >/dev/null 2>&1; then
     transfer_note=$retry_note; return 0
   fi
@@ -2016,8 +2044,7 @@ reserve_hold_requests() {  # 0: a request of this chain held (built again withou
   done < gm_results
   (( ${#req[@]} )) || return 1
   RESERVE_CTX=(${push_context[@]+"${push_context[@]}"}); RESERVE_ENV=(${push_env[@]+"${push_env[@]}"})
-  reserve_recheck "$MAIN" "merger:group" gm_reserve_lost.tsv "${paths[@]:0:200}" || rc=$?
-  (( ${#paths[@]} <= 200 )) || (( rc != 0 )) || rc=2   # (more than one call's paths: held, never half checked)
+  reserve_paths "merger:group" gm_reserve_lost.tsv "${paths[@]}" || rc=$?   # (calls of 200 paths; the switch off: none)
   (( rc == 0 )) && return 1
   (( rc == 1 )) || { echo "group: the final reservation (read again before the push) got no answer: held" >&2; return 2; }
   for i in "${!req[@]}"; do

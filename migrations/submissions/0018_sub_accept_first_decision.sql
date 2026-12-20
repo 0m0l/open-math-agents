@@ -3,8 +3,10 @@
 -- eligible at first (credited at once, live) and refused later read as agreement once rejected). lib/acceptshadow.ts
 -- ACCEPT_FIRST_ALTERS, ACCEPT_VIEW_FIRST and ACCEPT_DOUBLE_INDEXES state the same (tests/acceptshadow.test.mjs checks
 -- that they agree):
---   first_would_credit, first_would_credit_sans_ledger, first_decided_at   set when the row is inserted, never changed;
---     NULL on rows from before this: their stored decision becomes their first on their next evaluation, and the view
+--   first_would_credit, first_would_credit_sans_ledger, first_decided_at   the FIRST POSITIVE decision (the live-reserve
+--     review P1 4: live credits at the first evaluation that would credit, not at the first evaluation): 1 and its time
+--     once an evaluation would credit, never changed after; 0 and NULL while none has (ACCEPT_UPSERT);
+--     NULL on rows from before this: their stored decision is taken as known on their next evaluation, and the view
 --     falls back to would_credit meanwhile;
 --   sub_accept_vs_outcome   would_credit and agree on the first decision; last_would_credit the newest;
 --   sub_accept_double_at    the would-have-double-credited cases by the time they were recorded.

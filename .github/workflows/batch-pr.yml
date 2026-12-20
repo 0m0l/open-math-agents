@@ -679,6 +679,9 @@ jobs:
       # saying which record holds them, or that none does (then: send them by hand)
       # (the reviews of a4ebb677 and 984e3a7, P1-4: this step ran after the restarts below; now before them, and they run
       # only once it kept a durable record (output durable=1) or was not needed (skipped): fail closed)
+      # (the live-reserve review P1 2 and 3: durable=1 only when the site took them, or the tag kept every line AND the
+      # site's shared hold, the kill switch's D1 row (queue action accept_kill), is set; a line that cannot be parsed is
+      # never durable=1 (the raw outbox kept as <tag>-raw, which every lane holds on))
       - name: The recheck outbox was not uploaded (ALERT)
         id: outbox_lost
         if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
@@ -697,7 +700,7 @@ jobs:
             echo "durable=1" >> "$GITHUB_OUTPUT"
             echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) (seqs: $seqs) recorded elsewhere: ${kept:-see the log}"
           else
-            echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are NOT durable (no tag either; the records are in this step's log): send them by hand; this lane is not restarted. ${kept}"
+            echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs): the tag of every line and the site's shared hold (its kill switch row) were not both kept (the records are in this step's log): see below, send them by hand; this lane is not restarted. ${kept}"
           fi
           { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; echo; echo "${kept:-no durable record: send them by hand}"; } >> "$GITHUB_STEP_SUMMARY"
           exit 1

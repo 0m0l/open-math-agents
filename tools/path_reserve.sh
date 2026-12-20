@@ -82,6 +82,8 @@ path_reserve() {
   else
     while (( tries < 3 )); do
       (( tries++ > 0 )) && sleep "${OMA_PATH_RESERVE_RETRY_SLEEP:-3}"
+      # (no way to get a token at all, neither SITE_OIDC nor the workflow's token request: asking again cannot help)
+      [[ -n ${SITE_OIDC:-} || -n ${ACTIONS_ID_TOKEN_REQUEST_URL:-} ]] || { code="000 (no OIDC token)"; break; }
       oidc=$(path_reserve_token 2>/dev/null) && [[ -n $oidc ]] || { code="000 (no OIDC token)"; continue; }
       # (the token reaches jq in its environment and the body reaches curl on its stdin: never in a command's arguments)
       code=$(OIDC="$oidc" jq -nc --arg h "$holder" --argjson i "$items" --argjson t "$ttl" \
