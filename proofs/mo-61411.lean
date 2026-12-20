@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_61411
 
-open Filter Topology Set Function Nat Classical Real Complex
+open Filter Topology Set Function Nat Real Complex
+open scoped Classical
 
 namespace LocalSection
 
@@ -73,7 +74,6 @@ end LocalSection
 
 open LocalSection in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_61411.main) := by
-  classical
   intro h
   let G := ℕ → Circle
   let H : Subgroup G := square.ker
@@ -85,28 +85,28 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_61411.main) := by
   obtain ⟨N, f, hN, hf, hsection⟩ := h G H hH
   have hquot : IsQuotientMap square :=
     square_continuous.isClosedMap.isQuotientMap square_continuous square_surjective
-  let invQ : G → G ⧸ H := fun g => q (choose (square_surjective g))
-  have h_invQ (g : G) : invQ (square g) = q g := by
+  let iq : G → G ⧸ H := fun g => q (Classical.choose (square_surjective g))
+  have hiq (g : G) : iq (square g) = q g := by
     change Q _ = Q g
     apply QuotientGroup.eq_iff_div_mem.mpr
     change square (_ / g) = 1
-    rw [map_div, choose_spec (square_surjective (square g)), div_self']
-  have h_invQ_cont : Continuous invQ :=
-    hquot.continuous_iff.mpr (show Continuous fun g => invQ (square g) by simpa only [h_invQ] using hq)
-  have hpre : invQ ⁻¹' N ∈ 𝓝 (1 : G) := by
-    have h : invQ 1 = 1 := by
-      have h := h_invQ 1
-      change invQ (square 1) = Q 1 at h
+    rw [map_div, Classical.choose_spec (square_surjective (square g)), div_self']
+  have hic : Continuous iq :=
+    hquot.continuous_iff.mpr (show Continuous fun g => iq (square g) by simpa only [hiq] using hq)
+  have hpre : iq ⁻¹' N ∈ 𝓝 (1 : G) := by
+    have h : iq 1 = 1 := by
+      have h := hiq 1
+      change iq (square 1) = Q 1 at h
       simpa only [map_one] using h
-    exact h_invQ_cont.continuousAt (h ▸ hN)
+    exact hic.continuousAt (h ▸ hN)
   obtain ⟨i, hi⟩ := full_coordinate _ hpre
-  let s : Circle → Circle := fun z => f (invQ (update (1 : G) i z)) i
-  apply no_square_root s ((continuous_apply i).comp (hf.comp (h_invQ_cont.comp (continuous_coordinate i))))
+  let s : Circle → Circle := fun z => f (iq (update (1 : G) i z)) i
+  apply no_square_root s ((continuous_apply i).comp (hf.comp (hic.comp (continuous_coordinate i))))
   intro z
   have h := hsection _ (hi z)
   let w := update (1 : G) i z
-  change Q (f (invQ w)) = Q (choose (square_surjective w)) at h
+  change Q (f (iq w)) = Q (Classical.choose (square_surjective w)) at h
   have hk := QuotientGroup.eq_iff_div_mem.mp h
-  change square (f (invQ w) / choose (square_surjective w)) = 1 at hk
-  rw [map_div, choose_spec (square_surjective w), div_eq_one] at hk
+  change square (f (iq w) / Classical.choose (square_surjective w)) = 1 at hk
+  rw [map_div, Classical.choose_spec (square_surjective w), div_eq_one] at hk
   simpa [square, w, s] using congrFun hk i
