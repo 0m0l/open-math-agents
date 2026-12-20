@@ -9,7 +9,8 @@ M. F. Hasler, OEIS A277848, 2016, https://oeis.org/A277848
 -- Credit: @julianibarz (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-open OMA.S_oeis_a277848 Nat Finset Classical Real
+open OMA.S_oeis_a277848 Nat Finset Real
+open scoped Classical
 
 private noncomputable def current (n : ℕ) : ℕ := (terms n).headD 0
 
@@ -61,14 +62,13 @@ private theorem current_ge (n : ℕ) : 2 ≤ current n := by
       nlinarith
 
 private theorem current_not_bounded (B : ℕ) (hb : ∀ n, current n ≤ B) : False := by
-  classical
-  let first : ℕ → ℕ := fun x => if h : Seen x then choose h else 0
+  let first : ℕ → ℕ := fun x => if h : Seen x then Classical.choose h else 0
   let N := (range (B + 1)).sup first
   have hseen (x : ℕ) (hx : x ≤ B) (hs : Seen x) : x ∈ terms N := by
     have hN : first x ≤ N :=
       le_sup (f := first) (Finset.mem_range.mpr (lt_succ_of_le hx))
     apply mem_terms_mono hN
-    simpa only [first, dif_pos hs] using choose_spec hs
+    simpa only [first, dif_pos hs] using Classical.choose_spec hs
   have hsquare (n : ℕ) (hn : N ≤ n) : current (n + 1) = current n ^ 2 := by
     rw [current_succ]
     split
