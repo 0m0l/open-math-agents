@@ -18,7 +18,7 @@ j^n = 1 mod 2^e since 2^e divides n and odd^(2^e) = 1 mod 2^e; the n/2 odd indic
 -1, so S = -n/2 and 2S = -n = 0 mod 2^e. (5) gcd(n, n+1) = 1, so n(n+1) divides 2S = a(n).
 -/
 
-open OMA.S_oeis_a291982 Nat Classical Polynomial
+open OMA.S_oeis_a291982 Nat Polynomial
 
 namespace OMA.A291982Proof
 
@@ -58,7 +58,7 @@ lemma euler_poly (n : ℕ) : ∃ p : Polynomial ℚ, ∀ x, p.eval x = euler n x
   | h n ih =>
     let p (k : Fin n) := choose (ih k k.isLt)
     have hp (k : Fin n) (x : ℚ) : (p k).eval x = euler k x :=
-      choose_spec (ih k k.isLt) x
+      Classical.choose_spec (ih k k.isLt) x
     refine ⟨X ^ n - C (1 / 2) *
       ∑ k : Fin n, C (n.choose k : ℚ) * p k, ?_⟩
     intro x
