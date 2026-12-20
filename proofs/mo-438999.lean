@@ -6,7 +6,7 @@ namespace OMA.X210w2H
 
 open MeasureTheory Set Finset Measure Real Complex
 
-theorem abs_log_mul_le (a b : ℝ) : |log (a * b)| ≤ |log a| + |log b| := by
+theorem abs_log_mul_le (a b : ℝ) : |Real.log (a * b)| ≤ |Real.log a| + |Real.log b| := by
   by_cases ha : a = 0
   · simp [ha]
   by_cases hb : b = 0
@@ -15,15 +15,15 @@ theorem abs_log_mul_le (a b : ℝ) : |log (a * b)| ≤ |log a| + |log b| := by
   exact abs_add_le _ _
 
 theorem abs_log_prod_le {ι : Type} (s : Finset ι) (g : ι → ℝ) :
-    |log (∏ j ∈ s, g j)| ≤ ∑ j ∈ s, |log (g j)| := by
+    |Real.log (∏ j ∈ s, g j)| ≤ ∑ j ∈ s, |Real.log (g j)| := by
   classical
-  induction s using induction_on with
+  induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     rw [prod_insert ha, sum_insert ha]
     exact (abs_log_mul_le _ _).trans (by linarith)
 
-theorem log_intOn (a b : ℝ) : IntegrableOn (fun s : ℝ => |log s|) (Icc a b) := by
+theorem log_intOn (a b : ℝ) : IntegrableOn (fun s : ℝ => |Real.log s|) (Icc a b) := by
   rcases le_or_gt a b with h | h
   · have := (intervalIntegrable_iff_integrableOn_Icc_of_le h).mp
       (intervalIntegral.intervalIntegrable_log' (a := a) (b := b))
@@ -34,7 +34,7 @@ theorem shift_bound (R M b : ℝ) (hR : 0 < R) (hb : |b| ≤ M) :
     IntegrableOn (fun t : ℝ => |Real.log (t - b)|) (Icc (-R) R) ∧
     ∫ t in Icc (-R) R, |Real.log (t - b)| ≤ ∫ s in Icc (-(R + M)) (R + M), |Real.log s| := by
   have hle : -R ≤ R := by linarith
-  have hII : IntervalIntegrable (fun t : ℝ => |log (t - b)|) volume (-R) R := by
+  have hII : IntervalIntegrable (fun t : ℝ => |Real.log (t - b)|) volume (-R) R := by
     have h1 := ((intervalIntegral.intervalIntegrable_log' (a := -R - b) (b := R - b)).abs).comp_sub_right b
     simpa using h1
   refine ⟨(intervalIntegrable_iff_integrableOn_Icc_of_le hle).mp hII, ?_⟩
@@ -46,7 +46,7 @@ theorem shift_bound (R M b : ℝ) (hR : 0 < R) (hb : |b| ≤ M) :
   · exact ae_of_all _ (fun x => abs_nonneg _)
   · have hsub : Ioc (-R - b) (R - b) ⊆ Icc (-(R + M)) (R + M) := by
       intro x hx
-      simp only [mem_Ioc] at hx
+      simp only [Set.mem_Ioc] at hx
       constructor <;> linarith [hx.1, hx.2]
     exact hsub.eventuallyLE
 
@@ -65,12 +65,12 @@ theorem log_norm_bound (R M t : ℝ) (a : ℂ) (ht : t ∈ Icc (-R) R)
     linarith
   rcases le_total 1 ‖(t : ℂ) - a‖ with h | h
   · rw [abs_of_nonneg (log_nonneg h)]
-    have := log_le_log hy0 hy2
-    linarith [le_abs_self (log (R + M)), abs_nonneg (log (t - a.re))]
-  · rw [abs_of_nonpos (log_nonpos hy0.le h)]
+    have := Real.log_le_log hy0 hy2
+    linarith [le_abs_self (Real.log (R + M)), abs_nonneg (Real.log (t - a.re))]
+  · rw [abs_of_nonpos (Real.log_nonpos hy0.le h)]
     have := log_le_log hpos hy1
-    rw [log_abs] at this
-    linarith [neg_le_abs (log (t - a.re)), abs_nonneg (log (R + M))]
+    rw [Real.log_abs] at this
+    linarith [neg_le_abs (Real.log (t - a.re)), abs_nonneg (Real.log (R + M))]
 
 
 theorem oneD (m d : ℕ) (R M c₁ c₂ : ℝ) (u : (Fin m → ℝ) × ℝ → ℂ)
@@ -83,10 +83,10 @@ theorem oneD (m d : ℕ) (R M c₁ c₂ : ℝ) (u : (Fin m → ℝ) × ℝ → �
     ∫ t in Icc (-R) R, |Real.log ‖u (x', t) * ∏ j : Fin d, ((t : ℂ) - α j x')‖| ≤
       2 * R * max |Real.log c₁| |Real.log c₂| +
         d * ((∫ s in Icc (-(R + M)) (R + M), |Real.log s|) + 2 * R * |Real.log (R + M)|) := by
-  set K := max |Real.log c₁| |Real.log c₂| with hKdef
-  set L := |Real.log (R + M)| with hLdef
-  set J := ∫ s in Icc (-(R + M)) (R + M), |Real.log s| with hJdef
-  set F := fun t : ℝ => Real.log ‖u (x', t) * ∏ j : Fin d, ((t : ℂ) - α j x')‖ with hFdef
+  set K := max |Real.log c₁| |Real.log c₂|
+  set L := |Real.log (R + M)|
+  set J := ∫ s in Icc (-(R + M)) (R + M), |Real.log s|
+  set F := fun t : ℝ => Real.log ‖u (x', t) * ∏ j : Fin d, ((t : ℂ) - α j x')‖
   have hb : ∀ j, |(α j x').re| ≤ M := fun j => (Complex.abs_re_le_norm _).trans (hαb j)
   let Bd := fun t : ℝ => K + ∑ j : Fin d, (|Real.log (t - (α j x').re)| + L)
   have hKi : IntegrableOn (fun _ : ℝ => K) (Icc (-R) R) := continuous_const.integrableOn_Icc
@@ -136,7 +136,7 @@ theorem oneD (m d : ℕ) (R M c₁ c₂ : ℝ) (u : (Fin m → ℝ) × ℝ → �
         rw [norm_eq_abs] at ht
         exact ht
     _ = 2 * R * K + ∑ j : Fin d,
-          ((∫ t in Icc (-R) R, |log (t - (α j x').re)|) + 2 * R * L) := by
+          ((∫ t in Icc (-R) R, |Real.log (t - (α j x').re)|) + 2 * R * L) := by
         simp only [Bd]
         rw [integral_add hKi hsi, integral_finsetSum _ (fun j _ => hji j), setIntegral_const,
           hvol, smul_eq_mul]
@@ -153,18 +153,16 @@ theorem oneD (m d : ℕ) (R M c₁ c₂ : ℝ) (u : (Fin m → ℝ) × ℝ → �
 end OMA.X210w2H
 
 theorem OMA.solution : type_of% @OMA.S_mo_438999.main := by
-  intro m d V R M c₁ c₂ f u α hV hVfin hR hM hc1 hu hα hub hαb hf
+  intro m d V R M c₁ c₂ f u α hV hVfin hR _ hc1 hu hα hub hαb hf
   set C := 2 * R * max |Real.log c₁| |Real.log c₂| +
         d * ((∫ s in Set.Icc (-(R + M)) (R + M), |Real.log s|) + 2 * R * |Real.log (R + M)|)
-    with hCdef
-  have hJ : 0 ≤ ∫ s in Set.Icc (-(R + M)) (R + M), |Real.log s| :=
-    MeasureTheory.setIntegral_nonneg measurableSet_Icc (fun _ _ => abs_nonneg _)
+   
   have hC : 0 ≤ C := by
-    have h1 : 0 ≤ max |log c₁| |log c₂| := (abs_nonneg _).trans (le_max_left _ _)
-    have h2 : 0 ≤ |log (R + M)| := abs_nonneg _
+    have h1 : 0 ≤ max |Real.log c₁| |Real.log c₂| := (abs_nonneg _).trans (le_max_left _ _)
+    have h2 : 0 ≤ |Real.log (R + M)| := abs_nonneg _
     positivity
-  let F := fun p : (Fin m → ℝ) × ℝ => log ‖u p * ∏ j : Fin d, ((p.2 : ℂ) - α j p.1)‖
-  have hEq : ∀ x' ∈ V, EqOn (fun t : ℝ => log ‖f (x', t)‖) (fun t => F (x', t))
+  let F := fun p : (Fin m → ℝ) × ℝ => Real.log ‖u p * ∏ j : Fin d, ((p.2 : ℂ) - α j p.1)‖
+  have hEq : ∀ x' ∈ V, Set.EqOn (fun t : ℝ => Real.log ‖f (x', t)‖) (fun t => F (x', t))
       (Icc (-R) R) := by
     intro x' hx t ht
     simp only [F]
