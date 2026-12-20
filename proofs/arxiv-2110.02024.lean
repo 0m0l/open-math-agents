@@ -11,9 +11,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2110_02024.main := by
   have ho : orderOf A = 8 := by
     have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     exact orderOf_eq_prime_pow (p := 2) (n := 2) (by decide : ¬ A ^ 2 ^ 2 = 1) h8
-  have hA : IsASM A := ⟨by intro i j; fin_cases i <;> fin_cases j <;> decide,
-    by intro i; fin_cases i <;> decide, by intro j; fin_cases j <;> decide,
-    by intro i k; fin_cases i <;> fin_cases k <;> decide, by intro j k; fin_cases j <;> fin_cases k <;> decide⟩
+  have hA : IsASM A := by
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intro i <;> fin_cases i <;> decide
   refine ⟨6, A, hA, isOfFinOrder_iff_pow_eq_one.2 ⟨8, by decide, h8⟩, fun σ h => ?_⟩
   have h1 : orderOf (σ.permMatrix ℤ) ∣ orderOf σ := by
     rw [show σ.permMatrix ℤ = Matrix.permMatrixHom (n := Fin 6) (R := ℤ) σ⁻¹ by rw [Matrix.permMatrixHom_apply, inv_inv], ← orderOf_inv σ]

@@ -1,286 +1,147 @@
 import OMAReductions.R_oeis_a067603_R1
 
-namespace OMA.P_oeis_a067603_R1_H1
+-- Credit: @sturdy4days
+-- The largest witness is the consecutive prime pair 17519, 17539.
+namespace A067603Finite
 
 open OMA.S_oeis_a067603
 
-private def smallPrimes : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
-   59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137]
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L62-L89 (via LTS Wiki)
+private theorem primeTable_nth_filter_range (n i : ℕ)
+    (hi : i < ((List.range n).filter (fun p => decide p.Prime)).length) :
+    ((List.range n).filter (fun p => decide p.Prime))[i] = Nat.nth Nat.Prime i := by
+  induction n with
+  | zero => simp at hi
+  | succ n ih =>
+    by_cases hp : n.Prime
+    · have he : (List.range (n + 1)).filter (fun p => decide p.Prime) =
+          (List.range n).filter (fun p => decide p.Prime) ++ [n] := by
+        rw [List.range_succ, List.filter_append]
+        simp [hp]
+      rw [List.getElem_of_eq he]
+      by_cases hj : i < ((List.range n).filter (fun p => decide p.Prime)).length
+      · rw [List.getElem_append_left hj, ih hj]
+      · have hi' : i = ((List.range n).filter (fun p => decide p.Prime)).length := by
+          rw [he, List.length_append] at hi
+          simp only [List.length_singleton] at hi
+          omega
+        subst i
+        rw [List.getElem_append_right (Nat.le_refl _)]
+        simpa only [Nat.sub_self, List.getElem_cons_zero, ← List.countP_eq_length_filter, Nat.count]
+          using (Nat.nth_count hp).symm
+    · have he : (List.range (n + 1)).filter (fun p => decide p.Prime) =
+          (List.range n).filter (fun p => decide p.Prime) := by
+        rw [List.range_succ, List.filter_append]
+        simp [hp]
+      rw [List.getElem_of_eq he]
+      exact ih _
 
-private def isPrimeFast (m : ℕ) : Bool :=
-  if m < 2 then false
-  else smallPrimes.all (fun p => decide (m == p) || decide (m % p != 0))
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L7-L10 (via LTS Wiki)
+private def primeTableSmallPrimes : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67,
+    71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149,
+    151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223]
 
-private lemma smallPrimes_prime : ∀ p ∈ smallPrimes, p.Prime := by
-  intro p hp
-  simp only [smallPrimes, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L12-L17 (via LTS Wiki)
+set_option maxRecDepth 2048 in
+private theorem primeTableSmallPrimes_spec (p : ℕ) :
+    p ∈ primeTableSmallPrimes ↔ p < 224 ∧ p.Prime := by
+  have h : primeTableSmallPrimes = (List.range 224).filter (fun n => decide n.Prime) := by
+    decide +kernel
+  simp [h]
 
-private lemma mem_smallPrimes_of_prime_le (p : ℕ) (hp : p.Prime) (hle : p ≤ 137) :
-    p ∈ smallPrimes := by
-  have h : ∀ k ≤ 137, (k ≥ 2 ∧ (List.range k).all (fun d => d < 2 || k % d != 0)) →
-      k ∈ smallPrimes := by decide
-  apply h p hle
-  refine ⟨hp.two_le, ?_⟩
-  rw [List.all_eq_true]
-  intro d hd
-  rw [List.mem_range] at hd
-  by_cases hd2 : d < 2
-  · simp [hd2]
-  · simp only [hd2, decide_false, Bool.false_or, bne_iff_ne, ne_eq]
-    intro hmod
-    have hdvd : d ∣ p := Nat.dvd_of_mod_eq_zero hmod
-    rcases (Nat.dvd_prime hp).mp hdvd with h1 | h2 <;> omega
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L20-L21 (via LTS Wiki)
+private def primeTableSmallPrimeProduct : ℕ :=
+  367009731827331916465034565550136732339800312955331782619462457039988073311157667212930
 
-private lemma isPrimeFast_eq_true_iff {m : ℕ} (hm : m < 138 * 138) :
-    isPrimeFast m = true ↔ m.Prime := by
-  constructor
-  · intro h
-    unfold isPrimeFast at h
-    by_cases hlt2 : m < 2
-    · simp [hlt2] at h
-    · simp only [hlt2, ↓reduceIte, List.all_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-        beq_iff_eq, bne_iff_ne, ne_eq] at h
-      by_contra hnp
-      set d := m.minFac
-      have hd_prime : d.Prime := Nat.minFac_prime (by omega)
-      have hd_dvd : d ∣ m := Nat.minFac_dvd m
-      have hd_sq : d ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hnp
-      have hd_le : d ≤ 137 := by nlinarith
-      have hd_mem : d ∈ smallPrimes := mem_smallPrimes_of_prime_le d hd_prime hd_le
-      rcases h d hd_mem with heq | hmod
-      · exact hnp (heq ▸ hd_prime)
-      · exact hmod (Nat.mod_eq_zero_of_dvd hd_dvd)
-  · intro hp
-    unfold isPrimeFast
-    have hge2 : ¬ m < 2 := by have := hp.two_le; omega
-    simp only [hge2, ↓reduceIte, List.all_eq_true, Bool.or_eq_true, decide_eq_true_eq,
-      beq_iff_eq, bne_iff_ne, ne_eq]
-    intro p hpmem
-    have hpp : p.Prime := smallPrimes_prime p hpmem
-    by_cases heq : m = p
-    · exact Or.inl heq
-    · right
-      intro hmod
-      have hdvd : p ∣ m := Nat.dvd_of_mod_eq_zero hmod
-      rcases (Nat.dvd_prime hp).mp hdvd with h1 | h2
-      · exact hpp.ne_one h1
-      · exact heq h2.symm
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L23-L25 (via LTS Wiki)
+private theorem primeTableSmallPrimeProduct_eq :
+    primeTableSmallPrimeProduct = primeTableSmallPrimes.prod := by
+  decide +kernel
 
-private def findNextPrime (x : ℕ) : ℕ → ℕ
-  | 0 => x
-  | fuel + 1 => if isPrimeFast x then x else findNextPrime (x + 1) fuel
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L27-L28 (via LTS Wiki)
+private def primeTableTest (n : ℕ) : Bool :=
+  if n < 224 then primeTableSmallPrimes.contains n else n.gcd primeTableSmallPrimeProduct == 1
 
-private lemma findNextPrime_spec (x fuel : ℕ) (hbound : x + fuel < 138 * 138)
-    (hprime : isPrimeFast (findNextPrime x fuel) = true) :
-    let y := findNextPrime x fuel
-    x ≤ y ∧ y.Prime ∧ (∀ z, x ≤ z → z < y → ¬ z.Prime) := by
-  induction fuel generalizing x with
-  | zero =>
-    simp only [findNextPrime] at hprime ⊢
-    exact ⟨le_rfl, (isPrimeFast_eq_true_iff (by omega)).mp hprime, fun z h1 h2 => by omega⟩
-  | succ fuel ih =>
-    simp only [findNextPrime] at hprime ⊢
-    by_cases hx : isPrimeFast x = true
-    · simp only [hx, ↓reduceIte] at hprime ⊢
-      exact ⟨le_rfl, (isPrimeFast_eq_true_iff (by omega)).mp hx, fun z h1 h2 => by omega⟩
-    · simp only [hx, Bool.false_eq_true, ↓reduceIte] at hprime ⊢
-      have ⟨h1, h2, h3⟩ := ih (x + 1) (by omega) hprime
-      refine ⟨by omega, h2, ?_⟩
-      intro z hxz hzy hzp
-      by_cases hzx : z = x
-      · subst hzx
-        exact hx ((isPrimeFast_eq_true_iff (by omega)).mpr hzp)
-      · exact h3 z (by omega) hzy hzp
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/87f687ea577634998a47c2d0b999dd4333232126/proofs/oeis-a269043.R1.H1.lean#L30-L48 (via LTS Wiki)
+private theorem primeTableTest_spec (n : ℕ) (hn : n < 50000) : primeTableTest n = true ↔ n.Prime := by
+  by_cases hsmall : n < 224
+  · simp [primeTableTest, hsmall, primeTableSmallPrimes_spec]
+  · rw [primeTableTest, if_neg hsmall, beq_iff_eq, ← Nat.coprime_iff_gcd_eq_one]
+    refine ⟨fun h => Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩, fun hp => ?_⟩
+    · intro m hm hms hmn
+      have hp := Nat.minFac_prime (n := m) (by omega)
+      have hpd : m.minFac ∣ n := (Nat.minFac_dvd m).trans hmn
+      have hps : m.minFac ≤ n.sqrt := (Nat.minFac_le (by omega)).trans hms
+      have hs : n.sqrt < 224 := Nat.sqrt_lt.mpr (by omega)
+      have hmprod : m.minFac ∣ primeTableSmallPrimeProduct := by
+        rw [primeTableSmallPrimeProduct_eq]
+        exact List.dvd_prod ((primeTableSmallPrimes_spec _).mpr ⟨hps.trans_lt hs, hp⟩)
+      exact hp.not_dvd_one (h.gcd_eq_one ▸ Nat.dvd_gcd hpd hmprod)
+    · rw [hp.coprime_iff_not_dvd, primeTableSmallPrimeProduct_eq]
+      intro h
+      have hmem := mem_list_primes_of_dvd_prod (Nat.prime_iff.mp hp)
+        (fun p hp' => Nat.prime_iff.mp ((primeTableSmallPrimes_spec p).mp hp').2) h
+      exact hsmall ((primeTableSmallPrimes_spec n).mp hmem).1
 
-private def checkPair (n k : ℕ) : Bool :=
-  let r := 2 * n * k - 1
-  if !isPrimeFast r then true
-  else
-    let y := findNextPrime (r + 1) 60
-    isPrimeFast y && decide (Nat.gcd (r + 1) (y + 1) ≠ 2 * n)
+private def primes : List ℕ := (List.range' 0 17540).filter primeTableTest
 
-private def checkRange (n lo hi : ℕ) : Bool :=
-  (List.range (hi - lo)).all (fun i => checkPair n (lo + i))
+-- Adapted from LTS Wiki declaration 2098109 to the cutoff for these ten cases.
+private theorem primes_eq : primes = (List.range 17540).filter (fun p => decide p.Prime) := by
+  unfold primes
+  rw [← List.range_eq_range']
+  refine List.filter_congr (l := List.range 17540) fun p hp => ?_
+  apply Bool.eq_iff_iff.mpr
+  rw [decide_eq_true_eq]
+  exact primeTableTest_spec p ((List.mem_range.mp hp).trans (by decide))
 
-private lemma checkPair_sound {n k : ℕ} (_hn : 1 ≤ n) (_hk : 1 ≤ k)
-    (hbound : 2 * n * k + 60 < 138 * 138) (hchk : checkPair n k = true) :
-    ∀ j : ℕ, 1 ≤ j → nthPrime j = 2 * n * k - 1 →
-      Nat.gcd (nthPrime j + 1) (nthPrime (j + 1) + 1) ≠ 2 * n := by
-  intro j hj hr
-  have hr_prime : (2 * n * k - 1).Prime := by
-    rw [← hr]; exact Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
-  have hr_fast : isPrimeFast (2 * n * k - 1) = true :=
-    (isPrimeFast_eq_true_iff (by omega)).mpr hr_prime
-  unfold checkPair at hchk
-  simp only [hr_fast, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true,
-    decide_eq_true_eq] at hchk
-  rcases hchk with ⟨hy_fast, hgcd_ne⟩
-  have ⟨hy_ge, hy_prime, hy_min⟩ := findNextPrime_spec (2 * n * k - 1 + 1) 60 (by omega) hy_fast
-  set y := findNextPrime (2 * n * k - 1 + 1) 60
-  have hnext_eq : nthPrime (j + 1) = y := by
-    have hgt : nthPrime j < nthPrime (j + 1) := OMA.R_oeis_a067603_R1.nthPrime_lt_next hj
-    have hprime_next : (nthPrime (j + 1)).Prime :=
-      Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
-    have hle_y : nthPrime (j + 1) ≤ y := by
-      by_contra hlt_y
-      exact OMA.R_oeis_a067603_R1.not_prime_between hj (by omega) (by omega) hy_prime
-    by_contra hne_y
-    exact hy_min (nthPrime (j + 1)) (by omega) (by omega) hprime_next
-  rw [hr, hnext_eq]
-  exact hgcd_ne
+private theorem primes_nth (i : ℕ) (hi : i < primes.length) : primes[i] = Nat.nth Nat.Prime i := by
+  rw [List.getElem_of_eq primes_eq]
+  exact primeTable_nth_filter_range _ _ _
 
-private lemma checkRange_sound {n lo hi : ℕ} (hn : 1 ≤ n) (hlo : 1 ≤ lo)
-    (hbound : 2 * n * hi + 60 < 138 * 138) (hchk : checkRange n lo hi = true) :
-    ∀ k, lo ≤ k → k < hi → ∀ j, 1 ≤ j → nthPrime j = 2 * n * k - 1 →
-      Nat.gcd (nthPrime j + 1) (nthPrime (j + 1) + 1) ≠ 2 * n := by
-  intro k hklo hkhi j hj hr
-  unfold checkRange at hchk
-  rw [List.all_eq_true] at hchk
-  have hmem : k - lo ∈ List.range (hi - lo) := List.mem_range.mpr (by omega)
-  have hpair := hchk (k - lo) hmem
-  have heq : lo + (k - lo) = k := by omega
-  rw [heq] at hpair
-  have hmul : 2 * n * k ≤ 2 * n * hi := Nat.mul_le_mul_left (2 * n) (by omega)
-  exact checkPair_sound hn (by omega) (by omega) hpair j hj hr
+private def pairs : List (ℕ × ℕ) := primes.zip primes.tail
 
-private lemma witness_from_pq {n p q : ℕ} (hn : 1 ≤ n) (hp_bound : p < 138 * 138)
-    (hq_bound : q < 138 * 138) (hp_fast : isPrimeFast p = true) (hq_fast : isPrimeFast q = true)
-    (hgap : q - p = 2 * n) (hdvd : 2 * n ∣ p + 1)
-    (hno_between : (List.range (q - p - 1)).all (fun i => !isPrimeFast (p + 1 + i)) = true)
-    (hbefore : ∀ k, 1 ≤ k → k < (p + 1) / (2 * n) → ∀ j, 1 ≤ j → nthPrime j = 2 * n * k - 1 →
-      Nat.gcd (nthPrime j + 1) (nthPrime (j + 1) + 1) ≠ 2 * n) :
-    ∃ j : ℕ, IsLeastGcd n j ∧ (nthPrime (j + 1) - nthPrime j = 2 * n ∧ 2 * n ∣ nthPrime j + 1) := by
-  have hp : p.Prime := (isPrimeFast_eq_true_iff hp_bound).mp hp_fast
-  have hq : q.Prime := (isPrimeFast_eq_true_iff hq_bound).mp hq_fast
-  set j := Nat.count Nat.Prime p + 1 with hj_def
-  have hj1 : 1 ≤ j := by omega
-  have hp_eq : nthPrime j = p := by
-    unfold nthPrime
-    have : j - 1 = Nat.count Nat.Prime p := by omega
-    rw [this]
-    exact Nat.nth_count hp
-  have hq_eq : nthPrime (j + 1) = q := by
-    have hgt : nthPrime j < nthPrime (j + 1) := OMA.R_oeis_a067603_R1.nthPrime_lt_next hj1
-    have hprime_next : (nthPrime (j + 1)).Prime :=
-      Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime _
-    have hle_q : nthPrime (j + 1) ≤ q := by
-      by_contra hlt_q
-      exact OMA.R_oeis_a067603_R1.not_prime_between hj1 (by omega) (by omega) hq
-    by_contra hne_q
-    rw [List.all_eq_true] at hno_between
-    have hi : nthPrime (j + 1) - (p + 1) ∈ List.range (q - p - 1) :=
-      List.mem_range.mpr (by omega)
-    have hnf := hno_between _ hi
-    have heq : p + 1 + (nthPrime (j + 1) - (p + 1)) = nthPrime (j + 1) := by omega
-    rw [heq] at hnf
-    have htf : isPrimeFast (nthPrime (j + 1)) = true :=
-      (isPrimeFast_eq_true_iff (by omega)).mpr hprime_next
-    simp [htf] at hnf
-  refine ⟨j, ⟨hj1, ?_, ?_⟩, ?_, ?_⟩
-  · rw [hp_eq, hq_eq]
-    have hgcd_eq : (p + 1).gcd (q + 1) = (p + 1).gcd (q - p) := by
-      have heqn : q + 1 = (q - p) + (p + 1) := by omega
-      rw [heqn, Nat.gcd_add_self_right]
-    rw [hgcd_eq, hgap, Nat.gcd_eq_right hdvd]
-  · intro i hi1 hij hgcd
-    have hri_lt : nthPrime i < p := by
-      rw [← hp_eq]
-      unfold nthPrime
-      exact (Nat.nth_lt_nth Nat.infinite_setOfPred_prime).mpr (by omega)
-    have hdvd_i : 2 * n ∣ nthPrime i + 1 := by
-      rw [← hgcd]; exact Nat.gcd_dvd_left _ _
-    rcases hdvd_i with ⟨k, hk⟩
-    have hk1 : 1 ≤ k := by
-      by_contra h0
-      have hk0 : k = 0 := by omega
-      rw [hk0, mul_zero] at hk
-      omega
-    have hk_lt : k < (p + 1) / (2 * n) := by
-      rcases hdvd with ⟨K, hK⟩
-      have hK_eq : (p + 1) / (2 * n) = K := by
-        rw [hK, Nat.mul_div_cancel_left _ (by omega)]
-      rw [hK_eq]
-      have : 2 * n * k < 2 * n * K := by omega
-      exact (Nat.mul_lt_mul_left (by omega : 0 < 2 * n)).mp this
-    exact hbefore k hk1 hk_lt i hi1 (by omega) hgcd
-  · rw [hp_eq, hq_eq]; exact hgap
-  · rw [hp_eq]; exact hdvd
+private theorem pair_at (i : ℕ) (hi : i < pairs.length) :
+    pairs[i] = (nthPrime (i+1), nthPrime (i+2)) := by
+  unfold pairs at hi ⊢
+  rw [List.getElem_zip, List.getElem_tail]
+  unfold nthPrime
+  simp only [Nat.add_sub_cancel, show i + 2 - 1 = i + 1 by omega]
+  exact Prod.ext (primes_nth i _) (primes_nth (i+1) _)
 
--- Chunked range checks for n = 10 (1..876 in chunks of 100 so `decide` stays instant)
-private lemma n10_c1 : checkRange 10 1 100 = true := by decide
-private lemma n10_c2 : checkRange 10 100 200 = true := by decide
-private lemma n10_c3 : checkRange 10 200 300 = true := by decide
-private lemma n10_c4 : checkRange 10 300 400 = true := by decide
-private lemma n10_c5 : checkRange 10 400 500 = true := by decide
-private lemma n10_c6 : checkRange 10 500 600 = true := by decide
-private lemma n10_c7 : checkRange 10 600 700 = true := by decide
-private lemma n10_c8 : checkRange 10 700 800 = true := by decide
-private lemma n10_c9 : checkRange 10 800 876 = true := by decide
+private def matched (n : ℕ) (x : ℕ × ℕ) : Bool :=
+  (x.1 + 1).gcd (x.2 + 1) == 2 * n
 
-private lemma n8_c1 : checkRange 8 1 110 = true := by decide
-private lemma n8_c2 : checkRange 8 110 212 = true := by decide
+private def certificate (n : ℕ) : Prop :=
+  let i := pairs.findIdx (matched n)
+  let x := pairs[i]!
+  i < pairs.length ∧ x.2 - x.1 = 2 * n ∧ 2 * n ∣ x.1 + 1
 
-private theorem proof_main : OMA.R_oeis_a067603_R1.H1 := by
-  intro n h1 h10
-  rcases (by omega : n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨
-      n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10) with
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact witness_from_pq (p := 3) (q := 5) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · exact witness_from_pq (p := 7) (q := 11) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · exact witness_from_pq (p := 23) (q := 29) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · exact witness_from_pq (p := 359) (q := 367) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · exact witness_from_pq (p := 139) (q := 149) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · exact witness_from_pq (p := 467) (q := 479) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · exact witness_from_pq (p := 293) (q := 307) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · refine witness_from_pq (p := 3391) (q := 3407) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide) ?_
-    intro k hk1 hklt
-    by_cases h110 : k < 110
-    · exact checkRange_sound (by omega) (by omega) (by omega) n8_c1 k hk1 h110
-    · exact checkRange_sound (by omega) (by omega) (by omega) n8_c2 k (by omega) hklt
-  · exact witness_from_pq (p := 1259) (q := 1277) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide)
-      (checkRange_sound (by omega) (by omega) (by omega) (by decide))
-  · refine witness_from_pq (p := 17519) (q := 17539) (by omega) (by omega) (by omega)
-      (by decide) (by decide) (by omega) (by decide) (by decide) ?_
-    intro k hk1 hklt
-    by_cases h100 : k < 100
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c1 k hk1 h100
-    by_cases h200 : k < 200
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c2 k (by omega) h200
-    by_cases h300 : k < 300
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c3 k (by omega) h300
-    by_cases h400 : k < 400
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c4 k (by omega) h400
-    by_cases h500 : k < 500
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c5 k (by omega) h500
-    by_cases h600 : k < 600
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c6 k (by omega) h600
-    by_cases h700 : k < 700
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c7 k (by omega) h700
-    by_cases h800 : k < 800
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c8 k (by omega) h800
-    · exact checkRange_sound (by omega) (by omega) (by omega) n10_c9 k (by omega) hklt
+private instance (n : ℕ) : Decidable (certificate n) := by unfold certificate; infer_instance
 
-end OMA.P_oeis_a067603_R1_H1
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem computed (n : ℕ) (hn : 1 ≤ n) (hn' : n ≤ 10) : certificate n := by
+  interval_cases n <;> decide +kernel
 
-theorem OMA.solution : OMA.R_oeis_a067603_R1.H1 :=
-  OMA.P_oeis_a067603_R1_H1.proof_main
+end A067603Finite
+
+open OMA.S_oeis_a067603 A067603Finite in
+theorem OMA.solution : OMA.R_oeis_a067603_R1.H1 := by
+  intro n hn hn'
+  let i := pairs.findIdx (matched n)
+  obtain ⟨hi, hgap, hdvd⟩ := computed n hn hn'
+  change i < pairs.length at hi
+  have hpairs : pairs[i]! = (nthPrime (i+1), nthPrime (i+2)) := by
+    rw [getElem!_pos pairs i hi, pair_at]
+  change pairs[i]!.2 - pairs[i]!.1 = 2 * n at hgap
+  change 2 * n ∣ pairs[i]!.1 + 1 at hdvd
+  rw [hpairs] at hgap hdvd
+  refine ⟨i+1, ⟨by omega, ?_, ?_⟩, hgap, hdvd⟩
+  · have h : matched n pairs[i] = true := List.findIdx_getElem (w := hi)
+    simpa [matched, pair_at] using h
+  · intro j hj hji
+    have hj' : j-1 < pairs.findIdx (matched n) := by change j-1 < i; omega
+    have h := List.not_of_lt_findIdx hj'
+    rw [pair_at] at h
+    simpa [matched, Nat.sub_add_cancel hj, show j - 1 + 2 = j + 1 by omega] using h

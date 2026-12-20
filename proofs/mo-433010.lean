@@ -1,37 +1,27 @@
 import OMAStatements.S_mo_433010
-import Mathlib
-
-/-!
-The range is the set of additive and multiplicative maps, an intersection of closed equalizer sets
-(the target ZMod 2 is discrete), hence closed, and compact inside the compact space A → ZMod 2.
-In ZMod 2, x = 0 ↔ y = 0 forces x = y, so a homomorphism is determined by its kernel.
--/
 
 theorem OMA.solution : type_of% @OMA.S_mo_433010.main := by
-  intro A _
-  dsimp only
-  have hS : Set.range (fun f : A →ₙ+* ZMod 2 => (f : A → ZMod 2)) =
-      {f : A → ZMod 2 | ∀ a, ∀ b, f (a + b) = f a + f b} ∩
-        {f : A → ZMod 2 | ∀ a, ∀ b, f (a * b) = f a * f b} := by
-    ext f
+  intro A _ chars
+  have hS : chars = {g : A → ZMod 2 | (∀ a b, g (a+b) = g a + g b) ∧ ∀ a b, g (a*b) = g a * g b} := by
+    ext g
     constructor
-    · rintro ⟨g, rfl⟩
-      exact ⟨fun a b => map_add g a b, fun a b => map_mul g a b⟩
-    · rintro ⟨ha, hm⟩
-      have h0 : f 0 = 0 := by simpa using ha 0 0
-      exact ⟨{ toFun := f, map_mul' := hm, map_zero' := h0, map_add' := ha }, rfl⟩
-  have hcl : IsClosed (Set.range (fun f : A →ₙ+* ZMod 2 => (f : A → ZMod 2))) := by
-    rw [hS, Set.ofPred_forall, Set.ofPred_forall]
-    refine IsClosed.inter (isClosed_iInter fun a => ?_) (isClosed_iInter fun a => ?_)
-    · rw [Set.ofPred_forall]
-      refine isClosed_iInter fun b => ?_
-      have hc : Continuous fun x : A → ZMod 2 => (x (a + b), x a, x b) := by fun_prop
-      exact ((isClosed_discrete {p : ZMod 2 × ZMod 2 × ZMod 2 | p.1 = p.2.1 + p.2.2}).preimage hc :)
-    · rw [Set.ofPred_forall]
-      refine isClosed_iInter fun b => ?_
-      have hc : Continuous fun x : A → ZMod 2 => (x (a * b), x a, x b) := by fun_prop
-      exact ((isClosed_discrete {p : ZMod 2 × ZMod 2 × ZMod 2 | p.1 = p.2.1 * p.2.2}).preimage hc :)
-  have key : ∀ x y : ZMod 2, (x = 0 ↔ y = 0) → x = y := by decide
-  refine ⟨hcl, hcl.isCompact, fun f g h => ?_⟩
+    · rintro ⟨f, rfl⟩
+      exact ⟨f.map_add, f.map_mul⟩
+    · rintro ⟨h1, h2⟩
+      refine ⟨{ toFun := g, map_zero' := ?_, map_add' := h1, map_mul' := h2 }, rfl⟩
+      have := h1 0 0
+      simpa using this
+  have hc : IsClosed chars := by
+    rw [hS]
+    simp only [Set.setOf_and, Set.setOf_forall]
+    refine IsClosed.inter ?_ ?_
+    · exact isClosed_iInter fun a => isClosed_iInter fun b =>
+        isClosed_eq (by fun_prop) (by fun_prop)
+    · exact isClosed_iInter fun a => isClosed_iInter fun b =>
+        isClosed_eq (by fun_prop) (by fun_prop)
+  refine ⟨hc, hc.isCompact, ?_⟩
+  intro f g h
   ext a
-  exact key _ _ (Set.ext_iff.1 h a)
+  have h' : f a = 0 ↔ g a = 0 := Set.ext_iff.mp h a
+  have hx : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+  rcases hx (f a) with h1 | h1 <;> rcases hx (g a) with h2 | h2 <;> simp_all

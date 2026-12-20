@@ -1,4 +1,4 @@
-import { release, addNote, d1Backed, deskOnlineFor, deskScopeOf, touchProblem } from "@/lib/db";
+import { beat, release, addNote, d1Backed, deskOnlineFor, deskScopeOf, touchProblem } from "@/lib/db";
 import { bioLimit, isBioLease, json, UUID, REASONS, guarded, bodyText } from "@/lib/desk";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 
@@ -28,6 +28,14 @@ async function post(req: Request) {
   try {
     const handoff = handoffs && reason !== "submitted" && (reason === "partial" || /^\s*HANDOFF\s*:/i.test(note)) ? note.trim() : undefined;
     r = await release(lease, reason, handoff);
+    // A proof sent after its lease lapsed (no beat for 15 minutes: a long local check, a batch waiting to go out) was
+    // released as "submitted" into the void: oma_release only ends a live lease, so no submit event was written and the
+    // desk kept handing the problem out (12 Dec). A heartbeat brings an expired lease back (oma_beat, migration 020;
+    // it answers stop when the problem is solved or the lease already ended), then the release is tried once more.
+    if (reason === "submitted" && r.error === "not_active" && !handoffs) {
+      const b = await beat(lease).catch(() => null);
+      if (b?.ok) r = await release(lease, reason);
+    }
   } catch (e) {
     // the database is down: accepted, not stored (202); the lease ends by itself once its heartbeats stop
     if (dbDown(e)) return json({ ...notStored(false, "release"), ...(noted?.ok ? { note: "saved" } : {}) }, 202);

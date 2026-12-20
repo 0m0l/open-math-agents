@@ -2,7 +2,8 @@ import OMAReductions.R_mse_3099983_R1
 
 open Finset OMA.S_mse_3099983
 
--- Credit: @gearashi. The translation by the least row is from the preceding proof.
+-- Shortening by @science-prince of @gearashi's proof. Eliminate both translated
+-- image layers at once to preserve the original square identity directly.
 -- Clear denominators in the fraction semifield of the naturals, then multiply
 -- by the same denominator a second time to preserve squares.
 private theorem scale (S : Finset ℚ) : ∃ (d : ℚ) (f : ℚ → ℕ), d ≠ 0 ∧
@@ -37,13 +38,10 @@ theorem OMA.solution : OMA.R_mse_3099983_R1.H2 := by
   · rw [card_image_of_injOn (inj.mono (by simp))]
     exact card_image_of_injective _ sub_left_injective
   · rw [card_image_of_injOn (inj.mono (by simp))]
-    exact card_image_of_injective _ (fun _ _ h => add_right_cancel h)
-  · intro u hu v hv
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
-    obtain ⟨y,hy,rfl⟩ := mem_image.mp hv
+    exact card_image_of_injective _ (add_left_injective m)
+  · simp only [SquareAdditive, U, V, forall_mem_image]
+    intro x hx y hy
     apply Rat.isSquare_natCast_iff.mp
-    rw [Nat.cast_add,hf x (mem_union_left _ hx),hf y (mem_union_right _ hy),← mul_add]
-    apply (IsSquare.sq d).mul
-    obtain ⟨a,ha,rfl⟩ := mem_image.mp hx
-    obtain ⟨b,hb,rfl⟩ := mem_image.mp hy
-    simpa only [sub_add_add_cancel] using grid a ha b hb
+    rw [Nat.cast_add, hf _ (by simp [U,hx]),
+      hf _ (by simp [V,hy]), ← mul_add, sub_add_add_cancel]
+    exact (IsSquare.sq d).mul (grid x hx y hy)

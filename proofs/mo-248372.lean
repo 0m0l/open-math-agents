@@ -1,8 +1,6 @@
 import OMAStatements.S_mo_248372
-import Mathlib
-
-open MeasureTheory in
-open scoped Matrix.Norms.Elementwise in
+open MeasureTheory
+open scoped Matrix.Norms.Elementwise
 theorem D248372 {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ) : Differentiable ℝ (OMA.S_mo_248372.J G) := by
   let φ : Matrix (Fin n) (Fin n) ℂ →ₗ[ℝ] ℂ :=
     { toFun := fun X => (G.conjTranspose * X).trace
@@ -15,8 +13,6 @@ theorem D248372 {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ) : Differentiable ℝ 
   rw [e]
   exact ((Complex.reCLM.differentiable.comp hφ).pow 2).add ((Complex.imCLM.differentiable.comp hφ).pow 2)
 
-open MeasureTheory in
-open scoped Matrix.Norms.Elementwise in
 theorem OMA.solution : type_of% @OMA.S_mo_248372.main := by
   intro n G A B _ a b U w _ hODE hint ha hb
   have P1 : ∀ s, (∫ t in a..b, OMA.S_mo_248372.L G (U s t) ((A + w s t • B) * U s t)) =

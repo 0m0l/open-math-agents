@@ -49,6 +49,15 @@ import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Algebra.Group.Pi.Lemmas
+open Finite renaming of_injective → 𝒡,wellFounded_of_trans_of_irrefl → 𝒱,of_equiv → 𝓡,equivFin → 𝓢,card_le_one_iff_subsingleton → 𝓣
+open Finset renaming sum_le_sum → 𝒯,card_univ → 𝒰,sum_const → 𝒴,prod_le_prod' → 𝒵,prod_const → 𝒻,sum_congr → 𝒼,sum_add_distrib → 𝓁,smul_sum → 𝓌,sum_mul → 𝓎,mul_sum → 𝓏,sum_sub_distrib → 𝓙,prod_mul_distrib → 𝓚,prod_ite_eq' → 𝓛,prod_finset_coe → 𝓜,prod_congr → 𝓠
+open Fintype renaming card → 𝒞,ofFinite → 𝒨,sum_sigma → 𝓈,card_coe → 𝓊,card_subtype_le → 𝓘
+open Function renaming Injective → 𝒝,Bijective → 𝒤,Surjective → 𝒧
+open Group renaming IsSolvable → 𝒩,isSolvable_of_surjective → 𝓥,isSolvable_of_isSolvable_injective → 𝓦
+open Nat renaming card → 𝒜,card_le_card_of_injective → 𝒠,pow_le_pow_right → 𝒢,mul_le_mul_left → 𝒣,card_eq_fintype_card → 𝒥,card_congr → 𝒦,pow_le_pow_left → 𝒪,card_eq_zero → 𝒬,prime_of_mem_primeFactors → 𝒭,mul_le_mul → 𝒲,mul_le_mul_right → 𝒳,zero_le → 𝒷,le_log_of_pow_le → 𝒸,pow_le_pow_iff_right → 𝒹,card_fun → 𝒺,card_pos → 𝒽,card_sigma → 𝒾,card_eq_one_iff_unique → 𝒿,le_of_dvd → 𝓂,le_mul_of_pos_right → 𝓃,mul_comm → 𝓄,card_fin → 𝓅,coprime_pow_primes → 𝓆,cast_smul_eq_nsmul → 𝓇,card_pi → 𝓉,pow_log_le_self → 𝓋,le_of_lt_succ → 𝓍,two_pow_pos → 𝓑,ordProj_dvd → 𝓒,card_prod → 𝓔,mul_pos → 𝓖,cast_id → 𝓗
+open Set renaming range → 𝒶,finite_range → 𝓐
+open ZMod renaming natCast_eq_zero_iff → 𝓀
+
 
 
 -- Credit: the chief-series / cohomology development (everything in namespace Erdos1160ChiefSeries up to
@@ -118,7 +127,7 @@ private theorem average_primitive (P : Subgroup G) [Fintype (G ⧸ P)] (c : G �
     (primitive : ∀ x y z, d₁ b x y z = c x y z) :
     ∃ B : G → G → M,
       (∀ (g x y : G), B (g*x) (g*y) = g • B x y) ∧
-      (∀ x y z, d₁ B x y z = Fintype.card (G ⧸ P) • c x y z) := by
+      (∀ x y z, d₁ B x y z = 𝒞 (G ⧸ P) • c x y z) := by
   classical
   let t (g x y : G) := g • b (g⁻¹*x) (g⁻¹*y)
   let f (q : G ⧸ P) (x y : G) := t q.out x y
@@ -147,12 +156,12 @@ private theorem average_primitive (P : Subgroup G) [Fintype (G ⧸ P)] (c : G �
       B (g*x) (g*y) = ∑ q : G ⧸ P, f (g • q) (g*x) (g*y) :=
         (Equiv.sum_comp (MulAction.toPerm g : (G ⧸ P) ≃ (G ⧸ P))
           (fun q => f q (g*x) (g*y))).symm
-      _ = g • B x y := by simp only [transport, B, Finset.smul_sum]
+      _ = g • B x y := by simp only [transport, B, 𝓌]
   · intro x y z
     unfold d₁
     change (∑ q : G ⧸ P, f q y z) - (∑ q : G ⧸ P, f q x z) +
       (∑ q : G ⧸ P, f q x y) = _
-    rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    rw [← 𝓙, ← 𝓁]
     have local_eq (q : G ⧸ P) : f q y z - f q x z + f q x y = c x y z := by
       change t q.out y z - t q.out x z + t q.out x y = _
       simp only [t, ← smul_sub, ← smul_add]
@@ -169,13 +178,13 @@ theorem scaled_primitive_of_restriction (P : Subgroup G) [Fintype (G ⧸ P)]
     (primitive : ∀ x y z : P, d₁ b x y z = c x y z) :
     ∃ B : G → G → M,
       (∀ (g x y : G), B (g*x) (g*y) = g • B x y) ∧
-      (∀ x y z, d₁ B x y z = Fintype.card (G ⧸ P) • c x y z) := by
+      (∀ x y z, d₁ B x y z = 𝒞 (G ⧸ P) • c x y z) := by
   obtain ⟨B, equiv_B, primitive_B⟩ := extend_primitive P c equiv_c closed b equiv_b primitive
   exact average_primitive P c equiv_c B equiv_B primitive_B
 
 /-- A homogeneous coboundary on a subgroup lifts when the index is invertible on the coefficients. -/
 theorem primitive_of_restriction (P : Subgroup G) [Fintype (G ⧸ P)]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card (G ⧸ P) • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 (G ⧸ P) • z))
     (c : G → G → G → M)
     (equiv_c : ∀ g x y z, c (g*x) (g*y) (g*z) = g • c x y z)
     (closed : ∀ w x y z, d₂ c w x y z = 0)
@@ -186,7 +195,7 @@ theorem primitive_of_restriction (P : Subgroup G) [Fintype (G ⧸ P)]
       (∀ (g x y : G), B (g*x) (g*y) = g • B x y) ∧
       (∀ x y z, d₁ B x y z = c x y z) := by
   classical
-  let n := Fintype.card (G ⧸ P)
+  let n := 𝒞 (G ⧸ P)
   obtain ⟨B, equiv_B, primitive_B⟩ := scaled_primitive_of_restriction P c equiv_c closed b equiv_b primitive
   have preimage (x y : G) : ∃ m : M, n • m = B x y := index_invertible.2 (B x y)
   choose A hA using preimage
@@ -203,7 +212,7 @@ theorem primitive_of_restriction (P : Subgroup G) [Fintype (G ⧸ P)]
 
 /-- In degree two, a coboundary on a subgroup of invertible index is a global coboundary. -/
 theorem two_cocycle_coboundary_of_restriction (P : Subgroup G) [Fintype (G ⧸ P)]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card (G ⧸ P) • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 (G ⧸ P) • z))
     (c : G → G → M)
     (cocycle : ∀ x y z, x • c y z - c (x*y) z + c x (y*z) - c x y = 0)
     (b : P → M)
@@ -229,7 +238,7 @@ theorem two_cocycle_coboundary_of_restriction (P : Subgroup G) [Fintype (G ⧸ P
   simpa [d₁, C, hxy] using h
 
 private theorem two_cocycles_equiv_of_restriction (P : Subgroup G) [Fintype (G ⧸ P)]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card (G ⧸ P) • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 (G ⧸ P) • z))
     (c₁ c₂ : G → G → M)
     (closed₁ : ∀ x y z, x • c₁ y z - c₁ (x*y) z + c₁ x (y*z) - c₁ x y = 0)
     (closed₂ : ∀ x y z, x • c₂ y z - c₂ (x*y) z + c₂ x (y*z) - c₂ x y = 0)
@@ -247,7 +256,7 @@ private theorem two_cocycles_equiv_of_restriction (P : Subgroup G) [Fintype (G �
 
 private theorem crossed_products_comparison {X Y : Type*} [Group X] [Group Y]
     (P : Subgroup G) [Fintype (G ⧸ P)]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card (G ⧸ P) • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 (G ⧸ P) • z))
     (coordX : X ≃ M × G) (coordY : Y ≃ M × G)
     (c₁ c₂ : G → G → M)
     (closed₁ : ∀ x y z, x • c₁ y z - c₁ (x*y) z + c₁ x (y*z) - c₁ x y = 0)
@@ -297,7 +306,7 @@ variable (S : GroupExtension (Multiplicative M) X G) (σ : S.Section)
 private def normalForm (a : M × G) : X := S.inl (Multiplicative.ofAdd a.1) * σ a.2
 
 omit [DistribMulAction G M] in
-private theorem normalForm_bijective : Function.Bijective (normalForm S σ) := by
+private theorem normalForm_bijective : 𝒤 (normalForm S σ) := by
   constructor
   · rintro ⟨a,g⟩ ⟨b,h⟩ eq
     have eq' := congrArg S.rightHom eq
@@ -399,7 +408,7 @@ private theorem coord_inl (a : Multiplicative M) :
 theorem extensions_equiv_of_restriction {Y : Type*} [Group Y]
     (T : GroupExtension (Multiplicative M) Y G) (τ : T.Section)
     (P : Subgroup G) [Fintype (G ⧸ P)]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card (G ⧸ P) • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 (G ⧸ P) • z))
     (actionS : ∀ g a, σ g * S.inl (Multiplicative.ofAdd a) =
       S.inl (Multiplicative.ofAdd (g • a)) * σ g)
     (actionT : ∀ g a, τ g * T.inl (Multiplicative.ofAdd a) =
@@ -431,7 +440,7 @@ theorem extensions_equiv_of_restriction {Y : Type*} [Group Y]
 theorem extensions_equiv_of_local_map {Y : Type*} [Group Y]
     (T : GroupExtension (Multiplicative M) Y G) (τ : T.Section)
     (P : Subgroup G) [Fintype (G ⧸ P)]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card (G ⧸ P) • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 (G ⧸ P) • z))
     (actionS : ∀ g a, σ g * S.inl (Multiplicative.ofAdd a) =
       S.inl (Multiplicative.ofAdd (g • a)) * σ g)
     (actionT : ∀ g a, τ g * T.inl (Multiplicative.ofAdd a) =
@@ -485,35 +494,34 @@ end Extensions
 
 /-- The finite-group averaging argument for crossed homomorphisms. -/
 theorem crossed_hom_principal [Fintype G]
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card G • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 G • z))
     (b : G → M) (crossed : ∀ x y, b (x*y) = b x + x • b y) :
     ∃ a : M, ∀ x, b x = a - x • a := by
   classical
   let S : M := ∑ x : G, b x
   obtain ⟨a, ha⟩ := index_invertible.2 S
-  change Fintype.card G • a = S at ha
+  change 𝒞 G • a = S at ha
   refine ⟨a, ?_⟩
   intro x
-  have h : Fintype.card G • b x + x • S = S := by
+  have h : 𝒞 G • b x + x • S = S := by
     calc
-      _ = ∑ y : G, (b x + x • b y) := by simp [S, Finset.sum_add_distrib, Finset.smul_sum]
+      _ = ∑ y : G, (b x + x • b y) := by simp [S, 𝓁, 𝓌]
       _ = ∑ y : G, b (x*y) := by simp only [crossed]
       _ = S := Equiv.sum_comp (Equiv.mulLeft x) b
   apply index_invertible.1
-  change Fintype.card G • b x = Fintype.card G • (a - x • a)
-  rw [nsmul_sub, smul_comm (Fintype.card G) x, ha]
+  change 𝒞 G • b x = 𝒞 G • (a - x • a)
+  rw [nsmul_sub, smul_comm (𝒞 G) x, ha]
   exact eq_sub_of_add_eq h
 
 /-- With the quotient map and a subgroup restriction fixed, each of the
     remaining generators contributes at most one kernel element of choice. -/
 theorem marked_lifts_card_le {N X Q U : Type*} [Group N] [Group X] [Group Q] [Group U]
     [Finite N] (S : GroupExtension N X Q) (K : Subgroup U) (mark : K →* X) (proj : U →* Q)
-    {d : ℕ} (v : Fin d → U) (generate : Subgroup.closure ((K : Set U) ∪ Set.range v) = ⊤) :
-    Nat.card {f : U →* X // (∀ k : K, f k = mark k) ∧ ∀ u, S.rightHom (f u) = proj u} ≤
-      Nat.card N ^ d := by
+    {d : ℕ} (v : Fin d → U) (generate : Subgroup.closure ((K : Set U) ∪ 𝒶 v) = ⊤) :
+    𝒜 {f : U →* X // (∀ k : K, f k = mark k) ∧ ∀ u, S.rightHom (f u) = proj u} ≤ 𝒜 N ^ d := by
   classical
   let T := {f : U →* X // (∀ k : K, f k = mark k) ∧ ∀ u, S.rightHom (f u) = proj u}
-  change Nat.card T ≤ _
+  change 𝒜 T ≤ _
   by_cases nonempty : Nonempty T
   · let base := Classical.choice nonempty
     have witness (f : T) (i : Fin d) : ∃ a : N, S.inl a = f.val (v i) * (base.val (v i))⁻¹ := by
@@ -521,7 +529,7 @@ theorem marked_lifts_card_le {N X Q U : Type*} [Group N] [Group X] [Group Q] [Gr
       rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv,
         f.property.2, base.property.2, mul_inv_cancel]
     choose encode hencode using witness
-    have injective : Function.Injective encode := by
+    have injective : 𝒝 encode := by
       intro f g h
       apply Subtype.ext
       apply MonoidHom.eq_of_eqOn_dense generate
@@ -529,23 +537,23 @@ theorem marked_lifts_card_le {N X Q U : Type*} [Group N] [Group X] [Group Q] [Gr
       · exact (f.property.1 ⟨u,hk⟩).trans (g.property.1 ⟨u,hk⟩).symm
       · apply mul_right_cancel (b := (base.val (v i))⁻¹)
         rw [← hencode f i, ← hencode g i, h]
-    simpa only [Nat.card_fun, Nat.card_fin] using Nat.card_le_card_of_injective encode injective
+    simpa only [𝒺, 𝓅] using 𝒠 encode injective
   · have h : IsEmpty T := ⟨fun x => nonempty ⟨x⟩⟩
-    rw [Nat.card_eq_zero.mpr (.inl h)]
-    exact Nat.zero_le _
+    rw [𝒬.mpr (.inl h)]
+    exact 𝒷 _
 
 omit [DistribMulAction G M] in
 /-- The index of a Sylow subgroup acts invertibly on coefficients over the prime field. -/
 theorem sylow_index_invertible {p : ℕ} [Fact p.Prime] [Module (ZMod p) M]
     (P : Sylow p G) [Fintype (G ⧸ (P : Subgroup G))] [(P : Subgroup G).FiniteIndex] :
-    Function.Bijective (fun z : M => Fintype.card (G ⧸ (P : Subgroup G)) • z) := by
-  have hdvd : ¬ p ∣ Fintype.card (G ⧸ (P : Subgroup G)) := by
-    rw [← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card]
+    𝒤 (fun z : M => 𝒞 (G ⧸ (P : Subgroup G)) • z) := by
+  have hdvd : ¬ p ∣ 𝒞 (G ⧸ (P : Subgroup G)) := by
+    rw [← 𝒥, ← Subgroup.index_eq_card]
     exact P.not_dvd_index
-  have hn : (Fintype.card (G ⧸ (P : Subgroup G)) : ZMod p) ≠ 0 :=
-    fun h => hdvd ((ZMod.natCast_eq_zero_iff _ _).mp h)
+  have hn : (𝒞 (G ⧸ (P : Subgroup G)) : ZMod p) ≠ 0 :=
+    fun h => hdvd ((𝓀 _ _).mp h)
   have hu := (isUnit_iff_ne_zero.mpr hn).smul_bijective (β := M)
-  simpa only [Nat.cast_smul_eq_nsmul] using hu
+  simpa only [𝓇] using hu
 
 end Erdos1160ChiefSeries
 
@@ -630,15 +638,15 @@ theorem finite_algebra_simple_catalogue (F A : Type) [Field F] [Ring A] [Algebra
 theorem group_algebra_simple_catalogue (F Q : Type) [Field F] [Group Q] [Finite Q] :
     ∃ C : Finset (Submodule (MonoidAlgebra F Q)
         (MonoidAlgebra F Q ⧸ Module.jacobson (MonoidAlgebra F Q) (MonoidAlgebra F Q))),
-      C.card ≤ Nat.card Q ∧
+      C.card ≤ 𝒜 Q ∧
       ∀ (V : Type) [AddCommGroup V] [Module (MonoidAlgebra F Q) V]
         [IsSimpleModule (MonoidAlgebra F Q) V], ∃ I ∈ C, Nonempty (I ≃ₗ[MonoidAlgebra F Q] V) := by
   classical
-  let _ := Fintype.ofFinite Q
+  let _ := 𝒨 Q
   let basis := MonoidAlgebra.basis Q F
   let _ : Module.Finite F (MonoidAlgebra F Q) := Module.Finite.of_basis basis
   obtain ⟨C,size,cover⟩ := finite_algebra_simple_catalogue F (MonoidAlgebra F Q)
-  exact ⟨C, by simpa [Module.finrank_eq_card_basis basis, Nat.card_eq_fintype_card] using size, cover⟩
+  exact ⟨C, by simpa [Module.finrank_eq_card_basis basis, 𝒥] using size, cover⟩
 
 private noncomputable def comparisonLinearEquiv {F Q V : Type} [Field F] [Group Q]
     [AddCommGroup V] [Module F V] {ρ σ : Representation F Q V}
@@ -657,28 +665,27 @@ private theorem comparisonLinearEquiv_intertwines {F Q V : Type} [Field F] [Grou
   rfl
 
 private theorem linear_aut_card_bound (F V : Type) [Field F] [AddCommGroup V] [Module F V]
-    [Module.Finite F V] [Finite V] : Nat.card (V ≃ₗ[F] V) ≤ Nat.card V ^ Module.finrank F V := by
+    [Module.Finite F V] [Finite V] : 𝒜 (V ≃ₗ[F] V) ≤ 𝒜 V ^ Module.finrank F V := by
   classical
   let b := Module.finBasis F V
   let code (e : V ≃ₗ[F] V) (i : Fin (Module.finrank F V)) : V := e (b i)
-  have inj : Function.Injective code := by
+  have inj : 𝒝 code := by
     intro e f h
     apply LinearEquiv.toLinearMap_injective
     apply b.ext
     intro i
     exact congrFun h i
-  simpa only [Nat.card_fun, Nat.card_fin] using Nat.card_le_card_of_injective code inj
+  simpa only [𝒺, 𝓅] using 𝒠 code inj
 
 /-- Count exact irreducible actions on a specified finite vector space. No coprimality
 assumption on the order of the acting group is needed. -/
 theorem irreducible_actions_card_bound (F Q V : Type) [Field F] [Group Q] [Finite Q]
     [AddCommGroup V] [Module F V] [Finite V] [Module.Finite F V] :
-    Nat.card {ρ : Representation F Q V // IsSimpleModule (MonoidAlgebra F Q) ρ.asModule} ≤
-      Nat.card Q * Nat.card V ^ Module.finrank F V := by
+    𝒜 {ρ : Representation F Q V // IsSimpleModule (MonoidAlgebra F Q) ρ.asModule} ≤ 𝒜 Q * 𝒜 V ^ Module.finrank F V := by
   classical
   let A := MonoidAlgebra F Q
   let I := {ρ : Representation F Q V // IsSimpleModule A ρ.asModule}
-  change Nat.card I ≤ _
+  change 𝒜 I ≤ _
   by_cases nonempty : Nonempty I
   · let defaultAction := Classical.choice nonempty
     obtain ⟨C, size, cover⟩ := group_algebra_simple_catalogue F Q
@@ -699,7 +706,7 @@ theorem irreducible_actions_card_bound (F Q V : Type) [Field F] [Group Q] [Finit
     have compat (i : I) (g : Q) (x : V) :
         (enc i).2 ((rep (enc i).1).val g x) = i.val g ((enc i).2 x) :=
       comparisonLinearEquiv_intertwines (same i).some g x
-    have inj : Function.Injective enc := by
+    have inj : 𝒝 enc := by
       intro i j eq
       apply Subtype.ext
       ext g x
@@ -707,16 +714,16 @@ theorem irreducible_actions_card_bound (F Q V : Type) [Field F] [Group Q] [Finit
       have h := compat i g y
       rw [eq] at h
       exact h.symm.trans (compat j g y)
-    let _ : Finite (V ≃ₗ[F] V) := Finite.of_injective
+    let _ : Finite (V ≃ₗ[F] V) := 𝒡
       (fun e : V ≃ₗ[F] V => (e : V → V)) DFunLike.coe_injective
     calc
-      _ ≤ Nat.card (C × (V ≃ₗ[F] V)) := Nat.card_le_card_of_injective enc inj
-      _ = C.card * Nat.card (V ≃ₗ[F] V) := by
-        rw [Nat.card_prod, Nat.card_eq_fintype_card (α := ↥C), Fintype.card_coe]
-      _ ≤ _ := Nat.mul_le_mul size (linear_aut_card_bound F V)
+      _ ≤ 𝒜 (C × (V ≃ₗ[F] V)) := 𝒠 enc inj
+      _ = C.card * 𝒜 (V ≃ₗ[F] V) := by
+        rw [𝓔, 𝒥 (α := ↥C), 𝓊]
+      _ ≤ _ := 𝒲 size (linear_aut_card_bound F V)
   · have h : IsEmpty I := ⟨fun x => nonempty ⟨x⟩⟩
-    rw [Nat.card_eq_zero.mpr (.inl h)]
-    exact Nat.zero_le _
+    rw [𝒬.mpr (.inl h)]
+    exact 𝒷 _
 
 end Erdos1160ChiefSeries
 
@@ -858,18 +865,17 @@ theorem marked_extension_fiber_bound {A Q ι J : Type*} [Group A] [Group Q]
     (distinct : ∀ a b (e : (S a).Equiv (S b)),
       (∀ j x, e (mark a j x) = mark b j x) → a = b)
     (capacity : J → ℕ)
-    (bounds : ∀ i j, Nat.card {f : P j →* E i // admissible i j f} ≤ capacity j) :
-    Finite ι ∧ Nat.card ι ≤ ∏ j, capacity j := by
+    (bounds : ∀ i j, 𝒜 {f : P j →* E i // admissible i j f} ≤ capacity j) :
+    Finite ι ∧ 𝒜 ι ≤ ∏ j, capacity j := by
   classical
   by_cases nonempty : Nonempty ι
   · let b := Classical.choice nonempty
     let e (a : ι) := Classical.choice (same_extension a b)
     let L (j : J) := {f : P j →* E b // admissible b j f}
-    let (j : J) : Finite (P j →* E b) :=
-      Finite.of_injective (fun f : P j →* E b => (f : P j → E b)) DFunLike.coe_injective
+    let (j : J) : Finite (P j →* E b) := 𝒡 (fun f : P j →* E b => (f : P j → E b)) DFunLike.coe_injective
     let encode (a : ι) (j : J) : L j :=
       ⟨(e a).toMulEquiv.toMonoidHom.comp (mark a j), transport a b (e a) j⟩
-    have injective : Function.Injective encode := by
+    have injective : 𝒝 encode := by
       intro u v h
       apply distinct u v ((e u).trans (e v).symm)
       intro j x
@@ -878,12 +884,12 @@ theorem marked_extension_fiber_bound {A Q ι J : Type*} [Group A] [Group Q]
       change ((e v).toMulEquiv.symm) ((e u) (mark u j x)) = mark v j x
       rw [eq]
       exact (e v).toMulEquiv.symm_apply_apply (mark v j x)
-    refine ⟨Finite.of_injective encode injective, (Nat.card_le_card_of_injective encode injective).trans ?_⟩
-    rw [Nat.card_pi]
-    exact Finset.prod_le_prod' (fun j _ => bounds b j)
+    refine ⟨𝒡 encode injective, (𝒠 encode injective).trans ?_⟩
+    rw [𝓉]
+    exact 𝒵 (fun j _ => bounds b j)
   · have empty : IsEmpty ι := ⟨fun x => nonempty ⟨x⟩⟩
     let _ : IsEmpty ι := empty
-    exact ⟨inferInstance, by rw [Nat.card_eq_zero.mpr (.inl empty)]; exact Nat.zero_le _⟩
+    exact ⟨inferInstance, by rw [𝒬.mpr (.inl empty)]; exact 𝒷 _⟩
 
 end Erdos1160ChiefSeries
 
@@ -909,10 +915,8 @@ theorem exists_elementary_chief_kernel_of_not_radicalFree (G : Type*) [Group G] 
     by_contra hne
     exact hall A hAn hne hAc
   let S := {A : Subgroup G | A.Normal ∧ A ≠ ⊥ ∧ IsMulCommutative A}
-  let _ : Finite (Subgroup G) :=
-    Finite.of_injective (fun A : Subgroup G => (A : Set G)) SetLike.coe_injective
-  have wf : WellFounded ((· < ·) : Subgroup G → Subgroup G → Prop) :=
-    Finite.wellFounded_of_trans_of_irrefl _
+  let _ : Finite (Subgroup G) := 𝒡 (fun A : Subgroup G => (A : Set G)) SetLike.coe_injective
+  have wf : WellFounded ((· < ·) : Subgroup G → Subgroup G → Prop) := 𝒱 _
   obtain ⟨A, hA, hmin⟩ := wf.has_min S hex
   have norm : A.Normal := hA.1
   let _ : A.Normal := norm
@@ -929,7 +933,7 @@ theorem exists_elementary_chief_kernel_of_not_radicalFree (G : Type*) [Group G] 
       by_contra neq
       exact hmin B ⟨hB, hb, hBcomm⟩ (lt_of_le_of_ne le neq)
   let _ : CommGroup A := { (inferInstance : Group A) with mul_comm := comm.is_comm.comm }
-  have A1 : 1 < Nat.card A := (Subgroup.one_lt_card_iff_ne_bot A).mpr nontriv
+  have A1 : 1 < 𝒜 A := (Subgroup.one_lt_card_iff_ne_bot A).mpr nontriv
   obtain ⟨p, hp, dvd⟩ := Nat.exists_prime_and_dvd A1.ne'
   let _ : Fact p.Prime := ⟨hp⟩
   obtain ⟨u, hu⟩ := exists_prime_orderOf_dvd_card' (G := A) p dvd
@@ -968,20 +972,18 @@ namespace Erdos1160ChiefSeries
 
 /-- Build a generating tuple using at most one generator per doubling of subgroup order. -/
 theorem subgroup_generating_tuple (G : Type*) [Group G] [Finite G] (S : Subgroup G) :
-    ∃ d : ℕ, ∃ v : Fin d → G, Subgroup.closure (Set.range v) = S ∧ 2^d ≤ Nat.card S := by
+    ∃ d : ℕ, ∃ v : Fin d → G, Subgroup.closure (𝒶 v) = S ∧ 2^d ≤ 𝒜 S := by
   classical
-  let _ : Finite (Subgroup G) := Finite.of_injective
+  let _ : Finite (Subgroup G) := 𝒡
     (fun A : Subgroup G => (A : Set G)) SetLike.coe_injective
-  have wf : WellFounded ((· < ·) : Subgroup G → Subgroup G → Prop) :=
-    Finite.wellFounded_of_trans_of_irrefl _
+  have wf : WellFounded ((· < ·) : Subgroup G → Subgroup G → Prop) := 𝒱 _
   apply wf.induction S
   clear S
   intro S ih
   by_cases hs : S = ⊥
   · subst S
     refine ⟨0, Fin.elim0, ?_, ?_⟩ <;> simp
-  have wf' : WellFounded ((· > ·) : Subgroup G → Subgroup G → Prop) :=
-    Finite.wellFounded_of_trans_of_irrefl _
+  have wf' : WellFounded ((· > ·) : Subgroup G → Subgroup G → Prop) := 𝒱 _
   obtain ⟨H, hH, maximal⟩ := wf'.has_min {H : Subgroup G | H < S} ⟨⊥, bot_lt_iff_ne_bot.mpr hs⟩
   change H < S at hH
   obtain ⟨x, hxS, hxH⟩ := SetLike.exists_of_lt hH
@@ -1005,20 +1007,20 @@ theorem subgroup_generating_tuple (G : Type*) [Group G] [Finite G] (S : Subgroup
       intro h
       exact hH.not_ge ((Subgroup.subgroupOf_eq_top).mp h)
     have idx : 2 ≤ K.index := K.one_lt_index_of_ne_top proper
-    have same : Nat.card K = Nat.card H := Nat.card_congr (Subgroup.subgroupOfEquivOfLe hH.le).toEquiv
+    have same : 𝒜 K = 𝒜 H := 𝒦 (Subgroup.subgroupOfEquivOfLe hH.le).toEquiv
     calc
       2^(d+1) = 2^d*2 := pow_succ ..
-      _ ≤ Nat.card H * K.index := Nat.mul_le_mul hd idx
-      _ = Nat.card S := by rw [← same, K.card_mul_index]
+      _ ≤ 𝒜 H * K.index := 𝒲 hd idx
+      _ = 𝒜 S := by rw [← same, K.card_mul_index]
 
 /-- The kernel choices of size `k` can be numbered by tuples of length `log₂ k`. -/
 theorem subgroup_choices_card (G : Type*) [Group G] [Finite G] (k : ℕ) :
-    Nat.card {A : Subgroup G // Nat.card A = k} ≤ Nat.card G ^ Nat.log 2 k := by
+    𝒜 {A : Subgroup G // 𝒜 A = k} ≤ 𝒜 G ^ Nat.log 2 k := by
   classical
-  let T := {A : Subgroup G // Nat.card A = k}
-  have ex (A : T) : ∃ v : Fin (Nat.log 2 k) → G, Subgroup.closure (Set.range v) = A.val := by
+  let T := {A : Subgroup G // 𝒜 A = k}
+  have ex (A : T) : ∃ v : Fin (Nat.log 2 k) → G, Subgroup.closure (𝒶 v) = A.val := by
     obtain ⟨d,v,hv,hk⟩ := subgroup_generating_tuple G A.val
-    have dl := Nat.le_log_of_pow_le (by decide : 1 < 2) (A.property ▸ hk)
+    have dl := 𝒸 (by decide : 1 < 2) (A.property ▸ hk)
     let w (i : Fin (Nat.log 2 k)) := if h : i.val < d then v ⟨i.val,h⟩ else 1
     refine ⟨w, le_antisymm ?_ ?_⟩
     · rw [Subgroup.closure_le]
@@ -1033,13 +1035,13 @@ theorem subgroup_choices_card (G : Type*) [Group G] [Finite G] (k : ℕ) :
       refine ⟨⟨i.val,i.isLt.trans_le dl⟩, ?_⟩
       simp [w,i.isLt]
   choose code decode using ex
-  have inj : Function.Injective code := by
+  have inj : 𝒝 code := by
     intro A B h
     apply Subtype.ext
-    have eq := congrArg (fun v : Fin (Nat.log 2 k) → G => Subgroup.closure (Set.range v)) h
+    have eq := congrArg (fun v : Fin (Nat.log 2 k) → G => Subgroup.closure (𝒶 v)) h
     rw [decode A, decode B] at eq
     exact eq
-  simpa only [Nat.card_fun, Nat.card_fin] using Nat.card_le_card_of_injective code inj
+  simpa only [𝒺, 𝓅] using 𝒠 code inj
 
 end Erdos1160ChiefSeries
 
@@ -1048,27 +1050,27 @@ namespace Erdos1160ChiefSeries
 variable {P G : Type*} [Group P] [Group G]
 
 /-- A mark of the correct prime-power size identifies a Sylow subgroup. -/
-def sylowOfMark [Finite G] {p : ℕ} [Fact p.Prime] (f : P →* G) (hf : Function.Injective f)
-    (size : Nat.card P = p^(Nat.card G).factorization p) : Sylow p G :=
-  Sylow.ofCard f.range ((Nat.card_congr (MonoidHom.ofInjective hf).toEquiv).symm.trans size)
+def sylowOfMark [Finite G] {p : ℕ} [Fact p.Prime] (f : P →* G) (hf : 𝒝 f)
+    (size : 𝒜 P = p^(𝒜 G).factorization p) : Sylow p G :=
+  Sylow.ofCard f.range ((𝒦 (MonoidHom.ofInjective hf).toEquiv).symm.trans size)
 
 /-- A quotient mark has exactly the required Sylow cardinality in the quotient. -/
 theorem quotient_sylow_mark_card [Finite G] {p : ℕ} [Fact p.Prime] (f : P →* G)
-    (hf : Function.Injective f) (size : Nat.card P = p^(Nat.card G).factorization p)
+    (hf : 𝒝 f) (size : 𝒜 P = p^(𝒜 G).factorization p)
     (A : Subgroup G) [A.Normal] :
-    Nat.card (P ⧸ ((QuotientGroup.mk' A).comp f).ker) = p^(Nat.card (G ⧸ A)).factorization p := by
+    𝒜 (P ⧸ ((QuotientGroup.mk' A).comp f).ker) = p^(𝒜 (G ⧸ A)).factorization p := by
   let S := sylowOfMark f hf size
   let π := QuotientGroup.mk' A
   let T := S.mapSurjective (QuotientGroup.mk'_surjective A)
   calc
-    _ = Nat.card ((π.comp f).range) := Nat.card_congr (QuotientGroup.quotientKerEquivRange _).toEquiv
-    _ = Nat.card T := by rw [MonoidHom.range_comp]; rfl
+    _ = 𝒜 ((π.comp f).range) := 𝒦 (QuotientGroup.quotientKerEquivRange _).toEquiv
+    _ = 𝒜 T := by rw [MonoidHom.range_comp]; rfl
     _ = _ := T.card_eq_multiplicity
 
 /-- If the marked subgroup and the kernel have coprime orders, its quotient mark
 remains injective and the abstract kernel in that coordinate is trivial. -/
-theorem quotient_mark_ker_eq_bot [Finite P] (f : P →* G) (hf : Function.Injective f)
-    (A : Subgroup G) [A.Normal] (coprime : (Nat.card P).Coprime (Nat.card A)) :
+theorem quotient_mark_ker_eq_bot [Finite P] (f : P →* G) (hf : 𝒝 f)
+    (A : Subgroup G) [A.Normal] (coprime : (𝒜 P).Coprime (𝒜 A)) :
     ((QuotientGroup.mk' A).comp f).ker = ⊥ := by
   let K := ((QuotientGroup.mk' A).comp f).ker
   let r : K →* A :=
@@ -1077,16 +1079,16 @@ theorem quotient_mark_ker_eq_bot [Finite P] (f : P →* G) (hf : Function.Inject
         exact (QuotientGroup.eq_one_iff (f x)).mp hx⟩
       map_one' := Subtype.ext f.map_one
       map_mul' := fun x y => Subtype.ext (f.map_mul _ _) }
-  have inj : Function.Injective r := fun x y h => Subtype.ext (hf (congrArg Subtype.val h))
-  have dv : Nat.card K ∣ Nat.card A := by
-    rw [Nat.card_congr (MonoidHom.ofInjective inj).toEquiv]
+  have inj : 𝒝 r := fun x y h => Subtype.ext (hf (congrArg Subtype.val h))
+  have dv : 𝒜 K ∣ 𝒜 A := by
+    rw [𝒦 (MonoidHom.ofInjective inj).toEquiv]
     exact r.range.card_subgroup_dvd_card
-  have one : Nat.card K ∣ 1 := coprime.gcd_eq_one ▸ Nat.dvd_gcd K.card_subgroup_dvd_card dv
+  have one : 𝒜 K ∣ 1 := coprime.gcd_eq_one ▸ Nat.dvd_gcd K.card_subgroup_dvd_card dv
   exact Subgroup.eq_bot_of_card_eq _ (Nat.dvd_one.mp one)
 
 /-- A normal chief kernel is contained in the marked Sylow at its prime. -/
 theorem chief_kernel_contained_in_mark [Finite G] {p : ℕ} [Fact p.Prime]
-    (f : P →* G) (hf : Function.Injective f) (size : Nat.card P = p^(Nat.card G).factorization p)
+    (f : P →* G) (hf : 𝒝 f) (size : 𝒜 P = p^(𝒜 G).factorization p)
     (A : Subgroup G) [A.Normal] (elem : ∀ a : A, a^p = 1) : A ≤ f.range := by
   have pgroup : IsPGroup p A := fun a => ⟨1, by simpa using elem a⟩
   exact pgroup.le_sylow_of_normal (sylowOfMark f hf size)
@@ -1100,7 +1102,7 @@ subgroup tuple avoids transporting the other coordinates. -/
 structure KernelLabel {J : Type} (P : J → FiniteGrp.{0}) (j₀ : J) (k : ℕ) where
   K : ∀ j, Subgroup (P j)
   normal : ∀ j, (K j).Normal
-  size : Nat.card (K j₀) = k
+  size : 𝒜 (K j₀) = k
   trivial : ∀ j ≠ j₀, K j = ⊥
 
 /-- Abstract Sylow models of the resulting quotient. -/
@@ -1110,12 +1112,11 @@ noncomputable def KernelLabel.models {J : Type} {P : J → FiniteGrp.{0}} {j₀ 
   exact FiniteGrp.of ((P j) ⧸ L.K j)
 
 theorem kernelLabel_finite_card {J : Type} (P : J → FiniteGrp.{0}) (j₀ : J) (k : ℕ) :
-    Finite (KernelLabel P j₀ k) ∧ Nat.card (KernelLabel P j₀ k) ≤
-      Nat.card (P j₀) ^ Nat.log 2 k := by
+    Finite (KernelLabel P j₀ k) ∧ 𝒜 (KernelLabel P j₀ k) ≤ 𝒜 (P j₀) ^ Nat.log 2 k := by
   classical
-  let T := {K : Subgroup (P j₀) // Nat.card K = k}
+  let T := {K : Subgroup (P j₀) // 𝒜 K = k}
   let code (a : KernelLabel P j₀ k) : T := ⟨a.K j₀, a.size⟩
-  have inj : Function.Injective code := by
+  have inj : 𝒝 code := by
     intro a b e
     have hK : a.K = b.K := by
       funext j
@@ -1126,14 +1127,14 @@ theorem kernelLabel_finite_card {J : Type} (P : J → FiniteGrp.{0}) (j₀ : J) 
     cases b
     cases hK
     rfl
-  let _ : Finite (Subgroup (P j₀)) := Finite.of_injective (fun K : Subgroup (P j₀) => (K : Set (P j₀)))
+  let _ : Finite (Subgroup (P j₀)) := 𝒡 (fun K : Subgroup (P j₀) => (K : Set (P j₀)))
     SetLike.coe_injective
-  exact ⟨Finite.of_injective code inj, (Nat.card_le_card_of_injective code inj).trans
+  exact ⟨𝒡 code inj, (𝒠 code inj).trans
     (subgroup_choices_card (P j₀) k)⟩
 
 /-- A normal kernel contained in a mark is identified with the marked kernel. -/
 noncomputable def kernelMarkEquiv {P G : Type*} [Group P] [Group G] (m : P →* G)
-    (hm : Function.Injective m) (A : Subgroup G) [A.Normal] (contains : A ≤ m.range) :
+    (hm : 𝒝 m) (A : Subgroup G) [A.Normal] (contains : A ≤ m.range) :
     ((QuotientGroup.mk' A).comp m).ker ≃* A := by
   let K := ((QuotientGroup.mk' A).comp m).ker
   let f : K →* A :=
@@ -1158,28 +1159,28 @@ noncomputable def kernelMarkEquiv {P G : Type*} [Group P] [Group G] (m : P →* 
 prime changed. -/
 theorem single_changed_sylow {J : Type} {G : Type} [Group G] [Finite G]
     (P : J → FiniteGrp.{0}) (prime : J → ℕ) (pr : ∀ j, (prime j).Prime)
-    (different : Function.Injective prime)
-    (cover : ∀ p : ℕ, p.Prime → p ∣ Nat.card G → ∃ j, prime j = p)
-    (sz : ∀ j, Nat.card (P j) = (prime j)^(Nat.card G).factorization (prime j))
-    (mark : ∀ j, P j →* G) (injective : ∀ j, Function.Injective (mark j))
+    (different : 𝒝 prime)
+    (cover : ∀ p : ℕ, p.Prime → p ∣ 𝒜 G → ∃ j, prime j = p)
+    (sz : ∀ j, 𝒜 (P j) = (prime j)^(𝒜 G).factorization (prime j))
+    (mark : ∀ j, P j →* G) (injective : ∀ j, 𝒝 (mark j))
     (A : Subgroup G) [A.Normal] (nonempty : A ≠ ⊥) {p : ℕ} [Fact p.Prime]
     (elem : ∀ a : A, a^p=1) :
     ∃ j : J, prime j = p ∧ A ≤ (mark j).range ∧
-      ∃ L : KernelLabel P j (Nat.card A), ∀ i, L.K i = ((QuotientGroup.mk' A).comp (mark i)).ker := by
+      ∃ L : KernelLabel P j (𝒜 A), ∀ i, L.K i = ((QuotientGroup.mk' A).comp (mark i)).ker := by
   have pg : IsPGroup p A := fun a => ⟨1, by simpa using elem a⟩
-  have dp : p ∣ Nat.card A := pg.card_eq_or_dvd.resolve_left
+  have dp : p ∣ 𝒜 A := pg.card_eq_or_dvd.resolve_left
     (fun h => nonempty (Subgroup.eq_bot_of_card_eq A h))
   obtain ⟨j,hjp⟩ := cover p Fact.out (dp.trans A.card_subgroup_dvd_card)
-  have jsize : Nat.card (P j) = p^(Nat.card G).factorization p := by simpa [hjp] using sz j
+  have jsize : 𝒜 (P j) = p^(𝒜 G).factorization p := by simpa [hjp] using sz j
   have contain : A ≤ (mark j).range := chief_kernel_contained_in_mark (mark j) (injective j) jsize A elem
   let K (i : J) := ((QuotientGroup.mk' A).comp (mark i)).ker
-  have size : Nat.card (K j) = Nat.card A := Nat.card_congr (kernelMarkEquiv (mark j) (injective j) A contain).toEquiv
+  have size : 𝒜 (K j) = 𝒜 A := 𝒦 (kernelMarkEquiv (mark j) (injective j) A contain).toEquiv
   have trivial (i : J) (hne : i ≠ j) : K i = ⊥ := by
     obtain ⟨a,ca⟩ := pg.exists_card_eq
     have diff : prime i ≠ p := fun h => hne (different (h.trans hjp.symm))
-    have co : (Nat.card (P i)).Coprime (Nat.card A) := by
+    have co : (𝒜 (P i)).Coprime (𝒜 A) := by
       rw [sz, ca]
-      exact Nat.coprime_pow_primes _ _ (pr i) Fact.out diff
+      exact 𝓆 _ _ (pr i) Fact.out diff
     exact quotient_mark_ker_eq_bot (mark i) (injective i) A co
   exact ⟨j,hjp,contain,⟨K,fun _ => inferInstance,size,trivial⟩,fun _ => rfl⟩
 
@@ -1219,22 +1220,22 @@ theorem fixed_chief_step_bound [Finite Q] [Finite M] [Nontrivial M]
       allowed b j (e.toMulEquiv.toMonoidHom.comp (mark a j)))
     (distinct : ∀ a b (e : (S a).Equiv (S b)), (∀ j x, e (mark a j x) = mark b j x) → a = b)
     (capacity : J → ℕ)
-    (bounds : ∀ i j, Nat.card {f : P j →* E i // allowed i j f} ≤ capacity j) :
-    Finite ι ∧ Nat.card ι ≤
-      (Nat.card Q * Nat.card M ^ Module.finrank (ZMod p) M) * ∏ j, capacity j := by
+    (bounds : ∀ i j, 𝒜 {f : P j →* E i // allowed i j f} ≤ capacity j) :
+    Finite ι ∧ 𝒜 ι ≤
+      (𝒜 Q * 𝒜 M ^ Module.finrank (ZMod p) M) * ∏ j, capacity j := by
   classical
   let _ : Module.Finite (ZMod p) M := Module.Finite.of_finite (R := ZMod p) (M := M)
   let Z := ZMod p
   let T := {ρ : Representation Z Q M // IsSimpleModule (MonoidAlgebra Z Q) ρ.asModule}
   let act (i : ι) : T := ⟨kernelRepresentation (p := p) (S i), kernelRepresentation_simple (S i) (minimal i)⟩
   let F (t : T) := {i : ι // act i = t}
-  let _ : Finite (Representation Z Q M) := Finite.of_injective
+  let _ : Finite (Representation Z Q M) := 𝒡
     (fun a : Representation Z Q M => fun (q : Q) (v : M) => a q v) (fun _ _ h => by
       ext q v
       exact congrFun (congrFun h q) v)
-  let _ : Fintype T := Fintype.ofFinite T
-  let _ : Fintype (Q ⧸ (L : Subgroup Q)) := Fintype.ofFinite _
-  have fd (q : T) : Finite (F q) ∧ Nat.card (F q) ≤ ∏ j, capacity j := by
+  let _ : Fintype T := 𝒨 T
+  let _ : Fintype (Q ⧸ (L : Subgroup Q)) := 𝒨 _
+  have fd (q : T) : Finite (F q) ∧ 𝒜 (F q) ≤ ∏ j, capacity j := by
     have eq_ext (a b : F q) : Nonempty ((S a.val).Equiv (S b.val)) := by
       let σ := (S a.val).surjInvRightHom
       let τ := (S b.val).surjInvRightHom
@@ -1264,14 +1265,14 @@ theorem fixed_chief_step_bound [Finite Q] [Finite M] [Nontrivial M]
       invFun := fun x => x.2.val
       left_inv := fun _ => rfl
       right_inv := by rintro ⟨q, i, rfl⟩; rfl }
-  refine ⟨Finite.of_injective iso iso.injective, ?_⟩
+  refine ⟨𝒡 iso iso.injective, ?_⟩
   calc
-    _ = ∑ q : T, Nat.card (F q) := (Nat.card_congr iso).trans Nat.card_sigma
-    _ ≤ ∑ _q : T, ∏ j, capacity j := Finset.sum_le_sum (fun q _ => (fd q).2)
-    _ = Nat.card T * ∏ j, capacity j := by
-      rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
+    _ = ∑ q : T, 𝒜 (F q) := (𝒦 iso).trans 𝒾
+    _ ≤ ∑ _q : T, ∏ j, capacity j := 𝒯 (fun q _ => (fd q).2)
+    _ = 𝒜 T * ∏ j, capacity j := by
+      rw [𝒴, 𝒰, ← 𝒥]
       rfl
-    _ ≤ _ := Nat.mul_le_mul_right _ (irreducible_actions_card_bound Z Q M)
+    _ ≤ _ := 𝒳 _ (irreducible_actions_card_bound Z Q M)
 
 end ChiefStep
 
@@ -1287,7 +1288,7 @@ variable {G M : Type*} [Group G] [AddCommGroup M] [DistribMulAction G M]
 when the domain order acts invertibly on it. -/
 theorem lifts_conjugate_of_invertible_card {X Q : Type*} [Group X] [Group Q] [Fintype G]
     (S : GroupExtension (Multiplicative M) X Q)
-    (index_invertible : Function.Bijective (fun z : M => Fintype.card G • z))
+    (index_invertible : 𝒤 (fun z : M => 𝒞 G • z))
     (ψ : G →* Q) (f t : G →* X)
     (hf : ∀ x, S.rightHom (f x) = ψ x) (ht : ∀ x, S.rightHom (t x) = ψ x)
     (action : ∀ x a, t x * S.inl (Multiplicative.ofAdd a) =
@@ -1327,22 +1328,22 @@ variable {p : ℕ} {Q M : Type} [Fact p.Prime] [Group Q] [AddCommGroup M] [Modul
 
 /-- Counting lifts over a coprime subgroup uses the abelian kernel rather than the full group. -/
 theorem coprime_quotient_lifts_card_le {L E : Type} [Group L] [Finite L] [Group E] [Finite M]
-    (S : GroupExtension (Multiplicative M) E Q) (ψ : L →* Q) (coprime : ¬ p ∣ Nat.card L) :
-    Nat.card {f : L →* E // ∀ x, S.rightHom (f x) = ψ x} ≤ Nat.card M := by
+    (S : GroupExtension (Multiplicative M) E Q) (ψ : L →* Q) (coprime : ¬ p ∣ 𝒜 L) :
+    𝒜 {f : L →* E // ∀ x, S.rightHom (f x) = ψ x} ≤ 𝒜 M := by
   classical
   let I := {f : L →* E // ∀ x, S.rightHom (f x) = ψ x}
-  change Nat.card I ≤ _
+  change 𝒜 I ≤ _
   by_cases h : Nonempty I
   · let t := Classical.choice h
-    let _ : Fintype L := Fintype.ofFinite L
+    let _ : Fintype L := 𝒨 L
     let r : Representation (ZMod p) L M := (kernelRepresentation (p := p) S).comp ψ
     let _ : DistribMulAction L M := representationAction r
-    have nz : (Fintype.card L : ZMod p) ≠ 0 := by
+    have nz : (𝒞 L : ZMod p) ≠ 0 := by
       intro hzero
-      have hdiv := (ZMod.natCast_eq_zero_iff (Fintype.card L) p).mp hzero
-      exact coprime (by simpa only [Nat.card_eq_fintype_card (α := L)] using hdiv)
-    have invertible : Function.Bijective (fun a : M => Fintype.card L • a) := by
-      simpa only [Nat.cast_smul_eq_nsmul] using (isUnit_iff_ne_zero.mpr nz).smul_bijective (β := M)
+      have hdiv := (𝓀 (𝒞 L) p).mp hzero
+      exact coprime (by simpa only [𝒥 (α := L)] using hdiv)
+    have invertible : 𝒤 (fun a : M => 𝒞 L • a) := by
+      simpa only [𝓇] using (isUnit_iff_ne_zero.mpr nz).smul_bijective (β := M)
     have action (x : L) (a : M) : t.val x * S.inl (Multiplicative.ofAdd a) =
         S.inl (Multiplicative.ofAdd (x • a)) * t.val x := by
       change t.val x * S.inl (Multiplicative.ofAdd a) =
@@ -1357,62 +1358,62 @@ theorem coprime_quotient_lifts_card_le {L E : Type} [Group L] [Finite L] [Group 
     have ex (f : I) : ∃ a : Multiplicative M, ∀ x, f.val x = S.inl a * t.val x * (S.inl a)⁻¹ :=
       lifts_conjugate_of_invertible_card S invertible ψ f.val t.val f.property t.property action
     choose code hc using ex
-    apply Nat.card_le_card_of_injective (fun i : I => (code i).toAdd)
+    apply 𝒠 (fun i : I => (code i).toAdd)
     intro i j eq
     apply Subtype.ext
     ext x
     rw [hc i x, hc j x, Multiplicative.toAdd.injective eq]
   · have empty : IsEmpty I := ⟨fun x => h ⟨x⟩⟩
-    rw [Nat.card_eq_zero.mpr (.inl empty)]
-    exact Nat.zero_le _
+    rw [𝒬.mpr (.inl empty)]
+    exact 𝒷 _
 
 /-- All marks over a fixed chief extension fit the step budget. The selected
 prime pays for generator images, and each coprime prime pays for one kernel element. -/
 theorem chief_mark_lift_budget {J E : Type} [Fintype J] [DecidableEq J] [Group E] [Finite E] [Finite M]
     (S : GroupExtension (Multiplicative M) E Q) (P : J → Type)
     [∀ j, Group (P j)] [∀ j, Finite (P j)]
-    (j₀ : J) (r : ℕ) (size : Nat.card (P j₀) ≤ 2^r)
-    (coprime : ∀ j ≠ j₀, ¬ p ∣ Nat.card (P j))
+    (j₀ : J) (r : ℕ) (size : 𝒜 (P j₀) ≤ 2^r)
+    (coprime : ∀ j ≠ j₀, ¬ p ∣ 𝒜 (P j))
     (ψ : ∀ j, P j →* Q) (K : ∀ j, Subgroup (P j))
     (inc : ∀ j, K j →* Multiplicative M) :
-    (∀ j, Nat.card {f : P j →* E // (∀ k : K j, f k = S.inl (inc j k)) ∧
-       ∀ x, S.rightHom (f x) = ψ j x} ≤ if j=j₀ then Nat.card M^r else Nat.card M) ∧
-    (∏ j : J, if j=j₀ then Nat.card M^r else Nat.card M) ≤ Nat.card M^(r+Fintype.card J) := by
+    (∀ j, 𝒜 {f : P j →* E // (∀ k : K j, f k = S.inl (inc j k)) ∧
+       ∀ x, S.rightHom (f x) = ψ j x} ≤ if j=j₀ then 𝒜 M^r else 𝒜 M) ∧
+    (∏ j : J, if j=j₀ then 𝒜 M^r else 𝒜 M) ≤ 𝒜 M^(r+𝒞 J) := by
   constructor
   · intro j
     by_cases eq : j=j₀
     · subst j
       rw [if_pos rfl]
       obtain ⟨d,v,gen,hd⟩ := subgroup_generating_tuple (P j₀) ⊤
-      have gen' : Subgroup.closure ((K j₀ : Set (P j₀)) ∪ Set.range v) = ⊤ := by
+      have gen' : Subgroup.closure ((K j₀ : Set (P j₀)) ∪ 𝒶 v) = ⊤ := by
         apply le_antisymm le_top
         rw [← gen]
         exact Subgroup.closure_mono Set.subset_union_right
-      have hd' : d ≤ r := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+      have hd' : d ≤ r := (𝒹 (by decide : 1 < 2)).mp
         ((hd.trans (Subgroup.card_top.trans_le size)))
       have markCount := marked_lifts_card_le S (K j₀) (S.inl.comp (inc j₀)) (ψ j₀) v gen'
-      have hm : Nat.card (Multiplicative M) = Nat.card M := Nat.card_congr Multiplicative.toAdd
+      have hm : 𝒜 (Multiplicative M) = 𝒜 M := 𝒦 Multiplicative.toAdd
       rw [hm] at markCount
-      exact markCount.trans (Nat.pow_le_pow_right Nat.card_pos hd')
+      exact markCount.trans (𝒢 𝒽 hd')
     · rw [if_neg eq]
-      let _ : Finite (P j →* E) := Finite.of_injective
+      let _ : Finite (P j →* E) := 𝒡
         (fun f : P j →* E => (f : P j → E)) DFunLike.coe_injective
       let L := {f : P j →* E // ∀ x, S.rightHom (f x) = ψ j x}
       let restrict (f : {f : P j →* E // (∀ k : K j, f k = S.inl (inc j k)) ∧
           ∀ x, S.rightHom (f x) = ψ j x}) : L := ⟨f.val, f.property.2⟩
-      have less := Nat.card_le_card_of_injective restrict
+      have less := 𝒠 restrict
         (fun _ _ f => Subtype.ext (congrArg (fun l : L => l.val) f))
       exact less.trans (coprime_quotient_lifts_card_le S (ψ j) (coprime j eq))
   · calc
-      _ ≤ ∏ j : J, (if j=j₀ then Nat.card M^r else 1) * Nat.card M := by
-        apply Finset.prod_le_prod'
+      _ ≤ ∏ j : J, (if j=j₀ then 𝒜 M^r else 1) * 𝒜 M := by
+        apply 𝒵
         intro j _
         by_cases eq : j=j₀
         · simp only [eq]
-          exact Nat.le_mul_of_pos_right _ Nat.card_pos
+          exact 𝓃 _ 𝒽
         · simp [eq]
-      _ = Nat.card M^r * Nat.card M^(Fintype.card J) := by
-        rw [Finset.prod_mul_distrib, Finset.prod_ite_eq', Finset.prod_const]
+      _ = 𝒜 M^r * 𝒜 M^(𝒞 J) := by
+        rw [𝓚, 𝓛, 𝒻]
         simp
       _ = _ := (pow_add ..).symm
 
@@ -1426,8 +1427,8 @@ variable {P E F Q : Type*} [Group P] [Group E] [Group F] [Group Q]
 
 /-- A marked subgroup containing the extension kernel supplies a model for the
 kernel in the abstract marked subgroup. -/
-def extensionFromMark (m : P →* E) (π : E →* Q) (hm : Function.Injective m)
-    (hπ : Function.Surjective π) (K : Subgroup P) (hK : K = (π.comp m).ker)
+def extensionFromMark (m : P →* E) (π : E →* Q) (hm : 𝒝 m)
+    (hπ : 𝒧 π) (K : Subgroup P) (hK : K = (π.comp m).ker)
     (contains : π.ker ≤ m.range) : GroupExtension K E Q where
   inl := m.comp K.subtype
   rightHom := π
@@ -1447,13 +1448,13 @@ def extensionFromMark (m : P →* E) (π : E →* Q) (hm : Function.Injective m)
 
 /-- The preimage of the image of a marked subgroup is the original subgroup
 when it contains the entire kernel. -/
-noncomputable def markedPreimage (m : P →* E) (π : E →* Q) (hm : Function.Injective m)
+noncomputable def markedPreimage (m : P →* E) (π : E →* Q) (hm : 𝒝 m)
     (contains : π.ker ≤ m.range) : P ≃* (π.comp m).range.comap π := by
   have he : (π.comp m).range.comap π = m.range := by
     rw [MonoidHom.range_comp, Subgroup.comap_map_eq_self contains]
   exact (MonoidHom.ofInjective hm).trans (MulEquiv.subgroupCongr he.symm)
 
-private theorem coe_markedPreimage (m : P →* E) (π : E →* Q) (hm : Function.Injective m)
+private theorem coe_markedPreimage (m : P →* E) (π : E →* Q) (hm : 𝒝 m)
     (contains : π.ker ≤ m.range) (x : P) :
     (markedPreimage m π hm contains x : E) = m x := by
   simp [markedPreimage, MonoidHom.ofInjective_apply]
@@ -1461,7 +1462,7 @@ private theorem coe_markedPreimage (m : P →* E) (π : E →* Q) (hm : Function
 /-- Equal marked quotient maps yield the local map needed for the extension
 comparison, using only the common abstract marked subgroup. -/
 theorem compatible_local_map_of_mark (m : P →* E) (m' : P →* F) (π : E →* Q) (π' : F →* Q)
-    (hm : Function.Injective m) (contains : π.ker ≤ m.range) (same : π.comp m = π'.comp m') :
+    (hm : 𝒝 m) (contains : π.ker ≤ m.range) (same : π.comp m = π'.comp m') :
     ∃ f : ((π.comp m).range.comap π) →* F,
       (∀ x : P, f (markedPreimage m π hm contains x) = m' x) ∧
       ∀ x : (π.comp m).range.comap π, π' (f x) = π x := by
@@ -1480,9 +1481,9 @@ theorem compatible_local_map_of_mark (m : P →* E) (m' : P →* F) (π : E →*
 /-- A factor of size `k` pays for at least `log₂ k` bits of the recursive drop. -/
 theorem chief_factor_log_drop {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
     Nat.log 2 a + Nat.log 2 b ≤ Nat.log 2 (a*b) := by
-  apply Nat.le_log_of_pow_le (by decide : 1 < 2)
+  apply 𝒸 (by decide : 1 < 2)
   rw [pow_add]
-  exact Nat.mul_le_mul (Nat.pow_log_le_self _ ha) (Nat.pow_log_le_self _ hb)
+  exact 𝒲 (𝓋 _ ha) (𝓋 _ hb)
 
 end Erdos1160ChiefSeries
 
@@ -1493,24 +1494,24 @@ namespace Erdos1160ChiefSeries
 The bound charges the possible actions and all choices of marked Sylow lifts. -/
 theorem fixed_label_quotient_family_bound {J : Type} {I : Type*} [Fintype J] [DecidableEq J]
     {P : J → FiniteGrp.{0}} {j₀ : J} {k r p : ℕ} [Fact p.Prime] (L : KernelLabel P j₀ k)
-    (hkr : k ≤ 2^r) (hk : 1 < k) (hJ : Fintype.card J ≤ r)
-    (hP : Nat.card (P j₀) ≤ 2^r) (coprime : ∀ j ≠ j₀, ¬ p ∣ Nat.card (P j))
+    (hkr : k ≤ 2^r) (hk : 1 < k) (hJ : 𝒞 J ≤ r)
+    (hP : 𝒜 (P j₀) ≤ 2^r) (coprime : ∀ j ≠ j₀, ¬ p ∣ 𝒜 (P j))
     (E : I → FiniteGrp.{0}) (Q : FiniteGrp.{0}) (π : ∀ i, E i →* Q)
-    (surj : ∀ i, Function.Surjective (π i))
-    (mark : ∀ i j, P j →* E i) (marksInj : ∀ i j, Function.Injective (mark i j))
-    (markSize : ∀ i, Nat.card (P j₀) = p^(Nat.card (E i)).factorization p)
+    (surj : ∀ i, 𝒧 (π i))
+    (mark : ∀ i j, P j →* E i) (marksInj : ∀ i j, 𝒝 (mark i j))
+    (markSize : ∀ i, 𝒜 (P j₀) = p^(𝒜 (E i)).factorization p)
     (contain : ∀ i, (π i).ker ≤ (mark i j₀).range)
     (kerLabel : ∀ i j, L.K j = ((π i).comp (mark i j)).ker)
     (elementary : ∀ i, IsMulCommutative (π i).ker ∧ ∀ x : (π i).ker, x^p = 1)
     (minimal : ∀ i (B : Subgroup (E i)), B.Normal → B ≤ (π i).ker → B = ⊥ ∨ B = (π i).ker)
     (ψ : ∀ j, P j →* Q) (projection : ∀ i j, (π i).comp (mark i j) = ψ j)
     (distinct : ∀ i i' (e : E i ≃* E i'), (∀ j x, e (mark i j x) = mark i' j x) → i = i') :
-    Finite I ∧ Nat.card I ≤ Nat.card Q * k^(3*r) := by
+    Finite I ∧ 𝒜 I ≤ 𝒜 Q * k^(3*r) := by
   classical
   by_cases hn : Nonempty I
   swap
   · let empty : IsEmpty I := ⟨fun x => hn ⟨x⟩⟩
-    exact ⟨inferInstance, by rw [Nat.card_eq_zero.mpr (.inl empty)]; exact Nat.zero_le _⟩
+    exact ⟨inferInstance, by rw [𝒬.mpr (.inl empty)]; exact 𝒷 _⟩
   let i₀ := Classical.choice hn
   let K := L.K j₀
   let extK (i : I) : GroupExtension K (E i) Q :=
@@ -1536,7 +1537,7 @@ theorem fixed_label_quotient_family_bound {J : Type} {I : Type*} [Fintype J] [De
   let _ : Nontrivial M := inferInstanceAs (Nontrivial (Additive K))
   let _ : Finite M := inferInstanceAs (Finite (Additive K))
   letI finiteModuleM : Module.Finite (ZMod p) M := Module.Finite.of_finite (R := ZMod p) (M := M)
-  have cardM : Nat.card M = k := (Nat.card_congr Additive.toMul).trans L.size
+  have cardM : 𝒜 M = k := (𝒦 Additive.toMul).trans L.size
   let ext (i : I) : GroupExtension (Multiplicative M) (E i) Q := extK i
   have min_ext (i : I) (B : Subgroup (E i)) (hB : B.Normal) (hle : B ≤ (ext i).inl.range) :
       B = ⊥ ∨ B = (ext i).inl.range := by
@@ -1593,7 +1594,7 @@ theorem fixed_label_quotient_family_bound {J : Type} {I : Type*} [Fintype J] [De
       change (ext b).rightHom (e (mark a j x)) = _
       rw [e.rightHom_map]
       exact DFunLike.congr_fun (projection a j) x
-  let cap (j : J) := if j=j₀ then Nat.card M^r else Nat.card M
+  let cap (j : J) := if j=j₀ then 𝒜 M^r else 𝒜 M
   have mark_budget (i : I) := chief_mark_lift_budget (ext i) (fun j => P j) j₀ r hP coprime ψ L.K inc
   obtain ⟨fi, bound⟩ := fixed_chief_step_bound (p := p) (Q := Q) (M := M) (fun i => E i) (fun j => P j) ext min_ext syl localMaps
     mark allowed transport (fun a b e h => distinct a b e.toMulEquiv h) cap
@@ -1602,19 +1603,18 @@ theorem fixed_label_quotient_family_bound {J : Type} {I : Type*} [Fintype J] [De
   have dim : Module.finrank (ZMod p) M ≤ r := by
     have hrepr : p^Module.finrank (ZMod p) M = k := by
       calc
-        _ = Nat.card (ZMod p) ^ Module.finrank (ZMod p) M :=
+        _ = 𝒜 (ZMod p) ^ Module.finrank (ZMod p) M :=
           congrArg (fun a : ℕ => a ^ Module.finrank (ZMod p) M) (Nat.card_zmod p).symm
-        _ = Nat.card M :=
+        _ = 𝒜 M :=
           (@Module.natCard_eq_pow_finrank (ZMod p) M inferInstance inferInstance moduleM finiteModuleM).symm
         _ = k := cardM
-    exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
-      ((Nat.pow_le_pow_left (Fact.out : p.Prime).two_le _).trans (hrepr.trans_le hkr))
+    exact (𝒹 (by decide : 1 < 2)).mp
+      ((𝒪 (Fact.out : p.Prime).two_le _).trans (hrepr.trans_le hkr))
   calc
-    _ ≤ (Nat.card Q * Nat.card M ^ Module.finrank (ZMod p) M) *
-        Nat.card M^(r+Fintype.card J) := Nat.mul_le_mul_left _ (mark_budget i₀).2
-    _ = Nat.card Q * k^(Module.finrank (ZMod p) M + (r+Fintype.card J)) := by
+    _ ≤ (𝒜 Q * 𝒜 M ^ Module.finrank (ZMod p) M) * 𝒜 M^(r+𝒞 J) := 𝒣 _ (mark_budget i₀).2
+    _ = 𝒜 Q * k^(Module.finrank (ZMod p) M + (r+𝒞 J)) := by
       rw [cardM, mul_assoc, ← pow_add]
-    _ ≤ _ := Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (by omega))
+    _ ≤ _ := 𝒣 _ (𝒢 (by omega) (by omega))
 
 end Erdos1160ChiefSeries
 
@@ -1627,7 +1627,7 @@ abbrev IsoClass := Quotient (isIsomorphicSetoid FiniteGrp.{0})
 
 def cls (G : FiniteGrp.{0}) : IsoClass := Quotient.mk _ G
 
-def orderClasses (n : ℕ) : Set IsoClass := cls '' {G : FiniteGrp.{0} | Nat.card G = n}
+def orderClasses (n : ℕ) : Set IsoClass := cls '' {G : FiniteGrp.{0} | 𝒜 G = n}
 
 private theorem cls_eq_of_mulEquiv {X Y : FiniteGrp.{0}} (e : X ≃* Y) : cls X = cls Y :=
   Quotient.sound ⟨InducedCategory.isoMk (F := FiniteGrp.toGrp) e.toGrpIso⟩
@@ -1641,9 +1641,9 @@ theorem orderClasses_finite (n : ℕ) : (orderClasses n).Finite := by
   let T := {m : Fin n → Fin n → Fin n // ∃ s : Group (Fin n), s.mul = m}
   let model (t : T) := @FiniteGrp.of (Fin n) t.property.choose inferInstance
   let c (t : T) := cls (model t)
-  have cover : orderClasses n ⊆ Set.range c := by
+  have cover : orderClasses n ⊆ 𝒶 c := by
     rintro _ ⟨G, hG, rfl⟩
-    let e : Fin n ≃ G := ((Nat.equivFinOfCardPos (α := G) Nat.card_pos.ne').trans
+    let e : Fin n ≃ G := ((Nat.equivFinOfCardPos (α := G) 𝒽.ne').trans
       (finCongr hG)).symm
     let law : Group (Fin n) := e.group
     let t : T := ⟨law.mul, law, rfl⟩
@@ -1654,7 +1654,7 @@ theorem orderClasses_finite (n : ℕ) : (orderClasses n).Finite := by
           (congrArg e (congrFun (congrFun t.property.choose_spec a) b)).trans
             (e.apply_symm_apply (e a * e b)) }
     exact f
-  exact (Set.finite_range c).subset cover
+  exact (𝓐 c).subset cover
 
 noncomputable def representative {n : ℕ} (x : orderClasses n) : FiniteGrp.{0} :=
   Classical.choose x.property
@@ -1662,7 +1662,7 @@ noncomputable def representative {n : ℕ} (x : orderClasses n) : FiniteGrp.{0} 
 theorem representative_cls {n : ℕ} (x : orderClasses n) : cls (representative x) = x.val :=
   (Classical.choose_spec x.property).2
 
-theorem representative_card {n : ℕ} (x : orderClasses n) : Nat.card (representative x) = n :=
+theorem representative_card {n : ℕ} (x : orderClasses n) : 𝒜 (representative x) = n :=
   (Classical.choose_spec x.property).1
 
 abbrev Profile (n : ℕ) := (p : n.primeFactors) → orderClasses ((p : ℕ)^n.factorization p)
@@ -1671,9 +1671,9 @@ abbrev Profile (n : ℕ) := (p : n.primeFactors) → orderClasses ((p : ℕ)^n.f
 /-- A group with injections identifying the specified abstract Sylow groups in it. -/
 structure Marked (n : ℕ) {I : Type} (P : I → FiniteGrp.{0}) where
   group : FiniteGrp.{0}
-  size : Nat.card group = n
+  size : 𝒜 group = n
   mark : ∀ i : I, P i →* group
-  mark_injective : ∀ i, Function.Injective (mark i)
+  mark_injective : ∀ i, 𝒝 (mark i)
 
 def markedSetoid (n : ℕ) {I : Type} (P : I → FiniteGrp.{0}) : Setoid (Marked n P) where
   r X Y := ∃ e : X.group ≃* Y.group, ∀ i x, e (X.mark i x) = Y.mark i x
@@ -1695,28 +1695,28 @@ def forgetMarked {n : ℕ} {I : Type} {P : I → FiniteGrp.{0}} : MarkedClass n 
   Quotient.lift (fun X => cls X.group) (fun _ _ e => cls_eq_of_mulEquiv e.choose)
 
 private theorem profile_cover (n : ℕ) : orderClasses n ⊆
-    Set.range (fun z : (p : Profile n) × MarkedClass n (fun i => representative (p i)) =>
+    𝒶 (fun z : (p : Profile n) × MarkedClass n (fun i => representative (p i)) =>
       forgetMarked z.2) := by
   classical
   rintro _ ⟨G, rfl, rfl⟩
-  let syl (p : (Nat.card G).primeFactors) : Sylow (p : ℕ) G := by
-    let _ : Fact (p : ℕ).Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
+  let syl (p : (𝒜 G).primeFactors) : Sylow (p : ℕ) G := by
+    let _ : Fact (p : ℕ).Prime := ⟨𝒭 p.property⟩
     exact default
-  let p : Profile (Nat.card G) := fun i => by
-    let _ : Fact (i : ℕ).Prime := ⟨Nat.prime_of_mem_primeFactors i.property⟩
+  let p : Profile (𝒜 G) := fun i => by
+    let _ : Fact (i : ℕ).Prime := ⟨𝒭 i.property⟩
     exact ⟨cls (FiniteGrp.of (syl i)), FiniteGrp.of (syl i), (syl i).card_eq_multiplicity, rfl⟩
-  let e (i : (Nat.card G).primeFactors) : representative (p i) ≃* (syl i) :=
+  let e (i : (𝒜 G).primeFactors) : representative (p i) ≃* (syl i) :=
     classMulEquiv (representative_cls (p i))
-  let marked : Marked (Nat.card G) (fun i => representative (p i)) :=
+  let marked : Marked (𝒜 G) (fun i => representative (p i)) :=
     ⟨G, rfl, fun i => (syl i).toSubgroup.subtype.comp (e i).toMonoidHom,
       fun i => Subtype.val_injective.comp (e i).injective⟩
   exact ⟨⟨p, Quotient.mk _ marked⟩, rfl⟩
 
-theorem profile_card (q : ℕ) : Nat.card (Profile q) =
+theorem profile_card (q : ℕ) : 𝒜 (Profile q) =
     ∏ p ∈ q.primeFactors, g (p^q.factorization p) := by
-  rw [Nat.card_pi]
+  rw [𝓉]
   change (∏ p : q.primeFactors, g (p^q.factorization p)) = _
-  exact Finset.prod_finset_coe (fun p => g (p^q.factorization p)) q.primeFactors
+  exact 𝓜 (fun p => g (p^q.factorization p)) q.primeFactors
 
 end Erdos1160ChiefSeries
 
@@ -1724,7 +1724,7 @@ namespace Erdos1160ChiefSeries
 
 structure PrescribedSylowSizes {J : Type} (prime : J → ℕ) (n : ℕ) (P : J → FiniteGrp.{0}) : Prop where
   positive : 0 < n
-  size : ∀ j, Nat.card (P j) = prime j ^ n.factorization (prime j)
+  size : ∀ j, 𝒜 (P j) = prime j ^ n.factorization (prime j)
   cover : ∀ p : ℕ, p.Prime → p ∣ n → ∃ j, prime j = p
 
 structure ChiefLabel {J : Type} (n : ℕ) (P : J → FiniteGrp.{0}) where
@@ -1751,7 +1751,7 @@ structure ChiefPacket {J : Type} {n : ℕ} {P : J → FiniteGrp.{0}} (prime : J 
   target_valid : PrescribedSylowSizes prime (n / D.k) D.models
   order_factor : D.k * (n / D.k) = n
   π : source.group →* target.group
-  surj : Function.Surjective π
+  surj : 𝒧 π
   contain : π.ker ≤ (source.mark D.coordinate).range
   kerLabel : ∀ j, D.kernels.K j = (π.comp (source.mark j)).ker
   elementary : IsMulCommutative π.ker ∧ ∀ a : π.ker, a^(prime D.coordinate) = 1
@@ -1812,7 +1812,7 @@ namespace Erdos1160ChiefSeries
 set_option maxHeartbeats 2000000 in
 /-- A marked group that is not radical-free admits a step of the chief-kernel encoding. -/
 theorem exists_chief_packet {J : Type} {n : ℕ} {P : J → FiniteGrp.{0}} (prime : J → ℕ)
-    (pr : ∀ j, (prime j).Prime) (distinct : Function.Injective prime)
+    (pr : ∀ j, (prime j).Prime) (distinct : 𝒝 prime)
     (valid : PrescribedSylowSizes prime n P) (x : MarkedClass n P)
     (hnrf : ¬ isRadicalFreeClass x) :
     ∃ D : ChiefLabel n P, Nonempty (ChiefPacket prime x D) := by
@@ -1828,14 +1828,14 @@ theorem exists_chief_packet {J : Type} {n : ℕ} {P : J → FiniteGrp.{0}} (prim
     exists_elementary_chief_kernel_of_not_radicalFree M.group hM_nrf
   let _ : A.Normal := normal
   let _ : Fact p.Prime := ⟨pp⟩
-  have cover (p : ℕ) (hp : p.Prime) (h : p ∣ Nat.card M.group) : ∃ j, prime j=p :=
+  have cover (p : ℕ) (hp : p.Prime) (h : p ∣ 𝒜 M.group) : ∃ j, prime j=p :=
     valid.cover p hp (M.size ▸ h)
-  have cardSylow (j : J) : Nat.card (P j) = prime j ^ (Nat.card M.group).factorization (prime j) := by
+  have cardSylow (j : J) : 𝒜 (P j) = prime j ^ (𝒜 M.group).factorization (prime j) := by
     rw [M.size]
     exact valid.size j
   obtain ⟨j₀,jp,contain,L,kerEq⟩ := single_changed_sylow P prime pr distinct cover cardSylow
     M.mark M.mark_injective A notBot elem
-  let k := Nat.card A
+  let k := 𝒜 A
   have k_gt : 1 < k := (Subgroup.one_lt_card_iff_ne_bot A).mpr notBot
   have k_le : k ≤ n := A.card_le_card_group.trans_eq M.size
   let D : ChiefLabel n P := ⟨j₀,k,k_gt,k_le,L⟩
@@ -1851,14 +1851,14 @@ theorem exists_chief_packet {J : Type} {n : ℕ} {P : J → FiniteGrp.{0}} (prim
       size := A.index_eq_card.symm.trans qOrder
       mark := fun j => (QuotientGroup.kerLift (π.comp (M.mark j))).comp (transport j).toMonoidHom
       mark_injective := fun j => (QuotientGroup.kerLift_injective _).comp (transport j).injective }
-  have target_positive : 0 < n/D.k := target.size ▸ Nat.card_pos
+  have target_positive : 0 < n/D.k := target.size ▸ 𝒽
   have target_cover (l : ℕ) (lp : l.Prime) (dv : l ∣ n/D.k) : ∃ j, prime j=l := by
     apply valid.cover l lp
     have factored : D.k * (n/D.k) = n := qOrder ▸ mulOrder
-    exact dv.trans ⟨D.k, factored.symm.trans (Nat.mul_comm _ _)⟩
-  have target_shape (j : J) : Nat.card (D.models j) = prime j ^ (n/D.k).factorization (prime j) := by
+    exact dv.trans ⟨D.k, factored.symm.trans (𝓄 _ _)⟩
+  have target_shape (j : J) : 𝒜 (D.models j) = prime j ^ (n/D.k).factorization (prime j) := by
     let _ : Fact (prime j).Prime := ⟨pr j⟩
-    have cardTransport := Nat.card_congr (transport j).toEquiv
+    have cardTransport := 𝒦 (transport j).toEquiv
     exact cardTransport.trans ((quotient_sylow_mark_card (M.mark j) (M.mark_injective j)
       (cardSylow j) A).trans (by rw [← target.size]; rfl))
   refine ⟨D, ⟨{
@@ -1897,12 +1897,12 @@ namespace Erdos1160ChiefSeries
 /-- Transport all quotient projections in a packet fiber to one common marked quotient. -/
 theorem marked_packet_fiber_bound {J : Type} {I : Type*} [Fintype J] [DecidableEq J]
     {P : J → FiniteGrp.{0}} {n r : ℕ} (prime : J → ℕ) (pr : ∀ j, (prime j).Prime)
-    (distinctPrimes : Function.Injective prime) (valid : PrescribedSylowSizes prime n P)
-    (bound : n < 2^r) (number : Fintype.card J ≤ r)
-    (D : ChiefLabel n P) (x : I → MarkedClass n P) (inj : Function.Injective x)
+    (distinctPrimes : 𝒝 prime) (valid : PrescribedSylowSizes prime n P)
+    (bound : n < 2^r) (number : 𝒞 J ≤ r)
+    (D : ChiefLabel n P) (x : I → MarkedClass n P) (inj : 𝒝 x)
     (packet : ∀ i : I, ChiefPacket prime (x i) D) (y : MarkedClass (n/D.k) D.models)
     (same : ∀ i : I, Quotient.mk (markedSetoid (n/D.k) D.models) (packet i).target = y) :
-    Finite I ∧ Nat.card I ≤ (n/D.k) * D.k^(3*r) := by
+    Finite I ∧ 𝒜 I ≤ (n/D.k) * D.k^(3*r) := by
   classical
   let Q := Quotient.out y
   have orig : Quotient.mk (markedSetoid (n/D.k) D.models) Q = y := Quotient.out_eq' y
@@ -1912,7 +1912,7 @@ theorem marked_packet_fiber_bound {J : Type} {I : Type*} [Fintype J] [DecidableE
   choose toQ respects using equiv
   let projections (i : I) := (toQ i).toMonoidHom.comp (packet i).π
   let marks (i : I) := (packet i).source.mark
-  have proj_surj (i : I) : Function.Surjective (projections i) :=
+  have proj_surj (i : I) : 𝒧 (projections i) :=
     (toQ i).surjective.comp (packet i).surj
   have ker_base (i : I) {z : (packet i).source.group} :
       projections i z = 1 ↔ (packet i).π z = 1 := by
@@ -1925,13 +1925,13 @@ theorem marked_packet_fiber_bound {J : Type} {I : Type*} [Fintype J] [DecidableE
       ((projections i).comp (marks i j)).ker = ((packet i).π.comp ((packet i).source.mark j)).ker := by
     ext z
     simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, marks, ker_base]
-  have cardP : Nat.card (P D.coordinate) ≤ 2^r := by
+  have cardP : 𝒜 (P D.coordinate) ≤ 2^r := by
     rw [valid.size]
-    exact (Nat.le_of_dvd valid.positive (Nat.ordProj_dvd n _)).trans bound.le
-  have cop (j : J) (hj : j ≠ D.coordinate) : ¬ prime D.coordinate ∣ Nat.card (P j) := by
+    exact (𝓂 valid.positive (𝓒 n _)).trans bound.le
+  have cop (j : J) (hj : j ≠ D.coordinate) : ¬ prime D.coordinate ∣ 𝒜 (P j) := by
     rw [valid.size]
     have ne : prime D.coordinate ≠ prime j := fun h => hj (distinctPrimes h).symm
-    have co := Nat.coprime_pow_primes 1 (n.factorization (prime j)) (pr D.coordinate) (pr j) ne
+    have co := 𝓆 1 (n.factorization (prime j)) (pr D.coordinate) (pr j) ne
     apply (pr D.coordinate).coprime_iff_not_dvd.mp
     simpa using co
   let p := prime D.coordinate
@@ -1949,7 +1949,7 @@ theorem marked_packet_fiber_bound {J : Type} {I : Type*} [Fintype J] [DecidableE
     apply inj
     rw [← (packet i).source_class, ← (packet i').source_class]
     exact Quotient.sound ⟨e,h⟩
-  have hsz (i : I) : Nat.card (P D.coordinate) = p^(Nat.card (packet i).source.group).factorization p := by
+  have hsz (i : I) : 𝒜 (P D.coordinate) = p^(𝒜 (packet i).source.group).factorization p := by
     rw [(packet i).source.size]
     exact valid.size _
   obtain ⟨fi,count⟩ := fixed_label_quotient_family_bound (p := p) D.kernels (D.k_le.trans bound.le) D.k_gt
@@ -1969,26 +1969,26 @@ namespace Erdos1160ChiefSeries
 /-- Cardinality is the sum of the finite fibers of a map into a finite type. -/
 private theorem count_by_fibers {X Y : Type*} [Fintype Y] (f : X → Y)
     (fiberFinite : ∀ y, Finite {x : X // f x=y}) :
-    Finite X ∧ Nat.card X = ∑ y : Y, Nat.card {x : X // f x=y} := by
+    Finite X ∧ 𝒜 X = ∑ y : Y, 𝒜 {x : X // f x=y} := by
   let (y : Y) : Finite {x : X // f x=y} := fiberFinite y
   let e : X ≃ ((y : Y) × {x : X // f x=y}) :=
     { toFun := fun x => ⟨f x,x,rfl⟩
       invFun := fun z => z.2.val
       left_inv := fun _ => rfl
       right_inv := by rintro ⟨y,x,rfl⟩; rfl }
-  exact ⟨Finite.of_injective e e.injective, (Nat.card_congr e).trans Nat.card_sigma⟩
+  exact ⟨𝒡 e e.injective, (𝒦 e).trans 𝒾⟩
 
 private theorem marked_classes_one {J : Type} (P : J → FiniteGrp.{0}) :
-    Finite (MarkedClass 1 P) ∧ Nat.card (MarkedClass 1 P) ≤ 1 := by
+    Finite (MarkedClass 1 P) ∧ 𝒜 (MarkedClass 1 P) ≤ 1 := by
   have same (U V : Marked 1 P) : (markedSetoid 1 P).r U V := by
-    let _ : Subsingleton U.group := (Nat.card_eq_one_iff_unique.mp U.size).1
-    let _ : Subsingleton V.group := (Nat.card_eq_one_iff_unique.mp V.size).1
+    let _ : Subsingleton U.group := (𝒿.mp U.size).1
+    let _ : Subsingleton V.group := (𝒿.mp V.size).1
     let e : U.group ≃* V.group := MulEquiv.ofBijective (1 : U.group →* V.group)
       ⟨fun _ _ _ => Subsingleton.elim _ _, fun z => ⟨1, Subsingleton.elim _ z⟩⟩
     exact ⟨e,fun _ _ => Subsingleton.elim _ _⟩
   let _ : Subsingleton (MarkedClass 1 P) := ⟨fun a b =>
     Quotient.inductionOn₂ a b (fun u v => Quotient.sound (same u v))⟩
-  exact ⟨inferInstance, Finite.card_le_one_iff_subsingleton.mpr inferInstance⟩
+  exact ⟨inferInstance, 𝓣.mpr inferInstance⟩
 
 private abbrev ChiefSize (n : ℕ) := { k : Fin (n+1) // 1 < k.val }
 private abbrev LabelCode {J : Type} (n : ℕ) (P : J → FiniteGrp.{0}) :=
@@ -1997,7 +1997,7 @@ private abbrev LabelCode {J : Type} (n : ℕ) (P : J → FiniteGrp.{0}) :=
 private def labelCodeEquiv {J : Type} (n : ℕ) (P : J → FiniteGrp.{0}) :
     ChiefLabel n P ≃ LabelCode n P where
   toFun d := ⟨d.coordinate,⟨⟨d.k, Nat.lt_succ_of_le d.k_le⟩,d.k_gt⟩,d.kernels⟩
-  invFun z := ⟨z.1,z.2.1.val.val,z.2.1.property,Nat.le_of_lt_succ z.2.1.val.isLt,z.2.2⟩
+  invFun z := ⟨z.1,z.2.1.val.val,z.2.1.property,𝓍 z.2.1.val.isLt,z.2.2⟩
   left_inv := by intro x; cases x; rfl
   right_inv := by rintro ⟨j, ⟨⟨k,hk⟩,g⟩,l⟩; rfl
 
@@ -2009,40 +2009,39 @@ private theorem block_cost_exponent_rf {n k r : ℕ} (K : ℕ) (hr : 1 ≤ r)
   let a := Nat.log 2 k
   let t := Nat.log 2 (n/k)
   have pos : 0 < n/k := Nat.div_pos k_le (by omega)
-  have as : 1 ≤ a := Nat.le_log_of_pow_le (by decide : 1 < 2) (by omega)
+  have as : 1 ≤ a := 𝒸 (by decide : 1 < 2) (by omega)
   have loss : a+t ≤ Nat.log 2 n :=
     (chief_factor_log_drop (by omega : k ≠ 0) pos.ne').trans
-      (Nat.log_mono_right (by simpa [Nat.mul_comm] using Nat.div_mul_le_self n k))
+      (Nat.log_mono_right (by simpa [𝓄] using Nat.div_mul_le_self n k))
   have ksize : k ≤ 2^(a+1) := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) k).le
   have rsize : n/k ≤ 2^r := (Nat.div_le_self n k).trans hn
   calc
-    _ ≤ 2 * (2^(a*r) * (2^r * (2^(a+1))^(3*r) * 2^(K*(r+1)^2 + 12*r*t)) * 2^(2*r)) :=
-      Nat.mul_le_mul_left 2 (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _
-        (Nat.mul_le_mul rsize (Nat.pow_le_pow_left ksize _)))))
+    _ ≤ 2 * (2^(a*r) * (2^r * (2^(a+1))^(3*r) * 2^(K*(r+1)^2 + 12*r*t)) * 2^(2*r)) := 𝒣 2 (𝒳 _ (𝒣 _ (𝒳 _
+        (𝒲 rsize (𝒪 ksize _)))))
     _ = 2^(1 + a*r + r + (a+1)*(3*r) + (K*(r+1)^2 + 12*r*t) + 2*r) := by
       simp only [← pow_mul, ← pow_add, ← pow_succ']
       congr 1
       ring
-    _ ≤ _ := Nat.pow_le_pow_right (by decide) (by
-      have h1 : 1 ≤ r * a := Nat.mul_pos hr as
-      have h2 : r ≤ r * a := Nat.le_mul_of_pos_right r as
-      have h3 : 12 * r * (a + t) ≤ 12 * r * Nat.log 2 n := Nat.mul_le_mul_left (12*r) loss
+    _ ≤ _ := 𝒢 (by decide) (by
+      have h1 : 1 ≤ r * a := 𝓖 hr as
+      have h2 : r ≤ r * a := 𝓃 r as
+      have h3 : 12 * r * (a + t) ≤ 12 * r * Nat.log 2 n := 𝒣 (12*r) loss
       nlinarith only [h1, h2, h3])
 
 private theorem prime_indices_bound {q r : ℕ} (hq : 0 < q) (hqr : q < 2^r) :
-    Fintype.card q.primeFactors ≤ r := by
+    𝒞 q.primeFactors ≤ r := by
   have h : 2^q.primeFactors.card ≤ q := by
     calc
-      _ = ∏ p ∈ q.primeFactors, (2:ℕ) := by rw [Finset.prod_const]
+      _ = ∏ p ∈ q.primeFactors, (2:ℕ) := by rw [𝒻]
       _ ≤ ∏ p ∈ q.primeFactors, p^q.factorization p := by
-        apply Finset.prod_le_prod'
+        apply 𝒵
         intro p hp
-        have pp := Nat.prime_of_mem_primeFactors hp
+        have pp := 𝒭 hp
         have v := pp.factorization_pos_of_dvd hq.ne' (Nat.dvd_of_mem_primeFactors hp)
-        exact pp.two_le.trans (by simpa using Nat.pow_le_pow_right pp.pos v)
+        exact pp.two_le.trans (by simpa using 𝒢 pp.pos v)
       _ = q := Nat.prod_factorization_pow_eq_self hq.ne'
-  simpa only [Fintype.card_coe] using
-    (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp (h.trans hqr.le)
+  simpa only [𝓊] using
+    (𝒹 (by decide : 1 < 2)).mp (h.trans hqr.le)
 
 end Erdos1160ChiefSeries
 
@@ -2065,7 +2064,7 @@ theorem mem_QSet_mk (Qg : FiniteGrp.{0} → Prop)
 
 theorem QSet_closed (Qg : FiniteGrp.{0} → Prop)
     (hiso : ∀ G H : FiniteGrp.{0}, (G ≃* H) → (Qg G ↔ Qg H))
-    (hquot : ∀ (G H : FiniteGrp.{0}) (π : G →* H), Function.Surjective π → Qg G → Qg H)
+    (hquot : ∀ (G H : FiniteGrp.{0}) (π : G →* H), 𝒧 π → Qg G → Qg H)
     {J : Type} (prime : J → ℕ) {n : ℕ} {P : J → FiniteGrp.{0}} (x : MarkedClass n P)
     (hx : x ∈ QSet Qg hiso n P) (D : ChiefLabel n P) (pk : ChiefPacket prime x D) :
     Quotient.mk (markedSetoid (n / D.k) D.models) pk.target ∈ QSet Qg hiso (n / D.k) D.models := by
@@ -2077,16 +2076,16 @@ theorem QSet_closed (Qg : FiniteGrp.{0} → Prop)
 
 
 theorem marked_class_count_small {J : Type} [Fintype J] {P : J → FiniteGrp.{0}} {n r : ℕ}
-    (hn : 0 < n) (hP : ∀ j, Nat.card (P j) ≤ n) (hnn : n * n ≤ r + 1)
-    (number : Fintype.card J ≤ r) :
-    Finite (MarkedClass n P) ∧ Nat.card (MarkedClass n P) ≤ 2 ^ (2 * (r + 1) ^ 2) := by
+    (hn : 0 < n) (hP : ∀ j, 𝒜 (P j) ≤ n) (hnn : n * n ≤ r + 1)
+    (number : 𝒞 J ≤ r) :
+    Finite (MarkedClass n P) ∧ 𝒜 (MarkedClass n P) ≤ 2 ^ (2 * (r + 1) ^ 2) := by
   classical
   let eq (x : MarkedClass n P) : (Quotient.out x : Marked n P).group ≃ Fin n :=
-    (Finite.equivFin _).trans (finCongr (Quotient.out x : Marked n P).size)
+    (𝓢 _).trans (finCongr (Quotient.out x : Marked n P).size)
   let code (x : MarkedClass n P) : (Fin n → Fin n → Fin n) × ((j : J) → P j → Fin n) :=
     (fun a b => eq x ((eq x).symm a * (eq x).symm b),
      fun j y => eq x ((Quotient.out x : Marked n P).mark j y))
-  have hinj : Function.Injective code := by
+  have hinj : 𝒝 code := by
     intro x y hxy
     have h1 : (fun a b => eq x ((eq x).symm a * (eq x).symm b)) =
         (fun a b => eq y ((eq y).symm a * (eq y).symm b)) := congrArg Prod.fst hxy
@@ -2108,39 +2107,38 @@ theorem marked_class_count_small {J : Type} [Fintype J] {P : J → FiniteGrp.{0}
     calc x = Quotient.mk _ (Quotient.out x) := (Quotient.out_eq' x).symm
       _ = Quotient.mk _ (Quotient.out y) := Quotient.sound ⟨f, hmark⟩
       _ = y := Quotient.out_eq' y
-  have hfin : Finite (MarkedClass n P) := Finite.of_injective code hinj
+  have hfin : Finite (MarkedClass n P) := 𝒡 code hinj
   refine ⟨hfin, ?_⟩
-  have hc := Nat.card_le_card_of_injective code hinj
-  rw [Nat.card_prod] at hc
-  have e1 : Nat.card (Fin n → Fin n → Fin n) = (n ^ n) ^ n := by
-    simp [Nat.card_fun]
-  have e2 : Nat.card ((j : J) → P j → Fin n) = ∏ j, n ^ Nat.card (P j) := by
-    rw [Nat.card_pi]
-    apply Finset.prod_congr rfl
+  have hc := 𝒠 code hinj
+  rw [𝓔] at hc
+  have e1 : 𝒜 (Fin n → Fin n → Fin n) = (n ^ n) ^ n := by
+    simp [𝒺]
+  have e2 : 𝒜 ((j : J) → P j → Fin n) = ∏ j, n ^ 𝒜 (P j) := by
+    rw [𝓉]
+    apply 𝓠 rfl
     intro j _
-    simp [Nat.card_fun]
+    simp [𝒺]
   have hnn' : n ≤ r + 1 := (Nat.le_mul_self n).trans hnn
   have hpow : n ^ n ≤ 2 ^ (r + 1) := by
-    calc n ^ n ≤ (2 ^ n) ^ n := Nat.pow_le_pow_left (Nat.lt_two_pow_self).le n
+    calc n ^ n ≤ (2 ^ n) ^ n := 𝒪 (Nat.lt_two_pow_self).le n
       _ = 2 ^ (n * n) := (pow_mul 2 n n).symm
-      _ ≤ 2 ^ (r + 1) := Nat.pow_le_pow_right (by decide) hnn
+      _ ≤ 2 ^ (r + 1) := 𝒢 (by decide) hnn
   have hT : (n ^ n) ^ n ≤ 2 ^ ((r + 1) * (r + 1)) := by
-    calc (n ^ n) ^ n ≤ (2 ^ (r + 1)) ^ n := Nat.pow_le_pow_left hpow n
+    calc (n ^ n) ^ n ≤ (2 ^ (r + 1)) ^ n := 𝒪 hpow n
       _ = 2 ^ ((r + 1) * n) := (pow_mul 2 (r + 1) n).symm
-      _ ≤ 2 ^ ((r + 1) * (r + 1)) := Nat.pow_le_pow_right (by decide) (Nat.mul_le_mul_left _ hnn')
-  have hM : ∏ j : J, n ^ Nat.card (P j) ≤ 2 ^ ((r + 1) * r) := by
-    calc ∏ j : J, n ^ Nat.card (P j) ≤ ∏ _j : J, n ^ n :=
-          Finset.prod_le_prod' (fun j _ => Nat.pow_le_pow_right hn (hP j))
-      _ = (n ^ n) ^ Fintype.card J := by rw [Finset.prod_const, Finset.card_univ]
-      _ ≤ (2 ^ (r + 1)) ^ Fintype.card J := Nat.pow_le_pow_left hpow _
-      _ ≤ (2 ^ (r + 1)) ^ r := Nat.pow_le_pow_right (Nat.two_pow_pos _) number
+      _ ≤ 2 ^ ((r + 1) * (r + 1)) := 𝒢 (by decide) (𝒣 _ hnn')
+  have hM : ∏ j : J, n ^ 𝒜 (P j) ≤ 2 ^ ((r + 1) * r) := by
+    calc ∏ j : J, n ^ 𝒜 (P j) ≤ ∏ _j : J, n ^ n := 𝒵 (fun j _ => 𝒢 hn (hP j))
+      _ = (n ^ n) ^ 𝒞 J := by rw [𝒻, 𝒰]
+      _ ≤ (2 ^ (r + 1)) ^ 𝒞 J := 𝒪 hpow _
+      _ ≤ (2 ^ (r + 1)) ^ r := 𝒢 (𝓑 _) number
       _ = 2 ^ ((r + 1) * r) := (pow_mul 2 (r + 1) r).symm
-  calc Nat.card (MarkedClass n P)
-      ≤ Nat.card (Fin n → Fin n → Fin n) * Nat.card ((j : J) → P j → Fin n) := hc
-    _ = (n ^ n) ^ n * ∏ j : J, n ^ Nat.card (P j) := by rw [e1, e2]
-    _ ≤ 2 ^ ((r + 1) * (r + 1)) * 2 ^ ((r + 1) * r) := Nat.mul_le_mul hT hM
+  calc 𝒜 (MarkedClass n P)
+      ≤ 𝒜 (Fin n → Fin n → Fin n) * 𝒜 ((j : J) → P j → Fin n) := hc
+    _ = (n ^ n) ^ n * ∏ j : J, n ^ 𝒜 (P j) := by rw [e1, e2]
+    _ ≤ 2 ^ ((r + 1) * (r + 1)) * 2 ^ ((r + 1) * r) := 𝒲 hT hM
     _ = 2 ^ ((r + 1) * (r + 1) + (r + 1) * r) := (pow_add _ _ _).symm
-    _ ≤ 2 ^ (2 * (r + 1) ^ 2) := Nat.pow_le_pow_right (by decide) (by nlinarith)
+    _ ≤ 2 ^ (2 * (r + 1) ^ 2) := 𝒢 (by decide) (by nlinarith)
 
 
 
@@ -2149,18 +2147,18 @@ set_option maxHeartbeats 2000000 in
 minimal elementary abelian normal subgroups down to the radical-free base case. -/
 theorem marked_profile_recursive_bound_S (K : ℕ)
     {J : Type} [Fintype J] [DecidableEq J]
-    (prime : J → ℕ) (pr : ∀ j, (prime j).Prime) (different : Function.Injective prime)
-    (r : ℕ) (number : Fintype.card J ≤ r)
+    (prime : J → ℕ) (pr : ∀ j, (prime j).Prime) (different : 𝒝 prime)
+    (r : ℕ) (number : 𝒞 J ≤ r)
     (S : ∀ (n : ℕ) (P : J → FiniteGrp.{0}), Set (MarkedClass n P))
     (hclosed : ∀ (n : ℕ) (P : J → FiniteGrp.{0}) (x : MarkedClass n P), x ∈ S n P →
       ∀ (D : ChiefLabel n P) (pk : ChiefPacket prime x D),
         Quotient.mk (markedSetoid (n / D.k) D.models) pk.target ∈ S (n / D.k) D.models)
     (hRF : ∀ (n : ℕ) (P : J → FiniteGrp.{0}), PrescribedSylowSizes prime n P → n < 2 ^ r →
       Finite {x : MarkedClass n P // x ∈ S n P ∧ isRadicalFreeClass x} ∧
-        Nat.card {x : MarkedClass n P // x ∈ S n P ∧ isRadicalFreeClass x} ≤ 2 ^ (K * (r + 1) ^ 2)) :
+        𝒜 {x : MarkedClass n P // x ∈ S n P ∧ isRadicalFreeClass x} ≤ 2 ^ (K * (r + 1) ^ 2)) :
     ∀ n (P : J → FiniteGrp.{0}), PrescribedSylowSizes prime n P → n < 2^r →
       Finite {x : MarkedClass n P // x ∈ S n P} ∧
-        Nat.card {x : MarkedClass n P // x ∈ S n P} ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
+        𝒜 {x : MarkedClass n P // x ∈ S n P} ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
   classical
   intro n
   induction n using Nat.strong_induction_on with
@@ -2170,7 +2168,7 @@ theorem marked_profile_recursive_bound_S (K : ℕ)
     · subst n
       obtain ⟨hf, hc⟩ := marked_classes_one P
       haveI := hf
-      exact ⟨Subtype.finite, (Nat.card_le_card_of_injective _ Subtype.val_injective).trans
+      exact ⟨Subtype.finite, (𝒠 _ Subtype.val_injective).trans
         (hc.trans Nat.one_le_two_pow)⟩
     have big : 1 < n := by have := valid.positive; omega
     have hr : 1 ≤ r := by
@@ -2179,7 +2177,7 @@ theorem marked_profile_recursive_bound_S (K : ℕ)
       subst hr0
       simp at lt
       omega
-    have hlogn : 1 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by decide : 1 < 2) (by omega)
+    have hlogn : 1 ≤ Nat.log 2 n := 𝒸 (by decide : 1 < 2) (by omega)
     let X := MarkedClass n P
     let X_rf := {x : X // x ∈ S n P ∧ isRadicalFreeClass x}
     let X_ab := {x : X // x ∈ S n P ∧ ¬ isRadicalFreeClass x}
@@ -2197,22 +2195,22 @@ theorem marked_profile_recursive_bound_S (K : ℕ)
         change e.symm (e (lab x.val)) = D c at h
         simpa only [Equiv.symm_apply_apply] using h
       exact eq ▸ (labPacket x.val).some
-    have fibers (c : C) : Finite (B c) ∧ Nat.card (B c) ≤
+    have fibers (c : C) : Finite (B c) ∧ 𝒜 (B c) ≤
         (n/(D c).k) * (D c).k^(3*r) * 2^(K*(r+1)^2 + 12*r*Nat.log 2 (n/(D c).k)) := by
       by_cases inhabited : Nonempty (B c)
       swap
       · let empty : IsEmpty (B c) := ⟨fun x => inhabited ⟨x⟩⟩
-        exact ⟨inferInstance, by rw [Nat.card_eq_zero.mpr (.inl empty)]; exact Nat.zero_le _⟩
+        exact ⟨inferInstance, by rw [𝒬.mpr (.inl empty)]; exact 𝒷 _⟩
       let sample := Classical.choice inhabited
       have smaller : n/(D c).k < n := Nat.div_lt_self valid.positive (D c).k_gt
       have sub := ih _ smaller _ (data c sample).target_valid (smaller.trans lt)
       let Y := {y : MarkedClass (n/(D c).k) (D c).models // y ∈ S (n/(D c).k) (D c).models}
       let _ : Finite Y := sub.1
-      let _ : Fintype Y := Fintype.ofFinite Y
+      let _ : Fintype Y := 𝒨 Y
       let qtag (x : B c) : Y := ⟨Quotient.mk _ (data c x).target,
         hclosed n P x.val.val x.val.property.1 (D c) (data c x)⟩
       have qfib (y : Y) : Finite {x : B c // qtag x=y} ∧
-          Nat.card {x : B c // qtag x=y} ≤ (n/(D c).k) * (D c).k^(3*r) := by
+          𝒜 {x : B c // qtag x=y} ≤ (n/(D c).k) * (D c).k^(3*r) := by
         exact marked_packet_fiber_bound prime pr different valid lt number (D c)
           (fun z : {x : B c // qtag x=y} => z.val.val.val)
           (fun _ _ h => Subtype.ext (Subtype.ext (Subtype.ext h)))
@@ -2220,87 +2218,86 @@ theorem marked_profile_recursive_bound_S (K : ℕ)
       have counts := count_by_fibers qtag (fun y => (qfib y).1)
       refine ⟨counts.1, ?_⟩
       calc
-        _ = ∑ y : Y, Nat.card {x : B c // qtag x=y} := counts.2
-        _ ≤ ∑ _y : Y, (n/(D c).k) * (D c).k^(3*r) := Finset.sum_le_sum (fun y _ => (qfib y).2)
-        _ = ((n/(D c).k) * (D c).k^(3*r)) * Nat.card Y := by
-          rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
+        _ = ∑ y : Y, 𝒜 {x : B c // qtag x=y} := counts.2
+        _ ≤ ∑ _y : Y, (n/(D c).k) * (D c).k^(3*r) := 𝒯 (fun y _ => (qfib y).2)
+        _ = ((n/(D c).k) * (D c).k^(3*r)) * 𝒜 Y := by
+          rw [𝒴, 𝒰, ← 𝒥]
           simp [mul_comm]
-        _ ≤ _ := Nat.mul_le_mul_left _ sub.2
+        _ ≤ _ := 𝒣 _ sub.2
     let _ (j : J) (k : ChiefSize n) : Finite (KernelLabel P j k.val.val) :=
       (kernelLabel_finite_card P j k.val.val).1
-    let _ (j : J) (k : ChiefSize n) : Fintype (KernelLabel P j k.val.val) := Fintype.ofFinite _
+    let _ (j : J) (k : ChiefSize n) : Fintype (KernelLabel P j k.val.val) := 𝒨 _
     let _ : Fintype C := inferInstanceAs (Fintype ((j : J) × ((k : ChiefSize n) × KernelLabel P j k.val.val)))
     have total := count_by_fibers tag (fun c => (fibers c).1)
     have block (j : J) (z : ChiefSize n) :
-        2 * ((∑ K : KernelLabel P j z.val.val, Nat.card (B ⟨j,z,K⟩)) * 2^(2*r)) ≤
+        2 * ((∑ K : KernelLabel P j z.val.val, 𝒜 (B ⟨j,z,K⟩)) * 2^(2*r)) ≤
           2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
       let k := z.val.val
       have k_gt : 1 < k := z.property
-      have k_le : k ≤ n := Nat.le_of_lt_succ z.val.isLt
-      have pcard : Nat.card (P j) ≤ 2^r := by
+      have k_le : k ≤ n := 𝓍 z.val.isLt
+      have pcard : 𝒜 (P j) ≤ 2^r := by
         rw [valid.size]
-        exact (Nat.le_of_dvd valid.positive (Nat.ordProj_dvd n _)).trans lt.le
-      have nK : Nat.card (KernelLabel P j k) ≤ 2^(Nat.log 2 k*r) := by
+        exact (𝓂 valid.positive (𝓒 n _)).trans lt.le
+      have nK : 𝒜 (KernelLabel P j k) ≤ 2^(Nat.log 2 k*r) := by
         calc
-          _ ≤ Nat.card (P j)^Nat.log 2 k := (kernelLabel_finite_card P j k).2
-          _ ≤ (2^r)^Nat.log 2 k := Nat.pow_le_pow_left pcard _
+          _ ≤ 𝒜 (P j)^Nat.log 2 k := (kernelLabel_finite_card P j k).2
+          _ ≤ (2^r)^Nat.log 2 k := 𝒪 pcard _
           _ = _ := by rw [← pow_mul, mul_comm r]
-      have sumK : (∑ K : KernelLabel P j k, Nat.card (B ⟨j,z,K⟩)) ≤
+      have sumK : (∑ K : KernelLabel P j k, 𝒜 (B ⟨j,z,K⟩)) ≤
           2^(Nat.log 2 k*r) * ((n/k) * k^(3*r) * 2^(K*(r+1)^2 + 12*r*Nat.log 2 (n/k))) := by
         calc
-          _ ≤ ∑ _K : KernelLabel P j k, (n/k) * k^(3*r) * 2^(K*(r+1)^2 + 12*r*Nat.log 2 (n/k)) :=
-            Finset.sum_le_sum (fun K _ => (fibers ⟨j,z,K⟩).2)
-          _ = Nat.card (KernelLabel P j k) * ((n/k) * k^(3*r) * 2^(K*(r+1)^2 + 12*r*Nat.log 2 (n/k))) := by
-            rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
+          _ ≤ ∑ _K : KernelLabel P j k, (n/k) * k^(3*r) * 2^(K*(r+1)^2 + 12*r*Nat.log 2 (n/k)) := 𝒯 (fun K _ => (fibers ⟨j,z,K⟩).2)
+          _ = 𝒜 (KernelLabel P j k) * ((n/k) * k^(3*r) * 2^(K*(r+1)^2 + 12*r*Nat.log 2 (n/k))) := by
+            rw [𝒴, 𝒰, ← 𝒥]
             rfl
-          _ ≤ _ := Nat.mul_le_mul_right _ nK
-      exact (Nat.mul_le_mul_left 2 (Nat.mul_le_mul_right _ sumK)).trans
+          _ ≤ _ := 𝒳 _ nK
+      exact (𝒣 2 (𝒳 _ sumK)).trans
         (block_cost_exponent_rf K hr k_gt k_le lt.le)
-    have hcodes : Nat.card X_ab = ∑ j : J, ∑ z : ChiefSize n,
-        ∑ K : KernelLabel P j z.val.val, Nat.card (B ⟨j,z,K⟩) := by
+    have hcodes : 𝒜 X_ab = ∑ j : J, ∑ z : ChiefSize n,
+        ∑ K : KernelLabel P j z.val.val, 𝒜 (B ⟨j,z,K⟩) := by
       rw [total.2]
-      change (∑ c : (j : J) × ((k : ChiefSize n) × KernelLabel P j k.val.val), Nat.card (B c)) = _
-      rw [Fintype.sum_sigma]
-      apply Finset.sum_congr rfl
+      change (∑ c : (j : J) × ((k : ChiefSize n) × KernelLabel P j k.val.val), 𝒜 (B c)) = _
+      rw [𝓈]
+      apply 𝒼 rfl
       intro j _
-      rw [Fintype.sum_sigma]
-    have hsz : Fintype.card (ChiefSize n) ≤ 2^r := by
-      have h := Fintype.card_subtype_le (fun k : Fin (n+1) => 1 < k.val)
+      rw [𝓈]
+    have hsz : 𝒞 (ChiefSize n) ≤ 2^r := by
+      have h := 𝓘 (fun k : Fin (n+1) => 1 < k.val)
       exact h.trans (by simpa using lt)
-    have nout : Fintype.card J * Fintype.card (ChiefSize n) ≤ 2^(2*r) := by
+    have nout : 𝒞 J * 𝒞 (ChiefSize n) ≤ 2^(2*r) := by
       calc
-        _ ≤ 2^r * 2^r := Nat.mul_le_mul (number.trans r.lt_two_pow_self.le) hsz
+        _ ≤ 2^r * 2^r := 𝒲 (number.trans r.lt_two_pow_self.le) hsz
         _ = _ := by rw [← pow_add, two_mul]
-    have hmul_ab : 2 * Nat.card X_ab * 2^(2*r) ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) * 2^(2*r) := by
-      rw [hcodes, Finset.mul_sum, Finset.sum_mul]
+    have hmul_ab : 2 * 𝒜 X_ab * 2^(2*r) ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) * 2^(2*r) := by
+      rw [hcodes, 𝓏, 𝓎]
       calc
         _ = ∑ j : J, ∑ z : ChiefSize n,
-              2 * ((∑ K : KernelLabel P j z.val.val, Nat.card (B ⟨j,z,K⟩)) * 2^(2*r)) := by
-          apply Finset.sum_congr rfl
+              2 * ((∑ K : KernelLabel P j z.val.val, 𝒜 (B ⟨j,z,K⟩)) * 2^(2*r)) := by
+          apply 𝒼 rfl
           intro j _
-          rw [Finset.mul_sum, Finset.sum_mul]
-          apply Finset.sum_congr rfl
+          rw [𝓏, 𝓎]
+          apply 𝒼 rfl
           intro z _
           ring
         _ ≤ ∑ _j : J, ∑ _z : ChiefSize n, 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
-          apply Finset.sum_le_sum
+          apply 𝒯
           intro j _
-          apply Finset.sum_le_sum
+          apply 𝒯
           intro z _
           exact block j z
-        _ = 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) * (Fintype.card J * Fintype.card (ChiefSize n)) := by
-          simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.cast_id]
+        _ = 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) * (𝒞 J * 𝒞 (ChiefSize n)) := by
+          simp only [𝒴, 𝒰, nsmul_eq_mul, 𝓗]
           ac_rfl
-        _ ≤ _ := Nat.mul_le_mul_left _ nout
-    have hcardAB : 2 * Nat.card X_ab ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) :=
-      Nat.le_of_mul_le_mul_right hmul_ab (Nat.two_pow_pos _)
-    have hcardRF2 : 2 * Nat.card X_rf ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
+        _ ≤ _ := 𝒣 _ nout
+    have hcardAB : 2 * 𝒜 X_ab ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) :=
+      Nat.le_of_mul_le_mul_right hmul_ab (𝓑 _)
+    have hcardRF2 : 2 * 𝒜 X_rf ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
       calc
-        2 * Nat.card X_rf ≤ 2 * 2^(K*(r+1)^2) := Nat.mul_le_mul_left 2 hcardRF
+        2 * 𝒜 X_rf ≤ 2 * 2^(K*(r+1)^2) := 𝒣 2 hcardRF
         _ = 2^(K*(r+1)^2 + 1) := (pow_succ' 2 (K*(r+1)^2)).symm
         _ ≤ 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
-          apply Nat.pow_le_pow_right (by decide)
-          have h1 : 1 ≤ r * Nat.log 2 n := Nat.mul_pos hr hlogn
+          apply 𝒢 (by decide)
+          have h1 : 1 ≤ r * Nat.log 2 n := 𝓖 hr hlogn
           nlinarith only [h1]
     let XS := {x : X // x ∈ S n P}
     let eSplit : XS ≃ X_rf ⊕ X_ab :=
@@ -2314,10 +2311,10 @@ theorem marked_profile_recursive_bound_S (K : ℕ)
           · simp [h] }
     let _ : Finite X_rf := hfinRF
     let _ : Finite X_ab := total.1
-    refine ⟨Finite.of_equiv _ eSplit.symm, ?_⟩
-    have hcardSplit : Nat.card XS = Nat.card X_rf + Nat.card X_ab :=
-      (Nat.card_congr eSplit).trans Nat.card_sum
-    have h2 : 2 * Nat.card XS ≤ 2 * 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
+    refine ⟨𝓡 _ eSplit.symm, ?_⟩
+    have hcardSplit : 𝒜 XS = 𝒜 X_rf + 𝒜 X_ab :=
+      (𝒦 eSplit).trans Nat.card_sum
+    have h2 : 2 * 𝒜 XS ≤ 2 * 2^(K*(r+1)^2 + 12*r*Nat.log 2 n) := by
       rw [hcardSplit, Nat.mul_add]
       nlinarith only [hcardRF2, hcardAB]
     exact Nat.le_of_mul_le_mul_left h2 (by decide : 0 < 2)
@@ -2326,14 +2323,14 @@ theorem marked_profile_recursive_bound_S (K : ℕ)
 
 
 theorem commutator_lt_of_isSolvable_sub {G : Type*} [Group G] (R : Subgroup G)
-    [Group.IsSolvable R] (hR : R ≠ ⊥) : ⁅R, R⁆ < R := by
+    [𝒩 R] (hR : R ≠ ⊥) : ⁅R, R⁆ < R := by
   rw [← Subgroup.nontrivial_iff_ne_bot] at hR
   rw [← R.range_subtype, MonoidHom.range_eq_map, ← Subgroup.map_commutator,
     Subgroup.map_subtype_lt_map_subtype]
-  exact Group.IsSolvable.commutator_lt_top_of_nontrivial R
+  exact 𝒩.commutator_lt_top_of_nontrivial R
 
 theorem eq_bot_of_radicalFree_solvable_normal {G : Type*} [Group G] [Finite G]
-    (hRF : RadicalFree G) : ∀ R : Subgroup G, R.Normal → Group.IsSolvable R → R = ⊥ := by
+    (hRF : RadicalFree G) : ∀ R : Subgroup G, R.Normal → 𝒩 R → R = ⊥ := by
   intro R
   induction R using WellFoundedLT.induction with
   | _ R ih =>
@@ -2341,8 +2338,7 @@ theorem eq_bot_of_radicalFree_solvable_normal {G : Type*} [Group G] [Finite G]
     by_contra hne
     have hlt : ⁅R, R⁆ < R := commutator_lt_of_isSolvable_sub R hne
     haveI : (⁅R, R⁆).Normal := Subgroup.commutator_normal R R
-    haveI : Group.IsSolvable (⁅R, R⁆ : Subgroup G) :=
-      Group.isSolvable_of_isSolvable_injective (Subgroup.inclusion_injective hlt.le : Function.Injective
+    haveI : 𝒩 (⁅R, R⁆ : Subgroup G) := 𝓦 (Subgroup.inclusion_injective hlt.le : 𝒝
         (Subgroup.inclusion hlt.le))
     have hbot : ⁅R, R⁆ = ⊥ := ih _ hlt inferInstance inferInstance
     have habel : IsMulCommutative R := by
@@ -2354,17 +2350,17 @@ theorem eq_bot_of_radicalFree_solvable_normal {G : Type*} [Group G] [Finite G]
 
 /-- The family of groups with a solvable normal subgroup of index at most `√(m+1)`. -/
 def QgSolv (m : ℕ) (G : FiniteGrp.{0}) : Prop :=
-  ∃ R : Subgroup G, R.Normal ∧ Group.IsSolvable R ∧ R.index * R.index ≤ m + 1
+  ∃ R : Subgroup G, R.Normal ∧ 𝒩 R ∧ R.index * R.index ≤ m + 1
 
-theorem QgSolv_map (m : ℕ) (G H : FiniteGrp.{0}) (π : G →* H) (hs : Function.Surjective π) :
+theorem QgSolv_map (m : ℕ) (G H : FiniteGrp.{0}) (π : G →* H) (hs : 𝒧 π) :
     QgSolv m G → QgSolv m H := by
   rintro ⟨R, hRn, hRs, hidx⟩
   refine ⟨R.map π, hRn.map π hs, ?_, ?_⟩
-  · exact Group.isSolvable_of_surjective (f := π.subgroupMap R) (π.subgroupMap_surjective R)
+  · exact 𝓥 (f := π.subgroupMap R) (π.subgroupMap_surjective R)
   · have hd : (R.map π).index ∣ R.index := Subgroup.index_map_dvd R hs
     have hpos : 0 < R.index := Nat.pos_of_ne_zero Subgroup.index_ne_zero_of_finite
-    have hle : (R.map π).index ≤ R.index := Nat.le_of_dvd hpos hd
-    exact (Nat.mul_le_mul hle hle).trans hidx
+    have hle : (R.map π).index ≤ R.index := 𝓂 hpos hd
+    exact (𝒲 hle hle).trans hidx
 
 theorem QgSolv_iso (m : ℕ) (G H : FiniteGrp.{0}) (e : G ≃* H) : QgSolv m G ↔ QgSolv m H :=
   ⟨QgSolv_map m G H e.toMonoidHom e.surjective,
@@ -2376,20 +2372,20 @@ end Erdos1160ChiefSeries
 namespace Erdos1160ChiefSeries
 
 theorem radicalFree_Q_count {J : Type} [Fintype J] (prime : J → ℕ) (m : ℕ)
-    (number : Fintype.card J ≤ m) (n : ℕ) (P : J → FiniteGrp.{0})
+    (number : 𝒞 J ≤ m) (n : ℕ) (P : J → FiniteGrp.{0})
     (valid : PrescribedSylowSizes prime n P) :
     Finite {x : MarkedClass n P // x ∈ QSet (QgSolv m) (QgSolv_iso m) n P ∧ isRadicalFreeClass x} ∧
-      Nat.card {x : MarkedClass n P // x ∈ QSet (QgSolv m) (QgSolv_iso m) n P ∧
+      𝒜 {x : MarkedClass n P // x ∈ QSet (QgSolv m) (QgSolv_iso m) n P ∧
         isRadicalFreeClass x} ≤ 2 ^ (2 * (m + 1) ^ 2) := by
   classical
-  have hP : ∀ j, Nat.card (P j) ≤ n := by
+  have hP : ∀ j, 𝒜 (P j) ≤ n := by
     intro j
     rw [valid.size j]
     exact Nat.ordProj_le _ valid.positive.ne'
   by_cases hnn : n * n ≤ m + 1
   · obtain ⟨hf, hc⟩ := marked_class_count_small (P := P) (r := m) valid.positive hP hnn number
     haveI := hf
-    exact ⟨Subtype.finite, (Nat.card_le_card_of_injective _ Subtype.val_injective).trans hc⟩
+    exact ⟨Subtype.finite, (𝒠 _ Subtype.val_injective).trans hc⟩
   · have hemp : IsEmpty {x : MarkedClass n P // x ∈ QSet (QgSolv m) (QgSolv_iso m) n P ∧
         isRadicalFreeClass x} := by
       refine ⟨fun ⟨x, hxQ, hxr⟩ => ?_⟩
@@ -2405,31 +2401,31 @@ theorem radicalFree_Q_count {J : Type} [Fintype J] (prime : J → ℕ) (m : ℕ)
       have hR : R = ⊥ := eq_bot_of_radicalFree_solvable_normal hRF R hRn hRs
       rw [hR, Subgroup.index_bot, (Quotient.out x : Marked n P).size] at hidx
       exact hnn hidx
-    rw [Nat.card_eq_zero.mpr (Or.inl hemp)]
-    exact ⟨inferInstance, Nat.zero_le _⟩
+    rw [𝒬.mpr (Or.inl hemp)]
+    exact ⟨inferInstance, 𝒷 _⟩
 
 theorem family_bound_of_marked_fibers (E : ℕ) {n r : ℕ} (F : Set IsoClass)
     (Qm : ∀ p : Profile n, Set (MarkedClass n (fun i => representative (p i))))
-    (cover : F ⊆ Set.range
+    (cover : F ⊆ 𝒶
       (fun z : (p : Profile n) × {x // x ∈ Qm p} => forgetMarked z.2.val))
     (bound : ∀ p : Profile n, Finite {x // x ∈ Qm p} ∧
-      Nat.card {x // x ∈ Qm p} ≤ 2^(E*(r+1)^2)) :
+      𝒜 {x // x ∈ Qm p} ≤ 2^(E*(r+1)^2)) :
     F.ncard ≤ (∏ p ∈ n.primeFactors, g (p^n.factorization p)) * 2^(E*(r+1)^2) := by
   classical
   let _ (p : n.primeFactors) : Finite (orderClasses ((p : ℕ)^n.factorization p)) :=
     (orderClasses_finite _).to_subtype
   let _ : Finite (Profile n) := inferInstanceAs (Finite (∀ p : n.primeFactors, orderClasses _))
-  let _ := Fintype.ofFinite (Profile n)
+  let _ := 𝒨 (Profile n)
   let _ (p : Profile n) : Finite {x // x ∈ Qm p} := (bound p).1
   let T := (p : Profile n) × {x // x ∈ Qm p}
   let realize (z : T) := forgetMarked z.2.val
   calc
-    F.ncard ≤ (Set.range realize).ncard := Set.ncard_le_ncard cover (Set.finite_range _)
-    _ ≤ Nat.card T := Nat.card_le_card_of_surjective _ Set.rangeFactorization_surjective
-    _ = ∑ p : Profile n, Nat.card {x // x ∈ Qm p} := Nat.card_sigma
-    _ ≤ ∑ _p : Profile n, 2^(E*(r+1)^2) := Finset.sum_le_sum fun p _ => (bound p).2
+    F.ncard ≤ (𝒶 realize).ncard := Set.ncard_le_ncard cover (𝓐 _)
+    _ ≤ 𝒜 T := Nat.card_le_card_of_surjective _ Set.rangeFactorization_surjective
+    _ = ∑ p : Profile n, 𝒜 {x // x ∈ Qm p} := 𝒾
+    _ ≤ ∑ _p : Profile n, 2^(E*(r+1)^2) := 𝒯 fun p _ => (bound p).2
     _ = _ := by
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Nat.cast_id, ← Nat.card_eq_fintype_card,
+      rw [𝒴, 𝒰, nsmul_eq_mul, 𝓗, ← 𝒥,
         profile_card]
 
 end Erdos1160ChiefSeries
@@ -2439,8 +2435,8 @@ theorem OMA.solution :
   classical
   refine ⟨2 + 12, fun n m hnpos hlt => ?_⟩
   let F : Set Erdos1160ChiefSeries.IsoClass := Quotient.mk (isIsomorphicSetoid FiniteGrp.{0}) ''
-    {G : FiniteGrp.{0} | Nat.card G = n ∧ ¬ Group.IsSolvable G ∧
-      ∃ R : Subgroup G, R.Normal ∧ Group.IsSolvable R ∧ R.index * R.index ≤ m + 1}
+    {G : FiniteGrp.{0} | 𝒜 G = n ∧ ¬ 𝒩 G ∧
+      ∃ R : Subgroup G, R.Normal ∧ 𝒩 R ∧ R.index * R.index ≤ m + 1}
   have hbound : F.ncard ≤ (∏ p ∈ n.primeFactors, g (p ^ n.factorization p)) *
       2 ^ ((2 + 12) * (m + 1) ^ 2) := by
     refine Erdos1160ChiefSeries.family_bound_of_marked_fibers (2 + 12) (r := m) F
@@ -2469,10 +2465,10 @@ theorem OMA.solution :
         { positive := hnpos
           size := fun j => Erdos1160ChiefSeries.representative_card (profile j)
           cover := fun p hp dv => ⟨⟨p, Nat.mem_primeFactors.mpr ⟨hp, dv, hnpos.ne'⟩⟩, rfl⟩ }
-      have number : Fintype.card n.primeFactors ≤ m :=
+      have number : 𝒞 n.primeFactors ≤ m :=
         Erdos1160ChiefSeries.prime_indices_bound hnpos hlt
       obtain ⟨fin, h⟩ := Erdos1160ChiefSeries.marked_profile_recursive_bound_S 2
-        (Subtype.val : n.primeFactors → ℕ) (fun j => Nat.prime_of_mem_primeFactors j.property)
+        (Subtype.val : n.primeFactors → ℕ) (fun j => 𝒭 j.property)
         Subtype.val_injective m number
         (fun n' P' => Erdos1160ChiefSeries.QSet (Erdos1160ChiefSeries.QgSolv m)
           (Erdos1160ChiefSeries.QgSolv_iso m) n' P')
@@ -2482,8 +2478,8 @@ theorem OMA.solution :
         (fun n' P' valid' _ => Erdos1160ChiefSeries.radicalFree_Q_count
           (Subtype.val : n.primeFactors → ℕ) m number n' P' valid')
         n P valid hlt
-      refine ⟨fin, h.trans (Nat.pow_le_pow_right (by decide) ?_)⟩
+      refine ⟨fin, h.trans (𝒢 (by decide) ?_)⟩
       have lm : Nat.log 2 n ≤ m := (Nat.log_lt_of_lt_pow hnpos.ne' hlt).le
-      have hmul : 12 * m * Nat.log 2 n ≤ 12 * m * m := Nat.mul_le_mul_left (12 * m) lm
+      have hmul : 12 * m * Nat.log 2 n ≤ 12 * m * m := 𝒣 (12 * m) lm
       nlinarith only [hmul]
-  exact hbound.trans_eq (Nat.mul_comm _ _)
+  exact hbound.trans_eq (𝓄 _ _)

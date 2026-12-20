@@ -41,71 +41,44 @@ lemma coeff_eq_of_mul_coeff_eq_le {u f g : PowerSeries ℝ} (hu : PowerSeries.co
 noncomputable def negBinomSeries (D : ℕ) : PowerSeries ℝ :=
   PowerSeries.mk fun m => (-1 : ℝ) ^ m * (Nat.choose (D + m) D : ℝ)
 
+private lemma coeff_succ_one_add_X_mul (f : PowerSeries ℝ) (m : ℕ) :
+    PowerSeries.coeff (m + 1) ((1 + PowerSeries.X : PowerSeries ℝ) * f) =
+      PowerSeries.coeff (m + 1) f + PowerSeries.coeff m f := by
+  rw [PowerSeries.coeff_mul]
+  have hsub : ({(0, m + 1), (1, m)} : Finset (ℕ × ℕ)) ⊆
+      Finset.HasAntidiagonal.antidiagonal (m + 1) := by
+    intro p hp
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
+    rcases hp with rfl | rfl <;> simp [Finset.HasAntidiagonal.mem_antidiagonal, add_comm]
+  rw [← Finset.sum_subset hsub]
+  · rw [Finset.sum_pair (by simp)]
+    simp
+  · intro p hp hpnot
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hpnot
+    have hp1_ne0 : p.1 ≠ 0 := fun h0 => hpnot.1 (Prod.ext h0 (by omega))
+    have hp1_ne1 : p.1 ≠ 1 := fun h1 => hpnot.2 (Prod.ext h1 (by omega))
+    have hc : PowerSeries.coeff p.1 (1 + PowerSeries.X : PowerSeries ℝ) = 0 := by
+      simp [map_add, PowerSeries.coeff_one, PowerSeries.coeff_X, hp1_ne0, hp1_ne1]
+    rw [hc, zero_mul]
+
 lemma one_add_X_pow_mul_negBinomSeries (D : ℕ) :
     (1 + PowerSeries.X) ^ (D + 1) * negBinomSeries D = 1 := by
   induction D with
   | zero =>
     rw [zero_add, pow_one]
     ext m
-    rw [PowerSeries.coeff_mul, PowerSeries.coeff_one]
     rcases m with _ | m
-    · simp [negBinomSeries]
-    · have hsum : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (m + 1),
-          PowerSeries.coeff p.1 (1 + PowerSeries.X : PowerSeries ℝ) *
-            PowerSeries.coeff p.2 (negBinomSeries 0) =
-          PowerSeries.coeff 0 (1 + PowerSeries.X : PowerSeries ℝ) *
-            PowerSeries.coeff (m + 1) (negBinomSeries 0) +
-          PowerSeries.coeff 1 (1 + PowerSeries.X : PowerSeries ℝ) *
-            PowerSeries.coeff m (negBinomSeries 0) := by
-        have hsub : ({(0, m + 1), (1, m)} : Finset (ℕ × ℕ)) ⊆
-            Finset.HasAntidiagonal.antidiagonal (m + 1) := by
-          intro p hp
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-          rcases hp with rfl | rfl <;> simp [Finset.HasAntidiagonal.mem_antidiagonal, add_comm]
-        rw [← Finset.sum_subset hsub]
-        · rw [Finset.sum_pair (by simp)]
-        · intro p hp hpnot
-          rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hpnot
-          have hp1_ne0 : p.1 ≠ 0 := by
-            intro h0; exact hpnot.1 (Prod.ext h0 (by omega))
-          have hp1_ne1 : p.1 ≠ 1 := by
-            intro h1; exact hpnot.2 (Prod.ext h1 (by omega))
-          have hc : PowerSeries.coeff p.1 (1 + PowerSeries.X : PowerSeries ℝ) = 0 := by
-            simp [map_add, PowerSeries.coeff_one, PowerSeries.coeff_X, hp1_ne0, hp1_ne1]
-          rw [hc, zero_mul]
-      rw [hsum]
+    · simp [negBinomSeries, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    · rw [coeff_succ_one_add_X_mul]
       simp [negBinomSeries, pow_succ]
   | succ D ih =>
     have hstep : (1 + PowerSeries.X : PowerSeries ℝ) * negBinomSeries (D + 1) =
         negBinomSeries D := by
       ext m
-      rw [PowerSeries.coeff_mul]
       rcases m with _ | m
-      · simp [negBinomSeries]
-      · have hsub : ({(0, m + 1), (1, m)} : Finset (ℕ × ℕ)) ⊆
-            Finset.HasAntidiagonal.antidiagonal (m + 1) := by
-          intro p hp
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-          rcases hp with rfl | rfl <;> simp [Finset.HasAntidiagonal.mem_antidiagonal, add_comm]
-        have hsum : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (m + 1),
-            PowerSeries.coeff p.1 (1 + PowerSeries.X : PowerSeries ℝ) *
-              PowerSeries.coeff p.2 (negBinomSeries (D + 1)) =
-            PowerSeries.coeff 0 (1 + PowerSeries.X : PowerSeries ℝ) *
-              PowerSeries.coeff (m + 1) (negBinomSeries (D + 1)) +
-            PowerSeries.coeff 1 (1 + PowerSeries.X : PowerSeries ℝ) *
-              PowerSeries.coeff m (negBinomSeries (D + 1)) := by
-          rw [← Finset.sum_subset hsub]
-          · rw [Finset.sum_pair (by simp)]
-          · intro p hp hpnot
-            rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
-            simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hpnot
-            have hp1_ne0 : p.1 ≠ 0 := fun h0 => hpnot.1 (Prod.ext h0 (by omega))
-            have hp1_ne1 : p.1 ≠ 1 := fun h1 => hpnot.2 (Prod.ext h1 (by omega))
-            have hc : PowerSeries.coeff p.1 (1 + PowerSeries.X : PowerSeries ℝ) = 0 := by
-              simp [map_add, PowerSeries.coeff_one, PowerSeries.coeff_X, hp1_ne0, hp1_ne1]
-            rw [hc, zero_mul]
-        rw [hsum]
+      · simp [negBinomSeries, PowerSeries.coeff_zero_eq_constantCoeff_apply]
+      · rw [coeff_succ_one_add_X_mul]
         simp only [map_add, PowerSeries.coeff_one, PowerSeries.coeff_X, negBinomSeries,
           PowerSeries.coeff_mk]
         norm_num
@@ -161,6 +134,8 @@ lemma coeff_summand (n k : ℕ) (hk : 1 ≤ k) :
   have hk0 : k ≠ 0 := by omega
   have h1x_cc : PowerSeries.constantCoeff (1 + PowerSeries.X : PowerSeries ℝ) ≠ 0 := by
     simp [map_add, PowerSeries.constantCoeff_X]
+  have hinv : (1 + PowerSeries.X : PowerSeries ℝ) * (1 + PowerSeries.X)⁻¹ = 1 := by
+    rw [mul_comm, PowerSeries.inv_mul_cancel _ h1x_cc]
   have hdenom_cc :
       PowerSeries.constantCoeff (PowerSeries.X ^ k + (1 + PowerSeries.X : PowerSeries ℝ) ^ k) ≠ 0 := by
     rw [map_add, map_pow, map_pow, map_add, map_one, PowerSeries.constantCoeff_X,
@@ -173,8 +148,6 @@ lemma coeff_summand (n k : ℕ) (hk : 1 ≤ k) :
   set W : PowerSeries ℝ := PowerSeries.X ^ k * ((1 + PowerSeries.X : PowerSeries ℝ)⁻¹) ^ k
   have hfac : PowerSeries.X ^ k + (1 + PowerSeries.X : PowerSeries ℝ) ^ k =
       (1 + PowerSeries.X) ^ k * (1 + W) := by
-    have hinv : (1 + PowerSeries.X : PowerSeries ℝ) * (1 + PowerSeries.X)⁻¹ = 1 := by
-      rw [mul_comm, PowerSeries.inv_mul_cancel _ h1x_cc]
     calc PowerSeries.X ^ k + (1 + PowerSeries.X : PowerSeries ℝ) ^ k
         = (1 + PowerSeries.X) ^ k +
             PowerSeries.X ^ k * ((1 + PowerSeries.X) * (1 + PowerSeries.X)⁻¹) ^ k := by
@@ -189,8 +162,6 @@ lemma coeff_summand (n k : ℕ) (hk : 1 ≤ k) :
     (k : PowerSeries ℝ) * PowerSeries.X ^ k * (1 + PowerSeries.X)⁻¹ *
       ((1 + PowerSeries.X)⁻¹) ^ k * ∑ j ∈ Finset.range (n + 1), (-W) ^ j
   have huf : u * f = (k : PowerSeries ℝ) * PowerSeries.X ^ k := by
-    have hinv1 : (1 + PowerSeries.X : PowerSeries ℝ) * (1 + PowerSeries.X)⁻¹ = 1 := by
-      rw [mul_comm, PowerSeries.inv_mul_cancel _ h1x_cc]
     have hinv2 : (PowerSeries.X ^ k + (1 + PowerSeries.X : PowerSeries ℝ) ^ k) *
         (PowerSeries.X ^ k + (1 + PowerSeries.X) ^ k)⁻¹ = 1 := by
       rw [mul_comm, PowerSeries.inv_mul_cancel _ hdenom_cc]
@@ -200,10 +171,8 @@ lemma coeff_summand (n k : ℕ) (hk : 1 ≤ k) :
               (PowerSeries.X ^ k + (1 + PowerSeries.X) ^ k)⁻¹) *
             ((k : PowerSeries ℝ) * PowerSeries.X ^ k) := by
           dsimp only [u, f]; ring
-      _ = (k : PowerSeries ℝ) * PowerSeries.X ^ k := by rw [hinv1, hinv2, one_mul, one_mul]
+      _ = (k : PowerSeries ℝ) * PowerSeries.X ^ k := by rw [hinv, hinv2, one_mul, one_mul]
   have huQ : u * Q = (k : PowerSeries ℝ) * PowerSeries.X ^ k * (1 - (-W) ^ (n + 1)) := by
-    have hinv1 : (1 + PowerSeries.X : PowerSeries ℝ) * (1 + PowerSeries.X)⁻¹ = 1 := by
-      rw [mul_comm, PowerSeries.inv_mul_cancel _ h1x_cc]
     calc u * Q
         = ((1 + PowerSeries.X) * (1 + PowerSeries.X)⁻¹) *
             (((1 + PowerSeries.X) * (1 + PowerSeries.X)⁻¹) ^ k) *
@@ -211,7 +180,7 @@ lemma coeff_summand (n k : ℕ) (hk : 1 ≤ k) :
             ((1 + W) * ∑ j ∈ Finset.range (n + 1), (-W) ^ j) := by
           dsimp only [u, Q]; rw [hfac, mul_pow]; ring
       _ = (k : PowerSeries ℝ) * PowerSeries.X ^ k * (1 - (-W) ^ (n + 1)) := by
-          rw [hinv1, one_pow, one_mul, one_mul, one_add_mul_geom_sum_neg]
+          rw [hinv, one_pow, one_mul, one_mul, one_add_mul_geom_sum_neg]
   have heq_le : ∀ m ≤ n, PowerSeries.coeff m (u * f) = PowerSeries.coeff m (u * Q) := by
     intro m hm
     rw [huf, huQ, mul_sub, mul_one, map_sub]
@@ -598,14 +567,15 @@ lemma tendsto_S_div_pow (m : ℕ) (hm : 1 ≤ m) :
     Filter.Tendsto (fun n : ℕ => S n m / (2 : ℝ) ^ n) Filter.atTop
       (nhds (if Even m then 1 / (2 * (m : ℝ)) else 0)) := by
   have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  let T := (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0))
   let L : ℝ := if Even m then 1 / (2 * (m : ℝ)) else 0
   have hbound : ∀ n ≥ 1, |S n m / (2 : ℝ) ^ n - L| ≤
       (1 / (2 * (m : ℝ))) *
-        ∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+        ∑ j ∈ T,
           (‖1 + omega m j‖ / 2) ^ (n - 1) := by
     intro n hn
     have hS : ((S n m / (2 : ℝ) ^ n - L : ℝ) : ℂ) =
-        (∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+        (∑ j ∈ T,
           omega m j * (1 + omega m j) ^ (n - 1)) / ((m : ℂ) * (2 : ℂ) ^ n) := by
       push_cast
       rw [S_eq_roots_sum n m hn hm]
@@ -624,11 +594,12 @@ lemma tendsto_S_div_pow (m : ℕ) (hm : 1 ≤ m) :
         have h0_mem : 0 ∈ Finset.range m := Finset.mem_range.mpr hm
         have hsplit : ∑ j ∈ Finset.range m, omega m j * (1 + omega m j) ^ (n - 1) =
             omega m 0 * (1 + omega m 0) ^ (n - 1) +
-            ∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+            ∑ j ∈ T,
               omega m j * (1 + omega m j) ^ (n - 1) := by
-          have hfilt : (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)) =
+          have hfilt : T =
               (Finset.range m).erase 0 := by
             ext j
+            dsimp only [T]
             simp only [Finset.mem_filter, Finset.mem_erase, hev, true_and, and_comm]
           rw [hfilt]
           exact (Finset.add_sum_erase (Finset.range m)
@@ -646,8 +617,9 @@ lemma tendsto_S_div_pow (m : ℕ) (hm : 1 ≤ m) :
         field_simp [hmC, h2nC]
         ring
       · have hL : L = 0 := if_neg hev
-        have hfilt : (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)) = Finset.range m := by
+        have hfilt : T = Finset.range m := by
           ext j
+          dsimp only [T]
           simp [hev]
         rw [hL, hfilt]
         push_cast
@@ -656,18 +628,18 @@ lemma tendsto_S_div_pow (m : ℕ) (hm : 1 ≤ m) :
     have hden : ‖(m : ℂ) * (2 : ℂ) ^ n‖ = (m : ℝ) * (2 : ℝ) ^ n := by
       rw [norm_mul, Complex.norm_natCast, norm_pow, Complex.norm_ofNat]
     rw [hden]
-    have htri : ‖∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+    have htri : ‖∑ j ∈ T,
           omega m j * (1 + omega m j) ^ (n - 1)‖ ≤
-        ∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+        ∑ j ∈ T,
           ‖1 + omega m j‖ ^ (n - 1) := by
       refine (norm_sum_le _ _).trans_eq ?_
       refine Finset.sum_congr rfl fun j _ => ?_
       have hw : ‖omega m j‖ = 1 := Complex.norm_exp_ofReal_mul_I _
       rw [norm_mul, hw, one_mul, norm_pow]
-    have hdiv : (∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+    have hdiv : (∑ j ∈ T,
           ‖1 + omega m j‖ ^ (n - 1)) / ((m : ℝ) * (2 : ℝ) ^ n) =
         (1 / (2 * (m : ℝ))) *
-          ∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+          ∑ j ∈ T,
             (‖1 + omega m j‖ / 2) ^ (n - 1) := by
       have h2n : (2 : ℝ) ^ n = 2 * (2 : ℝ) ^ (n - 1) := by
         conv_lhs => rw [← Nat.sub_add_cancel hn]
@@ -681,14 +653,14 @@ lemma tendsto_S_div_pow (m : ℕ) (hm : 1 ≤ m) :
     exact div_le_div_of_nonneg_right htri (by positivity)
   have htend_rhs : Filter.Tendsto
       (fun n : ℕ => (1 / (2 * (m : ℝ))) *
-        ∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+        ∑ j ∈ T,
           (‖1 + omega m j‖ / 2) ^ (n - 1))
       Filter.atTop (nhds 0) := by
     have hsum0 : Filter.Tendsto
-        (fun n : ℕ => ∑ j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)),
+        (fun n : ℕ => ∑ j ∈ T,
           (‖1 + omega m j‖ / 2) ^ (n - 1))
         Filter.atTop (nhds 0) := by
-      have hconst : (0 : ℝ) = ∑ _j ∈ (Finset.range m).filter (fun j => ¬ (Even m ∧ j = 0)), (0 : ℝ) := by
+      have hconst : (0 : ℝ) = ∑ _j ∈ T, (0 : ℝ) := by
         simp
       rw [hconst]
       refine tendsto_finsetSum _ fun j hj => ?_
@@ -924,16 +896,9 @@ lemma centralBinom_sq_mul_le (k : ℕ) :
   | succ k ih =>
     have hrec : (k + 1) * Nat.choose (2 * k + 2) (k + 1) =
         2 * (2 * k + 1) * Nat.choose (2 * k) k := by
-      have h1 : (2 * k + 2) * Nat.choose (2 * k + 1) k =
-          Nat.choose (2 * k + 2) (k + 1) * (k + 1) := Nat.add_one_mul_choose_eq (2 * k + 1) k
-      have h2 : (2 * k + 1) * Nat.choose (2 * k) k =
-          Nat.choose (2 * k + 1) (k + 1) * (k + 1) := Nat.add_one_mul_choose_eq (2 * k) k
-      have hsym : Nat.choose (2 * k + 1) (k + 1) = Nat.choose (2 * k + 1) k := by
-        rw [← Nat.choose_symm (by omega : k ≤ 2 * k + 1)]
-        congr 1
-        omega
-      rw [hsym] at h2
-      nlinarith
+      have h := Nat.succ_mul_centralBinom_succ k
+      rw [Nat.centralBinom, show 2 * (k + 1) = 2 * k + 2 by ring] at h
+      exact h
     have h16 : (k + 1) ^ 2 * (Nat.choose (2 * (k + 1)) (k + 1) ^ 2 * (2 * (k + 1) + 1)) ≤
         (k + 1) ^ 2 * 16 ^ (k + 1) := by
       have hmul : (k + 1) ^ 2 * (Nat.choose (2 * (k + 1)) (k + 1) ^ 2 * (2 * (k + 1) + 1)) =
@@ -947,6 +912,17 @@ lemma centralBinom_sq_mul_le (k : ℕ) :
       nlinarith [ih]
     exact Nat.le_of_mul_le_mul_left h16 (by positivity)
 
+private lemma central_choose_sq_mul_le (k : ℕ) :
+    (Nat.choose (2 * k) k : ℝ) ^ 2 * (2 * (k : ℝ)) ≤ ((4 : ℝ) ^ k) ^ 2 := by
+  have hnat := centralBinom_sq_mul_le k
+  have hreal : (Nat.choose (2 * k) k : ℝ) ^ 2 * (2 * (k : ℝ) + 1) ≤ (16 : ℝ) ^ k := by
+    exact_mod_cast hnat
+  have h16 : (16 : ℝ) ^ k = ((4 : ℝ) ^ k) ^ 2 := by
+    have : (16 : ℝ) = (4 : ℝ) ^ 2 := by norm_num
+    rw [this, ← pow_mul, mul_comm 2 k, pow_mul]
+  rw [h16] at hreal
+  nlinarith [sq_nonneg (Nat.choose (2 * k) k : ℝ)]
+
 lemma middle_choose_div_pow_le (N : ℕ) (hN : 1 ≤ N) :
     (Nat.choose N (N / 2) : ℝ) / (2 : ℝ) ^ N ≤ 2 / Real.sqrt (N : ℝ) := by
   have hsqrt_pos : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast hN)
@@ -954,15 +930,7 @@ lemma middle_choose_div_pow_le (N : ℕ) (hN : 1 ≤ N) :
   · have hk2 : N = 2 * k := by omega
     have hk_pos : 1 ≤ k := by omega
     rw [hk2, Nat.mul_div_right k (by omega : 0 < 2)]
-    have hsq : (Nat.choose (2 * k) k : ℝ) ^ 2 * (2 * (k : ℝ)) ≤ ((4 : ℝ) ^ k) ^ 2 := by
-      have hnat : (Nat.choose (2 * k) k) ^ 2 * (2 * k + 1) ≤ 16 ^ k := centralBinom_sq_mul_le k
-      have hreal : (Nat.choose (2 * k) k : ℝ) ^ 2 * (2 * (k : ℝ) + 1) ≤ (16 : ℝ) ^ k := by
-        exact_mod_cast hnat
-      have h16 : (16 : ℝ) ^ k = ((4 : ℝ) ^ k) ^ 2 := by
-        have : (16 : ℝ) = (4 : ℝ) ^ 2 := by norm_num
-        rw [this, ← pow_mul, mul_comm 2 k, pow_mul]
-      rw [h16] at hreal
-      nlinarith [sq_nonneg (Nat.choose (2 * k) k : ℝ)]
+    have hsq := central_choose_sq_mul_le k
     have h2pow : (2 : ℝ) ^ (2 * k) = (4 : ℝ) ^ k := by
       rw [pow_mul]; norm_num
     rw [h2pow]
@@ -987,17 +955,7 @@ lemma middle_choose_div_pow_le (N : ℕ) (hN : 1 ≤ N) :
         _ ≤ Nat.choose (2 * k + 2) (k + 1) := by
             rw [Nat.choose_succ_succ (2 * k + 1) k]
             omega
-    have hsq : (Nat.choose (2 * (k + 1)) (k + 1) : ℝ) ^ 2 * (2 * ((k + 1 : ℕ) : ℝ)) ≤
-        ((4 : ℝ) ^ (k + 1)) ^ 2 := by
-      have hnat := centralBinom_sq_mul_le (k + 1)
-      have hreal : (Nat.choose (2 * (k + 1)) (k + 1) : ℝ) ^ 2 *
-          (2 * ((k + 1 : ℕ) : ℝ) + 1) ≤ (16 : ℝ) ^ (k + 1) := by
-        exact_mod_cast hnat
-      have h16 : (16 : ℝ) ^ (k + 1) = ((4 : ℝ) ^ (k + 1)) ^ 2 := by
-        have : (16 : ℝ) = (4 : ℝ) ^ 2 := by norm_num
-        rw [this, ← pow_mul, mul_comm 2 (k + 1), pow_mul]
-      rw [h16] at hreal
-      nlinarith [sq_nonneg (Nat.choose (2 * (k + 1)) (k + 1) : ℝ)]
+    have hsq := central_choose_sq_mul_le (k + 1)
     have h4pow : (4 : ℝ) ^ (k + 1) = 2 * (2 : ℝ) ^ N := by
       have h21 : N = 2 * k + 1 := by omega
       rw [h21, pow_succ, pow_add, pow_mul]
@@ -1097,7 +1055,6 @@ lemma sum_inv_sq_tail_le (M n : ℕ) (hM : 1 ≤ M) :
         have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
         have : 0 ≤ 1 / (n : ℝ) := by positivity
         linarith
-    have hM0 : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     calc (1 / 2 : ℝ) * ∑ m ∈ Finset.Icc (M + 1) n, (1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ))
         ≤ (1 / 2 : ℝ) * (1 / (M : ℝ)) := by linarith
       _ = 1 / (2 * (M : ℝ)) := by ring
@@ -1275,9 +1232,13 @@ theorem main_proof :
         linarith
     rcases hM_exists with ⟨T, hT1, hzeta_close, hM_small⟩
     set M := 2 * T
+    let P : ℕ → ℝ := fun n => ∑ m ∈ Finset.Icc 1 M,
+      ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)
+    let Q : ℕ → ℝ := fun n => ∑ m ∈ Finset.Icc (M + 1) n,
+      ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)
     have hM_pos : 1 ≤ M := by omega
     have hfin_lim : Filter.Tendsto
-        (fun n : ℕ => ∑ m ∈ Finset.Icc 1 M, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n))
+        (fun n : ℕ => P n)
         Filter.atTop (nhds (∑ m ∈ Finset.Icc 1 M, L m)) := by
       refine tendsto_finsetSum _ fun m hm => ?_
       rw [Finset.mem_Icc] at hm
@@ -1301,13 +1262,10 @@ theorem main_proof :
     rcases (Metric.tendsto_atTop.mp tendsto_one_add_log_div_sqrt) (ε / 12) (by positivity) with
       ⟨N2, hN2⟩
     refine ⟨max (max M N1) (max N2 2), fun n hn => ?_⟩
-    have hnM : M ≤ n := le_trans (le_max_left _ _) (le_trans (le_max_left _ _) hn)
     have hnN1 : N1 ≤ n := le_trans (le_max_right _ _) (le_trans (le_max_left _ _) hn)
     have hnN2 : N2 ≤ n := le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hn)
     have hn2 : 2 ≤ n := le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hn)
-    have hsplit : F n =
-        (∑ m ∈ Finset.Icc 1 M, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)) +
-        ∑ m ∈ Finset.Icc (M + 1) n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n) := by
+    have hsplit : F n = P n + Q n := by
       dsimp only [F]
       rw [a_eq_sum_S n (by omega)]
       have hunion : Finset.Icc 1 n = Finset.Icc 1 M ∪ Finset.Icc (M + 1) n := by
@@ -1318,9 +1276,7 @@ theorem main_proof :
         rw [Finset.mem_Icc] at hm1 hm2
         omega
       rw [hunion, Finset.sum_union hdisj]
-    have htail_bnd :
-        |∑ m ∈ Finset.Icc (M + 1) n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)| <
-          ε / 3 := by
+    have htail_bnd : |Q n| < ε / 3 := by
       have hterm_le : ∀ m ∈ Finset.Icc (M + 1) n,
           |((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)| ≤
             1 / (2 * (m : ℝ) ^ 2) +
@@ -1378,18 +1334,12 @@ theorem main_proof :
     have hfin_close := hN1 n hnN1
     rw [Real.dist_eq] at hfin_close ⊢
     rw [hsplit]
-    calc |(∑ m ∈ Finset.Icc 1 M, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)) +
-            (∑ m ∈ Finset.Icc (M + 1) n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)) -
-            (-(Real.pi ^ 2 / 48))|
-        = |((∑ m ∈ Finset.Icc 1 M, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)) -
-              ∑ m ∈ Finset.Icc 1 M, L m) +
-            (∑ m ∈ Finset.Icc 1 M, L m - (-(Real.pi ^ 2 / 48))) +
-            ∑ m ∈ Finset.Icc (M + 1) n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)| := by
+    calc |P n + Q n - (-(Real.pi ^ 2 / 48))|
+        = |(P n - ∑ m ∈ Finset.Icc 1 M, L m) +
+            (∑ m ∈ Finset.Icc 1 M, L m - (-(Real.pi ^ 2 / 48))) + Q n| := by
           congr 1; ring
-      _ ≤ |(∑ m ∈ Finset.Icc 1 M, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)) -
-              ∑ m ∈ Finset.Icc 1 M, L m| +
-            |∑ m ∈ Finset.Icc 1 M, L m - (-(Real.pi ^ 2 / 48))| +
-            |∑ m ∈ Finset.Icc (M + 1) n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * (S n m / (2 : ℝ) ^ n)| :=
+      _ ≤ |P n - ∑ m ∈ Finset.Icc 1 M, L m| +
+            |∑ m ∈ Finset.Icc 1 M, L m - (-(Real.pi ^ 2 / 48))| + |Q n| :=
           le_trans (abs_add_le _ _) (add_le_add (abs_add_le _ _) le_rfl)
       _ < ε / 3 + ε / 3 + ε / 3 := by linarith
       _ = ε := by ring

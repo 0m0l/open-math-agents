@@ -346,11 +346,12 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, 
     return { ok: true, problem: l.problem_id, handle: l.handle, id, pr, verdict: v };
   };
 
+  // A verdict sent again never lowers the points recorded (a credit once shown never reads lower): MAX, as 033 on Supabase.
   const verdict = async () => {
     const problem = String(a.problem ?? ""), handle = String(a.handle ?? ""), pr = String(a.pr ?? ""), v = String(a.verdict ?? "");
     if (!problem || !pr || !["accepted", "rejected", "fault"].includes(v)) return { error: "bad_verdict" };
     await run(`INSERT INTO oma_desk_solutions (pr_url, problem_id, handle, verdict, polarity, agent, model, points, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (pr_url) DO UPDATE SET verdict = excluded.verdict, agent = excluded.agent, model = excluded.model, points = excluded.points`,
+      ON CONFLICT (pr_url) DO UPDATE SET verdict = excluded.verdict, agent = excluded.agent, model = excluded.model, points = MAX(points, excluded.points)`,
       pr, problem, handle, v, a.polarity === "disproof" ? "disproof" : "proof", str(a.agent)?.slice(0, 80) ?? null, str(a.model)?.slice(0, 80) ?? null, int(a.points) ?? 0, now);
     await event(v, problem, handle, pr);
     if (v === "accepted") await run("UPDATE oma_desk_leases SET status = 'settled', ended_at = ? WHERE problem_id = ? AND status = 'active'", now, problem);
@@ -592,4 +593,37 @@ async function boardOp(db: D1Like, now: number, call: Record<string, unknown>, h
       JSON.stringify([...checked]), JSON.stringify([...failed]), ok ? it.fail_detail : String(a.detail ?? "").slice(0, 500), now, it.id);
   }
   return { ok: true, item: k, compiles: ok };
+}
+
+/** Bulk credit writes on D1: its batch API runs all supported statements in one transaction.
+ * D1 has no reduction implementation; those items retain a retryable failure, as on the single route. */
+export async function d1CreditBatch(db: D1Like, writes: import("./creditbatch").CreditWrite[]): Promise<import("./creditbatch").CreditResult[]> {
+  await ensure(db);
+  const statements: D1Stmt[] = [];
+  const now = Date.now();
+  const st = (sql: string, ...args: unknown[]) => statements.push(db.prepare(sql).bind(...args));
+  const results = writes.map(({ fn, args: a }) => {
+    const problem = String(a.problem ?? ""), handle = String(a.handle ?? ""), pr = String(a.pr ?? "");
+    const verdict = fn === "verdict2" || fn === "verdict3";
+    const kind = String(verdict ? a.verdict : a.kind), detail = String(verdict ? a.pr : a.detail).slice(0, 4000);
+    if ((!verdict && fn !== "log") || !problem || (verdict && (!pr || !["accepted", "rejected", "fault"].includes(kind))) ||
+        (!verdict && !["formalized", "shorter"].includes(kind)))
+      return { status: 503, body: { error: "desk_unavailable" } };
+    if (verdict) {
+      st(`INSERT INTO oma_desk_solutions (pr_url, problem_id, handle, verdict, polarity, agent, model, points, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (pr_url) DO UPDATE SET verdict = excluded.verdict,
+        agent = excluded.agent, model = excluded.model, points = MAX(points, excluded.points)`,
+      pr, problem, handle, kind, a.polarity === "disproof" ? "disproof" : "proof",
+      str(a.agent)?.slice(0, 80) ?? null, str(a.model)?.slice(0, 80) ?? null, int(a.points) ?? 0, now);
+    }
+    // Replays also deduplicate against events recorded by the single endpoint.
+    st(`INSERT INTO oma_desk_events (kind, problem_id, handle, detail, created_at) SELECT ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM oma_desk_events WHERE kind = ? AND problem_id = ? AND detail = ?)`,
+    kind, problem, handle, detail, now, kind, problem, detail);
+    if (verdict && kind === "accepted")
+      st("UPDATE oma_desk_leases SET status = 'settled', ended_at = ? WHERE problem_id = ? AND status = 'active'", now, problem);
+    return { status: 200, body: { ok: true } };
+  });
+  if (statements.length) await db.batch(statements);
+  return results;
 }

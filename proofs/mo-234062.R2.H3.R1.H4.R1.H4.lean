@@ -1,4 +1,9 @@
 import OMAReductions.R_mo_234062_R2_H3_R1_H4_R1
+open Finset renaming Ico → 𝒞,sum_le_sum → 𝒢,mem_Ico → 𝒣,mul_sum → 𝒦,sum_nonneg → 𝒭,sum_add_distrib → 𝒰,sum_const → 𝒳,sum_mul → 𝓇,sum_congr → 𝓏,sum_Ico_succ_top → 𝓐
+open MeasureTheory renaming volume → 𝒱,ae_restrict_iff' → 𝓌
+open Nat renaming card_Ico → 𝒷,sub_le → 𝒹,cast_nonneg → 𝓉,zero_le → 𝓎
+open Real renaming sqrt → 𝒜,exp → 𝒝,log → 𝒠,arsinh → 𝒡,exp_pos → 𝒤,sqrt_le_sqrt → 𝒥,add_one_le_exp → 𝒧,sqrt_pos → 𝒨,sinh → 𝒩,exp_add → 𝒪,cosh → 𝒬,sq_sqrt → 𝒯,sqrt_sq → 𝒲,sqrt_nonneg → 𝒴,exp_le_one_iff → 𝒵,log_le_log → 𝒶,sinh_pos_iff → 𝒸,exp_le_exp → 𝒺,exp_one_gt_d9 → 𝒻,quadratic_le_exp_of_nonneg → 𝒼,sqrt_one → 𝒽,log_pow → 𝒾,exp_neg → 𝒿,exp_log → 𝓀,log_two_lt_d9 → 𝓂,cosh_sub_sinh → 𝓃,sqrt_le_left → 𝓄,exp_one_pow → 𝓅,exp_nat_mul → 𝓆,sinh_eq → 𝓊,cosh_eq → 𝓋,sinh_sub → 𝓒,sinh_nonneg_iff → 𝓓,sinh_le_sinh → 𝓔,rpow_nonneg → 𝓖,rpow_natCast → 𝓗,rpow_mul → 𝓘,one_le_cosh → 𝓙,norm_eq_abs → 𝓚,lt_log_iff_exp_lt → 𝓛,log_mul → 𝓜,log_lt_iff_lt_exp → 𝓠,log_le_sub_one_of_pos → 𝓡,log_le_iff_le_exp → 𝓢,log_div → 𝓣,le_log_iff_exp_le → 𝓥,exp_zero → 𝓦,exp_sub → 𝓧,exp_one_lt_d9 → 𝓨,exp_lt_exp → 𝓩,cosh_pos → 𝓪,cosh_le_cosh → 𝓫,arsinh_zero → 𝓬
+
 
 /-! # mo-234062.R2.H3.R1.H4.R1.H4 — the path-cell condition for every m ≥ 30001 (analytic tail)
 
@@ -16,7 +21,7 @@ namespace WDG234T
 /-! ### Part 1 (wDG run 16): generic sums, mean-value telescoping, sqrt facts, numeric constants -/
 
 set_option maxHeartbeats 1000000 in
-lemma tele (g : ℕ → ℝ) : ∀ m : ℕ, 1 ≤ m → ∑ k ∈ Finset.Ico 1 m, (g k - g (k + 1)) = g 1 - g m := by
+lemma tele (g : ℕ → ℝ) : ∀ m : ℕ, 1 ≤ m → ∑ k ∈ 𝒞 1 m, (g k - g (k + 1)) = g 1 - g m := by
   intro m hm
   induction m with
   | zero => omega
@@ -24,19 +29,19 @@ lemma tele (g : ℕ → ℝ) : ∀ m : ℕ, 1 ≤ m → ∑ k ∈ Finset.Ico 1 m
     rcases Nat.lt_or_ge n 1 with h | h
     · have : n = 0 := by omega
       subst this; simp
-    · rw [Finset.sum_Ico_succ_top h, ih h]; ring
+    · rw [𝓐 h, ih h]; ring
 
 /- `Σ_{k=1}^{m-1} 1/(a² + (k/m)²) ≤ 2m/a` (telescoping, `(c+k)² ≤ 2(c²+k²)`). -/
 set_option maxHeartbeats 1000000 in
 lemma sum_inv_sq_le (m : ℕ) (a : ℝ) (ha : 0 < a) (hm : 1 ≤ m) :
-    ∑ k ∈ Finset.Ico 1 m, 1 / (a ^ 2 + ((k : ℝ) / m) ^ 2) ≤ 2 * (m : ℝ) / a := by
+    ∑ k ∈ 𝒞 1 m, 1 / (a ^ 2 + ((k : ℝ) / m) ^ 2) ≤ 2 * (m : ℝ) / a := by
   have hM : (0 : ℝ) < m := by exact_mod_cast hm
   set M : ℝ := (m : ℝ) with hMdef
   have hc : 0 < M * a := mul_pos hM ha
   set g : ℕ → ℝ := fun j => 1 / (M * a + (j : ℝ) - 1) with hg
-  have key : ∀ k ∈ Finset.Ico 1 m, 1 / (a ^ 2 + ((k : ℝ) / M) ^ 2) ≤ 2 * M ^ 2 * (g k - g (k + 1)) := by
+  have key : ∀ k ∈ 𝒞 1 m, 1 / (a ^ 2 + ((k : ℝ) / M) ^ 2) ≤ 2 * M ^ 2 * (g k - g (k + 1)) := by
     intro k hk
-    have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast (Finset.mem_Ico.mp hk).1
+    have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast (𝒣.mp hk).1
     have h1 : 0 < M * a + (k : ℝ) - 1 := by linarith
     have h2 : 0 < M * a + (k : ℝ) := by linarith
     have e1 : 1 / (a ^ 2 + ((k : ℝ) / M) ^ 2) = M ^ 2 / ((M * a) ^ 2 + (k : ℝ) ^ 2) := by
@@ -49,9 +54,9 @@ lemma sum_inv_sq_le (m : ℕ) (a : ℝ) (ha : 0 < a) (hm : 1 ≤ m) :
     have : (M * a + (k : ℝ) - 1) * (M * a + (k : ℝ)) ≤ 2 * ((M * a) ^ 2 + (k : ℝ) ^ 2) := by
       nlinarith [sq_nonneg (M * a - (k : ℝ))]
     nlinarith [sq_nonneg M]
-  calc ∑ k ∈ Finset.Ico 1 m, 1 / (a ^ 2 + ((k : ℝ) / M) ^ 2)
-      ≤ ∑ k ∈ Finset.Ico 1 m, 2 * M ^ 2 * (g k - g (k + 1)) := Finset.sum_le_sum key
-    _ = 2 * M ^ 2 * (g 1 - g m) := by rw [← Finset.mul_sum, tele g m hm]
+  calc ∑ k ∈ 𝒞 1 m, 1 / (a ^ 2 + ((k : ℝ) / M) ^ 2)
+      ≤ ∑ k ∈ 𝒞 1 m, 2 * M ^ 2 * (g k - g (k + 1)) := 𝒢 key
+    _ = 2 * M ^ 2 * (g 1 - g m) := by rw [← 𝒦, tele g m hm]
     _ ≤ 2 * M ^ 2 * g 1 := by
         have : 0 ≤ g m := by
           simp only [hg]; apply div_nonneg zero_le_one
@@ -76,7 +81,7 @@ antitone on `[0,1]` with `F' = f`. -/
 set_option maxHeartbeats 1000000 in
 lemma sum_le_antideriv (m : ℕ) (hm : 1 ≤ m) {F f : ℝ → ℝ} (hF : ∀ t, HasDerivAt F (f t) t)
     (hanti : ∀ t s, 0 ≤ t → t ≤ s → s ≤ 1 → f s ≤ f t) (hf0 : ∀ t, 0 ≤ t → t ≤ 1 → 0 ≤ f t) :
-    ∑ k ∈ Finset.Ico 1 m, f ((k : ℝ) / m) ≤ (m : ℝ) * (F 1 - F 0) := by
+    ∑ k ∈ 𝒞 1 m, f ((k : ℝ) / m) ≤ (m : ℝ) * (F 1 - F 0) := by
   have hM : (0 : ℝ) < m := by exact_mod_cast hm
   set M : ℝ := (m : ℝ) with hMdef
   have step : ∀ k : ℕ, 1 ≤ k → k ≤ m → f ((k : ℝ) / M) * (1 / M) ≤ F ((k : ℝ) / M) - F (((k : ℝ) - 1) / M) := by
@@ -94,10 +99,10 @@ lemma sum_le_antideriv (m : ℕ) (hm : 1 ≤ m) {F f : ℝ → ℝ} (hF : ∀ t,
     have e : (k : ℝ) / M - ((k : ℝ) - 1) / M = 1 / M := by field_simp <;> ring_nf
     rw [e] at h; exact h
   set g : ℕ → ℝ := fun j => -F (((j : ℝ) - 1) / M) with hg
-  have hsum : ∑ k ∈ Finset.Ico 1 m, f ((k : ℝ) / M) * (1 / M) ≤ ∑ k ∈ Finset.Ico 1 m, (g k - g (k + 1)) := by
-    apply Finset.sum_le_sum
+  have hsum : ∑ k ∈ 𝒞 1 m, f ((k : ℝ) / M) * (1 / M) ≤ ∑ k ∈ 𝒞 1 m, (g k - g (k + 1)) := by
+    apply 𝒢
     intro k hk
-    have hk := Finset.mem_Ico.mp hk
+    have hk := 𝒣.mp hk
     have := step k hk.1 hk.2.le
     simp only [hg]; push_cast
     have e : ((k : ℝ) + 1 - 1) = (k : ℝ) := by ring
@@ -110,8 +115,8 @@ lemma sum_le_antideriv (m : ℕ) (hm : 1 ≤ m) {F f : ℝ → ℝ} (hF : ∀ t,
   have e0 : (((1 : ℕ) : ℝ) - 1) / M = 0 := by simp
   rw [e0] at hsum
   rw [eM] at hlast
-  have hs2 : (∑ k ∈ Finset.Ico 1 m, f ((k : ℝ) / M)) * (1 / M) ≤ F 1 - F 0 := by
-    rw [Finset.sum_mul]
+  have hs2 : (∑ k ∈ 𝒞 1 m, f ((k : ℝ) / M)) * (1 / M) ≤ F 1 - F 0 := by
+    rw [𝓇]
     have : 0 ≤ f 1 * (1 / M) := mul_nonneg hf1 (by positivity)
     linarith
   rw [mul_one_div, div_le_iff₀ hM] at hs2
@@ -120,66 +125,66 @@ lemma sum_le_antideriv (m : ℕ) (hm : 1 ≤ m) {F f : ℝ → ℝ} (hF : ∀ t,
 /- the integral of `(1 − x)/√(α²+x²)` as a Riemann bound (antiderivative `arsinh(x/α) − √(α²+x²)`). -/
 set_option maxHeartbeats 1000000 in
 lemma sum_oneminus_le (m : ℕ) (hm : 1 ≤ m) (α : ℝ) (hα : 0 < α) :
-    ∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / m) / Real.sqrt (α ^ 2 + ((k : ℝ) / m) ^ 2) ≤
-      (m : ℝ) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α) := by
+    ∑ k ∈ 𝒞 1 m, (1 - (k : ℝ) / m) / 𝒜 (α ^ 2 + ((k : ℝ) / m) ^ 2) ≤
+      (m : ℝ) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α) := by
   have hpos : ∀ t : ℝ, 0 < α ^ 2 + t ^ 2 := fun t => by positivity
-  have hF : ∀ t, HasDerivAt (fun x => Real.arsinh (x / α) - Real.sqrt (α ^ 2 + x ^ 2))
-      ((1 - t) / Real.sqrt (α ^ 2 + t ^ 2)) t := by
+  have hF : ∀ t, HasDerivAt (fun x => 𝒡 (x / α) - 𝒜 (α ^ 2 + x ^ 2))
+      ((1 - t) / 𝒜 (α ^ 2 + t ^ 2)) t := by
     intro t
-    have h1 : HasDerivAt (fun x => Real.arsinh (x / α)) ((Real.sqrt (1 + (t / α) ^ 2))⁻¹ • (1 / α)) t :=
+    have h1 : HasDerivAt (fun x => 𝒡 (x / α)) ((𝒜 (1 + (t / α) ^ 2))⁻¹ • (1 / α)) t :=
       ((hasDerivAt_id' t).div_const α).arsinh
     have h0 : HasDerivAt (fun x => α ^ 2 + x ^ 2) (2 * t) t :=
       ((hasDerivAt_pow 2 t).const_add (α ^ 2)).congr_deriv (by norm_num)
-    have h2 : HasDerivAt (fun x => Real.sqrt (α ^ 2 + x ^ 2)) ((2 * t) / (2 * Real.sqrt (α ^ 2 + t ^ 2))) t :=
+    have h2 : HasDerivAt (fun x => 𝒜 (α ^ 2 + x ^ 2)) ((2 * t) / (2 * 𝒜 (α ^ 2 + t ^ 2))) t :=
       h0.sqrt (hpos t).ne'
     refine (h1.sub h2).congr_deriv ?_
-    have hS : 0 < Real.sqrt (α ^ 2 + t ^ 2) := Real.sqrt_pos.mpr (hpos t)
-    have hrel : α * Real.sqrt (1 + (t / α) ^ 2) = Real.sqrt (α ^ 2 + t ^ 2) := by
-      have e : α ^ 2 + t ^ 2 = (α * Real.sqrt (1 + (t / α) ^ 2)) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (by positivity)]; field_simp
-      rw [e, Real.sqrt_sq (by positivity)]
-    have hS1 : Real.sqrt (1 + (t / α) ^ 2) = Real.sqrt (α ^ 2 + t ^ 2) / α := by
+    have hS : 0 < 𝒜 (α ^ 2 + t ^ 2) := 𝒨.mpr (hpos t)
+    have hrel : α * 𝒜 (1 + (t / α) ^ 2) = 𝒜 (α ^ 2 + t ^ 2) := by
+      have e : α ^ 2 + t ^ 2 = (α * 𝒜 (1 + (t / α) ^ 2)) ^ 2 := by
+        rw [mul_pow, 𝒯 (by positivity)]; field_simp
+      rw [e, 𝒲 (by positivity)]
+    have hS1 : 𝒜 (1 + (t / α) ^ 2) = 𝒜 (α ^ 2 + t ^ 2) / α := by
       rw [← hrel]; field_simp
     rw [smul_eq_mul, hS1]
     field_simp <;> ring_nf
   have := sum_le_antideriv m hm hF (fun t s ht hts hs1 => by
-      have hSt : 0 < Real.sqrt (α ^ 2 + t ^ 2) := Real.sqrt_pos.mpr (hpos t)
-      have hle : Real.sqrt (α ^ 2 + t ^ 2) ≤ Real.sqrt (α ^ 2 + s ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-      calc (1 - s) / Real.sqrt (α ^ 2 + s ^ 2) ≤ (1 - s) / Real.sqrt (α ^ 2 + t ^ 2) :=
+      have hSt : 0 < 𝒜 (α ^ 2 + t ^ 2) := 𝒨.mpr (hpos t)
+      have hle : 𝒜 (α ^ 2 + t ^ 2) ≤ 𝒜 (α ^ 2 + s ^ 2) := 𝒥 (by nlinarith)
+      calc (1 - s) / 𝒜 (α ^ 2 + s ^ 2) ≤ (1 - s) / 𝒜 (α ^ 2 + t ^ 2) :=
             div_le_div_of_nonneg_left (by linarith) hSt hle
-        _ ≤ (1 - t) / Real.sqrt (α ^ 2 + t ^ 2) := div_le_div_of_nonneg_right (by linarith) hSt.le)
-    (fun t _ ht1 => div_nonneg (by linarith) (Real.sqrt_nonneg _))
-  simp only [div_one, zero_div, Real.arsinh_zero, one_pow, ne_eq, OfNat.ofNat_ne_zero,
+        _ ≤ (1 - t) / 𝒜 (α ^ 2 + t ^ 2) := div_le_div_of_nonneg_right (by linarith) hSt.le)
+    (fun t _ ht1 => div_nonneg (by linarith) (𝒴 _))
+  simp only [div_one, zero_div, 𝓬, one_pow, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, add_zero] at this
-  rw [Real.sqrt_sq hα.le] at this
+  rw [𝒲 hα.le] at this
   linarith
 
 /- geometric tail: `Σ_{k=1}^{m-1} exp(−s(m−k)) ≤ 1/s`. -/
 set_option maxHeartbeats 1000000 in
 lemma sum_exp_le (m : ℕ) (hm : 1 ≤ m) (s : ℝ) (hs : 0 < s) :
-    ∑ k ∈ Finset.Ico 1 m, Real.exp (-(s * ((m : ℝ) - k))) ≤ 1 / s := by
-  set g : ℕ → ℝ := fun j => Real.exp (-(s * ((m : ℝ) - j))) with hg
-  have key : ∀ k ∈ Finset.Ico 1 m, Real.exp (-(s * ((m : ℝ) - k))) ≤ (1 / s) * (g (k + 1) - g k) := by
+    ∑ k ∈ 𝒞 1 m, 𝒝 (-(s * ((m : ℝ) - k))) ≤ 1 / s := by
+  set g : ℕ → ℝ := fun j => 𝒝 (-(s * ((m : ℝ) - j))) with hg
+  have key : ∀ k ∈ 𝒞 1 m, 𝒝 (-(s * ((m : ℝ) - k))) ≤ (1 / s) * (g (k + 1) - g k) := by
     intro k _
     simp only [hg]; push_cast
     have e : -(s * ((m : ℝ) - ((k : ℝ) + 1))) = -(s * ((m : ℝ) - k)) + s := by ring
-    rw [e, Real.exp_add]
-    set E := Real.exp (-(s * ((m : ℝ) - k))) with hE
-    have h1 := Real.add_one_le_exp s
-    have hp : 0 < E := Real.exp_pos _
-    have key2 : E * s ≤ E * Real.exp s - E := by nlinarith [mul_le_mul_of_nonneg_left h1 hp.le]
+    rw [e, 𝒪]
+    set E := 𝒝 (-(s * ((m : ℝ) - k))) with hE
+    have h1 := 𝒧 s
+    have hp : 0 < E := 𝒤 _
+    have key2 : E * s ≤ E * 𝒝 s - E := by nlinarith [mul_le_mul_of_nonneg_left h1 hp.le]
     calc E = (E * s) / s := by field_simp
-      _ ≤ (E * Real.exp s - E) / s := div_le_div_of_nonneg_right key2 hs.le
-      _ = 1 / s * (E * Real.exp s - E) := by ring
-  have tel : ∑ k ∈ Finset.Ico 1 m, (g (k + 1) - g k) = g m - g 1 := by
+      _ ≤ (E * 𝒝 s - E) / s := div_le_div_of_nonneg_right key2 hs.le
+      _ = 1 / s * (E * 𝒝 s - E) := by ring
+  have tel : ∑ k ∈ 𝒞 1 m, (g (k + 1) - g k) = g m - g 1 := by
     have := tele (fun j => -g j) m hm
     simp only [neg_sub_neg] at this
     linarith [this]
-  calc ∑ k ∈ Finset.Ico 1 m, Real.exp (-(s * ((m : ℝ) - k)))
-      ≤ ∑ k ∈ Finset.Ico 1 m, (1 / s) * (g (k + 1) - g k) := Finset.sum_le_sum key
-    _ = (1 / s) * (g m - g 1) := by rw [← Finset.mul_sum, tel]
+  calc ∑ k ∈ 𝒞 1 m, 𝒝 (-(s * ((m : ℝ) - k)))
+      ≤ ∑ k ∈ 𝒞 1 m, (1 / s) * (g (k + 1) - g k) := 𝒢 key
+    _ = (1 / s) * (g m - g 1) := by rw [← 𝒦, tel]
     _ ≤ 1 / s := by
-        have h1 : 0 ≤ g 1 := (Real.exp_pos _).le
+        have h1 : 0 ≤ g 1 := (𝒤 _).le
         have h2 : g m = 1 := by simp [hg]
         rw [h2]
         have : 0 < 1 / s := by positivity
@@ -187,65 +192,65 @@ lemma sum_exp_le (m : ℕ) (hm : 1 ≤ m) (s : ℝ) (hs : 0 < s) :
 
 /- `s² ≤ (4/e²)·e^s` for `s ≥ 0` (i.e. `s² e^{−s} ≤ 4/e²`). -/
 set_option maxHeartbeats 1000000 in
-lemma sq_le_exp (s : ℝ) (hs : 0 ≤ s) : s ^ 2 ≤ 4 / Real.exp 1 ^ 2 * Real.exp s := by
-  have h1 := Real.add_one_le_exp (s / 2 - 1)
-  have e : Real.exp (s / 2 - 1) = Real.exp (s / 2) / Real.exp 1 := by rw [Real.exp_sub]
+lemma sq_le_exp (s : ℝ) (hs : 0 ≤ s) : s ^ 2 ≤ 4 / 𝒝 1 ^ 2 * 𝒝 s := by
+  have h1 := 𝒧 (s / 2 - 1)
+  have e : 𝒝 (s / 2 - 1) = 𝒝 (s / 2) / 𝒝 1 := by rw [𝓧]
   rw [e] at h1
-  have he := Real.exp_pos 1
-  have h2 : s / 2 * Real.exp 1 ≤ Real.exp (s / 2) := by
+  have he := 𝒤 1
+  have h2 : s / 2 * 𝒝 1 ≤ 𝒝 (s / 2) := by
     rw [le_div_iff₀ he] at h1; nlinarith
-  have h3 : Real.exp s = Real.exp (s / 2) ^ 2 := by rw [← Real.exp_nat_mul]; ring_nf
+  have h3 : 𝒝 s = 𝒝 (s / 2) ^ 2 := by rw [← 𝓆]; ring_nf
   rw [h3]
-  have h4 : (s / 2 * Real.exp 1) ^ 2 ≤ Real.exp (s / 2) ^ 2 := by
+  have h4 : (s / 2 * 𝒝 1) ^ 2 ≤ 𝒝 (s / 2) ^ 2 := by
     apply pow_le_pow_left₀ (by positivity) h2
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
   nlinarith
 
 set_option maxHeartbeats 1000000 in
-lemma exp1_gt : (2.718 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
+lemma exp1_gt : (2.718 : ℝ) < 𝒝 1 := lt_trans (by norm_num) 𝒻
 
 /- `exp (12.4) ≥ 240008`, i.e. `log (8·30001) ≤ 12.4`. -/
 set_option maxHeartbeats 1000000 in
-lemma exp_124 : (240008 : ℝ) ≤ Real.exp 12.4 := by
+lemma exp_124 : (240008 : ℝ) ≤ 𝒝 12.4 := by
   have e : (12.4 : ℝ) = 12 + 0.4 := by norm_num
-  rw [e, Real.exp_add]
-  have h12 : (2.7182818283 : ℝ) ^ 12 ≤ Real.exp 12 := by
-    have := pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le 12
-    rw [Real.exp_one_pow] at this; exact_mod_cast this
-  have h04 : (1.48 : ℝ) ≤ Real.exp 0.4 := by
-    have := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 0.4 by norm_num)
+  rw [e, 𝒪]
+  have h12 : (2.7182818283 : ℝ) ^ 12 ≤ 𝒝 12 := by
+    have := pow_le_pow_left₀ (by norm_num) 𝒻.le 12
+    rw [𝓅] at this; exact_mod_cast this
+  have h04 : (1.48 : ℝ) ≤ 𝒝 0.4 := by
+    have := 𝒼 (show (0 : ℝ) ≤ 0.4 by norm_num)
     norm_num at this ⊢; linarith
   calc (240008 : ℝ) ≤ 2.7182818283 ^ 12 * 1.48 := by norm_num
-    _ ≤ Real.exp 12 * Real.exp 0.4 := mul_le_mul h12 h04 (by norm_num) (Real.exp_pos _).le
+    _ ≤ 𝒝 12 * 𝒝 0.4 := mul_le_mul h12 h04 (by norm_num) (𝒤 _).le
 
 /- `log (8 m)² ≤ 0.0052 m`, `log (8 m)³ ≤ 0.064 m` and `12 ≤ log (8m)` for `m ≥ 30001`. -/
 set_option maxHeartbeats 1000000 in
 lemma logL_bounds (M : ℝ) (hM : 30001 ≤ M) :
-    Real.log (8 * M) ^ 2 ≤ 0.0052 * M ∧ Real.log (8 * M) ^ 3 ≤ 0.064 * M ∧ 12 ≤ Real.log (8 * M) := by
+    𝒠 (8 * M) ^ 2 ≤ 0.0052 * M ∧ 𝒠 (8 * M) ^ 3 ≤ 0.064 * M ∧ 12 ≤ 𝒠 (8 * M) := by
   have hpos : 0 < 8 * M := by linarith
-  have hexpL : Real.exp (Real.log (8 * M)) = 8 * M := Real.exp_log hpos
-  have hL0le : Real.log 240008 ≤ 12.4 := by
-    rw [Real.log_le_iff_le_exp (by norm_num)]; exact exp_124
-  have hL0ge : 12 ≤ Real.log 240008 := by
-    rw [Real.le_log_iff_exp_le (by norm_num)]
-    have h := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 12
-    rw [Real.exp_one_pow] at h
-    have h' : Real.exp 12 ≤ (2.7182818286 : ℝ) ^ 12 := by exact_mod_cast h
+  have hexpL : 𝒝 (𝒠 (8 * M)) = 8 * M := 𝓀 hpos
+  have hL0le : 𝒠 240008 ≤ 12.4 := by
+    rw [𝓢 (by norm_num)]; exact exp_124
+  have hL0ge : 12 ≤ 𝒠 240008 := by
+    rw [𝓥 (by norm_num)]
+    have h := pow_le_pow_left₀ (𝒤 1).le 𝓨.le 12
+    rw [𝓅] at h
+    have h' : 𝒝 12 ≤ (2.7182818286 : ℝ) ^ 12 := by exact_mod_cast h
     linarith [show (2.7182818286 : ℝ) ^ 12 ≤ 240008 by norm_num]
-  have hLL0 : Real.log 240008 ≤ Real.log (8 * M) := Real.log_le_log (by norm_num) (by linarith)
-  set L := Real.log (8 * M) with hL
-  set L0 := Real.log 240008 with hL0
+  have hLL0 : 𝒠 240008 ≤ 𝒠 (8 * M) := 𝒶 (by norm_num) (by linarith)
+  set L := 𝒠 (8 * M) with hL
+  set L0 := 𝒠 240008 with hL0
   set d := L - L0 with hd
   have hd0 : 0 ≤ d := by linarith
-  have hexp0 : Real.exp L0 = 240008 := Real.exp_log (by norm_num)
-  have hexpd : (1 + d / 3) ^ 3 ≤ Real.exp d := by
-    have h := Real.add_one_le_exp (d / 3)
+  have hexp0 : 𝒝 L0 = 240008 := 𝓀 (by norm_num)
+  have hexpd : (1 + d / 3) ^ 3 ≤ 𝒝 d := by
+    have h := 𝒧 (d / 3)
     have h3 := pow_le_pow_left₀ (by positivity) h 3
-    rw [← Real.exp_nat_mul] at h3
+    rw [← 𝓆] at h3
     have e : ((3 : ℕ) : ℝ) * (d / 3) = d := by push_cast; ring
     rw [e] at h3; linarith
-  have hM8 : 8 * M = 240008 * Real.exp d := by
-    rw [← hexpL, ← hexp0, ← Real.exp_add, hd]; ring_nf
+  have hM8 : 8 * M = 240008 * 𝒝 d := by
+    rw [← hexpL, ← hexp0, ← 𝒪, hd]; ring_nf
   have hLs : L = L0 + d := by rw [hd]; ring
   refine ⟨?_, ?_, by linarith⟩
   · rw [hLs]
@@ -257,30 +262,30 @@ lemma logL_bounds (M : ℝ) (hM : 30001 ≤ M) :
     have e : (L0 + d) ^ 3 = L0 ^ 3 + 3 * L0 ^ 2 * d + 3 * L0 * d ^ 2 + d ^ 3 := by ring
     have i1 : 3 * L0 ^ 2 * d ≤ 3 * 153.76 * d := by nlinarith
     have i2 : 3 * L0 * d ^ 2 ≤ 3 * 12.4 * d ^ 2 := by nlinarith [sq_nonneg d]
-    have i3 : 0.064 * M = 0.008 * (240008 * Real.exp d) := by linarith
-    have i4 : 0.008 * (240008 * (1 + d / 3) ^ 3) ≤ 0.008 * (240008 * Real.exp d) := by nlinarith
+    have i3 : 0.064 * M = 0.008 * (240008 * 𝒝 d) := by linarith
+    have i4 : 0.008 * (240008 * (1 + d / 3) ^ 3) ≤ 0.008 * (240008 * 𝒝 d) := by nlinarith
     have e2 : 0.008 * (240008 * (1 + d / 3) ^ 3) = 1920.064 * (1 + d + d ^ 2 / 3 + d ^ 3 / 27) := by ring
     nlinarith [pow_nonneg hd0 3, sq_nonneg d]
 
 /- `sinh (a/2) = sinh (b/2) e^{−(b−a)/2} − e^{−b/2} sinh ((b−a)/2)`. -/
 set_option maxHeartbeats 1000000 in
 lemma sinh_shift (a b : ℝ) :
-    Real.sinh (a / 2) = Real.sinh (b / 2) * Real.exp (-((b - a) / 2)) - Real.exp (-(b / 2)) * Real.sinh ((b - a) / 2) := by
+    𝒩 (a / 2) = 𝒩 (b / 2) * 𝒝 (-((b - a) / 2)) - 𝒝 (-(b / 2)) * 𝒩 ((b - a) / 2) := by
   have e : a / 2 = b / 2 - (b - a) / 2 := by ring
-  rw [e, Real.sinh_sub]
-  have h1 := Real.cosh_sub_sinh (b / 2)
-  have h2 := Real.cosh_sub_sinh ((b - a) / 2)
-  have : Real.cosh (b / 2) = Real.sinh (b / 2) + Real.exp (-(b / 2)) := by linarith
+  rw [e, 𝓒]
+  have h1 := 𝓃 (b / 2)
+  have h2 := 𝓃 ((b - a) / 2)
+  have : 𝒬 (b / 2) = 𝒩 (b / 2) + 𝒝 (-(b / 2)) := by linarith
   rw [this, ← h2]
   ring_nf
 
 set_option maxHeartbeats 1000000 in
-lemma two_sinh_exp_le (x : ℝ) : 2 * Real.sinh x * Real.exp (-x) ≤ 1 := by
-  rw [Real.sinh_eq]
-  have h : Real.exp x * Real.exp (-x) = 1 := by rw [← Real.exp_add]; simp
-  have : 2 * ((Real.exp x - Real.exp (-x)) / 2) * Real.exp (-x) = 1 - Real.exp (-x) ^ 2 := by
+lemma two_sinh_exp_le (x : ℝ) : 2 * 𝒩 x * 𝒝 (-x) ≤ 1 := by
+  rw [𝓊]
+  have h : 𝒝 x * 𝒝 (-x) = 1 := by rw [← 𝒪]; simp
+  have : 2 * ((𝒝 x - 𝒝 (-x)) / 2) * 𝒝 (-x) = 1 - 𝒝 (-x) ^ 2 := by
     linear_combination h
-  nlinarith [Real.exp_pos (-x), sq_nonneg (Real.exp (-x))]
+  nlinarith [𝒤 (-x), sq_nonneg (𝒝 (-x))]
 
 /-! ### Part 2 (wDG run 16): algebra of `c = √(1+A²)`, `R = √(A²+κ²)`, monotonicity in `A`, profile bounds -/
 
@@ -289,43 +294,43 @@ variable {A κ : ℝ}
 
 set_option maxHeartbeats 1000000 in
 lemma cR_basic (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
-    1 ≤ Real.sqrt (1 + A ^ 2) ∧ A ≤ Real.sqrt (1 + A ^ 2) ∧ A ≤ Real.sqrt (A ^ 2 + κ ^ 2) ∧
-    κ ≤ Real.sqrt (A ^ 2 + κ ^ 2) ∧ Real.sqrt (A ^ 2 + κ ^ 2) ≤ Real.sqrt (1 + A ^ 2) ∧
-    0 < Real.sqrt (A ^ 2 + κ ^ 2) := by
+    1 ≤ 𝒜 (1 + A ^ 2) ∧ A ≤ 𝒜 (1 + A ^ 2) ∧ A ≤ 𝒜 (A ^ 2 + κ ^ 2) ∧
+    κ ≤ 𝒜 (A ^ 2 + κ ^ 2) ∧ 𝒜 (A ^ 2 + κ ^ 2) ≤ 𝒜 (1 + A ^ 2) ∧
+    0 < 𝒜 (A ^ 2 + κ ^ 2) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith)
-  · calc A = Real.sqrt (A ^ 2) := (Real.sqrt_sq hA.le).symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith)
-  · calc A = Real.sqrt (A ^ 2) := (Real.sqrt_sq hA.le).symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith)
-  · calc κ = Real.sqrt (κ ^ 2) := (Real.sqrt_sq hκ0).symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith)
-  · exact Real.sqrt_le_sqrt (by nlinarith)
-  · exact Real.sqrt_pos.mpr (by positivity)
+  · calc (1 : ℝ) = 𝒜 1 := 𝒽.symm
+      _ ≤ _ := 𝒥 (by nlinarith)
+  · calc A = 𝒜 (A ^ 2) := (𝒲 hA.le).symm
+      _ ≤ _ := 𝒥 (by nlinarith)
+  · calc A = 𝒜 (A ^ 2) := (𝒲 hA.le).symm
+      _ ≤ _ := 𝒥 (by nlinarith)
+  · calc κ = 𝒜 (κ ^ 2) := (𝒲 hκ0).symm
+      _ ≤ _ := 𝒥 (by nlinarith)
+  · exact 𝒥 (by nlinarith)
+  · exact 𝒨.mpr (by positivity)
 
 set_option maxHeartbeats 1000000 in
 lemma cR_diff (hA : 0 < A) (hκ0 : 0 ≤ κ) :
-    Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2) =
-      (1 - κ ^ 2) / (Real.sqrt (1 + A ^ 2) + Real.sqrt (A ^ 2 + κ ^ 2)) := by
-  have hc : 0 < Real.sqrt (1 + A ^ 2) := Real.sqrt_pos.mpr (by positivity)
-  have hR : 0 ≤ Real.sqrt (A ^ 2 + κ ^ 2) := Real.sqrt_nonneg _
-  have h1 := Real.sq_sqrt (show (0 : ℝ) ≤ 1 + A ^ 2 by positivity)
-  have h2 := Real.sq_sqrt (show (0 : ℝ) ≤ A ^ 2 + κ ^ 2 by positivity)
+    𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2) =
+      (1 - κ ^ 2) / (𝒜 (1 + A ^ 2) + 𝒜 (A ^ 2 + κ ^ 2)) := by
+  have hc : 0 < 𝒜 (1 + A ^ 2) := 𝒨.mpr (by positivity)
+  have hR : 0 ≤ 𝒜 (A ^ 2 + κ ^ 2) := 𝒴 _
+  have h1 := 𝒯 (show (0 : ℝ) ≤ 1 + A ^ 2 by positivity)
+  have h2 := 𝒯 (show (0 : ℝ) ≤ A ^ 2 + κ ^ 2 by positivity)
   rw [eq_div_iff (by positivity)]
   nlinarith [h1, h2]
 
 /- `n = c − R`: `0 ≤ n ≤ 1 − κ`, `(1−κ)/(2c) ≤ n`, `n ≤ c − A`, `c − A = 1/(c+A)`. -/
 set_option maxHeartbeats 1000000 in
 lemma n_bounds (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
-    0 ≤ Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2) ∧
-    Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2) ≤ 1 - κ ∧
-    (1 - κ) / (2 * Real.sqrt (1 + A ^ 2)) ≤ Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2) ∧
-    Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2) ≤ Real.sqrt (1 + A ^ 2) - A := by
+    0 ≤ 𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2) ∧
+    𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2) ≤ 1 - κ ∧
+    (1 - κ) / (2 * 𝒜 (1 + A ^ 2)) ≤ 𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2) ∧
+    𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2) ≤ 𝒜 (1 + A ^ 2) - A := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := cR_basic hA hκ0 hκ1
   have hd := cR_diff hA hκ0
-  set c := Real.sqrt (1 + A ^ 2)
-  set R := Real.sqrt (A ^ 2 + κ ^ 2)
+  set c := 𝒜 (1 + A ^ 2)
+  set R := 𝒜 (A ^ 2 + κ ^ 2)
   refine ⟨by linarith, ?_, ?_, by linarith⟩
   · rw [hd, div_le_iff₀ (by linarith)]
     nlinarith
@@ -333,9 +338,9 @@ lemma n_bounds (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
     nlinarith [mul_nonneg hκ0 (sub_nonneg.mpr hκ1)]
 
 set_option maxHeartbeats 1000000 in
-lemma n0_eq (hA : 0 < A) : Real.sqrt (1 + A ^ 2) - A = 1 / (Real.sqrt (1 + A ^ 2) + A) := by
-  have h1 := Real.sq_sqrt (show (0 : ℝ) ≤ 1 + A ^ 2 by positivity)
-  have hc : 0 < Real.sqrt (1 + A ^ 2) := Real.sqrt_pos.mpr (by positivity)
+lemma n0_eq (hA : 0 < A) : 𝒜 (1 + A ^ 2) - A = 1 / (𝒜 (1 + A ^ 2) + A) := by
+  have h1 := 𝒯 (show (0 : ℝ) ≤ 1 + A ^ 2 by positivity)
+  have hc : 0 < 𝒜 (1 + A ^ 2) := 𝒨.mpr (by positivity)
   rw [eq_div_iff (by positivity)]; nlinarith
 
 end CR
@@ -344,51 +349,49 @@ section Mono
 variable {A A' κ : ℝ}
 
 set_option maxHeartbeats 1000000 in
-lemma c_mono (h : A ≤ A') (hA : 0 < A) : Real.sqrt (1 + A ^ 2) ≤ Real.sqrt (1 + A' ^ 2) :=
-  Real.sqrt_le_sqrt (by nlinarith)
+lemma c_mono (h : A ≤ A') (hA : 0 < A) : 𝒜 (1 + A ^ 2) ≤ 𝒜 (1 + A' ^ 2) := 𝒥 (by nlinarith)
 
 set_option maxHeartbeats 1000000 in
-lemma R_mono (h : A ≤ A') (hA : 0 < A) : Real.sqrt (A ^ 2 + κ ^ 2) ≤ Real.sqrt (A' ^ 2 + κ ^ 2) :=
-  Real.sqrt_le_sqrt (by nlinarith)
+lemma R_mono (h : A ≤ A') (hA : 0 < A) : 𝒜 (A ^ 2 + κ ^ 2) ≤ 𝒜 (A' ^ 2 + κ ^ 2) := 𝒥 (by nlinarith)
 
 set_option maxHeartbeats 1000000 in
 lemma n0_anti (h : A ≤ A') (hA : 0 < A) :
-    Real.sqrt (1 + A' ^ 2) - A' ≤ Real.sqrt (1 + A ^ 2) - A := by
+    𝒜 (1 + A' ^ 2) - A' ≤ 𝒜 (1 + A ^ 2) - A := by
   rw [n0_eq hA, n0_eq (lt_of_lt_of_le hA h)]
   have hc := c_mono h hA
-  have hc0 : 0 < Real.sqrt (1 + A ^ 2) := Real.sqrt_pos.mpr (by positivity)
+  have hc0 : 0 < 𝒜 (1 + A ^ 2) := 𝒨.mpr (by positivity)
   apply one_div_le_one_div_of_le (by positivity); linarith
 
 set_option maxHeartbeats 1000000 in
 lemma n_anti (h : A ≤ A') (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
-    Real.sqrt (1 + A' ^ 2) - Real.sqrt (A' ^ 2 + κ ^ 2) ≤ Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2) := by
+    𝒜 (1 + A' ^ 2) - 𝒜 (A' ^ 2 + κ ^ 2) ≤ 𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2) := by
   have hA' : 0 < A' := lt_of_lt_of_le hA h
   rw [cR_diff hA hκ0, cR_diff hA' hκ0]
   have hc := c_mono h hA
   have hR := R_mono (κ := κ) h hA
-  have hc0 : 0 < Real.sqrt (1 + A ^ 2) := Real.sqrt_pos.mpr (by positivity)
-  have hR0 : 0 ≤ Real.sqrt (A ^ 2 + κ ^ 2) := Real.sqrt_nonneg _
+  have hc0 : 0 < 𝒜 (1 + A ^ 2) := 𝒨.mpr (by positivity)
+  have hR0 : 0 ≤ 𝒜 (A ^ 2 + κ ^ 2) := 𝒴 _
   apply div_le_div_of_nonneg_left (by nlinarith) (by linarith) (by linarith)
 
 /- `A²(c − R)/R` is monotone in `A` (b-form monotonicity of the variance bound). -/
 set_option maxHeartbeats 1000000 in
 lemma w_mono (h : A ≤ A') (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
-    A ^ 2 * (Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2)) / Real.sqrt (A ^ 2 + κ ^ 2) ≤
-      A' ^ 2 * (Real.sqrt (1 + A' ^ 2) - Real.sqrt (A' ^ 2 + κ ^ 2)) / Real.sqrt (A' ^ 2 + κ ^ 2) := by
+    A ^ 2 * (𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2)) / 𝒜 (A ^ 2 + κ ^ 2) ≤
+      A' ^ 2 * (𝒜 (1 + A' ^ 2) - 𝒜 (A' ^ 2 + κ ^ 2)) / 𝒜 (A' ^ 2 + κ ^ 2) := by
   have hA' : 0 < A' := lt_of_lt_of_le hA h
   obtain ⟨_, _, hRA, _, _, hR0⟩ := cR_basic hA hκ0 hκ1
   obtain ⟨_, _, hRA', _, _, hR0'⟩ := cR_basic hA' hκ0 hκ1
   rw [cR_diff hA hκ0, cR_diff hA' hκ0]
-  set c := Real.sqrt (1 + A ^ 2) with hcdef
-  set R := Real.sqrt (A ^ 2 + κ ^ 2) with hRdef
-  set c' := Real.sqrt (1 + A' ^ 2) with hc'def
-  set R' := Real.sqrt (A' ^ 2 + κ ^ 2) with hR'def
-  have hc0 : 0 < c := Real.sqrt_pos.mpr (by positivity)
-  have hc0' : 0 < c' := Real.sqrt_pos.mpr (by positivity)
-  have sc : c ^ 2 = 1 + A ^ 2 := Real.sq_sqrt (by positivity)
-  have sc' : c' ^ 2 = 1 + A' ^ 2 := Real.sq_sqrt (by positivity)
-  have sR : R ^ 2 = A ^ 2 + κ ^ 2 := Real.sq_sqrt (by positivity)
-  have sR' : R' ^ 2 = A' ^ 2 + κ ^ 2 := Real.sq_sqrt (by positivity)
+  set c := 𝒜 (1 + A ^ 2) with hcdef
+  set R := 𝒜 (A ^ 2 + κ ^ 2) with hRdef
+  set c' := 𝒜 (1 + A' ^ 2) with hc'def
+  set R' := 𝒜 (A' ^ 2 + κ ^ 2) with hR'def
+  have hc0 : 0 < c := 𝒨.mpr (by positivity)
+  have hc0' : 0 < c' := 𝒨.mpr (by positivity)
+  have sc : c ^ 2 = 1 + A ^ 2 := 𝒯 (by positivity)
+  have sc' : c' ^ 2 = 1 + A' ^ 2 := 𝒯 (by positivity)
+  have sR : R ^ 2 = A ^ 2 + κ ^ 2 := 𝒯 (by positivity)
+  have sR' : R' ^ 2 = A' ^ 2 + κ ^ 2 := 𝒯 (by positivity)
   -- c' A ≤ c A' and R' A ≤ R A' (compare squares)
   have hcA : c' * A ≤ c * A' := by
     have : (c' * A) ^ 2 ≤ (c * A') ^ 2 := by
@@ -422,12 +425,12 @@ variable {M A κ : ℝ}
 /- profile bounds: `(M/2) n ≤ Y ≤ (M/2 + 1/4) n` and `0 ≤ Y`. -/
 set_option maxHeartbeats 1000000 in
 lemma Y_bounds (hM : 1 ≤ M) (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
-    M / 2 * (Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2)) ≤
-      M / 2 * ((Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2)) * (1 + A ^ 2 / (2 * M * (A ^ 2 + κ ^ 2)))) ∧
-    M / 2 * ((Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2)) * (1 + A ^ 2 / (2 * M * (A ^ 2 + κ ^ 2)))) ≤
-      (M / 2 + 1 / 4) * (Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2)) := by
+    M / 2 * (𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2)) ≤
+      M / 2 * ((𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2)) * (1 + A ^ 2 / (2 * M * (A ^ 2 + κ ^ 2)))) ∧
+    M / 2 * ((𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2)) * (1 + A ^ 2 / (2 * M * (A ^ 2 + κ ^ 2)))) ≤
+      (M / 2 + 1 / 4) * (𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2)) := by
   obtain ⟨hn0, -, -, -⟩ := n_bounds hA hκ0 hκ1
-  set n := Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + κ ^ 2)
+  set n := 𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + κ ^ 2)
   have hq0 : 0 ≤ A ^ 2 / (2 * M * (A ^ 2 + κ ^ 2)) := by positivity
   have hq1 : A ^ 2 / (2 * M * (A ^ 2 + κ ^ 2)) ≤ 1 / (2 * M) := by
     rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith [sq_nonneg κ]
@@ -442,9 +445,9 @@ lemma Y_bounds (hM : 1 ≤ M) (hA : 0 < A) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1) :
 
 set_option maxHeartbeats 1000000 in
 lemma Y0_eq (hM : 1 ≤ M) (hA : 0 < A) :
-    M / 2 * ((Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + 0 ^ 2)) * (1 + A ^ 2 / (2 * M * (A ^ 2 + 0 ^ 2)))) =
-      (M / 2 + 1 / 4) * (Real.sqrt (1 + A ^ 2) - A) := by
-  have hR : Real.sqrt (A ^ 2 + 0 ^ 2) = A := by simp [Real.sqrt_sq hA.le]
+    M / 2 * ((𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + 0 ^ 2)) * (1 + A ^ 2 / (2 * M * (A ^ 2 + 0 ^ 2)))) =
+      (M / 2 + 1 / 4) * (𝒜 (1 + A ^ 2) - A) := by
+  have hR : 𝒜 (A ^ 2 + 0 ^ 2) = A := by simp [𝒲 hA.le]
   rw [hR]
   have : A ^ 2 + (0 : ℝ) ^ 2 = A ^ 2 := by ring
   rw [this]
@@ -453,70 +456,70 @@ lemma Y0_eq (hM : 1 ≤ M) (hA : 0 < A) :
 
 end Prof
 
-noncomputable def Af (u : ℝ) : ℝ := 1 / Real.sinh (u / 2)
+noncomputable def Af (u : ℝ) : ℝ := 1 / 𝒩 (u / 2)
 
 /- `A u = 1/sinh(u/2)`: positivity and antitonicity on `u > 0`. -/
 set_option maxHeartbeats 1000000 in
 lemma A_pos {u : ℝ} (hu : 0 < u) : 0 < Af u :=
-  one_div_pos.mpr (Real.sinh_pos_iff.mpr (by linarith))
+  one_div_pos.mpr (𝒸.mpr (by linarith))
 
 set_option maxHeartbeats 1000000 in
 lemma A_anti {u v : ℝ} (hu : 0 < u) (huv : u ≤ v) : Af v ≤ Af u := by
-  apply one_div_le_one_div_of_le (Real.sinh_pos_iff.mpr (by linarith))
-  exact Real.sinh_le_sinh.mpr (by linarith)
+  apply one_div_le_one_div_of_le (𝒸.mpr (by linarith))
+  exact 𝓔.mpr (by linarith)
 
 /-! ### Part 3 (wDG run 16): assembly lemmas — DD branch, (Pa) from a pointwise lower bound, χ facts, (Pb) per-term bound -/
 
 /- DD branch: if every `X k ∈ [0, M/2 − G]` and `8M ≤ exp(τG)` then the cosh inequality holds. -/
 set_option maxHeartbeats 1000000 in
 lemma dd_of (m : ℕ) (hm : 4 ≤ m) (τ G : ℝ) (hτ : 0 < τ) (X : ℕ → ℝ)
-    (hX : ∀ k ∈ Finset.Ico 1 m, 0 ≤ X k ∧ X k ≤ (m : ℝ) / 2 - G) (hG : 0 ≤ G)
-    (hexp : 8 * (m : ℝ) ≤ Real.exp (τ * G)) :
-    2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Real.cosh (τ * X k) + 2 <
-      ((m : ℝ) + 1) * Real.cosh (τ * ((m : ℝ) / 2)) := by
+    (hX : ∀ k ∈ 𝒞 1 m, 0 ≤ X k ∧ X k ≤ (m : ℝ) / 2 - G) (hG : 0 ≤ G)
+    (hexp : 8 * (m : ℝ) ≤ 𝒝 (τ * G)) :
+    2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒬 (τ * X k) + 2 <
+      ((m : ℝ) + 1) * 𝒬 (τ * ((m : ℝ) / 2)) := by
   have hM : (4 : ℝ) ≤ m := by exact_mod_cast hm
-  set C := Real.cosh (τ * ((m : ℝ) / 2)) with hC
-  have hC1 : 1 ≤ C := Real.one_le_cosh _
-  have hEG : Real.exp (-(τ * G)) ≤ 1 / (8 * (m : ℝ)) := by
-    rw [Real.exp_neg, inv_eq_one_div]; exact one_div_le_one_div_of_le (by positivity) hexp
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Real.cosh (τ * X k) ≤ ((m : ℝ) + 1) * (2 * Real.exp (-(τ * G)) * C) := by
+  set C := 𝒬 (τ * ((m : ℝ) / 2)) with hC
+  have hC1 : 1 ≤ C := 𝓙 _
+  have hEG : 𝒝 (-(τ * G)) ≤ 1 / (8 * (m : ℝ)) := by
+    rw [𝒿, inv_eq_one_div]; exact one_div_le_one_div_of_le (by positivity) hexp
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒬 (τ * X k) ≤ ((m : ℝ) + 1) * (2 * 𝒝 (-(τ * G)) * C) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkm : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk'.1
     obtain ⟨hX0, hX1⟩ := hX k hk
     have hz : 0 ≤ τ * ((m : ℝ) / 2 - G) := mul_nonneg hτ.le (by linarith)
-    have h1 : Real.cosh (τ * X k) ≤ Real.cosh (τ * ((m : ℝ) / 2 - G)) := by
-      rw [Real.cosh_le_cosh, abs_of_nonneg (mul_nonneg hτ.le hX0), abs_of_nonneg hz]
+    have h1 : 𝒬 (τ * X k) ≤ 𝒬 (τ * ((m : ℝ) / 2 - G)) := by
+      rw [𝓫, abs_of_nonneg (mul_nonneg hτ.le hX0), abs_of_nonneg hz]
       exact mul_le_mul_of_nonneg_left hX1 hτ.le
-    have h2 : Real.cosh (τ * ((m : ℝ) / 2 - G)) ≤ Real.exp (τ * ((m : ℝ) / 2 - G)) := by
-      rw [Real.cosh_eq]
-      have : Real.exp (-(τ * ((m : ℝ) / 2 - G))) ≤ Real.exp (τ * ((m : ℝ) / 2 - G)) := Real.exp_le_exp.mpr (by linarith)
+    have h2 : 𝒬 (τ * ((m : ℝ) / 2 - G)) ≤ 𝒝 (τ * ((m : ℝ) / 2 - G)) := by
+      rw [𝓋]
+      have : 𝒝 (-(τ * ((m : ℝ) / 2 - G))) ≤ 𝒝 (τ * ((m : ℝ) / 2 - G)) := 𝒺.mpr (by linarith)
       linarith
-    have h3 : Real.exp (τ * ((m : ℝ) / 2 - G)) = Real.exp (τ * ((m : ℝ) / 2)) * Real.exp (-(τ * G)) := by
-      rw [← Real.exp_add]; ring_nf
-    have h4 : Real.exp (τ * ((m : ℝ) / 2)) ≤ 2 * C := by
-      rw [hC, Real.cosh_eq]; linarith [Real.exp_pos (-(τ * ((m : ℝ) / 2)))]
-    have hE0 := Real.exp_pos (-(τ * G))
-    have h5 : Real.cosh (τ * X k) ≤ 2 * Real.exp (-(τ * G)) * C := by
-      calc Real.cosh (τ * X k) ≤ Real.exp (τ * ((m : ℝ) / 2)) * Real.exp (-(τ * G)) := by linarith
-        _ ≤ 2 * C * Real.exp (-(τ * G)) := mul_le_mul_of_nonneg_right h4 hE0.le
-        _ = 2 * Real.exp (-(τ * G)) * C := by ring
-    have hc0 : 0 ≤ Real.cosh (τ * X k) := (Real.cosh_pos _).le
-    calc ((m : ℝ) + 1 - k) * Real.cosh (τ * X k) ≤ ((m : ℝ) + 1) * Real.cosh (τ * X k) :=
+    have h3 : 𝒝 (τ * ((m : ℝ) / 2 - G)) = 𝒝 (τ * ((m : ℝ) / 2)) * 𝒝 (-(τ * G)) := by
+      rw [← 𝒪]; ring_nf
+    have h4 : 𝒝 (τ * ((m : ℝ) / 2)) ≤ 2 * C := by
+      rw [hC, 𝓋]; linarith [𝒤 (-(τ * ((m : ℝ) / 2)))]
+    have hE0 := 𝒤 (-(τ * G))
+    have h5 : 𝒬 (τ * X k) ≤ 2 * 𝒝 (-(τ * G)) * C := by
+      calc 𝒬 (τ * X k) ≤ 𝒝 (τ * ((m : ℝ) / 2)) * 𝒝 (-(τ * G)) := by linarith
+        _ ≤ 2 * C * 𝒝 (-(τ * G)) := mul_le_mul_of_nonneg_right h4 hE0.le
+        _ = 2 * 𝒝 (-(τ * G)) * C := by ring
+    have hc0 : 0 ≤ 𝒬 (τ * X k) := (𝓪 _).le
+    calc ((m : ℝ) + 1 - k) * 𝒬 (τ * X k) ≤ ((m : ℝ) + 1) * 𝒬 (τ * X k) :=
           mul_le_mul_of_nonneg_right (by linarith) hc0
-      _ ≤ ((m : ℝ) + 1) * (2 * Real.exp (-(τ * G)) * C) := mul_le_mul_of_nonneg_left h5 (by linarith)
-  have hsum := Finset.sum_le_sum hterm
-  rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at hsum
+      _ ≤ ((m : ℝ) + 1) * (2 * 𝒝 (-(τ * G)) * C) := mul_le_mul_of_nonneg_left h5 (by linarith)
+  have hsum := 𝒢 hterm
+  rw [𝒳, 𝒷, nsmul_eq_mul] at hsum
   have hcard : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by
-    exact_mod_cast Nat.sub_le m 1
-  have hE0 := Real.exp_pos (-(τ * G))
-  have hP : 0 ≤ ((m : ℝ) + 1) * (2 * Real.exp (-(τ * G)) * C) := by positivity
-  have h6 : ((m - 1 : ℕ) : ℝ) * (((m : ℝ) + 1) * (2 * Real.exp (-(τ * G)) * C)) ≤ (m : ℝ) * (((m : ℝ) + 1) * (2 * Real.exp (-(τ * G)) * C)) :=
+    exact_mod_cast 𝒹 m 1
+  have hE0 := 𝒤 (-(τ * G))
+  have hP : 0 ≤ ((m : ℝ) + 1) * (2 * 𝒝 (-(τ * G)) * C) := by positivity
+  have h6 : ((m - 1 : ℕ) : ℝ) * (((m : ℝ) + 1) * (2 * 𝒝 (-(τ * G)) * C)) ≤ (m : ℝ) * (((m : ℝ) + 1) * (2 * 𝒝 (-(τ * G)) * C)) :=
     mul_le_mul_of_nonneg_right hcard hP
-  have h7 : (m : ℝ) * (((m : ℝ) + 1) * (2 * Real.exp (-(τ * G)) * C)) ≤ ((m : ℝ) + 1) * C / 4 := by
-    have : (m : ℝ) * Real.exp (-(τ * G)) ≤ 1 / 8 := by
-      calc (m : ℝ) * Real.exp (-(τ * G)) ≤ (m : ℝ) * (1 / (8 * (m : ℝ))) := mul_le_mul_of_nonneg_left hEG (by linarith)
+  have h7 : (m : ℝ) * (((m : ℝ) + 1) * (2 * 𝒝 (-(τ * G)) * C)) ≤ ((m : ℝ) + 1) * C / 4 := by
+    have : (m : ℝ) * 𝒝 (-(τ * G)) ≤ 1 / 8 := by
+      calc (m : ℝ) * 𝒝 (-(τ * G)) ≤ (m : ℝ) * (1 / (8 * (m : ℝ))) := mul_le_mul_of_nonneg_left hEG (by linarith)
         _ = 1 / 8 := by field_simp
     have hC0 : 0 ≤ ((m : ℝ) + 1) * C := by positivity
     have h8 := mul_le_mul_of_nonneg_left this hC0
@@ -529,15 +532,15 @@ set_option maxHeartbeats 1000000 in
 lemma pa_assemble {J : ℝ → ℝ} {a b S Jmin Jmax : ℝ} (hab : a < b) (hJm : Measurable J)
     (hlow : ∀ u, a < u → u ≤ b → Jmin ≤ J u) (hup : ∀ u, a < u → u ≤ b → J u ≤ Jmax) (hJmin : 0 ≤ Jmin)
     (hS : (b - a) ^ 2 / 6 * S < Jmin) :
-    IntervalIntegrable J MeasureTheory.volume a b ∧ (b - a) ^ 2 / 6 * S < (∫ u in a..b, J u) / (b - a) := by
-  have hint : IntervalIntegrable J MeasureTheory.volume a b := by
+    IntervalIntegrable J 𝒱 a b ∧ (b - a) ^ 2 / 6 * S < (∫ u in a..b, J u) / (b - a) := by
+  have hint : IntervalIntegrable J 𝒱 a b := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le]
     refine MeasureTheory.Measure.integrableOn_of_bounded (M := Jmax) (by simp) hJm.aestronglyMeasurable ?_
-    refine (MeasureTheory.ae_restrict_iff' measurableSet_Ioc).mpr (Filter.Eventually.of_forall ?_)
+    refine (𝓌 measurableSet_Ioc).mpr (Filter.Eventually.of_forall ?_)
     intro u hu
     have h1 := hlow u hu.1 hu.2
     have h2 := hup u hu.1 hu.2
-    rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith
+    rw [𝓚, abs_le]; constructor <;> linarith
   refine ⟨hint, ?_⟩
   have hmono : (∫ _u in a..b, Jmin) ≤ ∫ u in a..b, J u :=
     intervalIntegral.integral_mono_on_of_le_Ioo hab.le intervalIntegrable_const hint
@@ -550,32 +553,32 @@ lemma pa_assemble {J : ℝ → ℝ} {a b S Jmin Jmax : ℝ} (hab : a < b) (hJm :
 /- convexity of `χ(y) = (τy − 1 + e^{−τy})/2`: `χ x − χ y ≥ χ'(y)(x − y)`. -/
 set_option maxHeartbeats 1000000 in
 lemma chi_conv (τ x y : ℝ) :
-    ((τ - τ * Real.exp (-(τ * y))) / 2) * (x - y) ≤
-      (τ * x - 1 + Real.exp (-(τ * x))) / 2 - (τ * y - 1 + Real.exp (-(τ * y))) / 2 := by
-  have h := Real.add_one_le_exp (-(τ * (x - y)))
-  have e : Real.exp (-(τ * x)) = Real.exp (-(τ * y)) * Real.exp (-(τ * (x - y))) := by
-    rw [← Real.exp_add]; ring_nf
+    ((τ - τ * 𝒝 (-(τ * y))) / 2) * (x - y) ≤
+      (τ * x - 1 + 𝒝 (-(τ * x))) / 2 - (τ * y - 1 + 𝒝 (-(τ * y))) / 2 := by
+  have h := 𝒧 (-(τ * (x - y)))
+  have e : 𝒝 (-(τ * x)) = 𝒝 (-(τ * y)) * 𝒝 (-(τ * (x - y))) := by
+    rw [← 𝒪]; ring_nf
   rw [e]
-  have hp := Real.exp_pos (-(τ * y))
+  have hp := 𝒤 (-(τ * y))
   nlinarith [mul_le_mul_of_nonneg_left h hp.le]
 
 /- `χ'(y + e) ≤ χ'(y) + (τ²/2)·e` for `y ≥ 0, e ≥ 0, τ ≥ 0`. -/
 set_option maxHeartbeats 1000000 in
 lemma chid_add (τ y e : ℝ) (hτ : 0 ≤ τ) (hy : 0 ≤ y) (he : 0 ≤ e) :
-    (τ - τ * Real.exp (-(τ * (y + e)))) / 2 ≤ (τ - τ * Real.exp (-(τ * y))) / 2 + τ ^ 2 / 2 * e := by
-  have e1 : Real.exp (-(τ * (y + e))) = Real.exp (-(τ * y)) * Real.exp (-(τ * e)) := by
-    rw [← Real.exp_add]; ring_nf
+    (τ - τ * 𝒝 (-(τ * (y + e)))) / 2 ≤ (τ - τ * 𝒝 (-(τ * y))) / 2 + τ ^ 2 / 2 * e := by
+  have e1 : 𝒝 (-(τ * (y + e))) = 𝒝 (-(τ * y)) * 𝒝 (-(τ * e)) := by
+    rw [← 𝒪]; ring_nf
   rw [e1]
-  have h1 : Real.exp (-(τ * y)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
-  have h2 := Real.add_one_le_exp (-(τ * e))
-  have hp := Real.exp_pos (-(τ * y))
-  have hq := Real.exp_pos (-(τ * e))
-  have h3 : 0 ≤ 1 - Real.exp (-(τ * e)) := by
-    have : Real.exp (-(τ * e)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
+  have h1 : 𝒝 (-(τ * y)) ≤ 1 := 𝒵.mpr (by nlinarith)
+  have h2 := 𝒧 (-(τ * e))
+  have hp := 𝒤 (-(τ * y))
+  have hq := 𝒤 (-(τ * e))
+  have h3 : 0 ≤ 1 - 𝒝 (-(τ * e)) := by
+    have : 𝒝 (-(τ * e)) ≤ 1 := 𝒵.mpr (by nlinarith)
     linarith
   -- τ e^{-τy}(1 − e^{-τe}) ≤ τ · τ e
-  have h4 : Real.exp (-(τ * y)) * (1 - Real.exp (-(τ * e))) ≤ τ * e := by
-    calc Real.exp (-(τ * y)) * (1 - Real.exp (-(τ * e))) ≤ 1 * (1 - Real.exp (-(τ * e))) :=
+  have h4 : 𝒝 (-(τ * y)) * (1 - 𝒝 (-(τ * e))) ≤ τ * e := by
+    calc 𝒝 (-(τ * y)) * (1 - 𝒝 (-(τ * e))) ≤ 1 * (1 - 𝒝 (-(τ * e))) :=
           mul_le_mul_of_nonneg_right h1 h3
       _ ≤ τ * e := by linarith
   nlinarith [mul_le_mul_of_nonneg_left h4 hτ]
@@ -583,18 +586,18 @@ lemma chid_add (τ y e : ℝ) (hτ : 0 ≤ τ) (hy : 0 ≤ y) (he : 0 ≤ e) :
 /- `χ'(y) ≤ τ² y / 2` for `y ≥ 0`. -/
 set_option maxHeartbeats 1000000 in
 lemma chid_le (τ y : ℝ) (hτ : 0 ≤ τ) (hy : 0 ≤ y) :
-    (τ - τ * Real.exp (-(τ * y))) / 2 ≤ τ ^ 2 / 2 * y := by
+    (τ - τ * 𝒝 (-(τ * y))) / 2 ≤ τ ^ 2 / 2 * y := by
   have := chid_add τ 0 y hτ le_rfl hy
   simpa using this
 
 /- `χ'(y) ≥ (τ/2)·τB/(1 + τB)` for `y ≥ B ≥ 0`. -/
 set_option maxHeartbeats 1000000 in
 lemma chid_ge (τ y B : ℝ) (hτ : 0 ≤ τ) (hB : 0 ≤ B) (hy : B ≤ y) :
-    τ / 2 * (τ * B / (1 + τ * B)) ≤ (τ - τ * Real.exp (-(τ * y))) / 2 := by
-  have h1 : Real.exp (-(τ * y)) ≤ Real.exp (-(τ * B)) := Real.exp_le_exp.mpr (by nlinarith)
-  have h2 : Real.exp (-(τ * B)) ≤ 1 / (1 + τ * B) := by
-    rw [Real.exp_neg, inv_eq_one_div]
-    exact one_div_le_one_div_of_le (by positivity) (by linarith [Real.add_one_le_exp (τ * B)])
+    τ / 2 * (τ * B / (1 + τ * B)) ≤ (τ - τ * 𝒝 (-(τ * y))) / 2 := by
+  have h1 : 𝒝 (-(τ * y)) ≤ 𝒝 (-(τ * B)) := 𝒺.mpr (by nlinarith)
+  have h2 : 𝒝 (-(τ * B)) ≤ 1 / (1 + τ * B) := by
+    rw [𝒿, inv_eq_one_div]
+    exact one_div_le_one_div_of_le (by positivity) (by linarith [𝒧 (τ * B)])
   have hp : 0 < 1 + τ * B := by positivity
   have e : τ * B / (1 + τ * B) = 1 - 1 / (1 + τ * B) := by field_simp <;> ring_nf
   rw [e]
@@ -603,36 +606,36 @@ lemma chid_ge (τ y B : ℝ) (hτ : 0 ≤ τ) (hB : 0 ≤ B) (hy : B ≤ y) :
 /- per-term (Pb) bound: `τ⁴ e^{−τ lo} (ν w)² ≤ τ² w² (4/e² + τ² δ²)` when `lo ≥ 0`, `lo ≥ 2ν − δ`, `ν ≥ 0`. -/
 set_option maxHeartbeats 1000000 in
 lemma pb_term (τ ν lo w δ : ℝ) (hτ : 0 ≤ τ) (hν : 0 ≤ ν) (hδ : 0 ≤ δ) (hlo0 : 0 ≤ lo) (hlo : 2 * ν - δ ≤ lo) :
-    τ ^ 4 * Real.exp (-(τ * lo)) * (ν * w) ^ 2 ≤ τ ^ 2 * w ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * δ ^ 2) := by
+    τ ^ 4 * 𝒝 (-(τ * lo)) * (ν * w) ^ 2 ≤ τ ^ 2 * w ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * δ ^ 2) := by
   have hw2 : 0 ≤ w ^ 2 := sq_nonneg w
-  have hE1 : 0 ≤ 4 / Real.exp 1 ^ 2 := by positivity
+  have hE1 : 0 ≤ 4 / 𝒝 1 ^ 2 := by positivity
   rcases le_or_gt δ ν with h | h
   · -- lo ≥ ν
     have hlo' : ν ≤ lo := by linarith
-    have he : Real.exp (-(τ * lo)) ≤ Real.exp (-(τ * ν)) := Real.exp_le_exp.mpr (by nlinarith)
+    have he : 𝒝 (-(τ * lo)) ≤ 𝒝 (-(τ * ν)) := 𝒺.mpr (by nlinarith)
     have hs := sq_le_exp (τ * ν) (mul_nonneg hτ hν)
-    have hk : (τ * ν) ^ 2 * Real.exp (-(τ * ν)) ≤ 4 / Real.exp 1 ^ 2 := by
-      have hx : Real.exp (τ * ν) * Real.exp (-(τ * ν)) = 1 := by rw [← Real.exp_add]; simp
-      have hp := Real.exp_pos (-(τ * ν))
+    have hk : (τ * ν) ^ 2 * 𝒝 (-(τ * ν)) ≤ 4 / 𝒝 1 ^ 2 := by
+      have hx : 𝒝 (τ * ν) * 𝒝 (-(τ * ν)) = 1 := by rw [← 𝒪]; simp
+      have hp := 𝒤 (-(τ * ν))
       nlinarith [mul_le_mul_of_nonneg_right hs hp.le]
-    have hp := Real.exp_pos (-(τ * lo))
-    calc τ ^ 4 * Real.exp (-(τ * lo)) * (ν * w) ^ 2 = τ ^ 2 * w ^ 2 * ((τ * ν) ^ 2 * Real.exp (-(τ * lo))) := by ring
-      _ ≤ τ ^ 2 * w ^ 2 * ((τ * ν) ^ 2 * Real.exp (-(τ * ν))) := by
+    have hp := 𝒤 (-(τ * lo))
+    calc τ ^ 4 * 𝒝 (-(τ * lo)) * (ν * w) ^ 2 = τ ^ 2 * w ^ 2 * ((τ * ν) ^ 2 * 𝒝 (-(τ * lo))) := by ring
+      _ ≤ τ ^ 2 * w ^ 2 * ((τ * ν) ^ 2 * 𝒝 (-(τ * ν))) := by
           apply mul_le_mul_of_nonneg_left _ (by positivity)
           exact mul_le_mul_of_nonneg_left he (sq_nonneg _)
-      _ ≤ τ ^ 2 * w ^ 2 * (4 / Real.exp 1 ^ 2) := mul_le_mul_of_nonneg_left hk (by positivity)
-      _ ≤ τ ^ 2 * w ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * δ ^ 2) := by
+      _ ≤ τ ^ 2 * w ^ 2 * (4 / 𝒝 1 ^ 2) := mul_le_mul_of_nonneg_left hk (by positivity)
+      _ ≤ τ ^ 2 * w ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * δ ^ 2) := by
           apply mul_le_mul_of_nonneg_left _ (by positivity); nlinarith [sq_nonneg (τ * δ)]
-  · have he : Real.exp (-(τ * lo)) ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
+  · have he : 𝒝 (-(τ * lo)) ≤ 1 := 𝒵.mpr (by nlinarith)
     have hν2 : ν ^ 2 ≤ δ ^ 2 := by nlinarith
-    calc τ ^ 4 * Real.exp (-(τ * lo)) * (ν * w) ^ 2 ≤ τ ^ 4 * 1 * (ν * w) ^ 2 := by
+    calc τ ^ 4 * 𝒝 (-(τ * lo)) * (ν * w) ^ 2 ≤ τ ^ 4 * 1 * (ν * w) ^ 2 := by
           apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
           exact mul_le_mul_of_nonneg_left he (by positivity)
       _ = τ ^ 2 * w ^ 2 * (τ ^ 2 * ν ^ 2) := by ring
       _ ≤ τ ^ 2 * w ^ 2 * (τ ^ 2 * δ ^ 2) := by
           apply mul_le_mul_of_nonneg_left _ (by positivity)
           exact mul_le_mul_of_nonneg_left hν2 (by positivity)
-      _ ≤ τ ^ 2 * w ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * δ ^ 2) := by
+      _ ≤ τ ^ 2 * w ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * δ ^ 2) := by
           apply mul_le_mul_of_nonneg_left _ (by positivity); linarith
 
 /- outer condition in polynomial form: `(2/3)(13m/25)^{1/4} ≤ λ` ⇒ `208 m ≤ 2025 λ⁴`. -/
@@ -641,9 +644,9 @@ lemma outer_poly (M lam : ℝ) (hM : 0 ≤ M) (h : (2 / 3 : ℝ) * ((13 / 25 : �
     208 * M ≤ 2025 * lam ^ 4 := by
   have hx : (0 : ℝ) ≤ (13 / 25 : ℝ) * M := by positivity
   set r := ((13 / 25 : ℝ) * M) ^ (1 / 4 : ℝ) with hr
-  have hr0 : 0 ≤ r := Real.rpow_nonneg hx _
+  have hr0 : 0 ≤ r := 𝓖 hx _
   have hr4 : r ^ 4 = (13 / 25 : ℝ) * M := by
-    rw [hr, ← Real.rpow_natCast, ← Real.rpow_mul hx]; norm_num
+    rw [hr, ← 𝓗, ← 𝓘 hx]; norm_num
   have h0 : 0 ≤ (2 / 3 : ℝ) * r := by positivity
   have h4 := pow_le_pow_left₀ h0 h 4
   rw [mul_pow, hr4] at h4
@@ -651,18 +654,18 @@ lemma outer_poly (M lam : ℝ) (hM : 0 ≤ M) (h : (2 / 3 : ℝ) * ((13 / 25 : �
 
 /-! ### Part 4 (wDG run 16): the H4 objects as definitions and their pointwise bounds -/
 
-noncomputable def Rf (m k : ℕ) (u : ℝ) : ℝ := Real.sqrt (Af u ^ 2 + ((k : ℝ) / m) ^ 2)
+noncomputable def Rf (m k : ℕ) (u : ℝ) : ℝ := 𝒜 (Af u ^ 2 + ((k : ℝ) / m) ^ 2)
 noncomputable def Yf (m k : ℕ) (u : ℝ) : ℝ := (m : ℝ) / 2 *
-  ((Real.sqrt (1 + Af u ^ 2) - Rf m k u) * (1 + Af u ^ 2 / (2 * (m : ℝ) * (Af u ^ 2 + ((k : ℝ) / m) ^ 2))))
+  ((𝒜 (1 + Af u ^ 2) - Rf m k u) * (1 + Af u ^ 2 / (2 * (m : ℝ) * (Af u ^ 2 + ((k : ℝ) / m) ^ 2))))
 noncomputable def ef (m k : ℕ) (u : ℝ) : ℝ := 2 / 25 / ((m : ℝ) * Rf m k u)
 noncomputable def Vf (m k : ℕ) (u : ℝ) : ℝ :=
-  (m : ℝ) * Af u ^ 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) / (4 * Rf m k u) + 2 / 25
-noncomputable def chif (τ y : ℝ) : ℝ := (τ * y - 1 + Real.exp (-(τ * y))) / 2
+  (m : ℝ) * Af u ^ 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u) / (4 * Rf m k u) + 2 / 25
+noncomputable def chif (τ y : ℝ) : ℝ := (τ * y - 1 + 𝒝 (-(τ * y))) / 2
 noncomputable def Jf (m : ℕ) (u : ℝ) : ℝ := ((m : ℝ) + 1) * (((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2) -
-  2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2)
+  2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2)
 noncomputable def Kf (m : ℕ) (a b u : ℝ) : ℝ := ((m : ℝ) + 1) * (chif (b - a) ((m : ℝ) / 2) - chif (b - a) (Yf m 0 u)) -
-  2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-    (((b - a) - (b - a) * Real.exp (-((b - a) * (Yf m 0 u + ef m k u)))) / 2 * ef m k u)
+  2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) *
+    (((b - a) - (b - a) * 𝒝 (-((b - a) * (Yf m 0 u + ef m k u)))) / 2 * ef m k u)
 
 set_option maxHeartbeats 1000000 in
 lemma Jf_meas (m : ℕ) : Measurable (Jf m) := by
@@ -673,12 +676,12 @@ lemma Jf_meas (m : ℕ) : Measurable (Jf m) := by
 set_option maxHeartbeats 1000000 in
 lemma pt_facts (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (u : ℝ) (hu : 0 < u) :
     0 < Af u ∧ Af u ≤ Rf m k u ∧ 0 < Rf m k u ∧
-    0 ≤ Real.sqrt (1 + Af u ^ 2) - Rf m k u ∧
-    Real.sqrt (1 + Af u ^ 2) - Rf m k u ≤ 1 - (k : ℝ) / m ∧
-    (1 - (k : ℝ) / m) / (2 * Real.sqrt (1 + Af u ^ 2)) ≤ Real.sqrt (1 + Af u ^ 2) - Rf m k u ∧
-    Real.sqrt (1 + Af u ^ 2) - Rf m k u ≤ Real.sqrt (1 + Af u ^ 2) - Af u ∧
-    (m : ℝ) / 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) ≤ Yf m k u ∧
-    Yf m k u ≤ ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) ∧
+    0 ≤ 𝒜 (1 + Af u ^ 2) - Rf m k u ∧
+    𝒜 (1 + Af u ^ 2) - Rf m k u ≤ 1 - (k : ℝ) / m ∧
+    (1 - (k : ℝ) / m) / (2 * 𝒜 (1 + Af u ^ 2)) ≤ 𝒜 (1 + Af u ^ 2) - Rf m k u ∧
+    𝒜 (1 + Af u ^ 2) - Rf m k u ≤ 𝒜 (1 + Af u ^ 2) - Af u ∧
+    (m : ℝ) / 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u) ≤ Yf m k u ∧
+    Yf m k u ≤ ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + Af u ^ 2) - Rf m k u) ∧
     0 < ef m k u ∧ ef m k u ≤ 2 / 25 / ((m : ℝ) * Af u) := by
   have hM : (1 : ℝ) ≤ m := by exact_mod_cast hm
   have hA : 0 < Af u := A_pos hu
@@ -695,7 +698,7 @@ lemma pt_facts (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (u : ℝ) (hu : 0 < u) 
 
 set_option maxHeartbeats 1000000 in
 lemma Y0_val (m : ℕ) (hm : 1 ≤ m) (u : ℝ) (hu : 0 < u) :
-    Yf m 0 u = ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + Af u ^ 2) - Af u) := by
+    Yf m 0 u = ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + Af u ^ 2) - Af u) := by
   have hM : (1 : ℝ) ≤ m := by exact_mod_cast hm
   have h := Y0_eq (M := (m : ℝ)) hM (A_pos hu)
   unfold Yf Rf
@@ -706,36 +709,36 @@ lemma Y0_val (m : ℕ) (hm : 1 ≤ m) (u : ℝ) (hu : 0 < u) :
 set_option maxHeartbeats 1000000 in
 lemma J_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) (hαu : α ≤ Af u)
     (hlm : 1 / 2 ≤ (m : ℝ) * α) :
-    ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4) -
+    ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4) -
       ((m : ℝ) + 1) * (m : ℝ) * (0.16 * (1 + 1 / (2 * (m : ℝ))) *
-        (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α) + 0.0128 / ((m : ℝ) * α) ^ 2) ≤ Jf m u := by
+        (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α) + 0.0128 / ((m : ℝ) * α) ^ 2) ≤ Jf m u := by
   have hm1 : 1 ≤ m := by omega
   have hM : (2 : ℝ) ≤ m := by exact_mod_cast hm
-  obtain ⟨hA, -, -, -, -, -, -, -, -, -, -⟩ := pt_facts m 0 hm1 (Nat.zero_le _) u hu
+  obtain ⟨hA, -, -, -, -, -, -, -, -, -, -⟩ := pt_facts m 0 hm1 (𝓎 _) u hu
   set A := Af u with hAdef
   have hY0 := Y0_val m hm1 u hu
   rw [← hAdef] at hY0
   -- n0 facts
-  have hn0u : Real.sqrt (1 + A ^ 2) - A ≤ Real.sqrt (1 + α ^ 2) - α := n0_anti hαu hα
-  have hn0pos : 0 ≤ Real.sqrt (1 + A ^ 2) - A := by
+  have hn0u : 𝒜 (1 + A ^ 2) - A ≤ 𝒜 (1 + α ^ 2) - α := n0_anti hαu hα
+  have hn0pos : 0 ≤ 𝒜 (1 + A ^ 2) - A := by
     obtain ⟨_, h2, _⟩ := cR_basic hA le_rfl zero_le_one; linarith
-  have hn0le : Real.sqrt (1 + A ^ 2) - A ≤ 1 / (1 + A) := by
+  have hn0le : 𝒜 (1 + A ^ 2) - A ≤ 1 / (1 + A) := by
     rw [n0_eq hA]
     obtain ⟨h1, _⟩ := cR_basic hA le_rfl zero_le_one
     apply one_div_le_one_div_of_le (by positivity); linarith
   have hY0le : Yf m 0 u ≤ (m : ℝ) / 2 := by
     rw [hY0]
     have hMA : 1 / 2 ≤ (m : ℝ) * A := le_trans hlm (mul_le_mul_of_nonneg_left hαu (by linarith))
-    calc ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + A ^ 2) - A) ≤ ((m : ℝ) / 2 + 1 / 4) * (1 / (1 + A)) :=
+    calc ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + A ^ 2) - A) ≤ ((m : ℝ) / 2 + 1 / 4) * (1 / (1 + A)) :=
           mul_le_mul_of_nonneg_left hn0le (by linarith)
       _ ≤ (m : ℝ) / 2 := by rw [mul_one_div, div_le_iff₀ (by linarith)]; linarith
   have hY0nn : 0 ≤ Yf m 0 u := by rw [hY0]; exact mul_nonneg (by linarith) hn0pos
-  have hfirst : ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4) ≤
+  have hfirst : ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4) ≤
       ((m : ℝ) + 1) * (((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2) := by
-    have h1 : (m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4 ≤ (m : ℝ) / 2 - Yf m 0 u := by
+    have h1 : (m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4 ≤ (m : ℝ) / 2 - Yf m 0 u := by
       rw [hY0]
-      have : ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + A ^ 2) - A) ≤ (m : ℝ) / 2 * (Real.sqrt (1 + α ^ 2) - α) + 1 / 4 := by
-        have hle1 : Real.sqrt (1 + A ^ 2) - A ≤ 1 := by
+      have : ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + A ^ 2) - A) ≤ (m : ℝ) / 2 * (𝒜 (1 + α ^ 2) - α) + 1 / 4 := by
+        have hle1 : 𝒜 (1 + A ^ 2) - A ≤ 1 := by
           have := hn0le; have : 1 / (1 + A) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
           linarith
         have h5 := mul_le_mul_of_nonneg_left hn0u (show (0 : ℝ) ≤ (m : ℝ) / 2 by positivity)
@@ -744,27 +747,26 @@ lemma J_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) 
     have h2 : ((m : ℝ) / 2) * ((m : ℝ) / 2 - Yf m 0 u) ≤ ((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2 := by
       have := mul_nonneg hY0nn (sub_nonneg.mpr hY0le)
       nlinarith only [this]
-    have h3 : ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4) ≤ ((m : ℝ) / 2) * ((m : ℝ) / 2 - Yf m 0 u) :=
+    have h3 : ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4) ≤ ((m : ℝ) / 2) * ((m : ℝ) / 2 - Yf m 0 u) :=
       mul_le_mul_of_nonneg_left h1 (by linarith)
     have hN : 0 ≤ (m : ℝ) + 1 := by linarith
-    calc ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4)
-        = ((m : ℝ) + 1) * (((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4)) := by ring
+    calc ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4)
+        = ((m : ℝ) + 1) * (((m : ℝ) / 2) * ((m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4)) := by ring
       _ ≤ ((m : ℝ) + 1) * (((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2) := mul_le_mul_of_nonneg_left (h3.trans h2) hN
   -- the error sum
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) ≤
-      ((m : ℝ) + 1) * ((0.08 * (1 + 1 / (2 * (m : ℝ))) * (1 - (k : ℝ) / (m : ℝ)) + 0.0064 / ((m : ℝ) ^ 2 * α)) /
-        Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) ≤
+      ((m : ℝ) + 1) * ((0.08 * (1 + 1 / (2 * (m : ℝ))) * (1 - (k : ℝ) / (m : ℝ)) + 0.0064 / ((m : ℝ) ^ 2 * α)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkm : k ≤ m := hk'.2.le
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     obtain ⟨_, hAR, hR0, hn0, hn1, -, -, -, hYu, he0, heA⟩ := pt_facts m k hm1 hkm u hu
     have hκ0 : (0 : ℝ) ≤ (k : ℝ) / (m : ℝ) := by positivity
     have hκ1 : (k : ℝ) / (m : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
-    set Rα := Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) with hRα
+    set Rα := 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) with hRα
     obtain ⟨_, _, hαR, _, _, hRα0⟩ := cR_basic hα hκ0 hκ1
     have hRu : Rα ≤ Rf m k u := by
-      show Rα ≤ Real.sqrt (A ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)
+      show Rα ≤ 𝒜 (A ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)
       exact R_mono hαu hα
     have hYk : Yf m k u ≤ ((m : ℝ) / 2 + 1 / 4) * (1 - (k : ℝ) / (m : ℝ)) := le_trans hYu (mul_le_mul_of_nonneg_left hn1 (by linarith))
     have hYk0 : 0 ≤ Yf m k u := le_trans (mul_nonneg (by positivity) hn0) (pt_facts m k hm1 hkm u hu).2.2.2.2.2.2.2.1
@@ -792,49 +794,47 @@ lemma J_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) 
     calc ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2)
         ≤ ((m : ℝ) + 1) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := mul_le_mul_of_nonneg_right (by linarith) hbr0
       _ ≤ _ := mul_le_mul_of_nonneg_left hbr (by linarith)
-  have hsum := Finset.sum_le_sum hterm
-  rw [← Finset.mul_sum] at hsum
-  have hsplit : ∑ k ∈ Finset.Ico 1 m, (0.08 * (1 + 1 / (2 * (m : ℝ))) * (1 - (k : ℝ) / (m : ℝ)) + 0.0064 / ((m : ℝ) ^ 2 * α)) /
-      Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) =
-      0.08 * (1 + 1 / (2 * (m : ℝ))) * ∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / (m : ℝ)) / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) +
-      0.0064 / ((m : ℝ) ^ 2 * α) * ∑ k ∈ Finset.Ico 1 m, 1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro k _; ring
+  have hsum := 𝒢 hterm
+  rw [← 𝒦] at hsum
+  have hsplit : ∑ k ∈ 𝒞 1 m, (0.08 * (1 + 1 / (2 * (m : ℝ))) * (1 - (k : ℝ) / (m : ℝ)) + 0.0064 / ((m : ℝ) ^ 2 * α)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) =
+      0.08 * (1 + 1 / (2 * (m : ℝ))) * ∑ k ∈ 𝒞 1 m, (1 - (k : ℝ) / (m : ℝ)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) +
+      0.0064 / ((m : ℝ) ^ 2 * α) * ∑ k ∈ 𝒞 1 m, 1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := by
+    rw [𝒦, 𝒦, ← 𝒰]
+    apply 𝓏 rfl; intro k _; ring
   have hS1 := sum_oneminus_le m hm1 α hα
-  have hS2 : ∑ k ∈ Finset.Ico 1 m, 1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ (m : ℝ) / α := by
-    have hb : ∀ k ∈ Finset.Ico 1 m, 1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ 1 / α := by
+  have hS2 : ∑ k ∈ 𝒞 1 m, 1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ (m : ℝ) / α := by
+    have hb : ∀ k ∈ 𝒞 1 m, 1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ 1 / α := by
       intro k _
       apply one_div_le_one_div_of_le hα
-      calc α = Real.sqrt (α ^ 2) := (Real.sqrt_sq hα.le).symm
-        _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg ((k : ℝ) / (m : ℝ))])
-    have := Finset.sum_le_sum hb
-    rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at this
-    have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m 1
+      calc α = 𝒜 (α ^ 2) := (𝒲 hα.le).symm
+        _ ≤ _ := 𝒥 (by nlinarith [sq_nonneg ((k : ℝ) / (m : ℝ))])
+    have := 𝒢 hb
+    rw [𝒳, 𝒷, nsmul_eq_mul] at this
+    have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast 𝒹 m 1
     calc _ ≤ ((m - 1 : ℕ) : ℝ) * (1 / α) := this
       _ ≤ (m : ℝ) * (1 / α) := mul_le_mul_of_nonneg_right hc (by positivity)
       _ = (m : ℝ) / α := by ring
-  have hX : 0 ≤ ∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / (m : ℝ)) / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := by
-    apply Finset.sum_nonneg; intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+  have hX : 0 ≤ ∑ k ∈ 𝒞 1 m, (1 - (k : ℝ) / (m : ℝ)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := by
+    apply 𝒭; intro k hk
+    have hk' := 𝒣.mp hk
     have : (k : ℝ) / (m : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact_mod_cast hk'.2.le
-    apply div_nonneg (by linarith) (Real.sqrt_nonneg _)
+    apply div_nonneg (by linarith) (𝒴 _)
   have hJ : Jf m u = ((m : ℝ) + 1) * (((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2) -
-      2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := rfl
+      2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := rfl
   rw [hJ]
   have hc1 : 0 ≤ 0.08 * (1 + 1 / (2 * (m : ℝ))) := by positivity
   have hc2 : 0 ≤ 0.0064 / ((m : ℝ) ^ 2 * α) := by positivity
-  have hE : 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) ≤
-      ((m : ℝ) + 1) * (m : ℝ) * (0.16 * (1 + 1 / (2 * (m : ℝ))) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α) +
+  have hE : 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) ≤
+      ((m : ℝ) + 1) * (m : ℝ) * (0.16 * (1 + 1 / (2 * (m : ℝ))) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α) +
         0.0128 / ((m : ℝ) * α) ^ 2) := by
-    have h1 : ∑ k ∈ Finset.Ico 1 m, (0.08 * (1 + 1 / (2 * (m : ℝ))) * (1 - (k : ℝ) / (m : ℝ)) + 0.0064 / ((m : ℝ) ^ 2 * α)) /
-        Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤
-        0.08 * (1 + 1 / (2 * (m : ℝ))) * ((m : ℝ) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α)) +
+    have h1 : ∑ k ∈ 𝒞 1 m, (0.08 * (1 + 1 / (2 * (m : ℝ))) * (1 - (k : ℝ) / (m : ℝ)) + 0.0064 / ((m : ℝ) ^ 2 * α)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤
+        0.08 * (1 + 1 / (2 * (m : ℝ))) * ((m : ℝ) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α)) +
         0.0064 / ((m : ℝ) ^ 2 * α) * ((m : ℝ) / α) := by
       rw [hsplit]
       exact add_le_add (mul_le_mul_of_nonneg_left hS1 hc1) (mul_le_mul_of_nonneg_left hS2 hc2)
-    have e : 0.08 * (1 + 1 / (2 * (m : ℝ))) * ((m : ℝ) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α)) +
+    have e : 0.08 * (1 + 1 / (2 * (m : ℝ))) * ((m : ℝ) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α)) +
         0.0064 / ((m : ℝ) ^ 2 * α) * ((m : ℝ) / α) = (m : ℝ) / 2 * (0.16 * (1 + 1 / (2 * (m : ℝ))) *
-          (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α) + 0.0128 / ((m : ℝ) * α) ^ 2) := by
+          (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α) + 0.0128 / ((m : ℝ) * α) ^ 2) := by
       field_simp <;> ring_nf
     rw [e] at h1
     have hN : 0 ≤ (m : ℝ) + 1 := by linarith
@@ -847,36 +847,36 @@ lemma J_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) 
 /- `D(u) = N(M/2 − Y₀) − 2Σ(N−k)e_k ≥ N·D̂`. -/
 set_option maxHeartbeats 1000000 in
 lemma D_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) (hαu : α ≤ Af u) :
-    ((m : ℝ) + 1) * ((m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4 -
-      0.16 * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α))) ≤
-    ((m : ℝ) + 1) * ((m : ℝ) / 2 - Yf m 0 u) - 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u := by
+    ((m : ℝ) + 1) * ((m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4 -
+      0.16 * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α))) ≤
+    ((m : ℝ) + 1) * ((m : ℝ) / 2 - Yf m 0 u) - 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u := by
   have hm1 : 1 ≤ m := by omega
   have hM : (2 : ℝ) ≤ m := by exact_mod_cast hm
-  obtain ⟨hA, -, -, -, -, -, -, -, -, -, -⟩ := pt_facts m 0 hm1 (Nat.zero_le _) u hu
+  obtain ⟨hA, -, -, -, -, -, -, -, -, -, -⟩ := pt_facts m 0 hm1 (𝓎 _) u hu
   set A := Af u with hAdef
   have hY0 := Y0_val m hm1 u hu
   rw [← hAdef] at hY0
-  have hn0u : Real.sqrt (1 + A ^ 2) - A ≤ Real.sqrt (1 + α ^ 2) - α := n0_anti hαu hα
-  have hn0le1 : Real.sqrt (1 + A ^ 2) - A ≤ 1 := by
+  have hn0u : 𝒜 (1 + A ^ 2) - A ≤ 𝒜 (1 + α ^ 2) - α := n0_anti hαu hα
+  have hn0le1 : 𝒜 (1 + A ^ 2) - A ≤ 1 := by
     rw [n0_eq hA]; obtain ⟨h1, _⟩ := cR_basic hA le_rfl zero_le_one
     rw [div_le_one (by positivity)]; linarith
-  have h1 : (m : ℝ) / 2 * (1 - (Real.sqrt (1 + α ^ 2) - α)) - 1 / 4 ≤ (m : ℝ) / 2 - Yf m 0 u := by
+  have h1 : (m : ℝ) / 2 * (1 - (𝒜 (1 + α ^ 2) - α)) - 1 / 4 ≤ (m : ℝ) / 2 - Yf m 0 u := by
     rw [hY0]
     have h5 := mul_le_mul_of_nonneg_left hn0u (show (0 : ℝ) ≤ (m : ℝ) / 2 by positivity)
     linarith
   -- Σ(N−k) e_k ≤ 0.08 (m : ℝ) X1 + 0.08/α
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ≤
-      0.08 * ((1 - (k : ℝ) / (m : ℝ)) / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) +
-      0.08 / (m : ℝ) * (1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ≤
+      0.08 * ((1 - (k : ℝ) / (m : ℝ)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) +
+      0.08 / (m : ℝ) * (1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     have hκ0 : (0 : ℝ) ≤ (k : ℝ) / (m : ℝ) := by positivity
     have hκ1 : (k : ℝ) / (m : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
     obtain ⟨_, _, _, _, _, hRα0⟩ := cR_basic hα hκ0 hκ1
-    have hRu : Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ Rf m k u := by
+    have hRu : 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ Rf m k u := by
       unfold Rf; rw [← hAdef]; exact R_mono hαu hα
-    have hek : ef m k u ≤ 0.08 / ((m : ℝ) * Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
+    have hek : ef m k u ≤ 0.08 / ((m : ℝ) * 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
       unfold ef; rw [show (2 : ℝ) / 25 = 0.08 by norm_num]; apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
       exact mul_le_mul_of_nonneg_left hRu (by linarith)
     have he0 := (pt_facts m k hm1 hk'.2.le u hu).2.2.2.2.2.2.2.2.2.1
@@ -886,43 +886,43 @@ lemma D_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) 
       have : 0 ≤ 1 - (k : ℝ) / (m : ℝ) := by linarith
       positivity
     calc ((m : ℝ) * (1 - (k : ℝ) / (m : ℝ)) + 1) * ef m k u ≤ ((m : ℝ) * (1 - (k : ℝ) / (m : ℝ)) + 1) *
-          (0.08 / ((m : ℝ) * Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) := mul_le_mul_of_nonneg_left hek hfac
+          (0.08 / ((m : ℝ) * 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) := mul_le_mul_of_nonneg_left hek hfac
       _ = _ := by field_simp <;> ring_nf
-  have hsum := Finset.sum_le_sum hterm
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsum
+  have hsum := 𝒢 hterm
+  rw [𝒰, ← 𝒦, ← 𝒦] at hsum
   have hS1 := sum_oneminus_le m hm1 α hα
-  have hS2 : ∑ k ∈ Finset.Ico 1 m, 1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ (m : ℝ) / α := by
-    have hb : ∀ k ∈ Finset.Ico 1 m, 1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ 1 / α := by
+  have hS2 : ∑ k ∈ 𝒞 1 m, 1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ (m : ℝ) / α := by
+    have hb : ∀ k ∈ 𝒞 1 m, 1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ 1 / α := by
       intro k _
       apply one_div_le_one_div_of_le hα
-      calc α = Real.sqrt (α ^ 2) := (Real.sqrt_sq hα.le).symm
-        _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg ((k : ℝ) / (m : ℝ))])
-    have := Finset.sum_le_sum hb
-    rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at this
-    have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m 1
+      calc α = 𝒜 (α ^ 2) := (𝒲 hα.le).symm
+        _ ≤ _ := 𝒥 (by nlinarith [sq_nonneg ((k : ℝ) / (m : ℝ))])
+    have := 𝒢 hb
+    rw [𝒳, 𝒷, nsmul_eq_mul] at this
+    have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast 𝒹 m 1
     calc _ ≤ ((m - 1 : ℕ) : ℝ) * (1 / α) := this
       _ ≤ (m : ℝ) * (1 / α) := mul_le_mul_of_nonneg_right hc (by positivity)
       _ = (m : ℝ) / α := by ring
-  have hX1 : 0 ≤ Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α := by
-    have h0 : 0 ≤ ∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / (m : ℝ)) / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := by
-      apply Finset.sum_nonneg; intro k hk
-      have hk' := Finset.mem_Ico.mp hk
+  have hX1 : 0 ≤ 𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α := by
+    have h0 : 0 ≤ ∑ k ∈ 𝒞 1 m, (1 - (k : ℝ) / (m : ℝ)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := by
+      apply 𝒭; intro k hk
+      have hk' := 𝒣.mp hk
       have : (k : ℝ) / (m : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact_mod_cast hk'.2.le
-      apply div_nonneg (by linarith) (Real.sqrt_nonneg _)
+      apply div_nonneg (by linarith) (𝒴 _)
     have := le_trans h0 hS1
     by_contra hneg; push_neg at hneg
-    have : (m : ℝ) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α) < 0 := mul_neg_of_pos_of_neg (by linarith) hneg
+    have : (m : ℝ) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α) < 0 := mul_neg_of_pos_of_neg (by linarith) hneg
     linarith
-  have h2 : 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ≤
-      ((m : ℝ) + 1) * (0.16 * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α))) := by
-    have h3 : 0.08 * ∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / (m : ℝ)) / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) +
-        0.08 / (m : ℝ) * ∑ k ∈ Finset.Ico 1 m, 1 / Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤
-        0.08 * ((m : ℝ) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α)) + 0.08 / (m : ℝ) * ((m : ℝ) / α) :=
+  have h2 : 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ≤
+      ((m : ℝ) + 1) * (0.16 * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α))) := by
+    have h3 : 0.08 * ∑ k ∈ 𝒞 1 m, (1 - (k : ℝ) / (m : ℝ)) / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) +
+        0.08 / (m : ℝ) * ∑ k ∈ 𝒞 1 m, 1 / 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤
+        0.08 * ((m : ℝ) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α)) + 0.08 / (m : ℝ) * ((m : ℝ) / α) :=
       add_le_add (mul_le_mul_of_nonneg_left hS1 (by norm_num)) (mul_le_mul_of_nonneg_left hS2 (by positivity))
-    have e : 0.08 * ((m : ℝ) * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α)) + 0.08 / (m : ℝ) * ((m : ℝ) / α) =
-        (m : ℝ) * (0.08 * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α))) := by
+    have e : 0.08 * ((m : ℝ) * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α)) + 0.08 / (m : ℝ) * ((m : ℝ) / α) =
+        (m : ℝ) * (0.08 * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α))) := by
       field_simp <;> ring_nf
-    have hXX : 0 ≤ 0.08 * (Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α)) := by positivity
+    have hXX : 0 ≤ 0.08 * (𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α + 1 / ((m : ℝ) * α)) := by positivity
     nlinarith
   have hN : 0 ≤ (m : ℝ) + 1 := by linarith
   nlinarith [mul_le_mul_of_nonneg_left h1 hN]
@@ -930,39 +930,39 @@ lemma D_lower (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) 
 /- `Σ(N−k) e_k² ≤ 0.0128 N/λ`. -/
 set_option maxHeartbeats 1000000 in
 lemma E2_upper (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α) (hαu : α ≤ Af u) :
-    ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ ((m : ℝ) + 1) * (0.0128 / ((m : ℝ) * α)) := by
+    ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ ((m : ℝ) + 1) * (0.0128 / ((m : ℝ) * α)) := by
   have hm1 : 1 ≤ m := by omega
   have hM : (2 : ℝ) ≤ m := by exact_mod_cast hm
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤
       ((m : ℝ) + 1) * (0.0064 / (m : ℝ) ^ 2) * (1 / (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     have hκ0 : (0 : ℝ) ≤ (k : ℝ) / (m : ℝ) := by positivity
     have hκ1 : (k : ℝ) / (m : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
     obtain ⟨_, _, _, _, _, hRα0⟩ := cR_basic hα hκ0 hκ1
-    have hRu : Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ Rf m k u := by
+    have hRu : 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) ≤ Rf m k u := by
       unfold Rf; exact R_mono hαu hα
     have he0 := (pt_facts m k hm1 hk'.2.le u hu).2.2.2.2.2.2.2.2.2.1
-    have hek : ef m k u ≤ 0.08 / ((m : ℝ) * Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
+    have hek : ef m k u ≤ 0.08 / ((m : ℝ) * 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
       unfold ef; rw [show (2 : ℝ) / 25 = 0.08 by norm_num]; apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
       exact mul_le_mul_of_nonneg_left hRu (by linarith)
     have hsq : ef m k u ^ 2 ≤ (0.0064 / (m : ℝ) ^ 2) * (1 / (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
-      have h1 : ef m k u ^ 2 ≤ (0.08 / ((m : ℝ) * Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) ^ 2 :=
+      have h1 : ef m k u ^ 2 ≤ (0.08 / ((m : ℝ) * 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) ^ 2 :=
         pow_le_pow_left₀ he0.le hek 2
-      have e : (0.08 / ((m : ℝ) * Real.sqrt (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) ^ 2 =
+      have e : (0.08 / ((m : ℝ) * 𝒜 (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) ^ 2 =
           (0.0064 / (m : ℝ) ^ 2) * (1 / (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) := by
-        rw [div_pow, mul_pow, Real.sq_sqrt (by positivity)]; field_simp <;> ring_nf
+        rw [div_pow, mul_pow, 𝒯 (by positivity)]; field_simp <;> ring_nf
       linarith
     have hfac : 0 ≤ (m : ℝ) + 1 - k := by linarith
     calc ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ ((m : ℝ) + 1) * ef m k u ^ 2 := mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
       _ ≤ ((m : ℝ) + 1) * ((0.0064 / (m : ℝ) ^ 2) * (1 / (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) := mul_le_mul_of_nonneg_left hsq (by linarith)
       _ = _ := by ring
-  have hsum := Finset.sum_le_sum hterm
-  rw [← Finset.mul_sum] at hsum
+  have hsum := 𝒢 hterm
+  rw [← 𝒦] at hsum
   have hT := sum_inv_sq_le m α hα hm1
   have hc : 0 ≤ ((m : ℝ) + 1) * (0.0064 / (m : ℝ) ^ 2) := by positivity
-  calc _ ≤ ((m : ℝ) + 1) * (0.0064 / (m : ℝ) ^ 2) * ∑ k ∈ Finset.Ico 1 m, 1 / (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := hsum
+  calc _ ≤ ((m : ℝ) + 1) * (0.0064 / (m : ℝ) ^ 2) * ∑ k ∈ 𝒞 1 m, 1 / (α ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := hsum
     _ ≤ ((m : ℝ) + 1) * (0.0064 / (m : ℝ) ^ 2) * (2 * (m : ℝ) / α) := mul_le_mul_of_nonneg_left hT hc
     _ = _ := by field_simp <;> ring_nf
 
@@ -970,8 +970,8 @@ lemma E2_upper (m : ℕ) (hm : 2 ≤ m) (u α : ℝ) (hu : 0 < u) (hα : 0 < α)
 set_option maxHeartbeats 1000000 in
 lemma K_lower (m : ℕ) (hm : 2 ≤ m) (a b u : ℝ) (hab : a < b) (hu : 0 < u) (B Dlow E2 : ℝ) (hB : 0 ≤ B)
     (hBY : B ≤ Yf m 0 u) (hD0 : 0 ≤ Dlow)
-    (hD : Dlow ≤ ((m : ℝ) + 1) * ((m : ℝ) / 2 - Yf m 0 u) - 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u)
-    (hE : ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ E2) :
+    (hD : Dlow ≤ ((m : ℝ) + 1) * ((m : ℝ) / 2 - Yf m 0 u) - 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u)
+    (hE : ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ E2) :
     (b - a) / 2 * ((b - a) * B / (1 + (b - a) * B)) * Dlow - (b - a) ^ 2 * E2 ≤ Kf m a b u := by
   have hm1 : 1 ≤ m := by omega
   have hM : (2 : ℝ) ≤ m := by exact_mod_cast hm
@@ -979,40 +979,40 @@ lemma K_lower (m : ℕ) (hm : 2 ≤ m) (a b u : ℝ) (hab : a < b) (hu : 0 < u) 
   have hτ : 0 ≤ τ := by linarith
   have hY0 : 0 ≤ Yf m 0 u := le_trans hB hBY
   set Y0 := Yf m 0 u with hY0def
-  set χd := (τ - τ * Real.exp (-(τ * Y0))) / 2 with hχd
+  set χd := (τ - τ * 𝒝 (-(τ * Y0))) / 2 with hχd
   have hχd0 : τ / 2 * (τ * B / (1 + τ * B)) ≤ χd := chid_ge τ Y0 B hτ hB hBY
   have hq0 : 0 ≤ τ / 2 * (τ * B / (1 + τ * B)) := by positivity
   -- convexity
   have hconv := chi_conv τ ((m : ℝ) / 2) Y0
   -- error terms
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) ≤
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) ≤
       χd * (((m : ℝ) + 1 - k) * ef m k u) + τ ^ 2 / 2 * (((m : ℝ) + 1 - k) * ef m k u ^ 2) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     have he0 := (pt_facts m k hm1 hk'.2.le u hu).2.2.2.2.2.2.2.2.2.1
     have h := chid_add τ Y0 (ef m k u) hτ hY0 he0.le
     have hfac : 0 ≤ ((m : ℝ) + 1 - k) * ef m k u := mul_nonneg (by linarith) he0.le
     have := mul_le_mul_of_nonneg_right h hfac
     nlinarith
-  have hsum := Finset.sum_le_sum hterm
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsum
-  have hK : Kf m a b u = ((m : ℝ) + 1) * (chif τ ((m : ℝ) / 2) - chif τ Y0) - 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-      ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) := rfl
+  have hsum := 𝒢 hterm
+  rw [𝒰, ← 𝒦, ← 𝒦] at hsum
+  have hK : Kf m a b u = ((m : ℝ) + 1) * (chif τ ((m : ℝ) / 2) - chif τ Y0) - 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) *
+      ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) := rfl
   rw [hK]
   unfold chif
   have hN : 0 ≤ (m : ℝ) + 1 := by linarith
-  have hS0 : 0 ≤ ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 := by
-    apply Finset.sum_nonneg; intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+  have hS0 : 0 ≤ ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 := by
+    apply 𝒭; intro k hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     exact mul_nonneg (by linarith) (sq_nonneg _)
-  have h1 : ((m : ℝ) + 1) * (χd * ((m : ℝ) / 2 - Y0)) ≤ ((m : ℝ) + 1) * ((τ * ((m : ℝ) / 2) - 1 + Real.exp (-(τ * ((m : ℝ) / 2)))) / 2 -
-      (τ * Y0 - 1 + Real.exp (-(τ * Y0))) / 2) := mul_le_mul_of_nonneg_left hconv hN
-  have h2 : χd * Dlow ≤ χd * (((m : ℝ) + 1) * ((m : ℝ) / 2 - Y0) - 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u) :=
+  have h1 : ((m : ℝ) + 1) * (χd * ((m : ℝ) / 2 - Y0)) ≤ ((m : ℝ) + 1) * ((τ * ((m : ℝ) / 2) - 1 + 𝒝 (-(τ * ((m : ℝ) / 2)))) / 2 -
+      (τ * Y0 - 1 + 𝒝 (-(τ * Y0))) / 2) := mul_le_mul_of_nonneg_left hconv hN
+  have h2 : χd * Dlow ≤ χd * (((m : ℝ) + 1) * ((m : ℝ) / 2 - Y0) - 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u) :=
     mul_le_mul_of_nonneg_left hD (le_trans hq0 hχd0)
   have h3 : τ / 2 * (τ * B / (1 + τ * B)) * Dlow ≤ χd * Dlow := mul_le_mul_of_nonneg_right hχd0 hD0
-  have h4 : τ ^ 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ τ ^ 2 * E2 :=
+  have h4 : τ ^ 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ef m k u ^ 2 ≤ τ ^ 2 * E2 :=
     mul_le_mul_of_nonneg_left hE (sq_nonneg τ)
   nlinarith
 
@@ -1031,9 +1031,9 @@ lemma V_mono (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (a u : ℝ) (ha : 0 < a) 
   have hκ1 : (k : ℝ) / m ≤ 1 := by rw [div_le_one (by linarith)]; exact_mod_cast hk
   have hw := w_mono hAle hAu hκ0 hκ1
   unfold Vf Rf
-  have e1 : ∀ A : ℝ, (m : ℝ) * A ^ 2 * (Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + ((k : ℝ) / m) ^ 2)) /
-      (4 * Real.sqrt (A ^ 2 + ((k : ℝ) / m) ^ 2)) = (m : ℝ) / 4 *
-      (A ^ 2 * (Real.sqrt (1 + A ^ 2) - Real.sqrt (A ^ 2 + ((k : ℝ) / m) ^ 2)) / Real.sqrt (A ^ 2 + ((k : ℝ) / m) ^ 2)) := by
+  have e1 : ∀ A : ℝ, (m : ℝ) * A ^ 2 * (𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + ((k : ℝ) / m) ^ 2)) /
+      (4 * 𝒜 (A ^ 2 + ((k : ℝ) / m) ^ 2)) = (m : ℝ) / 4 *
+      (A ^ 2 * (𝒜 (1 + A ^ 2) - 𝒜 (A ^ 2 + ((k : ℝ) / m) ^ 2)) / 𝒜 (A ^ 2 + ((k : ℝ) / m) ^ 2)) := by
     intro A; ring
   rw [e1, e1]
   have := mul_le_mul_of_nonneg_left hw (show (0 : ℝ) ≤ (m : ℝ) / 4 by positivity)
@@ -1042,9 +1042,9 @@ lemma V_mono (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (a u : ℝ) (ha : 0 < a) 
 /- `V k a = ν·w + 0.08` with `ν = (m/4)(c₁ − R₁) ∈ [0, m/4]`, `w = a₁²/R₁`, `w² = a₁⁴/(a₁² + κ²)`. -/
 set_option maxHeartbeats 1000000 in
 lemma V_split (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (a : ℝ) (ha : 0 < a) :
-    Vf m k a = ((m : ℝ) / 4 * (Real.sqrt (1 + Af a ^ 2) - Rf m k a)) * (Af a ^ 2 / Rf m k a) + 2 / 25 ∧
-    0 ≤ (m : ℝ) / 4 * (Real.sqrt (1 + Af a ^ 2) - Rf m k a) ∧
-    (m : ℝ) / 4 * (Real.sqrt (1 + Af a ^ 2) - Rf m k a) ≤ (m : ℝ) / 4 ∧
+    Vf m k a = ((m : ℝ) / 4 * (𝒜 (1 + Af a ^ 2) - Rf m k a)) * (Af a ^ 2 / Rf m k a) + 2 / 25 ∧
+    0 ≤ (m : ℝ) / 4 * (𝒜 (1 + Af a ^ 2) - Rf m k a) ∧
+    (m : ℝ) / 4 * (𝒜 (1 + Af a ^ 2) - Rf m k a) ≤ (m : ℝ) / 4 ∧
     (Af a ^ 2 / Rf m k a) ^ 2 = Af a ^ 4 * (1 / (Af a ^ 2 + ((k : ℝ) / m) ^ 2)) := by
   obtain ⟨hA, hAR, hR0, hn0, hn1, -, -, -, -, -, -⟩ := pt_facts m k hm hk a ha
   have hM : (1 : ℝ) ≤ m := by exact_mod_cast hm
@@ -1052,9 +1052,9 @@ lemma V_split (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (a : ℝ) (ha : 0 < a) :
   have hκ0 : (0 : ℝ) ≤ (k : ℝ) / m := by positivity
   refine ⟨?_, by positivity, ?_, ?_⟩
   · unfold Vf; field_simp <;> ring_nf
-  · have : Real.sqrt (1 + Af a ^ 2) - Rf m k a ≤ 1 := by linarith
+  · have : 𝒜 (1 + Af a ^ 2) - Rf m k a ≤ 1 := by linarith
     nlinarith
-  · have hsq : Rf m k a ^ 2 = Af a ^ 2 + ((k : ℝ) / m) ^ 2 := by unfold Rf; exact Real.sq_sqrt (by positivity)
+  · have hsq : Rf m k a ^ 2 = Af a ^ 2 + ((k : ℝ) / m) ^ 2 := by unfold Rf; exact 𝒯 (by positivity)
     rw [div_pow, hsq]; ring
 
 set_option maxHeartbeats 1000000 in
@@ -1063,18 +1063,18 @@ lemma sq_add_le (x y : ℝ) : (x + y) ^ 2 ≤ 2 * x ^ 2 + 2 * y ^ 2 := by nlinar
 /- `Σ(N−k) V(k,a)² ≤ N (m³ a₁³/4 + 0.0128 m)`. -/
 set_option maxHeartbeats 1000000 in
 lemma Sa_bound (m : ℕ) (hm : 2 ≤ m) (a : ℝ) (ha : 0 < a) :
-    ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤
+    ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤
       ((m : ℝ) + 1) * ((m : ℝ) ^ 3 * Af a ^ 3 / 4 + 0.0128 * (m : ℝ)) := by
   have hm1 : 1 ≤ m := by omega
   have hM : (2 : ℝ) ≤ m := by exact_mod_cast hm
   have hA := A_pos ha
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤
       ((m : ℝ) + 1) * ((m : ℝ) ^ 2 / 8 * (Af a ^ 4 * (1 / (Af a ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) + 0.0128) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     obtain ⟨hV, hν0, hν1, hw2⟩ := V_split m k hm1 hk'.2.le a ha
-    set ν := (m : ℝ) / 4 * (Real.sqrt (1 + Af a ^ 2) - Rf m k a)
+    set ν := (m : ℝ) / 4 * (𝒜 (1 + Af a ^ 2) - Rf m k a)
     set w := Af a ^ 2 / Rf m k a
     have h1 : Vf m k a ^ 2 ≤ 2 * (ν * w) ^ 2 + 2 * (2 / 25) ^ 2 := by rw [hV]; exact sq_add_le _ _
     have h2 : (ν * w) ^ 2 ≤ ((m : ℝ) / 4) ^ 2 * w ^ 2 := by
@@ -1083,19 +1083,18 @@ lemma Sa_bound (m : ℕ) (hm : 2 ≤ m) (a : ℝ) (ha : 0 < a) :
       rw [← hw2]; nlinarith
     calc ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤ ((m : ℝ) + 1) * Vf m k a ^ 2 := mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
       _ ≤ _ := mul_le_mul_of_nonneg_left h3 (by linarith)
-  have hsum := Finset.sum_le_sum hterm
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_const,
-    Nat.card_Ico, nsmul_eq_mul] at hsum
+  have hsum := 𝒢 hterm
+  rw [← 𝒦, 𝒰, ← 𝒦, ← 𝒦, 𝒳, 𝒷, nsmul_eq_mul] at hsum
   have hT := sum_inv_sq_le m (Af a) hA hm1
-  have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m 1
-  have hT2 : (m : ℝ) ^ 2 / 8 * (Af a ^ 4 * ∑ k ∈ Finset.Ico 1 m, 1 / (Af a ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) ≤ (m : ℝ) ^ 3 * Af a ^ 3 / 4 := by
+  have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast 𝒹 m 1
+  have hT2 : (m : ℝ) ^ 2 / 8 * (Af a ^ 4 * ∑ k ∈ 𝒞 1 m, 1 / (Af a ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) ≤ (m : ℝ) ^ 3 * Af a ^ 3 / 4 := by
     have := mul_le_mul_of_nonneg_left hT (show 0 ≤ Af a ^ 4 by positivity)
     have := mul_le_mul_of_nonneg_left this (show 0 ≤ (m : ℝ) ^ 2 / 8 by positivity)
     have e : (m : ℝ) ^ 2 / 8 * (Af a ^ 4 * (2 * (m : ℝ) / Af a)) = (m : ℝ) ^ 3 * Af a ^ 3 / 4 := by field_simp <;> ring_nf
     linarith
   have hN : 0 ≤ (m : ℝ) + 1 := by linarith
   have h4 : ((m - 1 : ℕ) : ℝ) * 0.0128 ≤ (m : ℝ) * 0.0128 := mul_le_mul_of_nonneg_right hc (by norm_num)
-  calc _ ≤ ((m : ℝ) + 1) * ((m : ℝ) ^ 2 / 8 * (Af a ^ 4 * ∑ k ∈ Finset.Ico 1 m, 1 / (Af a ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) +
+  calc _ ≤ ((m : ℝ) + 1) * ((m : ℝ) ^ 2 / 8 * (Af a ^ 4 * ∑ k ∈ 𝒞 1 m, 1 / (Af a ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) +
         ((m - 1 : ℕ) : ℝ) * 0.0128) := hsum
     _ ≤ ((m : ℝ) + 1) * ((m : ℝ) ^ 3 * Af a ^ 3 / 4 + 0.0128 * (m : ℝ)) := by
         apply mul_le_mul_of_nonneg_left _ hN; linarith
@@ -1103,26 +1102,24 @@ lemma Sa_bound (m : ℕ) (hm : 2 ≤ m) (a : ℝ) (ha : 0 < a) :
 /- `τ⁴ Σ(N−k) e^{−τ lo_k} V(k,a)² ≤ N (4τ²(4/e² + τ²δ²) m a₁³ + 0.0512 τ³ c₁/(1 − τδ))`. -/
 set_option maxHeartbeats 1000000 in
 lemma Sb_bound (m : ℕ) (hm : 2 ≤ m) (a τ δ : ℝ) (ha : 0 < a) (hτ : 0 < τ) (hδ : 0 ≤ δ) (hτδ : τ * δ < 1) :
-    τ ^ 4 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-      Real.exp (-(τ * max 0 ((m : ℝ) / 2 * (Real.sqrt (1 + Af a ^ 2) - Rf m k a) - δ))) * Vf m k a ^ 2 ≤
-    ((m : ℝ) + 1) * (4 * τ ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * δ ^ 2) * (m : ℝ) * Af a ^ 3 +
-      0.0512 * τ ^ 3 * Real.sqrt (1 + Af a ^ 2) / (1 - τ * δ)) := by
+    τ ^ 4 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-(τ * max 0 ((m : ℝ) / 2 * (𝒜 (1 + Af a ^ 2) - Rf m k a) - δ))) * Vf m k a ^ 2 ≤
+    ((m : ℝ) + 1) * (4 * τ ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * δ ^ 2) * (m : ℝ) * Af a ^ 3 +
+      0.0512 * τ ^ 3 * 𝒜 (1 + Af a ^ 2) / (1 - τ * δ)) := by
   have hm1 : 1 ≤ m := by omega
   have hM : (2 : ℝ) ≤ m := by exact_mod_cast hm
   have hA := A_pos ha
   set a1 := Af a with ha1
-  set c1 := Real.sqrt (1 + a1 ^ 2) with hc1
+  set c1 := 𝒜 (1 + a1 ^ 2) with hc1
   have hc10 : 1 ≤ c1 := (cR_basic hA le_rfl zero_le_one).1
   set s := τ / (4 * c1) with hs
   have hs0 : 0 < s := by positivity
-  set E := 4 / Real.exp 1 ^ 2 + τ ^ 2 * δ ^ 2 with hE
+  set E := 4 / 𝒝 1 ^ 2 + τ ^ 2 * δ ^ 2 with hE
   have hE0 : 0 ≤ E := by positivity
-  have hterm : ∀ k ∈ Finset.Ico 1 m, τ ^ 4 * (((m : ℝ) + 1 - k) *
-      Real.exp (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - δ))) * Vf m k a ^ 2) ≤
+  have hterm : ∀ k ∈ 𝒞 1 m, τ ^ 4 * (((m : ℝ) + 1 - k) * 𝒝 (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - δ))) * Vf m k a ^ 2) ≤
       ((m : ℝ) + 1) * (2 * τ ^ 2 * E * (a1 ^ 4 * (1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) +
-        0.0128 * τ ^ 4 * (Real.exp (τ * δ) * Real.exp (-(s * ((m : ℝ) - k))))) := by
+        0.0128 * τ ^ 4 * (𝒝 (τ * δ) * 𝒝 (-(s * ((m : ℝ) - k))))) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     obtain ⟨hV, hν0, hν1, hw2⟩ := V_split m k hm1 hk'.2.le a ha
     obtain ⟨-, -, hR0, -, -, hn2, -, -, -, -, -⟩ := pt_facts m k hm1 hk'.2.le a ha
@@ -1134,7 +1131,7 @@ lemma Sb_bound (m : ℕ) (hm : 2 ≤ m) (a τ δ : ℝ) (ha : 0 < a) (hτ : 0 < 
       have : 2 * ν - δ = (m : ℝ) / 2 * (c1 - Rf m k a) - δ := by rw [hν]; ring
       rw [this]; exact le_max_right _ _
     have hP := pb_term τ ν lo w δ hτ.le hν0 hδ hlo0 hlo1
-    have hexp0 := Real.exp_pos (-(τ * lo))
+    have hexp0 := 𝒤 (-(τ * lo))
     -- e^{-τ lo} ≤ e^{τδ} e^{-s((m : ℝ)−k)}
     have h2ν : ((m : ℝ) - k) / (4 * c1) ≤ 2 * ν := by
       have h := hn2
@@ -1142,124 +1139,123 @@ lemma Sb_bound (m : ℕ) (hm : 2 ≤ m) (a τ δ : ℝ) (ha : 0 < a) (hτ : 0 < 
       rw [e]
       have e2 : ((m : ℝ) - k) / (4 * c1) = (m : ℝ) / 2 * ((1 - (k : ℝ) / (m : ℝ)) / (2 * c1)) := by field_simp <;> ring_nf
       rw [e2]; exact mul_le_mul_of_nonneg_left h (by linarith)
-    have hel : Real.exp (-(τ * lo)) ≤ Real.exp (τ * δ) * Real.exp (-(s * ((m : ℝ) - k))) := by
-      rw [← Real.exp_add]; apply Real.exp_le_exp.mpr
+    have hel : 𝒝 (-(τ * lo)) ≤ 𝒝 (τ * δ) * 𝒝 (-(s * ((m : ℝ) - k))) := by
+      rw [← 𝒪]; apply 𝒺.mpr
       have : s * ((m : ℝ) - k) = τ * (((m : ℝ) - k) / (4 * c1)) := by rw [hs]; field_simp
       rw [this]; nlinarith
     have hV2 : Vf m k a ^ 2 ≤ 2 * (ν * w) ^ 2 + 0.0128 := by
       rw [hV]; have := sq_add_le (ν * w) (2 / 25); norm_num at this ⊢; linarith
     have hfac : 0 ≤ (m : ℝ) + 1 - k := by linarith
     have hfac' : (m : ℝ) + 1 - k ≤ (m : ℝ) + 1 := by
-      have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+      have : (0 : ℝ) ≤ k := 𝓉 k
       linarith
-    have key : τ ^ 4 * Real.exp (-(τ * lo)) * Vf m k a ^ 2 ≤
+    have key : τ ^ 4 * 𝒝 (-(τ * lo)) * Vf m k a ^ 2 ≤
         2 * τ ^ 2 * E * (a1 ^ 4 * (1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) +
-        0.0128 * τ ^ 4 * (Real.exp (τ * δ) * Real.exp (-(s * ((m : ℝ) - k)))) := by
-      have h1 : τ ^ 4 * Real.exp (-(τ * lo)) * Vf m k a ^ 2 ≤
-          τ ^ 4 * Real.exp (-(τ * lo)) * (2 * (ν * w) ^ 2 + 0.0128) :=
+        0.0128 * τ ^ 4 * (𝒝 (τ * δ) * 𝒝 (-(s * ((m : ℝ) - k)))) := by
+      have h1 : τ ^ 4 * 𝒝 (-(τ * lo)) * Vf m k a ^ 2 ≤
+          τ ^ 4 * 𝒝 (-(τ * lo)) * (2 * (ν * w) ^ 2 + 0.0128) :=
         mul_le_mul_of_nonneg_left hV2 (by positivity)
-      have h3 : τ ^ 4 * Real.exp (-(τ * lo)) * 0.0128 ≤
-          0.0128 * τ ^ 4 * (Real.exp (τ * δ) * Real.exp (-(s * ((m : ℝ) - k)))) := by
+      have h3 : τ ^ 4 * 𝒝 (-(τ * lo)) * 0.0128 ≤
+          0.0128 * τ ^ 4 * (𝒝 (τ * δ) * 𝒝 (-(s * ((m : ℝ) - k)))) := by
         have := mul_le_mul_of_nonneg_left hel (show 0 ≤ 0.0128 * τ ^ 4 by positivity)
         linarith
       have h4 : τ ^ 2 * w ^ 2 * E = τ ^ 2 * E * (a1 ^ 4 * (1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) := by
         rw [hw2]; ring
       nlinarith
     have hrhs0 : 0 ≤ 2 * τ ^ 2 * E * (a1 ^ 4 * (1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) +
-        0.0128 * τ ^ 4 * (Real.exp (τ * δ) * Real.exp (-(s * ((m : ℝ) - k)))) := by positivity
-    have hl0 : 0 ≤ τ ^ 4 * Real.exp (-(τ * lo)) * Vf m k a ^ 2 := by positivity
-    calc τ ^ 4 * (((m : ℝ) + 1 - k) * Real.exp (-(τ * lo)) * Vf m k a ^ 2)
-        = ((m : ℝ) + 1 - k) * (τ ^ 4 * Real.exp (-(τ * lo)) * Vf m k a ^ 2) := by ring
-      _ ≤ ((m : ℝ) + 1) * (τ ^ 4 * Real.exp (-(τ * lo)) * Vf m k a ^ 2) := mul_le_mul_of_nonneg_right hfac' hl0
+        0.0128 * τ ^ 4 * (𝒝 (τ * δ) * 𝒝 (-(s * ((m : ℝ) - k)))) := by positivity
+    have hl0 : 0 ≤ τ ^ 4 * 𝒝 (-(τ * lo)) * Vf m k a ^ 2 := by positivity
+    calc τ ^ 4 * (((m : ℝ) + 1 - k) * 𝒝 (-(τ * lo)) * Vf m k a ^ 2)
+        = ((m : ℝ) + 1 - k) * (τ ^ 4 * 𝒝 (-(τ * lo)) * Vf m k a ^ 2) := by ring
+      _ ≤ ((m : ℝ) + 1) * (τ ^ 4 * 𝒝 (-(τ * lo)) * Vf m k a ^ 2) := mul_le_mul_of_nonneg_right hfac' hl0
       _ ≤ _ := mul_le_mul_of_nonneg_left key (by linarith)
-  have hsum := Finset.sum_le_sum hterm
-  have hsplit : ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1) * (2 * τ ^ 2 * E * (a1 ^ 4 * (1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) +
-        0.0128 * τ ^ 4 * (Real.exp (τ * δ) * Real.exp (-(s * ((m : ℝ) - k))))) =
-      ((m : ℝ) + 1) * (2 * τ ^ 2 * E * (a1 ^ 4 * ∑ k ∈ Finset.Ico 1 m, 1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) +
-        0.0128 * τ ^ 4 * (Real.exp (τ * δ) * ∑ k ∈ Finset.Ico 1 m, Real.exp (-(s * ((m : ℝ) - k))))) := by
-    simp only [Finset.mul_sum, Finset.sum_add_distrib, mul_add]
+  have hsum := 𝒢 hterm
+  have hsplit : ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1) * (2 * τ ^ 2 * E * (a1 ^ 4 * (1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2))) +
+        0.0128 * τ ^ 4 * (𝒝 (τ * δ) * 𝒝 (-(s * ((m : ℝ) - k))))) =
+      ((m : ℝ) + 1) * (2 * τ ^ 2 * E * (a1 ^ 4 * ∑ k ∈ 𝒞 1 m, 1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) +
+        0.0128 * τ ^ 4 * (𝒝 (τ * δ) * ∑ k ∈ 𝒞 1 m, 𝒝 (-(s * ((m : ℝ) - k))))) := by
+    simp only [𝒦, 𝒰, mul_add]
   rw [hsplit] at hsum
   have hT := sum_inv_sq_le m a1 hA hm1
   have hG := sum_exp_le m hm1 s hs0
-  have hexpd : Real.exp (τ * δ) ≤ 1 / (1 - τ * δ) := by
-    have h := Real.add_one_le_exp (-(τ * δ))
-    have hp := Real.exp_pos (τ * δ)
-    have hx : Real.exp (τ * δ) * Real.exp (-(τ * δ)) = 1 := by rw [← Real.exp_add]; simp
+  have hexpd : 𝒝 (τ * δ) ≤ 1 / (1 - τ * δ) := by
+    have h := 𝒧 (-(τ * δ))
+    have hp := 𝒤 (τ * δ)
+    have hx : 𝒝 (τ * δ) * 𝒝 (-(τ * δ)) = 1 := by rw [← 𝒪]; simp
     rw [le_div_iff₀ (by linarith)]; nlinarith
-  have hA1 : 2 * τ ^ 2 * E * (a1 ^ 4 * ∑ k ∈ Finset.Ico 1 m, 1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) ≤
+  have hA1 : 2 * τ ^ 2 * E * (a1 ^ 4 * ∑ k ∈ 𝒞 1 m, 1 / (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) ≤
       4 * τ ^ 2 * E * (m : ℝ) * a1 ^ 3 := by
     have := mul_le_mul_of_nonneg_left hT (show 0 ≤ a1 ^ 4 by positivity)
     have := mul_le_mul_of_nonneg_left this (show 0 ≤ 2 * τ ^ 2 * E by positivity)
     have e : 2 * τ ^ 2 * E * (a1 ^ 4 * (2 * (m : ℝ) / a1)) = 4 * τ ^ 2 * E * (m : ℝ) * a1 ^ 3 := by field_simp <;> ring_nf
     linarith
-  have hA2 : 0.0128 * τ ^ 4 * (Real.exp (τ * δ) * ∑ k ∈ Finset.Ico 1 m, Real.exp (-(s * ((m : ℝ) - k)))) ≤
+  have hA2 : 0.0128 * τ ^ 4 * (𝒝 (τ * δ) * ∑ k ∈ 𝒞 1 m, 𝒝 (-(s * ((m : ℝ) - k)))) ≤
       0.0512 * τ ^ 3 * c1 / (1 - τ * δ) := by
-    have h1 : Real.exp (τ * δ) * ∑ k ∈ Finset.Ico 1 m, Real.exp (-(s * ((m : ℝ) - k))) ≤ 1 / (1 - τ * δ) * (1 / s) :=
-      mul_le_mul hexpd hG (Finset.sum_nonneg (fun _ _ => (Real.exp_pos _).le)) (by positivity)
+    have h1 : 𝒝 (τ * δ) * ∑ k ∈ 𝒞 1 m, 𝒝 (-(s * ((m : ℝ) - k))) ≤ 1 / (1 - τ * δ) * (1 / s) :=
+      mul_le_mul hexpd hG (𝒭 (fun _ _ => (𝒤 _).le)) (by positivity)
     have h2 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ 0.0128 * τ ^ 4 by positivity)
     have e : 0.0128 * τ ^ 4 * (1 / (1 - τ * δ) * (1 / s)) = 0.0512 * τ ^ 3 * c1 / (1 - τ * δ) := by
       rw [hs]; field_simp <;> ring_nf
     linarith
   have hN : 0 ≤ (m : ℝ) + 1 := by linarith
   have hfinal := mul_le_mul_of_nonneg_left (add_le_add hA1 hA2) hN
-  calc _ = ∑ k ∈ Finset.Ico 1 m, τ ^ 4 * (((m : ℝ) + 1 - k) *
-        Real.exp (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - δ))) * Vf m k a ^ 2) := by rw [Finset.mul_sum]
+  calc _ = ∑ k ∈ 𝒞 1 m, τ ^ 4 * (((m : ℝ) + 1 - k) * 𝒝 (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - δ))) * Vf m k a ^ 2) := by rw [𝒦]
     _ ≤ _ := hsum
     _ ≤ _ := hfinal
 
 /-! ### Part 7 (wDG run 16): scalar facts — θ, arsinh/log bounds, and the final numeric inequalities -/
 
 set_option maxHeartbeats 1000000 in
-lemma theta_lb {α : ℝ} (hα : 0 < α) : α / (1 + α) ≤ 1 - (Real.sqrt (1 + α ^ 2) - α) := by
+lemma theta_lb {α : ℝ} (hα : 0 < α) : α / (1 + α) ≤ 1 - (𝒜 (1 + α ^ 2) - α) := by
   rw [n0_eq hα]
   obtain ⟨h1, _⟩ := cR_basic hα le_rfl zero_le_one
-  have : 1 / (Real.sqrt (1 + α ^ 2) + α) ≤ 1 / (1 + α) := one_div_le_one_div_of_le (by positivity) (by linarith)
+  have : 1 / (𝒜 (1 + α ^ 2) + α) ≤ 1 / (1 + α) := one_div_le_one_div_of_le (by positivity) (by linarith)
   have e : α / (1 + α) = 1 - 1 / (1 + α) := by field_simp <;> ring_nf
   linarith
 
 set_option maxHeartbeats 1000000 in
-lemma arsinh_le_log {x : ℝ} (hx : 0 ≤ x) : Real.arsinh x ≤ Real.log (2 * x + 1) := by
-  unfold Real.arsinh
-  have hs : Real.sqrt (1 + x ^ 2) ≤ 1 + x := by
-    rw [Real.sqrt_le_left (by linarith)]; nlinarith
-  have hp : 0 < x + Real.sqrt (1 + x ^ 2) := by
-    have := Real.sqrt_pos.mpr (show (0 : ℝ) < 1 + x ^ 2 by positivity); linarith
-  exact Real.log_le_log hp (by linarith)
+lemma arsinh_le_log {x : ℝ} (hx : 0 ≤ x) : 𝒡 x ≤ 𝒠 (2 * x + 1) := by
+  unfold 𝒡
+  have hs : 𝒜 (1 + x ^ 2) ≤ 1 + x := by
+    rw [𝓄 (by linarith)]; nlinarith
+  have hp : 0 < x + 𝒜 (1 + x ^ 2) := by
+    have := 𝒨.mpr (show (0 : ℝ) < 1 + x ^ 2 by positivity); linarith
+  exact 𝒶 hp (by linarith)
 
 set_option maxHeartbeats 1000000 in
-lemma log_le_tangent {x c : ℝ} (hx : 0 < x) (hc : 0 < c) : Real.log x ≤ Real.log c + x / c - 1 := by
-  have h := Real.log_le_sub_one_of_pos (div_pos hx hc)
-  rw [Real.log_div hx.ne' hc.ne'] at h; linarith
+lemma log_le_tangent {x c : ℝ} (hx : 0 < x) (hc : 0 < c) : 𝒠 x ≤ 𝒠 c + x / c - 1 := by
+  have h := 𝓡 (div_pos hx hc)
+  rw [𝓣 hx.ne' hc.ne'] at h; linarith
 
 set_option maxHeartbeats 1000000 in
-lemma log8_lt : Real.log 8 < 2.0794416 := by
-  have : Real.log 8 = 3 * Real.log 2 := by
-    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]; norm_num
-  rw [this]; linarith [Real.log_two_lt_d9]
+lemma log8_lt : 𝒠 8 < 2.0794416 := by
+  have : 𝒠 8 = 3 * 𝒠 2 := by
+    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, 𝒾]; norm_num
+  rw [this]; linarith [𝓂]
 
 set_option maxHeartbeats 1000000 in
-lemma log16_lt : Real.log 16 < 2.7725888 := by
-  have : Real.log 16 = 4 * Real.log 2 := by
-    rw [show (16 : ℝ) = 2 ^ 4 by norm_num, Real.log_pow]; norm_num
-  rw [this]; linarith [Real.log_two_lt_d9]
+lemma log16_lt : 𝒠 16 < 2.7725888 := by
+  have : 𝒠 16 = 4 * 𝒠 2 := by
+    rw [show (16 : ℝ) = 2 ^ 4 by norm_num, 𝒾]; norm_num
+  rw [this]; linarith [𝓂]
 
 set_option maxHeartbeats 1000000 in
-lemma log3_lt : Real.log 3 < 1.1 := by
-  rw [Real.log_lt_iff_lt_exp (by norm_num)]
-  have h1 := Real.exp_one_gt_d9
-  have h2 := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 0.1 by norm_num)
-  have e : Real.exp 1.1 = Real.exp 1 * Real.exp 0.1 := by rw [← Real.exp_add]; norm_num
+lemma log3_lt : 𝒠 3 < 1.1 := by
+  rw [𝓠 (by norm_num)]
+  have h1 := 𝒻
+  have h2 := 𝒼 (show (0 : ℝ) ≤ 0.1 by norm_num)
+  have e : 𝒝 1.1 = 𝒝 1 * 𝒝 0.1 := by rw [← 𝒪]; norm_num
   rw [e]; norm_num at h2; nlinarith
 
 /- `X1 = arsinh(1/α) − √(α²+1) + α ≤ 5.2297 + 0.375 λ + α` in the outer regime. -/
 set_option maxHeartbeats 1000000 in
 lemma X1_bound_small (M α : ℝ) (hM : 0 < M) (hα : 0 < α) (hpoly : 208 * M ≤ 2025 * (M * α) ^ 4)
     (hlam : 7.45 ≤ M * α) :
-    Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α ≤ 5.2297 + 0.375 * (M * α) + α := by
+    𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α ≤ 5.2297 + 0.375 * (M * α) + α := by
   set lam := M * α with hlamdef
-  have hs1 : 1 ≤ Real.sqrt (α ^ 2 + 1) := by
-    calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith)
+  have hs1 : 1 ≤ 𝒜 (α ^ 2 + 1) := by
+    calc (1 : ℝ) = 𝒜 1 := 𝒽.symm
+      _ ≤ _ := 𝒥 (by nlinarith)
   have h1 := arsinh_le_log (show 0 ≤ 1 / α by positivity)
   have hlam3 : 413 ≤ lam ^ 3 := by nlinarith [sq_nonneg lam]
   have h2 : 2 * (1 / α) + 1 ≤ 19.5 * lam ^ 3 := by
@@ -1274,28 +1270,28 @@ lemma X1_bound_small (M α : ℝ) (hM : 0 < M) (hα : 0 < α) (hpoly : 208 * M �
         _ = 19.4712 * lam ^ 3 := by field_simp
     nlinarith
   have hpos : 0 < 2 * (1 / α) + 1 := by positivity
-  have h3 : Real.log (2 * (1 / α) + 1) ≤ Real.log (19.5 * lam ^ 3) := Real.log_le_log hpos h2
-  have h4 : Real.log (19.5 * lam ^ 3) = Real.log 19.5 + 3 * Real.log lam := by
-    rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]; norm_num
-  have h5 : Real.log 19.5 ≤ Real.log 16 + 19.5 / 16 - 1 := log_le_tangent (by norm_num) (by norm_num)
-  have h6 : Real.log lam ≤ Real.log 8 + lam / 8 - 1 := log_le_tangent (by linarith) (by norm_num)
+  have h3 : 𝒠 (2 * (1 / α) + 1) ≤ 𝒠 (19.5 * lam ^ 3) := 𝒶 hpos h2
+  have h4 : 𝒠 (19.5 * lam ^ 3) = 𝒠 19.5 + 3 * 𝒠 lam := by
+    rw [𝓜 (by norm_num) (by positivity), 𝒾]; norm_num
+  have h5 : 𝒠 19.5 ≤ 𝒠 16 + 19.5 / 16 - 1 := log_le_tangent (by norm_num) (by norm_num)
+  have h6 : 𝒠 lam ≤ 𝒠 8 + lam / 8 - 1 := log_le_tangent (by linarith) (by norm_num)
   have h7 := log8_lt
   have h8 := log16_lt
   linarith
 
 set_option maxHeartbeats 1000000 in
 lemma X1_bound_big (α : ℝ) (hα : 1 / 10 < α) :
-    Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α ≤ 2.0852 + α := by
+    𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α ≤ 2.0852 + α := by
   have hα0 : 0 < α := by linarith
-  have hs1 : 1 ≤ Real.sqrt (α ^ 2 + 1) := by
-    calc (1 : ℝ) = Real.sqrt 1 := Real.sqrt_one.symm
-      _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith)
+  have hs1 : 1 ≤ 𝒜 (α ^ 2 + 1) := by
+    calc (1 : ℝ) = 𝒜 1 := 𝒽.symm
+      _ ≤ _ := 𝒥 (by nlinarith)
   have h1 := arsinh_le_log (show 0 ≤ 1 / α by positivity)
   have h2 : 2 * (1 / α) + 1 ≤ 21 := by
     have : 1 / α < 10 := by rw [div_lt_iff₀ hα0]; linarith
     linarith
-  have h3 : Real.log (2 * (1 / α) + 1) ≤ Real.log 21 := Real.log_le_log (by positivity) h2
-  have h5 : Real.log 21 ≤ Real.log 16 + 21 / 16 - 1 := log_le_tangent (by norm_num) (by norm_num)
+  have h3 : 𝒠 (2 * (1 / α) + 1) ≤ 𝒠 21 := 𝒶 (by positivity) h2
+  have h5 : 𝒠 21 ≤ 𝒠 16 + 21 / 16 - 1 := log_le_tangent (by norm_num) (by norm_num)
   have h8 := log16_lt
   linarith
 
@@ -1311,7 +1307,7 @@ lemma cube_bd {a1 α c : ℝ} (ha1 : 0 < a1) (hα : 0 < α) (h : a1 ≤ c * α) 
   exact h1.trans h2
 
 set_option maxHeartbeats 1000000 in
-lemma exp1_sq_bd : 4 / Real.exp 1 ^ 2 ≤ 0.5415 := by
+lemma exp1_sq_bd : 4 / 𝒝 1 ^ 2 ≤ 0.5415 := by
   have h := exp1_gt
   rw [div_le_iff₀ (by positivity)]
   nlinarith only [h]
@@ -1439,7 +1435,7 @@ lemma numB_S1 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 0 <
     (ha1 : a1 ≤ 3.0613 * α) (hc1 : c1 ≤ 1 + a1) (hc10 : 1 ≤ c1) (hB : B = M / 2 / (c1 + a1))
     (hθ : α / (1 + α) ≤ θ) (hX1 : X1 ≤ 5.2297 + 0.375 * lam + α) (hX10 : 0 ≤ X1)
     (hDh : Dh = M / 2 * θ - 1 / 4 - 0.16 * (X1 + 1 / lam)) :
-    0 ≤ Dh ∧ (4 * τ ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * M * a1 ^ 3 +
+    0 ≤ Dh ∧ (4 * τ ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * M * a1 ^ 3 +
       0.0512 * τ ^ 3 * c1 / (1 - τ * (0.08 / lam))) / 24 + τ ^ 2 * (0.0128 / lam) <
       τ / 2 * (τ * B / (1 + τ * B)) * Dh := by
   have hM0 : 0 < M := by linarith
@@ -1470,7 +1466,7 @@ lemma numB_S1 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 0 <
   have hδ0 : 0 ≤ 0.08 / lam := by positivity
   have hτδ : τ * (0.08 / lam) ≤ 0.02363 := by nlinarith only [hτ0, hτ22, hδ, hδ0]
   have hτδ0 : 0 ≤ τ * (0.08 / lam) := mul_nonneg hτ0.le hδ0
-  have hE : 4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 ≤ 0.5421 := by
+  have hE : 4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 ≤ 0.5421 := by
     have e : τ ^ 2 * (0.08 / lam) ^ 2 = (τ * (0.08 / lam)) ^ 2 := by ring
     have h2 : (τ * (0.08 / lam)) ^ 2 ≤ 0.02363 ^ 2 := pow_le_pow_left₀ hτδ0 hτδ 2
     norm_num at h2
@@ -1484,7 +1480,7 @@ lemma numB_S1 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 0 <
   have hMa : M * a1 ^ 3 ≤ 0.2869 * lam := by
     have := mul_le_mul_of_nonneg_left h3 hM0.le
     linarith
-  set E := 4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 with hEdef
+  set E := 4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 with hEdef
   have hE0 : 0 ≤ E := by positivity
   have hT1 : 4 * τ ^ 2 * E * M * a1 ^ 3 ≤ τ ^ 2 * (0.6223 * lam) := by
     have hp : E * (M * a1 ^ 3) ≤ 0.5421 * (0.2869 * lam) := mul_le_mul hE hMa (by positivity) (by norm_num)
@@ -1517,7 +1513,7 @@ lemma numB_S2 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 1 /
     (ha1 : a1 ≤ 1.21 * α) (hc1 : c1 ≤ 1 + a1) (hc10 : 1 ≤ c1) (hB : B = M / 2 / (c1 + a1))
     (hθ : α / (1 + α) ≤ θ) (hX1 : X1 ≤ 2.0852 + α) (hX10 : 0 ≤ X1)
     (hDh : Dh = M / 2 * θ - 1 / 4 - 0.16 * (X1 + 1 / lam)) :
-    0 ≤ Dh ∧ (4 * τ ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * M * a1 ^ 3 +
+    0 ≤ Dh ∧ (4 * τ ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * M * a1 ^ 3 +
       0.0512 * τ ^ 3 * c1 / (1 - τ * (0.08 / lam))) / 24 + τ ^ 2 * (0.0128 / lam) <
       τ / 2 * (τ * B / (1 + τ * B)) * Dh := by
   have hM0 : 0 < M := by linarith
@@ -1549,7 +1545,7 @@ lemma numB_S2 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 1 /
   have hδ0 : 0 ≤ 0.08 / lam := by positivity
   have hτδ : τ * (0.08 / lam) ≤ 0.000001 := by nlinarith only [hτ0, hτs, hδ, hδ0]
   have hτδ0 : 0 ≤ τ * (0.08 / lam) := mul_nonneg hτ0.le hδ0
-  have hE : 4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 ≤ 0.5416 := by
+  have hE : 4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 ≤ 0.5416 := by
     have e : τ ^ 2 * (0.08 / lam) ^ 2 = (τ * (0.08 / lam)) ^ 2 := by ring
     have h2 : (τ * (0.08 / lam)) ^ 2 ≤ 0.000001 ^ 2 := pow_le_pow_left₀ hτδ0 hτδ 2
     norm_num at h2
@@ -1563,7 +1559,7 @@ lemma numB_S2 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 1 /
   have hMa : M * a1 ^ 3 ≤ 0.443 * lam := by
     have := mul_le_mul_of_nonneg_left h3 hM0.le
     linarith
-  set E := 4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 with hEdef
+  set E := 4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2 with hEdef
   have hE0 : 0 ≤ E := by positivity
   have hT1 : 4 * τ ^ 2 * E * M * a1 ^ 3 ≤ τ ^ 2 * (0.9598 * lam) := by
     have hp : E * (M * a1 ^ 3) ≤ 0.5416 * (0.443 * lam) := mul_le_mul hE hMa (by positivity) (by norm_num)
@@ -1592,17 +1588,17 @@ lemma numB_S2 (M lam α τ a1 c1 B Dh X1 θ : ℝ) (hM : 30001 ≤ M) (hα : 1 /
 /- `B = (m/2)/(c₁ + a₁) ≤ Y₀(u)` for `A(u) ≤ a₁`. -/
 set_option maxHeartbeats 1000000 in
 lemma B_le_Y0 (m : ℕ) (hm : 1 ≤ m) (u a1 : ℝ) (hu : 0 < u) (hAu : Af u ≤ a1) :
-    (m : ℝ) / 2 / (Real.sqrt (1 + a1 ^ 2) + a1) ≤ Yf m 0 u := by
+    (m : ℝ) / 2 / (𝒜 (1 + a1 ^ 2) + a1) ≤ Yf m 0 u := by
   have hM : (1 : ℝ) ≤ m := by exact_mod_cast hm
   have hA : 0 < Af u := A_pos hu
   rw [Y0_val m hm u hu, n0_eq hA]
   have hc := c_mono hAu hA
-  have hc0 : 0 < Real.sqrt (1 + Af u ^ 2) := Real.sqrt_pos.mpr (by positivity)
-  have h1 : (m : ℝ) / 2 / (Real.sqrt (1 + a1 ^ 2) + a1) ≤ (m : ℝ) / 2 * (1 / (Real.sqrt (1 + Af u ^ 2) + Af u)) := by
+  have hc0 : 0 < 𝒜 (1 + Af u ^ 2) := 𝒨.mpr (by positivity)
+  have h1 : (m : ℝ) / 2 / (𝒜 (1 + a1 ^ 2) + a1) ≤ (m : ℝ) / 2 * (1 / (𝒜 (1 + Af u ^ 2) + Af u)) := by
     rw [mul_one_div]
     apply div_le_div_of_nonneg_left (by positivity) (by positivity); linarith
-  have h2 : (m : ℝ) / 2 * (1 / (Real.sqrt (1 + Af u ^ 2) + Af u)) ≤
-      ((m : ℝ) / 2 + 1 / 4) * (1 / (Real.sqrt (1 + Af u ^ 2) + Af u)) :=
+  have h2 : (m : ℝ) / 2 * (1 / (𝒜 (1 + Af u ^ 2) + Af u)) ≤
+      ((m : ℝ) / 2 + 1 / 4) * (1 / (𝒜 (1 + Af u ^ 2) + Af u)) :=
     mul_le_mul_of_nonneg_right (by linarith) (by positivity)
   linarith
 
@@ -1654,29 +1650,28 @@ lemma tau_S2 (M lam G τ L : ℝ) (hM : 30001 ≤ M) (hlam : 0.1 * M ≤ lam) (h
 /-! ### Part 9 (wDG run 16): the Jensen branch for α = A(b) < 1/2 -/
 
 set_option maxHeartbeats 1000000 in
-lemma X1_nonneg {α : ℝ} (hα : 0 < α) : 0 ≤ Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α := by
+lemma X1_nonneg {α : ℝ} (hα : 0 < α) : 0 ≤ 𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α := by
   have h := sum_oneminus_le 2 (by norm_num) α hα
-  have h0 : 0 ≤ ∑ k ∈ Finset.Ico (1 : ℕ) 2, (1 - (k : ℝ) / ((2 : ℕ) : ℝ)) /
-      Real.sqrt (α ^ 2 + ((k : ℝ) / ((2 : ℕ) : ℝ)) ^ 2) := by
-    apply Finset.sum_nonneg
+  have h0 : 0 ≤ ∑ k ∈ 𝒞 (1 : ℕ) 2, (1 - (k : ℝ) / ((2 : ℕ) : ℝ)) / 𝒜 (α ^ 2 + ((k : ℝ) / ((2 : ℕ) : ℝ)) ^ 2) := by
+    apply 𝒭
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hk2 : (k : ℝ) ≤ ((2 : ℕ) : ℝ) := by exact_mod_cast hk'.2.le
     have : (k : ℝ) / ((2 : ℕ) : ℝ) ≤ 1 := by rw [div_le_one (by norm_num)]; exact hk2
-    exact div_nonneg (by linarith) (Real.sqrt_nonneg _)
+    exact div_nonneg (by linarith) (𝒴 _)
   have h2 := le_trans h0 h
   push_cast at h2
   linarith
 
 set_option maxHeartbeats 1000000 in
 lemma G_lb (M α : ℝ) (hM : 30001 ≤ M) (hα : 0 < α) (hlam : 7.45 ≤ M * α) :
-    M * α / 2 - 0.27 ≤ (1 + α) * (M / 2 - (M / 2 + 1 / 4) * (Real.sqrt (1 + α ^ 2) - α) - 0.08 / (M * α)) := by
-  have h1 : (Real.sqrt (1 + α ^ 2) - α) * (1 + α) ≤ 1 := by
+    M * α / 2 - 0.27 ≤ (1 + α) * (M / 2 - (M / 2 + 1 / 4) * (𝒜 (1 + α ^ 2) - α) - 0.08 / (M * α)) := by
+  have h1 : (𝒜 (1 + α ^ 2) - α) * (1 + α) ≤ 1 := by
     rw [n0_eq hα]
     obtain ⟨hc1, _⟩ := cR_basic hα le_rfl zero_le_one
     rw [one_div_mul_eq_div, div_le_one (by positivity)]; linarith
   have hl0 : 0 < M * α := by linarith
-  have h1' : (M / 2 + 1 / 4) * ((Real.sqrt (1 + α ^ 2) - α) * (1 + α)) ≤ (M / 2 + 1 / 4) * 1 :=
+  have h1' : (M / 2 + 1 / 4) * ((𝒜 (1 + α ^ 2) - α) * (1 + α)) ≤ (M / 2 + 1 / 4) * 1 :=
     mul_le_mul_of_nonneg_left h1 (by linarith)
   have h2 : (1 + α) * (0.08 / (M * α)) ≤ 0.0108 + 0.08 / M := by
     have e : (1 + α) * (0.08 / (M * α)) = 0.08 / (M * α) + 0.08 / M := by
@@ -1685,22 +1680,21 @@ lemma G_lb (M α : ℝ) (hM : 30001 ≤ M) (hα : 0 < α) (hlam : 7.45 ≤ M * �
     have : 0.08 / (M * α) ≤ 0.0108 := by rw [div_le_iff₀ hl0]; linarith
     linarith
   have h3 : 0.08 / M ≤ 0.000003 := by rw [div_le_iff₀ (by linarith)]; linarith
-  have e : (1 + α) * (M / 2 - (M / 2 + 1 / 4) * (Real.sqrt (1 + α ^ 2) - α) - 0.08 / (M * α)) =
-      M / 2 + M * α / 2 - (M / 2 + 1 / 4) * ((Real.sqrt (1 + α ^ 2) - α) * (1 + α)) - (1 + α) * (0.08 / (M * α)) := by
+  have e : (1 + α) * (M / 2 - (M / 2 + 1 / 4) * (𝒜 (1 + α ^ 2) - α) - 0.08 / (M * α)) =
+      M / 2 + M * α / 2 - (M / 2 + 1 / 4) * ((𝒜 (1 + α ^ 2) - α) * (1 + α)) - (1 + α) * (0.08 / (M * α)) := by
     ring
   rw [e]; linarith
 
 set_option maxHeartbeats 1000000 in
 lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a < b) (hτ22 : b - a < 2.2)
-    (hy3 : Real.exp ((b - a) / 2) < 3) (hα2 : Af b < 1 / 2)
+    (hy3 : 𝒝 ((b - a) / 2) < 3) (hα2 : Af b < 1 / 2)
     (hpoly : 208 * (m : ℝ) ≤ 2025 * ((m : ℝ) * Af b) ^ 4) (hlam : 7.45 ≤ (m : ℝ) * Af b)
-    (hL : (b - a) * ((m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + Af b ^ 2) - Af b) -
-      0.08 / ((m : ℝ) * Af b)) < Real.log (8 * (m : ℝ))) :
+    (hL : (b - a) * ((m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + Af b ^ 2) - Af b) -
+      0.08 / ((m : ℝ) * Af b)) < 𝒠 (8 * (m : ℝ))) :
     ∃ Vm lo : ℕ → ℝ, (∀ k u, 1 ≤ k → k < m → a < u → u ≤ b → Vf m k u ≤ Vm k ∧ lo k ≤ max 0 (Yf m k u - ef m k u)) ∧
-      IntervalIntegrable (Jf m) MeasureTheory.volume a b ∧
-      (b - a) ^ 2 / 6 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vm k ^ 2 < (∫ u in a..b, Jf m u) / (b - a) ∧
-      ∀ u, a < u → u ≤ b → (b - a) ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-        Real.exp (-((b - a) * lo k)) * Vm k ^ 2 < Kf m a b u := by
+      IntervalIntegrable (Jf m) 𝒱 a b ∧
+      (b - a) ^ 2 / 6 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vm k ^ 2 < (∫ u in a..b, Jf m u) / (b - a) ∧
+      ∀ u, a < u → u ≤ b → (b - a) ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-((b - a) * lo k)) * Vm k ^ 2 < Kf m a b u := by
   have hm2 : 2 ≤ m := by omega
   have hm1 : 1 ≤ m := by omega
   have hM : (30001 : ℝ) ≤ m := by exact_mod_cast hm
@@ -1711,49 +1705,49 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
   have hτ0 : 0 < τ := by linarith
   set α := Af b with hαdef
   set lam := (m : ℝ) * α with hlamdef
-  set G := (m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + α ^ 2) - α) - 0.08 / lam with hGdef
-  set L := Real.log (8 * (m : ℝ)) with hLdef
+  set G := (m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + α ^ 2) - α) - 0.08 / lam with hGdef
+  set L := 𝒠 (8 * (m : ℝ)) with hLdef
   obtain ⟨hL2, hL3, hL12⟩ := logL_bounds (m : ℝ) hM
   have hGlb : lam / 2 - 0.27 ≤ (1 + α) * G := G_lb (m : ℝ) α (by linarith) hαpos hlam
   -- sinh(a/2) ≥ s2 e^{−τ/2} − 2/(3 s2)
-  set s2 := Real.sinh (b / 2) with hs2
-  have hs2pos : 0 < s2 := Real.sinh_pos_iff.mpr (by linarith)
+  set s2 := 𝒩 (b / 2) with hs2
+  have hs2pos : 0 < s2 := 𝒸.mpr (by linarith)
   have hαs : α = 1 / s2 := rfl
   have hs2big : 2 < s2 := by
     have : 1 / s2 < 1 / 2 := by rw [← hαs]; exact hα2
     rw [div_lt_div_iff₀ hs2pos (by norm_num)] at this; linarith
   have hshift := sinh_shift a b
   rw [← hτdef, ← hs2] at hshift
-  have hey : 1 / 3 < Real.exp (-(τ / 2)) := by
-    rw [Real.exp_neg]
-    have hp := Real.exp_pos (τ / 2)
+  have hey : 1 / 3 < 𝒝 (-(τ / 2)) := by
+    rw [𝒿]
+    have hp := 𝒤 (τ / 2)
     rw [lt_inv_comm₀ (by norm_num) hp]; norm_num; linarith
-  have hsy0 : 0 ≤ Real.sinh (τ / 2) := Real.sinh_nonneg_iff.mpr (by linarith)
-  have hsy : Real.sinh (τ / 2) < 4 / 3 := by
-    rw [Real.sinh_eq]; linarith [Real.exp_pos (-(τ / 2))]
-  have heb : Real.exp (-(b / 2)) ≤ 1 / (2 * s2) := by
+  have hsy0 : 0 ≤ 𝒩 (τ / 2) := 𝓓.mpr (by linarith)
+  have hsy : 𝒩 (τ / 2) < 4 / 3 := by
+    rw [𝓊]; linarith [𝒤 (-(τ / 2))]
+  have heb : 𝒝 (-(b / 2)) ≤ 1 / (2 * s2) := by
     have h := two_sinh_exp_le (b / 2)
     rw [← hs2] at h
     rw [le_div_iff₀ (by positivity)]; linarith
-  have hprod : Real.exp (-(b / 2)) * Real.sinh (τ / 2) ≤ 2 / (3 * s2) := by
-    calc Real.exp (-(b / 2)) * Real.sinh (τ / 2) ≤ 1 / (2 * s2) * (4 / 3) :=
+  have hprod : 𝒝 (-(b / 2)) * 𝒩 (τ / 2) ≤ 2 / (3 * s2) := by
+    calc 𝒝 (-(b / 2)) * 𝒩 (τ / 2) ≤ 1 / (2 * s2) * (4 / 3) :=
           mul_le_mul heb hsy.le hsy0 (by positivity)
       _ = 2 / (3 * s2) := by field_simp <;> ring_nf
-  have hs1lb : s2 * Real.exp (-(τ / 2)) - 2 / (3 * s2) ≤ Real.sinh (a / 2) := by rw [hshift]; linarith
-  have hs1pos : 0 < Real.sinh (a / 2) := sinh_a_pos s2 _ _ hs2big hey hs1lb
-  have ha0 : 0 < a := by have := Real.sinh_pos_iff.mp hs1pos; linarith
+  have hs1lb : s2 * 𝒝 (-(τ / 2)) - 2 / (3 * s2) ≤ 𝒩 (a / 2) := by rw [hshift]; linarith
+  have hs1pos : 0 < 𝒩 (a / 2) := sinh_a_pos s2 _ _ hs2big hey hs1lb
+  have ha0 : 0 < a := by have := 𝒸.mp hs1pos; linarith
   set a1 := Af a with ha1def
   have ha1pos : 0 < a1 := A_pos ha0
-  have ha1s : a1 = 1 / Real.sinh (a / 2) := rfl
+  have ha1s : a1 = 1 / 𝒩 (a / 2) := rfl
   have hAu : ∀ u, a < u → u ≤ b → α ≤ Af u ∧ Af u ≤ a1 :=
     fun u h1 h2 => ⟨A_anti (by linarith) h2, A_anti ha0 h1.le⟩
-  set c1 := Real.sqrt (1 + a1 ^ 2) with hc1def
+  set c1 := 𝒜 (1 + a1 ^ 2) with hc1def
   have hc11 : 1 ≤ c1 := (cR_basic ha1pos le_rfl zero_le_one).1
   have hc1le : c1 ≤ 1 + a1 := by
-    rw [hc1def, Real.sqrt_le_left (by linarith)]; nlinarith only [ha1pos]
-  set θ := 1 - (Real.sqrt (1 + α ^ 2) - α) with hθdef
+    rw [hc1def, 𝓄 (by linarith)]; nlinarith only [ha1pos]
+  set θ := 1 - (𝒜 (1 + α ^ 2) - α) with hθdef
   have hθ : α / (1 + α) ≤ θ := theta_lb hαpos
-  set X1 := Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α with hX1def
+  set X1 := 𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α with hX1def
   have hX10 : 0 ≤ X1 := X1_nonneg hαpos
   have hτG : τ * G < L := hL
   -- case split for ρ and the numerics
@@ -1775,7 +1769,7 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
         exact le_of_mul_le_mul_left h3 (by linarith)
       have hτs : τ < 0.013 := tau_S2 (m : ℝ) lam G τ L hM hlam3 hG1 hτ0.le hτG hL2
       refine ⟨h1, hτs, ?_, X1_bound_big α h1⟩
-      have hey2 : 1 - τ / 2 ≤ Real.exp (-(τ / 2)) := by linarith [Real.add_one_le_exp (-(τ / 2))]
+      have hey2 : 1 - τ / 2 ≤ 𝒝 (-(τ / 2)) := by linarith [𝒧 (-(τ / 2))]
       rw [ha1s, hαs]
       exact rho_S2 s2 _ _ τ hs2big hτ0.le hτs hey2 hs1lb
   -- the majorants
@@ -1789,8 +1783,8 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
     have hκ1 : (k : ℝ) / (m : ℝ) ≤ 1 := by
       rw [div_le_one hM0]; exact_mod_cast hkm.le
     have hn := n_anti (κ := (k : ℝ) / (m : ℝ)) hua1 hA hκ0 hκ1
-    have hRa : Rf m k a = Real.sqrt (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := rfl
-    have hRu : Rf m k u = Real.sqrt (Af u ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := rfl
+    have hRa : Rf m k a = 𝒜 (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := rfl
+    have hRu : Rf m k u = 𝒜 (Af u ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2) := rfl
     have he2 : ef m k u ≤ 0.08 / lam := by
       refine le_trans he1 ?_
       rw [hlamdef, show (2 : ℝ) / 25 = 0.08 by norm_num]
@@ -1798,8 +1792,8 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
       exact mul_le_mul_of_nonneg_left hαu (by linarith)
     rw [hRa]
     rw [hRu] at hY1
-    have : (m : ℝ) / 2 * (c1 - Real.sqrt (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) ≤
-        (m : ℝ) / 2 * (Real.sqrt (1 + Af u ^ 2) - Real.sqrt (Af u ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) :=
+    have : (m : ℝ) / 2 * (c1 - 𝒜 (a1 ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) ≤
+        (m : ℝ) / 2 * (𝒜 (1 + Af u ^ 2) - 𝒜 (Af u ^ 2 + ((k : ℝ) / (m : ℝ)) ^ 2)) :=
       mul_le_mul_of_nonneg_left hn (by linarith)
     linarith
   -- (Pa) and integrability
@@ -1813,7 +1807,7 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
       ((m : ℝ) + 1) * (m : ℝ) * (0.16 * (1 + 1 / (2 * (m : ℝ))) * X1 + 0.0128 / ((m : ℝ) * α) ^ 2) = ((m : ℝ) + 1) * (m : ℝ) * Jt := by
     rw [hJt, ← hlamdef]; ring
   have hPa := pa_assemble (J := Jf m) (a := a) (b := b)
-    (S := ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2) (Jmin := ((m : ℝ) + 1) * (m : ℝ) * Jt)
+    (S := ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2) (Jmin := ((m : ℝ) + 1) * (m : ℝ) * Jt)
     (Jmax := ((m : ℝ) + 1) * ((m : ℝ) / 2) ^ 2) hab (Jf_meas m)
     (fun u h1 h2 => by
       have := J_lower m hm2 u α (by linarith) hαpos (hAu u h1 h2).1 (by linarith)
@@ -1821,11 +1815,11 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
     (fun u h1 h2 => by
       have hu : 0 < u := by linarith
       have hJ : Jf m u = ((m : ℝ) + 1) * (((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2) -
-          2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := rfl
+          2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := rfl
       rw [hJ]
-      have hs : 0 ≤ ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := by
-        apply Finset.sum_nonneg; intro k hk
-        have hk' := Finset.mem_Ico.mp hk
+      have hs : 0 ≤ ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := by
+        apply 𝒭; intro k hk
+        have hk' := 𝒣.mp hk
         have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
         obtain ⟨-, -, -, hn0, -, -, -, hY1, -, he0, -⟩ := pt_facts m k hm1 hk'.2.le u hu
         have hY0 : 0 ≤ Yf m k u := le_trans (mul_nonneg (by positivity) hn0) hY1
@@ -1836,7 +1830,7 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
     (by
       have hSa := Sa_bound m hm2 a ha0
       rw [← ha1def] at hSa
-      have h1 : (b - a) ^ 2 / 6 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤
+      have h1 : (b - a) ^ 2 / 6 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vf m k a ^ 2 ≤
           τ ^ 2 / 6 * (((m : ℝ) + 1) * ((m : ℝ) ^ 3 * a1 ^ 3 / 4 + 0.0128 * (m : ℝ))) :=
         mul_le_mul_of_nonneg_left hSa (by positivity)
       have e : τ ^ 2 / 6 * (((m : ℝ) + 1) * ((m : ℝ) ^ 3 * a1 ^ 3 / 4 + 0.0128 * (m : ℝ))) =
@@ -1851,7 +1845,7 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
   obtain ⟨hαu, hua1⟩ := hAu u hau hub
   set B := (m : ℝ) / 2 / (c1 + a1) with hBdef
   set Dh := (m : ℝ) / 2 * θ - 1 / 4 - 0.16 * (X1 + 1 / lam) with hDhdef
-  have hnumB : 0 ≤ Dh ∧ (4 * τ ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * (m : ℝ) * a1 ^ 3 +
+  have hnumB : 0 ≤ Dh ∧ (4 * τ ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * (m : ℝ) * a1 ^ 3 +
       0.0512 * τ ^ 3 * c1 / (1 - τ * (0.08 / lam))) / 24 + τ ^ 2 * (0.0128 / lam) <
       τ / 2 * (τ * B / (1 + τ * B)) * Dh := by
     rcases hρ with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3, h4⟩
@@ -1871,24 +1865,20 @@ lemma jensen_S (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
   have hSb := Sb_bound m hm2 a τ (0.08 / lam) ha0 hτ0 (by positivity) hδτ
   rw [← ha1def, ← hc1def] at hSb
   -- assemble
-  have hfin : ((m : ℝ) + 1) * ((4 * τ ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * (m : ℝ) * a1 ^ 3 +
+  have hfin : ((m : ℝ) + 1) * ((4 * τ ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * (m : ℝ) * a1 ^ 3 +
       0.0512 * τ ^ 3 * c1 / (1 - τ * (0.08 / lam))) / 24 + τ ^ 2 * (0.0128 / lam)) <
       ((m : ℝ) + 1) * (τ / 2 * (τ * B / (1 + τ * B)) * Dh) := mul_lt_mul_of_pos_left hnum (by positivity)
   have hlamα : 0.0128 / ((m : ℝ) * α) = 0.0128 / lam := rfl
   rw [hlamα, ← hτdef] at hK
-  have hS : (b - a) ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-      Real.exp (-((b - a) * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2 ≤
-      ((m : ℝ) + 1) * (4 * τ ^ 2 * (4 / Real.exp 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * (m : ℝ) * a1 ^ 3 +
+  have hS : (b - a) ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-((b - a) * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2 ≤
+      ((m : ℝ) + 1) * (4 * τ ^ 2 * (4 / 𝒝 1 ^ 2 + τ ^ 2 * (0.08 / lam) ^ 2) * (m : ℝ) * a1 ^ 3 +
         0.0512 * τ ^ 3 * c1 / (1 - τ * (0.08 / lam))) / 24 := by
     rw [← hτdef]
-    have e : τ ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-        Real.exp (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2 =
-        (τ ^ 4 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-        Real.exp (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2) / 24 := by ring
+    have e : τ ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2 =
+        (τ ^ 4 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-(τ * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2) / 24 := by ring
     rw [e]
     exact div_le_div_of_nonneg_right hSb (by norm_num)
-  show (b - a) ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-      Real.exp (-((b - a) * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2 < Kf m a b u
+  show (b - a) ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-((b - a) * max 0 ((m : ℝ) / 2 * (c1 - Rf m k a) - 0.08 / lam))) * Vf m k a ^ 2 < Kf m a b u
   linarith only [hS, hfin, hK]
 
 /-! ### Part 10 (wDG run 16): the Jensen branch for α = A(b) ≥ 1/2 (crude majorant `m/8 + 0.08`, `lo = 0`) -/
@@ -1901,29 +1891,29 @@ lemma V_crude (m k : ℕ) (hm : 1 ≤ m) (hk : k ≤ m) (u : ℝ) (hu : 0 < u) :
   have hκ1 : (k : ℝ) / m ≤ 1 := by rw [div_le_one (by linarith)]; exact_mod_cast hk
   obtain ⟨_, hcA, _, _, _, _⟩ := cR_basic hA hκ0 hκ1
   have hd := cR_diff hA hκ0
-  have hRf : Rf m k u = Real.sqrt (Af u ^ 2 + ((k : ℝ) / m) ^ 2) := rfl
+  have hRf : Rf m k u = 𝒜 (Af u ^ 2 + ((k : ℝ) / m) ^ 2) := rfl
   rw [← hRf] at hd
-  have hcR : (Real.sqrt (1 + Af u ^ 2) - Rf m k u) * (Real.sqrt (1 + Af u ^ 2) + Rf m k u) ≤ 1 := by
+  have hcR : (𝒜 (1 + Af u ^ 2) - Rf m k u) * (𝒜 (1 + Af u ^ 2) + Rf m k u) ≤ 1 := by
     rw [hd, div_mul_cancel₀ _ (by linarith)]
     have := sq_nonneg ((k : ℝ) / m)
     linarith
-  have h2 : 2 * Af u ≤ Real.sqrt (1 + Af u ^ 2) + Rf m k u := by linarith
-  have h3 : (Real.sqrt (1 + Af u ^ 2) - Rf m k u) * (2 * Af u) ≤
-      (Real.sqrt (1 + Af u ^ 2) - Rf m k u) * (Real.sqrt (1 + Af u ^ 2) + Rf m k u) :=
+  have h2 : 2 * Af u ≤ 𝒜 (1 + Af u ^ 2) + Rf m k u := by linarith
+  have h3 : (𝒜 (1 + Af u ^ 2) - Rf m k u) * (2 * Af u) ≤
+      (𝒜 (1 + Af u ^ 2) - Rf m k u) * (𝒜 (1 + Af u ^ 2) + Rf m k u) :=
     mul_le_mul_of_nonneg_left h2 hn0
-  have h4 : Af u * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) ≤ 1 / 2 := by linarith
-  have h6 : Af u * (Af u * (Real.sqrt (1 + Af u ^ 2) - Rf m k u)) ≤ Af u * (1 / 2) :=
+  have h4 : Af u * (𝒜 (1 + Af u ^ 2) - Rf m k u) ≤ 1 / 2 := by linarith
+  have h6 : Af u * (Af u * (𝒜 (1 + Af u ^ 2) - Rf m k u)) ≤ Af u * (1 / 2) :=
     mul_le_mul_of_nonneg_left h4 hA.le
-  have h1 : Af u ^ 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) ≤ Rf m k u / 2 := by
-    have e : Af u ^ 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) =
-        Af u * (Af u * (Real.sqrt (1 + Af u ^ 2) - Rf m k u)) := by ring
+  have h1 : Af u ^ 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u) ≤ Rf m k u / 2 := by
+    have e : Af u ^ 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u) =
+        Af u * (Af u * (𝒜 (1 + Af u ^ 2) - Rf m k u)) := by ring
     rw [e]; linarith
   unfold Vf
-  have h7 : (m : ℝ) * Af u ^ 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) / (4 * Rf m k u) ≤ (m : ℝ) / 8 := by
+  have h7 : (m : ℝ) * Af u ^ 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u) / (4 * Rf m k u) ≤ (m : ℝ) / 8 := by
     rw [div_le_iff₀ (by positivity)]
     have := mul_le_mul_of_nonneg_left h1 (show (0 : ℝ) ≤ m by positivity)
-    have e : (m : ℝ) * Af u ^ 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u) =
-        (m : ℝ) * (Af u ^ 2 * (Real.sqrt (1 + Af u ^ 2) - Rf m k u)) := by ring
+    have e : (m : ℝ) * Af u ^ 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u) =
+        (m : ℝ) * (Af u ^ 2 * (𝒜 (1 + Af u ^ 2) - Rf m k u)) := by ring
     rw [e]; linarith
   have h8 : (2 : ℝ) / 25 = 0.08 := by norm_num
   linarith
@@ -1941,33 +1931,33 @@ lemma K_lower_B (m : ℕ) (hm : 2 ≤ m) (a b u : ℝ) (hab : a < b) (hu : 0 < u
   set z := (m : ℝ) / 3 + 1 / 6 with hz
   have hY0 := Y0_val m hm1 u hu
   set Y0 := Yf m 0 u with hY0def
-  have hn0 : Real.sqrt (1 + Af u ^ 2) - Af u ≤ 2 / 3 := by
+  have hn0 : 𝒜 (1 + Af u ^ 2) - Af u ≤ 2 / 3 := by
     obtain ⟨h1, _⟩ := cR_basic hA le_rfl zero_le_one
     rw [n0_eq hA, div_le_iff₀ (by positivity)]; linarith
-  have hn0' : 0 ≤ Real.sqrt (1 + Af u ^ 2) - Af u := by
+  have hn0' : 0 ≤ 𝒜 (1 + Af u ^ 2) - Af u := by
     obtain ⟨_, h2, _⟩ := cR_basic hA le_rfl zero_le_one; linarith
   have hY0z : Y0 ≤ z := by
     have := mul_le_mul_of_nonneg_left hn0 (show (0 : ℝ) ≤ (m : ℝ) / 2 + 1 / 4 by positivity)
     rw [hY0, hz]; linarith
   have hY00 : 0 ≤ Y0 := by rw [hY0]; exact mul_nonneg (by positivity) hn0'
-  have hχd0 : 0 ≤ (τ - τ * Real.exp (-(τ * Y0))) / 2 := by
-    have h1 : Real.exp (-(τ * Y0)) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hτ hY00))
+  have hχd0 : 0 ≤ (τ - τ * 𝒝 (-(τ * Y0))) / 2 := by
+    have h1 : 𝒝 (-(τ * Y0)) ≤ 1 := 𝒵.mpr (neg_nonpos.mpr (mul_nonneg hτ hY00))
     have := mul_nonneg hτ (sub_nonneg.mpr h1)
     linarith
   have hc1 := chi_conv τ z Y0
   have hc2 := chi_conv τ ((m : ℝ) / 2) z
   have hc3 := chid_ge τ z z hτ (by positivity) le_rfl
-  have hmono : 0 ≤ ((τ - τ * Real.exp (-(τ * Y0))) / 2) * (z - Y0) := mul_nonneg hχd0 (by linarith)
+  have hmono : 0 ≤ ((τ - τ * 𝒝 (-(τ * Y0))) / 2) * (z - Y0) := mul_nonneg hχd0 (by linarith)
   have hz2 : (m : ℝ) / 2 - z = (m : ℝ) / 6 - 1 / 6 := by rw [hz]; ring
   have hmain : τ / 2 * (τ * z / (1 + τ * z)) * ((m : ℝ) / 6 - 1 / 6) ≤
-      (τ * ((m : ℝ) / 2) - 1 + Real.exp (-(τ * ((m : ℝ) / 2)))) / 2 - (τ * Y0 - 1 + Real.exp (-(τ * Y0))) / 2 := by
-    have h4 : τ / 2 * (τ * z / (1 + τ * z)) * ((m : ℝ) / 6 - 1 / 6) ≤ (τ - τ * Real.exp (-(τ * z))) / 2 * ((m : ℝ) / 2 - z) := by
+      (τ * ((m : ℝ) / 2) - 1 + 𝒝 (-(τ * ((m : ℝ) / 2)))) / 2 - (τ * Y0 - 1 + 𝒝 (-(τ * Y0))) / 2 := by
+    have h4 : τ / 2 * (τ * z / (1 + τ * z)) * ((m : ℝ) / 6 - 1 / 6) ≤ (τ - τ * 𝒝 (-(τ * z))) / 2 * ((m : ℝ) / 2 - z) := by
       rw [hz2]; exact mul_le_mul_of_nonneg_right hc3 (by linarith)
     linarith
-  have hterm : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) ≤
+  have hterm : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) ≤
       ((m : ℝ) + 1) * (τ ^ 2 / 2 * ((z + 0.16 / (m : ℝ)) * (0.16 / (m : ℝ)))) := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
     obtain ⟨-, -, -, -, -, -, -, -, -, he0, he1⟩ := pt_facts m k hm1 hk'.2.le u hu
     have he2 : ef m k u ≤ 0.16 / (m : ℝ) := by
@@ -1976,34 +1966,34 @@ lemma K_lower_B (m : ℕ) (hm : 2 ≤ m) (a b u : ℝ) (hab : a < b) (hu : 0 < u
       have := mul_le_mul_of_nonneg_left hA2 (show (0 : ℝ) ≤ m by positivity)
       linarith
     have hcd := chid_le τ (Y0 + ef m k u) hτ (by linarith)
-    have hcd0 : 0 ≤ (τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 := by
-      have h1 : Real.exp (-(τ * (Y0 + ef m k u))) ≤ 1 :=
-        Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hτ (by linarith)))
+    have hcd0 : 0 ≤ (τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 := by
+      have h1 : 𝒝 (-(τ * (Y0 + ef m k u))) ≤ 1 :=
+        𝒵.mpr (neg_nonpos.mpr (mul_nonneg hτ (by linarith)))
       have := mul_nonneg hτ (sub_nonneg.mpr h1)
       linarith
-    have h1 : (τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u ≤ τ ^ 2 / 2 * ((z + 0.16 / (m : ℝ)) * (0.16 / (m : ℝ))) := by
-      calc (τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u ≤ τ ^ 2 / 2 * (Y0 + ef m k u) * ef m k u :=
+    have h1 : (τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u ≤ τ ^ 2 / 2 * ((z + 0.16 / (m : ℝ)) * (0.16 / (m : ℝ))) := by
+      calc (τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u ≤ τ ^ 2 / 2 * (Y0 + ef m k u) * ef m k u :=
             mul_le_mul_of_nonneg_right hcd he0.le
         _ ≤ τ ^ 2 / 2 * (z + 0.16 / (m : ℝ)) * (0.16 / (m : ℝ)) := by
             apply mul_le_mul (mul_le_mul_of_nonneg_left (by linarith) (by positivity)) he2 he0.le (by positivity)
         _ = _ := by ring
-    have h0 : 0 ≤ (τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u := mul_nonneg hcd0 he0.le
-    calc ((m : ℝ) + 1 - k) * ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u)
-        ≤ ((m : ℝ) + 1) * ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) :=
+    have h0 : 0 ≤ (τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u := mul_nonneg hcd0 he0.le
+    calc ((m : ℝ) + 1 - k) * ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u)
+        ≤ ((m : ℝ) + 1) * ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) :=
           mul_le_mul_of_nonneg_right (by linarith) h0
       _ ≤ _ := mul_le_mul_of_nonneg_left h1 (by linarith)
-  have hsum := Finset.sum_le_sum hterm
-  rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at hsum
-  have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m 1
+  have hsum := 𝒢 hterm
+  rw [𝒳, 𝒷, nsmul_eq_mul] at hsum
+  have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast 𝒹 m 1
   have hP0 : 0 ≤ ((m : ℝ) + 1) * (τ ^ 2 / 2 * ((z + 0.16 / (m : ℝ)) * (0.16 / (m : ℝ)))) := by positivity
-  have hsum2 : 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) ≤
+  have hsum2 : 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) ≤
       τ ^ 2 * (((m : ℝ) + 1) * (0.16 * (z + 0.16 / (m : ℝ)))) := by
     have h1 := mul_le_mul_of_nonneg_right hc hP0
     have e : 2 * ((m : ℝ) * (((m : ℝ) + 1) * (τ ^ 2 / 2 * ((z + 0.16 / (m : ℝ)) * (0.16 / (m : ℝ)))))) =
         τ ^ 2 * (((m : ℝ) + 1) * (0.16 * (z + 0.16 / (m : ℝ)))) := by field_simp <;> ring_nf
     linarith
-  have hK : Kf m a b u = ((m : ℝ) + 1) * (chif τ ((m : ℝ) / 2) - chif τ Y0) - 2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-      ((τ - τ * Real.exp (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) := rfl
+  have hK : Kf m a b u = ((m : ℝ) + 1) * (chif τ ((m : ℝ) / 2) - chif τ Y0) - 2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) *
+      ((τ - τ * 𝒝 (-(τ * (Y0 + ef m k u)))) / 2 * ef m k u) := rfl
   rw [hK]; unfold chif
   have hN : 0 ≤ (m : ℝ) + 1 := by linarith
   have hm' := mul_le_mul_of_nonneg_left hmain hN
@@ -2012,13 +2002,12 @@ lemma K_lower_B (m : ℕ) (hm : 2 ≤ m) (a b u : ℝ) (hab : a < b) (hu : 0 < u
 set_option maxHeartbeats 1000000 in
 lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a < b) (hα2 : 1 / 2 ≤ Af b)
     (hlam : 7.45 ≤ (m : ℝ) * Af b)
-    (hL : (b - a) * ((m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + Af b ^ 2) - Af b) -
-      0.08 / ((m : ℝ) * Af b)) < Real.log (8 * (m : ℝ))) :
+    (hL : (b - a) * ((m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + Af b ^ 2) - Af b) -
+      0.08 / ((m : ℝ) * Af b)) < 𝒠 (8 * (m : ℝ))) :
     ∃ Vm lo : ℕ → ℝ, (∀ k u, 1 ≤ k → k < m → a < u → u ≤ b → Vf m k u ≤ Vm k ∧ lo k ≤ max 0 (Yf m k u - ef m k u)) ∧
-      IntervalIntegrable (Jf m) MeasureTheory.volume a b ∧
-      (b - a) ^ 2 / 6 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vm k ^ 2 < (∫ u in a..b, Jf m u) / (b - a) ∧
-      ∀ u, a < u → u ≤ b → (b - a) ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-        Real.exp (-((b - a) * lo k)) * Vm k ^ 2 < Kf m a b u := by
+      IntervalIntegrable (Jf m) 𝒱 a b ∧
+      (b - a) ^ 2 / 6 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vm k ^ 2 < (∫ u in a..b, Jf m u) / (b - a) ∧
+      ∀ u, a < u → u ≤ b → (b - a) ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-((b - a) * lo k)) * Vm k ^ 2 < Kf m a b u := by
   have hm2 : 2 ≤ m := by omega
   have hm1 : 1 ≤ m := by omega
   have hM : (30001 : ℝ) ≤ m := by exact_mod_cast hm
@@ -2029,8 +2018,8 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
   have hτ0 : 0 < τ := by linarith
   set α := Af b with hαdef
   set lam := (m : ℝ) * α with hlamdef
-  set G := (m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + α ^ 2) - α) - 0.08 / lam with hGdef
-  set L := Real.log (8 * (m : ℝ)) with hLdef
+  set G := (m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + α ^ 2) - α) - 0.08 / lam with hGdef
+  set L := 𝒠 (8 * (m : ℝ)) with hLdef
   obtain ⟨hL2, hL3, hL12⟩ := logL_bounds (m : ℝ) hM
   have hGlb : lam / 2 - 0.27 ≤ (1 + α) * G := G_lb (m : ℝ) α (by linarith) hαpos hlam
   have hG1 : 0.1666 * (m : ℝ) ≤ G := by
@@ -2052,22 +2041,22 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
     have : 12 * L ≤ L ^ 2 := by nlinarith only [hL12]
     linarith
   have hAu : ∀ u, a < u → u ≤ b → α ≤ Af u := fun u h1 h2 => A_anti (by linarith) h2
-  set θ := 1 - (Real.sqrt (1 + α ^ 2) - α) with hθdef
+  set θ := 1 - (𝒜 (1 + α ^ 2) - α) with hθdef
   have hθ : α / (1 + α) ≤ θ := theta_lb hαpos
   have hθ3 : 1 / 3 ≤ θ := by
     have : 1 / 3 ≤ α / (1 + α) := by rw [le_div_iff₀ (by linarith)]; linarith
     linarith
-  set X1 := Real.arsinh (1 / α) - Real.sqrt (α ^ 2 + 1) + α with hX1def
+  set X1 := 𝒡 (1 / α) - 𝒜 (α ^ 2 + 1) + α with hX1def
   have hX1 : X1 ≤ 2.0852 := by
-    have hs1 : α ≤ Real.sqrt (α ^ 2 + 1) := by
-      calc α = Real.sqrt (α ^ 2) := (Real.sqrt_sq hαpos.le).symm
-        _ ≤ _ := Real.sqrt_le_sqrt (by linarith)
+    have hs1 : α ≤ 𝒜 (α ^ 2 + 1) := by
+      calc α = 𝒜 (α ^ 2) := (𝒲 hαpos.le).symm
+        _ ≤ _ := 𝒥 (by linarith)
     have h1 := arsinh_le_log (show 0 ≤ 1 / α by positivity)
     have h2 : 2 * (1 / α) + 1 ≤ 5 := by
       have : 1 / α ≤ 2 := by rw [div_le_iff₀ hαpos]; linarith
       linarith
-    have h3 : Real.log (2 * (1 / α) + 1) ≤ Real.log 5 := Real.log_le_log (by positivity) h2
-    have h5 : Real.log 5 ≤ Real.log 16 + 5 / 16 - 1 := log_le_tangent (by norm_num) (by norm_num)
+    have h3 : 𝒠 (2 * (1 / α) + 1) ≤ 𝒠 5 := 𝒶 (by positivity) h2
+    have h5 : 𝒠 5 ≤ 𝒠 16 + 5 / 16 - 1 := log_le_tangent (by norm_num) (by norm_num)
     have h8 := log16_lt
     linarith
   have hX10 : 0 ≤ X1 := X1_nonneg hαpos
@@ -2085,25 +2074,25 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
     have h3 : 0.0128 / lam ^ 2 ≤ 0.001 := by
       rw [div_le_iff₀ (by positivity)]; nlinarith only [hlam]
     linarith
-  have hsumN : ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) ≤ ((m : ℝ) + 1) * (m : ℝ) := by
-    have h : ∀ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) ≤ (m : ℝ) + 1 := by
-      intro k _; have : (0 : ℝ) ≤ k := Nat.cast_nonneg k; linarith
-    have := Finset.sum_le_sum h
-    rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul] at this
-    have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m 1
+  have hsumN : ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) ≤ ((m : ℝ) + 1) * (m : ℝ) := by
+    have h : ∀ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) ≤ (m : ℝ) + 1 := by
+      intro k _; have : (0 : ℝ) ≤ k := 𝓉 k; linarith
+    have := 𝒢 h
+    rw [𝒳, 𝒷, nsmul_eq_mul] at this
+    have hc : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast 𝒹 m 1
     have := mul_le_mul_of_nonneg_right hc (show (0 : ℝ) ≤ (m : ℝ) + 1 by positivity)
     linarith
   have hVV : ((m : ℝ) / 8 + 0.08) ^ 2 ≤ (m : ℝ) ^ 2 * (10 / 639) := by nlinarith only [hM]
-  have hS : ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤ ((m : ℝ) + 1) * (m : ℝ) * ((m : ℝ) ^ 2 * (10 / 639)) := by
-    rw [← Finset.sum_mul]
-    calc (∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k)) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤ (((m : ℝ) + 1) * (m : ℝ)) * ((m : ℝ) / 8 + 0.08) ^ 2 :=
+  have hS : ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤ ((m : ℝ) + 1) * (m : ℝ) * ((m : ℝ) ^ 2 * (10 / 639)) := by
+    rw [← 𝓇]
+    calc (∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k)) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤ (((m : ℝ) + 1) * (m : ℝ)) * ((m : ℝ) / 8 + 0.08) ^ 2 :=
           mul_le_mul_of_nonneg_right hsumN (sq_nonneg _)
       _ ≤ ((m : ℝ) + 1) * (m : ℝ) * ((m : ℝ) ^ 2 * (10 / 639)) := mul_le_mul_of_nonneg_left hVV (by positivity)
   have hJmin_eq : ((m : ℝ) + 1) * ((m : ℝ) / 2) * ((m : ℝ) / 2 * θ - 1 / 4) -
       ((m : ℝ) + 1) * (m : ℝ) * (0.16 * (1 + 1 / (2 * (m : ℝ))) * X1 + 0.0128 / ((m : ℝ) * α) ^ 2) = ((m : ℝ) + 1) * (m : ℝ) * Jt := by
     rw [hJt, ← hlamdef]; ring
   have hPa := pa_assemble (J := Jf m) (a := a) (b := b)
-    (S := ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2) (Jmin := ((m : ℝ) + 1) * (m : ℝ) * Jt)
+    (S := ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2) (Jmin := ((m : ℝ) + 1) * (m : ℝ) * Jt)
     (Jmax := ((m : ℝ) + 1) * ((m : ℝ) / 2) ^ 2) hab (Jf_meas m)
     (fun u h1 h2 => by
       have := J_lower m hm2 u α (by linarith) hαpos (hAu u h1 h2) (by linarith)
@@ -2111,11 +2100,11 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
     (fun u h1 h2 => by
       have hu : 0 < u := by linarith
       have hJ : Jf m u = ((m : ℝ) + 1) * (((m : ℝ) / 2) ^ 2 - Yf m 0 u ^ 2) -
-          2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := rfl
+          2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := rfl
       rw [hJ]
-      have hs : 0 ≤ ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := by
-        apply Finset.sum_nonneg; intro k hk
-        have hk' := Finset.mem_Ico.mp hk
+      have hs : 0 ≤ ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * (2 * Yf m k u * ef m k u + ef m k u ^ 2) := by
+        apply 𝒭; intro k hk
+        have hk' := 𝒣.mp hk
         have hkM : (k : ℝ) < (m : ℝ) := by exact_mod_cast hk'.2
         obtain ⟨-, -, -, hn0, -, -, -, hY1, -, he0, -⟩ := pt_facts m k hm1 hk'.2.le u hu
         have hY0 : 0 ≤ Yf m k u := le_trans (mul_nonneg (by positivity) hn0) hY1
@@ -2124,7 +2113,7 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
       nlinarith only [hs, hY2])
     (mul_nonneg (by positivity) (by linarith))
     (by
-      have h1 : τ ^ 2 / 6 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤
+      have h1 : τ ^ 2 / 6 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤
           τ ^ 2 / 6 * (((m : ℝ) + 1) * (m : ℝ) * ((m : ℝ) ^ 2 * (10 / 639))) := mul_le_mul_of_nonneg_left hS (by positivity)
       have h2 : τ ^ 2 / 6 * (((m : ℝ) + 1) * (m : ℝ) * ((m : ℝ) ^ 2 * (10 / 639))) = ((m : ℝ) + 1) * (m : ℝ) * ((τ ^ 2 * (m : ℝ) ^ 2) * (10 / 3834)) := by ring
       have h3 : ((m : ℝ) + 1) * (m : ℝ) * ((τ ^ 2 * (m : ℝ) ^ 2) * (10 / 3834)) < ((m : ℝ) + 1) * (m : ℝ) * Jt := by
@@ -2138,11 +2127,11 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
   have hu : 0 < u := by linarith
   have hK := K_lower_B m hm2 a b u hab hu (le_trans hα2 (hAu u hau hub))
   rw [← hτdef] at hK
-  simp only [mul_zero, neg_zero, Real.exp_zero, mul_one]
+  simp only [mul_zero, neg_zero, 𝓦, mul_one]
   set z := (m : ℝ) / 3 + 1 / 6 with hz
   have hz0 : 0 < z := by positivity
   -- target:  τ⁴/24 · S < K
-  have hS4 : τ ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤
+  have hS4 : τ ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * ((m : ℝ) / 8 + 0.08) ^ 2 ≤
       ((m : ℝ) + 1) * (τ ^ 2 * ((τ ^ 2 * (m : ℝ) ^ 2) * (m : ℝ) / 1533.6)) := by
     have h1 := mul_le_mul_of_nonneg_left hS (show 0 ≤ τ ^ 4 / 24 by positivity)
     have e : τ ^ 4 / 24 * (((m : ℝ) + 1) * (m : ℝ) * ((m : ℝ) ^ 2 * (10 / 639))) = ((m : ℝ) + 1) * (τ ^ 2 * ((τ ^ 2 * (m : ℝ) ^ 2) * (m : ℝ) / 1533.6)) := by ring
@@ -2204,20 +2193,19 @@ lemma jensen_B (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a 
 /-! ### Part 11 (wDG run 16): the main theorem -/
 
 set_option maxHeartbeats 1000000 in
-theorem tail_def (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a < b) (hτ : b - a < 2 * Real.log 3)
-    (hout : (2 / 3 : ℝ) * ((13 / 25 : ℝ) * (m : ℝ)) ^ (1 / 4 : ℝ) ≤ (m : ℝ) / Real.sinh (b / 2)) :
-    (2 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Real.cosh ((b - a) * (Yf m k b + ef m k b)) + 2 <
-        ((m : ℝ) + 1) * Real.cosh ((b - a) * ((m : ℝ) / 2))) ∨
+theorem tail_def (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : a < b) (hτ : b - a < 2 * 𝒠 3)
+    (hout : (2 / 3 : ℝ) * ((13 / 25 : ℝ) * (m : ℝ)) ^ (1 / 4 : ℝ) ≤ (m : ℝ) / 𝒩 (b / 2)) :
+    (2 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒬 ((b - a) * (Yf m k b + ef m k b)) + 2 <
+        ((m : ℝ) + 1) * 𝒬 ((b - a) * ((m : ℝ) / 2))) ∨
     ∃ Vm lo : ℕ → ℝ, (∀ k u, 1 ≤ k → k < m → a < u → u ≤ b → Vf m k u ≤ Vm k ∧ lo k ≤ max 0 (Yf m k u - ef m k u)) ∧
-      IntervalIntegrable (Jf m) MeasureTheory.volume a b ∧
-      (b - a) ^ 2 / 6 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) * Vm k ^ 2 < (∫ u in a..b, Jf m u) / (b - a) ∧
-      ∀ u, a < u → u ≤ b → (b - a) ^ 4 / 24 * ∑ k ∈ Finset.Ico 1 m, ((m : ℝ) + 1 - k) *
-        Real.exp (-((b - a) * lo k)) * Vm k ^ 2 < Kf m a b u := by
+      IntervalIntegrable (Jf m) 𝒱 a b ∧
+      (b - a) ^ 2 / 6 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * Vm k ^ 2 < (∫ u in a..b, Jf m u) / (b - a) ∧
+      ∀ u, a < u → u ≤ b → (b - a) ^ 4 / 24 * ∑ k ∈ 𝒞 1 m, ((m : ℝ) + 1 - k) * 𝒝 (-((b - a) * lo k)) * Vm k ^ 2 < Kf m a b u := by
   have hm1 : 1 ≤ m := by omega
   have hM : (30001 : ℝ) ≤ m := by exact_mod_cast hm
   have hb : 0 < b := by linarith
   have hαpos : 0 < Af b := A_pos hb
-  have hlam_eq : (m : ℝ) / Real.sinh (b / 2) = (m : ℝ) * Af b := by unfold Af; ring
+  have hlam_eq : (m : ℝ) / 𝒩 (b / 2) = (m : ℝ) * Af b := by unfold Af; ring
   rw [hlam_eq] at hout
   have hpoly : 208 * (m : ℝ) ≤ 2025 * ((m : ℝ) * Af b) ^ 4 := outer_poly (m : ℝ) _ (by positivity) hout
   have hlam : 7.45 ≤ (m : ℝ) * Af b := by
@@ -2228,35 +2216,35 @@ theorem tail_def (m : ℕ) (hm : 30001 ≤ m) (a b : ℝ) (ha : 0 ≤ a) (hab : 
     norm_num at h4
     linarith only [hpoly, h4, hM]
   have hτ22 : b - a < 2.2 := by have := log3_lt; linarith
-  have hy3 : Real.exp ((b - a) / 2) < 3 := by
-    have h : (b - a) / 2 < Real.log 3 := by linarith
-    calc Real.exp ((b - a) / 2) < Real.exp (Real.log 3) := Real.exp_lt_exp.mpr h
-      _ = 3 := Real.exp_log (by norm_num)
+  have hy3 : 𝒝 ((b - a) / 2) < 3 := by
+    have h : (b - a) / 2 < 𝒠 3 := by linarith
+    calc 𝒝 ((b - a) / 2) < 𝒝 (𝒠 3) := 𝓩.mpr h
+      _ = 3 := 𝓀 (by norm_num)
   set α := Af b with hαdef
-  set G := (m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + α ^ 2) - α) - 0.08 / ((m : ℝ) * α) with hGdef
+  set G := (m : ℝ) / 2 - ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + α ^ 2) - α) - 0.08 / ((m : ℝ) * α) with hGdef
   have hGlb := G_lb (m : ℝ) α (by linarith) hαpos hlam
   have hG0 : 0 ≤ G := by
     have : 0 < (1 + α) * G := by rw [hGdef]; linarith
     exact (pos_of_mul_pos_right this (by linarith)).le
-  have hX : ∀ k ∈ Finset.Ico 1 m, 0 ≤ Yf m k b + ef m k b ∧ Yf m k b + ef m k b ≤ (m : ℝ) / 2 - G := by
+  have hX : ∀ k ∈ 𝒞 1 m, 0 ≤ Yf m k b + ef m k b ∧ Yf m k b + ef m k b ≤ (m : ℝ) / 2 - G := by
     intro k hk
-    have hk' := Finset.mem_Ico.mp hk
+    have hk' := 𝒣.mp hk
     obtain ⟨-, -, -, hn0, -, -, hn3, hY1, hY2, he0, he1⟩ := pt_facts m k hm1 hk'.2.le b hb
     have hY0 : 0 ≤ Yf m k b := le_trans (mul_nonneg (by positivity) hn0) hY1
     refine ⟨by linarith, ?_⟩
-    have h1 : Yf m k b ≤ ((m : ℝ) / 2 + 1 / 4) * (Real.sqrt (1 + α ^ 2) - α) :=
+    have h1 : Yf m k b ≤ ((m : ℝ) / 2 + 1 / 4) * (𝒜 (1 + α ^ 2) - α) :=
       le_trans hY2 (mul_le_mul_of_nonneg_left hn3 (by positivity))
     have h2 : ef m k b ≤ 0.08 / ((m : ℝ) * α) := by
       have e : (2 / 25 : ℝ) / ((m : ℝ) * α) = 0.08 / ((m : ℝ) * α) := by norm_num
       rw [← e]; exact he1
     rw [hGdef]; linarith
-  by_cases hD : 8 * (m : ℝ) ≤ Real.exp ((b - a) * G)
+  by_cases hD : 8 * (m : ℝ) ≤ 𝒝 ((b - a) * G)
   · left
     exact dd_of m (by omega) (b - a) G (by linarith) (fun k => Yf m k b + ef m k b) hX hG0 hD
   · right
     push_neg at hD
-    have hL : (b - a) * G < Real.log (8 * (m : ℝ)) := by
-      rw [Real.lt_log_iff_exp_lt (by positivity)]; exact hD
+    have hL : (b - a) * G < 𝒠 (8 * (m : ℝ)) := by
+      rw [𝓛 (by positivity)]; exact hD
     rcases lt_or_ge α (1 / 2) with h | h
     · exact jensen_S m hm a b ha hab hτ22 hy3 h hpoly hlam hL
     · exact jensen_B m hm a b ha hab h hlam hL
