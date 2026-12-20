@@ -72,7 +72,7 @@ private lemma bipartiteDistance_le_sq {V : Type} (G : SimpleGraph V) (T : Set V)
   have hbip : (⊥ : SimpleGraph T).IsBipartite :=
     ⟨Coloring.mk (fun _ => (0 : Fin 2)) (fun h => h.elim)⟩
   have hle : bipartiteDistance (G.induce T) ≤ ((G.induce T).edgeSet \ (⊥ : SimpleGraph T).edgeSet).ncard :=
-    sInf_le ⟨⊥, hbot, hbip, rfl⟩
+    Nat.sInf_le ⟨⊥, hbot, hbip, rfl⟩
   have hdiff : ((G.induce T).edgeSet \ (⊥ : SimpleGraph T).edgeSet).ncard ≤
       (G.induce T).edgeSet.ncard := ncard_le_ncard diff_subset
   have hedges : (G.induce T).edgeSet.ncard ≤ n * n := by
