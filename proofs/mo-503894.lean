@@ -15,12 +15,12 @@ def mul (a x : V) : V :=
 lemma mul_sub_left (a b x : V) : mul (a-b) x = mul a x - mul b x := by
   rcases a with ⟨a₁,a₂,a₃⟩; rcases b with ⟨d,e,f⟩; rcases x with ⟨x,y,z⟩
   simp only [mul, Prod.sub_def, Prod.mk.injEq]
-  exact ⟨by ring,by ring,by ring⟩
+  grind
 
 lemma mul_sub_right (a x y : V) : mul a (x-y) = mul a x - mul a y := by
   rcases a with ⟨a₁,a₂,a₃⟩; rcases x with ⟨d,e,f⟩; rcases y with ⟨x,y,z⟩
   simp only [mul, Prod.sub_def, Prod.mk.injEq]
-  exact ⟨by ring,by ring,by ring⟩
+  grind
 
 set_option maxHeartbeats 1200000 in
 lemma nonzero_mul : ∀ a x : V, a ≠ 0 → x ≠ 0 → mul a x ≠ 0 := by decide +kernel
@@ -43,10 +43,6 @@ lemma surj_right (a : V) (ha : a ≠ 0) : Function.Surjective (mul a) :=
   Finite.surjective_of_injective (inj_right a ha)
 
 lemma mul_zero (a : V) : mul a 0 = 0 := by
-  rcases a with ⟨a,b,c⟩
-  simp [mul]
-
-lemma zero_mul (a : V) : mul 0 a = 0 := by
   rcases a with ⟨a,b,c⟩
   simp [mul]
 
@@ -77,14 +73,8 @@ lemma same_dir {d : Dir} {p q : P} : offset d p = offset d q ↔ offset d (q-p) 
       (q.2-p.2)-mul a (q.1-p.1)=0
     rw [mul_sub_right]
     constructor
-    · intro h
-      rw [show q.2 - p.2 - (mul a q.1 - mul a p.1) =
-        (q.2 - mul a q.1) - (p.2 - mul a p.1) by abel,←h,sub_self]
-    · intro h
-      apply Eq.symm
-      apply sub_eq_zero.mp
-      rwa [show (q.2 - mul a q.1) - (p.2 - mul a p.1) =
-        (q.2-p.2)-(mul a q.1-mul a p.1) by abel]
+    · grind
+    · grind
 
 lemma sep (d : Dir) {c e : V} (hne : c ≠ e) : line d c ∩ line d e = ∅ := by
   apply Set.eq_empty_iff_forall_notMem.mpr
@@ -162,8 +152,7 @@ lemma join_line {p q : P} (h : p ≠ q) (d : Dir) {c : V} (hp : p ∈ line d c)
   ext x
   rw [Set.mem_sInter]
   constructor
-  · intro hx
-    exact hx _ ⟨line_mem ..,hp,hq⟩
+  · grind
   · intro hx M hm
     rw [hU M hm,←hD]
     exact hx
@@ -208,10 +197,7 @@ lemma join_comm (p q : P) : join lines p q = join lines q p := by
   unfold join
   by_cases h : p=q
   · subst q; simp
-  · rw [if_neg h,if_neg (Ne.symm h)]
-    congr 1
-    ext L
-    simp [and_left_comm, and_comm]
+  · grind
 
 set_option maxRecDepth 8192 in
 lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ j) : t i ≠ t j := by
@@ -219,7 +205,7 @@ lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ 
   have hex : ∀ p q : P, ∃ d : Dir, offset d p = offset d q := by
     intro p q
     by_cases h : p=q
-    · exact ⟨none,congrArg (offset none) h⟩
+    · tauto
     · obtain ⟨d,hd,_⟩ := common_dir h
       exact ⟨d,hd⟩
   fin_cases i <;> fin_cases j <;> try exact h rfl
@@ -228,23 +214,18 @@ lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ 
     apply ht _ (line_mem d (offset d (t 0)))
     intro u
     fin_cases u
-    · change offset d (t 0) = offset d (t 0)
-      exact rfl
-    · change offset d (t 1) = offset d (t 0)
-      exact congrArg (offset d) htij.symm
-    · change offset d (t 2) = offset d (t 0)
-      exact hd.symm
+    · rfl
+    · aesop
+    · aesop
   · change t 0 = t 2 at htij
     obtain ⟨d,hd⟩ := hex (t 0) (t 1)
     apply ht _ (line_mem d (offset d (t 0)))
     intro u
     fin_cases u
-    · change offset d (t 0) = offset d (t 0)
-      exact rfl
-    · change offset d (t 1) = offset d (t 0)
-      exact hd.symm
+    · rfl
+    · aesop
     · change offset d (t 2) = offset d (t 0)
-      exact congrArg (offset d) htij.symm
+      grind
   · change t 1 = t 0 at htij
     obtain ⟨d,hd⟩ := hex (t 0) (t 2)
     apply ht _ (line_mem d (offset d (t 0)))
@@ -253,7 +234,7 @@ lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ 
     · change offset d (t 0) = offset d (t 0)
       exact rfl
     · change offset d (t 1) = offset d (t 0)
-      exact congrArg (offset d) htij
+      grind
     · change offset d (t 2) = offset d (t 0)
       exact hd.symm
   · change t 1 = t 2 at htij
@@ -266,7 +247,7 @@ lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ 
     · change offset d (t 1) = offset d (t 1)
       exact rfl
     · change offset d (t 2) = offset d (t 1)
-      exact congrArg (offset d) htij.symm
+      grind
   · change t 2 = t 0 at htij
     obtain ⟨d,hd⟩ := hex (t 0) (t 1)
     apply ht _ (line_mem d (offset d (t 0)))
@@ -277,7 +258,7 @@ lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ 
     · change offset d (t 1) = offset d (t 0)
       exact hd.symm
     · change offset d (t 2) = offset d (t 0)
-      exact congrArg (offset d) htij
+      grind
   · change t 2 = t 1 at htij
     obtain ⟨d,hd⟩ := hex (t 1) (t 0)
     apply ht _ (line_mem d (offset d (t 1)))
@@ -288,7 +269,7 @@ lemma t_ne {t : Fin 3 → P} (ht : IsTriangle lines t) {i j : Fin 3} (h : i ≠ 
     · change offset d (t 1) = offset d (t 1)
       exact rfl
     · change offset d (t 2) = offset d (t 1)
-      exact congrArg (offset d) htij
+      grind
 
 lemma delta_zero {a b : Fin 3 → P} (ht : IsTriangle lines a) {i j k : Fin 3}
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (hi : a i=b i) (hj : a j=b j)

@@ -4,6 +4,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { handler } from "../tools/hetzner/service.mjs";
+import { pool, register, signingBytes } from "../tools/hetzner/pool.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { acceptSubmission, CONSENT_V1, gitBlobId, MANIFEST_HEADER, NAMESPACE, parseKeys } from "../lib/submitcore.ts";
 import { D1SubmitStore } from "../lib/submitstore.ts";
@@ -426,5 +429,42 @@ test("fingerprint stage verifies signed submissions and permits parity but never
     assert.throws(() => copy.exec("UPDATE hz_settings SET v='live' WHERE k='intake'"), /rehearsal_only|trial/);
     copy.exec("INSERT INTO hz_credit(seq,user_id,status,filed_at,created_at) VALUES(1,19,'added','then','now')");
     assert.throws(() => copy.exec("UPDATE hz_credit SET attempts=1"), /rehearsal_only|trial/);
+  }
+});
+
+test("a PR wins an equal-time site tie, and its rejection releases the site receipt", async t => {
+  for (const accept of [true,false]) {
+    const { db, dir, store, submit, sync } = await setup(t);
+    const content = "theorem tie : True := by trivial\n";
+    await submit(content);
+    await sync(true);
+    const [site] = await store.receiptsAfter(0, 1);
+    const pr = { kind:"pr", pr:91, head:"b".repeat(40), handle:"Bob", userId:20,
+      receivedAt:site.receivedAt, path:site.path, gitBlob:site.gitBlob, sha256:site.sha256, content };
+    const file = join(dir, "pr.ndjson"), data = JSON.stringify(pr) + "\n";
+    writeFileSync(file, data);
+    await ingest(db, "pr", file, digest(data));
+    const api = handler({ db, store });
+    const first = async () => (await (await api(new Request(
+      "https://site.test/api/queue?view=earliest&paths=" + site.path))).json()).earliest[site.path]?.seq;
+    const owner = () => db.prepare("SELECT seq FROM sub_taken").get().seq;
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const token = random(32), auth = "Bearer " + token;
+    register(db, { worker:"fixture", slots:1, tokenHash:digest(token), image:"sha256:" + random(32),
+      publicKey:publicKey.export({ type:"spki", format:"pem" }) });
+    set(db, "pool", "live");
+    for (const seq of [2,1]) {
+      assert.equal(await first(), seq);
+      assert.equal(owner(), accept ? 2 : seq);
+      const { job } = pool(db, auth, "claim", {});
+      assert.equal(job.seq, seq);
+      const result = seq === 2 && !accept ? "reject" : "accept", reason = "fixture";
+      const signature = sign(null, signingBytes(job, result, reason), privateKey).toString("base64");
+      pool(db, auth, "verdict", { seq, lease:job.lease, result, reason, signature }, Date.now(), () => false);
+    }
+    assert.equal(owner(), accept ? 2 : 1);
+    assert.deepEqual(db.prepare("SELECT seq,user_id,filed_at FROM hz_credit").all()
+      .map(row => [row.seq,row.user_id,row.filed_at]), [[accept ? 2 : 1,accept ? 20 : 19,site.receivedAt]]);
+    assert.deepEqual((await store.receiptsAfter(0, 1))[0], site);
   }
 });

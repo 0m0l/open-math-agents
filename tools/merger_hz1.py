@@ -43,20 +43,32 @@ Julian's rules (hz1 operator):
     the git blob of the head's blob that would be merged; and parity "reviewed" with the compile step (proofs and
     reductions: guard and axioms too) and no failed check.
   - At most MERGER_HZ1_BATCH files in a batch (default 20, never more: the key lts-merger-1 holds 20 open jobs; the
-    site lanes' key, the fallback, is shared with them), one batch in flight at a time, only submitted and read; its events are read until the batch ends (the lease renewed meanwhile), however long
-    the waves; a batch not ended at the deadline is cancelled.
+    site lanes' key, the fallback, is shared with them), one pass's batches in flight at a time (its first batch and
+    its top-ups, below), only submitted and read; their events are read until each batch ends (the leases renewed
+    meanwhile), however long the waves; a batch not ended at its wait or the deadline is cancelled, every one of them.
+  - Top-up (MERGER_HZ1_TOPUP, on by default; "0": off, one batch a pass as before): hz1's slots idle at a batch's tail
+    (its last files running, the queue empty: 6 of 8 busy). While the pass's first batch is still followed, at most
+    every MERGER_HZ1_TOPUP_SECONDS (20) the merger asks GET /v1/capacity and sends a small extra batch (at most 4
+    files; within the answer's room and the key's) of the next oldest heads it already vetted in this pass (the same
+    rules: duplicates, prerequisites, bytes; the same main, the same claim with the next part, -p2, -p3, ...), and
+    follows its events too. Only on the hz1 operator's rule (Julian, 20 Dec): top up only while the capacity shows
+    queued_all < 2 or free_slots > 0, never when queued_all >= 2 and free_slots == 0 (the merger's files go in with
+    order 0, ...: ahead of the site lanes' files; this way they fill only slots that would idle, and the lanes keep
+    first claim when they have work); and only while the merger's own unanswered files, over all its batches in
+    flight, stay below MERGER_HZ1_BATCH (20: the key lts-merger-1 holds 20 open jobs). A pass vets up to twice
+    MERGER_HZ1_BATCH heads (within MERGER_HZ1_SCAN) for this; those not sent are not counted and come again next pass.
 
 Subcommands (ROOT: the merger's directory, with base/ = main):
-  pass     one cycle: candidates, Git reads, one POST /v1/batches, its events, the verdicts recorded; in hz1 mode the
-           rows printed on stdout (for the merger's spool). Exit 0: a batch was checked; 3: nothing to send; 4: no room on
-           hz1 (its capacity's room, or a 429: the shared queue cap or the key's): nothing sent, the caller asks again
-           in MERGER_HZ1_ROOM_SECONDS, like the lanes; 2: an error (Git, the server unreachable or refusing): the caller
-           waits longer.
+  pass     one cycle: candidates, Git reads, one POST /v1/batches (and its top-ups), their events, the verdicts
+           recorded; in hz1 mode the rows printed on stdout (for the merger's spool). Exit 0: a batch was checked; 3:
+           nothing to send; 4: no room on hz1 (its capacity's room, or a 429: the shared queue cap or the key's):
+           nothing sent, the caller asks again in MERGER_HZ1_ROOM_SECONDS, like the lanes; 2: an error (Git, the server
+           unreachable or refusing): the caller waits longer.
   report   the shadow parity: hz1's verdicts joined with check-proof's for the same pull request and head; each new
            pair appended to $ROOT/merger_hz1_parity.jsonl; a line "MERGER_SHADOW <kind> pr=.. head=.. path=.." printed
            for each new pair that differs (hz1 accepts / check-proof rejects first of all).
   summary  the counts and the list of hz1-accepts that check-proof rejected, as Markdown (the job's summary).
-  cancel   cancel the batch recorded in flight (after a hard stop).
+  cancel   cancel the batches recorded in flight (after a hard stop; hz1/inflight: one batch id a line).
 
 Environment: MERGER_CHECK_MODE (shadow | hz1; else nothing is done), ROOT, REPO, GITHUB_RUN_ID (the row's URL),
 LEANFAST_URL, LEANFAST_KEY_ID (lts-merger-1, or the site lanes' key: tools/merger_hz1.sh), LEANFAST_SECRET_FILE (the key,
@@ -69,7 +81,8 @@ MERGER_HZ1_ENV_DEPTH (1000, 10..5000: main's commits read to place a receipt's e
 found, the log says whether oma or env_commit was outside that window, the window cut their history, or both were
 there and env_commit is not after oma),
 MERGER_HZ1_HOLD_SECONDS (900, 0..86400: a head held back as a duplicate or for its prerequisite is not looked at again
-before),
+before), MERGER_HZ1_TOPUP (1; "0": no top-up), MERGER_HZ1_TOPUP_SECONDS (20, 2..600: the least time between two
+capacity asks for a top-up),
 MERGER_HZ1_RECEIPT_KEYS (JSON key_id -> base64 public key; default hz1's production key, tests/hz1_prod_receipt.json).
 Logs: ids, paths, hashes and counts only; never the key, a file's text or hz1's reasons (they can quote the file).
 """
@@ -82,6 +95,7 @@ PROD_KEYS = '{"748a0fabf475b93f": "QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="
 PATH_RE = re.compile(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]+)\.lean")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 BATCH_CAP = 20   # (the key lts-merger-1: 20 open jobs, Julian 20 Dec)
+TOPUP_MAX = 4    # (files in one top-up batch: a few slots' worth, hz1 keeps 2-4 queued)
 
 
 def _load(name):
@@ -123,6 +137,8 @@ class Cfg:
         self.refs_age = num("MERGER_HZ1_REFS_MAX_AGE", 900, 10, 86400)
         self.env_depth = num("MERGER_HZ1_ENV_DEPTH", 1000, 10, 5000)
         self.hold = num("MERGER_HZ1_HOLD_SECONDS", 900, 0, 86400)
+        self.topup = os.environ.get("MERGER_HZ1_TOPUP", "1").strip() != "0"
+        self.topup_every = num("MERGER_HZ1_TOPUP_SECONDS", 20, 2, 600)
         self.open_heads = {}   # (hz1 mode: {pr: head} of the open pull requests, read_refs)
         d = os.environ.get("MERGER_HZ1_DEADLINE", "")
         self.deadline = int(d) if re.fullmatch(r"[1-9][0-9]{9}", d) else 0
@@ -230,7 +246,7 @@ def prune_held(cfg, now=None):
     for line in lines:
         r = line.split("\t")
         if (len(r) == 5 and re.fullmatch(r"[1-9][0-9]{0,11}", r[0]) and int(r[0]) >= since and re.fullmatch(r"[1-9][0-9]{0,8}", r[1])
-                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite") and PATH_RE.fullmatch(r[4])):
+                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite", "repeat_timeout") and PATH_RE.fullmatch(r[4])):
             keep.append(line)
     if len(keep) != len(lines):
         write_atomic(path, "".join(k + "\n" for k in keep).encode())
@@ -249,6 +265,23 @@ def accepted_open(cfg):
         if isinstance(r.get("sha256"), str):
             by_sha.setdefault(r["sha256"], set()).add(pr)
     return by_path, by_sha
+
+
+REPEAT_TIMEOUT_HOLD = 6 * 3600   # (hz1 counts its repeat timeouts on the same input over 6 h)
+_REPEAT_TIMEOUT = re.compile(r"\s*timeout \(repeat\b")
+
+
+def repeat_timeouts(cfg, now=None):
+    """{sha256} of the bytes hz1 answered with a repeat-timeout fault ("timeout (repeat: N earlier timeouts on this input
+    within 6 h)", recorded here as the code repeat_timeout) in the last 6 h: held back (hz1 mode) for those 6 h, whatever
+    the pull request, as the bytes of an open accept are; check-proof decides them meanwhile."""
+    since = (now or time.time()) - REPEAT_TIMEOUT_HOLD
+    out = set()
+    for r in jsonl(cfg.p("results.jsonl")):
+        if (r.get("hz1") == "fault" and r.get("receipt") == "repeat_timeout" and isinstance(r.get("sha256"), str)
+                and isinstance(r.get("t"), int) and r["t"] >= since):
+            out.add(r["sha256"])
+    return out
 
 
 # --- a file's prerequisites (its header's imports of the merged libraries), as tools/oma_stage.lean reads them ---------
@@ -432,9 +465,10 @@ def blob_bytes(cfg, oid):
 
 
 # --- candidates -------------------------------------------------------------------------------------------------------
-def read_refs(cfg):
+def read_refs(cfg, list_remote=True):
     """{pr: head} of the open pull requests GitHub has a merge ref for (git ls-remote: no API call). The merger's
-    batch pass writes the listing every 5 minutes (batchv/refs.txt); a fresh one is reused, else listed here."""
+    batch pass writes the listing every 5 minutes (batchv/refs.txt); a fresh one is reused, else listed here
+    (list_remote False: not listed, None)."""
     now = time.time()
     path = None
     for p in (os.path.join(cfg.root, "batchv", "refs.txt"), cfg.p("refs.txt")):
@@ -444,6 +478,8 @@ def read_refs(cfg):
                 break
         except OSError:
             continue
+    if path is None and not list_remote:
+        return None
     if path is None:
         tmp = cfg.p("refs.tmp")
         try:
@@ -525,13 +561,15 @@ def cancel(bid):
 
 
 def cancel_inflight(cfg):
+    """Every batch hz1/inflight names (one id a line; an earlier version's single id, no newline, is one line)."""
     try:
-        bid = open(cfg.p("inflight")).read().strip()
+        bids = open(cfg.p("inflight")).read().split()
     except FileNotFoundError:
         return
-    if re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", bid):
-        ok = cancel(bid)
-        log(f"batch {bid} left in flight by an earlier pass: cancel {'done' if ok else 'failed'}")
+    for bid in dict.fromkeys(bids):
+        if re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", bid):
+            ok = cancel(bid)
+            log(f"batch {bid} left in flight by an earlier pass: cancel {'done' if ok else 'failed'}")
     os.unlink(cfg.p("inflight"))
 
 
@@ -549,18 +587,44 @@ def next_claim(cfg):
     return f"mhz{run}x{n:04d}{secrets.token_hex(3)}"
 
 
-def capacity_room(cfg):
-    """The room hz1 leaves this key now: GET /v1/capacity's room, bounded by the key's own room when the answer names it
-    (lts-api: "key": {max_open, room}); None when it did not answer (or answered nothing usable)."""
+def capacity(cfg):
+    """GET /v1/capacity's answer (lts-api: room, queued_all, free_slots, ...; "key": {open, max_open, room} for a key
+    with caps of its own), or None when it did not answer."""
     ans = LF.call("GET", "/v1/capacity", timeout=30)
     body = ans.get("body") if ans.get("status") == 200 else None
-    if not isinstance(body, dict) or not isinstance(body.get("room"), (int, float)) or isinstance(body.get("room"), bool):
+    return body if isinstance(body, dict) else None
+
+
+def _count(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def room_of(body):
+    """The room hz1 leaves this key: the capacity's room, bounded by the key's own room when the answer names it; None
+    when there is no answer (or nothing usable in it)."""
+    if not isinstance(body, dict) or _count(body.get("room")) is None:
         return None
     room = max(int(body["room"]), 0)
     k = body.get("key")
-    if isinstance(k, dict) and isinstance(k.get("room"), (int, float)) and not isinstance(k.get("room"), bool):
+    if isinstance(k, dict) and _count(k.get("room")) is not None:
         room = min(room, max(int(k["room"]), 0))
     return room
+
+
+def capacity_room(cfg):
+    """The room hz1 leaves this key now (room_of GET /v1/capacity); None when it did not answer."""
+    return room_of(capacity(cfg))
+
+
+def idle_room(body):
+    """The room a top-up may take (the hz1 operator's rule, 20 Dec): the capacity's room (room_of) only while hz1 would
+    otherwise idle, queued_all < 2 or free_slots > 0; 0 when queued_all >= 2 and free_slots == 0 (the site lanes keep
+    first claim), when neither is named, or when there is no answer."""
+    room = room_of(body)
+    if not room:
+        return 0
+    qa, fs = _count(body.get("queued_all")), _count(body.get("free_slots"))
+    return room if (qa is not None and qa < 2) or (fs is not None and fs > 0) else 0
 
 
 def ancestor(run, a, b):
@@ -693,46 +757,78 @@ def receipt_ok(cfg, res, pr, path, sha, blob, now, claim, oma):
     return True, "", rec
 
 
-def follow(cfg, bid, n_ids, by_id, on_result, between=None):
-    """Events until every file has a result, the batch ends, the wait or the deadline runs out, or hz1 stays silent for
-    MERGER_HZ1_LOST_SECONDS; on_result(id, result) for each file's first result, as it comes; between() before each
-    read. Returns {id: result}."""
-    results, after = {}, 0
-    start = last_lease = last_ok = time.time()
-    while len(results) < n_ids and not STOP.is_set():
+class Flight:
+    """A pass's batches on hz1: each one's ids and how far its events were read; every file's first result (results,
+    by the file's id: one pass never sends a pull request twice). live: those still followed."""
+
+    def __init__(self):
+        self.batches, self.live, self.results = [], [], {}
+
+    def add(self, bid, ids):
+        now = time.time()
+        b = {"bid": bid, "ids": set(ids), "after": 0, "start": now, "last_lease": now, "last_ok": now}
+        self.batches.append(b)
+        self.live.append(b)
+        return b
+
+    def left(self, b):
+        return sum(1 for i in b["ids"] if i not in self.results)
+
+    def unanswered(self):
+        """The files sent in this pass without a result (a batch no longer followed counts until the pass ends)."""
+        return sum(self.left(b) for b in self.batches)
+
+
+def follow(cfg, fl, on_result, between=None):
+    """Each live batch's events until every file of it has a result, it ends, its wait or the deadline runs out, or hz1
+    stays silent for MERGER_HZ1_LOST_SECONDS; on_result(id, result) for each file's first result, as it comes;
+    between() before each round of reads (it may add a batch: a top-up). One batch: one long poll (20 s) a round, as
+    before; more: the wait shared between them."""
+    while fl.live and not STOP.is_set():
         if between:
             between()
-        now = time.time()
-        if now - start > cfg.wait_max or time_left(cfg) <= 0:
-            log(f"batch {bid}: {n_ids - len(results)} files without a result in time")
-            break
-        if now - last_ok > cfg.lost:
-            log(f"batch {bid}: the checking server unanswered for {int(now - last_ok)} s")
-            break
-        if now - last_lease >= cfg.lease / 3:
-            LF.call("POST", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/renew", {}, timeout=10)
-            last_lease = now
-        ev = LF.call("GET", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/events?after={after}&wait=20", timeout=35)
-        body = ev.get("body") if isinstance(ev.get("body"), dict) else {}
-        if ev.get("status") != 200:
-            if ev.get("status") == 404:
-                log(f"batch {bid}: gone (HTTP 404)")
+        for b in list(fl.live):
+            if STOP.is_set():
                 break
-            STOP.wait(5)
-            continue
-        last_ok = time.time()
-        for e in body.get("events") or []:
-            r = LF._result(e) if isinstance(e, dict) else None
-            sid = r.get("id") if r else None
-            if isinstance(sid, str) and sid in by_id and sid not in results:
-                results[sid] = r
-                on_result(sid, r)
-        na = body.get("next_after")
-        if isinstance(na, int) and not isinstance(na, bool):
-            after = max(after, na)
-        if body.get("batch_done") and len(results) < n_ids:
-            break
-    return results
+            bid, now = b["bid"], time.time()
+            if not fl.left(b):
+                fl.live.remove(b)
+                continue
+            if now - b["start"] > cfg.wait_max or time_left(cfg) <= 0:
+                log(f"batch {bid}: {fl.left(b)} files without a result in time")
+                fl.live.remove(b)
+                continue
+            if now - b["last_ok"] > cfg.lost:
+                log(f"batch {bid}: the checking server unanswered for {int(now - b['last_ok'])} s")
+                fl.live.remove(b)
+                continue
+            if now - b["last_lease"] >= cfg.lease / 3:
+                LF.call("POST", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/renew", {}, timeout=10)
+                b["last_lease"] = now
+            wait = max(2, 20 // len(fl.live))
+            ev = LF.call("GET", f"/v1/batches/{urllib.parse.quote(bid, safe='')}/events?after={b['after']}&wait={wait}",
+                         timeout=wait + 15)
+            body = ev.get("body") if isinstance(ev.get("body"), dict) else {}
+            if ev.get("status") != 200:
+                if ev.get("status") == 404:
+                    log(f"batch {bid}: gone (HTTP 404)")
+                    fl.live.remove(b)
+                    continue
+                STOP.wait(5)
+                continue
+            b["last_ok"] = time.time()
+            for e in body.get("events") or []:
+                r = LF._result(e) if isinstance(e, dict) else None
+                sid = r.get("id") if r else None
+                if isinstance(sid, str) and sid in b["ids"] and sid not in fl.results:
+                    fl.results[sid] = r
+                    on_result(sid, r)
+            na = body.get("next_after")
+            if isinstance(na, int) and not isinstance(na, bool):
+                b["after"] = max(b["after"], na)
+            if not fl.left(b) or body.get("batch_done"):
+                fl.live.remove(b)
+    return fl.results
 
 
 def batch_row(cfg, pr, head, path, rec, t):
@@ -796,6 +892,7 @@ def do_pass(cfg) -> int:
     # each is left to check-proof. Shadow mode samples check-proof's heads as they are.
     dedupe = cfg.mode == "hz1"
     acc_path, acc_sha = accepted_open(cfg) if dedupe else ({}, {})
+    slow_sha = repeat_timeouts(cfg) if dedupe else set()
     n_held, first_missing = {}, []
 
     def held_log():
@@ -807,6 +904,8 @@ def do_pass(cfg) -> int:
         n_held[why] = n_held.get(why, 0) + 1
         append(cfg.p("held.tsv"), f"{int(time.time())}\t{pr}\t{h}\t{why}\t{path}")
 
+    # (top-up on: twice the batch's heads vetted, the first batch sent at once, the rest kept for its top-ups)
+    extra = cfg.batch if cfg.topup else 0
     picked, seen_pr, seen_path, seen_blob = [], set(), set(), set()
     for pr, h, path in cands:
         if pr in seen_pr or not has(cfg, h):
@@ -834,7 +933,7 @@ def do_pass(cfg) -> int:
             seen_path.add(path)
             seen_blob.add(oid)
         picked.append([pr, h, path, oid])
-        if not dedupe and len(picked) >= cfg.batch:
+        if not dedupe and len(picked) >= cfg.batch + extra:
             break
     if not picked:
         held_log()
@@ -850,16 +949,16 @@ def do_pass(cfg) -> int:
             return 4
         limit = min(limit, room)
     if not dedupe:
-        picked = picked[:limit]
+        picked = picked[:limit + extra]
     # (hz1 mode: every head left is read, at most MERGER_HZ1_SCAN small blobs in one fetch, so that one held back for
     # its prerequisite leaves its place to the next)
     if not fetch(cfg, sorted({p[3] for p in picked if not has(cfg, p[3])}), filt=False, depth=False):
         return 2
-    files, rows = [], {}
+    files, spare, rows = [], [], {}   # (files: the first batch; spare: vetted alike, kept for its top-ups)
     base_ms = int(time.time() * 1000)
     mods = None
     for pr, h, path, oid in picked:
-        if len(files) >= limit:
+        if len(files) + len(spare) >= limit + extra:
             break
         data = blob_bytes(cfg, oid)
         if data is None:
@@ -873,8 +972,12 @@ def do_pass(cfg) -> int:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot UTF-8")
             continue
         if dedupe:
-            if acc_sha.get(hashlib.sha256(data).hexdigest(), set()) - {pr}:
+            digest = hashlib.sha256(data).hexdigest()
+            if acc_sha.get(digest, set()) - {pr}:
                 hold(pr, h, "duplicate", path)
+                continue
+            if digest in slow_sha:
+                hold(pr, h, "repeat_timeout", path)   # (hz1 timed these bytes out again and again: not sent for 6 h)
                 continue
             need = oma_imports(text)
             if any(key is None for _, key in need):
@@ -894,41 +997,99 @@ def do_pass(cfg) -> int:
                     hold(pr, h, "prerequisite", path)   # (hz1 would only fail to build it: check-proof decides)
                     continue
         sid = f"s{pr}"
-        # (order: hz1 hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). The site lanes
-        # send their files' receipt order, older than now, so a merger file sent as "now" waited behind every site file
-        # while the site kept hz1's queue full: 0 answered in 27 min. The merger's files go first (order 0, 1, ...):
-        # one batch of at most 20 in flight bounds what they take. MERGER_HZ1_ORDER=now: as if received now.)
-        first = os.environ.get("MERGER_HZ1_ORDER", "first") != "now"
-        files.append({"id": sid, "path": path, "order": len(files) if first else base_ms * 1000 + len(files), "content": text})
-        rows[sid] = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest()}
+        row = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest()}
+        (files if len(files) < limit else spare).append(({"id": sid, "path": path, "content": text}, row))
     held_log()
     if not files:
         return 3
     claim = next_claim(cfg)
-    payload = {"files": files, "oma_commit": oma, "client_batch_id": f"{claim}-p1",
-               "try_timeout_s": cfg.try_timeout, "lease_s": cfg.lease}
-    ans_post = {"status": 0}
-    for t in range(3):   # (the same client_batch_id: a POST retried never queues twice)
-        ans_post = LF.call("POST", "/v1/batches", payload, timeout=120)
-        if ans_post.get("status") in (200, 202) and isinstance((ans_post.get("body") or {}).get("batch_id"), str):
-            break
-        st = ans_post.get("status", 0)
-        if (st != 0 and st < 500) or STOP.is_set() or t == 2:   # (429: the queue or the key full: no wait here)
-            break
-        STOP.wait(min(60, ans_post.get("retry_after") or 5 * (t + 1)))
-    payload = files = None
-    bid = (ans_post.get("body") or {}).get("batch_id") if ans_post.get("status") in (200, 202) else None
-    if not isinstance(bid, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", bid):
-        if ans_post.get("status") == 429:
-            log(f"hz1's queue or the key is full (HTTP 429): {len(rows)} files sent later, check-proof meanwhile")
+    fl, bids = Flight(), []
+    # (order: hz1 hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). The site lanes
+    # send their files' receipt order, older than now, so a merger file sent as "now" waited behind every site file
+    # while the site kept hz1's queue full: 0 answered in 27 min. The merger's files go first (order 0, 1, ...; a
+    # top-up's go on from the pass's last): one pass's batches, at most 20 open, bound what they take.
+    # MERGER_HZ1_ORDER=now: as if received now.)
+    first = os.environ.get("MERGER_HZ1_ORDER", "first") != "now"
+
+    def submit(batch, part):
+        """One POST /v1/batches of these (file, row) pairs, client_batch_id <claim>-p<part>: (its batch id, 200), or
+        (None, the HTTP status) when hz1 took none. Taken: named in hz1/inflight, its tries counted, followed."""
+        n0, ms = len(rows), (base_ms if part == 1 else int(time.time() * 1000))
+        payload = {"files": [dict(f, order=(n0 + k) if first else ms * 1000 + n0 + k) for k, (f, _) in enumerate(batch)],
+                   "oma_commit": oma, "client_batch_id": f"{claim}-p{part}", "try_timeout_s": cfg.try_timeout,
+                   "lease_s": cfg.lease}
+        ans_post = {"status": 0}
+        for t in range(3):   # (the same client_batch_id: a POST retried never queues twice)
+            ans_post = LF.call("POST", "/v1/batches", payload, timeout=120)
+            if ans_post.get("status") in (200, 202) and isinstance((ans_post.get("body") or {}).get("batch_id"), str):
+                break
+            st = ans_post.get("status", 0)
+            if (st != 0 and st < 500) or STOP.is_set() or t == 2:   # (429: the queue or the key full: no wait here)
+                break
+            STOP.wait(min(60, ans_post.get("retry_after") or 5 * (t + 1)))
+        payload = None
+        bid = (ans_post.get("body") or {}).get("batch_id") if ans_post.get("status") in (200, 202) else None
+        if not isinstance(bid, str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,80}", bid):
+            return None, ans_post.get("status")
+        bids.append(bid)
+        write_atomic(cfg.p("inflight"), "".join(b + "\n" for b in bids).encode())   # (every batch of the pass in flight)
+        fl.add(bid, [f["id"] for f, _ in batch])   # (from here on cancelled with the others if the pass ends early)
+        for f, r in batch:   # (a try counts when hz1 takes the batch: a pass killed mid-batch still counts its files)
+            rows[f["id"]] = dict(r, bid=bid)
+            append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
+        return bid, 200
+
+    bid, st = submit(files, 1)
+    if bid is None:
+        if st == 429:
+            log(f"hz1's queue or the key is full (HTTP 429): {len(files)} files sent later, check-proof meanwhile")
             return 4
-        log(f"the checking server took no batch (HTTP {ans_post.get('status')}): {len(rows)} files left to check-proof for now")
+        log(f"the checking server took no batch (HTTP {st}): {len(files)} files left to check-proof for now")
         return 2
-    write_atomic(cfg.p("inflight"), bid.encode())
-    for r in rows.values():   # (a try counts when hz1 takes the batch: a pass killed mid-batch still counts its files)
-        append(cfg.p("tries.tsv"), f"{r['pr']}\t{r['head']}")
-    log(f"batch {bid} ({claim}): {len(rows)} files on main {oma[:12]}")
-    done_batch = False
+    log(f"batch {bid} ({claim}): {len(files)} files on main {oma[:12]}")
+    files = None
+    head_b = fl.batches[0]
+    top = {"last": time.time(), "part": 1, "files": 0, "off": not cfg.topup or not spare}
+
+    def topup():
+        """While the first batch is followed: its idle slots filled from the spare heads (the docstring: the hz1
+        operator's rule, the key's 20 open), at most every MERGER_HZ1_TOPUP_SECONDS. Counts only in the log."""
+        if top["off"] or STOP.is_set() or head_b not in fl.live or not fl.left(head_b):
+            return
+        if time.time() - top["last"] < cfg.topup_every:
+            return
+        top["last"] = time.time()
+        if time_left(cfg) < 300:
+            return   # (the deadline near: nothing more is started)
+        n_open = fl.unanswered()
+        if n_open >= cfg.batch:
+            return
+        # (a head decided meanwhile, or no longer the open pull request's (a fresh listing only: no ls-remote here), is
+        # dropped; one still waiting comes again next pass)
+        refs = read_refs(cfg, list_remote=False) if cfg.mode == "hz1" else None
+        spare[:] = [(f, r) for f, r in spare
+                    if not os.path.exists(os.path.join(cfg.root, "done", f"pr.{r['pr']}.{r['head']}"))
+                    and (refs is None or refs.get(r["pr"]) == r["head"])]
+        if not spare:
+            top["off"] = True
+            return
+        body = capacity(cfg)
+        n = min(TOPUP_MAX, cfg.batch - n_open, idle_room(body), len(spare))
+        if n < 1:
+            return
+        qa, fs = (_count(body.get("queued_all")), _count(body.get("free_slots"))) if body else (None, None)
+        bid2, st2 = submit(spare[:n], top["part"] + 1)
+        if bid2 is None:
+            if st2 != 429:   # (hz1 refusing or unreachable: no more top-ups this pass; a 429 made no batch: asked again)
+                top["off"] = True
+            log(f"top-up: the checking server took no batch (HTTP {st2}): {n} files left for the next pass")
+            return
+        top["part"] += 1
+        top["files"] += n
+        del spare[:n]
+        log(f"top-up: batch {bid2} ({claim}-p{top['part']}): {n} files (open before {n_open}, queued_all {qa}, "
+            f"free_slots {fs}; {len(spare)} spare)")
+
     counts, handled, n_rows, pending = {}, set(), [0], []
 
     def on_result(sid, res):
@@ -952,13 +1113,16 @@ def do_pass(cfg) -> int:
             klass = "rejected"
         else:
             klass = "fault"
+            if isinstance(res.get("reason"), str) and _REPEAT_TIMEOUT.match(res["reason"]):
+                why = "repeat_timeout"   # (a code only, never hz1's text: these bytes are held for 6 h, repeat_timeouts)
         record(sid, res, klass, why, rec, now)
 
     last_settle = [time.time()]
 
     def settle_pending(final=True):
         """The accepts whose env_commit base/ could not place: one fetch of main for them all, then each recorded (while
-        the batch runs: at most every 2 minutes, so its other answers are read meanwhile; then once after its events)."""
+        the batches run: at most every 2 minutes, so their other answers are read meanwhile; then once after their
+        events)."""
         if not pending or (not final and time.time() - last_settle[0] < 120):
             return
         held = pending[:]
@@ -982,30 +1146,38 @@ def do_pass(cfg) -> int:
         t = int(now)
         append(cfg.p("results.jsonl"), json.dumps({
             "t": t, "pr": r["pr"], "head": r["head"], "path": r["path"], "hz1": klass, "receipt": why, "sha256": r["sha"],
-            "oma_commit": oma, "env_commit": env, "batch_id": bid, "mode": cfg.mode}, sort_keys=True))
+            "oma_commit": oma, "env_commit": env, "batch_id": r["bid"], "mode": cfg.mode}, sort_keys=True))
         if klass == "accepted":
             write_atomic(cfg.p("receipts", f"{r['pr']}.{r['head']}.json"), json.dumps(res.get("receipt")).encode())
             if emit and not os.path.exists(os.path.join(cfg.root, "done", f"pr.{r['pr']}.{r['head']}")):
                 print(batch_row(cfg, r["pr"], r["head"], r["path"], rec, t), flush=True)
                 n_rows[0] += 1
 
+    def between():
+        settle_pending(final=False)
+        topup()
+
+    let_go = set()
     try:
-        results = follow(cfg, bid, len(rows), rows, on_result, lambda: settle_pending(final=False))
-        done_batch = len(results) == len(rows)
-        if not done_batch:   # (its files still running on hz1 are let go before main is fetched)
-            ok = cancel(bid)
-            log(f"batch {bid}: cancelled ({'done' if ok else 'failed'})")
-            done_batch = True
+        follow(cfg, fl, on_result, between)
+        for b in fl.batches:   # (their files still running on hz1 are let go before main is fetched)
+            if fl.left(b):
+                ok = cancel(b["bid"])
+                log(f"batch {b['bid']}: cancelled ({'done' if ok else 'failed'})")
+            let_go.add(b["bid"])
         settle_pending()
         for sid in rows:
             if sid not in handled:   # (no answer: asked again later, MERGER_HZ1_TRIES sends at most)
                 counts["noanswer"] = counts.get("noanswer", 0) + 1
-        log(f"batch {bid}: " + ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) +
+        tops = len(fl.batches) - 1
+        log(f"batch {bid}" + (f" and {tops} top-up batches ({top['files']} files)" if tops else "") + ": " +
+            ", ".join(f"{k} {n}" for k, n in sorted(counts.items())) +
             (f"; {n_rows[0]} rows" if cfg.mode == "hz1" else " (shadow: no rows)"))
     finally:
-        if not done_batch:
-            ok = cancel(bid)
-            log(f"batch {bid}: cancelled ({'done' if ok else 'failed'})")
+        for b in fl.batches:
+            if b["bid"] not in let_go and fl.left(b):
+                ok = cancel(b["bid"])
+                log(f"batch {b['bid']}: cancelled ({'done' if ok else 'failed'})")
         try:
             os.unlink(cfg.p("inflight"))
         except FileNotFoundError:
@@ -1077,7 +1249,8 @@ def do_summary(cfg) -> int:
     on_main = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "path on main"}
     unstageable = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "import not stageable"}
     print(f"hz1 slots saved, heads left to check-proof: duplicate {len(hd.get('duplicate', ()))}, "
-          f"prerequisite not on main {len(hd.get('prerequisite', ()))} (held in the last hour), path on main {len(on_main)}, "
+          f"prerequisite not on main {len(hd.get('prerequisite', ()))}, repeat timeout {len(hd.get('repeat_timeout', ()))} "
+          f"(held in the last hour), path on main {len(on_main)}, "
           f"import not stageable {len(unstageable)}\n")
     print(f"Compared with check-proof: {len(ps)} heads\n")
     print("| kind | heads |\n|---|---|")

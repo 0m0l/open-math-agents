@@ -15,6 +15,8 @@ REPO = "lefttosolve2/open-math-agents"
 BASE = "/repos/" + REPO
 LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}")
 OID = re.compile("[a-f0-9]{40}")
+SWEEP_AUTHORS = 6
+EXTRAS = 3
 MATH = ("proofs/", "statements/", "reductions/")
 MATH_FILE = re.compile(r"(proofs|statements|reductions)/[A-Za-z0-9_.'-]{1,200}\.lean")
 QUERY = """query($cursor:String) {
@@ -82,9 +84,8 @@ def api(path, body=None, method="GET"):
 
 
 def global_authors(call):
-    # Discovery only. A busy repository can change on every page. Never
-    # choose a keeper or authorize a closure using these cross-account rows.
-    # reconcile() independently reads all open filings for each candidate.
+    # Discovery only. Before a closure reconcile() must confirm both the
+    # target and an older open PR by the same numeric author via REST.
     authors, numbers, cursors = defaultdict(list), set(), set()
     cursor, total, shifted = None, None, False
     while True:
@@ -113,7 +114,7 @@ def global_authors(call):
         log("Open PR count changed during discovery. Rechecking each candidate independently.")
     else:
         require(len(numbers) == total, "truncated PR inventory")
-    return [key for key, rows in authors.items() if len(rows) > 1]
+    return {key: sorted(rows) for key, rows in authors.items() if len(rows) > 1}
 
 
 def pages(call, path, limit=None):
@@ -134,16 +135,27 @@ def pages(call, path, limit=None):
     require(limit is None or len(seen) == limit, "incomplete file list")
 
 
-def author_prs(call, uid, login):
-    # Issues also returns pull requests. Filter only after paging all issue types.
-    result = []
+def author_prs(call, uid, login, trigger=None):
+    # The event PR can be thousands of pages away. One confirmed earlier
+    # filing suffices. Read until two PRs to also handle a reopened oldest.
+    result = set()
+    if trigger:
+        result.add(filing(trigger))
     for row in pages(call, BASE + f"/issues?creator={login}&state=open&sort=created&direction=asc"):
         require(row["user"]["id"] == uid and row["state"] == "open" and
                 row["user"]["login"].lower() == login.lower(), "creator changed")
         if "pull_request" in row:
             require(type(row["number"]) is int and row["number"] > 0, "bad PR number")
-            result.append((instant(row["created_at"]), row["number"]))
+            result.add((instant(row["created_at"]), row["number"]))
+            if len(result) >= 2:
+                break
     return sorted(result)
+
+
+def filing(pair):
+    at, number = pair
+    require(type(number) is int and number > 0, "bad PR number")
+    return instant(at), number
 
 
 def ordinary(call, uid, login):
@@ -166,15 +178,14 @@ def current(call, uid, item):
 
 
 def eligible(call, pr, cutoff, index, drain=False):
-    # The migration window is inclusive. New PRs never had historical filing priority.
+    # An old agent can fall back to a PR after losing the site response,
+    # even after cutover. Inspect the complete diff before treating it as code.
     created = instant(pr["created_at"])
     n = pr["number"]
     # Never reclassify a known import as an ordinary code PR after a force
     # push, a base change or a diff against main that no longer shows math.
     if n in index and (created > cutoff or index[n][0] != (pr["head"]["sha"], created)):
         return False
-    if created > cutoff:
-        return not drain
     if drain and (pr.get("draft") is not False or pr["number"] not in index):
         return False
     count = pr["changed_files"]
@@ -182,6 +193,8 @@ def eligible(call, pr, cutoff, index, drain=False):
         return False
     paths = set()
     for f in pages(call, BASE + f"/pulls/{n}/files", count):
+        if f.get("status") == "renamed" and not f.get("previous_filename"):
+            return False
         if drain and (not f["filename"].startswith(MATH) or "previous_filename" in f or
                       not (f.get("status") == "added" or
                            f.get("status") == "modified" and f["filename"].startswith("proofs/"))):
@@ -203,7 +216,7 @@ def log(message):
             print("- " + message, file=f)
 
 
-def reconcile(call, uid, login, exempt, cutoff, index, apply, budget, drain=()):
+def reconcile(call, uid, login, exempt, cutoff, index, apply, drain=(), candidates=(), trigger=None):
     require(type(uid) is int and uid > 0 and LOGIN.fullmatch(login), "invalid user")
     log(f"GitHub account {uid}, {'apply' if apply else 'audit'}")
     if login.lower() in exempt or not ordinary(call,uid,login):
@@ -213,19 +226,16 @@ def reconcile(call, uid, login, exempt, cutoff, index, apply, budget, drain=()):
         require(0 < len(drain) <= 5 and all(type(n) is int and n in index for n in drain), "unverified selection")
         keeper, targets = None, [(index[n][0][1],n) for n in drain]
     else:
-        queue = author_prs(call,uid,login)
+        queue = (sorted(set(map(filing, candidates))) if candidates
+                 else author_prs(call,uid,login,trigger))
         if len(queue) < 2:
             log("no excess open pull requests")
             return 0
-        keeper = queue[0]
-        # Prioritize the newest excess filings, including the triggering event. A
-        # backlog of unimported PRs must never mask new duplicates indefinitely.
-        targets = list(reversed(queue[1:]))
-        log(f"keep oldest #{keeper[1]}")
+        require(len(queue) <= EXTRAS + 1 and len({n for _, n in queue}) == len(queue), "bad nominees")
+        keeper, *targets = queue
+        log(f"protect earlier filing #{keeper[1]}")
     changes = 0
-    for target in targets[:20]:
-        if changes >= budget:
-            break
+    for target in targets:
         n = target[1]
         candidate = current(call,uid,target)
         if candidate["state"] != "open" or not eligible(call,candidate,cutoff,index,bool(drain)):
@@ -286,21 +296,34 @@ def plan(call,event,drain,raw,index,window):
             require(author["type"] == "User" and pr["number"] == n, "invalid drain candidate")
             groups[(author["id"],author["login"])].append(n)
     elif event is not None:
-        author = event["pull_request"]["user"]
+        pr = event["pull_request"]
+        author = pr["user"]
         if author["type"] == "User":
             groups[(author["id"],author["login"])] = []
     else:
-        # Keep the repository-wide Actions token budget bounded. Rotate the first author
-        # so a held group cannot starve the next scheduled window.
-        authors = sorted(global_authors(call))
-        if authors:
-            first = (window * 12) % len(authors)
-            for key in (authors[first:]+authors[:first])[:12]:
-                groups[key] = []
+        inventory = global_authors(call)
+        authors = sorted(inventory)
+        width = min(SWEEP_AUTHORS, len(authors))
+        # Advance through both dimensions. Held filings must not hide an
+        # older excess forever. No cross-run cursor or write token here.
+        jobs = []
+        for slot in range(window * width, (window + 1) * width):
+            visit, position = divmod(slot, len(authors))
+            uid, login = authors[position]
+            oldest, *extra = inventory[uid,login]
+            start = (visit * EXTRAS) % len(extra)
+            selected = [oldest, *(extra[start:] + extra[:start])[:EXTRAS]]
+            jobs.append(dict(uid=uid, login=login, ids=[], candidates=[
+                [t.isoformat(timespec="milliseconds").replace("+00:00","Z"), n] for t,n in selected]))
+        return jobs
     result = []
     for (uid,login), ids in groups.items():
         require(type(uid) is int and uid > 0 and LOGIN.fullmatch(login), "ambiguous account")
-        result.append(dict(uid=uid, login=login, ids=ids))
+        job = dict(uid=uid, login=login, ids=ids)
+        if event is not None and not drain:
+            job["trigger"] = [pr["created_at"], pr["number"]]
+            filing(job["trigger"])
+        result.append(job)
     return result
 
 
@@ -330,7 +353,8 @@ def main():
         require(bool(job["ids"]) == drain, "mode changed")
         if drain:
             require(set(job["ids"]) <= set(selection(os.environ["LIMIT_PRS"])), "selection changed")
-        reconcile(api,job["uid"],job["login"],exempt,cutoff,index,apply,3 if not drain else 5,job["ids"])
+        reconcile(api,job["uid"],job["login"],exempt,cutoff,index,apply,
+                  job["ids"],job.get("candidates"),job.get("trigger"))
 
 
 if __name__ == "__main__":

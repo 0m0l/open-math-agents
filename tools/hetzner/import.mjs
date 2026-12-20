@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { LIMITS, PATH_RE, receiptLine } from "../../lib/submitcore.ts";
-import { account, audit, digest, importKeys, requireThat, set, setting } from "./store.mjs";
+import { account, audit, claimImports, digest, importKeys, requireThat, set, setting } from "./store.mjs";
 import { validBody } from "./history.mjs";
 import { transaction } from "./sqlite.mjs";
 
@@ -93,8 +93,8 @@ function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBl
     VALUES(?,?,?,?,?,?,?,?,?,?)`).run(seq, receivedAt, handle, path, gitBlob, sha256, submission, sigDigest, prevHash, entryHash);
   db.prepare("INSERT INTO hz_imports(seq,pr,head,path,filed_at) VALUES(?,?,?,?,?)").run(seq, pr, head, path, filedAt);
   db.prepare("INSERT INTO sub_queue(seq,submission,state,updated_at) VALUES(?,?,'queued',?)").run(seq, submission, receivedAt);
-  requireThat(db.prepare("UPDATE hz_pending SET filed_at=? WHERE seq=? AND user_id=?").run(filedAt, seq, userId).changes);
-  db.prepare("INSERT OR IGNORE INTO sub_taken(sha256,path,seq,handle) VALUES(?,?,?,?)").run(sha256, path, seq, handle);
+  requireThat(db.prepare("UPDATE hz_pending SET filed_at=?,site_rank=0 WHERE seq=? AND user_id=?").run(filedAt, seq, userId).changes);
+  claimImports(db, seq);
 }
 
 // A redacted roster is sufficient for offline receipt replay. Install the

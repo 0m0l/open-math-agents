@@ -79,8 +79,8 @@ its codes, never an upstream message: a psql or HTTP error text, or a token-shap
 - sender codes (`SENDER_ERROR_CODES`): `github_unreadable, no_finished_run, job_log_unreadable, exit_code_unknown,
   owed_doubts_unreadable, last_run_unreadable, writer_store_unreadable, writer_store_columns_missing`
 
-(`tools/status_snapshot.py` on the credit-check branches still stores free text in `error`; it reads `"other"` until it
-stores these codes.) A value that is not JSON reads `{"error": "unparsable"}`, one that is not an object `{"error":
+(`tools/status_snapshot.py` stores exactly these codes, never text; docs/credit-check-cron.md says when each is written.
+Any code makes the snapshot `red`.) A value that is not JSON reads `{"error": "unparsable"}`, one that is not an object `{"error":
 "not_an_object"}`, one over 64,000 characters `{"error": "too_large", "chars": n}`.
 
 `sender_status` (the PR ingest sender, from the writer database):

@@ -63,7 +63,7 @@ function status(db, paths, by = "", filedSince = "") {
     && typeof by === "string" && (!by || HANDLE_RE.test(by)));
   const first = db.prepare(`SELECT p.seq,r.handle,p.filed_at AS receivedAt
     FROM hz_pending p JOIN sub_receipts r USING(seq)
-    WHERE p.path=? AND p.filed_at>=? AND r.handle!=? COLLATE NOCASE ORDER BY p.filed_at,p.seq LIMIT 1`);
+    WHERE p.path=? AND p.filed_at>=? AND r.handle!=? COLLATE NOCASE ORDER BY p.filed_at,p.site_rank,p.seq LIMIT 1`);
   const accepted = [], earliest = {};
   // Keep the existing desk abuse limit on provisional holds. Accepted work
   // is authoritative regardless of the contributor's filing volume.

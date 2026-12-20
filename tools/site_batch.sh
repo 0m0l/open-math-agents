@@ -2223,6 +2223,32 @@ reached_main() {
   if [[ -f $shallow ]] && grep -qx "$c" "$shallow"; then return 2; fi   # where the history begins: maybe earlier than that
   printf '%s %s\n' "$t" "$c"
 }
+# Neither the checking server's slots nor this runner's are spent on a file whose verdict is known before any check
+# (20 Dec, hz1: of its 255 site verdicts in the 16:47Z hour, 85 were "a step needs its reduction merged" and 43
+# "already proved", about half its site slots): a proof not shorter than the one on main (replace_len) is rejected
+# here, as the stock check does before Lean (tools/batch_check.sh); a file whose reduction is not on main waits (below).
+# replace_len <index> <main's blob>: "<the file's length> <main's length>" and 0 when the file is not shorter than
+# main's proof by the shortest-proof rule (tools/prooflen.py, OLD NEW: not_shorter); 1 when it is shorter; 2 when it
+# cannot be measured here (main's blob read at most SITE_REPLACE_READ_SECONDS, 30: the blob-less clone fetches it; a
+# tools tree without prooflen.py; prooflen.py failing): the checker decides, as before
+replace_len() {
+  local i=$1 w res a b rc=0
+  [[ -f $ROOT/tools/prooflen.py ]] || return 2
+  w=${SITE_REPLACE_READ_SECONDS:-30}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=30; w=$(( 10#$w )); (( w >= 1 )) || return 2
+  timeout -k 2 "$w" "${G[@]}" cat-file blob "$2" > "$BC/len.main" 2> /dev/null < /dev/null &&
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BLOB[$i]}" > "$BC/len.new" 2> /dev/null < /dev/null &&
+    res=$(python3 -I "$ROOT/tools/prooflen.py" "$BC/len.main" "$BC/len.new" 2> /dev/null) || rc=2
+  rm -f "$BC/len.main" "$BC/len.new"
+  (( rc == 0 )) || return 2
+  read -r res a b <<< "$res"
+  [[ $a =~ ^[0-9]+$ && $b =~ ^[0-9]+$ ]] || return 2
+  case $res in
+    not_shorter) printf '%s %s\n' "$a" "$b"; return 0 ;;
+    shorter) return 1 ;;
+  esac
+  return 2
+}
+prereq_retry=${SITE_PREREQ_RETRY_SECONDS:-1800}; [[ $prereq_retry =~ ^[0-9]{1,6}$ ]] || prereq_retry=1800; prereq_retry=$(( 10#$prereq_retry ))
 for (( i = 0; i < N; i++ )); do
   [[ -z ${VERDICT[$i]} ]] || continue
   p=${PATHS[$i]}
@@ -2235,6 +2261,13 @@ for (( i = 0; i < N; i++ )); do
     if [[ $on == "${BLOB[$i]}" ]]; then VERDICT[$i]=rejected; REASON[$i]="already on main"; continue; fi
     if [[ $p != proofs/* ]]; then VERDICT[$i]=rejected; REASON[$i]="already on main (a different version)"; continue; fi
     STATUS[$i]=M   # a shorter version of a proof on main: the checker applies the shortest-proof rule
+    # (the shortest-proof rule's length test here, before any check: not shorter, rejected now in the stock check's
+    # words; shorter, or not measured here, the checker decides as before: replace_len)
+    if ln=$(replace_len "$i" "$on"); then
+      read -r ln_new ln_old <<< "$ln"
+      VERDICT[$i]=rejected; REASON[$i]="already proved: $p is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: $ln_new, current: $ln_old); otherwise take another problem"
+      log "$p (receipt ${SEQ[$i]}): not shorter than the proof on main ($ln_new, main's $ln_old): rejected before any check"; continue
+    fi
   fi
   # Filed early (the owner's rule for pull requests, tools/verdict_one.sh): a new proof received before its statement
   # or reduction was on main is rejected, unless that prerequisite came in the same submission (a proof travels with its
@@ -2263,6 +2296,19 @@ for (( i = 0; i < N; i++ )); do
       elif (( other )); then   # its prerequisite in this claim, from another submission: on main only with this commit
         VERDICT[$i]=rejected; REASON[$i]="filed early: received before its prerequisite $pre was on main (it came in another submission); send it again once it is"; continue
       fi
+    fi
+  fi
+  # A reduction its file is checked against that is not on main, nor in this claim: never checked now (the lint
+  # rejects it, "a step needs its reduction merged first", after a slot of the checking server or of this runner):
+  # it waits for it, as for any blocker that may clear (block: tried again in SITE_PREREQ_RETRY_SECONDS, 1800; a
+  # week at most). A statement's absence is not read so: a catalogue problem has none (the lint decides, as before)
+  if pre=$(prerequisite_of "$p") && [[ $pre == reductions/* ]]; then
+    for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} != "$pre" ]] || continue 2; done   # (in the claim: r_ready, plan())
+    on_tree "$START" "$pre"; ot=$?
+    if (( ot == 2 )); then keep_place "$i" "whether $pre is on main could not be read: tried again"; continue; fi
+    if (( ot == 1 )); then
+      block "$i" "its prerequisite $pre is not on main yet: tried again once it is" "$prereq_retry"
+      log "$p (receipt ${SEQ[$i]}): its prerequisite $pre is not on main: not checked now (${VERDICT[$i]})"; continue
     fi
   fi
 done

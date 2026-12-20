@@ -84,8 +84,6 @@ export async function open(path, initialize = false) {
       user_id INTEGER NOT NULL REFERENCES hz_accounts, ready INTEGER NOT NULL DEFAULT 0,
       waiting TEXT, second TEXT, pinned INTEGER, ${filingGroup});
     CREATE INDEX IF NOT EXISTS hz_handle ON sub_receipts(handle COLLATE NOCASE,seq);
-    CREATE INDEX IF NOT EXISTS hz_path ON hz_pending(path,filed_at,seq);
-    CREATE INDEX IF NOT EXISTS hz_order_group ON hz_pending(filing_group,filed_at,seq);
     CREATE INDEX IF NOT EXISTS hz_waiting ON hz_pending(waiting) WHERE waiting IS NOT NULL;
     CREATE TABLE IF NOT EXISTS hz_attempts(
       lease TEXT PRIMARY KEY, seq INTEGER NOT NULL REFERENCES sub_receipts, worker TEXT NOT NULL REFERENCES hz_workers,
@@ -155,26 +153,61 @@ function indexQueueTotals(db) {
 // followers out of the hot index even if they would otherwise be ready. A PR
 // import can move a newly inserted receipt ahead of older receipt numbers.
 function indexFilingHeads(db) {
-  install(db, "hz_ready_heads", () => {
+  // Legacy PR holds win a timestamp tie (docs/pr-ledger-put.md). Keep
+  // filing times and the immutable receipt chain untouched. Zero means PR.
+  install(db, "hz_filing_priority", () => {
     const refresh = group => `
       UPDATE hz_pending SET is_head=0 WHERE is_head=1 AND filing_group=${group};
       UPDATE hz_pending SET is_head=1 WHERE seq=(
-        SELECT seq FROM hz_pending WHERE filing_group=${group} ORDER BY filed_at,seq LIMIT 1);`;
+        SELECT seq FROM hz_pending WHERE filing_group=${group} ORDER BY filed_at,site_rank,seq LIMIT 1);`;
+    const upgrading = db.prepare("SELECT 1 FROM pragma_table_info('hz_pending') WHERE name='is_head'").get();
+    if (upgrading) {
+      db.exec(`
+        DROP TRIGGER hz_insert_head;
+        DROP TRIGGER hz_reorder_head;
+        DROP TRIGGER hz_remove_head;
+        DROP INDEX hz_one_head;
+        DROP INDEX hz_ready_heads;
+      `);
+    } else db.exec("ALTER TABLE hz_pending ADD COLUMN is_head INTEGER NOT NULL DEFAULT 0");
     db.exec(`
-      ALTER TABLE hz_pending ADD COLUMN is_head INTEGER NOT NULL DEFAULT 0;
-      UPDATE hz_pending AS p SET is_head=1 WHERE p.seq=(
-        SELECT seq FROM hz_pending WHERE filing_group=p.filing_group ORDER BY filed_at,seq LIMIT 1);
+      DROP INDEX IF EXISTS hz_order_group;
+      DROP INDEX IF EXISTS hz_path;
+      ALTER TABLE hz_pending ADD COLUMN site_rank INTEGER NOT NULL DEFAULT 1 CHECK(site_rank IN (0,1));
+      UPDATE hz_pending SET site_rank=0 WHERE seq IN (SELECT seq FROM hz_imports);
+      CREATE INDEX hz_path ON hz_pending(path,filed_at,site_rank,seq);
+      CREATE INDEX hz_filing_priority ON hz_pending(filing_group,filed_at,site_rank,seq);
+      UPDATE hz_pending AS p SET is_head=(p.seq=(
+        SELECT seq FROM hz_pending WHERE filing_group=p.filing_group ORDER BY filed_at,site_rank,seq LIMIT 1));
       CREATE UNIQUE INDEX hz_one_head ON hz_pending(filing_group) WHERE is_head=1;
-      CREATE INDEX hz_ready_heads ON hz_pending(filed_at,seq) WHERE is_head=1 AND ready<9007199254740991;
+      CREATE INDEX hz_ready_heads ON hz_pending(filed_at,site_rank,seq) WHERE is_head=1 AND ready<9007199254740991;
       CREATE TRIGGER hz_insert_head AFTER INSERT ON hz_pending
-        WHEN NEW.seq=(SELECT seq FROM hz_pending WHERE filing_group=NEW.filing_group ORDER BY filed_at,seq LIMIT 1)
+        WHEN NEW.seq=(SELECT seq FROM hz_pending WHERE filing_group=NEW.filing_group ORDER BY filed_at,site_rank,seq LIMIT 1)
         BEGIN ${refresh("NEW.filing_group")} END;
-      CREATE TRIGGER hz_reorder_head AFTER UPDATE OF filed_at ON hz_pending
+      CREATE TRIGGER hz_reorder_head AFTER UPDATE OF filed_at,site_rank ON hz_pending
         BEGIN ${refresh("NEW.filing_group")} END;
       CREATE TRIGGER hz_remove_head AFTER DELETE ON hz_pending WHEN OLD.is_head=1
         BEGIN ${refresh("OLD.filing_group")} END;
     `);
+    // An outstanding verdict or human review could publish a displaced
+    // head. Abort the whole upgrade until that work has been reconciled.
+    requireThat(!db.prepare(`SELECT 1 FROM hz_pending p JOIN sub_queue q USING(seq)
+      WHERE p.is_head=0 AND (q.state IN ('claimed','review') OR p.second IS NOT NULL) LIMIT 1`).get(),
+      "filing_upgrade_in_flight");
+    claimImports(db);
   });
+}
+
+// Keep the duplicate-response pointer consistent with the earlier PR.
+// A permanent holder has no pending row and must never be displaced.
+export function claimImports(db, seq) {
+  db.prepare(`INSERT INTO sub_taken(sha256,path,seq,handle)
+    SELECT r.sha256,r.path,p.seq,r.handle FROM hz_pending p JOIN sub_receipts r USING(seq)
+    WHERE p.site_rank=0 AND p.seq BETWEEN ? AND ?
+    ON CONFLICT(sha256,path) DO UPDATE SET seq=excluded.seq,handle=excluded.handle
+    WHERE (SELECT filed_at,site_rank,seq FROM hz_pending WHERE seq=excluded.seq)
+        < (SELECT filed_at,site_rank,seq FROM hz_pending WHERE seq=sub_taken.seq)`)
+    .run(seq ?? 1, seq ?? Number.MAX_SAFE_INTEGER);
 }
 
 // A verified handle can never be silently rebound, including on an import retry.

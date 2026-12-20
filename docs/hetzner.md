@@ -67,6 +67,12 @@ node tools/hetzner/admin.mjs "$DB" fence > fence.sql
 
 Keep proposals, infrastructure, physics and biology open to contributors. The updated client never submits math through GitHub. An unchanged PR-only client cannot be cut off. Require a verified no-action transition for it before retiring math workflows. Reconcile filings made while changing intake.
 
+A lost response can leave the site with a receipt and the contributor with a new fallback PR, or leave GitHub with the only copy. Include late PRs in the inventory until every installation can deliver without that fallback. Compare numeric author, path, exact bytes and filing priority against receipts before any closure. Do not treat a PR alone as evidence that the site received a file. An unresolved legacy filing blocks activation.
+
+The [PR ledger](pr-ledger-put.md) gives a PR precedence over a site receipt at exactly the same filing time. The coordinator preserves both original timestamps, breaks ties within each source by receipt sequence and advances the next filing if the first is rejected. Compare exported times with authoritative per-path records for edited and reopened PRs. The opening time alone cannot establish priority in those cases. Resolve disagreements before import.
+
+Before upgrading a rehearsal database, stop its writers and workers, verify a backup and test the upgrade on a separate copy. The first open rebuilds pending priority indexes atomically. If a changed priority would displace a claim, human review or pending second verdict, the upgrade rolls back. Reconcile outstanding work using the prior release. Never restore an older snapshot over later receipts.
+
 Before activation, [verify every seeded body](hetzner-export.md) and [preserve historical proof versions and attribution](proof-history.md). After the new intake and receipt links are verified, audit and enable [one open PR per non-maintainer](pr-limit.md). This policy works after PR creation. Confirm its effect on existing PRs before declaring the backlog cleared. Keep legacy Git objects available through the recovery window.
 
 Reconcile the final PR inventory through the cutoff. Preserve original author IDs, timestamps and heads, including changes while intake was switching. Follow [the import procedure](hetzner-export.md) for all eligible files. `/api/imports/<pr>` gives receipt links for each imported file. Check the original ledger for missing or reordered filings. Imported files undergo the same verification as new arrivals. Confirm any exceptions individually. No bulk PR close or credit happens during import.
@@ -77,7 +83,7 @@ node tools/hetzner/admin.mjs "$DB" verify "$SEQ" "$HASH"
 node tools/hetzner/admin.mjs "$DB" activate
 ```
 
-Enable the pool only after all release criteria are met. Resync reviews on each trusted review update. Start profile delivery and [daily public snapshots](hetzner-snapshot.md). Publish the snapshot location alongside the independently recorded chain head. Keep legacy code isolated until the recovery window closes, then remove obsolete deployment bindings, secrets and disabled workflows in coordination with their owners.
+Enable the pool only after all release criteria are met. Resync reviews on each trusted review update. Start profile delivery and [daily public snapshots](hetzner-snapshot.md). Publish the snapshot location alongside the independently recorded chain head. The [credit checker](credit-check-cron.md) writes two legacy status snapshots and is outside the automated math workflow drain. Archive its last results. Before retiring that workflow, verify equivalent missing and duplicate credit alerts, stop the schedule and manual dispatch, and confirm all runs have finished. Keep legacy code isolated until the recovery window closes, then remove obsolete deployment bindings, secrets and disabled workflows in coordination with their owners.
 
 ## Translation review
 

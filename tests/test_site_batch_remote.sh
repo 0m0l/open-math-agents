@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -1041,7 +1041,19 @@ echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/see
 echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
 SITE_REMOTE_ACCEPT=land SITE_REMOTE_MIN_PART=1 run || fail "7 own path: $(tail -5 "$fx/err")"
 [[ $(reported 522) == landed* && $(jq -s '.[-1].oma_commit' "$MOCK_LF/posts.log") == "\"$main0\"" ]] || fail "7 own path: $(reported 522), sent on $(jq -s -c '[.[].oma_commit]' "$MOCK_LF/posts.log")"
-[[ $(reported 523) == "defer its own path on the main the checking server checked it against is not the one this claim meant: checked again" ]] || fail "7 own path: $(reported 523)"
+# (20 Dec: 523 waits for room until 522's verdict, read against the newer main: that main holds its path, so it is never
+# sent again after the 429, r_moved: back keeping its place, no slot spent on a verdict this claim could not take)
+[[ $(reported 523) == "defer proofs/s2.lean changed on main after this claim began: tried again on main as it is" &&
+   $(jq -s '[.[] | select(any(.files[]; .id == "s523"))] | length' "$MOCK_LF/posts.log") == 1 ]] ||
+  fail "7 own path, the newer main known before it is sent: $(reported 523), posts $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" | tr '\n' ' ')"
+# (sent before that main is known here, both in one part: the server's rejection against it is weighed against START,
+# so checked again, never rejected)
+setup
+printf '%s\n' "524 statements/w524.lean alice w524" "525 proofs/s2.lean bob rejectme-s2" | claim
+echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm other-lane
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+SITE_REMOTE_ACCEPT=land run || fail "7 own path, one part: $(tail -5 "$fx/err")"
+[[ $(reported 525) == "defer its own path on the main the checking server checked it against is not the one this claim meant: checked again" ]] || fail "7 own path, one part: $(reported 525)"
 
 # --- round 5 of the reviews (RESPONSES.md "Round 5"): one case per behavioural fix -------------------------------------
 
@@ -2779,6 +2791,48 @@ if want 103e; then
   recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "recheck_outbox_send: kept after 200"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "103e: the lane's functions (above)"
+
+fi
+# 105. (20 Dec, hz1: of its 255 site verdicts in the 16:47Z hour, 85 "a step needs its reduction merged", 43 "already
+# proved") No slot is spent on a known verdict. (a) A step proof, and a reduction of a step, whose reduction is neither
+# on main nor in the claim: never sent, nothing checked here; deferred (block: a week at most, then rejected, saying
+# so). A step proof whose reduction is on main: sent and landed. (b) A proof that replaces one on main and is not
+# shorter by the shortest-proof rule (tools/prooflen.py): rejected before any check, in the stock check's words; a
+# shorter one is sent. Without prooflen.py in the tools tree (every other case): sent, as before. (c) A file sent after
+# a wave, whose own path reached main (someone else's commit) after the claim began, main as fetched here by the wave
+# holding it: not sent, back keeping its place.
+if want 105; then
+pmsg="its prerequisite reductions/q1.R1.lean is not on main yet: tried again once it is"
+setup
+mkdir -p "$fx/seed/reductions"; echo "r-q4" > "$fx/seed/reductions/q4.R1.lean"
+git -C "$fx/seed" add -A; GIT_COMMITTER_DATE="2026-11-01T00:00:01Z" git -C "$fx/seed" commit -qm q4; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+printf '%s\n' "1051 proofs/q1.R1.H1.lean alice p-q1" "1052 proofs/s2.lean bob p-s2" "1053 reductions/q3.R1.H1.R1.lean carol r-q3" \
+  "1054 proofs/q2.R1.H1.lean dave p-q2" "1055 proofs/q4.R1.H1.lean erin p-q4" | claim; old 1054
+SITE_REMOTE_ACCEPT=land run || fail "105a: $(tail -5 "$fx/err")"
+[[ $(reported 1051) == "defer $pmsg" && $(reported 1053) == "defer its prerequisite reductions/q3.R1.lean is not on main yet: tried again once it is" ]] ||
+  fail "105a: $(reported 1051) / $(reported 1053)"
+[[ $(reported 1054) == "rejected its prerequisite reductions/q2.R1.lean is not on main yet: tried again once it is (waited a week)" ]] || fail "105a, a week: $(reported 1054)"
+[[ $(reported 1052) == landed* && $(reported 1055) == landed* && $(local_checks) == 0 ]] || fail "105a: $(reported 1052) / $(reported 1055), local $(local_checks)"
+[[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | sort | tr '\n' ' ') == "s1052 s1055 " ]] || fail "105a: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ')"
+# (b)
+setup; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"; echo "theorem s3 : True := by trivial -- a long proof" > "$fx/seed/proofs/s3.lean"
+git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm p23; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+printf '%s\n' "1056 proofs/s2.lean alice theorem s2 : True := by   trivial" "1057 proofs/s3.lean bob p-s3" | claim
+SITE_REMOTE_ACCEPT=land run || fail "105b: $(tail -5 "$fx/err")"
+[[ $(reported 1056) == "rejected already proved: proofs/s2.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: 25, current: 25); otherwise take another problem" ]] ||
+  fail "105b: $(reported 1056)"
+[[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ') == "s1057 " ]] || fail "105b: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ')"
+grep -q "proofs/s2.lean (receipt 1056): not shorter than the proof on main (25, main's 25): rejected before any check" "$fx/err" || fail "105b: no log line"
+# (c)
+setup
+printf '%s\n' "1058/s1058 statements/n4.lean alice n4" "1059/s1058 proofs/n4.lean alice p-n4" | claim
+echo "someone's p-n4" > "$fx/seed/proofs/n4.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm n4p
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+SITE_REMOTE_ACCEPT=land run || fail "105c: $(tail -5 "$fx/err")"
+[[ $(reported 1058) == landed* && $(reported 1059) == "defer proofs/n4.lean changed on main after this claim began: tried again on main as it is" ]] ||
+  fail "105c: $(reported 1058) / $(reported 1059)"
+[[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ') == "s1058 " && $(local_checks) == 0 ]] || fail "105c: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' '), local $(local_checks)"
 
 fi
 case_done

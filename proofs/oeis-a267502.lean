@@ -1,4 +1,13 @@
 import OMAStatements.S_oeis_a267502
+open Bool renaming and_eq_true → 𝓍,or_eq_true → 𝓼,not_true → 𝖈,not_eq_true' → 𝖉,false_eq_true → 𝖊
+open Finset renaming mem_filter → 𝒞,mem_singleton → 𝒦,mem_insert → 𝒬,mem_erase → 𝒯,filter_eq_empty_iff → 𝒲,card_erase_of_mem → 𝒳,card_pos → 𝒴,filter_subset → 𝒵,card_le_card → 𝒷,mem_sdiff → 𝒸,card_eq_zero → 𝒻,sum_congr → 𝒾,mem_range → 𝒿,sum_le_sum → 𝓀,disjoint_left → 𝓂,card_sdiff_of_subset → 𝓃,sum_add_distrib → 𝓅,mem_singleton_self → 𝓇,add_sum_erase → 𝓊,mem_val → 𝓎,eq_of_subset_of_card_le → 𝓏,card_eq_one → 𝓐,sum_le_sum_of_subset → 𝓔,Ico → 𝓖,card_filter_add_card_filter_not → 𝓘,range → 𝓚,nodup → 𝓛,mem_Ico → 𝓜,filter_val → 𝓠,card_range → 𝓢,mem_union → 𝓣,single_le_sum → 𝓦,filter_insert → 𝓧,card_insert_of_notMem → 𝓬,insert_val_of_notMem → 𝓭,sum_sdiff → 𝓵,mem_image → 𝓶,card_def → 𝓹,sum_singleton → 𝓾,filter_filter → 𝓿,card_filter → 𝔄,sum_insert → 𝔈,sum_const → 𝔍,mem_sort → 𝔑,mem_powersetCard → 𝔔,induction_on → 𝔚,sum_ite_eq' → 𝔜,sum_eq_zero → 𝔞,one_lt_card → 𝔟,card_empty → 𝔢,mem_inter → 𝔧,mem_coe → 𝔬,univ → 𝕔,sum_filter_add_sum_filter_not → 𝕕,sum_filter → 𝕖,singleton_val → 𝕗,sdiff_subset → 𝕘,notMem_empty → 𝕙,mul_sum → 𝕚,mem_univ → 𝕛,mem_union_right → 𝕜,mem_union_left → 𝕝,mem_product → 𝕞,inter_subset_right → 𝕟,inter_comm → 𝕠,image_val_of_injOn → 𝕡,finite_toSet → 𝕢,filter_union → 𝕣,filter_singleton → 𝕤,disjoint_sdiff → 𝕥,disjoint_of_subset_right → 𝕦,disjoint_of_subset_left → 𝕧,disjUnion_val → 𝕨,disjUnion_eq_union → 𝕩,coe_univ → 𝕪,coe_product → 𝕫,card_union_of_disjoint → 𝕬,card_sdiff_add_card_inter → 𝕭,card_product → 𝕮,card_powersetCard → 𝕯,card_image_of_injOn → 𝕰,card_fin → 𝕱,card → 𝕲
+open Finset.Subset renaming antisymm → 𝔏
+open Function renaming comp_apply → 𝓫,iterate_zero → 𝓷,iterate_succ → 𝓸,IsPeriodicPt → 𝔓,IsFixedPt → 𝔙,Injective → 𝕓
+open List renaming pairwise_cons → 𝒹,mem_dedup → 𝓆,mem_reverse → 𝓈,length_cons → 𝓉,mem_toFinset → 𝓋,count_eq_zero_of_not_mem → 𝓑,range → 𝓒,nodup_dedup → 𝓥,sum_cons → 𝓨,mem_cons → 𝓩,mem_range → 𝔁,count_singleton → 𝔂,le_sum_of_mem → 𝔇,mem_map → 𝔊,all_eq_true → 𝔐,count_eq_one_of_mem → 𝔖,map → 𝔛,map_congr_left → 𝔡,mem_singleton → 𝔣,length_append → 𝔤,dedup_sublist → 𝔥,count_pos_iff → 𝔦,flatMap_cons → 𝔩,count_append → 𝔪,mem_flatMap → 𝔫,nodup_cons → 𝔮,mem_append → 𝔯,length_map → 𝔰,map_cons → 𝔲,toFinset_cons → 𝕳,toFinset_card_of_nodup → 𝕴,sum_append → 𝕵,reverse → 𝕶,length_reverse → 𝕷,length_pos_of_ne_nil → 𝕸,length_flatMap → 𝕹,headD_cons → 𝕺,head?_reverse → 𝕻,getLast_cons → 𝕼,getLast?_eq_some_getLast → 𝕽,filter_cons → 𝕾,filterMap_cons → 𝕿,exists_mem_of_ne_nil → 𝖀,count_reverse → 𝖁,count_nil → 𝖂,count_le_length → 𝖃,count_cons_self → 𝖄,count_cons_of_ne → 𝖅,count_cons → 𝖆,cons_append → 𝖇
+open List.Perm renaming cons → 𝔎,swap → 𝔸,refl → 𝔹
+open Multiset renaming mem_toFinset → 𝒜,count_ne_zero → 𝒢,toFinset_sum_count_eq → 𝒥,count_eq_zero → 𝒩,mem_coe → 𝒱,count_add → 𝒽,count_eq_one_of_mem → 𝓁,coe_count → 𝓌,mem_map → 𝓗,coe_card → 𝓙,coe_eq_coe → 𝓪,count_cons_of_ne → 𝓮,map_cons → 𝓰,count_cons_self → 𝓱,mem_add → 𝓲,map_coe → 𝓳,count → 𝓺,card → 𝔀,card_map → 𝔃,sum_coe → 𝔅,exists_mem_of_ne_zero → 𝔉,map_congr → 𝔘,zero_add → 𝔾,toFinset → 𝕀,nodup_iff_count_le_one → 𝕁,map_singleton → 𝕂,map_map → 𝕃,map_add → 𝕄,induction_on → 𝕆,filter_cons → 𝕊,filter_coe → 𝕌,count_le_card → 𝕍,coe_add → 𝕎,card_singleton → 𝕏,card_coe → 𝕐,card_add → 𝕒
+open Nat renaming digits → 𝒪,pos_of_ne_zero → 𝒰,digits_of_lt → 𝒶,digits_ne_nil_iff_ne_zero → 𝓓,add_zero → 𝓯,zero_le → 𝓴,zero_add → 𝓻,digits_def' → 𝓽,div_pos → 𝔒,strong_induction_on → 𝔗,mod_eq_sub_mod → 𝔨,mod_eq_of_lt → 𝔭,div_lt_self → 𝔱,mul_comm → 𝔳,card_Ico → 𝔴,add_comm → 𝔵
+
 
 namespace OMA.Proof_oeis_a267502
 
@@ -7,38 +16,38 @@ open OMA.S_oeis_a267502
 /-! ## Basic digit and encode properties -/
 
 private lemma digits_length_pos {b n : ℕ} (_hb : 1 < b) (hn : 0 < n) :
-    1 ≤ (Nat.digits b n).length := by
-  have hne : Nat.digits b n ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr (by omega)
-  exact List.length_pos_of_ne_nil hne
+    1 ≤ (𝒪          b n).length := by
+  have hne : 𝒪          b n ≠ [] := 𝓓.mpr                             (by omega)
+  exact 𝕸                         hne
 
 private lemma digits_two_digits {b n : ℕ} (hb : 1 < b) (hlo : b ≤ n) (hhi : n < b * b) :
-    Nat.digits b n = [n % b, n / b] := by
-  rw [Nat.digits_def' hb (by omega)]
+    𝒪          b n = [n % b, n / b] := by
+  rw [𝓽               hb (by omega)]
   have hq0 : n / b ≠ 0 := by
-    have := Nat.div_pos hlo (by omega : 0 < b)
+    have := 𝔒           hlo (by omega : 0 < b)
     omega
   have hqb : n / b < b := Nat.div_lt_of_lt_mul hhi
-  rw [Nat.digits_of_lt b (n / b) hq0 hqb]
+  rw [𝒶                b (n / b) hq0 hqb]
 
 private lemma digits_pow_le {b n : ℕ} (hb : 1 < b) (hn : 0 < n) :
-    b ^ ((Nat.digits b n).length - 1) ≤ n := by
-  induction n using Nat.strong_induction_on with
+    b ^ ((𝒪          b n).length - 1) ≤ n := by
+  induction n using 𝔗                       with
   | h n ih =>
     by_cases hlt : n < b
-    · rw [Nat.digits_of_lt b n (by omega) hlt]
+    · rw [𝒶                b n (by omega) hlt]
       exact Nat.succ_le_of_lt hn
     · have hge : b ≤ n := by omega
-      have hdiv_pos : 0 < n / b := Nat.div_pos hge (by omega)
-      have hdiv_lt : n / b < n := Nat.div_lt_self hn hb
+      have hdiv_pos : 0 < n / b := 𝔒           hge (by omega)
+      have hdiv_lt : n / b < n := 𝔱               hn hb
       have ih_div := ih (n / b) hdiv_lt hdiv_pos
-      rw [Nat.digits_def' hb hn]
-      simp only [List.length_cons, Nat.add_sub_cancel]
-      have hpos : 1 ≤ (Nat.digits b (n / b)).length := digits_length_pos hb hdiv_pos
-      calc b ^ (Nat.digits b (n / b)).length
-          = b ^ ((Nat.digits b (n / b)).length - 1 + 1) := by congr 1; omega
-        _ = b ^ ((Nat.digits b (n / b)).length - 1) * b := by rw [pow_succ]
+      rw [𝓽               hb hn]
+      simp only [𝓉               , Nat.add_sub_cancel]
+      have hpos : 1 ≤ (𝒪          b (n / b)).length := digits_length_pos hb hdiv_pos
+      calc b ^ (𝒪          b (n / b)).length
+          = b ^ ((𝒪          b (n / b)).length - 1 + 1) := by congr 1; omega
+        _ = b ^ ((𝒪          b (n / b)).length - 1) * b := by rw [pow_succ]
         _ ≤ (n / b) * b := Nat.mul_le_mul_right b ih_div
-        _ = b * (n / b) := Nat.mul_comm _ _
+        _ = b * (n / b) := 𝔳            _ _
         _ ≤ n := Nat.mul_div_le n b
 
 private lemma b_mul_le_pow {b m : ℕ} (hb : 5 ≤ b) (hm : 1 ≤ m) : b * m ≤ b ^ m := by
@@ -61,48 +70,48 @@ private lemma b_mul_le_pow {b m : ℕ} (hb : 5 ≤ b) (hm : 1 ≤ m) : b * m ≤
         _ = b ^ (m + 1) := (pow_succ b m).symm
 
 private lemma b_mul_block_len_le {b c : ℕ} (hb : 5 ≤ b) (hc : 1 ≤ c) :
-    b * ((Nat.digits b c).length + 1) ≤ 2 * b + c := by
+    b * ((𝒪          b c).length + 1) ≤ 2 * b + c := by
   have hb1 : 1 < b := by omega
   by_cases hlt : c < b
-  · rw [Nat.digits_of_lt b c (by omega) hlt]
+  · rw [𝒶                b c (by omega) hlt]
     simp; omega
   · have hge : b ≤ c := by omega
-    have hlen : 2 ≤ (Nat.digits b c).length := by
-      rw [Nat.digits_def' hb1 (by omega)]
-      have hpos : 1 ≤ (Nat.digits b (c / b)).length :=
-        digits_length_pos hb1 (Nat.div_pos hge (by omega))
+    have hlen : 2 ≤ (𝒪          b c).length := by
+      rw [𝓽               hb1 (by omega)]
+      have hpos : 1 ≤ (𝒪          b (c / b)).length :=
+        digits_length_pos hb1 (𝔒           hge (by omega))
       simp; omega
     have hpow := digits_pow_le hb1 (by omega : 0 < c)
-    have hbm := b_mul_le_pow hb (by omega : 1 ≤ (Nat.digits b c).length - 1)
-    calc b * ((Nat.digits b c).length + 1)
-        = 2 * b + b * ((Nat.digits b c).length - 1) := by
-          have : (Nat.digits b c).length + 1 = 2 + ((Nat.digits b c).length - 1) := by omega
+    have hbm := b_mul_le_pow hb (by omega : 1 ≤ (𝒪          b c).length - 1)
+    calc b * ((𝒪          b c).length + 1)
+        = 2 * b + b * ((𝒪          b c).length - 1) := by
+          have : (𝒪          b c).length + 1 = 2 + ((𝒪          b c).length - 1) := by omega
           rw [this, Nat.mul_add]
           ring
-      _ ≤ 2 * b + b ^ ((Nat.digits b c).length - 1) := by omega
+      _ ≤ 2 * b + b ^ ((𝒪          b c).length - 1) := by omega
       _ ≤ 2 * b + c := by omega
 
 private lemma mem_encode_iff {b : ℕ} {s : Multiset ℕ} {v : ℕ} :
-    v ∈ encode b s ↔ ∃ d ∈ s.toFinset, v ∈ (Nat.digits b (s.count d)).reverse ∨ v = d := by
-  simp only [encode, List.mem_flatMap, Finset.mem_sort, List.mem_append, List.mem_singleton]
+    v ∈ encode b s ↔ ∃ d ∈ s.toFinset, v ∈ (𝒪          b (s.count d)).reverse ∨ v = d := by
+  simp only [encode, 𝔫               , 𝔑              , 𝔯              , 𝔣                 ]
 
 private lemma encode_mem_lt {b : ℕ} (hb : 1 < b) {s : Multiset ℕ} (hs : ∀ d ∈ s, d < b) :
     ∀ v ∈ encode b s, v < b := by
   intro v hv
   rw [mem_encode_iff] at hv
   rcases hv with ⟨d, hd, hv | rfl⟩
-  · rw [List.mem_reverse] at hv
+  · rw [𝓈               ] at hv
     exact Nat.digits_lt_base hb hv
-  · exact hs v (Multiset.mem_toFinset.mp hd)
+  · exact hs v (𝒜.mp                     hd)
 
 private lemma encode_eq_nil_iff {b : ℕ} {s : Multiset ℕ} : encode b s = [] ↔ s = 0 := by
   constructor
   · intro h
     by_contra hne
-    obtain ⟨d, hd⟩ := Multiset.exists_mem_of_ne_zero hne
+    obtain ⟨d, hd⟩ := 𝔉                              hne
     have hmem : d ∈ encode b s := by
       rw [mem_encode_iff]
-      exact ⟨d, Multiset.mem_toFinset.mpr hd, Or.inr rfl⟩
+      exact ⟨d, 𝒜.mpr                     hd, Or.inr rfl⟩
     rw [h] at hmem
     simp at hmem
   · rintro rfl
@@ -111,62 +120,62 @@ private lemma encode_eq_nil_iff {b : ℕ} {s : Multiset ℕ} : encode b s = [] �
 private lemma subset_encode_toFinset {b : ℕ} {s : Multiset ℕ} :
     s.toFinset ⊆ ((encode b s : Multiset ℕ)).toFinset := by
   intro d hd
-  rw [Multiset.mem_toFinset, Multiset.mem_coe, mem_encode_iff]
+  rw [𝒜                    , 𝒱               , mem_encode_iff]
   exact ⟨d, hd, Or.inr rfl⟩
 
 private lemma encode_length_eq_sum {b : ℕ} {s : Multiset ℕ} :
-    (encode b s).length = ∑ d ∈ s.toFinset, ((Nat.digits b (s.count d)).length + 1) := by
+    (encode b s).length = ∑ d ∈ s.toFinset, ((𝒪          b (s.count d)).length + 1) := by
   dsimp [encode]
-  rw [List.length_flatMap]
-  have hlen : (List.map (fun x => ((Nat.digits b (s.count x)).reverse ++ [x]).length)
+  rw [𝕹                  ]
+  have hlen : (𝔛        (fun x => ((𝒪          b (s.count x)).reverse ++ [x]).length)
       (s.toFinset.sort (· ≤ ·))) =
-      List.map (fun x => (Nat.digits b (s.count x)).length + 1) (s.toFinset.sort (· ≤ ·)) := by
-    refine List.map_congr_left fun x _ => ?_
-    simp [List.length_append, List.length_reverse]
-  rw [hlen, ← Multiset.sum_coe, ← Multiset.map_coe, s.toFinset.sort_eq (· ≤ ·)]
+      𝔛        (fun x => (𝒪          b (s.count x)).length + 1) (s.toFinset.sort (· ≤ ·)) := by
+    refine 𝔡                   fun x _ => ?_
+    simp [𝔤                 , 𝕷                  ]
+  rw [hlen, ← 𝔅               , ← 𝓳               , s.toFinset.sort_eq (· ≤ ·)]
   rfl
 
 private lemma list_count_flatMap_eq {α : Type*} (l : List α) (f : α → List ℕ) (x : ℕ) :
     (l.flatMap f).count x = (l.map (fun d => (f d).count x)).sum := by
   induction l with
   | nil => simp
-  | cons a t ih => simp [List.flatMap_cons, List.count_append, ih]
+  | cons a t ih => simp [𝔩                , 𝔪                , ih]
 
 private lemma encode_count_eq_sum {b : ℕ} {s : Multiset ℕ} (x : ℕ) :
     ((encode b s : Multiset ℕ)).count x =
-      ∑ d ∈ s.toFinset, ((Nat.digits b (s.count d)).count x + (if d = x then 1 else 0)) := by
-  rw [Multiset.coe_count]
+      ∑ d ∈ s.toFinset, ((𝒪          b (s.count d)).count x + (if d = x then 1 else 0)) := by
+  rw [𝓌                 ]
   dsimp [encode]
   rw [list_count_flatMap_eq]
-  have hmap : ∀ d, ((Nat.digits b (s.count d)).reverse ++ [d]).count x =
-      (Nat.digits b (s.count d)).count x + (if d = x then 1 else 0) := by
+  have hmap : ∀ d, ((𝒪          b (s.count d)).reverse ++ [d]).count x =
+      (𝒪          b (s.count d)).count x + (if d = x then 1 else 0) := by
     intro d
-    rw [List.count_append, List.count_reverse]
+    rw [𝔪                , 𝖁                 ]
     congr 1
-    simp only [List.count_singleton, beq_iff_eq]
-  have hml : (List.map (fun d => ((Nat.digits b (s.count d)).reverse ++ [d]).count x)
+    simp only [𝔂                   , beq_iff_eq]
+  have hml : (𝔛        (fun d => ((𝒪          b (s.count d)).reverse ++ [d]).count x)
       (s.toFinset.sort (· ≤ ·))) =
-      List.map (fun d => (Nat.digits b (s.count d)).count x + (if d = x then 1 else 0))
+      𝔛        (fun d => (𝒪          b (s.count d)).count x + (if d = x then 1 else 0))
       (s.toFinset.sort (· ≤ ·)) :=
-    List.map_congr_left fun d _ => hmap d
-  rw [hml, ← Multiset.sum_coe, ← Multiset.map_coe, s.toFinset.sort_eq (· ≤ ·)]
+    𝔡                   fun d _ => hmap d
+  rw [hml, ← 𝔅               , ← 𝓳               , s.toFinset.sort_eq (· ≤ ·)]
   rfl
 
 private lemma encode_count_of_all_lt {b : ℕ} (_hb : 1 < b) {s : Multiset ℕ}
     (hlt : ∀ d ∈ s.toFinset, s.count d < b) (x : ℕ) :
     ((encode b s : Multiset ℕ)).count x =
       (if x ∈ s.toFinset then 1 else 0) + (s.toFinset.filter (fun d => s.count d = x)).card := by
-  rw [encode_count_eq_sum, Finset.sum_add_distrib]
-  have h1 : (∑ d ∈ s.toFinset, (Nat.digits b (s.count d)).count x) =
+  rw [encode_count_eq_sum, 𝓅                     ]
+  have h1 : (∑ d ∈ s.toFinset, (𝒪          b (s.count d)).count x) =
       (s.toFinset.filter (fun d => s.count d = x)).card := by
-    rw [Finset.card_filter]
-    refine Finset.sum_congr rfl fun d hd => ?_
-    have hcpos : s.count d ≠ 0 := Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd)
-    rw [Nat.digits_of_lt b (s.count d) hcpos (hlt d hd)]
-    simp [List.count_singleton, beq_iff_eq]
+    rw [𝔄                 ]
+    refine 𝒾                rfl fun d hd => ?_
+    have hcpos : s.count d ≠ 0 := 𝒢.mpr                      (𝒜.mp                     hd)
+    rw [𝒶                b (s.count d) hcpos (hlt d hd)]
+    simp [𝔂                   , beq_iff_eq]
   have h2 : (∑ d ∈ s.toFinset, (if d = x then 1 else 0)) = if x ∈ s.toFinset then 1 else 0 := by
-    simp [Finset.sum_ite_eq']
-  rw [h1, h2, Nat.add_comm]
+    simp [𝔜                 ]
+  rw [h1, h2, 𝔵           ]
 
 private lemma encode_count_of_one_ge {b : ℕ} (hb : 1 < b) {s : Multiset ℕ} {y : ℕ}
     (hy : y ∈ s.toFinset) (hy_lo : b ≤ s.count y) (hy_hi : s.count y < 2 * b)
@@ -175,35 +184,35 @@ private lemma encode_count_of_one_ge {b : ℕ} (hb : 1 < b) {s : Multiset ℕ} {
       (if x ∈ s.toFinset then 1 else 0) + (if x = 1 then 1 else 0) +
         (if x = s.count y - b then 1 else 0) +
         ((s.toFinset.erase y).filter (fun d => s.count d = x)).card := by
-  rw [encode_count_eq_sum, Finset.sum_add_distrib]
+  rw [encode_count_eq_sum, 𝓅                     ]
   have h2 : (∑ d ∈ s.toFinset, (if d = x then 1 else 0)) = if x ∈ s.toFinset then 1 else 0 := by
-    simp [Finset.sum_ite_eq']
+    simp [𝔜                 ]
   rw [h2]
-  have h1 : (∑ d ∈ s.toFinset, (Nat.digits b (s.count d)).count x) =
+  have h1 : (∑ d ∈ s.toFinset, (𝒪          b (s.count d)).count x) =
       (if x = 1 then 1 else 0) + (if x = s.count y - b then 1 else 0) +
         ((s.toFinset.erase y).filter (fun d => s.count d = x)).card := by
-    rw [← Finset.add_sum_erase s.toFinset _ hy]
-    have hdig_y : Nat.digits b (s.count y) = [s.count y - b, 1] := by
+    rw [← 𝓊                    s.toFinset _ hy]
+    have hdig_y : 𝒪          b (s.count y) = [s.count y - b, 1] := by
       have hmul : s.count y < b * b := by nlinarith
       rw [digits_two_digits hb hy_lo hmul]
       have hmod : s.count y % b = s.count y - b := by
-        rw [Nat.mod_eq_sub_mod hy_lo, Nat.mod_eq_of_lt (by omega)]
+        rw [𝔨                  hy_lo, 𝔭                (by omega)]
       have hdiv : s.count y / b = 1 := by
         rw [Nat.div_eq_sub_div (by omega) hy_lo, Nat.div_eq_of_lt (by omega)]
       rw [hmod, hdiv]
-    have hy_cnt : (Nat.digits b (s.count y)).count x =
+    have hy_cnt : (𝒪          b (s.count y)).count x =
         (if x = 1 then 1 else 0) + (if x = s.count y - b then 1 else 0) := by
       rw [hdig_y]
-      simp only [List.count_cons, List.count_nil, beq_iff_eq]
+      simp only [𝖆              , 𝖂             , beq_iff_eq]
       split_ifs <;> omega
-    have hrest : (∑ d ∈ s.toFinset.erase y, (Nat.digits b (s.count d)).count x) =
+    have hrest : (∑ d ∈ s.toFinset.erase y, (𝒪          b (s.count d)).count x) =
         ((s.toFinset.erase y).filter (fun d => s.count d = x)).card := by
-      rw [Finset.card_filter]
-      refine Finset.sum_congr rfl fun d hd => ?_
-      have hd' := Finset.mem_erase.mp hd
-      have hcpos : s.count d ≠ 0 := Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd'.2)
-      rw [Nat.digits_of_lt b (s.count d) hcpos (hlt d hd'.2 hd'.1)]
-      simp [List.count_singleton, beq_iff_eq]
+      rw [𝔄                 ]
+      refine 𝒾                rfl fun d hd => ?_
+      have hd' := 𝒯.mp                hd
+      have hcpos : s.count d ≠ 0 := 𝒢.mpr                      (𝒜.mp                     hd'.2)
+      rw [𝒶                b (s.count d) hcpos (hlt d hd'.2 hd'.1)]
+      simp [𝔂                   , beq_iff_eq]
     rw [hy_cnt, hrest]
   rw [h1]
   omega
@@ -268,13 +277,13 @@ private lemma cycle3_toFinset_eq {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycl
   have h20 : (w₂ : Multiset ℕ).toFinset ⊆ (w₀ : Multiset ℕ).toFinset := by
     rw [← h.step20]
     exact subset_encode_toFinset
-  exact ⟨Finset.Subset.antisymm h01 (h12.trans h20), Finset.Subset.antisymm h12 (h20.trans h01)⟩
+  exact ⟨𝔏                      h01 (h12.trans h20), 𝔏                      h12 (h20.trans h01)⟩
 
 private lemma cycle3_supp_subset_range {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b w₀ w₁ w₂) :
-    (w₀ : Multiset ℕ).toFinset ⊆ Finset.range b := by
+    (w₀ : Multiset ℕ).toFinset ⊆ 𝓚            b := by
   intro d hd
-  rw [Finset.mem_range]
-  rw [Multiset.mem_toFinset, Multiset.mem_coe] at hd
+  rw [𝒿               ]
+  rw [𝒜                    , 𝒱               ] at hd
   exact h.lt₀ d hd
 
 private lemma cycle3_length_le {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b w₀ w₁ w₂) :
@@ -283,28 +292,28 @@ private lemma cycle3_length_le {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
   have step_bound : ∀ u v : List ℕ, (∀ x ∈ u, x < b) → wordNext b u = v →
       b * v.length ≤ 2 * b * b + u.length := by
     intro u v hu huv
-    rw [← huv, wordNext, encode_length_eq_sum, Finset.mul_sum]
+    rw [← huv, wordNext, encode_length_eq_sum, 𝕚             ]
     let su : Multiset ℕ := u
-    have hsu_sub : su.toFinset ⊆ Finset.range b := by
+    have hsu_sub : su.toFinset ⊆ 𝓚            b := by
       intro d hd
-      rw [Finset.mem_range]
-      exact hu d (Multiset.mem_coe.mp (Multiset.mem_toFinset.mp hd))
-    calc ∑ d ∈ su.toFinset, b * ((Nat.digits b (su.count d)).length + 1)
+      rw [𝒿               ]
+      exact hu d (𝒱.mp                (𝒜.mp                     hd))
+    calc ∑ d ∈ su.toFinset, b * ((𝒪          b (su.count d)).length + 1)
         ≤ ∑ d ∈ su.toFinset, (2 * b + su.count d) := by
-          refine Finset.sum_le_sum fun d hd => ?_
+          refine 𝓀                 fun d hd => ?_
           have hcd : 1 ≤ su.count d :=
-            Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd))
+            𝒰                  (𝒢.mpr                      (𝒜.mp                     hd))
           exact b_mul_block_len_le hb hcd
-      _ = ∑ _ ∈ su.toFinset, 2 * b + ∑ d ∈ su.toFinset, su.count d := Finset.sum_add_distrib
+      _ = ∑ _ ∈ su.toFinset, 2 * b + ∑ d ∈ su.toFinset, su.count d := 𝓅                     
       _ = su.toFinset.card * (2 * b) + su.card := by
           congr 1
           · simp
-          · rw [Multiset.toFinset_sum_count_eq]
+          · rw [𝒥                             ]
       _ ≤ b * (2 * b) + u.length := by
           have hcard : su.toFinset.card ≤ b := by
-            calc su.toFinset.card ≤ (Finset.range b).card := Finset.card_le_card hsu_sub
-              _ = b := Finset.card_range b
-          have huc : su.card = u.length := Multiset.coe_card u
+            calc su.toFinset.card ≤ (𝓚            b).card := 𝒷                   hsu_sub
+              _ = b := 𝓢                 b
+          have huc : su.card = u.length := 𝓙                 u
           rw [huc]
           nlinarith
       _ = 2 * b * b + u.length := by ring
@@ -349,18 +358,18 @@ private lemma encode_length_eq_two_mul_add_k {b : ℕ} (hb : 5 ≤ b) {s : Multi
     (encode b s).length = 2 * s.toFinset.card + kCount b s := by
   have hb1 : 1 < b := by omega
   rw [encode_length_eq_sum]
-  have hterm : ∀ d ∈ s.toFinset, (Nat.digits b (s.count d)).length + 1 =
+  have hterm : ∀ d ∈ s.toFinset, (𝒪          b (s.count d)).length + 1 =
       2 + (if b ≤ s.count d then 1 else 0) := by
     intro d hd
     have hcpos : 1 ≤ s.count d :=
-      Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd))
+      𝒰                  (𝒢.mpr                      (𝒜.mp                     hd))
     by_cases hge : b ≤ s.count d
     · rw [digits_two_digits hb1 hge (hlt d hd), if_pos hge]
       simp
-    · rw [Nat.digits_of_lt b (s.count d) (by omega) (by omega), if_neg hge]
+    · rw [𝒶                b (s.count d) (by omega) (by omega), if_neg hge]
       simp
-  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
-  simp only [Finset.sum_const, smul_eq_mul, kCount, Finset.card_filter]
+  rw [𝒾                rfl hterm, 𝓅                     ]
+  simp only [𝔍               , smul_eq_mul, kCount, 𝔄                 ]
   ring
 
 /-! ## Eliminating large counts (`kCount = 0`) -/
@@ -394,14 +403,14 @@ private def k1Step (delta m0 m2 m3 r c0 c2 c3 : ℕ) : Option (ℕ × ℕ × ℕ
     else none
 
 private def noK1Cycle3 : Bool :=
-  (List.range 3).all fun delta =>
-  (List.range 2).all fun m0 =>
-  (List.range 2).all fun m2 =>
-  (List.range 2).all fun m3 =>
-  (List.range 3).all fun r =>
-  (List.range 4).all fun c0 =>
-  (List.range 4).all fun c2 =>
-  (List.range 4).all fun c3 =>
+  (𝓒          3).all fun delta =>
+  (𝓒          2).all fun m0 =>
+  (𝓒          2).all fun m2 =>
+  (𝓒          2).all fun m3 =>
+  (𝓒          3).all fun r =>
+  (𝓒          4).all fun c0 =>
+  (𝓒          4).all fun c2 =>
+  (𝓒          4).all fun c3 =>
     if k1ValidState delta m0 m2 m3 r c0 c2 c3 then
       match k1Step delta m0 m2 m3 r c0 c2 c3 with
       | none => true
@@ -425,10 +434,10 @@ private lemma kCount_le_two {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b 
     calc kCount b s * b = ∑ _ ∈ s.toFinset.filter (fun d => b ≤ s.count d), b := by
           simp [kCount]
       _ ≤ ∑ d ∈ s.toFinset.filter (fun d => b ≤ s.count d), s.count d :=
-          Finset.sum_le_sum fun d hd => (Finset.mem_filter.mp hd).2
+          𝓀                 fun d hd => (𝒞.mp                 hd).2
       _ ≤ ∑ d ∈ s.toFinset, s.count d :=
-          Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-      _ = s.card := (Multiset.toFinset_sum_count_eq _)
+          𝓔                           (𝒵                    _ _)
+      _ = s.card := (𝒥                              _)
   have hcard : s.card ≤ 2 * b + 2 := by simpa [s] using hlen
   nlinarith
 
@@ -438,12 +447,12 @@ private lemma cycle3_card_eq {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
   have hlen := (cycle3_length_le h).1
   have hlt : ∀ d ∈ (w₀ : Multiset ℕ).toFinset, (w₀ : Multiset ℕ).count d < b * b := by
     intro d _
-    have hc : (w₀ : Multiset ℕ).count d ≤ (w₀ : Multiset ℕ).card := Multiset.count_le_card d _
-    have hcard : (w₀ : Multiset ℕ).card = w₀.length := Multiset.coe_card w₀
+    have hc : (w₀ : Multiset ℕ).count d ≤ (w₀ : Multiset ℕ).card := 𝕍                      d _
+    have hcard : (w₀ : Multiset ℕ).card = w₀.length := 𝓙                 w₀
     nlinarith
   have := encode_length_eq_two_mul_add_k hb hlt
   rw [show encode b (w₀ : Multiset ℕ) = wordNext b w₀ from rfl, h.step01] at this
-  simpa [Multiset.coe_card] using this
+  simpa [𝓙                ] using this
 
 private lemma kCount_le_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b w₀ w₁ w₂) :
     kCount b (w₀ : Multiset ℕ) ≤ 1 := by
@@ -462,26 +471,26 @@ private lemma kCount_le_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b 
     omega
   have hmul : kCount b s₀ * b + (s₀.toFinset.card - kCount b s₀) ≤ s₀.card := by
     let F := s₀.toFinset.filter (fun d => b ≤ s₀.count d)
-    have hFsub : F ⊆ s₀.toFinset := Finset.filter_subset _ _
+    have hFsub : F ⊆ s₀.toFinset := 𝒵                    _ _
     have hsum1 : kCount b s₀ * b ≤ ∑ d ∈ F, s₀.count d := by
       calc kCount b s₀ * b = ∑ _ ∈ F, b := by simp [kCount, F]
-        _ ≤ ∑ d ∈ F, s₀.count d := Finset.sum_le_sum fun d hd => (Finset.mem_filter.mp hd).2
+        _ ≤ ∑ d ∈ F, s₀.count d := 𝓀                 fun d hd => (𝒞.mp                 hd).2
     have hsum2 : s₀.toFinset.card - kCount b s₀ ≤ ∑ d ∈ s₀.toFinset \ F, s₀.count d := by
       calc s₀.toFinset.card - kCount b s₀ = (s₀.toFinset \ F).card := by
-            rw [Finset.card_sdiff_of_subset hFsub]; rfl
+            rw [𝓃                           hFsub]; rfl
         _ = ∑ _ ∈ s₀.toFinset \ F, 1 := by simp
         _ ≤ ∑ d ∈ s₀.toFinset \ F, s₀.count d := by
-            refine Finset.sum_le_sum fun d hd => ?_
-            have hd' := (Finset.mem_sdiff.mp hd).1
-            exact Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd'))
+            refine 𝓀                 fun d hd => ?_
+            have hd' := (𝒸.mp                hd).1
+            exact 𝒰                  (𝒢.mpr                      (𝒜.mp                     hd'))
     have hsplit : ∑ d ∈ s₀.toFinset \ F, s₀.count d + ∑ d ∈ F, s₀.count d =
-        ∑ d ∈ s₀.toFinset, s₀.count d := Finset.sum_sdiff hFsub
-    rw [Multiset.toFinset_sum_count_eq] at hsplit
+        ∑ d ∈ s₀.toFinset, s₀.count d := 𝓵                hFsub
+    rw [𝒥                             ] at hsplit
     omega
   have hle0 : s₀.card ≤ 2 * b + 2 := by
     simpa [s₀] using (cycle3_length_le h).1
   have hk0_le_m : kCount b s₀ ≤ s₀.toFinset.card :=
-    Finset.card_le_card (Finset.filter_subset _ _)
+    𝒷                   (𝒵                    _ _)
   have h2b_le : 2 * b + s₀.toFinset.card - 2 ≤ s₀.card := by
     have h2_le_m : 2 ≤ s₀.toFinset.card := by omega
     have hsub_le : 2 * b + (s₀.toFinset.card - 2) ≤ kCount b s₀ * b + (s₀.toFinset.card - kCount b s₀) := by
@@ -502,13 +511,13 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
   let S := (w₀ : Multiset ℕ).toFinset
   let m := S.card
   have hm_le : m ≤ b := by
-    calc m ≤ (Finset.range b).card := Finset.card_le_card (cycle3_supp_subset_range h)
-      _ = b := Finset.card_range b
+    calc m ≤ (𝓚            b).card := 𝒷                   (cycle3_supp_subset_range h)
+      _ = b := 𝓢                 b
   have hF1_card : ((w₁ : Multiset ℕ).toFinset.filter (fun d => b ≤ (w₁ : Multiset ℕ).count d)).card = 1 :=
     hk1
-  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hF1_card
+  obtain ⟨x, hx⟩ := 𝓐.mp                  hF1_card
   have hx_mem : x ∈ (w₁ : Multiset ℕ).toFinset ∧ b ≤ (w₁ : Multiset ℕ).count x := by
-    have := Finset.mem_filter.mp (hx ▸ Finset.mem_singleton_self x)
+    have := 𝒞.mp                 (hx ▸ 𝓇                         x)
     exact this
   have hx_S : x ∈ S := by change x ∈ (w₀ : Multiset ℕ).toFinset; rw [hfin.1]; exact hx_mem.1
   have hother1 : ∀ d ∈ S, d ≠ x → (w₁ : Multiset ℕ).count d < b := by
@@ -517,8 +526,8 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
     have hge' : b ≤ (w₁ : Multiset ℕ).count d := by omega
     have hd1 : d ∈ (w₁ : Multiset ℕ).toFinset := hfin.1 ▸ hd
     have hmemF : d ∈ (w₁ : Multiset ℕ).toFinset.filter (fun d => b ≤ (w₁ : Multiset ℕ).count d) :=
-      Finset.mem_filter.mpr ⟨hd1, hge'⟩
-    rw [hx, Finset.mem_singleton] at hmemF
+      𝒞.mpr                 ⟨hd1, hge'⟩
+    rw [hx, 𝒦                   ] at hmemF
     exact hne hmemF
   have hcard1 : (w₁ : Multiset ℕ).card = 2 * m + kCount b (w₀ : Multiset ℕ) := cycle3_card_eq h
   have hcard0 : (w₀ : Multiset ℕ).card = 2 * m + kCount b (w₂ : Multiset ℕ) := by
@@ -532,15 +541,15 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
   have hsum1 : (w₁ : Multiset ℕ).count x + (m - 1) ≤ (w₁ : Multiset ℕ).card := by
     have hsub : m - 1 ≤ ∑ d ∈ (w₁ : Multiset ℕ).toFinset.erase x, (w₁ : Multiset ℕ).count d := by
       calc m - 1 = ((w₁ : Multiset ℕ).toFinset.erase x).card := by
-            rw [Finset.card_erase_of_mem hx_mem.1, ← hfin.1]
+            rw [𝒳                        hx_mem.1, ← hfin.1]
         _ = ∑ _ ∈ (w₁ : Multiset ℕ).toFinset.erase x, 1 := by simp
         _ ≤ ∑ d ∈ (w₁ : Multiset ℕ).toFinset.erase x, (w₁ : Multiset ℕ).count d := by
-            refine Finset.sum_le_sum fun d hd => ?_
-            exact Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr
-              (Multiset.mem_toFinset.mp (Finset.mem_erase.mp hd).2))
-    have hadd := Finset.add_sum_erase (w₁ : Multiset ℕ).toFinset
+            refine 𝓀                 fun d hd => ?_
+            exact 𝒰                  (𝒢.mpr                     
+              (𝒜.mp                     (𝒯.mp                hd).2))
+    have hadd := 𝓊                    (w₁ : Multiset ℕ).toFinset
       (fun d => (w₁ : Multiset ℕ).count d) hx_mem.1
-    rw [Multiset.toFinset_sum_count_eq] at hadd
+    rw [𝒥                             ] at hadd
     omega
   have hm_ge : b - 2 ≤ m := by omega
   have hx_le : (w₁ : Multiset ℕ).count x ≤ b + 2 := by omega
@@ -548,16 +557,16 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
     intro y
     by_cases hyS : y ∈ S
     · have hsub : m - 1 ≤ ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d := by
-        calc m - 1 = (S.erase y).card := (Finset.card_erase_of_mem hyS).symm
+        calc m - 1 = (S.erase y).card := (𝒳                        hyS).symm
           _ = ∑ _ ∈ S.erase y, 1 := by simp
           _ ≤ ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d := by
-              refine Finset.sum_le_sum fun d hd => ?_
-              exact Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (Finset.mem_erase.mp hd).2))
-      have hadd := Finset.add_sum_erase S (fun d => (w₀ : Multiset ℕ).count d) hyS
-      rw [Multiset.toFinset_sum_count_eq] at hadd
+              refine 𝓀                 fun d hd => ?_
+              exact 𝒰                  (𝒢.mpr                      (𝒜.mp                     (𝒯.mp                hd).2))
+      have hadd := 𝓊                    S (fun d => (w₀ : Multiset ℕ).count d) hyS
+      rw [𝒥                             ] at hadd
       omega
     · have hc0 : (w₀ : Multiset ℕ).count y = 0 :=
-        Multiset.count_eq_zero.mpr (fun hm => hyS (Multiset.mem_toFinset.mpr hm))
+        𝒩.mpr                      (fun hm => hyS (𝒜.mpr                     hm))
       omega
   -- Rule out x = 0, x ≥ 3, x = 2
   have hx_not_0 : x ≠ 0 := by
@@ -570,32 +579,32 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
           intro d hd
           by_contra hge
           have hmem : d ∈ (w₀ : Multiset ℕ).toFinset.filter (fun d => b ≤ (w₀ : Multiset ℕ).count d) :=
-            Finset.mem_filter.mpr ⟨hd, by omega⟩
-          have hpos : 0 < kCount b (w₀ : Multiset ℕ) := Finset.card_pos.mpr ⟨d, hmem⟩
+            𝒞.mpr                 ⟨hd, by omega⟩
+          have hpos : 0 < kCount b (w₀ : Multiset ℕ) := 𝒴.mpr               ⟨d, hmem⟩
           omega
         rw [encode_count_of_all_lt (by omega) hlt0 0, hk0z]
         have hfilt0 : ((w₀ : Multiset ℕ).toFinset.filter (fun d => (w₀ : Multiset ℕ).count d = 0)).card = 0 := by
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+          rw [𝒻                  , 𝒲                         ]
           intro d hd
-          exact Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd)
+          exact 𝒢.mpr                      (𝒜.mp                     hd)
         rw [hfilt0]
         have hif1 : (if (0 : ℕ) ∈ (w₀ : Multiset ℕ).toFinset then 1 else 0) ≤ 1 := by split_ifs <;> omega
         omega
       · have hk01 : kCount b (w₀ : Multiset ℕ) = 1 := by omega
-        obtain ⟨y, hy⟩ := Finset.card_eq_one.mp hk01
-        have hy_mem := Finset.mem_filter.mp (hy ▸ Finset.mem_singleton_self y)
+        obtain ⟨y, hy⟩ := 𝓐.mp                  hk01
+        have hy_mem := 𝒞.mp                 (hy ▸ 𝓇                         y)
         have hlt_y : ∀ d ∈ (w₀ : Multiset ℕ).toFinset, d ≠ y → (w₀ : Multiset ℕ).count d < b := by
           intro d hd hne
           by_contra hge
           have hmem : d ∈ (w₀ : Multiset ℕ).toFinset.filter (fun d => b ≤ (w₀ : Multiset ℕ).count d) :=
-            Finset.mem_filter.mpr ⟨hd, by omega⟩
-          rw [hy, Finset.mem_singleton] at hmem
+            𝒞.mpr                 ⟨hd, by omega⟩
+          rw [hy, 𝒦                   ] at hmem
           exact hne hmem
         rw [encode_count_of_one_ge (by omega) hy_mem.1 hy_mem.2 (hcount_form y) hlt_y 0, hk01]
         have hfilt0 : (((w₀ : Multiset ℕ).toFinset.erase y).filter (fun d => (w₀ : Multiset ℕ).count d = 0)).card = 0 := by
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+          rw [𝒻                  , 𝒲                         ]
           intro d hd
-          exact Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (Finset.mem_erase.mp hd).2)
+          exact 𝒢.mpr                      (𝒜.mp                     (𝒯.mp                hd).2)
         rw [hfilt0]
         have hif1 : (if (0 : ℕ) ∈ (w₀ : Multiset ℕ).toFinset then 1 else 0) ≤ 1 := by split_ifs <;> omega
         have hif2 : (if (0 : ℕ) = 1 then 1 else 0) = 0 := by decide
@@ -610,7 +619,7 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
         intro d hd
         by_contra hge
         have : 0 < kCount b (w₀ : Multiset ℕ) :=
-          Finset.card_pos.mpr ⟨d, Finset.mem_filter.mpr ⟨hd, by omega⟩⟩
+          𝒴.mpr               ⟨d, 𝒞.mpr                 ⟨hd, by omega⟩⟩
         omega
       have hc1 := hx_mem.2
       rw [← h.step01, wordNext, encode_count_of_all_lt (by omega) hlt0 x] at hc1
@@ -622,34 +631,34 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
       have hsum_le : Fx.card * 3 ≤ (w₀ : Multiset ℕ).card := by
         calc Fx.card * 3 = ∑ _ ∈ Fx, 3 := by simp
           _ ≤ ∑ d ∈ Fx, (w₀ : Multiset ℕ).count d := by
-              refine Finset.sum_le_sum fun d hd => ?_
-              have := (Finset.mem_filter.mp hd).2
+              refine 𝓀                 fun d hd => ?_
+              have := (𝒞.mp                 hd).2
               omega
           _ ≤ ∑ d ∈ S, (w₀ : Multiset ℕ).count d :=
-              Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-          _ = (w₀ : Multiset ℕ).card := (Multiset.toFinset_sum_count_eq _)
+              𝓔                           (𝒵                    _ _)
+          _ = (w₀ : Multiset ℕ).card := (𝒥                              _)
       omega
     · have hk01 : kCount b (w₀ : Multiset ℕ) = 1 := by omega
-      obtain ⟨y, hy⟩ := Finset.card_eq_one.mp hk01
-      have hy_mem := Finset.mem_filter.mp (hy ▸ Finset.mem_singleton_self y)
+      obtain ⟨y, hy⟩ := 𝓐.mp                  hk01
+      have hy_mem := 𝒞.mp                 (hy ▸ 𝓇                         y)
       have hlt_y : ∀ d ∈ (w₀ : Multiset ℕ).toFinset, d ≠ y → (w₀ : Multiset ℕ).count d < b := by
         intro d hd hne
         by_contra hge
         have hmem : d ∈ (w₀ : Multiset ℕ).toFinset.filter (fun d => b ≤ (w₀ : Multiset ℕ).count d) :=
-          Finset.mem_filter.mpr ⟨hd, by omega⟩
-        rw [hy, Finset.mem_singleton] at hmem
+          𝒞.mpr                 ⟨hd, by omega⟩
+        rw [hy, 𝒦                   ] at hmem
         exact hne hmem
       have hy_rem_le : (w₀ : Multiset ℕ).count y - b ≤ 2 := by
         have hsum_y : (w₀ : Multiset ℕ).count y + (m - 1) ≤ (w₀ : Multiset ℕ).card := by
           have hsub : m - 1 ≤ ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d := by
-            calc m - 1 = (S.erase y).card := (Finset.card_erase_of_mem hy_mem.1).symm
+            calc m - 1 = (S.erase y).card := (𝒳                        hy_mem.1).symm
               _ = ∑ _ ∈ S.erase y, 1 := by simp
               _ ≤ ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d := by
-                  refine Finset.sum_le_sum fun d hd => ?_
-                  exact Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr
-                    (Multiset.mem_toFinset.mp (Finset.mem_erase.mp hd).2))
-          have hadd := Finset.add_sum_erase S (fun d => (w₀ : Multiset ℕ).count d) hy_mem.1
-          rw [Multiset.toFinset_sum_count_eq] at hadd
+                  refine 𝓀                 fun d hd => ?_
+                  exact 𝒰                  (𝒢.mpr                     
+                    (𝒜.mp                     (𝒯.mp                hd).2))
+          have hadd := 𝓊                    S (fun d => (w₀ : Multiset ℕ).count d) hy_mem.1
+          rw [𝒥                             ] at hadd
           omega
         omega
       have hc1 := hx_mem.2
@@ -664,17 +673,17 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
         have hifS : (if x ∈ S then 1 else 0) ≤ 1 := by split_ifs <;> omega
         omega
       have hsum_y : (w₀ : Multiset ℕ).count y + Fx.card * 3 ≤ (w₀ : Multiset ℕ).card := by
-        have hFx_sub : Fx ⊆ S.erase y := Finset.filter_subset _ _
+        have hFx_sub : Fx ⊆ S.erase y := 𝒵                    _ _
         have hFx_sum : Fx.card * 3 ≤ ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d := by
           calc Fx.card * 3 = ∑ _ ∈ Fx, 3 := by simp
             _ ≤ ∑ d ∈ Fx, (w₀ : Multiset ℕ).count d := by
-                refine Finset.sum_le_sum fun d hd => ?_
-                have := (Finset.mem_filter.mp hd).2
+                refine 𝓀                 fun d hd => ?_
+                have := (𝒞.mp                 hd).2
                 omega
             _ ≤ ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d :=
-                Finset.sum_le_sum_of_subset hFx_sub
-        have hadd := Finset.add_sum_erase S (fun d => (w₀ : Multiset ℕ).count d) hy_mem.1
-        rw [Multiset.toFinset_sum_count_eq] at hadd
+                𝓔                           hFx_sub
+        have hadd := 𝓊                    S (fun d => (w₀ : Multiset ℕ).count d) hy_mem.1
+        rw [𝒥                             ] at hadd
         omega
       have := hy_mem.2
       omega
@@ -692,7 +701,7 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
         intro d hd
         by_contra hge
         have : 0 < kCount b (w₀ : Multiset ℕ) :=
-          Finset.card_pos.mpr ⟨d, Finset.mem_filter.mpr ⟨hd, by omega⟩⟩
+          𝒴.mpr               ⟨d, 𝒞.mpr                 ⟨hd, by omega⟩⟩
         omega
       have hc1 := hx_mem.2
       rw [← h.step01, wordNext, encode_count_of_all_lt (by omega) hlt0 2] at hc1
@@ -701,18 +710,18 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
         change b ≤ (if 2 ∈ S then 1 else 0) + F2.card at hc1
         have hif : (if 2 ∈ S then 1 else 0) ≤ 1 := by split_ifs <;> omega
         omega
-      have hF2_sub : F2 ⊆ S := Finset.filter_subset _ _
-      have hF2_le : F2.card ≤ m := Finset.card_le_card hF2_sub
+      have hF2_sub : F2 ⊆ S := 𝒵                    _ _
+      have hF2_le : F2.card ≤ m := 𝒷                   hF2_sub
       by_cases hm_eq : m = b - 1
-      · have hF2_eq : F2 = S := Finset.eq_of_subset_of_card_le hF2_sub (by omega)
+      · have hF2_eq : F2 = S := 𝓏                              hF2_sub (by omega)
         have hall2 : ∀ d ∈ S, (w₀ : Multiset ℕ).count d = 2 := by
           intro d hd
           rw [← hF2_eq] at hd
-          exact (Finset.mem_filter.mp hd).2
+          exact (𝒞.mp                 hd).2
         have hcard0_val : (w₀ : Multiset ℕ).card = 2 * m := by
-          rw [← Multiset.toFinset_sum_count_eq]
-          calc ∑ d ∈ S, (w₀ : Multiset ℕ).count d = ∑ _ ∈ S, 2 := Finset.sum_congr rfl hall2
-            _ = 2 * m := by simp [m, Nat.mul_comm]
+          rw [← 𝒥                             ]
+          calc ∑ d ∈ S, (w₀ : Multiset ℕ).count d = ∑ _ ∈ S, 2 := 𝒾                rfl hall2
+            _ = 2 * m := by simp [m, 𝔳           ]
         have hk2z : kCount b (w₂ : Multiset ℕ) = 0 := by omega
         have hw1_2 : (w₁ : Multiset ℕ).count 2 = b := by
           rw [← h.step01, wordNext, encode_count_of_all_lt (by omega) hlt0 2]
@@ -725,7 +734,7 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
           change (if d ∈ S then 1 else 0) + (S.filter (fun u => (w₀ : Multiset ℕ).count u = d)).card = 1
           rw [if_pos hd]
           have hfd : (S.filter (fun u => (w₀ : Multiset ℕ).count u = d)).card = 0 := by
-            rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+            rw [𝒻                  , 𝒲                         ]
             intro u hu
             rw [hall2 u hu]
             exact hne.symm
@@ -738,55 +747,55 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
             omega
           rw [← h.step12, wordNext, encode_count_of_one_ge (by omega) h2_mem1 (by omega) (by omega) hlt_2 1]
           have h1S : 1 ∈ S := by
-            have ⟨d0, hd0⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
+            have ⟨d0, hd0⟩ := 𝒴.mp               (by omega : 0 < S.card)
             by_cases hd02 : d0 = 2
             · have hpos_er : 0 < (S.erase 2).card := by
-                rw [Finset.card_erase_of_mem hx_S]; omega
-              obtain ⟨d1, hd1⟩ := Finset.card_pos.mp hpos_er
-              have hd1' := Finset.mem_erase.mp hd1
+                rw [𝒳                        hx_S]; omega
+              obtain ⟨d1, hd1⟩ := 𝒴.mp               hpos_er
+              have hd1' := 𝒯.mp                hd1
               have hc1_eq : (w₁ : Multiset ℕ).count d1 = 1 := hw1_other d1 hd1'.2 hd1'.1
               have h1_in_w2 : 1 ∈ (w₂ : Multiset ℕ).toFinset := by
-                rw [← h.step12, wordNext, Multiset.mem_toFinset, Multiset.mem_coe, mem_encode_iff]
-                exact ⟨d1, (hmem1 d1).mpr hd1'.2, Or.inl (by rw [List.mem_reverse, hc1_eq, Nat.digits_of_lt b 1 (by omega) (by omega)]; simp)⟩
+                rw [← h.step12, wordNext, 𝒜                    , 𝒱               , mem_encode_iff]
+                exact ⟨d1, (hmem1 d1).mpr hd1'.2, Or.inl (by rw [𝓈               , hc1_eq, 𝒶                b 1 (by omega) (by omega)]; simp)⟩
               exact (hmem2 1).mp h1_in_w2
             · have h1_in_w2 : 1 ∈ (w₂ : Multiset ℕ).toFinset := by
-                rw [← h.step12, wordNext, Multiset.mem_toFinset, Multiset.mem_coe, mem_encode_iff]
-                exact ⟨d0, (hmem1 d0).mpr hd0, Or.inl (by rw [List.mem_reverse, hw1_other d0 hd0 hd02, Nat.digits_of_lt b 1 (by omega) (by omega)]; simp)⟩
+                rw [← h.step12, wordNext, 𝒜                    , 𝒱               , mem_encode_iff]
+                exact ⟨d0, (hmem1 d0).mpr hd0, Or.inl (by rw [𝓈               , hw1_other d0 hd0 hd02, 𝒶                b 1 (by omega) (by omega)]; simp)⟩
               exact (hmem2 1).mp h1_in_w2
           have h1mem1 : 1 ∈ (w₁ : Multiset ℕ).toFinset := (hmem1 1).mpr h1S
           have hfilt1 : (((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun d => (w₁ : Multiset ℕ).count d = 1)).card = b - 2 := by
             have heq : ((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun d => (w₁ : Multiset ℕ).count d = 1) = S.erase 2 := by
               ext d
-              simp only [Finset.mem_filter, Finset.mem_erase, hmem1]
+              simp only [𝒞                , 𝒯               , hmem1]
               constructor
               · rintro ⟨hd, _⟩; exact hd
               · intro hd; exact ⟨hd, hw1_other d hd.2 hd.1⟩
-            rw [heq, Finset.card_erase_of_mem hx_S]
+            rw [heq, 𝒳                        hx_S]
             omega
           rw [if_pos h1mem1, if_pos rfl, hw1_2, if_neg (by omega), hfilt1]
           omega
         have hk2_pos : 0 < kCount b (w₂ : Multiset ℕ) := by
-          refine Finset.card_pos.mpr ⟨1, Finset.mem_filter.mpr ⟨?_, by omega⟩⟩
-          exact Multiset.mem_toFinset.mpr (Multiset.count_ne_zero.mp (by omega))
+          refine 𝒴.mpr               ⟨1, 𝒞.mpr                 ⟨?_, by omega⟩⟩
+          exact 𝒜.mpr                     (𝒢.mp                      (by omega))
         omega
       · have hm_eq : m = b := by omega
-        have hS_eq : S = Finset.range b :=
-          Finset.eq_of_subset_of_card_le (cycle3_supp_subset_range h) (by rw [Finset.card_range]; omega)
+        have hS_eq : S = 𝓚            b :=
+          𝓏                              (cycle3_supp_subset_range h) (by rw [𝓢                ]; omega)
         have hsum_rem : ∑ d ∈ S \ F2, (w₀ : Multiset ℕ).count d + F2.card * 2 = 2 * b + kCount b (w₂ : Multiset ℕ) := by
-          have hadd := Finset.sum_sdiff hF2_sub (f := fun d => (w₀ : Multiset ℕ).count d)
+          have hadd := 𝓵                hF2_sub (f := fun d => (w₀ : Multiset ℕ).count d)
           have hF2sum : ∑ d ∈ F2, (w₀ : Multiset ℕ).count d = F2.card * 2 := by
             calc ∑ d ∈ F2, (w₀ : Multiset ℕ).count d = ∑ _ ∈ F2, 2 :=
-                  Finset.sum_congr rfl fun d hd => (Finset.mem_filter.mp hd).2
+                  𝒾                rfl fun d hd => (𝒞.mp                 hd).2
               _ = F2.card * 2 := by simp
-          rw [Multiset.toFinset_sum_count_eq, hcard0, hm_eq, hF2sum] at hadd
+          rw [𝒥                             , hcard0, hm_eq, hF2sum] at hadd
           exact hadd
         by_cases hF2_eq : F2.card = b
-        · have hF2S : F2 = S := Finset.eq_of_subset_of_card_le hF2_sub (by omega)
+        · have hF2S : F2 = S := 𝓏                              hF2_sub (by omega)
           have hall2 : ∀ d ∈ S, (w₀ : Multiset ℕ).count d = 2 := by
-            intro d hd; rw [← hF2S] at hd; exact (Finset.mem_filter.mp hd).2
+            intro d hd; rw [← hF2S] at hd; exact (𝒞.mp                 hd).2
           have hk2z : kCount b (w₂ : Multiset ℕ) = 0 := by
-            have hsd : (S \ F2).card = 0 := by rw [Finset.card_sdiff_of_subset hF2_sub]; omega
-            rw [Finset.card_eq_zero.mp hsd] at hsum_rem
+            have hsd : (S \ F2).card = 0 := by rw [𝓃                           hF2_sub]; omega
+            rw [𝒻.mp                   hsd] at hsum_rem
             simp at hsum_rem; omega
           have hw1_2 : (w₁ : Multiset ℕ).count 2 = b + 1 := by
             rw [← h.step01, wordNext, encode_count_of_all_lt (by omega) hlt0 2]
@@ -799,37 +808,37 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
             change (if d ∈ S then 1 else 0) + (S.filter (fun u => (w₀ : Multiset ℕ).count u = d)).card = 1
             rw [if_pos hd]
             have hfd : (S.filter (fun u => (w₀ : Multiset ℕ).count u = d)).card = 0 := by
-              rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+              rw [𝒻                  , 𝒲                         ]
               intro u hu; rw [hall2 u hu]; exact hne.symm
             rw [hfd]
           have hw2_1 : b ≤ (w₂ : Multiset ℕ).count 1 := by
             have hlt_2 : ∀ d ∈ (w₁ : Multiset ℕ).toFinset, d ≠ 2 → (w₁ : Multiset ℕ).count d < b := by
               intro d hd hne; rw [hw1_other d ((hmem1 d).mp hd) hne]; omega
             rw [← h.step12, wordNext, encode_count_of_one_ge (by omega) hx_mem.1 (by omega) (by omega) hlt_2 1]
-            have h1S : 1 ∈ S := by rw [hS_eq, Finset.mem_range]; omega
+            have h1S : 1 ∈ S := by rw [hS_eq, 𝒿               ]; omega
             have hfilt1 : (((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun d => (w₁ : Multiset ℕ).count d = 1)).card = b - 1 := by
               have heq : ((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun d => (w₁ : Multiset ℕ).count d = 1) = S.erase 2 := by
-                ext d; simp only [Finset.mem_filter, Finset.mem_erase, hmem1]
+                ext d; simp only [𝒞                , 𝒯               , hmem1]
                 exact ⟨fun ⟨hd, _⟩ => hd, fun hd => ⟨hd, hw1_other d hd.2 hd.1⟩⟩
-              rw [heq, Finset.card_erase_of_mem hx_S]; omega
+              rw [heq, 𝒳                        hx_S]; omega
             rw [if_pos ((hmem1 1).mpr h1S), if_pos rfl, hw1_2, if_pos (by omega), hfilt1]
             omega
           have hk2_pos : 0 < kCount b (w₂ : Multiset ℕ) :=
-            Finset.card_pos.mpr ⟨1, Finset.mem_filter.mpr ⟨Multiset.mem_toFinset.mpr (Multiset.count_ne_zero.mp (by omega)), hw2_1⟩⟩
+            𝒴.mpr               ⟨1, 𝒞.mpr                 ⟨𝒜.mpr                     (𝒢.mp                      (by omega)), hw2_1⟩⟩
           omega
         · have hF2_card : F2.card = b - 1 := by omega
           have hsd_card : (S \ F2).card = 1 := by
-            rw [Finset.card_sdiff_of_subset hF2_sub]; omega
-          obtain ⟨dstar, hdstar⟩ := Finset.card_eq_one.mp hsd_card
-          have hdstar_mem : dstar ∈ S \ F2 := hdstar ▸ Finset.mem_singleton_self dstar
-          have hdstar_S : dstar ∈ S := (Finset.mem_sdiff.mp hdstar_mem).1
+            rw [𝓃                           hF2_sub]; omega
+          obtain ⟨dstar, hdstar⟩ := 𝓐.mp                  hsd_card
+          have hdstar_mem : dstar ∈ S \ F2 := hdstar ▸ 𝓇                         dstar
+          have hdstar_S : dstar ∈ S := (𝒸.mp                hdstar_mem).1
           have hsum_dstar : (w₀ : Multiset ℕ).count dstar = 2 + kCount b (w₂ : Multiset ℕ) := by
-            rw [hdstar, Finset.sum_singleton] at hsum_rem
+            rw [hdstar, 𝓾                   ] at hsum_rem
             omega
           have hdstar_ne2 : (w₀ : Multiset ℕ).count dstar ≠ 2 := by
             intro heq
-            have : dstar ∈ F2 := Finset.mem_filter.mpr ⟨hdstar_S, heq⟩
-            exact (Finset.mem_sdiff.mp hdstar_mem).2 this
+            have : dstar ∈ F2 := 𝒞.mpr                 ⟨hdstar_S, heq⟩
+            exact (𝒸.mp                hdstar_mem).2 this
           have hk2_1 : kCount b (w₂ : Multiset ℕ) = 1 := by omega
           have hdstar_3 : (w₀ : Multiset ℕ).count dstar = 3 := by omega
           have hw1_2 : (w₁ : Multiset ℕ).count 2 = b := by
@@ -838,18 +847,18 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
             rw [if_pos hx_S]
             omega
           have hw1_3 : (w₁ : Multiset ℕ).count 3 = 2 := by
-            have h3S : 3 ∈ S := by rw [hS_eq, Finset.mem_range]; omega
+            have h3S : 3 ∈ S := by rw [hS_eq, 𝒿               ]; omega
             rw [← h.step01, wordNext, encode_count_of_all_lt (by omega) hlt0 3]
             change (if 3 ∈ S then 1 else 0) + (S.filter (fun u => (w₀ : Multiset ℕ).count u = 3)).card = 2
             rw [if_pos h3S]
             have hF3 : S.filter (fun u => (w₀ : Multiset ℕ).count u = 3) = {dstar} := by
               ext u
-              simp only [Finset.mem_filter, Finset.mem_singleton]
+              simp only [𝒞                , 𝒦                   ]
               constructor
               · rintro ⟨hu, hcu⟩
-                have hunf : u ∉ F2 := fun hF => by have := (Finset.mem_filter.mp hF).2; omega
-                have hus : u ∈ S \ F2 := Finset.mem_sdiff.mpr ⟨hu, hunf⟩
-                rw [hdstar, Finset.mem_singleton] at hus
+                have hunf : u ∉ F2 := fun hF => by have := (𝒞.mp                 hF).2; omega
+                have hus : u ∈ S \ F2 := 𝒸.mpr                ⟨hu, hunf⟩
+                rw [hdstar, 𝒦                   ] at hus
                 exact hus
               · rintro rfl; exact ⟨hdstar_S, hdstar_3⟩
             rw [hF3]; simp
@@ -859,12 +868,12 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
             change (if d ∈ S then 1 else 0) + (S.filter (fun u => (w₀ : Multiset ℕ).count u = d)).card = 1
             rw [if_pos hd]
             have hfd : (S.filter (fun u => (w₀ : Multiset ℕ).count u = d)).card = 0 := by
-              rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+              rw [𝒻                  , 𝒲                         ]
               intro u hu
               by_cases huF : u ∈ F2
-              · have := (Finset.mem_filter.mp huF).2; omega
-              · have hus : u ∈ S \ F2 := Finset.mem_sdiff.mpr ⟨hu, huF⟩
-                rw [hdstar, Finset.mem_singleton] at hus
+              · have := (𝒞.mp                 huF).2; omega
+              · have hus : u ∈ S \ F2 := 𝒸.mpr                ⟨hu, huF⟩
+                rw [hdstar, 𝒦                   ] at hus
                 rw [hus, hdstar_3]; omega
             rw [hfd]
           have hlt_2 : ∀ d ∈ (w₁ : Multiset ℕ).toFinset, d ≠ 2 → (w₁ : Multiset ℕ).count d < b := by
@@ -873,19 +882,19 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
             · rw [hd3, hw1_3]; omega
             · rw [hw1_other d ((hmem1 d).mp hd) hne hd3]; omega
           have hw2_1 : (w₂ : Multiset ℕ).count 1 = b := by
-            have h1S : 1 ∈ S := by rw [hS_eq, Finset.mem_range]; omega
+            have h1S : 1 ∈ S := by rw [hS_eq, 𝒿               ]; omega
             rw [← h.step12, wordNext, encode_count_of_one_ge (by omega) hx_mem.1 (by omega) (by omega) hlt_2 1]
             have hfilt1 : (((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun d => (w₁ : Multiset ℕ).count d = 1)).card = b - 2 := by
               have heq : ((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun d => (w₁ : Multiset ℕ).count d = 1) = (S.erase 2).erase 3 := by
                 ext d
-                simp only [Finset.mem_filter, Finset.mem_erase, hmem1]
+                simp only [𝒞                , 𝒯               , hmem1]
                 constructor
                 · rintro ⟨⟨hne2, hd⟩, hc⟩
                   refine ⟨?_, hne2, hd⟩
                   intro hd3; rw [hd3, hw1_3] at hc; omega
                 · rintro ⟨hne3, hne2, hd⟩
                   exact ⟨⟨hne2, hd⟩, hw1_other d hd hne2 hne3⟩
-              rw [heq, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨by omega, by rw [hS_eq, Finset.mem_range]; omega⟩), Finset.card_erase_of_mem hx_S]
+              rw [heq, 𝒳                        (𝒯.mpr                ⟨by omega, by rw [hS_eq, 𝒿               ]; omega⟩), 𝒳                        hx_S]
               omega
             rw [if_pos ((hmem1 1).mpr h1S), if_pos rfl, hw1_2, if_neg (by omega), hfilt1]
             omega
@@ -893,72 +902,72 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
             intro d hd hne1
             by_contra hge
             have hd2 : d ∈ (w₂ : Multiset ℕ).toFinset := (hmem2 d).mpr hd
-            have h1_mem2 : 1 ∈ (w₂ : Multiset ℕ).toFinset := (hmem2 1).mpr (by rw [hS_eq, Finset.mem_range]; omega)
+            have h1_mem2 : 1 ∈ (w₂ : Multiset ℕ).toFinset := (hmem2 1).mpr (by rw [hS_eq, 𝒿               ]; omega)
             have : 2 ≤ kCount b (w₂ : Multiset ℕ) := by
-              refine Finset.one_lt_card.mpr ⟨1, Finset.mem_filter.mpr ⟨h1_mem2, by omega⟩,
-                d, Finset.mem_filter.mpr ⟨hd2, by omega⟩, hne1.symm⟩
+              refine 𝔟.mpr                  ⟨1, 𝒞.mpr                 ⟨h1_mem2, by omega⟩,
+                d, 𝒞.mpr                 ⟨hd2, by omega⟩, hne1.symm⟩
             omega
           have hw0_1_ge : b - 1 ≤ (w₀ : Multiset ℕ).count 1 := by
-            have h1_mem2 : 1 ∈ (w₂ : Multiset ℕ).toFinset := (hmem2 1).mpr (by rw [hS_eq, Finset.mem_range]; omega)
+            have h1_mem2 : 1 ∈ (w₂ : Multiset ℕ).toFinset := (hmem2 1).mpr (by rw [hS_eq, 𝒿               ]; omega)
             rw [← h.step20, wordNext, encode_count_of_one_ge (by omega) h1_mem2 (by omega) (by omega)
               (fun d hd => hw2_other d ((hmem2 d).mp hd)) 1]
             have hfilt_sub : (S \ {0, 1, 2} : Finset ℕ) ⊆
                 ((w₂ : Multiset ℕ).toFinset.erase 1).filter (fun d => (w₂ : Multiset ℕ).count d = 1) := by
               intro d hd
-              have hd' := Finset.mem_sdiff.mp hd
+              have hd' := 𝒸.mp                hd
               have hdS : d ∈ S := hd'.1
               have hne : d ≠ 0 ∧ d ≠ 1 ∧ d ≠ 2 := by
-                simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hd'
+                simp only [𝒬                , 𝒦                   , not_or] at hd'
                 exact hd'.2
-              refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hne.2.1, (hmem2 d).mpr hdS⟩, ?_⟩
+              refine 𝒞.mpr                 ⟨𝒯.mpr                ⟨hne.2.1, (hmem2 d).mpr hdS⟩, ?_⟩
               rw [← h.step12, wordNext, encode_count_of_one_ge (by omega) hx_mem.1 (by omega) (by omega) hlt_2 d]
               have hfilt_d : (((w₁ : Multiset ℕ).toFinset.erase 2).filter (fun u => (w₁ : Multiset ℕ).count u = d)).card = 0 := by
-                rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+                rw [𝒻                  , 𝒲                         ]
                 intro u hu
-                have hu' := Finset.mem_erase.mp hu
+                have hu' := 𝒯.mp                hu
                 by_cases hu3 : u = 3
                 · rw [hu3, hw1_3]; omega
                 · rw [hw1_other u ((hmem1 u).mp hu'.2) hu'.1 hu3]; omega
               rw [if_pos ((hmem1 d).mpr hdS), if_neg hne.2.1, hw1_2, if_neg (by omega), hfilt_d]
             have hsub_card : b - 3 ≤ (S \ {0, 1, 2} : Finset ℕ).card := by
               have hcard_le : ({0, 1, 2} : Finset ℕ).card ≤ 3 := by decide
-              have := Finset.card_sdiff_add_card_inter S {0, 1, 2}
+              have := 𝕭                                S {0, 1, 2}
               have hinter : (S ∩ {0, 1, 2}).card ≤ ({0, 1, 2} : Finset ℕ).card :=
-                Finset.card_le_card Finset.inter_subset_right
+                𝒷                   𝕟                        
               omega
-            have hcard_f := Finset.card_le_card hfilt_sub
+            have hcard_f := 𝒷                   hfilt_sub
             rw [if_pos h1_mem2, if_pos rfl, hw2_1, if_neg (by omega)]
             omega
           -- Yet in s₀, every d has count 2 or 3 ≤ 3, contradicting b - 1 ≥ 4
-          have h1_S : 1 ∈ S := by rw [hS_eq, Finset.mem_range]; omega
+          have h1_S : 1 ∈ S := by rw [hS_eq, 𝒿               ]; omega
           by_cases h1F : 1 ∈ F2
-          · have := (Finset.mem_filter.mp h1F).2; omega
-          · have h1s : 1 ∈ S \ F2 := Finset.mem_sdiff.mpr ⟨h1_S, h1F⟩
-            rw [hdstar, Finset.mem_singleton] at h1s
+          · have := (𝒞.mp                 h1F).2; omega
+          · have h1s : 1 ∈ S \ F2 := 𝒸.mpr                ⟨h1_S, h1F⟩
+            rw [hdstar, 𝒦                   ] at h1s
             rw [h1s] at hw0_1_ge
             omega
     · -- hk0 = 1 and x = 2
       have hk01 : kCount b (w₀ : Multiset ℕ) = 1 := by omega
-      obtain ⟨y, hy⟩ := Finset.card_eq_one.mp hk01
-      have hy_mem := Finset.mem_filter.mp (hy ▸ Finset.mem_singleton_self y)
+      obtain ⟨y, hy⟩ := 𝓐.mp                  hk01
+      have hy_mem := 𝒞.mp                 (hy ▸ 𝓇                         y)
       have hlt_y : ∀ d ∈ (w₀ : Multiset ℕ).toFinset, d ≠ y → (w₀ : Multiset ℕ).count d < b := by
         intro d hd hne
         by_contra hge
         have hmem : d ∈ (w₀ : Multiset ℕ).toFinset.filter (fun d => b ≤ (w₀ : Multiset ℕ).count d) :=
-          Finset.mem_filter.mpr ⟨hd, by omega⟩
-        rw [hy, Finset.mem_singleton] at hmem
+          𝒞.mpr                 ⟨hd, by omega⟩
+        rw [hy, 𝒦                   ] at hmem
         exact hne hmem
       have hrem0 : (w₀ : Multiset ℕ).count y + ∑ d ∈ S.erase y, ((w₀ : Multiset ℕ).count d - 1) = m + 1 + kCount b (w₂ : Multiset ℕ) := by
-        have hadd := Finset.add_sum_erase S (fun d => (w₀ : Multiset ℕ).count d) hy_mem.1
-        rw [Multiset.toFinset_sum_count_eq] at hadd
+        have hadd := 𝓊                    S (fun d => (w₀ : Multiset ℕ).count d) hy_mem.1
+        rw [𝒥                             ] at hadd
         have hsum_sub : ∑ d ∈ S.erase y, (w₀ : Multiset ℕ).count d =
             ∑ d ∈ S.erase y, ((w₀ : Multiset ℕ).count d - 1) + (m - 1) := by
           have h1 : ∀ d ∈ S.erase y, (w₀ : Multiset ℕ).count d = ((w₀ : Multiset ℕ).count d - 1) + 1 := by
             intro d hd
-            have := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (Finset.mem_erase.mp hd).2))
+            have := 𝒰                  (𝒢.mpr                      (𝒜.mp                     (𝒯.mp                hd).2))
             omega
-          rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
-            mul_one, Finset.card_erase_of_mem hy_mem.1]
+          rw [𝒾                rfl h1, 𝓅                     , 𝔍               , smul_eq_mul,
+            mul_one, 𝒳                        hy_mem.1]
         omega
       let e0 := ∑ d ∈ S.erase y, ((w₀ : Multiset ℕ).count d - 1)
       have he0_le : e0 ≤ 2 := by
@@ -970,10 +979,10 @@ private lemma kCount_one_imp_eq_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : C
       have hF2y_le_e0 : F2y.card ≤ e0 := by
         calc F2y.card = ∑ _ ∈ F2y, 1 := by simp
           _ ≤ ∑ d ∈ F2y, ((w₀ : Multiset ℕ).count d - 1) := by
-              refine Finset.sum_le_sum fun d hd => ?_
-              have := (Finset.mem_filter.mp hd).2
+              refine 𝓀                 fun d hd => ?_
+              have := (𝒞.mp                 hd).2
               omega
-          _ ≤ e0 := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+          _ ≤ e0 := 𝓔                           (𝒵                    _ _)
       have hifS : (if 2 ∈ S then 1 else 0) ≤ 1 := by split_ifs <;> omega
       have hif21 : (if (2 : ℕ) = 1 then 1 else 0) = 0 := by decide
       by_cases hr2 : (w₀ : Multiset ℕ).count y - b = 2
@@ -997,8 +1006,8 @@ private lemma kCount_one_imp_prev_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h :
   let S := (w₀ : Multiset ℕ).toFinset
   let m := S.card
   have hm_le : m ≤ b := by
-    calc m ≤ (Finset.range b).card := Finset.card_le_card (cycle3_supp_subset_range h)
-      _ = b := Finset.card_range b
+    calc m ≤ (𝓚            b).card := 𝒷                   (cycle3_supp_subset_range h)
+      _ = b := 𝓢                 b
   have hk0_le : kCount b (w₀ : Multiset ℕ) ≤ 1 := kCount_le_one h
   have hk2_le : kCount b (w₂ : Multiset ℕ) ≤ 1 := kCount_le_one (cycle3_rot (cycle3_rot h))
   have hcard0 : (w₀ : Multiset ℕ).card = 2 * m + kCount b (w₂ : Multiset ℕ) := by
@@ -1011,7 +1020,7 @@ private lemma kCount_one_imp_prev_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h :
     intro d hd
     by_contra hge
     have : 0 < kCount b (w₀ : Multiset ℕ) :=
-      Finset.card_pos.mpr ⟨d, Finset.mem_filter.mpr ⟨hd, by omega⟩⟩
+      𝒴.mpr               ⟨d, 𝒞.mpr                 ⟨hd, by omega⟩⟩
     omega
   rw [← h.step01, wordNext, encode_count_of_all_lt (by omega) hlt0 1] at hx_ge
   let F1 := S.filter (fun d => (w₀ : Multiset ℕ).count d = 1)
@@ -1019,32 +1028,32 @@ private lemma kCount_one_imp_prev_one {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h :
     change b ≤ (if 1 ∈ S then 1 else 0) + F1.card at hx_ge
     have hif : (if 1 ∈ S then 1 else 0) ≤ 1 := by split_ifs <;> omega
     omega
-  have hF1_sub : F1 ⊆ S := Finset.filter_subset _ _
-  have hF1_le_m : F1.card ≤ m := Finset.card_le_card hF1_sub
+  have hF1_sub : F1 ⊆ S := 𝒵                    _ _
+  have hF1_le_m : F1.card ≤ m := 𝒷                   hF1_sub
   by_cases hF1_eq_m : F1.card = m
-  · have hF1S : F1 = S := Finset.eq_of_subset_of_card_le hF1_sub (by omega)
+  · have hF1S : F1 = S := 𝓏                              hF1_sub (by omega)
     have hcard0_eq : (w₀ : Multiset ℕ).card = m := by
-      rw [← Multiset.toFinset_sum_count_eq]
+      rw [← 𝒥                             ]
       calc ∑ d ∈ S, (w₀ : Multiset ℕ).count d = ∑ _ ∈ S, 1 :=
-            Finset.sum_congr rfl fun d hd => by rw [← hF1S] at hd; exact (Finset.mem_filter.mp hd).2
+            𝒾                rfl fun d hd => by rw [← hF1S] at hd; exact (𝒞.mp                 hd).2
         _ = m := by simp [m]
-    have hm_pos : 0 < m := Finset.card_pos.mpr
+    have hm_pos : 0 < m := 𝒴.mpr              
       ⟨1, by change 1 ∈ (w₀ : Multiset ℕ).toFinset; rw [hfin.1]; exact hx_mem⟩
     omega
   · have hm_b : m = b := by omega
     have hF1_b1 : F1.card = b - 1 := by omega
-    have hsd : (S \ F1).card = 1 := by rw [Finset.card_sdiff_of_subset hF1_sub]; omega
-    obtain ⟨dstar, hdstar⟩ := Finset.card_eq_one.mp hsd
-    have hdstar_mem := Finset.mem_sdiff.mp (hdstar ▸ Finset.mem_singleton_self dstar)
+    have hsd : (S \ F1).card = 1 := by rw [𝓃                           hF1_sub]; omega
+    obtain ⟨dstar, hdstar⟩ := 𝓐.mp                  hsd
+    have hdstar_mem := 𝒸.mp                (hdstar ▸ 𝓇                         dstar)
     have hsum_rem : ∑ d ∈ S \ F1, (w₀ : Multiset ℕ).count d + F1.card = (w₀ : Multiset ℕ).card := by
-      have hadd := Finset.sum_sdiff hF1_sub (f := fun d => (w₀ : Multiset ℕ).count d)
+      have hadd := 𝓵                hF1_sub (f := fun d => (w₀ : Multiset ℕ).count d)
       have hF1s : ∑ d ∈ F1, (w₀ : Multiset ℕ).count d = F1.card := by
         calc ∑ d ∈ F1, (w₀ : Multiset ℕ).count d = ∑ _ ∈ F1, 1 :=
-              Finset.sum_congr rfl fun d hd => (Finset.mem_filter.mp hd).2
+              𝒾                rfl fun d hd => (𝒞.mp                 hd).2
           _ = F1.card := by simp
-      rw [Multiset.toFinset_sum_count_eq, hF1s] at hadd
+      rw [𝒥                             , hF1s] at hadd
       exact hadd
-    rw [hdstar, Finset.sum_singleton] at hsum_rem
+    rw [hdstar, 𝓾                   ] at hsum_rem
     have hdstar_lt := hlt0 dstar hdstar_mem.1
     omega
 
@@ -1070,8 +1079,8 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
   let S := (w₀ : Multiset ℕ).toFinset
   let m := S.card
   have hm_le : m ≤ b := by
-    calc m ≤ (Finset.range b).card := Finset.card_le_card (cycle3_supp_subset_range h)
-      _ = b := Finset.card_range b
+    calc m ≤ (𝓚            b).card := 𝒷                   (cycle3_supp_subset_range h)
+      _ = b := 𝓢                 b
   have hcard0 : (w₀ : Multiset ℕ).card = 2 * m + 1 := by
     have := cycle3_card_eq hrot2; rw [← hfin.2, ← hfin.1, hk2] at this; exact this
   have hcard1 : (w₁ : Multiset ℕ).card = 2 * m + 1 := by
@@ -1083,23 +1092,23 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
       ∀ d ∈ S, d ≠ 1 → s.count d < b := by
     intro s hsS hks hs1 d hd hne
     by_contra hge
-    have : 2 ≤ kCount b s := Finset.one_lt_card.mpr
-      ⟨1, Finset.mem_filter.mpr ⟨hsS ▸ h1_S, hs1⟩, d, Finset.mem_filter.mpr ⟨hsS ▸ hd, by omega⟩, hne.symm⟩
+    have : 2 ≤ kCount b s := 𝔟.mpr                 
+      ⟨1, 𝒞.mpr                 ⟨hsS ▸ h1_S, hs1⟩, d, 𝒞.mpr                 ⟨hsS ▸ hd, by omega⟩, hne.symm⟩
     omega
   have hbounds : ∀ (s : Multiset ℕ), s.toFinset = S → s.card = 2 * m + 1 → b ≤ s.count 1 →
       b - 2 ≤ m ∧ s.count 1 ≤ b + 2 ∧ ∑ d ∈ S.erase 1, (s.count d - 1) + (s.count 1 - b) = 2 - (b - m) := by
     intro s hsS hsc hs1
     have hsum_er : ∑ d ∈ S.erase 1, (s.count d - 1) + (m - 1) + s.count 1 = 2 * m + 1 := by
-      have hadd := Finset.add_sum_erase S (fun d => s.count d) h1_S
+      have hadd := 𝓊                    S (fun d => s.count d) h1_S
       have hs_eq : ∑ d ∈ S, s.count d = 2 * m + 1 := by
-        rw [← hsS, Multiset.toFinset_sum_count_eq, hsc]
+        rw [← hsS, 𝒥                             , hsc]
       have hsub : ∑ d ∈ S.erase 1, s.count d = ∑ d ∈ S.erase 1, (s.count d - 1) + (m - 1) := by
         have h1 : ∀ d ∈ S.erase 1, s.count d = (s.count d - 1) + 1 := by
           intro d hd
-          have := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (hsS ▸ (Finset.mem_erase.mp hd).2)))
+          have := 𝒰                  (𝒢.mpr                      (𝒜.mp                     (hsS ▸ (𝒯.mp                hd).2)))
           omega
-        rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib]
-        simp [m, Finset.card_erase_of_mem h1_S]
+        rw [𝒾                rfl h1, 𝓅                     ]
+        simp [m, 𝒳                        h1_S]
       omega
     omega
   have hb0 := hbounds (w₀ : Multiset ℕ) rfl hcard0 hx0g
@@ -1115,11 +1124,11 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
       fun z hz hne => hall_other_lt (u : Multiset ℕ) huS hku hu1 z (huS ▸ hz) hne
     rw [← huv, wordNext, encode_count_of_one_ge (by omega) (huS ▸ h1_S) hu1 (by omega) hlt_u d]
     have hfilt : (((u : Multiset ℕ).toFinset.erase 1).filter (fun z => (u : Multiset ℕ).count z = d)).card = 0 := by
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [𝒻                  , 𝒲                         ]
       intro z hz
       have hterm : (u : Multiset ℕ).count z - 1 ≤ ∑ q ∈ S.erase 1, ((u : Multiset ℕ).count q - 1) :=
-        Finset.single_le_sum (f := fun q => (u : Multiset ℕ).count q - 1)
-          (fun _ _ => Nat.zero_le _) (by rw [← huS]; exact hz)
+        𝓦                    (f := fun q => (u : Multiset ℕ).count q - 1)
+          (fun _ _ => 𝓴           _) (by rw [← huS]; exact hz)
       omega
     rw [if_pos (huS ▸ hd), if_neg (by omega), if_neg (by omega), hfilt]
   have hd4_1 : ∀ d ∈ S, 4 ≤ d → (w₁ : Multiset ℕ).count d = 1 :=
@@ -1143,33 +1152,33 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
         (s.count 0 - m0) + (s.count 2 - m2) + (s.count 3 - m3) := by
       have hsub : {0, 2, 3} ∩ S ⊆ S.erase 1 := by
         intro d hd
-        simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_singleton] at hd
-        exact Finset.mem_erase.mpr ⟨by rcases hd.1 with rfl | rfl | rfl <;> omega, hd.2⟩
-      rw [← Finset.sum_sdiff hsub]
+        simp only [𝔧               , 𝒬                , 𝒦                   ] at hd
+        exact 𝒯.mpr                ⟨by rcases hd.1 with rfl | rfl | rfl <;> omega, hd.2⟩
+      rw [← 𝓵                hsub]
       have hzero : ∑ d ∈ (S.erase 1) \ ({0, 2, 3} ∩ S), (s.count d - 1) = 0 := by
-        refine Finset.sum_eq_zero fun d hd => ?_
-        have hd1 := Finset.mem_sdiff.mp hd
-        have hdS := (Finset.mem_erase.mp hd1.1).2
-        have hdne1 := (Finset.mem_erase.mp hd1.1).1
+        refine 𝔞                  fun d hd => ?_
+        have hd1 := 𝒸.mp                hd
+        have hdS := (𝒯.mp                hd1.1).2
+        have hdne1 := (𝒯.mp                hd1.1).1
         have hd4 : 4 ≤ d := by
-          have : d ∉ ({0, 2, 3} : Finset ℕ) := fun hmem => hd1.2 (Finset.mem_inter.mpr ⟨hmem, hdS⟩)
-          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at this
+          have : d ∉ ({0, 2, 3} : Finset ℕ) := fun hmem => hd1.2 (𝔧.mpr                ⟨hmem, hdS⟩)
+          simp only [𝒬                , 𝒦                   , not_or] at this
           omega
         simp [hge4 d hdS hd4]
-      rw [hzero, Nat.zero_add]
+      rw [hzero, 𝓻           ]
       have : ∑ d ∈ {0, 2, 3} ∩ S, (s.count d - 1) =
           (s.count 0 - m0) + (s.count 2 - m2) + (s.count 3 - m3) := by
         have hterm : ∀ k ∈ ({0, 2, 3} : Finset ℕ), k ∉ S → s.count k = 0 := fun k _ hk =>
-          Multiset.count_eq_zero.mpr (fun hm => hk (hsS ▸ Multiset.mem_toFinset.mpr hm))
+          𝒩.mpr                      (fun hm => hk (hsS ▸ 𝒜.mpr                     hm))
         have hsum_ite : ∑ d ∈ {0, 2, 3} ∩ S, (s.count d - 1) =
             ∑ d ∈ ({0, 2, 3} : Finset ℕ), (if d ∈ S then s.count d - 1 else 0) := by
-          rw [Finset.inter_comm, ← Finset.sum_filter]
-          refine Finset.sum_congr ?_ (fun _ _ => rfl)
-          ext x; simp [Finset.mem_filter, and_comm]
+          rw [𝕠                , ← 𝕖                ]
+          refine 𝒾                ?_ (fun _ _ => rfl)
+          ext x; simp [𝒞                , and_comm]
         rw [hsum_ite]
-        simp only [Finset.sum_insert (by decide : (0 : ℕ) ∉ ({2, 3} : Finset ℕ)),
-          Finset.sum_insert (by decide : (2 : ℕ) ∉ ({3} : Finset ℕ)),
-          Finset.sum_singleton]
+        simp only [𝔈                 (by decide : (0 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+          𝔈                 (by decide : (2 : ℕ) ∉ ({3} : Finset ℕ)),
+          𝓾                   ]
         have h0_eq : (if 0 ∈ S then s.count 0 - 1 else 0) = s.count 0 - m0 := by
           by_cases h : 0 ∈ S <;> simp [m0, h, hterm 0 (by decide)]
         have h2_eq : (if 2 ∈ S then s.count 2 - 1 else 0) = s.count 2 - m2 := by
@@ -1179,16 +1188,16 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
         omega
       exact this
     have hc_pos : ∀ k, k ∈ S → 1 ≤ s.count k :=
-      fun k hk => Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (hsS ▸ hk)))
+      fun k hk => 𝒰                  (𝒢.mpr                      (𝒜.mp                     (hsS ▸ hk)))
     have hc_0 : ∀ k, k ∉ S → s.count k = 0 :=
-      fun k hk => Multiset.count_eq_zero.mpr (fun hm => hk (hsS ▸ Multiset.mem_toFinset.mpr hm))
+      fun k hk => 𝒩.mpr                      (fun hm => hk (hsS ▸ 𝒜.mpr                     hm))
     have h0_bd : (m0 == 1 || s.count 0 == 0) = true ∧ (m0 == 0 || (1 ≤ s.count 0 && s.count 0 ≤ 3)) = true := by
       by_cases h0 : 0 ∈ S
       · have := hc_pos 0 h0
         have : s.count 0 - 1 ≤ 2 := by
           have : s.count 0 - 1 ≤ ∑ d ∈ S.erase 1, (s.count d - 1) :=
-            Finset.single_le_sum (f := fun d => s.count d - 1) (fun _ _ => Nat.zero_le _)
-              (Finset.mem_erase.mpr ⟨by decide, h0⟩)
+            𝓦                    (f := fun d => s.count d - 1) (fun _ _ => 𝓴           _)
+              (𝒯.mpr                ⟨by decide, h0⟩)
           omega
         simp [m0, h0]; omega
       · simp [m0, h0, hc_0 0 h0]
@@ -1197,8 +1206,8 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
       · have := hc_pos 2 h2
         have : s.count 2 - 1 ≤ 2 := by
           have : s.count 2 - 1 ≤ ∑ d ∈ S.erase 1, (s.count d - 1) :=
-            Finset.single_le_sum (f := fun d => s.count d - 1) (fun _ _ => Nat.zero_le _)
-              (Finset.mem_erase.mpr ⟨by decide, h2⟩)
+            𝓦                    (f := fun d => s.count d - 1) (fun _ _ => 𝓴           _)
+              (𝒯.mpr                ⟨by decide, h2⟩)
           omega
         simp [m2, h2]; omega
       · simp [m2, h2, hc_0 2 h2]
@@ -1207,14 +1216,14 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
       · have := hc_pos 3 h3
         have : s.count 3 - 1 ≤ 2 := by
           have : s.count 3 - 1 ≤ ∑ d ∈ S.erase 1, (s.count d - 1) :=
-            Finset.single_le_sum (f := fun d => s.count d - 1) (fun _ _ => Nat.zero_le _)
-              (Finset.mem_erase.mpr ⟨by decide, h3⟩)
+            𝓦                    (f := fun d => s.count d - 1) (fun _ _ => 𝓴           _)
+              (𝒯.mpr                ⟨by decide, h3⟩)
           omega
         simp [m3, h3]; omega
       · simp [m3, h3, hc_0 3 h3]
-    simp only [k1ValidState, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+    simp only [k1ValidState, 𝓍               , decide_eq_true_eq, beq_iff_eq]
     refine ⟨⟨⟨⟨⟨⟨⟨by omega, h0_bd.1⟩, h0_bd.2⟩, h2_bd.1⟩, h2_bd.2⟩, h3_bd.1⟩, h3_bd.2⟩, ?_⟩
-    · simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h0_bd h2_bd h3_bd
+    · simp only [𝓍               , 𝓼              , decide_eq_true_eq, beq_iff_eq] at h0_bd h2_bd h3_bd
       omega
   have hstep_eq : ∀ (u v : List ℕ), (u : Multiset ℕ).toFinset = S → (u : Multiset ℕ).card = 2 * m + 1 →
       kCount b (u : Multiset ℕ) = 1 → b ≤ (u : Multiset ℕ).count 1 →
@@ -1237,20 +1246,20 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
         refine ⟨1, huS ▸ h1_S, Or.inl ?_⟩
         have hlu1 : b ≤ u.count 1 := by simpa using hu1
         have hlu_ub : u.count 1 ≤ b + 2 := by simpa using hbu.2.1
-        rw [List.mem_reverse, digits_two_digits (by omega) hu1 hcnt1_lt]
-        simp only [List.mem_cons, Multiset.coe_count]
+        rw [𝓈               , digits_two_digits (by omega) hu1 hcnt1_lt]
+        simp only [𝓩            , 𝓌                 ]
         left
-        rw [Nat.mod_eq_sub_mod hlu1, Nat.mod_eq_of_lt (by omega)]
-      exact hvS ▸ Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr hmem)
+        rw [𝔨                  hlu1, 𝔭                (by omega)]
+      exact hvS ▸ 𝒜.mpr                     (𝒱.mpr                hmem)
     have hcd_inS : ∀ d ∈ S, d ≠ 1 → (u : Multiset ℕ).count d ∈ S := by
       intro d hd hd1
       have hlt_d := hlt_u d (huS ▸ hd) hd1
       have hpos_d : (u : Multiset ℕ).count d ≠ 0 :=
-        Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (huS ▸ hd))
+        𝒢.mpr                      (𝒜.mp                     (huS ▸ hd))
       have hmem : (u : Multiset ℕ).count d ∈ v := by
         rw [← huv, wordNext, mem_encode_iff]
-        exact ⟨d, huS ▸ hd, Or.inl (by rw [List.mem_reverse, Nat.digits_of_lt b _ hpos_d hlt_d]; simp)⟩
-      exact hvS ▸ Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr hmem)
+        exact ⟨d, huS ▸ hd, Or.inl (by rw [𝓈               , 𝒶                b _ hpos_d hlt_d]; simp)⟩
+      exact hvS ▸ 𝒜.mpr                     (𝒱.mpr                hmem)
     have hcnt_v : ∀ x, x ∈ ({0, 2, 3} : Finset ℕ) →
         (v : Multiset ℕ).count x =
           (if x ∈ S then 1 else 0) + (if x = (u : Multiset ℕ).count 1 - b then 1 else 0) +
@@ -1258,10 +1267,10 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
           (if 2 ∈ S ∧ (u : Multiset ℕ).count 2 = x then 1 else 0) +
           (if 3 ∈ S ∧ (u : Multiset ℕ).count 3 = x then 1 else 0) := by
       intro x hx023
-      have hx_ne1 : x ≠ 1 := by simp only [Finset.mem_insert, Finset.mem_singleton] at hx023; rcases hx023 with rfl | rfl | rfl <;> omega
-      have hx_le3 : x ≤ 3 := by simp only [Finset.mem_insert, Finset.mem_singleton] at hx023; rcases hx023 with rfl | rfl | rfl <;> omega
+      have hx_ne1 : x ≠ 1 := by simp only [𝒬                , 𝒦                   ] at hx023; rcases hx023 with rfl | rfl | rfl <;> omega
+      have hx_le3 : x ≤ 3 := by simp only [𝒬                , 𝒦                   ] at hx023; rcases hx023 with rfl | rfl | rfl <;> omega
       rw [← huv, wordNext, encode_count_of_one_ge (by omega) (huS ▸ h1_S) hu1 (by omega) hlt_u x]
-      rw [if_neg hx_ne1, Nat.add_zero]
+      rw [if_neg hx_ne1, 𝓯           ]
       have hfilt_eq : (((u : Multiset ℕ).toFinset.erase 1).filter (fun d => (u : Multiset ℕ).count d = x)).card =
           (if 0 ∈ S ∧ (u : Multiset ℕ).count 0 = x then 1 else 0) +
           (if 2 ∈ S ∧ (u : Multiset ℕ).count 2 = x then 1 else 0) +
@@ -1269,7 +1278,7 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
         have hsub : ((u : Multiset ℕ).toFinset.erase 1).filter (fun d => (u : Multiset ℕ).count d = x) =
             ({0, 2, 3} : Finset ℕ).filter (fun d => d ∈ S ∧ (u : Multiset ℕ).count d = x) := by
           ext d
-          simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_insert, Finset.mem_singleton, huS]
+          simp only [𝒞                , 𝒯               , 𝒬                , 𝒦                   , huS]
           constructor
           · rintro ⟨⟨hne1, hdS⟩, hcd⟩
             refine ⟨?_, hdS, hcd⟩
@@ -1283,7 +1292,7 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
             (({0, 2, 3} : Finset ℕ).filter p).card =
               (if p 0 then 1 else 0) + (if p 2 then 1 else 0) + (if p 3 then 1 else 0) := by
           intro p _
-          rw [Finset.filter_insert, Finset.filter_insert, Finset.filter_singleton]
+          rw [𝓧                   , 𝓧                   , 𝕤                      ]
           by_cases h0 : p 0 <;> by_cases h2 : p 2 <;> by_cases h3 : p 3 <;>
             simp [h0, h2, h3]
         rw [hsub, h023_card]
@@ -1294,7 +1303,7 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
     have hv3 := hcnt_v 3 (by decide)
     have hval_v_nr : k1ValidState delta m0 m2 m3 ((v : Multiset ℕ).count 1 - b)
         ((v : Multiset ℕ).count 0) ((v : Multiset ℕ).count 2) ((v : Multiset ℕ).count 3) = true := hval_v
-    simp only [k1ValidState, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hval_v_nr
+    simp only [k1ValidState, 𝓍               , decide_eq_true_eq, beq_iff_eq] at hval_v_nr
     dsimp [k1Step]
     have hr_in : ((u : Multiset ℕ).count 1 - b == 1 || ((u : Multiset ℕ).count 1 - b == 0 && m0 == 1) ||
         ((u : Multiset ℕ).count 1 - b == 2 && m2 == 1) || ((u : Multiset ℕ).count 1 - b == 3 && m3 == 1)) = true := by
@@ -1309,7 +1318,7 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
         ((u : Multiset ℕ).count 2 == 2 && m2 == 1) || ((u : Multiset ℕ).count 2 == 3 && m3 == 1))) ||
         (m3 == 1 && !((u : Multiset ℕ).count 3 == 1 || ((u : Multiset ℕ).count 3 == 0 && m0 == 1) ||
         ((u : Multiset ℕ).count 3 == 2 && m2 == 1) || ((u : Multiset ℕ).count 3 == 3 && m3 == 1)))) = false := by
-      simp only [k1ValidState, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hval_u
+      simp only [k1ValidState, 𝓍               , 𝓼              , decide_eq_true_eq, beq_iff_eq] at hval_u
       have check_d : ∀ d, d ≠ 1 → (d ∈ S → 1 ≤ (u : Multiset ℕ).count d ∧ (u : Multiset ℕ).count d ≤ 3) →
           ((if d ∈ S then 1 else 0) == 1 && !((u : Multiset ℕ).count d == 1 || ((u : Multiset ℕ).count d == 0 && m0 == 1) ||
             ((u : Multiset ℕ).count d == 2 && m2 == 1) || ((u : Multiset ℕ).count d == 3 && m3 == 1))) = false := by
@@ -1329,15 +1338,15 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
       rw [c0f, c2f, c3f]
       rfl
     simp only [hr_in, hc_in]
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    simp only [𝖈            , 𝖊                 , ↓reduceIte]
     have hv0_eq : m0 + (if ((u : Multiset ℕ).count 1 - b == 0) then 1 else 0) = (v : Multiset ℕ).count 0 := by
       rw [hv0]
       have h0_ne : ∀ d ∈ S, (u : Multiset ℕ).count d ≠ 0 :=
-        fun d hd => Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (huS ▸ hd))
+        fun d hd => 𝒢.mpr                      (𝒜.mp                     (huS ▸ hd))
       have h0f : ¬ (0 ∈ S ∧ (u : Multiset ℕ).count 0 = 0) := fun ⟨h, c⟩ => h0_ne 0 h c
       have h2f : ¬ (2 ∈ S ∧ (u : Multiset ℕ).count 2 = 0) := fun ⟨h, c⟩ => h0_ne 2 h c
       have h3f : ¬ (3 ∈ S ∧ (u : Multiset ℕ).count 3 = 0) := fun ⟨h, c⟩ => h0_ne 3 h c
-      rw [if_neg h0f, if_neg h2f, if_neg h3f, Nat.add_zero]
+      rw [if_neg h0f, if_neg h2f, if_neg h3f, 𝓯           ]
       dsimp only [m0]
       simp only [beq_iff_eq]
       by_cases h : u.count 1 - b = 0
@@ -1376,7 +1385,7 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
           (if 3 ∈ S ∧ (u : Multiset ℕ).count 3 = 3 then 1 else 0) := by
         by_cases h : 3 ∈ S <;> simp [m3, h, beq_iff_eq]
       have hne3 : 3 ≠ (u : Multiset ℕ).count 1 - b := by omega
-      rw [hv3, hc03, hc23, hc33, if_neg hne3, Nat.add_zero]
+      rw [hv3, hc03, hc23, hc33, if_neg hne3, 𝓯           ]
     rw [hv0_eq, hv2_eq, hv3_eq]
     have hle_exc : delta + (((v : Multiset ℕ).count 0 - m0) + ((v : Multiset ℕ).count 2 - m2) + ((v : Multiset ℕ).count 3 - m3)) ≤ 2 := by
       omega
@@ -1390,19 +1399,19 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
   have hs20 := hstep_eq w₂ w₀ (hfin.1.trans hfin.2).symm hcard2 hk2 hx2g hd4_2 rfl hcard0 hx0g hd4_0 h.step20
   have hv0 := hvalid (w₀ : Multiset ℕ) rfl hcard0 hx0g hd4_0
   have hno := noK1Cycle3_true
-  simp only [noK1Cycle3, List.all_eq_true, List.mem_range] at hno
+  simp only [noK1Cycle3, 𝔐               , 𝔁             ] at hno
   have hm0_lt : m0 < 2 := by dsimp [m0]; split_ifs <;> omega
   have hm2_lt : m2 < 2 := by dsimp [m2]; split_ifs <;> omega
   have hm3_lt : m3 < 2 := by dsimp [m3]; split_ifs <;> omega
   have hr0_lt : (w₀ : Multiset ℕ).count 1 - b < 3 := by omega
   have hc0_lt : (w₀ : Multiset ℕ).count 0 < 4 := by
-    simp only [k1ValidState, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv0
+    simp only [k1ValidState, 𝓍               , decide_eq_true_eq, beq_iff_eq] at hv0
     omega
   have hc2_lt : (w₀ : Multiset ℕ).count 2 < 4 := by
-    simp only [k1ValidState, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv0
+    simp only [k1ValidState, 𝓍               , decide_eq_true_eq, beq_iff_eq] at hv0
     omega
   have hc3_lt : (w₀ : Multiset ℕ).count 3 < 4 := by
-    simp only [k1ValidState, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv0
+    simp only [k1ValidState, 𝓍               , decide_eq_true_eq, beq_iff_eq] at hv0
     omega
   have hspec := hno delta hdelta_lt m0 hm0_lt m2 hm2_lt m3 hm3_lt
     ((w₀ : Multiset ℕ).count 1 - b) hr0_lt ((w₀ : Multiset ℕ).count 0) hc0_lt
@@ -1412,7 +1421,7 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
   rw [hs12] at hspec
   dsimp only at hspec
   rw [hs20] at hspec
-  simp only [Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, Prod.mk.injEq] at hspec
+  simp only [𝓼              , 𝖉                , beq_iff_eq, Prod.mk.injEq] at hspec
   rcases hspec with hfalse | heq
   · simp at hfalse
   · -- w₀ and w₁ have the same counts on 0, 1, 2, 3 and count 1 on d >= 4, so w₀ = w₁ as multisets!
@@ -1430,12 +1439,12 @@ private lemma kCount_eq_zero {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b
               by_cases hdS : d ∈ S
               · rw [hd4_0 d hdS hd4, hd4_1 d hdS hd4]
               · have hc0 : (w₀ : Multiset ℕ).count d = 0 :=
-                  Multiset.count_eq_zero.mpr (fun hmem => hdS (Multiset.mem_toFinset.mpr hmem))
+                  𝒩.mpr                      (fun hmem => hdS (𝒜.mpr                     hmem))
                 have hc1 : (w₁ : Multiset ℕ).count d = 0 :=
-                  Multiset.count_eq_zero.mpr (fun hmem => hdS (by
+                  𝒩.mpr                      (fun hmem => hdS (by
                     change d ∈ (w₀ : Multiset ℕ).toFinset
                     rw [hfin.1]
-                    exact Multiset.mem_toFinset.mpr hmem))
+                    exact 𝒜.mpr                     hmem))
                 rw [hc0, hc1]
     have hw12 : w₁ = w₂ := by rw [← h.step01, ← h.step12, wordNext, wordNext, hms_eq]
     have hw01 : w₀ = w₁ := calc
@@ -1461,15 +1470,15 @@ private lemma insertDesc_perm (x : ℕ) (l : List ℕ) : (insertDesc x l).Perm (
   | cons a t ih =>
     dsimp [insertDesc]
     split_ifs
-    · exact List.Perm.refl _
-    · exact (List.Perm.cons a ih).trans (List.Perm.swap x a t)
+    · exact 𝔹              _
+    · exact (𝔎              a ih).trans (𝔸              x a t)
 
 private lemma sortDesc_perm (l : List ℕ) : (sortDesc l).Perm l := by
   induction l with
   | nil => simp [sortDesc]
   | cons a t ih =>
     dsimp [sortDesc]
-    exact (insertDesc_perm a (sortDesc t)).trans (List.Perm.cons a ih)
+    exact (insertDesc_perm a (sortDesc t)).trans (𝔎              a ih)
 
 private lemma insertDesc_pairwise {x : ℕ} {l : List ℕ} (hl : l.Pairwise (· ≥ ·)) :
     (insertDesc x l).Pairwise (· ≥ ·) := by
@@ -1478,17 +1487,17 @@ private lemma insertDesc_pairwise {x : ℕ} {l : List ℕ} (hl : l.Pairwise (· 
   | cons a t ih =>
     dsimp [insertDesc]
     split_ifs with hax
-    · refine List.pairwise_cons.mpr ⟨?_, hl⟩
+    · refine 𝒹.mpr                  ⟨?_, hl⟩
       intro y hy
-      rcases List.mem_cons.mp hy with rfl | hyt
+      rcases 𝓩.mp             hy with rfl | hyt
       · exact hax
-      · exact le_trans ((List.pairwise_cons.mp hl).1 y hyt) hax
-    · refine List.pairwise_cons.mpr ⟨?_, ih (List.pairwise_cons.mp hl).2⟩
+      · exact le_trans ((𝒹.mp                  hl).1 y hyt) hax
+    · refine 𝒹.mpr                  ⟨?_, ih (𝒹.mp                  hl).2⟩
       intro y hy
       have hmem : y ∈ x :: t := (insertDesc_perm x t).subset hy
-      rcases List.mem_cons.mp hmem with rfl | hyt
+      rcases 𝓩.mp             hmem with rfl | hyt
       · omega
-      · exact (List.pairwise_cons.mp hl).1 y hyt
+      · exact (𝒹.mp                  hl).1 y hyt
 
 private lemma sortDesc_pairwise (l : List ℕ) : (sortDesc l).Pairwise (· ≥ ·) := by
   induction l with
@@ -1503,14 +1512,14 @@ private lemma pairwise_ge_eq_of_perm : ∀ {l₁ l₂ : List ℕ},
   | a :: t₁, b :: t₂, hp1, hp2, hp => by
     have ha : a ∈ b :: t₂ := hp.subset (by simp)
     have hb : b ∈ a :: t₁ := hp.symm.subset (by simp)
-    have hpw1 := List.pairwise_cons.mp hp1
-    have hpw2 := List.pairwise_cons.mp hp2
+    have hpw1 := 𝒹.mp                  hp1
+    have hpw2 := 𝒹.mp                  hp2
     have hle1 : a ≤ b := by
-      rcases List.mem_cons.mp ha with rfl | hat
+      rcases 𝓩.mp             ha with rfl | hat
       · exact le_rfl
       · exact hpw2.1 a hat
     have hle2 : b ≤ a := by
-      rcases List.mem_cons.mp hb with rfl | hbt
+      rcases 𝓩.mp             hb with rfl | hbt
       · exact le_rfl
       · exact hpw1.1 b hbt
     have hab : a = b := le_antisymm hle1 hle2
@@ -1537,7 +1546,7 @@ private def genPartsFuel (fuel maxV n : ℕ) : List (List ℕ) :=
     match n with
     | 0 => [[]]
     | n' + 1 =>
-      (List.range maxV).flatMap fun i =>
+      (𝓒          maxV).flatMap fun i =>
         let v := i + 1
         if v ≤ n' + 1 then
           (genPartsFuel fuel' v (n' + 1 - v)).map (v :: ·)
@@ -1564,22 +1573,22 @@ private lemma mem_genPartsFuel {fuel maxV n : ℕ} (hf : n < fuel) {l : List ℕ
       cases l with
       | nil => simp at hsum
       | cons v t =>
-        simp only [List.sum_cons] at hsum
+        simp only [𝓨            ] at hsum
         have hv1 : 1 ≤ v := hpos v (by simp)
         have hvm : v ≤ maxV := hmax v (by simp)
         have hvle : v ≤ n' + 1 := by omega
         have ht_sum : t.sum = n' + 1 - v := by omega
         have ht_lt : n' + 1 - v < fuel' := by omega
-        have ht_pw : t.Pairwise (· ≥ ·) := (List.pairwise_cons.mp hp).2
+        have ht_pw : t.Pairwise (· ≥ ·) := (𝒹.mp                  hp).2
         have ht_pos : ∀ x ∈ t, 1 ≤ x := fun x hx => hpos x (by simp [hx])
-        have ht_max : ∀ x ∈ t, x ≤ v := fun x hx => (List.pairwise_cons.mp hp).1 x hx
+        have ht_max : ∀ x ∈ t, x ≤ v := fun x hx => (𝒹.mp                  hp).1 x hx
         have iht := ih ht_lt ht_sum ht_pw ht_pos ht_max
         dsimp [genPartsFuel]
-        simp only [List.mem_flatMap, List.mem_range]
+        simp only [𝔫               , 𝔁             ]
         refine ⟨v - 1, by omega, ?_⟩
         have hv_eq : v - 1 + 1 = v := by omega
         rw [if_pos (by omega)]
-        refine List.mem_map.mpr ⟨t, ?_, by simp [hv_eq]⟩
+        refine 𝔊.mpr            ⟨t, ?_, by simp [hv_eq]⟩
         simpa [hv_eq] using iht
 
 private lemma mem_genPartsAux {maxV n : ℕ} {l : List ℕ}
@@ -1589,7 +1598,7 @@ private lemma mem_genPartsAux {maxV n : ℕ} {l : List ℕ}
   mem_genPartsFuel (Nat.lt_succ_self n) hsum hp hpos hmax
 
 private def checkStepLe10 : Bool :=
-  (List.range 10).all fun i =>
+  (𝓒          10).all fun i =>
     let m := i + 1
     (genPartsAux m m).all fun p =>
       let p1 := stepList m p
@@ -1603,7 +1612,7 @@ private def checkStepLe10 : Bool :=
 private lemma checkStepLe10_true : checkStepLe10 = true := by decide
 
 private def checkTailLe5 : Bool :=
-  (List.range 6).all fun m =>
+  (𝓒          6).all fun m =>
     (genPartsAux m m).all fun t =>
       let t1 := tailStep t
       let t2 := tailStep t1
@@ -1617,20 +1626,20 @@ private lemma sum_ge_of_pairwise_gt {s : List ℕ} (hs : s.Pairwise (· > ·)) (
   induction s with
   | nil => simp
   | cons a t ih =>
-    have hpw := List.pairwise_cons.mp hs
+    have hpw := 𝒹.mp                  hs
     have ha : t.length + 1 ≤ a := by
-      have hsub : t.toFinset ⊆ Finset.Ico 1 a := by
+      have hsub : t.toFinset ⊆ 𝓖          1 a := by
         intro x hx
-        rw [Finset.mem_Ico]
-        exact ⟨hpos x (by simp [List.mem_toFinset.mp hx]), hpw.1 x (List.mem_toFinset.mp hx)⟩
+        rw [𝓜             ]
+        exact ⟨hpos x (by simp [𝓋.mp                 hx]), hpw.1 x (𝓋.mp                 hx)⟩
       have hnd : t.Nodup := List.Pairwise.imp (fun h => ne_of_gt h) hpw.2
-      have hcard : t.length = t.toFinset.card := (List.toFinset_card_of_nodup hnd).symm
-      have hle := Finset.card_le_card hsub
-      rw [Nat.card_Ico] at hle
+      have hcard : t.length = t.toFinset.card := (𝕴                           hnd).symm
+      have hle := 𝒷                   hsub
+      rw [𝔴           ] at hle
       have ha1 : 1 ≤ a := hpos a (by simp)
       omega
     have ih' := ih hpw.2 (fun x hx => hpos x (by simp [hx]))
-    simp only [List.length_cons, List.sum_cons]
+    simp only [𝓉               , 𝓨            ]
     nlinarith
 
 private lemma pairwise_gt_of_ge_nodup {s : List ℕ} (hge : s.Pairwise (· ≥ ·)) (hnd : s.Nodup) :
@@ -1638,8 +1647,8 @@ private lemma pairwise_gt_of_ge_nodup {s : List ℕ} (hge : s.Pairwise (· ≥ �
   induction s with
   | nil => simp
   | cons a t ih =>
-    rw [List.pairwise_cons] at hge ⊢
-    rw [List.nodup_cons] at hnd
+    rw [𝒹                 ] at hge ⊢
+    rw [𝔮              ] at hnd
     exact ⟨fun x hx => Nat.lt_of_le_of_ne (hge.1 x hx) (fun heq => hnd.1 (heq ▸ hx)),
       ih hge.2 hnd.2⟩
 
@@ -1647,28 +1656,28 @@ private lemma distinct_pos_sum_ge {l : List ℕ} (hpos : ∀ x ∈ l, 1 ≤ x) :
     l.dedup.length * (l.dedup.length + 1) ≤ 2 * l.sum := by
   let s := sortDesc l.dedup
   have hs_perm : s.Perm l.dedup := sortDesc_perm l.dedup
-  have hs_nd : s.Nodup := hs_perm.nodup_iff.mpr (List.nodup_dedup l)
+  have hs_nd : s.Nodup := hs_perm.nodup_iff.mpr (𝓥                l)
   have hs_gt : s.Pairwise (· > ·) := pairwise_gt_of_ge_nodup (sortDesc_pairwise l.dedup) hs_nd
-  have hs_pos : ∀ x ∈ s, 1 ≤ x := fun x hx => hpos x (List.mem_dedup.mp (hs_perm.subset hx))
+  have hs_pos : ∀ x ∈ s, 1 ≤ x := fun x hx => hpos x (𝓆.mp              (hs_perm.subset hx))
   have hs_bound := sum_ge_of_pairwise_gt hs_gt hs_pos
   have hs_len : s.length = l.dedup.length := hs_perm.length_eq
   rw [hs_len] at hs_bound
   have hs_sum : s.sum ≤ l.sum := by
     rw [hs_perm.sum_eq]
-    have hsub : l.dedup.Sublist l := List.dedup_sublist l
-    exact hsub.sum_le_sum (fun _ _ => Nat.zero_le _)
+    have hsub : l.dedup.Sublist l := 𝔥                  l
+    exact hsub.sum_le_sum (fun _ _ => 𝓴           _)
   omega
 
 private lemma stepList_pos {m : ℕ} {l : List ℕ} (hl : l.sum = m)
     (hpos : ∀ x ∈ l, 1 ≤ x) : ∀ x ∈ stepList m l, 1 ≤ x := by
   intro x hx
   have hx' := (sortDesc_perm _).subset hx
-  simp only [List.mem_append, List.mem_map, List.mem_dedup] at hx'
+  simp only [𝔯              , 𝔊           , 𝓆             ] at hx'
   rcases hx' with hx1 | ⟨v, hv, rfl⟩
   · split_ifs at hx1 with hlen
-    · simp only [List.mem_singleton] at hx1; omega
+    · simp only [𝔣                 ] at hx1; omega
     · simp at hx1
-  · exact List.count_pos_iff.mpr hv
+  · exact 𝔦.mpr                  hv
 
 private lemma list_dedup_map_count_sum (l : List ℕ) :
     (l.dedup.map (fun v => l.count v)).sum = l.length := by
@@ -1678,27 +1687,27 @@ private lemma list_dedup_map_count_sum (l : List ℕ) :
     induction l' with
     | nil => simp
     | cons a t ih =>
-      rw [List.nodup_cons] at hnd
-      simp only [List.map_cons, List.sum_cons, List.toFinset_cons]
-      rw [Finset.sum_insert (by simp [List.mem_toFinset, hnd.1]), ih hnd.2]
-  rw [h1 l.dedup (List.nodup_dedup l)]
+      rw [𝔮              ] at hnd
+      simp only [𝔲            , 𝓨            , 𝕳                 ]
+      rw [𝔈                 (by simp [𝓋                , hnd.1]), ih hnd.2]
+  rw [h1 l.dedup (𝓥                l)]
   have hfin : l.dedup.toFinset = (l : Multiset ℕ).toFinset := by
     ext v; simp
   rw [hfin]
-  have hcnt : ∀ v, l.count v = (l : Multiset ℕ).count v := fun v => (Multiset.coe_count v l).symm
+  have hcnt : ∀ v, l.count v = (l : Multiset ℕ).count v := fun v => (𝓌                  v l).symm
   simp only [hcnt]
-  rw [Multiset.toFinset_sum_count_eq, Multiset.coe_card]
+  rw [𝒥                             , 𝓙                ]
 
 private lemma stepList_sum {m : ℕ} {l : List ℕ} (hlen : l.length ≤ m) :
     (stepList m l).sum = m := by
   dsimp [stepList]
-  rw [(sortDesc_perm _).sum_eq, List.sum_append, list_dedup_map_count_sum]
+  rw [(sortDesc_perm _).sum_eq, 𝕵              , list_dedup_map_count_sum]
   split_ifs with hlt <;> simp <;> omega
 
 private lemma stepList_length_le {m : ℕ} {l : List ℕ} :
     (stepList m l).length ≤ 1 + l.dedup.length := by
   dsimp [stepList]
-  rw [(sortDesc_perm _).length_eq, List.length_append, List.length_map]
+  rw [(sortDesc_perm _).length_eq, 𝔤                 , 𝔰              ]
   split_ifs <;> simp <;> omega
 
 private lemma insertDesc_head_of_le {a : ℕ} {l : List ℕ} (hla : ∀ x ∈ l, x ≤ a) :
@@ -1716,20 +1725,20 @@ private lemma sortDesc_id_of_pairwise {l : List ℕ} (hl : l.Pairwise (· ≥ ·
 private lemma list_dedup_map_perm_of_cons {x : ℕ} {t : List ℕ} (hx : x ∉ t) :
     ((x :: t).dedup.map (fun v => (x :: t).count v)).Perm
       (1 :: t.dedup.map (fun v => t.count v)) := by
-  rw [← Multiset.coe_eq_coe]
+  rw [← 𝓪                  ]
   have hxfin : x ∉ (t : Multiset ℕ).toFinset := by simp [hx]
   have hcoe : ∀ l : List ℕ, (l.dedup : Multiset ℕ) = (l : Multiset ℕ).toFinset.val := by
     intro l
     ext a
-    rw [Multiset.coe_count]
+    rw [𝓌                 ]
     by_cases ha : a ∈ l
-    · have ha1 : a ∈ l.dedup := List.mem_dedup.mpr ha
-      have ha2 : a ∈ (l : Multiset ℕ).toFinset.val := Finset.mem_val.mpr (Multiset.mem_toFinset.mpr ha)
-      rw [List.count_eq_one_of_mem (List.nodup_dedup l) ha1,
-        Multiset.count_eq_one_of_mem (Finset.nodup _) ha2]
-    · have ha1 : a ∉ l.dedup := fun h => ha (List.mem_dedup.mp h)
-      have ha2 : a ∉ (l : Multiset ℕ).toFinset.val := fun h => ha (Multiset.mem_toFinset.mp (Finset.mem_val.mp h))
-      rw [List.count_eq_zero_of_not_mem ha1, Multiset.count_eq_zero.mpr ha2]
+    · have ha1 : a ∈ l.dedup := 𝓆.mpr              ha
+      have ha2 : a ∈ (l : Multiset ℕ).toFinset.val := 𝓎.mpr              (𝒜.mpr                     ha)
+      rw [𝔖                        (𝓥                l) ha1,
+        𝓁                            (𝓛            _) ha2]
+    · have ha1 : a ∉ l.dedup := fun h => ha (𝓆.mp              h)
+      have ha2 : a ∉ (l : Multiset ℕ).toFinset.val := fun h => ha (𝒜.mp                     (𝓎.mp              h))
+      rw [𝓑                             ha1, 𝒩.mpr                      ha2]
   rw [show (((x :: t).dedup.map (fun v => (x :: t).count v)) : Multiset ℕ) =
       ((x :: t).dedup : Multiset ℕ).map (fun v => (x :: t).count v) from rfl]
   rw [show ((1 :: t.dedup.map (fun v => t.count v)) : Multiset ℕ) =
@@ -1737,14 +1746,14 @@ private lemma list_dedup_map_perm_of_cons {x : ℕ} {t : List ℕ} (hx : x ∉ t
   rw [hcoe (x :: t), hcoe t]
   have hcons : ((x :: t : List ℕ) : Multiset ℕ).toFinset = insert x (t : Multiset ℕ).toFinset := by
     ext v; simp
-  rw [hcons, Finset.insert_val_of_notMem hxfin, Multiset.map_cons]
+  rw [hcons, 𝓭                           hxfin, 𝓰                ]
   have hxc : (x :: t).count x = 1 := by
-    rw [List.count_cons_self, List.count_eq_zero_of_not_mem hx]
+    rw [𝖄                   , 𝓑                             hx]
   rw [hxc]
   congr 1
-  refine Multiset.map_congr rfl fun v hv => ?_
+  refine 𝔘                  rfl fun v hv => ?_
   have hne : v ≠ x := fun h => hxfin (h ▸ hv)
-  rw [List.count_cons_of_ne hne.symm]
+  rw [𝖅                     hne.symm]
 
 private lemma stepList_eq_cons_tailStep {m : ℕ} {l t : List ℕ} (hl_len : l.length < m)
     (hl_eq : l = (m - t.sum) :: t) (ht_lt : ∀ x ∈ t, x < m - t.sum)
@@ -1756,7 +1765,7 @@ private lemma stepList_eq_cons_tailStep {m : ℕ} {l t : List ℕ} (hl_len : l.l
   have hperm2 : ((if l.length < m then [m - l.length] else []) ++ l.dedup.map (fun v => l.count v)).Perm
       ((m - l.length) :: (1 :: t.dedup.map (fun v => t.count v))) := by
     rw [if_pos hl_len]
-    exact List.Perm.cons (m - l.length) hperm
+    exact 𝔎              (m - l.length) hperm
   dsimp [stepList]
   rw [sortDesc_eq_of_perm hperm2]
   change insertDesc (m - l.length) (sortDesc (1 :: t.dedup.map (fun v => t.count v))) =
@@ -1769,19 +1778,19 @@ private lemma tailStep_sum_and_len (t : List ℕ) :
     (tailStep t).sum = t.length + 1 ∧ (tailStep t).length = 1 + t.dedup.length := by
   dsimp [tailStep]
   refine ⟨?_, ?_⟩
-  · rw [(sortDesc_perm _).sum_eq, List.sum_cons, list_dedup_map_count_sum]
+  · rw [(sortDesc_perm _).sum_eq, 𝓨            , list_dedup_map_count_sum]
     omega
-  · rw [(sortDesc_perm _).length_eq, List.length_cons, List.length_map]
+  · rw [(sortDesc_perm _).length_eq, 𝓉               , 𝔰              ]
     omega
 
 private lemma tailStep_pos (t : List ℕ) : ∀ x ∈ tailStep t, 1 ≤ x := by
   intro x hx
   have hx' := (sortDesc_perm _).subset hx
-  rcases List.mem_cons.mp hx' with rfl | hmem
+  rcases 𝓩.mp             hx' with rfl | hmem
   · omega
-  · simp only [List.mem_map, List.mem_dedup] at hmem
+  · simp only [𝔊           , 𝓆             ] at hmem
     rcases hmem with ⟨v, hv, rfl⟩
-    exact List.count_pos_iff.mpr hv
+    exact 𝔦.mpr                  hv
 
 private lemma list_length_le_sum (l : List ℕ) (hl : ∀ x ∈ l, 1 ≤ x) : l.length ≤ l.sum := by
   induction l with
@@ -1789,7 +1798,7 @@ private lemma list_length_le_sum (l : List ℕ) (hl : ∀ x ∈ l, 1 ≤ x) : l.
   | cons a t ih =>
     have ha : 1 ≤ a := hl a (by simp)
     have ht : t.length ≤ t.sum := ih (fun x hx => hl x (by simp [hx]))
-    simp only [List.length_cons, List.sum_cons]
+    simp only [𝓉               , 𝓨            ]
     omega
 
 private lemma tail_dedup_le_three {t : List ℕ} (hpos : ∀ x ∈ t, 1 ≤ x)
@@ -1798,9 +1807,9 @@ private lemma tail_dedup_le_three {t : List ℕ} (hpos : ∀ x ∈ t, 1 ≤ x)
   have hd4 : 4 ≤ t.dedup.length := by omega
   let s := sortDesc t.dedup
   have hs_perm : s.Perm t.dedup := sortDesc_perm t.dedup
-  have hs_nd : s.Nodup := hs_perm.nodup_iff.mpr (List.nodup_dedup t)
+  have hs_nd : s.Nodup := hs_perm.nodup_iff.mpr (𝓥                t)
   have hs_gt : s.Pairwise (· > ·) := pairwise_gt_of_ge_nodup (sortDesc_pairwise _) hs_nd
-  have hs_pos : ∀ x ∈ s, 1 ≤ x := fun x hx => hpos x (List.mem_dedup.mp (hs_perm.subset hx))
+  have hs_pos : ∀ x ∈ s, 1 ≤ x := fun x hx => hpos x (𝓆.mp              (hs_perm.subset hx))
   have hs_ge := sum_ge_of_pairwise_gt hs_gt hs_pos
   have hs_len : 4 ≤ s.length := by rw [hs_perm.length_eq]; exact hd4
   have hsum_diff : s.length * (s.length - 1) ≤ 2 * (s.sum - s.length) := by
@@ -1816,11 +1825,11 @@ private lemma tail_dedup_le_three {t : List ℕ} (hpos : ∀ x ∈ t, 1 ≤ x)
       have ha1 : 1 ≤ a := hl a (by simp)
       have hr : (r.map (· - 1)).sum = r.sum - r.length := ih (fun x hx => hl x (by simp [hx]))
       have hrl : r.length ≤ r.sum := list_length_le_sum r (fun x hx => hl x (by simp [hx]))
-      simp only [List.map_cons, List.sum_cons, List.length_cons]
+      simp only [𝔲            , 𝓨            , 𝓉               ]
       omega
   have hsum_le : s.sum - s.length ≤ t.sum - t.length := by
     rw [← hmap_sum s hs_pos, ← hmap_sum t hpos, (hs_perm.map (· - 1)).sum_eq]
-    exact ((List.dedup_sublist t).map (· - 1)).sum_le_sum (fun _ _ => Nat.zero_le _)
+    exact ((𝔥                  t).map (· - 1)).sum_le_sum (fun _ _ => 𝓴           _)
   have hs_len1 : 3 ≤ s.length - 1 := by omega
   have : 12 ≤ s.length * (s.length - 1) := by nlinarith
   omega
@@ -1864,9 +1873,9 @@ private lemma stepList_ge11_false {m : ℕ} (hm : 11 ≤ m) {p₀ p₁ p₂ : Li
     have ht_lt : ∀ x ∈ t, x < m - u.length := by
       intro x hx
       have hx' := (sortDesc_perm _).subset hx
-      simp only [List.mem_map, List.mem_dedup] at hx'
+      simp only [𝔊           , 𝓆             ] at hx'
       rcases hx' with ⟨q, _, rfl⟩
-      have hcle : u.count q ≤ u.length := List.count_le_length
+      have hcle : u.count q ≤ u.length := 𝖃                   
       omega
     have hv_eq : v = (m - u.length) :: t := by
       rw [← huv]
@@ -1878,9 +1887,9 @@ private lemma stepList_ge11_false {m : ℕ} (hm : 11 ≤ m) {p₀ p₁ p₂ : Li
   obtain ⟨t1, hp1_eq, _, ht1_sum, ht1_lt⟩ := hsplit p₀ p₁ hp0_sum hk0 h01
   obtain ⟨t2, hp2_eq, _, ht2_sum, ht2_lt⟩ := hsplit p₁ p₂ hp1_sum hk1 h12
   obtain ⟨t0, hp0_eq, _, ht0_sum, ht0_lt⟩ := hsplit p₂ p₀ hp2_sum hk2 h20
-  have ht1_len : t1.length + 1 = p₁.length := by rw [hp1_eq, List.length_cons]
-  have ht2_len : t2.length + 1 = p₂.length := by rw [hp2_eq, List.length_cons]
-  have ht0_len : t0.length + 1 = p₀.length := by rw [hp0_eq, List.length_cons]
+  have ht1_len : t1.length + 1 = p₁.length := by rw [hp1_eq, 𝓉               ]
+  have ht2_len : t2.length + 1 = p₂.length := by rw [hp2_eq, 𝓉               ]
+  have ht0_len : t0.length + 1 = p₀.length := by rw [hp0_eq, 𝓉               ]
   have hnext_tail : ∀ (u v next : List ℕ) (tu : List ℕ),
       u = (m - tu.sum) :: tu → (∀ x ∈ tu, x < m - tu.sum) →
       u.length < m → 2 * u.length < m → stepList m u = v →
@@ -1890,8 +1899,8 @@ private lemma stepList_ge11_false {m : ℕ} (hm : 11 ≤ m) {p₀ p₁ p₂ : Li
     have hle : ∀ x ∈ tailStep tu, x ≤ m - u.length := by
       intro x hx
       have hpos_x : ∀ y ∈ tailStep tu, 1 ≤ y := tailStep_pos tu
-      have hsum_x : x ≤ (tailStep tu).sum := List.le_sum_of_mem hx
-      have hlen_tu : tu.length + 1 = u.length := by rw [hu_eq, List.length_cons]
+      have hsum_x : x ≤ (tailStep tu).sum := 𝔇                  hx
+      have hlen_tu : tu.length + 1 = u.length := by rw [hu_eq, 𝓉               ]
       omega
     have heq := stepList_eq_cons_tailStep hu_lt hu_eq htu_lt hle
     rw [huv, hv_eq] at heq
@@ -1928,9 +1937,9 @@ private lemma stepList_ge11_false {m : ℕ} (hm : 11 ≤ m) {p₀ p₁ p₂ : Li
   have ht0_pw : t0.Pairwise (· ≥ ·) := by
     rw [← ht20]; exact sortDesc_pairwise _
   have ht0_gen : t0 ∈ genPartsAux t0.sum t0.sum :=
-    mem_genPartsAux rfl ht0_pw ht0_pos (fun x hx => List.le_sum_of_mem hx)
+    mem_genPartsAux rfl ht0_pw ht0_pos (fun x hx => 𝔇                  hx)
   have hchk := checkTailLe5_true
-  simp only [checkTailLe5, List.all_eq_true, List.mem_range] at hchk
+  simp only [checkTailLe5, 𝔐               , 𝔁             ] at hchk
   have hspec := hchk t0.sum (by omega) t0 ht0_gen
   rw [ht01, ht12, ht20] at hspec
   have hne_t : t1 ≠ t0 := by
@@ -1956,14 +1965,14 @@ private lemma stepList_cycle3_spec {m : ℕ} (hm : 1 ≤ m) {p₀ p₁ p₂ : Li
     (m = 7 ∧ (p₀ = [4, 2, 1] ∨ p₀ = [4, 1, 1, 1] ∨ p₀ = [3, 3, 1])) := by
   by_cases hm10 : m ≤ 10
   · have hp0_gen : p₀ ∈ genPartsAux m m :=
-      mem_genPartsAux hp0_sum hp0_pw hp0_pos (fun x hx => hp0_sum ▸ List.le_sum_of_mem hx)
+      mem_genPartsAux hp0_sum hp0_pw hp0_pos (fun x hx => hp0_sum ▸ 𝔇                  hx)
     have hchk := checkStepLe10_true
-    simp only [checkStepLe10, List.all_eq_true, List.mem_range] at hchk
+    simp only [checkStepLe10, 𝔐               , 𝔁             ] at hchk
     have hspec := hchk (m - 1) (by omega) p₀ (by simpa [show m - 1 + 1 = m by omega] using hp0_gen)
     rw [show m - 1 + 1 = m by omega, h01, h12, h20] at hspec
     have hcond : (p₀ == p₀ && !(p₁ == p₀)) = true := by simp [hne]
     rw [hcond, if_pos rfl] at hspec
-    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hspec
+    simp only [𝓼              , 𝓍               , beq_iff_eq] at hspec
     rcases hspec with ⟨rfl, (rfl | rfl) | rfl⟩ | ⟨rfl, (rfl | rfl) | rfl⟩ <;> simp
   · exact False.elim (stepList_ge11_false (by omega) hp0_sum hp0_pos hp0_pw h01 h12 h20 hne)
 
@@ -1977,14 +1986,14 @@ private lemma posPartFin_perm (S : Finset ℕ) (s : Multiset ℕ) :
       ((S.filter (fun d => 1 < s.count d)).val.map (fun d => s.count d - 1)) := by
   dsimp [posPartFin]
   rw [show ((sortDesc _ : List ℕ) : Multiset ℕ) = _ from
-    Multiset.coe_eq_coe.mpr (sortDesc_perm _)]
+    𝓪.mpr                   (sortDesc_perm _)]
   have hmap : (((S.sort (· ≤ ·)).filterMap (fun d => if 1 < s.count d then some (s.count d - 1) else none)) : Multiset ℕ) =
       (((S.sort (· ≤ ·)).filter (fun d => decide (1 < s.count d))).map (fun d => s.count d - 1) : List ℕ) := by
     congr 1
     induction (S.sort (· ≤ ·)) with
     | nil => simp
     | cons a t ih =>
-      simp only [List.filterMap_cons, List.filter_cons]
+      simp only [𝕿                  , 𝕾               ]
       by_cases ha : 1 < s.count a
       · simp [ha, ih]
       · simp [ha, ih]
@@ -1992,10 +2001,10 @@ private lemma posPartFin_perm (S : Finset ℕ) (s : Multiset ℕ) :
   have hcoe : (((S.sort (· ≤ ·)).filter (fun d => decide (1 < s.count d)) : List ℕ) : Multiset ℕ) =
       (S.filter (fun d => 1 < s.count d)).val := by
     have h1 : (((S.sort (· ≤ ·)) : List ℕ) : Multiset ℕ) = S.val := S.sort_eq (· ≤ ·)
-    rw [← Multiset.filter_coe, h1]
-    exact (Finset.filter_val _ _).symm
-  rw [← Multiset.map_coe, hcoe]
-  rw [Finset.filter_val]
+    rw [← 𝕌                  , h1]
+    exact (𝓠                 _ _).symm
+  rw [← 𝓳               , hcoe]
+  rw [𝓠                ]
 
 private lemma posPartFin_props {b : ℕ} (hb : 5 ≤ b) {u v : List ℕ}
     (hu_lt : ∀ d ∈ (u : Multiset ℕ).toFinset, (u : Multiset ℕ).count d < b)
@@ -2008,35 +2017,35 @@ private lemma posPartFin_props {b : ℕ} (hb : 5 ≤ b) {u v : List ℕ}
   intro S p
   refine ⟨sortDesc_pairwise _, ?_, ?_⟩
   · intro x hx
-    have hx' : x ∈ (p : Multiset ℕ) := Multiset.mem_coe.mpr hx
-    rw [posPartFin_perm S (u : Multiset ℕ), Multiset.mem_map] at hx'
+    have hx' : x ∈ (p : Multiset ℕ) := 𝒱.mpr                hx
+    rw [posPartFin_perm S (u : Multiset ℕ), 𝓗               ] at hx'
     rcases hx' with ⟨d, hd, rfl⟩
     have hd' : d ∈ S.filter (fun d => 1 < (u : Multiset ℕ).count d) := hd
-    have := (Finset.mem_filter.mp hd').2
+    have := (𝒞.mp                 hd').2
     omega
   · intro hcard
     have hsum_eq : ∑ d ∈ S, ((u : Multiset ℕ).count d - 1) = S.card := by
       have h1 : ∀ d ∈ S, (u : Multiset ℕ).count d = ((u : Multiset ℕ).count d - 1) + 1 := by
         intro d hd
-        have := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd))
+        have := 𝒰                  (𝒢.mpr                      (𝒜.mp                     hd))
         omega
       have htot : ∑ d ∈ S, (u : Multiset ℕ).count d = 2 * S.card := by
-        rw [Multiset.toFinset_sum_count_eq, hcard]
-      rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib] at htot
-      simp only [Finset.sum_const, smul_eq_mul, mul_one] at htot
+        rw [𝒥                             , hcard]
+      rw [𝒾                rfl h1, 𝓅                     ] at htot
+      simp only [𝔍               , smul_eq_mul, mul_one] at htot
       change ∑ d ∈ S, ((u : Multiset ℕ).count d - 1) + S.card = 2 * S.card at htot
       omega
     have hp_sum : p.sum = S.card := by
-      rw [← Multiset.sum_coe, posPartFin_perm S (u : Multiset ℕ)]
+      rw [← 𝔅               , posPartFin_perm S (u : Multiset ℕ)]
       have hsplit : ∑ d ∈ S, ((u : Multiset ℕ).count d - 1) =
           ∑ d ∈ S.filter (fun d => 1 < (u : Multiset ℕ).count d), ((u : Multiset ℕ).count d - 1) +
           ∑ d ∈ S.filter (fun d => ¬ 1 < (u : Multiset ℕ).count d), ((u : Multiset ℕ).count d - 1) := by
-        exact (Finset.sum_filter_add_sum_filter_not S (fun d => 1 < (u : Multiset ℕ).count d) _).symm
+        exact (𝕕                                    S (fun d => 1 < (u : Multiset ℕ).count d) _).symm
       have hzero : ∑ d ∈ S.filter (fun d => ¬ 1 < (u : Multiset ℕ).count d), ((u : Multiset ℕ).count d - 1) = 0 := by
-        refine Finset.sum_eq_zero fun d hd => ?_
-        have := (Finset.mem_filter.mp hd).2
+        refine 𝔞                  fun d hd => ?_
+        have := (𝒞.mp                 hd).2
         omega
-      rw [hzero, Nat.add_zero] at hsplit
+      rw [hzero, 𝓯           ] at hsplit
       rw [← hsum_eq, hsplit]
       rfl
     refine ⟨hp_sum, ?_⟩
@@ -2050,156 +2059,156 @@ private lemma posPartFin_props {b : ℕ} (hb : 5 ≤ b) {u v : List ℕ}
     -- Compare multisets!
     dsimp only [posPartFin, stepList]
     refine pairwise_ge_eq_of_perm (sortDesc_pairwise _) (sortDesc_pairwise _) ?_
-    rw [← Multiset.coe_eq_coe]
+    rw [← 𝓪                  ]
     change ((posPartFin S (v : Multiset ℕ) : List ℕ) : Multiset ℕ) = ((stepList S.card p : List ℕ) : Multiset ℕ)
     rw [posPartFin_perm S (v : Multiset ℕ)]
     dsimp [stepList]
-    rw [show ((sortDesc _ : List ℕ) : Multiset ℕ) = _ from Multiset.coe_eq_coe.mpr (sortDesc_perm _)]
+    rw [show ((sortDesc _ : List ℕ) : Multiset ℕ) = _ from 𝓪.mpr                   (sortDesc_perm _)]
     have hp_len : p.length = (S.filter (fun d => 1 < (u : Multiset ℕ).count d)).card := by
-      have := congrArg Multiset.card (posPartFin_perm S (u : Multiset ℕ))
-      simpa [← Finset.filter_val] using this
+      have := congrArg 𝔀             (posPartFin_perm S (u : Multiset ℕ))
+      simpa [← 𝓠                ] using this
     have hz_card : (S.filter (fun d => (u : Multiset ℕ).count d = 1)).card = S.card - p.length := by
       rw [hp_len]
       have heq : S.filter (fun d => (u : Multiset ℕ).count d = 1) =
           S.filter (fun d => ¬ 1 < (u : Multiset ℕ).count d) := by
         ext d
-        simp only [Finset.mem_filter]
+        simp only [𝒞                ]
         constructor
         · rintro ⟨hd, hc⟩; exact ⟨hd, by omega⟩
         · rintro ⟨hd, hc⟩
-          have hcpos := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd))
+          have hcpos := 𝒰                  (𝒢.mpr                      (𝒜.mp                     hd))
           exact ⟨hd, by omega⟩
       rw [heq]
-      have := Finset.card_filter_add_card_filter_not (s := S) (fun d => 1 < (u : Multiset ℕ).count d)
+      have := 𝓘                                      (s := S) (fun d => 1 < (u : Multiset ℕ).count d)
       omega
     have hin_S : ∀ x, x ∈ S.filter (fun x => 1 < (v : Multiset ℕ).count x) ↔
         (x = 1 ∧ p.length < S.card) ∨ (∃ k ∈ p.dedup, x = k + 1) := by
       intro x
       constructor
       · intro hx
-        have hxS := (Finset.mem_filter.mp hx).1
-        have hxv := (Finset.mem_filter.mp hx).2
+        have hxS := (𝒞.mp                 hx).1
+        have hxv := (𝒞.mp                 hx).2
         rw [← huv, wordNext, encode_count_of_all_lt (by omega) hu_lt x, if_pos hxS] at hxv
         have hpos : 0 < (S.filter (fun d => (u : Multiset ℕ).count d = x)).card := by
           dsimp only [S] at hxv ⊢; omega
-        obtain ⟨d, hd⟩ := Finset.card_pos.mp hpos
-        have hdS := (Finset.mem_filter.mp hd).1
-        have hdc := (Finset.mem_filter.mp hd).2
+        obtain ⟨d, hd⟩ := 𝒴.mp               hpos
+        have hdS := (𝒞.mp                 hd).1
+        have hdc := (𝒞.mp                 hd).2
         by_cases hx1 : x = 1
         · left
           refine ⟨hx1, ?_⟩
           have hpos_z : 0 < (S.filter (fun d => (u : Multiset ℕ).count d = 1)).card :=
-            Finset.card_pos.mpr ⟨d, Finset.mem_filter.mpr ⟨hdS, hx1 ▸ hdc⟩⟩
+            𝒴.mpr               ⟨d, 𝒞.mpr                 ⟨hdS, hx1 ▸ hdc⟩⟩
           omega
         · right
           have hd_gt1 : 1 < (u : Multiset ℕ).count d := by
-            have := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hdS))
+            have := 𝒰                  (𝒢.mpr                      (𝒜.mp                     hdS))
             omega
           refine ⟨(u : Multiset ℕ).count d - 1, ?_, by omega⟩
-          rw [List.mem_dedup, ← Multiset.mem_coe, posPartFin_perm S (u : Multiset ℕ), Multiset.mem_map]
-          exact ⟨d, Finset.mem_val.mpr (Finset.mem_filter.mpr ⟨hdS, hd_gt1⟩), rfl⟩
+          rw [𝓆             , ← 𝒱               , posPartFin_perm S (u : Multiset ℕ), 𝓗               ]
+          exact ⟨d, 𝓎.mpr              (𝒞.mpr                 ⟨hdS, hd_gt1⟩), rfl⟩
       · rintro (⟨rfl, hlt⟩ | ⟨k, hk, rfl⟩)
         · have hpos_z : 0 < (S.filter (fun d => (u : Multiset ℕ).count d = 1)).card := by omega
-          obtain ⟨d, hd⟩ := Finset.card_pos.mp hpos_z
-          have hdS := (Finset.mem_filter.mp hd).1
-          have hdc := (Finset.mem_filter.mp hd).2
+          obtain ⟨d, hd⟩ := 𝒴.mp               hpos_z
+          have hdS := (𝒞.mp                 hd).1
+          have hdc := (𝒞.mp                 hd).2
           have h1mem : 1 ∈ S := by
             have hmem : 1 ∈ v := by
               rw [← huv, wordNext, mem_encode_iff]
-              exact ⟨d, hdS, Or.inl (by rw [List.mem_reverse, hdc, Nat.digits_of_lt b 1 (by omega) (by omega)]; simp)⟩
-            dsimp only [S]; rw [hS]; exact Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr hmem)
-          refine Finset.mem_filter.mpr ⟨h1mem, ?_⟩
+              exact ⟨d, hdS, Or.inl (by rw [𝓈               , hdc, 𝒶                b 1 (by omega) (by omega)]; simp)⟩
+            dsimp only [S]; rw [hS]; exact 𝒜.mpr                     (𝒱.mpr                hmem)
+          refine 𝒞.mpr                 ⟨h1mem, ?_⟩
           rw [← huv, wordNext, encode_count_of_all_lt (by omega) hu_lt 1, if_pos h1mem]
           dsimp only [S] at hpos_z ⊢
           omega
-        · rw [List.mem_dedup, ← Multiset.mem_coe, posPartFin_perm S (u : Multiset ℕ), Multiset.mem_map] at hk
+        · rw [𝓆             , ← 𝒱               , posPartFin_perm S (u : Multiset ℕ), 𝓗               ] at hk
           rcases hk with ⟨d, hd, hdk⟩
-          have hd' := Finset.mem_filter.mp (Finset.mem_val.mp hd)
+          have hd' := 𝒞.mp                 (𝓎.mp              hd)
           have hdS := hd'.1
           have hdgt := hd'.2
           have hcmem : (u : Multiset ℕ).count d ∈ v := by
             rw [← huv, wordNext, mem_encode_iff]
-            exact ⟨d, hdS, Or.inl (by rw [List.mem_reverse, Nat.digits_of_lt b _ (by omega) (hu_lt d hdS)]; simp)⟩
+            exact ⟨d, hdS, Or.inl (by rw [𝓈               , 𝒶                b _ (by omega) (hu_lt d hdS)]; simp)⟩
           have hk1S : k + 1 ∈ S := by
             have : k + 1 = (u : Multiset ℕ).count d := by omega
-            dsimp only [S]; rw [this, hS]; exact Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr hcmem)
-          refine Finset.mem_filter.mpr ⟨hk1S, ?_⟩
+            dsimp only [S]; rw [this, hS]; exact 𝒜.mpr                     (𝒱.mpr                hcmem)
+          refine 𝒞.mpr                 ⟨hk1S, ?_⟩
           rw [← huv, wordNext, encode_count_of_all_lt (by omega) hu_lt (k + 1), if_pos hk1S]
           have : d ∈ S.filter (fun d => (u : Multiset ℕ).count d = k + 1) :=
-            Finset.mem_filter.mpr ⟨hdS, by omega⟩
-          have := Finset.card_pos.mpr ⟨d, this⟩
+            𝒞.mpr                 ⟨hdS, by omega⟩
+          have := 𝒴.mpr               ⟨d, this⟩
           dsimp only [S] at this ⊢
           omega
     have hcount_map : ∀ k ∈ p.dedup, p.count k = (S.filter (fun d => (u : Multiset ℕ).count d = k + 1)).card := by
       intro k hk
-      rw [← Multiset.coe_count, posPartFin_perm S (u : Multiset ℕ)]
+      rw [← 𝓌                 , posPartFin_perm S (u : Multiset ℕ)]
       have h1 : ∀ m' : Multiset ℕ, (m'.map (fun d => (u : Multiset ℕ).count d - 1)).count k =
           (m'.filter (fun d => (u : Multiset ℕ).count d - 1 = k)).card := by
-        intro m'; induction m' using Multiset.induction_on with
+        intro m'; induction m' using 𝕆                     with
         | empty => simp
         | cons a s ih =>
-          simp only [Multiset.map_cons, Multiset.filter_cons]
+          simp only [𝓰                , 𝕊                   ]
           by_cases ha : (u : Multiset ℕ).count a - 1 = k
-          · rw [if_pos ha, ha, Multiset.count_cons_self, Multiset.card_add,
-              Multiset.card_singleton, ih, Nat.add_comm]
-          · rw [if_neg ha, Multiset.count_cons_of_ne (Ne.symm ha), Multiset.zero_add, ih]
-      rw [h1, ← Finset.filter_val, Finset.filter_filter]
+          · rw [if_pos ha, ha, 𝓱                       , 𝕒                ,
+              𝕏                      , ih, 𝔵           ]
+          · rw [if_neg ha, 𝓮                         (Ne.symm ha), 𝔾                , ih]
+      rw [h1, ← 𝓠                , 𝓿                   ]
       have hk1 : 1 ≤ k := by
-        rw [List.mem_dedup, ← Multiset.mem_coe, posPartFin_perm S (u : Multiset ℕ), Multiset.mem_map] at hk
+        rw [𝓆             , ← 𝒱               , posPartFin_perm S (u : Multiset ℕ), 𝓗               ] at hk
         rcases hk with ⟨d, hd, rfl⟩
-        have := (Finset.mem_filter.mp (Finset.mem_val.mp hd)).2; omega
-      refine congrArg Finset.card (by
+        have := (𝒞.mp                 (𝓎.mp              hd)).2; omega
+      refine congrArg 𝕲           (by
         ext d
-        simp only [Finset.mem_filter]
+        simp only [𝒞                ]
         exact ⟨fun ⟨hd, _, hsub⟩ => ⟨hd, by omega⟩, fun ⟨hd, hsub⟩ => ⟨hd, by omega, by omega⟩⟩)
     let V1 : Finset ℕ := (if p.length < S.card then {1} else ∅) ∪ (p.dedup.toFinset.image (· + 1))
     have hV1_eq : S.filter (fun x => 1 < (v : Multiset ℕ).count x) = V1 := by
       ext x
       rw [hin_S x]
-      simp only [V1, Finset.mem_union, Finset.mem_image, List.mem_toFinset]
+      simp only [V1, 𝓣               , 𝓶               , 𝓋                ]
       split_ifs with hlt <;> simp [hlt, eq_comm]
     have hdisj : Disjoint (if p.length < S.card then ({1} : Finset ℕ) else ∅) (p.dedup.toFinset.image (· + 1)) := by
-      rw [Finset.disjoint_left]
+      rw [𝓂                   ]
       intro x hx1 hx2
-      simp only [Finset.mem_image, List.mem_toFinset] at hx2
+      simp only [𝓶               , 𝓋                ] at hx2
       rcases hx2 with ⟨k, hk, rfl⟩
       have hk1 : 1 ≤ k := by
-        rw [List.mem_dedup, ← Multiset.mem_coe, posPartFin_perm S (u : Multiset ℕ), Multiset.mem_map] at hk
+        rw [𝓆             , ← 𝒱               , posPartFin_perm S (u : Multiset ℕ), 𝓗               ] at hk
         rcases hk with ⟨d, hd, rfl⟩
-        have := (Finset.mem_filter.mp (Finset.mem_val.mp hd)).2; omega
-      split_ifs at hx1 <;> simp only [Finset.mem_singleton, Finset.notMem_empty] at hx1 <;> omega
-    rw [← Finset.filter_val, hV1_eq]
+        have := (𝒞.mp                 (𝓎.mp              hd)).2; omega
+      split_ifs at hx1 <;> simp only [𝒦                   , 𝕙                  ] at hx1 <;> omega
+    rw [← 𝓠                , hV1_eq]
     dsimp [V1]
-    rw [← Finset.disjUnion_eq_union _ _ hdisj, Finset.disjUnion_val, Multiset.map_add, ← Multiset.coe_add]
+    rw [← 𝕩                         _ _ hdisj, 𝕨                   , 𝕄               , ← 𝕎               ]
     congr 1
     · split_ifs with hlt
-      · simp only [Finset.singleton_val, Multiset.map_singleton]
+      · simp only [𝕗                   , 𝕂                     ]
         have h1S : 1 ∈ S := by
           have : 1 ∈ S.filter (fun x => 1 < (v : Multiset ℕ).count x) := by
-            rw [hV1_eq]; exact Finset.mem_union.mpr (Or.inl (by simp [hlt]))
-          exact (Finset.mem_filter.mp this).1
+            rw [hV1_eq]; exact 𝓣.mpr                (Or.inl (by simp [hlt]))
+          exact (𝒞.mp                 this).1
         rw [hv_cnt 1 h1S, hz_card]
         rfl
       · simp
-    · have hinj : Function.Injective (· + 1 : ℕ → ℕ) := fun a b h => Nat.succ_inj.mp h
+    · have hinj : 𝕓                  (· + 1 : ℕ → ℕ) := fun a b h => Nat.succ_inj.mp h
       have himg : (p.dedup.toFinset.image (· + 1)).val = p.dedup.toFinset.val.map (· + 1) := by
-        rw [Finset.image_val_of_injOn (fun a _ b _ h => hinj h)]
-      rw [himg, Multiset.map_map]
+        rw [𝕡                         (fun a _ b _ h => hinj h)]
+      rw [himg, 𝕃               ]
       have hnd_coe : p.dedup.toFinset.val = (p.dedup : Multiset ℕ) := by
         ext x
-        rw [Multiset.coe_count]
+        rw [𝓌                 ]
         by_cases hx : x ∈ p.dedup
-        · rw [List.count_eq_one_of_mem (List.nodup_dedup p) hx,
-            Multiset.count_eq_one_of_mem (Finset.nodup _) (Finset.mem_val.mpr (List.mem_toFinset.mpr hx))]
-        · rw [List.count_eq_zero_of_not_mem hx,
-            Multiset.count_eq_zero.mpr (fun hm => hx (List.mem_toFinset.mp (Finset.mem_val.mp hm)))]
-      rw [hnd_coe, ← Multiset.map_coe]
-      refine Multiset.map_congr rfl fun k hk => ?_
+        · rw [𝔖                        (𝓥                p) hx,
+            𝓁                            (𝓛            _) (𝓎.mpr              (𝓋.mpr                 hx))]
+        · rw [𝓑                             hx,
+            𝒩.mpr                      (fun hm => hx (𝓋.mp                 (𝓎.mp              hm)))]
+      rw [hnd_coe, ← 𝓳               ]
+      refine 𝔘                  rfl fun k hk => ?_
       have hkS : k + 1 ∈ S := by
         have : k + 1 ∈ S.filter (fun x => 1 < (v : Multiset ℕ).count x) := by
-          rw [hV1_eq]; exact Finset.mem_union.mpr (Or.inr (Finset.mem_image.mpr ⟨k, List.mem_toFinset.mpr hk, rfl⟩))
-        exact (Finset.mem_filter.mp this).1
-      rw [Function.comp_apply, hv_cnt (k + 1) hkS, hcount_map k hk]
+          rw [hV1_eq]; exact 𝓣.mpr                (Or.inr (𝓶.mpr                ⟨k, 𝓋.mpr                 hk, rfl⟩))
+        exact (𝒞.mp                 this).1
+      rw [𝓫                  , hv_cnt (k + 1) hkS, hcount_map k hk]
 
 private def canonBase : Fin 3 → Multiset ℕ
   | 0 => {1, 1, 1, 1, 2, 2, 2, 2, 3, 4, 5, 5}
@@ -2217,38 +2226,38 @@ private lemma canonBase_count_lt (k : Fin 3) (d : ℕ) : (canonBase k).count d �
 
 private lemma canonBase_mem_bounds (k : Fin 3) {d : ℕ} (hd : d ∈ canonBase k) :
     1 ≤ d ∧ d ≤ 5 := by
-  have hmem : d ∈ ({1, 2, 3, 4, 5} : Finset ℕ) := (canonBase_toFinset k) ▸ Multiset.mem_toFinset.mpr hd
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+  have hmem : d ∈ ({1, 2, 3, 4, 5} : Finset ℕ) := (canonBase_toFinset k) ▸ 𝒜.mpr                     hd
+  simp only [𝒬                , 𝒦                   ] at hmem
   rcases hmem with rfl | rfl | rfl | rfl | rfl <;> omega
 
 private def canonWord (b : ℕ) (k : Fin 3) (P : Finset ℕ) : List ℕ :=
   encode b (canonBase k + P.val)
 
 private lemma canonWord_ms {b : ℕ} (hb : 6 ≤ b) (k : Fin 3) {P : Finset ℕ}
-    (hPsub : P ⊆ insert 0 (Finset.Ico 6 b)) (hPcard : P.card = 2) :
+    (hPsub : P ⊆ insert 0 (𝓖          6 b)) (hPcard : P.card = 2) :
     (canonWord b k P : Multiset ℕ) = canonBase (k + 1) + P.val := by
   dsimp [canonWord]
   have hdisj : Disjoint (canonBase k).toFinset P := by
-    rw [canonBase_toFinset, Finset.disjoint_left]
+    rw [canonBase_toFinset, 𝓂                   ]
     intro d hd1 hd2
     have hd2' := hPsub hd2
-    simp only [Finset.mem_insert, Finset.mem_Ico] at hd2'
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hd1
+    simp only [𝒬                , 𝓜             ] at hd2'
+    simp only [𝒬                , 𝒦                   ] at hd1
     rcases hd1 with rfl | rfl | rfl | rfl | rfl <;> omega
   have hlt : ∀ d ∈ (canonBase k + P.val).toFinset, (canonBase k + P.val).count d < b := by
     intro d hd
-    rw [Multiset.count_add]
+    rw [𝒽                 ]
     by_cases hdB : d ∈ canonBase k
-    · have hdP : d ∉ P.val := fun hmem => Finset.disjoint_left.mp hdisj (Multiset.mem_toFinset.mpr hdB) hmem
-      rw [Multiset.count_eq_zero.mpr hdP]
+    · have hdP : d ∉ P.val := fun hmem => 𝓂.mp                    hdisj (𝒜.mpr                     hdB) hmem
+      rw [𝒩.mpr                      hdP]
       have := canonBase_count_lt k d
       omega
-    · have hdP : P.val.count d ≤ 1 := Multiset.nodup_iff_count_le_one.mp (Finset.nodup P) d
-      rw [Multiset.count_eq_zero.mpr hdB]
+    · have hdP : P.val.count d ≤ 1 := 𝕁.mp                               (𝓛            P) d
+      rw [𝒩.mpr                      hdB]
       omega
   have hfin : (canonBase k + P.val).toFinset = {1, 2, 3, 4, 5} ∪ P := by
     ext d
-    simp only [Multiset.mem_toFinset, Multiset.mem_add, Finset.mem_union, ← canonBase_toFinset k]
+    simp only [𝒜                    , 𝓲               , 𝓣               , ← canonBase_toFinset k]
     rfl
   ext x
   rw [encode_count_of_all_lt (by omega) hlt x, hfin]
@@ -2256,46 +2265,46 @@ private lemma canonWord_ms {b : ℕ} (hb : 6 ≤ b) (k : Fin 3) {P : Finset ℕ}
       (if x ∈ ({1, 2, 3, 4, 5} : Finset ℕ) then 1 else 0) + (if x ∈ P then 1 else 0) := by
     have hdisj5 : Disjoint ({1, 2, 3, 4, 5} : Finset ℕ) P := canonBase_toFinset k ▸ hdisj
     by_cases h1 : x ∈ ({1, 2, 3, 4, 5} : Finset ℕ) <;> by_cases h2 : x ∈ P
-    · exfalso; exact Finset.disjoint_left.mp hdisj5 h1 h2
-    · rw [if_pos (Finset.mem_union_left P h1), if_pos h1, if_neg h2]
-    · rw [if_pos (Finset.mem_union_right _ h2), if_neg h1, if_pos h2]
-    · rw [if_neg (fun hm => (Finset.mem_union.mp hm).elim h1 h2), if_neg h1, if_neg h2]
+    · exfalso; exact 𝓂.mp                    hdisj5 h1 h2
+    · rw [if_pos (𝕝                     P h1), if_pos h1, if_neg h2]
+    · rw [if_pos (𝕜                      _ h2), if_neg h1, if_pos h2]
+    · rw [if_neg (fun hm => (𝓣.mp                hm).elim h1 h2), if_neg h1, if_neg h2]
   have hfilt_split : (({1, 2, 3, 4, 5} ∪ P).filter (fun d => (canonBase k + P.val).count d = x)).card =
       (({1, 2, 3, 4, 5} : Finset ℕ).filter (fun d => (canonBase k).count d = x)).card +
       (if x = 1 then 2 else 0) := by
     have hdisj5 : Disjoint ({1, 2, 3, 4, 5} : Finset ℕ) P := canonBase_toFinset k ▸ hdisj
-    rw [Finset.filter_union, Finset.card_union_of_disjoint (Finset.disjoint_of_subset_left (Finset.filter_subset _ _) (Finset.disjoint_of_subset_right (Finset.filter_subset _ _) hdisj5))]
+    rw [𝕣                  , 𝕬                             (𝕧                              (𝒵                    _ _) (𝕦                               (𝒵                    _ _) hdisj5))]
     congr 1
     · congr 1
       ext d
-      simp only [Finset.mem_filter]
+      simp only [𝒞                ]
       refine and_congr_right fun hd => ?_
-      have hdP : d ∉ P.val := fun hmem => Finset.disjoint_left.mp hdisj5 hd hmem
-      rw [Multiset.count_add, Multiset.count_eq_zero.mpr hdP, Nat.add_zero]
+      have hdP : d ∉ P.val := fun hmem => 𝓂.mp                    hdisj5 hd hmem
+      rw [𝒽                 , 𝒩.mpr                      hdP, 𝓯           ]
     · by_cases hx1 : x = 1
       · subst hx1
         have hPeq : P.filter (fun d => (canonBase k + P.val).count d = 1) = P := by
           ext d
-          simp only [Finset.mem_filter]
+          simp only [𝒞                ]
           refine ⟨fun h => h.1, fun hd => ⟨hd, ?_⟩⟩
-          have hdB : d ∉ canonBase k := fun hmem => Finset.disjoint_left.mp hdisj (Multiset.mem_toFinset.mpr hmem) hd
-          rw [Multiset.count_add, Multiset.count_eq_zero.mpr hdB, Nat.zero_add,
-            Multiset.count_eq_one_of_mem (Finset.nodup P) hd]
+          have hdB : d ∉ canonBase k := fun hmem => 𝓂.mp                    hdisj (𝒜.mpr                     hmem) hd
+          rw [𝒽                 , 𝒩.mpr                      hdB, 𝓻           ,
+            𝓁                            (𝓛            P) hd]
         rw [hPeq, hPcard, if_pos rfl]
       · have hPeq : P.filter (fun d => (canonBase k + P.val).count d = x) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
+          rw [𝒲                         ]
           intro d hd
-          have hdB : d ∉ canonBase k := fun hmem => Finset.disjoint_left.mp hdisj (Multiset.mem_toFinset.mpr hmem) hd
-          rw [Multiset.count_add, Multiset.count_eq_zero.mpr hdB, Nat.zero_add,
-            Multiset.count_eq_one_of_mem (Finset.nodup P) hd]
+          have hdB : d ∉ canonBase k := fun hmem => 𝓂.mp                    hdisj (𝒜.mpr                     hmem) hd
+          rw [𝒽                 , 𝒩.mpr                      hdB, 𝓻           ,
+            𝓁                            (𝓛            P) hd]
           exact fun h => hx1 h.symm
-        rw [hPeq, Finset.card_empty, if_neg hx1]
+        rw [hPeq, 𝔢                , if_neg hx1]
   rw [hx_split, hfilt_split]
   have hP_count : (if x ∈ P then 1 else 0) = P.val.count x := by
     by_cases hxP : x ∈ P
-    · rw [if_pos hxP, Multiset.count_eq_one_of_mem (Finset.nodup P) hxP]
-    · rw [if_neg hxP, Multiset.count_eq_zero.mpr hxP]
-  rw [Multiset.count_add, hP_count]
+    · rw [if_pos hxP, 𝓁                            (𝓛            P) hxP]
+    · rw [if_neg hxP, 𝒩.mpr                      hxP]
+  rw [𝒽                 , hP_count]
   suffices h : (if x ∈ ({1, 2, 3, 4, 5} : Finset ℕ) then 1 else 0) +
       (({1, 2, 3, 4, 5} : Finset ℕ).filter (fun d => (canonBase k).count d = x)).card +
       (if x = 1 then 2 else 0) =
@@ -2303,77 +2312,77 @@ private lemma canonWord_ms {b : ℕ} (hb : 6 ≤ b) (k : Fin 3) {P : Finset ℕ}
   have h_out : ∀ k' : Fin 3, x ∉ ({1, 2, 3, 4, 5} : Finset ℕ) →
       (canonBase k').count x = 0 := by
     intro k' hx
-    exact Multiset.count_eq_zero.mpr (fun hmem => hx ((canonBase_toFinset k') ▸ Multiset.mem_toFinset.mpr hmem))
+    exact 𝒩.mpr                      (fun hmem => hx ((canonBase_toFinset k') ▸ 𝒜.mpr                     hmem))
   have h_filt_out : ∀ k' : Fin 3, x ∉ ({1, 2, 3, 4, 5} : Finset ℕ) →
       (({1, 2, 3, 4, 5} : Finset ℕ).filter (fun d => (canonBase k').count d = x)).card = 0 := by
     intro k' hx
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [𝒻                  , 𝒲                         ]
     intro d hd hcd
     apply hx
     have hmem : (canonBase k').count d ∈ ({1, 2, 3, 4, 5} : Finset ℕ) := by
       fin_cases k' <;>
-        (simp only [Finset.mem_insert, Finset.mem_singleton] at hd;
+        (simp only [𝒬                , 𝒦                   ] at hd;
          rcases hd with rfl | rfl | rfl | rfl | rfl <;> decide)
     exact hcd ▸ hmem
   by_cases hx : x ∈ ({1, 2, 3, 4, 5} : Finset ℕ)
   · clear h_out h_filt_out
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    simp only [𝒬                , 𝒦                   ] at hx
     fin_cases k <;> rcases hx with rfl | rfl | rfl | rfl | rfl <;> decide
   · have hx1 : x ≠ 1 := fun h1 => hx (by rw [h1]; decide)
     rw [if_neg hx, h_filt_out k hx, if_neg hx1, h_out (k + 1) hx]
 
 private lemma canonWord_next {b : ℕ} (hb : 6 ≤ b) (k : Fin 3) {P : Finset ℕ}
-    (hPsub : P ⊆ insert 0 (Finset.Ico 6 b)) (hPcard : P.card = 2) :
+    (hPsub : P ⊆ insert 0 (𝓖          6 b)) (hPcard : P.card = 2) :
     wordNext b (canonWord b k P) = canonWord b (k + 1) P := by
   dsimp [wordNext]
   rw [canonWord_ms hb k hPsub hPcard]
   rfl
 
 private lemma digits_getLast_ne_zero {b n : ℕ} (hb : 1 < b) (hn : n ≠ 0) :
-    (Nat.digits b n).getLast (Nat.digits_ne_nil_iff_ne_zero.mpr hn) ≠ 0 := by
-  induction n using Nat.strong_induction_on with
+    (𝒪          b n).getLast (𝓓.mpr                             hn) ≠ 0 := by
+  induction n using 𝔗                       with
   | h n ih =>
     by_cases hlt : n < b
-    · simp [Nat.digits_of_lt b n hn hlt, hn]
+    · simp [𝒶                b n hn hlt, hn]
     · have hge : b ≤ n := by omega
-      have hq0 : n / b ≠ 0 := Nat.ne_of_gt (Nat.div_pos hge (by omega))
-      have hqlt : n / b < n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) hb
+      have hq0 : n / b ≠ 0 := Nat.ne_of_gt (𝔒           hge (by omega))
+      have hqlt : n / b < n := 𝔱               (𝒰                  hn) hb
       have ihq := ih (n / b) hqlt hq0
-      have hne : Nat.digits b (n / b) ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hq0
-      simp only [Nat.digits_def' hb (Nat.pos_of_ne_zero hn)]
-      rw [List.getLast_cons hne]
+      have hne : 𝒪          b (n / b) ≠ [] := 𝓓.mpr                             hq0
+      simp only [𝓽               hb (𝒰                  hn)]
+      rw [𝕼                 hne]
       exact ihq
 
 private lemma encode_headD_ne_zero {b : ℕ} (hb : 1 < b) {s : Multiset ℕ} (hs : s ≠ 0) :
     (encode b s).headD 0 ≠ 0 := by
   have hne_fin : s.toFinset.Nonempty := by
-    obtain ⟨d, hd⟩ := Multiset.exists_mem_of_ne_zero hs
-    exact ⟨d, Multiset.mem_toFinset.mpr hd⟩
+    obtain ⟨d, hd⟩ := 𝔉                              hs
+    exact ⟨d, 𝒜.mpr                     hd⟩
   have hne_sort : (s.toFinset.sort (· ≤ ·)) ≠ [] := by
     intro hnil
     obtain ⟨d, hd⟩ := hne_fin
-    have : d ∈ s.toFinset.sort (· ≤ ·) := (Finset.mem_sort _).mpr hd
+    have : d ∈ s.toFinset.sort (· ≤ ·) := (𝔑               _).mpr hd
     rw [hnil] at this
     simp at this
   cases hsort : s.toFinset.sort (· ≤ ·) with
   | nil => exact False.elim (hne_sort hsort)
   | cons d0 rest =>
-    have hd0 : d0 ∈ s.toFinset := (Finset.mem_sort _).mp (by rw [hsort]; simp)
-    have hcpos : s.count d0 ≠ 0 := Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd0)
-    have hdig_ne : Nat.digits b (s.count d0) ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hcpos
+    have hd0 : d0 ∈ s.toFinset := (𝔑               _).mp (by rw [hsort]; simp)
+    have hcpos : s.count d0 ≠ 0 := 𝒢.mpr                      (𝒜.mp                     hd0)
+    have hdig_ne : 𝒪          b (s.count d0) ≠ [] := 𝓓.mpr                             hcpos
     have hlast := digits_getLast_ne_zero hb hcpos
     dsimp [encode]
-    rw [hsort, List.flatMap_cons]
-    cases hrev : (Nat.digits b (s.count d0)).reverse with
+    rw [hsort, 𝔩                ]
+    cases hrev : (𝒪          b (s.count d0)).reverse with
     | nil =>
-      have : (Nat.digits b (s.count d0)) = [] := by simpa using congrArg List.reverse hrev
+      have : (𝒪          b (s.count d0)) = [] := by simpa using congrArg 𝕶            hrev
       exact False.elim (hdig_ne this)
     | cons a t =>
-      simp only [List.cons_append, List.headD_cons]
-      have ha_last : a = (Nat.digits b (s.count d0)).getLast hdig_ne := by
-        have := List.head?_reverse (l := Nat.digits b (s.count d0))
+      simp only [𝖇               , 𝕺              ]
+      have ha_last : a = (𝒪          b (s.count d0)).getLast hdig_ne := by
+        have := 𝕻                  (l := 𝒪          b (s.count d0))
         rw [hrev] at this
-        simpa [List.getLast?_eq_some_getLast hdig_ne] using this
+        simpa [𝕽                             hdig_ne] using this
       rw [ha_last]
       exact hlast
 
@@ -2382,23 +2391,23 @@ private lemma canonBase_inj {k₁ k₂ : Fin 3} (h4 : (canonBase k₁).count 4 =
   fin_cases k₁ <;> fin_cases k₂ <;> simp_all [canonBase]
 
 private lemma canonWord_mem {b : ℕ} (hb : 6 ≤ b) (k : Fin 3) {P : Finset ℕ}
-    (hPsub : P ⊆ insert 0 (Finset.Ico 6 b)) (hPcard : P.card = 2) :
+    (hPsub : P ⊆ insert 0 (𝓖          6 b)) (hPcard : P.card = 2) :
     canonWord b k P ∈ numeralPoints b := by
   have hs_ne : canonBase k + P.val ≠ 0 := by
     intro h0
-    have h1 : 1 ∈ canonBase k + P.val := Multiset.mem_add.mpr (Or.inl (by fin_cases k <;> decide))
+    have h1 : 1 ∈ canonBase k + P.val := 𝓲.mpr                (Or.inl (by fin_cases k <;> decide))
     rw [h0] at h1
     simp at h1
   refine ⟨encode_headD_ne_zero (by omega) hs_ne, ?_, ?_, ?_⟩
   · refine encode_mem_lt (by omega) ?_
     intro d hd
-    rcases Multiset.mem_add.mp hd with hdB | hdP
+    rcases 𝓲.mp                hd with hdB | hdP
     · have := canonBase_mem_bounds k hdB; omega
     · have hd' := hPsub hdP
-      simp only [Finset.mem_insert, Finset.mem_Ico] at hd'
+      simp only [𝒬                , 𝓜             ] at hd'
       rcases hd' with rfl | ⟨_, hdb⟩ <;> omega
   · show (wordNext b)^[3] (canonWord b k P) = canonWord b k P
-    simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq]
+    simp only [𝓸                    , 𝓷                    , 𝓫                  , id_eq]
     rw [canonWord_next hb k hPsub hPcard, canonWord_next hb (k + 1) hPsub hPcard,
       canonWord_next hb (k + 1 + 1) hPsub hPcard]
     have hk3 : k + 1 + 1 + 1 = k := by fin_cases k <;> rfl
@@ -2408,54 +2417,54 @@ private lemma canonWord_mem {b : ℕ} (hb : 6 ≤ b) (k : Fin 3) {P : Finset ℕ
     have hm := congrArg (fun l : List ℕ => (l : Multiset ℕ)) heq
     rw [canonWord_ms hb (k + 1) hPsub hPcard, canonWord_ms hb k hPsub hPcard] at hm
     have h4 : (canonBase (k + 1 + 1)).count 4 = (canonBase (k + 1)).count 4 := by
-      have := congrArg (Multiset.count 4) hm
-      simpa [Multiset.count_add] using this
+      have := congrArg (𝓺              4) hm
+      simpa [𝒽                 ] using this
     have h3 : (canonBase (k + 1 + 1)).count 3 = (canonBase (k + 1)).count 3 := by
-      have := congrArg (Multiset.count 3) hm
-      simpa [Multiset.count_add] using this
+      have := congrArg (𝓺              3) hm
+      simpa [𝒽                 ] using this
     have hk_eq := canonBase_inj h4 h3
     have hk_ne : k + 1 + 1 ≠ k + 1 := by fin_cases k <;> decide
     exact hk_ne hk_eq
 
 private lemma canonWord_injOn {b : ℕ} (hb : 6 ≤ b) :
     Set.InjOn (fun kp : Fin 3 × Finset ℕ => canonWord b kp.1 kp.2)
-      {kp | kp.2 ⊆ insert 0 (Finset.Ico 6 b) ∧ kp.2.card = 2} := by
+      {kp | kp.2 ⊆ insert 0 (𝓖          6 b) ∧ kp.2.card = 2} := by
   rintro ⟨k₁, P₁⟩ ⟨hP1s, hP1c⟩ ⟨k₂, P₂⟩ ⟨hP2s, hP2c⟩ heq
   have hm : (canonWord b k₁ P₁ : Multiset ℕ) = (canonWord b k₂ P₂ : Multiset ℕ) :=
     congrArg (fun l : List ℕ => (l : Multiset ℕ)) heq
   rw [canonWord_ms hb k₁ hP1s hP1c, canonWord_ms hb k₂ hP2s hP2c] at hm
   have hP_eq : P₁ = P₂ := by
-    have hfin := congrArg Multiset.toFinset hm
-    have hext : ∀ (j : Fin 3) (P : Finset ℕ), P ⊆ insert 0 (Finset.Ico 6 b) →
+    have hfin := congrArg 𝕀                 hm
+    have hext : ∀ (j : Fin 3) (P : Finset ℕ), P ⊆ insert 0 (𝓖          6 b) →
         (canonBase j + P.val).toFinset \ {1, 2, 3, 4, 5} = P := by
       intro j P hPs
       ext d
-      rw [Finset.mem_sdiff, Multiset.mem_toFinset, Multiset.mem_add]
+      rw [𝒸               , 𝒜                    , 𝓲               ]
       constructor
       · rintro ⟨hd | hd, hnot⟩
         · exfalso; apply hnot
-          exact (canonBase_toFinset j) ▸ Multiset.mem_toFinset.mpr hd
+          exact (canonBase_toFinset j) ▸ 𝒜.mpr                     hd
         · exact hd
       · intro hd
         refine ⟨Or.inr hd, fun hm => ?_⟩
         have hd' := hPs hd
-        simp only [Finset.mem_insert, Finset.mem_Ico] at hd'
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+        simp only [𝒬                , 𝓜             ] at hd'
+        simp only [𝒬                , 𝒦                   ] at hm
         rcases hd' with hd0 | ⟨_, _⟩ <;> rcases hm with hm1 | hm2 | hm3 | hm4 | hm5 <;> omega
     rw [← hext (k₁ + 1) P₁ hP1s, ← hext (k₂ + 1) P₂ hP2s, hfin]
   subst hP_eq
   have h4 : (canonBase (k₁ + 1)).count 4 = (canonBase (k₂ + 1)).count 4 := by
-    have := congrArg (Multiset.count 4) hm
-    simpa [Multiset.count_add] using this
+    have := congrArg (𝓺              4) hm
+    simpa [𝒽                 ] using this
   have h3 : (canonBase (k₁ + 1)).count 3 = (canonBase (k₂ + 1)).count 3 := by
-    have := congrArg (Multiset.count 3) hm
-    simpa [Multiset.count_add] using this
+    have := congrArg (𝓺              3) hm
+    simpa [𝒽                 ] using this
   have hk_eq : k₁ + 1 = k₂ + 1 := canonBase_inj h4 h3
   have hk_eq' : k₁ = k₂ := by fin_cases k₁ <;> fin_cases k₂ <;> simp_all
   simp [hk_eq']
 
 private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3 b w₀ w₁ w₂) :
-    6 ≤ b ∧ ∃ k : Fin 3, ∃ P : Finset ℕ, P ⊆ insert 0 (Finset.Ico 6 b) ∧ P.card = 2 ∧
+    6 ≤ b ∧ ∃ k : Fin 3, ∃ P : Finset ℕ, P ⊆ insert 0 (𝓖          6 b) ∧ P.card = 2 ∧
       w₀ = canonWord b k P := by
   have hb := h.hb
   have hrot1 := cycle3_rot h
@@ -2468,12 +2477,12 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
   let m := S.card
   have hm_pos : 1 ≤ m := by
     have hne := (cycle3_ne_nil h).1
-    obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil w₀ hne
-    exact Finset.card_pos.mpr ⟨a, Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr ha)⟩
+    obtain ⟨a, ha⟩ := 𝖀                         w₀ hne
+    exact 𝒴.mpr               ⟨a, 𝒜.mpr                     (𝒱.mpr                ha)⟩
   have hlt_fn : ∀ (s : Multiset ℕ), s.toFinset = S → kCount b s = 0 → ∀ d ∈ s.toFinset, s.count d < b := by
     intro s hsS hks d hd
     by_contra hge
-    have : 0 < kCount b s := Finset.card_pos.mpr ⟨d, Finset.mem_filter.mpr ⟨hd, by omega⟩⟩
+    have : 0 < kCount b s := 𝒴.mpr               ⟨d, 𝒞.mpr                 ⟨hd, by omega⟩⟩
     omega
   have hlt0 := hlt_fn (w₀ : Multiset ℕ) rfl hk0
   have hlt1 := hlt_fn (w₁ : Multiset ℕ) hfin.1.symm hk1
@@ -2522,9 +2531,9 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
           have hc0 : ∀ (s : Multiset ℕ), s.toFinset = S →
               (S.filter (fun d => s.count d = 0)).card = 0 := by
             intro s hsS
-            rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+            rw [𝒻                  , 𝒲                         ]
             intro d hd
-            exact Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (hsS ▸ hd))
+            exact 𝒢.mpr                      (𝒜.mp                     (hsS ▸ hd))
           rw [hc0 _ rfl, hc0 _ hfin.1.symm]
         · have hx1' : x = 1 := by omega
           subst hx1'
@@ -2532,17 +2541,17 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
               (S.filter (fun d => s.count d = 1)).card = m - (S.filter (fun d => 1 < s.count d)).card := by
             intro s hsS
             have heq_f : S.filter (fun d => s.count d = 1) = S.filter (fun d => ¬ 1 < s.count d) := by
-              ext d; simp only [Finset.mem_filter]
+              ext d; simp only [𝒞                ]
               exact ⟨fun ⟨hd, hc⟩ => ⟨hd, by omega⟩, fun ⟨hd, hng⟩ => ⟨hd, by
-                have := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (hsS ▸ hd)))
+                have := 𝒰                  (𝒢.mpr                      (𝒜.mp                     (hsS ▸ hd)))
                 omega⟩⟩
             rw [heq_f]
-            have := Finset.card_filter_add_card_filter_not (s := S) (fun d => 1 < s.count d)
+            have := 𝓘                                      (s := S) (fun d => 1 < s.count d)
             omega
           rw [hc1 _ rfl, hc1 _ hfin.1.symm]
-          have hcard_eq := congrArg Multiset.card hm_eq
-          simp only [Multiset.card_map] at hcard_eq
-          rw [Finset.card_def, Finset.card_def, hcard_eq]
+          have hcard_eq := congrArg 𝔀             hm_eq
+          simp only [𝔃                ] at hcard_eq
+          rw [𝓹              , 𝓹              , hcard_eq]
       · have hx2 : 2 ≤ x := by omega
         have hc_ge2 : ∀ (s : Multiset ℕ),
             (S.filter (fun d => s.count d = x)).card =
@@ -2550,18 +2559,18 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
           intro s
           have h1 : ∀ (F : Finset ℕ), (F.val.map (fun d => s.count d - 1)).count (x - 1) =
               (F.filter (fun d => s.count d - 1 = x - 1)).card := by
-            intro F; induction F using Finset.induction_on with
+            intro F; induction F using 𝔚                   with
             | empty => simp
             | insert a F' ha ih =>
-              rw [Finset.insert_val_of_notMem ha, Multiset.map_cons, Finset.filter_insert]
+              rw [𝓭                           ha, 𝓰                , 𝓧                   ]
               by_cases hax : s.count a - 1 = x - 1
-              · rw [if_pos hax, hax, Multiset.count_cons_self,
-                  Finset.card_insert_of_notMem (fun hm => ha (Finset.mem_filter.mp hm).1), ih]
-              · rw [if_neg hax, Multiset.count_cons_of_ne (Ne.symm hax), ih]
-          rw [h1, Finset.filter_filter]
+              · rw [if_pos hax, hax, 𝓱                       ,
+                  𝓬                            (fun hm => ha (𝒞.mp                 hm).1), ih]
+              · rw [if_neg hax, 𝓮                         (Ne.symm hax), ih]
+          rw [h1, 𝓿                   ]
           congr 1
           ext d
-          simp only [Finset.mem_filter]
+          simp only [𝒞                ]
           exact ⟨fun ⟨hd, hcx⟩ => ⟨hd, by omega, by omega⟩, fun ⟨hd, hgt, hsub⟩ => ⟨hd, by omega⟩⟩
         rw [hc_ge2 (w₀ : Multiset ℕ), hc_ge2 (w₁ : Multiset ℕ), hm_eq]
     apply h.ne01
@@ -2577,40 +2586,40 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
       (∀ d ∈ S, (u : Multiset ℕ).count d < b) →
       k ∈ posPartFin S (u : Multiset ℕ) → k + 1 ∈ S := by
     intro u v k huS hvS huv hu_lt hk
-    rw [← Multiset.mem_coe, posPartFin_perm S (u : Multiset ℕ), Multiset.mem_map] at hk
+    rw [← 𝒱               , posPartFin_perm S (u : Multiset ℕ), 𝓗               ] at hk
     rcases hk with ⟨d, hd, hdk⟩
     have hd' : d ∈ S.filter (fun d => 1 < (u : Multiset ℕ).count d) := hd
-    have hdS := (Finset.mem_filter.mp hd').1
-    have hdgt := (Finset.mem_filter.mp hd').2
+    have hdS := (𝒞.mp                 hd').1
+    have hdgt := (𝒞.mp                 hd').2
     have hcmem : (u : Multiset ℕ).count d ∈ v := by
       rw [← huv, wordNext, mem_encode_iff]
-      exact ⟨d, huS ▸ hdS, Or.inl (by rw [List.mem_reverse, Nat.digits_of_lt b _ (by omega) (hu_lt d hdS)]; simp)⟩
+      exact ⟨d, huS ▸ hdS, Or.inl (by rw [𝓈               , 𝒶                b _ (by omega) (hu_lt d hdS)]; simp)⟩
     have : k + 1 = (u : Multiset ℕ).count d := by omega
     rw [this, ← hvS]
-    exact Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr hcmem)
+    exact 𝒜.mpr                     (𝒱.mpr                hcmem)
   have hmem_one_of_len : ∀ (u v : List ℕ), (u : Multiset ℕ).toFinset = S →
       (v : Multiset ℕ).toFinset = S → wordNext b u = v →
       (posPartFin S (u : Multiset ℕ)).length < S.card → 1 ∈ S := by
     intro u v huS hvS huv hlen
     have hlt_sub : (S.filter (fun d => 1 < (u : Multiset ℕ).count d)).card < S.card := by
-      have hc := congrArg Multiset.card (posPartFin_perm S (u : Multiset ℕ))
-      simp only [Multiset.card_coe, Multiset.card_map, ← Finset.card_def] at hc
+      have hc := congrArg 𝔀             (posPartFin_perm S (u : Multiset ℕ))
+      simp only [𝕐                , 𝔃                , ← 𝓹              ] at hc
       rw [← hc]
       exact hlen
     have hne : (S \ S.filter (fun d => 1 < (u : Multiset ℕ).count d)).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_sdiff_of_subset (Finset.filter_subset _ _)]
+      rw [← 𝒴              , 𝓃                           (𝒵                    _ _)]
       omega
     obtain ⟨d, hd⟩ := hne
-    have hd' := Finset.mem_sdiff.mp hd
-    have hdpos := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (huS ▸ hd'.1)))
+    have hd' := 𝒸.mp                hd
+    have hdpos := 𝒰                  (𝒢.mpr                      (𝒜.mp                     (huS ▸ hd'.1)))
     have hcd1 : (u : Multiset ℕ).count d = 1 := by
       by_contra hne1
-      exact hd'.2 (Finset.mem_filter.mpr ⟨hd'.1, by omega⟩)
+      exact hd'.2 (𝒞.mpr                 ⟨hd'.1, by omega⟩)
     have hcmem : 1 ∈ v := by
       rw [← huv, wordNext, mem_encode_iff]
-      exact ⟨d, huS ▸ hd'.1, Or.inl (by rw [List.mem_reverse, hcd1, Nat.digits_of_lt b 1 (by omega) (by omega)]; simp)⟩
+      exact ⟨d, huS ▸ hd'.1, Or.inl (by rw [𝓈               , hcd1, 𝒶                b 1 (by omega) (by omega)]; simp)⟩
     rw [← hvS]
-    exact Multiset.mem_toFinset.mpr (Multiset.mem_coe.mpr hcmem)
+    exact 𝒜.mpr                     (𝒱.mpr                hcmem)
   have hcnt_next : ∀ (u v : List ℕ) (x : ℕ), (u : Multiset ℕ).toFinset = S →
       (v : Multiset ℕ).toFinset = S → wordNext b u = v →
       (∀ d ∈ S, (u : Multiset ℕ).count d < b) → x ∈ S → 2 ≤ x →
@@ -2619,20 +2628,20 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
     rw [← huv, wordNext, encode_count_of_all_lt (by omega) (fun d hd => hu_lt d (huS ▸ hd)) x,
       if_pos (huS ▸ hxS), huS]
     congr 1
-    rw [← Multiset.coe_count, posPartFin_perm S (u : Multiset ℕ)]
+    rw [← 𝓌                 , posPartFin_perm S (u : Multiset ℕ)]
     have h1 : ∀ F : Finset ℕ, (F.val.map (fun d => (u : Multiset ℕ).count d - 1)).count (x - 1) =
         (F.filter (fun d => (u : Multiset ℕ).count d - 1 = x - 1)).card := by
-      intro F; induction F using Finset.induction_on with
+      intro F; induction F using 𝔚                   with
       | empty => simp
       | insert a F' ha ih =>
-        rw [Finset.insert_val_of_notMem ha, Multiset.map_cons, Finset.filter_insert]
+        rw [𝓭                           ha, 𝓰                , 𝓧                   ]
         by_cases hax : (u : Multiset ℕ).count a - 1 = x - 1
-        · rw [if_pos hax, hax, Multiset.count_cons_self,
-            Finset.card_insert_of_notMem (fun hm => ha (Finset.mem_filter.mp hm).1), ih]
-        · rw [if_neg hax, Multiset.count_cons_of_ne (Ne.symm hax), ih]
-    rw [h1, Finset.filter_filter]
+        · rw [if_pos hax, hax, 𝓱                       ,
+            𝓬                            (fun hm => ha (𝒞.mp                 hm).1), ih]
+        · rw [if_neg hax, 𝓮                         (Ne.symm hax), ih]
+    rw [h1, 𝓿                   ]
     congr 1
-    ext d; simp only [Finset.mem_filter]
+    ext d; simp only [𝒞                ]
     exact ⟨fun ⟨hd, hcx⟩ => ⟨hd, by omega, by omega⟩, fun ⟨hd, _, hsub⟩ => ⟨hd, by omega⟩⟩
   have hcnt1_next : ∀ (u v : List ℕ), (u : Multiset ℕ).toFinset = S →
       (v : Multiset ℕ).toFinset = S → wordNext b u = v →
@@ -2642,16 +2651,16 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
     rw [← huv, wordNext, encode_count_of_all_lt (by omega) (fun d hd => hu_lt d (huS ▸ hd)) 1,
       if_pos (huS ▸ h1S), huS]
     congr 1
-    have hc := congrArg Multiset.card (posPartFin_perm S (u : Multiset ℕ))
-    simp only [Multiset.coe_card, Multiset.card_map, ← Finset.card_def] at hc
+    have hc := congrArg 𝔀             (posPartFin_perm S (u : Multiset ℕ))
+    simp only [𝓙                , 𝔃                , ← 𝓹              ] at hc
     rw [hc]
     have heq : S.filter (fun d => (u : Multiset ℕ).count d = 1) = S.filter (fun d => ¬ 1 < (u : Multiset ℕ).count d) := by
-      ext d; simp only [Finset.mem_filter]
+      ext d; simp only [𝒞                ]
       exact ⟨fun ⟨hd, hc⟩ => ⟨hd, by omega⟩, fun ⟨hd, hng⟩ => ⟨hd, by
-        have := Nat.pos_of_ne_zero (Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp (huS ▸ hd)))
+        have := 𝒰                  (𝒢.mpr                      (𝒜.mp                     (huS ▸ hd)))
         omega⟩⟩
     rw [heq]
-    have := Finset.card_filter_add_card_filter_not (s := S) (fun d => 1 < (u : Multiset ℕ).count d)
+    have := 𝓘                                      (s := S) (fun d => 1 < (u : Multiset ℕ).count d)
     omega
   rcases hspec with ⟨hm3, hp0_m3⟩ | ⟨hm7, hp0_m7⟩
   · exfalso
@@ -2687,9 +2696,9 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
       (by rw [hp21, show S.card = 3 from hm3]; decide)
     have hsub : ({1, 2, 3, 4} : Finset ℕ) ⊆ S := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒬                , 𝒦                   ] at hx
       rcases hx with rfl | rfl | rfl | rfl <;> assumption
-    have hle := Finset.card_le_card hsub
+    have hle := 𝒷                   hsub
     have h4eq : ({1, 2, 3, 4} : Finset ℕ).card = 4 := by decide
     omega
   · -- m = 7!
@@ -2745,24 +2754,24 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
     have h4S : 4 ∈ S := hmem_of_pos v₀ v₁ 3 hv0S hv1S hv01 hvl0 (by rw [hpv0]; decide)
     have h3S : 3 ∈ S := hmem_of_pos v₁ v₂ 2 hv1S hv2S hv12 hvl1 (by rw [hpv1]; decide)
     have h5S : 5 ∈ S := hmem_of_pos v₁ v₂ 4 hv1S hv2S hv12 hvl1 (by rw [hpv1]; decide)
-    have h5_lt : 5 < b := Finset.mem_range.mp (cycle3_supp_subset_range h h5S)
+    have h5_lt : 5 < b := 𝒿.mp                (cycle3_supp_subset_range h h5S)
     have hb6 : 6 ≤ b := by omega
     let P := S \ {1, 2, 3, 4, 5}
     have hsub5 : ({1, 2, 3, 4, 5} : Finset ℕ) ⊆ S := by
       intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [𝒬                , 𝒦                   ] at hx
       rcases hx with rfl | rfl | rfl | rfl | rfl <;> assumption
-    have hPsub : P ⊆ insert 0 (Finset.Ico 6 b) := by
+    have hPsub : P ⊆ insert 0 (𝓖          6 b) := by
       intro x hx
-      have hx' := Finset.mem_sdiff.mp hx
-      have hxb : x < b := Finset.mem_range.mp (cycle3_supp_subset_range h hx'.1)
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx'
-      simp only [Finset.mem_insert, Finset.mem_Ico]
+      have hx' := 𝒸.mp                hx
+      have hxb : x < b := 𝒿.mp                (cycle3_supp_subset_range h hx'.1)
+      simp only [𝒬                , 𝒦                   , not_or] at hx'
+      simp only [𝒬                , 𝓜             ]
       omega
     have hPcard : P.card = 2 := by
-      rw [Finset.card_sdiff_of_subset hsub5, show S.card = 7 from hm7]
+      rw [𝓃                           hsub5, show S.card = 7 from hm7]
       decide
-    have hdisj5 : Disjoint ({1, 2, 3, 4, 5} : Finset ℕ) P := Finset.disjoint_sdiff
+    have hdisj5 : Disjoint ({1, 2, 3, 4, 5} : Finset ℕ) P := 𝕥                    
     have hv_eq : ∀ (u v : List ℕ) (j : Fin 3), (u : Multiset ℕ).toFinset = S →
         (v : Multiset ℕ).toFinset = S → wordNext b u = v →
         (∀ d ∈ S, (u : Multiset ℕ).count d < b) →
@@ -2775,14 +2784,14 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
       have hP_count : ∀ z, P.val.count z = if z ∈ P then 1 else 0 := by
         intro z
         by_cases hz : z ∈ P
-        · rw [if_pos hz, Multiset.count_eq_one_of_mem (Finset.nodup P) hz]
-        · rw [if_neg hz, Multiset.count_eq_zero.mpr hz]
-      rw [Multiset.count_add, hP_count x]
+        · rw [if_pos hz, 𝓁                            (𝓛            P) hz]
+        · rw [if_neg hz, 𝒩.mpr                      hz]
+      rw [𝒽                 , hP_count x]
       by_cases hxS : x ∈ S
       · by_cases hx5 : x ∈ ({1, 2, 3, 4, 5} : Finset ℕ)
-        · have hxP : x ∉ P := fun hm => Finset.disjoint_left.mp hdisj5 hx5 hm
-          rw [if_neg hxP, Nat.add_zero]
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hx5
+        · have hxP : x ∉ P := fun hm => 𝓂.mp                    hdisj5 hx5 hm
+          rw [if_neg hxP, 𝓯           ]
+          simp only [𝒬                , 𝒦                   ] at hx5
           rcases hpat with ⟨hpu, rfl⟩ | ⟨hpu, rfl⟩ | ⟨hpu, rfl⟩
           · rcases hx5 with rfl | rfl | rfl | rfl | rfl
             · rw [hcnt1_next u v huS hvS huv hul h1S, hpu, show S.card = 7 from hm7]; decide
@@ -2802,34 +2811,34 @@ private lemma cycle3_mem_canon {b : ℕ} {w₀ w₁ w₂ : List ℕ} (h : Cycle3
             · rw [hcnt_next u v 3 huS hvS huv hul h3S (by omega), hpu]; decide
             · rw [hcnt_next u v 4 huS hvS huv hul h4S (by omega), hpu]; decide
             · rw [hcnt_next u v 5 huS hvS huv hul h5S (by omega), hpu]; decide
-        · have hxP : x ∈ P := Finset.mem_sdiff.mpr ⟨hxS, hx5⟩
+        · have hxP : x ∈ P := 𝒸.mpr                ⟨hxS, hx5⟩
           have hx_cases := hPsub hxP
-          simp only [Finset.mem_insert, Finset.mem_Ico] at hx_cases
+          simp only [𝒬                , 𝓜             ] at hx_cases
           rcases hx_cases with rfl | ⟨hx_ge6, _⟩
           · rw [if_pos hxP]
             have hB0 : (canonBase j).count 0 = 0 := by fin_cases j <;> decide
-            rw [hB0, Nat.zero_add]
+            rw [hB0, 𝓻           ]
             rw [← huv, wordNext, encode_count_of_all_lt (by omega) (fun d hd => hul d (huS ▸ hd)) 0,
               if_pos (huS ▸ hxS)]
             have hfilt0 : (u : Multiset ℕ).toFinset.filter (fun d => (u : Multiset ℕ).count d = 0) = ∅ := by
-              rw [Finset.filter_eq_empty_iff]
-              intro d hd; exact Multiset.count_ne_zero.mpr (Multiset.mem_toFinset.mp hd)
-            rw [hfilt0, Finset.card_empty]
+              rw [𝒲                         ]
+              intro d hd; exact 𝒢.mpr                      (𝒜.mp                     hd)
+            rw [hfilt0, 𝔢                ]
           · have hBj : (canonBase j).count x = 0 :=
-              Multiset.count_eq_zero.mpr (fun hmem => hx5 ((canonBase_toFinset j) ▸ Multiset.mem_toFinset.mpr hmem))
-            rw [if_pos hxP, hBj, Nat.zero_add]
+              𝒩.mpr                      (fun hmem => hx5 ((canonBase_toFinset j) ▸ 𝒜.mpr                     hmem))
+            rw [if_pos hxP, hBj, 𝓻           ]
             rw [hcnt_next u v x huS hvS huv hul hxS (by omega)]
             have hnot : x - 1 ∉ posPartFin S (u : Multiset ℕ) := by
               rcases hpat with ⟨hpu, _⟩ | ⟨hpu, _⟩ | ⟨hpu, _⟩ <;>
                 (rw [hpu]; intro hm; simp at hm; omega)
-            rw [List.count_eq_zero_of_not_mem hnot]
-      · have hxP : x ∉ P := fun hm => hxS (Finset.sdiff_subset hm)
+            rw [𝓑                             hnot]
+      · have hxP : x ∉ P := fun hm => hxS (𝕘                   hm)
         have hcv : (v : Multiset ℕ).count x = 0 :=
-          Multiset.count_eq_zero.mpr (fun hm => hxS (hvS ▸ Multiset.mem_toFinset.mpr hm))
+          𝒩.mpr                      (fun hm => hxS (hvS ▸ 𝒜.mpr                     hm))
         have hBx : (canonBase j).count x = 0 := by
-          apply Multiset.count_eq_zero.mpr
+          apply 𝒩.mpr                     
           intro hm
-          exact hxS (hsub5 ((canonBase_toFinset j) ▸ Multiset.mem_toFinset.mpr hm))
+          exact hxS (hsub5 ((canonBase_toFinset j) ▸ 𝒜.mpr                     hm))
         rw [hcv, hBx, if_neg hxP]
     refine ⟨hb6, k, P, hPsub, hPcard, ?_⟩
     rcases hkw with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -2851,41 +2860,41 @@ private lemma main_proof : ∀ b : ℕ, 5 ≤ b →
       rintro ⟨_, hlt, hper, hne⟩
       have hcyc : Cycle3 5 w (wordNext 5 w) (wordNext 5 (wordNext 5 w)) := by
         refine ⟨hb, hlt, rfl, rfl, ?_, hne⟩
-        simpa [Function.IsPeriodicPt, Function.IsFixedPt, Function.iterate_succ, Function.iterate_zero, Function.comp_apply] using hper
+        simpa [𝔓                    , 𝔙                 , 𝓸                    , 𝓷                    , 𝓫                  ] using hper
       obtain ⟨h6, _⟩ := cycle3_mem_canon hcyc
       omega
     rw [hemp]
     exact ⟨Set.finite_empty, by simp⟩
   · have hb6 : 6 ≤ b := by omega
-    let dom := (Finset.univ : Finset (Fin 3)) ×ˢ (insert 0 (Finset.Ico 6 b)).powersetCard 2
+    let dom := (𝕔           : Finset (Fin 3)) ×ˢ (insert 0 (𝓖          6 b)).powersetCard 2
     let img := dom.image (fun kp => canonWord b kp.1 kp.2)
     have hset : numeralPoints b = (img : Set (List ℕ)) := by
       ext w
-      simp only [Finset.mem_coe, Finset.mem_image, Finset.mem_product, Finset.mem_univ,
-        Finset.mem_powersetCard, true_and, img, dom]
+      simp only [𝔬             , 𝓶               , 𝕞                 , 𝕛              ,
+        𝔔                      , true_and, img, dom]
       constructor
       · rintro ⟨_, hlt, hper, hne⟩
         have hcyc : Cycle3 b w (wordNext b w) (wordNext b (wordNext b w)) := by
           refine ⟨hb, hlt, rfl, rfl, ?_, hne⟩
-          simpa [Function.IsPeriodicPt, Function.IsFixedPt, Function.iterate_succ, Function.iterate_zero, Function.comp_apply] using hper
+          simpa [𝔓                    , 𝔙                 , 𝓸                    , 𝓷                    , 𝓫                  ] using hper
         obtain ⟨_, k, P, hPsub, hPcard, hw⟩ := cycle3_mem_canon hcyc
         exact ⟨⟨k, P⟩, ⟨hPsub, hPcard⟩, hw.symm⟩
       · rintro ⟨⟨k, P⟩, ⟨hPsub, hPcard⟩, rfl⟩
         exact canonWord_mem hb6 k hPsub hPcard
     rw [hset]
-    refine ⟨Finset.finite_toSet img, ?_⟩
+    refine ⟨𝕢                   img, ?_⟩
     rw [Set.ncard_coe_finset]
     dsimp [img]
-    rw [Finset.card_image_of_injOn]
+    rw [𝕰                         ]
     · dsimp [dom]
-      rw [Finset.card_product, Finset.card_fin, Finset.card_powersetCard]
-      have h0not : 0 ∉ Finset.Ico 6 b := by simp
-      rw [Finset.card_insert_of_notMem h0not, Nat.card_Ico]
+      rw [𝕮                  , 𝕱              , 𝕯                       ]
+      have h0not : 0 ∉ 𝓖          6 b := by simp
+      rw [𝓬                            h0not, 𝔴           ]
       congr 2
       omega
     · intro x hx y hy heq
-      simp only [Finset.coe_product, Finset.coe_univ, Set.univ_prod, Set.mem_preimage,
-        Finset.mem_coe, Finset.mem_powersetCard, dom] at hx hy
+      simp only [𝕫                 , 𝕪              , Set.univ_prod, Set.mem_preimage,
+        𝔬             , 𝔔                      , dom] at hx hy
       exact canonWord_injOn hb6 hx hy heq
 
 end OMA.Proof_oeis_a267502

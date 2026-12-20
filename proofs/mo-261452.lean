@@ -12,16 +12,16 @@ def b : G := PresentedGroup.of 1
 
 lemma ha : a * a = 1 := by
   have := PresentedGroup.one_of_mem (rels := rels) (x := FreeGroup.of 0 ^ 2) (by simp [rels])
-  simpa [a, PresentedGroup.of, sq] using this
+  tauto
 
 lemma hb : b * (b * b) = 1 := by
   have := PresentedGroup.one_of_mem (rels := rels) (x := FreeGroup.of 1 ^ 3) (by simp [rels])
-  simpa [b, PresentedGroup.of, pow_succ, mul_assoc] using this
+  tauto
 
 lemma hab : a * (b * (a * (b * (a * b)))) = 1 := by
   have := PresentedGroup.one_of_mem (rels := rels)
     (x := (FreeGroup.of 0 * FreeGroup.of 1) ^ 3) (by simp [rels])
-  simpa [a, b, PresentedGroup.of, pow_succ, mul_assoc] using this
+  tauto
 
 lemma r1 (X : G) : a * (a * X) = X := by rw [← mul_assoc, ha, one_mul]
 lemma r2 (X : G) : b * (b * (b * X)) = X := by
@@ -42,10 +42,9 @@ lemma r3 (X : G) : a * (b * (a * X)) = b * (b * (a * (b * (b * X)))) := by
     have h1 : a * (b * a) * (b * (a * b)) = 1 := by
       simpa [mul_assoc] using hab
     have := eq_inv_of_mul_eq_one_left h1
-    rw [this, mul_inv_rev, mul_inv_rev, mul_assoc]
+    tauto
   rw [ainv, binv] at h
-  calc a * (b * (a * X)) = (a * (b * a)) * X := by simp [mul_assoc]
-    _ = _ := by rw [h]; simp [mul_assoc]
+  grind
 
 /-- a b^2 a = b a b. -/
 lemma r4 (X : G) : a * (b * (b * (a * X))) = b * (a * (b * X)) := by
@@ -54,8 +53,7 @@ lemma r4 (X : G) : a * (b * (b * (a * X))) = b * (a * (b * X)) := by
       _ = 1 := by rw [hab]; group
   have h : b * (a * b) = a * (b * b) * a := by
     rw [eq_inv_of_mul_eq_one_left h', mul_inv_rev, mul_inv_rev, ainv, binv, mul_assoc]
-  calc a * (b * (b * (a * X))) = (a * (b * b) * a) * X := by simp [mul_assoc]
-    _ = _ := by rw [← h]; simp [mul_assoc]
+  grind
 
 lemma r3' : a * (b * a) = b * (b * (a * (b * b))) := by
   simpa using r3 1

@@ -22,31 +22,25 @@ lemma partial_sum (N : ℕ) :
   | succ N ih =>
     rw [Finset.sum_Icc_succ_top (by omega), ih, harmonic_succ]
     by_cases h : 4 ∣ N + 1
-    · have hdiv : (N + 1) / 4 = N / 4 + 1 := by omega
-      have hq : ((N : ℝ) + 1) = 4 * (((N / 4 : ℕ) : ℝ) + 1) := by
-        have : N + 1 = 4 * (N / 4 + 1) := by omega
-        exact_mod_cast this
-      rw [hdiv, harmonic_succ]
+    · have hq : ((N : ℝ) + 1) = 4 * (((N / 4 : ℕ) : ℝ) + 1) := by
+        exact_mod_cast (by omega : N + 1 = 4 * (N / 4 + 1))
+      rw [show (N + 1) / 4 = N / 4 + 1 by omega, harmonic_succ]
       simp only [T, h, if_true]
       push_cast
       rw [hq]
-      have hpos : ((N / 4 : ℕ) : ℝ) + 1 ≠ 0 := by positivity
       field_simp
       ring
-    · have hdiv : (N + 1) / 4 = N / 4 := by omega
-      rw [hdiv]
+    · rw [show (N + 1) / 4 = N / 4 by omega]
       simp only [T, h, if_false]
       push_cast
       ring
 
 theorem main' :
     Tendsto (fun N : ℕ => ∑ k ∈ Finset.Icc 1 N, (T 4 k : ℝ) / k) atTop (𝓝 (Real.log 4)) := by
-  have hC : Tendsto (fun N : ℕ => Real.log 4 - Real.log (⌊(N : ℝ) / 4⌋₊ / ((N : ℝ) / 4))) atTop
-      (𝓝 (Real.log 4)) := by
-    simpa using tendsto_const_nhds.sub ((Real.continuousAt_log one_ne_zero).tendsto.comp
-      (tendsto_nat_floor_div_atTop.comp (tendsto_natCast_atTop_atTop.atTop_div_const four_pos)))
   have hsum := ((Real.tendsto_harmonic_sub_log.sub
-    (Real.tendsto_harmonic_sub_log.comp (Nat.tendsto_div_const_atTop four_ne_zero))).add hC)
+    (Real.tendsto_harmonic_sub_log.comp (Nat.tendsto_div_const_atTop four_ne_zero))).add (by simpa using tendsto_const_nhds.sub ((Real.continuousAt_log one_ne_zero).tendsto.comp
+      (tendsto_nat_floor_div_atTop.comp (tendsto_natCast_atTop_atTop.atTop_div_const four_pos))) :
+      Tendsto (fun N : ℕ => Real.log 4 - Real.log (⌊(N : ℝ) / 4⌋₊ / ((N : ℝ) / 4))) atTop (𝓝 (Real.log 4))))
   rw [sub_self, zero_add] at hsum
   refine hsum.congr' ?_
   filter_upwards [eventually_ge_atTop 4] with N hN

@@ -18,7 +18,7 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             The site caps it (live 200, shadow 20, MAX_BYTES, a lease of an hour) and forces noLocal (hz1's verdict is
             final on this path). Nothing here touches the desk or its lease cap.
   check     each file's bytes, IN MEMORY only (never written to disk), checked against the claim's git blob, then one
-            POST /v1/batches (id "s<seq>", order receivedAt ms * 1000 + seq mod 1000, client_batch_id "<claim>-p1",
+            POST /v1/batches (id "s<seq>", order ORDER_LAST (9e15, above every real order: last in hz1's queue) + place, client_batch_id "<claim>-p1",
             try_timeout_s, lease_s), as site_batch_remote.sh sends them; a file whose prerequisite (tools/batch_lib.sh
             prerequisite_of) is in the same claim is not sent (it waits for the prerequisite to reach main). Events are
             polled until every file has a result or ACCEPT_LANE_WAIT_MAX passes; meanwhile the site's claim is renewed
@@ -89,6 +89,8 @@ can quote the file); the reasons go to the site in the report, as every lane sen
 """
 import base64, calendar, hashlib, importlib.util, json, os, re, secrets, signal, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
+ORDER_LAST = 9_000_000_000_000_000   # hz1's order key for this lane: above every receipt-time order (ms * 1000 + n), so its jobs
+                                    # run only when no other job waits (a safe JSON integer: below 2**53)
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOP = threading.Event()
 STOP_AT = {"t": None, "budget": 90}
@@ -735,14 +737,10 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             if pre and pre in paths:
                 out[seq] = defer(seq, f"its prerequisite {pre} is in this claim", rs(seq))
                 continue
-            try:   # (the server's order key: receipt time in ms, as site_batch_remote.sh)
-                ra = str(f.get("receivedAt", ""))
-                frac = re.match(r"^.{19}\.([0-9]{1,3})", ra)
-                ms = calendar.timegm(time.strptime(ra[:19], "%Y-%m-%dT%H:%M:%S")) * 1000 + (int(frac.group(1).ljust(3, "0")) if frac else 0)
-            except ValueError:
-                ms = int(time.time() * 1000)
-            # (order: receipt ms * 1000 + the file's place in the claim; seq is opaque, no arithmetic on it: Q8)
-            rows[seq] = {"path": path, "sha": hashlib.sha256(data).hexdigest(), "blob": b, "data": data, "order": ms * 1000 + len(rows) % 1000}
+            # (order: ORDER_LAST + the file's place in the claim; seq is opaque, no arithmetic on it: Q8. Never a receipt
+            # time: that falls among the site lanes' orders and ran this lane's jobs ahead of newer site files, Julian
+            # 20 Dec: this lane takes only the slots nobody else wants)
+            rows[seq] = {"path": path, "sha": hashlib.sha256(data).hexdigest(), "blob": b, "data": data, "order": ORDER_LAST + len(rows) % 1000}
         if not rows:
             return "busy"
         by_id = {}

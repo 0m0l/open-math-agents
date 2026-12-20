@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_503731
+open SimpleGraph
 
 open Matrix
 
@@ -26,6 +27,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_503731.main := by
     ext i j
     by_cases hij : i = j
     · subst j
-      simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix, SimpleGraph.adjMatrix]
-    · simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix, SimpleGraph.adjMatrix, hij]
+      simp [lapMatrix, degMatrix, adjMatrix]
+    · simp [lapMatrix, degMatrix, adjMatrix, hij]
       split <;> simp_all

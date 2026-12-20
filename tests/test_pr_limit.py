@@ -50,7 +50,7 @@ class Policy(unittest.TestCase):
 
     def invoke(self, apply=True, exempt=()):
         with patch.object(limit.time, "sleep"):
-            return limit.reconcile(self.call,7,"test",exempt,CUTOFF,self.index,apply,50)
+            return limit.reconcile(self.call,7,"test",exempt,CUTOFF,self.index,apply)
 
     def test_oldest_kept_and_audit_read_only(self):
         self.assertEqual(self.invoke(False),1)
@@ -114,13 +114,34 @@ class Policy(unittest.TestCase):
                 limit.main()
                 self.assertEqual(len(self.writes),int(closed))
 
-    def test_new_proofs_and_old_code(self):
-        self.index={}
-        self.items[0]["created_at"]="2026-12-02T00:00:00Z"
-        self.assertEqual(self.invoke(),1)
-        self.items[0]["created_at"]=TIME
-        self.files=[dict(filename="README.md")]
-        self.assertEqual(self.invoke(),1)
+    def test_late_fallback_math_held_even_for_write_role(self):
+        self.role = ("write","write")
+        self.index = {}
+        self.items[0]["created_at"] = "2026-12-02T00:00:00Z"
+        code = dict(filename="README.md", status="modified")
+        for files in [
+            [dict(filename=PATH, status="added")],
+            [dict(filename="statements/A.lean", status="added")],
+            [code, dict(filename="reductions/A.lean", status="added")],
+            [dict(code, status="renamed", previous_filename=PATH)],
+            [dict(code, status="renamed")],
+        ]:
+            with self.subTest(files=files):
+                self.files = files
+                self.items[0]["changed_files"] = len(files)
+                self.assertEqual(self.invoke(False), 0)
+                self.assertEqual(self.invoke(), 0)
+        self.assertFalse(self.writes)
+
+    def test_write_and_maintain_are_distinct_for_excess_code(self):
+        self.index = {}
+        self.files = [dict(filename="README.md", status="modified")]
+        for created in (TIME, "2026-12-02T00:00:00Z"):
+            self.items[0]["created_at"] = created
+            self.role = ("maintain","write")
+            self.assertEqual(self.invoke(), 0)
+            self.role = ("write","write")
+            self.assertEqual(self.invoke(), 1)
 
     def test_roles_and_explicit_exemptions(self):
         self.assertEqual(self.invoke(exempt=limit.maintainers("Other, TEST")),0)
@@ -147,7 +168,7 @@ class Policy(unittest.TestCase):
                     for i in range(page*100,(page+1)*100)]
             info = dict(endCursor=str(page+1),hasNextPage=page<10)
             return dict(data=dict(repository=dict(pullRequests=dict(nodes=rows,totalCount=1100,pageInfo=info))))
-        self.assertEqual(limit.global_authors(graphql),[(7,"test")])
+        self.assertEqual(list(limit.global_authors(graphql)),[(7,"test")])
         with self.assertRaises(ValueError):
             limit.global_authors(lambda *args: dict(errors=[{"message":"partial"}]))
 
@@ -157,7 +178,7 @@ class Policy(unittest.TestCase):
             rows = [dict(number=1 if first else 2,createdAt=TIME,author=dict(USER,__typename="User",databaseId=7))]
             info = dict(endCursor="next",hasNextPage=first)
             return dict(data=dict(repository=dict(pullRequests=dict(nodes=rows,totalCount=3 if first else 2,pageInfo=info))))
-        self.assertEqual(limit.global_authors(graphql),[(7,"test")])
+        self.assertEqual(list(limit.global_authors(graphql)),[(7,"test")])
         with patch.object(limit,"author_prs",return_value=[(limit.instant(TIME),1)]) as refresh:
             self.assertEqual(self.invoke(),0)
             refresh.assert_called_once()
@@ -183,7 +204,7 @@ class Policy(unittest.TestCase):
         self.files=[dict(filename=PATH,status="modified")]
         self.assertEqual(self.invoke(),0)
         with patch.object(limit.time,"sleep"):
-            self.assertEqual(limit.reconcile(self.call,7,"test",(),CUTOFF,self.index,True,5,[2]),1)
+            self.assertEqual(limit.reconcile(self.call,7,"test",(),CUTOFF,self.index,True,[2]),1)
         self.assertEqual(self.writes,[(limit.BASE+"/pulls/2",{"state":"closed"})])
 
     def test_drain_refuses_mixed_drafts_and_changed_revisions(self):
@@ -191,7 +212,7 @@ class Policy(unittest.TestCase):
         self.files=[dict(filename=PATH,status="added"),dict(filename="README.md",status="added")]
         self.items[0]["changed_files"]=2
         def drain():
-            return limit.reconcile(self.call,7,"test",(),CUTOFF,self.index,True,5,[2])
+            return limit.reconcile(self.call,7,"test",(),CUTOFF,self.index,True,[2])
         self.assertEqual(drain(),0)
         self.items[0]["changed_files"]=1
         self.files.pop()
@@ -210,13 +231,50 @@ class Policy(unittest.TestCase):
         for raw in ["1,1","1,2,3,4,5,6","-1","","2$"]:
             with self.assertRaises(ValueError):
                 limit.selection(raw)
-        event=dict(pull_request=dict(user=dict(USER,type="User")))
-        self.assertEqual(limit.plan(None,event,False,"",{},0),[dict(uid=7,login="test",ids=[])])
-        with patch.object(limit,"global_authors",return_value=[(n,"u"+str(n)) for n in range(1,28)]):
+        event=dict(pull_request=dict(user=dict(USER,type="User"),created_at=TIME,number=2))
+        self.assertEqual(limit.plan(None,event,False,"",{},0),
+                         [dict(uid=7,login="test",ids=[],trigger=[TIME,2])])
+        inventory={(n,"u"+str(n)):[(CUTOFF,1),(CUTOFF,2)] for n in range(1,28)}
+        with patch.object(limit,"global_authors",return_value=inventory):
             a=limit.plan(None,None,False,"",{},0)
             b=limit.plan(None,None,False,"",{},1)
-            self.assertEqual(len(a),12)
-            self.assertEqual(b[0]["uid"],13)
+            self.assertEqual(len(a),limit.SWEEP_AUTHORS)
+            self.assertEqual(b[0]["uid"],limit.SWEEP_AUTHORS+1)
+
+    def test_held_filings_cannot_starve_the_rest_of_a_stable_queue(self):
+        for size in (1, 5, 6, 8, 24):
+            inventory={(n,"u"+str(n)):[(CUTOFF,i) for i in range(1,27)] for n in range(1,size+1)}
+            seen={k:set() for k in inventory}
+            with patch.object(limit,"global_authors",return_value=inventory):
+                for window in range(40):
+                    for job in limit.plan(None,None,False,"",{},window):
+                        keeper,*extra=job["candidates"]
+                        self.assertEqual(keeper[1],1)
+                        self.assertLessEqual(len(extra),3)
+                        seen[job["uid"],job["login"]].update(n for _,n in extra)
+            self.assertTrue(all(rows==set(range(2,27)) for rows in seen.values()))
+
+    def test_schedule_rechecks_older_filing_and_target_even_after_discovery(self):
+        pairs=[[TIME,2],[TIME,1]]
+        def review():
+            with patch.object(limit,"author_prs",side_effect=AssertionError("unexpected author listing")):
+                return limit.reconcile(self.call,7,"test",(),CUTOFF,self.index,False,candidates=pairs)
+        self.assertEqual(review(),1)
+        for row in self.items:
+            row["state"]="closed"
+            self.assertEqual(review(),0)
+            row["state"]="open"
+        self.items[1]["user"]=dict(USER,id=8)
+        with self.assertRaisesRegex(ValueError,"PR changed"):
+            review()
+        self.assertFalse(self.writes)
+
+    def test_large_author_event_needs_only_one_confirmed_older_pr(self):
+        def issues(path):
+            self.assertIn("page=1",path)
+            return [pr(n) for n in range(1,101)]
+        self.assertEqual(limit.author_prs(issues,7,"test",[TIME,10000]),[(CUTOFF,1),(CUTOFF,10000)])
+        self.assertEqual(limit.author_prs(issues,7,"test",[TIME,1]),[(CUTOFF,1),(CUTOFF,2)])
 
     def test_403_is_not_a_permission_answer(self):
         def denied(*args):

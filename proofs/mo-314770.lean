@@ -41,33 +41,6 @@ private lemma q_eq_iff (p₁ p₂ : E) : q p₁ = q p₂ ↔ p₁ = p₂ ∨ (p�
 private lemma q_zero_eq (n : ℕ) : q (n, 0) = starPt :=
   (q_eq_iff (n, 0) (0, 0)).mpr (Or.inr ⟨rfl, rfl⟩)
 
-/-- The Sierpinski space on two points (`tt` open, `ff` closed). -/
-private structure Sierp : Type 0 where
-  val : Bool
-
-private def Sierp.tt : Sierp := ⟨true⟩
-private def Sierp.ff : Sierp := ⟨false⟩
-
-private instance : TopologicalSpace Sierp := TopologicalSpace.generateFrom {{Sierp.tt}}
-
-private lemma isClosed_ff_sierp : IsClosed ({Sierp.ff} : Set Sierp) := by
-  rw [← isOpen_compl_iff]
-  have hcompl : ({Sierp.ff} : Set Sierp)ᶜ = {Sierp.tt} := by
-    ext ⟨b⟩
-    cases b <;> simp [Sierp.tt, Sierp.ff]
-  rw [hcompl]
-  exact TopologicalSpace.isOpen_generateFrom_of_mem (Set.mem_singleton _)
-
-private lemma continuous_to_sierp_iff {X : Type*} [TopologicalSpace X] (f : X → Sierp) :
-    Continuous f ↔ IsOpen (f ⁻¹' {Sierp.tt}) := by
-  rw [continuous_generateFrom_iff]
-  constructor
-  · intro h
-    exact h {Sierp.tt} (Set.mem_singleton _)
-  · intro h s hs
-    rw [Set.mem_singleton_iff.mp hs]
-    exact h
-
 /-- Trivial bundle `ℝ × Y → ℝ` as an object of `Over B`. -/
 private def overProd (Y : Type 0) [TopologicalSpace Y] : Over B :=
   Over.mk (TopCat.ofHom ⟨Prod.fst, continuous_fst⟩ : TopCat.of (ℝ × Y) ⟶ B)
@@ -190,24 +163,13 @@ private lemma isClosed_of_preimage_closed_of_isLeftAdjoint
     (D : Set (C(unitInterval, ℝ) × Q))
     (hD : IsClosed ((Prod.map id q) ⁻¹' D)) :
     IsClosed D := by
-  classical
   let F := Over.pullback (ev0 B) ⋙ Over.forget (pathSpace B)
   have : PreservesColimits F := Limits.comp_preservesColimits _ _
   have hFcolim : IsColimit (F.mapCocone (Cofork.ofπ πMap fg_π_eq)) :=
     isColimitOfPreserves F isColimit_fanCofork
-  let χ : C(unitInterval, ℝ) × Q → Sierp := fun z => ⟨decide (z ∉ D)⟩
-  have hχ_pre : χ ⁻¹' {Sierp.tt} = Dᶜ := by
-    ext z
-    simp [χ, Sierp.tt]
-  have hχ_false : χ ⁻¹' {Sierp.ff} = D := by
-    ext z
-    simp [χ, Sierp.ff]
-  have hχq_cont : Continuous (χ ∘ Prod.map id q) := by
-    rw [continuous_to_sierp_iff]
-    change IsOpen ((Prod.map id q) ⁻¹' (χ ⁻¹' {Sierp.tt}))
-    rw [hχ_pre, Set.preimage_compl]
-    exact hD.isOpen_compl
-  let h₁ : F.obj (overProd E) ⟶ TopCat.of Sierp :=
+  let χ : C(unitInterval, ℝ) × Q → Prop := (· ∉ D)
+  have hχq_cont : Continuous (χ ∘ Prod.map id q) := continuous_Prop.2 hD.isOpen_compl
+  let h₁ : F.obj (overProd E) ⟶ TopCat.of Prop :=
     (pullbackOverProdIso E).hom ≫ TopCat.ofHom ⟨χ ∘ Prod.map id q, hχq_cont⟩
   have hfg : F.map fMap ≫ h₁ = F.map gMap ≫ h₁ := by
     ext x
@@ -219,14 +181,14 @@ private lemma isClosed_of_preimage_closed_of_isLeftAdjoint
     have hf := pullbackOverProdIso_natural (fun n : ℕ => (n, (0 : ℝ))) (by fun_prop) γ n
     have hg := pullbackOverProdIso_natural (fun _ : ℕ => ((0 : ℕ), (0 : ℝ))) (by fun_prop) γ n
     change χ (Prod.map id q (((pullbackOverProdIso ℕ).inv ≫ F.map fMap ≫
-        (pullbackOverProdIso E).hom) (γ, n))) =
+        (pullbackOverProdIso E).hom) (γ, n))) ↔
       χ (Prod.map id q (((pullbackOverProdIso ℕ).inv ≫ F.map gMap ≫
         (pullbackOverProdIso E).hom) (γ, n)))
     dsimp only [F, fMap, gMap, E]
     rw [hf, hg]
     simp only [Prod.map_apply, id_eq, q_zero_eq]
   let c' : Cocone (parallelPair fMap gMap ⋙ F) :=
-    { pt := TopCat.of Sierp
+    { pt := TopCat.of Prop
       ι :=
         { app := fun j => match j with
             | WalkingParallelPair.zero => F.map fMap ≫ h₁
@@ -236,11 +198,11 @@ private lemma isClosed_of_preimage_closed_of_isLeftAdjoint
             · simp
             · simp [hfg]
             · simp } }
-  let k : F.obj (overProd Q) ⟶ TopCat.of Sierp := hFcolim.desc c'
+  let k : F.obj (overProd Q) ⟶ TopCat.of Prop := hFcolim.desc c'
   have hk_fac : F.map πMap ≫ k = h₁ := hFcolim.fac c' WalkingParallelPair.one
-  let k' : C(unitInterval, ℝ) × Q → Sierp := (pullbackOverProdIso Q).inv ≫ k
+  let k' : C(unitInterval, ℝ) × Q → Prop := (pullbackOverProdIso Q).inv ≫ k
   have hk'_eq : k' = χ := by
-    ext ⟨γ, y⟩
+    funext ⟨γ, y⟩
     obtain ⟨x, rfl⟩ := Quotient.exists_rep y
     have hπ := pullbackOverProdIso_natural q isQuotientMap_q.continuous γ x
     have h1 := ConcreteCategory.congr_hom hk_fac ((pullbackOverProdIso E).inv (γ, x))
@@ -258,8 +220,8 @@ private lemma isClosed_of_preimage_closed_of_isLeftAdjoint
     rw [Iso.inv_hom_id]
     rfl
   have hχ_cont : Continuous χ := hk'_eq ▸ ((pullbackOverProdIso Q).inv ≫ k).hom.continuous
-  rw [← hχ_false]
-  exact isClosed_ff_sierp.preimage hχ_cont
+  rw [← isOpen_compl_iff]
+  exact continuous_Prop.1 hχ_cont
 
 /-- Midpoint `m k = 3 / 2^(k + 2)` and half-width `r k = 1 / 2^(k + 2)` of the `k`-th tent
 function on `[0, 1]`. -/
@@ -305,49 +267,25 @@ private lemma norm_tent_le_one (k : ℕ) : ‖tent k‖ ≤ 1 := by
   rw [Real.norm_eq_abs, abs_of_nonneg (tent_nonneg k t)]
   exact tent_le_one k t
 
+private lemma aux {a b : ℝ} (ha : 0 < a) (h : 2 * a ≤ b) :
+    1 / a < 3 / a - 3 / b ∧ 1 / b < 3 / a - 3 / b := by
+  have hb : 0 < b := by linarith
+  constructor <;> rw [div_sub_div _ _ ha.ne' hb.ne', div_lt_div_iff₀ (by positivity) (by positivity)] <;>
+    nlinarith
+
 private lemma tent_eq_zero_of_ne {j k : ℕ} (hjk : j ≠ k) : tent j (mPt k) = 0 := by
   change max 0 (1 - |m k - m j| / r j) = 0
-  rw [max_eq_left_iff]
-  have hgt : r j < |m k - m j| := by
-    rcases lt_or_gt_of_ne hjk with hlt | hgt
-    · have hpow : (2 : ℝ) ^ (j + 3) ≤ (2 : ℝ) ^ (k + 2) :=
-        pow_le_pow_right₀ (by norm_num) (by omega)
-      have hposj : (0 : ℝ) < (2 : ℝ) ^ (j + 2) := by positivity
-      have hposk : (0 : ℝ) < (2 : ℝ) ^ (k + 2) := by positivity
-      have hmk_lt : m k < m j - r j := by
-        unfold m r
-        have h1 : 3 / (2 : ℝ) ^ (k + 2) < 4 / (2 : ℝ) ^ (k + 2) :=
-          div_lt_div_of_pos_right (by norm_num) hposk
-        have h2 : 4 / (2 : ℝ) ^ (k + 2) ≤ 2 / (2 : ℝ) ^ (j + 2) := by
-          rw [div_le_div_iff₀ hposk hposj]
-          have hpow' : 2 * (2 : ℝ) ^ (j + 2) ≤ (2 : ℝ) ^ (k + 2) := by
-            simpa [pow_succ, mul_comm] using hpow
-          linarith
-        have h3 : 3 / (2 : ℝ) ^ (j + 2) - 1 / (2 : ℝ) ^ (j + 2) = 2 / (2 : ℝ) ^ (j + 2) := by ring
-        linarith
-      have hrj := r_pos j
-      rw [abs_of_neg (by linarith)]
-      linarith
-    · have hpow : (2 : ℝ) ^ (k + 3) ≤ (2 : ℝ) ^ (j + 2) :=
-        pow_le_pow_right₀ (by norm_num) (by omega)
-      have hposj : (0 : ℝ) < (2 : ℝ) ^ (j + 2) := by positivity
-      have hposk : (0 : ℝ) < (2 : ℝ) ^ (k + 2) := by positivity
-      have hmj_lt : m j + r j < m k := by
-        unfold m r
-        have h1 : 2 / (2 : ℝ) ^ (k + 2) < 3 / (2 : ℝ) ^ (k + 2) :=
-          div_lt_div_of_pos_right (by norm_num) hposk
-        have h2 : 4 / (2 : ℝ) ^ (j + 2) ≤ 2 / (2 : ℝ) ^ (k + 2) := by
-          rw [div_le_div_iff₀ hposj hposk]
-          have hpow' : 2 * (2 : ℝ) ^ (k + 2) ≤ (2 : ℝ) ^ (j + 2) := by
-            simpa [pow_succ, mul_comm] using hpow
-          linarith
-        have h3 : 3 / (2 : ℝ) ^ (j + 2) + 1 / (2 : ℝ) ^ (j + 2) = 4 / (2 : ℝ) ^ (j + 2) := by ring
-        linarith
-      have hrj := r_pos j
-      rw [abs_of_pos (by linarith)]
-      linarith
-  have hdiv : 1 < |m k - m j| / r j := (one_lt_div (r_pos j)).mpr hgt
-  linarith
+  rw [max_eq_left_iff, sub_nonpos, one_le_div (r_pos j)]
+  unfold m r
+  have p : ∀ i, (0 : ℝ) < 2 ^ (i + 2) := fun i => by positivity
+  have q : ∀ i l : ℕ, i < l → 2 * (2 : ℝ) ^ (i + 2) ≤ 2 ^ (l + 2) := fun i l h => by
+    rw [← pow_succ']; exact pow_le_pow_right₀ (by norm_num) (by omega)
+  have := one_div_pos.2 (p j)
+  rcases lt_or_gt_of_ne hjk with h | h
+  · have := (aux (p j) (q _ _ h)).1
+    rw [abs_of_neg (by linarith)]; linarith
+  · have := (aux (p k) (q _ _ h)).2
+    rw [abs_of_pos (by linarith)]; linarith
 
 private lemma dist_smul_tent_ge {c : ℝ} (hc : 0 ≤ c) {k₁ k₂ : ℕ} (hne : k₁ ≠ k₂) :
     c ≤ dist (c • tent k₁) (c • tent k₂) := by

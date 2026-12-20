@@ -48,8 +48,8 @@ function claim(db, w, now) {
     AND (NOT EXISTS (SELECT 1 FROM hz_flagged WHERE path=p.path)
       OR EXISTS (SELECT 1 FROM hz_catalogue WHERE path=p.path))
     AND NOT EXISTS (SELECT 1 FROM hz_pending earlier WHERE earlier.filing_group=p.filing_group
-                    AND (earlier.filed_at,earlier.seq)<(p.filed_at,p.seq))
-    ORDER BY p.filed_at,p.seq LIMIT 1`).get(now, w.worker);
+                    AND (earlier.filed_at,earlier.site_rank,earlier.seq)<(p.filed_at,p.site_rank,p.seq))
+    ORDER BY p.filed_at,p.site_rank,p.seq LIMIT 1`).get(now, w.worker);
   if (!row) return { job: null };
   // Only a second opinion reuses a snapshot. A retry of the entire pair
   // starts with the latest catalogue, then pins it for the next worker.
@@ -219,7 +219,7 @@ export function rejectPending(db, { seq, path, sha256 }, reason, at) {
   // PRs may have the same bytes as another receipt. Preserve that filing's claim.
   db.prepare(`INSERT OR IGNORE INTO sub_taken
     SELECT r.sha256,r.path,p.seq,r.handle FROM hz_pending p JOIN sub_receipts r USING(seq)
-    WHERE p.path=? AND r.sha256=? ORDER BY p.filed_at,p.seq LIMIT 1`).run(path, sha256);
+    WHERE p.path=? AND r.sha256=? ORDER BY p.filed_at,p.site_rank,p.seq LIMIT 1`).run(path, sha256);
 }
 
 function requirePool(db) {

@@ -421,6 +421,8 @@ grep -q "could not sync main" "$fx/out" || fail "16: the sync fault not logged"
 ! grep -q "lts-hzlane-1\|$MOCK_LF_SECRET" "$fx/out" || fail "16: the gateway key in the log"
 # Q8: ids looked up as sent, never parsed; the order key from receipt time and place in the claim, not from seq
 [[ $(jq -c '[.files[] | .order % 1000]' "$MOCK_LF/posts.log") == "[0,1]" ]] || fail "16: order $(jq -c '[.files[].order]' "$MOCK_LF/posts.log")"
+# (Julian 20 Dec: the lane's orders sit above every receipt-time order, so it only takes slots nobody else wants)
+[[ $(jq -c '[.files[] | .order >= 9000000000000000 and .order < 9007199254740992] | all' "$MOCK_LF/posts.log") == true ]] || fail "16: order not last: $(jq -c '[.files[].order]' "$MOCK_LF/posts.log")"
 # Q6: /v1/health down (unsigned liveness) changes nothing; the claim is sized by the signed capacity's top-level room (3)
 # (room 3 is queued_all 117 in the mock: idle-only off here, case 22 has it on)
 reset

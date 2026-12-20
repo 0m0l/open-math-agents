@@ -1,4 +1,14 @@
 import OMAStatements.S_mo_486766
+open Finset renaming mem_insert_of_mem → 𝒜,mem_insert_self → 𝒞,mem_singleton_self → 𝒢,coe_singleton → 𝒩,coe_insert → 𝒪,mem_union_left → 𝒬,mem_image → 𝒯,mem_union_right → 𝒱,mem_univ → 𝒷,univ → 𝒽,coe_union → 𝒿,mem_filter → 𝓂,mem_toList → 𝓊,mem_insert → 𝓔,mem_erase → 𝓗,subset_union_right → 𝓠,subset_union_left → 𝓢,mem_union → 𝔀,induction → 𝔁,disjoint_filter → 𝔂,coe_erase → 𝔃,card_union_of_disjoint → 𝔄,card_fin → 𝔅,card_erase_of_mem → 𝔇
+open Function renaming comp_apply → 𝒴,Bijective → 𝓨,bijective_iff_has_inverse → 𝓺
+open Int renaming fract → 𝒰,fract_eq_self → 𝒲,fract_add_intCast → 𝒻,fract_eq_iff → 𝓆,fract_one → 𝓌,fract_nonneg → 𝓚,fract_lt_one → 𝓛,fract_zero → 𝓱
+open List renaming mem_product → 𝓎,mem_iff_get → 𝓏
+open Nat renaming cast_sub → 𝒾,cast_ne_zero → 𝓅,cast_one → 𝓑,mod_eq_of_lt → 𝓙,div_add_mod → 𝓜,mod_lt → 𝓥,cast_zero → 𝓦,floor_le → 𝓩,lt_floor_add_one → 𝓬,cast → 𝓹
+open Order renaming succ → 𝒸,le_succ → 𝓀,lt_succ → 𝓃,succ_le_of_lt → 𝓒,le_of_lt_succ → 𝓫,IsSuccLimit → 𝓭,succ_le_succ → 𝔉
+open Rat renaming cast_natCast → 𝓯,cast_ofNat → 𝓰,cast_zero → 𝓳,cast_neg → 𝓴,cast_div → 𝓵
+open Set renaming mem_insert_iff → 𝒥,mem_singleton_iff → 𝒦,mem_insert → 𝒶,mem_iUnion → 𝒹,mem_union → 𝓇,not_nonempty_iff_eq_empty → 𝓈,mem_sUnion → 𝓉,subset_insert → 𝓋,subset_sUnion_of_mem → 𝓍,mem_univ → 𝓐,union_subset → 𝓘,univ → 𝓣,range → 𝓧
+open ZMod renaming val_natCast_of_lt → 𝒳,natCast_zmod_val → 𝒵,val_lt → 𝓁,val_zero → 𝓓,natCast_self → 𝓖,val_add → 𝓲,val_one → 𝔊,intCast_eq_intCast_iff → 𝔍
+
 
 namespace OMA_mo_486766_Proof
 
@@ -52,20 +62,20 @@ lemma exists_mono_clique (r s : ℕ) (c : Fin (ramsey r s) → Fin (ramsey r s) 
         ramsey_pos (r' + 2) (s' + 2) (by omega) (by omega)
       let v0 : Fin (ramsey (r' + 2) (s' + 2)) := ⟨0, hpos⟩
       let S_true : Finset (Fin (ramsey (r' + 2) (s' + 2))) :=
-        Finset.univ.filter fun w => v0 < w ∧ c v0 w = true
+        𝒽.filter           fun w => v0 < w ∧ c v0 w = true
       let S_false : Finset (Fin (ramsey (r' + 2) (s' + 2))) :=
-        Finset.univ.filter fun w => v0 < w ∧ c v0 w = false
+        𝒽.filter           fun w => v0 < w ∧ c v0 w = false
       have hcard_sum : S_true.card + S_false.card = ramsey (r' + 2) (s' + 2) - 1 := by
         have hdisj : Disjoint S_true S_false := by
-          rw [Finset.disjoint_filter]
+          rw [𝔂                     ]
           intro w _ h1 h2
           rw [h1.2] at h2
           exact Bool.noConfusion h2.2
-        rw [← Finset.card_union_of_disjoint hdisj]
-        have hunion : S_true ∪ S_false = Finset.univ.erase v0 := by
+        rw [← 𝔄                             hdisj]
+        have hunion : S_true ∪ S_false = 𝒽.erase           v0 := by
           ext w
-          simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
-            Finset.mem_erase, and_true, S_true, S_false]
+          simp only [𝔀               , 𝓂                , 𝒷              , true_and,
+            𝓗               , and_true, S_true, S_false]
           constructor
           · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact ne_of_gt h
           · intro hne
@@ -73,7 +83,7 @@ lemma exists_mono_clique (r s : ℕ) (c : Fin (ramsey r s) → Fin (ramsey r s) 
             cases hc : c v0 w
             · exact Or.inr ⟨hlt, rfl⟩
             · exact Or.inl ⟨hlt, rfl⟩
-        rw [hunion, Finset.card_erase_of_mem (Finset.mem_univ v0), Finset.card_fin]
+        rw [hunion, 𝔇                        (𝒷               v0), 𝔅              ]
       have hram : ramsey (r' + 2) (s' + 2) =
           ramsey (r' + 1) (s' + 2) + ramsey (r' + 2) (s' + 1) := by
         simp [ramsey]
@@ -92,18 +102,18 @@ lemma exists_mono_clique (r s : ℕ) (c : Fin (ramsey r s) → Fin (ramsey r s) 
           · intro i j
             refine Fin.cases ?_ (fun i' => ?_) i
             · refine Fin.cases (fun h => absurd h (lt_irrefl _)) (fun j' _ => ?_) j
-              simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
-              exact (Finset.mem_filter.mp (hι_mem (f j'))).2.1
+              simp only [Fin.cons_zero, Fin.cons_succ, 𝒴                  ]
+              exact (𝓂.mp                 (hι_mem (f j'))).2.1
             · refine Fin.cases (fun h => absurd h (not_lt_of_ge (Fin.zero_le _))) (fun j' hij => ?_) j
-              simp only [Fin.cons_succ, Function.comp_apply]
+              simp only [Fin.cons_succ, 𝒴                  ]
               exact hι_mono (hf_mono (Fin.succ_lt_succ_iff.mp hij))
           · intro i j
             refine Fin.cases ?_ (fun i' => ?_) i
             · refine Fin.cases (fun h => absurd h (lt_irrefl _)) (fun j' _ => ?_) j
-              simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
-              exact (Finset.mem_filter.mp (hι_mem (f j'))).2.2
+              simp only [Fin.cons_zero, Fin.cons_succ, 𝒴                  ]
+              exact (𝓂.mp                 (hι_mem (f j'))).2.2
             · refine Fin.cases (fun h => absurd h (not_lt_of_ge (Fin.zero_le _))) (fun j' hij => ?_) j
-              simp only [Fin.cons_succ, Function.comp_apply]
+              simp only [Fin.cons_succ, 𝒴                  ]
               exact hf_col i' j' (Fin.succ_lt_succ_iff.mp hij)
         · exact Or.inr ⟨ι ∘ g, hι_mono.comp hg_mono, hg_col⟩
       · let e := S_false.orderEmbOfFin rfl
@@ -118,18 +128,18 @@ lemma exists_mono_clique (r s : ℕ) (c : Fin (ramsey r s) → Fin (ramsey r s) 
           · intro i j
             refine Fin.cases ?_ (fun i' => ?_) i
             · refine Fin.cases (fun h => absurd h (lt_irrefl _)) (fun j' _ => ?_) j
-              simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
-              exact (Finset.mem_filter.mp (hι_mem (g j'))).2.1
+              simp only [Fin.cons_zero, Fin.cons_succ, 𝒴                  ]
+              exact (𝓂.mp                 (hι_mem (g j'))).2.1
             · refine Fin.cases (fun h => absurd h (not_lt_of_ge (Fin.zero_le _))) (fun j' hij => ?_) j
-              simp only [Fin.cons_succ, Function.comp_apply]
+              simp only [Fin.cons_succ, 𝒴                  ]
               exact hι_mono (hg_mono (Fin.succ_lt_succ_iff.mp hij))
           · intro i j
             refine Fin.cases ?_ (fun i' => ?_) i
             · refine Fin.cases (fun h => absurd h (lt_irrefl _)) (fun j' _ => ?_) j
-              simp only [Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
-              exact (Finset.mem_filter.mp (hι_mem (g j'))).2.2
+              simp only [Fin.cons_zero, Fin.cons_succ, 𝒴                  ]
+              exact (𝓂.mp                 (hι_mem (g j'))).2.2
             · refine Fin.cases (fun h => absurd h (not_lt_of_ge (Fin.zero_le _))) (fun j' hij => ?_) j
-              simp only [Fin.cons_succ, Function.comp_apply]
+              simp only [Fin.cons_succ, 𝒴                  ]
               exact hg_col i' j' (Fin.succ_lt_succ_iff.mp hij)
 
 lemma isStableFormula_of_rel {L : FirstOrder.Language.{0, 0}} {U : Type 0} [L.Structure U]
@@ -292,7 +302,7 @@ lemma isQFStable_of_unary {L : FirstOrder.Language.{0, 0}} {U : Type 0} [L.Struc
 /-! ### Section 2: Hausdorff/Conway cut-complete special DLO `LStar` -/
 
 /-- The monster saturation cardinal `κ = (2^ℵ₀)^+`. -/
-noncomputable def kappa : Cardinal.{0} := Order.succ (ℶ_ 1)
+noncomputable def kappa : Cardinal.{0} := 𝒸          (ℶ_ 1)
 
 lemma kappa_isRegular : kappa.IsRegular :=
   Cardinal.isRegular_succ (Cardinal.aleph0_le_beth 1)
@@ -300,16 +310,16 @@ lemma kappa_isRegular : kappa.IsRegular :=
 lemma aleph0_lt_kappa : ℵ₀ < kappa := by
   calc ℵ₀ = ℶ_ 0 := Cardinal.beth_zero.symm
     _ < ℶ_ 1 := Cardinal.beth_lt_beth.mpr (by norm_num)
-    _ < Order.succ (ℶ_ 1) := Order.lt_succ (ℶ_ 1)
+    _ < 𝒸          (ℶ_ 1) := 𝓃             (ℶ_ 1)
 
-lemma beth1_lt_kappa : ℶ_ 1 < kappa := Order.lt_succ (ℶ_ 1)
+lemma beth1_lt_kappa : ℶ_ 1 < kappa := 𝓃             (ℶ_ 1)
 
 lemma kappa_le_beth2 : kappa ≤ ℶ_ 2 := by
   have h1 : (2 : Ordinal) = 1 + 1 := by norm_num
   rw [h1, Cardinal.beth_add_one]
-  exact Order.succ_le_of_lt (Cardinal.cantor (ℶ_ 1))
+  exact 𝓒                   (Cardinal.cantor (ℶ_ 1))
 
-lemma kappa_ord_isSuccLimit : Order.IsSuccLimit kappa.ord :=
+lemma kappa_ord_isSuccLimit : 𝓭                 kappa.ord :=
   Cardinal.isSuccLimit_ord (le_of_lt aleph0_lt_kappa)
 
 /-- The ordinal height `Θ = (ℶ_{κ.ord}).ord` of the Conway binary tree `LStar`. -/
@@ -332,18 +342,18 @@ lemma two_add_lt_kappa_ord {α : Ordinal.{0}} (hα : α < kappa.ord) : 2 + α < 
   exact ord_add_lt_kappa_ord (lt_trans (Ordinal.natCast_lt_omega0 2) hω) hα
 
 lemma beth_two_add_succ_lt : ∀ {α : Ordinal.{0}}, α < kappa.ord →
-    Order.succ (ℶ_ (2 + α)) < ℶ_ kappa.ord := by
+    𝒸          (ℶ_ (2 + α)) < ℶ_ kappa.ord := by
   intro α hα
   have hlt1 : 2 + α + 1 < kappa.ord :=
     kappa_ord_isSuccLimit.succ_lt (two_add_lt_kappa_ord hα)
-  calc Order.succ (ℶ_ (2 + α))
-      ≤ 2 ^ (ℶ_ (2 + α)) := Order.succ_le_of_lt (Cardinal.cantor _)
+  calc 𝒸          (ℶ_ (2 + α))
+      ≤ 2 ^ (ℶ_ (2 + α)) := 𝓒                   (Cardinal.cantor _)
     _ = ℶ_ (2 + α + 1) := (Cardinal.beth_add_one _).symm
     _ < ℶ_ kappa.ord := Cardinal.beth_lt_beth.mpr hlt1
 
 /-- The ordinal cutoff `(succ (ℶ_{2 + α})).ord` inside `TIdx` for `α < κ.ord`. -/
 noncomputable def levelBound (α : Ordinal.{0}) (hα : α < kappa.ord) : TIdx :=
-  Ordinal.ToType.mk ⟨(Order.succ (ℶ_ (2 + α))).ord,
+  Ordinal.ToType.mk ⟨(𝒸          (ℶ_ (2 + α))).ord,
     Cardinal.ord_lt_ord.mpr (beth_two_add_succ_lt hα)⟩
 
 /-- Helper relating `Ordinal.typein` on `TIdx` and `Ordinal.ToType.mk`. -/
@@ -359,7 +369,7 @@ lemma toType_mk_typein (x : TIdx) :
 
 lemma lt_levelBound_iff {α : Ordinal.{0}} (hα : α < kappa.ord) (x : TIdx) :
     x < levelBound α hα ↔
-      Ordinal.typein (α := TIdx) (· < ·) x < (Order.succ (ℶ_ (2 + α))).ord := by
+      Ordinal.typein (α := TIdx) (· < ·) x < (𝒸          (ℶ_ (2 + α))).ord := by
   have hx := toType_mk_typein x
   constructor
   · intro h
@@ -430,7 +440,7 @@ lemma lstarLT_trichotomy (u v : LStar) : lstarLT u v ∨ u = v ∨ lstarLT v u :
   · let Dset : Set TIdx := {ξ | lstarVal u ξ ≠ lstarVal v ξ}
     have hne : Dset.Nonempty := by
       by_contra hall
-      rw [Set.not_nonempty_iff_eq_empty] at hall
+      rw [𝓈                            ] at hall
       apply heq
       apply lstarVal_injective
       funext ξ
@@ -499,7 +509,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
     ∃ z ∈ LLevel α hα, (∀ x ∈ X, x < z) ∧ (∀ y ∈ Y, z < y) := by
   classical
   -- Step 1: Bound the lengths of all elements of X ∪ Y strictly below levelBound α hα
-  let c : Cardinal.{0} := Order.succ (ℶ_ (2 + α))
+  let c : Cardinal.{0} := 𝒸          (ℶ_ (2 + α))
   have hc_reg : c.IsRegular := Cardinal.isRegular_succ (Cardinal.aleph0_le_beth _)
   have hc_ord_lt : c.ord < Theta := Cardinal.ord_lt_ord.mpr (beth_two_add_succ_lt hα)
   let S : Set LStar := X ∪ Y
@@ -508,7 +518,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
     have hsum : #X + #Y ≤ ℶ_ (2 + α) := by
       calc #X + #Y ≤ ℶ_ (2 + α) + ℶ_ (2 + α) := add_le_add hXcard hYcard
         _ = ℶ_ (2 + α) := Cardinal.add_eq_self (Cardinal.aleph0_le_beth _)
-    exact lt_of_le_of_lt (le_trans hle hsum) (Order.lt_succ _)
+    exact lt_of_le_of_lt (le_trans hle hsum) (𝓃             _)
   let lenOrd : S → Ordinal.{0} := fun s => Ordinal.typein (α := TIdx) (· < ·) s.1.len
   have hlen_lt : ∀ s : S, lenOrd s < c.ord := by
     intro s
@@ -521,7 +531,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
     Ordinal.iSup_add_one_lt_of_lt_cof (by rw [hc_reg.cof_ord]; exact hScard) hlen_lt
   let γ0_ord : Ordinal.{0} := ⨆ s : S, lenOrd s + 1
   have hγ0_succ_lt : γ0_ord + 1 < c.ord :=
-    (Cardinal.isSuccLimit_ord (le_trans (Cardinal.aleph0_le_beth _) (Order.le_succ _))).succ_lt
+    (Cardinal.isSuccLimit_ord (le_trans (Cardinal.aleph0_le_beth _) (𝓀             _))).succ_lt
       hsup_lt
   let γ0 : TIdx := Ordinal.ToType.mk ⟨γ0_ord, lt_trans hsup_lt hc_ord_lt⟩
   let γ1 : TIdx := Ordinal.ToType.mk ⟨γ0_ord + 1, lt_trans hγ0_succ_lt hc_ord_lt⟩
@@ -532,7 +542,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
     intro u hu
     have hle : lenOrd ⟨u, hu⟩ + 1 ≤ γ0_ord :=
       Ordinal.le_iSup (fun s : S => lenOrd s + 1) ⟨u, hu⟩
-    have hlt : lenOrd ⟨u, hu⟩ < γ0_ord := lt_of_lt_of_le (Order.lt_succ _) hle
+    have hlt : lenOrd ⟨u, hu⟩ < γ0_ord := lt_of_lt_of_le (𝓃             _) hle
     rw [← toType_mk_typein u.len]
     exact (Ordinal.ToType.mk (o := Theta)).strictMono (Subtype.mk_lt_mk.mpr hlt)
   -- Step 2: Construct the Conway ternary sequence h : TIdx → Fin 3 by transfinite recursion
@@ -585,7 +595,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
       rcases h2 with ⟨x, hx, hxp, _⟩
       have hx_lt : x.len < γ0 := hlen_lt_γ0 x (Or.inl hx)
       have hγ0_lt : γ0 < γ1 :=
-        (Ordinal.ToType.mk (o := Theta)).strictMono (Subtype.mk_lt_mk.mpr (Order.lt_succ _))
+        (Ordinal.ToType.mk (o := Theta)).strictMono (Subtype.mk_lt_mk.mpr (𝓃             _))
       have hxγ0 : lstarVal x γ0 = 1 := (lstarVal_eq_one_iff x γ0).mpr (not_lt_of_gt hx_lt)
       have hhγ0 : h γ0 = 1 := (hxp γ0 hγ0_lt).symm.trans hxγ0
       exact h1 ⟨γ0, hγ0_lt, hhγ0⟩
@@ -593,7 +603,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
       rcases h3 with ⟨y, hy, hyp, _⟩
       have hy_lt : y.len < γ0 := hlen_lt_γ0 y (Or.inr hy)
       have hγ0_lt : γ0 < γ1 :=
-        (Ordinal.ToType.mk (o := Theta)).strictMono (Subtype.mk_lt_mk.mpr (Order.lt_succ _))
+        (Ordinal.ToType.mk (o := Theta)).strictMono (Subtype.mk_lt_mk.mpr (𝓃             _))
       have hyγ0 : lstarVal y γ0 = 1 := (lstarVal_eq_one_iff y γ0).mpr (not_lt_of_gt hy_lt)
       have hhγ0 : h γ0 = 1 := (hyp γ0 hγ0_lt).symm.trans hyγ0
       exact h1 ⟨γ0, hγ0_lt, hhγ0⟩
@@ -636,7 +646,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
     let DiffX : Set TIdx := {ξ | lstarVal x ξ ≠ h ξ}
     have hne : DiffX.Nonempty := by
       by_contra hall
-      rw [Set.not_nonempty_iff_eq_empty] at hall
+      rw [𝓈                            ] at hall
       have h_all : ∀ ξ, lstarVal x ξ = h ξ := fun ξ => by
         by_contra hd; have : ξ ∈ DiffX := hd; rw [hall] at this; exact this
       have hstop_x : lstarVal x γ_stop = 1 := (h_all γ_stop).trans hstop_eq
@@ -687,7 +697,7 @@ lemma llevel_cut_complete {α : Ordinal.{0}} (hα : α < kappa.ord)
     let DiffY : Set TIdx := {ξ | h ξ ≠ lstarVal y ξ}
     have hne : DiffY.Nonempty := by
       by_contra hall
-      rw [Set.not_nonempty_iff_eq_empty] at hall
+      rw [𝓈                            ] at hall
       have h_all : ∀ ξ, h ξ = lstarVal y ξ := fun ξ => by
         by_contra hd; have : ξ ∈ DiffY := hd; rw [hall] at this; exact this
       have hstop_y : lstarVal y γ_stop = 1 := (h_all γ_stop).symm.trans hstop_eq
@@ -745,11 +755,11 @@ lemma llevel_mono {α β : Ordinal.{0}} (hα : α < kappa.ord) (hβ : β < kappa
   change u.len < levelBound β hβ
   have hu' : u.len < levelBound α hα := hu
   refine lt_of_lt_of_le hu' ?_
-  change Ordinal.ToType.mk ⟨(Order.succ (ℶ_ (2 + α))).ord, _⟩ ≤
-    Ordinal.ToType.mk ⟨(Order.succ (ℶ_ (2 + β))).ord, _⟩
+  change Ordinal.ToType.mk ⟨(𝒸          (ℶ_ (2 + α))).ord, _⟩ ≤
+    Ordinal.ToType.mk ⟨(𝒸          (ℶ_ (2 + β))).ord, _⟩
   exact (Ordinal.ToType.mk (o := Theta)).monotone
     (Subtype.mk_le_mk.mpr (Cardinal.ord_le_ord.mpr
-      (Order.succ_le_succ (Cardinal.beth_mono (add_le_add_right hle 2)))))
+      (𝔉                  (Cardinal.beth_mono (add_le_add_right hle 2)))))
 
 lemma lstar_exists_level (u : LStar) :
     ∃ (α : Ordinal.{0}) (hα : α < kappa.ord), u ∈ LLevel α hα := by
@@ -758,7 +768,7 @@ lemma lstar_exists_level (u : LStar) :
   have hcard_lt : (Ordinal.typein (α := TIdx) (· < ·) u.len).card < ℶ_ kappa.ord :=
     Cardinal.lt_ord.mp hu_lt
   rw [Cardinal.beth_limit kappa_ord_isSuccLimit] at hcard_lt
-  have hbdd : BddAbove (Set.range (fun a : Set.Iio kappa.ord => ℶ_ a.1)) :=
+  have hbdd : BddAbove (𝓧         (fun a : Set.Iio kappa.ord => ℶ_ a.1)) :=
     ⟨ℶ_ kappa.ord, by rintro _ ⟨a, rfl⟩; exact Cardinal.beth_mono (le_of_lt a.2)⟩
   have : Nonempty (Set.Iio kappa.ord) := ⟨⟨0, kappa_isRegular.ord_pos⟩⟩
   rcases (lt_ciSup_iff hbdd).mp hcard_lt with ⟨⟨α, hα⟩, hlt⟩
@@ -768,7 +778,7 @@ lemma lstar_exists_level (u : LStar) :
   rw [lt_levelBound_iff hα', Cardinal.lt_ord]
   have hle2 : α ≤ 2 + α := calc α = 0 + α := (zero_add α).symm
     _ ≤ 2 + α := add_le_add_left zero_le α
-  exact lt_of_lt_of_le hlt (le_trans (Cardinal.beth_mono hle2) (Order.le_succ _))
+  exact lt_of_lt_of_le hlt (le_trans (Cardinal.beth_mono hle2) (𝓀             _))
 
 lemma mk_Iio_toType_eq (o : Ordinal.{0}) (ho : o < Theta) :
     #(Set.Iio (Ordinal.ToType.mk ⟨o, ho⟩ : TIdx)) = o.card := by
@@ -818,10 +828,10 @@ lemma llevel_card_le {α : Ordinal.{0}} (hα : α < kappa.ord) :
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
   rw [heq, Cardinal.mk_sigma]
-  have hB : #B = Order.succ (ℶ_ (2 + α)) := by
-    have hlt : (Order.succ (ℶ_ (2 + α))).ord < Theta :=
+  have hB : #B = 𝒸          (ℶ_ (2 + α)) := by
+    have hlt : (𝒸          (ℶ_ (2 + α))).ord < Theta :=
       Cardinal.ord_lt_ord.mpr (beth_two_add_succ_lt hα)
-    have hBeq : B = Set.Iio (Ordinal.ToType.mk ⟨(Order.succ (ℶ_ (2 + α))).ord, hlt⟩ : TIdx) := rfl
+    have hBeq : B = Set.Iio (Ordinal.ToType.mk ⟨(𝒸          (ℶ_ (2 + α))).ord, hlt⟩ : TIdx) := rfl
     rw [hBeq, mk_Iio_toType_eq, Cardinal.card_ord]
   have hterm : ∀ γ : B, #({ξ : TIdx // ξ < γ.1} → Bool) ≤ ℶ_ (2 + α + 1) := by
     intro γ
@@ -829,7 +839,7 @@ lemma llevel_card_le {α : Ordinal.{0}} (hα : α < kappa.ord) :
     have hbool : #Bool = 2 := by simp
     rw [hbool, Cardinal.beth_add_one]
     apply Cardinal.power_le_power_left (by norm_num)
-    have hlt_ord : Ordinal.typein (α := TIdx) (· < ·) γ.1 < (Order.succ (ℶ_ (2 + α))).ord :=
+    have hlt_ord : Ordinal.typein (α := TIdx) (· < ·) γ.1 < (𝒸          (ℶ_ (2 + α))).ord :=
       (lt_levelBound_iff hα γ.1).mp γ.2
     have hcard_eq : #({ξ : TIdx // ξ < γ.1}) = (Ordinal.typein (α := TIdx) (· < ·) γ.1).card := by
       have hset : ({ξ : TIdx // ξ < γ.1}) = Set.Iio γ.1 := rfl
@@ -838,15 +848,15 @@ lemma llevel_card_le {α : Ordinal.{0}} (hα : α < kappa.ord) :
       conv_lhs => rw [← hmk]
       exact mk_Iio_toType_eq _ (Ordinal.typein_lt_self γ.1)
     rw [hcard_eq]
-    simpa only [Cardinal.lift_id] using Order.le_of_lt_succ (Cardinal.lt_ord.mp hlt_ord)
+    simpa only [Cardinal.lift_id] using 𝓫                   (Cardinal.lt_ord.mp hlt_ord)
   calc Cardinal.sum (fun γ : B => #({ξ : TIdx // ξ < γ.1} → Bool))
       ≤ Cardinal.sum (fun _ : B => ℶ_ (2 + α + 1)) := Cardinal.sum_le_sum _ _ hterm
     _ = #B * ℶ_ (2 + α + 1) := by simp
-    _ = Order.succ (ℶ_ (2 + α)) * ℶ_ (2 + α + 1) := by rw [hB]
+    _ = 𝒸          (ℶ_ (2 + α)) * ℶ_ (2 + α + 1) := by rw [hB]
     _ ≤ ℶ_ (2 + α + 1) * ℶ_ (2 + α + 1) := by
         gcongr
         rw [Cardinal.beth_add_one]
-        exact Order.succ_le_of_lt (Cardinal.cantor _)
+        exact 𝓒                   (Cardinal.cantor _)
     _ = ℶ_ (2 + α + 1) := Cardinal.mul_eq_self (Cardinal.aleph0_le_beth _)
 
 /-! #### General back-and-forth extension for `κ`-special linear orders -/
@@ -890,20 +900,20 @@ lemma special_extend_dom {D : Type 0} [LinearOrder D] (F : SpecialFiltration D)
   have hR_good : R ∈ Good := ⟨Set.Subset.rfl, hR, Set.subset_union_left, hRran⟩
   have hchain : ∀ c ⊆ Good, IsChain (· ⊆ ·) c → c.Nonempty → ∃ ub ∈ Good, ∀ Q ∈ c, Q ⊆ ub := by
     intro c hc hch hne
-    refine ⟨⋃₀ c, ⟨?_, ?_, ?_, ?_⟩, fun Q hQ => Set.subset_sUnion_of_mem hQ⟩
+    refine ⟨⋃₀ c, ⟨?_, ?_, ?_, ?_⟩, fun Q hQ => 𝓍                        hQ⟩
     · rcases hne with ⟨Q, hQ⟩
-      exact (hc hQ).1.trans (Set.subset_sUnion_of_mem hQ)
+      exact (hc hQ).1.trans (𝓍                        hQ)
     · intro p hp q hq
-      rcases Set.mem_sUnion.mp hp with ⟨Q₁, hQ₁, hp₁⟩
-      rcases Set.mem_sUnion.mp hq with ⟨Q₂, hQ₂, hq₂⟩
+      rcases 𝓉.mp              hp with ⟨Q₁, hQ₁, hp₁⟩
+      rcases 𝓉.mp              hq with ⟨Q₂, hQ₂, hq₂⟩
       rcases hch.total hQ₁ hQ₂ with h12 | h21
       · exact (hc hQ₂).2.1 p (h12 hp₁) q hq₂
       · exact (hc hQ₁).2.1 p hp₁ q (h21 hq₂)
     · rintro x ⟨p, hp, rfl⟩
-      rcases Set.mem_sUnion.mp hp with ⟨Q, hQ, hpQ⟩
+      rcases 𝓉.mp              hp with ⟨Q, hQ, hpQ⟩
       exact (hc hQ).2.2.1 ⟨p, hpQ, rfl⟩
     · rintro y ⟨p, hp, rfl⟩
-      rcases Set.mem_sUnion.mp hp with ⟨Q, hQ, hpQ⟩
+      rcases 𝓉.mp              hp with ⟨Q, hQ, hpQ⟩
       exact (hc hQ).2.2.2 ⟨p, hpQ, rfl⟩
   obtain ⟨M, hMR, hM_max⟩ := zorn_subset_nonempty Good hchain R hR_good
   have hM_good : M ∈ Good := hM_max.prop
@@ -945,10 +955,10 @@ lemma special_extend_dom {D : Type 0} [LinearOrder D] (F : SpecialFiltration D)
   obtain ⟨z, hz_mem, hXz, hzY⟩ := F.cut_complete hα1 X Y hXsub hYsub hXcard hYcard hXY
   let M' := insert (x, z) M
   have hM'_good : M' ∈ Good := by
-    refine ⟨hMR.trans (Set.subset_insert _ _), ?_, ?_, ?_⟩
+    refine ⟨hMR.trans (𝓋                 _ _), ?_, ?_, ?_⟩
     · intro p hp q hq
-      rcases Set.mem_insert_iff.mp hp with rfl | hpM <;>
-      rcases Set.mem_insert_iff.mp hq with rfl | hqM
+      rcases 𝒥.mp                  hp with rfl | hpM <;>
+      rcases 𝒥.mp                  hq with rfl | hqM
       · simp
       · refine ⟨⟨fun hlt => hzY q.2 ⟨q, hqM, hlt, rfl⟩, fun hlt => ?_⟩,
           ⟨fun heq => by exfalso; exact hxnot ⟨q, hqM, heq.symm⟩, fun heq => ?_⟩⟩
@@ -974,15 +984,15 @@ lemma special_extend_dom {D : Type 0} [LinearOrder D] (F : SpecialFiltration D)
           · exact absurd (hzY p.2 ⟨p, hpM, h1, rfl⟩) (by rw [heq']; exact lt_irrefl _)
       · exact hM_good.2.1 p hpM q hqM
     · rintro a ⟨p, hp, rfl⟩
-      rcases Set.mem_insert_iff.mp hp with rfl | hpM
+      rcases 𝒥.mp                  hp with rfl | hpM
       · exact Or.inr hx
       · exact hM_good.2.2.1 ⟨p, hpM, rfl⟩
     · rintro b ⟨p, hp, rfl⟩
-      rcases Set.mem_insert_iff.mp hp with rfl | hpM
+      rcases 𝒥.mp                  hp with rfl | hpM
       · exact hz_mem
       · exact hM_good.2.2.2 ⟨p, hpM, rfl⟩
-  have heqM : M' = M := (hM_max.eq_of_subset hM'_good (Set.subset_insert _ _)).symm
-  have hmem : (x, z) ∈ M := heqM ▸ Set.mem_insert (x, z) M
+  have heqM : M' = M := (hM_max.eq_of_subset hM'_good (𝓋                 _ _)).symm
+  have hmem : (x, z) ∈ M := heqM ▸ 𝒶              (x, z) M
   exact hxnot ⟨(x, z), hmem, rfl⟩
 
 /-- Strong `κ`-homogeneity for any linear order with a `SpecialFiltration`. -/
@@ -993,7 +1003,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
   classical
   -- Find α₀ < κ.ord such that A ∪ f(A) ⊆ F.level α₀
   have hbound : ∃ (α₀ : Ordinal.{0}) (hα₀ : α₀ < kappa.ord),
-      A ⊆ F.level α₀ hα₀ ∧ Set.range f ⊆ F.level α₀ hα₀ := by
+      A ⊆ F.level α₀ hα₀ ∧ 𝓧         f ⊆ F.level α₀ hα₀ := by
     let idxA : A → Ordinal.{0} := fun a => (F.cover a.1).choose
     let idxF : A → Ordinal.{0} := fun a => (F.cover (f a)).choose
     have hidxA : ∀ a : A, idxA a < kappa.ord := fun a => (F.cover a.1).choose_spec.choose
@@ -1046,13 +1056,13 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
     by_cases hβ : α₀ + β < kappa.ord
     · have hβ1' : α₀ + β + 1 < kappa.ord := kappa_ord_isSuccLimit.succ_lt hβ
       have hdom_sub : Prod.fst '' R ⊆ F.level (α₀ + β + 1) hβ1' :=
-        (hRsub hβ).1.trans (F.mono hβ hβ1' (Order.le_succ _))
+        (hRsub hβ).1.trans (F.mono hβ hβ1' (𝓀             _))
       have hran_sub : Prod.snd '' R ⊆ F.level (α₀ + β + 1) hβ1' :=
-        (hRsub hβ).2.trans (F.mono hβ hβ1' (Order.le_succ _))
+        (hRsub hβ).2.trans (F.mono hβ hβ1' (𝓀             _))
       have hdom_card : #(Prod.fst '' R) ≤ ℶ_ (2 + (α₀ + β) + 1) :=
         le_trans (Cardinal.mk_le_mk_of_subset (hRsub hβ).1) (F.card_le hβ)
       have hlev_sub : F.level (α₀ + β) hβ ⊆ F.level (α₀ + β + 1) hβ1' :=
-        F.mono hβ hβ1' (Order.le_succ _)
+        F.mono hβ hβ1' (𝓀             _)
       obtain ⟨R1, hRR1, hR1iso, hSdom1, hdom1_bound, hran1_sub⟩ :=
         special_extend_dom F hβ R hRiso hran_sub hdom_card
           (F.level (α₀ + β) hβ) (F.card_le hβ)
@@ -1069,7 +1079,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
       have hR1ran_card : #(Prod.fst '' (swapR R1)) ≤ ℶ_ (2 + (α₀ + β) + 1) := by
         rw [hswap_dom]
         have heq_card : #(Prod.fst '' R1) = #(Prod.snd '' R1) := by
-          have hbij : ∃ g : Prod.fst '' R1 → Prod.snd '' R1, Function.Bijective g := by
+          have hbij : ∃ g : Prod.fst '' R1 → Prod.snd '' R1, 𝓨                  g := by
             refine ⟨fun ⟨x, hx⟩ => ⟨hx.choose.2, ⟨hx.choose, hx.choose_spec.1, rfl⟩⟩, ?_, ?_⟩
             · intro ⟨x1, hx1⟩ ⟨x2, hx2⟩ heq
               have h2 : hx1.choose.2 = hx2.choose.2 := congr_arg Subtype.val heq
@@ -1085,7 +1095,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
         rw [← heq_card]
         exact hR1dom_card
       have hR1dom_sub : Prod.fst '' R1 ⊆ F.level (α₀ + β + 1) hβ1' :=
-        hdom1_bound.trans (Set.union_subset hdom_sub hlev_sub)
+        hdom1_bound.trans (𝓘                hdom_sub hlev_sub)
       obtain ⟨Q2, hR1Q2, hQ2iso, hSdom2, hdom2_bound, hran2_sub⟩ :=
         special_extend_dom F hβ (swapR R1) (hswap_iso hR1iso)
           (hswap_ran.symm ▸ hR1dom_sub) hR1ran_card
@@ -1100,13 +1110,13 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
       · have hlev_eq : F.level (α₀ + (β + 1)) hβ1'' = F.level (α₀ + β + 1) hβ1' := by
           congr 1; exact (add_assoc α₀ β 1).symm
         rw [hlev_eq, hR2dom, hR2ran]
-        refine ⟨hran2_sub, hdom2_bound.trans (Set.union_subset ?_ hlev_sub)⟩
+        refine ⟨hran2_sub, hdom2_bound.trans (𝓘                ?_ hlev_sub)⟩
         rw [hswap_dom]; exact hran1_sub
       · refine ⟨hSdom1.trans (Set.image_mono hR1R2), ?_⟩
         rw [hR2ran]; exact hSdom2
     · refine ⟨R, Set.Subset.rfl, ⟨hRiso, fun h => ?_⟩, fun h => absurd h hβ⟩
       exfalso
-      have hle : α₀ + β ≤ α₀ + (β + 1) := add_le_add_right (Order.le_succ β) α₀
+      have hle : α₀ + β ≤ α₀ + (β + 1) := add_le_add_right (𝓀             β) α₀
       exact hβ (lt_of_le_of_lt hle h)
   let chain : Ordinal.{0} → Set (D × D) := fun o =>
     Ordinal.limitRecOn o
@@ -1117,7 +1127,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
   have hchain_succ : ∀ β, chain (β + 1) =
       if h : GoodAt β (chain β) then (hstep_exists β (chain β) h).choose else chain β := by
     intro β; exact Ordinal.limitRecOn_add_one _ _ _ _
-  have hchain_limit : ∀ o' (ho' : Order.IsSuccLimit o'),
+  have hchain_limit : ∀ o' (ho' : 𝓭                 o'),
       chain o' = ⋃ (β : Set.Iio o'), chain β.1 :=
     fun o' ho' => Ordinal.limitRecOn_limit _ _ _ _ ho'
   have hchain_prop : ∀ β : Ordinal.{0}, GoodAt β (chain β) ∧ ∀ γ ≤ β, chain γ ⊆ chain β := by
@@ -1140,28 +1150,28 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
       refine ⟨hspec.2.1, fun γ hγ => ?_⟩
       rcases eq_or_lt_of_le hγ with rfl | hlt
       · rw [hchain_succ β]; simp [ih.1]
-      · exact (ih.2 γ (Order.le_of_lt_succ hlt)).trans hspec.1
+      · exact (ih.2 γ (𝓫                   hlt)).trans hspec.1
     | limit o' ho' ih =>
       rw [hchain_limit o' ho']
       have hmono_below : ∀ {γ₁ γ₂ : Ordinal.{0}}, γ₁ ≤ γ₂ → γ₂ < o' → chain γ₁ ⊆ chain γ₂ :=
         fun h12 h2 => (ih _ h2).2 _ h12
       refine ⟨⟨?_, ?_⟩, fun γ hγ => ?_⟩
       · intro p hp q hq
-        rcases Set.mem_iUnion.mp hp with ⟨⟨γ₁, hγ₁⟩, hp₁⟩
-        rcases Set.mem_iUnion.mp hq with ⟨⟨γ₂, hγ₂⟩, hq₂⟩
+        rcases 𝒹.mp              hp with ⟨⟨γ₁, hγ₁⟩, hp₁⟩
+        rcases 𝒹.mp              hq with ⟨⟨γ₂, hγ₂⟩, hq₂⟩
         rcases le_total γ₁ γ₂ with h12 | h21
         · exact (ih γ₂ hγ₂).1.1 p (hmono_below h12 hγ₂ hp₁) q hq₂
         · exact (ih γ₁ hγ₁).1.1 p hp₁ q (hmono_below h21 hγ₁ hq₂)
       · intro ho'_lt
         constructor
         · rintro x ⟨p, hp, rfl⟩
-          rcases Set.mem_iUnion.mp hp with ⟨⟨γ, hγ⟩, hpγ⟩
+          rcases 𝒹.mp              hp with ⟨⟨γ, hγ⟩, hpγ⟩
           have hγ_lt : α₀ + γ < kappa.ord :=
             lt_of_lt_of_le (add_lt_add_right hγ α₀) (le_of_lt ho'_lt)
           exact F.mono hγ_lt ho'_lt (add_le_add_right (le_of_lt hγ) α₀)
             (((ih γ hγ).1.2 hγ_lt).1 ⟨p, hpγ, rfl⟩)
         · rintro y ⟨p, hp, rfl⟩
-          rcases Set.mem_iUnion.mp hp with ⟨⟨γ, hγ⟩, hpγ⟩
+          rcases 𝒹.mp              hp with ⟨⟨γ, hγ⟩, hpγ⟩
           have hγ_lt : α₀ + γ < kappa.ord :=
             lt_of_lt_of_le (add_lt_add_right hγ α₀) (le_of_lt ho'_lt)
           exact F.mono hγ_lt ho'_lt (add_le_add_right (le_of_lt hγ) α₀)
@@ -1172,8 +1182,8 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
   let R_all : Set (D × D) := ⋃ (β : Set.Iio kappa.ord), chain β.1
   have hR_all_iso : IsPartialOrderIso R_all := by
     intro p hp q hq
-    rcases Set.mem_iUnion.mp hp with ⟨⟨γ₁, hγ₁⟩, hp₁⟩
-    rcases Set.mem_iUnion.mp hq with ⟨⟨γ₂, hγ₂⟩, hq₂⟩
+    rcases 𝒹.mp              hp with ⟨⟨γ₁, hγ₁⟩, hp₁⟩
+    rcases 𝒹.mp              hq with ⟨⟨γ₂, hγ₂⟩, hq₂⟩
     rcases le_total γ₁ γ₂ with h12 | h21
     · exact (hchain_prop γ₂).1.1 p ((hchain_prop γ₂).2 γ₁ h12 hp₁) q hq₂
     · exact (hchain_prop γ₁).1.1 p hp₁ q ((hchain_prop γ₁).2 γ₂ h21 hq₂)
@@ -1191,7 +1201,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
       simp only [(hchain_prop β).1, ↓reduceDIte]
       exact (hspec.2.2 hαβ).1 hx'
     rcases hxdom with ⟨⟨x', y⟩, hmem, rfl⟩
-    exact ⟨y, Set.mem_iUnion.mpr ⟨⟨β + 1, hsucc_lt⟩, hmem⟩⟩
+    exact ⟨y, 𝒹.mpr              ⟨⟨β + 1, hsucc_lt⟩, hmem⟩⟩
   have hR_all_ran : ∀ y : D, ∃ x : D, (x, y) ∈ R_all := by
     intro y
     obtain ⟨β, hβ, hy⟩ := F.cover y
@@ -1206,7 +1216,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
       simp only [(hchain_prop β).1, ↓reduceDIte]
       exact (hspec.2.2 hαβ).2 hy'
     rcases hyran with ⟨⟨x, y'⟩, hmem, rfl⟩
-    exact ⟨x, Set.mem_iUnion.mpr ⟨⟨β + 1, hsucc_lt⟩, hmem⟩⟩
+    exact ⟨x, 𝒹.mpr              ⟨⟨β + 1, hsucc_lt⟩, hmem⟩⟩
   let toF : D → D := fun x => (hR_all_dom x).choose
   let invF : D → D := fun y => (hR_all_ran y).choose
   have htoF_mem : ∀ x, (x, toF x) ∈ R_all := fun x => (hR_all_dom x).choose_spec
@@ -1230,7 +1240,7 @@ lemma special_exists_orderIso_extend {D : Type 0} [LinearOrder D] (F : SpecialFi
           · exact le_of_lt ((hR_all_iso _ (htoF_mem x) _ (htoF_mem y)).1.mp hlt) }
   refine ⟨π, fun a => ?_⟩
   have hmem0 : (a.1, f a) ∈ R_all :=
-    Set.mem_iUnion.mpr ⟨⟨0, kappa_isRegular.ord_pos⟩, hchain_zero.symm ▸ ⟨a, rfl⟩⟩
+    𝒹.mpr              ⟨⟨0, kappa_isRegular.ord_pos⟩, hchain_zero.symm ▸ ⟨a, rfl⟩⟩
   exact (hR_all_iso _ (htoF_mem a.1) _ hmem0).2.mp rfl
 
 /-- The canonical `SpecialFiltration` on `LStar`. -/
@@ -1303,7 +1313,7 @@ lemma csub_val (a b : Circle) :
   unfold csub; split_ifs <;> rfl
 
 noncomputable def cOfReal (x : ℝ) : Circle :=
-  ⟨Int.fract x, Int.fract_nonneg x, Int.fract_lt_one x⟩
+  ⟨𝒰         x, 𝓚                x, 𝓛                x⟩
 
 noncomputable def cOfRat (q : ℚ) : Circle := cOfReal (q : ℝ)
 
@@ -1311,25 +1321,25 @@ lemma cOfReal_zero : cOfReal 0 = cZero := by
   ext; simp [cOfReal, cZero]
 
 lemma cOfReal_of_mem {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) : (cOfReal x).1 = x :=
-  Int.fract_eq_self.mpr ⟨h0, h1⟩
+  𝒲.mpr                 ⟨h0, h1⟩
 
 lemma cadd_cOfReal (x y : ℝ) : cadd (cOfReal x) (cOfReal y) = cOfReal (x + y) := by
   apply Subtype.ext
   rw [cadd_val]
-  change (if Int.fract x + Int.fract y < 1 then Int.fract x + Int.fract y
-    else Int.fract x + Int.fract y - 1) = Int.fract (x + y)
+  change (if 𝒰         x + 𝒰         y < 1 then 𝒰         x + 𝒰         y
+    else 𝒰         x + 𝒰         y - 1) = 𝒰         (x + y)
   split_ifs with h
   · symm
-    rw [Int.fract_eq_iff]
-    refine ⟨by linarith [Int.fract_nonneg x, Int.fract_nonneg y], h, ⟨⌊x⌋ + ⌊y⌋, ?_⟩⟩
+    rw [𝓆               ]
+    refine ⟨by linarith [𝓚                x, 𝓚                y], h, ⟨⌊x⌋ + ⌊y⌋, ?_⟩⟩
     push_cast
-    simp only [Int.fract]
+    simp only [𝒰        ]
     ring
   · symm
-    rw [Int.fract_eq_iff]
-    refine ⟨by linarith, by linarith [Int.fract_lt_one x, Int.fract_lt_one y], ⟨⌊x⌋ + ⌊y⌋ + 1, ?_⟩⟩
+    rw [𝓆               ]
+    refine ⟨by linarith, by linarith [𝓛                x, 𝓛                y], ⟨⌊x⌋ + ⌊y⌋ + 1, ?_⟩⟩
     push_cast
-    simp only [Int.fract]
+    simp only [𝒰        ]
     ring
 
 lemma cadd_cOfRat (p q : ℚ) : cadd (cOfRat p) (cOfRat q) = cOfRat (p + q) := by
@@ -1477,7 +1487,7 @@ lemma relA_vshift (q : ℚ) (x y : VType) : relA (vshift q x) (vshift q y) ↔ r
   relA_cadd (cOfRat q) x y
 
 lemma cOfRat_half : (cOfRat (1 / 2 : ℚ)).1 = 1 / 2 := by
-  simp only [cOfRat, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat]
+  simp only [cOfRat, 𝓵           , Rat.cast_one, 𝓰             ]
   exact cOfReal_of_mem (by norm_num) (by norm_num)
 
 lemma csub_vshift_half (a b : Circle) :
@@ -1663,11 +1673,11 @@ def liftAut (e : VType ≃ VType)
       change _ = Structure.funMap (L := ULang) (M := UCarrier) (n := 1) (UFunc.shift q) _
       cases hx : x 0 with
       | inl v =>
-        simp only [Structure.funMap, hx, Function.comp_apply]
+        simp only [Structure.funMap, hx, 𝒴                  ]
         exact congrArg Sum.inl (hshift q v)
       | inr e' =>
         rcases e' with ⟨⟨u, v⟩, h⟩
-        simp only [Structure.funMap, hx, Function.comp_apply]
+        simp only [Structure.funMap, hx, 𝒴                  ]
     | 1, UFunc.pi1 =>
       cases hx : x 0 with
       | inl v => simp [Structure.funMap, hx]
@@ -1733,7 +1743,7 @@ lemma rotAut_mem_AutAclEq (α : ℝ) : rotAut α ∈ AutAclEq ULang UCarrier := 
     intro ⟨q, hq⟩
     rcases hq with ⟨u, hu, rfl⟩
     obtain ⟨y, hyS, huy⟩ := hS u hu
-    exact Finset.mem_image.mpr ⟨y, hyS, (Quotient.sound huy).symm⟩
+    exact 𝒯.mpr                ⟨y, hyS, (Quotient.sound huy).symm⟩
   have hfinQ : Finite Q := by
     refine Finite.of_injective
       (fun q : Q => (⟨q.1, hQ_sub q⟩ : {z // z ∈ S.image (Quotient.mk sE)})) ?_
@@ -1781,7 +1791,7 @@ lemma rotAut_mem_AutAclEq (α : ℝ) : rotAut α ∈ AutAclEq ULang UCarrier := 
       map_mul' := fun r s => Equiv.ext fun q => hact_add _ _ q }
   let N : ℕ := Fintype.card (Equiv.Perm Q)
   have hNpos : 0 < N := Fintype.card_pos
-  have hNne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hNpos)
+  have hNne : (N : ℝ) ≠ 0 := 𝓅.mpr                (ne_of_gt hNpos)
   let β : ℝ := α / (N : ℝ)
   have hmul : (N : ℕ) • β = α := by
     rw [nsmul_eq_mul, mul_div_cancel₀ _ hNne]
@@ -1857,8 +1867,8 @@ lemma relA_close_of_cdist_lt {q : ℚ} (hq0 : 0 < (q : ℝ)) (hq4 : (q : ℝ) < 
     relA (vshift (-q) y) x ∧ relA x (vshift q y) := by
   have hq_val : (cOfRat q).1 = (q : ℝ) := cOfReal_of_mem (le_of_lt hq0) (by linarith)
   have hnq_val : (cOfRat (-q)).1 = 1 - (q : ℝ) := by
-    simp only [cOfRat, Rat.cast_neg, cOfReal]
-    rw [Int.fract_eq_iff]
+    simp only [cOfRat, 𝓴           , cOfReal]
+    rw [𝓆               ]
     refine ⟨by linarith, by linarith, ⟨-1, ?_⟩⟩
     push_cast; ring
   have hcases : (csub y.1 x.1).1 < (q : ℝ) ∨ (csub x.1 y.1).1 < (q : ℝ) := by
@@ -1884,8 +1894,8 @@ lemma cdist_le_of_relA_close {q : ℚ} (hq0 : 0 < (q : ℝ)) (hq4 : (q : ℝ) < 
     cdist y.1 x.1 ≤ (q : ℝ) := by
   have hq_val : (cOfRat q).1 = (q : ℝ) := cOfReal_of_mem (le_of_lt hq0) (by linarith)
   have hnq_val : (cOfRat (-q)).1 = 1 - (q : ℝ) := by
-    simp only [cOfRat, Rat.cast_neg, cOfReal]
-    rw [Int.fract_eq_iff]
+    simp only [cOfRat, 𝓴           , cOfReal]
+    rw [𝓆               ]
     refine ⟨by linarith, by linarith, ⟨-1, ?_⟩⟩
     push_cast; ring
   have hb1 : (csub x.1 (cadd y.1 (cOfRat (-q)))).1 ≤ 1 / 2 := by
@@ -1945,9 +1955,9 @@ lemma fix_substructure_preserves_fst (M : ULang.ElementarySubstructure UCarrier)
     linarith
   let d := (csub v.1 y0.1).1
   let j : ℕ := ⌊(4 * (m : ℝ)) * d⌋₊
-  have hj_le : (j : ℝ) ≤ 4 * (m : ℝ) * d := Nat.floor_le (by positivity [d, (csub v.1 y0.1).2.1])
+  have hj_le : (j : ℝ) ≤ 4 * (m : ℝ) * d := 𝓩            (by positivity [d, (csub v.1 y0.1).2.1])
   have hj_gt : 4 * (m : ℝ) * d - 1 < (j : ℝ) := by
-    have := Nat.lt_floor_add_one (4 * (m : ℝ) * d)
+    have := 𝓬                    (4 * (m : ℝ) * d)
     linarith
   have hj_lt : j < 4 * m := by
     have : (j : ℝ) < 4 * (m : ℝ) := by
@@ -2181,8 +2191,8 @@ lemma extend_partial_VType_to_aut (S : Set VType) (hS : #S < kappa) (fV : S → 
       let B : Set LStar := {t | ∃ a : S, Quotient.mk cs a.1.1 = c ∧ a.1.2 = t}
       have hB_card : #B < kappa := by
         have hle : #B ≤ #S := by
-          have : B ⊆ (fun a : S => a.1.2) '' Set.univ := by
-            rintro t ⟨a, _, rfl⟩; exact ⟨a, Set.mem_univ _, rfl⟩
+          have : B ⊆ (fun a : S => a.1.2) '' 𝓣        := by
+            rintro t ⟨a, _, rfl⟩; exact ⟨a, 𝓐            _, rfl⟩
           exact le_trans (Cardinal.mk_le_mk_of_subset this)
             (le_trans Cardinal.mk_image_le (by simp))
         exact lt_of_le_of_lt hle hS
@@ -2317,7 +2327,7 @@ lemma isStronglyKappaHomogeneous_UCarrier : IsStronglyKappaHomogeneous ULang UCa
       (tOf b (Term.var 1)).realize ![x, y] = Sum.inl (vOf y b) := by
     intro b x y
     cases b <;> cases x <;> cases y <;> simp [tOf, vOf, uTerm_realize, Structure.funMap]
-  let S : Set VType := Set.range (fun p : A × Bool => vOf p.1.1 p.2)
+  let S : Set VType := 𝓧         (fun p : A × Bool => vOf p.1.1 p.2)
   have hS_card : #S < kappa := by
     have hle : #S ≤ #(A × Bool) := Cardinal.mk_range_le
     have hprod : #(A × Bool) < kappa := by
@@ -2481,8 +2491,8 @@ lemma termUsesOnly_mono' {A : Set UCarrier} {α : Type*} {C₁ C₂ : Finset A} 
       have hd0 : d ≠ 0 := by
         intro h0; subst h0; simp at hd_eq; omega
       refine ⟨k * (d : ℤ), ?_⟩
-      have hN1' : (N₁ : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt hN1)
-      have hd' : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hd0
+      have hN1' : (N₁ : ℚ) ≠ 0 := 𝓅.mpr                (ne_of_gt hN1)
+      have hd' : (d : ℚ) ≠ 0 := 𝓅.mpr                hd0
       rw [hd_eq]
       push_cast
       field_simp
@@ -2515,7 +2525,7 @@ lemma exists_termUsesOnly {A : Set UCarrier} {α : Type*} (t : ULang[[A]].Term �
   | @func l f ts ih =>
     match l, f with
     | 0, Sum.inl f₀ => exact f₀.elim
-    | 0, Sum.inr a => exact ⟨{a}, 2, le_rfl, Finset.mem_singleton_self a⟩
+    | 0, Sum.inr a => exact ⟨{a}, 2, le_rfl, 𝒢                         a⟩
     | 1, Sum.inl (UFunc.shift q) =>
       rcases ih 0 with ⟨C, N, hN, ht⟩
       let M : ℕ := N * q.den
@@ -2526,8 +2536,8 @@ lemma exists_termUsesOnly {A : Set UCarrier} {α : Type*} (t : ULang[[A]].Term �
       refine ⟨C, M, hM2, ⟨?_, termUsesOnly_mono' (Finset.Subset.refl C) (by omega) (by omega)
         (dvd_mul_right N q.den) ht⟩⟩
       refine ⟨2 * (N : ℤ) * q.num, ?_⟩
-      have hqden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne_of_gt q.pos)
-      have hN0 : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      have hqden : (q.den : ℚ) ≠ 0 := 𝓅.mpr                (ne_of_gt q.pos)
+      have hN0 : (N : ℚ) ≠ 0 := 𝓅.mpr                (by omega)
       calc q = (q.num : ℚ) / (q.den : ℚ) := (Rat.num_div_den q).symm
         _ = ((2 * (N : ℤ) * q.num : ℤ) : ℚ) / (2 * (M : ℚ)) := by
             simp only [M]; push_cast; field_simp
@@ -2551,8 +2561,8 @@ lemma exists_boundedFormulaUsesOnly {A : Set UCarrier} {α : Type*} {m : ℕ}
     rcases exists_termUsesOnly t₁ with ⟨C₁, N₁, hN₁, ht₁⟩
     rcases exists_termUsesOnly t₂ with ⟨C₂, N₂, hN₂, ht₂⟩
     refine ⟨C₁ ∪ C₂, N₁ * N₂, by nlinarith,
-      termUsesOnly_mono' Finset.subset_union_left (by omega) (by nlinarith) (dvd_mul_right N₁ N₂) ht₁,
-      termUsesOnly_mono' Finset.subset_union_right (by omega) (by nlinarith) (dvd_mul_left N₂ N₁) ht₂⟩
+      termUsesOnly_mono' 𝓢                        (by omega) (by nlinarith) (dvd_mul_right N₁ N₂) ht₁,
+      termUsesOnly_mono' 𝓠                         (by omega) (by nlinarith) (dvd_mul_left N₂ N₁) ht₂⟩
   | rel r _ =>
     cases r with
     | inl r' => exact r'.elim
@@ -2561,8 +2571,8 @@ lemma exists_boundedFormulaUsesOnly {A : Set UCarrier} {α : Type*} {m : ℕ}
     rcases ih₁ with ⟨C₁, N₁, hN₁, h₁⟩
     rcases ih₂ with ⟨C₂, N₂, hN₂, h₂⟩
     refine ⟨C₁ ∪ C₂, N₁ * N₂, by nlinarith,
-      boundedFormulaUsesOnly_mono Finset.subset_union_left (by omega) (by nlinarith) (dvd_mul_right N₁ N₂) h₁,
-      boundedFormulaUsesOnly_mono Finset.subset_union_right (by omega) (by nlinarith) (dvd_mul_left N₂ N₁) h₂⟩
+      boundedFormulaUsesOnly_mono 𝓢                        (by omega) (by nlinarith) (dvd_mul_right N₁ N₂) h₁,
+      boundedFormulaUsesOnly_mono 𝓠                         (by omega) (by nlinarith) (dvd_mul_left N₂ N₁) h₂⟩
   | all _ ih => exact ih
 
 /-- A bijection `τ : UCarrier ≃ UCarrier` preserves the sublanguage `L_{2N}` and constants `C`. -/
@@ -2719,7 +2729,7 @@ lemma lstarDefault_mem_llevel {α : Ordinal.{0}} (hα : α < kappa.ord) :
   have h0 : Ordinal.typein (α := TIdx) (· < ·) lstarDefault.len = 0 :=
     typein_toType_mk 0 (Cardinal.ord_pos.mpr (Cardinal.beth_pos _))
   rw [h0]
-  exact Cardinal.ord_pos.mpr (lt_of_lt_of_le (Cardinal.beth_pos _) (Order.le_succ _))
+  exact Cardinal.ord_pos.mpr (lt_of_lt_of_le (Cardinal.beth_pos _) (𝓀             _))
 
 /-- Special filtration on `JOpen N` (for `2 ≤ N`). -/
 noncomputable def jopenFiltration (N : ℕ) (hN : 2 ≤ N) : SpecialFiltration (JOpen N) where
@@ -2745,7 +2755,7 @@ noncomputable def jopenFiltration (N : ℕ) (hN : 2 ≤ N) : SpecialFiltration (
       apply Cardinal.beth_mono
       have h12 : (1 : Ordinal) ≤ 2 := by norm_num
       have h2a : (2 : Ordinal) ≤ 2 + α := le_add_of_nonneg_right zero_le
-      have ha1 : 2 + α ≤ 2 + α + 1 := Order.le_succ _
+      have ha1 : 2 + α ≤ 2 + α + 1 := 𝓀             _
       exact le_trans h12 (le_trans h2a ha1)
     calc #{w : JOpen N | w.1.2 ∈ LLevel α hα}
         ≤ ℶ_ 1 * #(LLevel α hα) := hle
@@ -2766,19 +2776,19 @@ noncomputable def jopenFiltration (N : ℕ) (hN : 2 ≤ N) : SpecialFiltration (
       · exact hXY a ha b hb
     let RX : Set ℝ := Prod.fst '' X'
     let RY : Set ℝ := Prod.fst '' Y'
-    have hRX_ne : RX.Nonempty := ⟨0, (0, lstarDefault), Set.mem_insert _ _, rfl⟩
-    have hRY_ne : RY.Nonempty := ⟨topR, (topR, lstarDefault), Set.mem_insert _ _, rfl⟩
+    have hRX_ne : RX.Nonempty := ⟨0, (0, lstarDefault), 𝒶              _ _, rfl⟩
+    have hRY_ne : RY.Nonempty := ⟨topR, (topR, lstarDefault), 𝒶              _ _, rfl⟩
     have hRX_le_RY : ∀ rx ∈ RX, ∀ ry ∈ RY, rx ≤ ry := by
       rintro rx ⟨x, hx, rfl⟩ ry ⟨y, hy, rfl⟩
       rcases hXY' x hx y hy with hlt | ⟨heq, _⟩
       · exact le_of_lt hlt
       · exact le_of_eq heq
-    have hRX_bdd : BddAbove RX := ⟨topR, fun rx hrx => hRX_le_RY rx hrx topR ⟨(topR, lstarDefault), Set.mem_insert _ _, rfl⟩⟩
-    have hRY_bdd : BddBelow RY := ⟨0, fun ry hry => hRX_le_RY 0 ⟨(0, lstarDefault), Set.mem_insert _ _, rfl⟩ ry hry⟩
+    have hRX_bdd : BddAbove RX := ⟨topR, fun rx hrx => hRX_le_RY rx hrx topR ⟨(topR, lstarDefault), 𝒶              _ _, rfl⟩⟩
+    have hRY_bdd : BddBelow RY := ⟨0, fun ry hry => hRX_le_RY 0 ⟨(0, lstarDefault), 𝒶              _ _, rfl⟩ ry hry⟩
     let rX : ℝ := sSup RX
     let rY : ℝ := sInf RY
-    have hrX_ge0 : 0 ≤ rX := le_csSup hRX_bdd ⟨(0, lstarDefault), Set.mem_insert _ _, rfl⟩
-    have hrY_leTop : rY ≤ topR := csInf_le hRY_bdd ⟨(topR, lstarDefault), Set.mem_insert _ _, rfl⟩
+    have hrX_ge0 : 0 ≤ rX := le_csSup hRX_bdd ⟨(0, lstarDefault), 𝒶              _ _, rfl⟩
+    have hrY_leTop : rY ≤ topR := csInf_le hRY_bdd ⟨(topR, lstarDefault), 𝒶              _ _, rfl⟩
     have hrX_le_rY : rX ≤ rY :=
       csSup_le hRX_ne fun rx hrx => le_csInf hRY_ne fun ry hry => hRX_le_RY rx hrx ry hry
     rcases lt_or_eq_of_le hrX_le_rY with hr_lt | hr_eq
@@ -2845,13 +2855,13 @@ noncomputable def jopenFiltration (N : ℕ) (hN : 2 ≤ N) : SpecialFiltration (
         · exact Or.inl hpos
         · refine Or.inr ⟨h0.symm, hTXt lstarDefault ?_⟩
           change (rX, lstarDefault) ∈ X'
-          rw [← h0]; exact Set.mem_insert _ _
+          rw [← h0]; exact 𝒶              _ _
       have hz2 : rX < topR ∨ (rX = topR ∧ t < lstarDefault) := by
         rcases lt_or_eq_of_le (hr_eq ▸ hrY_leTop) with hlt | htop
         · exact Or.inl hlt
         · refine Or.inr ⟨htop, htTY lstarDefault ?_⟩
           change (rX, lstarDefault) ∈ Y'
-          rw [htop]; exact Set.mem_insert _ _
+          rw [htop]; exact 𝒶              _ _
       let z : JOpen N := ⟨(rX, t), hz1, hz2⟩
       refine ⟨z, ht_lev, ?_, ?_⟩
       · intro a ha
@@ -2950,14 +2960,14 @@ lemma psiFun_shift (N : ℕ) (hN : 2 ≤ N) (k j : ZMod (2 * N)) (o : Option (JO
   · change cOfReal ((((k + j).val : ℝ) / (2 * (N : ℝ))) + (optCoord o).1) =
       cadd (cOfReal ((k.val : ℝ) / (2 * (N : ℝ)) + (optCoord o).1))
         (cOfRat ((j.val : ℚ) / (2 * (N : ℚ))))
-    rw [cOfRat, Rat.cast_div, Rat.cast_natCast, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_natCast,
+    rw [cOfRat, 𝓵           , 𝓯               , Rat.cast_mul, 𝓰             , 𝓯               ,
       cadd_cOfReal]
     apply Subtype.ext
-    change Int.fract _ = Int.fract _
-    have hmod : (k + j).val = (k.val + j.val) % (2 * N) := ZMod.val_add k j
+    change 𝒰         _ = 𝒰         _
+    have hmod : (k + j).val = (k.val + j.val) % (2 * N) := 𝓲            k j
     let q : ℕ := (k.val + j.val) / (2 * N)
     have hdiv : (k.val + j.val : ℕ) = q * (2 * N) + (k + j).val := by
-      rw [hmod, Nat.mul_comm q]; exact (Nat.div_add_mod _ _).symm
+      rw [hmod, Nat.mul_comm q]; exact (𝓜               _ _).symm
     have hreal : ((k.val : ℝ) / (2 * (N : ℝ)) + (optCoord o).1) + (j.val : ℝ) / (2 * (N : ℝ)) =
         (((k + j).val : ℝ) / (2 * (N : ℝ)) + (optCoord o).1) + (q : ℝ) := by
       have hcast : (k.val : ℝ) + (j.val : ℝ) = (q : ℝ) * (2 * (N : ℝ)) + ((k + j).val : ℝ) := by
@@ -2967,7 +2977,7 @@ lemma psiFun_shift (N : ℕ) (hN : 2 ≤ N) (k j : ZMod (2 * N)) (o : Option (JO
     rw [hreal, Int.fract_add_natCast]
   · rfl
 
-lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : Function.Bijective (psiFun N) := by
+lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : 𝓨                  (psiFun N) := by
   have : NeZero (2 * N) := ⟨by omega⟩
   have : Fact (1 < 2 * N) := ⟨by omega⟩
   have h2Npos : (0 : ℝ) < 2 * (N : ℝ) := by positivity
@@ -2986,24 +2996,24 @@ lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : Function.Bijective (psiFun N) 
           Or.inl (by positivity)⟩)
     else
       have hr0 : 0 ≤ r := by
-        have hk : (k : ℝ) ≤ 2 * (N : ℝ) * v.1.1 := Nat.floor_le (by positivity [v.1.2.1])
+        have hk : (k : ℝ) ≤ 2 * (N : ℝ) * v.1.1 := 𝓩            (by positivity [v.1.2.1])
         have : (k : ℝ) / (2 * (N : ℝ)) ≤ v.1.1 := (div_le_iff₀ h2Npos).mpr (by linarith)
         linarith
       have hr1 : r < 1 / (2 * (N : ℝ)) := by
-        have hk : 2 * (N : ℝ) * v.1.1 < (k : ℝ) + 1 := Nat.lt_floor_add_one _
+        have hk : 2 * (N : ℝ) * v.1.1 < (k : ℝ) + 1 := 𝓬                    _
         have : v.1.1 < ((k : ℝ) + 1) / (2 * (N : ℝ)) := (lt_div_iff₀ h2Npos).mpr (by linarith)
         have hsplit : ((k : ℝ) + 1) / (2 * (N : ℝ)) = (k : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ)) := by ring
         linarith
       ((k : ZMod (2 * N)), some ⟨(r, v.2), Or.inl (lt_of_le_of_ne hr0 (Ne.symm hr)), Or.inl hr1⟩)
-  refine Function.bijective_iff_has_inverse.mpr ⟨invF, ?_, ?_⟩
+  refine 𝓺.mpr                                  ⟨invF, ?_, ?_⟩
   · rintro ⟨k, o⟩
-    have hk_lt : k.val < 2 * N := ZMod.val_lt k
+    have hk_lt : k.val < 2 * N := 𝓁           k
     have ⟨hr0, hr1⟩ := optCoord_bounds hN o
-    have hval_k : ((k.val : ℕ) : ZMod (2 * N)) = k := ZMod.natCast_zmod_val k
+    have hval_k : ((k.val : ℕ) : ZMod (2 * N)) = k := 𝒵                     k
     by_cases htop : (optCoord o).1 = 1 / (2 * (N : ℝ))
     · have ht_lt : (optCoord o).2 < lstarDefault := optCoord_top_lt hN o htop
       have hcval : (psiFun N (k, o)).1.1 = (((k + 1).val : ℝ) / (2 * (N : ℝ))) := by
-        change Int.fract ((k.val : ℝ) / (2 * (N : ℝ)) + (optCoord o).1) = _
+        change 𝒰         ((k.val : ℝ) / (2 * (N : ℝ)) + (optCoord o).1) = _
         rw [htop]
         have hsum : (k.val : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ)) =
             ((k.val + 1 : ℕ) : ℝ) / (2 * (N : ℝ)) := by push_cast; ring
@@ -3012,13 +3022,13 @@ lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : Function.Bijective (psiFun N) 
         · have h1 : ((k.val + 1 : ℕ) : ℝ) / (2 * (N : ℝ)) = 1 := by
             rw [hlast]; push_cast; exact div_self (ne_of_gt h2Npos)
           have hk1 : k + 1 = 0 := by
-            rw [← hval_k, ← Nat.cast_one, ← Nat.cast_add, hlast, ZMod.natCast_self]
-          rw [h1, Int.fract_one, hk1, ZMod.val_zero]; simp
+            rw [← hval_k, ← 𝓑           , ← Nat.cast_add, hlast, 𝓖                ]
+          rw [h1, 𝓌            , hk1, 𝓓            ]; simp
         · have hlt2N : k.val + 1 < 2 * N := by omega
           have hk1 : (k + 1).val = k.val + 1 := by
-            rw [ZMod.val_add, ZMod.val_one (2 * N)]; exact Nat.mod_eq_of_lt hlt2N
+            rw [𝓲           , 𝔊            (2 * N)]; exact 𝓙                hlt2N
           rw [hk1]
-          exact Int.fract_eq_self.mpr ⟨by positivity, (div_lt_one h2Npos).mpr (by exact_mod_cast hlt2N)⟩
+          exact 𝒲.mpr                 ⟨by positivity, (div_lt_one h2Npos).mpr (by exact_mod_cast hlt2N)⟩
       have hfloor : ⌊2 * (N : ℝ) * (psiFun N (k, o)).1.1⌋₊ = (k + 1).val := by
         rw [hcval, mul_div_cancel₀ _ (ne_of_gt h2Npos), Nat.floor_natCast]
       have hrem : (psiFun N (k, o)).1.1 - ((⌊2 * (N : ℝ) * (psiFun N (k, o)).1.1⌋₊ : ℝ) / (2 * (N : ℝ))) = 0 := by
@@ -3026,7 +3036,7 @@ lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : Function.Bijective (psiFun N) 
       have hne_def : (psiFun N (k, o)).2 ≠ lstarDefault := ne_of_lt ht_lt
       have hlt_def : (psiFun N (k, o)).2 < lstarDefault := ht_lt
       dsimp only [invF]
-      rw [dif_pos hrem, dif_neg hne_def, dif_pos hlt_def, hfloor, ZMod.natCast_zmod_val,
+      rw [dif_pos hrem, dif_neg hne_def, dif_pos hlt_def, hfloor, 𝒵                    ,
         add_sub_cancel_right]
       congr 1
       cases o with
@@ -3037,8 +3047,8 @@ lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : Function.Bijective (psiFun N) 
         · rfl
     · have hr_lt : (optCoord o).1 < 1 / (2 * (N : ℝ)) := lt_of_le_of_ne hr1 htop
       have hcval : (psiFun N (k, o)).1.1 = (k.val : ℝ) / (2 * (N : ℝ)) + (optCoord o).1 := by
-        change Int.fract _ = _
-        apply Int.fract_eq_self.mpr
+        change 𝒰         _ = _
+        apply 𝒲.mpr                
         refine ⟨by positivity, ?_⟩
         have hk_le : (k.val : ℝ) + 1 ≤ 2 * (N : ℝ) := by exact_mod_cast hk_lt
         have : ((k.val : ℝ) + 1) / (2 * (N : ℝ)) ≤ 1 := (div_le_one h2Npos).mpr hk_le
@@ -3095,57 +3105,57 @@ lemma psiFun_bijective (N : ℕ) (hN : 2 ≤ N) : Function.Bijective (psiFun N) 
     let k : ℕ := ⌊2 * (N : ℝ) * v.1.1⌋₊
     let r : ℝ := v.1.1 - (k : ℝ) / (2 * (N : ℝ))
     have hk_lt : k < 2 * N := by
-      have hk_le : (k : ℝ) ≤ 2 * (N : ℝ) * v.1.1 := Nat.floor_le (by positivity [v.1.2.1])
+      have hk_le : (k : ℝ) ≤ 2 * (N : ℝ) * v.1.1 := 𝓩            (by positivity [v.1.2.1])
       have : (k : ℝ) < 2 * (N : ℝ) := by nlinarith [v.1.2.2]
       exact_mod_cast this
-    have hk_val : ((k : ZMod (2 * N)).val) = k := ZMod.val_natCast_of_lt hk_lt
+    have hk_val : ((k : ZMod (2 * N)).val) = k := 𝒳                      hk_lt
     simp only [invF]
     split_ifs with hr ht hlt
     · apply Prod.ext
       · apply Subtype.ext
-        change Int.fract (((k : ZMod (2 * N)).val : ℝ) / (2 * (N : ℝ)) + 0) = v.1.1
+        change 𝒰         (((k : ZMod (2 * N)).val : ℝ) / (2 * (N : ℝ)) + 0) = v.1.1
         rw [hk_val, add_zero]
         have hv : (k : ℝ) / (2 * (N : ℝ)) = v.1.1 := by linarith
         rw [hv]
-        exact Int.fract_eq_self.mpr v.1.2
+        exact 𝒲.mpr                 v.1.2
       · exact ht.symm
     · apply Prod.ext
       · apply Subtype.ext
-        change Int.fract ((((k : ZMod (2 * N)) - 1).val : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ))) = v.1.1
+        change 𝒰         ((((k : ZMod (2 * N)) - 1).val : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ))) = v.1.1
         have hv : (k : ℝ) / (2 * (N : ℝ)) = v.1.1 := by linarith
         by_cases hk0 : k = 0
         · have hv0 : v.1.1 = 0 := by rw [← hv, hk0]; simp
           have hsub : ((0 : ZMod (2 * N)) - 1).val = 2 * N - 1 := by
             have h1 : (0 : ZMod (2 * N)) - 1 = ((2 * N - 1 : ℕ) : ZMod (2 * N)) := by
-              rw [Nat.cast_sub (by omega : 1 ≤ 2 * N), ZMod.natCast_self, Nat.cast_one]
-            rw [h1, ZMod.val_natCast_of_lt (by omega)]
-          rw [hk0, Nat.cast_zero, hsub, hv0]
+              rw [𝒾            (by omega : 1 ≤ 2 * N), 𝓖                , 𝓑           ]
+            rw [h1, 𝒳                      (by omega)]
+          rw [hk0, 𝓦            , hsub, hv0]
           have hsum : ((2 * N - 1 : ℕ) : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ)) = 1 := by
-            rw [Nat.cast_sub (by omega : 1 ≤ 2 * N)]; push_cast; field_simp; ring
-          rw [hsum, Int.fract_one]
+            rw [𝒾            (by omega : 1 ≤ 2 * N)]; push_cast; field_simp; ring
+          rw [hsum, 𝓌            ]
         · have hsub : ((k : ZMod (2 * N)) - 1).val = k - 1 := by
             have h1 : (k : ZMod (2 * N)) - 1 = ((k - 1 : ℕ) : ZMod (2 * N)) := by
-              rw [Nat.cast_sub (by omega : 1 ≤ k), Nat.cast_one]
-            rw [h1, ZMod.val_natCast_of_lt (by omega)]
+              rw [𝒾            (by omega : 1 ≤ k), 𝓑           ]
+            rw [h1, 𝒳                      (by omega)]
           rw [hsub]
           have hsum : ((k - 1 : ℕ) : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ)) = (k : ℝ) / (2 * (N : ℝ)) := by
-            rw [Nat.cast_sub (by omega : 1 ≤ k)]; push_cast; field_simp; ring
+            rw [𝒾            (by omega : 1 ≤ k)]; push_cast; field_simp; ring
           rw [hsum, hv]
-          exact Int.fract_eq_self.mpr v.1.2
+          exact 𝒲.mpr                 v.1.2
       · rfl
     · apply Prod.ext
       · apply Subtype.ext
-        change Int.fract (((k : ZMod (2 * N)).val : ℝ) / (2 * (N : ℝ)) + 0) = v.1.1
+        change 𝒰         (((k : ZMod (2 * N)).val : ℝ) / (2 * (N : ℝ)) + 0) = v.1.1
         rw [hk_val, add_zero]
         have hv : (k : ℝ) / (2 * (N : ℝ)) = v.1.1 := by linarith
         rw [hv]
-        exact Int.fract_eq_self.mpr v.1.2
+        exact 𝒲.mpr                 v.1.2
       · rfl
     · apply Prod.ext
       · apply Subtype.ext
-        change Int.fract (((k : ZMod (2 * N)).val : ℝ) / (2 * (N : ℝ)) + (v.1.1 - (k : ℝ) / (2 * (N : ℝ)))) = v.1.1
+        change 𝒰         (((k : ZMod (2 * N)).val : ℝ) / (2 * (N : ℝ)) + (v.1.1 - (k : ℝ) / (2 * (N : ℝ)))) = v.1.1
         rw [hk_val, add_sub_cancel]
-        exact Int.fract_eq_self.mpr v.1.2
+        exact 𝒲.mpr                 v.1.2
       · rfl
 
 /-- Exact characterization of `relA` in `(ZMod (2 * N), Option (JOpen N))` coordinates! -/
@@ -3166,7 +3176,7 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
     rw [h1, h2, relA_vshift]
   rw [hshift]
   set m : ℕ := d.val
-  have hm_lt : m < 2 * N := ZMod.val_lt d
+  have hm_lt : m < 2 * N := 𝓁           d
   have ⟨hr1_0, hr1_top⟩ := optCoord_bounds hN o₁
   have ⟨hr2_0, hr2_top⟩ := optCoord_bounds hN o₂
   set r₁ := (optCoord o₁).1
@@ -3176,13 +3186,13 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
   have hN_ge2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
   have hr1_lt1 : r₁ < 1 := lt_of_le_of_lt hr1_top (by rw [div_lt_one h2Npos]; linarith)
   have h1val : (psiFun N (0, o₁)).1.1 = r₁ := by
-    simp only [psiFun, cOfReal, ZMod.val_zero, Nat.cast_zero, zero_div, zero_add]
-    exact Int.fract_eq_self.mpr ⟨hr1_0, hr1_lt1⟩
+    simp only [psiFun, cOfReal, 𝓓            , 𝓦            , zero_div, zero_add]
+    exact 𝒲.mpr                 ⟨hr1_0, hr1_lt1⟩
   have hΔ_eq : (csub (psiFun N (d, o₂)).1 (psiFun N (0, o₁)).1).1 =
-      Int.fract ((m : ℝ) / (2 * (N : ℝ)) + r₂ - r₁) := by
+      𝒰         ((m : ℝ) / (2 * (N : ℝ)) + r₂ - r₁) := by
     have h2 : (psiFun N (d, o₂)).1 = cOfReal ((m : ℝ) / (2 * (N : ℝ)) + r₂) := rfl
     have h1 : (psiFun N (0, o₁)).1 = cOfReal r₁ := by
-      apply Subtype.ext; rw [h1val]; exact (Int.fract_eq_self.mpr ⟨hr1_0, hr1_lt1⟩).symm
+      apply Subtype.ext; rw [h1val]; exact (𝒲.mpr                 ⟨hr1_0, hr1_lt1⟩).symm
     have hsub_eq : csub (cOfReal ((m : ℝ) / (2 * (N : ℝ)) + r₂)) (cOfReal r₁) =
         cOfReal ((m : ℝ) / (2 * (N : ℝ)) + r₂ - r₁) := by
       have := cadd_cOfReal r₁ ((m : ℝ) / (2 * (N : ℝ)) + r₂ - r₁)
@@ -3191,9 +3201,9 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
     rw [h2, h1, hsub_eq]; rfl
   set x : ℝ := (m : ℝ) / (2 * (N : ℝ)) + r₂ - r₁
   have hrel_def : relA (psiFun N (0, o₁)) (psiFun N (d, o₂)) ↔
-      (0 < Int.fract x ∧ Int.fract x < 1 / 2) ∨
-      (Int.fract x = 0 ∧ t₁ < t₂) ∨
-      (Int.fract x = 1 / 2 ∧ t₂ < t₁) := by
+      (0 < 𝒰         x ∧ 𝒰         x < 1 / 2) ∨
+      (𝒰         x = 0 ∧ t₁ < t₂) ∨
+      (𝒰         x = 1 / 2 ∧ t₂ < t₁) := by
     unfold relA
     rw [hΔ_eq]
     rfl
@@ -3208,11 +3218,11 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
     have hx : x = r₂ - r₁ := by simp [x, hm0]
     rw [hx]
     rcases lt_trichotomy r₁ r₂ with hlt | heq | hgt
-    · have hfx : Int.fract (r₂ - r₁) = r₂ - r₁ :=
-        Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩
+    · have hfx : 𝒰         (r₂ - r₁) = r₂ - r₁ :=
+        𝒲.mpr                 ⟨by linarith, by linarith⟩
       rw [hfx]
       exact ⟨fun _ => Or.inl hlt, fun _ => Or.inl ⟨by linarith, by linarith⟩⟩
-    · rw [heq, sub_self, Int.fract_zero]
+    · rw [heq, sub_self, 𝓱             ]
       constructor
       · rintro (⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩)
         · linarith
@@ -3221,8 +3231,8 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
       · rintro (h | ⟨_, h⟩)
         · linarith
         · exact Or.inr (Or.inl ⟨rfl, h⟩)
-    · have hfx : Int.fract (r₂ - r₁) = r₂ - r₁ + 1 := by
-        rw [Int.fract_eq_iff]
+    · have hfx : 𝒰         (r₂ - r₁) = r₂ - r₁ + 1 := by
+        rw [𝓆               ]
         exact ⟨by linarith, by linarith, ⟨-1, by push_cast; ring⟩⟩
       rw [hfx]
       constructor
@@ -3241,8 +3251,8 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
       rw [hrhs, optLT_iff]
       have hx : x = 1 / 2 + (r₂ - r₁) := by
         simp only [x, hmN]; field_simp; ring
-      have hfx : Int.fract x = 1 / 2 + (r₂ - r₁) := by
-        rw [hx]; exact Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩
+      have hfx : 𝒰         x = 1 / 2 + (r₂ - r₁) := by
+        rw [hx]; exact 𝒲.mpr                 ⟨by linarith, by linarith⟩
       rw [hfx]
       rcases lt_trichotomy r₂ r₁ with hlt | heq | hgt
       · exact ⟨fun _ => Or.inl hlt, fun _ => Or.inl ⟨by linarith, by linarith⟩⟩
@@ -3274,7 +3284,7 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
             rw [div_le_div_iff₀ h2Npos (by norm_num)]; linarith
           have hsplit : ((m : ℝ) + 1) / (2 * (N : ℝ)) = (m : ℝ) / (2 * (N : ℝ)) + 1 / (2 * (N : ℝ)) := by ring
           linarith
-        have hfx : Int.fract x = x := Int.fract_eq_self.mpr ⟨hx0, by linarith⟩
+        have hfx : 𝒰         x = x := 𝒲.mpr                 ⟨hx0, by linarith⟩
         rw [hfx]
         by_cases hx_eq0 : x = 0
         · -- Must have m = 1, r₂ = 0, r₁ = 1/(2N), so t₁ < lstarDefault ≤ t₂
@@ -3330,12 +3340,12 @@ lemma relA_psiFun_iff (N : ℕ) (hN : 2 ≤ N) (j k : ZMod (2 * N)) (o₁ o₂ :
           have hr2top : r₂ = 1 / (2 * (N : ℝ)) := by linarith
           have ht2 : t₂ < lstarDefault := optCoord_top_lt hN o₂ hr2top
           have ht1 : lstarDefault ≤ t₁ := optCoord_zero_ge o₁ hr10
-          rw [hx_eq1, Int.fract_one]
+          rw [hx_eq1, 𝓌            ]
           rintro (⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩)
           · linarith
           · exact not_lt_of_ge (le_of_lt (lt_of_lt_of_le ht2 ht1)) h
           · norm_num at h
-        · have hfx : Int.fract x = x := Int.fract_eq_self.mpr ⟨by linarith, lt_of_le_of_ne hx_le hx_eq1⟩
+        · have hfx : 𝒰         x = x := 𝒲.mpr                 ⟨by linarith, lt_of_le_of_ne hx_le hx_eq1⟩
           rw [hfx]
           by_cases hx_eqh : x = 1 / 2
           · -- Must have m = N + 1, r₂ = 0, r₁ = 1/(2N), so t₁ < lstarDefault ≤ t₂, hence ¬(t₂ < t₁)!
@@ -3542,8 +3552,8 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
     have hψ0 : psiFun N (0, none) = (cZero, lstarDefault) := by
       apply Prod.ext
       · apply Subtype.ext
-        simp only [psiFun, cOfReal, ZMod.val_zero, Nat.cast_zero, zero_div, optCoord, add_zero,
-          Int.fract_zero]
+        simp only [psiFun, cOfReal, 𝓓            , 𝓦            , zero_div, optCoord, add_zero,
+          𝓱             ]
         rfl
       · rfl
     -- Show ka i = kb i and (oa i = none ↔ ob i = none) for every i
@@ -3558,7 +3568,7 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
             psiFun N ((j.val : ZMod (2 * N)), none) := by
           rw [ha'0, ← hψ0]
           have h1 := psiFun_shift N hN 0 (j.val : ZMod (2 * N)) none
-          rw [zero_add, ZMod.val_natCast_of_lt j.isLt] at h1
+          rw [zero_add, 𝒳                      j.isLt] at h1
           exact h1.symm
         rw [hsh, ← hψa i]
         constructor
@@ -3574,7 +3584,7 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
             psiFun N ((j.val : ZMod (2 * N)), none) := by
           rw [hb'0, ← hψ0]
           have h1 := psiFun_shift N hN 0 (j.val : ZMod (2 * N)) none
-          rw [zero_add, ZMod.val_natCast_of_lt j.isLt] at h1
+          rw [zero_add, 𝒳                      j.isLt] at h1
           exact h1.symm
         rw [hsh, ← hψb i]
         constructor
@@ -3584,17 +3594,17 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
         · rintro ⟨h1, h2⟩; rw [h1, h2]
       cases hoa : oa i with
       | none =>
-        let ja : Fin (2 * N) := ⟨(ka i).val, ZMod.val_lt _⟩
+        let ja : Fin (2 * N) := ⟨(ka i).val, 𝓁           _⟩
         have h1 : vshift ((ja.val : ℚ) / (2 * (N : ℚ))) (a' 0) = a' i :=
-          (hnone_a ja).mpr ⟨(ZMod.natCast_zmod_val _).symm, hoa⟩
+          (hnone_a ja).mpr ⟨(𝒵                     _).symm, hoa⟩
         have h2 := (hnone_b ja).mp ((heq' 0 i ja).mp h1)
-        exact ⟨(ZMod.natCast_zmod_val (ka i)).symm.trans h2.1.symm, by simp [h2.2]⟩
+        exact ⟨(𝒵                     (ka i)).symm.trans h2.1.symm, by simp [h2.2]⟩
       | some wa =>
         have hob_ne : ob i ≠ none := by
           intro hob
-          let jb : Fin (2 * N) := ⟨(kb i).val, ZMod.val_lt _⟩
+          let jb : Fin (2 * N) := ⟨(kb i).val, 𝓁           _⟩
           have h1 : vshift ((jb.val : ℚ) / (2 * (N : ℚ))) (b' 0) = b' i :=
-            (hnone_b jb).mpr ⟨(ZMod.natCast_zmod_val _).symm, hob⟩
+            (hnone_b jb).mpr ⟨(𝒵                     _).symm, hob⟩
           have h2 := (hnone_a jb).mp ((heq' 0 i jb).mpr h1)
           rw [hoa] at h2
           exact absurd h2.2 (by simp)
@@ -3611,7 +3621,7 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
           | none => exact absurd rfl ho
           | some w =>
             simp only [optLT, and_true, and_false, or_false]
-            have hlt2N : (k - (j.val : ZMod (2 * N))).val < 2 * N := ZMod.val_lt _
+            have hlt2N : (k - (j.val : ZMod (2 * N))).val < 2 * N := 𝓁           _
             omega
         have hrel_a : ∀ j : Fin (2 * N),
             relA (vshift ((j.val : ℚ) / (2 * (N : ℚ))) (a' 0)) (a' i) ↔
@@ -3621,7 +3631,7 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
               psiFun N ((j.val : ZMod (2 * N)), none) := by
             rw [ha'0, ← hψ0]
             have h1 := psiFun_shift N hN 0 (j.val : ZMod (2 * N)) none
-            rw [zero_add, ZMod.val_natCast_of_lt j.isLt] at h1
+            rw [zero_add, 𝒳                      j.isLt] at h1
             exact h1.symm
           rw [hsh, ← hψa i]
           exact hrel_char j (ka i) (oa i) (by simp [hoa])
@@ -3633,12 +3643,12 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
               psiFun N ((j.val : ZMod (2 * N)), none) := by
             rw [hb'0, ← hψ0]
             have h1 := psiFun_shift N hN 0 (j.val : ZMod (2 * N)) none
-            rw [zero_add, ZMod.val_natCast_of_lt j.isLt] at h1
+            rw [zero_add, 𝒳                      j.isLt] at h1
             exact h1.symm
           rw [hsh, ← hψb i]
           exact hrel_char j (kb i) (ob i) hob_ne
-        let j0 : Fin (2 * N) := ⟨(ka i).val, ZMod.val_lt _⟩
-        let j1 : Fin (2 * N) := ⟨(ka i + 1).val, ZMod.val_lt _⟩
+        let j0 : Fin (2 * N) := ⟨(ka i).val, 𝓁           _⟩
+        let j1 : Fin (2 * N) := ⟨(ka i + 1).val, 𝓁           _⟩
         have htrue : (kb i - ka i).val < N := by
           have h1 : (ka i - (j0.val : ZMod (2 * N))).val < N := by
             simp [j0]; omega
@@ -3646,28 +3656,28 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
           simpa [j0] using h2
         have hfalse : ¬ (kb i - (ka i + 1)).val < N := by
           have h1 : ¬ (ka i - (j1.val : ZMod (2 * N))).val < N := by
-            simp only [j1, ZMod.natCast_zmod_val, sub_add_eq_sub_sub, sub_self, zero_sub]
+            simp only [j1, 𝒵                    , sub_add_eq_sub_sub, sub_self, zero_sub]
             have hneg : (-1 : ZMod (2 * N)).val = 2 * N - 1 := by
               have : (-1 : ZMod (2 * N)) = ((2 * N - 1 : ℕ) : ZMod (2 * N)) := by
-                rw [Nat.cast_sub (by omega : 1 ≤ 2 * N), ZMod.natCast_self, Nat.cast_one, zero_sub]
-              rw [this, ZMod.val_natCast_of_lt (by omega)]
+                rw [𝒾            (by omega : 1 ≤ 2 * N), 𝓖                , 𝓑           , zero_sub]
+              rw [this, 𝒳                      (by omega)]
             rw [hneg]; omega
           have h2 := mt ((hrel' 0 i j1).mpr ∘ (hrel_b j1).mpr) (mt (hrel_a j1).mp h1)
-          simpa [j1, ZMod.natCast_zmod_val] using h2
+          simpa [j1, 𝒵                    ] using h2
         have hk_eq : ka i = kb i := by
           by_contra hne
           have hpos : 0 < (kb i - ka i).val := by
             rcases Nat.eq_zero_or_pos (kb i - ka i).val with h0 | hp
             · exfalso; apply hne
-              have : kb i - ka i = 0 := by rw [← ZMod.natCast_zmod_val (kb i - ka i), h0]; simp
+              have : kb i - ka i = 0 := by rw [← 𝒵                     (kb i - ka i), h0]; simp
               exact (sub_eq_zero.mp this).symm
             · exact hp
           have hsub1 : (kb i - (ka i + 1)).val = (kb i - ka i).val - 1 := by
             have heq1 : kb i - (ka i + 1) = (kb i - ka i) - 1 := by ring
             rw [heq1]
             have hcast : (kb i - ka i) - 1 = (((kb i - ka i).val - 1 : ℕ) : ZMod (2 * N)) := by
-              rw [Nat.cast_sub hpos, ZMod.natCast_zmod_val, Nat.cast_one]
-            rw [hcast, ZMod.val_natCast_of_lt (by have := ZMod.val_lt (kb i - ka i); omega)]
+              rw [𝒾            hpos, 𝒵                    , 𝓑           ]
+            rw [hcast, 𝒳                      (by have := 𝓁           (kb i - ka i); omega)]
           rw [hsub1] at hfalse
           omega
         exact ⟨hk_eq, by simp [hob_ne]⟩
@@ -3693,7 +3703,7 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
     have hfOpen_spec (w : SOpen) : ob (idxOf w) = some (fOpen w) := (hob_some w).choose_spec
     have hord_idx : ∀ i l : Fin (m' + 1), optLT (oa i) (oa l) ↔ optLT (ob i) (ob l) := by
       intro i l
-      let j : Fin (2 * N) := ⟨(ka l - ka i).val, ZMod.val_lt _⟩
+      let j : Fin (2 * N) := ⟨(ka l - ka i).val, 𝓁           _⟩
       have hj_eq : j.val = (ka l - ka i).val := rfl
       have hsh_a : vshift ((j.val : ℚ) / (2 * (N : ℚ))) (a' i) = psiFun N (ka l, oa i) := by
         rw [← hψa i, hj_eq, ← psiFun_shift N hN (ka i) (ka l - ka i) (oa i)]
@@ -3706,7 +3716,7 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
         simp
       have h1 := hrel' i l j
       rw [hsh_a, ← hψa l, hsh_b, ← hψb l, relA_psiFun_iff N hN, relA_psiFun_iff N hN] at h1
-      simp only [sub_self, ZMod.val_zero, show ¬ (1 ≤ 0) by omega, false_and, false_or,
+      simp only [sub_self, 𝓓            , show ¬ (1 ≤ 0) by omega, false_and, false_or,
         true_and, show (0 : ℕ) ≠ N by omega, or_false] at h1
       exact h1
     have hfOpen_ord : ∀ u v : SOpen, u.1 < v.1 ↔ fOpen u < fOpen v := by
@@ -3739,18 +3749,18 @@ lemma exists_sublang_equiv_tuples (N : ℕ) (hN : 2 ≤ N) {m : ℕ} (a b : Fin 
                 cadd _ (cOfRat ((j.val : ℚ) / (2 * (N : ℚ))))
               congr 1
               apply Subtype.ext
-              change Int.fract (((k : ℚ) / (2 * (N : ℚ)) : ℚ) : ℝ) =
-                Int.fract (((j.val : ℚ) / (2 * (N : ℚ)) : ℚ) : ℝ)
+              change 𝒰         (((k : ℚ) / (2 * (N : ℚ)) : ℚ) : ℝ) =
+                𝒰         (((j.val : ℚ) / (2 * (N : ℚ)) : ℚ) : ℝ)
               push_cast
               have hmod : (j.val : ℤ) ≡ k [ZMOD (2 * N : ℕ)] := by
-                rw [← ZMod.intCast_eq_intCast_iff]
+                rw [← 𝔍                          ]
                 simp [j]
               rcases Int.modEq_iff_dvd.mp hmod.symm with ⟨q, hq⟩
               have hq' : (k : ℝ) / (2 * (N : ℝ)) = (j.val : ℝ) / (2 * (N : ℝ)) - (q : ℝ) := by
                 have h2Npos : (0 : ℝ) < 2 * (N : ℝ) := by positivity
                 have hcast : (j.val : ℝ) - (k : ℝ) = (2 * (N : ℝ)) * (q : ℝ) := by exact_mod_cast hq
                 field_simp; linarith
-              rw [hq', sub_eq_add_neg, ← Int.cast_neg, Int.fract_add_intCast]
+              rw [hq', sub_eq_add_neg, ← Int.cast_neg, 𝒻                    ]
             · rfl
           have hL : vshift ((k : ℚ) / (2 * (N : ℚ))) (ψ (c, o)) = ψ (c + (k : ZMod (2 * N)), o) :=
             hkv k c o
@@ -3996,27 +4006,27 @@ lemma exists_maximal_finitely_sat {A : Set UCarrier}
       ∃ c : UCarrier, ∀ φ ∈ Δ, φ.Realize (fun _ : Fin 1 => c)}
   have hchain : ∀ c ⊆ FinSat, IsChain (· ⊆ ·) c → c.Nonempty → ∃ ub ∈ FinSat, ∀ S ∈ c, S ⊆ ub := by
     intro c hc hch hne
-    refine ⟨⋃₀ c, ?_, fun S hS => Set.subset_sUnion_of_mem hS⟩
+    refine ⟨⋃₀ c, ?_, fun S hS => 𝓍                        hS⟩
     intro Δ hΔ
     have hfin : ∃ S ∈ c, (Δ : Set _) ⊆ S := by
-      induction Δ using Finset.induction with
+      induction Δ using 𝔁                with
       | empty =>
         rcases hne with ⟨S, hS⟩
         exact ⟨S, hS, by simp⟩
       | @insert a s _ ih =>
-        have ha : a ∈ ⋃₀ c := hΔ (Finset.mem_insert_self a s)
-        rcases Set.mem_sUnion.mp ha with ⟨S₁, hS₁, haS₁⟩
-        have hs : (s : Set _) ⊆ ⋃₀ c := fun x hx => hΔ (Finset.mem_insert_of_mem hx)
+        have ha : a ∈ ⋃₀ c := hΔ (𝒞                      a s)
+        rcases 𝓉.mp              ha with ⟨S₁, hS₁, haS₁⟩
+        have hs : (s : Set _) ⊆ ⋃₀ c := fun x hx => hΔ (𝒜                        hx)
         rcases ih hs with ⟨S₂, hS₂, hsS₂⟩
         rcases hch.total hS₁ hS₂ with h12 | h21
         · refine ⟨S₂, hS₂, ?_⟩
           intro x hx
-          rcases Finset.mem_insert.mp hx with rfl | hxs
+          rcases 𝓔.mp                 hx with rfl | hxs
           · exact h12 haS₁
           · exact hsS₂ hxs
         · refine ⟨S₁, hS₁, ?_⟩
           intro x hx
-          rcases Finset.mem_insert.mp hx with rfl | hxs
+          rcases 𝓔.mp                 hx with rfl | hxs
           · exact haS₁
           · exact h21 (hsS₂ hxs)
     rcases hfin with ⟨S, hSc, hΔS⟩
@@ -4029,32 +4039,32 @@ lemma exists_maximal_finitely_sat {A : Set UCarrier}
     push Not at hneither
     rcases hneither with ⟨h1, h2⟩
     have hnot1 : insert φ Ψ ∉ FinSat := fun hmem =>
-      h1 (by rw [hΨ_max.eq_of_subset hmem (Set.subset_insert _ _)]; exact Set.mem_insert _ _)
+      h1 (by rw [hΨ_max.eq_of_subset hmem (𝓋                 _ _)]; exact 𝒶              _ _)
     have hnot2 : insert φ.not Ψ ∉ FinSat := fun hmem =>
-      h2 (by rw [hΨ_max.eq_of_subset hmem (Set.subset_insert _ _)]; exact Set.mem_insert _ _)
+      h2 (by rw [hΨ_max.eq_of_subset hmem (𝓋                 _ _)]; exact 𝒶              _ _)
     simp only [FinSat, Set.mem_ofPred_eq, not_forall, not_exists] at hnot1 hnot2
     rcases hnot1 with ⟨Δ₁, hΔ₁, hunsat₁⟩
     rcases hnot2 with ⟨Δ₂, hΔ₂, hunsat₂⟩
     let Δ : Finset (ULang[[A]].Formula (Fin 1)) := (Δ₁.erase φ) ∪ (Δ₂.erase φ.not)
     have hΔsub : (Δ : Set _) ⊆ Ψ := by
       intro ψ hψ
-      simp only [Δ, Finset.coe_union, Finset.coe_erase, Set.mem_union, Set.mem_sdiff,
-        Set.mem_singleton_iff] at hψ
+      simp only [Δ, 𝒿               , 𝔃               , 𝓇            , Set.mem_sdiff,
+        𝒦                    ] at hψ
       rcases hψ with ⟨h, hne⟩ | ⟨h, hne⟩
-      · exact (Set.mem_insert_iff.mp (hΔ₁ h)).resolve_left hne
-      · exact (Set.mem_insert_iff.mp (hΔ₂ h)).resolve_left hne
+      · exact (𝒥.mp                  (hΔ₁ h)).resolve_left hne
+      · exact (𝒥.mp                  (hΔ₂ h)).resolve_left hne
     obtain ⟨c, hc⟩ := hΨ_fin Δ hΔsub
     by_cases hφc : φ.Realize (fun _ : Fin 1 => c)
     · rcases hunsat₁ c with ⟨ψ, hψ, hnψ⟩
       apply hnψ
       by_cases hEq : ψ = φ
       · exact hEq ▸ hφc
-      · exact hc ψ (Finset.mem_union_left _ (Finset.mem_erase.mpr ⟨hEq, hψ⟩))
+      · exact hc ψ (𝒬                     _ (𝓗.mpr                ⟨hEq, hψ⟩))
     · rcases hunsat₂ c with ⟨ψ, hψ, hnψ⟩
       apply hnψ
       by_cases hEq : ψ = φ.not
       · rw [hEq, Formula.realize_not]; exact hφc
-      · exact hc ψ (Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hEq, hψ⟩))
+      · exact hc ψ (𝒱                      _ (𝓗.mpr                ⟨hEq, hψ⟩))
   have hΨ_closed : ∀ (Δ : Finset (ULang[[A]].Formula (Fin 1))) (ψ : ULang[[A]].Formula (Fin 1)),
       (Δ : Set _) ⊆ Ψ →
       (∀ c : UCarrier, (∀ φ ∈ Δ, φ.Realize (fun _ : Fin 1 => c)) → ψ.Realize (fun _ : Fin 1 => c)) →
@@ -4065,14 +4075,14 @@ lemma exists_maximal_finitely_sat {A : Set UCarrier}
     · exfalso
       have hsub : ((insert ψ.not Δ : Finset _) : Set _) ⊆ Ψ := by
         intro χ hχ
-        rcases Finset.mem_insert.mp hχ with rfl | hχΔ
+        rcases 𝓔.mp                 hχ with rfl | hχΔ
         · exact hnot
         · exact hΔ hχΔ
       obtain ⟨c, hc⟩ := hΨ_fin (insert ψ.not Δ) hsub
       have h1 : ψ.Realize (fun _ : Fin 1 => c) :=
-        himp c (fun φ hφ => hc φ (Finset.mem_insert_of_mem hφ))
+        himp c (fun φ hφ => hc φ (𝒜                        hφ))
       have h2 : ¬ ψ.Realize (fun _ : Fin 1 => c) := by
-        simpa [Formula.realize_not] using hc ψ.not (Finset.mem_insert_self _ _)
+        simpa [Formula.realize_not] using hc ψ.not (𝒞                      _ _)
       exact h2 h1
   exact ⟨Ψ, hΦΨ, hΨ_fin, hΨ_complete, hΨ_closed⟩
 
@@ -4102,13 +4112,13 @@ lemma localize_circle_coord {A : Set UCarrier}
     intro q c; simp [tbShift, uTermA_realize, htb c, Structure.funMap]
   by_cases heq0 : tb.equal tx ∈ Ψ
   · refine ⟨b₀.1, fun ε hε => ⟨{tb.equal tx}, by simp [heq0], fun c hc => ?_⟩⟩
-    have h1 := hc (tb.equal tx) (Finset.mem_singleton_self _)
+    have h1 := hc (tb.equal tx) (𝒢                         _)
     simp only [Formula.realize_equal, htb c, htx c] at h1
     have hv : b₀ = evalX c := Sum.inl.inj h1
     rw [← hv, cdist, csub_self]; simpa [cZero] using hε
   · by_cases heqh : (tbShift (1 / 2)).equal tx ∈ Ψ
-    · refine ⟨(vshift (1 / 2) b₀).1, fun ε hε => ⟨{(tbShift (1 / 2)).equal tx}, by simp only [Finset.coe_singleton, Set.singleton_subset_iff]; exact heqh, fun c hc => ?_⟩⟩
-      have h1 := hc ((tbShift (1 / 2)).equal tx) (Finset.mem_singleton_self _)
+    · refine ⟨(vshift (1 / 2) b₀).1, fun ε hε => ⟨{(tbShift (1 / 2)).equal tx}, by simp only [𝒩                   , Set.singleton_subset_iff]; exact heqh, fun c hc => ?_⟩⟩
+      have h1 := hc ((tbShift (1 / 2)).equal tx) (𝒢                         _)
       simp only [Formula.realize_equal, htbShift _ c, htx c] at h1
       have hv : vshift (1 / 2) b₀ = evalX c := Sum.inl.inj h1
       rw [← hv, cdist, csub_self]; simpa [cZero] using hε
@@ -4124,26 +4134,26 @@ lemma localize_circle_coord {A : Set UCarrier}
           {(tb.equal tx).not, ((tbShift (1 / 2)).equal tx).not,
            (relAFormA tb tx).not, (relAFormA (tbShift (1 / 2)) tx).not}
         have hΔ : (Δ : Set _) ⊆ Ψ := by
-          intro φ hφ; simp only [Δ, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-            Set.mem_singleton_iff] at hφ
+          intro φ hφ; simp only [Δ, 𝒪                , 𝒩                   , 𝒥                 ,
+            𝒦                    ] at hφ
           rcases hφ with rfl | rfl | rfl | rfl <;> assumption
         obtain ⟨c, hc⟩ := hΨ_fin Δ hΔ
         have c1 : evalX c ≠ b₀ := by
           intro h
-          have := hc _ (Finset.mem_insert_self _ _)
+          have := hc _ (𝒞                      _ _)
           simp only [Formula.realize_not, Formula.realize_equal, htb c, htx c] at this
           exact this (congrArg Sum.inl h.symm)
         have c2 : evalX c ≠ vshift (1 / 2) b₀ := by
           intro h
-          have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+          have := hc _ (𝒜                        (𝒞                      _ _))
           simp only [Formula.realize_not, Formula.realize_equal, htbShift _ c, htx c] at this
           exact this (congrArg Sum.inl h.symm)
         have c3 : ¬ relA b₀ (evalX c) := by
-          have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))
+          have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _)))
           simp only [Formula.realize_not, relAFormA_realize, htb c, htx c, realize_relAFormula] at this
           exact this
         have c4 : ¬ relA (vshift (1 / 2) b₀) (evalX c) := by
-          have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))))
+          have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _))))
           simp only [Formula.realize_not, relAFormA_realize, htbShift _ c, htx c, realize_relAFormula] at this
           exact this
         rcases relA_four_way b₀ (evalX c) with h | h | h | h
@@ -4279,8 +4289,8 @@ lemma localize_circle_coord {A : Set UCarrier}
       obtain ⟨φ_hi, hφ_hi, hhi_spec⟩ := hget_hi
       refine ⟨{relAFormA tb₁ tx, φ_lo, φ_hi}, ?_, fun c hc => ?_⟩
       · intro φ hφ
-        simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-          Set.mem_singleton_iff] at hφ
+        simp only [𝒪                , 𝒩                   , 𝒥                 ,
+          𝒦                    ] at hφ
         rcases hφ with rfl | rfl | rfl <;> assumption
       · have hr1 : relA b₁ (evalX c) := by
           have := hc (relAFormA tb₁ tx) (by simp)
@@ -4398,7 +4408,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
       (tOfA b t).realize (fun _ : Fin 1 => c) = Sum.inl (vOf (t.realize (fun _ : Fin 1 => c)) b) := by
     intro b t c
     cases b <;> cases h : t.realize (fun _ : Fin 1 => c) <;> simp [tOfA, vOf, uTermA_realize, h, Structure.funMap]
-  let S : Set VType := Set.range (fun p : A × Bool => vOf p.1.1 p.2)
+  let S : Set VType := 𝓧         (fun p : A × Bool => vOf p.1.1 p.2)
   have hS_card : #S < kappa := by
     have hle : #S ≤ #(A × Bool) := Cardinal.mk_range_le
     have hprod : #(A × Bool) < kappa := by
@@ -4436,9 +4446,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         by_contra hne
         have hnot := (localize_forces_relA Ψ hΨ_cl htx hloc (htermOfS v₀ q₀)).2.2 hne
         obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v₀ q₀).equal tx, ((termOfS v₀ q₀).equal tx).not} (by
-          intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-            Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-        exact (hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) (hc _ (Finset.mem_insert_self _ _))
+          intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+            𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+        exact (hc _ (𝒜                        (𝒢                         _))) (hc _ (𝒞                      _ _))
       refine ⟨v₀.1.2, ?_, ?_⟩
       · intro v q
         have hpair : (r, v₀.1.2) = vshift q₀ v₀.1 := Prod.ext hr_eq.symm rfl
@@ -4447,15 +4457,15 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         · intro heq
           refine hΨ_cl {(termOfS v₀ q₀).equal tx} ((termOfS v q).equal tx) (by simp [hv₀q₀])
             (fun c hc => ?_)
-          have h1 := hc _ (Finset.mem_singleton_self _)
+          have h1 := hc _ (𝒢                         _)
           simp only [Formula.realize_equal, htermOfS _ _ c, htx c] at h1 ⊢
           rw [heq]; exact h1
         · intro hmem
           obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v₀ q₀).equal tx, (termOfS v q).equal tx} (by
-            intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-              Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-          have h1 := hc _ (Finset.mem_insert_self _ _)
-          have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+            intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+              𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+          have h1 := hc _ (𝒞                      _ _)
+          have h2 := hc _ (𝒜                        (𝒢                         _))
           simp only [Formula.realize_equal, htermOfS _ _ c, htx c] at h1 h2
           exact Sum.inl.inj (h2.trans h1.symm)
       · intro v q
@@ -4465,16 +4475,16 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         · intro hrel
           refine hΨ_cl {(termOfS v₀ q₀).equal tx} (relAFormA (termOfS v q) tx) (by simp [hv₀q₀])
             (fun c hc => ?_)
-          have h1 := hc _ (Finset.mem_singleton_self _)
+          have h1 := hc _ (𝒢                         _)
           simp only [Formula.realize_equal, htermOfS _ _ c, htx c] at h1
           rw [relAFormA_realize, htermOfS v q c, htx c, ← h1, realize_relAFormula]
           exact hrel
         · intro hmem
           obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v₀ q₀).equal tx, relAFormA (termOfS v q) tx} (by
-            intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-              Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-          have h1 := hc _ (Finset.mem_insert_self _ _)
-          have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+            intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+              𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+          have h1 := hc _ (𝒞                      _ _)
+          have h2 := hc _ (𝒜                        (𝒢                         _))
           simp only [Formula.realize_equal, htermOfS _ _ c, htx c] at h1
           rw [relAFormA_realize, htermOfS v q c, htx c, ← h1, realize_relAFormula] at h2
           exact h2
@@ -4484,13 +4494,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
       let Y : Set LStar := {t | ∃ (v : S) (q : ℚ), v.1.2 = t ∧ (vshift q v.1).1 = r ∧
         relAFormA (termOfS v (q + 1 / 2)) tx ∈ Ψ}
       have hXcard : #X < kappa := by
-        have hsub : X ⊆ (fun v : S => v.1.2) '' Set.univ := by
-          rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, Set.mem_univ _, rfl⟩
+        have hsub : X ⊆ (fun v : S => v.1.2) '' 𝓣        := by
+          rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, 𝓐            _, rfl⟩
         exact lt_of_le_of_lt (le_trans (Cardinal.mk_le_mk_of_subset hsub)
           (le_trans Cardinal.mk_image_le (by simp))) hS_card
       have hYcard : #Y < kappa := by
-        have hsub : Y ⊆ (fun v : S => v.1.2) '' Set.univ := by
-          rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, Set.mem_univ _, rfl⟩
+        have hsub : Y ⊆ (fun v : S => v.1.2) '' 𝓣        := by
+          rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, 𝓐            _, rfl⟩
         exact lt_of_le_of_lt (le_trans (Cardinal.mk_le_mk_of_subset hsub)
           (le_trans Cardinal.mk_image_le (by simp))) hS_card
       have hXY : ∀ x ∈ X, ∀ y ∈ Y, x < y := by
@@ -4499,21 +4509,21 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         let Δ := insert (relAFormA (termOfS v₁ q₁) tx) (insert (relAFormA (termOfS v₂ (q₂ + 1 / 2)) tx) Δ₀)
         have hΔ : (Δ : Set _) ⊆ Ψ := by
           intro φ hφ
-          simp only [Δ, Finset.coe_insert, Set.mem_insert_iff] at hφ
+          simp only [Δ, 𝒪                , 𝒥                 ] at hφ
           rcases hφ with rfl | rfl | h
           · exact hm₁
           · exact hm₂
           · exact hΔ₀ h
         obtain ⟨c, hc⟩ := hΨ_fin Δ hΔ
         have hcd : cdist (evalX c).1 r < 1 / 4 :=
-          hΔ₀spec c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hφ)))
+          hΔ₀spec c (fun φ hφ => hc φ (𝒜                        (𝒜                        hφ)))
         have hr1 : relA (r, v₁.1.2) (evalX c) := by
-          have h := hc _ (Finset.mem_insert_self _ _)
+          have h := hc _ (𝒞                      _ _)
           rw [relAFormA_realize, htermOfS v₁ q₁ c, htx c, realize_relAFormula] at h
           have heq : vshift q₁ v₁.1 = (r, v₁.1.2) := Prod.ext hr₁ rfl
           rwa [heq] at h
         have hr2 : relA (vshift (1 / 2) (r, v₂.1.2)) (evalX c) := by
-          have h := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+          have h := hc _ (𝒜                        (𝒞                      _ _))
           rw [relAFormA_realize, htermOfS v₂ (q₂ + 1 / 2) c, htx c, realize_relAFormula] at h
           have heq : vshift (q₂ + 1 / 2) v₂.1 = vshift (1 / 2) (r, v₂.1.2) := by
             rw [← vshift_vshift (1 / 2) q₂ v₂.1]
@@ -4579,19 +4589,19 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
               (termOfS v (q + 1 / 2)).equal tx |>.not,
               (relAFormA (termOfS v q) tx).not,
               (relAFormA (termOfS v (q + 1 / 2)) tx).not} (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
             have c1 : evalX c ≠ vshift q v.1 := fun h => by
-              have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
+              have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
             have c2 : evalX c ≠ vshift (1 / 2) (vshift q v.1) := fun h => by
-              have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+              have := hc _ (𝒜                        (𝒞                      _ _))
               rw [vshift_vshift] at h
               simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
             have c3 : ¬ relA (vshift q v.1) (evalX c) := by
-              have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)))
+              have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _)))
               simpa [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] using this
             have c4 : ¬ relA (vshift (1 / 2) (vshift q v.1)) (evalX c) := by
-              have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))))
+              have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _))))
               rw [vshift_vshift]
               simpa [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] using this
             rcases relA_four_way (vshift q v.1) (evalX c) with h | h | h | h
@@ -4632,13 +4642,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                 (termOfS v (q + 1 / 2)).equal tx |>.not,
                 (relAFormA (termOfS v q) tx).not,
                 (relAFormA (termOfS v (q + 1 / 2)) tx).not} (by
-                  intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                    Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                  intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                    𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
               rcases relA_four_way (vshift q v.1) (evalX c) with h | h | h | h
-              · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
-              · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
-              · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
-              · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
+              · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
+              · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
+              · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
+              · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
             exact lt_asymm hlt (hlY v.1.2 ⟨v, q, rfl, hr_eq, hmemY⟩)
           · intro hmem
             exact hXl v.1.2 ⟨v, q, rfl, hr_eq, hmem⟩
@@ -4667,7 +4677,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                   apply Subtype.ext
                   simp only [cOfRat, cOfReal]
                   have : ((q + 1 / 2 + 1 / 2 : ℚ) : ℝ) = (q : ℝ) + (1 : ℤ) := by push_cast; ring
-                  rw [this, Int.fract_add_intCast]
+                  rw [this, 𝒻                    ]
                 rw [h1]
               · rfl
             constructor
@@ -4683,18 +4693,18 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                   (termOfS v (q + 1 / 2)).equal tx |>.not,
                   (relAFormA (termOfS v q) tx).not,
                   (relAFormA (termOfS v (q + 1 / 2)) tx).not} (by
-                    intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                      Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                    intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                      𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                 rcases relA_four_way (vshift q v.1) (evalX c) with h | h | h | h
-                · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
+                · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
+                · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, htx c] at this; exact this (congrArg Sum.inl h.symm)
+                · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
+                · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, htx c, realize_relAFormula] at this; exact this h
               exact lt_asymm hlt (hXl v.1.2 ⟨v, q + 1 / 2, rfl, hr_eq, hmemX⟩)
             · intro hmem
               have hmemY : relAFormA (termOfS v (q + 1 / 2 + 1 / 2)) tx ∈ Ψ := by
                 refine hΨ_cl {relAFormA (termOfS v q) tx} _ (by simp [hmem]) (fun c hc => ?_)
-                have h := hc _ (Finset.mem_singleton_self _)
+                have h := hc _ (𝒢                         _)
                 rwa [relAFormA_realize, hshift_back c, ← relAFormA_realize]
               exact hlY v.1.2 ⟨v, q + 1 / 2, rfl, hr_eq, hmemY⟩
           · by_cases hlt : d < 1 / 2
@@ -4710,9 +4720,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
               · intro hmem
                 exfalso
                 obtain ⟨c, hc⟩ := hΨ_fin {relAFormA (termOfS v q) tx, (relAFormA (termOfS v q) tx).not} (by
-                  intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                    Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-                exact (hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) (hc _ (Finset.mem_insert_self _ _))
+                  intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                    𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+                exact (hc _ (𝒜                        (𝒢                         _))) (hc _ (𝒞                      _ _))
   -- Now split on whether isVertexFormula ∈ Ψ!
   let isVForm : ULang[[A]].Formula (Fin 1) := liftFormA isVertexFormula
   let t1 : ULang[[A]].Term (Fin 1) := uTermA UFunc.pi1 (Term.var 0)
@@ -4745,22 +4755,22 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
       if relA (vshift (qOf j) (vC i).1) u₀ then relAFormA (termOfS (vC i) (qOf j)) t1
       else (relAFormA (termOfS (vC i) (qOf j)) t1).not
     let Δ_eq : Finset (ULang[[A]].Formula (Fin 1)) :=
-      Finset.univ.image (fun p : Fin m × Fin (2 * N) => eqForm p.1 p.2)
+      𝒽.image           (fun p : Fin m × Fin (2 * N) => eqForm p.1 p.2)
     let Δ_rel : Finset (ULang[[A]].Formula (Fin 1)) :=
-      Finset.univ.image (fun p : Fin m × Fin (2 * N) => relForm p.1 p.2)
+      𝒽.image           (fun p : Fin m × Fin (2 * N) => relForm p.1 p.2)
     let Δ : Finset (ULang[[A]].Formula (Fin 1)) := insert φ (insert isVForm (Δ_eq ∪ Δ_rel))
     have hΔ : (Δ : Set _) ⊆ Ψ := by
       intro ψ hψ
-      simp only [Δ, Finset.coe_insert, Finset.coe_union, Set.mem_insert_iff, Set.mem_union] at hψ
+      simp only [Δ, 𝒪                , 𝒿               , 𝒥                 , 𝓇            ] at hψ
       rcases hψ with rfl | rfl | h1 | h2
       · exact hφ
       · exact hisV
-      · rcases Finset.mem_image.mp h1 with ⟨⟨i, j⟩, _, rfl⟩
+      · rcases 𝒯.mp                h1 with ⟨⟨i, j⟩, _, rfl⟩
         dsimp only [eqForm]
         split_ifs with h
         · exact (heq_u (vC i) (qOf j)).mp h
         · exact (hΨ_comp _).resolve_left (fun hm => h ((heq_u (vC i) (qOf j)).mpr hm))
-      · rcases Finset.mem_image.mp h2 with ⟨⟨i, j⟩, _, rfl⟩
+      · rcases 𝒯.mp                h2 with ⟨⟨i, j⟩, _, rfl⟩
         dsimp only [relForm]
         split_ifs with h
         · exact (hrel_u (vC i) (qOf j)).mp h
@@ -4777,8 +4787,8 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
     have heq_i : ∀ (i : Fin m) (j : Fin (2 * N)),
         vshift (qOf j) (vC i).1 = u' ↔ vshift (qOf j) (vC i).1 = u₀ := by
       intro i j
-      have h := hc' (eqForm i j) (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-        (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))))
+      have h := hc' (eqForm i j) (𝒜                        (𝒜                       
+        (𝒬                     _ (𝒯.mpr                ⟨(i, j), 𝒷               _, rfl⟩))))
       dsimp only [eqForm] at h
       split_ifs at h with h0
       · simp only [Formula.realize_equal, htermOfS _ _ _, ht1, vOf] at h
@@ -4788,8 +4798,8 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
     have hrel_i : ∀ (i : Fin m) (j : Fin (2 * N)),
         relA (vshift (qOf j) (vC i).1) u' ↔ relA (vshift (qOf j) (vC i).1) u₀ := by
       intro i j
-      have h := hc' (relForm i j) (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-        (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))))
+      have h := hc' (relForm i j) (𝒜                        (𝒜                       
+        (𝒱                      _ (𝒯.mpr                ⟨(i, j), 𝒷               _, rfl⟩))))
       dsimp only [relForm] at h
       split_ifs at h with h0
       · simp only [relAFormA_realize, htermOfS _ _ _, ht1, vOf, realize_relAFormula] at h
@@ -4799,7 +4809,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
     have hneg_q : ∀ j : Fin (2 * N), ∃ j' : Fin (2 * N),
         ∀ v : VType, vshift (qOf j) (vshift (qOf j') v) = v := by
       intro j
-      let j' : Fin (2 * N) := ⟨(2 * N - j.val) % (2 * N), Nat.mod_lt _ (by omega)⟩
+      let j' : Fin (2 * N) := ⟨(2 * N - j.val) % (2 * N), 𝓥          _ (by omega)⟩
       refine ⟨j', fun v => ?_⟩
       rw [vshift_vshift]
       apply Prod.ext
@@ -4810,17 +4820,17 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
           have h2N : (2 * (N : ℝ)) ≠ 0 := by positivity
           by_cases hj0 : j.val = 0
           · simp [hj0]
-          · have hmod : (2 * N - j.val) % (2 * N) = 2 * N - j.val := Nat.mod_eq_of_lt (by omega)
+          · have hmod : (2 * N - j.val) % (2 * N) = 2 * N - j.val := 𝓙                (by omega)
             rw [hmod]
             have hsum : ((((2 * N - j.val : ℕ) : ℚ) / (2 * (N : ℚ)) + (j.val : ℚ) / (2 * (N : ℚ)) : ℚ) : ℝ) = 1 := by
-              push_cast; rw [Nat.cast_sub (le_of_lt j.isLt)]; push_cast; field_simp; ring
-            rw [hsum, Int.fract_one]
+              push_cast; rw [𝒾            (le_of_lt j.isLt)]; push_cast; field_simp; ring
+            rw [hsum, 𝓌            ]
         rw [hzero, cadd_zero]
       · rfl
     have hshift_half_q : ∀ j : Fin (2 * N), ∃ j' : Fin (2 * N),
         ∀ v : VType, vshift (qOf j') v = vshift (1 / 2 - qOf j) v := by
       intro j
-      let j' : Fin (2 * N) := ⟨(3 * N - j.val) % (2 * N), Nat.mod_lt _ (by omega)⟩
+      let j' : Fin (2 * N) := ⟨(3 * N - j.val) % (2 * N), 𝓥          _ (by omega)⟩
       refine ⟨j', fun v => ?_⟩
       apply Prod.ext
       · change cadd v.1 (cOfRat (qOf j')) = cadd v.1 (cOfRat (1 / 2 - qOf j))
@@ -4828,18 +4838,18 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         simp only [cOfRat, cOfReal, qOf, j']
         have h2N : (2 * (N : ℝ)) ≠ 0 := by positivity
         have hdiv : ((3 * N - j.val) % (2 * N) : ℕ) + (2 * N) * ((3 * N - j.val) / (2 * N)) = 3 * N - j.val := by
-          rw [add_comm]; exact Nat.div_add_mod _ _
+          rw [add_comm]; exact 𝓜               _ _
         let t : ℕ := (3 * N - j.val) / (2 * N)
         have hcast : (((3 * N - j.val) % (2 * N) : ℕ) : ℝ) / (2 * (N : ℝ)) =
             (1 / 2 - (j.val : ℝ) / (2 * (N : ℝ))) + ((1 - (t : ℤ) : ℤ) : ℝ) := by
           have h1 : (((3 * N - j.val) % (2 * N) : ℕ) : ℝ) + (2 * (N : ℝ)) * (t : ℝ) =
               3 * (N : ℝ) - (j.val : ℝ) := by
-            have := congrArg (Nat.cast (R := ℝ)) hdiv
+            have := congrArg (𝓹        (R := ℝ)) hdiv
             push_cast at this
-            rw [Nat.cast_sub (by omega : j.val ≤ 3 * N)] at this
+            rw [𝒾            (by omega : j.val ≤ 3 * N)] at this
             push_cast at this; linarith
           push_cast; field_simp; linarith
-        push_cast; rw [hcast, Int.fract_add_intCast]
+        push_cast; rw [hcast, 𝒻                    ]
       · rfl
     have heq_tup : ∀ (i l : Fin (m + 1)) (j : Fin (2 * N)),
         vshift (qOf j) (tup' i) = tup' l ↔ vshift (qOf j) (tup0 i) = tup0 l := by
@@ -4894,10 +4904,10 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
     obtain ⟨τ, hτ0, hτ_map⟩ := exists_sublang_equiv_tuples N hN tup' tup0 heq_tup hrel_tup
     have hτ_fixC : ∀ a ∈ C, τ a.1 = a.1 := by
       intro a ha
-      have hmemF : (a, false) ∈ CList := List.mem_product.mpr ⟨Finset.mem_toList.mpr ha, by simp⟩
-      have hmemT : (a, true) ∈ CList := List.mem_product.mpr ⟨Finset.mem_toList.mpr ha, by simp⟩
-      obtain ⟨iF, hiF⟩ := List.mem_iff_get.mp hmemF
-      obtain ⟨iT, hiT⟩ := List.mem_iff_get.mp hmemT
+      have hmemF : (a, false) ∈ CList := 𝓎.mpr                ⟨𝓊.mpr                 ha, by simp⟩
+      have hmemT : (a, true) ∈ CList := 𝓎.mpr                ⟨𝓊.mpr                 ha, by simp⟩
+      obtain ⟨iF, hiF⟩ := 𝓏.mp                hmemF
+      obtain ⟨iT, hiT⟩ := 𝓏.mp                hmemT
       have hfixF : τ (Sum.inl (vOf a.1 false)) = Sum.inl (vOf a.1 false) := by
         have h := hτ_map iF.castSucc
         simp only [tup', tup0, Fin.snoc_castSucc, vC, hiF] at h
@@ -4957,7 +4967,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
     -- Note: for any c realizing isVForm.not, c = Sum.inr e, so relA (vOf c false) (vOf c true) holds!
     have hrel_t1_t2 : relAFormA t1 t2 ∈ Ψ := by
       refine hΨ_cl {isVForm.not} (relAFormA t1 t2) (by simp [hnotV]) (fun c hc => ?_)
-      have h := hc isVForm.not (Finset.mem_singleton_self _)
+      have h := hc isVForm.not (𝒢                         _)
       rw [Formula.realize_not, liftFormA_realize, realize_isVertexFormula] at h
       cases c with
       | inl v => exact absurd ⟨v, rfl⟩ h
@@ -4988,37 +4998,37 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         · exact h.mp hP
         · exact (hΨ_comp F).resolve_left (fun hm => hP (h.mpr hm))
       let Δ1 : Finset (ULang[[A]].Formula (Fin 1)) :=
-        Finset.univ.image (fun p : Fin m × Fin (2 * N) =>
+        𝒽.image           (fun p : Fin m × Fin (2 * N) =>
           mkF (vshift (qOf p.2) (vC p.1).1 = u₀) ((termOfS (vC p.1) (qOf p.2)).equal t1))
       let Δ2 : Finset (ULang[[A]].Formula (Fin 1)) :=
-        Finset.univ.image (fun p : Fin m × Fin (2 * N) =>
+        𝒽.image           (fun p : Fin m × Fin (2 * N) =>
           mkF (relA (vshift (qOf p.2) (vC p.1).1) u₀) (relAFormA (termOfS (vC p.1) (qOf p.2)) t1))
       let Δ3 : Finset (ULang[[A]].Formula (Fin 1)) :=
-        Finset.univ.image (fun p : Fin m × Fin (2 * N) =>
+        𝒽.image           (fun p : Fin m × Fin (2 * N) =>
           mkF (vshift (qOf p.2) (vC p.1).1 = v₀) ((termOfS (vC p.1) (qOf p.2)).equal t2))
       let Δ4 : Finset (ULang[[A]].Formula (Fin 1)) :=
-        Finset.univ.image (fun p : Fin m × Fin (2 * N) =>
+        𝒽.image           (fun p : Fin m × Fin (2 * N) =>
           mkF (relA (vshift (qOf p.2) (vC p.1).1) v₀) (relAFormA (termOfS (vC p.1) (qOf p.2)) t2))
       let Δ5 : Finset (ULang[[A]].Formula (Fin 1)) :=
-        Finset.univ.image (fun j : Fin (2 * N) =>
+        𝒽.image           (fun j : Fin (2 * N) =>
           mkF (vshift (qOf j) u₀ = v₀) ((uTermA (UFunc.shift (qOf j)) t1).equal t2))
       let Δ6 : Finset (ULang[[A]].Formula (Fin 1)) :=
-        Finset.univ.image (fun j : Fin (2 * N) =>
+        𝒽.image           (fun j : Fin (2 * N) =>
           mkF (relA (vshift (qOf j) u₀) v₀) (relAFormA (uTermA (UFunc.shift (qOf j)) t1) t2))
       let Δ : Finset (ULang[[A]].Formula (Fin 1)) :=
         insert φ (insert isVForm.not (((((Δ1 ∪ Δ2) ∪ Δ3) ∪ Δ4) ∪ Δ5) ∪ Δ6))
       have hΔ : (Δ : Set _) ⊆ Ψ := by
         intro ψ hψ
-        simp only [Δ, Finset.coe_insert, Finset.coe_union, Set.mem_insert_iff, Set.mem_union] at hψ
+        simp only [Δ, 𝒪                , 𝒿               , 𝒥                 , 𝓇            ] at hψ
         rcases hψ with rfl | rfl | (((((h | h) | h) | h) | h) | h)
         · exact hφ
         · exact hnotV
-        · rcases Finset.mem_image.mp h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (heq1 (vC i) (qOf j))
-        · rcases Finset.mem_image.mp h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (hrel1 (vC i) (qOf j))
-        · rcases Finset.mem_image.mp h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (heq2 (vC i) (qOf j))
-        · rcases Finset.mem_image.mp h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (hrel2 (vC i) (qOf j))
-        · rcases Finset.mem_image.mp h with ⟨j, _, rfl⟩; exact hmkF_mem (heq12 (qOf j))
-        · rcases Finset.mem_image.mp h with ⟨j, _, rfl⟩; exact hmkF_mem (hrel12 (qOf j))
+        · rcases 𝒯.mp                h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (heq1 (vC i) (qOf j))
+        · rcases 𝒯.mp                h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (hrel1 (vC i) (qOf j))
+        · rcases 𝒯.mp                h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (heq2 (vC i) (qOf j))
+        · rcases 𝒯.mp                h with ⟨⟨i, j⟩, _, rfl⟩; exact hmkF_mem (hrel2 (vC i) (qOf j))
+        · rcases 𝒯.mp                h with ⟨j, _, rfl⟩; exact hmkF_mem (heq12 (qOf j))
+        · rcases 𝒯.mp                h with ⟨j, _, rfl⟩; exact hmkF_mem (hrel12 (qOf j))
       obtain ⟨c', hc'⟩ := hΨ_fin Δ hΔ
       have hc'_isE : ∃ e' : EType, c' = Sum.inr e' := by
         have h := hc' isVForm.not (by simp [Δ])
@@ -5036,7 +5046,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
       have hneg_q : ∀ j : Fin (2 * N), ∃ j' : Fin (2 * N),
           ∀ v : VType, vshift (qOf j) (vshift (qOf j') v) = v := by
         intro j
-        let j' : Fin (2 * N) := ⟨(2 * N - j.val) % (2 * N), Nat.mod_lt _ (by omega)⟩
+        let j' : Fin (2 * N) := ⟨(2 * N - j.val) % (2 * N), 𝓥          _ (by omega)⟩
         refine ⟨j', fun v => ?_⟩
         rw [vshift_vshift]; apply Prod.ext
         · change cadd v.1 (cOfRat (qOf j' + qOf j)) = v.1
@@ -5045,34 +5055,34 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             have h2N : (2 * (N : ℝ)) ≠ 0 := by positivity
             by_cases hj0 : j.val = 0
             · simp [hj0]
-            · have hmod : (2 * N - j.val) % (2 * N) = 2 * N - j.val := Nat.mod_eq_of_lt (by omega)
+            · have hmod : (2 * N - j.val) % (2 * N) = 2 * N - j.val := 𝓙                (by omega)
               rw [hmod]
               have hsum : ((((2 * N - j.val : ℕ) : ℚ) / (2 * (N : ℚ)) + (j.val : ℚ) / (2 * (N : ℚ)) : ℚ) : ℝ) = 1 := by
-                push_cast; rw [Nat.cast_sub (le_of_lt j.isLt)]; push_cast; field_simp; ring
-              rw [hsum, Int.fract_one]
+                push_cast; rw [𝒾            (le_of_lt j.isLt)]; push_cast; field_simp; ring
+              rw [hsum, 𝓌            ]
           rw [hzero, cadd_zero]
         · rfl
       have hshift_half_q : ∀ j : Fin (2 * N), ∃ j' : Fin (2 * N),
           ∀ v : VType, vshift (qOf j') v = vshift (1 / 2 - qOf j) v := by
         intro j
-        let j' : Fin (2 * N) := ⟨(3 * N - j.val) % (2 * N), Nat.mod_lt _ (by omega)⟩
+        let j' : Fin (2 * N) := ⟨(3 * N - j.val) % (2 * N), 𝓥          _ (by omega)⟩
         refine ⟨j', fun v => ?_⟩
         apply Prod.ext
         · change cadd v.1 (cOfRat (qOf j')) = cadd v.1 (cOfRat (1 / 2 - qOf j))
           congr 1; apply Subtype.ext; simp only [cOfRat, cOfReal, qOf, j']
           have h2N : (2 * (N : ℝ)) ≠ 0 := by positivity
           have hdiv : ((3 * N - j.val) % (2 * N) : ℕ) + (2 * N) * ((3 * N - j.val) / (2 * N)) = 3 * N - j.val := by
-            rw [add_comm]; exact Nat.div_add_mod _ _
+            rw [add_comm]; exact 𝓜               _ _
           let t : ℕ := (3 * N - j.val) / (2 * N)
           have hcast : (((3 * N - j.val) % (2 * N) : ℕ) : ℝ) / (2 * (N : ℝ)) =
               (1 / 2 - (j.val : ℝ) / (2 * (N : ℝ))) + ((1 - (t : ℤ) : ℤ) : ℝ) := by
             have h1 : (((3 * N - j.val) % (2 * N) : ℕ) : ℝ) + (2 * (N : ℝ)) * (t : ℝ) =
                 3 * (N : ℝ) - (j.val : ℝ) := by
-              have := congrArg (Nat.cast (R := ℝ)) hdiv
-              push_cast at this; rw [Nat.cast_sub (by omega : j.val ≤ 3 * N)] at this
+              have := congrArg (𝓹        (R := ℝ)) hdiv
+              push_cast at this; rw [𝒾            (by omega : j.val ≤ 3 * N)] at this
               push_cast at this; linarith
             push_cast; field_simp; linarith
-          push_cast; rw [hcast, Int.fract_add_intCast]
+          push_cast; rw [hcast, 𝒻                    ]
         · rfl
       have hiff_mkF : ∀ {P Q : Prop} {F : ULang[[A]].Formula (Fin 1)},
           (F.Realize (fun _ : Fin 1 => (Sum.inr e' : UCarrier)) ↔ Q) →
@@ -5085,41 +5095,41 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
           exact ⟨fun hQ => absurd hQ hreal, fun h => absurd h hP⟩
       have ha_eq1 : ∀ i j, vshift (qOf j) (vC i).1 = u' ↔ vshift (qOf j) (vC i).1 = u₀ := by
         intro i j
-        refine hiff_mkF ?_ (hc' _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-          (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
-            (Finset.mem_union_left _ (Finset.mem_union_left _
-              (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩)))))))))
+        refine hiff_mkF ?_ (hc' _ (𝒜                        (𝒜                       
+          (𝒬                     _ (𝒬                     _ (𝒬                     _
+            (𝒬                     _ (𝒬                     _
+              (𝒯.mpr                ⟨(i, j), 𝒷               _, rfl⟩)))))))))
         simp [Formula.realize_equal, htermOfS, ht1, vOf, u']
       have ha_rel1 : ∀ i j, relA (vshift (qOf j) (vC i).1) u' ↔ relA (vshift (qOf j) (vC i).1) u₀ := by
         intro i j
-        refine hiff_mkF ?_ (hc' _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-          (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
-            (Finset.mem_union_left _ (Finset.mem_union_right _
-              (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩)))))))))
+        refine hiff_mkF ?_ (hc' _ (𝒜                        (𝒜                       
+          (𝒬                     _ (𝒬                     _ (𝒬                     _
+            (𝒬                     _ (𝒱                      _
+              (𝒯.mpr                ⟨(i, j), 𝒷               _, rfl⟩)))))))))
         simp [relAFormA_realize, htermOfS, ht1, vOf, realize_relAFormula, u']
       have ha_eq2 : ∀ i j, vshift (qOf j) (vC i).1 = v' ↔ vshift (qOf j) (vC i).1 = v₀ := by
         intro i j
-        refine hiff_mkF ?_ (hc' _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-          (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
-            (Finset.mem_union_right _
-              (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩))))))))
+        refine hiff_mkF ?_ (hc' _ (𝒜                        (𝒜                       
+          (𝒬                     _ (𝒬                     _ (𝒬                     _
+            (𝒱                      _
+              (𝒯.mpr                ⟨(i, j), 𝒷               _, rfl⟩))))))))
         simp [Formula.realize_equal, htermOfS, ht2, vOf, v']
       have ha_rel2 : ∀ i j, relA (vshift (qOf j) (vC i).1) v' ↔ relA (vshift (qOf j) (vC i).1) v₀ := by
         intro i j
-        refine hiff_mkF ?_ (hc' _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-          (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
-            (Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩)))))))
+        refine hiff_mkF ?_ (hc' _ (𝒜                        (𝒜                       
+          (𝒬                     _ (𝒬                     _ (𝒱                      _
+            (𝒯.mpr                ⟨(i, j), 𝒷               _, rfl⟩)))))))
         simp [relAFormA_realize, htermOfS, ht2, vOf, realize_relAFormula, v']
       have ha_eq12 : ∀ j, vshift (qOf j) u' = v' ↔ vshift (qOf j) u₀ = v₀ := by
         intro j
-        refine hiff_mkF ?_ (hc' _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-          (Finset.mem_union_left _ (Finset.mem_union_right _
-            (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩))))))
+        refine hiff_mkF ?_ (hc' _ (𝒜                        (𝒜                       
+          (𝒬                     _ (𝒱                      _
+            (𝒯.mpr                ⟨j, 𝒷               _, rfl⟩))))))
         simp [Formula.realize_equal, uTermA_realize, ht1, ht2, vOf, Structure.funMap, u', v']
       have ha_rel12 : ∀ j, relA (vshift (qOf j) u') v' ↔ relA (vshift (qOf j) u₀) v₀ := by
         intro j
-        refine hiff_mkF ?_ (hc' _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-          (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩)))))
+        refine hiff_mkF ?_ (hc' _ (𝒜                        (𝒜                       
+          (𝒱                      _ (𝒯.mpr                ⟨j, 𝒷               _, rfl⟩)))))
         simp [relAFormA_realize, uTermA_realize, ht1, ht2, vOf, Structure.funMap, realize_relAFormula, u', v']
       have hself_eq : ∀ (x y : VType) (j : Fin (2 * N)),
           vshift (qOf j) x = x ↔ vshift (qOf j) y = y := by
@@ -5190,10 +5200,10 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
       obtain ⟨τ, hτ0, hτ_map⟩ := exists_sublang_equiv_tuples N hN tup' tup0 heq_tup hrel_tup
       have hτ_fixC : ∀ a ∈ C, τ a.1 = a.1 := by
         intro a ha
-        have hmemF : (a, false) ∈ CList := List.mem_product.mpr ⟨Finset.mem_toList.mpr ha, by simp⟩
-        have hmemT : (a, true) ∈ CList := List.mem_product.mpr ⟨Finset.mem_toList.mpr ha, by simp⟩
-        obtain ⟨iF, hiF⟩ := List.mem_iff_get.mp hmemF
-        obtain ⟨iT, hiT⟩ := List.mem_iff_get.mp hmemT
+        have hmemF : (a, false) ∈ CList := 𝓎.mpr                ⟨𝓊.mpr                 ha, by simp⟩
+        have hmemT : (a, true) ∈ CList := 𝓎.mpr                ⟨𝓊.mpr                 ha, by simp⟩
+        obtain ⟨iF, hiF⟩ := 𝓏.mp                hmemF
+        obtain ⟨iT, hiT⟩ := 𝓏.mp                hmemT
         have hfixF : τ (Sum.inl (vOf a.1 false)) = Sum.inl (vOf a.1 false) := by
           have h := hτ_map iF.castSucc.castSucc
           simp only [tup', tup0, Fin.snoc_castSucc, vC, hiF] at h
@@ -5288,9 +5298,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
         intro ε hε
         obtain ⟨Δ₁, hΔ₁, hs₁⟩ := hloc₁ (ε / 2) (by linarith)
         obtain ⟨Δ₂, hΔ₂, hs₂⟩ := hloc₂ (ε / 2) (by linarith)
-        refine ⟨Δ₁ ∪ Δ₂, by rw [Finset.coe_union]; exact Set.union_subset hΔ₁ hΔ₂, fun c hc => ?_⟩
-        have hc1 := hs₁ c (fun φ hφ => hc φ (Finset.mem_union_left _ hφ))
-        have hc2 := hs₂ c (fun φ hφ => hc φ (Finset.mem_union_right _ hφ))
+        refine ⟨Δ₁ ∪ Δ₂, by rw [𝒿               ]; exact 𝓘                hΔ₁ hΔ₂, fun c hc => ?_⟩
+        have hc1 := hs₁ c (fun φ hφ => hc φ (𝒬                     _ hφ))
+        have hc2 := hs₂ c (fun φ hφ => hc φ (𝒱                      _ hφ))
         -- cdist (csub y x) (csub r2 r1) ≤ cdist y r2 + cdist x r1
         have htri : ∀ a b c' d' : Circle, cdist (csub a b) (csub c' d') ≤ cdist a c' + cdist b d' := by
           intro a b c' d'
@@ -5359,33 +5369,33 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
           by_contra hne
           have hnot := (localize_forces_relA Ψ hΨ_cl ht2 hloc₂ (htermOfS v₀ q₀)).2.2 hne
           obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v₀ q₀).equal t2, ((termOfS v₀ q₀).equal t2).not} (by
-            intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-              Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-          exact (hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) (hc _ (Finset.mem_insert_self _ _))
+            intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+              𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+          exact (hc _ (𝒜                        (𝒢                         _))) (hc _ (𝒞                      _ _))
         have hpair : (r₂, v₀.1.2) = vshift q₀ v₀.1 := Prod.ext hr2_eq.symm rfl
         refine ⟨v₀.1.2, ?_, ?_, ?_, ?_⟩
         · intro v q; rw [hpair]; constructor
           · intro h; refine hΨ_cl {(termOfS v₀ q₀).equal t2} _ (by simp [hv₀q₀]) (fun c hc => ?_)
-            have h1 := hc _ (Finset.mem_singleton_self _)
+            have h1 := hc _ (𝒢                         _)
             simp only [Formula.realize_equal, htermOfS _ _ c, ht2 c] at h1 ⊢
             rw [h]; exact h1
           · intro hm
             obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v₀ q₀).equal t2, (termOfS v q).equal t2} (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-            have h1 := hc _ (Finset.mem_insert_self _ _); have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+            have h1 := hc _ (𝒞                      _ _); have h2 := hc _ (𝒜                        (𝒢                         _))
             simp only [Formula.realize_equal, htermOfS _ _ c, ht2 c] at h1 h2
             exact Sum.inl.inj (h2.trans h1.symm)
         · intro v q; rw [hpair]; constructor
           · intro h; refine hΨ_cl {(termOfS v₀ q₀).equal t2} _ (by simp [hv₀q₀]) (fun c hc => ?_)
-            have h1 := hc _ (Finset.mem_singleton_self _)
+            have h1 := hc _ (𝒢                         _)
             simp only [Formula.realize_equal, htermOfS _ _ c, ht2 c] at h1
             rw [relAFormA_realize, htermOfS _ _ c, ht2 c, ← h1, realize_relAFormula]; exact h
           · intro hm
             obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v₀ q₀).equal t2, relAFormA (termOfS v q) t2} (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-            have h1 := hc _ (Finset.mem_insert_self _ _); have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+            have h1 := hc _ (𝒞                      _ _); have h2 := hc _ (𝒜                        (𝒢                         _))
             simp only [Formula.realize_equal, htermOfS _ _ c, ht2 c] at h1
             rw [relAFormA_realize, htermOfS _ _ c, ht2 c, ← h1, realize_relAFormula] at h2
             exact h2
@@ -5398,16 +5408,16 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
           constructor
           · intro hm
             refine hΨ_cl {(termOfS v₀ q₀).equal t2, (termOfS v₀ (q₀ - q)).equal t1} _ (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-            have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+            have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
             simp only [Formula.realize_equal, htermOfS _ _ c, ht1 c, ht2 c, uTermA_realize, Structure.funMap] at c1 c2 ⊢
             rw [← Sum.inl.inj c2, ← Sum.inl.inj c1, vshift_vshift, sub_add_cancel]
           · intro hm
             refine hΨ_cl {(termOfS v₀ q₀).equal t2, (uTermA (UFunc.shift q) t1).equal t2} _ (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-            have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+            have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
             simp only [Formula.realize_equal, htermOfS _ _ c, ht1 c, ht2 c, uTermA_realize, Structure.funMap] at c1 c2 ⊢
             have heq := (Sum.inl.inj c2).trans (Sum.inl.inj c1).symm
             congr 1
@@ -5421,9 +5431,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
           constructor
           · intro hm
             refine hΨ_cl {(termOfS v₀ q₀).equal t2, relAFormA (termOfS v₀ (q₀ + 1 / 2 - q)) t1} _ (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-            have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+            have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
             simp only [Formula.realize_equal, htermOfS _ _ c, ht2 c] at c1
             rw [relAFormA_realize, htermOfS _ _ c, ht1 c, realize_relAFormula] at c2
             rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, realize_relAFormula,
@@ -5433,9 +5443,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             simpa only [sub_eq_add_neg, add_assoc] using c2
           · intro hm
             refine hΨ_cl {(termOfS v₀ q₀).equal t2, relAFormA (uTermA (UFunc.shift q) t1) t2} _ (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-            have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+            have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
             simp only [Formula.realize_equal, htermOfS _ _ c, ht2 c] at c1
             rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, realize_relAFormula,
               ← Sum.inl.inj c1] at c2
@@ -5451,9 +5461,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             have hnot := (hloc_pair_rel q₀).2.2 hne
             obtain ⟨c, hc⟩ := hΨ_fin {(uTermA (UFunc.shift q₀) t1).equal t2,
               ((uTermA (UFunc.shift q₀) t1).equal t2).not} (by
-              intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-            exact (hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) (hc _ (Finset.mem_insert_self _ _))
+              intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+            exact (hc _ (𝒜                        (𝒢                         _))) (hc _ (𝒞                      _ _))
           have hpair : (r₂, l₁) = vshift q₀ u₀ := Prod.ext hr2_eq.symm rfl
           refine ⟨l₁, ?_, ?_, ?_, ?_⟩
           · intro v q; rw [hpair]
@@ -5465,16 +5475,16 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             constructor
             · intro hm
               refine hΨ_cl {(uTermA (UFunc.shift q₀) t1).equal t2, (termOfS v (q - q₀)).equal t1} _ (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-              have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+              have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
               simp only [Formula.realize_equal, htermOfS _ _ c, ht1 c, ht2 c, uTermA_realize, Structure.funMap] at c1 c2 ⊢
               rw [← Sum.inl.inj c1, ← Sum.inl.inj c2, vshift_vshift, sub_add_cancel]
             · intro hm
               refine hΨ_cl {(uTermA (UFunc.shift q₀) t1).equal t2, (termOfS v q).equal t2} _ (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-              have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+              have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
               simp only [Formula.realize_equal, htermOfS _ _ c, ht1 c, ht2 c, uTermA_realize, Structure.funMap] at c1 c2 ⊢
               have heq := (Sum.inl.inj c2).trans (Sum.inl.inj c1).symm
               congr 1; rw [sub_eq_add_neg, ← vshift_vshift, heq, vshift_vshift, add_neg_cancel, vshift_zero]
@@ -5485,9 +5495,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             constructor
             · intro hm
               refine hΨ_cl {(uTermA (UFunc.shift q₀) t1).equal t2, relAFormA (termOfS v (q - q₀)) t1} _ (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-              have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+              have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
               simp only [Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at c1
               rw [relAFormA_realize, htermOfS _ _ c, ht1 c, realize_relAFormula] at c2
               rw [relAFormA_realize, htermOfS _ _ c, ht2 c, ← Sum.inl.inj c1, realize_relAFormula]
@@ -5495,9 +5505,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
               simpa only [sub_eq_add_neg] using c2
             · intro hm
               refine hΨ_cl {(uTermA (UFunc.shift q₀) t1).equal t2, relAFormA (termOfS v q) t2} _ (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
-              have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption) (fun c hc => ?_)
+              have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
               simp only [Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at c1
               rw [relAFormA_realize, htermOfS _ _ c, ht2 c, ← Sum.inl.inj c1, realize_relAFormula] at c2
               rw [relAFormA_realize, htermOfS _ _ c, ht1 c, realize_relAFormula]
@@ -5513,14 +5523,14 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             constructor
             · intro h
               refine hΨ_cl {(uTermA (UFunc.shift q₀) t1).equal t2} _ (by simp [hq₀]) (fun c hc => ?_)
-              have c1 := hc _ (Finset.mem_singleton_self _)
+              have c1 := hc _ (𝒢                         _)
               simp only [Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at c1 ⊢
               rw [← Sum.inl.inj c1]; congr 1; exact Prod.ext (by change cadd _ _ = cadd _ _; rw [h]) rfl
             · intro hm
               obtain ⟨c, hc⟩ := hΨ_fin {(uTermA (UFunc.shift q₀) t1).equal t2, (uTermA (UFunc.shift q) t1).equal t2} (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-              have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+              have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
               simp only [Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at c1 c2
               have heq := (Sum.inl.inj c2).trans (Sum.inl.inj c1).symm
               have := congrArg (fun z => csub z (vOf c false).1) (congrArg Prod.fst heq)
@@ -5534,7 +5544,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             constructor
             · intro h
               refine hΨ_cl {(uTermA (UFunc.shift q₀) t1).equal t2} _ (by simp [hq₀]) (fun c hc => ?_)
-              have c1 := hc _ (Finset.mem_singleton_self _)
+              have c1 := hc _ (𝒢                         _)
               simp only [Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at c1
               rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, ← Sum.inl.inj c1,
                 realize_relAFormula, h1]
@@ -5542,9 +5552,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             · intro hm
               obtain ⟨c, hc⟩ := hΨ_fin {(uTermA (UFunc.shift q₀) t1).equal t2,
                 relAFormA (uTermA (UFunc.shift q) t1) t2} (by
-                intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                  Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-              have c1 := hc _ (Finset.mem_insert_self _ _); have c2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+                intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                  𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+              have c1 := hc _ (𝒞                      _ _); have c2 := hc _ (𝒜                        (𝒢                         _))
               simp only [Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at c1
               rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, ← Sum.inl.inj c1,
                 realize_relAFormula, h1] at c2
@@ -5560,8 +5570,8 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             have h1 : #{t : LStar | ∃ (v : S) (q : ℚ), v.1.2 = t ∧ (vshift q v.1).1 = r₂ ∧
                 relAFormA (termOfS v q) t2 ∈ Ψ} < kappa := by
               have hsub : {t : LStar | ∃ (v : S) (q : ℚ), v.1.2 = t ∧ (vshift q v.1).1 = r₂ ∧
-                  relAFormA (termOfS v q) t2 ∈ Ψ} ⊆ (fun v : S => v.1.2) '' Set.univ := by
-                rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, Set.mem_univ _, rfl⟩
+                  relAFormA (termOfS v q) t2 ∈ Ψ} ⊆ (fun v : S => v.1.2) '' 𝓣        := by
+                rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, 𝓐            _, rfl⟩
               exact lt_of_le_of_lt (le_trans (Cardinal.mk_le_mk_of_subset hsub)
                 (le_trans Cardinal.mk_image_le (by simp))) hS_card
             have h2 : #{t : LStar | t = l₁ ∧ ∃ q : ℚ, cadd r₁ (cOfRat q) = r₂ ∧
@@ -5576,8 +5586,8 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             have h1 : #{t : LStar | ∃ (v : S) (q : ℚ), v.1.2 = t ∧ (vshift q v.1).1 = r₂ ∧
                 relAFormA (termOfS v (q + 1 / 2)) t2 ∈ Ψ} < kappa := by
               have hsub : {t : LStar | ∃ (v : S) (q : ℚ), v.1.2 = t ∧ (vshift q v.1).1 = r₂ ∧
-                  relAFormA (termOfS v (q + 1 / 2)) t2 ∈ Ψ} ⊆ (fun v : S => v.1.2) '' Set.univ := by
-                rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, Set.mem_univ _, rfl⟩
+                  relAFormA (termOfS v (q + 1 / 2)) t2 ∈ Ψ} ⊆ (fun v : S => v.1.2) '' 𝓣        := by
+                rintro t ⟨v, _, rfl, _, _⟩; exact ⟨v, 𝓐            _, rfl⟩
               exact lt_of_le_of_lt (le_trans (Cardinal.mk_le_mk_of_subset hsub)
                 (le_trans Cardinal.mk_image_le (by simp))) hS_card
             have h2 : #{t : LStar | t = l₁ ∧ ∃ q : ℚ, cadd r₁ (cOfRat q) = r₂ ∧
@@ -5597,11 +5607,11 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
             · -- Both from S: same local transitivity!
               obtain ⟨c, hc⟩ := hΨ_fin (insert (relAFormA (termOfS v₁ q₁) t2)
                 (insert (relAFormA (termOfS v₂ (q₂ + 1 / 2)) t2) Δ₂)) (by
-                  intro φ hφ; simp only [Finset.coe_insert, Set.mem_insert_iff] at hφ
+                  intro φ hφ; simp only [𝒪                , 𝒥                 ] at hφ
                   rcases hφ with rfl | rfl | h; exact hm₁; exact hm₂; exact hΔ₂ h)
-              have hcd := hs₂ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hφ)))
-              have h1 := hc _ (Finset.mem_insert_self _ _)
-              have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+              have hcd := hs₂ c (fun φ hφ => hc φ (𝒜                        (𝒜                        hφ)))
+              have h1 := hc _ (𝒞                      _ _)
+              have h2 := hc _ (𝒜                        (𝒞                      _ _))
               rw [relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at h1 h2
               have h2' : relA (vOf c true) (vshift q₂ v₂.1) := by
                 rw [relA_swap, vshift_vshift]; exact h2
@@ -5617,14 +5627,14 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
               have hmem1 : relAFormA (termOfS v₁ (q₁ - q₂)) t1 ∈ Ψ := by
                 refine hΨ_cl (insert (relAFormA (termOfS v₁ q₁) t2)
                   (insert (relAFormA (uTermA (UFunc.shift (q₂ + 1 / 2)) t1) t2) (Δ₁ ∪ Δ₂))) _ (by
-                    intro φ hφ; simp only [Finset.coe_insert, Finset.coe_union, Set.mem_insert_iff,
-                      Set.mem_union] at hφ
+                    intro φ hφ; simp only [𝒪                , 𝒿               , 𝒥                 ,
+                      𝓇            ] at hφ
                     rcases hφ with rfl | rfl | h | h; exact hm₁; exact hm₂; exact hΔ₁ h; exact hΔ₂ h)
                   (fun c hc => ?_)
-                have hc1 := hs₁ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_left _ hφ))))
-                have hc2 := hs₂ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_right _ hφ))))
-                have h1 := hc _ (Finset.mem_insert_self _ _)
-                have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+                have hc1 := hs₁ c (fun φ hφ => hc φ (𝒜                        (𝒜                        (𝒬                     _ hφ))))
+                have hc2 := hs₂ c (fun φ hφ => hc φ (𝒜                        (𝒜                        (𝒱                      _ hφ))))
+                have h1 := hc _ (𝒞                      _ _)
+                have h2 := hc _ (𝒜                        (𝒞                      _ _))
                 rw [relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at h1
                 rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, realize_relAFormula] at h2
                 have h2' : relA (vOf c true) (vshift q₂ (vOf c false)) := by
@@ -5642,7 +5652,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                 change cadd v₁.1.1 (cOfRat (q₁ - q₂)) = r₁
                 rw [sub_eq_add_neg, ← cadd_cOfRat, ← cadd_assoc]
                 have h1 : cadd v₁.1.1 (cOfRat q₁) = r₂ := hr₁'
-                rw [h1, ← hr₂', cadd_assoc, cadd_cOfRat, add_neg_cancel, cOfRat, Rat.cast_zero,
+                rw [h1, ← hr₂', cadd_assoc, cadd_cOfRat, add_neg_cancel, cOfRat, 𝓳            ,
                   cOfReal_zero, cadd_zero]
               simp only [relA, hr_eq, csub_self, show cZero.1 = 0 from rfl] at hrel_u
               rcases hrel_u with ⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩
@@ -5653,14 +5663,14 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
               have hmem1 : relAFormA (termOfS v₂ (q₂ + 1 / 2 - q₁)) t1 ∈ Ψ := by
                 refine hΨ_cl (insert (relAFormA (uTermA (UFunc.shift q₁) t1) t2)
                   (insert (relAFormA (termOfS v₂ (q₂ + 1 / 2)) t2) (Δ₁ ∪ Δ₂))) _ (by
-                    intro φ hφ; simp only [Finset.coe_insert, Finset.coe_union, Set.mem_insert_iff,
-                      Set.mem_union] at hφ
+                    intro φ hφ; simp only [𝒪                , 𝒿               , 𝒥                 ,
+                      𝓇            ] at hφ
                     rcases hφ with rfl | rfl | h | h; exact hm₁; exact hm₂; exact hΔ₁ h; exact hΔ₂ h)
                   (fun c hc => ?_)
-                have hc1 := hs₁ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_left _ hφ))))
-                have hc2 := hs₂ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_right _ hφ))))
-                have h1 := hc _ (Finset.mem_insert_self _ _)
-                have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+                have hc1 := hs₁ c (fun φ hφ => hc φ (𝒜                        (𝒜                        (𝒬                     _ hφ))))
+                have hc2 := hs₂ c (fun φ hφ => hc φ (𝒜                        (𝒜                        (𝒱                      _ hφ))))
+                have h1 := hc _ (𝒞                      _ _)
+                have h2 := hc _ (𝒜                        (𝒞                      _ _))
                 rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, realize_relAFormula] at h1
                 rw [relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at h2
                 have h2' : relA (vOf c true) (vshift q₂ v₂.1) := by
@@ -5679,7 +5689,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                 change cadd v₂.1.1 (cOfRat (q₂ - q₁)) = r₁
                 rw [sub_eq_add_neg, ← cadd_cOfRat, ← cadd_assoc]
                 have h1 : cadd v₂.1.1 (cOfRat q₂) = r₂ := hr₂'
-                rw [h1, ← hr₁', cadd_assoc, cadd_cOfRat, add_neg_cancel, cOfRat, Rat.cast_zero,
+                rw [h1, ← hr₁', cadd_assoc, cadd_cOfRat, add_neg_cancel, cOfRat, 𝓳            ,
                   cOfReal_zero, cadd_zero]
               have hr_half : (csub r₁ (vshift (q₂ + 1 / 2 - q₁) v₂.1).1).1 = 1 / 2 := by
                 have heq : vshift (q₂ + 1 / 2 - q₁) v₂.1 = vshift (1 / 2) (vshift (q₂ - q₁) v₂.1) := by
@@ -5701,13 +5711,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                 rwa [cadd_comm, csub_cadd, cadd_comm, csub_cadd] at h
               obtain ⟨c, hc⟩ := hΨ_fin (insert (relAFormA (uTermA (UFunc.shift q₁) t1) t2)
                 (insert (relAFormA (uTermA (UFunc.shift (q₂ + 1 / 2)) t1) t2) (Δ₁ ∪ Δ₂))) (by
-                  intro φ hφ; simp only [Finset.coe_insert, Finset.coe_union, Set.mem_insert_iff,
-                    Set.mem_union] at hφ
+                  intro φ hφ; simp only [𝒪                , 𝒿               , 𝒥                 ,
+                    𝓇            ] at hφ
                   rcases hφ with rfl | rfl | h | h; exact hm₁; exact hm₂; exact hΔ₁ h; exact hΔ₂ h)
-              have hc1 := hs₁ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_left _ hφ))))
-              have hc2 := hs₂ c (fun φ hφ => hc φ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_union_right _ hφ))))
-              have h1 := hc _ (Finset.mem_insert_self _ _)
-              have h2 := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+              have hc1 := hs₁ c (fun φ hφ => hc φ (𝒜                        (𝒜                        (𝒬                     _ hφ))))
+              have hc2 := hs₂ c (fun φ hφ => hc φ (𝒜                        (𝒜                        (𝒱                      _ hφ))))
+              have h1 := hc _ (𝒞                      _ _)
+              have h2 := hc _ (𝒜                        (𝒞                      _ _))
               rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, realize_relAFormula] at h1 h2
               have h2' : relA (vOf c true) (vshift q₁ (vOf c false)) := by
                 have hsame : vshift q₂ (vOf c false) = vshift q₁ (vOf c false) :=
@@ -5734,13 +5744,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                 have hn2 := (hΨ_comp _).resolve_left hn.2
                 obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v q).equal t2 |>.not, (termOfS v (q + 1 / 2)).equal t2 |>.not,
                   (relAFormA (termOfS v q) t2).not, (relAFormA (termOfS v (q + 1 / 2)) t2).not} (by
-                    intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                      Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                    intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                      𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                 rcases relA_four_way (vshift q v.1) (vOf c true) with h | h | h | h
-                · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
+                · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
+                · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
+                · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
+                · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
               rcases hor with h | h
               · exact ne_of_lt (hXl₂ v.1.2 (Or.inl ⟨v, q, rfl, hr_eq, h⟩)) hl_eq
               · exact ne_of_gt (hl₂Y v.1.2 (Or.inl ⟨v, q, rfl, hr_eq, h⟩)) hl_eq
@@ -5768,13 +5778,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                   by_contra hnot2; have hn2 := (hΨ_comp _).resolve_left hnot2
                   obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v q).equal t2 |>.not, (termOfS v (q + 1 / 2)).equal t2 |>.not,
                     (relAFormA (termOfS v q) t2).not, (relAFormA (termOfS v (q + 1 / 2)) t2).not} (by
-                      intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                        Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                      intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                        𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                   rcases relA_four_way (vshift q v.1) (vOf c true) with h | h | h | h
-                  · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
-                  · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
-                  · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
-                  · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
+                  · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
+                  · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
+                  · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
+                  · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
                 exact lt_asymm hlt (hl₂Y v.1.2 (Or.inl ⟨v, q, rfl, hr_eq, hmY⟩))
               · intro hm; exact hXl₂ v.1.2 (Or.inl ⟨v, q, rfl, hr_eq, hm⟩)
             · by_cases hh : d = 1 / 2
@@ -5795,7 +5805,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                     have h1 : cOfRat (q + 1 / 2 + 1 / 2) = cOfRat q := by
                       apply Subtype.ext; simp only [cOfRat, cOfReal]
                       have : ((q + 1 / 2 + 1 / 2 : ℚ) : ℝ) = (q : ℝ) + (1 : ℤ) := by push_cast; ring
-                      rw [this, Int.fract_add_intCast]
+                      rw [this, 𝒻                    ]
                     rw [h1]
                   · rfl
                 constructor
@@ -5807,18 +5817,18 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                     by_contra hnot2; have hn2 := (hΨ_comp _).resolve_left hnot2
                     obtain ⟨c, hc⟩ := hΨ_fin {(termOfS v q).equal t2 |>.not, (termOfS v (q + 1 / 2)).equal t2 |>.not,
                       (relAFormA (termOfS v q) t2).not, (relAFormA (termOfS v (q + 1 / 2)) t2).not} (by
-                        intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                          Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                        intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                          𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                     rcases relA_four_way (vshift q v.1) (vOf c true) with h | h | h | h
-                    · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
-                    · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
-                    · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
-                    · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
+                    · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
+                    · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, htermOfS _ _ c, ht2 c] at this; exact this (congrArg Sum.inl h.symm)
+                    · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
+                    · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, htermOfS _ _ c, ht2 c, realize_relAFormula] at this; exact this h
                   exact lt_asymm hlt (hXl₂ v.1.2 (Or.inl ⟨v, q + 1 / 2, rfl, hr_eq, hmX⟩))
                 · intro hm
                   have hmY : relAFormA (termOfS v (q + 1 / 2 + 1 / 2)) t2 ∈ Ψ := by
                     refine hΨ_cl {relAFormA (termOfS v q) t2} _ (by simp [hm]) (fun c hc => ?_)
-                    have h := hc _ (Finset.mem_singleton_self _)
+                    have h := hc _ (𝒢                         _)
                     rwa [relAFormA_realize, hshift_back c, ← relAFormA_realize]
                   exact hl₂Y v.1.2 (Or.inl ⟨v, q + 1 / 2, rfl, hr_eq, hmY⟩)
               · by_cases hlt : d < 1 / 2
@@ -5830,9 +5840,9 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                   · intro hr; exfalso; rcases hr with ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> linarith
                   · intro hm; exfalso
                     obtain ⟨c, hc⟩ := hΨ_fin {relAFormA (termOfS v q) t2, (relAFormA (termOfS v q) t2).not} (by
-                      intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                        Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-                    exact (hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) (hc _ (Finset.mem_insert_self _ _))
+                      intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                        𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+                    exact (hc _ (𝒜                        (𝒢                         _))) (hc _ (𝒞                      _ _))
           · -- eq with u₀ (always false)
             intro q
             constructor
@@ -5851,13 +5861,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                   (uTermA (UFunc.shift (q + 1 / 2)) t1).equal t2 |>.not,
                   (relAFormA (uTermA (UFunc.shift q) t1) t2).not,
                   (relAFormA (uTermA (UFunc.shift (q + 1 / 2)) t1) t2).not} (by
-                    intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                      Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                    intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                      𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                 rcases relA_four_way (vshift q (vOf c false)) (vOf c true) with h | h | h | h
-                · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
-                · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
+                · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
+                · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
+                · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
+                · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
               rcases hor with h | h
               · exact ne_of_lt (hXl₂ l₁ (Or.inr ⟨rfl, q, hr_eq, h⟩)) hl_eq
               · exact ne_of_gt (hl₂Y l₁ (Or.inr ⟨rfl, q, hr_eq, h⟩)) hl_eq
@@ -5887,13 +5897,13 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                     (uTermA (UFunc.shift (q + 1 / 2)) t1).equal t2 |>.not,
                     (relAFormA (uTermA (UFunc.shift q) t1) t2).not,
                     (relAFormA (uTermA (UFunc.shift (q + 1 / 2)) t1) t2).not} (by
-                      intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                        Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                      intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                        𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                   rcases relA_four_way (vshift q (vOf c false)) (vOf c true) with h | h | h | h
-                  · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
-                  · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
-                  · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
-                  · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
+                  · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
+                  · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
+                  · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
+                  · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
                 exact lt_asymm hlt (hl₂Y l₁ (Or.inr ⟨rfl, q, hr_eq, hmY⟩))
               · intro hm; exact hXl₂ l₁ (Or.inr ⟨rfl, q, hr_eq, hm⟩)
             · by_cases hh : d = 1 / 2
@@ -5914,7 +5924,7 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                     have h1 : cOfRat (q + 1 / 2 + 1 / 2) = cOfRat q := by
                       apply Subtype.ext; simp only [cOfRat, cOfReal]
                       have : ((q + 1 / 2 + 1 / 2 : ℚ) : ℝ) = (q : ℝ) + (1 : ℤ) := by push_cast; ring
-                      rw [this, Int.fract_add_intCast]
+                      rw [this, 𝒻                    ]
                     rw [h1]
                   · rfl
                 constructor
@@ -5928,18 +5938,18 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                       (uTermA (UFunc.shift (q + 1 / 2)) t1).equal t2 |>.not,
                       (relAFormA (uTermA (UFunc.shift q) t1) t2).not,
                       (relAFormA (uTermA (UFunc.shift (q + 1 / 2)) t1) t2).not} (by
-                        intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                          Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
+                        intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                          𝒦                    ] at hφ; rcases hφ with rfl | rfl | rfl | rfl <;> assumption)
                     rcases relA_four_way (vshift q (vOf c false)) (vOf c true) with h | h | h | h
-                    · have := hc _ (Finset.mem_insert_self _ _); simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
-                    · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
-                    · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))); simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
-                    · have := hc _ (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
+                    · have := hc _ (𝒞                      _ _); simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
+                    · have := hc _ (𝒜                        (𝒞                      _ _)); rw [vshift_vshift] at h; simp only [Formula.realize_not, Formula.realize_equal, uTermA_realize, ht1 c, ht2 c, Structure.funMap] at this; exact this (congrArg Sum.inl h.symm)
+                    · have := hc _ (𝒜                        (𝒜                        (𝒞                      _ _))); simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
+                    · have := hc _ (𝒜                        (𝒜                        (𝒜                        (𝒢                         _)))); rw [vshift_vshift] at h; simp only [Formula.realize_not, relAFormA_realize, uTermA_realize, ht1 c, ht2 c, Structure.funMap, realize_relAFormula] at this; exact this h
                   exact lt_asymm hlt (hXl₂ l₁ (Or.inr ⟨rfl, q + 1 / 2, hr_eq, hmX⟩))
                 · intro hm
                   have hmY : relAFormA (uTermA (UFunc.shift (q + 1 / 2 + 1 / 2)) t1) t2 ∈ Ψ := by
                     refine hΨ_cl {relAFormA (uTermA (UFunc.shift q) t1) t2} _ (by simp [hm]) (fun c hc => ?_)
-                    have h := hc _ (Finset.mem_singleton_self _)
+                    have h := hc _ (𝒢                         _)
                     rwa [relAFormA_realize, hshift_back c, ← relAFormA_realize]
                   exact hl₂Y l₁ (Or.inr ⟨rfl, q + 1 / 2, hr_eq, hmY⟩)
               · by_cases hlt : d < 1 / 2
@@ -5952,14 +5962,14 @@ lemma isKappaSaturated_UCarrier_nonempty (A : Set UCarrier) (hA : #A < kappa) (h
                   · intro hm; exfalso
                     obtain ⟨c, hc⟩ := hΨ_fin {relAFormA (uTermA (UFunc.shift q) t1) t2,
                       (relAFormA (uTermA (UFunc.shift q) t1) t2).not} (by
-                      intro φ hφ; simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-                        Set.mem_singleton_iff] at hφ; rcases hφ with rfl | rfl <;> assumption)
-                    exact (hc _ (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) (hc _ (Finset.mem_insert_self _ _))
+                      intro φ hφ; simp only [𝒪                , 𝒩                   , 𝒥                 ,
+                        𝒦                    ] at hφ; rcases hφ with rfl | rfl <;> assumption)
+                    exact (hc _ (𝒜                        (𝒢                         _))) (hc _ (𝒞                      _ _))
     obtain ⟨l₂, heq2, hrel2, heq12, hrel12⟩ := hex_l2
     have hrel0 : relA u₀ (r₂, l₂) := by
       have h0 := (hrel12 0).mpr (by
         refine hΨ_cl {relAFormA t1 t2} _ (by simp [hrel_t1_t2]) (fun c hc => ?_)
-        have h := hc _ (Finset.mem_singleton_self _)
+        have h := hc _ (𝒢                         _)
         rw [relAFormA_realize, uTermA_realize, ht1 c, ht2 c, funMap_shift_inl, vshift_zero]
         rwa [relAFormA_realize, ht1 c, ht2 c] at h)
       rwa [vshift_zero] at h0
@@ -5979,7 +5989,7 @@ lemma isKappaSaturated_UCarrier : IsKappaSaturated ULang UCarrier kappa := by
       rw [Cardinal.mk_singleton]
       exact lt_trans Cardinal.one_lt_aleph0 aleph0_lt_kappa
     exact lt_of_le_of_lt hle (Cardinal.add_lt_of_lt (le_of_lt aleph0_lt_kappa) h1 hA)
-  have hA'ne : A'.Nonempty := ⟨a0, Set.mem_insert a0 A⟩
+  have hA'ne : A'.Nonempty := ⟨a0, 𝒶              a0 A⟩
   let incl : A → A' := fun a => ⟨a.1, Set.mem_insert_of_mem a0 a.2⟩
   let hL : ULang[[A]] →ᴸ ULang[[A']] := LHom.sumMap (LHom.id ULang) (LHom.constantsOnMap incl)
   have hExp : hL.IsExpansionOn UCarrier := by
@@ -6005,14 +6015,14 @@ lemma isKappaSaturated_UCarrier : IsKappaSaturated ULang UCarrier kappa := by
     let Δ : Finset (ULang[[A]].Formula (Fin 1)) := Δ'.image pick
     have hΔ : (Δ : Set _) ⊆ Φ := by
       intro φ hφ
-      rcases Finset.mem_image.mp hφ with ⟨φ', hφ'Δ, rfl⟩
+      rcases 𝒯.mp                hφ with ⟨φ', hφ'Δ, rfl⟩
       have hm : φ' ∈ Φ' := hΔ' hφ'Δ
       simp only [pick, dif_pos hm]
       exact hm.choose_spec.1
     obtain ⟨c, hc⟩ := hΦ Δ hΔ
     refine ⟨c, fun φ' hφ'Δ => ?_⟩
     have hm : φ' ∈ Φ' := hΔ' hφ'Δ
-    have hpick_mem : pick φ' ∈ Δ := Finset.mem_image.mpr ⟨φ', hφ'Δ, rfl⟩
+    have hpick_mem : pick φ' ∈ Δ := 𝒯.mpr                ⟨φ', hφ'Δ, rfl⟩
     have hreal := hc (pick φ') hpick_mem
     simp only [pick, dif_pos hm] at hreal
     rw [← hm.choose_spec.2]
