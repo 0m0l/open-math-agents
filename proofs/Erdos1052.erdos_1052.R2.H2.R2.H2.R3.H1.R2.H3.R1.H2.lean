@@ -24,7 +24,7 @@ private lemma unitary_divisors_sum {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
       · exact Or.inl rfl
       · exact Or.inr ⟨⟨hdpos, hlt⟩, hdn, hcop⟩
     · rintro (rfl | ⟨⟨_, hlt⟩, hdn, hcop⟩)
-      · exact ⟨⟨dvd_rfl, hn0⟩, by simp [div_self hn.2]⟩
+      · exact ⟨⟨dvd_rfl, hn0⟩, by simp [Nat.div_self hn.2]⟩
       · exact ⟨⟨hdn, hn0⟩, hcop⟩
   have hn_not : n ∉ Erdos1052.properUnitaryDivisors n := by
     simp [Erdos1052.properUnitaryDivisors]
@@ -57,7 +57,7 @@ private lemma unitary_prod_eq_sum (n : ℕ) (hn0 : n ≠ 0) :
       prod_pos fun p hp => pow_pos (prime_of_mem_primeFactors (hs' hp)).pos _
     have hdiv : n / ∏ p ∈ s, p ^ n.factorization p =
         ∏ p ∈ n.primeFactors \ s, p ^ n.factorization p :=
-      div_eq_of_eq_mul_left hpos (by rw [mul_comm]; exact hsplit.symm)
+      Nat.div_eq_of_eq_mul_left hpos (by rw [mul_comm]; exact hsplit.symm)
     refine mem_filter.mpr ⟨mem_divisors.mpr ⟨hdvd, hn0⟩, ?_⟩
     rw [hdiv]
     refine Coprime.prod_left fun p hp => Coprime.prod_right fun q hq => ?_
@@ -100,12 +100,12 @@ private lemma unitary_prod_eq_sum (n : ℕ) (hn0 : n ≠ 0) :
     congr 1
     have hpP := prime_of_mem_primeFactors hp
     have hpd : p ∣ d := dvd_of_mem_primeFactors hp
-    have hpnd : ¬ p ∣ n / d := fun h => hpP.not_dvd_one (hcop.gcd_eq_one ▸ dvd_gcd hpd h)
-    have hmul : d * (n / d) = n := mul_div_cancel' hdn
+    have hpnd : ¬ p ∣ n / d := fun h => hpP.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpd h)
+    have hmul : d * (n / d) = n := Nat.mul_div_cancel' hdn
     have hnd0 : n / d ≠ 0 := by
       intro h0; rw [h0, mul_zero] at hmul; exact hn0 hmul.symm
     have hfac := congrArg (fun m => m.factorization p) hmul
-    rw [factorization_mul hd0 hnd0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hd0 hnd0, Finsupp.add_apply,
       factorization_eq_zero_of_not_dvd hpnd, add_zero] at hfac
     exact hfac.symm
 
