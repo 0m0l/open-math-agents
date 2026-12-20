@@ -32,7 +32,7 @@ private lemma sum_unitaryDivisors_eq_two_mul {n : ℕ} (hn : Erdos1052.IsUnitary
       · exact Or.inr ⟨⟨h1, lt_of_le_of_ne hle hdn⟩, hdvd, hcop⟩
     · rintro (hdn | ⟨⟨h1, hlt⟩, hdvd, hcop⟩)
       · rw [hdn]
-        exact ⟨⟨hpos, le_rfl⟩, dvd_refl n, by rw [div_self hpos]; exact coprime_one_right n⟩
+        exact ⟨⟨hpos, le_rfl⟩, dvd_refl n, by rw [Nat.div_self hpos]; exact coprime_one_right n⟩
       · exact ⟨⟨h1, le_of_lt hlt⟩, hdvd, hcop⟩
   rw [hunion, sum_insert hn_notin, hn.1, two_mul]
 
@@ -53,7 +53,7 @@ private lemma prod_one_add_primeFactors_eq_sum_unitary {n : ℕ} (hn_pos : 0 < n
       pow_pos (prime_of_mem_primeFactors (hTsub hp)).pos _
     have hd_dvd : d ∣ n := ⟨d', hmul.symm⟩
     have hdiv : n / d = d' := by
-      rw [← hmul, mul_div_cancel_left d' hd_pos]
+      rw [← hmul, Nat.mul_div_cancel_left d' hd_pos]
     have hcop : d.Coprime d' := by
       dsimp only [d, d']
       refine coprime_prod_left_iff.mpr fun p hp =>
@@ -70,7 +70,7 @@ private lemma prod_one_add_primeFactors_eq_sum_unitary {n : ℕ} (hn_pos : 0 < n
       intro A B hA hB hAB p hpA
       have hp_prime : p.Prime := prime_of_mem_primeFactors (hA hpA)
       have hfp_pos : 0 < n.factorization p :=
-        pos_of_ne_zero (Finsupp.mem_support_iff.mp (by rw [support_factorization]; exact hA hpA))
+        pos_of_ne_zero (Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hA hpA))
       have hp_dvd_A : p ∣ ∏ r ∈ A, r ^ n.factorization r :=
         dvd_trans (dvd_pow_self p hfp_pos.ne') (dvd_prod_of_mem _ hpA)
       rw [hAB] at hp_dvd_A
@@ -88,7 +88,7 @@ private lemma prod_one_add_primeFactors_eq_sum_unitary {n : ℕ} (hn_pos : 0 < n
     have hd_ne : d ≠ 0 := by omega
     have hq_ne : n / d ≠ 0 := by
       intro h0
-      have := mul_div_cancel' hd_dvd
+      have := Nat.mul_div_cancel' hd_dvd
       rw [h0, mul_zero] at this
       exact hn_ne this.symm
     have hTsub : d.primeFactors ⊆ n.primeFactors :=
@@ -100,13 +100,13 @@ private lemma prod_one_add_primeFactors_eq_sum_unitary {n : ℕ} (hn_pos : 0 < n
       have hp_dvd_d : p ∣ d := dvd_of_mem_primeFactors hp
       have hp_ndvd_q : ¬ p ∣ (n / d) := by
         intro hpq
-        have hpg : p ∣ gcd d (n / d) := dvd_gcd hp_dvd_d hpq
+        have hpg : p ∣ Nat.gcd d (n / d) := Nat.dvd_gcd hp_dvd_d hpq
         rw [hd_cop] at hpg
         exact hp_prime.not_dvd_one hpg
       have hq_fac : (n / d).factorization p = 0 :=
         factorization_eq_zero_of_not_dvd hp_ndvd_q
-      have hmul : n = d * (n / d) := (mul_div_cancel' hd_dvd).symm
-      rw [hmul, factorization_mul hd_ne hq_ne, Finsupp.add_apply, hq_fac, add_zero]
+      have hmul : n = d * (n / d) := (Nat.mul_div_cancel' hd_dvd).symm
+      rw [hmul, Nat.factorization_mul hd_ne hq_ne, Finsupp.add_apply, hq_fac, add_zero]
     rw [prod_congr rfl (fun p hp => by rw [hfac_eq p hp])]
     exact prod_factorization_pow_eq_self hd_ne
   · intro _ _; rfl
@@ -122,13 +122,13 @@ private theorem solve_H1 :
     have hnz : ∀ p ∈ n.primeFactors, 1 + p ^ n.factorization p ≠ 0 := fun _ _ => by positivity
     have h1 := congrArg (fun m => m.factorization q) hprod
     rw [factorization_prod hnz, Finsupp.finsetSum_apply,
-      factorization_mul (by decide : (2 : ℕ) ≠ 0) hn_ne, Finsupp.add_apply] at h1
+      Nat.factorization_mul (by decide : (2 : ℕ) ≠ 0) hn_ne, Finsupp.add_apply] at h1
     have h2q : (2 : ℕ).factorization q = 0 :=
       factorization_eq_zero_of_not_dvd fun hd =>
         hq2 ((prime_dvd_prime_iff_eq hq prime_two).mp hd)
     rwa [h2q, zero_add] at h1
   rw [← hfac_prod, ← sum_sdiff hS]
-  apply add_le_add_right
+  apply Nat.add_le_add _ le_rfl
   calc ((n.primeFactors \ S).filter (fun p => q ∣ 1 + p ^ n.factorization p)).card
       = ∑ _p ∈ (n.primeFactors \ S).filter (fun p => q ∣ 1 + p ^ n.factorization p), 1 := by
         simp
