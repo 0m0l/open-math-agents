@@ -255,6 +255,10 @@ const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh
 export function submissionMeaning(s: Submission): string {
   if (s.state === "sent" && s.pr != null) return "Submission recorded. Check the existing pull request for updates";
   if (s.state === "rejected" && !s.reason) return "Check the pull request and its check logs for the rejection reason before pushing a correction";
+  // Final "Not merged" verdicts in verdict_one.sh. A missed length threshold below is still fixable.
+  if (s.state === "rejected" && (s.reason === "already on main: another proof of this problem was merged first" ||
+      s.reason === "a shorter proof was merged first"))
+    return "Another proof merged first. Close this pull request if the verdict still applies to its latest commit.";
   if (s.state === "rejected" && s.reason?.startsWith("already proved: "))
     return `This submission did not meet the shortest-proof threshold against upstream main. ${CLIENT_UPDATE_HINT} If you have a qualifying replacement, update this pull request.`;
   if (s.state === "rejected" && s.reason?.includes("has no Lean statement yet: send statements/"))
