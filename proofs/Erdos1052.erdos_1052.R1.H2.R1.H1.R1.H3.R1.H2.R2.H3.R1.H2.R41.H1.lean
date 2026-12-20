@@ -26,10 +26,10 @@ lemma prod_bound (T : Finset ℕ) (hT : ∀ t ∈ T, 1 ≤ t) :
       have hMge : T.card ≤ M := by
         have hss : T ⊆ Icc 1 M := by
           intro t ht
-          rw [mem_Icc]
+          rw [Finset.mem_Icc]
           exact ⟨hT t ht, hM.2 t ht⟩
-        have := card_le_card hss
-        rwa [card_Icc] at this
+        have := Finset.card_le_card hss
+        rwa [Nat.card_Icc] at this
       have hfM : (1 + 1 / (6 * (M : ℚ) + 1)) ≤ 1 + 1 / (6 * ((T.card : ℕ) : ℚ) + 1) := by
         have hdiv : (1 : ℚ) / (6 * (M : ℚ) + 1) ≤ 1 / (6 * ((T.card : ℕ) : ℚ) + 1) := by
           apply one_div_le_one_div_of_le
@@ -67,9 +67,9 @@ lemma rat_bound (a : ℕ)
     (h : (2 ^ a + 1) * ∏ j ∈ Icc (1 : ℕ) (a + 1), (6 * j + 2) <
       2 * 2 ^ a * ∏ j ∈ Icc (1 : ℕ) (a + 1), (6 * j + 1)) :
     (1 + 1 / ((2 ^ a : ℕ) : ℚ)) *
-        ∏ j ∈ Icc 1 (a + 1), (1 + 1 / (6 * (j : ℚ) + 1)) < 2 := by
+        ∏ j ∈ Finset.Icc 1 (a + 1), (1 + 1 / (6 * (j : ℚ) + 1)) < 2 := by
   have hpa : (0 : ℚ) < ((2 ^ a : ℕ) : ℚ) := by positivity
-  have hfac : ∀ j ∈ Icc 1 (a + 1),
+  have hfac : ∀ j ∈ Finset.Icc 1 (a + 1),
       (1 + 1 / (6 * (j : ℚ) + 1)) = (6 * (j : ℚ) + 2) / (6 * (j : ℚ) + 1) := by
     intro j hj
     have hjp : (0 : ℚ) < 6 * (j : ℚ) + 1 := by
@@ -248,7 +248,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R2_H3_
       exact hh
     rw [hcast]
   have hUcard : U.card = O.card := by
-    rw [card_image_of_injOn hinjT, card_image_of_injOn hinjO]
+    rw [Finset.card_image_of_injOn hinjT, Finset.card_image_of_injOn hinjO]
   have hUpos : ∀ u ∈ U, 1 ≤ u := by
     intro u hu
     obtain ⟨q, hq, rfl⟩ := mem_image.mp hu
