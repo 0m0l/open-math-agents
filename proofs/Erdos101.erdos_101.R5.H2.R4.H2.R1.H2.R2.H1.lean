@@ -21,7 +21,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
   have inc {L : A} {p : V} (h : p ∈ t L) : I L p := (mem_filter.mp (ht L h)).2
   have uniq {p q : V} {L M : A} (hne : p ≠ q) (a : p ∈ t L) (b : q ∈ t L)
       (c : p ∈ t M) (e : q ∈ t M) : L = M :=
-    ext (linear p p.property q q.property (Subtype.val_injective.ne hne)
+    Subtype.ext (linear p p.property q q.property (Subtype.val_injective.ne hne)
       L L.property M M.property (inc a) (inc b) (inc c) (inc e))
   have pairs (L : A) := one_lt_card.mp (show 1 < (t L).card by rw [size]; decide)
   choose x hx y hy ne using pairs
