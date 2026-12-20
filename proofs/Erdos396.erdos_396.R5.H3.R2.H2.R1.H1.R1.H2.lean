@@ -48,7 +48,7 @@ theorem bound (A : ℕ) : ∃ r ≥ 1, ∃ X₀ : ℕ, ∀ X ≥ X₀,
     obtain ⟨hm, hprime, _⟩ := mem_filter.mp hp
     exact mem_primeFactors.mpr ⟨hprime, dvd_factorial hprime.pos (mem_Icc.mp hm).2,
       factorial_ne_zero X⟩
-  apply (pow_le_pow_iff_right (by omega : 1 < X)).mp
+  apply (Nat.pow_le_pow_iff_right (by omega : 1 < X)).mp
   calc
     X ^ (A * ∑ p ∈ S, b p) = ∏ p ∈ S, X ^ (A * b p) := by
       rw [mul_sum, prod_pow_eq_pow_sum]
