@@ -160,8 +160,8 @@ theorem box_bad (m : ℕ) :
   rw [box_reflect]
   unfold box
   refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => sum_congr rfl
-    fun c hc => sum_congr rfl fun d hd => sum_congr rfl fun e he => ?_
-  simp only [mem_range] at ha hb hc hd he
+    fun c hc => Finset.sum_congr rfl fun d hd => Finset.sum_congr rfl fun e he => ?_
+  simp only [Finset.mem_range] at ha hb hc hd he
   simp only [cr, dr ha hb, dr hb hc, dr hc hd, dr hd he, dr1 ha hc, dr1 ha hd, dr1 hb hd]
 
 theorem count_box (k : ℕ) :
