@@ -61,7 +61,7 @@ private lemma boundedRatio (k p q : ℕ) (hp : 0 < p) :
       nlinarith [mul_le_mul_right a.prod h, mul_lt_mul_of_pos_left (strict a hnil) hp]
     have small : ∃ x ∈ a, x < M := by
       by_contra! h
-      have est := ratioEstimate a M h (by dsimp [M]; positivity)
+      have est := ratioEstimate a M h (by dsimp [M]; omega)
       have hk : 2 ^ a.length ≤ (2:ℕ) ^ (k+1) := Nat.pow_le_pow_right (by decide) ha
       have gap : p * (2 ^ a.length - 1) < M := by
         dsimp [M]
