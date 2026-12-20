@@ -2745,7 +2745,10 @@ PY
     fi
     if batch_has_blob "$file" "$blob"; then skip "$num" "$file waits in your batch already"; continue; fi
     if batch_has "$file"; then skip "$num" "another version of $file waits in your batch (kept)"; continue; fi
-    if batch_sent_url "$file" "$blob" 21600 > /dev/null; then skip "$num" "$file went out in a batch less than 6 hours ago"; continue; fi
+    if sent_url=$(batch_sent_url "$file" "$blob" 21600); then
+      skip "$num" "$file went out in a batch less than 6 hours ago. Check $sent_url"
+      continue
+    fi
     if [ -e "$file" ] && [[ "$(git hash-object --path="$file" -- "$file")" != "$blob" ]]; then
       skip "$num" "your $file differs from the pull request's (yours is kept: check and submit it yourself)"; continue
     fi
