@@ -74,7 +74,7 @@ theorem thcoef (m : ℕ) :
 theorem tcount (N m : ℕ) (hm : m ≤ N) :
     (((Icc (-(N : ℤ)) N).filter (fun x => m = x.natAbs ^ 3)).card : ℚ) =
       (if m = 0 then 1 else 0) + 2 * (((Icc 1 m).filter (fun j => j ^ 3 = m)).card : ℚ) := by
-  rcases eq_zero_or_pos m with h0 | hpos
+  rcases Nat.eq_zero_or_pos m with h0 | hpos
   · subst h0
     have hS : (Icc (-(N : ℤ)) N).filter (fun x => 0 = x.natAbs ^ 3) = {0} := by
       ext x
@@ -141,7 +141,7 @@ theorem tcount (N m : ℕ) (hm : m ≤ N) :
 theorem iffe (p : ℤ × ℤ × ℤ × ℤ) (n : ℕ) :
     |p.1| ^ 3 + |p.2.1| ^ 3 + |p.2.2.1| ^ 3 + |p.2.2.2| ^ 3 = (n : ℤ) ↔ n = ee p := by
   have hcast : ((ee p : ℕ) : ℤ) = |p.1| ^ 3 + |p.2.1| ^ 3 + |p.2.2.1| ^ 3 + |p.2.2.2| ^ 3 := by
-    simp only [ee, cast_add, cast_pow, natCast_natAbs]
+    simp only [ee, Nat.cast_add, Nat.cast_pow, natCast_natAbs]
     ring
   constructor
   · intro h
