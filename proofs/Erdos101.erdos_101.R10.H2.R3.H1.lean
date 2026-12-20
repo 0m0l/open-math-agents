@@ -62,7 +62,7 @@ theorem test_101_r10_h2_r3_h1 :
     by_contra hle
     have h0 : rsq umed = 0 := le_antisymm (not_lt.mp hle) (hrsq_nn umed)
     have h0_le : rsq (L[0]'(by omega)) ≤ rsq umed :=
-      List.pairwise_iff_getElem.mp hpair 0 k (by omega) hk_lt (by omega)
+      List.pairwise_iff_getElem.mp hpair 0 k (by have hlen' : L.length = U.card := hlen; dsimp [k] at *; omega) hk_lt (by omega)
     have hL0_zero : rsq (L[0]'(by omega)) = 0 :=
       le_antisymm (h0_le.trans h0.le) (hrsq_nn _)
     have hL0_mem : L[0]'(by omega) ∈ U :=
