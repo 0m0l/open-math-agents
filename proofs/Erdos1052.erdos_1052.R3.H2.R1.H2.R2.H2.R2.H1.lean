@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2
-import Mathlib
 
-open Nat Finset
+open Set Nat Finset
 
 namespace H
 
