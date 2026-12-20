@@ -4,7 +4,6 @@ import OMAReductions.R_Erdos830_erdos_830_parts_i_R1
 -- Credit: @ehsanmok
 
 theorem OMA.solution : OMA.R_Erdos830_erdos_830_parts_i_R1.H1 := by
-  unfold OMA.R_Erdos830_erdos_830_parts_i_R1.H1
   intro h
   refine Set.Infinite.of_image Prod.fst ?_
   refine Set.infinite_of_not_bddAbove ?_

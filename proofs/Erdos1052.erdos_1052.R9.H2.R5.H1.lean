@@ -1,15 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R9_H2_R5
 
-namespace OMA.P_Erdos1052_erdos_1052_R9_H2_R5_H1
-
-
 open scoped BigOperators
 
-theorem h1_91543 :
-    ∀ (S : Finset ℕ) (f : ℕ → ℝ),
-      (∀ p ∈ S, 0 ≤ f p ∧ f p ≤ 1 / 2) →
-      (5 / 4 : ℝ) ≤ ∏ p ∈ S, (1 + f p) →
-      (2 / 9 : ℝ) < ∑ p ∈ S, (f p - (f p) ^ 2 / 3) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R9_H2_R5.H1 := by
   intro S f hf hprod
   have hpoint : ∀ x : ℝ, 0 ≤ x → x ≤ 1 / 2 → 1 + x ≤ Real.exp (x - x ^ 2 / 3) := by
     intro x hx0 hx1
@@ -48,9 +41,3 @@ theorem h1_91543 :
   have hlt_exp : Real.exp (2 / 9 : ℝ) < Real.exp (∑ p ∈ S, (f p - (f p) ^ 2 / 3)) :=
     lt_of_lt_of_le hexp_lt (hprod.trans hprod_le)
   exact Real.exp_lt_exp.mp hlt_exp
-
-
-end OMA.P_Erdos1052_erdos_1052_R9_H2_R5_H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R9_H2_R5.H1 :=
-  OMA.P_Erdos1052_erdos_1052_R9_H2_R5_H1.h1_91543

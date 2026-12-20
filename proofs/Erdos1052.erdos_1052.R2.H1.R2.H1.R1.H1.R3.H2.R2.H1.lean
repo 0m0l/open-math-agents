@@ -3,7 +3,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2
 -- Step Erdos1052.erdos_1052.R2.H1.R2.H1.R1.H1.R3.H2.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H1.R2.H1.R1.H1.R3.H2.R2
 -- Credit: @dogaozden
 
-namespace ODStep_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2_H1
 
 open EuclideanGeometry 
 open scoped BigOperators Classical
@@ -36,13 +35,9 @@ private lemma od_sqm4 (p q r : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hr : Even r)
   have ho := Nat.odd_iff.mp (hp.odd_of_ne_two hp2)
   omega
 
-theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2.H1 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2.H1
   intro p q r hp hp2 h
   have hd : p ∣ 1 + q ^ r := (dvd_pow_self p two_ne_zero).trans h
   obtain ⟨h1, h2⟩ := od_oddp1 p q r hp hp2 hd
   exact ⟨h1, h2, fun hr => od_sqm4 p q r hp hp2 hr hd⟩
-
-end ODStep_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2_H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2.H1 := ODStep_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H1_R3_H2_R2_H1.leaf

@@ -19,26 +19,16 @@ theorem OMA.solution : OMA.R_PrimeTuplesConjecture_prime_tuples_conjecture_R1.H1
     obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd hne
     obtain ⟨n, hn⟩ := hab p hp
     apply hn
-    have h1 : p ∣ A * n + B :=
-      dvd_add (dvd_mul_of_dvd_left (hpd.trans (Nat.gcd_dvd_right B A)) n)
-        (hpd.trans (Nat.gcd_dvd_left B A))
-    have h2 : (a i0 : ℕ) * n + b i0 ∣ ∏ i, ((a i : ℕ) * n + b i) :=
-      Finset.dvd_prod_of_mem (fun i => (a i : ℕ) * n + b i) (Finset.mem_univ i0)
+    have h2 := Finset.dvd_prod_of_mem (fun i => (a i : ℕ) * n + b i) (Finset.mem_univ i0)
     rw [hfac i0 n] at h2
-    exact h1.trans h2
-  apply Set.infinite_of_forall_exists_gt
-  intro m
+    exact (dvd_add (dvd_mul_of_dvd_left (hpd.trans (Nat.gcd_dvd_right B A)) n) (hpd.trans (Nat.gcd_dvd_left B A))).trans h2
+  refine Set.infinite_of_forall_exists_gt fun m => ?_
   obtain ⟨q, hq, hqp, hqmod⟩ :=
     Nat.forall_exists_prime_gt_and_modEq (A * m + A + B) (Nat.pos_iff_ne_zero.mp hApos) hcop
   have hBq : B ≤ q := by omega
   obtain ⟨n, hn⟩ := (Nat.modEq_iff_dvd' hBq).mp hqmod.symm
   have hq' : A * n + B = q := by omega
-  refine ⟨n, ?_, ?_⟩
-  · intro i
-    show ((a i : ℕ) * n + b i).Prime
-    rw [hfac i n, hq']
-    exact hqp
-  · by_contra hle
-    push_neg at hle
-    have : A * n ≤ A * m := Nat.mul_le_mul_left A hle
-    omega
+  refine ⟨n, fun i => by show ((a i : ℕ) * n + b i).Prime; rw [hfac i n, hq']; exact hqp, ?_⟩
+  by_contra! hle
+  have := Nat.mul_le_mul_left A hle
+  omega

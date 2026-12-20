@@ -146,6 +146,9 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export BATCH_LIST_GAP=0 BATCH_LIST_RETRY_SLEEP=0 SITE_LIST_RETRY_SECONDS=0
 export LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=test-key LEANFAST_SECRET=$MOCK_LF_SECRET SITE_REMOTE_WAVES=1
+# The short deadlines exercise dispatch, renewal and landing after a claim.
+# Test the production admission guard separately in case 42.
+export SITE_CLAIM_REMOTE_MIN=0
 up=0
 for _ in $(seq 1 50); do
   kill -0 "$MOCK" 2>/dev/null && kill -0 "$MOCKLF" 2>/dev/null || break   # (a mock that could not bind its port: gone)
@@ -369,6 +372,29 @@ SITE_LAND_AFTER="$fx/ov.prev" SITE_LAND_AFTER_POLL=1 SITE_REMOTE_ACCEPT=land BAT
 wait "$ovw"
 [[ $(reported 65) == landed* && $(reported 66) == landed* ]] || fail "6c: the proof did not follow its statement after the previous claim's landing: $(reported 65) / $(reported 66)"
 grep -q "wave: the lane's previous claim is still landing" "$fx/err" || fail "6c: no wave skipped"
+# (6d) SITE_DEPWAIT_MIN_SECONDS (20 Dec: a ladder's links landed one per push-gap slot, each at once): a ladder of
+# three (statement, reduction, its proof). The wave that lands a link its next link waits for comes only once the
+# minimum passed since the last wave, and the loop stays alive meanwhile (nothing in flight, a link waiting) instead
+# of ending and giving the rest back: all three land, the first two landing commits at least the minimum apart
+setup
+printf '%s\n' "67/sE statements/c6.lean alice s-c6" "68/sE reductions/c6.R1.lean alice r-c6" "69/sE proofs/c6.R1.H1.lean alice p-c6" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6d: $(tail -5 "$fx/err")"
+[[ $(reported 67) == landed* && $(reported 68) == landed* && $(reported 69) == landed* ]] || fail "6d: the ladder did not land: $(reported 67) / $(reported 68) / $(reported 69)"
+mapfile -t ct < <(git --git-dir="$fx/origin.git" log --reverse --format=%ct "$main0..main")
+(( ${#ct[@]} >= 3 && ct[1] - ct[0] >= 4 )) || fail "6d: ${#ct[@]} landing commits, the first two $(( ${ct[1]:-0} - ${ct[0]:-0} )) s apart (want 3, >= 4)"
+# (6e) a minimum that outlasts the wait or the run: the sleep for it is cut at the time left (r_budget: the wait's
+# end, SITE_REMOTE_WAIT_MAX; the run's deadline less SITE_REMOTE_TAIL), so the claim ends on time: the accepted
+# statement lands at the end, its dependents not sent go back, not landed
+setup
+printf '%s\n' "70/sF statements/c7.lean alice s-c7" "71/sF reductions/c7.R1.lean alice r-c7" "72/sF proofs/c7.R1.H1.lean alice p-c7" | claim
+t0=$(date +%s); SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=3600 SITE_REMOTE_WAIT_MAX=8 run || fail "6e: $(tail -5 "$fx/err")"
+(( $(date +%s) - t0 < 60 )) || fail "6e: the claim ran $(( $(date +%s) - t0 )) s past a wait of 8 s"
+[[ $(reported 70) == landed* && $(reported 71) != landed* && $(reported 72) != landed* ]] || fail "6e: $(reported 70) / $(reported 71) / $(reported 72)"
+setup
+printf '%s\n' "73/sG statements/c8.lean alice s-c8" "74/sG reductions/c8.R1.lean alice r-c8" | claim
+t0=$(date +%s); SITE_DEADLINE=$(( t0 + 45 )) SITE_CHECK_MAX=1 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=3600 run
+(( $(date +%s) - t0 <= 55 )) || fail "6e deadline: the claim ran $(( $(date +%s) - t0 )) s, past its deadline (45 s, exit $RC)"
+[[ $(reported 74) != landed* ]] || fail "6e deadline: the reduction landed although its wave was not due: $(reported 74)"
 
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the
@@ -870,6 +896,11 @@ fi
 # anything; a file that could not be read to send it).
 if want 42; then
 setup; echo "421 proofs/s2.lean alice p-s2" | claim
+# With the default minimum, leave the same work in the queue before contacting the checker.
+SITE_CLAIM_REMOTE_MIN="" SITE_HEADS_READ_SECONDS=0 SITE_DEADLINE=$(( $(date +%s) + 120 )) SITE_CHECK_MAX=1 SITE_REMOTE_ACCEPT=land run
+(( RC == 0 )) && grep -q 'SITE_CLAIM_REMOTE_MIN 600s): nothing claimed' "$fx/err" &&
+  [[ ! -s $MOCK_LF/calls.log ]] && jq -se 'all(.[]; .action != "claim")' "$MOCK_SITE/requests.log" >/dev/null ||
+  fail "42 admission: exit $RC, expected no claim or checker request: $(tail -5 "$fx/err")"
 SITE_DEADLINE=$(( $(date +%s) + 40 )) SITE_CHECK_MAX=1 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_REMOTE_ACCEPT=land run; (( RC == 7 )) || fail "7 deadline: exit $RC (want 7)"
 [[ $(reported 421) == "defer the run's deadline is too near to send it to the checking server: tried again" && $(posts) == 0 ]] || fail "7 deadline: $(reported 421), posts $(posts)"
 setup; echo "422 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/bc/rf/0.lean"
@@ -1510,6 +1541,29 @@ grep -q "wave: the push of 1 files cut (found on main later if it landed): the t
 
 # --- rebased on main (shared open-batch map, lane groups, timing logs) ---------------------------------------------------
 fi
+# 104. (20 Dec, unread verdicts) A wave that runs past the wait's end (SITE_REMOTE_WAIT_MAX) while a verdict comes in
+# on the checking server: read right after the wave (r_drain), before the wait's end routes the files still in flight,
+# the file lands in the final landing, exactly once. Before: the wait's end gave it back ("no verdict from the checking
+# server within 20s") while its verdict waited unread on the server (20 Dec 07:14-09:06Z, three batches).
+if want 104; then
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "1041 statements/e1.lean alice fine-e1" "1042 statements/e2.lean bob straggler-e2" | claim
+cat > "$fx/origin.git/hooks/pre-receive" <<EOH
+#!/usr/bin/env bash
+if [[ -e "$fx/slowpush" ]]; then rm -f "$fx/slowpush"; sleep 30; fi
+exit 0
+EOH
+chmod +x "$fx/origin.git/hooks/pre-receive"; touch "$fx/slowpush"; t0=$(date +%s)
+SITE_DEADLINE=$(( t0 + 240 )) SITE_CHECK_MAX=20 SITE_HEADS_READ_SECONDS=0 SITE_REMOTE_WAIT_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 SITE_REMOTE_ACCEPT=land run ||
+  fail "drain: $(tail -5 "$fx/err")"
+rm -f "$fx/origin.git/hooks/pre-receive"
+[[ $(reported 1041) == landed* && $(reported 1042) == landed* ]] ||
+  fail "drain: $(reported 1041) / $(reported 1042): $(grep -E 'wave|verdict|wait' "$fx/err" | tail -6)"
+(( $(jq -s '[.[] | select(.seq == 1042)] | length' "$MOCK_SITE/reports.log") == 1 )) ||
+  fail "drain: 1042 reported $(jq -s '[.[] | select(.seq == 1042)] | length' "$MOCK_SITE/reports.log") times (want 1)"
+(( $(git --git-dir="$fx/origin.git" log -p --format=%H "$main0..main" -- statements/e2.lean | grep -c '^+++ b/statements/e2.lean') == 1 )) ||
+  fail "drain: statements/e2.lean not committed exactly once"
+fi
 # 70. Timing logs: each verdict from the checking server is followed by the times of its check there, as a check here
 # is by its `check times:` line (tools/site_batch.sh log_times), in its key=value form: wall (elapsed_ms), lint, build,
 # lean (lts-check's lint_ms, build_ms, lean_ms), each only as a whole number; none, no line. Never a line of the
@@ -1763,6 +1817,9 @@ printf '%s\n' "883 proofs/s2.lean alice p-s2" "884 statements/e8.lean erin fine-
 SITE_DEADLINE=$(( $(date +%s) + 150 )) SITE_CHECK_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 \
   SITE_REMOTE_ACCEPT=land run || fail "real lapse: $(tail -5 "$fx/err")"
 grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ $(local_checks) == 0 && $(site_commits) == 0 ]] ||
+  fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
+
+fi
 # 88c. (renew-retry review, P1) A wave on a runner with no land_until (no time kept for checks here: no deadline):
 # its renewal is never held past its 3 tries by the lease's retries (QA_UNTIL is for the landing after the checks
 # only), so a site 503 does not stop the remote loop's polls, sends and waves for up to an hour.
@@ -1776,9 +1833,6 @@ grep -q "wave" "$fx/err" || fail "88c: no wave ran: $(tail -5 "$fx/err")"
 (( $(grep -c . "$MOCK_SITE/renew503.log" 2>/dev/null || echo 0) >= 3 )) || fail "88c: the wave's renewal never answered 503"
 ! grep -qE "\(renew\): try [4-9] failed" "$fx/err" || fail "88c: a renewal in a wave was held past its 3 tries: $(grep -E 'renew' "$fx/err" | tail -3)"
 (( t1 - t0 < 120 )) || fail "88c: the run took $(( t1 - t0 ))s"
-
-fi
-  fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
 
 fi
 # 89. (Guillaume, 8 Dec, the rented runner's first run: its three accepts were shorter proofs, all sent back for a hosted

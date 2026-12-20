@@ -82,7 +82,11 @@ async function setup(rows = [[70, "proofs/a.lean"], [71, "proofs/b.lean"], [72, 
     db.prepare("INSERT INTO sub_queue (seq, submission, state, claim, claim_until, updated_at) VALUES (?, 'sub1', 'claimed', ?, ?, ?)").run(seq, CLAIM, ISO(3600_000), ISO(-60_000));
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
-  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
+  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head seeded by contract 12: its c12_gen = done_gen, as a contract-12 seed's final chunk leaves it (round 3,
+  // lib/acceptshadow.ts ledgerSeededC12); added when the head came from the migrations, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'c12_gen'").get()) db.exec("ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER");
+  db.exec("UPDATE pr_ledger_c9_head SET c12_gen = done_gen");
   // (shadow-accept r3: the credit at acceptance is armed only once sub_meta 'accept_credit_on' is ACCEPT_CREDIT_ARM_MS old)
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('accept_credit_on', ?)").run(ISO(-86_400_000));
   return { db, dbx };

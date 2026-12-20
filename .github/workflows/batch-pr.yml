@@ -515,6 +515,7 @@ jobs:
           # bigger [site] pushes leave the shared push gap's slots to the batch groups (9 Dec: the lanes took 19-21 of 24)
           BATCH_WAVE_SECONDS: ${{ vars.SITE_WAVE_SECONDS || '150' }}
           SITE_WAVE_MIN_SECONDS: ${{ vars.SITE_WAVE_MIN_SECONDS || '0' }}
+          SITE_DEPWAIT_MIN_SECONDS: ${{ vars.SITE_DEPWAIT_MIN_SECONDS || '0' }}   # (a ladder's wave, r_depwait: its own minimum; 0: at once)
           # a landing's wait for the merger's turn, at most (tools/site_batch.sh yield_capped; variable, 0: the 90 waits' cap alone, as before)
           SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
           # the open-batch list shared between the jobs (tools/batch_lib.sh shared_open_batches): the repository variable
@@ -544,6 +545,9 @@ jobs:
           BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
+          # the site's main observed by shard 0's loop every BATCH_MAIN_OBSERVE_SECONDS (tools/batch_pr.sh; variable,
+          # seconds, 0: never; unset or empty: the script's default, 300)
+          BATCH_MAIN_OBSERVE_SECONDS: ${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
           # the decision store (tools/writer_admission.py offer-lane / wait), read only while .github/publisher-lanes is

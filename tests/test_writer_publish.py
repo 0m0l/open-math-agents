@@ -4051,6 +4051,130 @@ class SolePublisherTest(PublisherTest):
         for process in (publisher, other):
             process.heartbeat.stop()
 
+    # --- Dec 20 review (Codex + Neon, publisher-backoff-2 0b021f0): a 429's cooldown kept, a stale one ended --------
+
+    def test_a_running_429_backoff_keeps_its_class_when_merged_with_a_longer_one_of_another_kind(self):
+        """(P2) save_fetch_waits took another process's non-rate backoff whenever it ended later, with no class, then
+        clamped it to the merger ceiling: a running 429 cooldown of 180 s became 120 s counted from the other's start
+        (ending in 20 s), kind None. The 429's class is kept if either side has it, and its cooldown is never cut."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        busy = self.root / writer.MERGER_BUSY
+        busy.write_text('7\n')
+        now = time.time()
+        far = now + writer.FETCH_BACKOFF_MAX - 100   # (a non-rate 600 s backoff begun 100 s ago, before the merger)
+        mine = now + 180
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = 180, 'rate', mine
+        (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(
+            rows=[], lanes=[], backoff=writer.FETCH_BACKOFF_MAX, not_before=far, chunk=None)) + '\n')
+        publisher.save_fetch_waits()
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before),
+                         (180, 'rate', mine))
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], kept['backoff_kind'], kept['not_before']), (180, 'rate', mine))
+        # No merger (the ceiling is FETCH_BACKOFF_MAX): the other's longer backoff is taken whole, with the 429's class.
+        busy.unlink()
+        self.assertFalse(writer.merger_active(self.root))
+        (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(
+            rows=[], lanes=[], backoff=writer.FETCH_BACKOFF_MAX, not_before=far, chunk=None)) + '\n')
+        publisher.save_fetch_waits()
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before),
+                         (writer.FETCH_BACKOFF_MAX, 'rate', far))
+        # The other way round (a 429 on disk, this process's own backoff of another kind) is as before: the 429's.
+        other = self.sole(cold, *self.cold_args)
+        other.heartbeat.stop()
+        other.fetch_backoff, other.fetch_backoff_kind, other.fetch_not_before = 60, None, now + 60
+        other.save_fetch_waits()
+        self.assertEqual((other.fetch_backoff, other.fetch_backoff_kind, other.fetch_not_before),
+                         (writer.FETCH_BACKOFF_MAX, 'rate', far))
+        # (r2, Codex) A record with no backoff but a later end (another process's pace after a direct fetch) takes the
+        # end, never this process's running 429 backoff's length and class; nor does this process's own pace erase
+        # the other's running 429 backoff when written.
+        now = time.time()
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = 600, 'rate', now + 20
+        (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(
+            rows=[], lanes=[], backoff=0, not_before=now + 30, chunk=None)) + '\n')
+        publisher.save_fetch_waits()
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before),
+                         (600, 'rate', now + 30))
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], kept['backoff_kind']), (600, 'rate'))
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = 0, None, now + 40
+        (self.root / writer.FETCH_WAITS).write_text(json.dumps(dict(
+            rows=[], lanes=[], backoff=600, backoff_kind='rate', not_before=now + 20, chunk=None)) + '\n')
+        publisher.save_fetch_waits()
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before),
+                         (600, 'rate', now + 40))
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], kept['backoff_kind']), (600, 'rate'))
+
+    def test_a_backoff_that_ran_out_ends_on_a_fetch_or_a_push_kept_on_disk_and_the_tips_never_end_a_429s(self):
+        """(r1 P2) Only note_fetch with a fetch sent ended a backoff, and the tips fetched alone did not count: a turn
+        whose candidates all came from the review checkouts left a 429's FETCH_BACKOFF_MAX and 'rate' class after it
+        ran out. The tips count, for a backoff of another kind; a candidate fetch that comes, or a push, ends a 429's.
+        (r2 P2) The tips alone never end a 429's (Neon); a lane-only turn's tip fetch (checkout_main) reaches
+        note_fetch (Codex); the reset after a push is kept on disk, so a restart does not take the 600 s back (both)."""
+        publisher, cold = self.cold_publisher()
+        publisher.heartbeat.stop()
+        (self.root / writer.MERGER_BUSY).write_text('7\n')
+        repo = self.root / 'tips-only'
+        repo.mkdir()
+        with patch.object(writer, 'fetch_refs'):
+            outcome = writer.fetch_in_chunks(repo, [writer.MAIN], set(), 16)
+        self.assertEqual((outcome.sent, outcome.tips), (1, 1))
+        stale = lambda kind: (writer.FETCH_BACKOFF_MAX if kind else writer.FETCH_BACKOFF_MERGER,  # noqa: E731
+                              kind, time.time() - 1)   # (ran out, never reset)
+        publisher.gap = 30
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = stale('rate')
+        with patch('sys.stdout', new_callable=__import__('io').StringIO):
+            # The heads come from the review checkouts; only the owner tip is fetched: the 429's backoff stays.
+            self.assertEqual([row['id'] for row in publisher.prepare(60)], [1, 2, 3])
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (writer.FETCH_BACKOFF_MAX, 'rate'))
+            self.assertEqual(json.loads((self.root / writer.FETCH_WAITS).read_text())['backoff_kind'], 'rate')
+            # A lane-only turn: main moved, its tip fetched alone (checkout_main). A 429's backoff stays ...
+            self.move_main()
+            tips = dict(publisher.tips, **{writer.MAIN: writer.remote_tips(cold)[writer.MAIN]})
+            self.assertTrue(publisher.checkout_main(tips))
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (writer.FETCH_BACKOFF_MAX, 'rate'))
+            # ... one of another kind ends there, kept on disk.
+            publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = stale(None)
+            self.move_main()
+            tips = dict(publisher.tips, **{writer.MAIN: writer.remote_tips(cold)[writer.MAIN]})
+            self.assertTrue(publisher.checkout_main(tips))
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (0, None))
+            self.assertEqual(json.loads((self.root / writer.FETCH_WAITS).read_text())['backoff'], 0)
+            # A candidate fetch that comes ends a 429's; a failure later in that turn doubles on from it (r1).
+            publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = stale('rate')
+            publisher.note_fetch([], 2, 1)
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (0, None))
+            publisher.note_fetch(['timeout'], 1)
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind),
+                             (writer.FETCH_BACKOFF_MAX, 'rate'))
+            # In the next turn, a timeout after such a fetch backs off from FETCH_BACKOFF_MIN, not the 429's 600 s.
+            publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = stale('rate')
+            publisher.note_fetch([], 2, 1)
+            publisher.fetch_budget = writer.FetchBudget()
+            publisher.note_fetch(['timeout'], 1)
+            self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (writer.FETCH_BACKOFF_MIN, None))
+        # Nothing fetched at all (every input here, the tips too): the push that lands ends the 429's, on disk too.
+        publisher.fetch_backoff, publisher.fetch_backoff_kind, publisher.fetch_not_before = stale('rate')
+        publisher.not_before = 0
+        nothing = patch.object(writer, 'fetch_refs', side_effect=AssertionError('unexpected fetch'))
+        with nothing, patch('sys.stdout', new_callable=__import__('io').StringIO):
+            publisher.turn(60, 0, 150)
+        self.assertEqual(sorted(dict(self.fake.credits)), [1, 2, 3])
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (0, None))
+        kept = json.loads((self.root / writer.FETCH_WAITS).read_text())
+        self.assertEqual((kept['backoff'], kept['backoff_kind']), (0, None))
+        restarted = self.sole(cold, *self.cold_args)
+        restarted.heartbeat.stop()
+        self.assertEqual((restarted.fetch_backoff, restarted.fetch_backoff_kind), (0, None))
+        # A backoff still running is left to run.
+        publisher.fetch_backoff, publisher.fetch_backoff_kind = writer.FETCH_BACKOFF_MAX, 'rate'
+        publisher.fetch_not_before = time.time() + 300
+        publisher.note_published()
+        self.assertEqual((publisher.fetch_backoff, publisher.fetch_backoff_kind), (writer.FETCH_BACKOFF_MAX, 'rate'))
+
     def test_a_lane_row_whose_wait_expires_goes_back_before_the_selection_and_is_not_fetched_that_turn(self):
         """(r6, Neon) prepare() expired the lane waits after select(): a row returned at its deadline stayed in
         self.lanes for that turn, so the turn fetched it, and an HTTP 429 on that fetch backed every candidate fetch

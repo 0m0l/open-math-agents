@@ -4,45 +4,6 @@ import Mathlib
 open Finset OMA.S_mo_312110
 open scoped BigOperators
 
-private theorem energy_bound (L D : Finset ℕ) :
-    (((L.product L).filter (fun p => p.1 + p.2 ∈ D)).card)^2 ≤ L.addEnergy L * D.card := by
-  let P := (L.product L).filter (fun p => p.1 + p.2 ∈ D)
-  let fiber (a : ℕ) := P.filter (fun p => p.1 + p.2 = a)
-  have hsum : P.card = ∑ a ∈ D, (fiber a).card := by
-    apply card_eq_sum_card_fiberwise (f := fun p : ℕ × ℕ => p.1 + p.2)
-    intro p hp
-    exact (mem_filter.mp hp).2
-  have hcs := sum_mul_sq_le_sq_mul_sq D (fun a => (fiber a).card) (fun _ => (1 : ℕ))
-  simp only [mul_one, one_pow, sum_const, smul_eq_mul, mul_one] at hcs
-  rw [← hsum] at hcs
-  let Q := D.biUnion (fun a => (fiber a).product (fiber a))
-  have hQ : Q.card = ∑ a ∈ D, (fiber a).card ^ 2 := by
-    dsimp [Q]
-    rw [card_biUnion]
-    · simp only [card_product, pow_two]
-    · intro a ha b hb hab
-      apply disjoint_left.mpr
-      intro p hpa hpb
-      have ha' := (mem_filter.mp (mem_product.mp hpa).1).2
-      have hb' := (mem_filter.mp (mem_product.mp hpb).1).2
-      exact hab (ha'.symm.trans hb')
-  have hE : Q.card ≤ L.addEnergy L := by
-    let f : (ℕ × ℕ) × (ℕ × ℕ) → (ℕ × ℕ) × (ℕ × ℕ) :=
-      fun p => ((p.1.1,p.2.1),(p.1.2,p.2.2))
-    apply card_le_card_of_injOn f
-    · intro p hp
-      obtain ⟨a, ha, hpa⟩ := mem_biUnion.mp hp
-      rcases mem_product.mp hpa with ⟨h1,h2⟩
-      rcases mem_filter.mp h1 with ⟨h1',e1⟩
-      rcases mem_filter.mp h2 with ⟨h2',e2⟩
-      rcases mem_product.mp (mem_filter.mp h1').1 with ⟨hx,hy⟩
-      rcases mem_product.mp (mem_filter.mp h2').1 with ⟨hx',hy'⟩
-      exact mem_filter.mpr ⟨mem_product.mpr ⟨mem_product.mpr ⟨hx,hx'⟩, mem_product.mpr ⟨hy,hy'⟩⟩, e1.trans e2.symm⟩
-    · rintro ⟨⟨x,y⟩,⟨z,w⟩⟩ _ ⟨⟨x',y'⟩,⟨z',w'⟩⟩ _ he
-      simpa [f, and_comm, and_left_comm, and_assoc] using he
-  rw [← hQ] at hcs
-  exact hcs.trans (Nat.mul_le_mul_right _ hE)
-
 theorem OMA.solution : type_of% @OMA.S_mo_312110.main := by
   intro c n l L hc hn hl hL hcard hd hB
   subst l
@@ -109,7 +70,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_312110.main := by
     have h2 := card_image_le (s := L) (f := (n - ·))
     omega
   have hu : P.card ^ 2 ≤ L.addEnergy L * (2 * L.card) :=
-    (energy_bound L D).trans (Nat.mul_le_mul_left _ hD)
+    ((card_sq_le_card_mul_addEnergy L L D).trans_eq (mul_comm _ _)).trans (Nat.mul_le_mul_left _ hD)
   have hs := Nat.mul_self_lt_mul_self hquarter
   have h : L.card ^ 3 * L.card < 32 * L.addEnergy L * L.card := by nlinarith only [hu,hs]
   exact Nat.lt_of_mul_lt_mul_right h

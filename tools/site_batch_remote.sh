@@ -112,7 +112,8 @@
 # r_exit from the EXIT trap; DELETE tried 3 times, a 404 is done, all of them within 30 s at the end of the checks and
 # 90 s at the exit; a failed cancel is tried again at the exit, and what is left open logged).
 # Env: SITE_REMOTE_TRY_TIMEOUT (1800, 60..3600), SITE_REMOTE_LEASE (900, 60..7200), BATCH_WAVE_SECONDS (150),
-# SITE_WAVE_MIN_SECONDS (0),
+# SITE_WAVE_MIN_SECONDS (0), SITE_DEPWAIT_MIN_SECONDS (0: a wave for files that wait for a prerequisite accepted in
+# this claim, r_depwait, comes at once; N: not before N s since the last wave, so a ladder takes fewer push-gap slots),
 # SITE_REMOTE_TAIL (600: no wait for verdicts closer than this to the run's deadline), SITE_REMOTE_WAIT_MAX (the longest
 # wait for the verdicts: land 5400, then the files go back; check 300, then they are checked here),
 # SITE_REMOTE_LOST_SECONDS (600: the server unanswered for this long while polling, waves and waits not counted, the
@@ -926,21 +927,22 @@ r_reconcile() {
 # the deadline's tail). One the budget cut short (r_lf 125) is not the server's silence; after a server error, a pause
 # of 5 s, or of what is left of the wait (never a spin)
 r_poll() {
-  local b out st w open=() id ev k nxt t0 rest now rc polled=0
+  local b out st w open=() id ev k nxt t0 rest now rc polled=0 drain=${1:-}
   for b in "${RB[@]}"; do [[ -n ${RDONE[$b]:-} ]] || open+=("$b"); done
-  (( ${#open[@]} )) || { sleep 2; return; }
+  (( ${#open[@]} )) || { [[ -n $drain ]] || sleep 2; return 0; }
   for b in "${open[@]}"; do
     now=$(date +%s)
-    (( r_until > 0 && now >= r_until )) && return 0
+    [[ -z $drain ]] && (( r_until > 0 && now >= r_until )) && return 0
     (( r_silent > r_lost )) && return 0
     time_left "$(( r_tail + 1 ))" || return 0
-    w=20; (( ${#open[@]} > 1 )) && w=5
-    rest=$(r_budget 86400)   # (the time left: r_until, the run's deadline less the tail)
+    w=20; (( ${#open[@]} > 1 )) && w=5; [[ -n $drain ]] && w=1
+    if [[ -n $drain ]]; then local u=$r_until; r_until=0; rest=$(r_budget 86400); r_until=$u; else rest=$(r_budget 86400); fi   # (the time left: r_until, the run's deadline less the tail)
     (( rest >= 2 )) || { sleep $(( rest < 1 ? 1 : rest )); return 0; }   # (no poll fits: the rest of the wait, not a spin)
     (( rest - 2 < w )) && w=$(( rest - 2 ))
     if (( w <= 0 )); then [[ -n ${RFIN[$b]:-} ]] && continue; RFIN[$b]=1; fi   # (its last poll made: no more)
     polled=1; t0=$(date +%s)
-    out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?
+    if [[ -n $drain ]]; then local u=$r_until; r_until=0; out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; r_until=$u
+    else out=$(r_lf $(( w + 25 )) events "$b" "${RAFTER[$b]}" "$w" 2>/dev/null); rc=$?; fi
     (( rc == 125 || rc == 126 )) && return 0   # (the budget cut it: no answer, but not the server's silence)
     st=$(jq -r '.status // 0' <<< "$out" 2>/dev/null) || st=0; [[ $st =~ ^[0-9]+$ ]] || st=0
     if [[ $st == 404 ]]; then   # (the server no longer knows the batch: its files go back)
@@ -973,10 +975,16 @@ r_poll() {
       done
     fi
   done
-  # (every open batch had its last poll: a pause to the end of the wait, not a spin)
-  (( polled )) || { rest=$(r_budget 86400); (( rest >= 1 )) && sleep "$rest"; }
+  # (every open batch had its last poll: a pause to the end of the wait, not a spin; never in a drain)
+  [[ -n $drain ]] || (( polled )) || { rest=$(r_budget 86400); (( rest >= 1 )) && sleep "$rest"; }
   return 0
 }
+# r_drain: one short read of every open batch's events right after a wave, past the wait's end (r_until) too, within
+# the run's deadline less the tail. A wave can run for a long time (the merger's turn, push gaps, the lane's previous
+# claim), and the verdicts that came meanwhile waited unread on the checking server while the lease was renewed, until
+# the wait's end gave the files back with "no verdict within SITE_REMOTE_WAIT_MAX" (20 Dec 07:14-09:06Z: 3 batches,
+# ~200 verdicts unread). Read here, they land in the next wave or the final landing.
+r_drain() { (( $(r_inflight) > 0 )) || return 0; r_poll drain; }
 r_wave() {
   log "wave: landing $(r_unlanded) accepted files"
   WAVE_SKIPPED=0; land_accepted; report_wave; defer_dependents; r_last_wave=$(date +%s); r_wave_unl=$(r_unlanded)
@@ -1056,7 +1064,7 @@ r_exit() {   # (after renewal_stop: no renewal races the cancels; the wait's bud
 # r_params: the remote settings (remote_checks', and the land job's, tools/site_split.sh, for r_verdict)
 r_params() {
   r_try=$(r_num "${SITE_REMOTE_TRY_TIMEOUT:-}" 1800 60 3600)
-  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
+  r_wave_s=$(r_num "${BATCH_WAVE_SECONDS:-}" 150 1 86400); r_wave_min=$(r_num "${SITE_WAVE_MIN_SECONDS:-}" 0 0 86400); r_dep_min=$(r_num "${SITE_DEPWAIT_MIN_SECONDS:-}" 0 0 86400); r_tail=$(r_num "${SITE_REMOTE_TAIL:-}" 600 0 86400)
   r_lost=$(r_num "${SITE_REMOTE_LOST_SECONDS:-}" 600 30 86400); r_429=$(r_num "${SITE_REMOTE_429_TRIES:-}" 3 1 10)
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 8 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
@@ -1169,16 +1177,22 @@ remote_checks() {
     # (SITE_SPLIT=work, the rented runner: no wave, nothing lands there; its accepted files go to the land job, result.json)
     # (the lane's overlap, tools/site_batch.sh SITE_LAND_AFTER: a wave that landed nothing while the lane's previous claim
     # landed is due again as soon as that landing is over)
-    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || (( $(r_depwait) > 0 )); } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
+    if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || { (( now - r_last_wave >= r_dep_min )) && (( $(r_depwait) > 0 )); }; } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
-      r_wave; land_until=0; continue
+      r_wave; land_until=0; r_drain; continue
     fi
     # (the lane's overlap: nothing in flight, but files of this claim wait to be sent for a prerequisite accepted here,
     # which a wave did not land while the lane's previous claim landed: the loop waits for that landing, a pause at a
     # time, within its own limits above, instead of ending and giving those files back; the wave above then lands it)
     if (( n == 0 && rs != 3 && WAVE_SKIPPED )) && (( $(r_depwait) > 0 )); then
       ovw=$(r_budget 5); (( ovw >= 1 )) && sleep "$ovw"; continue
+    fi
+    # (a ladder: nothing in flight, files wait for a prerequisite accepted here, and its wave is held by
+    # SITE_DEPWAIT_MIN_SECONDS: the loop waits for that minimum, within its own limits, instead of ending and giving
+    # those files back; the wave above then lands the link)
+    if (( n == 0 && rs != 3 && r_dep_min > 0 && now - r_last_wave < r_dep_min )) && (( $(r_depwait) > 0 )); then
+      ovw=$(r_budget $(( r_last_wave + r_dep_min - now ))); if (( ovw >= 1 )); then sleep "$ovw"; continue; fi
     fi
     (( n == 0 && rs != 3 )) && break
     (( $(date +%s) >= r_until )) && continue   # (the wait is over: never a poll or a nap past it; the top ends it)

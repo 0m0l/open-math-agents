@@ -10,9 +10,7 @@ theorem q (p : ℕ) [Fact p.Prime] (c d : ℕ) (h1 : c + d < p)
     have := Nat.eq_zero_of_dvd_of_lt h0 h1
     omega
 
-theorem t : ∀ (p : ℕ) [Fact p.Prime], 3 ≤ p →
-    (Matrix.det (fun j a : Fin ((p - 3) / 2) =>
-      ((a.val + 2 : ℕ) : ZMod p) ^ (2 * (j.val + 1)) - 1)) ≠ 0 := by
+theorem OMA.solution : OMA.R_RegularPrimes_isRegularPrime_iff_Bernoulli_R3_H2_R1_H2_R1.H2 := by
   intro p _ hp3 hdet
   set m := (p - 3) / 2
   obtain ⟨c, hc0, hc⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
@@ -47,6 +45,3 @@ theorem t : ∀ (p : ℕ) [Fact p.Prime], 3 ≤ p →
   funext a
   have := congr_fun h0 a.succ
   simpa [c'] using this
-
-theorem OMA.solution : OMA.R_RegularPrimes_isRegularPrime_iff_Bernoulli_R3_H2_R1_H2_R1.H2 :=
-  t

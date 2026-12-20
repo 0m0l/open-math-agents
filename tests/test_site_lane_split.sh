@@ -885,12 +885,15 @@ def code_lines(text):
     return out
 # (the scanner itself)
 assert code_lines('a=1 # x; eval y\nb="c # d"; eval z\ne=${f// #/}; eval w\ng=${#h[@]} # i') == ["a=1 ", 'b="c # d"; eval z', "e=${f// #/}; eval w", "g=${#h[@]} "]
-src = {n: open(os.path.join(T, n)).read() for n in ("site_split.sh", "site_batch.sh", "site_batch_remote.sh", "batch_lib.sh")}
+src = {n: open(os.path.join(T, n)).read() for n in ("site_split.sh", "site_batch.sh", "site_batch_remote.sh", "batch_lib.sh", "path_reserve.sh")}
 for n, t in src.items():
     for l in code_lines(t):
         assert not re.search(r"(^|[;&|({\s])eval\s", l), (n, l)
         for m in re.finditer(r"\bsource\s+(\S+)|(?:^|[;&|]|\b(?:then|do|else))\s*\.\s+(\S+)", l):
-            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', m.group(1) or m.group(2)), (n, l)
+            # A semicolon after the closing quote terminates the command.
+            # Only accept a literal path to another tool checked here.
+            path = re.fullmatch(r'"\$ROOT/tools/([a-z_]+\.sh)";?', m.group(1) or m.group(2))
+            assert path and path.group(1) in src, (n, l)
         if n != "site_split.sh":
             assert "SITE_SPLIT_CLAIM" not in l and "SITE_SPLIT_RESULT" not in l and "split.result" not in l, (n, l)
 t = src["site_split.sh"]

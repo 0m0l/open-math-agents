@@ -34,18 +34,27 @@
 # listing at most half the time left, so the fetch by name of the claim's own batches keeps the other half; main tried
 # again only before it, when an earlier main is here); past it, the heads not yet read are unread (<map>.missing, the
 # map partial): each holds only the receipts it may hold (tools/site_batch.sh: those of the files its description
-# lists, every later one when it lists none, or when there is no description to read), never the whole claim. And only
-# the heads of the batches that may hold the claim's files are fetched (those whose description lists one of $3, or
-# none: <out>.later holds the others, as for the order below), not all ~14,000: another batch is mapped from its kept
-# file list or a head already here (read while the deadline lasts), else unread, and so holds none of the claim's files.
+# lists, every later one when it lists none, or when there is no description to read), never the whole claim. The
+# heads of the batches whose description may hold the claim's files (one of $3, or none) are fetched first; the others
+# (<out>.later: their description lists files, none of them the claim's) after them, while the deadline lasts.
+# A description is not the head: tools/oma.sh's resend pushes more files onto an open batch (an older client leaves
+# its description as it was), so a description alone never says a batch holds none of the claim's files (review, 19
+# Dec: a later receipt could land ahead of an earlier open batch that holds its file). Such a batch is mapped from its
+# kept file list when the entry for its current head is right (_open_map_valid: exact for that head), or from its head,
+# fetched or already here, as any other; one updated since the shared heads (_open_heads_take: its shared head stale)
+# is always fetched again; out of time, it is unread (<map>.missing) like the others, never skipped. (Round 2) An
+# unread batch whose head moved since the shared heads (the REST list's head.sha; pushed within that tag's window) is
+# also in <map>.moved: its description may not list what it holds yet, so it holds every later receipt while unread
+# (tools/site_batch.sh); one only commented on since (its head unchanged) is not read again. And no head is read (merge-
+# base, diff) past the claim's deadline.
 # One line logs how many batches may hold the claim's files, the heads fetched, those left unread and the time; a
 # ::warning when the deadline left some unread.
 build_open_paths() {
   local queue=$1 out=$2 nums=() refs=() n a c mb sha ref chunk=() deadline left rc kept files diff_deadline i t step order
-  local -A unread=()
+  local -A unread=() moved=()
   local t0_map=$(date +%s)
   [[ -r $queue ]] || { echo "open batches map: the list $queue cannot be read" >&2; return 1; }
-  : > "$out" && : > "$out.missing" && : > "$out.nohead" && rm -f "$out.partial" ||
+  : > "$out" && : > "$out.missing" && : > "$out.nohead" && : > "$out.moved" && rm -f "$out.partial" ||
     { echo "open batches map: cannot write $out" >&2; return 1; }
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
@@ -86,8 +95,13 @@ build_open_paths() {
       : > "$out.partial"
     fi
     rm -f "$out.heads.all.unread"
+    # (the batches pushed since the shared heads, _open_heads_take: unread, they hold every later receipt, below)
+    if [[ -s $out.heads.all.moved ]]; then
+      while read -r n; do [[ $n =~ ^[1-9][0-9]*$ ]] && moved[$n]=1; done < "$out.heads.all.moved"
+    fi
+    rm -f "$out.heads.all.moved"
   else
-    rm -f "$out.heads.all.unread"
+    rm -f "$out.heads.all.unread" "$out.heads.all.moved"
     # (a site claim: the listing at most half the time left before its deadline; the fetch by name keeps the rest)
     lsend=0; (( hdl > 0 )) && lsend=$(( $(date +%s) + (hdl - $(date +%s)) / 2 ))
     for t in 1 2; do
@@ -214,31 +228,36 @@ build_open_paths() {
     [[ -n ${good[$sha]:-} ]] && continue
     [[ -n ${here[$sha]:-} ]] && printf 'update refs/batch/open/%s %s\n' "$n" "$sha"
   done < "$out.heads" | git -C "$WS" update-ref --stdin 2>/dev/null || true
+  _bop_chunk() {  # fetch the chunk (and empty it); 1 when out of time (the chunk not fetched: the map partial)
+    (( ${#chunk[@]} )) || return 0
+    left=$(( deadline - $(date +%s) ))
+    if (( left <= 10 )); then : > "$out.partial"; (( hdl > 0 )) && hhit=1; chunk=(); return 1; fi
+    if timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null; then hfetched=$(( hfetched + ${#chunk[@]} ))
+    else : > "$out.partial"; fi
+    chunk=()
+  }
+  local clate=0 late
   while read -r sha ref; do
     n=${ref#refs/pull/}; n=${n%/head}
     [[ -n ${good[$sha]:-} || -n ${here[$sha]:-} ]] && continue
-    # (a site claim: a batch that cannot hold its files is not fetched: unread below, the map partial)
-    if [[ -n ${irr[$n]:-} ]]; then : > "$out.partial"; continue; fi
+    # (a site claim: a batch whose description lists none of its files is fetched too, after the others (the order
+    # above), never in one fetch with them (round 2): a description can be stale, only a head or its kept file list says
+    # what the batch holds)
+    late=0; [[ -n ${irr[$n]:-} ]] && late=1
+    if (( ${#chunk[@]} && late != clate )); then _bop_chunk || break; fi
+    clate=$late
     # GIT_NO_LAZY_FETCH: $WS is a partial clone, where a missing object makes git fetch it from origin one by one, with
     # no time limit (37 silent minutes on 1 Dec, ~950 heads); a head not here is fetched below, in chunks, under the budget
     chunk+=("+$ref:refs/batch/open/$n")
-    if (( ${#chunk[@]} >= 50 )); then
-      left=$(( deadline - $(date +%s) )); (( left > 10 )) || { : > "$out.partial"; (( hdl > 0 )) && hhit=1; break; }
-      if timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null; then hfetched=$(( hfetched + ${#chunk[@]} ))
-      else : > "$out.partial"; fi
-      chunk=()
-    fi
+    if (( ${#chunk[@]} >= 50 )); then _bop_chunk || break; fi
   done < "$out.heads"
-  left=$(( deadline - $(date +%s) ))
-  if (( ${#chunk[@]} )); then
-    if (( left > 10 )); then
-      if timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null; then hfetched=$(( hfetched + ${#chunk[@]} ))
-      else : > "$out.partial"; fi
-    else : > "$out.partial"; (( hdl > 0 )) && hhit=1; fi
-  fi
+  _bop_chunk || true
   local used=0 fresh=0 line np k
   t_fetch=$(date +%s)
   diff_deadline=$(( $(date +%s) + ${BATCH_MAP_DIFF_SECONDS:-600} ))
+  # (a site claim: no head read past its heads deadline either (round 2), each git below within the time left)
+  (( hdl > 0 && diff_deadline > hdl )) && diff_deadline=$hdl
+  local gt
   while read -r n a c; do
     [[ $n =~ ^[1-9][0-9]*$ ]] || continue
     if [[ -n ${unread[$n]:-} ]]; then echo "$n" >> "$out.missing"; continue; fi   # its head could not be listed
@@ -256,19 +275,22 @@ build_open_paths() {
         done; } < "$kept/$sha" >> "$out" || return 1
       used=$(( used + 1 )); continue
     fi
-    if (( $(date +%s) > diff_deadline )); then echo "$n" >> "$out.missing"; : > "$out.partial"; continue; fi   # out of time: not covered
-    # (a site claim: a batch that cannot hold its files is read only while its deadline lasts; the claim's own first)
-    if [[ -n ${irr[$n]:-} ]] && (( $(date +%s) > hdl )); then echo "$n" >> "$out.missing"; : > "$out.partial"; continue; fi
+    if (( $(date +%s) > diff_deadline )); then   # out of time: not covered (a site claim: past its heads deadline, the
+      # claim's own batches read first; unread (<map>.missing), never taken as holding none of its files)
+      echo "$n" >> "$out.missing"; : > "$out.partial"; (( hdl > 0 )) && hhit=1; continue
+    fi
+    gt=60; if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { echo "$n" >> "$out.missing"; : > "$out.partial"; hhit=1; continue; }; fi
     if ! GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then echo "$n" >> "$out.missing"; continue; fi
     # (merge-base exits 1 when the head shares no history with main: such a batch can never land, so it holds nothing;
     # a timeout or another error is "not read")
-    mb=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$sha"); rc=$?
+    mb=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" merge-base ${BATCH_MAIN_REF:-refs/batch/main} "$sha"); rc=$?
     # (exit 1 means unrelated histories only in a full clone: in a shallow one the shared history may simply be cut
     # off, so it is "not read", never "cannot land")
     if (( rc == 1 )) && [[ $(git -C "$WS" rev-parse --is-shallow-repository 2>/dev/null) == false ]]; then echo "$n" >> "$out.nohead"; continue; fi
     if (( rc != 0 )); then echo "$n" >> "$out.missing"; continue; fi
     # (a diff that fails or times out: this batch is not read, as above; the rest of the map stands)
-    files=$(GIT_NO_LAZY_FETCH=1 timeout 60 git -C "$WS" diff --name-only --no-renames "$mb" "$sha") || { echo "$n" >> "$out.missing"; continue; }
+    if (( hdl > 0 )); then gt=$(_heads_left 60 "$hdl") || { echo "$n" >> "$out.missing"; : > "$out.partial"; hhit=1; continue; }; fi
+    files=$(GIT_NO_LAZY_FETCH=1 timeout "$gt" git -C "$WS" diff --name-only --no-renames "$mb" "$sha") || { echo "$n" >> "$out.missing"; continue; }
     # kept (_open_map_entry): with the merge-base and the head's root commits, so a later read can tell whether main has
     # taken any of the head's commits since (the list would then be wrong)
     _open_map_entry "$kept" "$sha" "$mb" "$files" && fresh=$(( fresh + 1 ))
@@ -277,14 +299,21 @@ build_open_paths() {
   t_read=$(date +%s)
   echo "open batches map: $used heads from the kept file lists, $fresh read now (heads listed and checked $(( t_start - t0_map ))s, fetched $(( t_fetch - t_start ))s, read $(( t_read - t_fetch ))s)" >&2
   [[ -s $out.missing ]] && echo "open batches with a head not in the map this pass (not fetched in time): $(wc -l < "$out.missing")" >&2
+  # (round 2) the unread batches pushed since the shared heads (_open_heads_take: their head moved within the tag's
+  # window): their description may not list what they hold yet, so each holds every later receipt while unread
+  # (tools/site_batch.sh <map>.moved); the others unread hold the files their description lists, as before
+  if (( ${#moved[@]} )) && [[ -s $out.missing ]]; then
+    while read -r n; do if [[ -n ${moved[$n]:-} ]]; then echo "$n"; fi; done < "$out.missing" | sort -un > "$out.moved" || return 1
+    [[ -s $out.moved ]] && echo "open batches map: $(wc -l < "$out.moved") unread batches pushed since the shared heads (each holds every later receipt): #$(paste -sd' ' "$out.moved" | sed 's/ / #/g')" >&2
+  fi
   [[ -s $out.nohead ]] && echo "open batches with no head on GitHub, or a head sharing no history with main (cannot land, not mapped): $(wc -l < "$out.nohead")" >&2
   if (( hdl > 0 )); then   # (a site claim: one line for its heads read, and a warning when the deadline left some unread)
     local hun hoth
     read -r hun hoth < <(awk 'FILENAME == ARGV[1] { x[$1] = 1; next } $1 ~ /^[1-9][0-9]*$/ && !s[$1]++ { if ($1 in x) o++; else u++ }
       END { print u + 0, o + 0 }' "$hlater" "$out.missing")
-    echo "open batches map: heads read for this claim in $(( t_read - t0_map )) s (SITE_HEADS_READ_SECONDS $hsecs s$( (( hhit )) && echo ", reached")): $hrel of ${#nums[@]} batches may hold its files, $hfetched heads fetched, $hun of them left unread (each holds only the files it may hold); $hoth others not read (they hold none of its files)" >&2
+    echo "open batches map: heads read for this claim in $(( t_read - t0_map )) s (SITE_HEADS_READ_SECONDS $hsecs s$( (( hhit )) && echo ", reached")): $hrel of ${#nums[@]} batches may hold its files, $hfetched heads fetched, $hun of them left unread (each holds only the files it may hold); $hoth others left unread (their description lists none of its files)" >&2
     (( hhit )) &&
-      echo "::warning title=open heads deadline::the open batches' heads not all read within SITE_HEADS_READ_SECONDS ($hsecs s): $hun batches that may hold this claim's files left unread, the files they may hold wait (tools/batch_lib.sh build_open_paths)" >&2
+      echo "::warning title=open heads deadline::the open batches' heads not all read within SITE_HEADS_READ_SECONDS ($hsecs s): $hun batches that may hold this claim's files left unread, the files they may hold wait; $hoth more whose description lists none of them (tools/batch_lib.sh build_open_paths)" >&2
   fi
   # (kept for the site's next claims, tools/site_batch.sh dead_batches: only from a whole listing of the heads, so "no
   # head" is GitHub's answer, not a listing that failed)
@@ -411,11 +440,12 @@ _open_heads_named() {
 # on it: a batch whose head came from the tag ($2.tagged) is checked again before it holds a later batch's file back
 # (open_blocker_first: a head force-pushed without that file since would otherwise turn the file away from both). The
 # old tags go with the lists' (_sob_prune).
-# 19 Dec: a site claim (build_open_paths with $3) passes $3, the batches that cannot hold its files (<map>.later: their
-# description lists files, none of them the claim's), and $4, its heads deadline (SITE_HEADS_READ_SECONDS from the
-# map's start). Such a batch new or updated since the shared heads is not fetched at all: it is left unread ($2.unread,
-# "<n>" lines; not taken from the tag either, whose head for it may be stale), and holds none of the claim's files
-# (tools/site_batch.sh .missing). No step runs past $4 (the tag, the pull requests updated since, the chunk fetches,
+# 19 Dec: a site claim (build_open_paths with $3) passes $3, the batches whose description lists files, none of them the
+# claim's (<map>.later), and $4, its heads deadline (SITE_HEADS_READ_SECONDS from the map's start). Such a batch new or
+# updated since the shared heads is fetched by name after the others (its head, not its description, says what it holds:
+# a resend adds files to an open batch, its description unchanged), and is not counted in BATCH_HEADS_SHARE_REREAD; out
+# of time it is left unread ($2.unread, "<n>" lines; not taken from the tag either, whose head for it is stale), as
+# the others. No step runs past $4 (the tag, the pull requests updated since, the chunk fetches,
 # which had no budget of their own beyond BATCH_MAP_LS_SECONDS each, and those one at a time); past it, or past
 # BATCH_HEADS_SHARE_FETCH_SECONDS, the batches not yet fetched are left unread too ($2.unread: each holds only the
 # receipts it may hold), instead of listing every head here (2 x 180 s on slow GitHub): fail closed per file, not for
@@ -433,7 +463,7 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   # read, or sharing off); $3, $4 (optional, a site claim): above
   local queue=$1 out=$2 refs now secs at r="refs/oma/open-heads-$$" meta n m k rc max i sat irrf=${3:-} hdl=${4:-0} tt
   local -A have=() again=() seen=() irr=() left=()
-  local reread=() specs=() hit=0
+  local reread=() rlate=() specs=() hit=0 nmay cs
   OPEN_HEADS_NEWEST=""; OPEN_HEADS_FETCHED=0; OPEN_HEADS_HIT=0
   rm -f "$out.tagged" "$out.unread"
   [[ $hdl =~ ^[0-9]+$ ]] || hdl=0
@@ -468,30 +498,42 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   # requests (not the search index, which lags): required, as a push since (a file added to a batch) is otherwise unseen
   # until the tag is old, and another author could land that file first (<queue>.updated alone covers the list's time,
   # not the tag's, and only up to its reconcile). Not read whole: listed here.
-  if ! _open_heads_updated "$at" "$hdl" > "$out.updated"; then
+  if ! _open_heads_updated "$at" "$hdl" "$out.updated.sha" > "$out.updated"; then
     echo "open batches map: the pull requests updated since the shared heads heads/$at could not be read: listed here" >&2
-    rm -f "$out.shared" "$out.nohead" "$out.updated"; return 1
+    rm -f "$out.shared" "$out.nohead" "$out.updated" "$out.updated.sha"; return 1
   fi
   # the batches whose head is read again by name: not in the shared heads (new since), or updated since they were listed
   # (read just now, or since the shared list). (one with no head then is taken as such: "nohead" in the map, as a
   # listing here would find it)
-  while IFS=$'\t' read -r _ k; do k=${k#refs/pull/}; have[${k%/head}]=1; done < "$out.shared"
+  local -A tsha=() rsha=() moved=()
+  while IFS=$'\t' read -r m k; do k=${k#refs/pull/}; k=${k%/head}; have[$k]=1; tsha[$k]=$m; done < "$out.shared"
   while read -r k; do have[$k]=1; done < "$out.nohead"; rm -f "$out.nohead"
   while read -r k; do [[ $k =~ ^[1-9][0-9]*$ ]] && again[$k]=1; done < "$out.updated"; rm -f "$out.updated"
   if [[ -f $queue.updated ]]; then while read -r k; do [[ $k =~ ^[1-9][0-9]*$ ]] && again[$k]=1; done < "$queue.updated"; fi
+  # (round 2) the head each updated pull request has now (the REST list's head.sha): one whose head is the shared one
+  # was updated otherwise (a comment, a label, its description): its shared head is current, not read again; one whose
+  # head moved since the shared heads (or new since, or no head given) is "moved" ($2.moved, "<n>" lines): pushed within
+  # this tag's window, so its description may not list what it holds yet (build_open_paths: <map>.moved, unread such
+  # batches hold every later receipt, tools/site_batch.sh); bounded to the batches pushed since heads/<at> - 120 s
+  while read -r k m; do [[ $k =~ ^[1-9][0-9]*$ ]] && rsha[$k]=$m; done < "$out.updated.sha" 2>/dev/null; rm -f "$out.updated.sha"
+  for k in "${!rsha[@]}"; do
+    if [[ ${rsha[$k]} =~ ^[0-9a-f]{40}$ && ${rsha[$k]} == "${tsha[$k]:-}" ]]; then unset "again[$k]"; else moved[$k]=1; fi
+  done
+  { (( ${#moved[@]} == 0 )) || printf '%s\n' "${!moved[@]}" | sort -n; } > "$out.moved" || { rm -f "$out.shared" "$out.moved"; return 1; }
   if [[ -n $irrf && -s $irrf ]]; then while read -r k; do [[ $k =~ ^[1-9][0-9]*$ ]] && irr[$k]=1; done < "$irrf"; fi
   while read -r k _; do
     [[ $k =~ ^[1-9][0-9]*$ && -z ${seen[$k]:-} ]] || continue
     seen[$k]=1
     [[ -z ${have[$k]:-} || -n ${again[$k]:-} ]] || continue
-    # (a site claim: a batch that cannot hold its files is not fetched: unread, above)
-    if [[ -n ${irr[$k]:-} ]]; then left[$k]=1; else reread+=("$k"); fi
+    # (a site claim: a batch whose description lists none of its files is fetched after the others, above)
+    if [[ -n ${irr[$k]:-} ]]; then rlate+=("$k"); else reread+=("$k"); fi
   done < "$queue"
   max=$(_sob_n "${BATCH_HEADS_SHARE_REREAD:-}" 300 0 5000)
   if (( ${#reread[@]} > max )); then
     echo "open batches map: ${#reread[@]} batches new or updated since the shared heads heads/$at (over $max): listed here" >&2
     rm -f "$out.shared"; return 1
   fi
+  nmay=${#reread[@]}; reread+=("${rlate[@]}")   # (their chunks after the others': never one chunk with both)
   # (19 Dec: #160638 has no head on GitHub, refs/pull/160638/head gone; one such ref fails the whole fetch of its 50,
   # so the shared heads were dropped and every head listed here, the one ls-remote that times out when GitHub is slow:
   # every batch unread, and #160638, listing no files, held every receipt. Now a chunk that fails is fetched again one
@@ -508,19 +550,27 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
   (( hdl > 0 && pdl > hdl )) && pdl=$hdl   # (a site claim: the fetches one at a time end by its deadline too)
   for k in "${reread[@]}"; do specs+=("+refs/pull/$k/head:refs/batch/open/$k"); done
   local j
-  for (( i = 0; i < ${#specs[@]}; i += 50 )); do
+  for (( i = 0; i < ${#specs[@]}; i += cs )); do
+    cs=50; (( i < nmay && i + cs > nmay )) && cs=$(( nmay - i ))
     # (a site claim: no chunk past its deadline; the chunk and the rest unread)
     if ! tt=$(_heads_left "${BATCH_MAP_LS_SECONDS:-180}" "$hdl"); then
       for k in "${reread[@]:i}"; do left[$k]=1; done; hit=1; break
     fi
-    timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:50}" 2> "$errf" && continue
-    if (( hdl > 0 )) && ! _heads_left 5 "$hdl" > /dev/null; then   # (cut by the deadline: the chunk and the rest unread)
+    timeout -k 5 "$tt" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "${specs[@]:i:cs}" 2> "$errf" && continue
+    rc=$?
+    # (cut by the deadline, or a site claim's fetch timed out: the chunk and the rest unread, not every head listed here)
+    if (( hdl > 0 )) && { ! _heads_left 5 "$hdl" > /dev/null || (( rc == 124 || rc == 137 )); }; then
+      for k in "${reread[@]:i}"; do left[$k]=1; done; hit=1; break
+    fi
+    # (a site claim's batches whose description lists none of its files, fetched last: a failure leaves them and the
+    # rest unread, as out of time, not every head listed here for them)
+    if (( i >= nmay )) && ! grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then
       for k in "${reread[@]:i}"; do left[$k]=1; done; hit=1; break
     fi
     grep -qi "couldn't find remote ref" "$errf" 2>/dev/null || {
       echo "open batches map: the heads of the batches new or updated since heads/$at could not be fetched: listed here" >&2
       rm -f "$out.shared" "$errf"; return 1; }
-    for (( j = i; j < i + 50 && j < ${#reread[@]}; j++ )); do
+    for (( j = i; j < i + cs && j < ${#reread[@]}; j++ )); do
       k=${reread[j]}
       t1=$(( pdl - $(date +%s) )); (( t1 > 60 )) && t1=60
       if (( t1 < 5 && hdl > 0 )); then   # (a site claim: this one and the rest unread, not every head listed here)
@@ -530,7 +580,12 @@ _open_heads_take() {  # $1 the queue, $2 out: the heads ("<sha>\t<ref>" lines), 
         echo "::warning title=open heads budget exhausted::per-ref head fetches ran out of BATCH_HEADS_SHARE_FETCH_SECONDS; listed here (tools/batch_lib.sh _open_heads_take)" >&2
         rm -f "$out.shared" "$errf"; return 1; }
       timeout -k 5 "$t1" git -C "$WS" fetch -q --no-tags "${ntips[@]}" origin "+refs/pull/$k/head:refs/batch/open/$k" 2> "$errf" && continue
+      rc=$?
       if grep -qi "couldn't find remote ref" "$errf" 2>/dev/null; then gone[$k]=1; continue; fi
+      # (a late one, or a site claim's fetch that timed out, the priority ones too: this one and the rest unread)
+      if (( j >= nmay )) || (( hdl > 0 && (rc == 124 || rc == 137) )); then
+        for k in "${reread[@]:j}"; do left[$k]=1; done; hit=1; break 2
+      fi
       echo "open batches map: the head of #$k (new or updated since heads/$at) could not be fetched: listed here" >&2
       rm -f "$out.shared" "$errf"; return 1
     done
@@ -575,21 +630,22 @@ _open_heads_updated() {  # $1 when the shared heads were listed: the pull reques
   # pages. 1 when it cannot be read whole (no gh or REPO, a page that fails or is malformed, too many pages, the deadline,
   # the first page not reaching back): never a partial answer (the caller then lists every head, as before). $2
   # (optional, a site claim's heads deadline, epoch: SITE_HEADS_READ_SECONDS): the deadline no later than that, and no
-  # page read past it (19 Dec)
-  local since got u n deadline tries w page=0 pp maxp done=0 first="" last cnt tl
+  # page read past it (19 Dec). $3 (optional): a file for "<number> <head sha>" lines, the head each pull request had
+  # when read ("-" when the list gave none; the last read wins: page 1 read again is the newest)
+  local since got u n h deadline tries w page=0 pp maxp done=0 first="" last cnt tl
   [[ $1 =~ ^[1-9][0-9]{8,10}$ && -n ${REPO:-} ]] && command -v gh > /dev/null 2>&1 || return 1
   since=$(date -u -d "@$(( $1 - 120 ))" +%Y-%m-%dT%H:%M:%SZ) || return 1
   deadline=$(( $(date +%s) + $(_sob_n "${BATCH_LIST_SHARE_SYNC_SECONDS:-}" 180 10 3600) ))
   [[ ${2:-0} =~ ^[0-9]+$ ]] && (( ${2:-0} > 0 && deadline > ${2:-0} )) && deadline=$2
   w=$(_sob_n "${BATCH_LIST_SHARE_SYNC_RETRY:-}" 20 0 600)
   pp=$(_sob_n "${BATCH_HEADS_SHARE_PER_PAGE:-}" 100 1 100); maxp=$(_sob_n "${BATCH_HEADS_SHARE_PAGES:-}" 10 1 100)
-  local -A upd=()
+  local -A upd=() hsha=()
   _ohu_page() {  # $1 page: its "<updated_at> <number>" lines in $got (1: not read within the deadline)
     tries=0
     until tl=$(( deadline - $(date +%s) )); (( tl > 60 )) && tl=60; (( tl >= 1 )) || return 1
       got=$(timeout "$tl" gh api "repos/$REPO/pulls?state=all&sort=updated&direction=desc&per_page=$pp&page=$1" \
-      --jq '.[] | "\(.updated_at) \(.number)"') &&
-      { [[ -z $got ]] || ! grep -qvE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z [1-9][0-9]*$' <<< "$got"; }; do
+      --jq '.[] | "\(.updated_at) \(.number) \(.head.sha // "-")"') &&
+      { [[ -z $got ]] || ! grep -qvE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z [1-9][0-9]* ([0-9a-f]{40}|-)$' <<< "$got"; }; do
       (( ++tries < 3 )) && (( $(date +%s) + tries * w < deadline )) || return 1
       sleep $(( tries * w ))
     done
@@ -599,11 +655,11 @@ _open_heads_updated() {  # $1 when the shared heads were listed: the pull reques
     (( ++page <= maxp )) || return 1
     _ohu_page "$page" || return 1
     cnt=0
-    while read -r u n; do
+    while read -r u n h; do
       [[ -n $u ]] || continue
       cnt=$(( cnt + 1 )); [[ -n $first ]] || first=$u
       if [[ $u < $since ]]; then done=1; break; fi
-      upd[$n]=1
+      upd[$n]=1; [[ -n ${hsha[$n]:-} ]] || hsha[$n]=$h
     done <<< "$got"
     if (( cnt < pp )); then done=1; fi   # (the end of the list)
     if (( ! done )); then sleep "${BATCH_LIST_GAP:-2}"; fi
@@ -612,12 +668,16 @@ _open_heads_updated() {  # $1 when the shared heads were listed: the pull reques
     # (updated while the pages were read: on the first page now, which must reach back past the newest update seen then)
     _ohu_page 1 || return 1
     cnt=0; last=""
-    while read -r u n; do
+    while read -r u n h; do
       [[ -n $u ]] || continue
       cnt=$(( cnt + 1 )); last=$u
-      [[ $u < $since ]] || upd[$n]=1
+      [[ $u < $since ]] || { upd[$n]=1; hsha[$n]=$h; }
     done <<< "$got"
     (( cnt < pp )) || [[ $last < ${first:-$since} ]] || return 1
+  fi
+  if [[ -n ${3:-} ]]; then
+    : > "$3" || return 1
+    for n in "${!upd[@]}"; do printf '%s %s\n' "$n" "${hsha[$n]:--}"; done >> "$3" || return 1
   fi
   (( ${#upd[@]} == 0 )) || printf '%s\n' "${!upd[@]}"
 }
