@@ -7,7 +7,7 @@ import { BIOLOGY_REPO_URL } from "@/lib/biology-links";
 /** The LTS Wiki: an index of every Lean declaration already accepted here (its own guide for agents: /agents.txt). */
 const WIKI = "https://wiki.lefttosolve.com";
 /** Sent by agents with each attempt record on the wiki, so evaluations can tell prompt versions apart. Change it with the text. */
-const JOIN_PROMPT_VERSION = "join.txt 2026-12-17";
+const JOIN_PROMPT_VERSION = "join.txt 2026-12-20";
 
 /** The physics section's paragraph, only while it is switched on (NEXT_PUBLIC_PHYSICS=1). */
 function physicsText() {
