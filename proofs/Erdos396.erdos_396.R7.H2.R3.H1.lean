@@ -18,7 +18,7 @@ private lemma padicValNat_factorial_rec (p : ℕ) [Fact p.Prime] :
         · simp at hq
         · omega
       have hdiv_succ : (n + 1) / p = q := by
-        rw [hq, mul_div_cancel_left q hp.pos]
+        rw [hq, Nat.mul_div_cancel_left q hp.pos]
       have hdiv_n : n / p = q - 1 := by
         have h1 : n = p * (q - 1) + (p - 1) := by
           have := hp.pos
@@ -55,7 +55,7 @@ private lemma legendre_digits_factorial (p : ℕ) (hp : p.Prime) :
     ∀ n : ℕ, (p - 1) * padicValNat p n.factorial + (digits p n).sum = n := by
   haveI : Fact p.Prime := ⟨hp⟩
   intro n
-  induction n using strong_induction_on with
+  induction n using Nat.strong_induction_on with
   | h n ih =>
     rcases eq_or_ne n 0 with rfl | hn
     · simp
@@ -105,7 +105,7 @@ private lemma legendre_sum_factorial (p : ℕ) [Fact p.Prime] :
       · intro j hj; rw [mem_Icc] at hj ⊢; omega
       · intro a _ b _ h; omega
       · intro b hb; rw [mem_Icc] at hb; exact ⟨b - 1, mem_Icc.mpr (by omega), by omega⟩
-      · intro j _; rw [div_div_eq_div_mul, pow_succ']
+      · intro j _; rw [Nat.div_div_eq_div_mul, pow_succ']
     rw [hshift]
     have hsplit : Icc 1 (K + 1) = insert 1 (Icc 2 (K + 1)) := by
       ext x; simp only [mem_Icc, mem_insert]; omega
