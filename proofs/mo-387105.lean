@@ -6,10 +6,10 @@ namespace OMA.S_mo_387105_Proof
 
 private lemma real_ringHom_mono (f : ℝ →+* ℝ) {x y : ℝ} (h : x ≤ y) : f x ≤ f y := by
   have hsub : 0 ≤ y - x := sub_nonneg.mpr h
-  have hsq : y - x = sqrt (y - x) * sqrt (y - x) := (mul_self_sqrt hsub).symm
+  have hsq : y - x = Real.sqrt (y - x) * Real.sqrt (y - x) := (mul_self_sqrt hsub).symm
   have h0 : 0 ≤ f y - f x := by
     rw [← map_sub, hsq, map_mul]
-    exact mul_self_nonneg (f (sqrt (y - x)))
+    exact mul_self_nonneg (f (Real.sqrt (y - x)))
   exact sub_nonneg.mp h0
 
 private lemma real_ringHom_eq_id (f : ℝ →+* ℝ) : f = RingHom.id ℝ := by
