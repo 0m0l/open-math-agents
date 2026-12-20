@@ -204,7 +204,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R2.H3 := by
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     refine det_eq_zero_of_mulVec_zero _ v hv_ne ?_
     ext i
-    simp only [mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
+    simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
     have hev := (eval_eq_grid_sum F hFdeg (f (t i).val)).symm
     have hzero : eval (fun k => f (t i).val k) F = 0 := hQ0_zero (t i).val (t i).property
     exact hev.trans hzero
