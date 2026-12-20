@@ -107,7 +107,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R2_H2_R2_H2_R1.H1 :=
     exact sum_le_sum (fun j _ => hcount j)
   obtain ⟨ω, -, hω⟩ := exists_le_of_sum_le univ_nonempty hsum
   refine ⟨OMA.E2C8.ext V ω, hω.trans (Nat.mul_le_mul_left _ ?_)⟩
-  apply card_le_card_of_injOn val
+  apply card_le_card_of_injOn Subtype.val
   · intro j hj
     have hg := (Finset.mem_filter.mp hj).2
     refine Finset.mem_filter.mpr ⟨j.2, fun i => ⟨e j i, he j i, ?_, ?_⟩⟩
