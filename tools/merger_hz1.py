@@ -27,9 +27,13 @@ it is only left to check-proof, as before hz1 (hz1 operator, 20 Dec: 11 of 30 mi
   - a path on main: the head adds nothing and changes a file main has (already proved: "path on main", skip.tsv);
   - a prerequisite not on main: the file's header imports an OMAStatements / OMAReductions module that main (oma) does
     not hold, indexed as tools/oma_stage.lean stages them (the .lean files directly under statements/ and reductions/,
-    S_ / R_ and the stem with each non-alphanumeric character as _; read from base/'s trees, names only).
+    S_ / R_ and the stem with each non-alphanumeric character as _, a key two files share being none; read from base/'s
+    trees, names only; tests/test_merger_hz1.sh checks this against oma_stage.lean's own text);
+  - an import oma_stage.lean can never stage (OMAStatements.A.B, or a key no file name maps to): recorded once in
+    skip.tsv ("import not stageable"), never held again (the head's bytes cannot change).
   Duplicates and missing prerequisites can change (the older head rejected or closed, the prerequisite merged): they are
-  held back for MERGER_HZ1_HOLD_SECONDS (hz1/held.tsv; the scan moves past them meanwhile), then looked at again.
+  held back for MERGER_HZ1_HOLD_SECONDS (hz1/held.tsv; the scan moves past them meanwhile), then looked at again. Each
+  pass rewrites held.tsv to its last hour (or the hold, if longer), its well-formed rows only (ids, codes and paths).
 
 Julian's rules (hz1 operator):
   - oma_commit is the main the merger lands on (base/'s HEAD); hz1 checks at its newest main at or after it, and the
@@ -61,7 +65,9 @@ https://github.com/$REPO), MERGER_HZ1_BATCH (20, 1..20), MERGER_HZ1_SCAN (heads 
 MERGER_HZ1_WAIT_MAX (3600, 60..14400), MERGER_HZ1_LEASE (900, 60..7200), MERGER_HZ1_TRY_TIMEOUT (1800, 60..3600),
 MERGER_HZ1_LOST_SECONDS (600, 30..3600), MERGER_HZ1_DEADLINE (unix time: no wait past it), MERGER_HZ1_MAX_BYTES (262144),
 MERGER_HZ1_TRIES (3: a head sent that often without an answer is left to check-proof), MERGER_HZ1_REFS_MAX_AGE (900),
-MERGER_HZ1_ENV_DEPTH (200, 10..5000: main's commits read to place a receipt's env_commit after oma),
+MERGER_HZ1_ENV_DEPTH (1000, 10..5000: main's commits read to place a receipt's env_commit after oma; when no path is
+found, the log says whether oma or env_commit was outside that window, the window cut their history, or both were
+there and env_commit is not after oma),
 MERGER_HZ1_HOLD_SECONDS (900, 0..86400: a head held back as a duplicate or for its prerequisite is not looked at again
 before),
 MERGER_HZ1_RECEIPT_KEYS (JSON key_id -> base64 public key; default hz1's production key, tests/hz1_prod_receipt.json).
@@ -115,7 +121,7 @@ class Cfg:
         self.max_bytes = num("MERGER_HZ1_MAX_BYTES", 262144, 1024, 4194304)
         self.tries = num("MERGER_HZ1_TRIES", 3, 1, 20)
         self.refs_age = num("MERGER_HZ1_REFS_MAX_AGE", 900, 10, 86400)
-        self.env_depth = num("MERGER_HZ1_ENV_DEPTH", 200, 10, 5000)
+        self.env_depth = num("MERGER_HZ1_ENV_DEPTH", 1000, 10, 5000)
         self.hold = num("MERGER_HZ1_HOLD_SECONDS", 900, 0, 86400)
         self.open_heads = {}   # (hz1 mode: {pr: head} of the open pull requests, read_refs)
         d = os.environ.get("MERGER_HZ1_DEADLINE", "")
@@ -206,6 +212,30 @@ def held(cfg):
     return h
 
 
+HELD_KEEP = 3600   # (held.tsv keeps its last hour; the hold, when longer)
+
+
+def prune_held(cfg, now=None):
+    """hz1/held.tsv cut to its rows of the last hour (or of MERGER_HZ1_HOLD_SECONDS, if longer: a hold still running is
+    never forgotten), well-formed ones only (t, pr, head, reason code, path: ids and paths), rewritten atomically at the
+    start of a pass: it is appended to every pass a head is held, and read whole by each."""
+    path = cfg.p("held.tsv")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return
+    since = (now or time.time()) - max(HELD_KEEP, cfg.hold)
+    keep = []
+    for line in lines:
+        r = line.split("\t")
+        if (len(r) == 5 and re.fullmatch(r"[1-9][0-9]{0,11}", r[0]) and int(r[0]) >= since and re.fullmatch(r"[1-9][0-9]{0,8}", r[1])
+                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite") and PATH_RE.fullmatch(r[4])):
+            keep.append(line)
+    if len(keep) != len(lines):
+        write_atomic(path, "".join(k + "\n" for k in keep).encode())
+
+
 def accepted_open(cfg):
     """({path: {pr}}, {sha256: {pr}}) of hz1's accepts (results.jsonl) whose pull request is still open at that head:
     those bytes are already on their way through tools/verdict_one.sh (merged: the path is on main)."""
@@ -282,18 +312,29 @@ def header_imports(text):
 
 
 def oma_imports(text):
-    """[(library, key)] of the merged modules the header imports (key None: a name oma_stage.lean cannot stage)."""
+    """[(library, key)] of the merged modules the header imports (key None: a name oma_stage.lean cannot stage: not
+    OMAStatements.<one component>, or a component no file name maps to, which is S_ / R_ and letters, digits and _)."""
     out = []
     for name in header_imports(text):
         parts = [a or b for a, b in re.findall("\u00ab([^\u00bb\n]*)\u00bb|([^.\u00ab\u00bb]+)", name)]
         if parts and parts[0] in OMA_LIBS:
-            out.append((parts[0], parts[1] if len(parts) == 2 else None))
+            key = parts[1] if len(parts) == 2 else None
+            if key is not None and not re.fullmatch(re.escape(OMA_LIBS[parts[0]][1]) + r"[A-Za-z0-9_]+", key):
+                key = None
+            out.append((parts[0], key))
     return out
+
+
+def module_key(prefix, stem):
+    """oma_stage.lean's key for a file's stem: the prefix, then each character not an ASCII letter or digit (Lean's
+    Char.isAlphanum) as _."""
+    return prefix + re.sub(r"[^A-Za-z0-9]", "_", stem)
 
 
 def main_modules(cfg, oma):
     """{library: {key}} of the merged modules main (oma) holds, indexed as tools/oma_stage.lean does: the .lean files
-    directly under statements/ and reductions/ (names only, from base/'s trees, else the store's); None: not read."""
+    directly under statements/ and reductions/, not hidden (names only, from base/'s trees, else the store's); a key two
+    files share is left out (oma_stage.lean: "No unique merged source"); None: not read."""
     genv = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
     for where in (cfg.base, cfg.p("store")):
         try:
@@ -303,15 +344,16 @@ def main_modules(cfg, oma):
             continue
         if r.returncode != 0:
             continue
-        out = {lib: set() for lib in OMA_LIBS}
+        seen = {lib: {} for lib in OMA_LIBS}
         for p in r.stdout.decode("utf-8", "replace").split("\0"):
             d, _, name = p.partition("/")
             if "/" in name or name.startswith(".") or not name.endswith(".lean"):
                 continue
             for lib, (directory, prefix) in OMA_LIBS.items():
                 if d == directory:
-                    out[lib].add(prefix + re.sub(r"[^A-Za-z0-9]", "_", name[:-5]))
-        return out
+                    key = module_key(prefix, name[:-5])
+                    seen[lib][key] = seen[lib].get(key, 0) + 1
+        return {lib: {k for k, n in keys.items() if n == 1} for lib, keys in seen.items()}
     return None
 
 
@@ -538,7 +580,7 @@ def env_git(cfg, *args, timeout=60):
 
 
 def env_fetch(cfg, *wants) -> bool:
-    """main's commits, MERGER_HZ1_ENV_DEPTH (200) deep from each want, as tools/git_merge.sh landed_in_main reads main:
+    """main's commits, MERGER_HZ1_ENV_DEPTH (1000) deep from each want, as tools/git_merge.sh landed_in_main reads main:
     commits only (filter tree:0), bounded (150 s). (Not --shallow-since: main's commits do not come in date order, and a
     cut by date stops short of oma.) hz1/env is kept for the run: later fetches send only what is new."""
     d = cfg.p("env")
@@ -600,8 +642,32 @@ def envs_after_base(cfg, oma, envs):
     run = lambda *a: env_git(cfg, *a)
     for e in envs:
         w = env_after_base(cfg, oma, e, run)
+        if w is None:
+            log(f"env_commit {e[:12]} not placed against oma {oma[:12]}: {env_gap(cfg, oma, e, has_c)}")
         out[e] = "env_unknown" if w is None else w
     return out
+
+
+def env_gap(cfg, oma, env, has_c):
+    """Why hz1/env shows no path between oma and env (ids only in the log): one of them not fetched within
+    MERGER_HZ1_ENV_DEPTH (too shallow, or not on main); both there but a history cut by that window (too shallow); or
+    both there with their whole history, and env neither after oma nor before it (a real non-descendant)."""
+    miss = [n for n, o in (("oma", oma), ("env", env)) if not has_c(o)]
+    if miss:
+        return f"{' and '.join(miss)} not in the fetched window (depth {cfg.env_depth}, or not on main)"
+    try:
+        with open(os.path.join(cfg.p("env"), "shallow"), encoding="utf-8") as f:
+            cut = {l.strip() for l in f if HEX40.fullmatch(l.strip())}
+    except OSError:
+        cut = set()
+    if cut:
+        try:
+            r = env_git(cfg, "rev-list", oma, env, timeout=60)
+            if r.returncode != 0 or cut & set(r.stdout.decode("ascii", "replace").split()):
+                return f"both present, history cut by the fetched window (too shallow: depth {cfg.env_depth})"
+        except subprocess.TimeoutExpired:
+            return "both present, history not read in time"
+    return "both present, not descendant"
 
 
 def receipt_ok(cfg, res, pr, path, sha, blob, now, claim, oma):
@@ -700,6 +766,7 @@ def do_pass(cfg) -> int:
         log("no pinned receipt key: nothing sent")
         return 2
     cancel_inflight(cfg)
+    prune_held(cfg)
     r = subprocess.run(["git", "-C", cfg.base, "rev-parse", "HEAD"], capture_output=True, text=True)
     oma = r.stdout.strip()
     if r.returncode != 0 or not HEX40.fullmatch(oma):
@@ -729,7 +796,12 @@ def do_pass(cfg) -> int:
     # each is left to check-proof. Shadow mode samples check-proof's heads as they are.
     dedupe = cfg.mode == "hz1"
     acc_path, acc_sha = accepted_open(cfg) if dedupe else ({}, {})
-    n_held = {}
+    n_held, first_missing = {}, []
+
+    def held_log():
+        if n_held:
+            log("held back, left to check-proof: " + ", ".join(f"{k} {v}" for k, v in sorted(n_held.items())) +
+                (f" (first missing import: {first_missing[0]})" if first_missing else ""))
 
     def hold(pr, h, why, path):
         n_held[why] = n_held.get(why, 0) + 1
@@ -765,8 +837,7 @@ def do_pass(cfg) -> int:
         if not dedupe and len(picked) >= cfg.batch:
             break
     if not picked:
-        if n_held:
-            log("held back, left to check-proof: " + ", ".join(f"{k} {v}" for k, v in sorted(n_held.items())))
+        held_log()
         return 3
     # Room first, as the site lanes (tools/site_batch_remote.sh r_cap): GET /v1/capacity's room (the shared queue cap,
     # LTS_MAX_QUEUED_ALL) and the key's own room bound the batch; no room: nothing sent, the caller asks again later
@@ -806,13 +877,20 @@ def do_pass(cfg) -> int:
                 hold(pr, h, "duplicate", path)
                 continue
             need = oma_imports(text)
+            if any(key is None for _, key in need):
+                # (never stageable, whatever main holds: recorded once, not held every MERGER_HZ1_HOLD_SECONDS)
+                append(cfg.p("skip.tsv"), f"{pr}\t{h}\timport not stageable")
+                continue
             if need:
                 if mods is None:
                     mods = main_modules(cfg, oma)
                     if mods is None:
                         log("main's statements/ and reductions/ not read: prerequisites not looked at this pass")
                         mods = False
-                if mods is not False and any(key is None or key not in mods[lib] for lib, key in need):
+                lack = [f"{lib}.{key}" for lib, key in need if mods is not False and key not in mods[lib]]
+                if lack:
+                    if not first_missing:
+                        first_missing.append(lack[0][:120])   # (a module name only: S_/R_ and [A-Za-z0-9_])
                     hold(pr, h, "prerequisite", path)   # (hz1 would only fail to build it: check-proof decides)
                     continue
         sid = f"s{pr}"
@@ -823,8 +901,7 @@ def do_pass(cfg) -> int:
         first = os.environ.get("MERGER_HZ1_ORDER", "first") != "now"
         files.append({"id": sid, "path": path, "order": len(files) if first else base_ms * 1000 + len(files), "content": text})
         rows[sid] = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest()}
-    if n_held:
-        log("held back, left to check-proof: " + ", ".join(f"{k} {v}" for k, v in sorted(n_held.items())))
+    held_log()
     if not files:
         return 3
     claim = next_claim(cfg)
@@ -998,8 +1075,10 @@ def do_summary(cfg) -> int:
     for r in tsv(cfg.p("held.tsv"), 4):
         hd.setdefault(r[3], set()).add((r[1], r[2]))
     on_main = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "path on main"}
+    unstageable = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "import not stageable"}
     print(f"hz1 slots saved, heads left to check-proof: duplicate {len(hd.get('duplicate', ()))}, "
-          f"prerequisite not on main {len(hd.get('prerequisite', ()))}, path on main {len(on_main)}\n")
+          f"prerequisite not on main {len(hd.get('prerequisite', ()))} (held in the last hour), path on main {len(on_main)}, "
+          f"import not stageable {len(unstageable)}\n")
     print(f"Compared with check-proof: {len(ps)} heads\n")
     print("| kind | heads |\n|---|---|")
     for k, v in sorted(n.items()):
