@@ -208,14 +208,14 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
     · left; decide
     · left; decide
   · have hk6 : k ∣ 6 * n := by
-      have hg : Nat.fib (Nat.gcd k (6 * n)) = Nat.fib k := by
+      have hg : Nat.fib (Nat.Nat.gcd k (6 * n)) = Nat.fib k := by
         rw [Nat.fib_gcd]; exact Nat.gcd_eq_left g6
-      have hjk : Nat.gcd k (6 * n) ∣ k := Nat.gcd_dvd_left _ _
-      have hjle : Nat.gcd k (6 * n) ≤ k := Nat.le_of_dvd (by omega) hjk
-      have hjeq : gcd k (6 * n) = k := by
+      have hjk : Nat.Nat.gcd k (6 * n) ∣ k := Nat.gcd_dvd_left _ _
+      have hjle : Nat.Nat.gcd k (6 * n) ≤ k := Nat.le_of_dvd (by omega) hjk
+      have hjeq : Nat.gcd k (6 * n) = k := by
         by_contra hne
-        have hlt : gcd k (6 * n) ≤ k - 1 := by omega
-        have h1 : fib (gcd k (6 * n)) ≤ fib (k - 1) := fib_mono hlt
+        have hlt : Nat.gcd k (6 * n) ≤ k - 1 := by omega
+        have h1 : fib (Nat.gcd k (6 * n)) ≤ fib (k - 1) := fib_mono hlt
         have h2 : fib (k - 1) < fib (k - 1 + 1) := fib_lt_fib_succ (by omega)
         have e : k - 1 + 1 = k := by omega
         rw [e] at h2
