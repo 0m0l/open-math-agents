@@ -101,8 +101,8 @@ theorem main : ∀ m : ℕ, 26700 ≤ m →
   have hlog := log_le_log hl hqR
   rw [log_mul (by positivity) hf.ne', log_mul (by positivity) hPpos.ne',
     Real.log_pow, Real.log_pow] at hlog
-  have h185 : (51:ℝ)/40 ≤ log 18 - log 5 := by
-    rw [← log_div (by norm_num) (by norm_num), le_log_iff_exp_le (by norm_num)]
+  have h185 : (51:ℝ)/40 ≤ Real.log 18 - Real.log 5 := by
+    rw [← Real.log_div (by norm_num) (by norm_num), Real.le_log_iff_exp_le (by norm_num)]
     exact exp_bound.le
   have hm0 : (0:ℝ) ≤ m := cast_nonneg m
   have h4 := mul_le_mul_of_nonneg_left h185 hm0
