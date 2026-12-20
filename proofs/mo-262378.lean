@@ -191,3 +191,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_262378.main := by
   have hlt_neg_one : -q.toReal < -1 :=
     (integrableOn_Ioi_rpow_iff (by norm_num : (0 : ℝ) < 2)).mp hint_rpow
   linarith
+-- refresh: shorter proof of the same statement (comment only)
