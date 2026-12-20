@@ -1,148 +1,116 @@
 import OMAStatements.S_mo_310570
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.RingTheory.Unramified.Field
-
-noncomputable section
-
-namespace OMA.P_mo_310570
+import Mathlib.RingTheory.Idempotents
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic
 
 open OMA.S_mo_310570
 open Polynomial
 
-section Quiver
+namespace OMA.P_mo_310570
 
-variable {V E : Type} [Fintype V] (k : Type) [Field k] (Q : QuiverData V E)
-
-private theorem vertexPath_idempotent (v : V) :
+lemma vertex_idem {k V E : Type} [Field k] [Fintype V] (Q : QuiverData V E) (v : V) :
     IsIdempotentElem (vertexPath k Q v) := by
   classical
-  have hrel : freeVertex (E := E) k v * freeVertex k v - freeVertex k v ∈
-      pathRelations k Q := by
-    exact Or.inl ⟨v, v, by rw [if_pos rfl]⟩
-  have hmem : freeVertex (E := E) k v * freeVertex k v - freeVertex k v ∈
-      pathRelationsIdeal k Q := TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span hrel)
-  have hzero : toPathAlgebra k Q (freeVertex k v * freeVertex k v - freeVertex k v) =
-      0 := (Ideal.Quotient.eq_zero_iff_mem).mpr hmem
-  exact sub_eq_zero.mp (by simpa only [map_sub, map_mul, vertexPath] using hzero)
+  have h : freeVertex k v * freeVertex k v - freeVertex k v ∈ pathRelations k Q := by
+    left
+    exact ⟨v, v, by simp⟩
+  have hz := Ideal.Quotient.eq_zero_iff_mem.mpr
+    (show _ ∈ pathRelationsIdeal k Q from TwoSidedIdeal.subset_span h)
+  change IsIdempotentElem (toPathAlgebra k Q (freeVertex k v))
+  unfold IsIdempotentElem
+  apply sub_eq_zero.mp
+  simpa only [← map_mul, ← map_sub, toPathAlgebra, Ideal.Quotient.mkₐ_eq_mk] using hz
 
-private theorem arrowImage_nilpotent (I : Ideal (PathAlgebra k Q)) [I.IsTwoSided]
-    (hI : IsAdmissible k Q I) (a : E) :
-    IsNilpotent (Ideal.Quotient.mkₐ k I (arrowPath k Q a)) := by
-  obtain ⟨n, _, hn, _⟩ := hI
-  have hm : arrowPath k Q a ∈ arrowIdeal k Q :=
-    TwoSidedIdeal.mem_asIdeal.mpr (TwoSidedIdeal.subset_span ⟨a, rfl⟩)
-  have hp : arrowPath k Q a ^ n ∈ I := hn (Ideal.pow_mem_pow hm n)
-  refine ⟨n, ?_⟩
-  rw [← map_pow]
-  exact (Ideal.Quotient.eq_zero_iff_mem).mpr hp
-
-/-- The images of the vertices and arrows generate every admissible path algebra quotient. -/
-theorem boundQuiver_idempotentNilpotentGenerated (I : Ideal (PathAlgebra k Q)) [I.IsTwoSided]
-    (hI : IsAdmissible k Q I) : IdempotentNilpotentGenerated k (BoundQuiverAlgebra k Q I) := by
-  let q := (Ideal.Quotient.mkₐ k I).comp (toPathAlgebra k Q)
-  have hq : Function.Surjective q :=
-    (Ideal.Quotient.mkₐ_surjective k I).comp
-      (Ideal.Quotient.mkₐ_surjective k (pathRelationsIdeal k Q))
-  have hgen : Algebra.adjoin k (q '' Set.range (FreeAlgebra.ι k)) = ⊤ := by
-    rw [← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
-    exact (AlgHom.range_eq_top q).mpr hq
-  apply top_unique
-  rw [← hgen]
-  apply Algebra.adjoin_mono
-  rintro _ ⟨_, ⟨v | a, rfl⟩, rfl⟩
-  · exact Or.inl ((vertexPath_idempotent k Q v).map (Ideal.Quotient.mkₐ k I))
-  · exact Or.inr (arrowImage_nilpotent k Q I hI a)
-
-end Quiver
-
-private theorem idempotents_equal_of_sub_mem {B : Type} [CommRing B]
-    (I : Ideal B) (hI : I ^ 2 = ⊥) {x y : B}
-    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : x - y ∈ I) :
-    x = y := by
-  have annihilate {a b : B} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
-      (h : a - b ∈ I) : a * (1 - b) = 0 := by
-    have hm : a * (1 - b) ∈ I := by
-      have he : a * (1 - b) = a * (a - b) := by rw [mul_sub, mul_sub, mul_one, ha.eq]
-      exact he ▸ I.mul_mem_left a h
-    have hid : IsIdempotentElem (a * (1 - b)) := ha.mul hb.one_sub
-    have hs := Ideal.pow_mem_pow hm 2
-    rwa [hI, Ideal.mem_bot, pow_two, hid.eq] at hs
-  have hyx : y - x ∈ I := by simpa only [neg_sub] using I.neg_mem hxy
-  calc
-    x = x * y :=
-      sub_eq_zero.mp (by simpa only [mul_sub, mul_one] using annihilate hx hy hxy)
-    _ = y := by
-      rw [mul_comm]
-      exact (sub_eq_zero.mp (by simpa only [mul_sub, mul_one] using annihilate hy hx hyx)).symm
-
-private theorem quotients_unramified (k A : Type) [Field k] [Ring A] [Algebra k A]
-    (hA : IdempotentNilpotentGenerated k A) : ReducedQuotientsUnramified k A := by
+lemma first_part {k V E : Type} [Field k] [Fintype V] (Q : QuiverData V E)
+    (I : Ideal (PathAlgebra k Q)) [I.IsTwoSided]
+    (hI : IsAdmissible k Q I) : ReducedQuotientsUnramified k (BoundQuiverAlgebra k Q I) := by
+  classical
   intro S _ _ _ q hq
+  let r := q.comp (Ideal.Quotient.mkₐ k I)
+  let t := r.comp (toPathAlgebra k Q)
+  have hr : Function.Surjective r := hq.comp (Ideal.Quotient.mkₐ_surjective k I)
+  have ht : Function.Surjective t :=
+    hr.comp (Ideal.Quotient.mkₐ_surjective k (pathRelationsIdeal k Q))
+  have ha (a : E) : r (arrowPath k Q a) = 0 := by
+    obtain ⟨n, hn, hp, _⟩ := hI
+    have hm : arrowPath k Q a ∈ arrowIdeal k Q :=
+      TwoSidedIdeal.subset_span (Set.mem_range_self a)
+    have hz : arrowPath k Q a ^ n ∈ I := hp (Ideal.pow_mem_pow hm n)
+    apply IsReduced.eq_zero
+    refine ⟨n, ?_⟩
+    rw [← map_pow]
+    change q (Ideal.Quotient.mk I (arrowPath k Q a ^ n)) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hz, map_zero]
+  have hv (v : V) : IsIdempotentElem (r (vertexPath k Q v)) := by
+    unfold IsIdempotentElem
+    rw [← map_mul, (vertex_idem Q v).eq]
   rw [Algebra.FormallyUnramified.iff_comp_injective]
-  intro B _ _ I hI f g hfg
-  have hcomp : f.comp q = g.comp q := by
-    apply AlgHom.ext_of_adjoin_eq_top hA
-    intro a ha
-    change f (q a) = g (q a)
-    rcases ha with ha | ha
-    · apply idempotents_equal_of_sub_mem I hI ((ha.map q).map f) ((ha.map q).map g)
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-      exact AlgHom.congr_fun hfg (q a)
-    · rw [(ha.map q).eq_zero, map_zero, map_zero]
+  intro B _ _ J hJ f g hfg
+  have he : f.comp t = g.comp t := by
+    apply FreeAlgebra.hom_ext
+    funext x
+    cases x with
+    | inl v =>
+      change f (r (vertexPath k Q v)) = g (r (vertexPath k Q v))
+      have hsub : f (r (vertexPath k Q v)) - g (r (vertexPath k Q v)) ∈ J := by
+        apply Ideal.Quotient.eq.mp
+        exact DFunLike.congr_fun hfg (r (vertexPath k Q v))
+      have hnil : IsNilpotent (f (r (vertexPath k Q v)) - g (r (vertexPath k Q v))) := by
+        refine ⟨2, ?_⟩
+        have hm := Ideal.pow_mem_pow hsub 2
+        rw [hJ, Ideal.mem_bot] at hm
+        exact hm
+      have hf : IsIdempotentElem (f (r (vertexPath k Q v))) := by
+        unfold IsIdempotentElem
+        rw [← map_mul, (hv v).eq]
+      have hg : IsIdempotentElem (g (r (vertexPath k Q v))) := by
+        unfold IsIdempotentElem
+        rw [← map_mul, (hv v).eq]
+      exact eq_of_isNilpotent_sub_of_isIdempotentElem_of_commute hf hg hnil (Commute.all _ _)
+    | inr a =>
+      change f (r (arrowPath k Q a)) = g (r (arrowPath k Q a))
+      rw [ha a, map_zero, map_zero]
   ext s
-  obtain ⟨a, rfl⟩ := hq s
-  exact AlgHom.congr_fun hcomp a
+  obtain ⟨x, rfl⟩ := ht s
+  exact DFunLike.congr_fun he x
 
-private abbrev K := RatFunc (ZMod 2)
-
-private def p : K[X] := X ^ 2 - C RatFunc.X
-
-private theorem p_irreducible : Irreducible p := by
-  change Irreducible (X ^ 2 - C (RatFunc.X : K))
-  apply X_pow_sub_C_irreducible_of_prime Nat.prime_two
-  intro r hr
-  have hr0 : r ≠ 0 := by
-    rintro rfl
-    exact RatFunc.X_ne_zero (by simpa using hr.symm)
-  have hdeg := congrArg RatFunc.intDegree hr
-  rw [pow_two, RatFunc.intDegree_mul hr0 hr0, RatFunc.intDegree_X] at hdeg
-  omega
-
-private theorem p_monic : p.Monic := monic_X_pow_sub_C RatFunc.X (by decide : 2 ≠ 0)
-
-private theorem p_derivative : derivative p = 0 := by
-  unfold p
-  rw [derivative_sub, derivative_X_pow, derivative_C, CharP.cast_eq_zero K 2,
-    C.map_zero, zero_mul, sub_zero]
-
-private theorem counterexample :
-    ∃ (k L : Type) (_ : Field k) (_ : Field L) (_ : Algebra k L),
-      Module.finrank k L = 2 ∧ ¬ ReducedQuotientsUnramified k L := by
-  let _ : Fact (Irreducible p) := ⟨p_irreducible⟩
-  let _ : Module.Finite K (AdjoinRoot p) := p_monic.finite_adjoinRoot
+lemma second_part : ∃ (k L : Type) (_ : Field k) (_ : Field L) (_ : Algebra k L),
+    Module.finrank k L = 2 ∧ ¬ ReducedQuotientsUnramified k L := by
+  let K := RatFunc (ZMod 2)
+  let p : K[X] := X ^ 2 - C (RatFunc.X : K)
+  have hirr : Irreducible p := by
+    apply X_pow_sub_C_irreducible_of_prime Nat.prime_two
+    intro b hb
+    have hb' : b ≠ 0 := by
+      rintro rfl
+      exact RatFunc.X_ne_zero (by simpa using hb.symm)
+    have hd := congrArg RatFunc.intDegree hb
+    rw [pow_two, RatFunc.intDegree_mul hb' hb', RatFunc.intDegree_X] at hd
+    omega
+  letI : Fact (Irreducible p) := ⟨hirr⟩
+  have hm : p.Monic := monic_X_pow_sub_C _ (by decide)
+  haveI : Module.Finite K (AdjoinRoot p) := hm.finite_adjoinRoot
   refine ⟨K, AdjoinRoot p, inferInstance, inferInstance, inferInstance, ?_, ?_⟩
-  · rw [(AdjoinRoot.powerBasis p_irreducible.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
-    exact natDegree_X_pow_sub_C
+  · exact (finrank_quotient_span_eq_natDegree (f := p)).trans natDegree_X_pow_sub_C
   · intro h
-    have hu : Algebra.FormallyUnramified K (AdjoinRoot p) :=
-      h (AdjoinRoot p) (AlgHom.id K (AdjoinRoot p)) Function.surjective_id
-    let _ : Algebra.IsSeparable K (AdjoinRoot p) :=
-      (Algebra.FormallyUnramified.iff_isSeparable K (AdjoinRoot p)).mp hu
-    have hs := Algebra.IsSeparable.isSeparable K (AdjoinRoot.root p)
-    change (minpoly K (AdjoinRoot.root p)).Separable at hs
-    rw [AdjoinRoot.minpoly_root p_irreducible.ne_zero, p_monic.leadingCoeff, inv_one,
-      C.map_one, mul_one] at hs
-    exact ((separable_iff_derivative_ne_zero p_irreducible).mp hs) p_derivative
-
-theorem mainProof : Claim :=
-  ⟨fun k _ _ _ _ _ Q I _ hI =>
-    quotients_unramified k (BoundQuiverAlgebra k Q I)
-      (boundQuiver_idempotentNilpotentGenerated k Q I hI),
-    counterexample⟩
+    have hu := h (AdjoinRoot p) (AlgHom.id K _) Function.surjective_id
+    haveI : Algebra.FormallyUnramified K (AdjoinRoot p) := hu
+    have hs := Algebra.FormallyUnramified.isSeparable K (AdjoinRoot p)
+    have hs' := hs.isSeparable K (AdjoinRoot.root p)
+    change (minpoly K (AdjoinRoot.root p)).Separable at hs'
+    rw [AdjoinRoot.minpoly_root hirr.ne_zero, hm.leadingCoeff, inv_one, C.map_one, mul_one] at hs'
+    apply (separable_iff_derivative_ne_zero hirr).mp hs'
+    have h2 : (2 : K) = 0 := CharP.cast_eq_zero K 2
+    change derivative (X ^ 2 - C (RatFunc.X : K)) = 0
+    rw [map_sub, derivative_X_pow, derivative_C, show (↑(2 : ℕ) : K) = 0 from CharP.cast_eq_zero K 2, C_0, zero_mul, sub_zero]
 
 end OMA.P_mo_310570
 
-theorem OMA.solution : type_of% @OMA.S_mo_310570.main :=
-  OMA.P_mo_310570.mainProof
+theorem OMA.solution : type_of% @OMA.S_mo_310570.main := by
+  constructor
+  · intro k V E _ _ _ Q I _ hI
+    exact OMA.P_mo_310570.first_part Q I hI
+  · exact OMA.P_mo_310570.second_part
