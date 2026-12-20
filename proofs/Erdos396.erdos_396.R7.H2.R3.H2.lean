@@ -55,7 +55,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R7_H2_R3.H2 := by
       ∑ i ∈ range (k + 1), padicValNat p (n - i) = padicValNat p (k + 1).factorial := by
     rw [← padicValNat_factorial_eq_sum p (k + 1)]
     refine sum_congr rfl fun i hi => ?_
-    have hik : i ≤ k := lt_succ_iff.mp (mem_range.mp hi)
+    have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
     have hi_ne : i + 1 ≠ 0 := by omega
     have hni_ne : n - i ≠ 0 := by omega
     set v := padicValNat p (i + 1)
@@ -71,12 +71,12 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R7_H2_R3.H2 := by
     have hpni : p ^ v ∣ n - i := by
       have hsum : p ^ v ∣ (n - i) + (i + 1) := by
         rw [hsplit]; exact (pow_dvd_pow p (le_succ v)).trans hps
-      exact (dvd_add_iff_left hpi).2 hsum
+      exact (Nat.dvd_add_iff_left hpi).2 hsum
     have hpni_not : ¬ p ^ (v + 1) ∣ n - i := by
       intro h
       apply hni_not
       rw [← hsplit] at hps
-      exact (dvd_add_iff_right h).2 hps
+      exact (Nat.dvd_add_iff_right h).2 hps
     have h1 := (padicValNat_dvd_iff_le hni_ne).mp hpni
     have h2 : ¬ v + 1 ≤ padicValNat p (n - i) := fun h =>
       hpni_not ((padicValNat_dvd_iff_le hni_ne).mpr h)
