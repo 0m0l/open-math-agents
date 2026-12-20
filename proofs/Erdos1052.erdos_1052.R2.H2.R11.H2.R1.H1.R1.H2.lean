@@ -18,7 +18,7 @@ lemma oddOmega_one : oddOmega 1 = 0 := by
 lemma oddOmega_prod (S : Finset ℕ) (g : ℕ → ℕ) :
     (∀ q ∈ S, g q ≠ 0) → oddOmega (∏ q ∈ S, g q) = ∑ q ∈ S, oddOmega (g q) := by
   classical
-  refine induction_on S ?_ ?_
+  refine Finset.induction_on S ?_ ?_
   · intro _
     simp [oddOmega_one]
   · intro x s hx ih hg
@@ -101,7 +101,7 @@ lemma main_count (n K c a : ℕ) (S : Finset ℕ) (hn : Odd n) (hK : 0 < K) (hc 
     calc (S.filter (fun q => ¬ q+1 = 2^(log2 (q+1)))).card
         = ∑ q ∈ S.filter (fun q => ¬ q+1 = 2^(log2 (q+1))), 1 := by simp
       _ ≤ ∑ q ∈ S.filter (fun q => ¬ q+1 = 2^(log2 (q+1))), oddOmega (1+q) := by
-          apply sum_le_sum
+          apply Finset.sum_le_sum
           intro q hq
           have h := (mem_filter.mp hq).2
           rw [add_comm 1 q]
