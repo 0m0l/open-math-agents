@@ -100,7 +100,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R8_H2_R1_H2_R2.H1 := by
         dsimp only [K]
         push_cast
         linarith
-      have h3N : K < 2 ^ K := lt_two_pow_self
+      have h3N : K < 2 ^ K := Nat.lt_two_pow_self
       have h3 : (K : ℝ) < (2 : ℝ) ^ K := by exact_mod_cast h3N
       have h4 : 1 < (2 : ℝ) ^ K * δ := by
         have hlt : 1 / δ < (2 : ℝ) ^ K := h2.trans h3
