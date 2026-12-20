@@ -15,13 +15,13 @@ private lemma unitary_prod_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
         Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
       constructor
       · rintro ⟨⟨hdn, _⟩, hcop⟩
-        have hdpos : 1 ≤ d := pos_of_dvd_of_pos hdn hn.2
-        have hdle : d ≤ n := le_of_dvd hn.2 hdn
+        have hdpos := pos_of_dvd_of_pos hdn hn.2
+        have hdle := le_of_dvd hn.2 hdn
         rcases eq_or_lt_of_le hdle with rfl | hlt
         · exact Or.inl rfl
         · exact Or.inr ⟨⟨hdpos, hlt⟩, hdn, hcop⟩
       · rintro (rfl | ⟨⟨_, hlt⟩, hdn, hcop⟩)
-        · exact ⟨⟨dvd_rfl, hn0⟩, by simp [div_self hn.2]⟩
+        · exact ⟨⟨dvd_rfl, hn0⟩, by simp [Nat.div_self hn.2]⟩
         · exact ⟨⟨hdn, hn0⟩, hcop⟩
     have hn_not : n ∉ Erdos1052.properUnitaryDivisors n := by
       simp [Erdos1052.properUnitaryDivisors]
