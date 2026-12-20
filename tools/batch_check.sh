@@ -220,11 +220,13 @@ remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: c
   if [[ ${BATCH_DEADLINE:-} =~ ^[0-9]+$ ]]; then left=$(( BATCH_DEADLINE - $(date -u +%s) )); (( left < wait )) && wait=$left; fi
   (( wait >= 30 )) || return 1
   D="$W/remote"; rm -rf "$D"; mkdir -p "$D/$(dirname "$F")" && cp "$W/submission.lean" "$D/$F" || return 1
-  # (order: the server hands out jobs by order, then batch time (Julian, 20 Dec). A pull request's file would go as its
-  # created_at in ms * 1000, the site lanes' scale; the worker does not know created_at (no API token, no file names it),
-  # so no order is sent: the server's own, arrival (Julian, 20 Dec 18:24Z: 0 would put unknown files ahead of
-  # everything). BATCH_REMOTE_ORDER=<n>: that order key, for a caller that knows it.)
-  local ORD=(); [[ ${BATCH_REMOTE_ORDER:-} =~ ^[0-9]{1,19}$ ]] && ORD=(--order "$BATCH_REMOTE_ORDER")
+  # (order: the server hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). A pull
+  # request's file goes as order = its created_at in ms * 1000 + its place in the batch, or 0 when created_at is not
+  # known, so the oldest pull requests are checked first (Julian, 20 Dec 17:07Z). The worker does not know a pull
+  # request's created_at (it has no API token, and no file it reads names it): 0, one file per batch. Sent with no order
+  # (the server's own, as received now) before: such a file waited behind every site file. BATCH_REMOTE_ORDER=now:
+  # no order sent, as before.)
+  local ORD=(--order 0); [[ ${BATCH_REMOTE_ORDER:-} == now ]] && ORD=()
   local T0=${EPOCHREALTIME/[.,]/}
   out=$( (cd "$D" && timeout -k 5 "$wait" python3 -I "$W/root/tools/leanfast.py" batch --commit "$C" "${ORD[@]}" "$F") 2> "$W/remote.err" | tail -n 1)
   local T1=${EPOCHREALTIME/[.,]/}
