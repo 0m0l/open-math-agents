@@ -168,13 +168,13 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1.H3 := by
     have hcard_eq : Q0.card = ∑ a ∈ T0, (Q.filter (fun q => f q = a)).card :=
       card_biUnion hdisj
     have hsumR : ((Q0.card : ℕ) : ℝ) = ∑ a ∈ T0, ((Q.filter (fun q => f q = a)).card : ℝ) := by
-      rw [hcard_eq, cast_sum]
+      rw [hcard_eq, Nat.cast_sum]
     have hterm : ∑ _a ∈ T0, (ε * (U.card : ℝ)) ≤
         ∑ a ∈ T0, ((Q.filter (fun q => f q = a)).card : ℝ) :=
       sum_le_sum fun a ha => hfib a (mem_filter.mp ha).1
     simp only [sum_const, nsmul_eq_mul] at hterm
     have hmul : (c * (U.card : ℝ)) * (ε * (U.card : ℝ)) ≤ (T0.card : ℝ) * (ε * (U.card : ℝ)) :=
-      mul_le_mul_of_nonneg_right hT0_card (mul_nonneg hε.le (cast_nonneg _))
+      mul_le_mul_of_nonneg_right hT0_card (mul_nonneg hε.le (Nat.cast_nonneg _))
     linarith
   have hQ_ub : (Q.card : ℝ) ≤ (U.card : ℝ) ^ 2 := by
     exact_mod_cast dual_lines_card_le_sq hQ4
@@ -190,20 +190,20 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1.H3 := by
     exact ⟨j, MvPolynomial.mem_support_iff.mp hm⟩
   let g : (I → {q // q ∈ Q0}) → (I → {q // q ∈ Q}) :=
     fun t i => ⟨(t i).val, hQ0_sub (t i).property⟩
-  have hg_inj : Injective g := by
+  have hg_inj : Function.Injective g := by
     intro t1 t2 ht
     funext i
     exact Subtype.ext (congrArg (fun x : {q // q ∈ Q} => x.val) (congrFun ht i))
   let target : Finset (I → {q // q ∈ Q}) :=
     univ.filter (fun t : I → {q // q ∈ Q} =>
-      (of (fun i j : I =>
+      (Matrix.of (fun i j : I =>
         (f (t i).val 0) ^ j.1.val * (f (t i).val 1) ^ j.2.val)).det = 0)
   have hg_mem : ∀ t : I → {q // q ∈ Q0}, g t ∈ target := by
     intro t
     refine mem_filter.mpr ⟨mem_univ _, ?_⟩
     refine det_eq_zero_of_mulVec_zero _ v hv_ne ?_
     ext i
-    simp only [mulVec, dotProduct, of_apply, Pi.zero_apply]
+    simp only [mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
     have hev := (eval_eq_grid_sum F hFdeg (f (t i).val)).symm
     have hzero : eval (fun k => f (t i).val k) F = 0 := hQ0_zero (t i).val (t i).property
     exact hev.trans hzero
@@ -217,7 +217,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1.H3 := by
     rw [hI]
   rw [hdom_card] at hcard_le
   have hpow : (c * ε * (Q.card : ℝ)) ^ (s * s) ≤ (Q0.card : ℝ) ^ (s * s) := by
-    refine pow_le_pow_left₀ (mul_nonneg (mul_nonneg hc.le hε.le) (cast_nonneg _)) hQ0_ge_Q _
+    refine pow_le_pow_left₀ (mul_nonneg (mul_nonneg hc.le hε.le) (Nat.cast_nonneg _)) hQ0_ge_Q _
   have hcast : ((Q0.card ^ (s * s) : ℕ) : ℝ) ≤ (target.card : ℝ) := by
     exact_mod_cast hcard_le
   push_cast at hcast
