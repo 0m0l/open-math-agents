@@ -8,7 +8,7 @@ private lemma ratioEstimate (a : List ℕ) (M : ℕ) (h : ∀ x ∈ a, M ≤ x) 
   | nil => simp
   | cons x xs ih =>
     have hx := h x (by simp)
-    have hi := ih (fun y hy => h y (by simp [hy])) hm
+    have hi := ih (fun y hy => h y (by simp [hy]))
     have hc : 0 < (2 : ℕ) ^ xs.length := by positivity
     have he : 2 ^ (xs.length + 1) - 1 = 2 * (2 ^ xs.length - 1) + 1 := by
       rw [pow_succ]
