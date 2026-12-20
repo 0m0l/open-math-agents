@@ -73,9 +73,8 @@ theorem result : OMA.R_Erdos101_erdos_101_R3_H2_R10_H2_R3.H2 := by
       have := card_le_card ms
       omega
     change (univ (α := ↥B → Fin 4)).card ≤ _
-    simp only [card_univ,Fintype.card_fun,Fintype.card_fin,Fintype.card_coe]
     rw [sum,pow_add]
-    exact mul_le_mul (pow_le_pow_right (by decide) mc) hcard
+    exact Nat.mul_le_mul (Nat.pow_le_pow_right (by decide) mc) hcard
   have dbl := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := Colors) (t := G) ok
   simp only [bipartiteAbove,bipartiteBelow] at dbl
   have hs := sum_le_sum count
