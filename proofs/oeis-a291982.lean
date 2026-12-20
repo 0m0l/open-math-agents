@@ -38,7 +38,7 @@ lemma binomial (n : ℕ) (x : ℚ) :
   linarith
 
 lemma euler_step (n : ℕ) (x : ℚ) : euler n (x + 1) + euler n x = 2 * x ^ n := by
-  induction n using strong_induction_on generalizing x with
+  induction n using Nat.strong_induction_on generalizing x with
   | h n ih =>
     rw [euler_rec n (x + 1), euler_rec n x]
     have hs : (∑ k ∈ range n, (n.choose k : ℚ) * euler k (x + 1)) +
@@ -54,7 +54,7 @@ lemma euler_step (n : ℕ) (x : ℚ) : euler n (x + 1) + euler n x = 2 * x ^ n :
 
 lemma euler_poly (n : ℕ) : ∃ p : Polynomial ℚ, ∀ x, p.eval x = euler n x := by
   classical
-  induction n using strong_induction_on with
+  induction n using Nat.strong_induction_on with
   | h n ih =>
     let p (k : Fin n) := choose (ih k k.isLt)
     have hp (k : Fin n) (x : ℚ) : (p k).eval x = euler k x :=
@@ -70,7 +70,7 @@ lemma euler_poly (n : ℕ) : ∃ p : Polynomial ℚ, ∀ x, p.eval x = euler n x
 lemma anti_shift_zero (p : Polynomial ℚ)
     (h : ∀ x : ℚ, p.eval (x + 1) = -p.eval x) : p = 0 := by
   have hp : p.comp (X + C 1) = -p := by
-    apply funext
+    apply Polynomial.funext
     intro x
     simpa using h x
   have hc := congrArg leadingCoeff hp
@@ -216,7 +216,7 @@ lemma even_power (e n j : ℕ) (hen : e ≤ n) (hj : Even j) :
 lemma two_power_dvd_sum (n e : ℕ) (hn : 0 < n) (he : Even n) (hd : 2 ^ e ∣ n) :
     ((2 ^ e : ℕ) : ℤ) ∣ 2 * S n (n + 1) := by
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ (2 ^ e)).mp
-  have hen : e ≤ n := (lt_two_pow_self (n := e)).le.trans (le_of_dvd hn hd)
+  have hen : e ≤ n := (Nat.lt_two_pow_self (n := e)).le.trans (le_of_dvd hn hd)
   let f (j : ℕ) : ZMod (2 ^ e) := (-1 : ZMod (2 ^ e)) ^ j * (j : ZMod (2 ^ e)) ^ n
   have hf (k : ℕ) : f (2 * k) = 0 := by
     simp only [f, even_power e n (2 * k) hen (even_two_mul k), mul_zero]
