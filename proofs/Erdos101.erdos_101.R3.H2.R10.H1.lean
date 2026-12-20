@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R10
-import Mathlib
 
 -- Step Erdos101.erdos_101.R3.H2.R10.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R10
 -- Credit: @futurum-dev
@@ -11,7 +10,8 @@ Choose A inside G maximizing 4 s |A| - |T| |V(A)|, V(A) the points of T on lines
 4 s |A| >= 4 s |G| - |T|^2 >= |T|^2 and every point of U = V(A) has degree at least |T| / (4 s) (removing its lines
 cannot increase the functional). U avoids B and every line of A keeps its four points in U. -/
 
-open EuclideanGeometry Set Nat Finset
+open EuclideanGeometry Set Finset
+open scoped Classical
 
 namespace OMA101Core
 
@@ -24,11 +24,8 @@ lemma four_lines_finite (S : Finset ℝ²) :
 lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
-  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-    ext p
-    simp [and_comm]
-  rw [← ncard_coe_finset, he]
-  exact hL.2
+  simpa only [← ncard_coe_finset, Set.inter_comm, Finset.mem_coe,
+    Set.mem_inter_iff, Finset.mem_filter] using hL.2
 
 lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
@@ -51,7 +48,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
         ≤ (m : ℤ) * (Ls.card : ℤ) - (T.card : ℤ) * ((V Ls).card : ℤ) :=
       hmax G (Finset.mem_powerset.mpr le_rfl)
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
-      exact_mod_cast Finset.card_le_card (filter_subset _ _)
+      exact_mod_cast (Finset.card_le_card (show V G ⊆ T from filter_subset _ _))
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
       mul_le_mul_of_nonneg_left hV' (cast_nonneg _)
     have b : (0 : ℤ) ≤ (T.card : ℤ) * ((V Ls).card : ℤ) := by positivity
@@ -102,7 +99,6 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
 end OMA101Core
 
 open EuclideanGeometry OMA101Core in
-open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
   intro s C hs
   refine ⟨16 * s ^ 2 * C, ?_⟩
@@ -165,7 +161,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
     have hL' := (hL4mem L).mp hLG.1
     refine ⟨hL', ?_⟩
     rw [← four_points hL']
-    congr 1
+    apply congrArg Finset.card
     ext p
     simp only [mem_filter]
     constructor
