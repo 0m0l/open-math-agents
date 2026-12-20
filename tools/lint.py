@@ -660,7 +660,9 @@ def strip_comments(s):
         if what and what not in said:
             said.add(what)
             errors.append(f"{what} (line {s.count(chr(10), 0, pos) + 1})")
-    return "".join(s[a:b] for a, b in spans)
+    # A removed block comment must not turn main/- gap -/'x' into the identifier main'x'.
+    return "".join(" " + s[a:b] if i and spans[i - 1][1] < a and s[a] == "'" else s[a:b]
+                   for i, (a, b) in enumerate(spans))
 
 
 def hypotheses(code):

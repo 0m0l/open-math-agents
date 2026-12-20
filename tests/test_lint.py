@@ -289,6 +289,8 @@ prime = (f"import OMAStatements.S_{SAN(U)}\n\ntheorem {SNS}.main' : ∀ n : ℕ,
 lint(f"proofs/{U}.lean", prime, True, name="proof: primed helper is distinct from the upstream theorem")
 lint(f"proofs/{U}.lean", prime.replace(".main'\n", ".main\n"), False, "upstream declaration",
      "proof: a primed helper does not excuse direct reuse")
+lint(f"proofs/{U}.lean", prime.replace(".main'\n", ".main/- gap -/'x'\n"), False, "upstream declaration",
+     "proof: a character after a comment does not prime the upstream name")
 out = lint(f"proofs/{U}.lean", f"import OMAStatements.S_{SAN(U)}\n\ntheorem OMA.disproof : ¬ (type_of% @{SNS}.main) := by\n  simp\n", True, name="refutation of a statement merged here")
 assert out.get("polarity") == "disproof"
 
