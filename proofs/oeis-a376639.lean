@@ -69,7 +69,7 @@ theorem subset_of_totient_mul {t m : ℕ} (ht : t ≠ 0) (hm : m ≠ 0)
       _ = t * totient m * (PD * PB) := by ring
       _ = t * m * (QD * QB) := h1
       _ = t * m * QB * QD := by ring
-  exact hlt.ne' (eq_of_mul_eq_mul_left htm h3)
+  exact hlt.ne' (Nat.eq_of_mul_eq_mul_left htm h3)
 
 /-- A prime dividing `φ n` divides `n` or divides `r - 1` for a prime factor `r` of `n`. -/
 theorem prime_dvd_totient {q n : ℕ} (hq : q.Prime) (h : q ∣ totient n) :
@@ -162,8 +162,8 @@ theorem mem_family (j : ℕ) : InA376639 (2 * 5 ^ (j + 1)) := by
 theorem infinite_A376639 : (ofPred InA376639).Infinite := by
   apply infinite_of_injective_forall_mem (f := fun j : ℕ => 2 * 5 ^ (j + 1))
   · intro i j hij
-    have h1 : 5 ^ (i + 1) = 5 ^ (j + 1) := eq_of_mul_eq_mul_left (by norm_num : 0 < 2) hij
-    have h2 : i + 1 = j + 1 := pow_right_injective (by norm_num : 2 ≤ 5) h1
+    have h1 : 5 ^ (i + 1) = 5 ^ (j + 1) := Nat.eq_of_mul_eq_mul_left (by norm_num : 0 < 2) hij
+    have h2 : i + 1 = j + 1 := Nat.pow_right_injective (by norm_num : 2 ≤ 5) h1
     omega
   · intro j
     exact mem_family j
@@ -175,9 +175,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a376639.main := by
   rintro ⟨k, _, hk⟩
   have hinf := OMA.A376639Proof.infinite_A376639
   have hn : OMA.S_oeis_a376639.InA376639 (OMA.S_oeis_a376639.a n) :=
-    nth_mem_of_infinite hinf (n - 1)
+    Nat.nth_mem_of_infinite hinf (n - 1)
   have hk' : OMA.S_oeis_a376639.InA376639 (OMA.S_oeis_a376639.a k) :=
-    nth_mem_of_infinite hinf (k - 1)
+    Nat.nth_mem_of_infinite hinf (k - 1)
   have hmem := OMA.A376639Proof.mem_A293928 hk'.1
   rw [← hk] at hmem
   exact hn.2 hmem
