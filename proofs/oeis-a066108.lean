@@ -128,7 +128,7 @@ private lemma a066108Term_eq_power_series (m : ℕ) (hm : 0 < m) :
           ((-1 : PowerSeries ℚ) ^ j) * ((choose (m + 1) j : ℕ) : PowerSeries ℚ) := by
         rw [map_mul, map_pow, map_neg, map_one, map_natCast]
       rw [hC]; ring
-    apply ext; intro n
+    apply PowerSeries.ext; intro n
     rw [hD_exp, sum_mul, map_sum]
     have hcoeff_lhs :
         ∑ j ∈ range (m + 2),
