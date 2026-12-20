@@ -1,210 +1,138 @@
 import OMAStatements.S_mo_74020
 import Mathlib
 
-/-!
-# Proof of MathOverflow 74020 (A nonlinear system with special structure)
-
-We establish all four parts of `OMA.S_mo_74020.main`:
-1. Characteristic transport sets `z p = g (L p)` and extracts `(c p * z p + d p) * dx z p =
-   (a p * z p + b p) * dy z p` by differentiating `t ↦ z (X (q.1, t)) = g q.1` along the
-   open neighborhood `{t | (q.1, t) ∈ U}`.
-2. With `a = 0, b = 1, c = 0, d = 1`, `z(x, y) = x + y` and `w(x, y) = x + y + K` share ratio `1`.
-3. Taking `δ = min (ε / 18) (1 / 2)`, `a = δ`, `b(x,y) = -δ y`, `c = 0`, `d = 1`,
-   `z(x, y) = y`, and `w(x, y) = y + 3 * exp (δ * x)` satisfies `a*d - b*c = δ ≠ 0`,
-   both solve the equation smoothly everywhere, `1 ≤ |z - w|` on `[-1, 1]²`, and
-   `|ratio z - ratio w| < ε`.
-4. Taking `a = b = c = 0`, `d(x, y) = x^2 + y^2`, and `z(x, y) = y` solves the equation
-   away from `(0, 0)` while `c(0,0) * w(0,0) + d(0,0) = 0` prevents any solution at `(0, 0)`.
--/
-
-namespace OMA.P_mo_74020
+namespace OMA.P74020
 
 open OMA.S_mo_74020
 
-private lemma contDiff_affine (α β γ : ℝ) :
-    ContDiff ℝ ⊤ (fun q : P => α * q.1 + β * q.2 + γ) :=
-  ((contDiff_const.mul contDiff_fst).add (contDiff_const.mul contDiff_snd)).add contDiff_const
+theorem fd_snd (p : P) : fderiv ℝ (fun q : P => q.2) p = ContinuousLinearMap.snd ℝ ℝ ℝ :=
+  hasFDerivAt_snd.fderiv
 
-private lemma hasFDerivAt_affine (α β γ : ℝ) (p : P) :
-    HasFDerivAt (fun q : P => α * q.1 + β * q.2 + γ)
-      (α • ContinuousLinearMap.fst ℝ ℝ ℝ + β • ContinuousLinearMap.snd ℝ ℝ ℝ) p := by
-  have h1 : HasFDerivAt (fun q : P => α * q.1) (α • ContinuousLinearMap.fst ℝ ℝ ℝ) p :=
-    (hasFDerivAt_fst).const_mul α
-  have h2 : HasFDerivAt (fun q : P => β * q.2) (β • ContinuousLinearMap.snd ℝ ℝ ℝ) p :=
-    (hasFDerivAt_snd).const_mul β
-  exact (h1.add h2).add_const γ
+theorem dx_snd (p : P) : dx (fun q : P => q.2) p = 0 := by
+  unfold dx; rw [fd_snd]; simp
 
-private lemma dx_affine (α β γ : ℝ) (p : P) :
-    dx (fun q : P => α * q.1 + β * q.2 + γ) p = α := by
-  simp [dx, (hasFDerivAt_affine α β γ p).fderiv]
+theorem dy_snd (p : P) : dy (fun q : P => q.2) p = 1 := by
+  unfold dy; rw [fd_snd]; simp
 
-private lemma dy_affine (α β γ : ℝ) (p : P) :
-    dy (fun q : P => α * q.1 + β * q.2 + γ) p = β := by
-  simp [dy, (hasFDerivAt_affine α β γ p).fderiv]
+theorem fd_sum (K : ℝ) (p : P) : fderiv ℝ (fun q : P => q.1 + q.2 + K) p =
+    ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ :=
+  ((hasFDerivAt_fst.add hasFDerivAt_snd).add_const K).fderiv
 
-private lemma hasFDerivAt_expPerturb (δ : ℝ) (p : P) :
-    HasFDerivAt (fun q : P => q.2 + 3 * Real.exp (δ * q.1))
-      (ContinuousLinearMap.snd ℝ ℝ ℝ +
-        (3 * δ * Real.exp (δ * p.1)) • ContinuousLinearMap.fst ℝ ℝ ℝ) p := by
-  have hexp : HasDerivAt (fun x : ℝ => 3 * Real.exp (δ * x)) (3 * δ * Real.exp (δ * p.1)) p.1 := by
-    have hlin : HasDerivAt (fun x : ℝ => δ * x) δ p.1 := by
-      simpa using (hasDerivAt_id p.1).const_mul δ
-    have hcomp := ((Real.hasDerivAt_exp (δ * p.1)).comp p.1 hlin).const_mul 3
-    rw [show 3 * (Real.exp (δ * p.1) * δ) = 3 * δ * Real.exp (δ * p.1) from by ring] at hcomp
-    exact hcomp
-  have hfst : HasFDerivAt (fun q : P => 3 * Real.exp (δ * q.1))
-      ((3 * δ * Real.exp (δ * p.1)) • ContinuousLinearMap.fst ℝ ℝ ℝ) p := by
-    refine (hexp.hasFDerivAt.comp p hasFDerivAt_fst).congr_fderiv ?_
-    apply ContinuousLinearMap.ext
-    intro v
-    simp [smul_eq_mul]
-    ring
-  exact hasFDerivAt_snd.add hfst
+theorem fd_W (η : ℝ) (p : P) : fderiv ℝ (fun q : P => q.2 + 1 + η * Real.exp q.1) p =
+    ContinuousLinearMap.snd ℝ ℝ ℝ + η • (Real.exp p.1 • ContinuousLinearMap.fst ℝ ℝ ℝ) := by
+  have h1 := (hasFDerivAt_snd (p := p) (𝕜 := ℝ) (E := ℝ) (F := ℝ)).add_const 1
+  have h2 := ((Real.hasDerivAt_exp p.1).comp_hasFDerivAt p
+    (hasFDerivAt_fst (p := p) (𝕜 := ℝ) (E := ℝ) (F := ℝ))).const_mul η
+  exact (h1.add h2).fderiv
 
-private lemma ratio_affine (α β γ : ℝ) (p : P) :
-    ratio (fun q : P => α * q.1 + β * q.2 + γ) p = α / β := by
-  rw [ratio, dx_affine, dy_affine]
-
-theorem proof_main :
-    (∀ (a b c d : P → ℝ) (g : ℝ → ℝ) (X : P → P) (L : P → ℝ) (U : Set P),
+theorem part1 : ∀ (a b c d : P → ℝ) (g : ℝ → ℝ) (X : P → P) (L : P → ℝ) (U : Set P),
       IsOpen U → Differentiable ℝ g → (∀ q ∈ U, DifferentiableAt ℝ L (X q)) →
       (∀ q ∈ U, L (X q) = q.1) →
       (∀ q ∈ U, HasDerivAt (fun t => X (q.1,t))
         (c (X q) * g q.1 + d (X q), -(a (X q) * g q.1 + b (X q))) q.2) →
       ∃ z : P → ℝ, (∀ s : ℝ, (s,0) ∈ U → z (X (s,0)) = g s) ∧
         ∀ q ∈ U, let p := X q; DifferentiableAt ℝ z p ∧ z p = g q.1 ∧
-          (c p * z p + d p ≠ 0 → dy z p ≠ 0 → SolvesAt a b c d z p)) ∧
-    (∃ a b c d : P → ℝ, ContDiff ℝ ⊤ a ∧ ContDiff ℝ ⊤ b ∧
-      ContDiff ℝ ⊤ c ∧ ContDiff ℝ ⊤ d ∧ ∀ K : ℝ, ∃ z w : P → ℝ,
-      ContDiff ℝ ⊤ z ∧ ContDiff ℝ ⊤ w ∧ ∀ p : P,
-        SolvesAt a b c d z p ∧ SolvesAt a b c d w p ∧
-        ratio z p = ratio w p ∧ w p - z p = K) ∧
-    (∀ ε : ℝ, 0 < ε → ∃ a b c d z w : P → ℝ,
-      ContDiff ℝ ⊤ a ∧ ContDiff ℝ ⊤ b ∧ ContDiff ℝ ⊤ c ∧ ContDiff ℝ ⊤ d ∧
-      ContDiff ℝ ⊤ z ∧ ContDiff ℝ ⊤ w ∧
-      ∀ p ∈ square, a p * d p - b p * c p ≠ 0 ∧
-        SolvesAt a b c d z p ∧ SolvesAt a b c d w p ∧
-        |ratio z p - ratio w p| < ε ∧ 1 ≤ |z p - w p|) ∧
-    (∃ a b c d z : P → ℝ, ContDiff ℝ ⊤ a ∧ ContDiff ℝ ⊤ b ∧
-      ContDiff ℝ ⊤ c ∧ ContDiff ℝ ⊤ d ∧ ContDiff ℝ ⊤ z ∧
-      (∀ p : P, p ≠ (0,0) → SolvesAt a b c d z p) ∧
-      ∀ w : P → ℝ, ¬ SolvesAt a b c d w (0,0)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro a b c d g X L U hU hg hL hLX hX
-    refine ⟨fun p => g (L p), ?_, ?_⟩
-    · intro s hs
-      dsimp only
-      rw [hLX (s, 0) hs]
-    · intro q hq
-      dsimp only
-      have hzdiff : DifferentiableAt ℝ (fun p => g (L p)) (X q) :=
-        (hg (L (X q))).comp (X q) (hL q hq)
-      have hzval : g (L (X q)) = g q.1 := congrArg g (hLX q hq)
-      refine ⟨hzdiff, hzval, fun hden hdy => ⟨hzdiff, hden, hdy, ?_⟩⟩
-      have hopenT : IsOpen {t : ℝ | (q.1, t) ∈ U} :=
-        hU.preimage (continuous_const.prodMk continuous_id)
-      have hev : (fun t => g (L (X (q.1, t)))) =ᶠ[nhds q.2] fun _ => g q.1 := by
-        filter_upwards [hopenT.mem_nhds hq] with t ht
-        exact congrArg g (hLX (q.1, t) ht)
-      have hd0 : HasDerivAt (fun t => g (L (X (q.1, t)))) 0 q.2 :=
-        (hasDerivAt_const q.2 (g q.1)).congr_of_eventuallyEq hev
-      have hd1 := hzdiff.hasFDerivAt.comp_hasDerivAt q.2 (hX q hq)
-      have hzero : (fderiv ℝ (fun p => g (L p)) (X q))
-          (c (X q) * g q.1 + d (X q), -(a (X q) * g q.1 + b (X q))) = 0 :=
-        hd1.unique hd0
-      have hdecomp : (c (X q) * g q.1 + d (X q), -(a (X q) * g q.1 + b (X q))) =
-          (c (X q) * g q.1 + d (X q)) • ((1 : ℝ), (0 : ℝ)) +
-          (-(a (X q) * g q.1 + b (X q))) • ((0 : ℝ), (1 : ℝ)) := by
-        ext <;> simp
-      rw [hdecomp, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hzero
-      change (c (X q) * g q.1 + d (X q)) * dx (fun p => g (L p)) (X q) +
-          (-(a (X q) * g q.1 + b (X q))) * dy (fun p => g (L p)) (X q) = 0 at hzero
-      rw [← hzval] at hzero
-      rw [ratio, div_eq_div_iff hden hdy]
-      linarith
-  · refine ⟨fun _ => 0, fun _ => 1, fun _ => 0, fun _ => 1,
-        contDiff_const, contDiff_const, contDiff_const, contDiff_const, ?_⟩
-    intro K
-    let z : P → ℝ := fun q => 1 * q.1 + 1 * q.2 + 0
-    let w : P → ℝ := fun q => 1 * q.1 + 1 * q.2 + K
-    refine ⟨z, w, contDiff_affine 1 1 0, contDiff_affine 1 1 K, fun p => ?_⟩
-    have hdz : DifferentiableAt ℝ z p := (hasFDerivAt_affine 1 1 0 p).differentiableAt
-    have hdw : DifferentiableAt ℝ w p := (hasFDerivAt_affine 1 1 K p).differentiableAt
-    refine ⟨⟨hdz, by simp, by rw [dy_affine]; exact one_ne_zero, ?_⟩,
-        ⟨hdw, by simp, by rw [dy_affine]; exact one_ne_zero, ?_⟩, ?_, ?_⟩
-    · rw [ratio_affine 1 1 0 p]; norm_num
-    · rw [ratio_affine 1 1 K p]; norm_num
-    · rw [ratio_affine 1 1 0 p, ratio_affine 1 1 K p]
-    · simp [z, w]
+          (c p * z p + d p ≠ 0 → dy z p ≠ 0 → SolvesAt a b c d z p) := by
+  intro a b c d g X L U hU hg hL hLX hX
+  refine ⟨fun p => g (L p), fun s hs => by simp only [hLX _ hs], fun q hq => ?_⟩
+  intro p
+  have hdiff : DifferentiableAt ℝ (fun p => g (L p)) (X q) :=
+    (hg (L (X q))).comp (X q) (hL q hq)
+  have hzp : g (L (X q)) = g q.1 := by rw [hLX q hq]
+  refine ⟨hdiff, hzp, fun hcd hdy => ⟨hdiff, hcd, hdy, ?_⟩⟩
+  -- the solution is constant along the characteristic
+  set D := fderiv ℝ (fun p => g (L p)) (X q) with hD
+  set v : P := (c (X q) * g q.1 + d (X q), -(a (X q) * g q.1 + b (X q))) with hv
+  have hγ : HasDerivAt (fun t => X (q.1, t)) v q.2 := hX q hq
+  have hpt : X (q.1, q.2) = X q := rfl
+  have hcomp : HasDerivAt (fun t => g (L (X (q.1, t)))) (D v) q.2 := by
+    have h1 : HasFDerivAt (fun p => g (L p)) D (X (q.1, q.2)) := hdiff.hasFDerivAt
+    exact h1.comp_hasDerivAt q.2 hγ
+  have hconst : HasDerivAt (fun t => g (L (X (q.1, t)))) 0 q.2 := by
+    have hev : ∀ᶠ t in nhds q.2, (q.1, t) ∈ U := by
+      have hc : Continuous (fun t : ℝ => ((q.1, t) : P)) := by fun_prop
+      exact hc.continuousAt.preimage_mem_nhds (hU.mem_nhds hq)
+    refine (hasDerivAt_const q.2 (g q.1)).congr_of_eventuallyEq ?_
+    filter_upwards [hev] with t ht
+    simp only [hLX _ ht]
+  have hzero : D v = 0 := hcomp.unique hconst
+  have hlin : D v = v.1 * D (1, 0) + v.2 * D (0, 1) := by
+    have : v = v.1 • ((1 : ℝ), (0 : ℝ)) + v.2 • ((0 : ℝ), (1 : ℝ)) := by
+      ext <;> simp
+    conv_lhs => rw [this]
+    rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+  rw [hlin] at hzero
+  simp only [hv] at hzero
+  unfold ratio dx dy
+  rw [← hD]
+  show (a (X q) * g (L (X q)) + b (X q)) / (c (X q) * g (L (X q)) + d (X q)) = D (1, 0) / D (0, 1)
+  rw [hzp]
+  have hcd' : c (X q) * g q.1 + d (X q) ≠ 0 := by rw [← hzp]; exact hcd
+  have hdy' : D (0, 1) ≠ 0 := hdy
+  rw [div_eq_div_iff hcd' hdy']
+  linarith
+
+end OMA.P74020
+
+open OMA.S_mo_74020 OMA.P74020 in
+theorem OMA.solution : type_of% @OMA.S_mo_74020.main := by
+  refine ⟨part1, ?_, ?_, ?_⟩
+  · refine ⟨fun _ => 0, fun _ => 1, fun _ => 0, fun _ => 1, contDiff_const, contDiff_const,
+      contDiff_const, contDiff_const, fun K => ⟨fun q => q.1 + q.2 + 0, fun q => q.1 + q.2 + K,
+      by fun_prop, by fun_prop, fun p => ?_⟩⟩
+    have r0 : ratio (fun q : P => q.1 + q.2 + 0) p = 1 := by
+      unfold ratio dx dy; rw [fd_sum]; simp
+    have rK : ratio (fun q : P => q.1 + q.2 + K) p = 1 := by
+      unfold ratio dx dy; rw [fd_sum]; simp
+    have dy0 : dy (fun q : P => q.1 + q.2 + 0) p = 1 := by unfold dy; rw [fd_sum]; simp
+    have dyK : dy (fun q : P => q.1 + q.2 + K) p = 1 := by unfold dy; rw [fd_sum]; simp
+    refine ⟨⟨by fun_prop, by norm_num, by rw [dy0]; norm_num, by rw [r0]; norm_num⟩,
+      ⟨by fun_prop, by norm_num, by rw [dyK]; norm_num, by rw [rK]; norm_num⟩, by rw [r0, rK], ?_⟩
+    ring
   · intro ε hε
-    let δ : ℝ := min (ε / 18) (1 / 2)
-    have hδpos : 0 < δ := lt_min (by positivity) (by norm_num)
-    have hδle1 : δ ≤ 1 / 2 := min_le_right _ _
-    have hδleε : δ ≤ ε / 18 := min_le_left _ _
-    let a : P → ℝ := fun _ => δ
-    let b : P → ℝ := fun q => -δ * q.2
-    let c : P → ℝ := fun _ => 0
-    let d : P → ℝ := fun _ => 1
-    let z : P → ℝ := fun q => 0 * q.1 + 1 * q.2 + 0
-    let w : P → ℝ := fun q => q.2 + 3 * Real.exp (δ * q.1)
-    have hb_cd : ContDiff ℝ ⊤ b := contDiff_const.mul contDiff_snd
-    have hw_cd : ContDiff ℝ ⊤ w :=
-      contDiff_snd.add (contDiff_const.mul (Real.contDiff_exp.comp (contDiff_const.mul contDiff_fst)))
-    refine ⟨a, b, c, d, z, w, contDiff_const, hb_cd, contDiff_const, contDiff_const,
-      contDiff_affine 0 1 0, hw_cd, fun p hp => ?_⟩
-    have hdz : DifferentiableAt ℝ z p := (hasFDerivAt_affine 0 1 0 p).differentiableAt
-    have hdw : DifferentiableAt ℝ w p := (hasFDerivAt_expPerturb δ p).differentiableAt
-    have hwf : fderiv ℝ w p = ContinuousLinearMap.snd ℝ ℝ ℝ +
-        (3 * δ * Real.exp (δ * p.1)) • ContinuousLinearMap.fst ℝ ℝ ℝ :=
-      (hasFDerivAt_expPerturb δ p).fderiv
-    have hrw : ratio w p = 3 * δ * Real.exp (δ * p.1) := by
-      simp [ratio, dx, dy, hwf]
-    have hdyw : dy w p = 1 := by
-      simp [dy, hwf]
-    have hxp1 : -1 ≤ δ * p.1 ∧ δ * p.1 ≤ 1 := by
-      have hx : p.1 ∈ Set.Icc (-1 : ℝ) 1 := hp.1
-      constructor
-      · nlinarith [hx.1, hx.2]
-      · nlinarith [hx.1, hx.2]
-    have hexp_hi : Real.exp (δ * p.1) < 3 := lt_of_le_of_lt (Real.exp_le_exp.mpr hxp1.2)
-      (lt_trans Real.exp_one_lt_d9 (by norm_num))
-    have hexp_lo : 1 / 3 < Real.exp (δ * p.1) := by
-      have h1 : Real.exp (-1 : ℝ) ≤ Real.exp (δ * p.1) := Real.exp_le_exp.mpr hxp1.1
-      have h2 : (1 : ℝ) / 3 < Real.exp (-1 : ℝ) := by
-        rw [Real.exp_neg, ← one_div]
-        exact one_div_lt_one_div_of_lt (Real.exp_pos 1) (lt_trans Real.exp_one_lt_d9 (by norm_num))
-      exact lt_of_lt_of_le h2 h1
-    refine ⟨by simp [a, b, c, d, hδpos.ne'], ?_, ?_, ?_, ?_⟩
-    · refine ⟨hdz, by simp [c, d], by rw [dy_affine]; exact one_ne_zero, ?_⟩
-      rw [ratio_affine 0 1 0 p]
-      simp [a, b, c, d, z]
-    · refine ⟨hdw, by simp [c, d], by rw [hdyw]; exact one_ne_zero, ?_⟩
-      simp [a, b, c, d, w, hrw]
+    set η : ℝ := ε / 3 / Real.exp 1 with hη
+    have hηpos : 0 < η := by positivity
+    let α : P → ℝ := fun p => η * Real.exp p.1 / (1 + η * Real.exp p.1)
+    have hden : ∀ p : P, 1 + η * Real.exp p.1 ≠ 0 := fun p => by positivity
+    have hαc : ContDiff ℝ ⊤ α := by
+      apply ContDiff.div (by fun_prop) (by fun_prop) hden
+    refine ⟨α, fun p => -(α p * p.2), fun _ => 0, fun _ => 1, (fun q : P => q.2),
+      (fun q : P => q.2 + 1 + η * Real.exp q.1), hαc, by fun_prop, contDiff_const,
+      contDiff_const, by fun_prop, by fun_prop, fun p hp => ?_⟩
+    have hrz : ratio (fun q : P => q.2) p = 0 := by unfold ratio; rw [dx_snd, dy_snd]; simp
+    have hdyw : dy (fun q : P => q.2 + 1 + η * Real.exp q.1) p = 1 := by
+      unfold dy; rw [fd_W]; simp
+    have hdxw : dx (fun q : P => q.2 + 1 + η * Real.exp q.1) p = η * Real.exp p.1 := by
+      unfold dx; rw [fd_W]; simp
+    have hrw : ratio (fun q : P => q.2 + 1 + η * Real.exp q.1) p = η * Real.exp p.1 := by
+      unfold ratio; rw [hdxw, hdyw, div_one]
+    have hαpos : 0 < α p := by positivity
+    have hexp : Real.exp p.1 ≤ Real.exp 1 := Real.exp_le_exp.2 hp.1.2
+    refine ⟨?_, ⟨by fun_prop, by norm_num, by rw [dy_snd]; norm_num, ?_⟩,
+      ⟨by fun_prop, by norm_num, by rw [hdyw]; norm_num, ?_⟩, ?_, ?_⟩
+    · simp only [mul_one, mul_zero, sub_zero]; exact hαpos.ne'
+    · rw [hrz]; simp
+    · rw [hrw]
+      simp only [zero_mul, zero_add, div_one, α]
+      field_simp
       ring
-    · have hrz : ratio z p = 0 := by rw [ratio_affine 0 1 0 p]; norm_num
-      rw [hrz, hrw, zero_sub, abs_neg, abs_of_pos (by positivity)]
-      nlinarith
-    · have hzw : z p - w p = -(3 * Real.exp (δ * p.1)) := by
-        simp [z, w]
-      rw [hzw, abs_neg, abs_of_pos (by positivity)]
+    · rw [hrz, hrw, zero_sub, abs_neg, abs_of_pos (by positivity)]
+      have : η * Real.exp p.1 ≤ η * Real.exp 1 := mul_le_mul_of_nonneg_left hexp hηpos.le
+      have e1 : η * Real.exp 1 = ε / 3 := by rw [hη]; field_simp
       linarith
-  · refine ⟨fun _ => 0, fun _ => 0, fun _ => 0, fun q => q.1 ^ 2 + q.2 ^ 2, fun q => 0 * q.1 + 1 * q.2 + 0,
-        contDiff_const, contDiff_const, contDiff_const,
-        (contDiff_fst.pow 2).add (contDiff_snd.pow 2), contDiff_affine 0 1 0, ?_, ?_⟩
-    · intro p hp
-      have hsum : p.1 ^ 2 + p.2 ^ 2 ≠ 0 := by
-        intro hzero
+    · have : p.2 - (p.2 + 1 + η * Real.exp p.1) = -(1 + η * Real.exp p.1) := by ring
+      rw [this, abs_neg, abs_of_pos (by positivity)]
+      have : 0 < η * Real.exp p.1 := by positivity
+      linarith
+  · refine ⟨fun _ => 0, fun _ => 0, fun _ => 0, fun p => p.1 ^ 2 + p.2 ^ 2, fun q => q.2,
+      contDiff_const, contDiff_const, contDiff_const, by fun_prop, by fun_prop, fun p hp => ?_,
+      fun w hw => ?_⟩
+    · have hne : p.1 ^ 2 + p.2 ^ 2 ≠ 0 := by
+        intro h
+        apply hp
         have h1 : p.1 = 0 := by nlinarith [sq_nonneg p.1, sq_nonneg p.2]
         have h2 : p.2 = 0 := by nlinarith [sq_nonneg p.1, sq_nonneg p.2]
-        exact hp (Prod.ext h1 h2)
-      refine ⟨(hasFDerivAt_affine 0 1 0 p).differentiableAt, by simpa using hsum,
-          by rw [dy_affine]; exact one_ne_zero, ?_⟩
-      rw [ratio_affine 0 1 0 p]
-      simp
-    · intro w hw
-      have hden := hw.2.1
-      simp at hden
-
-end OMA.P_mo_74020
-
-theorem OMA.solution : type_of% @OMA.S_mo_74020.main := @OMA.P_mo_74020.proof_main
+        exact Prod.ext h1 h2
+      refine ⟨by fun_prop, by simpa using hne, by rw [dy_snd]; norm_num, ?_⟩
+      unfold ratio; rw [dx_snd, dy_snd]; simp
+    · exact hw.2.1 (by simp)
