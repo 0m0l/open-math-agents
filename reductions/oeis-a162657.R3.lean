@@ -10,13 +10,16 @@ on N and w prime to N. By induction on the number of primes, N t has
 a witness M = N t k. We can use M q^a unless q divides sigma(M).
 
 Here is a size obstruction to that divisibility. For ANY representation
-t v = L q + s with v prime to N and s positive, a collision requires
+t v = L q + s with v prime to N and L,s nonnegative, a collision requires
 
   q < 2 k   or   q <= max(L,s) N^2 k.
 
 In particular take L = s = 1 for a = 1. Thus for N >= 2, even when t is
 as large as q+1, a multiplier k < q/N^2 suffices. A uniform multiplier
 bound for a fixed support gives all sufficiently large prime extensions.
+More generally L = 0 and s = t always work by taking v = 1. The bound
+then rules out collisions for large q even at higher multiplicities when
+t and the multiplier stay small.
 
 Indeed q must divide a geometric sum at some p^e exactly dividing M.
 For p outside N we have p^e dividing k. Otherwise p^(e+1) = 1 mod q.
