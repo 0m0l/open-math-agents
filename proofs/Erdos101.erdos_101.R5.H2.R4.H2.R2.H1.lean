@@ -8,18 +8,17 @@ open EuclideanGeometry Nat Finset
 open scoped Classical
 open OMA.R_Erdos101_erdos_101_R5 (four_points line_through)
 
-private lemma ranked (V : Finset ℝ²) :
+private lemma rk (V : Finset ℝ²) :
     ∃ f : ℝ² →ₗ[ℝ] ℝ, ∃ r : ℝ² → ℕ, Set.InjOn r V ∧
       (∀ x ∈ V, r x < V.card) ∧ ∀ x ∈ V, ∀ y ∈ V, r x < r y → f x < f y := by
-  classical
   let I := {p : V × V // p.1 ≠ p.2}
   obtain ⟨f, hf⟩ := Module.exists_dual_forall_apply_ne_zero (K := ℝ)
     (fun i : I => (i.1.1 : ℝ²) - i.1.2)
     (fun i => sub_ne_zero.mpr (fun h => i.2 (Subtype.ext h)))
-  have inj : Set.InjOn f V := by
+  have hi : Set.InjOn f V := by
     intro x hx y hy he
     by_contra hn
-    exact hf ⟨(⟨x,hx⟩,⟨y,hy⟩), fun h => hn (congrArg val h)⟩
+    exact hf ⟨(⟨x,hx⟩,⟨y,hy⟩), fun h => hn (congrArg Subtype.val h)⟩
       (by simpa only [map_sub, sub_eq_zero] using he)
   let T := V.image f
   let e := T.orderIsoOfFin (card_image_of_injOn inj)
@@ -30,7 +29,7 @@ private lemma ranked (V : Finset ℝ²) :
     change x ∈ V at hx
     change y ∈ V at hy
     simp only [r, dif_pos hx, dif_pos hy] at he
-    exact inj hx hy (congrArg val (e.symm.injective (Fin.ext he)))
+    exact hi hx hy (congrArg Subtype.val (e.symm.injective (Fin.ext he)))
   · intro x hx
     simpa [r, hx] using (e.symm (a x hx)).isLt
   · intro x hx y hy he
@@ -47,7 +46,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H1 := by
   have hε : 0 < ε := by dsimp [ε]; positivity
   refine ⟨ε, hε, k, ?_⟩
   intro V hn F hF hd
-  obtain ⟨f, r, hr, hrlt, hord⟩ := ranked V
+  obtain ⟨f, r, hr, hrlt, hord⟩ := rk V
   let m := V.card / k + 1
   have hm : 0 < m := succ_pos _
   have hnlt : V.card < k * m := by
