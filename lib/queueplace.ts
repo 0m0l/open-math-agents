@@ -208,7 +208,9 @@ export function queuePlace(
     const age = parent ? pendingFor(parent.since, now) : null;
     const open = parent ? ` Open prerequisite: PR #${parent.pr}${age ? `, pending merge for ${age}` : ""}.` : "";
     return {
-      blocker: `Rejected: this pull request was filed before its prerequisite merged. It will not be merged. Open a new pull request once the prerequisite is on main.${open}`,
+      blocker: `Rejected: this pull request was filed before its prerequisite merged. Check GitHub. ` +
+        `If this PR was reopened, follow its latest check. Open a new PR only if this one is still closed and unmerged, ` +
+        `the prerequisite is on main, and no replacement is pending.${open}`,
     };
   }
   if (parent || (named && p.st === "rejected")) {
