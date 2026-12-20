@@ -39,6 +39,47 @@ echo "$(wc -l < all.txt) pull requests in this batch"
 # on through its comment, label and credit.sh. Only a pass still running after BACKLOG_STOP_WAIT (one pull request's
 # worst case, see merger_loop.sh) is killed.
 stop_requested() { [[ -n ${BACKLOG_STOP_FILE:-} && -e $BACKLOG_STOP_FILE ]]; }
+# The final reservation of a path (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z, the cross-lane race): this pass
+# merges proofs/, statements/ and reductions/ files through the merge API, so it takes the path's reservation right
+# before every merge, as tools/verdict_one.sh does, while .github/path-reserve is on in the lane's checkout of main
+# (backlog.yml's OIDC token, which the site's path_reserve action takes). Not reserved (a site receipt credited at
+# acceptance holds the path) or no usable answer: held, left open with its label, asked again by the next pass; never
+# rejected or closed for it. The helper missing while the switch file is there: held the same way (fail closed).
+PATH_RESERVE_LOADED=0
+source base/tools/path_reserve.sh 2>/dev/null && PATH_RESERVE_LOADED=1
+# The switch is read from main as the merge API sees it now (the reserve-writers review, 984e3a7 P1-1/P1-2): never this
+# pass's checkout, a copy the merger made at the pass's start (merger_loop.sh) that may say off while main says on. No
+# file on main (HTTP 404): off. Any other failure, or a file that cannot be read: unknown, held (never off).
+backlog_switch() {  # 0 on, 1 off, 2 unknown
+  local f e rc=0
+  f=$(mktemp "${TMPDIR:-/tmp}/backlog-switch.XXXXXX") || return 2
+  e=$(mktemp "${TMPDIR:-/tmp}/backlog-switch-err.XXXXXX") || { rm -f -- "$f"; return 2; }
+  if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/.github/path-reserve?ref=main" > "$f" 2> "$e"; then
+    if (( PATH_RESERVE_LOADED )); then path_reserve_on "$f" || rc=$?; else rc=3; fi
+  elif grep -q "HTTP 404" "$e"; then rc=1
+  else rc=2; fi
+  rm -f -- "$f" "$e"; return "$rc"
+}
+backlog_reserve() {  # $1 pull request, $2 path: 0 reserved, or the switch off; 1 held (said why)
+  local rc=0 lost by sw=0
+  backlog_switch || sw=$?
+  case $sw in
+    0) ;;
+    1) return 0 ;;
+    3) echo "#$1: held: tools/path_reserve.sh is missing while main has .github/path-reserve (left open)"; return 1 ;;
+    *) echo "#$1: held: .github/path-reserve on main could not be read (left open, asked again next pass)"; return 1 ;;
+  esac
+  lost=$(mktemp "${TMPDIR:-/tmp}/backlog-reserve.XXXXXX") || { echo "#$1: held: no scratch file for the reservation (left open)"; return 1; }
+  path_reserve "backlog:$1" "$lost" "$2" || rc=$?
+  by=$(cut -f2 "$lost" 2>/dev/null | head -1); rm -f -- "$lost"
+  case $rc in
+    0) return 0 ;;
+    1) [[ $by =~ ^receipt\ [0-9]{1,18}$ ]] || by="receipt (number not given)"
+       echo "#$1: held: site $by was credited at acceptance for $2 (its final reservation holds the path; left open)" ;;
+    *) echo "#$1: held: the final reservation of $2 got no answer from the site (left open, asked again next pass)" ;;
+  esac
+  return 1
+}
 lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and prs.txt
   cd "lane_$1" || return
   N=0
@@ -114,10 +155,14 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   fi
   if stop_requested; then echo "stop requested: ending this pass (lane $1) before merging #$PR"; break; fi
   [ "$(jq -r .draft pr.json)" = true ] && gh pr ready "$PR" --repo "$REPO" >/dev/null 2>&1
-  MERGED=0
+  MERGED=0 HELD=0
   for TRY in 1 2 3 4 5; do
     # A paused sweep preserves its labels and can begin again on the next pass.
     if [[ ${OMA_WRITER_SPACING:-} == 1 && -e $GITHUB_WORKSPACE/writer-has-claims ]]; then return; fi
+    # the final reservation of the path right before EACH merge attempt (backlog_reserve; the reserve-writers review,
+    # P1-2: once before the loop, its lease not renewed across the retries): the switch read from main again, the lease
+    # taken again; not reserved or no answer: held, left open
+    backlog_reserve "$PR" "$FPATH" || { HELD=1; break; }
     RC=0
     OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$SHA" 2>&1)" || RC=$?
     if [[ $RC == 0 ]]; then MERGED=1; break; fi
@@ -126,6 +171,7 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
     echo "$OUT" | grep -qiE "base branch was modified|try the merge again|is not mergeable|timeout|502|503" || break
     sleep $((3 * TRY))
   done
+  [ "$HELD" = 1 ] && continue
   if [ "$MERGED" = 1 ]; then
     gh pr comment "$PR" --repo "$REPO" --body "$MSG" >/dev/null
     gh pr edit "$PR" --repo "$REPO" --remove-label needs-human-review >/dev/null 2>&1

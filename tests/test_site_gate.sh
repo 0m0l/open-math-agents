@@ -439,7 +439,7 @@ g = J["gate"]
 assert g["uses"] == "./.github/workflows/site-gate.yml" and g["secrets"] == {"OMA_WRITER_PG_URL": "${{ secrets.OMA_WRITER_PG_URL }}"}, g
 assert g["permissions"] == {"contents": "write", "pull-requests": "read", "id-token": "write", "actions": "write"}, g["permissions"]
 start = [s for s in J["batch"]["steps"] if s.get("name") == "Start the site lanes"][0]
-assert start["env"]["GATE_WORKERS"] == "${{ vars.SITE_GATE_WORKERS || '0' }}" and "for lane in $lanes $gate; do" in start["run"] and "for l in $SITE_LANES; do" in start["run"], start
+assert start["env"]["GATE_WORKERS"] == "${{ vars.SITE_GATE_WORKERS || '0' }}" and "for lane in $lanes $gate $mirror; do" in start["run"] and "for l in $SITE_LANES; do" in start["run"], start
 s = yaml.safe_load(open(sys.argv[2]))
 assert list(s[True]) == ["workflow_call"], s[True]   # (called only: the site takes batch-pr.yml's OIDC token alone)
 S = s["jobs"]; assert set(S) == {"plan", "worker", "next"}, set(S)
@@ -482,7 +482,8 @@ assert names.index("Stock Lean on this runner") < names.index("Main with history
 open(f"{sys.argv[3]}/plan.sh", "w").write(S["plan"]["steps"][1]["run"])
 open(f"{sys.argv[3]}/guard.sh", "w").write(steps["Stock Lean on this runner"]["run"])
 nx = S["next"]
-assert nx["if"] == "${{ !cancelled() && needs.plan.outputs.on == '1' }}" and nx["permissions"] == {"actions": "write"}, nx
+# (a worker that failed, its recheck outbox's ALERT among the causes: not started again by this run; the loop's shard 0 does)
+assert nx["if"] == "${{ !cancelled() && needs.plan.outputs.on == '1' && needs.worker.result != 'failure' }}" and nx["permissions"] == {"actions": "write"}, nx
 assert "-f lane=gate" in nx["steps"][0]["run"]
 PY
 # G9. site-gate.yml's plan, run: workers only with SITE_GATE_WORKERS over 0, the gate's and the publisher's switches on,

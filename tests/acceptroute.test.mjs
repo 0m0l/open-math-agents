@@ -137,6 +137,42 @@ test("the kill switch: OMA_ACCEPT_KILL or a re-check mismatch refuses every acce
   assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }]);
 });
 
+test("the live-reserve review P1 3: accept_kill sets the SHARED hold (the kill switch's D1 row) whatever the accept switches; every accepting lane then holds; an earlier record kept", async () => {
+  const { db, dbx } = await setup();
+  const { POST } = await import("../app/api/queue/route.ts");
+  const post = async (b) => { const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify(b) })); return [r.status, await r.json()]; };
+  const kill = { action: "accept_kill", oidc: "good", why: "recheck outbox lost: mismatches the site has not taken (seqs: 71 72)", run: "500-2-3", seqs: [71, 72] };
+  // (no token, or not the lanes' workflow: 401, nothing written)
+  assert.equal((await post({ ...kill, oidc: "merger" }))[0], 401);
+  assert.equal((await post({ ...kill, oidc: undefined }))[0], 401);
+  // (bad shapes: 400, nothing written)
+  globalThis.__acc = null; globalThis.__hold = { db: dbx, credit: false, kill: false };
+  for (const b of [{ ...kill, why: "" }, { ...kill, why: 3 }, { ...kill, seqs: [0] }, { ...kill, seqs: "71" }, { ...kill, seqs: Array.from({ length: 201 }, (_, i) => i + 1) }]) {
+    assert.equal((await post(b))[0], 400, JSON.stringify(b).slice(0, 80));
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_meta WHERE k = 'accept_kill'").get().n, 0);
+  // every accept switch off, the binding there: set (the ALERT logged)
+  const errs = []; const oe = console.error; console.error = (...x) => errs.push(x.join(" "));
+  let rc; try { rc = await post(kill); } finally { console.error = oe; }
+  assert.equal(rc[0], 200); assert.equal(rc[1].killed, true);
+  assert.deepEqual(JSON.parse(rc[1].kill), { at: JSON.parse(rc[1].kill).at, why: kill.why, run: "500-2-3", seqs: [71, 72] });
+  assert.ok(errs.some((x) => /^ALERT accept kill switch set: recheck outbox lost/.test(x)), errs.join("\n"));
+  // then every accepting lane holds: the accept (shadow or credit), the mirror, owed's accepted rows
+  globalThis.__hold = undefined; globalThis.__acc = acc(dbx, { credit: true });
+  const [s1, a1] = await post(accept);
+  assert.deepEqual([s1, a1.error, JSON.parse(a1.kill).why], [503, "accept_killed", kill.why]);
+  assert.deepEqual(await post({ action: "mirror_pending", oidc: "good", limit: 10 }), [409, { error: "accept_killed" }]);
+  assert.deepEqual(await post({ action: "owed", oidc: "good" }), [200, { ok: true, files: [] }]);
+  // a second call keeps the first record (never overwritten)
+  const [s2, a2] = await post({ ...kill, why: "another", seqs: [] });
+  assert.deepEqual([s2, a2.killed, JSON.parse(a2.kill).why], [200, true, kill.why]);
+  // without the binding: 404, so the runner knows the hold is NOT set
+  globalThis.__acc = null; globalThis.__hold = null;
+  const { db: db2 } = await setup(); globalThis.__acc = null; globalThis.__hold = null;
+  assert.deepEqual(await post(kill), [404, { error: "accept_shadow_disabled" }]);
+  assert.equal(db2.prepare("SELECT COUNT(*) AS n FROM sub_meta WHERE k = 'accept_kill'").get().n, 0);
+});
+
 test("pr_ledger_put (Julian's contract 9, pr-ingest r9; contract 11's shape, r12; answered as contract 12, r14): OIDC only; the probe; invalidate; 409 seed_required, gen_in_flight, stale_gen, out_of_order, base_gen; 400 shapes and unknown fields; a seed in chunks, then a delta; doneGen, mainSha", async () => {
   const { db, dbx } = await setup();
   const { POST } = await import("../app/api/queue/route.ts");

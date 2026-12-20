@@ -1624,12 +1624,17 @@ case "$VERDICT" in
     # asked again later), never rejected for it; no answer: held the same way. The lease (OMA_PATH_RESERVE_TTL, 2700 s
     # here) outlasts the merge step.
     # (the helper missing, a partial copy, while the switch file is there: held, as no answer)
+    # (a switch file that is there but cannot be read: held, as no answer, never read as off)
     RESERVE_SWITCH="${GITHUB_WORKSPACE:-.}/base/.github/path-reserve"
-    if (( ! ${EARLY_ON_MAIN:-0} )) && [[ -s $RESERVE_SWITCH ]] &&
-       { ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null || path_reserve_on "$RESERVE_SWITCH"; }; then
+    RESERVE_SW=1
+    if (( ! ${EARLY_ON_MAIN:-0} )) && [[ -e $RESERVE_SWITCH || -L $RESERVE_SWITCH ]]; then
+      if ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null; then RESERVE_SW=2
+      else RESERVE_SW=0; path_reserve_on "$RESERVE_SWITCH" || RESERVE_SW=$?; fi
+    fi
+    if (( RESERVE_SW != 1 )); then
       tick reserve
-      RESERVE_RC=0
-      OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || RESERVE_RC=$?
+      RESERVE_RC=2
+      (( RESERVE_SW != 0 )) || { RESERVE_RC=0; OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || RESERVE_RC=$?; }
       if (( RESERVE_RC )); then
         # (worded "held: site receipt ..." so merger_loop.sh site_hold_save waits before asking again: 600 s doubling
         # for a reservation lost, 60 s for no answer)
@@ -1643,6 +1648,44 @@ case "$VERDICT" in
         touch order_hold.flag; exit 0
       fi
     fi
+    # (the reserve-writers review, 984e3a7 P1-2: the lease was taken once, before every transport, and never renewed:
+    # the merge API path takes it again right before EACH attempt; the git path reads main's switch and reserves again
+    # right before its push, tools/git_merge.sh reserve_recheck)
+    # (the live-reserve review, Codex + Neon P1 1: the renewal ran only while THIS checkout's copy of main said on, and
+    # the merge API merges onto the LIVE main, which can have the switch on meanwhile: so the site is asked before EVERY
+    # merge API attempt, whatever the checkout said. A path held: held. No answer: held, unless the switch is read off on
+    # the live main too (reserve_live_switch, fetched here; on or unreadable: held). The helper missing: held while the
+    # switch file is in this checkout or on the live main.)
+    reserve_live_switch() {  # 0 on, 1 off, 2 unknown: .github/path-reserve on the live main, fetched now
+      local ls
+      timeout -k 5 60 git -C base fetch -q --no-tags --no-write-fetch-head origin "+refs/heads/main:refs/oma/reserve-main" 2>/dev/null || return 2
+      if declare -F path_reserve_on_commit >/dev/null; then path_reserve_on_commit base refs/oma/reserve-main; return; fi
+      ls=$(git -C base ls-tree refs/oma/reserve-main -- .github/path-reserve 2>/dev/null) || return 2
+      [[ -z $ls ]] || return 2   # (no helper to read it with: a switch file there is held on)
+      return 1
+    }
+    reserve_renew() {
+      local rc=0 by sw
+      if (( ${RESERVE_FRESH:-0} )); then RESERVE_FRESH=0; return 0; fi   # (taken just before the first attempt)
+      if ! declare -F path_reserve >/dev/null && ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null; then
+        rc=2
+        if (( ${RESERVE_SW:-1} == 1 )) && ! [[ -e $RESERVE_SWITCH || -L $RESERVE_SWITCH ]]; then
+          sw=0; reserve_live_switch || sw=$?; (( sw != 1 )) || return 0
+        fi
+      else
+        OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || rc=$?
+        (( rc )) || return 0
+        if (( rc == 2 && ${RESERVE_SW:-1} == 1 )); then sw=0; reserve_live_switch || sw=$?; (( sw != 1 )) || return 0; fi
+      fi
+      if (( rc == 1 )); then
+        by=$(cut -f2 reserve-lost.tsv 2>/dev/null | head -1)
+        [[ $by =~ ^receipt\ [0-9]{1,18}$ ]] || by="receipt (number not given)"
+        echo "held: site $by was credited at acceptance for $FPATH (its final reservation holds the path)"
+      else
+        echo "held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+      fi
+      touch order_hold.flag; exit 0
+    }
     {
       MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
       (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2
@@ -1681,6 +1724,12 @@ case "$VERDICT" in
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
+      # (exit 5: tools/git_merge.sh read the path's final reservation again right before the push and the site holds
+      # it for a receipt credited at acceptance, or gave no answer: held as above, asked again later, never rejected)
+      if [ "$GMRC" = 5 ]; then
+        RESERVE_HELD=$(grep -m1 '^held: site ' git_merge.log 2>/dev/null) || RESERVE_HELD="held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+        touch order_hold.flag; echo "$RESERVE_HELD"; exit 0
+      fi
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ]; then
       # (the land audit: the merge API cannot pin the main it merges on; a checking server's accept goes through it only
       # while the stop is not on main as read just before, and its message names it, as tools/git_merge.sh's does)
@@ -1692,6 +1741,8 @@ case "$VERDICT" in
         LAND_API_LINE="Land-audit: leanfast $FPATH"; [[ ! $LAND_AUDIT_REMOTE =~ ^[0-9a-f]{40}$ ]] || LAND_API_LINE+=" $LAND_AUDIT_REMOTE"
         LAND_API_MSG=(-f "commit_message=$LAND_API_LINE"); LAND_PR_MSG=(--body "$LAND_API_LINE")
       fi
+      # (the reservation for the first merge API attempt, taken before the ACCEPTED comment: a path held says nothing)
+      reserve_renew; RESERVE_FRESH=1
       if [[ ${OMA_WRITER_SPACING:-} != 1 && ${REMERGE:-0} == 0 ]]; then intake_live; comment "$MSG"; fi
       # Many verdicts merge at once: GitHub refuses a merge when main moved a moment before ("Base branch
       # was modified"). That is a race, not a rejection: retry once after a random pause. Every attempt makes GitHub
@@ -1707,7 +1758,7 @@ case "$VERDICT" in
       for (( TRY = 1; TRY <= MERGE_API_TRIES; TRY++ )); do
         if [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${OMA_ORDER_ROW:-} &&
               -e ${OMA_ORDER_ROW%/*}/.graphql-merge/${OMA_ORDER_ROW##*/} ]]; then
-          HTTP_RC=0; land_api_recheck
+          HTTP_RC=0; land_api_recheck; reserve_renew
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" "${LAND_PR_MSG[@]}" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then MERGED=1; break; fi
@@ -1716,7 +1767,7 @@ case "$VERDICT" in
         fi
                 # REST first (its answer carries the merge commit and it spares the small GraphQL budget); when it answers
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
-        HTTP_RC=0; land_api_recheck
+        HTTP_RC=0; land_api_recheck; reserve_renew
         if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" "${LAND_API_MSG[@]}" 2>&1)"; then
           [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
@@ -1731,7 +1782,7 @@ case "$VERDICT" in
             fi
             exit 1
           fi
-          HTTP_RC=0; land_api_recheck
+          HTTP_RC=0; land_api_recheck; reserve_renew
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" "${LAND_PR_MSG[@]}" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then
@@ -1756,6 +1807,12 @@ case "$VERDICT" in
       if [ "$GMRC" = 3 ] && [[ -e intake-head.flag ]]; then intake_drop; fi
       if [ "$GMRC" = 3 ]; then exit 1; fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
+      # (exit 5: tools/git_merge.sh read the path's final reservation again right before the push and the site holds
+      # it for a receipt credited at acceptance, or gave no answer: held as above, asked again later, never rejected)
+      if [ "$GMRC" = 5 ]; then
+        RESERVE_HELD=$(grep -m1 '^held: site ' git_merge.log 2>/dev/null) || RESERVE_HELD="held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+        touch order_hold.flag; echo "$RESERVE_HELD"; exit 0
+      fi
       # A group push that GitHub answered with 503/429 or a transport error can still have landed, and the fallback then
       # finds the file on main and stops for a rule ("already on main", or "not shorter" for a replacement): 4,566 merged
       # pull requests were told "merged first" and left uncredited (25 Nov - 1 Dec). Recognise this pull request's OWN

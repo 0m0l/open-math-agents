@@ -120,7 +120,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350   # (the claims end by 325 minutes after the job's start: Claims, below)
     permissions:
-      contents: write        # the staging tag the publisher fetches a claim's files from (tools/site_batch.sh lane_land_site); never main
+      contents: write        # the staging tag the publisher fetches a claim's files from (tools/site_batch.sh lane_land_site); never main;
+                             # and the recheck outbox's lost tags (refs/tags/oma-recheck-lost/*, below)
+      actions: write         # the earlier runs' recheck outboxes (artifacts): pulled before any acceptance, deleted once sent
       pull-requests: read    # the open batches, for the filing order (GitHub's search)
       id-token: write        # the site's queue and credit (lib/ghoidc.ts: batch-pr.yml's token, this workflow's caller)
     strategy:
@@ -142,6 +144,12 @@ jobs:
       OMA_CREDIT_BATCH: "1"
       SITE_ACCEPT_SHADOW: ${{ vars.SITE_ACCEPT_SHADOW || '0' }}   # (as batch-pr.yml's: the accept shadow, records only)
       RECHECK_ONE_IN: ${{ vars.RECHECK_ONE_IN || '0' }}   # (as batch-pr.yml's)
+      # the recheck outbox, as batch-pr.yml's (the reviews of a4ebb677 and 984e3a7, P1-3: the workers had none across
+      # jobs): the earlier runs' outboxes and lost tags pulled, no acceptance while one waits; this job's own kept by its
+      # last step (below)
+      SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
+      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1 oma-recheck-outbox-site-2 oma-recheck-outbox-site-3 oma-recheck-outbox-site-4 oma-recheck-outbox-site-5"
+      SITE_RECHECK_LOST_REF: refs/tags/oma-recheck-lost
     steps:
       - name: The job's start
         run: date +%s > "$RUNNER_TEMP/job-start"
@@ -258,11 +266,31 @@ jobs:
           SITE_LANE_GATE=1 SITE_LANE_SECONDS=$secs SITE_DEADLINE_AFTER_LOOP=$after \
             SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh 2>&1 | tee gate-report.txt
           echo "the worker stopped: $(cat "$RUNNER_TEMP/lane-end" 2>/dev/null || echo 'no reason written')"
+      # this worker's re-check mismatches the site has not taken (they go with the runner): kept as batch-pr.yml's last
+      # step keeps them (tools/site_batch.sh --recheck-lost: the site once more, else a lost tag every later run pulls).
+      # Left over: the worker fails, loudly, and the gate is not started again by this run (next, below)
+      - name: The recheck outbox (ALERT when mismatches were left)
+        if: ${{ always() }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITE_RECHECK_LOST_NAME: gate-${{ matrix.worker }}
+        run: |
+          f=$SITE_RECHECK_OUTBOX
+          if [[ ! -s $f ]]; then echo "the recheck outbox is empty"; exit 0; fi
+          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          rc=0; timeout -k 10 240 bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?
+          cat recheck-lost.txt >&2
+          kept=$(grep -m1 -o 'ALERT recheck lost: .*' recheck-lost.txt | cut -c1-400) || kept=""
+          echo "::error title=ALERT recheck outbox left::site gate worker ${{ matrix.worker }}: $n re-check mismatch(es) (seqs: $seqs): ${kept:-NOT durable, see the log}"
+          exit 1
   # The next run, once this one's workers ended (not after a cancellation, nor a run that ended within an hour: something
   # is wrong then, and the loop's shard 0 starts the gate again at its next start). Its plan reads the switches again.
+  # (a worker that failed, its recheck outbox's ALERT among the causes: not started again here; the loop's shard 0 starts it)
   next:
     needs: [plan, worker]
-    if: ${{ !cancelled() && needs.plan.outputs.on == '1' }}
+    if: ${{ !cancelled() && needs.plan.outputs.on == '1' && needs.worker.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

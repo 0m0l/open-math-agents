@@ -34,7 +34,7 @@ jobs:
       - name: leanfast client and live shadow
         run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
       - name: Land audit (C1a; the lanes' stop and the auditor)
-        run: python3 -I tests/test_land_audit.py && bash tests/test_land_audit_lanes.sh && bash tests/test_git_merge_land_hold.sh
+        run: python3 -I tests/test_land_audit.py && bash tests/test_land_audit_lanes.sh && bash tests/test_git_merge_land_hold.sh && bash tests/test_git_merge_reserve.sh
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)
@@ -48,7 +48,7 @@ jobs:
           bash tests/test_git_merge_race_retry.sh
           bash tests/test_git_merge_intake.sh
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
-        run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
+        run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh && bash tests/test_backlog_pass_reserve.sh && bash tests/test_backlog_log_filter.sh
       - name: Check idle polling, review read fallbacks and group transport
         run: |
           bash tests/test_merger_idle_reads.sh
@@ -167,6 +167,7 @@ jobs:
           PGDATABASE=publisher_migration bash tests/test_publisher_migration.sh
           createdb credit_queue_migration
           PGDATABASE=credit_queue_migration bash tests/test_credit_queue_migration.sh
+          PGDATABASE=postgres bash tests/test_credit_awards_migration.sh
           bash tests/test_merger_spacing.sh
           bash tests/test_merger_push_kill.sh
           bash tests/test_writer_trial.sh
@@ -198,9 +199,15 @@ jobs:
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
-        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh
+        run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && python3 tests/test_recheck_outbox_workflows.py && python3 -I tests/test_ci_node_tests.py
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
+      - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
+        run: bash tests/test_accept_mirror.sh
+      - name: The hz1 accept lane (tools/accept_lane.py against a stub site) and the path reservation (tools/path_reserve.sh)
+        run: bash tests/test_accept_lane.sh && bash tests/test_path_reserve.sh
+      - name: The shadow scorecard (tools/shadow_scorecard.sh on a local D1 copy) and the independent credit check (tools/credit_check.py)
+        run: bash tests/test_shadow_scorecard.sh && python3 -I tests/test_credit_check.py
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
@@ -215,7 +222,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Submissions through the site (signed manifests, door checks, receipt chain, D1 store, the queue)
-        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs tests/hzreceipt.test.mjs tests/acceptshadow.test.mjs tests/acceptroute.test.mjs tests/acceptaudit.test.mjs tests/acceptledger9.test.mjs tests/acceptledger10.test.mjs tests/acceptledger12.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/submit.test.mjs tests/prereqhold.test.mjs tests/hzreceipt.test.mjs tests/acceptshadow.test.mjs tests/acceptroute.test.mjs tests/acceptaudit.test.mjs tests/acceptledger9.test.mjs tests/acceptledger10.test.mjs tests/acceptledger12.test.mjs tests/acceptadmit.test.mjs tests/acceptenv.test.mjs tests/acceptlane.test.mjs tests/pathreserve.test.mjs
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action, --main-observe)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh && bash tests/test_main_observe.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
@@ -242,7 +249,7 @@ jobs:
       # open pull requests, one lead per problem, join.txt's biology and preview text).
       - name: Biology section (site copy of the catalogue, grand challenges, team roles, data model, the agent client against a stub biology repository)
         id: biology
-        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && bash tests/test_oma_biology.sh && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
+        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && bash tests/test_oma_biology.sh && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/desk-taken-route.test.mjs tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
       - name: Reduction refutations and credit, step escrow, who may record a credit
         run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs tests/verdictcaller.test.mjs tests/ghoidc.test.mjs
       - name: Bulk credit (the bulk verdict route, a credit batch's D1 and store sides) and merged-source trust

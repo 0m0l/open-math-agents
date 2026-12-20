@@ -26,8 +26,9 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
+      lane: { description: "A site lane alone (site-0 to site-5, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1). drill: the one RED ALERT drill (with drill_seq; nothing else runs)", required: false }
       after_failure: { description: "A site lane's run started again by its previous run after that one failed before its work (a clone or setup step): if this one fails so too, it does not start the lane again (the loop's next run does)", required: false }
+      drill_seq: { description: "With lane=drill only: the seq of a decided SHADOW row of sub_accept (never one credited at acceptance) to force ONE RED ALERT drill on (the queue's accept_red_alert_drill; docs/accept-live-runbook.md L3). Nothing else runs", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
   contents: write        # one push to main per batch
@@ -66,7 +67,9 @@ jobs:
     # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
-    if: ${{ (inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; lane=drill: the RED ALERT drill,
+    # the job red_alert_drill; the same rule as gate)
+    if: ${{ (inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'drill' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'drill' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -90,7 +93,12 @@ jobs:
       # job's outbox, uploaded when the job ends (the artifact oma-recheck-outbox-<shard>, below) and pulled by every
       # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
       SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
-      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
+      # (every lane that uploads one: the 6 shards and the 6 site lanes, SITE_LANES; the reviews of a4ebb677 and 984e3a7:
+      # site-2..5 were missing. The split's land job and the gate's workers keep theirs as lost tags: below)
+      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1 oma-recheck-outbox-site-2 oma-recheck-outbox-site-3 oma-recheck-outbox-site-4 oma-recheck-outbox-site-5"
+      # an outbox whose 3 uploads all failed, kept by the job's last step as a tag under this prefix when the site would
+      # not take it either (tools/site_batch.sh recheck_outbox_lost); pulled by every later run like the artifacts
+      SITE_RECHECK_LOST_REF: refs/tags/oma-recheck-lost
       LANES: "3"
       # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
       # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
@@ -184,6 +192,7 @@ jobs:
         # queue. A lane whose time ran out starts its next run itself (Start this lane again). Best effort: a few
         # seconds, never the shard's failure; a lane not started now is started by the next loop run. The site gate too
         # (lane gate, site-gate.yml) while the repository variable SITE_GATE_WORKERS is over 0: its plan reads its switches.
+        # The accept mirror too (lane mirror, the job accept_mirror) while the repository variable SITE_ACCEPT_MIRROR is 1.
         if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 3
@@ -191,6 +200,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          ACCEPT_MIRROR: ${{ vars.SITE_ACCEPT_MIRROR || '0' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
@@ -200,7 +210,8 @@ jobs:
           # (the first SITE_LANE_COUNT lanes: the variable, default 2, clamped to 1..6; not a number: 2)
           nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 6 )) || nl=6
           lanes=""; for l in $SITE_LANES; do [[ $l =~ ^site-([0-9])$ ]] && (( ${BASH_REMATCH[1]} < nl )) && lanes="$lanes $l"; done
-          for lane in $lanes $gate; do
+          mirror=""; [[ $ACCEPT_MIRROR == 1 ]] && mirror=mirror
+          for lane in $lanes $gate $mirror; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
               d0=$(date +%s)
@@ -650,6 +661,40 @@ jobs:
           path: /mnt/oma/oma-recheck-outbox.jsonl
           if-no-files-found: ignore
           overwrite: true
+      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run that way
+      # and the hosted runner's disk goes with the job. Before live (Julian 19 Dec, live-prep-3): a durable record first
+      # (tools/site_batch.sh --recheck-lost): the site once more (on HTTP 200 its kill switch, D1 sub_meta 'accept_kill',
+      # holds every accept write until an operator removes it), else a tag refs/tags/oma-recheck-lost/<run>-<attempt>-<shard>
+      # holding the outbox, which every later run pulls (no acceptance until the site took it). The job fails here either
+      # way (the last step: nothing above changes), with an error annotation and the seqs in the log and the step summary,
+      # saying which record holds them, or that none does (then: send them by hand)
+      # (the reviews of a4ebb677 and 984e3a7, P1-4: this step ran after the restarts below; now before them, and they run
+      # only once it kept a durable record (output durable=1) or was not needed (skipped): fail closed)
+      # (the live-reserve review P1 2 and 3: durable=1 only when the site took them, or the tag kept every line AND the
+      # site's shared hold, the kill switch's D1 row (queue action accept_kill), is set; a line that cannot be parsed is
+      # never durable=1 (the raw outbox kept as <tag>-raw, which every lane holds on))
+      - name: The recheck outbox was not uploaded (ALERT)
+        id: outbox_lost
+        if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITE_RECHECK_LOST_NAME: ${{ matrix.shard }}
+        run: |
+          f=/mnt/oma/oma-recheck-outbox.jsonl
+          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          rc=0; timeout -k 10 240 bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?
+          cat recheck-lost.txt >&2
+          kept=$(grep -m1 -o 'ALERT recheck lost: .*' recheck-lost.txt | cut -c1-400) || kept=""
+          if (( rc == 0 )); then
+            echo "durable=1" >> "$GITHUB_OUTPUT"
+            echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) (seqs: $seqs) recorded elsewhere: ${kept:-see the log}"
+          else
+            echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs): the tag of every line and the site's shared hold (its kill switch row) were not both kept (the records are in this step's log): see below, send them by hand; this lane is not restarted. ${kept}"
+          fi
+          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; echo; echo "${kept:-no durable record: send them by hand}"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Start the next loop
         # After work that really ran (not after a failed setup or a cancellation): unless a loop ended within 30
         # minutes (something is wrong: the schedule starts the next), or another run of this workflow is queued or
@@ -662,7 +707,7 @@ jobs:
         # without starting a job, and cannot cancel it (run 48894209334, queued since 11 Dec 23:01 UTC, stopped the loop
         # from 12 Dec 19:50 to 13 Dec 06:31 UTC). A run waiting on the concurrency group is "pending" and still counts.
         # (the batch shards only: a site lane restarts itself, Start this lane again)
-        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-') }}
+        if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-') && (steps.outbox_lost.outcome == 'skipped' || steps.outbox_lost.outputs.durable == '1') }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr || '' }}
@@ -699,7 +744,7 @@ jobs:
         # the night): its next run ~60 s later (LANE_FAILURE_WAIT), with the input after_failure=1, and only when this
         # run was not itself started so (inputs.after_failure): one such restart per chain of runs, never a fast loop of
         # failing runs (a run that ran its work resets the chain). A run whose work step failed is left to the loop, as before.
-        if: ${{ !cancelled() && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}
+        if: ${{ !cancelled() && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') && (steps.outbox_lost.outcome == 'skipped' || steps.outbox_lost.outputs.durable == '1') }}
         env:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ matrix.shard }}
@@ -837,18 +882,6 @@ jobs:
             timeout 20 gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" > /dev/null 2>&1 && dropped=$(( dropped + 1 ))
           done
           echo "older open-batch map saves dropped: $dropped"
-      # (Julian 19 Dec P1) the recheck outbox's 3 uploads all failed: the mismatches it held reach no later run and the
-      # hosted runner's disk goes with the job. The job fails here (the last step: nothing above changes), with an error
-      # annotation and the seqs in the log and the step summary, for an operator to send them to the site by hand
-      - name: The recheck outbox was not uploaded (ALERT)
-        if: ${{ always() && steps.outbox_up3.outcome == 'failure' }}
-        timeout-minutes: 1
-        run: |
-          f=/mnt/oma/oma-recheck-outbox.jsonl
-          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
-          echo "::error title=ALERT recheck outbox not uploaded::oma-recheck-outbox-${{ matrix.shard }}: 3 uploads failed; $n re-check mismatch(es) the site has not taken (seqs: $seqs) are not durable: send them by hand"
-          { echo "### ALERT: the recheck outbox was not uploaded"; echo; echo "$n mismatch(es), seqs: \`$seqs\`"; } >> "$GITHUB_STEP_SUMMARY"
-          exit 1
   # The site gate (the input lane=gate: a run of its own, group batch-pr-gate, named "batch-pr site lane gate"): N
   # persistent site check workers, stock Lean, landing only through the publisher (.github/workflows/site-gate.yml says
   # how it is switched on). Called from here: the site takes the queue's OIDC token from batch-pr.yml on main only.
@@ -864,6 +897,140 @@ jobs:
     uses: ./.github/workflows/site-gate.yml
     secrets:
       OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+  # The accept mirror (the input lane=mirror: a run of its own, group batch-pr-mirror, "batch-pr site lane mirror";
+  # tools/accept_mirror.sh, docs/accept-mirror.md): the files the site credited at the checking server's signed accept
+  # (sub_queue 'accepted', mirror_state 'pending') put on main in few big commits, up to ACCEPT_MIRROR_MAX (2000) files
+  # each, with the landings' push etiquette (the merger's turn, the push gap). Never credit. OFF unless the repository
+  # variable SITE_ACCEPT_MIRROR is 1 (then the loop's shard 0 starts it, and it starts its own next run). In this
+  # workflow: the site takes the queue's OIDC token from batch-pr.yml on main only. A lane runs alone: lane=mirror with
+  # pr, dry_run, credit_only or site_release runs the batch job, whose input check refuses it.
+  accept_mirror:
+    name: accept-mirror
+    if: ${{ inputs.lane == 'mirror' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      contents: write   # the mirror's push to main
+      id-token: write   # the site's queue: mirror_pending, mirrored (lib/ghoidc.ts)
+      actions: write    # its next run
+    env:
+      SITE_ACCEPT_MIRROR: ${{ vars.SITE_ACCEPT_MIRROR || '0' }}
+      # ({key_id: base64 raw Ed25519 public key} of hz1's PRODUCTION keys, key_id the first 16 hex of the key's sha256:
+      # MANDATORY, every receipt's signature is checked again here; without it the job fails, nothing read or pushed.
+      # Test key ids (hz1-test*, any id with "test") are never taken)
+      ACCEPT_MIRROR_KEYS: ${{ vars.ACCEPT_MIRROR_KEYS }}
+    steps:
+      - name: The job's start
+        id: on
+        run: |
+          echo "MIRROR_T0=$(date +%s)" >> "$GITHUB_ENV"
+          if [[ $SITE_ACCEPT_MIRROR != 1 ]]; then echo "SITE_ACCEPT_MIRROR is not 1: nothing read, nothing pushed"; exit 0; fi
+          if [[ -z ${ACCEPT_MIRROR_KEYS:-} ]]; then
+            echo "::error title=Accept mirror::SITE_ACCEPT_MIRROR is 1 but ACCEPT_MIRROR_KEYS (hz1's pinned production keys) is not set: the mirror refuses to run"
+            exit 1
+          fi
+          echo "on=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.on.outputs.on == '1' }}
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          # (.github: the lanes' switch, read by tools/accept_mirror.sh from here when main's blob is the same; a switch
+          # edited since: its blob fetched once, unreadable: nothing pushed)
+          sparse-checkout: |
+            tools
+            .github
+      # (main's last 500 commits, blob-less, no checkout: the merger's turn reads main's last 200 first-parent commits and
+      # the push gap its last hour, nothing older (tools/accept_mirror.sh fetches main --depth=500 too, so a merged
+      # pull request that forked long ago never brings its whole history). The
+      # full history took 25-30 min on 18 Dec: a cap of 7 min, tried once more)
+      - name: Main with history (500 commits deep), blob-less, no checkout
+        if: ${{ steps.on.outputs.on == '1' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mirror"
+          for t in 1 2; do
+            rm -rf "$RUNNER_TEMP/mirror/ws"
+            if timeout -k 10 420 git clone -q --depth 500 --single-branch --branch main --no-tags --filter=blob:none --no-checkout \
+                 "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/mirror/ws"; then exit 0; fi
+            echo "the clone of main failed or took over 7 min (try $t of 2)" >&2
+            (( t == 2 )) || sleep 30
+          done
+          exit 1
+      - name: Mirror the accepted files
+        id: mirror
+        if: ${{ steps.on.outputs.on == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPT_MIRROR_MAX: ${{ vars.ACCEPT_MIRROR_MAX || '2000' }}
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
+        run: |
+          D=$RUNNER_TEMP/mirror; rc=0
+          [[ $MIRROR_T0 =~ ^[0-9]{10}$ ]] || MIRROR_T0=$(date +%s)
+          end=$(( MIRROR_T0 + 115 * 60 ))
+          # (rounds back to back while a full batch is pending; else a pass every 5 minutes until the run's end. 3: a switch
+          # on main stops it (publisher lanes, the land audit stop); 5: a 'mirrored' report failed (the next pass reports
+          # it): not failures, the same 5-minute pause, never a restart of the job (a new clone) in a tight loop. 6: the
+          # mirror switched off mid-run (.github/accept-mirror-stop on main, or the variable SITE_ACCEPT_MIRROR read again
+          # as not 1; the variable in this job's env is the job start's): the job ends, off=1, and is not started again)
+          while (( $(date +%s) + 600 < end )); do
+            rc=0
+            WS="$D/ws" BC="$D/bc" ACCEPT_MIRROR_ROUNDS=20 ACCEPT_MIRROR_DEADLINE=$end BATCH_STARVED_GAP=0 BATCH_PUSH_GAP=150 \
+              BATCH_PUSH_STAMP="$D/last-push" bash tools/accept_mirror.sh || rc=$?
+            if (( rc == 6 )); then echo "off=1" >> "$GITHUB_OUTPUT"; echo "the mirror was switched off mid-run: not started again"; rc=0; break; fi
+            (( rc == 0 || rc == 3 || rc == 5 )) || break
+            sleep 300
+          done
+          (( rc == 3 || rc == 5 )) && rc=0
+          exit "$rc"
+      - name: Start this lane again
+        if: ${{ !cancelled() && steps.on.outputs.on == '1' && steps.mirror.outcome == 'success' && steps.mirror.outputs.off != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+            "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane mirror\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+            if (( others > 0 )); then echo "another run of the mirror is queued or running: not starting one"; exit 0; fi
+            timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane=mirror && { echo "started the mirror's next run"; exit 0; }
+          fi
+          echo "could not start the mirror's next run; the loop's next run starts it" >&2
+  # The RED ALERT drill (docs/accept-live-runbook.md L3; lib/acceptshadow.ts acceptRedAlertDrill): run ONCE, by hand, in
+  # shadow: "Run workflow" on main with lane = drill and drill_seq = a decided shadow row's seq. One POST to the site's
+  # queue, {action: "accept_red_alert_drill", seq, oidc}: the site forces one 'drill' alert for that row (never a
+  # credited one: the site refuses those), the same sub_accept_alert row, redAlertDrills counter and ACCEPT_RED_ALERT log
+  # line as a real alert, crediting nothing. The action takes batch-pr.yml's OIDC token on main only, hence this job.
+  # One try (a drill is not retried), the HTTP code and the answer logged; the token never printed. Inert otherwise:
+  # no schedule, push or other input runs it, and with lane=drill nothing else of this workflow runs (lane=drill with
+  # pr, dry_run, credit_only or site_release: the batch job, whose input check refuses the run). Its own concurrency
+  # group (batch-pr-drill) and run name (batch-pr site lane drill): it never waits behind, or replaces, the loop's run.
+  red_alert_drill:
+    name: red-alert-drill
+    if: ${{ inputs.lane == 'drill' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write   # the site's queue: accept_red_alert_drill (lib/ghoidc.ts: batch-pr.yml on main)
+    steps:
+      - name: The RED ALERT drill (one POST to the site, nothing else)
+        env:
+          SEQ: ${{ inputs.drill_seq }}
+        run: |
+          set -uo pipefail
+          if [[ $GITHUB_REF != refs/heads/main ]]; then echo "::error title=RED ALERT drill::run it on main (the site takes batch-pr.yml's token on main only)"; exit 1; fi
+          if [[ ! $SEQ =~ ^[1-9][0-9]{0,15}$ ]]; then echo "::error title=RED ALERT drill::drill_seq: the seq of a decided shadow row (a positive integer), got '${SEQ:0:40}'"; exit 1; fi
+          if ! oidc=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -er '.value') || [[ -z $oidc ]]; then
+            echo "::error title=RED ALERT drill::no OIDC token: nothing sent"; exit 1
+          fi
+          echo "::add-mask::$oidc"
+          ans="$RUNNER_TEMP/drill.json"
+          # (the token reaches jq in its environment and the body reaches curl on its stdin: never in a command's arguments)
+          code=$(OIDC="$oidc" jq -nc --argjson s "$SEQ" '{action: "accept_red_alert_drill", seq: $s, oidc: env.OIDC}' |
+            curl -sS -m 60 -o "$ans" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "https://lefttosolve.com/api/queue") || code=000
+          echo "accept_red_alert_drill seq $SEQ: HTTP $code"
+          jq -c '{ok, alerted, error, hint} | with_entries(select(.value != null))' "$ans" 2>/dev/null | head -c 600 || head -c 300 "$ans" 2>/dev/null
+          echo
+          if [[ $code != 200 ]]; then echo "::error title=RED ALERT drill::HTTP $code (see the answer above); not retried"; exit 1; fi
+          if ! jq -e '.alerted == true' "$ans" > /dev/null 2>&1; then echo "::warning title=RED ALERT drill::the site answered 200 but alerted is not true: no shadow row with that seq (none, or credited at acceptance), or its drill was already recorded"; fi
   # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
   # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
   # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
@@ -880,7 +1047,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && inputs.lane != 'drill' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
     # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
     # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)
@@ -1206,6 +1373,11 @@ jobs:
           # OMA_WRITER_PG_URL and variable OMA_WRITER_PG_CA_PEM, as the work job above (docs/durable-publisher.md)
           OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
           OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          # (the recheck outbox, as the batch job's: the earlier runs' outboxes and lost tags pulled, and none of this
+          # job's acceptances while one waits; this job's own outbox kept by its next step, below)
+          SITE_RECHECK_OUTBOX: ${{ runner.temp }}/oma-recheck-outbox.jsonl
+          SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1 oma-recheck-outbox-site-2 oma-recheck-outbox-site-3 oma-recheck-outbox-site-4 oma-recheck-outbox-site-5"
+          SITE_RECHECK_LOST_REF: refs/tags/oma-recheck-lost
         run: |
           D=$RUNNER_TEMP/split; rc=0
           if [[ -n $OMA_WRITER_PG_CA_PEM ]]; then   # (the store's CA, as writer-database-preflight.yml)
@@ -1221,13 +1393,36 @@ jobs:
             SITE_DEADLINE=$(( LAND_T0 + 230 * 60 )) BATCH_STARVED_GAP=0 BATCH_PUSH_GAP=150 BATCH_PUSH_STAMP="$D/last-push" bash tools/site_batch.sh || rc=$?
           if [[ -s $D/land.out ]]; then grep -E '^work=[a-z_]{1,32}$' "$D/land.out" | tail -1 >> "$GITHUB_OUTPUT"; grep -m1 -xF 'progress=1' "$D/land.out" >> "$GITHUB_OUTPUT" || true; fi
           exit "$rc"
+      # (the reviews of a4ebb677 and 984e3a7, P1-3: this job's re-check mismatches the site has not taken went with its
+      # runner) the outbox left by the landing, kept as the batch job's last step keeps it (tools/site_batch.sh
+      # --recheck-lost: the site once more, else the lost tag every later run pulls); before the lane's restart, which
+      # runs only once nothing was left or it was kept (durable=1). Left over: the job fails, loudly
+      - name: The recheck outbox (ALERT when mismatches were left)
+        id: outbox_lost
+        if: ${{ always() && steps.land.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITE_RECHECK_OUTBOX: ${{ runner.temp }}/oma-recheck-outbox.jsonl
+          SITE_RECHECK_LOST_REF: refs/tags/oma-recheck-lost
+          SITE_RECHECK_LOST_NAME: land-${{ inputs.lane }}
+        run: |
+          f=$SITE_RECHECK_OUTBOX
+          if [[ ! -s $f ]]; then echo "durable=1" >> "$GITHUB_OUTPUT"; echo "the recheck outbox is empty"; exit 0; fi
+          n=$(jq -s length "$f" 2>/dev/null || echo "?"); seqs=$(jq -r '.seq' "$f" 2>/dev/null | tr '\n' ' ')
+          rc=0; WS=$RUNNER_TEMP/split/ws BC=$RUNNER_TEMP/split/bc timeout -k 10 240 bash tools/site_batch.sh --recheck-lost 2> recheck-lost.txt || rc=$?
+          cat recheck-lost.txt >&2
+          kept=$(grep -m1 -o 'ALERT recheck lost: .*' recheck-lost.txt | cut -c1-400) || kept=""
+          (( rc == 0 )) && echo "durable=1" >> "$GITHUB_OUTPUT"
+          echo "::error title=ALERT recheck outbox left::site-land ${{ inputs.lane }}: $n re-check mismatch(es) (seqs: $seqs): ${kept:-NOT durable, see the log}"
+          exit 1
       - name: Start this lane again
         # (one claim a run: the lane's next run, unless one is queued or running; only after a land that succeeded and
         # decided a file from a batch it looked up itself (progress), or a claim finished by the claim job; never after a
         # cancel, a failed land, or a work run that "succeeded" with nothing usable (the loop's next run starts the lane
         # then); a lane whose last 3 runs found nothing for the checking server starts its next run SITE_LANE_EMPTY_PAUSE
         # later, one whose last SITE_LANE_MAX_EMPTIES (8) did is left to the loop's next run (below). Tried for 10 minutes, then the loop's next run starts it)
-        if: ${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1')) }}
+        if: ${{ !cancelled() && (needs.site_claim.outputs.work == '0' || (steps.land.outcome == 'success' && steps.land.outputs.work == 'success' && steps.land.outputs.progress == '1' && (steps.outbox_lost.outcome == 'skipped' || steps.outbox_lost.outputs.durable == '1'))) }}
         env:
           GH_TOKEN: ${{ github.token }}
           LANE: ${{ inputs.lane }}

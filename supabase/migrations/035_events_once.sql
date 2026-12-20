@@ -5,6 +5,19 @@
 -- writes nothing and answers {ok, duplicate}, as before; a 'formalized' event settles the problem's active leases only
 -- when it was written. Applied migrations are never edited: this one replaces oma_log (same signature, same answers).
 -- Idempotent (run twice: the same state).
+--
+-- Order and transaction (review of 19 Dec 21:07Z): the duplicates are deleted FIRST and the unique index built AFTER,
+-- in ONE transaction, with oma_events locked against writes from before the delete until the commit, so that no
+-- duplicate can be written between the two. Apply the file as one transaction (`psql -1 -v ON_ERROR_STOP=1 -f`, or the
+-- Supabase CLI, which runs a migration file in one transaction); outside a transaction the LOCK below fails and nothing
+-- is changed. Never build this index CONCURRENTLY: that cannot run in a transaction, and built before the delete it
+-- fails while duplicates exist. The lock holds back oma_log writers for the few seconds the file takes (readers go on).
+-- Before applying: back the duplicates up (docs/accept-live-runbook.md, precondition 4).
+-- Rollback: `drop index if exists public.oma_events_once;` then re-run oma_log's definition from 017_shortest_proof.sql
+-- (the deleted copies are in the backup).
+
+-- 0. No event written by anyone else until the commit (SHARE ROW EXCLUSIVE: blocks INSERT/UPDATE/DELETE, not SELECT).
+lock table public.oma_events in share row exclusive mode;
 
 -- 1. The duplicates already written (the same kind, problem and detail): the earliest kept, the later copies removed,
 -- so the unique index can be built. Only these two kinds; every other event is left as it is.

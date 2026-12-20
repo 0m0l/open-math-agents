@@ -227,8 +227,8 @@ creates it on first use), shared by the accept and every publisher:
   in the same statement that decides the credit; credited, it writes the path's row `kind = 'accept'` in the same D1
   batch (one transaction; batches are serialized).
 - **Every publisher**, right before its push (`tools/batch_pr.sh` single and group landings, `tools/verdict_one.sh`
-  before `git_merge.sh` or the merge API, `tools/site_batch.sh` direct landings, `tools/writer_publish.py`'s
-  SolePublisher `final_check` and the durable writer), takes `kind = 'publish'` leases through POST `/api/queue`
+  before `git_merge.sh` or the merge API, `tools/backlog_pass.sh` before its merge API call, `tools/site_batch.sh`
+  direct landings, `tools/writer_publish.py`'s SolePublisher `final_check` and the durable writer), takes `kind = 'publish'` leases through POST `/api/queue`
   `{action: "path_reserve"}` (`tools/path_reserve.sh`). A path whose accepted receipt is not yet mirrored is refused:
   that path is held (not pushed, not rejected, tried again later), never dropped; nothing is revoked. A site receipt's
   own landing (`path#seq`) is never held by its own acceptance.
@@ -356,3 +356,53 @@ creates it on first use), shared by the accept and every publisher:
   says how. **Go-live exit criterion: the audit exits 0 over the trial's rows** (each violation explained by hand
   otherwise), in addition to `redAlerts` 0 and `wouldDoubleCredit` 0 or explained. Tests: `tests/acceptaudit.test.mjs`.
   Its PR side is the PR ledger (`pr_ledger_c9_rows`, one row per path), not the KV credit ledger (lib/ledger.ts).
+
+## Round 7 (Julian's conditions of 19 Dec 2026 for path reservation in shadow; branch `claude/reserve-writers`)
+
+- **Writers of a proof path on main, and where each reserves.** `tools/batch_pr.sh` (batch-pr.yml: single landing,
+  group landing), `tools/site_batch.sh` (batch-pr.yml, its lanes and site-gate.yml, called from batch-pr.yml, whose
+  OIDC `workflow_ref` is batch-pr.yml's), `tools/verdict_one.sh` (backlog.yml: before `tools/git_merge.sh` and the merge
+  API), `tools/writer_publish.py` (backlog.yml, started by the merger), and now `tools/backlog_pass.sh` (backlog.yml: the
+  merge API, right before each merge; held, left open with its label, when not reserved or unanswered; fail closed
+  when the helper is missing). `tools/git_merge.sh` group pushes carry only requests its slots' `verdict_one.sh`
+  reserved first (2700 s leases; a request lives at most its worker's 1200 s). Not proof writers:
+  `tools/physics_merge.py` (only `evidence/physics/...` and `content/physics/results.json`), `tools/proposal_vote.py`
+  (only `content/proposals/*.json`, `content/papers/*.md`), `tools/review_vote.py`, status-sync.yml (`data/catalog.json`),
+  land-audit.yml (`.github/land-audit-stop`). rented-lane.yml pushes nothing. Not covered by code: a maintainer's merge
+  by hand in GitHub's interface (verdict.yml credits it): do not merge proof pull requests by hand while the switch is on.
+  Tests: `tests/test_backlog_pass_reserve.sh`.
+- **The recheck outbox whose 3 uploads all failed is now recorded** (`tools/site_batch.sh --recheck-lost`, the batch
+  job's ALERT step): first the site once more (on HTTP 200 the mismatches are on their rows and the kill switch, D1
+  `sub_meta 'accept_kill'`, blocks every accept write until an operator removes it), else a tag
+  `refs/tags/oma-recheck-lost/<run>-<attempt>-<shard>` holding the outbox (a parentless commit, one file), which every
+  later run pulls (`SITE_RECHECK_LOST_REF`) like the artifacts: its mismatches go first and no acceptance is made while
+  any is left; a tag that cannot be listed or read holds every acceptance; deleted once the site took them. The step
+  still fails the job, and says which record holds the mismatches, or "NOT durable" when neither took them (then send
+  them by hand). **Go-live gate: no tag under `refs/tags/oma-recheck-lost/`** (`git ls-remote origin
+  'refs/tags/oma-recheck-lost/*'` prints nothing) **and no red "recheck outbox not uploaded" job since the last check.**
+  Tests: `tests/test_site_batch_remote.sh` case 103i.
+- **The outbox after the reviews of a4ebb677 and 984e3a7** (`tools/site_batch.sh`):
+  - *Delivery is the answer, not HTTP 200.* A mismatch leaves the outbox (and an artifact or a lost tag is deleted) only
+    when the site's answer is `ok: true`, has `{seq: <its seq>, ok: true}` in `results`, and says `killed: true`
+    (`recheck_taken`). The route answers 200 with `ok: false` for a seq it does not know: that record stays, and
+    acceptance stays held.
+  - *Only well-formed results.* A positive integer `seq`, a boolean `match`, and a string `detail` when there is one
+    (`recheck_valid`, as the route checks them). `{"seq": 60}` or `"match": "false"` never enters the outbox, is never
+    sent and never goes into a tag. The lost step prints it as an ALERT for an operator.
+  - *The lost tags are a hold that every acceptance checks.* `recheck_outbox_pending` lists
+    `refs/tags/oma-recheck-lost/*` again on every call, never cached for the run. A tag, or a listing that fails, means
+    no acceptance.
+  - *Fail closed.* The ALERT step runs before the restarts. A lane is restarted only when that step was skipped or kept a
+    durable record. When neither the site nor the tag took the mismatches, the records themselves are printed in the
+    step's log (`ALERT recheck lost record: ...`), and the job fails without restarting.
+  - *Every accepting lane.* The artifacts of all 6 site lanes (`site-0`..`site-5`) are pulled. The split's land job and
+    the gate's workers (site-gate.yml) set the same outbox, artifacts and lost tags, and keep their own outbox with
+    `--recheck-lost` before any restart.
+  - *Retiring a tag the site can never take* (a seq it does not know, or `OMA_ACCEPT_SHADOW=0`, which answers 404 to
+    every send). This is never automatic. An operator who has read the tag's file runs
+    `RECHECK_RETIRE_CONFIRM=<tag> REPO=<owner/repo> GH_TOKEN=... SITE_RECHECK_LOST_REF=refs/tags/oma-recheck-lost bash tools/site_batch.sh --recheck-retire <tag> "<reason, 10+ characters>"`.
+    The tag's commit is kept as `refs/tags/oma-recheck-retired/<name>`, with the reason and the time in its message (that
+    record is never deleted), and only then is the lost tag deleted. The command prints what the tag held. An artifact
+    that cannot be read is never deleted by the lanes: an operator deletes it by hand after reading it, and says so in
+    the go-live notes.
+  - Tests: `tests/test_site_batch_remote.sh` case 103i (9)-(14), `tests/test_recheck_outbox_workflows.py`.

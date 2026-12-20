@@ -41,7 +41,12 @@ source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2
 # The final reservation (tools/path_reserve.sh)
 if ! { [[ -r $ROOT/tools/path_reserve.sh ]] && source "$ROOT/tools/path_reserve.sh"; }; then
   # (tools/path_reserve.sh not there, a partial copy: the switch is still read on main; on, nothing is pushed: held)
-  path_reserve_on_commit() { local m; m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 1; [[ $m =~ ^on($|[[:space:]]) ]]; }
+  # (the live-reserve review P1 1: " on", blanks first, read as off; now its first line's first word, blanks trimmed as
+  # tools/path_reserve.sh reads it: "on" (any until) on, so held; "off" alone, or no word, off; anything else unknown:
+  # held. Never off on doubt)
+  path_reserve_on_commit() { local m mode until extra; m=$(git -C "$1" ls-tree "$2" -- .github/path-reserve 2>/dev/null) || return 2; [[ -n $m ]] || return 1
+    m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 2; read -r mode until extra <<< "${m%%$'\n'*}" || :
+    [[ $mode == on ]] && return 0; [[ -z $mode || ( $mode == off && -z $until ) ]] && return 1; return 2; }
   path_reserve() { : > "$2"; echo "path reserve: tools/path_reserve.sh is missing: held" >&2; return 2; }
 fi
 REPO="${REPO:?}"; WS="${WS:?}"; BC="${BC:?}"
@@ -104,7 +109,9 @@ esac
 # --- the site --------------------------------------------------------------------------------------------------------
 # (SITE_SPLIT=work, on the rented runner: the site is never called, not even read; renew, land and release: a claim made
 # already, whatever the site says of its queue now, is renewed, landed or given back)
-if [[ -z $SPLIT || $SPLIT == claim ]]; then
+# (--recheck-lost, the batch job's last step when its recheck outbox could not be uploaded: neither this read nor the token
+# check below; it records the outbox whatever the site says, recheck_outbox_lost)
+if [[ ( -z $SPLIT || $SPLIT == claim ) && ${1:-} != --recheck-lost && ${1:-} != --recheck-retire ]]; then
 qstate=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null) || qstate=""
 live=$(jq -r '.live // false' <<< "$qstate" 2>/dev/null) || live=false
 [[ $live == true ]] || { log "the site is not live: nothing to take"; exit 0; }
@@ -115,7 +122,7 @@ token() {  # [$1: seconds at most, 30]
   local m=${1:-30}; [[ $m =~ ^[0-9]+$ ]] && (( m >= 1 )) || m=1
   curl -sS -m "$m" -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -er '.value'
 }
-[[ $SPLIT == work ]] || token > /dev/null || die "no OIDC token: the site would refuse the job"
+[[ $SPLIT == work || ${1:-} == --recheck-lost || ${1:-} == --recheck-retire ]] || token > /dev/null || die "no OIDC token: the site would refuse the job"
 # A fresh token for every call: GitHub's tokens last minutes, and a claim's checks can take an hour.
 queue_api() {  # $1: a JSON object (the action and its fields); prints the answer; fails unless HTTP 200
   # (the body reaches curl on its stdin and the token reaches jq in its environment: never in a command's arguments,
@@ -242,21 +249,22 @@ recheck_report() {
   fi
   (( ${#res[@]} )) || return 0
   if ! time_left "$(( m + 5 ))"; then log "recheck: ${#res[@]} sampled accepts not sent (no time for it)"; return 0; fi
-  code=$(recheck_post "$m" 1 "${res[@]}")
+  code=$(recheck_post "$m" 1 /dev/null "${res[@]}")
   # (sent only once the site took it: a lost answer leaves them to the next landing step of this run, review P1-6)
   if [[ $code == 200 ]]; then for k in "${ks[@]}"; do RSENT[$k]=1; done; fi
   log "recheck: ${#res[@]} sampled accepts sent to the site (HTTP $code)"
   return 0
 }
-# recheck_post <timeout> <tries> <result JSON>...: ONE 'recheck' call of these results, tried up to <tries> times (2 s,
-# then 5 s apart); prints the last HTTP code (000: none). The body, its OIDC token in it, reaches curl on its stdin:
-# never in a command's arguments (review P2)
+# recheck_post <timeout> <tries> <answer file> <result JSON>...: ONE 'recheck' call of these results, tried up to <tries>
+# times (2 s, then 5 s apart); prints the last HTTP code (000: none), the site's answer in <answer file> (/dev/null: not
+# kept). The body, its OIDC token in it, reaches curl on its stdin: never in a command's arguments (review P2)
 recheck_post() {
-  local m=$1 tries=$2 t code=000 oidc; shift 2
+  local m=$1 tries=$2 ans=$3 t code=000 oidc; shift 3
   for (( t = 1; t <= tries; t++ )); do
     oidc=$(token 5 2>/dev/null) || oidc=""
+    : > "$ans" 2>/dev/null || true
     code=$(printf '%s\n' "$@" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}' 2>/dev/null |
-      curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+      curl -sS -m "$m" -o "$ans" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
     [[ $code == 200 ]] && break
     (( t < tries )) && sleep $(( t == 1 ? 2 : 5 ))
   done
@@ -275,6 +283,29 @@ recheck_post() {
 # the run (recheck_outbox_pending: fail closed). The simplest durable store the runner can reach when the site cannot:
 # the D1 tables are the site's, the one place a mismatch could not reach; the actions cache keeps only the newest save of
 # a key prefix (two lanes saving at once would drop one) and is evicted after 7 days unused.
+# recheck_valid <JSON line>: a re-check result the site's 'recheck' action takes (app/api/queue/route.ts: seq a positive
+# integer, match a boolean, detail a string when there); recheck_mismatch: one with match false. The live-prep-3 and
+# reserve-writers reviews (P1-5, P1-6): {"seq": 60} and {"seq": 60, "match": "false"} passed as results, were sent,
+# answered 400 for ever (a wedge) or skipped as "not a mismatch" and their record deleted.
+recheck_valid() {
+  jq -e 'type == "object" and (.seq | type) == "number" and .seq >= 1 and .seq == (.seq | floor) and .seq <= 9007199254740991
+    and (.match | type) == "boolean" and ((has("detail") | not) or (.detail | type) == "string")' <<< "$1" > /dev/null 2>&1
+}
+recheck_mismatch() { recheck_valid "$1" && jq -e '.match == false' <<< "$1" > /dev/null 2>&1; }
+# recheck_taken <answer file> <result JSON>...: the seqs (one a line) the site's answer confirms it holds: the answer is
+# {ok: true, results: [{seq, ok}], killed} (lib/acceptshadow.ts acceptRecheck), each result taken only on its own
+# {seq: <its seq>, ok: true}, and a mismatch only while the answer says the kill switch is set (killed: true). HTTP 200
+# alone is not delivery (the reviews' P1-5: the route answers 200 with results [{seq: 999, ok: false}] for a row it does
+# not know): a record is dropped from the outbox, an artifact or a tag deleted, only for these.
+recheck_taken() {
+  local ans=$1; shift
+  (( $# )) || return 0
+  printf '%s\n' "$@" | jq -rs --slurpfile a "$ans" '. as $sent | ($a[0] // {}) as $a
+    | if ($a | type) != "object" or $a.ok != true or ($a.results | type) != "array" then empty else
+      $sent[] | select(type == "object") | .seq as $s | .match as $m
+      | select(any($a.results[]; type == "object" and .seq == $s and .ok == true))
+      | select($m == true or $a.killed == true) | $s end' 2>/dev/null | { grep -E '^[0-9]+$' || true; } | sort -u
+}
 recheck_outbox_file() {
   local g
   if [[ -n ${SITE_RECHECK_OUTBOX:-} ]]; then printf '%s\n' "$SITE_RECHECK_OUTBOX"; return 0; fi
@@ -283,6 +314,7 @@ recheck_outbox_file() {
 }
 recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq already there: kept as it is)
   local f s; f=$(recheck_outbox_file) || return 1
+  recheck_mismatch "$1" || return 1   # (only a well-formed mismatch: never a record the site must refuse for ever)
   s=$(jq -r '.seq' <<< "$1" 2>/dev/null) && [[ $s =~ ^[0-9]+$ ]] || return 1
   {
     flock -x 9 || return 1
@@ -331,10 +363,10 @@ recheck_outbox_take() {
   else
     while IFS= read -r line || [[ -n $line ]]; do
       [[ $line =~ [^[:space:]] ]] || continue
-      if ! jq -e 'type == "object" and (.seq | type) == "number"' <<< "$line" > /dev/null 2>&1; then
-        log "ALERT recheck: the artifact $n (id $id) holds a line that is not a result: NOT recovered, kept for the next run, no acceptance from this run"; rc=1; break
+      if ! recheck_valid "$line"; then
+        log "ALERT recheck: the artifact $n (id $id) holds a line that is not a result: NOT recovered, kept for the next run (never deleted), no acceptance from this run"; rc=1; break
       fi
-      jq -e '.match == false' <<< "$line" > /dev/null 2>&1 || continue
+      recheck_mismatch "$line" || continue
       recheck_outbox_add "$line" || { log "ALERT recheck: a mismatch of the artifact $n (id $id) could not join the outbox: kept for the next run, no acceptance from this run"; rc=1; break; }
     done < "$t"
   fi
@@ -346,13 +378,33 @@ recheck_outbox_take() {
 # (<outbox>.pullfail: recheck_outbox_pending holds every acceptance then; an artifact that failed is not in .pulled, so
 # recheck_outbox_send never deletes it). Nothing without SITE_RECHECK_ARTIFACTS.
 recheck_outbox_pull() {
-  local f n ids id key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
-  [[ -n ${SITE_RECHECK_ARTIFACTS:-} ]] || return 0
+  local f n ids id key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1} p refs sha ref
+  [[ -n ${SITE_RECHECK_ARTIFACTS:-} || -n ${SITE_RECHECK_LOST_REF:-} ]] || return 0
   f=$(recheck_outbox_file) || return 1
   # (once per workflow run: a runner kept between runs pulls again in the next one)
   [[ $(cat "$f.pullrun" 2>/dev/null) != "$key" ]] || { [[ ! -e $f.pullfail ]]; return; }
   printf '%s\n' "$key" > "$f.pullrun" || return 1; touch "$f.pulled" || return 1; rm -f "$f.pullfail"
-  for n in $SITE_RECHECK_ARTIFACTS; do
+  # (when this pull began, 10 minutes early for clock skew: recheck_artifacts_fresh looks for artifacts uploaded since)
+  date -u -d '-600 seconds' +%Y-%m-%dT%H:%M:%SZ > "$f.pullat" 2>/dev/null || rm -f "$f.pullat"
+  # the outboxes an earlier job could not upload, kept as tags by its last step (recheck_outbox_lost): each tag's
+  # mismatches join the outbox as an artifact's do; a listing or a tag that fails holds every acceptance (fail closed)
+  if [[ -n ${SITE_RECHECK_LOST_REF:-} ]]; then
+    touch "$f.pulledtags" || return 1
+    if ! p=$(recheck_lost_prefix) || ! refs=$(recheck_lost_git 60 ls-remote --refs "$(recheck_lost_remote)" "$p/*" 2>/dev/null); then
+      : > "$f.pullfail"; log "ALERT recheck: the lost outboxes ($SITE_RECHECK_LOST_REF/*) could not be listed: no acceptance from this run"
+    else
+      while read -r sha ref; do
+        [[ -n $sha ]] || continue
+        if [[ $sha =~ ^[0-9a-f]{40}$ && $ref == "$p/"* && ${ref#"$p/"} =~ ^[A-Za-z0-9._-]{1,100}$ ]] && recheck_lost_take "$f" "$sha" "$ref"; then
+          grep -qxF "$ref" "$f.pulledtags" 2>/dev/null || printf '%s\n' "$ref" >> "$f.pulledtags"
+          log "recheck: the mismatches of an earlier job's lost outbox ($ref) joined the recheck outbox"
+        else
+          : > "$f.pullfail"; log "ALERT recheck: the lost outbox $ref could not be read: kept for the next run, no acceptance from this run"
+        fi
+      done <<< "$refs"
+    fi
+  fi
+  for n in ${SITE_RECHECK_ARTIFACTS:-}; do
     [[ $n =~ ^[A-Za-z0-9._-]{1,100}$ ]] || continue
     ids=$(recheck_outbox_list "$n") || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
     for id in $ids; do
@@ -367,11 +419,58 @@ recheck_outbox_pull() {
   done
   [[ ! -e $f.pullfail ]]
 }
+# recheck_artifacts_fresh <outbox>: the recheck artifacts uploaded after this run's pull (the live-reserve review, Codex +
+# Neon P1 3: recheck_outbox_pull runs once a run, so an artifact another job uploaded after it was never seen by this
+# run, which went on accepting). Read on EVERY call (recheck_outbox_pending), as the lost tags are: ONE listing of the
+# repository's newest artifacts (a page of 100, all names; one request, not one per name); each artifact named in
+# SITE_RECHECK_ARTIFACTS, not expired, neither pulled (<outbox>.pulled) nor spent (<outbox>.spent: deleted once the site
+# took it) is pulled now (recheck_outbox_take), so its mismatches join the outbox and hold acceptance until sent. A full
+# page all newer than the pull (<outbox>.pullat), or no pull time: every name listed in full (recheck_outbox_list).
+# 0 nothing left unpulled; 1 a listing or a pull failed (the caller holds: no acceptance)
+recheck_artifacts_fresh() {
+  local f=$1 body names full oldest at ids="" l n id
+  names=$(printf '%s\n' ${SITE_RECHECK_ARTIFACTS:-} | jq -Rsc 'split("\n") | map(select(test("^[A-Za-z0-9._-]{1,100}$")))') || return 1
+  [[ $names != "[]" ]] || return 0
+  body=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f per_page=100 2>/dev/null) || return 1
+  full=$(jq -r '.artifacts | if type == "array" then (length >= 100) else error("not a listing") end' <<< "$body" 2>/dev/null) &&
+    [[ $full == true || $full == false ]] || return 1
+  oldest=$(jq -r '[.artifacts[] | .created_at | strings] | min // ""' <<< "$body" 2>/dev/null) || return 1
+  at=$(cat "$f.pullat" 2>/dev/null) || at=""
+  if [[ $full == true && ( -z $at || -z $oldest || $oldest > $at ) ]]; then
+    for n in $(jq -r '.[]' <<< "$names"); do
+      l=$(recheck_outbox_list "$n") || return 1
+      while read -r id; do [[ -z $id ]] || ids+="$n"$'\t'"$id"$'\n'; done <<< "$l"
+    done
+  else
+    ids=$(jq -r --argjson n "$names" '.artifacts[] | select(type == "object" and .expired == false and (.name | IN($n[])))
+      | "\(.name)\t\(.id)"' <<< "$body" 2>/dev/null) || return 1
+  fi
+  while IFS=$'\t' read -r n id; do
+    [[ $id =~ ^[0-9]+$ ]] || continue
+    grep -sqx "$id" "$f.pulled" "$f.spent" && continue
+    recheck_outbox_take "$f" "$n" "$id" || return 1
+    printf '%s\n' "$id" >> "$f.pulled" || return 1
+    log "recheck: an artifact uploaded after this run's pull ($n, id $id) joined the recheck outbox: no acceptance until the site took it"
+  done <<< "$ids"
+  return 0
+}
 # recheck_outbox_pending: 0 when a mismatch waits in the outbox, an artifact of one could not be pulled, or the outbox
 # cannot be read (fail closed: no acceptance), 1 when none
 recheck_outbox_pending() {
-  local f; f=$(recheck_outbox_file) || return 0
+  local f p refs; f=$(recheck_outbox_file) || return 0
   [[ ! -e $f.pullfail ]] || return 0
+  # (the artifacts uploaded since this run's pull, read again on EVERY call: recheck_artifacts_fresh)
+  if [[ -n ${SITE_RECHECK_ARTIFACTS:-} ]] && ! recheck_artifacts_fresh "$f"; then
+    log "recheck: the recheck artifacts could not be listed or pulled again: no acceptance"; return 0
+  fi
+  # (the lost outboxes, read again on EVERY call, never cached for the run (the reserve-writers review, P1-4: a tag
+  # another lane pushed after this run's pull was missed): while any tag is there, or the tags cannot be listed, no
+  # acceptance; the tags go only once the site confirmed every mismatch they held (recheck_outbox_send))
+  if [[ -n ${SITE_RECHECK_LOST_REF:-} ]]; then
+    p=$(recheck_lost_prefix) || return 0
+    refs=$(recheck_lost_git 30 ls-remote --refs "$(recheck_lost_remote)" "$p/*" 2>/dev/null) || { log "recheck: the lost outboxes could not be listed: no acceptance"; return 0; }
+    [[ -z $refs ]] || { log "recheck: a lost outbox waits for the site ($(awk '{print $2}' <<< "$refs" | head -3 | tr '\n' ' ')): no acceptance"; return 0; }
+  fi
   [[ -e $f ]] || return 1
   [[ -r $f ]] || return 0
   [[ -s $f ]]
@@ -383,39 +482,267 @@ recheck_outbox_pending() {
 # the outbox is empty: the file is removed (the job's end uploads nothing) and the artifacts pulled are deleted
 # (recheck_outbox_pull). Never waits past three cuts of <timeout> (default 10 s) and 7 s of pauses a call
 recheck_outbox_send() {
-  local m=${1:-10} f all=() code n k id ok=1 c=${RECHECK_CHUNK:-200}; shift || true
+  local m=${1:-10} f all=() code n k id ok=1 c=${RECHECK_CHUNK:-200} p ref ans taken; shift || true
   [[ $c =~ ^[0-9]+$ ]] && (( c >= 1 && c <= 200 )) || c=200
   f=$(recheck_outbox_file) || f=""
-  if [[ -n $f && -s $f ]]; then mapfile -t all < <(jq -c 'select(type == "object" and (.seq | type) == "number")' "$f" 2>/dev/null); fi
-  all+=("$@")
+  local raw=() line bad=0 one
+  # (each line parsed on its own, its status checked (the live-reserve review, Codex + Neon P1 2: `mapfile < <(jq -c .)`
+  # lost jq's failure: a corrupt first line sent nothing and answered 0, so the lost step said "taken by the site" and
+  # durable=1, and a corrupt line further down dropped every valid line after it): a line that is not one JSON value is
+  # bad, kept where it is, never sent, and the send is not complete; the valid lines around it are still sent)
+  if [[ -n $f && -e $f ]]; then
+    if [[ ! -r $f ]]; then bad=$(( bad + 1 )); log "ALERT recheck: the recheck outbox $f cannot be read"
+    else
+      while IFS= read -r line || [[ -n $line ]]; do
+        [[ $line =~ [^[:space:]] ]] || continue
+        if one=$(jq -c . <<< "$line" 2>/dev/null) && [[ -n $one && $one != *$'\n'* ]]; then raw+=("$one")
+        else bad=$(( bad + 1 )); log "ALERT recheck: an outbox line that is not JSON, not sent, kept: $(head -c 400 <<< "$line")"; fi
+      done < "$f"
+    fi
+  fi
+  raw+=("$@")
+  # (only well-formed mismatches are sent: a line the site must refuse (HTTP 400 for every call it is in, the reviews'
+  # P1-6) is not sent, stays where it is, and the send is not complete: no acceptance until an operator looked)
+  for line in "${raw[@]}"; do
+    if recheck_mismatch "$line"; then all+=("$line"); else bad=$(( bad + 1 )); log "ALERT recheck: not a well-formed mismatch, not sent, kept: $(head -c 400 <<< "$line")"; fi
+  done
+  (( bad == 0 )) || ok=0
   n=${#all[@]}
+  ans=$(mktemp "${TMPDIR:-/tmp}/recheck-answer.XXXXXX") || return 1
   for (( k = 0; k < n; k += c )); do
     local part=("${all[@]:k:c}")
-    code=$(recheck_post "$m" 3 "${part[@]}")
+    code=$(recheck_post "$m" 3 "$ans" "${part[@]}")
     log "recheck: ${#part[@]} re-check mismatch(es) sent to the site (HTTP $code)$([[ $code == 200 ]] || echo ': kept in the recheck outbox, sent again by the next landing step or run; no acceptance from this runner until then')"
     [[ $code == 200 ]] || { ok=0; break; }
-    if [[ -n $f && -e $f ]]; then
+    # (dropped only what the answer confirms, record by record: recheck_taken)
+    taken=$(recheck_taken "$ans" "${part[@]}")
+    if [[ $(wc -w <<< "$taken") != "${#part[@]}" ]]; then
+      ok=0
+      log "ALERT recheck: the site answered HTTP 200 but did not confirm $(( ${#part[@]} - $(wc -w <<< "$taken") )) of ${#part[@]} mismatch(es) (seqs not confirmed: $(printf '%s\n' "${part[@]}" | jq -r '.seq' 2>/dev/null | grep -vxF -f <(printf '%s\n' $taken) | tr '\n' ' ')): kept, no acceptance until it does (a seq the site does not know stays: docs/accept-at-hz1.md, retiring a lost outbox)"
+    fi
+    if [[ -n $f && -e $f && -n $taken ]]; then
       {
-        flock -x 9 || return 1
-        jq -c --slurpfile sent <(printf '%s\n' "${part[@]}") 'select(.seq as $s | [$sent[] | .seq] | index($s) | not)' "$f" > "$f.tmp" 2>/dev/null &&
-          mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 1; }
+        flock -x 9 || { rm -f "$ans"; return 1; }
+        # (line by line, raw: a line that is not JSON is kept as it is, never the cause of a failed rewrite)
+        jq -Rr --argjson took "[$(tr '\n' ',' <<< "$taken" | sed 's/,$//')]" 'select(test("[^[:space:]]")) as $l
+          | ($l | try fromjson catch null) as $o | if ($o | type) == "object" and ($o.seq | type) == "number" and ($o.seq | IN($took[]))
+            then empty else $l end' "$f" > "$f.tmp" 2>/dev/null &&
+          mv -f "$f.tmp" "$f" || { rm -f "$f.tmp" "$ans"; return 1; }
       } 9>> "$f.lock"
     fi
+    (( ok )) || break
   done
+  rm -f "$ans"
   (( ok )) || return 1
   [[ -n $f ]] || return 0
+  # (an outbox that only had mismatches the site already took or nothing at all)
   # (all taken: nothing for the job's end to upload; the earlier runs' artifacts are spent)
   [[ -s $f ]] || rm -f "$f"
   if [[ ! -e $f && -s $f.pulled && -n ${SITE_RECHECK_ARTIFACTS:-} ]]; then
     while read -r id; do
       [[ $id =~ ^[0-9]+$ ]] || continue
-      timeout 30 gh api -X DELETE "repos/$REPO/actions/artifacts/$id" > /dev/null 2>&1 ||
+      if timeout 30 gh api -X DELETE "repos/$REPO/actions/artifacts/$id" > /dev/null 2>&1; then
+        printf '%s\n' "$id" >> "$f.spent"   # (a listing that still shows it is not pulled again: recheck_artifacts_fresh)
+      else
         log "ALERT recheck: the artifact $id (mismatches the site took) could not be deleted: its mismatches are sent again by a later run"
+      fi
     done < "$f.pulled"
     : > "$f.pulled"
+    [[ ! -s $f.spent ]] || { tail -n 2000 "$f.spent" > "$f.spent.tmp" && mv -f "$f.spent.tmp" "$f.spent"; } || rm -f "$f.spent.tmp"
+  fi
+  # (the lost outboxes pulled, recheck_outbox_lost: the site took every mismatch they held)
+  if [[ ! -e $f && -s $f.pulledtags ]] && p=$(recheck_lost_prefix); then
+    local dels=()
+    while read -r ref; do [[ $ref == "$p/"* ]] && dels+=(":$ref"); done < "$f.pulledtags"
+    if (( ${#dels[@]} )) && ! recheck_lost_git 60 push -q "$(recheck_lost_remote)" "${dels[@]}" > /dev/null 2>&1; then
+      # (another lane that pulled the same tags may have deleted them first: no ALERT when every one is gone)
+      local left="" r2
+      for r2 in "${dels[@]#:}"; do
+        if ! recheck_lost_git 30 ls-remote --exit-code --refs "$(recheck_lost_remote)" "$r2" > /dev/null 2>&1; then
+          [[ $? == 2 ]] || left+="$r2 "
+        else left+="$r2 "; fi
+      done
+      if [[ -n $left ]]; then log "ALERT recheck: the lost outboxes the site took could not be deleted ($left): their mismatches are sent again by a later run"
+      else log "recheck: the lost outboxes the site took were already deleted (another lane)"; fi
+    fi
+    : > "$f.pulledtags"
   fi
   return 0
 }
+# The lost outbox (Julian 19 Dec, live-prep-3: "all 3 outbox uploads fail" kept no durable record). The batch job's last
+# step runs `site_batch.sh --recheck-lost` when its 3 uploads of the outbox all failed (batch-pr.yml): the mismatches it
+# holds reach no later run that way, and the hosted runner's disk goes with the job. recheck_outbox_lost records them,
+# first that works:
+#   1. the site, once more (recheck_outbox_send): on HTTP 200 the site holds each mismatch, and the first one sets its kill
+#      switch (D1 sub_meta 'accept_kill', lib/acceptshadow.ts acceptRecheck): no accept write, credit or mirror until an
+#      operator removes it. Durable, and it blocks credit at acceptance by itself;
+#   2. a tag, SITE_RECHECK_LOST_REF/<run id>-<attempt>-<SITE_RECHECK_LOST_NAME> (refs/tags/oma-recheck-lost/... in the
+#      batch job), on a parentless commit whose tree holds only oma-recheck-outbox.jsonl (no workflow file: the job's token
+#      may create it), pushed up to 3 times. Every later run that pulls (recheck_outbox_pull, SITE_RECHECK_LOST_REF set)
+#      joins its mismatches to its outbox, so sends them first and makes no acceptance while any is left (as an
+#      artifact's); a tag that cannot be listed or read holds every acceptance; the tags are deleted once the site took
+#      every mismatch. Go-live gate (docs/accept-at-hz1.md): no tag under refs/tags/oma-recheck-lost/.
+# 0 when the outbox is empty, the site took it, or the tag kept every line AND the site's kill switch row is set (the
+# live-reserve review P1 3: recheck_outbox_lost below); else 1 (the step's ALERT says which records and holds exist).
+# The step fails the job either way (an operator looks). SITE_RECHECK_LOST_REMOTE: where the tags are (default
+# https://github.com/$REPO, with GH_TOKEN; tests: a local repository). Its git work is in $BC/recheck-lost.git.
+recheck_lost_prefix() {  # the tags' prefix, checked; fails when SITE_RECHECK_LOST_REF is unset or not a tag prefix
+  local p=${SITE_RECHECK_LOST_REF:-}
+  [[ $p =~ ^refs/tags/[A-Za-z0-9._-]{1,60}$ ]] || return 1
+  printf '%s\n' "$p"
+}
+recheck_lost_remote() { printf '%s\n' "${SITE_RECHECK_LOST_REMOTE:-https://github.com/$REPO}"; }
+recheck_lost_git() {  # <seconds> <git arguments>...: git in $BC/recheck-lost.git (made when missing), cut after <seconds>
+  local t=$1 d="$BC/recheck-lost.git" a=(); shift
+  [[ -d $d ]] || git init -q --bare "$d" > /dev/null 2>&1 || return 1
+  [[ -n ${GH_TOKEN:-} ]] && a=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+  timeout -k 5 "$t" git -C "$d" "${a[@]}" "$@"
+}
+# recheck_lost_take <outbox> <commit> <tag>: one lost outbox's mismatches into the outbox, as recheck_outbox_take: 0 only
+# when the tag still names <commit>, its file was read whole, every non-empty line is a result and every mismatch is in
+# the outbox
+recheck_lost_take() {
+  local f=$1 sha=$2 ref=$3 t line rc=0
+  t=$(mktemp "$f.lost.XXXXXX") || return 1
+  if ! recheck_lost_git 60 fetch -q --no-tags "$(recheck_lost_remote)" "+$ref:refs/oma/recheck-lost" > /dev/null 2>&1 ||
+     [[ $(recheck_lost_git 10 rev-parse --verify -q 'refs/oma/recheck-lost^{commit}' 2>/dev/null) != "$sha" ]] ||
+     ! recheck_lost_git 30 cat-file blob "$sha:oma-recheck-outbox.jsonl" > "$t" 2>/dev/null; then
+    rm -f "$t"; return 1
+  fi
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ $line =~ [^[:space:]] ]] || continue
+    recheck_valid "$line" || { rc=1; break; }
+    recheck_mismatch "$line" || continue
+    recheck_outbox_add "$line" || { rc=1; break; }
+  done < "$t"
+  rm -f "$t"
+  return "$rc"
+}
+# recheck_kill_post <why> [<seq>...]: the site's SHARED hold (the live-reserve review, Codex + Neon P1 3): the queue's
+# 'accept_kill' action writes the kill switch's D1 row (sub_meta 'accept_kill', lib/acceptshadow.ts acceptKillSet; never
+# overwritten, an earlier record kept), which every accepting lane reads before it accepts (the 'accept' action: 503
+# accept_killed; the accept lane's gate; the mirror: 409; owed and the credit statements) until an operator removes it.
+# 0 only when the site answered that the row is set (HTTP 200, killed: true); up to 3 tries.
+recheck_kill_post() {
+  local why=$1 t code=000 oidc ans; shift
+  ans=$(mktemp "${TMPDIR:-/tmp}/recheck-kill.XXXXXX") || return 1
+  for t in 1 2 3; do
+    oidc=$(token 5 2>/dev/null) || oidc=""
+    : > "$ans"
+    code=$(printf '%s\n' "$@" | OIDC="$oidc" jq -Rsc --arg w "$why" --arg r "${GITHUB_RUN_ID:-0}-${GITHUB_RUN_ATTEMPT:-1}-${SITE_RECHECK_LOST_NAME:-job}" \
+        '{action: "accept_kill", why: $w, run: $r, seqs: [split("\n")[] | select(test("^[1-9][0-9]{0,15}$")) | tonumber] | unique | .[0:200], oidc: env.OIDC}' 2>/dev/null |
+      curl -sS -m 10 -o "$ans" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+    if [[ $code == 200 ]] && jq -e '.ok == true and .killed == true' "$ans" > /dev/null 2>&1; then rm -f "$ans"; return 0; fi
+    (( t < 3 )) && sleep $(( 5 * t ))
+  done
+  rm -f "$ans"
+  log "recheck lost: the site's kill switch could not be set (HTTP $code)"
+  return 1
+}
+# recheck_lost_push <commit> <tag>: the tag pushed, up to 3 tries. 0 once pushed
+recheck_lost_push() {
+  local t
+  for t in 1 2 3; do
+    recheck_lost_git 60 push -q "$(recheck_lost_remote)" "$1:$2" > /dev/null 2>&1 && return 0
+    (( t < 3 )) && sleep $(( 10 * t ))
+  done
+  return 1
+}
+# recheck_lost_commit <file> <message>: a parentless commit whose tree holds only <file> as oma-recheck-outbox.jsonl
+recheck_lost_commit() {
+  local blob tree
+  blob=$(recheck_lost_git 30 hash-object -w --stdin < "$1") &&
+    tree=$(printf '100644 blob %s\toma-recheck-outbox.jsonl\n' "$blob" | recheck_lost_git 30 mktree) &&
+    recheck_lost_git 30 -c user.name=batch -c user.email=batch@localhost commit-tree "$tree" -m "$2"
+}
+# The live-reserve review (Codex + Neon) P1 2 and 3: a corrupt line made the send answer 0 (durable=1, nothing sent, no
+# tag); and when the site took nothing, no hold was SHARED: only this job stopped restarting. Now: (1) the site once more;
+# else (2) the site's kill switch row (recheck_kill_post: every accepting lane holds) AND (3) the tag of the well-formed
+# mismatches (pulled by every later run, as before); a line that is not a well-formed mismatch: the RAW outbox, whole, as
+# its own tag <ref>-raw (the same prefix: every lane holds while it is there, it is never sendable, an operator retires it
+# by hand, recheck_lost_retire). 0 (durable=1, the restarts run) ONLY when the site took them, or when every line was
+# kept in the tag AND the kill row is set; anything else 1: the job fails red, no restart, the ALERT says which holds exist.
+recheck_outbox_lost() {
+  local f n seqs p name ref c line good badn=0 tagged=0 rawtag=0 killed=0 why
+  f=$(recheck_outbox_file) || { log "ALERT recheck lost: the recheck outbox cannot be found: NOT durable"; return 1; }
+  [[ -s $f ]] || { log "recheck lost: the recheck outbox is empty: nothing lost"; return 0; }
+  n=$(jq -s length "$f" 2>/dev/null) || n="?"
+  seqs=$(jq -Rr 'fromjson? | .seq? // empty' "$f" 2>/dev/null | tr '\n' ' ') || seqs="?"
+  if recheck_outbox_send 10; then
+    log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }) taken by the site at the last try: its kill switch (D1 sub_meta 'accept_kill') holds every accept write until an operator removes it"
+    return 0
+  fi
+  [[ -s $f ]] || { log "recheck lost: the recheck outbox emptied meanwhile: nothing lost"; return 0; }
+  # (the site did not take them: its shared hold first, whatever else works)
+  why="recheck outbox lost: mismatches the site has not taken (seqs: ${seqs% })"
+  # shellcheck disable=SC2086
+  recheck_kill_post "${why:0:300}" $seqs && killed=1
+  if ! p=$(recheck_lost_prefix); then
+    log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }) the site has not taken, and no SITE_RECHECK_LOST_REF to keep them: NOT durable, send them by hand; the site's kill switch $( (( killed )) && echo "IS set (every accepting lane holds)" || echo "could NOT be set either: NO shared hold")"
+    recheck_lost_print "$f"; return 1
+  fi
+  name=${SITE_RECHECK_LOST_NAME:-job}; [[ $name =~ ^[A-Za-z0-9._-]{1,40}$ ]] || name=job
+  ref="$p/${GITHUB_RUN_ID:-0}-${GITHUB_RUN_ATTEMPT:-1}-$name"
+  # (only well-formed mismatches go in the tag (the reserve-writers review, P1-6: a line the site refuses made a tag no
+  # run could ever send); the others are printed here, and the raw outbox is kept whole in <ref>-raw)
+  good=$(mktemp "$f.good.XXXXXX") || { recheck_lost_print "$f"; return 1; }
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ $line =~ [^[:space:]] ]] || continue
+    if recheck_mismatch "$line"; then printf '%s\n' "$(jq -c . <<< "$line")" >> "$good"; else badn=$(( badn + 1 )); log "ALERT recheck lost: a line that is not a well-formed mismatch, NOT kept in the tag (send it by hand once corrected): $(head -c 400 <<< "$line")"; fi
+  done < "$f"
+  if [[ -s $good ]] && c=$(recheck_lost_commit "$good" "recheck outbox not uploaded: $n mismatch(es), seqs ${seqs% }") && recheck_lost_push "$c" "$ref"; then
+    tagged=1
+    log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }) the site has not taken kept as the tag $ref: every later run sends them first and accepts nothing until the site took them"
+  fi
+  rm -f "$good"
+  if (( badn )) && c=$(recheck_lost_commit "$f" "recheck outbox not uploaded, RAW (lines that are not well-formed mismatches): retire by hand once read") &&
+     recheck_lost_push "$c" "$ref-raw"; then
+    rawtag=1
+    log "ALERT recheck lost: the raw outbox ($badn line(s) that are not well-formed mismatches) kept as the tag $ref-raw: every lane holds until an operator retires it (recheck_lost_retire)"
+  fi
+  if (( killed && tagged && badn == 0 )); then
+    log "ALERT recheck lost: the site's kill switch is set too (every accepting lane holds until an operator removes it)"
+    return 0
+  fi
+  # (fail closed: the job fails red and its lane does not restart; the records themselves go to this job's log)
+  log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }): $( (( tagged )) && echo "kept as the tag $ref" || echo "neither the site nor the tag $ref took them: NOT durable, send them by hand")$( (( badn )) && echo "; $badn line(s) not well-formed$( (( rawtag )) && echo ", kept raw as $ref-raw" || echo ", NOT kept")"); the shared hold (the site's kill switch) $( (( killed )) && echo "is set" || echo "could NOT be set$( (( tagged || rawtag )) && echo " (only the lanes that read the tags hold)" || echo ": NO shared hold")"); acceptance stays held here (no restart)"
+  recheck_lost_print "$f"
+  return 1
+}
+recheck_lost_print() {  # <outbox>: its records, one ALERT line each, to the log (the only copy left when nothing took them)
+  local line
+  while IFS= read -r line || [[ -n $line ]]; do
+    [[ $line =~ [^[:space:]] ]] || continue
+    log "ALERT recheck lost record: $(head -c 1000 <<< "$line")"
+  done < "$1"
+}
+# recheck_lost_retire <tag> <reason>: an operator's reviewed retirement of ONE lost outbox the site can never take (a seq
+# it does not know, or the shadow off: 404 for every send; the reserve-writers review, P1-6). Never automatic: only by
+# hand (`site_batch.sh --recheck-retire <tag> <reason>` with RECHECK_RETIRE_CONFIRM=<tag>, docs/accept-at-hz1.md). The
+# tag's commit is kept under refs/tags/oma-recheck-retired/<name> with the reason and the time in its message (a record
+# that is never deleted), and only then is the lost tag deleted. 0 when retired.
+recheck_lost_retire() {
+  local ref=$1 why=$2 p name sha tree c dst
+  p=$(recheck_lost_prefix) || { log "recheck retire: SITE_RECHECK_LOST_REF is not set"; return 1; }
+  [[ $ref == "$p/"* ]] && name=${ref#"$p/"} && [[ $name =~ ^[A-Za-z0-9._-]{1,100}$ ]] || { log "recheck retire: $ref is not a lost outbox under $p/"; return 1; }
+  [[ ${RECHECK_RETIRE_CONFIRM:-} == "$ref" ]] || { log "recheck retire: set RECHECK_RETIRE_CONFIRM=$ref to retire it (never automatic)"; return 1; }
+  [[ $why =~ [^[:space:]] && ${#why} -ge 10 ]] || { log "recheck retire: give the reason (10 characters at least)"; return 1; }
+  sha=$(recheck_lost_git 30 ls-remote --refs "$(recheck_lost_remote)" "$ref" 2>/dev/null | awk 'NR == 1 {print $1}')
+  [[ $sha =~ ^[0-9a-f]{40}$ ]] || { log "recheck retire: $ref is not there"; return 1; }
+  recheck_lost_git 60 fetch -q --no-tags "$(recheck_lost_remote)" "+$ref:refs/oma/recheck-retire" > /dev/null 2>&1 &&
+    [[ $(recheck_lost_git 10 rev-parse --verify -q 'refs/oma/recheck-retire^{commit}') == "$sha" ]] &&
+    tree=$(recheck_lost_git 10 rev-parse "$sha^{tree}") || { log "recheck retire: $ref could not be read"; return 1; }
+  log "recheck retire: $ref holds: $(recheck_lost_git 10 cat-file blob "$sha:oma-recheck-outbox.jsonl" 2>/dev/null | head -c 2000 | tr '\n' ' ')"
+  c=$(recheck_lost_git 30 -c user.name=batch -c user.email=batch@localhost commit-tree "$tree" -p "$sha" \
+      -m "retired lost recheck outbox $ref at $(date -u +%FT%TZ)" -m "reason: $why") || return 1
+  dst="refs/tags/oma-recheck-retired/$name"
+  recheck_lost_git 60 push -q "$(recheck_lost_remote)" "$c:$dst" > /dev/null 2>&1 || { log "recheck retire: the record $dst could not be pushed: $ref kept"; return 1; }
+  recheck_lost_git 60 push -q "$(recheck_lost_remote)" --force-with-lease="$ref:$sha" ":$ref" > /dev/null 2>&1 ||
+    { log "recheck retire: $ref could not be deleted (changed meanwhile?): kept; the record is $dst"; return 1; }
+  log "recheck retire: $ref retired by hand (reason: $why); its record is $dst"
+}
+if [[ ${1:-} == --recheck-lost ]]; then recheck_outbox_lost; exit $?; fi
+if [[ ${1:-} == --recheck-retire ]]; then recheck_lost_retire "${2:-}" "${3:-}"; exit $?; fi
 # recheck_settle <index>: a file sampled for a re-check (RSAMPLE), once the check here gave its verdict: 0 when this
 # decided the file (the caller goes on to the next), 1 when the verdict here stands as for any file. The checking
 # server's result is v.<index>.hz.json (tools/site_batch_remote.sh r_verdict). Review P1-6: the verdict here no longer
@@ -3614,9 +3941,11 @@ if (( has_accepted )); then
     # pushed onto (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z): each path as its receipt's own landing (never held
     # by that receipt's own acceptance); a path the site reserved for ANOTHER receipt credited at acceptance keeps its
     # place, planned again without it; no answer: not pushed, again after a pause)
-    if path_reserve_on_commit "$WS" "$LIVE"; then
+    sw=0; path_reserve_on_commit "$WS" "$LIVE" || sw=$?
+    if (( sw != 1 )); then
       rsv=(); for i in "${LANDED[@]}"; do rsv+=("${PATHS[$i]}#${SEQ[$i]}"); done
-      rr=0; path_reserve "site:${CLAIM:-claim}" "$BC/reserve-lost.tsv" "${rsv[@]}" || rr=$?
+      # (the switch unreadable (2): held as on no answer, never read as off)
+      rr=2; (( sw != 0 )) || { rr=0; path_reserve "site:${CLAIM:-claim}" "$BC/reserve-lost.tsv" "${rsv[@]}" || rr=$?; }
       if (( rr == 2 )); then log "the landed paths could not be reserved (no answer from the site): not pushed"; lu_sleep $(( 5 + 5 * (pushes % 4) )); pushes=$(( pushes + 1 )); continue; fi
       if (( rr == 1 )); then
         for i in "${LANDED[@]}"; do
