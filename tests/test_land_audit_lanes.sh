@@ -62,11 +62,11 @@ else fail "1: the server's accept not kept"; fi
 record "$W" 41 "$C0" "$(printf 'a%.0s' {1..40})" > /dev/null
 jq -e 'select(.pr == 41) | .checker == "remote" and .verdict == "accepted"' "$BC/verdicts.jsonl" > /dev/null || fail "1: the record: $(cat "$BC/verdicts.jsonl")"
 [[ ! -e $BC/land-stop.logged ]] || fail "1: a stop logged with none on main"
-# a pull request's file: order 0 (its created_at is not known to the worker; Julian, 20 Dec); BATCH_REMOTE_ORDER=now:
-# no order sent, as before
-[[ $(tail -n 1 "$fx/lfargv") == "batch --commit $C0 --order 0 $F" ]] || fail "1: order: $(tail -n 1 "$fx/lfargv")"
-mkwork "$C0"; BATCH_REMOTE_ORDER=now remote_check "$W" > /dev/null || fail "1: not kept with BATCH_REMOTE_ORDER=now"
-[[ $(tail -n 1 "$fx/lfargv") == "batch --commit $C0 $F" ]] || fail "1: BATCH_REMOTE_ORDER=now: $(tail -n 1 "$fx/lfargv")"
+# a pull request's file: no order key (its created_at is not known to the worker: arrival, not 0; Julian, 20 Dec);
+# BATCH_REMOTE_ORDER=<n>: that order
+[[ $(tail -n 1 "$fx/lfargv") == "batch --commit $C0 $F" ]] || fail "1: order: $(tail -n 1 "$fx/lfargv")"
+mkwork "$C0"; BATCH_REMOTE_ORDER=1734700000000000 remote_check "$W" > /dev/null || fail "1: not kept with BATCH_REMOTE_ORDER"
+[[ $(tail -n 1 "$fx/lfargv") == "batch --commit $C0 --order 1734700000000000 $F" ]] || fail "1: BATCH_REMOTE_ORDER: $(tail -n 1 "$fx/lfargv")"
 
 # 2. The stop on the main the file was prepared on: never kept, the server not asked, logged once
 mkwork "$C1"; : > "$fx/lfcalls"
