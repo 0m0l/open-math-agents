@@ -375,13 +375,31 @@ def capacity_room(cfg):
     return room
 
 
-def receipt_ok(cfg, res, pr, path, sha, blob, now, claim):
+def env_after_base(cfg, oma, env) -> str:
+    """"" when env (the receipt's main) is oma itself or a descendant of it in base/'s history; else why not. A main
+    base/ does not know yet is unverified (asked again later), never assumed (hz1 review, 20 Dec, P2-1)."""
+    if env == oma:
+        return ""
+    try:
+        r = subprocess.run(["git", "-C", cfg.base, "merge-base", "--is-ancestor", oma, env], capture_output=True,
+                           timeout=60, env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1"))
+    except subprocess.TimeoutExpired:
+        return "env_unknown"
+    return "" if r.returncode == 0 else "env_before_base" if r.returncode == 1 else "env_unknown"
+
+
+def receipt_ok(cfg, res, pr, path, sha, blob, now, claim, oma):
     """(ok, why, record): the accept's signed receipt, verified here against the pinned key and THIS head's bytes."""
-    ok, why, rec = AL.verify_receipt(res.get("receipt"), cfg.keys, pr, path, sha, blob, now, "accepted", claim=claim)
+    # seq -1: hz1's record seq is its own counter and can equal a PR number, which would skip the claim binding
+    # (client_batch_id); -1 never matches, so the binding to this claim's batch always applies (hz1 review, P2-2).
+    ok, why, rec = AL.verify_receipt(res.get("receipt"), cfg.keys, -1, path, sha, blob, now, "accepted", claim=claim)
     if not ok:
         return False, why, rec
     if not (isinstance(rec.get("env_commit"), str) and HEX40.fullmatch(rec["env_commit"])):
         return False, "no_env_commit", rec
+    why = env_after_base(cfg, oma, rec["env_commit"])
+    if why:
+        return False, why, rec
     if rec.get("git_blob") != blob or rec.get("sha256") != sha:   # (verify_receipt checks both; said again: the rule)
         return False, "blob_mismatch", rec
     checks = rec.get("checks") if isinstance(rec.get("checks"), list) else []
@@ -574,7 +592,7 @@ def do_pass(cfg) -> int:
         v = res.get("verdict")
         rec, why = None, "none"
         if v == "accepted":
-            ok, why, rec = receipt_ok(cfg, res, r["pr"], r["path"], r["sha"], r["blob"], now, claim)
+            ok, why, rec = receipt_ok(cfg, res, r["pr"], r["path"], r["sha"], r["blob"], now, claim, oma)
             klass = "accepted" if ok else "unverified"
             why = "ok" if ok else why
         elif v == "rejected":

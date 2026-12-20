@@ -26,29 +26,25 @@ merger_hz1_setup() {
   fi
   [[ $MERGER_CHECK_MODE != off ]] || return 0
   mkdir -p "$ROOT/hz1" || { MERGER_CHECK_MODE=off; return 0; }
-  # The key: the secret LTS_MERGER_KEY (gateway key lts-merger-1) when set; else the site lanes' gateway key (secrets
-  # LEANFAST_KEY_ID and LEANFAST_SECRET, passed as MERGER_HZ1_FALLBACK_KEY_ID / _SECRET: owner, 20 Dec). That key is
-  # shared with the site lanes: the merger keeps one batch of at most 20 files open, and only submits and reads events.
-  # A key is the gateway's HMAC secret as its key file holds it (/root/lts-merger-1.key, /etc/lts/<key id>.key: hex, read
-  # by tools/leanfast.py LEANFAST_SECRET_FILE), taken as-is: surrounding whitespace (a trailing newline) dropped.
-  local kid="" key="" k1 k2
-  k1=$(merger_hz1_trim "${LTS_MERGER_KEY:-}"); k2=$(merger_hz1_trim "${MERGER_HZ1_FALLBACK_SECRET:-}")
+  # The key: the secret LTS_MERGER_KEY (gateway key lts-merger-1) ONLY, for all merger traffic (hz1 operator, 20 Dec:
+  # the site lanes' key stays the lanes'). The gateway's HMAC secret as its key file holds it (/root/lts-merger-1.key:
+  # hex, read by tools/leanfast.py LEANFAST_SECRET_FILE), taken as-is: surrounding whitespace (a trailing newline) dropped.
+  local kid="" key="" k1
+  k1=$(merger_hz1_trim "${LTS_MERGER_KEY:-}")
   if [[ -n $k1 && ! $k1 =~ ^([0-9a-fA-F]{2})+$ ]]; then
     merger_hz1_say "merger hz1: the secret LTS_MERGER_KEY is not a hex secret (the gateway's key file): not used"
     k1=""
   fi
   if [[ -n $k1 ]]; then
     kid=lts-merger-1; key=$k1
-  elif [[ $k2 =~ ^([0-9a-fA-F]{2})+$ && ${MERGER_HZ1_FALLBACK_KEY_ID:-} =~ ^[A-Za-z0-9_.:-]{1,64}$ ]]; then
-    kid=$MERGER_HZ1_FALLBACK_KEY_ID; key=$k2
   fi
-  k1=""; k2=""
+  k1=""
   if [[ -n $key ]]; then
     ( umask 077 && printf '%s\n' "$key" > "$ROOT/hz1/key.tmp" && mv -f "$ROOT/hz1/key.tmp" "$ROOT/hz1/key" &&
         printf '%s\n' "$kid" > "$ROOT/hz1/key_id" ) || rm -f "$ROOT/hz1/key.tmp"
   fi
   key=""
-  unset LTS_MERGER_KEY MERGER_HZ1_FALLBACK_SECRET MERGER_HZ1_FALLBACK_KEY_ID
+  unset LTS_MERGER_KEY
   if [[ ! -s $ROOT/hz1/key || ! $(head -n 1 "$ROOT/hz1/key_id" 2>/dev/null) =~ ^[A-Za-z0-9_.:-]{1,64}$ ]]; then
     if [[ ! -e $ROOT/hz1/nokey.said ]]; then
       merger_hz1_say "merger hz1: MERGER_CHECK=$MERGER_CHECK_MODE but no key (secret LTS_MERGER_KEY empty): the hz1 check is skipped, check-proof decides as with off"

@@ -244,7 +244,7 @@ def result0(content, commit, path):
             "checks": checks, "parity": "reviewed", "env_commit": env}
 
 
-def receipt(f, r, commit, bid, job_id):
+def receipt(f, r, commit, bid, job_id, cbid=None):
     """A signed receipt {record, sig, key_id} (as hz1's lts-api: lib/hzreceipt.ts) for an accepted or rejected result,
     only when MOCK_LF_RECEIPT_SEED (hex, 32 bytes: an Ed25519 private key) is set; key_id: the first 16 hex of sha256 of
     the public key, or MOCK_LF_RECEIPT_KID. The file's id "s<seq>" gives seq. Markers in the content: forgereceipt (the
@@ -265,7 +265,7 @@ def receipt(f, r, commit, bid, job_id):
     now = int(time.time())
     acc = r["verdict"] == "accepted"
     rec = {"alg": "ed25519", "attempt": 1, "batch_id": bid, "bytes": len(c.encode("utf-8", "surrogatepass")),
-           "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": None,
+           "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": cbid if os.environ.get("MOCK_LF_RECEIPT_CBID") == "1" else None,
            "engine": "leanfast", "env_commit": r.get("env_commit") or commit, "expires": now - 10 if "expiredreceipt" in c else now + 3600,
            "failed_check": None if acc else "compile", "git_blob": blob(c + "x" if "otherbytesreceipt" in c else c), "issued": now, "job_id": job_id, "key_id": kid,
            "leanfast_release": "mock", "lts_check_commit": "1" * 40, "parity": r.get("parity"), "path": f["path"], "prereqs": [],
@@ -487,7 +487,7 @@ class H(BaseHTTPRequestHandler):
                      "result": result(f["content"], b.get("oma_commit", ""), f["path"])} for n, f in enumerate(b["files"])]
             for j, f in zip(jobs, b["files"]):
                 j["sha"], j["bytes"] = job_sha(f["content"])
-                rc = receipt(f, j["result"], b.get("oma_commit", ""), bid, j["job_id"])
+                rc = receipt(f, j["result"], b.get("oma_commit", ""), bid, j["job_id"], b.get("client_batch_id"))
                 if rc:
                     j["result"]["receipt"] = rc
             for j in jobs:

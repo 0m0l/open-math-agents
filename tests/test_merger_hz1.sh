@@ -5,9 +5,8 @@
 # code: the heads' files are read as bytes from Git and sent to the mock.
 #   1 off (MERGER_CHECK unset, "off", or not a mode): no poller, nothing noted, no request, no file; merger_loop.sh calls
 #     the hooks only through declare -F guards, each a no-op off
-#   2 a mode but no key (LTS_MERGER_KEY and the site lanes' LEANFAST_KEY_ID/LEANFAST_SECRET empty): skipped, said once
-#     (two setups), no request; the merger as with off. The fallback: without LTS_MERGER_KEY the site lanes' key signs
-#     (its id and secret, out of the environment); with both, LTS_MERGER_KEY (lts-merger-1) wins
+#   2 a mode but no key (LTS_MERGER_KEY empty): skipped, said once (two setups), no request; the merger as with off.
+#     No fallback: the site lanes' key is never taken, even when present in the environment
 #   3 shadow: check-proof's heads checked on hz1 (one POST, oma_commit = base's main, key lts-merger-1, the key out of
 #     the environment), no queue row and no batch/ file; the parity: hz1-accept/check-proof-reject reported (and the
 #     reverse), agreements not; once each; the summary (job summary file) lists it
@@ -27,6 +26,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
 export MOCK_LF="$fx/lf" MOCK_LF_SECRET=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
 export MOCK_LF_RECEIPT_SEED=9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60
+export MOCK_LF_RECEIPT_CBID=1   # (records carry the batch's client_batch_id, as hz1's do: the merger binds by claim)
 MERGER_SECRET=a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf
 export MOCK_LF_KEYS="{\"lts-merger-1\": \"$MERGER_SECRET\"}"
 mkdir -p "$MOCK_LF"
@@ -127,21 +127,15 @@ ok "2 empty key: skipped, said once"
 
 fresh 2; H2=$(pr 2 1 proofs/b.lean='theorem y : True := trivial')
 load shadow "" test-key "$MOCK_LF_SECRET"
-[[ $MERGER_HZ1_ON == 1 && $(cat "$R/hz1/key") == "$MOCK_LF_SECRET" && $(cat "$R/hz1/key_id") == test-key &&
-   -z ${MERGER_HZ1_FALLBACK_SECRET+x} && -z ${MERGER_HZ1_FALLBACK_KEY_ID+x} && $(stat -c %a "$R/hz1/key") == 600 ]] ||
-  fail "2: the site lanes' key is not taken"
-grep -q 'gateway key test-key, batches of at most 20 files, one in flight' "$fx/setup.out" || fail "2: $(cat "$fx/setup.out")"
+[[ $MERGER_HZ1_ON == 0 && ! -e $R/hz1/key ]] || fail "2: the site lanes' key was taken"
 note 2 "$H2" rejected proofs/b.lean
-merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
-[[ $rc == 0 && $(posts) == 1 ]] || fail "2: fallback pass rc $rc posts $(posts): $(cat "$fx/err")"
-jq -se 'length > 0 and all(.[]; .key == "test-key" and .auth)' "$MOCK_LF/calls.log" > /dev/null || fail "2: not signed with the site lanes' key"
-! grep -q "$MOCK_LF_SECRET" "$fx/err" "$R/merger_out.txt" "$MOCK_LF/posts.log" || fail "2: the key in a log"
+[[ ! -e $MOCK_LF/calls.log ]] || fail "2: a request without LTS_MERGER_KEY"
 fresh 2; load shadow "$MERGER_SECRET"$'\n' test-key "$MOCK_LF_SECRET"
-[[ $(cat "$R/hz1/key_id") == lts-merger-1 && $(cat "$R/hz1/key") == "$MERGER_SECRET" ]] || fail "2: LTS_MERGER_KEY (as its key file, a newline after) does not win"
+[[ $(cat "$R/hz1/key_id") == lts-merger-1 && $(cat "$R/hz1/key") == "$MERGER_SECRET" ]] || fail "2: LTS_MERGER_KEY (as its key file, a newline after) not taken"
 fresh 2; load shadow "lts-merger-1:$MERGER_SECRET" test-key "$MOCK_LF_SECRET"
-[[ $(cat "$R/hz1/key_id") == test-key ]] && grep -q 'LTS_MERGER_KEY is not a hex secret' "$fx/setup.out" &&
+[[ $MERGER_HZ1_ON == 0 && ! -e $R/hz1/key ]] && grep -q 'LTS_MERGER_KEY is not a hex secret' "$fx/setup.out" &&
   ! grep -q "$MERGER_SECRET" "$fx/setup.out" "$R/merger_out.txt" || fail "2: a malformed LTS_MERGER_KEY"
-ok "2 the site lanes' key as the fallback; LTS_MERGER_KEY first"
+ok "2 LTS_MERGER_KEY only: no fallback to the site lanes' key"
 
 # --- 3 -----------------------------------------------------------------------------------------------------------------
 fresh 3
@@ -221,6 +215,23 @@ merger_hz1_py pass > "$fx/rows2" 2>/dev/null
 for _ in 1 2; do merger_hz1_py pass > /dev/null 2>&1; done
 [[ $(posts) == 3 ]] || fail "4: asked more than MERGER_HZ1_TRIES times ($(posts) POSTs)"
 ok "4 hz1: a row only for a verified receipt of the head's bytes"
+
+# --- 4b: the receipt's main must be base's main or after it (hz1 review, 20 Dec, P2-1) -------------------------------
+fresh 4b; H41=$(pr 41 1 proofs/p41.lean='theorem p41 : True := trivial')
+printf 'e%.0s' $(seq 40) > "$MOCK_LF/env"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows ]] && grep -q '#41 proofs/p41.lean: accept with a receipt refused here (env_unknown)' "$fx/err" || fail "4b: unknown env_commit: $(cat "$fx/err" "$fx/rows")"
+OLD=$(G -C "$R/base" rev-parse -q --verify HEAD~1 2>/dev/null || :)
+if [[ -n $OLD ]]; then
+  fresh 4c; H42=$(pr 42 1 proofs/p42.lean='theorem p42 : True := trivial')
+  OLD=$(G -C "$R/base" rev-parse HEAD~1); printf '%s' "$OLD" > "$MOCK_LF/env"
+  load hz1 "$MERGER_SECRET"
+  merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+  [[ ! -s $fx/rows ]] && grep -q '#42 proofs/p42.lean: accept with a receipt refused here (env_before_base)' "$fx/err" || fail "4b: older env_commit: $(cat "$fx/err" "$fx/rows")"
+fi
+rm -f "$MOCK_LF/env"
+ok "4b a receipt from a main before base's, or unknown to base: unverified, no row${OLD:+ (both cases)}"
 
 # --- 5 -----------------------------------------------------------------------------------------------------------------
 fresh 5
