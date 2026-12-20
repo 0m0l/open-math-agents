@@ -85,7 +85,7 @@ theorem solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H2_R1_H2_R1_H2_R1_H
       intro hpM
       have h1 : p ∣ u := dvd_of_mem_primeFactors hp
       have h2 : p ∣ d * c := hpM ▸ dvd_of_mem_primeFactors hMdc
-      have h3 : p ∣ Nat.gcd u (d * c) := dvd_gcd h1 h2
+      have h3 : p ∣ Nat.gcd u (d * c) := Nat.dvd_gcd h1 h2
       rw [hcop] at h3
       exact (prime_of_mem_primeFactors hp).one_lt.ne' (dvd_one.mp h3)
     omega
