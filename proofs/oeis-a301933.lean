@@ -221,7 +221,7 @@ private lemma coeff_mod2_iff_pow_two (Y : (ZMod 2)⟦X⟧)
         · rintro ⟨k, hk⟩
           rcases k with _ | k
           · omega
-          · exact ⟨k, eq_of_mul_eq_mul_left (by decide : 0 < 2) (by simpa [pow_succ'] using hk)⟩
+          · exact ⟨k, Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) (by simpa [pow_succ'] using hk)⟩
       · constructor
         · intro h01
           exact absurd h01 zero_ne_one
