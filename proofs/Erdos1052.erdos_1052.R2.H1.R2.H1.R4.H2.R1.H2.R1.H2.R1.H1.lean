@@ -39,11 +39,11 @@ private lemma prod_pow_eq_of_unitary {n d : ℕ} (hn : 0 < n) (hd : d ∣ n) (hc
     have hp_dvd_d : p ∣ d := dvd_of_mem_primeFactors hp
     have hnot_dvd : ¬ p ∣ n / d := by
       intro hp_nd
-      have hp_gcd : p ∣ gcd d (n / d) := dvd_gcd hp_dvd_d hp_nd
+      have hp_gcd : p ∣ Nat.gcd d (n / d) := Nat.dvd_gcd hp_dvd_d hp_nd
       rw [hcop.gcd_eq_one] at hp_gcd
       exact hp_prime.not_dvd_one hp_gcd
-    have hmul : d * (n / d) = n := mul_div_cancel' hd
-    rw [← hmul, factorization_mul hd_pos.ne' hnd_pos.ne', Finsupp.add_apply,
+    have hmul : d * (n / d) = n := Nat.mul_div_cancel' hd
+    rw [← hmul, Nat.factorization_mul hd_pos.ne' hnd_pos.ne', Finsupp.add_apply,
       factorization_eq_zero_of_not_dvd hnot_dvd, add_zero]
   rw [prod_congr rfl fun p hp => by rw [hfac p hp]]
   exact (prod_primeFactors_pow_factorization hd_pos.ne').symm
@@ -85,13 +85,13 @@ private lemma unitary_sum_eq_prod {n : ℕ} (hn : 0 < n) :
       prod_pos fun p hp => pow_pos (prime_of_mem_primeFactors (hT hp)).pos _
     have hd_dvd : d ∣ n := ⟨e, hde.symm⟩
     have hdiv : n / d = e := by
-      rw [← hde, mul_div_cancel_left e hd_pos]
+      rw [← hde, Nat.mul_div_cancel_left e hd_pos]
     have hcop : d.Coprime e := by
       rw [coprime_iff_gcd_eq_one]
       by_contra hne
       obtain ⟨q, hq, hq_dvd⟩ := exists_prime_and_dvd hne
-      have hqd : q ∣ d := dvd_trans hq_dvd (gcd_dvd_left d e)
-      have hqe : q ∣ e := dvd_trans hq_dvd (gcd_dvd_right d e)
+      have hqd : q ∣ d := dvd_trans hq_dvd (Nat.gcd_dvd_left d e)
+      have hqe : q ∣ e := dvd_trans hq_dvd (Nat.gcd_dvd_right d e)
       have hqT : q ∈ T := by
         rw [← prod_pow_primeFactors_eq hn T hT]
         exact mem_primeFactors.mpr ⟨hq, hqd, hd_pos.ne'⟩
