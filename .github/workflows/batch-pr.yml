@@ -544,6 +544,9 @@ jobs:
           BATCH_GROUP_WAIT: ${{ vars.BATCH_GROUP_WAIT || '300' }}
           BATCH_BLOCKERS_PER_PASS: ${{ vars.BATCH_BLOCKERS_PER_PASS || '4' }}
           BATCH_BLOCKERS_SHARE: ${{ vars.BATCH_BLOCKERS_SHARE || '50' }}   # (percent of a pass blockers may start in)
+          # the site's main observed by shard 0's loop every BATCH_MAIN_OBSERVE_SECONDS (tools/batch_pr.sh; variable,
+          # seconds, 0: never; unset or empty: the script's default, 300)
+          BATCH_MAIN_OBSERVE_SECONDS: ${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
           # the decision store (tools/writer_admission.py offer-lane / wait), read only while .github/publisher-lanes is

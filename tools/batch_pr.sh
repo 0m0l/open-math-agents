@@ -223,19 +223,25 @@ case "${1:-}" in
     obs_every=${BATCH_MAIN_OBSERVE_SECONDS:-300}; [[ $obs_every =~ ^[0-9]{1,6}$ ]] || obs_every=300; obs_every=$(( 10#$obs_every ))
     obs_first=${BATCH_MAIN_OBSERVE_FIRST_SECONDS:-60}; [[ $obs_first =~ ^[0-9]{1,6}$ ]] || obs_first=60; obs_first=$(( 10#$obs_first ))
     (( obs_first <= obs_every )) || obs_first=$obs_every
+    # When the loop exits (its end, or before it), the observer goes with it, with its sleep or the observation it runs
+    # (TERM: timeout passes it to the observation's whole process group): left running, it kept the loop's output pipe
+    # (batch-pr.yml's `| tee`) open 300-400 s after the loop.
     if (( shard == 0 && obs_every > 0 )) && [[ -f $ROOT/tools/site_batch.sh ]]; then
       (
-        lp=$$   # (the loop's own process: gone, no more observations)
+        lp=$$ op=""   # (the loop's own process: gone, no more observations; op: the sleep or the observation now)
+        trap '[[ -z $op ]] || kill -TERM "$op" 2> /dev/null; exit 0' TERM
         w=$obs_first
         while :; do
           s=$(( end - $(date +%s) )); (( s > 0 )) || exit 0
           (( s <= w )) || s=$w
           w=$obs_every
-          command sleep "$s"
+          command sleep "$s" & op=$!; wait "$op"; op=""
           (( $(date +%s) < end )) && kill -0 "$lp" 2> /dev/null || exit 0
-          BC="$BC.site-observe" SITE_DEADLINE=$end timeout -k 10 400 bash "$ROOT/tools/site_batch.sh" --main-observe < /dev/null || true
+          BC="$BC.site-observe" SITE_DEADLINE=$end timeout -k 10 400 bash "$ROOT/tools/site_batch.sh" --main-observe < /dev/null & op=$!
+          wait "$op" || true; op=""
         done
-      ) &
+      ) & obs_pid=$!
+      trap 'kill -TERM "$obs_pid" 2> /dev/null || true' EXIT
     fi
     # BATCH_SWEEP_ALONE=1 (with 2 shards or more): shard 0 only sweeps (and keeps the map and the site lanes going), and
     # the batches are shared by the other shards, number modulo (BATCH_SHARDS - 1). 10 Dec: shard 0's credit sweeps ran

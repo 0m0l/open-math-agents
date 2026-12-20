@@ -5,7 +5,7 @@
 # main_sync call from that commit to itself (a confirmation: observedAt moved forward, gen kept), observed no later than
 # the ls-remote; main moved: never a confirmation of the site's commit, main fetched and a delta sent (one call), never a
 # full load (no index: left to --main-sync); a delta of more than MS_MAX_CALLS calls left to --main-sync, nothing left
-# pending; another sync in progress left to it; the record moved between its read and the confirmation: refused by the
+# pending, sized before any blob is fetched and not asked again for the same two commits; another sync in progress left to it; the record moved between its read and the confirmation: refused by the
 # site, nothing written; main's tip unreadable, or the record unreadable: nothing sent; --main-sync's lock held: a
 # confirmation still sent (it takes no lock), a delta left to it; SITE_MAIN_SYNC=0: nothing; no ref written in the
 # checkout's git dir.
@@ -108,6 +108,22 @@ n=$(calls); MAIN_SYNC_CHUNK=1 MS_MAX_CALLS=2 runo
 main3=$(git --git-dir="$fx/origin.git" rev-parse main)
 n=$(calls); runo
 (( $(calls) == n + 1 )) && [[ $(jq -r .commit "$MOCK_SITE/main.json") == "$main3" ]] || fail "3b: the delta in one call: $(grep 'main ' "$fx/err")"
+
+# 3c. (20 Dec review) a delta too long for MS_MAX_CALLS is sized before any blob is fetched: no blob fetch (main_sync.py
+# --stdin), nothing sent, logged once; the next observation of the same two commits asks GitHub nothing (no fetch of
+# main either) and logs nothing; with room for it (the default cap), it is sent
+for i in 1 2 3; do printf 'theorem q%d : True := by\n  trivial\n' "$i" > "$fx/seed/proofs/q$i.lean"; done
+commit threec
+main3c=$(git --git-dir="$fx/origin.git" rev-parse main)
+n=$(calls); MAIN_SYNC_CHUNK=1 MS_MAX_CALLS=2 runo
+(( RC == 0 && $(calls) == n )) && grep -q "a delta of 3 calls: left to the next --main-sync run" "$fx/err" && ! grep -q -- '--stdin' "$fx/git.log" ||
+  fail "3c: a long delta sized after its blobs: exit $RC, $(( $(calls) - n )) calls, $(grep -c -- '--stdin' "$fx/git.log") blob fetches: $(grep 'main ' "$fx/err")"
+MAIN_SYNC_CHUNK=1 MS_MAX_CALLS=2 runo
+(( RC == 0 && $(calls) == n && $(fetches) == 0 )) && ! grep -q "main index" "$fx/err" ||
+  fail "3c: the same long delta asked again: exit $RC, $(fetches) fetches: $(grep 'main ' "$fx/err")"
+runo
+(( $(calls) == n + 1 )) && [[ $(jq -r .commit "$MOCK_SITE/main.json") == "$main3c" ]] || fail "3c: the delta with room for it: $(grep 'main ' "$fx/err")"
+main3=$main3c
 
 # 4. no index: nothing sent (a full load is --main-sync's)
 record "" "$old"
