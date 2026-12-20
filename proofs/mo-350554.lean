@@ -4,8 +4,10 @@ import OMAStatements.S_mo_350554
 We prove both identities by the recurrences in Sun's MathOverflow question
 (https://mathoverflow.net/questions/350554). Polynomial telescoping
 certificates give the recurrences for the three binomial convolutions.
-The alternating binomial transform is a convolution after dividing by
-factorials, so its recurrence follows by shifting two finite sums.
+The alternating binomial transform sends one recurrence directly to
+the other by Pascal's identity and a single telescoping difference.
+
+Based on @alireza-karimi's Lean proof in PR #58435.
 -/
 
 namespace Proof_S_mo_350554
@@ -284,168 +286,65 @@ private theorem first_identity (x : ℚ) :
   · rw [s_one, gb_one, w_one]
     ring
 
-private def reducedTail (d z : ℚ) : ℚ := (2 * z - 3) * (2 * z - 1) - 4 * d
-private def scaled (u : ℕ → ℚ) (k : ℕ) : ℚ := (-1 : ℚ)^k * u k / (k.factorial : ℚ)
-private def invFactorial (k : ℕ) : ℚ := (k.factorial : ℚ)⁻¹
-
-private theorem factorial_step (k : ℕ) :
-    ((k+1).factorial : ℚ) = ((k : ℚ)+1) * (k.factorial : ℚ) := by
-  rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-
-private theorem invFactorial_step (j : ℤ) :
-    (j : ℚ) * extend invFactorial j = extend invFactorial (j-1) := by
-  have h := extend_step (f := invFactorial) (p := 1) (by decide) (fun _ => 1) ?_ j
-  · simpa only [pow_one, one_mul] using h
-  · intro k
-    simp only [invFactorial, pow_one, one_mul, factorial_step]
-    have hk : (k : ℚ) + 1 ≠ 0 := by positivity
-    have hf : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-    field_simp
-
-private theorem scaled_rec (u : ℕ → ℚ) (d : ℚ)
-    (hu : Rec lead (mid d) (tail 0) u) (h₀ : u 0 = 1) (h₁ : u 1 = (d+1)/2)
-    (k : ℕ) :
-    4*(k : ℚ)^4 * scaled u k +
-      (-mid d k) * extend (scaled u) ((k : ℤ)-1) +
-      reducedTail 0 k * extend (scaled u) ((k : ℤ)-2) = 0 := by
-  obtain _ | _ | n := k
-  · rw [extend_neg _ (by omega : (↑(0 : ℕ) : ℤ)-1 < 0),
-      extend_neg _ (by omega : (↑(0 : ℕ) : ℤ)-2 < 0)]
-    simp
-  · rw [extend_neg _ (by omega : (↑(1 : ℕ) : ℤ)-2 < 0),
-      show (↑(1 : ℕ) : ℤ)-1 = ↑(0 : ℕ) by decide, extend_nat]
-    norm_num [scaled, mid, h₀, h₁]
-    ring
-  · rw [show (↑(n+2) : ℤ)-1 = ↑(n+1) by omega,
-      show (↑(n+2) : ℤ)-2 = ↑n by omega, extend_nat, extend_nat]
-    let N : ℚ := (n : ℚ) + 2
-    have hN : (↑(n+2) : ℚ) = N := by simp [N]
-    have hN' : (↑(n+1) : ℚ)+1 = N := by push_cast; dsimp [N]; ring
-    have hN'' : (n : ℚ)+1 = N-1 := by dsimp [N]; ring
-    have hfac : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-    have hN0 : N ≠ 0 := by dsimp [N]; positivity
-    have hN1 : N-1 ≠ 0 := by rw [← hN'']; positivity
-    rw [hN]
-    calc
-      _ = ((-1 : ℚ)^n / ((N-1) * (n.factorial : ℚ))) *
-          (lead N * u (n+2) + mid d N * u (n+1) + tail 0 N * u n) := by
-        unfold scaled lead tail reducedTail
-        rw [factorial_step (n+1), factorial_step n, hN', hN'']
-        simp only [pow_succ]
-        field_simp
-      _ = 0 := by rw [hu n, mul_zero]
-
-/-- Convolution with inverse factorials gives the binomial transform after rescaling. -/
-private theorem transformed_conv_rec (u : ℕ → ℚ) (d : ℚ)
-    (hu : Rec lead (mid d) (tail 0) u) (h₀ : u 0 = 1) (h₁ : u 1 = (d+1)/2) :
-    Rec (fun z => 4*z^4) (mid (-d)) (reducedTail d)
-      (conv (scaled u) (extend invFactorial)) := by
-  intro n
-  let N := n+2
-  let f := scaled u
-  let g := extend invFactorial
-  have hg : ∀ j < 0, g j = 0 := fun _ => extend_neg _
-  have hN : (N : ℚ) = (n : ℚ) + 2 := by simp [N]
-  change 4*((n : ℚ)+2)^4 * conv f g N + mid (-d) (n+2) * conv f g (n+1) +
-    reducedTail d (n+2) * conv f g n = 0
-  rw [← hN, conv_extend f g hg (show n+1 ≤ N by omega),
-    conv_extend f g hg (show n ≤ N by omega)]
-  unfold conv
-  let F₀ (k : ℕ) : ℚ := 4*(k : ℚ)^4 * f k * g ((N : ℤ)-k)
-  let F₁ (k : ℕ) : ℚ := (-mid d k) * extend f ((k : ℤ)-1) * g ((N : ℤ)-k)
-  let F₂ (k : ℕ) : ℚ := reducedTail 0 k * extend f ((k : ℤ)-2) * g ((N : ℤ)-k)
-  have hF₁₀ : F₁ 0 = 0 := by
-    dsimp [F₁]
-    rw [extend_neg _ (by omega), mul_zero, zero_mul]
-  have hF₂₀ : F₂ 0 = 0 := by
-    dsimp [F₂]
-    rw [extend_neg _ (by omega), mul_zero, zero_mul]
-  have hF₂₁ : F₂ 1 = 0 := by
-    dsimp [F₂]
-    rw [extend_neg _ (by omega), mul_zero, zero_mul]
-  have hF₁N : F₁ (N+1) = 0 := by
-    dsimp [F₁]
-    rw [hg _ (by omega), mul_zero]
-  have hF₂N : F₂ (N+1) = 0 := by
-    dsimp [F₂]
-    rw [hg _ (by omega), mul_zero]
-  have hF₂N' : F₂ (N+1+1) = 0 := by
-    dsimp [F₂]
-    rw [hg _ (by omega), mul_zero]
-  rw [mul_sum, mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
-  calc
-    _ = ∑ k ∈ range (N+1), (F₀ k + F₁ (k+1) + F₂ (k+1+1)) := by
-      apply sum_congr rfl
-      intro k _
-      let j : ℤ := (N : ℤ)-k
-      have h1 : (↑(n+1) : ℤ)-k = j-1 := by dsimp [j, N]; omega
-      have h2 : (n : ℤ)-k = j-2 := by dsimp [j, N]; omega
-      have hNj : (k : ℚ) + (j : ℚ) = N := by simp [j]
-      have hg₁ : (j : ℚ) * g j = g (j-1) := invFactorial_step j
-      have hg₂ : ((j : ℚ)-1) * g (j-1) = g (j-2) := by
-        simpa only [Int.cast_sub, Int.cast_one, sub_sub, one_add_one_eq_two]
-          using invFactorial_step (j-1)
-      rw [h1, h2]
-      dsimp only [F₀, F₁, F₂]
-      rw [show (↑(k+1) : ℤ)-1 = ↑k by omega,
-        show (↑(k+1+1) : ℤ)-2 = ↑k by omega, extend_nat,
-        show (N : ℤ)-↑(k+1) = j-1 by dsimp [j]; omega,
-        show (N : ℤ)-↑(k+1+1) = j-2 by dsimp [j]; omega]
-      rw [← hg₂, ← hg₁]
-      rw [← hNj, show (↑(k+1+1) : ℚ) = (k : ℚ)+2 by push_cast; ring,
-        show (↑(k+1) : ℚ) = (k : ℚ)+1 by exact Nat.cast_succ k]
-      unfold mid reducedTail
-      ring
-    _ = ∑ k ∈ range (N+1), (F₀ k + F₁ k + F₂ k) := by
-      simp only [sum_add_distrib]
-      rw [sum_shift N F₁ hF₁₀ hF₁N,
-        sum_shift N (fun k => F₂ (k+1)) hF₂₁ hF₂N',
-        sum_shift N F₂ hF₂₀ hF₂N]
-    _ = 0 := by
-      apply sum_eq_zero
-      intro k _
-      dsimp only [F₀, F₁, F₂, g, f]
-      rw [← add_mul, ← add_mul, scaled_rec u d hu h₀ h₁ k, zero_mul]
-
-private theorem factorial_rescale (u : ℕ → ℚ) (d : ℚ)
-    (hu : Rec (fun z => 4*z^4) (mid (-d)) (reducedTail d) u) :
-    Rec lead (mid (-d)) (tail d) (fun n => (n.factorial : ℚ) * u n) := by
-  intro n
-  let N : ℚ := (n : ℚ) + 2
-  change lead N * (↑(n+2).factorial * u (n+2)) +
-    mid (-d) N * (↑(n+1).factorial * u (n+1)) + tail d N * (↑n.factorial * u n) = 0
-  calc
-    _ = ((n+1).factorial : ℚ) *
-        (4*N^4 * u (n+2) + mid (-d) N * u (n+1) + reducedTail d N * u n) := by
-      rw [factorial_step (n+1), factorial_step n]
-      push_cast
-      unfold lead tail reducedTail N
-      ring
-    _ = 0 := by rw [hu n, mul_zero]
-
 private def binomialTransform (u : ℕ → ℚ) (n : ℕ) : ℚ :=
   ∑ k ∈ range (n+1), (n.choose k : ℚ) * (-1 : ℚ)^k * u k
 
-private theorem transform_conv (u : ℕ → ℚ) (n : ℕ) :
-    (n.factorial : ℚ) * conv (scaled u) (extend invFactorial) n = binomialTransform u n := by
-  rw [conv_nat, mul_sum, binomialTransform]
-  apply sum_congr rfl
-  intro k hk
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-  have hchoose : (n.choose k : ℚ) * (k.factorial : ℚ) * ((n-k).factorial : ℚ) =
-      (n.factorial : ℚ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hkn
-  have hk₀ : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
-  have hk₁ : ((n-k).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (n-k)
-  rw [scaled, invFactorial, ← hchoose]
-  field_simp
+-- Use a common upper endpoint in three adjacent rows of Pascal's triangle.
+private theorem padded (u : ℕ → ℚ) {n N : ℕ} (h : n ≤ N) :
+    binomialTransform u n =
+      ∑ k ∈ range (N+1), (n.choose k : ℚ) * (-1 : ℚ)^k * u k := by
+  apply sum_subset (range_mono (by omega : n+1 ≤ N+1))
+  intro k _ hk
+  simp only [mem_range] at hk
+  simp [Nat.choose_eq_zero_of_lt (show n < k by omega)]
+
+-- The signed difference also works just outside the triangle, where both sides vanish.
+private theorem row (n k : ℕ) :
+    ((n : ℚ)+1-k) * (n+1).choose k = ((n : ℚ)+1) * n.choose k := by
+  by_cases h : k ≤ n+1
+  · have e := congrArg (fun a : ℕ => (a : ℚ)) (Nat.choose_mul_succ_eq n k)
+    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub h, Nat.cast_add, Nat.cast_one] at e
+    linarith
+  · simp [Nat.choose_eq_zero_of_lt (show n+1 < k by omega),
+      Nat.choose_eq_zero_of_lt (show n < k by omega)]
 
 private theorem transform_rec (u : ℕ → ℚ) (d : ℚ)
     (hu : Rec lead (mid d) (tail 0) u) (h₀ : u 0 = 1) (h₁ : u 1 = (d+1)/2) :
     Rec lead (mid (-d)) (tail d) (binomialTransform u) := by
-  have heq : (fun n => (n.factorial : ℚ) * conv (scaled u) (extend invFactorial) n) =
-      binomialTransform u := funext (transform_conv u)
-  rw [← heq]
-  exact factorial_rescale _ d (transformed_conv_rec u d hu h₀ h₁)
+  intro n
+  -- Center the input recurrence at k. Its lower coefficient vanishes at zero.
+  have eqn (k : ℕ) : lead (k+1) * u (k+1) + mid d (k+1) * u k +
+      tail 0 (k+1) * u (k-1) = 0 := by
+    cases k with
+    | zero => norm_num [lead, mid, tail, h₀, h₁]; ring
+    | succ k => simpa [add_assoc, one_add_one_eq_two] using hu k
+  -- Each new summand is the difference of the two adjacent boundary terms.
+  let F (k : ℕ) := (-1 : ℚ)^k *
+    (lead k * ((↑((n+2).choose k) : ℚ) - (n+1).choose k) * u k +
+     tail 0 (k+1) * (n+1).choose k * u (k-1))
+  rw [padded u (le_refl (n+2)), padded u (show n+1 ≤ n+2 by omega),
+      padded u (show n ≤ n+2 by omega), mul_sum, mul_sum, mul_sum,
+      ← sum_add_distrib, ← sum_add_distrib]
+  refine Eq.trans (b := ∑ k ∈ range (n+3), (F k - F (k+1))) ?_ ?_
+  · apply sum_congr rfl
+    intro k _
+    have step : ((k : ℚ)+1) * (n+1).choose (k+1) = ((n : ℚ)+1) * n.choose k := by
+      rw [mul_comm]
+      exact_mod_cast (Nat.add_one_mul_choose_eq n k).symm
+    have r := row (n+1) k
+    have e := eqn k
+    dsimp only [F]
+    rw [Nat.choose_succ_succ' (n+1) k, pow_succ (-1 : ℚ) k, Nat.add_sub_cancel]
+    unfold lead mid tail at e ⊢
+    push_cast at r ⊢
+    linear_combination
+      -(-1 : ℚ)^k * (n+1).choose k * e +
+      (-1 : ℚ)^k * u k * (4 * (((n:ℚ)+2)^2 + (n+2)*k + (k:ℚ)^2) * r -
+        ((2*((n:ℚ)+2)-3)*(2*((n:ℚ)+2)-1) - 4*d - (4*((k:ℚ)+1)^2-1)) * row n k -
+        (4*((k:ℚ)+1)^2-1) * step)
+  · rw [sum_sub_distrib, sum_shift (n+2) F, sub_self]
+    · simp [F, lead, tail]
+    · simp [F, Nat.choose_eq_zero_of_lt (show n+1 < n+2+1 by omega)]
 
 private theorem second_identity (x : ℚ) : binomialTransform (sSeq x) = vSeq x := by
   refine rec_unique (fun n => ?_)
