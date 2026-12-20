@@ -765,8 +765,10 @@ FETCH_BACKOFF_MAX = 600   # ... up to this, until a pass fetches without one.
 FETCH_BACKOFF_MERGER = 120
 # An HTTP 429 (fetch_error 'rate') is GitHub throttling: its backoff keeps the FETCH_BACKOFF_MAX ceiling whether or not
 # the merger runs (180/360/600 s from a 180 s gap, not 120/120/120), is kept on disk with its class ('backoff_kind' in
-# FETCH_WAITS), is never shortened to the merger ceiling (clamp_backoff), and lasts until a fetch comes. Its end is
-# drawn up to FETCH_BACKOFF_JITTER of the backoff later, so the publisher does not ask GitHub in step with other clients.
+# FETCH_WAITS, kept when merged with another process's backoff of another kind), is never shortened to the merger
+# ceiling (clamp_backoff), and lasts until a fetch comes (the tips fetched alone count) or, once it has run out, a
+# push lands (note_published). Its end is drawn up to FETCH_BACKOFF_JITTER of the backoff later, so the publisher does
+# not ask GitHub in step with other clients.
 FETCH_BACKOFF_JITTER = 0.2
 MERGER_BUSY = 'busy'      # tools/merger_loop.sh: the dispatcher writes its running reviews there on every pass.
 MERGER_BUSY_READS = 3     # Reads of a fresh but empty busy file (caught between the dispatcher's truncate and write).
@@ -931,7 +933,7 @@ class FetchOutcome:
     waiting: set = field(default_factory=set)    # Not fetched for now (transient failure, or not tried): rows wait.
     attempted: set = field(default_factory=set)  # The waiting refs a failed fetch did send (a row's miss count).
     failures: list = field(default_factory=list)  # fetch_error() kinds, one per failed fetch (a split chunk: none).
-    sent: int = 0                                # Fetches sent (tips aside).
+    sent: int = 0                                # Fetches sent (the tips fetched alone count too: fetch_tips).
     held: bool = False                           # The tips were not fetched (the budget was blocked): nothing ready.
 
     def merge(self, other):
@@ -1054,13 +1056,16 @@ def split_chunk(repo, refs, wide, budget, outcome):
 
 def fetch_tips(repo, tips, budget, outcome):
     """The publication tips alone, unless the budget is blocked (the backoff, a stop on 429): then they are not asked
-    for and outcome.held says so (nothing is prepared without main; the rows wait, nothing is returned for it)."""
+    for and outcome.held says so (nothing is prepared without main; the rows wait, nothing is returned for it). Tips
+    that came count as a fetch sent (outcome.sent): GitHub answered, so a pass whose candidates all came from the review
+    checkouts still ends a backoff that has run out (note_fetch), an HTTP 429's class with it."""
     if not tips:
         return
     if budget.blocked():
         outcome.held = True
         return
     fetch_refs(repo, tips)
+    outcome.sent += 1
 
 
 def fetch_in_chunks(repo, tip_refs, refs, size, wide=False, budget=None, order=None):
@@ -2674,6 +2679,7 @@ class SolePublisher:
     fetch_backoff = 0         # Seconds of the publisher-wide backoff after transient fetch failures (0: none).
     fetch_not_before = 0.0    # Wall time before which no candidate ref is fetched (the backoff).
     fetch_backoff_kind = None # 'rate' while the backoff follows an HTTP 429 (never clamped to the merger ceiling).
+    fetch_ended = None        # (turn's FetchBudget, backoff, kind) a fetch that came ended this turn (note_fetch).
     fetch_budget = None       # This turn's GitHub fetches (FetchBudget, renewed by turn()).
     waits_read_at = 0.0       # The last store read for waits the frontier does not show (reconcile_waits).
 
@@ -3093,10 +3099,21 @@ class SolePublisher:
                     # Only a backoff still running: one that ended on disk (100640b took it whenever its end was
                     # later than this process's) would undo a reset after a fetch that succeeded here (note_fetch),
                     # so the next failure would start at its doubled length instead of FETCH_BACKOFF_MIN.
+                    # An HTTP 429's class is kept when either side's running backoff has it: another process's longer
+                    # backoff of another kind (say a 600 s one from before the merger ran) is clamped to the ceiling
+                    # first, as clamp_backoff would, and taken only if it still ends later; this process's 429 cooldown
+                    # is never cut to it (publisher-backoff-2 took it with no class, then clamped it to 120 s).
+                    mine_rate = (bool(self.fetch_backoff) and self.fetch_not_before > now
+                                 and getattr(self, 'fetch_backoff_kind', None) == 'rate')
+                    disk_rate = bool(backoff) and not_before > now and parse_backoff_kind(disk) == 'rate'
+                    if mine_rate and backoff and not disk_rate:
+                        ceiling = backoff_ceiling(self.root)
+                        if backoff > ceiling:
+                            backoff, not_before = ceiling, min(not_before, not_before - backoff + ceiling)
                     if backoff is not None and not_before > max(self.fetch_not_before, now):
                         self.fetch_backoff, self.fetch_not_before = backoff, not_before
-                        self.fetch_backoff_kind = parse_backoff_kind(disk) if backoff else None
-                    elif backoff and not_before > now and parse_backoff_kind(disk) == 'rate':
+                        self.fetch_backoff_kind = 'rate' if backoff and (disk_rate or mine_rate) else None
+                    elif disk_rate:
                         self.fetch_backoff_kind = 'rate'   # (GitHub throttled the other process: no shorter ceiling)
                 self.clamp_backoff()   # (a longer backoff taken from disk ends at the ceiling too, unless an HTTP 429's)
                 if disk is not None:
@@ -3159,8 +3176,13 @@ class SolePublisher:
         doubling up to backoff_ceiling: FETCH_BACKOFF_MAX, or FETCH_BACKOFF_MERGER while the merger runs) and a timeout
         halves the chunk; a pass that fetched without one ends both. An HTTP 429 ('rate'), or any failure while its
         backoff runs, keeps the FETCH_BACKOFF_MAX ceiling (GitHub throttles: no shorter ceiling for the merger) and ends
-        up to FETCH_BACKOFF_JITTER of the backoff later, drawn at random."""
+        up to FETCH_BACKOFF_JITTER of the backoff later, drawn at random. A failure later in the turn whose fetch ended
+        a backoff (the same FetchBudget: say the tips came, then a lane fetch failed) doubles on from that backoff, not
+        from FETCH_BACKOFF_MIN: a turn with a failure is not a recovery."""
         if failures:
+            ended, self.fetch_ended = getattr(self, 'fetch_ended', None), None
+            if ended is not None and ended[0] is self.fetch_budget and not self.fetch_backoff:
+                self.fetch_backoff, self.fetch_backoff_kind = ended[1:]
             rate = 'rate' in failures or (self.fetch_backoff and getattr(self, 'fetch_backoff_kind', None) == 'rate')
             longer = max(FETCH_BACKOFF_MIN, self.gap, 2 * self.fetch_backoff)
             self.fetch_backoff = min(FETCH_BACKOFF_MAX if rate else backoff_ceiling(self.root), longer)
@@ -3173,8 +3195,18 @@ class SolePublisher:
                      f'chunk {self.chunk()}' + (f', stopped for the turn ({self.fetch_budget.stopped})'
                                                    if self.fetch_budget and self.fetch_budget.stopped else ''))
         elif sent:
+            if self.fetch_backoff and self.fetch_budget is not None:
+                self.fetch_ended = (self.fetch_budget, self.fetch_backoff, getattr(self, 'fetch_backoff_kind', None))
             self.fetch_backoff, self.fetch_backoff_kind = 0, None
             self.fetch_chunk = None if 2 * self.chunk() >= FETCH_CHUNK else 2 * self.chunk()
+
+    def note_published(self):
+        """A push GitHub took. A fetch backoff that has run out (fetch_not_before past) is reset with its class, as a
+        fetch that came resets it (note_fetch): a turn whose inputs were all here (the review checkouts) sends no fetch,
+        so an HTTP 429's FETCH_BACKOFF_MAX and 'rate' class lingered after recovery and the next transient failure
+        waited 600 s instead of FETCH_BACKOFF_MIN. A backoff still running is left to run."""
+        if self.fetch_backoff and time.time() >= self.fetch_not_before:
+            self.fetch_backoff, self.fetch_backoff_kind = 0, None
 
     def reconcile_waits(self, now):
         """{wait_key: row} of the waits whose offer is still undecided. A wait the last selection's frontier shows is
@@ -3637,6 +3669,7 @@ class SolePublisher:
                 self.lane_merges += len(landed_lanes)
                 self.pushes.append((len(merged), round(time.monotonic() - started, 1)))
                 self.last_push_at = time.time()
+                self.note_published()
                 self.status(len(merged))
                 self.settled(plan)
                 return
