@@ -76,14 +76,14 @@ private lemma exists_critical_subgraph {n k : ℕ} (hk : 4 ≤ k) (G : SimpleGra
       rw [card_attach] at h1
       exact h1.trans_lt hlt
     have hrem : (univ \ used).Nonempty := by
-      apply card_pos.mp
-      rw [card_sdiff, inter_univ, card_univ, Fintype.card_fin]
+      apply Finset.card_pos.mp
+      rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin]
       omega
     obtain ⟨col, hcol⟩ := hrem
     simp only [mem_sdiff, mem_univ, true_and] at hcol
     apply hSnot
     refine ⟨⟨fun x => if hx : x = v then col else
-        c ⟨x.1, mem_erase.mpr ⟨fun heq => hx (ext heq), x.2⟩⟩, ?_⟩⟩
+        c ⟨x.1, Finset.mem_erase.mpr ⟨fun heq => hx (Subtype.ext heq), x.2⟩⟩, ?_⟩⟩
     intro x y hxy
     have hne : x ≠ y := (G.induce _).ne_of_adj hxy
     by_cases hx : x = v
