@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_291673
 import Mathlib
+open Finset
 
 namespace MO291673
 
@@ -7,8 +8,8 @@ open Matrix
 
 lemma inv_apply {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (hM : M.det ≠ 0) {w b : Fin n → ℝ}
     (h : M *ᵥ w = b) : M⁻¹ *ᵥ b = w := by
-  rw [← h, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hM),
-    Matrix.one_mulVec]
+  rw [← h, mulVec_mulVec, nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hM),
+    one_mulVec]
 
 theorem disproof : ¬ (type_of% @OMA.S_mo_291673.main) := by
   intro h
@@ -20,12 +21,12 @@ theorem disproof : ¬ (type_of% @OMA.S_mo_291673.main) := by
     (fun n xs c _ => by
       have : ∑ i, ∑ j, c i * c j * ((1 + xs i * xs j) / 2) =
           ((∑ i, c i) ^ 2 + (∑ i, c i * xs i) ^ 2) / 2 := by
-        rw [sq, sq, Finset.sum_mul_sum, Finset.sum_mul_sum, ← Finset.sum_add_distrib,
-          Finset.sum_div]
-        apply Finset.sum_congr rfl
+        rw [sq, sq, sum_mul_sum, sum_mul_sum, ← sum_add_distrib,
+          sum_div]
+        apply sum_congr rfl
         intro i _
-        rw [← Finset.sum_add_distrib, Finset.sum_div]
-        apply Finset.sum_congr rfl
+        rw [← sum_add_distrib, sum_div]
+        apply sum_congr rfl
         intro j _
         ring
       rw [this]; positivity)
@@ -35,29 +36,29 @@ theorem disproof : ¬ (type_of% @OMA.S_mo_291673.main) := by
   have hee : (|C| + 1) * e = 1 / 11 := by rw [he_def]; field_simp
   have he1 : e ≤ 1 := by nlinarith [abs_nonneg C]
   have hCe : C * e < 2 / 11 := by nlinarith [le_abs_self C]
-  have hdetK : (Matrix.of fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2).det ≠ 0 := by
-    rw [Matrix.det_fin_two]; simp; ring_nf; positivity
-  have hdetM : (Matrix.of (fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) +
+  have hdetK : (of fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2).det ≠ 0 := by
+    rw [det_fin_two]; simp; ring_nf; positivity
+  have hdetM : (of (fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) +
       e • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det ≠ 0 := by
-    rw [Matrix.det_fin_two]; simp; ring_nf; positivity
-  have hw : (Matrix.of fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) *ᵥ
+    rw [det_fin_two]; simp; ring_nf; positivity
+  have hw : (of fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) *ᵥ
       ![(e - 1) / e, 1 / e] = fun i => (1 + 1 * ![0, e] i) / 2 := by
-    ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> field_simp <;> ring
+    ext i; fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two] <;> field_simp <;> ring
   have hD : 0 < 2 * e ^ 2 + 5 * e + 4 := by positivity
-  have hv : (Matrix.of (fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) +
+  have hv : (of (fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) +
       e • (1 : Matrix (Fin 2) (Fin 2) ℝ)) *ᵥ
       ![(e + 1) / (2 * e ^ 2 + 5 * e + 4), (2 * e + 3) / (2 * e ^ 2 + 5 * e + 4)] =
       fun i => (1 + 1 * ![0, e] i) / 2 := by
     ext i; fin_cases i <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.add_apply, Matrix.one_apply] <;>
+      simp [mulVec, dotProduct, Fin.sum_univ_two, Matrix.add_apply, Matrix.one_apply] <;>
       field_simp <;> ring
   have h5 := hC 2 ![0, e] 1 e (by intro i; fin_cases i <;> simp <;> constructor <;> linarith)
     (by simp) he he1 hdetK
   have h6 : (1 + 1 * 1) / 2 - (fun i => (1 + 1 * ![0, e] i) / 2) ⬝ᵥ
-      ((Matrix.of (fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) +
+      ((of (fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2) +
         e • (1 : Matrix (Fin 2) (Fin 2) ℝ))⁻¹ *ᵥ fun i => (1 + 1 * ![0, e] i) / 2) ≤
       ((1 + 1 * 1) / 2 - (fun i => (1 + 1 * ![0, e] i) / 2) ⬝ᵥ
-        ((Matrix.of fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2)⁻¹ *ᵥ
+        ((of fun i j : Fin 2 => (1 + ![0, e] i * ![0, e] j) / 2)⁻¹ *ᵥ
           fun i => (1 + 1 * ![0, e] i) / 2)) + C * e := h5
   rw [inv_apply _ hdetM hv, inv_apply _ hdetK hw] at h6
   have hA : (1 + 1 * 1) / 2 - (fun i => (1 + 1 * ![0, e] i) / 2) ⬝ᵥ

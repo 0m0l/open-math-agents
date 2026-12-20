@@ -5,17 +5,9 @@ import Mathlib
 # Reusable stripped-residual lemmas for Erdos1052 Wave 5B (13 slots)
 -/
 
-namespace Scratch1052W5B
-
 open scoped BigOperators
 
-theorem strip_odd_dvd :
-    ∀ D k a : ℕ, ∀ T : Finset ℕ,
-      Odd D → 1 ≤ a →
-      (∀ p ∈ T, p.Prime ∧ p ≠ 2) →
-      (2 ^ a + 1) * (∏ p ∈ T, (1 + p)) = 2 ^ (a + 1 - k) * D * (∏ p ∈ T, p) →
-      (∏ p ∈ T, ordCompl[2] (1 + p)) ∣ D * (∏ p ∈ T, p) ∧
-      ∀ p ∈ T, 2 * ordCompl[2] (1 + p) ≤ 1 + p ∧ ordCompl[2] (1 + p) < p := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H1_R1.H2 := by
   intro D k a T _ _ hT hbal
   have hprod_dvd : (∏ t ∈ T, ordCompl[2] (1 + t)) ∣ ∏ p ∈ T, (1 + p) :=
     Finset.prod_dvd_prod_of_dvd _ _ fun t _ => Nat.ordCompl_dvd (1 + t) 2
@@ -41,7 +33,3 @@ theorem strip_odd_dvd :
         ≤ 2 ^ (1 + p).factorization 2 * ordCompl[2] (1 + p) := Nat.mul_le_mul_right _ h2le
       _ = 1 + p := hfac
   exact ⟨h2oc, by omega⟩
-
-end Scratch1052W5B
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R3_H1_R1.H2 := Scratch1052W5B.strip_odd_dvd

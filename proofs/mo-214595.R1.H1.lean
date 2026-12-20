@@ -30,8 +30,8 @@ lemma g7 (t : ℕ) : g (6 * t + 7) = 13666 := by rw [g_succ, g6]; norm_num
 lemma g8 (t : ℕ) : g (6 * t + 8) = 9202 := by rw [g_succ, g7]; norm_num
 
 /-- If `q ∣ 15029` and `q ∣ g r + k` then `10 ^ 2 ^ r + k` is not prime. -/
-lemma not_prime_of (r k q : ℕ) (hq : q ∣ 15029) (hq2 : 2 ≤ q) (hq3 : q < 10 ^ 2 ^ r)
-    (h : (g r + k) % q = 0) : ¬ (10 ^ 2 ^ r + k).Prime := by
+lemma not_prime_of (r k q : ℕ)
+    (h : (g r + k) % q = 0) (hq : q ∣ 15029 := by norm_num) (hq2 : 2 ≤ q := by norm_num) (hq3 : q < 10 ^ 2 ^ r := by omega) : ¬ (10 ^ 2 ^ r + k).Prime := by
   intro hp
   have hd : q ∣ 10 ^ 2 ^ r + k := by
     apply Nat.dvd_of_mod_eq_zero
@@ -52,21 +52,21 @@ theorem main (r : ℕ) (hr : 2 ≤ r) (h3 : r % 6 ≠ 3) :
   interval_cases c
   · -- r = 6t, t ≥ 1
     obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-    refine ⟨3, by simp, not_prime_of _ 3 7 (by norm_num) (by norm_num) (by omega) ?_⟩
+    refine ⟨3, by simp, not_prime_of _ 3 7 ?_⟩
     rw [show 6 * (s + 1) + 0 = 6 * s + 6 by ring, g6]
   · -- r = 6t + 1, t ≥ 1
     obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-    refine ⟨7, by simp, not_prime_of _ 7 113 (by norm_num) (by norm_num) (by omega) ?_⟩
+    refine ⟨7, by simp, not_prime_of _ 7 113 ?_⟩
     rw [show 6 * (s + 1) + 1 = 6 * s + 7 by ring, g7]
   · rcases Nat.eq_zero_or_pos t with rfl | ht
-    · refine ⟨3, by simp, not_prime_of _ 3 7 (by norm_num) (by norm_num) (by omega) ?_⟩
+    · refine ⟨3, by simp, not_prime_of _ 3 7 ?_⟩
       rw [show 6 * 0 + 2 = 2 by ring, g2]
     · obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-      refine ⟨3, by simp, not_prime_of _ 3 7 (by norm_num) (by norm_num) (by omega) ?_⟩
+      refine ⟨3, by simp, not_prime_of _ 3 7 ?_⟩
       rw [show 6 * (s + 1) + 2 = 6 * s + 8 by ring, g8]
   · omega
-  · exact ⟨3, by simp, not_prime_of _ 3 7 (by norm_num) (by norm_num) (by omega) (by rw [g4])⟩
-  · exact ⟨3, by simp, not_prime_of _ 3 19 (by norm_num) (by norm_num) (by omega) (by rw [g5])⟩
+  · exact ⟨3, by simp, not_prime_of _ 3 7 (by rw [g4])⟩
+  · exact ⟨3, by simp, not_prime_of _ 3 19 (by rw [g5])⟩
 
 end OMA.Mo214595H1
 

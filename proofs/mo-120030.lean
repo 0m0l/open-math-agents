@@ -1,56 +1,57 @@
 import OMAStatements.S_mo_120030
 import Mathlib
+open Finset
 open OMA.S_mo_120030
-private def basis {n} (j : Fin n) : V n := fun l => if j = l then 1 else 0
-private theorem expand_apply {n k} (c : Word n k → ℤ) (v : Fin k → V n) : expand c v = ∑ w, c w * ∏ i, v i (w i) := by
+def basis {n} (j : Fin n) : V n := fun l => if j = l then 1 else 0
+lemma expand_apply {n k} (c : Word n k → ℤ) (v : Fin k → V n) : expand c v = ∑ w, c w * ∏ i, v i (w i) := by
   simp [expand, zsmul_eq_mul]
-private theorem expand_basis {n k} (c : Word n k → ℤ) (w : Word n k) : expand c (basis ∘ w) = c w := by
+lemma expand_basis {n k} (c : Word n k → ℤ) (w : Word n k) : expand c (basis ∘ w) = c w := by
   classical
-  rw [expand_apply, Finset.sum_eq_single w]
+  rw [expand_apply, sum_eq_single w]
   · simp [basis]
   · intro u _ huw
     have ⟨i, hi⟩ : ∃ i, w i ≠ u i := by
       by_contra! h
       exact huw (funext h).symm
     have hz : (∏ j : Fin k, (basis ∘ w) j (u j)) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ i) (by simp [basis, hi])
+      prod_eq_zero (mem_univ i) (by simp [basis, hi])
     rw [hz, mul_zero]
   · simp
-private theorem expand_repr {n k} (F : T n k) : expand (fun w => F (basis ∘ w)) = F := by
+lemma expand_repr {n k} (F : T n k) : expand (fun w => F (basis ∘ w)) = F := by
   classical
   apply MultilinearMap.ext
   intro v
   rw [expand_apply]
   conv_rhs => rw [show v = fun i => ∑ j : Fin n, v i j • basis j from by
     funext i l
-    simp [basis, Finset.sum_apply, zsmul_eq_mul, mul_ite, Finset.sum_ite_eq']]
+    simp [basis, Finset.sum_apply, zsmul_eq_mul, mul_ite, sum_ite_eq']]
   rw [F.map_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro w _
   rw [F.map_smul_univ]
   exact mul_comm _ _
-private theorem onto {n k} : Function.Surjective (@wt n k) := by
+lemma onto {n k} : Function.Surjective (@wt n k) := by
   intro a
-  obtain ⟨w, _, h⟩ := Finset.mem_image.mp a.property
+  obtain ⟨w, _, h⟩ := mem_image.1 a.2
   exact ⟨w, Subtype.ext h⟩
-private theorem perm_weight {n k} (w : Word n k) (e : Equiv.Perm (Fin k)) : wt (w ∘ e) = wt w := by
+lemma perm_weight {n k} (w : Word n k) (e : Equiv.Perm (Fin k)) : wt (w ∘ e) = wt w := by
   apply Subtype.ext
   funext j
-  change (Finset.univ.filter (fun i => w (e i) = j)).card = (Finset.univ.filter (fun i => w i = j)).card
-  apply Finset.card_bij (fun i _ => e i)
+  change (univ.filter (fun i => w (e i) = j)).card = (univ.filter (fun i => w i = j)).card
+  apply card_bij (fun i _ => e i)
   · simp
   · intro a _ b _ h
     exact e.injective h
   · intro b hb
     exact ⟨e.symm b, by simpa using hb, e.apply_symm_apply b⟩
-private theorem weight_perm {n k} (u w : Word n k) (h : wt u = wt w) : ∃ e : Equiv.Perm (Fin k), u = w ∘ e := by
+lemma weight_perm {n k} (u w : Word n k) (h : wt u = wt w) : ∃ e : Equiv.Perm (Fin k), u = w ∘ e := by
   classical
   have hc (j : Fin n) : Fintype.card {i // u i = j} = Fintype.card {i // w i = j} := by
-    simpa [wt, weight, Fintype.card_subtype] using congrArg (fun a : A n k => a.val j) h
+    simpa [wt, weight, Fintype.card_subtype] using congrArg (fun a : A n k => a.1 j) h
   let E (j : Fin n) := Fintype.equivOfCardEq (hc j)
   let e : Fin k ≃ Fin k := (Equiv.sigmaFiberEquiv u).symm.trans ((Equiv.sigmaCongrRight E).trans (Equiv.sigmaFiberEquiv w))
-  exact ⟨e, funext fun i => ((E (u i) ⟨i, rfl⟩).property).symm⟩
-private theorem symm_coeff {n k} (c : Word n k → ℤ) : Symm (expand c) ↔ ∃ d : A n k → ℤ, ∀ w, c w = d (wt w) := by
+  exact ⟨e, funext fun i => ((E (u i) ⟨i, rfl⟩).2).symm⟩
+lemma symm_coeff {n k} (c : Word n k → ℤ) : Symm (expand c) ↔ ∃ d : A n k → ℤ, ∀ w, c w = d (wt w) := by
   classical
   constructor
   · intro h
@@ -69,27 +70,27 @@ private theorem symm_coeff {n k} (c : Word n k → ℤ) : Symm (expand c) ↔ �
     rw [hd w, hd (w ∘ e.symm), perm_weight]
     congr 1
     exact Fintype.prod_equiv e _ _ (by simp)
-private theorem fiber_diag {n k} (c : Word n k → ℤ) (x : V n) : expand c (fun _ => x) = ∑ a : A n k, fiberSum c a * ∏ j, x j ^ a.val j := by
+lemma fiber_diag {n k} (c : Word n k → ℤ) (x : V n) : expand c (fun _ => x) = ∑ a : A n k, fiberSum c a * ∏ j, x j ^ a.1 j := by
   classical
-  rw [expand_apply, ← Finset.sum_fiberwise Finset.univ wt]
-  apply Finset.sum_congr rfl
+  rw [expand_apply, ← sum_fiberwise univ wt]
+  apply sum_congr rfl
   intro a _
-  rw [fiberSum, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [fiberSum, sum_mul]
+  apply sum_congr rfl
   intro w hw
-  rw [← (Finset.mem_filter.mp hw).2]
+  rw [← (mem_filter.1 hw).2]
   congr 1
-  rw [← Finset.prod_fiberwise Finset.univ w]
-  apply Finset.prod_congr rfl
+  rw [← prod_fiberwise univ w]
+  apply prod_congr rfl
   intro j _
-  rw [Finset.prod_congr rfl (fun i hi => congrArg x (Finset.mem_filter.mp hi).2)]
+  rw [prod_congr rfl (fun i hi => congrArg x (mem_filter.1 hi).2)]
   simp [wt, weight]
-private theorem fiber_const {n k} (d : A n k → ℤ) (a : A n k) : fiberSum (fun w => d (wt w)) a = ((fiber a).card : ℤ) * d a := by
+lemma fiber_const {n k} (d : A n k → ℤ) (a : A n k) : fiberSum (fun w => d (wt w)) a = ((fiber a).card : ℤ) * d a := by
   classical
   calc
-    _ = ∑ _w ∈ fiber a, d a := Finset.sum_congr rfl (fun w hw => congrArg d (Finset.mem_filter.mp hw).2)
+    _ = ∑ _w ∈ fiber a, d a := sum_congr rfl (fun w hw => congrArg d (mem_filter.1 hw).2)
     _ = _ := by simp [nsmul_eq_mul]
-private theorem quad (a b c : ℤ) : (∃ F : B, (∀ x y, F x y = F y x) ∧ ∀ x, F x x = a*x 0^2 + b*x 0*x 1 + c*x 1^2) ↔ (2 : ℤ) ∣ b := by
+lemma quad (a b c : ℤ) : (∃ F : B, (∀ x y, F x y = F y x) ∧ ∀ x, F x x = a*x 0^2 + b*x 0*x 1 + c*x 1^2) ↔ (2 : ℤ) ∣ b := by
   constructor
   · rintro ⟨F, hs, hf⟩
     let e : V 2 := basis 0
@@ -124,19 +125,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_120030.main := by
     refine ⟨fun w => if w = r (wt w) then b (wt w) else 0, ?_⟩
     funext a
     unfold fiberSum
-    rw [Finset.sum_eq_single (r a)]
+    rw [sum_eq_single (r a)]
     · simp [hr]
     · intro w hw h
-      rw [(Finset.mem_filter.mp hw).2, if_neg h]
+      rw [(mem_filter.1 hw).2, if_neg h]
     · simp [fiber, hr]
   · intro b
     constructor
     · rintro ⟨c, hs, rfl⟩ a
-      obtain ⟨d, hd⟩ := (symm_coeff c).mp hs
+      obtain ⟨d, hd⟩ := (symm_coeff c).1 hs
       rw [show c = fun w => d (wt w) from funext hd, fiber_const]
       exact dvd_mul_right _ _
     · intro h
       choose d hd using h
-      refine ⟨fun w => d (wt w), (symm_coeff _).mpr ⟨d, fun _ => rfl⟩, ?_⟩
+      refine ⟨fun w => d (wt w), (symm_coeff _).2 ⟨d, fun _ => rfl⟩, ?_⟩
       funext a
       exact (fiber_const d a).trans (hd a).symm

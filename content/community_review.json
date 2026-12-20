@@ -5296,6 +5296,25 @@
     "dchaplinsky"
    ],
    "issue": 179947
+  },
+  "mo-284601": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/284601",
+    "https://github.com/lefttosolve2/open-math-agents/blob/a99b78c41ad6e32826948e20716cc765689c7e3b/statements/mo-284601.lean",
+    "https://mathoverflow.net/a/284607",
+    "https://github.com/lefttosolve2/open-math-agents/blob/a99b78c41ad6e32826948e20716cc765689c7e3b/proofs/mo-284601.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/177207"
+   ],
+   "reason": "Community review (issue 177207): The [original question](https://mathoverflow.net/questions/284601) takes a centered **multivariate** Gaussian X and asks which multipliers Y give a Gaussian product uncorrelated with X. It imposes no independence assumption on Y. The [formal statement](https://github.com/lefttosolve2/open-math-agents/blob/a99b78c41ad6e32826948e20716cc765689c7e3b/statements/mo-284601.lean) works with real-valued X of variance 1 and explicitly assumes `IndepFun X Y P` before its iff characterization of Y as a fair two-point law. The difference affects necessity even in dimension one. As in the [source-page answer](https://mathoverflow.net/a/284607), let X and Z be independent standard normals, take Y = Z/X when X is nonzero and 0 otherwise. Then YX = Z almost surely, so it is standard normal and has covariance zero with X. Yet Y has a continuous Cauchy law, not the fair law on {−1,1}. The example only uses covariance of the product with X, so no moment of Y alone is required. The [merged proof](https://github.com/lefttosolve2/open-math-agents/blob/a99b78c41ad6e32826948e20716cc765689c7e3b/proofs/mo-284601.lean) gives a valid characterization within the independent scalar model and hence a sufficient c…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 177207
   }
  },
  "known": {
@@ -16377,6 +16396,271 @@
     "jeremyfo"
    ],
    "issue": 183152
+  },
+  "oeis-a354798": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://oeis.org/A354798",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188425"
+   ],
+   "reason": "Community review (issue 188425): `statements/oeis-a354798.lean` states Sloane's conjectured formula for A354798: a(n) = V(i) + f(j) for n ≥ 13 with F(i) ≤ n F(i+1), in terms of the \"fence posts\" of the Binary Two-Up sequence. The entry (https://oeis.org/A354798) records the formula as a conjecture and then says: \"The conjecture is now known to be true. See De Vlieger et al. (2022). - N. J. A. Sloane, Aug 29 2022\". The paper is De Vlieger, Hall, Kutas, Sloane et al., *The Binary Two-Up Sequence*, arXiv:2209.04108 (Sep 2022). This is the same situation as the sibling report on oeis-a354767. Statement and proof were sent together in PR #170320, opened 2026-12-01. Proved in 2022, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky",
+    "jswiergo"
+   ],
+   "issue": 188425
+  },
+  "mo-359217": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164816"
+   ],
+   "reason": "Community review (issue 164816): `statements/mo-359217.lean` (main b2ea72c): `main : ∀ q, q.Prime → N q = formula q`, where `formula q` is the asker's (∏_{p≤q, p≡3 (4)} p)·∏_{p≤q, p≡1 (4)} (p−2). The merged disproof is `fun h = absurd (h 3 Nat.prime_three) (by decide)`. The question page settles this already. MO 359217 (2020-05-03, 0 answers; read via the SE API): - **The question body**: \"Formula (1) seems not correct as when I check N(q) numerically I do not get the same results as by counting. The true values are: N(7)=5, N(11)=15, N(13)=45, N(17)=161, N(19)=698 … Question: Why my formula (1) is not correct!? And what is the correct formula?\" - **LSpice, the same day**: \"…the only allowable n when q = 3 are n = 0 and n = 2 … we already get N(3) = 2, not N(3) = … = 3 as predicted.\" This is exactly the disproof's witness. I recomputed N(q) and formula(q) with main's definitions. N(q) = 2, 2, 5, 15, 45 for q = 3, 5, 7, 11, 13, against formula(q) = 3, 9, 63, 693, 7623. That matches the true values the question lists. So `main` formalizes a claim the source itself presents as false, and the disproof re-derives the comment's q = 3 check. The open part (the correct formula or asymptotics) is not stated. The outcome sh…",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164816
+  },
+  "mo-314096": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164847"
+   ],
+   "reason": "Community review (issue 164847): `main` says: for real normal A with A + Aᵀ ⪰ 0 and every orthogonal projection P, PA + AᵀP ⪰ 0. The merged disproof uses A = [[1,2],[−2,1]] and P = diag(1,0), which gives PA + AᵀP = [[2,2],[2,0]], with determinant −4. The only answer on the MathOverflow page (314096; loup blanc, 30 Oct 2018) says: \"If A = [[1,−1],[−1,1]], P = [[1/4, √3/4],[√3/4, 3/4]], then PA + AᵀP is not ≥ 0. However, we can show that tr(PA + AᵀP) ≥ 0.\" I checked numerically that this P is an orthogonal projection and that PA + AᵀP has eigenvalues ≈ −0.384 and 0.652. So the \"Is it still positive semidefinite?\" part, which is the only part the statement formalizes, was already answered negatively on the page. A different example was used, but the conclusion is the same.",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164847
+  },
+  "mo-268858": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164849"
+   ],
+   "reason": "Community review (issue 164849): `main` says that for every a_n → ∞, E[exp(a_n v₁)] / exp(a_n²/n) → 1, with v uniform on the unit sphere in ℝⁿ (n = k + 1 in the file). The merged disproof takes a_n = 2n and uses E[exp(a v₁)] ≤ e^a. On the MathOverflow page (268858, May 2017), Carlo Beenakker's answer shows that for fixed α the coordinates are asymptotically N(0, 1/n), so E[e^{αv₁}] → e^{α²/2n}, \"a factor of two difference in the exponent with respect to the OP\". For n-dependent α_n (the edit), he gives the exact formula E[e^{α_n v₁}] = 2^{n/2−1} α_n^{1−n/2} Γ(n/2) (L_{n/2−1}(α_n) + I_{n/2−1}(α_n)). So the claimed asymptotic exp(α_n²/n) was already shown wrong on the page. I checked numerically, with the density C_n(1−t²)^{(n−3)/2} quoted in the answer, that for α_n = 2√n the ratio to e^{α_n²/n} is about 0.25–0.27 for n = 50, 200 and 800. The ratio to e^{α_n²/2n} is about 1.86–1.99. So the claim fails already when α_n² / n stays bounded, as the factor-2 remark predicts. The merged disproof is correct but settles nothing new.",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164849
+  },
+  "mo-285217": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164850"
+   ],
+   "reason": "Community review (issue 164850): `main` says, for L the residual loss or a negative log-likelihood: (i) L β + n·Σ_j (λ/n) p|β_j| = L β + λ·Σ_j p|β_j|, and (ii) comparing L + n·Σ p is equivalent to comparing L/n + Σ p (division by n 0). Both are one-line algebra. The MathOverflow question (285217, Nov 2017) asks why Fan–Li (2001) multiply the penalty by n and what impact it has. The only answer (Mark L. Stone, Nov 2017) says: \"Whether to include a factor of λ or n in the penalty term is merely a matter of convention … Taking p_λ as λp_j/n, the two penalties can be made equivalent.\" That is part (i) verbatim. His follow-up comment (\"Only the 'net' penalty from multiplying all the terms together matters\") is part (ii). The statistical question the asker raises in comments (asymptotic effect of the factor n) is not formalized.",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164850
+  },
+  "mo-111508": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164896"
+   ],
+   "reason": "Community review (issue 164896): The question (David Roberts, 2012) asks whether the relation \"L s H iff for all K, H∩K ≤ L∩K implies K ≤ L\" already has a name. That is not a yes/no statement. `main`'s first conjunct is: detects L H ↔ every x ∉ L has a power x^z ∈ H \\ L. Colin Reid's comment (2012-11-05) says exactly this: \"it is sufficient to check the condition for cyclic subgroups, i.e. L s H if and only if for every x in G∖L, ⟨x⟩∩H is not contained in L\". The second conjunct is new relative to the page, and it is correct. With 𝒢 = ℤ/2, M = {0,1}, N = {0} and ℋ = ℒ trivial, the asker's example has H = {f(0) = 1} and L = {g(1) = 1}. These do not satisfy L s H: x = (1,1) is not in L, and ⟨x⟩ ∩ H is trivial. So the asker's \"it isn't too hard to see that L s H\" fails in general. That is a side remark. It does not answer the question, which was about a name.",
+   "reporter": "hermitokatt",
+   "confirmed_by": [
+    "CydeWeys",
+    "dchaplinsky",
+    "geoffreybyers"
+   ],
+   "issue": 164896
+  },
+  "mo-409573": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/172685"
+   ],
+   "reason": "Community review (issue 172685): **Statement.** `statements/mo-409573.lean`: for s ∈ ℂ away from the obvious exceptions, z(s) − z(s−2) + z(1−s) − z(3−s) + 1/(s−1) + 1/(s−2) = 0, where z = ζ′/ζ. This is the identity the asker found numerically. **Source.** On MO 409573 (SE API), Steven Clark comments (score 3): \"Your identity follows from the functional equation ζ′(s)/ζ(s) + ζ′(1−s)/ζ(1−s) = log(π) − ½ψ(s/2) − ½ψ((1−s)/2). What is your question?\" **Why that suffices.** Subtract the same functional equation at s − 2. The digamma terms differ by ½[ψ(s/2) − ψ(s/2 − 1)] + ½[ψ((1−s)/2 + 1) − ψ((1−s)/2)], which equals 1/(s−2) + 1/(1−s) by ψ(x+1) = ψ(x) + 1/x. Up to sign this is exactly the rational part of the identity. So the identity is a direct consequence of the classical functional equation, as the comment on the page says. It is not a new result.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "sturdy4days"
+   ],
+   "issue": 172685
+  },
+  "mo-400956": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/400956",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175767"
+   ],
+   "reason": "Community review (issue 175767): `statements/mo-400956.lean`: [code] Both conjuncts are David E Speyer's answer on https://mathoverflow.net/questions/400956 (2022-02-06): \"This happens precisely in the dimensions of the form k²−1 … One you have one such lattice, any finite index sublattice has the same property.\" The proof he sketches: ℚ^{n+1} = ℚA_n ⊕ ℚ(1,…,1) = ℚD_n ⊕ ℚ(1,0,…,0), so ℚA_n ≅ ℚD_n iff ⟨n+1⟩ ≅ ⟨1⟩, i.e. iff n+1 is a square. The characterization and the infinitude were both given on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 175767
+  },
+  "mo-464797": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/464797",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175784"
+   ],
+   "reason": "Community review (issue 175784): `statements/mo-464797.lean` formalizes \"Is it true that L²(ℝ, 𝒮) = ⨁_n H_n?\" for H_n = {λ ↦ f(λ) P_n^λ}, as `∀ e, (⨆ n, HSubspace e n).topologicalClosure = ⊤`, and the accepted result is a disproof. The answer on https://mathoverflow.net/questions/464797 (an_ordinary_mathematician, 2024-02-28) already gives the counterexample: \"No, I don't think so. For an explicit example … consider any fixed g ∈ L²(ℝ) and the operator valued function G(λ) = g(λ) e_1^λ ⊗ e_2^λ … tr(F(λ)G*(λ)) = f(λ) ḡ(λ)(e_n^λ, e_2^λ)(e_n^λ, e_1^λ) = 0 ∀ n. So this G is non zero and orthogonal to ⨁ H_n\". The negative answer and its witness predate the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 175784
+  },
+  "mo-486401": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/486401",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175787"
+   ],
+   "reason": "Community review (issue 175787): `statements/mo-486401.lean` asks for α ∈ (0,1) and a nonnegative kernel h with f(x) = Σ_n h(x − αn) f(αn) for every integrable continuous f with Fourier support in [−1/2, 1/2]; the accepted result is a disproof. The negative answer is on https://mathoverflow.net/questions/486401 (H A Helfgott, 2025-01-24): \"This is a self-answer of 'no' (based in part on @XuhuiL's self-deleted answer) to the corrected question asked above. … Suppose we do have the interpolation formula we want, viz., f(x) = Σ_n h(x − αn) f(αn). The Fourier transform of the right side is ĥ(t)·Σ_n e^{−2πiαtn} f(αn) …\", and from this a contradiction with h ≥ 0 is derived. The disproof re-establishes the asker's own published answer. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 175787
+  },
+  "oeis-a354774": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://oeis.org/A354774",
+    "https://github.com/lefttosolve2/open-math-agents/issues/178618"
+   ],
+   "reason": "Community review (issue 178618): `statements/oeis-a354774.lean` pins `∀ n ≥ 1, a n = sloaneFormula n`. Here `sloaneFormula` is exactly N. J. A. Sloane's Jun 29 2022 conjectured formula in the entry's %F section (cases (I)–(V), with the six small exceptions a(3) = a(9) = 4, a(21) = 5, a(5) = a(13) = 6, a(29) = 7). The same %F section continues: \"The conjecture is now known to be true. See De Vlieger et al. (2022). - N. J. A. Sloane, Aug 29 2022\" (https://oeis.org/A354774). I checked the cited paper, M. De Vlieger, T. Scheuerle, R. Sigrist, N. J. A. Sloane and W. Trump, \"The Binary Two-Up Sequence\", arXiv:2209.04108 (Sep 2022), with pdftotext. Section 7 reads: \"Suppose the i-th weight-2 term of A is 2^{e(i)} + 2^{f(i)}, with e(i) f(i). The sequences {e(i)} and {f(i)} form entries A354773 and A354774 respectively. These entries contain conjectured formulas which now follow from our main theorem\". So the pinned formula has been a published theorem since 2022, and a proof of `main` formalizes a known result rather than settling an open one.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky",
+    "jwiedeman"
+   ],
+   "issue": 178618
+  },
+  "oeis-a354766": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/179736"
+   ],
+   "reason": "Community review (issue 179736): **The answer is printed in the entry's formula section, attributed to a 2026 paper with a DOI.** OEIS A354766 (`1/4 of the total number of integral quadruples with sum = n and sum of squares = n^2`) carries, in its `%F` (formula) section — not as a conjecture — the line \"Multiplicative with `a(2^k) = 2`, `a(3^k) = (3^(k+1) - 1)/2`, `a(p^k) = p^k` for prime `p == 1 (mod 6)`, and `a(p^k) = p^k + 2*(p^k - 1)/(p - 1)` for prime `p == 5 (mod 6)`. (End)\" signed `Lien-Hung Su, Oct 12 2026`, and the entry links Su, *Integral Quadruples, Three-Square Representations, and Fixed-Point Density*, Zenodo 2026, DOI `10.5281/zenodo.23272293`. **The formal statement is exactly that formula, conjunct by conjunct.** `statements/oeis-a354766.lean` (docstring: \"Colin Mallows's Conjectures 1 and 2 on A354766\") asserts - multiplicativity for coprime `m, n`: `A354766 (m*n) = A354766 m * A354766 n` — Su's \"Multiplicative with\"; - `A354766 2 = 2` and `A354766 (2^k) = 2` for `k ≥ 2` — Su's `a(2^k) = 2`; - `2 * A354766 (3^k) = 3 * 3^k - 1`, i.e. `(3^(k+1) - 1)/2` — Su's `a(3^k)`; - for `p ≡ 5 (mod 6)`: `(p - 1) * A354766 (p^k) = (p - 1) * p^k + 2 * (p^k - 1)`, i.e. `p^k + 2(p^k - 1)/(p - 1)` — Su's `p ≡ 5 (mo…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 179736
+  },
+  "mo-241747": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/241747,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182084"
+   ],
+   "reason": "Community review (issue 182084): `statements/mo-241747.lean`: for an infinite-dimensional Banach space X, a bounded operator T, a closed finite-codimensional T-invariant subspace W and S = T|_W, if the dual S* admits an almost-invariant half-space (AIHS) then T* admits one — the question \"if the dual operator S* on W* admits an AIHS, does T* on X* admit an AIHS?\" (https://mathoverflow.net/questions/241747, asked 2016-06-08). The question was answered affirmatively, with a proof, the next day (answer 241761, posted 2016-06-09): decomposing X = W ⊕ E with E finite-dimensional, using the projection P_W and the annihilator, the answer constructs G_0 := G + W^⊥ and shows \"T*(G+W^⊥) ⊆ ... ⊆ G+W^⊥+N = G_0+N. As dim(N)=dim(M), the space G_0 is an AIHS under T* with defect ≤ d.\" The accepted Lean proof formalizes this construction (1974 bytes). Known since 2016, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182084
+  },
+  "mo-368030": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/368030,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182155"
+   ],
+   "reason": "Community review (issue 182155): `statements/mo-368030.lean`: [code] i.e. \"no\" for p ∞ (non-outer h with 𝒫[h] arbitrarily close to 1) and \"yes\" for p = ∞ (distance ≥ 1). Both halves are the answer given on MathOverflow the day the question was asked (https://mathoverflow.net/questions/368030, asked 2020-07-31; answer 368059, posted 2020-07-31): \"The answer to your final question is no if p ∞ and yes if p = ∞. Let a 0 and let h_a be a singular inner function given by h_a(z) = exp(−a(1−z)/(1+z)). Note that |h_a(z)| ≤ 1 and h_a(z) → 1 as a → 0+. Therefore, by the dominated convergence theorem, h_a converges to 1 in H^p for every p ∞ ... On the other hand, the distance in H^∞ between 1 and any function f which is not outer is at least 1, because either f has a zero in the unit disk or some non-tangential boundary limit of f is equal to 0.\" The answer hedges only on 0 p 1 (\"I bet the same is true when p 1\"), where the same dominated-convergence argument applies verbatim (|1 − h_a|^p ≤ 2^p). PR #127863 was opened 2026-11-30. Known since 2020, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182155
+  },
+  "mo-242121": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/242121,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182238"
+   ],
+   "reason": "Community review (issue 182238): `statements/mo-242121.lean` states the existence of smooth graphs f_n over a plane whose varifolds converge to the multiplicity-2 plane (`Tendsto (fun n = graphIntegral (f n) test) atTop (𝓝 (2 * planeIntegral test))` for all admissible test functions); the accepted result is a disproof. The question (https://mathoverflow.net/questions/242121, asked 2016-06-13): \"is there a sequence of smooth graphs f_n over some plane P, such that the graphs ... converge in the sense of varifold ... to ... multiplicity 2 of the plane P? Seems impossible but is there a proof?\" Answered the next day, with the same area-comparison argument (answer 242175, posted 2016-06-14): \"I think that the following argument rules out getting 2[P]: Suppose that v_n := graph(f_n) ⇀ 2[P] as varifolds. Consider the open set U = {(x,P′) ∈ ℝ³×Gr(2,3) : |x| 1, d(P,P′) ε}. Then, a standard result for weak convergence of measures implies that liminf v_n(U) ≥ 2[P](U) (= 2|B_1(0)|).\" — while a graph over P with tangent planes ε-close to P has area at most (1+O(ε)) |B_1| over the unit disk. PR #105019 was opened 2026-11-29. Known since 2016, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were che…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182238
+  },
+  "mo-448538": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/448538;",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182248"
+   ],
+   "reason": "Community review (issue 182248): `statements/mo-448538.lean` states a degree bound for the Bernstein (\"coin-flipping\") degree: [code] and the accepted result is a disproof. This was answered on MathOverflow in 2024 (https://mathoverflow.net/questions/448538; answer 473514, posted 2024-06-19): \"The answer to question 1 is: There is no upper bound in that level of generality. If a polynomial's 'power' coefficients can be rational numbers ..., even a degree-2 polynomial can have an arbitrarily high coin-flipping degree. An example is the family of degree-2 polynomials rλ − rλ², where r is a rational number greater than 0 and less than 4.\" PR #170262 was opened 2026-12-01. Known since 2024, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182248
+  },
+  "mo-149732": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/149732",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182547"
+   ],
+   "reason": "Community review (issue 182547): `statements/mo-149732.lean`: `theorem main : ¬ Claim`, refuting the \"weaker martingale convergence\" statement of https://mathoverflow.net/questions/149732 (asked 2013-11-23): with finite σ-algebras 𝒜_n, ℬ_{q,p} = σ(𝒜_n, q ≥ n ≥ p) and X ℬ_{∞,p}-measurable for all p, does E[X | 𝒜_n] → X? The same counterexample was posted in 2017 (answer 286190, posted 2017-11-16): \"Let Ω = {−1,1} × {−1,1} with the discrete σ-algebra and uniform measure, let X(ω_1,ω_2) = ω_2, and let 𝒜_n = σ({ω_1=ω_2}) for n odd, σ({ω_1=1}) for n even. So ℬ_{q,p} is the discrete σ-algebra for all pq, but E[X|𝒜_n] = 0 for all n.\" PR #94504. Known since 2017, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182547
+  },
+  "mo-509799": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/509799",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182771"
+   ],
+   "reason": "Community review (issue 182771): `statements/mo-509799.lean` asserts, for each k ≥ 1, quadratic maps q : 𝔽_2^n → 𝔽_2^m with c·log₂ n ≤ m ≤ C·log₂ n satisfying both conditions of https://mathoverflow.net/questions/509799 (asked 2026-04-02): (1) dim B(U,U) ≥ m(1 − 1/k) for every subspace U with dim U ≥ n/k, and (2) every basis has i ≠ j with q(v_i + v_j) = 0; the accepted result is a disproof. The question was answered negatively before the PR (answer 515237, posted 2026-09-15): \"No, in fact the first condition rules out the second. Let V and W be vector spaces over 𝔽_2, with dimensions n and m. Let q: V → W be quadratic, with polar form ...\", followed by the argument, under the same \"m of order log₂ n\" reading. PR #170262 was opened 2026-12-01. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182771
   }
  },
  "checked": {
@@ -17738,6 +18022,207 @@
     "jswiergo"
    ],
    "issue": 158120
+  },
+  "mo-133807": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185526"
+   ],
+   "reason": "Community review (issue 185526): **Pull request.** #67667 (proof, marcusbuffett, codex gpt-6.2-sol, opened 2026-11-29T06:19:39Z, merged 09:50:32Z). The body names statement PR #63737. **Source.** MathOverflow 133807 (2013-06-15, score 5, 0 answers). \"Suppose we have two matrix subspaces, $n\\times n$ matrix subspace $S_1$ and $m\\times m$ matrix subspace $S_2$. Every element of $S_1$ and $S_2$ is complex symmetric matrix. Suppose there exists matrices $A$, $B$ such that $S_2\\subset AS_1B$. That is, for any $N\\in S_2$, there is some $M\\in S_1$ such that $AMB=N$. … The question is that could we find some $C$ such that $S_2\\subset CS_1C^T$.\" The catalogue statement is the same. **Statement.** [code] This is faithful. A and B must be rectangular (m×n and n×m) for AMB to be m×m, as in the question. **What the proof does** (75 lines, current main). n = 3, m = 2, S₁ = {[[0,a,b],[a,0,0],[b,0,0]]} and S₂ = diagonal 2×2 matrices. With A = [[1,0,0],[0,0,1]] and B = [[0,1],[1,0],[0,0]], AMB = diag(a, b), so the hypothesis holds. For any C, C·M·Cᵀ = c·uᵀ + u·cᵀ, with c = C e₀ fixed and u = C(0,a,b)ᵀ (`entry_formula`). diag(0,1) needs c₁ ≠ 0. diag(1,0) then forces u₁ = 0 from the (1,1) entry and u₀ = 0 from the (0,1) entry, which…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 185526
+  },
+  "mo-157988": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/157988",
+    "https://github.com/lefttosolve2/open-math-agents/issues/164976"
+   ],
+   "reason": "Community review (issue 164976): **Statement: faithful.** The question (https://mathoverflow.net/questions/157988) asks whether, for every function f differentiable on [0, 1] (with finite one-sided derivatives at the endpoints), the midpoint rule has error o(1/n). Lean `main` takes `DifferentiableOn ℝ f (Set.Icc 0 1)`, which gives the one-sided derivatives at 0 and 1. It states `n · (∑_{in} f((i + 1/2)/n)/n − ∫₀¹ f) → 0`, which is exactly \"error o(1/n)\". f is continuous, so the interval integral is a genuine integral and not Lean's default 0. **Counterexample re-checked.** f(x) = 4^{−k}·sin²(π·8^{k+1}·x) on (2^{−(k+1)}, 2^{−k}], f(0) = 0. Each block has length times frequency 4^{k+1}, an integer, so sin² averages exactly 1/2 and ∫₀¹ f = Σ_k 4^{−k}·2^{−(k+2)} = 2/7. Differentiability: at each breakpoint 2^{−j}, f vanishes with zero derivative on both sides. Near 0, 0 ≤ f(x) ≤ 4^{−k} ≤ 4x² gives f′(0) = 0. Numerically (mpmath, 30 digits), n·(M_n − ∫f) = 1.714285714… = 12/7 for n = 8, 64, 512 and 4096, as the proof's header says. So the error is not o(1/n). Note that f′ is unbounded near 0, which the question allows. **Prior art.** The question has no answer. The only comment (James Propp, 2014) sketches a possible p…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164976
+  },
+  "mo-217995": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/217995",
+    "https://github.com/lefttosolve2/open-math-agents/issues/164975"
+   ],
+   "reason": "Community review (issue 164975): **Statement: faithful.** Pinelis's Question 1 (https://mathoverflow.net/questions/217995): on D = {(x, y) : x 0, y x²/2}, with r_{i+2} = r_{i+1}²/2 + (r_{i+1} − r_i²/2)/r_{i+1}³, \"is it true that the only periodic sequence is the constant one with r_i = 1?\". Lean `main` has the same recurrence, the same domain (`0 r 0`, `r 0 ^ 2 / 2 r 1`), periodicity as `∃ n, 0 n ∧ ∀ i, r (i + n) = r i`, and the conclusion `∀ i, r i = 1`. **Counterexample re-checked.** Starting from the proof's center (0.81996211, 0.48293366, 1.41965699, 1.46312971, 1.21577297), Newton's method on the 5 periodic equations (mpmath, 50 digits) converges to (0.819962114382361, 0.482933658085621, 1.41965698778587, 1.463129714695, 1.21577297053147). The residual is 3·10⁻⁵¹, all five pairs lie in D, and iterating the recurrence from (r₀, r₁) gives back the same 5 values. So a nonconstant period-5 orbit exists, as the proof certifies. **Additional remark.** The product r₀r₁r₂r₃r₄ of this orbit equals 1 (to 40 digits), so the same orbit also answers Question 2 negatively (n = 5). Question 3 (period 4, which would settle the four-variable inequality) is not addressed. **Prior art.** The question has no answer. Its comments…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164975
+  },
+  "mo-290073": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185530"
+   ],
+   "reason": "Community review (issue 185530): **Pull request.** #63198 (proof, marcusbuffett, no agent/model listed, opened 2026-11-29T05:00:05Z, merged 07:58:12Z). Statement PR #63191 by the same account, opened 04:59:55Z and merged 07:17:11Z. **Source.** MathOverflow 290073 (2018-01-06, score 2, 0 answers). $\\dot x=F(x)$ on $\\mathbb{R}^d\\times\\mathbb{R}^n$, $x^T=[\\theta^T,\\sigma^T]$, $F$ \"sufficiently smooth\", and \"all trajectories of the ODE satisfy the inequality $\\frac{d}{dt}(x^Tx)\\le-\\delta \\theta ^T \\theta$\". \"I want to prove that in this case, $\\theta \\to 0$ exponentially fast, with exponent depending on $\\delta$. … Is there a well-known result for the general, nonlinear case?\" **Statement.** [code] `Dissipates δ F` is the pointwise inequality 2⟨θ, F_θ⟩ + 2⟨σ, F_σ⟩ ≤ −δ|θ|². That is equivalent to the inequality holding along all trajectories. The claim \"the rate depends only on δ\" is faithful. The counterexample rules out every exponential rate, so the result does not depend on where the quantifier on r is placed. **What the proof does** (141 lines, current main). d = n = 1. F(a, b) = (−a + b·m, −a·m) with m = (a − a²)/denom(b), where denom is a smooth positive function equal to b for b ≥ 1. Then 2(aF₁ + bF₂) = −2a², s…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 185530
+  },
+  "mo-481268": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/481268,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/165021"
+   ],
+   "reason": "Community review (issue 165021): **Statement: faithful.** The question (https://mathoverflow.net/questions/481268, 2024-10-25): is there A ⊆ ℤ and f : A → ℕ (0 ∉ ℕ) such that every integer is uniquely a + n² with a ∈ A and n ≥ f(a)? Lean `main` states that existence: f on ℤ with f(a) ≥ 1 on A, and `∃!` representation (a, n) with a ∈ A, f(a) ≤ n, for every z ∈ ℤ. The positive-integers version, which the question answers yes, is not what is formalized, as it should be. **Disproof re-checked.** Take a₁ ∈ A and z far below a₁, represented as a₂ + s². Put d = a₁ − a₂ 0. - If d = 2k + 1, then a₂ + (k+1)² = a₁ + k². - If d = 4k, then a₂ + (k+1)² = a₁ + (k−1)². For z low enough both exponents are admissible, so some integer would have two representations. Hence d ≡ 2 (mod 4) for every such a₂. Applying this to a₁, a₂ and a representative a₃ of a point far below a₂ (hence far below a₁) gives a₁ − a₂ ≡ a₂ − a₃ ≡ 2 and a₁ − a₃ ≡ 2 (mod 4), which is impossible since the first two sum to 0 mod 4. I checked both identities and the admissibility bound (d ≥ s² + 4f(a₁) + 4 forces k ≥ f(a₁) and k + 1 ≥ s ≥ f(a₂)). **Prior art.** The question has no answer. Its two comments only clarify the positive-integers version. I found no ear…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 165021
+  },
+  "mo-207918": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/207918",
+    "https://github.com/lefttosolve2/open-math-agents/issues/173836"
+   ],
+   "reason": "Community review (issue 173836): **Source.** https://mathoverflow.net/questions/207918 (2015). Are there integers k, c such that for every finite nonempty A in any cancellative semigroup and every n, |Aⁿ| ≤ (|A^k|/|A|)^{cn}|A|? The asker gives a non-cancellative counterexample. The answers only note that Petridis-type and Ruzsa-triangle arguments partly transfer, or that the problem reduces to groups when the semigroup embeds in one. None resolves it. **Fidelity.** `main` is ∃ k ≥ 1, c, ∀ cancellative S (`Semigroup` + `IsCancelMul`), finite nonempty A, n ≥ 1, |A^n|·|A|^{cn} ≤ |A^k|^{cn}·|A|. This is the question's inequality multiplied out, with A^n = `prodSet A (n−1)`. The site's automatic flags (ncard of an infinite set is 0, ℕ subtraction) do not apply: A is assumed finite, so all product sets are finite, and n − 1, k − 1 are used only with n, k ≥ 1. Faithful. **The counterexample.** For given k, c, take m = 2·2^{k·c·(k+2)} and G = ℤ/m. Let S = `NormWord k G`: words over {x} ∪ {b_g : g ∈ G}, multiplied by concatenation followed by a normalization `norm k`. A = {x} ∪ {b_g}, so |A| = m + 1. - `prodSet_k_ncard_le` gives |A^k| ≤ 2^k(m+1). - `prodSet_k_add_one_ncard_ge` gives |A^{k+2}| ≥ m². - With n = k + 2, the in…",
+   "reporter": "howardjaw",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 173836
+  },
+  "mo-281624": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/181361"
+   ],
+   "reason": "Community review (issue 181361): **Pull request.** #105603 (disproof, harryxo, merged 2026-11-30; site record `polarity: \"disproof\"`). The statement came from #21648 (tox5tox5, merged 2026-11-29). **Source.** MathOverflow 281624 (asked 2017-09-20, score 9, 0 answers and 0 comments as of 2026-12-01): \"Suppose X₁, X₂, … are i.i.d. ℤ-valued random variables such that the random walk S_n = Σ_{i=1}^n X_i is recurrent with some period k ≥ 1 (i.e., Pr[S_n = 0] 0 if and only if n ∈ kℕ). … T = inf{n ≥ 1 : S_n = 0}. Question. Is it always the case that the probabilities p_n := Pr[T = kn] are eventually nonincreasing in n? (That is, there is some N large enough so that p_n ≥ p_{n+m} for all m and n ≥ N.)\" **Statement** (`statements/mo-281624.lean`). `main` states the affirmative answer, and the accepted file proves `theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281624.main)`. Term by term: - \"i.i.d. ℤ-valued\": `X : ℕ → Ω → ℤ` on a probability space, with `∀ i, Measurable (X i)`, `iIndepFun X μ` and `∀ i, μ.map (X i) = μ.map (X 0)`. The walk is `S n = ∑ i ∈ range n, X i`, so `X 0` plays the role of X₁ and `S n = X₁ + … + X_n`. - \"recurrent\": `∀ᵐ ω ∂μ, ∃ᶠ n in atTop, S n = 0`, i.e. almost surely infinitely many returns. This is…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 181361
+  },
+  "oeis-a091155": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://oeis.org/A091155",
+    "https://github.com/lefttosolve2/open-math-agents/issues/130382"
+   ],
+   "reason": "Community review (issue 130382): Source: https://oeis.org/A091155 **Statement fidelity: faithful.** The entry is \"Numbers m such that m - 2^k is squarefree for all 1 = 2^k m\", and its comment reads \"Erdős conjectures that this sequence is infinite\" (citing Guy, *Unsolved Problems in Number Theory*, A19). `statements/oeis-a091155.lean` defines `IsGood m := 0 m ∧ ∀ k, 2 ^ k m → Squarefree (m - 2 ^ k)` and states `main : {m | IsGood m}.Infinite`. The ℕ subtraction is exact because 2^k m. k = 0 gives 2^0 = 1, matching \"1 = 2^k\". The listed terms 2, 3, 4, 7, 15, 23, 39, … satisfy the predicate. I found no degenerate reading. **The proof is a real argument.** It is about 480 lines, not a finite check. It works in an arithmetic progression built from a primorial, chooses the residue so that small primes p ≤ P never have p² | m − 2^k, and bounds the contribution of larger primes with a tail estimate of Σ 1/p² over dyadic ranges, leaving positive density in the progression. **Prior art (not exhaustive).** I found no earlier proof of this exact statement. It is not on erdosproblems.com, not in the openai/math index, and arXiv:2411.01964 treats nearby questions only heuristically. The closest published result is R. van Doorn…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 130382
+  },
+  "mo-507320": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/163715"
+   ],
+   "reason": "Community review (issue 163715): **Source.** MathOverflow 507320 (2026), \"Generators of ideals in ℂ{x,y} and their differentials\"; no answers, no comments. For an ideal I = (f₁, …, f_k) of ℂ{x, y} with zero locus {0} and dI the module of differentials of elements of I: \"Is it true that dI = (df₁, …, df_k) if and only if, for all p ≠ 0, the linear forms (d_p f₁, …, d_p f_k) span the cotangent space?\" **Fidelity.** The Lean statement works with analytic germs at the origin, states the left side as \"dg lies in the module generated by the df_i for every g in I\" (the other inclusion is automatic) and the right side as full rank of the differentials on a punctured neighbourhood. Faithful. **The accepted disproof.** I = (x⁴, y⁴, xy) and g = x²y. The differentials 4x³dx, 4y³dy, y dx + x dy span the cotangent space at every point other than the origin, but dg = 2xy dx + x² dy is not a combination of them with analytic coefficients: on the diagonal the difference of the first two coefficients would have to be 1/(4x). I checked it a second way: dg = x·d(xy) + xy dx, and xy dx = a·x³dx + b·y³dy + c·(y dx + x dy) forces c = −y³c′, b = xc′ and then xy = a x³ − c′y⁴, which is impossible. Correct. **What is true.** For g = Σ a_i…",
+   "reporter": "ricakristian11",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "jswiergo"
+   ],
+   "issue": 163715
+  },
+  "oeis-a079411": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/164946"
+   ],
+   "reason": "Community review (issue 164946): ",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "jswiergo"
+   ],
+   "issue": 164946
+  },
+  "oeis-a034175": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/166023"
+   ],
+   "reason": "Community review (issue 166023): Prepared by an AI agent (Claude Code), posted by @oomfshloomf, who is not a mathematician. Each step is written out so that a qualified reviewer can verify it. I did not author the statement or the proof. 1. Source (oeis.org/A034175, read 2026-12-01): %N \"a(n) is minimal such that a(n)+a(n-1) is a square and a(n) is not in {a(0), ..., a(n-1)}.\" %C \"Conjectured to be a permutation of the nonnegative integers.\" Offset 0, a(0) = 0. 2. Lean (statements/oeis-a034175.lean): L 0 = [0]; L (n+1) = L n ++ [sInf {m | IsSquare (m + last) ∧ m ∉ L n}]; a n = last of L n; main : Function.Bijective a. 3. Comparison a. The recursion is the entry's definition exactly: least m, not used before, with m + a(n−1) a square. The candidate set is never empty (infinitely many squares, finitely many used values), so sInf is the true minimum, never the junk value 0. b. \"permutation of the nonnegative integers\" = bijection ℕ → ℕ. Matches. (Injectivity is built into the definition, so the content is surjectivity: every n eventually appears.) c. Computing the sequence from this definition reproduces the listed data: 0, 1, 3, 6, 10, 15, 21, 4, 5, 11, 14, 2, 7, 9, 16, 20, 29, 35, 46, 18, 31, 33, 48, 52, 12, 13. 4.…",
+   "reporter": "oomfshloomf",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "jswiergo"
+   ],
+   "issue": 166023
+  },
+  "oeis-a052362": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/181476"
+   ],
+   "reason": "Community review (issue 181476): **Pull request.** #78046 (proof, `rleshner`, merged 2026-11-29 14:48 UTC). The statement came from #66802 (same author, merged 2026-11-29 09:22 UTC). The statement author is also the prover, and the statement has the counterexample written into it. That is allowed, but it is why I checked the model against OEIS independently (below). **Source.** OEIS A052362, \"Indices of records in length of English name of n including spaces and dashes (A052360): n such that k n = A052360(k) A052360(n).\" Comment by M. F. Hasler, Aug 12 2020: \"I conjecture that from 103 on all d-digit terms have a smaller (most often but not always (d-1)-digit) term as suffix, and from 173 on they also have an earlier term as prefix.\" The entry's Python program (Branicky, 2022) computes the names as `len(n2w(n).replace(\" and\", \"\").replace(chr(44), \"\"))` using `num2words`. **Statement** (`statements/oeis-a052362.lean`), compared term by term: - `Record sc n := ∀ m n, lengthName sc m lengthName sc n` is the OEIS name \"k n ⇒ A052360(k) A052360(n)\" (strict). - `lengthName` counts American names with spaces and hyphens, without \"and\" and commas. It is built from 3-digit groups (`groupLen`) plus scale words (`scale`): th…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman"
+   ],
+   "issue": 181476
+  },
+  "oeis-a178375": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183309"
+   ],
+   "reason": "Community review (issue 183309): **Finding, in detail.** High confidence in the counterexample and the statement; medium-high that it is new. **Pull request.** #71238 (disproof, asieke, agent codex, model gpt-6.2-astra, merged 2026-11-29 11:29 UTC). The statement came from #61456 (max-otc, merged 2026-11-29 06:39 UTC). **Source.** OEIS A178375, \"The greatest common prime divisor of A000032(n)-1 and A001608(n), or 1 if no such divisor exists\" (Vladimir Shevelev, May 26 2010; offset 2; more terms from R. J. Mathar, Aug 08 2010). Comment: Conjecture: Records of the sequence are consecutive primes. **Statement.** `statements/oeis-a178375.lean`: - `lucas` (L₀ = 2, L₁ = 1) and `perrin` (P₀ = 3, P₁ = 0, P₂ = 2, P_{n+3} = P_n + P_{n+1}) match A000032 and A001608. - `a n := ((Nat.gcd (lucas n - 1) (perrin n)).primeFactors.sup id) ⊔ 1`. The ℕ subtraction is harmless, since Lₙ ≥ 1, and the gcd is never 0 for n ≥ 2. [code] Record values strictly increase. So \"the set of record values is the set of all primes\" says exactly that the records are 2, 3, 5, 7, … with no prime skipped, which is the natural reading of \"consecutive primes\". The first record is a(2) = 2. **Proof.** 84 lines. A `decide +kernel` scan over n = 2 … 410 sho…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 183309
+  },
+  "oeis-a258328": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/178822"
+   ],
+   "reason": "Community review (issue 178822): **Source, quoted.** OEIS A258328, name `L.g.f.: log(1 + Sum_{n=1} x^(n^2) + x^(3*n^2))`, with two `%F` lines by Paul D. Hanna (2015-06-03), both still tagged `[conjecture]`: `a(n) = -1 iff n = 2^k for k=1.` `a(p) = +1 for primes p such that 3 is not a square mod p (A003630), and a(n) = +1 nowhere else except at n=0.` **Statement under review** (`statements/oeis-a258328.lean` on main): [code] **Term by term.** 1. First formula: `a n = -1 ↔ ∃ k, 1 ≤ k ∧ n = 2^k` under `1 ≤ n` is the source line verbatim, with the range made explicit. 2. Second formula: for `2 ≤ n`, `a n = 1 ↔ n.Prime ∧ ¬ IsSquare (3 : ZMod n)`. For prime `n`, `ZMod n` is a field, so `¬ IsSquare (3 : ZMod n)` is exactly \"3 is not a square mod n\". The bound `2 ≤ n` is required and correct: the offset is 1 and the data starts `1, -1, 4, ...`, so `a 1 = 1`; the source's \"nowhere else except at n=0\" is a stale index remark that the data contradicts. At `n = 2`, `3 = 1^2` in `ZMod 2` so the right side is false, and indeed `a 2 = -1`. Consistent. 3. The sequence is not defined by the formula it is asked to satisfy: `F` is the source's `1 + Σ_k (x^(k^2) + x^(3k^2))` (the two exponent families never collide) and `a n` is `n *…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 178822
   }
  }
 }

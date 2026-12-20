@@ -1,744 +1,476 @@
 import OMAStatements.S_mo_261584
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Tactic
 
-open OMA.S_mo_261584
-open Filter Finset MeasureTheory Set
-open scoped BigOperators Topology
+/-!
+Fourier inversion for the lattice walk in MathOverflow question 261584.
+Source: https://mathoverflow.net/questions/261584
+-/
 
-namespace Lattice261584
+open OMA.S_mo_261584 Filter MeasureTheory Real Set
+open scoped Topology BigOperators
 
-noncomputable def avg {X : Type} [Fintype X] (f : X → ℝ) : ℝ :=
-  (∑ x, f x) / Fintype.card X
+private noncomputable def mean {ι : Type*} [Fintype ι] (f : ι → ℝ) : ℝ :=
+  (∑ i, f i) / Fintype.card ι
 
-lemma count_pos (X : Type) [Fintype X] [Nonempty X] : 0 < (Fintype.card X : ℝ) := by
-  exact_mod_cast Fintype.card_pos
+private lemma mean_add {ι : Type*} [Fintype ι] (f g : ι → ℝ) :
+    mean (fun i => f i + g i) = mean f + mean g := by
+  simp [mean, Finset.sum_add_distrib, add_div]
 
-lemma avg_const {X : Type} [Fintype X] [Nonempty X] (z : ℝ) :
-    avg (fun _ : X => z) = z := by
-  simp [avg, nsmul_eq_mul, (count_pos X).ne']
+private lemma mean_mul {ι : Type*} [Fintype ι] (k : ℝ) (f : ι → ℝ) :
+    mean (fun i => k * f i) = k * mean f := by
+  simp [mean, ← Finset.mul_sum, mul_div_assoc]
 
-lemma avg_add {X : Type} [Fintype X] (f g : X → ℝ) :
-    avg (fun x => f x + g x) = avg f + avg g := by
-  simp [avg, sum_add_distrib, add_div]
+private lemma mean_const {ι : Type*} [Fintype ι] [Nonempty ι] (k : ℝ) :
+    mean (fun _ : ι => k) = k := by
+  simp [mean, mul_div_cancel_left₀, Fintype.card_ne_zero]
 
-lemma avg_sub {X : Type} [Fintype X] (f g : X → ℝ) :
-    avg (fun x => f x - g x) = avg f - avg g := by
-  simp [avg, sum_sub_distrib, sub_div]
+private lemma mean_prod {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι × κ → ℝ) :
+    mean f = mean (fun i => mean (fun j => f (i,j))) := by
+  simp only [mean, Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul,
+    ← Finset.sum_div, div_div]
+  rw [mul_comm (Fintype.card ι : ℝ)]
 
-lemma avg_mul {X : Type} [Fintype X] (z : ℝ) (f : X → ℝ) :
-    avg (fun x => z * f x) = z * avg f := by
-  rw [avg, avg, ← Finset.mul_sum, mul_div_assoc]
+private noncomputable def coord (m : ℕ) (i : Fin (2*m+1)) : ℝ := centered m i
 
-lemma avg_neg {X : Type} [Fintype X] (f : X → ℝ) :
-    avg (fun x => -f x) = -avg f := by
-  simp [avg, neg_div]
+private lemma range_sq_shift (n : ℕ) (z : ℝ) :
+    ∑ i ∈ Finset.range n, ((i : ℝ) - z)^2 =
+      n * ((n : ℝ)-1) * (2*n-1) / 6 - z*n*(n-1) + n*z^2 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
 
-lemma avg_equiv {X : Type} [Fintype X] (e : X ≃ X) (f : X → ℝ) :
-    avg (fun x => f (e x)) = avg f := by
-  unfold avg
-  rw [e.sum_comp]
+private lemma range_shift (n : ℕ) (z : ℝ) :
+    ∑ i ∈ Finset.range n, ((i : ℝ) - z) = n * ((n : ℝ)-1) / 2 - n*z := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
 
-lemma avg_prod {X Y : Type} [Fintype X] [Fintype Y] (f : X → ℝ) (g : Y → ℝ) :
-    avg (fun p : X × Y => f p.1 * g p.2) = avg f * avg g := by
-  simp [avg, Fintype.sum_prod_type, ← Finset.mul_sum, ← Finset.sum_mul, div_mul_div_comm]
+private lemma mean_coord (m : ℕ) : mean (coord m) = 0 := by
+  simp only [mean, coord, centered, Int.cast_sub, Int.cast_natCast, Fin.sum_univ_eq_sum_range (fun i => (i : ℝ) - m),
+    range_shift, Fintype.card_fin, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+  ring
 
-noncomputable def dot {k : ℕ} (z : Fin k → ℤ) (t : Fin k → ℝ) : ℝ :=
-  ∑ j, (z j : ℝ) * t j
-
-noncomputable def phi {X : Type} [Fintype X] {k : ℕ}
-    (Z : X → Fin k → ℤ) (t : Fin k → ℝ) : ℝ :=
-  avg (fun x => Real.cos (dot (Z x) t))
-
-noncomputable def box (k : ℕ) : Set (Fin k → ℝ) :=
-  Set.univ.pi (fun _ => Icc (-Real.pi) Real.pi)
-
-lemma box_compact (k : ℕ) : IsCompact (box k) := by
-  exact isCompact_univ_pi (fun _ => isCompact_Icc)
-
-lemma dot_scale {k : ℕ} (z : Fin k → ℤ) (r : ℝ) (t : Fin k → ℝ) :
-    dot z (r • t) = r * dot z t := by
-  simp only [dot, Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
-  exact Finset.sum_congr rfl fun _ _ => by ring
-
-lemma phi_cont {X : Type} [Fintype X] {k : ℕ} (Z : X → Fin k → ℤ) :
-    Continuous (phi Z) := by
-  unfold phi avg dot
-  fun_prop
-
-lemma cos_limit (y : ℝ) :
-    Tendsto (fun n : ℕ => (n : ℝ) * (Real.cos (y / Real.sqrt n) - 1))
-      atTop (𝓝 (-y^2 / 2)) := by
-  have hn : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hr : Tendsto (fun n : ℕ => Real.sqrt n) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp hn
-  have hb : ∀ᶠ n : ℕ in atTop, |y| + 1 ≤ Real.sqrt n := hr.eventually_ge_atTop _
-  have he : ∀ᶠ n : ℕ in atTop,
-      ‖(n : ℝ) * (Real.cos (y / Real.sqrt n) - 1) - (-y^2 / 2)‖ ≤
-        |y|^4 * (5 / 96) / (n : ℝ) := by
-    filter_upwards [hb] with n hn'
-    have hs : 0 < Real.sqrt (n : ℝ) := by linarith [abs_nonneg y]
-    have hsq : Real.sqrt (n : ℝ)^2 = n := Real.sq_sqrt (Nat.cast_nonneg n)
-    have hnp : 0 < (n : ℝ) := hsq ▸ pow_pos hs 2
-    have hsmall : |y / Real.sqrt n| ≤ 1 := by
-      rw [abs_div, abs_of_pos hs, div_le_one hs]
-      linarith
-    have h := mul_le_mul_of_nonneg_left (Real.cos_bound hsmall) hnp.le
-    have hy : (y / Real.sqrt n)^2 * (n : ℝ) = y^2 := by
-      rw [div_pow, hsq]
-      field_simp
-    have hy' : (n : ℝ) * (|y / Real.sqrt n|^4 * (5 / 96)) =
-        |y|^4 * (5 / 96) / (n : ℝ) := by
-      rw [abs_div, abs_of_pos hs, div_pow, show Real.sqrt (n : ℝ)^4 = (n : ℝ)^2 by
-        rw [show (4 : ℕ) = 2*2 by decide, pow_mul, hsq]]
-      field_simp
-    rw [hy'] at h
-    rw [Real.norm_eq_abs, show (n : ℝ) * (Real.cos (y / Real.sqrt n) - 1) - (-y^2 / 2) =
-      (n : ℝ) * (Real.cos (y / Real.sqrt n) - (1 - (y / Real.sqrt n)^2 / 2)) by nlinarith only [hy],
-      abs_mul, abs_of_pos hnp]
-    exact h
-  have hz : Tendsto (fun n : ℕ => |y|^4 * (5 / 96) / (n : ℝ)) atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using
-      (tendsto_inv_atTop_zero.comp hn).const_mul (|y|^4 * (5 / 96))
-  apply tendsto_iff_norm_sub_tendsto_zero.mpr
-  exact squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) he hz
-
-lemma varying_power (f : ℕ → ℝ) (z : ℝ)
-    (h : Tendsto (fun n : ℕ => (n : ℝ) * (f n - 1)) atTop (𝓝 z)) :
-    Tendsto (fun n => f n ^ n) atTop (𝓝 (Real.exp z)) := by
-  have hn : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have cmp (a b : ℝ) (ha : a < z) (hb : z < b) :
-      ∀ᶠ n : ℕ in atTop, (1 + a / (n : ℝ))^n ≤ f n ^ n ∧ f n ^ n ≤ (1 + b / (n : ℝ))^n := by
-    filter_upwards [(tendsto_order.1 h).1 _ ha, (tendsto_order.1 h).2 _ hb,
-      hn.eventually_ge_atTop (|a| + 1)] with n hl hu hn'
-    have hp : 0 < (n : ℝ) := by linarith [abs_nonneg a]
-    have hlow : 0 ≤ 1 + a / (n : ℝ) := by
-      have hh : -(n : ℝ) ≤ a := by linarith [neg_abs_le a]
-      have := (le_div_iff₀ hp).2 (show -1 * (n : ℝ) ≤ a by linarith)
-      linarith
-    have hlf : 1 + a / (n : ℝ) ≤ f n := by
-      have := (div_le_iff₀ hp).2 (show a ≤ (f n - 1) * (n : ℝ) by linarith only [hl])
-      linarith
-    have huf : f n ≤ 1 + b / (n : ℝ) := by
-      have := (le_div_iff₀ hp).2 (show (f n - 1) * (n : ℝ) ≤ b by linarith only [hu])
-      linarith
-    exact ⟨pow_le_pow_left₀ hlow hlf _, pow_le_pow_left₀ (hlow.trans hlf) huf _⟩
-  apply tendsto_order.2
-  constructor
-  · intro l hl
-    let a := Real.log ((max l 0 + Real.exp z) / 2)
-    have hpos : 0 < (max l 0 + Real.exp z) / 2 := by positivity
-    have ha' : Real.exp a = (max l 0 + Real.exp z) / 2 := Real.exp_log hpos
-    have hm : max l 0 < Real.exp z := max_lt hl (Real.exp_pos _)
-    have ha : a < z := Real.exp_lt_exp.mp (by rw [ha']; linarith)
-    have he : l < Real.exp a := by rw [ha']; linarith [le_max_left l 0]
-    filter_upwards [(Real.tendsto_one_add_div_pow_exp a) |> (fun ht => (tendsto_order.1 ht).1 _ he),
-      cmp a (z+1) ha (by linarith)] with n h1 h2
-    exact h1.trans_le h2.1
-  · intro l hl
-    let b := Real.log ((l + Real.exp z) / 2)
-    have hpos : 0 < (l + Real.exp z) / 2 := by linarith [Real.exp_pos z]
-    have hb' : Real.exp b = (l + Real.exp z) / 2 := Real.exp_log hpos
-    have hb : z < b := Real.exp_lt_exp.mp (by rw [hb']; linarith)
-    have he : Real.exp b < l := by rw [hb']; linarith
-    filter_upwards [(Real.tendsto_one_add_div_pow_exp b) |> (fun ht => (tendsto_order.1 ht).2 _ he),
-      cmp (z-1) b (by linarith) hb] with n h1 h2
-    exact h2.2.trans_lt h1
-
-lemma phi_limit {X : Type} [Fintype X] [Nonempty X] {k : ℕ}
-    (Z : X → Fin k → ℤ) (s : Fin k → ℝ)
-    (hm : ∀ t, avg (fun x => dot (Z x) t ^ 2) = ∑ j, s j * (t j)^2)
-    (t : Fin k → ℝ) :
-    Tendsto (fun n : ℕ => phi Z ((Real.sqrt n)⁻¹ • t) ^ n)
-      atTop (𝓝 (Real.exp (-(∑ j, s j * (t j)^2) / 2))) := by
-  apply varying_power
-  have hh := (tendsto_finsetSum (Finset.univ : Finset X)
-    (fun x _ => cos_limit (dot (Z x) t))).div_const (Fintype.card X : ℝ)
-  have he (n : ℕ) :
-      (n : ℝ) * (phi Z ((Real.sqrt n)⁻¹ • t) - 1) =
-        avg (fun x => (n : ℝ) * (Real.cos (dot (Z x) t / Real.sqrt n) - 1)) := by
-    rw [avg_mul, avg_sub, avg_const]
-    simp only [phi, dot_scale, div_eq_mul_inv, mul_comm ((Real.sqrt (n : ℝ))⁻¹)]
-  simp_rw [he]
-  have htarget : avg (fun x => -dot (Z x) t ^ 2 / 2) =
-      -(∑ j, s j * (t j)^2) / 2 := by
-    simp_rw [show ∀ y : ℝ, -y ^ 2 / 2 = (-1/2) * y ^ 2 by intro y; ring]
-    rw [avg_mul, hm]
-    ring
-  rw [← htarget]
-  exact hh
-
-lemma phi_bound {X : Type} [Fintype X] [Nonempty X] {k : ℕ} (hk : 0 < k)
-    (Z : X → Fin k → ℤ) (hzero : ∃ x, Z x = 0)
-    (haxis : ∀ j, ∃ x, ∀ i, Z x i = if i = j then 1 else 0)
-    (t : Fin k → ℝ) (ht : t ∈ box k) :
-    |phi Z t| ≤ Real.exp (-(2 / Real.pi^2 / (Fintype.card X : ℝ) / (k : ℝ)) *
-      ∑ j, (t j)^2) := by
-  classical
-  let c : ℝ := Fintype.card X
-  have hc : 0 < c := count_pos X
-  let f : X → ℝ := fun x => Real.cos (dot (Z x) t)
-  let S : ℝ := ∑ x, f x
-  have hphi : phi Z t = S / c := rfl
-  obtain ⟨o, ho⟩ := hzero
-  have hfo : f o = 1 := by simp [f, ho, dot]
-  have hplus : 2 ≤ c + S := by
-    have hh := Finset.single_le_sum (f := fun x : X => 1 + f x)
-      (s := Finset.univ) (fun x _ => by linarith [Real.neg_one_le_cos (dot (Z x) t)])
-      (Finset.mem_univ o)
-    simpa [sum_add_distrib, hfo, c, S, one_add_one_eq_two] using hh
-  have huv (j : Fin k) : 2 / Real.pi^2 / c * (t j)^2 ≤ 1 - |phi Z t| := by
-    obtain ⟨x, hx⟩ := haxis j
-    have hd : dot (Z x) t = t j := by
-      unfold dot
-      rw [Finset.sum_eq_single j]
-      · simp [hx]
-      · intro i _ hij
-        simp [hx, hij]
-      · simp
-    have hminus : 1 - Real.cos (t j) ≤ c - S := by
-      have hh := Finset.single_le_sum (f := fun x : X => 1 - f x)
-        (s := Finset.univ) (fun x _ => sub_nonneg.mpr (Real.cos_le_one _))
-        (Finset.mem_univ x)
-      simpa [sum_sub_distrib, f, hd, c, S] using hh
-    have hj : t j ∈ Icc (-Real.pi) Real.pi := ht j (Set.mem_univ j)
-    have hcos := Real.cos_le_one_sub_mul_cos_sq (abs_le.mpr hj)
-    have hh : (2 / Real.pi^2) * (t j)^2 ≤ c - S := by linarith
-    have hh' : (2 / Real.pi^2) * (t j)^2 ≤ c + S := by
-      linarith [Real.neg_one_le_cos (t j)]
-    have h1 := (div_le_div_iff_of_pos_right hc).2 hh
-    have h2 := (div_le_div_iff_of_pos_right hc).2 hh'
-    rw [sub_div, div_self hc.ne'] at h1
-    rw [add_div, div_self hc.ne'] at h2
-    have hrew : (2 / Real.pi^2 * (t j)^2) / c = 2 / Real.pi^2 / c * (t j)^2 := by ring
-    rw [hrew] at h1 h2
-    rw [hphi]
-    have hb : |S / c| ≤ 1 - 2 / Real.pi^2 / c * (t j)^2 :=
-      abs_le.2 ⟨by linarith only [h2], by linarith only [h1]⟩
-    linarith only [hb]
-  have hk' : 0 < (k : ℝ) := by exact_mod_cast hk
-  have hsum := Finset.sum_le_sum (s := Finset.univ) (fun j _ => huv j)
-  rw [← Finset.mul_sum] at hsum
-  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  rw [mul_comm (k : ℝ)] at hsum
-  have hh := (div_le_iff₀ hk').2 hsum
-  have hcoeff : (2 / Real.pi^2 / c * ∑ j : Fin k, (t j)^2) / (k : ℝ) =
-      (2 / Real.pi^2 / c / (k : ℝ)) * ∑ j : Fin k, (t j)^2 := by ring
-  rw [hcoeff] at hh
-  have ha := Real.add_one_le_exp (-(2 / Real.pi^2 / c / (k : ℝ)) * ∑ j : Fin k, (t j)^2)
-  change |phi Z t| ≤ _
-  dsimp [c] at hh ha
-  linarith
-
-noncomputable def gauss {k : ℕ} (s : Fin k → ℝ) (t : Fin k → ℝ) : ℝ :=
-  Real.exp (∑ j, -s j * (t j)^2)
-
-lemma gauss_int {k : ℕ} (s : Fin k → ℝ) :
-    (∫ t, gauss s t) = ∏ j, Real.sqrt (Real.pi / s j) := by
-  simp only [gauss, Real.exp_sum]
-  rw [integral_fintype_prod_volume_eq_prod (fun j (x : ℝ) => Real.exp (-s j * x^2))]
-  simp_rw [integral_gaussian]
-
-lemma gauss_integrable {k : ℕ} (s : Fin k → ℝ) (hs : ∀ j, 0 < s j) :
-    Integrable (gauss s) volume := by
-  unfold gauss
-  simp only [Real.exp_sum, volume_pi]
-  exact Integrable.fintype_prod (fun j => integrable_exp_neg_mul_sq (hs j))
-
-noncomputable def wave {k : ℕ} (z : Fin k → ℤ) (t : Fin k → ℝ) : ℂ :=
-  Complex.exp ((dot z t : ℂ) * Complex.I)
-
-lemma wave_cont {k : ℕ} (z : Fin k → ℤ) : Continuous (wave z) := by
-  unfold wave dot
-  fun_prop
-
-lemma integral_exp_int (m : ℤ) :
-    (∫ x : ℝ in Icc (-Real.pi) Real.pi,
-      Complex.exp ((m : ℂ) * Complex.I * (x : ℂ))) =
-      if m = 0 then ((2 * Real.pi : ℝ) : ℂ) else (0 : ℂ) := by
-  by_cases hm : m = 0
-  · subst m
-    simp [integral_const, Measure.real, Real.volume_Icc]
-    rw [ENNReal.toReal_ofReal (by positivity)]
-    push_cast
-    ring
-  · rw [if_neg hm, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le (show -Real.pi ≤ Real.pi by linarith [Real.pi_pos]),
-      integral_exp_mul_complex (mul_ne_zero (by exact_mod_cast hm) Complex.I_ne_zero)]
-    have he : (m : ℂ) * Complex.I * (Real.pi : ℂ) =
-        (m : ℂ) * Complex.I * ((-Real.pi : ℝ) : ℂ) +
-        (m : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by push_cast; ring
-    rw [he, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one, sub_self, zero_div]
-
-lemma wave_integral {k : ℕ} (z : Fin k → ℤ) :
-    (∫ t in box k, wave z t) =
-       if ∀ j, z j = 0 then ((2 * Real.pi : ℝ) : ℂ)^k else 0 := by
-  classical
-  have he (t : Fin k → ℝ) : wave z t =
-      ∏ j, Complex.exp ((z j : ℂ) * Complex.I * (t j : ℂ)) := by
-    rw [wave, ← Complex.exp_sum]
-    congr 1
-    unfold dot
-    push_cast
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun _ _ => by ring
-  simp_rw [he]
-  rw [box, volume_pi, Measure.restrict_pi_pi,
-    integral_fintype_prod_eq_prod (fun j (x : ℝ) => Complex.exp ((z j : ℂ) * Complex.I * (x : ℂ)))]
-  simp_rw [integral_exp_int]
-  split_ifs with h
-  · simp [h]
-  · push Not at h
-    obtain ⟨j, hj⟩ := h
-    exact Finset.prod_eq_zero (Finset.mem_univ j) (if_neg hj)
-
-lemma phi_complex {X : Type} [Fintype X] {k : ℕ}
-    (Z : X → Fin k → ℤ) (e : X ≃ X) (he : ∀ x, Z (e x) = -Z x)
-    (t : Fin k → ℝ) :
-    (phi Z t : ℂ) = (∑ x, wave (Z x) t) / (Fintype.card X : ℂ) := by
-  have hd (x : X) : dot (Z (e x)) t = -dot (Z x) t := by
-    simp [dot, he, Finset.sum_neg_distrib]
-  have hsin : (∑ x, Real.sin (dot (Z x) t)) = 0 := by
-    have hh := e.sum_comp (fun x => Real.sin (dot (Z x) t))
-    simp only [hd, Real.sin_neg, Finset.sum_neg_distrib] at hh
-    linarith
-  have hsum : ((∑ x, Real.cos (dot (Z x) t) : ℝ) : ℂ) = ∑ x, wave (Z x) t := by
-    apply Complex.ext <;> simp [wave, Complex.exp_mul_I, ← Complex.ofReal_sin, hsin]
-  simp only [phi, avg, Complex.ofReal_div, Complex.ofReal_natCast, hsum]
-
-lemma powers_complex {X : Type} [Fintype X] {k : ℕ}
-    (Z : X → Fin k → ℤ) (e : X ≃ X) (he : ∀ x, Z (e x) = -Z x)
-    (n : ℕ) (t : Fin k → ℝ) :
-    (phi Z t : ℂ)^n =
-      (∑ x : Fin n → X, wave (fun j => ∑ i, Z (x i) j) t) / (Fintype.card X : ℂ)^n := by
-  classical
-  rw [phi_complex Z e he, div_pow]
-  congr 1
-  calc
-    (∑ x, wave (Z x) t)^n = ∏ _i : Fin n, ∑ x, wave (Z x) t := by simp
-    _ = ∑ x : Fin n → X, ∏ i, wave (Z (x i)) t := Fintype.prod_sum _
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro x _
-      simp only [wave, ← Complex.exp_sum]
-      congr 1
-      rw [← Finset.sum_mul]
-      congr 1
-      simp only [dot, Int.cast_sum, Complex.ofReal_sum, Complex.ofReal_mul,
-        Complex.ofReal_intCast, Finset.sum_mul]
-      exact Finset.sum_comm
-
-noncomputable def zeroProb {X : Type} [Fintype X] {k : ℕ}
-    (Z : X → Fin k → ℤ) (n : ℕ) : ℝ := by
-  classical
-  exact avg (fun x : Fin n → X => if ∀ j, ∑ i, Z (x i) j = 0 then 1 else 0)
-
-lemma inversion {X : Type} [Fintype X] {k : ℕ}
-    (Z : X → Fin k → ℤ) (e : X ≃ X) (he : ∀ x, Z (e x) = -Z x) (n : ℕ) :
-    (∫ t in box k, phi Z t ^ n) = (2 * Real.pi)^k * zeroProb Z n := by
-  classical
-  apply Complex.ofReal_injective
-  have hi : IntegrableOn (fun t => phi Z t ^ n) (box k) :=
-    ContinuousOn.integrableOn_compact (box_compact k) ((phi_cont Z).pow n).continuousOn
-  have hh := Complex.ofRealCLM.integral_comp_comm hi
-  change (∫ t in box k, ((phi Z t ^ n : ℝ) : ℂ)) =
-    ((∫ t in box k, phi Z t ^ n : ℝ) : ℂ) at hh
-  rw [← hh]
-  simp only [Complex.ofReal_pow, Complex.ofReal_mul, Complex.ofReal_ofNat]
-  simp_rw [powers_complex Z e he]
-  rw [integral_div, integral_finsetSum]
-  · simp_rw [wave_integral]
-    unfold zeroProb avg
-    push_cast
-    rw [Fintype.card_pi]
-    simp only [prod_const, card_univ, Fintype.card_fin, Nat.cast_pow]
-    rw [← mul_div_assoc, Finset.mul_sum]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro x _
-    split_ifs <;> simp
-  · intro x _
-    exact ContinuousOn.integrableOn_compact (box_compact k) (wave_cont _).continuousOn
-
-set_option maxHeartbeats 600000 in
-lemma local_limit {X : Type} [Fintype X] [Nonempty X] {k : ℕ} (hk : 0 < k)
-    (Z : X → Fin k → ℤ) (e : X ≃ X) (he : ∀ x, Z (e x) = -Z x)
-    (hzero : ∃ x, Z x = 0)
-    (haxis : ∀ j, ∃ x, ∀ i, Z x i = if i = j then 1 else 0)
-    (s : Fin k → ℝ)
-    (hm : ∀ t, avg (fun x => dot (Z x) t ^ 2) = ∑ j, s j * (t j)^2) :
-    Tendsto (fun n : ℕ => Real.sqrt n ^ k * zeroProb Z n) atTop
-      (𝓝 ((∏ j, Real.sqrt (Real.pi / (s j / 2))) / (2 * Real.pi)^k)) := by
-  let A : ℝ := 2 / Real.pi^2 / (Fintype.card X : ℝ) / (k : ℝ)
-  have hc := count_pos X
-  have hk' : 0 < (k : ℝ) := by exact_mod_cast hk
-  have hA : 0 < A := by dsimp [A]; positivity
-  let F : ℕ → (Fin k → ℝ) → ℝ := fun n t =>
-    (box k).indicator (fun z => phi Z z ^ n) ((Real.sqrt n)⁻¹ • t)
-  have hbox := (box_compact k).measurableSet
-  have hn : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hr : Tendsto (fun n : ℕ => Real.sqrt n) atTop atTop := Real.tendsto_sqrt_atTop.comp hn
-  have hres : Tendsto (fun n : ℕ => (Real.sqrt n)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp hr
-  have hdom : Tendsto (fun n => ∫ t, F n t) atTop
-      (𝓝 (∫ t, gauss (fun j => s j / 2) t)) := by
-    apply tendsto_integral_filter_of_dominated_convergence (gauss (fun _ => A))
-    · apply Eventually.of_forall
-      intro n
-      apply Measurable.aestronglyMeasurable
-      exact (((phi_cont Z).pow n).measurable.indicator hbox).comp
-        (show Measurable (fun t : Fin k → ℝ => (Real.sqrt (n : ℝ))⁻¹ • t) by fun_prop)
-    · filter_upwards [hn.eventually_ge_atTop (1 : ℝ)] with n hn'
-      apply Eventually.of_forall
-      intro t
-      by_cases ht : (Real.sqrt (n : ℝ))⁻¹ • t ∈ box k
-      · dsimp only [F]
-        rw [indicator_of_mem ht, Real.norm_eq_abs, abs_pow]
-        have hb := phi_bound hk Z hzero haxis _ ht
-        refine (pow_le_pow_left₀ (abs_nonneg _) hb n).trans_eq ?_
-        rw [← Real.exp_nat_mul]
-        unfold gauss
-        congr 1
-        have hsq := Real.sq_sqrt (Nat.cast_nonneg n)
-        have hne : (n : ℝ) ≠ 0 := by linarith
-        simp only [Pi.smul_apply, smul_eq_mul, mul_pow, inv_pow, hsq]
-        rw [← Finset.mul_sum, ← Finset.mul_sum]
-        dsimp only [A]
-        field_simp
-      · dsimp only [F]
-        rw [indicator_of_notMem ht, norm_zero]
-        exact (Real.exp_pos _).le
-    · exact gauss_integrable _ (fun _ => hA)
-    · apply Eventually.of_forall
-      intro t
-      have hh (j : Fin k) : ∀ᶠ n : ℕ in atTop,
-          (Real.sqrt n)⁻¹ * t j ∈ Icc (-Real.pi) Real.pi := by
-        have hlim : Tendsto (fun n : ℕ => (Real.sqrt n)⁻¹ * t j) atTop (𝓝 0) := by
-          simpa using hres.mul_const (t j)
-        have hp := Real.pi_pos
-        exact hlim.eventually (Icc_mem_nhds (by linarith) hp)
-      have ht : ∀ᶠ n : ℕ in atTop, (Real.sqrt n)⁻¹ • t ∈ box k := by
-        filter_upwards [eventually_all.2 hh] with n hn'
-        intro j _
-        exact hn' j
-      have heq : (fun n => F n t) =ᶠ[atTop] (fun n : ℕ => phi Z ((Real.sqrt n)⁻¹ • t)^n) := by
-        filter_upwards [ht] with n hn'
-        exact indicator_of_mem hn' _
-      have hga : gauss (fun j => s j / 2) t =
-          Real.exp (-(∑ j, s j * (t j)^2) / 2) := by
-        unfold gauss
-        congr 1
-        rw [show -(∑ j, s j * (t j)^2) / 2 =
-          (-1/2) * ∑ j, s j * (t j)^2 by ring, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun _ _ => by ring
-      rw [hga]
-      exact (phi_limit Z s hm t).congr' heq.symm
-  rw [gauss_int] at hdom
-  have hfin := hdom.div_const ((2 * Real.pi)^k)
-  apply hfin.congr'
-  filter_upwards with n
-  dsimp only [F]
-  rw [Measure.integral_comp_smul volume, Module.finrank_pi, Fintype.card_fin,
-    integral_indicator hbox, inversion Z e he, inv_pow, inv_inv,
-    abs_of_nonneg (pow_nonneg (Real.sqrt_nonneg _) _), smul_eq_mul]
-  have hpi : (2 * Real.pi)^k ≠ 0 := by positivity
+private lemma mean_coord_sq (m : ℕ) : mean (fun i => coord m i ^ 2) = variance m := by
+  simp only [mean, coord, centered, Int.cast_sub, Int.cast_natCast, Fin.sum_univ_eq_sum_range (fun i => ((i : ℝ) - m)^2),
+    range_sq_shift, Fintype.card_fin, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
+    variance]
   field_simp
+  ring
 
-lemma centered_rev (m : ℕ) (i : Fin (2*m+1)) :
+private lemma mean_affine (m : ℕ) (r k : ℝ) :
+    mean (fun i => (r * coord m i + k)^2) = r^2 * variance m + k^2 := by
+  have h (x : ℝ) : (r*x+k)^2 = (r^2*x^2 + (2*r*k)*x) + k^2 := by ring
+  simp only [h, mean_add, mean_mul, mean_coord_sq, mean_coord, mean_const, mul_zero, add_zero]
+
+private lemma moment (a b c d : ℕ) (s t : ℝ) :
+    mean (fun x => (s * (reTerm a b c d x : ℝ) + t * (imTerm a b c d x : ℝ))^2) =
+    (variance a * variance c + variance b * variance d)*s^2 +
+    (variance a * variance d + variance b * variance c)*t^2 := by
+  rw [mean_prod]
+  simp_rw [mean_prod (ι := Fin (2*b+1)), mean_prod (ι := Fin (2*c+1))]
+  have co (m) (i) : ((centered m i : ℤ) : ℝ) = coord m i := rfl
+  simp only [reTerm, imTerm, Int.cast_add, Int.cast_sub, Int.cast_mul, co]
+  have h (A B C D : ℝ) : s*(A*C+B*D)+t*(A*D-B*C) =
+      (s*B+t*A)*D + (s*A-t*B)*C := by ring
+  simp only [h, mean_affine]
+  simp only [mul_pow, mean_add, mean_const, mean_mul, mean_coord_sq]
+  have weight (m : ℕ) (r k v : ℝ) :
+      mean (fun i => (r*coord m i+k)^2*v) = v*(r^2*variance m+k^2) := by
+    simp_rw [mul_comm _ v, mean_mul, mean_affine]
+  have subform (A B : ℝ) : s*A-t*B = (-t)*B+s*A := by ring
+  simp only [subform, weight, mean_mul, mean_add, mean_const, mul_pow, mean_coord_sq]
+  ring
+
+private noncomputable def phi (a b c d : ℕ) (s t : ℝ) :=
+  mean (fun x => cos (s * reTerm a b c d x + t * imTerm a b c d x))
+
+private lemma centered_rev (m : ℕ) (i : Fin (2*m+1)) :
     centered m i.rev = -centered m i := by
   simp only [centered, Fin.val_rev]
   omega
 
-noncomputable def coord (m : ℕ) (i : Fin (2*m+1)) : ℝ := centered m i
-
-lemma range_squares (x : ℝ) (N : ℕ) :
-    (∑ i ∈ Finset.range N, ((i : ℝ)-x)^2) =
-      (N : ℝ)*((N : ℝ)-1)*(2*(N : ℝ)-1)/6 -
-        x*(N : ℝ)*((N : ℝ)-1) + (N : ℝ)*x^2 := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ, ih, Nat.cast_succ]
+private lemma sin_cancel (a b c d : ℕ) (s t : ℝ) :
+    ∑ x, sin (s * reTerm a b c d x + t * imTerm a b c d x) = 0 := by
+  let e : Equiv.Perm (Sample a b c d) :=
+    Fin.revPerm.prodCongr (Fin.revPerm.prodCongr (Equiv.refl _))
+  let f (x : Sample a b c d) := sin (s * reTerm a b c d x + t * imTerm a b c d x)
+  have he (x) : f (e x) = -f x := by
+    change sin (s * ((centered a x.1.rev * centered c x.2.2.1 +
+      centered b x.2.1.rev * centered d x.2.2.2 : ℤ) : ℝ) +
+      t * ((centered a x.1.rev * centered d x.2.2.2 -
+      centered b x.2.1.rev * centered c x.2.2.1 : ℤ) : ℝ)) = _
+    rw [← sin_neg]
+    congr 1
+    simp only [centered_rev, reTerm, imTerm, Int.cast_add, Int.cast_mul, Int.cast_sub, Int.cast_neg]
     ring
-
-@[simp] lemma avg_coord_zero (m : ℕ) : avg (fun i => coord m i ^ 0) = 1 := by
-  simp [avg_const]
-
-@[simp] lemma avg_coord_one (m : ℕ) : avg (coord m) = 0 := by
-  have hh := avg_equiv Fin.revPerm (coord m)
-  simp only [coord, Fin.revPerm_apply, centered_rev, Int.cast_neg, avg_neg] at hh
-  change -avg (coord m) = avg (coord m) at hh
+  have H := Equiv.sum_comp e f
+  simp only [he, Finset.sum_neg_distrib] at H
+  change ∑ x, f x = 0
   linarith
 
-@[simp] lemma avg_coord_two (m : ℕ) : avg (fun i => coord m i ^ 2) = variance m := by
-  simp only [avg, coord, centered, Int.cast_sub, Int.cast_natCast, Fintype.card_fin]
-  rw [Fin.sum_univ_eq_sum_range (fun i => ((i : ℝ) - (m : ℝ))^2), range_squares]
-  unfold variance
-  push_cast
-  have hh : (2*(m : ℝ)+1) ≠ 0 := by positivity
-  field_simp
-  ring
-
-noncomputable def mon {a b c d : ℕ} (p q r s : ℕ) (x : Sample a b c d) : ℝ :=
-  coord a x.1 ^ p * (coord b x.2.1 ^ q * (coord c x.2.2.1 ^ r * coord d x.2.2.2 ^ s))
-
-lemma avg_mon {a b c d : ℕ} (p q r s : ℕ) :
-    avg (mon (a := a) (b := b) (c := c) (d := d) p q r s) =
-      avg (fun i => coord a i ^ p) *
-        (avg (fun i => coord b i ^ q) *
-          (avg (fun i => coord c i ^ r) * avg (fun i => coord d i ^ s))) := by
-  unfold mon
-  rw [avg_prod (fun i => coord a i ^ p)
-      (fun y : Fin (2*b+1) × Fin (2*c+1) × Fin (2*d+1) =>
-        coord b y.1 ^ q * (coord c y.2.1 ^ r * coord d y.2.2 ^ s)),
-    avg_prod (fun i => coord b i ^ q)
-      (fun y : Fin (2*c+1) × Fin (2*d+1) => coord c y.1 ^ r * coord d y.2 ^ s),
-    avg_prod (fun i => coord c i ^ r) (fun i => coord d i ^ s)]
-
-noncomputable def uval (a b c d : ℕ) : ℝ :=
-  variance a * variance c + variance b * variance d
-
-noncomputable def vval (a b c d : ℕ) : ℝ :=
-  variance a * variance d + variance b * variance c
-
-set_option maxHeartbeats 600000 in
-lemma moments (a b c d : ℕ) (p q : ℝ) :
-    avg (fun x => (p * (reTerm a b c d x : ℝ) + q * (imTerm a b c d x : ℝ))^2) =
-      uval a b c d * p^2 + vval a b c d * q^2 := by
-  have hh (x : Sample a b c d) :
-      (p * (reTerm a b c d x : ℝ) + q * (imTerm a b c d x : ℝ))^2 =
-        p^2 * mon 2 0 2 0 x + p^2 * mon 0 2 0 2 x +
-        q^2 * mon 2 0 0 2 x + q^2 * mon 0 2 2 0 x +
-        (2*p^2) * mon 1 1 1 1 x + (2*p*q) * mon 2 0 1 1 x +
-        (-2*p*q) * mon 1 1 2 0 x + (2*p*q) * mon 1 1 0 2 x +
-        (-2*p*q) * mon 0 2 1 1 x + (-2*q^2) * mon 1 1 1 1 x := by
-    simp only [reTerm, imTerm, Int.cast_add, Int.cast_sub, Int.cast_mul, mon, coord]
-    ring
-  simp_rw [hh, avg_add, avg_mul, avg_mon]
-  simp [uval, vval, avg_const]
-  ring
-
-def flip (a b c d : ℕ) : Sample a b c d ≃ Sample a b c d :=
-  Equiv.prodCongr Fin.revPerm (Equiv.prodCongr Fin.revPerm (Equiv.refl _))
-
-lemma re_flip {a b c d : ℕ} (x : Sample a b c d) :
-    reTerm a b c d (flip a b c d x) = -reTerm a b c d x := by
-  simp [flip, reTerm, centered_rev]
-  ring
-
-lemma im_flip {a b c d : ℕ} (x : Sample a b c d) :
-    imTerm a b c d (flip a b c d x) = -imTerm a b c d x := by
-  simp [flip, imTerm, centered_rev]
-  ring
-
-def idx0 (m : ℕ) : Fin (2*m+1) := ⟨m, by omega⟩
-def idx1 (m : ℕ) (h : 0 < m) : Fin (2*m+1) := ⟨m+1, by omega⟩
-def idxN (m : ℕ) (h : 0 < m) : Fin (2*m+1) := Fin.revPerm (idx1 m h)
-
-@[simp] lemma centered_idx0 (m : ℕ) : centered m (idx0 m) = 0 := by
-  simp [centered, idx0]
-
-@[simp] lemma centered_idx1 (m : ℕ) (h : 0 < m) : centered m (idx1 m h) = 1 := by
-  simp [centered, idx1]
-
-@[simp] lemma centered_idxN (m : ℕ) (h : 0 < m) : centered m (idxN m h) = -1 := by
-  simp [idxN, centered_rev]
-
-lemma var_nonneg (m : ℕ) : 0 ≤ variance m := by unfold variance; positivity
-
-lemma var_pos {m : ℕ} (h : 0 < m) : 0 < variance m := by
-  unfold variance
-  have : (0 : ℝ) < m := by exact_mod_cast h
-  positivity
-
-lemma pos_of_var_product {m n : ℕ} (h : 0 < variance m * variance n) :
-    0 < m ∧ 0 < n := by
-  constructor
-  · by_contra! hn
-    have : m = 0 := by omega
-    subst m
-    simp [variance] at h
-  · by_contra! hn
-    have : n = 0 := by omega
-    subst n
-    simp [variance] at h
-
-lemma real_axis {a b c d : ℕ} (h : 0 < uval a b c d) :
-    ∃ x : Sample a b c d, reTerm a b c d x = 1 ∧ imTerm a b c d x = 0 := by
-  by_cases hh : 0 < variance a * variance c
-  · obtain ⟨ha, hc⟩ := pos_of_var_product hh
-    exact ⟨(idx1 a ha, idx0 b, idx1 c hc, idx0 d), by simp [reTerm, imTerm]⟩
-  · have hh' : 0 < variance b * variance d := by unfold uval at h; linarith
-    obtain ⟨hb, hd⟩ := pos_of_var_product hh'
-    exact ⟨(idx0 a, idx1 b hb, idx0 c, idx1 d hd), by simp [reTerm, imTerm]⟩
-
-lemma imag_axis {a b c d : ℕ} (h : 0 < vval a b c d) :
-    ∃ x : Sample a b c d, reTerm a b c d x = 0 ∧ imTerm a b c d x = 1 := by
-  by_cases hh : 0 < variance a * variance d
-  · obtain ⟨ha, hd⟩ := pos_of_var_product hh
-    exact ⟨(idx1 a ha, idx0 b, idx0 c, idx1 d hd), by simp [reTerm, imTerm]⟩
-  · have hh' : 0 < variance b * variance c := by unfold vval at h; linarith
-    obtain ⟨hb, hc⟩ := pos_of_var_product hh'
-    exact ⟨(idx0 a, idxN b hb, idx1 c hc, idx0 d), by simp [reTerm, imTerm]⟩
-
-lemma centered_mul_zero {m n : ℕ} (h : variance m * variance n = 0)
-    (i : Fin (2*m+1)) (j : Fin (2*n+1)) : centered m i * centered n j = 0 := by
-  have hh (k : ℕ) (hk : variance k = 0) (t : Fin (2*k+1)) : centered k t = 0 := by
-    have : k = 0 := by
-      by_contra hn
-      have := var_pos (Nat.pos_of_ne_zero hn)
-      linarith
-    unfold centered
-    have := t.isLt
-    omega
-  rcases mul_eq_zero.mp h with hm | hn
-  · rw [hh m hm i, zero_mul]
-  · rw [hh n hn j, mul_zero]
-
-lemma real_zero {a b c d : ℕ} (h : uval a b c d = 0) (x : Sample a b c d) :
-    reTerm a b c d x = 0 := by
-  have h₁ := mul_nonneg (var_nonneg a) (var_nonneg c)
-  have h₂ := mul_nonneg (var_nonneg b) (var_nonneg d)
-  unfold uval at h
-  rw [reTerm, centered_mul_zero (show variance a * variance c = 0 by linarith),
-    centered_mul_zero (show variance b * variance d = 0 by linarith), add_zero]
-
-lemma imag_zero {a b c d : ℕ} (h : vval a b c d = 0) (x : Sample a b c d) :
-    imTerm a b c d x = 0 := by
-  have h₁ := mul_nonneg (var_nonneg a) (var_nonneg d)
-  have h₂ := mul_nonneg (var_nonneg b) (var_nonneg c)
-  unfold vval at h
-  rw [imTerm, centered_mul_zero (show variance a * variance d = 0 by linarith),
-    centered_mul_zero (show variance b * variance c = 0 by linarith), sub_zero]
-
-lemma probability_eq {a b c d k : ℕ} (Z : Sample a b c d → Fin k → ℤ) (n : ℕ)
-    (h : ∀ x : Fin n → Sample a b c d,
-      (∀ j, ∑ i, Z (x i) j = 0) ↔
-      (∑ i, reTerm a b c d (x i)) = 0 ∧ (∑ i, imTerm a b c d (x i)) = 0) :
-    zeroProb Z n = probZero a b c d n := by
+private lemma cos_power_sum {ι : Type*} [Fintype ι] (f : ι → ℝ)
+    (hf : ∑ i, sin (f i) = 0) (n : ℕ) :
+    (∑ i, cos (f i))^n = ∑ x : Fin n → ι, cos (∑ i, f (x i)) := by
   classical
-  unfold zeroProb avg probZero
-  congr 1
-  simp_rw [h, ← Finset.sum_filter]
-  simp [nsmul_eq_mul]
+  let z (x : ι) := Complex.exp ((f x : ℂ) * Complex.I)
+  have hz : ((∑ i, cos (f i) : ℝ) : ℂ) = ∑ i, z i := by
+    apply Complex.ext
+    · simp [z, Complex.re_sum, -Complex.ofReal_cos]
+    · simp [z, Complex.im_sum, hf]
+  have hp : (∑ i, z i)^n = ∑ x : Fin n → ι, Complex.exp (((∑ i, f (x i) : ℝ) : ℂ) * Complex.I) := by
+    simp only [Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]
+    convert Finset.prod_univ_sum (κ := fun _ : Fin n => ι)
+      (fun _ => Finset.univ) (fun _ i => z i) using 1 <;> simp [Fintype.piFinset_univ, z]
+  have H := congrArg Complex.re ((congrArg (fun w : ℂ => w^n) hz).trans hp)
+  simpa only [← Complex.ofReal_pow, Complex.ofReal_re, Complex.re_sum,
+    Complex.exp_ofReal_mul_I_re] using H
 
-lemma normalize_one (u : ℝ) (hu : 0 < u) :
-    Real.sqrt (Real.pi / (u/2)) / (2 * Real.pi) = 1 / Real.sqrt (2*Real.pi*u) := by
-  have hp := Real.pi_pos
-  apply (div_eq_div_iff (by positivity) (by positivity)).2
-  rw [← Real.sqrt_mul (by positivity), one_mul]
-  have he : Real.pi / (u/2) * (2*Real.pi*u) = (2*Real.pi)^2 := by
+private noncomputable def box (f : ℝ → ℝ) : ℝ :=
+  (∫ x in -π..π, f x) / (2*π)
+
+private lemma box_const (r : ℝ) : box (fun _ => r) = r := by
+  simp [box, sub_neg_eq_add, ← two_mul, mul_div_cancel_left₀, Real.pi_ne_zero]
+
+private lemma box_mean {ι : Type*} [Fintype ι] (f : ι → ℝ → ℝ)
+    (hf : ∀ i, Continuous (f i)) :
+    box (fun s => mean (fun i => f i s)) = mean (fun i => box (f i)) := by
+  simp only [box, mean, intervalIntegral.integral_div, intervalIntegral.integral_finsetSum
+    (fun i _ => (hf i).intervalIntegrable _ _), ← Finset.sum_div]
+  ring
+
+private lemma box_cos (k : ℤ) (w : ℝ) :
+    box (fun t => cos (w + t*k)) = if k = 0 then cos w else 0 := by
+  split_ifs with hk
+  · simp [hk, box_const]
+  · have H := intervalIntegral.integral_comp_mul_add (a := -π) (b := π) cos
+        (Int.cast_ne_zero.mpr hk : (k : ℝ) ≠ 0) w
+    simp only [integral_cos, mul_neg, sin_add, sin_neg, cos_neg, sin_int_mul_pi,
+      zero_mul, zero_add] at H
+    simp [box, add_comm w, mul_comm _ (k : ℝ), H]
+
+private lemma phi_power (a b c d n : ℕ) (s t : ℝ) :
+    phi a b c d s t ^ n = mean (fun x : Fin n → Sample a b c d =>
+      cos (s * (∑ i, reTerm a b c d (x i) : ℤ) + t * (∑ i, imTerm a b c d (x i) : ℤ))) := by
+  simp only [phi, mean, div_pow, cos_power_sum _ (sin_cancel a b c d s t),
+    Finset.sum_add_distrib, ← Finset.mul_sum, Int.cast_sum, Fintype.card_fun,
+    Fintype.card_fin, Nat.cast_pow]
+
+private lemma inversion (a b c d n : ℕ) :
+    box (fun s => box (fun t => phi a b c d s t ^ n)) = probZero a b c d n := by
+  classical
+  let R (x : Fin n → Sample a b c d) := ∑ i, reTerm a b c d (x i)
+  let J (x : Fin n → Sample a b c d) := ∑ i, imTerm a b c d (x i)
+  simp_rw [phi_power]
+  change box (fun s => box (fun t => mean (fun x => cos (s*R x+t*J x)))) = _
+  have inner (s : ℝ) := box_mean (fun x t => cos (s*R x+t*J x)) (by intro i; fun_prop)
+  simp only [inner, box_cos]
+  rw [box_mean (fun x s => if J x = 0 then cos (s*R x) else 0)
+    (by intro i; split_ifs <;> fun_prop)]
+  have he (x) : box (fun s => if J x = 0 then cos (s*R x) else 0) =
+      if R x = 0 ∧ J x = 0 then 1 else 0 := by
+    by_cases hj : J x = 0 <;> simp only [hj, if_true, if_false, and_true, and_false, box_const]
+    simpa using box_cos (R x) 0
+  simp only [he, mean, probZero, Finset.sum_boole, R, J]
+
+private lemma scaled_zero (x : ℝ) :
+    Tendsto (fun n : ℕ => x / √(n : ℝ)) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+
+private lemma scaled_cos (x : ℝ) :
+    Tendsto (fun n : ℕ => (n : ℝ) * (cos (x / √(n : ℝ)) - 1)) atTop (𝓝 (-x^2/2)) := by
+  have ht := continuous_sinc.continuousAt.tendsto.comp (scaled_zero (x/2))
+  rw [sinc_zero] at ht
+  have h := (tendsto_const_nhds (x := -x^2/2)).mul (ht.pow 2)
+  rw [one_pow, mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  let y := (x/2) / √(n : ℝ)
+  have hy : x / √(n : ℝ) = y + y := by dsimp [y]; ring
+  have hsin : sinc y * y = sin y := by
+    by_cases hz : y = 0 <;> simp [hz, sinc_of_ne_zero]
+  have hs : (n : ℝ) * y^2 = x^2/4 := by
+    dsimp [y]
+    rw [div_pow, Real.sq_sqrt hn'.le]
     field_simp
-  rw [he, Real.sqrt_sq (by positivity)]
+    ring
+  change -x^2/2 * sinc y ^ 2 = _
+  rw [hy, Real.cos_add]
+  nlinarith only [Real.sin_sq_add_cos_sq y,
+    congrArg (fun z : ℝ => z^2) hsin,
+    show (n : ℝ) * (cos y * cos y - sin y * sin y - 1) = -2 * n * sin y^2 by
+      linear_combination (n : ℝ) * Real.sin_sq_add_cos_sq y,
+    show (n : ℝ) * sin y^2 = sinc y^2 * (x^2/4) by rw [← hs, ← hsin]; ring]
 
-lemma normalize_two (u v : ℝ) (hu : 0 < u) (hv : 0 < v) :
-    Real.sqrt (Real.pi / (u/2)) * Real.sqrt (Real.pi / (v/2)) / (2*Real.pi)^2 =
-      1 / (2*Real.pi*Real.sqrt (u*v)) := by
-  have hp := Real.pi_pos
-  rw [pow_two, ← div_mul_div_comm, normalize_one u hu, normalize_one v hv,
-    div_mul_div_comm, one_mul, ← Real.sqrt_mul (by positivity)]
-  have he : (2*Real.pi*u) * (2*Real.pi*v) = (2*Real.pi)^2 * (u*v) := by ring
-  rw [he, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
+private lemma scaled_phi {ι : Type*} [Fintype ι] [Nonempty ι] (z : ι → ℝ) :
+    Tendsto (fun n : ℕ => (mean (fun i => cos (z i / √(n : ℝ))))^n)
+      atTop (𝓝 (exp (-(mean (fun i => z i ^ 2))/2))) := by
+  have h := (tendsto_finsetSum Finset.univ (fun i _ => scaled_cos (z i))).div_const
+    (Fintype.card ι : ℝ)
+  have h' : Tendsto (fun n : ℕ => (n : ℝ) * (mean (fun i => cos (z i / √(n : ℝ))) - 1))
+      atTop (𝓝 (-(mean (fun i => z i^2))/2)) := by
+    convert h using 1
+    · ext n
+      simp only [mean, ← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_const,
+        Finset.card_univ, nsmul_eq_mul, mul_one]
+      field_simp [Fintype.card_ne_zero]
+    · simp [mean, ← Finset.sum_div, Finset.sum_neg_distrib]
+      ring
+  simpa only [add_sub_cancel] using Real.tendsto_one_add_pow_exp_of_tendsto h'
 
-def vecTwo (a b c d : ℕ) (x : Sample a b c d) : Fin 2 → ℤ :=
-  ![reTerm a b c d x, imTerm a b c d x]
+-- The zero sample controls the lower bound. A unit step controls the upper bound.
+private lemma abs_mean_cos {ι : Type*} [Fintype ι] [Nonempty ι] (f : ι → ℝ)
+    {w : ℝ} (hw : |w| ≤ π) (h0 : ∃ i, f i = 0) (h1 : ∃ i, f i = w) :
+    |mean (fun i => cos (f i))| ≤ 1 - (1 / ((Fintype.card ι : ℝ) * π^2))*w^2 := by
+  obtain ⟨i, hi⟩ := h0
+  obtain ⟨j, hj⟩ := h1
+  have low := Finset.single_le_sum (s := Finset.univ) (f := fun k => 1 + cos (f k))
+    (fun k _ => by linarith [neg_one_le_cos (f k)]) (Finset.mem_univ i)
+  have high := Finset.single_le_sum (s := Finset.univ) (f := fun k => 1 - cos (f k))
+    (fun k _ => sub_nonneg.mpr (cos_le_one _)) (Finset.mem_univ j)
+  simp only [hi, cos_zero, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, mul_one] at low
+  simp only [hj, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    mul_one] at high
+  have hpi : 0 < π^2 := by positivity
+  have hc : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
+  have hw' : w^2 ≤ π^2 := (sq_le_sq.mpr (by simpa [abs_of_pos pi_pos] using hw))
+  have cosb := cos_le_one_sub_mul_cos_sq hw
+  field_simp [hpi.ne'] at cosb
+  apply abs_le.mpr
+  constructor <;> unfold mean <;> field_simp <;> nlinarith [mul_le_mul_of_nonneg_right low hpi.le,
+    mul_le_mul_of_nonneg_right high hpi.le]
 
-lemma limit_two (a b c d : ℕ) (hu : 0 < uval a b c d) (hv : 0 < vval a b c d) :
-    Tendsto (fun n : ℕ => (n : ℝ) * probZero a b c d n) atTop
-      (𝓝 (1 / (2*Real.pi*Real.sqrt (uval a b c d * vval a b c d)))) := by
-  let Z := vecTwo a b c d
-  let s : Fin 2 → ℝ := ![uval a b c d, vval a b c d]
-  have he (x : Sample a b c d) : Z (flip a b c d x) = -Z x := by
-    funext j
-    fin_cases j <;> simp [Z, vecTwo, re_flip, im_flip]
-  have ho : ∃ x, Z x = 0 := by
-    refine ⟨(idx0 a, idx0 b, idx0 c, idx0 d), ?_⟩
-    funext j
-    fin_cases j <;> simp [Z, vecTwo, reTerm, imTerm]
-  have hx (j : Fin 2) : ∃ x, ∀ i, Z x i = if i = j then 1 else 0 := by
-    fin_cases j
-    · obtain ⟨x, h₁, h₂⟩ := real_axis hu
-      refine ⟨x, ?_⟩
-      intro i
-      fin_cases i <;> simp [Z, vecTwo, h₁, h₂]
-    · obtain ⟨x, h₁, h₂⟩ := imag_axis hv
-      refine ⟨x, ?_⟩
-      intro i
-      fin_cases i <;> simp [Z, vecTwo, h₁, h₂]
-  have hm (t : Fin 2 → ℝ) : avg (fun x => dot (Z x) t ^ 2) = ∑ j, s j * (t j)^2 := by
-    simp only [dot, Fin.sum_univ_two, Z, vecTwo, s, Matrix.cons_val_zero, Matrix.cons_val_one]
-    simpa only [mul_comm (t 0), mul_comm (t 1)] using moments a b c d (t 0) (t 1)
-  have hp (n : ℕ) : zeroProb Z n = probZero a b c d n := by
-    apply probability_eq
-    intro x
-    simp [Fin.forall_fin_two, Z, vecTwo]
-  have h := local_limit (by decide : 0 < 2) Z (flip a b c d) he ho hx s hm
-  simp only [hp, Real.sq_sqrt (Nat.cast_nonneg _), Fin.prod_univ_two, s,
-    Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  rwa [normalize_two _ _ hu hv] at h
+private def win (n : ℕ) := Ioc (-π * √(n : ℝ)) (π * √(n : ℝ))
 
-lemma limit_one (a b c d : ℕ) (hu : 0 < uval a b c d) (hv : vval a b c d = 0) :
-    Tendsto (fun n : ℕ => Real.sqrt n * probZero a b c d n) atTop
-      (𝓝 (1 / Real.sqrt (2*Real.pi*uval a b c d))) := by
-  let Z : Sample a b c d → Fin 1 → ℤ := fun x _ => reTerm a b c d x
-  let s : Fin 1 → ℝ := fun _ => uval a b c d
-  have he (x : Sample a b c d) : Z (flip a b c d x) = -Z x := by
-    funext j
-    exact re_flip x
-  have ho : ∃ x, Z x = 0 := by
-    refine ⟨(idx0 a, idx0 b, idx0 c, idx0 d), ?_⟩
-    funext j
-    simp [Z, reTerm]
-  have hx (j : Fin 1) : ∃ x, ∀ i, Z x i = if i = j then 1 else 0 := by
-    obtain ⟨x, h₁, _⟩ := real_axis hu
-    exact ⟨x, fun i => by simp [Z, h₁, Subsingleton.elim i j]⟩
-  have hm (t : Fin 1 → ℝ) : avg (fun x => dot (Z x) t ^ 2) = ∑ j, s j * (t j)^2 := by
-    simp only [dot, Fin.sum_univ_one, Z, s]
-    simpa only [zero_mul, add_zero, zero_pow (by decide : 2 ≠ 0), mul_zero,
-      mul_comm (t 0)] using moments a b c d (t 0) 0
-  have hp (n : ℕ) : zeroProb Z n = probZero a b c d n := by
-    apply probability_eq
-    intro x
-    simp [Z, imag_zero hv]
-  have h := local_limit (by decide : 0 < 1) Z (flip a b c d) he ho hx s hm
-  simp only [hp, pow_one, Fin.prod_univ_one, s] at h
-  rwa [normalize_one _ hu] at h
+private lemma win_event (x : ℝ) : ∀ᶠ n : ℕ in atTop, x ∈ win n := by
+  have H := (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop pi_pos
+  filter_upwards [H.eventually_gt_atTop |x|] with n hn
+  exact ⟨by dsimp at hn ⊢; rw [neg_mul]; linarith [neg_abs_le x],
+    (le_abs_self x).trans hn.le⟩
 
-lemma uval_zero_forces_vval_zero {a b c d : ℕ} (ha : c ≤ a) (hb : d ≤ b)
-    (hu : uval a b c d = 0) : vval a b c d = 0 := by
-  have h₁ := mul_nonneg (var_nonneg a) (var_nonneg c)
-  have h₂ := mul_nonneg (var_nonneg b) (var_nonneg d)
-  have hc : c = 0 := by
-    by_contra hn
-    have hh := Nat.pos_of_ne_zero hn
-    have := mul_pos (var_pos (hh.trans_le ha)) (var_pos hh)
-    unfold uval at hu
-    linarith
-  have hd : d = 0 := by
-    by_contra hn
-    have hh := Nat.pos_of_ne_zero hn
-    have := mul_pos (var_pos (hh.trans_le hb)) (var_pos hh)
-    unfold uval at hu
-    linarith
-  simp [vval, hc, hd, variance]
+private lemma win_abs {n : ℕ} {x : ℝ} (hx : x ∈ win n) :
+    |x / √(n : ℝ)| ≤ π := by
+  have hn : n ≠ 0 := by rintro rfl; simp [win] at hx
+  have hp : 0 < √(n : ℝ) := by positivity
+  rw [abs_le, le_div_iff₀ hp, div_le_iff₀ hp]
+  exact ⟨hx.1.le, hx.2⟩
 
-lemma probability_one {a b c d : ℕ} (hu : uval a b c d = 0) (hv : vval a b c d = 0)
-    (n : ℕ) : probZero a b c d n = 1 := by
+private lemma cut_integral (n : ℕ) (f : ℝ → ℝ) :
+    (∫ x in win n, f (x / √(n : ℝ))) = √(n : ℝ) * (∫ x in -π..π, f x) := by
+  by_cases hn : n = 0
+  · simp [hn, win]
+  have hp : 0 < √(n : ℝ) := by positivity
+  rw [win, ← intervalIntegral.integral_of_le (by nlinarith [mul_pos pi_pos hp]),
+    intervalIntegral.integral_comp_div f hp.ne', mul_div_cancel_right₀ _ hp.ne',
+    mul_div_cancel_right₀ _ hp.ne', smul_eq_mul]
+
+private lemma limit_one (f : ℝ → ℝ) (hf : Continuous f) {u K : ℝ} (hK : 0 < K)
+    (hb : ∀ s, |s| ≤ π → |f s| ≤ exp (-K*s^2))
+    (hl : ∀ x, Tendsto (fun n : ℕ => f (x / √(n : ℝ)) ^ n) atTop
+      (𝓝 (exp (-(u/2)*x^2)))) :
+    Tendsto (fun n : ℕ => √(n : ℝ) * box (fun s => f s ^ n)) atTop
+      (𝓝 (√(π / (u/2)) / (2*π))) := by
   classical
-  simp [probZero, real_zero hu, imag_zero hv]
-  rintro (h | h | h | h) <;> linarith [Nat.cast_nonneg (α := ℝ) a, Nat.cast_nonneg (α := ℝ) b,
-    Nat.cast_nonneg (α := ℝ) c, Nat.cast_nonneg (α := ℝ) d]
+  let F (n : ℕ) := (win n).indicator (fun x => f (x / √(n : ℝ)) ^ n)
+  have D := tendsto_integral_of_dominated_convergence (μ := volume) (F := F)
+    (f := fun x => exp (-(u/2)*x^2)) (fun x => exp (-K*x^2))
+    (fun n => (((hf.comp (continuous_id.div_const _)).pow n).measurable.indicator measurableSet_Ioc).aestronglyMeasurable)
+    (integrable_exp_neg_mul_sq hK) (fun n => ae_of_all _ (fun x => ?_))
+    (ae_of_all _ (fun x => (hl x).congr' ?_))
+  case refine_1 =>
+    by_cases hx : x ∈ win n
+    · have hp : 0 < (n : ℝ) := by
+        by_contra! h
+        have hn : n = 0 := by exact_mod_cast (le_antisymm h (Nat.cast_nonneg n))
+        simp [hn, win] at hx
+      simp only [F, indicator_of_mem hx, Real.norm_eq_abs, abs_pow]
+      refine (pow_le_pow_left₀ (abs_nonneg _) (hb _ (win_abs hx)) n).trans_eq ?_
+      rw [← Real.exp_nat_mul, div_pow, Real.sq_sqrt hp.le]
+      congr 1
+      field_simp
+    · simp [F, hx, exp_nonneg]
+  case refine_2 =>
+    filter_upwards [win_event x] with n hn
+    simp [F, hn]
+  have I (n : ℕ) : (∫ x, F n x) = √(n : ℝ) * (∫ s in -π..π, f s ^ n) := by
+    exact (integral_indicator measurableSet_Ioc).trans (cut_integral n (fun s => f s ^ n))
+  simpa only [I, integral_gaussian, box, mul_div_assoc] using D.div_const (2*π)
 
-end Lattice261584
+private lemma limit_two (f : ℝ → ℝ → ℝ) (hf : Continuous (fun p : ℝ × ℝ => f p.1 p.2))
+    {u v K : ℝ} (hK : 0 < K)
+    (hb : ∀ s t, |s| ≤ π → |t| ≤ π → |f s t| ≤ exp (-K*(s^2+t^2)))
+    (hl : ∀ x y, Tendsto (fun n : ℕ => f (x / √(n : ℝ)) (y / √(n : ℝ)) ^ n) atTop
+      (𝓝 (exp (-(u/2)*x^2) * exp (-(v/2)*y^2)))) :
+    Tendsto (fun n : ℕ => (n : ℝ) * box (fun s => box (fun t => f s t ^ n))) atTop
+      (𝓝 (√(π / (u/2)) * √(π / (v/2)) / (2*π)^2)) := by
+  classical
+  let g (n : ℕ) (p : ℝ × ℝ) := f (p.1 / √(n : ℝ)) (p.2 / √(n : ℝ)) ^ n
+  let F (n : ℕ) := (win n ×ˢ win n).indicator (g n)
+  have hg (n : ℕ) : Continuous (g n) :=
+    (hf.comp ((continuous_fst.div_const _).prodMk (continuous_snd.div_const _))).pow n
+  have hm (n : ℕ) : MeasurableSet (win n ×ˢ win n) := measurableSet_Ioc.prod measurableSet_Ioc
+  have D := tendsto_integral_of_dominated_convergence (μ := volume.prod volume) (F := F)
+    (f := fun p => exp (-(u/2)*p.1^2) * exp (-(v/2)*p.2^2))
+    (fun p => exp (-K*p.1^2) * exp (-K*p.2^2))
+    (fun n => ((hg n).measurable.indicator (hm n)).aestronglyMeasurable)
+    ((integrable_exp_neg_mul_sq hK).mul_prod (integrable_exp_neg_mul_sq hK))
+    (fun n => ae_of_all _ (fun p => ?_))
+    (ae_of_all _ (fun p => (hl p.1 p.2).congr' ?_))
+  case refine_1 =>
+    by_cases hx : p ∈ win n ×ˢ win n
+    · have hn : n ≠ 0 := by rintro rfl; simpa [win] using hx.1
+      have hp : 0 < (n : ℝ) := by positivity
+      simp only [F, g, indicator_of_mem hx, Real.norm_eq_abs, abs_pow]
+      refine (pow_le_pow_left₀ (abs_nonneg _) (hb _ _ (win_abs hx.1) (win_abs hx.2)) n).trans_eq ?_
+      rw [← Real.exp_nat_mul, ← Real.exp_add, div_pow, div_pow, Real.sq_sqrt hp.le]
+      congr 1
+      field_simp
+      ring
+    · simp [F, hx, mul_nonneg (exp_nonneg _) (exp_nonneg _)]
+  case refine_2 =>
+    filter_upwards [win_event p.1, win_event p.2] with n h1 h2
+    simp [F, g, show p ∈ win n ×ˢ win n from ⟨h1,h2⟩]
+  have I (n : ℕ) : (∫ p, F n p ∂volume.prod volume) =
+      (n : ℝ) * (∫ s in -π..π, ∫ t in -π..π, f s t ^ n) := by
+    rw [show F n = _ from rfl, integral_indicator (hm n), setIntegral_prod (g n)]
+    · change (∫ s in win n, ∫ t in win n, f (s / √(n : ℝ)) (t / √(n : ℝ)) ^ n) = _
+      have inner (s : ℝ) := cut_integral n (fun t => f (s / √(n : ℝ)) t ^ n)
+      simp only [inner, integral_const_mul]
+      rw [cut_integral n (fun s => ∫ t in -π..π, f s t ^ n), ← mul_assoc,
+        Real.mul_self_sqrt (Nat.cast_nonneg n)]
+    · apply ((hg n).continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      exact Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self
+  simp only [I, integral_prod_mul (fun x : ℝ => exp (-(u/2)*x^2)) (fun y : ℝ => exp (-(v/2)*y^2)), integral_gaussian] at D
+  convert D.div_const ((2*π)^2) using 1
+  ext n
+  simp only [box, intervalIntegral.integral_div]
+  ring
 
-open Lattice261584
+private def mid (m : ℕ) : Fin (2*m+1) := ⟨m, by omega⟩
+private def up (m : ℕ) (h : 0 < m) : Fin (2*m+1) := ⟨m+1, by omega⟩
+private def down (m : ℕ) (h : 0 < m) : Fin (2*m+1) := ⟨m-1, by omega⟩
+
+private lemma mid_val (m : ℕ) : centered m (mid m) = 0 := by simp [centered, mid]
+private lemma up_val (m : ℕ) (h : 0 < m) : centered m (up m h) = 1 := by simp [centered, up]
+private lemma down_val (m : ℕ) (h : 0 < m) : centered m (down m h) = -1 := by
+  simp [centered, down, Nat.cast_sub (show 1 ≤ m from h)]
+private lemma centered_zero (i : Fin (2*0+1)) : centered 0 i = 0 := by
+  unfold centered
+  have := i.isLt
+  omega
+
+private lemma pos_axes {a b c d : ℕ} (h : 0 < variance a * variance c + variance b * variance d) :
+    (0 < a ∧ 0 < c) ∨ (0 < b ∧ 0 < d) := by
+  by_contra! h'
+  rcases Nat.eq_zero_or_pos a with rfl | ha <;> rcases Nat.eq_zero_or_pos b with rfl | hb <;>
+    simp_all [variance]
+
+private lemma nonneg_var (m : ℕ) : 0 ≤ variance m := by unfold variance; positivity
+
+private lemma zero_axes {a b c d : ℕ} (h : variance a * variance c + variance b * variance d = 0) :
+    (a = 0 ∨ c = 0) ∧ (b = 0 ∨ d = 0) := by
+  have H (i j : ℕ) (hij : variance i * variance j = 0) : i = 0 ∨ j = 0 := by
+    by_contra! H
+    have hi : 0 < (i : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero H.1
+    have hj : 0 < (j : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero H.2
+    have : 0 < variance i * variance j := by unfold variance; positivity
+    linarith
+  have h1 := mul_nonneg (nonneg_var a) (nonneg_var c)
+  have h2 := mul_nonneg (nonneg_var b) (nonneg_var d)
+  exact ⟨H a c (by linarith), H b d (by linarith)⟩
+
+private lemma unit_re {a b c d : ℕ} (hu : 0 < variance a * variance c + variance b * variance d) :
+    ∃ x, reTerm a b c d x = 1 ∧ imTerm a b c d x = 0 := by
+  rcases pos_axes hu with ⟨ha,hc⟩ | ⟨hb,hd⟩
+  · exact ⟨(up a ha, mid b, up c hc, mid d), by simp [reTerm, imTerm, mid_val, up_val]⟩
+  · exact ⟨(mid a, up b hb, mid c, up d hd), by simp [reTerm, imTerm, mid_val, up_val]⟩
+
+private lemma unit_im {a b c d : ℕ} (hv : 0 < variance a * variance d + variance b * variance c) :
+    ∃ x, reTerm a b c d x = 0 ∧ imTerm a b c d x = 1 := by
+  rcases pos_axes hv with ⟨ha,hd⟩ | ⟨hb,hc⟩
+  · exact ⟨(up a ha, mid b, mid c, up d hd), by simp [reTerm, imTerm, mid_val, up_val]⟩
+  · exact ⟨(mid a, down b hb, up c hc, mid d), by simp [reTerm, imTerm, mid_val, up_val, down_val]⟩
+
+private lemma im_zero {a b c d : ℕ} (hv : variance a * variance d + variance b * variance c = 0)
+    (x : Sample a b c d) : imTerm a b c d x = 0 := by
+  obtain ⟨h1,h2⟩ := zero_axes hv
+  rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> simp [imTerm, centered_zero]
+
+private lemma zero_prob (a b n : ℕ) : probZero a b 0 0 n = 1 := by
+  classical
+  simp [probZero, reTerm, imTerm, centered_zero]
+  rintro (h | h) <;> linarith [Nat.cast_nonneg (α := ℝ) a, Nat.cast_nonneg (α := ℝ) b]
+
+private lemma gauss_one {u : ℝ} (hu : 0 < u) :
+    √(π / (u/2)) / (2*π) = 1 / √(2*π*u) := by
+  apply (div_eq_div_iff (by positivity) (by positivity)).mpr
+  rw [← Real.sqrt_mul (by positivity), one_mul]
+  have h : π / (u/2) * (2*π*u) = (2*π)^2 := by field_simp
+  rw [h, Real.sqrt_sq (by positivity)]
+
+private lemma gauss_two {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
+    √(π / (u/2)) * √(π / (v/2)) / (2*π)^2 = 1 / (2*π*√(u*v)) := by
+  rw [sq, ← div_mul_div_comm, gauss_one hu, gauss_one hv, div_mul_div_comm,
+    one_mul, ← Real.sqrt_mul (by positivity)]
+  have h : (2*π*u)*(2*π*v) = (2*π)^2*(u*v) := by ring
+  rw [h, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
 
 theorem OMA.solution : type_of% @OMA.S_mo_261584.main := by
-  intro a b c d ha hb
-  change (0 < uval a b c d → 0 < vval a b c d → _) ∧
-    (0 < uval a b c d → vval a b c d = 0 → _) ∧
-    (uval a b c d = 0 → 0 < vval a b c d → _) ∧
-    (uval a b c d = 0 → vval a b c d = 0 → _)
-  refine ⟨limit_two a b c d, limit_one a b c d, ?_, probability_one⟩
-  intro hu hv
-  rw [uval_zero_forces_vval_zero ha hb hu] at hv
-  exact (lt_irrefl _ hv).elim
+  intro a b c d hc hd u v
+  let f := phi a b c d
+  let K := 1 / ((Fintype.card (Sample a b c d) : ℝ) * π^2)
+  have hK : 0 < K := by dsimp [K]; positivity
+  have cont : Continuous (fun p : ℝ × ℝ => f p.1 p.2) := by
+    dsimp [f, phi, mean]
+    fun_prop
+  have pt (x y : ℝ) : Tendsto (fun n : ℕ => f (x / √(n : ℝ)) (y / √(n : ℝ)) ^ n)
+      atTop (𝓝 (exp (-(u*x^2+v*y^2)/2))) := by
+    simpa only [f, phi, add_div, div_mul_eq_mul_div, moment, u, v] using
+      scaled_phi (fun i => x * (reTerm a b c d i : ℝ) + y * (imTerm a b c d i : ℝ))
+  have axis (s t w : ℝ) (hw : |w| ≤ π)
+      (hwit : ∃ i, s * (reTerm a b c d i : ℝ) + t * (imTerm a b c d i : ℝ) = w) :
+      |f s t| ≤ 1-K*w^2 := by
+    apply abs_mean_cos _ hw _ hwit
+    exact ⟨(mid a, mid b, mid c, mid d), by simp [reTerm, imTerm, mid_val]⟩
+  have bx (hu : 0 < u) (s t : ℝ) (hs : |s| ≤ π) : |f s t| ≤ 1-K*s^2 := by
+    obtain ⟨i,hi,hj⟩ := unit_re hu
+    exact axis s t s hs ⟨i, by simp [hi,hj]⟩
+  have inv (n) := inversion a b c d n
+  have zeros (hu : u = 0) : c = 0 ∧ d = 0 := by
+    obtain ⟨h1,h2⟩ := zero_axes hu
+    omega
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hu hv
+    have bd (s t : ℝ) (hs : |s| ≤ π) (ht : |t| ≤ π) :
+        |f s t| ≤ exp (-(K/2)*(s^2+t^2)) := by
+      obtain ⟨i,hi,hj⟩ := unit_im hv
+      have hy := axis s t t ht ⟨i, by simp [hi,hj]⟩
+      linarith [bx hu s t hs, Real.add_one_le_exp (-(K/2)*(s^2+t^2))]
+    have H := limit_two f cont (u := u) (v := v) (K := K/2) (by positivity) bd
+      (fun x y => by rw [← Real.exp_add]; convert pt x y using 3; ring)
+    simpa only [f, inv, gauss_two hu hv] using H
+  · intro hu hv
+    have noY (s t : ℝ) : f s t = f s 0 := by simp [f, phi, im_zero hv]
+    have I (n) : box (fun s => f s 0 ^ n) = probZero a b c d n := by
+      rw [← inv]
+      change _ = box (fun s => box (fun t => f s t ^ n))
+      simp only [noY, box_const]
+    have hc₀ : Continuous (fun s : ℝ => f s 0) := by
+      dsimp [f, phi, mean]
+      fun_prop
+    have H := limit_one (fun s => f s 0) hc₀
+      (u := u) hK (fun s hs => by linarith [bx hu s 0 hs, Real.add_one_le_exp (-K*s^2)])
+      (fun x => by simpa [show ∀ z : ℝ, -(u*z^2)/2 = -(u/2)*z^2 by intro z; ring] using pt x 0)
+    simpa only [I, gauss_one hu] using H
+  · intro hu hv
+    obtain ⟨h1,h2⟩ := zeros hu
+    simp [v, h1, h2, variance] at hv
+  · intro hu _ n
+    obtain ⟨h1,h2⟩ := zeros hu
+    simpa only [h1,h2] using zero_prob a b n

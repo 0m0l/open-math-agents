@@ -1,276 +1,203 @@
 import OMAStatements.S_mo_472724
 
+open OMA.S_mo_472724
 open Complex Filter MeasureTheory Set
-open scoped Asymptotics Topology
+open scoped Asymptotics Topology ENNReal
 
-namespace OMA.S_mo_472724
+namespace OMA.P_mo_472724
 
-private theorem qSeed_hasSum {a : ℕ → ℂ} {s : ℂ} (ha : LSeriesSummable a s)
-    {t : ℝ} (ht : 0 < t) :
-    HasSum (fun n : ℕ => a n * (Real.exp (-((2 * Real.pi) * n) * t) : ℂ))
-      (qSeed a t) := by
-  apply Summable.hasSum
-  have hc : 0 < 2 * Real.pi * t := by positivity
-  have hlim := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero s.re _ hc).comp
-    tendsto_natCast_atTop_atTop
-  have hsmall := hlim.eventually (gt_mem_nhds (show (0 : ℝ) < 1 by norm_num))
-  change Summable (LSeries.term a s) at ha
-  apply ha.norm.of_norm_bounded_eventually_nat
-  filter_upwards [hsmall, eventually_ge_atTop (1 : ℕ)] with n hn hnpos
-  have hn0 : n ≠ 0 := by omega
-  have hpow : 0 < (n : ℝ) ^ s.re := Real.rpow_pos_of_pos (by exact_mod_cast hnpos) _
-  rw [LSeries.norm_term_eq, if_neg hn0, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos (Real.exp_pos _), le_div_iff₀ hpow]
-  have hexp : (n : ℝ) ^ s.re * Real.exp (-((2 * Real.pi) * n) * t) ≤ 1 := by
-    simpa only [Function.comp_apply, show -((2 * Real.pi) * (n : ℝ)) * t =
-      -(2 * Real.pi * t) * (n : ℝ) by ring] using le_of_lt hn
-  calc
-    ‖a n‖ * Real.exp (-((2 * Real.pi) * n) * t) * (n : ℝ) ^ s.re =
-        ‖a n‖ * ((n : ℝ) ^ s.re * Real.exp (-((2 * Real.pi) * n) * t)) := by ring
-    _ ≤ ‖a n‖ * 1 := mul_le_mul_of_nonneg_left hexp (norm_nonneg _)
-    _ = _ := mul_one _
-
-private theorem mellin_qSeed_convergent {a : ℕ → ℂ} {s : ℂ} {c : ℝ}
-    (hc : 0 < c) (ha0 : a 0 = 0) (hs : 0 < s.re)
-    (hscaled : Summable fun n : ℕ => ‖a n‖ / (c * (n : ℝ)) ^ s.re)
-    (hseed : ∀ t ∈ Ioi 0, HasSum
-      (fun n : ℕ => a n * (Real.exp (-(c * n) * t) : ℂ)) (qSeed a t)) :
-    MellinConvergent (qSeed a) s := by
-  let μ := volume.restrict (Ioi (0 : ℝ))
-  let g (n : ℕ) (t : ℝ) : ℂ :=
-    (t : ℂ) ^ (s - 1) * (a n * (Real.exp (-(c * n) * t) : ℂ))
-  have hsum : ∀ᵐ t ∂μ, HasSum (fun n => g n t) ((t : ℂ) ^ (s - 1) * qSeed a t) :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun t ht => (hseed t ht).mul_left _
-  have hgM (n : ℕ) : AEStronglyMeasurable (g n) μ := by
-    apply ContinuousOn.aestronglyMeasurable _ measurableSet_Ioi
-    apply continuousOn_of_forall_continuousAt
-    intro t ht
-    have ht0 : t ≠ 0 := (show 0 < t from ht).ne'
-    have hpow := continuousAt_ofReal_cpow_const t (s - 1) (Or.inr ht0)
-    dsimp [g]
-    fun_prop
-  have hnorm (n : ℕ) :
-      ∫ t, ‖g n t‖ ∂μ = Real.Gamma s.re * (‖a n‖ / (c * (n : ℝ)) ^ s.re) := by
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simp [g, ha0]
-    have hp : 0 < c * (n : ℝ) := mul_pos hc (Nat.cast_pos.mpr hn)
-    calc
-      ∫ t, ‖g n t‖ ∂μ =
-          ∫ t, ‖a n‖ * (t ^ (s.re - 1) * Real.exp (-((c * n) * t))) ∂μ := by
-        apply setIntegral_congr_fun measurableSet_Ioi
-        intro t ht
-        simp only [g, norm_mul, norm_cpow_eq_rpow_re_of_pos (show 0 < t from ht),
-          sub_re, one_re, Complex.norm_real, Real.norm_eq_abs, Real.abs_exp]
-        ring_nf
-      _ = _ := by
-        rw [integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi hs hp,
-          one_div, Real.inv_rpow hp.le, div_eq_mul_inv]
-        ring
-  have hgI (n : ℕ) : Integrable (fun t => ‖g n t‖) μ := by
-    by_cases hn : a n = 0
-    · simp [g, hn]
-    · apply Integrable.of_integral_ne_zero
-      rw [hnorm]
-      have hn' : n ≠ 0 := fun h => hn (h ▸ ha0)
-      exact mul_ne_zero (Real.Gamma_pos_of_pos hs).ne'
-        (div_ne_zero (norm_ne_zero_iff.mpr hn)
-          (Real.rpow_pos_of_pos (mul_pos hc (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn'))) _).ne')
-  change Integrable (fun t : ℝ => (t : ℂ) ^ (s - 1) * qSeed a t) μ
-  refine ⟨aestronglyMeasurable_of_tendsto_ae atTop
-    (f := fun N : ℕ => ∑ n ∈ Finset.range N, g n)
-    (fun N => Finset.aestronglyMeasurable_sum _ fun n _ => hgM n) ?_, ?_⟩
-  · filter_upwards [hsum] with t ht
-    simpa only [Finset.sum_apply] using ht.tendsto_sum_nat
-  · apply lt_of_le_of_lt (b := ∫⁻ t, ∑' n, ‖g n t‖ₑ ∂μ)
-    · apply lintegral_mono_ae
-      filter_upwards [hsum] with t ht
-      rw [← ht.tsum_eq]
-      exact enorm_tsum_le_tsum_enorm
-    · rw [lintegral_tsum fun n => (hgM n).enorm]
-      have heq (n : ℕ) : ∫⁻ t, ‖g n t‖ₑ ∂μ = ‖∫ t, ‖g n t‖ ∂μ‖ₑ := by
-        have hgInt := (integrable_norm_iff (hgM n)).mp (hgI n)
-        rw [← ofReal_integral_norm_eq_lintegral_enorm hgInt, ← ofReal_norm,
-          Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-      simp_rw [heq, hnorm]
-      exact (tsum_enorm_ne_top_iff_summable_norm.mpr (hscaled.mul_left _).norm).lt_top
-
-private theorem mellin_qSeed {a : ℕ → ℂ} {s : ℂ} (hzero : a 0 = 0)
-    (hs : 0 < s.re) (ha : LSeriesSummable a s) :
-    HasMellin (qSeed a) s (mellinFactor s * LSeries a s) := by
+lemma seed_mellin (a : ℕ → ℂ) (s : ℂ) (ha : a 0 = 0) (hs : 0 < s.re)
+    (h : LSeriesSummable a s) :
+    (∀ t : ℝ, 0 < t → HasSum (fun n : ℕ => a n * (Real.exp (-((2 * Real.pi) * n) * t) : ℂ))
+      (qSeed a t)) ∧ HasMellin (qSeed a) s (mellinFactor s * LSeries a s) := by
   let c : ℝ := 2 * Real.pi
   have hc : 0 < c := by dsimp [c]; positivity
-  have hp (n : ℕ) : a n = 0 ∨ 0 < c * (n : ℝ) := by
-    rcases n.eq_zero_or_pos with rfl | hn
-    · exact Or.inl hzero
-    · exact Or.inr (mul_pos hc (Nat.cast_pos.mpr hn))
-  have hnorm : Summable (fun n : ℕ => ‖a n‖ / (n : ℝ) ^ s.re) := by
-    change Summable (LSeries.term a s) at ha
-    refine ha.norm.congr fun n => ?_
-    by_cases hn : n = 0
-    · simp [hn, hzero]
-    · rw [LSeries.norm_term_eq, if_neg hn]
-  have hscaled : Summable (fun n : ℕ => ‖a n‖ / (c * (n : ℝ)) ^ s.re) := by
-    refine (hnorm.mul_left (c ^ s.re)⁻¹).congr fun n => ?_
-    simp only [Real.mul_rpow hc.le (Nat.cast_nonneg n), div_eq_mul_inv, mul_inv_rev]
-    ring
-  have hseed : ∀ t ∈ Ioi 0, HasSum
-      (fun n : ℕ => a n * (Real.exp (-(c * n) * t) : ℂ)) (qSeed a t) :=
-    fun t ht => qSeed_hasSum ha ht
-  refine ⟨mellin_qSeed_convergent hc hzero hs hscaled hseed, ?_⟩
-  have hsum := hasSum_mellin (a := a) (p := fun n : ℕ => c * n) hp hs hseed hscaled
-  apply hsum.unique
-  have hterms (n : ℕ) : Gamma s * a n / ((c * (n : ℝ)) : ℂ) ^ s =
-      mellinFactor s * LSeries.term a s n := by
-    by_cases hn : n = 0
-    · simp [hn, hzero]
-    · rw [LSeries.term_of_ne_zero hn, mul_cpow_ofReal_nonneg hc.le (Nat.cast_nonneg n)]
-      change _ = ((c : ℂ) ^ (-s) * Gamma s) * (a n / (n : ℂ) ^ s)
-      simp only [cpow_neg, ofReal_natCast]
-      simp only [div_eq_mul_inv, mul_inv_rev]
+  have hn : Summable (fun n : ℕ => ‖a n‖ / (n : ℝ) ^ s.re) := by
+    convert h.norm using 1
+    ext n
+    rw [LSeries.norm_term_eq]
+    split_ifs with he
+    · simp [he, ha]
+    · rfl
+  have hq (t : ℝ) (ht : 0 < t) : Summable (fun n : ℕ => a n * (Real.exp (-(c * n) * t) : ℂ)) := by
+    have hl := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero s.re (c*t) (mul_pos hc ht)).comp
+      tendsto_natCast_atTop_atTop
+    have hb := hl.eventually (eventually_lt_nhds (show (0:ℝ) < 1 by norm_num))
+    apply hn.of_norm_bounded_eventually_nat
+    filter_upwards [hb, eventually_gt_atTop (0:ℕ)] with n hbn hnp
+    have hp : 0 < (n : ℝ) ^ s.re := Real.rpow_pos_of_pos (by exact_mod_cast hnp) _
+    rw [norm_mul, norm_real, Real.norm_eq_abs, Real.abs_exp, le_div_iff₀ hp]
+    have he : -(c * (n:ℝ))*t = -(c*t)*n := by ring
+    rw [he]
+    calc
+      ‖a n‖ * Real.exp (-(c*t)*n) * (n:ℝ)^s.re =
+          ‖a n‖ * ((n:ℝ)^s.re * Real.exp (-(c*t)*n)) := by ring
+      _ ≤ ‖a n‖ * 1 := mul_le_mul_of_nonneg_left hbn.le (norm_nonneg _)
+      _ = _ := mul_one _
+  have hsum : ∀ t ∈ Ioi (0:ℝ), HasSum (fun n : ℕ => a n * (Real.exp (-(c*n)*t) : ℂ)) (qSeed a t) :=
+    fun t ht => (hq t ht).hasSum
+  have hp (n : ℕ) : a n = 0 ∨ 0 < c * (n:ℝ) := by
+    rcases eq_or_ne n 0 with rfl|hn
+    · exact Or.inl ha
+    · exact Or.inr (mul_pos hc (by exact_mod_cast Nat.pos_of_ne_zero hn))
+  have hcn : Summable (fun n : ℕ => ‖a n‖ / (c*n)^s.re) := by
+    have eq (n : ℕ) : ‖a n‖ / (c * (n:ℝ))^s.re = (c^s.re)⁻¹ * (‖a n‖ / (n:ℝ)^s.re) := by
+      rw [Real.mul_rpow hc.le (Nat.cast_nonneg n)]
       ring
-  simp only [ofReal_mul, hterms]
-  exact ha.hasSum.mul_left (mellinFactor s)
+    simp_rw [eq]
+    exact hn.mul_left _
+  refine ⟨fun t ht => hsum t ht, ?_, ?_⟩
+  · let F (n : ℕ) (t : ℝ) : ℂ := (t:ℂ)^(s-1) * (a n * (Real.exp (-(c*n)*t) : ℂ))
+    have hm (n : ℕ) : Measurable (F n) := by dsimp [F]; fun_prop
+    have hi (n : ℕ) :
+        (∫ t in Ioi (0:ℝ), ‖F n t‖) = Real.Gamma s.re * (‖a n‖ / (c*n)^s.re) := by
+      rcases hp n with hh|hh
+      · simp [F, hh]
+      have hh' := Real.integral_rpow_mul_exp_neg_mul_Ioi hs hh
+      simp_rw [← neg_mul (c * (n:ℝ)), one_div, Real.inv_rpow hh.le, ← div_eq_inv_mul] at hh'
+      rw [← mul_div_assoc, mul_comm (Real.Gamma _), mul_div_assoc, ← hh', ← integral_const_mul]
+      refine setIntegral_congr_fun measurableSet_Ioi (fun t ht => ?_)
+      simp [F, norm_mul, norm_real, Real.norm_eq_abs, Real.abs_exp, norm_cpow_eq_rpow_re_of_pos ht, sub_re, Complex.norm_exp, Complex.mul_re, Complex.neg_re]
+      ring
+    have hf (n : ℕ) : IntegrableOn (F n) (Ioi 0) := by
+      rcases hp n with hh|hh
+      · simp [F, hh]
+      simp_rw [F, ← mul_assoc, mul_comm _ (a n), mul_assoc]
+      have hG := Complex.GammaIntegral_convergent hs
+      rw [← mul_zero (c * (n:ℝ)), ← integrableOn_Ioi_comp_mul_left_iff _ _ hh] at hG
+      refine (IntegrableOn.congr_fun (hG.const_mul (1 / (c*n : ℝ) ^ (s - 1) : ℂ))
+        (fun t (ht : 0 < t) => ?_) measurableSet_Ioi).const_mul _
+      simp_rw [mul_comm (↑(Real.exp _) : ℂ), ← mul_assoc, neg_mul]
+      rw [ofReal_mul (c * n) t]
+      rw [mul_cpow_ofReal_nonneg hh.le ht.le, ← mul_assoc, one_div, inv_mul_cancel₀, one_mul]
+      exact cpow_ne_zero_iff.mpr (Or.inl (ofReal_ne_zero.mpr hh.ne'))
+    have hfin : (∑' n, ∫⁻ t in Ioi (0:ℝ), ‖F n t‖ₑ) ≠ ∞ := by
+      have he (n : ℕ) : ∫⁻ t in Ioi (0:ℝ), ‖F n t‖ₑ = ‖∫ t in Ioi (0:ℝ), ‖F n t‖‖ₑ := by
+        dsimp [enorm]
+        rw [lintegral_coe_eq_integral _ (hf n).norm, ENNReal.coe_nnreal_eq, coe_nnnorm,
+          Real.norm_of_nonneg (integral_nonneg (fun _ => norm_nonneg _))]
+        simp only [coe_nnnorm]
+      simp_rw [he, hi]
+      exact tsum_enorm_ne_top_iff_summable_norm.mpr (hcn.mul_left _).norm
+    have hI : IntegrableOn (fun t => ∑' n, F n t) (Ioi 0) := by
+      refine ⟨(Measurable.tsum hm).aestronglyMeasurable, ?_⟩
+      rw [hasFiniteIntegral_iff_enorm]
+      apply lt_of_le_of_lt (lintegral_mono (fun t => enorm_tsum_le_tsum_enorm)) _
+      rw [lintegral_tsum (fun n => (hm n).aemeasurable.enorm)]
+      exact hfin.lt_top
+    refine hI.congr_fun (fun t ht => ?_) measurableSet_Ioi
+    simp [F, qSeed, c, smul_eq_mul, tsum_mul_left]
+  · have hh := hasSum_mellin hp hs hsum hcn
+    have he (n : ℕ) : Gamma s * a n / (c * (n:ℝ) : ℝ) ^ s =
+        mellinFactor s * LSeries.term a s n := by
+      rcases eq_or_ne n 0 with rfl|hn
+      · simp [ha]
+      rw [LSeries.term_of_ne_zero hn, ofReal_mul, mul_cpow_ofReal_nonneg hc.le (Nat.cast_nonneg _)]
+      change Gamma s * a n / ((c:ℂ)^s * (n:ℂ)^s) = (c:ℂ)^(-s) * Gamma s * (a n / (n:ℂ)^s)
+      rw [cpow_neg, div_mul_eq_div_div]
+      ring
+    have hh' : HasSum (fun n => mellinFactor s * LSeries.term a s n) (mellin (qSeed a) s) :=
+      hh.congr_fun (fun n => (he n).symm)
+    exact hh'.unique (h.hasSum.mul_left (mellinFactor s))
 
-private theorem eisensteinDirichlet {k : ℕ} (hk : 3 ≤ k) {s : ℂ} (hs : (k : ℝ) < s.re) :
-    LSeriesHasSum (eisensteinCoeff k) s (eisensteinL k s) := by
-  let j := k - 1
-  have hkcast : (j : ℝ) = (k : ℝ) - 1 := by
-    dsimp [j]
-    rw [Nat.cast_sub (by omega : 1 ≤ k), Nat.cast_one]
-  have hshift : 1 < (s - (j : ℂ)).re := by
-    rw [sub_re, natCast_re, hkcast]
-    linarith
-  have hbase : 1 < s.re := by
-    have : (3 : ℝ) ≤ k := by exact_mod_cast hk
-    linarith
-  let powerCoeff : ℕ → ℂ := ((ArithmeticFunction.pow j : ArithmeticFunction ℕ) : ArithmeticFunction ℂ)
-  have hpower : LSeriesHasSum powerCoeff s (riemannZeta (s - (j : ℂ))) := by
-    have hterms (n : ℕ) : LSeries.term (1 : ℕ → ℂ) (s - (j : ℂ)) n =
-        LSeries.term powerCoeff s n := by
-      rcases n.eq_zero_or_pos with rfl | hn
-      · simp
-      · have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-        rw [LSeries.term_of_ne_zero hn.ne', LSeries.term_of_ne_zero hn.ne', cpow_sub _ _ hn0]
-        simp only [powerCoeff, ArithmeticFunction.natCoe_apply, ArithmeticFunction.pow_apply,
-          hn.ne', and_false, if_false, Nat.cast_pow, Pi.one_apply, cpow_natCast]
-        rw [one_div_div]
-    have h := LSeriesHasSum_one hshift
-    unfold LSeriesHasSum at h ⊢
-    rwa [funext hterms] at h
-  have h := (ArithmeticFunction.LSeriesHasSum_zeta hbase).convolution hpower
-  suffices heq : eisensteinCoeff k =
-      LSeries.convolution (fun n => (ArithmeticFunction.zeta n : ℂ)) powerCoeff by
-    rw [heq]
-    exact h
-  funext n
-  change _ = LSeries.convolution (⇑(↑ArithmeticFunction.zeta : ArithmeticFunction ℂ))
-    (⇑(↑(ArithmeticFunction.pow j) : ArithmeticFunction ℂ)) n
-  rw [ArithmeticFunction.coe_mul, ← ArithmeticFunction.natCoe_mul,
-    ArithmeticFunction.zeta_mul_pow_eq_sigma, ArithmeticFunction.natCoe_apply]
+lemma zeta_eq (s : ℂ) : riemannZeta s = zetaIntegral s := by
+  rw [riemannZeta_eq_mul_completedRiemannZeta₀]
   rfl
 
-private theorem meromorphic_riemann : Meromorphic riemannZeta := by
+lemma zeta_mero : Meromorphic riemannZeta := by
   intro s
-  have hEntire := (differentiable_completedZeta₀.analyticAt s).meromorphicAt
-  have hDenomLinear : AnalyticAt ℂ (fun z : ℂ => 1 - z) s := by fun_prop
-  have hNumer : MeromorphicAt
-      (fun z : ℂ => z * completedRiemannZeta₀ z - 1 - z / (1 - z)) s :=
-    (((MeromorphicAt.id s).mul hEntire).sub (MeromorphicAt.const 1 s)).sub
-      ((MeromorphicAt.id s).div hDenomLinear.meromorphicAt)
-  have hGamma : MeromorphicAt (fun z : ℂ => Gamma (z / 2 + 1)) s := by
-    exact (Meromorphic.Gamma (s / 2 + 1)).comp_analyticAt (g := fun z : ℂ => z / 2 + 1) (x := s)
-      (show AnalyticAt ℂ (fun z : ℂ => z / 2 + 1) s by fun_prop)
-  have hCpow : AnalyticAt ℂ (fun z : ℂ => (Real.pi : ℂ) ^ (-z / 2)) s := by
-    have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-    simp only [Complex.cpow_def_of_ne_zero hpi]
-    fun_prop
-  have hDenom : MeromorphicAt (fun z : ℂ => 2 * (Real.pi : ℂ) ^ (-z / 2) *
-      Gamma (z / 2 + 1)) s :=
-    ((MeromorphicAt.const 2 s).mul hCpow.meromorphicAt).mul hGamma
-  exact (funext riemannZeta_eq_mul_completedRiemannZeta₀) ▸ hNumer.div hDenom
+  rw [show riemannZeta = (fun z : ℂ => (z * completedRiemannZeta₀ z - 1 - z / (1-z)) /
+    (2 * (Real.pi:ℂ)^(-z/2) * Gamma (z/2+1))) from funext riemannZeta_eq_mul_completedRiemannZeta₀]
+  have h : MeromorphicAt completedRiemannZeta₀ s :=
+    differentiable_completedZeta₀.analyticAt s |>.meromorphicAt
+  have g : MeromorphicAt (fun z : ℂ => Gamma (z/2+1)) s :=
+    Meromorphic.Gamma.meromorphicAt.comp_analyticAt (by fun_prop : AnalyticAt ℂ (fun z : ℂ => z/2+1) s)
+  have p : MeromorphicAt (fun z : ℂ => (Real.pi:ℂ)^(-z/2)) s :=
+    ((by fun_prop : Differentiable ℂ (fun z : ℂ => -z/2)).const_cpow
+      (Or.inl (ofReal_ne_zero.mpr Real.pi_ne_zero))).analyticAt s |>.meromorphicAt
+  fun_prop
 
-private theorem powerPart_hasMellin {ι : Type*} (indices : Finset ι) (coeff exponent : ι → ℂ)
-    {s : ℂ} (hs : ∀ j ∈ indices, 0 < s.re + (exponent j).re) :
-    HasMellin
-      (fun t => ∑ j ∈ indices, coeff j *
-        (Ioc (0 : ℝ) 1).indicator (fun x : ℝ => (x : ℂ) ^ exponent j) t)
-      s (∑ j ∈ indices, coeff j / (s + exponent j)) := by
-  classical
-  induction indices using Finset.induction_on with
-  | empty => simp [HasMellin, MellinConvergent, mellin]
-  | @insert j indices hj ih =>
-    have h := hasMellin_cpow_Ioc (exponent j) (hs j (Finset.mem_insert_self j indices))
-    have hscaled := hasMellin_const_smul h.1 (coeff j)
-    have hind := ih fun i hi => hs i (Finset.mem_insert_of_mem hi)
-    have htotal := hasMellin_add hscaled.1 hind.1
-    simp_rw [Finset.sum_insert hj]
-    have he : mellin
-        (fun t => coeff j * (Ioc (0 : ℝ) 1).indicator (fun x : ℝ => (x : ℂ) ^ exponent j) t)
-        s = coeff j / (s + exponent j) := by
-      simpa only [h.2, smul_eq_mul, mul_one_div] using hscaled.2
-    simpa only [smul_eq_mul, he, hind.2] using htotal
-
-private theorem regularizedMellin_spec {m : ℕ} (f : ℝ → ℂ) (coeff exponent : Fin m → ℂ)
-    (B decay : ℝ)
-    (hd : 0 < decay) (hlocal : LocallyIntegrableOn (fun t => f t - powerPart coeff exponent t) (Ioi 0))
-    (htop : (fun t => f t - powerPart coeff exponent t) =O[atTop]
-      fun t => Real.exp (-decay * t))
-    (hzero : (fun t => f t - powerPart coeff exponent t) =O[𝓝[>] 0] fun t : ℝ => t ^ B) :
+lemma regular_mellin {m : ℕ} (f : ℝ → ℂ) (coeff exponent : Fin m → ℂ) (B decay : ℝ)
+    (hd : 0 < decay) (hl : LocallyIntegrableOn (fun t => f t - powerPart coeff exponent t) (Ioi 0))
+    (ht : (fun t => f t - powerPart coeff exponent t) =O[atTop] fun t => Real.exp (-decay*t))
+    (hb : (fun t => f t - powerPart coeff exponent t) =O[𝓝[>] 0] fun t : ℝ => t^B) :
     MeromorphicOn (regularizedMellin f coeff exponent) {s | -B < s.re} ∧
     ∀ s : ℂ, -B < s.re → (∀ j, 0 < s.re + (exponent j).re) →
       HasMellin f s (regularizedMellin f coeff exponent s) := by
-  let rem := fun t => f t - powerPart coeff exponent t
-  have hzero' : rem =O[𝓝[>] 0] (fun t : ℝ => t ^ (-(-B))) := by simpa using hzero
+  let r := fun t => f t - powerPart coeff exponent t
+  have hb' : r =O[𝓝[>] 0] fun t : ℝ => t ^ (-(-B)) := by simpa [r] using hb
   constructor
-  · have hOpen : IsOpen {s : ℂ | -B < s.re} := isOpen_lt continuous_const continuous_re
-    have hM : MeromorphicOn (mellin rem) {s : ℂ | -B < s.re} :=
-      (show DifferentiableOn ℂ (mellin rem) {s : ℂ | -B < s.re} from
-        fun s hs => (mellin_differentiableAt_of_isBigO_rpow_exp
-          hd hlocal htop hzero' hs).differentiableWithinAt).analyticOnNhd hOpen |>.meromorphicOn
+  · have ho : IsOpen {s : ℂ | -B < s.re} := isOpen_lt continuous_const Complex.continuous_re
+    have hD : DifferentiableOn ℂ (mellin r) {s | -B < s.re} :=
+      fun s hs => (mellin_differentiableAt_of_isBigO_rpow_exp hd hl ht hb' hs).differentiableWithinAt
     intro s hs
-    let term (j : Fin m) (z : ℂ) := coeff j / (z + exponent j)
-    have hsum : MeromorphicAt (∑ j, term j) s :=
-      MeromorphicAt.sum (s := Finset.univ) fun j _ =>
-        (MeromorphicAt.const (coeff j) s).div
-          (show AnalyticAt ℂ (fun z : ℂ => z + exponent j) s by fun_prop).meromorphicAt
-    have heq : (∑ j, term j) = fun z => ∑ j, coeff j / (z + exponent j) := by
-      funext z
-      simp only [Finset.sum_apply, term]
-    exact (hM s hs).add (heq ▸ hsum)
-  · intro s hs hp
-    have hrem := mellinConvergent_of_isBigO_rpow_exp hd hlocal htop hzero' hs
-    have hpart : HasMellin (powerPart coeff exponent) s (∑ j, coeff j / (s + exponent j)) :=
-      powerPart_hasMellin Finset.univ coeff exponent (fun j _ => hp j)
-    have htotal := hasMellin_add hrem hpart.1
-    have hdecomp (t : ℝ) : rem t + powerPart coeff exponent t = f t := sub_add_cancel _ _
-    simpa only [hdecomp, hpart.2, regularizedMellin, rem] using htotal
+    have hA := (hD.analyticOnNhd ho s hs).meromorphicAt
+    refine hA.add (MeromorphicAt.fun_sum (fun j _ => ?_))
+    fun_prop
+  · intro s hs hj
+    have hR := mellinConvergent_of_isBigO_rpow_exp hd hl ht hb' hs
+    have hP (j : Fin m) : HasMellin
+        (fun t => coeff j * (Ioc (0:ℝ) 1).indicator (fun x : ℝ => (x:ℂ)^exponent j) t) s
+        (coeff j / (s + exponent j)) := by
+      have hh := hasMellin_cpow_Ioc (exponent j) (hj j)
+      simpa [smul_eq_mul, hh.2, div_eq_mul_inv] using hasMellin_const_smul hh.1 (coeff j)
+    have hsum (u : Finset (Fin m)) :
+        HasMellin (fun t => ∑ j ∈ u, coeff j * (Ioc (0:ℝ) 1).indicator (fun x : ℝ => (x:ℂ)^exponent j) t)
+          s (∑ j ∈ u, coeff j / (s+exponent j)) := by
+      classical
+      induction u using Finset.induction_on with
+      | empty => simp [HasMellin, MellinConvergent, mellin]
+      | insert j u hju ih =>
+        simpa [Finset.sum_insert hju, (hP j).2, ih.2] using hasMellin_add (hP j).1 ih.1
+    have hp := hsum Finset.univ
+    have hF := hasMellin_add hR hp.1
+    simpa [r, powerPart, regularizedMellin, hp.2] using hF
 
-end OMA.S_mo_472724
+lemma coeff_sum (l : ℕ) (s : ℂ) (hs : (l : ℝ)+1 < s.re) :
+    LSeriesHasSum (fun n => (ArithmeticFunction.sigma l n : ℂ)) s
+      (riemannZeta s * riemannZeta (s-l)) := by
+  have h1 : 1 < s.re := by linarith
+  have h2 : 1 < (s-(l:ℂ)).re := by simp [sub_re]; linarith
+  have hA := ArithmeticFunction.LSeriesHasSum_zeta h1
+  have hB := ArithmeticFunction.LSeriesHasSum_zeta h2
+  let b : ArithmeticFunction ℂ := (ArithmeticFunction.pow l : ArithmeticFunction ℂ)
+  have hC : LSeriesHasSum (fun n => b n) s (riemannZeta (s-l)) := by
+    refine hB.congr_fun (fun n => ?_)
+    rcases eq_or_ne n 0 with rfl|hn
+    · simp
+    rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn]
+    simp only [b, ArithmeticFunction.natCoe_apply, ArithmeticFunction.pow_apply,
+      hn, and_false, if_false, Nat.cast_pow, ArithmeticFunction.zeta_apply_ne hn, Nat.cast_one]
+    rw [cpow_sub _ _ (Nat.cast_ne_zero.mpr hn), cpow_natCast]
+    field
+  have h := hA.convolution hC
+  change LSeriesHasSum (LSeries.convolution (⇑(ArithmeticFunction.zeta : ArithmeticFunction ℂ)) (⇑b)) s _ at h
+  rw [ArithmeticFunction.coe_mul] at h
+  change LSeriesHasSum (fun n => ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) * b) n) s _ at h
+  simpa only [b, ← ArithmeticFunction.natCoe_mul, ArithmeticFunction.zeta_mul_pow_eq_sigma,
+    ArithmeticFunction.natCoe_apply] using h
 
-open OMA.S_mo_472724
+end OMA.P_mo_472724
+
+open OMA.P_mo_472724
 
 theorem OMA.solution : type_of% @OMA.S_mo_472724.main := by
-  constructor
-  · intro a s ha0 hs ha
-    exact ⟨fun t ht => qSeed_hasSum ha ht, mellin_qSeed ha0 hs ha⟩
-  refine ⟨regularizedMellin_spec, ?_, ?_⟩
+  refine ⟨seed_mellin, ?_, ?_, ?_⟩
+  · intro m f coeff exponent B decay rem hd hl ht hb
+    exact regular_mellin f coeff exponent B decay hd hl ht hb
   · intro k hk _
     constructor
     · intro s
-      exact (meromorphic_riemann s).mul
-        ((meromorphic_riemann (s - (k - 1 : ℕ))).comp_analyticAt
-          (g := fun z : ℂ => z - (k - 1 : ℕ)) (x := s)
-          (show AnalyticAt ℂ (fun z : ℂ => z - (k - 1 : ℕ)) s by fun_prop))
+      exact (zeta_mero s).mul ((zeta_mero _).comp_analyticAt (by fun_prop : AnalyticAt ℂ (fun z : ℂ => z - ((k-1:ℕ):ℂ)) s))
     · intro s hs
-      have hs0 : 0 < s.re := (Nat.cast_nonneg k).trans_lt hs
-      have hDirichlet := eisensteinDirichlet hk hs
-      refine ⟨hDirichlet, ?_⟩
-      rw [(mellin_qSeed (by simp [eisensteinCoeff]) hs0 hDirichlet.LSeriesSummable).2,
-        hDirichlet.LSeries_eq, mul_comm, mul_div_cancel_right₀]
-      unfold mellinFactor
-      exact mul_ne_zero (cpow_ne_zero_iff.mpr (Or.inl (ofReal_ne_zero.mpr (by positivity))))
-        (Gamma_ne_zero_of_re_pos hs0)
+      have hl : ((k-1:ℕ):ℝ)+1 < s.re := by
+        rw [Nat.cast_sub (by omega : 1 ≤ k)]; push_cast; linarith
+      have h := coeff_sum (k-1) s hl
+      have h' : LSeriesHasSum (eisensteinCoeff k) s (eisensteinL k s) := h
+      refine ⟨h', ?_⟩
+      have hs0 : 0 < s.re := lt_of_le_of_lt (Nat.cast_nonneg k) hs
+      have hm := (seed_mellin _ s (by simp [eisensteinCoeff]) hs0 h'.LSeriesSummable).2.2
+      rw [hm, h'.LSeries_eq, mul_comm, mul_div_cancel_right₀]
+      exact mul_ne_zero (cpow_ne_zero_iff.mpr (Or.inl (ofReal_ne_zero.mpr (by positivity)))) (Gamma_ne_zero_of_re_pos hs0)
   · intro k s
-    have hzeta (z : ℂ) : riemannZeta z = zetaIntegral z :=
-      riemannZeta_eq_mul_completedRiemannZeta₀ z
-    rw [eisensteinL, hzeta s, hzeta (s - (k - 1 : ℕ))]
+    simp only [eisensteinL, zeta_eq]

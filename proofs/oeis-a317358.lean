@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a317358
 import Mathlib
+open Finset
 
 /-!
 OEIS A317358: if a(n-1) = n then n is prime. This holds unconditionally (no appeal to the
@@ -19,24 +20,24 @@ open OMA.S_oeis_a317358
 
 lemma icc_to_range (p e : ℕ) (he : 1 ≤ e) : ∀ N : ℕ,
     ∑ i ∈ Finset.Icc 1 N, ((i : ℕ) : ZMod p) ^ e =
-      ∑ i ∈ Finset.range (N + 1), ((i : ℕ) : ZMod p) ^ e := by
+      ∑ i ∈ range (N + 1), ((i : ℕ) : ZMod p) ^ e := by
   intro N
   induction N with
   | zero =>
-    rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty, Finset.sum_range_one]
+    rw [Finset.Icc_eq_empty (by omega), sum_empty, sum_range_one]
     simp only [Nat.cast_zero]
     rw [zero_pow (by omega)]
   | succ N ih =>
-    rw [Finset.sum_Icc_succ_top (by omega), ih, Finset.sum_range_succ _ (N + 1)]
+    rw [sum_Icc_succ_top (by omega), ih, sum_range_succ _ (N + 1)]
 
 lemma sum_period (p e : ℕ) : ∀ m : ℕ,
-    ∑ i ∈ Finset.range (p * m), ((i : ℕ) : ZMod p) ^ e =
-      (m : ZMod p) * ∑ j ∈ Finset.range p, ((j : ℕ) : ZMod p) ^ e := by
+    ∑ i ∈ range (p * m), ((i : ℕ) : ZMod p) ^ e =
+      (m : ZMod p) * ∑ j ∈ range p, ((j : ℕ) : ZMod p) ^ e := by
   intro m
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [show p * (m + 1) = p * m + p by ring, Finset.sum_range_add, ih]
+    rw [show p * (m + 1) = p * m + p by ring, sum_range_add, ih]
     have h : ∀ x : ℕ, (((p * m + x : ℕ) : ZMod p)) ^ e = ((x : ℕ) : ZMod p) ^ e := by
       intro x
       push_cast
@@ -47,37 +48,37 @@ lemma sum_period (p e : ℕ) : ∀ m : ℕ,
     ring
 
 lemma sum_zmod_eq (p : ℕ) [hp : Fact p.Prime] (e : ℕ) (he : 1 ≤ e) :
-    ∑ j ∈ Finset.range p, ((j : ℕ) : ZMod p) ^ e = if p - 1 ∣ e then -1 else 0 := by
+    ∑ j ∈ range p, ((j : ℕ) : ZMod p) ^ e = if p - 1 ∣ e then -1 else 0 := by
   classical
   haveI : NeZero p := ⟨hp.out.ne_zero⟩
-  have h1 : ∑ j ∈ Finset.range p, ((j : ℕ) : ZMod p) ^ e = ∑ x : ZMod p, x ^ e := by
-    apply Finset.sum_nbij (fun j : ℕ => (j : ZMod p))
+  have h1 : ∑ j ∈ range p, ((j : ℕ) : ZMod p) ^ e = ∑ x : ZMod p, x ^ e := by
+    apply sum_nbij (fun j : ℕ => (j : ZMod p))
     · intro a _
-      exact Finset.mem_univ _
+      exact mem_univ _
     · intro a ha b hb hab
-      have ha' : a < p := Finset.mem_range.1 (Finset.mem_coe.1 ha)
-      have hb' : b < p := Finset.mem_range.1 (Finset.mem_coe.1 hb)
+      have ha' : a < p := mem_range.1 (mem_coe.1 ha)
+      have hb' : b < p := mem_range.1 (mem_coe.1 hb)
       have := (ZMod.natCast_eq_natCast_iff' a b p).1 hab
       rwa [Nat.mod_eq_of_lt ha', Nat.mod_eq_of_lt hb'] at this
     · intro x _
-      exact ⟨x.val, Finset.mem_coe.2 (Finset.mem_range.2 (ZMod.val_lt x)), ZMod.natCast_zmod_val x⟩
+      exact ⟨x.val, mem_coe.2 (mem_range.2 (ZMod.val_lt x)), ZMod.natCast_zmod_val x⟩
     · intro a _
       rfl
   have h2 : ∑ x : ZMod p, x ^ e = ∑ x : (ZMod p)ˣ, (x ^ e : ZMod p) := by
     let φ : (ZMod p)ˣ ↪ ZMod p := ⟨fun x ↦ x, Units.val_injective⟩
-    have hφ : Finset.univ.map φ = Finset.univ \ {0} := by
+    have hφ : univ.map φ = univ \ {0} := by
       ext x
-      simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_sdiff,
-        Finset.mem_singleton, φ, Function.Embedding.coeFn_mk]
+      simp only [mem_map, mem_univ, true_and, mem_sdiff,
+        mem_singleton, φ, Function.Embedding.coeFn_mk]
       constructor
       · rintro ⟨u, rfl⟩
         exact u.ne_zero
       · intro hx
         exact ⟨Units.mk0 x hx, rfl⟩
-    calc ∑ x : ZMod p, x ^ e = ∑ x ∈ Finset.univ \ {(0 : ZMod p)}, x ^ e := by
-          rw [← Finset.sum_sdiff ({0} : Finset (ZMod p)).subset_univ, Finset.sum_singleton,
+    calc ∑ x : ZMod p, x ^ e = ∑ x ∈ univ \ {(0 : ZMod p)}, x ^ e := by
+          rw [← sum_sdiff ({0} : Finset (ZMod p)).subset_univ, sum_singleton,
             zero_pow (by omega), add_zero]
-      _ = ∑ x : (ZMod p)ˣ, (x ^ e : ZMod p) := by simp [φ, ← hφ, Finset.univ.sum_map φ]
+      _ = ∑ x : (ZMod p)ˣ, (x ^ e : ZMod p) := by simp [φ, ← hφ, univ.sum_map φ]
   rw [h1, h2, FiniteField.sum_pow_units (ZMod p) e, ZMod.card]
 
 theorem main' (n : ℕ) (hn : 2 ≤ n) (ha : a (n - 1) = n) : n.Prime := by

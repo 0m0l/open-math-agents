@@ -5,21 +5,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_120270.main := by
   intro Z W A B p q f hp hq
   constructor
   · rintro ⟨g, hg⟩ z z'
-    rw [← hg, ← hg, g.injective.eq_iff]
+    rw [← hg, ← hg, g.apply_eq_iff_eq]
   · intro h
-    have key : ∀ z, q (f (Function.surjInv hp (p z))) = q (f z) := fun z =>
-      (h _ _).1 (Function.surjInv_eq hp (p z))
-    refine ⟨⟨fun a => q (f (Function.surjInv hp a)),
-      fun b => p (f.symm (Function.surjInv hq b)), ?_, ?_⟩, ?_⟩
+    choose sp hsp using hp
+    choose sq hsq using hq
+    refine ⟨⟨fun a => q (f (sp a)), fun b => p (f.symm (sq b)), ?_, ?_⟩, ?_⟩
     · intro a
-      have h1 : q (f (f.symm (Function.surjInv hq (q (f (Function.surjInv hp a)))))) =
-          q (f (Function.surjInv hp a)) := by
-        rw [Equiv.apply_symm_apply, Function.surjInv_eq hq]
-      have h2 := (h _ _).2 h1
-      simp only
-      rw [h2, Function.surjInv_eq hp]
+      have : q (f (f.symm (sq (q (f (sp a)))))) = q (f (sp a)) := by simp [hsq]
+      show p (f.symm (sq (q (f (sp a))))) = a
+      rw [(h _ _).mpr this, hsp]
     · intro b
-      simp only
-      rw [key, Equiv.apply_symm_apply, Function.surjInv_eq hq]
+      have : p (f.symm (sq b)) = p (sp (p (f.symm (sq b)))) := (hsp _).symm
+      show q (f (sp (p (f.symm (sq b))))) = b
+      rw [← (h _ _).mp this]; simp [hsq]
     · intro z
-      exact key z
+      exact (h _ _).mp (hsp (p z))

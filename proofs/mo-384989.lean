@@ -1,215 +1,255 @@
 import OMAStatements.S_mo_384989
+open OMA.S_mo_384989
 
-open Module FiniteDimensional
+namespace Hermitian384989
 
-namespace OMA.H384989
+variable {K : Type} [Field K]
+variable {m : Type} [Fintype m] [DecidableEq m]
 
-theorem polar {k V : Type} [Field k] [AddCommGroup V] [Module k V] (τ : k →+* k) (c0 : k)
-    (hc0 : τ c0 ≠ c0) (B : V →ₗ[k] V →ₛₗ[τ] k) (hB : B ≠ 0) : ∃ x, B x x ≠ 0 := by
-  by_contra hcon
-  push_neg at hcon
-  apply hB
-  refine LinearMap.ext fun x => LinearMap.ext fun y => ?_
-  have h1 := hcon (x + y)
-  have h2 := hcon (x + c0 • y)
-  simp only [map_add, LinearMap.add_apply, map_smul, map_smulₛₗ, LinearMap.smul_apply,
-    smul_eq_mul, hcon x, hcon y] at h1 h2
-  have h3 : (τ c0 - c0) * B x y = 0 := by linear_combination h2 - c0 * h1
-  rcases mul_eq_zero.1 h3 with h | h
-  · exact absurd (sub_eq_zero.1 h) hc0
-  · simpa using h
+def adj (s : K ≃+* K) (H : Matrix m m K) : Matrix m m K :=
+  (H.map s).transpose
 
-theorem exists_ortho (k : Type) [Field k] (τ : k →+* k) (c0 : k) (hc0 : τ c0 ≠ c0) :
-    ∀ (d : ℕ) (V : Type) [AddCommGroup V] [Module k V] [FiniteDimensional k V],
-      finrank k V = d → ∀ B : V →ₗ[k] V →ₛₗ[τ] k, (∀ x y, B y x = τ (B x y)) →
-      ∃ v : Basis (Fin d) k V, B.IsOrthoᵢ v := by
-  intro d
-  induction d with
-  | zero =>
-    intro V _ _ _ hd B _
-    exact ⟨basisOfFinrankZero hd, fun i _ _ => Fin.elim0 i⟩
-  | succ d ih =>
-    intro V _ _ _ hd B hB
-    obtain rfl | hB0 := eq_or_ne B 0
-    · exact ⟨Module.finBasisOfFinrankEq k V hd, fun _ _ _ => rfl⟩
-    obtain ⟨x, hx⟩ := polar τ c0 hc0 B hB0
-    have hx0 : x ≠ 0 := by
-      rintro rfl
-      simp at hx
-    have hmemW : ∀ w, B w x = 0 → w ∈ (k ∙ x).orthogonalBilin B := by
-      intro w hw
-      rw [Submodule.mem_orthogonalBilin_iff]
-      intro n hn
-      obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hn
-      rw [map_smul, LinearMap.smul_apply, hB w x, hw, map_zero, smul_zero]
-    have hdecomp : ∀ z, z + (-(B z x / B x x)) • x ∈ (k ∙ x).orthogonalBilin B := by
-      intro z
-      apply hmemW
-      rw [map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, neg_mul,
-        div_mul_cancel₀ _ hx, add_neg_cancel]
-    have hcompl : IsCompl (k ∙ x) ((k ∙ x).orthogonalBilin B) := by
-      constructor
-      · exact disjoint_iff.2 (LinearMap.span_singleton_inf_orthogonal_eq_bot B x hx)
-      · rw [codisjoint_iff, eq_top_iff]
-        intro z _
-        have hz := hdecomp z
-        have hzz : z = (z + (-(B z x / B x x)) • x) + (B z x / B x x) • x := by
-          rw [neg_smul]
-          abel
-        rw [hzz]
-        exact Submodule.add_mem _ (Submodule.mem_sup_right hz)
-          (Submodule.mem_sup_left (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self x)))
-    have hfin : finrank k ((k ∙ x).orthogonalBilin B) = d := by
-      have h1 := Submodule.finrank_add_eq_of_isCompl hcompl
-      rw [finrank_span_singleton hx0, hd] at h1
-      omega
-    let B' := B.domRestrict₁₂ ((k ∙ x).orthogonalBilin B) ((k ∙ x).orthogonalBilin B)
-    have hB' : ∀ a b, B' b a = τ (B' a b) := fun a b => hB a b
-    obtain ⟨v', hv'⟩ := ih ((k ∙ x).orthogonalBilin B) hfin B' hB'
-    have hli : ∀ (c : k), ∀ y ∈ (k ∙ x).orthogonalBilin B, c • x + y = 0 → c = 0 := by
-      intro c y hy hc
-      have hBxy : B x y = 0 :=
-        (Submodule.mem_orthogonalBilin_iff.1 hy) x (Submodule.mem_span_singleton_self x)
-      have hy2 : y = -(c • x) := eq_neg_of_add_eq_zero_right hc
-      rw [hy2, map_neg, map_smulₛₗ, smul_eq_mul, neg_eq_zero, mul_eq_zero] at hBxy
-      rcases hBxy with h | h
-      · exact (map_eq_zero τ).1 h
-      · exact absurd h hx
-    have hsp : ∀ z : V, ∃ c : k, z + c • x ∈ (k ∙ x).orthogonalBilin B :=
-      fun z => ⟨_, hdecomp z⟩
-    refine ⟨Basis.mkFinCons x v' hli hsp, ?_⟩
-    rw [Basis.coe_mkFinCons]
-    intro j i
-    refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;> intro hij <;>
-      simp only [Function.onFun, Fin.cons_zero, Fin.cons_succ, Function.comp_apply]
-    · exact (hij rfl).elim
-    · change B (v' j : V) x = 0
-      rw [hB x (v' j), (v' j).prop x (Submodule.mem_span_singleton_self x), map_zero]
-    · exact (v' i).prop _ (Submodule.mem_span_singleton_self x)
-    · exact hv' (ne_of_apply_ne _ hij)
+lemma adj_mul (s : K ≃+* K) (A B : Matrix m m K) :
+    adj s (A * B) = adj s B * adj s A := by
+  simp [adj, Matrix.map_mul, Matrix.transpose_mul]
 
-theorem field_facts (k₀ k : Type) [Field k₀] [Field k] [Algebra k₀ k]
-    (h2 : finrank k₀ k = 2) (τ : k ≃ₐ[k₀] k) (hτ : τ ≠ AlgEquiv.refl) :
-    (∃ c, τ c ≠ c) ∧ (∀ z, τ (τ z) = z) ∧ (∀ z, τ z = z → ∃ a, algebraMap k₀ k a = z) := by
-  have hc : ∃ c, τ c ≠ c := by
-    by_contra hcon
-    push_neg at hcon
-    exact hτ (AlgEquiv.ext fun z => by rw [hcon z]; rfl)
-  obtain ⟨y, hy⟩ := hc
-  have hyn : ∀ a : k₀, algebraMap k₀ k a ≠ y := by
-    intro a ha
-    apply hy
-    rw [← ha, AlgEquiv.commutes]
-  have hli : LinearIndependent k₀ ![(1 : k), y] := by
-    rw [LinearIndependent.pair_iff]
-    intro s t hst
-    rw [Algebra.smul_def, Algebra.smul_def, mul_one] at hst
-    by_cases ht : t = 0
-    · subst ht
-      rw [map_zero, zero_mul, add_zero, map_eq_zero] at hst
-      exact ⟨hst, rfl⟩
-    · exfalso
-      apply hyn (-(s / t))
-      have htk : algebraMap k₀ k t ≠ 0 := (map_ne_zero _).2 ht
-      have key : algebraMap k₀ k (-(s / t)) * algebraMap k₀ k t = y * algebraMap k₀ k t := by
-        rw [← map_mul, neg_mul, div_mul_cancel₀ s ht, map_neg]
-        linear_combination -hst
-      exact mul_right_cancel₀ htk key
-  have : FiniteDimensional k₀ k := Module.finite_of_finrank_pos (by omega)
-  have hspan := hli.span_eq_top_of_card_eq_finrank' (by rw [h2]; rfl)
-  rw [Matrix.range_cons_cons_empty] at hspan
-  have hrep : ∀ z : k, ∃ a b : k₀, algebraMap k₀ k a + algebraMap k₀ k b * y = z := by
-    intro z
-    have hz : z ∈ Submodule.span k₀ ({1, y} : Set k) := by
-      rw [hspan]
-      trivial
-    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1 hz
-    exact ⟨a, b, by rw [← hab, Algebra.smul_def, Algebra.smul_def, mul_one]⟩
-  have hfix : ∀ z, τ z = z → ∃ a, algebraMap k₀ k a = z := by
-    intro z hz
-    obtain ⟨a, b, rfl⟩ := hrep z
-    refine ⟨a, ?_⟩
-    rw [map_add, map_mul, AlgEquiv.commutes, AlgEquiv.commutes] at hz
-    have h3 : algebraMap k₀ k b * (τ y - y) = 0 := by linear_combination hz
-    rcases mul_eq_zero.1 h3 with h | h
-    · rw [h, zero_mul, add_zero]
-    · exact absurd (sub_eq_zero.1 h) hy
-  obtain ⟨p, q, hpq⟩ := hrep (y * y)
-  have hty : τ y = algebraMap k₀ k q - y := by
-    have h1 : τ y * τ y = algebraMap k₀ k p + algebraMap k₀ k q * τ y := by
-      rw [← map_mul, ← hpq, map_add, map_mul, AlgEquiv.commutes, AlgEquiv.commutes]
-    have h3 : (τ y - y) * (τ y - (algebraMap k₀ k q - y)) = 0 := by
-      linear_combination h1 + hpq
-    rcases mul_eq_zero.1 h3 with h | h
-    · exact absurd (sub_eq_zero.1 h) hy
-    · exact sub_eq_zero.1 h
-  have hinv : ∀ z, τ (τ z) = z := by
-    intro z
-    obtain ⟨a, b, rfl⟩ := hrep z
-    simp only [map_add, map_mul, AlgEquiv.commutes, hty, map_sub]
-    ring
-  exact ⟨⟨y, hy⟩, hinv, hfix⟩
+lemma adj_adj (s : K ≃+* K) (hs : Function.Involutive s) (A : Matrix m m K) :
+    adj s (adj s A) = A := by
+  ext i j
+  exact hs (A i j)
 
-end OMA.H384989
+lemma herm_congr (s : K ≃+* K) (hs : Function.Involutive s)
+    (A T : Matrix m m K) (hA : adj s A = A) :
+    adj s (T * A * adj s T) = T * A * adj s T := by
+  simp [adj_mul, adj_adj s hs, hA, mul_assoc]
+
+def shear (i : m) (v : m → K) : Matrix m m K :=
+  1 + Matrix.of (fun j k => if k = i then v j else 0)
+
+lemma shear_left (i : m) (v : m → K) (A : Matrix m m K) (j k : m) :
+    (shear i v * A) j k = A j k + v j * A i k := by
+  rw [shear, add_mul, one_mul]
+  simp [Matrix.mul_apply, ite_mul]
+
+lemma shear_right (s : K ≃+* K) (i : m) (v : m → K)
+    (A : Matrix m m K) (j k : m) :
+    (A * adj s (shear i v)) j k = A j k + A j i * s (v k) := by
+  have he : adj s (shear i v) = 1 + Matrix.of (fun j k => if j = i then s (v k) else 0) := by
+    ext a b
+    change s (shear i v b a) = _
+    by_cases hab : a = b
+    · subst b
+      by_cases hai : a = i <;> simp [shear, hai]
+    · have hba : b ≠ a := Ne.symm hab
+      by_cases hai : a = i
+      · subst a
+        simp [shear, hab, hba]
+      · simp [shear, hab, hba, hai]
+  rw [he, mul_add, mul_one]
+  simp [Matrix.mul_apply, mul_ite]
+
+lemma shear_congr (s : K ≃+* K) (i : m) (v : m → K)
+    (A : Matrix m m K) (j k : m) :
+    (shear i v * A * adj s (shear i v)) j k =
+      A j k + v j * A i k + (A j i + v j * A i i) * s (v k) := by
+  rw [shear_right, shear_left, shear_left]
+
+lemma shear_unit (i : m) (v : m → K) (hv : v i = 0) : IsUnit (shear i v) := by
+  have aux (w : m → K) (hw : w i = 0) : shear i w * shear i (-w) = 1 := by
+    ext j k
+    rw [shear_left]
+    by_cases h : k = i
+    · subst k
+      simp [shear, hw]
+    · have h' : i ≠ k := Ne.symm h
+      simp [shear, Matrix.one_apply, h, h']
+  exact ⟨⟨shear i v, shear i (-v), aux v hv, by
+    simpa using aux (-v) (by simp [hv])⟩, rfl⟩
+
+lemma herm_entry (s : K ≃+* K) {A : Matrix m m K} (hA : adj s A = A) (i j : m) :
+    s (A j i) = A i j :=
+  congrFun (congrFun hA i) j
+
+def cleared (S : Finset m) (A : Matrix m m K) : Prop :=
+  ∀ j ∉ S, ∀ k, j ≠ k → A j k = 0
+
+lemma shear_cleared (s : K ≃+* K) (S : Finset m) {A : Matrix m m K}
+    (hc : cleared S A) {i : m} (hi : i ∈ S)
+    (v : m → K) (hv : ∀ j ∉ S, v j = 0) :
+    cleared S (shear i v * A * adj s (shear i v)) := by
+  intro j hj k hjk
+  have hji : j ≠ i := fun e => hj (e ▸ hi)
+  simp [shear_congr, hc j hj k hjk, hv j hj, hc j hj i hji]
+
+lemma adj_one (s : K ≃+* K) : adj s (1 : Matrix m m K) = 1 := by
+  ext i j
+  change s ((1 : Matrix m m K) j i) = (1 : Matrix m m K) i j
+  have hij : (j = i) = (i = j) := propext eq_comm
+  simp [Matrix.one_apply, apply_ite, hij]
+
+lemma find_pivot (s : K ≃+* K) (h2 : (2 : K) ≠ 0)
+    (S : Finset m) (A : Matrix m m K) (hA : adj s A = A) (hc : cleared S A)
+    (hoff : ∃ i j, i ≠ j ∧ A i j ≠ 0) :
+    ∃ T : Matrix m m K, IsUnit T ∧ cleared S (T * A * adj s T) ∧
+      ∃ i ∈ S, (T * A * adj s T) i i ≠ 0 := by
+  by_cases hp : ∃ i ∈ S, A i i ≠ 0
+  · exact ⟨1, isUnit_one, by simpa [adj_one] using hc,
+      by simpa [adj_one] using hp⟩
+  · push_neg at hp
+    obtain ⟨i, j, hij, ha⟩ := hoff
+    have hb : A j i ≠ 0 := by
+      rw [← herm_entry s hA j i]
+      exact fun he => ha (s.injective (he.trans (map_zero s).symm))
+    have hi : i ∈ S := by
+      by_contra hn
+      exact ha (hc i hn j hij)
+    have hj : j ∈ S := by
+      by_contra hn
+      exact hb (hc j hn i hij.symm)
+    let v : m → K := fun k => if k = i then A i j else 0
+    refine ⟨shear j v, shear_unit j v (by simp [v, hij.symm]), ?_, i, hi, ?_⟩
+    · apply shear_cleared s S hc hj
+      intro k hk
+      have hki : k ≠ i := fun e => hk (e ▸ hi)
+      simp [v, hki]
+    · rw [shear_congr]
+      simp only [v, if_pos rfl, hp i hi, hp j hj, zero_add, mul_zero, add_zero,
+        herm_entry s hA j i]
+      rw [← two_mul]
+      exact mul_ne_zero h2 (mul_ne_zero ha hb)
+
+lemma remove_pivot (s : K ≃+* K) (hs : Function.Involutive s) (S : Finset m)
+    (A : Matrix m m K) (hA : adj s A = A) (hc : cleared S A)
+    (i : m) (hi : i ∈ S) (hp : A i i ≠ 0) :
+    ∃ T : Matrix m m K, IsUnit T ∧ cleared (S.erase i) (T * A * adj s T) := by
+  let v : m → K := fun j => if j = i then 0 else -(A j i) / A i i
+  have hv : v i = 0 := by simp [v]
+  let T := shear i v
+  let B := T * A * adj s T
+  have hB : adj s B = B := herm_congr s hs A T hA
+  have hbc : cleared S B := by
+    apply shear_cleared s S hc hi
+    intro j hj
+    have hji : j ≠ i := fun e => hj (e ▸ hi)
+    simp [v, hji, hc j hj i hji]
+  have hz (j : m) (hji : j ≠ i) : B j i = 0 := by
+    change (shear i v * A * adj s (shear i v)) j i = 0
+    rw [shear_congr]
+    simp [hv, v, hji, hp]
+  refine ⟨T, shear_unit i v hv, ?_⟩
+  intro j hj k hjk
+  by_cases hji : j = i
+  · subst j
+    change B i k = 0
+    rw [← herm_entry s hB i k, hz k hjk.symm, map_zero]
+  · exact hbc j (fun h => hj (Finset.mem_erase.mpr ⟨hji, h⟩)) k hjk
+
+lemma diagonalize (s : K ≃+* K) (hs : Function.Involutive s) (h2 : (2 : K) ≠ 0)
+    (S : Finset m) (A : Matrix m m K) (hA : adj s A = A) (hc : cleared S A) :
+    ∃ T : Matrix m m K, IsUnit T ∧
+      ∀ i j, i ≠ j → (T * A * adj s T) i j = 0 := by
+  revert A
+  refine Finset.strongInductionOn S ?_
+  clear S
+  intro S IH A hA hc
+  by_cases hoff : ∃ i j, i ≠ j ∧ A i j ≠ 0
+  · obtain ⟨T, hT, hcT, i, hi, hp⟩ := find_pivot s h2 S A hA hc hoff
+    let B := T * A * adj s T
+    have hB : adj s B = B := herm_congr s hs A T hA
+    obtain ⟨U, hU, hcU⟩ := remove_pivot s hs S B hB hcT i hi hp
+    let C := U * B * adj s U
+    have hC : adj s C = C := herm_congr s hs B U hB
+    obtain ⟨V, hV, hd⟩ := IH (S.erase i) (Finset.erase_ssubset hi) C hC hcU
+    refine ⟨V * (U * T), hV.mul (hU.mul hT), ?_⟩
+    intro j k hjk
+    simpa only [C, B, adj_mul, mul_assoc] using hd j k hjk
+  · refine ⟨1, isUnit_one, ?_⟩
+    intro i j hij
+    simpa [adj_one] using (show A i j = 0 from
+      by
+      by_contra hn
+      exact hoff ⟨i, j, hij, hn⟩)
+
+section Extension
+
+variable {F : Type} [Field F] [Algebra F K]
+
+lemma quadratic_involutive [FiniteDimensional F K]
+    (hd : Module.finrank F K = 2) (s : K ≃ₐ[F] K) (hne : s ≠ AlgEquiv.refl) :
+    Function.Involutive s := by
+  classical
+  have hn : s.trans s ≠ s := by
+    intro h
+    apply hne
+    ext x
+    exact s.injective (congrArg (fun e : K ≃ₐ[F] K => e x) h)
+  have he : s.trans s = AlgEquiv.refl := by
+    by_contra h
+    let S : Finset (K ≃ₐ[F] K) := {s.trans s, s, AlgEquiv.refl}
+    have hc : S.card = 3 := by
+      change ({s.trans s, s, AlgEquiv.refl} : Finset (K ≃ₐ[F] K)).card = 3
+      rw [Finset.card_insert_of_notMem (by simp [hn, h]),
+        Finset.card_insert_of_notMem (by simp [hne])]
+      rfl
+    have hh := Finset.card_le_univ S
+    have hb := AlgEquiv.card_le (F := F) (K := K)
+    omega
+  intro x
+  exact congrArg (fun e : K ≃ₐ[F] K => e x) he
+
+lemma quadratic_fixed [FiniteDimensional F K]
+    (hd : Module.finrank F K = 2) (s : K ≃ₐ[F] K) (hne : s ≠ AlgEquiv.refl)
+    (x : K) (hx : s x = x) : ∃ a : F, algebraMap F K a = x := by
+  let D : K →ₗ[F] K := s.toLinearEquiv.toLinearMap - LinearMap.id
+  have hD : D ≠ 0 := by
+    intro he
+    apply hne
+    ext y
+    have hy := LinearMap.congr_fun he y
+    change s y - y = 0 at hy
+    exact sub_eq_zero.mp hy
+  have hk : Module.finrank F D.ker < 2 := by
+    rw [← hd]
+    exact Submodule.finrank_lt (fun he => hD (LinearMap.ker_eq_top.mp he))
+  let L := Algebra.linearMap F K
+  have hL : Module.finrank F L.range = 1 := by
+    rw [LinearMap.finrank_range_of_inj (f := L) (algebraMap F K).injective, Module.finrank_self]
+  have hle : L.range ≤ D.ker := by
+    rintro _ ⟨a, rfl⟩
+    rw [LinearMap.mem_ker]
+    change s (algebraMap F K a) - algebraMap F K a = 0
+    rw [s.commutes, sub_self]
+  have he : L.range = D.ker := Submodule.eq_of_le_of_finrank_le hle (by omega)
+  have hh : x ∈ D.ker := by
+    rw [LinearMap.mem_ker]
+    change s x - x = 0
+    rw [hx, sub_self]
+  rwa [← he] at hh
+
+end Extension
+
+end Hermitian384989
 
 theorem OMA.solution : type_of% @OMA.S_mo_384989.main := by
-  intro k₀ k _ _ _ _ h2 τ hτ h hh
-  obtain ⟨⟨c0, hc0⟩, hinv, hfix⟩ := OMA.H384989.field_facts k₀ k h2 τ hτ
-  obtain ⟨σ, hσ⟩ : ∃ σ : k →+* k, ∀ z, σ z = τ z := ⟨τ.toRingEquiv.toRingHom, fun _ => rfl⟩
-  have hc0' : σ c0 ≠ c0 := by rw [hσ]; exact hc0
-  have hinv' : ∀ z, σ (σ z) = z := fun z => by rw [hσ, hσ]; exact hinv z
-  have hhij : ∀ i j, h j i = σ (h i j) := by
-    intro i j
-    have hji := congrFun (congrFun hh j) i
-    rw [hσ, ← hji]
-    rfl
-  let B : (Fin 3 → k) →ₗ[k] (Fin 3 → k) →ₛₗ[σ] k :=
-    LinearMap.mk₂'ₛₗ (RingHom.id k) σ (fun u v => ∑ i, ∑ j, u i * h i j * σ (v j))
-      (by
-        intro m₁ m₂ n
-        simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib])
-      (by
-        intro c m n
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring)
-      (by
-        intro m n₁ n₂
-        simp only [Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib])
-      (by
-        intro c m n
-        simp only [Pi.smul_apply, smul_eq_mul, map_mul, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring)
-  have hBapp : ∀ u v, B u v = ∑ i, ∑ j, u i * h i j * σ (v j) := fun u v => rfl
-  have hBherm : ∀ x y, B y x = σ (B x y) := by
-    intro x y
-    rw [hBapp, hBapp, map_sum]
-    simp_rw [map_sum, map_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-    rw [hinv', ← hhij]
-    ring
-  obtain ⟨b, hb⟩ :=
-    OMA.H384989.exists_ortho k σ c0 hc0' 3 (Fin 3 → k) (Module.finrank_fin_fun k) B hBherm
-  let g : Matrix (Fin 3) (Fin 3) k := Matrix.of fun a i => b a i
-  have hg : IsUnit g := by
-    rw [← Matrix.linearIndependent_rows_iff_isUnit]
-    exact b.linearIndependent
-  have hentry : ∀ a c, (g * h * (g.map τ).transpose) a c = B (b a) (b c) := by
-    intro a c
-    rw [hBapp]
-    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.map_apply, g, Matrix.of_apply,
-      hσ, Finset.sum_mul]
-    rw [Finset.sum_comm]
-  have hdiag : ∀ a, ∃ m : k₀, algebraMap k₀ k m = B (b a) (b a) := by
-    intro a
-    apply hfix
-    rw [← hσ]
-    exact (hBherm _ _).symm
-  choose μ hμ using hdiag
-  refine ⟨g, hg, μ, ?_⟩
-  ext a c
-  rw [hentry, Matrix.diagonal_apply]
-  split_ifs with hac
-  · subst hac
-    exact (hμ a).symm
-  · exact hb hac
+  classical
+  intro F K _ _ _ _ hd s hne H hH
+  letI : FiniteDimensional F K := FiniteDimensional.of_finrank_pos (by omega)
+  let t := s.toRingEquiv
+  have ht : Function.Involutive t := Hermitian384989.quadratic_involutive hd s hne
+  have h2 : (2 : K) ≠ 0 := by
+    intro h
+    exact (two_ne_zero : (2 : F) ≠ 0) ((algebraMap F K).injective (by simpa only [map_ofNat, map_zero] using h))
+  obtain ⟨G, hG, hz⟩ := Hermitian384989.diagonalize t ht h2 Finset.univ H hH (by simp [Hermitian384989.cleared])
+  let B := G * H * Hermitian384989.adj t G
+  have hB : Hermitian384989.adj t B = B := Hermitian384989.herm_congr t ht H G hH
+  have hf (i : Fin 3) : ∃ a : F, algebraMap F K a = B i i :=
+    Hermitian384989.quadratic_fixed hd s hne _ (Hermitian384989.herm_entry t hB i i)
+  choose μ hμ using hf
+  refine ⟨G, hG, μ, ?_⟩
+  change B = _
+  ext i j
+  by_cases hij : i = j
+  · subst j
+    simpa using (hμ i).symm
+  · rw [Matrix.diagonal_apply_ne _ hij]
+    exact hz i j hij

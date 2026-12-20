@@ -1,11 +1,12 @@
 import OMAStatements.S_oeis_a269895
-import Mathlib
+open OMA.S_oeis_a269895
+open PowerSeries
+
 
 -- A shorter proof, written independently of the proof that was merged first.
 
 namespace A269895Aux
 
-open OMA.S_oeis_a269895 in
 lemma pairs_cons (m : ℕ) (c : Fin 7) (z : Fin (m + 1) → Fin 7) :
     pairsTotallingSix (m + 1) (Fin.cons c z) =
       (if (c : ℕ) + (z 0 : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z := by
@@ -13,11 +14,9 @@ lemma pairs_cons (m : ℕ) (c : Fin 7) (z : Fin (m + 1) → Fin 7) :
   rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
   congr 1
 
-open OMA.S_oeis_a269895 in
 def S (m k : ℕ) (c : Fin 7) : ℕ :=
   ∑ z : Fin (m + 1) → Fin 7, if (z 0 = c ∧ pairsTotallingSix m z = k) then 1 else 0
 
-open OMA.S_oeis_a269895 in
 lemma S_succ (m k : ℕ) (c : Fin 7) : S (m + 1) k c =
     ∑ d : Fin 7, ∑ z : Fin (m + 1) → Fin 7,
       if (z 0 = d ∧ (if (c : ℕ) + (d : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z = k)
@@ -45,7 +44,6 @@ lemma collapse (c : Fin 7) (A B : ℕ) :
     ∑ d : Fin 7, (if (c : ℕ) + (d : ℕ) = 6 then A else B) = A + 6 * B := by
   fin_cases c <;> simp [Fin.sum_univ_seven] <;> ring
 
-open OMA.S_oeis_a269895 in
 lemma S_zero (k : ℕ) (c : Fin 7) : S 0 k c = if k = 0 then 1 else 0 := by
   unfold S
   rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) (Fin 7)).symm]
@@ -60,7 +58,6 @@ lemma S_zero (k : ℕ) (c : Fin 7) : S 0 k c = if k = 0 then 1 else 0 := by
   · have hk' : ¬ (0 = k) := fun e => hk e.symm
     simp [hk, hk']
 
-open OMA.S_oeis_a269895 in
 lemma S0 (m : ℕ) : ∀ c : Fin 7, S m 0 c = 6 ^ m := by
   induction m with
   | zero => intro c; rw [S_zero]; simp
@@ -81,7 +78,6 @@ lemma S0 (m : ℕ) : ∀ c : Fin 7, S m 0 c = 6 ^ m := by
     rw [collapse]
     ring
 
-open OMA.S_oeis_a269895 in
 lemma S1 (m : ℕ) : ∀ c : Fin 7, 6 * S m 1 c = m * 6 ^ m := by
   induction m with
   | zero => intro c; rw [S_zero]; simp
@@ -111,7 +107,6 @@ lemma S1 (m : ℕ) : ∀ c : Fin 7, 6 * S m 1 c = m * 6 ^ m := by
     rw [pow_succ]
     nlinarith [e2]
 
-open OMA.S_oeis_a269895 in
 lemma a_val (m : ℕ) : 6 * a (m + 1) = 7 * (m * 6 ^ m) := by
   have h : a (m + 1) = ∑ c : Fin 7, S m 1 c := by
     rw [a, Finset.card_filter]
@@ -126,7 +121,6 @@ lemma a_val (m : ℕ) : 6 * a (m + 1) = 7 * (m * 6 ^ m) := by
   simp only [S1]
   simp
 
-open OMA.S_oeis_a269895 in
 lemma a_rec (p : ℕ) : ((a (p + 3) : ℕ) : ℤ) = 12 * a (p + 2) - 36 * a (p + 1) := by
   have h3 : 6 * ((a (p + 2 + 1) : ℕ) : ℤ) = 7 * (((p + 2 : ℕ) : ℤ) * 6 ^ (p + 2)) := by
     exact_mod_cast a_val (p + 2)
@@ -139,24 +133,20 @@ lemma a_rec (p : ℕ) : ((a (p + 3) : ℕ) : ℤ) = 12 * a (p + 2) - 36 * a (p +
     linear_combination h3 - 12 * h2 + 36 * h1
   linarith
 
-open OMA.S_oeis_a269895 in
 lemma a_0 : ((a 0 : ℕ) : ℚ) = 0 := by
   have h : a 0 = 0 := rfl
   rw [h]; norm_num
 
-open OMA.S_oeis_a269895 in
 lemma a_1 : ((a 1 : ℕ) : ℚ) = 0 := by
   have h := a_val 0
   have h' : a 1 = 0 := by simpa using h
   rw [h']; norm_num
 
-open OMA.S_oeis_a269895 in
 lemma a_2 : ((a 2 : ℕ) : ℚ) = 7 := by
   have h := a_val 1
   have h' : a 2 = 7 := by norm_num at h; omega
   rw [h']; norm_num
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
@@ -164,8 +154,9 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end A269895Aux
 
+open OMA.S_oeis_a269895 A269895Aux
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a269895 A269895Aux in
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a269895.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn

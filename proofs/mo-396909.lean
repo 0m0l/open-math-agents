@@ -36,8 +36,8 @@ private lemma exp_le_T5 (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) : Real.exp s �
   unfold T5_hi T5_lo
   linarith
 
-private lemma exp_ge_pos (t : ℝ) (k : ℕ) (ht : 0 ≤ t) (hk : 0 < k) (l : ℝ)
-    (hl : l ≤ (T5_lo (t / k)) ^ k) : l ≤ Real.exp t := by
+private lemma exp_ge_pos (t : ℝ) (k : ℕ) (ht : 0 ≤ t := by norm_num) (hk : 0 < k := by norm_num) {l : ℝ}
+    (hl : l ≤ (T5_lo (t / k)) ^ k := by unfold T5_lo; norm_num) : l ≤ Real.exp t := by
   have hk' : (0 : ℝ) < k := Nat.cast_pos.mpr hk
   have hdiv : 0 ≤ t / k := div_nonneg ht (le_of_lt hk')
   have h1 : T5_lo (t / k) ≤ Real.exp (t / k) := exp_ge_T5 (t / k) hdiv
@@ -46,8 +46,9 @@ private lemma exp_ge_pos (t : ℝ) (k : ℕ) (ht : 0 ≤ t) (hk : 0 < k) (l : �
   rw [← Real.exp_nat_mul, mul_div_cancel₀ _ (ne_of_gt hk')] at h2
   exact le_trans hl h2
 
-private lemma exp_le_pos (t : ℝ) (k : ℕ) (ht : 0 ≤ t) (hk : 0 < k) (h1 : t / k ≤ 1) (u : ℝ)
-    (hu : (T5_hi (t / k)) ^ k ≤ u) : Real.exp t ≤ u := by
+private lemma exp_le_pos (t : ℝ) (k : ℕ) (ht : 0 ≤ t := by norm_num) (hk : 0 < k := by norm_num)
+    (h1 : t / k ≤ 1 := by norm_num) {u : ℝ}
+    (hu : (T5_hi (t / k)) ^ k ≤ u := by unfold T5_hi T5_lo; norm_num) : Real.exp t ≤ u := by
   have hk' : (0 : ℝ) < k := Nat.cast_pos.mpr hk
   have hdiv : 0 ≤ t / k := div_nonneg ht (le_of_lt hk')
   have hle : Real.exp (t / k) ≤ T5_hi (t / k) := exp_le_T5 (t / k) hdiv h1
@@ -56,21 +57,22 @@ private lemma exp_le_pos (t : ℝ) (k : ℕ) (ht : 0 ≤ t) (hk : 0 < k) (h1 : t
   rw [← Real.exp_nat_mul, mul_div_cancel₀ _ (ne_of_gt hk')] at h2
   exact le_trans h2 hu
 
-private lemma exp_le_neg (t : ℝ) (k : ℕ) (ht : t ≤ 0) (hk : 0 < k) (u : ℝ)
-    (hu : ((T5_lo (-t / k)) ^ k)⁻¹ ≤ u) : Real.exp t ≤ u := by
+private lemma exp_le_neg (t : ℝ) (k : ℕ) (ht : t ≤ 0 := by norm_num) (hk : 0 < k := by norm_num) {u : ℝ}
+    (hu : ((T5_lo (-t / k)) ^ k)⁻¹ ≤ u := by unfold T5_lo; norm_num) : Real.exp t ≤ u := by
   have hneg : 0 ≤ -t := by linarith
   have hk' : (0 : ℝ) < k := Nat.cast_pos.mpr hk
   have hdiv : 0 ≤ -t / k := div_nonneg hneg (le_of_lt hk')
   have hpos : 0 < (T5_lo (-t / k)) ^ k := by
     apply pow_pos; unfold T5_lo; positivity
-  have hge : (T5_lo (-t / k)) ^ k ≤ Real.exp (-t) := exp_ge_pos (-t) k hneg hk _ le_rfl
+  have hge : (T5_lo (-t / k)) ^ k ≤ Real.exp (-t) := exp_ge_pos (-t) k hneg hk le_rfl
   rw [show Real.exp t = (Real.exp (-t))⁻¹ by rw [Real.exp_neg, inv_inv]]
   exact le_trans (inv_anti₀ hpos hge) hu
 
-private lemma exp_ge_neg (t : ℝ) (k : ℕ) (ht : t ≤ 0) (hk : 0 < k) (h1 : -t / k ≤ 1) (l : ℝ)
-    (hl : l ≤ ((T5_hi (-t / k)) ^ k)⁻¹) : l ≤ Real.exp t := by
+private lemma exp_ge_neg (t : ℝ) (k : ℕ) (ht : t ≤ 0 := by norm_num) (hk : 0 < k := by norm_num)
+    (h1 : -t / k ≤ 1 := by norm_num) {l : ℝ}
+    (hl : l ≤ ((T5_hi (-t / k)) ^ k)⁻¹ := by unfold T5_hi T5_lo; norm_num) : l ≤ Real.exp t := by
   have hneg : 0 ≤ -t := by linarith
-  have hle : Real.exp (-t) ≤ (T5_hi (-t / k)) ^ k := exp_le_pos (-t) k hneg hk h1 _ le_rfl
+  have hle : Real.exp (-t) ≤ (T5_hi (-t / k)) ^ k := exp_le_pos (-t) k hneg hk h1 le_rfl
   rw [show Real.exp t = (Real.exp (-t))⁻¹ by rw [Real.exp_neg, inv_inv]]
   exact le_trans hl (inv_anti₀ (Real.exp_pos _) hle)
 
@@ -222,12 +224,12 @@ private lemma integrableOn_f_Ioi : IntegrableOn f (Set.Ioi 0) := by
   exact (integrableOn_f_Ioc 0 4 le_rfl).union (integrableOn_f_Ioi_of_pos 4 (by norm_num))
 
 private lemma seg_pos (a b r u Alo Bhi ub : ℝ)
-    (ha : 0 ≤ a) (hab : a ≤ b) (hr : r < -1)
     (hu : Real.exp r ≤ u)
     (hA : Alo ≤ Real.exp (u - (r + 1) * a))
     (hB : Real.exp (u - (r + 1) * b) ≤ Bhi)
-    (hBmax : Bhi ≤ 3 / 2)
-    (hub : (Q Bhi - Q Alo) / (-(r + 1)) ≤ ub) :
+    (ha : 0 ≤ a := by norm_num) (hab : a ≤ b := by norm_num) (hr : r < -1 := by norm_num)
+    (hBmax : Bhi ≤ 3 / 2 := by norm_num)
+    (hub : (Q Bhi - Q Alo) / (-(r + 1)) ≤ ub := by unfold Q; norm_num) :
     ∫ x in Set.Ioc a b, f x ≤ ub := by
   set c := -(r + 1)
   have hc : 0 < c := by linarith
@@ -266,12 +268,12 @@ private lemma seg_pos (a b r u Alo Bhi ub : ℝ)
   exact le_trans hle (le_trans hdiv hub)
 
 private lemma seg_neg (a b r u Ahi Blo ub : ℝ)
-    (ha : 0 ≤ a) (hab : a ≤ b) (hr : -1 < r)
     (hu : Real.exp r ≤ u)
     (hA : Real.exp (u - (r + 1) * a) ≤ Ahi)
     (hB : Blo ≤ Real.exp (u - (r + 1) * b))
-    (hAmax : Ahi ≤ 3 / 2)
-    (hub : (Q Ahi - Q Blo) / (r + 1) ≤ ub) :
+    (ha : 0 ≤ a := by norm_num) (hab : a ≤ b := by norm_num) (hr : -1 < r := by norm_num)
+    (hAmax : Ahi ≤ 3 / 2 := by norm_num)
+    (hub : (Q Ahi - Q Blo) / (r + 1) ≤ ub := by unfold Q; norm_num) :
     ∫ x in Set.Ioc a b, f x ≤ ub := by
   set c := -(r + 1)
   have hc : c < 0 := by linarith
@@ -313,9 +315,9 @@ private lemma seg_neg (a b r u Ahi Blo ub : ℝ)
   exact le_trans hle (le_trans hdiv hub)
 
 private lemma seg_const (a b u M ub : ℝ)
-    (ha : 0 ≤ a) (hab : a ≤ b)
-    (hu : Real.exp (-1) ≤ u) (hM : Real.exp u ≤ M) (hMmax : M ≤ 3 / 2)
-    (hub : (b - a) * P M ≤ ub) :
+    (hu : Real.exp (-1) ≤ u) (hM : Real.exp u ≤ M)
+    (ha : 0 ≤ a := by norm_num) (hab : a ≤ b := by norm_num) (hMmax : M ≤ 3 / 2 := by norm_num)
+    (hub : (b - a) * P M ≤ ub := by unfold P; norm_num) :
     ∫ x in Set.Ioc a b, f x ≤ ub := by
   have hle : ∫ x in Set.Ioc a b, f x ≤ ∫ _x in Set.Ioc a b, P M := by
     refine setIntegral_mono_on (integrableOn_f_Ioc a b ha)
@@ -334,11 +336,11 @@ private lemma seg_const (a b u M ub : ℝ)
   exact le_trans hle hub
 
 private lemma seg_lin (a b r u Ahi Blo ub : ℝ)
-    (ha : 0 ≤ a) (hab : a ≤ b) (hr : -1 < r)
     (hu : Real.exp r ≤ u)
     (hA : Real.exp (u - (r + 1) * a) ≤ Ahi)
     (hB : Blo ≤ Real.exp (u - (r + 1) * b))
-    (hub : (Ahi - Blo) / (r + 1) ≤ ub) :
+    (ha : 0 ≤ a := by norm_num) (hab : a ≤ b := by norm_num) (hr : -1 < r := by norm_num)
+    (hub : (Ahi - Blo) / (r + 1) ≤ ub := by norm_num) :
     ∫ x in Set.Ioc a b, f x ≤ ub := by
   set c := -(r + 1)
   have hc0 : c ≠ 0 := by linarith
@@ -376,10 +378,10 @@ private lemma seg_lin (a b r u Ahi Blo ub : ℝ)
   exact le_trans hle (le_trans hdiv hub)
 
 private lemma seg_tail (a r u Ahi ub : ℝ)
-    (ha : 0 < a) (hr : -1 < r)
     (hu : Real.exp r ≤ u)
     (hA : Real.exp (u - (r + 1) * a) ≤ Ahi)
-    (hub : Ahi / (r + 1) ≤ ub) :
+    (ha : 0 < a := by norm_num) (hr : -1 < r := by norm_num)
+    (hub : Ahi / (r + 1) ≤ ub := by norm_num) :
     ∫ x in Set.Ioi a, f x ≤ ub := by
   set c := -(r + 1)
   have hc : c < 0 := by linarith
@@ -411,121 +413,91 @@ private lemma split_Ioc {a b c : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hbc : b �
 
 private lemma b0 : ∫ x in Set.Ioc (0 : ℝ) (3 / 50), f x ≤ 269 / 5000 :=
   seg_pos 0 (3 / 50) (-7 / 2) (151 / 5000) (5153 / 5000) (479 / 400) (269 / 5000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_pos _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_neg _ 8)
+    (exp_ge_pos _ 1)
+    (exp_le_pos _ 1)
 
 private lemma b1 : ∫ x in Set.Ioc (3 / 50 : ℝ) (3 / 20), f x ≤ 8601 / 100000 :=
   seg_pos (3 / 50) (3 / 20) (-23 / 10) (1003 / 10000) (11951 / 10000) (3359 / 2500) (8601 / 100000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_pos _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_neg _ 8)
+    (exp_ge_pos _ 1)
+    (exp_le_pos _ 1)
 
 private lemma b2 : ∫ x in Set.Ioc (3 / 20 : ℝ) (27 / 100), f x ≤ 11833 / 100000 :=
   seg_pos (3 / 20) (27 / 100) (-3 / 2) (279 / 1250) (6737 / 5000) (3577 / 2500) (11833 / 100000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_pos _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_neg _ 8)
+    (exp_ge_pos _ 1)
+    (exp_le_pos _ 1)
 
 private lemma b3 : ∫ x in Set.Ioc (27 / 100 : ℝ) (12 / 25), f x ≤ 20887 / 100000 :=
   seg_const (27 / 100) (12 / 25) (3679 / 10000) (14447 / 10000) (20887 / 100000)
-    (by norm_num) (by norm_num)
-    (exp_le_neg _ 4 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold P; norm_num)
+    (exp_le_neg _ 4)
+    (exp_le_pos _ 1)
 
 private lemma b4 : ∫ x in Set.Ioc (12 / 25 : ℝ) (7 / 10), f x ≤ 2697 / 12500 :=
   seg_neg (12 / 25) (7 / 10) (-1 / 2) (3033 / 5000) (14429 / 10000) (517 / 400) (2697 / 12500)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_neg _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_ge_pos _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_neg _ 1)
+    (exp_le_pos _ 1)
+    (exp_ge_pos _ 1)
 
 private lemma b5 : ∫ x in Set.Ioc (7 / 10 : ℝ) (23 / 25), f x ≤ 20389 / 100000 :=
   seg_neg (7 / 10) (23 / 25) (-1 / 5) (2047 / 2500) (6477 / 5000) (10863 / 10000) (20389 / 100000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_neg _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_ge_pos _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_neg _ 1)
+    (exp_le_pos _ 1)
+    (exp_ge_pos _ 1)
 
 private lemma b6 : ∫ x in Set.Ioc (23 / 25 : ℝ) (23 / 20), f x ≤ 1891 / 10000 :=
   seg_neg (23 / 25) (23 / 20) 0 1 (10833 / 10000) (8607 / 10000) (1891 / 10000)
-    (by norm_num) (by norm_num) (by norm_num)
     (by simp)
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_ge_neg _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_pos _ 1)
+    (exp_ge_neg _ 1)
 
 private lemma b7 : ∫ x in Set.Ioc (23 / 20 : ℝ) (7 / 5), f x ≤ 8383 / 50000 :=
   seg_neg (23 / 20) (7 / 5) (1 / 4) (12841 / 10000) (4289 / 5000) (251 / 400) (8383 / 50000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_pos _ 1)
+    (exp_le_neg _ 1)
+    (exp_ge_neg _ 1)
 
 private lemma b8 : ∫ x in Set.Ioc (7 / 5 : ℝ) (33 / 20), f x ≤ 6297 / 50000 :=
   seg_neg (7 / 5) (33 / 20) (21 / 50) (761 / 500) (1569 / 2500) (4399 / 10000) (6297 / 50000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 1 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 1 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 2 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_pos _ 1)
+    (exp_le_neg _ 1)
+    (exp_ge_neg _ 2)
 
 private lemma b9 : ∫ x in Set.Ioc (33 / 20 : ℝ) (39 / 20), f x ≤ 10299 / 100000 :=
   seg_neg (33 / 20) (39 / 20) (3 / 5) (9111 / 5000) (883 / 2000) (2731 / 10000) (10299 / 100000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 2 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 2 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 4 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_pos _ 2)
+    (exp_le_neg _ 2)
+    (exp_ge_neg _ 4)
 
 private lemma b10 : ∫ x in Set.Ioc (39 / 20 : ℝ) (23 / 10), f x ≤ 7117 / 100000 :=
   seg_neg (39 / 20) (23 / 10) (3 / 4) (21171 / 10000) (1369 / 5000) (1483 / 10000) (7117 / 100000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 2 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 4 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 8 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_pos _ 2)
+    (exp_le_neg _ 4)
+    (exp_ge_neg _ 8)
 
 private lemma b11 : ∫ x in Set.Ioc (23 / 10 : ℝ) (11 / 4), f x ≤ 4471 / 100000 :=
   seg_neg (23 / 10) (11 / 4) (23 / 25) (25093 / 10000) (743 / 5000) (313 / 5000) (4471 / 100000)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 4 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 8 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num) (by unfold Q; norm_num)
+    (exp_le_pos _ 4)
+    (exp_le_neg _ 8)
+    (exp_ge_neg _ 8)
 
 private lemma b12 : ∫ x in Set.Ioc (11 / 4 : ℝ) (33 / 10), f x ≤ 64 / 3125 :=
   seg_lin (11 / 4) (33 / 10) (11 / 10) (15021 / 5000) (627 / 10000) (197 / 10000) (64 / 3125)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 4 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 8 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num)
+    (exp_le_pos _ 4)
+    (exp_le_neg _ 8)
+    (exp_ge_neg _ 8)
 
 private lemma b13 : ∫ x in Set.Ioc (33 / 10 : ℝ) 4, f x ≤ 87 / 12500 :=
   seg_lin (33 / 10) 4 (13 / 10) (36693 / 10000) (199 / 10000) (39 / 10000) (87 / 12500)
-    (by norm_num) (by norm_num) (by norm_num)
-    (exp_le_pos _ 4 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (exp_ge_neg _ 8 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (by norm_num)
+    (exp_le_pos _ 4)
+    (exp_le_neg _ 8)
+    (exp_ge_neg _ 8)
 
 private lemma b14 : ∫ x in Set.Ioi (4 : ℝ), f x ≤ 41 / 25000 :=
   seg_tail 4 (3 / 2) (44817 / 10000) (41 / 10000) (41 / 25000)
-    (by norm_num) (by norm_num)
-    (exp_le_pos _ 8 (by norm_num) (by norm_num) (by norm_num) _ (by unfold T5_hi T5_lo; norm_num))
-    (exp_le_neg _ 8 (by norm_num) (by norm_num) _ (by unfold T5_lo; norm_num))
-    (by norm_num)
+    (exp_le_pos _ 8)
+    (exp_le_neg _ 8)
 
 private lemma integral_lt_1618 : ∫ x in Set.Ioi (0 : ℝ), f x < 1618 / 1000 := by
   have hsplit : ∫ x in Set.Ioi (0 : ℝ), f x =

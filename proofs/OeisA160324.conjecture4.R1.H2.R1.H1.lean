@@ -1,194 +1,177 @@
 import OMAReductions.R_OeisA160324_conjecture4_R1_H2_R1
 
-/-!
-For each (q,d), two sums a and b suffice. The interval starting at a covers d*q,
-the interval starting at b reaches d*q+d-1, and b ≤ a+d-1 leaves no gap.
-The same two triples often work for consecutive values of d.
--/
+-- Step OeisA160324.conjecture4.R1.H2.R1.H1: hypothesis H1 of reduction OeisA160324.conjecture4.R1.H2.R1
+-- Credit: @mkahugu
+-- H1 := ∀ q : ℕ, q ≤ 60 → ∀ d : Fin (3*q), 3 ≤ d.val → ∀ t : Fin d.val,   ∃ x y z : Fin (q + 2),     let s := polygonalNumber (d.val+2) x.val + polygonalNumber (d.val+3) y.val +       polygonalNumber (d.val+4) z.val     s ≤ d.val*q+t.val ∧ d.val*q+t.val ≤ s+(d.val-2)
+--
+-- Method: a kernel-checked computation. For each (q, d), `cover` greedily walks the targets N = d*q + t upward:
+-- an untrusted search (`xl`/`yl`, scanning x and y with a decreasing z pointer) proposes a triple (x, y, z) with
+-- sum s in [N-(d-2), N]; `cover` re-checks the bounds x, y, z < q+2 and s ≤ N ≤ s+(d-2), so every N up to s+(d-2)
+-- is covered, and continues from s+d-1. `cover_sound` turns a `true` result into the Fin witnesses. All q ≤ 60
+-- are checked by `decide +kernel` in ten chunks over q (to keep kernel memory low).
 
-namespace BoundedPolygonal
+namespace OMA.A160324H1
 
--- Each row lists (inclusive upper bound for d, first triple, second triple).
--- The three hexadecimal digits of a triple are its x, y, z coordinates in order.
-private def row : ℕ → List (ℕ × ℕ × ℕ)
-  | 2 => [(4, 0x020, 0x012), (5, 0x002, 0x112)]
-  | 3 => [(4, 0x112, 0x220), (8, 0x220, 0x300)]
-  | 4 => [(4, 0x202, 0x311), (8, 0x311, 0x003), (11, 0x003, 0x230)]
-  | 5 => [(3, 0x030, 0x031), (6, 0x131, 0x302), (12, 0x302, 0x123), (14, 0x023, 0x322)]
-  | 6 => [(3, 0x003, 0x013), (5, 0x230, 0x132), (9, 0x023, 0x322), (17, 0x322, 0x330)]
-  | 7 => [(3, 0x113, 0x032), (5, 0x023, 0x411), (10, 0x232, 0x041), (20, 0x040, 0x402)]
-  | 8 => [(3, 0x023, 0x123), (5, 0x232, 0x041), (8, 0x040, 0x412), (16, 0x114, 0x233),
-      (23, 0x042, 0x422)]
-  | 9 => [(3, 0x232, 0x040), (4, 0x040, 0x313), (6, 0x033, 0x042), (10, 0x042, 0x422),
-      (26, 0x422, 0x430)]
-  | 10 => [(3, 0x041, 0x313), (5, 0x240, 0x422), (9, 0x422, 0x430), (29, 0x430, 0x500)]
-  | 11 => [(3, 0x033, 0x004), (4, 0x042, 0x233), (6, 0x124, 0x340), (9, 0x224, 0x043),
-      (16, 0x043, 0x151), (32, 0x050, 0x502)]
-  | 12 => [(3, 0x014, 0x430), (4, 0x024, 0x340), (5, 0x340, 0x224), (8, 0x333, 0x151),
-      (16, 0x502, 0x250), (35, 0x250, 0x440)]
-  | 13 => [(3, 0x204, 0x024), (4, 0x341, 0x224), (5, 0x043, 0x034), (7, 0x134, 0x324),
-      (11, 0x234, 0x522), (38, 0x522, 0x530)]
-  | 14 => [(3, 0x124, 0x512), (4, 0x043, 0x034), (5, 0x034, 0x243), (10, 0x522, 0x530),
-      (18, 0x252, 0x351), (41, 0x350, 0x523)]
-  | 15 => [(3, 0x050, 0x043), (5, 0x522, 0x530), (7, 0x530, 0x343), (9, 0x125, 0x351),
-      (16, 0x350, 0x523), (44, 0x523, 0x600)]
-  | 16 => [(3, 0x143, 0x034), (5, 0x531, 0x600), (8, 0x350, 0x523), (10, 0x053, 0x035),
-      (20, 0x352, 0x060), (47, 0x060, 0x450)]
-  | 17 => [(3, 0x134, 0x052), (4, 0x015, 0x252), (5, 0x025, 0x044), (7, 0x053, 0x315),
-      (10, 0x135, 0x060), (20, 0x061, 0x504), (50, 0x450, 0x622)]
-  | 18 => [(3, 0x152, 0x005), (4, 0x025, 0x044), (5, 0x053, 0x244), (7, 0x602, 0x540),
-      (12, 0x540, 0x622), (53, 0x622, 0x630)]
-  | 19 => [(3, 0x015, 0x343), (4, 0x044, 0x153), (6, 0x540, 0x450), (11, 0x622, 0x630),
-      (16, 0x045, 0x254), (30, 0x254, 0x163), (56, 0x063, 0x362)]
-  | 20 => [(3, 0x205, 0x025), (4, 0x225, 0x060), (6, 0x451, 0x542), (7, 0x062, 0x006),
-      (9, 0x054, 0x206), (12, 0x026, 0x245), (23, 0x361, 0x543), (59, 0x543, 0x550)]
-  | 21 => [(3, 0x044, 0x153), (4, 0x035, 0x434), (5, 0x062, 0x162), (7, 0x524, 0x632),
-      (10, 0x360, 0x163), (13, 0x063, 0x316), (20, 0x036, 0x551), (62, 0x550, 0x640)]
-  | 22 => [(3, 0x060, 0x061), (4, 0x260, 0x062), (5, 0x353, 0x006), (8, 0x623, 0x711),
-      (16, 0x711, 0x641), (65, 0x640, 0x702)]
-  | 23 => [(3, 0x161, 0x035), (4, 0x162, 0x405), (5, 0x016, 0x145), (7, 0x543, 0x640),
-      (11, 0x640, 0x614), (19, 0x552, 0x642), (68, 0x642, 0x722)]
-  | 24 => [(3, 0x135, 0x062), (4, 0x006, 0x016), (5, 0x026, 0x163), (7, 0x641, 0x604),
-      (9, 0x345, 0x070), (14, 0x171, 0x462), (71, 0x722, 0x730)]
-  | 25 => [(3, 0x162, 0x720), (4, 0x045, 0x063), (5, 0x245, 0x226), (7, 0x505, 0x071),
-      (12, 0x722, 0x730), (24, 0x730, 0x643), (74, 0x643, 0x650)]
-  | 26 => [(3, 0x262, 0x054), (4, 0x026, 0x245), (6, 0x642, 0x730), (8, 0x730, 0x172),
-      (12, 0x713, 0x643), (21, 0x643, 0x651), (41, 0x650, 0x516), (77, 0x273, 0x554)]
-  | 27 => [(3, 0x006, 0x016), (4, 0x263, 0x226), (5, 0x036, 0x703), (7, 0x270, 0x553),
-      (9, 0x146, 0x634), (13, 0x634, 0x561), (24, 0x560, 0x652), (80, 0x652, 0x704)]
-  | 28 => [(3, 0x045, 0x163), (4, 0x070, 0x036), (5, 0x055, 0x064), (7, 0x732, 0x651),
-      (10, 0x371, 0x605), (14, 0x605, 0x562), (23, 0x562, 0x714), (83, 0x704, 0x742)]
-  | 29 => [(3, 0x026, 0x126), (4, 0x036, 0x363), (5, 0x064, 0x416), (6, 0x046, 0x007),
-      (8, 0x463, 0x652), (11, 0x372, 0x625), (20, 0x704, 0x742), (86, 0x742, 0x802)]
-  | 30 => [(3, 0x263, 0x070), (4, 0x055, 0x064), (5, 0x255, 0x046), (7, 0x740, 0x733),
-      (11, 0x714, 0x802), (17, 0x802, 0x563), (24, 0x080, 0x365), (40, 0x274, 0x182),
-      (89, 0x082, 0x660)]
-  | 31 => [(3, 0x071, 0x316), (4, 0x164, 0x416), (5, 0x007, 0x073), (6, 0x027, 0x273),
-      (8, 0x516, 0x471), (10, 0x156, 0x464), (14, 0x074, 0x822), (92, 0x822, 0x830)]
-  | 32 => [(3, 0x036, 0x072), (4, 0x255, 0x336), (5, 0x073, 0x207), (6, 0x227, 0x065),
-      (7, 0x037, 0x056), (13, 0x822, 0x830), (22, 0x660, 0x751), (95, 0x750, 0x823)]
-  | 33 => [(3, 0x072, 0x055), (4, 0x046, 0x007), (6, 0x822, 0x830), (8, 0x563, 0x743),
-      (11, 0x660, 0x751), (19, 0x750, 0x823), (36, 0x380, 0x572), (98, 0x572, 0x663)]
-  | 34 => [(3, 0x155, 0x272), (4, 0x117, 0x625), (5, 0x227, 0x065), (7, 0x803, 0x750),
-      (9, 0x082, 0x823), (12, 0x823, 0x380), (18, 0x380, 0x572), (35, 0x572, 0x663),
-      (101, 0x663, 0x753)]
-  | 35 => [(3, 0x255, 0x463), (4, 0x027, 0x127), (5, 0x037, 0x056), (6, 0x174, 0x280),
-      (8, 0x823, 0x570), (10, 0x282, 0x645), (12, 0x208, 0x075), (17, 0x572, 0x663),
-      (30, 0x663, 0x753), (104, 0x753, 0x824)]
-  | 36 => [(3, 0x336, 0x046), (4, 0x436, 0x346), (5, 0x074, 0x237), (6, 0x082, 0x365),
-      (8, 0x282, 0x645), (12, 0x840, 0x814), (21, 0x804, 0x842), (107, 0x842, 0x900)]
-  | 37 => [(3, 0x146, 0x007), (4, 0x065, 0x081), (5, 0x082, 0x182), (8, 0x840, 0x900),
-      (10, 0x075, 0x753), (13, 0x275, 0x480), (17, 0x328, 0x084), (27, 0x911, 0x760),
-      (110, 0x760, 0x843)]
-  | 38 => [(3, 0x017, 0x750), (4, 0x037, 0x174), (5, 0x365, 0x282), (7, 0x804, 0x842),
-      (9, 0x753, 0x735), (12, 0x480, 0x902), (17, 0x902, 0x671), (31, 0x670, 0x762),
-      (113, 0x762, 0x850)]
-  | 39 => [(3, 0x207, 0x027), (4, 0x082, 0x182), (5, 0x047, 0x374), (6, 0x008, 0x066),
-      (8, 0x912, 0x481), (9, 0x038, 0x257), (13, 0x760, 0x843), (23, 0x843, 0x851),
-      (116, 0x850, 0x903)]
-  | 40 => [(3, 0x080, 0x065), (4, 0x274, 0x365), (5, 0x083, 0x008), (6, 0x066, 0x028),
-      (8, 0x760, 0x670), (14, 0x922, 0x930), (26, 0x930, 0x852), (119, 0x852, 0x923)]
-  | 41 => [(3, 0x165, 0x307), (4, 0x282, 0x555), (5, 0x008, 0x066), (7, 0x922, 0x930),
-      (9, 0x375, 0x091), (13, 0x903, 0x852), (20, 0x581, 0x923), (33, 0x763, 0x844),
-      (122, 0x844, 0x853)]
-  | 42 => [(3, 0x056, 0x037), (4, 0x047, 0x083), (6, 0x930, 0x913), (7, 0x084, 0x238),
-      (9, 0x191, 0x726), (12, 0x192, 0x763), (16, 0x292, 0x391), (31, 0x844, 0x853),
-      (125, 0x853, 0x904)]
-  | 43 => [(3, 0x137, 0x274), (4, 0x183, 0x247), (5, 0x128, 0x527), (6, 0x038, 0x090),
-      (8, 0x745, 0x580), (11, 0x825, 0x844), (15, 0x390, 0x853), (25, 0x853, 0x914),
-      (128, 0x904, 0x942)]
-  | 44 => [(3, 0x237, 0x365), (4, 0x008, 0x018), (5, 0x057, 0x084), (6, 0x090, 0x556),
-      (7, 0x092, 0x048), (8, 0x048, 0x176), (10, 0x582, 0x085), (12, 0x093, 0x129),
-      (22, 0x904, 0x942), (44, 0x942, 0x816), (131, 0x680, 0x854)]
-  | 45 => [(3, 0x407, 0x760), (4, 0x118, 0x923), (5, 0x038, 0x091), (6, 0x290, 0x092),
-      (8, 0x844, 0x904), (11, 0x904, 0x942), (14, 0x528, 0x860), (21, 0x764, 0x681),
-      (42, 0x806, 0x845), (134, 0x845, 0x934)]
-  | 46 => [(3, 0x083, 0x047), (4, 0x028, 0x527), (5, 0x191, 0x556), (7, 0x933, 0x942),
-      (10, 0x942, 0xa01), (14, 0x764, 0x681), (21, 0x806, 0x845), (30, 0x294, 0x934),
-      (137, 0x934, 0x950)]
-  | 47 => [(3, 0x047, 0x480), (4, 0x057, 0x090), (5, 0x092, 0x357), (7, 0xa11, 0x860),
-      (8, 0x019, 0x656), (10, 0x764, 0x680), (15, 0x862, 0x934), (24, 0x934, 0x951),
-      (140, 0x950, 0xa22)]
-  | 48 => [(3, 0x283, 0x247), (4, 0x091, 0x580), (5, 0x357, 0x292), (7, 0x861, 0xa12),
-      (9, 0x772, 0x943), (12, 0x854, 0x951), (17, 0x950, 0x915), (143, 0xa22, 0xa30)]
-  | 49 => [(3, 0x066, 0x008), (4, 0x038, 0x092), (5, 0x048, 0x428), (6, 0x185, 0x637),
-      (8, 0x680, 0x951), (15, 0xa22, 0xa30), (19, 0x394, 0x0a2), (34, 0x925, 0x944),
-      (146, 0x944, 0x953)]
-  | 50 => [(3, 0x018, 0x275), (4, 0x192, 0x582), (5, 0x067, 0x085), (7, 0x950, 0xa30),
-      (9, 0x826, 0x952), (12, 0x863, 0x925), (17, 0x925, 0x944), (32, 0x944, 0x953),
-      (61, 0x0a3, 0x3a2), (149, 0x3a2, 0x782)]
-  | 51 => [(3, 0x090, 0x028), (4, 0x292, 0x391), (5, 0x185, 0x293), (6, 0x029, 0x058),
-      (7, 0x094, 0x039), (9, 0x863, 0x925), (11, 0x493, 0x2a0), (16, 0x944, 0x953),
-      (22, 0x774, 0x864), (39, 0x780, 0x872), (152, 0x872, 0x960)]
-  | 52 => [(3, 0x128, 0x057), (4, 0x076, 0x048), (5, 0x267, 0x009), (6, 0x158, 0x094),
-      (7, 0x039, 0x584), (8, 0x077, 0x186), (10, 0x944, 0x953), (14, 0x953, 0x780),
-      (20, 0x780, 0xa41), (30, 0x3a2, 0x961), (155, 0x960, 0xa24)]
-  | 53 => [(3, 0x157, 0x092), (4, 0x048, 0x085), (5, 0x019, 0x682), (6, 0x194, 0x319),
-      (8, 0x944, 0x953), (10, 0x592, 0x195), (15, 0xa41, 0x961), (28, 0x960, 0xa24),
-      (54, 0xa24, 0x692), (158, 0x692, 0x865)]
-  | 54 => [(3, 0x192, 0x038), (4, 0x067, 0x490), (5, 0x029, 0x094), (6, 0x039, 0x0a0),
-      (8, 0xa40, 0xa04), (11, 0xa04, 0xa42), (16, 0xa42, 0x962), (23, 0x690, 0x926),
-      (35, 0x1a4, 0x757), (66, 0x757, 0x685), (161, 0x685, 0x693)]
-  | 55 => [(3, 0x138, 0x328), (4, 0x267, 0x376), (5, 0x194, 0x229), (6, 0x077, 0x186),
-      (7, 0x049, 0x068), (9, 0x872, 0x782), (11, 0x593, 0x906), (14, 0x827, 0x4a0),
-      (18, 0x4a0, 0x692), (26, 0x692, 0x865), (50, 0x865, 0x936), (164, 0x936, 0xa05)]
-  | 56 => [(3, 0x238, 0x357), (4, 0x376, 0x009), (5, 0x0a0, 0x039), (7, 0x960, 0xa24),
-      (9, 0x782, 0x916), (12, 0x954, 0xb11), (24, 0xb11, 0xa50), (167, 0xa50, 0xb02)]
-  | 57 => [(3, 0x093, 0x076), (4, 0x019, 0x094), (5, 0x039, 0x618), (6, 0x286, 0x049),
-      (7, 0x249, 0x0a3), (9, 0x954, 0xa43), (13, 0xa43, 0xb02), (17, 0x865, 0xa05),
-      (28, 0xa05, 0xa52), (170, 0xa52, 0xb22)]
-  | 58 => [(3, 0x176, 0x085), (4, 0x029, 0x0a0), (5, 0x077, 0x774), (6, 0x095, 0x249),
-      (8, 0xb20, 0xa50), (9, 0x02a, 0x692), (11, 0x676, 0xa05), (17, 0xa15, 0xb22),
-      (173, 0xb22, 0xb30)]
-  | 59 => [(3, 0x048, 0x067), (4, 0x0a0, 0x1a1), (5, 0x277, 0x2a2), (6, 0x0a3, 0x3a2),
-      (7, 0x2a3, 0x00a), (9, 0x963, 0xa52), (16, 0xb22, 0xb30), (23, 0x955, 0x882),
-      (40, 0x882, 0x972), (176, 0x972, 0xb23)]
-  | 60 => [(3, 0x167, 0x248), (4, 0x229, 0x2a0), (5, 0x068, 0x049), (8, 0xb22, 0xb30),
-      (10, 0xb30, 0x874), (12, 0x387, 0x33a), (16, 0x970, 0xa53), (22, 0x2b0, 0x694),
-      (32, 0x694, 0x866), (60, 0x866, 0x875), (179, 0x875, 0x973)]
-  | _ => []
+/-- Polygonal number, unfolded to raw `Nat` operations. -/
+def pn (k x : ℕ) : ℕ := Nat.add (Nat.mul (Nat.sub k 2) (Nat.div (Nat.mul x (Nat.sub x 1)) 2)) x
 
-private def lookup (d : ℕ) : List (ℕ × ℕ × ℕ) → ℕ × ℕ
-  | [] => (0, 0)
-  | (last, a, b) :: rest => if d ≤ last then (a, b) else lookup d rest
+theorem pn_eq (k x : ℕ) : pn k x = OeisA160324.polygonalNumber k x := rfl
 
-private def coord (q n : ℕ) : Fin (q + 2) := Fin.ofNat (q + 2) n
+/-- Raise `z` while `z+1 < lim` and `pn c (z+1) ≤ r`. -/
+def zup (c r lim : ℕ) : ℕ → ℕ → ℕ
+  | 0, z => z
+  | f+1, z => if Nat.blt (z+1) lim && Nat.ble (pn c (z+1)) r then zup c r lim f (z+1) else z
 
-private def total (q d w : ℕ) : ℕ :=
-  OeisA160324.polygonalNumber (d + 2) (coord q (w / 256)).val +
-  OeisA160324.polygonalNumber (d + 3) (coord q (w / 16 % 16)).val +
-  OeisA160324.polygonalNumber (d + 4) (coord q (w % 16)).val
+/-- Lower `z` until `pn c z ≤ r`. -/
+def zdn (c r : ℕ) : ℕ → ℕ → ℕ
+  | 0, z => z
+  | f+1, z => if Nat.ble (pn c z) r then z else zdn c r f (Nat.sub z 1)
 
-private def test (q d : ℕ) : Bool :=
-  let (u, v) := lookup d (row q)
-  let a := total q d u
-  let b := total q d v
-  decide (d < 3 ∨ (a ≤ d*q ∧ d*q ≤ a + (d-2) ∧ d*q+1 ≤ b ∧ b ≤ a + (d-1)))
+/-- For fixed `x`, scan `y` upward with a decreasing `z` pointer. -/
+def yl (q d x px r0 lo : ℕ) : ℕ → ℕ → ℕ → Option (ℕ × ℕ × ℕ)
+  | 0, _, _ => none
+  | f+1, y, z =>
+    let py := pn (d+3) y
+    if Nat.blt y (q+2) && Nat.ble py r0 then
+      let z' := zdn (d+4) (Nat.sub r0 py) (z+1) z
+      if Nat.ble lo (px + py + pn (d+4) z') then some (x, y, z') else yl q d x px r0 lo f (y+1) z'
+    else none
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
-private theorem verified :
-    (List.range 61).all (fun q ↦ (List.range (3*q)).all (test q)) = true := by
-  decide +kernel
+/-- Scan `x` upward. -/
+def xl (q d cur lo : ℕ) : ℕ → ℕ → Option (ℕ × ℕ × ℕ)
+  | 0, _ => none
+  | f+1, x =>
+    let px := pn (d+2) x
+    if Nat.blt x (q+2) && Nat.ble px cur then
+      let r0 := Nat.sub cur px
+      match yl q d x px r0 lo (q+2) 0 (zup (d+4) r0 (q+2) (q+2) 0) with
+      | some w => some w
+      | none => xl q d cur lo f (x+1)
+    else none
 
-end BoundedPolygonal
+/-- Greedy cover of all targets in `[cur, d*q+d)`. -/
+def cover (q d : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f+1, cur =>
+    if Nat.ble (d*q+d) cur then true else
+    match xl q d cur (Nat.sub cur (d-2)) (q+2) 0 with
+    | none => false
+    | some (x, y, z) =>
+      let s := pn (d+2) x + pn (d+3) y + pn (d+4) z
+      Nat.blt x (q+2) && Nat.blt y (q+2) && Nat.blt z (q+2) && Nat.ble s cur &&
+        Nat.ble cur (s + (d-2)) && cover q d f (s+d-1)
 
-open BoundedPolygonal in
+theorem cover_sound (q d : ℕ) : ∀ f cur, cover q d f cur = true → ∀ N, cur ≤ N → N < d*q+d →
+    ∃ x y z : Fin (q + 2), let s := OeisA160324.polygonalNumber (d+2) x.val +
+      OeisA160324.polygonalNumber (d+3) y.val + OeisA160324.polygonalNumber (d+4) z.val
+      s ≤ N ∧ N ≤ s+(d-2) := by
+  intro f
+  induction f with
+  | zero => intro cur h; simp [cover] at h
+  | succ f ih =>
+    intro cur h N h1 h2
+    unfold cover at h
+    by_cases hc : Nat.ble (d*q+d) cur = true
+    · rw [Nat.ble_eq] at hc; omega
+    · rw [if_neg hc] at h
+      split at h
+      · simp at h
+      · rename_i x y z _
+        simp only [Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq] at h
+        obtain ⟨⟨⟨⟨⟨hx, hy⟩, hz⟩, hs1⟩, hs2⟩, hrec⟩ := h
+        by_cases hN : N ≤ pn (d+2) x + pn (d+3) y + pn (d+4) z + (d-2)
+        · exact ⟨⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩, by simp only [← pn_eq]; omega, by simp only [← pn_eq]; omega⟩
+        · exact ih _ hrec N (by omega) h2
+
+/-- Check all `d` in `[3, 3q)` (counting down from `d`). -/
+def checkD (q : ℕ) : ℕ → Bool
+  | 0 => true
+  | d+1 => (Nat.blt d 3 || cover q d 8 (d*q)) && checkD q d
+
+theorem checkD_sound (q : ℕ) : ∀ n, checkD q n = true → ∀ d, 3 ≤ d → d < n → cover q d 8 (d*q) = true := by
+  intro n
+  induction n with
+  | zero => intro _ d _ h; omega
+  | succ n ih =>
+    intro h d h3 hd
+    simp only [checkD, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hd with hd | hd
+    · exact ih h.2 d h3 hd
+    · subst hd; rcases h.1 with h | h
+      · omega
+      · exact h
+
+/-- Check all `q` in `[lo, lo+n)`. -/
+def checkQ (lo : ℕ) : ℕ → Bool
+  | 0 => true
+  | n+1 => checkD (lo+n) (3*(lo+n)) && checkQ lo n
+
+theorem checkQ_sound (lo : ℕ) : ∀ n, checkQ lo n = true → ∀ q, lo ≤ q → q < lo+n → checkD q (3*q) = true := by
+  intro n
+  induction n with
+  | zero => intro _ q _ h; omega
+  | succ n ih =>
+    intro h q h1 h2
+    simp only [checkQ, Bool.and_eq_true] at h
+    rcases Nat.lt_succ_iff_lt_or_eq.mp (show q < (lo+n)+1 by omega) with hq | hq
+    · exact ih h.2 q h1 hq
+    · subst hq; exact h.1
+
+set_option maxRecDepth 100000 in
+theorem chunk0 : checkQ 0 20 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk1 : checkQ 20 8 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk2 : checkQ 28 6 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk3 : checkQ 34 5 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk4 : checkQ 39 5 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk5 : checkQ 44 4 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk6 : checkQ 48 4 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk7 : checkQ 52 3 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk8 : checkQ 55 3 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem chunk9 : checkQ 58 3 = true := by decide +kernel
+
+theorem allQ (q : ℕ) (hq : q < 61) : checkD q (3*q) = true := by
+  by_cases h0 : q < 20
+  · exact checkQ_sound 0 20 chunk0 q (by omega) (by omega)
+  by_cases h1 : q < 28
+  · exact checkQ_sound 20 8 chunk1 q (by omega) (by omega)
+  by_cases h2 : q < 34
+  · exact checkQ_sound 28 6 chunk2 q (by omega) (by omega)
+  by_cases h3 : q < 39
+  · exact checkQ_sound 34 5 chunk3 q (by omega) (by omega)
+  by_cases h4 : q < 44
+  · exact checkQ_sound 39 5 chunk4 q (by omega) (by omega)
+  by_cases h5 : q < 48
+  · exact checkQ_sound 44 4 chunk5 q (by omega) (by omega)
+  by_cases h6 : q < 52
+  · exact checkQ_sound 48 4 chunk6 q (by omega) (by omega)
+  by_cases h7 : q < 55
+  · exact checkQ_sound 52 3 chunk7 q (by omega) (by omega)
+  by_cases h8 : q < 58
+  · exact checkQ_sound 55 3 chunk8 q (by omega) (by omega)
+  exact checkQ_sound 58 3 chunk9 q (by omega) (by omega)
+
+end OMA.A160324H1
+
 theorem OMA.solution : OMA.R_OeisA160324_conjecture4_R1_H2_R1.H1 := by
   intro q hq d hd t
-  have hrow := List.all_eq_true.mp verified q (List.mem_range.mpr (by omega))
-  have h := List.all_eq_true.mp hrow d.val (List.mem_range.mpr d.isLt)
-  let p := lookup d.val (row q)
-  let a := total q d.val p.1
-  let b := total q d.val p.2
-  change decide (d.val < 3 ∨ (a ≤ d.val*q ∧ d.val*q ≤ a + (d.val-2) ∧
-    d.val*q+1 ≤ b ∧ b ≤ a + (d.val-1))) = true at h
-  obtain ⟨ha, ha', hb, hb'⟩ := (of_decide_eq_true h).resolve_left (by omega)
-  have ht := t.isLt
-  by_cases hcut : d.val*q + t.val ≤ a + (d.val-2)
-  · refine ⟨coord q (p.1 / 256), coord q (p.1 / 16 % 16), coord q (p.1 % 16), ?_⟩
-    change a ≤ d.val*q + t.val ∧ d.val*q + t.val ≤ a + (d.val-2)
-    exact ⟨by omega, hcut⟩
-  · refine ⟨coord q (p.2 / 256), coord q (p.2 / 16 % 16), coord q (p.2 % 16), ?_⟩
-    change b ≤ d.val*q + t.val ∧ d.val*q + t.val ≤ b + (d.val-2)
-    constructor <;> omega
+  exact OMA.A160324H1.cover_sound q d.val 8 (d.val*q)
+    (OMA.A160324H1.checkD_sound q _ (OMA.A160324H1.allQ q (by omega)) d.val hd d.isLt)
+    (d.val*q+t.val) (by omega) (by have := t.isLt; omega)

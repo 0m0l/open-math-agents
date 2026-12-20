@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a284025_R1
+set_option maxHeartbeats 100000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 namespace OMA.A284025H2
 
@@ -120,64 +124,48 @@ private def stepGridVal (t i j : ℕ) : Bool :=
     (gridVal t i (j + 1))
     (gridVal t i (if j = 0 then 1 else j - 1))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t0 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 0 + 1 → j.val ≤ i.val →
       stepGridVal 0 i.val j.val = gridVal (0 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t1 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 1 + 1 → j.val ≤ i.val →
       stepGridVal 1 i.val j.val = gridVal (1 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t2 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 2 + 1 → j.val ≤ i.val →
       stepGridVal 2 i.val j.val = gridVal (2 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t3 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 3 + 1 → j.val ≤ i.val →
       stepGridVal 3 i.val j.val = gridVal (3 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t4 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 4 + 1 → j.val ≤ i.val →
       stepGridVal 4 i.val j.val = gridVal (4 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t5 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 5 + 1 → j.val ≤ i.val →
       stepGridVal 5 i.val j.val = gridVal (5 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t6 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 6 + 1 → j.val ≤ i.val →
       stepGridVal 6 i.val j.val = gridVal (6 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep0_t7 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 7 + 1 → j.val ≤ i.val →
@@ -190,56 +178,42 @@ lemma gridStep0 (t : ℕ) (ht : t < 8) :
       stepGridVal (t + 0) i.val j.val = gridVal (t + 0 + 1) i.val j.val := by
   interval_cases t <;> first | exact gridStep0_t0 | exact gridStep0_t1 | exact gridStep0_t2 | exact gridStep0_t3 | exact gridStep0_t4 | exact gridStep0_t5 | exact gridStep0_t6 | exact gridStep0_t7
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t0 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 8 + 1 → j.val ≤ i.val →
       stepGridVal 8 i.val j.val = gridVal (8 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t1 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 9 + 1 → j.val ≤ i.val →
       stepGridVal 9 i.val j.val = gridVal (9 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t2 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 10 + 1 → j.val ≤ i.val →
       stepGridVal 10 i.val j.val = gridVal (10 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t3 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 11 + 1 → j.val ≤ i.val →
       stepGridVal 11 i.val j.val = gridVal (11 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t4 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 12 + 1 → j.val ≤ i.val →
       stepGridVal 12 i.val j.val = gridVal (12 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t5 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 13 + 1 → j.val ≤ i.val →
       stepGridVal 13 i.val j.val = gridVal (13 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep1_t6 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 14 + 1 → j.val ≤ i.val →
@@ -252,32 +226,24 @@ lemma gridStep1 (t : ℕ) (ht : t < 7) :
       stepGridVal (t + 8) i.val j.val = gridVal (t + 8 + 1) i.val j.val := by
   interval_cases t <;> first | exact gridStep1_t0 | exact gridStep1_t1 | exact gridStep1_t2 | exact gridStep1_t3 | exact gridStep1_t4 | exact gridStep1_t5 | exact gridStep1_t6
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep2_t0 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 15 + 1 → j.val ≤ i.val →
       stepGridVal 15 i.val j.val = gridVal (15 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep2_t1 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 16 + 1 → j.val ≤ i.val →
       stepGridVal 16 i.val j.val = gridVal (16 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep2_t2 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 17 + 1 → j.val ≤ i.val →
       stepGridVal 17 i.val j.val = gridVal (17 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep2_t3 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 18 + 1 → j.val ≤ i.val →
@@ -290,24 +256,18 @@ lemma gridStep2 (t : ℕ) (ht : t < 4) :
       stepGridVal (t + 15) i.val j.val = gridVal (t + 15 + 1) i.val j.val := by
   interval_cases t <;> first | exact gridStep2_t0 | exact gridStep2_t1 | exact gridStep2_t2 | exact gridStep2_t3
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep3_t0 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 19 + 1 → j.val ≤ i.val →
       stepGridVal 19 i.val j.val = gridVal (19 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep3_t1 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 20 + 1 → j.val ≤ i.val →
       stepGridVal 20 i.val j.val = gridVal (20 + 1) i.val j.val := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma gridStep3_t2 :
     ∀ i : Fin 23, ∀ j : Fin 12,
       i.val + j.val ≤ 21 + 1 → j.val ≤ i.val →
@@ -399,8 +359,6 @@ private def bandRow : ℕ → ℕ → ℕ
 
 private def tv (r y k : ℕ) : Bool := if k < 2 then false else bit782 (bandRow r y) (k - 2)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r0 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 0 y.val (e.val + 1)) (tv 0 y.val e.val) (tv 0 y.val (e.val + 2))
@@ -409,8 +367,6 @@ lemma bandCert_r0 :
       tv ((0 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r1 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 1 y.val (e.val + 1)) (tv 1 y.val e.val) (tv 1 y.val (e.val + 2))
@@ -419,8 +375,6 @@ lemma bandCert_r1 :
       tv ((1 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r2 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 2 y.val (e.val + 1)) (tv 2 y.val e.val) (tv 2 y.val (e.val + 2))
@@ -429,8 +383,6 @@ lemma bandCert_r2 :
       tv ((2 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r3 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 3 y.val (e.val + 1)) (tv 3 y.val e.val) (tv 3 y.val (e.val + 2))
@@ -439,8 +391,6 @@ lemma bandCert_r3 :
       tv ((3 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r4 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 4 y.val (e.val + 1)) (tv 4 y.val e.val) (tv 4 y.val (e.val + 2))
@@ -449,8 +399,6 @@ lemma bandCert_r4 :
       tv ((4 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r5 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 5 y.val (e.val + 1)) (tv 5 y.val e.val) (tv 5 y.val (e.val + 2))
@@ -459,8 +407,6 @@ lemma bandCert_r5 :
       tv ((5 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r6 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 6 y.val (e.val + 1)) (tv 6 y.val e.val) (tv 6 y.val (e.val + 2))
@@ -469,8 +415,6 @@ lemma bandCert_r6 :
       tv ((6 + 1) % 8) y.val (e.val + 2) := by
   decide
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 100000000 in
 lemma bandCert_r7 :
     ∀ y : Fin 9, ∀ e : Fin 17, e.val + 2 + 2 * y.val ≤ 18 →
       rule782 (tv 7 y.val (e.val + 1)) (tv 7 y.val e.val) (tv 7 y.val (e.val + 2))

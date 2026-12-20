@@ -12,10 +12,10 @@ theorem lt_pow (j : ℕ) : j < 2 ^ j := by
     omega
 
 theorem coeff_ratio (n : ℕ) :
-    PowerSeries.coeff n ratio = if n = 0 then 1 else 2 := by
+    coeff n ratio = if n = 0 then 1 else 2 := by
   first
-    | exact PowerSeries.coeff_mk n _
-    | simp [OMA.S_oeis_a153006.ratio, PowerSeries.coeff_mk]
+    | exact coeff_mk n _
+    | simp [OMA.S_oeis_a153006.ratio, coeff_mk]
 
 theorem factor_eq (k : ℕ) :
     factor k = 1 + X ^ (2 ^ k - 1) + (X ^ (2 ^ k) + X ^ (2 ^ k)) := by
@@ -26,18 +26,18 @@ theorem factor_eq (k : ℕ) :
     | ring
 
 theorem cXpow (A : PowerSeries ℕ) (p n : ℕ) :
-    PowerSeries.coeff n (A * X ^ p)
-      = if p ≤ n then PowerSeries.coeff (n - p) A else 0 := by
+    coeff n (A * X ^ p)
+      = if p ≤ n then coeff (n - p) A else 0 := by
   first
-    | exact PowerSeries.coeff_mul_X_pow' A p n
-    | (simp [PowerSeries.coeff_mul_X_pow']; done)
+    | exact coeff_mul_X_pow' A p n
+    | (simp [coeff_mul_X_pow']; done)
 
 theorem coeff_mul_factor (A : PowerSeries ℕ) (k n : ℕ) :
-    PowerSeries.coeff n (A * factor k)
-      = PowerSeries.coeff n A
-        + (if 2 ^ k - 1 ≤ n then PowerSeries.coeff (n - (2 ^ k - 1)) A else 0)
-        + ((if 2 ^ k ≤ n then PowerSeries.coeff (n - 2 ^ k) A else 0)
-          + (if 2 ^ k ≤ n then PowerSeries.coeff (n - 2 ^ k) A else 0)) := by
+    coeff n (A * factor k)
+      = coeff n A
+        + (if 2 ^ k - 1 ≤ n then coeff (n - (2 ^ k - 1)) A else 0)
+        + ((if 2 ^ k ≤ n then coeff (n - 2 ^ k) A else 0)
+          + (if 2 ^ k ≤ n then coeff (n - 2 ^ k) A else 0)) := by
   rw [factor_eq]
   first
     | (simp only [mul_add, mul_one, map_add, cXpow]; done)
@@ -46,7 +46,7 @@ theorem coeff_mul_factor (A : PowerSeries ℕ) (k n : ℕ) :
     | (simp [mul_add, cXpow]; ring)
 
 theorem trunc1 (A : PowerSeries ℕ) (k m : ℕ) (h : m < 2 ^ k - 1) :
-    PowerSeries.coeff m (A * factor k) = PowerSeries.coeff m A := by
+    coeff m (A * factor k) = coeff m A := by
   have h1 : ¬ (2 ^ k - 1 ≤ m) := by omega
   have h2 : ¬ (2 ^ k ≤ m) := by omega
   first
@@ -54,9 +54,9 @@ theorem trunc1 (A : PowerSeries ℕ) (k m : ℕ) (h : m < 2 ^ k - 1) :
     | (rw [coeff_mul_factor]; simp [h1, h2]; done)
 
 theorem step_formula (A : PowerSeries ℕ) (k n : ℕ) (h : 2 ^ k ≤ n) :
-    PowerSeries.coeff n (A * factor k)
-      = PowerSeries.coeff n A + PowerSeries.coeff (n - (2 ^ k - 1)) A
-        + (PowerSeries.coeff (n - 2 ^ k) A + PowerSeries.coeff (n - 2 ^ k) A) := by
+    coeff n (A * factor k)
+      = coeff n A + coeff (n - (2 ^ k - 1)) A
+        + (coeff (n - 2 ^ k) A + coeff (n - 2 ^ k) A) := by
   have h1 : 2 ^ k - 1 ≤ n := by omega
   first
     | (simp only [coeff_mul_factor, if_pos h1, if_pos h]; done)
@@ -77,15 +77,15 @@ theorem prodstep (b : ℕ) :
        rw [hs, Finset.prod_insert hni, mul_comm])
 
 theorem trunc (A : PowerSeries ℕ) (j d m : ℕ) (h : m < 2 ^ (j + 1) - 1) :
-    PowerSeries.coeff m (A * ∏ k ∈ Finset.Icc 1 (j + d), factor k)
-      = PowerSeries.coeff m (A * ∏ k ∈ Finset.Icc 1 j, factor k) := by
+    coeff m (A * ∏ k ∈ Finset.Icc 1 (j + d), factor k)
+      = coeff m (A * ∏ k ∈ Finset.Icc 1 j, factor k) := by
   induction d with
   | zero =>
     first
       | rfl
       | simp
   | succ d ih =>
-    show PowerSeries.coeff m (A * ∏ k ∈ Finset.Icc 1 (j + d + 1), factor k) = _
+    show coeff m (A * ∏ k ∈ Finset.Icc 1 (j + d + 1), factor k) = _
     have hle : (2 : ℕ) ^ (j + 1) ≤ 2 ^ (j + d + 1) :=
       Nat.pow_le_pow_right (by norm_num) (by omega)
     have hlt : m < 2 ^ (j + d + 1) - 1 := by omega
@@ -101,10 +101,10 @@ theorem icc_empty : Finset.Icc 1 0 = (∅ : Finset ℕ) := by
     | (ext x; simp)
 
 theorem inv (j : ℕ) :
-    (PowerSeries.coeff (2 ^ (j + 1) - 2) (ratio * ∏ k ∈ Finset.Icc 1 j, factor k) + 2 ^ j
+    (coeff (2 ^ (j + 1) - 2) (ratio * ∏ k ∈ Finset.Icc 1 j, factor k) + 2 ^ j
         = 2 * 4 ^ j) ∧
     (∀ n : ℕ, 2 ^ (j + 1) - 2 < n →
-      PowerSeries.coeff n (ratio * ∏ k ∈ Finset.Icc 1 j, factor k) = 2 * 4 ^ j) := by
+      coeff n (ratio * ∏ k ∈ Finset.Icc 1 j, factor k) = 2 * 4 ^ j) := by
   induction j with
   | zero =>
     have hR : ratio * ∏ k ∈ Finset.Icc 1 0, factor k = ratio := by
@@ -153,24 +153,24 @@ theorem inv (j : ℕ) :
       omega
 
 theorem a_zero : a 0 = 0 := by
-  change PowerSeries.coeff 0 (X * ratio * ∏ k ∈ Finset.Icc 1 0, factor k) = 0
+  change coeff 0 (X * ratio * ∏ k ∈ Finset.Icc 1 0, factor k) = 0
   rw [mul_assoc]
   first
-    | exact PowerSeries.coeff_zero_X_mul _
+    | exact coeff_zero_X_mul _
     | simp
 
 theorem a_eq (n N j d : ℕ) (h1 : n = N + 1) (h2 : n = j + d) (h3 : N < 2 ^ (j + 1) - 1) :
-    a n = PowerSeries.coeff N (ratio * ∏ k ∈ Finset.Icc 1 j, factor k) := by
+    a n = coeff N (ratio * ∏ k ∈ Finset.Icc 1 j, factor k) := by
   subst h2
-  change PowerSeries.coeff (j + d) (X * ratio * ∏ k ∈ Finset.Icc 1 (j + d), factor k) = _
+  change coeff (j + d) (X * ratio * ∏ k ∈ Finset.Icc 1 (j + d), factor k) = _
   have key : ∀ f : PowerSeries ℕ,
-      PowerSeries.coeff (j + d) (X * f) = PowerSeries.coeff N f := by
+      coeff (j + d) (X * f) = coeff N f := by
     intro f
     rw [h1]
     first
-      | exact PowerSeries.coeff_succ_X_mul N f
-      | exact PowerSeries.coeff_succ_X_mul _ _
-      | simp [PowerSeries.coeff_succ_X_mul]
+      | exact coeff_succ_X_mul N f
+      | exact coeff_succ_X_mul _ _
+      | simp [coeff_succ_X_mul]
   rw [mul_assoc, key]
   exact trunc _ j d N h3
 
