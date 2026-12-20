@@ -107,16 +107,21 @@ re-check in `lib/acceptshadow.ts`). The shadow still changes the queue's ORDER, 
    `no_gen_in_flight = 1`, `through_age_min` < 60. Without it every accept refuses `pr_ledger_unknown`, so live would
    credit nothing (safe, but useless). The shadow window (exit criterion 1) is counted from this moment.
 3. **Shadow exit criteria met** (Julian, 19 Dec 00:26Z/05:37Z), measured with the scorecard (below) over the window:
-   1. ≥ 24 h **and** ≥ 1,000 decided rows; breakdown by `refuse_reason` attached (`@volume`, `@by_refuse_reason`, `@by_reason`).
+   1. ≥ 5 h of shadow with the ledger seeded and fresh (decided: 5 h; the earlier "≥ 24 h and ≥ 1,000 decided rows" no
+      longer applies); breakdown by `refuse_reason` attached (`@volume`, `@by_refuse_reason`, `@by_reason`).
    2. 0 would-credit rows later rejected **for a checker reason** (`@false_credits` class `checker` = 0); every other
-      class explained in writing (`@false_credit_rows`). Excluded: on main, not shorter, timeout.
+      class explained in writing (`@false_credit_rows`). Excluded: on main, not shorter, timeout. "Would credit" is the
+      row's **first** decision (`first_would_credit`, migration 0018): in live that one credits at once, so a row
+      eligible at first and refused at a later evaluation counts here (and as a disagreement in `@volume`).
    3. `sig_ok` = 100 % of rows with a receipt, counted from the seq fix's deploy (`--after <deploy time>`:
       `@receipt_binding`, `@signatures_after`): `receipt_mismatch` 0 there (`@receipt_mismatch_rows` lists any), and each
       `receipt_reused` row explained (`@receipt_reused_rows`: the row holding that hz1 receipt; refused, nothing credited).
       `@signatures` over the whole window still shows the pre-fix rows as `sig_ok = 0`: expected, not a failure.
-   4. `RECHECK_ONE_IN=100` the whole window, 0 mismatches (`@recheck`, `@recheck_mismatches`, `@kill` empty).
+   4. `RECHECK_ONE_IN=100` the whole window, 0 mismatches (`@recheck`, `@recheck_mismatches` by `recheck_at`, `@kill`
+      empty).
    5. No `pr_ledger_unknown` in hours the ledger was seeded and fresh (`@ledger_unknown` against the sender's log).
-   6. `sub_accept_double` with `double_at` set = 0, or each explained (`@double_credit`). Each one blocks live.
+   6. `sub_accept_double` with `double_at` set = 0, or each explained (`@double_credit`, by `double_at` / `credit_at`;
+      `double_why = main_other_bytes_late`: a later landing put other bytes on main after the fill). Each one blocks live.
    7. Row counts and outcome-fill lag flat (`@row_counts`, `@fill_lag` against the baseline at the window start).
    8. In shadow, `@queue_accepted` = 0 and `@alerts` shows only the drill.
    9. The after-the-fact audit (`tools/accept_audit.py`, docs/accept-at-hz1.md round 6) exits 0 over the window's rows
@@ -229,7 +234,7 @@ Before the commit: every item of the go gate holds; the hz1 gateway key and `ACC
 shadow values (precondition 5), so the lane, which goes live by itself the moment credit flips, starts at that rate.
 - Check, first 15 min (scorecard): `@kill` shows `accept_credit_on` (and no `accept_kill`); `@queue_accepted` > 0
   rising; `@path_reserve` shows `accept` rows; `@mirror` shows `pending`; `@alerts` no real row (`credited_twice`,
-  `credited_on_main` = 0); `@accepted_credit` shows `owed` turning `done`. Lane logs: `credited at the checking
+  `credited_on_main` = 0); `@accepted_credit` shows `owed` turning `ok` (paid). Lane logs: `credited at the checking
   server's accept`. Worker logs: no 5xx spike on `/api/queue`.
 - Rollback, in this order (stop the producers, drain, only then credit off):
   1. **Stop every producer** (nothing new is credited): `SITE_ACCEPT_SHADOW=0` (the GitHub lanes stop calling `accept`
@@ -237,10 +242,13 @@ shadow values (precondition 5), so the lane, which goes live by itself the momen
      `systemctl stop lts-accept-lane` (files given back). Check: no new `accept` in the Worker logs, `@queue_accepted`
      no longer rising. Credit stays on and the kill off, so the mirror keeps putting credited files on main; every other
      file lands the normal way.
-  2. **Drain**: `SITE_ACCEPT_MIRROR=1` stays on; wait for `@mirror` to show no `pending` row and `@accepted_credit` no
-     `owed` row older than the landing sweep. A row the mirror cannot take (`mirror_conflict`) is decided by a person
+  2. **Drain**: `SITE_ACCEPT_MIRROR=1` stays on; wait for `@mirror` to show no `pending` row **and `@accepted_unpaid`
+     to show no row at all**: no `accepted` receipt whose credit is `owed`, `held` or `withheld` (at ANY age, not only
+     old `owed`) or unset. With credit off the credit sweep reads `landed` rows only (`SubmitStore.owed`), so an unpaid
+     `accepted` row left behind is never paid. A row the mirror cannot take (`mirror_conflict`) is decided by a person
      (it stays credited; never revoked).
-  3. **Credit off**: `OMA_ACCEPT_CREDIT "0"` (commit to `cloudflare.config.ts`) only once 2 is done. Switching it off
+  3. **Credit off**: `OMA_ACCEPT_CREDIT "0"` (commit to `cloudflare.config.ts`) only once 2 is done (`@mirror` no
+     `pending`, `@accepted_unpaid` empty). Switching it off
      earlier strands every credited, unmirrored receipt: the mirror answers only while credit is on and the kill off, and
      its credit is owed until it lands.
   Emergency (something is being credited wrongly, now): the kill row first, then 1, then clear the kill (after a person
@@ -316,7 +324,9 @@ The script reads `sqlite_master` once, then runs each `-- @name` statement on it
 --remote --json`; a statement whose `[needs: …]` table does not exist is skipped without being run, and says so
 (`sub_accept` appears with the first shadow call, `sub_path_reserve` with 0014 or the Worker's first use). Without
 wrangler, paste a statement into the D1 Console after replacing `__SINCE__`. `OMA_SCORECARD_SQLITE=<file>` runs it on a
-local copy (`tests/test_shadow_scorecard.sh`).
+local copy (`tests/test_shadow_scorecard.sh`). It ends with `== scorecard: N ran, N skipped, N failed` and exits 0
+only when every selected statement ran: 1 when one failed, 3 when one was skipped (a missing table or column, e.g.
+migration 0018 not applied and the new accept code not run yet). A skipped criterion is not measured: not a pass.
 
 The window is every row first evaluated **or re-evaluated** at or after `__SINCE__` (`accepted_at` or `updated_at`): a
 receipt first evaluated before the window and credited inside it is counted (`@carried_in` lists how many).
@@ -331,20 +341,21 @@ only. The exactly-once check is `tools/credit_check.py`, next section.
 | `@tables` | — | `sub_accept`, `sub_accept_vs_outcome` exist once lanes call `accept` |
 | `@kill` | 4 | no `accept_kill`; no `accept_credit_on` while shadow |
 | `@queue_accepted`, `@queue_states` | shadow | 0 `accepted` (`@queue_states` reads ~100k index entries) |
-| `@ledger_now`, `@main_now` | 5 | seeded 1, no generation in flight, through < 60 min |
-| `@volume`, `@by_refuse_reason`, `@by_reason`, `@per_hour` | 1 | ≥ 24 h, ≥ 1,000 decided |
+| `@ledger_now`, `@main_now` | 5 | seeded 1, no generation in flight, through < 60 min; `observed_age_min` ≤ 30 |
+| `@volume`, `@by_refuse_reason`, `@by_reason`, `@per_hour` | 1 | ≥ 5 h with the ledger fresh |
 | `@false_credits`, `@false_credit_rows`, `@missed_credits` | 2 | class `checker` 0; others explained |
-| `@signatures` | 3 | sig_ok 100 % where a key is present (pre-fix rows: 0, expected) |
+| `@signatures` | 3 | one row per key: sig_ok 100 % where a key is present (pre-fix rows lower it: expected) |
 | `@receipt_binding`, `@signatures_after` | 3 | from `--after`: sig_ok 100 % of rows with a receipt, `receipt_mismatch` 0 |
 | `@receipt_mismatch_rows`, `@receipt_reused_rows` | 3 | each row explained (`receipt_reused`: refused, nothing credited) |
-| `@recheck`, `@recheck_mismatches` | 4 | 0 `mismatch` |
+| `@recheck`, `@recheck_mismatches` | 4 | 0 `mismatch` (by `recheck_at`) |
 | `@ledger_unknown` | 5 | 0 in fresh hours |
-| `@double_credit`, `@double_credit_rows` | 6 | 0 with `double_at`, or explained |
+| `@double_credit`, `@double_credit_rows` | 6 | 0 with `double_at` (by `double_at` / `credit_at`), or explained |
 | `@alerts`, `@alert_rows` | drill | only `drill` rows (forced 1) |
 | `@fill_lag`, `@row_counts` | 7 | flat |
 | `@carried_in` | window | rows first evaluated before the window, re-evaluated inside it (counted everywhere) |
 | `@exactly_once_d1` | go gate 5 (D1 half) | empty; NOT the credit check |
-| `@path_reserve`, `@mirror`, `@accepted_credit` | live | leases/accept rows; pending drains; owed → done |
+| `@path_reserve`, `@mirror`, `@accepted_credit` | live | leases/accept rows; pending drains; owed → `ok` (paid) |
+| `@accepted_unpaid` | rollback | empty before `OMA_ACCEPT_CREDIT "0"` (owed/held/withheld at any age, or unset) |
 
 `@false_credits` classes come from the real rejection reason (`sub_accept.outcome_reason`, else `sub_queue.reason`):
 `checker` (`does not compile…`, `lint:…`, checker/sorry/axiom), `excluded_on_main` (`already on main…`),
@@ -402,7 +413,7 @@ first-eligible-in-window, a reduction's double, `#closed` parents, no `sub_queue
   `hzSeq` (`lib/submitstore.ts`, same branch).
 - **Shadow volume** (19 Dec 15:4xZ: `sub_accept` did not exist yet; ~21:30Z a read-only count found 218 rows and
   `sub_path_reserve` present and empty). The window for go gate 2 starts only at the c11/r11 reseed.
-- **Window length vs tonight.** Criterion 1 asks ≥ 24 h; the owner asks for live tonight after ~5 h. Only Julian can
-  shorten it (and the ≥ 1,000 decided rows still apply).
+- **Window length.** Decided: criterion 1 is ≥ 5 h of shadow with the ledger seeded and fresh (the earlier ≥ 24 h and
+  ≥ 1,000 decided rows are superseded).
 - The mirror pushes credited paths without a `path_reserve` lease; it relies on the site's own `accept` reservation
   (kind `accept`, held until mirrored). Confirm that is the intended contract.

@@ -10,6 +10,9 @@
 # --after: the receipt statements' start (__AFTER__; default the window start): the deploy of the receipt seq fix and
 # receipt_reused (@receipt_binding, @signatures_after, @receipt_mismatch_rows, @receipt_reused_rows).
 #
+# Exit: 0 every selected statement ran; 1 one failed (or none was selected); 3 none failed but one was skipped (a missing
+# table or column: its criterion is not measured, so the scorecard is not a pass); 2 bad arguments.
+#
 # The scorecard does NOT measure "credited exactly once" (agree is per row): run tools/credit_check.py for that.
 #
 # Needs npx wrangler with CLOUDFLARE_API_TOKEN (D1 read) and CLOUDFLARE_ACCOUNT_ID, as for any `wrangler d1 execute`.
@@ -26,6 +29,7 @@ case $db in oma-catalog|lts-bio-desk|lts-proposals) echo "refused: $db is not th
 local_db=${OMA_SCORECARD_SQLITE:-}
 sql=$(dirname "$0")/shadow_scorecard.sql
 want=" $* "
+stmts=$(mktemp); trap 'rm -f "$stmts"' EXIT
 
 # query <sql>: prints wrangler's --json shape ([{"results": [...]}]); non-zero with the error text on failure
 query() {
@@ -54,20 +58,27 @@ awk -v s="$since" -v a="$after" '
             next }
   /^--/ || name == "" { next }
   { gsub(/__SINCE__/, s); gsub(/__AFTER__/, a); body = body " " $0 }
-  END { if (name != "") print name "\037" needs "\037" body }' "$sql" |
-# (\037 between the fields: a tab is IFS whitespace, and an empty needs would vanish)
-while IFS=$'\037' read -r name needs body; do
+  END { if (name != "") print name "\037" needs "\037" body }' "$sql" > "$stmts" || { echo "cannot read $sql" >&2; exit 1; }
+# (\037 between the fields: a tab is IFS whitespace, and an empty needs would vanish. Read from a file, not a pipe: the
+# counters below must survive the loop)
+ran=0; failed=0; skipped=0
+while IFS=$'\037' read -r -u 9 name needs body; do
   [[ $want == "  " || $want == *" $name "* ]] || continue
-  [[ $body =~ ^[[:space:]]*SELECT ]] || { echo "== @$name: not a SELECT, refused" >&2; continue; }
+  [[ $body =~ ^[[:space:]]*SELECT ]] || { echo "== @$name: not a SELECT, refused" >&2; failed=$((failed + 1)); continue; }
   echo "== @$name"
   missing=""; for t in $needs; do [[ $have == *" $t "* ]] || missing="$missing $t"; done
-  if [[ -n $missing ]]; then echo "   skipped: no table$missing (not created yet; not run)"; continue; fi
+  if [[ -n $missing ]]; then echo "   skipped: no table$missing (not created yet; not run)"; skipped=$((skipped + 1)); continue; fi
   if ! out=$(query "$body"); then
     if grep -q 'no such table' <<< "$out"; then echo "   skipped: $(grep -o 'no such table: [a-z_0-9]*' <<< "$out" | head -1) (not created yet)"
-    elif grep -q 'no such column' <<< "$out"; then echo "   skipped: $(grep -o 'no such column: [a-z_0-9.]*' <<< "$out" | head -1) (migration 0015 / the new accept code not run yet)"
-    else echo "   failed: $(tail -c 400 <<< "$out")"; fi
-    continue
+    elif grep -q 'no such column' <<< "$out"; then echo "   skipped: $(grep -o 'no such column: [a-z_0-9.]*' <<< "$out" | head -1) (its migration (0012, 0015, 0018) or the new accept code not run yet)"
+    else echo "   failed: $(tail -c 400 <<< "$out")"; failed=$((failed + 1)); continue; fi
+    skipped=$((skipped + 1)); continue
   fi
+  ran=$((ran + 1))
   jq -r '.[0].results // [] | if length == 0 then "   (no rows)" else (.[0] | keys_unsorted | join("\t")), (.[] | [.[] | tostring] | join("\t")) end' <<< "$out" 2>/dev/null ||
     echo "$out"
-done
+done 9< "$stmts"
+echo "== scorecard: $ran ran, $skipped skipped, $failed failed"
+if (( failed > 0 || ran + skipped == 0 )); then exit 1; fi
+if (( skipped > 0 )); then exit 3; fi
+exit 0
