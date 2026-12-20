@@ -193,6 +193,22 @@ Live needs them on, or rejected submitters sit in limbo; they turn on with live 
 - **No verdict in time, the server took no batch, a server-side error**: plain `defer`.
 All defers are bounded by the re-check bound above.
 
+### Held: a re-check mismatch the site may not hold yet
+
+Julian Ibarz + Codex on 0f1a254 (P1): when a GitHub lane's recheck outbox was lost and both the site's kill row and
+the lost tag failed to write, this lane, which read the site's gate only, held nothing. Now a GitHub lane writes a
+**pending-recheck obligation first**, the moment it finds a mismatch, before the send, the upload, the kill row or the
+lost tag (`tools/site_batch.sh recheck_pending_mark`): a tag `refs/tags/oma-recheck-lost/<run>-<attempt>-<job>-p<seq>`
+in the lost tags' form. The lane lists `ACCEPT_LANE_RECHECK_REF/*` (default `refs/tags/oma-recheck-lost/*`) in
+`ACCEPT_LANE_RECHECK_REMOTE` (default `https://github.com/lefttosolve2/open-math-agents.git`) with `git ls-remote`
+(no proxy, no credential helper, no redirect followed, `ACCEPT_LANE_RECHECK_TIMEOUT`, 30 s) before every claim and
+again before every `accept`. Any tag (a pending obligation, a lost outbox, a raw one not retired yet): nothing is
+claimed (logged `held, nothing claimed: ...`, counted as `recheck_held` in the status file), or the checked files go
+back as defers instead of being sent to `accept`; the lane waits `ACCEPT_LANE_IDLE_SECONDS` and reads again. Fail
+closed: no `git`, a listing that fails or times out, or a line that is not a ref holds the same way. The tags go only
+once the site confirmed the mismatch (its kill switch is set then): the GitHub lanes pull them, send their mismatches
+first and delete them (`recheck_outbox_send`). Not a stop: the lane goes on by itself once no tag is left.
+
 ### Stops
 
 - SIGTERM/SIGINT: the claim's files are given back **first** (a 429/5xx retried within `ACCEPT_LANE_STOP_BUDGET`,
@@ -302,6 +318,9 @@ ACCEPT_LANE_REJECT=auto
 ACCEPT_LANE_STATUS_FILE=/run/lts-lane/status.json
 # (optional: claim only submissions with no file already on main; off unless "1")
 # ACCEPT_LANE_NEW_PATHS=1
+# (the pending-recheck obligations; these are the defaults: the lane holds while a tag is there or the listing fails)
+# ACCEPT_LANE_RECHECK_REMOTE=https://github.com/lefttosolve2/open-math-agents.git
+# ACCEPT_LANE_RECHECK_REF=refs/tags/oma-recheck-lost
 ```
 
 `/etc/systemd/system/lts-accept-lane.service` (Julian's unit for hz1, box review of 310860f, as given; check with
@@ -309,7 +328,10 @@ ACCEPT_LANE_STATUS_FILE=/run/lts-lane/status.json
 so a wrong one fails the start instead of being skipped; `-` only on paths that may be absent. `IPAddressAllow`:
 the resolver, hz1 and Cloudflare's ranges as of 2026-12-19 (re-check at install; if they change, site calls fail
 closed). Exit 2 stays down (`RestartPreventExitStatus=2`); exit 3 and crashes restart 300 s later, at most 4 times an
-hour; the give-back first on stop (`TimeoutStopSec=180`).
+hour; the give-back first on stop (`TimeoutStopSec=180`). **Open for Julian (the pending-recheck obligations, above):**
+the lane now also needs `git` on hz1 and HTTPS to github.com (the `git` ranges of `https://api.github.com/meta`, not in
+the list below as given). Without them every listing fails and the lane holds (nothing claimed, logged every cycle):
+fail closed, never a claim without the read.
 
 ```ini
 [Unit]

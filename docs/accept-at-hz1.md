@@ -406,3 +406,13 @@ creates it on first use), shared by the accept and every publisher:
     that cannot be read is never deleted by the lanes: an operator deletes it by hand after reading it, and says so in
     the go-live notes.
   - Tests: `tests/test_site_batch_remote.sh` case 103i (9)-(14), `tests/test_recheck_outbox_workflows.py`.
+- **The pending-recheck obligation, written first** (Julian Ibarz + Codex on 0f1a254, P1: when the kill row and the lost
+  tag both failed to write, a fresh lane held nothing; the accept lane read the site's gate only). The moment a GitHub
+  lane finds a mismatch it writes it to its outbox, then a tag `refs/tags/oma-recheck-lost/<run>-<attempt>-<job>-p<seq>`
+  (the lost tags' form, its one file the mismatch), and only then sends it (`tools/site_batch.sh recheck_pending_mark`).
+  Every GitHub lane holds on it as on a lost tag and its pull sends the mismatch first; the accept lane holds on it too
+  (`tools/accept_lane.py recheck_hold`: before every claim and every `accept`; a listing that fails holds). It is deleted
+  only once the site confirmed the mismatch (its kill switch is set then). A mark that cannot be written is an ALERT
+  (that run holds anyway); the lost step now pushes the lost tag **before** it asks for the kill row, and its ALERT says
+  how many obligations were kept. The go-live gate above (no tag under `refs/tags/oma-recheck-lost/`) covers them.
+  Tests: `tests/test_site_batch_remote.sh` case 103j, `tests/test_accept_lane.sh` case 23.

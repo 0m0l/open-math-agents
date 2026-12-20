@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 103i:20"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 103i:20 103j:8"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2885,6 +2885,103 @@ if want 103i; then
   [[ $rc == 0 && $(tags) == refs/tags/oma-recheck-lost/706-2-3 && -s $BC/kbody ]] || { echo "both: rc $rc, tags $(tags)"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "103i: the lost recheck outbox (above)"
+
+fi
+# 103j. (Julian Ibarz + Codex, the live-reserve pass on 0f1a254, P1) the kill row AND the lost tag both fail to write: a
+# fresh lane held nothing. Now the pending-recheck obligation is written FIRST, when the mismatch is found
+# (recheck_report -> recheck_pending_mark), before the send, the upload, the kill row or the lost tag:
+# - the mismatch found with the site down: its tag <prefix>/<run>-<attempt>-<job>-p<seq> is there before the first send
+# - the lost step then fails at both the kill row and the lost tag: 1, the ALERT counts the obligation kept
+# - a fresh lane (a new runner, no outbox) holds on it; unreadable (the listing fails): holds
+# - it pulls the obligation, sends the mismatch: held while the site refuses; once the site confirmed it the tag is gone
+#   and the lane proceeds (cleared only after the recheck completed)
+# - the writing run clears its own obligation once the site took the mismatch
+# - the mark fails (the tags unreachable then): ALERT; the lost step keeps the lost tag BEFORE it asks for the kill row
+# - no SITE_RECHECK_LOST_REF: nothing written, no ALERT
+# (the accept lane's side, tools/accept_lane.py recheck_hold: tests/test_accept_lane.sh case 23)
+if want 103j; then
+(
+  FAILS=0
+  r=$fx/u99j; rm -rf "$r"; mkdir -p "$r"
+  eval "$(sed -n '/^recheck_report() {/,/^}/p; /^recheck_valid() {/,/^}/p; /^recheck_mismatch() {/p; /^recheck_taken() {/,/^}/p; /^recheck_lost_print() {/,/^}/p; /^recheck_post() {/,/^}/p; /^recheck_outbox_file() {/,/^}/p; /^recheck_outbox_add() {/,/^}/p; /^recheck_outbox_list() {/,/^}/p; /^recheck_outbox_take() {/,/^}/p; /^recheck_outbox_pull() {/,/^}/p; /^recheck_artifacts_fresh() {/,/^}/p; /^recheck_outbox_pending() {/,/^}/p; /^recheck_outbox_send() {/,/^}/p; /^recheck_lost_prefix() {/,/^}/p; /^recheck_lost_remote() {/p; /^recheck_lost_git() {/,/^}/p; /^recheck_lost_take() {/,/^}/p; /^recheck_kill_post() {/,/^}/p; /^recheck_lost_push() {/,/^}/p; /^recheck_lost_commit() {/,/^}/p; /^recheck_pending_mark() {/,/^}/p; /^recheck_outbox_lost() {/,/^}/p' "$here/tools/site_batch.sh")"
+  for f in recheck_report recheck_pending_mark recheck_outbox_pull recheck_outbox_pending recheck_outbox_send recheck_outbox_lost recheck_kill_post recheck_lost_commit; do
+    declare -F "$f" > /dev/null || { echo "$f not found"; FAILS=1; }
+  done
+  (( FAILS == 0 )) || exit 1
+  BC=$r/.bc; mkdir -p "$BC"; log() { printf '%s\n' "$*" >> "$BC/log"; }
+  time_left() { return 0; }; token() { echo t; }; sleep() { :; }; SITE=http://127.0.0.1:9; REPO=o/r; unset GH_TOKEN SITE_RECHECK_ARTIFACTS SITE_RECHECK_LOST_NAME
+  export SITE_RECHECK_OUTBOX=$BC/rbox.jsonl
+  git init -q --bare "$r/origin.git"
+  export SITE_RECHECK_LOST_REMOTE=$r/origin.git SITE_RECHECK_LOST_REF=refs/tags/oma-recheck-lost GITHUB_RUN_ID=800 GITHUB_RUN_ATTEMPT=1 GITHUB_JOB=batch
+  tags() { git -C "$r/origin.git" for-each-ref --format='%(refname)' refs/tags/ | tr '\n' ' ' | sed 's/ $//'; }
+  # (the site: CODE for 'recheck', KILL_CODE for 'accept_kill'; the tags as they stood at each call, in sent.tags / kill.tags)
+  curl() {
+    local o=/dev/null b; while (( $# )); do [[ $1 == -o ]] && { o=$2; shift; }; shift; done
+    b=$(cat)
+    if [[ $(jq -r .action <<< "$b" 2>/dev/null) == accept_kill ]]; then
+      printf '%s\n' "$b" >> "$BC/kbody"; tags >> "$BC/kill.tags"; echo >> "$BC/kill.tags"
+      [[ ${KILL_CODE:-200} != 200 ]] || echo '{"ok": true, "killed": true, "kill": "{}"}' > "$o"
+      printf '%s' "${KILL_CODE:-200}"; return 0
+    fi
+    printf '%s\n' "$b" >> "$BC/rbody"; tags >> "$BC/sent.tags"; echo >> "$BC/sent.tags"
+    jq -c '{ok: true, killed: true, results: [.results[] | {seq, ok: true}]}' <<< "$b" > "$o" 2>/dev/null
+    printf '%s' "${CODE:-200}"
+  }
+  mis() { N=1; SEQ=("$1"); declare -gA RSAMPLE=([0]=1) RSENT=() RMATCH=() RMIS=([0]="uses sorry") RQUEUED=() RPEND=(); }
+  P91=refs/tags/oma-recheck-lost/800-1-batch-p91
+  # (1) the mismatch found with the site down: the obligation is written before the first send, and stays
+  mis 91; CODE=503 recheck_report mismatch
+  [[ $(tags) == "$P91" ]] || { echo "mark: tags [$(tags)]"; FAILS=1; }
+  [[ $(head -1 "$BC/sent.tags" 2>/dev/null) == "$P91" ]] || { echo "mark: not written before the send: [$(head -1 "$BC/sent.tags" 2>/dev/null)]"; FAILS=1; }
+  [[ $(git -C "$r/origin.git" cat-file blob "$P91:oma-recheck-outbox.jsonl" 2>/dev/null | jq -c '[.seq, .match]') == "[91,false]" ]] || { echo "mark: the tag does not hold the mismatch"; FAILS=1; }
+  [[ -z $(git -C "$r/origin.git" log -1 --format=%P "$P91") ]] || { echo "mark: not a parentless commit"; FAILS=1; }
+  grep -q "pending-recheck obligation of seq 91 kept as the tag $P91" "$BC/log" || { echo "mark: not logged: $(cat "$BC/log")"; FAILS=1; }
+  [[ ${RPEND[0]:-} == 1 && -z ${RSENT[0]:-} ]] || { echo "mark: RPEND ${RPEND[0]:-} RSENT ${RSENT[0]:-}"; FAILS=1; }
+  # (written once: a second report does not push it again)
+  CODE=503 recheck_report mismatch; RPEND=(); CODE=503 recheck_report mismatch
+  (( $(grep -c "kept as the tag $P91" "$BC/log") == 1 )) || { echo "mark: written more than once"; FAILS=1; }
+  # (2) the lost step: the site, the kill row AND the lost tag all fail: 1, and the ALERT counts the obligation kept
+  rm -f "$BC/kbody"; rc=0; CODE=503 KILL_CODE=503 SITE_RECHECK_LOST_REMOTE=$r/none.git SITE_RECHECK_LOST_NAME=0 recheck_outbox_lost || rc=$?
+  [[ $rc == 1 && -s $BC/kbody ]] || { echo "both fail: rc $rc, kill asked: $(grep -c . "$BC/kbody" 2>/dev/null)"; FAILS=1; }
+  grep -q "could NOT be set (only the lanes that read the tags hold)\|could NOT be set: NO shared hold" "$BC/log" &&
+    grep -q "pending-recheck obligations (tags written when each mismatch was found): 1 of 1" "$BC/log" || { echo "both fail: not said: $(tail -3 "$BC/log")"; FAILS=1; }
+  [[ $(tags) == "$P91" ]] || { echo "both fail: the obligation gone: [$(tags)]"; FAILS=1; }
+  # (3) a fresh lane (a new runner: no outbox, another run) holds on the obligation; a listing that fails holds too
+  W=$BC; BC=$r/.fresh; mkdir -p "$BC"; export GITHUB_RUN_ID=801 SITE_RECHECK_OUTBOX=$r/.fresh/rbox.jsonl
+  recheck_outbox_pending || { echo "fresh: not held by the obligation"; FAILS=1; }
+  grep -q "a lost outbox waits for the site ($P91" "$BC/log" || { echo "fresh: not logged: $(cat "$BC/log")"; FAILS=1; }
+  SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_outbox_pending && grep -q "the lost outboxes could not be listed: no acceptance" "$BC/log" || { echo "fresh: an unreadable obligation did not hold"; FAILS=1; }
+  # (4) it pulls the obligation: the mismatch joins its outbox; held while the site refuses, the tag kept
+  recheck_outbox_pull || { echo "fresh pull: 1: $(cat "$BC/log")"; FAILS=1; }
+  jq -se 'map(.seq) == [91]' "$SITE_RECHECK_OUTBOX" > /dev/null 2>&1 || { echo "fresh pull: the outbox $(cat "$SITE_RECHECK_OUTBOX" 2>/dev/null)"; FAILS=1; }
+  CODE=503 recheck_outbox_send 1 && { echo "fresh: send 0 on a refusal"; FAILS=1; }
+  [[ $(tags) == "$P91" ]] && recheck_outbox_pending || { echo "fresh: the obligation cleared before the site took it: [$(tags)]"; FAILS=1; }
+  # (the site confirms the mismatch (its kill row set): the obligation deleted, the lane proceeds)
+  recheck_outbox_send 1 || { echo "fresh: send 1 on 200: $(tail -3 "$BC/log")"; FAILS=1; }
+  [[ -z $(tags) ]] && ! recheck_outbox_pending || { echo "fresh: not cleared after the recheck: [$(tags)]"; FAILS=1; }
+  # (5) the writing run clears its own obligation once the site took the mismatch
+  BC=$W; export SITE_RECHECK_OUTBOX=$W/rbox.jsonl GITHUB_RUN_ID=800; rm -f "$BC/log"
+  mis 92; CODE=503 recheck_report mismatch
+  [[ $(tags) == *800-1-batch-p92* ]] || { echo "own: p92 not written: [$(tags)]"; FAILS=1; }
+  recheck_report mismatch
+  [[ ${RSENT[0]:-} == 1 && ! -e $SITE_RECHECK_OUTBOX && ! -e $SITE_RECHECK_OUTBOX.pending ]] || { echo "own: not sent: $(cat "$SITE_RECHECK_OUTBOX" 2>/dev/null)"; FAILS=1; }
+  [[ $(tags) != *800-1-batch-p92* ]] || { echo "own: the obligation kept after the site took it: [$(tags)]"; FAILS=1; }
+  # (6) the mark fails (the tags unreachable when found): ALERT; the lost step keeps the lost tag BEFORE the kill row
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  rm -rf "$BC"; mkdir -p "$BC"; export GITHUB_RUN_ID=802
+  mis 93; CODE=503 SITE_RECHECK_LOST_REMOTE=$r/none.git recheck_report mismatch
+  [[ -z ${RPEND[0]:-} && -z $(tags) ]] || { echo "mark fails: RPEND ${RPEND[0]:-} tags [$(tags)]"; FAILS=1; }
+  grep -q "ALERT recheck: the pending-recheck obligation of seq 93 (refs/tags/oma-recheck-lost/802-1-batch-p93) could not be written" "$BC/log" || { echo "mark fails: not ALERTed: $(cat "$BC/log")"; FAILS=1; }
+  rc=0; CODE=503 KILL_CODE=503 SITE_RECHECK_LOST_NAME=0 recheck_outbox_lost || rc=$?
+  [[ $rc == 1 && $(head -1 "$BC/kill.tags" 2>/dev/null) == refs/tags/oma-recheck-lost/802-1-0 ]] || { echo "lost order: rc $rc, tags at the kill [$(head -1 "$BC/kill.tags" 2>/dev/null)]"; FAILS=1; }
+  grep -q "pending-recheck obligations (tags written when each mismatch was found): 0 of 1" "$BC/log" || { echo "lost order: the count: $(tail -2 "$BC/log")"; FAILS=1; }
+  # (7) no SITE_RECHECK_LOST_REF: nothing written, no ALERT
+  git -C "$r/origin.git" for-each-ref --format='delete %(refname)' refs/tags/ | git -C "$r/origin.git" update-ref --stdin
+  rm -rf "$BC"; mkdir -p "$BC"
+  SITE_RECHECK_LOST_REF= recheck_pending_mark '{"seq": 94, "match": false}' && { echo "no prefix: 0"; FAILS=1; }
+  [[ -z $(tags) ]] && ! grep -q ALERT "$BC/log" 2>/dev/null || { echo "no prefix: [$(tags)] $(cat "$BC/log" 2>/dev/null)"; FAILS=1; }
+  rm -rf "$r"; exit "$FAILS"
+) || fail "103j: the pending-recheck obligation (above)"
 
 fi
 # 103d. (review P1-5) A statement credited at the checking server's accept (final on the site, on main only once

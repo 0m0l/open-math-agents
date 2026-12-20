@@ -6,6 +6,14 @@ run under systemd on the checking box as its own Unix user (docs/accept-lane.md)
             GET /v1/capacity (its top-level room, the key's room as an extra cap: the claim's size) through the PUBLIC
             HTTPS gateway (LEANFAST_URL), with the lane's own gateway key lts-hzlane-1 (tools/leanfast.py: the same
             request signing and answer handling as tools/site_batch_remote.sh). No room: wait.
+  hold      the pending-recheck obligations first (recheck_hold): while any tag is under ACCEPT_LANE_RECHECK_REF
+            (refs/tags/oma-recheck-lost) in ACCEPT_LANE_RECHECK_REMOTE, a re-check mismatch some GitHub lane found waits
+            for the site (tools/site_batch.sh recheck_pending_mark writes one the moment it finds the mismatch, before
+            the send, the kill row or the lost tag; recheck_outbox_lost keeps the rest): nothing is claimed. Read again
+            before every 'accept' (a tag pushed while the claim was checked: the files given back). Fail closed: no
+            git, a listing that fails or a line that is not a ref holds too. The GitHub lanes delete a tag only once the
+            site confirmed its mismatch (its kill switch is set then); Julian Ibarz + Codex on 0f1a254, P1: when the
+            kill row and the tag both failed to write, this lane, reading the site's gate only, held nothing.
   mode      'main_state' gives the commit of main the site's index holds (sent as oma_commit) and the site's acceptMode,
             which the site's gate enforces (lib/acceptlane.ts):
               shadow (the site's OMA_ACCEPT_CREDIT off): a SAMPLE only (the GitHub lanes already record their own
@@ -77,17 +85,22 @@ Config, environment only (no secret in the environment: both keys are read from 
   ACCEPT_LANE_ACCEPT_CHUNK_BYTES (262144, 4096..450000), ACCEPT_LANE_STOP_BUDGET (90, 10..600),
   ACCEPT_LANE_IDLE_ONLY (1, the default: no claim while hz1's signed /v1/capacity shows queued_all > 0 or no free
   slots, and a shadow claim is at most its free slots; 0: off), ACCEPT_LANE_STATUS_FILE (optional: a JSON status line, counts and hz1 busy %, rewritten each cycle), ACCEPT_LANE_ONCE,
+  ACCEPT_LANE_RECHECK_REMOTE   where the pending-recheck obligations are (default
+                               https://github.com/lefttosolve2/open-math-agents.git; https only, no credentials in it, read
+                               with `git ls-remote`, no redirect followed, no proxy, no credential helper)
+  ACCEPT_LANE_RECHECK_REF      their tags' prefix (default refs/tags/oma-recheck-lost, as SITE_RECHECK_LOST_REF);
+  ACCEPT_LANE_RECHECK_TIMEOUT  seconds a listing may take (30, 5..120; past it: held)
   ACCEPT_LANE_NEW_PATHS ("1": every claim asks newPaths, so the site leaves out the submissions with a file whose path is
   already on main, which can never be credited at acceptance (path_on_main); "" or "0", the default: off, the claim as
   before; a site that does not echo it ignored it: logged, the claim goes on).
-  Tests only: ACCEPT_LANE_ALLOW_HTTP=1 (http and loopback URLs), ACCEPT_LANE_ALLOW_TEST_KEYS=1, ACCEPT_LANE_ED25519=ref
+  Tests only: ACCEPT_LANE_ALLOW_HTTP=1 (http and loopback URLs; a local repository as ACCEPT_LANE_RECHECK_REMOTE), ACCEPT_LANE_ALLOW_TEST_KEYS=1, ACCEPT_LANE_ED25519=ref
   (the built-in verifier even with `cryptography` installed).
 Every 429 from the site is logged on its own line, "site 429 rate_limited #<count> ...", and counted (site_429 in
 the status file).
 Logs: ids, paths, hashes, counts and status codes only; never a token, a file's text, or the server's reasons (they
 can quote the file); the reasons go to the site in the report, as every lane sends them.
 """
-import base64, calendar, hashlib, importlib.util, json, os, re, secrets, signal, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, calendar, hashlib, importlib.util, json, os, re, secrets, shutil, signal, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STOP = threading.Event()
@@ -373,6 +386,51 @@ def prerequisite_of(path: str):
 
 def git_blob(data: bytes) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+# --- the pending-recheck obligations (tools/site_batch.sh recheck_pending_mark, recheck_outbox_lost) -----------------
+RECHECK_REMOTE_DEFAULT = "https://github.com/lefttosolve2/open-math-agents.git"
+RECHECK_REF_DEFAULT = "refs/tags/oma-recheck-lost"
+RECHECK_REF_RE = re.compile(r"^refs/tags/[A-Za-z0-9._-]{1,60}$")
+RECHECK_LINE_RE = re.compile(r"^[0-9a-f]{40}\t(refs/[\x21-\x7e]{1,300})$")
+
+
+def recheck_hold(cfg) -> str:
+    """Why the lane holds now, "" when it may go on: the tags under cfg.recheck_ref in cfg.recheck_remote (a re-check
+    mismatch a GitHub lane found that the site has not confirmed: its pending-recheck obligation, a lost outbox, or a raw
+    one an operator has not retired), or why they could not be read (fail closed: no git, git failing or past
+    cfg.recheck_timeout, a line that is not a ref). Only ref names are logged; git runs with no proxy, no credential
+    helper, no prompt, no redirect followed and no configuration but its own."""
+    git = shutil.which("git")
+    if not git:
+        return "git not found: the pending-recheck obligations cannot be read"
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": "/nonexistent", "LANG": "C", "LC_ALL": "C",
+           "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_ASKPASS": "",
+           "SSH_ASKPASS": ""}
+    cmd = [git, "-c", "http.followRedirects=false", "-c", "credential.helper=", "-c", "protocol.version=2",
+           "ls-remote", "--refs", cfg.recheck_remote, cfg.recheck_ref + "/*"]
+    try:
+        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           env=env, timeout=cfg.recheck_timeout, check=False)
+    except subprocess.TimeoutExpired:
+        return f"the pending-recheck obligations could not be listed (no answer in {cfg.recheck_timeout} s)"
+    except (OSError, subprocess.SubprocessError):
+        return "the pending-recheck obligations could not be listed (git did not run)"
+    if p.returncode != 0:
+        return f"the pending-recheck obligations could not be listed (git exit {p.returncode})"
+    refs = []
+    for line in p.stdout.decode("utf-8", "replace").splitlines():
+        if not line.strip():
+            continue
+        m = RECHECK_LINE_RE.match(line)
+        if not m:
+            return "the pending-recheck obligations' listing holds a line that is not a ref"
+        refs.append(m.group(1))
+    if refs:
+        # (the names as listed: printable ASCII with no space, RECHECK_LINE_RE; at most 3, 120 characters each)
+        return (f"{len(refs)} pending-recheck obligation(s) under {cfg.recheck_ref}/ ({', '.join(r[:120] for r in refs[:3])}"
+                + (", ..." if len(refs) > 3 else "") + "): a re-check mismatch the site has not confirmed")
+    return ""
 
 
 # --- the site -------------------------------------------------------------------------------------------------------
@@ -666,6 +724,13 @@ def run_claim(cfg, site: Site, slot: int, stats: dict) -> str:
                 log(f"slot {slot}: hz1 has a queue, skipping claim (queued {qa if qa is not None else '?'}, "
                     f"free slots {free if free is not None else '?'})")
                 return "shadow" if stats.get("mode") == "shadow" else "idle"
+        # (the pending-recheck obligations: a mismatch the site may not hold yet; unreadable: held, fail closed)
+        why = recheck_hold(cfg)
+        if why:
+            stats["recheck_held"] = stats.get("recheck_held", 0) + 1
+            log(f"slot {slot}: held, nothing claimed: {why}")
+            write_status(cfg, stats)
+            return "idle"
         st, ms = site.post({"action": "main_state"})
         commit = (ms or {}).get("state", {}).get("commit") if isinstance(ms, dict) else None
         if st != 200 or not isinstance(commit, str) or not HEX40.match(commit):
@@ -838,6 +903,15 @@ def check_claim(cfg, site, slot, claim, commit, files, stats, mode="shadow") -> 
             out[s] = defer(s, f"{kind}: {reason.strip()[:200]}" if reason.strip() else kind, rs(s), **flags)
         if refused:
             log(f"slot {slot}: claim {claim}: receipts refused here: {json.dumps(refused, sort_keys=True)}")
+        if sendable and not STOP.is_set():
+            # (the obligations read again: one pushed while this claim was checked holds its accepts too)
+            why = recheck_hold(cfg)
+            if why:
+                stats["recheck_held"] = stats.get("recheck_held", 0) + 1
+                log(f"slot {slot}: claim {claim}: held before the accept: {why}: {len(sendable)} file(s) given back")
+                for f in sendable:
+                    out[f["seq"]] = defer(f["seq"], "held: a re-check mismatch is pending (not sent to accept)", rs(f["seq"]))
+                sendable = []
         if sendable and not STOP.is_set():
             # (in chunks: the site reads a body of 512 KB at most; one 413 would defer every file)
             chunks, cur, size = [], [], 64
@@ -1074,6 +1148,18 @@ def config() -> "Cfg | None":
     c.max_syncs = num("ACCEPT_LANE_MAX_SYNC_FAULTS", 3, 1, 20)
     c.sync_backoff = num("ACCEPT_LANE_SYNC_BACKOFF", 60, 1, 3600)
     c.sync_backoff_max = num("ACCEPT_LANE_SYNC_BACKOFF_MAX", 900, 1, 21600)
+    c.recheck_remote = e.get("ACCEPT_LANE_RECHECK_REMOTE", RECHECK_REMOTE_DEFAULT).strip()
+    rp = urllib.parse.urlsplit(c.recheck_remote)
+    if rp.scheme == "https" and rp.hostname and not (rp.username or rp.password or rp.query or rp.fragment):
+        pass
+    elif allow_http and (rp.scheme in ("http", "file") or (not rp.scheme and c.recheck_remote.startswith("/"))):
+        pass   # (tests only: a local repository)
+    else:
+        errs.append("ACCEPT_LANE_RECHECK_REMOTE must be an https URL with no credentials in it")
+    c.recheck_ref = e.get("ACCEPT_LANE_RECHECK_REF", RECHECK_REF_DEFAULT).strip()
+    if not RECHECK_REF_RE.match(c.recheck_ref):
+        errs.append("ACCEPT_LANE_RECHECK_REF must be a tag prefix refs/tags/<name>")
+    c.recheck_timeout = num("ACCEPT_LANE_RECHECK_TIMEOUT", 30, 5, 120)
     c.status_file = e.get("ACCEPT_LANE_STATUS_FILE", "").strip()
     c.once = e.get("ACCEPT_LANE_ONCE") == "1"
     np = e.get("ACCEPT_LANE_NEW_PATHS", "").strip()
@@ -1099,11 +1185,12 @@ def main() -> int:
         STOP.set()
     for s in (signal.SIGTERM, signal.SIGINT):
         signal.signal(s, on_stop)
-    stats = {"credited": 0, "given_back": 0, "rejected": 0, "would_accept": 0, "site_429": 0, "busy_pct": None, "mode": None}
+    stats = {"credited": 0, "given_back": 0, "rejected": 0, "would_accept": 0, "site_429": 0, "recheck_held": 0, "busy_pct": None, "mode": None}
     site = Site(cfg.site, cfg.site_key, stats)
     log(f"on: live {cfg.inflight} claim(s) of at most {cfg.max_files} files; shadow {cfg.shadow_files} files every "
         f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s); rejections {cfg.reject}; checks state "
-        + ("kept" if cfg.checks.path else "in memory") + ("; new paths only (newPaths)" if cfg.new_paths else ""))
+        + ("kept" if cfg.checks.path else "in memory") + ("; new paths only (newPaths)" if cfg.new_paths else "")
+        + f"; held while a tag is under {cfg.recheck_ref}/")
     threads = [threading.Thread(target=slot_loop, args=(cfg, site, k + 1, stats), daemon=True) for k in range(cfg.inflight)]
     for t in threads:
         t.start()

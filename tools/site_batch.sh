@@ -215,7 +215,8 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
 # acceptRecheck); logged here too. Never changes a verdict here (the check here is the official one, as without it).
 # r2 review: the mismatches are sent BEFORE accept_shadow (recheck_report mismatch: the switch is set before any new
 # acceptance) and the matches AFTER it (recheck_report match: before, the row did not exist yet and 'ok' updated none,
-# P2). A mismatch is durable (P1-d): written to the runner's recheck outbox before it is sent, sent with up to 3 tries,
+# P2). A mismatch is durable (P1-d): written to the runner's recheck outbox before it is sent, then its pending-recheck
+# obligation (a tag every lane reads, the accept lane too: recheck_pending_mark), sent with up to 3 tries,
 # and dropped from it only once the site took it (HTTP 200); what is left is sent again by every later landing step and
 # every later run of this runner (recheck_outbox_send), and while anything is left, or once this run saw a mismatch,
 # this runner sends no acceptance (accept_shadow). A match is sent once (a lost answer: the next landing step of the run).
@@ -237,6 +238,9 @@ recheck_report() {
         if recheck_outbox_add "$line"; then RQUEUED[$k]=1
         else log "ALERT recheck: the mismatch of receipt ${SEQ[$k]} could not be written to the recheck outbox ($(recheck_outbox_file 2>/dev/null || echo '?'))"; fi
       fi
+      # (then the pending-recheck obligation every lane reads, before any send, kill row or lost tag:
+      # recheck_pending_mark; written once, tried again by every later call while it could not be)
+      [[ -n ${RPEND[$k]:-} ]] || { recheck_pending_mark "$line" && RPEND[$k]=1; }
       [[ -n ${RQUEUED[$k]:-} ]] && { ks+=("$k"); continue; }   # (sent from the outbox below)
     else
       [[ $mode == mismatch ]] && continue
@@ -560,7 +564,9 @@ recheck_outbox_send() {
     : > "$f.pulled"
     [[ ! -s $f.spent ]] || { tail -n 2000 "$f.spent" > "$f.spent.tmp" && mv -f "$f.spent.tmp" "$f.spent"; } || rm -f "$f.spent.tmp"
   fi
-  # (the lost outboxes pulled, recheck_outbox_lost: the site took every mismatch they held)
+  # (the lost outboxes pulled, recheck_outbox_lost, and this run's own pending-recheck obligations, recheck_pending_mark:
+  # the site took every mismatch they held, so its kill row holds now)
+  [[ -e $f ]] || rm -f "$f.pending"
   if [[ ! -e $f && -s $f.pulledtags ]] && p=$(recheck_lost_prefix); then
     local dels=()
     while read -r ref; do [[ $ref == "$p/"* ]] && dels+=(":$ref"); done < "$f.pulledtags"
@@ -665,15 +671,57 @@ recheck_lost_commit() {
     tree=$(printf '100644 blob %s\toma-recheck-outbox.jsonl\n' "$blob" | recheck_lost_git 30 mktree) &&
     recheck_lost_git 30 -c user.name=batch -c user.email=batch@localhost commit-tree "$tree" -m "$2"
 }
+# recheck_pending_mark <mismatch JSON>: the pending-recheck obligation, written FIRST (Julian Ibarz + Codex, the
+# live-reserve pass on 0f1a254, P1: when the kill row AND the lost tag both failed to write, a fresh lane held nothing,
+# the accept lane reading the site's gate only). Written by recheck_report the moment a mismatch joins the recheck
+# outbox: before it is sent, before any upload, kill row or lost tag is tried, so whatever fails after it, it is there.
+# A tag <SITE_RECHECK_LOST_REF>/<run>-<attempt>-<name>-p<seq> in the lost tags' form (a parentless commit, its one file
+# oma-recheck-outbox.jsonl holding this mismatch): every GitHub lane holds while any tag is under the prefix
+# (recheck_outbox_pending, read on every call) and its pull sends the mismatch to the site first (recheck_outbox_pull);
+# the accept lane holds on it too (tools/accept_lane.py recheck_hold: fail closed, an unreadable listing holds). Cleared
+# only once the site confirmed the mismatch (its kill row is then set): its ref joins <outbox>.pulledtags, which
+# recheck_outbox_send deletes once the outbox is empty (as any lane that pulled it does). <outbox>.pending: the seqs
+# marked. 0 when written (or already); 1 when not (ALERT; this run holds anyway, its outbox is not empty, and its lost
+# step keeps the lost tag before the kill row) or when SITE_RECHECK_LOST_REF is not set (no ALERT: nowhere to write it).
+recheck_pending_mark() {
+  local f s p name ref c tmp t ok=0
+  f=$(recheck_outbox_file) || return 1
+  recheck_mismatch "$1" || return 1
+  s=$(jq -r '.seq' <<< "$1" 2>/dev/null) && [[ $s =~ ^[0-9]+$ ]] || return 1
+  grep -qx "$s" "$f.pending" 2>/dev/null && return 0
+  p=$(recheck_lost_prefix) || return 1
+  name=${SITE_RECHECK_LOST_NAME:-${GITHUB_JOB:-job}}; [[ $name =~ ^[A-Za-z0-9._-]{1,40}$ ]] || name=job
+  ref="$p/${GITHUB_RUN_ID:-0}-${GITHUB_RUN_ATTEMPT:-1}-$name-p$s"
+  if tmp=$(mktemp "$f.mark.XXXXXX"); then
+    jq -c . <<< "$1" > "$tmp" 2>/dev/null && c=$(recheck_lost_commit "$tmp" "pending recheck: the mismatch of seq $s, every lane holds until the site confirmed it") || c=""
+    rm -f "$tmp"
+  fi
+  if [[ -n ${c:-} ]]; then
+    for t in 1 2; do
+      # (pushed, or already there: an earlier try whose answer was lost)
+      if recheck_lost_git 30 push -q "$(recheck_lost_remote)" "$c:$ref" > /dev/null 2>&1 ||
+         recheck_lost_git 30 ls-remote --exit-code --refs "$(recheck_lost_remote)" "$ref" > /dev/null 2>&1; then ok=1; break; fi
+      (( t < 2 )) && sleep 5
+    done
+  fi
+  if (( ! ok )); then
+    log "ALERT recheck: the pending-recheck obligation of seq $s ($ref) could not be written: no acceptance from this run (its outbox holds it); tried again before the next send and kept by the lost step first"
+    return 1
+  fi
+  { grep -qxF "$ref" "$f.pulledtags" 2>/dev/null || printf '%s\n' "$ref" >> "$f.pulledtags"; } && printf '%s\n' "$s" >> "$f.pending" || return 1
+  log "recheck: the pending-recheck obligation of seq $s kept as the tag $ref: every lane holds until the site confirmed the mismatch"
+}
 # The live-reserve review (Codex + Neon) P1 2 and 3: a corrupt line made the send answer 0 (durable=1, nothing sent, no
 # tag); and when the site took nothing, no hold was SHARED: only this job stopped restarting. Now: (1) the site once more;
-# else (2) the site's kill switch row (recheck_kill_post: every accepting lane holds) AND (3) the tag of the well-formed
-# mismatches (pulled by every later run, as before); a line that is not a well-formed mismatch: the RAW outbox, whole, as
+# else (2) the tag of the well-formed mismatches FIRST (pulled by every later run, as before; every lane holds on it, the
+# accept lane too) AND (3) the site's kill switch row (recheck_kill_post: every accepting lane holds); each mismatch's own
+# pending-recheck obligation (recheck_pending_mark) was written when it was found, before all of this (Julian + Codex on
+# 0f1a254, P1: the kill row and the tag can both fail); a line that is not a well-formed mismatch: the RAW outbox, whole, as
 # its own tag <ref>-raw (the same prefix: every lane holds while it is there, it is never sendable, an operator retires it
 # by hand, recheck_lost_retire). 0 (durable=1, the restarts run) ONLY when the site took them, or when every line was
 # kept in the tag AND the kill row is set; anything else 1: the job fails red, no restart, the ALERT says which holds exist.
 recheck_outbox_lost() {
-  local f n seqs p name ref c line good badn=0 tagged=0 rawtag=0 killed=0 why
+  local f n seqs p name ref c line good badn=0 tagged=0 rawtag=0 killed=0 why pend
   f=$(recheck_outbox_file) || { log "ALERT recheck lost: the recheck outbox cannot be found: NOT durable"; return 1; }
   [[ -s $f ]] || { log "recheck lost: the recheck outbox is empty: nothing lost"; return 0; }
   n=$(jq -s length "$f" 2>/dev/null) || n="?"
@@ -685,11 +733,15 @@ recheck_outbox_lost() {
   # (an ack removes only the well-formed records it confirmed (recheck_outbox_send): a line that is not a well-formed
   # mismatch never leaves the outbox here, so it is still there below, counted, and takes the kill path)
   [[ -s $f ]] || { log "recheck lost: the recheck outbox emptied meanwhile: nothing lost"; return 0; }
-  # (the site did not take them: its shared hold first, whatever else works)
+  # (the site did not take them: the obligations every lane reads FIRST (the tags below; Julian + Codex on 0f1a254, P1:
+  # the kill row first left nothing when both failed), then the site's shared hold (its kill row), whatever else works.
+  # Each mismatch's own pending-recheck obligation was written when it was found (recheck_pending_mark), before any of
+  # this, so a step where both fail still leaves every lane, the accept lane too, holding on those)
   why="recheck outbox lost: mismatches the site has not taken (seqs: ${seqs% })"
-  # shellcheck disable=SC2086
-  recheck_kill_post "${why:0:300}" $seqs && killed=1
+  pend=$(jq -Rr 'fromjson? | select(type == "object" and .match == false) | .seq | numbers' "$f" 2>/dev/null | sort -u | grep -cxF -f <(grep -E '^[0-9]+$' "$f.pending" 2>/dev/null || echo x)) || pend=0
   if ! p=$(recheck_lost_prefix); then
+    # shellcheck disable=SC2086
+    recheck_kill_post "${why:0:300}" $seqs && killed=1
     log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }) the site has not taken, and no SITE_RECHECK_LOST_REF to keep them: NOT durable, send them by hand; the site's kill switch $( (( killed )) && echo "IS set (every accepting lane holds)" || echo "could NOT be set either: NO shared hold")"
     recheck_lost_print "$f"; return 1
   fi
@@ -712,12 +764,14 @@ recheck_outbox_lost() {
     rawtag=1
     log "ALERT recheck lost: the raw outbox ($badn line(s) that are not well-formed mismatches) kept as the tag $ref-raw: every lane holds until an operator retires it (recheck_lost_retire)"
   fi
+  # shellcheck disable=SC2086
+  recheck_kill_post "${why:0:300}" $seqs && killed=1
   if (( killed && tagged && badn == 0 )); then
     log "ALERT recheck lost: the site's kill switch is set too (every accepting lane holds until an operator removes it)"
     return 0
   fi
   # (fail closed: the job fails red and its lane does not restart; the records themselves go to this job's log)
-  log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }): $( (( tagged )) && echo "kept as the tag $ref" || echo "neither the site nor the tag $ref took them: NOT durable, send them by hand")$( (( badn )) && echo "; $badn line(s) not well-formed$( (( rawtag )) && echo ", kept raw as $ref-raw" || echo ", NOT kept")"); the shared hold (the site's kill switch) $( (( killed )) && echo "is set" || echo "could NOT be set$( (( tagged || rawtag )) && echo " (only the lanes that read the tags hold)" || echo ": NO shared hold")"); acceptance stays held here (no restart)"
+  log "ALERT recheck lost: $n mismatch(es) (seqs: ${seqs% }): $( (( tagged )) && echo "kept as the tag $ref" || echo "neither the site nor the tag $ref took them: NOT durable, send them by hand")$( (( badn )) && echo "; $badn line(s) not well-formed$( (( rawtag )) && echo ", kept raw as $ref-raw" || echo ", NOT kept")"); the shared hold (the site's kill switch) $( (( killed )) && echo "is set" || echo "could NOT be set$( (( tagged || rawtag )) && echo " (only the lanes that read the tags hold)" || echo ": NO shared hold")"); pending-recheck obligations (tags written when each mismatch was found): $pend of $n; acceptance stays held here (no restart)"
   recheck_lost_print "$f"
   return 1
 }
@@ -2284,7 +2338,7 @@ fi
 # built) reads it set: next_local)
 second_try_ok=0
 declare -A HZACC=() ASHADOW=()   # (accept_shadow: accepted by the checking server; sent to the site's shadow)
-declare -A RSAMPLE=() RSENT=() RMATCH=() RMIS=() RQUEUED=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent; in the recheck outbox)
+declare -A RSAMPLE=() RSENT=() RMATCH=() RMIS=() RQUEUED=() RPEND=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent; in the recheck outbox; its pending-recheck obligation written)
 declare -A SLOWREP=() RUNREP=() PASSED=() REPORTED=() ENVC=() NEEDLOC=() CHECKED=(); declare -a NLIN=() AT_MS=() SLOW=() ATTEMPTS=() RUNF=() SEQ=() ENTRY=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() KIND=() STATUS=() VERDICT=() REASON=() WAIT=() RETRY=() KEEP=() SUBM=() GROUP=() REFUSED=() CLAIMS=()
 # a blocker that may clear (an earlier pull request or batch, a review flag): the file waits and is tried again, for a
 # week from its first try; after that it is rejected (and can be sent again)

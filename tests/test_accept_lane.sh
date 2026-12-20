@@ -48,6 +48,12 @@
 #  22 ACCEPT_LANE_IDLE_ONLY (on by default): the signed /v1/capacity's queued_all > 0 -> no claim (logged, exit 0); no
 #     queue -> a shadow claim capped at its free_slots (with newPaths when asked), a live claim sized by room as before;
 #     0: claims with a queue (as before). Cases 13 and 16's sizing run with it off: the mock counts a queue there
+#  23 (Julian Ibarz + Codex on 0f1a254, P1) the pending-recheck obligations: the kill row and the lost tag both failed,
+#     only the obligation the GitHub lane wrote first is there (a tag under refs/tags/oma-recheck-lost/): nothing
+#     claimed, logged, exit 0; the tag deleted (the site confirmed the mismatch): the lane claims and credits again; the
+#     listing unreadable or no git: held (fail closed); a tag pushed while the claim is checked: nothing sent to accept,
+#     the files given back; ACCEPT_LANE_RECHECK_REMOTE with credentials or not https, or a prefix that is not a tag's:
+#     config refused. Every other case runs against an empty repository (no obligation)
 # Logs never carry the site token, the gateway secret or a file's text. Run: bash tests/test_accept_lane.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -79,7 +85,10 @@ exec(sys.argv[2])' "$here/tests/ed25519_ref.py" "$@"; }
 PINNED=$(ref 'import base64, hashlib, json
 p = r.public_key(bytes.fromhex(sys.argv[3]))
 print(json.dumps({hashlib.sha256(p).hexdigest()[:16]: base64.b64encode(p).decode()}))' "$MOCK_LF_RECEIPT_SEED")
+# (the pending-recheck obligations' repository, tools/accept_lane.py recheck_hold: empty, so no obligation, but case 23)
+git init -q --bare "$fx/origin.git"
 lane_env=(ACCEPT_LANE_ENABLED=1 ACCEPT_LANE_ONCE=1 ACCEPT_LANE_ALLOW_HTTP=1 ACCEPT_LANE_SITE="http://127.0.0.1:$PORT"
+  ACCEPT_LANE_RECHECK_REMOTE="$fx/origin.git"
   ACCEPT_LANE_SITE_KEY_FILE="$fx/site-lane.key" LEANFAST_URL="http://127.0.0.1:$LPORT"
   LEANFAST_SECRET_FILE="$fx/lts-hzlane-1.key" ACCEPT_LANE_RECEIPT_KEYS="$PINNED" ACCEPT_LANE_RETRY_SECONDS=600
   ACCEPT_LANE_ERROR_SECONDS=1 ACCEPT_LANE_IDLE_SECONDS=1 ACCEPT_LANE_ED25519=ref ACCEPT_LANE_STATE_DIR= STATE_DIRECTORY=)
@@ -612,6 +621,56 @@ lane; st=$?
 [[ $st == 0 && $(idle_claim) == '{"n":120,"newPaths":null}' ]] || fail "22f: live sized by room, not by free slots: $(idle_claim) ($st)"
 no_secrets 22
 (( FAILS == f0 )) && ok "22 ACCEPT_LANE_IDLE_ONLY: a queue on hz1 -> no claim (logged); shadow capped at free_slots (newPaths kept); live sized by room; 0: as before"
+
+# --- 23 the pending-recheck obligations (tools/site_batch.sh recheck_pending_mark): held while one is there ----------
+f0=$FAILS
+# (obligation <ref>: a tag in the lost tags' form, as the GitHub lane pushes it before the send, kill row or lost tag)
+obligation() {
+  local b t c
+  b=$(printf '%s\n' '{"seq":91,"match":false,"detail":"here: rejected: x"}' | git -C "$fx/origin.git" hash-object -w --stdin)
+  t=$(printf '100644 blob %s\toma-recheck-outbox.jsonl\n' "$b" | git -C "$fx/origin.git" mktree)
+  c=$(git -C "$fx/origin.git" -c user.name=t -c user.email=t@t commit-tree "$t" -m "pending recheck")
+  git -C "$fx/origin.git" update-ref "$1" "$c"
+}
+lane_actions() { jq -r .action "$MOCK_SITE/lane.log" 2> /dev/null | tr '\n' ' '; }
+# (a) both writes failed: only the obligation is there -> no claim, no batch, exit 0, logged
+reset; rm -f "$fx/status.json"; claim "2301:proofs/rh-1.lean:theorem good : True := trivial"; echo 2301 > "$MOCK_SITE/accept_credit"
+obligation refs/tags/oma-recheck-lost/800-1-batch-p91
+lane ACCEPT_LANE_STATUS_FILE="$fx/status.json"; st=$?
+[[ $st == 0 && -z $(lane_actions) && ! -e $MOCK_LF/posts.log ]] || fail "23a: exit $st, actions [$(lane_actions)]"
+grep -q "held, nothing claimed: 1 pending-recheck obligation(s) under refs/tags/oma-recheck-lost/ (refs/tags/oma-recheck-lost/800-1-batch-p91)" "$fx/out" || fail "23a: not logged: $(tail -3 "$fx/out")"
+[[ $(jq -r .recheck_held "$fx/status.json" 2> /dev/null) == 1 ]] || fail "23a: status file: $(cat "$fx/status.json" 2> /dev/null)"
+# (b) the GitHub lanes got the site to confirm it and deleted the tag: the lane claims and credits again
+git -C "$fx/origin.git" update-ref -d refs/tags/oma-recheck-lost/800-1-batch-p91
+reset; claim "2302:proofs/rh-2.lean:theorem good : True := trivial"; echo 2302 > "$MOCK_SITE/accept_credit"
+lane; st=$?
+[[ $st == 0 && $(lane_actions) == "main_state claim accept " ]] || fail "23b: exit $st, actions [$(lane_actions)]: $(tail -3 "$fx/out")"
+grep -q "1 of 1 credited" "$fx/out" || fail "23b: not credited: $(tail -3 "$fx/out")"
+# (c) the obligations cannot be read: held (fail closed); no git on the PATH: held
+reset; claim "2303:proofs/rh-3.lean:theorem good : True := trivial"
+lane ACCEPT_LANE_RECHECK_REMOTE="$fx/none.git"; st=$?
+[[ $st == 0 && -z $(lane_actions) ]] && grep -q "held, nothing claimed: the pending-recheck obligations could not be listed (git exit" "$fx/out" || fail "23c: unreadable: exit $st, actions [$(lane_actions)]: $(tail -2 "$fx/out")"
+mkdir -p "$fx/nogit"; ln -sf "$(command -v python3)" "$fx/nogit/python3"
+reset; claim "2304:proofs/rh-4.lean:theorem good : True := trivial"
+lane PATH="$fx/nogit"; st=$?
+[[ $st == 0 && -z $(lane_actions) ]] && grep -q "held, nothing claimed: git not found" "$fx/out" || fail "23c: no git: exit $st, actions [$(lane_actions)]: $(tail -2 "$fx/out")"
+# (d) a tag pushed while the claim is checked: nothing sent to accept, the file given back (delayed), exit 0
+reset; claim "2305:proofs/rh-5.lean:theorem good : True := trivial"; echo 2305 > "$MOCK_SITE/accept_credit"; echo 3 > "$MOCK_LF/delay"
+( for _ in $(seq 1 100); do [[ -s $MOCK_LF/posts.log ]] && break; sleep 0.05; done; obligation refs/tags/oma-recheck-lost/801-1-0 ) & pusher=$!
+lane; st=$?; wait "$pusher"
+[[ $st == 0 && $(lane_actions) == "main_state claim report " ]] || fail "23d: exit $st, actions [$(lane_actions)]: $(tail -3 "$fx/out")"
+r=$(reports 2305)
+[[ $(jq -r .outcome <<< "$r") == defer && $(jq -r .reason <<< "$r") == "accept lane: held: a re-check mismatch is pending (not sent to accept)" ]] && ! at_most "$(jq -r .retryAt <<< "$r")" 300 || fail "23d: 2305: $r"
+grep -q "held before the accept: 1 pending-recheck obligation(s)" "$fx/out" || fail "23d: not logged: $(tail -3 "$fx/out")"
+git -C "$fx/origin.git" update-ref -d refs/tags/oma-recheck-lost/801-1-0
+# (e) the config: credentials in the URL, not https, a prefix that is not a tag's: refused (exit 2, no request)
+for v in "ACCEPT_LANE_RECHECK_REMOTE=https://x:tok@github.com/o/r.git" "ACCEPT_LANE_RECHECK_REMOTE=ssh://github.com/o/r.git" "ACCEPT_LANE_RECHECK_REF=refs/heads/main" "ACCEPT_LANE_RECHECK_REF=refs/tags/a b"; do
+  reset; lane "$v"; st=$?
+  [[ $st == 2 && -z $(lane_actions) ]] && grep -q "config: ${v%%=*} must" "$fx/out" || fail "23e: $v: exit $st: $(grep config "$fx/out" | head -3)"
+done
+! grep -q "tok" "$fx/out" || fail "23e: the URL's credential logged"
+no_secrets 23
+(( FAILS == f0 )) && ok "23 the pending-recheck obligations: held (nothing claimed) while one is there, claims again once it is gone; unreadable or no git: held; one pushed mid-claim: nothing sent to accept; bad config refused"
 
 if (( FAILS )); then echo "accept lane: $FAILS FAILED"; exit 1; fi
 echo "accept lane: all cases passed"
