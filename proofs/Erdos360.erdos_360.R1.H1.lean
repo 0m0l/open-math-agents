@@ -59,8 +59,8 @@ lemma f_le_of_coloring {γ : Type} [DecidableEq γ] (n : ℕ) (c : ℕ → γ) (
     · intro ht
       exact ⟨_, mem_image.mpr ⟨c t, hT t ht, rfl⟩, mem_filter.mpr ⟨ht, rfl⟩⟩
   have hcard : (Finpartition.ofErase _ hindep hsup).parts.card ≤ T.card :=
-    (card_erase_le).trans card_image_le
-  refine le_trans (sInf_le ⟨Finpartition.ofErase _ hindep hsup, rfl, ?_⟩) hcard
+    (Finset.card_erase_le).trans Finset.card_image_le
+  refine le_trans (Nat.sInf_le ⟨Finpartition.ofErase _ hindep hsup, rfl, ?_⟩) hcard
   intro A hA hn
   obtain ⟨k, -, rfl⟩ := mem_image.mp (mem_of_mem_erase hA)
   obtain ⟨B, hB, hsum⟩ := hn
