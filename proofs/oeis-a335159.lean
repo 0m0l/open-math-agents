@@ -123,7 +123,7 @@ theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
       have t3 := a335159_Tlt c hc s hs
       have t4 := a335159_Tlt d hd5 s hs
       have key : a335159_T d r ^^^ a335159_T c s ^^^ a335159_T d s = m0 := by
-        rw [xor_assoc, es, xor_comm m0, ← xor_assoc, xor_self, zero_xor]
+        rw [Nat.xor_assoc, es, Nat.xor_comm m0, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
       refine ⟨d, hd, 16 * q' + s, by omega, ?_⟩
       rw [a335159_Msplit d q r hd5 hr, a335159_Msplit c q' s hc hs, a335159_Msplit d q' s hd5 hs,
         a335159_xsplit _ _ _ _ t2 t3, a335159_xsplit _ _ _ _ (a335159_xlt _ _ t2 t3) t4, ← e, key]
@@ -134,7 +134,7 @@ theorem a335159_below (c : ℕ) (hc : c < 5) : ∀ b m, m < a335159_M c b →
       have t3 := a335159_Tlt c hc s hs16
       have t4 := a335159_Tlt d hd5 s hs16
       have key : a335159_M d q ^^^ a335159_M c q ^^^ a335159_M d q = a335159_M c q := by
-        rw [xor_comm (a335159_M d q), xor_assoc, xor_self, xor_zero]
+        rw [Nat.xor_comm (a335159_M d q), Nat.xor_assoc, Nat.xor_self, Nat.xor_zero]
       refine ⟨d, hd, 16 * q + s, by omega, ?_⟩
       rw [a335159_Msplit d q r hd5 hr, a335159_Msplit c q s hc hs16, a335159_Msplit d q s hd5 hs16,
         a335159_xsplit _ _ _ _ t2 t3, a335159_xsplit _ _ _ _ (a335159_xlt _ _ t2 t3) t4, key, ← es, h1]
@@ -152,7 +152,7 @@ theorem a335159_nim : ∀ n c b, c + b = n → c < 5 → nimMul c b = a335159_M 
         ih (d + s) (by omega) d s rfl (by omega)]
     rw [nimMul]
     apply le_antisymm
-    · apply sInf_le
+    · apply Nat.sInf_le
       show ∀ d < c, ∀ s < b, a335159_M c b ≠ nimMul d b ^^^ nimMul c s ^^^ nimMul d s
       intro d hd s hs
       rw [h1 d hd s hs]
@@ -228,7 +228,7 @@ theorem a335159_ps (g : ℕ → ℕ) (h0 : g 0 = 4) (h1 : g 1 = 8) (h2 : g 2 = 6
   · simp [h2]
   · simp [h3]
   · have h4 := hr (n - 4)
-    rw [sub_add_cancel h] at h4
+    rw [Nat.sub_add_cancel h] at h4
     simp [h, h4, show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega,
       show n ≠ 3 by omega]
 
@@ -241,6 +241,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a335159.main := by
   · intro n hn
     have h4 : 4 ≤ n := by omega
     have h := a335159_rec (n - 4)
-    rw [sub_add_cancel h4] at h
+    rw [Nat.sub_add_cancel h4] at h
     exact h
   · exact a335159_ps a v0 v1 v2 v3 a335159_rec
