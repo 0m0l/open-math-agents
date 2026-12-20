@@ -1,27 +1,18 @@
 import OMAStatements.S_mo_216313
-import Mathlib
-
-open MeasureTheory Filter Topology
-
+open Filter MeasureTheory Topology
 theorem OMA.solution : type_of% @OMA.S_mo_216313.main := by
-  intro Ω E _ μ _ _ _ _ _ u Sol hmeas hcpt hsol huniq
-  have hconv : ∀ᵐ w ∂μ, ∃ x, Sol w x ∧ Tendsto (fun n => u n w) atTop (𝓝 x) := by
-    filter_upwards [hcpt, hsol, huniq] with w h1 h2 h3
-    obtain ⟨r, hr, x, hx⟩ := h1 id strictMono_id
-    have hSx : Sol w x := h2 (id ∘ r) x hr hx
-    refine ⟨x, hSx, ?_⟩
-    apply Filter.tendsto_of_subseq_tendsto
-    intro ns hns
-    obtain ⟨φ, -, hφ⟩ := Filter.strictMono_subseq_of_tendsto_atTop hns
-    obtain ⟨r', hr', y, hy⟩ := h1 (ns ∘ φ) hφ
-    have hSy : Sol w y := h2 ((ns ∘ φ) ∘ r') y (hφ.comp hr') hy
-    have := h3 x y hSx hSy
-    subst this
-    exact ⟨φ ∘ r', hy⟩
-  obtain ⟨U, hU, hUt⟩ := measurable_limit_of_tendsto_metrizable_ae (μ := μ) (L := atTop)
-    (fun n => (hmeas n).aemeasurable) (hconv.mono fun w ⟨x, _, hx⟩ => ⟨x, hx⟩)
-  refine ⟨U, hU.aemeasurable, ?_⟩
-  filter_upwards [hconv, hUt] with w ⟨x, hSx, hx⟩ hU2
-  have := tendsto_nhds_unique hx hU2
-  subst this
-  exact ⟨hSx, hU2⟩
+  classical
+  intro Ω E _ μ _ _ _ _ _ u Sol hm hcompact hid hunique
+  let U (w : Ω) : E := if h : ∃ z, Sol w z then h.choose else Classical.arbitrary E
+  have hae : ∀ᵐ w ∂μ, Sol w (U w) ∧ Tendsto (fun n => u n w) atTop (𝓝 (U w)) := by
+    filter_upwards [hcompact,hid,hunique] with w hsub hsol huniq
+    obtain ⟨s,hs,z,hz⟩ := hsub id strictMono_id
+    have hex : ∃ z, Sol w z := ⟨z,hsol s z hs hz⟩
+    have hU : Sol w (U w) := by simpa only [U,dif_pos hex] using hex.choose_spec
+    refine ⟨hU,tendsto_of_subseq_tendsto fun f hf => ?_⟩
+    obtain ⟨g,_,hfg⟩ := strictMono_subseq_of_tendsto_atTop hf
+    obtain ⟨s,hs,z,hz⟩ := hsub (f ∘ g) hfg
+    have hzu := huniq z (U w) (hsol ((f ∘ g) ∘ s) z (hfg.comp hs) hz) hU
+    exact ⟨g ∘ s,hzu ▸ hz⟩
+  exact ⟨U,aemeasurable_of_tendsto_metrizable_ae' (fun n => (hm n).aemeasurable)
+    (hae.mono fun _ h => h.2),hae⟩
