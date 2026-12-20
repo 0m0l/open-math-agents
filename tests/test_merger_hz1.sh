@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+# The merger's own check on hz1 (tools/merger_hz1.sh, tools/merger_hz1.py; repository variable MERGER_CHECK) against a
+# local origin (git file://: refs/pull/<n>/head and merge) and the mock checking server (tests/mock_leanfast.py: signed
+# requests, per-key caps, Ed25519 receipts signed in pure Python, tests/ed25519_ref.py). Nothing here runs pull request
+# code: the heads' files are read as bytes from Git and sent to the mock.
+#   1 off (MERGER_CHECK unset, "off", or not a mode): no poller, nothing noted, no request, no file; merger_loop.sh calls
+#     the hooks only through declare -F guards, each a no-op off
+#   2 a mode but no key (LTS_MERGER_KEY and the site lanes' LEANFAST_KEY_ID/LEANFAST_SECRET empty): skipped, said once
+#     (two setups), no request; the merger as with off. The fallback: without LTS_MERGER_KEY the site lanes' key signs
+#     (its id and secret, out of the environment); with both, LTS_MERGER_KEY (lts-merger-1) wins
+#   3 shadow: check-proof's heads checked on hz1 (one POST, oma_commit = base's main, key lts-merger-1, the key out of
+#     the environment), no queue row and no batch/ file; the parity: hz1-accept/check-proof-reject reported (and the
+#     reverse), agreements not; once each; the summary (job summary file) lists it
+#   4 hz1: one row only for the accept whose receipt verifies against the head's bytes (sha256, git blob), in
+#     tools/batch_verdicts.sh's form (canonical identity, order.json = verdict.json + batch, checker remote, env_commit),
+#     read by tools/verdict_one.sh's decision as accepted; a fault, a rejection, a forged receipt, a receipt for other
+#     bytes, no receipt: no row, never an accept; heads not one new file, already decided, or closed: not sent
+#   5 batches of at most 20 files (MERGER_HZ1_BATCH=40 clamped; the key capped at 20 open in the mock), oldest first;
+#     within /v1/capacity's room (no room, or a 429: nothing sent, exit 4: asked again later, never an error)
+#   6 hz1 unreachable (no answer) and a batch hz1 lost (404): no row, no recorded verdict, exit 2 / tried again later
+#   7 the land audit stop on main: hz1's accept recorded, no row
+#   8 the poller: rows reach the spool, each as its verdict comes (not held for a straggler of its batch); stopped while a
+#     batch runs: the batch cancelled (DELETE), no process left
+# Run: bash tests/test_merger_hz1.sh
+set -uo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+fx=$(mktemp -d)
+export MOCK_LF="$fx/lf" MOCK_LF_SECRET=00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff
+export MOCK_LF_RECEIPT_SEED=9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60
+MERGER_SECRET=a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf
+export MOCK_LF_KEYS="{\"lts-merger-1\": \"$MERGER_SECRET\"}"
+mkdir -p "$MOCK_LF"
+MOCK_PORT_FILE="$fx/lf.port" python3 -I "$here/tests/mock_leanfast.py" 0 & MOCKLF=$!
+trap 'kill $MOCKLF 2>/dev/null; rm -rf "$fx"' EXIT
+for _ in $(seq 1 100); do [[ -s $fx/lf.port ]] && break; sleep 0.05; done
+LPORT=$(cat "$fx/lf.port" 2>/dev/null); [[ $LPORT =~ ^[0-9]+$ ]] || { echo "FAIL: the mock did not start" >&2; exit 1; }
+export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
+FAILS=0
+fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
+ok() { echo "ok: $*"; }
+export MERGER_HZ1_RECEIPT_KEYS ACCEPT_LANE_ED25519=ref
+MERGER_HZ1_RECEIPT_KEYS=$(python3 -I -c '
+import base64, hashlib, importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("r", sys.argv[1]); r = importlib.util.module_from_spec(spec); spec.loader.exec_module(r)
+p = r.public_key(bytes.fromhex(sys.argv[2]))
+print(json.dumps({hashlib.sha256(p).hexdigest()[:16]: base64.b64encode(p).decode()}))' "$here/tests/ed25519_ref.py" "$MOCK_LF_RECEIPT_SEED")
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_TERMINAL_PROMPT=0
+G() { git -c init.defaultBranch=main -c core.hooksPath=/dev/null "$@"; }
+
+# the origin (one per case, fresh): main with a statement; each pull request a branch from main adding its files
+O="$fx/origin.git"; W="$fx/work"
+origin() {
+  rm -rf "$O" "$W"
+  G init -q --bare "$O"; G -C "$O" config uploadpack.allowAnySHA1InWant true; G -C "$O" config uploadpack.allowFilter true
+  G init -q "$W"; mkdir -p "$W/statements"
+  printf 'theorem a : True := trivial\n' > "$W/statements/a.lean"; printf 'readme\n' > "$W/README.md"
+  G -C "$W" add -A; G -C "$W" commit -qm main; G -C "$W" push -q "$O" HEAD:refs/heads/main
+  MAIN=$(G -C "$W" rev-parse HEAD)
+}
+# pr <n> <open:1/0> <path=content>...: refs/pull/<n>/head (and /merge when open); prints the head
+pr() {
+  local n=$1 open=$2 kv; shift 2
+  G -C "$W" checkout -q --detach "$MAIN"
+  for kv in "$@"; do mkdir -p "$W/$(dirname "${kv%%=*}")"; printf '%s\n' "${kv#*=}" > "$W/${kv%%=*}"; done
+  G -C "$W" add -A; G -C "$W" commit -qm "pr $n"
+  G -C "$W" push -q "$O" "HEAD:refs/pull/$n/head"
+  (( open )) && G -C "$W" push -q "$O" "HEAD:refs/pull/$n/merge"
+  G -C "$W" rev-parse HEAD
+}
+# a fresh merger directory: base/ = a clone of main with the tools of this checkout
+fresh() {  # (the origin too; the pull requests after it)
+  R="$fx/root.$1"; rm -rf "$R"; mkdir -p "$R/done"; origin
+  G clone -q "$O" "$R/base"; mkdir -p "$R/base/tools"
+  cp "$here/tools/merger_hz1.py" "$here/tools/merger_hz1.sh" "$here/tools/accept_lane.py" "$here/tools/leanfast.py" "$R/base/tools/"
+  curl -s -o /dev/null -X POST "http://127.0.0.1:$LPORT/mock/reset"; rm -f "$MOCK_LF"/*
+}
+# the merger's side as merger_loop.sh has it: the functions sourced, setup run in this shell
+load() {  # $1 MERGER_CHECK, $2 LTS_MERGER_KEY, [$3 LEANFAST_KEY_ID, $4 LEANFAST_SECRET: the site lanes' key, the fallback]
+  unset -f merger_hz1_setup; source "$R/base/tools/merger_hz1.sh"
+  ROOT=$R; MERGER_CHECK=$1; LTS_MERGER_KEY=$2; END=$(( $(date -u +%s) + 3600 ))
+  MERGER_HZ1_FALLBACK_KEY_ID=${3:-}; MERGER_HZ1_FALLBACK_SECRET=${4:-}
+  MERGER_HZ1_URL="http://127.0.0.1:$LPORT"; REPO=o/r; GITHUB_RUN_ID=777
+  export REPO GITHUB_RUN_ID MERGER_HZ1_GIT_URL="file://$O" MERGER_HZ1_REFS_MAX_AGE=10
+  merger_hz1_setup > "$fx/setup.out"
+}
+# note <pr> <head> <verdict> <path>: check-proof's verdict for a head, as verdict() notes it after its worker
+note() {
+  local w="$fx/w.$1"; rm -rf "$w"; mkdir -p "$w/artifact"
+  printf '{"verdict":"%s","reason":""}\n' "$3" > "$w/artifact/verdict.json"
+  printf '%s\n%s\n\nproof\n\nnew\n' "$3" "$4" > "$w/decision.txt"
+  merger_hz1_note_checkproof "$1" "$2" "$w" ""
+}
+posts() { jq -s 'length' "$MOCK_LF/posts.log" 2>/dev/null || echo 0; }
+
+# --- 1 -----------------------------------------------------------------------------------------------------------------
+fresh 1; H1=$(pr 1 1 proofs/a.lean='theorem x : True := trivial')
+for v in "" off; do
+  load "$v" "$MERGER_SECRET"
+  [[ $MERGER_CHECK_MODE == off && $MERGER_HZ1_ON == 0 ]] || fail "1: MERGER_CHECK='$v' is not off ($MERGER_CHECK_MODE/$MERGER_HZ1_ON)"
+  merger_hz1_start; [[ -z $HZ1PID ]] || fail "1: a poller started off"
+  note 1 "$H1" rejected proofs/a.lean; merger_hz1_summary; merger_hz1_stop
+  [[ ! -e $R/hz1 && ! -e $R/merger_hz1_parity.jsonl && ! -s $fx/setup.out ]] || fail "1: files or words off ($v)"
+  ( ROOT=$R MERGER_CHECK_MODE=off LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=lts-merger-1 LEANFAST_SECRET=$MERGER_SECRET \
+      python3 -I "$R/base/tools/merger_hz1.py" pass ) > "$fx/out" 2>&1 || fail "1: pass off failed"
+done
+load bogus "$MERGER_SECRET"
+[[ $MERGER_CHECK_MODE == off && $MERGER_HZ1_ON == 0 ]] && grep -q 'not off, shadow or hz1: taken as off' "$fx/setup.out" || fail "1: an unknown value is not off"
+[[ ! -e $MOCK_LF/calls.log ]] || fail "1: a request was made off"
+# merger_loop.sh: every hook through a declare -F guard (the functions above are no-ops off)
+L="$here/tools/merger_loop.sh"
+[[ $(grep -c 'merger_hz1' "$L") == 7 ]] || fail "1: merger_loop.sh's hz1 lines changed ($(grep -c merger_hz1 "$L"))"
+while IFS= read -r line; do
+  [[ $line =~ declare\ -F\ merger_hz1_|merger_hz1\.sh|merger_hz1_setup\;\ fi ]] || fail "1: an unguarded hook: $line"
+done < <(grep 'merger_hz1_[a-z_]* ' "$L" | grep -v '^ *#')
+ok "1 off: nothing runs, nothing is noted or sent"
+
+# --- 2 -----------------------------------------------------------------------------------------------------------------
+fresh 2; H2=$(pr 2 1 proofs/b.lean='theorem y : True := trivial')
+load shadow ""; load shadow ""
+[[ $MERGER_CHECK_MODE == shadow && $MERGER_HZ1_ON == 0 ]] || fail "2: on without a key"
+[[ $(grep -c 'no key (secret LTS_MERGER_KEY empty)' "$R/merger_out.txt") == 1 ]] || fail "2: not said exactly once: $(cat "$R/merger_out.txt")"
+merger_hz1_start; note 2 "$H2" rejected proofs/b.lean; merger_hz1_summary
+[[ -z $HZ1PID && ! -e $R/hz1/checkproof.tsv && ! -e $MOCK_LF/calls.log ]] || fail "2: work without a key"
+load shadow "" test-key ""
+[[ $MERGER_HZ1_ON == 0 ]] || fail "2: on with a key id but no secret"
+ok "2 empty key: skipped, said once"
+
+fresh 2; H2=$(pr 2 1 proofs/b.lean='theorem y : True := trivial')
+load shadow "" test-key "$MOCK_LF_SECRET"
+[[ $MERGER_HZ1_ON == 1 && $(cat "$R/hz1/key") == "$MOCK_LF_SECRET" && $(cat "$R/hz1/key_id") == test-key &&
+   -z ${MERGER_HZ1_FALLBACK_SECRET+x} && -z ${MERGER_HZ1_FALLBACK_KEY_ID+x} && $(stat -c %a "$R/hz1/key") == 600 ]] ||
+  fail "2: the site lanes' key is not taken"
+grep -q 'gateway key test-key, batches of at most 20 files, one in flight' "$fx/setup.out" || fail "2: $(cat "$fx/setup.out")"
+note 2 "$H2" rejected proofs/b.lean
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 ]] || fail "2: fallback pass rc $rc posts $(posts): $(cat "$fx/err")"
+jq -se 'length > 0 and all(.[]; .key == "test-key" and .auth)' "$MOCK_LF/calls.log" > /dev/null || fail "2: not signed with the site lanes' key"
+! grep -q "$MOCK_LF_SECRET" "$fx/err" "$R/merger_out.txt" "$MOCK_LF/posts.log" || fail "2: the key in a log"
+fresh 2; load shadow "$MERGER_SECRET"$'\n' test-key "$MOCK_LF_SECRET"
+[[ $(cat "$R/hz1/key_id") == lts-merger-1 && $(cat "$R/hz1/key") == "$MERGER_SECRET" ]] || fail "2: LTS_MERGER_KEY (as its key file, a newline after) does not win"
+fresh 2; load shadow "lts-merger-1:$MERGER_SECRET" test-key "$MOCK_LF_SECRET"
+[[ $(cat "$R/hz1/key_id") == test-key ]] && grep -q 'LTS_MERGER_KEY is not a hex secret' "$fx/setup.out" &&
+  ! grep -q "$MERGER_SECRET" "$fx/setup.out" "$R/merger_out.txt" || fail "2: a malformed LTS_MERGER_KEY"
+ok "2 the site lanes' key as the fallback; LTS_MERGER_KEY first"
+
+# --- 3 -----------------------------------------------------------------------------------------------------------------
+fresh 3
+H11=$(pr 11 1 proofs/p11.lean='theorem p11 : True := trivial')
+H12=$(pr 12 1 proofs/p12.lean='theorem p12 : True := trivial')
+H13=$(pr 13 1 proofs/p13.lean='theorem p13 : True := by rejectme')
+H14=$(pr 14 1 proofs/p14.lean='theorem p14 : True := by rejectme')
+load shadow "$MERGER_SECRET"
+[[ $MERGER_HZ1_ON == 1 && -z ${LTS_MERGER_KEY+x} && $(stat -c %a "$R/hz1/key") == 600 ]] || fail "3: the key is not moved to its file"
+[[ $(cat "$R/hz1/key") == "$MERGER_SECRET" ]] || fail "3: the key file"
+note 11 "$H11" accepted proofs/p11.lean; note 12 "$H12" rejected proofs/p12.lean
+note 13 "$H13" rejected proofs/p13.lean; note 14 "$H14" accepted proofs/p14.lean
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && ! -s $fx/rows && ! -e $R/batch ]] || fail "3: shadow wrote rows (rc $rc): $(cat "$fx/rows" "$fx/err")"
+[[ $(posts) == 1 ]] || fail "3: posts $(posts)"
+jq -e --arg m "$MAIN" '.oma_commit == $m and (.files | length) == 4 and .try_timeout_s == 1800 and .lease_s == 900 and
+  (.client_batch_id | test("^mhz777x0001[0-9a-f]{6}-p1$")) and ([.files[].id] | sort) == ["s11","s12","s13","s14"]' \
+  "$MOCK_LF/posts.log" > /dev/null || fail "3: the POST: $(cat "$MOCK_LF/posts.log")"
+jq -se 'all(.[]; .key == "lts-merger-1" and .auth)' "$MOCK_LF/calls.log" > /dev/null || fail "3: a call with another key"
+! grep -q "$MERGER_SECRET" "$fx/err" "$R/merger_out.txt" "$MOCK_LF/posts.log" || fail "3: the key in a log"
+! grep -q 'theorem' "$fx/err" || fail "3: a file's text in the log"
+merger_hz1_py report > "$fx/rep" 2>> "$fx/err"
+grep -qx "MERGER_SHADOW hz1_accept_checkproof_reject pr=12 head=$H12 path=proofs/p12.lean env=$MAIN" "$fx/rep" || fail "3: pr 12 not reported: $(cat "$fx/rep")"
+grep -q "MERGER_SHADOW hz1_reject_checkproof_accept pr=14 " "$fx/rep" || fail "3: pr 14 not reported"
+[[ $(wc -l < "$fx/rep") == 2 && $(wc -l < "$R/merger_hz1_parity.jsonl") == 4 ]] || fail "3: report $(cat "$fx/rep")"
+merger_hz1_py report > "$fx/rep2"; [[ ! -s $fx/rep2 ]] || fail "3: reported twice"
+GITHUB_STEP_SUMMARY="$fx/summary.md" merger_hz1_summary > "$fx/sum.out"
+grep -q 'hz1 accepts that check-proof rejected: 1' "$fx/summary.md" && grep -q '#12 `proofs/p12.lean`' "$fx/summary.md" &&
+  grep -q 'MERGER_SHADOW summary heads=4 hz1_accept_checkproof_reject=1 hz1_reject_checkproof_accept=1' "$fx/sum.out" ||
+  fail "3: summary: $(cat "$fx/summary.md" "$fx/sum.out")"
+merger_hz1_py pass > /dev/null 2>&1; [[ $? == 3 && $(posts) == 1 ]] || fail "3: checked again"
+ok "3 shadow: decisions untouched, hz1-accept/check-proof-reject reported"
+
+# --- 4 -----------------------------------------------------------------------------------------------------------------
+fresh 4
+H21=$(pr 21 1 proofs/p21.lean='theorem p21 : True := trivial')
+H22=$(pr 22 1 proofs/p22.lean='theorem p22 : True := by flaky')
+H23=$(pr 23 1 proofs/p23.lean='theorem p23 : True := by forgereceipt')
+H24=$(pr 24 1 proofs/p24.lean='theorem p24 : True := by otherbytesreceipt')
+H25=$(pr 25 1 proofs/p25.lean='theorem p25 : True := by rejectme')
+H26=$(pr 26 1 proofs/p26.lean='theorem p26 : True := trivial' proofs/p26b.lean='theorem q : True := trivial')
+H27=$(pr 27 1 proofs/p27.lean='theorem p27 : True := trivial')
+H28=$(pr 28 0 proofs/p28.lean='theorem p28 : True := trivial')
+H29=$(pr 29 1 proofs/p29.lean='theorem p29 : True := by noreceipt')
+H30=$(pr 30 1 statements/s30.lean='theorem s30 : True := sorry')
+touch "$R/done/pr.27.$H27"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 ]] || fail "4: rc $rc $(cat "$fx/err")"
+jq -e '([.files[].id] | sort) == ["s21","s22","s23","s24","s25","s29","s30"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "4: sent $(jq -c '[.files[].id]' "$MOCK_LF/posts.log")"
+[[ $(wc -l < "$fx/rows") == 2 ]] || fail "4: rows: $(cat "$fx/rows")"
+row=$(grep -P '^b21-' "$fx/rows"); row30=$(grep -P '^b30-' "$fx/rows")
+IFS=$'\t' read -r id sha att url upd conc title mode extra <<< "$row"
+[[ $id =~ ^b21-${H21:0:12}-r[1-9][0-9]*$ && $sha == "$H21" && $att == 3 && $url == "https://github.com/o/r/actions/runs/777#pr-21-${H21:0:12}" &&
+   $conc == success && $title == "batch #21" && $mode == batch && -z $extra ]] || fail "4: the row: $row"
+( REPO=o/r; source "$here/tools/merger_pick.sh"; canonical_batch_identity "$id" "$sha" "$url" "$title" ) || fail "4: not a canonical batch row"
+d="$R/batch/$id"
+[[ $(cat "$d/pr.txt") == 21 ]] && jq -e --arg m "$MAIN" '. == {verdict:"accepted",reason:"",problem:"p21",kind:null,polarity:null,checker:"remote",env_commit:$m}' "$d/verdict.json" > /dev/null &&
+  jq -e --slurpfile v "$d/verdict.json" --arg id "$id" --arg h "$H21" --arg w "$upd" \
+    '.batch == {id:$id,pr:21,head:$h,checked_at:$w} and del(.batch) == $v[0]' "$d/order.json" > /dev/null || fail "4: the batch files: $(cat "$d"/*)"
+# tools/verdict_one.sh's own decision on these files: accepted, the head's one new file
+mkdir -p "$fx/v4/artifact" "$fx/v4/base/data"; cp "$d/verdict.json" "$fx/v4/artifact/"
+printf '{"problems":[]}' > "$fx/v4/base/data/catalog.json"; printf '[{"filename":"proofs/p21.lean","status":"added"}]' > "$fx/v4/files.json"
+sed -n "/^tick refs; REST_FILES=/,/^PY$/p" "$here/tools/verdict_one.sh" | sed '1d;$d' > "$fx/decide.py"
+[[ $(cd "$fx/v4" && python3 -I "$fx/decide.py" | sed -n '1p;2p' | tr '\n' ' ') == "accepted proofs/p21.lean " ]] || fail "4: verdict_one.sh does not read it as accepted"
+for p in 22 23 24 25 29; do ! grep -qP "^b$p-" "$fx/rows" || fail "4: a row for #$p"; done
+jq -se 'map({(.pr|tostring): .hz1}) | add == {"21":"accepted","22":"fault","25":"rejected","30":"accepted"}' "$R/hz1/results.jsonl" > /dev/null ||
+  fail "4: results $(jq -sc 'map([.pr,.hz1,.receipt])' "$R/hz1/results.jsonl")"
+grep -q '#23 proofs/p23.lean: accept with a receipt refused here (bad_sig)' "$fx/err" && grep -q '#24 proofs/p24.lean: accept with a receipt refused here (receipt_mismatch)' "$fx/err" &&
+  grep -q '#29 proofs/p29.lean: accept with a receipt refused here (unsigned)' "$fx/err" || fail "4: refusals not logged: $(cat "$fx/err")"
+grep -qP "^26\t$H26\tnot one new file" "$R/hz1/skip.tsv" || fail "4: #26 not skipped"
+[[ -e $R/hz1/receipts/21.$H21.json ]] || fail "4: the receipt is not kept"
+# again: the unverified accepts asked again (at most MERGER_HZ1_TRIES), never a row; the others not
+merger_hz1_py pass > "$fx/rows2" 2>/dev/null
+[[ ! -s $fx/rows2 ]] && jq -se '.[1] | ([.files[].id] | sort) == ["s23","s24","s29"]' "$MOCK_LF/posts.log" > /dev/null || fail "4: second pass: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log")"
+for _ in 1 2; do merger_hz1_py pass > /dev/null 2>&1; done
+[[ $(posts) == 3 ]] || fail "4: asked more than MERGER_HZ1_TRIES times ($(posts) POSTs)"
+ok "4 hz1: a row only for a verified receipt of the head's bytes"
+
+# --- 5 -----------------------------------------------------------------------------------------------------------------
+fresh 5
+declare -A HB=()
+for n in $(seq 31 55); do HB[$n]=$(pr "$n" 1 "proofs/q$n.lean=theorem q$n : True := trivial"); done
+echo '{"lts-merger-1": [20, 150]}' > "$MOCK_LF/keycaps"
+load hz1 "$MERGER_SECRET"
+MERGER_HZ1_BATCH=40 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+jq -se '.[0].files | length == 20 and ([.[].id] == [range(31;51) | "s\(.)"])' "$MOCK_LF/posts.log" > /dev/null || fail "5: first batch $(jq -sc '.[0].files|map(.id)' "$MOCK_LF/posts.log")"
+[[ $(wc -l < "$fx/rows") == 20 && ! -e $MOCK_LF/refused.log ]] || fail "5: rows $(wc -l < "$fx/rows"), refused: $(cat "$MOCK_LF/refused.log" 2>/dev/null)"
+[[ $(cut -f7 "$fx/rows" | tr '\n' ' ') == "$(for n in $(seq 31 50); do printf 'batch #%s ' "$n"; done)" ]] || fail "5: not oldest first"
+# hz1's room (the shared queue cap, LTS_MAX_QUEUED_ALL 60; the key's own): none -> nothing sent, exit 4 (asked again
+# later, never an error); some -> the batch fits it; a 429 all the same -> exit 4, no row, nothing counted against the PR
+printf '0\n' > "$MOCK_LF/rooms"
+MERGER_HZ1_BATCH=40 merger_hz1_py pass > "$fx/rows" 2>/dev/null; rc=$?
+[[ $rc == 4 && ! -s $fx/rows && $(posts) == 1 ]] || fail "5: no room: rc $rc posts $(posts)"
+printf '3\n' > "$MOCK_LF/rooms"
+MERGER_HZ1_BATCH=40 merger_hz1_py pass > "$fx/rows" 2>/dev/null; rc=$?
+jq -se '.[1].files | length == 3 and ([.[].id] == ["s51","s52","s53"])' "$MOCK_LF/posts.log" > /dev/null &&
+  [[ $rc == 0 && $(wc -l < "$fx/rows") == 3 ]] || fail "5: room 3: rc $rc $(jq -sc '.[1].files|map(.id)' "$MOCK_LF/posts.log")"
+echo 1 > "$MOCK_LF/full"
+MERGER_HZ1_BATCH=40 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 4 && ! -s $fx/rows ]] && grep -q 'HTTP 429' "$fx/err" || fail "5: a 429: rc $rc $(cat "$fx/err")"
+MERGER_HZ1_BATCH=40 merger_hz1_py pass > "$fx/rows" 2>/dev/null
+jq -se '.[-1].files | length == 2 and ([.[].id] == ["s54","s55"])' "$MOCK_LF/posts.log" > /dev/null && [[ $(wc -l < "$fx/rows") == 2 ]] || fail "5: after the 429"
+grep -q 'MERGER_HZ1_BATCH:-20' "$here/tools/merger_hz1.sh" && grep -q '^BATCH_CAP = 20 ' "$here/tools/merger_hz1.py" || fail "5: the default is not 20"
+ok "5 batches of at most 20, oldest first, within hz1's room (none: wait, never an error)"
+
+# --- 6 -----------------------------------------------------------------------------------------------------------------
+fresh 6; H61=$(pr 61 1 proofs/p61.lean='theorem p61 : True := trivial')
+load hz1 "$MERGER_SECRET"; MERGER_HZ1_URL=http://127.0.0.1:9
+t0=$SECONDS; merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 2 && ! -s $fx/rows && ! -e $R/hz1/results.jsonl && ! -e $R/batch ]] || fail "6: unreachable: rc $rc $(cat "$fx/rows")"
+grep -q 'the checking server took no batch (HTTP 0)' "$fx/err" || fail "6: not logged"
+(( SECONDS - t0 < 60 )) || fail "6: unreachable took $(( SECONDS - t0 )) s"
+MERGER_HZ1_URL="http://127.0.0.1:$LPORT"; touch "$MOCK_LF/gone"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && ! -s $fx/rows && ! -e $R/hz1/results.jsonl && $(grep -c "^61	$H61" "$R/hz1/tries.tsv") == 1 ]] || fail "6: lost batch: rc $rc"
+grep -q '"method": "DELETE"' "$MOCK_LF/calls.log" || fail "6: the lost batch not cancelled"
+rm -f "$MOCK_LF/gone"; merger_hz1_py pass > "$fx/rows" 2>/dev/null
+[[ $(wc -l < "$fx/rows") == 1 ]] || fail "6: not asked again after hz1 came back"
+ok "6 unreachable or lost: no row, asked again later"
+
+# --- 7 -----------------------------------------------------------------------------------------------------------------
+fresh 7; H71=$(pr 71 1 proofs/p71.lean='theorem p71 : True := trivial')
+mkdir -p "$R/base/.github"; touch "$R/base/.github/land-audit-stop"
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"
+[[ ! -s $fx/rows && ! -e $R/batch ]] && jq -e '.hz1 == "accepted"' "$R/hz1/results.jsonl" > /dev/null || fail "7: a row under the land audit stop"
+ok "7 the land audit stop: recorded, no row"
+
+# --- 8 -----------------------------------------------------------------------------------------------------------------
+fresh 8; H81=$(pr 81 1 proofs/p81.lean='theorem p81 : True := trivial')
+load hz1 "$MERGER_SECRET"; SPOOL="$fx/spool8"; mkdir -p "$SPOOL"
+spool() { cat >> "$SPOOL/rows"; }
+MERGER_HZ1_IDLE=1 merger_hz1_start
+for _ in $(seq 1 100); do [[ -s $SPOOL/rows ]] && break; sleep 0.2; done
+[[ $(cut -f7 "$SPOOL/rows" 2>/dev/null) == "batch #81" ]] || fail "8: no row spooled"
+echo 60 > "$MOCK_LF/delay"
+H82=$(pr 82 1 proofs/p82.lean='theorem p82 : True := by straggler'); H83=$(pr 83 1 proofs/p83.lean='theorem p83 : True := trivial')
+for _ in $(seq 1 150); do grep -q 'batch #83' "$SPOOL/rows" && break; sleep 0.2; done
+# (the accept of #83 is spooled while #82 still runs: a row is not held for the rest of its batch)
+grep -q 'batch #83' "$SPOOL/rows" && [[ -s $R/hz1/inflight ]] || fail "8: #83's row not spooled while its batch runs"
+merger_hz1_stop
+grep -q '"method": "DELETE"' "$MOCK_LF/calls.log" || fail "8: the batch in flight not cancelled at the stop"
+! pgrep -f "$R/base/tools/merger_hz1.py" > /dev/null || fail "8: a pass still runs"
+[[ -z $HZ1PID && ! -e $R/hz1/inflight ]] || fail "8: stop"
+ok "8 the poller: rows spooled; stopped, its batch cancelled"
+
+if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
+echo "all merger hz1 cases passed"

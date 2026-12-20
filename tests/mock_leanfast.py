@@ -248,7 +248,8 @@ def receipt(f, r, commit, bid, job_id):
     """A signed receipt {record, sig, key_id} (as hz1's lts-api: lib/hzreceipt.ts) for an accepted or rejected result,
     only when MOCK_LF_RECEIPT_SEED (hex, 32 bytes: an Ed25519 private key) is set; key_id: the first 16 hex of sha256 of
     the public key, or MOCK_LF_RECEIPT_KID. The file's id "s<seq>" gives seq. Markers in the content: forgereceipt (the
-    signature altered), otherseqreceipt (the receipt of another seq), noreceipt (none), expiredreceipt (expired)."""
+    signature altered), otherseqreceipt (the receipt of another seq), noreceipt (none), expiredreceipt (expired),
+    otherbytesreceipt (validly signed, but its sha256 and git blob are those of other bytes than the ones received)."""
     seed = os.environ.get("MOCK_LF_RECEIPT_SEED", "")
     c = f.get("content", "")
     if not seed or r.get("verdict") not in ("accepted", "rejected") or "noreceipt" in c:
@@ -266,9 +267,9 @@ def receipt(f, r, commit, bid, job_id):
     rec = {"alg": "ed25519", "attempt": 1, "batch_id": bid, "bytes": len(c.encode("utf-8", "surrogatepass")),
            "checker_sha256": "c" * 64 if acc else None, "checks": r.get("checks") or [], "client_batch_id": None,
            "engine": "leanfast", "env_commit": r.get("env_commit") or commit, "expires": now - 10 if "expiredreceipt" in c else now + 3600,
-           "failed_check": None if acc else "compile", "git_blob": blob(c), "issued": now, "job_id": job_id, "key_id": kid,
+           "failed_check": None if acc else "compile", "git_blob": blob(c + "x" if "otherbytesreceipt" in c else c), "issued": now, "job_id": job_id, "key_id": kid,
            "leanfast_release": "mock", "lts_check_commit": "1" * 40, "parity": r.get("parity"), "path": f["path"], "prereqs": [],
-           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c), "snapshot_commit": "d" * 40, "toolchain": "lean-mock",
+           "seq": seq + (1000 if "otherseqreceipt" in c else 0), "sha256": sha(c + "x" if "otherbytesreceipt" in c else c), "snapshot_commit": "d" * 40, "toolchain": "lean-mock",
            "v": 1, "verdict": r["verdict"]}
     record = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     sig = ed.sign(sk, record.encode("utf-8"))
