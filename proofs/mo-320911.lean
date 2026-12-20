@@ -310,3 +310,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_320911.main := by
       have : |C| * δ ≤ κ / 2 := by nlinarith [abs_nonneg C]
       nlinarith
     nlinarith
+-- refresh: shorter proof of the same statement (comment only)
