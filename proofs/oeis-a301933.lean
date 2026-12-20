@@ -94,7 +94,7 @@ private lemma qTerm_zero (f : ℕ → ℤ) : qTerm f 0 = 0 := by
 private lemma coeff_mul_deriv_aSeq (m : ℕ) :
     coeff m (mk aSeq * derivative ℤ (mk aSeq)) =
       qTerm aSeq m := by
-  rw [PowerSeries.coeff_mul, sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   unfold qTerm
   refine sum_congr rfl fun i _ => ?_
   rw [coeff_mk, coeff_derivative, coeff_mk]
@@ -113,7 +113,7 @@ private lemma exists_defines : ∃ A : ℤ⟦X⟧, OMA.S_oeis_a301933.Defines A 
         coeff n (A * (A * derivative ℤ A)) =
           ∑ r ∈ range (n + 1),
             if r = 0 ∨ r = n then 0 else aSeq r * qTerm aSeq (n - r) := by
-      rw [PowerSeries.coeff_mul, sum_antidiagonal_eq_sum_range_succ_mk]
+      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
       refine Finset.sum_congr rfl fun r _ => ?_
       rw [coeff_mk, coeff_mul_deriv_aSeq]
       split_ifs with hr
