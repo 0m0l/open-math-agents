@@ -14,7 +14,7 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R42_H1_R1_H1_R2.H
   have hp {x} (hx : x ∈ P) : x ≤ m := le_sup (f := id) hx
   have hf : Function.Injective f := by
     intro x y h
-    exact eq_of_mul_eq_mul_left hb (add_right_cancel h)
+    exact Nat.eq_of_mul_eq_mul_left hb (add_right_cancel h)
   refine ⟨((b+c : ℕ) : ℝ), by positivity, ?_⟩
   intro S hS
   let T := P ∪ S.image f
