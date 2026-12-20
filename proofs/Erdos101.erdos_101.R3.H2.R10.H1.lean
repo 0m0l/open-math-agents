@@ -24,8 +24,10 @@ lemma four_lines_finite (S : Finset ℝ²) :
 lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
-  simpa only [← ncard_coe_finset, Set.inter_comm, Finset.mem_coe,
-    Set.mem_inter_iff, Finset.mem_filter] using hL.2
+  rw [← ncard_coe_finset]
+  convert hL.2 using 1
+  ext p
+  simp [and_comm]
 
 lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
@@ -50,7 +52,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
     have hV' : ((V G).card : ℤ) ≤ (T.card : ℤ) := by
       exact_mod_cast (Finset.card_le_card (show V G ⊆ T from filter_subset _ _))
     have a : (T.card : ℤ) * ((V G).card : ℤ) ≤ (T.card : ℤ) * (T.card : ℤ) :=
-      mul_le_mul_of_nonneg_left hV' (cast_nonneg _)
+      mul_le_mul_of_nonneg_left hV' (by positivity)
     have b : (0 : ℤ) ≤ (T.card : ℤ) * ((V Ls).card : ℤ) := by positivity
     have hgoal : (m : ℤ) * (G.card : ℤ) ≤ (m : ℤ) * (Ls.card : ℤ) + (T.card : ℤ) * (T.card : ℤ) := by
       linarith
@@ -87,7 +89,7 @@ lemma core (T : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) (m : ℕ) 
       exact_mod_cast hsplit
     have hT : (T.card : ℤ) * (((V (Ls.filter (fun L => ¬ p ∈ L))).card : ℤ) + 1)
         ≤ (T.card : ℤ) * ((V Ls).card : ℤ) :=
-      mul_le_mul_of_nonneg_left hVc' (cast_nonneg _)
+      mul_le_mul_of_nonneg_left hVc' (by positivity)
     have e : (m : ℤ) * (Ls.card : ℤ) = (m : ℤ) * ((Ls.filter (fun L => p ∈ L)).card : ℤ)
         + (m : ℤ) * ((Ls.filter (fun L => ¬ p ∈ L)).card : ℤ) := by
       rw [← hsplit']
@@ -136,13 +138,14 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
     have hcon' : T.card < 4 * s * B.card := not_le.mp hcon
     have h1 : T.card * T.card < (4 * s * B.card) * (4 * s * B.card) :=
       Nat.mul_self_lt_mul_self hcon'
-    have ha := mul_le_mul_left (16 * s ^ 2) hBC
+    have ha := Nat.mul_le_mul_left (16 * s ^ 2) hBC
     have hb := Nat.mul_le_mul_right T.card hN
     nlinarith
   have hLB' : 4 * s * LB.card ≤ T.card * T.card :=
     calc 4 * s * LB.card ≤ 4 * s * (B.card * T.card) := mul_le_mul_left _ hLB
       _ = (4 * s * B.card) * T.card := by ring
-      _ ≤ T.card * T.card := mul_le_mul_right _ hsB
+      _ ≤ T.card * T.card := by
+        simpa [mul_comm] using Nat.mul_le_mul_right T.card hsB
   have hGsize : 3 * (T.card * T.card) ≤ 4 * s * G.card := by
     have h4 : 4 * (T.card * T.card) ≤ 4 * s * hfin.toFinset.card := by nlinarith
     have h5 := mul_le_mul_left (4 * s) hG
