@@ -400,6 +400,10 @@ backlog_pass_pid() {  # prints the pid of the recorded backlog pass while it run
 # While the file exists no new pass starts (backlog_due); a new loop (start or restart in place) removes a stale one.
 # A pass from a version without the file is killed at once.
 BACKLOG_STOP_FILE="$ROOT/backlog.stop"
+# The backlog pass's lines kept in merger_out.txt (the rest of its output is dropped): merges, batches, the end, the
+# budget, and every hold of a pull request at its final path reservation ("#N: held: ...": the switch on main unreadable,
+# the site holding the path, no answer; the reserve-writers review, P2: they were dropped) and any ALERT.
+BACKLOG_LOG_RE='merged|batch|done:|budget|held:|ALERT'
 BACKLOG_STOP_ASKED=""
 rm -f "$BACKLOG_STOP_FILE"
 backlog_pass_request_stop() {  # ask a running pass to end after its current pull request. Round 7: the file is
@@ -1893,7 +1897,7 @@ slow_poll() {
         # subshell: the TERM waits until the record is written, so no pass is ever started and left unrecorded).
         BL_TERM=0; trap 'BL_TERM=1' TERM
         ( trap - TERM; cd "$B" && BACKLOG_STOP_FILE="$BACKLOG_STOP_FILE" LANES=1 BACKLOG_REUSE_BASE=1 BACKLOG_MIN_BUDGET=800 timeout 3000 bash "$B/base/tools/backlog_pass.sh" 2>&1 |
-          grep --line-buffered -E "merged|batch|done:|budget" | sed -u 's/^/backlog: /' | tee -a "$ROOT/merger_out.txt" ) &
+          grep --line-buffered -E "$BACKLOG_LOG_RE" | sed -u 's/^/backlog: /' | tee -a "$ROOT/merger_out.txt" ) &
         BPID=$!
         backlog_pass_record "$BPID" || echo "$(date -u +%H:%M:%S) backlog: could not record the pass ($BPID)" >> "$ROOT/merger_out.txt"
         trap - TERM; if (( BL_TERM )); then exit 0; fi
