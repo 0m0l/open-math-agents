@@ -93,7 +93,7 @@ private lemma not_repdigit_even (D K : ℕ) (hD : 2 ∣ D) (hD0 : 0 < D) (hK : 4
 private lemma not_repdigit_pow (D K : ℕ) (hD2 : 2 ≤ D) (hD9 : D ≤ 9) (hK : 4 ≤ K) :
     ¬ IsRepdigit (D ^ K) := by
   have h10 : 10 ≤ D ^ K :=
-    (show 10 ≤ 2 ^ 4 by norm_num).trans ((pow_le_pow_right (by norm_num) hK).trans (pow_le_pow_left hD2 K))
+    (show 10 ≤ 2 ^ 4 by norm_num).trans ((Nat.pow_le_pow_right (by norm_num) hK).trans (pow_le_pow_left hD2 K))
   interval_cases D
   · exact not_repdigit_even 2 K (by norm_num) (by norm_num) hK
   · exact not_repdigit_odd 3 K T3 (by decide) (by decide) (by decide) h10
@@ -117,18 +117,18 @@ private lemma infinite_inSeq : (ofPred InSeq).Infinite := by
     rw [← lt_digits_length_iff (by norm_num), repunit060, ← rep,
       digits_rep le_rfl (by norm_num), length_replicate]
     omega
-  have h3 : B < 10 ^ B := lt_pow_self (by norm_num)
+  have h3 : B < 10 ^ B := Nat.lt_pow_self (by norm_num)
   have := hB (inSeq_repunit (B + 1))
   omega
 
 private def repList3 : Finset ℕ :=
-  insert 0 ((range 3).biUnion fun k => (range 9).image fun d => rep (d + 1) (k + 1))
+  insert 0 ((Finset.range 3).biUnion fun k => (range 9).image fun d => rep (d + 1) (k + 1))
 
 private lemma count_lt_1000 : count InSeq 1000 ≤ 15 := by
   rw [count_eq_card_filter_range]
-  have hsub : (range 1000).filter InSeq ⊆ repList3.filter InSeq := by
+  have hsub : (Finset.range 1000).filter InSeq ⊆ repList3.filter InSeq := by
     intro m hm
-    rw [mem_filter, mem_range] at hm
+    rw [Finset.mem_filter, mem_range] at hm
     rw [mem_filter]
     refine ⟨?_, hm.2⟩
     rcases eq_zero_or_pos m with rfl | hpos
@@ -160,9 +160,9 @@ private theorem main_proof : KrizekConjecture := by
     by_contra hk
     have hlt := lt_base_pow_length_digits (b := 10) (m := rep (d + 1) (k + 1)) (by norm_num)
     rw [hdig, length_replicate] at hlt
-    have : 10 ^ (k + 1) ≤ 10 ^ 3 := pow_le_pow_right (by norm_num) (by omega)
+    have : 10 ^ (k + 1) ≤ 10 ^ 3 := Nat.pow_le_pow_right (by norm_num) (by omega)
     omega
-  rcases eq_zero_or_pos d with rfl | hdpos
+  rcases Nat.eq_zero_or_pos d with rfl | hdpos
   · exact ⟨k + 1, heq.symm⟩
   · exfalso
     have hprod : digitProd (rep (d + 1) (k + 1)) = (d + 1) ^ (k + 1) := by
