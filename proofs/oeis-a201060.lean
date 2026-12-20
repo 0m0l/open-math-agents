@@ -128,7 +128,7 @@ lemma count_lt_1000 : count InSeq 1000 ≤ 15 := by
   rw [count_eq_card_filter_range]
   have hsub : (Finset.range 1000).filter InSeq ⊆ repList3.filter InSeq := by
     intro m hm
-    rw [Finset.mem_filter, Finset.Finset.mem_range] at hm
+    rw [Finset.mem_filter, Finset.mem_range] at hm
     rw [Finset.mem_filter]
     refine ⟨?_, hm.2⟩
     rcases Nat.eq_zero_or_pos m with rfl | hpos
