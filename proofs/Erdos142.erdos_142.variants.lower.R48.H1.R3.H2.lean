@@ -47,7 +47,7 @@ theorem lb (s : ℝ) (hs : 0 < s) (N : ℕ) (hN16 : 16 ≤ N) (L : ℝ) (hL : L 
     (L / 2) ^ s * (L / 4) ≤ ∑ n ∈ Icc 1 N, log (n : ℝ) ^ s / n := by
   have hl2 : 0 < Real.log 2 := log_pos (by norm_num)
   have hLpos : 0 < L := by linarith
-  obtain ⟨M, hM⟩ : ∃ M, M = N.sqrt N := ⟨_, rfl⟩
+  obtain ⟨M, hM⟩ : ∃ M, M = Nat.sqrt N := ⟨_, rfl⟩
   have hM1 : M * M ≤ N := by
     rw [hM]
     exact sqrt_le N
@@ -78,7 +78,7 @@ theorem lb (s : ℝ) (hs : 0 < s) (N : ℕ) (hN16 : 16 ≤ N) (L : ℝ) (hL : L 
       nlinarith
     have h3 := log_le_log (by positivity) h
     rw [Real.log_pow, log_mul (by norm_num) hNR.ne'] at h3
-    have h4 : log 4 = 2 * log 2 := by
+    have h4 : Real.log 4 = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
       norm_num
     push_cast at h3
