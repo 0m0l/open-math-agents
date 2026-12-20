@@ -84,8 +84,8 @@ theorem P_eq_one_sub {k : ℕ} (hk : 1 ≤ k) : A023900 k = 1 - (k : ℤ) ↔ k.
         mul_prod_erase _ (fun p => p) hqS
       have h1 : q * ∏ p ∈ k.primeFactors.erase q, p ∣ q * m := by
         rw [e, ← hm]
-        exact prod_primeFactors_dvd k
-      exact dvd_of_mul_dvd_mul_left (by omega) h1
+        exact Nat.prod_primeFactors_dvd k
+      exact Nat.dvd_of_mul_dvd_mul_left (by omega) h1
     have hle2 : ∏ p ∈ k.primeFactors.erase q, (p : ℤ) ≤ (m : ℤ) := by
       have := le_of_dvd (by omega) hdvd
       have h' : ((∏ p ∈ k.primeFactors.erase q, p : ℕ) : ℤ) ≤ (m : ℤ) := by exact_mod_cast this
@@ -108,7 +108,7 @@ theorem summand (n k : ℕ) (hk : 1 ≤ k) :
         (if k.Prime ∧ k ∣ n then 1 - (k : ℤ) else 0) := by
   unfold A191904 A191898
   by_cases hd : k ∣ n
-  · have hg : gcd n k = k := gcd_eq_right hd
+  · have hg : Nat.gcd n k = k := Nat.gcd_eq_right hd
     rw [if_pos hd, hg]
     by_cases hp : k.Prime
     · rw [if_pos ((P_eq_one_sub hk).mpr hp).symm, if_neg (by tauto), if_pos ⟨hp, hd⟩,
@@ -118,12 +118,12 @@ theorem summand (n k : ℕ) (hk : 1 ≤ k) :
         if_neg (by tauto), if_neg (by tauto)]
       all_goals ring
   · rw [if_neg hd]
-    have hg1 : 1 ≤ gcd n k := gcd_pos_of_pos_right n (by omega)
-    by_cases hc : Coprime n k
-    · have hc' : gcd n k = 1 := hc
+    have hg1 : 1 ≤ Nat.gcd n k := Nat.gcd_pos_of_pos_right n (by omega)
+    by_cases hc : Nat.Coprime n k
+    · have hc' : Nat.gcd n k = 1 := hc
       rw [hc', if_pos ((P_eq_one (le_refl 1)).mpr rfl).symm, if_pos ⟨hc, hd⟩, if_neg (by tauto)]
       simp [A023900]
-    · rw [if_neg (fun h : (1 : ℤ) = A023900 (gcd n k) => hc ((P_eq_one hg1).mp h.symm)),
+    · rw [if_neg (fun h : (1 : ℤ) = A023900 (Nat.gcd n k) => hc ((P_eq_one hg1).mp h.symm)),
         if_neg (by tauto), if_neg (by tauto)]
       all_goals ring
 
