@@ -125,7 +125,7 @@ private lemma prod1 (n k : ℕ) : (∑ j ∈ Finset.range (n + 1), L n j * M j k
   rcases Nat.eq_zero_or_pos n with h0 | hpos
   · subst h0
     simp [L, M]
-    rcases eq_zero_or_pos k with hk | hk
+    rcases Nat.eq_zero_or_pos k with hk | hk
     · subst hk; simp [T, df]
     · rw [if_neg (by omega), if_neg (by omega)]
   obtain ⟨N, rfl⟩ : ∃ N, n = N + 1 := ⟨n - 1, by omega⟩
@@ -144,8 +144,8 @@ private lemma prod1 (n k : ℕ) : (∑ j ∈ Finset.range (n + 1), L n j * M j k
   have hterm : ∀ j ∈ range (N + 1), (N.choose j : ℚ) * M (j + 1) k +
       (2 * (j : ℚ) + 1) * (N.choose j : ℚ) * M j k = (N.choose j : ℚ) * (M (j + 1) k + (2 * (j : ℚ) + 1) * M j k) := by
     intro j _; ring
-  rw [sum_congr rfl hterm]
-  rcases eq_zero_or_pos k with hk | hk
+  rw [Finset.sum_congr rfl hterm]
+  rcases Nat.eq_zero_or_pos k with hk | hk
   · subst hk
     rw [if_neg (by omega)]
     apply sum_eq_zero; intro j _; rw [Mrec0]; ring
