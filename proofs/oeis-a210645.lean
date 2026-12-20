@@ -96,20 +96,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
     refine Set.mem_range.mpr ⟨m - 1, ?_⟩
     show 84 * (m - 1 + 1) ^ 2 = 84 * m ^ 2
     rw [show m - 1 + 1 = m by omega]
-  have hinf : (ofPred IsArea).Infinite := by
-    refine Set.Infinite.mono ?_ (infinite_range_of_injective hf.injective)
+  have hinf : (Set.ofPred IsArea).Infinite := by
+    refine Set.Infinite.mono ?_ (Set.infinite_range_of_injective hf.injective)
     rintro _ ⟨i, rfl⟩
     exact hall i
-  have hnth : ∀ n : ℕ, nth IsArea n = 84 * (n + 1) ^ 2 := by
+  have hnth : ∀ n : ℕ, Nat.nth IsArea n = 84 * (n + 1) ^ 2 := by
     intro n
-    have h : 84 * (nth (fun i => IsArea (84 * (i + 1) ^ 2)) n + 1) ^ 2 = nth IsArea n :=
-      nth_comp_of_strictMono (p := IsArea) (n := n) hf h0 (fun hfi => absurd hfi hinf)
-    rw [nth_of_forall (fun k _ => hall k)] at h
+    have h : 84 * (Nat.nth (fun i => IsArea (84 * (i + 1) ^ 2)) n + 1) ^ 2 = Nat.nth IsArea n :=
+      Nat.nth_comp_of_strictMono (p := IsArea) (n := n) hf h0 (fun hfi => absurd hfi hinf)
+    rw [Nat.nth_of_forall (fun k _ => hall k)] at h
     exact h.symm
   have ha : ∀ n : ℕ, 1 ≤ n → a n = 84 * n ^ 2 := by
     intro n hn
-    show nth IsArea (n - 1) = 84 * n ^ 2
-    rw [hnth, sub_add_cancel hn]
+    show Nat.nth IsArea (n - 1) = 84 * n ^ 2
+    rw [hnth, Nat.sub_add_cancel hn]
   have hb : ∀ m : ℕ, (if m = 0 then (0 : ℚ) else (a m : ℚ)) = 84 * (m : ℚ) ^ 2 := by
     intro m
     rcases eq_zero_or_pos m with h | h
