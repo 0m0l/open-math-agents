@@ -43,7 +43,18 @@ git config user.name t; git config user.email t@t
 mkdir -p "$T/bin"
 cat > "$T/bin/gh" <<'EOF'
 #!/usr/bin/env bash
+if [[ -n ${REVISION_CALLS:-} ]]; then echo "$1 $2" >> "$REVISION_CALLS"; fi
 if [ "$1" = "api" ] && [ "$2" = "user" ]; then echo tester; exit 0; fi
+if [[ "$1 $2" == "api graphql" && " $* " == *" branch=oma/p-k "* ]]; then
+  [[ "$*" == *"states:[OPEN]"* && "$*" == *'baseRefName:"main"'* && "$*" == *'headRefName:$branch'* ]] || exit 1
+  [[ $PR_OWNER != failed ]] || exit 1
+  jq -n --arg sha "$OLD_HEAD" --arg owner "$PR_OWNER" '{
+    data:{viewer:{login:"tester"},repository:{pullRequests:{nodes:(if $owner == "stale" then [] else [
+      {number:85,headRefOid:$sha,headRepositoryOwner:{login:$owner},author:{login:"tester"},
+       changedFiles:1,files:{nodes:[{path:"proofs/p-k.lean"}]}}
+    ] end)}}}}' | jq -r "${!#}"
+  exit $?
+fi
 if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/pulls" ]]; then
   echo "$*" >> "$GH_LIST_LOG"
   [[ ${LIST_FAIL:-} == 1 ]] && exit 1
@@ -65,6 +76,14 @@ fi
 if [[ "$1 $2" == "api graphql" ]]; then
   [[ ${PREFLIGHT_UNAVAILABLE:-} != 1 ]] || exit 1
   filter="${!#}"
+  if [[ -n ${REVISION_CALLS:-} && $PR_OWNER != missing && "$*" == *"viewer { login }"* ]]; then
+    if [[ $PR_OWNER == denied ]]; then
+      echo '{"errors":[{"path":["viewer"],"message":"Resource not accessible"}],"data":{"viewer":null,"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
+      exit 1
+    fi
+    echo '{"data":{"viewer":{"login":"tester"},"repository":{"main":{"target":{"oid":"abc"}},"object":null}}}' | jq -r "$filter"
+    exit $?
+  fi
   if [[ -n ${LOCAL_PARENT:-} ]]; then
     printf '%s\n' '{"data":{"repository":{"main":{"target":{"oid":"abc"}},"object":null,"dependency":null}}}' | jq -r "$filter"
     exit $?
@@ -440,6 +459,41 @@ lease p-k; : > "$GH_LOG"
 OUT="$(PR_NUMBER=85 tools/oma.sh submit p-k 2>&1)"; RC=$?
 check "submit: a file on its own branch already is finished there" '[ $RC -eq 0 ] && [[ "$OUT" == *"finishing that one"* ]] && grep -qx "title=p-k" "$GH_LOG" && ! grep -q p-k .oma/batch/queue.tsv 2>/dev/null'
 git checkout -q main 2>/dev/null || true
+# Same remote branch, different local file. Another fork can have the same branch and commit.
+OLD_HEAD=$(git --git-dir="$T/origin.git" rev-parse refs/heads/oma/p-k)
+echo '-- revision' >> proofs/p-k.lean
+echo PreviousAccount > .oma/me
+for owner in tester other stale failed missing; do
+  lease p-k; : > "$T/calls"
+  OUT="$(REVISION_CALLS="$T/calls" PR_OWNER="$owner" OLD_HEAD="$OLD_HEAD" tools/oma.sh submit p-k 2>&1)"; RC=$?
+  check "revision: still queues with the usual two gh calls ($owner)" \
+    '[ $RC -eq 0 ] && grep -q proofs/p-k.lean .oma/batch/queue.tsv && [ "$(wc -l < "$T/calls")" -eq 2 ]'
+  if [[ $owner == missing ]]; then
+    check "revision: missing viewer falls back to the login request" 'grep -qx "api user" "$T/calls" && [[ "$OUT" != *"pull/85"* ]]'
+  elif [[ $owner == tester ]]; then
+    check "revision: warns about the matching open PR" '[[ "$OUT" == *"pull/85"*"separate"* ]]'
+  else
+    check "revision: no warning for an unmatched branch ($owner)" '[[ "$OUT" != *"pull/85"* ]]'
+  fi
+  rm -f .oma/batch/queue.tsv
+done
+# A broken optional lookup must not bypass filing order or trust a previous account.
+echo '{"earliest":{"proofs/p-k.lean":{"pr":600,"by":"PreviousAccount"}}}' > "$PENDING_REPLY"
+lease p-k; : > "$T/calls"
+OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=failed tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: filing order survives an unavailable PR lookup" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ]'
+check "revision: no optional query after an order hold" '[ "$(wc -l < "$T/calls")" -eq 1 ]'
+lease p-k; : > "$T/calls"
+OUT="$(PENDING_MODE=reply REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: viewer error retries repository checks and preserves filing order" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"@PreviousAccount already has it waiting in #600"* ]] && [ ! -s .oma/batch/queue.tsv ] && grep -qx "api user" "$T/calls"'
+lease p-k; : > "$T/calls"
+OUT="$(OMA_ORDER_CHECK=0 REVISION_CALLS="$T/calls" PR_OWNER=denied tools/oma.sh submit p-k 2>&1)"; RC=$?
+check "revision: disabled order check needs only the repository request" \
+  '[ $RC -eq 0 ] && grep -q proofs/p-k.lean .oma/batch/queue.tsv && [ "$(wc -l < "$T/calls")" -eq 1 ]'
+rm -f .oma/batch/queue.tsv
+echo tester > .oma/me
 # 17. At most OMA_BATCH_SEND_LIMIT files go in one pull request; a proof goes with its statement; the rest waits.
 for x in l m; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease "p-$x"; tools/oma.sh submit "p-$x" > /dev/null 2>&1; done
 echo 'theorem s5 : True := by sorry' > statements/s5.lean; lease s5; tools/oma.sh submit s5 > /dev/null 2>&1
