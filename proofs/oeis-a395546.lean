@@ -21,6 +21,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a395546.main) := by
   rw [Fintype.card_subtype_compl] at b
   have h := H 40 (by decide)
   rw [a395546, Nat.card_eq_fintype_card] at h
-  norm_num [Formula3SAT5, Clause3, Sym.card_sym_eq_choose,
-    Nat.choose_eq_descFactorial_div_factorial] at h b
+  generalize Fintype.card { F // Satisfiable F } = x at h b
+  norm_num [Sym.card_sym_eq_choose, Nat.choose_eq_descFactorial_div_factorial] at h b
   omega
