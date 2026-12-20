@@ -1,1141 +1,775 @@
 import OMAStatements.S_mo_424601
-/- References:
-Per Alexandersson, Bijection between forests and skew SYT + Cyclic sieving, 2022, https://mathoverflow.net/questions/424601
-Stefan Kluge, Cyclic sieving for two families of non-crossing graphs, 2011, https://combinatorics.cis.strath.ac.uk/fpsac2011/proceedings/dmAO0169.pdf
--/
 
-open private OMA.S_mo_424601.Cells OMA.S_mo_424601.isStandard OMA.S_mo_424601.majorIndex
-  OMA.S_mo_424601.tableauPolynomial OMA.S_mo_424601.qInteger OMA.S_mo_424601.qChoose
-  from OMAStatements.S_mo_424601
+namespace MO424601
 
-namespace Mo424601
+open Polynomial Finset
 
-open Polynomial
+noncomputable def qc : ℕ → ℕ → ℂ[X]
+  | 0, 0 => 1
+  | 0, _ + 1 => 0
+  | _ + 1, 0 => 1
+  | n + 1, k + 1 => qc n (k + 1) + X ^ (n - k) * qc n k
 
-private noncomputable def factor (k : ℕ) : Polynomial ℂ := 1 - X ^ k
+lemma qc_zero_right (n : ℕ) : qc n 0 = 1 := by cases n <;> rfl
 
-private lemma factor_ne {k : ℕ} (hk : 0 < k) : factor k ≠ 0 := by
-  intro he
-  have h : (factor k).eval 0 = 0 := by simp [he]
-  simp [factor, zero_pow (Nat.ne_of_gt hk)] at h
+lemma qc_succ (n k : ℕ) : qc (n + 1) (k + 1) = qc n (k + 1) + X ^ (n - k) * qc n k := rfl
 
-private noncomputable def fac : ℕ → Polynomial ℂ
-  | 0 => 1
-  | k + 1 => fac k * factor (k + 1)
-
-private lemma fac_ne (k : ℕ) : fac k ≠ 0 := by
-  induction k with
-  | zero => simp [fac]
-  | succ k ih => exact mul_ne_zero ih (factor_ne (Nat.succ_pos _))
-
-private lemma qChoose_zero (k : ℕ) : OMA.S_mo_424601.qChoose k 0 = 1 := by
-  cases k <;> rfl
-
-private lemma qChoose_gt {m k : ℕ} (h : m < k) : OMA.S_mo_424601.qChoose m k = 0 := by
-  induction m generalizing k with
+lemma qc_eq_zero : ∀ n k : ℕ, n < k → qc n k = 0 := by
+  intro n
+  induction n with
   | zero =>
+    intro k hk
     cases k with
     | zero => omega
     | succ k => rfl
-  | succ m ih =>
+  | succ n ih =>
+    intro k hk
     cases k with
     | zero => omega
-    | succ k =>
-      simp [OMA.S_mo_424601.qChoose, ih (k := k + 1) (by omega), ih (k := k) (by omega)]
+    | succ k => rw [qc_succ, ih (k + 1) (by omega), ih k (by omega)]; simp
 
-private lemma qChoose_diag (k : ℕ) : OMA.S_mo_424601.qChoose k k = 1 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [OMA.S_mo_424601.qChoose, qChoose_gt (Nat.lt_succ_self k), ih]
-
-private lemma fac_choose (a b : ℕ) :
-    fac a * fac b * OMA.S_mo_424601.qChoose (a + b) b = fac (a + b) := by
-  induction a generalizing b with
-  | zero => simp [fac, qChoose_diag]
-  | succ a ih =>
-    induction b with
-    | zero => simp [fac, qChoose_zero]
-    | succ b ihb =>
-      have he : a + 1 + (b + 1) = (a + (b + 1)) + 1 := by omega
-      have he' : a + (b + 1) = a + 1 + b := by omega
-      have hs : a + (b + 1) - b = a + 1 := by omega
-      calc
-        fac (a + 1) * fac (b + 1) * OMA.S_mo_424601.qChoose (a + 1 + (b + 1)) (b + 1)
-            = factor (a + 1) * (fac a * fac (b + 1) * OMA.S_mo_424601.qChoose (a + (b + 1)) (b + 1)) +
-              X ^ (a + 1) * factor (b + 1) *
-                (fac (a + 1) * fac b * OMA.S_mo_424601.qChoose (a + 1 + b) b) := by
-                  conv_lhs => rw [he, OMA.S_mo_424601.qChoose, hs]
-                  conv_lhs => arg 2; arg 2; rw [he']
-                  simp only [fac]
-                  ring
-        _ = fac (a + 1 + (b + 1)) := by
-          rw [ih, ihb, he', he, fac, he']
-          have hpow : X ^ (a + 1 + (b + 1)) = (X : Polynomial ℂ) ^ (a + 1) * X ^ (b + 1) :=
-            pow_add _ _ _
-          rw [show a + 1 + b + 1 = a + 1 + (b + 1) by omega]
-          simp only [factor, hpow]
-          ring
-
-private lemma qChoose_top (a b : ℕ) :
-    factor (a + 1) * OMA.S_mo_424601.qChoose (a + b + 1) b =
-      factor (a + b + 1) * OMA.S_mo_424601.qChoose (a + b) b := by
-  have h := fac_choose (a + 1) b
-  rw [show a + 1 + b = a + b + 1 by omega] at h
-  change (fac a * factor (a + 1)) * fac b * _ = fac (a + b) * factor (a + b + 1) at h
-  apply mul_left_cancel₀ (mul_ne_zero (fac_ne a) (fac_ne b))
-  linear_combination h - factor (a + b + 1) * fac_choose a b
-
-private lemma qChoose_step (a b : ℕ) :
-    factor (b + 1) * OMA.S_mo_424601.qChoose (a + b + 1) (b + 1) =
-      factor (a + 1) * OMA.S_mo_424601.qChoose (a + b + 1) b := by
-  have h := fac_choose a (b + 1)
-  have h' := fac_choose (a + 1) b
-  rw [show a + (b + 1) = a + b + 1 by omega] at h
-  rw [show a + 1 + b = a + b + 1 by omega] at h'
-  change fac a * (fac b * factor (b + 1)) * _ = _ at h
-  change (fac a * factor (a + 1)) * fac b * _ = _ at h'
-  apply mul_left_cancel₀ (mul_ne_zero (fac_ne a) (fac_ne b))
-  linear_combination h - h'
-
-private lemma factor_qInteger (k : ℕ) :
-    factor k = (1 - X) * OMA.S_mo_424601.qInteger k := by
-  unfold factor OMA.S_mo_424601.qInteger
-  linear_combination geom_sum_mul (X : Polynomial ℂ) k
-
--- Multiplication by the two adjacent Gaussian factors gives the forest quotient
--- as a polynomial. The same adjacency identity handles the common roots.
-private lemma forest_from_gauss (n : ℕ) (hn : 2 ≤ n) :
-    let A := OMA.S_mo_424601.qChoose (3 * n) n
-    let B := OMA.S_mo_424601.qChoose (3 * n) (n - 2)
-    let C := OMA.S_mo_424601.qChoose (3 * n + 1) n
-    let F := A - X ^ (n + 2) * B
-    OMA.S_mo_424601.qInteger (2 * n + 2) * F = OMA.S_mo_424601.qInteger (n + 2) * C ∧
-      ∀ z : ℂ, (z ^ n = 1 ∨ z ^ (n + 2) = 1) →
-        (A - B).eval z = F.eval z := by
-  dsimp only
-  have htop : factor (2 * n + 1) * OMA.S_mo_424601.qChoose (3 * n + 1) n =
-      factor (3 * n + 1) * OMA.S_mo_424601.qChoose (3 * n) n := by
-    convert qChoose_top (2 * n) n using 2 <;> congr 1 <;> omega
-  have h1 : factor n * OMA.S_mo_424601.qChoose (3 * n) n =
-      factor (2 * n + 1) * OMA.S_mo_424601.qChoose (3 * n) (n - 1) := by
-    convert qChoose_step (2 * n) (n - 1) using 2 <;> congr 1 <;> omega
-  have h2 : factor (n - 1) * OMA.S_mo_424601.qChoose (3 * n) (n - 1) =
-      factor (2 * n + 2) * OMA.S_mo_424601.qChoose (3 * n) (n - 2) := by
-    convert qChoose_step (2 * n + 1) (n - 2) using 2 <;> congr 1 <;> omega
-  have hadj : factor n * factor (n - 1) * OMA.S_mo_424601.qChoose (3 * n) n =
-      factor (2 * n + 1) * factor (2 * n + 2) * OMA.S_mo_424601.qChoose (3 * n) (n - 2) := by
-    linear_combination factor (n - 1) * h1 + factor (2 * n + 1) * h2
-  constructor
-  · have hfactor : factor (2 * n + 1) * factor (2 * n + 2) =
-        factor (n + 2) * factor (3 * n + 1) + X ^ (n + 2) * factor n * factor (n - 1) := by
-      obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-      unfold factor
-      rw [show 2 * (k + 2) + 1 = k * 2 + 5 by omega,
-          show 2 * (k + 2) + 2 = k * 2 + 6 by omega,
-          show k + 2 + 2 = k + 4 by omega,
-          show 3 * (k + 2) + 1 = k * 3 + 7 by omega,
-          show k + 2 - 1 = k + 1 by omega]
-      simp only [pow_add, pow_mul]
-      ring
-    have hq : factor (2 * n + 2) * (OMA.S_mo_424601.qChoose (3 * n) n -
-        X ^ (n + 2) * OMA.S_mo_424601.qChoose (3 * n) (n - 2)) =
-        factor (n + 2) * OMA.S_mo_424601.qChoose (3 * n + 1) n := by
-      apply mul_left_cancel₀ (factor_ne (show 0 < 2 * n + 1 by omega))
-      linear_combination OMA.S_mo_424601.qChoose (3 * n) n * hfactor +
-        X ^ (n + 2) * hadj - factor (n + 2) * htop
-    rw [factor_qInteger, factor_qInteger] at hq
-    apply mul_left_cancel₀ (by simpa [factor] using factor_ne (k := 1) (by omega))
-    linear_combination hq
-  · intro z hz
-    simp only [eval_sub, eval_mul, eval_pow, eval_X]
-    suffices h : z ^ (n + 2) = 1 ∨ (OMA.S_mo_424601.qChoose (3 * n) (n - 2)).eval z = 0 by
-      rcases h with h | h <;> rw [h] <;> ring
-    rcases hz with hn' | hn'
-    · by_cases hz2 : z ^ 2 = 1
-      · left
-        simp [pow_add, hn', hz2]
-      · right
-        have hz1 : z ≠ 1 := by
-          intro he
-          simp [he] at hz2
-        have he := congrArg (eval z) hadj
-        simp only [eval_mul, factor, eval_sub, eval_one, eval_pow, eval_X, hn', sub_self,
-          zero_mul] at he
-        rw [show 2 * n + 1 = n + n + 1 by omega, show 2 * n + 2 = n + n + 2 by omega]
-          at he
-        simp only [pow_add, hn', one_mul, pow_one] at he
-        exact ((mul_eq_zero.mp he.symm).resolve_left
-          (mul_ne_zero (sub_ne_zero.mpr (Ne.symm hz1)) (sub_ne_zero.mpr (Ne.symm hz2))))
-    · exact Or.inl hn'
-
-private lemma forest_one :
-    OMA.S_mo_424601.qInteger 4 * OMA.S_mo_424601.qChoose 3 1 = OMA.S_mo_424601.qInteger 3 * OMA.S_mo_424601.qChoose 4 1 := by
-  simp [OMA.S_mo_424601.qInteger, OMA.S_mo_424601.qChoose, Finset.sum_range_succ]
-  ring
-
-open Finset
-
-private abbrev Word (m : ℕ) := Fin m → Bool
-
-private def bottom {m : ℕ} (w : Word m) : ℕ :=
-  ∑ i, if w i then 1 else 0
-
-private def prev {m : ℕ} (i : Fin m) : Fin m :=
-  ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩
-
-private def maj {m : ℕ} (w : Word m) : ℕ :=
-  ∑ i : Fin m, if 0 < i.val ∧ w (prev i) = false ∧ w i = true then i.val else 0
-
-private lemma bottom_snoc {m : ℕ} (w : Word m) (b : Bool) :
-    bottom (Fin.snoc (α := fun _ => Bool) w b) = bottom w + (if b then 1 else 0) := by
-  unfold bottom
-  rw [Fin.sum_univ_castSucc]
-  simp only [Fin.snoc_castSucc, Fin.snoc_last]
-
-private lemma maj_snoc {m : ℕ} (w : Word m) (b : Bool) :
-    maj (Fin.snoc (α := fun _ => Bool) w b) = maj w +
-      (if 0 < m ∧ (Fin.snoc (α := fun _ => Bool) w b) (prev (Fin.last m)) = false
-          ∧ b = true then m else 0) := by
-  have hp (i : Fin m) : prev i.castSucc = (prev i).castSucc := Fin.ext rfl
-  simp only [maj, Fin.sum_univ_castSucc, hp, Fin.snoc_castSucc, Fin.snoc_last,
-    Fin.val_castSucc, Fin.val_last]
-
-private lemma maj_snoc_false {m : ℕ} (w : Word m) :
-    maj (Fin.snoc (α := fun _ => Bool) w false) = maj w := by
-  simp [maj_snoc]
-
-private lemma maj_snoc_snoc_true {m : ℕ} (w : Word m) (b : Bool) :
-    maj (Fin.snoc (α := fun _ => Bool) (Fin.snoc (α := fun _ => Bool) w b) true) =
-      maj (Fin.snoc (α := fun _ => Bool) w b) + (if b = false then m + 1 else 0) := by
-  have hp : prev (Fin.last (m + 1)) = (Fin.last m).castSucc := Fin.ext (by simp [prev])
-  simp [maj_snoc, hp]
-
-private noncomputable def wt {m : ℕ} (k : ℕ) (w : Word m) : Polynomial ℂ :=
-  if bottom w = k then X ^ maj w else 0
-
-private noncomputable def wordSum (m k : ℕ) : Polynomial ℂ :=
-  ∑ w : Word m, wt k w
-
-private noncomputable def endSum (m k : ℕ) : Polynomial ℂ :=
-  ∑ w : Word m, wt k (Fin.snoc (α := fun _ => Bool) w true)
-
-private lemma sum_snoc {M : Type*} [AddCommMonoid M] {m : ℕ} (f : Word (m + 1) → M) :
-    ∑ w, f w = (∑ w : Word m, f (Fin.snoc (α := fun _ => Bool) w false)) +
-      ∑ w : Word m, f (Fin.snoc (α := fun _ => Bool) w true) := by
-  let e := Fin.snocEquiv (n := m) (fun _ => Bool)
-  calc
-    ∑ w, f w = ∑ p : Bool × Word m, f (e p) := (Equiv.sum_comp e f).symm
-    _ = _ := by rw [Fintype.sum_prod_type, Fintype.sum_bool, add_comm]; rfl
-
-private lemma wt_snoc_false {m : ℕ} (k : ℕ) (w : Word m) :
-    wt k (Fin.snoc (α := fun _ => Bool) w false) = wt k w := by
-  simp [wt, bottom_snoc, maj_snoc_false]
-
-private lemma wordSum_succ (m k : ℕ) :
-    wordSum (m + 1) k = wordSum m k + endSum m k := by
-  unfold wordSum endSum
-  rw [sum_snoc]
-  simp only [wt_snoc_false]
-
-private lemma endSum_zero (m : ℕ) : endSum m 0 = 0 := by
-  simp [endSum, wt, bottom_snoc]
-
-private lemma endSum_succ (m k : ℕ) :
-    endSum (m + 1) (k + 1) = endSum m k + X ^ (m + 1) * wordSum m k := by
-  unfold endSum wordSum
-  rw [sum_snoc, Finset.mul_sum, add_comm]
-  congr 1
-  · apply Finset.sum_congr rfl
-    intro w _
-    simp [wt, bottom_snoc, maj_snoc_snoc_true]
-  · apply Finset.sum_congr rfl
-    intro w _
-    simp [wt, bottom_snoc, maj_snoc_snoc_true, maj_snoc_false, pow_add, mul_ite, mul_comm]
-
-private lemma wordSum_zero (k : ℕ) :
-    wordSum 0 k = if k = 0 then 1 else 0 := by
-  by_cases h : k = 0
-  · subst k
-    simp [wordSum, wt, bottom, maj]
-  · simp [wordSum, wt, bottom, h, Ne.symm h]
-
-private lemma endSum_base (k : ℕ) :
-    endSum 0 k = if k = 1 then 1 else 0 := by
-  have hB (w : Word 0) : bottom (Fin.snoc (α := fun _ => Bool) w true) = 1 := by
-    rw [bottom_snoc]
-    simp [bottom]
-  have hM (w : Word 0) : maj (Fin.snoc (α := fun _ => Bool) w true) = 0 := by
-    rw [maj_snoc]
-    simp [maj]
-  unfold endSum wt
-  by_cases h : k = 1
-  · subst k
-    simp [hB, hM]
-  · simp [hB, h, Ne.symm h]
-
-private lemma qChoose_sym (a b : ℕ) : OMA.S_mo_424601.qChoose (a + b) b = OMA.S_mo_424601.qChoose (a + b) a := by
-  have h := fac_choose b a
-  rw [Nat.add_comm b a, mul_comm (fac b) (fac a)] at h
-  exact mul_left_cancel₀ (mul_ne_zero (fac_ne a) (fac_ne b)) ((fac_choose a b).trans h.symm)
-
-private lemma qChoose_alt (m k : ℕ) (h : k ≤ m) :
-    OMA.S_mo_424601.qChoose (m + 1) (k + 1) = OMA.S_mo_424601.qChoose m k + X ^ (k + 1) * OMA.S_mo_424601.qChoose m (k + 1) := by
-  obtain ⟨a, rfl⟩ : ∃ a, m = a + k := ⟨m-k, by omega⟩
-  cases a with
-  | zero => simp [qChoose_diag, qChoose_gt (Nat.lt_succ_self k)]
-  | succ a =>
-    have h₁ : OMA.S_mo_424601.qChoose (a + 1 + k + 1) (k + 1) = OMA.S_mo_424601.qChoose (a + 1 + k + 1) (a + 1) := by
-      simpa [Nat.add_assoc] using qChoose_sym (a + 1) (k + 1)
-    have h₂ : OMA.S_mo_424601.qChoose (a + 1 + k) k = OMA.S_mo_424601.qChoose (a + 1 + k) (a + 1) :=
-      qChoose_sym (a + 1) k
-    have h₃ : OMA.S_mo_424601.qChoose (a + 1 + k) (k + 1) = OMA.S_mo_424601.qChoose (a + 1 + k) a := by
-      simpa [show a + (k + 1) = a + 1 + k by omega] using qChoose_sym a (k + 1)
-    rw [h₁, h₂, h₃, OMA.S_mo_424601.qChoose, show a + 1 + k - a = k + 1 by omega]
-
--- Track the total weight and the weight of words ending in a bottom-row entry.
-private lemma wordSum_endSum_choose (m : ℕ) :
-    (∀ k, wordSum m k = OMA.S_mo_424601.qChoose m k) ∧
-      (∀ k, endSum m (k + 1) = X ^ (m - k) * OMA.S_mo_424601.qChoose m k) := by
-  induction m with
+lemma qc_absorb : ∀ N k : ℕ,
+    qc N (k + 1) * (X ^ (k + 1) - 1) = qc N k * (X ^ (N - k) - 1) := by
+  intro N
+  induction N with
   | zero =>
-    constructor
-    · intro k
-      cases k <;> simp [wordSum_zero, OMA.S_mo_424601.qChoose]
-    · intro k
-      cases k <;> simp [endSum_base, OMA.S_mo_424601.qChoose]
-  | succ m ih =>
-    rcases ih with ⟨hw, he⟩
-    constructor
-    · intro k
-      rw [wordSum_succ, hw]
-      cases k with
-      | zero => simp [endSum_zero, qChoose_zero]
-      | succ k => rw [he, OMA.S_mo_424601.qChoose]
-    · intro k
-      rw [endSum_succ, hw]
-      cases k with
-      | zero => simp [endSum_zero, qChoose_zero]
+    intro k
+    have h : qc 0 (k + 1) = 0 := rfl
+    rw [h]; simp
+  | succ N ih =>
+    intro k
+    cases k with
+    | zero =>
+      have h := ih 0
+      rw [qc_zero_right] at h
+      rw [qc_succ, qc_zero_right, qc_zero_right]
+      simp only [Nat.sub_zero, zero_add, pow_one, one_mul, mul_one] at h ⊢
+      linear_combination h
+    | succ j =>
+      rcases Nat.lt_or_ge j N with hj | hj
+      · have h1 := ih (j + 1)
+        have h2 := ih j
+        rw [qc_succ N (j + 1), qc_succ N j]
+        obtain ⟨m, rfl⟩ : ∃ m, N = m + j + 1 := ⟨N - j - 1, by omega⟩
+        have e1 : m + j + 1 - (j + 1) = m := by omega
+        have e2 : m + j + 1 - j = m + 1 := by omega
+        have e3 : m + j + 1 + 1 - (j + 1) = m + 1 := by omega
+        rw [e1] at h1
+        rw [e2] at h2
+        rw [e1, e2, e3]
+        linear_combination h1 + X ^ (m + 1) * h2
+      · rw [qc_eq_zero (N + 1) (j + 1 + 1) (by omega)]
+        have e : N + 1 - (j + 1) = 0 := by omega
+        rw [e]; simp
+
+lemma qc_succ' (N k : ℕ) :
+    qc (N + 1) (k + 1) = qc N k + X ^ (k + 1) * qc N (k + 1) := by
+  rw [qc_succ]; linear_combination -(qc_absorb N k)
+
+noncomputable def qc2 : ℕ → ℕ → ℂ[X]
+  | _, 0 => 0
+  | _, 1 => 0
+  | N, k + 2 => qc N k
+
+lemma qc2_zero (N : ℕ) : qc2 N 0 = 0 := rfl
+lemma qc2_one (N : ℕ) : qc2 N 1 = 0 := rfl
+lemma qc2_add_two (N k : ℕ) : qc2 N (k + 2) = qc N k := rfl
+
+lemma qc2_succ (N k : ℕ) :
+    qc2 (N + 1) (k + 1) = qc2 N (k + 1) + X ^ (N + 2 - k) * qc2 N k := by
+  cases k with
+  | zero => simp [qc2_zero, qc2_one]
+  | succ k =>
+    cases k with
+    | zero => simp [qc2_one, qc2_add_two, qc_zero_right]
+    | succ j =>
+      have e : N + 2 - (j + 1 + 1) = N - j := by omega
+      rw [qc2_add_two, qc2_add_two, qc2_add_two, qc_succ, e]
+
+lemma qc2_succ' (N k : ℕ) :
+    X * qc2 (N + 1) (k + 1) = X * qc2 N k + X ^ k * qc2 N (k + 1) := by
+  cases k with
+  | zero => simp [qc2_zero, qc2_one]
+  | succ k =>
+    cases k with
+    | zero => simp [qc2_one, qc2_add_two, qc_zero_right]
+    | succ j =>
+      rw [qc2_add_two, qc2_add_two, qc2_add_two, qc_succ']
+      ring
+
+lemma qc2_absorb (N j : ℕ) :
+    qc2 N (j + 1) * (X ^ (N + 1 - j) - 1) = qc N j * (X ^ j - 1) := by
+  cases j with
+  | zero => simp [qc2_one]
+  | succ i =>
+    have e : N + 1 - (i + 1) = N - i := by omega
+    rw [qc2_add_two, e]
+    exact (qc_absorb N i).symm
+
+lemma X_pow_sub_one_ne (k : ℕ) : (X ^ (k + 1) - 1 : ℂ[X]) ≠ 0 := by
+  have h := (monic_X_pow_sub_C (1 : ℂ) (Nat.succ_ne_zero k)).ne_zero
+  simpa using h
+
+lemma qc_diag (k : ℕ) : qc (2 * k) (k + 1) = qc2 (2 * k) (k + 1) := by
+  cases k with
+  | zero => rfl
+  | succ j =>
+    rw [qc2_add_two]
+    have h1 := qc_absorb (2 * (j + 1)) (j + 1)
+    have h2 := qc_absorb (2 * (j + 1)) j
+    have e1 : 2 * (j + 1) - (j + 1) = j + 1 := by omega
+    have e2 : 2 * (j + 1) - j = j + 1 + 1 := by omega
+    rw [e1] at h1
+    rw [e2] at h2
+    exact mul_right_cancel₀ (X_pow_sub_one_ne (j + 1)) (h1.trans h2)
+
+lemma closed_form (W V : ℕ → ℕ → ℂ[X])
+    (hW0 : ∀ b, W 0 b = if b = 0 then 1 else 0)
+    (hV0 : ∀ b, V 0 b = if b = 1 then 1 else 0)
+    (hW : ∀ N b, W (N + 1) b = W N b + V N b)
+    (hVz : ∀ N, V N 0 = 0)
+    (hV : ∀ N b, V (N + 1) (b + 1) =
+      if 2 * b ≤ N + 1 then X ^ (N + 1) * W N b + V N b else 0) :
+    ∀ N b, (2 * b ≤ N + 1 → W N b = qc N b - qc2 N b) ∧ (N + 2 ≤ 2 * b → W N b = 0) ∧
+      (2 * b ≤ N → V N (b + 1) = X ^ (N - b) * qc N b - X ^ (N + 2 - b) * qc2 N b) ∧
+      (N + 3 ≤ 2 * b → V N b = 0) := by
+  intro N
+  induction N with
+  | zero =>
+    intro b
+    refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+    · obtain rfl : b = 0 := by omega
+      rw [hW0]; simp [qc_zero_right, qc2_zero]
+    · rw [hW0, if_neg (by omega)]
+    · obtain rfl : b = 0 := by omega
+      rw [hV0]; simp [qc_zero_right, qc2_zero]
+    · rw [hV0, if_neg (by omega)]
+  | succ N ih =>
+    intro b
+    refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+    · rw [hW]
+      rcases Nat.lt_or_ge (N + 1) (2 * b) with hb | hb
+      · -- boundary 2 b = N + 2
+        obtain ⟨k, rfl⟩ : ∃ k, b = k + 1 := ⟨b - 1, by omega⟩
+        obtain rfl : N = 2 * k := by omega
+        rw [(ih (k + 1)).2.1 (by omega), (ih k).2.2.1 (by omega), qc_succ, qc2_succ,
+          qc_diag k]
+        have e1 : 2 * k - k = k := by omega
+        have e2 : 2 * k + 2 - k = k + 2 := by omega
+        rw [e1, e2]; ring
+      · rw [(ih b).1 hb]
+        cases b with
+        | zero => rw [hVz]; simp [qc_zero_right, qc2_zero]
+        | succ k => rw [(ih k).2.2.1 (by omega), qc_succ, qc2_succ]; ring
+    · rw [hW, (ih b).2.1 (by omega), (ih b).2.2.2 (by omega)]; simp
+    · rw [hV, if_pos h, (ih b).1 h]
+      cases b with
+      | zero => rw [hVz]; simp [qc_zero_right, qc2_zero]
       | succ k =>
-        rw [he]
-        by_cases h : k ≤ m
-        · rw [qChoose_alt _ _ h, show m + 1 - (k + 1) = m - k by omega, mul_add, ← mul_assoc,
-              ← pow_add, show m - k + (k + 1) = m + 1 by omega]
-        · simp [qChoose_gt (show m < k by omega), qChoose_gt (show m < k + 1 by omega),
-            qChoose_gt (show m + 1 < k + 1 by omega)]
+        rw [(ih k).2.2.1 (by omega)]
+        have P2 := qc_succ' N k
+        have P2' := qc2_succ' N k
+        obtain ⟨d, rfl⟩ : ∃ d, N = k + 1 + d := ⟨N - (k + 1), by omega⟩
+        have e1 : k + 1 + d - k = d + 1 := by omega
+        have e2 : k + 1 + d + 2 - k = d + 3 := by omega
+        have e3 : k + 1 + d + 1 - (k + 1) = d + 1 := by omega
+        have e4 : k + 1 + d + 1 + 2 - (k + 1) = d + 3 := by omega
+        rw [e1, e2, e3, e4]
+        linear_combination (-X ^ (d + 1)) * P2 + X ^ (d + 2) * P2'
+    · obtain ⟨k, rfl⟩ : ∃ k, b = k + 1 := ⟨b - 1, by omega⟩
+      rw [hV, if_neg (by omega)]
 
-private lemma wordSum_choose (m k : ℕ) : wordSum m k = OMA.S_mo_424601.qChoose m k :=
-  (wordSum_endSum_choose m).1 k
+def G (S : Finset ℕ) : Prop := ∀ j ∈ S, 2 * (S.filter (· < j)).card ≤ j
 
-private lemma wordSum_filter (m k : ℕ) :
-    ∑ w : Word m with bottom w = k, (X : Polynomial ℂ) ^ maj w = OMA.S_mo_424601.qChoose m k := by
-  rw [Finset.sum_filter]
-  exact wordSum_choose m k
+instance (S : Finset ℕ) : Decidable (G S) := by unfold G; infer_instance
 
-private def before {m : ℕ} (k : ℕ) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => i.val < k)
+def majN (S : Finset ℕ) : ℕ := ∑ i ∈ S, if i - 1 ∈ S then 0 else i
 
-private lemma mem_before {m k : ℕ} {i : Fin m} :
-    i ∈ before k ↔ i.val < k := by simp [before]
+noncomputable def Wsum (N b : ℕ) : ℂ[X] :=
+  ∑ t ∈ (range N).powerset, if t.card = b ∧ G t then X ^ majN t else 0
 
-private lemma before_succ {m : ℕ} (j : Fin m) :
-    before (j.val + 1) = insert j (before j.val) := by
-  ext i
-  simp only [mem_before, Finset.mem_insert, Fin.ext_iff]
-  omega
+noncomputable def Vsum (N b : ℕ) : ℂ[X] :=
+  ∑ t ∈ (range N).powerset,
+    if (insert N t).card = b ∧ G (insert N t) then X ^ majN (insert N t) else 0
 
-private lemma card_before {m : ℕ} (k : ℕ) (hk : k ≤ m) :
-    (before (m := m) k).card = k := by
-  induction k with
-  | zero => simp [before]
-  | succ k ih =>
-    let j : Fin m := ⟨k, by omega⟩
-    rw [show k + 1 = j.val + 1 by rfl, before_succ, Finset.card_insert_of_notMem,
-      ih (by omega)]
-    simp [mem_before]
-
-private def step (b : Bool) : ℤ := if b then -1 else 1
-
-private def height {m : ℕ} (w : Word m) (k : ℕ) : ℤ :=
-  ∑ i ∈ before k, step (w i)
-
-private lemma height_zero {m : ℕ} (w : Word m) : height w 0 = 0 := by
-  simp [height, before]
-
-private lemma height_succ {m : ℕ} (w : Word m) (j : Fin m) :
-    height w (j.val + 1) = height w j.val + step (w j) := by
-  rw [height, before_succ, Finset.sum_insert (by simp [mem_before]), add_comm]
-  rfl
-
-private lemma height_card {m : ℕ} (w : Word m) (k : ℕ) (hk : k ≤ m) :
-    height w k = (k : ℤ) - 2 * (((before k).filter (fun i => w i = true)).card : ℤ) := by
-  have hcount : (((before k).filter (fun i => w i = true)).card : ℤ) =
-      ∑ i ∈ before k, (if w i then 1 else 0 : ℤ) := by
-    rw [← Finset.sum_filter]
-    simp
-  have hall : (k : ℤ) = ∑ _ ∈ before (m := m) k, (1 : ℤ) := by simp [card_before k hk]
-  rw [hcount, Finset.mul_sum, hall, ← Finset.sum_sub_distrib]
-  unfold height
-  apply Finset.sum_congr rfl
-  intro i _
-  cases w i <;> rfl
-
-private lemma bottom_card {m : ℕ} (w : Word m) :
-    bottom w = (Finset.univ.filter (fun i => w i = true)).card := by
-  simp [bottom]
-
-private lemma height_end {m : ℕ} (w : Word m) :
-    height w m = (m : ℤ) - 2 * (bottom w : ℤ) := by
-  have h : before (m := m) m = Finset.univ := by
-    ext i
-    simp [mem_before, i.isLt]
-  rw [height_card w m le_rfl, h, bottom_card]
-
-private lemma height_update {m : ℕ} (w : Word m) (j : Fin m) (b : Bool) (k : ℕ) :
-    height (Function.update w j b) k =
-      height w k + if j.val < k then step b - step (w j) else 0 := by
-  classical
-  unfold height
-  by_cases hj : j.val < k
-  · have hm : j ∈ before k := mem_before.mpr hj
-    have hs : ∑ i ∈ (before k).erase j, step (Function.update w j b i) =
-        ∑ i ∈ (before k).erase j, step (w i) := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-    rw [if_pos hj, ← Finset.insert_erase hm,
-      Finset.sum_insert (Finset.notMem_erase _ _), Finset.sum_insert (Finset.notMem_erase _ _),
-      Function.update_self, hs]
-    abel
-  · rw [if_neg hj, add_zero]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hn : i ≠ j := by
-      rintro rfl
-      exact hj (mem_before.mp hi)
-    rw [Function.update_of_ne hn]
-
-private lemma maj_update {m : ℕ} (w : Word m) (j : Fin m) (b : Bool)
-    (hprevious : ∀ i : Fin m, i.val + 1 = j.val → w i = true)
-    (hnext : ∀ i : Fin m, j.val + 1 = i.val → w i = false) :
-    maj (Function.update w j b) = maj w := by
-  unfold maj
-  apply Finset.sum_congr rfl
-  intro i _
-  by_cases hi : 0 < i.val
-  · have hp : (prev i).val + 1 = i.val := by
-      change i.val - 1 + 1 = i.val
-      omega
-    by_cases hji : i = j
-    · subst j
-      have hn : prev i ≠ i := by
-        intro hh
-        have := congrArg Fin.val hh
-        omega
-      simp [Function.update_of_ne hn, hprevious _ hp]
-    · rw [Function.update_of_ne hji]
-      by_cases hpi : prev i = j
-      · have hv : j.val + 1 = i.val := by simpa [hpi] using hp
-        simp [hnext _ hv]
-      · rw [Function.update_of_ne hpi]
-  · simp [hi]
-
-private def dips {m : ℕ} (w : Word m) (t : ℤ) : Prop :=
-  ∃ k ≤ m, height w k < t
-
--- A first arrival at the minimum and a last departure from it are inverse pivots.
-private def FirstLowest {m : ℕ} (w : Word m) (j : Fin m) : Prop :=
-  (∀ k ≤ j.val, height w (j.val + 1) < height w k) ∧
-  (∀ k ≤ m, height w (j.val + 1) ≤ height w k)
-
-private def LastLowest {m : ℕ} (w : Word m) (j : Fin m) : Prop :=
-  (∀ k ≤ m, height w j.val ≤ height w k) ∧
-  (∀ k ≤ m, j.val < k → height w j.val < height w k)
-
-private lemma first_unique {m : ℕ} {w : Word m} {i j : Fin m}
-    (hi : FirstLowest w i) (hj : FirstLowest w j) : i = j := by
-  apply Fin.ext
-  rcases lt_trichotomy i.val j.val with h | h | h
-  · have := hj.1 (i.val + 1) (by omega)
-    have := hi.2 (j.val + 1) (by omega)
-    omega
-  · exact h
-  · have := hi.1 (j.val + 1) (by omega)
-    have := hj.2 (i.val + 1) (by omega)
-    omega
-
-private lemma last_unique {m : ℕ} {w : Word m} {i j : Fin m}
-    (hi : LastLowest w i) (hj : LastLowest w j) : i = j := by
-  apply Fin.ext
-  rcases lt_trichotomy i.val j.val with h | h | h
-  · have := hi.2 j.val (by omega) h
-    have := hj.1 i.val (by omega)
-    omega
-  · exact h
-  · have := hj.2 i.val (by omega) h
-    have := hi.1 j.val (by omega)
-    omega
-
-private lemma minimum_exists {m : ℕ} (w : Word m) :
-    ∃ k ≤ m, ∀ j ≤ m, height w k ≤ height w j := by
-  obtain ⟨k, hk, hmin⟩ := Finset.exists_min_image (Finset.range (m + 1)) (height w)
-    (by simp)
-  exact ⟨k, by simpa using hk, fun j hj => hmin j (by simpa using hj)⟩
-
-private lemma first_exists {m : ℕ} {w : Word m} {t : ℤ}
-    (ht : t ≤ 0) (hw : dips w t) : ∃ j, FirstLowest w j := by
-  obtain ⟨a, ha, ham⟩ := minimum_exists w
-  obtain ⟨b, hb, hbt⟩ := hw
-  have han : height w a < 0 := by have := ham b hb; omega
-  let S := (Finset.range (m + 1)).filter (fun k => height w k = height w a)
-  have hs : S.Nonempty := ⟨a, by simp [S, ha]⟩
-  let k := S.min' hs
-  have hmem : k ≤ m ∧ height w k = height w a := by
-    simpa [S] using S.min'_mem hs
-  have hk : 0 < k := by
-    by_contra hc
-    have h0 : k = 0 := by omega
-    rw [h0, height_zero] at hmem
-    omega
-  let j : Fin m := ⟨k - 1, by omega⟩
-  have hj : j.val + 1 = k := by
-    change k - 1 + 1 = k
-    omega
-  refine ⟨j, ?_, ?_⟩
-  · intro i hi
-    rw [hj, hmem.2]
-    have him := ham i (by omega)
-    by_contra hc
-    have hie : height w i = height w a := by omega
-    have hki : k ≤ i := Finset.min'_le S i (by simp [S, hie, show i ≤ m by omega])
-    omega
-  · intro i hi
-    rw [hj, hmem.2]
-    exact ham i hi
-
-private lemma last_exists {m : ℕ} {w : Word m} (hw : 0 < height w m) :
-    ∃ j, LastLowest w j := by
-  obtain ⟨a, ha, ham⟩ := minimum_exists w
-  have han : height w a ≤ 0 := by simpa [height_zero] using ham 0 (by omega)
-  let S := (Finset.range (m + 1)).filter (fun k => height w k = height w a)
-  have hs : S.Nonempty := ⟨a, by simp [S, ha]⟩
-  let k := S.max' hs
-  have hmem : k ≤ m ∧ height w k = height w a := by
-    have hm : k ∈ S := S.max'_mem hs
-    obtain ⟨hi, he⟩ := Finset.mem_filter.mp hm
-    exact ⟨by simpa using hi, he⟩
-  have hk : k < m := by
-    by_contra hc
-    have he : k = m := by omega
-    rw [he] at hmem
-    omega
-  refine ⟨⟨k, hk⟩, ?_, ?_⟩
-  · intro i hi
-    exact hmem.2.trans_le (ham i hi)
-  · intro i hi hki
-    change k < i at hki
-    change height w k < height w i
-    rw [hmem.2]
-    have him := ham i hi
-    by_contra hc
-    have hie : height w i = height w a := by omega
-    have hik : i ≤ k := Finset.le_max' S i (by simp [S, hie, hi])
-    omega
-
-private lemma flip_up {m : ℕ} {w : Word m} {j : Fin m} (hj : FirstLowest w j) :
-    let v := Function.update w j false
-    w j = true ∧ LastLowest v j ∧ maj v = maj w ∧ bottom w = bottom v + 1 ∧
-      ∀ t : ℤ, dips w t ↔ dips v (t + 1) := by
-  intro v
-  have hstep := height_succ w j
-  have hlt := hj.1 j.val le_rfl
-  have hw : w j = true := by cases h : w j <;> simp [h, step] at hstep ⊢ <;> omega
-  simp only [hw, step, if_true] at hstep
-  have hv (k : ℕ) : height v k = height w k + if j.val < k then 2 else 0 := by
-    rw [height_update, hw]
-    norm_num [step]
-  have hp : LastLowest v j := by
-    constructor
-    · intro k hk
-      rw [hv, hv, if_neg (lt_irrefl _)]
-      by_cases he : j.val < k
-      · have := hj.2 k hk
-        rw [if_pos he]
-        omega
-      · have := hj.1 k (by omega)
-        rw [if_neg he]
-        omega
-    · intro k hk he
-      have := hj.2 k hk
-      rw [hv, hv, if_neg (lt_irrefl _), if_pos he]
-      omega
-  have hmaj : maj v = maj w := by
-    apply maj_update
-    · intro i hi
-      have h₁ := height_succ w i
-      have h₂ := hj.1 i.val (by omega)
-      rw [hi] at h₁
-      cases he : w i <;> simp [he, step] at h₁ ⊢ <;> omega
-    · intro i hi
-      have h₁ := height_succ w i
-      have h₂ := hj.2 (i.val + 1) (by omega)
-      have h₁' : height w (i.val + 1) = height w (j.val + 1) + step (w i) := by
-        rw [hi]
-        exact h₁
-      cases he : w i <;> simp [he, step] at h₁' ⊢ <;> omega
-  have hbottom : bottom w = bottom v + 1 := by
-    have he := hv m
-    rw [if_pos j.isLt, height_end, height_end] at he
-    omega
-  refine ⟨hw, hp, hmaj, hbottom, fun t => ?_⟩
-  have hpivot : height v j.val = height w (j.val + 1) + 1 := by
-    rw [hv, if_neg (lt_irrefl _)]
-    omega
+lemma G_insert {M : ℕ} {u : Finset ℕ} (hu : ∀ x ∈ u, x < M) :
+    G (insert M u) ↔ G u ∧ 2 * u.card ≤ M := by
+  have h1 : (insert M u).filter (· < M) = u := by
+    rw [Finset.filter_insert, if_neg (lt_irrefl M), Finset.filter_true_of_mem hu]
+  have h2 : ∀ j ∈ u, (insert M u).filter (· < j) = u.filter (· < j) := by
+    intro j hj
+    rw [Finset.filter_insert, if_neg (not_lt.2 (hu j hj).le)]
+  unfold G
+  rw [Finset.forall_mem_insert, h1]
   constructor
-  · rintro ⟨k, hk, ht⟩
-    have := hj.2 k hk
-    exact ⟨j.val, by omega, by omega⟩
-  · rintro ⟨k, hk, ht⟩
-    have := hp.1 k hk
-    exact ⟨j.val + 1, by omega, by omega⟩
+  · rintro ⟨a, b⟩
+    exact ⟨fun j hj => by rw [← h2 j hj]; exact b j hj, a⟩
+  · rintro ⟨a, b⟩
+    exact ⟨b, fun j hj => by rw [h2 j hj]; exact a j hj⟩
 
-private lemma flip_down {m : ℕ} {w : Word m} {j : Fin m} (hj : LastLowest w j) :
-    let v := Function.update w j true
-    w j = false ∧ FirstLowest v j ∧ maj v = maj w ∧ bottom v = bottom w + 1 := by
-  intro v
-  have hstep := height_succ w j
-  have hlt := hj.2 (j.val + 1) (by omega) (by omega)
-  have hw : w j = false := by cases h : w j <;> simp [h, step] at hstep ⊢ <;> omega
-  simp only [hw, step, Bool.false_eq_true, if_false] at hstep
-  have hv (k : ℕ) : height v k = height w k + if j.val < k then -2 else 0 := by
-    rw [height_update, hw]
-    norm_num [step]
-  have hp : FirstLowest v j := by
-    constructor
-    · intro k hk
-      have := hj.1 k (by omega)
-      rw [hv, hv, if_pos (by omega), if_neg (by omega : ¬ j.val < k)]
-      omega
-    · intro k hk
-      rw [hv, hv, if_pos (by omega)]
-      by_cases he : j.val < k
-      · have := hj.2 k hk he
-        rw [if_pos he]
-        omega
-      · have := hj.1 k hk
-        rw [if_neg he]
-        omega
-  have hmaj : maj v = maj w := by
-    apply maj_update
-    · intro i hi
-      have h₁ := height_succ w i
-      have h₂ := hj.1 i.val (by omega)
-      rw [hi] at h₁
-      cases he : w i <;> simp [he, step] at h₁ ⊢ <;> omega
-    · intro i hi
-      have h₁ := height_succ w i
-      have h₂ := hj.2 (i.val + 1) (by omega) (by omega)
-      have h₁' : height w (i.val + 1) = height w (j.val + 1) + step (w i) := by
-        rw [hi]
-        exact h₁
-      cases he : w i <;> simp [he, step] at h₁' ⊢ <;> omega
-  have hbottom : bottom v = bottom w + 1 := by
-    have he := hv m
-    rw [if_pos j.isLt, height_end, height_end] at he
-    omega
-  exact ⟨hw, hp, hmaj, hbottom⟩
-
-private lemma update_back {m : ℕ} (w : Word m) (j : Fin m) (b : Bool) :
-    Function.update (Function.update w j b) j (w j) = w := by
-  funext i
-  by_cases h : i = j
-  · subst i
-    simp
-  · simp [Function.update_of_ne h]
-
-open Classical in
--- Turning the step into the first minimum upward raises that minimum by one.
--- The step has no adjacent descent before or after the change.
-private lemma reflect_sum (m k : ℕ) (hk : 2 * k < m) (t : ℤ) (ht : t ≤ 0) :
-    ∑ w : Word m with bottom w = k + 1 ∧ dips w t, (X : Polynomial ℂ) ^ maj w =
-      ∑ w : Word m with bottom w = k ∧ dips w (t + 1), (X : Polynomial ℂ) ^ maj w := by
-  classical
-  let S := (Finset.univ : Finset (Word m)).filter (fun w => bottom w = k + 1 ∧ dips w t)
-  let T := (Finset.univ : Finset (Word m)).filter (fun w => bottom w = k ∧ dips w (t + 1))
-  change ∑ w ∈ S, _ = ∑ w ∈ T, _
-  have hs (w) (hw : w ∈ S) : bottom w = k + 1 ∧ dips w t := by simpa [S] using hw
-  have ht' (w) (hw : w ∈ T) : bottom w = k ∧ dips w (t + 1) := by simpa [T] using hw
-  have hf (w) (hw : w ∈ S) : ∃ j, FirstLowest w j := first_exists ht (hs w hw).2
-  have hg (w) (hw : w ∈ T) : ∃ j, LastLowest w j := by
-    apply last_exists
-    rw [height_end, (ht' w hw).1]
-    omega
-  let f (w) (hw : w ∈ S) := Function.update w (hf w hw).choose false
-  let g (w) (hw : w ∈ T) := Function.update w (hg w hw).choose true
-  have hfmem (w) (hw : w ∈ S) : f w hw ∈ T := by
-    have h := flip_up (hf w hw).choose_spec
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, (h.2.2.2.2 t).mp (hs w hw).2⟩
-    have h' := h.2.2.2.1
-    rw [(hs w hw).1] at h'
-    exact Nat.succ.inj h'.symm
-  have hgmem (w) (hw : w ∈ T) : g w hw ∈ S := by
-    have h := flip_down (hg w hw).choose_spec
-    have hu := flip_up h.2.1
-    have he : Function.update (g w hw) (hg w hw).choose false = w := by
-      simpa only [g, h.1] using update_back w (hg w hw).choose true
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
-    · exact h.2.2.2.trans (congrArg (· + 1) (ht' w hw).1)
-    · apply (hu.2.2.2.2 t).mpr
-      change dips (Function.update (g w hw) (hg w hw).choose false) (t + 1)
-      rw [he]
-      exact (ht' w hw).2
-  apply Finset.sum_bij' f g hfmem hgmem
-  · intro w hw
-    have h := flip_up (hf w hw).choose_spec
-    have he := last_unique (hg _ (hfmem w hw)).choose_spec h.2.1
-    change Function.update (f w hw) (hg _ (hfmem w hw)).choose true = w
-    rw [he]
-    simpa only [f, h.1] using update_back w (hf w hw).choose false
-  · intro w hw
-    have h := flip_down (hg w hw).choose_spec
-    have he := first_unique (hf _ (hgmem w hw)).choose_spec h.2.1
-    change Function.update (g w hw) (hf _ (hgmem w hw)).choose false = w
-    rw [he]
-    simpa only [g, h.1] using update_back w (hg w hw).choose true
-  · intro w hw
-    rw [show maj (f w hw) = maj w from (flip_up (hf w hw).choose_spec).2.2.1]
-
--- Encode a tableau by the row containing each label. To reconstruct it,
--- sort the labels in each row and place them from left to right.
-private def rowSize (n : ℕ) (b : Bool) : ℕ := if b then n else 2 * n
-
-private def cell {n : ℕ} (b : Bool) (j : Fin (rowSize n b)) : OMA.S_mo_424601.Cells n := by
-  cases b
-  · exact ⟨(0, ⟨j.val + 1, by have := j.isLt; change j.val < 2 * n at this; omega⟩),
-      Or.inl ⟨rfl, by simp⟩⟩
-  · exact ⟨(1, ⟨j.val, by have := j.isLt; change j.val < n at this; omega⟩),
-      Or.inr ⟨rfl, j.isLt⟩⟩
-
-private lemma cell_row {n : ℕ} (b : Bool) (j : Fin (rowSize n b)) :
-    (cell b j).val.1.val = if b then 1 else 0 := by
-  cases b <;> rfl
-
-private lemma cell_col {n : ℕ} (b : Bool) (j : Fin (rowSize n b)) :
-    (cell b j).val.2.val = j.val + if b then 0 else 1 := by
-  cases b <;> rfl
-
-private noncomputable def cellEquiv (n : ℕ) : (Σ b : Bool, Fin (rowSize n b)) ≃ OMA.S_mo_424601.Cells n :=
-  Equiv.ofBijective (fun p => cell p.1 p.2) (by
-    constructor
-    · rintro ⟨b, i⟩ ⟨c, j⟩ he
-      have hr := congrArg (fun a : OMA.S_mo_424601.Cells n => a.val.1.val) he
-      change (cell b i).val.1.val = (cell c j).val.1.val at hr
-      rw [cell_row, cell_row] at hr
-      have hbc : b = c := by cases b <;> cases c <;> simp_all
-      subst c
-      have hc := congrArg (fun a : OMA.S_mo_424601.Cells n => a.val.2.val) he
-      change (cell b i).val.2.val = (cell b j).val.2.val at hc
-      rw [cell_col, cell_col] at hc
-      have hij : i = j := Fin.ext (by omega)
-      subst j
-      rfl
-    · intro a
-      rcases a.property with ⟨hr, hc⟩ | ⟨hr, hc⟩
-      · let j : Fin (rowSize n false) := ⟨a.val.2.val - 1, by
-          change a.val.2.val - 1 < 2 * n
-          have := a.val.2.isLt
-          omega⟩
-        refine ⟨⟨false, j⟩, Subtype.ext (Prod.ext (Fin.ext ?_) (Fin.ext ?_))⟩
-        · rw [cell_row, hr]
-          rfl
-        · rw [cell_col]
-          change a.val.2.val - 1 + 1 = a.val.2.val
-          omega
-      · refine ⟨⟨true, ⟨a.val.2.val, hc⟩⟩,
-          Subtype.ext (Prod.ext (Fin.ext ?_) (Fin.ext ?_))⟩
-        · rw [cell_row, hr]
-          rfl
-        · rw [cell_col]
-          rfl)
-
-private noncomputable def wordOf {n : ℕ} (T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)) : Word (3 * n) :=
-  fun i => ((cellEquiv n).symm (T.symm i)).1
-
-private lemma wordOf_cell {n : ℕ} (T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)) (b : Bool)
-    (j : Fin (rowSize n b)) : wordOf T (T (cell b j)) = b := by
-  change ((cellEquiv n).symm (T.symm (T (cellEquiv n ⟨b, j⟩)))).1 = b
-  rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-
-private lemma majorIndex_wordOf {n : ℕ} (T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)) :
-    OMA.S_mo_424601.majorIndex T = maj (wordOf T) := by
-  have hrow (i : Fin (3 * n)) :
-      (T.symm i).val.1.val = if wordOf T i then 1 else 0 := by
-    set p := (cellEquiv n).symm (T.symm i)
-    have he : cell p.1 p.2 = T.symm i := (cellEquiv n).apply_symm_apply _
-    rw [← he, cell_row]
-    congr 1
-  unfold OMA.S_mo_424601.majorIndex maj
-  apply Finset.sum_congr rfl
-  intro i _
-  change (if 0 < i.val ∧ (T.symm (prev i)).val.1.val < (T.symm i).val.1.val
-    then i.val else 0) = _
-  rw [hrow, hrow]
-  cases wordOf T (prev i) <;> cases wordOf T i <;> simp
-
-private def slots {m : ℕ} (w : Word m) (b : Bool) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => w i = b)
-
-private lemma mem_slots {m : ℕ} {w : Word m} {b : Bool} {i : Fin m} :
-    i ∈ slots w b ↔ w i = b := by simp [slots]
-
-private lemma slots_bottom {m : ℕ} (w : Word m) : (slots w true).card = bottom w :=
-  (bottom_card w).symm
-
-private lemma slots_top_bottom {m : ℕ} (w : Word m) :
-    (slots w false).card + (slots w true).card = m := by
-  have he : slots w false ∪ slots w true = Finset.univ := by
-    ext i
-    cases hw : w i <;> simp [mem_slots, hw]
-  have hd : Disjoint (slots w false) (slots w true) := by
-    rw [Finset.disjoint_left]
-    intro i h₁ h₂
-    have := mem_slots.mp h₁
-    have := mem_slots.mp h₂
-    simp_all
-  rw [← Finset.card_union_of_disjoint hd, he, Finset.card_univ, Fintype.card_fin]
-
-private lemma slots_card {n : ℕ} (w : Word (3 * n)) (hw : bottom w = n) (b : Bool) :
-    (slots w b).card = rowSize n b := by
-  cases b
-  · have h := slots_top_bottom w
-    rw [slots_bottom, hw] at h
-    change (slots w false).card = 2 * n
-    omega
-  · simpa only [slots_bottom, rowSize, if_true] using hw
-
-private noncomputable def labels {n : ℕ} (T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)) (b : Bool) :
-    Fin (rowSize n b) ≃ ↥(slots (wordOf T) b) :=
-  Equiv.ofBijective (fun j => ⟨T (cell b j), mem_slots.mpr (wordOf_cell T b j)⟩) (by
-    constructor
-    · intro j k he
-      have h := T.injective (congrArg Subtype.val he)
-      have hc := congrArg (fun a : OMA.S_mo_424601.Cells n => a.val.2.val) h
-      rw [cell_col, cell_col] at hc
-      exact Fin.ext (by omega)
-    · intro i
-      obtain ⟨⟨c, j⟩, h⟩ := (cellEquiv n).surjective (T.symm i.val)
-      have h' : T (cell c j) = i.val := by
-        change cell c j = T.symm i.val at h
-        rw [h, Equiv.apply_symm_apply]
-      have hc : c = b := by
-        rw [← wordOf_cell T c j, h']
-        exact mem_slots.mp i.property
-      subst c
-      exact ⟨j, Subtype.ext h'⟩)
-
-private lemma bottom_wordOf {n : ℕ} (T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)) :
-    bottom (wordOf T) = n := by
-  simpa [slots_bottom, rowSize] using (Fintype.card_congr (labels T true)).symm
-
-private noncomputable def packSlots {m : ℕ} (w : Word m) :
-    (Σ b : Bool, ↥(slots w b)) ≃ Fin m :=
-  Equiv.ofBijective (fun p => p.2.val) (by
-    constructor
-    · rintro ⟨b, i⟩ ⟨c, j⟩ he
-      have hb := mem_slots.mp i.property
-      have hc := mem_slots.mp j.property
-      change i.val = j.val at he
-      have hbc : b = c := hb.symm.trans (he ▸ hc)
-      subst c
-      have hij : i = j := Subtype.ext he
-      subst j
-      rfl
-    · intro i
-      exact ⟨⟨w i, ⟨i, mem_slots.mpr rfl⟩⟩, rfl⟩)
-
-private noncomputable def sorted {n : ℕ} (w : Word (3 * n)) (hw : bottom w = n) (b : Bool) :
-    Fin (rowSize n b) ≃o ↥(slots w b) :=
-  (slots w b).orderIsoOfFin (slots_card w hw b)
-
-private noncomputable def tableOf {n : ℕ} (w : Word (3 * n)) (hw : bottom w = n) :
-    OMA.S_mo_424601.Cells n ≃ Fin (3 * n) :=
-  (cellEquiv n).symm.trans
-    ((Equiv.sigmaCongrRight (fun b => (sorted w hw b).toEquiv)).trans (packSlots w))
-
-private lemma tableOf_cell {n : ℕ} (w : Word (3 * n)) (hw : bottom w = n)
-    (b : Bool) (j : Fin (rowSize n b)) :
-    tableOf w hw (cell b j) = (sorted w hw b j).val := by
-  change ((packSlots w) ((Equiv.sigmaCongrRight (fun b => (sorted w hw b).toEquiv))
-    ((cellEquiv n).symm ((cellEquiv n) ⟨b, j⟩)))) = _
-  rw [Equiv.symm_apply_apply]
-  rfl
-
-private lemma wordOf_tableOf {n : ℕ} (w : Word (3 * n)) (hw : bottom w = n) :
-    wordOf (tableOf w hw) = w := by
-  funext i
-  obtain ⟨⟨b, j⟩, he⟩ := (cellEquiv n).surjective ((tableOf w hw).symm i)
-  change cell b j = (tableOf w hw).symm i at he
-  have hit : tableOf w hw (cell b j) = i := by rw [he, Equiv.apply_symm_apply]
-  calc
-    wordOf (tableOf w hw) i = b := by rw [← hit, wordOf_cell]
-    _ = w i := by
-      rw [← hit, tableOf_cell]
-      exact (mem_slots.mp (sorted w hw b j).property).symm
-
-private lemma rank_before {m a : ℕ} {s : Finset (Fin m)} (e : Fin a ≃o ↥s) (i : Fin a) :
-    (s.filter (fun p => p.val < (e i).val.val)).card = i.val := by
-  rw [← card_before (m := a) i.val (Nat.le_of_lt i.isLt)]
-  let f (p : Fin m) (hp : p ∈ s.filter (fun q => q.val < (e i).val.val)) :=
-    e.symm ⟨p, (Finset.mem_filter.mp hp).1⟩
-  apply Finset.card_bij f
-  · intro p hp
-    rw [mem_before]
-    have h : (⟨p, (Finset.mem_filter.mp hp).1⟩ : ↥s) < e i := (Finset.mem_filter.mp hp).2
-    exact (e.symm.strictMono h).trans_eq (e.symm_apply_apply i)
-  · intro p hp q hq he
-    exact congrArg Subtype.val (e.symm.injective he)
-  · intro j hj
-    have hj' : j < i := mem_before.mp hj
-    refine ⟨(e j).val, Finset.mem_filter.mpr ⟨(e j).property, e.strictMono hj'⟩, ?_⟩
-    exact e.symm_apply_apply j
-
-private def front {m : ℕ} (w : Word m) (b : Bool) (k : ℕ) : Finset (Fin m) :=
-  (slots w b).filter (fun i => i.val < k)
-
-private lemma mem_front {m : ℕ} {w : Word m} {b : Bool} {k : ℕ} {i : Fin m} :
-    i ∈ front w b k ↔ w i = b ∧ i.val < k := by simp [front, mem_slots]
-
-private lemma card_front_sum {m : ℕ} (w : Word m) (k : ℕ) (hk : k ≤ m) :
-    (front w false k).card + (front w true k).card = k := by
-  have he : front w false k ∪ front w true k = before (m := m) k := by
-    ext i
-    cases hw : w i <;> simp [mem_front, mem_before, hw]
-  have hd : Disjoint (front w false k) (front w true k) := by
-    rw [Finset.disjoint_left]
-    intro i h₁ h₂
-    have := (mem_front.mp h₁).1
-    have := (mem_front.mp h₂).1
-    simp_all
-  rw [← Finset.card_union_of_disjoint hd, he, card_before k hk]
-
-private lemma height_front {m : ℕ} (w : Word m) (k : ℕ) (hk : k ≤ m) :
-    height w k = ((front w false k).card : ℤ) - ((front w true k).card : ℤ) := by
-  have he : front w true k = (before k).filter (fun i => w i = true) := by
-    ext i
-    simp [mem_before, mem_front, and_comm]
-  have hc := card_front_sum w k hk
-  rw [height_card w k hk, ← he]
-  omega
-
-private lemma card_front_succ {m : ℕ} (w : Word m) (b : Bool) (i : Fin m) :
-    (front w b (i.val + 1)).card = (front w b i.val).card + if w i = b then 1 else 0 := by
-  have he (k : ℕ) : front w b k = (before k).filter (fun i => w i = b) := by
-    ext j
-    simp [mem_before, mem_front, and_comm]
-  rw [he, before_succ, Finset.filter_insert, he]
-  split_ifs with hw
-  · rw [Finset.card_insert_of_notMem]
-    simp [mem_before]
-  · omega
-
-private lemma sorted_lt_iff {n : ℕ} {w : Word (3 * n)} {hw : bottom w = n}
-    {b : Bool} (j : Fin (rowSize n b)) (k : ℕ) :
-    (sorted w hw b j).val.val < k ↔ j.val < (front w b k).card := by
-  let r := (sorted w hw b j).val
-  have hc : (front w b r.val).card = j.val := rank_before (sorted w hw b) j
-  change r.val < k ↔ _
-  rw [← hc]
-  constructor
-  · intro h
-    apply Finset.card_lt_card
-    refine Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
-    · intro i hi
-      exact mem_front.mpr ⟨(mem_front.mp hi).1, (mem_front.mp hi).2.trans h⟩
-    · intro he
-      have hr : r ∈ front w b k := mem_front.mpr ⟨mem_slots.mp (sorted w hw b j).property, h⟩
-      rw [← he] at hr
-      exact (lt_irrefl _ (mem_front.mp hr).2)
-  · intro h
-    by_contra hn
-    have hs : front w b k ⊆ front w b r.val := by
-      intro i hi
-      exact mem_front.mpr ⟨(mem_front.mp hi).1, by have := (mem_front.mp hi).2; omega⟩
-    exact Nat.not_lt_of_ge (Finset.card_le_card hs) h
-
-private lemma strict_row {n : ℕ} {T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)} (hT : OMA.S_mo_424601.isStandard T) (b : Bool) :
-    StrictMono (labels T b) := by
-  intro i j hij
-  change T (cell b i) < T (cell b j)
-  apply hT
-  left
-  constructor
-  · exact Fin.ext (by rw [cell_row, cell_row])
-  · change (cell b i).val.2.val < (cell b j).val.2.val
-    rw [cell_col, cell_col]
-    exact Nat.add_lt_add_right hij _
-
-private noncomputable def orderOfLabels {n : ℕ} {T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)}
-    (hT : OMA.S_mo_424601.isStandard T) (b : Bool) : Fin (rowSize n b) ≃o ↥(slots (wordOf T) b) where
-  toEquiv := labels T b
-  map_rel_iff' := (strict_row hT b).le_iff_le
-
-private lemma table_of_wordOf {n : ℕ} {T : OMA.S_mo_424601.Cells n ≃ Fin (3 * n)} (hT : OMA.S_mo_424601.isStandard T) :
-    tableOf (wordOf T) (bottom_wordOf T) = T := by
-  apply Equiv.ext
-  intro a
-  obtain ⟨⟨b, j⟩, he⟩ := (cellEquiv n).surjective a
-  change cell b j = a at he
-  rw [← he, tableOf_cell]
-  let g := orderOfLabels hT b
-  let h := sorted (wordOf T) (bottom_wordOf T) b
-  change (h j).val = (g j).val
-  have h₂ := rank_before g j
-  let i := h.symm (g j)
-  have hi : h i = g j := h.apply_symm_apply _
-  have h₃ := rank_before h i
-  rw [hi, h₂] at h₃
-  have he' : j = i := Fin.ext h₃
-  exact congrArg Subtype.val ((congrArg h he').trans hi)
-
-private lemma tableOf_standard {n : ℕ} (w : Word (3 * n)) (hw : bottom w = n) :
-    OMA.S_mo_424601.isStandard (tableOf w hw) ↔ ¬ dips w (-1) := by
-  constructor
-  · intro hT hd
-    obtain ⟨k, hk, hbad⟩ := hd
-    rw [height_front w k hk] at hbad
-    let d := (front w true k).card
-    let u := (front w false k).card
-    change (u : ℤ) - (d : ℤ) < -1 at hbad
-    have hdₙ : d ≤ n := by
-      simpa [d, front, slots_bottom, hw] using
-        (Finset.card_filter_le (slots w true) (fun i => i.val < k))
-    let j : Fin (rowSize n true) := ⟨d - 1, by change d - 1 < n; omega⟩
-    let i : Fin (rowSize n false) := ⟨d - 2, by change d - 2 < 2 * n; omega⟩
-    have ht : tableOf w hw (cell false i) < tableOf w hw (cell true j) := by
-      apply hT
-      right
-      constructor
-      · apply Fin.ext
-        rw [cell_col, cell_col]
-        change d - 2 + 1 = d - 1 + 0
-        omega
-      · change (cell false i).val.1.val < (cell true j).val.1.val
-        rw [cell_row, cell_row]
-        decide
-    rw [tableOf_cell, tableOf_cell] at ht
-    have hj : (sorted w hw true j).val.val < k := (sorted_lt_iff j k).mpr (by
-      change d - 1 < d
-      omega)
-    have hi : i.val < u := (sorted_lt_iff i k).mp (lt_trans ht hj)
-    change d - 2 < u at hi
-    omega
-  · intro hT a b hab
-    obtain ⟨⟨p, i⟩, ha⟩ := (cellEquiv n).surjective a
-    obtain ⟨⟨q, j⟩, hb⟩ := (cellEquiv n).surjective b
-    change cell p i = a at ha
-    change cell q j = b at hb
-    subst a
-    subst b
-    rw [tableOf_cell, tableOf_cell]
-    rcases hab with ⟨hr, hc⟩ | ⟨hc, hr⟩
-    · have hr' := congrArg Fin.val hr
-      rw [cell_row, cell_row] at hr'
-      have hpq : p = q := by cases p <;> cases q <;> simp_all
-      subst q
-      change (cell p i).val.2.val < (cell p j).val.2.val at hc
-      rw [cell_col, cell_col] at hc
-      exact (sorted w hw p).strictMono (by change i.val < j.val; omega)
-    · change (cell p i).val.1.val < (cell q j).val.1.val at hr
-      rw [cell_row, cell_row] at hr
-      have hp : p = false := by cases p <;> cases q <;> simp_all
-      have hq : q = true := by cases p <;> cases q <;> simp_all
-      subst p
-      subst q
-      have hc' := congrArg Fin.val hc
-      rw [cell_col, cell_col] at hc'
-      change i.val + 1 = j.val + 0 at hc'
-      let t := (sorted w hw true j).val
-      have ht : w t = true := mem_slots.mp (sorted w hw true j).property
-      have hb := rank_before (sorted w hw true) j
-      change (front w true t.val).card = j.val at hb
-      have hend : -1 ≤ height w (t.val + 1) := by
-        by_contra! hn
-        exact hT ⟨t.val + 1, by omega, hn⟩
-      rw [height_front w _ (by omega), card_front_succ, card_front_succ, hb] at hend
-      simp [ht] at hend
-      exact (sorted_lt_iff i t.val).mpr (by omega)
-
-open Classical in
-private lemma tableau_word_sum (n : ℕ) :
-    OMA.S_mo_424601.tableauPolynomial n =
-      ∑ w : Word (3 * n) with bottom w = n ∧ ¬ dips w (-1), X ^ maj w := by
-  unfold OMA.S_mo_424601.tableauPolynomial
-  refine Finset.sum_bij' (fun T _ => wordOf T)
-    (fun w hw => tableOf w ((Finset.mem_filter.mp hw).2.1)) ?_ ?_ ?_ ?_ ?_
-  · intro T hT
-    have hs := (Finset.mem_filter.mp hT).2
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, bottom_wordOf T, ?_⟩
-    apply (tableOf_standard (wordOf T) (bottom_wordOf T)).mp
-    rwa [table_of_wordOf hs]
-  · intro w hw
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (tableOf_standard _ _).mpr
-      (Finset.mem_filter.mp hw).2.2⟩
-  · intro T hT
-    exact table_of_wordOf (Finset.mem_filter.mp hT).2
-  · intro w hw
-    exact wordOf_tableOf w (Finset.mem_filter.mp hw).2.1
-  · intro T _
-    rw [majorIndex_wordOf]
-
-open Classical in
-private lemma tableau_choose (n : ℕ) (hn : 2 ≤ n) :
-    OMA.S_mo_424601.tableauPolynomial n = OMA.S_mo_424601.qChoose (3 * n) n - OMA.S_mo_424601.qChoose (3 * n) (n - 2) := by
-  have hsplit :
-      ∑ w : Word (3 * n) with bottom w = n, (X : Polynomial ℂ) ^ maj w =
-        (∑ w : Word (3 * n) with bottom w = n ∧ ¬ dips w (-1), X ^ maj w) +
-          ∑ w : Word (3 * n) with bottom w = n ∧ dips w (-1), X ^ maj w := by
-    rw [← Finset.filter_filter, ← Finset.filter_filter]
-    exact (Finset.sum_filter_add_sum_filter_not _ (dips · (-1)) _).symm.trans (add_comm _ _)
-  have hfirst := reflect_sum (3 * n) (n - 1) (by omega) (-1) (by omega)
-  have hsecond := reflect_sum (3 * n) (n - 2) (by omega) 0 (by omega)
-  rw [show n - 1 + 1 = n by omega, show (-1 : ℤ) + 1 = 0 by omega] at hfirst
-  rw [show n - 2 + 1 = n - 1 by omega, zero_add] at hsecond
-  have hthird : ∀ w : Word (3 * n), dips w 1 := fun w =>
-    ⟨0, Nat.zero_le _, by simp [height_zero]⟩
-  simp only [hthird, and_true, wordSum_filter] at hsecond
-  rw [wordSum_filter, ← tableau_word_sum, hfirst, hsecond] at hsplit
-  linear_combination -hsplit
-
-open Classical in
-private lemma tableau_one : OMA.S_mo_424601.tableauPolynomial 1 = OMA.S_mo_424601.qChoose 3 1 := by
-  rw [tableau_word_sum, ← wordSum_filter]
+lemma majN_insert {M : ℕ} {u : Finset ℕ} (hu : ∀ x ∈ u, x < M) :
+    majN (insert M u) = majN u + (if M - 1 ∈ u then 0 else M) := by
+  have hM : M ∉ u := fun h => lt_irrefl M (hu M h)
+  unfold majN
+  rw [Finset.sum_insert hM, add_comm]
   congr 1
-  ext w
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_left_iff_imp]
-  intro hw
-  rintro ⟨k, hk, hd⟩
-  have h := height_front w k hk
-  have hp : (front w true k).card ≤ 1 := by
-    simpa [front, slots_bottom, hw] using
-      (Finset.card_filter_le (slots w true) (fun i => i.val < k))
+  · apply Finset.sum_congr rfl
+    intro i hi
+    have : i - 1 ≠ M := by have := hu i hi; omega
+    simp [this]
+  · rcases Nat.eq_zero_or_pos M with rfl | hpos
+    · simp
+    · have : M - 1 ≠ M := by omega
+      simp [this]
+
+lemma card_insert' {M : ℕ} {u : Finset ℕ} (hu : ∀ x ∈ u, x < M) :
+    (insert M u).card = u.card + 1 :=
+  Finset.card_insert_of_notMem (fun h => lt_irrefl M (hu M h))
+
+lemma Wsum_zero (b : ℕ) : Wsum 0 b = if b = 0 then 1 else 0 := by
+  unfold Wsum
+  by_cases hb : b = 0
+  · subst hb; simp [G, majN]
+  · have : ¬ (0 = b) := fun h => hb h.symm
+    simp [hb, this]
+
+lemma Vsum_zero (b : ℕ) : Vsum 0 b = if b = 1 then 1 else 0 := by
+  unfold Vsum
+  by_cases hb : b = 1
+  · subst hb; simp [G, majN]
+  · have : ¬ (1 = b) := fun h => hb h.symm
+    simp [hb, this]
+
+lemma Wsum_succ (N b : ℕ) : Wsum (N + 1) b = Wsum N b + Vsum N b := by
+  unfold Wsum Vsum
+  rw [Finset.range_add_one, Finset.sum_powerset_insert Finset.notMem_range_self]
+
+lemma Vsum_zero_right (N : ℕ) : Vsum N 0 = 0 := by
+  unfold Vsum
+  apply Finset.sum_eq_zero
+  intro t ht
+  rw [if_neg]
+  rintro ⟨h, -⟩
+  simp at h
+
+lemma Vsum_term {M : ℕ} {u : Finset ℕ} (hu : ∀ x ∈ u, x < M) (b : ℕ) :
+    (if (insert M u).card = b + 1 ∧ G (insert M u) then
+      (X : ℂ[X]) ^ majN (insert M u) else 0) =
+    if u.card = b ∧ G u ∧ 2 * b ≤ M then
+      X ^ (majN u + if M - 1 ∈ u then 0 else M) else 0 := by
+  simp only [card_insert' hu, G_insert hu, majN_insert hu]
+  by_cases hc : u.card = b
+  · subst hc; simp
+  · have : ¬ (u.card + 1 = b + 1) := by omega
+    simp [hc]
+
+lemma Vsum_succ (N b : ℕ) :
+    Vsum (N + 1) (b + 1) =
+      if 2 * b ≤ N + 1 then X ^ (N + 1) * Wsum N b + Vsum N b else 0 := by
+  have step1 : Vsum (N + 1) (b + 1) = ∑ t ∈ (range (N + 1)).powerset,
+      if t.card = b ∧ G t ∧ 2 * b ≤ N + 1 then
+        (X : ℂ[X]) ^ (majN t + if N ∈ t then 0 else N + 1) else 0 := by
+    unfold Vsum
+    apply Finset.sum_congr rfl
+    intro t ht
+    have hu : ∀ x ∈ t, x < N + 1 :=
+      fun x hx => Finset.mem_range.1 (Finset.mem_powerset.1 ht hx)
+    rw [Vsum_term hu b]
+    simp
+  rw [step1, Finset.range_add_one, Finset.sum_powerset_insert Finset.notMem_range_self]
+  by_cases h : 2 * b ≤ N + 1
+  · rw [if_pos h]
+    unfold Wsum Vsum
+    rw [Finset.mul_sum]
+    congr 1
+    · apply Finset.sum_congr rfl
+      intro t ht
+      have hN : N ∉ t := fun hmem => by
+        have := Finset.mem_range.1 (Finset.mem_powerset.1 ht hmem)
+        omega
+      by_cases hc : t.card = b ∧ G t
+      · rw [if_pos hc, if_pos ⟨hc.1, hc.2, h⟩, if_neg hN, pow_add, mul_comm]
+      · rw [if_neg hc, if_neg (fun h' => hc ⟨h'.1, h'.2.1⟩), mul_zero]
+    · apply Finset.sum_congr rfl
+      intro t ht
+      simp [h]
+  · rw [if_neg h]
+    simp [h]
+
+abbrev Cells (n : ℕ) :=
+  {p : Fin 2 × Fin (2 * n + 1) //
+    (p.1.val = 0 ∧ 0 < p.2.val) ∨ (p.1.val = 1 ∧ p.2.val < n)}
+
+def isStandard {n : ℕ} (T : Cells n ≃ Fin (3 * n)) : Prop :=
+  ∀ a b : Cells n,
+    ((a.val.1 = b.val.1 ∧ a.val.2 < b.val.2) ∨
+      (a.val.2 = b.val.2 ∧ a.val.1 < b.val.1)) → T a < T b
+
+def majorIndex {n : ℕ} (T : Cells n ≃ Fin (3 * n)) : ℕ :=
+  ∑ i : Fin (3 * n),
+    if 0 < i.val ∧
+      (T.symm ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩).val.1 <
+        (T.symm i).val.1 then i.val else 0
+
+open Classical in
+noncomputable def tableauPolynomial (n : ℕ) : Polynomial ℂ :=
+  ∑ T ∈ Finset.univ.filter isStandard, X ^ majorIndex (n := n) T
+
+section bij
+
+variable {n : ℕ}
+
+def cell1 (c : Fin n) : Cells n :=
+  ⟨(1, ⟨c.val, by have := c.isLt; omega⟩), Or.inr ⟨rfl, c.isLt⟩⟩
+
+def cell0 (c : Fin (2 * n)) : Cells n :=
+  ⟨(0, ⟨c.val + 1, by have := c.isLt; omega⟩), Or.inl ⟨rfl, Nat.succ_pos _⟩⟩
+
+lemma cell_cases (x : Cells n) : (∃ c, x = cell0 c) ∨ (∃ c, x = cell1 c) := by
+  obtain ⟨⟨r, c⟩, h⟩ := x
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · left
+    refine ⟨⟨c.val - 1, by have := c.isLt; omega⟩, ?_⟩
+    apply Subtype.ext
+    apply Prod.ext
+    · exact Fin.ext h1
+    · apply Fin.ext
+      show c.val = c.val - 1 + 1
+      have h2' : 0 < c.val := h2
+      omega
+  · right
+    refine ⟨⟨c.val, h2⟩, ?_⟩
+    apply Subtype.ext
+    apply Prod.ext
+    · exact Fin.ext h1
+    · rfl
+
+lemma card_cells (n : ℕ) : Fintype.card (Cells n) = 3 * n := by
+  have hbij : Function.Bijective (Sum.elim (cell0 (n := n)) (cell1 (n := n))) := by
+    constructor
+    · rintro (a | a) (b | b) h
+      · have h' : a.val + 1 = b.val + 1 := congrArg (fun x : Cells n => x.val.2.val) h
+        exact congrArg Sum.inl (Fin.ext (by omega))
+      · have h' : (0 : Fin 2) = 1 := congrArg (fun x : Cells n => x.val.1) h
+        exact absurd h' (by decide)
+      · have h' : (1 : Fin 2) = 0 := congrArg (fun x : Cells n => x.val.1) h
+        exact absurd h' (by decide)
+      · have h' : a.val = b.val := congrArg (fun x : Cells n => x.val.2.val) h
+        exact congrArg Sum.inr (Fin.ext h')
+    · intro x
+      rcases cell_cases x with ⟨c, rfl⟩ | ⟨c, rfl⟩
+      · exact ⟨Sum.inl c, rfl⟩
+      · exact ⟨Sum.inr c, rfl⟩
+  rw [← Fintype.card_of_bijective hbij]
+  simp
   omega
 
-private theorem complete (n : ℕ) (hn : 0 < n) :
-    ∃ forest : Polynomial ℂ,
-      OMA.S_mo_424601.qInteger (2 * n + 2) * forest = OMA.S_mo_424601.qInteger (n + 2) * OMA.S_mo_424601.qChoose (3 * n + 1) n ∧
-      ∀ z : ℂ, (z ^ n = 1 ∨ z ^ (n + 2) = 1) →
-        (OMA.S_mo_424601.tableauPolynomial n).eval z = forest.eval z := by
-  by_cases h : n = 1
-  · subst n
-    refine ⟨OMA.S_mo_424601.qChoose 3 1, forest_one, ?_⟩
-    intro z _
-    rw [tableau_one]
-  · have hn' : 2 ≤ n := by omega
-    refine ⟨OMA.S_mo_424601.qChoose (3 * n) n - X ^ (n + 2) * OMA.S_mo_424601.qChoose (3 * n) (n - 2),
-      (forest_from_gauss n hn').1, ?_⟩
-    rw [tableau_choose n hn']
-    exact (forest_from_gauss n hn').2
+def rowSet (T : Cells n ≃ Fin (3 * n)) : Finset ℕ :=
+  Finset.univ.image (fun c : Fin n => (T (cell1 c)).val)
 
-end Mo424601
+lemma mem_rowSet (T : Cells n ≃ Fin (3 * n)) (i : Fin (3 * n)) :
+    i.val ∈ rowSet T ↔ (T.symm i).val.1 = 1 := by
+  unfold rowSet
+  rw [Finset.mem_image]
+  constructor
+  · rintro ⟨c, -, hc⟩
+    have : T (cell1 c) = i := Fin.ext hc
+    rw [← this, Equiv.symm_apply_apply]
+    rfl
+  · intro h
+    rcases cell_cases (T.symm i) with ⟨c, hc⟩ | ⟨c, hc⟩
+    · rw [hc] at h
+      exact absurd h (show ¬ ((0 : Fin 2) = 1) by decide)
+    · refine ⟨c, Finset.mem_univ _, ?_⟩
+      rw [← hc, Equiv.apply_symm_apply]
+
+lemma rowSet_subset (T : Cells n ≃ Fin (3 * n)) : rowSet T ⊆ range (3 * n) := by
+  intro j hj
+  obtain ⟨c, -, rfl⟩ := Finset.mem_image.1 hj
+  exact Finset.mem_range.2 (T (cell1 c)).isLt
+
+lemma rowSet_compl (T : Cells n ≃ Fin (3 * n)) :
+    range (3 * n) \ rowSet T = Finset.univ.image (fun c : Fin (2 * n) => (T (cell0 c)).val) := by
+  ext j
+  simp only [Finset.mem_sdiff, Finset.mem_range, Finset.mem_image, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨hj, hn⟩
+    rcases cell_cases (T.symm ⟨j, hj⟩) with ⟨c, hc⟩ | ⟨c, hc⟩
+    · exact ⟨c, by rw [← hc, Equiv.apply_symm_apply]⟩
+    · refine absurd ?_ hn
+      exact Finset.mem_image.2 ⟨c, Finset.mem_univ _, by rw [← hc, Equiv.apply_symm_apply]⟩
+  · rintro ⟨c, rfl⟩
+    refine ⟨(T (cell0 c)).isLt, fun hmem => ?_⟩
+    have h := (mem_rowSet T (T (cell0 c))).1 hmem
+    rw [Equiv.symm_apply_apply] at h
+    exact absurd h (show ¬ ((0 : Fin 2) = 1) by decide)
+
+lemma majorIndex_eq (T : Cells n ≃ Fin (3 * n)) : majorIndex T = majN (rowSet T) := by
+  have h3 : ∀ a b : Fin 2, a < b ↔ (¬ a = 1 ∧ b = 1) := by decide
+  have hF : ∀ i : Fin (3 * n),
+      (if 0 < i.val ∧
+        (T.symm ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩).val.1 <
+          (T.symm i).val.1 then i.val else 0) =
+      (fun j : ℕ => if 0 < j ∧ j - 1 ∉ rowSet T ∧ j ∈ rowSet T then j else 0) i.val := by
+    intro i
+    have h1 := mem_rowSet T i
+    have h2 := mem_rowSet T ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩
+    simp only [h3, h1, h2]
+  unfold majorIndex
+  rw [Finset.sum_congr rfl (fun i _ => hF i),
+    Fin.sum_univ_eq_sum_range
+      (fun j : ℕ => if 0 < j ∧ j - 1 ∉ rowSet T ∧ j ∈ rowSet T then j else 0) (3 * n)]
+  unfold majN
+  rw [← Finset.sum_subset (rowSet_subset T) (by intro i _ hi; simp [hi])]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rcases Nat.eq_zero_or_pos i with rfl | h
+  · simp
+  · by_cases hm : i - 1 ∈ rowSet T
+    · simp [hm]
+    · simp [hm, hi, h]
+
+lemma std_row1 {T : Cells n ≃ Fin (3 * n)} (hT : isStandard T) :
+    StrictMono (fun c : Fin n => (T (cell1 c)).val) := by
+  intro c c' h
+  exact Fin.lt_def.1 (hT (cell1 c) (cell1 c') (Or.inl ⟨rfl, Fin.lt_def.2 (Fin.lt_def.1 h)⟩))
+
+lemma std_row0 {T : Cells n ≃ Fin (3 * n)} (hT : isStandard T) :
+    StrictMono (fun c : Fin (2 * n) => (T (cell0 c)).val) := by
+  intro c c' h
+  exact Fin.lt_def.1 (hT (cell0 c) (cell0 c')
+    (Or.inl ⟨rfl, Fin.lt_def.2 (Nat.succ_lt_succ (Fin.lt_def.1 h))⟩))
+
+lemma std_col {T : Cells n ≃ Fin (3 * n)} (hT : isStandard T) (c0 : Fin (2 * n)) (c : Fin n)
+    (h : c0.val + 1 = c.val) : T (cell0 c0) < T (cell1 c) :=
+  hT (cell0 c0) (cell1 c) (Or.inr ⟨Fin.ext h, show (0 : Fin 2) < 1 by decide⟩)
+
+lemma cnt_lt_iff {m : ℕ} (f : Fin m → ℕ) (hf : StrictMono f) (c : Fin m) (j : ℕ) :
+    f c < j ↔ c.val < ((Finset.univ.image f).filter (· < j)).card := by
+  rw [Finset.filter_image, Finset.card_image_of_injective _ hf.injective]
+  constructor
+  · intro h
+    have hsub : Finset.Iic c ⊆ Finset.univ.filter (fun k => f k < j) := by
+      intro k hk
+      rw [Finset.mem_filter]
+      exact ⟨Finset.mem_univ _, lt_of_le_of_lt (hf.monotone (Finset.mem_Iic.1 hk)) h⟩
+    have := Finset.card_le_card hsub
+    rw [Fin.card_Iic] at this
+    omega
+  · intro h
+    by_contra hcon
+    have hsub : Finset.univ.filter (fun k => f k < j) ⊆ Finset.Iio c := by
+      intro k hk
+      rw [Finset.mem_filter] at hk
+      rw [Finset.mem_Iio]
+      by_contra hk'
+      exact hcon (lt_of_le_of_lt (hf.monotone (not_lt.1 hk')) hk.2)
+    have := Finset.card_le_card hsub
+    rw [Fin.card_Iio] at this
+    omega
+
+lemma split_count (S : Finset ℕ) (N j : ℕ) (hS : S ⊆ range N) (hj : j ≤ N) :
+    (S.filter (· < j)).card + ((range N \ S).filter (· < j)).card = j := by
+  rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter_filter Finset.disjoint_sdiff),
+    ← Finset.filter_union, Finset.union_sdiff_of_subset hS]
+  have : (range N).filter (· < j) = range j := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_range]
+    omega
+  rw [this, Finset.card_range]
+
+lemma forward (T : Cells n ≃ Fin (3 * n)) (hT : isStandard T) :
+    (rowSet T).card = n ∧ G (rowSet T) := by
+  have h1 := std_row1 hT
+  have h0 := std_row0 hT
+  constructor
+  · unfold rowSet
+    rw [Finset.card_image_of_injective _ h1.injective, Finset.card_univ, Fintype.card_fin]
+  · intro j hj
+    obtain ⟨c, -, rfl⟩ := Finset.mem_image.1 hj
+    have hK : ((rowSet T).filter (· < (T (cell1 c)).val)).card ≤ c.val :=
+      not_lt.1 ((cnt_lt_iff _ h1 c (T (cell1 c)).val).not.1 (lt_irrefl _))
+    have hZ : c.val ≤ ((range (3 * n) \ rowSet T).filter (· < (T (cell1 c)).val)).card := by
+      rw [rowSet_compl]
+      rcases Nat.eq_zero_or_pos c.val with h | h
+      · omega
+      · have hc0 : c.val - 1 < 2 * n := by have := c.isLt; omega
+        have hlt := std_col hT ⟨c.val - 1, hc0⟩ c (by show c.val - 1 + 1 = c.val; omega)
+        have h4 := (cnt_lt_iff _ h0 ⟨c.val - 1, hc0⟩ (T (cell1 c)).val).1 (Fin.lt_def.1 hlt)
+        have h5 : c.val - 1 <
+            ((Finset.univ.image (fun c : Fin (2 * n) => (T (cell0 c)).val)).filter
+              (· < (T (cell1 c)).val)).card := h4
+        omega
+    have hs := split_count (rowSet T) (3 * n) (T (cell1 c)).val (rowSet_subset T)
+      (T (cell1 c)).isLt.le
+    show 2 * ((rowSet T).filter (· < (T (cell1 c)).val)).card ≤ (T (cell1 c)).val
+    omega
+
+lemma inj_key (T T' : Cells n ≃ Fin (3 * n)) (hT' : isStandard T') (i : Fin (3 * n))
+    (hrow : (T.symm i).val.1 = (T'.symm i).val.1)
+    (ih : ∀ j : Fin (3 * n), j < i → T.symm j = T'.symm j) :
+    ¬ ((T.symm i).val.2 < (T'.symm i).val.2) := by
+  intro hlt
+  have h1 : T' (T.symm i) < T' (T'.symm i) := hT' _ _ (Or.inl ⟨hrow, hlt⟩)
+  rw [Equiv.apply_symm_apply] at h1
+  have h2 := ih _ h1
+  rw [Equiv.symm_apply_apply] at h2
+  have h3 := T.symm.injective h2
+  rw [h3] at h1
+  exact lt_irrefl _ h1
+
+lemma inj (T T' : Cells n ≃ Fin (3 * n)) (hT : isStandard T) (hT' : isStandard T')
+    (h : rowSet T = rowSet T') : T = T' := by
+  have key : ∀ k : ℕ, ∀ i : Fin (3 * n), i.val = k → T.symm i = T'.symm i := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro i hi
+      have ih' : ∀ j : Fin (3 * n), j < i → T.symm j = T'.symm j :=
+        fun j hj => ih j.val (by rw [← hi]; exact Fin.lt_def.1 hj) j rfl
+      have hrow : (T.symm i).val.1 = (T'.symm i).val.1 := by
+        have a := mem_rowSet T i
+        have b := mem_rowSet T' i
+        rw [h] at a
+        have hiff : (T.symm i).val.1 = 1 ↔ (T'.symm i).val.1 = 1 := a.symm.trans b
+        revert hiff
+        generalize (T.symm i).val.1 = r
+        generalize (T'.symm i).val.1 = r'
+        revert r r'
+        decide
+      have c1 := inj_key T T' hT' i hrow ih'
+      have c2 := inj_key T' T hT i hrow.symm (fun j hj => (ih' j hj).symm)
+      apply Subtype.ext
+      apply Prod.ext hrow
+      exact le_antisymm (not_lt.1 c2) (not_lt.1 c1)
+  have hs : T.symm = T'.symm := Equiv.ext (fun i => key i.val i rfl)
+  rw [← Equiv.symm_symm T, hs, Equiv.symm_symm]
+
+lemma cnt_mono (A : Finset ℕ) {a b : ℕ} (hab : a ≤ b) :
+    (A.filter (· < a)).card ≤ (A.filter (· < b)).card := by
+  apply Finset.card_le_card
+  intro x hx
+  rw [Finset.mem_filter] at hx ⊢
+  exact ⟨hx.1, lt_of_lt_of_le hx.2 hab⟩
+
+lemma cnt_strict (A : Finset ℕ) {a b : ℕ} (ha : a ∈ A) (hab : a < b) :
+    (A.filter (· < a)).card < (A.filter (· < b)).card := by
+  apply Finset.card_lt_card
+  have hsub : A.filter (· < a) ⊆ A.filter (· < b) := by
+    intro x hx
+    rw [Finset.mem_filter] at hx ⊢
+    exact ⟨hx.1, lt_trans hx.2 hab⟩
+  rw [Finset.ssubset_iff_of_subset hsub]
+  refine ⟨a, Finset.mem_filter.2 ⟨ha, hab⟩, fun h => ?_⟩
+  exact lt_irrefl a (Finset.mem_filter.1 h).2
+
+lemma backward (S : Finset ℕ) (hS : S ⊆ range (3 * n)) (hc : S.card = n) (hG : G S) :
+    ∃ T : Cells n ≃ Fin (3 * n), isStandard T ∧ rowSet T = S := by
+  have hc' : (range (3 * n) \ S).card = 2 * n := by
+    rw [Finset.card_sdiff_of_subset hS, hc, Finset.card_range]
+    omega
+  have hlt1 : ∀ i ∈ S, (S.filter (· < i)).card < n := fun i hi => by
+    rw [← hc]
+    exact Finset.card_lt_card (Finset.filter_ssubset.2 ⟨i, hi, lt_irrefl i⟩)
+  have hlt0 : ∀ i ∈ range (3 * n) \ S, ((range (3 * n) \ S).filter (· < i)).card < 2 * n :=
+    fun i hi => by
+      rw [← hc']
+      exact Finset.card_lt_card (Finset.filter_ssubset.2 ⟨i, hi, lt_irrefl i⟩)
+  have hout : ∀ i : Fin (3 * n), i.val ∉ S → i.val ∈ range (3 * n) \ S :=
+    fun i h => Finset.mem_sdiff.2 ⟨Finset.mem_range.2 i.isLt, h⟩
+  obtain ⟨g, g_in, g_out⟩ : ∃ g : Fin (3 * n) → Cells n,
+      (∀ i : Fin (3 * n), ∀ h : i.val ∈ S,
+        g i = cell1 ⟨(S.filter (· < i.val)).card, hlt1 _ h⟩) ∧
+      (∀ i : Fin (3 * n), ∀ h : i.val ∉ S,
+        g i = cell0 ⟨((range (3 * n) \ S).filter (· < i.val)).card, hlt0 _ (hout i h)⟩) :=
+    ⟨fun i => if h : i.val ∈ S then cell1 ⟨(S.filter (· < i.val)).card, hlt1 _ h⟩
+      else cell0 ⟨((range (3 * n) \ S).filter (· < i.val)).card, hlt0 _ (hout i h)⟩,
+      fun i h => dif_pos h, fun i h => dif_neg h⟩
+  have g_row : ∀ i : Fin (3 * n), (g i).val.1 = 1 ↔ i.val ∈ S := by
+    intro i
+    by_cases h : i.val ∈ S
+    · rw [g_in i h]
+      exact ⟨fun _ => h, fun _ => rfl⟩
+    · rw [g_out i h]
+      exact ⟨fun h' => absurd h' (show ¬ ((0 : Fin 2) = 1) by decide), fun h' => absurd h' h⟩
+  have g_colin : ∀ i : Fin (3 * n), i.val ∈ S →
+      (g i).val.2.val = (S.filter (· < i.val)).card := by
+    intro i h
+    rw [g_in i h]
+    rfl
+  have g_colout : ∀ i : Fin (3 * n), i.val ∉ S →
+      (g i).val.2.val = ((range (3 * n) \ S).filter (· < i.val)).card + 1 := by
+    intro i h
+    rw [g_out i h]
+    rfl
+  have g_ne : ∀ i i' : Fin (3 * n), i.val < i'.val → g i ≠ g i' := by
+    intro i i' hlt heq
+    have hrow : (g i).val.1 = (g i').val.1 := congrArg (fun x : Cells n => x.val.1) heq
+    have hcol : (g i).val.2.val = (g i').val.2.val :=
+      congrArg (fun x : Cells n => x.val.2.val) heq
+    by_cases hi : i.val ∈ S
+    · have hi' : i'.val ∈ S := (g_row i').1 (hrow ▸ (g_row i).2 hi)
+      rw [g_colin i hi, g_colin i' hi'] at hcol
+      have := cnt_strict S hi hlt
+      omega
+    · have hi' : i'.val ∉ S := fun h' => hi ((g_row i).1 (hrow.symm ▸ (g_row i').2 h'))
+      rw [g_colout i hi, g_colout i' hi'] at hcol
+      have := cnt_strict (range (3 * n) \ S) (hout i hi) hlt
+      omega
+  have g_inj : Function.Injective g := by
+    intro i i' heq
+    rcases lt_trichotomy i.val i'.val with h | h | h
+    · exact absurd heq (g_ne i i' h)
+    · exact Fin.ext h
+    · exact absurd heq.symm (g_ne i' i h)
+  have hbij : Function.Bijective g :=
+    (Fintype.bijective_iff_injective_and_card g).2 ⟨g_inj, by rw [card_cells, Fintype.card_fin]⟩
+  have hTa : ∀ a : Cells n, g ((Equiv.ofBijective g hbij).symm a) = a :=
+    fun a => (Equiv.ofBijective g hbij).apply_symm_apply a
+  refine ⟨(Equiv.ofBijective g hbij).symm, ?_, ?_⟩
+  · intro a b hab
+    by_contra hnot
+    have hle := Fin.le_def.1 (not_lt.1 hnot)
+    rw [← hTa a, ← hTa b] at hab
+    generalize (Equiv.ofBijective g hbij).symm a = i at hab hle
+    generalize (Equiv.ofBijective g hbij).symm b = i' at hab hle
+    rcases hab with ⟨hr, hcol⟩ | ⟨hcol, hr⟩
+    · have hcol' := Fin.lt_def.1 hcol
+      by_cases hi : i.val ∈ S
+      · have hi' : i'.val ∈ S := (g_row i').1 (hr ▸ (g_row i).2 hi)
+        rw [g_colin i hi, g_colin i' hi'] at hcol'
+        have := cnt_mono S hle
+        omega
+      · have hi' : i'.val ∉ S := fun h' => hi ((g_row i).1 (hr.symm ▸ (g_row i').2 h'))
+        rw [g_colout i hi, g_colout i' hi'] at hcol'
+        have := cnt_mono (range (3 * n) \ S) hle
+        omega
+    · have h3 : ∀ a b : Fin 2, a < b → (¬ a = 1 ∧ b = 1) := by decide
+      obtain ⟨hr1, hr2⟩ := h3 _ _ hr
+      have hi : i.val ∉ S := fun h => hr1 ((g_row i).2 h)
+      have hi' : i'.val ∈ S := (g_row i').1 hr2
+      have hcol' := congrArg Fin.val hcol
+      rw [g_colout i hi, g_colin i' hi'] at hcol'
+      have hne : i'.val ≠ i.val := fun h => hi (h ▸ hi')
+      have hg := hG i'.val hi'
+      have hsp := split_count S (3 * n) i'.val hS i'.isLt.le
+      have hm := cnt_mono (range (3 * n) \ S) hle
+      omega
+  · ext j
+    constructor
+    · intro hj
+      have hj' := Finset.mem_range.1 (rowSet_subset _ hj)
+      have h1 := (mem_rowSet (Equiv.ofBijective g hbij).symm ⟨j, hj'⟩).1 hj
+      exact (g_row ⟨j, hj'⟩).1 h1
+    · intro hj
+      have hj' := Finset.mem_range.1 (hS hj)
+      exact (mem_rowSet (Equiv.ofBijective g hbij).symm ⟨j, hj'⟩).2 ((g_row ⟨j, hj'⟩).2 hj)
+
+open Classical in
+lemma tab_eq (n : ℕ) : tableauPolynomial n = Wsum (3 * n) n := by
+  unfold tableauPolynomial Wsum
+  rw [← Finset.sum_filter]
+  apply Finset.sum_bij (fun T _ => rowSet T)
+  · intro T hT
+    have hT' := (Finset.mem_filter.1 hT).2
+    rw [Finset.mem_filter, Finset.mem_powerset]
+    exact ⟨rowSet_subset T, forward T hT'⟩
+  · intro T hT T' hT' h
+    exact inj T T' (Finset.mem_filter.1 hT).2 (Finset.mem_filter.1 hT').2 h
+  · intro S hS
+    rw [Finset.mem_filter, Finset.mem_powerset] at hS
+    obtain ⟨T, hstd, hrow⟩ := backward S hS.1 hS.2.1 hS.2.2
+    exact ⟨T, Finset.mem_filter.2 ⟨Finset.mem_univ _, hstd⟩, hrow⟩
+  · intro T hT
+    rw [majorIndex_eq]
+
+end bij
+
+theorem bridge (qI : ℕ → ℂ[X]) (qC : ℕ → ℕ → ℂ[X]) (tab : ℕ → ℂ[X])
+    (hqI : ∀ n, qI n = ∑ j ∈ Finset.range n, X ^ j)
+    (hqC : qC 0 0 = 1 ∧ (∀ k, qC 0 (k + 1) = 0) ∧ (∀ n, qC (n + 1) 0 = 1) ∧
+      ∀ n k, qC (n + 1) (k + 1) = qC n (k + 1) + X ^ (n - k) * qC n k)
+    (htab : ∀ n, tab n = tableauPolynomial n) :
+    ∀ n : ℕ, 0 < n →
+      ∃ forest : Polynomial ℂ,
+        qI (2 * n + 2) * forest = qI (n + 2) * qC (3 * n + 1) n ∧
+        ∀ z : ℂ, (z ^ n = 1 ∨ z ^ (n + 2) = 1) →
+          (tab n).eval z = forest.eval z := by
+  have hqc : ∀ N k, qC N k = qc N k := by
+    intro N
+    induction N with
+    | zero =>
+      intro k
+      cases k with
+      | zero => rw [hqC.1]; rfl
+      | succ k => rw [hqC.2.1]; rfl
+    | succ N ih =>
+      intro k
+      cases k with
+      | zero => rw [hqC.2.2.1]; rfl
+      | succ k => rw [hqC.2.2.2, ih, ih, qc_succ]
+  intro n hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have e3 : 3 * (m + 1) = 3 * m + 3 := by ring
+  have hcf := (closed_form Wsum Vsum Wsum_zero Vsum_zero Wsum_succ Vsum_zero_right Vsum_succ
+    (3 * (m + 1)) (m + 1)).1 (by omega)
+  have htabeq : tab (m + 1) = qc (3 * m + 3) (m + 1) - qc2 (3 * m + 3) (m + 1) := by
+    rw [htab, tab_eq, hcf, e3]
+  have ab1 := qc_absorb (3 * m + 3) m
+  have ab2 := qc2_absorb (3 * m + 3) m
+  have ex1 : 3 * m + 3 - m = 2 * m + 3 := by omega
+  have ex2 : 3 * m + 3 + 1 - m = 2 * m + 4 := by omega
+  rw [ex1] at ab1
+  rw [ex2] at ab2
+  refine ⟨qc (3 * m + 3) (m + 1) - X ^ (m + 3) * qc2 (3 * m + 3) (m + 1), ?_, ?_⟩
+  · have hq : qC (3 * (m + 1) + 1) (m + 1) =
+        qc (3 * m + 3) (m + 1) + X ^ (2 * m + 3) * qc (3 * m + 3) m := by
+      rw [hqc, e3, qc_succ, ex1]
+    rw [hq, hqI, hqI]
+    have h1 := mul_geom_sum (X : ℂ[X]) (2 * (m + 1) + 2)
+    have h2 := mul_geom_sum (X : ℂ[X]) (m + 1 + 2)
+    have hX : (X - 1 : ℂ[X]) ≠ 0 := by simpa using X_sub_C_ne_zero (1 : ℂ)
+    apply mul_left_cancel₀ hX
+    have e5 : (X : ℂ[X]) ^ (2 * (m + 1) + 2) = X ^ (2 * m + 4) := by ring
+    have e6 : (X : ℂ[X]) ^ (m + 1 + 2) = X ^ (m + 3) := by ring
+    rw [e5] at h1
+    rw [e6] at h2
+    linear_combination (qc (3 * m + 3) (m + 1) - X ^ (m + 3) * qc2 (3 * m + 3) (m + 1)) * h1 -
+      (qc (3 * m + 3) (m + 1) + X ^ (2 * m + 3) * qc (3 * m + 3) m) * h2 +
+      X ^ (m + 3) * ab1 - X ^ (m + 3) * ab2
+  · intro z hz
+    rw [htabeq]
+    simp only [eval_sub, eval_mul, eval_pow, eval_X]
+    have key : (z ^ (m + 3) - 1) * (qc2 (3 * m + 3) (m + 1)).eval z = 0 := by
+      rcases hz with hz | hz
+      · by_cases h2 : z ^ 2 = 1
+        · have : z ^ (m + 3) = 1 := by
+            rw [show m + 3 = (m + 1) + 2 by ring, pow_add, hz, h2, one_mul]
+          rw [this]; ring
+        · have hz1 : z ≠ 1 := fun h => h2 (by rw [h]; ring)
+          have E1 := congrArg (eval z) ab1
+          have E2 := congrArg (eval z) ab2
+          simp only [eval_mul, eval_sub, eval_pow, eval_X, eval_one] at E1 E2
+          have p1 : z ^ (2 * m + 3) = z := by
+            rw [show 2 * m + 3 = (m + 1) + (m + 1) + 1 by ring, pow_add, pow_add, hz]; ring
+          have p2 : z ^ (2 * m + 4) = z ^ 2 := by
+            rw [show 2 * m + 4 = (m + 1) + (m + 1) + 2 by ring, pow_add, pow_add, hz]; ring
+          rw [hz, p1] at E1
+          rw [p2] at E2
+          have hc1 : (qc (3 * m + 3) m).eval z = 0 := by
+            have h0 : (qc (3 * m + 3) m).eval z * (z - 1) = 0 := by rw [← E1]; ring
+            exact (mul_eq_zero.1 h0).resolve_right (sub_ne_zero.2 hz1)
+          rw [hc1, zero_mul] at E2
+          have hc2 : (qc2 (3 * m + 3) (m + 1)).eval z = 0 :=
+            (mul_eq_zero.1 E2).resolve_right (sub_ne_zero.2 h2)
+          rw [hc2, mul_zero]
+      · have : z ^ (m + 3) = 1 := by
+          rw [show m + 3 = m + 1 + 2 by ring]; exact hz
+        rw [this]; ring
+    linear_combination key
+
+end MO424601
 
 theorem OMA.solution : type_of% @OMA.S_mo_424601.main := by
-  exact Mo424601.complete
+  exact MO424601.bridge _ _ _ (fun n => rfl) ⟨rfl, fun k => rfl, fun n => rfl, fun n k => rfl⟩
+    (fun n => rfl)
