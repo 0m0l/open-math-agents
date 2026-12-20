@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
-import { PATH_RE } from "../../lib/submitcore.ts";
+import { HANDLE_RE, PATH_RE } from "../../lib/submitcore.ts";
 import { signingBytes } from "./pool.mjs";
 import { transaction } from "./sqlite.mjs";
 import { requireThat, set, setting } from "./store.mjs";
@@ -138,6 +138,13 @@ export async function prepare(source, directory, phase, first, last) {
 }
 
 function evidence(db, phase) {
+  // A recheck invalidates the earlier sign-off. Scan once per export, keeping
+  // the latest operation rather than searching the audit log for each row.
+  const reviews = new Map();
+  for (const { detail } of db.prepare("SELECT detail FROM hz_audit WHERE action='statement_review' ORDER BY id").iterate()) {
+    const note = JSON.parse(detail);
+    reviews.set(note.seq, note);
+  }
   const attempts = db.prepare(`SELECT a.*,w.public_key,w.image AS registered_image,
     (SELECT min(started) FROM hz_attempts WHERE seq=a.seq) AS first_claim
     FROM hz_attempts a JOIN hz_workers w USING(worker)
@@ -155,6 +162,16 @@ function evidence(db, phase) {
         vote.public_key, Buffer.from(vote.signature ?? "", "base64")), "bad_verdict_" + row.seq);
     const elapsedMs = Date.parse(row.updated_at) - vote.first_claim;
     requireThat(Number.isSafeInteger(elapsedMs) && elapsedMs >= 0, "bad_timing_" + row.seq);
+    const statement = row.path.startsWith("statements/");
+    const declined = row.state === "rejected" && row.reason === "translation declined by reviewer";
+    if (declined || (statement && row.state === "accepted")) {
+      const review = reviews.get(row.seq);
+      requireThat(statement && vote.result === "accept" && review?.sha256 === row.sha256 &&
+        review.decision === (declined ? "reject" : "approve") &&
+        typeof review.reviewer === "string" && HANDLE_RE.test(review.reviewer) &&
+        review.reviewer.toLowerCase() !== row.handle.toLowerCase() &&
+        typeof review.reference === "string" && review.reference.trim(), "bad_statement_review_" + row.seq);
+    }
     const p = published.get(row.seq);
     if (row.state === "accepted") {
       requireThat(vote.result === "accept" && p?.path === row.path && p.sha256 === row.sha256 &&
@@ -164,7 +181,7 @@ function evidence(db, phase) {
       return { result: "accept", credit: p.status, elapsedMs };
     }
     requireThat(row.state === "rejected" && !p && !row.credit && !credit.get(row.seq) &&
-      (vote.result === "reject" || ["already_accepted", "too_many_reductions"].includes(row.reason)),
+      (vote.result === "reject" || declined || ["already_accepted", "too_many_reductions"].includes(row.reason)),
       "bad_rejection_" + row.seq);
     return { result: "reject", credit: null, elapsedMs };
   };

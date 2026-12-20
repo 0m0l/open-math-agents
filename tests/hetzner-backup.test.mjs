@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { CONSENT_V1, gitBlobId, MANIFEST_HEADER } from "../lib/submitcore.ts";
+import { control } from "../tools/hetzner/admin.mjs";
+import { createBackup, restoreBackup } from "../tools/hetzner/backup.mjs";
+import { pool, register } from "../tools/hetzner/pool.mjs";
+import { handler } from "../tools/hetzner/service.mjs";
+import { digest, manageKeys, open, random, set, setting } from "../tools/hetzner/store.mjs";
+
+async function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), "hz-backup-")), file = join(dir, "writer.sqlite");
+  const svc = await open(file, true), { db, store } = svc;
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const api = handler(svc);
+  const migration = await store.head();
+  set(db, "history", JSON.stringify(migration));
+  set(db, "promoted", "0:" + migration.hash);
+  for (const k of ["keys", "catalogue", "reviews", "pr"]) set(db, k, "done");
+  const auth = random(32);
+  for (const worker of ["one","two"]) {
+    register(db, { worker, tokenHash: digest(worker === "one" ? auth : random()), slots: 2,
+      publicKey: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
+      image: "sha256:" + digest("test") });
+  }
+  control(db, "intake", ["0", migration.hash]);
+  control(db, "activate");
+  const { token } = manageKeys(db, { action: "create", handle: "sam", userId: 7 });
+  const path = "proofs/a.lean", text = "theorem π := True\n";
+  const manifest = [MANIFEST_HEADER, "handle sam", "agent agent", "model model",
+    "time "+new Date().toISOString().slice(0,19)+"Z", "nonce "+random(), "consent "+CONSENT_V1,
+    ["file",path,await gitBlobId(Buffer.from(text)),digest(text)].join(" "), ""].join("\n");
+  const post = () => api(new Request("https://site.test/api/submit", { method:"POST",
+    headers: { authorization: "Bearer " + token }, body: JSON.stringify({ manifest, signature:"", files:{ [path]: text } }) }));
+  assert.equal((await post()).status,200);
+  const lease = pool(db, "Bearer " + auth, "claim", {}).job;
+  const archive = join(dir, "snapshot.gz"), output = join(dir, "restored.sqlite");
+  const { seq, hash } = await store.head();
+  const create = () => createBackup(file, archive);
+  const restore = (sum, n = seq, h = hash) => restoreBackup(archive, output, sum, n, h);
+  return { dir, db, file, archive, output, create, restore, seq, hash, migration, lease, auth };
+}
+
+test("online WAL backup captures only committed rows and restores paused under a fresh lease", async t => {
+  const { db, archive, output, create, restore, seq, hash, migration, lease, auth } = await setup(t);
+  db.exec("BEGIN IMMEDIATE");
+  set(db, "uncommitted", "true");
+  const record = await create();
+  db.exec("ROLLBACK");
+  assert.deepEqual(record, { seq, hash, sha256: digest(readFileSync(archive)) });
+  assert.equal(statSync(archive).mode & 0o777, 0o600);
+  assert.equal(setting(db, "pool"), "live");
+  assert.equal(setting(db, "intake"), "live");
+  assert.equal(db.prepare("SELECT claim FROM sub_queue").get().claim, lease.lease);
+  const result = await restore(record.sha256);
+  assert.deepEqual(result, { seq, hash, intake: "paused", pool: "paused", migration });
+  assert.equal(statSync(output).mode & 0o777, 0o600);
+  const loaded = await open(output);
+  try {
+    assert.equal(setting(loaded.db, "uncommitted"), undefined);
+    assert.equal((await handler(loaded)(new Request("https://site.test/healthz"))).status, 503);
+    assert.equal(loaded.db.prepare("SELECT state FROM sub_queue").get().state, "queued");
+    assert.throws(() => control(loaded.db, "activate"), /activation_blocked/);
+    control(loaded.db, "intake", ["0", migration.hash]);
+    control(loaded.db, "activate");
+    assert.throws(() => pool(loaded.db, "Bearer " + auth, "renew", lease), /stale_claim/);
+    const fresh = pool(loaded.db, "Bearer " + auth, "claim", {}).job;
+    assert.equal(fresh.seq, lease.seq);
+    assert.notEqual(fresh.lease, lease.lease);
+  } finally { loaded.db.close(); }
+});
+
+test("rejects overwrites, leftover sidecars and a mismatched independently saved head", async t => {
+  const { dir, file, archive, output, create, restore, seq } = await setup(t);
+  const { sha256 } = await create();
+  await assert.rejects(create(), /destination_in_use/);
+  await assert.rejects(restoreBackup(archive, file, sha256, seq, "bad"), /destination_in_use/);
+  await assert.rejects(restore(sha256, seq+1), /checkpoint_mismatch/);
+  await assert.rejects(restore(sha256, seq, "a".repeat(64)), /checkpoint_mismatch/);
+  await assert.rejects(restore(digest("different")), /archive_mismatch/);
+  assert.equal(existsSync(output), false);
+  writeFileSync(output + "-wal", "old");
+  await assert.rejects(restore(sha256), /destination_in_use/);
+  assert.equal(readdirSync(dir).some(f => f.startsWith(".hz-backup-")), false);
+});
+
+test("incomplete handoff, damaged bodies and chain corruption never publish an archive", async t => {
+  const { db, create, archive } = await setup(t);
+  set(db, "loading", "pr");
+  await assert.rejects(create(), /handoff_incomplete/);
+  db.exec("DELETE FROM hz_settings WHERE k='loading'; UPDATE sub_blobs SET content='other'");
+  await assert.rejects(create(), /bad_body/);
+  db.exec("UPDATE sub_receipts SET handle='other'");
+  await assert.rejects(create(), /invalid_receipt_chain/);
+  assert.equal(existsSync(archive), false);
+});

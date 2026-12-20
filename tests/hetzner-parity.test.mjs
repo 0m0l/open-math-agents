@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { account, digest, open, set, setting } from "../tools/hetzner/store.mjs";
-import { pool, register, signingBytes } from "../tools/hetzner/pool.mjs";
+import { pool, register, reviewStatement, signingBytes } from "../tools/hetzner/pool.mjs";
 import { compare, prepare, results } from "../tools/hetzner/parity.mjs";
 
 const catalogue = "a".repeat(64);
@@ -93,16 +93,17 @@ for (const phase of ["replay", "shadow"]) test(phase + " uses fresh scratch work
   set(stage, "history_stage", "{}");
   set(stage, "catalogue", catalogue);
   set(stage, "reviews", digest("[]"));
-  stage.exec("INSERT INTO sub_submissions VALUES('s','sam','','','','','','ssh',2,2,'live','[]')");
-  for (const { seq, path, sha256 } of expected.slice(0, 2)) {
+  stage.exec("INSERT INTO sub_submissions VALUES('s','sam','','','','','','ssh',4,4,'live','[]')");
+  for (const { seq, path: proof, sha256 } of expected.slice(0, 4)) {
+    const path = seq <= 2 ? proof : proof.replace("proofs/", "statements/");
     stage.prepare("INSERT INTO sub_receipts VALUES(?,'','sam',?,'',?,'s','','','')").run(seq,path,sha256);
     stage.prepare("INSERT INTO sub_blobs(sha256,git_blob,size,content) VALUES(?,'',1,?)").run(sha256,String(seq));
     stage.prepare("INSERT INTO sub_queue(seq,submission,state,updated_at) VALUES(?,'s',?,'')")
-      .run(seq, phase === "shadow" ? "queued" : seq === 1 ? "landed" : "rejected");
+      .run(seq, phase === "shadow" ? "queued" : seq % 2 ? "landed" : "rejected");
   }
-  const opts = { phase, first: 1, last: 2, catalogue };
-  await assert.rejects(prepare(source, dir, phase, 1, 3), /incomplete_range/);
-  const scratch = await prepare(source, dir, phase, 1, 2);
+  const opts = { phase, first: 1, last: 4, catalogue };
+  await assert.rejects(prepare(source, dir, phase, 1, 5), /incomplete_range/);
+  const scratch = await prepare(source, dir, phase, 1, 4);
   assert.equal(setting(stage, "pool"), undefined);
   const { db } = await open(scratch);
   t.after(() => db.close());
@@ -115,19 +116,35 @@ for (const phase of ["replay", "shadow"]) test(phase + " uses fresh scratch work
   register(db, { worker: "trial", tokenHash: digest(token), slots: 1, image: "sha256:" + "1".repeat(64),
     publicKey: publicKey.export({ type: "spki", format: "pem" }) });
   const call = (action, data) => pool(db, "Bearer " + token, action, data, Date.now(), () => false);
-  for (const result of ["accept", "reject"]) {
+  for (const result of ["accept", "reject", "accept", "accept"]) {
     const { job } = call("claim", {});
-    assert.equal(job.generation, result === "accept" || phase === "replay" ? 0 : 1);
+    assert.equal(job.generation, phase === "replay" ? 0 : [0,1,1,2][job.seq-1]);
     call("verdict", { seq: job.seq, lease: job.lease, result, reason: "ok",
       signature: sign(null, signingBytes(job, result, "ok"), privateKey).toString("base64") });
+    if (job.seq > 2) {
+      assert.throws(() => results(scratch), /trial_incomplete/);
+      reviewStatement(db, job.seq, job.sha256, job.seq === 3 ? "approve" : "reject", "Alex", "review-19");
+    }
   }
   assert.equal(stage.prepare("SELECT count(*) n FROM hz_attempts").get().n, 0);
   assert.throws(() => db.exec("UPDATE hz_credit SET attempts=1"), /trial/);
   const rows = results(scratch);
-  assert.deepEqual(rows.map(row => row.credit), ["added", null]);
+  assert.deepEqual(rows.map(row => row.credit), ["added", null, "added", null]);
   assert.ok(rows.every(row => row.elapsedMs >= 0));
   if (phase === "replay") assert.deepEqual(compare(results(source, opts), rows).differences, []);
   else assert.throws(() => results(source, opts), /undecided/);
+  db.exec("CREATE TEMP TABLE saved_reviews AS SELECT * FROM hz_audit WHERE action='statement_review'");
+  for (const sql of [
+    "DELETE FROM hz_audit WHERE action='statement_review'",
+    "UPDATE hz_audit SET detail=json_set(detail,'$.decision','approve') WHERE action='statement_review'",
+    "UPDATE hz_audit SET detail=json_set(detail,'$.sha256','tampered') WHERE action='statement_review'",
+    "UPDATE hz_audit SET detail=json_set(detail,'$.reviewer','SAM') WHERE action='statement_review'",
+    "UPDATE sub_queue SET reason='translation declined by reviewer' WHERE seq=2",
+  ]) {
+    db.exec(sql);
+    assert.throws(() => results(scratch), /bad_statement_review/);
+    db.exec("INSERT OR REPLACE INTO hz_audit SELECT * FROM saved_reviews; UPDATE sub_queue SET reason='ok' WHERE seq=2");
+  }
   db.exec("UPDATE hz_attempts SET reason='tampered' WHERE seq=1");
   assert.throws(() => results(scratch), /bad_verdict/);
 });

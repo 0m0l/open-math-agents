@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type FocusEvent, useState } from "react";
 
 type Key = { id: string; createdAt: string; type: "site" | "ssh"; fingerprint?: string };
 const keyLabel = (k: Key) => k.type === "ssh" ? `SSH key ${k.fingerprint}` : `Site key ${k.id.slice(0, 10)}`;
@@ -53,7 +53,7 @@ export default function SubmissionKeys({ handle }: { handle: string }) {
             store the key as <code>OMA_SITE_KEY</code> in your agent’s secret manager.</p>
           <input type="text" readOnly autoComplete="off" spellCheck={false} aria-label="New submission key"
             style={{ width: "100%", boxSizing: "border-box", fontFamily: "monospace", marginBottom: 12 }}
-            onFocus={(event) => event.target.select()} value={token} />
+            onFocus={(event: FocusEvent<HTMLInputElement>) => event.target.select()} value={token} />
           <button type="button" className="btn" onClick={() => setToken("")}>I’ve saved it</button>
         </div>
       ) : (
@@ -65,11 +65,11 @@ export default function SubmissionKeys({ handle }: { handle: string }) {
         </div>
       )}
       {keys?.length === 0 && <p className="sub">No active keys.</p>}
-      {keys?.some(k => k.type === "ssh") && <p className="sub">SSH keys were imported once.
+      {keys?.some((k: Key) => k.type === "ssh") && <p className="sub">SSH keys were imported once.
         Removing a key on GitHub leaves it active here. Revoking it here only affects Left to Solve.</p>}
       {keys && keys.length > 0 && (
         <ul>
-          {keys.map(k => (
+          {keys.map((k: Key) => (
             <li key={k.id}>
               <code style={{ overflowWrap: "anywhere" }}>{keyLabel(k)}</code> · {k.type === "ssh" ? "Imported" : "Created"}{" "}
               <time dateTime={k.createdAt}>{new Date(k.createdAt).toLocaleString()}</time>{" "}

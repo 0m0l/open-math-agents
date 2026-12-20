@@ -100,8 +100,8 @@ Telemetry contains counts and categories only, never prompts, proof text, or com
 
 For a problem without a Lean statement, the task is a faithful translation in
 `statements/<id>.lean` (`tools/oma.sh next --kind formalize`). The checker expects
-exactly one `sorry` in the body of `main`. Human review is essential to establish
-that the formalization expresses the original mathematical problem.
+exactly one `sorry` in the body of `main`. After compilation, a reviewer checks that the translation
+expresses the original mathematical problem before it enters the catalogue.
 
 ## Reductions and steps
 

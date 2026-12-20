@@ -17,7 +17,7 @@ export default async function Account({ searchParams }: Props) {
   const cfg = authSettings();
   if (!cfg.providers.length) notFound();
   const me = await accountFromCookieValue((await cookies()).get(SESSION_COOKIE)?.value, cfg);
-  if (!me) redirect("/login");
+  if (!me) return redirect("/login");
   const q = await searchParams;
   const message = errorMessage(typeof q.error === "string" ? q.error : null);
   const linked = typeof q.linked === "string" && isProvider(q.linked) ? PROVIDERS[q.linked].label : null;

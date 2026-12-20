@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { verifyChain } from "../../lib/submitcore.ts";
 import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
-import { register } from "./pool.mjs";
+import { register, reviewStatement } from "./pool.mjs";
 import { transaction } from "./sqlite.mjs";
 import { syncHistory } from "./history.mjs";
 
@@ -113,7 +113,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { db, store } = svc;
   try {
     if (action === "fence") console.log(fence(db));
-    else if (action === "key") {
+    else if (action === "statements") {
+      for (const row of db.prepare(`SELECT seq,handle,path,sha256 FROM sub_queue
+        JOIN sub_receipts USING(seq) WHERE state='review' ORDER BY seq`).iterate())
+        console.log(JSON.stringify(row));
+    } else if (action === "statement-file") {
+      const row = db.prepare(`SELECT r.sha256,b.content FROM sub_queue q JOIN sub_receipts r USING(seq)
+        JOIN sub_blobs b USING(sha256) WHERE q.state='review' AND q.seq=?`).get(Number(args[0]));
+      requireThat(row && digest(row.content) === row.sha256, "statement_unavailable");
+      process.stdout.write(row.content);
+    } else if (action === "statement") {
+      requireThat(args.length === 5);
+      reviewStatement(db, Number(args[0]), ...args.slice(1));
+    } else if (action === "key") {
       const [op, handle, id] = args;
       const owner = db.prepare("SELECT user_id AS userId,handle FROM hz_accounts WHERE handle=?").get(handle);
       requireThat(owner, "unknown_account");
@@ -133,6 +145,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const row of db.prepare("SELECT pr,head,path,seq,filed_at FROM hz_imports ORDER BY pr,path").iterate())
         console.log(JSON.stringify({ ...row, url: "https://lefttosolve.com/r/" + row.seq }));
     } else if (action !== "init") control(db,action,args);
-    if (!["links","fence","key"].includes(action)) console.log(JSON.stringify(await store.head()));
+    if (!["links","fence","key","statements","statement-file"].includes(action)) console.log(JSON.stringify(await store.head()));
   } finally { db.close(); }
 }

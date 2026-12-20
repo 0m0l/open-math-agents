@@ -209,7 +209,7 @@ async function mergedOf(h: string): Promise<{ merged: Pick<LedgerEntry, "pr" | "
 }
 
 const receiptStates = new Map<string, SubmissionState>([
-  ["queued", "queued"], ["claimed", "checking"], ["accepted", "accepted"],
+  ["queued", "queued"], ["claimed", "checking"], ["review", "review"], ["accepted", "accepted"],
   ["landed", "accepted"], ["rejected", "rejected"], ["quarantined", "fault"],
 ]);
 
@@ -309,6 +309,7 @@ export function submissionMeaning(s: Submission): string {
     if (s.state === "accepted") return "Accepted by the verifier. Credit may take time to appear.";
     if (s.state === "rejected") return "Review the receipt, fix the file and run tools/oma.sh check before submitting again.";
     if (s.state === "fault") return "Verification paused for review. Keep the receipt and wait for an update.";
+    if (s.state === "review") return "The statement compiled and is awaiting translation review.";
     if (s.state === "checking") return "A verifier is checking this file.";
     return "Queued for verification. Keep the receipt to follow progress.";
   }

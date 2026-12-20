@@ -27,6 +27,20 @@ PORT=8091 node tools/hetzner/service.mjs "$TRIAL"
 
 Serve the loopback listener through an isolated TLS endpoint. Allow only the trial hosts. Configure two distinct hosts and their slots as in [the worker guide](hetzner-worker.md), with fresh keys, the pinned image and `HZ_URL` set to the private trial origin. Use the normal `python3 -I tools/hetzner_worker.py` process. The trial's health route reports intake closed by design. Poll its private `GET /api/queue` for progress. Stop the workers and the service when every selected receipt has a terminal decision. Investigate blocked work before continuing. Preserve the whole trial if a checker disagrees or its evidence fails validation.
 
+## Review translations during the trial
+
+Any statement in the `review` state blocks export. While the trial is running, follow the [translation review procedure](hetzner.md#translation-review) on the scratch database. Give an independent reviewer the exact untrusted text, verify the reviewer's identity and compare the file hash with the listed hash before recording the decision.
+
+```sh
+umask 077
+node tools/hetzner/admin.mjs "$TRIAL" statements
+node tools/hetzner/admin.mjs "$TRIAL" statement-file "$RECEIPT" > "$SCRATCH/$RECEIPT.lean"
+sha256sum "$SCRATCH/$RECEIPT.lean"
+node tools/hetzner/admin.mjs "$TRIAL" statement "$RECEIPT" "$SHA256" "$DECISION" "$REVIEWER" "$REFERENCE"
+```
+
+Use `approve` or `reject` for the translation. A `recheck` requires fresh compiler evidence and a new review. The trial export checks the latest audit record against the receipt, file hash, decision, reviewer and reference. These reviews are separate from the investigation of differences between the two systems.
+
 ## Export and compare
 
 Use `REFERENCE` for a trusted, consistent legacy SQLite copy with final verdicts. Legacy queue rows do not attest the baseline themselves. Verify the catalogue used by the legacy lane against the release log and supply its digest as `CATALOGUE_SHA`. If this association cannot be verified, repeat the reference check on the pinned inputs.
@@ -38,7 +52,7 @@ node tools/hetzner/parity.mjs legacy "$REFERENCE" "$PHASE" "$FIRST" "$LAST" "$CA
 node tools/hetzner/parity.mjs hetzner "$TRIAL" > "$PHASE-$FIRST.new.ndjson"
 ```
 
-The trial export checks the final worker signature against its registration, queue decision, publication and unsent credit record. It measures elapsed milliseconds from the first claim through the final result, including retries. Keep both exports and hashes of each in the protected release log. Use a clean directory containing only the selected cohorts. Verify coverage against the preselected ranges before concatenating.
+The trial export checks the final worker signature against its registration, queue decision, publication and unsent credit record. The shadow p95 is a conservative wall-clock measure from the first claim to the final result, including retries and time waiting for human review. Keep both exports and hashes of each in the protected release log. Use a clean directory containing only the selected cohorts. Verify coverage against the preselected ranges before concatenating.
 
 ```sh
 cat *.old.ndjson > reference.ndjson

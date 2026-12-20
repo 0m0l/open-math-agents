@@ -69,6 +69,20 @@ node tools/hetzner/admin.mjs "$DB" activate
 
 Enable the pool only after all release criteria are met. Resync reviews on each trusted review update. Start profile delivery and [daily public snapshots](hetzner-snapshot.md). Publish the snapshot location alongside the independently recorded chain head. Keep legacy code isolated until the recovery window closes, then remove obsolete deployment bindings, secrets and disabled workflows in coordination with their owners.
 
+## Translation review
+
+The checker can verify that a new statement compiles. A person must still compare its meaning with the source problem before publication. Review holds keep priority but grant no credit and release no dependencies. Reviewers receive the exact untrusted bytes from a local operator. Inspect them as text and never execute them on the coordinator.
+
+```sh
+umask 077
+node tools/hetzner/admin.mjs "$DB" statements
+node tools/hetzner/admin.mjs "$DB" statement-file "$RECEIPT" > review.lean
+sha256sum review.lean
+node tools/hetzner/admin.mjs "$DB" statement "$RECEIPT" "$SHA256" approve "$REVIEWER" "$REFERENCE"
+```
+
+Record an independent reviewer's verified handle and a stable review reference. The operator authenticates the reviewer outside this command. The author cannot sign off their own submission. Use `reject` for a mistranslation and `recheck` to discard the current compiler vote after a verifier revocation. A failed operation leaves the review pending. This applies to rehearsal databases too.
+
 ## Operation and recovery
 
 - Monitor submission success, latency, throttling, oldest pending filing, queue depth, lease timeouts, worker fault rate, disagreements, unprojected credits, free space, WAL growth and last tested backup. Alert immediately on a divergent checkpoint, disagreement, halted pool or unexpected receipt failures. Page on a projection backlog older than five minutes. Measure usable slots from observed arrival rate times check duration, including retries, verification sampling and spare capacity for loss of a host.

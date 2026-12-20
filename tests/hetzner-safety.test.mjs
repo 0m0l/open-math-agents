@@ -10,7 +10,7 @@ import { d1 } from "../tools/hetzner/sqlite.mjs";
 import { control, fence, reviews, verifyHistory } from "../tools/hetzner/admin.mjs";
 import { digest, manageKeys, open, random, setting, set } from "../tools/hetzner/store.mjs";
 import { handler } from "../tools/hetzner/service.mjs";
-import { pool, register, signingBytes } from "../tools/hetzner/pool.mjs";
+import { pool, register, reviewStatement, signingBytes } from "../tools/hetzner/pool.mjs";
 
 async function setup(t) {
   const svc = await open(":memory:", true), { db } = svc;
@@ -193,7 +193,16 @@ test("key ownership, review hold, dependency wake-up and a pinned catalogue", as
   a.verdict(first,"waiting",path);
   assert.equal(b.claim(),null);
   await submit(path,source);
-  a.verdict(a.claim(),"accept");
+  const statement = a.claim();
+  a.verdict(statement,"accept");
+  assert.equal(b.claim(),null);
+  assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq=2").get().state,"review");
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n,0);
+  const approve = (hash, owner) => reviewStatement(db, 2, hash, "approve", owner, "case-1");
+  assert.throws(() => approve(digest(source),"SAM"),/invalid_statement_review/);
+  assert.throws(() => approve(digest("wrong"),"reader"),/invalid_statement_review/);
+  approve(digest(source),"reader");
+  assert.throws(() => approve(digest(source),"reader"),/invalid_statement_review/);
   const next = b.claim();
   assert.equal(next.seq,first.seq);
   assert.equal(next.generation,1);
@@ -276,4 +285,54 @@ test("review holds match the desk, and a bad refresh keeps the last good set", a
   assert.throws(() => reviews(db,files), /missing_flags/);
   assert.deepEqual(db.prepare("SELECT path FROM hz_flagged ORDER BY path").all().map(r => r.path),
     ["proofs/A.lean","proofs/C.lean"]);
+});
+
+test("a reviewer cannot publish a revoked worker's statement or release the next filing prematurely", async t => {
+  const { db, submit, a, b, api } = await setup(t);
+  await submit("statements/A.lean","first");
+  await submit("statements/A.lean","next");
+  const first = a.claim();
+  a.verdict(first, "accept");
+  assert.equal(b.claim(),null);
+  const review = decision => reviewStatement(db, first.seq, first.sha256, decision, "reader", "case-2");
+  control(db, "revoke", ["hz1"]);
+  assert.throws(() => review("approve"), /stale_statement_check/);
+  review("recheck");
+  const again = b.claim();
+  assert.equal(again.seq, first.seq);
+  b.verdict(again, "accept");
+  review("reject");
+  assert.equal(b.claim().seq, 2);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_audit WHERE action='statement_review'").get().n, 2);
+  assert.equal((await api(new Request("https://site.test/api/files/"+first.sha256))).status,404);
+  const page = await api(new Request("https://site.test/api/receipts?limit=1"));
+  assert.equal(page.headers.get("access-control-allow-origin"),"*");
+  assert.equal((await page.json()).receipts.length,1);
+});
+
+test("revoking a sampled first voter discards the pair before publication", async t => {
+  const { db, submit, a, b } = await setup(t);
+  await submit("proofs/A.lean");
+  a.verdict(a.claim(),"accept","",Date.now(),true);
+  const second = b.claim();
+  control(db,"revoke",["hz1"]);
+  b.verdict(second,"accept");
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_catalogue").get().n, 0);
+  const next = b.claim();
+  b.verdict(next,"accept");
+  assert.equal(b.claim(),null);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
+});
+
+test("a signature cannot approve missing prerequisites or hold work for an unrelated path", async t => {
+  const { db, submit, a } = await setup(t);
+  await submit("proofs/B.R1.H2.lean");
+  await submit("proofs/C.lean","import OMAStatements.S_C\n");
+  const step = a.claim();
+  assert.throws(() => a.verdict(step,"waiting","statements/Other.lean"), /unrelated_prerequisite/);
+  a.verdict(step,"accept");
+  a.verdict(a.claim(),"accept");
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_audit WHERE action='missing_verifier_input'").get().n,2);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n,0);
 });

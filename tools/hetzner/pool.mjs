@@ -1,5 +1,6 @@
 import { createPublicKey, randomInt, verify } from "node:crypto";
-import { PATH_RE } from "../../lib/submitcore.ts";
+import { prerequisiteOf } from "../../lib/prereq.ts";
+import { HANDLE_RE, PATH_RE } from "../../lib/submitcore.ts";
 import { audit, digest, entry, generation, random, requireThat, set, setting } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
 
@@ -78,6 +79,11 @@ function decide(db, job, { result, reason, signature }, now, sample) {
     retry(db, seq, now, reason, true);
     return;
   }
+  if (p.second && !db.prepare("SELECT 1 FROM hz_workers WHERE worker=? AND revoked_at IS NULL").get(p.second)) {
+    retry(db, seq, now, "first verifier revoked", false);
+    db.prepare("UPDATE hz_pending SET second=NULL WHERE seq=?").run(seq);
+    return;
+  }
   if (p.second && result !== "accept") {
     set(db, "pool", "halted");
     audit(db, "disagreement", { seq });
@@ -85,7 +91,9 @@ function decide(db, job, { result, reason, signature }, now, sample) {
     return;
   }
   if (result === "waiting") {
-    requireThat(PATH_RE.test(reason) && !reason.startsWith("proofs/") && reason !== path);
+    let missing = prerequisiteOf(path);
+    while (missing && missing !== reason) missing = prerequisiteOf(missing);
+    requireThat(missing && PATH_RE.test(reason), "unrelated_prerequisite");
     retry(db, seq, now, reason, false);
     if (!entry(db, reason)) {
       db.prepare("UPDATE hz_pending SET waiting=?,ready=? WHERE seq=?").run(reason, now + 3600_000, seq);
@@ -112,6 +120,15 @@ function decide(db, job, { result, reason, signature }, now, sample) {
   if (result === "accept") {
     const source = db.prepare("SELECT content FROM sub_blobs WHERE sha256=?").get(sha256);
     requireThat(source && digest(source.content) === sha256, "body_unavailable", 503);
+    // Base targets come from the pinned image. Every step requires its parent
+    // reduction. A local statement import must exist at the claimed generation.
+    const dep = prerequisiteOf(path);
+    if (dep && (dep.startsWith("reductions/") || /^\s*import\s+OMAStatements\./m.test(source.content)) &&
+        !entry(db, dep, job.generation)) {
+      audit(db,"missing_verifier_input",{ seq, worker: job.worker, generation: job.generation, dep });
+      retry(db, seq, now, "missing verifier input", true);
+      return;
+    }
   }
   // Keep the catalogue and oma_register_reduction in agreement. This check and
   // the insertion below share the same transaction, including during rechecks.
@@ -128,17 +145,57 @@ function decide(db, job, { result, reason, signature }, now, sample) {
     db.prepare("UPDATE hz_pending SET second=?,pinned=? WHERE seq=?").run(job.worker, job.generation, seq);
     return;
   }
-  if (result === "accept") {
-    db.prepare("INSERT INTO hz_catalogue(path,sha256,generation,seq) VALUES (?,?,?,?)")
-      .run(path, sha256, generation(db) + 1, seq);
-    db.prepare(`INSERT INTO hz_credit(seq,user_id,status,filed_at,created_at) VALUES (?,?,?,?,?)`)
-      .run(seq, p.user_id, old ? "modified" : "added", p.filed_at, at);
-    db.prepare("UPDATE hz_pending SET waiting=NULL,ready=0 WHERE waiting=?").run(path);
-    db.prepare(`UPDATE sub_queue SET state='accepted',claim=NULL,claim_until=NULL,landed_at=?,credit='owed',
-      reason=NULL,updated_at=? WHERE seq=?`).run(at, at, seq);
-    db.prepare("INSERT OR REPLACE INTO sub_taken SELECT sha256,path,seq,handle FROM sub_receipts WHERE seq=?").run(seq);
-  } else return rejectPending(db, job, reason, at);
+  if (result !== "accept") return rejectPending(db, job, reason, at);
+  if (path.startsWith("statements/")) {
+    // The compiler cannot attest that a translation expresses the source problem.
+    // Keep filing priority and leave dependent jobs asleep until approval.
+    db.prepare(`UPDATE sub_queue SET state='review',claim=NULL,claim_until=NULL,
+      reason='awaiting translation review',updated_at=? WHERE seq=?`).run(at, seq);
+    return;
+  }
+  publish(db, job, p, old, at);
+}
+
+function publish(db, { seq, path, sha256 }, p, old, at) {
+  db.prepare("INSERT INTO hz_catalogue(path,sha256,generation,seq) VALUES (?,?,?,?)")
+    .run(path, sha256, generation(db) + 1, seq);
+  db.prepare(`INSERT INTO hz_credit(seq,user_id,status,filed_at,created_at) VALUES (?,?,?,?,?)`)
+    .run(seq, p.user_id, old ? "modified" : "added", p.filed_at, at);
+  db.prepare("UPDATE hz_pending SET waiting=NULL,ready=0 WHERE waiting=?").run(path);
+  db.prepare(`UPDATE sub_queue SET state='accepted',claim=NULL,claim_until=NULL,landed_at=?,credit='owed',
+    reason=NULL,updated_at=? WHERE seq=?`).run(at, at, seq);
+  db.prepare("INSERT OR REPLACE INTO sub_taken SELECT sha256,path,seq,handle FROM sub_receipts WHERE seq=?").run(seq);
   db.prepare("DELETE FROM hz_pending WHERE seq=?").run(seq);
+}
+
+// Local operators only. The hash identifies the precise bytes the reviewer saw.
+export function reviewStatement(db, seq, sha256, decision, reviewer, reference) {
+  transaction(db, () => {
+    const row = db.prepare(`SELECT p.*,r.sha256,r.handle,b.content FROM hz_pending p
+      JOIN sub_receipts r USING(seq) JOIN sub_queue q USING(seq) JOIN sub_blobs b USING(sha256)
+      WHERE q.state='review' AND p.path GLOB 'statements/*' AND p.seq=?`).get(seq);
+    requireThat(row && row.sha256 === sha256 && digest(row.content) === sha256 &&
+      !entry(db,row.path) && typeof reviewer === "string" && HANDLE_RE.test(reviewer) &&
+      reviewer.toLowerCase() !== row.handle.toLowerCase() && typeof reference === "string" &&
+      /^[a-zA-Z0-9._/#:-]{1,150}$/.test(reference) && ["approve","reject","recheck"].includes(decision),
+      "invalid_statement_review");
+    const at = new Date().toISOString();
+    if (decision === "recheck") {
+      retry(db, seq, Date.now(), "statement recheck", false);
+      db.prepare("UPDATE hz_pending SET second=NULL WHERE seq=?").run(seq);
+    } else {
+      requirePool(db);
+      const votes = db.prepare(`SELECT a.result,a.worker,w.revoked_at FROM hz_attempts a
+        JOIN hz_workers w USING(worker) WHERE a.seq=? AND a.signature IS NOT NULL
+        AND a.result IN ('accept','reject') ORDER BY a.rowid DESC LIMIT ?`).all(seq, row.second ? 2 : 1);
+      requireThat(votes.length === (row.second ? 2 : 1) &&
+        votes.every(v => v.result === "accept" && !v.revoked_at) &&
+        (!row.second || (votes[1].worker === row.second && votes[0].worker !== row.second)), "stale_statement_check");
+      if (decision === "approve") publish(db, row, row, null, at);
+      else rejectPending(db, row, "translation declined by reviewer", at);
+    }
+    audit(db, "statement_review", { seq,sha256,decision,reviewer,reference });
+  });
 }
 
 // Called only inside the verdict or operator resolution transaction.
@@ -153,14 +210,18 @@ export function rejectPending(db, { seq, path, sha256 }, reason, at) {
     WHERE p.path=? AND r.sha256=? ORDER BY p.filed_at,p.seq LIMIT 1`).run(path, sha256);
 }
 
+function requirePool(db) {
+  requireThat(setting(db, "pool") === "live" &&
+    !db.prepare("SELECT 1 FROM sub_meta WHERE k='accept_kill'").get(), "pool_stopped", 503);
+}
+
 // Every test of the lease, worker revocation and kill switch shares the verdict transaction.
 export function pool(db, header, action, data, now, sample = () => randomInt(50) === 0) {
   return transaction(db, () => {
     // BEGIN IMMEDIATE can block past lease expiry.
     now ??= Date.now();
     const w = authenticate(db, header);
-    if (action !== "release") requireThat(setting(db, "pool") === "live" &&
-      !db.prepare("SELECT 1 FROM sub_meta WHERE k='accept_kill'").get(), "pool_stopped", 503);
+    if (action !== "release") requirePool(db);
     if (action === "claim") return claim(db, w, now);
     const { seq, lease } = data;
     requireThat(Number.isSafeInteger(seq) && typeof lease === "string");

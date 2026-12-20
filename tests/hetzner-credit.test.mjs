@@ -8,7 +8,7 @@ import { projectionMac } from "../lib/creditprojection.ts";
 import { drainCredits } from "../tools/hetzner/credit.mjs";
 import { digest, manageKeys, open, random, set } from "../tools/hetzner/store.mjs";
 import { handler } from "../tools/hetzner/service.mjs";
-import { pool, register, signingBytes } from "../tools/hetzner/pool.mjs";
+import { pool, register, reviewStatement, signingBytes } from "../tools/hetzner/pool.mjs";
 
 const bindings = {
   "server-only": "export {};",
@@ -73,6 +73,7 @@ async function setup(t) {
     const job = hz.claim();
     assert.equal(job.seq, seq);
     hz.accept(job);
+    if (path.startsWith("statements/")) reviewStatement(db, seq, digest(content), "approve", "reviewer", "test");
     assert.equal(db.prepare("SELECT status FROM hz_credit WHERE seq=?").get(seq).status, status);
   }
   return { db, add, ledger, ...hz, drain: (fetcher = site, limit = 100) => drainCredits(db, { url, key, fetcher, limit }) };
@@ -175,6 +176,11 @@ test("teammate notes are credited at the original filing time", async t => {
 });
 test("missing parent, incomplete receipt and non-acknowledgments stay retryable", async t => {
   const { db, add, ledger, drain } = await setup(t);
+  // The coordinator already has the reduction. Its profile projection is late.
+  const body = "reduction", hash = digest(body);
+  db.prepare("INSERT INTO sub_blobs(sha256,git_blob,size,content) VALUES (?,?,?,?)")
+    .run(hash, await gitBlobId(Buffer.from(body)), body.length, body);
+  db.prepare("INSERT INTO hz_catalogue(path,generation,sha256) VALUES ('reductions/A.R1.lean',0,?)").run(hash);
   await add("proofs/A.R1.H1.lean", "step proof");
   await add("statements/A.lean", "statement");
   db.exec("DELETE FROM hz_catalogue WHERE seq=2");

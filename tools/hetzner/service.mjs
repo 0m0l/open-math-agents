@@ -9,9 +9,9 @@ import { audit, set, digest, entry, generation, manageKeys, open, Refusal, requi
 import { transaction } from "./sqlite.mjs";
 import { authenticate, pool } from "./pool.mjs";
 
-function json(value, status = 200) {
+function json(value, status = 200, headers = {}) {
   return Response.json(value, { status, headers: {
-    "cache-control": "no-store",
+    "cache-control": "no-store", ...headers,
     ...([429, 503, 507].includes(status) ? { "retry-after": "30" } : {}),
   } });
 }
@@ -93,7 +93,8 @@ async function receipt(db, store, seq) {
     FROM hz_attempts a JOIN hz_workers w USING(worker)
     WHERE seq=? AND signature IS NOT NULL AND result IN ('accept','reject') ORDER BY started`).all(seq);
   return json({ ...r, ...q, origin, verdicts, line: receiptLine(r), submission: "/api/submissions/" + r.submission,
-    ...(q?.state === "accepted" ? { file: "/api/files/" + r.sha256 } : {}) });
+    ...(q?.state === "accepted" ? { file: "/api/files/" + r.sha256 } : {}) },
+    200, { "access-control-allow-origin": "*" });
 }
 
 // The old ingress authenticates this request only AFTER reading the fence
@@ -200,9 +201,12 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
         return json({ rows });
       }
       if (path === "/api/receipts") {
-        const after = integer(query.get("after") ?? 0), limit = Math.min(1000, integer(query.get("limit") ?? 500));
+        const after = integer(query.get("after") ?? 0), limit = Math.max(1, Math.min(1000, integer(query.get("limit") ?? 500)));
         const rows = await store.receiptsAfter(after, limit);
-        return json({ head: await store.head(), receipts: rows.map(r => ({ seq: r.seq, entryHash: r.entryHash, line: receiptLine(r) })) });
+        const head = await store.head();
+        const full = rows.length === limit && rows.at(-1).seq < head.seq;
+        return json({ head, receipts: rows.map(r => ({ seq: r.seq, entryHash: r.entryHash, line: receiptLine(r) })) },
+          200, { "access-control-allow-origin": "*", "cache-control": full ? "public, max-age=3600" : "no-store" });
       }
       if (path === "/api/queue") {
         if (query.get("view") === "earliest") return json(status(db, (query.get("paths") ?? "").split(","), query.get("by") ?? ""));
