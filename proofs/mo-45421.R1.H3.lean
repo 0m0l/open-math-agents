@@ -28,13 +28,9 @@ noncomputable def pr :
 theorem ι_pr : SheafOfModules.ιFree (R := ringCatSheaf X) () ≫ pr X = 𝟙 _ :=
   Sigma.ι_desc (fun _ : Unit => 𝟙 (SheafOfModules.unit (ringCatSheaf X))) ()
 
-theorem pr_ι : pr X ≫ SheafOfModules.ιFree (R := ringCatSheaf X) () = 𝟙 _ := by
-  apply Sigma.hom_ext
-  rintro ⟨⟩
-  have h := ι_pr X
-  exact ((Category.assoc _ _ _).symm.trans
-    ((congrArg (fun k => k ≫ SheafOfModules.ιFree (R := ringCatSheaf X) ()) h).trans
-      (Category.id_comp _))).trans (Category.comp_id _).symm
+theorem pr_ι : pr X ≫ SheafOfModules.ιFree (R := ringCatSheaf X) () = 𝟙 _ :=
+  Sigma.hom_ext _ _ fun ⟨⟩ => (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) (ι_pr X)).trans <|
+    (Category.id_comp _).trans (Category.comp_id _).symm
 
 /-- Additive torsion-freeness of every ring of sections. -/
 theorem ring_tf [Nonempty X] [Subsingleton X] (e : X.presheaf.obj (Opposite.op ⊤) ≃+* ℤ)
@@ -46,21 +42,12 @@ theorem ring_tf [Nonempty X] [Subsingleton X] (e : X.presheaf.obj (Opposite.op �
       have : Subsingleton (X.presheaf.obj (Opposite.op ⊥)) :=
         CommRingCat.subsingleton_of_isTerminal X.sheaf.isTerminalOfEmpty
       exact Subsingleton.elim _ _
-    · have hT : U = ⊤ := by
-        obtain ⟨x, hx⟩ : ∃ x, x ∈ U := by
-          by_contra hne
-          apply hU
-          ext y
-          simp only [Opens.coe_bot, Set.mem_empty_iff_false, iff_false]
-          exact fun hy => hne ⟨y, hy⟩
-        ext y
-        simp only [Opens.coe_top, Set.mem_univ, iff_true]
-        rw [Subsingleton.elim y x]
-        exact hx
-      subst hT
-      have h2 : e a + e a = 0 := by rw [← map_add, h, map_zero]
-      have h3 : e a = 0 := by omega
-      exact (map_eq_zero_iff e e.injective).mp h3
+    · obtain ⟨x, hx⟩ := (Opens.ne_bot_iff_nonempty U).1 hU
+      obtain rfl : U = ⊤ := Opens.ext (Set.eq_univ_of_forall fun y => Subsingleton.elim x y ▸ hx)
+      refine (map_eq_zero_iff e e.injective).1 ?_
+      have := congrArg e h
+      rw [map_add, map_zero] at this
+      omega
 
 end OMA.P_mo_45421_R1_H3
 
@@ -85,16 +72,11 @@ theorem OMA.solution : OMA.R_mo_45421_R1.H3 := by
       ext z
       have hz := congrArg (fun k => (k.val.app U) z) hgg
       exact ring_tf X e U _ hz
-    calc f = f ≫ (pr X ≫ SheafOfModules.ιFree (R := ringCatSheaf X) ()) := by
-            rw [pr_ι]; exact (Category.comp_id f).symm
-      _ = (f ≫ pr X) ≫ SheafOfModules.ιFree (R := ringCatSheaf X) () := (Category.assoc _ _ _).symm
-      _ = 0 := by rw [hg, zero_comp]
+    rw [← Category.comp_id f, ← pr_ι X, ← Category.assoc, hg, zero_comp]
   · -- not invertible
     intro hiso
     let g := inv (𝟙 F + 𝟙 F)
-    have hg : g + g = 𝟙 F := by
-      have := IsIso.inv_hom_id (𝟙 F + 𝟙 F)
-      simpa using this
+    have hg : g + g = 𝟙 F := by simpa using IsIso.inv_hom_id (𝟙 F + 𝟙 F)
     let h : SheafOfModules.unit (ringCatSheaf X) ⟶ SheafOfModules.unit (ringCatSheaf X) :=
       SheafOfModules.ιFree (R := ringCatSheaf X) () ≫ g ≫ pr X
     have hh : h + h = 𝟙 _ := by
@@ -105,6 +87,5 @@ theorem OMA.solution : OMA.R_mo_45421_R1.H3 := by
       (1 : (ringCatSheaf X).obj.obj (Opposite.op ⊤))) hh
     let a : X.presheaf.obj (Opposite.op ⊤) :=
       (h.val.app (Opposite.op ⊤)) (1 : (ringCatSheaf X).obj.obj (Opposite.op ⊤))
-    have h2 : a + a = 1 := h1
-    have h3 : e a + e a = 1 := by rw [← map_add, h2, map_one]
+    have h3 : e a + e a = 1 := by rw [← map_add, show a + a = 1 from h1, map_one]
     omega
