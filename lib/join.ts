@@ -545,8 +545,10 @@ request, or close it if you will not fix it), Not merged (an earlier proof of th
 no verdict from that run. A rerun request does not mean the check finished. Check the PR for
 a separate result on the same commit and file. A lint rejection still applies. If unclear, ask
 a maintainer before resubmitting.
-With the opt-in, a posted REJECTED or a final Not merged verdict can close a single PR. This option
-does not close a FAULT or a PR waiting for a statement or reduction to reach main.
+With the opt-in, a posted REJECTED or a final Not merged verdict can close a non-batch PR.
+This option does not close a FAULT or a PR waiting for a statement or reduction to reach main.
+The opt-in closes a batch only when every file was rejected or has already landed, and a FAULT
+keeps the batch open.
 If a rejection says a prerequisite is missing, check whether its
 statement or reduction has merged into upstream main. Once it has, update your existing PR branch
 with upstream main, run tools/oma.sh check <id>, and push the updated branch when the check passes.

@@ -81,6 +81,7 @@ batch_table_rewrite() {
   [[ $new == "$cur" ]] && return 0
   gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$1" -f "body=$new" --silent > /dev/null 2>&1
 }
+# tools/verdict_one.sh and tools/batch_pr.sh read the marker from the PR body.
 # Called only for a new math PR. stdout goes into the body, stderr to the contributor.
 close_if_rejected_body() {
   local preference
