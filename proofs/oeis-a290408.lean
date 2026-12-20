@@ -59,19 +59,19 @@ theorem cr (z : ℂ) (zz : (I + z) ^ (-I) = z) (a1 : 1 < z.re) :
     by_contra h
     push_neg at h
     have a4 := exp_le_exp.mpr h
-    rw [exp_zero] at a4
+    rw [Real.exp_zero] at a4
     linarith
   -- bound ℓ < 3π/2 through |w| ≤ |Re w| + |Im w| ≤ 1 + 2 e^θ ≤ 1 + 2 e^π < e^(3π/2)
   have xx : 5 / 2 < Real.exp (π / 2) := by
     have := add_one_le_exp (π / 2)
     linarith [pi_gt_three]
   have u3 : Real.exp π = Real.exp (π / 2) * Real.exp (π / 2) := by
-    rw [← exp_add]
+    rw [← Real.exp_add]
     congr 1
     ring
   have q3 : Real.exp (3 * π / 2) =
       Real.exp (π / 2) * Real.exp (π / 2) * Real.exp (π / 2) := by
-    rw [← exp_add, ← exp_add]
+    rw [← Real.exp_add, ← Real.exp_add]
     congr 1
     ring
   have v6 : Real.exp θ ≤ Real.exp π := exp_le_exp.mpr hp
@@ -156,7 +156,7 @@ theorem ef : ∃ z : ℂ, (I + z) ^ (-I) = z ∧ 1 < z.re := by
     nlinarith
   have mm : (1 / 2 : ℝ) ∈ Icc ((fun t : ℝ => Real.exp t * Real.sin t) 0)
       ((fun t : ℝ => Real.exp t * Real.sin t) (1 / 2)) := by
-    simp only [mem_Icc, sin_zero, mul_zero]
+    simp only [mem_Icc, Real.sin_zero]
     exact ⟨by norm_num, hf.le⟩
   obtain ⟨t, ⟨u8, u9⟩, u2⟩ := intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 1 / 2) co mm
   have v8 : Real.exp t * Real.sin t = 1 / 2 := u2
@@ -170,7 +170,7 @@ theorem ef : ∃ z : ℂ, (I + z) ^ (-I) = z ∧ 1 < z.re := by
   refine ⟨exp (↑t + ↑t * I) - I, ?_, ?_⟩
   · have hI : I + (exp (↑t + ↑t * I) - I) =
         exp (↑t + ↑t * I) := by ring
-    rw [hI, cpow_def_of_ne_zero (exp_ne_zero _), log_exp, ag]
+    rw [hI, cpow_def_of_ne_zero (exp_ne_zero _), Complex.log_exp, ag]
     · apply ext
       · simp [exp_re]
       · simp [exp_im] <;> linarith
