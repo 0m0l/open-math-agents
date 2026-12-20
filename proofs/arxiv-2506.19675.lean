@@ -1,48 +1,60 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_arxiv_2506_19675
-import Mathlib
 
-/-!
-Proof by computation in S_4 (24 elements, element orders 1, 2, 3, 4 with 1, 9, 8, 6 elements).
-For the divisors k = 1, 2, 3, 4, 6, 8, 12, 24 of 24 the Frobenius sets have 1, 10, 9, 16, 18, 16, 24, 24
-elements, so the local breadths are 1, 5, 3, 4, 3, 2, 2, 1 and the global breadth is 5 (at k = 2).
-Then 24 ≤ 5 * 6 = 30.
--/
+namespace OMA.Work
 
-namespace OMA.P2506
-open OMA.S_arxiv_2506_19675
+noncomputable def permutationEnumeration :
+    {f : Fin 4 → Fin 4 // Function.Bijective f} ≃ Equiv.Perm (Fin 4) where
+  toFun f := Equiv.ofBijective f.val f.property
+  invFun p := ⟨p, p.bijective⟩
+  left_inv f := by
+    apply Subtype.ext
+    rfl
+  right_inv p := by
+    apply Equiv.ext
+    intro i
+    rfl
 
-theorem card24 : Fintype.card (Equiv.Perm (Fin 4)) = 24 := by
-  rw [Fintype.card_perm]; rfl
+noncomputable def permutationFintype : Fintype (Equiv.Perm (Fin 4)) :=
+  Fintype.ofEquiv
+    {f : Fin 4 → Fin 4 // Function.Bijective f}
+    permutationEnumeration
 
-theorem c1 : (frobeniusSet (Equiv.Perm (Fin 4)) 1).card = 1 := by decide +kernel
-theorem c2 : (frobeniusSet (Equiv.Perm (Fin 4)) 2).card = 10 := by decide +kernel
-theorem c3 : (frobeniusSet (Equiv.Perm (Fin 4)) 3).card = 9 := by decide +kernel
-theorem c4 : (frobeniusSet (Equiv.Perm (Fin 4)) 4).card = 16 := by decide +kernel
-theorem c6 : (frobeniusSet (Equiv.Perm (Fin 4)) 6).card = 18 := by decide +kernel
-theorem c8 : (frobeniusSet (Equiv.Perm (Fin 4)) 8).card = 16 := by decide +kernel
-theorem c12 : (frobeniusSet (Equiv.Perm (Fin 4)) 12).card = 24 := by decide +kernel
-theorem c24 : (frobeniusSet (Equiv.Perm (Fin 4)) 24).card = 24 := by decide +kernel
+def permutationDecidableEq : DecidableEq (Equiv.Perm (Fin 4)) :=
+  fun p q =>
+    if h : ∀ i : Fin 4, p i = q i then
+      isTrue (Equiv.ext h)
+    else
+      isFalse (fun hpq =>
+        h (fun i =>
+          congrArg (fun r : Equiv.Perm (Fin 4) => r i) hpq))
 
-theorem divs : Nat.divisors 24 = {1, 2, 3, 4, 6, 8, 12, 24} := by decide
+theorem permutation_card :
+    @Fintype.card (Equiv.Perm (Fin 4)) permutationFintype = 24 := by
+  decide +kernel
 
-theorem breadth : globalBreadth (Equiv.Perm (Fin 4)) = 5 := by
-  unfold globalBreadth
-  apply le_antisymm
-  · apply Finset.sup'_le
-    intro k hk
-    rw [card24, divs] at hk
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
-    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [localBreadth, c1, c2, c3, c4, c6, c8, c12, c24] <;> norm_num
-  · have h2 : 2 ∈ Nat.divisors (Fintype.card (Equiv.Perm (Fin 4))) := by
-      rw [card24, divs]; simp
-    refine le_trans ?_ (Finset.le_sup' _ h2)
-    simp only [localBreadth, c2]; norm_num
+theorem permutation_breadth :
+    @OMA.S_arxiv_2506_19675.globalBreadth
+      (Equiv.Perm (Fin 4)) inferInstance
+      permutationFintype permutationDecidableEq = 5 := by
+  decide +kernel
 
-end OMA.P2506
+end OMA.Work
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2506_19675.main := by
-  refine ⟨OMA.P2506.breadth, ?_⟩
+  have hb := OMA.Work.permutation_breadth
+  have hc := OMA.Work.permutation_card
+  have hf :
+      OMA.Work.permutationFintype =
+        (inferInstance : Fintype (Equiv.Perm (Fin 4))) :=
+    Subsingleton.elim _ _
+  have hd :
+      OMA.Work.permutationDecidableEq =
+        (inferInstance : DecidableEq (Equiv.Perm (Fin 4))) :=
+    Subsingleton.elim _ _
+  rw [hf, hd] at hb
+  rw [hf] at hc
+  refine ⟨hb, ?_⟩
   unfold OMA.S_arxiv_2506_19675.InClassH
-  rw [OMA.P2506.breadth, OMA.P2506.card24]
+  rw [hb, hc]
   norm_num
