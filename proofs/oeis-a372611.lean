@@ -69,8 +69,8 @@ private lemma a372611_coeff_B (n : ℕ) :
       have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
       rw [show n + 1 - k = (n - k) + 1 by omega, pow_succ]
       ring
-    rw [a372611_coeff_B_succ, ih, sum_range_succ _ (n + 1), mul_sum, hsum,
-      sub_self, pow_zero, one_mul]
+    rw [a372611_coeff_B_succ, ih, Finset.sum_range_succ _ (n + 1), Finset.mul_sum, hsum,
+      Nat.sub_self, pow_zero, one_mul]
     ring
 
 /-- `a(n+1) = C(2n+2,n+1) + 5 [x^n] B`. -/
@@ -108,7 +108,7 @@ private lemma a372611_centralBinom_zmod (p m : ℕ) [Fact p.Prime] (hpm : p = 2 
     have ih' := ih (by omega)
     have h1 : ((k : ZMod p) + 1) * ((k + 1).centralBinom : ZMod p) =
         2 * (2 * (k : ZMod p) + 1) * (k.centralBinom : ZMod p) := by
-      have h := congrArg (cast : ℕ → ZMod p) (succ_mul_centralBinom_succ k)
+      have h := congrArg (Nat.cast : ℕ → ZMod p) (Nat.succ_mul_centralBinom_succ k)
       push_cast at h
       exact h
     have h2 : ((k : ZMod p) + 1) * (m.choose (k + 1) : ZMod p) =
@@ -144,9 +144,9 @@ private lemma a372611_centralBinom_self_zmod (p : ℕ) [Fact p.Prime] :
     (p.centralBinom : ZMod p) = 2 := by
   have hp := (Fact.out : p.Prime)
   have h := Choose.choose_modEq_choose_mod_mul_choose_div_nat (n := 2 * p) (k := p) (p := p)
-  have h1 : 2 * p % p = 0 := mul_mod_left 2 p
-  have h2 : 2 * p / p = 2 := mul_div_cancel 2 hp.pos
-  have h3 : p % p = 0 := mod_self p
+  have h1 : 2 * p % p = 0 := Nat.mul_mod_left 2 p
+  have h2 : 2 * p / p = 2 := Nat.mul_div_cancel 2 hp.pos
+  have h3 : p % p = 0 := Nat.mod_self p
   have h4 : p / p = 1 := div_self hp.pos
   rw [h1, h2, h3, h4] at h
   rw [centralBinom_eq_two_mul_choose, (ZMod.natCast_eq_natCast_iff _ _ _).mpr h]
@@ -159,7 +159,7 @@ private lemma a372611_key (p m : ℕ) [Fact p.Prime] (hpm : p = 2 * m + 1) :
   have ha : OMA.S_oeis_a372611.a p =
       (p.centralBinom : ℤ) + 5 * coeff (p - 1) a372611_B := by
     have h := a372611_a_succ (p - 1)
-    rwa [sub_add_cancel hp.one_le] at h
+    rwa [Nat.sub_add_cancel hp.one_le] at h
   have h2 : (2 : ZMod p) ^ (p - 1) = 1 := by
     apply ZMod.pow_card_sub_one_eq_one
     intro h
