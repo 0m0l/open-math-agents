@@ -86,8 +86,8 @@ lemma sinh_ne (m : ℕ) : Complex.sinh (((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ))
   have e : ((m + 1 : ℕ) : ℂ) * (Real.pi : ℂ) = ((((m + 1 : ℕ) : ℝ) * Real.pi : ℝ) : ℂ) := by
     push_cast
     ring
-  rw [e, ← ofReal_sinh]
-  have hx : ((m + 1 : ℕ) : ℝ) * pi ≠ 0 := by positivity
+  rw [e, ← Complex.ofReal_sinh]
+  have hx : ((m + 1 : ℕ) : ℝ) * Real.pi ≠ 0 := by positivity
   exact Complex.ofReal_ne_zero.mpr (fun h => hx (Real.sinh_eq_zero.mp h))
 
 lemma gamma_one (m : ℕ) :
@@ -99,9 +99,9 @@ lemma gamma_one (m : ℕ) :
     have := ne_pos m 0
     simpa using this
   rw [Gamma_add_one _ hne,
-    show -(I * ((m + 1 : ℕ) : ℂ)) + 1 = 1 - I * ((m + 1 : ℕ) : ℂ) by ring,
-    mul_assoc, Gamma_mul_Gamma_one_sub,
-    show (pi : ℂ) * (I * ((m + 1 : ℕ) : ℂ)) =
+    show -(Complex.I * ((m + 1 : ℕ) : ℂ)) + 1 = 1 - Complex.I * ((m + 1 : ℕ) : ℂ) by ring,
+    mul_assoc, Complex.Gamma_mul_Gamma_one_sub,
+    show (Real.pi : ℂ) * (Complex.I * ((m + 1 : ℕ) : ℂ)) =
       ((m + 1 : ℕ) : ℂ) * (pi : ℂ) * I by ring, sin_mul_I]
 
 lemma prod_pair (m : ℕ) :
@@ -125,8 +125,8 @@ theorem prove_main : ∀ n : ℕ, 1 ≤ n →
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have hA := gamma_shift (I * ((m + 1 : ℕ) : ℂ)) (ne_pos m) m
-  have hB := gamma_shift (-(I * ((m + 1 : ℕ) : ℂ))) (ne_neg m) m
-  have hpi : (pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr pi_ne_zero
+  have hB := gamma_shift (-(Complex.I * ((m + 1 : ℕ) : ℂ))) (ne_neg m) m
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have hsh := sinh_ne m
   rw [a_eq, S_cast,
     show (1 - I) * ((m + 1 : ℕ) : ℂ) =
