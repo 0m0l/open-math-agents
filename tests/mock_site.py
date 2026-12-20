@@ -287,7 +287,12 @@ class H(BaseHTTPRequestHandler):
             log("recheck_calls.log", {"code": 503 if fl else 200, "results": [[r.get("seq"), r.get("match")] for r in b.get("results", []) if isinstance(r, dict)]})
             if fl: return self.send(503, {"error": "mock_recheck_failed"})   # (nothing logged in rechecks.log)
             for r in b.get("results", []): log("rechecks.log", r)
-            return self.send(200, {"ok": True, "updated": len(b.get("results", [])), "mismatches": sum(1 for r in b.get("results", []) if not r.get("match"))})
+            # (the real answer, lib/acceptshadow.ts acceptRecheck: killed, and per result {seq, ok}; recheck_unknown: seqs
+            # answered ok: false, as the site does for a row it does not know)
+            unk = {int(x) for x in read("recheck_unknown", "").split() if x.isdigit()}
+            rs = [r for r in b.get("results", []) if isinstance(r, dict)]
+            return self.send(200, {"ok": True, "killed": any(r.get("match") is False for r in rs) or os.path.exists(os.path.join(D, "accept_killed")),
+                                   "results": [{"seq": r.get("seq"), "ok": r.get("seq") not in unk} for r in rs]})
         if a == "main_state":
             if os.path.exists(os.path.join(D, "main_state_error")): return self.send(503, {"ok": False, "error": "unavailable"})
             d = read("main_state_delay", "").strip()
