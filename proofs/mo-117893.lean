@@ -2,7 +2,7 @@ import OMAStatements.S_mo_117893
 
 namespace OMA.P117893
 
-open OMA.S_mo_117893 Set Function Finset Metric Real Cardinal Subtype
+open OMA.S_mo_117893 Set Function Finset Metric Real Cardinal
 
 private lemma two_toReal : (2 : ENNReal).toReal = 2 := by norm_num
 
@@ -26,7 +26,7 @@ private lemma ratSeq_apply (q : ℕ →₀ ℚ) (j : ℕ) : (ratSeq q : ℕ → 
   unfold ratSeq
   have hcoe : ((∑ i ∈ q.support, lp.single 2 i (q i : ℝ) : HilbertSpace) : ℕ → ℝ) j =
       ∑ i ∈ q.support, (lp.single 2 i (q i : ℝ) : ℕ → ℝ) j := by
-    induction q.support using induction with
+    induction q.support using Finset.induction_on with
     | empty => simp
     | @insert a s ha ih =>
       rw [sum_insert ha, sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
@@ -116,8 +116,8 @@ private lemma denseRange_ratSeq : DenseRange ratSeq := by
 private lemma separable_hilbert : TopologicalSpace.SeparableSpace HilbertSpace :=
   ⟨⟨range ratSeq, countable_range ratSeq, denseRange_ratSeq⟩⟩
 
-private lemma card_H1_le : mk (H 1 HilbertSpace) ≤ 2 ^ aleph0 := by
-  change mk (HausdorffHyperspace HilbertSpace) ≤ 2 ^ aleph0
+private lemma card_H1_le : mk (H 1 HilbertSpace) ≤ (2 : Cardinal) ^ aleph0 := by
+  change mk (HausdorffHyperspace HilbertSpace) ≤ (2 : Cardinal) ^ aleph0
   let ψ : HausdorffHyperspace HilbertSpace → Set ((ℕ →₀ ℚ) × ℕ) :=
     fun s => {p | ball (ratSeq p.1) (1 / ((p.2 : ℝ) + 1)) ⊆ s.1ᶜ}
   have hsub : ∀ s t : HausdorffHyperspace HilbertSpace, ψ s ⊆ ψ t → s.1ᶜ ⊆ t.1ᶜ := by
@@ -140,11 +140,11 @@ private lemma card_H1_le : mk (H 1 HilbertSpace) ≤ 2 ^ aleph0 := by
         _ < r := by linarith
     exact hst hmem_s (Metric.mem_ball.mpr hq)
   have hψ_inj : Injective ψ := fun s t hst =>
-    ext (compl_injective (Set.Subset.antisymm (hsub s t hst.le) (hsub t s hst.ge)))
-  calc mk (HausdorffHyperspace HilbertSpace)
+    Set.ext (compl_injective (Set.Subset.antisymm (hsub s t hst.le) (hsub t s hst.ge)))
+  calc Cardinal.mk (HausdorffHyperspace HilbertSpace)
       ≤ mk (Set ((ℕ →₀ ℚ) × ℕ)) := mk_le_of_injective hψ_inj
-    _ = 2 ^ mk ((ℕ →₀ ℚ) × ℕ) := mk_set
-    _ ≤ 2 ^ aleph0 :=
+    _ = (2 : Cardinal) ^ mk ((ℕ →₀ ℚ) × ℕ) := mk_set
+    _ ≤ (2 : Cardinal) ^ aleph0 :=
         power_le_power_left (by norm_num) (mk_le_aleph0)
 
 -- Lifting an r-equidistant family from X to HausdorffHyperspace X
@@ -202,7 +202,7 @@ private lemma liftEquidist_dist {X ι : Type} [MetricSpace X] {r : ℝ} (hr : 0 
       · subst h; rw [dist_self]; exact hr.le
       · rw [hf b a h]
   have hge : r ≤ hausdorffDist (f '' A.1) (f '' B.1) := by
-    have hne : A.1 ≠ B.1 := fun h => hAB (ext h)
+    have hne : A.1 ≠ B.1 := fun h => hAB (Set.ext h)
     have hdiff : (∃ a ∈ A.1, a ∉ B.1) ∨ (∃ b ∈ B.1, b ∉ A.1) := by
       by_contra h
       push Not at h
@@ -236,7 +236,7 @@ private lemma basis_dist (i j : ℕ) (hij : i ≠ j) :
     rw [hilbert_norm_sq]
     have hsupp : ∀ k ∉ ({i, j} : Finset ℕ), (v k) ^ 2 = 0 := by
       intro k hk
-      simp only [mem_insert, mem_singleton, not_or] at hk
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
       simp [v, lp.single_apply, hk.1, hk.2]
     rw [tsum_eq_sum hsupp, sum_pair hij]
     simp [v, lp.single_apply, hij, hij.symm]
@@ -291,7 +291,7 @@ private lemma card_nonempty_set {α : Type} (hinf : aleph0 ≤ Cardinal.mk α) :
     have hlt1 : Cardinal.mk {s : Set α // s.Nonempty} + 1 < aleph0 :=
       add_lt_aleph0 hlt one_lt_aleph0
     rw [hsum] at hlt1
-    have h2 : aleph0 ≤ 2 ^ mk α := le_trans hinf (cantor _).le
+    have h2 : aleph0 ≤ (2 : Cardinal) ^ mk α := le_trans hinf (cantor _).le
     exact not_lt_of_ge h2 hlt1
   rw [add_one_eq hge] at hsum
   exact hsum
@@ -301,7 +301,7 @@ private lemma beth_le_card_Idx : ∀ k, beth k ≤ Cardinal.mk (Idx k)
   | k + 1 => by
     have ih := beth_le_card_Idx k
     have hinf : aleph0 ≤ Cardinal.mk (Idx k) := le_trans (aleph0_le_beth k) ih
-    change 2 ^ beth k ≤ mk {s : Set (Idx k) // s.Nonempty}
+    change (2 : Cardinal) ^ beth k ≤ mk {s : Set (Idx k) // s.Nonempty}
     rw [card_nonempty_set hinf]
     exact power_le_power_left (by norm_num) ih
 
@@ -322,8 +322,8 @@ private lemma card_H_le_beth : ∀ k, Cardinal.mk (H (k + 1) HilbertSpace) ≤ b
         Cardinal.mk (Set (H (k + 1) HilbertSpace)) :=
       mk_le_of_injective Subtype.val_injective
     calc mk (H (k + 2) HilbertSpace)
-        ≤ 2 ^ mk (H (k + 1) HilbertSpace) := by rwa [mk_set] at hsub
-      _ ≤ 2 ^ beth (k + 1) := power_le_power_left (by norm_num) ih
+        ≤ (2 : Cardinal) ^ mk (H (k + 1) HilbertSpace) := by rwa [mk_set] at hsub
+      _ ≤ (2 : Cardinal) ^ beth (k + 1) := power_le_power_left (by norm_num) ih
 
 private lemma not_separable_H1 : ¬ TopologicalSpace.SeparableSpace (H 1 HilbertSpace) := by
   intro hsep
