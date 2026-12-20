@@ -3220,3 +3220,4 @@ theorem OMA.solution : OMA.R_arxiv_2611_24563_R1_H1_R1.H1 := by
   rw [hEq]
   exact hFcpos r (by omega)
 
+-- refresh: shorter proof of the same statement (comment only)
