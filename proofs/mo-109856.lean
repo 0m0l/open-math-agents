@@ -1,210 +1,208 @@
+/-
+SPDX-License-Identifier: Apache-2.0
+Formal statement by @mjkang-estrella (upstream commit fe152ea63c01b825af21d7f123f41deb3b19ff77).
+Proof from @bufoproover (PR #185601, commit e3a4bf6bfe02920959003444001d9f7e89b07a95).
+Source: https://github.com/bufoproover/open-math-agents/blob/e3a4bf6bfe02920959003444001d9f7e89b07a95/proofs/mo-109856.lean
+Changes: adapted the proof from packing numbers to the upstream formulation in terms of packing families.
+-/
+
 import OMAStatements.S_mo_109856
 
-namespace OMA.S_mo_109856
-
-open Equiv Equiv.Perm
-
-/-- The power that gives the involution in the nontrivial cyclic subgroups at issue. -/
-private def involutionPower {G : Type} [Group G] [DecidableEq G] (g : G) : G :=
-  if g ^ 2 = 1 then g else if g ^ 4 = 1 then g ^ 2 else g ^ 4
-
-private lemma involutionPower_map {G K : Type} [Group G] [Group K]
-    [DecidableEq G] [DecidableEq K] (f : G →* K) (hf : Function.Injective f) (g : G) :
-    f (involutionPower g) = involutionPower (f g) := by
-  have h (k : ℕ) : f g ^ k = 1 ↔ g ^ k = 1 := by
-    rw [← map_pow, ← f.map_one, hf.eq_iff]
-  by_cases h2 : g ^ 2 = 1 <;> by_cases h4 : g ^ 4 = 1 <;>
-    simp [involutionPower, h, h2, h4]
-
-private lemma involutionPower_is_power {G : Type} [Group G] [DecidableEq G] (g : G) :
-    ∃ k : ℕ, g ^ k = involutionPower g := by
-  unfold involutionPower
-  split_ifs
-  · exact ⟨1, pow_one g⟩
-  · exact ⟨2, rfl⟩
-  · exact ⟨4, rfl⟩
-
-private lemma disjoint_iff {G K : Type} [Group G] [Group K] [DecidableEq G] [DecidableEq K]
-    (t : G) (ht : t ≠ 1) (hp : ∀ g : G, g ≠ 1 → involutionPower g = t)
-    (f g : G →* K) (hf : Function.Injective f) (hg : Function.Injective g) :
-    f.range ⊓ g.range = ⊥ ↔ f t ≠ g t := by
-  constructor
-  · intro h he
-    have hmem : f t ∈ f.range ⊓ g.range := ⟨⟨t, rfl⟩, ⟨t, he.symm⟩⟩
-    rw [h, Subgroup.mem_bot] at hmem
-    exact ht (hf (hmem.trans f.map_one.symm))
-  · intro h
-    apply bot_unique
-    intro p hp'
-    change p = 1
-    by_contra hn
-    rcases hp' with ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
-    have ha' : a ≠ 1 := fun he => hn (ha.symm.trans (he ▸ f.map_one))
-    have hb' : b ≠ 1 := fun he => hn (hb.symm.trans (he ▸ g.map_one))
-    apply h
-    calc
-      f t = involutionPower p := by rw [← hp a ha', involutionPower_map f hf, ha]
-      _ = g t := by rw [← hp b hb', involutionPower_map g hg, hb]
-
-private def regular (B H : Type) [Group H] : H →* Perm (B × H) where
-  toFun h := Equiv.prodCongr (Equiv.refl B) (Equiv.mulLeft h)
-  map_one' := by ext x <;> simp
-  map_mul' a b := by ext x <;> simp [Equiv.Perm.mul_apply, mul_assoc]
-
-private lemma regular_injective {B H : Type} [Group H] (b : B) :
-    Function.Injective (regular B H) := by
-  intro g h he
-  have hh := congrArg (fun f : Perm (B × H) => (f (b, 1)).2) he
-  change g * 1 = h * 1 at hh
-  simpa only [mul_one] using hh
-
-private lemma involutions_conjugate {α : Type} [Fintype α] [DecidableEq α]
-    {σ τ : Perm α} (hσ : σ ^ 2 = 1) (hτ : τ ^ 2 = 1) (he : σ.support = τ.support) :
-    IsConj σ τ := by
-  letI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hσ' := cycleType_of_pow_prime_eq_one hσ
-  have hτ' := cycleType_of_pow_prime_eq_one hτ
-  have hs : σ.cycleType.card * 2 = σ.support.card := by
-    calc
-      _ = (Multiset.replicate σ.cycleType.card 2).sum := by simp [Multiset.sum_replicate]
-      _ = σ.cycleType.sum := congrArg Multiset.sum hσ'.symm
-      _ = _ := σ.sum_cycleType
-  have ht : τ.cycleType.card * 2 = τ.support.card := by
-    calc
-      _ = (Multiset.replicate τ.cycleType.card 2).sum := by simp [Multiset.sum_replicate]
-      _ = τ.cycleType.sum := congrArg Multiset.sum hτ'.symm
-      _ = _ := τ.sum_cycleType
-  have hc : σ.cycleType.card = τ.cycleType.card := by rw [he] at hs; omega
-  exact isConj_iff_cycleType_eq.mpr
-    (hσ'.trans ((congrArg (fun k => Multiset.replicate k 2) hc).trans hτ'.symm))
-
-private lemma transfer_embedding {G H α : Type} [Group G] [Group H] [DecidableEq G]
-    [Fintype G] [Fintype H] [Fintype α] [DecidableEq α]
-    (hcard : Fintype.card G = Fintype.card H) (t : G) (s : H)
-    (ht : t ≠ 1) (hs : s ≠ 1) (htwo : t ^ 2 = 1) (hstwo : s ^ 2 = 1)
-    (hcentral : ∀ a : G, a * t = t * a)
-    (hp : ∀ a : G, a ≠ 1 → involutionPower a = t)
-    (f : G →* Perm α) (hf : Function.Injective f) :
-    ∃ j : H →* Perm α, Function.Injective j ∧ j s = f t := by
-  classical
-  letI : MulAction G α := MulAction.compHom α f
-  let U : SubMulAction G α :=
-    { carrier := {x | f t x ≠ x}
-      smul_mem' := by
-        intro a x hx h
-        apply hx
-        apply (f a).injective
-        change f a (f t x) = f a x
-        rw [← Equiv.Perm.mul_apply, ← f.map_mul, hcentral, f.map_mul, Equiv.Perm.mul_apply]
-        exact h }
-  have hfree (u : U) : MulAction.stabilizer G u = ⊥ := by
-    apply bot_unique
-    intro a ha
-    change a = 1
-    by_contra hne
-    have ha' : a • u = u := MulAction.mem_stabilizer_iff.mp ha
-    have hfix : f a u.val = u.val := congrArg Subtype.val ha'
-    obtain ⟨k, hk⟩ := involutionPower_is_power a
-    rw [hp a hne] at hk
-    have he := Equiv.Perm.pow_apply_eq_self_of_apply_eq_self hfix k
-    rw [← f.map_pow, hk] at he
-    exact u.property he
-  let O := MulAction.orbitRel.Quotient G U
-  let e : O × H ≃ U :=
-    (Equiv.prodCongr (Equiv.refl O) (Fintype.equivOfCardEq hcard.symm)).trans
-      (MulAction.selfEquivOrbitsQuotientProd hfree).symm
-  have hmove : ∃ x : α, f t x ≠ x := by
-    by_contra! h
-    exact ht (hf (show f t = f 1 from Equiv.ext (by simpa only [f.map_one, Equiv.Perm.one_apply] using h)))
-  obtain ⟨x₀, hx₀⟩ := hmove
-  let o₀ : O := Quotient.mk'' (⟨x₀, hx₀⟩ : U)
-  let r : H →* Perm U := e.permCongrHom.toMonoidHom.comp (regular O H)
-  let j₀ : H →* Perm α := (Equiv.Perm.ofSubtype (p := fun x : α => f t x ≠ x)).comp r
-  have hj₀ : Function.Injective j₀ :=
-    Equiv.Perm.ofSubtype_injective.comp (e.permCongrHom.injective.comp (regular_injective o₀))
-  have hnfixed (u : U) : r s u ≠ u := by
-    intro he
-    change e (regular O H s (e.symm u)) = u at he
-    have hh := congrArg Prod.snd (e.injective (he.trans (e.apply_symm_apply u).symm))
-    change s * (e.symm u).2 = (e.symm u).2 at hh
-    exact hs (mul_right_cancel (hh.trans (one_mul _).symm))
-  have hsupport : (j₀ s).support = (f t).support := by
-    ext x
-    rw [Equiv.Perm.mem_support, Equiv.Perm.mem_support]
-    by_cases hx : f t x ≠ x
-    · have ha : j₀ s x = ((r s) (⟨x, hx⟩ : U)).val :=
-        Equiv.Perm.ofSubtype_apply_of_mem (p := fun x : α => f t x ≠ x) (r s) hx
-      exact iff_of_true (fun h => hnfixed ⟨x, hx⟩ (Subtype.ext (ha.symm.trans h))) hx
-    · have ha : j₀ s x = x :=
-        Equiv.Perm.ofSubtype_apply_of_not_mem (p := fun x : α => f t x ≠ x) (r s) hx
-      exact iff_of_false (fun h => h ha) hx
-  have hjtwo : (j₀ s) ^ 2 = 1 := by rw [← j₀.map_pow, hstwo, j₀.map_one]
-  have hftwo : (f t) ^ 2 = 1 := by rw [← f.map_pow, htwo, f.map_one]
-  obtain ⟨c, hc⟩ := isConj_iff.mp (involutions_conjugate hjtwo hftwo hsupport)
-  exact ⟨(MulAut.conj c).toMonoidHom.comp j₀, (MulAut.conj c).injective.comp hj₀, hc⟩
-
-private lemma transfer_packing {G H : Type} [Group G] [Group H] [DecidableEq G] [DecidableEq H]
-    [Fintype G] [Fintype H]
-    (hcard : Fintype.card G = Fintype.card H) (t : G) (s : H)
-    (ht : t ≠ 1) (hs : s ≠ 1) (htwo : t ^ 2 = 1) (hstwo : s ^ 2 = 1)
-    (hcentral : ∀ a : G, a * t = t * a)
-    (hp : ∀ a : G, a ≠ 1 → involutionPower a = t)
-    (hq : ∀ a : H, a ≠ 1 → involutionPower a = s)
-    {n m : ℕ} (h : HasPacking G n m) : HasPacking H n m := by
-  classical
-  obtain ⟨f, hf, _, hdisj⟩ := h
-  have he i := transfer_embedding hcard t s ht hs htwo hstwo hcentral hp (f i) (hf i)
-  choose j hj hjs using he
-  have hd : Pairwise (fun i j' => (j i).range ⊓ (j j').range = ⊥) := by
-    intro i j' hij
-    apply (disjoint_iff s hs hq _ _ (hj i) (hj j')).2
-    rw [hjs, hjs]
-    exact (disjoint_iff t ht hp _ _ (hf i) (hf j')).1 (hdisj hij)
-  refine ⟨j, hj, ?_, hd⟩
-  intro i j' heq
-  by_contra hne
-  have he' : (j i).range ⊓ (j j').range = ⊥ := hd hne
-  change (j i).range = (j j').range at heq
-  rw [heq, inf_idem] at he'
-  have hm : j j' s ∈ (j j').range := ⟨s, rfl⟩
-  rw [he', Subgroup.mem_bot] at hm
-  exact hs ((hj j') (hm.trans (j j').map_one.symm))
-
-private abbrev CyclicEight := Multiplicative (ZMod 8)
-private abbrev QuaternionEight := QuaternionGroup 2
-
-private def cyclicInvolution : CyclicEight := Multiplicative.ofAdd 4
-private def quaternionInvolution : QuaternionEight := QuaternionGroup.a 2
-
-private lemma cyclic_properties :
-    cyclicInvolution ≠ 1 ∧ cyclicInvolution ^ 2 = 1 ∧
-      (∀ a : CyclicEight, a * cyclicInvolution = cyclicInvolution * a) ∧
-      (∀ a : CyclicEight, a ≠ 1 → involutionPower a = cyclicInvolution) := by decide
-
-private lemma quaternion_properties :
-    quaternionInvolution ≠ 1 ∧ quaternionInvolution ^ 2 = 1 ∧
-      (∀ a : QuaternionEight, a * quaternionInvolution = quaternionInvolution * a) ∧
-      (∀ a : QuaternionEight, a ≠ 1 → involutionPower a = quaternionInvolution) := by decide
-
-private lemma not_isomorphic : ¬ Nonempty (CyclicEight ≃* QuaternionEight) := by
-  rintro ⟨e⟩
-  let a : QuaternionEight := QuaternionGroup.a 1
-  let b : QuaternionEight := QuaternionGroup.xa 0
-  have h : a * b = b * a := e.symm.injective (by rw [e.symm.map_mul, e.symm.map_mul, mul_comm])
-  exact (show a * b ≠ b * a by decide) h
-
-end OMA.S_mo_109856
+namespace PackingCounter
 
 open OMA.S_mo_109856
 
+abbrev C := Multiplicative (ZMod 8)
+abbrev Q := QuaternionGroup 2
+
+def c : C := Multiplicative.ofAdd 4
+def q : Q := QuaternionGroup.a 2
+
+def Good {G : Type*} [Group G] (z : G) : Prop :=
+  z ≠ 1 ∧ z * z = 1 ∧ (∀ g : G, z * g = g * z) ∧
+    (∀ g : G, g = 1 ∨ ∃ k : Fin 8, g ^ k.val = z) ∧
+    ∀ g : G, g ≠ 1 → g * g = 1 → g = z
+
+lemma goodC : Good c := by
+  unfold Good
+  decide
+
+lemma goodQ : Good q := by
+  unfold Good
+  decide
+
+def tab (x : C) : Q :=
+  if x.toAdd.val % 4 < 2 then QuaternionGroup.a (x.toAdd.val % 4 + 2 * (x.toAdd.val / 4) : ℕ)
+  else QuaternionGroup.xa (x.toAdd.val % 4 - 2 + 2 * (x.toAdd.val / 4) : ℕ)
+
+lemma tab_bij : Function.Bijective tab := by
+  constructor
+  · change ∀ x y : C, tab x = tab y → x = y
+    decide
+  · change ∀ y : Q, ∃ x : C, tab x = y
+    decide
+
+lemma tab_mul (x : C) : tab (c * x) = q * tab x := by
+  suffices ∀ x : C, tab (c * x) = q * tab x from this x
+  decide
+
+lemma not_iso : ¬ Nonempty (C ≃* Q) := by
+  rintro ⟨e⟩
+  have ht (x : Q) : x ^ 4 = 1 := by
+    suffices ∀ x : Q, x ^ 4 = 1 from this x
+    decide
+  have hh : (Multiplicative.ofAdd (1 : ZMod 8) : C) ^ 4 = 1 := by
+    apply e.injective
+    exact (map_pow e _ _).trans ((ht _).trans (map_one e).symm)
+  exact (by decide : (Multiplicative.ofAdd (1 : ZMod 8) : C) ^ 4 ≠ 1) hh
+
+-- Transport the regular action on each orbit moved by the marked element.
+lemma transfer {A B X : Type*} [Group A] [Group B] {a : A} (ha : Good a)
+    {b : B} (e : A ≃ B) (he : ∀ t, e (a * t) = b * e t)
+    (f : A →* Equiv.Perm X) (hf : Function.Injective f) :
+    ∃ g : B →* Equiv.Perm X, Function.Injective g ∧ g b = f a := by
+  classical
+  let _ : MulAction A X :=
+    { smul := fun t x => f t x
+      one_smul := by
+        intro x
+        change f 1 x = x
+        rw [map_one]
+        rfl
+      mul_smul := by
+        intro t u x
+        change f (t * u) x = f t (f u x)
+        rw [map_mul]
+        rfl }
+  have free (x : X) (hx : a • x ≠ x) : Function.Injective (fun t : A => t • x) := by
+    intro t u htu
+    change t • x = u • x at htu
+    have hfix : (t⁻¹ * u) • x = x := by rw [mul_smul, ← htu, inv_smul_smul]
+    rcases ha.2.2.2.1 (t⁻¹ * u) with h | ⟨k, hk⟩
+    · exact inv_mul_eq_one.mp h
+    · exfalso
+      apply hx
+      rw [← hk]
+      have hpow (m : ℕ) : (t⁻¹ * u) ^ m • x = x := by
+        induction m with
+        | zero => simp
+        | succ m ih => rw [pow_succ, mul_smul, hfix, ih]
+      exact hpow _
+  let π : X → Quotient (MulAction.orbitRel A X) := Quotient.mk _
+  let r (x : X) := (π x).out
+  have horb (x : X) : ∃ t : A, t • r x = x := by
+    exact Quotient.exact (Quotient.out_eq (π x)).symm
+  let u (x : X) : A := (horb x).choose
+  have hu (x : X) : u x • r x = x := (horb x).choose_spec
+  have hr (t : A) (x : X) : r (t • r x) = r x := by
+    have h : π (t • r x) = π (r x) := Quotient.sound (show ∃ s : A, s • r x = t • r x from ⟨t, rfl⟩)
+    exact congrArg Quotient.out (h.trans (Quotient.out_eq (π x)))
+  let F (v : B) (x : X) : X := if a • r x = r x then x else e.symm (v * e (u x)) • r x
+  have move (v : B) (x : X) (hx : a • r x ≠ r x) :
+      r (F v x) = r x ∧ u (F v x) = e.symm (v * e (u x)) := by
+    have hF : F v x = e.symm (v * e (u x)) • r x := if_neg hx
+    have hR : r (F v x) = r x := hF ▸ hr _ _
+    refine ⟨hR, free (r x) hx ?_⟩
+    change u (F v x) • r x = e.symm (v * e (u x)) • r x
+    rw [← hR, hu, hR, hF]
+  let _ : MulAction B X :=
+    { smul := F
+      one_smul := by
+        intro x
+        change F 1 x = x
+        by_cases hx : a • r x = r x <;> simp [F, hx, hu]
+      mul_smul := by
+        intro v w x
+        change F (v * w) x = F v (F w x)
+        by_cases hx : a • r x = r x
+        · simp [F, hx]
+        · obtain ⟨hR, hU⟩ := move w x hx
+          unfold F at ⊢
+          rw [if_neg hx, if_neg (by rwa [hR]), hR, hU, e.apply_symm_apply, mul_assoc] }
+  let g := MulAction.toPermHom B X
+  refine ⟨g, ?_, ?_⟩
+  · have hex : ∃ x : X, a • r x ≠ r x := by
+      by_contra! h
+      apply ha.1
+      apply hf
+      rw [map_one]
+      ext x
+      change a • x = x
+      calc
+        a • x = a • (u x • r x) := by rw [hu]
+        _ = u x • (a • r x) := by rw [← mul_smul, ha.2.2.1, mul_smul]
+        _ = x := by rw [h, hu]
+    obtain ⟨x, hx⟩ := hex
+    intro v w hvw
+    have hval : F v x = F w x := DFunLike.congr_fun hvw x
+    have hh := (move v x hx).2.symm.trans ((congrArg u hval).trans (move w x hx).2)
+    exact mul_right_cancel (e.symm.injective hh)
+  · ext x
+    change F b x = a • x
+    by_cases hx : a • r x = r x
+    · rw [show F b x = x from if_pos hx]
+      calc
+        x = u x • (a • r x) := by rw [hx, hu]
+        _ = a • x := by rw [← mul_smul, ← ha.2.2.1, mul_smul, hu]
+    · rw [show F b x = e.symm (b * e (u x)) • r x from if_neg hx,
+        ← he, e.symm_apply_apply, mul_smul, hu]
+
+lemma range_inter {B P : Type*} [Group B] [Group P] {b : B} (hb : Good b)
+    (g j : B →* P) (hg : Function.Injective g) (hj : Function.Injective j) (hd : g b ≠ j b) :
+    g.range ⊓ j.range = ⊥ := by
+  apply le_antisymm _ bot_le
+  intro x hx
+  change x ∈ g.range ∧ x ∈ j.range at hx
+  rw [Subgroup.mem_bot]
+  by_contra hn
+  obtain ⟨v, hv⟩ := MonoidHom.mem_range.mp hx.1
+  have hvn : v ≠ 1 := fun h => hn (by rw [← hv, h, map_one])
+  obtain ⟨k, hk⟩ := (hb.2.2.2.1 v).resolve_left hvn
+  have hpow : g b = x ^ k.val := by rw [← hk, map_pow, hv]
+  have hmem : g b ∈ j.range := hpow ▸ j.range.pow_mem hx.2 k.val
+  obtain ⟨w, hw⟩ := MonoidHom.mem_range.mp hmem
+  have hgn : g b ≠ 1 := fun h => hb.1 (hg (h.trans (map_one g).symm))
+  have hwb : w = b := hb.2.2.2.2 w (fun h => hgn (by rw [← hw, h, map_one])) (by
+    apply hj
+    rw [map_mul, hw, ← map_mul, hb.2.1, map_one, map_one])
+  exact hd (hw.symm.trans (congrArg j hwb))
+
+
+lemma transfer_packing {A B : Type} [Group A] [Group B] {a : A} {b : B}
+    (ha : Good a) (hb : Good b) (e : A ≃ B) (he : ∀ x, e (a * x) = b * e x)
+    {n m : ℕ} (h : HasPacking A n m) : HasPacking B n m := by
+  obtain ⟨f, hf, _, hpair⟩ := h
+  choose g hg hm using fun i => transfer ha e he (f i) (hf i)
+  have disj (i j : Fin m) (hne : i ≠ j) : (g i).range ⊓ (g j).range = ⊥ := by
+    apply range_inter hb _ _ (hg i) (hg j)
+    rw [hm, hm]
+    intro hsame
+    have hi : f i a ∈ (f i).range := MonoidHom.mem_range.mpr ⟨a, rfl⟩
+    have hj : f i a ∈ (f j).range := by
+      rw [hsame]
+      exact MonoidHom.mem_range.mpr ⟨a, rfl⟩
+    have hx : f i a ∈ (f i).range ⊓ (f j).range := ⟨hi, hj⟩
+    rw [hpair hne, Subgroup.mem_bot] at hx
+    exact ha.1 (hf i (hx.trans (map_one (f i)).symm))
+  refine ⟨g, hg, ?_, fun {i j} hne => disj i j hne⟩
+  intro i j hsame
+  by_contra hne
+  have hd := disj i j hne
+  change (g i).range = (g j).range at hsame
+  rw [← hsame, inf_idem] at hd
+  have hx : g i b ∈ (g i).range := MonoidHom.mem_range.mpr ⟨b, rfl⟩
+  rw [hd, Subgroup.mem_bot] at hx
+  exact hb.1 (hg i (hx.trans (map_one (g i)).symm))
+
+end PackingCounter
+
+open PackingCounter in
 theorem OMA.solution : type_of% @OMA.S_mo_109856.main := by
-  refine ⟨not_isomorphic, ?_⟩
+  refine ⟨not_iso, ?_⟩
   intro n m
-  obtain ⟨hc, hc₂, hcCentral, hcPower⟩ := cyclic_properties
-  obtain ⟨hq, hq₂, hqCentral, hqPower⟩ := quaternion_properties
-  have hcard : Fintype.card CyclicEight = Fintype.card QuaternionEight := by
-    rw [Fintype.card_multiplicative, ZMod.card, QuaternionGroup.card]
-  exact ⟨transfer_packing hcard cyclicInvolution quaternionInvolution hc hq hc₂ hq₂
-      hcCentral hcPower hqPower,
-    transfer_packing hcard.symm quaternionInvolution cyclicInvolution hq hc hq₂ hc₂
-      hqCentral hqPower hcPower⟩
+  let e := Equiv.ofBijective tab tab_bij
+  have he (x : C) : e (c * x) = q * e x := tab_mul x
+  have he' (x : Q) : e.symm (q * x) = c * e.symm x := by
+    apply e.injective
+    rw [e.apply_symm_apply, he, e.apply_symm_apply]
+  exact ⟨transfer_packing goodC goodQ e he, transfer_packing goodQ goodC e.symm he'⟩
