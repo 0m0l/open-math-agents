@@ -33,10 +33,10 @@ async function setup(t) {
   set(db, "pool", "live");
   const image = "sha256:" + random(32);
   let at = Date.now() - 86_400_000;
-  function worker(name, build = image) {
+  function worker(name) {
     const { publicKey, privateKey } = generateKeyPairSync("ed25519");
     const token = random(32);
-    register(db, { worker: name, tokenHash: digest(token), slots: 1, image: build,
+    register(db, { worker: name, tokenHash: digest(token), slots: 1, image,
       publicKey: publicKey.export({ type: "spki", format: "pem" }) });
     const run = (action, data, time) => pool(db, "Bearer " + token, action, data, time, () => true);
     return (reason = timeout, elapsed = true, result = "fault") => {
@@ -95,7 +95,9 @@ test("a single worker, premature report, mixed faults or images cannot resolve a
   assert.throws(() => inspect(db, 1), /not_a_timeout/);
   for (let i=0; i<4; i++) a();
   assert.throws(() => inspect(db, 1), /independent_verification_required/);
-  const c = worker("hz3", "sha256:" + random(32));
+  const c = worker("hz3");
+  // Simulate evidence from a legacy pool that allowed mixed builds.
+  db.prepare("UPDATE hz_workers SET image=? WHERE worker='hz3'").run("sha256:" + random(32));
   for (const suspect of [() => a(timeout, false), () => a("checker infrastructure failure"), c]) {
     retry();
     for (const report of [a, b, suspect, b, a]) report();

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { submissionIngress, catalogueFile } from "../lib/hetzner.ts";
+import { mathSourceUrl } from "../lib/site.ts";
 import { CONSENT_V1, gitBlobId, MANIFEST_HEADER } from "../lib/submitcore.ts";
 import { d1 } from "../tools/hetzner/sqlite.mjs";
 import { control, fence, reviews, verifyHistory } from "../tools/hetzner/admin.mjs";
@@ -16,10 +17,10 @@ async function setup(t) {
   const svc = await open(":memory:", true), { db } = svc;
   t.after(() => db.close());
   const api = handler(svc);
-  function worker(name) {
+  function worker(name, image = "sha256:" + "1".repeat(64)) {
     const { publicKey, privateKey } = generateKeyPairSync("ed25519");
     const token = random(32), auth = "Bearer " + token;
-    register(db, { worker: name, tokenHash: digest(token), slots: 2, image: "sha256:" + "1".repeat(64),
+    register(db, { worker: name, tokenHash: digest(token), slots: 2, image,
       publicKey: publicKey.export({ type: "spki", format: "pem" }) });
     const call = (action, data, at, sample = false) => pool(db, auth, action, data, at, () => sample);
     const claim = at => call("claim", {}, at).job;
@@ -47,8 +48,30 @@ async function setup(t) {
       body: JSON.stringify({ manifest, signature: "", files: { [path]: content } }),
     }));
   }
-  return { ...svc, a, b, submit, api };
+  return { ...svc, a, b, submit, api, worker };
 }
+
+test("checker rotation cannot mix releases across hosts or reactivate with a single identity", async t => {
+  const { db, worker } = await setup(t);
+  const image = "sha256:" + random(32);
+  assert.throws(() => worker("hz3", image), /checker_image_mismatch/);
+  control(db, "pause");
+  // A pre-upgrade registration must also be caught at activation.
+  db.prepare("UPDATE hz_workers SET image=? WHERE worker='hz1'").run(image);
+  assert.throws(() => control(db, "activate"), /activation_blocked/);
+  control(db, "revoke", ["hz1"]);
+  assert.throws(() => worker("hz3", image), /checker_image_mismatch/);
+  control(db, "revoke", ["hz2"]);
+  worker("hz3", image);
+  assert.throws(() => control(db, "activate"), /activation_blocked/);
+  worker("hz4", image);
+  control(db, "activate");
+  assert.equal(setting(db, "pool"), "live");
+  control(db, "revoke", ["hz3"]);
+  control(db, "revoke", ["hz4"]);
+  worker("hz5");
+  assert.equal(setting(db, "pool"), "paused");
+});
 
 test("atomic legacy fence checks reservations, duplicate-only submissions and single writer", async t => {
   const { db } = await open(":memory:", true);
@@ -219,6 +242,14 @@ test("key ownership, review hold, dependency wake-up and a pinned catalogue", as
   process.env.OMA_HETZNER_ORIGIN = "https://coordinator.test";
   t.mock.method(globalThis,"fetch", (url, init) => api(new Request(url,init)));
   assert.equal(await catalogueFile(path),source);
+  const publicSource = name => submissionIngress(new Request("https://site.test" + mathSourceUrl(name)),
+    { OMA_HETZNER_ORIGIN:process.env.OMA_HETZNER_ORIGIN }, () => assert.fail("legacy read"));
+  const page = await publicSource(path);
+  assert.equal(page.status, 302);
+  assert.equal(page.headers.get("cache-control"), "no-store");
+  assert.equal(page.headers.get("location"), "/api/files/" + digest(source));
+  assert.equal((await publicSource("proofs/not-published.lean")).status, 404);
+  assert.equal((await publicSource("proofs/../../private.lean")).status, 400);
   const prior = await (await fetch("https://coordinator.test/api/catalogue?generation=1")).json();
   assert.deepEqual(prior.entries.map(e => e.path),[path]);
   assert.equal((await fetch("https://coordinator.test/api/catalogue?generation=0&path="+path)).status,404);
@@ -346,4 +377,73 @@ test("a signature cannot approve missing prerequisites or hold work for an unrel
   a.verdict(a.claim(),"accept");
   assert.equal(db.prepare("SELECT count(*) n FROM hz_audit WHERE action='missing_verifier_input'").get().n,2);
   assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n,0);
+});
+
+test("missing inputs sleep across unrelated publications and wake the earliest filing on publication", async t => {
+  const { db, submit, a, b } = await setup(t);
+  const proof = "proofs/B.R1.H2.lean", dep = "reductions/B.R1.lean";
+  await submit(proof);
+  await submit(proof);
+  await submit("reductions/C.R1.lean");
+  const first = a.claim();
+  a.verdict(first, "waiting", dep);
+  b.verdict(b.claim(), "accept");
+  const later = Date.now() + 7 * 86400_000;
+  assert.equal(a.claim(later), null);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_attempts WHERE seq=?").get(first.seq).n, 1);
+  await submit(dep);
+  const parent = b.claim(later);
+  assert.equal(parent.path, dep);
+  b.verdict(parent, "accept", "checked", later);
+  const retry = a.claim(later);
+  assert.equal(retry.seq, first.seq);
+  assert.equal(retry.generation, 2);
+  assert.equal(b.claim(later), null);
+  a.verdict(retry, "reject", "invalid", later);
+  assert.equal(b.claim(later).seq, 2);
+});
+
+test("a publication racing a waiting verdict retries immediately, a missing pinned input counts as a fault", async t => {
+  const { db, submit, a, b } = await setup(t);
+  const dep = "reductions/B.R1.lean";
+  await submit("proofs/B.R1.H2.lean");
+  await submit(dep);
+  let at = Date.now();
+  const first = a.claim(at);
+  b.verdict(b.claim(at), "accept", "checked", at);
+  a.verdict(first, "waiting", dep, at);
+  const status = () => db.prepare("SELECT state,attempts,waiting FROM sub_queue JOIN hz_pending USING(seq) WHERE seq=?").get(first.seq);
+  assert.equal(status().attempts, 0);
+  assert.equal(status().waiting, null);
+  for (let i=1; i<=5; i++) {
+    const next = a.claim(at);
+    assert.equal(next.seq, first.seq);
+    assert.equal(next.generation, 1);
+    a.verdict(next, "waiting", dep, at);
+    assert.equal(status().attempts, i);
+    assert.equal(status().waiting, null);
+    assert.equal(b.claim(at), null);
+    at += 600_000;
+  }
+  assert.equal(status().state, "quarantined");
+  assert.equal(a.claim(at), null);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_audit WHERE action='verifier_missed_prerequisite'").get().n, 5);
+});
+
+test("legacy accepted receipts link only to publicly readable bodies, including generation zero", async t => {
+  const { db, submit, api } = await setup(t);
+  const path = "proofs/A.lean";
+  await submit(path, "old");
+  await submit(path, "current");
+  db.exec(`UPDATE sub_queue SET state='accepted';
+    DELETE FROM hz_pending;
+    INSERT INTO hz_catalogue(path,sha256,generation) SELECT path,sha256,0 FROM sub_receipts WHERE seq=2;`);
+  const get = suffix => api(new Request("https://site.test" + suffix));
+  const old = await (await get("/r/1")).json();
+  assert.equal(old.state, "accepted");
+  assert.equal(Object.hasOwn(old, "file"), false);
+  assert.equal((await get("/api/files/" + old.sha256)).status, 404);
+  const current = await (await get("/r/2")).json();
+  assert.equal(current.file, "/api/files/" + digest("current"));
+  assert.equal(await (await get(current.file)).text(), "current");
 });

@@ -31,7 +31,14 @@ def usage(d):
                   + count(d["input_tokens"])), count(d["output_tokens"]))
 
 def publish(site, problem, model, incoming, outgoing):
-    handle = subprocess.check_output(["gh", "api", "user", "--jq", ".login"], text=True).strip()
+    handle = os.environ.get("OMA_HANDLE")
+    if not handle:
+        try:
+            handle = (ROOT / ".oma/me").read_text(encoding="utf-8").rstrip("\n")
+        except FileNotFoundError:
+            handle = ""
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", handle):
+        raise ValueError("run tools/oma.sh login or set OMA_HANDLE before publishing")
     key = os.environ.get("OMA_SSH_KEY") or str(Path.home() / ".ssh/id_ed25519")
     manifest = json.dumps(dict(problem=problem, model=model, handle=handle, input=incoming,
                                output=outgoing, at=time.time_ns() // 1_000_000), separators=(",", ":"))

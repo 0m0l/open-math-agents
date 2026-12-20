@@ -11,6 +11,8 @@ export function register(db, { worker, tokenHash, publicKey, image, slots }) {
     Number.isInteger(slots) && slots >= 1 && slots <= 128);
   const key = createPublicKey(publicKey);
   requireThat(key.asymmetricKeyType === "ed25519", "expected_ed25519");
+  requireThat(!db.prepare("SELECT 1 FROM hz_workers WHERE revoked_at IS NULL AND image<>?").get(image),
+    "checker_image_mismatch");
   db.prepare("INSERT INTO hz_workers VALUES (?,?,?,?,?,NULL)").run(worker, tokenHash,
     key.export({ type: "spki", format: "pem" }), image, slots);
   audit(db, "worker", { worker, image, slots });
@@ -40,8 +42,9 @@ function claim(db, w, now) {
   }
   const busy = db.prepare("SELECT count(*) AS n FROM hz_attempts WHERE worker=? AND result IS NULL").get(w.worker);
   if (busy.n >= w.slots) return { job: null };
-  const row = db.prepare(`SELECT p.seq,p.path,p.second,p.pinned,r.sha256 FROM hz_pending p INDEXED BY hz_claim_order
-    JOIN sub_receipts r ON r.seq=p.seq WHERE p.ready<9007199254740991 AND p.ready<=? AND (p.second IS NULL OR p.second!=?)
+  // Keep the independent ordering check even if the derived head index is damaged.
+  const row = db.prepare(`SELECT p.seq,p.path,p.second,p.pinned,r.sha256 FROM hz_pending p INDEXED BY hz_ready_heads
+    JOIN sub_receipts r ON r.seq=p.seq WHERE p.is_head=1 AND p.ready<9007199254740991 AND p.ready<=? AND (p.second IS NULL OR p.second!=?)
     AND (NOT EXISTS (SELECT 1 FROM hz_flagged WHERE path=p.path)
       OR EXISTS (SELECT 1 FROM hz_catalogue WHERE path=p.path))
     AND NOT EXISTS (SELECT 1 FROM hz_pending earlier WHERE earlier.filing_group=p.filing_group
@@ -94,9 +97,18 @@ function decide(db, job, { result, reason, signature }, now, sample) {
     let missing = prerequisiteOf(path);
     while (missing && missing !== reason) missing = prerequisiteOf(missing);
     requireThat(missing && PATH_RE.test(reason), "unrelated_prerequisite");
+    // Both checks and publication are serialized by the same write lock.
+    // A verifier missing an input present in its snapshot has a staging fault.
+    if (entry(db, reason, job.generation)) {
+      audit(db, "verifier_missed_prerequisite", { seq, worker: job.worker, generation: job.generation, dep: reason });
+      retry(db, seq, now, "verifier missed published prerequisite", true);
+      return;
+    }
+    // If publication raced the check, retry immediately at the new generation.
+    // Otherwise publish() wakes the exact dependency. No periodic recompile.
     retry(db, seq, now, reason, false);
     if (!entry(db, reason)) {
-      db.prepare("UPDATE hz_pending SET waiting=?,ready=? WHERE seq=?").run(reason, now + 3600_000, seq);
+      db.prepare("UPDATE hz_pending SET waiting=?,ready=? WHERE seq=?").run(reason, Number.MAX_SAFE_INTEGER, seq);
     }
     return;
   }

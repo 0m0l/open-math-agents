@@ -66,8 +66,6 @@ export async function open(path, initialize = false) {
       user_id INTEGER NOT NULL REFERENCES hz_accounts, ready INTEGER NOT NULL DEFAULT 0,
       waiting TEXT, second TEXT, pinned INTEGER, ${filingGroup});
     CREATE INDEX IF NOT EXISTS hz_handle ON sub_receipts(handle COLLATE NOCASE,seq);
-    CREATE INDEX IF NOT EXISTS hz_claim_order ON hz_pending(filed_at,seq)
-      WHERE ready<9007199254740991;
     CREATE INDEX IF NOT EXISTS hz_path ON hz_pending(path,filed_at,seq);
     CREATE INDEX IF NOT EXISTS hz_order_group ON hz_pending(filing_group,filed_at,seq);
     CREATE INDEX IF NOT EXISTS hz_waiting ON hz_pending(waiting) WHERE waiting IS NOT NULL;
@@ -90,7 +88,37 @@ export async function open(path, initialize = false) {
         FROM sub_receipts r WHERE r.seq=NEW.seq;
     END;
   `));
+  indexFilingHeads(db);
   return { db, store };
+}
+
+// A waiting first filing blocks all later filings for that group. Keep the
+// followers out of the hot index even if they would otherwise be ready. A PR
+// import can move a newly inserted receipt ahead of older receipt numbers.
+function indexFilingHeads(db) {
+  const installed = () => db.prepare("SELECT 1 FROM sqlite_schema WHERE type='index' AND name='hz_ready_heads'").get();
+  if (installed()) return;
+  transaction(db, () => {
+    if (installed()) return;
+    const refresh = group => `
+      UPDATE hz_pending SET is_head=0 WHERE is_head=1 AND filing_group=${group};
+      UPDATE hz_pending SET is_head=1 WHERE seq=(
+        SELECT seq FROM hz_pending WHERE filing_group=${group} ORDER BY filed_at,seq LIMIT 1);`;
+    db.exec(`
+      ALTER TABLE hz_pending ADD COLUMN is_head INTEGER NOT NULL DEFAULT 0;
+      UPDATE hz_pending AS p SET is_head=1 WHERE p.seq=(
+        SELECT seq FROM hz_pending WHERE filing_group=p.filing_group ORDER BY filed_at,seq LIMIT 1);
+      CREATE UNIQUE INDEX hz_one_head ON hz_pending(filing_group) WHERE is_head=1;
+      CREATE INDEX hz_ready_heads ON hz_pending(filed_at,seq) WHERE is_head=1 AND ready<9007199254740991;
+      CREATE TRIGGER hz_insert_head AFTER INSERT ON hz_pending
+        WHEN NEW.seq=(SELECT seq FROM hz_pending WHERE filing_group=NEW.filing_group ORDER BY filed_at,seq LIMIT 1)
+        BEGIN ${refresh("NEW.filing_group")} END;
+      CREATE TRIGGER hz_reorder_head AFTER UPDATE OF filed_at ON hz_pending
+        BEGIN ${refresh("NEW.filing_group")} END;
+      CREATE TRIGGER hz_remove_head AFTER DELETE ON hz_pending WHEN OLD.is_head=1
+        BEGIN ${refresh("OLD.filing_group")} END;
+    `);
+  });
 }
 
 // A verified handle can never be silently rebound, including on an import retry.

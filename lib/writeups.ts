@@ -2,7 +2,7 @@ import "server-only";
 import review from "@/content/open_review.json";
 import { getProblem, proofPath, type Problem } from "@/lib/catalog";
 import { listDocs } from "@/lib/md";
-import { REPO_URL } from "@/lib/site";
+import { mathSourceUrl, REPO_URL } from "@/lib/site";
 
 /**
  * Results that deserve a human write-up: open problems whose Lean proof was accepted AND whose formal statement was
@@ -23,7 +23,7 @@ export function writeupsWanted(): Wanted[] {
     out.push({
       problem: p,
       note: (v.note ?? "").slice(0, 280),
-      proofUrl: `${REPO_URL}/blob/main/${proofPath(p)}`,
+      proofUrl: mathSourceUrl(proofPath(p)),
       volunteerUrl: `${REPO_URL}/issues/new?template=writeup-volunteer.yml&title=${encodeURIComponent(`Volunteer: ${id}`)}&problem=${encodeURIComponent(id)}`,
       draftUrl: `${REPO_URL}/new/main/content/papers?filename=${encodeURIComponent(id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))}.md`,
       paper: papers.get(id) ?? null,

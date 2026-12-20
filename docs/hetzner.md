@@ -34,11 +34,15 @@ Terminate TLS at a trusted reverse proxy. Limit request rates per source before 
 | --- | --- |
 | Public reads | `/api/submit`, `/api/submissions/<id>`, `/api/receipts`, `/r/<seq>`, `/api/queue`, `/api/imports/<pr>`, `/api/catalogue` and published `/api/files/<sha256>` |
 | Public writes | `POST /api/submit` only |
-| Website backend | `POST /api/catalogue/status`, `GET /api/history?handle=…`, and `POST /internal/keys` with the enrollment secret |
+| Website backend | `POST /api/catalogue/status`, `GET /api/history?handle=…`, and authenticated `POST /internal/keys` and `POST /internal/verify-key` with the enrollment secret |
 | Checking hosts | `POST /api/pool/{claim,renew,release,verdict}` plus read routes. Unpublished bodies require an active claim by that host |
 | Local monitoring | `GET /healthz` and database inspection. Administrative commands run locally only |
 
 Restrict private paths to backend or worker networks where applicable. Deny every other path. Never log the Authorization or handoff headers. Only the authenticated compatibility route may forward the handoff headers. Strip them from direct public traffic. Keep access for the website backend to both public and website routes. Test that the coordinator origin is different from the site origin and does not redirect.
+
+The public source link `GET /api/catalogue?source=1&path=proofs/example.lean` resolves a published path to a same-site immutable file. Pass its relative Location header through unchanged. Never cache the lookup. Purge old rendered pages when switching the site. Keep signed receipt citations and historical PR links intact.
+
+Test a GitHub outage before release. Use an existing site login and a pinned warm checkout with `tools/oma.sh setup --offline`. For cold installs, a trusted Formal Conjectures mirror can be specified with `OMA_FC_URL`. Supply Lean and Mathlib separately. Block GitHub egress for the test client and coordinator, file a proof, check the receipt, read the accepted bytes and verify a single credit. Also check the desk, signed country and token reports, then revoke the test key and verify immediate refusal. First-time GitHub account linking and cold dependency downloads are separate from this exercise.
 
 ## Switching the writer under live traffic
 

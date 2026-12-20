@@ -52,6 +52,31 @@ class SetupLean(unittest.TestCase):
         self.assertIn("oma: ready.", result.stdout)
         return result.stderr
 
+    def test_local_pin_needs_no_remote_and_cold_clone_can_use_a_mirror(self):
+        self.git("remote", "remove", "origin")
+        self.setup_output()
+        mirror = self.fc.parent / "origin"
+        clone = self.fc.parent / "fresh checkout"
+        self.setup_output(OMA_FC=str(clone), OMA_FC_URL=str(mirror))
+        self.assertEqual(self.git("-C", str(clone), "rev-parse", "HEAD"), self.git("rev-parse", "HEAD"))
+
+    def test_offline_never_fetches_checks_out_or_runs_the_cache_tool(self):
+        def offline():
+            return subprocess.run(["bash", "tools/oma.sh", "setup", "--offline"], cwd=self.root, env=self.env,
+                                  capture_output=True, text=True, timeout=15)
+        self.git("remote", "remove", "origin")
+        self.assertIn("warm Mathlib cache", offline().stderr)
+        marker = self.fc / ".lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean"
+        marker.parent.mkdir(parents=True)
+        marker.write_bytes(b"fixture")
+        result = offline()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("cache-called", result.stdout)
+        self.git("-c", "user.name=test", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", "other")
+        other = self.git("rev-parse", "HEAD")
+        self.assertIn("pinned formal-conjectures", offline().stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD"), other)
+
     def test_clean_and_checker_configuration(self):
         self.assertNotIn("warning:", self.setup_output())
         (self.fc / "lakefile.toml").write_text("generated library configuration")

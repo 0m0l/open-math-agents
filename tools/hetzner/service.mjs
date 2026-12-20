@@ -35,6 +35,12 @@ function catalogue(db, query) {
     const path = query.get("path");
     requireThat(PATH_RE.test(path));
     const row = entry(db, path, gen);
+    if (row && query.get("source") === "1") {
+      // Resolve the moving name once. Only immutable, published bytes are cacheable.
+      return new Response(null, { status: 302, headers: {
+        location: "/api/files/" + row.sha256, "cache-control": "no-store",
+      } });
+    }
     return row ? json({ ...row, ...attribution(db,path,gen) }) : json({ error: "not_found" }, 404);
   }
   // An immutable change stream. Replay to a given generation to get the snapshot.
@@ -75,8 +81,11 @@ function status(db, paths, by = "", filedSince = "") {
   }
   return { enabled: true, live: true, accepted, earliest };
 }
+function publishedBody(db, sha) {
+  return !!db.prepare("SELECT 1 FROM hz_catalogue WHERE sha256=?").get(sha);
+}
 function file(db, sha, auth) {
-  const published = db.prepare("SELECT 1 FROM hz_catalogue WHERE sha256=?").get(sha);
+  const published = publishedBody(db, sha);
   if (!published) {
     if (!auth) return json({ error: "not_found" }, 404);
     const w = authenticate(db, auth);
@@ -101,7 +110,8 @@ async function receipt(db, store, seq) {
     WHERE seq=? AND signature IS NOT NULL AND result IN ('accept','reject') ORDER BY started`).all(seq);
   const revision = q?.state === "accepted" && db.prepare("SELECT generation FROM hz_catalogue WHERE seq=?").get(seq);
   return json({ ...r, ...q, ...(revision ? { ...revision, ...attribution(db,r.path,revision.generation) } : {}), origin, verdicts, line: receiptLine(r), submission: "/api/submissions/" + r.submission,
-    ...(q?.state === "accepted" ? { file: "/api/files/" + r.sha256 } : {}) },
+    // Superseded legacy acceptances can exist only in the private archive.
+    ...(q?.state === "accepted" && publishedBody(db, r.sha256) ? { file: "/api/files/" + r.sha256 } : {}) },
     200, { "access-control-allow-origin": "*" });
 }
 
@@ -154,9 +164,19 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
         live && !armed ? 200 : 503);
       if (armed && path === "/api/submit") promote(db, req, handoffKey);
       if (req.method === "POST") {
-        if (path === "/internal/keys") {
+        if (path === "/internal/keys" || path === "/internal/verify-key") {
           requireThat(/^[a-f0-9]{64}$/.test(enrollmentKey ?? "") && /^Bearer [a-f0-9]{64}$/.test(auth ?? "") &&
             timingSafeEqual(Buffer.from(auth.slice(7)), Buffer.from(enrollmentKey)), "unauthorized", 401);
+          if (path === "/internal/verify-key") {
+            const { handle, publicKey } = await read(req, 8192);
+            requireThat(typeof handle === "string" && HANDLE_RE.test(handle) &&
+              typeof publicKey === "string" && publicKey.length > 0 &&
+              Buffer.from(publicKey, "base64").toString("base64") === publicKey);
+            const registered = !!db.prepare(`SELECT 1 FROM hz_keys k JOIN hz_accounts a USING(user_id)
+              WHERE k.type='ssh' AND k.credential=? AND k.revoked_at IS NULL AND a.handle=?`)
+              .get(publicKey, handle);
+            return json({ registered });
+          }
           return json(manageKeys(db, await read(req)));
         }
         if (path === "/api/catalogue/status") {

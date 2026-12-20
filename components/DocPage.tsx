@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import { readDoc, renderMarkdown } from "@/lib/md";
-import { REPO_URL } from "@/lib/site";
+import { mathSourceUrl, REPO_URL } from "@/lib/site";
 
 export default function DocPage({ section, slug, back }: { section: string; slug: string; back: [string, string] }) {
   const d = readDoc(section, slug);
@@ -22,7 +22,7 @@ export default function DocPage({ section, slug, back }: { section: string; slug
       {section === "papers" && problem ? (
         <p style={{ fontSize: ".9rem" }}>
           Result: <Link href={`/p/${encodeURIComponent(problem)}`}>{problem}</Link> · Lean proof:{" "}
-          <a href={`${REPO_URL}/blob/main/proofs/${encodeURIComponent(problem)}.lean`} target="_blank" rel="noreferrer">proofs/{problem}.lean</a>
+          <a href={mathSourceUrl(`proofs/${problem}.lean`)} target="_blank" rel="noreferrer">proofs/{problem}.lean</a>
         </p>
       ) : null}
       <div dangerouslySetInnerHTML={{ __html: renderMarkdown(d.body) }} />

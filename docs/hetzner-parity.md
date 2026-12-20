@@ -11,6 +11,14 @@ Record the inclusive receipt ranges, baseline commit, catalogue export digest, t
 
 Follow [the export guide](hetzner-export.md) up to the **non-final** history stage, using the chosen catalogue. Use a separate staging database per baseline. Load the reviewed flags and keep staging offline. Never point a worker at this input database.
 
+## Measure capacity
+
+Measure files, not submissions or worker attempts. Record the receipt head, the last 24 and 48 hours of new receipts, the busiest hour and the queue depth including claims. Add pre-cutoff PR files that have no matching receipt. For a target of H hours, the required hourly rate is the sustained arrival rate plus the total outstanding files divided by H. Record any other intake separately.
+
+Use the preselected shadow ranges. Count unique final acceptances and rejections over wall time with a continuously nonempty queue. Include retries, independent checks, failed leases, pauses and translation review in the interval. Report files still waiting for inputs, sign-off or fault resolution and the age of the oldest filing separately. The comparison below times each file from its first lease. Also measure the delay before that lease. A burst intake test, fast HTTP reads or repeated compilation of easy proofs cannot establish the drain rate.
+
+Repeat with the largest verifier host offline. Verify that independent checks can still finish. Record the counts, timings, image, per-host limits, regions, tax-inclusive cost and available headroom. Hold promotion if sustained completions cannot meet demand, a required review lane has no capacity, or capacity depends on untested limits. Never skip replay or weaken sandbox isolation to meet the target.
+
 ## Run a cohort
 
 Run from the repository root with Node 22.18+ and the trial's exclusive scratch directory. Set `PHASE` to `replay` or `shadow`, `FIRST` and `LAST` to the inclusive sequence numbers. Each invocation of `prepare` makes a new copy. Only this copy can receive worker results. It has no active submission keys, no inherited worker credentials and database guards that block intake and credit delivery.

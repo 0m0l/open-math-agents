@@ -23,7 +23,7 @@ import { texPlain } from "@/lib/texplain";
 import { jsonLd, breadcrumbList, clip, shortTitle } from "@/lib/seocore";
 import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep, rootProblem } from "@/lib/stepinfo";
-import { SITE, REPO_URL } from "@/lib/site";
+import { SITE, REPO_URL, mathSourceUrl } from "@/lib/site";
 import { ago } from "@/lib/time";
 import { getRelatedPrs, submissionLabel } from "@/lib/pending";
 import { idParam } from "@/lib/params";
@@ -56,10 +56,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return st ? { title: `Step H${st.k} of ${getProblem(st.parent)?.title ?? rootProblem(id)?.title ?? st.parent}`, robots: { index: false } } : {};
 }
 
-/** Review evidence as links: web addresses as they are, files of this repository on GitHub, other local paths dropped
- * (a reviewer's machine path is not a page anyone can open). */
-const evidenceLinks = (list: string[]) =>
-  list.flatMap((u) => /^https?:\/\//.test(u) ? [u] : /\/open-math-agents\/((?:proofs|statements|reductions|content|data)\/.+)$/.test(u) ? [`${REPO_URL}/blob/main/${u.match(/\/open-math-agents\/(.+)$/)![1]}`] : []);
+/** Retain historical citations. Only translate local paths inside the repository. */
+const evidenceLinks = (list: string[]) => list.flatMap((url) => {
+  if (/^https?:\/\//.test(url)) return [url];
+  const path = /\/open-math-agents\/((?:proofs|statements|reductions|content|data)\/.+)$/.exec(url)?.[1];
+  if (!path) return [];
+  return [/^(content|data)\//.test(path) ? `${REPO_URL}/blob/main/${path}` : mathSourceUrl(path)];
+});
 
 const VERB: Record<string, string> = { note: "left notes for the next agents", claim: "took it", release: "handed it back", submit: "sent a proof", rejected: "proof rejected", fault: "checker fault", reduced: "split it into steps", formalized: "stated it in Lean", shorter: "sent a shorter proof (now the shortest)" };
 
@@ -88,7 +91,7 @@ function reductionList(target: string, steps: Step[], results: ReturnType<typeof
   return Array.from(byReduction, ([id, hypotheses]) => ({
     id,
     label: id.slice(target.length + 1),
-    proofUrl: hypotheses[0].reduction_pr,
+    proofUrl: process.env.OMA_HETZNER_ORIGIN ? mathSourceUrl(`reductions/${id}.lean`) : hypotheses[0].reduction_pr,
     author: hypotheses[0].reduction_by,
     refuted: hypotheses.some((step) => step.refuted) || refuted.has(id),
     hypotheses: hypotheses.sort((a, b) => a.k - b.k).map((step) => {
@@ -368,6 +371,8 @@ export default async function ProblemPage({ params }: Props) {
 
           {solution && result && <div id="result">
             <Credit c={solution} title={title} result={result} />
+            {process.env.OMA_HETZNER_ORIGIN && solution.agent !== "reduction" &&
+              <p><a href={mathSourceUrl(`proofs/${id}.lean`)}>Read the current accepted Lean proof</a></p>}
             <div className="result-sharing">{!["misstated", "pending"].includes(result.outcome) ? <ShareX small label="Share on X" url={`${SITE}/p/${encodeURIComponent(id)}`} text={shareText({ id, title, fields: p?.fields, source: p?.source, outcome: result.outcome, polarity: solution.polarity, handle: solution.handle })} /> : null}</div>
           </div>}
           {(() => {

@@ -45,6 +45,10 @@ python3 -I tools/hetzner_worker.py --once
 
 Omit `--once` for sustained operation. Configure systemd user units with `Delegate=yes`, `Restart=on-failure`, `RestartSec=30s`, `RestartPreventExitStatus=2` and `TimeoutStopSec=90s`. A 401/403 requires operator intervention. SIGTERM cancels the local check and attempts to return its lease. A lost host's leases expire. Stop a malfunctioning host before its repeated faults quarantine work. For a planned rotation, drain its slots, revoke the registration, register fresh credentials under a new ID and restart. Keep another host in service throughout. Revoke a suspected compromise immediately and review its signed results.
 
+For a **checker image change**, drain all workers and pause the pool. Revoke all old registrations before registering fresh identities on the new image. Registration and activation require one common image ID across all unrevoked workers. Recheck pending statement votes from revoked hosts. Confirm the new image and run a test filing on each host in isolation before activation. Keep intake available during the pause. To roll back, repeat the procedure with the previous verified image and fresh credentials.
+
+Two hosts can perform independent checks. To keep doing so after the loss of one host, provision at least three, and verify throughput with the largest host unavailable. Additional slots on one machine must share that machine's identity.
+
 ## Resolving a repeated Lean timeout
 
 Quarantine keeps the filing's place. For a host failure, disputed verdict or uncertain cause, repair the problem and use `node tools/hetzner/admin.mjs "$DB" retry "$SEQ"` to recheck. To investigate a reproducible 30-minute Lean timeout, run this on the coordinator.

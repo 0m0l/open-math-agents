@@ -1,7 +1,9 @@
 """One Hetzner verifier slot. Run with python3 -I; see docs/hetzner-worker.md."""
 import argparse
 import base64
+import errno
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,7 @@ import re
 import secrets
 import selectors
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -22,6 +25,9 @@ import urllib.request
 FILE = re.compile(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]{1,200})\.lean")
 DIGEST = re.compile("[0-9a-f]{64}")
 LIMIT = 1_900_000
+REQUEST_SECONDS = 20
+# Allow a full request, signing, verdict delivery and clock slack.
+RENEW_MARGIN = REQUEST_SECONDS * 2 + 15
 STOP = threading.Event()
 
 
@@ -31,6 +37,34 @@ class Fault(Exception):
 
 class Refused(Exception):
     """The service rejected this slot's credentials."""
+
+
+class Busy(Fault):
+    """A temporary lease request failure with an optional server backoff."""
+
+    def __init__(self, delay):
+        super().__init__("lease request temporarily unavailable")
+        self.delay = delay
+
+
+def lease_backoff(error):
+    # 503 also carries the coordinator's explicit pool_stopped refusal.
+    # Only retry recognizable overloads. Unknown or invalid replies stop work.
+    if error.code not in (408, 429, 502, 503, 504):
+        return None
+    header = error.headers.get("Retry-After") if error.headers else None
+    if header is not None and not re.fullmatch(r"[0-9]{1,2}", header):
+        return None
+    if error.code == 503:
+        try:
+            body = error.read(1025)
+            if body and (len(body) > 1024 or json.loads(body) != {"error": "temporarily_unavailable"}):
+                return None
+        except (ValueError, OSError, http.client.HTTPException):
+            return None
+        if not body and not header:
+            return None
+    return int(header or 0)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -60,13 +94,19 @@ class Site:
             headers["Content-Type"] = "application/json"
         request = urllib.request.Request(self.base + "/api/" + path, data=data, headers=headers)
         try:
-            with self.opener.open(request, timeout=20) as response:
+            with self.opener.open(request, timeout=REQUEST_SECONDS) as response:
                 limit = LIMIT if binary else 32_768
                 raw = response.read(limit + 1)
                 if response.status != 200 or len(raw) > limit:
                     raise Fault("invalid response")
         except urllib.error.HTTPError as error:
-            error.close()
+            try:
+                if path in ("pool/renew", "pool/verdict"):
+                    delay = lease_backoff(error)
+                    if delay is not None:
+                        raise Busy(delay) from error
+            finally:
+                error.close()
             if optional and error.code == 404:
                 return None
             if "Authorization" in headers and error.code in (401, 403):
@@ -233,20 +273,81 @@ def validate(job, worker, image):
         raise Fault("invalid or unpinned job")
 
 
+def transient(error):
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    return (isinstance(error, (Busy, TimeoutError, ConnectionError, http.client.IncompleteRead))
+            or isinstance(error, socket.gaierror) and error.errno == socket.EAI_AGAIN
+            or isinstance(error, OSError) and error.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH))
+
+
+class Lease:
+    def __init__(self, until):
+        self.offset = time.time() - time.monotonic()
+        self.confirm(until)
+
+    def confirm(self, until):
+        if type(until) is not int or until <= time.time() * 1000:
+            raise Fault("invalid renewal deadline")
+        self.until = until / 1000
+        # A backwards wall-clock adjustment must not add time to a lease.
+        self.offset = max(self.offset, time.time() - time.monotonic())
+        self.deadline = self.until - self.offset
+
+    def left(self):
+        return min(self.deadline - time.monotonic(), self.until - time.time())
+
+    def _request(self, site, path, payload, finished=None):
+        # A renewal needs enough time left to sign and deliver a verdict.
+        # A signed verdict only needs one request plus clock slack.
+        margin = RENEW_MARGIN if finished is not None else REQUEST_SECONDS + 5
+        for backoff in (1, 3, 7, None):
+            if STOP.is_set() or self.left() <= margin:
+                raise Fault("lease request cancelled")
+            try:
+                reply = site.request(path, payload)
+            except Exception as error:
+                if backoff is None or not transient(error):
+                    raise
+                delay = max(backoff, error.delay if isinstance(error, Busy) else 0)
+                if STOP.is_set() or self.left() <= delay + margin:
+                    raise Fault("lease request cancelled") from error
+                if finished is not None and finished.wait(delay):
+                    # The check completed under the previous confirmed lease.
+                    return
+                if finished is None and STOP.wait(delay):
+                    raise Fault("verdict delivery cancelled") from error
+                continue
+            if reply.get("ok") is not True:
+                raise Fault("lease request refused")
+            return reply
+
+    def renew(self, site, ref, finished):
+        reply = self._request(site, "pool/renew", ref, finished)
+        if reply is not None:
+            if self.left() <= 0:
+                raise Fault("lease expired during renewal")
+            self.confirm(reply.get("until"))
+
+    def deliver(self, site, payload):
+        # Resend the identical signed payload on ambiguous delivery. The service
+        # deduplicates by lease and signature even if it committed the first POST.
+        self._request(site, "pool/verdict", payload)
+
+
 def cycle(site, worker, image, key, *, renewal=120):
     job = site.request("pool/claim", {})["job"]
     if job is None:
         return False
     validate(job, worker, image)
+    lease = Lease(job["until"])
     ref = {"seq": job["seq"], "lease": job["lease"]}
     finished, lost = threading.Event(), threading.Event()
 
     def renew():
-        while not finished.wait(renewal):
+        while not finished.wait(max(0, min(renewal, lease.left() - RENEW_MARGIN))):
             try:
-                reply = site.request("pool/renew", ref)
-                if reply.get("ok") is not True or reply["until"] <= time.time() * 1000:
-                    raise Fault("renewal refused")
+                lease.renew(site, ref, finished)
             except Exception:
                 lost.set()
                 return
@@ -268,20 +369,11 @@ def cycle(site, worker, image, key, *, renewal=120):
     finally:
         finished.set()
         thread.join()
-    if STOP.is_set() or lost.is_set():
+    if STOP.is_set() or lost.is_set() or lease.left() <= RENEW_MARGIN:
         site.request("pool/release", ref)
         return True
     payload = {**ref, "result": result, "reason": reason, "signature": sign(job, result, reason, key)}
-    # Resend the identical signed payload on ambiguous delivery. The service
-    # deduplicates by lease and signature even if it committed the first POST.
-    for delay in (1, 3, 0):
-        try:
-            if site.request("pool/verdict", payload).get("ok") is not True:
-                raise Fault("verdict not acknowledged")
-            break
-        except (Fault, OSError):
-            if not delay or STOP.wait(delay):
-                raise
+    lease.deliver(site, payload)
     print(f"receipt {job['seq']} {result}", flush=True)
     if result == "fault":
         # A broken local installation must not consume the queue at claim speed.

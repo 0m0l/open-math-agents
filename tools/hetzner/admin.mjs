@@ -76,6 +76,9 @@ export function control(db, action, args = []) {
       case "revoke":
         requireThat(db.prepare("UPDATE hz_workers SET revoked_at=? WHERE worker=? AND revoked_at IS NULL")
           .run(new Date().toISOString(), arg).changes);
+        // A replacement fleet must pass activation before it can claim work.
+        if (setting(db, "pool") === "live" && !db.prepare("SELECT 1 FROM hz_workers WHERE revoked_at IS NULL").get())
+          set(db, "pool", "paused");
         break;
       case "retry":
         requireThat(db.prepare(`UPDATE sub_queue SET state='queued',attempts=0,reason=NULL,updated_at=?
@@ -100,7 +103,8 @@ export function control(db, action, args = []) {
         checkHolders(db);
         requireThat(setting(db,"intake") === "live" && !setting(db,"handoff") && setting(db,"pr") && setting(db,"reviews") &&
           !setting(db,"loading") && !db.prepare("SELECT 1 FROM sub_meta WHERE k='accept_kill'").get() &&
-          db.prepare("SELECT count(*) AS n FROM hz_workers WHERE revoked_at IS NULL").get().n >= 2 &&
+          db.prepare(`SELECT count(*) FROM hz_workers WHERE revoked_at IS NULL
+            HAVING count(*)>=2 AND count(DISTINCT image)=1`).get() &&
           !db.prepare("SELECT 1 FROM sub_queue WHERE reason='verification disagreement' AND state='quarantined'").get(),
           "activation_blocked");
         set(db,"activated","1");

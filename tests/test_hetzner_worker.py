@@ -8,13 +8,14 @@ import os
 from pathlib import Path
 import runpy
 import shutil
+import ssl
 import subprocess
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 from urllib.parse import parse_qs, urlsplit
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("slot", ROOT / "tools/hetzner_worker.py")
@@ -27,6 +28,143 @@ SHA = hashlib.sha256(BODY).hexdigest()
 JOB = dict(seq=12, lease="b"*48, path=PATH, sha256=SHA, generation=15, previousSha256=None,
            worker="hz1", image=IMAGE, until=2**52)
 OK = dict(file=PATH, verdict="accepted", reason="checked ✓", ok=True, replayed=True)
+
+
+class Renewal(unittest.TestCase):
+    def setUp(self):
+        self.now = 1000
+        for name in ("time", "monotonic"):
+            clock = patch.object(slot.time, name, side_effect=lambda: self.now)
+            clock.start()
+            self.addCleanup(clock.stop)
+        stop = patch.object(slot, "STOP", threading.Event())
+        stop.start()
+        self.addCleanup(stop.stop)
+        self.site = slot.Site("https://example.test", "secret")
+        self.site.opener.open = Mock()
+        self.finished = Mock()
+        self.finished.wait.side_effect = self.advance
+        self.lease = slot.Lease(1_600_000)
+        self.ref = dict(seq=12, lease=JOB["lease"])
+
+    def advance(self, delay):
+        self.now += delay
+        return False
+
+    def http(self, status, body=b"", headers=None):
+        return HTTPError("https://example.test/api/pool/renew", status, "error", headers or {}, io.BytesIO(body))
+
+    def reply(self, body=b'{"ok":true,"until":1700000}'):
+        stream = io.BytesIO(body)
+        stream.status = 200
+        return stream
+
+    def run_renew(self, *answers):
+        self.site.opener.open.side_effect = answers
+        self.lease.renew(self.site, self.ref, self.finished)
+
+    def test_transient_recovery_same_lease_and_retry_after(self):
+        self.run_renew(URLError(TimeoutError()), self.http(503, headers={"Retry-After": "30"}),
+                       self.http(503, b'{"error":"temporarily_unavailable"}'), self.reply())
+        self.assertEqual(self.finished.wait.call_args_list, [call(1), call(30), call(7)])
+        self.assertEqual(self.site.opener.open.call_count, 4)
+        for args, kwargs in self.site.opener.open.call_args_list:
+            self.assertEqual(json.loads(args[0].data), self.ref)
+            self.assertEqual(args[0].full_url, "https://example.test/api/pool/renew")
+        self.assertEqual(self.lease.left(), 662)
+
+    def test_verdict_permanent_failure_never_retried(self):
+        for error in (self.http(401), self.http(403), self.http(409), self.http(400),
+                      self.http(503, b'{"error":"pool_stopped"}', {"Retry-After": "30"}),
+                      self.reply(b'{"ok":false}'), URLError(ssl.SSLCertVerificationError())):
+            with self.subTest(error=error), patch.object(slot.STOP, "wait") as wait:
+                self.site.opener.open.reset_mock()
+                self.site.opener.open.side_effect = [error, self.reply()]
+                with self.assertRaises((slot.Refused, slot.Fault, URLError)):
+                    self.lease.deliver(self.site, self.ref)
+                self.site.opener.open.assert_called_once()
+                wait.assert_not_called()
+
+    def test_verdict_deadline_and_stop(self):
+        self.now = 1600 - 30 - slot.REQUEST_SECONDS - 5
+        self.site.opener.open.side_effect = [self.http(429, headers={"Retry-After": "30"}), self.reply()]
+        with patch.object(slot.STOP, "wait") as wait, self.assertRaises(slot.Fault):
+            self.lease.deliver(self.site, self.ref)
+        wait.assert_not_called()
+        self.site.opener.open.assert_called_once()
+        self.site.opener.open.reset_mock()
+        self.site.opener.open.side_effect = [self.http(504), self.reply()]
+        with patch.object(slot.STOP, "wait", return_value=True) as wait, self.assertRaises(slot.Fault):
+            self.lease.deliver(self.site, self.ref)
+        wait.assert_called_once_with(1)
+        self.site.opener.open.assert_called_once()
+
+    def test_verdict_retries_bounded(self):
+        self.site.opener.open.side_effect = [TimeoutError() for _ in range(4)] + [self.reply()]
+        with patch.object(slot.STOP, "wait", side_effect=self.advance) as wait, self.assertRaises(TimeoutError):
+            self.lease.deliver(self.site, self.ref)
+        self.assertEqual(wait.call_args_list, [call(1), call(3), call(7)])
+        self.assertEqual(self.site.opener.open.call_count, 4)
+
+    def test_claim_never_retried(self):
+        self.site.opener.open.side_effect = [self.http(503, headers={"Retry-After": "30"}), self.reply()]
+        with self.assertRaises(slot.Fault):
+            slot.cycle(self.site, "hz1", IMAGE, None)
+        self.site.opener.open.assert_called_once()
+
+    def test_permanent_errors_and_invalid_renewals_stop(self):
+        for error in (self.http(401), self.http(403), self.http(409), self.http(503),
+                      self.http(503, b'{"error":"pool_stopped"}', {"Retry-After": "5"}),
+                      self.http(503, b"garbled", {"Retry-After": "5"}),
+                      URLError(ssl.SSLCertVerificationError()), self.reply(b'{"ok":false}'),
+                      self.reply(b'{"ok":true,"until":999999}'), self.reply(b'{"ok":true,"until":1e99}')):
+            with self.subTest(error=error):
+                self.site.opener.open.reset_mock()
+                with self.assertRaises((slot.Refused, slot.Fault, URLError)):
+                    self.run_renew(error, self.reply())
+                self.site.opener.open.assert_called_once()
+                self.finished.wait.assert_not_called()
+                self.assertEqual(self.lease.left(), 600)
+
+    def test_retry_exhaustion_and_no_deadline_extension(self):
+        with self.assertRaises(slot.Busy):
+            self.run_renew(*(self.http(502) for _ in range(4)), self.reply())
+        self.assertEqual(self.site.opener.open.call_count, 4)
+        self.assertEqual(self.finished.wait.call_args_list, [call(1), call(3), call(7)])
+        self.assertEqual(self.lease.left(), 589)
+
+    def test_expiry_budget_before_sleep_and_after_response(self):
+        self.now = 1600 - slot.RENEW_MARGIN - 1
+        with self.assertRaises(slot.Fault):
+            self.run_renew(ConnectionResetError(), self.reply())
+        self.finished.wait.assert_not_called()
+        def late(*args, **kwargs):
+            self.now = 1601
+            return self.reply()
+        self.site.opener.open.side_effect = late
+        with self.assertRaises(slot.Fault):
+            self.lease.renew(self.site, self.ref, self.finished)
+        self.assertLess(self.lease.left(), 0)
+
+    def test_stop_or_completion_interrupts_backoff(self):
+        self.finished.wait.side_effect = lambda _: True
+        self.run_renew(self.http(504), self.reply())
+        self.assertEqual(self.lease.left(), 600)
+        self.site.opener.open.assert_called_once()
+        self.finished.wait.side_effect = lambda _: slot.STOP.set()
+        with self.assertRaises(slot.Fault):
+            self.run_renew(self.http(504), self.reply())
+        self.assertEqual(self.site.opener.open.call_count, 2)
+
+    def test_clock_rollback_never_extends_lease(self):
+        with patch.object(slot.time, "time", return_value=0):
+            self.now = 1200
+            self.run_renew(self.reply())
+            self.assertEqual(self.lease.left(), 500)
+            self.now = 1700
+            with self.assertRaises(slot.Fault):
+                self.run_renew(self.reply())
+            self.site.opener.open.assert_called_once()
 
 
 class Contract(unittest.TestCase):
@@ -156,6 +294,29 @@ print(%r)
         with patch.object(slot, "sandbox", check):
             slot.cycle(self.site, "hz1", IMAGE, self.key, renewal=.05)
         self.verify("reject", "does not compile")
+
+    def test_verdict_delivery_resends_identical_signed_bytes(self):
+        attempts = []
+
+        def responder(request, timeout):
+            if request.full_url.endswith("/pool/verdict"):
+                attempts.append(request.data)
+                if len(attempts) == 1:
+                    raise TimeoutError()
+                if len(attempts) == 2:
+                    raise HTTPError(request.full_url, 503, "busy", {"Retry-After": "30"}, io.BytesIO())
+            return self.reply(request, timeout)
+
+        self.site.opener.open = responder
+        with patch.object(slot, "sandbox", return_value=("accept", "checked")), \
+                patch.object(slot, "sign", wraps=slot.sign) as sign, \
+                patch.object(slot.STOP, "wait", return_value=False) as wait:
+            self.assertTrue(slot.cycle(self.site, "hz1", IMAGE, self.key))
+        self.assertEqual(wait.call_args_list, [call(1), call(30)])
+        self.assertEqual(len(attempts), 3)
+        self.assertEqual(len(set(attempts)), 1)
+        sign.assert_called_once()
+        self.verify("accept", "checked")
 
     def test_only_the_compile_deadline_gets_a_signed_resource_fault(self):
         for reason, expected in (("timeout: over 30 minutes", "resource_limit:lean_timeout"),

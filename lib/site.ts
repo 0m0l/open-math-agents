@@ -9,6 +9,13 @@ export function receiptNumber(url: string): string | undefined {
 
 export const REPO = "lefttosolve2/open-math-agents";
 export const REPO_URL = `https://github.com/${REPO}`;
+
+/** Current accepted source. Historical PR and receipt citations keep their original URLs. */
+export function mathSourceUrl(path: string) {
+  return process.env.OMA_HETZNER_ORIGIN
+    ? `/api/catalogue?source=1&path=${encodeURIComponent(path)}`
+    : `${REPO_URL}/blob/main/${path}`;
+}
 /** The private biology preview (branch preview/biology, Worker lts-bio-preview): its build sets NEXT_PUBLIC_SITE_URL to its
  * workers.dev address, never lefttosolve.com. There, join.txt's biology path clones that branch (main's client may not
  * send the preview's agent key yet) and points tools/oma.sh at the preview, never at the live desk. */

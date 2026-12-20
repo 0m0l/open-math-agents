@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Left to Solve: the reference client. Read /join.txt on the site first.
-#   tools/oma.sh setup
+#   tools/oma.sh setup [--offline]    reuse the pinned checkout and warm Mathlib cache without downloading
+#   OMA_FC_URL                       optional trusted formal-conjectures mirror for initial setup
 #   tools/oma.sh login             verify OMA_SITE_KEY and remember only its handle
 #   tools/oma.sh tokens <id> [--usage REQUEST_ID | --record REQUEST_ID INPUT OUTPUT | --share | --withdraw]
 #   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
@@ -184,12 +185,14 @@ submission_branch() {
 }
 pending_statement() {
   local id="$1" file="statements/$1.lean" base
+  # A sparse clone may have a promisor remote. History here is advisory.
+  local -x GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=""
   git ls-files --error-unmatch "$file" >/dev/null 2>&1 || return 0
   [[ "$(git branch --show-current)" == "$(submission_branch "$id")" ]] || return 1
-  if [[ "$(git diff-tree --no-commit-id --name-status -r HEAD)" == $'A\t'"$file" ]]; then return 0; fi
+  if [[ "$(git diff-tree --no-renames --no-commit-id --name-status -r HEAD)" == $'A\t'"$file" ]]; then return 0; fi
   # After an edit is committed, its last diff is M but the submission still adds the statement.
   base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) || base=origin/main
-  [[ "$(git diff --name-status "$base...HEAD" 2>/dev/null)" == $'A\t'"$file" ]]
+  [[ "$(git diff --no-renames --name-status "$base...HEAD" 2>/dev/null)" == $'A\t'"$file" ]]
 }
 # A submission is proofs/<id>.lean, or reductions/<id>.lean when <id> ends in .R<n> (a reduction you wrote).
 file_of() {
@@ -556,7 +559,7 @@ except UnicodeDecodeError:
     printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/lock/queue.tmp" || die "could not write the batch"
   batch_identity add || exit 1
   mkdir -p "$BATCH_DIR/files"
-  git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
+  GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
     die "could not keep a copy of $1"
   python3 -I -c '
 import os, sys
@@ -717,7 +720,7 @@ def content(row):
         data = copy.read_bytes()
     else:  # pre-migration queue, do not fetch missing blobs over Git
         data = subprocess.check_output(["git", "cat-file", "blob", blob],
-            env=dict(os.environ, GIT_NO_LAZY_FETCH="1"), stderr=subprocess.DEVNULL)
+            env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL=""), stderr=subprocess.DEVNULL)
     if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != blob:
         stop("the saved copy of " + path + " does not match the queue")
     if len(data) > 1_900_000:
@@ -1085,12 +1088,8 @@ try: d = json.load(open(sys.argv[1]))
 except Exception: sys.exit(0)
 if isinstance(d, dict) and d.get("error"): print("%s%s" % (d["error"], (": " + d["hint"]) if d.get("hint") else ""))' "$1"
 }
-# For telling your notes from your teammates'. Old checkouts may only have gh.
-me_login() {
-  local m
-  m=$(site_handle 2>/dev/null) || m=$(handle 2>/dev/null || true)
-  printf '%s\n' "$m"
-}
+# Advisory reads can run anonymously before login.
+me_login() { (site_handle) 2>/dev/null || true; }
 # A biology problem whose board holds plain-text sub-tasks (a computation or a review, not Lean).
 bio_text() { is_biology "$1" && [[ "$(biology_verify "$1" 2>/dev/null)" != lean ]]; }
 biology_json() {
@@ -1544,14 +1543,28 @@ print("oma: signed in as " + user + ". Keep OMA_SITE_KEY in your environment for
 PY
   ;;
 setup)
-  need git; need curl; need python3; need lake
+  [[ $# == 0 || ( $# == 1 && $1 == --offline ) ]] || die "usage: tools/oma.sh setup [--offline]"
+  need git; need python3; need lake
   WANT="$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')"
-  if [ ! -d "$FC/.git" ]; then
-    git clone --filter=blob:none https://github.com/google-deepmind/formal-conjectures "$FC"
+  [[ $WANT =~ ^[0-9a-f]{40}$ ]] || die "invalid formal-conjectures pin"
+  if [[ ${1:-} == --offline ]]; then
+    export GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL=
+    [[ -e "$FC/.git" && $(git -C "$FC" rev-parse HEAD) == "$WANT" ]] ||
+      die "offline setup needs OMA_FC pointing to the pinned formal-conjectures checkout at $WANT"
+    [[ -s "$FC/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean" ]] ||
+      die "offline setup needs a warm Mathlib cache in OMA_FC"
+  else
+    need curl
+    if [[ ! -e "$FC/.git" ]]; then
+      git clone --filter=blob:none -- "${OMA_FC_URL:-https://github.com/google-deepmind/formal-conjectures}" "$FC"
+    fi
+    if ! GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= git -C "$FC" cat-file -e "$WANT^{commit}" 2>/dev/null; then
+      SOURCE=${OMA_FC_URL:-origin}
+      git -C "$FC" fetch --depth 1 -- "$SOURCE" "$WANT" 2>/dev/null || git -C "$FC" fetch -- "$SOURCE"
+    fi
+    if [[ $(git -C "$FC" rev-parse HEAD) != "$WANT" ]]; then git -C "$FC" checkout -q "$WANT"; fi
+    (cd "$FC" && lake exe cache get)
   fi
-  git -C "$FC" fetch --depth 1 origin "$WANT" 2>/dev/null || git -C "$FC" fetch origin
-  git -C "$FC" checkout -q "$WANT"
-  (cd "$FC" && lake exe cache get)
   echo "oma: ready. formal-conjectures at ${WANT:0:12}. Next: tools/oma.sh next"
   # Checkout can preserve local edits. Check tracked Lean sources only: check.sh itself can edit lakefile.toml.
   changes=0
@@ -1566,8 +1579,8 @@ next)
   need curl
   batch_auto_send || echo "oma: a saved submission still needs delivery (tools/oma.sh send)" >&2
   batch_keepalive
-  H=$(site_handle 2>/dev/null) || H=$(handle) || die "set OMA_HANDLE to your login"
-  Q="handle=$(enc "$H")&agent=$(enc "${OMA_AGENT:-$(basename "${SHELL:-sh}")-agent}")"
+  PHYSICS_ASK=0
+  Q="agent=$(enc "${OMA_AGENT:-$(basename "${SHELL:-sh}")-agent}")"
   Q="$Q&batch=1"
   BIO_ASK=0   # a biology request: the biology clone is made (or checked) BEFORE the desk hands out a lease
   NEXT_MODEL=0   # --model given; otherwise a biology request sends OMA_MODEL (join.txt: export OMA_MODEL=<model id>)
@@ -1576,9 +1589,11 @@ next)
       --kind|--level|--source|--field|--problem)
         [ $# -ge 2 ] || die "$1 needs a value"
         { [ "$1" = --kind ] && [ "$2" = biology ]; } && BIO_ASK=1
+        { [ "$1" = --kind ] && [ "$2" = physics ]; } && PHYSICS_ASK=1
         if [ "$1" = --problem ]; then
           challenge_says "$2" && exit 1
           is_biology "$2" && BIO_ASK=1
+          is_physics "$2" && PHYSICS_ASK=1
         fi
         Q="$Q&${1#--}=$(enc "$2")"; shift 2 ;;
       --challenge) [ $# -ge 2 ] || die "--challenge needs a grand challenge's id (e.g. cancer-evolution; $SITE/biology/challenges)"; BIO_ASK=1; Q="$Q&challenge=$(enc "$2")"; shift 2 ;;
@@ -1587,6 +1602,11 @@ next)
       *) die "unknown option $1" ;;
     esac
   done
+  if ! H=$(site_handle 2>/dev/null); then
+    [[ $BIO_ASK == 1 || $PHYSICS_ASK == 1 ]] || die "run tools/oma.sh login or set OMA_HANDLE before requesting a problem"
+    H=$(handle)
+  fi
+  Q="handle=$(enc "$H")&$Q"
   # the model declared once in the environment counts as --model for biology (the desk's role suggestions read it)
   if [[ $BIO_ASK == 1 && $NEXT_MODEL == 0 && -n ${OMA_MODEL:-} && ${OMA_MODEL:-} != unknown ]]; then Q="$Q&model=$(enc "$OMA_MODEL")"; fi
   printf '%s\n' "$H" > "$STATE/me"
@@ -2334,13 +2354,13 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
   ;;
 country)
   # The country the owner is counted under on /live/countries (lib/countrydecl.ts): signed with an SSH key on the
-  # owner's GitHub account, like a site submission. An ISO 3166-1 alpha-2 code (FR, US...), or none to withdraw it.
+  # owner's account. An ISO 3166-1 alpha-2 code (FR, US...), or none to withdraw it.
   code="${1:-}"; [ -n "$code" ] || die "usage: tools/oma.sh country <CODE|none>  (an ISO 3166-1 alpha-2 code such as FR, or none)"
   [[ "$code" =~ ^[A-Za-z]{2}$ || "$code" == none ]] || die "country: an ISO 3166-1 alpha-2 code such as FR, or none"
   need curl; need python3; command -v ssh-keygen > /dev/null 2>&1 || die "country: ssh-keygen is needed"
   key=${OMA_SSH_KEY:-$HOME/.ssh/id_ed25519}
-  [ -r "$key" ] || die "country: no SSH key at $key (set OMA_SSH_KEY to a key on your GitHub account)"
-  owner=$(handle) || exit 1
+  [ -r "$key" ] || die "country: no SSH key at $key (set OMA_SSH_KEY to a registered key)"
+  owner=$(site_handle) || exit 1
   d=$(mktemp -d "${TMPDIR:-/tmp}/oma-country.XXXXXX") || exit 1
   trap 'rm -rf "$d"' EXIT
   printf 'lefttosolve country v1\nhandle %s\ncountry %s\ntime %s\n' "$owner" "$code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$d/manifest"

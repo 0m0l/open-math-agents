@@ -77,6 +77,24 @@ test("site and SSH keys are distinguishable, independently revocable and bound t
   assert.throws(() => siteKey(db,"Bearer " + token), /invalid_site_key/);
 });
 
+test("the private key check discloses only membership and observes revocation immediately", async t => {
+  const { db, post } = await setup(t);
+  const publicKey = Buffer.from("sample public key blob").toString("base64");
+  importKeys(db, { ...owner, keys: ["ssh-ed25519 " + publicKey] });
+  const lookup = (handle, key = publicKey, secret = process.env.OMA_ENROLLMENT_KEY) =>
+    fetch(origin + "/internal/verify-key", { method:"POST", headers:{ authorization:"Bearer " + secret },
+      body:JSON.stringify({ handle, publicKey:key }) });
+  assert.equal((await lookup("Alice", publicKey, random(32))).status, 401);
+  assert.equal((await lookup("Alice", publicKey + " ")).status, 400);
+  const good = await lookup("alice");
+  assert.equal(good.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await good.json(), { registered:true });
+  assert.deepEqual(await (await lookup("Bob")).json(), { registered:false });
+  const { keys } = await (await post({ action:"list" })).json();
+  await post({ action:"revoke", id:keys[0].id });
+  assert.deepEqual(await (await lookup("Alice")).json(), { registered:false });
+});
+
 test("another account cannot revoke a key or take over a recycled handle", async t => {
   const { db, post, account } = await setup(t);
   const { keys, token } = await (await post({ action:"create" })).json();
