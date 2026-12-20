@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R7_H2_R2_H2_R2_H1_R1_H2_R1
-import Mathlib.Combinatorics.SimpleGraph.Triangle.Tripartite
-import Mathlib.Combinatorics.SimpleGraph.Triangle.Removal
+import Mathlib
 
 /-!
 A quantitative bridge-counting consequence of the triangle removal lemma.
@@ -9,7 +8,7 @@ from Mathlib, released under Apache-2.0.
 -/
 
 open scoped BigOperators
-open Function Nat Finset SimpleGraph Subtype
+open Function Nat Finset SimpleGraph
 open TripartiteFromTriangles
 
 set_option maxHeartbeats 4000000 in
@@ -68,7 +67,7 @@ theorem OMA.solution :
       (hi : f a i = f b i)
       (hj : f a j = f b j) :
       a = b := by
-    apply ext
+    apply Subtype.ext
     exact huniq a.val a.property b.val b.property
       i j hij (hback a b i i hi) (hback a b j j hj)
 
@@ -229,7 +228,7 @@ theorem OMA.solution :
       refine ⟨a'.val, a'.property,
         b'.val, b'.property, ?_, ?_, ?_, ?_, ?_⟩
       · intro heq
-        exact hab' (ext heq)
+        exact hab' (Subtype.ext heq)
       · exact hback a' a 0 0 (ha0'.trans ha0.symm)
       · exact hback b' a 0 0 (hb0'.trans ha0.symm)
       · exact hback a' e' 1 1 ha1'
@@ -346,10 +345,10 @@ theorem OMA.solution :
       _ = d * F.card + d * R.card :=
         mul_add _ _ _
       _ ≤ d * n^2 + n^3 :=
-        add_le_add
+        _root_.add_le_add
           (mul_le_mul_left d hFcard) hRscaled
       _ ≤ n^3 + n^3 :=
-        add_le_add_right hdn _
+        by simpa [Nat.add_comm] using Nat.add_le_add_right hdn _
       _ = 2 * n^3 := by ring
 
   have hloSmall :
