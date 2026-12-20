@@ -46,7 +46,7 @@ theorem OMA.a298856_P (n : ℕ) (hn : 1 ≤ n) :
   · rintro ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩
     have h1 : 1 ≤ i := by omega
     have hc : 1 ≤ c := by
-      rcases Nat.eq_zero_or_pos c with h | h
+      rcases Nat.Nat.eq_zero_or_pos c with h | h
       · subst h
         omega
       · exact h
@@ -72,13 +72,13 @@ theorem OMA.a298856_N (j : ℕ) (hj : 1 ≤ j) :
     refine ⟨⟨Dvd.intro _ hj'.symm, by omega⟩, ?_, by nlinarith⟩
     rintro ⟨s, hs⟩
     have : h * (2 * t + 1) = h * (2 * s) := by rw [← hj', hs]; ring
-    have := Nat.eq_of_mul_eq_mul_left hh this
+    have := Nat.Nat.eq_of_mul_eq_mul_left hh this
     omega
   · intro h hh
     simp only [mem_coe, mem_filter, mem_Icc, mem_divisors, OMA.a298856_tri] at hh ⊢
     obtain ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩ := hh
     have hh1 : 1 ≤ h := by
-      rcases Nat.eq_zero_or_pos h with h' | h'
+      rcases Nat.Nat.eq_zero_or_pos h with h' | h'
       · subst h'; simp at h0
       · exact h'
     have hc : 2 * h < c := by
@@ -244,7 +244,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
     exact this
   have hApos : 1 ≤ A := hA3 1 (one_dvd _) (by omega)
   obtain ⟨B, hB⟩ := hA1
-  have hBd : j / A = B := by rw [hB]; exact Nat.mul_div_cancel_left B hApos
+  have hBd : j / A = B := by rw [hB]; exact mul_div_cancel_left B hApos
   have hmid : (a240542 j = a240542 (j - 1)) ↔
       ∀ d, d ∣ j → ¬ (j ≤ 2 * (d * d) ∧ d * d < 2 * j) := by
     rw [← sub_eq_zero, hd, Nat.cast_eq_zero, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
@@ -260,9 +260,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
   · rintro ⟨_, ⟨t, ht⟩, hno⟩
     obtain ⟨s, rfl | rfl⟩ := even_or_odd' t
     · rw [show 2 * s * (2 * s + 1) = 2 * (s * (2 * s + 1)) from by ring,
-        Nat.mul_div_cancel_left _ (by norm_num)] at ht
+        mul_div_cancel_left _ (by decide)] at ht
       have hs1 : 1 ≤ s := by
-        rcases eq_zero_or_pos s with h | h
+        rcases Nat.eq_zero_or_pos s with h | h
         · subst h
           omega
         · exact h
@@ -272,21 +272,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298856.main := by
         exact hno A ⟨B, hB⟩ ⟨by nlinarith, by nlinarith⟩
       have hAe : A = s := le_antisymm hAs hsA
       subst hAe
-      have : B = 2 * A + 1 := eq_of_mul_eq_mul_left hs1 (by rw [← hB, ht])
+      have : B = 2 * A + 1 := Nat.eq_of_mul_eq_mul_left hs1 (by rw [← hB, ht])
       omega
     · rw [show (2 * s + 1) * (2 * s + 1 + 1) = 2 * ((2 * s + 1) * (s + 1)) from by ring,
-        Nat.mul_div_cancel_left _ (by norm_num)] at ht
+        mul_div_cancel_left _ (by decide)] at ht
       exact absurd ⟨by nlinarith, by nlinarith⟩ (hno (s + 1) ⟨2 * s + 1, by rw [ht]; ring⟩)
   · intro h
     have hB2 : B = 2 * A + 1 := by
-      rcases Nat.eq_zero_or_pos B with h0 | h0
+      rcases Nat.Nat.eq_zero_or_pos B with h0 | h0
       · subst h0
         omega
       · omega
     subst hB2
     refine ⟨hj, ⟨2 * A, ?_⟩, ?_⟩
     · rw [show 2 * A * (2 * A + 1) = 2 * (A * (2 * A + 1)) from by ring,
-        Nat.mul_div_cancel_left _ (by norm_num)]
+        mul_div_cancel_left _ (by decide)]
       exact hB
     · rintro d ⟨e, he⟩ ⟨h1, h2⟩
       rcases lt_or_ge A d with hlt | hle
