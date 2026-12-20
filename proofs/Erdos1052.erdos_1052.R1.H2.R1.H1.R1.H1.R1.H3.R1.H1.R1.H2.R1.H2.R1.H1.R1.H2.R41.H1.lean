@@ -12,7 +12,7 @@ lemma stride_mono (k : ℕ) {b c : ℕ} (h : b ≤ c) :
     strideProd k b ≤ strideProd k c := by
   induction k generalizing b c with
   | zero => rfl
-  | succ k ih => exact mul_le_mul h (ih (by omega))
+  | succ k ih => exact Nat.mul_le_mul h (ih (by omega))
 
 lemma bound (k b : ℕ) (S : Finset ℕ) (hc : S.card ≤ k)
     (hs : ∀ x ∈ S, b ≤ x ∧ x % 6 = b % 6) :
@@ -20,7 +20,7 @@ lemma bound (k b : ℕ) (S : Finset ℕ) (hc : S.card ≤ k)
       (∏ x ∈ S, x) * strideProd k (b + 1) := by
   induction k generalizing S b with
   | zero =>
-    have hS : S = ∅ := card_eq_zero.mp (by omega)
+    have hS : S = ∅ := Finset.card_eq_zero.mp (by omega)
     simp [hS, strideProd]
   | succ k ih =>
     by_cases hS : S.Nonempty
@@ -28,19 +28,19 @@ lemma bound (k b : ℕ) (S : Finset ℕ) (hc : S.card ≤ k)
       have hq : q ∈ S := S.min'_mem hS
       obtain ⟨hqge, hqmod⟩ := hs q hq
       have hrest := ih (b + 6) (S.erase q)
-        (by rw [card_erase_of_mem hq]; omega) (by
+        (by rw [Finset.card_erase_of_mem hq]; omega) (by
           intro x hx
-          obtain ⟨hxq, hxS⟩ := mem_erase.mp hx
+          obtain ⟨hxq, hxS⟩ := Finset.mem_erase.mp hx
           have hmin : q ≤ x := S.min'_le x hxS
           obtain ⟨_, hxmod⟩ := hs x hxS
           constructor <;> omega)
       have hfirst : (1 + q) * b ≤ q * (b + 1) := by nlinarith
-      rw [← mul_prod_erase S (fun x => 1 + x) hq,
-        ← mul_prod_erase S (fun x => x) hq]
+      rw [← Finset.mul_prod_erase S (fun x => 1 + x) hq,
+        ← Finset.mul_prod_erase S id hq]
       dsimp only [strideProd]
-      convert mul_le_mul hfirst hrest using 1 <;> ring
-    · rw [not_nonempty_iff_eq_empty.mp hS]
-      simpa only [prod_empty, one_mul] using
+      convert Nat.mul_le_mul hfirst hrest using 1 <;> ring
+    · rw [Finset.not_nonempty_iff_eq_empty.mp hS]
+      simpa using
         (stride_mono (k + 1) (le_succ b))
 
 lemma small (a : ℕ) (ha : 0 < a) (hlt : a < 50) (he : Even a) :
@@ -103,9 +103,9 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_
     exact prod_dvd_prod_of_dvd _ _ fun p hp =>
       even_iff_two_dvd.mp (by simpa only [add_comm] using (hodd p hp).add_one)
   have hc := (prime_two.pow_dvd_iff_le_factorization
-    (mul_ne_zero (by decide : 2 ≠ 0) hn0)).mp hd
+    (mul_ne_zero (by decide) hn0)).mp hd
   have hcard : P.card ≤ a + 1 := by
-    simpa [factorization_mul (by decide : 2 ≠ 0) hn0, prime_two.factorization_self,
+    simpa [Nat.factorization_mul (by decide) hn0, prime_two.factorization_self,
       a, add_comm] using hc
   have hinj : Set.InjOn f P := by
     intro p hp r hr eq
