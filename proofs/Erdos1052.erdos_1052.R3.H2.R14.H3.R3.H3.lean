@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R3
+import Mathlib
 
 open Nat Finset
 
@@ -53,10 +54,10 @@ theorem usig_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
       (if Coprime (p ^ (i + 1)) (p ^ (j + 1) / p ^ (i + 1)) then p ^ (i + 1) else 0) = 0 := by
     intro i hi
     rw [Finset.mem_range] at hi
-    rw [pow_div (by omega) hp.pos, if_neg]
+    rw [Nat.pow_div (by omega) hp.pos, if_neg]
     rw [coprime_pow_left_iff (by omega), coprime_pow_right_iff (by omega), coprime_self]
     exact hp.one_lt.ne'
-  rw [sum_congr rfl hmid, Nat.div_self (pow_pos hp.pos _).ne']
+  rw [sum_congr rfl hmid, Nat.div_self (pow_pos hp.pos _)]
   simp
 
 -- Product formula: the unitary divisor sum is the product of `1 + p ^ a` over `p ^ a ∥ n`.
@@ -86,7 +87,7 @@ theorem usig_of_perfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
       exact ⟨⟨hd, hlt⟩, hc⟩
   rw [← insert_self_properDivisors hpos.ne', sum_insert self_notMem_properDivisors,
     ← sum_filter, hset, hs,
-    Nat.div_self hpos.ne', if_pos (coprime_one_right n)]
+    Nat.div_self hpos, if_pos (coprime_one_right n)]
   ring
 
 -- The prime powers exactly dividing `n` multiply back to `n`.
