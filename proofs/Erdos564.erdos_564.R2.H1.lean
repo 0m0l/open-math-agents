@@ -206,7 +206,7 @@ private lemma read_exact {x y z : ℕ} (xy : x < y) (yz : y < z) :
   change a < b at ab
   change b < c at bc
   change ({x,y,z} : Finset ℕ) = {a,b,c} at eq
-  have mem (u : ℕ) := ext_iff.mp eq u
+  have mem (u : ℕ) := Finset.ext_iff.mp eq u
   simp only [mem_insert,mem_singleton] at mem
   have ha := (mem a).2 (by simp)
   have hb := (mem b).2 (by simp)
@@ -262,7 +262,7 @@ private lemma seed_size {k : ℕ} (hk : 16 ≤ k) :
   calc
     2 * (2^(k/8)).choose t ≤ 2 * (2^(k/8))^t := mul_le_mul_left _ (choose_le_pow _ _)
     _ = 2^(1+(k/8)*t) := by rw [pow_add,pow_mul,pow_one]
-    _ < 2^t.choose 2 := pow_lt_pow_right (by decide) he
+    _ < 2^t.choose 2 := Nat.pow_lt_pow_right (by decide) he
 
 end FourColour
 
