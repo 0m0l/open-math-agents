@@ -7,7 +7,7 @@ import OMAStatements.S_oeis_a094287
 values. -/
 def kB094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ) :
     Finset (Fin (n + 1) → ℕ) :=
-  (Fintype.piFinset fun _ : Fin (n + 1) => Icc lo hi).filter
+  (Fintype.piFinset fun _ : Fin (n + 1) => Finset.Icc lo hi).filter
     (fun s => s 0 = a ∧ s (Fin.last n) = k ∧ ∀ i : Fin n, R (s i.castSucc) (s i.succ))
 
 theorem kmem094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ)
@@ -15,12 +15,12 @@ theorem kmem094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (
     s ∈ kB094287 lo hi a R n k ↔ (∀ i, lo ≤ s i ∧ s i ≤ hi) ∧ s 0 = a ∧ s (Fin.last n) = k ∧
       ∀ i : Fin n, R (s i.castSucc) (s i.succ) := by
   unfold kB094287
-  rw [mem_filter, Fintype.mem_piFinset]
-  simp only [mem_Icc]
+  rw [Finset.mem_filter, Fintype.mem_piFinset]
+  simp only [Finset.mem_Icc]
 
 theorem kstep094287 (lo hi a : ℕ) (R : ℕ → ℕ → Prop) [DecidableRel R] (n k : ℕ)
     (hk1 : lo ≤ k) (hk2 : k ≤ hi) :
-    kB094287 lo hi a R (n + 1) k = ((Icc lo hi).filter (fun j => R j k)).biUnion
+    kB094287 lo hi a R (n + 1) k = ((Finset.Icc lo hi).filter (fun j => R j k)).biUnion
       (fun j => (kB094287 lo hi a R n j).image
         (fun t => (Fin.snoc t k : Fin (n + 1 + 1) → ℕ))) := by
   ext s
@@ -151,19 +151,19 @@ theorem kr094287 (m : ℕ) :
   · rw [kcard094287 1 6 1 kR094287 m 2 (by norm_num) (by norm_num),
       show (Finset.Icc 1 6).filter (fun j => kR094287 j 2) = {1, 2, 3} by decide,
       Finset.sum_insert (show (1 : ℕ) ∉ ({2, 3} : Finset ℕ) by decide),
-      sum_pair (show (2 : ℕ) ≠ 3 by decide)]
+      Finset.sum_pair (show (2 : ℕ) ≠ 3 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 3 (by norm_num) (by norm_num),
       show (Finset.Icc 1 6).filter (fun j => kR094287 j 3) = {2, 3, 4} by decide,
       Finset.sum_insert (show (2 : ℕ) ∉ ({3, 4} : Finset ℕ) by decide),
-      sum_pair (show (3 : ℕ) ≠ 4 by decide)]
+      Finset.sum_pair (show (3 : ℕ) ≠ 4 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 4 (by norm_num) (by norm_num),
       show (Finset.Icc 1 6).filter (fun j => kR094287 j 4) = {3, 4, 5} by decide,
       Finset.sum_insert (show (3 : ℕ) ∉ ({4, 5} : Finset ℕ) by decide),
-      sum_pair (show (4 : ℕ) ≠ 5 by decide)]
+      Finset.sum_pair (show (4 : ℕ) ≠ 5 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 5 (by norm_num) (by norm_num),
       show (Finset.Icc 1 6).filter (fun j => kR094287 j 5) = {4, 5, 6} by decide,
       Finset.sum_insert (show (4 : ℕ) ∉ ({5, 6} : Finset ℕ) by decide),
-      sum_pair (show (5 : ℕ) ≠ 6 by decide)]
+      Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
   · rw [kcard094287 1 6 1 kR094287 m 6 (by norm_num) (by norm_num),
       show (Finset.Icc 1 6).filter (fun j => kR094287 j 6) = {5, 6} by decide,
       Finset.sum_pair (show (5 : ℕ) ≠ 6 by decide)]
