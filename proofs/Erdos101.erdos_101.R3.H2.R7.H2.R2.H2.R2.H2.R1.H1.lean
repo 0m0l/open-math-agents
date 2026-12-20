@@ -10,7 +10,8 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R7_H2_R2_H2_R2_H2_R1
 -- pairs are disjoint); at most 8 points are prescribed, so at least a 4^-8 fraction of all
 -- colourings comply (injection from colourings of the other points). Swap the sums.
 
-open EuclideanGeometry Function Nat Finset Classical Subtype
+open EuclideanGeometry Function Nat Finset Subtype
+open scoped Classical
 
 namespace OMA.E2C8
 
