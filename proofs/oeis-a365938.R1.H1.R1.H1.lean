@@ -19,18 +19,14 @@ theorem phiAux_eq (t n : ℕ) : phiAux t n = n.totient := by
   | succ t ih =>
     rw [phiAux]
     split
-    · subst n
-      simp
-    · rename_i hn
-      have hp := Nat.minFac_prime hn
-      have he := Nat.mul_div_cancel' (Nat.minFac_dvd n)
-      dsimp only
-      rw [ih]
-      split
-      · rename_i h
-        rw [← Nat.totient_mul_of_prime_of_dvd hp h, he]
-      · rename_i h
-        rw [← Nat.totient_mul_of_prime_of_not_dvd hp h, he]
+    · simp [*]
+    have hp := Nat.minFac_prime ‹_›
+    have he := Nat.mul_div_cancel' (Nat.minFac_dvd n)
+    dsimp only
+    rw [ih]
+    split
+    · rw [← Nat.totient_mul_of_prime_of_dvd hp ‹_›, he]
+    · rw [← Nat.totient_mul_of_prime_of_not_dvd hp ‹_›, he]
 
 def rows (s w : ℕ) : ℕ → List ℕ
   | 0 => (List.range w).map fun i => phiAux 11 (s + i + 1)
@@ -61,36 +57,15 @@ theorem good_at {s w k : ℕ} (hc : good s w k = true) (j : ℕ)
   unfold good at hc
   simpa using (List.all_eq_true.mp hc (G k j) (List.mem_of_getElem? he))
 
--- Each interval includes the 122 extra inputs required by its final row.
--- The overlap lets the kernel check the four finite computations separately.
 set_option maxRecDepth 8000 in
-theorem block1 : good 2 348 122 = true := by decide +kernel
-
-set_option maxRecDepth 8000 in
-theorem block2 : good 228 348 122 = true := by decide +kernel
-
-set_option maxRecDepth 8000 in
-theorem block3 : good 454 348 122 = true := by decide +kernel
-
-set_option maxRecDepth 8000 in
-theorem block4 : good 680 346 122 = true := by decide +kernel
-
-theorem row122 (j : ℕ) (hj : 2 ≤ j) (h : 122 + j ≤ 1025) :
-    G 122 j = 0 ∨ G 122 j = 2 := by
-  by_cases h₁ : j < 228
-  · exact good_at block1 j hj (by omega)
-  by_cases h₂ : j < 454
-  · exact good_at block2 j (by omega) (by omega)
-  by_cases h₃ : j < 680
-  · exact good_at block3 j (by omega) (by omega)
-  exact good_at block4 j (by omega) (by omega)
+theorem blocks : ∀ i < 4, good (2 + 226 * i) 348 122 = true := by decide +kernel
 
 -- Absolute differences preserve the set {0, 2}. The bound on k+j keeps
 -- both predecessors in the part of the triangle certified above.
 theorem smallEntries (k : ℕ) (hk : 122 ≤ k) :
     ∀ j : ℕ, 2 ≤ j → k + j ≤ 1025 → G k j = 0 ∨ G k j = 2 := by
   induction k, hk using Nat.le_induction with
-  | base => exact row122
+  | base => exact fun j hj h => good_at (blocks ((j - 2) / 226) (by omega)) j (by omega) (by omega)
   | succ k hk ih =>
     intro j hj h
     have ha := ih j hj (by omega)
@@ -129,13 +104,7 @@ theorem alternate (k : ℕ) (hk : 122 ≤ k) (hu : k ≤ 1024) :
     have hb := boundary k hk (by omega)
     have ha := ih (by omega)
     rw [G, natAbs_diff, ha, show 0 + 1 = (1 : ℕ) by rfl, hb]
-    by_cases he : Even k
-    · have hn : ¬ Even (k + 1) := fun h => Nat.even_add_one.mp h he
-      rw [if_pos he, if_neg hn]
-      decide
-    · have hn : Even (k + 1) := Nat.even_add_one.mpr he
-      rw [if_neg he, if_pos hn]
-      decide
+    by_cases he : Even k <;> simp [he, Nat.even_add_one]
 
 theorem OMA.solution : OMA.R_oeis_a365938_R1_H1_R1.H1 := by
   intro k hk hu
