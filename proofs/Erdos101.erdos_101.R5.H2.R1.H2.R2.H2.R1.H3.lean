@@ -33,8 +33,8 @@ lemma le4 (U : Finset ℝ²) (hU : NonCollinearFor 5 (U : Set ℝ²)) (x y : ℝ
   push Not at h
   obtain ⟨A, hA, hc⟩ := exists_subset_card_eq (show 5 ≤ (U.filter (fun z => z ∈ line[ℝ, x, y])).card by omega)
   apply hU (A : Set ℝ²) (fun z hz => (mem_filter.1 (hA hz)).1) A.finite_toSet
-    (by rw [Set.ncard_coe_finset]; exact hc)
-    exact (col_sub x y A (fun z hz => (mem_filter.1 (hA hz)).2)).subset Set.subset_union_left
+  · rw [Set.ncard_coe_finset]; exact hc
+  · exact (col_sub x y A (fun z hz => (mem_filter.1 (hA hz)).2)).subset Set.subset_union_left
 
 lemma uniq (U : Finset ℝ²) (hU : NonCollinearFor 5 (U : Set ℝ²)) (χ : ℝ → Fin 4) (x y : ℝ²)
     (hall : ∀ i : Fin 4, ∃ p : U, χ (p.val 0) = i ∧ p.val ∈ line[ℝ, x, y])
