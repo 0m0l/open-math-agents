@@ -220,7 +220,7 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
         have e : k - 1 + 1 = k := by omega
         rw [e] at h2
         omega
-      rw [← hjeq]; exact gcd_dvd_right _ _
+      rw [← hjeq]; exact Nat.gcd_dvd_right _ _
     have hk6' : k ∣ 6 := by
       have e : 6 * n = 3 * (2 * n) := by ring
       rw [e] at hk6
