@@ -249,11 +249,40 @@ def d1_rows(args):
         data = json.loads(out.stdout)
     else:
         die("one of --d1 remote, --d1-json <file>, --d1-sqlite <file> is needed")
-    if isinstance(data, list) and data and isinstance(data[0], dict) and "results" in data[0]:
-        if len(data) != 1:
-            raise CheckInputError("d1_rows_partial", "the D1 export holds more than one statement's result")
-        data = data[0]["results"]
-    return check_d1_rows(data)
+    return check_d1_rows(d1_statement_rows(data))
+
+
+def _d1_codes(o):
+    errs = o.get("errors") if isinstance(o, dict) else None
+    out = [str(x.get("code")) for x in errs if isinstance(x, dict) and isinstance(x.get("code"), int)][:3] if isinstance(errs, list) else []
+    return f" (codes {', '.join(out)})" if out else ""
+
+
+def _d1_clean(o):
+    """success exactly true and no error reported (no "errors" key, or an empty list): anything else is a failure."""
+    return isinstance(o, dict) and o.get("success") is True and ("errors" not in o or o["errors"] == [])
+
+
+def d1_statement_rows(data, api_only=False):
+    """The rows of ONE D1 statement, fail closed (review round 3, P1 1): the API's answer {"success": true, "errors": [],
+    "result": [statement]} or (unless api_only) wrangler --json's [statement], the statement {"success": true,
+    "results": [...]}. A missing or non-true success, or a non-empty errors array, at either level is
+    CheckInputError d1_unreadable, even beside rows (a partial result next to an error is never read as whole); so are
+    a bare row list and more than one statement. Messages carry Cloudflare's numeric codes only, never its text."""
+    if isinstance(data, dict):
+        if not _d1_clean(data):
+            raise CheckInputError("d1_unreadable", f"D1 answer: success not true, or an error reported{_d1_codes(data)}")
+        data = data.get("result")
+    elif api_only:
+        raise CheckInputError("d1_unreadable", "D1 answer off the API's shape")
+    if not isinstance(data, list) or len(data) != 1 or not isinstance(data[0], dict) or "results" not in data[0]:
+        raise CheckInputError("d1_unreadable", "D1 answer: not exactly one statement's result (a bare row list has no success flag)")
+    st = data[0]
+    if not _d1_clean(st):
+        raise CheckInputError("d1_unreadable", f"D1 statement: success not true, or an error reported{_d1_codes(st)}")
+    if not isinstance(st["results"], list):
+        raise CheckInputError("d1_unreadable", "D1 statement has no result rows")
+    return st["results"]
 
 
 def problem_of(path):
@@ -269,15 +298,20 @@ def problem_of(path):
 # off on the table, a superuser or BYPASSRLS login, the table's owner (without FORCE), or a PERMISSIVE policy for
 # SELECT (or ALL) USING (true) that applies to it (PUBLIC or a role it has the privileges of) and no RESTRICTIVE policy
 # for SELECT that applies to it. Anything else (a narrower USING, no policy) may show part of the log: false.
-_APPLIES = ("EXISTS (SELECT 1 FROM unnest(p.roles) AS x(rn) WHERE CASE WHEN x.rn = 'public' THEN true "
-            "ELSE pg_has_role(current_user, x.rn, 'USAGE') END)")
-AWARD_LOG_FULL_VIEW = f"""(SELECT (NOT c.relrowsecurity) OR r.rolsuper OR r.rolbypassrls
-          OR (NOT c.relforcerowsecurity AND pg_has_role(current_user, c.relowner, 'USAGE'))
-          OR (EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'oma_credit_awards'
+_APPLIES = ("EXISTS (SELECT 1 FROM pg_catalog.unnest(p.roles) AS x(rn) WHERE CASE WHEN x.rn = 'public' THEN true "
+            "ELSE pg_catalog.pg_has_role(current_user, x.rn, 'USAGE') END)")
+# (review round 3, P1 2: only a real table counts, relkind 'r' or partitioned 'p', checked before every RLS branch: a view
+# has relrowsecurity false and could hide rows; every catalog name is pg_catalog-qualified, so no object on the
+# search_path can stand in for one)
+AWARD_LOG_FULL_VIEW = f"""(SELECT c.relkind IN ('r', 'p') AND (
+          (NOT c.relrowsecurity) OR r.rolsuper OR r.rolbypassrls
+          OR (NOT c.relforcerowsecurity AND pg_catalog.pg_has_role(current_user, c.relowner, 'USAGE'))
+          OR (EXISTS (SELECT 1 FROM pg_catalog.pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'oma_credit_awards'
                        AND p.permissive = 'PERMISSIVE' AND p.cmd IN ('SELECT', 'ALL') AND p.qual = 'true' AND {_APPLIES})
-              AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'oma_credit_awards'
-                       AND p.permissive = 'RESTRICTIVE' AND p.cmd IN ('SELECT', 'ALL') AND {_APPLIES}))
-     FROM pg_class c JOIN pg_roles r ON r.rolname = current_user WHERE c.oid = 'public.oma_credit_awards'::regclass)"""
+              AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'oma_credit_awards'
+                       AND p.permissive = 'RESTRICTIVE' AND p.cmd IN ('SELECT', 'ALL') AND {_APPLIES})))
+     FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r ON r.rolname = current_user
+     WHERE c.oid = 'public.oma_credit_awards'::pg_catalog.regclass)"""
 
 
 def awards_sql(paths, source="log"):

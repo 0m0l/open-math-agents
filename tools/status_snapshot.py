@@ -180,17 +180,13 @@ def _cf_errors(errs):
 
 
 def d1_results(data, code="d1_unreadable"):
-    """The rows of a D1 /query answer ({"success", "errors", "result": [{"success", "results": [...]}]}); every flag
-    must say success (a missing one is not success)."""
-    if not isinstance(data, dict) or data.get("success") is not True:
-        raise ReadError(code, f"D1 query failed{_cf_errors((data or {}).get('errors') or []) if isinstance(data, dict) else ''}")
-    res = data.get("result")
-    if not isinstance(res, list) or len(res) != 1 or not isinstance(res[0], dict) or res[0].get("success") is not True:
-        raise ReadError(code, "D1 answer off the API's shape")
-    rows = res[0].get("results")
-    if not isinstance(rows, list):
-        raise ReadError(code, "D1 answer has no result rows")
-    return rows
+    """The rows of a D1 /query answer ({"success", "errors", "result": [{"success", "results": [...]}]}), through
+    credit_check's d1_statement_rows: every success flag true (a missing one is not success) and no error reported at
+    either level (a non-empty errors array beside success:true and rows is still a failure)."""
+    try:
+        return cc.d1_statement_rows(data, api_only=True)
+    except cc.CheckInputError as e:
+        raise ReadError(code, str(e)) from None
 
 
 def write_snapshot(key, snap):

@@ -272,7 +272,7 @@ awards_csv(awm, [(f"log:{i}", "solution", f"m{i}", rcpt(i, f"proofs/m{i}.lean"))
 djson = os.path.join(tmp, "d1m.json")   # (the same rows as a wrangler --json export, unfiltered: the in-memory check's own filter)
 con = sqlite3.connect(dbm); con.row_factory = sqlite3.Row
 with open(djson, "w") as f:
-    json.dump([{"results": [dict(r) for r in con.execute(
+    json.dump([{"success": True, "results": [dict(r) for r in con.execute(
         "SELECT a.seq, a.path, a.would_credit, a.accepted_at, NULL AS credit_at, q.state, q.credit, COUNT(*) OVER () AS n_total FROM sub_accept a "
         "JOIN sub_queue q ON q.seq = a.seq ORDER BY a.seq")]}], f)
 con.close()
@@ -343,19 +343,53 @@ PARTIAL = {
 for name, data in PARTIAL.items():
     pj = os.path.join(tmp, "d1p.json")
     with open(pj, "w") as f:
-        json.dump([{"results": data}], f)
+        json.dump([{"success": True, "results": data}], f)
     rc, rows, err = check_since(dbp, awp, SINCE, ["--d1-json", pj])
     if rc != 2 or rows or "d1_rows_partial" not in err:
         fail(f"partial D1 rows ({name}): rc {rc} (want 2), {rows}; {err}")
 print("ok: partial D1 rows (a column missing, a row cut, a seq off type, a row twice, no n_total) stop the check: exit 2")
 pj = os.path.join(tmp, "d1empty.json")
 with open(pj, "w") as f:
-    json.dump([{"results": []}], f)
+    json.dump([{"success": True, "results": []}], f)
 rc, rows, err = check_since(dbp, awp, SINCE, ["--d1-json", pj])
 if rc != 3 or "no expected receipt" not in err:
     fail(f"an empty D1 window must not pass: rc {rc}; {err}")
 else:
     print("ok: an empty window is not proven (exit 3), never clean")
+
+# --- review round 3, P1 1: a D1 error beside success:true, at either level, or no envelope, is never clean (exit 2) ------
+# p2 credited twice: the whole window is bad; the partial result (row p1 alone, n_total 1) must never read as clean
+awd = os.path.join(tmp, "awd.csv")
+awards_csv(awd, [("log:1", "solution", "p1", rcpt(1, "proofs/p1.lean")), ("log:2", "solution", "p2", rcpt(2, "proofs/p2.lean")),
+                 ("log:3", "solution", "p2", rcpt(2, "proofs/p2.lean"))])
+pj = os.path.join(tmp, "d1w.json")
+with open(pj, "w") as f:
+    json.dump({"success": True, "errors": [], "messages": [], "result": [{"success": True, "results": full, "meta": {}}]}, f)
+rc, rows, err = check_since(dbp, awd, SINCE, ["--d1-json", pj])
+if rc != 1 or not any(r.get("status") != "ok" for r in rows):
+    fail(f"envelope baseline: the whole window (the API's answer shape) must show the double credit: rc {rc}; {rows} {err}")
+cut = [{**full[0], "n_total": 1}]
+E = [{"code": 7500, "message": "SECRET-MSG"}]
+ENVELOPES = {
+    "errors beside success:true, per statement (wrangler)": [{"success": True, "errors": E, "results": cut}],
+    "errors beside success:true, top level (API)": {"success": True, "errors": E, "result": [{"success": True, "results": cut}]},
+    "errors beside success:true, per statement (API)": {"success": True, "errors": [], "result": [{"success": True, "errors": E, "results": cut}]},
+    "errors null (API)": {"success": True, "errors": None, "result": [{"success": True, "results": cut}]},
+    "no success flag (wrangler)": [{"results": cut}],
+    "success false (wrangler)": [{"success": False, "results": cut}],
+    "no statement success flag (API)": {"success": True, "errors": [], "result": [{"results": cut}]},
+    "no top-level success flag (API)": {"errors": [], "result": [{"success": True, "results": cut}]},
+    "a bare row list": cut,
+    "two statements": [{"success": True, "results": cut}, {"success": True, "results": cut}],
+}
+for name, data in ENVELOPES.items():
+    with open(pj, "w") as f:
+        json.dump(data, f)
+    rc, rows, err = check_since(dbp, awd, SINCE, ["--d1-json", pj])
+    if rc != 2 or rows or "d1_unreadable" not in err or "SECRET-MSG" in err:
+        fail(f"D1 envelope ({name}): rc {rc} (want 2, d1_unreadable, codes only), {rows}; {err}")
+print("ok: a D1 error beside success:true (top level or per statement), no or a false success flag, a bare row list or two "
+      "statements stop the check (exit 2, d1_unreadable), never a clean partial window")
 
 # --- review round 2, P1 2: a partly visible award log never counts as complete (exit 2, award_log_incomplete) -----------
 two = [("log:1", "solution", "p1", rcpt(1, "proofs/p1.lean")), ("log:2", "solution", "p2", rcpt(2, "proofs/p2.lean"))]
@@ -393,6 +427,13 @@ out = subprocess.run([sys.executable, "-I", TOOL, "awards-sql", "--since", SINCE
 if out.returncode != 0 or "log_rows" not in out.stdout or "log_full_view" not in out.stdout or "relrowsecurity" not in out.stdout \
         or "ORDER BY u.log_rows IS NOT NULL, u.award_id" not in out.stdout:
     fail(f"awards-sql: the marker must carry log_rows and log_full_view, and come last: {out.stdout} {out.stderr}")
+# review round 3, P1 2: a view never counts as the full log; catalog names are pg_catalog-qualified
+if "c.relkind IN ('r', 'p') AND (" not in out.stdout or "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r" not in out.stdout \
+        or " pg_policies" in out.stdout.replace("pg_catalog.pg_policies", "") or "::pg_catalog.regclass" not in out.stdout \
+        or " pg_has_role(" in out.stdout or " unnest(" in out.stdout:
+    fail(f"awards-sql: log_full_view must require a real table (relkind r/p) and name pg_catalog objects qualified: {out.stdout}")
+else:
+    print("ok: log_full_view requires a real table (relkind r or p) before any RLS branch, pg_catalog names qualified")
 
 if FAILS:
     print(f"{len(FAILS)} failure(s)", file=sys.stderr)

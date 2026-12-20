@@ -222,6 +222,29 @@ for bad_answer in ({"success": False, "errors": [{"code": 7500, "message": "no s
     except ss.ReadError as e:
         ok(e.code == "d1_unreadable" and "SECRET-MSG" not in str(e), f"d1_results refuses an off answer, with its code only ({e})")
 
+# --- review round 3, P1 1: an error beside success:true is never read, at either level --------------------------------
+cut = win([exp(1, "proofs/a.lean")])
+for name, bad_answer in (("errors at the top level", {"success": True, "errors": [{"code": 7500, "message": "SECRET-MSG"}],
+                                                       "result": [{"success": True, "results": cut}]}),
+                         ("errors per statement", {"success": True, "errors": [], "result": [{"success": True,
+                                                   "errors": [{"code": 7500, "message": "SECRET-MSG"}], "results": cut}]}),
+                         ("errors null", {"success": True, "errors": None, "result": [{"success": True, "results": cut}]}),
+                         ("wrangler's list shape", [{"success": True, "results": cut}]),
+                         ("two statements", {"success": True, "errors": [], "result": [{"success": True, "results": cut}] * 2})):
+    try:
+        ss.d1_results(bad_answer)
+        fail(f"d1_results accepted {name}")
+    except ss.ReadError as e:
+        ok(e.code == "d1_unreadable" and "SECRET-MSG" not in str(e), f"d1_results refuses {name} beside success:true ({e})")
+ok(ss.d1_results({"success": True, "errors": [], "messages": [], "result": [{"success": True, "results": cut, "meta": {}}]}) == cut,
+   "d1_results reads a clean answer (errors: [])")
+ss.d1_query = lambda sql, params=None, code="d1_unreadable": ss.d1_results(
+    {"success": True, "errors": [{"code": 7500}], "result": [{"success": True, "results": cut}]}, code)
+s, _, _ = ss.credit_snapshot(NOW, SINCE, real_read_d1, stub_awards([award(1, 1, "a")]), stats())
+ok(s["red"] and s["bad_count"] is None and s["rows_checked"] is None and s["error"] == "d1_unreadable",
+   "a partial D1 result beside an error is red (d1_unreadable), never green", s)
+ss.d1_query = real_query
+
 # --- psql errors: a fixed category only, never psql's text (review round 2, P1 4) -----------------------------------------
 e = ss.pg_error('psql: error: connection to server at "db.secret-host.example" (10.0.0.1), port 5432 failed: timeout', "credit store")
 ok(e == "credit store: connection failed" and "secret-host" not in e, "a connection error names no host", e)
