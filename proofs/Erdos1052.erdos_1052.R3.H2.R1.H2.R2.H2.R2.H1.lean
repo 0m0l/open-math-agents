@@ -11,8 +11,8 @@ theorem upk1052_sum_all (n : ℕ) (hn : 0 < n) :
   have hset : n.divisors.filter (fun d => d.Coprime (n / d))
       = insert n (Erdos1052.properUnitaryDivisors n) := by
     ext d
-    simp only [mem_filter, mem_divisors, mem_insert,
-      Erdos1052.properUnitaryDivisors, mem_Ico]
+    simp only [Finset.mem_filter, mem_divisors, Finset.mem_insert,
+      Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
     constructor
     · rintro ⟨⟨hd, -⟩, hc⟩
       rcases (le_of_dvd hn hd).lt_or_eq with h | h
@@ -20,7 +20,7 @@ theorem upk1052_sum_all (n : ℕ) (hn : 0 < n) :
       · left; exact h
     · rintro (rfl | ⟨⟨_, _⟩, hd, hc⟩)
       · refine ⟨⟨dvd_rfl, hn.ne'⟩, ?_⟩
-        rw [div_self hn]; exact coprime_one_right _
+        rw [Nat.div_self hn.ne']; exact coprime_one_right _
       · exact ⟨⟨hd, hn.ne'⟩, hc⟩
   rw [hset, sum_insert, add_comm]
   simp [Erdos1052.properUnitaryDivisors]
@@ -40,7 +40,7 @@ theorem upk1052_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.pr
     pos_of_ne_zero (upk1052_prod_ne_zero n T hT)
   have hdiv : n / (∏ p ∈ T, p ^ n.factorization p)
       = ∏ p ∈ n.primeFactors \ T, p ^ n.factorization p := by
-    exact div_eq_of_eq_mul_left hd0 hn'.symm
+    exact Nat.div_eq_of_eq_mul_left hd0 hn'.symm
   simp only [mem_filter, mem_divisors]
   refine ⟨⟨Dvd.intro_left _ hn', hn.ne'⟩, ?_⟩
   rw [hdiv]
@@ -48,7 +48,7 @@ theorem upk1052_sub_mem (n : ℕ) (hn : 0 < n) (T : Finset ℕ) (hT : T ⊆ n.pr
   intro p hp
   apply Coprime.prod_right
   intro q hq
-  rw [mem_sdiff] at hq
+  rw [Finset.mem_sdiff] at hq
   have hpP := (mem_primeFactors.1 (hT hp)).1
   have hqP := (mem_primeFactors.1 hq.1).1
   apply Coprime.pow
@@ -87,16 +87,16 @@ theorem upk1052_right_inv (n : ℕ) (hn : 0 < n) (d : ℕ)
   apply prod_congr rfl
   intro p hp
   have hp' := mem_primeFactors.1 hp
-  have hnd : n = d * (n / d) := (mul_div_cancel' hd).symm
+  have hnd : n = d * (n / d) := (Nat.mul_div_cancel' hd).symm
   have hz : (n / d).factorization p = 0 := by
     apply factorization_eq_zero_of_not_dvd
     intro h
-    have := dvd_gcd hp'.2.1 h
+    have := Nat.dvd_gcd hp'.2.1 h
     rw [Coprime.gcd_eq_one hc] at this
     exact hp'.1.not_dvd_one this
   have h2 : n.factorization p = d.factorization p := by
     conv_lhs => rw [hnd]
-    rw [factorization_mul hd0 hq0, Finsupp.add_apply, hz, add_zero]
+    rw [Nat.factorization_mul hd0 hq0, Finsupp.add_apply, hz, add_zero]
   rw [h2]
 
 theorem upk1052_sum_eq_prod (n : ℕ) (hn : 0 < n) :
@@ -106,14 +106,14 @@ theorem upk1052_sum_eq_prod (n : ℕ) (hn : 0 < n) :
   symm
   apply sum_nbij' (fun T => ∏ p ∈ T, p ^ n.factorization p) (fun d => d.primeFactors)
   · intro T hT
-    rw [mem_powerset] at hT
+    rw [Finset.mem_powerset] at hT
     exact upk1052_sub_mem n hn T hT
   · intro d hd
     simp only [mem_filter, mem_divisors] at hd
-    rw [mem_powerset]
+    rw [Finset.mem_powerset]
     exact primeFactors_mono hd.1.1 hn.ne'
   · intro T hT
-    rw [mem_powerset] at hT
+    rw [Finset.mem_powerset] at hT
     exact upk1052_pf_prod n T hT
   · intro d hd
     exact upk1052_right_inv n hn d hd
@@ -237,7 +237,7 @@ theorem upk1052_main : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2.H1 := by
     have hn := hup.2
     have hform := upk1052_formula n hup
     refine ⟨?_, ?_, ?_⟩
-    · rw [card_image_of_injOn (upk1052_injOn n), hk]
+    · rw [Finset.card_image_of_injOn (upk1052_injOn n), hk]
     · intro q hq
       obtain ⟨p, hp, rfl⟩ := mem_image.1 hq
       have hpp := (mem_primeFactors.1 hp).1
