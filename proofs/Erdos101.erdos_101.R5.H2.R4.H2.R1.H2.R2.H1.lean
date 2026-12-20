@@ -2,9 +2,8 @@ import OMAReductions.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2
 
 /-! Triangle removal for the graph formed by choosing three points per block. -/
 
-open Finset Subtype SimpleGraph
+open Finset SimpleGraph Function
 
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
   classical
   intro ε hε
@@ -62,7 +61,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
         I L z.1 ∧ I L z.2.1 ∧ I M z.2.1 ∧ I M z.2.2 ∧ I K z.2.2 ∧ I K z.1} : Set (P × P × P))
   change d / 2 * (V.card : ℝ)^3 ≤ (S.ncard : ℝ)
   have good (s : U) : ∃ z : P × P × P, z ∈ S ∧
-      s.val.image val = {z.1,z.2.1,z.2.2} := by
+      s.val.image Subtype.val = {z.1,z.2.1,z.2.2} := by
     obtain ⟨hs, outside⟩ := mem_sdiff.mp s.property
     have hc := mem_cliqueFinset_iff.mp hs
     obtain ⟨a,b,c,hab,hac,hbc,he⟩ := is3Clique_iff.mp hc
@@ -96,7 +95,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2.H1 := by
     rw [Set.ncard_eq_toFinset_card S finiteS]
     have h := Fintype.card_le_of_injective
       (fun s : U => (⟨f s, finiteS.mem_toFinset.mpr (hf s)⟩ : finiteS.toFinset))
-      (fun _ _ e => fi (congrArg val e))
+      (fun _ _ e => fi (congrArg Subtype.val e))
     simpa using h
   have sum : U.card + A.card = (G.cliqueFinset 3).card := by
     rw [← countT]; exact card_sdiff_add_card_eq_card sub
