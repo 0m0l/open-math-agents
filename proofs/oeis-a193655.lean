@@ -26,7 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
       have e : ∀ k ∈ range (n + 1),
           ((r (n + 1 - (k + 1)) : ℕ) : ℚ) = ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [add_sub_add_right]
+        rw [Nat.add_sub_add_right]
       rw [sum_congr rfl e, ih, sub_zero, hrs n]
       ring
   have Tb : ∀ n : ℕ, ∑ k ∈ range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
@@ -40,7 +40,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
           ((k + 1 : ℕ) : ℚ) * ((r (n + 1 - (k + 1)) : ℕ) : ℚ) =
             (k : ℚ) * ((r (n - k) : ℕ) : ℚ) + ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [add_sub_add_right]
+        rw [Nat.add_sub_add_right]
         push_cast
         ring
       rw [sum_congr rfl e, sum_add_distrib, ih, Ta n, cast_zero, zero_mul]
@@ -63,7 +63,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
           (((k + 1) % 2 : ℕ) : ℚ) * ((r (n + 1 - (k + 1)) : ℕ) : ℚ) =
             ((r (n - k) : ℕ) : ℚ) - ((k % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [add_sub_add_right, mod1 k]
+        rw [Nat.add_sub_add_right, mod1 k]
         ring
       rw [sum_congr rfl e, sum_sub_distrib, ih, Ta n, zero_mod, cast_zero,
         zero_mul]
@@ -161,6 +161,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
     coeff_one]
   rcases lt_or_ge m 7 with hm | hm
   · interval_cases m <;> norm_num [vq]
-  · obtain ⟨k, rfl⟩ := exists_eq_add_of_le' (by omega : 7 ≤ m)
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 7 ≤ m)
     simp (disch := omega) only [if_pos, if_neg, add_sub_assoc, reduceSub, add_zero]
     linear_combination hrec k
