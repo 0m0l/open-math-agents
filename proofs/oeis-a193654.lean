@@ -26,8 +26,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
       have e : ∀ k ∈ range (n + 1),
           ((r (n + 1 - (k + 1)) : ℕ) : ℚ) = ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.add_sub_add_right]
-      rw [sum_congr rfl e, ih, sub_zero, hrs n]
+        rw [add_sub_add_right]
+      rw [sum_congr rfl e, ih, Nat.sub_zero, hrs n]
       ring
   have Tb : ∀ n : ℕ, ∑ k ∈ range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
       2 ^ n - 1 := by
@@ -40,7 +40,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
           ((k + 1 : ℕ) : ℚ) * ((r (n + 1 - (k + 1)) : ℕ) : ℚ) =
             (k : ℚ) * ((r (n - k) : ℕ) : ℚ) + ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.add_sub_add_right]
+        rw [add_sub_add_right]
         push_cast
         ring
       rw [sum_congr rfl e, sum_add_distrib, ih, Ta n, cast_zero, zero_mul]
@@ -63,7 +63,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
           (((k + 1) % 2 : ℕ) : ℚ) * ((r (n + 1 - (k + 1)) : ℕ) : ℚ) =
             ((r (n - k) : ℕ) : ℚ) - ((k % 2 : ℕ) : ℚ) * ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        rw [Nat.add_sub_add_right, mod1 k]
+        rw [add_sub_add_right, mod1 k]
         ring
       rw [sum_congr rfl e, sum_sub_distrib, ih, Ta n, zero_mod, cast_zero,
         zero_mul]
@@ -126,22 +126,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  have e1 : PowerSeries.mk (fun n => a n) *
+  have e1 : PowerSeries.mk (fun n => (a n : ℚ)) *
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
       (C : ℚ →+* PowerSeries ℚ) 5 *
-          (PowerSeries.mk (fun n => a n) * X ^ 1)
+          (mk (fun n => (a n : ℚ)) * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 36 *
-          (PowerSeries.mk (fun n => a n) * X ^ 4)
+          (mk (fun n => (a n : ℚ)) * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 16 *
-          (mk (fun n => a n) * X ^ 7)
-        - mk (fun n => a n)
+          (mk (fun n => (a n : ℚ)) * X ^ 7)
+        - mk (fun n => (a n : ℚ))
         - (C : ℚ →+* PowerSeries ℚ) 3 *
-          (mk (fun n => a n) * X ^ 2)
+          (mk (fun n => (a n : ℚ)) * X ^ 2)
         - (C : ℚ →+* PowerSeries ℚ) 21 *
-          (mk (fun n => a n) * X ^ 3)
+          (mk (fun n => (a n : ℚ)) * X ^ 3)
         - (C : ℚ →+* PowerSeries ℚ) 32 *
-          (mk (fun n => a n) * X ^ 6) := by
+          (mk (fun n => (a n : ℚ)) * X ^ 6) := by
     rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 5,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 36,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 16,
