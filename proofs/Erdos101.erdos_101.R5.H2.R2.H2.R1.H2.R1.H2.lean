@@ -27,7 +27,7 @@ theorem bezout_const {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationM
     obtain ⟨a, b, hab⟩ := (hirr.coprime_iff_not_dvd).mpr hndvd
     obtain ⟨s, hsm, hs⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors R) a
     obtain ⟨t, htm, ht⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors R) b
-    rw [Algebra.smul_def, algebraMap_apply] at hs ht
+    rw [Algebra.smul_def, Polynomial.algebraMap_apply] at hs ht
     refine ⟨C t * IsLocalization.integerNormalization (nonZeroDivisors R) a,
       C s * IsLocalization.integerNormalization (nonZeroDivisors R) b,
       s * t, ?_, ?_⟩
@@ -49,7 +49,7 @@ theorem uni_roots (h : MvPolynomial (Fin 1) ℝ) (hh : h ≠ 0) :
     have hb := MvPolynomial.eq_C_of_isEmpty b
     rw [ha, hb, MvPolynomial.eval_C, MvPolynomial.eval_C] at hab
     rw [ha, hb, hab]
-  refine ⟨map (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ))
+  refine ⟨MvPolynomial.map (MvPolynomial.eval (Fin.elim0 : Fin 0 → ℝ))
     (MvPolynomial.finSuccEquiv ℝ 0 h), ?_, ?_⟩
   · intro h0
     apply hh
@@ -74,16 +74,16 @@ theorem coord_one (F G : MvPolynomial (Fin 2) ℝ) (hF : Irreducible F) (hFG : �
   obtain ⟨q, hq, hqe⟩ := uni_roots h hh
   refine ⟨q, hq, ?_⟩
   intro v hvF hvG
-  have hvF' : eval (v 0) (map (MvPolynomial.eval (Fin.tail v))
+  have hvF' : eval (v 0) (MvPolynomial.map (MvPolynomial.eval (Fin.tail v))
       (MvPolynomial.finSuccEquiv ℝ 1 F)) = 0 := by
     rw [← MvPolynomial.eval_eq_eval_mv_eval', Fin.cons_self_tail]
     exact hvF
-  have hvG' : eval (v 0) (map (MvPolynomial.eval (Fin.tail v))
+  have hvG' : eval (v 0) (MvPolynomial.map (MvPolynomial.eval (Fin.tail v))
       (MvPolynomial.finSuccEquiv ℝ 1 G)) = 0 := by
     rw [← MvPolynomial.eval_eq_eval_mv_eval', Fin.cons_self_tail]
     exact hvG
   have key := congrArg (fun P => eval (v 0)
-    (map (MvPolynomial.eval (Fin.tail v)) P)) hab
+    (MvPolynomial.map (MvPolynomial.eval (Fin.tail v)) P)) hab
   simp only [map_add, map_mul, eval_add, eval_mul,
     map_C, eval_C] at key
   rw [hvF', hvG', mul_zero, mul_zero, add_zero] at key
