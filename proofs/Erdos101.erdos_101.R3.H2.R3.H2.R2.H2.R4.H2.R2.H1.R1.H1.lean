@@ -29,7 +29,7 @@ private theorem dense_triple {α : Type} [DecidableEq α] (U : Finset α)
       obtain ⟨hsub, hcard⟩ := mem_powersetCard.mp (hG hs)
       rw [bipartiteAbove, filter_mem_eq_inter, inter_eq_right.mpr hsub, hcard]
     _ ≤ _ := by
-      apply mul_le_mul_left
+      apply Nat.mul_le_mul_left
       let L (y : α) := U.filter (fun x => ({v,x,y} : Finset α) ∈ G)
       change (star v).card ≤ ∑ y ∈ U, (L y).card
       rw [← card_sigma (σ := fun _ : α => α) U L]
@@ -94,22 +94,22 @@ private lemma large_common {α : Type} [DecidableEq α]
       _ = U.card * n + (U.filter (bad x)).card * (c ^ 2 * n) := by
         rw [sum_add_distrib, ← sum_filter]
         simp
-      _ ≤ n * n + 4 * (n * n) := add_le_add (mul_le_mul_right _ size)
-        (mul_le_mul count (mul_le_mul_right _ large))
+      _ ≤ n * n + 4 * (n * n) := Nat.add_le_add (Nat.mul_le_mul_right _ size)
+        (Nat.mul_le_mul count (Nat.mul_le_mul_right _ large))
       _ = 5 * n ^ 2 := by ring
   have total : 9 * n ^ 4 ≤ 5 * n ^ 4 := calc
     _ = (3 * n ^ 2) ^ 2 := by ring
     _ ≤ (c * ∑ y ∈ U, (U.filter (fun x => y ∈ F x)).card) ^ 2 :=
-      pow_le_pow_left mass 2
+      Nat.pow_le_pow_left mass 2
     _ ≤ c ^ 2 * (U.card * (∑ x ∈ U, ∑ z ∈ U, (F x ∩ F z).card)) := by
       rw [mul_pow]
-      exact mul_le_mul_left _ (codegree_bound U F sub)
+      exact Nat.mul_le_mul_left _ (codegree_bound U F sub)
     _ = U.card * ∑ x ∈ U, c ^ 2 * (∑ z ∈ U, (F x ∩ F z).card) := by
       rw [mul_left_comm]
       exact congrArg (U.card * ·) (mul_sum ..)
-    _ ≤ n * ∑ _x ∈ U, 5 * n ^ 2 := mul_le_mul size (sum_le_sum row)
+    _ ≤ n * ∑ _x ∈ U, 5 * n ^ 2 := Nat.mul_le_mul size (sum_le_sum row)
     _ = n * (U.card * (5 * n ^ 2)) := by simp
-    _ ≤ n * (n * (5 * n ^ 2)) := mul_le_mul_left _ (mul_le_mul_right _ size)
+    _ ≤ n * (n * (5 * n ^ 2)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ size)
     _ = 5 * n ^ 4 := by ring
   exact (show 9 ≤ 5 from le_of_mul_le_mul_right total (by positivity)).not_gt (by decide)
 
@@ -124,8 +124,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R2_H2_R4_H2_R2_H1_R1
   let n := U.card + B.card
   have pos : 0 < n := lt_of_lt_of_le (by positivity : 0 < c ^ 2) large
   have hu : U.Nonempty := by
-    have hg : 0 < G.card := pos_of_mul_pos_left
-      (lt_of_lt_of_le (pow_pos pos 3) dense)
+    have hg : 0 < G.card := pos_of_mul_pos_right
+      (lt_of_lt_of_le (pow_pos pos 3) dense) (by omega)
     obtain ⟨s, hs⟩ := card_pos.mp hg
     obtain ⟨sub, card⟩ := mem_powersetCard.mp (triples hs)
     exact card_pos.mp (by have := card_le_card sub; omega)
