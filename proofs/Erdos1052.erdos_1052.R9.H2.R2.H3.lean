@@ -70,7 +70,7 @@ private lemma prod_eq_two_mul_and_self {n : ℕ} (h : Erdos1052.IsUnitaryPerfect
       have hnd : ¬ q ∣ n / d := fun h' => hqp.not_dvd_one (hc.gcd_eq_one ▸ Nat.dvd_gcd hqd h')
       have hq0 : n / d ≠ 0 := (div_pos (le_of_dvd hpos hdn) (pos_of_ne_zero hd0)).ne'
       conv_rhs => rw [← Nat.mul_div_cancel' hdn]
-      rw [factorization_mul hd0 hq0, Finsupp.add_apply, factorization_eq_zero_of_not_dvd hnd, add_zero]
+      rw [Nat.factorization_mul hd0 hq0, Finsupp.add_apply, factorization_eq_zero_of_not_dvd hnd, add_zero]
     · by_contra h'; exact hq (Nat.support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
   refine ⟨?_, (heq_pp n hself_mem).symm⟩
   rw [← hsum, prod_one_add]
@@ -105,7 +105,7 @@ private lemma three_odd_bound {a b c : ℕ} (ha : Odd a) (hb : Odd b) (hc : Odd 
     calc 105 * ((1 + (2 * tx + 1)) * (1 + (2 * ty + 1)) * (1 + (2 * tz + 1)))
         = (3 * (1 + (2 * tx + 1))) * (5 * (1 + (2 * ty + 1))) * (7 * (1 + (2 * tz + 1))) := by ring
       _ ≤ (4 * (2 * tx + 1)) * (6 * (2 * ty + 1)) * (8 * (2 * tz + 1)) :=
-          mul_le_mul (Nat.mul_le_mul (by omega) (by omega)) (by omega)
+          Nat.mul_le_mul (Nat.mul_le_mul (by omega) (by omega)) (by omega)
       _ = 192 * ((2 * tx + 1) * (2 * ty + 1) * (2 * tz + 1)) := by ring
   rcases lt_or_gt_of_ne hab with h1 | h1 <;> rcases lt_or_gt_of_ne hac with h2 | h2 <;>
     rcases lt_or_gt_of_ne hbc with h3 | h3
