@@ -28,8 +28,11 @@ const forwarded = /^\/(?:api\/(?:submit|receipts|queue|imports\/[1-9]\d*|submiss
 
 export async function submissionIngress(req: Request, binding: Binding, legacy: () => Promise<Response>): Promise<Response> {
   const url = new URL(req.url);
-  if (!forwarded.test(url.pathname) || !(binding.OMA_HETZNER_ORIGIN || binding.OMA_HANDOFF_ORIGIN)) return legacy();
+  if (!(binding.OMA_HETZNER_ORIGIN || binding.OMA_HANDOFF_ORIGIN)) return legacy();
   const path = url.pathname.replace(/\/$/, "");
+  const oldCredit = req.method === "POST" && (path === "/api/ledger" || path === "/api/verdict/batch" ||
+    (path === "/api/verdict" && !req.headers.has("x-lts-credit")));
+  if (!oldCredit && !forwarded.test(url.pathname)) return legacy();
   const write = req.method === "POST" && path === "/api/submit";
   let payload = req;
   const headers = new Headers();
@@ -56,15 +59,27 @@ export async function submissionIngress(req: Request, binding: Binding, legacy: 
       if (response.ok || !await fenced()) return response;
     }
   }
+  if (oldCredit) return Response.json({ error: "legacy_credit_retired" }, { status: 410 });
   if (!write && req.method !== "GET") return Response.json({ error: "legacy_queue_disabled" }, { status: 410 });
   if (write) headers.set("Content-Type","application/json");
   if (path === "/api/submit") {
     const auth = payload.headers.get("authorization");
     if (auth?.startsWith("Bearer lts_")) headers.set("Authorization", auth);
   }
-  return fetch(destination + path + url.search, {
-    method: req.method, headers, body: write ? payload.body : undefined, redirect: "error", signal: AbortSignal.timeout(35_000),
+  // The one redirect contract is a published path resolving to immutable
+  // bytes. Never follow it upstream with the handoff headers.
+  const source = path === "/api/catalogue" && url.searchParams.has("path") && url.searchParams.get("source") === "1";
+  const response = await fetch(destination + path + url.search, {
+    method: req.method, headers, body: write ? payload.body : undefined,
+    redirect: source ? "manual" : "error", signal: AbortSignal.timeout(35_000),
   });
+  if (response.status < 300 || response.status >= 400) return response;
+  await response.body?.cancel();
+  const location = response.headers.get("location");
+  if (!source || response.status !== 302 || !location || !/^\/api\/files\/[a-f0-9]{64}$/.test(location)) {
+    return Response.json({ error: "invalid_catalogue_redirect" }, { status: 502, headers: { "cache-control": "no-store" } });
+  }
+  return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
 }
 
 type CatalogueStatus = {

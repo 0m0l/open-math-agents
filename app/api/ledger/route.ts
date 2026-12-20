@@ -22,6 +22,7 @@ function maintainer(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (process.env.OMA_HETZNER_ORIGIN) return json({ error: "legacy_credit_retired" }, 410);
   const text = await req.text().catch(() => "");
   if (text.length > MAX_BYTES) return json({ error: "too_large", max_bytes: MAX_BYTES }, 413);
   let b: { oidc?: unknown; entries?: unknown } | null = null;

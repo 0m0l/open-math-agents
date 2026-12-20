@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
@@ -141,6 +143,71 @@ test("in-flight POST crossing the fence transfers once, only public routes and n
     assert.equal((await submissionIngress(new Request("https://site.test"+path), binding, async () => new Response(null,{status:404}))).status,404);
   }
   assert.equal((await submissionIngress(new Request("https://site.test/api/queue",{method:"POST"}),binding,()=>assert.fail())).status,410);
+});
+
+test("the receipt fence retires every legacy math credit writer, retaining reads and authenticated projection", async t => {
+  const { db } = await open(":memory:", true);
+  t.after(() => db.close());
+  t.mock.method(globalThis, "fetch", () => assert.fail("credit must never proxy to a submission endpoint"));
+  const origin = "https://coordinator.test";
+  const binding = { OMA_HANDOFF_ORIGIN: origin, OMA_HANDOFF_KEY: random(32), SUBMISSIONS: d1(db) };
+  const writes = ["/api/ledger", "/api/ledger/", "/api/verdict", "/api/verdict/batch"];
+  const route = async (config, path, init = { method: "POST" }) =>
+    (await submissionIngress(new Request("https://site.test" + path, init), config, async () => new Response())).status;
+  for (const path of writes) assert.equal(await route(binding, path), 200);
+  db.exec("INSERT INTO sub_meta VALUES ('hz_fence','checkpoint')");
+  for (const config of [binding, { OMA_HETZNER_ORIGIN: origin }]) {
+    for (const path of writes) assert.equal(await route(config, path), 410);
+    assert.equal(await route(config, "/api/ledger?pr=5", { method:"GET" }), 200);
+    const projection = { method:"POST", headers:{ "x-lts-credit":"checked by the verdict route" } };
+    assert.equal(await route(config, "/api/verdict", projection), 200);
+    assert.equal(await route(config, "/api/ledger", projection), 410);
+  }
+});
+
+test("Fetch passes only a relative, immutable source redirect through the public host", async t => {
+  const file = "/api/files/" + digest("published");
+  let location = file, status = 302, requests = 0;
+  const listener = createServer((_, res) => {
+    requests++;
+    res.writeHead(status, { location, "set-cookie": "private=value", "cache-control": "public" });
+    res.end("upstream body");
+  });
+  try {
+    listener.listen(0, "127.0.0.1");
+    await once(listener, "listening");
+  } catch (e) {
+    if (e.code === "EPERM" && !process.env.CI) return t.skip("loopback listeners disabled here");
+    throw e;
+  }
+  t.after(() => listener.close());
+  const local = "http://127.0.0.1:" + listener.address().port;
+  const binding = { OMA_HETZNER_ORIGIN: "https://coordinator.test" };
+  const realFetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", (url, init) => {
+    const target = new URL(url);
+    assert.equal(target.origin, binding.OMA_HETZNER_ORIGIN);
+    assert.equal(init.redirect, target.searchParams.has("source") ? "manual" : "error");
+    return realFetch(local + target.pathname + target.search, init);
+  });
+  const read = query => submissionIngress(new Request("https://site.test/api/catalogue?path=proofs/A.lean" + query),
+    binding, () => assert.fail("legacy read"));
+  await assert.rejects(read(""), TypeError); // Real Fetch rejects 302 in error mode.
+  const page = await read("&source=1");
+  assert.equal(page.status, 302);
+  assert.equal(page.headers.get("location"), file);
+  assert.equal(page.headers.get("cache-control"), "no-store");
+  assert.equal(page.headers.has("set-cookie"), false);
+  assert.equal(await page.text(), "");
+  assert.equal(requests, 2);
+  for (location of ["https://other.invalid" + file, "//other.invalid" + file, file + "?token=x", "/api/files/bad"]) {
+    const invalid = await read("&source=1");
+    assert.equal(invalid.status, 502);
+    assert.equal(invalid.headers.has("location"), false);
+  }
+  location = file;
+  status = 307;
+  assert.equal((await read("&source=1")).status, 502);
 });
 
 test("expired leases, wrong host, renewal, revocation and quarantine preserve queue order", async t => {

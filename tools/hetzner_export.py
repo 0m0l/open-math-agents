@@ -243,6 +243,9 @@ def prs(args):
                     yield fields | git.body(path, objects[path])
 
 
+KEY_ACCOUNT_BATCH = 100
+
+
 def read_users(handles, *, partial=False):
     # The login, immutable ID and its authorized keys come from the same User object.
     queries = [f'u{i}:user(login:{json.dumps(h)}) {{ login databaseId publicKeys(first:100) '
@@ -320,8 +323,8 @@ def keys(args, *, refresh=None):
     if not accounts:
         raise ValueError('empty account roster')
     handles = sorted(accounts)
-    for start in range(0, len(handles), 25):
-        group = handles[start:start + 25]
+    for start in range(0, len(handles), KEY_ACCOUNT_BATCH):
+        group = handles[start:start + KEY_ACCOUNT_BATCH]
         # Timestamp the start, so a slow query never extends the trust window.
         observed_at = time.time_ns() // 1_000_000
         users = read_users(group, partial=refresh is not None)

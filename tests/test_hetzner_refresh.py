@@ -22,12 +22,12 @@ class Refresh(unittest.TestCase):
         self.root = Path(tmp.name)
         self.accounts = self.root / 'accounts'
         self.accounts.write_text(''.join(json.dumps(dict(handle=f'User{i:03}', userId=i)) + '\n'
-                                         for i in range(1, 27)))
+                                         for i in range(1, 106)))
         self.db = self.root / 'db'
         self.db.write_bytes(b'fixture database')
         self.called = self.root / 'called'
         self.stub('gh', r"""
-import json, os, re, sys, time
+import base64, json, os, re, sys, time
 from pathlib import Path
 assert sys.argv[1:] == ['api','--hostname','github.com','graphql','--input','-']
 assert os.environ['GH_PROMPT_DISABLED'] == '1' and os.environ['GH_TOKEN'] == 'fixture-secret'
@@ -37,9 +37,16 @@ print('fixture-secret', file=sys.stderr)
 mode = Path('mode').read_text()
 users = {}
 errors = []
-for alias, handle in re.findall(r'(u\d+):user\(login:"(user\d+)"\)', json.load(sys.stdin)['query']):
+query = json.load(sys.stdin)['query']
+aliases = re.findall(r'(u\d+):user\(login:"(user\d+)"\)', query)
+assert query.count('publicKeys(first:100)') == len(aliases)
+assert [alias for alias, _ in aliases] == [f'u{i}' for i in range(len(aliases))]
+assert len(aliases) in (100, 5, 2)
+for alias, handle in aliases:
     uid = int(handle[4:])
     keys = [] if uid == 2 or mode == "removed" else [dict(key='ssh-ed25519 AAAA fixture-secret')]
+    if uid == 100:
+        keys = [dict(key='ssh-ed25519 ' + base64.b64encode(bytes([i])).decode()) for i in range(100)]
     count = len(keys)
     if mode == 'outage': sys.exit(1)
     if mode == 'unscoped': errors.append(dict(message='fixture-secret'))
@@ -47,9 +54,9 @@ for alias, handle in re.findall(r'(u\d+):user\(login:"(user\d+)"\)', json.load(s
     if mode == 'mixed':
         if uid == 1: errors.append(dict(path=[alias, 'publicKeys']))
         if uid == 2: keys, count = [dict(key='ssh-ed25519 AAAB fixture-secret')], 1
-    if uid == 3 and mode == 'graphql':
+    if (uid == 3 and mode == 'graphql') or (uid == 103 and mode == 'graphql-second'):
         errors.append(dict(path=[alias, 'publicKeys'], message='fixture-secret'))
-    if uid == 26:
+    if uid == 105:
         if mode == 'missing': continue
         if mode == 'renamed': handle = 'newlogin'
         if mode == 'truncated': keys, count = keys * 101, 101
@@ -104,14 +111,16 @@ if Path('mode').read_text() == 'rejected': sys.exit(1)
 
     def test_complete_private_snapshot(self):
         start = time.time_ns() // 1_000_000
-        self.assertEqual(json.loads(self.invoke().stdout), {'accounts': 26})
+        self.assertEqual(json.loads(self.invoke().stdout), {'accounts': 105})
         rows = [json.loads(line) for line in self.called.read_text().splitlines()]
-        self.assertEqual([row['userId'] for row in rows], list(range(1, 27)))
+        self.assertEqual([row['userId'] for row in rows], list(range(1, 106)))
         self.assertEqual(rows[1]['keys'], [])
         self.assertEqual(rows[0]['keys'], ['ssh-ed25519 AAAA fixture-secret'])
+        self.assertEqual(len(rows[99]['keys']), 100)
+        self.assertEqual(len({row['observedAt'] for row in rows[100:]}), 1)
         first, second = map(int, (self.root / 'calls').read_text().splitlines())
-        self.assertTrue(start <= rows[0]['observedAt'] <= first <= rows[25]['observedAt'] <= second)
-        self.assertEqual(len({row['observedAt'] for row in rows[:25]}), 1)
+        self.assertTrue(start <= rows[0]['observedAt'] <= first <= rows[100]['observedAt'] <= second)
+        self.assertEqual(len({row['observedAt'] for row in rows[:100]}), 1)
 
     def test_coordinator_add_and_remove(self):
         # Keep the fake gh as the only client. Run real Node against a disposable DB.
@@ -139,20 +148,23 @@ if Path('mode').read_text() == 'rejected': sys.exit(1)
         self.assertFalse(db.execute('SELECT 1 FROM hz_accounts WHERE user_id=999').fetchone())
 
     def test_degraded_refresh(self):
-        for mode in ('graphql', 'error', 'partial', 'truncated', 'missing', 'renamed', 'null', 'badkey', 'duplicate', 'changed'):
+        for mode in ('graphql', 'graphql-second', 'error', 'partial', 'truncated', 'missing', 'renamed',
+                     'null', 'badkey', 'duplicate', 'changed'):
             with self.subTest(mode=mode):
                 result = self.invoke(mode)
                 self.assertIn('applied', result.stderr)
                 self.assertNotIn('user', result.stderr.lower())
                 counts = json.loads(result.stderr[result.stderr.index('{'):])
-                self.assertEqual(counts, dict(accounts=26, unavailable=int(mode != 'changed'),
+                uid = {'graphql': 3, 'graphql-second': 103}.get(mode, 105)
+                unavailable = list(range(101, 106)) if mode == 'error' else ([] if mode == 'changed' else [uid])
+                self.assertEqual(counts, dict(accounts=105, unavailable=len(unavailable),
                                              mismatched=int(mode == 'changed')))
                 rows = [json.loads(line) for line in self.called.read_text().splitlines()]
                 self.called.unlink()
-                self.assertEqual([row['userId'] for row in rows], list(range(1, 27)))
+                self.assertEqual([row['userId'] for row in rows], list(range(1, 106)))
                 self.assertTrue(rows[0]['keys'])
                 self.assertEqual(rows[1]['keys'], [])
-                uid = 3 if mode == 'graphql' else 26
+                self.assertEqual([r['userId'] for r in rows if r.get('unavailable')], unavailable)
                 affected = rows[uid - 1]
                 self.assertIs(type(affected.pop('observedAt')), int)
                 self.assertEqual(affected, dict(kind='keys', handle=f'User{uid:03}', userId=uid) |
