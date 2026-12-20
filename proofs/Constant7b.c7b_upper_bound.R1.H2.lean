@@ -12,21 +12,13 @@ open Filter
 
 theorem OMA.solution : OMA.R_Constant7b_c7b_upper_bound_R1.H2 := by
   intro c C hc hC p hp
-  have hδ : 0 < p - (10 : ℝ) ^ 143 := by linarith
-  have ht : Tendsto (fun n : ℕ => (n : ℝ) ^ (p - (10 : ℝ) ^ 143)) atTop atTop :=
-    (tendsto_rpow_atTop hδ).comp tendsto_natCast_atTop_atTop
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (ht.eventually_gt_atTop (C / c))
+  generalize (10 : ℝ) ^ 143 = q at *
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (((tendsto_rpow_atTop (by linarith : 0 < p - q)).comp
+    tendsto_natCast_atTop_atTop).eventually_gt_atTop (C / c))
   refine ⟨max N 1, fun n hn => ?_⟩
-  have hn1 : (1 : ℝ) ≤ n := by simp_all
-  have hnpos : (0 : ℝ) < n := by linarith
-  have key : C / c < (n : ℝ) ^ (p - (10 : ℝ) ^ 143) := hN n (le_of_max_le_left hn)
-  have hq : 0 < (n : ℝ) ^ ((10 : ℝ) ^ 143) :=
-    Real.rpow_pos_of_pos hnpos _
-  have hp' : (n : ℝ) ^ p = (n : ℝ) ^ ((10 : ℝ) ^ 143) * (n : ℝ) ^ (p - (10 : ℝ) ^ 143) := by
-    rw [← Real.rpow_add hnpos]
-    ring
-  have hC' : C < c * (n : ℝ) ^ (p - (10 : ℝ) ^ 143) := by
-    rw [div_lt_iff₀ hc] at key
-    grind
-  rw [div_lt_div_iff₀ (by rw [hp']; positivity) hq, hp']
-  nlinarith
+  have h0 : (0 : ℝ) < n := Nat.cast_pos.2 (by omega)
+  have key : C / c < (n : ℝ) ^ (p - q) := hN n (le_of_max_le_left hn)
+  have hp' : (n : ℝ) ^ p = n ^ q * n ^ (p - q) := by rw [← Real.rpow_add h0]; ring
+  rw [div_lt_iff₀ hc] at key
+  rw [div_lt_div_iff₀ (by rw [hp']; positivity) (by positivity), hp']
+  nlinarith [mul_lt_mul_of_pos_right key (Real.rpow_pos_of_pos h0 q)]

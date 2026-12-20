@@ -1,59 +1,46 @@
 import OMAStatements.S_mo_98263
-import Mathlib
 
-open MeasureTheory FourierTransform in
-lemma OMA.W236.norm_fourier_le (g : ℝ → ℂ) (w : ℝ) : ‖𝓕 g w‖ ≤ ∫ x : ℝ, ‖g x‖ := by
-  rw [Real.fourier_real_eq]
-  refine (norm_integral_le_integral_norm _).trans (le_of_eq ?_)
-  congr 1; funext v
-  rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul]
+open MeasureTheory Complex
+open scoped FourierTransform
 
-open MeasureTheory FourierTransform in
 theorem OMA.solution : type_of% @OMA.S_mo_98263.main := by
-  intro f hf hd hd' hx R δ M samples hR hnet hM y
-  set I1 := ∫ x : ℝ, ‖x • f x‖ with hI1
-  set I2 := ∫ x : ℝ, ‖deriv f x‖ with hI2
-  have I1nn : 0 ≤ I1 := integral_nonneg (fun _ => norm_nonneg _)
-  have hpi : 0 < Real.pi := Real.pi_pos
-  -- derivative bound
-  have hderiv : ∀ w, HasDerivAt (𝓕 f) (𝓕 (fun x : ℝ => (-2 * Real.pi * Complex.I * x) • f x) w) w :=
-    fun w => Real.hasDerivAt_fourier hf hx w
-  have hdb : ∀ w, ‖deriv (𝓕 f) w‖ ≤ 2 * Real.pi * I1 := by
+  intro f hf hd hdi hxf R δ M samples hR hnet hM y
+  have nb : ∀ g : ℝ → ℂ, ∀ w, ‖𝓕 g w‖ ≤ ∫ x, ‖g x‖ := fun g w =>
+    VectorFourier.norm_fourierIntegral_le_integral_norm Real.fourierChar _ (innerₗ ℝ) g w
+  set C := 2 * Real.pi * ∫ x : ℝ, ‖x • f x‖ with hC
+  have hderiv := Real.hasDerivAt_fourier hf hxf
+  have hbound : ∀ w,
+      ‖𝓕 (fun x : ℝ ↦ (-2 * Real.pi * I * x) • f x) w‖ ≤ C := by
     intro w
-    rw [(hderiv w).deriv]
-    refine (OMA.W236.norm_fourier_le _ w).trans (le_of_eq ?_)
-    rw [hI1, ← integral_const_mul]
-    congr 1; funext x
-    rw [norm_smul, norm_smul]
-    simp [Complex.norm_I, abs_of_pos hpi]
+    refine (nb _ w).trans (le_of_eq ?_)
+    rw [hC, ← integral_const_mul]
+    congr 1
+    ext x
+    simp [abs_of_pos Real.pi_pos]
     ring
-  -- decay bound
-  have hdecay : ∀ w, 2 * Real.pi * |w| * ‖𝓕 f w‖ ≤ I2 := by
-    intro w
-    have h := OMA.W236.norm_fourier_le (deriv f) w
-    rw [Real.fourier_deriv hf hd hd'] at h
-    refine le_trans (le_of_eq ?_) h
-    simp only [norm_smul]
-    simp [Complex.norm_I, abs_of_pos hpi]
-  by_cases hy : |y| ≤ R
+  rcases le_or_gt |y| R with hy | hy
   · obtain ⟨s, hs, hys⟩ := hnet y hy
     apply le_max_of_le_left
-    have hmv := Convex.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℝ) (f := 𝓕 f) (s := Set.univ)
-      (fun w _ => (hderiv w).differentiableAt) (fun w _ => hdb w) convex_univ
-      (Set.mem_univ s) (Set.mem_univ y)
-    rw [Real.norm_eq_abs] at hmv
-    have h1 : ‖𝓕 f y‖ ≤ ‖𝓕 f s‖ + ‖𝓕 f y - 𝓕 f s‖ := by
-      have := norm_add_le (𝓕 f s) (𝓕 f y - 𝓕 f s)
-      simpa using this
-    have h2 : 2 * Real.pi * I1 * |y - s| ≤ 2 * Real.pi * I1 * δ :=
-      mul_le_mul_of_nonneg_left hys (by positivity)
-    have := hM s hs
+    have lip : ‖𝓕 f y - 𝓕 f s‖ ≤ C * ‖y - s‖ :=
+      Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
+        (fun w _ => (hderiv w).hasDerivWithinAt) (fun w _ => hbound w) convex_univ
+        (Set.mem_univ _) (Set.mem_univ _)
+    have hC0 : 0 ≤ C :=
+      mul_nonneg (by positivity) (integral_nonneg fun _ => norm_nonneg _)
+    have h1 := norm_sub_norm_le (𝓕 f y) (𝓕 f s)
+    have h2 : C * ‖y - s‖ ≤ C * δ :=
+      mul_le_mul_of_nonneg_left (by rw [Real.norm_eq_abs]; exact hys) hC0
+    have h3 := hM s hs
     linarith
   · apply le_max_of_le_right
-    have hy' : R < |y| := lt_of_not_ge hy
-    have h := hdecay y
+    have h := congrFun (Real.fourier_deriv hf hd hdi) y
+    have hy0 : 0 < |y| := lt_trans hR hy
+    have hn : ‖𝓕 (deriv f) y‖ = 2 * Real.pi * |y| * ‖𝓕 f y‖ := by
+      rw [h, norm_smul]
+      simp [abs_of_pos Real.pi_pos]
     rw [le_div_iff₀ (by positivity)]
-    have : 2 * Real.pi * R * ‖𝓕 f y‖ ≤ 2 * Real.pi * |y| * ‖𝓕 f y‖ := by
-      apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-      exact mul_le_mul_of_nonneg_left hy'.le (by positivity)
-    linarith
+    have h2 := nb (deriv f) y
+    calc ‖𝓕 f y‖ * (2 * Real.pi * R) ≤ ‖𝓕 f y‖ * (2 * Real.pi * |y|) := by
+          gcongr
+      _ = ‖𝓕 (deriv f) y‖ := by rw [hn]; ring
+      _ ≤ _ := h2

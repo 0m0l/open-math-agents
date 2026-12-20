@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -371,6 +371,29 @@ SITE_LAND_AFTER="$fx/ov.prev" SITE_LAND_AFTER_POLL=1 SITE_REMOTE_ACCEPT=land BAT
 wait "$ovw"
 [[ $(reported 65) == landed* && $(reported 66) == landed* ]] || fail "6c: the proof did not follow its statement after the previous claim's landing: $(reported 65) / $(reported 66)"
 grep -q "wave: the lane's previous claim is still landing" "$fx/err" || fail "6c: no wave skipped"
+# (6d) SITE_DEPWAIT_MIN_SECONDS (20 Dec: a ladder's links landed one per push-gap slot, each at once): a ladder of
+# three (statement, reduction, its proof). The wave that lands a link its next link waits for comes only once the
+# minimum passed since the last wave, and the loop stays alive meanwhile (nothing in flight, a link waiting) instead
+# of ending and giving the rest back: all three land, the first two landing commits at least the minimum apart
+setup
+printf '%s\n' "67/sE statements/c6.lean alice s-c6" "68/sE reductions/c6.R1.lean alice r-c6" "69/sE proofs/c6.R1.H1.lean alice p-c6" | claim
+SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6d: $(tail -5 "$fx/err")"
+[[ $(reported 67) == landed* && $(reported 68) == landed* && $(reported 69) == landed* ]] || fail "6d: the ladder did not land: $(reported 67) / $(reported 68) / $(reported 69)"
+mapfile -t ct < <(git --git-dir="$fx/origin.git" log --reverse --format=%ct "$main0..main")
+(( ${#ct[@]} >= 3 && ct[1] - ct[0] >= 4 )) || fail "6d: ${#ct[@]} landing commits, the first two $(( ${ct[1]:-0} - ${ct[0]:-0} )) s apart (want 3, >= 4)"
+# (6e) a minimum that outlasts the wait or the run: the sleep for it is cut at the time left (r_budget: the wait's
+# end, SITE_REMOTE_WAIT_MAX; the run's deadline less SITE_REMOTE_TAIL), so the claim ends on time: the accepted
+# statement lands at the end, its dependents not sent go back, not landed
+setup
+printf '%s\n' "70/sF statements/c7.lean alice s-c7" "71/sF reductions/c7.R1.lean alice r-c7" "72/sF proofs/c7.R1.H1.lean alice p-c7" | claim
+t0=$(date +%s); SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=3600 SITE_REMOTE_WAIT_MAX=8 run || fail "6e: $(tail -5 "$fx/err")"
+(( $(date +%s) - t0 < 60 )) || fail "6e: the claim ran $(( $(date +%s) - t0 )) s past a wait of 8 s"
+[[ $(reported 70) == landed* && $(reported 71) != landed* && $(reported 72) != landed* ]] || fail "6e: $(reported 70) / $(reported 71) / $(reported 72)"
+setup
+printf '%s\n' "73/sG statements/c8.lean alice s-c8" "74/sG reductions/c8.R1.lean alice r-c8" | claim
+t0=$(date +%s); SITE_DEADLINE=$(( t0 + 45 )) SITE_CHECK_MAX=1 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=3600 run
+(( $(date +%s) - t0 <= 55 )) || fail "6e deadline: the claim ran $(( $(date +%s) - t0 )) s, past its deadline (45 s, exit $RC)"
+[[ $(reported 74) != landed* ]] || fail "6e deadline: the reduction landed although its wave was not due: $(reported 74)"
 
 fi
 # 7. The default (SITE_REMOTE_ACCEPT=check): the server's rejection is final, its acceptance is checked here (the
@@ -1512,6 +1535,29 @@ grep -q "wave: the push of 1 files cut (found on main later if it landed): the t
 
 # --- rebased on main (shared open-batch map, lane groups, timing logs) ---------------------------------------------------
 fi
+# 104. (20 Dec, unread verdicts) A wave that runs past the wait's end (SITE_REMOTE_WAIT_MAX) while a verdict comes in
+# on the checking server: read right after the wave (r_drain), before the wait's end routes the files still in flight,
+# the file lands in the final landing, exactly once. Before: the wait's end gave it back ("no verdict from the checking
+# server within 20s") while its verdict waited unread on the server (20 Dec 07:14-09:06Z, three batches).
+if want 104; then
+setup; echo 8 > "$MOCK_LF/delay"
+printf '%s\n' "1041 statements/e1.lean alice fine-e1" "1042 statements/e2.lean bob straggler-e2" | claim
+cat > "$fx/origin.git/hooks/pre-receive" <<EOH
+#!/usr/bin/env bash
+if [[ -e "$fx/slowpush" ]]; then rm -f "$fx/slowpush"; sleep 30; fi
+exit 0
+EOH
+chmod +x "$fx/origin.git/hooks/pre-receive"; touch "$fx/slowpush"; t0=$(date +%s)
+SITE_DEADLINE=$(( t0 + 240 )) SITE_CHECK_MAX=20 SITE_CLAIM_REMOTE_MIN=0 SITE_HEADS_READ_SECONDS=0 SITE_REMOTE_WAIT_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 SITE_REMOTE_ACCEPT=land run ||
+  fail "drain: $(tail -5 "$fx/err")"
+rm -f "$fx/origin.git/hooks/pre-receive"
+[[ $(reported 1041) == landed* && $(reported 1042) == landed* ]] ||
+  fail "drain: $(reported 1041) / $(reported 1042): $(grep -E 'wave|verdict|wait' "$fx/err" | tail -6)"
+(( $(jq -s '[.[] | select(.seq == 1042)] | length' "$MOCK_SITE/reports.log") == 1 )) ||
+  fail "drain: 1042 reported $(jq -s '[.[] | select(.seq == 1042)] | length' "$MOCK_SITE/reports.log") times (want 1)"
+(( $(git --git-dir="$fx/origin.git" log -p --format=%H "$main0..main" -- statements/e2.lean | grep -c '^+++ b/statements/e2.lean') == 1 )) ||
+  fail "drain: statements/e2.lean not committed exactly once"
+fi
 # 70. Timing logs: each verdict from the checking server is followed by the times of its check there, as a check here
 # is by its `check times:` line (tools/site_batch.sh log_times), in its key=value form: wall (elapsed_ms), lint, build,
 # lean (lts-check's lint_ms, build_ms, lean_ms), each only as a whole number; none, no line. Never a line of the
@@ -2208,6 +2254,43 @@ git -C "$fx/seed" push -q "file://$fx/origin.git" side; git -C "$fx/seed" rev-pa
 echo diverged > "$fx/ghcompare"; echo "994 proofs/s2.lean alice p-s2" | claim
 SITE_REMOTE_ACCEPT=land run || fail "99d: $(tail -5 "$fx/err")"
 [[ $(reported 994) == "defer the checking server checked it against a commit that is not on main"* ]] || fail "99d: $(reported 994)"
+
+fi
+# 99e. (20 Dec: ~100 rows a claim "whether the checking server checked it against the right prerequisites could not be
+# read") A rejection against an env_commit not in the clone: its fetch by id failed once (a 429), GitHub's compare
+# vouched for the commit, so r_env_ok passed and r_ctx_rej found no tree to read. The fetch by id is now negotiated from
+# main as here (--negotiation-tip, never every ref of the clone) and tried again within its budget: the rejection is
+# read. (99f) Every try failing: still deferred as unreadable, never read as a rejection (3 tries, then given up).
+if want 99e; then
+mkdir -p "$fx/bin-fo"; real_git=$(command -v git)
+cat > "$fx/bin-fo/git" <<EOF
+#!/usr/bin/env bash
+env=\$(cat "$MOCK_LF/env" 2>/dev/null)
+if [[ -n \$env && " \$* " == *" fetch "* && " \$* " == *" origin \$env "* ]]; then
+  echo "\$*" >> "$fx/foargs"
+  n=\$(cat "$fx/fofail" 2>/dev/null || echo 0)
+  if (( n > 0 )); then echo \$(( n - 1 )) > "$fx/fofail"; echo "error: RPC failed; HTTP 429" >&2; exit 128; fi
+fi
+exec '$real_git' "\$@"
+EOF
+chmod +x "$fx/bin-fo/git"
+fo_case() {   # $1 receipt, $2 fetches by id that fail first
+  setup; rm -f "$fx/foargs"; echo "$2" > "$fx/fofail"
+  echo "s9" > "$fx/seed/statements/s9.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm s9
+  git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"; echo identical > "$fx/ghcompare"
+  echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+  echo "$1 proofs/s2.lean alice rejectme" | claim
+  PATH="$fx/bin-fo:$PATH" SITE_REMOTE_ENV_FETCH_SECONDS=60 SITE_REMOTE_ACCEPT=land run || fail "99e/$1: $(tail -5 "$fx/err")"
+}
+fo_case 9951 1
+[[ $(reported 9951) == "rejected Lean error"* ]] || fail "99e: $(reported 9951)"
+[[ $(grep -c . "$fx/foargs" 2>/dev/null) == 2 ]] || fail "99e: fetches by id: $(cat "$fx/foargs" 2>/dev/null)"
+[[ $(grep -c -- '--negotiation-tip=refs/batch/main' "$fx/foargs" 2>/dev/null) == 2 ]] || fail "99e: not negotiated from main: $(cat "$fx/foargs" 2>/dev/null)"
+grep -q "its fetch by id failed (try 1): tried again" "$fx/err" && ! grep -q "right prerequisites could not be read" "$fx/err" ||
+  fail "99e: $(grep -E 'env_commit|prerequisites' "$fx/err" | tail -3)"
+fo_case 9952 9
+[[ $(reported 9952) == "defer whether the checking server checked it against the right prerequisites could not be read: tried again" ]] || fail "99f: $(reported 9952)"
+[[ $(grep -c . "$fx/foargs" 2>/dev/null) == 3 ]] && grep -q "could not be fetched by its id (3 tries)" "$fx/err" || fail "99f: $(grep -c . "$fx/foargs" 2>/dev/null) fetches by id"
 
 fi
 # 100. (19 Dec: "main checkout is behind oma_commit ... (sync busy)" after every wave) A file sent in a round after a wave

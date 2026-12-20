@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { D1SubmitStore } from "../lib/submitstore.ts";
-import { PR_LEDGER_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
+import { PR_LEDGER_FROM_ALTER, PR_LEDGER_SCHEMA, resetAcceptSchema, resetAcceptUnmirrored } from "../lib/acceptshadow.ts";
 import { LANE_ACTIONS, LANE_RATE_TABLE, LANE_SKIP_TABLE, laneGate, laneKeyName, laneMode, lanePolicy, laneRejections, parseLaneKeys, takeLaneRate } from "../lib/acceptlane.ts";
 import { canonicalJson, parseReceiptKeys, verifyReceipt } from "../lib/hzreceipt.ts";
 
@@ -97,7 +97,13 @@ async function setup(rows = [[60, "proofs/a.lean"], [61, "proofs/b.lean"], [62, 
   // the PR ledger (pr_ledger_c9_rows, pr_ledger_c9_head: the queue's pr_ledger_put), seeded and fresh, no open pull request:
   // known for every receipt here, as tests/acceptshadow.test.mjs setup
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
-  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at) VALUES (1, 1, NULL, 1, 1, NULL, 1, 1, ?, ?)").run(ISO(0), ISO(0));
+  // (a head the migrations made (0017 is a no-op since contract 12): its from_at column, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'from_at'").get()) db.exec(PR_LEDGER_FROM_ALTER);
+  db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
+  // (a head seeded by contract 12: its c12_gen = done_gen, as a contract-12 seed's final chunk leaves it (round 3,
+  // lib/acceptshadow.ts ledgerSeededC12); added when the head came from the migrations, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'c12_gen'").get()) db.exec("ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER");
+  db.exec("UPDATE pr_ledger_c9_head SET c12_gen = done_gen");
   // (shadow-accept r3: the credit at acceptance is armed only once sub_meta 'accept_credit_on' is ACCEPT_CREDIT_ARM_MS old)
   db.prepare("INSERT OR REPLACE INTO sub_meta (k, v) VALUES ('accept_credit_on', ?)").run(ISO(-86_400_000));
   return { db, dbx };

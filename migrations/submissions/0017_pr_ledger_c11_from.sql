@@ -1,0 +1,18 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the PR ledger head's coverage start,
+-- from_at (contract 11, pr-ingest r12, docs/pr-ledger-put.md section 10; kept by contract 12, pr-ingest r14).
+--
+-- A NO-OP, on purpose (contract 12, Codex + Neon review of the c11 receiver). This file used to run
+-- ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT; D1 (SQLite) has no ADD COLUMN IF NOT EXISTS, so it failed
+-- with "duplicate column name: from_at" whenever the Worker had already added the column at runtime. The column and the
+-- contract-11 rollout's invalidation (epoch + 1, seeded = 0, no generation open, staged rows dropped; gen, done_gen,
+-- through_at and the rows kept; reason 'contract-11') are now added ONLY by the code, which tolerates the column
+-- already existing:
+--   - lib/acceptshadow.ts ensurePrLedgerSchema (before any put or read) and lib/submitstore.ts ensureLedgerHead (before a
+--     main reset): when from_at is missing, PR_LEDGER_FROM_ALTER and the invalidation in ONE batch, "duplicate column"
+--     ignored (a concurrent add did both);
+--   - a fresh database: the head's DDL (lib/acceptshadow.ts PR_LEDGER_SCHEMA = lib/submitstore.ts PR_LEDGER_HEAD_DDL)
+--     already has from_at.
+-- So applying this file, before or after the contract-12 Worker, or more than once, changes nothing and never fails;
+-- tests/acceptledger12.test.mjs checks both orders. The statement below reads nothing and writes nothing (a file of
+-- comments alone is not an executable migration).
+SELECT 1 WHERE 0;

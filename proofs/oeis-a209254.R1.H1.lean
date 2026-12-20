@@ -1,1456 +1,3984 @@
 import OMAReductions.R_oeis_a209254_R1
-import Mathlib
 
-open OMA.S_oeis_a209254 OMA.R_oeis_a209254_R1
+/-!
+# oeis-a209254.R1.H1: a representation exists for every `1 < n ≤ 3000`
 
-namespace OMA.P_oeis_a209254_R1_H1
+For each `n` the data below lists a practical number `q` such that `p = 2n - 1 - q` is prime and
+`p^4 + q^4` is prime, with a Lucas (Pratt-style) primality certificate for `p^4 + q^4`.
+A certificate `⟨n, a, small, big⟩` is checked by `lucas_primality` with base `a`, using the
+prime divisors of `n - 1` (small ones by trial division, big ones by nested certificates);
+`a = 0` means that `n` itself is checked by trial division.
+Practicality of the few `q` used is checked by walking through the divisors in increasing order
+and verifying that each divisor is at most one more than the sum of the smaller ones; then every
+number up to the sum of all divisors is a sum of distinct divisors.
+All finite checks are done by `decide +kernel`.
+-/
 
-private lemma a_pos_of_witness {n p q : ℕ} (hp : P n p q) : 0 < a n := by
-  have hfin : {t : ℕ × ℕ | P n t.1 t.2}.Finite := by
-    refine (Finset.finite_toSet (Finset.range (2 * n) ×ˢ Finset.range (2 * n))).subset ?_
-    rintro ⟨x, y⟩ h
-    simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_range]
-    have h1 := h.1
-    omega
-  exact (Set.ncard_pos hfin).mpr ⟨(p, q), hp⟩
+namespace OMA.A209254Step
 
-/-- Mod-6 trial division for `n < 44521`. -/
-def noDiv6 (n k fuel : ℕ) : Bool :=
-  match fuel with
-  | 0 => true
-  | fuel + 1 =>
-    let d := 6 * k - 1
-    if d * d > n then true
-    else if n % d == 0 then false
-    else if (d + 2) * (d + 2) ≤ n && n % (d + 2) == 0 then false
-    else noDiv6 n (k + 1) fuel
+open OMA.S_oeis_a209254
 
-/-- Sound primality checker for `n < 104329`. -/
-def isPrimeSmall (n : ℕ) : Bool :=
-  if n < 2 then false
-  else if n == 2 || n == 3 then true
-  else if n % 2 == 0 || n % 3 == 0 then false
-  else noDiv6 n 1 53
-
-private lemma noDiv6_sound (n : ℕ) : ∀ fuel k d : ℕ, 1 ≤ k →
-    6 * k - 1 ≤ d → d * d ≤ n → d ∣ n → ¬ 2 ∣ d → ¬ 3 ∣ d →
-    noDiv6 n k fuel = true → 6 * (k + fuel) - 1 ≤ d := by
-  intro fuel
-  induction fuel with
-  | zero =>
-      intro k d _ hkd _ _ _ _ _
-      simpa using hkd
-  | succ fuel ih =>
-      intro k d hk1 hkd hd2 hdvd h2 h3 hres
-      dsimp only [noDiv6] at hres
-      split_ifs at hres with hgt hm0 hm2
-      · have hlt : d < 6 * k - 1 := by nlinarith
-        omega
-      · have hne0 : n % (6 * k - 1) ≠ 0 := fun he => hm0 (by simp [he])
-        have hne2 : ¬ ((6 * k - 1 + 2) * (6 * k - 1 + 2) ≤ n ∧ n % (6 * k - 1 + 2) = 0) :=
-          fun ⟨ha, hb⟩ => hm2 (by simp [ha, hb])
-        have hmod : n % d = 0 := Nat.mod_eq_zero_of_dvd hdvd
-        have hne_lo : d ≠ 6 * k - 1 := fun he => hne0 (he ▸ hmod)
-        have hne_hi : d ≠ 6 * k + 1 := by
-          intro he
-          apply hne2
-          have hsq : (6 * k - 1 + 2) * (6 * k - 1 + 2) ≤ n := by
-            rw [show 6 * k - 1 + 2 = 6 * k + 1 by omega, ← he]; exact hd2
-          have hmd : n % (6 * k - 1 + 2) = 0 := by
-            rw [show 6 * k - 1 + 2 = 6 * k + 1 by omega, ← he]; exact hmod
-          exact ⟨hsq, hmd⟩
-        have hstep : 6 * (k + 1) - 1 ≤ d := by
-          rcases (by omega : d = 6 * k - 1 ∨ d = 6 * k ∨ d = 6 * k + 1 ∨
-            d = 6 * k + 2 ∨ d = 6 * k + 3 ∨ d = 6 * k + 4 ∨ 6 * (k + 1) - 1 ≤ d) with
-            h | h | h | h | h | h | h
-          · exact absurd h hne_lo
-          · exact absurd ⟨3 * k, by omega⟩ h2
-          · exact absurd h hne_hi
-          · exact absurd ⟨3 * k + 1, by omega⟩ h2
-          · exact absurd ⟨2 * k + 1, by omega⟩ h3
-          · exact absurd ⟨3 * k + 2, by omega⟩ h2
-          · exact h
-        have hrec := ih (k + 1) d (by omega) hstep hd2 hdvd h2 h3 hres
-        omega
-
-private lemma isPrimeSmall_sound {n : ℕ} (hn : n < 104329) (hp : isPrimeSmall n = true) :
-    n.Prime := by
-  dsimp only [isPrimeSmall] at hp
-  split_ifs at hp with hlt2 hsm hdiv
-  · simp only [Bool.or_eq_true, beq_iff_eq] at hsm
-    rcases hsm with rfl | rfl <;> decide
-  · have hn2 : 2 ≤ n := by omega
-    by_contra hnp
-    have hm_sq : n.minFac * n.minFac ≤ n := by
-      simpa [sq] using Nat.minFac_sq_le_self (by omega) hnp
-    have hm_pr : n.minFac.Prime := Nat.minFac_prime (by omega)
-    have hm_dvd : n.minFac ∣ n := Nat.minFac_dvd n
-    have hm2 : ¬ 2 ∣ n.minFac := fun hd => hdiv (by
-      have : 2 ∣ n := hd.trans hm_dvd
-      simp [Nat.dvd_iff_mod_eq_zero.mp this])
-    have hm3 : ¬ 3 ∣ n.minFac := fun hd => hdiv (by
-      have : 3 ∣ n := hd.trans hm_dvd
-      simp [Nat.dvd_iff_mod_eq_zero.mp this])
-    have hm_ge2 := hm_pr.two_le
-    have hm2mod : n.minFac % 2 ≠ 0 := fun h => hm2 (Nat.dvd_of_mod_eq_zero h)
-    have hm3mod : n.minFac % 3 ≠ 0 := fun h => hm3 (Nat.dvd_of_mod_eq_zero h)
-    have hm_ge5 : 5 ≤ n.minFac := by omega
-    have hbig := noDiv6_sound n 53 1 n.minFac le_rfl (by omega) hm_sq hm_dvd hm2 hm3 hp
-    nlinarith
-
--- Practical number checker & binary tree
-def memList (x : ℕ) : List ℕ → Bool
-  | [] => false
-  | y :: ys => x == y || memList x ys
-
-private lemma memList_iff (x : ℕ) : ∀ l : List ℕ, memList x l = true ↔ x ∈ l := by
-  intro l
-  induction l with
-  | nil => simp [memList]
-  | cons y ys ih => simp [memList, ih]
-
-def checkStrictlyDesc : List ℕ → Bool
-  | [] => true
-  | [_] => true
-  | a :: b :: rest => decide (b < a) && checkStrictlyDesc (b :: rest)
-
-private lemma checkStrictlyDesc_lt : ∀ (a : ℕ) (l : List ℕ),
-    checkStrictlyDesc (a :: l) = true → ∀ x ∈ l, x < a := by
-  intro a l
-  induction l generalizing a with
-  | nil => intro _ x hx; simp at hx
-  | cons b rest ih =>
-      intro hc x hx
-      dsimp only [checkStrictlyDesc] at hc
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-      rcases hc with ⟨hba, hrest⟩
-      simp only [List.mem_cons] at hx
-      rcases hx with rfl | hx
-      · exact hba
-      · exact (ih b hrest x hx).trans hba
-
-private lemma checkStrictlyDesc_nodup : ∀ l : List ℕ,
-    checkStrictlyDesc l = true → l.Nodup := by
-  intro l
-  induction l with
-  | nil => intro _; exact List.nodup_nil
-  | cons a rest ih =>
-      intro hc
-      rw [List.nodup_cons]
-      refine ⟨fun ha => Nat.lt_irrefl a (checkStrictlyDesc_lt a rest hc a ha), ih ?_⟩
-      cases rest with
-      | nil => rfl
-      | cons b rs =>
-          dsimp only [checkStrictlyDesc] at hc
-          simp only [Bool.and_eq_true] at hc
-          exact hc.2
-
-def checkAllDivs (q : ℕ) : List ℕ → Bool
-  | [] => true
-  | d :: rest => decide (0 < d) && (q % d == 0) && checkAllDivs q rest
-
-private lemma checkAllDivs_sound (q : ℕ) : ∀ l : List ℕ,
-    checkAllDivs q l = true → ∀ d ∈ l, 0 < d ∧ d ∣ q := by
-  intro l
-  induction l with
-  | nil => intro _ d hd; simp at hd
-  | cons x rest ih =>
-      intro hc d hd
-      dsimp only [checkAllDivs] at hc
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-      rcases hc with ⟨⟨hx0, hxmod⟩, hrest⟩
-      simp only [List.mem_cons] at hd
-      rcases hd with rfl | hd
-      · exact ⟨hx0, Nat.dvd_of_mod_eq_zero hxmod⟩
-      · exact ih hrest d hd
-
-def checkCoversDivs (q : ℕ) : ℕ → List ℕ → Bool
-  | 0, _ => true
-  | d + 1, ds =>
-    (if q % (d + 1) == 0 then memList (d + 1) ds && memList (q / (d + 1)) ds else true) &&
-    checkCoversDivs q d ds
-
-private lemma checkCoversDivs_sound (q : ℕ) : ∀ m ds,
-    checkCoversDivs q m ds = true →
-    ∀ d, 1 ≤ d → d ≤ m → q % d = 0 → d ∈ ds ∧ q / d ∈ ds := by
-  intro m
-  induction m with
-  | zero => intro _ _ d hd1 hd0 _; omega
-  | succ m ih =>
-      intro ds hc d hd1 hdm hmod
-      dsimp only [checkCoversDivs] at hc
-      rw [Bool.and_eq_true] at hc
-      rcases hc with ⟨hcur, hrest⟩
-      rcases eq_or_lt_of_le hdm with rfl | hlt
-      · have hbeq : (q % (m + 1) == 0) = true := beq_iff_eq.mpr hmod
-        rw [if_pos hbeq, Bool.and_eq_true] at hcur
-        exact ⟨(memList_iff (m + 1) ds).mp hcur.1, (memList_iff (q / (m + 1)) ds).mp hcur.2⟩
-      · exact ih ds hrest d hd1 (by omega) hmod
-
-def checkPrefixSum : List ℕ → Bool
-  | [] => true
-  | d :: rest => decide (d ≤ rest.sum + 1) && checkPrefixSum rest
-
-private lemma canSum_of_checkPrefix : ∀ ds : List ℕ, ds.Nodup → checkPrefixSum ds = true →
-    ∀ k ≤ ds.sum, ∃ s : Finset ℕ, s ⊆ ds.toFinset ∧ ∑ d ∈ s, d = k := by
-  intro ds
-  induction ds with
-  | nil =>
-      intro _ _ k hk
-      simp at hk
-      subst hk
-      exact ⟨∅, Finset.empty_subset _, by simp⟩
-  | cons d rest ih =>
-      intro hnd hchk k hk
-      rw [List.nodup_cons] at hnd
-      rcases hnd with ⟨hd_not, hnd_rest⟩
-      dsimp only [checkPrefixSum] at hchk
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hchk
-      rcases hchk with ⟨hd_le, hchk_rest⟩
-      rw [List.sum_cons] at hk
-      by_cases hk_le : k ≤ rest.sum
-      · obtain ⟨s, hs, hsum⟩ := ih hnd_rest hchk_rest k hk_le
-        exact ⟨s, hs.trans (fun x hx =>
-          List.mem_toFinset.mpr (List.mem_cons_of_mem d (List.mem_toFinset.mp hx))), hsum⟩
-      · have hk_sub : k - d ≤ rest.sum := by omega
-        obtain ⟨s, hs, hsum⟩ := ih hnd_rest hchk_rest (k - d) hk_sub
-        have hd_not_s : d ∉ s := fun h => hd_not (List.mem_toFinset.mp (hs h))
-        refine ⟨insert d s, ?_, ?_⟩
-        · intro x hx
-          simp only [Finset.mem_insert] at hx
-          rcases hx with rfl | hx
-          · exact List.mem_toFinset.mpr List.mem_cons_self
-          · exact List.mem_toFinset.mpr (List.mem_cons_of_mem d (List.mem_toFinset.mp (hs hx)))
-        · rw [Finset.sum_insert hd_not_s, hsum]
-          omega
-
-def checkPractEntry (q : ℕ) (ds : List ℕ) : Bool :=
-  decide (0 < q) && decide (q < 2048) &&
-  checkStrictlyDesc ds && checkAllDivs q ds && checkCoversDivs q 46 ds && checkPrefixSum ds
-
-private lemma checkPractEntry_sound {q : ℕ} {ds : List ℕ}
-    (hc : checkPractEntry q ds = true) : Practical q := by
-  dsimp only [checkPractEntry] at hc
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-  rcases hc with ⟨⟨⟨⟨⟨hq0, hq2048⟩, hdesc⟩, hall⟩, hcov⟩, hpref⟩
-  have hnd : ds.Nodup := checkStrictlyDesc_nodup ds hdesc
-  have hdiv_all := checkAllDivs_sound q ds hall
-  have hcov_all := checkCoversDivs_sound q 46 ds hcov
-  have hset : ds.toFinset = q.divisors := by
-    ext d
-    simp only [List.mem_toFinset, Nat.mem_divisors]
-    constructor
-    · intro hd
-      exact ⟨(hdiv_all d hd).2, hq0.ne'⟩
-    · rintro ⟨hdvd, _⟩
-      have hd1 : 1 ≤ d := Nat.pos_of_dvd_of_pos hdvd hq0
-      by_cases hd46 : d ≤ 46
-      · exact (hcov_all d hd1 hd46 (Nat.mod_eq_zero_of_dvd hdvd)).1
-      · let e := q / d
-        have hmul : d * e = q := Nat.mul_div_cancel' hdvd
-        have hmul' : q = e * d := hmul.symm.trans (mul_comm d e)
-        have he1 : 1 ≤ e := Nat.div_pos (Nat.le_of_dvd hq0 hdvd) (by omega)
-        have he46 : e ≤ 46 := by nlinarith
-        have he_dvd : q % e = 0 := Nat.mod_eq_zero_of_dvd ⟨d, hmul'⟩
-        have hqe : q / e = d := Nat.div_eq_of_eq_mul_left he1 hmul.symm
-        have hres := (hcov_all e he1 he46 he_dvd).2
-        rwa [hqe] at hres
-  have hsum_eq : ∑ d ∈ q.divisors, d = ds.sum := by
-    rw [← hset, List.sum_toFinset _ hnd]
-    simp
-  refine ⟨hq0, fun k hk => ?_⟩
-  rw [hsum_eq] at hk
-  obtain ⟨s, hs, hsum⟩ := canSum_of_checkPrefix ds hnd hpref k hk
-  exact ⟨s, hset ▸ hs, hsum⟩
-
-def checkPractList : List (ℕ × List ℕ) → Bool
-  | [] => true
-  | (q, ds) :: rest => checkPractEntry q ds && checkPractList rest
-
-private lemma checkPractList_append (l₁ l₂ : List (ℕ × List ℕ)) :
-    checkPractList (l₁ ++ l₂) = (checkPractList l₁ && checkPractList l₂) := by
-  induction l₁ with
-  | nil => simp [checkPractList]
-  | cons x xs ih =>
-      dsimp only [List.cons_append, checkPractList]
-      rw [ih, Bool.and_assoc]
-
-private lemma checkPractList_sound : ∀ l : List (ℕ × List ℕ), checkPractList l = true →
-    ∀ q ∈ l.map Prod.fst, Practical q := by
-  intro l
-  induction l with
-  | nil => intro _ q hq; simp at hq
-  | cons hd rest ih =>
-      intro hc q hq
-      dsimp only [checkPractList] at hc
-      rw [Bool.and_eq_true] at hc
-      simp only [List.map_cons, List.mem_cons] at hq
-      rcases hq with rfl | hq
-      · exact checkPractEntry_sound hc.1
-      · exact ih hc.2 q hq
-
-
-/-- Structural-recursion binary modular exponentiation for `e < 2^52`. -/
-def modPowAux (fuel base acc e m : ℕ) : ℕ :=
-  match fuel with
-  | 0 => acc % m
-  | fuel + 1 =>
-    if e == 0 then acc % m
-    else
-      let acc' := if e % 2 == 1 then (acc * base) % m else acc
-      modPowAux fuel ((base * base) % m) acc' (e / 2) m
-
-def modPow (a e m : ℕ) : ℕ := modPowAux 52 (a % m) 1 e m
-
-private lemma modPowAux_eq : ∀ fuel base acc e m : ℕ, e < 2 ^ fuel →
-    modPowAux fuel base acc e m = (acc * base ^ e) % m := by
-  intro fuel
-  induction fuel with
-  | zero =>
-      intro base acc e m he
-      have : e = 0 := by omega
-      subst this
-      simp [modPowAux]
-  | succ fuel ih =>
-      intro base acc e m he
-      dsimp only [modPowAux]
-      by_cases he0 : e = 0
-      · subst he0
-        simp
-      · have hne : (e == 0) = false := by simp [he0]
-        simp only [hne, Bool.false_eq_true, ↓reduceIte]
-        have he2 : e / 2 < 2 ^ fuel := by
-          rw [pow_succ'] at he
-          omega
-        rw [ih ((base * base) % m) (if e % 2 == 1 then (acc * base) % m else acc) (e / 2) m he2]
-        by_cases hodd : e % 2 = 1
-        · have hodd_b : (e % 2 == 1) = true := by simp [hodd]
-          simp only [hodd_b, ↓reduceIte]
-          calc
-            ((acc * base) % m * ((base * base) % m) ^ (e / 2)) % m
-                = (((acc * base) % m) * ((((base * base) % m) ^ (e / 2)) % m)) % m := by
-                    rw [Nat.mul_mod, Nat.mod_mod]
-            _ = (((acc * base) % m) * ((base * base) ^ (e / 2) % m)) % m := by
-                    rw [← Nat.pow_mod]
-            _ = ((acc * base) * (base * base) ^ (e / 2)) % m := by
-                    rw [← Nat.mul_mod]
-            _ = (acc * (base * (base ^ 2) ^ (e / 2))) % m := by
-                    rw [show base * base = base ^ 2 by ring, mul_assoc]
-            _ = (acc * base ^ e) % m := by
-                    rw [← pow_mul, ← pow_succ', show 2 * (e / 2) + 1 = e by omega]
-        · have hodd_b : (e % 2 == 1) = false := by simp [hodd]
-          simp only [hodd_b, Bool.false_eq_true, ↓reduceIte]
-          have hexp : e = 2 * (e / 2) := by omega
-          calc
-            (acc * ((base * base) % m) ^ (e / 2)) % m
-                = (acc % m * (((base * base) % m) ^ (e / 2) % m)) % m := by
-                    rw [Nat.mul_mod]
-            _ = (acc % m * ((base * base) ^ (e / 2) % m)) % m := by
-                    rw [← Nat.pow_mod]
-            _ = (acc * (base * base) ^ (e / 2)) % m := by
-                    rw [← Nat.mul_mod]
-            _ = (acc * (base ^ 2) ^ (e / 2)) % m := by
-                    rw [show base * base = base ^ 2 by ring]
-            _ = (acc * base ^ e) % m := by
-                    rw [← pow_mul, ← hexp]
-
-private lemma modPow_eq {a e m : ℕ} (he : e < 2 ^ 52) :
-    modPow a e m = (a ^ e) % m := by
-  dsimp only [modPow]
-  rw [modPowAux_eq 52 (a % m) 1 e m he, one_mul, ← Nat.pow_mod]
-
-inductive PockCert
-  | small : ℕ → PockCert
-  | pock : ℕ → ℕ → ℕ → List (PockCert × ℕ × ℕ) → PockCert
-
-def PockCert.val : PockCert → ℕ
-  | .small p => p
-  | .pock p _ _ _ => p
-
-def facProd : List (PockCert × ℕ × ℕ) → ℕ
-  | [] => 1
-  | (c, e, _) :: rest => c.val ^ e * facProd rest
-
-def checkPockList (checkSub : PockCert → Bool) (p a prevQ : ℕ) :
-    List (PockCert × ℕ × ℕ) → Bool
-  | [] => true
-  | (c, e, inv) :: rest =>
-    prevQ < c.val && checkSub c && 0 < e &&
-    (((modPow a ((p - 1) / c.val) p - 1) * inv) % p == 1) &&
-    checkPockList checkSub p a c.val rest
-
-def checkPockCert : ℕ → PockCert → Bool
+/-- Trial division from `d` up to the square root: no divisor found. -/
+def noDiv (n : ℕ) : ℕ → ℕ → Bool
   | 0, _ => false
-  | _ + 1, .small p => decide (p < 104329) && isPrimeSmall p
-  | fuel + 1, .pock p k a facs =>
-    let F := facProd facs
-    1 < p && p < 4503599627370496 && 1 < F && F * k + 1 == p && p < F * F &&
-    modPow a (p - 1) p == 1 &&
-    checkPockList (checkPockCert fuel) p a 0 facs
+  | f + 1, d => if n < d * d then true else if n % d = 0 then false else noDiv n f (d + 1)
 
-private lemma coprime_facProd {checkSub : PockCert → Bool}
-    (hsub : ∀ c, checkSub c = true → c.val.Prime) (p a : ℕ) :
-    ∀ (facs : List (PockCert × ℕ × ℕ)) (prevQ r : ℕ),
-      checkPockList checkSub p a prevQ facs = true → r ≤ prevQ → r.Prime →
-      Nat.Coprime r (facProd facs) := by
-  intro facs
-  induction facs with
-  | nil =>
-      intro _ r _ _ _
-      simp [facProd]
-  | cons hd rest ih =>
-      rcases hd with ⟨c, e, inv⟩
-      intro prevQ r hc hr hrp
-      dsimp only [checkPockList] at hc
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-      rcases hc with ⟨⟨⟨⟨hlt, hsub_c⟩, _⟩, _⟩, hrest⟩
-      have hqp_pr : c.val.Prime := hsub c hsub_c
-      have hne : r ≠ c.val := by omega
-      have hcop_rq : Nat.Coprime r c.val := (hrp.coprime_iff_not_dvd).mpr fun hd => by
-        rcases (Nat.dvd_prime hqp_pr).mp hd with h1 | heq
-        · exact hrp.one_lt.ne' h1
-        · exact hne heq
-      have hcop_qe : Nat.Coprime r (c.val ^ e) := hcop_rq.pow_right e
-      have hcop_rest : Nat.Coprime r (facProd rest) := ih c.val r hrest (by omega) hrp
-      simpa [facProd] using hcop_qe.mul_right hcop_rest
-
-private lemma single_pock {p r q e a inv : ℕ}
-    (hp1 : 1 < p) (hp52 : p < 2 ^ 52) (hrp : r.Prime) (hrd : r ∣ p)
-    (hqp : q.Prime) (he : 0 < e) (hqe : q ^ e ∣ p - 1)
-    (h1 : modPow a (p - 1) p = 1)
-    (h2 : ((modPow a ((p - 1) / q) p - 1) * inv) % p = 1) :
-    q ^ e ∣ r - 1 := by
-  have hp_sub : p - 1 < 2 ^ 52 := by omega
-  have hdiv_lt : (p - 1) / q < 2 ^ 52 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hp_sub
-  rw [modPow_eq hp_sub] at h1
-  rw [modPow_eq hdiv_lt] at h2
-  have hr2 := hrp.two_le
-  have har_mod : a ^ (p - 1) % r = 1 := by
-    calc
-      a ^ (p - 1) % r = (a ^ (p - 1) % p) % r := (Nat.mod_mod_of_dvd _ hrd).symm
-      _ = 1 % r := by rw [h1]
-      _ = 1 := Nat.mod_eq_of_lt (by omega)
-  have hndvd_a : ¬ r ∣ a := by
-    intro hda
-    have hp_pos : p - 1 ≠ 0 := by omega
-    have : r ∣ a ^ (p - 1) := dvd_pow hda hp_pos
-    have h0 : a ^ (p - 1) % r = 0 := Nat.mod_eq_zero_of_dvd this
-    omega
-  have hcop : Nat.Coprime a r := (hrp.coprime_iff_not_dvd.mpr hndvd_a).symm
-  let u : (ZMod r)ˣ := ZMod.unitOfCoprime a hcop
-  have : Fact r.Prime := ⟨hrp⟩
-  have hu_pow : u ^ (p - 1) = 1 := by
-    ext
-    dsimp only [u]
-    simp only [Units.val_pow_eq_pow_val, ZMod.coe_unitOfCoprime, Units.val_one]
-    rw [← Nat.cast_pow, ← Nat.cast_one (R := ZMod r), ZMod.natCast_eq_natCast_iff, Nat.ModEq,
-      har_mod, Nat.mod_eq_of_lt (show 1 < r by omega)]
-  have hudvd : orderOf u ∣ p - 1 := orderOf_dvd_iff_pow_eq_one.mpr hu_pow
-  have hu_n1 : u ^ ((p - 1) / q) ≠ 1 := by
-    intro heq
-    have hcast : ((a ^ ((p - 1) / q) : ℕ) : ZMod r) = ((1 : ℕ) : ZMod r) := by
-      have hv := congrArg (fun x : (ZMod r)ˣ => (x : ZMod r)) heq
-      simpa [u, ZMod.coe_unitOfCoprime] using hv
-    have hmod_r : a ^ ((p - 1) / q) % r = 1 := by
-      have hm := (ZMod.natCast_eq_natCast_iff _ _ _).mp hcast
-      change a ^ ((p - 1) / q) % r = 1 % r at hm
-      rwa [Nat.mod_eq_of_lt (show 1 < r by omega)] at hm
-    set t := a ^ ((p - 1) / q) % p
-    have ht_pos : 1 ≤ t := by
-      by_contra hlt
-      have ht0 : t = 0 := by omega
-      rw [ht0] at h2
-      simp at h2
-    have ht_mod_r : t % r = 1 := by
-      dsimp [t]
-      rw [Nat.mod_mod_of_dvd _ hrd, hmod_r]
-    have hdvd_t1 : r ∣ t - 1 :=
-      ⟨t / r, by have hmd := Nat.mod_add_div t r; rw [ht_mod_r] at hmd; omega⟩
-    have hdvd_mul : r ∣ (t - 1) * inv := hdvd_t1.mul_right inv
-    have h0 : ((t - 1) * inv) % r = 0 := Nat.mod_eq_zero_of_dvd hdvd_mul
-    have h1r : ((t - 1) * inv) % r = 1 := by
-      rw [← Nat.mod_mod_of_dvd _ hrd, h2, Nat.mod_eq_of_lt (by omega)]
-    omega
-  have hundvd : ¬ orderOf u ∣ (p - 1) / q := by
-    intro hdv
-    exact hu_n1 (orderOf_dvd_iff_pow_eq_one.mp hdv)
-  obtain ⟨m, hm⟩ := hqe
-  have hdiv_eq : (p - 1) / q = q ^ (e - 1) * m := by
-    have hqe_split : q ^ e = q * q ^ (e - 1) := by
-      have : e = (e - 1) + 1 := by omega
-      conv_lhs => rw [this, pow_succ']
-    rw [hm, hqe_split, mul_assoc]
-    exact Nat.mul_div_cancel_left _ hqp.pos
-  set d := orderOf u
-  set g := Nat.gcd d (q ^ e)
-  have hg_dvd : g ∣ q ^ e := Nat.gcd_dvd_right d (q ^ e)
-  obtain ⟨j, hj_le, hj_eq⟩ := (Nat.dvd_prime_pow hqp).mp hg_dvd
-  have hje : j = e := by
-    by_contra hne
-    have hj_sub : j ≤ e - 1 := by omega
-    have hg_le : g ∣ q ^ (e - 1) := by
-      rw [hj_eq]
-      exact Nat.pow_dvd_pow q hj_sub
-    have hd_dvd_mul : d ∣ q ^ e * m := by rwa [← hm]
-    have hg_pos : 0 < g := by
-      rw [hj_eq]
-      exact pow_pos hqp.pos j
-    have hdg_dvd : d / g ∣ (q ^ e / g) * m := by
-      have h1 : g * (d / g) = d := Nat.mul_div_cancel' (Nat.gcd_dvd_left d (q ^ e))
-      have h2 : g * (q ^ e / g) = q ^ e := Nat.mul_div_cancel' hg_dvd
-      have h3 : g * (d / g) ∣ g * ((q ^ e / g) * m) := by
-        rw [h1, ← mul_assoc, h2]
-        exact hd_dvd_mul
-      exact (Nat.mul_dvd_mul_iff_left hg_pos).mp h3
-    have hcop_g : Nat.Coprime (d / g) (q ^ e / g) :=
-      Nat.coprime_div_gcd_div_gcd hg_pos
-    have hdgm : d / g ∣ m := hcop_g.dvd_of_dvd_mul_left hdg_dvd
-    have hd_div : d ∣ q ^ (e - 1) * m := by
-      rw [← Nat.mul_div_cancel' (Nat.gcd_dvd_left d (q ^ e))]
-      exact mul_dvd_mul hg_le hdgm
-    exact hundvd (hdiv_eq ▸ hd_div)
-  have hqe_dvd_d : q ^ e ∣ d := by
-    rw [← hje, ← hj_eq]
-    exact Nat.gcd_dvd_left d (q ^ e)
-  have hd_card : d ∣ Fintype.card (ZMod r)ˣ := orderOf_dvd_card
-  rw [ZMod.card_units_eq_totient, Nat.totient_prime hrp] at hd_card
-  exact hqe_dvd_d.trans hd_card
-
-private lemma checkPockList_dvd {checkSub : PockCert → Bool}
-    (hsub : ∀ c, checkSub c = true → c.val.Prime)
-    {p a r : ℕ} (hp1 : 1 < p) (hp52 : p < 2 ^ 52) (hrp : r.Prime) (hrd : r ∣ p)
-    (h1 : modPow a (p - 1) p = 1) :
-    ∀ (facs : List (PockCert × ℕ × ℕ)) (prevQ : ℕ),
-      facProd facs ∣ p - 1 → checkPockList checkSub p a prevQ facs = true → facProd facs ∣ r - 1 := by
-  intro facs
-  induction facs with
-  | nil =>
-      intro _ _ _
-      simp [facProd]
-  | cons hd rest ih =>
-      rcases hd with ⟨c, e, inv⟩
-      intro prevQ hF hc
-      dsimp only [checkPockList] at hc
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-      rcases hc with ⟨⟨⟨⟨_, hsub_c⟩, he⟩, h2⟩, hrest⟩
-      have hqp : c.val.Prime := hsub c hsub_c
-      change c.val ^ e * facProd rest ∣ p - 1 at hF
-      have hqe_dvd : c.val ^ e ∣ p - 1 := (dvd_mul_right (c.val ^ e) (facProd rest)).trans hF
-      have hrest_dvd : facProd rest ∣ p - 1 := (dvd_mul_left (facProd rest) (c.val ^ e)).trans hF
-      have h1r : c.val ^ e ∣ r - 1 := single_pock hp1 hp52 hrp hrd hqp he hqe_dvd h1 h2
-      have h2r : facProd rest ∣ r - 1 := ih c.val hrest_dvd hrest
-      have hcop_q_rest : Nat.Coprime c.val (facProd rest) :=
-        coprime_facProd hsub p a rest c.val c.val hrest le_rfl hqp
-      have hcop_qe_rest : Nat.Coprime (c.val ^ e) (facProd rest) := hcop_q_rest.pow_left e
-      simpa [facProd] using hcop_qe_rest.mul_dvd_of_dvd_of_dvd h1r h2r
-
-private lemma checkPockCert_sound : ∀ (fuel : ℕ) (c : PockCert),
-    checkPockCert fuel c = true → c.val.Prime := by
-  intro fuel
-  induction fuel with
-  | zero => intro c hc; simp [checkPockCert] at hc
-  | succ fuel ih =>
-      intro c hc
-      cases c with
-      | small p =>
-          dsimp only [checkPockCert] at hc
-          simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
-          exact isPrimeSmall_sound hc.1 hc.2
-      | pock p k a facs =>
-          dsimp only [checkPockCert] at hc
-          simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-          rcases hc with ⟨⟨⟨⟨⟨⟨hp1, hp52⟩, hF1⟩, hFk⟩, hpF2⟩, hpow1⟩, hlist⟩
-          have hp52' : p < 2 ^ 52 := lt_of_lt_of_eq hp52 (by decide)
-          have hF_dvd : facProd facs ∣ p - 1 := ⟨k, by omega⟩
-          by_contra hnp
-          set r := p.minFac
-          have hrp : r.Prime := Nat.minFac_prime (by omega)
-          have hrd : r ∣ p := Nat.minFac_dvd p
-          have hr_sq : r * r ≤ p := by
-            simpa [sq] using Nat.minFac_sq_le_self (lt_trans zero_lt_one hp1) hnp
-          have hF_r : facProd facs ∣ r - 1 :=
-            checkPockList_dvd ih hp1 hp52' hrp hrd hpow1 facs 0 hF_dvd hlist
-          have hr2 := hrp.two_le
-          have hF_lt_r : facProd facs < r := by
-            have : facProd facs ≤ r - 1 := Nat.le_of_dvd (by omega) hF_r
-            omega
-          nlinarith
-
-private def practBlk_0 : List (ℕ × List ℕ) := [(2, [2, 1]), (4, [4, 2, 1]), (20, [20, 10, 5, 4, 2, 1]), (12, [12, 6, 4, 3, 2, 1]), (32, [32, 16, 8, 4, 2, 1]), (64, [64, 32, 16, 8, 4, 2, 1]), (84, [84, 42, 28, 21, 14, 12, 7, 6, 4, 3, 2, 1]), (24, [24, 12, 8, 6, 4, 3, 2, 1]), (66, [66, 33, 22, 11, 6, 3, 2, 1]), (40, [40, 20, 10, 8, 5, 4, 2, 1]), (42, [42, 21, 14, 7, 6, 3, 2, 1]), (80, [80, 40, 20, 16, 10, 8, 5, 4, 2, 1]), (8, [8, 4, 2, 1]), (224, [224, 112, 56, 32, 28, 16, 14, 8, 7, 4, 2, 1]), (6, [6, 3, 2, 1]), (36, [36, 18, 12, 9, 6, 4, 3, 2, 1])]
-private lemma practOK_0 : checkPractList practBlk_0 = true := by rfl
-private def practBlk_1 : List (ℕ × List ℕ) := [(60, [60, 30, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (78, [78, 39, 26, 13, 6, 3, 2, 1]), (30, [30, 15, 10, 6, 5, 3, 2, 1]), (72, [72, 36, 24, 18, 12, 9, 8, 6, 4, 3, 2, 1]), (18, [18, 9, 6, 3, 2, 1]), (28, [28, 14, 7, 4, 2, 1]), (56, [56, 28, 14, 8, 7, 4, 2, 1]), (120, [120, 60, 40, 30, 24, 20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (200, [200, 100, 50, 40, 25, 20, 10, 8, 5, 4, 2, 1]), (204, [204, 102, 68, 51, 34, 17, 12, 6, 4, 3, 2, 1]), (104, [104, 52, 26, 13, 8, 4, 2, 1]), (112, [112, 56, 28, 16, 14, 8, 7, 4, 2, 1]), (128, [128, 64, 32, 16, 8, 4, 2, 1]), (340, [340, 170, 85, 68, 34, 20, 17, 10, 5, 4, 2, 1]), (16, [16, 8, 4, 2, 1]), (88, [88, 44, 22, 11, 8, 4, 2, 1])]
-private lemma practOK_1 : checkPractList practBlk_1 = true := by rfl
-private def practBlk_2 : List (ℕ × List ℕ) := [(100, [100, 50, 25, 20, 10, 5, 4, 2, 1]), (132, [132, 66, 44, 33, 22, 12, 11, 6, 4, 3, 2, 1]), (176, [176, 88, 44, 22, 16, 11, 8, 4, 2, 1]), (272, [272, 136, 68, 34, 17, 16, 8, 4, 2, 1]), (304, [304, 152, 76, 38, 19, 16, 8, 4, 2, 1]), (368, [368, 184, 92, 46, 23, 16, 8, 4, 2, 1]), (476, [476, 238, 119, 68, 34, 28, 17, 14, 7, 4, 2, 1]), (126, [126, 63, 42, 21, 18, 14, 9, 7, 6, 3, 2, 1]), (140, [140, 70, 35, 28, 20, 14, 10, 7, 5, 4, 2, 1]), (210, [210, 105, 70, 42, 35, 30, 21, 15, 14, 10, 7, 6, 5, 3, 2, 1]), (308, [308, 154, 77, 44, 28, 22, 14, 11, 7, 4, 2, 1]), (96, [96, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (150, [150, 75, 50, 30, 25, 15, 10, 6, 5, 3, 2, 1]), (208, [208, 104, 52, 26, 16, 13, 8, 4, 2, 1]), (280, [280, 140, 70, 56, 40, 35, 28, 20, 14, 10, 8, 7, 5, 4, 2, 1]), (320, [320, 160, 80, 64, 40, 32, 20, 16, 10, 8, 5, 4, 2, 1])]
-private lemma practOK_2 : checkPractList practBlk_2 = true := by rfl
-private def practBlk_3 : List (ℕ × List ℕ) := [(416, [416, 208, 104, 52, 32, 26, 16, 13, 8, 4, 2, 1]), (48, [48, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (144, [144, 72, 48, 36, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (156, [156, 78, 52, 39, 26, 13, 12, 6, 4, 3, 2, 1]), (160, [160, 80, 40, 32, 20, 16, 10, 8, 5, 4, 2, 1]), (192, [192, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (352, [352, 176, 88, 44, 32, 22, 16, 11, 8, 4, 2, 1]), (54, [54, 27, 18, 9, 6, 3, 2, 1]), (252, [252, 126, 84, 63, 42, 36, 28, 21, 18, 14, 12, 9, 7, 6, 4, 3, 2, 1]), (256, [256, 128, 64, 32, 16, 8, 4, 2, 1]), (260, [260, 130, 65, 52, 26, 20, 13, 10, 5, 4, 2, 1]), (380, [380, 190, 95, 76, 38, 20, 19, 10, 5, 4, 2, 1]), (400, [400, 200, 100, 80, 50, 40, 25, 20, 16, 10, 8, 5, 4, 2, 1]), (408, [408, 204, 136, 102, 68, 51, 34, 24, 17, 12, 8, 6, 4, 3, 2, 1]), (500, [500, 250, 125, 100, 50, 25, 20, 10, 5, 4, 2, 1]), (216, [216, 108, 72, 54, 36, 27, 24, 18, 12, 9, 8, 6, 4, 3, 2, 1])]
-private lemma practOK_3 : checkPractList practBlk_3 = true := by rfl
-private def practBlk_4 : List (ℕ × List ℕ) := [(220, [220, 110, 55, 44, 22, 20, 11, 10, 5, 4, 2, 1]), (270, [270, 135, 90, 54, 45, 30, 27, 18, 15, 10, 9, 6, 5, 3, 2, 1]), (390, [390, 195, 130, 78, 65, 39, 30, 26, 15, 13, 10, 6, 5, 3, 2, 1]), (480, [480, 240, 160, 120, 96, 80, 60, 48, 40, 32, 30, 24, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (612, [612, 306, 204, 153, 102, 68, 51, 36, 34, 18, 17, 12, 9, 6, 4, 3, 2, 1]), (704, [704, 352, 176, 88, 64, 44, 32, 22, 16, 11, 8, 4, 2, 1]), (90, [90, 45, 30, 18, 15, 10, 9, 6, 5, 3, 2, 1]), (108, [108, 54, 36, 27, 18, 12, 9, 6, 4, 3, 2, 1]), (162, [162, 81, 54, 27, 18, 9, 6, 3, 2, 1]), (168, [168, 84, 56, 42, 28, 24, 21, 14, 12, 8, 7, 6, 4, 3, 2, 1]), (180, [180, 90, 60, 45, 36, 30, 20, 18, 15, 12, 10, 9, 6, 5, 4, 3, 2, 1]), (196, [196, 98, 49, 28, 14, 7, 4, 2, 1]), (324, [324, 162, 108, 81, 54, 36, 27, 18, 12, 9, 6, 4, 3, 2, 1]), (456, [456, 228, 152, 114, 76, 57, 38, 24, 19, 12, 8, 6, 4, 3, 2, 1]), (468, [468, 234, 156, 117, 78, 52, 39, 36, 26, 18, 13, 12, 9, 6, 4, 3, 2, 1]), (544, [544, 272, 136, 68, 34, 32, 17, 16, 8, 4, 2, 1])]
-private lemma practOK_4 : checkPractList practBlk_4 = true := by rfl
-private def practBlk_5 : List (ℕ × List ℕ) := [(620, [620, 310, 155, 124, 62, 31, 20, 10, 5, 4, 2, 1]), (234, [234, 117, 78, 39, 26, 18, 13, 9, 6, 3, 2, 1]), (300, [300, 150, 100, 75, 60, 50, 30, 25, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (330, [330, 165, 110, 66, 55, 33, 30, 22, 15, 11, 10, 6, 5, 3, 2, 1]), (420, [420, 210, 140, 105, 84, 70, 60, 42, 35, 30, 28, 21, 20, 15, 14, 12, 10, 7, 6, 5, 4, 3, 2, 1]), (440, [440, 220, 110, 88, 55, 44, 40, 22, 20, 11, 10, 8, 5, 4, 2, 1]), (450, [450, 225, 150, 90, 75, 50, 45, 30, 25, 18, 15, 10, 9, 6, 5, 3, 2, 1]), (486, [486, 243, 162, 81, 54, 27, 18, 9, 6, 3, 2, 1]), (532, [532, 266, 133, 76, 38, 28, 19, 14, 7, 4, 2, 1]), (240, [240, 120, 80, 60, 48, 40, 30, 24, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (288, [288, 144, 96, 72, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (348, [348, 174, 116, 87, 58, 29, 12, 6, 4, 3, 2, 1]), (360, [360, 180, 120, 90, 72, 60, 45, 40, 36, 30, 24, 20, 18, 15, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1]), (448, [448, 224, 112, 64, 56, 32, 28, 16, 14, 8, 7, 4, 2, 1]), (464, [464, 232, 116, 58, 29, 16, 8, 4, 2, 1]), (528, [528, 264, 176, 132, 88, 66, 48, 44, 33, 24, 22, 16, 12, 11, 8, 6, 4, 3, 2, 1])]
-private lemma practOK_5 : checkPractList practBlk_5 = true := by rfl
-private def practBlk_6 : List (ℕ × List ℕ) := [(580, [580, 290, 145, 116, 58, 29, 20, 10, 5, 4, 2, 1]), (880, [880, 440, 220, 176, 110, 88, 80, 55, 44, 40, 22, 20, 16, 11, 10, 8, 5, 4, 2, 1]), (980, [980, 490, 245, 196, 140, 98, 70, 49, 35, 28, 20, 14, 10, 7, 5, 4, 2, 1]), (198, [198, 99, 66, 33, 22, 18, 11, 9, 6, 3, 2, 1]), (312, [312, 156, 104, 78, 52, 39, 26, 24, 13, 12, 8, 6, 4, 3, 2, 1]), (640, [640, 320, 160, 128, 80, 64, 40, 32, 20, 16, 10, 8, 5, 4, 2, 1]), (756, [756, 378, 252, 189, 126, 108, 84, 63, 54, 42, 36, 28, 27, 21, 18, 14, 12, 9, 7, 6, 4, 3, 2, 1]), (768, [768, 384, 256, 192, 128, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (1040, [1040, 520, 260, 208, 130, 104, 80, 65, 52, 40, 26, 20, 16, 13, 10, 8, 5, 4, 2, 1]), (228, [228, 114, 76, 57, 38, 19, 12, 6, 4, 3, 2, 1]), (306, [306, 153, 102, 51, 34, 18, 17, 9, 6, 3, 2, 1]), (342, [342, 171, 114, 57, 38, 19, 18, 9, 6, 3, 2, 1]), (364, [364, 182, 91, 52, 28, 26, 14, 13, 7, 4, 2, 1]), (462, [462, 231, 154, 77, 66, 42, 33, 22, 21, 14, 11, 7, 6, 3, 2, 1]), (512, [512, 256, 128, 64, 32, 16, 8, 4, 2, 1]), (520, [520, 260, 130, 104, 65, 52, 40, 26, 20, 13, 10, 8, 5, 4, 2, 1])]
-private lemma practOK_6 : checkPractList practBlk_6 = true := by rfl
-private def practBlk_7 : List (ℕ × List ℕ) := [(558, [558, 279, 186, 93, 62, 31, 18, 9, 6, 3, 2, 1]), (1320, [1320, 660, 440, 330, 264, 220, 165, 132, 120, 110, 88, 66, 60, 55, 44, 40, 33, 30, 24, 22, 20, 15, 12, 11, 10, 8, 6, 5, 4, 3, 2, 1]), (1360, [1360, 680, 340, 272, 170, 136, 85, 80, 68, 40, 34, 20, 17, 16, 10, 8, 5, 4, 2, 1]), (264, [264, 132, 88, 66, 44, 33, 24, 22, 12, 11, 8, 6, 4, 3, 2, 1]), (276, [276, 138, 92, 69, 46, 23, 12, 6, 4, 3, 2, 1]), (336, [336, 168, 112, 84, 56, 48, 42, 28, 24, 21, 16, 14, 12, 8, 7, 6, 4, 3, 2, 1]), (396, [396, 198, 132, 99, 66, 44, 36, 33, 22, 18, 12, 11, 9, 6, 4, 3, 2, 1]), (414, [414, 207, 138, 69, 46, 23, 18, 9, 6, 3, 2, 1]), (432, [432, 216, 144, 108, 72, 54, 48, 36, 27, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (460, [460, 230, 115, 92, 46, 23, 20, 10, 5, 4, 2, 1]), (496, [496, 248, 124, 62, 31, 16, 8, 4, 2, 1]), (546, [546, 273, 182, 91, 78, 42, 39, 26, 21, 14, 13, 7, 6, 3, 2, 1]), (600, [600, 300, 200, 150, 120, 100, 75, 60, 50, 40, 30, 25, 24, 20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (616, [616, 308, 154, 88, 77, 56, 44, 28, 22, 14, 11, 8, 7, 4, 2, 1]), (624, [624, 312, 208, 156, 104, 78, 52, 48, 39, 26, 24, 16, 13, 12, 8, 6, 4, 3, 2, 1]), (630, [630, 315, 210, 126, 105, 90, 70, 63, 45, 42, 35, 30, 21, 18, 15, 14, 10, 9, 7, 6, 5, 3, 2, 1])]
-private lemma practOK_7 : checkPractList practBlk_7 = true := by rfl
-private def practBlk_8 : List (ℕ × List ℕ) := [(644, [644, 322, 161, 92, 46, 28, 23, 14, 7, 4, 2, 1]), (684, [684, 342, 228, 171, 114, 76, 57, 38, 36, 19, 18, 12, 9, 6, 4, 3, 2, 1]), (702, [702, 351, 234, 117, 78, 54, 39, 27, 26, 18, 13, 9, 6, 3, 2, 1]), (728, [728, 364, 182, 104, 91, 56, 52, 28, 26, 14, 13, 8, 7, 4, 2, 1]), (760, [760, 380, 190, 152, 95, 76, 40, 38, 20, 19, 10, 8, 5, 4, 2, 1]), (984, [984, 492, 328, 246, 164, 123, 82, 41, 24, 12, 8, 6, 4, 3, 2, 1]), (1148, [1148, 574, 287, 164, 82, 41, 28, 14, 7, 4, 2, 1]), (1224, [1224, 612, 408, 306, 204, 153, 136, 102, 72, 68, 51, 36, 34, 24, 18, 17, 12, 9, 8, 6, 4, 3, 2, 1]), (1288, [1288, 644, 322, 184, 161, 92, 56, 46, 28, 23, 14, 8, 7, 4, 2, 1]), (1290, [1290, 645, 430, 258, 215, 129, 86, 43, 30, 15, 10, 6, 5, 3, 2, 1]), (1600, [1600, 800, 400, 320, 200, 160, 100, 80, 64, 50, 40, 32, 25, 20, 16, 10, 8, 5, 4, 2, 1]), (294, [294, 147, 98, 49, 42, 21, 14, 7, 6, 3, 2, 1]), (378, [378, 189, 126, 63, 54, 42, 27, 21, 18, 14, 9, 7, 6, 3, 2, 1]), (392, [392, 196, 98, 56, 49, 28, 14, 8, 7, 4, 2, 1]), (510, [510, 255, 170, 102, 85, 51, 34, 30, 17, 15, 10, 6, 5, 3, 2, 1]), (608, [608, 304, 152, 76, 38, 32, 19, 16, 8, 4, 2, 1])]
-private lemma practOK_8 : checkPractList practBlk_8 = true := by rfl
-private def practBlk_9 : List (ℕ × List ℕ) := [(680, [680, 340, 170, 136, 85, 68, 40, 34, 20, 17, 10, 8, 5, 4, 2, 1]), (700, [700, 350, 175, 140, 100, 70, 50, 35, 28, 25, 20, 14, 10, 7, 5, 4, 2, 1]), (792, [792, 396, 264, 198, 132, 99, 88, 72, 66, 44, 36, 33, 24, 22, 18, 12, 11, 9, 8, 6, 4, 3, 2, 1]), (812, [812, 406, 203, 116, 58, 29, 28, 14, 7, 4, 2, 1]), (820, [820, 410, 205, 164, 82, 41, 20, 10, 5, 4, 2, 1]), (832, [832, 416, 208, 104, 64, 52, 32, 26, 16, 13, 8, 4, 2, 1]), (860, [860, 430, 215, 172, 86, 43, 20, 10, 5, 4, 2, 1]), (864, [864, 432, 288, 216, 144, 108, 96, 72, 54, 48, 36, 32, 27, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (868, [868, 434, 217, 124, 62, 31, 28, 14, 7, 4, 2, 1]), (896, [896, 448, 224, 128, 112, 64, 56, 32, 28, 16, 14, 8, 7, 4, 2, 1]), (1100, [1100, 550, 275, 220, 110, 100, 55, 50, 44, 25, 22, 20, 11, 10, 5, 4, 2, 1]), (1104, [1104, 552, 368, 276, 184, 138, 92, 69, 48, 46, 24, 23, 16, 12, 8, 6, 4, 3, 2, 1]), (1240, [1240, 620, 310, 248, 155, 124, 62, 40, 31, 20, 10, 8, 5, 4, 2, 1]), (1300, [1300, 650, 325, 260, 130, 100, 65, 52, 50, 26, 25, 20, 13, 10, 5, 4, 2, 1]), (1312, [1312, 656, 328, 164, 82, 41, 32, 16, 8, 4, 2, 1]), (1408, [1408, 704, 352, 176, 128, 88, 64, 44, 32, 22, 16, 11, 8, 4, 2, 1])]
-private lemma practOK_9 : checkPractList practBlk_9 = true := by rfl
-private def practBlk_10 : List (ℕ × List ℕ) := [(540, [540, 270, 180, 135, 108, 90, 60, 54, 45, 36, 30, 27, 20, 18, 15, 12, 10, 9, 6, 5, 4, 3, 2, 1]), (552, [552, 276, 184, 138, 92, 69, 46, 24, 23, 12, 8, 6, 4, 3, 2, 1]), (560, [560, 280, 140, 112, 80, 70, 56, 40, 35, 28, 20, 16, 14, 10, 8, 7, 5, 4, 2, 1]), (570, [570, 285, 190, 114, 95, 57, 38, 30, 19, 15, 10, 6, 5, 3, 2, 1]), (666, [666, 333, 222, 111, 74, 37, 18, 9, 6, 3, 2, 1]), (696, [696, 348, 232, 174, 116, 87, 58, 29, 24, 12, 8, 6, 4, 3, 2, 1]), (714, [714, 357, 238, 119, 102, 51, 42, 34, 21, 17, 14, 7, 6, 3, 2, 1]), (780, [780, 390, 260, 195, 156, 130, 78, 65, 60, 52, 39, 30, 26, 20, 15, 13, 12, 10, 6, 5, 4, 3, 2, 1]), (800, [800, 400, 200, 160, 100, 80, 50, 40, 32, 25, 20, 16, 10, 8, 5, 4, 2, 1]), (840, [840, 420, 280, 210, 168, 140, 120, 105, 84, 70, 60, 56, 42, 40, 35, 30, 28, 24, 21, 20, 15, 14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1]), (920, [920, 460, 230, 184, 115, 92, 46, 40, 23, 20, 10, 8, 5, 4, 2, 1]), (1020, [1020, 510, 340, 255, 204, 170, 102, 85, 68, 60, 51, 34, 30, 20, 17, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (1032, [1032, 516, 344, 258, 172, 129, 86, 43, 24, 12, 8, 6, 4, 3, 2, 1]), (1036, [1036, 518, 259, 148, 74, 37, 28, 14, 7, 4, 2, 1]), (1116, [1116, 558, 372, 279, 186, 124, 93, 62, 36, 31, 18, 12, 9, 6, 4, 3, 2, 1]), (1120, [1120, 560, 280, 224, 160, 140, 112, 80, 70, 56, 40, 35, 32, 28, 20, 16, 14, 10, 8, 7, 5, 4, 2, 1])]
-private lemma practOK_10 : checkPractList practBlk_10 = true := by rfl
-private def practBlk_11 : List (ℕ × List ℕ) := [(1122, [1122, 561, 374, 187, 102, 66, 51, 34, 33, 22, 17, 11, 6, 3, 2, 1]), (1128, [1128, 564, 376, 282, 188, 141, 94, 47, 24, 12, 8, 6, 4, 3, 2, 1]), (1188, [1188, 594, 396, 297, 198, 132, 108, 99, 66, 54, 44, 36, 33, 27, 22, 18, 12, 11, 9, 6, 4, 3, 2, 1]), (1496, [1496, 748, 374, 187, 136, 88, 68, 44, 34, 22, 17, 11, 8, 4, 2, 1]), (1624, [1624, 812, 406, 232, 203, 116, 58, 56, 29, 28, 14, 8, 7, 4, 2, 1]), (1664, [1664, 832, 416, 208, 128, 104, 64, 52, 32, 26, 16, 13, 8, 4, 2, 1]), (1672, [1672, 836, 418, 209, 152, 88, 76, 44, 38, 22, 19, 11, 8, 4, 2, 1]), (1700, [1700, 850, 425, 340, 170, 100, 85, 68, 50, 34, 25, 20, 17, 10, 5, 4, 2, 1]), (384, [384, 192, 128, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (504, [504, 252, 168, 126, 84, 72, 63, 56, 42, 36, 28, 24, 21, 18, 14, 12, 9, 8, 7, 6, 4, 3, 2, 1]), (522, [522, 261, 174, 87, 58, 29, 18, 9, 6, 3, 2, 1]), (720, [720, 360, 240, 180, 144, 120, 90, 80, 72, 60, 48, 45, 40, 36, 30, 24, 20, 18, 16, 15, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1]), (736, [736, 368, 184, 92, 46, 32, 23, 16, 8, 4, 2, 1]), (740, [740, 370, 185, 148, 74, 37, 20, 10, 5, 4, 2, 1]), (750, [750, 375, 250, 150, 125, 75, 50, 30, 25, 15, 10, 6, 5, 3, 2, 1]), (828, [828, 414, 276, 207, 138, 92, 69, 46, 36, 23, 18, 12, 9, 6, 4, 3, 2, 1])]
-private lemma practOK_11 : checkPractList practBlk_11 = true := by rfl
-private def practBlk_12 : List (ℕ × List ℕ) := [(918, [918, 459, 306, 153, 102, 54, 51, 34, 27, 18, 17, 9, 6, 3, 2, 1]), (928, [928, 464, 232, 116, 58, 32, 29, 16, 8, 4, 2, 1]), (936, [936, 468, 312, 234, 156, 117, 104, 78, 72, 52, 39, 36, 26, 24, 18, 13, 12, 9, 8, 6, 4, 3, 2, 1]), (952, [952, 476, 238, 136, 119, 68, 56, 34, 28, 17, 14, 8, 7, 4, 2, 1]), (1008, [1008, 504, 336, 252, 168, 144, 126, 112, 84, 72, 63, 56, 48, 42, 36, 28, 24, 21, 18, 16, 14, 12, 9, 8, 7, 6, 4, 3, 2, 1]), (1024, [1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1]), (1160, [1160, 580, 290, 232, 145, 116, 58, 40, 29, 20, 10, 8, 5, 4, 2, 1]), (1216, [1216, 608, 304, 152, 76, 64, 38, 32, 19, 16, 8, 4, 2, 1]), (1248, [1248, 624, 416, 312, 208, 156, 104, 96, 78, 52, 48, 39, 32, 26, 24, 16, 13, 12, 8, 6, 4, 3, 2, 1]), (1316, [1316, 658, 329, 188, 94, 47, 28, 14, 7, 4, 2, 1]), (1368, [1368, 684, 456, 342, 228, 171, 152, 114, 76, 72, 57, 38, 36, 24, 19, 18, 12, 9, 8, 6, 4, 3, 2, 1]), (1504, [1504, 752, 376, 188, 94, 47, 32, 16, 8, 4, 2, 1]), (1720, [1720, 860, 430, 344, 215, 172, 86, 43, 40, 20, 10, 8, 5, 4, 2, 1]), (1888, [1888, 944, 472, 236, 118, 59, 32, 16, 8, 4, 2, 1]), (2024, [2024, 1012, 506, 253, 184, 92, 88, 46, 44, 23, 22, 11, 8, 4, 2, 1]), (726, [726, 363, 242, 121, 66, 33, 22, 11, 6, 3, 2, 1])]
-private lemma practOK_12 : checkPractList practBlk_12 = true := by rfl
-private def practBlk_13 : List (ℕ × List ℕ) := [(784, [784, 392, 196, 112, 98, 56, 49, 28, 16, 14, 8, 7, 4, 2, 1]), (798, [798, 399, 266, 133, 114, 57, 42, 38, 21, 19, 14, 7, 6, 3, 2, 1]), (810, [810, 405, 270, 162, 135, 90, 81, 54, 45, 30, 27, 18, 15, 10, 9, 6, 5, 3, 2, 1]), (870, [870, 435, 290, 174, 145, 87, 58, 30, 29, 15, 10, 6, 5, 3, 2, 1]), (882, [882, 441, 294, 147, 126, 98, 63, 49, 42, 21, 18, 14, 9, 7, 6, 3, 2, 1]), (968, [968, 484, 242, 121, 88, 44, 22, 11, 8, 4, 2, 1]), (1056, [1056, 528, 352, 264, 176, 132, 96, 88, 66, 48, 44, 33, 32, 24, 22, 16, 12, 11, 8, 6, 4, 3, 2, 1]), (1110, [1110, 555, 370, 222, 185, 111, 74, 37, 30, 15, 10, 6, 5, 3, 2, 1]), (1134, [1134, 567, 378, 189, 162, 126, 81, 63, 54, 42, 27, 21, 18, 14, 9, 7, 6, 3, 2, 1]), (1326, [1326, 663, 442, 221, 102, 78, 51, 39, 34, 26, 17, 13, 6, 3, 2, 1]), (1350, [1350, 675, 450, 270, 225, 150, 135, 90, 75, 54, 50, 45, 30, 27, 25, 18, 15, 10, 9, 6, 5, 3, 2, 1]), (1392, [1392, 696, 464, 348, 232, 174, 116, 87, 58, 48, 29, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (1400, [1400, 700, 350, 280, 200, 175, 140, 100, 70, 56, 50, 40, 35, 28, 25, 20, 14, 10, 8, 7, 5, 4, 2, 1]), (1428, [1428, 714, 476, 357, 238, 204, 119, 102, 84, 68, 51, 42, 34, 28, 21, 17, 14, 12, 7, 6, 4, 3, 2, 1]), (1480, [1480, 740, 370, 296, 185, 148, 74, 40, 37, 20, 10, 8, 5, 4, 2, 1]), (1520, [1520, 760, 380, 304, 190, 152, 95, 80, 76, 40, 38, 20, 19, 16, 10, 8, 5, 4, 2, 1])]
-private lemma practOK_13 : checkPractList practBlk_13 = true := by rfl
-private def practBlk_14 : List (ℕ × List ℕ) := [(1568, [1568, 784, 392, 224, 196, 112, 98, 56, 49, 32, 28, 16, 14, 8, 7, 4, 2, 1]), (1656, [1656, 828, 552, 414, 276, 207, 184, 138, 92, 72, 69, 46, 36, 24, 23, 18, 12, 9, 8, 6, 4, 3, 2, 1]), (1674, [1674, 837, 558, 279, 186, 93, 62, 54, 31, 27, 18, 9, 6, 3, 2, 1]), (1680, [1680, 840, 560, 420, 336, 280, 240, 210, 168, 140, 120, 112, 105, 84, 80, 70, 60, 56, 48, 42, 40, 35, 30, 28, 24, 21, 20, 16, 15, 14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1]), (1880, [1880, 940, 470, 376, 235, 188, 94, 47, 40, 20, 10, 8, 5, 4, 2, 1]), (1904, [1904, 952, 476, 272, 238, 136, 119, 112, 68, 56, 34, 28, 17, 16, 14, 8, 7, 4, 2, 1]), (1952, [1952, 976, 488, 244, 122, 61, 32, 16, 8, 4, 2, 1]), (1984, [1984, 992, 496, 248, 124, 64, 62, 32, 31, 16, 8, 4, 2, 1]), (576, [576, 288, 192, 144, 96, 72, 64, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (588, [588, 294, 196, 147, 98, 84, 49, 42, 28, 21, 14, 12, 7, 6, 4, 3, 2, 1]), (672, [672, 336, 224, 168, 112, 96, 84, 56, 48, 42, 32, 28, 24, 21, 16, 14, 12, 8, 7, 6, 4, 3, 2, 1]), (690, [690, 345, 230, 138, 115, 69, 46, 30, 23, 15, 10, 6, 5, 3, 2, 1]), (858, [858, 429, 286, 143, 78, 66, 39, 33, 26, 22, 13, 11, 6, 3, 2, 1]), (888, [888, 444, 296, 222, 148, 111, 74, 37, 24, 12, 8, 6, 4, 3, 2, 1]), (912, [912, 456, 304, 228, 152, 114, 76, 57, 48, 38, 24, 19, 16, 12, 8, 6, 4, 3, 2, 1]), (972, [972, 486, 324, 243, 162, 108, 81, 54, 36, 27, 18, 12, 9, 6, 4, 3, 2, 1])]
-private lemma practOK_14 : checkPractList practBlk_14 = true := by rfl
-private def practBlk_15 : List (ℕ × List ℕ) := [(1000, [1000, 500, 250, 200, 125, 100, 50, 40, 25, 20, 10, 8, 5, 4, 2, 1]), (1014, [1014, 507, 338, 169, 78, 39, 26, 13, 6, 3, 2, 1]), (1026, [1026, 513, 342, 171, 114, 57, 54, 38, 27, 19, 18, 9, 6, 3, 2, 1]), (1064, [1064, 532, 266, 152, 133, 76, 56, 38, 28, 19, 14, 8, 7, 4, 2, 1]), (1088, [1088, 544, 272, 136, 68, 64, 34, 32, 17, 16, 8, 4, 2, 1]), (1092, [1092, 546, 364, 273, 182, 156, 91, 84, 78, 52, 42, 39, 28, 26, 21, 14, 13, 12, 7, 6, 4, 3, 2, 1]), (1140, [1140, 570, 380, 285, 228, 190, 114, 95, 76, 60, 57, 38, 30, 20, 19, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (1144, [1144, 572, 286, 143, 104, 88, 52, 44, 26, 22, 13, 11, 8, 4, 2, 1]), (1152, [1152, 576, 384, 288, 192, 144, 128, 96, 72, 64, 48, 36, 32, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (1170, [1170, 585, 390, 234, 195, 130, 117, 90, 78, 65, 45, 39, 30, 26, 18, 15, 13, 10, 9, 6, 5, 3, 2, 1]), (1204, [1204, 602, 301, 172, 86, 43, 28, 14, 7, 4, 2, 1]), (1218, [1218, 609, 406, 203, 174, 87, 58, 42, 29, 21, 14, 7, 6, 3, 2, 1]), (1230, [1230, 615, 410, 246, 205, 123, 82, 41, 30, 15, 10, 6, 5, 3, 2, 1]), (1380, [1380, 690, 460, 345, 276, 230, 138, 115, 92, 69, 60, 46, 30, 23, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (1404, [1404, 702, 468, 351, 234, 156, 117, 108, 78, 54, 52, 39, 36, 27, 26, 18, 13, 12, 9, 6, 4, 3, 2, 1]), (1456, [1456, 728, 364, 208, 182, 112, 104, 91, 56, 52, 28, 26, 16, 14, 13, 8, 7, 4, 2, 1])]
-private lemma practOK_15 : checkPractList practBlk_15 = true := by rfl
-private def practBlk_16 : List (ℕ × List ℕ) := [(1470, [1470, 735, 490, 294, 245, 210, 147, 105, 98, 70, 49, 42, 35, 30, 21, 15, 14, 10, 7, 6, 5, 3, 2, 1]), (1476, [1476, 738, 492, 369, 246, 164, 123, 82, 41, 36, 18, 12, 9, 6, 4, 3, 2, 1]), (1482, [1482, 741, 494, 247, 114, 78, 57, 39, 38, 26, 19, 13, 6, 3, 2, 1]), (1484, [1484, 742, 371, 212, 106, 53, 28, 14, 7, 4, 2, 1]), (1500, [1500, 750, 500, 375, 300, 250, 150, 125, 100, 75, 60, 50, 30, 25, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (1518, [1518, 759, 506, 253, 138, 69, 66, 46, 33, 23, 22, 11, 6, 3, 2, 1]), (1530, [1530, 765, 510, 306, 255, 170, 153, 102, 90, 85, 51, 45, 34, 30, 18, 17, 15, 10, 9, 6, 5, 3, 2, 1]), (1540, [1540, 770, 385, 308, 220, 154, 140, 110, 77, 70, 55, 44, 35, 28, 22, 20, 14, 11, 10, 7, 5, 4, 2, 1]), (1566, [1566, 783, 522, 261, 174, 87, 58, 54, 29, 27, 18, 9, 6, 3, 2, 1]), (1632, [1632, 816, 544, 408, 272, 204, 136, 102, 96, 68, 51, 48, 34, 32, 24, 17, 16, 12, 8, 6, 4, 3, 2, 1]), (1638, [1638, 819, 546, 273, 234, 182, 126, 117, 91, 78, 63, 42, 39, 26, 21, 18, 14, 13, 9, 7, 6, 3, 2, 1]), (1640, [1640, 820, 410, 328, 205, 164, 82, 41, 40, 20, 10, 8, 5, 4, 2, 1]), (1650, [1650, 825, 550, 330, 275, 165, 150, 110, 75, 66, 55, 50, 33, 30, 25, 22, 15, 11, 10, 6, 5, 3, 2, 1]), (1696, [1696, 848, 424, 212, 106, 53, 32, 16, 8, 4, 2, 1]), (1728, [1728, 864, 576, 432, 288, 216, 192, 144, 108, 96, 72, 64, 54, 48, 36, 32, 27, 24, 18, 16, 12, 9, 8, 6, 4, 3, 2, 1]), (1760, [1760, 880, 440, 352, 220, 176, 160, 110, 88, 80, 55, 44, 40, 32, 22, 20, 16, 11, 10, 8, 5, 4, 2, 1])]
-private lemma practOK_16 : checkPractList practBlk_16 = true := by rfl
-private def practBlk_17 : List (ℕ × List ℕ) := [(1768, [1768, 884, 442, 221, 136, 104, 68, 52, 34, 26, 17, 13, 8, 4, 2, 1]), (1794, [1794, 897, 598, 299, 138, 78, 69, 46, 39, 26, 23, 13, 6, 3, 2, 1]), (1806, [1806, 903, 602, 301, 258, 129, 86, 43, 42, 21, 14, 7, 6, 3, 2, 1]), (1820, [1820, 910, 455, 364, 260, 182, 140, 130, 91, 70, 65, 52, 35, 28, 26, 20, 14, 13, 10, 7, 5, 4, 2, 1]), (1860, [1860, 930, 620, 465, 372, 310, 186, 155, 124, 93, 62, 60, 31, 30, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (1914, [1914, 957, 638, 319, 174, 87, 66, 58, 33, 29, 22, 11, 6, 3, 2, 1]), (2016, [2016, 1008, 672, 504, 336, 288, 252, 224, 168, 144, 126, 112, 96, 84, 72, 63, 56, 48, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 9, 8, 7, 6, 4, 3, 2, 1]), (2028, [2028, 1014, 676, 507, 338, 169, 156, 78, 52, 39, 26, 13, 12, 6, 4, 3, 2, 1]), (594, [594, 297, 198, 99, 66, 54, 33, 27, 22, 18, 11, 9, 6, 3, 2, 1]), (660, [660, 330, 220, 165, 132, 110, 66, 60, 55, 44, 33, 30, 22, 20, 15, 12, 11, 10, 6, 5, 4, 3, 2, 1]), (816, [816, 408, 272, 204, 136, 102, 68, 51, 48, 34, 24, 17, 16, 12, 8, 6, 4, 3, 2, 1]), (900, [900, 450, 300, 225, 180, 150, 100, 90, 75, 60, 50, 45, 36, 30, 25, 20, 18, 15, 12, 10, 9, 6, 5, 4, 3, 2, 1]), (930, [930, 465, 310, 186, 155, 93, 62, 31, 30, 15, 10, 6, 5, 3, 2, 1]), (960, [960, 480, 320, 240, 192, 160, 120, 96, 80, 64, 60, 48, 40, 32, 30, 24, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (966, [966, 483, 322, 161, 138, 69, 46, 42, 23, 21, 14, 7, 6, 3, 2, 1]), (990, [990, 495, 330, 198, 165, 110, 99, 90, 66, 55, 45, 33, 30, 22, 18, 15, 11, 10, 9, 6, 5, 3, 2, 1])]
-private lemma practOK_17 : checkPractList practBlk_17 = true := by rfl
-private def practBlk_18 : List (ℕ × List ℕ) := [(992, [992, 496, 248, 124, 62, 32, 31, 16, 8, 4, 2, 1]), (1050, [1050, 525, 350, 210, 175, 150, 105, 75, 70, 50, 42, 35, 30, 25, 21, 15, 14, 10, 7, 6, 5, 3, 2, 1]), (1080, [1080, 540, 360, 270, 216, 180, 135, 120, 108, 90, 72, 60, 54, 45, 40, 36, 30, 27, 24, 20, 18, 15, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1]), (1200, [1200, 600, 400, 300, 240, 200, 150, 120, 100, 80, 75, 60, 50, 48, 40, 30, 25, 24, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (1232, [1232, 616, 308, 176, 154, 112, 88, 77, 56, 44, 28, 22, 16, 14, 11, 8, 7, 4, 2, 1]), (1242, [1242, 621, 414, 207, 138, 69, 54, 46, 27, 23, 18, 9, 6, 3, 2, 1]), (1254, [1254, 627, 418, 209, 114, 66, 57, 38, 33, 22, 19, 11, 6, 3, 2, 1]), (1272, [1272, 636, 424, 318, 212, 159, 106, 53, 24, 12, 8, 6, 4, 3, 2, 1]), (1280, [1280, 640, 320, 256, 160, 128, 80, 64, 40, 32, 20, 16, 10, 8, 5, 4, 2, 1]), (1302, [1302, 651, 434, 217, 186, 93, 62, 42, 31, 21, 14, 7, 6, 3, 2, 1]), (1372, [1372, 686, 343, 196, 98, 49, 28, 14, 7, 4, 2, 1]), (1376, [1376, 688, 344, 172, 86, 43, 32, 16, 8, 4, 2, 1]), (1416, [1416, 708, 472, 354, 236, 177, 118, 59, 24, 12, 8, 6, 4, 3, 2, 1]), (1452, [1452, 726, 484, 363, 242, 132, 121, 66, 44, 33, 22, 12, 11, 6, 4, 3, 2, 1]), (1472, [1472, 736, 368, 184, 92, 64, 46, 32, 23, 16, 8, 4, 2, 1]), (1512, [1512, 756, 504, 378, 252, 216, 189, 168, 126, 108, 84, 72, 63, 56, 54, 42, 36, 28, 27, 24, 21, 18, 14, 12, 9, 8, 7, 6, 4, 3, 2, 1])]
-private lemma practOK_18 : checkPractList practBlk_18 = true := by rfl
-private def practBlk_19 : List (ℕ × List ℕ) := [(1590, [1590, 795, 530, 318, 265, 159, 106, 53, 30, 15, 10, 6, 5, 3, 2, 1]), (1596, [1596, 798, 532, 399, 266, 228, 133, 114, 84, 76, 57, 42, 38, 28, 21, 19, 14, 12, 7, 6, 4, 3, 2, 1]), (1736, [1736, 868, 434, 248, 217, 124, 62, 56, 31, 28, 14, 8, 7, 4, 2, 1]), (1740, [1740, 870, 580, 435, 348, 290, 174, 145, 116, 87, 60, 58, 30, 29, 20, 15, 12, 10, 6, 5, 4, 3, 2, 1]), (1800, [1800, 900, 600, 450, 360, 300, 225, 200, 180, 150, 120, 100, 90, 75, 72, 60, 50, 45, 40, 36, 30, 25, 24, 20, 18, 15, 12, 10, 9, 8, 6, 5, 4, 3, 2, 1]), (1830, [1830, 915, 610, 366, 305, 183, 122, 61, 30, 15, 10, 6, 5, 3, 2, 1]), (1836, [1836, 918, 612, 459, 306, 204, 153, 108, 102, 68, 54, 51, 36, 34, 27, 18, 17, 12, 9, 6, 4, 3, 2, 1]), (1890, [1890, 945, 630, 378, 315, 270, 210, 189, 135, 126, 105, 90, 70, 63, 54, 45, 42, 35, 30, 27, 21, 18, 15, 14, 10, 9, 7, 6, 5, 3, 2, 1]), (1900, [1900, 950, 475, 380, 190, 100, 95, 76, 50, 38, 25, 20, 19, 10, 5, 4, 2, 1]), (1908, [1908, 954, 636, 477, 318, 212, 159, 106, 53, 36, 18, 12, 9, 6, 4, 3, 2, 1]), (1920, [1920, 960, 640, 480, 384, 320, 240, 192, 160, 128, 120, 96, 80, 64, 60, 48, 40, 32, 30, 24, 20, 16, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (1960, [1960, 980, 490, 392, 280, 245, 196, 140, 98, 70, 56, 49, 40, 35, 28, 20, 14, 10, 8, 7, 5, 4, 2, 1]), (1968, [1968, 984, 656, 492, 328, 246, 164, 123, 82, 48, 41, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (2010, [2010, 1005, 670, 402, 335, 201, 134, 67, 30, 15, 10, 6, 5, 3, 2, 1]), (2040, [2040, 1020, 680, 510, 408, 340, 255, 204, 170, 136, 120, 102, 85, 68, 60, 51, 40, 34, 30, 24, 20, 17, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (2046, [2046, 1023, 682, 341, 186, 93, 66, 62, 33, 31, 22, 11, 6, 3, 2, 1])]
-private lemma practOK_19 : checkPractList practBlk_19 = true := by rfl
-private def practBlk_20 : List (ℕ × List ℕ) := [(1, [1]), (648, [648, 324, 216, 162, 108, 81, 72, 54, 36, 27, 24, 18, 12, 9, 8, 6, 4, 3, 2, 1]), (744, [744, 372, 248, 186, 124, 93, 62, 31, 24, 12, 8, 6, 4, 3, 2, 1]), (924, [924, 462, 308, 231, 154, 132, 84, 77, 66, 44, 42, 33, 28, 22, 21, 14, 12, 11, 7, 6, 4, 3, 2, 1]), (1044, [1044, 522, 348, 261, 174, 116, 87, 58, 36, 29, 18, 12, 9, 6, 4, 3, 2, 1]), (1176, [1176, 588, 392, 294, 196, 168, 147, 98, 84, 56, 49, 42, 28, 24, 21, 14, 12, 8, 7, 6, 4, 3, 2, 1]), (1260, [1260, 630, 420, 315, 252, 210, 180, 140, 126, 105, 90, 84, 70, 63, 60, 45, 42, 36, 35, 30, 28, 21, 20, 18, 15, 14, 12, 10, 9, 7, 6, 5, 4, 3, 2, 1]), (1352, [1352, 676, 338, 169, 104, 52, 26, 13, 8, 4, 2, 1]), (1386, [1386, 693, 462, 231, 198, 154, 126, 99, 77, 66, 63, 42, 33, 22, 21, 18, 14, 11, 9, 7, 6, 3, 2, 1]), (1410, [1410, 705, 470, 282, 235, 141, 94, 47, 30, 15, 10, 6, 5, 3, 2, 1]), (1458, [1458, 729, 486, 243, 162, 81, 54, 27, 18, 9, 6, 3, 2, 1]), (1536, [1536, 768, 512, 384, 256, 192, 128, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1]), (1560, [1560, 780, 520, 390, 312, 260, 195, 156, 130, 120, 104, 78, 65, 60, 52, 40, 39, 30, 26, 24, 20, 15, 13, 12, 10, 8, 6, 5, 4, 3, 2, 1]), (1692, [1692, 846, 564, 423, 282, 188, 141, 94, 47, 36, 18, 12, 9, 6, 4, 3, 2, 1]), (1710, [1710, 855, 570, 342, 285, 190, 171, 114, 95, 90, 57, 45, 38, 30, 19, 18, 15, 10, 9, 6, 5, 3, 2, 1]), (1716, [1716, 858, 572, 429, 286, 156, 143, 132, 78, 66, 52, 44, 39, 33, 26, 22, 13, 12, 11, 6, 4, 3, 2, 1])]
-private lemma practOK_20 : checkPractList practBlk_20 = true := by rfl
-private def practBlk_21 : List (ℕ × List ℕ) := [(1722, [1722, 861, 574, 287, 246, 123, 82, 42, 41, 21, 14, 7, 6, 3, 2, 1]), (1764, [1764, 882, 588, 441, 294, 252, 196, 147, 126, 98, 84, 63, 49, 42, 36, 28, 21, 18, 14, 12, 9, 7, 6, 4, 3, 2, 1]), (1770, [1770, 885, 590, 354, 295, 177, 118, 59, 30, 15, 10, 6, 5, 3, 2, 1]), (1782, [1782, 891, 594, 297, 198, 162, 99, 81, 66, 54, 33, 27, 22, 18, 11, 9, 6, 3, 2, 1]), (1792, [1792, 896, 448, 256, 224, 128, 112, 64, 56, 32, 28, 16, 14, 8, 7, 4, 2, 1]), (1848, [1848, 924, 616, 462, 308, 264, 231, 168, 154, 132, 88, 84, 77, 66, 56, 44, 42, 33, 28, 24, 22, 21, 14, 12, 11, 8, 7, 6, 4, 3, 2, 1]), (1872, [1872, 936, 624, 468, 312, 234, 208, 156, 144, 117, 104, 78, 72, 52, 48, 39, 36, 26, 24, 18, 16, 13, 12, 9, 8, 6, 4, 3, 2, 1]), (1944, [1944, 972, 648, 486, 324, 243, 216, 162, 108, 81, 72, 54, 36, 27, 24, 18, 12, 9, 8, 6, 4, 3, 2, 1]), (1976, [1976, 988, 494, 247, 152, 104, 76, 52, 38, 26, 19, 13, 8, 4, 2, 1]), (2000, [2000, 1000, 500, 400, 250, 200, 125, 100, 80, 50, 40, 25, 20, 16, 10, 8, 5, 4, 2, 1])]
-private lemma practOK_21 : checkPractList practBlk_21 = true := by rfl
-private def practQs : List ℕ := [2, 4, 20, 12, 32, 64, 84, 24, 66, 40, 42, 80, 8, 224, 6, 36, 60, 78, 30, 72, 18, 28, 56, 120, 200, 204, 104, 112, 128, 340, 16, 88, 100, 132, 176, 272, 304, 368, 476, 126, 140, 210, 308, 96, 150, 208, 280, 320, 416, 48, 144, 156, 160, 192, 352, 54, 252, 256, 260, 380, 400, 408, 500, 216, 220, 270, 390, 480, 612, 704, 90, 108, 162, 168, 180, 196, 324, 456, 468, 544, 620, 234, 300, 330, 420, 440, 450, 486, 532, 240, 288, 348, 360, 448, 464, 528, 580, 880, 980, 198, 312, 640, 756, 768, 1040, 228, 306, 342, 364, 462, 512, 520, 558, 1320, 1360, 264, 276, 336, 396, 414, 432, 460, 496, 546, 600, 616, 624, 630, 644, 684, 702, 728, 760, 984, 1148, 1224, 1288, 1290, 1600, 294, 378, 392, 510, 608, 680, 700, 792, 812, 820, 832, 860, 864, 868, 896, 1100, 1104, 1240, 1300, 1312, 1408, 540, 552, 560, 570, 666, 696, 714, 780, 800, 840, 920, 1020, 1032, 1036, 1116, 1120, 1122, 1128, 1188, 1496, 1624, 1664, 1672, 1700, 384, 504, 522, 720, 736, 740, 750, 828, 918, 928, 936, 952, 1008, 1024, 1160, 1216, 1248, 1316, 1368, 1504, 1720, 1888, 2024, 726, 784, 798, 810, 870, 882, 968, 1056, 1110, 1134, 1326, 1350, 1392, 1400, 1428, 1480, 1520, 1568, 1656, 1674, 1680, 1880, 1904, 1952, 1984, 576, 588, 672, 690, 858, 888, 912, 972, 1000, 1014, 1026, 1064, 1088, 1092, 1140, 1144, 1152, 1170, 1204, 1218, 1230, 1380, 1404, 1456, 1470, 1476, 1482, 1484, 1500, 1518, 1530, 1540, 1566, 1632, 1638, 1640, 1650, 1696, 1728, 1760, 1768, 1794, 1806, 1820, 1860, 1914, 2016, 2028, 594, 660, 816, 900, 930, 960, 966, 990, 992, 1050, 1080, 1200, 1232, 1242, 1254, 1272, 1280, 1302, 1372, 1376, 1416, 1452, 1472, 1512, 1590, 1596, 1736, 1740, 1800, 1830, 1836, 1890, 1900, 1908, 1920, 1960, 1968, 2010, 2040, 2046, 1, 648, 744, 924, 1044, 1176, 1260, 1352, 1386, 1410, 1458, 1536, 1560, 1692, 1710, 1716, 1722, 1764, 1770, 1782, 1792, 1848, 1872, 1944, 1976, 2000]
-private lemma practQs_spec : practQs = (practBlk_0 ++ practBlk_1 ++ practBlk_2 ++ practBlk_3 ++ practBlk_4 ++ practBlk_5 ++ practBlk_6 ++ practBlk_7 ++ practBlk_8 ++ practBlk_9 ++ practBlk_10 ++ practBlk_11 ++ practBlk_12 ++ practBlk_13 ++ practBlk_14 ++ practBlk_15 ++ practBlk_16 ++ practBlk_17 ++ practBlk_18 ++ practBlk_19 ++ practBlk_20 ++ practBlk_21).map Prod.fst := by decide +kernel
-private lemma practQs_sound {q : ℕ} (hm : memList q practQs = true) : Practical q := by
-  have hmem : q ∈ practQs := (memList_iff q practQs).mp hm
-  rw [practQs_spec] at hmem
-  have hchk : checkPractList (practBlk_0 ++ practBlk_1 ++ practBlk_2 ++ practBlk_3 ++ practBlk_4 ++ practBlk_5 ++ practBlk_6 ++ practBlk_7 ++ practBlk_8 ++ practBlk_9 ++ practBlk_10 ++ practBlk_11 ++ practBlk_12 ++ practBlk_13 ++ practBlk_14 ++ practBlk_15 ++ practBlk_16 ++ practBlk_17 ++ practBlk_18 ++ practBlk_19 ++ practBlk_20 ++ practBlk_21) = true := by
-    simp only [checkPractList_append, practOK_0, practOK_1, practOK_2, practOK_3, practOK_4, practOK_5, practOK_6, practOK_7, practOK_8, practOK_9, practOK_10, practOK_11, practOK_12, practOK_13, practOK_14, practOK_15, practOK_16, practOK_17, practOK_18, practOK_19, practOK_20, practOK_21]
-    rfl
-  exact checkPractList_sound (practBlk_0 ++ practBlk_1 ++ practBlk_2 ++ practBlk_3 ++ practBlk_4 ++ practBlk_5 ++ practBlk_6 ++ practBlk_7 ++ practBlk_8 ++ practBlk_9 ++ practBlk_10 ++ practBlk_11 ++ practBlk_12 ++ practBlk_13 ++ practBlk_14 ++ practBlk_15 ++ practBlk_16 ++ practBlk_17 ++ practBlk_18 ++ practBlk_19 ++ practBlk_20 ++ practBlk_21) hchk q hmem
-
-
-abbrev Entry := ℕ × ℕ × ℕ × PockCert
-
-def checkEntry (n : ℕ) (e : Entry) : Bool :=
-  let (wn, p, q, cert) := e
-  (wn == n) &&
-  (p + q + 1 == 2 * n) &&
-  memList q practQs &&
-  (p < 104329) && isPrimeSmall p &&
-  (cert.val == p ^ 4 + q ^ 4) &&
-  checkPockCert 8 cert
-
-def checkBlk (start : ℕ) : List Entry → Bool
-  | [] => true
-  | e :: rest => checkEntry start e && checkBlk (start + 1) rest
-
-private lemma checkEntry_sound {n : ℕ} (e : Entry) (hc : checkEntry n e = true) :
-    0 < a n := by
-  rcases e with ⟨wn, p, q, cert⟩
-  dsimp only [checkEntry] at hc
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hc
-  rcases hc with ⟨⟨⟨⟨⟨⟨_, heq⟩, hpr⟩, hp4⟩, hps⟩, hval⟩, hcert⟩
-  have hp_pr : p.Prime := isPrimeSmall_sound hp4 hps
-  have hq_pr : Practical q := practQs_sound hpr
-  have hpow_pr : (p ^ 4 + q ^ 4).Prime := by
-    rw [← hval]
-    exact checkPockCert_sound 8 cert hcert
-  exact a_pos_of_witness ⟨heq, hq_pr, hp_pr, hpow_pr⟩
-
-private lemma checkBlk_sound : ∀ (l : List Entry) (start n : ℕ),
-    start ≤ n → n < start + l.length → checkBlk start l = true → 0 < a n := by
-  intro l
-  induction l with
-  | nil =>
-      intro start n _ hn _
-      simp at hn
+lemma noDiv_sound (n : ℕ) : ∀ f d, noDiv n f d = true →
+    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
+  intro f
+  induction f with
+  | zero => intro d h; simp [noDiv] at h
+  | succ f ih =>
+    intro d h m hdm hm hdvd
+    rw [noDiv] at h
+    split at h
+    · rename_i hlt
+      have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
       omega
-  | cons e rest ih =>
-      intro start n hn_lo hn_hi hc
-      dsimp only [checkBlk] at hc
-      rw [Bool.and_eq_true] at hc
-      rcases hc with ⟨he, hrest⟩
-      rcases eq_or_lt_of_le hn_lo with rfl | hlt
-      · exact checkEntry_sound e he
-      · exact ih (start + 1) n (by omega) (by simp [List.length_cons] at hn_hi; omega) hrest
+    · split at h
+      · simp at h
+      · rename_i hmod
+        rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
+        · exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
+        · exact ih (d + 1) h m hlt hm hdvd
 
-private def blk_0 : List Entry := [(2, 2, 1, (.small 17)), (3, 3, 2, (.small 97)), (4, 5, 2, (.small 641)), (5, 7, 2, (.small 2417)), (6, 7, 4, (.small 2657)), (7, 11, 2, (.small 14657)), (8, 11, 4, (.small 14897)), (9, 13, 4, (.small 28817)), (10, 17, 2, (.small 83537)), (11, 19, 2, (.pock 130337 32 2 [((.small 4073), 1, 75234)])), (12, 5, 18, (.pock 105601 33 13 [((.small 2), 7, 52800), ((.small 5), 2, 12794)])), (13, 23, 2, (.pock 279857 16 2 [((.small 17491), 1, 136019)])), (14, 23, 4, (.pock 280097 32 2 [((.small 8753), 1, 31870)])), (15, 11, 18, (.pock 119617 21 5 [((.small 2), 6, 59808), ((.small 89), 1, 98758)])), (16, 23, 8, (.pock 283937 19 3 [((.small 2), 5, 141968), ((.small 467), 1, 171998)])), (17, 17, 16, (.pock 149057 17 3 [((.small 2), 6, 74528), ((.small 137), 1, 6000)])), (18, 11, 24, (.pock 346417 336 2 [((.small 1031), 1, 223925)])), (19, 17, 20, (.pock 243521 320 2 [((.small 761), 1, 25389)])), (20, 37, 2, (.pock 1874177 256 2 [((.small 7321), 1, 1790559)])), (21, 37, 4, (.pock 1874417 16 2 [((.small 193), 1, 208592), ((.small 607), 1, 1399013)]))]
-private lemma blkOK_0 : checkBlk 2 blk_0 = true := by decide +kernel
-private lemma blkLen_0 : blk_0.length = 20 := by rfl
-private def blk_1 : List Entry := [(22, 31, 12, (.pock 944257 384 2 [((.small 2459), 1, 695654)])), (23, 37, 8, (.pock 1878257 16 2 [((.small 89), 1, 586552), ((.small 1319), 1, 131119)])), (24, 29, 18, (.pock 812257 96 2 [((.small 8461), 1, 381082)])), (25, 29, 20, (.pock 867281 80 3 [((.small 37), 1, 496596), ((.small 293), 1, 475555)])), (26, 47, 4, (.pock 4879937 64 2 [((.small 76249), 1, 3779928)])), (27, 47, 6, (.pock 4880977 48 2 [((.small 61), 1, 4508816), ((.small 1667), 1, 147678)])), (28, 43, 12, (.pock 3439537 48 2 [((.small 131), 1, 738511), ((.small 547), 1, 2651774)])), (29, 37, 20, (.pock 2034161 80 2 [((.small 47), 1, 579331), ((.small 541), 1, 761953)])), (30, 53, 6, (.pock 7891777 1728 2 [((.small 4567), 1, 3951204)])), (31, 59, 2, (.pock 12117377 128 2 [((.small 137), 1, 1948862), ((.small 691), 1, 3711103)])), (32, 61, 2, (.pock 13845857 2528 2 [((.small 5477), 1, 3687882)])), (33, 53, 12, (.pock 7911217 432 2 [((.small 18313), 1, 933672)])), (34, 59, 8, (.pock 12121457 16 2 [((.small 283), 1, 3999995), ((.small 2677), 1, 967902)])), (35, 37, 32, (.pock 2922737 464 2 [((.small 6299), 1, 1708243)])), (36, 47, 24, (.pock 5211457 192 2 [((.small 27143), 1, 2858200)])), (37, 53, 20, (.pock 8050481 80 2 [((.small 103), 1, 2099364), ((.small 977), 1, 2336867)])), (38, 71, 4, (.pock 25411937 3872 2 [((.small 6563), 1, 8308205)])), (39, 53, 24, (.pock 8222257 112 2 [((.small 3), 3, 5647687), ((.small 2719), 1, 6382275)])), (40, 67, 12, (.pock 20171857 48 2 [((.small 113), 1, 15848456), ((.small 3719), 1, 18011022)])), (41, 41, 40, (.pock 5385761 160 2 [((.small 41), 1, 387022), ((.small 821), 1, 4921865)]))]
-private lemma blkOK_1 : checkBlk 22 blk_1 = true := by decide +kernel
-private lemma blkLen_1 : blk_1.length = 20 := by rfl
-private def blk_2 : List Entry := [(42, 79, 4, (.pock 38950337 3392 2 [((.small 11483), 1, 33039963)])), (43, 53, 32, (.pock 8939057 112 2 [((.small 79813), 1, 5908177)])), (44, 71, 16, (.pock 25477217 4064 2 [((.small 6269), 1, 21148712)])), (45, 5, 84, (.pock 49787761 2640 2 [((.small 18859), 1, 31132447)])), (46, 59, 32, (.pock 13165937 2128 2 [((.small 23), 1, 8653026), ((.small 269), 1, 8306770)])), (47, 29, 64, (.pock 17484497 496 2 [((.small 35251), 1, 2344725)])), (48, 83, 12, (.pock 47479057 48 2 [((.small 449), 1, 19509741), ((.small 2203), 1, 47419310)])), (49, 67, 30, (.pock 20961121 480 2 [((.small 43669), 1, 13035341)])), (50, 97, 2, (.pock 88529297 1264 2 [((.small 70039), 1, 53370494)])), (51, 71, 30, (.pock 26221681 720 2 [((.small 79), 1, 8396228), ((.small 461), 1, 13299238)])), (52, 79, 24, (.pock 39281857 192 2 [((.small 109), 1, 8100676), ((.small 1877), 1, 29289)])), (53, 97, 8, (.pock 88533377 128 2 [((.small 197), 1, 55163776), ((.small 3511), 1, 10764389)])), (54, 83, 24, (.pock 47790097 1488 2 [((.small 32117), 1, 29871710)])), (55, 97, 12, (.pock 88550017 267 5 [((.small 2), 7, 44275008), ((.small 2591), 1, 1035414)])), (56, 7, 104, (.pock 116988257 2464 2 [((.small 79), 1, 21869907), ((.small 601), 1, 19678883)])), (57, 89, 24, (.pock 63074017 288 2 [((.small 389), 1, 25167518), ((.small 563), 1, 17433771)])), (58, 83, 32, (.pock 48506897 16 2 [((.pock 3031681 15 17 [((.small 2), 7, 1515840), ((.small 1579), 1, 2481098)]), 1, 12262360)])), (59, 89, 28, (.pock 63356897 3232 2 [((.small 19603), 1, 18281205)])), (60, 101, 18, (.pock 104165377 147 5 [((.small 2), 12, 52082688), ((.small 173), 1, 96492350)])), (61, 113, 8, (.pock 163051457 1711 3 [((.small 2), 6, 81525728), ((.small 1489), 1, 122694763)]))]
-private lemma blkOK_2 : checkBlk 42 blk_2 = true := by decide +kernel
-private lemma blkLen_2 : blk_2.length = 20 := by rfl
-private def blk_3 : List Entry := [(62, 103, 20, (.pock 112710881 5920 2 [((.small 79), 1, 84407589), ((.small 241), 1, 60898403)])), (63, 101, 24, (.pock 104392177 336 2 [((.small 97), 1, 5311497), ((.small 3203), 1, 9673310)])), (64, 107, 20, (.pock 131239601 400 3 [((.small 59), 1, 118025113), ((.small 67), 1, 122871032), ((.small 83), 1, 89603347)])), (65, 101, 28, (.pock 104675057 16 2 [((.small 907), 1, 35050746), ((.small 7213), 1, 38637457)])), (66, 67, 64, (.pock 36928337 944 2 [((.small 39119), 1, 28118642)])), (67, 103, 30, (.pock 113360881 240 2 [((.small 331), 1, 10662701), ((.small 1427), 1, 72203623)])), (68, 47, 88, (.pock 64849217 64 2 [((.small 271), 1, 37559254), ((.small 3739), 1, 49129067)])), (69, 107, 30, (.pock 131889601 675 11 [((.small 2), 6, 65944800), ((.small 43), 1, 88989690), ((.small 71), 1, 92903018)])), (70, 109, 30, (.pock 141968161 4320 2 [((.small 59), 1, 47206908), ((.small 557), 1, 29632189)])), (71, 139, 2, (.pock 373301057 1216 2 [((.pock 306991 10 2 [((.small 3), 4, 10251), ((.small 379), 1, 294432)]), 1, 243521804)])), (72, 131, 12, (.pock 294520657 11472 2 [((.small 25673), 1, 168691951)])), (73, 113, 32, (.pock 164095937 64 2 [((.small 241), 1, 107749788), ((.small 10639), 1, 118018973)])), (74, 131, 16, (.pock 294565457 16 2 [((.small 3313), 1, 257862190), ((.small 5557), 1, 167686908)])), (75, 107, 42, (.pock 134191297 1728 2 [((.small 79), 1, 42690292), ((.small 983), 1, 48131134)])), (76, 127, 24, (.pock 260476417 4608 2 [((.small 56527), 1, 164562679)])), (77, 41, 112, (.pock 160177697 224 2 [((.small 211), 1, 70768232), ((.small 3389), 1, 100382109)])), (78, 101, 54, (.pock 112563457 291 5 [((.small 2), 8, 56281728), ((.small 1511), 1, 88315037)])), (79, 79, 78, (.pock 75965137 624 3 [((.small 23), 1, 55411009), ((.small 67), 1, 75784759), ((.small 79), 1, 7314601)])), (80, 127, 32, (.pock 261193217 61 3 [((.small 2), 9, 130596608), ((.small 8363), 1, 213350836)])), (81, 97, 64, (.pock 105306497 7808 2 [((.small 13487), 1, 2394108)]))]
-private lemma blkOK_3 : checkBlk 62 blk_3 = true := by decide +kernel
-private lemma blkLen_3 : blk_3.length = 20 := by rfl
-private def blk_4 : List Entry := [(82, 127, 36, (.pock 261824257 171 5 [((.small 2), 8, 130912128), ((.small 5981), 1, 179025205)])), (83, 101, 64, (.pock 120837617 16 2 [((.pock 7552351 234 3 [((.small 5), 2, 1858862), ((.small 1291), 1, 2800820)]), 1, 35968252)])), (84, 127, 40, (.pock 262704641 1045 3 [((.small 2), 9, 131352320), ((.small 491), 1, 137377813)])), (85, 163, 6, (.pock 705913057 736 2 [((.small 3), 5, 128845196), ((.small 3947), 1, 386323142)])), (86, 163, 8, (.pock 705915857 1648 2 [((.small 179), 1, 595138353), ((.small 2393), 1, 595568216)])), (87, 149, 24, (.pock 493216177 48 2 [((.small 2671), 1, 340492213), ((.small 3847), 1, 69916193)])), (88, 109, 66, (.pock 160132897 2079 5 [((.small 2), 5, 80066448), ((.small 29), 1, 143695689), ((.small 83), 1, 139570410)])), (89, 89, 88, (.pock 122711777 352 2 [((.small 89), 1, 87173855), ((.small 3917), 1, 73570489)])), (90, 167, 12, (.pock 777817057 96 2 [((.small 977), 1, 251837468), ((.small 8293), 1, 248522130)])), (91, 173, 8, (.pock 895749137 16 2 [((.small 3929), 1, 49217766), ((.small 14249), 1, 11188749)])), (92, 103, 80, (.pock 153510881 3040 2 [((.small 50497), 1, 20262213)])), (93, 181, 4, (.pock 1073283377 12848 2 [((.small 83537), 1, 738885994)])), (94, 107, 80, (.pock 172039601 11600 2 [((.small 14831), 1, 142009345)])), (95, 149, 40, (.pock 495444401 4400 2 [((.pock 112601 200 2 [((.small 563), 1, 42390)]), 1, 348535917)])), (96, 163, 28, (.pock 706526417 944 2 [((.small 199), 1, 438831085), ((.small 3761), 1, 198590420)])), (97, 17, 176, (.pock 959596097 4672 2 [((.small 293), 1, 45266365), ((.small 701), 1, 691077402)])), (98, 131, 64, (.pock 311277137 16 2 [((.pock 19454821 420 2 [((.small 11), 1, 13681635), ((.small 4211), 1, 13877638)]), 1, 221111975)])), (99, 97, 100, (.pock 188529281 640 2 [((.small 271), 1, 111917714), ((.small 1087), 1, 163734111)])), (100, 181, 18, (.pock 1073388097 576 3 [((.small 11), 2, 533988611), ((.small 15401), 1, 424230036)])), (101, 197, 4, (.pock 1506138737 848 2 [((.small 661), 1, 310580736), ((.small 2687), 1, 485681618)]))]
-private lemma blkOK_4 : checkBlk 82 blk_4 = true := by decide +kernel
-private lemma blkLen_4 : blk_4.length = 20 := by rfl
-private def blk_5 : List Entry := [(102, 167, 36, (.pock 779475937 96 2 [((.small 79), 2, 43908853), ((.small 1301), 1, 148826356)])), (103, 43, 162, (.pock 692166337 192 2 [((.pock 3605033 584 2 [((.small 6173), 1, 2690560)]), 1, 332101099)])), (104, 179, 28, (.pock 1027240337 16 2 [((.pock 64202521 2280 3 [((.small 29), 1, 31304385), ((.small 971), 1, 11604293)]), 1, 343385276)])), (105, 137, 72, (.pock 379149217 96 2 [((.small 263), 1, 5348685), ((.small 15017), 1, 8432950)])), (106, 193, 18, (.pock 1387592977 25872 2 [((.small 53633), 1, 1201638191)])), (107, 113, 100, (.pock 263047361 320 2 [((.small 67), 1, 128460864), ((.small 12269), 1, 257359265)])), (108, 137, 78, (.pock 389290417 13008 2 [((.small 29927), 1, 368105067)])), (109, 137, 80, (.pock 393235361 1015 3 [((.small 2), 5, 196617680), ((.small 12107), 1, 46162510)])), (110, 199, 20, (.pock 1568399201 34400 2 [((.small 127), 1, 534228739), ((.small 359), 1, 599894062)])), (111, 193, 28, (.pock 1388102657 37 3 [((.small 2), 10, 694051328), ((.small 36637), 1, 728850597)])), (112, 181, 42, (.pock 1076394817 4032 2 [((.small 239), 1, 542970836), ((.small 1117), 1, 654636976)])), (113, 223, 2, (.pock 2472973457 16 2 [((.pock 154560841 840 2 [((.small 37), 1, 54204991), ((.small 4973), 1, 37324883)]), 1, 1635517137)])), (114, 173, 54, (.pock 904248097 20256 2 [((.small 44641), 1, 827602663)])), (115, 109, 120, (.pock 348518161 2160 2 [((.small 47), 1, 220591518), ((.small 3433), 1, 126653954)])), (116, 223, 8, (.pock 2472977537 128 2 [((.small 919), 1, 700198062), ((.small 21023), 1, 1986583698)])), (117, 227, 6, (.pock 2655239137 1056 2 [((.small 433), 1, 1989628754), ((.small 5807), 1, 2632532426)])), (118, 179, 56, (.pock 1036460177 1328 2 [((.small 757), 1, 115600708), ((.small 1031), 1, 663047960)])), (119, 173, 64, (.pock 912522257 16 2 [((.small 2803), 1, 611910886), ((.small 20347), 1, 225116985)])), (120, 197, 42, (.pock 1509250177 441 5 [((.small 2), 7, 754625088), ((.small 26737), 1, 410321110)])), (121, 163, 78, (.pock 742926817 23328 2 [((.small 31847), 1, 202612477)]))]
-private lemma blkOK_5 : checkBlk 102 blk_5 = true := by decide +kernel
-private lemma blkLen_5 : blk_5.length = 20 := by rfl
-private def blk_6 : List Entry := [(122, 241, 2, (.pock 3373402577 304 2 [((.pock 11096719 138 2 [((.small 191), 1, 8063468), ((.small 421), 1, 9187783)]), 1, 1774121985)])), (123, 113, 132, (.pock 466643137 4416 3 [((.small 251), 1, 5547717), ((.small 421), 1, 295200712)])), (124, 223, 24, (.pock 2473305217 39552 2 [((.small 62533), 1, 2415603052)])), (125, 137, 112, (.pock 509627297 32 2 [((.small 2003), 1, 251143116), ((.small 7951), 1, 167286468)])), (126, 167, 84, (.pock 827583457 12768 2 [((.small 64817), 1, 167034623)])), (127, 233, 20, (.pock 2947455521 3680 2 [((.small 37), 1, 2920517579), ((.small 21647), 1, 660739692)])), (128, 191, 64, (.pock 1347640577 25856 2 [((.small 52121), 1, 709267774)])), (129, 149, 108, (.pock 628933297 48 2 [((.small 1663), 1, 585955877), ((.small 7879), 1, 11132736)])), (130, 181, 78, (.pock 1110298177 3393 5 [((.small 2), 6, 555149088), ((.small 5113), 1, 990381486)])), (131, 229, 32, (.pock 2751107057 16 2 [((.small 6361), 1, 2576037541), ((.small 27031), 1, 84880296)])), (132, 227, 36, (.pock 2656917457 9552 2 [((.small 349), 1, 113790432), ((.small 797), 1, 2524288002)])), (133, 193, 72, (.pock 1414361857 23808 2 [((.small 59407), 1, 196874463)])), (134, 167, 100, (.pock 877796321 14240 2 [((.small 61643), 1, 748307514)])), (135, 233, 36, (.pock 2948975137 46944 2 [((.small 62819), 1, 462210104)])), (136, 251, 20, (.pock 3969286001 592 2 [((.small 5), 3, 2859036484), ((.small 53639), 1, 1717148047)])), (137, 269, 4, (.pock 5236114577 1232 2 [((.small 271), 1, 2886247845), ((.small 15683), 1, 2435238184)])), (138, 191, 84, (.pock 1380650497 1509 5 [((.small 2), 9, 690325248), ((.small 1787), 1, 665468178)])), (139, 241, 36, (.pock 3375082177 1653 5 [((.small 2), 6, 1687541088), ((.small 61), 1, 1304546210), ((.small 523), 1, 2226304767)])), (140, 239, 40, (.pock 3265368641 320 2 [((.small 607), 1, 2185013419), ((.small 16811), 1, 1884874663)])), (141, 257, 24, (.pock 4362802177 237 5 [((.small 2), 10, 2181401088), ((.small 17977), 1, 2690848755)]))]
-private lemma blkOK_6 : checkBlk 122 blk_6 = true := by decide +kernel
-private lemma blkLen_6 : blk_6.length = 20 := by rfl
-private def blk_7 : List Entry := [(142, 241, 42, (.pock 3376514257 5136 2 [((.small 503), 1, 1236191945), ((.small 1307), 1, 210142095)])), (143, 283, 2, (.pock 6414247937 137 3 [((.small 2), 11, 3207123968), ((.small 22861), 1, 1948767200)])), (144, 271, 16, (.pock 5393646017 704 2 [((.small 907), 1, 678126399), ((.small 8447), 1, 4133612141)])), (145, 19, 270, (.pock 5314540321 1440 2 [((.small 431), 1, 2224855622), ((.small 8563), 1, 1855369665)])), (146, 251, 40, (.pock 3971686001 46000 2 [((.small 86341), 1, 191029561)])), (147, 257, 36, (.pock 4364150017 768 2 [((.small 1151), 1, 1079154065), ((.small 4937), 1, 3506122621)])), (148, 67, 228, (.pock 2722487377 336 2 [((.small 379), 1, 1345369636), ((.small 21379), 1, 2535756361)])), (149, 41, 256, (.pock 4297793057 32 2 [((.pock 134306033 112 2 [((.small 137), 1, 45020541), ((.small 8753), 1, 68961131)]), 1, 141980563)])), (150, 293, 6, (.pock 7370052097 1023 5 [((.small 2), 9, 3685026048), ((.small 14071), 1, 3673012785)])), (151, 241, 60, (.pock 3386362561 47040 2 [((.small 193), 1, 2971822814), ((.small 373), 1, 3253735021)])), (152, 239, 64, (.pock 3279585857 64 2 [((.pock 51243529 168 2 [((.pock 305021 20 2 [((.small 101), 1, 227632), ((.small 151), 1, 78043)]), 1, 24339302)]), 1, 1438250945)])), (153, 293, 12, (.pock 7370071537 5424 2 [((.small 179), 1, 2541628246), ((.small 7591), 1, 3023652742)])), (154, 283, 24, (.pock 6414579697 14448 2 [((.small 113), 1, 4479697096), ((.small 3929), 1, 319644917)])), (155, 277, 32, (.pock 5888388017 5488 2 [((.pock 1072957 12 2 [((.small 89413), 1, 672596)]), 1, 2534839865)])), (156, 269, 42, (.pock 5239226017 864 2 [((.small 103), 1, 866378295), ((.small 113), 1, 3988554836), ((.small 521), 1, 4071082942)])), (157, 307, 6, (.pock 8882875297 288 2 [((.small 787), 1, 4078771699), ((.small 39191), 1, 6350675980)])), (158, 283, 32, (.pock 6415296497 2128 2 [((.small 103), 1, 6184596247), ((.small 29269), 1, 6129376045)])), (159, 191, 126, (.pock 1582910737 528 2 [((.small 263), 1, 1575387440), ((.small 11399), 1, 1083315508)])), (160, 211, 108, (.pock 2118168337 912 2 [((.small 263), 1, 2051460943), ((.small 8831), 1, 668574900)])), (161, 41, 280, (.pock 6149385761 1120 2 [((.small 1163), 1, 5105350903), ((.small 4721), 1, 4424977816)]))]
-private lemma blkOK_7 : checkBlk 142 blk_7 = true := by decide +kernel
-private lemma blkLen_7 : blk_7.length = 20 := by rfl
-private def blk_8 : List Entry := [(162, 293, 30, (.pock 7370860801 19200 2 [((.small 397), 1, 3118196463), ((.small 967), 1, 7074855538)])), (163, 193, 132, (.pock 1691083777 2199 5 [((.small 2), 10, 845541888), ((.small 751), 1, 1214450706)])), (164, 151, 176, (.pock 1479398177 19744 2 [((.small 74929), 1, 646410737)])), (165, 251, 78, (.pock 4006141057 1152 2 [((.small 181), 1, 1156471693), ((.small 19213), 1, 790077796)])), (166, 277, 54, (.pock 5895842497 192 2 [((.small 1451), 1, 3255744139), ((.small 21163), 1, 1458732748)])), (167, 193, 140, (.pock 1771648001 125 3 [((.small 2), 10, 885824000), ((.small 13841), 1, 827371984)])), (168, 307, 28, (.pock 8883488657 4144 2 [((.small 223), 1, 7998643387), ((.small 9613), 1, 476035578)])), (169, 277, 60, (.pock 5900299441 52080 2 [((.small 277), 1, 552536770), ((.small 409), 1, 5236902312)])), (170, 211, 128, (.pock 2250554897 592 2 [((.small 137), 1, 671458946), ((.small 27749), 1, 1615728019)])), (171, 281, 60, (.pock 6247799521 14880 2 [((.small 643), 1, 453807277), ((.small 653), 1, 596897472)])), (172, 331, 12, (.pock 12003633457 4848 2 [((.small 193), 1, 11360799667), ((.small 12829), 1, 2847357138)])), (173, 73, 272, (.pock 5502030497 3488 2 [((.small 373), 1, 4818198079), ((.small 4229), 1, 2194233888)])), (174, 317, 30, (.pock 10098849121 480 2 [((.small 1223), 1, 8269029678), ((.small 17203), 1, 188635407)])), (175, 283, 66, (.pock 6433222657 609 5 [((.small 2), 12, 3216611328), ((.small 2579), 1, 905209214)])), (176, 347, 4, (.pock 14498327537 1232 2 [((.small 131), 1, 2301369320), ((.small 89833), 1, 13839139149)])), (177, 257, 96, (.pock 4447405057 501 5 [((.small 2), 10, 2223702528), ((.small 8669), 1, 606833280)])), (178, 331, 24, (.pock 12003944497 1488 2 [((.small 127), 1, 11260214542), ((.small 63521), 1, 11481210807)])), (179, 197, 160, (.pock 2161498481 80 2 [((.small 619), 1, 1139061041), ((.small 43649), 1, 1680806360)])), (180, 269, 90, (.pock 5301724321 3915 7 [((.small 2), 5, 2650862160), ((.small 101), 1, 3494300405), ((.small 419), 1, 3897819553)])), (181, 233, 128, (.pock 3215730977 55648 2 [((.small 57787), 1, 366539353)]))]
-private lemma blkOK_8 : checkBlk 162 blk_8 = true := by decide +kernel
-private lemma blkLen_8 : blk_8.length = 20 := by rfl
-private def blk_9 : List Entry := [(182, 83, 280, (.pock 6194018321 560 2 [((.pock 11060747 46 2 [((.small 83), 1, 7348278), ((.small 2897), 1, 8293555)]), 1, 1137741833)])), (183, 239, 126, (.pock 3514856017 336 2 [((.small 479), 1, 1439809926), ((.small 21839), 1, 1924213185)])), (184, 227, 140, (.pock 3039397841 80 2 [((.small 4003), 1, 2937119546), ((.small 9491), 1, 310047773)])), (185, 281, 88, (.pock 6294809057 73504 2 [((.small 85639), 1, 2654423390)])), (186, 359, 12, (.pock 16610332897 288 2 [((.small 1103), 1, 1450808623), ((.small 52289), 1, 11141443302)])), (187, 353, 20, (.pock 15527562881 640 2 [((.small 271), 1, 1630490506), ((.small 89527), 1, 5658706615)])), (188, 263, 112, (.pock 4941702497 32 2 [((.small 4817), 1, 1129821154), ((.small 32059), 1, 4608526748)])), (189, 311, 66, (.pock 9373926577 7824 2 [((.small 7), 4, 2504857431), ((.small 499), 1, 2466034522)])), (190, 271, 108, (.pock 5529629377 74304 2 [((.small 74419), 1, 3274127316)])), (191, 293, 88, (.pock 7430020337 16 2 [((.small 6173), 1, 7064816869), ((.small 75227), 1, 5691306331)])), (192, 233, 150, (.pock 3453545521 720 2 [((.small 101), 1, 101296602), ((.small 47491), 1, 3419309623)])), (193, 113, 272, (.pock 5636679617 64 2 [((.small 8269), 1, 4765673056), ((.small 10651), 1, 4822871744)])), (194, 379, 8, (.pock 20632740977 592 2 [((.small 433), 1, 2905233252), ((.small 80491), 1, 13929238322)])), (195, 349, 40, (.pock 14838043601 400 2 [((.small 5569), 1, 8682580841), ((.small 6661), 1, 10742816245)])), (196, 379, 12, (.pock 20632757617 78192 2 [((.small 367), 1, 5435937070), ((.small 719), 1, 214635153)])), (197, 353, 40, (.pock 15529962881 68480 2 [((.small 241), 1, 2869492327), ((.small 941), 1, 6506936649)])), (198, 239, 156, (.pock 3855049537 2109 5 [((.small 2), 6, 1927524768), ((.small 13), 4, 428508822)])), (199, 379, 18, (.pock 20632841857 17523 5 [((.small 2), 7, 10316420928), ((.small 9199), 1, 19942493396)])), (200, 359, 40, (.pock 16612872161 160 2 [((.small 1187), 1, 3491145), ((.small 87473), 1, 3233071468)])), (201, 359, 42, (.pock 16613423857 37872 2 [((.small 449), 1, 4996891576), ((.small 977), 1, 3376585)]))]
-private lemma blkOK_9 : checkBlk 182 blk_9 = true := by decide +kernel
-private lemma blkLen_9 : blk_9.length = 20 := by rfl
-private def blk_10 : List Entry := [(202, 307, 96, (.pock 8967808657 144 2 [((.small 2113), 1, 6665872836), ((.small 29473), 1, 1017424394)])), (203, 349, 56, (.pock 14845318097 112 2 [((.small 1979), 1, 3671082301), ((.small 66977), 1, 12352021410)])), (204, 197, 210, (.pock 3450948481 2205 11 [((.small 2), 7, 1725474240), ((.small 12227), 1, 892355107)])), (205, 337, 72, (.pock 12924791617 2112 2 [((.small 227), 1, 5695378196), ((.small 26959), 1, 9363137315)])), (206, 211, 200, (.pock 3582119441 2320 2 [((.small 31), 1, 1600562453), ((.small 49807), 1, 2871207980)])), (207, 359, 54, (.pock 16618815217 5328 2 [((.small 431), 1, 8905516309), ((.small 7237), 1, 7201681377)])), (208, 239, 176, (.pock 4222321217 5056 2 [((.small 193), 1, 898135577), ((.small 4327), 1, 1420123416)])), (209, 389, 28, (.pock 22898659697 176 2 [((.pock 130106021 220 2 [((.pock 591391 90 2 [((.small 6571), 1, 366423)]), 1, 86355866)]), 1, 16483405751)])), (210, 401, 18, (.pock 25857066577 528 2 [((.small 1091), 1, 25637273191), ((.small 44887), 1, 12128070490)])), (211, 337, 84, (.pock 12947704897 1344 2 [((.small 653), 1, 961831870), ((.small 14753), 1, 11746026011)])), (212, 167, 256, (.pock 5072763617 992 2 [((.small 89), 1, 2246763899), ((.small 57457), 1, 420697393)])), (213, 401, 24, (.pock 25857293377 192 2 [((.small 5309), 1, 11627086754), ((.small 25367), 1, 18077303522)])), (214, 193, 234, (.pock 4385707537 336 2 [((.small 2423), 1, 4188176847), ((.small 5387), 1, 3886689826)])), (215, 397, 32, (.pock 24841645457 8816 2 [((.small 47), 1, 10503028093), ((.small 167), 1, 13216473285), ((.small 359), 1, 23510828706)])), (216, 367, 64, (.pock 18157903937 64 2 [((.small 8783), 1, 17453933601), ((.small 32303), 1, 1744376563)])), (217, 379, 54, (.pock 20641239937 1809 5 [((.small 2), 7, 10320619968), ((.small 97), 1, 5495150310), ((.small 919), 1, 5977843244)])), (218, 331, 104, (.pock 12120598577 1136 2 [((.small 271), 1, 3039764041), ((.small 39371), 1, 6015334133)])), (219, 241, 196, (.pock 4849191617 57536 2 [((.small 271), 1, 2627895100), ((.small 311), 1, 3235962235)])), (220, 409, 30, (.pock 27983742961 10320 2 [((.small 443), 1, 26092823981), ((.small 6121), 1, 25831921825)])), (221, 241, 200, (.pock 4973402561 64960 2 [((.small 76561), 1, 56422715)]))]
-private lemma blkOK_10 : checkBlk 202 blk_10 = true := by decide +kernel
-private lemma blkLen_10 : blk_10.length = 20 := by rfl
-private def blk_11 : List Entry := [(222, 401, 42, (.pock 25860073297 5136 2 [((.small 1439), 1, 6340388395), ((.small 3499), 1, 6575687913)])), (223, 151, 294, (.pock 7991067697 48 2 [((.small 4937), 1, 4762422635), ((.small 33721), 1, 210127946)])), (224, 191, 256, (.pock 5625830657 28928 2 [((.small 439), 1, 3017347077), ((.small 443), 1, 5427321124)])), (225, 251, 198, (.pock 5506079617 18297 5 [((.small 2), 7, 2753039808), ((.small 2351), 1, 2122372963)])), (226, 379, 72, (.pock 20659610737 13392 2 [((.small 977), 1, 15288288975), ((.small 1579), 1, 17442204093)])), (227, 433, 20, (.pock 35152285121 8695 3 [((.small 2), 6, 17576142560), ((.small 181), 1, 31387205252), ((.small 349), 1, 29683469353)])), (228, 431, 24, (.pock 34507480897 84672 2 [((.small 127), 1, 86106228), ((.small 3209), 1, 5325570486)])), (229, 409, 48, (.pock 27988241377 2976 2 [((.small 113), 1, 24701869226), ((.small 83227), 1, 22386836022)])), (230, 239, 220, (.pock 5605368641 320 2 [((.small 23), 2, 2013874899), ((.small 33113), 1, 5552692020)])), (231, 419, 42, (.pock 30824776417 75936 2 [((.small 137), 1, 21465198193), ((.small 2963), 1, 21489431932)])), (232, 461, 2, (.pock 45165175457 14176 2 [((.small 859), 1, 5563027820), ((.small 3709), 1, 31693306206)])), (233, 401, 64, (.pock 25873738817 1984 2 [((.small 373), 1, 9496284385), ((.small 34963), 1, 11550455919)])), (234, 389, 78, (.pock 22935060097 4992 2 [((.small 739), 1, 16300257340), ((.small 6217), 1, 7992907390)])), (235, 269, 200, (.pock 6836114321 16240 2 [((.small 509), 1, 414244393), ((.small 827), 1, 5385870509)])), (236, 367, 104, (.pock 18258112577 704 2 [((.small 397), 1, 17196016018), ((.small 65327), 1, 15670085701)])), (237, 461, 12, (.pock 45165196177 3792 2 [((.small 223), 1, 36940537979), ((.small 53411), 1, 12900998160)])), (238, 463, 12, (.pock 45954088897 28608 2 [((.small 431), 1, 3428029481), ((.small 3727), 1, 35825976451)])), (239, 337, 140, (.pock 13282077761 2240 2 [((.small 467), 1, 5851538356), ((.small 12697), 1, 12440912258)])), (240, 353, 126, (.pock 15779450257 48 2 [((.small 8179), 1, 104676609), ((.small 40193), 1, 13260301273)])), (241, 461, 20, (.pock 45165335441 136880 2 [((.small 181), 1, 33549202764), ((.small 1823), 1, 39067612811)]))]
-private lemma blkOK_11 : checkBlk 222 blk_11 = true := by decide +kernel
-private lemma blkLen_11 : blk_11.length = 20 := by rfl
-private def blk_12 : List Entry := [(242, 443, 40, (.pock 38516230001 190000 2 [((.pock 202717 108 2 [((.small 1877), 1, 153386)]), 1, 17828505671)])), (243, 359, 126, (.pock 16862359537 93456 2 [((.small 67), 1, 1857301327), ((.small 2693), 1, 11040116282)])), (244, 409, 78, (.pock 28019948017 1392 2 [((.small 137), 1, 22678111787), ((.small 349), 1, 13288677755), ((.small 421), 1, 7302023024)])), (245, 449, 40, (.pock 40645523201 1675 3 [((.small 2), 8, 20322761600), ((.small 94789), 1, 26855678205)])), (246, 467, 24, (.pock 47563143697 144 2 [((.small 8093), 1, 32324833532), ((.small 40813), 1, 18738177940)])), (247, 487, 6, (.pock 56249135857 76464 2 [((.small 83), 1, 33412046572), ((.small 8863), 1, 39195765445)])), (248, 487, 8, (.pock 56249138657 13856 2 [((.small 769), 1, 47599578510), ((.small 5279), 1, 44577672723)])), (249, 389, 108, (.pock 23034093937 33936 2 [((.small 809), 1, 7709288601), ((.small 839), 1, 18261022440)])), (250, 13, 486, (.pock 55788578977 98592 2 [((.small 719), 1, 13400067063), ((.small 787), 1, 22731695857)])), (251, 277, 224, (.pock 8404970417 304 2 [((.small 3359), 1, 2348681837), ((.small 8231), 1, 2197492706)])), (252, 461, 42, (.pock 45168287137 672 2 [((.small 683), 1, 13150447902), ((.small 98411), 1, 43820830674)])), (253, 421, 84, (.pock 31464159217 84336 2 [((.small 349), 1, 13494409109), ((.small 1069), 1, 19754265596)])), (254, 347, 160, (.pock 15153687281 80 2 [((.small 12269), 1, 12238728118), ((.small 15439), 1, 11735994771)])), (255, 431, 78, (.pock 34544164177 8208 2 [((.small 397), 1, 11214153773), ((.small 10601), 1, 18258940655)])), (256, 349, 162, (.pock 15524231137 96 2 [((.small 7019), 1, 15274451136), ((.small 23039), 1, 5922183574)])), (257, 509, 4, (.pock 67122964817 1552 2 [((.small 2647), 1, 18391688924), ((.small 16339), 1, 36452853496)])), (258, 307, 208, (.pock 10754647697 34736 2 [((.small 191), 1, 9842113737), ((.small 1621), 1, 9531369046)])), (259, 293, 224, (.pock 9887681777 8816 2 [((.small 7), 2, 670186521), ((.small 47), 1, 5036457397), ((.small 487), 1, 3242560041)])), (260, 463, 56, (.pock 45963902657 448 2 [((.pock 102597997 876 2 [((.small 173), 1, 75489557), ((.small 677), 1, 37013619)]), 1, 41330595504)])), (261, 181, 340, (.pock 14436643121 2320 2 [((.small 449), 1, 2203610351), ((.small 13859), 1, 4469659089)]))]
-private lemma blkOK_12 : checkBlk 242 blk_12 = true := by decide +kernel
-private lemma blkLen_12 : blk_12.length = 20 := by rfl
-private def blk_13 : List Entry := [(262, 521, 2, (.pock 73680216497 16 2 [((.pock 4605013531 33930 2 [((.pock 135721 360 3 [((.small 13), 1, 3883), ((.small 29), 1, 93396)]), 1, 358945544)]), 1, 27496712518)])), (263, 397, 128, (.pock 25109032337 16 2 [((.small 33311), 1, 11165180321), ((.small 47111), 1, 1001435880)])), (264, 461, 66, (.pock 45184150177 30624 2 [((.small 37), 1, 10305172979), ((.small 39877), 1, 14369293546)])), (265, 521, 8, (.pock 73680220577 5024 2 [((.small 179), 1, 32959086537), ((.small 81931), 1, 54296644848)])), (266, 191, 340, (.pock 14694223361 8585 3 [((.small 2), 9, 7347111680), ((.small 3343), 1, 10687726985)])), (267, 509, 24, (.pock 67123296337 5424 2 [((.small 733), 1, 39420966025), ((.small 16883), 1, 33143333256)])), (268, 7, 528, (.pock 77720521057 7008 2 [((.small 79), 2, 47526533790), ((.small 1777), 1, 77631702548)])), (269, 521, 16, (.pock 73680282017 352 2 [((.small 13381), 1, 21056719022), ((.small 15643), 1, 60266467619)])), (270, 521, 18, (.pock 73680321457 73584 2 [((.small 163), 1, 65920435203), ((.small 6143), 1, 55180535254)])), (271, 349, 192, (.pock 16194438097 3984 2 [((.small 149), 1, 14257274776), ((.small 27281), 1, 10935341139)])), (272, 463, 80, (.pock 45995028161 16960 2 [((.small 563), 1, 3878869806), ((.small 4817), 1, 18773315145)])), (273, 353, 192, (.pock 16886357377 2688 2 [((.small 1213), 1, 9363710146), ((.small 5179), 1, 13636403109)])), (274, 419, 128, (.pock 31090100177 16 2 [((.small 34019), 1, 30776588069), ((.small 57119), 1, 29979132848)])), (275, 269, 280, (.pock 11382674321 3760 2 [((.small 53), 1, 9871494177), ((.small 57119), 1, 7439400770)])), (276, 479, 72, (.pock 52670046337 384 2 [((.small 1451), 1, 11355261491), ((.small 94529), 1, 20889377023)])), (277, 521, 32, (.pock 73681265057 9632 2 [((.small 1019), 1, 19902313979), ((.small 7507), 1, 7000801397)])), (278, 547, 8, (.pock 89526029777 304 2 [((.small 6043), 1, 88481569603), ((.small 48733), 1, 57982735149)])), (279, 467, 90, (.pock 47628421921 1440 2 [((.small 4463), 1, 30713335928), ((.small 7411), 1, 28762476517)])), (280, 541, 18, (.pock 85662272737 864 2 [((.small 8443), 1, 19976675717), ((.small 11743), 1, 11747998973)])), (281, 461, 100, (.pock 45265175441 2960 2 [((.small 1993), 1, 19066553091), ((.small 7673), 1, 21641692510)]))]
-private lemma blkOK_13 : checkBlk 262 blk_13 = true := by decide +kernel
-private lemma blkLen_13 : blk_13.length = 20 := by rfl
-private def blk_14 : List Entry := [(282, 367, 196, (.pock 19616915777 5696 2 [((.small 647), 1, 1885273788), ((.small 5323), 1, 9998767575)])), (283, 461, 104, (.pock 45282161297 6704 2 [((.small 1117), 1, 29113044581), ((.small 6047), 1, 30435669367)])), (284, 547, 20, (.pock 89526185681 2960 2 [((.small 307), 1, 62864196854), ((.small 98519), 1, 54617854740)])), (285, 457, 112, (.pock 43775256737 43424 2 [((.small 31), 2, 27810225430), ((.small 1049), 1, 34477690308)])), (286, 569, 2, (.pock 104821185137 368 2 [((.small 5869), 1, 26001375003), ((.small 48533), 1, 35924384764)])), (287, 557, 16, (.pock 96254507537 176 2 [((.pock 546900611 2630 2 [((.pock 207947 346 2 [((.small 601), 1, 129742)]), 1, 155077588)]), 1, 96214729152)])), (288, 571, 4, (.pock 106302733937 112 2 [((.small 25261), 1, 59193099695), ((.small 37573), 1, 30487950131)])), (289, 523, 54, (.pock 74826616897 33984 2 [((.small 373), 1, 51575438781), ((.small 5903), 1, 41827545478)])), (290, 79, 500, (.pock 62538950081 9280 2 [((.small 1009), 1, 18939090319), ((.small 6679), 1, 13477972818)])), (291, 557, 24, (.pock 96254773777 1008 2 [((.small 2081), 1, 15855454566), ((.small 45887), 1, 65074474008)])), (292, 577, 6, (.pock 110841720337 3312 2 [((.small 397), 1, 79853533336), ((.small 84299), 1, 45148452289)])), (293, 281, 304, (.pock 14775556577 352 2 [((.small 631), 1, 9165598843), ((.small 66523), 1, 780324962)])), (294, 557, 30, (.pock 96255252001 36000 2 [((.small 151), 1, 81093681607), ((.small 17707), 1, 55927319628)])), (295, 313, 276, (.pock 15400707937 12576 2 [((.small 167), 1, 5438215794), ((.small 7333), 1, 209063903)])), (296, 431, 160, (.pock 35162509121 320 2 [((.small 5573), 1, 9728293390), ((.small 19717), 1, 26748559228)])), (297, 509, 84, (.pock 67172751697 912 2 [((.small 743), 1, 6634723303), ((.small 99131), 1, 13699729942)])), (298, 419, 176, (.pock 31781177297 176 2 [((.small 2099), 1, 11913594097), ((.small 86029), 1, 12159800919)])), (299, 577, 20, (.pock 110841879041 11455 3 [((.small 2), 9, 55420939520), ((.small 18899), 1, 20747399254)])), (300, 359, 240, (.pock 19928072161 33120 2 [((.small 383), 1, 1307987669), ((.small 1571), 1, 16576713123)])), (301, 569, 32, (.pock 104822233697 32 2 [((.small 44867), 1, 63381397964), ((.small 73009), 1, 74949668201)]))]
-private lemma blkOK_14 : checkBlk 282 blk_14 = true := by decide +kernel
-private lemma blkLen_14 : blk_14.length = 20 := by rfl
-private def blk_15 : List Entry := [(302, 251, 352, (.pock 19321327217 29296 2 [((.pock 659521 45 13 [((.small 2), 6, 329760), ((.small 229), 1, 171123)]), 1, 4139355619)])), (303, 269, 336, (.pock 17981621137 54864 2 [((.small 179), 1, 17271777028), ((.small 1831), 1, 17550129548)])), (304, 523, 84, (.pock 74867900977 1584 2 [((.small 919), 1, 69861067346), ((.small 51431), 1, 5910516746)])), (305, 601, 8, (.pock 130466166497 36704 2 [((.small 1723), 1, 102702308200), ((.small 2063), 1, 35269760674)])), (306, 503, 108, (.pock 64149602977 12384 2 [((.small 181), 1, 6203957567), ((.small 28619), 1, 12417503661)])), (307, 487, 126, (.pock 56501181937 3888 2 [((.small 1217), 1, 27504018561), ((.small 11941), 1, 12821793854)])), (308, 251, 364, (.pock 21524316017 7504 2 [((.small 857), 1, 14396617034), ((.small 3347), 1, 754899251)])), (309, 269, 348, (.pock 19902293137 4752 2 [((.small 31), 1, 15080381943), ((.small 167), 1, 14673425166), ((.small 809), 1, 13865586444)])), (310, 617, 2, (.pock 144924114737 4688 2 [((.small 4159), 1, 72446511971), ((.small 7433), 1, 64274602731)])), (311, 89, 532, (.pock 80165326817 127328 2 [((.small 547), 1, 72564971093), ((.small 1151), 1, 62621307576)])), (312, 503, 120, (.pock 64220914081 76320 2 [((.small 181), 1, 36202116517), ((.small 4649), 1, 42164192857)])), (313, 521, 104, (.pock 73797202337 4576 2 [((.small 71), 1, 66275658337), ((.small 197), 1, 4781403192), ((.small 1153), 1, 6069933156)])), (314, 227, 400, (.pock 28255237841 80 2 [((.small 3433), 1, 865853225), ((.small 102881), 1, 15612939649)])), (315, 353, 276, (.pock 21330185857 2688 2 [((.small 173), 1, 3289341272), ((.small 45869), 1, 519986514)])), (316, 613, 18, (.pock 141202446337 53991 5 [((.small 2), 11, 70601223168), ((.small 1277), 1, 51711929178)])), (317, 409, 224, (.pock 30500563937 928 2 [((.small 733), 1, 15900948579), ((.small 44839), 1, 16007845521)])), (318, 569, 66, (.pock 104840159857 48 2 [((.small 43721), 1, 42109102115), ((.small 49957), 1, 82040545628)])), (319, 461, 176, (.pock 46124688017 176 2 [((.small 2803), 1, 44323421777), ((.small 93497), 1, 809094767)])), (320, 599, 40, (.pock 128740717601 8800 2 [((.small 3733), 1, 67387734278), ((.small 3919), 1, 109741446223)])), (321, 541, 100, (.pock 85762167761 80 2 [((.small 14321), 1, 74678325860), ((.small 74857), 1, 64347586959)]))]
-private lemma blkOK_15 : checkBlk 302 blk_15 = true := by decide +kernel
-private lemma blkLen_15 : blk_15.length = 20 := by rfl
-private def blk_16 : List Entry := [(322, 619, 24, (.pock 146812683697 336 2 [((.small 11173), 1, 18615552705), ((.small 39107), 1, 80682061273)])), (323, 421, 224, (.pock 33932003057 7952 2 [((.small 157), 1, 5857865102), ((.small 27179), 1, 14476884301)])), (324, 419, 228, (.pock 33524000977 912 2 [((.small 421), 1, 26106284151), ((.small 87313), 1, 682377998)])), (325, 523, 126, (.pock 75070161217 211392 2 [((.small 379), 1, 15383632624), ((.small 937), 1, 7955558021)])), (326, 631, 20, (.pock 158532341921 4640 2 [((.small 3719), 1, 16381115870), ((.small 9187), 1, 3495191175)])), (327, 457, 196, (.pock 45093693857 8416 2 [((.small 293), 1, 37223092603), ((.small 18287), 1, 37808408137)])), (328, 223, 432, (.pock 37301490817 7221 5 [((.small 2), 7, 18650745408), ((.small 40357), 1, 11014255642)])), (329, 241, 416, (.pock 33321781697 8512 2 [((.small 211), 1, 14489522578), ((.small 18553), 1, 22891853071)])), (330, 499, 160, (.pock 62656858001 22000 2 [((.small 307), 1, 51507185129), ((.small 9277), 1, 22784754985)])), (331, 619, 42, (.pock 146815463617 3648 2 [((.small 2417), 1, 101583729705), ((.small 16651), 1, 56072577863)])), (332, 439, 224, (.pock 39659014817 736 2 [((.small 5231), 1, 4536811808), ((.small 10301), 1, 35267241489)])), (333, 461, 204, (.pock 46897066897 48 2 [((.small 20981), 1, 7282843132), ((.small 46567), 1, 20518888468)])), (334, 601, 66, (.pock 130485137137 40848 2 [((.small 73), 1, 92851079324), ((.small 43759), 1, 27830083814)])), (335, 653, 16, (.pock 181824700817 176 2 [((.pock 1033094891 10 2 [((.pock 103309489 144 2 [((.pock 717427 18 2 [((.small 39857), 1, 388699)]), 1, 44664315)]), 1, 1018956740)]), 1, 14681822714)])), (336, 467, 204, (.pock 49294703377 144 2 [((.small 16139), 1, 27029900822), ((.small 21211), 1, 43145307773)])), (337, 643, 30, (.pock 170940885601 146400 2 [((.small 113), 1, 11051693098), ((.small 10333), 1, 38167829108)])), (338, 563, 112, (.pock 100626698897 16 2 [((.pock 6289168681 19080 2 [((.small 113), 1, 3514905185), ((.small 2917), 1, 631250546)]), 1, 76707225098)])), (339, 613, 64, (.pock 141219118577 12976 2 [((.small 1489), 1, 107235705938), ((.small 7309), 1, 38821078747)])), (340, 607, 72, (.pock 135781539457 30336 2 [((.small 433), 1, 78611616287), ((.small 10337), 1, 91826463802)])), (341, 421, 260, (.pock 35984132081 86320 2 [((.small 337), 1, 6690979617), ((.small 1237), 1, 23849721616)]))]
-private lemma blkOK_16 : checkBlk 322 blk_16 = true := by decide +kernel
-private lemma blkLen_16 : blk_16.length = 20 := by rfl
-private def blk_17 : List Entry := [(342, 467, 216, (.pock 49739594257 1584 2 [((.small 911), 1, 3436184844), ((.small 34469), 1, 23534826840)])), (343, 683, 2, (.pock 217611987137 64 2 [((.small 46861), 1, 59758031459), ((.small 72559), 1, 197736582873)])), (344, 647, 40, (.pock 175236054881 55520 2 [((.small 739), 1, 66351812731), ((.small 4271), 1, 26806359983)])), (345, 557, 132, (.pock 96558037777 14544 2 [((.small 107), 1, 1564988911), ((.small 62047), 1, 20408317711)])), (346, 587, 104, (.pock 118844781617 26224 2 [((.small 613), 1, 110302249870), ((.small 7393), 1, 67648609510)])), (347, 677, 16, (.pock 210065537777 2384 2 [((.pock 88114739 2 2 [((.pock 44057369 8 2 [((.pock 5507171 10 2 [((.pock 550717 12 2 [((.small 45893), 1, 464243)]), 1, 5157253)]), 1, 172774)]), 1, 29371580)]), 1, 29591997604)])), (348, 641, 54, (.pock 168831699217 2832 2 [((.small 6737), 1, 63637315670), ((.small 8849), 1, 61581930769)])), (349, 641, 56, (.pock 168833030657 23701 3 [((.small 2), 9, 84416515328), ((.small 13913), 1, 114926056092)])), (350, 223, 476, (.pock 53809657217 36281 3 [((.small 2), 7, 26904828608), ((.small 11587), 1, 47660271460)])), (351, 617, 84, (.pock 144973901857 19488 2 [((.small 1229), 1, 105362211156), ((.small 6053), 1, 28733824898)])), (352, 613, 90, (.pock 141267951361 11520 2 [((.small 1321), 1, 95172185127), ((.small 9283), 1, 31838507096)])), (353, 397, 308, (.pock 33839775377 10736 2 [((.small 131), 1, 30567460860), ((.small 24061), 1, 17969635329)])), (354, 701, 6, (.pock 241474944097 16416 2 [((.small 47), 2, 216472620763), ((.small 6659), 1, 82505005209)])), (355, 349, 360, (.pock 31631643601 37200 2 [((.small 701), 1, 17366938769), ((.small 1213), 1, 3104526881)])), (356, 439, 272, (.pock 42615016097 11552 2 [((.small 677), 1, 5168751421), ((.small 5449), 1, 26179536892)])), (357, 281, 432, (.pock 41063356897 86304 2 [((.small 487), 1, 4708086892), ((.small 977), 1, 6916303673)])), (358, 523, 192, (.pock 76177068337 6768 2 [((.small 859), 1, 43447920696), ((.small 13103), 1, 73301776742)])), (359, 241, 476, (.pock 54710086337 64 2 [((.small 27541), 1, 18753393741), ((.small 31039), 1, 2801510521)])), (360, 701, 18, (.pock 241475047777 76896 2 [((.small 1231), 1, 39688229656), ((.small 2551), 1, 88013017552)])), (361, 661, 60, (.pock 190912920241 1680 2 [((.small 10463), 1, 81818465684), ((.small 10861), 1, 133329893187)]))]
-private lemma blkOK_17 : checkBlk 342 blk_17 = true := by decide +kernel
-private lemma blkLen_17 : blk_17.length = 20 := by rfl
-private def blk_18 : List Entry := [(362, 283, 440, (.pock 43895207921 18160 2 [((.small 683), 1, 28767798679), ((.small 3539), 1, 16606953953)])), (363, 641, 84, (.pock 168872983297 44823 5 [((.small 2), 8, 84436491648), ((.small 14717), 1, 53963374719)])), (364, 379, 348, (.pock 35298915697 28944 2 [((.small 11), 2, 29265787808), ((.small 10079), 1, 34508330609)])), (365, 313, 416, (.pock 39546304097 416 2 [((.small 3527), 1, 15730815467), ((.small 26953), 1, 6128677849)])), (366, 587, 144, (.pock 119157777457 2544 2 [((.small 1249), 1, 93106072852), ((.small 37501), 1, 56756953301)])), (367, 541, 192, (.pock 87021122257 13392 2 [((.small 131), 1, 76719461363), ((.small 49603), 1, 11176285194)])), (368, 733, 2, (.pock 288679469537 32 2 [((.pock 9021233423 5234 2 [((.pock 1723583 14 2 [((.pock 123113 88 2 [((.small 1399), 1, 41033)]), 1, 724130)]), 1, 7406683127)]), 1, 211595218910)])), (369, 653, 84, (.pock 181874422417 29424 2 [((.small 643), 1, 85469005838), ((.small 9613), 1, 37410582285)])), (370, 709, 30, (.pock 252688997761 47085 11 [((.small 2), 7, 126344498880), ((.small 41927), 1, 204854133157)])), (371, 641, 100, (.pock 168923196161 113920 2 [((.small 31), 2, 145579311825), ((.small 1543), 1, 95239207635)])), (372, 683, 60, (.pock 217624947121 5040 2 [((.small 157), 1, 133670204946), ((.small 229), 1, 62412650551), ((.small 1201), 1, 23107467737)])), (373, 739, 6, (.pock 298248147937 5472 2 [((.small 769), 1, 21000579696), ((.small 70877), 1, 274851932625)])), (374, 587, 160, (.pock 119383155761 880 2 [((.small 8819), 1, 82654125262), ((.small 15383), 1, 45362430)])), (375, 419, 330, (.pock 42680874721 5280 2 [((.small 937), 1, 4715778984), ((.small 8627), 1, 15052582031)])), (376, 709, 42, (.pock 252691299457 92544 2 [((.small 757), 1, 219832493882), ((.small 3607), 1, 196358712246)])), (377, 593, 160, (.pock 124312379201 30400 2 [((.small 479), 1, 42963085544), ((.small 8537), 1, 57738883880)])), (378, 683, 72, (.pock 217638860977 70704 2 [((.pock 3078169 24 2 [((.pock 128257 3 5 [((.small 2), 8, 64128), ((.small 167), 1, 127808)]), 1, 2055808)]), 1, 204679133235)])), (379, 709, 48, (.pock 252693496177 528 2 [((.small 11953), 1, 223197843417), ((.small 40039), 1, 52484465363)])), (380, 439, 320, (.pock 47627143841 134240 2 [((.pock 354791 170 2 [((.small 2087), 1, 146681)]), 1, 37288328165)])), (381, 677, 84, (.pock 210115259377 528 2 [((.small 6353), 1, 99842954394), ((.small 62639), 1, 166739372857)]))]
-private lemma blkOK_18 : checkBlk 362 blk_18 = true := by decide +kernel
-private lemma blkLen_18 : blk_18.length = 20 := by rfl
-private def blk_19 : List Entry := [(382, 683, 80, (.pock 217652947121 3920 2 [((.small 5939), 1, 192847856314), ((.small 9349), 1, 196847497876)])), (383, 661, 104, (.pock 191016946097 3152 2 [((.small 6703), 1, 63738595680), ((.small 9041), 1, 86431548454)])), (384, 431, 336, (.pock 47252655937 1728 2 [((.small 2521), 1, 46339684908), ((.small 10847), 1, 23363430626)])), (385, 673, 96, (.pock 205229613697 384 2 [((.small 397), 2, 122812636002), ((.small 3391), 1, 32518148498)])), (386, 571, 200, (.pock 107902733681 16240 2 [((.small 967), 1, 83955131675), ((.small 6871), 1, 29103234317)])), (387, 569, 204, (.pock 106553076577 96 2 [((.small 17707), 1, 3230545297), ((.small 62683), 1, 35331707206)])), (388, 769, 6, (.pock 349707833617 7824 2 [((.small 1303), 1, 71203802828), ((.small 34303), 1, 16739679767)])), (389, 601, 176, (.pock 131425674977 2336 2 [((.small 1979), 1, 73683637844), ((.small 28429), 1, 36098045172)])), (390, 619, 160, (.pock 147467711921 80 2 [((.small 24509), 1, 139063869322), ((.small 75211), 1, 27769333639)])), (391, 739, 42, (.pock 298251258337 22752 2 [((.small 479), 1, 55909099281), ((.small 27367), 1, 271902935148)])), (392, 683, 100, (.pock 217711987121 174640 2 [((.small 109), 1, 51109721242), ((.small 11437), 1, 148807205624)])), (393, 769, 16, (.pock 349707897857 1024 2 [((.small 6823), 1, 164419746268), ((.small 50053), 1, 331998954733)])), (394, 563, 224, (.pock 102986977937 1136 2 [((.small 3019), 1, 39681174503), ((.small 30029), 1, 35867569387)])), (395, 277, 512, (.pock 74606816177 3184 2 [((.small 661), 1, 13471490343), ((.small 35449), 1, 39960703798)])), (396, 727, 64, (.pock 279359681057 4064 2 [((.small 2999), 1, 254903124661), ((.small 22921), 1, 23752368658)])), (397, 613, 180, (.pock 142252101361 138960 2 [((.small 599), 1, 110750246653), ((.small 1709), 1, 62137575953)])), (398, 523, 272, (.pock 80291746097 272 2 [((.small 3343), 1, 22458682984), ((.small 88301), 1, 49821219521)])), (399, 449, 348, (.pock 55309142017 2043 5 [((.small 2), 11, 27654571008), ((.small 13219), 1, 31314935290)])), (400, 757, 42, (.pock 328388268097 12096 2 [((.small 293), 1, 225215262217), ((.small 92657), 1, 134475828877)])), (401, 421, 380, (.pock 52265732081 4880 2 [((.small 271), 1, 13288022227), ((.small 39521), 1, 15223684289)]))]
-private lemma blkOK_19 : checkBlk 382 blk_19 = true := by decide +kernel
-private lemma blkLen_19 : blk_19.length = 20 := by rfl
-private def blk_20 : List Entry := [(402, 641, 162, (.pock 169511943697 1488 2 [((.small 5783), 1, 115921539906), ((.small 19699), 1, 38128407697)])), (403, 457, 348, (.pock 58284083617 24288 2 [((.small 59), 1, 49743258520), ((.small 89), 1, 42562326587), ((.small 457), 1, 36717570336)])), (404, 751, 56, (.pock 318106962497 13504 2 [((.small 433), 1, 302511611918), ((.small 54403), 1, 160670900450)])), (405, 503, 306, (.pock 72781254577 18864 2 [((.small 1451), 1, 55918904867), ((.small 2659), 1, 16011821591)])), (406, 661, 150, (.pock 191406210241 6720 2 [((.small 73), 1, 36633092550), ((.small 241), 1, 159618166030), ((.small 1619), 1, 134588497364)])), (407, 811, 2, (.pock 432596913857 27968 2 [((.small 1051), 1, 125857921582), ((.small 14717), 1, 410599437718)])), (408, 773, 42, (.pock 357044017537 1152 2 [((.small 521), 1, 82529151522), ((.small 653), 1, 225578061742), ((.small 911), 1, 11099873580)])), (409, 757, 60, (.pock 328398116401 10800 2 [((.small 1889), 1, 198886167003), ((.small 16097), 1, 134075206367)])), (410, 139, 680, (.pock 214187061041 14320 2 [((.small 3329), 1, 114022386075), ((.small 4493), 1, 95458200192)])), (411, 491, 330, (.pock 69979258561 58560 2 [((.small 71), 1, 41000367360), ((.small 16831), 1, 42910639428)])), (412, 683, 140, (.pock 217996147121 127280 2 [((.small 97), 1, 16883791211), ((.small 17657), 1, 175636593222)])), (413, 97, 728, (.pock 280971569537 119168 2 [((.small 827), 1, 196996013402), ((.small 2851), 1, 94816555509)])), (414, 571, 256, (.pock 110597700977 112 2 [((.small 13397), 1, 31947320925), ((.small 73709), 1, 97332458825)])), (415, 787, 42, (.pock 383621069857 1824 2 [((.small 10151), 1, 7223699810), ((.small 20719), 1, 101176533855)])), (416, 823, 8, (.pock 458774578337 1184 2 [((.small 10987), 1, 393678963901), ((.small 35267), 1, 176157673396)])), (417, 827, 6, (.pock 467758878337 81792 2 [((.small 1721), 1, 23102177961), ((.small 3323), 1, 260811931629)])), (418, 541, 294, (.pock 93133349857 864 2 [((.small 1511), 1, 49672974762), ((.small 71339), 1, 74790746968)])), (419, 809, 28, (.pock 428345994017 32 2 [((.pock 13385812313 1112 2 [((.pock 12037601 800 2 [((.small 41), 1, 5366027), ((.small 367), 1, 11901678)]), 1, 2982623486)]), 1, 160922219679)])), (420, 773, 66, (.pock 357059880577 590877 5 [((.small 2), 7, 178529940288), ((.small 4721), 1, 33514232900)])), (421, 769, 72, (.pock 349734706177 3072 2 [((.small 1979), 1, 67085544667), ((.small 57527), 1, 64195013461)]))]
-private lemma blkOK_20 : checkBlk 402 blk_20 = true := by decide +kernel
-private lemma blkLen_20 : blk_20.length = 20 := by rfl
-private def blk_21 : List Entry := [(422, 227, 616, (.pock 146642093777 2096 2 [((.small 2357), 1, 58492954000), ((.small 29683), 1, 141879600008)])), (423, 757, 88, (.pock 328445125937 1328 2 [((.small 5717), 1, 240680785591), ((.small 43261), 1, 136932710167)])), (424, 719, 128, (.pock 267517110977 5056 2 [((.small 4993), 1, 54511517780), ((.small 10597), 1, 214250536682)])), (425, 641, 208, (.pock 170694969857 46259 3 [((.small 2), 9, 85347484928), ((.small 7207), 1, 58228722055)])), (426, 389, 462, (.pock 68456386177 384 2 [((.small 2111), 1, 19727912905), ((.small 84449), 1, 52353957391)])), (427, 769, 84, (.pock 349757619457 5376 2 [((.small 3889), 1, 289764016673), ((.small 16729), 1, 274724257190)])), (428, 487, 368, (.pock 74588794337 224 2 [((.small 9181), 1, 9899773570), ((.small 36269), 1, 73782661992)])), (429, 647, 210, (.pock 177178304881 53360 3 [((.small 3), 4, 2799330516), ((.small 40993), 1, 84855403577)])), (430, 811, 48, (.pock 432602222257 29808 2 [((.small 1319), 1, 369933928104), ((.small 11003), 1, 4512232882)])), (431, 541, 320, (.pock 96147927761 3440 2 [((.small 2963), 1, 52184145953), ((.small 9433), 1, 31802280115)])), (432, 773, 90, (.pock 357106515841 420480 2 [((.small 283), 1, 128486957294), ((.small 3001), 1, 220127593108)])), (433, 433, 432, (.pock 69980642497 1728 2 [((.small 433), 1, 49856712082), ((.small 93529), 1, 66191000997)])), (434, 787, 80, (.pock 383658918161 363280 2 [((.small 7), 3, 321794574322), ((.small 3079), 1, 11110533989)])), (435, 673, 196, (.pock 206620468097 896 2 [((.small 3797), 1, 52722061920), ((.small 60733), 1, 57930804170)])), (436, 853, 18, (.pock 529414961857 2112 2 [((.small 5521), 1, 36322682274), ((.small 45403), 1, 183110568180)])), (437, 409, 464, (.pock 74335300577 6368 2 [((.small 251), 1, 9216572618), ((.small 46507), 1, 56318440586)])), (438, 659, 216, (.pock 190776769297 6288 2 [((.small 4877), 1, 182748279181), ((.small 6221), 1, 185800699568)])), (439, 617, 260, (.pock 149493874721 36640 2 [((.small 547), 1, 16164237852), ((.small 7459), 1, 105919972720)])), (440, 499, 380, (.pock 82852858001 22000 2 [((.small 383), 1, 10916337227), ((.small 9833), 1, 30086890752)])), (441, 863, 18, (.pock 554680968337 4752 2 [((.small 251), 1, 243328840351), ((.small 673), 1, 493259746711), ((.small 691), 1, 549303622464)]))]
-private lemma blkOK_21 : checkBlk 422 blk_21 = true := by decide +kernel
-private lemma blkLen_21 : blk_21.length = 20 := by rfl
-private def blk_22 : List Entry := [(442, 433, 450, (.pock 76158375121 101520 2 [((.small 89), 1, 34060999130), ((.small 8429), 1, 56665885596)])), (443, 181, 704, (.pock 246708502577 464 2 [((.small 19793), 1, 139284071947), ((.small 26863), 1, 118121824151)])), (444, 743, 144, (.pock 305188080097 96 2 [((.small 53681), 1, 270729664058), ((.small 59221), 1, 247834367558)])), (445, 577, 312, (.pock 120317573377 117117 5 [((.small 2), 8, 60158786688), ((.small 4013), 1, 89641583768)])), (446, 787, 104, (.pock 383734944017 1712 2 [((.small 3259), 1, 165218416317), ((.small 68777), 1, 70416276812)])), (447, 743, 150, (.pock 305264348401 13200 2 [((.small 409), 1, 139828526171), ((.small 56543), 1, 129491410471)])), (448, 643, 252, (.pock 174972833617 46032 2 [((.small 653), 1, 104026446756), ((.small 5821), 1, 131174746360)])), (449, 593, 304, (.pock 132197736257 64 2 [((.small 31729), 1, 11585557056), ((.small 65101), 1, 7673315826)])), (450, 701, 198, (.pock 243011896417 864 2 [((.small 607), 1, 171904709742), ((.small 617), 1, 21667207910), ((.small 751), 1, 2843012585)])), (451, 769, 132, (.pock 350011428097 8448 2 [((.small 919), 1, 37292557506), ((.small 45083), 1, 187933371909)])), (452, 163, 740, (.pock 300571671761 19280 2 [((.small 271), 1, 182908246514), ((.small 57527), 1, 237372061978)])), (453, 821, 84, (.pock 454381056817 26448 2 [((.small 241), 1, 212570008441), ((.small 71287), 1, 79179951349)])), (454, 859, 48, (.pock 544473678577 22416 2 [((.small 1997), 1, 315928140989), ((.small 12163), 1, 82920822529)])), (455, 433, 476, (.pock 86488808897 448 2 [((.small 4139), 1, 78067420057), ((.small 46643), 1, 40495229156)])), (456, 521, 390, (.pock 96814626481 9360 2 [((.small 11), 2, 57520944450), ((.small 73), 1, 33350319923), ((.small 1171), 1, 84380113739)])), (457, 577, 336, (.pock 123587225857 43371 5 [((.small 2), 8, 61793612928), ((.small 11131), 1, 93093705509)])), (458, 643, 272, (.pock 176413707857 1744 2 [((.small 1847), 1, 17576133108), ((.small 54767), 1, 102527200794)])), (459, 857, 60, (.pock 539428293601 16800 2 [((.small 71), 1, 246638660972), ((.small 137), 1, 5770162742), ((.small 3301), 1, 30133914759)])), (460, 757, 162, (.pock 329073903937 1728 2 [((.small 7393), 1, 139184488637), ((.small 25759), 1, 185559333447)])), (461, 41, 880, (.pock 599698185761 121120 2 [((.small 1523), 1, 14026866373), ((.small 3251), 1, 110379419732)]))]
-private lemma blkOK_22 : checkBlk 442 blk_22 = true := by decide +kernel
-private lemma blkLen_22 : blk_22.length = 20 := by rfl
-private def blk_23 : List Entry := [(462, 599, 324, (.pock 139758118177 5664 2 [((.small 2803), 1, 47002195779), ((.small 8803), 1, 11318882863)])), (463, 449, 476, (.pock 91979646977 5327 3 [((.small 2), 11, 45989823488), ((.small 8431), 1, 59855522210)])), (464, 587, 340, (.pock 132091155761 2320 2 [((.small 1721), 1, 100480919454), ((.small 33083), 1, 63570235104)])), (465, 467, 462, (.pock 93121153057 20448 2 [((.small 907), 1, 62622739296), ((.small 5021), 1, 1612612637)])), (466, 431, 500, (.pock 97007149121 2240 2 [((.small 1013), 1, 28500621702), ((.small 42751), 1, 44394977321)])), (467, 709, 224, (.pock 255205818737 129008 2 [((.small 1231), 1, 171469317698), ((.small 1607), 1, 121006171230)])), (468, 809, 126, (.pock 428597426737 115344 2 [((.small 997), 1, 345761671605), ((.small 3727), 1, 335185036185)])), (469, 881, 56, (.pock 602435732417 134848 2 [((.small 1567), 1, 330250958312), ((.small 2851), 1, 131761774805)])), (470, 911, 28, (.pock 688769480897 35392 2 [((.small 211), 1, 231786259436), ((.small 92233), 1, 242256743352)])), (471, 863, 78, (.pock 554717878417 162864 2 [((.small 383), 1, 328353494493), ((.small 8893), 1, 147834356982)])), (472, 877, 66, (.pock 591578393377 64032 2 [((.small 587), 1, 517317565575), ((.small 15739), 1, 266333209526)])), (473, 941, 4, (.pock 784076601617 1232 2 [((.small 13103), 1, 569104412972), ((.small 48571), 1, 755927527176)])), (474, 863, 84, (.pock 554730650497 38016 2 [((.small 173), 1, 417443257237), ((.small 84347), 1, 332030806757)])), (475, 919, 30, (.pock 713284092721 2160 2 [((.small 15217), 1, 57135111887), ((.small 21701), 1, 344254598351)])), (476, 839, 112, (.pock 495662126177 146272 2 [((.small 1097), 1, 208735055820), ((.small 3089), 1, 97244131347)])), (477, 797, 156, (.pock 404082714577 76368 2 [((.small 107), 1, 314919232405), ((.small 49451), 1, 335457015192)])), (478, 883, 72, (.pock 607941810577 24912 2 [((.small 239), 1, 438431816112), ((.small 102107), 1, 311849079815)])), (479, 617, 340, (.pock 158287474721 16160 2 [((.small 229), 1, 117022432843), ((.small 42773), 1, 38594406847)])), (480, 919, 40, (.pock 713285842721 19360 2 [((.small 3001), 1, 706510716154), ((.small 12277), 1, 470483705708)])), (481, 769, 192, (.pock 351066786817 49911 5 [((.small 2), 10, 175533393408), ((.small 6869), 1, 124633807065)]))]
-private lemma blkOK_23 : checkBlk 462 blk_23 = true := by decide +kernel
-private lemma blkLen_23 : blk_23.length = 20 := by rfl
-private def blk_24 : List Entry := [(482, 883, 80, (.pock 607955896721 6640 2 [((.small 1277), 1, 525358704196), ((.small 71699), 1, 548236473361)])), (483, 421, 544, (.pock 118992488177 272 2 [((.small 12893), 1, 80563682401), ((.small 33931), 1, 17447088039)])), (484, 811, 156, (.pock 433189154737 16848 2 [((.small 1187), 1, 190121684513), ((.small 21661), 1, 43962643036)])), (485, 761, 208, (.pock 337252906337 32288 2 [((.small 1321), 1, 189632054154), ((.small 7907), 1, 203524579492)])), (486, 631, 340, (.pock 171895541921 4640 2 [((.small 503), 1, 136927956497), ((.small 73651), 1, 23138138961)])), (487, 283, 690, (.pock 233085457921 97755 11 [((.small 2), 9, 116542728960), ((.small 4657), 1, 208186993969)])), (488, 911, 64, (.pock 688785643457 64 2 [((.pock 10762275679 79926 2 [((.small 19), 2, 4832998246), ((.small 373), 1, 8700743117)]), 1, 553418161230)])), (489, 433, 544, (.pock 122730241217 33088 2 [((.small 547), 1, 107354821050), ((.small 6781), 1, 20782267531)])), (490, 727, 252, (.pock 283375661857 92064 2 [((.small 367), 1, 54409118328), ((.small 8387), 1, 128356479071)])), (491, 757, 224, (.pock 330902787377 74704 2 [((.small 733), 1, 158844499612), ((.small 6043), 1, 99344773361)])), (492, 503, 480, (.pock 117097714081 33120 2 [((.small 131), 1, 99848558616), ((.small 137), 1, 18300164232), ((.small 197), 1, 66987472665)])), (493, 761, 224, (.pock 337898763617 21344 2 [((.small 929), 1, 162087484496), ((.small 17041), 1, 233070587391)])), (494, 587, 400, (.pock 144327795761 80 2 [((.pock 1804097447 10798 2 [((.pock 167077 364 5 [((.small 3), 3, 77231), ((.small 17), 1, 21477)]), 1, 31685839)]), 1, 39110257135)])), (495, 857, 132, (.pock 539718929377 62304 2 [((.small 101), 1, 490360573239), ((.small 199), 1, 107276108502), ((.small 431), 1, 157405188)])), (496, 601, 390, (.pock 153600572401 13200 2 [((.small 163), 1, 132563656628), ((.small 71389), 1, 100937050331)])), (497, 173, 820, (.pock 453017505041 154160 2 [((.small 71), 1, 146456728813), ((.small 41389), 1, 402356680349)])), (498, 911, 84, (.pock 688818653377 1344 2 [((.small 19763), 1, 544309343275), ((.small 25933), 1, 600154193717)])), (499, 673, 324, (.pock 216164639617 8832 2 [((.small 743), 1, 24127294374), ((.small 32941), 1, 97282268409)])), (500, 991, 8, (.pock 964483094657 11392 2 [((.small 7853), 1, 837490805531), ((.small 10781), 1, 652754638737)])), (501, 641, 360, (.pock 185619356161 45255 11 [((.small 2), 9, 92809678080), ((.small 8011), 1, 14839442369)]))]
-private lemma blkOK_24 : checkBlk 482 blk_24 = true := by decide +kernel
-private lemma blkLen_24 : blk_24.length = 20 := by rfl
-private def blk_25 : List Entry := [(502, 971, 32, (.pock 888950199857 18544 2 [((.small 2741), 1, 820972643121), ((.small 17489), 1, 619367860918)])), (503, 809, 196, (.pock 429821168417 32 2 [((.pock 13431911513 5176 2 [((.pock 2595037 348 2 [((.small 7457), 1, 1849879)]), 1, 11811596937)]), 1, 65926001164)])), (504, 971, 36, (.pock 888950830897 3888 2 [((.small 4933), 1, 375320262390), ((.small 46349), 1, 383261293291)])), (505, 859, 150, (.pock 544974620161 7680 2 [((.small 3011), 1, 188938400154), ((.small 23567), 1, 448013230715)])), (506, 811, 200, (.pock 434196913841 13360 2 [((.small 2971), 1, 330355204008), ((.small 10939), 1, 162997189500)])), (507, 467, 546, (.pock 136435961377 41184 2 [((.small 379), 1, 49281245489), ((.small 8741), 1, 84577535286)])), (508, 937, 78, (.pock 770866580017 35568 2 [((.small 2521), 1, 747550092524), ((.small 8597), 1, 110111336450)])), (509, 953, 64, (.pock 824860364897 32 2 [((.pock 25776886403 542 2 [((.pock 47558831 5170 2 [((.small 9199), 1, 2992831)]), 1, 991535998)]), 1, 622896745020)])), (510, 887, 132, (.pock 619309055137 157728 2 [((.small 1069), 1, 26964932111), ((.small 3673), 1, 229422016096)])), (511, 229, 792, (.pock 396210184177 40368 2 [((.small 1013), 1, 363464077090), ((.small 9689), 1, 158420375432)])), (512, 523, 500, (.pock 137318113841 80 2 [((.small 37361), 1, 98386610237), ((.small 45943), 1, 72058888239)])), (513, 797, 228, (.pock 406192809937 912 2 [((.small 4973), 1, 219368356893), ((.small 89561), 1, 308524230031)])), (514, 937, 90, (.pock 770895174961 480240 2 [((.small 137), 1, 495776387122), ((.small 11717), 1, 595490786569)])), (515, 829, 200, (.pock 473900192081 560 2 [((.pock 846250343 14 2 [((.pock 60446453 44 2 [((.small 269), 1, 18486168), ((.small 5107), 1, 52860043)]), 1, 28099871)]), 1, 109588084938)])), (516, 701, 330, (.pock 253334152801 21600 2 [((.small 59), 1, 164485196408), ((.small 137), 1, 43651476906), ((.small 1451), 1, 243320955719)])), (517, 967, 66, (.pock 874410412657 5808 2 [((.small 2851), 1, 760724936186), ((.small 52807), 1, 663667481807)])), (518, 859, 176, (.pock 545427882737 475376 2 [((.small 107), 1, 435518357657), ((.small 10723), 1, 312185353050)])), (519, 839, 198, (.pock 497041727857 10704 2 [((.small 1193), 1, 126943536646), ((.small 38923), 1, 158217075979)])), (520, 839, 200, (.pock 497104774241 160 2 [((.small 38609), 1, 434114861433), ((.small 80471), 1, 432915629234)])), (521, 769, 272, (.pock 355181464577 17408 2 [((.small 1663), 1, 59474453859), ((.small 12269), 1, 281108849674)]))]
-private lemma blkOK_25 : checkBlk 502 blk_25 = true := by decide +kernel
-private lemma blkLen_25 : blk_25.length = 20 := by rfl
-private def blk_26 : List Entry := [(522, 863, 180, (.pock 555730623361 188595 17 [((.small 2), 7, 277865311680), ((.small 23021), 1, 333103374831)])), (523, 941, 104, (.pock 784193587217 16432 2 [((.small 797), 1, 286622595083), ((.small 59879), 1, 323215985671)])), (524, 787, 260, (.pock 388187718161 9680 2 [((.small 3389), 1, 384668974420), ((.small 11833), 1, 264048095204)])), (525, 937, 112, (.pock 770986916897 4256 2 [((.small 6299), 1, 127932037030), ((.small 28759), 1, 302949498444)])), (526, 727, 324, (.pock 290362864417 96 2 [((.small 33457), 1, 113814685123), ((.small 90403), 1, 106219006005)])), (527, 733, 320, (.pock 299165229521 13360 2 [((.pock 22392607 318 2 [((.small 67), 1, 394689), ((.small 1051), 1, 10296427)]), 1, 110161722937)])), (528, 311, 744, (.pock 315757055137 2976 2 [((.small 8161), 1, 94962378490), ((.small 13001), 1, 248327757887)])), (529, 853, 204, (.pock 531146748337 3216 2 [((.small 4583), 1, 416942534998), ((.small 36037), 1, 367092169947)])), (530, 599, 460, (.pock 173512717601 18400 2 [((.small 163), 1, 162686478220), ((.small 57853), 1, 5723901737)])), (531, 827, 234, (.pock 470757096577 14976 2 [((.small 743), 1, 70990212634), ((.small 42307), 1, 348191831960)])), (532, 379, 684, (.pock 239521973617 8208 2 [((.small 487), 1, 622661789), ((.small 59921), 1, 222393885339)])), (533, 701, 364, (.pock 259030132817 45136 2 [((.small 991), 1, 130384305127), ((.small 5791), 1, 24749556746)])), (534, 1061, 6, (.pock 1267247771137 4608 2 [((.small 9851), 1, 784157722102), ((.small 27917), 1, 901198658951)])), (535, 919, 150, (.pock 713789532721 23760 2 [((.small 599), 1, 696849063613), ((.small 50153), 1, 561977478374)])), (536, 863, 208, (.pock 556552637057 48919 3 [((.small 2), 7, 278276318528), ((.small 88883), 1, 209548675055)])), (537, 617, 456, (.pock 188161494817 13152 2 [((.small 1951), 1, 86403864563), ((.small 7333), 1, 163480153123)])), (538, 563, 512, (.pock 169188823697 3664 2 [((.small 1831), 1, 46023840075), ((.small 25219), 1, 93051949140)])), (539, 977, 100, (.pock 911225611841 63040 2 [((.small 2557), 1, 662490449267), ((.small 5653), 1, 50497597160)])), (540, 1013, 66, (.pock 1053041791297 268224 2 [((.small 431), 1, 882393160469), ((.small 9109), 1, 64698273446)])), (541, 883, 198, (.pock 609451890337 21024 2 [((.small 619), 1, 265628138816), ((.small 46831), 1, 484327017623)]))]
-private lemma blkOK_26 : checkBlk 522 blk_26 = true := by decide +kernel
-private lemma blkLen_26 : blk_26.length = 20 := by rfl
-private def blk_27 : List Entry := [(542, 643, 440, (.pock 208421035601 41200 2 [((.small 197), 1, 69455011506), ((.small 25679), 1, 190777923153)])), (543, 761, 324, (.pock 346401093217 96 2 [((.small 52861), 1, 29880103609), ((.small 68261), 1, 93578312650)])), (544, 1063, 24, (.pock 1276830272737 27936 2 [((.small 2659), 1, 967917431956), ((.small 17189), 1, 394154619460)])), (545, 389, 700, (.pock 262998045041 8080 2 [((.small 4793), 1, 132577656796), ((.small 6791), 1, 1710367753)])), (546, 911, 180, (.pock 689818626241 125760 2 [((.small 541), 1, 305944456322), ((.small 10139), 1, 603467580435)])), (547, 653, 440, (.pock 219305595281 5360 2 [((.small 1901), 1, 166400026831), ((.small 21523), 1, 36566098990)])), (548, 1093, 2, (.pock 1427186233217 73088 2 [((.small 2423), 1, 949126334937), ((.small 8059), 1, 1160161318024)])), (549, 1019, 78, (.pock 1078230581377 564096 2 [((.small 467), 1, 603796883114), ((.small 4093), 1, 329367169720)])), (550, 487, 612, (.pock 196532342497 54432 2 [((.small 1657), 1, 184617786074), ((.small 2179), 1, 32855265828)])), (551, 601, 500, (.pock 192966162401 255200 2 [((.small 227), 1, 80503676504), ((.small 3331), 1, 110511507612)])), (552, 1091, 12, (.pock 1416768879697 6288 2 [((.small 6163), 1, 221727366427), ((.small 36559), 1, 1036114147411)])), (553, 1049, 56, (.pock 1210892195297 5152 2 [((.small 2423), 1, 744948719219), ((.small 97001), 1, 357988711892)])), (554, 1051, 56, (.pock 1220153203697 6832 2 [((.small 10069), 1, 497695981438), ((.small 17737), 1, 710393417145)])), (555, 941, 168, (.pock 784873195537 4944 2 [((.small 2789), 1, 14369941407), ((.small 56921), 1, 544210276554)])), (556, 887, 224, (.pock 621523090337 41248 2 [((.small 2089), 1, 423778249544), ((.small 7213), 1, 536999937915)])), (557, 953, 160, (.pock 825498947681 1760 2 [((.small 5347), 1, 674553629778), ((.small 87719), 1, 328733284269)])), (558, 1049, 66, (.pock 1210901335537 10704 2 [((.small 3583), 1, 346205291387), ((.small 31573), 1, 107243711252)])), (559, 883, 234, (.pock 610913156257 3744 2 [((.small 263), 1, 79019756894), ((.small 379), 1, 276752949690), ((.small 1637), 1, 507486121290)])), (560, 643, 476, (.pock 222276759377 31472 2 [((.small 953), 1, 183894472109), ((.small 7411), 1, 211797950110)])), (561, 857, 264, (.pock 544272866017 45408 2 [((.small 211), 1, 292891210510), ((.small 56807), 1, 316859199737)]))]
-private lemma blkOK_27 : checkBlk 542 blk_27 = true := by decide +kernel
-private lemma blkLen_27 : blk_27.length = 20 := by rfl
-private def blk_28 : List Entry := [(562, 863, 260, (.pock 559250623361 91520 2 [((.small 199), 1, 338043613037), ((.small 30707), 1, 501072223002)])), (563, 709, 416, (.pock 282636566897 141968 2 [((.small 929), 1, 237574679915), ((.small 2143), 1, 31916457455)])), (564, 1061, 66, (.pock 1267266744577 23391 5 [((.small 2), 8, 633633372288), ((.small 7), 3, 409431565930), ((.small 617), 1, 1190434951563)])), (565, 1009, 120, (.pock 1036696282561 54720 2 [((.small 4297), 1, 831530429928), ((.small 4409), 1, 831817797389)])), (566, 1051, 80, (.pock 1220184329201 108400 2 [((.small 1787), 1, 1207034879614), ((.small 6299), 1, 5946506897)])), (567, 1091, 42, (.pock 1416771970657 242592 2 [((.small 449), 1, 1148866592105), ((.small 13007), 1, 472683779618)])), (568, 1039, 96, (.pock 1165450524097 19776 2 [((.small 797), 1, 485892486732), ((.small 73943), 1, 461124433575)])), (569, 857, 280, (.pock 545561893601 48800 2 [((.small 557), 1, 78385386804), ((.small 20071), 1, 275632816812)])), (570, 929, 210, (.pock 746784577681 47760 2 [((.small 401), 1, 737434155018), ((.small 38993), 1, 700880973148)])), (571, 541, 600, (.pock 215262167761 2160 2 [((.small 1861), 1, 195477202365), ((.small 53551), 1, 58212357734)])), (572, 883, 260, (.pock 612484696721 1040 2 [((.small 6317), 1, 207763209433), ((.small 93229), 1, 440585446486)])), (573, 1097, 48, (.pock 1448198529697 32544 2 [((.small 691), 1, 317660280690), ((.small 64399), 1, 391241158825)])), (574, 619, 528, (.pock 224532870577 6384 2 [((.small 1039), 1, 39206259762), ((.small 33851), 1, 220318150469)])), (575, 733, 416, (.pock 318627848657 35984 2 [((.small 2399), 1, 52532495124), ((.small 3691), 1, 2410518422)])), (576, 1097, 54, (.pock 1448201724337 4464 2 [((.small 5581), 1, 5973311464), ((.small 58129), 1, 204425625272)])), (577, 859, 294, (.pock 551939552257 3072 2 [((.small 4801), 1, 41174852974), ((.small 37423), 1, 71756939609)])), (578, 739, 416, (.pock 328196525777 20048 2 [((.small 677), 1, 108426353144), ((.small 24181), 1, 219850235569)])), (579, 677, 480, (.pock 263149632241 2640 2 [((.small 1051), 1, 179803036917), ((.small 94841), 1, 260331522772)])), (580, 991, 168, (.pock 965279684737 42624 2 [((.small 1307), 1, 923911829485), ((.small 17327), 1, 445642329461)])), (581, 1021, 140, (.pock 1087067398481 251440 2 [((.small 839), 1, 582314569161), ((.small 5153), 1, 1076868821352)]))]
-private lemma blkOK_28 : checkBlk 562 blk_28 = true := by decide +kernel
-private lemma blkLen_28 : blk_28.length = 20 := by rfl
-private def blk_29 : List Entry := [(582, 1031, 132, (.pock 1130189683297 5664 2 [((.small 5879), 1, 929982268517), ((.small 33941), 1, 306091478676)])), (583, 1061, 104, (.pock 1267364755697 9776 2 [((.small 4957), 1, 245778011409), ((.small 26153), 1, 818027478642)])), (584, 887, 280, (.pock 625152019361 93280 2 [((.small 61), 1, 444737545944), ((.small 181), 1, 258055359492), ((.small 607), 1, 142954604285)])), (585, 761, 408, (.pock 363091395937 37536 2 [((.small 43), 1, 294277907036), ((.small 227), 1, 113507782386), ((.small 991), 1, 179624119906)])), (586, 211, 960, (.pock 851328679441 6960 2 [((.small 10271), 1, 196820731542), ((.small 11909), 1, 666006939870)])), (587, 557, 616, (.pock 240241297937 13168 2 [((.small 937), 1, 156528113134), ((.small 19471), 1, 26649779493)])), (588, 1063, 112, (.pock 1276987292897 58912 2 [((.small 1987), 1, 1266299560669), ((.small 10909), 1, 702714148824)])), (589, 617, 560, (.pock 243269074721 52640 2 [((.small 1657), 1, 142637873172), ((.small 2789), 1, 162260249621)])), (590, 1019, 160, (.pock 1078848926321 880 2 [((.small 24509), 1, 967946137632), ((.small 50021), 1, 439236483806)])), (591, 821, 360, (.pock 471127429681 240 2 [((.small 21139), 1, 334502443726), ((.small 92863), 1, 1824217000)])), (592, 991, 192, (.pock 965842045057 56448 2 [((.small 709), 1, 584016186092), ((.small 24133), 1, 226376955741)])), (593, 877, 308, (.pock 600558597137 15248 2 [((.small 1723), 1, 180019543936), ((.small 22859), 1, 489155947012)])), (594, 1151, 36, (.pock 1755099369217 66816 2 [((.small 263), 1, 1656944103945), ((.small 99877), 1, 526775122822)])), (595, 1109, 80, (.pock 1512648234161 29680 2 [((.small 83), 1, 1318394445846), ((.small 677), 1, 454744066482), ((.small 907), 1, 1044367046446)])), (596, 1031, 160, (.pock 1130541447521 160 2 [((.small 73379), 1, 1042298528405), ((.small 96293), 1, 575847306384)])), (597, 997, 196, (.pock 989529681137 1424 2 [((.small 11399), 1, 275496212836), ((.small 60961), 1, 891845516385)])), (598, 1123, 72, (.pock 1590473228497 188976 2 [((.small 2141), 1, 251065803837), ((.small 3931), 1, 169235292868)])), (599, 829, 368, (.pock 490639851857 28336 2 [((.small 2281), 1, 13504453169), ((.small 7591), 1, 99748617264)])), (600, 911, 288, (.pock 695648573377 12864 2 [((.small 73), 1, 118955911261), ((.small 79), 1, 14264932745), ((.small 9377), 1, 651975805823)])), (601, 1123, 78, (.pock 1590483369697 126048 2 [((.small 673), 1, 342335674824), ((.small 18749), 1, 1514236444396)]))]
-private lemma blkOK_29 : checkBlk 582 blk_29 = true := by decide +kernel
-private lemma blkLen_29 : blk_29.length = 20 := by rfl
-private def blk_30 : List Entry := [(602, 659, 544, (.pock 276178103057 7888 2 [((.small 3547), 1, 210358134665), ((.small 9871), 1, 78964280739)])), (603, 449, 756, (.pock 367296362497 2709 5 [((.small 2), 11, 183648181248), ((.small 239), 1, 231331485577), ((.small 277), 1, 211462355549)])), (604, 1039, 168, (.pock 1166162183617 56256 2 [((.small 307), 1, 1069606579559), ((.small 67523), 1, 1046272722198)])), (605, 1201, 8, (.pock 2080520648897 44992 2 [((.pock 46242013 12 2 [((.pock 3853501 84 2 [((.small 5), 3, 3814617), ((.small 367), 1, 1748875)]), 1, 38032503)]), 1, 1007504023155)])), (606, 1019, 192, (.pock 1079552520817 3696 2 [((.small 15077), 1, 831101109377), ((.small 19373), 1, 1053214751439)])), (607, 757, 456, (.pock 371622536497 12528 2 [((.small 2129), 1, 82600267725), ((.small 13933), 1, 366969044982)])), (608, 263, 952, (.pock 826171290977 736 2 [((.small 12379), 1, 678386485582), ((.small 90679), 1, 264805730985)])), (609, 1187, 30, (.pock 1985194452961 263520 2 [((.small 353), 1, 1940719260287), ((.small 21341), 1, 364202884179)])), (610, 1039, 180, (.pock 1166415349441 707520 2 [((.small 347), 1, 383857515652), ((.small 4751), 1, 101118477207)])), (611, 409, 812, (.pock 462717443297 25184 2 [((.small 4217), 1, 372650390448), ((.small 4357), 1, 92263193488)])), (612, 683, 540, (.pock 302642547121 720 2 [((.small 4079), 1, 226599776812), ((.small 103049), 1, 59148357442)])), (613, 739, 486, (.pock 354036697057 46368 2 [((.small 59), 1, 149647877497), ((.small 127), 1, 342706145526), ((.small 1019), 1, 192400843371)])), (614, 607, 620, (.pock 283518025601 3200 2 [((.small 1667), 1, 151828963816), ((.small 53149), 1, 170235392046)])), (615, 617, 612, (.pock 285207322657 2784 2 [((.small 5851), 1, 240300773256), ((.small 17509), 1, 16537612077)])), (616, 1151, 80, (.pock 1755138649601 96425 3 [((.small 2), 9, 877569324800), ((.small 73), 1, 1147004849522), ((.small 487), 1, 408538421492)])), (617, 1153, 80, (.pock 1767369249281 546445 3 [((.small 2), 9, 883684624640), ((.small 6317), 1, 312448671063)])), (618, 211, 1024, (.pock 1101493747217 4112 2 [((.small 2579), 1, 506380893825), ((.small 103867), 1, 792507217998)])), (619, 1039, 198, (.pock 1166902543057 8688 2 [((.small 1447), 1, 965088291242), ((.small 92821), 1, 531928533465)])), (620, 619, 620, (.pock 294575711921 17360 2 [((.small 79), 1, 172718640559), ((.small 347), 1, 245070640550), ((.small 619), 1, 233425150161)])), (621, 1213, 28, (.pock 2164927348817 116624 2 [((.small 883), 1, 626630617677), ((.small 21023), 1, 1362480863305)]))]
-private lemma blkOK_30 : checkBlk 602 blk_30 = true := by decide +kernel
-private lemma blkLen_30 : blk_30.length = 20 := by rfl
-private def blk_31 : List Entry := [(622, 127, 1116, (.pock 1551420792577 237312 2 [((.small 1669), 1, 908084283860), ((.small 3917), 1, 1197816510686)])), (623, 769, 476, (.pock 401044516097 30464 2 [((.small 761), 1, 156256293737), ((.small 17299), 1, 147250559687)])), (624, 1181, 66, (.pock 1945377221857 21408 2 [((.small 1637), 1, 1911371187976), ((.small 55511), 1, 287225946180)])), (625, 1117, 132, (.pock 1557031436497 7632 2 [((.small 251), 1, 916569728481), ((.small 487), 1, 382212070257), ((.small 1669), 1, 1210910251791)])), (626, 271, 980, (.pock 927761740481 9920 2 [((.small 9127), 1, 756796111031), ((.small 10247), 1, 912995476857)])), (627, 683, 570, (.pock 323171997121 36765 11 [((.small 2), 6, 161585998560), ((.small 7), 2, 130375132287), ((.small 2803), 1, 93554517940)])), (628, 991, 264, (.pock 969340622977 12672 2 [((.small 1033), 1, 677501053338), ((.small 74051), 1, 422715200839)])), (629, 677, 580, (.pock 323230432241 11920 2 [((.small 487), 1, 173475995323), ((.small 55681), 1, 218754597318)])), (630, 863, 396, (.pock 579272121217 3456 2 [((.small 3083), 1, 392901343582), ((.small 54367), 1, 54392566047)])), (631, 811, 450, (.pock 473603163841 25920 2 [((.small 1237), 1, 340899515310), ((.small 14771), 1, 264886191391)])), (632, 283, 980, (.pock 928782407921 15280 2 [((.small 2657), 1, 96558065012), ((.small 22877), 1, 622989226603)])), (633, 857, 408, (.pock 567125596897 7584 2 [((.small 113), 1, 36370595699), ((.small 179), 1, 511999872719), ((.small 3697), 1, 253664714793)])), (634, 1087, 180, (.pock 1397155061761 25845 11 [((.small 2), 13, 698577530880), ((.small 6599), 1, 870478309136)])), (635, 773, 496, (.pock 417564778097 132848 2 [((.small 1319), 1, 388053185995), ((.small 2383), 1, 35322847912)])), (636, 1061, 210, (.pock 1269192579841 205965 11 [((.small 2), 8, 634596289920), ((.small 24071), 1, 291931857852)])), (637, 1153, 120, (.pock 1767535649281 23040 2 [((.small 7853), 1, 1086683950331), ((.small 9769), 1, 995959328714)])), (638, 547, 728, (.pock 370409065937 202384 2 [((.small 367), 1, 12517058455), ((.small 4987), 1, 331599523885)])), (639, 953, 324, (.pock 835863548257 186912 2 [((.small 1549), 1, 542764498653), ((.small 2887), 1, 800152166759)])), (640, 859, 420, (.pock 575585330161 45840 2 [((.small 211), 1, 527329771877), ((.small 59509), 1, 69770264860)])), (641, 821, 460, (.pock 499105829681 5840 2 [((.small 2789), 1, 46660455202), ((.small 30643), 1, 88527215113)]))]
-private lemma blkOK_31 : checkBlk 622 blk_31 = true := by decide +kernel
-private lemma blkLen_31 : blk_31.length = 20 := by rfl
-private def blk_32 : List Entry := [(642, 863, 420, (.pock 585797823361 7155 17 [((.small 2), 7, 292898911680), ((.small 523), 1, 209573114791), ((.small 1223), 1, 324415750808)])), (643, 1277, 8, (.pock 2659277075537 188176 2 [((.small 2351), 1, 1089786269929), ((.small 6011), 1, 1835875971208)])), (644, 907, 380, (.pock 697602737201 11600 2 [((.small 727), 1, 621375917382), ((.small 82721), 1, 270052069057)])), (645, 1277, 12, (.pock 2659277092177 11376 2 [((.small 7879), 1, 1814130969297), ((.small 29669), 1, 500532515552)])), (646, 971, 320, (.pock 899434911281 3440 2 [((.small 5851), 1, 784825293469), ((.small 44687), 1, 162700886350)])), (647, 1013, 280, (.pock 1059169376561 87440 2 [((.small 1481), 1, 506384186104), ((.small 8179), 1, 756098607694)])), (648, 1291, 4, (.pock 2777825556017 35056 2 [((.small 1699), 1, 799165841024), ((.small 46639), 1, 2774774960957)])), (649, 769, 528, (.pock 427428350977 12309 5 [((.small 2), 10, 213714175488), ((.small 33911), 1, 374300320711)])), (650, 1279, 20, (.pock 2675975937281 6815 3 [((.small 2), 8, 1337987968640), ((.small 389), 1, 2363806273924), ((.small 3943), 1, 2126794952259)])), (651, 421, 880, (.pock 631109732081 221840 2 [((.small 67), 1, 355033805728), ((.small 42461), 1, 477311135422)])), (652, 1291, 12, (.pock 2777825576497 40944 2 [((.small 2267), 1, 2623639066638), ((.small 29927), 1, 1585194063788)])), (653, 577, 728, (.pock 391724759297 43264 2 [((.small 2141), 1, 316654221695), ((.small 4229), 1, 85165503986)])), (654, 983, 324, (.pock 944734392097 24288 2 [((.small 607), 1, 274062167562), ((.small 64081), 1, 421481819302)])), (655, 607, 702, (.pock 378610448017 2928 2 [((.small 1511), 1, 325847732469), ((.small 85577), 1, 342982728042)])), (656, 631, 680, (.pock 372345941921 160 2 [((.small 38299), 1, 342795036922), ((.small 60763), 1, 46744174068)])), (657, 1109, 204, (.pock 1514339165617 816 2 [((.small 26459), 1, 1219951944842), ((.small 70139), 1, 588733037959)])), (658, 1231, 84, (.pock 2296368747457 25536 2 [((.small 887), 1, 60454775079), ((.small 101383), 1, 462174096932)])), (659, 953, 364, (.pock 842398777697 248416 2 [((.pock 3391081 840 3 [((.small 11), 1, 1024922), ((.small 367), 1, 3034570)]), 1, 639126053322)])), (660, 1291, 28, (.pock 2777826170417 33968 2 [((.small 911), 1, 2551330027894), ((.small 89767), 1, 1514585883481)])), (661, 1217, 104, (.pock 2193741611777 36608 2 [((.small 3061), 1, 1416172333859), ((.small 19577), 1, 928309508929)]))]
-private lemma blkOK_32 : checkBlk 642 blk_32 = true := by decide +kernel
-private lemma blkLen_32 : blk_32.length = 20 := by rfl
-private def blk_33 : List Entry := [(662, 1321, 2, (.pock 3045168091697 1808 2 [((.pock 1684274387 106 2 [((.pock 15889381 60 2 [((.small 13), 2, 14387291), ((.small 1567), 1, 13560659)]), 1, 724955113)]), 1, 2634606190169)])), (663, 857, 468, (.pock 587386846177 1248 2 [((.small 5479), 1, 9782371262), ((.small 85903), 1, 479764579874)])), (664, 1201, 126, (.pock 2080772692177 2256 2 [((.small 22279), 1, 870650768088), ((.small 41399), 1, 459607897849)])), (665, 1301, 28, (.pock 2864898759857 893648 2 [((.small 233), 1, 2834595138229), ((.small 13759), 1, 2317355350851)])), (666, 751, 580, (.pock 431262088001 8000 2 [((.small 6163), 1, 241439536504), ((.small 8747), 1, 370220423610)])), (667, 1193, 140, (.pock 2026021876001 148000 2 [((.small 439), 1, 327365195323), ((.small 31183), 1, 91271507908)])), (668, 1303, 32, (.pock 2882556449057 32 2 [((.pock 90079889033 1736 2 [((.pock 51889337 3704 2 [((.small 14009), 1, 30020510)]), 1, 23392055067)]), 1, 301460496616)])), (669, 1277, 60, (.pock 2659290031441 700560 2 [((.small 647), 1, 502516006682), ((.small 5867), 1, 611757357966)])), (670, 1249, 90, (.pock 2433668730001 402384 2 [((.small 5), 4, 150441150348), ((.small 9677), 1, 507048057396)])), (671, 1201, 140, (.pock 2080904804801 59200 2 [((.small 3163), 1, 55484816388), ((.small 11113), 1, 723425871511)])), (672, 1283, 60, (.pock 2709621955921 187440 2 [((.small 1009), 1, 2129988761866), ((.small 14327), 1, 454072247027)])), (673, 1201, 144, (.pock 2080950626497 25536 2 [((.small 6701), 1, 53223142557), ((.small 12161), 1, 1560025352935)])), (674, 199, 1148, (.pock 1738439192417 3616 2 [((.small 9421), 1, 66460510235), ((.small 51031), 1, 378762641149)])), (675, 1193, 156, (.pock 2026229956897 259296 2 [((.small 433), 1, 2007561437067), ((.small 18047), 1, 267851057736)])), (676, 991, 360, (.pock 981279250561 40320 2 [((.small 577), 1, 375606463490), ((.small 42179), 1, 489028770204)])), (677, 401, 952, (.pock 847243902017 266432 2 [((.small 1289), 1, 521663152725), ((.small 2467), 1, 371026255803)])), (678, 1289, 66, (.pock 2760671008177 555504 2 [((.small 601), 1, 2190503652010), ((.small 8269), 1, 1761248302908)])), (679, 1237, 120, (.pock 2341624528561 214320 2 [((.small 109), 1, 1299295402208), ((.small 100237), 1, 1643370175861)])), (680, 367, 992, (.pock 986523082817 3392 2 [((.small 15809), 1, 686077407719), ((.small 18397), 1, 296632216565)])), (681, 929, 432, (.pock 779668285057 23424 2 [((.small 503), 1, 725320392759), ((.small 66173), 1, 415576115905)]))]
-private lemma blkOK_33 : checkBlk 662 blk_33 = true := by decide +kernel
-private lemma blkLen_33 : blk_33.length = 20 := by rfl
-private def blk_34 : List Entry := [(682, 887, 476, (.pock 670342143137 2528 2 [((.small 9817), 1, 14909482568), ((.small 27011), 1, 598051270435)])), (683, 997, 368, (.pock 1006393551857 1232 2 [((.small 24407), 1, 691696623438), ((.small 33469), 1, 3884057387)])), (684, 1327, 40, (.pock 3100873503041 13760 2 [((.small 4057), 1, 638946854602), ((.small 55547), 1, 454286246760)])), (685, 1297, 72, (.pock 2829853993537 720576 2 [((.small 313), 1, 1218498968032), ((.small 12547), 1, 1548431533610)])), (686, 1031, 340, (.pock 1143249447521 9440 2 [((.small 3923), 1, 951179902788), ((.small 30871), 1, 771596553211)])), (687, 953, 420, (.pock 855960547681 10080 2 [((.small 3541), 1, 228035365846), ((.small 23981), 1, 317168922291)])), (688, 823, 552, (.pock 551619101857 181536 2 [((.small 1511), 1, 76466592899), ((.small 2011), 1, 332102801777)])), (689, 1249, 128, (.pock 2433871555457 85888 3 [((.small 449), 1, 1495013673265), ((.small 63113), 1, 133955235364)])), (690, 1039, 340, (.pock 1178728949441 42560 2 [((.small 1601), 1, 665941389175), ((.small 17299), 1, 728974766887)])), (691, 1361, 20, (.pock 3431093247041 11840 2 [((.small 241), 1, 2016637120578), ((.small 433), 1, 2573972325263), ((.small 2777), 1, 182920163877)])), (692, 967, 416, (.pock 904339817057 30368 2 [((.small 397), 1, 377629696251), ((.small 75011), 1, 364676545211)])), (693, 1373, 12, (.pock 3553711367377 98544 2 [((.small 2689), 1, 2276467293353), ((.small 13411), 1, 1586070426780)])), (694, 1303, 84, (.pock 2882605187617 7392 2 [((.small 241), 1, 1853107996312), ((.small 367), 1, 1039493576425), ((.small 4409), 1, 2731006318988)])), (695, 1049, 340, (.pock 1224245720801 800 2 [((.small 27799), 1, 1007579860061), ((.small 55049), 1, 491097301320)])), (696, 1097, 294, (.pock 1455664403377 28368 2 [((.small 4591), 1, 896486308466), ((.small 11177), 1, 1006894858530)])), (697, 293, 1100, (.pock 1471470050801 102800 2 [((.small 1597), 1, 133416762070), ((.small 8963), 1, 866766309829)])), (698, 1171, 224, (.pock 1882819511057 967472 2 [((.small 1307), 1, 484961678748), ((.small 1489), 1, 842766239111)])), (699, 577, 820, (.pock 562963479041 10585 3 [((.small 2), 9, 281481739520), ((.small 109), 1, 359803097016), ((.small 953), 1, 93056465534)])), (700, 599, 800, (.pock 538338157601 800 2 [((.small 7177), 1, 322270766185), ((.small 93761), 1, 5376724118)])), (701, 281, 1120, (.pock 1579754199521 1120 2 [((.small 16273), 1, 1277185625945), ((.small 86677), 1, 747264097796)]))]
-private lemma blkOK_34 : checkBlk 682 blk_34 = true := by decide +kernel
-private lemma blkLen_34 : blk_34.length = 20 := by rfl
-private def blk_35 : List Entry := [(702, 1061, 342, (.pock 1280928347137 211968 2 [((.small 1453), 1, 1222051889670), ((.small 4159), 1, 598373061894)])), (703, 919, 486, (.pock 769071833137 12528 2 [((.small 1907), 1, 115761141535), ((.small 32191), 1, 54488342664)])), (704, 967, 440, (.pock 911872397921 14240 2 [((.small 11), 2, 702096368295), ((.small 167), 1, 605793281813), ((.small 3169), 1, 104147660985)])), (705, 269, 1140, (.pock 1694196274321 736560 2 [((.small 53), 1, 1330510665504), ((.small 43399), 1, 306137484818)])), (706, 947, 464, (.pock 850618750097 123824 2 [((.small 271), 1, 594508729199), ((.small 25349), 1, 690703284459)])), (707, 113, 1300, (.pock 2856263047361 63680 2 [((.small 719), 1, 233919320417), ((.small 62383), 1, 1074355508778)])), (708, 1303, 112, (.pock 2882712752417 121184 2 [((.small 2767), 1, 654528856523), ((.small 8597), 1, 840372661714)])), (709, 1097, 320, (.pock 1458678981281 67360 2 [((.small 463), 1, 1080389558602), ((.small 46771), 1, 150193264363)])), (710, 683, 736, (.pock 511046543537 3088 2 [((.pock 165494347 6 2 [((.small 3491), 1, 61254700), ((.small 7901), 1, 161992340)]), 1, 404303100917)])), (711, 809, 612, (.pock 568628587297 46816 5 [((.small 3), 4, 393617610347), ((.small 113), 1, 153553218537), ((.small 1327), 1, 296716928241)])), (712, 199, 1224, (.pock 2246099566177 12384 2 [((.small 2039), 1, 270584336171), ((.small 88951), 1, 252650241417)])), (713, 401, 1024, (.pock 1125368589377 64 2 [((.pock 17583884209 1584 2 [((.pock 11100937 1848 2 [((.small 6007), 1, 536882)]), 1, 8328390618)]), 1, 895581951673)])), (714, 857, 570, (.pock 644975343601 8400 2 [((.small 929), 1, 370963831187), ((.small 82651), 1, 436151119838)])), (715, 919, 510, (.pock 780935292721 403920 2 [((.small 719), 1, 729225464512), ((.small 2689), 1, 392040362887)])), (716, 811, 620, (.pock 580360273841 52880 2 [((.small 1493), 1, 414019641853), ((.small 7351), 1, 121685173698)])), (717, 1367, 66, (.pock 3492017553457 27504 2 [((.small 9439), 1, 2248724494499), ((.small 13451), 1, 2803614846961)])), (718, 1279, 156, (.pock 2676568018177 29952 2 [((.small 4513), 1, 1481647215203), ((.small 19801), 1, 1882570938303)])), (719, 1433, 4, (.pock 4216817073377 269344 2 [((.small 2903), 1, 666644182026), ((.small 5393), 1, 3732846659071)])), (720, 1367, 72, (.pock 3492025452577 112032 2 [((.small 3373), 1, 1713815404703), ((.small 9241), 1, 838584966236)])), (721, 1409, 32, (.pock 3941341697537 31232 2 [((.small 1601), 1, 271919921483), ((.small 78823), 1, 3783687175501)]))]
-private lemma blkOK_35 : checkBlk 702 blk_35 = true := by decide +kernel
-private lemma blkLen_35 : blk_35.length = 20 := by rfl
-private def blk_36 : List Entry := [(722, 1223, 220, (.pock 2239547801441 42080 2 [((.small 1033), 1, 1315513872009), ((.small 51521), 1, 389347748712)])), (723, 983, 462, (.pock 979272772657 35472 2 [((.small 23), 3, 311895975861), ((.small 2269), 1, 336547566781)])), (724, 997, 450, (.pock 1029060142081 343335 7 [((.small 2), 10, 514530071040), ((.small 2927), 1, 860647150191)])), (725, 1321, 128, (.pock 3045436527137 24032 2 [((.small 37), 2, 1680704778774), ((.small 92567), 1, 989237489304)])), (726, 1217, 234, (.pock 2196622845457 44304 2 [((.small 241), 1, 2096169964394), ((.small 419), 1, 534323117283), ((.small 491), 1, 1683654515572)])), (727, 727, 726, (.pock 557152013617 133584 2 [((.small 727), 1, 491729101619), ((.small 5737), 1, 128502460224)])), (728, 811, 644, (.pock 604602863537 40432 2 [((.pock 14953573 324 2 [((.small 46153), 1, 4853501)]), 1, 38177997115)])), (729, 1361, 96, (.pock 3431178021697 211776 2 [((.small 1217), 1, 1095934602563), ((.small 13313), 1, 2045868378106)])), (730, 829, 630, (.pock 629829802081 361440 2 [((.small 349), 1, 574447493214), ((.small 4993), 1, 267511439991)])), (731, 1373, 88, (.pock 3553771316177 1072 2 [((.pock 3315085183 18 2 [((.pock 184171399 6 2 [((.pock 30695233 192 2 [((.pock 159871 30 2 [((.small 73), 2, 151765)]), 1, 25898837)]), 1, 146167777)]), 1, 2913078481)]), 1, 195940284800)])), (732, 647, 816, (.pock 618597707617 308448 2 [((.small 643), 1, 132302245473), ((.small 3119), 1, 288822718059)])), (733, 1201, 264, (.pock 2085378177217 1048512 2 [((.small 1091), 1, 1452488867946), ((.small 1823), 1, 4021623120)])), (734, 1187, 280, (.pock 1991340202961 4880 2 [((.small 6007), 1, 1583051881107), ((.small 67931), 1, 1230083143609)])), (735, 937, 532, (.pock 850932149537 224 2 [((.small 37619), 1, 92969150712), ((.small 100981), 1, 635243135660)])), (736, 1201, 270, (.pock 2085835054801 310800 2 [((.small 1427), 1, 1735399840822), ((.small 4703), 1, 959626007554)])), (737, 1217, 256, (.pock 2197919593217 17152 2 [((.small 4967), 1, 1785426584324), ((.small 25799), 1, 288627855441)])), (738, 1171, 304, (.pock 1888842597137 34672 2 [((.small 1283), 1, 1527679122305), ((.small 42461), 1, 350680804663)])), (739, 1459, 18, (.pock 4531282904737 111776 11 [((.small 3), 6, 2495935368737), ((.small 55609), 1, 2410737711734)])), (740, 739, 740, (.pock 598113906641 375920 2 [((.small 739), 1, 101901454062), ((.small 2153), 1, 346794719553)])), (741, 1201, 280, (.pock 2086667204801 1600 2 [((.small 26687), 1, 843272599478), ((.small 48869), 1, 6078452076)]))]
-private lemma blkOK_36 : checkBlk 722 blk_36 = true := by decide +kernel
-private lemma blkLen_36 : blk_36.length = 20 := by rfl
-private def blk_37 : List Entry := [(742, 1087, 396, (.pock 1420696559617 17691 5 [((.small 2), 13, 710348279808), ((.small 9803), 1, 1257571407578)])), (743, 1009, 476, (.pock 1087825606337 35392 2 [((.small 3709), 1, 1081808817632), ((.small 8287), 1, 55696781432)])), (744, 1231, 256, (.pock 2300613927617 33344 2 [((.small 4021), 1, 36120452885), ((.small 17159), 1, 60591969309)])), (745, 1409, 80, (.pock 3941381608961 386560 2 [((.small 2749), 1, 2584197959404), ((.small 3709), 1, 3192327006048)])), (746, 1151, 340, (.pock 1768461049601 44800 2 [((.small 1721), 1, 1670796214835), ((.small 22937), 1, 1684642854370)])), (747, 1217, 276, (.pock 2199427408897 3072 2 [((.small 20599), 1, 1495743607399), ((.small 34757), 1, 1729907123935)])), (748, 1423, 72, (.pock 4100364328897 145728 2 [((.small 419), 1, 234890782102), ((.small 67153), 1, 1734119275119)])), (749, 1489, 8, (.pock 4915625532737 2368 2 [((.small 25733), 1, 4179998156214), ((.small 80669), 1, 389772921767)])), (750, 1283, 216, (.pock 2711785778257 21264 2 [((.small 10169), 1, 1014927929567), ((.small 12541), 1, 1824973943635)])), (751, 941, 560, (.pock 882421561361 8560 2 [((.small 1429), 1, 720859207088), ((.small 72139), 1, 575665717856)])), (752, 463, 1040, (.pock 1215812628161 253760 2 [((.small 139), 1, 110871696473), ((.small 34469), 1, 1144265546981)])), (753, 1439, 66, (.pock 4287904434577 73584 2 [((.small 5843), 1, 797506640687), ((.small 9973), 1, 324354052896)])), (754, 1427, 80, (.pock 4146676756241 479120 2 [((.small 131), 1, 3079323680570), ((.small 66067), 1, 1331359955468)])), (755, 1249, 260, (.pock 2438172880001 1226368 2 [((.small 5), 4, 113999550132), ((.small 3181), 1, 1677687504126)])), (756, 1427, 84, (.pock 4146685583377 46704 2 [((.small 313), 1, 391600280864), ((.small 419), 1, 3871410094685), ((.small 677), 1, 3472423809496)])), (757, 1123, 390, (.pock 1613580764641 6240 2 [((.small 4801), 1, 1122263872217), ((.small 53861), 1, 1367447273919)])), (758, 1451, 64, (.pock 4432730148017 537296 2 [((.pock 8250071 10 2 [((.pock 825007 546 2 [((.small 1511), 1, 620460)]), 1, 7024254)]), 1, 3116480571670)])), (759, 1439, 78, (.pock 4287922474897 374256 2 [((.small 3121), 1, 2228436110021), ((.small 3671), 1, 745107172258)])), (760, 853, 666, (.pock 726156782017 63552 2 [((.small 1741), 1, 295569892890), ((.small 6563), 1, 337321753660)])), (761, 1009, 512, (.pock 1105208399297 17344 2 [((.small 5279), 1, 930389953177), ((.small 12071), 1, 761883242055)]))]
-private lemma blkOK_37 : checkBlk 742 blk_37 = true := by decide +kernel
-private lemma blkLen_37 : blk_37.length = 20 := by rfl
-private def blk_38 : List Entry := [(762, 1181, 342, (.pock 1959038824417 35232 2 [((.small 1979), 1, 1319359511468), ((.small 28097), 1, 22601910614)])), (763, 1489, 36, (.pock 4915627208257 168384 2 [((.small 1381), 1, 191298736727), ((.small 21139), 1, 451435287056)])), (764, 607, 920, (.pock 852147625601 3200 2 [((.small 3163), 1, 723228476995), ((.small 84191), 1, 634023631213)])), (765, 1451, 78, (.pock 4432750385857 32448 2 [((.small 5399), 1, 240780823104), ((.small 25303), 1, 737751633862)])), (766, 1399, 132, (.pock 3830939350177 688416 2 [((.small 1319), 1, 2704039563238), ((.small 4219), 1, 347036287295)])), (767, 1117, 416, (.pock 1586676219857 71344 2 [((.small 1901), 1, 416106336326), ((.small 11699), 1, 1565318644515)])), (768, 431, 1104, (.pock 1520019590977 32832 2 [((.small 1303), 1, 716548891035), ((.small 35531), 1, 970708495698)])), (769, 997, 540, (.pock 1073084452081 240 2 [((.small 51973), 1, 197002695481), ((.small 86029), 1, 375834396666)])), (770, 859, 680, (.pock 758282130161 8560 2 [((.small 863), 1, 324058980429), ((.small 102647), 1, 670921723960)])), (771, 1499, 42, (.pock 5049016605697 2877 5 [((.small 2), 10, 2524508302848), ((.small 1201), 1, 3722407250973), ((.small 1427), 1, 1439141130279)])), (772, 1447, 96, (.pock 4384121063137 297888 2 [((.small 751), 1, 367869110721), ((.small 19597), 1, 1333944047668)])), (773, 1181, 364, (.pock 1962913437137 2416 2 [((.pock 812464171 3570 2 [((.pock 227581 60 2 [((.small 3793), 1, 179674)]), 1, 556101469)]), 1, 1368156805455)])), (774, 1367, 180, (.pock 3493048338721 87840 2 [((.small 419), 1, 1804810034595), ((.small 94907), 1, 1430365431823)])), (775, 929, 620, (.pock 892603127681 185845 3 [((.small 2), 7, 446301563840), ((.small 157), 1, 885319243405), ((.small 239), 1, 189495092295)])), (776, 1091, 460, (.pock 1461543418961 101840 2 [((.small 1049), 1, 1233142496153), ((.small 13681), 1, 663473071245)])), (777, 953, 600, (.pock 954443587681 586080 2 [((.small 127), 1, 128245423547), ((.small 12823), 1, 192185812089)])), (778, 1483, 72, (.pock 4836898979377 6672 2 [((.small 22157), 1, 1376934369748), ((.small 32719), 1, 3087990366293)])), (779, 877, 680, (.pock 805373178641 41680 2 [((.small 2273), 1, 557269347338), ((.small 8501), 1, 415767383815)])), (780, 1319, 240, (.pock 3030086097121 22560 2 [((.small 6779), 1, 1619375612030), ((.small 19813), 1, 2824049594142)])), (781, 1531, 30, (.pock 5494153979521 5760 2 [((.small 10601), 1, 5195141064176), ((.small 89977), 1, 4181533789751)]))]
-private lemma blkOK_38 : checkBlk 762 blk_38 = true := by decide +kernel
-private lemma blkLen_38 : blk_38.length = 20 := by rfl
-private def blk_39 : List Entry := [(782, 947, 616, (.pock 948253238417 10736 2 [((.small 139), 1, 494922946772), ((.small 173), 1, 511403987689), ((.small 3673), 1, 147148261647)])), (783, 1181, 384, (.pock 1967101519057 441264 2 [((.small 1753), 1, 485810830690), ((.small 2543), 1, 498427065882)])), (784, 1489, 78, (.pock 4915662543697 13008 2 [((.small 5417), 1, 3952360073617), ((.small 69761), 1, 4199525158061)])), (785, 929, 640, (.pock 912611927681 179840 2 [((.small 19), 2, 424301827708), ((.small 14057), 1, 123270441943)])), (786, 1499, 72, (.pock 5049040367857 44592 2 [((.small 2687), 1, 3441253386724), ((.small 42139), 1, 565417632515)])), (787, 929, 644, (.pock 916845717377 20864 2 [((.small 2273), 1, 441771013392), ((.small 19333), 1, 367776341187)])), (788, 1571, 4, (.pock 6091226377937 580496 2 [((.small 151), 1, 88828948162), ((.small 69491), 1, 4229641450950)])), (789, 1187, 390, (.pock 2008328052961 825120 2 [((.small 1153), 1, 301253106702), ((.small 2111), 1, 284064033257)])), (790, 1571, 8, (.pock 6091226381777 152144 2 [((.small 4793), 1, 4811628823408), ((.small 8353), 1, 5165182252576)])), (791, 1277, 304, (.pock 2667817788497 946736 2 [((.small 1613), 1, 364377985418), ((.small 1747), 1, 330535420727)])), (792, 1051, 532, (.pock 1300245953777 1232 2 [((.small 25147), 1, 1051218111074), ((.small 41969), 1, 1030725063706)])), (793, 571, 1014, (.pock 1163489748097 4992 2 [((.small 263), 1, 932921010754), ((.small 829), 1, 864152280740), ((.small 1069), 1, 839625328648)])), (794, 1307, 280, (.pock 2924261206001 662000 2 [((.pock 4417313 32 2 [((.pock 138041 280 2 [((.small 17), 1, 58679), ((.small 29), 1, 137646)]), 1, 2526054)]), 1, 2492823742313)])), (795, 1049, 540, (.pock 1295912920801 45600 2 [((.small 137), 1, 634719387888), ((.small 283), 1, 802721139787), ((.small 733), 1, 757880888237)])), (796, 1279, 312, (.pock 2685451631617 271791 5 [((.small 2), 10, 1342725815808), ((.small 9649), 1, 887539425933)])), (797, 1553, 40, (.pock 5816825212481 1244480 2 [((.pock 4674101 100 2 [((.small 43), 1, 3052500), ((.small 1087), 1, 4177940)]), 1, 1125944243562)])), (798, 1259, 336, (.pock 2525227283377 71568 2 [((.small 1621), 1, 2497680841025), ((.small 21767), 1, 725802377693)])), (799, 709, 888, (.pock 874489827697 190032 2 [((.small 757), 1, 103874291885), ((.small 6079), 1, 359026787711)])), (800, 1279, 320, (.pock 2686461537281 1018880 2 [((.small 1319), 1, 206973350948), ((.small 1999), 1, 1648122075484)])), (801, 251, 1350, (.pock 3325475376001 144000 2 [((.small 857), 1, 2881649080706), ((.small 26947), 1, 684247524937)]))]
-private lemma blkOK_39 : checkBlk 782 blk_39 = true := by decide +kernel
-private lemma blkLen_39 : blk_39.length = 20 := by rfl
-private def blk_40 : List Entry := [(802, 919, 684, (.pock 932172519457 864 2 [((.small 14629), 1, 446447943518), ((.small 73751), 1, 155694475882)])), (803, 389, 1216, (.pock 2209321611377 164912 2 [((.small 1231), 1, 1166637240083), ((.small 10883), 1, 400028503942)])), (804, 383, 1224, (.pock 2266048989697 1536 2 [((.small 19753), 1, 1840673428839), ((.small 74687), 1, 48621637914)])), (805, 1123, 486, (.pock 1646234905057 604128 2 [((.small 673), 1, 306751648296), ((.small 4049), 1, 480373043851)])), (806, 1303, 308, (.pock 2891554578977 4256 2 [((.small 6899), 1, 2558301509965), ((.small 98479), 1, 2262951736181)])), (807, 1289, 324, (.pock 2771671994017 5664 2 [((.small 5867), 1, 2451650230602), ((.small 83407), 1, 670083594959)])), (808, 163, 1452, (.pock 4445651668177 587088 2 [((.small 541), 1, 1371590501105), ((.small 13997), 1, 1142682612353)])), (809, 1097, 520, (.pock 1521309381281 2080 2 [((.small 9103), 1, 1313639734788), ((.small 80347), 1, 268423261296)])), (810, 751, 868, (.pock 885744851777 2368 2 [((.small 3847), 1, 353549545656), ((.small 97231), 1, 442965439034)])), (811, 1453, 168, (.pock 4458000035857 447024 2 [((.small 419), 1, 3624318487124), ((.small 23801), 1, 2620250059856)])), (812, 1559, 64, (.pock 5907254668577 272288 2 [((.small 3257), 1, 482964864968), ((.small 6661), 1, 1292051996166)])), (813, 1481, 144, (.pock 4811262458017 88032 2 [((.small 4703), 1, 3296695560910), ((.small 11621), 1, 2623194704062)])), (814, 1567, 60, (.pock 6029439189121 1226880 2 [((.small 643), 1, 511697692506), ((.small 7643), 1, 5366083501577)])), (815, 1321, 308, (.pock 3054167270177 8096 2 [((.small 631), 1, 2273181010072), ((.small 739), 1, 839211857651), ((.small 809), 1, 405312757153)])), (816, 1487, 144, (.pock 4889698328257 1344 2 [((.small 43961), 1, 567786131642), ((.small 82759), 1, 817038067331)])), (817, 1193, 440, (.pock 2063118676001 92000 2 [((.small 283), 1, 1859265862607), ((.small 79241), 1, 570343950532)])), (818, 1627, 8, (.pock 7007291946737 83056 2 [((.small 1901), 1, 6790553047504), ((.small 44381), 1, 2816401507559)])), (819, 1433, 204, (.pock 4218548964577 79008 2 [((.small 2417), 1, 3149476851061), ((.small 22091), 1, 684666659929)])), (820, 1499, 140, (.pock 5049397654001 1106000 2 [((.small 1223), 1, 2980148846378), ((.small 3733), 1, 728461571495)])), (821, 821, 820, (.pock 906453029681 36080 2 [((.small 71), 1, 368783211835), ((.small 431), 1, 805730808664), ((.small 821), 1, 161047356751)]))]
-private lemma blkOK_40 : checkBlk 802 blk_40 = true := by decide +kernel
-private lemma blkLen_40 : blk_40.length = 20 := by rfl
-private def blk_41 : List Entry := [(822, 1481, 162, (.pock 4811521223857 2832 2 [((.small 23831), 1, 4542489987945), ((.small 71293), 1, 649395214507)])), (823, 523, 1122, (.pock 1659607039297 9792 2 [((.small 10729), 1, 1087174241), ((.small 15797), 1, 992951363829)])), (824, 1279, 368, (.pock 2694315437057 29696 2 [((.small 1283), 1, 2480029342703), ((.small 70717), 1, 2210346897374)])), (825, 1601, 48, (.pock 6570004674817 278784 2 [((.small 431), 1, 289140312983), ((.small 54679), 1, 625320187197)])), (826, 787, 864, (.pock 940874236177 2352 2 [((.small 10337), 1, 701321224797), ((.small 38699), 1, 652504624639)])), (827, 1193, 460, (.pock 2070412276001 292000 2 [((.small 1999), 1, 920449525303), ((.small 3547), 1, 1928770674622)])), (828, 1493, 162, (.pock 4969348191937 65088 2 [((.pock 76348147 2982 2 [((.small 25603), 1, 11679932)]), 1, 2781613980595)])), (829, 1013, 644, (.pock 1225028766257 216752 2 [((.small 281), 1, 1177247050639), ((.small 20113), 1, 167834447285)])), (830, 1451, 208, (.pock 4434585144497 2704 2 [((.pock 1640009299 6 2 [((.pock 273334883 278 2 [((.small 281), 1, 155254194), ((.small 3499), 1, 81013243)]), 1, 286350830)]), 1, 190897486604)])), (831, 1511, 150, (.pock 5213147750641 2270160 2 [((.small 1319), 1, 5172615819909), ((.small 1741), 1, 1755858058825)])), (832, 1447, 216, (.pock 4386212910817 235488 2 [((.small 1307), 1, 2942584794290), ((.small 14251), 1, 2619637078072)])), (833, 1153, 512, (.pock 1836047766017 512 2 [((.pock 3586030793 8 2 [((.pock 448253849 56 2 [((.small 827), 1, 83709080), ((.small 9679), 1, 341542000)]), 1, 2714133110)]), 1, 1298228455380)])), (834, 1511, 156, (.pock 5213233741537 97632 2 [((.small 967), 1, 1554776896770), ((.small 55219), 1, 1516382572764)])), (835, 1381, 288, (.pock 3644142787057 597552 2 [((.small 1759), 1, 611511765695), ((.small 3467), 1, 1629762540213)])), (836, 1291, 380, (.pock 2798676915761 16720 2 [((.small 7057), 1, 1523071123543), ((.small 23719), 1, 1061917049434)])), (837, 1613, 60, (.pock 6769214889361 129360 2 [((.small 1223), 1, 1000648419440), ((.small 42787), 1, 5098699292131)])), (838, 1297, 378, (.pock 2850242957137 29808 2 [((.small 83), 1, 1845896254272), ((.small 349), 1, 347095482486), ((.small 3301), 1, 2292983019897)])), (839, 757, 920, (.pock 1044778116401 11600 2 [((.small 6547), 1, 1023702537367), ((.small 13757), 1, 203876109549)])), (840, 1367, 312, (.pock 3501474433057 64224 2 [((.small 2393), 1, 1775920343799), ((.small 22783), 1, 1936560751927)])), (841, 1321, 360, (.pock 3061964251681 251040 2 [((.small 1723), 1, 2085267929337), ((.small 7079), 1, 1884530422509)]))]
-private lemma blkOK_41 : checkBlk 822 blk_41 = true := by decide +kernel
-private lemma blkLen_41 : blk_41.length = 20 := by rfl
-private def blk_42 : List Entry := [(842, 1103, 580, (.pock 1593302418881 9280 2 [((.small 5081), 1, 157772992874), ((.small 33791), 1, 1062305001759)])), (843, 1601, 84, (.pock 6570049153537 50688 2 [((.small 3917), 1, 5315896836887), ((.small 33091), 1, 274660949323)])), (844, 1531, 156, (.pock 5494745410417 735984 2 [((.small 569), 1, 458160318389), ((.small 13121), 1, 1961167508109)])), (845, 1289, 400, (.pock 2786252033441 65440 2 [((.small 1069), 1, 492031073251), ((.small 39829), 1, 524447056392)])), (846, 1613, 78, (.pock 6769238944417 111072 2 [((.small 3917), 1, 1851742136015), ((.small 15559), 1, 4067996917531)])), (847, 1493, 200, (.pock 4970259444401 158800 2 [((.small 2351), 1, 597466041879), ((.small 13313), 1, 3142542577132)])), (848, 1327, 368, (.pock 3119210602817 142912 2 [((.small 89), 1, 1440470553506), ((.small 127), 1, 3038922234653), ((.small 1931), 1, 94410459695)])), (849, 1367, 330, (.pock 3503857788721 720 2 [((.small 50969), 1, 1727150216256), ((.small 95479), 1, 2293085208254)])), (850, 1621, 78, (.pock 6904534239937 35264 2 [((.small 3), 7, 6813509965861), ((.small 89527), 1, 5367257119291)])), (851, 1669, 32, (.pock 7759351133297 2576 2 [((.pock 3012170471 1010 2 [((.small 173), 1, 2769960029), ((.small 17239), 1, 2374322105)]), 1, 1505848156338)])), (852, 1499, 204, (.pock 5050745385457 35472 2 [((.small 2909), 1, 56032236998), ((.small 48947), 1, 3747129836645)])), (853, 1297, 408, (.pock 2857537382977 378432 2 [((.small 263), 1, 2195462513883), ((.small 28711), 1, 470693631778)])), (854, 1259, 448, (.pock 2552763872177 8176 2 [((.small 11251), 1, 2539505093670), ((.small 27751), 1, 2172194987725)])), (855, 1409, 300, (.pock 3949440648961 687360 2 [((.small 277), 1, 2373764418818), ((.small 20743), 1, 1619387114720)])), (856, 1423, 288, (.pock 4107217162177 21312 2 [((.small 2351), 1, 3448528528895), ((.small 81973), 1, 3419173985808)])), (857, 257, 1456, (.pock 4498491114497 74752 2 [((.small 3229), 1, 2020782374229), ((.small 18637), 1, 1508016297873)])), (858, 1439, 276, (.pock 4293688242817 8064 2 [((.small 5563), 1, 1274959459230), ((.small 95713), 1, 1143802491784)])), (859, 1637, 80, (.pock 7181202853361 1914160 2 [((.small 43), 2, 1926554295675), ((.small 2029), 1, 2813839497145)])), (860, 571, 1148, (.pock 1843173686897 13648 2 [((.small 1487), 1, 595326755127), ((.small 90821), 1, 935714991356)])), (861, 1601, 120, (.pock 6570206726401 57600 2 [((.small 4951), 1, 20300490214), ((.small 23039), 1, 103012273697)]))]
-private lemma blkOK_42 : checkBlk 842 blk_42 = true := by decide +kernel
-private lemma blkLen_42 : blk_42.length = 20 := by rfl
-private def blk_43 : List Entry := [(862, 739, 984, (.pock 1235767828177 41328 2 [((.small 4729), 1, 485979893879), ((.small 6323), 1, 163180499327)])), (863, 1621, 104, (.pock 6904614210737 10384 2 [((.pock 664928179 258 2 [((.pock 2577241 360 2 [((.small 7159), 1, 1887550)]), 1, 330510117)]), 1, 182107213526)])), (864, 1619, 108, (.pock 6870621036817 1296 2 [((.small 68281), 1, 940354831032), ((.small 77641), 1, 5574460580266)])), (865, 1289, 440, (.pock 2798132993441 18080 2 [((.small 8609), 1, 2506458421499), ((.small 17977), 1, 1572391753465)])), (866, 59, 1672, (.pock 7815302018417 3568 2 [((.small 1031), 1, 5446566130456), ((.small 1327), 1, 6063204843127), ((.small 1601), 1, 5710154914196)])), (867, 1499, 234, (.pock 5052011713537 58368 2 [((.small 5519), 1, 1179491247298), ((.small 15683), 1, 1616558416378)])), (868, 1327, 408, (.pock 3128581206337 290496 2 [((.small 349), 1, 3121675606544), ((.small 30859), 1, 967999966014)])), (869, 1733, 4, (.pock 9019744817777 57904 2 [((.small 9677), 1, 5370378768134), ((.small 16097), 1, 7801833453104)])), (870, 941, 798, (.pock 1189595935777 19104 2 [((.small 5647), 1, 357648798669), ((.small 11027), 1, 274485745762)])), (871, 1543, 198, (.pock 5669978914417 157776 2 [((.small 5209), 1, 2151685264857), ((.small 6899), 1, 690187835285)])), (872, 883, 860, (.pock 1154923096721 4880 2 [((.small 67), 2, 115391374710), ((.small 52721), 1, 272311973613)])), (873, 977, 768, (.pock 1259017962817 34368 2 [((.small 359), 1, 676600803614), ((.small 102043), 1, 69063201980)])), (874, 1741, 6, (.pock 9187452029857 34464 2 [((.small 3727), 1, 5618663070672), ((.small 71527), 1, 8274923424720)])), (875, 769, 980, (.pock 1272075992321 121555 3 [((.small 2), 8, 636037996160), ((.small 40879), 1, 1172278392977)])), (876, 1427, 324, (.pock 4157655756817 4944 2 [((.small 17491), 1, 3893338772516), ((.small 48079), 1, 1150589793893)])), (877, 1429, 324, (.pock 4180951406257 5136 2 [((.small 21323), 1, 3585886719935), ((.small 38177), 1, 1394031743395)])), (878, 1753, 2, (.pock 9443384314097 916592 2 [((.pock 10302713 1064 2 [((.small 23), 1, 1525002), ((.small 421), 1, 649260)]), 1, 5407595421734)])), (879, 1669, 88, (.pock 7759410054257 137648 2 [((.small 6857), 1, 3769422906952), ((.small 8221), 1, 490406006822)])), (880, 1579, 180, (.pock 6217300444081 2640 2 [((.small 40823), 1, 4994247650436), ((.small 57689), 1, 5055451106938)])), (881, 1489, 272, (.pock 4921099160897 3904 2 [((.small 34301), 1, 38660448471), ((.small 36749), 1, 54598317070)]))]
-private lemma blkOK_43 : checkBlk 862 blk_43 = true := by decide +kernel
-private lemma blkLen_43 : blk_43.length = 20 := by rfl
-private def blk_44 : List Entry := [(882, 983, 780, (.pock 1303864991521 1004640 2 [((.small 139), 1, 868699820655), ((.small 9337), 1, 1118043194987)])), (883, 1117, 648, (.pock 1733047209937 164304 2 [((.small 937), 1, 451338733573), ((.small 11257), 1, 307969176871)])), (884, 1747, 20, (.pock 9314759096081 85840 2 [((.small 43), 1, 4017013848808), ((.small 227), 1, 5124371258644), ((.small 11117), 1, 7639903828633)])), (885, 1249, 520, (.pock 2506719280001 1040000 2 [((.small 683), 1, 2197270407593), ((.small 3529), 1, 1143251313223)])), (886, 181, 1590, (.pock 6392362893121 66240 2 [((.small 3461), 1, 1834813158721), ((.small 27883), 1, 5242475998825)])), (887, 653, 1120, (.pock 1755343995281 133040 2 [((.small 3257), 1, 314318853900), ((.small 4051), 1, 673310686216)])), (888, 1619, 156, (.pock 6871077228817 2253744 2 [((.small 211), 1, 220420858231), ((.small 14449), 1, 1250056118444)])), (889, 881, 896, (.pock 1246939427777 341824 2 [((.small 137), 1, 1215367852740), ((.small 26627), 1, 311794982444)])), (890, 1259, 520, (.pock 2585597936561 1071440 2 [((.small 269), 1, 1944212562123), ((.small 8971), 1, 976974386836)])), (891, 971, 810, (.pock 1319416361281 77760 2 [((.small 1733), 1, 847337263401), ((.small 9791), 1, 850718338590)])), (892, 1531, 252, (.pock 5498185927537 10224 2 [((.small 20753), 1, 4271992961566), ((.small 25913), 1, 4668832374588)])), (893, 953, 832, (.pock 1304017653857 14368 2 [((.small 2837), 1, 1020514463431), ((.small 31991), 1, 230405971038)])), (894, 1439, 348, (.pock 4302551638657 226944 2 [((.small 1033), 1, 1577988407031), ((.small 18353), 1, 1699387332491)])), (895, 1069, 720, (.pock 1574641263121 114960 2 [((.small 2311), 1, 769401333177), ((.small 5927), 1, 9317739581)])), (896, 1567, 224, (.pock 6031943860097 38269 3 [((.small 2), 7, 3015971930048), ((.small 827), 1, 1930049496891), ((.small 1489), 1, 1080991995632)])), (897, 1487, 306, (.pock 4898036047057 8016 2 [((.small 12829), 1, 4000744754401), ((.small 47629), 1, 475497035533)])), (898, 1619, 176, (.pock 6871444500497 258416 2 [((.small 4973), 1, 2951472399482), ((.small 5347), 1, 1112700441777)])), (899, 1217, 580, (.pock 2306789585921 380335 3 [((.small 2), 10, 1153394792960), ((.small 5923), 1, 1138480809135)])), (900, 1637, 162, (.pock 7181850640897 441783 5 [((.small 2), 9, 3590925320448), ((.small 31751), 1, 1063739767357)])), (901, 577, 1224, (.pock 2355373046017 30879 5 [((.small 2), 8, 1177686523008), ((.small 17), 2, 2058300309549), ((.small 1031), 1, 1581083096825)]))]
-private lemma blkOK_44 : checkBlk 882 blk_44 = true := by decide +kernel
-private lemma blkLen_44 : blk_44.length = 20 := by rfl
-private def blk_45 : List Entry := [(902, 1499, 304, (.pock 5057554211057 36464 2 [((.small 113), 1, 1733075184643), ((.small 349), 1, 2033321065458), ((.small 3517), 1, 1275853575988)])), (903, 1453, 352, (.pock 4472555642897 509168 2 [((.small 1087), 1, 354598279676), ((.small 8081), 1, 3327635865900)])), (904, 1051, 756, (.pock 1546796768497 14448 2 [((.small 7541), 1, 39208021735), ((.small 14197), 1, 15551970310)])), (905, 709, 1100, (.pock 1716788187761 390640 2 [((.small 811), 1, 1053427883558), ((.small 5419), 1, 498470980810)])), (906, 1019, 792, (.pock 1471653692017 25104 2 [((.small 2687), 1, 529628837410), ((.small 21817), 1, 896269751881)])), (907, 1663, 150, (.pock 7648878143761 1221360 2 [((.small 1151), 1, 5290189153843), ((.small 5441), 1, 278724172507)])), (908, 947, 868, (.pock 1371914106257 7856 2 [((.small 2671), 1, 818177205790), ((.small 65381), 1, 1123048807297)])), (909, 1789, 28, (.pock 10243335286097 112816 2 [((.small 1747), 1, 9349278078899), ((.small 51973), 1, 1978532366175)])), (910, 1567, 252, (.pock 6033458987137 169344 2 [((.small 1381), 1, 4838121310417), ((.small 25799), 1, 3831177890999)])), (911, 1301, 520, (.pock 2938014305201 119600 2 [((.small 271), 1, 189719937613), ((.small 90647), 1, 2040890912363)])), (912, 1667, 156, (.pock 7722816315217 11568 2 [((.small 18077), 1, 4606961072154), ((.small 36931), 1, 2001173919645)])), (913, 1213, 612, (.pock 2305209942097 1776 2 [((.small 35603), 1, 591060839775), ((.small 36457), 1, 192322059489)])), (914, 1627, 200, (.pock 7008891942641 560 2 [((.pock 12515878469 4 2 [((.pock 3128969617 1392 2 [((.small 691), 1, 98743845), ((.small 3253), 1, 2877851267)]), 1, 834391898)]), 1, 1584903835556)])), (915, 1697, 132, (.pock 8293603472257 92544 2 [((.small 907), 1, 5540195467623), ((.small 98807), 1, 168640251186)])), (916, 1801, 30, (.pock 10520948257201 68400 2 [((.small 11113), 1, 10375348867215), ((.small 13841), 1, 8860349381708)])), (917, 1153, 680, (.pock 1981142049281 581605 3 [((.small 2), 9, 990571024640), ((.small 6653), 1, 283816013226)])), (918, 1823, 12, (.pock 11044515662977 140928 2 [((.small 1051), 1, 10725162395983), ((.small 74567), 1, 10090340030276)])), (919, 797, 1040, (.pock 1573349033681 18640 2 [((.small 1259), 1, 1261686919652), ((.small 67043), 1, 1322754295800)])), (920, 1279, 560, (.pock 2774320737281 26245 3 [((.small 2), 10, 1387160368640), ((.small 103231), 1, 344452652048)])), (921, 71, 1770, (.pock 9815087821681 329040 2 [((.small 1979), 1, 761351673932), ((.small 15073), 1, 1826434695617)]))]
-private lemma blkOK_45 : checkBlk 902 blk_45 = true := by decide +kernel
-private lemma blkLen_45 : blk_45.length = 20 := by rfl
-private def blk_46 : List Entry := [(922, 1583, 260, (.pock 6284049440321 26560 2 [((.small 14143), 1, 3399997234122), ((.small 16729), 1, 3043447222268)])), (923, 373, 1472, (.pock 4714309781297 836336 2 [((.small 1973), 1, 559140105198), ((.small 2857), 1, 2105375435053)])), (924, 1181, 666, (.pock 2142100172257 159456 2 [((.small 3407), 1, 614344625480), ((.small 3943), 1, 1336727266567)])), (925, 1129, 720, (.pock 1893448238881 5280 2 [((.small 307), 1, 1498092535102), ((.small 349), 1, 515161788915), ((.small 3347), 1, 943482312504)])), (926, 751, 1100, (.pock 1782197128001 513472 2 [((.small 5), 3, 1759355908807), ((.small 27767), 1, 85685875206)])), (927, 971, 882, (.pock 1494114901057 15552 2 [((.small 947), 1, 577044398621), ((.small 101449), 1, 978189194018)])), (928, 1723, 132, (.pock 8813655471217 670128 2 [((.small 2339), 1, 6492215400133), ((.small 5623), 1, 4337662817485)])), (929, 157, 1700, (.pock 8352707573201 401200 2 [((.small 107), 1, 7939726696390), ((.small 179), 1, 3538363136547), ((.small 1087), 1, 2189477984908)])), (930, 1373, 486, (.pock 3609499897057 57696 2 [((.small 6091), 1, 2773374635815), ((.small 10271), 1, 383556959959)])), (931, 1657, 204, (.pock 7540320322657 212256 2 [((.small 5569), 1, 6216326631615), ((.small 6379), 1, 4859485402013)])), (932, 1523, 340, (.pock 5393578141841 40880 2 [((.small 239), 1, 3616802284237), ((.small 263), 1, 4803047581919), ((.small 2099), 1, 4703206983582)])), (933, 1033, 832, (.pock 1617853000097 18272 2 [((.small 7517), 1, 232765342183), ((.small 11779), 1, 1361620246144)])), (934, 1861, 6, (.pock 11994592350337 8832 2 [((.small 17159), 1, 7350008871745), ((.small 79147), 1, 11966950999690)])), (935, 269, 1600, (.pock 6558836114321 26320 2 [((.small 359), 1, 548891533381), ((.small 653), 1, 3206191000827), ((.small 1063), 1, 585383608099)])), (936, 1601, 270, (.pock 6575313776401 392400 2 [((.small 233), 1, 3974033928156), ((.small 71917), 1, 551108888973)])), (937, 1423, 450, (.pock 4141343705041 13680 2 [((.small 6779), 1, 1540537129946), ((.small 44657), 1, 799691530965)])), (938, 1427, 448, (.pock 4186917891857 180208 2 [((.small 4001), 1, 3056389897058), ((.small 5807), 1, 1723827715389)])), (939, 1499, 378, (.pock 5069429331457 6153 5 [((.small 2), 9, 2534714665728), ((.small 983), 1, 4182184383647), ((.small 1637), 1, 2231478547864)])), (940, 1877, 2, (.pock 12412437950657 26944 2 [((.small 16249), 1, 8801727731483), ((.small 28351), 1, 12308519243035)])), (941, 1601, 280, (.pock 6576145926401 6400 2 [((.small 401), 1, 2261934085451), ((.small 617), 1, 2167084629090), ((.small 4153), 1, 2326500680380)]))]
-private lemma blkOK_46 : checkBlk 922 blk_46 = true := by decide +kernel
-private lemma blkLen_46 : blk_46.length = 20 := by rfl
-private def blk_47 : List Entry := [(942, 1579, 304, (.pock 6224791401137 235312 2 [((.small 487), 1, 2578176056671), ((.small 54319), 1, 1087390824756)])), (943, 853, 1032, (.pock 1663690977457 97584 2 [((.small 607), 1, 640182961739), ((.small 28087), 1, 1662500449364)])), (944, 1787, 100, (.pock 10197705570161 52240 2 [((.small 6221), 1, 6817430398634), ((.small 31379), 1, 3279683302739)])), (945, 1697, 192, (.pock 8294658830977 51072 2 [((.small 3049), 1, 1867590619456), ((.small 53267), 1, 2905633797643)])), (946, 463, 1428, (.pock 4204225454017 708288 2 [((.small 443), 1, 94744033261), ((.small 13399), 1, 689822360070)])), (947, 1733, 160, (.pock 9020400177521 229520 2 [((.small 5981), 1, 3951053862422), ((.small 6571), 1, 8451282759297)])), (948, 1553, 342, (.pock 5830503229777 2256 2 [((.small 26921), 1, 3086401277953), ((.small 96001), 1, 4987738412984)])), (949, 1483, 414, (.pock 4866248694337 46272 2 [((.small 1087), 1, 2373282669024), ((.small 96749), 1, 497359388212)])), (950, 499, 1400, (.pock 3903601498001 226000 2 [((.small 331), 1, 2199992371522), ((.small 52183), 1, 2078868550857)])), (951, 1021, 880, (.pock 1686378598481 13360 2 [((.small 3407), 1, 664724791778), ((.small 37049), 1, 702437311673)])), (952, 1901, 2, (.pock 13059557667617 8672 2 [((.small 21863), 1, 6222520808279), ((.small 68881), 1, 10334169225845)])), (953, 953, 952, (.pock 1646230528097 87584 2 [((.small 11), 2, 67381485342), ((.small 163), 1, 812677015563), ((.small 953), 1, 1069919446035)])), (954, 1811, 96, (.pock 10756654772497 48 2 [((.pock 224096974427 26 2 [((.pock 8619114401 6175 3 [((.small 2), 5, 4309557200), ((.small 53), 1, 8386440919), ((.small 823), 1, 7580379958)]), 1, 197934840638)]), 1, 7809344790851)])), (955, 1429, 480, (.pock 4223015605681 1087440 2 [((.small 1217), 1, 1404907338606), ((.small 3191), 1, 424816449586)])), (956, 1879, 32, (.pock 12465426919457 29792 2 [((.small 251), 1, 3857433674916), ((.small 269), 1, 4035652994517), ((.small 6197), 1, 12176943045725)])), (957, 1823, 90, (.pock 11044581252241 5520 2 [((.small 739), 1, 5179616742410), ((.small 1019), 1, 6457613706791), ((.small 2657), 1, 8589395424147)])), (958, 1447, 468, (.pock 4432007641057 34464 2 [((.small 6263), 1, 802307958084), ((.small 20533), 1, 3044410837719)])), (959, 1597, 320, (.pock 6515071827281 155920 2 [((.small 2053), 1, 2747863729529), ((.small 20353), 1, 1579878583821)])), (960, 1289, 630, (.pock 2918181643441 626640 2 [((.small 797), 1, 1469722085303), ((.small 5843), 1, 448959440776)])), (961, 1201, 720, (.pock 2349259204801 225600 2 [((.small 257), 1, 764417629624), ((.small 40519), 1, 218187317102)]))]
-private lemma blkOK_47 : checkBlk 942 blk_47 = true := by decide +kernel
-private lemma blkLen_47 : blk_47.length = 20 := by rfl
-private def blk_48 : List Entry := [(962, 1667, 256, (.pock 7726519041617 49072 2 [((.small 4969), 1, 3252388204679), ((.small 31687), 1, 6847862611296)])), (963, 1259, 666, (.pock 2709223701697 21312 2 [((.small 1303), 1, 1756560525085), ((.small 97561), 1, 2396927887221)])), (964, 1427, 500, (.pock 4209135796241 156560 2 [((.small 1409), 1, 2855902173662), ((.small 19081), 1, 204836655511)])), (965, 1657, 272, (.pock 7544062063457 34784 2 [((.small 9931), 1, 6954965212346), ((.small 21839), 1, 629728720288)])), (966, 1847, 84, (.pock 11637761152417 370272 2 [((.small 59), 1, 2315976824204), ((.small 67), 1, 3964781016204), ((.small 7951), 1, 10249163600872)])), (967, 1693, 240, (.pock 8218701090001 102672 3 [((.small 5), 4, 4281967365748), ((.small 211), 1, 161094816270), ((.small 607), 1, 7206321011072)])), (968, 1831, 104, (.pock 11239782244577 32 2 [((.pock 351243195143 14 2 [((.pock 25088799653 5348 2 [((.small 1297), 1, 11106017873), ((.small 3617), 1, 11431209268)]), 1, 271895635769)]), 1, 8341233291411)])), (969, 1277, 660, (.pock 2849024431441 7920 2 [((.small 4049), 1, 2259439005472), ((.small 88843), 1, 1585371462217)])), (970, 1381, 558, (.pock 3734210620417 3072 2 [((.small 15797), 1, 1753087929731), ((.small 76949), 1, 789780687489)])), (971, 1801, 140, (.pock 10521331607201 34400 2 [((.small 9689), 1, 7910807207303), ((.small 31567), 1, 8721945099639)])), (972, 1187, 756, (.pock 2311847042257 82512 2 [((.small 3643), 1, 50761254002), ((.small 7691), 1, 23216457261)])), (973, 1531, 414, (.pock 5523529758337 21888 2 [((.small 6217), 1, 5412387178839), ((.small 40591), 1, 1286673198902)])), (974, 1303, 644, (.pock 3054561350177 37408 2 [((.small 997), 1, 927506657476), ((.small 81901), 1, 2081915348293)])), (975, 1693, 256, (.pock 8219678297297 258416 2 [((.small 1361), 1, 7582461207189), ((.small 23371), 1, 1382924508450)])), (976, 1429, 522, (.pock 4244178975937 17088 2 [((.small 151), 1, 3820657447245), ((.small 421), 1, 1612201714791), ((.small 3907), 1, 1652907623288)])), (977, 641, 1312, (.pock 3131848362497 25088 2 [((.small 4261), 1, 1613608361362), ((.small 29297), 1, 897168697890)])), (978, 1187, 768, (.pock 2333085993937 26352 2 [((.small 1669), 1, 2163443617451), ((.small 53047), 1, 586572719433)])), (979, 1693, 264, (.pock 8220240862417 17424 2 [((.small 20563), 1, 5111041863118), ((.small 22943), 1, 235930882580)])), (980, 1783, 176, (.pock 10107566382497 67936 2 [((.small 9767), 1, 2218486559313), ((.small 15233), 1, 1544131512196)])), (981, 1811, 150, (.pock 10757076087841 921120 2 [((.small 131), 1, 6343965113449), ((.small 239), 1, 4445227385222), ((.small 373), 1, 2349858409415)]))]
-private lemma blkOK_48 : checkBlk 962 blk_48 = true := by decide +kernel
-private lemma blkLen_48 : blk_48.length = 20 := by rfl
-private def blk_49 : List Entry := [(982, 1783, 180, (.pock 10107656629921 1334880 2 [((.small 599), 1, 1258267987798), ((.small 12641), 1, 6230790401043)])), (983, 1901, 64, (.pock 13059574444817 665488 2 [((.pock 19624057 24 2 [((.pock 817669 108 2 [((.small 67), 1, 810989), ((.small 113), 1, 308209)]), 1, 7212093)]), 1, 6242641134688)])), (984, 1747, 220, (.pock 9317101496081 214480 2 [((.small 1297), 1, 7370825967736), ((.small 33493), 1, 2626801829740)])), (985, 1951, 18, (.pock 14488688677777 48 2 [((.pock 301847680787 533878 2 [((.pock 565387 102 2 [((.small 23), 1, 191815), ((.small 241), 1, 387801)]), 1, 215059650378)]), 1, 995030627281)])), (986, 1619, 352, (.pock 6885837189137 62704 2 [((.small 6011), 1, 5623250503573), ((.small 18269), 1, 534600070838)])), (987, 1847, 126, (.pock 11637963412657 64176 2 [((.small 2437), 1, 7120948883774), ((.small 74413), 1, 8395339002146)])), (988, 1163, 812, (.pock 2264177410097 7504 2 [((.small 12721), 1, 2104184182102), ((.small 23719), 1, 1548998206123)])), (989, 1277, 700, (.pock 2899377071441 10160 2 [((.small 347), 1, 1455993091207), ((.small 643), 1, 878683268379), ((.small 1279), 1, 1585884638658)])), (990, 1879, 100, (.pock 12465525870881 12640 2 [((.small 11831), 1, 6153881648646), ((.small 83357), 1, 4227811044077)])), (991, 1277, 704, (.pock 2904912290897 8624 2 [((.small 16319), 1, 1217926209785), ((.small 20641), 1, 2528903772482)])), (992, 743, 1240, (.pock 2668971858401 24800 2 [((.small 2237), 1, 1811323875194), ((.small 48109), 1, 952182183189)])), (993, 1889, 96, (.pock 12732999693697 2802816 2 [((.small 2029), 1, 4689901321307), ((.small 2239), 1, 4191739572492)])), (994, 1789, 198, (.pock 10244871625057 2523552 2 [((.small 421), 1, 3741615732022), ((.small 9643), 1, 8564005326047)])), (995, 1987, 2, (.pock 15588038452577 260192 2 [((.small 3919), 1, 3831191324908), ((.small 15287), 1, 13508989903751)])), (996, 1847, 144, (.pock 11638141346977 1824 2 [((.small 63281), 1, 2769270704639), ((.small 100829), 1, 1187437149832)])), (997, 1579, 414, (.pock 6245627272897 407616 2 [((.small 523), 1, 363989776082), ((.small 29297), 1, 459677629668)])), (998, 1907, 88, (.pock 13225275918737 112 2 [((.pock 118082820703 462 2 [((.small 15749), 1, 102013422810), ((.small 16229), 1, 46562248259)]), 1, 11937730515476)])), (999, 1373, 624, (.pock 3705325016017 41808 2 [((.small 79), 1, 655211128798), ((.small 317), 1, 2905544970759), ((.small 3539), 1, 1349490539703)])), (1000, 1187, 812, (.pock 2419928153297 555056 2 [((.small 1607), 1, 2362190626697), ((.small 2713), 1, 1803699112652)])), (1001, 1889, 112, (.pock 12733072110977 20608 2 [((.small 6581), 1, 12527230626289), ((.small 93887), 1, 11536929813581)]))]
-private lemma blkOK_49 : checkBlk 982 blk_49 = true := by decide +kernel
-private lemma blkLen_49 : blk_49.length = 20 := by rfl
-private def blk_50 : List Entry := [(1002, 1013, 990, (.pock 2013618826561 200640 2 [((.small 439), 1, 861042603278), ((.small 22861), 1, 1004911412725)])), (1003, 1381, 624, (.pock 3788876749297 16656 2 [((.small 2389), 1, 1103037814039), ((.small 95219), 1, 121168862124)])), (1004, 2003, 4, (.pock 16096216216337 224656 2 [((.small 3229), 1, 10488527977728), ((.small 22189), 1, 3154337729077)])), (1005, 1993, 16, (.pock 15777173323937 6112 2 [((.small 33377), 1, 3385595284917), ((.small 77339), 1, 3850189964754)])), (1006, 1801, 210, (.pock 10522892257201 3600 2 [((.small 40507), 1, 7912014166810), ((.small 72161), 1, 6790784768017)])), (1007, 1373, 640, (.pock 3721483506641 6320 2 [((.small 20161), 1, 3498462798043), ((.small 29207), 1, 1987112566206)])), (1008, 1889, 126, (.pock 12733166806417 93744 2 [((.small 2707), 1, 9345289257144), ((.small 50177), 1, 7906665216560)])), (1009, 1801, 216, (.pock 10523124229537 701856 2 [((.small 2477), 1, 111634238851), ((.small 6053), 1, 2716049442198)])), (1010, 1019, 1000, (.pock 2078193566321 5680 2 [((.small 617), 1, 1263610945390), ((.small 733), 1, 339973263467), ((.small 809), 1, 106763050826)])), (1011, 1553, 468, (.pock 5864794165057 247488 2 [((.small 4373), 1, 5688445590498), ((.small 5419), 1, 3048416076021)])), (1012, 1933, 90, (.pock 13961415657121 1331040 2 [((.small 107), 1, 4694853032143), ((.small 167), 1, 8200469735447), ((.small 587), 1, 12490342008208)])), (1013, 1481, 544, (.pock 4898410592417 63008 2 [((.small 2153), 1, 4896400187543), ((.small 36109), 1, 4609837835369)])), (1014, 1907, 120, (.pock 13225423309201 392400 2 [((.small 599), 1, 11452912821620), ((.small 56267), 1, 5207333306270)])), (1015, 1759, 270, (.pock 9578651644561 168720 2 [((.small 227), 1, 7030441540649), ((.small 383), 1, 6535809754659), ((.small 653), 1, 857255513127)])), (1016, 1831, 200, (.pock 11241265258721 166880 2 [((.small 3889), 1, 2694359493225), ((.small 17321), 1, 1104289122883)])), (1017, 1511, 522, (.pock 5286889030897 48816 2 [((.small 11), 2, 1206782649661), ((.small 227), 1, 421753005322), ((.small 3943), 1, 758216565467)])), (1018, 1567, 468, (.pock 6077397741697 1489536 2 [((.small 563), 1, 888650313572), ((.small 7247), 1, 4377900959611)])), (1019, 557, 1480, (.pock 4894106602001 718256 3 [((.small 5), 3, 4751843204442), ((.small 19), 2, 2846816209895), ((.small 151), 1, 3497256291342)])), (1020, 2003, 36, (.pock 16096217895697 3417168 2 [((.pock 4710397 444 2 [((.small 103), 2, 4223112)]), 1, 13822658890205)])), (1021, 1489, 552, (.pock 5008470056257 11712 2 [((.small 11329), 1, 2381094308209), ((.small 37747), 1, 3538094302027)]))]
-private lemma blkOK_50 : checkBlk 1002 blk_50 = true := by decide +kernel
-private lemma blkLen_50 : blk_50.length = 20 := by rfl
-private def blk_51 : List Entry := [(1022, 1823, 220, (.pock 11046858202241 219520 2 [((.small 829), 1, 2873821436341), ((.small 60703), 1, 7900977647706)])), (1023, 1487, 558, (.pock 4986215887057 43152 2 [((.small 3559), 1, 3206292949447), ((.small 32467), 1, 2637130060311)])), (1024, 1871, 176, (.pock 12255446923457 135872 2 [((.small 2663), 1, 1301192372884), ((.small 33871), 1, 3533822365106)])), (1025, 449, 1600, (.pock 6594242963201 313325 3 [((.small 2), 8, 3297121481600), ((.small 229), 1, 5772389112872), ((.small 359), 1, 4481278942099)])), (1026, 1471, 580, (.pock 4795372833281 1768960 2 [((.small 997), 1, 1578663510966), ((.small 2719), 1, 2995612104018)])), (1027, 2017, 36, (.pock 16550977067137 125568 2 [((.small 3923), 1, 768657191194), ((.small 33599), 1, 4183352930633)])), (1028, 1327, 728, (.pock 3381753983297 35776 2 [((.small 4027), 1, 2685058232112), ((.small 23473), 1, 1169582198020)])), (1029, 1289, 768, (.pock 3108544384417 101856 2 [((.small 3613), 1, 270009240718), ((.small 8447), 1, 1158171189276)])), (1030, 2053, 6, (.pock 17764614907777 38016 2 [((.small 439), 1, 7208970608381), ((.small 461), 1, 10169113160000), ((.small 2309), 1, 14401437389355)])), (1031, 1753, 308, (.pock 9452383492577 1918304 2 [((.small 1663), 1, 2002073889364), ((.small 2963), 1, 9212707630705)])), (1032, 2039, 24, (.pock 17284981197217 4128 2 [((.small 46727), 1, 6289161214119), ((.small 89611), 1, 5592854643042)])), (1033, 1033, 1032, (.pock 2272955054497 28896 2 [((.small 1033), 1, 726590350907), ((.small 76147), 1, 791527685694)])), (1034, 2011, 56, (.pock 16354924497137 1817168 2 [((.small 863), 1, 218109307026), ((.small 10429), 1, 3148015822214)])), (1035, 1289, 780, (.pock 3130802593441 134880 2 [((.small 4397), 1, 1195165129108), ((.small 5279), 1, 1258730990920)])), (1036, 1459, 612, (.pock 4671566007697 74704 2 [((.small 3), 6, 2363300544027), ((.small 85781), 1, 832163663470)])), (1037, 1753, 320, (.pock 9453870074081 71840 2 [((.small 5653), 1, 7185972692013), ((.small 23279), 1, 838224832411)])), (1038, 2003, 72, (.pock 16096243089937 119472 2 [((.small 3491), 1, 6668070853364), ((.small 38593), 1, 14484427452802)])), (1039, 1987, 90, (.pock 15588104062561 129120 2 [((.small 6691), 1, 4033965486509), ((.small 18043), 1, 7179888468854)])), (1040, 1259, 820, (.pock 2964603536561 122480 2 [((.small 4337), 1, 1253293600907), ((.small 5581), 1, 475892961371)])), (1041, 1613, 468, (.pock 6817173441937 1187472 2 [((.small 1913), 1, 5240727970937), ((.small 3001), 1, 385084708315)]))]
-private lemma blkOK_51 : checkBlk 1022 blk_51 = true := by decide +kernel
-private lemma blkLen_51 : blk_51.length = 20 := by rfl
-private def blk_52 : List Entry := [(1042, 1471, 612, (.pock 4822491081217 31407 5 [((.small 2), 9, 2411245540608), ((.small 499), 1, 4527179018213), ((.small 601), 1, 1093932908512)])), (1043, 769, 1316, (.pock 3349033037057 43183 3 [((.small 2), 8, 1674516518528), ((.small 491), 1, 2362774492327), ((.small 617), 1, 1139307605977)])), (1044, 797, 1290, (.pock 3172719283681 111840 2 [((.small 2083), 1, 1138373687757), ((.small 13619), 1, 618613405657)])), (1045, 2017, 72, (.pock 16551002261377 139392 2 [((.small 7013), 1, 5405473485019), ((.small 16931), 1, 13907591348645)])), (1046, 1531, 560, (.pock 5592498129521 137680 2 [((.small 4091), 1, 4632187149940), ((.small 9929), 1, 2591793671258)])), (1047, 1583, 510, (.pock 6347131690321 77040 2 [((.small 1579), 1, 3840299751773), ((.small 52177), 1, 2052519591512)])), (1048, 2063, 32, (.pock 18113273177537 1877056 2 [((.small 229), 1, 1652837673673), ((.small 42139), 1, 11801377616749)])), (1049, 1997, 100, (.pock 15904315784081 102320 2 [((.small 4261), 1, 6376349374147), ((.small 36479), 1, 11906297887537)])), (1050, 2069, 30, (.pock 18324915549121 325440 2 [((.small 131), 1, 10670875486973), ((.small 229), 1, 12107434801312), ((.small 1877), 1, 13548806607457)])), (1051, 2053, 48, (.pock 17764620214897 427248 2 [((.small 613), 1, 7007840931016), ((.small 67829), 1, 12342793877460)])), (1052, 1663, 440, (.pock 7685852853761 458240 2 [((.small 3049), 1, 4616618924972), ((.small 5501), 1, 5835923568005)])), (1053, 1889, 216, (.pock 12735091541377 3456 2 [((.small 43607), 1, 6358512869420), ((.small 84503), 1, 2533101332995)])), (1054, 1657, 450, (.pock 7579594681201 190800 2 [((.small 1009), 1, 5703101243337), ((.small 39371), 1, 2364717723318)])), (1055, 1789, 320, (.pock 10253820431441 80 2 [((.pock 128172755393 704 2 [((.pock 182063573 436 2 [((.pock 417577 24 2 [((.small 127), 1, 135822), ((.small 137), 1, 33253)]), 1, 162771938)]), 1, 46592430289)]), 1, 702571262070)])), (1056, 1279, 832, (.pock 3155149843457 38831 3 [((.small 2), 10, 1577574921728), ((.small 79349), 1, 384604933183)])), (1057, 1987, 126, (.pock 15588290499937 1899744 2 [((.small 1361), 1, 8932324473632), ((.small 6029), 1, 14138239597915)])), (1058, 1667, 448, (.pock 7762506169937 55664 2 [((.small 1949), 1, 4586831259895), ((.small 71551), 1, 884426002059)])), (1059, 2027, 90, (.pock 16881719605441 45120 2 [((.small 8887), 1, 14895560827738), ((.small 42101), 1, 1080632824524)])), (1060, 1741, 378, (.pock 9207867866017 53472 2 [((.small 3347), 1, 8060694906723), ((.small 51449), 1, 7156138858838)])), (1061, 1609, 512, (.pock 6771024308897 18976 2 [((.pock 356820421 660 2 [((.small 131), 1, 321904470), ((.small 4127), 1, 109485192)]), 1, 6193709966323)]))]
-private lemma blkOK_52 : checkBlk 1042 blk_52 = true := by decide +kernel
-private lemma blkLen_52 : blk_52.length = 20 := by rfl
-private def blk_53 : List Entry := [(1062, 1759, 364, (.pock 9590892424577 1174912 2 [((.small 1877), 1, 8945889610332), ((.small 4349), 1, 1248981433831)])), (1063, 2083, 42, (.pock 18825960866017 90912 2 [((.small 11827), 1, 14459149955165), ((.small 17509), 1, 6005297186999)])), (1064, 1399, 728, (.pock 4111518794657 404768 2 [((.small 467), 1, 3887671858988), ((.small 21751), 1, 1548054573422)])), (1065, 1777, 352, (.pock 9986604638657 16448 2 [((.small 12161), 1, 5565974482348), ((.small 49927), 1, 2690919764208)])), (1066, 2011, 120, (.pock 16355122022641 32880 2 [((.small 359), 1, 540783309301), ((.small 859), 1, 9892212131438), ((.small 1613), 1, 15864161019738)])), (1067, 1693, 440, (.pock 8252864290001 1210000 2 [((.small 1319), 1, 6874265027424), ((.small 5171), 1, 4427485370189)])), (1068, 2063, 72, (.pock 18113299002817 375744 2 [((.small 941), 1, 11527113566677), ((.small 51229), 1, 15117572547757)])), (1069, 1609, 528, (.pock 6780025350817 1276896 2 [((.small 1217), 1, 6554617292052), ((.small 4363), 1, 2325287933614)])), (1070, 1787, 352, (.pock 10212957771377 360368 2 [((.small 3821), 1, 7153017819045), ((.small 7417), 1, 10126182886391)])), (1071, 1889, 252, (.pock 12736947517057 1040256 2 [((.small 271), 1, 5643846773219), ((.small 45181), 1, 8048664203487)])), (1072, 2083, 60, (.pock 18825970714321 425040 2 [((.small 2897), 1, 3323326018366), ((.small 15289), 1, 910466935961)])), (1073, 661, 1484, (.pock 5040831449777 16 2 [((.pock 315051965611 20490 2 [((.pock 15375889 1584 2 [((.small 17), 1, 8636527), ((.small 571), 1, 4538782)]), 1, 134008787279)]), 1, 373206900043)])), (1074, 1787, 360, (.pock 10214401730161 30480 2 [((.small 8179), 1, 6714249878352), ((.small 40973), 1, 4291918459237)])), (1075, 2017, 132, (.pock 16551278983297 692352 2 [((.small 829), 1, 11944511207014), ((.small 28837), 1, 9974887091643)])), (1076, 2011, 140, (.pock 16355298822641 80 2 [((.pock 204441235283 441866 2 [((.pock 462677 412 2 [((.small 1123), 1, 355151)]), 1, 49451088237)]), 1, 1697350222448)])), (1077, 587, 1566, (.pock 6132777746497 15936 2 [((.small 10267), 1, 2373064987601), ((.small 37483), 1, 3283182915059)])), (1078, 1747, 408, (.pock 9342469199377 203184 2 [((.small 631), 1, 1705304517749), ((.small 72869), 1, 4348525787253)])), (1079, 953, 1204, (.pock 2926230135137 253792 2 [((.small 1277), 1, 835751911703), ((.small 9029), 1, 2532624501641)])), (1080, 2027, 132, (.pock 16881957591217 1983504 2 [((.small 1871), 1, 536369690601), ((.small 4549), 1, 6374512164008)])), (1081, 2017, 144, (.pock 16551405369217 123264 2 [((.small 3119), 1, 6506143493813), ((.small 43051), 1, 3092303771554)]))]
-private lemma blkOK_53 : checkBlk 1062 blk_53 = true := by decide +kernel
-private lemma blkLen_53 : blk_53.length = 20 := by rfl
-private def blk_54 : List Entry := [(1082, 2131, 32, (.pock 20622144276497 989072 2 [((.pock 20849993 152 2 [((.small 229), 1, 16814421), ((.small 599), 1, 13268143)]), 1, 2131620983690)])), (1083, 1709, 456, (.pock 8573614883857 2678544 2 [((.small 619), 1, 2373601578279), ((.small 5171), 1, 7602341333848)])), (1084, 1783, 384, (.pock 10128350141857 2592 2 [((.small 54667), 1, 3614057931711), ((.small 71479), 1, 9043278415466)])), (1085, 2137, 32, (.pock 20855380147937 95584 2 [((.small 163), 1, 2496742564997), ((.small 251), 1, 7885521037099), ((.small 5333), 1, 18903595047673)])), (1086, 1471, 700, (.pock 4922307873281 124705 3 [((.small 2), 9, 2461153936640), ((.small 77093), 1, 1860894621871)])), (1087, 1051, 1122, (.pock 2804932294657 15051 5 [((.small 2), 11, 1402466147328), ((.small 90997), 1, 938492839264)])), (1088, 1951, 224, (.pock 14491206203777 128 2 [((.pock 113212548467 2 2 [((.pock 56606274233 664 2 [((.pock 85250413 468 2 [((.pock 182159 2 2 [((.small 91079), 1, 60720)]), 1, 8479180)]), 1, 9948669464)]), 1, 37737516156)]), 1, 12503724074355)])), (1089, 2129, 48, (.pock 20544839743297 78144 2 [((.small 179), 1, 15610232425579), ((.small 211), 1, 16060203586031), ((.small 6961), 1, 18734079856280)])), (1090, 1873, 306, (.pock 12315736781137 2457072 2 [((.small 661), 1, 5324471538103), ((.small 7583), 1, 8547646261351)])), (1091, 1973, 208, (.pock 15155210841137 9104 2 [((.small 17293), 1, 8940945481512), ((.small 96263), 1, 9728885267232)])), (1092, 1613, 570, (.pock 6874761939361 581280 2 [((.small 1039), 1, 1102646295314), ((.small 11383), 1, 4454315449727)])), (1093, 1753, 432, (.pock 9478212831457 102048 2 [((.small 2617), 1, 8917967759554), ((.small 35491), 1, 313458307580)])), (1094, 1867, 320, (.pock 12160513564721 106640 2 [((.small 421), 1, 3139772260040), ((.small 439), 1, 3119855558623), ((.small 617), 1, 2116599268345)])), (1095, 1979, 210, (.pock 15340454916481 3012480 2 [((.small 1877), 1, 13095994327295), ((.small 2713), 1, 10005702012754)])), (1096, 1487, 704, (.pock 5134903566017 209216 2 [((.small 3347), 1, 4100093108661), ((.small 7333), 1, 1115828358951)])), (1097, 821, 1372, (.pock 3997700793137 174704 2 [((.small 241), 1, 2385872984124), ((.small 94949), 1, 2297396899140)])), (1098, 1999, 196, (.pock 15969499781057 7232 2 [((.small 25367), 1, 4857094833554), ((.small 87049), 1, 12313845635319)])), (1099, 2131, 66, (.pock 20622162202657 128352 2 [((.small 6563), 1, 7195221874283), ((.small 24481), 1, 5224869198477)])), (1100, 1579, 620, (.pock 6364014044081 412720 2 [((.small 307), 1, 2560588973777), ((.small 50227), 1, 5481392477114)])), (1101, 1601, 600, (.pock 6699599366401 57600 2 [((.small 2477), 1, 2148538694688), ((.small 46957), 1, 3831596160418)]))]
-private lemma blkOK_54 : checkBlk 1082 blk_54 = true := by decide +kernel
-private lemma blkLen_54 : blk_54.length = 20 := by rfl
-private def blk_55 : List Entry := [(1102, 1583, 620, (.pock 6427243040321 1290560 2 [((.small 157), 1, 542520031367), ((.small 31721), 1, 262054771914)])), (1103, 2141, 64, (.pock 21011981799377 496 2 [((.pock 42362866531 6030 2 [((.small 1423), 1, 25515844679), ((.small 4937), 1, 37916349362)]), 1, 18729995944976)])), (1104, 2129, 78, (.pock 20544871449937 151248 2 [((.small 1777), 1, 2967496660391), ((.small 76441), 1, 1881053256684)])), (1105, 1657, 552, (.pock 7631432958817 205344 2 [((.small 3517), 1, 959879921909), ((.small 10567), 1, 182613251781)])), (1106, 1931, 280, (.pock 13909805155121 56560 2 [((.pock 245930077 5796 2 [((.small 151), 1, 241128026), ((.small 281), 1, 210668212)]), 1, 1065996378513)])), (1107, 491, 1722, (.pock 8851029249217 66297 5 [((.small 2), 6, 4425514624608), ((.small 53), 1, 8179699962208), ((.small 39359), 1, 5058632177359)])), (1108, 1279, 936, (.pock 3443519978497 281619 5 [((.small 2), 10, 1721759989248), ((.small 11941), 1, 417939840494)])), (1109, 457, 1760, (.pock 9638743664801 23200 2 [((.small 20323), 1, 9541296854079), ((.small 20443), 1, 133422709827)])), (1110, 1291, 928, (.pock 3519463437617 16688 2 [((.small 5737), 1, 3013788078299), ((.small 36761), 1, 3189643515458)])), (1111, 1997, 224, (.pock 15906733415057 129712 2 [((.small 199), 1, 12670500670766), ((.small 241), 1, 834584607156), ((.small 2557), 1, 14595843068398)])), (1112, 1583, 640, (.pock 6447251840321 19520 2 [((.small 7723), 1, 1899217113206), ((.small 42767), 1, 1217018396736)])), (1113, 2069, 156, (.pock 18325506980017 2827728 2 [((.small 443), 1, 17416717141708), ((.small 14629), 1, 17474190775583)])), (1114, 1847, 380, (.pock 11658562725281 134560 2 [((.small 2657), 1, 5689529729576), ((.small 32609), 1, 4482898457778)])), (1115, 2053, 176, (.pock 17765574419057 145328 2 [((.small 2141), 1, 7648961799184), ((.small 57097), 1, 14594722965455)])), (1116, 2111, 120, (.pock 19859004215041 72960 2 [((.small 8867), 1, 17739832712473), ((.small 30697), 1, 2806287889756)])), (1117, 1873, 360, (.pock 12323765240641 1189440 2 [((.small 2749), 1, 4351491448308), ((.small 3769), 1, 4545606163975)])), (1118, 1499, 736, (.pock 5342448050417 419984 2 [((.pock 12720599 22 2 [((.pock 578209 57 13 [((.small 2), 5, 289104), ((.small 317), 1, 307075)]), 1, 18200)]), 1, 454216902645)])), (1119, 2029, 208, (.pock 16950251592977 143312 2 [((.small 5479), 1, 12805424620463), ((.small 21587), 1, 707963533472)])), (1120, 2203, 36, (.pock 23553639277297 997296 2 [((.small 797), 1, 14850020546750), ((.small 29633), 1, 490567633189)])), (1121, 1361, 880, (.pock 4030788447041 15040 2 [((.small 419), 1, 1985829844292), ((.small 523), 1, 3780251155991), ((.small 1223), 1, 3769022857431)]))]
-private lemma blkOK_55 : checkBlk 1102 blk_55 = true := by decide +kernel
-private lemma blkLen_55 : blk_55.length = 20 := by rfl
-private def blk_56 : List Entry := [(1122, 1223, 1020, (.pock 3319637401441 24480 2 [((.small 3911), 1, 1505400318605), ((.small 34673), 1, 395239206758)])), (1123, 1693, 552, (.pock 8308227857617 172944 2 [((.small 1523), 1, 5245770503331), ((.small 31543), 1, 6859880229599)])), (1124, 1907, 340, (.pock 13238579309201 81200 2 [((.small 2129), 1, 9926070962986), ((.small 76579), 1, 9967827057515)])), (1125, 1721, 528, (.pock 8850222627937 417696 2 [((.small 971), 1, 7610532905897), ((.small 21821), 1, 3075745757919)])), (1126, 1621, 630, (.pock 7062026834881 751680 2 [((.small 2333), 1, 2250870987378), ((.small 4027), 1, 6175258104511)])), (1127, 1229, 1024, (.pock 3380943642257 60496 2 [((.small 1367), 1, 1906505097017), ((.small 40883), 1, 2671082575709)])), (1128, 2039, 216, (.pock 17287157647777 41376 2 [((.small 6199), 1, 12314237214992), ((.small 67399), 1, 5598188977850)])), (1129, 1459, 798, (.pock 4936802134177 28512 2 [((.small 8233), 1, 3580560588080), ((.small 21031), 1, 3728447659858)])), (1130, 1619, 640, (.pock 7038257147921 180560 2 [((.small 1699), 1, 5518876318090), ((.small 22943), 1, 960576553985)])), (1131, 1559, 702, (.pock 6150093673777 194064 2 [((.small 1301), 1, 2496386808235), ((.small 24359), 1, 2435090026308)])), (1132, 2083, 180, (.pock 18827007514321 17040 2 [((.small 23623), 1, 6926063490673), ((.small 46771), 1, 3004071328665)])), (1133, 2089, 176, (.pock 19044766006817 208736 2 [((.small 5417), 1, 11721621429390), ((.small 16843), 1, 13521925210313)])), (1134, 2213, 54, (.pock 23984231625217 428544 2 [((.small 3407), 1, 8029138974625), ((.small 16427), 1, 21811602639129)])), (1135, 2267, 2, (.pock 26412291425537 92416 2 [((.small 3691), 1, 19281404233072), ((.small 77431), 1, 18915961853610)])), (1136, 1759, 512, (.pock 9642056711297 166016 2 [((.small 2617), 1, 3785021861486), ((.small 22193), 1, 1767754960073)])), (1137, 2063, 210, (.pock 18115216938961 348720 2 [((.small 4831), 1, 3494362070826), ((.small 10753), 1, 5104458988685)])), (1138, 1249, 1026, (.pock 3541729880977 150864 2 [((.small 1069), 1, 1719516204146), ((.small 21961), 1, 1971809566540)])), (1139, 1777, 500, (.pock 10033752437441 9280 2 [((.small 32831), 1, 3389974554294), ((.small 32933), 1, 9646397089808)])), (1140, 2081, 198, (.pock 18755295528337 46416 2 [((.pock 404069621 20 2 [((.pock 20203481 440 2 [((.small 17), 1, 15972398), ((.small 37), 1, 10686974), ((.small 73), 1, 17681742)]), 1, 376996388)]), 1, 7300620410755)])), (1141, 2053, 228, (.pock 17767317242737 188784 2 [((.small 3697), 1, 2688180471527), ((.small 25457), 1, 17613678182677)]))]
-private lemma blkOK_56 : checkBlk 1122 blk_56 = true := by decide +kernel
-private lemma blkLen_56 : blk_56.length = 20 := by rfl
-private def blk_57 : List Entry := [(1142, 2027, 256, (.pock 16885948962737 79856 2 [((.small 4871), 1, 16876411323888), ((.small 43411), 1, 7772885592121)])), (1143, 2029, 256, (.pock 16952674786577 616592 2 [((.small 4937), 1, 14130114630364), ((.small 5569), 1, 8158259769323)])), (1144, 1307, 980, (.pock 3840482806001 38000 2 [((.small 7823), 1, 3165262365097), ((.small 12919), 1, 3549896543504)])), (1145, 1249, 1040, (.pock 3603461680001 1595776 2 [((.small 5), 4, 3459066009613), ((.small 3613), 1, 478746547371)])), (1146, 1901, 390, (.pock 13082692077601 1106400 2 [((.small 907), 1, 4710876933641), ((.small 13037), 1, 7616396374550)])), (1147, 2213, 80, (.pock 23984264082161 303920 2 [((.small 5347), 1, 7990638319071), ((.small 14759), 1, 17664441825643)])), (1148, 2087, 208, (.pock 18972853087457 16672 2 [((.small 20359), 1, 4979186256606), ((.small 55897), 1, 2009416350898)])), (1149, 647, 1650, (.pock 7587239744881 187920 2 [((.small 571), 1, 2250369970514), ((.small 70709), 1, 2876292227502)])), (1150, 2137, 162, (.pock 20856067846897 35184 2 [((.small 9949), 1, 14471967857430), ((.small 59581), 1, 8723137947977)])), (1151, 1741, 560, (.pock 9285796988561 15280 2 [((.small 491), 1, 7681563205899), ((.small 829), 1, 9146036376213), ((.small 1493), 1, 7159816461561)])), (1152, 2143, 160, (.pock 21091243177601 60800 2 [((.small 271), 1, 13592680742208), ((.small 457), 1, 10063469159866), ((.small 2801), 1, 11141771677094)])), (1153, 2017, 288, (.pock 16557855094657 33417 5 [((.small 2), 7, 8278927547328), ((.small 227), 1, 11023169845933), ((.small 17053), 1, 9887482159007)])), (1154, 1091, 1216, (.pock 3603192425297 2224 2 [((.small 34403), 1, 3198766886984), ((.small 47093), 1, 3564031186272)])), (1155, 2267, 42, (.pock 26412294537217 5103 5 [((.small 2), 16, 13206147268608), ((.small 78977), 1, 18469276369620)])), (1156, 2281, 30, (.pock 27070803977521 147120 2 [((.small 12491), 1, 12741341533035), ((.small 14731), 1, 25365832793120)])), (1157, 2213, 100, (.pock 23984323122161 4628560 2 [((.pock 5181811 1590 2 [((.small 3259), 1, 3787981)]), 1, 10929533474823)])), (1158, 1619, 696, (.pock 7105143848977 79056 2 [((.small 4871), 1, 669885199817), ((.small 18451), 1, 3011113575015)])), (1159, 2089, 228, (.pock 19046508830497 38304 2 [((.pock 497245949 116 2 [((.small 449), 1, 466592621), ((.small 9547), 1, 454808411)]), 1, 14833321786494)])), (1160, 1787, 532, (.pock 10277708154737 140144 2 [((.small 11), 4, 7579870990964), ((.small 5009), 1, 2572609443544)])), (1161, 1801, 520, (.pock 10594063607201 368800 2 [((.small 2477), 1, 1305503290178), ((.small 11597), 1, 1249294496726)]))]
-private lemma blkOK_57 : checkBlk 1142 blk_57 = true := by decide +kernel
-private lemma blkLen_57 : blk_57.length = 20 := by rfl
-private def blk_58 : List Entry := [(1162, 2311, 12, (.pock 28523300820577 99168 2 [((.small 3089), 1, 12271019319399), ((.small 93113), 1, 739892147917)])), (1163, 1429, 896, (.pock 4814444975537 444976 2 [((.small 881), 1, 4112658589638), ((.small 12281), 1, 3457880366227)])), (1164, 2267, 60, (.pock 26412304385521 130640 3 [((.small 3), 5, 18955845856730), ((.small 137), 1, 18569800784579), ((.small 6073), 1, 25643267492948)])), (1165, 1949, 380, (.pock 14450220917201 449200 2 [((.small 5171), 1, 13955311473273), ((.small 6221), 1, 770365249213)])), (1166, 1951, 380, (.pock 14509539932801 1020800 2 [((.small 2243), 1, 12323754591995), ((.small 6337), 1, 13211535598009)])), (1167, 2273, 60, (.pock 26693034867841 21120 2 [((.small 14753), 1, 10119720357851), ((.small 85669), 1, 23699928572760)])), (1168, 1471, 864, (.pock 5239464151297 28137 5 [((.small 2), 8, 2619732075648), ((.small 773), 1, 2705945121975), ((.small 941), 1, 1020241034639)])), (1169, 2113, 224, (.pock 19936679854337 697088 2 [((.small 2297), 1, 17410826685017), ((.small 12451), 1, 13800641828633)])), (1170, 1109, 1230, (.pock 3801473684161 29760 2 [((.small 5623), 1, 1729894382032), ((.small 22717), 1, 851022100364)])), (1171, 1621, 720, (.pock 7173235784881 1354320 2 [((.small 431), 1, 5856052570198), ((.small 12289), 1, 3225113707072)])), (1172, 1447, 896, (.pock 5028549658337 3488 2 [((.small 17573), 1, 712423982124), ((.small 82039), 1, 4890856628716)])), (1173, 2081, 264, (.pock 18758616107137 675456 2 [((.small 3019), 1, 15937776151666), ((.small 9199), 1, 16219031085957)])), (1174, 2143, 204, (.pock 21092319709057 3074688 2 [((.small 863), 1, 8349631713093), ((.small 7949), 1, 5564180607197)])), (1175, 1229, 1120, (.pock 3854951374481 43280 2 [((.small 2473), 1, 3846987643809), ((.small 36017), 1, 3614557546755)])), (1176, 2027, 324, (.pock 16892673956017 126096 2 [((.small 1511), 1, 14630857130808), ((.small 88661), 1, 10057494276251)])), (1177, 2221, 132, (.pock 24333223927057 881232 2 [((.small 4969), 1, 8362547932368), ((.small 5557), 1, 11863591187951)])), (1178, 2003, 352, (.pock 16111568417297 47344 2 [((.small 16091), 1, 11623904735209), ((.small 21149), 1, 2496640398595)])), (1179, 2129, 228, (.pock 20547536771137 144609 5 [((.small 2), 6, 10273768385568), ((.small 887), 1, 12672003535970), ((.small 2503), 1, 2225245942287)])), (1180, 2347, 12, (.pock 30342569732017 9552 2 [((.small 42793), 1, 19882280154356), ((.small 74231), 1, 5456424929246)])), (1181, 2141, 220, (.pock 21014307582161 590320 2 [((.small 1087), 1, 4132964484020), ((.small 32749), 1, 20205533196945)]))]
-private lemma blkOK_58 : checkBlk 1162 blk_58 = true := by decide +kernel
-private lemma blkLen_58 : blk_58.length = 20 := by rfl
-private def blk_59 : List Entry := [(1182, 2203, 160, (.pock 23554292957681 198160 2 [((.small 8663), 1, 22101450864883), ((.small 13721), 1, 23140613364230)])), (1183, 1889, 476, (.pock 12784251442817 251776 2 [((.small 1571), 1, 4274305349641), ((.small 32321), 1, 4848791997927)])), (1184, 2143, 224, (.pock 21093105448577 25984 2 [((.small 15061), 1, 7958233190899), ((.small 53899), 1, 11889255120615)])), (1185, 1697, 672, (.pock 8497227985537 16512 2 [((.small 14107), 1, 7742881715881), ((.small 36479), 1, 3952535718443)])), (1186, 2239, 132, (.pock 25131685756417 1125888 2 [((.small 1609), 1, 24178993230952), ((.small 13873), 1, 6096801974849)])), (1187, 2153, 220, (.pock 21489359157281 1725920 2 [((.small 229), 1, 15668329409945), ((.small 54371), 1, 2284798616093)])), (1188, 2309, 66, (.pock 28424708628097 1009536 2 [((.small 2909), 1, 22972455092952), ((.small 9679), 1, 2612272050802)])), (1189, 2137, 240, (.pock 20858696859361 91680 2 [((.small 11087), 1, 11312137368500), ((.small 20521), 1, 18772977530333)])), (1190, 2039, 340, (.pock 17298344225441 1112480 2 [((.small 19), 3, 10243009020963), ((.small 2267), 1, 6624653888291)])), (1191, 1901, 480, (.pock 13112641827601 1268400 2 [((.small 269), 1, 9671427045869), ((.small 38431), 1, 7918709376705)])), (1192, 2113, 270, (.pock 19939476633361 413520 2 [((.small 6599), 1, 2360778663403), ((.small 7307), 1, 4045322480572)])), (1193, 2383, 2, (.pock 32247508758737 16 2 [((.pock 2015469297421 1403580 2 [((.small 397), 1, 156628594932), ((.small 3617), 1, 233334414455)]), 1, 26980932330191)])), (1194, 1877, 510, (.pock 12480089960641 333120 2 [((.small 1361), 1, 11029695749003), ((.small 27527), 1, 1919808315931)])), (1195, 1237, 1152, (.pock 4102622195377 111984 2 [((.small 3467), 1, 2280183639136), ((.small 10567), 1, 2276953344049)])), (1196, 751, 1640, (.pock 7552045288001 8000 2 [((.small 353), 1, 3872382544062), ((.small 643), 1, 3968511609837), ((.small 4159), 1, 7467224880182)])), (1197, 2357, 36, (.pock 30863015271217 1749744 2 [((.small 1709), 1, 14068294912102), ((.small 10321), 1, 16610860885952)])), (1198, 2143, 252, (.pock 21094620575617 195489 5 [((.small 2), 7, 10547310287808), ((.small 653), 1, 1217223057189), ((.small 1291), 1, 10381517891256)])), (1199, 1789, 608, (.pock 10379986144337 27728 2 [((.small 7933), 1, 9064872014959), ((.small 47189), 1, 3555778638266)])), (1200, 1999, 400, (.pock 15993623992001 344000 2 [((.small 6053), 1, 1703240873328), ((.small 7681), 1, 3974899311345)])), (1201, 1987, 414, (.pock 15617415041377 888288 2 [((.small 1433), 1, 3996392629592), ((.small 12269), 1, 11453365142000)]))]
-private lemma blkOK_59 : checkBlk 1182 blk_59 = true := by decide +kernel
-private lemma blkLen_59 : blk_59.length = 20 := by rfl
-private def blk_60 : List Entry := [(1202, 2383, 20, (.pock 32247508918721 26560 2 [((.pock 1214138137 2328 2 [((.pock 521537 29 3 [((.small 2), 6, 260768), ((.small 281), 1, 127296)]), 1, 788879486)]), 1, 20963097520184)])), (1203, 2381, 24, (.pock 32139386775697 241968 2 [((.small 8269), 1, 13826566916824), ((.small 16063), 1, 5993807467115)])), (1204, 2039, 368, (.pock 17303320525217 1347104 2 [((.small 3499), 1, 10040926563084), ((.small 3671), 1, 14712424020853)])), (1205, 2089, 320, (.pock 19054292254241 488480 2 [((.small 3931), 1, 17984200557642), ((.small 9923), 1, 6377878656528)])), (1206, 1831, 580, (.pock 11352830218721 45280 2 [((.small 2689), 1, 1706990505605), ((.small 93241), 1, 3114719014226)])), (1207, 1789, 624, (.pock 10394948340817 2036112 2 [((.small 2137), 1, 1949735614284), ((.small 2389), 1, 9490272447640)])), (1208, 1999, 416, (.pock 15997972371137 755776 2 [((.pock 21167611 1290 2 [((.small 61), 1, 19846868), ((.small 269), 1, 7739748)]), 1, 1197976737119)])), (1209, 2027, 390, (.pock 16904788405441 1527360 2 [((.small 13), 2, 15051250267788), ((.small 79), 1, 2159825413296), ((.small 829), 1, 16166235291894)])), (1210, 1669, 750, (.pock 8075756334721 44160 2 [((.small 2437), 1, 2961393509189), ((.small 75041), 1, 8012142263031)])), (1211, 937, 1484, (.pock 5620761054497 821408 2 [((.small 487), 1, 3914478798631), ((.small 14051), 1, 3555173505769)])), (1212, 1319, 1104, (.pock 4512280778977 191904 2 [((.small 2081), 1, 2402042798791), ((.small 11299), 1, 2576011516728)])), (1213, 2417, 8, (.pock 34127667092417 1737664 2 [((.small 2389), 1, 5628634774228), ((.small 8221), 1, 27311171641454)])), (1214, 523, 1904, (.pock 13217009160497 167824 2 [((.small 79), 2, 4347053970751), ((.small 12619), 1, 11973309117961)])), (1215, 1669, 760, (.pock 8092971844721 83440 2 [((.small 1153), 1, 2506261527086), ((.small 84121), 1, 1920967663547)])), (1216, 2281, 150, (.pock 27071309417521 57840 2 [((.small 7001), 1, 3042403326229), ((.small 66853), 1, 4892683387777)])), (1217, 937, 1496, (.pock 5779545181217 3232 2 [((.small 39623), 1, 3560558969201), ((.small 45131), 1, 3220214503656)])), (1218, 1973, 462, (.pock 15198897408577 57792 2 [((.small 167), 1, 4099217002282), ((.small 739), 1, 14015629012363), ((.small 2131), 1, 9073224291742)])), (1219, 1733, 704, (.pock 9265380036977 6832 2 [((.small 29), 2, 4005980021010), ((.small 659), 1, 595605163930), ((.small 2447), 1, 5535218799782)])), (1220, 2437, 2, (.pock 35271352782977 190336 2 [((.small 2087), 1, 21601168877508), ((.small 88793), 1, 32553094679912)])), (1221, 673, 1768, (.pock 9975920358017 21376 2 [((.small 239), 1, 201167305355), ((.small 281), 1, 3970107484384), ((.small 6949), 1, 5009869416341)]))]
-private lemma blkOK_60 : checkBlk 1202 blk_60 = true := by decide +kernel
-private lemma blkLen_60 : blk_60.length = 20 := by rfl
-private def blk_61 : List Entry := [(1222, 1153, 1290, (.pock 4536557099281 13680 2 [((.small 3547), 1, 1393523600069), ((.small 93493), 1, 3831713225306)])), (1223, 2341, 104, (.pock 30033596824817 8944 2 [((.pock 3357960289 1824 2 [((.small 73), 1, 1186126433), ((.small 25219), 1, 1148397017)]), 1, 18186395836003)])), (1224, 2423, 24, (.pock 34467807654817 37344 2 [((.small 673), 1, 5958419262003), ((.small 733), 1, 25858928948278), ((.small 1871), 1, 21796460350444)])), (1225, 1489, 960, (.pock 5764972088641 540480 2 [((.small 599), 1, 2824117476931), ((.small 17807), 1, 3655712145829)])), (1226, 1523, 928, (.pock 6121852663697 65296 2 [((.small 5171), 1, 2152951020283), ((.small 18131), 1, 747027078823)])), (1227, 1223, 1230, (.pock 4526071651441 344880 2 [((.small 3359), 1, 2186737018315), ((.small 3907), 1, 3478522881611)])), (1228, 2383, 72, (.pock 32247535632577 40128 2 [((.small 389), 1, 32139139487656), ((.small 757), 1, 1955973697974), ((.small 2729), 1, 12320062831063)])), (1229, 937, 1520, (.pock 6108777724961 3680 2 [((.small 19717), 1, 996815338221), ((.small 84191), 1, 1257572134593)])), (1230, 2423, 36, (.pock 34467809002657 551136 2 [((.small 6737), 1, 7610253693913), ((.small 9283), 1, 15235166550772)])), (1231, 1549, 912, (.pock 6448923240337 191088 2 [((.small 2239), 1, 2139439691109), ((.small 15073), 1, 2199441400819)])), (1232, 1663, 800, (.pock 8057971893761 212480 2 [((.small 2963), 1, 8001624935947), ((.small 12799), 1, 7990851191365)])), (1233, 2213, 252, (.pock 23988255880177 3024 2 [((.small 1693), 1, 20739253272134), ((.small 1993), 1, 22691191201432), ((.small 2351), 1, 1770350192512)])), (1234, 1699, 768, (.pock 8680357684177 22224 2 [((.small 10781), 1, 5557674092528), ((.small 36229), 1, 8108058494418)])), (1235, 2381, 88, (.pock 32139446413457 16 2 [((.pock 2008715400841 120 2 [((.pock 16739295007 42 2 [((.pock 398554643 94 2 [((.small 719), 1, 36164788), ((.small 5897), 1, 324162607)]), 1, 16433621831)]), 1, 1423172022573)]), 1, 27331893301515)])), (1236, 2351, 120, (.pock 30550158254401 484800 2 [((.small 127), 2, 27310805187750), ((.small 3907), 1, 24003600798747)])), (1237, 2143, 330, (.pock 21102447027601 586800 2 [((.small 1409), 1, 6447131886016), ((.small 25523), 1, 11886644423643)])), (1238, 1999, 476, (.pock 16019360675777 49216 2 [((.small 15137), 1, 678747391861), ((.small 21503), 1, 29398827698)])), (1239, 2399, 78, (.pock 33122375565457 102864 2 [((.small 15289), 1, 32284255375917), ((.small 21061), 1, 31069126399731)])), (1240, 1723, 756, (.pock 9140005274737 17808 2 [((.small 173), 1, 6027261299088), ((.small 593), 1, 6579811598771), ((.small 5003), 1, 2881192300342)])), (1241, 2161, 320, (.pock 21818647906241 320 2 [((.pock 68183274707 2 2 [((.pock 34091637353 3208 2 [((.pock 10627069 12 2 [((.pock 885589 132 2 [((.small 6709), 1, 800375)]), 1, 2480947)]), 1, 18729623099)]), 1, 22727758236)]), 1, 4546591733131)]))]
-private lemma blkOK_61 : checkBlk 1222 blk_61 = true := by decide +kernel
-private lemma blkLen_61 : blk_61.length = 20 := by rfl
-private def blk_62 : List Entry := [(1242, 1871, 612, (.pock 12394770618817 9792 2 [((.small 401), 1, 5453431714042), ((.small 881), 1, 2245684737037), ((.small 3583), 1, 10451874425540)])), (1243, 691, 1794, (.pock 10586318391457 156768 2 [((.small 127), 1, 2059864505464), ((.small 619), 1, 7600838665941), ((.small 859), 1, 3068146872296)])), (1244, 983, 1504, (.pock 6050430815777 21856 2 [((.small 10181), 1, 5575349877421), ((.small 27191), 1, 719544339725)])), (1245, 1823, 666, (.pock 11241257567377 7824 2 [((.small 17257), 1, 2799578125444), ((.small 83257), 1, 4167736966306)])), (1246, 2251, 240, (.pock 25677816894001 558000 2 [((.small 4793), 1, 19685747728034), ((.small 9601), 1, 2756508952997)])), (1247, 2473, 20, (.pock 37402141361441 3577120 2 [((.pock 10455937 219 5 [((.small 2), 7, 5227968), ((.small 373), 1, 6399449)]), 1, 3493288429740)])), (1248, 1103, 1392, (.pock 5234679235777 5568 2 [((.small 14431), 1, 1290530295880), ((.small 65147), 1, 4360846340869)])), (1249, 1129, 1368, (.pock 5126937466657 14496 2 [((.small 14653), 1, 4285951381151), ((.small 24137), 1, 2527620712724)])), (1250, 1259, 1240, (.pock 4876695536561 307280 2 [((.small 353), 1, 2729456141170), ((.small 44959), 1, 377750436010)])), (1251, 2423, 78, (.pock 34467844338097 112944 2 [((.small 5861), 1, 24630893553712), ((.small 52069), 1, 16361872365472)])), (1252, 2287, 216, (.pock 27358936658497 808128 2 [((.small 1973), 1, 6414168287886), ((.small 17159), 1, 18002418153688)])), (1253, 1217, 1288, (.pock 4945719821057 1792 2 [((.small 38069), 1, 15724611159), ((.small 72497), 1, 3854604371834)])), (1254, 2087, 420, (.pock 19002098273761 10080 2 [((.small 1093), 1, 6296881637809), ((.small 1163), 1, 2369922723485), ((.small 1483), 1, 9952881461074)])), (1255, 2237, 272, (.pock 25047181012817 143824 2 [((.small 10303), 1, 17001432793087), ((.small 16903), 1, 18780142548800)])), (1256, 1559, 952, (.pock 6728624831777 4064 2 [((.small 16931), 1, 654460479733), ((.small 97789), 1, 3864184724422)])), (1257, 1901, 612, (.pock 13199840875537 2352 2 [((.small 65327), 1, 8283283554877), ((.small 85909), 1, 12417968894258)])), (1258, 2179, 336, (.pock 22556638844497 73296 2 [((.small 8209), 1, 21085895876796), ((.small 37489), 1, 2431190293416)])), (1259, 2309, 208, (.pock 28426561427057 117104 2 [((.small 8971), 1, 7418626497709), ((.small 27059), 1, 10882687476877)])), (1260, 1619, 900, (.pock 7526584987921 1794960 2 [((.small 601), 1, 2599927543952), ((.small 6977), 1, 4751719446878)])), (1261, 2269, 252, (.pock 26509653744337 263088 2 [((.small 8863), 1, 14259958135062), ((.small 11369), 1, 16136762525186)]))]
-private lemma blkOK_62 : checkBlk 1242 blk_62 = true := by decide +kernel
-private lemma blkLen_62 : blk_62.length = 20 := by rfl
-private def blk_63 : List Entry := [(1262, 859, 1664, (.pock 8211253428977 264784 2 [((.small 3673), 1, 4592783941879), ((.small 8443), 1, 8086270266208)])), (1263, 2237, 288, (.pock 25048587087697 1557552 2 [((.small 2971), 1, 3049929951804), ((.small 5413), 1, 24255539822491)])), (1264, 1823, 704, (.pock 11290150861697 140672 2 [((.small 8467), 1, 4021365078267), ((.small 9479), 1, 10455527678764)])), (1265, 1289, 1240, (.pock 5124865793441 49120 2 [((.small 7499), 1, 823060713887), ((.small 13913), 1, 4053131279540)])), (1266, 2153, 378, (.pock 21507432434737 650256 2 [((.small 463), 1, 12705102703682), ((.small 71437), 1, 14925329215751)])), (1267, 1861, 672, (.pock 12198520458097 355152 2 [((.small 1609), 1, 2955655766568), ((.small 21347), 1, 5108951975425)])), (1268, 1039, 1496, (.pock 6174081205697 36928 2 [((.small 5419), 1, 4908173052558), ((.small 30853), 1, 582322605445)])), (1269, 2297, 240, (.pock 27841699171681 239520 2 [((.small 4603), 1, 2788676009612), ((.small 25253), 1, 12700918685573)])), (1270, 2267, 272, (.pock 26417765057777 16 2 [((.pock 1651110316111 270 2 [((.pock 6115223393 1504 2 [((.pock 4065973 948 2 [((.small 4289), 1, 3933444)]), 1, 3053258310)]), 1, 300074829568)]), 1, 1502388195168)])), (1271, 2521, 20, (.pock 40391630464481 1864480 2 [((.pock 21663751 318 2 [((.small 5), 4, 3352352), ((.small 109), 1, 3843912)]), 1, 40229083537461)])), (1272, 2239, 304, (.pock 25139922877697 1382656 2 [((.small 1223), 1, 20298997304115), ((.small 14867), 1, 16026442957825)])), (1273, 2539, 6, (.pock 41557633004737 962496 2 [((.small 5279), 1, 35811766894325), ((.small 8179), 1, 30698487631081)])), (1274, 2239, 308, (.pock 25140381339137 254464 2 [((.small 6473), 1, 13273802869259), ((.small 15263), 1, 24007284667087)])), (1275, 2213, 336, (.pock 23996968628977 505008 2 [((.small 691), 1, 11768399895497), ((.small 68767), 1, 3269155406263)])), (1276, 1951, 600, (.pock 14618288572801 89925 17 [((.small 2), 7, 7309144286400), ((.small 113), 1, 1044012405533), ((.small 11239), 1, 12779475424785)])), (1277, 1097, 1456, (.pock 5942321865377 44512 2 [((.small 3271), 1, 4261536149384), ((.small 40813), 1, 3441343440307)])), (1278, 2099, 456, (.pock 19454319831697 19248 2 [((.small 29209), 1, 1564853899860), ((.small 34603), 1, 10404872887336)])), (1279, 2293, 264, (.pock 27649833639217 279984 2 [((.small 1901), 1, 23369094166894), ((.small 51949), 1, 14839545097671)])), (1280, 2239, 320, (.pock 25141867920641 39680 2 [((.small 16657), 1, 4230150798109), ((.small 38039), 1, 23561606403262)])), (1281, 2417, 144, (.pock 34128097070017 83904 2 [((.small 8677), 1, 18731182576139), ((.small 46877), 1, 25568866129184)]))]
-private lemma blkOK_63 : checkBlk 1262 blk_63 = true := by decide +kernel
-private lemma blkLen_63 : blk_63.length = 20 := by rfl
-private def blk_64 : List Entry := [(1282, 2099, 464, (.pock 19457434819217 9808 2 [((.small 23773), 1, 13520557782466), ((.small 83449), 1, 6006549343818)])), (1283, 2341, 224, (.pock 30035997469937 3856 2 [((.small 75239), 1, 13210977415617), ((.small 103529), 1, 2199269778502)])), (1284, 1439, 1128, (.pock 5906846503297 123264 2 [((.small 1867), 1, 1201173934165), ((.small 25667), 1, 1067536252074)])), (1285, 2011, 558, (.pock 16451862203137 225024 2 [((.small 2897), 1, 11563686134030), ((.small 25237), 1, 9366904597407)])), (1286, 1811, 760, (.pock 11090191597841 80 2 [((.pock 138627394973 44 2 [((.small 16763), 1, 25784650622), ((.pock 187951 42 2 [((.small 5), 2, 126702), ((.small 179), 1, 105736)]), 1, 115335831973)]), 1, 33841660725)])), (1287, 1979, 594, (.pock 15463003349377 3028608 2 [((.small 2003), 1, 3254329466344), ((.small 2549), 1, 3823242219981)])), (1288, 1249, 1326, (.pock 5525137612177 205296 2 [((.small 1289), 1, 95593240234), ((.small 20879), 1, 1808995571687)])), (1289, 2521, 56, (.pock 40391640138977 5105632 2 [((.pock 7911193 888 2 [((.small 59), 1, 6341942), ((.small 151), 1, 1908135)]), 1, 18164712876514)])), (1290, 2267, 312, (.pock 26421767279857 630032 2 [((.small 3), 6, 23360774020241), ((.small 57527), 1, 21405368140303)])), (1291, 2269, 312, (.pock 26515096840657 794448 2 [((.small 1237), 1, 3275085000001), ((.small 26981), 1, 19180360346839)])), (1292, 2311, 272, (.pock 28528774432097 2894624 2 [((.small 373), 1, 13478424347175), ((.small 26423), 1, 24090682991163)])), (1293, 2099, 486, (.pock 19466871002017 126624 2 [((.small 4751), 1, 13848218050507), ((.small 32359), 1, 11267962773947)])), (1294, 2111, 476, (.pock 19910133538817 36989 3 [((.small 2), 13, 9955066769408), ((.small 65707), 1, 19216188342326)])), (1295, 1429, 1160, (.pock 5980570805681 714160 2 [((.small 197), 1, 660297299528), ((.small 42509), 1, 1495707015804)])), (1296, 1907, 684, (.pock 13444105185937 334512 2 [((.small 503), 1, 1523580215047), ((.small 79901), 1, 13248640257192)])), (1297, 1889, 704, (.pock 12978549978497 93824 2 [((.small 2969), 1, 461479668853), ((.small 46591), 1, 10449276880678)])), (1298, 1867, 728, (.pock 12430910844977 637936 2 [((.small 4337), 1, 8728085846568), ((.small 4493), 1, 10021115688334)])), (1299, 1571, 1026, (.pock 7199353138657 49056 2 [((.small 3691), 1, 6507224077162), ((.small 39761), 1, 1637477143055)])), (1300, 1103, 1496, (.pock 6488853075137 542656 2 [((.small 211), 1, 2461621458714), ((.small 56671), 1, 2783496714375)])), (1301, 2069, 532, (.pock 18405017323697 35248 2 [((.small 5849), 1, 16242726930589), ((.small 89273), 1, 14712874067018)]))]
-private lemma blkOK_64 : checkBlk 1282 blk_64 = true := by decide +kernel
-private lemma blkLen_64 : blk_64.length = 20 := by rfl
-private def blk_65 : List Entry := [(1302, 2543, 60, (.pock 41820148948801 110400 2 [((.small 151), 1, 21078951884141), ((.small 271), 1, 22293418698923), ((.small 9257), 1, 20328796381177)])), (1303, 2389, 216, (.pock 32575689779377 48 2 [((.pock 678660203737 2952 2 [((.small 6217), 1, 274839239464), ((.small 36979), 1, 232519881805)]), 1, 25083203073572)])), (1304, 2063, 544, (.pock 18200850245057 783808 2 [((.small 941), 1, 17819678978132), ((.small 24677), 1, 15314888113637)])), (1305, 1979, 630, (.pock 15496039716481 167040 2 [((.small 8543), 1, 6723856457612), ((.small 10859), 1, 11123427488648)])), (1306, 2579, 32, (.pock 44239007888657 23632 2 [((.small 18481), 1, 20376752184425), ((.small 101293), 1, 3537474990995)])), (1307, 2309, 304, (.pock 28433230370417 710576 2 [((.small 3121), 1, 12567133895485), ((.small 12821), 1, 2477565117508)])), (1308, 2087, 528, (.pock 19048701832417 36576 2 [((.small 73), 2, 9135178413541), ((.small 97729), 1, 17361189071896)])), (1309, 2539, 78, (.pock 41557670018497 686016 2 [((.small 1151), 1, 23414301586071), ((.small 52631), 1, 7599750326786)])), (1310, 1471, 1148, (.pock 6419078826497 25088 2 [((.small 5147), 1, 164737024852), ((.small 49711), 1, 3326024437585)])), (1311, 2027, 594, (.pock 17006147238337 24384 2 [((.small 191), 1, 1913962865106), ((.small 1823), 1, 11203517612069), ((.small 2003), 1, 4295683737721)])), (1312, 1303, 1320, (.pock 5918513160481 107040 2 [((.small 2609), 1, 4450957568244), ((.small 21193), 1, 3758680863452)])), (1313, 2621, 4, (.pock 47191967469137 112 2 [((.pock 421356852403 6 2 [((.pock 70226142067 9738 2 [((.small 907), 1, 32421549008), ((.small 7951), 1, 40087200952)]), 1, 33441020032)]), 1, 40703262097908)])), (1314, 1877, 750, (.pock 12728844200641 29760 2 [((.small 14783), 1, 10671644008045), ((.small 28933), 1, 8676881449919)])), (1315, 2143, 486, (.pock 21146376368017 51984 2 [((.small 601), 1, 9106630550682), ((.small 617), 1, 20032546963091), ((.small 1097), 1, 13219978863849)])), (1316, 2351, 280, (.pock 30556097454401 4782400 2 [((.pock 6389281 2465 7 [((.small 2), 5, 3194640), ((.small 3), 4, 810373)]), 1, 22491832953280)])), (1317, 1129, 1504, (.pock 6741426063137 1504 2 [((.small 45293), 1, 5352906616317), ((.small 98963), 1, 2226117031532)])), (1318, 1951, 684, (.pock 14707577809537 3702144 2 [((.small 673), 1, 14432813543465), ((.small 5903), 1, 160982093880)])), (1319, 2017, 620, (.pock 16698738747521 145280 2 [((.small 10343), 1, 4888633101220), ((.small 11113), 1, 15634447751426)])), (1320, 2621, 18, (.pock 47191967573857 39648 2 [((.small 15139), 1, 29100984218655), ((.small 78623), 1, 46507071289325)])), (1321, 2617, 24, (.pock 46904541350497 12192 2 [((.small 58907), 1, 8843149426638), ((.small 65309), 1, 21927667797050)]))]
-private lemma blkOK_65 : checkBlk 1302 blk_65 = true := by decide +kernel
-private lemma blkLen_65 : blk_65.length = 20 := by rfl
-private def blk_66 : List Entry := [(1322, 2339, 304, (.pock 29939517305297 821872 2 [((.pock 36428443 6 2 [((.pock 6071407 66 2 [((.small 67), 1, 2216014), ((.small 1373), 1, 1380310)]), 1, 34115526)]), 1, 14529167355911)])), (1323, 2441, 204, (.pock 35505227718817 1260768 2 [((.small 1231), 1, 8276001814972), ((.small 22877), 1, 12457613860314)])), (1324, 1597, 1050, (.pock 7720092317281 809760 2 [((.small 443), 1, 5622320126621), ((.small 21521), 1, 1469876364200)])), (1325, 2473, 176, (.pock 37403100714017 1024736 2 [((.small 1063), 1, 8974414057305), ((.small 34337), 1, 8221479280426)])), (1326, 2417, 234, (.pock 34130665307857 124176 2 [((.small 5801), 1, 17607456076813), ((.small 47381), 1, 30502169155300)])), (1327, 1949, 704, (.pock 14675004776657 16688 2 [((.small 347), 1, 6843686947791), ((.small 1249), 1, 13141647709665), ((.small 2029), 1, 11296564964793)])), (1328, 1031, 1624, (.pock 8085638252897 177568 2 [((.small 827), 1, 6258772852396), ((.small 55061), 1, 5125594743214)])), (1329, 2591, 66, (.pock 45068160759697 79056 2 [((.small 103), 1, 42854759781872), ((.small 877), 1, 34681176768521), ((.small 6311), 1, 22501800457283)])), (1330, 1831, 828, (.pock 11709690679777 62688 2 [((.small 6131), 1, 6083306497063), ((.small 30467), 1, 9516238802715)])), (1331, 1597, 1064, (.pock 7786227420497 1364048 2 [((.small 1279), 1, 2072681191041), ((.small 4463), 1, 1993395760510)])), (1332, 1039, 1624, (.pock 8121117754817 176704 2 [((.small 2029), 1, 7871650643071), ((.small 22651), 1, 1010861336281)])), (1333, 2251, 414, (.pock 25703875722817 224064 2 [((.small 2833), 1, 6588327337263), ((.small 40493), 1, 800620584097)])), (1334, 1367, 1300, (.pock 6348098578721 102560 2 [((.small 2441), 1, 4788825326518), ((.small 25357), 1, 3632919959491)])), (1335, 2111, 558, (.pock 19955744395537 97296 2 [((.small 47), 2, 109657629123), ((.small 92849), 1, 6862975631346)])), (1336, 2221, 450, (.pock 24373926581281 9120 2 [((.small 1009), 1, 12045717281764), ((.small 1559), 1, 5620138550984), ((.small 1699), 1, 11881259230574)])), (1337, 1433, 1240, (.pock 6581030833121 16160 2 [((.small 15451), 1, 3922010089444), ((.small 26357), 1, 3054569548734)])), (1338, 2657, 18, (.pock 49838644108177 1726032 2 [((.small 3691), 1, 12167499521888), ((.small 7823), 1, 10321050884893)])), (1339, 2477, 200, (.pock 37646316109841 2509040 2 [((.small 3137), 1, 4445099944009), ((.small 4783), 1, 34679173782893)])), (1340, 1279, 1400, (.pock 6517575777281 148480 2 [((.small 1571), 1, 5189317172048), ((.small 27941), 1, 1721547258492)])), (1341, 2477, 204, (.pock 37646448001297 37776 2 [((.small 22619), 1, 31410620976476), ((.small 44059), 1, 6976528629120)]))]
-private lemma blkOK_66 : checkBlk 1322 blk_66 = true := by decide +kernel
-private lemma blkLen_66 : blk_66.length = 20 := by rfl
-private def blk_67 : List Entry := [(1342, 2647, 36, (.pock 49092571358497 476064 2 [((.small 1039), 1, 40660573295930), ((.small 99251), 1, 44076018737958)])), (1343, 2333, 352, (.pock 29640392867537 305008 2 [((.small 3847), 1, 1519764747609), ((.small 25261), 1, 19519721065623)])), (1344, 2027, 660, (.pock 17071401355441 746160 2 [((.small 3581), 1, 6453065029829), ((.small 6389), 1, 6740368040332)])), (1345, 2389, 300, (.pock 32581612997041 83280 2 [((.small 8663), 1, 24676086664951), ((.small 45161), 1, 7948324763830)])), (1346, 2551, 140, (.pock 42349254935201 605600 2 [((.small 1231), 1, 2758807865843), ((.small 56807), 1, 6156456234699)])), (1347, 2531, 162, (.pock 41037025081057 5664 2 [((.small 75011), 1, 11667293844116), ((.small 96589), 1, 6344595997565)])), (1348, 2087, 608, (.pock 19107632786657 20896 2 [((.small 10067), 1, 10206428645020), ((.small 90833), 1, 18100307252751)])), (1349, 2357, 340, (.pock 30876376951601 91600 2 [((.pock 337078351 450 2 [((.small 7), 2, 254869812), ((.small 15287), 1, 233671557)]), 1, 29230203472582)])), (1350, 2663, 36, (.pock 50290352561377 674208 2 [((.small 2389), 1, 31760829737662), ((.small 31223), 1, 44014572701005)])), (1351, 1597, 1104, (.pock 7990098509137 6576 2 [((.small 20297), 1, 4737666334008), ((.small 59863), 1, 3217211116283)])), (1352, 2647, 56, (.pock 49092579513377 214816 2 [((.pock 228533161 120 2 [((.small 569), 1, 129225542), ((.small 3347), 1, 115657564)]), 1, 42724915285608)])), (1353, 2237, 468, (.pock 25089678893137 748176 2 [((.small 1063), 1, 5123029670649), ((.small 31547), 1, 11588096973256)])), (1354, 1597, 1110, (.pock 8022656477281 17760 2 [((.small 18077), 1, 6302980405012), ((.small 24989), 1, 3073113595665)])), (1355, 821, 1888, (.pock 13160305197617 33872 2 [((.small 9281), 1, 8289953045570), ((.small 41863), 1, 1901027965653)])), (1356, 2381, 330, (.pock 32151245653921 134880 2 [((.small 2851), 1, 5341973759237), ((.small 83609), 1, 22337985211723)])), (1357, 2647, 66, (.pock 49092588653617 15984 2 [((.small 36559), 1, 34501394396763), ((.small 84011), 1, 12798374405559)])), (1358, 827, 1888, (.pock 13173732804977 352112 2 [((.small 937), 1, 11263506376350), ((.small 39929), 1, 4444747714206)])), (1359, 2693, 24, (.pock 52595115889777 44592 2 [((.small 14723), 1, 52371944773444), ((.small 80111), 1, 25859848199530)])), (1360, 1693, 1026, (.pock 9323510090977 60768 2 [((.small 1777), 1, 8136968731433), ((.small 86341), 1, 2863640022715)])), (1361, 2381, 340, (.pock 32152749803921 749360 2 [((.pock 42906947 34 2 [((.pock 1261969 48 2 [((.small 61), 1, 336074), ((.small 431), 1, 993757)]), 1, 20714234)]), 1, 16433107505602)]))]
-private lemma blkOK_67 : checkBlk 1342 blk_67 = true := by decide +kernel
-private lemma blkLen_67 : blk_67.length = 20 := by rfl
-private def blk_68 : List Entry := [(1362, 2333, 390, (.pock 29648175076321 78240 2 [((.small 191), 1, 21520132440523), ((.small 827), 1, 21378792525706), ((.small 2399), 1, 8451835963280)])), (1363, 2377, 348, (.pock 31938623895457 461187 5 [((.small 2), 5, 15969311947728), ((.small 317), 1, 21771868091939), ((.small 6827), 1, 10879917770128)])), (1364, 1607, 1120, (.pock 8242562197601 71200 2 [((.small 307), 1, 4598460941582), ((.small 557), 1, 6515265145074), ((.small 677), 1, 5783690164922)])), (1365, 1889, 840, (.pock 13230786119041 1921185 11 [((.small 2), 7, 6615393059520), ((.small 173), 1, 395353878605), ((.small 311), 1, 13000857947619)])), (1366, 2111, 620, (.pock 20006560215041 2060065 3 [((.small 2), 12, 10003280107520), ((.small 2371), 1, 18383605018825)])), (1367, 2089, 644, (.pock 19215812443937 35744 2 [((.small 20149), 1, 16574238875643), ((.small 26681), 1, 15843090420396)])), (1368, 1327, 1408, (.pock 7031034454337 143168 2 [((.small 6211), 1, 316334622697), ((.small 7907), 1, 3246177738507)])), (1369, 2677, 60, (.pock 51356284296241 868560 2 [((.small 2113), 1, 30967996056908), ((.small 27983), 1, 13706280280756)])), (1370, 2683, 56, (.pock 51818253717617 62992 2 [((.small 16273), 1, 42985415116540), ((.small 50551), 1, 122159023526)])), (1371, 1103, 1638, (.pock 8678862564817 13296 2 [((.small 19709), 1, 2522665393450), ((.small 33119), 1, 2551223834183)])), (1372, 2687, 56, (.pock 52127962195457 154112 2 [((.small 12809), 1, 47332636447612), ((.small 26407), 1, 24886189558535)])), (1373, 2633, 112, (.pock 48062334122657 224 2 [((.pock 214563991619 50398 2 [((.pock 4257391 30 2 [((.small 191), 1, 3024383), ((.small 743), 1, 581154)]), 1, 86630201177)]), 1, 40119435254902)])), (1374, 2243, 504, (.pock 25375978168657 149808 2 [((.small 3877), 1, 20468587701540), ((.small 43691), 1, 13218354533049)])), (1375, 2203, 546, (.pock 23642510747137 680448 2 [((.small 839), 1, 6644663358869), ((.small 41413), 1, 22551005150169)])), (1376, 1607, 1144, (.pock 8381832755297 608608 2 [((.small 2473), 1, 7253414700430), ((.small 5569), 1, 4428594395843)])), (1377, 2027, 726, (.pock 17159463105217 11712 2 [((.small 28643), 1, 17035872071451), ((.small 51151), 1, 6626581654846)])), (1378, 2089, 666, (.pock 19240548419377 23472 2 [((.small 17761), 1, 8731818613556), ((.small 46153), 1, 7382786098273)])), (1379, 2741, 16, (.pock 56446386178097 16 2 [((.pock 3527899136131 30 2 [((.pock 117596637871 21090 2 [((.small 347), 1, 64657396794), ((.small 16069), 1, 64180745695)]), 1, 2462577466869)]), 1, 47550707892488)])), (1380, 2671, 88, (.pock 50897454615617 21952 2 [((.small 47963), 1, 3057347411836), ((.small 48341), 1, 38430910671557)])), (1381, 2551, 210, (.pock 42350815585201 740400 2 [((.small 2027), 1, 11702651444390), ((.small 28219), 1, 26868437703787)]))]
-private lemma blkOK_68 : checkBlk 1362 blk_68 = true := by decide +kernel
-private lemma blkLen_68 : blk_68.length = 20 := by rfl
-private def blk_69 : List Entry := [(1382, 1699, 1064, (.pock 9614106686417 354832 2 [((.small 3593), 1, 7037511235765), ((.small 7541), 1, 7873702531942)])), (1383, 2417, 348, (.pock 34142333267137 752448 2 [((.small 5197), 1, 26763852240885), ((.small 8731), 1, 13921480251983)])), (1384, 2143, 624, (.pock 21242201486977 365184 2 [((.small 4297), 1, 10667871246808), ((.small 13537), 1, 6065349029636)])), (1385, 2069, 700, (.pock 18565014739121 492880 2 [((.small 647), 1, 2475009655520), ((.small 58217), 1, 7023572988693)])), (1386, 2459, 312, (.pock 36571826970097 764016 2 [((.small 2707), 1, 15129717635111), ((.small 17683), 1, 29349745227541)])), (1387, 2309, 464, (.pock 28471042020977 43856 2 [((.small 12899), 1, 9429925628584), ((.small 50329), 1, 14343720259760)])), (1388, 2551, 224, (.pock 42351388406177 52256 2 [((.small 491), 1, 31792770183420), ((.small 1031), 1, 38149960215102), ((.small 1601), 1, 5321669594075)])), (1389, 2081, 696, (.pock 18988417435777 43392 2 [((.small 4861), 1, 5086303007656), ((.small 90023), 1, 8853161332997)])), (1390, 2269, 510, (.pock 26573272996321 401760 2 [((.small 107), 1, 20191781158981), ((.small 271), 1, 11276873634589), ((.small 2281), 1, 15584577618652)])), (1391, 2749, 32, (.pock 57108265162577 4304 2 [((.pock 13268648969 19144 2 [((.pock 693097 24 2 [((.small 28879), 1, 524289)]), 1, 11895881481)]), 1, 35420470476536)])), (1392, 1481, 1302, (.pock 7684549077937 838704 2 [((.small 269), 1, 6543269991880), ((.small 34061), 1, 7444443021000)])), (1393, 2657, 128, (.pock 49838912438657 36224 2 [((.small 11), 3, 35214735993595), ((.small 653), 1, 38435238827620), ((.small 1583), 1, 36869658658171)])), (1394, 2447, 340, (.pock 35867219980481 2246720 2 [((.small 1949), 1, 2914389025719), ((.small 8191), 1, 28888829048825)])), (1395, 2633, 156, (.pock 48062769011617 764256 2 [((.small 5749), 1, 1389172025851), ((.small 10939), 1, 44320102146592)])), (1396, 1879, 912, (.pock 13157223952417 81888 2 [((.small 12589), 1, 6693059568795), ((.small 12763), 1, 6504923303330)])), (1397, 1153, 1640, (.pock 9001276449281 2560 2 [((.small 35801), 1, 6204514532928), ((.small 98213), 1, 3830320479145)])), (1398, 2791, 4, (.pock 60679130082017 32 2 [((.pock 1896222815063 2 2 [((.pock 948111407531 568330 2 [((.pock 1668241 315 17 [((.small 2), 4, 834120), ((.small 331), 1, 286868)]), 1, 716314634588)]), 1, 632074271688)]), 1, 17079454946414)])), (1399, 2647, 150, (.pock 49093075928881 779760 2 [((.small 787), 1, 44716833458252), ((.small 79999), 1, 1314492616399)])), (1400, 1427, 1372, (.pock 7690005319697 55888 2 [((.small 1709), 1, 154650832724), ((.small 80513), 1, 2875950306891)])), (1401, 2591, 210, (.pock 45070086594961 1950480 2 [((.small 1033), 1, 8198143784992), ((.small 22369), 1, 9492839771396)]))]
-private lemma blkOK_69 : checkBlk 1382 blk_69 = true := by decide +kernel
-private lemma blkLen_69 : blk_69.length = 20 := by rfl
-private def blk_70 : List Entry := [(1402, 2099, 704, (.pock 19656717671057 86864 2 [((.small 3613), 1, 8149608515941), ((.small 62633), 1, 13297213112058)])), (1403, 2341, 464, (.pock 30079832206577 50768 2 [((.small 179), 1, 22209056412946), ((.small 347), 1, 5254032858161), ((.small 9539), 1, 3331077756310)])), (1404, 2789, 18, (.pock 60505389052417 354816 2 [((.small 4259), 1, 17800449075107), ((.small 40039), 1, 6419828495889)])), (1405, 2287, 522, (.pock 27431007406417 127152 2 [((.small 2243), 1, 184720076701), ((.small 96181), 1, 22841141593639)])), (1406, 2791, 20, (.pock 60679130241761 774880 2 [((.small 3187), 1, 1050000273138), ((.small 24571), 1, 59704160115029)])), (1407, 1933, 880, (.pock 14561045407121 216080 2 [((.small 4967), 1, 8722775963144), ((.small 13567), 1, 7316530526981)])), (1408, 2269, 546, (.pock 26594494135777 1868832 2 [((.small 149), 1, 8055356139998), ((.small 95507), 1, 4965304127372)])), (1409, 2477, 340, (.pock 37658079469841 55280 2 [((.small 7307), 1, 27726773259491), ((.small 93229), 1, 31036544571896)])), (1410, 2399, 420, (.pock 33153455510401 700800 2 [((.small 6317), 1, 30680149053587), ((.small 7489), 1, 22702333500410)])), (1411, 1951, 870, (.pock 15061586182801 37200 2 [((.small 16033), 1, 13203500591703), ((.small 25253), 1, 4728405314565)])), (1412, 1663, 1160, (.pock 9459011253761 151040 2 [((.small 797), 1, 4747917787902), ((.small 78577), 1, 6919840310214)])), (1413, 2069, 756, (.pock 18651568138417 584784 2 [((.small 173), 1, 14524015689649), ((.small 263), 1, 12186646173887), ((.small 701), 1, 18339104591280)])), (1414, 1579, 1248, (.pock 8642069394097 838128 2 [((.small 1129), 1, 802578308721), ((.small 9133), 1, 6278940614148)])), (1415, 1549, 1280, (.pock 8441479718801 96400 2 [((.small 6551), 1, 5561342169147), ((.small 13367), 1, 2202454649847)])), (1416, 1319, 1512, (.pock 8253222725857 124896 2 [((.small 7951), 1, 1896118377155), ((.small 8311), 1, 480300619107)])), (1417, 2203, 630, (.pock 23711167207681 1378560 2 [((.small 641), 1, 21082811830622), ((.small 26833), 1, 9967335632292)])), (1418, 2531, 304, (.pock 41044877050577 1208816 2 [((.small 431), 1, 28813715631025), ((.small 78781), 1, 38675580637592)])), (1419, 2081, 756, (.pock 19080411974017 587904 2 [((.small 3923), 1, 17637805387371), ((.small 8273), 1, 542539683808)])), (1420, 2137, 702, (.pock 21098234881777 92976 2 [((.small 8641), 1, 17893204691260), ((.small 26261), 1, 10277347861589)])), (1421, 2029, 812, (.pock 17383114329617 100688 2 [((.small 89), 1, 12521672340434), ((.small 1039), 1, 4644202484173), ((.small 1867), 1, 4795143552326)]))]
-private lemma blkOK_70 : checkBlk 1402 blk_70 = true := by decide +kernel
-private lemma blkLen_70 : blk_70.length = 20 := by rfl
-private def blk_71 : List Entry := [(1422, 2129, 714, (.pock 20804726396497 211344 2 [((.small 1709), 1, 3966414501443), ((.small 57601), 1, 523624308990)])), (1423, 2789, 56, (.pock 60505398781937 16 2 [((.pock 3781587423871 1555110 2 [((.pock 2431717 84 2 [((.small 28949), 1, 1722197)]), 1, 2599336874351)]), 1, 35210107474582)])), (1424, 1987, 860, (.pock 16135046612561 334480 2 [((.small 149), 1, 9663756907616), ((.small 263), 1, 1920217651926), ((.small 1231), 1, 2249365874312)])), (1425, 2699, 150, (.pock 53065917979201 302400 2 [((.small 281), 1, 38723339944500), ((.small 727), 1, 41984903904576), ((.small 859), 1, 5689206702121)])), (1426, 827, 2024, (.pock 17249693800817 447856 2 [((.small 1901), 1, 11770366122365), ((.small 20261), 1, 12447608745415)])), (1427, 2797, 56, (.pock 61202608892177 159344 2 [((.pock 384091079 14 2 [((.pock 27435077 68 2 [((.small 313), 1, 14760699), ((.small 1289), 1, 7551886)]), 1, 258006612)]), 1, 1798722629533)])), (1428, 2477, 378, (.pock 37665131947297 311136 2 [((.small 5059), 1, 18512431952819), ((.small 23929), 1, 3277933399220)])), (1429, 2381, 476, (.pock 32190723127697 241808 2 [((.small 10163), 1, 29172976536717), ((.small 13099), 1, 5859748471733)])), (1430, 2243, 616, (.pock 25455440896337 891088 2 [((.small 349), 1, 2556344638793), ((.small 81853), 1, 1684792253986)])), (1431, 1733, 1128, (.pock 10638705860977 664464 2 [((.small 1879), 1, 8562506280282), ((.small 8521), 1, 1440768729938)])), (1432, 2797, 66, (.pock 61202618032417 4083744 2 [((.small 127), 1, 49010242549198), ((.small 199), 1, 48471770280637), ((.small 593), 1, 39125416197870)])), (1433, 2861, 4, (.pock 66999479873297 14288 2 [((.small 65599), 1, 3525616757688), ((.small 71483), 1, 44510583697349)])), (1434, 2459, 408, (.pock 36590061379057 124752 2 [((.small 4421), 1, 5209117644792), ((.small 66343), 1, 20270163769642)])), (1435, 2857, 12, (.pock 66625573698337 1372704 2 [((.small 659), 1, 20000130155856), ((.small 73651), 1, 11138931637635)])), (1436, 1303, 1568, (.pock 8927387373857 2178848 2 [((.small 181), 1, 3810987630291), ((.small 22637), 1, 7650508833821)])), (1437, 2677, 196, (.pock 51357747125297 996208 2 [((.small 127), 1, 24883365018536), ((.small 137), 1, 12774619748641), ((.small 2963), 1, 11129674990940)])), (1438, 2731, 144, (.pock 55627578788017 904656 2 [((.small 7649), 1, 13071623806187), ((.small 8039), 1, 2432683282600)])), (1439, 2857, 20, (.pock 66625573837601 1391200 2 [((.small 4271), 1, 44627680095069), ((.small 11213), 1, 5082520876360)])), (1440, 2543, 336, (.pock 41832881495617 604992 2 [((.small 769), 1, 23642486171543), ((.small 89917), 1, 17612353428743)])), (1441, 2551, 330, (.pock 42360729985201 963600 2 [((.small 2731), 1, 17212168986071), ((.small 16097), 1, 23130484686973)]))]
-private lemma blkOK_71 : checkBlk 1422 blk_71 = true := by decide +kernel
-private lemma blkLen_71 : blk_71.length = 20 := by rfl
-private def blk_72 : List Entry := [(1442, 2531, 352, (.pock 41051688534737 230032 2 [((.small 9157), 1, 2806339277502), ((.small 19489), 1, 30872501997805)])), (1443, 1697, 1188, (.pock 10285191762817 2295168 2 [((.small 1531), 1, 1055118037878), ((.small 2927), 1, 4268558801946)])), (1444, 2767, 120, (.pock 58618968611521 35520 2 [((.small 30097), 1, 22499838033689), ((.small 54833), 1, 31797810137523)])), (1445, 1289, 1600, (.pock 9314252033441 21920 2 [((.small 331), 1, 2262413945152), ((.small 1087), 1, 4980552973549), ((.small 1181), 1, 7876239942276)])), (1446, 2837, 54, (.pock 64779471450817 1016256 2 [((.small 821), 1, 10000662257063), ((.small 77641), 1, 18196301013524)])), (1447, 2833, 60, (.pock 64414907200321 575040 2 [((.small 1867), 1, 62926138253282), ((.small 59999), 1, 59008884367371)])), (1448, 2447, 448, (.pock 35894138716097 23104 2 [((.pock 1553589799 33234 2 [((.small 46747), 1, 739715978)]), 1, 8160933220159)])), (1449, 2087, 810, (.pock 19401448523761 864720 2 [((.small 4013), 1, 19003895701877), ((.small 5591), 1, 6757500332783)])), (1450, 2203, 696, (.pock 23788296458737 226896 2 [((.small 3847), 1, 21055365030899), ((.small 27253), 1, 5751584081902)])), (1451, 2677, 224, (.pock 51358788967217 902192 2 [((.small 587), 1, 44889440129403), ((.small 96979), 1, 30019893291589)])), (1452, 2357, 546, (.pock 30951886741057 3473856 2 [((.small 167), 1, 10040218113941), ((.small 53353), 1, 17456944746930)])), (1453, 2777, 128, (.pock 59471032604897 5518304 2 [((.small 317), 1, 32736087034584), ((.small 33997), 1, 35732075647819)])), (1454, 2647, 260, (.pock 49097139438881 2080 2 [((.pock 23604393961 2520 2 [((.small 2677), 1, 15843648907), ((.small 3499), 1, 2694877977)]), 1, 20645676067693)])), (1455, 2699, 210, (.pock 53067356539201 2894400 2 [((.small 2711), 1, 51049251161153), ((.small 6763), 1, 49755668388673)])), (1456, 2531, 380, (.pock 41057187693521 2396560 2 [((.small 3037), 1, 163960910104), ((.small 5641), 1, 17588521035672)])), (1457, 2593, 320, (.pock 45217941635201 73600 2 [((.small 541), 1, 32828867750724), ((.small 1039), 1, 20889019565862), ((.small 1093), 1, 22538132556923)])), (1458, 2087, 828, (.pock 19441006734817 188064 2 [((.small 2389), 1, 1756020359132), ((.small 43271), 1, 6131592395574)])), (1459, 2437, 480, (.pock 35324436942961 2325840 2 [((.small 2213), 1, 1726466070758), ((.small 6863), 1, 33614922312825)])), (1460, 2459, 460, (.pock 36607125675761 411920 2 [((.small 1187), 1, 17666852654781), ((.small 74869), 1, 32368337551182)])), (1461, 1229, 1692, (.pock 10477422296977 137136 2 [((.small 3709), 1, 813557760427), ((.small 20599), 1, 5357763162858)]))]
-private lemma blkOK_72 : checkBlk 1442 blk_72 = true := by decide +kernel
-private lemma blkLen_72 : blk_72.length = 20 := by rfl
-private def blk_73 : List Entry := [(1462, 2423, 500, (.pock 34530307323041 12640 2 [((.small 47051), 1, 20379299764594), ((.small 58061), 1, 24024359779991)])), (1463, 2861, 64, (.pock 66999496650257 2384 2 [((.pock 28103815709 4 2 [((.pock 7025953927 6 2 [((.pock 1170992321 320 2 [((.pock 3659351 50 2 [((.small 163), 1, 1822796), ((.small 449), 1, 660942)]), 1, 911641810)]), 1, 3234169268)]), 1, 1873587714)]), 1, 1888618161983)])), (1464, 1709, 1218, (.pock 10731220962337 143136 2 [((.small 193), 1, 7106519454534), ((.small 463), 1, 2377831245941), ((.small 839), 1, 3883764760893)])), (1465, 2179, 750, (.pock 22860299587681 197280 2 [((.small 7607), 1, 21134212236588), ((.small 15233), 1, 775311061309)])), (1466, 2927, 4, (.pock 73399126194497 5801792 2 [((.small 3061), 1, 31031935977385), ((.small 4133), 1, 69095794162506)])), (1467, 2153, 780, (.pock 21857167157281 43680 2 [((.small 43), 2, 7642294711133), ((.small 277), 1, 17236013936641), ((.small 977), 1, 4566354264271)])), (1468, 2857, 78, (.pock 66625610692657 2841456 2 [((.pock 23447701 900 2 [((.small 26053), 1, 8670552)]), 1, 65806800991870)])), (1469, 1033, 1904, (.pock 14280869980577 28832 2 [((.small 14083), 1, 3821365270165), ((.small 35171), 1, 5398102169780)])), (1470, 2927, 12, (.pock 73399126214977 28992 2 [((.small 28433), 1, 66500334683306), ((.small 89041), 1, 28878620887709)])), (1471, 1741, 1200, (.pock 11261052028561 388560 2 [((.small 3023), 1, 11064474836013), ((.small 9587), 1, 10285425057164)])), (1472, 2143, 800, (.pock 21500187817601 310400 2 [((.small 941), 1, 10949278574682), ((.small 73609), 1, 20855796954122)])), (1473, 2753, 192, (.pock 57442736376577 186624 2 [((.small 5503), 1, 10776563261240), ((.small 55933), 1, 56716412676492)])), (1474, 2087, 860, (.pock 19517989473761 218720 2 [((.small 3061), 1, 17173908165599), ((.small 29153), 1, 8128474461544)])), (1475, 1061, 1888, (.pock 13973221697777 63248 2 [((.small 11), 2, 6005708779020), ((.small 593), 1, 3501790302938), ((.small 3079), 1, 13460566312286)])), (1476, 2851, 100, (.pock 66067751496401 199600 2 [((.small 5849), 1, 64174246672994), ((.small 56591), 1, 25222042544992)])), (1477, 2833, 120, (.pock 64415101600321 2498880 2 [((.small 347), 1, 60905439513914), ((.small 74287), 1, 45119168918970)])), (1478, 2699, 256, (.pock 53069706696497 794192 2 [((.pock 66822263 338 2 [((.pock 197699 2 2 [((.small 98849), 1, 65900)]), 1, 18487164)]), 1, 49973957549662)])), (1479, 2557, 400, (.pock 42774299986001 22000 2 [((.pock 1944286363 918 2 [((.small 113), 1, 101367268), ((.small 18743), 1, 679608059)]), 1, 14211277589234)])), (1480, 2683, 276, (.pock 51824046666097 2240208 2 [((.small 397), 1, 1840176324304), ((.small 58271), 1, 34226585271215)])), (1481, 1601, 1360, (.pock 9991019526401 2368025 3 [((.small 2), 8, 4995509763200), ((.small 16481), 1, 6947382063760)]))]
-private lemma blkOK_73 : checkBlk 1462 blk_73 = true := by decide +kernel
-private lemma blkLen_73 : blk_73.length = 20 := by rfl
-private def blk_74 : List Entry := [(1482, 1481, 1482, (.pock 9634671589297 272688 2 [((.small 1481), 1, 3675682037345), ((.small 23857), 1, 1188867048453)])), (1483, 919, 2046, (.pock 18236850448177 454032 2 [((.small 4861), 1, 11976468047261), ((.small 8263), 1, 2975818511512)])), (1484, 2659, 308, (.pock 49997872597457 1031632 2 [((.pock 48464833 2496 2 [((.small 19417), 1, 1768036)]), 1, 37180014772812)])), (1485, 2843, 126, (.pock 65329466904577 39249 5 [((.small 2), 12, 32664733452288), ((.small 251), 1, 43573405959298), ((.small 1619), 1, 12553382335950)])), (1486, 2719, 252, (.pock 54659905105537 6447744 2 [((.small 293), 1, 10976397970849), ((.small 28933), 1, 37739896959785)])), (1487, 2797, 176, (.pock 61203558570257 496 2 [((.pock 123394271311 90 2 [((.pock 1371047459 22 2 [((.pock 62320339 18 2 [((.pock 3462241 480 2 [((.small 7213), 1, 1065070)]), 1, 59211252)]), 1, 49902653)]), 1, 39707409854)]), 1, 12635048360410)])), (1488, 1871, 1104, (.pock 13739999852737 78912 2 [((.small 1789), 1, 9356674428280), ((.small 97327), 1, 821179829993)])), (1489, 2609, 368, (.pock 46351968607937 127552 2 [((.small 8803), 1, 14479679786953), ((.small 41281), 1, 32127731181320)])), (1490, 1831, 1148, (.pock 12976536211937 210848 2 [((.small 1621), 1, 6541838494315), ((.small 37967), 1, 4951976219749)])), (1491, 2267, 714, (.pock 26672183387137 4350976 2 [((.small 3), 7, 851530215902), ((.small 2803), 1, 6623568190843)])), (1492, 2659, 324, (.pock 49999893379537 2068656 2 [((.small 4021), 1, 20291930160838), ((.small 6011), 1, 2806149375039)])), (1493, 1289, 1696, (.pock 11034421038497 2133344 2 [((.small 683), 1, 2715243314611), ((.small 7573), 1, 5957207536399)])), (1494, 2957, 30, (.pock 76454896144801 1005600 2 [((.small 1427), 1, 58410957336373), ((.small 53279), 1, 13937597779478)])), (1495, 2053, 936, (.pock 18532159107697 578448 2 [((.small 1637), 1, 12764900663735), ((.small 19571), 1, 17110170748273)])), (1496, 1583, 1408, (.pock 10209643191617 13376 2 [((.small 14627), 1, 4736862328692), ((.small 52183), 1, 2944498029976)])), (1497, 2843, 150, (.pock 65329721107201 180675 7 [((.small 2), 8, 32664860553600), ((.small 419), 1, 8395875982485), ((.small 3371), 1, 13970699092711)])), (1498, 2797, 198, (.pock 61204136011297 928416 2 [((.small 2281), 1, 46367878458428), ((.small 28901), 1, 29805035307481)])), (1499, 2617, 380, (.pock 46925392378721 1044320 2 [((.small 6553), 1, 32368996479621), ((.small 6857), 1, 23109113214318)])), (1500, 2971, 28, (.pock 77913122653937 102416 2 [((.small 271), 1, 2620594998088), ((.small 967), 1, 13817662258894), ((.small 2903), 1, 51797275959387)])), (1501, 2713, 288, (.pock 54181911523297 681888 2 [((.small 8887), 1, 1827484858022), ((.small 8941), 1, 52203963496515)]))]
-private lemma blkOK_74 : checkBlk 1482 blk_74 = true := by decide +kernel
-private lemma blkLen_74 : blk_74.length = 20 := by rfl
-private def blk_75 : List Entry := [(1502, 2243, 760, (.pock 25645075800401 53200 2 [((.small 14107), 1, 12926622886320), ((.small 34171), 1, 15194907724931)])), (1503, 2087, 918, (.pock 19681165053937 56304 2 [((.small 101), 1, 17322828177114), ((.small 1039), 1, 4583758710771), ((.small 3331), 1, 7974534665266)])), (1504, 2383, 624, (.pock 32399122428097 452544 2 [((.small 2503), 1, 30110253526590), ((.small 28603), 1, 8261189933659)])), (1505, 1601, 1408, (.pock 10500162877697 112384 2 [((.small 4409), 1, 1400123672179), ((.small 21191), 1, 6339460980722)])), (1506, 2969, 42, (.pock 77703540543217 323568 2 [((.small 10009), 1, 31895103088889), ((.small 23993), 1, 43528159845230)])), (1507, 2689, 324, (.pock 52294346140417 128256 2 [((.small 14011), 1, 51547435596470), ((.small 29101), 1, 27966990765490)])), (1508, 2887, 128, (.pock 69468642718817 352 2 [((.pock 197354098633 39192 2 [((.pock 5035571 170 2 [((.small 19), 1, 3177379), ((.small 1559), 1, 4785148)]), 1, 51263206829)]), 1, 58570013905480)])), (1509, 2837, 180, (.pock 64780512707761 1654320 2 [((.small 4723), 1, 63946670067187), ((.small 8291), 1, 61303804474732)])), (1510, 2749, 270, (.pock 57113578524001 876000 2 [((.small 929), 1, 17532692410820), ((.small 70181), 1, 40804736127108)])), (1511, 2621, 400, (.pock 47217567468881 197360 2 [((.small 3049), 1, 5460139591795), ((.small 78467), 1, 9509291209391)])), (1512, 1373, 1650, (.pock 10965717596641 29280 2 [((.small 179), 1, 983342141453), ((.small 617), 1, 4042070949063), ((.small 3391), 1, 7372431454241)])), (1513, 2917, 108, (.pock 72401328063217 11664 2 [((.pock 6207246919 1458 2 [((.pock 4257371 130 2 [((.small 32749), 1, 3968755)]), 1, 5493438887)]), 1, 20372070202605)])), (1514, 2707, 320, (.pock 53707856726801 400 2 [((.pock 134269641817 249576 2 [((.pock 537991 30 2 [((.small 79), 1, 434277), ((.small 227), 1, 251502)]), 1, 77020609750)]), 1, 25264503781710)])), (1515, 1511, 1518, (.pock 10522550597617 324432 2 [((.small 4909), 1, 6432308230158), ((.small 6607), 1, 5656896191341)])), (1516, 2221, 810, (.pock 24763387541281 270240 2 [((.small 991), 1, 19139146284761), ((.small 92467), 1, 22891537244905)])), (1517, 2857, 176, (.pock 66626533190177 1755872 2 [((.small 2399), 1, 35820131841783), ((.small 15817), 1, 62071485540744)])), (1518, 2969, 66, (.pock 77703556406257 175824 2 [((.small 11677), 1, 43855547703157), ((.small 37847), 1, 23260266866298)])), (1519, 2621, 416, (.pock 47221915848017 653744 2 [((.small 1117), 1, 19200513568054), ((.small 64667), 1, 7072976045712)])), (1520, 1951, 1088, (.pock 15889938430337 493952 2 [((.small 5107), 1, 7595347701077), ((.small 6299), 1, 8186893468225)])), (1521, 1949, 1092, (.pock 15851339948497 692016 2 [((.small 1423), 1, 13850159682464), ((.small 16097), 1, 9477377789783)]))]
-private lemma blkOK_75 : checkBlk 1502 blk_75 = true := by decide +kernel
-private lemma blkLen_75 : blk_75.length = 20 := by rfl
-private def blk_76 : List Entry := [(1522, 1723, 1320, (.pock 11849309635441 41520 2 [((.small 8269), 1, 11310914120288), ((.small 34513), 1, 8626959284932)])), (1523, 2677, 368, (.pock 51374610996017 2300144 2 [((.pock 22335389 268 2 [((.small 83341), 1, 3557207)]), 1, 11349751329616)])), (1524, 2657, 390, (.pock 49861778413201 1107600 2 [((.small 479), 1, 25020658328460), ((.small 93983), 1, 19982146880701)])), (1525, 1621, 1428, (.pock 11062768610737 340688 2 [((.small 3), 6, 8500613806925), ((.small 44543), 1, 3777999802386)])), (1526, 2939, 112, (.pock 74610381425777 14896 2 [((.small 1103), 1, 24579957502506), ((.small 1237), 1, 56776266818228), ((.small 3671), 1, 33670842186103)])), (1527, 2473, 580, (.pock 37515306161441 9760 2 [((.small 48787), 1, 25545069338374), ((.small 78787), 1, 13448501081848)])), (1528, 2687, 368, (.pock 52146292020737 380416 2 [((.small 8101), 1, 11069531818146), ((.small 16921), 1, 4831001621584)])), (1529, 2897, 160, (.pock 70436541186881 742720 2 [((.small 2039), 1, 63170260821942), ((.small 46511), 1, 45248214855679)])), (1530, 2141, 918, (.pock 21722148762337 3823776 2 [((.small 79), 1, 12319975779514), ((.small 71909), 1, 19599353373651)])), (1531, 2377, 684, (.pock 32142846953377 844128 2 [((.small 1933), 1, 31972393669778), ((.small 19699), 1, 23836183316556)])), (1532, 2843, 220, (.pock 65331557417201 5455600 2 [((.pock 11975137 96 2 [((.small 79), 1, 6010056), ((.small 1579), 1, 9746098)]), 1, 42755755134795)])), (1533, 2633, 432, (.pock 48097005288097 5913312 2 [((.small 2111), 1, 17144846907617), ((.small 3853), 1, 12270706248533)])), (1534, 1747, 1320, (.pock 12350716696081 2726640 2 [((.small 647), 1, 5271035045869), ((.small 7001), 1, 9143567874102)])), (1535, 1753, 1316, (.pock 12442709518817 46496 2 [((.small 3359), 1, 9951664134492), ((.small 79669), 1, 1695275746656)])), (1536, 2287, 784, (.pock 27734561874497 11584 2 [((.small 38431), 1, 25050394408044), ((.small 62299), 1, 26602357408231)])), (1537, 3037, 36, (.pock 85070537389777 4778736 2 [((.pock 17801891 170 2 [((.pock 104717 188 2 [((.small 557), 1, 66219)]), 1, 13538165)]), 1, 66714617535364)])), (1538, 2707, 368, (.pock 53715710626577 24368 2 [((.pock 2204354507 226 2 [((.pock 9753781 60 2 [((.pock 162563 2 2 [((.small 81281), 1, 54188)]), 1, 4444524)]), 1, 901353757)]), 1, 28691780966084)])), (1539, 2957, 120, (.pock 76455102694801 99600 2 [((.small 101), 1, 55195561271315), ((.small 157), 1, 44632791661229), ((.small 48409), 1, 24906029324286)])), (1540, 3049, 30, (.pock 86423072362801 87600 2 [((.small 353), 1, 7742205215602), ((.small 1093), 1, 78724465613711), ((.small 2557), 1, 53524816127224)])), (1541, 1193, 1888, (.pock 14731611643937 25696 2 [((.small 433), 1, 4500577859165), ((.small 827), 1, 10938661476677), ((.small 1601), 1, 3952884332847)]))]
-private lemma blkOK_76 : checkBlk 1522 blk_76 = true := by decide +kernel
-private lemma blkLen_76 : blk_76.length = 20 := by rfl
-private def blk_77 : List Entry := [(1542, 2531, 552, (.pock 41129180861137 67344 2 [((.small 157), 1, 35955166896874), ((.small 373), 1, 38524384538330), ((.small 10429), 1, 19287359282683)])), (1543, 1489, 1596, (.pock 11403934879297 40512 2 [((.small 7283), 1, 10427005680221), ((.small 38651), 1, 487387081953)])), (1544, 3023, 64, (.pock 83512729061057 2529088 2 [((.small 2477), 1, 31983295137932), ((.small 13331), 1, 64991999459146)])), (1545, 2801, 288, (.pock 61560334758337 253632 2 [((.small 8543), 1, 5789221080038), ((.small 28411), 1, 15550966727409)])), (1546, 3089, 2, (.pock 91048256370257 445936 2 [((.small 2777), 1, 22290423966588), ((.small 73523), 1, 4949203898820)])), (1547, 2477, 616, (.pock 37788702965777 71792 2 [((.small 8969), 1, 15351703894053), ((.small 58687), 1, 22618739494960)])), (1548, 2789, 306, (.pock 60514156647937 78336 2 [((.small 7717), 1, 8186879438361), ((.small 100103), 1, 59800242557502)])), (1549, 2837, 260, (.pock 64784032707761 31120 2 [((.small 21121), 1, 5281659304256), ((.small 98563), 1, 62484189779261)])), (1550, 1783, 1316, (.pock 13105932074657 114592 2 [((.small 8081), 1, 2436454292598), ((.small 14153), 1, 12901239452037)])), (1551, 2633, 468, (.pock 48110148283297 2469984 2 [((.small 3673), 1, 4879919300803), ((.small 5303), 1, 44726878040194)])), (1552, 2593, 510, (.pock 45275107885201 97200 2 [((.small 18917), 1, 9142894601121), ((.small 24623), 1, 1791255408362)])), (1553, 3089, 16, (.pock 91048256435777 115264 2 [((.pock 789910609 48 2 [((.small 883), 1, 522379310), ((.small 18637), 1, 606189834)]), 1, 23934436319303)])), (1554, 2903, 204, (.pock 71022954344737 324768 2 [((.small 14627), 1, 22827511493493), ((.small 14951), 1, 10658850546020)])), (1555, 2837, 272, (.pock 64784936580017 110288 2 [((.small 13693), 1, 33804272658734), ((.small 42899), 1, 26756699950895)])), (1556, 2143, 968, (.pock 21968601794177 45952 2 [((.small 10141), 1, 14683190261539), ((.small 47143), 1, 17710359664286)])), (1557, 1489, 1624, (.pock 11871377694017 177472 2 [((.small 1109), 1, 10264224467613), ((.small 60317), 1, 8473716803467)])), (1558, 2131, 984, (.pock 21559662909457 13776 2 [((.small 617), 1, 20146984801032), ((.small 1559), 1, 21180560179583), ((.small 1627), 1, 2093047205177)])), (1559, 2897, 220, (.pock 70438228386881 320 2 [((.pock 220119463709 14668 2 [((.pock 15006781 180 2 [((.small 263), 1, 6211700), ((.small 317), 1, 11692208)]), 1, 210706170699)]), 1, 37121275893610)])), (1560, 2659, 460, (.pock 50033647978961 229360 2 [((.small 3209), 1, 5411419132703), ((.small 67979), 1, 21558023578697)])), (1561, 3041, 80, (.pock 85519644837761 2602880 2 [((.small 3019), 1, 21217379766666), ((.small 10883), 1, 83871882803179)]))]
-private lemma blkOK_77 : checkBlk 1542 blk_77 = true := by decide +kernel
-private lemma blkLen_77 : blk_77.length = 20 := by rfl
-private def blk_78 : List Entry := [(1562, 2731, 392, (.pock 55650761431217 5664176 2 [((.small 1709), 1, 31973810958033), ((.small 5749), 1, 4063418416942)])), (1563, 2861, 264, (.pock 67004337405457 2703888 2 [((.small 2999), 1, 51460096957861), ((.small 8263), 1, 22219969875728)])), (1564, 2903, 224, (.pock 71023740084257 4928608 2 [((.small 829), 1, 48605004947958), ((.small 17383), 1, 2864543367657)])), (1565, 2633, 496, (.pock 48122700642977 2144 2 [((.pock 22445289479 526 2 [((.pock 42671653 492 2 [((.small 43), 1, 30218261), ((.small 2017), 1, 22873546)]), 1, 13220694355)]), 1, 31986436785193)])), (1566, 2861, 270, (.pock 67004794283041 82080 2 [((.small 199), 1, 58417720411763), ((.small 1847), 1, 52647108567800), ((.small 2221), 1, 66295898302724)])), (1567, 1753, 1380, (.pock 13070123674081 733920 2 [((.small 191), 1, 11965215232708), ((.small 93239), 1, 7192758158653)])), (1568, 1783, 1352, (.pock 13447839903137 14368 2 [((.small 21433), 1, 5492293324816), ((.small 43669), 1, 4442253379246)])), (1569, 2027, 1110, (.pock 18399724405441 194880 2 [((.small 67), 1, 9780949647156), ((.small 563), 1, 16146285660588), ((.small 2503), 1, 1029616039437)])), (1570, 2251, 888, (.pock 26296300773937 5328 2 [((.small 55667), 1, 3242903884917), ((.small 88661), 1, 4687708715793)])), (1571, 3109, 32, (.pock 93429256554737 448208 2 [((.pock 208450667 58 2 [((.pock 3593977 24 2 [((.pock 149749 12 2 [((.small 12479), 1, 31120)]), 1, 863887)]), 1, 76035034)]), 1, 90947457633505)])), (1572, 2647, 496, (.pock 49153093551137 828704 2 [((.small 5987), 1, 28822664641512), ((.small 9907), 1, 25192471428427)])), (1573, 3061, 84, (.pock 87791721404977 324144 2 [((.small 12967), 1, 46120018474975), ((.small 20887), 1, 9036887314743)])), (1574, 2687, 460, (.pock 52172726920961 1045760 2 [((.pock 49889771 70 2 [((.pock 712711 90 2 [((.small 7919), 1, 428033)]), 1, 46671525)]), 1, 46122207374902)])), (1575, 3037, 112, (.pock 85070693062097 1364944 2 [((.small 1831), 1, 21124692123253), ((.small 34039), 1, 51741201276480)])), (1576, 2531, 620, (.pock 41184099693521 1321040 2 [((.small 1847), 1, 26864699497293), ((.small 16879), 1, 24574077158343)])), (1577, 1553, 1600, (.pock 12370422652481 329920 2 [((.small 1129), 1, 11373767253569), ((.small 33211), 1, 8831128598493)])), (1578, 2273, 882, (.pock 27298187657617 171888 2 [((.small 5261), 1, 8498075865727), ((.small 30187), 1, 13498505324040)])), (1579, 2957, 200, (.pock 76456495334801 1464400 2 [((.small 2113), 1, 44887896633903), ((.small 24709), 1, 63186996349639)])), (1580, 1871, 1288, (.pock 15006582606017 36032 2 [((.small 7829), 1, 1111445360586), ((.small 53197), 1, 13594269609790)])), (1581, 1873, 1288, (.pock 15059064275777 1212352 2 [((.small 1321), 1, 8326018464575), ((.small 9403), 1, 1815123239653)]))]
-private lemma blkOK_78 : checkBlk 1562 blk_78 = true := by decide +kernel
-private lemma blkLen_78 : blk_78.length = 20 := by rfl
-private def blk_79 : List Entry := [(1582, 2939, 224, (.pock 74612741704817 362992 2 [((.small 13499), 1, 23453337228225), ((.small 15227), 1, 17544744763997)])), (1583, 3137, 28, (.pock 96840735126017 928256 2 [((.small 4799), 1, 88819549548660), ((.small 21739), 1, 13328877119912)])), (1584, 3023, 144, (.pock 83513142265537 3927744 2 [((.small 3847), 1, 63738103928236), ((.small 5527), 1, 30880739111676)])), (1585, 3049, 120, (.pock 86423278912801 1298400 2 [((.small 887), 1, 67208592945826), ((.small 75041), 1, 57640278130747)])), (1586, 3167, 4, (.pock 100598673352577 957824 2 [((.small 1901), 1, 83996251806312), ((.small 55249), 1, 75385088044710)])), (1587, 2693, 480, (.pock 52648199718001 2634000 2 [((.small 547), 1, 12142715840650), ((.small 36541), 1, 23530075796690)])), (1588, 2971, 204, (.pock 77914853930737 7344 2 [((.pock 10609321069 3492 2 [((.pock 3038179 858 2 [((.small 3541), 1, 437172)]), 1, 10443570624)]), 1, 22995164179572)])), (1589, 2837, 340, (.pock 64792826307761 110960 2 [((.small 101), 1, 32098572609214), ((.small 463), 1, 57042508398370), ((.small 12487), 1, 29688079192406)])), (1590, 2699, 480, (.pock 53118495889201 3553200 2 [((.small 281), 1, 15821506667654), ((.small 53201), 1, 17614388300366)])), (1591, 2791, 390, (.pock 60702264491761 185040 2 [((.small 4349), 1, 37911150722839), ((.small 75431), 1, 41889946029634)])), (1592, 2143, 1040, (.pock 22260446377601 1628800 2 [((.small 2339), 1, 12804058936420), ((.small 5843), 1, 6331366724801)])), (1593, 2699, 486, (.pock 53121200279617 955584 2 [((.small 101), 1, 4772166684190), ((.small 277), 1, 13338836929632), ((.small 1987), 1, 41764310081981)])), (1594, 2179, 1008, (.pock 23576279389777 60336 2 [((.small 16981), 1, 4647017785234), ((.small 23011), 1, 9939134354332)])), (1595, 3109, 80, (.pock 93429296466161 313360 2 [((.small 7457), 1, 71646916183647), ((.small 39983), 1, 9117584738879)])), (1596, 3041, 150, (.pock 85520110127761 5932080 2 [((.small 1663), 1, 59880324034338), ((.small 8669), 1, 30761845531345)])), (1597, 2381, 812, (.pock 32574120954257 31024 2 [((.small 17033), 1, 6547391458432), ((.small 61643), 1, 26332919887719)])), (1598, 2843, 352, (.pock 65344567058417 1072 2 [((.pock 60955752853 166428 2 [((.pock 366259 6 2 [((.small 61043), 1, 63950)]), 1, 47756432633)]), 1, 9454933869143)])), (1599, 1523, 1674, (.pock 13232965562017 99744 2 [((.small 3457), 1, 704362051930), ((.small 38377), 1, 10012964911519)])), (1600, 2179, 1020, (.pock 23626325497681 98640 2 [((.small 353), 1, 11546182382720), ((.small 601), 1, 23486843437425), ((.small 1129), 1, 20042227197899)])), (1601, 1697, 1504, (.pock 13410016260737 14464 2 [((.small 12619), 1, 2446553084807), ((.small 73471), 1, 8863455660140)]))]
-private lemma blkOK_79 : checkBlk 1582 blk_79 = true := by decide +kernel
-private lemma blkLen_79 : blk_79.length = 20 := by rfl
-private def blk_80 : List Entry := [(1602, 2671, 532, (.pock 50977497230657 1873472 2 [((.small 23), 2, 30875982235343), ((.small 51437), 1, 36658266976857)])), (1603, 2221, 984, (.pock 25270440012817 3792 2 [((.small 467), 2, 5457446251070), ((.small 30557), 1, 22984024705484)])), (1604, 1607, 1600, (.pock 13222642837601 106400 2 [((.small 9949), 1, 4246594914472), ((.small 12491), 1, 478091360920)])), (1605, 2459, 750, (.pock 36878757365761 30720 2 [((.small 18583), 1, 7905554780195), ((.small 64601), 1, 28542522024150)])), (1606, 2083, 1128, (.pock 20444918797777 63888 2 [((.small 6311), 1, 4904139725357), ((.small 50707), 1, 4195669864562)])), (1607, 2861, 352, (.pock 67014832074257 3746864 2 [((.small 2099), 1, 59742935532273), ((.small 8521), 1, 35143502438050)])), (1608, 3023, 192, (.pock 83514071238337 1242432 2 [((.small 1987), 1, 48501791140127), ((.small 33829), 1, 51454637388284)])), (1609, 2957, 260, (.pock 76459465094801 6206800 2 [((.small 757), 1, 65431253003829), ((.small 16273), 1, 30101805937900)])), (1610, 2131, 1088, (.pock 22023393085457 61936 2 [((.small 9011), 1, 20694008737802), ((.small 39461), 1, 10096474981102)])), (1611, 3011, 210, (.pock 82196494796641 950880 2 [((.small 3371), 1, 65146598189827), ((.small 25643), 1, 69407584283714)])), (1612, 2239, 984, (.pock 26068901842177 321792 2 [((.small 1777), 1, 13988399317662), ((.small 45589), 1, 25811345087465)])), (1613, 2833, 392, (.pock 64438506865217 704 2 [((.pock 91531969979 122 2 [((.small 7177), 1, 8909877965), ((.pock 104537 8 2 [((.small 73), 1, 53070), ((.small 179), 1, 58735)]), 1, 69371422478)]), 1, 1319419852890)])), (1614, 2887, 340, (.pock 69481737643361 115360 2 [((.small 8713), 1, 2895274951584), ((.small 69127), 1, 33257730451983)])), (1615, 1747, 1482, (.pock 14138598049057 3058848 2 [((.small 181), 1, 12468220023), ((.small 25537), 1, 22672374797)])), (1616, 2111, 1120, (.pock 21432316215041 738560 2 [((.small 631), 1, 17693082812844), ((.small 45989), 1, 10860227772352)])), (1617, 3229, 4, (.pock 108710671926737 23056 2 [((.small 64747), 1, 74059811311595), ((.small 72823), 1, 77870913499391)])), (1618, 2311, 924, (.pock 29252234258017 229152 2 [((.small 79), 1, 4970865520295), ((.small 383), 1, 2976711190652), ((.small 4219), 1, 17413975586903)])), (1619, 2857, 380, (.pock 66646425037601 800 2 [((.pock 83308031297 3136 2 [((.small 149), 1, 5402253954), ((.pock 178289 176 2 [((.small 1013), 1, 3658)]), 1, 5688124668)]), 1, 46187298328380)])), (1620, 1949, 1290, (.pock 17198598367201 55200 2 [((.small 79), 1, 2681709593884), ((.small 1787), 1, 14484613403668), ((.small 2207), 1, 2830956584701)])), (1621, 3169, 72, (.pock 100853058312577 35712 2 [((.small 977), 1, 66932149138860), ((.small 1291), 1, 39500612916365), ((.small 2239), 1, 50530068673511)]))]
-private lemma blkOK_80 : checkBlk 1602 blk_80 = true := by decide +kernel
-private lemma blkLen_80 : blk_80.length = 20 := by rfl
-private def blk_81 : List Entry := [(1622, 2971, 272, (.pock 77918595671537 28016 2 [((.small 44623), 1, 13880240368036), ((.small 62327), 1, 59938486114072)])), (1623, 3229, 16, (.pock 108710671992017 945232 2 [((.pock 115009513 24 2 [((.pock 4792063 1122 2 [((.small 4271), 1, 1827708)]), 1, 87937812)]), 1, 80344059498767)])), (1624, 2351, 896, (.pock 31194464424257 116032 2 [((.small 127), 1, 16844129556632), ((.small 401), 1, 15061072425868), ((.small 5279), 1, 5353393012097)])), (1625, 1949, 1300, (.pock 17285469557201 774800 2 [((.small 223), 1, 5765936235970), ((.small 100043), 1, 4958759466279)])), (1626, 2549, 702, (.pock 42459075537217 2728128 2 [((.small 1619), 1, 30857811372390), ((.small 9613), 1, 16636938944653)])), (1627, 2269, 984, (.pock 27443140667857 24624 2 [((.small 313), 1, 17254811985235), ((.small 991), 1, 17494193903959), ((.small 3593), 1, 25301034738796)])), (1628, 1583, 1672, (.pock 14094769581377 1331264 2 [((.small 307), 1, 4521431982244), ((.small 34487), 1, 12375590236527)])), (1629, 1753, 1504, (.pock 14560100698337 1096864 2 [((.small 239), 1, 8878550731320), ((.small 55541), 1, 10879184767973)])), (1630, 1783, 1476, (.pock 14852800257697 821664 2 [((.small 2731), 1, 3634961312755), ((.small 6619), 1, 226125919943)])), (1631, 2861, 400, (.pock 67025079873041 109840 2 [((.small 9833), 1, 37921539238382), ((.small 62057), 1, 41868406514009)])), (1632, 3023, 240, (.pock 83516030043841 250560 2 [((.small 73), 1, 71188045628490), ((.small 883), 1, 46947523007550), ((.small 5171), 1, 10682571687212)])), (1633, 2143, 1122, (.pock 22675376743057 70992 2 [((.small 14879), 1, 10319318709292), ((.small 21467), 1, 4009938150762)])), (1634, 2287, 980, (.pock 28279128036161 1449920 2 [((.small 701), 1, 6069742828035), ((.small 27823), 1, 9285450962290)])), (1635, 2969, 300, (.pock 77711637431521 133920 2 [((.small 18313), 1, 40096283244745), ((.small 31687), 1, 31594599228295)])), (1636, 2803, 468, (.pock 61777419175057 5832528 2 [((.small 2711), 1, 27673802414366), ((.small 3907), 1, 31054301719265)])), (1637, 2129, 1144, (.pock 22257624352577 59968 2 [((.small 4013), 1, 6741693688646), ((.small 92489), 1, 20284122104752)])), (1638, 3257, 18, (.pock 112530703691377 455472 2 [((.small 3581), 1, 382772445041), ((.small 68993), 1, 35056529822610)])), (1639, 2029, 1248, (.pock 19374198529297 8112 2 [((.small 48029), 1, 932227491626), ((.small 49727), 1, 1611647771302)])), (1640, 2663, 616, (.pock 50434337737697 2107808 2 [((.small 11), 3, 36626519166401), ((.small 17977), 1, 29155364890458)])), (1641, 3137, 144, (.pock 96841164493057 162048 2 [((.small 14639), 1, 68699218584253), ((.small 40823), 1, 49354480403484)]))]
-private lemma blkOK_81 : checkBlk 1622 blk_81 = true := by decide +kernel
-private lemma blkLen_81 : blk_81.length = 20 := by rfl
-private def blk_82 : List Entry := [(1642, 3079, 204, (.pock 89876701309537 100832 2 [((.small 3), 5, 3836739187756), ((.small 823), 1, 65372554830600), ((.small 4457), 1, 13176090463363)])), (1643, 3109, 176, (.pock 93430215018737 729808 2 [((.pock 128020267 6138 2 [((.small 20857), 1, 98436465)]), 1, 34610747249184)])), (1644, 2699, 588, (.pock 53184950642737 1287792 2 [((.small 3863), 1, 45710356216), ((.small 10691), 1, 8197825968165)])), (1645, 2179, 1110, (.pock 24061963747681 303840 2 [((.small 5653), 1, 4133288406355), ((.small 14009), 1, 23339319302881)])), (1646, 3011, 280, (.pock 82200696546641 4468240 2 [((.pock 18396661 60 2 [((.small 379), 1, 17926557), ((.small 809), 1, 7548248)]), 1, 57720903776763)])), (1647, 2837, 456, (.pock 64822700327857 234768 2 [((.small 89), 1, 3344238801971), ((.small 653), 1, 52722994930268), ((.small 4751), 1, 62686704511285)])), (1648, 2251, 1044, (.pock 26862459618097 113328 2 [((.small 7001), 1, 15831774433705), ((.small 33857), 1, 7342871994599)])), (1649, 3257, 40, (.pock 112530706146401 800 2 [((.pock 140663382683 264466 2 [((.pock 531877 12 2 [((.small 127), 1, 284881), ((.small 349), 1, 512457)]), 1, 15430267118)]), 1, 99431250722033)])), (1650, 3203, 96, (.pock 105251454240337 81936 2 [((.small 26153), 1, 52318079516155), ((.small 49117), 1, 104325301079312)])), (1651, 2473, 828, (.pock 37872166622497 67296 2 [((.small 9941), 1, 849195899581), ((.small 56611), 1, 31640133528979)])), (1652, 2887, 416, (.pock 69498322662497 521248 2 [((.small 6173), 1, 12060457835860), ((.small 21599), 1, 32644462076118)])), (1653, 1889, 1416, (.pock 16753164322177 203904 2 [((.small 5171), 1, 3142733133001), ((.small 15889), 1, 14239041015375)])), (1654, 2797, 510, (.pock 61270251067681 389280 2 [((.small 9497), 1, 1216499546342), ((.small 16573), 1, 51023978948677)])), (1655, 3307, 2, (.pock 119601542190017 63424 2 [((.small 38783), 1, 64050878165528), ((.small 48623), 1, 94934797356292)])), (1656, 2969, 342, (.pock 77717218008817 59184 2 [((.small 15511), 1, 30421146015740), ((.small 84659), 1, 8928300251502)])), (1657, 3253, 60, (.pock 111978927436081 171120 2 [((.small 137), 1, 97454816281574), ((.small 193), 1, 86660111532477), ((.small 24749), 1, 28301518522984)])), (1658, 3203, 112, (.pock 105251526657617 16 2 [((.pock 6578220416101 300 2 [((.pock 21927401387 22 2 [((.small 7103), 1, 9849883754), ((.pock 140321 160 2 [((.small 877), 1, 48557)]), 1, 847045513)]), 1, 2841178366393)]), 1, 58021239086896)])), (1659, 2381, 936, (.pock 32906930645137 182352 2 [((.small 12227), 1, 30106152606634), ((.small 14759), 1, 11990894193784)])), (1660, 2551, 768, (.pock 42696763126177 1394592 2 [((.small 3593), 1, 13921101983028), ((.small 8521), 1, 4892794743745)])), (1661, 3221, 100, (.pock 107637425775281 215120 2 [((.small 10009), 1, 34077802992477), ((.small 49991), 1, 47729010878003)]))]
-private lemma blkOK_82 : checkBlk 1642 blk_82 = true := by decide +kernel
-private lemma blkLen_82 : blk_82.length = 20 := by rfl
-private def blk_83 : List Entry := [(1662, 1667, 1656, (.pock 15242630811217 3984 2 [((.small 56531), 1, 3607592267120), ((.small 67679), 1, 2562310293467)])), (1663, 3259, 66, (.pock 112807380583297 911232 2 [((.pock 123796553 8056 2 [((.small 11), 2, 100845473), ((.small 127), 1, 98665959)]), 1, 17958743191243)])), (1664, 3019, 308, (.pock 83080575616817 1265872 2 [((.small 2693), 1, 67049805630326), ((.small 24371), 1, 71312447218911)])), (1665, 2729, 600, (.pock 55593977448481 515040 2 [((.small 67), 1, 26714975280275), ((.small 71), 1, 50016979396949), ((.small 22691), 1, 20601223788955)])), (1666, 3191, 140, (.pock 103683303475361 953120 2 [((.small 1213), 1, 94016354381534), ((.small 89681), 1, 71982512319118)])), (1667, 2833, 500, (.pock 64477394240321 176320 2 [((.small 11443), 1, 2567776021470), ((.small 31957), 1, 51917745434484)])), (1668, 2791, 544, (.pock 60766708197857 1644064 2 [((.small 1747), 1, 17898166918005), ((.small 21157), 1, 27620029896856)])), (1669, 2633, 704, (.pock 48307811990177 515488 2 [((.small 1871), 1, 969327293426), ((.small 50087), 1, 44238478784858)])), (1670, 2179, 1160, (.pock 24354532697681 493040 2 [((.small 6271), 1, 17724749794962), ((.small 7877), 1, 17168032399890)])), (1671, 2549, 792, (.pock 42609679880497 143376 2 [((.small 13337), 1, 36766724144505), ((.small 22283), 1, 33066824264501)])), (1672, 2731, 612, (.pock 55767432014257 188112 2 [((.small 5791), 1, 11065897005390), ((.small 51193), 1, 4952014326868)])), (1673, 3041, 304, (.pock 85528144594817 150689 3 [((.small 2), 7, 42764072297408), ((.small 233), 1, 11564807154646), ((.small 19031), 1, 35659426452356)])), (1674, 3041, 306, (.pock 85528371578257 28368 2 [((.small 743), 1, 29453770988052), ((.small 1301), 1, 53299189594380), ((.small 3119), 1, 7217483576913)])), (1675, 3229, 120, (.pock 108710879286481 8502960 2 [((.small 2663), 1, 36738864861518), ((.small 4801), 1, 73151576416129)])), (1676, 2063, 1288, (.pock 20865367324097 421952 2 [((.small 1741), 1, 17750901345052), ((.small 28403), 1, 15455361114336)])), (1677, 2273, 1080, (.pock 28053510867841 263040 2 [((.small 239), 1, 21075297540311), ((.small 293), 1, 18268671963046), ((.small 1523), 1, 2098209001877)])), (1678, 3301, 54, (.pock 118735921856257 2926848 2 [((.small 2131), 1, 51920150738382), ((.small 19037), 1, 68158533219594)])), (1679, 1693, 1664, (.pock 15882168388817 28976 2 [((.small 13037), 1, 6754280002741), ((.small 42043), 1, 4152826403149)])), (1680, 2663, 696, (.pock 50525009742817 203616 2 [((.small 6079), 1, 33630480244080), ((.small 40819), 1, 14844321231599)])), (1681, 2137, 1224, (.pock 23099910426337 47904 2 [((.small 6551), 1, 7301942575216), ((.small 73609), 1, 9415274826211)]))]
-private lemma blkOK_83 : checkBlk 1662 blk_83 = true := by decide +kernel
-private lemma blkLen_83 : blk_83.length = 20 := by rfl
-private def blk_84 : List Entry := [(1682, 3361, 2, (.pock 127606868135057 3376 2 [((.pock 37798242931 630 2 [((.small 3361), 1, 32737682759), ((.small 17851), 1, 36120130649)]), 1, 101254294826468)])), (1683, 2053, 1312, (.pock 20727640072817 259408 2 [((.small 4673), 1, 15866312005805), ((.small 17099), 1, 6278163137203)])), (1684, 2383, 984, (.pock 33185028440257 280896 2 [((.small 2357), 1, 3508677245743), ((.small 50123), 1, 1976232263249)])), (1685, 1489, 1880, (.pock 17407608888641 246080 2 [((.small 2593), 1, 16232243016012), ((.small 27281), 1, 13763134653041)])), (1686, 3203, 168, (.pock 105252165899857 88848 2 [((.small 14639), 1, 29631111411371), ((.small 80923), 1, 91515408924667)])), (1687, 2729, 644, (.pock 55636383398177 49952 2 [((.small 593), 1, 38376813298373), ((.small 647), 1, 42283345574591), ((.small 2903), 1, 49590100527031)])), (1688, 3371, 4, (.pock 129132336777137 2270576 2 [((.small 1151), 1, 64533277400716), ((.small 49411), 1, 116625388761689)])), (1689, 3169, 208, (.pock 100854903212417 1772416 2 [((.small 593), 1, 87944538203908), ((.small 95957), 1, 51842215835508)])), (1690, 3067, 312, (.pock 88491511161457 1953744 2 [((.small 163), 1, 24918392635183), ((.small 241), 1, 62636256230809), ((.small 1153), 1, 31887752735672)])), (1691, 2381, 1000, (.pock 33139386443921 39920 2 [((.small 17209), 1, 29341282553197), ((.small 48239), 1, 8019434682267)])), (1692, 3319, 64, (.pock 121347007186337 60512 2 [((.small 21401), 1, 49698280445418), ((.small 93703), 1, 24017900448065)])), (1693, 2521, 864, (.pock 40948886582497 1503648 2 [((.small 509), 1, 18818054058467), ((.small 53503), 1, 18092528051733)])), (1694, 3359, 28, (.pock 127303404274817 2296448 2 [((.small 37), 2, 124409782926050), ((.small 40493), 1, 5769252739172)])), (1695, 3329, 60, (.pock 122816078542081 668745 13 [((.small 2), 8, 61408039271040), ((.small 401), 1, 85299463320873), ((.small 1789), 1, 28417366111555)])), (1696, 2791, 600, (.pock 60808730081761 41760 2 [((.small 193), 1, 24845427846845), ((.small 1399), 1, 35996426231256), ((.small 5393), 1, 18663646186705)])), (1697, 2861, 532, (.pock 67079582457617 8098448 2 [((.small 691), 1, 15193166211801), ((.small 11987), 1, 43446936219137)])), (1698, 2207, 1188, (.pock 25717061867137 18048 2 [((.small 18583), 1, 1596225912493), ((.small 76679), 1, 25053254843853)])), (1699, 3089, 308, (.pock 91057255548737 713792 2 [((.small 2069), 1, 7368901713501), ((.small 61657), 1, 25256921836393)])), (1700, 1499, 1900, (.pock 18081113494001 394000 2 [((.small 4621), 1, 16695465950483), ((.small 9931), 1, 12329311712691)])), (1701, 3209, 192, (.pock 106043592932257 5750304 2 [((.small 769), 1, 54090589625367), ((.small 23981), 1, 21966254620674)]))]
-private lemma blkOK_84 : checkBlk 1682 blk_84 = true := by decide +kernel
-private lemma blkLen_84 : blk_84.length = 20 := by rfl
-private def blk_85 : List Entry := [(1702, 2543, 860, (.pock 42367144148801 36800 2 [((.small 193), 1, 22937075728274), ((.small 293), 1, 20416370621415), ((.small 20359), 1, 6550857609748)])), (1703, 1453, 1952, (.pock 18975620014097 28304 2 [((.small 25733), 1, 5125044462935), ((.small 26053), 1, 6361510791871)])), (1704, 2647, 760, (.pock 49426191438881 30880 2 [((.pock 1600589101 2244 2 [((.small 5), 2, 363685321), ((.small 103), 1, 418670831), ((.small 277), 1, 97970552)]), 1, 10334286631565)])), (1705, 3229, 180, (.pock 108711721686481 5604720 2 [((.small 463), 1, 90246621950818), ((.small 41893), 1, 12704335334592)])), (1706, 3391, 20, (.pock 132224264412161 1838080 2 [((.small 4297), 1, 116303814807992), ((.small 16741), 1, 32684781565996)])), (1707, 3023, 390, (.pock 83535846693841 5674320 2 [((.small 569), 1, 74857754102452), ((.small 25873), 1, 7916984599273)])), (1708, 2731, 684, (.pock 55846038043057 208272 2 [((.small 9521), 1, 22027995799360), ((.small 28163), 1, 41253772126934)])), (1709, 3329, 88, (.pock 122816125551617 7168 2 [((.pock 17133946087 6 2 [((.pock 2855657681 43280 2 [((.small 65981), 1, 278852065)]), 1, 7887054548)]), 1, 32959710123002)])), (1710, 1709, 1710, (.pock 17080738313761 3310560 2 [((.small 1709), 1, 2123306937593), ((.small 3019), 1, 7142609349217)])), (1711, 2017, 1404, (.pock 20436667906177 2544768 2 [((.small 2539), 1, 20084648560008), ((.small 3163), 1, 12991176894269)])), (1712, 3391, 32, (.pock 132224265300737 41216 2 [((.small 42767), 1, 49166349586982), ((.small 75013), 1, 36795252175831)])), (1713, 3389, 36, (.pock 131912600152657 5289936 2 [((.small 1553), 1, 52220851919703), ((.small 16057), 1, 8789969431563)])), (1714, 1579, 1848, (.pock 17879186014897 2018832 2 [((.small 457), 1, 10442352661939), ((.small 19379), 1, 10760499492912)])), (1715, 2141, 1288, (.pock 23764060217297 70672 2 [((.small 12619), 1, 20527684975759), ((.small 26647), 1, 11089256520587)])), (1716, 3391, 40, (.pock 132224266812161 55040 2 [((.small 24091), 1, 11963213494763), ((.small 99719), 1, 11435149776408)])), (1717, 3217, 216, (.pock 107105819912257 3144768 2 [((.small 4931), 1, 58635664380243), ((.small 6907), 1, 98080769518840)])), (1718, 2903, 532, (.pock 71101325037857 98656 2 [((.small 9733), 1, 12953053726714), ((.small 74047), 1, 66808967634883)])), (1719, 3221, 216, (.pock 107639502557617 310032 2 [((.small 3709), 1, 80886825848891), ((.small 93607), 1, 35569057095075)])), (1720, 3331, 108, (.pock 123111609953617 32112 2 [((.small 40771), 1, 69565261475731), ((.small 94033), 1, 35486058427985)])), (1721, 3313, 128, (.pock 120472163924417 37952 2 [((.small 35803), 1, 103250343236465), ((.small 88661), 1, 2216848721607)]))]
-private lemma blkOK_85 : checkBlk 1702 blk_85 = true := by decide +kernel
-private lemma blkLen_85 : blk_85.length = 20 := by rfl
-private def blk_86 : List Entry := [(1722, 2939, 504, (.pock 74674748202097 1145424 2 [((.small 2377), 1, 57425540583718), ((.small 27427), 1, 7498827415880)])), (1723, 2917, 528, (.pock 72478912532977 130896 2 [((.small 19963), 1, 38594825613214), ((.small 27737), 1, 38968526592366)])), (1724, 3391, 56, (.pock 132224274086657 58112 2 [((.pock 2275335113 6488 2 [((.pock 350699 2 2 [((.pock 175349 236 2 [((.small 743), 1, 68316)]), 1, 116900)]), 1, 2072702630)]), 1, 126434142645317)])), (1725, 3361, 88, (.pock 127606928104577 9292928 2 [((.small 1229), 1, 23578672997946), ((.small 11173), 1, 26186437211692)])), (1726, 2341, 1110, (.pock 31551550248961 1143135 11 [((.small 2), 11, 15775775124480), ((.small 13477), 1, 28312334495921)])), (1727, 3037, 416, (.pock 85100484089297 471952 2 [((.pock 180315973 3852 2 [((.small 46811), 1, 72132792)]), 1, 10478385364567)])), (1728, 2671, 784, (.pock 51275196644417 319552 2 [((.small 9371), 1, 30353641171393), ((.small 17123), 1, 29359021378345)])), (1729, 3307, 150, (.pock 119602048440001 840000 2 [((.small 1697), 1, 56247256616239), ((.small 83903), 1, 3586898598618)])), (1730, 3319, 140, (.pock 121347374569121 469280 2 [((.small 4649), 1, 3254649081708), ((.small 55621), 1, 33301619201755)])), (1731, 3167, 294, (.pock 100606144534417 144 2 [((.pock 698653781489 342992 2 [((.pock 2036939 226 2 [((.small 9013), 1, 1943069)]), 1, 15256378811)]), 1, 5017114479760)])), (1732, 1423, 2040, (.pock 21419252015041 31680 2 [((.small 163), 1, 14981000442967), ((.small 283), 1, 9416703993714), ((.small 14657), 1, 8449727102257)])), (1733, 3457, 8, (.pock 142822791824897 512 2 [((.pock 278950765283 9758 2 [((.small 139), 1, 161951587020), ((.pock 205661 140 2 [((.small 13), 1, 38702), ((.small 113), 1, 14086)]), 1, 80248563696)]), 1, 52927712580562)])), (1734, 3407, 60, (.pock 134737528267201 494400 2 [((.small 8171), 1, 106736288297579), ((.small 33353), 1, 104081515195941)])), (1735, 2857, 612, (.pock 66765856885537 60384 2 [((.small 18307), 1, 47591955765505), ((.small 60397), 1, 31619204540612)])), (1736, 2659, 812, (.pock 50423607929297 707728 2 [((.small 4451), 1, 39423963902337), ((.small 16007), 1, 26446742433303)])), (1737, 2897, 576, (.pock 70545961141057 241344 2 [((.small 3167), 1, 6701425654001), ((.small 92297), 1, 43285206470642)])), (1738, 3463, 12, (.pock 143816914252897 674976 2 [((.small 4903), 1, 65413269736055), ((.small 43457), 1, 89142798355639)])), (1739, 2861, 616, (.pock 67143466728977 186736 2 [((.small 6367), 1, 17877106444919), ((.small 56473), 1, 16148440529593)])), (1740, 3319, 160, (.pock 121347645769121 6448160 2 [((.small 1061), 1, 45600027947155), ((.small 17737), 1, 34635345381042)])), (1741, 2617, 864, (.pock 47461797296737 9888 2 [((.small 67883), 1, 21059028973235), ((.small 70709), 1, 11508101270340)]))]
-private lemma blkOK_86 : checkBlk 1722 blk_86 = true := by decide +kernel
-private lemma blkLen_86 : blk_86.length = 20 := by rfl
-private def blk_87 : List Entry := [(1742, 1499, 1984, (.pock 20543124791537 19472 2 [((.small 11933), 1, 15607018074604), ((.small 88411), 1, 15802346310909)])), (1743, 2939, 546, (.pock 74699097223297 244608 2 [((.small 173), 1, 67014950367328), ((.small 439), 1, 52194051776330), ((.small 4021), 1, 31807975296941)])), (1744, 3467, 20, (.pock 144482539727921 127280 2 [((.pock 1135155089 16 2 [((.small 2239), 1, 637435294), ((.small 31687), 1, 682581682)]), 1, 59908468126956)])), (1745, 2273, 1216, (.pock 28879445474177 3186304 2 [((.small 257), 1, 26574629277289), ((.small 35267), 1, 5589993635482)])), (1746, 2789, 702, (.pock 60748244729857 75501 5 [((.small 2), 14, 30374122364928), ((.small 49109), 1, 52720405878211)])), (1747, 2203, 1290, (.pock 26322866407681 387840 2 [((.small 1051), 1, 4980064039710), ((.small 64577), 1, 18789406228724)])), (1748, 2087, 1408, (.pock 22901144825057 1712288 2 [((.small 2081), 1, 15751706469173), ((.small 6427), 1, 6329737215314)])), (1749, 1481, 2016, (.pock 21329009309857 30048 2 [((.small 10831), 1, 5594715321512), ((.small 65537), 1, 5458956390204)])), (1750, 3491, 8, (.pock 148524943304657 1978544 2 [((.pock 75067799 1898 2 [((.small 39551), 1, 3042120)]), 1, 106341370008307)])), (1751, 2957, 544, (.pock 76542473450897 1377136 2 [((.small 7351), 1, 3435729069248), ((.small 7561), 1, 63610646834210)])), (1752, 1721, 1782, (.pock 18856454783857 677616 2 [((.small 1931), 1, 13415416997062), ((.small 14411), 1, 6997206657634)])), (1753, 2713, 792, (.pock 54568491941857 206688 2 [((.small 5273), 1, 45499843355378), ((.small 50069), 1, 25199331336172)])), (1754, 2687, 820, (.pock 52580074120961 1857280 2 [((.pock 28310257 208 7 [((.small 3), 3, 3484008), ((.small 71), 2, 12923620)]), 1, 11457373874114)])), (1755, 3041, 468, (.pock 85567575390337 116352 2 [((.small 13), 2, 27611382606702), ((.small 1499), 1, 34024150933337), ((.small 2903), 1, 337896538476)])), (1756, 3251, 260, (.pock 111708351898001 286000 2 [((.small 19), 2, 30478832693189), ((.small 199), 1, 18826258254379), ((.small 5437), 1, 85914811437589)])), (1757, 1609, 1904, (.pock 19844495878817 22624 2 [((.small 9181), 1, 7876499814714), ((.small 95539), 1, 6267439291183)])), (1758, 2099, 1416, (.pock 23431332014737 42096 2 [((.small 89), 2, 13454855171201), ((.small 70271), 1, 2481254969522)])), (1759, 2789, 728, (.pock 60786271987697 349168 2 [((.small 43), 2, 19670942281847), ((.small 94153), 1, 25155931197829)])), (1760, 2999, 520, (.pock 80965170148001 404000 2 [((.small 12007), 1, 7554963097494), ((.small 16691), 1, 10475357305164)])), (1761, 2753, 768, (.pock 57789269773057 62208 2 [((.small 27997), 1, 48136265748945), ((.small 33181), 1, 40572064755808)]))]
-private lemma blkOK_87 : checkBlk 1742 blk_87 = true := by decide +kernel
-private lemma blkLen_87 : blk_87.length = 20 := by rfl
-private def blk_88 : List Entry := [(1762, 3511, 12, (.pock 151957912169377 26784 2 [((.small 55333), 1, 39063684439727), ((.small 102533), 1, 27625846353051)])), (1763, 3461, 64, (.pock 143484982124657 13136 2 [((.pock 10923034571 33530 2 [((.pock 325769 344 2 [((.small 947), 1, 11709)]), 1, 9739713367)]), 1, 82523250964150)])), (1764, 1511, 2016, (.pock 21730818334177 1082592 2 [((.small 4327), 1, 15206622744622), ((.small 4639), 1, 8841519438997)])), (1765, 3527, 2, (.pock 154746857593457 4336 2 [((.pock 35688850921 360 2 [((.small 691), 1, 8913076272), ((.pock 143467 6 2 [((.small 23911), 1, 134358)]), 1, 13941106992)]), 1, 122371324041078)])), (1766, 2551, 980, (.pock 43271238935201 469600 2 [((.small 2927), 1, 540607118227), ((.small 31481), 1, 35862780013117)])), (1767, 3469, 64, (.pock 144816234126737 4672048 2 [((.pock 30996307 198 2 [((.small 37), 1, 280107), ((.small 4231), 1, 10586153)]), 1, 105822179744043)])), (1768, 1663, 1872, (.pock 19929079113217 48867 5 [((.small 2), 9, 9964539556608), ((.small 523), 1, 15317041556345), ((.small 1523), 1, 10127219141639)])), (1769, 3449, 88, (.pock 141505383120737 2101408 2 [((.small 4229), 1, 128132685655833), ((.small 15923), 1, 71333914048123)])), (1770, 3251, 288, (.pock 111710661845137 874032 2 [((.small 2477), 1, 29509398466017), ((.small 51599), 1, 68830641453755)])), (1771, 3469, 72, (.pock 144816244223377 174192 2 [((.small 11), 4, 4213581785564), ((.small 56783), 1, 67087195031211)])), (1772, 2663, 880, (.pock 50890046241761 689120 2 [((.small 11), 3, 38163096305114), ((.small 113), 1, 20882724119769), ((.small 491), 1, 27418078436285)])), (1773, 2843, 702, (.pock 65572070639617 4635531 5 [((.small 2), 11, 32786035319808), ((.small 6907), 1, 2732641157125)])), (1774, 2857, 690, (.pock 66852244887601 70800 2 [((.small 173), 1, 53353467713244), ((.small 263), 1, 41758112220931), ((.small 20753), 1, 25626314521462)])), (1775, 1877, 1672, (.pock 20227727851697 67024 2 [((.small 73), 1, 11091378902402), ((.small 829), 1, 6445141992459), ((.small 4987), 1, 3240803899989)])), (1776, 2417, 1134, (.pock 35781349922257 156144 2 [((.small 11587), 1, 15869721144343), ((.small 19777), 1, 25477827647057)])), (1777, 2383, 1170, (.pock 34121395968721 531120 2 [((.small 4007), 1, 30056839167098), ((.small 16033), 1, 14212529248158)])), (1778, 3499, 56, (.pock 149891083320497 9296 2 [((.pock 16124255951 10450 2 [((.pock 1542991 570 2 [((.small 2707), 1, 963238)]), 1, 11090071629)]), 1, 29830282144306)])), (1779, 2689, 868, (.pock 52850973903617 2514176 2 [((.small 509), 1, 34833810534564), ((.small 41299), 1, 34205638394796)])), (1780, 2287, 1272, (.pock 29974632100417 320832 2 [((.small 1747), 1, 29629272713243), ((.small 53479), 1, 29359430259180)])), (1781, 1601, 1960, (.pock 21327889926401 2156800 2 [((.small 1753), 1, 20842427242410), ((.small 5641), 1, 8238593139043)]))]
-private lemma blkOK_88 : checkBlk 1762 blk_88 = true := by decide +kernel
-private lemma blkLen_88 : blk_88.length = 20 := by rfl
-private def blk_89 : List Entry := [(1782, 3559, 4, (.pock 160439740923617 1924384 2 [((.small 1249), 1, 72380856007960), ((.small 66751), 1, 82812853862450)])), (1783, 2593, 972, (.pock 46100072681857 477333 5 [((.small 2), 7, 23050036340928), ((.small 739), 1, 45654030989353), ((.small 1021), 1, 687352324656)])), (1784, 3119, 448, (.pock 94677398537537 64 2 [((.pock 1479334352149 828 2 [((.pock 1786635691 210 2 [((.pock 8507789 116 2 [((.small 71), 1, 3384326), ((.small 1033), 1, 8123847)]), 1, 386364669)]), 1, 841351459961)]), 1, 81538329414047)])), (1785, 3407, 162, (.pock 134738204054737 122064 2 [((.small 12373), 1, 122404521849291), ((.small 89213), 1, 62207421799444)])), (1786, 3391, 180, (.pock 132225314012161 936960 2 [((.small 7253), 1, 9941942577777), ((.small 19457), 1, 72212929502105)])), (1787, 3517, 56, (.pock 152999320200017 395312 2 [((.small 10771), 1, 136103777878869), ((.small 35933), 1, 131316732673503)])), (1788, 2777, 798, (.pock 59876283503857 125904 2 [((.small 5869), 1, 9499594276399), ((.small 81031), 1, 2210764342882)])), (1789, 3373, 204, (.pock 129440796174097 1092432 2 [((.small 4943), 1, 72905161808801), ((.small 23971), 1, 2421404148095)])), (1790, 3467, 112, (.pock 144482696919857 3367184 2 [((.small 2269), 1, 79352882944712), ((.small 18911), 1, 59682164799050)])), (1791, 2341, 1240, (.pock 32397693598961 303920 2 [((.small 1627), 1, 15580408026013), ((.small 65519), 1, 18825964116673)])), (1792, 2467, 1116, (.pock 38591639963857 1039248 2 [((.small 1303), 1, 4046693968495), ((.small 28499), 1, 12591854665113)])), (1793, 3329, 256, (.pock 122820360549377 222208 2 [((.pock 552726997 12 2 [((.small 6079), 1, 43306457), ((.small 7577), 1, 123336261)]), 1, 51397665534821)])), (1794, 3527, 60, (.pock 154746870553441 9272160 2 [((.small 11), 3, 153083585403352), ((.small 12539), 1, 153868361042789)])), (1795, 3461, 128, (.pock 143485233782897 5864624 2 [((.small 1051), 1, 140539283208534), ((.small 23279), 1, 34656996146561)])), (1796, 1871, 1720, (.pock 21006617970881 61760 2 [((.small 5897), 1, 3135374744424), ((.small 57679), 1, 17731648927670)])), (1797, 1693, 1900, (.pock 21247483330001 963632 2 [((.small 5), 4, 5377104824874), ((.small 35279), 1, 12149319114363)])), (1798, 3529, 66, (.pock 155098174628017 32688 2 [((.small 617), 1, 87182741837556), ((.small 2351), 1, 140600219788733), ((.small 3271), 1, 79083001996368)])), (1799, 1637, 1960, (.pock 21939052453361 37520 2 [((.small 8089), 1, 10270560859122), ((.small 72287), 1, 21623816863746)])), (1800, 1999, 1600, (.pock 22521623992001 4424000 2 [((.small 137), 1, 2527043161167), ((.small 37159), 1, 14494418523676)])), (1801, 2251, 1350, (.pock 28996005384001 72000 2 [((.small 311), 1, 20936111523742), ((.small 857), 1, 10657642459864), ((.small 1511), 1, 17245087156648)]))]
-private lemma blkOK_89 : checkBlk 1782 blk_89 = true := by decide +kernel
-private lemma blkLen_89 : blk_89.length = 20 := by rfl
-private def blk_90 : List Entry := [(1802, 3499, 104, (.pock 149891190471857 9488 2 [((.pock 15797975387 218 2 [((.pock 72467777 64 2 [((.pock 1132309 36 2 [((.small 71), 1, 926517), ((.small 443), 1, 685392)]), 1, 35511063)]), 1, 3251535219)]), 1, 35928716940772)])), (1803, 3137, 468, (.pock 96888706023937 572928 2 [((.small 1979), 1, 13032367835120), ((.small 85453), 1, 21449622488856)])), (1804, 3391, 216, (.pock 132226441034497 1077504 2 [((.small 1249), 1, 130906519447862), ((.small 98251), 1, 101670135773826)])), (1805, 2377, 1232, (.pock 34227747411617 612128 2 [((.small 761), 1, 22803828960808), ((.small 73477), 1, 8569311867685)])), (1806, 3191, 420, (.pock 103714036275361 157920 2 [((.small 7103), 1, 19027329429851), ((.small 92461), 1, 85195368175906)])), (1807, 2311, 1302, (.pock 31397017401457 9744 2 [((.small 56123), 1, 8932537446526), ((.small 57413), 1, 25739177253010)])), (1808, 2647, 968, (.pock 49970583655457 32 2 [((.pock 1561580739233 109856 2 [((.pock 14214797 4 2 [((.pock 3553699 6 2 [((.small 587), 1, 874765), ((.small 1009), 1, 2547562)]), 1, 6633572)]), 1, 28871405687)]), 1, 48651594611217)])), (1809, 3449, 168, (.pock 141506119745377 1759008 2 [((.small 37), 2, 121779103546466), ((.small 58763), 1, 121555164581205)])), (1810, 3571, 48, (.pock 162614554974097 2840592 2 [((.small 317), 1, 93808016541068), ((.small 419), 1, 72942741694553), ((.small 431), 1, 10844815648861)])), (1811, 3061, 560, (.pock 87890016577841 2906480 2 [((.small 5009), 1, 84752489310343), ((.small 6037), 1, 74231377012200)])), (1812, 3413, 210, (.pock 135691104557761 27840 2 [((.small 1453), 1, 130725770006260), ((.small 1759), 1, 70564053481522), ((.small 1907), 1, 63466698466330)])), (1813, 2617, 1008, (.pock 47936927070817 1926624 2 [((.small 313), 1, 5051442775483), ((.small 79493), 1, 39231882427544)])), (1814, 3607, 20, (.pock 169271783341601 2893600 2 [((.pock 58498681 120 2 [((.pock 487489 192 2 [((.small 2539), 1, 371715)]), 1, 13956706)]), 1, 73934551728246)])), (1815, 3041, 588, (.pock 85639142791297 3005568 2 [((.small 2953), 1, 1339636756515), ((.small 9649), 1, 45572706518079)])), (1816, 2647, 984, (.pock 50030089360417 1794528 3 [((.small 11), 2, 7436984374186), ((.small 113), 1, 41141439488614), ((.small 2039), 1, 33485801067753)])), (1817, 3253, 380, (.pock 111999765836081 135440 2 [((.small 16061), 1, 105960960761311), ((.small 51487), 1, 110285482197119)])), (1818, 3593, 42, (.pock 166659040414897 127536 2 [((.pock 1306760761 6120 2 [((.pock 213523 114 2 [((.small 1873), 1, 76000)]), 1, 148479044)]), 1, 99035346741778)])), (1819, 1723, 1914, (.pock 22233822128257 322944 2 [((.small 2161), 1, 16616534656993), ((.small 31859), 1, 8422317122896)])), (1820, 2939, 700, (.pock 74850324073841 1791440 2 [((.small 4021), 1, 63634607931129), ((.small 10391), 1, 1664041453783)])), (1821, 3191, 450, (.pock 103723925565361 882480 2 [((.small 4517), 1, 29884096374912), ((.small 26021), 1, 70493453263853)]))]
-private lemma blkOK_90 : checkBlk 1802 blk_90 = true := by decide +kernel
-private lemma blkLen_90 : blk_90.length = 20 := by rfl
-private def blk_91 : List Entry := [(1822, 3023, 620, (.pock 83660475643841 5766080 2 [((.small 563), 1, 68760320628262), ((.small 25771), 1, 29967431555423)])), (1823, 1949, 1696, (.pock 22703138562257 4912 2 [((.small 62653), 1, 4136207033739), ((.small 73771), 1, 22461297342786)])), (1824, 3631, 16, (.pock 173822101339457 530368 2 [((.small 13219), 1, 123561446467936), ((.small 24793), 1, 163478928369750)])), (1825, 3607, 42, (.pock 169271786293297 50352 2 [((.small 55711), 1, 69657671406521), ((.small 60343), 1, 101169448583488)])), (1826, 3259, 392, (.pock 112830974233457 9488 2 [((.pock 11891966087 2002 2 [((.pock 5940043 6 2 [((.small 431), 1, 5885639), ((.small 2297), 1, 3340504)]), 1, 6020132701)]), 1, 87658848474186)])), (1827, 3023, 630, (.pock 83670241893841 347760 2 [((.small 29), 1, 59896737184142), ((.small 179), 1, 72753257314903), ((.small 46349), 1, 28385572294873)])), (1828, 3361, 294, (.pock 127614339317137 336 2 [((.pock 379804581301 8700 2 [((.small 71), 1, 304074950108), ((.small 109), 1, 377365230379), ((.small 5641), 1, 370967878815)]), 1, 86190477669894)])), (1829, 3529, 128, (.pock 155098424088737 5792 2 [((.pock 26778042833 2416 2 [((.pock 11083627 306 2 [((.small 29), 1, 4582731), ((.small 1249), 1, 2880055)]), 1, 2207980818)]), 1, 105022401131269)])), (1830, 3491, 168, (.pock 148525739894737 213264 2 [((.small 17257), 1, 147022709524410), ((.small 40357), 1, 110899864889426)])), (1831, 2131, 1530, (.pock 26101956037921 144480 2 [((.small 6857), 1, 19931233817396), ((.small 26347), 1, 4476319000353)])), (1832, 3187, 476, (.pock 103215355950737 16 2 [((.pock 6450959746921 82680 2 [((.small 8543), 1, 2450602153560), ((.small 9133), 1, 4416984444617)]), 1, 30203111025670)])), (1833, 2939, 726, (.pock 74888033183617 1076352 2 [((.small 7109), 1, 6239877169493), ((.small 9787), 1, 34746670877959)])), (1834, 2939, 728, (.pock 74891107114097 601328 2 [((.small 5153), 1, 40738289384114), ((.small 24169), 1, 60414456760742)])), (1835, 3461, 208, (.pock 143486837121137 16 2 [((.pock 8967927320071 11190 2 [((.pock 801423353 232 2 [((.small 941), 1, 622052461), ((.small 3671), 1, 617802839)]), 1, 3541741326497)]), 1, 142057114001581)])), (1836, 2801, 870, (.pock 62126352661201 661200 2 [((.small 6827), 1, 35343631850254), ((.small 13763), 1, 5011106203570)])), (1837, 3607, 66, (.pock 169271802156337 463056 2 [((.pock 365553631 1170 2 [((.small 397), 1, 81920933), ((.small 787), 1, 2570625)]), 1, 76788994883593)])), (1838, 2203, 1472, (.pock 28248590500337 592 2 [((.pock 47717213683 2694 2 [((.small 691), 1, 21601306099), ((.small 25633), 1, 5952849767)]), 1, 3874588034609)])), (1839, 3181, 496, (.pock 102449848047377 6913136 2 [((.small 1787), 1, 48974446140876), ((.small 8293), 1, 21020627619280)])), (1840, 2699, 980, (.pock 53987779889201 21200 2 [((.small 31907), 1, 41477642426206), ((.small 79813), 1, 35752907582264)])), (1841, 3677, 4, (.pock 182799296268497 16 2 [((.pock 11424956016781 113940 2 [((.small 311), 1, 3485573346504), ((.pock 322417 144 2 [((.small 2239), 1, 292904)]), 1, 946102030184)]), 1, 89306249616670)]))]
-private lemma blkOK_91 : checkBlk 1822 blk_91 = true := by decide +kernel
-private lemma blkLen_91 : blk_91.length = 20 := by rfl
-private def blk_92 : List Entry := [(1842, 2927, 756, (.pock 73725779593537 452928 2 [((.small 8069), 1, 46045606952952), ((.small 20173), 1, 49849375771338)])), (1843, 3643, 42, (.pock 176131361671297 85632 2 [((.small 239), 1, 120400841039879), ((.small 1151), 1, 20076389669848), ((.small 7477), 1, 8073116034321)])), (1844, 1987, 1700, (.pock 23940138452561 46640 2 [((.small 11171), 1, 3645406904359), ((.small 45949), 1, 85714844268)])), (1845, 3203, 486, (.pock 105307157856097 86688 2 [((.small 131), 1, 99192676434935), ((.small 293), 1, 14835945486391), ((.small 31649), 1, 13004427212854)])), (1846, 3331, 360, (.pock 123128270064721 30960 2 [((.small 41999), 1, 105061465848467), ((.small 94693), 1, 77197801832907)])), (1847, 2909, 784, (.pock 71988001721297 2887312 2 [((.small 1451), 1, 31567151301464), ((.small 17183), 1, 60898875426220)])), (1848, 2927, 768, (.pock 73747018545217 1428288 2 [((.small 887), 1, 34051542388507), ((.small 58211), 1, 28050878654974)])), (1849, 3221, 476, (.pock 107688662459057 999824 2 [((.small 137), 1, 104506948874253), ((.small 659), 1, 1955951624927), ((.small 1193), 1, 43327076303411)])), (1850, 2027, 1672, (.pock 24696943896497 491728 2 [((.small 2287), 1, 19209943447197), ((.small 21961), 1, 8254430330675)])), (1851, 3617, 84, (.pock 171156801257857 5913216 2 [((.small 1493), 1, 3922353168424), ((.small 19387), 1, 16177731808848)])), (1852, 3163, 540, (.pock 100176431435761 6321360 2 [((.pock 15847291 90 2 [((.pock 176081 80 2 [((.small 31), 1, 153954), ((.small 71), 1, 126119)]), 1, 10869404)]), 1, 1846763001616)])), (1853, 3529, 176, (.pock 155099115165857 32 2 [((.pock 4846847348933 556 2 [((.small 33119), 1, 483893244344), ((.pock 263213 92 2 [((.small 2861), 1, 135404)]), 1, 893675808608)]), 1, 6513373635019)])), (1854, 2897, 810, (.pock 70866353036881 527760 2 [((.small 6389), 1, 49485020521729), ((.small 21017), 1, 47604278447498)])), (1855, 3331, 378, (.pock 123131889742177 8311968 2 [((.small 1303), 1, 13898957668357), ((.small 11369), 1, 115286219356820)])), (1856, 1823, 1888, (.pock 23750489570177 2944 2 [((.small 86753), 1, 11868430878756), ((.small 92993), 1, 19902249413454)])), (1857, 3313, 400, (.pock 120497495488961 847040 2 [((.small 5867), 1, 15881724314262), ((.small 24247), 1, 14879420617984)])), (1858, 2593, 1122, (.pock 46792244800657 672624 2 [((.small 809), 1, 35351073282561), ((.small 85991), 1, 24196044683497)])), (1859, 3217, 500, (.pock 107166143129921 1032640 2 [((.small 4889), 1, 58959640075343), ((.small 21227), 1, 69579518303304)])), (1860, 3499, 220, (.pock 149893416046001 1034000 2 [((.small 4451), 1, 93373019082948), ((.small 32569), 1, 16220626727579)])), (1861, 2221, 1500, (.pock 29395420331281 326640 2 [((.small 1657), 1, 11939868407814), ((.small 54311), 1, 22354458285035)]))]
-private lemma blkOK_92 : checkBlk 1842 blk_92 = true := by decide +kernel
-private lemma blkLen_92 : blk_92.length = 20 := by rfl
-private def blk_93 : List Entry := [(1862, 2239, 1484, (.pock 29981313650177 469504 2 [((.small 4603), 1, 4547360542792), ((.small 13873), 1, 5537002874213)])), (1863, 3461, 264, (.pock 143489822879857 95664 2 [((.small 25873), 1, 119771477629609), ((.small 57973), 1, 87834270832792)])), (1864, 3671, 56, (.pock 181609081324577 822112 2 [((.small 5569), 1, 56796889523409), ((.small 39667), 1, 37266827339066)])), (1865, 3533, 196, (.pock 155804021592977 7664 2 [((.pock 20329334759 2 2 [((.pock 10164667379 302 2 [((.small 557), 1, 3865359837), ((.small 60427), 1, 3775503284)]), 1, 6776444920)]), 1, 144580069994620)])), (1866, 2579, 1152, (.pock 46000211866897 349104 2 [((.small 9127), 1, 223412785095), ((.small 14437), 1, 35892363112561)])), (1867, 2677, 1056, (.pock 52599799634737 714864 2 [((.small 7283), 1, 39852886257370), ((.small 10103), 1, 28753762567815)])), (1868, 2699, 1036, (.pock 54217376032817 577424 2 [((.small 9661), 1, 25512012667602), ((.small 9719), 1, 29189569926486)])), (1869, 2729, 1008, (.pock 56496763500577 45024 2 [((.small 293), 1, 44503904203283), ((.small 1499), 1, 35028328673644), ((.small 2857), 1, 41187035598588)])), (1870, 3331, 408, (.pock 123139184168017 1853136 2 [((.small 1373), 1, 33142359328036), ((.small 48397), 1, 40918077727799)])), (1871, 3301, 440, (.pock 118773394313201 2477200 2 [((.small 1093), 1, 14434019464199), ((.small 43867), 1, 98231538950539)])), (1872, 2843, 900, (.pock 65985314857201 2163600 2 [((.small 1321), 1, 49872084089158), ((.small 23087), 1, 40038771977699)])), (1873, 3727, 18, (.pock 192946796004817 5651856 2 [((.small 1409), 1, 23011025812433), ((.small 24229), 1, 167622750046619)])), (1874, 3307, 440, (.pock 119639023150001 50000 2 [((.small 32089), 1, 86016714784166), ((.small 74567), 1, 32602584272429)])), (1875, 3169, 580, (.pock 100966196398721 1678720 2 [((.small 4513), 1, 77347563529729), ((.small 13327), 1, 5140957931436)])), (1876, 3251, 500, (.pock 111766282138001 266000 2 [((.small 9377), 1, 15573443702780), ((.small 44809), 1, 87937937536424)])), (1877, 2273, 1480, (.pock 31490874067841 7040 2 [((.small 56131), 1, 17255624778463), ((.small 79691), 1, 980689830723)])), (1878, 2731, 1024, (.pock 56726660434097 31664 2 [((.small 38047), 1, 31633734635949), ((.small 47087), 1, 45772718675570)])), (1879, 2281, 1476, (.pock 31816996555297 105312 2 [((.small 9949), 1, 27355937009983), ((.small 30367), 1, 31662963260026)])), (1880, 3391, 368, (.pock 132242603911937 740096 2 [((.pock 178683041 160 2 [((.small 233), 1, 21790074), ((.small 4793), 1, 41996038)]), 1, 54291049280207)])), (1881, 3041, 720, (.pock 85788342437761 420480 2 [((.small 2393), 1, 6839456467959), ((.small 85259), 1, 61410596890294)]))]
-private lemma blkOK_93 : checkBlk 1862 blk_93 = true := by decide +kernel
-private lemma blkLen_93 : blk_93.length = 20 := by rfl
-private def blk_94 : List Entry := [(1882, 3613, 150, (.pock 170401391355361 5549280 2 [((.small 4861), 1, 54759548245943), ((.small 6317), 1, 28511789272055)])), (1883, 3733, 32, (.pock 194192280562097 940528 2 [((.pock 206471557 684 2 [((.small 79), 1, 109537380), ((.small 3821), 1, 1233703)]), 1, 72704254824505)])), (1884, 2543, 1224, (.pock 44064667315777 758976 2 [((.small 167), 1, 31740277651375), ((.small 199), 1, 14751585999033), ((.small 1747), 1, 19042266923898)])), (1885, 2029, 1740, (.pock 26114741579281 132240 2 [((.small 71), 1, 20216661885462), ((.small 709), 1, 24756724729113), ((.small 3923), 1, 9877008874697)])), (1886, 3323, 448, (.pock 121973311839857 118544 2 [((.small 18911), 1, 30719424453156), ((.small 54409), 1, 34691585508858)])), (1887, 2753, 1020, (.pock 58523809582081 221255 11 [((.small 2), 10, 29261904791040), ((.small 3), 5, 56617001352798), ((.small 1063), 1, 38403989996256)])), (1888, 2557, 1218, (.pock 44949543444577 3724128 2 [((.small 227), 1, 1201553471561), ((.small 53171), 1, 15230786317048)])), (1889, 2677, 1100, (.pock 52820371336241 1509680 2 [((.small 1301), 1, 38562660808926), ((.small 26893), 1, 32722881936404)])), (1890, 3323, 456, (.pock 121976267124337 2496048 2 [((.small 491), 1, 82772096129961), ((.small 99527), 1, 70924167196366)])), (1891, 3041, 740, (.pock 85819469637761 46720 2 [((.small 29927), 1, 61988663660491), ((.small 61379), 1, 15357868161165)])), (1892, 2083, 1700, (.pock 27178057754321 94160 2 [((.small 163), 1, 11056881931714), ((.small 263), 1, 9362418344069), ((.small 6733), 1, 24543111183048)])), (1893, 3701, 84, (.pock 187618843941937 892848 2 [((.small 2539), 1, 171163488563136), ((.small 82763), 1, 168581768379090)])), (1894, 2113, 1674, (.pock 27786913003537 716208 2 [((.small 5021), 1, 24266078538674), ((.small 7727), 1, 12465214120869)])), (1895, 2749, 1040, (.pock 58278122674001 1546000 2 [((.small 1249), 1, 22940326193692), ((.small 30181), 1, 46534726726489)])), (1896, 2543, 1248, (.pock 44245954698817 207168 2 [((.small 313), 1, 12908145829191), ((.small 353), 1, 10050532889145), ((.small 1933), 1, 23021425751882)])), (1897, 3697, 96, (.pock 186809087795137 1937856 2 [((.pock 96399881 40 2 [((.pock 2409997 12 2 [((.small 229), 1, 1432201), ((.small 877), 1, 7697)]), 1, 19696831)]), 1, 96338465883774)])), (1898, 2131, 1664, (.pock 28288928286737 27248 2 [((.small 23311), 1, 14644143505661), ((.small 44537), 1, 20252882356021)])), (1899, 3413, 384, (.pock 135710903019697 8951952 2 [((.small 829), 1, 110989128389985), ((.small 18287), 1, 130300041998683)])), (1900, 2647, 1152, (.pock 50853774705697 118368 2 [((.small 7219), 1, 13639088415924), ((.small 59513), 1, 29157316484263)])), (1901, 3697, 104, (.pock 186809119846337 832 2 [((.pock 224530192123 174 2 [((.pock 1290403403 106 2 [((.pock 12173617 819 5 [((.small 2), 4, 6086808), ((.small 929), 1, 11299011)]), 1, 802449211)]), 1, 127335605102)]), 1, 166903186102773)]))]
-private lemma blkOK_94 : checkBlk 1882 blk_94 = true := by decide +kernel
-private lemma blkLen_94 : blk_94.length = 20 := by rfl
-private def blk_95 : List Entry := [(1902, 3583, 220, (.pock 164813736536321 751360 2 [((.small 6211), 1, 133377273462951), ((.small 35317), 1, 163721709098350)])), (1903, 3613, 192, (.pock 170402244059857 4935696 2 [((.small 47), 2, 43708337561586), ((.small 15629), 1, 74588822039718)])), (1904, 2447, 1360, (.pock 39274876780481 1136960 2 [((.small 607), 1, 29565821643564), ((.small 56909), 1, 28478702929817)])), (1905, 3347, 462, (.pock 125539525744417 3622752 2 [((.small 2957), 1, 47465280001882), ((.small 11719), 1, 54382000623929)])), (1906, 3733, 78, (.pock 194192316528577 73536 2 [((.small 40829), 1, 165604139617413), ((.small 64679), 1, 123069637758739)])), (1907, 3373, 440, (.pock 129476545242641 80 2 [((.pock 1618456815533 3596 2 [((.pock 450071417 232 2 [((.small 239), 1, 380011771), ((.small 8117), 1, 99735253)]), 1, 57121764629)]), 1, 17670427356431)])), (1908, 2699, 1116, (.pock 54616572377137 2561328 2 [((.small 509), 1, 31799458852497), ((.small 41893), 1, 22969595511448)])), (1909, 3739, 78, (.pock 195443820189697 216177 5 [((.small 2), 11, 97721910094848), ((.small 281), 1, 46846437455970), ((.small 1571), 1, 127476554203505)])), (1910, 3319, 500, (.pock 121409490409121 10089440 2 [((.pock 12033323 98 2 [((.pock 122789 4 2 [((.small 30697), 1, 8186)]), 1, 8181500)]), 1, 116931177695968)])), (1911, 3373, 448, (.pock 129479346378257 1524208 2 [((.small 43), 2, 20977186449194), ((.small 45943), 1, 33907439306556)])), (1912, 3433, 390, (.pock 138920885379121 115440 2 [((.small 23869), 1, 51593598680595), ((.small 50417), 1, 72234964078504)])), (1913, 3313, 512, (.pock 120540614965697 152896 2 [((.small 26423), 1, 111362223213719), ((.small 29837), 1, 26494794840246)])), (1914, 3623, 204, (.pock 172296994416097 144672 2 [((.small 13381), 1, 52127939965410), ((.small 89003), 1, 170572071771700)])), (1915, 3709, 120, (.pock 189246479495761 72720 2 [((.small 1021), 1, 79546143801976), ((.small 1459), 1, 59121058618120), ((.small 1747), 1, 93234463042360)])), (1916, 3527, 304, (.pock 154755398310497 2789536 2 [((.small 2273), 1, 46150361295213), ((.small 24407), 1, 21142593567147)])), (1917, 3041, 792, (.pock 85913064003457 123264 2 [((.small 11941), 1, 28773878848197), ((.small 58369), 1, 76199664151751)])), (1918, 3371, 464, (.pock 129178689144497 71728 2 [((.small 24103), 1, 18566183062826), ((.small 74719), 1, 1701588973700)])), (1919, 2801, 1036, (.pock 62705419354817 35392 2 [((.small 23747), 1, 58724167983891), ((.small 74609), 1, 54950281795310)])), (1920, 3559, 280, (.pock 160445887483361 533920 2 [((.small 251), 1, 122940810813190), ((.small 541), 1, 99994889305312), ((.small 2213), 1, 38109441437289)])), (1921, 2749, 1092, (.pock 58530234505297 849648 2 [((.small 4003), 1, 16126431086880), ((.small 17209), 1, 27693553918407)]))]
-private lemma blkOK_95 : checkBlk 1902 blk_95 = true := by decide +kernel
-private lemma blkLen_95 : blk_95.length = 20 := by rfl
-private def blk_96 : List Entry := [(1922, 3823, 20, (.pock 213607841938241 2426560 2 [((.pock 88029079 318 2 [((.pock 276821 20 2 [((.small 13841), 1, 258630)]), 1, 44836905)]), 1, 169688530020205)])), (1923, 3221, 624, (.pock 107788939444657 4478256 2 [((.small 1559), 1, 79032840454428), ((.small 15439), 1, 88743529802123)])), (1924, 3727, 120, (.pock 192947003259841 2773440 2 [((.small 3461), 1, 15893158414969), ((.small 20101), 1, 93475328997732)])), (1925, 3209, 640, (.pock 106210006137761 1681120 2 [((.small 229), 1, 30375889444744), ((.small 263), 1, 6171394267901), ((.small 1049), 1, 67965592978577)])), (1926, 2087, 1764, (.pock 28653633310177 360864 2 [((.small 3919), 1, 2862405948013), ((.small 20261), 1, 28180586612323)])), (1927, 2957, 896, (.pock 77099408864657 16784 2 [((.small 59281), 1, 66319346430372), ((.small 77489), 1, 37659627257674)])), (1928, 3853, 2, (.pock 220392106580897 209824 2 [((.pock 1050366529 3008 2 [((.small 3), 6, 729223444), ((.small 479), 1, 373774404)]), 1, 129150587187164)])), (1929, 2633, 1224, (.pock 50306708097697 252768 2 [((.small 5741), 1, 45814138743919), ((.small 34667), 1, 27255811773073)])), (1930, 3119, 740, (.pock 94936982201921 1110080 2 [((.small 4021), 1, 37108465953278), ((.small 21269), 1, 15852904379946)])), (1931, 3541, 320, (.pock 157229006979761 3290960 2 [((.small 3823), 1, 137607053424704), ((.small 12497), 1, 26724699550917)])), (1932, 3803, 60, (.pock 209172857130481 9220560 2 [((.small 1063), 1, 81698078632655), ((.small 21341), 1, 51407056419403)])), (1933, 3559, 306, (.pock 160448508623857 203376 2 [((.small 21563), 1, 103869941636204), ((.small 36587), 1, 106023958512397)])), (1934, 3803, 64, (.pock 209172860947697 16 2 [((.pock 13073303809231 308910 2 [((.pock 42320753 272 2 [((.small 19), 2, 13468673), ((.small 431), 1, 26302430)]), 1, 8094954925392)]), 1, 67193210783107)])), (1935, 3863, 6, (.pock 222689034628657 48 2 [((.pock 4639354888097 73888 2 [((.pock 62789017 24 2 [((.pock 2616209 752 2 [((.small 7), 2, 195243), ((.small 71), 1, 689827)]), 1, 30083166)]), 1, 1093138583465)]), 1, 61305699505119)])), (1936, 3637, 234, (.pock 174976870936897 7455168 2 [((.small 3847), 1, 27016449363684), ((.small 6101), 1, 124491914471187)])), (1937, 2473, 1400, (.pock 41243741201441 607520 2 [((.small 7001), 1, 18444002384543), ((.small 9697), 1, 9667991735658)])), (1938, 3533, 342, (.pock 155816226381217 997728 2 [((.small 2659), 1, 118524379104262), ((.small 58733), 1, 67982292381042)])), (1939, 2083, 1794, (.pock 29184288040417 2175648 2 [((.small 2203), 1, 8226630419713), ((.small 6089), 1, 9640496948836)])), (1940, 2239, 1640, (.pock 32365330320641 55040 2 [((.small 311), 1, 6421004955934), ((.small 1181), 1, 25853594162996), ((.small 1601), 1, 7018404068176)])), (1941, 2411, 1470, (.pock 38459539362241 140715 11 [((.small 2), 6, 19229769681120), ((.small 61), 1, 37813291929942), ((.small 70009), 1, 21435972946180)]))]
-private lemma blkOK_96 : checkBlk 1922 blk_96 = true := by decide +kernel
-private lemma blkLen_96 : blk_96.length = 20 := by rfl
-private def blk_97 : List Entry := [(1942, 3541, 342, (.pock 157232201797057 973248 2 [((.small 12041), 1, 122884716397115), ((.small 13417), 1, 151108926885529)])), (1943, 3517, 368, (.pock 153017650025297 29456 2 [((.pock 5194787141 4580 2 [((.small 419), 1, 3472942550), ((.small 2707), 1, 3874163249)]), 1, 140357035562164)])), (1944, 2671, 1216, (.pock 53083818212417 563776 2 [((.small 1021), 1, 20306585080684), ((.small 92221), 1, 41210754398258)])), (1945, 3881, 8, (.pock 226868693994017 119264 2 [((.small 28211), 1, 33318165443441), ((.small 67429), 1, 138698292391707)])), (1946, 1907, 1984, (.pock 28719327246737 121072 2 [((.small 12049), 1, 24775926619073), ((.small 19687), 1, 3426335975457)])), (1947, 3581, 312, (.pock 164453192575057 6641712 2 [((.small 1229), 1, 160798441850441), ((.small 20147), 1, 152402292910766)])), (1948, 3181, 714, (.pock 102649216136737 41376 2 [((.small 39119), 1, 40945220202775), ((.small 63419), 1, 4956018261506)])), (1949, 3257, 640, (.pock 112698475746401 2855200 2 [((.small 467), 1, 40055935250548), ((.small 84521), 1, 97279586753663)])), (1950, 3413, 486, (.pock 135744948298177 2767296 2 [((.small 907), 1, 86037920973822), ((.small 54083), 1, 34770788146948)])), (1951, 3571, 330, (.pock 162626408875681 12678240 2 [((.small 643), 1, 31262246766843), ((.small 19949), 1, 116901277997761)])), (1952, 2879, 1024, (.pock 69801081254657 38656 2 [((.small 32441), 1, 15574071780425), ((.small 55661), 1, 39068499556400)])), (1953, 3347, 558, (.pock 125590914943777 26784 2 [((.small 997), 1, 56663300218046), ((.small 1879), 1, 69850154927207), ((.small 2503), 1, 89815872219677)])), (1954, 3673, 234, (.pock 182008163502577 2804976 2 [((.small 1259), 1, 11374998024573), ((.small 51539), 1, 2310740545599)])), (1955, 2213, 1696, (.pock 32257992127217 716272 2 [((.small 2617), 1, 29074699970810), ((.small 17209), 1, 6055270285235)])), (1956, 3449, 462, (.pock 141550881492337 180624 2 [((.small 257), 1, 19494014023525), ((.small 761), 1, 23116572619767), ((.small 4007), 1, 35965733287060)])), (1957, 3889, 24, (.pock 228745086042817 3519936 2 [((.small 733), 1, 110349680702576), ((.small 88657), 1, 45368360137707)])), (1958, 2243, 1672, (.pock 33126743941457 3414224 2 [((.small 1361), 1, 3631527403208), ((.small 7129), 1, 12187812430330)])), (1959, 3617, 300, (.pock 171164851470721 2609280 2 [((.small 1289), 1, 127944999581314), ((.small 50891), 1, 15335996609174)])), (1960, 3079, 840, (.pock 90372840778081 2449440 2 [((.small 3329), 1, 69070444786606), ((.small 11083), 1, 20168318020521)])), (1961, 3917, 4, (.pock 235404242866577 182224 2 [((.pock 1291839949 756 2 [((.pock 1708783 186 2 [((.small 9187), 1, 1443889)]), 1, 904754283)]), 1, 174183721522210)]))]
-private lemma blkOK_97 : checkBlk 1942 blk_97 = true := by decide +kernel
-private lemma blkLen_97 : blk_97.length = 20 := by rfl
-private def blk_98 : List Entry := [(1962, 2699, 1224, (.pock 55309943056177 741744 2 [((.small 887), 1, 10592972276047), ((.small 84067), 1, 7267409441581)])), (1963, 3673, 252, (.pock 182009198041057 657504 2 [((.small 12113), 1, 105806134738557), ((.small 22853), 1, 1069898423863)])), (1964, 3727, 200, (.pock 192948395899841 1547840 2 [((.small 3391), 1, 106290250734779), ((.small 36761), 1, 34820673798494)])), (1965, 3137, 792, (.pock 97234194637057 40641 5 [((.small 2), 8, 48617097318528), ((.small 379), 1, 90123330580884), ((.small 24659), 1, 76167926720461)])), (1966, 3181, 750, (.pock 102705730425121 1021920 2 [((.small 5281), 1, 18507116720272), ((.small 19031), 1, 101084230599293)])), (1967, 3253, 680, (.pock 112192728236081 1530160 2 [((.small 1051), 1, 60250738077542), ((.small 69763), 1, 71739335193939)])), (1968, 1889, 2046, (.pock 30256481924497 401328 2 [((.small 1459), 1, 1674337206323), ((.small 51673), 1, 7189704118243)])), (1969, 3541, 396, (.pock 157243112477617 32208 2 [((.small 67231), 1, 3657384674491), ((.small 72617), 1, 144038232263156)])), (1970, 3539, 400, (.pock 156889226279441 5530480 2 [((.small 1123), 1, 101130822721536), ((.small 25261), 1, 147498583031007)])), (1971, 3061, 880, (.pock 88391366977841 47120 2 [((.small 23), 2, 79206161066538), ((.small 421), 1, 51611491626649), ((.small 8423), 1, 7225340436391)])), (1972, 3719, 224, (.pock 191297999814497 928 2 [((.pock 206140086007 1146 2 [((.pock 179877911 10 2 [((.pock 17987791 2670 2 [((.small 6737), 1, 2592904)]), 1, 26550894)]), 1, 169487970075)]), 1, 119863106415965)])), (1973, 2633, 1312, (.pock 51025201937057 1801376 2 [((.small 1579), 1, 747911776567), ((.small 17939), 1, 13710263147132)])), (1974, 3547, 400, (.pock 158312419901681 37840 2 [((.small 46591), 1, 50114985851707), ((.small 89797), 1, 31009046066118)])), (1975, 3541, 408, (.pock 157246231483057 87504 2 [((.small 37879), 1, 111790328502762), ((.small 47441), 1, 80225410348296)])), (1976, 3083, 868, (.pock 90910562626097 61648 2 [((.small 35027), 1, 50383108043301), ((.small 42101), 1, 6050203368128)])), (1977, 3917, 36, (.pock 235404244545937 48 2 [((.pock 4904255094707 1738 2 [((.small 27823), 1, 3123681211251), ((.small 101419), 1, 2300050548739)]), 1, 30703843495335)])), (1978, 2281, 1674, (.pock 34923553947697 33168 2 [((.small 15083), 1, 1657353280835), ((.small 69809), 1, 5053270671094)])), (1979, 2221, 1736, (.pock 33415283911697 976 2 [((.pock 34236971221 60 2 [((.pock 570616187 238 2 [((.small 157), 1, 520019984), ((.small 15271), 1, 486728035)]), 1, 3824572398)]), 1, 6308922138192)])), (1980, 3491, 468, (.pock 148572914813137 11092752 2 [((.small 977), 1, 65456951710605), ((.small 13709), 1, 79217227313572)])), (1981, 3833, 128, (.pock 215851870823777 82016 2 [((.small 46447), 1, 139796980873915), ((.small 56663), 1, 42583443315039)]))]
-private lemma blkOK_98 : checkBlk 1962 blk_98 = true := by decide +kernel
-private lemma blkLen_98 : blk_98.length = 20 := by rfl
-private def blk_99 : List Entry := [(1982, 3571, 392, (.pock 162638162290577 5129936 2 [((.small 1061), 1, 11124093075266), ((.small 29881), 1, 89423720395672)])), (1983, 3137, 828, (.pock 97310759932417 1003008 2 [((.small 3083), 1, 42235250384155), ((.small 31469), 1, 28456410442945)])), (1984, 2311, 1656, (.pock 36043707536737 715488 2 [((.small 2063), 1, 15498572277824), ((.small 24419), 1, 21777004227541)])), (1985, 3881, 88, (.pock 226868753959457 224 2 [((.pock 1012806937319 6094 2 [((.small 4547), 1, 167476122781), ((.small 36551), 1, 309190402096)]), 1, 37906436122888)])), (1986, 3931, 40, (.pock 238787825083121 472880 2 [((.small 13331), 1, 189270161289070), ((.small 37879), 1, 187662854828924)])), (1987, 2683, 1290, (.pock 54587472693121 593280 2 [((.small 5261), 1, 29250198548377), ((.small 17489), 1, 37007034164516)])), (1988, 3559, 416, (.pock 160469689302497 7145824 2 [((.small 227), 1, 23043638665564), ((.small 98927), 1, 37756944067985)])), (1989, 3851, 126, (.pock 219935113747777 9672768 2 [((.small 3041), 1, 133517901910818), ((.small 7477), 1, 68359248322386)])), (1990, 3499, 480, (.pock 149944157646001 138000 2 [((.small 16879), 1, 65387572378728), ((.small 64373), 1, 60906664840045)])), (1991, 2833, 1148, (.pock 66151765193537 47168 2 [((.small 30869), 1, 5589926577177), ((.small 45433), 1, 36395732671121)])), (1992, 3203, 780, (.pock 105621519865681 1506960 2 [((.small 677), 1, 22859809719869), ((.small 103529), 1, 3001070417500)])), (1993, 3319, 666, (.pock 121543732334257 352848 2 [((.small 8171), 1, 27572157198062), ((.small 42157), 1, 37327483999837)])), (1994, 3779, 208, (.pock 203944291440977 4213808 2 [((.small 61), 2, 79753190196697), ((.small 13007), 1, 51954964970371)])), (1995, 3917, 72, (.pock 235404269740177 627888 2 [((.small 151), 1, 147641712651600), ((.small 257), 1, 111755341852555), ((.small 9661), 1, 107270772350067)])), (1996, 3079, 912, (.pock 90566767499617 91808 3 [((.small 3), 5, 20476260994446), ((.small 431), 1, 50546858649814), ((.small 9419), 1, 42005445433249)])), (1997, 3517, 476, (.pock 153050647049297 16 2 [((.pock 9565665440581 3420 2 [((.pock 2796978199 15414 2 [((.pock 181457 176 2 [((.small 1031), 1, 85065)]), 1, 1163635316)]), 1, 4116260055445)]), 1, 111485141347254)])), (1998, 3023, 972, (.pock 84405329090497 101952 2 [((.small 109), 1, 67473280996910), ((.small 631), 1, 12250741939311), ((.small 12037), 1, 13616726210139)])), (1999, 3907, 90, (.pock 233009574703201 9813600 2 [((.small 719), 1, 57981340204243), ((.small 33023), 1, 52069857066180)])), (2000, 3631, 368, (.pock 173840440933697 206656 2 [((.small 18251), 1, 8106044615144), ((.small 46091), 1, 127850863213944)])), (2001, 3923, 78, (.pock 236849951640097 867744 2 [((.small 7639), 1, 175069380611853), ((.small 35731), 1, 11171336959909)]))]
-private lemma blkOK_99 : checkBlk 1982 blk_99 = true := by decide +kernel
-private lemma blkLen_99 : blk_99.length = 20 := by rfl
-private def blk_100 : List Entry := [(2002, 3967, 36, (.pock 247655971873537 1281792 2 [((.small 9923), 1, 81357721782083), ((.small 19471), 1, 90165222370508)])), (2003, 2029, 1976, (.pock 32194093559057 2647216 2 [((.small 1163), 1, 27482794214860), ((.small 10457), 1, 24286960288023)])), (2004, 3463, 544, (.pock 143904492348257 1184864 2 [((.pock 121452329 184 2 [((.pock 660067 66 2 [((.small 73), 1, 373889), ((.small 137), 1, 268584)]), 1, 45617258)]), 1, 63243562805867)])), (2005, 3463, 546, (.pock 143905787381617 55536 2 [((.small 467), 1, 65122119028674), ((.small 1193), 1, 56584522547186), ((.small 4651), 1, 52583503957632)])), (2006, 4007, 4, (.pock 257796709490657 1568 2 [((.pock 164411166767 315854 2 [((.pock 520529 16 2 [((.small 32533), 1, 249371)]), 1, 70830624383)]), 1, 69643650716969)])), (2007, 2531, 1482, (.pock 45860175446497 297888 2 [((.small 2113), 1, 33848339627957), ((.small 72859), 1, 32589442553337)])), (2008, 2287, 1728, (.pock 36272860324417 1182528 2 [((.small 5081), 1, 1955799940133), ((.small 6037), 1, 18396398605518)])), (2009, 2281, 1736, (.pock 36153166747937 23072 2 [((.small 16411), 1, 10802108269205), ((.small 95483), 1, 13802088619640)])), (2010, 3863, 156, (.pock 222689626868257 165408 2 [((.small 20507), 1, 25816339280629), ((.small 65651), 1, 75179467011570)])), (2011, 3761, 260, (.pock 200089017864641 320 2 [((.pock 625278180827 584246 2 [((.pock 1070231 70 2 [((.small 15289), 1, 188978)]), 1, 235448943036)]), 1, 59965851182578)])), (2012, 2399, 1624, (.pock 40078090715777 1523072 2 [((.small 3461), 1, 8083766256465), ((.small 7603), 1, 38096049540953)])), (2013, 2309, 1716, (.pock 37095688611697 404976 2 [((.small 113), 1, 27703793068832), ((.small 227), 1, 21185623763947), ((.small 3571), 1, 13420860882420)])), (2014, 3727, 300, (.pock 192954895899841 803520 2 [((.small 131), 1, 106883429395076), ((.small 617), 1, 157487036291956), ((.small 2971), 1, 150952186089139)])), (2015, 3449, 580, (.pock 141618488111201 6197600 2 [((.small 509), 1, 88122499586926), ((.small 44893), 1, 115225410504584)])), (2016, 3359, 672, (.pock 127507331769217 728448 2 [((.small 7433), 1, 95807595935145), ((.small 23549), 1, 89775845106411)])), (2017, 3637, 396, (.pock 174998463975217 218736 2 [((.small 113), 1, 166508279074535), ((.small 431), 1, 131892683524136), ((.small 16427), 1, 68373838698237)])), (2018, 3167, 868, (.pock 101166321076097 523136 2 [((.small 7433), 1, 47657545650904), ((.small 26017), 1, 51373908977397)])), (2019, 3911, 126, (.pock 233965451285617 2405136 2 [((.small 9239), 1, 172894911062537), ((.small 10529), 1, 27925467212612)])), (2020, 4027, 12, (.pock 262982299480177 7326768 2 [((.pock 35893357 228 2 [((.pock 157427 2 2 [((.small 78713), 1, 52476)]), 1, 10269762)]), 1, 24512798577068)])), (2021, 3593, 448, (.pock 166699319398817 2351584 2 [((.small 6971), 1, 157186288225451), ((.small 10169), 1, 151576833937492)]))]
-private lemma blkOK_100 : checkBlk 2002 blk_100 = true := by decide +kernel
-private lemma blkLen_100 : blk_100.length = 20 := by rfl
-private def blk_101 : List Entry := [(2022, 3803, 240, (.pock 209176161930481 753360 2 [((.small 139), 1, 135842004188602), ((.small 211), 1, 38957817853851), ((.small 9467), 1, 19415379489349)])), (2023, 3917, 128, (.pock 235404511301777 16 2 [((.pock 14712781956361 100920 2 [((.small 31), 2, 8977136675126), ((.pock 151703 202 2 [((.small 751), 1, 150582)]), 1, 4489461653769)]), 1, 182195584378557)])), (2024, 2143, 1904, (.pock 34232778864257 1568896 2 [((.small 359), 1, 30007048809665), ((.small 60779), 1, 3940972214794)])), (2025, 3529, 520, (.pock 155171271813281 36320 2 [((.small 23), 2, 126592523938566), ((.small 1049), 1, 113837228145388), ((.small 7699), 1, 81205572158475)])), (2026, 3779, 272, (.pock 203947893299537 5931344 2 [((.small 5749), 1, 202735390948935), ((.small 5981), 1, 186176149603298)])), (2027, 3853, 200, (.pock 220393706580881 133840 2 [((.pock 1646695357 12 2 [((.pock 137224613 9044 2 [((.small 15173), 1, 65116907)]), 1, 881454511)]), 1, 191642877216761)])), (2028, 2027, 2028, (.pock 33796646226097 575952 2 [((.small 2027), 1, 6439587488886), ((.small 28949), 1, 4353581337074)])), (2029, 3929, 128, (.pock 238302503271137 11470432 2 [((.small 1597), 1, 237101241666205), ((.small 13009), 1, 82683130593381)])), (2030, 3643, 416, (.pock 176161306938737 34384 2 [((.small 409), 1, 151641211325557), ((.small 677), 1, 141177484410257), ((.small 18503), 1, 92983705701420)])), (2031, 2939, 1122, (.pock 76195012999297 66432 2 [((.small 653), 1, 147014907057), ((.small 1093), 1, 40218642366556), ((.small 1607), 1, 8429838881735)])), (2032, 2677, 1386, (.pock 55046496968257 1713984 2 [((.small 397), 1, 20433076727155), ((.small 80897), 1, 5140380728097)])), (2033, 4049, 16, (.pock 268776384214337 365888 2 [((.pock 734586497 896 2 [((.small 283), 1, 699713637), ((.small 2897), 1, 206309776)]), 1, 234361009268573)])), (2034, 2707, 1360, (.pock 57118391126801 455600 2 [((.small 79), 1, 13460490790616), ((.small 227), 1, 41763943762959), ((.small 6991), 1, 53705099518068)])), (2035, 4003, 66, (.pock 256768883406817 1056 2 [((.pock 243152351711 710 2 [((.small 8233), 1, 174755986298), ((.small 41597), 1, 176903652187)]), 1, 105073392077035)])), (2036, 3203, 868, (.pock 105819017029457 61168 2 [((.small 28669), 1, 32641825116789), ((.small 60343), 1, 83144282320555)])), (2037, 3617, 456, (.pock 171199988850817 5159808 2 [((.small 1579), 1, 46008364969184), ((.small 21013), 1, 166099138195016)])), (2038, 3823, 252, (.pock 213611874536257 2135616 2 [((.small 9391), 1, 20409986873539), ((.small 10651), 1, 83596811540797)])), (2039, 4021, 56, (.pock 261418494204977 688 2 [((.pock 379968741577 2664 2 [((.small 673), 1, 50840553442), ((.pock 211933 252 2 [((.small 29), 2, 29546)]), 1, 55129853438)]), 1, 194956876538636)])), (2040, 3671, 408, (.pock 181636781753377 1072224 2 [((.small 12101), 1, 177305699318035), ((.small 13999), 1, 102889682995483)])), (2041, 2129, 1952, (.pock 35063251007297 203968 2 [((.small 11257), 1, 31744581944734), ((.small 15271), 1, 15417306973324)]))]
-private lemma blkOK_101 : checkBlk 2022 blk_101 = true := by decide +kernel
-private lemma blkLen_101 : blk_101.length = 20 := by rfl
-private def blk_102 : List Entry := [(2042, 2543, 1540, (.pock 47444622548801 46400 2 [((.small 16361), 1, 17662555791), ((.small 62497), 1, 2006042990242)])), (2043, 4013, 72, (.pock 259344286054417 483696 2 [((.small 13681), 1, 256643652484648), ((.small 39191), 1, 78648179775156)])), (2044, 3607, 480, (.pock 169324867341601 328800 2 [((.small 10099), 1, 16041958497224), ((.small 50993), 1, 9019371532880)])), (2045, 2521, 1568, (.pock 46436462277857 9632 2 [((.small 48299), 1, 16521181221277), ((.small 99817), 1, 32754031929842)])), (2046, 2791, 1300, (.pock 63535230081761 209120 2 [((.small 17137), 1, 47854846576067), ((.small 17729), 1, 53783286596467)])), (2047, 3793, 300, (.pock 206989524148801 2913600 2 [((.small 1069), 1, 51774453399138), ((.small 66457), 1, 174087606843642)])), (2048, 2143, 1952, (.pock 35609004390017 605056 2 [((.small 3119), 1, 25241962576292), ((.small 18869), 1, 28425058657954)])), (2049, 4013, 84, (.pock 259344308967697 653904 2 [((.small 7793), 1, 251610582405003), ((.small 50893), 1, 165246093721906)])), (2050, 3343, 756, (.pock 125221783970497 532416 2 [((.small 71), 1, 85158924829697), ((.small 227), 1, 24644906099870), ((.small 14593), 1, 19977202344056)])), (2051, 3877, 224, (.pock 225937356645617 139216 2 [((.pock 1622926651 19050 2 [((.small 85193), 1, 511085414)]), 1, 83297569735318)])), (2052, 3571, 532, (.pock 162694652250257 2602544 2 [((.small 1249), 1, 75413448100205), ((.small 50051), 1, 42886586412864)])), (2053, 3797, 308, (.pock 207864914528177 1497872 2 [((.small 4283), 1, 77989139840456), ((.small 32401), 1, 63031776248868)])), (2054, 3187, 920, (.pock 103880412226961 2531120 2 [((.small 2777), 1, 4570212579483), ((.small 14779), 1, 23810780194087)])), (2055, 3529, 580, (.pock 155211320613281 10821920 2 [((.small 1103), 1, 39087836177879), ((.small 13003), 1, 24573877269018)])), (2056, 2521, 1590, (.pock 46782919914481 38160 2 [((.small 443), 2, 24459646643354), ((.small 6247), 1, 11388120338517)])), (2057, 2593, 1520, (.pock 50545404035201 61525 3 [((.small 2), 7, 25272702017600), ((.small 1609), 1, 26742085761906), ((.small 3989), 1, 27905627090758)])), (2058, 3583, 532, (.pock 164891496560897 1750784 2 [((.small 7993), 1, 153583147179326), ((.small 11783), 1, 141361411794008)])), (2059, 3433, 684, (.pock 139116640205857 20256 2 [((.small 593), 1, 36439480264861), ((.small 673), 1, 110994618606372), ((.small 17209), 1, 73051808496031)])), (2060, 4099, 20, (.pock 282300517003601 695600 2 [((.small 5399), 1, 19582302936261), ((.small 75169), 1, 186693905013540)])), (2061, 3851, 270, (.pock 219940176110401 1051200 2 [((.small 5101), 1, 160788205431910), ((.small 41017), 1, 175076504338005)]))]
-private lemma blkOK_102 : checkBlk 2042 blk_102 = true := by decide +kernel
-private lemma blkLen_102 : blk_102.length = 20 := by rfl
-private def blk_103 : List Entry := [(2062, 3691, 432, (.pock 185634063074737 129456 2 [((.small 30853), 1, 26527268113712), ((.small 46477), 1, 90036272451752)])), (2063, 4013, 112, (.pock 259344416532497 237488 2 [((.small 20939), 1, 223214895764135), ((.small 52153), 1, 49301750585372)])), (2064, 3581, 546, (.pock 164532589870177 8556768 2 [((.small 251), 1, 123356690233909), ((.small 76607), 1, 159523303302404)])), (2065, 3919, 210, (.pock 235887340800721 2269680 2 [((.small 2383), 1, 125491834491237), ((.small 43613), 1, 150447024640237)])), (2066, 4111, 20, (.pock 285620850063041 9280 2 [((.pock 30778108843 2262 2 [((.small 317), 1, 5663003995), ((.small 42923), 1, 28730905400)]), 1, 251175642359575)])), (2067, 4073, 60, (.pock 275205849630241 1310880 2 [((.small 2971), 1, 214980589177227), ((.small 70663), 1, 102059418375026)])), (2068, 3931, 204, (.pock 238789554414577 98736 2 [((.pock 2418464941 60 2 [((.pock 40307749 2652 2 [((.small 15199), 1, 6012610)]), 1, 2371615594)]), 1, 187958491174145)])), (2069, 3529, 608, (.pock 155234807126177 2544224 2 [((.pock 61014599 34 2 [((.pock 1794547 234 2 [((.small 7669), 1, 1118765)]), 1, 48051467)]), 1, 53464536211280)])), (2070, 3947, 192, (.pock 242700648812977 370992 2 [((.small 18211), 1, 147786846072505), ((.small 35923), 1, 130270865320037)])), (2071, 3637, 504, (.pock 175038396845617 10557072 2 [((.small 1511), 1, 130567403674869), ((.small 10973), 1, 147810158176559)])), (2072, 3463, 680, (.pock 144030727992161 18080 2 [((.small 80449), 1, 4429032397960), ((.small 99023), 1, 6025905351506)])), (2073, 3767, 378, (.pock 201384717740977 40656 2 [((.small 60427), 1, 121222635941184), ((.small 81973), 1, 170053055579732)])), (2074, 4127, 20, (.pock 290093418432641 7160960 2 [((.small 2879), 1, 243321681034196), ((.small 14071), 1, 244477532926900)])), (2075, 3529, 620, (.pock 155245919013281 321760 2 [((.small 4951), 1, 150297358193654), ((.small 97453), 1, 120831809522004)])), (2076, 3803, 348, (.pock 209187510349297 108624 2 [((.small 197), 1, 85849218713212), ((.small 277), 1, 159297715624210), ((.small 35291), 1, 83793567913606)])), (2077, 3697, 456, (.pock 186852240240577 209856 2 [((.small 23767), 1, 115038859795702), ((.small 37463), 1, 124820080148227)])), (2078, 4091, 64, (.pock 280103118488177 281584 2 [((.pock 994740889 1272 2 [((.small 151), 1, 425392979), ((.small 5179), 1, 652538695)]), 1, 220702397070203)])), (2079, 2749, 1408, (.pock 61038427625297 364496 2 [((.small 4139), 1, 1468313532362), ((.small 40459), 1, 31335829546179)])), (2080, 3229, 930, (.pock 109458723936481 8026080 2 [((.small 761), 1, 92209675210162), ((.small 17921), 1, 2574962979527)])), (2081, 2861, 1300, (.pock 69855579873041 69680 2 [((.small 28001), 1, 25343773518129), ((.small 35803), 1, 42872514616083)]))]
-private lemma blkOK_103 : checkBlk 2062 blk_103 = true := by decide +kernel
-private lemma blkLen_103 : blk_103.length = 20 := by rfl
-private def blk_104 : List Entry := [(2082, 4157, 6, (.pock 298620829862497 1068768 2 [((.pock 279406597 2604 2 [((.small 61), 1, 69845100), ((.small 1759), 1, 206264427)]), 1, 89897839270254)])), (2083, 4157, 8, (.pock 298620829865297 3290192 2 [((.small 7559), 1, 175033728460866), ((.small 12007), 1, 171105385113937)])), (2084, 4079, 88, (.pock 276831123543617 12224 2 [((.pock 22646525159 61618 2 [((.pock 367531 30 2 [((.small 12251), 1, 84815)]), 1, 8532070182)]), 1, 30204951740602)])), (2085, 2969, 1200, (.pock 79777137431521 565920 2 [((.small 10093), 1, 55220673214636), ((.small 13967), 1, 32310772779534)])), (2086, 3613, 558, (.pock 170497832645857 227424 2 [((.small 13903), 1, 94903430309487), ((.small 53923), 1, 4326097823409)])), (2087, 4093, 80, (.pock 280651289477201 7600 2 [((.pock 36927801247 9618 2 [((.small 997), 1, 2579624282), ((.small 3851), 1, 33518557370)]), 1, 1098286060552)])), (2088, 4007, 168, (.pock 257797506084577 2127648 2 [((.small 5801), 1, 221754299278139), ((.small 20887), 1, 238778504372676)])), (2089, 4111, 66, (.pock 285620868877777 1392 2 [((.pock 205187405803 426 2 [((.pock 481660577 4448 2 [((.pock 108287 58 2 [((.small 1867), 1, 6011)]), 1, 27138202)]), 1, 57027625406)]), 1, 22384234780509)])), (2090, 4177, 2, (.pock 304409289234257 3152 2 [((.pock 96576551153 161776 2 [((.pock 596977 48 2 [((.small 12437), 1, 143920)]), 1, 33125249368)]), 1, 41190035145120)])), (2091, 3361, 820, (.pock 128058989895041 1874560 2 [((.small 41), 2, 69690617739943), ((.small 40639), 1, 18599100457189)])), (2092, 3727, 456, (.pock 192990033279937 277184 3 [((.small 3), 4, 10161504361579), ((.small 89), 1, 86106096213593), ((.small 96581), 1, 117820688361464)])), (2093, 4157, 28, (.pock 298620830475857 1293712 2 [((.pock 230824813 12 2 [((.pock 19235401 600 2 [((.small 32059), 1, 15483351)]), 1, 126432248)]), 1, 30473054488437)])), (2094, 3989, 198, (.pock 253197131672257 4416 2 [((.pock 57336306991 930 2 [((.small 883), 1, 35976010930), ((.small 69821), 1, 29662515639)]), 1, 107672228690640)])), (2095, 3769, 420, (.pock 201823398100321 62880 2 [((.small 311), 1, 100104359336414), ((.small 2731), 1, 64169584644386), ((.small 3779), 1, 58394013689637)])), (2096, 2311, 1880, (.pock 41015284159841 208160 2 [((.small 2999), 1, 18604410660762), ((.small 65701), 1, 11084564622121)])), (2097, 3329, 864, (.pock 123373321860097 4967424 2 [((.small 1913), 1, 113680115503842), ((.small 12983), 1, 40339263222922)])), (2098, 4139, 56, (.pock 293482169039537 16 2 [((.pock 18342635564971 4770 2 [((.small 941), 1, 12285226271848), ((.pock 4086521 40 2 [((.small 19), 2, 3980546), ((.small 283), 1, 1578335)]), 1, 753503864103)]), 1, 81110079280447)])), (2099, 3989, 208, (.pock 253197466492337 16 2 [((.pock 15824841655771 3494610 2 [((.pock 4528357 84 2 [((.small 31), 1, 2777811), ((.small 37), 1, 2647743), ((.small 47), 1, 3099923)]), 1, 11583033292520)]), 1, 32944454059360)])), (2100, 4159, 40, (.pock 299195932552961 308480 2 [((.small 379), 1, 8246311934651), ((.small 409), 1, 296364942477212), ((.small 6257), 1, 66007835788132)])), (2101, 4001, 200, (.pock 256257696016001 8848000 2 [((.small 389), 1, 137649730646066), ((.small 74453), 1, 5043116057116)]))]
-private lemma blkOK_104 : checkBlk 2082 blk_104 = true := by decide +kernel
-private lemma blkLen_104 : blk_104.length = 20 := by rfl
-private def blk_105 : List Entry := [(2102, 3851, 352, (.pock 219950213901617 1028368 2 [((.small 8821), 1, 214905239998298), ((.small 24247), 1, 96871026324879)])), (2103, 3347, 858, (.pock 126035904838177 1823904 2 [((.small 2441), 1, 51368152288861), ((.small 28309), 1, 123886963215407)])), (2104, 2677, 1530, (.pock 56836084146241 194880 2 [((.small 12097), 1, 20011503771730), ((.small 24109), 1, 25775162399152)])), (2105, 2441, 1768, (.pock 45274271506337 58144 2 [((.small 197), 1, 14885124779282), ((.small 1471), 1, 16096167048531), ((.small 2687), 1, 27883859299557)])), (2106, 4007, 204, (.pock 257798441381857 182496 2 [((.small 17749), 1, 172399738919004), ((.small 79589), 1, 178368317645781)])), (2107, 4133, 80, (.pock 291784140052721 6897520 2 [((.small 239), 1, 104954378564761), ((.small 263), 1, 81689844482046), ((.small 673), 1, 260188992165815)])), (2108, 3511, 704, (.pock 152203547368097 239456 2 [((.small 16231), 1, 71835510089617), ((.small 39161), 1, 148579650683601)])), (2109, 2897, 1320, (.pock 73471843586881 365760 2 [((.small 12479), 1, 29133438909123), ((.small 16097), 1, 66341452123703)])), (2110, 3187, 1032, (.pock 104298295387537 2491344 2 [((.small 1213), 1, 84526476051102), ((.small 34513), 1, 16400719128305)])), (2111, 3061, 1160, (.pock 89602310977841 783760 2 [((.pock 114323659 4362 2 [((.small 26209), 1, 79204995)]), 1, 11189120296630)])), (2112, 4211, 12, (.pock 314442301036177 3888 2 [((.pock 80875077427 1782 2 [((.small 13), 2, 25405038678), ((.pock 268547 38 2 [((.small 37), 1, 154020), ((.small 191), 1, 134745)]), 1, 9885947862)]), 1, 9408921663885)])), (2113, 3769, 456, (.pock 201835518520417 2250336 2 [((.small 4297), 1, 78583153609756), ((.small 20873), 1, 88331813972536)])), (2114, 3863, 364, (.pock 222706589817377 1923488 2 [((.small 4993), 1, 190818517139928), ((.small 23189), 1, 33318795440693)])), (2115, 3821, 408, (.pock 213188907464977 524688 2 [((.small 14591), 1, 152285659611464), ((.small 27847), 1, 58135889030664)])), (2116, 3463, 768, (.pock 144164806583137 1207776 2 [((.small 2713), 1, 40054548541416), ((.small 43997), 1, 72980942036958)])), (2117, 3533, 700, (.pock 156042645803921 112240 2 [((.small 36919), 1, 77185171421004), ((.small 37657), 1, 19624023949965)])), (2118, 4219, 16, (.pock 316838611667057 9232 2 [((.pock 34319606983 6 2 [((.pock 5719934497 56544 2 [((.small 101159), 1, 2526923823)]), 1, 2723778332)]), 1, 254665293031341)])), (2119, 3019, 1218, (.pock 85272419896897 709824 2 [((.small 5669), 1, 53542700109988), ((.small 21191), 1, 16206577934922)])), (2120, 4219, 20, (.pock 316838611761521 526480 2 [((.pock 601805599 6 2 [((.pock 100300933 1332 2 [((.small 257), 1, 11405115), ((.small 293), 1, 83414606)]), 1, 219706806)]), 1, 240151548197008)])), (2121, 3457, 784, (.pock 143200593819137 4210213 3 [((.small 2), 9, 71600296909568), ((.small 66431), 1, 120892642301360)]))]
-private lemma blkOK_105 : checkBlk 2102 blk_105 = true := by decide +kernel
-private lemma blkLen_105 : blk_105.length = 20 := by rfl
-private def blk_106 : List Entry := [(2122, 2767, 1476, (.pock 63364954639297 529728 2 [((.small 1789), 1, 22477286789277), ((.small 66863), 1, 54280717854303)])), (2123, 2477, 1768, (.pock 47415491788817 1173712 2 [((.small 863), 1, 5002641618732), ((.small 46811), 1, 23108511669619)])), (2124, 2897, 1350, (.pock 73757392076881 686160 2 [((.small 3691), 1, 23208487670281), ((.small 29123), 1, 64486482603945)])), (2125, 3907, 342, (.pock 233023189670497 2060064 2 [((.small 5179), 1, 83419527316024), ((.small 21841), 1, 123358170264214)])), (2126, 4111, 140, (.pock 285621234063041 964160 2 [((.small 10729), 1, 208954873255586), ((.small 27611), 1, 38570956590761)])), (2127, 4241, 12, (.pock 323499109759297 192 2 [((.pock 1684891196663 2 2 [((.pock 781567 6 2 [((.pock 130261 60 2 [((.small 13), 1, 48526), ((.small 167), 1, 80667)]), 1, 285334)]), 1, 1099879886738), ((.pock 1077893 4 2 [((.pock 269473 21 5 [((.small 2), 5, 134736), ((.small 401), 1, 52599)]), 1, 934174)]), 1, 1025540316179)]), 1, 141450686733945)])), (2128, 4051, 204, (.pock 269309557072657 6349104 2 [((.small 787), 1, 151126819479275), ((.small 53897), 1, 185951164126349)])), (2129, 4057, 200, (.pock 270908477644001 2212000 2 [((.small 251), 1, 175788051709180), ((.small 409), 1, 242230918702659), ((.small 1193), 1, 23449863709318)])), (2130, 4211, 48, (.pock 314442306323857 750384 2 [((.small 18127), 1, 27717373811366), ((.small 23117), 1, 237928331154194)])), (2131, 2833, 1428, (.pock 68573165626177 1297344 2 [((.small 2203), 1, 25084223438802), ((.small 23993), 1, 14839153411647)])), (2132, 4003, 260, (.pock 256773434192081 1040 2 [((.pock 246897532877 35572 2 [((.pock 6940783 54 2 [((.small 79), 1, 324656), ((.small 1627), 1, 6162106)]), 1, 57607301664)]), 1, 189326814031944)])), (2133, 3023, 1242, (.pock 85892215977937 3281904 2 [((.small 359), 1, 83542744381757), ((.small 72901), 1, 32764715036298)])), (2134, 4057, 210, (.pock 270908822454001 3426000 2 [((.small 1187), 1, 241381290622507), ((.small 66617), 1, 87708641649268)])), (2135, 4253, 16, (.pock 327176069649617 5061232 2 [((.pock 64643563 54 2 [((.pock 1197103 762 2 [((.small 1571), 1, 191796)]), 1, 63651071)]), 1, 65693406645438)])), (2136, 3137, 1134, (.pock 98494417345297 44688 3 [((.small 463), 1, 77929712625403), ((.small 1301), 1, 85941195350211), ((.small 3659), 1, 16178331032899)])), (2137, 3823, 450, (.pock 213648848028241 240 2 [((.pock 890203533451 31350 2 [((.small 7), 2, 175056703911), ((.pock 579503 154 2 [((.small 53), 1, 274951), ((.small 71), 1, 134139)]), 1, 462758745339)]), 1, 171459058872263)])), (2138, 3967, 308, (.pock 247664969372417 256 2 [((.pock 967441286611 67590 2 [((.pock 14313379 474 2 [((.small 30197), 1, 1840544)]), 1, 491891307063)]), 1, 216803681718949)])), (2139, 2909, 1368, (.pock 75112427510737 890736 2 [((.small 1303), 1, 55717308308193), ((.small 64717), 1, 24990798948277)])), (2140, 4201, 78, (.pock 311466094871857 10325424 2 [((.small 2683), 1, 236462711543322), ((.small 11243), 1, 198386035312076)])), (2141, 3917, 364, (.pock 235421798056337 2512 2 [((.small 1217), 2, 11428571776218), ((.small 63277), 1, 164145123707076)]))]
-private lemma blkOK_106 : checkBlk 2122 blk_106 = true := by decide +kernel
-private lemma blkLen_106 : blk_106.length = 20 := by rfl
-private def blk_107 : List Entry := [(2142, 3833, 450, (.pock 215892608638321 2179440 2 [((.small 3361), 1, 22722017860163), ((.small 29473), 1, 168586944668606)])), (2143, 4057, 228, (.pock 270909579980257 4051488 2 [((.small 6803), 1, 137109945100142), ((.small 9829), 1, 176540301902122)])), (2144, 4283, 4, (.pock 336505601240177 2757584 2 [((.small 5431), 1, 214548082684676), ((.small 22469), 1, 22643883286074)])), (2145, 2753, 1536, (.pock 63007655037697 2468096 2 [((.small 3), 9, 28116658070896), ((.small 1297), 1, 48110304056701)])), (2146, 2383, 1908, (.pock 45500486894017 103488 2 [((.small 79), 1, 17398584849318), ((.small 199), 1, 1799532849407), ((.small 27967), 1, 33969769721499)])), (2147, 2693, 1600, (.pock 59148715558001 2182000 2 [((.small 37), 2, 55138944011751), ((.small 19801), 1, 9240963125973)])), (2148, 4139, 156, (.pock 293482751445937 211536 2 [((.small 397), 1, 148834404380759), ((.small 1489), 1, 35222456500245), ((.small 2347), 1, 221955559984451)])), (2149, 3457, 840, (.pock 143320663180801 2419200 2 [((.small 787), 1, 26830031365065), ((.small 75277), 1, 87582733494959)])), (2150, 2579, 1720, (.pock 52991137400081 37840 2 [((.small 211), 1, 25607030730322), ((.small 1697), 1, 43758928276031), ((.small 3911), 1, 36190342388451)])), (2151, 4201, 100, (.pock 311466157856801 2634400 2 [((.small 3001), 1, 306851925323624), ((.small 39397), 1, 290060002538743)])), (2152, 2423, 1880, (.pock 46959790683041 79840 2 [((.small 6277), 1, 6613151661496), ((.small 93703), 1, 17203947243269)])), (2153, 4289, 16, (.pock 338395192926977 26368 2 [((.pock 12833555557 1644 2 [((.small 1571), 1, 2314986401), ((.small 4969), 1, 11984424994)]), 1, 40384758678909)])), (2154, 2957, 1350, (.pock 79776401584801 304800 2 [((.small 157), 1, 27704952468327), ((.small 839), 1, 4485516569413), ((.small 1987), 1, 5947124164031)])), (2155, 2503, 1806, (.pock 49888607166577 463248 2 [((.small 9043), 1, 48984039167161), ((.small 11909), 1, 34951467224881)])), (2156, 4007, 304, (.pock 257805250207457 224 2 [((.pock 1150916295569 3952 2 [((.small 463), 1, 626897295356), ((.pock 628993 91 10 [((.small 2), 8, 314496), ((.small 3), 3, 223705)]), 1, 968965820017)]), 1, 93927477174220)])), (2157, 4013, 300, (.pock 259352359180561 193680 2 [((.small 13723), 1, 256336811654911), ((.small 97579), 1, 78841016142809)])), (2158, 4273, 42, (.pock 333373884355537 18241008 2 [((.pock 18276067 3114 2 [((.small 5869), 1, 18113043)]), 1, 164661475968078)])), (2159, 4253, 64, (.pock 327176086361297 1310576 2 [((.pock 249642971 10 2 [((.pock 24964297 2856 2 [((.small 8741), 1, 2022607)]), 1, 192783917)]), 1, 189023083786507)])), (2160, 3851, 468, (.pock 219982833212977 37008 2 [((.small 76039), 1, 1686575786186), ((.small 78173), 1, 15008507456209)])), (2161, 3307, 1014, (.pock 120658729204417 496704 2 [((.small 3697), 1, 14888920051764), ((.small 65707), 1, 65413443088563)]))]
-private lemma blkOK_107 : checkBlk 2142 blk_107 = true := by decide +kernel
-private lemma blkLen_107 : blk_107.length = 20 := by rfl
-private def blk_108 : List Entry := [(2162, 4219, 104, (.pock 316838728587377 16 2 [((.pock 19802420536711 81690 2 [((.pock 242409359 34 2 [((.pock 7129687 1374 2 [((.small 5189), 1, 4437455)]), 1, 53174456)]), 1, 19568396507522)]), 1, 303311380413310)])), (2163, 4289, 36, (.pock 338395194541057 334848 2 [((.pock 1010593447 6 2 [((.pock 168432241 240 2 [((.small 547), 1, 41035847), ((.small 1283), 1, 53753769)]), 1, 368946814)]), 1, 297207701027189)])), (2164, 3907, 420, (.pock 233040626053201 1335600 2 [((.small 1871), 1, 222312218834542), ((.small 93257), 1, 71187608540970)])), (2165, 3929, 400, (.pock 238327834835681 160 2 [((.pock 1489548967723 54 2 [((.small 41479), 1, 348607065493), ((.pock 665017 24 2 [((.small 11), 2, 399851), ((.small 229), 1, 614417)]), 1, 26673387729)]), 1, 137682014183286)])), (2166, 3533, 798, (.pock 156208065138337 352032 2 [((.small 8971), 1, 32998028791716), ((.small 49463), 1, 52726787390384)])), (2167, 3217, 1116, (.pock 108654803777857 138432 2 [((.small 463), 1, 108127956189799), ((.small 877), 1, 77338762995820), ((.small 1933), 1, 79174616465961)])), (2168, 3023, 1312, (.pock 86475737450177 101824 2 [((.small 12391), 1, 10572263916003), ((.small 68539), 1, 28879409412458)])), (2169, 4241, 96, (.pock 323499194673217 907584 2 [((.pock 356439949 5028 2 [((.small 70891), 1, 156674669)]), 1, 73559882329043)])), (2170, 4051, 288, (.pock 269314704888337 1712016 2 [((.small 10289), 1, 264893192634476), ((.small 15289), 1, 41931628223074)])), (2171, 2521, 1820, (.pock 51363624064481 14560 2 [((.small 57193), 1, 51078212255180), ((.small 61681), 1, 11659539228969)])), (2172, 4211, 132, (.pock 314442604611217 268272 2 [((.pock 1172103703 462 2 [((.pock 2537021 20 2 [((.pock 126851 50 2 [((.small 43), 1, 46655), ((.small 59), 1, 91014)]), 1, 442269)]), 1, 686347358)]), 1, 3637245099222)])), (2173, 3833, 512, (.pock 215920321865057 429472 2 [((.small 17107), 1, 66161289058565), ((.small 29389), 1, 127655489620129)])), (2174, 3307, 1040, (.pock 120771400750001 106288 2 [((.small 5), 6, 22997753182673), ((.small 11), 2, 113912106448132), ((.small 601), 1, 5923811422186)])), (2175, 4217, 132, (.pock 316238557977697 1013856 2 [((.small 11173), 1, 41864757983449), ((.small 27917), 1, 234850795678337)])), (2176, 4271, 80, (.pock 332750210716481 3684160 2 [((.small 1619), 1, 46646196698077), ((.small 55787), 1, 14783061260766)])), (2177, 3853, 500, (.pock 220454606580881 13060880 2 [((.small 929), 1, 194526748852424), ((.small 18169), 1, 187032024449886)])), (2178, 3319, 1036, (.pock 122498954712737 244832 2 [((.small 11423), 1, 99928638517477), ((.small 43801), 1, 30505082394001)])), (2179, 3181, 1176, (.pock 104301946791697 6335088 2 [((.small 1789), 1, 78931886739152), ((.small 9203), 1, 89567134401715)])), (2180, 3919, 440, (.pock 235922876950721 57920 2 [((.pock 4073254091 9110 2 [((.pock 447119 14 2 [((.small 109), 1, 50060), ((.small 293), 1, 29416)]), 1, 1834006957)]), 1, 235674045585469)])), (2181, 4349, 12, (.pock 357731868288337 369168 2 [((.pock 969021877 1212 2 [((.pock 799523 2 2 [((.pock 399761 80 2 [((.small 19), 1, 390366), ((.small 263), 1, 341729)]), 1, 266508)]), 1, 856727159)]), 1, 113935353605074)]))]
-private lemma blkOK_108 : checkBlk 2162 blk_108 = true := by decide +kernel
-private lemma blkLen_108 : blk_108.length = 20 := by rfl
-private def blk_109 : List Entry := [(2182, 4283, 80, (.pock 336505642199921 11593040 2 [((.pock 29026523 98 2 [((.small 241), 1, 1452987), ((.small 1229), 1, 13097560)]), 1, 230122113760839)])), (2183, 3889, 476, (.pock 228796422394817 85952 2 [((.small 29063), 1, 171630108337236), ((.small 91591), 1, 77824294021324)])), (2184, 4007, 360, (.pock 257813505650401 520800 2 [((.small 193), 1, 45087797352047), ((.small 1091), 1, 94602140685692), ((.small 2351), 1, 30273113124437)])), (2185, 3389, 980, (.pock 132834966633041 291760 2 [((.small 10007), 1, 120136477001943), ((.small 45497), 1, 43902903688133)])), (2186, 3911, 460, (.pock 234009973798241 1806880 2 [((.small 2287), 1, 174945737468527), ((.small 56629), 1, 100382864926200)])), (2187, 3061, 1312, (.pock 90754696784177 1709296 2 [((.small 2521), 1, 55447554302611), ((.small 21061), 1, 25404798306026)])), (2188, 2971, 1404, (.pock 81798814557937 341712 2 [((.small 9767), 1, 56510597105030), ((.small 24509), 1, 56615869066222)])), (2189, 3733, 644, (.pock 194364285463217 176 2 [((.pock 1104342531041 281120 2 [((.pock 3928367 26 2 [((.pock 151091 290 2 [((.small 521), 1, 40234)]), 1, 2927140)]), 1, 375077502724)]), 1, 37617399943644)])), (2190, 3929, 450, (.pock 238343241085681 2590320 2 [((.small 1481), 1, 84593112698987), ((.small 62129), 1, 77596618692836)])), (2191, 3361, 1020, (.pock 128689300295041 36480 2 [((.small 40699), 1, 70919777001457), ((.small 86677), 1, 65943201677603)])), (2192, 3967, 416, (.pock 247685918573057 213379 3 [((.small 2), 9, 123842959286528), ((.small 101), 1, 10408865369341), ((.small 22447), 1, 50449938064633)])), (2193, 3329, 1056, (.pock 124059593880577 169119 5 [((.small 2), 10, 62029796940288), ((.small 569), 1, 115404855313910), ((.small 1259), 1, 74384603787964)])), (2194, 3907, 480, (.pock 233062593253201 82800 2 [((.small 271), 1, 39975842717331), ((.small 349), 1, 51699906347031), ((.small 29761), 1, 137906616274560)])), (2195, 3557, 832, (.pock 160558578824177 309296 2 [((.pock 519109781 140 2 [((.pock 3707927 38 2 [((.small 97577), 1, 2407538)]), 1, 3527159)]), 1, 110893639648470)])), (2196, 3571, 820, (.pock 163066671425681 3737360 2 [((.small 443), 1, 71413002328790), ((.small 98491), 1, 126309165360154)])), (2197, 3613, 780, (.pock 170771035665361 302640 2 [((.small 12647), 1, 78217183815201), ((.small 44617), 1, 543181955696)])), (2198, 4027, 368, (.pock 263000639119217 284528 2 [((.pock 924340097 17536 2 [((.small 52711), 1, 816390288)]), 1, 87077384446362)])), (2199, 2969, 1428, (.pock 81861808817377 840672 2 [((.small 4261), 1, 2548622673228), ((.small 22853), 1, 54844124340554)])), (2200, 3559, 840, (.pock 160937612283361 12043680 2 [((.small 3389), 1, 122551894273875), ((.small 3943), 1, 120547351254752)])), (2201, 4373, 28, (.pock 365694063365297 16 2 [((.pock 22855878960331 390 2 [((.pock 126011 10 2 [((.small 12601), 1, 20078)]), 1, 10392336991625), ((.pock 465077 4 2 [((.pock 116269 12 2 [((.small 9689), 1, 49716)]), 1, 217036)]), 1, 18621483490706)]), 1, 61811141220682)]))]
-private lemma blkOK_109 : checkBlk 2182 blk_109 = true := by decide +kernel
-private lemma blkLen_109 : blk_109.length = 20 := by rfl
-private def blk_110 : List Entry := [(2202, 3413, 990, (.pock 136649755757761 8460480 2 [((.small 2671), 1, 39210888759791), ((.small 6047), 1, 105954899855617)])), (2203, 4261, 144, (.pock 329645159748337 556656 2 [((.small 16649), 1, 73075234001250), ((.small 35569), 1, 171621025310419)])), (2204, 2647, 1760, (.pock 58687695438881 2022880 2 [((.small 661), 1, 48935530316849), ((.small 43891), 1, 35005637533799)])), (2205, 3121, 1288, (.pock 97632182286017 67648 2 [((.small 24317), 1, 61113514946890), ((.small 59351), 1, 86416056300445)])), (2206, 4201, 210, (.pock 311468002666801 9836400 2 [((.small 2797), 1, 157579215170444), ((.small 11321), 1, 298510259253223)])), (2207, 3433, 980, (.pock 139820119129121 2316320 2 [((.small 967), 1, 47446682803474), ((.small 62423), 1, 58975193901965)])), (2208, 3359, 1056, (.pock 128546931958657 2457984 2 [((.small 19), 2, 111256860699643), ((.small 317), 1, 125965748983094), ((.small 457), 1, 100872980647837)])), (2209, 2393, 2024, (.pock 49574153073377 127328 2 [((.small 16889), 1, 18377033487601), ((.small 23053), 1, 38674443943591)])), (2210, 4099, 320, (.pock 282311002603601 7055600 2 [((.small 809), 1, 201659970401542), ((.small 49459), 1, 153140600590664)])), (2211, 4057, 364, (.pock 270924432834017 481312 2 [((.small 6961), 1, 147692324907387), ((.small 80863), 1, 91252459322119)])), (2212, 3019, 1404, (.pock 86957268956977 1288848 2 [((.small 4271), 1, 79458626739590), ((.small 15797), 1, 38421465619882)])), (2213, 2753, 1672, (.pock 65256667323137 1476352 2 [((.small 491), 1, 2773301686960), ((.small 90023), 1, 42432987442096)])), (2214, 4423, 4, (.pock 382708191059297 125536 2 [((.pock 3048593161 120 2 [((.pock 25404943 6 2 [((.pock 4234157 68 2 [((.small 71), 1, 3694721), ((.small 877), 1, 2872090)]), 1, 18952894)]), 1, 2369737794)]), 1, 66223666473966)])), (2215, 3727, 702, (.pock 193189651682257 794448 2 [((.small 10039), 1, 177268266556289), ((.small 24223), 1, 88344801437717)])), (2216, 3391, 1040, (.pock 133394122812161 546560 2 [((.small 12149), 1, 114783969958038), ((.small 20089), 1, 9424704055156)])), (2217, 4093, 340, (.pock 280664611877201 6800 2 [((.pock 41274207629 284 2 [((.pock 145331717 164 2 [((.small 509), 1, 91517743), ((.small 1741), 1, 13255802)]), 1, 30541199741)]), 1, 20020836077557)])), (2218, 4231, 204, (.pock 320460457543777 3168 2 [((.pock 101155447457 49952 2 [((.pock 2025053 4 2 [((.pock 506263 6 2 [((.small 84377), 1, 305365)]), 1, 1755046)]), 1, 82859464651)]), 1, 269593379619384)])), (2219, 4409, 28, (.pock 377885646411617 1568 2 [((.pock 240998498987 4606 2 [((.small 191), 1, 108610627040), ((.pock 273941 20 2 [((.small 13697), 1, 10519)]), 1, 122147426119)]), 1, 90370597893473)])), (2220, 2549, 1890, (.pock 54976118164801 235200 2 [((.small 8353), 1, 6106488761827), ((.small 27983), 1, 42631979743516)])), (2221, 4337, 104, (.pock 353800002951617 330304 2 [((.pock 1071134479 2682 2 [((.pock 399379 42 2 [((.small 37), 1, 280340), ((.small 257), 1, 239995)]), 1, 919415009)]), 1, 32292855032288)]))]
-private lemma blkOK_110 : checkBlk 2202 blk_110 = true := by decide +kernel
-private lemma blkLen_110 : blk_110.length = 20 := by rfl
-private def blk_111 : List Entry := [(2222, 4219, 224, (.pock 316841129232497 3085456 2 [((.pock 102688591 30 2 [((.small 827), 1, 29654263), ((.small 4139), 1, 41729481)]), 1, 109959741059511)])), (2223, 4241, 204, (.pock 323500841630017 1189824 2 [((.small 13901), 1, 302915924493900), ((.small 19559), 1, 17366695678451)])), (2224, 3889, 558, (.pock 228842033251537 8674128 2 [((.small 2239), 1, 149695129590314), ((.small 11783), 1, 25972746593069)])), (2225, 4409, 40, (.pock 377885648356961 18080 2 [((.pock 20900754887 1342 2 [((.pock 15574333 2532 2 [((.small 6151), 1, 14156657)]), 1, 13644337050)]), 1, 257916540610835)])), (2226, 4139, 312, (.pock 293491635059377 54288 3 [((.small 487), 1, 126113429479977), ((.small 1627), 1, 124625986778174), ((.small 6823), 1, 177540301727467)])), (2227, 4447, 6, (.pock 391082621605777 727632 2 [((.pock 537473093 19916 2 [((.small 26987), 1, 270286450)]), 1, 276125499252868)])), (2228, 3847, 608, (.pock 219159158222177 4120096 2 [((.small 863), 1, 87276722111137), ((.small 61637), 1, 176033573998003)])), (2229, 4357, 100, (.pock 360371435935601 1524400 2 [((.pock 236402149 7212 2 [((.small 32779), 1, 196130254)]), 1, 139707651695754)])), (2230, 2803, 1656, (.pock 69249854399377 227472 2 [((.small 5443), 1, 46657985196640), ((.small 55931), 1, 44557696971033)])), (2231, 4441, 20, (.pock 388976256955361 38560 2 [((.pock 10087558531 210 2 [((.small 809), 1, 2776465799), ((.small 59377), 1, 3247029639)]), 1, 302871845428272)])), (2232, 4397, 66, (.pock 373788455939617 1478688 2 [((.small 251), 1, 217499689438077), ((.small 449), 1, 294392241144899), ((.small 2243), 1, 249590662808005)])), (2233, 4159, 306, (.pock 299204697693457 14212368 2 [((.small 3319), 1, 175067390781527), ((.small 6343), 1, 146432889192594)])), (2234, 4099, 368, (.pock 282318856503377 6469232 2 [((.pock 43640243 74 2 [((.small 277), 1, 1306848), ((.small 2129), 1, 3015538)]), 1, 21212658138948)])), (2235, 4217, 252, (.pock 316242287139937 4008288 2 [((.small 1237), 1, 77080111993454), ((.small 63781), 1, 193280780220396)])), (2236, 3691, 780, (.pock 185969385117361 271440 2 [((.small 137), 1, 73279906750946), ((.small 149), 1, 78075219776556), ((.small 33563), 1, 43638803002114)])), (2237, 4273, 200, (.pock 333375481243841 535360 2 [((.pock 622712719 1242 2 [((.small 179), 1, 84979409), ((.small 2801), 1, 475797978)]), 1, 164898719074699)])), (2238, 4457, 18, (.pock 394612225897777 48 2 [((.pock 8221088039537 16 2 [((.pock 513818002471 2010 2 [((.small 4391), 1, 415672462522), ((.small 58217), 1, 28438248229)]), 1, 7241607526640)]), 1, 88235438241276)])), (2239, 4457, 20, (.pock 394612225952801 469600 2 [((.small 13259), 1, 342741738845806), ((.small 63377), 1, 138159740279108)])), (2240, 2687, 1792, (.pock 62440168838657 1121792 2 [((.small 2417), 1, 36289127400169), ((.small 23029), 1, 24030573642847)])), (2241, 4451, 30, (.pock 392491610392801 103200 2 [((.small 37993), 1, 87247672897646), ((.small 100103), 1, 201767025737942)]))]
-private lemma blkOK_111 : checkBlk 2222 blk_111 = true := by decide +kernel
-private lemma blkLen_111 : blk_111.length = 20 := by rfl
-private def blk_112 : List Entry := [(2242, 4259, 224, (.pock 329028777155537 555056 2 [((.small 12143), 1, 158166203779645), ((.small 48817), 1, 212974857575886)])), (2243, 4357, 128, (.pock 360371604371057 3890192 2 [((.pock 92635943 854 2 [((.small 67), 1, 40834259), ((.small 1619), 1, 35538785)]), 1, 43344694294059)])), (2244, 4271, 216, (.pock 332752346538817 351552 2 [((.small 20743), 1, 219920763674564), ((.small 45631), 1, 278879340084194)])), (2245, 4457, 32, (.pock 394612226841377 16046048 2 [((.pock 24592487 62 3 [((.small 103), 1, 152032), ((.small 3851), 1, 23561354)]), 1, 387699111201455)])), (2246, 4463, 28, (.pock 396741424234817 6464 2 [((.pock 61377076769 224 2 [((.pock 274004807 106 2 [((.pock 2584951 114 2 [((.small 5), 2, 2282815), ((.small 907), 1, 2457410)]), 1, 220844747)]), 1, 3136720060)]), 1, 108244803792984)])), (2247, 4409, 84, (.pock 377885695584097 14112 2 [((.pock 26777614483 18 2 [((.pock 1487645249 31552 2 [((.small 47149), 1, 709229415)]), 1, 4719789112)]), 1, 56366225304256)])), (2248, 3793, 702, (.pock 207224279931217 1068528 2 [((.small 8087), 1, 26911916547929), ((.small 23981), 1, 191201320833824)])), (2249, 4297, 200, (.pock 340928613995681 150560 2 [((.pock 2264403653 28 2 [((.pock 80871559 6 2 [((.small 1609), 1, 66234619), ((.small 8377), 1, 64337638)]), 1, 340355383)]), 1, 130432555322859)])), (2250, 3533, 966, (.pock 156673325924257 257952 2 [((.small 23497), 1, 46708077778547), ((.small 25849), 1, 47791908047016)])), (2251, 3889, 612, (.pock 228885368918977 83776 2 [((.small 3), 5, 204981280270152), ((.small 2897), 1, 138406962376207), ((.small 3881), 1, 131886457575544)])), (2252, 3299, 1204, (.pock 120549803874257 400304 2 [((.small 11149), 1, 43401647818178), ((.small 27011), 1, 71769170289161)])), (2253, 2939, 1566, (.pock 80624274024577 417408 2 [((.small 2141), 1, 21885979446426), ((.small 90217), 1, 6054300669364)])), (2254, 4159, 348, (.pock 299210596171777 2841507 5 [((.small 2), 14, 149605298085888), ((.small 6427), 1, 34538085237265)])), (2255, 3677, 832, (.pock 183278470334417 668336 2 [((.pock 274231031 10 2 [((.small 4663), 1, 154050200), ((.small 5881), 1, 175673934)]), 1, 152013092484684)])), (2256, 4481, 30, (.pock 403180738978321 17260560 2 [((.small 1559), 1, 401446372355187), ((.small 14983), 1, 283466531534168)])), (2257, 3457, 1056, (.pock 144066320119297 3082752 2 [((.small 5003), 1, 97155273745690), ((.small 9341), 1, 71536559440053)])), (2258, 3907, 608, (.pock 233146160566097 1808 2 [((.pock 128952522437 1844 2 [((.pock 69930869 532 2 [((.pock 131449 24 2 [((.small 5477), 1, 11653)]), 1, 36955430)]), 1, 52658849856)]), 1, 155229739890998)])), (2259, 4283, 234, (.pock 336508599459457 1152 2 [((.pock 292108159253 161252 2 [((.small 757), 1, 185660544730), ((.small 2393), 1, 143182102352)]), 1, 324556981966957)])), (2260, 3391, 1128, (.pock 133843225295617 383232 2 [((.small 11743), 1, 119637467699702), ((.small 29741), 1, 6064931783904)])), (2261, 3001, 1520, (.pock 86446002172001 76000 2 [((.pock 1137447397 1044 2 [((.pock 1089509 28 2 [((.small 167), 1, 97969), ((.small 233), 1, 136783)]), 1, 472417553)]), 1, 9258476605763)]))]
-private lemma blkOK_112 : checkBlk 2242 blk_112 = true := by decide +kernel
-private lemma blkLen_112 : blk_112.length = 20 := by rfl
-private def blk_113 : List Entry := [(2262, 4493, 30, (.pock 407516948138401 6088800 2 [((.small 109), 1, 223618035519055), ((.small 157), 1, 15028833421792), ((.small 3911), 1, 26753855960633)])), (2263, 4447, 78, (.pock 391082658619537 245232 2 [((.small 137), 2, 379387166778122), ((.small 84967), 1, 297910479078298)])), (2264, 3407, 1120, (.pock 136311034667201 203200 2 [((.small 18287), 1, 76447861954334), ((.small 36683), 1, 70148975567031)])), (2265, 4421, 108, (.pock 382016581796977 86352 2 [((.small 647), 1, 304299443754047), ((.small 1259), 1, 31888456215182), ((.small 5431), 1, 68324328394222)])), (2266, 4027, 504, (.pock 263046823587697 56208 2 [((.small 63697), 1, 186736944425556), ((.small 73471), 1, 170517234595660)])), (2267, 4421, 112, (.pock 382016603100017 470896 2 [((.pock 811254721 885 11 [((.small 2), 6, 405627360), ((.small 14323), 1, 553576570)]), 1, 42966562628303)])), (2268, 4003, 532, (.pock 256848967016657 2417296 2 [((.small 3529), 1, 215050892211936), ((.small 30109), 1, 66139266749876)])), (2269, 3709, 828, (.pock 189716297556817 2826288 2 [((.small 3967), 1, 59166651030136), ((.small 16921), 1, 55809295723497)])), (2270, 3659, 880, (.pock 179845763494961 1322960 2 [((.small 1567), 1, 153742589156616), ((.small 86753), 1, 86565455023588)])), (2271, 4093, 448, (.pock 280691530612817 325232 2 [((.pock 863050163 1118 2 [((.small 229), 1, 633121090), ((.small 3371), 1, 785240409)]), 1, 130699986355322)])), (2272, 3163, 1380, (.pock 103718140235761 5946960 2 [((.small 3083), 1, 40069566427232), ((.small 5657), 1, 71150152992417)])), (2273, 4481, 64, (.pock 403180754945537 927232 2 [((.pock 434821873 1488 2 [((.small 73), 1, 91554858), ((.small 4003), 1, 218083868)]), 1, 295132816865362)])), (2274, 3917, 630, (.pock 235561772476321 395040 2 [((.small 22717), 1, 226730250534081), ((.small 26249), 1, 116050738742543)])), (2275, 4099, 450, (.pock 282341523093601 112800 2 [((.small 191), 1, 209146247775975), ((.small 241), 1, 87831929442365), ((.small 54377), 1, 68825375765001)])), (2276, 2851, 1700, (.pock 74419751496401 60400 2 [((.small 15569), 1, 10942464503797), ((.small 79139), 1, 45499759843356)])), (2277, 4139, 414, (.pock 293511535793857 3192768 2 [((.small 8069), 1, 68925921144315), ((.small 11393), 1, 111533893474629)])), (2278, 3637, 918, (.pock 175684056457537 107712 2 [((.small 937), 1, 43018297801752), ((.small 1279), 1, 157679767406717), ((.small 1361), 1, 46829986151468)])), (2279, 4253, 304, (.pock 327184610301137 1689968 2 [((.pock 193604027 154 2 [((.small 271), 1, 61928873), ((.small 4639), 1, 42117059)]), 1, 196033136549225)])), (2280, 3191, 1368, (.pock 107185147103137 362976 2 [((.small 3181), 1, 4525571307128), ((.small 92831), 1, 25634640720483)])), (2281, 4513, 48, (.pock 414821578382977 316032 2 [((.small 18307), 1, 189785418868402), ((.small 71699), 1, 43806771362429)]))]
-private lemma blkOK_113 : checkBlk 2262 blk_113 = true := by decide +kernel
-private lemma blkLen_113 : blk_113.length = 20 := by rfl
-private def blk_114 : List Entry := [(2282, 3803, 760, (.pock 209506465930481 819920 2 [((.small 5953), 1, 105728247865728), ((.small 42923), 1, 107000961100529)])), (2283, 3701, 864, (.pock 188176050432817 204432 2 [((.small 22769), 1, 21858527704265), ((.small 40427), 1, 86251225779479)])), (2284, 4549, 18, (.pock 428216845051777 730752 2 [((.small 10333), 1, 215129738091132), ((.small 56711), 1, 46759725847622)])), (2285, 4057, 512, (.pock 270975597120737 32 2 [((.pock 8467987410023 12278 2 [((.pock 689687849 776 2 [((.pock 888773 4 2 [((.pock 222193 144 2 [((.small 1543), 1, 135068)]), 1, 770270)]), 1, 136499657)]), 1, 1511468095829)]), 1, 94065998451419)])), (2286, 4523, 48, (.pock 418510498094257 104784 2 [((.small 449), 1, 95581922852938), ((.small 1129), 1, 122279257023911), ((.small 7879), 1, 391560628929271)])), (2287, 3533, 1040, (.pock 156972404363921 6988880 2 [((.small 1061), 1, 47322935232720), ((.small 21169), 1, 16798722558253)])), (2288, 4111, 464, (.pock 285667202270657 252608 2 [((.pock 1130871557 4 2 [((.pock 282717889 1887 7 [((.small 2), 6, 141358944), ((.small 2341), 1, 255295018)]), 1, 527740060)]), 1, 262713174713402)])), (2289, 4481, 96, (.pock 403180823102977 9939456 2 [((.small 3271), 1, 219658613549485), ((.small 12401), 1, 34202765274170)])), (2290, 4547, 32, (.pock 427464268242257 248752 2 [((.small 18541), 1, 90108577582488), ((.small 92683), 1, 187161564656056)])), (2291, 3221, 1360, (.pock 111058345935281 80 2 [((.pock 1388229324191 10 2 [((.pock 138822932419 6234 2 [((.small 1319), 1, 63328042721), ((.small 16883), 1, 60637998019)]), 1, 400320284102)]), 1, 30372347668231)])), (2292, 2903, 1680, (.pock 78987164213281 556320 2 [((.small 11503), 1, 20517757402754), ((.small 12343), 1, 63904922531545)])), (2293, 3361, 1224, (.pock 129851399462017 38784 2 [((.small 47981), 1, 96714027205746), ((.small 69779), 1, 15162807784916)])), (2294, 3187, 1400, (.pock 107005619266961 3927760 2 [((.small 3463), 1, 68208165735246), ((.small 7867), 1, 80614588923312)])), (2295, 3701, 888, (.pock 188240595794737 403152 2 [((.small 20707), 1, 43961402978775), ((.small 22549), 1, 38162251011494)])), (2296, 4159, 432, (.pock 299230758510337 546048 2 [((.small 311), 1, 99665060426569), ((.small 541), 1, 242540390929228), ((.small 3257), 1, 239487131728643)])), (2297, 4561, 32, (.pock 432753202052417 1390144 2 [((.pock 311300989 1212 2 [((.small 113), 1, 174726300), ((.small 2273), 1, 302339306)]), 1, 334851558277387)])), (2298, 3347, 1248, (.pock 127919786113297 67824 2 [((.small 41011), 1, 68979966093610), ((.small 45989), 1, 112617827555417)])), (2299, 3079, 1518, (.pock 95184878515057 42768 2 [((.small 317), 1, 61492623389324), ((.small 347), 1, 72389196725747), ((.small 20233), 1, 39977943039279)])), (2300, 4391, 208, (.pock 371754243909857 665696 2 [((.small 15569), 1, 300006645525390), ((.small 35869), 1, 277827786113732)])), (2301, 4139, 462, (.pock 293527717546177 840384 2 [((.small 8167), 1, 94754728876243), ((.small 42767), 1, 52042527255599)]))]
-private lemma blkOK_114 : checkBlk 2282 blk_114 = true := by decide +kernel
-private lemma blkLen_114 : blk_114.length = 20 := by rfl
-private def blk_115 : List Entry := [(2302, 2953, 1650, (.pock 83454051253681 4699440 2 [((.small 1877), 1, 68642457736164), ((.small 9461), 1, 66656623638246)])), (2303, 4597, 8, (.pock 446578710147377 8976496 2 [((.pock 49749781 6540 2 [((.small 7607), 1, 18202531)]), 1, 323004091736579)])), (2304, 4603, 4, (.pock 448914775137137 89936 2 [((.small 293), 1, 437998078223114), ((.small 1607), 1, 27498906569836), ((.small 10601), 1, 314847312279577)])), (2305, 2689, 1920, (.pock 65872871139841 468480 2 [((.small 1667), 1, 10171895444286), ((.small 84349), 1, 48267319839034)])), (2306, 2731, 1880, (.pock 68119132166321 187760 2 [((.small 8941), 1, 19407517532141), ((.small 40577), 1, 2441008930859)])), (2307, 3323, 1290, (.pock 124702258554241 286080 2 [((.small 349), 1, 54390408228299), ((.small 499), 1, 60687537563948), ((.small 2503), 1, 120582652438538)])), (2308, 4153, 462, (.pock 297518675554417 751056 2 [((.small 18583), 1, 224899996777649), ((.small 21317), 1, 114003454218364)])), (2309, 3257, 1360, (.pock 115951723746401 10416800 2 [((.small 1787), 1, 62095229527410), ((.small 6229), 1, 94989415508102)])), (2310, 4211, 408, (.pock 314470011278737 268272 2 [((.small 28001), 1, 157720708656939), ((.small 41863), 1, 189696915269817)])), (2311, 3701, 920, (.pock 188335187114801 12623600 2 [((.small 599), 1, 14906897097403), ((.small 24907), 1, 26226033702138)])), (2312, 3583, 1040, (.pock 165981252536321 133120 2 [((.small 17569), 1, 55398171361490), ((.small 70969), 1, 141572432298102)])), (2313, 4421, 204, (.pock 382018177639537 1561008 2 [((.small 127), 2, 249219304446602), ((.small 15173), 1, 354225294322283)])), (2314, 4327, 300, (.pock 350556170339041 250080 2 [((.small 27509), 1, 251371192644316), ((.small 50957), 1, 159865214733943)])), (2315, 2909, 1720, (.pock 80362330282961 296560 2 [((.small 4373), 1, 25539152875498), ((.small 61967), 1, 51141393382804)])), (2316, 4211, 420, (.pock 314473417975441 447120 2 [((.small 12241), 1, 193890681499604), ((.small 57457), 1, 222997360503292)])), (2317, 4243, 390, (.pock 324132907706401 5959200 2 [((.small 6701), 1, 261147607990705), ((.small 8117), 1, 159046375397226)])), (2318, 4363, 272, (.pock 362365975053617 16 2 [((.pock 22647873440851 442050 2 [((.pock 51233737 1752 2 [((.small 29243), 1, 19987562)]), 1, 2625624164293)]), 1, 215185727491594)])), (2319, 4421, 216, (.pock 382018622530417 27696 2 [((.small 1123), 1, 315410638125722), ((.small 1597), 1, 323310524727940), ((.small 7691), 1, 284224010107039)])), (2320, 2719, 1920, (.pock 68245417307521 420480 2 [((.small 2707), 1, 16558449483339), ((.small 59957), 1, 67971234571425)])), (2321, 4177, 464, (.pock 304455641601857 191168 2 [((.small 31387), 1, 107485061220276), ((.small 50741), 1, 298816613050681)]))]
-private lemma blkOK_115 : checkBlk 2302 blk_115 = true := by decide +kernel
-private lemma blkLen_115 : blk_115.length = 20 := by rfl
-private def blk_116 : List Entry := [(2322, 3943, 700, (.pock 241957051468001 6116000 2 [((.small 3851), 1, 59983106628462), ((.small 10273), 1, 175868057551354)])), (2323, 4261, 384, (.pock 329666473038577 33648 2 [((.pock 9797505737 8 2 [((.pock 1224688217 488 2 [((.small 149), 1, 148769935), ((.small 16843), 1, 885033181)]), 1, 9490133008)]), 1, 154960400495188)])), (2324, 4591, 56, (.pock 444251784187457 17856832 2 [((.pock 24878533 84 2 [((.small 113), 1, 18462123), ((.small 2621), 1, 9091695)]), 1, 243836201061221)])), (2325, 4457, 192, (.pock 394613584747297 430368 2 [((.small 15881), 1, 228763222134046), ((.small 57737), 1, 379608934614989)])), (2326, 3463, 1188, (.pock 145808806118497 1118688 2 [((.small 8597), 1, 43045849776364), ((.small 15161), 1, 62826731594289)])), (2327, 4651, 2, (.pock 467934814503617 16448 2 [((.pock 28449344267 39158 2 [((.pock 726527 94 2 [((.small 59), 1, 97712), ((.small 131), 1, 399320)]), 1, 3478464362)]), 1, 25943505868213)])), (2328, 3919, 736, (.pock 236178830547137 2450752 2 [((.small 2803), 1, 122902600851238), ((.small 34381), 1, 51119799310071)])), (2329, 3557, 1100, (.pock 161543504758001 2986000 2 [((.small 5711), 1, 160286953729512), ((.small 9473), 1, 59697117252968)])), (2330, 3359, 1300, (.pock 130159503660161 158080 2 [((.small 149), 1, 97368684361977), ((.small 1303), 1, 24859787882602), ((.small 4241), 1, 19042628972351)])), (2331, 3821, 840, (.pock 213659068561681 1328880 2 [((.small 12647), 1, 123169777370492), ((.small 12713), 1, 113213019311949)])), (2332, 4657, 6, (.pock 470354119148497 471504 2 [((.small 15541), 1, 323643778632653), ((.small 64189), 1, 281157809944824)])), (2333, 4663, 2, (.pock 472782792857777 5462224 2 [((.pock 86554999 18 2 [((.pock 4808611 90 2 [((.small 23), 2, 4091701), ((.small 101), 1, 71423)]), 1, 21303367)]), 1, 241211547313306)])), (2334, 4337, 330, (.pock 353811745175761 51120 2 [((.small 503), 1, 234460510910009), ((.small 1429), 1, 8712840376035), ((.small 9629), 1, 95251963077153)])), (2335, 4327, 342, (.pock 350561750916337 2922288 2 [((.small 8941), 1, 282192909317569), ((.small 13417), 1, 285533652879188)])), (2336, 4127, 544, (.pock 290180996388737 2334848 2 [((.small 3457), 1, 134026885348319), ((.small 35951), 1, 158330928139147)])), (2337, 4217, 456, (.pock 316281491762017 2989536 2 [((.small 7687), 1, 247891026726661), ((.small 13763), 1, 22983671156285)])), (2338, 3583, 1092, (.pock 166233364367617 9276813 5 [((.small 2), 8, 83116682183808), ((.small 69997), 1, 113517998332925)])), (2339, 4229, 448, (.pock 319893511978097 261968 2 [((.small 19963), 1, 196241664106217), ((.small 61169), 1, 119642511751368)])), (2340, 3643, 1036, (.pock 177283322863217 606416 2 [((.small 139), 2, 140845060073583), ((.small 15131), 1, 48815320933536)])), (2341, 4651, 30, (.pock 467934815313601 6475200 2 [((.small 73), 1, 273757360057435), ((.small 83), 1, 4660800296720), ((.small 11927), 1, 210031962175362)]))]
-private lemma blkOK_116 : checkBlk 2322 blk_116 = true := by decide +kernel
-private lemma blkLen_116 : blk_116.length = 20 := by rfl
-private def blk_117 : List Entry := [(2342, 4679, 4, (.pock 479305244227937 11836384 2 [((.small 4951), 1, 444088052187714), ((.small 8179), 1, 148646303385257)])), (2343, 4517, 168, (.pock 416294998611697 11952 2 [((.small 1979), 1, 378593073360213), ((.small 2719), 1, 43262864551259), ((.small 6473), 1, 197848285402722)])), (2344, 3767, 920, (.pock 202080694863521 51040 2 [((.small 39499), 1, 22792370478413), ((.small 100237), 1, 92141406392429)])), (2345, 3929, 760, (.pock 238635856595681 575840 2 [((.small 4259), 1, 27958538229885), ((.small 97303), 1, 210476929875935)])), (2346, 3923, 768, (.pock 237197806976017 239472 2 [((.small 23), 3, 198695551888060), ((.small 81409), 1, 44968134936216)])), (2347, 4567, 126, (.pock 435035099432497 280272 2 [((.small 26951), 1, 265856015617802), ((.small 57593), 1, 131414579697343)])), (2348, 4583, 112, (.pock 441163510476257 22432 2 [((.pock 19666704283 822 2 [((.small 307), 1, 5292179785), ((.small 77933), 1, 13146631216)]), 1, 67407699795683)])), (2349, 4357, 340, (.pock 360384699295601 1542800 2 [((.small 3779), 1, 108272939711471), ((.small 61813), 1, 195737100643288)])), (2350, 2689, 2010, (.pock 68605734189841 54480 2 [((.small 12071), 1, 59766955833562), ((.small 104323), 1, 53622407158525)])), (2351, 4349, 352, (.pock 357747220468817 240496 2 [((.small 19753), 1, 198135435407727), ((.small 75307), 1, 239861791630818)])), (2352, 4373, 330, (.pock 365705921960641 1529280 2 [((.small 8719), 1, 207803130234055), ((.small 27427), 1, 265666581592738)])), (2353, 3823, 882, (.pock 214213007528017 7016016 2 [((.small 1753), 1, 71480130843241), ((.small 17417), 1, 75840485384147)])), (2354, 2683, 2024, (.pock 68600178806897 1011824 2 [((.small 6679), 1, 35198602152754), ((.small 10151), 1, 15593656842549)])), (2355, 3593, 1116, (.pock 168210197951137 7167072 2 [((.small 3361), 1, 152840911338521), ((.small 6983), 1, 108735195378637)])), (2356, 4549, 162, (.pock 428217533694337 5188224 2 [((.small 1499), 1, 374430148462711), ((.small 55061), 1, 23301704339475)])), (2357, 4409, 304, (.pock 377894186514017 68704 2 [((.small 72797), 1, 19951465854486), ((.small 75557), 1, 320025083698555)])), (2358, 2801, 1914, (.pock 74973925304017 210192 2 [((.small 7351), 1, 37164545987923), ((.small 48523), 1, 26658162238991)])), (2359, 3583, 1134, (.pock 166465076810257 1299312 2 [((.small 8209), 1, 34445144617936), ((.small 15607), 1, 42327199712329)])), (2360, 2719, 2000, (.pock 70655872347521 705920 2 [((.small 4597), 1, 34099754280479), ((.small 21773), 1, 32505350411873)])), (2361, 3089, 1632, (.pock 98142083774017 510144 2 [((.small 2687), 1, 44740077449742), ((.small 71597), 1, 58362919241921)]))]
-private lemma blkOK_117 : checkBlk 2342 blk_117 = true := by decide +kernel
-private lemma blkLen_117 : blk_117.length = 20 := by rfl
-private def blk_118 : List Entry := [(2362, 4243, 480, (.pock 324162857456401 70800 2 [((.small 54217), 1, 208201986940918), ((.small 84449), 1, 102742726101393)])), (2363, 3229, 1496, (.pock 113719387542737 34544 2 [((.small 41161), 1, 15414104600025), ((.small 79979), 1, 21835118753079)])), (2364, 3407, 1320, (.pock 137773473067201 9268800 2 [((.small 2269), 1, 11707588235254), ((.small 6551), 1, 77939650340952)])), (2365, 4597, 132, (.pock 446579013739057 256944 2 [((.small 11), 2, 429700074502212), ((.small 2141), 1, 64841274133920), ((.small 6709), 1, 3741116186601)])), (2366, 4451, 280, (.pock 392497756142801 30800 2 [((.small 1399), 1, 366425577153665), ((.small 2083), 1, 375366244022450), ((.small 4373), 1, 245158683284257)])), (2367, 4409, 324, (.pock 377896665757537 402912 2 [((.small 10039), 1, 312243130037269), ((.small 93427), 1, 315076635491355)])), (2368, 4483, 252, (.pock 403905057907537 432 2 [((.pock 934965411823 2106 2 [((.pock 443953187 1754 2 [((.pock 253109 4 2 [((.small 63277), 1, 16874)]), 1, 431976605)]), 1, 159359112934)]), 1, 123218086256757)])), (2369, 4657, 80, (.pock 470354160107201 174400 2 [((.small 1109), 1, 411883252500856), ((.small 1423), 1, 167527159047665), ((.small 1709), 1, 358092136472431)])), (2370, 4127, 612, (.pock 290233701480577 238119 5 [((.small 2), 7, 145116850740288), ((.small 1483), 1, 72643058182406), ((.small 6421), 1, 28852341387939)])), (2371, 3331, 1410, (.pock 127064015514721 113760 2 [((.small 239), 1, 16832371114789), ((.small 971), 1, 116941248158233), ((.small 4813), 1, 57750052703192)])), (2372, 4327, 416, (.pock 350578018718177 3847328 2 [((.small 1699), 1, 145083064484385), ((.small 53633), 1, 161408745480954)])), (2373, 4457, 288, (.pock 394619105499937 259296 2 [((.small 523), 1, 66449682535339), ((.small 1447), 1, 344005280549003), ((.small 2011), 1, 90668424193875)])), (2374, 4729, 18, (.pock 500123493465457 1570128 2 [((.small 4799), 1, 472369843983188), ((.small 66373), 1, 23727248486435)])), (2375, 3389, 1360, (.pock 135333618633041 1913840 2 [((.small 4153), 1, 100993346444425), ((.small 17027), 1, 111501585906770)])), (2376, 4421, 330, (.pock 382028304958081 4202880 2 [((.small 1889), 1, 174057417019979), ((.small 48119), 1, 61114010871585)])), (2377, 4483, 270, (.pock 403906339559521 695520 2 [((.small 107), 1, 399922691858121), ((.small 227), 1, 24006527196006), ((.small 23909), 1, 326470122221610)])), (2378, 4363, 392, (.pock 362384114046257 2672 2 [((.pock 135622797173 31916 2 [((.small 1439), 1, 51808525948), ((.small 2953), 1, 110889059654)]), 1, 240105886240164)])), (2379, 4481, 276, (.pock 403186540951297 2979072 2 [((.small 4481), 1, 116437025865719), ((.small 30203), 1, 87911901163441)])), (2380, 4583, 176, (.pock 441164312636897 32 2 [((.pock 13786384769903 12098 2 [((.small 6247), 1, 6146725303356), ((.pock 182417 208 2 [((.small 877), 1, 122362)]), 1, 1421327641586)]), 1, 321972106181915)])), (2381, 4673, 88, (.pock 476851528120577 6614272 2 [((.pock 72094333 1644 2 [((.small 43853), 1, 64913431)]), 1, 109488963076537)]))]
-private lemma blkOK_118 : checkBlk 2362 blk_118 = true := by decide +kernel
-private lemma blkLen_118 : blk_118.length = 20 := by rfl
-private def blk_119 : List Entry := [(2382, 2903, 1860, (.pock 82990054613281 51360 2 [((.small 563), 1, 50032086482082), ((.small 1283), 1, 78300863272676), ((.small 2237), 1, 67671619332613)])), (2383, 4349, 416, (.pock 357761816646737 1509712 2 [((.small 4507), 1, 238904837051694), ((.small 52579), 1, 19050126401359)])), (2384, 4679, 88, (.pock 479305304197217 1568 2 [((.pock 305679403187 197342 2 [((.pock 1548983 2 2 [((.pock 774491 410 2 [((.small 1889), 1, 491850)]), 1, 516328)]), 1, 48769764083)]), 1, 370347904332924)])), (2385, 2741, 2028, (.pock 73361378343217 134832 2 [((.small 8419), 1, 51522791865869), ((.small 64627), 1, 40217295345422)])), (2386, 4423, 348, (.pock 382722857237857 217248 2 [((.small 239), 1, 253031063989187), ((.small 2297), 1, 27087889136581), ((.small 3209), 1, 103455602233288)])), (2387, 4733, 40, (.pock 501817751421521 1693520 2 [((.pock 296316401 7600 2 [((.small 127), 1, 255096756), ((.small 307), 1, 116275937)]), 1, 466019060455673)])), (2388, 4253, 522, (.pock 327250317114337 613536 2 [((.small 5821), 1, 124827923826821), ((.small 91631), 1, 70212611747035)])), (2389, 4153, 624, (.pock 297624730882657 2102304 2 [((.small 1493), 1, 94307805245889), ((.small 94823), 1, 226399084038564)])), (2390, 4523, 256, (.pock 418514787753137 24688 2 [((.pock 16952154397 12 2 [((.pock 1412679533 748 2 [((.pock 1888609 96 2 [((.small 103), 1, 544356), ((.small 191), 1, 417972)]), 1, 1341080217)]), 1, 3485644445)]), 1, 140307853277632)])), (2391, 4673, 108, (.pock 476851604199937 5236224 2 [((.small 1307), 1, 442279256922165), ((.small 69677), 1, 285605428468892)])), (2392, 3119, 1664, (.pock 102303901500737 463424 2 [((.small 4111), 1, 24491286837798), ((.small 53699), 1, 84263246262528)])), (2393, 2801, 1984, (.pock 77047566348737 5152064 2 [((.small 61), 2, 29009291238946), ((.small 4019), 1, 76467656948665)])), (2394, 3557, 1230, (.pock 162368271168001 192000 2 [((.small 8237), 1, 96476790636337), ((.small 102667), 1, 132850264143508)])), (2395, 3499, 1290, (.pock 152660302296001 24000 2 [((.small 593), 1, 16955095354446), ((.small 1811), 1, 21805907479968), ((.small 5923), 1, 105416178266412)])), (2396, 3931, 860, (.pock 239334830683121 399440 2 [((.small 17239), 1, 19215859399541), ((.small 34757), 1, 181443792502365)])), (2397, 4787, 6, (.pock 525114136407457 11893536 2 [((.small 2447), 1, 180418159597766), ((.small 18043), 1, 279266823284547)])), (2398, 4519, 276, (.pock 417037787875297 122976 2 [((.small 54139), 1, 15447906375968), ((.small 62639), 1, 115430360816632)])), (2399, 4733, 64, (.pock 501817765638737 6024848 2 [((.pock 83291357 4 2 [((.pock 20822839 366 2 [((.small 56893), 1, 5550215)]), 1, 38869300)]), 1, 302556081459366)])), (2400, 4643, 156, (.pock 464724199628497 2832624 2 [((.pock 164061379 234 2 [((.pock 701117 52 2 [((.small 97), 1, 12139), ((.small 139), 1, 247086)]), 1, 153808322)]), 1, 141700700272413)])), (2401, 4273, 528, (.pock 333451601762497 106176 2 [((.small 36011), 1, 202702124019861), ((.small 87211), 1, 37264413773202)]))]
-private lemma blkOK_119 : checkBlk 2382 blk_119 = true := by decide +kernel
-private lemma blkLen_119 : blk_119.length = 20 := by rfl
-private def blk_120 : List Entry := [(2402, 4801, 2, (.pock 531284106259217 552368 2 [((.small 167), 1, 519757846614454), ((.small 1021), 1, 486857009457551), ((.small 5641), 1, 392129125508962)])), (2403, 3947, 858, (.pock 243241227293377 1724736 2 [((.small 10301), 1, 26171614847333), ((.small 13691), 1, 85252118195714)])), (2404, 4051, 756, (.pock 269634478580497 1758672 2 [((.small 5087), 1, 103154121686343), ((.small 30139), 1, 215217504385023)])), (2405, 4789, 20, (.pock 525992253659441 3440 2 [((.pock 152904724901 1900 2 [((.pock 80476171 30 2 [((.pock 2682539 346 2 [((.small 7753), 1, 760589)]), 1, 43839204)]), 1, 28463698283)]), 1, 453966820088711)])), (2406, 4211, 600, (.pock 314571901015441 2196720 2 [((.small 1871), 1, 300918090226188), ((.small 76537), 1, 69400402400421)])), (2407, 4759, 54, (.pock 512935581485617 18672 2 [((.pock 27470843053 1572 2 [((.pock 17475091 30 2 [((.small 311), 1, 4351814), ((.small 1873), 1, 16390584)]), 1, 20262224084)]), 1, 293688615997803)])), (2408, 2791, 2024, (.pock 77461065005537 2463584 2 [((.small 4253), 1, 70633436197334), ((.small 7393), 1, 75995809185316)])), (2409, 4547, 270, (.pock 427469581603681 596640 2 [((.small 7), 3, 293288003305493), ((.small 401), 1, 260409505786299), ((.small 5209), 1, 254045663482494)])), (2410, 4423, 396, (.pock 382732782316897 1211232 2 [((.small 8807), 1, 120963473310549), ((.small 35879), 1, 8540936571648)])), (2411, 4549, 272, (.pock 428222318579057 5968 2 [((.pock 71753069467 45162 2 [((.pock 1588793 8 2 [((.pock 198599 218 2 [((.small 911), 1, 73255)]), 1, 922123)]), 1, 66020561030)]), 1, 215235032505338)])), (2412, 3581, 1242, (.pock 166823220414817 280224 2 [((.small 8609), 1, 135723562208272), ((.small 69151), 1, 26310583627234)])), (2413, 3457, 1368, (.pock 146325019608577 57969 5 [((.small 2), 9, 73162509804288), ((.small 1217), 1, 71697092678093), ((.small 4051), 1, 76505609684341)])), (2414, 4787, 40, (.pock 525114138966161 80 2 [((.pock 6563926737077 4 2 [((.pock 1640981684269 36 2 [((.pock 45582824563 81246 2 [((.pock 561047 326 2 [((.small 1721), 1, 150970)]), 1, 133558310)]), 1, 1017425601154)]), 1, 3063165810636)]), 1, 284059403030849)])), (2415, 4703, 126, (.pock 489215421415057 392784 2 [((.small 277), 1, 80039618562504), ((.small 1193), 1, 22115108465568), ((.small 3769), 1, 259542674855452)])), (2416, 4789, 42, (.pock 525992256611137 455616 2 [((.small 503), 1, 16721082592172), ((.small 1259), 1, 160550270352551), ((.small 1823), 1, 160508276605248)])), (2417, 3169, 1664, (.pock 108519816497537 75392 2 [((.small 643), 1, 8951256330324), ((.small 1277), 1, 17352406431333), ((.small 1753), 1, 75657608485150)])), (2418, 3719, 1116, (.pock 192846642831457 3068256 2 [((.small 2389), 1, 72758349597245), ((.small 26309), 1, 81157458948527)])), (2419, 4759, 78, (.pock 512935609997617 63024 2 [((.small 29), 2, 138491670487986), ((.small 2213), 1, 242878397997613), ((.small 4373), 1, 428012876885806)])), (2420, 4759, 80, (.pock 512935613942561 160 2 [((.pock 3205847587141 5940 2 [((.small 2377), 1, 1285985229417), ((.pock 227053 252 2 [((.small 17), 1, 121678), ((.small 53), 1, 175973)]), 1, 1374653559524)]), 1, 135808903984466)])), (2421, 4649, 192, (.pock 467131816420897 16512672 2 [((.small 1663), 1, 360755833163915), ((.small 17011), 1, 20438244256165)]))]
-private lemma blkOK_120 : checkBlk 2402 blk_120 = true := by decide +kernel
-private lemma blkLen_120 : blk_120.length = 20 := by rfl
-private def blk_121 : List Entry := [(2422, 4783, 60, (.pock 523361214073921 2066880 2 [((.pock 253213159 3102 2 [((.small 81629), 1, 99266550)]), 1, 444829864078599)])), (2423, 4649, 196, (.pock 467131933255457 2799776 2 [((.pock 166846181 20 2 [((.small 967), 1, 45270219), ((.small 8627), 1, 94160443)]), 1, 310427113284821)])), (2424, 4397, 450, (.pock 373829443214881 39840 2 [((.small 1009), 1, 156626688165327), ((.small 1129), 1, 328932291580929), ((.small 8237), 1, 357005662099495)])), (2425, 4373, 476, (.pock 365745399434417 2113168 2 [((.pock 173079187 966 2 [((.small 139), 1, 44097064), ((.small 1289), 1, 124716817)]), 1, 268249283454852)])), (2426, 4723, 128, (.pock 497590427114897 1225232 2 [((.small 10169), 1, 318395934074529), ((.small 39937), 1, 322098861675303)])), (2427, 4457, 396, (.pock 394636817050657 9586848 2 [((.small 2957), 1, 257544563045141), ((.small 13921), 1, 185328873729251)])), (2428, 4159, 696, (.pock 299430588854017 127629 5 [((.small 2), 8, 149715294427008), ((.small 167), 1, 89332007525984), ((.small 54877), 1, 238182574380914)])), (2429, 4457, 400, (.pock 394637825792801 58400 2 [((.small 563), 1, 373090789655437), ((.small 1361), 1, 131686014296840), ((.small 8819), 1, 369073293873866)])), (2430, 4787, 72, (.pock 525114163280017 890928 2 [((.small 10321), 1, 108592678581074), ((.small 57107), 1, 328140075782481)])), (2431, 4441, 420, (.pock 389007373755361 11040 2 [((.pock 35236175159 218 2 [((.pock 161633831 7330 2 [((.small 22051), 1, 70114039)]), 1, 13698943292)]), 1, 165763312300391)])), (2432, 4127, 736, (.pock 290386852829057 19072 2 [((.pock 15225820723 16254 2 [((.small 59), 1, 2858526864), ((.small 15877), 1, 12375779000)]), 1, 104062985818283)])), (2433, 4721, 144, (.pock 496748286422977 71232 2 [((.pock 6973667543 662 2 [((.small 1721), 1, 1615950010), ((.small 6121), 1, 2363231019)]), 1, 267379780782300)])), (2434, 4561, 306, (.pock 432761968704337 5676816 2 [((.small 8369), 1, 169020431418842), ((.small 9109), 1, 397576161262234)])), (2435, 3989, 880, (.pock 253795290078641 9231760 2 [((.small 739), 1, 152962390773552), ((.small 37201), 1, 139297714753267)])), (2436, 4721, 150, (.pock 496748362691281 213360 2 [((.small 32713), 1, 353576932705334), ((.small 71171), 1, 398563922790348)])), (2437, 4723, 150, (.pock 497590664929441 65760 2 [((.small 1307), 1, 191928943407716), ((.small 2153), 1, 148088406044823), ((.small 2689), 1, 366250034246883)])), (2438, 4483, 392, (.pock 403924637774417 83248 2 [((.small 743), 1, 32849920608435), ((.small 1319), 1, 81388095922496), ((.small 4951), 1, 39928227416392)])), (2439, 3911, 966, (.pock 234835979358577 1442928 2 [((.small 7757), 1, 193801443639575), ((.small 20981), 1, 150438215396389)])), (2440, 4679, 200, (.pock 479306844227681 2164960 2 [((.small 2593), 1, 66416109769555), ((.small 85381), 1, 426437366546916)])), (2441, 4793, 88, (.pock 527751851146337 32 2 [((.pock 16492245348323 215078 2 [((.small 6863), 1, 3238563908943), ((.small 11173), 1, 6411041526950)]), 1, 176895775906221)]))]
-private lemma blkOK_121 : checkBlk 2422 blk_121 = true := by decide +kernel
-private lemma blkLen_121 : blk_121.length = 20 := by rfl
-private def blk_122 : List Entry := [(2442, 4013, 870, (.pock 259917156790561 326880 2 [((.small 24509), 1, 180685950765191), ((.small 32443), 1, 205469745769886)])), (2443, 4801, 84, (.pock 531284156046337 14564352 2 [((.small 7), 4, 387083403344668), ((.small 15193), 1, 299024156998338)])), (2444, 4243, 644, (.pock 324281779246097 40432 2 [((.small 739), 1, 86366803490606), ((.small 1129), 1, 129308071960804), ((.small 9613), 1, 39227997712660)])), (2445, 4057, 832, (.pock 271386051710177 9603872 2 [((.small 13), 2, 34030867819956), ((.small 271), 1, 232419900119894), ((.small 617), 1, 3588722109031)])), (2446, 4483, 408, (.pock 403928735412817 228528 2 [((.small 41627), 1, 124896541926385), ((.small 42461), 1, 22874442464528)])), (2447, 4349, 544, (.pock 357819446383697 6512 2 [((.pock 54947703683 44806 2 [((.pock 1226347 66 2 [((.small 17), 1, 503643), ((.small 1093), 1, 124207)]), 1, 24504934447)]), 1, 213810680038005)])), (2448, 4787, 108, (.pock 525114272455057 2417616 2 [((.pock 217203341 20 2 [((.pock 10860167 3182 2 [((.small 3413), 1, 317068)]), 1, 88721581)]), 1, 86742514498552)])), (2449, 4729, 168, (.pock 500124289954657 433248 2 [((.small 17443), 1, 370973085338573), ((.small 66179), 1, 419060090354164)])), (2450, 3331, 1568, (.pock 129156305878097 61936 2 [((.small 199), 1, 122608838591993), ((.small 409), 1, 41176790811131), ((.small 25621), 1, 80041005311794)])), (2451, 4673, 228, (.pock 476854170487297 45087 5 [((.small 2), 9, 238427085243648), ((.small 1319), 1, 185659788290447), ((.small 15661), 1, 246711983125737)])), (2452, 3511, 1392, (.pock 155712453925537 1175904 2 [((.small 2557), 1, 142373529111470), ((.small 51787), 1, 38880587543833)])), (2453, 3449, 1456, (.pock 145999451795297 24992 2 [((.small 509), 1, 124558477709230), ((.small 577), 1, 81221625637684), ((.small 19891), 1, 74195927276237)])), (2454, 4871, 36, (.pock 562953494822497 40224 2 [((.pock 13995462779 80498 2 [((.pock 173861 20 2 [((.small 8693), 1, 86818)]), 1, 13254006400)]), 1, 541975139578088)])), (2455, 4861, 48, (.pock 558344816229457 40176 2 [((.pock 13897471531 570 2 [((.pock 24381529 24 2 [((.pock 1015897 168 2 [((.small 6047), 1, 798288)]), 1, 23418104)]), 1, 11397826341)]), 1, 315841369871616)])), (2456, 4871, 40, (.pock 562953495702881 8157920 2 [((.small 1103), 1, 49636149553076), ((.small 62563), 1, 413277632409003)])), (2457, 4373, 540, (.pock 365779093310641 17247760 3 [((.small 3), 7, 13436506876681), ((.small 9697), 1, 69863511794419)])), (2458, 4201, 714, (.pock 311725949818417 6477072 2 [((.small 3169), 1, 210904883169900), ((.small 15187), 1, 65018789749525)])), (2459, 4517, 400, (.pock 416319802017521 544240 2 [((.small 14821), 1, 215701567913040), ((.small 51613), 1, 125203110840339)])), (2460, 4649, 270, (.pock 467135771876401 18123600 2 [((.small 2039), 1, 349885915992696), ((.small 12641), 1, 323515823009104)])), (2461, 3463, 1458, (.pock 148335786815857 67344 2 [((.small 347), 1, 87549815651645), ((.small 647), 1, 74324214911579), ((.small 9811), 1, 14270384858736)]))]
-private lemma blkOK_122 : checkBlk 2442 blk_122 = true := by decide +kernel
-private lemma blkLen_122 : blk_122.length = 20 := by rfl
-private def blk_123 : List Entry := [(2462, 4663, 260, (.pock 472787362617761 121120 2 [((.pock 3903462373 228 2 [((.pock 17120449 576 2 [((.small 29723), 1, 15003897)]), 1, 3607334440)]), 1, 324157394603084)])), (2463, 4621, 304, (.pock 455986524673937 321008 2 [((.small 26171), 1, 179267838822629), ((.small 54277), 1, 264931188381227)])), (2464, 4447, 480, (.pock 391135705764481 1042560 2 [((.small 13751), 1, 191362044852903), ((.small 27283), 1, 185476027773328)])), (2465, 4549, 380, (.pock 428237696306801 854800 2 [((.pock 500979991 210 2 [((.pock 2385619 582 2 [((.small 4099), 1, 793777)]), 1, 373946238)]), 1, 55274945296682)])), (2466, 3461, 1470, (.pock 148154454157441 635520 2 [((.small 13967), 1, 114448607150138), ((.small 16691), 1, 136082437563262)])), (2467, 4909, 24, (.pock 580727147486737 46416 2 [((.pock 12511357021 9540 2 [((.small 223), 1, 12050037167), ((.small 5881), 1, 1291198605)]), 1, 556040580069517)])), (2468, 4567, 368, (.pock 435053187044897 2858464 2 [((.small 1987), 1, 367016212131809), ((.small 76597), 1, 412736505968444)])), (2469, 4057, 880, (.pock 271506573004001 1268000 2 [((.small 13417), 1, 207975542980315), ((.small 15959), 1, 146556806004252)])), (2470, 4937, 2, (.pock 594090364812977 1234864 2 [((.small 10909), 1, 360602047682059), ((.small 44101), 1, 83064462364336)])), (2471, 4441, 500, (.pock 389038756795361 25760 2 [((.small 929), 1, 186780797271003), ((.small 3083), 1, 250050050691234), ((.small 5273), 1, 7385163029894)])), (2472, 4799, 144, (.pock 530399800202497 105609 10 [((.small 2), 8, 265199900101248), ((.small 1783), 1, 209231110494249), ((.small 11003), 1, 215952516602879)])), (2473, 4903, 42, (.pock 577893188180977 48 2 [((.pock 12039441420437 388 2 [((.pock 31029488197 84 2 [((.small 3853), 1, 12776992589), ((.small 95873), 1, 1167363334)]), 1, 4803867419104)]), 1, 27429218384490)])), (2474, 3407, 1540, (.pock 140362001867201 94400 2 [((.small 157), 1, 109813576922768), ((.small 199), 1, 105665750693856), ((.small 47591), 1, 5469821014478)])), (2475, 4649, 300, (.pock 467138557466401 679200 2 [((.small 15391), 1, 376808354414838), ((.small 44687), 1, 453518865114319)])), (2476, 4783, 168, (.pock 523361997708097 192 2 [((.pock 2725843738063 11514 2 [((.pock 236741683 10182 2 [((.small 23251), 1, 96410531)]), 1, 2387312350924)]), 1, 394215697243706)])), (2477, 4937, 16, (.pock 594090364878497 19351264 2 [((.pock 30700339 402 2 [((.small 76369), 1, 19031355)]), 1, 17347233337029)])), (2478, 4591, 364, (.pock 444269329542977 11682496 2 [((.small 4951), 1, 297576328721196), ((.small 7681), 1, 50587879247497)])), (2479, 4349, 608, (.pock 357868519740497 9533008 2 [((.small 5303), 1, 170598242197839), ((.small 7079), 1, 209747901379809)])), (2480, 4957, 2, (.pock 603775763278817 32 2 [((.pock 18867992602463 2138 2 [((.pock 8825066699 9898 2 [((.pock 891601 48 2 [((.small 5), 2, 794291), ((.small 743), 1, 406894)]), 1, 4086235853)]), 1, 3734497910792)]), 1, 217637366005471)])), (2481, 4931, 30, (.pock 591207603297121 286560 2 [((.small 20521), 1, 421947236191574), ((.small 100537), 1, 567708835813835)]))]
-private lemma blkOK_123 : checkBlk 2462 blk_123 = true := by decide +kernel
-private lemma blkLen_123 : blk_123.length = 20 := by rfl
-private def blk_124 : List Entry := [(2482, 4933, 30, (.pock 592167355701121 5760 2 [((.pock 102806832587 116786 2 [((.pock 880301 100 2 [((.small 8803), 1, 335637)]), 1, 65474336080)]), 1, 170188913417277)])), (2483, 4357, 608, (.pock 360507987408497 16 2 [((.pock 22531749213031 11490 2 [((.small 13567), 1, 3360792728969), ((.pock 144541 180 2 [((.small 11), 1, 121289), ((.small 73), 1, 41741)]), 1, 8975760290832)]), 1, 242054970045757)])), (2484, 4663, 304, (.pock 472791333574817 3616 2 [((.pock 130749815701 6300 2 [((.small 71), 1, 36174344905), ((.pock 292309 12 2 [((.small 24359), 1, 163536)]), 1, 13193663219)]), 1, 297721254871816)])), (2485, 4861, 108, (.pock 558344946969937 27216 2 [((.pock 20515319921 92720 2 [((.pock 221261 260 2 [((.small 23), 1, 199382), ((.small 37), 1, 83103)]), 1, 8323203338)]), 1, 60157200554411)])), (2486, 4591, 380, (.pock 444272625712961 102080 2 [((.small 661), 1, 408531549922927), ((.small 2371), 1, 316898904335051), ((.small 2777), 1, 24189834586187)])), (2487, 4943, 30, (.pock 596983657506001 438000 2 [((.pock 1362976387 6 2 [((.pock 227162731 930 2 [((.pock 244261 180 2 [((.small 23), 1, 162066), ((.small 59), 1, 241888)]), 1, 117771478)]), 1, 497594554)]), 1, 485563516287638)])), (2488, 3061, 1914, (.pock 101212141870657 47808 2 [((.small 397), 1, 26897592538393), ((.small 1229), 1, 15406561472206), ((.small 4339), 1, 68290903945821)])), (2489, 4057, 920, (.pock 271623270604001 812000 2 [((.small 4073), 1, 201407558752931), ((.small 82129), 1, 12003964534999)])), (2490, 4457, 522, (.pock 394686473323057 19547664 2 [((.small 3623), 1, 204570718351535), ((.small 5573), 1, 316701263541516)])), (2491, 3853, 1128, (.pock 222011067624337 1008432 2 [((.small 311), 1, 220657325916486), ((.small 457), 1, 56301977486340), ((.small 1549), 1, 26724372264629)])), (2492, 4967, 16, (.pock 608662632511457 26464 2 [((.small 2371), 1, 346943203435575), ((.small 2741), 1, 243747933639234), ((.small 3539), 1, 604635107209457)])), (2493, 4973, 12, (.pock 611608956892177 14736 2 [((.pock 41504408041 2760 2 [((.pock 15037829 52 2 [((.pock 289189 36 2 [((.small 29), 1, 81469), ((.small 277), 1, 178614)]), 1, 9497902)]), 1, 36402747323)]), 1, 527884472487421)])), (2494, 4603, 384, (.pock 448936518408817 1527024 2 [((.small 15877), 1, 33856649971470), ((.small 18517), 1, 298563658678884)])), (2495, 4813, 176, (.pock 536616748283537 3152 2 [((.pock 170246430293 12772 2 [((.pock 13329661 60 2 [((.pock 222161 80 2 [((.small 2777), 1, 137583)]), 1, 3607963)]), 1, 104234441191)]), 1, 122307647940944)])), (2496, 4127, 864, (.pock 290650674550657 223104 2 [((.small 17627), 1, 272919061839195), ((.small 73907), 1, 146288320410232)])), (2497, 4889, 104, (.pock 571321066172897 514592 2 [((.pock 1110240863 1598 2 [((.small 331), 1, 1031897982), ((.small 2099), 1, 331971374)]), 1, 178219098019389)])), (2498, 3931, 1064, (.pock 240069463876337 218224 2 [((.small 11551), 1, 134189876218108), ((.small 95239), 1, 230879376504100)])), (2499, 3637, 1360, (.pock 178394892877361 1157360 2 [((.small 7309), 1, 95376219584548), ((.small 21089), 1, 166563598845342)])), (2500, 4951, 48, (.pock 600857808093217 6624 2 [((.pock 90709210159 42 2 [((.pock 2159743099 1434 2 [((.small 617), 1, 507278386), ((.small 2441), 1, 1901836795)]), 1, 61906757638)]), 1, 260200843143696)])), (2501, 4297, 704, (.pock 341172649215137 588512 2 [((.small 5653), 1, 40410177309619), ((.small 102551), 1, 204582487989913)]))]
-private lemma blkOK_124 : checkBlk 2482 blk_124 = true := by decide +kernel
-private lemma blkLen_124 : blk_124.length = 20 := by rfl
-private def blk_125 : List Entry := [(2502, 4783, 220, (.pock 523363543673921 752320 2 [((.small 16369), 1, 234306936558211), ((.small 42499), 1, 354343077066157)])), (2503, 4973, 32, (.pock 611608957920017 229936 2 [((.pock 2659909531 29490 2 [((.small 90197), 1, 688557070)]), 1, 398844792159038)])), (2504, 4703, 304, (.pock 489223710084737 1408 2 [((.pock 347460021367 186 2 [((.small 4447), 1, 253668170581), ((.pock 420073 552 2 [((.small 761), 1, 78562)]), 1, 15645424072)]), 1, 47628748628299)])), (2505, 3203, 1806, (.pock 115889638702177 708192 2 [((.small 4201), 1, 104678932343907), ((.small 38953), 1, 19858134243786)])), (2506, 5009, 2, (.pock 629512164586577 16 2 [((.pock 39344510286661 3136260 2 [((.pock 12545041 240 2 [((.small 167), 1, 118209), ((.small 313), 1, 4249382)]), 1, 29151940217993)]), 1, 149196352183699)])), (2507, 4673, 340, (.pock 476864831511041 19694080 2 [((.small 1187), 1, 16741658696475), ((.small 20399), 1, 235610319813995)])), (2508, 4943, 72, (.pock 596983683569857 3689664 2 [((.small 5669), 1, 103070761721428), ((.small 28541), 1, 557318807117417)])), (2509, 4861, 156, (.pock 558345403161937 1735344 2 [((.small 227), 1, 328678875645978), ((.small 251), 1, 525739066610436), ((.small 5647), 1, 369300411936117)])), (2510, 4091, 928, (.pock 280844739592817 284816 2 [((.small 15269), 1, 107602413128023), ((.small 64579), 1, 4069985370114)])), (2511, 4463, 558, (.pock 396838371160657 14119632 2 [((.small 3769), 1, 299335050727470), ((.small 7457), 1, 339408796512548)])), (2512, 4093, 930, (.pock 281399300527201 6175200 2 [((.small 857), 1, 174907438151158), ((.small 53173), 1, 233123227080573)])), (2513, 4129, 896, (.pock 291300673476737 1251712 2 [((.small 9521), 1, 92467574810497), ((.small 24443), 1, 266804331904654)])), (2514, 5009, 18, (.pock 629512164691537 232176 2 [((.pock 2711357611 11310 2 [((.pock 239731 30 2 [((.small 61), 1, 62913), ((.small 131), 1, 209531)]), 1, 1848503064)]), 1, 594907737899574)])), (2515, 3019, 2010, (.pock 99393984448321 1247145 7 [((.small 2), 6, 49696992224160), ((.small 71), 1, 39577122129072), ((.small 17539), 1, 36250486584147)])), (2516, 4723, 308, (.pock 497599157857937 1382896 2 [((.small 11489), 1, 138705984136628), ((.small 31319), 1, 240892581088421)])), (2517, 3673, 1360, (.pock 185426185443041 4354720 2 [((.small 3851), 1, 174746073123949), ((.small 11057), 1, 54892847185209)])), (2518, 5023, 12, (.pock 636579593640577 76928 2 [((.small 3), 6, 567359975060715), ((.small 1451), 1, 421964505799548), ((.small 7823), 1, 456614426950896)])), (2519, 5009, 28, (.pock 629512165201217 5676352 2 [((.small 10039), 1, 550802670894130), ((.small 11047), 1, 544585176584167)])), (2520, 3719, 1320, (.pock 194331439943521 10670880 2 [((.small 3851), 1, 51378512061238), ((.small 4729), 1, 15543030193567)])), (2521, 3541, 1500, (.pock 162281021219761 257520 3 [((.small 61), 1, 141795772501766), ((.small 1621), 1, 13857844197636), ((.small 6373), 1, 133288477859759)]))]
-private lemma blkOK_125 : checkBlk 2502 blk_125 = true := by decide +kernel
-private lemma blkLen_125 : blk_125.length = 20 := by rfl
-private def blk_126 : List Entry := [(2522, 4931, 112, (.pock 591207759839057 16 2 [((.pock 36950484989941 6420 2 [((.pock 5755527257 1912 2 [((.pock 3010213 36 2 [((.small 83617), 1, 2189805)]), 1, 5127205443)]), 1, 30999701731626)]), 1, 509403045316732)])), (2523, 4793, 252, (.pock 527755823934817 22944 2 [((.pock 23001910039 3658 2 [((.small 3), 5, 7799612215), ((.small 113), 1, 17729317732), ((.small 229), 1, 18556981121)]), 1, 489693414377594)])), (2524, 4591, 456, (.pock 444295011733057 4352832 2 [((.small 1291), 1, 406087991099515), ((.small 79063), 1, 373598174195022)])), (2525, 5009, 40, (.pock 629512167146561 6656960 2 [((.small 3001), 1, 257724716578939), ((.small 31511), 1, 318294350777888)])), (2526, 4751, 300, (.pock 509503329144001 216000 2 [((.small 30013), 1, 152677242490750), ((.small 78593), 1, 108226360010170)])), (2527, 3253, 1800, (.pock 122476514476081 1793040 2 [((.small 1019), 1, 22813434382197), ((.small 67033), 1, 78363149487857)])), (2528, 4663, 392, (.pock 472806405482657 224 2 [((.pock 2110742881619 574 2 [((.small 44159), 1, 192828193973), ((.small 83273), 1, 53795395708)]), 1, 257010850407442)])), (2529, 3221, 1836, (.pock 119000265618097 2285424 2 [((.small 2657), 1, 56947693504065), ((.small 19597), 1, 32210949467303)])), (2530, 4751, 308, (.pock 509504228322497 1343936 2 [((.small 5923), 1, 292748447263479), ((.small 64007), 1, 65229903427094)])), (2531, 4261, 800, (.pock 330054329766641 1693840 2 [((.pock 194855671 90 2 [((.pock 2165063 2 2 [((.pock 1082531 1030 2 [((.small 1051), 1, 247213)]), 1, 721688)]), 1, 6561042)]), 1, 90236345976253)])), (2532, 4127, 936, (.pock 290860962473857 1463424 2 [((.small 7673), 1, 269897287491885), ((.small 25903), 1, 108375587007410)])), (2533, 3271, 1794, (.pock 124836367998577 313872 2 [((.small 11827), 1, 118819929143110), ((.small 33629), 1, 109145010934091)])), (2534, 4447, 620, (.pock 391230384964481 2024320 2 [((.small 11579), 1, 74633285159741), ((.small 16691), 1, 239973823940832)])), (2535, 4861, 208, (.pock 558346682694737 3957616 2 [((.small 1637), 1, 49934869046657), ((.small 86183), 1, 107666320335030)])), (2536, 3391, 1680, (.pock 140190206012161 10072320 2 [((.small 1423), 1, 1896758931250), ((.small 9781), 1, 64878096229774)])), (2537, 4721, 352, (.pock 496763208642497 2253376 2 [((.small 8597), 1, 178883357284206), ((.small 25643), 1, 470680524325108)])), (2538, 4157, 918, (.pock 299331013601377 11664864 2 [((.small 4549), 1, 25085513750598), ((.small 5641), 1, 64325594698593)])), (2539, 4337, 740, (.pock 354099751725761 4909760 2 [((.small 1319), 1, 151643231061994), ((.small 54679), 1, 118449607614370)])), (2540, 4111, 968, (.pock 286498863879617 254656 2 [((.pock 1125042661 21420 2 [((.small 53), 1, 312377608), ((.small 991), 1, 146492205)]), 1, 81282535599129)])), (2541, 4801, 280, (.pock 531290252819201 684800 2 [((.small 7), 4, 362025389977010), ((.small 311), 1, 232776994275049), ((.small 1039), 1, 463880019410640)]))]
-private lemma blkOK_126 : checkBlk 2522 blk_126 = true := by decide +kernel
-private lemma blkLen_126 : blk_126.length = 20 := by rfl
-private def blk_127 : List Entry := [(2542, 4357, 726, (.pock 360649145045377 139392 2 [((.small 277), 1, 104660636159258), ((.small 2543), 1, 7629992281694), ((.small 3673), 1, 135436668221502)])), (2543, 4909, 176, (.pock 580728106667537 5296 2 [((.pock 109654098691 930 2 [((.pock 117907633 4464 2 [((.small 61), 1, 48118746), ((.small 433), 1, 72815800)]), 1, 63124968468)]), 1, 547960145320299)])), (2544, 4987, 100, (.pock 618525406088561 7071280 2 [((.small 1877), 1, 180552851254537), ((.small 46601), 1, 265774213290540)])), (2545, 4519, 570, (.pock 417137545102321 1910160 2 [((.small 12889), 1, 375900225060004), ((.small 16943), 1, 390965327692528)])), (2546, 4783, 308, (.pock 523370200292417 5805248 2 [((.small 2657), 1, 466235704925849), ((.small 33931), 1, 444416210755908)])), (2547, 4751, 342, (.pock 509508909721297 11926224 2 [((.small 2251), 1, 439707926799086), ((.small 18979), 1, 426179266130882)])), (2548, 3719, 1376, (.pock 194880354860897 2712992 2 [((.small 823), 1, 181261366363308), ((.small 87281), 1, 50775092797378)])), (2549, 4517, 580, (.pock 416407366977521 3079280 2 [((.small 6247), 1, 345268795222797), ((.small 21647), 1, 266276776617742)])), (2550, 4679, 420, (.pock 479336361187681 14577120 2 [((.small 4349), 1, 23515161607290), ((.small 7561), 1, 89687544793828)])), (2551, 4129, 972, (.pock 291548776753537 60288 2 [((.small 383), 1, 168538582357754), ((.small 811), 1, 69017993085920), ((.small 15569), 1, 264221216546494)])), (2552, 4003, 1100, (.pock 258232964432081 14842960 2 [((.small 19), 2, 225448686329616), ((.small 48193), 1, 155402524222)])), (2553, 4657, 448, (.pock 470394401242817 2474176 2 [((.small 5557), 1, 304735346376788), ((.small 34213), 1, 3279969249682)])), (2554, 3307, 1800, (.pock 130099142190001 339888 2 [((.small 5), 4, 114096993781178), ((.small 523), 1, 57427383993467), ((.small 1171), 1, 43850461634134)])), (2555, 5107, 2, (.pock 680241981939617 32 2 [((.pock 21257561935613 4 2 [((.pock 5314390483903 124842 2 [((.pock 42568931 190 2 [((.pock 224047 2 3 [((.small 3), 5, 155316), ((.small 461), 1, 130808)]), 1, 40268832)]), 1, 3405496725448)]), 1, 18423220344198)]), 1, 262909322976365)])), (2556, 3511, 1600, (.pock 158511512148641 1701280 2 [((.small 3691), 1, 147386331681868), ((.small 25243), 1, 119675890211349)])), (2557, 5077, 36, (.pock 664398517492657 689904 2 [((.small 27107), 1, 224376756275598), ((.small 35527), 1, 407354356642445)])), (2558, 4079, 1036, (.pock 277983027877697 64 2 [((.pock 4343484810589 48972 2 [((.pock 88693229 676 2 [((.pock 131203 18 2 [((.small 37), 1, 36795), ((.small 197), 1, 120546)]), 1, 29694272)]), 1, 3621305410816)]), 1, 146745142717855)])), (2559, 5099, 18, (.pock 675989652144577 6105792 2 [((.small 4999), 1, 315421390524518), ((.small 22147), 1, 638788791879480)])), (2560, 4139, 980, (.pock 294404527365041 102320 2 [((.small 39839), 1, 244309932689587), ((.small 72223), 1, 157373614887235)])), (2561, 4993, 128, (.pock 621507611577857 3369472 2 [((.pock 184452523 246 2 [((.pock 749807 2 2 [((.pock 374903 22 2 [((.small 17041), 1, 195965)]), 1, 249936)]), 1, 83041990)]), 1, 181071235424138)]))]
-private lemma blkOK_127 : checkBlk 2542 blk_127 = true := by decide +kernel
-private lemma blkLen_127 : blk_127.length = 20 := by rfl
-private def blk_128 : List Entry := [(2562, 5099, 24, (.pock 675989652371377 7816368 2 [((.small 2153), 1, 309098207924307), ((.small 40169), 1, 247678061431340)])), (2563, 5059, 66, (.pock 655026288672097 3168 2 [((.pock 206763348697 6456 2 [((.pock 32026541 1820 2 [((.small 17597), 1, 13741640)]), 1, 71247497451)]), 1, 215538281716178)])), (2564, 4127, 1000, (.pock 291093418272641 88960 2 [((.small 57203), 2, 147917403439696)])), (2565, 4643, 486, (.pock 464779395938017 616032 2 [((.small 23609), 1, 227748595662310), ((.small 31957), 1, 214952048463555)])), (2566, 3877, 1254, (.pock 228407645584897 110751 5 [((.small 2), 9, 114203822792448), ((.small 2003), 1, 188709739642811), ((.small 2011), 1, 140714704675930)])), (2567, 5113, 20, (.pock 683444371147361 4564640 2 [((.pock 149725799 8258 2 [((.small 18131), 1, 92844437)]), 1, 136588641142902)])), (2568, 5039, 96, (.pock 644729423628097 4393152 2 [((.small 2417), 1, 167302638891117), ((.small 60719), 1, 437342663048460)])), (2569, 4549, 588, (.pock 428336383860337 2745456 2 [((.small 9463), 1, 409526213996265), ((.small 16487), 1, 52048004481231)])), (2570, 5107, 32, (.pock 680241982988177 30128 2 [((.pock 22578398267 2 2 [((.pock 11289199133 4652 2 [((.pock 2426741 1340 2 [((.small 1811), 1, 1394996)]), 1, 9347612417)]), 1, 7526132756)]), 1, 335470129656570)])), (2571, 4937, 204, (.pock 594092096704417 673824 2 [((.pock 881672509 36 2 [((.small 1951), 1, 458581494), ((.small 12553), 1, 503950247)]), 1, 270679046906381)])), (2572, 4903, 240, (.pock 577896502829281 1074720 2 [((.small 8707), 1, 511419354730370), ((.small 61757), 1, 147371633616204)])), (2573, 3769, 1376, (.pock 205377153817697 709408 2 [((.small 6553), 1, 14162180234400), ((.small 44179), 1, 73006615031710)])), (2574, 5099, 48, (.pock 675989657348017 193776 2 [((.small 44701), 1, 504717164058776), ((.small 78041), 1, 663012136545520)])), (2575, 4759, 390, (.pock 512958707392561 10055760 2 [((.small 541), 1, 113174475959383), ((.small 94291), 1, 295143141970906)])), (2576, 5087, 64, (.pock 669648594126977 820096 2 [((.small 12451), 1, 515172455340111), ((.small 65581), 1, 454408611716178)])), (2577, 4397, 756, (.pock 374115090364177 11918928 2 [((.small 2053), 1, 355948393164325), ((.small 15289), 1, 336590436009337)])), (2578, 4691, 464, (.pock 484287546408977 2048912 2 [((.small 8963), 1, 403099678004170), ((.small 26371), 1, 475970654223615)])), (2579, 4957, 200, (.pock 603777363278801 33200 2 [((.pock 18186065159 2 2 [((.pock 9093032579 266 2 [((.pock 34184333 364 2 [((.small 93913), 1, 20218957)]), 1, 2461961793)]), 1, 6062021720)]), 1, 421755054065851)])), (2580, 5039, 120, (.pock 644729546053441 2880 2 [((.pock 223864425713 3856 2 [((.pock 58056127 6 2 [((.pock 9676021 60 2 [((.pock 161267 14 2 [((.small 11519), 1, 97402)]), 1, 276953)]), 1, 21195094)]), 1, 180741191679)]), 1, 458346954120487)])), (2581, 4129, 1032, (.pock 291790436067457 5168256 2 [((.small 1609), 1, 122933129314348), ((.small 35089), 1, 109047619226648)]))]
-private lemma blkOK_128 : checkBlk 2562 blk_128 = true := by decide +kernel
-private lemma blkLen_128 : blk_128.length = 20 := by rfl
-private def blk_129 : List Entry := [(2582, 5099, 64, (.pock 675989668816817 1172176 2 [((.small 11953), 1, 43502809366669), ((.small 48247), 1, 260124926496413)])), (2583, 3797, 1368, (.pock 211358143137457 2148048 2 [((.small 2311), 1, 189513702595998), ((.small 42577), 1, 74643802843974)])), (2584, 4019, 1148, (.pock 262635636827537 32144 2 [((.small 23), 2, 104849611013258), ((.small 617), 1, 144995268192507), ((.small 25033), 1, 62787611674902)])), (2585, 4969, 200, (.pock 609645155103521 160 2 [((.pock 3810282219397 1344132 2 [((.pock 2834753 64 2 [((.small 44293), 1, 535092)]), 1, 2452334752296)]), 1, 70791969494323)])), (2586, 5011, 160, (.pock 630518831994641 35440 2 [((.small 1733), 1, 318082691669837), ((.small 2213), 1, 489303568093324), ((.small 4639), 1, 527527909614944)])), (2587, 4813, 360, (.pock 536632584930961 7239120 2 [((.small 1039), 1, 403926900859688), ((.small 71347), 1, 301089238511373)])), (2588, 5171, 4, (.pock 714987009256337 123184 2 [((.pock 5804219779 64806 2 [((.small 89563), 1, 3308911761)]), 1, 708411823220832)])), (2589, 3449, 1728, (.pock 150421423599457 2548704 2 [((.small 1447), 1, 95550598416961), ((.small 40787), 1, 90753797992276)])), (2590, 5167, 12, (.pock 712777277077057 14405184 2 [((.small 857), 1, 539094767639277), ((.small 57737), 1, 226569996545227)])), (2591, 5101, 80, (.pock 677050901040401 400 2 [((.pock 1692627252601 600 2 [((.small 47), 2, 760043446733), ((.pock 1277069 52 2 [((.small 41), 1, 777781), ((.small 599), 1, 698765)]), 1, 1318473465854)]), 1, 128932757989070)])), (2592, 4703, 480, (.pock 489268253527681 2893440 2 [((.small 12637), 1, 384273509147274), ((.small 13381), 1, 23812199036869)])), (2593, 5101, 84, (.pock 677050909867537 2686704 2 [((.small 9629), 1, 467370914020252), ((.small 26171), 1, 639296335789621)])), (2594, 5179, 8, (.pock 719421883409777 422288 2 [((.pock 1703628527 1354 2 [((.pock 1258219 234 2 [((.small 19), 1, 956239), ((.small 283), 1, 696984)]), 1, 587234132)]), 1, 163781795454947)])), (2595, 5077, 112, (.pock 664398673164977 226064 2 [((.small 347), 1, 154998985534025), ((.small 389), 1, 377304203567001), ((.small 21773), 1, 558914979560130)])), (2596, 3331, 1860, (.pock 135080306064721 1463760 2 [((.small 9127), 1, 105776799910631), ((.small 10111), 1, 71919965827111)])), (2597, 4201, 992, (.pock 312434439812897 1463648 2 [((.small 4021), 1, 140726551016675), ((.small 53087), 1, 140850874080279)])), (2598, 3803, 1392, (.pock 212927385947377 230064 2 [((.small 9209), 1, 110836708420608), ((.small 100501), 1, 58722808335408)])), (2599, 3469, 1728, (.pock 153732317797777 445776 2 [((.small 4127), 1, 72011391475285), ((.small 83563), 1, 121018269926174)])), (2600, 4799, 400, (.pock 530424970220801 1043200 2 [((.pock 508459519 3402 2 [((.pock 149459 2 2 [((.small 74729), 1, 49820)]), 1, 491901268)]), 1, 368787319180723)])), (2601, 4643, 558, (.pock 464820554928097 88992 2 [((.small 60127), 1, 99751789745281), ((.small 86869), 1, 455829714306808)]))]
-private lemma blkOK_129 : checkBlk 2582 blk_129 = true := by decide +kernel
-private lemma blkLen_129 : blk_129.length = 20 := by rfl
-private def blk_130 : List Entry := [(2602, 5171, 32, (.pock 714987010304657 2182192 2 [((.small 13313), 1, 420100276359892), ((.small 24611), 1, 14821792295487)])), (2603, 5009, 196, (.pock 629513640375617 465856 2 [((.pock 1351305211 30 2 [((.pock 45043507 918 2 [((.small 139), 1, 30764566), ((.small 353), 1, 18089408)]), 1, 449623351)]), 1, 149171775390245)])), (2604, 5087, 120, (.pock 669648784709761 4686720 2 [((.small 10513), 1, 538318342964659), ((.small 13591), 1, 51511223831786)])), (2605, 4999, 210, (.pock 624502094790001 101136 3 [((.small 5), 4, 365972460026430), ((.small 2521), 1, 246434194665104), ((.small 3919), 1, 58305628226647)])), (2606, 3671, 1540, (.pock 187233558050081 1763680 2 [((.small 157), 1, 135899634981185), ((.small 167), 1, 139868137148416), ((.small 4049), 1, 180175139471978)])), (2607, 4643, 570, (.pock 464829167397601 4255200 2 [((.small 2063), 1, 464810839409768), ((.small 52951), 1, 115468418289365)])), (2608, 4027, 1188, (.pock 264974191345777 313104 2 [((.small 26119), 1, 20457372062272), ((.small 32401), 1, 253936071219602)])), (2609, 5197, 20, (.pock 729475763758481 80 2 [((.pock 9118447046981 20 2 [((.pock 455922352349 31244 2 [((.pock 14592317 4 2 [((.pock 3648079 1134 2 [((.small 3217), 1, 1226586)]), 1, 6809748)]), 1, 381756351113)]), 1, 3049082773894)]), 1, 417100867050846)])), (2610, 4691, 528, (.pock 484318914560017 1176144 2 [((.small 16759), 1, 436975204148599), ((.small 24571), 1, 173296194365958)])), (2611, 5167, 54, (.pock 712777285559377 447696 2 [((.pock 1592101081 360 2 [((.pock 4422503 14 2 [((.pock 315893 4 2 [((.small 151), 1, 113452), ((.small 523), 1, 76962)]), 1, 2637899)]), 1, 1582148203)]), 1, 187522533973931)])), (2612, 4679, 544, (.pock 479392822343777 11734624 2 [((.small 83), 1, 327130990527717), ((.small 509), 1, 29309776599182), ((.small 967), 1, 225492671080802)])), (2613, 5171, 54, (.pock 714987017759137 26016 2 [((.pock 27482588321 1760 2 [((.pock 15615107 1118 2 [((.small 13967), 1, 10665549)]), 1, 15961129316)]), 1, 284741162272059)])), (2614, 5147, 80, (.pock 701805388368881 70960 2 [((.pock 9890154853 12 2 [((.pock 824179571 10 2 [((.pock 82417957 12 2 [((.pock 6868163 518 2 [((.small 13259), 1, 2269161)]), 1, 69476627)]), 1, 556703894)]), 1, 2663941588)]), 1, 489522958395644)])), (2615, 5189, 40, (.pock 724994453929841 980080 2 [((.pock 739729873 5904 2 [((.small 7), 2, 241708389), ((.small 2557), 1, 465532983)]), 1, 534101985234345)])), (2616, 4217, 1014, (.pock 317295441396337 172848 2 [((.small 35053), 1, 100354941986256), ((.small 52369), 1, 182011772994092)])), (2617, 4663, 570, (.pock 472888352867761 1178640 2 [((.small 12511), 1, 338840885490219), ((.small 32069), 1, 51909782426089)])), (2618, 4691, 544, (.pock 484328772157457 2407472 2 [((.small 4673), 1, 400225202990363), ((.small 43051), 1, 183849929299946)])), (2619, 4049, 1188, (.pock 270768276035137 7242048 2 [((.small 839), 1, 118732027038850), ((.small 44563), 1, 186519502683224)])), (2620, 3847, 1392, (.pock 222777048526177 3413856 2 [((.small 6619), 1, 172472390934498), ((.small 9859), 1, 215415128056489)])), (2621, 5237, 4, (.pock 752194746016817 16 2 [((.pock 47012171626051 37650 2 [((.small 1153), 1, 5249869337587), ((.pock 1082969 136 2 [((.small 7963), 1, 929523)]), 1, 37376564250858)]), 1, 77555197968042)]))]
-private lemma blkOK_130 : checkBlk 2602 blk_130 = true := by decide +kernel
-private lemma blkLen_130 : blk_130.length = 20 := by rfl
-private def blk_131 : List Entry := [(2622, 4967, 276, (.pock 608668435228897 11545632 2 [((.small 971), 1, 200523407256103), ((.small 54293), 1, 284357775183137)])), (2623, 3217, 2028, (.pock 124018635360577 2012736 2 [((.small 3541), 1, 9473661099585), ((.small 17401), 1, 79502332713524)])), (2624, 5167, 80, (.pock 712777318016321 180160 2 [((.pock 3956357227 6 2 [((.small 15907), 1, 31169570), ((.small 41453), 1, 831084229)]), 1, 604500352350879)])), (2625, 5153, 96, (.pock 705083614455937 2695296 2 [((.pock 261597841 1680 2 [((.small 31), 1, 175948104), ((.small 5023), 1, 137328463)]), 1, 541717933669017)])), (2626, 5179, 72, (.pock 719421910279537 912 2 [((.pock 788839813903 5754 2 [((.pock 137094163 6 2 [((.small 2617), 1, 100398902), ((.small 8731), 1, 4643550)]), 1, 90545018483)]), 1, 165013092827984)])), (2627, 4217, 1036, (.pock 317390218685537 55648 2 [((.small 587), 1, 186652520893119), ((.small 929), 1, 275151048878861), ((.small 10459), 1, 279457727623301)])), (2628, 4127, 1128, (.pock 291712379316097 4812672 2 [((.small 29), 2, 16218008492605), ((.small 72073), 1, 181687083039324)])), (2629, 4861, 396, (.pock 558369402178897 299376 2 [((.small 463), 1, 257339309696546), ((.small 827), 1, 15474488587452), ((.small 4871), 1, 272524411554392)])), (2630, 4759, 500, (.pock 512998072982561 40480 2 [((.pock 12672877297 48 2 [((.pock 264018277 36 2 [((.small 569), 1, 91329613), ((.small 12889), 1, 75660738)]), 1, 6777182379)]), 1, 143991192167716)])), (2631, 4391, 870, (.pock 372325269746161 20880 2 [((.pock 17831670007 1758 2 [((.small 347), 1, 1554746587), ((.small 29231), 1, 9854811585)]), 1, 226973702812785)])), (2632, 3697, 1566, (.pock 192823052811217 151248 2 [((.small 13219), 1, 95464030149687), ((.small 96443), 1, 114432090643448)])), (2633, 5237, 28, (.pock 752194746631217 19222672 2 [((.pock 39130603 1806 2 [((.small 47), 1, 7762530), ((.small 461), 1, 31045545)]), 1, 29576181046369)])), (2634, 4583, 684, (.pock 441382242361057 41376 2 [((.small 773), 1, 174413577616470), ((.small 1831), 1, 165333408141371), ((.small 7537), 1, 167431692982360)])), (2635, 4099, 1170, (.pock 284174404053601 909600 2 [((.small 3947), 1, 194494757433992), ((.small 79153), 1, 43049730127418)])), (2636, 4651, 620, (.pock 468082577863601 3211600 2 [((.small 11657), 1, 249143732730174), ((.small 12503), 1, 66252771780120)])), (2637, 4733, 540, (.pock 501902779421521 242640 2 [((.small 349), 1, 266137968112360), ((.small 1789), 1, 384009281400421), ((.small 3313), 1, 291209883788265)])), (2638, 4967, 308, (.pock 608671631624417 7344032 2 [((.small 2269), 1, 86684072241853), ((.small 36527), 1, 297238482428943)])), (2639, 4637, 640, (.pock 462493842289361 20983760 2 [((.small 251), 1, 162521062302700), ((.small 87811), 1, 127288424702932)])), (2640, 5051, 228, (.pock 650895512121457 14656656 2 [((.small 4813), 1, 276474091157303), ((.small 9227), 1, 484376006904782)])), (2641, 4177, 1104, (.pock 305894801676097 1089216 2 [((.small 4289), 1, 93024475458063), ((.small 65479), 1, 237981148687127)]))]
-private lemma blkOK_131 : checkBlk 2622 blk_131 = true := by decide +kernel
-private lemma blkLen_131 : blk_131.length = 20 := by rfl
-private def blk_132 : List Entry := [(2642, 5281, 2, (.pock 777794145659537 16 2 [((.pock 48612134103721 3486120 2 [((.pock 13944481 3135 7 [((.small 2), 5, 6972240), ((.small 139), 1, 2370802)]), 1, 9533941784130)]), 1, 741203936594635)])), (2643, 5279, 6, (.pock 776616562002577 2184528 2 [((.small 6229), 1, 728942017605889), ((.small 57073), 1, 199058392945945)])), (2644, 5077, 210, (.pock 664400460623041 1667520 2 [((.small 5981), 1, 369583186655468), ((.small 66617), 1, 12361300253702)])), (2645, 4793, 496, (.pock 527812315049057 104864 2 [((.small 23), 2, 20156331188540), ((.small 1361), 1, 274318949215953), ((.small 6991), 1, 51053443845038)])), (2646, 4871, 420, (.pock 562984610102881 641760 2 [((.pock 877251013 132 2 [((.small 409), 1, 200273524), ((.small 16249), 1, 216518130)]), 1, 213507184134311)])), (2647, 5273, 20, (.pock 773091833071841 3501920 2 [((.small 11083), 1, 312279735765180), ((.small 19919), 1, 115458705750397)])), (2648, 5231, 64, (.pock 748753541993537 5989952 2 [((.small 8753), 1, 608153439165531), ((.small 14281), 1, 53885394456335)])), (2649, 4889, 408, (.pock 571348659450337 243552 2 [((.small 347), 1, 517355344185102), ((.small 1163), 1, 2738153230268), ((.small 5813), 1, 251554825956374)])), (2650, 4723, 576, (.pock 497700233993617 148272 2 [((.small 503), 2, 462484912389650), ((.small 13267), 1, 162366571102272)])), (2651, 4373, 928, (.pock 366435700632497 398288 2 [((.small 12329), 1, 277729524231009), ((.small 74623), 1, 175615097791607)])), (2652, 3623, 1680, (.pock 180261204284641 1025760 2 [((.small 8803), 1, 162835483151409), ((.small 19963), 1, 71330937735851)])), (2653, 3709, 1596, (.pock 195734581486417 43344 2 [((.small 461), 1, 90054815760949), ((.small 1613), 1, 3728808274291), ((.small 6073), 1, 35040586816383)])), (2654, 3739, 1568, (.pock 201488615148017 438032 2 [((.small 4591), 1, 138540124313761), ((.small 100193), 1, 117576755554882)])), (2655, 3929, 1380, (.pock 241928974195681 1381920 2 [((.small 12583), 1, 110015662863581), ((.small 13913), 1, 232589091388492)])), (2656, 4951, 360, (.pock 600874598944801 3103200 2 [((.small 3119), 1, 450866355555608), ((.small 62081), 1, 526579121510096)])), (2657, 4673, 640, (.pock 477019240311041 62720 2 [((.pock 7605536357 2948 2 [((.small 211), 1, 5921037697), ((.small 12227), 1, 6381755315)]), 1, 79694557161916)])), (2658, 5279, 36, (.pock 776616563680897 4520832 2 [((.small 7481), 1, 212842933700663), ((.small 22963), 1, 594604722764455)])), (2659, 5237, 80, (.pock 752194786976561 66320 2 [((.pock 11341899683 12718 2 [((.pock 891799 6 2 [((.pock 148633 264 2 [((.small 563), 1, 45093)]), 1, 707777)]), 1, 3380590704)]), 1, 391725689444431)])), (2660, 4967, 352, (.pock 608677984647137 385376 2 [((.pock 1579439261 140 2 [((.pock 11281709 796 2 [((.small 14173), 1, 5161243)]), 1, 1180284478)]), 1, 162136398593586)])), (2661, 5281, 40, (.pock 777794148219521 72320 2 [((.small 941), 1, 513075409272692), ((.small 1811), 1, 260264808731757), ((.small 6311), 1, 561204828816258)]))]
-private lemma blkOK_132 : checkBlk 2642 blk_132 = true := by decide +kernel
-private lemma blkLen_132 : blk_132.length = 20 := by rfl
-private def blk_133 : List Entry := [(2662, 5023, 300, (.pock 636587693619841 9175680 2 [((.small 1049), 1, 635315641346336), ((.small 66137), 1, 534803567152987)])), (2663, 4973, 352, (.pock 611624309072657 176 2 [((.pock 3475138119731 10 2 [((.pock 347513811973 154212 2 [((.pock 2253481 120 2 [((.small 89), 1, 638446), ((.small 211), 1, 186668)]), 1, 283129322809)]), 1, 1593196264080)]), 1, 534361767977664)])), (2664, 5303, 24, (.pock 790836141764257 24462816 2 [((.pock 32328091 3690 2 [((.small 8761), 1, 14714844)]), 1, 753951925396515)])), (2665, 3361, 1968, (.pock 142607183039617 73344 2 [((.small 41), 2, 85832508062036), ((.small 599), 1, 45103994033472), ((.small 1931), 1, 42507957962582)])), (2666, 5231, 100, (.pock 748753625216321 11199040 2 [((.small 4591), 1, 647563374369035), ((.small 14563), 1, 616559568825763)])), (2667, 4943, 390, (.pock 597006791106001 66000 2 [((.small 569), 1, 529030999666604), ((.small 947), 1, 68896596158721), ((.small 16787), 1, 159033410247178)])), (2668, 5101, 234, (.pock 677053858299937 16497312 2 [((.pock 41040253 396 2 [((.small 37), 1, 30514360), ((.small 2801), 1, 33272878)]), 1, 14628199401535)])), (2669, 4297, 1040, (.pock 342096872555681 128480 2 [((.small 163), 1, 74275895947149), ((.small 229), 1, 298319590339682), ((.small 71333), 1, 110625420755648)])), (2670, 5297, 42, (.pock 787263095399377 397104 2 [((.small 31741), 1, 649576258259136), ((.small 62459), 1, 237691003458610)])), (2671, 5197, 144, (.pock 729476193580177 1494192 2 [((.small 12241), 1, 673215659075683), ((.small 39883), 1, 491804922095825)])), (2672, 5087, 256, (.pock 669652872317057 16979584 2 [((.pock 39438709 204 2 [((.pock 193327 42 2 [((.small 4603), 1, 99326)]), 1, 28332783)]), 1, 354660279011761)])), (2673, 4817, 528, (.pock 538479622291777 175296 2 [((.small 953), 1, 334942317503849), ((.small 1543), 1, 494091236049307), ((.small 2089), 1, 480896661927972)])), (2674, 5281, 66, (.pock 777794164634257 291984 2 [((.small 29), 2, 480310625279097), ((.small 131), 1, 409043817581674), ((.small 24179), 1, 175099409796697)])), (2675, 5009, 340, (.pock 629525527946561 656320 2 [((.pock 959174683 6726 2 [((.pock 142607 226 2 [((.small 631), 1, 9092)]), 1, 778661380)]), 1, 354928039329145)])), (2676, 4637, 714, (.pock 462585962090977 2103648 2 [((.small 3463), 1, 456583992112298), ((.small 63499), 1, 230262488783028)])), (2677, 5273, 80, (.pock 773091873871841 10640480 2 [((.pock 72655733 292 2 [((.pock 248821 60 2 [((.small 11), 1, 142000), ((.small 13), 1, 26035), ((.small 29), 1, 199539)]), 1, 38090957)]), 1, 735641226168270)])), (2678, 3331, 2024, (.pock 139893408828497 119344 2 [((.small 28697), 1, 104339499555366), ((.small 40847), 1, 18920042818084)])), (2679, 5273, 84, (.pock 773091882698977 288 2 [((.pock 2684346814927 126 2 [((.pock 21304339801 600 2 [((.small 271), 1, 4441752316), ((.pock 131023 18 2 [((.small 29), 1, 101376), ((.small 251), 1, 107917)]), 1, 2475182786)]), 1, 1981811378820)]), 1, 300208284844867)])), (2680, 5087, 272, (.pock 669654050982017 237184 2 [((.small 151), 1, 387678445305821), ((.small 461), 1, 348491094617818), ((.small 40559), 1, 27477134025585)])), (2681, 4073, 1288, (.pock 277957931865377 70112 2 [((.small 797), 1, 153582823619927), ((.small 1553), 1, 34600214493296), ((.small 3203), 1, 77987680912044)]))]
-private lemma blkOK_133 : checkBlk 2662 blk_133 = true := by decide +kernel
-private lemma blkLen_133 : blk_133.length = 20 := by rfl
-private def blk_134 : List Entry := [(2682, 4481, 882, (.pock 403785903918097 940464 2 [((.small 6317), 1, 72740587935613), ((.small 67967), 1, 150323257404244)])), (2683, 5261, 104, (.pock 766078499076497 1910416 2 [((.pock 401000881 1680 2 [((.pock 238691 10 2 [((.small 23869), 1, 88430)]), 1, 31996786)]), 1, 219520226495433)])), (2684, 4871, 496, (.pock 563014017015137 2144 2 [((.pock 262599821369 3448 2 [((.pock 76160041 1320 2 [((.small 57697), 1, 17883952)]), 1, 262514724351)]), 1, 159125504207205)])), (2685, 4337, 1032, (.pock 354934162086337 5777856 2 [((.small 47), 2, 217837963489678), ((.small 27809), 1, 40927815218959)])), (2686, 5171, 200, (.pock 714988609256081 71920 2 [((.pock 9941443399 3582 2 [((.pock 2775389 308 2 [((.small 9011), 1, 872538)]), 1, 7923356651)]), 1, 106712867151371)])), (2687, 3709, 1664, (.pock 196913057194577 60496 2 [((.small 829), 1, 106331692754850), ((.small 1699), 1, 174632970313259), ((.small 2311), 1, 168730962763653)])), (2688, 4241, 1134, (.pock 325152792572497 1318128 2 [((.small 15679), 1, 46188576456218), ((.small 15733), 1, 119842588552094)])), (2689, 5153, 224, (.pock 705086047152257 1369984 2 [((.small 6803), 1, 158454283934103), ((.small 75653), 1, 470834195461538)])), (2690, 4567, 812, (.pock 435469581895457 32 2 [((.pock 13608424434233 1619144 2 [((.pock 8404703 122 2 [((.small 68891), 1, 7255768)]), 1, 6578816179392)]), 1, 262459583178096)])), (2691, 5147, 234, (.pock 701808345628417 569088 2 [((.small 521), 1, 579881735023743), ((.small 739), 1, 551899206826495), ((.small 3203), 1, 284101165913855)])), (2692, 4057, 1326, (.pock 273998412136177 574896 2 [((.small 13), 2, 86711173224001), ((.small 263), 1, 191818838744722), ((.small 10723), 1, 196952981752456)])), (2693, 3889, 1496, (.pock 233753801327297 2407744 2 [((.small 4951), 1, 146533986136611), ((.small 19609), 1, 146120075549875)])), (2694, 5087, 300, (.pock 669656677349761 186240 2 [((.small 35771), 1, 384028349694431), ((.small 100519), 1, 604218337117649)])), (2695, 3583, 1806, (.pock 175449663372817 1299312 2 [((.small 4201), 1, 111919615536796), ((.small 32143), 1, 81541063771469)])), (2696, 3911, 1480, (.pock 238763051398241 55520 2 [((.small 349), 1, 221960076303909), ((.small 1783), 1, 125035091785294), ((.small 6911), 1, 131943079838875)])), (2697, 5387, 6, (.pock 842146992814657 192 2 [((.pock 4386182254243 59502 2 [((.small 229), 1, 3061656033244), ((.small 373), 1, 3146395066378), ((.small 863), 1, 1775281365474)]), 1, 637436135208759)])), (2698, 4909, 486, (.pock 580782935705377 921504 2 [((.pock 630255469 1668 2 [((.pock 377851 66 2 [((.small 5), 2, 51767), ((.small 229), 1, 265126)]), 1, 278470223)]), 1, 436735085327610)])), (2699, 3697, 1700, (.pock 195161102860481 434240 2 [((.small 6301), 1, 140680531882085), ((.small 71327), 1, 177409437727065)])), (2700, 4211, 1188, (.pock 316434192901777 768528 2 [((.small 7333), 1, 198986950455911), ((.small 56149), 1, 265218025058314)])), (2701, 5281, 120, (.pock 777794353019521 25019520 2 [((.small 599), 1, 282817463357902), ((.small 51899), 1, 398339521346261)]))]
-private lemma blkOK_134 : checkBlk 2682 blk_134 = true := by decide +kernel
-private lemma blkLen_134 : blk_134.length = 20 := by rfl
-private def blk_135 : List Entry := [(2702, 5347, 56, (.pock 817411496621777 2208304 2 [((.pock 370153519 42 2 [((.small 1493), 1, 32889748), ((.small 5903), 1, 84426245)]), 1, 577020657561594)])), (2703, 4283, 1122, (.pock 338090390165377 3544704 2 [((.small 5783), 1, 335425619771588), ((.small 16493), 1, 299339362861538)])), (2704, 4547, 860, (.pock 428011275353681 11779120 2 [((.small 5659), 1, 245737325746712), ((.small 6421), 1, 110801902277165)])), (2705, 4889, 520, (.pock 571394065347041 47840 2 [((.pock 11943855881 440 2 [((.small 1009), 1, 2517306147), ((.small 26903), 1, 8878773809)]), 1, 89795883430383)])), (2706, 4799, 612, (.pock 530539653428737 7558656 2 [((.small 3643), 1, 268506449374224), ((.small 19267), 1, 141390530664192)])), (2707, 5407, 6, (.pock 854723172452497 246192 2 [((.small 42101), 1, 284143337235835), ((.small 82463), 1, 352806870784380)])), (2708, 4007, 1408, (.pock 261726873001697 111392 2 [((.small 40433), 1, 93044486169359), ((.small 58111), 1, 57634866368367)])), (2709, 5261, 156, (.pock 766078974331537 97296 2 [((.pock 7873694441 6280 2 [((.small 233), 1, 5671456628), ((.small 5381), 1, 404413355)]), 1, 464977114041174)])), (2710, 3583, 1836, (.pock 176174333819137 12964608 2 [((.small 347), 1, 126937842285310), ((.small 39161), 1, 175974789149953)])), (2711, 3797, 1624, (.pock 214811667515057 65264 2 [((.small 20143), 1, 177213602966583), ((.pock 163403 2 2 [((.small 81701), 1, 54468)]), 1, 128152824751158)])), (2712, 5323, 100, (.pock 802834299880241 3880720 2 [((.small 2897), 1, 503750466814569), ((.small 71411), 1, 127053201526809)])), (2713, 5153, 272, (.pock 705089003153537 704384 2 [((.small 12743), 1, 372013651241494), ((.small 78553), 1, 79376149608711)])), (2714, 4567, 860, (.pock 435581855545121 415840 2 [((.small 13337), 1, 237329722210590), ((.small 78539), 1, 399996623290085)])), (2715, 3709, 1720, (.pock 197998402695761 345680 2 [((.small 19993), 1, 12960409997217), ((.small 28649), 1, 193561888429720)])), (2716, 5419, 12, (.pock 862336172865457 63792 2 [((.pock 13517935993 2376 2 [((.pock 5689367 314 2 [((.small 18119), 1, 4759991)]), 1, 6456821773)]), 1, 742182175219578)])), (2717, 4673, 760, (.pock 477185089911041 6298880 2 [((.small 3217), 1, 62023817551757), ((.small 23549), 1, 151630356545522)])), (2718, 5381, 54, (.pock 838401357038977 436608 2 [((.pock 1920261097 936 2 [((.small 1093), 1, 584278484), ((.small 1877), 1, 859167168)]), 1, 16709446917891)])), (2719, 3617, 1820, (.pock 182128745230721 872320 2 [((.small 131), 1, 44438196924118), ((.small 199), 1, 125537588000131), ((.small 8009), 1, 8864786396502)])), (2720, 5351, 88, (.pock 819860259475937 232736 2 [((.pock 3522704951 50 2 [((.pock 70454099 286 2 [((.pock 246343 6 2 [((.small 41057), 1, 113396)]), 1, 37101984)]), 1, 1026139584)]), 1, 458939100567706)])), (2721, 5381, 60, (.pock 838401361495921 720 2 [((.pock 1164446335411 477930 2 [((.small 1097), 1, 895613333125), ((.small 2221), 1, 1159035651979)]), 1, 699038323542770)]))]
-private lemma blkOK_135 : checkBlk 2702 blk_135 = true := by decide +kernel
-private lemma blkLen_135 : blk_135.length = 20 := by rfl
-private def blk_136 : List Entry := [(2722, 4363, 1080, (.pock 363720990381361 45840 2 [((.small 84467), 1, 141239108819809), ((.small 93937), 1, 67301107521235)])), (2723, 4241, 1204, (.pock 325600496286017 4784192 2 [((.small 7333), 1, 79515764770431), ((.small 9281), 1, 192184597498649)])), (2724, 4679, 768, (.pock 479653136578657 6007968 2 [((.small 2647), 1, 458268437540343), ((.small 30161), 1, 254195467251462)])), (2725, 5113, 336, (.pock 683457116494177 1537632 2 [((.small 8839), 1, 130916589439808), ((.small 50287), 1, 541448210268081)])), (2726, 5323, 128, (.pock 802834468315697 57488 2 [((.pock 13965253067 2 2 [((.pock 6982626533 1036 2 [((.pock 6739987 66 2 [((.small 102121), 1, 1104432)]), 1, 3662635956)]), 1, 4655084356)]), 1, 46560421919673)])), (2727, 5441, 12, (.pock 876425295300097 2201088 2 [((.pock 398178217 1224 2 [((.pock 325309 12 2 [((.small 27109), 1, 201064)]), 1, 395993155)]), 1, 561545495557180)])), (2728, 5231, 224, (.pock 748756042847297 110528 2 [((.small 359), 1, 252981502502806), ((.small 2917), 1, 112845611641028), ((.small 6469), 1, 199450180562891)])), (2729, 5237, 220, (.pock 752197088576561 159280 2 [((.small 239), 1, 577329349771103), ((.small 283), 1, 297530298532597), ((.small 69821), 1, 30551641974457)])), (2730, 3821, 1638, (.pock 220359922307617 6910176 2 [((.small 701), 1, 60394695083403), ((.small 45491), 1, 135460133706502)])), (2731, 3701, 1760, (.pock 197213919914801 41200 2 [((.small 52667), 1, 192748742185777), ((.small 90887), 1, 127395262398966)])), (2732, 5443, 20, (.pock 877714629970001 10000 2 [((.pock 87771462997 49476 2 [((.pock 1774021 60 2 [((.small 29567), 1, 878885)]), 1, 72672995685)]), 1, 646477827544238)])), (2733, 5153, 312, (.pock 705093005375617 236379 5 [((.small 2), 7, 352546502687808), ((.small 1237), 1, 76233637011274), ((.small 18839), 1, 299234094423562)])), (2734, 5059, 408, (.pock 655053979960657 6896304 2 [((.small 3821), 1, 425321266158585), ((.small 24859), 1, 555737720598542)])), (2735, 5381, 88, (.pock 838401408505457 14031536 2 [((.pock 59751221 20 2 [((.pock 2987561 760 2 [((.small 3931), 1, 458415)]), 1, 45866908)]), 1, 388854122075438)])), (2736, 5381, 90, (.pock 838401414145921 1560960 2 [((.small 7109), 1, 55380019522615), ((.small 75553), 1, 604095553783188)])), (2737, 5437, 36, (.pock 873850889898577 235152 2 [((.pock 3716110813 24132 2 [((.pock 153991 90 2 [((.small 29), 1, 103473), ((.small 59), 1, 148949)]), 1, 2047596583)]), 1, 52057810619378)])), (2738, 4523, 952, (.pock 419331879726257 2355248 2 [((.small 6961), 1, 162460501782898), ((.small 25577), 1, 375306971767345)])), (2739, 5417, 60, (.pock 861063834604321 260640 2 [((.pock 3303651913 264 2 [((.small 1321), 1, 2988777741), ((.small 9473), 1, 2148224211)]), 1, 202427177947643)])), (2740, 3847, 1632, (.pock 226116334153057 24096 2 [((.small 971), 1, 71039854369859), ((.small 1559), 1, 104029857155833), ((.small 6199), 1, 125036266415279)])), (2741, 4201, 1280, (.pock 314150412416801 3205600 2 [((.small 6659), 1, 43300064402325), ((.small 14717), 1, 186805038885297)]))]
-private lemma blkOK_136 : checkBlk 2722 blk_136 = true := by decide +kernel
-private lemma blkLen_136 : blk_136.length = 20 := by rfl
-private def blk_137 : List Entry := [(2742, 4229, 1254, (.pock 322326036452737 3187584 2 [((.small 7949), 1, 305478688983), ((.small 12721), 1, 93496517361893)])), (2743, 4337, 1148, (.pock 355536756918977 1792192 2 [((.small 4889), 1, 18707669450311), ((.small 40577), 1, 195060983359318)])), (2744, 5119, 368, (.pock 686676393373697 17160979 3 [((.small 2), 12, 343338196686848), ((.small 9769), 1, 616774416078164)])), (2745, 5393, 96, (.pock 845905258568257 22736832 2 [((.pock 37204183 18 2 [((.pock 2066899 6 2 [((.pock 344483 82 2 [((.small 4201), 1, 255454)]), 1, 1246701)]), 1, 29749665)]), 1, 453940935423890)])), (2746, 5197, 294, (.pock 729483234780577 8034144 2 [((.pock 90797879 1202 2 [((.small 75539), 1, 15158342)]), 1, 534718619510947)])), (2747, 5477, 16, (.pock 899851746171377 16 2 [((.pock 56240734135711 541290 2 [((.pock 103901299 246 2 [((.pock 422363 446 2 [((.small 947), 1, 167662)]), 1, 8959202)]), 1, 50584614778513)]), 1, 632196140950981)])), (2748, 5081, 414, (.pock 666524198455537 11670864 2 [((.small 1327), 1, 205096984443906), ((.small 43037), 1, 231062548505802)])), (2749, 4793, 704, (.pock 527997426396257 8435744 2 [((.small 43), 2, 210081068832605), ((.small 33851), 1, 516426566997282)])), (2750, 5227, 272, (.pock 746471420530097 304 2 [((.pock 2455498093849 408 2 [((.small 13883), 1, 853676661815), ((.pock 433507 6 2 [((.small 72251), 1, 323410)]), 1, 2241758287567)]), 1, 298389967312617)])), (2751, 5231, 270, (.pock 748758839626321 5553840 2 [((.small 2903), 1, 386370715082035), ((.small 46441), 1, 330157611812195)])), (2752, 4483, 1020, (.pock 404983457309521 2620080 2 [((.small 1571), 1, 191038180904000), ((.small 98389), 1, 208280128767771)])), (2753, 5501, 4, (.pock 915728181522257 78704 2 [((.pock 11635090739 206 2 [((.pock 56481023 26 2 [((.pock 2172347 418 2 [((.small 5197), 1, 643675)]), 1, 33096810)]), 1, 504261234)]), 1, 108633622431609)])), (2754, 4987, 520, (.pock 618598422248561 15201680 2 [((.small 3251), 1, 595566383680352), ((.small 12517), 1, 548402816359695)])), (2755, 5347, 162, (.pock 817412175534817 1036384 2 [((.small 3), 5, 269758868046190), ((.small 863), 1, 281755741350737), ((.small 3761), 1, 291082750460244)])), (2756, 4967, 544, (.pock 608750210562017 1819808 2 [((.small 4019), 1, 194995834993659), ((.small 83233), 1, 241847229944572)])), (2757, 4373, 1140, (.pock 367383022910641 278640 2 [((.small 11), 2, 54733414388299), ((.small 3079), 1, 15510939256672), ((.small 3539), 1, 137135030887157)])), (2758, 4507, 1008, (.pock 413652345728497 157584 2 [((.small 173), 1, 41545803242651), ((.small 907), 1, 314689459094968), ((.small 16729), 1, 367923791345456)])), (2759, 4021, 1496, (.pock 266427199986737 976 2 [((.small 1693), 2, 223702218255401), ((.small 95239), 1, 175724983428685)])), (2760, 5399, 120, (.pock 849676126298401 2743200 2 [((.small 3319), 1, 215794237640763), ((.small 93323), 1, 280907757239181)])), (2761, 3691, 1830, (.pock 196814365767361 918720 2 [((.small 103), 1, 113402258064907), ((.small 181), 1, 54152425820206), ((.small 11491), 1, 140791161233364)]))]
-private lemma blkOK_137 : checkBlk 2742 blk_137 = true := by decide +kernel
-private lemma blkLen_137 : blk_137.length = 20 := by rfl
-private def blk_138 : List Entry := [(2762, 3803, 1720, (.pock 217924974730481 15760 2 [((.pock 13827726823 12558 2 [((.pock 1101109 12 2 [((.small 89), 1, 873133), ((.small 1031), 1, 466011)]), 1, 11397120710)]), 1, 182911302939793)])), (2763, 5021, 504, (.pock 635630859542737 12432528 2 [((.small 4339), 1, 365664018298170), ((.small 11783), 1, 184416462044166)])), (2764, 5519, 8, (.pock 927772672532417 6592 2 [((.pock 140742213673 24 2 [((.pock 5864258903 45322 2 [((.small 47), 1, 2211568639), ((.small 2753), 1, 4184396073)]), 1, 5046739537)]), 1, 633189829662956)])), (2765, 5417, 112, (.pock 861063978996257 701344 2 [((.small 12329), 1, 120994103164235), ((.small 99581), 1, 317787695366837)])), (2766, 5387, 144, (.pock 842147422795057 1660848 2 [((.small 14551), 1, 822060384626938), ((.small 34847), 1, 687637034222667)])), (2767, 4597, 936, (.pock 447346254344497 1362192 2 [((.small 8191), 1, 201446140029788), ((.small 40093), 1, 38164708081026)])), (2768, 5227, 308, (.pock 746474946076337 59216 2 [((.pock 12605967071 10970 2 [((.pock 1149131 10 2 [((.pock 114913 133 5 [((.small 2), 5, 57456), ((.small 3), 3, 14597)]), 1, 422359)]), 1, 11710371434)]), 1, 350918961198216)])), (2769, 5531, 6, (.pock 935868077826817 860928 2 [((.pock 1087045697 704 2 [((.small 163), 1, 340863174), ((.small 9473), 1, 1009324116)]), 1, 326714891813797)])), (2770, 3571, 1968, (.pock 177614864570257 68592 2 [((.small 32063), 1, 39346846010337), ((.small 80761), 1, 123741867178395)])), (2771, 4229, 1312, (.pock 322816255048817 842416 2 [((.small 14411), 1, 305725389001128), ((.small 26591), 1, 320705567279566)])), (2772, 4703, 840, (.pock 489713040727681 21206955 19 [((.small 2), 7, 244856520363840), ((.small 223), 1, 183514848079032), ((.small 809), 1, 30109319665650)])), (2773, 5081, 464, (.pock 666541174234337 17312 2 [((.small 1523), 1, 322123646791471), ((.small 3613), 1, 165061213375199), ((.small 6997), 1, 185580568020549)])), (2774, 5527, 20, (.pock 933163747217441 1061920 2 [((.small 26431), 1, 439754425580002), ((.small 33247), 1, 777623497358187)])), (2775, 5521, 28, (.pock 929118246051137 144448 2 [((.pock 6432198757 21036 2 [((.pock 305771 10 2 [((.small 30577), 1, 124042)]), 1, 3071142775)]), 1, 724791460336843)])), (2776, 4261, 1290, (.pock 332413958576641 13833465 11 [((.small 2), 9, 166206979288320), ((.small 46933), 1, 260073147661131)])), (2777, 5413, 140, (.pock 858523727883761 11018320 2 [((.pock 77917843 54 2 [((.pock 1442923 1014 2 [((.small 1423), 1, 963746)]), 1, 95759)]), 1, 165791885580702)])), (2778, 5471, 84, (.pock 895915155436417 1152 2 [((.pock 777704127983 74222 2 [((.small 167), 1, 238067687608), ((.small 62743), 1, 585880098084)]), 1, 131932467757646)])), (2779, 4241, 1316, (.pock 326498434943297 152768 2 [((.small 131), 1, 173879458973197), ((.small 1777), 1, 79203465042028), ((.small 9181), 1, 319296241344275)])), (2780, 5519, 40, (.pock 927772675088321 22861760 2 [((.pock 40581857 3808 2 [((.small 10657), 1, 23761954)]), 1, 450330834962480)])), (2781, 5501, 60, (.pock 915728194482001 282000 2 [((.small 36277), 1, 696691021477739), ((.small 89513), 1, 881755014487948)]))]
-private lemma blkOK_138 : checkBlk 2762 blk_138 = true := by decide +kernel
-private lemma blkLen_138 : blk_138.length = 20 := by rfl
-private def blk_139 : List Entry := [(2782, 5087, 476, (.pock 669699914033537 22584704 2 [((.pock 29652809 632 2 [((.small 46919), 1, 26786236)]), 1, 113399168632515)])), (2783, 5477, 88, (.pock 899851806075377 14726096 2 [((.pock 61105931 10 2 [((.pock 6110593 384 2 [((.small 15913), 1, 135951)]), 1, 52743438)]), 1, 606306468982122)])), (2784, 5153, 414, (.pock 705112906110097 1590864 2 [((.small 211), 1, 697635766050747), ((.small 631), 1, 517930549513015), ((.small 3329), 1, 306395954952948)])), (2785, 4549, 1020, (.pock 429299277106801 207600 2 [((.small 769), 1, 424942891696553), ((.small 1249), 1, 418264071272346), ((.small 2153), 1, 186859744161073)])), (2786, 5531, 40, (.pock 935868080385521 13409840 2 [((.pock 69789653 4 2 [((.pock 17447413 1308 2 [((.small 13339), 1, 10716449)]), 1, 60484366)]), 1, 475697129509618)])), (2787, 5569, 4, (.pock 961853371365377 14292992 2 [((.small 2459), 1, 47665541306601), ((.small 27367), 1, 521163699708404)])), (2788, 5449, 126, (.pock 881591421990577 528 2 [((.pock 1669680723467 266 2 [((.pock 6276995201 22400 2 [((.pock 280223 2 2 [((.pock 140111 10 2 [((.small 14011), 1, 115595)]), 1, 93408)]), 1, 261982430)]), 1, 1557191033432)]), 1, 507454940967039)])), (2789, 4057, 1520, (.pock 276244825804001 3236000 2 [((.small 1693), 1, 34779596785566), ((.small 50423), 1, 28799254184054)])), (2790, 5231, 348, (.pock 748768191395137 669504 2 [((.small 17761), 1, 359492543755838), ((.small 62969), 1, 674880802639352)])), (2791, 4663, 918, (.pock 473492976597937 221904 2 [((.small 26891), 1, 116101167103846), ((.small 79349), 1, 229436707981303)])), (2792, 5323, 260, (.pock 802838769640241 2365520 2 [((.pock 339392087 22 2 [((.pock 15426913 96 2 [((.pock 160697 8 2 [((.small 53), 1, 142281), ((.small 379), 1, 6038)]), 1, 7350560)]), 1, 125156073)]), 1, 253288437369007)])), (2793, 5351, 234, (.pock 819863197725937 1096368 2 [((.small 17383), 1, 63654688719478), ((.small 43019), 1, 274954748451415)])), (2794, 5347, 240, (.pock 817414804547281 2455920 2 [((.small 17291), 1, 655249115418431), ((.small 19249), 1, 677734403089802)])), (2795, 4357, 1232, (.pock 362675125630577 71632 2 [((.small 70163), 1, 174831849882179), ((.small 72161), 1, 303203331002887)])), (2796, 4139, 1452, (.pock 297927104961457 4108176 2 [((.small 5987), 1, 132666469549678), ((.small 12113), 1, 120946780703917)])), (2797, 5573, 20, (.pock 964619800432241 80 2 [((.pock 12057747505403 514634 2 [((.small 3709), 1, 6433449784985), ((.small 6317), 1, 283325897693)]), 1, 343131507144776)])), (2798, 5119, 476, (.pock 686709390397697 3814144 2 [((.small 2957), 1, 251540458762058), ((.small 60887), 1, 364907707330864)])), (2799, 4493, 1104, (.pock 409002459770257 586608 2 [((.small 641), 1, 28683824689561), ((.small 997), 1, 190225443166282), ((.small 1091), 1, 394779443559391)])), (2800, 5471, 128, (.pock 895915374084737 28984192 2 [((.small 2477), 1, 867866278534115), ((.small 12479), 1, 213067101592829)])), (2801, 5569, 32, (.pock 961853372413697 16921856 2 [((.small 647), 1, 727343115546365), ((.small 87853), 1, 186852002721975)]))]
-private lemma blkOK_139 : checkBlk 2782 blk_139 = true := by decide +kernel
-private lemma blkLen_139 : blk_139.length = 20 := by rfl
-private def blk_140 : List Entry := [(2802, 5519, 84, (.pock 927772722315457 261696 2 [((.pock 3545230811 2530 2 [((.small 509), 1, 2899676967), ((.small 2753), 1, 2717955884)]), 1, 165142446190436)])), (2803, 3967, 1638, (.pock 254854695299857 2931216 2 [((.small 5813), 1, 159645024462819), ((.small 14957), 1, 143328810377148)])), (2804, 4447, 1160, (.pock 392893260964481 6002560 2 [((.small 6961), 1, 206439673495582), ((.small 9403), 1, 217289855761896)])), (2805, 5573, 36, (.pock 964619801951857 349296 2 [((.pock 2761611361 20640 2 [((.small 67), 1, 2601092001), ((.small 1997), 1, 2168905297)]), 1, 928811216392864)])), (2806, 5521, 90, (.pock 929118311046481 24240 2 [((.small 2503), 1, 193916680265951), ((.small 3191), 1, 883162851387420), ((.small 4799), 1, 76309030919540)])), (2807, 5417, 196, (.pock 861065297433377 583072 2 [((.small 23297), 1, 199231599070422), ((.small 63389), 1, 224813163801236)])), (2808, 4919, 696, (.pock 585708223087777 18369696 2 [((.small 2083), 1, 501592596826115), ((.small 15307), 1, 424167299140430)])), (2809, 4057, 1560, (.pock 276829286604001 2028000 2 [((.small 2111), 1, 223720553828155), ((.small 64663), 1, 233945473099988)])), (2810, 5419, 200, (.pock 862337772844721 939920 2 [((.small 9631), 1, 615785170276143), ((.small 95261), 1, 623040256355572)])), (2811, 5501, 120, (.pock 915728388882001 426000 2 [((.small 227), 1, 893052806930060), ((.small 599), 1, 865101372295320), ((.small 15809), 1, 447800646781656)])), (2812, 4591, 1032, (.pock 445386050473537 122688 2 [((.small 181), 1, 227369796733191), ((.small 257), 1, 70833759745036), ((.small 78041), 1, 270539486899664)])), (2813, 4217, 1408, (.pock 320168417893217 1535584 2 [((.small 4231), 1, 278152851247455), ((.small 49279), 1, 184872634696519)])), (2814, 5081, 546, (.pock 666583695016177 610512 2 [((.small 89), 1, 571415100202644), ((.small 1733), 1, 550051254191711), ((.small 7079), 1, 505583021825162)])), (2815, 4099, 1530, (.pock 287780329653601 1125600 2 [((.small 2963), 1, 282912358852713), ((.small 86287), 1, 281115242998772)])), (2816, 5591, 40, (.pock 977142651196961 3680 2 [((.pock 265527894347 222794 2 [((.pock 1191809 128 2 [((.small 9311), 1, 947341)]), 1, 194323918675)]), 1, 675545502214449)])), (2817, 5591, 42, (.pock 977142651748657 5136 2 [((.pock 190253631571 10830 2 [((.pock 17567279 394 2 [((.small 44587), 1, 16114990)]), 1, 60785324521)]), 1, 304730555316015)])), (2818, 5107, 528, (.pock 680319702458257 50064 2 [((.pock 13589000129 49984 2 [((.pock 271867 42 2 [((.small 6473), 1, 203903)]), 1, 7971225674)]), 1, 348438658019090)])), (2819, 4337, 1300, (.pock 356655985965761 4838080 2 [((.small 3187), 1, 220018692689929), ((.small 23131), 1, 168227130486834)])), (2820, 5387, 252, (.pock 842151025571377 268656 2 [((.small 211), 1, 594479702600756), ((.small 769), 1, 235634161591766), ((.small 19319), 1, 605844551748841)])), (2821, 5479, 162, (.pock 901167526700017 48 2 [((.pock 18774323472917 1364 2 [((.small 49279), 1, 7685132178187), ((.pock 279311 170 2 [((.small 31), 1, 33891), ((.small 53), 1, 155290)]), 1, 11079973264799)]), 1, 826853890565199)]))]
-private lemma blkOK_140 : checkBlk 2802 blk_140 = true := by decide +kernel
-private lemma blkLen_140 : blk_140.length = 20 := by rfl
-private def blk_141 : List Entry := [(2822, 5531, 112, (.pock 935868235177457 3812816 2 [((.pock 245453291 10 2 [((.pock 24545329 48 2 [((.pock 511361 85 3 [((.small 2), 7, 255680), ((.small 47), 1, 24207)]), 1, 16983671)]), 1, 47027219)]), 1, 66141693787768)])), (2823, 5441, 204, (.pock 876427027170817 287232 2 [((.small 45427), 1, 476708436931947), ((.small 67169), 1, 524253293170314)])), (2824, 5581, 66, (.pock 970170575223457 1920096 2 [((.pock 505271911 4290 2 [((.pock 117779 2 2 [((.small 58889), 1, 39260)]), 1, 6172857)]), 1, 163412243247141)])), (2825, 5441, 208, (.pock 876427167053057 955648 2 [((.pock 917102497 2784 2 [((.pock 329419 18 2 [((.small 18301), 1, 216931)]), 1, 36108051)]), 1, 659287652231233)])), (2826, 5647, 4, (.pock 1016883383955137 2268608 2 [((.pock 448241117 172 2 [((.pock 2606053 948 2 [((.small 2749), 1, 1642931)]), 1, 341839708)]), 1, 882949024696171)])), (2827, 5569, 84, (.pock 961853421152257 6144 2 [((.pock 156551663599 4422 2 [((.small 19), 2, 149592169786), ((.small 281), 1, 70722880742), ((.small 349), 1, 67161503707)]), 1, 39645437189866)])), (2828, 5431, 224, (.pock 870002434600097 31136 2 [((.pock 27942010361 60280 2 [((.pock 463537 432 2 [((.small 29), 1, 113910), ((.small 37), 1, 342962)]), 1, 23816277182)]), 1, 645160290363086)])), (2829, 4673, 984, (.pock 477788987832577 220416 2 [((.small 337), 1, 459259766589274), ((.small 2357), 1, 423904258526683), ((.small 2729), 1, 168059336233891)])), (2830, 5563, 96, (.pock 957714975221617 91152 2 [((.pock 10506790583 38 2 [((.pock 276494489 12136 2 [((.small 22783), 1, 6612675)]), 1, 3053152576)]), 1, 431605627933172)])), (2831, 5557, 104, (.pock 953589895287857 461456 2 [((.small 38821), 1, 263949657135164), ((.small 53231), 1, 271794017722583)])), (2832, 3623, 2040, (.pock 189614177084641 258720 2 [((.small 197), 1, 53453917000489), ((.small 1213), 1, 184838132711413), ((.small 3067), 1, 19739457255111)])), (2833, 5569, 96, (.pock 961853456299777 238848 2 [((.pock 4027052587 6 2 [((.pock 671175431 10 2 [((.pock 67117543 4002 2 [((.small 31), 1, 46771909), ((.small 541), 1, 58795082)]), 1, 415958185)]), 1, 703136166)]), 1, 343011014548791)])), (2834, 4451, 1216, (.pock 394678033149137 19888 2 [((.pock 19845033847 11022 2 [((.pock 1800493 12 2 [((.pock 150041 40 2 [((.small 11), 2, 22752), ((.small 31), 1, 62657)]), 1, 1355536)]), 1, 12776501004)]), 1, 217765998907794)])), (2835, 3779, 1890, (.pock 216702318077281 5231520 2 [((.small 3313), 1, 145007261304355), ((.small 12503), 1, 9328806251128)])), (2836, 3719, 1952, (.pock 205813898755937 117856 2 [((.small 20089), 1, 53385023881224), ((.small 86929), 1, 23946392816490)])), (2837, 4793, 880, (.pock 528351486536801 111200 2 [((.small 37), 2, 46166328138175), ((.small 1663), 1, 141507035341049), ((.small 2087), 1, 508163072779268)])), (2838, 3691, 1984, (.pock 201093345854897 4588144 2 [((.small 1129), 1, 6688707030762), ((.small 38821), 1, 94632031145052)])), (2839, 5437, 240, (.pock 873854205978961 22074480 2 [((.small 5669), 1, 60612201224185), ((.small 6983), 1, 544401908562197)])), (2840, 4943, 736, (.pock 597277091252417 35648 2 [((.pock 16754855567 2 2 [((.pock 8377427783 2 2 [((.small 62921), 1, 4754253826), ((.small 66571), 1, 6148405658)]), 1, 5584951856)]), 1, 364571527950902)])), (2841, 4007, 1674, (.pock 265649460270577 3155952 2 [((.small 4423), 1, 234602827580603), ((.small 19031), 1, 74143770002889)]))]
-private lemma blkOK_141 : checkBlk 2822 blk_141 = true := by decide +kernel
-private lemma blkLen_141 : blk_141.length = 20 := by rfl
-private def blk_142 : List Entry := [(2842, 4357, 1326, (.pock 363462870427777 233856 2 [((.small 661), 1, 23295153037241), ((.small 823), 1, 308093852517095), ((.small 2857), 1, 248778140790139)])), (2843, 5153, 532, (.pock 705163632105857 399091 3 [((.small 2), 7, 352581816052928), ((.small 227), 1, 696061632354499), ((.small 60811), 1, 156393273920976)])), (2844, 4007, 1680, (.pock 265762651250401 1255200 2 [((.small 3089), 1, 29226129188531), ((.small 68543), 1, 88652575527168)])), (2845, 5227, 462, (.pock 746511505238977 6628416 2 [((.small 1979), 1, 128855244647770), ((.small 56909), 1, 147264008146325)])), (2846, 5651, 40, (.pock 1019767648867601 2344400 2 [((.small 9949), 1, 151469213086072), ((.small 43721), 1, 488082018507328)])), (2847, 4373, 1320, (.pock 368730020510641 1665360 2 [((.small 2477), 1, 10618999122437), ((.small 89387), 1, 122434718809892)])), (2848, 4547, 1148, (.pock 429201138146897 1405744 2 [((.small 113), 2, 52361857297029), ((.small 23911), 1, 105102233162301)])), (2849, 5233, 464, (.pock 749945636403137 8896 2 [((.pock 84301442941 94380 2 [((.pock 893213 4 2 [((.pock 223303 6 2 [((.small 37217), 1, 7089)]), 1, 774118)]), 1, 45058339566)]), 1, 206928460188679)])), (2850, 4373, 1326, (.pock 368785597242817 67392 2 [((.small 17), 2, 253380132697644), ((.small 3121), 1, 20641575707940), ((.small 6067), 1, 166052645224094)])), (2851, 4001, 1700, (.pock 264608196016001 848000 2 [((.small 10343), 1, 22005504367005), ((.small 30169), 1, 41017622184566)])), (2852, 5701, 2, (.pock 1056341066962817 53888 2 [((.pock 19602528707 49754 2 [((.pock 393989 28 2 [((.small 14071), 1, 374981)]), 1, 8648785330)]), 1, 539211397734275)])), (2853, 5701, 4, (.pock 1056341066963057 112 2 [((.pock 9431616669313 112512 2 [((.small 829), 1, 5253737355743), ((.small 101119), 1, 3380915247080)]), 1, 716881449369800)])), (2854, 4603, 1104, (.pock 450400287578737 823152 2 [((.small 17207), 1, 239862511899371), ((.small 31799), 1, 18639962016313)])), (2855, 4229, 1480, (.pock 324651082042481 250960 2 [((.small 27767), 1, 118358812790937), ((.small 46589), 1, 263739862962939)])), (2856, 4451, 1260, (.pock 395012083342801 3973200 2 [((.small 191), 1, 350596290108014), ((.small 313), 1, 253641314320997), ((.small 1663), 1, 317899296216115)])), (2857, 4057, 1656, (.pock 278427284380897 213024 2 [((.small 563), 1, 199202006916162), ((.small 1201), 1, 28228547322614), ((.small 1933), 1, 231057579469259)])), (2858, 5011, 704, (.pock 630763811854097 688 2 [((.pock 916807866067 75402 2 [((.small 179), 1, 834402304054), ((.small 67927), 1, 65955549238)]), 1, 592106585533559)])), (2859, 5689, 28, (.pock 1047475166022497 7456 2 [((.small 1423), 2, 608163676327575), ((.small 69379), 1, 389412241920938)])), (2860, 5351, 368, (.pock 819878539166177 236768 2 [((.small 41927), 1, 13515422366270), ((.small 82591), 1, 365693114624555)])), (2861, 4481, 1240, (.pock 405544951928321 4405760 2 [((.small 2819), 1, 76460874546492), ((.small 32653), 1, 49287430537075)]))]
-private lemma blkOK_142 : checkBlk 2842 blk_142 = true := by decide +kernel
-private lemma blkLen_142 : blk_142.length = 20 := by rfl
-private def blk_143 : List Entry := [(2862, 5639, 84, (.pock 1011133268206177 1763808 2 [((.small 8681), 1, 999588536953889), ((.small 66037), 1, 278649282772841)])), (2863, 5693, 32, (.pock 1050424241290577 464 2 [((.pock 2263845347609 104 2 [((.small 23767), 1, 1762973415414), ((.pock 915881 280 2 [((.small 3271), 1, 379540)]), 1, 1730019708095)]), 1, 814183250838890)])), (2864, 5507, 220, (.pock 919732243608401 647600 2 [((.pock 1420216559 46 2 [((.small 2267), 1, 1177793259), ((.small 13619), 1, 1254919886)]), 1, 311072292491684)])), (2865, 5039, 690, (.pock 644956009903441 6427440 2 [((.small 7717), 1, 85680627910477), ((.small 13003), 1, 184619922350664)])), (2866, 5711, 20, (.pock 1063772210261441 61120 2 [((.small 541), 1, 755573244606309), ((.small 2473), 1, 603980276504227), ((.small 13009), 1, 846324424597755)])), (2867, 4933, 800, (.pock 592576954891121 5076080 2 [((.small 1489), 1, 372181721191218), ((.small 78401), 1, 302759824491467)])), (2868, 4903, 832, (.pock 578372359135457 9431776 2 [((.small 6329), 1, 126614832871718), ((.small 9689), 1, 291897596078982)])), (2869, 5569, 168, (.pock 961854167959297 171264 2 [((.small 1301), 1, 781224117254731), ((.small 1303), 1, 121292692464618), ((.small 3313), 1, 210596114824762)])), (2870, 5683, 56, (.pock 1043063211561617 52528 2 [((.pock 19857280147 2706 2 [((.pock 7338241 585 37 [((.small 2), 8, 3669120), ((.small 7), 2, 5428418)]), 1, 2713097022)]), 1, 794988649749865)])), (2871, 5573, 168, (.pock 964620596866417 24528 2 [((.pock 39327323747 554 2 [((.small 7727), 1, 37352349543), ((.small 9187), 1, 18497727903)]), 1, 643240531714707)])), (2872, 4943, 800, (.pock 597393256696001 24056000 2 [((.small 2459), 1, 47203321942154), ((.small 10099), 1, 116259207560739)])), (2873, 5741, 4, (.pock 1086301020364817 16 2 [((.pock 67893813772801 38400 2 [((.small 587), 1, 30622273010266), ((.pock 3012041 40 2 [((.small 257), 1, 854604), ((.small 293), 1, 441377)]), 1, 39616770996630)]), 1, 201015830837936)])), (2874, 5107, 640, (.pock 680409754099601 2774800 2 [((.small 8831), 1, 654811936224120), ((.small 27767), 1, 303240455777060)])), (2875, 5333, 416, (.pock 808914115489457 1340336 2 [((.small 23633), 1, 402258399924405), ((.small 25537), 1, 482771728784049)])), (2876, 5749, 2, (.pock 1092368667102017 5056 2 [((.pock 216053929411 330 2 [((.small 2179), 1, 44129036587), ((.pock 300463 6 2 [((.small 50077), 1, 281386)]), 1, 17699214010)]), 1, 628079987384665)])), (2877, 3923, 1830, (.pock 248065045835041 292320 2 [((.small 13411), 1, 38062067062375), ((.small 63277), 1, 9123531326838)])), (2878, 5683, 72, (.pock 1043063228600977 1758768 2 [((.pock 593064707 598 2 [((.small 47), 1, 159671440), ((.small 21101), 1, 297024878)]), 1, 79375332360829)])), (2879, 5261, 496, (.pock 766138905962897 4016 2 [((.pock 190771639931 10 2 [((.pock 19077163993 72 2 [((.pock 264960611 2330 2 [((.pock 113717 4 2 [((.small 28429), 1, 53068)]), 1, 85614053)]), 1, 2378108485)]), 1, 52774559238)]), 1, 151838781454359)])), (2880, 5659, 100, (.pock 1025554673566961 22160 2 [((.pock 46279543031 205310 2 [((.small 431), 1, 23534715149), ((.small 523), 1, 2089653765)]), 1, 416376698277783)])), (2881, 5261, 500, (.pock 766140882090641 2117360 2 [((.small 281), 1, 107758481312236), ((.small 617), 1, 752694302882680), ((.small 2087), 1, 144974722617883)]))]
-private lemma blkOK_143 : checkBlk 2862 blk_143 = true := by decide +kernel
-private lemma blkLen_143 : blk_143.length = 20 := by rfl
-private def blk_144 : List Entry := [(2882, 5683, 80, (.pock 1043063242687121 80 2 [((.pock 13038290533589 820868 2 [((.pock 15883541 20 2 [((.small 619), 1, 4401527), ((.small 1283), 1, 12626897)]), 1, 5239885102351)]), 1, 197095969983984)])), (2883, 5309, 456, (.pock 794464576581457 486288 2 [((.pock 1633732637 4 2 [((.pock 408433159 7182 2 [((.small 29), 1, 35299128), ((.small 37), 1, 173378594), ((.small 53), 1, 241167029)]), 1, 762408564)]), 1, 672357519161960)])), (2884, 4679, 1088, (.pock 480706494085217 3385312 2 [((.small 2503), 1, 208672844048306), ((.small 56731), 1, 9383199593279)])), (2885, 4481, 1288, (.pock 405932833363457 1358336 2 [((.small 3559), 1, 180805906972890), ((.small 83969), 1, 398754622152033)])), (2886, 5651, 120, (.pock 1019767853667601 651600 2 [((.small 20641), 1, 316591621604192), ((.small 75821), 1, 788711069525673)])), (2887, 5393, 380, (.pock 845926024993601 132800 2 [((.small 307), 1, 342666887401914), ((.small 1439), 1, 46762000831295), ((.small 14419), 1, 423655208844610)])), (2888, 4463, 1312, (.pock 399704448786497 25408 2 [((.small 7), 4, 365786219385286), ((.small 1583), 1, 295852437126692), ((.small 4139), 1, 370989447424018)])), (2889, 5309, 468, (.pock 794469310713937 1446192 2 [((.small 13), 2, 748575673377564), ((.small 1217), 1, 630414898124446), ((.small 2671), 1, 424160718176054)])), (2890, 5651, 128, (.pock 1019767914743057 32464 2 [((.pock 31412269429 12 2 [((.pock 2617689119 638 2 [((.pock 4102961 80 2 [((.small 51287), 1, 3579370)]), 1, 2043476842)]), 1, 9634630135)]), 1, 192176634973501)])), (2891, 5749, 32, (.pock 1092368668150577 1744 2 [((.pock 626358181279 40182 2 [((.pock 15588029 4 2 [((.small 1889), 1, 2048583), ((.small 2063), 1, 12672026)]), 1, 28468716167)]), 1, 1072600203624825)])), (2892, 5477, 306, (.pock 899860513806337 411648 2 [((.small 36343), 1, 861971054225417), ((.small 60149), 1, 177252910457028)])), (2893, 5749, 36, (.pock 1092368668781617 27696 2 [((.small 1277), 1, 455646545845718), ((.small 2441), 1, 461622426588545), ((.small 12653), 1, 70586429525829)])), (2894, 5479, 308, (.pock 901175837130977 705056 2 [((.small 13967), 1, 525975270399602), ((.small 91513), 1, 343560553790110)])), (2895, 4289, 1500, (.pock 343457692861441 1103595 13 [((.small 2), 10, 171728846430720), ((.small 313), 1, 26418600915175), ((.small 971), 1, 129893572674226)])), (2896, 5651, 140, (.pock 1019768030467601 256400 2 [((.small 61979), 1, 875690005759277), ((.small 64171), 1, 221716396805836)])), (2897, 5153, 640, (.pock 705251301681281 46720 2 [((.pock 15095276149 1308 2 [((.pock 11540731 30 2 [((.pock 384691 30 2 [((.small 12823), 1, 358829)]), 1, 672065)]), 1, 14912768421)]), 1, 579160545864734)])), (2898, 5669, 126, (.pock 1032823079076097 367983 5 [((.small 2), 8, 516411539538048), ((.small 761), 1, 352373153792519), ((.small 14407), 1, 136599147534508)])), (2899, 5689, 108, (.pock 1047475301456737 12384 2 [((.pock 84582953929 18216 2 [((.pock 4643333 92 2 [((.small 41), 1, 3290025), ((.small 1231), 1, 1081695)]), 1, 2037771142)]), 1, 547848935705435)])), (2900, 5431, 368, (.pock 870018256628897 183776 2 [((.small 67699), 1, 536703384987691), ((.small 69929), 1, 653488711891134)])), (2901, 5531, 270, (.pock 935873392235521 4346880 2 [((.small 8731), 1, 170862565581938), ((.small 24659), 1, 812315395987420)]))]
-private lemma blkOK_144 : checkBlk 2882 blk_144 = true := by decide +kernel
-private lemma blkLen_144 : blk_144.length = 20 := by rfl
-private def blk_145 : List Entry := [(2902, 5683, 120, (.pock 1043063409087121 3825840 2 [((.small 2617), 1, 617768574404425), ((.small 104179), 1, 838405215090757)])), (2903, 4937, 868, (.pock 594658012536737 32 2 [((.pock 911777 32 2 [((.small 28493), 1, 813590)]), 1, 130322837470440), ((.pock 20381149 684 2 [((.small 83), 1, 4982371), ((.small 359), 1, 8431358)]), 1, 582342978269738)])), (2904, 5231, 576, (.pock 748863600530497 1459392 2 [((.small 22157), 1, 259263006707221), ((.small 23159), 1, 126505344385186)])), (2905, 4639, 1170, (.pock 464998103153041 2091120 2 [((.small 13109), 1, 411868472311641), ((.small 16963), 1, 76097826975041)])), (2906, 5683, 128, (.pock 1043063470162577 20720368 2 [((.pock 50340007 1098 2 [((.small 19), 2, 31407080), ((.small 127), 1, 10956451)]), 1, 268349293452645)])), (2907, 5483, 330, (.pock 903813204707521 960 2 [((.pock 941472088237 47772 2 [((.pock 19707613 852 2 [((.small 23131), 1, 12160560)]), 1, 752128719763)]), 1, 805562679135626)])), (2908, 5419, 396, (.pock 862360764102577 3734928 2 [((.small 4397), 1, 205377085026927), ((.small 52511), 1, 305403737933599)])), (2909, 5113, 704, (.pock 683690006206817 9710176 2 [((.pock 70409641 840 2 [((.small 109), 1, 57921696), ((.small 769), 1, 22181530)]), 1, 503252363226290)])), (2910, 5323, 496, (.pock 802894723752497 11527792 2 [((.small 6367), 1, 116515362779070), ((.small 10939), 1, 672300017030621)])), (2911, 4001, 1820, (.pock 267228089776001 1808000 2 [((.small 19), 2, 125350344704765), ((.small 383), 1, 200561862624945), ((.small 1069), 1, 222839488254596)])), (2912, 4507, 1316, (.pock 415619284881137 1793008 2 [((.small 10357), 1, 157220158440277), ((.small 22381), 1, 301591532593891)])), (2913, 5801, 24, (.pock 1132430250194977 95136 2 [((.pock 11903277941 9860 2 [((.small 547), 1, 7345430039), ((.small 2207), 1, 7023683653)]), 1, 933711177731213)])), (2914, 4357, 1470, (.pock 365040824745601 835200 2 [((.small 151), 1, 193923876854221), ((.small 569), 1, 280298764120455), ((.small 5087), 1, 34933669146625)])), (2915, 5749, 80, (.pock 1092368708062001 38000 2 [((.pock 28746544949 44 2 [((.pock 653330567 14 2 [((.pock 46666469 4 2 [((.pock 11666617 312 2 [((.small 61), 1, 1342462), ((.small 613), 1, 6529842)]), 1, 3111098)]), 1, 585417367)]), 1, 24297586277)]), 1, 630451766883832)])), (2916, 5623, 208, (.pock 999707953234337 712352 2 [((.small 19763), 1, 228791743664073), ((.small 71011), 1, 771878614853200)])), (2917, 5281, 552, (.pock 777886990187137 2176896 2 [((.small 6959), 1, 214770343812066), ((.small 51349), 1, 614647526852051)])), (2918, 5563, 272, (.pock 957720363919217 609008 2 [((.pock 1572590777 184 2 [((.pock 8546689 27 11 [((.small 2), 7, 4273344), ((.small 2473), 1, 742268)]), 1, 72062903)]), 1, 242111240368656)])), (2919, 5737, 100, (.pock 1083276793622561 4828640 2 [((.small 5347), 1, 699243612839332), ((.small 41957), 1, 854562925980901)])), (2920, 5659, 180, (.pock 1025555623326961 81840 2 [((.small 1487), 1, 108996636475743), ((.small 2039), 1, 389255090192380), ((.small 4133), 1, 675959773301718)])), (2921, 5501, 340, (.pock 915741544882001 5114000 2 [((.pock 179065613 44 2 [((.small 739), 1, 111677514), ((.small 5507), 1, 131788524)]), 1, 138708088750907)]))]
-private lemma blkOK_145 : checkBlk 2902 blk_145 = true := by decide +kernel
-private lemma blkLen_145 : blk_145.length = 20 := by rfl
-private def blk_146 : List Entry := [(2922, 5647, 196, (.pock 1016884859743937 21412672 2 [((.small 6793), 1, 517302365711140), ((.small 6991), 1, 690950931935466)])), (2923, 5233, 612, (.pock 750039567243457 15908928 2 [((.small 733), 1, 102417941452407), ((.small 64319), 1, 539447651350001)])), (2924, 5783, 64, (.pock 1118440218639137 5546144 2 [((.pock 201660869 68 2 [((.pock 2965601 275 3 [((.small 2), 5, 1482800), ((.small 337), 1, 2168414)]), 1, 50327371)]), 1, 150670547676515)])), (2925, 5717, 132, (.pock 1068249977355697 1688784 2 [((.small 409), 1, 1048941678481289), ((.small 977), 1, 31434905603376), ((.small 1583), 1, 918191021288564)])), (2926, 5227, 624, (.pock 746617560567217 4316208 2 [((.small 8627), 1, 656386635971783), ((.small 20051), 1, 370550675180570)])), (2927, 5237, 616, (.pock 752338732872497 1232 2 [((.pock 610664555903 62 2 [((.pock 9849428321 35680 2 [((.pock 276049 16 2 [((.small 3), 5, 209618), ((.small 71), 1, 37235)]), 1, 9241354056)]), 1, 535670227799)]), 1, 300817723078915)])), (2928, 3911, 1944, (.pock 248247068144737 131424 2 [((.small 36787), 1, 124942358848966), ((.small 51347), 1, 130140639652349)])), (2929, 4339, 1518, (.pock 359762863437217 926496 2 [((.small 11471), 1, 248813900966287), ((.small 33851), 1, 294548886093845)])), (2930, 4759, 1100, (.pock 514399672982561 433120 2 [((.small 21277), 1, 456549783216984), ((.small 55819), 1, 358080669527434)])), (2931, 5231, 630, (.pock 748911054826321 623760 2 [((.small 17321), 1, 368736021276542), ((.small 69317), 1, 130070986987243)])), (2932, 4231, 1632, (.pock 327552553056097 4601952 2 [((.small 1051), 1, 72520331520270), ((.small 67723), 1, 160011214723373)])), (2933, 4241, 1624, (.pock 330454861903937 14010304 2 [((.small 3907), 1, 226727140050450), ((.small 6037), 1, 55546682853564)])), (2934, 5657, 210, (.pock 1024107483529201 8400 2 [((.pock 121917557563 174354 2 [((.pock 699253 12 2 [((.small 58271), 1, 203714)]), 1, 114598995471)]), 1, 288585119551256)])), (2935, 5867, 2, (.pock 1184852673612737 64 2 [((.pock 18513323025199 124266 2 [((.small 211), 1, 1279052116750), ((.small 277), 1, 11235056554005), ((.small 2549), 1, 15500805807701)]), 1, 309152719469155)])), (2936, 5591, 280, (.pock 977148795196961 25571680 2 [((.pock 38212147 126 2 [((.pock 303271 330 2 [((.small 919), 1, 278373)]), 1, 480161)]), 1, 777363796939051)])), (2937, 5569, 304, (.pock 961861912082177 2657536 2 [((.pock 361937491 30 2 [((.pock 12064583 38 2 [((.pock 317489 16 2 [((.small 19843), 1, 31325)]), 1, 2775906)]), 1, 190962300)]), 1, 158696497191424)])), (2938, 5869, 6, (.pock 1186469116317217 5472 2 [((.pock 216825496403 2 2 [((.pock 108412748201 200 2 [((.pock 542063741 20 2 [((.small 2659), 1, 139956529), ((.small 10193), 1, 534276843)]), 1, 3492622119)]), 1, 72275165468)]), 1, 224177638995520)])), (2939, 5653, 224, (.pock 1021214593806257 3567952 2 [((.pock 286218703 9702 2 [((.small 29501), 1, 122445018)]), 1, 280831782174836)])), (2940, 5471, 408, (.pock 895942815912577 130176 2 [((.small 66491), 1, 293171137020825), ((.small 103511), 1, 551060323656109)])), (2941, 5741, 140, (.pock 1086301404524561 560 2 [((.pock 1939823936651 50 2 [((.pock 38796478733 11836 2 [((.small 419), 1, 4595686005), ((.small 7823), 1, 17215821124)]), 1, 1422453643658)]), 1, 548767300851852)]))]
-private lemma blkOK_146 : checkBlk 2922 blk_146 = true := by decide +kernel
-private lemma blkLen_146 : blk_146.length = 20 := by rfl
-private def blk_147 : List Entry := [(2942, 4523, 1360, (.pock 421931512945841 308720 2 [((.small 397), 1, 94516329908585), ((.small 499), 1, 334740931231103), ((.small 6899), 1, 195810614268342)])), (2943, 5881, 4, (.pock 1196202532718177 290272 2 [((.small 55673), 1, 971724982995070), ((.small 74021), 1, 294606463946791)])), (2944, 5507, 380, (.pock 919750752408401 1526800 2 [((.small 17497), 1, 17912924559188), ((.small 34429), 1, 746122191412752)])), (2945, 5581, 308, (.pock 970179555427217 5427536 2 [((.small 4723), 1, 890738338336328), ((.small 37847), 1, 641533046922349)])), (2946, 5861, 30, (.pock 1180013255255041 1121280 2 [((.pock 1052380543 6 2 [((.pock 175396757 116 2 [((.pock 1512041 40 2 [((.small 103), 1, 790034), ((.small 367), 1, 1088316)]), 1, 19402554)]), 1, 785109294)]), 1, 235431334403040)])), (2947, 3877, 2016, (.pock 242453015848177 699216 2 [((.small 3559), 1, 63228485602353), ((.small 97429), 1, 86962484414460)])), (2948, 4751, 1144, (.pock 511208019061697 13841344 2 [((.pock 36933409 2592 2 [((.small 14249), 1, 23567452)]), 1, 247881188045689)])), (2949, 5039, 858, (.pock 645271276128337 2326896 2 [((.small 6271), 1, 594509881782811), ((.small 44221), 1, 483254084410930)])), (2950, 4159, 1740, (.pock 308362291752961 277965 7 [((.small 2), 12, 154181145876480), ((.small 199), 1, 218472773215084), ((.small 1361), 1, 802363595233)])), (2951, 5701, 200, (.pock 1056342666962801 22223600 2 [((.pock 47532473 104 2 [((.pock 457043 2 2 [((.pock 228521 40 2 [((.small 29), 1, 68553), ((.small 197), 1, 210127)]), 1, 152348)]), 1, 1376669)]), 1, 30785852497259)])), (2952, 5189, 714, (.pock 725254343331457 241536 2 [((.small 467), 1, 573745411673422), ((.small 1259), 1, 700188197681117), ((.small 5107), 1, 573968205904997)])), (2953, 4657, 1248, (.pock 472779937857217 8386752 2 [((.small 2039), 1, 419649273404282), ((.small 27647), 1, 471331121384355)])), (2954, 5843, 64, (.pock 1165583930918417 4613584 2 [((.pock 252641749 732 2 [((.pock 345139 138 2 [((.small 41), 1, 126272), ((.small 61), 1, 146009)]), 1, 226288920)]), 1, 140041957600670)])), (2955, 5861, 48, (.pock 1180013259753457 2832 2 [((.pock 416671348783 78 2 [((.pock 5341940369 16 2 [((.pock 333871273 504 2 [((.pock 662443 66 2 [((.small 10037), 1, 640727)]), 1, 151386898)]), 1, 3371042739)]), 1, 207970829270)]), 1, 483580742990031)])), (2956, 4639, 1272, (.pock 465742088167297 1302144 2 [((.small 5039), 1, 405364502113244), ((.small 70981), 1, 403074270539592)])), (2957, 5657, 256, (.pock 1024109833686497 9142048 2 [((.small 8069), 1, 357967925047907), ((.small 13883), 1, 57418313496112)])), (2958, 5879, 36, (.pock 1194576154574497 12358176 2 [((.pock 96662821 4740 2 [((.small 20393), 1, 76725265)]), 1, 1183038312053355)])), (2959, 5437, 480, (.pock 873903972378961 3636720 2 [((.small 11549), 1, 802237899938118), ((.small 20807), 1, 841164511787276)])), (2960, 5519, 400, (.pock 927798272528321 320 2 [((.pock 2899369601651 50 2 [((.small 63179), 1, 1212246690155), ((.pock 917827 546 2 [((.small 41), 2, 690344)]), 1, 660729760237)]), 1, 193522694267813)])), (2961, 5701, 220, (.pock 1056343409522801 2800 2 [((.pock 377265503401 600 2 [((.pock 628775839 918 2 [((.small 67), 1, 573180542), ((.small 10223), 1, 259765316)]), 1, 206949932501)]), 1, 958481696728497)]))]
-private lemma blkOK_147 : checkBlk 2942 blk_147 = true := by decide +kernel
-private lemma blkLen_147 : blk_147.length = 20 := by rfl
-private def blk_148 : List Entry := [(2962, 4783, 1140, (.pock 525050161273921 144960 2 [((.small 167), 1, 439131290230902), ((.small 373), 1, 61718223667514), ((.small 58147), 1, 441976731985908)])), (2963, 5869, 56, (.pock 1186469126150417 1012048 2 [((.pock 1172344717 3492 2 [((.small 113), 1, 55938438), ((.small 2971), 1, 82442814)]), 1, 1065963102769094)])), (2964, 5167, 760, (.pock 713110898816321 3727040 2 [((.small 5801), 1, 497111509431768), ((.small 32983), 1, 331884227054140)])), (2965, 5923, 6, (.pock 1230741742362337 288 2 [((.pock 4273408827647 3038 2 [((.pock 1406652017 8624 2 [((.pock 163109 4 2 [((.small 11), 2, 7576), ((.small 337), 1, 62873)]), 1, 501993978)]), 1, 2561498888037)]), 1, 1064752585350161)])), (2966, 5903, 28, (.pock 1214202528991937 451264 2 [((.pock 2690670049 32736 2 [((.small 82193), 1, 1977652081)]), 1, 1062091020344994)])), (2967, 5741, 192, (.pock 1086302379319057 6676272 2 [((.small 4657), 1, 38841371518470), ((.small 34939), 1, 191429429719142)])), (2968, 4423, 1512, (.pock 387934645447777 395808 3 [((.small 73), 1, 75884532610991), ((.small 293), 1, 317177921399223), ((.small 45823), 1, 41122237993393)])), (2969, 4969, 968, (.pock 610521569080097 17656736 2 [((.pock 34577261 5380 2 [((.small 6427), 1, 1302514)]), 1, 512777317580369)])), (2970, 5669, 270, (.pock 1032828141438721 325215 7 [((.small 2), 8, 516414070719360), ((.small 739), 1, 572910598107092), ((.small 16787), 1, 797717184488414)])), (2971, 5801, 140, (.pock 1132430634023201 800 2 [((.pock 1415538292529 11152 2 [((.small 1789), 1, 614428776250), ((.small 70951), 1, 38754421640)]), 1, 832734260434793)])), (2972, 5639, 304, (.pock 1011141759136097 1338848 2 [((.small 13187), 1, 531113592068338), ((.small 57271), 1, 849165103613785)])), (2973, 5153, 792, (.pock 705476989646977 3306624 2 [((.small 4549), 1, 45638011201160), ((.small 46901), 1, 316981145766469)])), (2974, 5939, 8, (.pock 1244094302305937 1072 2 [((.pock 1160535729763 32238 2 [((.pock 35998999 1302 2 [((.small 43), 1, 15854208), ((.small 643), 1, 23302358)]), 1, 736818246727)]), 1, 412835325951805)])), (2975, 5021, 928, (.pock 636307973296337 1054064 2 [((.small 167), 1, 225613573207371), ((.small 431), 1, 215035161011983), ((.small 8387), 1, 417009827029307)])), (2976, 4943, 1008, (.pock 598016042748097 952896 2 [((.small 15461), 1, 225856587344446), ((.small 40591), 1, 213949631116283)])), (2977, 5821, 132, (.pock 1148128538085457 926256 2 [((.pock 1239536951 50 2 [((.small 853), 1, 356834889), ((.small 29063), 1, 1238395417)]), 1, 880067893163330)])), (2978, 5851, 104, (.pock 1171980635094257 208 2 [((.pock 5634522284107 4254 2 [((.pock 1324523339 23734 2 [((.small 55807), 1, 419385691)]), 1, 2035161118473)]), 1, 541656790579535)])), (2979, 4637, 1320, (.pock 465362027889361 1611120 2 [((.small 6067), 1, 151722424474990), ((.small 47609), 1, 216746442483404)])), (2980, 4051, 1908, (.pock 282560803316497 1143952 2 [((.small 3), 4, 143569962899381), ((.small 1373), 1, 126351461793459), ((.small 2221), 1, 281701406344156)])), (2981, 4721, 1240, (.pock 499112070201281 610880 2 [((.small 28499), 1, 170600021261573), ((.small 28669), 1, 164761919715865)]))]
-private lemma blkOK_148 : checkBlk 2962 blk_148 = true := by decide +kernel
-private lemma blkLen_148 : blk_148.length = 20 := by rfl
-private def blk_149 : List Entry := [(2982, 5939, 24, (.pock 1244094302633617 5101488 2 [((.small 5573), 1, 481276261205782), ((.small 43759), 1, 396037177959374)])), (2983, 5923, 42, (.pock 1230741745472737 11831904 2 [((.pock 104018909 1708 2 [((.small 60901), 1, 70179887)]), 1, 198510821746621)])), (2984, 5791, 176, (.pock 1124642859646337 132224 2 [((.pock 8505587939 2 2 [((.small 59051), 1, 3295706350), ((.small 72019), 1, 4082077534)]), 1, 490698532265386)])), (2985, 5153, 816, (.pock 705526893734017 845184 2 [((.small 197), 1, 643868205850792), ((.small 401), 1, 694366399220309), ((.small 10567), 1, 222946225328456)])), (2986, 5867, 104, (.pock 1184852790598577 29371408 2 [((.pock 40340347 1146 2 [((.small 35201), 1, 24807245)]), 1, 575564509872234)])), (2987, 5861, 112, (.pock 1180013411796977 16 2 [((.pock 73750838237311 34710 2 [((.small 739), 1, 36839319349536), ((.pock 2875199 2 2 [((.small 1151), 1, 116461), ((.small 1249), 1, 353214)]), 1, 200404376862)]), 1, 635642533962873)])), (2988, 5843, 132, (.pock 1165584217736977 344208 2 [((.pock 3386278697 8 2 [((.small 10789), 1, 1355383159), ((.small 39233), 1, 1052608961)]), 1, 213234607752066)])), (2989, 5689, 288, (.pock 1047482045114977 756576 2 [((.small 157), 1, 813237974807424), ((.small 983), 1, 771913103571702), ((.small 8971), 1, 106014323886812)])), (2990, 4999, 980, (.pock 625422518140001 21533344 2 [((.small 5), 4, 460028901644501), ((.small 46471), 1, 436720232136405)])), (2991, 4931, 1050, (.pock 592423108737121 326880 2 [((.small 19429), 1, 260355588257188), ((.small 93281), 1, 282886286840348)])), (2992, 5923, 60, (.pock 1230741755321041 3638160 2 [((.small 9551), 1, 34370865107293), ((.small 35419), 1, 91727736034192)])), (2993, 4481, 1504, (.pock 408297454552577 16082432 2 [((.small 683), 1, 88798529301719), ((.small 37171), 1, 204132824586519)])), (2994, 4127, 1860, (.pock 302062250432641 159360 2 [((.small 193), 1, 229219008574550), ((.small 1693), 1, 78641071545659), ((.small 5801), 1, 213199795541)])), (2995, 5479, 510, (.pock 901234489962481 11838480 2 [((.small 1657), 1, 82512552689586), ((.small 45943), 1, 159338683594310)])), (2996, 5639, 352, (.pock 1011148570620257 415456 2 [((.pock 2433828301 32700 2 [((.small 263), 1, 73369106), ((.small 283), 1, 1560542837)]), 1, 4249628971962)])), (2997, 5393, 600, (.pock 846034773633601 177600 2 [((.small 48817), 1, 667124680892861), ((.small 97583), 1, 2360268100115)])), (2998, 5953, 42, (.pock 1255866660239377 997296 2 [((.small 12329), 1, 1055590421441816), ((.small 102139), 1, 272746168439799)])), (2999, 5101, 896, (.pock 677695373610257 6549776 2 [((.small 4211), 1, 614038462313902), ((.small 24571), 1, 111581935689157)])), (3000, 4679, 1320, (.pock 482341201987681 231840 2 [((.small 137), 1, 341265616159901), ((.small 709), 1, 170245665393598), ((.small 21419), 1, 61255545406532)]))]
-private lemma blkOK_149 : checkBlk 2982 blk_149 = true := by decide +kernel
-private lemma blkLen_149 : blk_149.length = 19 := by rfl
+def isPrimeB (n : ℕ) : Bool := decide (2 ≤ n) && noDiv n n 2
 
-private lemma blkGroup_0 {n : ℕ} (hn1 : 2 ≤ n) (hn2 : n ≤ 401) : 0 < a n := by
-  by_cases h_0 : n ≤ 21
-  · exact checkBlk_sound blk_0 2 n (by omega) (by rw [blkLen_0]; omega) blkOK_0
-  by_cases h_1 : n ≤ 41
-  · exact checkBlk_sound blk_1 22 n (by omega) (by rw [blkLen_1]; omega) blkOK_1
-  by_cases h_2 : n ≤ 61
-  · exact checkBlk_sound blk_2 42 n (by omega) (by rw [blkLen_2]; omega) blkOK_2
-  by_cases h_3 : n ≤ 81
-  · exact checkBlk_sound blk_3 62 n (by omega) (by rw [blkLen_3]; omega) blkOK_3
-  by_cases h_4 : n ≤ 101
-  · exact checkBlk_sound blk_4 82 n (by omega) (by rw [blkLen_4]; omega) blkOK_4
-  by_cases h_5 : n ≤ 121
-  · exact checkBlk_sound blk_5 102 n (by omega) (by rw [blkLen_5]; omega) blkOK_5
-  by_cases h_6 : n ≤ 141
-  · exact checkBlk_sound blk_6 122 n (by omega) (by rw [blkLen_6]; omega) blkOK_6
-  by_cases h_7 : n ≤ 161
-  · exact checkBlk_sound blk_7 142 n (by omega) (by rw [blkLen_7]; omega) blkOK_7
-  by_cases h_8 : n ≤ 181
-  · exact checkBlk_sound blk_8 162 n (by omega) (by rw [blkLen_8]; omega) blkOK_8
-  by_cases h_9 : n ≤ 201
-  · exact checkBlk_sound blk_9 182 n (by omega) (by rw [blkLen_9]; omega) blkOK_9
-  by_cases h_10 : n ≤ 221
-  · exact checkBlk_sound blk_10 202 n (by omega) (by rw [blkLen_10]; omega) blkOK_10
-  by_cases h_11 : n ≤ 241
-  · exact checkBlk_sound blk_11 222 n (by omega) (by rw [blkLen_11]; omega) blkOK_11
-  by_cases h_12 : n ≤ 261
-  · exact checkBlk_sound blk_12 242 n (by omega) (by rw [blkLen_12]; omega) blkOK_12
-  by_cases h_13 : n ≤ 281
-  · exact checkBlk_sound blk_13 262 n (by omega) (by rw [blkLen_13]; omega) blkOK_13
-  by_cases h_14 : n ≤ 301
-  · exact checkBlk_sound blk_14 282 n (by omega) (by rw [blkLen_14]; omega) blkOK_14
-  by_cases h_15 : n ≤ 321
-  · exact checkBlk_sound blk_15 302 n (by omega) (by rw [blkLen_15]; omega) blkOK_15
-  by_cases h_16 : n ≤ 341
-  · exact checkBlk_sound blk_16 322 n (by omega) (by rw [blkLen_16]; omega) blkOK_16
-  by_cases h_17 : n ≤ 361
-  · exact checkBlk_sound blk_17 342 n (by omega) (by rw [blkLen_17]; omega) blkOK_17
-  by_cases h_18 : n ≤ 381
-  · exact checkBlk_sound blk_18 362 n (by omega) (by rw [blkLen_18]; omega) blkOK_18
-  exact checkBlk_sound blk_19 382 n (by omega) (by rw [blkLen_19]; omega) blkOK_19
+lemma isPrimeB_sound {n : ℕ} (h : isPrimeB n = true) : n.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [Nat.prime_def_le_sqrt]
+  exact ⟨h.1, fun m h2 hs => noDiv_sound n n 2 h.2 m h2 (Nat.le_sqrt.mp hs)⟩
 
-private lemma blkGroup_1 {n : ℕ} (hn1 : 402 ≤ n) (hn2 : n ≤ 801) : 0 < a n := by
-  by_cases h_20 : n ≤ 421
-  · exact checkBlk_sound blk_20 402 n (by omega) (by rw [blkLen_20]; omega) blkOK_20
-  by_cases h_21 : n ≤ 441
-  · exact checkBlk_sound blk_21 422 n (by omega) (by rw [blkLen_21]; omega) blkOK_21
-  by_cases h_22 : n ≤ 461
-  · exact checkBlk_sound blk_22 442 n (by omega) (by rw [blkLen_22]; omega) blkOK_22
-  by_cases h_23 : n ≤ 481
-  · exact checkBlk_sound blk_23 462 n (by omega) (by rw [blkLen_23]; omega) blkOK_23
-  by_cases h_24 : n ≤ 501
-  · exact checkBlk_sound blk_24 482 n (by omega) (by rw [blkLen_24]; omega) blkOK_24
-  by_cases h_25 : n ≤ 521
-  · exact checkBlk_sound blk_25 502 n (by omega) (by rw [blkLen_25]; omega) blkOK_25
-  by_cases h_26 : n ≤ 541
-  · exact checkBlk_sound blk_26 522 n (by omega) (by rw [blkLen_26]; omega) blkOK_26
-  by_cases h_27 : n ≤ 561
-  · exact checkBlk_sound blk_27 542 n (by omega) (by rw [blkLen_27]; omega) blkOK_27
-  by_cases h_28 : n ≤ 581
-  · exact checkBlk_sound blk_28 562 n (by omega) (by rw [blkLen_28]; omega) blkOK_28
-  by_cases h_29 : n ≤ 601
-  · exact checkBlk_sound blk_29 582 n (by omega) (by rw [blkLen_29]; omega) blkOK_29
-  by_cases h_30 : n ≤ 621
-  · exact checkBlk_sound blk_30 602 n (by omega) (by rw [blkLen_30]; omega) blkOK_30
-  by_cases h_31 : n ≤ 641
-  · exact checkBlk_sound blk_31 622 n (by omega) (by rw [blkLen_31]; omega) blkOK_31
-  by_cases h_32 : n ≤ 661
-  · exact checkBlk_sound blk_32 642 n (by omega) (by rw [blkLen_32]; omega) blkOK_32
-  by_cases h_33 : n ≤ 681
-  · exact checkBlk_sound blk_33 662 n (by omega) (by rw [blkLen_33]; omega) blkOK_33
-  by_cases h_34 : n ≤ 701
-  · exact checkBlk_sound blk_34 682 n (by omega) (by rw [blkLen_34]; omega) blkOK_34
-  by_cases h_35 : n ≤ 721
-  · exact checkBlk_sound blk_35 702 n (by omega) (by rw [blkLen_35]; omega) blkOK_35
-  by_cases h_36 : n ≤ 741
-  · exact checkBlk_sound blk_36 722 n (by omega) (by rw [blkLen_36]; omega) blkOK_36
-  by_cases h_37 : n ≤ 761
-  · exact checkBlk_sound blk_37 742 n (by omega) (by rw [blkLen_37]; omega) blkOK_37
-  by_cases h_38 : n ≤ 781
-  · exact checkBlk_sound blk_38 762 n (by omega) (by rw [blkLen_38]; omega) blkOK_38
-  exact checkBlk_sound blk_39 782 n (by omega) (by rw [blkLen_39]; omega) blkOK_39
+/-- Modular exponentiation by repeated squaring, with fuel. -/
+def powMod (m : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 1 % m
+  | f + 1, b, e =>
+    if e = 0 then 1 % m
+    else if e % 2 = 0 then powMod m f (b * b % m) (e / 2)
+    else b * powMod m f (b * b % m) (e / 2) % m
 
-private lemma blkGroup_2 {n : ℕ} (hn1 : 802 ≤ n) (hn2 : n ≤ 1201) : 0 < a n := by
-  by_cases h_40 : n ≤ 821
-  · exact checkBlk_sound blk_40 802 n (by omega) (by rw [blkLen_40]; omega) blkOK_40
-  by_cases h_41 : n ≤ 841
-  · exact checkBlk_sound blk_41 822 n (by omega) (by rw [blkLen_41]; omega) blkOK_41
-  by_cases h_42 : n ≤ 861
-  · exact checkBlk_sound blk_42 842 n (by omega) (by rw [blkLen_42]; omega) blkOK_42
-  by_cases h_43 : n ≤ 881
-  · exact checkBlk_sound blk_43 862 n (by omega) (by rw [blkLen_43]; omega) blkOK_43
-  by_cases h_44 : n ≤ 901
-  · exact checkBlk_sound blk_44 882 n (by omega) (by rw [blkLen_44]; omega) blkOK_44
-  by_cases h_45 : n ≤ 921
-  · exact checkBlk_sound blk_45 902 n (by omega) (by rw [blkLen_45]; omega) blkOK_45
-  by_cases h_46 : n ≤ 941
-  · exact checkBlk_sound blk_46 922 n (by omega) (by rw [blkLen_46]; omega) blkOK_46
-  by_cases h_47 : n ≤ 961
-  · exact checkBlk_sound blk_47 942 n (by omega) (by rw [blkLen_47]; omega) blkOK_47
-  by_cases h_48 : n ≤ 981
-  · exact checkBlk_sound blk_48 962 n (by omega) (by rw [blkLen_48]; omega) blkOK_48
-  by_cases h_49 : n ≤ 1001
-  · exact checkBlk_sound blk_49 982 n (by omega) (by rw [blkLen_49]; omega) blkOK_49
-  by_cases h_50 : n ≤ 1021
-  · exact checkBlk_sound blk_50 1002 n (by omega) (by rw [blkLen_50]; omega) blkOK_50
-  by_cases h_51 : n ≤ 1041
-  · exact checkBlk_sound blk_51 1022 n (by omega) (by rw [blkLen_51]; omega) blkOK_51
-  by_cases h_52 : n ≤ 1061
-  · exact checkBlk_sound blk_52 1042 n (by omega) (by rw [blkLen_52]; omega) blkOK_52
-  by_cases h_53 : n ≤ 1081
-  · exact checkBlk_sound blk_53 1062 n (by omega) (by rw [blkLen_53]; omega) blkOK_53
-  by_cases h_54 : n ≤ 1101
-  · exact checkBlk_sound blk_54 1082 n (by omega) (by rw [blkLen_54]; omega) blkOK_54
-  by_cases h_55 : n ≤ 1121
-  · exact checkBlk_sound blk_55 1102 n (by omega) (by rw [blkLen_55]; omega) blkOK_55
-  by_cases h_56 : n ≤ 1141
-  · exact checkBlk_sound blk_56 1122 n (by omega) (by rw [blkLen_56]; omega) blkOK_56
-  by_cases h_57 : n ≤ 1161
-  · exact checkBlk_sound blk_57 1142 n (by omega) (by rw [blkLen_57]; omega) blkOK_57
-  by_cases h_58 : n ≤ 1181
-  · exact checkBlk_sound blk_58 1162 n (by omega) (by rw [blkLen_58]; omega) blkOK_58
-  exact checkBlk_sound blk_59 1182 n (by omega) (by rw [blkLen_59]; omega) blkOK_59
+lemma powMod_lt (m : ℕ) (hm : 0 < m) : ∀ f b e, powMod m f b e < m := by
+  intro f
+  induction f with
+  | zero => intro b e; exact Nat.mod_lt _ hm
+  | succ f ih =>
+    intro b e
+    rw [powMod]
+    split
+    · exact Nat.mod_lt _ hm
+    · split
+      · exact ih _ _
+      · exact Nat.mod_lt _ hm
 
-private lemma blkGroup_3 {n : ℕ} (hn1 : 1202 ≤ n) (hn2 : n ≤ 1601) : 0 < a n := by
-  by_cases h_60 : n ≤ 1221
-  · exact checkBlk_sound blk_60 1202 n (by omega) (by rw [blkLen_60]; omega) blkOK_60
-  by_cases h_61 : n ≤ 1241
-  · exact checkBlk_sound blk_61 1222 n (by omega) (by rw [blkLen_61]; omega) blkOK_61
-  by_cases h_62 : n ≤ 1261
-  · exact checkBlk_sound blk_62 1242 n (by omega) (by rw [blkLen_62]; omega) blkOK_62
-  by_cases h_63 : n ≤ 1281
-  · exact checkBlk_sound blk_63 1262 n (by omega) (by rw [blkLen_63]; omega) blkOK_63
-  by_cases h_64 : n ≤ 1301
-  · exact checkBlk_sound blk_64 1282 n (by omega) (by rw [blkLen_64]; omega) blkOK_64
-  by_cases h_65 : n ≤ 1321
-  · exact checkBlk_sound blk_65 1302 n (by omega) (by rw [blkLen_65]; omega) blkOK_65
-  by_cases h_66 : n ≤ 1341
-  · exact checkBlk_sound blk_66 1322 n (by omega) (by rw [blkLen_66]; omega) blkOK_66
-  by_cases h_67 : n ≤ 1361
-  · exact checkBlk_sound blk_67 1342 n (by omega) (by rw [blkLen_67]; omega) blkOK_67
-  by_cases h_68 : n ≤ 1381
-  · exact checkBlk_sound blk_68 1362 n (by omega) (by rw [blkLen_68]; omega) blkOK_68
-  by_cases h_69 : n ≤ 1401
-  · exact checkBlk_sound blk_69 1382 n (by omega) (by rw [blkLen_69]; omega) blkOK_69
-  by_cases h_70 : n ≤ 1421
-  · exact checkBlk_sound blk_70 1402 n (by omega) (by rw [blkLen_70]; omega) blkOK_70
-  by_cases h_71 : n ≤ 1441
-  · exact checkBlk_sound blk_71 1422 n (by omega) (by rw [blkLen_71]; omega) blkOK_71
-  by_cases h_72 : n ≤ 1461
-  · exact checkBlk_sound blk_72 1442 n (by omega) (by rw [blkLen_72]; omega) blkOK_72
-  by_cases h_73 : n ≤ 1481
-  · exact checkBlk_sound blk_73 1462 n (by omega) (by rw [blkLen_73]; omega) blkOK_73
-  by_cases h_74 : n ≤ 1501
-  · exact checkBlk_sound blk_74 1482 n (by omega) (by rw [blkLen_74]; omega) blkOK_74
-  by_cases h_75 : n ≤ 1521
-  · exact checkBlk_sound blk_75 1502 n (by omega) (by rw [blkLen_75]; omega) blkOK_75
-  by_cases h_76 : n ≤ 1541
-  · exact checkBlk_sound blk_76 1522 n (by omega) (by rw [blkLen_76]; omega) blkOK_76
-  by_cases h_77 : n ≤ 1561
-  · exact checkBlk_sound blk_77 1542 n (by omega) (by rw [blkLen_77]; omega) blkOK_77
-  by_cases h_78 : n ≤ 1581
-  · exact checkBlk_sound blk_78 1562 n (by omega) (by rw [blkLen_78]; omega) blkOK_78
-  exact checkBlk_sound blk_79 1582 n (by omega) (by rw [blkLen_79]; omega) blkOK_79
+def powOne (m a e : ℕ) : Bool := Nat.beq (powMod m 64 a e) 1
 
-private lemma blkGroup_4 {n : ℕ} (hn1 : 1602 ≤ n) (hn2 : n ≤ 2001) : 0 < a n := by
-  by_cases h_80 : n ≤ 1621
-  · exact checkBlk_sound blk_80 1602 n (by omega) (by rw [blkLen_80]; omega) blkOK_80
-  by_cases h_81 : n ≤ 1641
-  · exact checkBlk_sound blk_81 1622 n (by omega) (by rw [blkLen_81]; omega) blkOK_81
-  by_cases h_82 : n ≤ 1661
-  · exact checkBlk_sound blk_82 1642 n (by omega) (by rw [blkLen_82]; omega) blkOK_82
-  by_cases h_83 : n ≤ 1681
-  · exact checkBlk_sound blk_83 1662 n (by omega) (by rw [blkLen_83]; omega) blkOK_83
-  by_cases h_84 : n ≤ 1701
-  · exact checkBlk_sound blk_84 1682 n (by omega) (by rw [blkLen_84]; omega) blkOK_84
-  by_cases h_85 : n ≤ 1721
-  · exact checkBlk_sound blk_85 1702 n (by omega) (by rw [blkLen_85]; omega) blkOK_85
-  by_cases h_86 : n ≤ 1741
-  · exact checkBlk_sound blk_86 1722 n (by omega) (by rw [blkLen_86]; omega) blkOK_86
-  by_cases h_87 : n ≤ 1761
-  · exact checkBlk_sound blk_87 1742 n (by omega) (by rw [blkLen_87]; omega) blkOK_87
-  by_cases h_88 : n ≤ 1781
-  · exact checkBlk_sound blk_88 1762 n (by omega) (by rw [blkLen_88]; omega) blkOK_88
-  by_cases h_89 : n ≤ 1801
-  · exact checkBlk_sound blk_89 1782 n (by omega) (by rw [blkLen_89]; omega) blkOK_89
-  by_cases h_90 : n ≤ 1821
-  · exact checkBlk_sound blk_90 1802 n (by omega) (by rw [blkLen_90]; omega) blkOK_90
-  by_cases h_91 : n ≤ 1841
-  · exact checkBlk_sound blk_91 1822 n (by omega) (by rw [blkLen_91]; omega) blkOK_91
-  by_cases h_92 : n ≤ 1861
-  · exact checkBlk_sound blk_92 1842 n (by omega) (by rw [blkLen_92]; omega) blkOK_92
-  by_cases h_93 : n ≤ 1881
-  · exact checkBlk_sound blk_93 1862 n (by omega) (by rw [blkLen_93]; omega) blkOK_93
-  by_cases h_94 : n ≤ 1901
-  · exact checkBlk_sound blk_94 1882 n (by omega) (by rw [blkLen_94]; omega) blkOK_94
-  by_cases h_95 : n ≤ 1921
-  · exact checkBlk_sound blk_95 1902 n (by omega) (by rw [blkLen_95]; omega) blkOK_95
-  by_cases h_96 : n ≤ 1941
-  · exact checkBlk_sound blk_96 1922 n (by omega) (by rw [blkLen_96]; omega) blkOK_96
-  by_cases h_97 : n ≤ 1961
-  · exact checkBlk_sound blk_97 1942 n (by omega) (by rw [blkLen_97]; omega) blkOK_97
-  by_cases h_98 : n ≤ 1981
-  · exact checkBlk_sound blk_98 1962 n (by omega) (by rw [blkLen_98]; omega) blkOK_98
-  exact checkBlk_sound blk_99 1982 n (by omega) (by rw [blkLen_99]; omega) blkOK_99
+lemma powMod_cast (m : ℕ) : ∀ f b e, e < 2 ^ f → (powMod m f b e : ZMod m) = (b : ZMod m) ^ e := by
+  intro f
+  induction f with
+  | zero =>
+    intro b e he
+    have : e = 0 := by simpa using he
+    subst this
+    simp [powMod, ZMod.natCast_mod]
+  | succ f ih =>
+    intro b e he
+    have h2 : e / 2 < 2 ^ f := by rw [pow_succ] at he; omega
+    rw [powMod]
+    split
+    · rename_i h0; subst h0; simp [ZMod.natCast_mod]
+    · split
+      · rename_i hm
+        rw [ih _ _ h2, ZMod.natCast_mod, Nat.cast_mul, ← pow_two, ← pow_mul]
+        congr 1; omega
+      · rename_i hm
+        rw [ZMod.natCast_mod, Nat.cast_mul, ih _ _ h2, ZMod.natCast_mod, Nat.cast_mul,
+          ← pow_two, ← pow_mul, ← pow_succ']
+        congr 1; omega
 
-private lemma blkGroup_5 {n : ℕ} (hn1 : 2002 ≤ n) (hn2 : n ≤ 2401) : 0 < a n := by
-  by_cases h_100 : n ≤ 2021
-  · exact checkBlk_sound blk_100 2002 n (by omega) (by rw [blkLen_100]; omega) blkOK_100
-  by_cases h_101 : n ≤ 2041
-  · exact checkBlk_sound blk_101 2022 n (by omega) (by rw [blkLen_101]; omega) blkOK_101
-  by_cases h_102 : n ≤ 2061
-  · exact checkBlk_sound blk_102 2042 n (by omega) (by rw [blkLen_102]; omega) blkOK_102
-  by_cases h_103 : n ≤ 2081
-  · exact checkBlk_sound blk_103 2062 n (by omega) (by rw [blkLen_103]; omega) blkOK_103
-  by_cases h_104 : n ≤ 2101
-  · exact checkBlk_sound blk_104 2082 n (by omega) (by rw [blkLen_104]; omega) blkOK_104
-  by_cases h_105 : n ≤ 2121
-  · exact checkBlk_sound blk_105 2102 n (by omega) (by rw [blkLen_105]; omega) blkOK_105
-  by_cases h_106 : n ≤ 2141
-  · exact checkBlk_sound blk_106 2122 n (by omega) (by rw [blkLen_106]; omega) blkOK_106
-  by_cases h_107 : n ≤ 2161
-  · exact checkBlk_sound blk_107 2142 n (by omega) (by rw [blkLen_107]; omega) blkOK_107
-  by_cases h_108 : n ≤ 2181
-  · exact checkBlk_sound blk_108 2162 n (by omega) (by rw [blkLen_108]; omega) blkOK_108
-  by_cases h_109 : n ≤ 2201
-  · exact checkBlk_sound blk_109 2182 n (by omega) (by rw [blkLen_109]; omega) blkOK_109
-  by_cases h_110 : n ≤ 2221
-  · exact checkBlk_sound blk_110 2202 n (by omega) (by rw [blkLen_110]; omega) blkOK_110
-  by_cases h_111 : n ≤ 2241
-  · exact checkBlk_sound blk_111 2222 n (by omega) (by rw [blkLen_111]; omega) blkOK_111
-  by_cases h_112 : n ≤ 2261
-  · exact checkBlk_sound blk_112 2242 n (by omega) (by rw [blkLen_112]; omega) blkOK_112
-  by_cases h_113 : n ≤ 2281
-  · exact checkBlk_sound blk_113 2262 n (by omega) (by rw [blkLen_113]; omega) blkOK_113
-  by_cases h_114 : n ≤ 2301
-  · exact checkBlk_sound blk_114 2282 n (by omega) (by rw [blkLen_114]; omega) blkOK_114
-  by_cases h_115 : n ≤ 2321
-  · exact checkBlk_sound blk_115 2302 n (by omega) (by rw [blkLen_115]; omega) blkOK_115
-  by_cases h_116 : n ≤ 2341
-  · exact checkBlk_sound blk_116 2322 n (by omega) (by rw [blkLen_116]; omega) blkOK_116
-  by_cases h_117 : n ≤ 2361
-  · exact checkBlk_sound blk_117 2342 n (by omega) (by rw [blkLen_117]; omega) blkOK_117
-  by_cases h_118 : n ≤ 2381
-  · exact checkBlk_sound blk_118 2362 n (by omega) (by rw [blkLen_118]; omega) blkOK_118
-  exact checkBlk_sound blk_119 2382 n (by omega) (by rw [blkLen_119]; omega) blkOK_119
+/-- Remove all factors `q` from `m` (with fuel). -/
+def strip (q : ℕ) : ℕ → ℕ → ℕ
+  | 0, m => m
+  | f + 1, m => if m % q = 0 then strip q f (m / q) else m
 
-private lemma blkGroup_6 {n : ℕ} (hn1 : 2402 ≤ n) (hn2 : n ≤ 2801) : 0 < a n := by
-  by_cases h_120 : n ≤ 2421
-  · exact checkBlk_sound blk_120 2402 n (by omega) (by rw [blkLen_120]; omega) blkOK_120
-  by_cases h_121 : n ≤ 2441
-  · exact checkBlk_sound blk_121 2422 n (by omega) (by rw [blkLen_121]; omega) blkOK_121
-  by_cases h_122 : n ≤ 2461
-  · exact checkBlk_sound blk_122 2442 n (by omega) (by rw [blkLen_122]; omega) blkOK_122
-  by_cases h_123 : n ≤ 2481
-  · exact checkBlk_sound blk_123 2462 n (by omega) (by rw [blkLen_123]; omega) blkOK_123
-  by_cases h_124 : n ≤ 2501
-  · exact checkBlk_sound blk_124 2482 n (by omega) (by rw [blkLen_124]; omega) blkOK_124
-  by_cases h_125 : n ≤ 2521
-  · exact checkBlk_sound blk_125 2502 n (by omega) (by rw [blkLen_125]; omega) blkOK_125
-  by_cases h_126 : n ≤ 2541
-  · exact checkBlk_sound blk_126 2522 n (by omega) (by rw [blkLen_126]; omega) blkOK_126
-  by_cases h_127 : n ≤ 2561
-  · exact checkBlk_sound blk_127 2542 n (by omega) (by rw [blkLen_127]; omega) blkOK_127
-  by_cases h_128 : n ≤ 2581
-  · exact checkBlk_sound blk_128 2562 n (by omega) (by rw [blkLen_128]; omega) blkOK_128
-  by_cases h_129 : n ≤ 2601
-  · exact checkBlk_sound blk_129 2582 n (by omega) (by rw [blkLen_129]; omega) blkOK_129
-  by_cases h_130 : n ≤ 2621
-  · exact checkBlk_sound blk_130 2602 n (by omega) (by rw [blkLen_130]; omega) blkOK_130
-  by_cases h_131 : n ≤ 2641
-  · exact checkBlk_sound blk_131 2622 n (by omega) (by rw [blkLen_131]; omega) blkOK_131
-  by_cases h_132 : n ≤ 2661
-  · exact checkBlk_sound blk_132 2642 n (by omega) (by rw [blkLen_132]; omega) blkOK_132
-  by_cases h_133 : n ≤ 2681
-  · exact checkBlk_sound blk_133 2662 n (by omega) (by rw [blkLen_133]; omega) blkOK_133
-  by_cases h_134 : n ≤ 2701
-  · exact checkBlk_sound blk_134 2682 n (by omega) (by rw [blkLen_134]; omega) blkOK_134
-  by_cases h_135 : n ≤ 2721
-  · exact checkBlk_sound blk_135 2702 n (by omega) (by rw [blkLen_135]; omega) blkOK_135
-  by_cases h_136 : n ≤ 2741
-  · exact checkBlk_sound blk_136 2722 n (by omega) (by rw [blkLen_136]; omega) blkOK_136
-  by_cases h_137 : n ≤ 2761
-  · exact checkBlk_sound blk_137 2742 n (by omega) (by rw [blkLen_137]; omega) blkOK_137
-  by_cases h_138 : n ≤ 2781
-  · exact checkBlk_sound blk_138 2762 n (by omega) (by rw [blkLen_138]; omega) blkOK_138
-  exact checkBlk_sound blk_139 2782 n (by omega) (by rw [blkLen_139]; omega) blkOK_139
+def stripAll : List ℕ → ℕ → ℕ
+  | [], m => m
+  | q :: t, m => stripAll t (strip q 64 m)
 
-private lemma blkGroup_7 {n : ℕ} (hn1 : 2802 ≤ n) (hn2 : n ≤ 3000) : 0 < a n := by
-  by_cases h_140 : n ≤ 2821
-  · exact checkBlk_sound blk_140 2802 n (by omega) (by rw [blkLen_140]; omega) blkOK_140
-  by_cases h_141 : n ≤ 2841
-  · exact checkBlk_sound blk_141 2822 n (by omega) (by rw [blkLen_141]; omega) blkOK_141
-  by_cases h_142 : n ≤ 2861
-  · exact checkBlk_sound blk_142 2842 n (by omega) (by rw [blkLen_142]; omega) blkOK_142
-  by_cases h_143 : n ≤ 2881
-  · exact checkBlk_sound blk_143 2862 n (by omega) (by rw [blkLen_143]; omega) blkOK_143
-  by_cases h_144 : n ≤ 2901
-  · exact checkBlk_sound blk_144 2882 n (by omega) (by rw [blkLen_144]; omega) blkOK_144
-  by_cases h_145 : n ≤ 2921
-  · exact checkBlk_sound blk_145 2902 n (by omega) (by rw [blkLen_145]; omega) blkOK_145
-  by_cases h_146 : n ≤ 2941
-  · exact checkBlk_sound blk_146 2922 n (by omega) (by rw [blkLen_146]; omega) blkOK_146
-  by_cases h_147 : n ≤ 2961
-  · exact checkBlk_sound blk_147 2942 n (by omega) (by rw [blkLen_147]; omega) blkOK_147
-  by_cases h_148 : n ≤ 2981
-  · exact checkBlk_sound blk_148 2962 n (by omega) (by rw [blkLen_148]; omega) blkOK_148
-  exact checkBlk_sound blk_149 2982 n (by omega) (by rw [blkLen_149]; omega) blkOK_149
+lemma prime_dvd_strip {r q : ℕ} (hr : r.Prime) (hq : q.Prime) :
+    ∀ f m, r ∣ m → r = q ∨ r ∣ strip q f m := by
+  intro f
+  induction f with
+  | zero => intro m h; exact Or.inr h
+  | succ f ih =>
+    intro m h
+    rw [strip]
+    split
+    · rename_i hm
+      have e : q * (m / q) = m := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hm)
+      rw [← e] at h
+      rcases (Nat.Prime.dvd_mul hr).mp h with h | h
+      · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hr hq).mp h)
+      · exact ih _ h
+    · exact Or.inr h
 
-end OMA.P_oeis_a209254_R1_H1
+lemma prime_dvd_stripAll {r : ℕ} (hr : r.Prime) : ∀ (L : List ℕ), (∀ q ∈ L, q.Prime) →
+    ∀ m, r ∣ m → r ∈ L ∨ r ∣ stripAll L m := by
+  intro L
+  induction L with
+  | nil => intro _ m h; exact Or.inr h
+  | cons q t ih =>
+    intro hL m h
+    rcases prime_dvd_strip hr (hL q (by simp)) 64 m h with h1 | h1
+    · exact Or.inl (by simp [h1])
+    · rcases ih (fun x hx => hL x (by simp [hx])) _ h1 with h2 | h2
+      · exact Or.inl (by simp [h2])
+      · exact Or.inr h2
 
-theorem OMA.solution : OMA.R_oeis_a209254_R1.H1 := by
-  intro n hn1 hnmax
-  by_cases hg_0 : n ≤ 401
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_0 (by omega) hg_0
-  by_cases hg_1 : n ≤ 801
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_1 (by omega) hg_1
-  by_cases hg_2 : n ≤ 1201
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_2 (by omega) hg_2
-  by_cases hg_3 : n ≤ 1601
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_3 (by omega) hg_3
-  by_cases hg_4 : n ≤ 2001
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_4 (by omega) hg_4
-  by_cases hg_5 : n ≤ 2401
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_5 (by omega) hg_5
-  by_cases hg_6 : n ≤ 2801
-  · exact OMA.P_oeis_a209254_R1_H1.blkGroup_6 (by omega) hg_6
-  exact OMA.P_oeis_a209254_R1_H1.blkGroup_7 (by omega) hnmax
+/-- Lucas test for `n` with base `a` and the list `L` of primes dividing `n - 1`. -/
+def lucasB (n a : ℕ) (L : List ℕ) : Bool :=
+  decide (2 ≤ n) && decide (n - 1 < 2 ^ 64) && powOne n a (n - 1) &&
+    Nat.beq (stripAll L (n - 1)) 1 && L.all (fun q => !powOne n a ((n - 1) / q))
+
+lemma lucasB_sound {n a : ℕ} {L : List ℕ} (hL : ∀ q ∈ L, q.Prime) (h : lucasB n a L = true) :
+    n.Prime := by
+  simp only [lucasB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨h2, h64⟩, h1⟩, hs⟩, hall⟩ := h
+  have : Fact (1 < n) := ⟨h2⟩
+  have key : ∀ e, e < 2 ^ 64 → (powOne n a e = true ↔ (a : ZMod n) ^ e = 1) := by
+    intro e he
+    rw [← powMod_cast n 64 a e he]
+    unfold powOne
+    constructor
+    · intro h
+      rw [Nat.eq_of_beq_eq_true h, Nat.cast_one]
+    · intro h
+      have hlt : powMod n 64 a e < n := powMod_lt n (by omega) 64 a e
+      have := congrArg ZMod.val h
+      rw [ZMod.val_natCast, ZMod.val_one, Nat.mod_eq_of_lt hlt] at this
+      rw [this]; rfl
+  refine lucas_primality n (a : ZMod n) ((key _ h64).mp h1) ?_
+  intro r hr hdvd hcon
+  rcases prime_dvd_stripAll hr L hL _ hdvd with hm | hm
+  · have := List.all_eq_true.mp hall r hm
+    rw [(key _ (lt_of_le_of_lt (Nat.div_le_self _ _) h64)).mpr hcon] at this
+    simp at this
+  · rw [Nat.eq_of_beq_eq_true hs] at hm
+    exact hr.not_dvd_one hm
+
+inductive Cert : Type
+  | mk (n a : ℕ) (small : List ℕ) (big : List Cert)
+
+def Cert.val : Cert → ℕ
+  | .mk n _ _ _ => n
+
+mutual
+def Cert.check : Cert → Bool
+  | .mk n a s b =>
+    if a = 0 then isPrimeB n
+    else s.all isPrimeB && Cert.checkList b && lucasB n a (s ++ b.map Cert.val)
+def Cert.checkList : List Cert → Bool
+  | [] => true
+  | c :: t => Cert.check c && Cert.checkList t
+end
+
+mutual
+theorem Cert.sound : ∀ c : Cert, c.check = true → c.val.Prime
+  | .mk n a s b, h => by
+    rw [Cert.check] at h
+    show n.Prime
+    split at h
+    · exact isPrimeB_sound h
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨hs, hb⟩, hl⟩ := h
+      refine lucasB_sound ?_ hl
+      intro q hq
+      rcases List.mem_append.mp hq with hq | hq
+      · exact isPrimeB_sound (List.all_eq_true.mp hs q hq)
+      · exact Cert.soundList b hb q hq
+theorem Cert.soundList : ∀ l : List Cert, Cert.checkList l = true →
+    ∀ q ∈ l.map Cert.val, q.Prime
+  | [], _ => by simp
+  | c :: t, h => by
+    rw [Cert.checkList, Bool.and_eq_true] at h
+    intro q hq
+    rw [List.map_cons, List.mem_cons] at hq
+    rcases hq with rfl | hq
+    · exact Cert.sound c h.1
+    · exact Cert.soundList t h.2 q hq
+end
+
+
+/-- Every number up to the sum of `A` is the sum of a subset of `A`. -/
+def Covers (A : Finset ℕ) : Prop := ∀ k, k ≤ ∑ d ∈ A, d → ∃ s, s ⊆ A ∧ ∑ d ∈ s, d = k
+
+lemma covers_empty : Covers ∅ := by
+  intro k hk
+  rw [Finset.sum_empty] at hk
+  exact ⟨∅, Finset.Subset.refl _, by rw [Finset.sum_empty]; omega⟩
+
+lemma covers_insert {A : Finset ℕ} {d : ℕ} (hA : Covers A) (hd : d ∉ A)
+    (hle : d ≤ (∑ x ∈ A, x) + 1) : Covers (insert d A) := by
+  intro k hk
+  rw [Finset.sum_insert hd] at hk
+  by_cases h : k ≤ ∑ x ∈ A, x
+  · obtain ⟨s, hs, e⟩ := hA k h
+    exact ⟨s, hs.trans (Finset.subset_insert _ _), e⟩
+  · obtain ⟨s, hs, e⟩ := hA (k - d) (by omega)
+    have hds : d ∉ s := fun hm => hd (hs hm)
+    refine ⟨insert d s, Finset.insert_subset_insert _ hs, ?_⟩
+    rw [Finset.sum_insert hds, e]
+    omega
+
+/-- Walk through `f` integers from `i`; `s` is the sum of the divisors of `m` below `i`. -/
+def pracGo (m : ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | f + 1, i, s =>
+    if m % i = 0 then (if i ≤ s + 1 then pracGo m f (i + 1) (s + i) else false)
+    else pracGo m f (i + 1) s
+
+def below (m i : ℕ) : Finset ℕ := (Finset.range i).filter (fun d => d ∣ m ∧ d ≠ 0)
+
+lemma below_succ_pos {m i : ℕ} (h : i ∣ m ∧ i ≠ 0) : below m (i + 1) = insert i (below m i) := by
+  unfold below
+  rw [Finset.range_add_one, Finset.filter_insert, if_pos h]
+
+lemma below_succ_neg {m i : ℕ} (h : ¬ i ∣ m) : below m (i + 1) = below m i := by
+  unfold below
+  rw [Finset.range_add_one, Finset.filter_insert, if_neg (fun hc => h hc.1)]
+
+lemma not_mem_below (m i : ℕ) : i ∉ below m i := by
+  simp [below]
+
+lemma pracGo_sound (m : ℕ) : ∀ f i s, i ≠ 0 → pracGo m f i s = true →
+    s = ∑ d ∈ below m i, d → Covers (below m i) → Covers (below m (i + f)) := by
+  intro f
+  induction f with
+  | zero => intro i s _ _ _ hc; exact hc
+  | succ f ih =>
+    intro i s hi h hs hc
+    rw [pracGo] at h
+    have e : i + (f + 1) = (i + 1) + f := by omega
+    rw [e]
+    split at h
+    · rename_i hm
+      have hdvd : i ∣ m := Nat.dvd_of_mod_eq_zero hm
+      split at h
+      · rename_i hle
+        have hb := below_succ_pos (m := m) ⟨hdvd, hi⟩
+        refine ih (i + 1) (s + i) (by omega) h ?_ ?_
+        · rw [hb, Finset.sum_insert (not_mem_below m i), hs, Nat.add_comm]
+        · rw [hb]
+          exact covers_insert hc (not_mem_below m i) (hs ▸ hle)
+      · simp at h
+    · rename_i hm
+      have hb := below_succ_neg (m := m) (i := i) (fun hd => hm (Nat.mod_eq_zero_of_dvd hd))
+      refine ih (i + 1) s (by omega) h ?_ ?_
+      · rw [hb]; exact hs
+      · rw [hb]; exact hc
+
+def practicalB (m : ℕ) : Bool := decide (0 < m) && pracGo m m 1 0
+
+lemma practicalB_sound {m : ℕ} (h : practicalB m = true) : Practical m := by
+  simp only [practicalB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h0, h1⟩ := h
+  have e1 : below m 1 = ∅ := by
+    unfold below
+    rw [Finset.filter_eq_empty_iff]
+    intro x hx
+    rw [Finset.mem_range] at hx
+    omega
+  have c := pracGo_sound m m 1 0 one_ne_zero h1 (by rw [e1, Finset.sum_empty])
+    (by rw [e1]; exact covers_empty)
+  have e2 : below m (1 + m) = m.divisors := by
+    ext x
+    simp only [below, Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
+    constructor
+    · intro hx
+      exact ⟨hx.2.1, by omega⟩
+    · intro hx
+      have hle := Nat.le_of_dvd h0 hx.1
+      have hne : x ≠ 0 := by
+        rintro rfl
+        exact hx.2 (Nat.eq_zero_of_zero_dvd hx.1)
+      exact ⟨by omega, hx.1, hne⟩
+  rw [e2] at c
+  exact ⟨h0, c⟩
+
+lemma all_app {α : Type} {f : α → Bool} {l r : List α} (h1 : l.all f = true) (h2 : r.all f = true) :
+    (l ++ r).all f = true := by
+  rw [List.all_append, h1, h2]; rfl
+
+structure Entry where
+  q : ℕ
+  c : Cert
+
+def goodB (Q : List ℕ) (n : ℕ) (e : Entry) : Bool :=
+  Q.elem e.q && decide (e.q + 1 < 2 * n) && isPrimeB (2 * n - 1 - e.q) &&
+    Nat.beq e.c.val ((2 * n - 1 - e.q) ^ 4 + e.q ^ 4) && e.c.check
+
+lemma goodB_sound {Q : List ℕ} (hQ : ∀ q ∈ Q, Practical q) {n : ℕ} {e : Entry}
+    (h : goodB Q n e = true) : 0 < a n := by
+  simp only [goodB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hq, hlt⟩, hp⟩, hv⟩, hc⟩ := h
+  have hP : P n (2 * n - 1 - e.q) e.q := by
+    refine ⟨by omega, hQ _ (List.mem_of_elem_eq_true hq), isPrimeB_sound hp, ?_⟩
+    rw [← Nat.eq_of_beq_eq_true hv]
+    exact e.c.sound hc
+  have hfin : Set.Finite {t : ℕ × ℕ | P n t.1 t.2} := by
+    refine Set.Finite.subset ((Set.finite_Iic (2 * n)).prod (Set.finite_Iic (2 * n))) ?_
+    intro t ht
+    have h1 : t.1 + t.2 + 1 = 2 * n := ht.1
+    refine Set.mem_prod.mpr ⟨?_, ?_⟩
+    · rw [Set.mem_Iic]; omega
+    · rw [Set.mem_Iic]; omega
+  unfold a
+  rw [Set.ncard_pos hfin]
+  exact ⟨(2 * n - 1 - e.q, e.q), hP⟩
+
+def walk (Q : List ℕ) : ℕ → List Entry → Bool
+  | _, [] => true
+  | n, e :: t => goodB Q n e && walk Q (n + 1) t
+
+lemma walk_sound {Q : List ℕ} (hQ : ∀ q ∈ Q, Practical q) : ∀ L n, walk Q n L = true →
+    ∀ m, n ≤ m → m < n + L.length → 0 < a m := by
+  intro L
+  induction L with
+  | nil => intro n _ m h1 h2; simp at h2; omega
+  | cons e t ih =>
+    intro n h m h1 h2
+    rw [walk, Bool.and_eq_true] at h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
+    · exact goodB_sound hQ h.1
+    · refine ih (n + 1) h.2 m hlt ?_
+      rw [List.length_cons] at h2
+      omega
+
+def Rng (lo hi : ℕ) : Prop := ∀ n, lo ≤ n → n < hi → 0 < a n
+
+lemma Rng.of {Q : List ℕ} {lo hi : ℕ} {L : List Entry} (h : walk Q lo L = true)
+    (e : lo + L.length = hi) (hQ : ∀ q ∈ Q, Practical q) : Rng lo hi :=
+  fun n h1 h2 => walk_sound hQ L lo h n h1 (e ▸ h2)
+
+lemma Rng.append {a b c : ℕ} (h1 : Rng a b) (h2 : Rng b c) : Rng a c := by
+  intro n ha hc
+  by_cases h : n < b
+  · exact h1 n ha h
+  · exact h2 n (by omega) hc
+
+
+def qs0 : List ℕ := [1,2,4,6,8,12,16,18,20,24]
+
+set_option maxRecDepth 100000 in
+lemma qok0 : qs0.all practicalB = true := by decide +kernel
+
+def qs1 : List ℕ := [28,30,32,36,40,42,48,54,56,60]
+
+set_option maxRecDepth 100000 in
+lemma qok1 : qs1.all practicalB = true := by decide +kernel
+
+def qs2 : List ℕ := [64,66,72,78,80,84,88,90,96,100]
+
+set_option maxRecDepth 100000 in
+lemma qok2 : qs2.all practicalB = true := by decide +kernel
+
+def qs3 : List ℕ := [104,108,112,120,126,128,132,140,144,150]
+
+set_option maxRecDepth 100000 in
+lemma qok3 : qs3.all practicalB = true := by decide +kernel
+
+def qs4 : List ℕ := [156,160,162,168,176,180,192,196,198,200]
+
+set_option maxRecDepth 100000 in
+lemma qok4 : qs4.all practicalB = true := by decide +kernel
+
+def qs5 : List ℕ := [204,208,210,216,220,224,228,234,240,252]
+
+set_option maxRecDepth 100000 in
+lemma qok5 : qs5.all practicalB = true := by decide +kernel
+
+def qs6 : List ℕ := [256,260,264,270,272,276,280,288,294,300]
+
+set_option maxRecDepth 100000 in
+lemma qok6 : qs6.all practicalB = true := by decide +kernel
+
+def qs7 : List ℕ := [304,306,308,312,320,324,336,340,342,348]
+
+set_option maxRecDepth 100000 in
+lemma qok7 : qs7.all practicalB = true := by decide +kernel
+
+def qs8 : List ℕ := [352,360,364,368,378,380,390,392,396,400]
+
+set_option maxRecDepth 100000 in
+lemma qok8 : qs8.all practicalB = true := by decide +kernel
+
+def qs9 : List ℕ := [408,416,420,440,448,460,464,476,496,500]
+
+set_option maxRecDepth 100000 in
+lemma qok9 : qs9.all practicalB = true := by decide +kernel
+
+def qs10 : List ℕ := [510,512,520,522,532,544,608,616,620,640]
+
+set_option maxRecDepth 100000 in
+lemma qok10 : qs10.all practicalB = true := by decide +kernel
+
+def qs11 : List ℕ := [644,680,696,704,728,736,740,760,800,812]
+
+set_option maxRecDepth 100000 in
+lemma qok11 : qs11.all practicalB = true := by decide +kernel
+
+def qs12 : List ℕ := [820,832,868,896,968,1088,1144,1624]
+
+set_option maxRecDepth 100000 in
+lemma qok12 : qs12.all practicalB = true := by decide +kernel
+
+def qs : List ℕ := qs0 ++ qs1 ++ qs2 ++ qs3 ++ qs4 ++ qs5 ++ qs6 ++ qs7 ++ qs8 ++ qs9 ++ qs10 ++ qs11 ++ qs12
+
+lemma qs_all : qs.all practicalB = true :=
+  (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app (all_app qok0 qok1) qok2) qok3) qok4) qok5) qok6) qok7) qok8) qok9) qok10) qok11) qok12)
+
+lemma qs_practical : ∀ q ∈ qs, Practical q :=
+  fun q hq => practicalB_sound (List.all_eq_true.mp qs_all q hq)
+
+def data0 : List Entry := [
+⟨1,⟨17,0,[],[]⟩⟩,
+⟨2,⟨97,0,[],[]⟩⟩,
+⟨2,⟨641,0,[],[]⟩⟩,
+⟨2,⟨2417,0,[],[]⟩⟩,
+⟨4,⟨2657,0,[],[]⟩⟩,
+⟨2,⟨14657,0,[],[]⟩⟩,
+⟨4,⟨14897,0,[],[]⟩⟩,
+⟨4,⟨28817,0,[],[]⟩⟩,
+⟨2,⟨83537,0,[],[]⟩⟩,
+⟨2,⟨130337,3,[2,4073],[]⟩⟩,
+⟨18,⟨105601,17,[2,3,5,11],[]⟩⟩,
+⟨2,⟨279857,3,[2,17491],[]⟩⟩,
+⟨4,⟨280097,3,[2,8753],[]⟩⟩,
+⟨18,⟨119617,15,[2,3,7,89],[]⟩⟩,
+⟨8,⟨283937,5,[2,19,467],[]⟩⟩,
+⟨16,⟨149057,3,[2,17,137],[]⟩⟩,
+⟨24,⟨346417,5,[2,3,7,1031],[]⟩⟩,
+⟨20,⟨243521,6,[2,5,761],[]⟩⟩,
+⟨2,⟨1874177,3,[2,7321],[]⟩⟩,
+⟨4,⟨1874417,3,[2,193,607],[]⟩⟩,
+⟨2,⟨2825777,3,[2],[⟨176611,7,[2,3,5,7,29],[]⟩]⟩⟩,
+⟨8,⟨1878257,3,[2,89,1319],[]⟩⟩,
+⟨18,⟨812257,7,[2,3,8461],[]⟩⟩,
+⟨20,⟨867281,3,[2,5,37,293],[]⟩⟩,
+⟨4,⟨4879937,3,[2,76249],[]⟩⟩,
+⟨6,⟨4880977,5,[2,3,61,1667],[]⟩⟩,
+⟨12,⟨3439537,5,[2,3,131,547],[]⟩⟩,
+⟨20,⟨2034161,11,[2,5,47,541],[]⟩⟩,
+⟨6,⟨7891777,5,[2,3,4567],[]⟩⟩,
+⟨2,⟨12117377,3,[2,137,691],[]⟩⟩,
+⟨2,⟨13845857,3,[2,79,5477],[]⟩⟩,
+⟨12,⟨7911217,5,[2,3,18313],[]⟩⟩,
+⟨8,⟨12121457,3,[2,283,2677],[]⟩⟩,
+⟨32,⟨2922737,3,[2,29,6299],[]⟩⟩,
+⟨12,⟨12138097,5,[2,3],[⟨252877,2,[2,3,13,1621],[]⟩]⟩⟩,
+⟨2,⟨25411697,3,[2],[⟨1588231,3,[2,3,5,7,2521],[]⟩]⟩⟩,
+⟨4,⟨25411937,3,[2,11,6563],[]⟩⟩,
+⟨24,⟨8222257,10,[2,3,7,2719],[]⟩⟩,
+⟨12,⟨20171857,7,[2,3,113,3719],[]⟩⟩,
+⟨2,⟨38950097,3,[2],[⟨2434381,2,[2,3,5,13,3121],[]⟩]⟩⟩,
+⟨4,⟨38950337,3,[2,53,11483],[]⟩⟩,
+⟨32,⟨8939057,3,[2,7,79813],[]⟩⟩,
+⟨8,⟨38954177,3,[2],[⟨608659,2,[2,3,61,1663],[]⟩]⟩⟩,
+⟨84,⟨49787761,34,[2,3,5,11,18859],[]⟩⟩,
+⟨32,⟨13165937,3,[2,7,19,23,269],[]⟩⟩,
+⟨20,⟨28558241,7,[2,5],[⟨178489,14,[2,3,37,67],[]⟩]⟩⟩,
+⟨12,⟨47479057,5,[2,3,449,2203],[]⟩⟩,
+⟨18,⟨39055057,5,[2,3],[⟨813647,5,[2,43,9461],[]⟩]⟩⟩,
+⟨2,⟨88529297,3,[2,79,70039],[]⟩⟩,
+⟨30,⟨26221681,7,[2,3,5,79,461],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk0 : walk qs 2 data0 = true := by decide +kernel
+
+lemma rng0 : Rng 2 52 := Rng.of walk0 rfl qs_practical
+
+def data1 : List Entry := [
+⟨24,⟨39281857,5,[2,3,109,1877],[]⟩⟩,
+⟨4,⟨104060657,3,[2,7],[⟨929113,10,[2,3,38713],[]⟩]⟩⟩,
+⟨18,⟨62847217,5,[2,3],[⟨436439,11,[2,67,3257],[]⟩]⟩⟩,
+⟨12,⟨88550017,5,[2,3,89,2591],[]⟩⟩,
+⟨104,⟨116988257,3,[2,7,11,79,601],[]⟩⟩,
+⟨24,⟨63074017,7,[2,3,389,563],[]⟩⟩,
+⟨32,⟨48506897,3,[2],[⟨3031681,34,[2,3,5,1579],[]⟩]⟩⟩,
+⟨20,⟨88689281,3,[2,5],[⟨138577,5,[2,3,2887],[]⟩]⟩⟩,
+⟨18,⟨104165377,11,[2,3,7,173],[]⟩⟩,
+⟨8,⟨163051457,3,[2,29,59,1489],[]⟩⟩,
+⟨20,⟨112710881,3,[2,5,37,79,241],[]⟩⟩,
+⟨24,⟨104392177,5,[2,3,7,97,3203],[]⟩⟩,
+⟨20,⟨131239601,3,[2,5,59,67,83],[]⟩⟩,
+⟨28,⟨104675057,3,[2,907,7213],[]⟩⟩,
+⟨64,⟨36928337,5,[2,59,39119],[]⟩⟩,
+⟨2,⟨294499937,3,[2,83],[⟨110881,69,[2,3,5,7,11],[]⟩]⟩⟩,
+⟨8,⟨260148737,3,[2],[⟨508103,5,[2,7,36293],[]⟩]⟩⟩,
+⟨30,⟨131889601,11,[2,3,5,43,71],[]⟩⟩,
+⟨30,⟨141968161,14,[2,3,5,59,557],[]⟩⟩,
+⟨2,⟨373301057,3,[2,19],[⟨306991,6,[2,3,5,379],[]⟩]⟩⟩,
+⟨4,⟨373301297,3,[2,163],[⟨143137,5,[2,3,7,71],[]⟩]⟩⟩,
+⟨32,⟨164095937,3,[2,241,10639],[]⟩⟩,
+⟨16,⟨294565457,3,[2,3313,5557],[]⟩⟩,
+⟨12,⟨352296097,10,[2,3],[⟨3669751,3,[2,3,5,7,233],[]⟩]⟩⟩,
+⟨24,⟨260476417,5,[2,3,56527],[]⟩⟩,
+⟨112,⟨160177697,3,[2,7,211,3389],[]⟩⟩,
+⟨54,⟨112563457,5,[2,3,97,1511],[]⟩⟩,
+⟨78,⟨75965137,7,[2,3,13,23,67,79],[]⟩⟩,
+⟨32,⟨261193217,3,[2,61,8363],[]⟩⟩,
+⟨64,⟨105306497,3,[2,61,13487],[]⟩⟩,
+⟨12,⟨519906337,7,[2,3],[⟨5415691,2,[2,3,5,7,17,37,41],[]⟩]⟩⟩,
+⟨64,⟨120837617,3,[2],[⟨7552351,3,[2,3,5,13,1291],[]⟩]⟩⟩,
+⟨40,⟨262704641,3,[2,5,11,19,491],[]⟩⟩,
+⟨6,⟨705913057,5,[2,3,23,3947],[]⟩⟩,
+⟨8,⟨705915857,3,[2,103,179,2393],[]⟩⟩,
+⟨24,⟨493216177,5,[2,3,2671,3847],[]⟩⟩,
+⟨66,⟨160132897,13,[2,3,7,11,29,83],[]⟩⟩,
+⟨28,⟨493499057,3,[2],[⟨30843691,3,[2,3,5,23,44701],[]⟩]⟩⟩,
+⟨12,⟨777817057,5,[2,3,977,8293],[]⟩⟩,
+⟨2,⟨1026625697,3,[2],[⟨32082053,2,[2,353,22721],[]⟩]⟩⟩,
+⟨80,⟨153510881,3,[2,5,19,50497],[]⟩⟩,
+⟨4,⟨1073283377,3,[2,11,73,83537],[]⟩⟩,
+⟨8,⟨1026629777,3,[2,137],[⟨468353,3,[2,3659],[]⟩]⟩⟩,
+⟨40,⟨495444401,6,[2,5,11],[⟨112601,3,[2,5,563],[]⟩]⟩⟩,
+⟨18,⟨895850017,5,[2,3],[⟨9331771,7,[2,3,5,7,37,1201],[]⟩]⟩⟩,
+⟨54,⟨381804097,7,[2,3],[⟨1988563,2,[2,3,157,2111],[]⟩]⟩⟩,
+⟨64,⟨311277137,3,[2],[⟨19454821,10,[2,3,5,7,11,4211],[]⟩]⟩⟩,
+⟨100,⟨188529281,3,[2,5,271,1087],[]⟩⟩,
+⟨18,⟨1073388097,5,[2,3,11,15401],[]⟩⟩,
+⟨4,⟨1506138737,3,[2,53,661,2687],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk1 : walk qs 52 data1 = true := by decide +kernel
+
+lemma rng1 : Rng 52 102 := Rng.of walk1 rfl qs_practical
+
+def data2 : List Entry := [
+⟨24,⟨1026957457,5,[2,3,7],[⟨1018807,6,[2,3,277,613],[]⟩]⟩⟩,
+⟨162,⟨692166337,5,[2,3],[⟨3605033,3,[2,73,6173],[]⟩]⟩⟩,
+⟨28,⟨1027240337,3,[2],[⟨64202521,13,[2,3,5,19,29,971],[]⟩]⟩⟩,
+⟨36,⟨897424657,5,[2,3],[⟨18696347,2,[2,1117,8369],[]⟩]⟩⟩,
+⟨18,⟨1387592977,15,[2,3,7,11,53633],[]⟩⟩,
+⟨16,⟨1506204017,3,[2],[⟨94137751,3,[2,3,5,7,43,139],[]⟩]⟩⟩,
+⟨16,⟨1568304737,3,[2],[⟨49009523,2,[2],[⟨24504761,3,[2,5,7,87517],[]⟩]⟩]⟩⟩,
+⟨6,⟨1982120737,5,[2,3,19],[⟨1086689,3,[2,29,1171],[]⟩]⟩⟩,
+⟨8,⟨1982123537,3,[2],[⟨123882721,11,[2,3,5,13,19853],[]⟩]⟩⟩,
+⟨28,⟨1388102657,3,[2,37,36637],[]⟩⟩,
+⟨42,⟨1076394817,5,[2,3,7,239,1117],[]⟩⟩,
+⟨2,⟨2472973457,3,[2],[⟨154560841,11,[2,3,5,7,37,4973],[]⟩]⟩⟩,
+⟨16,⟨1982184977,3,[2],[⟨123886561,11,[2,3,5,7,36871],[]⟩]⟩⟩,
+⟨2,⟨2655237857,3,[2],[⟨82976183,5,[2,103],[⟨402797,2,[2],[⟨100699,2,[2,3,13,1291],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨2750058497,3,[2],[⟨671401,21,[2,3,5,373],[]⟩]⟩⟩,
+⟨6,⟨2655239137,5,[2,3,11,433,5807],[]⟩⟩,
+⟨8,⟨2655241937,3,[2,137],[⟨1211333,2,[2],[⟨302833,5,[2,3,701],[]⟩]⟩]⟩⟩,
+⟨64,⟨912522257,3,[2,2803,20347],[]⟩⟩,
+⟨42,⟨1509250177,5,[2,3,7,26737],[]⟩⟩,
+⟨12,⟨2750079217,5,[2,3,491],[⟨116687,5,[2,41,1423],[]⟩]⟩⟩,
+⟨2,⟨3373402577,3,[2,19],[⟨11096719,3,[2,3,23,191,421],[]⟩]⟩⟩,
+⟨88,⟨667542737,3,[2,7],[⟨5960203,3,[2,3],[⟨993367,11,[2,3,11,29,173],[]⟩]⟩]⟩⟩,
+⟨24,⟨2473305217,5,[2,3,103,62533],[]⟩⟩,
+⟨8,⟨3373406657,3,[2,59],[⟨893381,2,[2,5,19,2351],[]⟩]⟩⟩,
+⟨12,⟨3262829377,5,[2,3],[⟨16993903,3,[2,3,179,15823],[]⟩]⟩⟩,
+⟨20,⟨2947455521,3,[2,5,23,37,21647],[]⟩⟩,
+⟨4,⟨3969126257,3,[2],[⟨248070391,3,[2,3,5],[⟨8269013,2,[2],[⟨2067253,2,[2,3,11,15661],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨3373468097,3,[2],[⟨52710439,3,[2,3,11,17,109,431],[]⟩]⟩⟩,
+⟨66,⟨1406462737,15,[2,3,7],[⟨4185901,13,[2,3,5,4651],[]⟩]⟩⟩,
+⟨20,⟨3373562561,6,[2,5,67],[⟨157349,2,[2,139,283],[]⟩]⟩⟩,
+⟨6,⟨4362471697,10,[2,3,11],[⟨8262257,3,[2],[⟨516391,3,[2,3,5,7,2459],[]⟩]⟩]⟩⟩,
+⟨32,⟨2948344097,3,[2],[⟨92135753,3,[2,883,13043],[]⟩]⟩⟩,
+⟨40,⟨2657797841,3,[2,5],[⟨33222473,3,[2],[⟨4152809,3,[2,11,41,1151],[]⟩]⟩]⟩⟩,
+⟨18,⟨3969230977,10,[2,3],[⟨3445513,5,[2,3,7,20509],[]⟩]⟩⟩,
+⟨20,⟨3969286001,3,[2,5,37,53639],[]⟩⟩,
+⟨4,⟨5236114577,3,[2,7,11,271,15683],[]⟩⟩,
+⟨4,⟨5393580737,3,[2],[⟨84274699,2,[2,3,107,149,881],[]⟩]⟩⟩,
+⟨36,⟨3375082177,10,[2,3,19,29,61,523],[]⟩⟩,
+⟨40,⟨3265368641,3,[2,5,607,16811],[]⟩⟩,
+⟨12,⟨5236135057,5,[2,3],[⟨12120683,5,[2,7,37,23399],[]⟩]⟩⟩,
+⟨20,⟨4784510561,3,[2,5,181],[⟨165211,3,[2,3,5,5507],[]⟩]⟩⟩,
+⟨2,⟨6414247937,3,[2,137,22861],[]⟩⟩,
+⟨16,⟨5393646017,3,[2,11,907,8447],[]⟩⟩,
+⟨32,⟨4363518977,3,[2],[⟨4261249,13,[2,3,137],[]⟩]⟩⟩,
+⟨8,⟨6414252017,3,[2,29],[⟨13823819,2,[2,59,193,607],[]⟩]⟩⟩,
+⟨36,⟨4364150017,5,[2,3,1151,4937],[]⟩⟩,
+⟨54,⟨3381905617,5,[2,3],[⟨70456367,5,[2,31],[⟨1136393,3,[2],[⟨142049,3,[2,23,193],[]⟩]⟩]⟩]⟩⟩,
+⟨256,⟨4297793057,3,[2],[⟨134306033,3,[2,7,137,8753],[]⟩]⟩⟩,
+⟨6,⟨7370052097,5,[2,3,11,31,14071],[]⟩⟩,
+⟨18,⟨6414352897,5,[2,3,7],[⟨596573,2,[2],[⟨149143,3,[2,3,7,53,67],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk2 : walk qs 102 data2 = true := by decide +kernel
+
+lemma rng2 : Rng 102 152 := Rng.of walk2 rfl qs_practical
+
+def data3 : List Entry := [
+⟨64,⟨3279585857,3,[2],[⟨51243529,11,[2,3,7],[⟨305021,2,[2,5,101,151],[]⟩]⟩]⟩⟩,
+⟨12,⟨7370071537,10,[2,3,113,179,7591],[]⟩⟩,
+⟨24,⟨6414579697,5,[2,3,7,43,113,3929],[]⟩⟩,
+⟨32,⟨5888388017,3,[2,7],[⟨1072957,5,[2,3,89413],[]⟩]⟩⟩,
+⟨28,⟨6414862577,3,[2],[⟨400928911,3,[2,3,5],[⟨13364297,3,[2,11,19,7993],[]⟩]⟩]⟩⟩,
+⟨6,⟨8882875297,10,[2,3,787,39191],[]⟩⟩,
+⟨2,⟨9597924977,3,[2,1669],[⟨359419,2,[2,3,37,1619],[]⟩]⟩⟩,
+⟨24,⟨7370382577,5,[2,3],[⟨153549637,5,[2,3,659,19417],[]⟩]⟩⟩,
+⟨2,⟨10098039137,5,[2,19],[⟨16608617,3,[2],[⟨2076077,2,[2,41,12659],[]⟩]⟩]⟩⟩,
+⟨4,⟨10098039377,3,[2],[⟨631127461,2,[2,3,5],[⟨10518791,19,[2,5],[⟨1051879,11,[2,3,19,9227],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨10098040417,5,[2,3,479],[⟨219599,7,[2,59,1861],[]⟩]⟩⟩,
+⟨18,⟨8882978977,5,[2,3],[⟨30843677,2,[2,307,25117],[]⟩]⟩⟩,
+⟨20,⟨8883034001,3,[2,5,37],[⟨120041,3,[2,5,3001],[]⟩]⟩⟩,
+⟨60,⟨5249074321,11,[2,3,5,7],[⟨347161,7,[2,3,5,11,263],[]⟩]⟩⟩,
+⟨54,⟨5895842497,5,[2,3,1451,21163],[]⟩⟩,
+⟨140,⟨1771648001,3,[2,5,13841],[]⟩⟩,
+⟨28,⟨8883488657,5,[2,7,37,223,9613],[]⟩⟩,
+⟨6,⟨12003614017,5,[2,3],[⟨62518823,5,[2,1663,18797],[]⟩]⟩⟩,
+⟨128,⟨2250554897,3,[2,37,137,27749],[]⟩⟩,
+⟨4,⟨12897918017,3,[2],[⟨201529969,29,[2,3,17,491,503],[]⟩]⟩⟩,
+⟨12,⟨12003633457,5,[2,3,101,193,12829],[]⟩⟩,
+⟨272,⟨5502030497,3,[2,109,373,4229],[]⟩⟩,
+⟨30,⟨10098849121,34,[2,3,5,1223,17203],[]⟩⟩,
+⟨32,⟨10099087697,3,[2],[⟨631192981,6,[2,3,5,11],[⟨956353,7,[2,3,17,293],[]⟩]⟩]⟩⟩,
+⟨4,⟨14498327537,5,[2,7,11,131,89833],[]⟩⟩,
+⟨96,⟨4447405057,10,[2,3,167,8669],[]⟩⟩,
+⟨18,⟨12898022737,11,[2,3,1289],[⟨208463,5,[2],[⟨104231,7,[2,5,7,1489],[]⟩]⟩]⟩⟩,
+⟨40,⟨10100599121,11,[2,5,19],[⟨6645131,10,[2,5,17,39089],[]⟩]⟩⟩,
+⟨48,⟨9360260257,5,[2,3],[⟨97502711,11,[2,5],[⟨9750271,3,[2,3,5],[⟨325009,7,[2,3,37,61],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨16610312177,3,[2],[⟨1038144511,15,[2,3,5,13,179,4957],[]⟩]⟩⟩,
+⟨280,⟨6194018321,6,[2,5,7],[⟨11060747,2,[2,23,83,2897],[]⟩]⟩⟩,
+⟨54,⟨9363454897,5,[2,3,569],[⟨342833,3,[2,7,3061],[]⟩]⟩⟩,
+⟨90,⟨5952949441,11,[2,3,5],[⟨6200989,2,[2,3,17,113,269],[]⟩]⟩⟩,
+⟨2,⟨18141126737,3,[2,19,83],[⟨718973,2,[2],[⟨179743,3,[2,3,29,1033],[]⟩]⟩]⟩⟩,
+⟨12,⟨16610332897,10,[2,3,1103,52289],[]⟩⟩,
+⟨20,⟨15527562881,3,[2,5,271,89527],[]⟩⟩,
+⟨8,⟨18141130817,3,[2],[⟨283455169,11,[2,3],[⟨1476329,3,[2,7,41,643],[]⟩]⟩]⟩⟩,
+⟨66,⟨9373926577,5,[2,3,7,163,499],[]⟩⟩,
+⟨96,⟨6499182577,5,[2,3,29],[⟨4668953,3,[2],[⟨583619,6,[2,7,41687],[]⟩]⟩]⟩⟩,
+⟨2,⟨20632736897,3,[2,113],[⟨1426489,29,[2,3,7,1213],[]⟩]⟩⟩,
+⟨36,⟨14500006897,5,[2,3,1361],[⟨221957,2,[2,7,7927],[]⟩]⟩⟩,
+⟨2,⟨21517662737,3,[2],[⟨1344853921,13,[2,3,5,191,14669],[]⟩]⟩⟩,
+⟨8,⟨20632740977,3,[2,37,433,80491],[]⟩⟩,
+⟨40,⟨14838043601,3,[2,5,5569,6661],[]⟩⟩,
+⟨2,⟨22898045057,3,[2,47],[⟨3806191,17,[2,3,5,37,127],[]⟩]⟩⟩,
+⟨40,⟨15529962881,3,[2,5,107,241,941],[]⟩⟩,
+⟨78,⟨10135054177,5,[2,3,13,19],[⟨427423,3,[2,3,71237],[]⟩]⟩⟩,
+⟨18,⟨20632841857,7,[2,3,11,59,9199],[]⟩⟩,
+⟨20,⟨20632896881,3,[2,5,241],[⟨1070171,2,[2,5,103,1039],[]⟩]⟩⟩,
+⟨42,⟨16613423857,5,[2,3,263,449,977],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk3 : walk qs 152 data3 = true := by decide +kernel
+
+lemma rng3 : Rng 152 202 := Rng.of walk3 rfl qs_practical
+
+def data4 : List Entry := [
+⟨36,⟨18142806337,5,[2,3,19],[⟨4973357,2,[2,113,11003],[]⟩]⟩⟩,
+⟨4,⟨25856961857,3,[2,11],[⟨36728639,17,[2,653,28123],[]⟩]⟩⟩,
+⟨126,⟨6486886897,5,[2,3,7,31],[⟨622781,2,[2,5,31139],[]⟩]⟩⟩,
+⟨20,⟨22898205041,3,[2,5],[⟨286227563,2,[2,853],[⟨167777,5,[2,7,107],[]⟩]⟩]⟩⟩,
+⟨32,⟨20633785457,3,[2,109],[⟨11831299,2,[2,3,71,27773],[]⟩]⟩⟩,
+⟨54,⟨16618815217,5,[2,3,37,431,7237],[]⟩⟩,
+⟨6,⟨27982934257,10,[2,3],[⟨582977797,5,[2,3,2633,18451],[]⟩]⟩⟩,
+⟨28,⟨22898659697,3,[2,11],[⟨130106021,2,[2,5,11],[⟨591391,3,[2,3,5,6571],[]⟩]⟩]⟩⟩,
+⟨18,⟨25857066577,5,[2,3,11,1091,44887],[]⟩⟩,
+⟨84,⟨12947704897,10,[2,3,7,653,14753],[]⟩⟩,
+⟨140,⟨6798407921,3,[2,5],[⟨84980099,2,[2,7],[⟨6070007,5,[2,19],[⟨159737,3,[2,41,487],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨31414372337,3,[2,3539],[⟨554789,2,[2,13,47,227],[]⟩]⟩⟩,
+⟨234,⟨4385707537,5,[2,3,7,2423,5387],[]⟩⟩,
+⟨32,⟨24841645457,3,[2,19,29,47,167,359],[]⟩⟩,
+⟨42,⟨22901156737,5,[2,3,137],[⟨435317,2,[2,7,2221],[]⟩]⟩⟩,
+⟨12,⟨31414392817,5,[2,3],[⟨654466517,2,[2,11,163,91253],[]⟩]⟩⟩,
+⟨104,⟨12120598577,3,[2,71,271,39371],[]⟩⟩,
+⟨6,⟨34507150417,5,[2,3],[⟨79877663,5,[2,17],[⟨2349343,3,[2,3,47,2777],[]⟩]⟩]⟩⟩,
+⟨30,⟨27983742961,13,[2,3,5,43,443,6121],[]⟩⟩,
+⟨2,⟨37141383857,3,[2,2089],[⟨1111219,3,[2,3,167,1109],[]⟩]⟩⟩,
+⟨24,⟨30821996497,5,[2,3,131],[⟨4901717,2,[2,61,20089],[]⟩]⟩⟩,
+⟨66,⟨20651711617,5,[2,3,37],[⟨161503,3,[2,3,11,2447],[]⟩]⟩⟩,
+⟨220,⟨4997797841,3,[2,5,7],[⟨8924639,11,[2],[⟨4462319,7,[2,7],[⟨318737,3,[2,11,1811],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨38513671297,7,[2,3,163],[⟨615313,5,[2,3,4273],[]⟩]⟩⟩,
+⟨2,⟨40642963217,3,[2,2897],[⟨876833,3,[2,11,47,53],[]⟩]⟩⟩,
+⟨20,⟨35152285121,3,[2,5,37,47,181,349],[]⟩⟩,
+⟨12,⟨38513690737,5,[2,3,5171],[⟨155167,3,[2,3,11,2351],[]⟩]⟩⟩,
+⟨48,⟨27988241377,5,[2,3,31,113,83227],[]⟩⟩,
+⟨16,⟨38513735537,3,[2,983],[⟨2448737,3,[2,59,1297],[]⟩]⟩⟩,
+⟨18,⟨38513774977,5,[2,3],[⟨100296289,13,[2,3,19,18329],[]⟩]⟩⟩,
+⟨2,⟨45165175457,3,[2,443,859,3709],[]⟩⟩,
+⟨64,⟨25873738817,3,[2,31,373,34963],[]⟩⟩,
+⟨78,⟨22935060097,5,[2,3,13,739,6217],[]⟩⟩,
+⟨6,⟨45954069457,5,[2,3,641],[⟨1493567,5,[2,47,15889],[]⟩]⟩⟩,
+⟨88,⟨21577632257,3,[2,163],[⟨258551,13,[2,5,5171],[]⟩]⟩⟩,
+⟨6,⟨47562813217,5,[2,3],[⟨165148657,5,[2,3,31,41,2707],[]⟩]⟩⟩,
+⟨8,⟨47562816017,3,[2,29,59],[⟨1737391,3,[2,3,5,29,1997],[]⟩]⟩⟩,
+⟨128,⟨15103919057,3,[2,1031],[⟨915611,2,[2,5,19,61,79],[]⟩]⟩⟩,
+⟨112,⟨18298478657,3,[2,19,101],[⟨148991,13,[2,5,47,317],[]⟩]⟩⟩,
+⟨20,⟨45165335441,3,[2,5,29,59,181,1823],[]⟩⟩,
+⟨40,⟨38516230001,6,[2,5,19],[⟨202717,6,[2,3,1877],[]⟩]⟩⟩,
+⟨96,⟨22982979697,5,[2,3,47],[⟨10187491,10,[2,3,5],[⟨339583,5,[2,3,56597],[]⟩]⟩]⟩⟩,
+⟨8,⟨52643176577,3,[2,19],[⟨21646043,2,[2,11],[⟨983911,3,[2,3,5,32797],[]⟩]⟩]⟩⟩,
+⟨2,⟨56249134577,3,[2,113],[⟨31111247,5,[2,19],[⟨818717,2,[2],[⟨204679,3,[2,3,83,137],[]⟩]⟩]⟩]⟩⟩,
+⟨24,⟨47563143697,5,[2,3,8093,40813],[]⟩⟩,
+⟨6,⟨56249135857,5,[2,3,59,83,8863],[]⟩⟩,
+⟨8,⟨56249138657,3,[2,433,769,5279],[]⟩⟩,
+⟨40,⟨43620464801,3,[2,5,11],[⟨4956871,3,[2,3,5],[⟨165229,10,[2,3,7,281],[]⟩]⟩]⟩⟩,
+⟨60,⟨37154343841,7,[2,3,5,593],[⟨130531,10,[2,3,5,19,229],[]⟩]⟩⟩,
+⟨40,⟨45167735441,3,[2,5],[⟨564596693,2,[2,11],[⟨12831743,5,[2,7,11,97,859],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk4 : walk qs 202 data4 = true := by decide +kernel
+
+lemma rng4 : Rng 202 252 := Rng.of walk4 rfl qs_practical
+
+def data5 : List Entry := [
+⟨12,⟨58120069297,7,[2,3,1823],[⟨664199,7,[2],[⟨332099,2,[2,13,53,241],[]⟩]⟩]⟩⟩,
+⟨2,⟨64013554097,3,[2,32537],[⟨122963,5,[2,7,8783],[]⟩]⟩⟩,
+⟨4,⟨64013554337,3,[2,53],[⟨37743841,13,[2,3,5,8737],[]⟩]⟩⟩,
+⟨6,⟨64013555377,5,[2,3],[⟨444538579,2,[2,3,11],[⟨6735433,5,[2,3,11,31,823],[]⟩]⟩]⟩⟩,
+⟨24,⟨56249466337,5,[2,3,7],[⟨3100169,3,[2,181,2141],[]⟩]⟩⟩,
+⟨4,⟨67122964817,3,[2,97,2647,16339],[]⟩⟩,
+⟨6,⟨67122965857,15,[2,3,83],[⟨8424067,3,[2,3,7],[⟨200573,2,[2,41,1223],[]⟩]⟩]⟩⟩,
+⟨54,⟨45962571217,5,[2,3,3803],[⟨251789,2,[2,19,3313],[]⟩]⟩⟩,
+⟨56,⟨45963902657,3,[2,7],[⟨102597997,2,[2,3,73,173,677],[]⟩]⟩⟩,
+⟨78,⟨38550685057,7,[2,3,13,19],[⟨406447,3,[2,3,67741],[]⟩]⟩⟩,
+⟨2,⟨73680216497,3,[2],[⟨4605013531,2,[2,3,5,13,29],[⟨135721,7,[2,3,5,13,29],[]⟩]⟩]⟩⟩,
+⟨128,⟨25109032337,3,[2,33311,47111],[]⟩⟩,
+⟨18,⟨67123069537,7,[2,3],[⟨699198641,6,[2,5,7,83,307],[]⟩]⟩⟩,
+⟨8,⟨73680220577,3,[2,157,179,81931],[]⟩⟩,
+⟨88,⟨38573639537,3,[2],[⟨2410852471,3,[2,3,5,13,89,69457],[]⟩]⟩⟩,
+⟨24,⟨67123296337,10,[2,3,113,733,16883],[]⟩⟩,
+⟨168,⟨18937720897,5,[2,3,83],[⟨1188361,14,[2,3,5,3301],[]⟩]⟩⟩,
+⟨16,⟨73680282017,3,[2,11,13381,15643],[]⟩⟩,
+⟨18,⟨73680321457,11,[2,3,7,73,163,6143],[]⟩⟩,
+⟨132,⟨28286528737,5,[2,3],[⟨294651341,2,[2,5,101,199,733],[]⟩]⟩⟩,
+⟨80,⟨45995028161,3,[2,5,53,563,4817],[]⟩⟩,
+⟨4,⟨85662168017,3,[2],[⟨5353885501,6,[2,3,5],[⟨3569257,10,[2,3,89,557],[]⟩]⟩]⟩⟩,
+⟨56,⟨58129883057,3,[2,7],[⟨74145259,3,[2,3,11,19,19709],[]⟩]⟩⟩,
+⟨256,⟨11665018097,3,[2],[⟨729063631,6,[2,3,5,19],[⟨426353,3,[2,26647],[]⟩]⟩]⟩⟩,
+⟨72,⟨52670046337,7,[2,3,1451,94529],[]⟩⟩,
+⟨12,⟨85662188497,5,[2,3,211],[⟨939773,2,[2,103,2281],[]⟩]⟩⟩,
+⟨8,⟨89526029777,3,[2,19,6043,48733],[]⟩⟩,
+⟨66,⟨58139023297,5,[2,3,607],[⟨498859,10,[2,3,29,47,61],[]⟩]⟩⟩,
+⟨18,⟨85662272737,5,[2,3,8443,11743],[]⟩⟩,
+⟨4,⟨96254442257,3,[2,7,53],[⟨16215371,2,[2,5],[⟨1621537,20,[2,3,7,19,127],[]⟩]⟩]⟩⟩,
+⟨6,⟨96254443297,15,[2,3,11],[⟨30383347,2,[2,3,7],[⟨723413,2,[2,223,811],[]⟩]⟩]⟩⟩,
+⟨104,⟨45282161297,3,[2,419,1117,6047],[]⟩⟩,
+⟨20,⟨89526185681,6,[2,5,37,307,98519],[]⟩⟩,
+⟨12,⟨96254462737,5,[2,3],[⟨668433769,21,[2,3],[⟨27851407,3,[2,3,11,17,103,241],[]⟩]⟩]⟩⟩,
+⟨2,⟨104821185137,3,[2,23,5869,48533],[]⟩⟩,
+⟨16,⟨96254507537,3,[2,11],[⟨546900611,2,[2,5,263],[⟨207947,2,[2,173,601],[]⟩]⟩]⟩⟩,
+⟨4,⟨106302733937,3,[2,7,25261,37573],[]⟩⟩,
+⟨54,⟨74826616897,5,[2,3,59,373,5903],[]⟩⟩,
+⟨112,⟨47720163857,3,[2,653],[⟨4567397,2,[2],[⟨1141849,13,[2,3,15859],[]⟩]⟩]⟩⟩,
+⟨24,⟨96254773777,5,[2,3,7,2081,45887],[]⟩⟩,
+⟨6,⟨110841720337,5,[2,3,23,397,84299],[]⟩⟩,
+⟨64,⟨73696993697,3,[2],[⟨2303031053,2,[2,7],[⟨82251109,2,[2,3,659,3467],[]⟩]⟩]⟩⟩,
+⟨30,⟨96255252001,11,[2,3,5,151,17707],[]⟩⟩,
+⟨12,⟨110841739777,5,[2,3,113],[⟨212869,2,[2,3,73],[]⟩]⟩⟩,
+⟨160,⟨35162509121,6,[2,5,5573,19717],[]⟩⟩,
+⟨84,⟨67172751697,5,[2,3,19,743,99131],[]⟩⟩,
+⟨2,⟨123657019217,3,[2],[⟨7728563701,7,[2,3,5,11,13,37,541],[]⟩]⟩⟩,
+⟨20,⟨110841879041,3,[2,5,29,79,18899],[]⟩⟩,
+⟨12,⟨118727816497,5,[2,3],[⟨2473496177,3,[2,23,37,59,3079],[]⟩]⟩⟩,
+⟨8,⟨123657023297,3,[2,19,599],[⟨169769,3,[2,21221],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk5 : walk qs 252 data5 = true := by decide +kernel
+
+lemma rng5 : Rng 252 302 := Rng.of walk5 rfl qs_practical
+
+def data6 : List Entry := [
+⟨352,⟨19321327217,3,[2,1831],[⟨659521,17,[2,3,5,229],[]⟩]⟩⟩,
+⟨4,⟨130466162657,3,[2],[⟨4077067583,5,[2,7],[⟨291219113,3,[2,17,83,25799],[]⟩]⟩]⟩⟩,
+⟨6,⟨130466163697,10,[2,3,11,1439],[⟨171713,3,[2,2683],[]⟩]⟩⟩,
+⟨8,⟨130466166497,3,[2,31,37,1723,2063],[]⟩⟩,
+⟨4,⟨135754665857,3,[2,977],[⟨1085551,11,[2,3,5,7237],[]⟩]⟩⟩,
+⟨126,⟨56501181937,5,[2,3,1217,11941],[]⟩⟩,
+⟨8,⟨135754669697,3,[2],[⟨1060583357,2,[2,7,157],[⟨241261,2,[2,3,5,4021],[]⟩]⟩]⟩⟩,
+⟨96,⟨73765151137,7,[2,3],[⟨256128997,13,[2,3,61],[⟨349903,3,[2,3,7,2777],[]⟩]⟩]⟩⟩,
+⟨2,⟨144924114737,3,[2,293,4159,7433],[]⟩⟩,
+⟨2,⟨146812351937,3,[2],[⟨2293942999,3,[2,3,19,3361,5987],[]⟩]⟩⟩,
+⟨16,⟨135754731137,3,[2],[⟨1060583837,2,[2,13,37,42403],[]⟩]⟩⟩,
+⟨18,⟨135754770577,15,[2,3],[⟨2828224387,3,[2,3,13],[⟨12086429,2,[2,263,11489],[]⟩]⟩]⟩⟩,
+⟨128,⟨62269933457,3,[2,1091],[⟨3567251,10,[2,5,19,751],[]⟩]⟩⟩,
+⟨36,⟨123658698817,10,[2,3],[⟨71561747,2,[2],[⟨35780873,3,[2],[⟨4472609,3,[2,7,41,487],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨141202446337,5,[2,3,7,857,1277],[]⟩⟩,
+⟨2,⟨158532181937,3,[2,197],[⟨50295743,5,[2,7],[⟨3592553,3,[2,37,53,229],[]⟩]⟩]⟩⟩,
+⟨16,⟨146812417457,3,[2],[⟨9175776091,2,[2,3,5,13],[⟨23527631,14,[2,5,7],[⟨336109,6,[2,3,37,757],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨158532183217,10,[2,3,11,149],[⟨671701,10,[2,3,5,2239],[]⟩]⟩⟩,
+⟨40,⟨128740717601,3,[2,5,11,3733,3919],[]⟩⟩,
+⟨48,⟨123662327617,5,[2,3,107],[⟨668821,6,[2,3,5,71,157],[]⟩]⟩⟩,
+⟨24,⟨146812683697,5,[2,3,7,11173,39107],[]⟩⟩,
+⟨224,⟨33932003057,3,[2,7,71,157,27179],[]⟩⟩,
+⟨4,⟨170940075857,3,[2,11],[⟨971250431,7,[2,5,1361,71363],[]⟩]⟩⟩,
+⟨72,⟨110868592897,7,[2,3],[⟨48120049,7,[2,3,23,29,167],[]⟩]⟩⟩,
+⟨4,⟨175233495137,3,[2,7,5153],[⟨151813,2,[2,3,4217],[]⟩]⟩⟩,
+⟨6,⟨175233496177,5,[2,3],[⟨135211031,7,[2,5,17,19,41,1021],[]⟩]⟩⟩,
+⟨36,⟨146814031537,5,[2,3,1361],[⟨2247337,5,[2,3,7,13],[]⟩]⟩⟩,
+⟨196,⟨46640964497,3,[2,7,37],[⟨11255059,2,[2,3,257,811],[]⟩]⟩⟩,
+⟨12,⟨175233515617,7,[2,3],[⟨67605523,2,[2,3],[⟨11267587,2,[2,3,11,6323],[]⟩]⟩]⟩⟩,
+⟨20,⟨168823356161,3,[2,5,23,29],[⟨197741,2,[2,5,9887],[]⟩]⟩⟩,
+⟨2,⟨190899960257,3,[2,23],[⟨129687473,3,[2,191,42437],[]⟩]⟩⟩,
+⟨88,⟨110901688577,5,[2,7,347],[⟨178349,2,[2,44587],[]⟩]⟩⟩,
+⟨6,⟨190899961537,5,[2,3,907],[⟨1096219,2,[2,3,60901],[]⟩]⟩⟩,
+⟨16,⟨181824700817,3,[2,11],[⟨1033094891,2,[2,5],[⟨103309489,7,[2,3],[⟨717427,3,[2,3,39857],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨168824006161,7,[2,3,5,199],[⟨3534841,13,[2,3,5,1091],[]⟩]⟩⟩,
+⟨30,⟨170940885601,14,[2,3,5,61,113,10333],[]⟩⟩,
+⟨112,⟨100626698897,3,[2],[⟨6289168681,21,[2,3,5,53,113,2917],[]⟩]⟩⟩,
+⟨18,⟨188600091937,10,[2,3,421],[⟨4666471,3,[2,3,5,23,6763],[]⟩]⟩⟩,
+⟨72,⟨135781539457,10,[2,3,79,433,10337],[]⟩⟩,
+⟨112,⟨104978537057,3,[2,101],[⟨32480983,3,[2,3,17,179,593],[]⟩]⟩⟩,
+⟨24,⟨188600318737,7,[2,3],[⟨3929173307,2,[2,23,31,101,27281],[]⟩]⟩⟩,
+⟨2,⟨217611987137,3,[2,46861,72559],[]⟩⟩,
+⟨40,⟨175236054881,3,[2,5,347,739,4271],[]⟩⟩,
+⟨28,⟨190900574897,3,[2,3571],[⟨3341161,21,[2,3,5,9281],[]⟩]⟩⟩,
+⟨72,⟨146839225777,10,[2,3,19,941],[⟨171103,3,[2,3,28517],[]⟩]⟩⟩,
+⟨16,⟨210065537777,3,[2,149],[⟨88114739,2,[2],[⟨44057369,3,[2],[⟨5507171,2,[2,5],[⟨550717,2,[2,3,45893],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨54,⟨168831699217,5,[2,3,59,6737,8849],[]⟩⟩,
+⟨36,⟨190901639857,5,[2,3],[⟨3977117497,5,[2,3,11,17,23,1427],[]⟩]⟩⟩,
+⟨112,⟨118885147697,3,[2,7,1181],[⟨128399,13,[2,43,1493],[]⟩]⟩⟩,
+⟨28,⟨205145293697,3,[2,7],[⟨228956801,3,[2,5,71549],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk6 : walk qs 302 data6 = true := by decide +kernel
+
+lemma rng6 : Rng 302 352 := Rng.of walk6 rfl qs_practical
+
+def data7 : List Entry := [
+⟨60,⟨170953035601,7,[2,3,5],[⟨142460863,3,[2,3,1747,13591],[]⟩]⟩⟩,
+⟨32,⟨205145727617,3,[2,139],[⟨11530223,5,[2,11,23,22787],[]⟩]⟩⟩,
+⟨6,⟨241474944097,10,[2,3,19,47,6659],[]⟩⟩,
+⟨200,⟨68722964561,3,[2,5],[⟨859037057,3,[2],[⟨6711227,2,[2,17],[⟨197389,2,[2,3,5483],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨252688187777,3,[2,19],[⟨103901393,3,[2,7,83,11177],[]⟩]⟩⟩,
+⟨36,⟨210067151857,5,[2,3],[⟨4376398997,2,[2,67,683,23909],[]⟩]⟩⟩,
+⟨42,⟨205147790737,10,[2,3,7,19],[⟨32134679,11,[2,61],[⟨263399,11,[2,17,61,127],[]⟩]⟩]⟩⟩,
+⟨140,⟨111225879041,11,[2,5],[⟨43447609,11,[2,3,491,1229],[]⟩]⟩⟩,
+⟨18,⟨241475047777,7,[2,3,89,1231,2551],[]⟩⟩,
+⟨20,⟨241475102801,3,[2,5],[⟨603687757,5,[2,3,7],[⟨7186759,3,[2,3,601,1993],[]⟩]⟩]⟩⟩,
+⟨64,⟨188616764177,3,[2,2819],[⟨4181819,2,[2,1093,1913],[]⟩]⟩⟩,
+⟨16,⟨252688253297,3,[2],[⟨15793015831,3,[2,3,5,683],[⟨770767,3,[2,3],[⟨128461,10,[2,3,5,2141],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨252688292737,5,[2,3,11,79],[⟨757241,3,[2,5,11,1721],[]⟩]⟩⟩,
+⟨88,⟨168883165697,3,[2,7,191],[⟨246709,6,[2,3,7,11,89],[]⟩]⟩⟩,
+⟨4,⟨279342904097,3,[2,53],[⟨164706901,2,[2,3,5],[⟨549023,5,[2,211,1301],[]⟩]⟩]⟩⟩,
+⟨176,⟨97213954577,3,[2,1889],[⟨3216449,3,[2,29,1733],[]⟩]⟩⟩,
+⟨2,⟨288679469537,3,[2],[⟨9021233423,5,[2,2617],[⟨1723583,5,[2,7],[⟨123113,3,[2,11,1399],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨267248780497,5,[2,3,821],[⟨2260529,3,[2],[⟨141283,2,[2,3,47,167],[]⟩]⟩]⟩⟩,
+⟨30,⟨252688997761,19,[2,3,5,43,73,41927],[]⟩⟩,
+⟨40,⟨241477502801,3,[2,5],[⟨603693757,5,[2,3,47],[⟨118931,6,[2,5,7,1699],[]⟩]⟩]⟩⟩,
+⟨16,⟨279342969377,3,[2,1319],[⟨6618247,3,[2,3],[⟨1103041,23,[2,3,5,383],[]⟩]⟩]⟩⟩,
+⟨6,⟨298248147937,5,[2,3,19,769,70877],[]⟩⟩,
+⟨104,⟨171057061457,3,[2,16547],[⟨646103,5,[2,17,31,613],[]⟩]⟩⟩,
+⟨72,⟨210092346097,5,[2,3],[⟨4376923877,2,[2,13,467],[⟨180239,11,[2,227,397],[]⟩]⟩]⟩⟩,
+⟨8,⟨304758102497,3,[2,3761],[⟨2532223,3,[2,3,7,11,29],[]⟩]⟩⟩,
+⟨160,⟨124312379201,3,[2,5,19,479,8537],[]⟩⟩,
+⟨72,⟨217638860977,5,[2,3,491],[⟨3078169,7,[2,3],[⟨128257,5,[2,3,167],[]⟩]⟩]⟩⟩,
+⟨48,⟨252693496177,5,[2,3,11,11953,40039],[]⟩⟩,
+⟨320,⟨47627143841,3,[2,5,839],[⟨354791,13,[2,5,17,2087],[]⟩]⟩⟩,
+⟨28,⟨288680084177,3,[2,11],[⟨1640227751,7,[2,5,7,23,40751],[]⟩]⟩⟩,
+⟨24,⟨298248478417,5,[2,3,7],[⟨295881427,2,[2,3,2689,6113],[]⟩]⟩⟩,
+⟨104,⟨191016946097,3,[2,197,6703,9041],[]⟩⟩,
+⟨16,⟨318097193537,3,[2,43],[⟨115587643,2,[2,3],[⟨19264607,5,[2],[⟨9632303,5,[2,17],[⟨283303,3,[2,3,15739],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨78,⟨228025120417,5,[2,3],[⟨2375261671,21,[2,3,5,727],[⟨108907,12,[2,3,7,2593],[]⟩]⟩]⟩⟩,
+⟨200,⟨107902733681,3,[2,5,7,29,967,6871],[]⟩⟩,
+⟨30,⟨304758908401,7,[2,3,5],[⟨253965757,2,[2,3,11],[⟨1923983,5,[2],[⟨961991,7,[2,5,96199],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨349707833617,5,[2,3,163,1303,34303],[]⟩⟩,
+⟨16,⟨335381198177,3,[2],[⟨10480662443,2,[2,36473],[⟨143677,2,[2,3,13,307],[]⟩]⟩]⟩⟩,
+⟨78,⟨241511957857,10,[2,3,13,89],[⟨241597,6,[2,3,2237],[]⟩]⟩⟩,
+⟨24,⟨328385488177,5,[2,3,1913],[⟨397361,3,[2,5,4967],[]⟩]⟩⟩,
+⟨100,⟨217711987121,3,[2,5,37,59,109,11437],[]⟩⟩,
+⟨12,⟨357040926577,5,[2,3,8467],[⟨292837,7,[2,3,23,1061],[]⟩]⟩⟩,
+⟨144,⟨171370057297,7,[2,3,197],[⟨18122891,2,[2,5,317,5717],[]⟩]⟩⟩,
+⟨476,⟨60934608737,3,[2,199],[⟨9568877,2,[2,43,55633],[]⟩]⟩⟩,
+⟨64,⟨279359681057,3,[2,127,2999,22921],[]⟩⟩,
+⟨84,⟨252737974897,15,[2,3,11,1597],[⟨299731,2,[2,3,5,97,103],[]⟩]⟩⟩,
+⟨272,⟨80291746097,3,[2,17,3343,88301],[]⟩⟩,
+⟨54,⟨304766601457,7,[2,3],[⟨6349304197,2,[2,3,29,157,38737],[]⟩]⟩⟩,
+⟨42,⟨328388268097,5,[2,3,7,293,92657],[]⟩⟩,
+⟨128,⟨205413114497,3,[2,769],[⟨2086853,2,[2,17,30689],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk7 : walk qs 352 data7 = true := by decide +kernel
+
+lemma rng7 : Rng 352 402 := Rng.of walk7 rfl qs_practical
+
+def data8 : List Entry := [
+⟨156,⟨175825735777,5,[2,3],[⟨67834003,2,[2,3,127,89021],[]⟩]⟩⟩,
+⟨144,⟨191329941937,5,[2,3,7,19,211],[⟨142039,3,[2,3,13,607],[]⟩]⟩⟩,
+⟨56,⟨318106962497,3,[2,211,433,54403],[]⟩⟩,
+⟨12,⟨403490494417,5,[2,3],[⟨8406051967,3,[2,3,13,139,277,311],[]⟩]⟩⟩,
+⟨78,⟨288716484577,5,[2,3,13],[⟨231343337,5,[2,7,1493,2767],[]⟩]⟩⟩,
+⟨2,⟨432596913857,3,[2,19,23,1051,14717],[]⟩⟩,
+⟨6,⟨428345380657,5,[2,3],[⟨110171137,7,[2,3,35863],[]⟩]⟩⟩,
+⟨20,⟨403490633681,3,[2,5],[⟨5043632921,7,[2,5],[⟨126090823,3,[2,3,11,13,179,821],[]⟩]⟩]⟩⟩,
+⟨100,⟨267348675521,6,[2,5,761],[⟨1097851,10,[2,3,5,13,563],[]⟩]⟩⟩,
+⟨228,⟨126359355457,5,[2,3,197],[⟨371191,3,[2,3,5,12373],[]⟩]⟩⟩,
+⟨2,⟨454331269697,3,[2],[⟨7098926089,7,[2,3,2633],[⟨112339,2,[2,3,79],[]⟩]⟩]⟩⟩,
+⟨644,⟨173079232817,3,[2,7,9283],[⟨166471,3,[2,3,5,31,179],[]⟩]⟩⟩,
+⟨16,⟨432596979377,3,[2],[⟨27037311211,3,[2,3,5,7,13,23,61,181],[]⟩]⟩⟩,
+⟨6,⟨458774575537,5,[2,3,31],[⟨308316247,3,[2,3,7,97,75679],[]⟩]⟩⟩,
+⟨8,⟨458774578337,3,[2,37,10987,35267],[]⟩⟩,
+⟨6,⟨467758878337,10,[2,3,71,1721,3323],[]⟩⟩,
+⟨8,⟨467758881137,3,[2],[⟨29234930071,3,[2,3,5,19,367],[⟨139753,5,[2,3,647],[]⟩]⟩]⟩⟩,
+⟨28,⟨428345994017,3,[2],[⟨13385812313,3,[2,139],[⟨12037601,3,[2,5,41,367],[]⟩]⟩]⟩⟩,
+⟨16,⟨458774639777,3,[2,463],[⟨30964811,2,[2,5,83,37307],[]⟩]⟩⟩,
+⟨18,⟨458774679217,10,[2,3,7,181],[⟨7543651,2,[2,3,5,50291],[]⟩]⟩⟩,
+⟨4,⟨495504774497,3,[2,163,269],[⟨353149,2,[2,3,29429],[]⟩]⟩⟩,
+⟨16,⟨472300257617,3,[2,11,20857],[⟨128663,5,[2,23,2797],[]⟩]⟩⟩,
+⟨36,⟨432598593457,10,[2,3,19,71],[⟨247439,11,[2],[⟨123719,7,[2,7,8837],[]⟩]⟩]⟩⟩,
+⟨40,⟨428347939361,19,[2,5,11],[⟨243379511,7,[2,5,11,67,33023],[]⟩]⟩⟩,
+⟨90,⟨335446742641,14,[2,3,5],[⟨1397694761,3,[2,5,7,11],[⟨453797,2,[2,7,19,853],[]⟩]⟩]⟩⟩,
+⟨84,⟨349757619457,23,[2,3,7,3889,16729],[]⟩⟩,
+⟨2,⟨529414856897,3,[2],[⟨8272107139,2,[2,3,11369],[⟨121267,3,[2,3,6737],[]⟩]⟩]⟩⟩,
+⟨100,⟨328485156401,3,[2,5,37],[⟨22194943,5,[2,3,7,11,6863],[]⟩]⟩⟩,
+⟨32,⟨467759925617,3,[2,3313],[⟨8824327,5,[2,3,7,17,727],[]⟩]⟩⟩,
+⟨128,⟨288947904977,3,[2],[⟨18059244061,6,[2,3,5,11,13,31,43,1579],[]⟩]⟩⟩,
+⟨90,⟨357106515841,14,[2,3,5,73,283,3001],[]⟩⟩,
+⟨272,⟨129130651457,3,[2,5689],[⟨354661,2,[2,3,5,23,257],[]⟩]⟩⟩,
+⟨28,⟨495505388897,3,[2,7,293],[⟨7549753,10,[2,3,7,44939],[]⟩]⟩⟩,
+⟨42,⟨467761988737,5,[2,3,7],[⟨58006199,11,[2,107],[⟨271057,5,[2,3,5647],[]⟩]⟩]⟩⟩,
+⟨18,⟨529414961857,5,[2,3,11,5521,45403],[]⟩⟩,
+⟨64,⟨428362156577,3,[2],[⟨13386317393,5,[2,7],[⟨119520691,2,[2,3,5,71,56113],[]⟩]⟩]⟩⟩,
+⟨12,⟨554680884097,5,[2,3],[⟨160497941,2,[2,5,19],[⟨422363,2,[2,223,947],[]⟩]⟩]⟩⟩,
+⟨56,⟨454341104177,3,[2],[⟨28396319011,2,[2,3,5,2239],[⟨422753,3,[2,11,1201],[]⟩]⟩]⟩⟩,
+⟨20,⟨544468530161,3,[2,5,37,761],[⟨241711,3,[2,3,5,7,1151],[]⟩]⟩⟩,
+⟨4,⟨591559418897,3,[2],[⟨36972463681,7,[2,3,5],[⟨12837661,6,[2,3,5,11,53,367],[]⟩]⟩]⟩⟩,
+⟨126,⟨328637203777,5,[2,3,7],[⟨27169081,19,[2,3,5],[⟨226409,3,[2,7,13,311],[]⟩]⟩]⟩⟩,
+⟨8,⟨591559422737,3,[2,29,2971],[⟨429119,11,[2],[⟨214559,7,[2],[⟨107279,7,[2,53639],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨467771837041,14,[2,3,5,617],[⟨1052971,2,[2,3,5,35099],[]⟩]⟩⟩,
+⟨6,⟨607914938017,10,[2,3,61],[⟨34603537,7,[2,3,11,65537],[]⟩]⟩⟩,
+⟨64,⟨467775654257,3,[2],[⟨29235978391,3,[2,3,5,12641,77093],[]⟩]⟩⟩,
+⟨96,⟨403575408337,7,[2,3],[⟨8407821007,3,[2,3,13,79],[⟨151607,5,[2,7,13,17],[]⟩]⟩]⟩⟩,
+⟨12,⟨607914957457,5,[2,3],[⟨4221631649,3,[2,13],[⟨10148153,3,[2,7,23,7879],[]⟩]⟩]⟩⟩,
+⟨304,⟨132197736257,3,[2,31729,65101],[]⟩⟩,
+⟨198,⟨243011896417,5,[2,3,607,617,751],[]⟩⟩,
+⟨18,⟨607915041697,5,[2,3],[⟨2110816117,2,[2,3,3391,17291],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk8 : walk qs 402 data8 = true := by decide +kernel
+
+lemma rng8 : Rng 402 452 := Rng.of walk8 rfl qs_practical
+
+def data9 : List Entry := [
+⟨16,⟨619005524897,3,[2,11,179],[⟨9824237,2,[2,179,13721],[]⟩]⟩⟩,
+⟨28,⟨591560033297,3,[2,37],[⟨999256813,5,[2,3,3121,26681],[]⟩]⟩⟩,
+⟨48,⟨544473678577,5,[2,3,467,1997,12163],[]⟩⟩,
+⟨448,⟨85447271057,3,[2,7],[⟨762922063,6,[2,3,7,89,9719],[]⟩]⟩⟩,
+⟨72,⟨495531648097,7,[2,3],[⟨5161788001,7,[2,3,5,127,1129],[]⟩]⟩⟩,
+⟨2,⟨688768866257,3,[2,107],[⟨402318263,5,[2,1619],[⟨124249,7,[2,3,31,167],[]⟩]⟩]⟩⟩,
+⟨128,⟨383886393617,3,[2,11],[⟨2181172691,11,[2,5],[⟨218117269,6,[2,3],[⟨6058813,5,[2,3],[⟨504901,2,[2,3,5,11,17],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨539428293601,11,[2,3,5,7,71,137,3301],[]⟩⟩,
+⟨60,⟨544481330161,7,[2,3,5],[⟨2268672209,3,[2,11,53,107,2273],[]⟩]⟩⟩,
+⟨280,⟨174969756161,3,[2,5,79],[⟨865159,6,[2,3,7,20599],[]⟩]⟩⟩,
+⟨96,⟨467843811697,5,[2,3],[⟨3248915359,3,[2,3,13,41,59,67,257],[]⟩]⟩⟩,
+⟨216,⟨254864970097,7,[2,3,11],[⟨482698807,3,[2,3,127],[⟨633463,3,[2,3,71,1487],[]⟩]⟩]⟩⟩,
+⟨320,⟨146240425601,6,[2,5],[⟨45700133,2,[2,83,179,769],[]⟩]⟩⟩,
+⟨42,⟨619008571057,5,[2,3,103],[⟨125203999,3,[2,3],[⟨20867333,2,[2],[⟨5216833,5,[2,3,3019],[]⟩]⟩]⟩]⟩⟩,
+⟨288,⟨177819782737,5,[2,3,67],[⟨55292221,6,[2,3,5,31,367],[]⟩]⟩⟩,
+⟨80,⟨529455816881,3,[2,5,127],[⟨52111793,3,[2],[⟨3256987,2,[2,3],[⟨542831,7,[2,5,19,2857],[]⟩]⟩]⟩]⟩⟩,
+⟨112,⟨458931926177,3,[2,19],[⟨754822247,5,[2],[⟨377411123,2,[2,11],[⟨17155051,2,[2,3,5,11,37,281],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨602435732417,3,[2,7,43,1567,2851],[]⟩⟩,
+⟨28,⟨688769480897,3,[2,7,79,211,92233],[]⟩⟩,
+⟨78,⟨554717878417,5,[2,3,13,29,383,8893],[]⟩⟩,
+⟨6,⟨770829566257,5,[2,3,6871],[⟨779069,2,[2],[⟨194767,3,[2,3,11,13,227],[]⟩]⟩]⟩⟩,
+⟨4,⟨784076601617,3,[2,7,11,13103,48571],[]⟩⟩,
+⟨84,⟨554730650497,10,[2,3,11,173,84347],[]⟩⟩,
+⟨8,⟨784076605457,3,[2,691],[⟨70918651,2,[2,3,5,11,14327],[]⟩]⟩⟩,
+⟨4,⟨804266382737,3,[2],[⟨50266648921,7,[2,3,5,2683],[⟨156127,3,[2,3,26021],[]⟩]⟩]⟩⟩,
+⟨24,⟨744840099457,7,[2,3],[⟨1939687759,3,[2,3,3527,30553],[]⟩]⟩⟩,
+⟨8,⟨804266386577,3,[2],[⟨50266649161,19,[2,3,5,7,13,103,14897],[]⟩]⟩⟩,
+⟨4,⟨824843587937,3,[2,73,739],[⟨477809,3,[2,29863],[]⟩]⟩⟩,
+⟨6,⟨824843588977,5,[2,3,11],[⟨520734589,2,[2,3,11,101,139,281],[]⟩]⟩⟩,
+⟨140,⟨454715429681,6,[2,5],[⟨5683942871,34,[2,5,29,859,22817],[]⟩]⟩⟩,
+⟨80,⟨607955896721,6,[2,5,83,1277,71699],[]⟩⟩,
+⟨144,⟨454761251377,5,[2,3,19,1831],[⟨272333,2,[2,103,661],[]⟩]⟩⟩,
+⟨156,⟨433189154737,5,[2,3,13,1187,21661],[]⟩⟩,
+⟨112,⟨539572685537,3,[2],[⟨16861646423,5,[2,3919],[⟨2151269,3,[2,7,76831],[]⟩]⟩]⟩⟩,
+⟨18,⟨824843692657,15,[2,3,18869],[⟨303571,3,[2,3,5,3373],[]⟩]⟩⟩,
+⟨6,⟨874391439217,5,[2,3,19,397],[⟨2415019,22,[2,3],[⟨402503,5,[2],[⟨201251,7,[2,5,7,23],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨713293117217,3,[2,73,1051],[⟨290531,2,[2,5,17,1709],[]⟩]⟩⟩,
+⟨30,⟨804267192481,17,[2,3,5],[⟨1675556651,2,[2,5],[⟨33511133,2,[2],[⟨8377783,3,[2,3,7,151,1321],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨911125611857,3,[2,113],[⟨503941157,2,[2,4729,26641],[]⟩]⟩⟩,
+⟨40,⟨784079161361,3,[2,5,11,23,251],[⟨154339,3,[2,3,29,887],[]⟩]⟩⟩,
+⟨42,⟨784079713057,10,[2,3],[⟨8167497011,6,[2,5],[⟨816749701,7,[2,3,5,13,17,97,127],[]⟩]⟩]⟩⟩,
+⟨126,⟨544720417537,5,[2,3,5749],[⟨123373,5,[2,3,23,149],[]⟩]⟩⟩,
+⟨400,⟨144327795761,3,[2,5],[⟨1804097447,5,[2,5399],[⟨167077,5,[2,3,7,13,17],[]⟩]⟩]⟩⟩,
+⟨78,⟨688805881297,5,[2,3,13],[⟨1103855579,2,[2,7,19],[⟨4149833,3,[2],[⟨518729,3,[2,7,59,157],[]⟩]⟩]⟩]⟩⟩,
+⟨84,⟨676801164337,10,[2,3,11,29],[⟨44200703,5,[2,7,13,211,1151],[]⟩]⟩⟩,
+⟨340,⟨195187995281,3,[2,5],[⟨2439849941,2,[2,5,11,61,281,647],[]⟩]⟩⟩,
+⟨12,⟨933714452257,5,[2,3],[⟨9726192211,2,[2,3,5,7,2137,21673],[]⟩]⟩⟩,
+⟨240,⟨331702916401,7,[2,3,5,29],[⟨1059077,2,[2],[⟨264769,22,[2,3,7,197],[]⟩]⟩]⟩⟩,
+⟨8,⟨964483094657,3,[2,89,7853,10781],[]⟩⟩,
+⟨360,⟨185619356161,13,[2,3,5,7,431,8011],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk9 : walk qs 452 data9 = true := by decide +kernel
+
+lemma rng9 : Rng 452 502 := Rng.of walk9 rfl qs_practical
+
+def data10 : List Entry := [
+⟨6,⟨988053893377,7,[2,3,11],[⟨10632467,2,[2,13,83,379],[]⟩]⟩⟩,
+⟨28,⟨911126226497,3,[2,18049],[⟨788761,11,[2,3,5,7,313],[]⟩]⟩⟩,
+⟨36,⟨888950830897,5,[2,3,4933,46349],[]⟩⟩,
+⟨126,⟨608166984097,10,[2,3,7,163],[⟨264391,3,[2,3,5,7,1259],[]⟩]⟩⟩,
+⟨40,⟨888951711281,3,[2,5,547],[⟨20314253,5,[2,7,17,42677],[]⟩]⟩⟩,
+⟨16,⟨988053957617,3,[2,11,617],[⟨9098773,2,[2,3],[⟨758231,11,[2,5,11,61,113],[]⟩]⟩]⟩⟩,
+⟨78,⟨770866580017,10,[2,3,13,19,2521,8597],[]⟩⟩,
+⟨64,⟨824860364897,3,[2],[⟨25776886403,2,[2,271],[⟨47558831,11,[2,5,11,47,9199],[]⟩]⟩]⟩⟩,
+⟨6,⟨1053022817857,5,[2,3],[⟨5484493843,2,[2,3,23,401,99109],[]⟩]⟩⟩,
+⟨140,⟨602810057921,6,[2,5,7],[⟨38444519,7,[2,7,59,61,109],[]⟩]⟩⟩,
+⟨32,⟨964484139137,3,[2,7,1427],[⟨754333,2,[2,3,62861],[]⟩]⟩⟩,
+⟨28,⟨988054506737,3,[2,11,1979],[⟨2836759,3,[2,3],[⟨472793,3,[2,113,523],[]⟩]⟩]⟩⟩,
+⟨30,⟨988054702081,7,[2,3,5],[⟨32163239,11,[2,19],[⟨846401,6,[2,5,23],[]⟩]⟩]⟩⟩,
+⟨200,⟨473900192081,3,[2,5,7],[⟨846250343,5,[2,7],[⟨60446453,2,[2,11,269,5107],[]⟩]⟩]⟩⟩,
+⟨54,⟨911134114897,5,[2,3],[⟨18981960727,3,[2,3,83,1973,19319],[]⟩]⟩⟩,
+⟨24,⟨1036489254337,5,[2,3],[⟨1799460511,3,[2,3,5],[⟨59982017,3,[2,41,22859],[]⟩]⟩]⟩⟩,
+⟨4,⟨1129886087777,3,[2,66883],[⟨527921,3,[2,5,6599],[]⟩]⟩⟩,
+⟨16,⟨1086683304017,3,[2,479],[⟨141790619,2,[2],[⟨70895309,2,[2,11,19,137,619],[]⟩]⟩]⟩⟩,
+⟨18,⟨1086683343457,7,[2,3],[⟨11319618161,3,[2,5],[⟨141495227,2,[2,89,251,3167],[]⟩]⟩]⟩⟩,
+⟨28,⟨1053023431217,3,[2,109],[⟨603797839,3,[2,3,7],[⟨14376139,3,[2,3,7,101,3389],[]⟩]⟩]⟩⟩,
+⟨60,⟨933727391521,23,[2,3,5,7,11],[⟨25263187,3,[2,3,13,419,773],[]⟩]⟩⟩,
+⟨12,⟨1138678954657,7,[2,3,101],[⟨117438011,2,[2,5],[⟨11743801,7,[2,3,5,23,37],[]⟩]⟩]⟩⟩,
+⟨16,⟨1129886153057,3,[2,149],[⟨236972767,3,[2,3],[⟨39495461,2,[2,5,139,14207],[]⟩]⟩]⟩⟩,
+⟨40,⟨1036491482561,3,[2,5],[⟨3239035883,2,[2,4283],[⟨378127,5,[2,3,7,3001],[]⟩]⟩]⟩⟩,
+⟨2,⟨1210882360817,3,[2,199],[⟨380302249,7,[2,3,1051,15077],[]⟩]⟩⟩,
+⟨112,⟨784233953297,3,[2,449,653],[⟨167173,5,[2,3,13931],[]⟩]⟩⟩,
+⟨42,⟨1053025928257,5,[2,3],[⟨5484510043,2,[2,3,11,257],[⟨323341,2,[2,3,5,17,317],[]⟩]⟩]⟩⟩,
+⟨180,⟨592609178641,11,[2,3,5],[⟨2469204911,17,[2,5,41,43],[⟨140057,3,[2,7,41,61],[]⟩]⟩]⟩⟩,
+⟨272,⟨389091590417,3,[2],[⟨24318224401,19,[2,3,5],[⟨20265187,2,[2,3,53,63727],[]⟩]⟩]⟩⟩,
+⟨90,⟨889014761281,14,[2,3,5,61],[⟨187423,5,[2,3,31237],[]⟩]⟩⟩,
+⟨2,⟨1267247769857,3,[2,5179],[⟨955819,2,[2,3,53101],[]⟩]⟩⟩,
+⟨2,⟨1276829940977,3,[2,1697],[⟨47025263,5,[2,1597,14723],[]⟩]⟩⟩,
+⟨6,⟨1267247771137,5,[2,3,9851,27917],[]⟩⟩,
+⟨150,⟨713789532721,7,[2,3,5,11,599,50153],[]⟩⟩,
+⟨2,⟨1305902703137,3,[2,45557],[⟨895789,6,[2,3,149,167],[]⟩]⟩⟩,
+⟨42,⟨1129889199217,10,[2,3,47],[⟨500837411,2,[2,5,617,81173],[]⟩]⟩⟩,
+⟨128,⟨804534817937,3,[2,61],[⟨824318461,10,[2,3,5,7],[⟨654221,2,[2,5,7,4673],[]⟩]⟩]⟩⟩,
+⟨100,⟨911225611841,3,[2,5,197,2557,5653],[]⟩⟩,
+⟨66,⟨1053041791297,5,[2,3,11,127,431,9109],[]⟩⟩,
+⟨198,⟨609451890337,5,[2,3,73,619,46831],[]⟩⟩,
+⟨112,⟨889106503217,3,[2,127,1439],[⟨304067,2,[2,7,37,587],[]⟩]⟩⟩,
+⟨36,⟨1210884040417,5,[2,3,23,643],[⟨852889,26,[2,3,35537],[]⟩]⟩⟩,
+⟨24,⟨1276830272737,5,[2,3,97,2659,17189],[]⟩⟩,
+⟨112,⟨911282963777,3,[2,719],[⟨19803611,2,[2,5],[⟨1980361,13,[2,3,5,5501],[]⟩]⟩]⟩⟩,
+⟨180,⟨689818626241,7,[2,3,5,131,541,10139],[]⟩⟩,
+⟨2,⟨1416768858977,3,[2],[⟨44274026843,2,[2,3467],[⟨6385063,3,[2,3],[⟨1064177,3,[2,227,293],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨1427186233217,3,[2,571,2423,8059],[]⟩⟩,
+⟨78,⟨1078230581377,5,[2,3,13,113,467,4093],[]⟩⟩,
+⟨60,⟨1165378549441,11,[2,3,5,7],[⟨173419427,2,[2],[⟨86709713,3,[2,101,53657],[]⟩]⟩]⟩⟩,
+⟨40,⟨1267250329841,6,[2,5,11,131],[⟨10992803,2,[2,349,15749],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk10 : walk qs 502 data10 = true := by decide +kernel
+
+lemma rng10 : Rng 502 552 := Rng.of walk10 rfl qs_practical
+
+def data11 : List Entry := [
+⟨12,⟨1416768879697,5,[2,3,131,6163,36559],[]⟩⟩,
+⟨56,⟨1210892195297,3,[2,7,23,2423,97001],[]⟩⟩,
+⟨56,⟨1220153203697,3,[2,7,61,10069,17737],[]⟩⟩,
+⟨12,⟨1448193242017,5,[2,3,659],[⟨7630423,5,[2,3,29,43853],[]⟩]⟩⟩,
+⟨20,⟨1416769018961,3,[2,5,43,47],[⟨8762797,2,[2,3,7,67,173],[]⟩]⟩⟩,
+⟨100,⟨1053122816561,3,[2,5,31],[⟨424646297,3,[2,137,163,2377],[]⟩]⟩⟩,
+⟨66,⟨1210901335537,5,[2,3,223,3583,31573],[]⟩⟩,
+⟨84,⟨1138728721057,5,[2,3],[⟨11861757511,3,[2,3,5],[⟨395391917,2,[2,17,29,37,5419],[]⟩]⟩]⟩⟩,
+⟨2,⟨1556727840737,3,[2,18797],[⟨2588059,2,[2,3,11,4357],[]⟩]⟩⟩,
+⟨30,⟨1416769668961,14,[2,3,5],[⟨2951603477,2,[2,89,293,28297],[]⟩]⟩⟩,
+⟨72,⟨1220170243057,5,[2,3,20357],[⟨1248721,13,[2,3,5,11,43],[]⟩]⟩⟩,
+⟨304,⟨462871986737,3,[2,53,113],[⟨4830439,3,[2,3],[⟨805073,3,[2,67,751],[]⟩]⟩]⟩⟩,
+⟨18,⟨1512607379137,5,[2,3,7,163],[⟨6904613,2,[2,11,13,12071],[]⟩]⟩⟩,
+⟨60,⟨1305915663121,7,[2,3,5,157],[⟨34658059,2,[2,3,103,56081],[]⟩]⟩⟩,
+⟨28,⟨1480138073537,3,[2,787],[⟨29386477,11,[2,3,7,617],[]⟩]⟩⟩,
+⟨16,⟨1556727906257,3,[2,3761],[⟨25869581,10,[2,5,11,17,6917],[]⟩]⟩⟩,
+⟨32,⟨1480138507457,3,[2,7,61],[⟨54161977,5,[2,3,11,193,1063],[]⟩]⟩⟩,
+⟨8,⟨1624709682977,3,[2],[⟨50772177593,3,[2,37,251],[⟨683377,5,[2,3,23,619],[]⟩]⟩]⟩⟩,
+⟨78,⟨1267284784897,5,[2,3,13],[⟨42310523,2,[2],[⟨21155261,2,[2,5,7,21587],[]⟩]⟩]⟩⟩,
+⟨18,⟨1590446459617,5,[2,3,7],[⟨2366735803,2,[2,3,353],[⟨1117439,11,[2,7,79817],[]⟩]⟩]⟩⟩,
+⟨104,⟨1165482575297,3,[2,13,1699],[⟨824497,5,[2,3,89,193],[]⟩]⟩⟩,
+⟨48,⟨1448198529697,5,[2,3,113,691,64399],[]⟩⟩,
+⟨176,⟨889908663857,3,[2,1487],[⟨37403693,2,[2,3037,3079],[]⟩]⟩⟩,
+⟨416,⟨318627848657,3,[2,13,173,2399,3691],[]⟩⟩,
+⟨54,⟨1448201724337,5,[2,3,31,5581,58129],[]⟩⟩,
+⟨36,⟨1556729520337,5,[2,3,47,683],[⟨336769,19,[2,3,877],[]⟩]⟩⟩,
+⟨104,⟨1220260355057,5,[2,43],[⟨1773634237,2,[2,3,11,23,733,797],[]⟩]⟩⟩,
+⟨48,⟨1512612582577,5,[2,3],[⟨31512762137,3,[2],[⟨3939095267,2,[2],[⟨1969547633,3,[2,13],[⟨728383,5,[2,3,17,37,193],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨1755097693697,3,[2,389],[⟨8812147,2,[2,3,7],[⟨209813,2,[2,52453],[]⟩]⟩]⟩⟩,
+⟨140,⟨1087067398481,3,[2,5,7,449,839,5153],[]⟩⟩,
+⟨12,⟨1755097710337,5,[2,3,149],[⟨5112491,2,[2,5,461,1109],[]⟩]⟩⟩,
+⟨56,⟨1512617108657,3,[2,113],[⟨836624507,2,[2,193],[⟨2167421,3,[2,5,307,353],[]⟩]⟩]⟩⟩,
+⟨128,⟨1165634024897,3,[2,11],[⟨1655730149,2,[2,19,83,199,1319],[]⟩]⟩⟩,
+⟨150,⟨1078699816321,17,[2,3,5,7,43],[⟨1866521,3,[2,5,46663],[]⟩]⟩⟩,
+⟨18,⟨1767328394257,5,[2,3],[⟨12273113849,3,[2],[⟨1534139231,14,[2,5,13,19,41,15149],[]⟩]⟩]⟩⟩,
+⟨320,⟨539900616881,3,[2,5],[⟨6748757711,13,[2,5,191],[⟨3533381,2,[2,5,31,41,139],[]⟩]⟩]⟩⟩,
+⟨112,⟨1276987292897,3,[2,7,263,1987,10909],[]⟩⟩,
+⟨60,⟨1556740800721,17,[2,3,5,7,23],[⟨13429441,23,[2,3,5,4663],[]⟩]⟩⟩,
+⟨160,⟨1078848926321,7,[2,5,11,24509,50021],[]⟩⟩,
+⟨18,⟨1829443004737,7,[2,3,1973],[⟨4829371,7,[2,3,5,7,13,29,61],[]⟩]⟩⟩,
+⟨150,⟨1139185183921,29,[2,3,5,7],[⟨678086419,3,[2,3],[⟨113014403,2,[2,17,1303,2551],[]⟩]⟩]⟩⟩,
+⟨308,⟨600558597137,3,[2,953,1723,22859],[]⟩⟩,
+⟨36,⟨1755099369217,5,[2,3,29,263,99877],[]⟩⟩,
+⟨8,⟨1945358251217,3,[2],[⟨121584890701,2,[2,3,5,7,13,10099],[]⟩]⟩⟩,
+⟨28,⟨1829443514417,3,[2,7,7069],[⟨2310697,10,[2,3,67,479],[]⟩]⟩⟩,
+⟨12,⟨1945358267857,5,[2,3,60703],[⟨667649,3,[2,163],[]⟩]⟩⟩,
+⟨2,⟨2025637716017,3,[2,6947],[⟨18224033,3,[2,31,18371],[]⟩]⟩⟩,
+⟨368,⟨490639851857,3,[2,7,11,23,2281,7591],[]⟩⟩,
+⟨90,⟨1512672884161,7,[2,3,5,367],[⟨4293463,3,[2,3],[⟨715577,3,[2,23,3889],[]⟩]⟩]⟩⟩,
+⟨72,⟨1624736552737,10,[2,3,11,19],[⟨7361609,3,[2],[⟨920201,11,[2,5,43,107],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk11 : walk qs 552 data11 = true := by decide +kernel
+
+lemma rng11 : Rng 552 602 := Rng.of walk11 rfl qs_practical
+
+def data12 : List Entry := [
+⟨2,⟨2080520644817,3,[2,151],[⟨861142651,10,[2,3,5,17,199,1697],[]⟩]⟩⟩,
+⟨54,⟨1755106192657,5,[2,3],[⟨12188237449,14,[2,3,17,179,9817],[]⟩]⟩⟩,
+⟨144,⟨1277259922657,5,[2,3],[⟨4434930287,5,[2,311],[⟨7130113,5,[2,3,11,211],[]⟩]⟩]⟩⟩,
+⟨8,⟨2080520648897,3,[2,19,37],[⟨46242013,2,[2,3],[⟨3853501,2,[2,3,5,7,367],[]⟩]⟩]⟩⟩,
+⟨180,⟨1130935847521,11,[2,3,5,2843],[⟨828743,5,[2,19,113,193],[]⟩]⟩⟩,
+⟨42,⟨1880304991777,5,[2,3,167],[⟨39094831,3,[2,3,5],[⟨434387,2,[2,43,5051],[]⟩]⟩]⟩⟩,
+⟨112,⟨1480294810817,3,[2],[⟨23129606419,3,[2,3],[⟨3854934403,5,[2,3,11,79,67213],[]⟩]⟩]⟩⟩,
+⟨30,⟨1985194452961,7,[2,3,5,61,353,21341],[]⟩⟩,
+⟨6,⟨2164926735457,5,[2,3],[⟨22551320161,7,[2,3,5,829,2099],[]⟩]⟩⟩,
+⟨4,⟨2193624626177,3,[2],[⟨2142211549,2,[2,3,17],[⟨10501037,2,[2,7,13,17,1697],[]⟩]⟩]⟩⟩,
+⟨312,⟨698244720577,7,[2,3,13,23],[⟨12162847,5,[2,3,1063,1907],[]⟩]⟩⟩,
+⟨96,⟨1624794613537,5,[2,3,331],[⟨51132761,3,[2,5,7],[⟨182617,5,[2,3,7,1087],[]⟩]⟩]⟩⟩,
+⟨196,⟨1131361876577,3,[2],[⟨35355058643,2,[2,17093],[⟨1034197,2,[2,3,86183],[]⟩]⟩]⟩⟩,
+⟨16,⟨2164926799697,3,[2,3407],[⟨39714683,2,[2,7],[⟨2836763,2,[2,1181,1201],[]⟩]⟩]⟩⟩,
+⟨80,⟨1755138649601,6,[2,5,7,19,29,73,487],[]⟩⟩,
+⟨80,⟨1767369249281,3,[2,5,293,373,6317],[]⟩⟩,
+⟨4,⟨2296318960577,3,[2],[⟨35879983759,3,[2,3,40883,48757],[]⟩]⟩⟩,
+⟨168,⟨1306699297297,5,[2,3,251,331],[⟨327667,2,[2,3,97,563],[]⟩]⟩⟩,
+⟨220,⟨1080536126321,12,[2,5,7],[⟨275646971,2,[2,5],[⟨27564697,7,[2,3],[⟨382843,5,[2,3,21269],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨2281432035217,5,[2,3],[⟨47529834067,5,[2,3,11,13,19,53,1667],[]⟩]⟩⟩,
+⟨30,⟨2164927544161,11,[2,3,5],[⟨4510265717,2,[2,11,17,29],[⟨207923,5,[2,11,13,727],[]⟩]⟩]⟩⟩,
+⟨176,⟨1306862215697,3,[2,281],[⟨290672201,3,[2,5,7,13,15971],[]⟩]⟩⟩,
+⟨16,⟨2296319025857,3,[2,17207],[⟨2085197,2,[2],[⟨521299,2,[2,3,28961],[]⟩]⟩]⟩⟩,
+⟨20,⟨2281432174481,3,[2,5,37],[⟨770754113,3,[2,29,263,1579],[]⟩]⟩⟩,
+⟨64,⟨1985210420177,3,[2,14759],[⟨8406779,2,[2,19,197,1123],[]⟩]⟩⟩,
+⟨66,⟨1985212617697,5,[2,3,7,11],[⟨29840257,7,[2,3,25903],[]⟩]⟩⟩,
+⟨264,⟨969340622977,5,[2,3,11,1033,74051],[]⟩⟩,
+⟨104,⟨1767445275137,3,[2,701],[⟨4924453,2,[2,3,13,31567],[]⟩]⟩⟩,
+⟨30,⟨2281432824481,7,[2,3,5],[⟨4752985051,3,[2,3,5,11],[⟨960199,6,[2,3],[⟨160033,7,[2,3,1667],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨1945399207121,3,[2,5,29,227],[⟨3693983,5,[2,233,7927],[]⟩]⟩⟩,
+⟨32,⟨2296320008897,3,[2],[⟨35880000139,2,[2,3,23],[⟨28888889,3,[2,7],[⟨515873,3,[2,7,47],[]⟩]⟩]⟩]⟩⟩,
+⟨28,⟨2341417783217,3,[2],[⟨146338611451,2,[2,3,5],[⟨975590743,5,[2,3,7],[⟨23228351,17,[2,5,137,3391],[]⟩]⟩]⟩]⟩⟩,
+⟨96,⟨1880386814737,10,[2,3,3307],[⟨3948667,2,[2,3],[⟨658111,6,[2,3,5,21937],[]⟩]⟩]⟩⟩,
+⟨140,⟨1625093838881,6,[2,5,131],[⟨77533103,5,[2],[⟨38766551,13,[2,5,271,2861],[]⟩]⟩]⟩⟩,
+⟨40,⟨2296321520321,3,[2,5,32917],[⟨218003,2,[2],[⟨109001,3,[2,5,109],[]⟩]⟩]⟩⟩,
+⟨42,⟨2296322072017,5,[2,3,7,3793],[⟨1801817,3,[2],[⟨225227,2,[2,19,5927],[]⟩]⟩]⟩⟩,
+⟨104,⟨1880418865937,3,[2,13,5641],[⟨1602637,5,[2,3,7,19079],[]⟩]⟩⟩,
+⟨54,⟨2237213744497,5,[2,3,167],[⟨93031177,5,[2,3,7],[⟨553757,2,[2,7,19777],[]⟩]⟩]⟩⟩,
+⟨162,⟨1557416588257,5,[2,3,32009],[⟨168943,5,[2,3,37,761],[]⟩]⟩⟩,
+⟨32,⟨2433604168577,3,[2,7,3911],[⟨694471,6,[2,3,5,7,3307],[]⟩]⟩⟩,
+⟨234,⟨1213880580337,5,[2,3,35027],[⟨721991,7,[2,5,17,31,137],[]⟩]⟩⟩,
+⟨2,⟨2709608995937,3,[2,113],[⟨749338771,26,[2,3,5],[⟨24977959,3,[2,3],[⟨4162993,5,[2,3,86729],[]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨1985293642961,3,[2,5,23627],[⟨1050331,3,[2,3,5,157,223],[]⟩]⟩⟩,
+⟨12,⟨2659277092177,5,[2,3,79,7879,29669],[]⟩⟩,
+⟨42,⟨2433606231697,5,[2,3],[⟨50700129827,2,[2,17,863],[⟨1727903,5,[2,11,78541],[]⟩]⟩]⟩⟩,
+⟨140,⟨1767712449281,3,[2,5,1153],[⟨1197767,5,[2],[⟨598883,2,[2,37,8093],[]⟩]⟩]⟩⟩,
+⟨4,⟨2777825556017,3,[2,7,313,1699,46639],[]⟩⟩,
+⟨8,⟨2760652037537,3,[2,4729],[⟨18242837,2,[2,17,43,367],[]⟩]⟩⟩,
+⟨20,⟨2675975937281,3,[2,5,29,47,389,3943],[]⟩⟩,
+⟨78,⟨2237242256497,5,[2,3,13],[⟨1195108043,2,[2],[⟨597554021,2,[2,5,7,87107],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk12 : walk qs 602 data12 = true := by decide +kernel
+
+lemma rng12 : Rng 602 652 := Rng.of walk12 rfl qs_practical
+
+def data13 : List Entry := [
+⟨12,⟨2777825576497,5,[2,3,853,2267,29927],[]⟩⟩,
+⟨8,⟨2829827123777,3,[2,67,3221],[⟨204887,5,[2,11,67,139],[]⟩]⟩⟩,
+⟨276,⟨1135688870497,5,[2,3,61,173],[⟨1121017,10,[2,3,13,3593],[]⟩]⟩⟩,
+⟨2,⟨2918114646017,3,[2],[⟨1424860667,2,[2],[⟨712430333,2,[2],[⟨178107583,3,[2,3],[⟨29684597,2,[2,547,13567],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨88,⟨2237265210977,3,[2],[⟨69914537843,2,[2,19],[⟨1839856259,2,[2,61,379,39791],[]⟩]⟩]⟩⟩,
+⟨6,⟨2918114647297,7,[2,3,19469],[⟨195163,2,[2,3,11,2957],[]⟩]⟩⟩,
+⟨84,⟨2296368747457,13,[2,3,7,19,887],[⟨101383,3,[2,3,61,277],[]⟩]⟩⟩,
+⟨364,⟨842398777697,3,[2,7,1109],[⟨3391081,17,[2,3,5,7,11,367],[]⟩]⟩⟩,
+⟨28,⟨2777826170417,3,[2,11,193,911,89767],[]⟩⟩,
+⟨84,⟨2341466955697,5,[2,3,11,79],[⟨5103103,3,[2,3,23,36979],[]⟩]⟩⟩,
+⟨2,⟨3045168091697,3,[2,113],[⟨1684274387,2,[2,53],[⟨15889381,10,[2,3,5,13,1567],[]⟩]⟩]⟩⟩,
+⟨6,⟨3026768338417,7,[2,3,31,547],[⟨3718681,33,[2,3,5,7,19,233],[]⟩]⟩⟩,
+⟨78,⟨2433640135057,11,[2,3,13,2659],[⟨1466741,3,[2,5,11,59,113],[]⟩]⟩⟩,
+⟨28,⟨2864898759857,3,[2,7,79,101,233,13759],[]⟩⟩,
+⟨72,⟨2512508650417,5,[2,3,6793],[⟨2568523,3,[2,3,11,38917],[]⟩]⟩⟩,
+⟨32,⟨2864899193777,3,[2,23,4243],[⟨1834799,7,[2,7,83,1579],[]⟩]⟩⟩,
+⟨32,⟨2882556449057,3,[2],[⟨90079889033,3,[2,7,31],[⟨51889337,3,[2,463,14009],[]⟩]⟩]⟩⟩,
+⟨18,⟨3026768442097,5,[2,3,7,84223],[⟨106957,5,[2,3,2971],[]⟩]⟩⟩,
+⟨42,⟨2829830231377,5,[2,3,1033],[⟨2113757,2,[2,317,1667],[]⟩]⟩⟩,
+⟨140,⟨2080904804801,3,[2,5,37,3163,11113],[]⟩⟩,
+⟨24,⟨3026768668897,10,[2,3,7,1871],[⟨2407333,2,[2,3,83,2417],[]⟩]⟩⟩,
+⟨42,⟨2882558512177,10,[2,3,7,19],[⟨451528589,10,[2,7,61,167,1583],[]⟩]⟩⟩,
+⟨256,⟨1421063826257,3,[2],[⟨154417,10,[2,3,3217],[]⟩,⟨575173,2,[2,3,13,1229],[]⟩]⟩⟩,
+⟨42,⟨2918117757697,5,[2,3,293],[⟨12968029,10,[2,3],[⟨360223,5,[2,3,60037],[]⟩]⟩]⟩⟩,
+⟨30,⟨3045168901681,17,[2,3,5,113],[⟨112284989,2,[2,23],[⟨1220489,3,[2,41,61],[]⟩]⟩]⟩⟩,
+⟨64,⟨2760668810657,3,[2,66191],[⟨1303363,17,[2,3,19,37,103],[]⟩]⟩⟩,
+⟨48,⟨2918119954417,10,[2,3],[⟨60794165717,2,[2,227],[⟨66953927,5,[2,13,577,4463],[]⟩]⟩]⟩⟩,
+⟨56,⟨2864907979697,3,[2,7,26539],[⟨963847,3,[2,3,13,1373],[]⟩]⟩⟩,
+⟨308,⟨1229142547697,3,[2,7],[⟨10974487033,15,[2,3,197],[⟨773723,2,[2,283,1367],[]⟩]⟩]⟩⟩,
+⟨42,⟨3026771448817,5,[2,3,19,47,367],[⟨192407,5,[2,17,5659],[]⟩]⟩⟩,
+⟨66,⟨2829846094417,5,[2,3,11,73],[⟨2719207,5,[2,3,7,3083],[]⟩]⟩⟩,
+⟨4,⟨3431093087297,3,[2,7],[⟨1094098561,14,[2,3,5],[⟨569843,2,[2,7,13,31,101],[]⟩]⟩]⟩⟩,
+⟨40,⟨3100873503041,6,[2,5,43,4057,55547],[]⟩⟩,
+⟨72,⟨2829853993537,10,[2,3,139,313,12547],[]⟩⟩,
+⟨308,⟨1285829119457,3,[2,7],[⟨5740308569,3,[2,25609,28019],[]⟩]⟩⟩,
+⟨96,⟨2659362006097,5,[2,3],[⟨18467791709,2,[2,947],[⟨4875341,3,[2,5,43,5669],[]⟩]⟩]⟩⟩,
+⟨144,⟨2296748942017,5,[2,3,19,4201],[⟨149867,2,[2,74933],[]⟩]⟩⟩,
+⟨56,⟨3045177926177,3,[2,73,5081],[⟨256561,13,[2,3,5,1069],[]⟩]⟩⟩,
+⟨96,⟨2709693930577,5,[2,3,29],[⟨1946619203,2,[2,11,43],[⟨187067,2,[2,11,773],[]⟩]⟩]⟩⟩,
+⟨20,⟨3431093247041,3,[2,5,37,241,433,2777],[]⟩⟩,
+⟨392,⟨988095715457,3,[2],[⟨7719497777,3,[2,317],[⟨1521983,5,[2,7,11,9883],[]⟩]⟩]⟩⟩,
+⟨12,⟨3553711367377,5,[2,3,2053,2689,13411],[]⟩⟩,
+⟨84,⟨2882605187617,10,[2,3,7,11,241,367,4409],[]⟩⟩,
+⟨88,⟨2864958114737,3,[2,23081],[⟨7757891,2,[2,5,7,19,307],[]⟩]⟩⟩,
+⟨64,⟨3100887720257,3,[2],[⟨48451370629,2,[2,3,373,389,27827],[]⟩]⟩⟩,
+⟨162,⟨2297007707857,5,[2,3],[⟨47854327247,5,[2,11],[⟨2175196693,5,[2,3,157],[⟨1154563,5,[2,3,337,571],[]⟩]⟩]⟩]⟩⟩,
+⟨224,⟨1882819511057,3,[2,11,23,239,1307,1489],[]⟩⟩,
+⟨16,⟨3637263145457,3,[2],[⟨227328946591,6,[2,3,5,1487],[⟨5095919,11,[2],[⟨2547959,7,[2,7],[⟨181997,2,[2,173,263],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨348,⟨1234809548017,5,[2,3,11],[⟨2338654447,17,[2,3,31],[⟨4191137,3,[2],[⟨130973,2,[2,137,239],[]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨2829944105537,3,[2],[⟨144073,5,[2,3,23,29],[]⟩,⟨306913,5,[2,3,23,139],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk13 : walk qs 652 data13 = true := by decide +kernel
+
+lemma rng13 : Rng 652 702 := Rng.of walk13 rfl qs_practical
+
+def data14 : List Entry := [
+⟨96,⟨2918199580657,5,[2,3,163],[⟨372980519,7,[2,1213],[⟨153743,5,[2,76871],[]⟩]⟩]⟩⟩,
+⟨104,⟨2865015131057,3,[2,13],[⟨13774111207,3,[2,3],[⟨2295685201,7,[2,3,5,23,83177],[]⟩]⟩]⟩⟩,
+⟨8,⟨3830635758497,3,[2,29,103],[⟨40076119,6,[2,3,31,71821],[]⟩]⟩⟩,
+⟨120,⟨2760859393441,11,[2,3,5],[⟨5751790403,2,[2,1171],[⟨2455931,2,[2,5],[⟨245593,7,[2,3,379],[]⟩]⟩]⟩]⟩⟩,
+⟨260,⟨1759667449601,3,[2,5,619],[⟨444181,2,[2,3,5,11,673],[]⟩]⟩⟩,
+⟨40,⟨3553713906641,6,[2,5,797],[⟨55735789,2,[2,3,281,16529],[]⟩]⟩⟩,
+⟨54,⟨3431101590097,7,[2,3,37,12433],[⟨155387,2,[2,7,11,1009],[]⟩]⟩⟩,
+⟨56,⟨3431102921537,3,[2,283],[⟨189438103,3,[2,3,7,89,1877],[]⟩]⟩⟩,
+⟨736,⟨511046543537,3,[2,193],[⟨165494347,3,[2,3,3491,7901],[]⟩]⟩⟩,
+⟨12,⟨3941340669697,5,[2,3,79,181],[⟨358903,3,[2,3,127,157],[]⟩]⟩⟩,
+⟨440,⟨971195391521,3,[2,5,5153],[⟨1177949,2,[2,181,1627],[]⟩]⟩⟩,
+⟨2,⟨4100337455057,3,[2,47,23447],[⟨232549,2,[2,3,19379],[]⟩]⟩⟩,
+⟨108,⟨3026904386017,5,[2,3,7],[⟨4504322003,2,[2],[⟨2252161001,7,[2,5],[⟨2252161,11,[2,3,5,17,23],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨3830636564401,14,[2,3,5,3547],[⟨899971,2,[2,3,5,131,229],[]⟩]⟩⟩,
+⟨112,⟨3026925689057,3,[2,7901],[⟨11972083,2,[2,3,41,1187],[]⟩]⟩⟩,
+⟨66,⟨3492017553457,5,[2,3,191,9439,13451],[]⟩⟩,
+⟨108,⟨3101006991937,15,[2,3,7,29,71],[⟨1120591,12,[2,3,5,12451],[]⟩]⟩⟩,
+⟨4,⟨4216817073377,3,[2,19,443,2903,5393],[]⟩⟩,
+⟨16,⟨4100337520577,3,[2,11,45137],[⟨129037,2,[2,3,10753],[]⟩]⟩⟩,
+⟨8,⟨4216817077217,3,[2],[⟨131775533663,5,[2,307],[⟨214618133,2,[2,17,101,31249],[]⟩]⟩]⟩⟩,
+⟨16,⟨4146635861777,3,[2,26863],[⟨9647647,3,[2,3],[⟨1607941,2,[2,3,5,8933],[]⟩]⟩]⟩⟩,
+⟨12,⟨4216817093857,10,[2,3,2777],[⟨15817493,2,[2],[⟨3954373,5,[2,3,229,1439],[]⟩]⟩]⟩⟩,
+⟨20,⟨4146635956241,3,[2,5,59,6947],[⟨126461,2,[2,5,6323],[]⟩]⟩⟩,
+⟨2,⟨4384036128497,3,[2,199],[⟨1376895769,11,[2,3],[⟨57370657,10,[2,3,7,59,1447],[]⟩]⟩]⟩⟩,
+⟨18,⟨4216817178097,5,[2,3,211,263],[⟨1583089,11,[2,3,13,43,59],[]⟩]⟩⟩,
+⟨24,⟨4169931777457,5,[2,3,26083],[⟨3330659,2,[2,191,8719],[]⟩]⟩⟩,
+⟨28,⟨4146636410897,3,[2,7,443,613],[⟨136337,3,[2,8521],[]⟩]⟩⟩,
+⟨84,⟨3553761133777,5,[2,3,7],[⟨215850409,7,[2,3,1759,5113],[]⟩]⟩⟩,
+⟨162,⟨2830515867217,7,[2,3,3923],[⟨556727,5,[2],[⟨278363,2,[2,7,59,337],[]⟩]⟩]⟩⟩,
+⟨88,⟨3553771316177,3,[2,67],[⟨3315085183,3,[2,3],[⟨184171399,6,[2,3],[⟨30695233,15,[2,3],[⟨159871,6,[2,3,5,73],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨4531282800017,3,[2,7,643],[⟨8988643,2,[2,3,13,107,359],[]⟩]⟩⟩,
+⟨12,⟨4457203462417,7,[2,3,241],[⟨385304587,3,[2,3,151],[⟨425281,7,[2,3,5,443],[]⟩]⟩]⟩⟩,
+⟨100,⟨3492098578721,3,[2,5,47],[⟨464374811,2,[2,5,6079,7639],[]⟩]⟩⟩,
+⟨30,⟨4287886269841,13,[2,3,5,73,593],[⟨137573,2,[2,163,211],[]⟩]⟩⟩,
+⟨168,⟨2883351994657,10,[2,3,7,37],[⟨115964929,13,[2,3,12583],[]⟩]⟩⟩,
+⟨20,⟨4457203601681,11,[2,5,29,5153],[⟨372833,3,[2,61,191],[]⟩]⟩⟩,
+⟨16,⟨4531282865297,3,[2,11,3581],[⟨7189591,6,[2,3,5,47,5099],[]⟩]⟩⟩,
+⟨6,⟨4682207874577,11,[2,3,31],[⟨3146645077,2,[2,3,967],[⟨271169,3,[2,19,223],[]⟩]⟩]⟩⟩,
+⟨28,⟨4432713985457,3,[2,37,109,127],[⟨540901,2,[2,3,5,601],[]⟩]⟩⟩,
+⟨30,⟨4432714180801,17,[2,3,5],[⟨923482121,3,[2,5,11,73,28751],[]⟩]⟩⟩,
+⟨2,⟨4810832476337,3,[2,1039],[⟨289390789,2,[2,3,83,96851],[]⟩]⟩⟩,
+⟨56,⟨4169941280177,3,[2,7,90679],[⟨410587,2,[2,3,11,6221],[]⟩]⟩⟩,
+⟨6,⟨4810832477617,10,[2,3,11,2207],[⟨375311,41,[2,5,13,2887],[]⟩]⟩⟩,
+⟨6,⟨4836872106817,5,[2,3,83,199],[⟨1525219,2,[2,3,233,1091],[]⟩]⟩⟩,
+⟨32,⟨4531283848337,3,[2,7,23,29,61],[⟨994369,11,[2,3,5179],[]⟩]⟩⟩,
+⟨4,⟨4915625528897,3,[2,2447],[⟨31388087,5,[2,17],[⟨923179,3,[2,3,251,613],[]⟩]⟩]⟩⟩,
+⟨36,⟨4531284479377,5,[2,3,29],[⟨13396021,6,[2,3,5,11,20297],[]⟩]⟩⟩,
+⟨8,⟨4915625532737,3,[2,37,25733,80669],[]⟩⟩,
+⟨72,⟨4146662670097,5,[2,3,307],[⟨281396761,33,[2,3,5],[⟨2344973,2,[2,7,89,941],[]⟩]⟩]⟩⟩,
+⟨2,⟨5049013494017,3,[2],[⟨19722708961,17,[2,3,5,3181,12917],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk14 : walk qs 702 data14 = true := by decide +kernel
+
+lemma rng14 : Rng 702 752 := Rng.of walk14 rfl qs_practical
+
+def data15 : List Entry := [
+⟨80,⟨4100378415041,3,[2,5],[⟨12813682547,2,[2,7,167],[⟨5480617,10,[2,3],[⟨228359,19,[2,13,8783],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨4968659465137,5,[2,3,51803],[⟨666073,5,[2,3,11,29],[]⟩]⟩⟩,
+⟨8,⟨5049013498097,3,[2],[⟨315563343631,3,[2,3,5,43],[⟨244622747,2,[2,83],[⟨1473631,3,[2,3,5,49121],[]⟩]⟩]⟩]⟩⟩,
+⟨260,⟨2438172880001,3,[2,5,11,13,67,3181],[]⟩⟩,
+⟨84,⟨4146685583377,10,[2,3,7,139,313,419,677],[]⟩⟩,
+⟨42,⟨4682210984977,13,[2,3,7,19,107],[⟨979211,2,[2,5,181,541],[]⟩]⟩⟩,
+⟨64,⟨4432730148017,3,[2,33581],[⟨8250071,7,[2,5],[⟨825007,3,[2,3,7,13,1511],[]⟩]⟩]⟩⟩,
+⟨78,⟨4287922474897,5,[2,3,23,113,3121,3671],[]⟩⟩,
+⟨32,⟨4889269395137,3,[2,7,29],[⟨53761319,29,[2,13,227,9109],[]⟩]⟩⟩,
+⟨308,⟨2173925912657,3,[2,683],[⟨198931727,5,[2,7,467,30427],[]⟩]⟩⟩,
+⟨12,⟨5212641521377,5,[2,3,31,331],[⟨587969,3,[2,9187],[]⟩]⟩⟩,
+⟨36,⟨4915627208257,7,[2,3,877,1381,21139],[]⟩⟩,
+⟨104,⟨4100454440897,3,[2,11,2207],[⟨2639107,7,[2,3],[⟨146617,10,[2,3,41,149],[]⟩]⟩]⟩⟩,
+⟨6,⟨5380214783137,5,[2,3,131],[⟨427816061,2,[2,5,7],[⟨436547,2,[2,11,19843],[]⟩]⟩]⟩⟩,
+⟨8,⟨5380214785937,3,[2],[⟨336263424121,23,[2,3,5,13],[⟨71851159,3,[2,3],[⟨1330577,3,[2,13,6397],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨4457244401681,6,[2,5,7],[⟨7959365003,2,[2,24071],[⟨165331,11,[2,3,5,11,167],[]⟩]⟩]⟩⟩,
+⟨42,⟨4968662556097,5,[2,3,19,1279],[⟨354971,2,[2,5,7,11,461],[]⟩]⟩⟩,
+⟨156,⟨3637855320817,10,[2,3],[⟨75788652517,2,[2,3,13921],[⟨453683,2,[2,19,11939],[]⟩]⟩]⟩⟩,
+⟨28,⟨5212642115297,3,[2,7,11,2417],[⟨875267,2,[2,7,101,619],[]⟩]⟩⟩,
+⟨42,⟨5049016605697,5,[2,3,7,137,1201,1427],[]⟩⟩,
+⟨12,⟨5494153190257,10,[2,3,149],[⟨256066051,2,[2,3,5],[⟨1707107,2,[2,17,23,37,59],[]⟩]⟩]⟩⟩,
+⟨364,⟨1962913437137,3,[2,151],[⟨812464171,7,[2,3,5,7,17],[⟨227581,6,[2,3,5,3793],[]⟩]⟩]⟩⟩,
+⟨66,⟨4810851451057,13,[2,3,7,73,241],[⟨813847,5,[2,3,11,19,59],[]⟩]⟩⟩,
+⟨18,⟨5494153274497,5,[2,3,89],[⟨53586857,3,[2,17,349,1129],[]⟩]⟩⟩,
+⟨80,⟨4682248833281,3,[2,5,19,29],[⟨6638851,2,[2,3,5,14753],[]⟩]⟩⟩,
+⟨30,⟨5380215591841,7,[2,3,5,157,607],[⟨117617,3,[2,7351],[]⟩]⟩⟩,
+⟨32,⟨5380215830417,3,[2,7],[⟨48037641343,3,[2,3],[⟨8006273557,2,[2,3,17,223],[⟨175993,5,[2,3,7333],[]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨5757125162897,3,[2,137],[⟨2626425713,3,[2,241],[⟨681127,3,[2,3,61,1861],[]⟩]⟩]⟩⟩,
+⟨6,⟨5816822653777,5,[2,3],[⟨121183805287,5,[2,3],[⟨6732433627,2,[2,3],[⟨1122072271,6,[2,3,5,11],[⟨3400219,3,[2,3,139,151],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨5494153979521,19,[2,3,5,10601,89977],[]⟩⟩,
+⟨40,⟨5380217341841,15,[2,5,11,71],[⟨86111033,3,[2,7,107,2053],[]⟩]⟩⟩,
+⟨42,⟨5380217893537,5,[2,3],[⟨56043936391,3,[2,3,5,13],[⟨143702401,11,[2,3,5,14969],[]⟩]⟩]⟩⟩,
+⟨78,⟨4915662543697,15,[2,3,271,5417,69761],[]⟩⟩,
+⟨16,⟨5816822718017,3,[2,3167],[⟨28698407,5,[2,11,89,14657],[]⟩]⟩⟩,
+⟨60,⟨5212654460641,7,[2,3,5,11],[⟨109693907,2,[2,7],[⟨7835279,7,[2,11,29,12281],[]⟩]⟩]⟩⟩,
+⟨80,⟨4968700404401,3,[2,5,19,367],[⟨1781407,3,[2,3,11,2999],[]⟩]⟩⟩,
+⟨4,⟨6091226377937,3,[2,7,71,73,151,69491],[]⟩⟩,
+⟨84,⟨4968709231537,5,[2,3,59],[⟨584829241,7,[2,3,5,17,43,59,113],[]⟩]⟩⟩,
+⟨8,⟨6091226381777,3,[2,37,257,4793,8353],[]⟩⟩,
+⟨208,⟨3555583120337,3,[2,13,47,233],[⟨1560967,3,[2,3,11,67,353],[]⟩]⟩⟩,
+⟨16,⟨6029426294657,3,[2],[⟨47104892927,11,[2,7,13],[⟨258818093,2,[2,13],[⟨382867,3,[2,3,11,5801],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨5757126838417,5,[2,3,11789],[⟨3391301,3,[2,5,11,3083],[]⟩]⟩⟩,
+⟨280,⟨2924261206001,3,[2,5,331],[⟨4417313,3,[2],[⟨138041,3,[2,5,7,17,29],[]⟩]⟩]⟩⟩,
+⟨6,⟨6279479681617,5,[2,3],[⟨43607497789,10,[2,3,59],[⟨20530837,2,[2,3,79,7219],[]⟩]⟩]⟩⟩,
+⟨108,⟨4837008154417,7,[2,3],[⟨100771003217,3,[2,13,137,1571,2251],[]⟩]⟩⟩,
+⟨40,⟨5816825212481,3,[2,5,3889],[⟨4674101,2,[2,5,43,1087],[]⟩]⟩⟩,
+⟨24,⟨6091226709457,11,[2,3,7,31],[⟨18864361,11,[2,3,5,17467],[]⟩]⟩⟩,
+⟨108,⟨4915761577537,5,[2,3],[⟨25602924883,3,[2,3,60521,70507],[]⟩]⟩⟩,
+⟨56,⟨5668451795297,3,[2],[⟨177139118603,2,[2,37],[⟨2393771873,3,[2],[⟨74805371,6,[2,5,661,11317],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨6504586067537,3,[2],[⟨406536629221,2,[2,3,5,383],[⟨5896963,2,[2,3,89,409],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk15 : walk qs 752 data15 = true := by decide +kernel
+
+lemma rng15 : Rng 752 802 := Rng.of walk15 rfl qs_practical
+
+def data16 : List Entry := [
+⟨36,⟨6029427908737,5,[2,3,269],[⟨6485599,3,[2,3,7,51473],[]⟩]⟩⟩,
+⟨176,⟨4170890958257,5,[2,11],[⟨23698244081,3,[2,5,7,101],[⟨418993,20,[2,3,7,29,43],[]⟩]⟩]⟩⟩,
+⟨24,⟨6279480012097,5,[2,3,1621],[⟨6725401,13,[2,3,5,11,1019],[]⟩]⟩⟩,
+⟨8,⟨6569999370497,3,[2,1489],[⟨17235769,7,[2,3,11,65287],[]⟩]⟩⟩,
+⟨28,⟨6279480294977,3,[2,7,37],[⟨378829651,3,[2,3,5],[⟨2525531,2,[2,5,7,109,331],[]⟩]⟩]⟩⟩,
+⟨324,⟨2771671994017,5,[2,3,59,5867,83407],[]⟩⟩,
+⟨2,⟨6769201929377,3,[2,3407],[⟨62089099,2,[2,3,23],[⟨449921,3,[2,5,19,37],[]⟩]⟩]⟩⟩,
+⟨16,⟨6569999431937,3,[2,7993],[⟨3210817,10,[2,3,7,2389],[]⟩]⟩⟩,
+⟨6,⟨6769201930657,7,[2,3,11,19,241],[⟨1399919,11,[2,13,23,2341],[]⟩]⟩⟩,
+⟨42,⟨6216253795777,5,[2,3],[⟨152423,5,[2,17,4483],[]⟩,⟨212411,2,[2,5,11,1931],[]⟩]⟩⟩,
+⟨2,⟨6904497224897,3,[2,19],[⟨5678040481,29,[2,3,5,7],[⟨1689893,2,[2,241,1753],[]⟩]⟩]⟩⟩,
+⟨12,⟨6769201950097,5,[2,3],[⟨141025040627,2,[2,56087],[⟨1257199,3,[2,3],[⟨209533,2,[2,3,19,919],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨6029439189121,33,[2,3,5,71,643,7643],[]⟩⟩,
+⟨308,⟨3054167270177,10,[2,11,23,631,739,809],[]⟩⟩,
+⟨30,⟨6570000176401,11,[2,3,5,179],[⟨10195531,2,[2,3,5,29,11719],[]⟩]⟩⟩,
+⟨20,⟨6769202089361,3,[2,5,23,223],[⟨16497373,2,[2,3,97,14173],[]⟩]⟩⟩,
+⟨8,⟨7007291946737,3,[2,29,179,1901,44381],[]⟩⟩,
+⟨150,⟨4889774596561,17,[2,3,5,7],[⟨2910580117,2,[2,3,4451,54493],[]⟩]⟩⟩,
+⟨32,⟨6669043886177,3,[2,7,109,167],[⟨1635583,3,[2,3,13,1613],[]⟩]⟩⟩,
+⟨28,⟨6769202544017,3,[2,11,3023],[⟨12722917,6,[2,3,71,109,137],[]⟩]⟩⟩,
+⟨16,⟨7007292008177,3,[2,137,149],[⟨21454747,3,[2,3,37,96643],[]⟩]⟩⟩,
+⟨198,⟨4385573082097,5,[2,3],[⟨91366105877,2,[2,38287],[⟨596587,2,[2,3,99431],[]⟩]⟩]⟩⟩,
+⟨368,⟨2694315437057,3,[2,29,1283,70717],[]⟩⟩,
+⟨48,⟨6570004674817,5,[2,3,11,431,54679],[]⟩⟩,
+⟨42,⟨6702307943857,5,[2,3,7,93407],[⟨213553,5,[2,3,1483],[]⟩]⟩⟩,
+⟨16,⟨7181161958897,3,[2,4549],[⟨98664019,3,[2,3],[⟨16444003,2,[2,3],[⟨2740667,2,[2,89,173],[]⟩]⟩]⟩]⟩⟩,
+⟨162,⟨4969348191937,5,[2,3,113],[⟨76348147,2,[2,3,7,71,25603],[]⟩]⟩⟩,
+⟨20,⟨7181162053361,3,[2,5,8963],[⟨10015009,17,[2,3],[⟨104323,5,[2,3,17387],[]⟩]⟩]⟩⟩,
+⟨208,⟨4434585144497,5,[2,13],[⟨1640009299,2,[2,3],[⟨273334883,2,[2,139,281,3499],[]⟩]⟩]⟩⟩,
+⟨150,⟨5213147750641,7,[2,3,5,1051,1319,1741],[]⟩⟩,
+⟨56,⟨6669052672097,3,[2],[⟨208407896003,2,[2,7433],[⟨14019097,10,[2,3,7,13,131],[]⟩]⟩]⟩⟩,
+⟨512,⟨1836047766017,3,[2],[⟨3586030793,3,[2],[⟨448253849,3,[2,7,827,9679],[]⟩]⟩]⟩⟩,
+⟨30,⟨7181162703361,35,[2,3,5,353],[⟨882953,3,[2,7,15767],[]⟩]⟩⟩,
+⟨56,⟨6769211763857,3,[2,43,73],[⟨134780419,2,[2,3,37,157,1289],[]⟩]⟩⟩,
+⟨2,⟨7759350084737,3,[2,47123],[⟨1286419,3,[2,3,7,109,281],[]⟩]⟩⟩,
+⟨54,⟨6870493490977,10,[2,3],[⟨2650653353,3,[2,59],[⟨5615791,6,[2,3,5],[⟨187193,3,[2,23399],[]⟩]⟩]⟩]⟩⟩,
+⟨378,⟨2850242957137,10,[2,3,23,83,349,3301],[]⟩⟩,
+⟨196,⟨4812308265377,3,[2,31],[⟨4851117203,2,[2,19,167,293,2609],[]⟩]⟩⟩,
+⟨108,⟨6091362426577,5,[2,3,7,73,149],[⟨1666733,2,[2,41,10163],[]⟩]⟩⟩,
+⟨128,⟨5817091087937,3,[2,47],[⟨1933873367,5,[2],[⟨966936683,2,[2,1667],[⟨290023,3,[2,3,48337],[]⟩]⟩]⟩]⟩⟩,
+⟨64,⟨6870501765137,3,[2],[⟨429406360321,31,[2,3,5,7,1907,8377],[]⟩]⟩⟩,
+⟨84,⟨6570049153537,5,[2,3,11,3917,33091],[]⟩⟩,
+⟨60,⟨7007304902641,11,[2,3,5,7],[⟨4171014823,3,[2,3,13,733,72953],[]⟩]⟩⟩,
+⟨32,⟨7538589479777,3,[2,3617],[⟨65131579,2,[2,3],[⟨3618421,2,[2,3,5,13,4639],[]⟩]⟩]⟩⟩,
+⟨78,⟨6769238944417,5,[2,3,13,89,3917,15559],[]⟩⟩,
+⟨72,⟨6904524098737,5,[2,3,11,2129],[⟨227489,3,[2,7109],[]⟩]⟩⟩,
+⟨2,⟨8215383330017,3,[2],[⟨256730729063,5,[2,83],[⟨1546570657,5,[2,3,31,311,557],[]⟩]⟩]⟩⟩,
+⟨60,⟨7181174853361,13,[2,3,5,151,467],[⟨141439,3,[2,3,11,2143],[]⟩]⟩⟩,
+⟨2,⟨8293299876497,3,[2,19],[⟨130981,6,[2,3,5,37,59],[]⟩,⟨208279,11,[2,3,7,19,29],[]⟩]⟩⟩,
+⟨8,⟨8215383334097,3,[2,31,37,4153],[⟨107791,3,[2,3,5,3593],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk16 : walk qs 802 data16 = true := by decide +kernel
+
+lemma rng16 : Rng 802 852 := Rng.of walk16 rfl qs_practical
+
+def data17 : List Entry := [
+⟨144,⟨5907667873057,5,[2,3],[⟨61538207011,2,[2,3,5,7,17,71,107,2269],[]⟩]⟩⟩,
+⟨48,⟨7538593739617,5,[2,3,73],[⟨358570859,2,[2,769],[⟨233141,2,[2,5,11657],[]⟩]⟩]⟩⟩,
+⟨100,⟨6669142837601,6,[2,5,157],[⟨53098271,7,[2,5,79,67213],[]⟩]⟩⟩,
+⟨90,⟨6870550597921,7,[2,3,5,197],[⟨2691041,3,[2,5,11,139],[]⟩]⟩⟩,
+⟨12,⟨8332465353937,5,[2,3,89,12301],[⟨158563,2,[2,3,23,383],[]⟩]⟩⟩,
+⟨220,⟨4971002004401,3,[2,5,829],[⟨14990959,3,[2,3,499,1669],[]⟩]⟩⟩,
+⟨48,⟨7722229382737,5,[2,3,11,691],[⟨21165607,3,[2,3,7,11,15271],[]⟩]⟩⟩,
+⟨20,⟨8293300036481,3,[2,5,179],[⟨72392633,3,[2,13],[⟨696083,2,[2,17,59,347],[]⟩]⟩]⟩⟩,
+⟨20,⟨8332465493201,3,[2,5,23,1667],[⟨543313,5,[2,3,7,11],[]⟩]⟩⟩,
+⟨28,⟨8215383944657,5,[2,7,45139],[⟨1625017,10,[2,3,67709],[]⟩]⟩⟩,
+⟨56,⟨7722233908817,5,[2,7,127],[⟨77557387,2,[2,3],[⟨12926231,13,[2,5,23,43,1307],[]⟩]⟩]⟩⟩,
+⟨32,⟨8215384378577,3,[2,19],[⟨112181,2,[2,5,71,79],[]⟩,⟨240899,6,[2,7,17207],[]⟩]⟩⟩,
+⟨30,⟨8293300686481,11,[2,3,5],[⟨34555419527,5,[2],[⟨17277709763,2,[2,47],[⟨183805423,5,[2,3,29],[⟨1056353,3,[2,11,3001],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨8813351876737,5,[2,3,11,23,43],[⟨191791,15,[2,3,5,2131],[]⟩]⟩⟩,
+⟨740,⟨1264348850561,3,[2,5],[⟨1975545079,12,[2,3,13,17,47,31699],[]⟩]⟩⟩,
+⟨126,⟨6669294884977,10,[2,3,89],[⟨1561164533,2,[2,37,1663,6343],[]⟩]⟩⟩,
+⟨126,⟨6702556879537,10,[2,3,7],[⟨19948085951,19,[2,5,13],[⟨30689363,2,[2,11,233,5987],[]⟩]⟩]⟩⟩,
+⟨4,⟨9019744817777,3,[2,7,11,47,9677,16097],[]⟩⟩,
+⟨160,⟨6216906044081,3,[2,5,3389],[⟨22930459,2,[2,3,173,22091],[]⟩]⟩⟩,
+⟨132,⟨6702608427937,5,[2,3,167],[⟨418076873,3,[2,137,349,1093],[]⟩]⟩⟩,
+⟨2,⟨9187452028577,3,[2,139],[⟨2065524287,5,[2,7,5867,25147],[]⟩]⟩⟩,
+⟨12,⟨9019744838257,5,[2,3],[⟨187911350797,5,[2,3,13],[⟨92658457,10,[2,3,11],[⟨116993,3,[2,457],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨9187452029857,5,[2,3,359,3727,71527],[]⟩⟩,
+⟨8,⟨9187452032657,3,[2,769],[⟨746704489,7,[2,3],[⟨31112687,5,[2,11,17,41,2029],[]⟩]⟩]⟩⟩,
+⟨84,⟨7722273861457,5,[2,3,7,11],[⟨27134543,5,[2,37],[⟨366683,2,[2,139,1319],[]⟩]⟩]⟩⟩,
+⟨30,⟨8813352685441,7,[2,3,5,1153],[⟨3981169,17,[2,3,27647],[]⟩]⟩⟩,
+⟨2,⟨9443384314097,3,[2,57287],[⟨10302713,3,[2,7,19,23,421],[]⟩]⟩⟩,
+⟨88,⟨7759410054257,5,[2,7,1229,6857,8221],[]⟩⟩,
+⟨180,⟨6217300444081,7,[2,3,5,11,40823,57689],[]⟩⟩,
+⟨2,⟨9573337234577,3,[2],[⟨658219,3,[2,3,11,9973],[]⟩,⟨909019,2,[2,3,11,4591],[]⟩]⟩⟩,
+⟨64,⟨8332482110417,3,[2],[⟨520780131901,2,[2,3,5,7,37],[⟨2234149,14,[2,3,7,26597],[]⟩]⟩]⟩⟩,
+⟨24,⟨9187452360337,5,[2,3],[⟨400313,3,[2,11,4549],[]⟩,⟨478139,2,[2],[⟨239069,2,[2,59,1013],[]⟩]⟩]⟩⟩,
+⟨20,⟨9314759096081,3,[2,5,29,37,43,227,11117],[]⟩⟩,
+⟨160,⟨6702960192161,3,[2,5],[⟨41893501201,14,[2,3,5,17],[⟨2053603,3,[2,3],[⟨114089,3,[2,13,1097],[]⟩]⟩]⟩]⟩⟩,
+⟨162,⟨6702993579697,5,[2,3,22859],[⟨6109003,2,[2,3],[⟨339389,10,[2,7,17,23,31],[]⟩]⟩]⟩⟩,
+⟨32,⟨9187453077137,3,[2,1523],[⟨377029427,2,[2,19],[⟨9921827,2,[2],[⟨4960913,3,[2,11,71,397],[]⟩]⟩]⟩]⟩⟩,
+⟨108,⟨7722360123217,5,[2,3],[⟨140411,2,[2,5,19,739],[]⟩,⟨1145797,6,[2,3,95483],[]⟩]⟩⟩,
+⟨78,⟨8332502348257,7,[2,3,181],[⟨479540881,11,[2,3,5,7,13,563],[]⟩]⟩⟩,
+⟨112,⟨7722381426257,3,[2,7,59],[⟨166948751,7,[2,5],[⟨133559,17,[2,43,1553],[]⟩]⟩]⟩⟩,
+⟨84,⟨8293349663617,10,[2,3,4139],[⟨5217991,3,[2,3,5],[⟨173933,3,[2,11,59,67],[]⟩]⟩]⟩⟩,
+⟨60,⟨8813364835441,7,[2,3,5,11,15013],[⟨222367,3,[2,3,37061],[]⟩]⟩⟩,
+⟨64,⟨8772518886497,3,[2,20483],[⟨13383841,57,[2,3,5,27883],[]⟩]⟩⟩,
+⟨180,⟨6670092597601,7,[2,3,5,397],[⟨7000517,2,[2],[⟨1750129,7,[2,3,19,101],[]⟩]⟩]⟩⟩,
+⟨240,⟨5760442918801,11,[2,3,5,1373],[⟨1165421,2,[2,5,58271],[]⟩]⟩⟩,
+⟨128,⟨7648640329217,3,[2,26951],[⟨554293,5,[2,3,89,173],[]⟩]⟩⟩,
+⟨6,⟨10197605571457,11,[2,3,12853],[⟨2066153,3,[2,11,53,443],[]⟩]⟩⟩,
+⟨36,⟨9573338914177,7,[2,3,16301],[⟨1529389,6,[2,3,7,17],[]⟩]⟩⟩,
+⟨88,⟨8530437473297,3,[2,67,647],[⟨12299069,2,[2,347,8861],[]⟩]⟩⟩,
+⟨162,⟨7181850640897,10,[2,3,191,257,31751],[]⟩⟩,
+⟨12,⟨10243334692177,5,[2,3,419],[⟨509314573,2,[2,3,13,563,1933],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk17 : walk qs 852 data17 = true := by decide +kernel
+
+lemma rng17 : Rng 852 902 := Rng.of walk17 rfl qs_practical
+
+def data18 : List Entry := [
+⟨304,⟨5057554211057,3,[2,43,53,113,349,3517],[]⟩⟩,
+⟨64,⟨9187468805777,3,[2],[⟨155137,13,[2,3,101],[]⟩,⟨3701353,11,[2,3,19,8117],[]⟩]⟩⟩,
+⟨18,⟨10243334776417,5,[2,3,7],[⟨121963,2,[2,3,20327],[]⟩,⟨124981,2,[2,3,5,2083],[]⟩]⟩⟩,
+⟨56,⟨9443394148577,3,[2,31,1033],[⟨9215441,15,[2,5,13,8861],[]⟩]⟩⟩,
+⟨78,⟨9019781832577,5,[2,3,29,83],[⟨9758627,2,[2],[⟨4879313,3,[2,23,13259],[]⟩]⟩]⟩⟩,
+⟨2,⟨10756569837857,3,[2,19,23],[⟨769205509,6,[2,3],[⟨64100459,2,[2,101,223,1423],[]⟩]⟩]⟩⟩,
+⟨32,⟨10106607918497,3,[2,9521],[⟨33172093,5,[2,3,43,2381],[]⟩]⟩⟩,
+⟨28,⟨10243335286097,3,[2,11,641,1747,51973],[]⟩⟩,
+⟨18,⟨10520947552177,7,[2,3,2237],[⟨32660767,3,[2,3],[⟨604829,2,[2,7,21601],[]⟩]⟩]⟩⟩,
+⟨112,⟨8530534855697,3,[2,7],[⟨76165489783,3,[2,3,23,127],[⟨482873,3,[2,13,4643],[]⟩]⟩]⟩⟩,
+⟨156,⟨7722816315217,5,[2,3,241,18077,36931],[]⟩⟩,
+⟨84,⟨9187501815697,11,[2,3],[⟨330041,11,[2,5,37,223],[]⟩,⟨579947,2,[2],[⟨289973,2,[2,72493],[]⟩]⟩]⟩⟩,
+⟨200,⟨7008891942641,3,[2,5,7],[⟨12515878469,2,[2],[⟨3128969617,5,[2,3,29,691,3253],[]⟩]⟩]⟩⟩,
+⟨132,⟨8293603472257,5,[2,3,241,907,98807],[]⟩⟩,
+⟨30,⟨10520948257201,11,[2,3,5,19,11113,13841],[]⟩⟩,
+⟨56,⟨9971262271937,3,[2,7,8039],[⟨2768663,5,[2,13],[⟨106487,5,[2,37,1439],[]⟩]⟩]⟩⟩,
+⟨4,⟨11239665258977,3,[2,7,11,521],[⟨8755379,2,[2,881,4969],[]⟩]⟩⟩,
+⟨48,⟨10243339979857,5,[2,3,283],[⟨754073909,2,[2,7,2767,9733],[]⟩]⟩⟩,
+⟨140,⟨8332849493201,3,[2,5,641],[⟨32499413,3,[2,11],[⟨738623,5,[2,23,16057],[]⟩]⟩]⟩⟩,
+⟨88,⟨9443444283617,3,[2,7,83,1201],[⟨422923,2,[2,3,70487],[]⟩]⟩⟩,
+⟨32,⟨10756570886417,3,[2,43,163],[⟨95917489,7,[2,3,227,8803],[]⟩]⟩⟩,
+⟨644,⟨2252526594497,3,[2],[⟨35195728039,3,[2,3],[⟨5865954673,5,[2,3,2383,51283],[]⟩]⟩]⟩⟩,
+⟨88,⟨9573397204097,3,[2,11],[⟨6799287787,2,[2,3,79,163,88003],[]⟩]⟩⟩,
+⟨476,⟨3605048030417,3,[2,7,17],[⟨38640971,2,[2,5],[⟨3864097,15,[2,3,13417],[]⟩]⟩]⟩⟩,
+⟨20,⟨11239665418721,3,[2,5,10247],[⟨6855461,2,[2,5,127,2699],[]⟩]⟩⟩,
+⟨120,⟨9019952177521,21,[2,3,5,239],[⟨157251607,3,[2,3,967,27103],[]⟩]⟩⟩,
+⟨78,⟨9971289452497,11,[2,3,983],[⟨211327769,3,[2,457,57803],[]⟩]⟩⟩,
+⟨104,⟨9443501299937,3,[2,11],[⟨26828128693,2,[2,3,9067,27397],[]⟩]⟩⟩,
+⟨100,⟨9573437234561,3,[2,5,37],[⟨404283667,5,[2,3],[⟨67380611,2,[2,5,11,47,13033],[]⟩]⟩]⟩⟩,
+⟨72,⟨10243361545297,5,[2,3,11],[⟨19400305957,2,[2,3,17,9413,10103],[]⟩]⟩⟩,
+⟨16,⟨11637711430817,3,[2,25229],[⟨14415097,5,[2,3,349,1721],[]⟩]⟩⟩,
+⟨132,⟨9020048413297,5,[2,3,643],[⟨292251439,7,[2,3],[⟨16236191,11,[2,5,17,95507],[]⟩]⟩]⟩⟩,
+⟨6,⟨11994592350337,17,[2,3,23,17159,79147],[]⟩⟩,
+⟨2,⟨12150027804737,3,[2,47],[⟨4039237967,5,[2,23,367],[⟨239263,3,[2,3,39877],[]⟩]⟩]⟩⟩,
+⟨4,⟨12150027804977,3,[2,97],[⟨7828626163,3,[2,3,7,239],[⟨779899,3,[2,3,7,31,599],[]⟩]⟩]⟩⟩,
+⟨272,⟨6575472998657,3,[2,101],[⟨254311301,2,[2,5],[⟨2543113,5,[2,3,11,13,19],[]⟩]⟩]⟩⟩,
+⟨8,⟨12150027808817,3,[2,37,32341],[⟨634603,2,[2,3],[⟨105767,5,[2,52883],[]⟩]⟩]⟩⟩,
+⟨264,⟨6774059461777,15,[2,3,283],[⟨498679289,3,[2],[⟨62334911,7,[2,5,11],[⟨566681,3,[2,5,31,457],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨12412437950657,3,[2,421,16249,28351],[]⟩⟩,
+⟨8,⟨12306969084737,3,[2,197,997],[⟨979061,7,[2,5,48953],[]⟩]⟩⟩,
+⟨36,⟨11637713044897,5,[2,3,29],[⟨4180213019,2,[2],[⟨2090106509,2,[2,7,23,73,1933],[]⟩]⟩]⟩⟩,
+⟨6,⟨12465425872177,5,[2,3,19,311],[⟨43949293,2,[2,3],[⟨3662441,3,[2,5,19,61,79],[]⟩]⟩]⟩⟩,
+⟨56,⟨11239675093217,3,[2,23,173,331],[⟨266687,7,[2,7,43,443],[]⟩]⟩⟩,
+⟨28,⟨11994592963697,3,[2,7,37,61],[⟨6778567,3,[2,3,41843],[]⟩]⟩⟩,
+⟨12,⟨12465425891617,5,[2,3,449],[⟨289194179,2,[2,7,13,43,5279],[]⟩]⟩⟩,
+⟨160,⟨9020400177521,3,[2,5,19,151,5981,6571],[]⟩⟩,
+⟨64,⟨11239682035937,3,[2,31,317],[⟨1152979,7,[2,3,59,3257],[]⟩]⟩⟩,
+⟨30,⟨12150028614721,17,[2,3,5,593],[⟨21342799,3,[2,3,79,5003],[]⟩]⟩⟩,
+⟨272,⟨7012765574897,3,[2],[⟨438297848431,7,[2,3,5,13,61,467,39451],[]⟩]⟩⟩,
+⟨30,⟨12254488220881,41,[2,3,5,43,751],[⟨527053,2,[2,3,167,263],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk18 : walk qs 902 data18 = true := by decide +kernel
+
+lemma rng18 : Rng 902 952 := Rng.of walk18 rfl qs_practical
+
+def data19 : List Entry := [
+⟨2,⟨13059557667617,3,[2,271,21863,68881],[]⟩⟩,
+⟨28,⟨12412438565297,3,[2,7,11],[⟨10075031303,5,[2,7,199,1697,2131],[]⟩]⟩⟩,
+⟨28,⟨12465426485537,3,[2,37,103,853],[⟨119831,19,[2,5,23,521],[]⟩]⟩⟩,
+⟨32,⟨12412438999217,5,[2,29,71,787],[⟨478747,3,[2,3,26597],[]⟩]⟩⟩,
+⟨32,⟨12465426919457,5,[2,7,19,251,269,6197],[]⟩⟩,
+⟨36,⟨12412439630257,5,[2,3,23,29],[⟨387694891,3,[2,3,5,11,11867],[]⟩]⟩⟩,
+⟨84,⟨11239715045857,5,[2,3,11],[⟨10643669551,3,[2,3,5],[⟨23652599,11,[2,331,35729],[]⟩]⟩]⟩⟩,
+⟨16,⟨13059557733137,3,[2,137],[⟨5957827433,3,[2],[⟨744728429,2,[2,41,1237,3671],[]⟩]⟩]⟩⟩,
+⟨12,⟨13225215969937,10,[2,3,587,1409],[⟨111043,2,[2,3,31,199],[]⟩]⟩⟩,
+⟨144,⟨9971682419137,10,[2,3,1933],[⟨26868001,7,[2,3,5,2239],[]⟩]⟩⟩,
+⟨56,⟨12150037639217,3,[2],[⟨759377352451,2,[2,3,5,79],[⟨64082477,2,[2],[⟨16020619,2,[2,3,163,16381],[]⟩]⟩]⟩]⟩⟩,
+⟨192,⟨9021103772017,10,[2,3,7,47],[⟨571245173,2,[2,269],[⟨530897,3,[2,33181],[]⟩]⟩]⟩⟩,
+⟨48,⟨12465431179297,7,[2,3],[⟨129848241451,3,[2,3,5,17,31,131,12539],[]⟩]⟩⟩,
+⟨56,⟨12306978915137,3,[2,10079],[⟨19078931,2,[2,5,13,17,89,97],[]⟩]⟩⟩,
+⟨84,⟨11637761152417,15,[2,3,7,19,29,59,67,7951],[]⟩⟩,
+⟨2,⟨13903658595137,3,[2,587],[⟨370093127,5,[2,13,67],[⟨212453,2,[2,53113],[]⟩]⟩]⟩⟩,
+⟨104,⟨11239782244577,3,[2],[⟨351243195143,5,[2,7],[⟨25088799653,2,[2,7,191,1297,3617],[]⟩]⟩]⟩⟩,
+⟨24,⟨13392445597537,5,[2,3,39541],[⟨3528101,2,[2,5,35281],[]⟩]⟩⟩,
+⟨32,⟨13225216997777,3,[2,7],[⟨118082294623,5,[2,3,131,269],[⟨186161,3,[2,5,13,179],[]⟩]⟩]⟩⟩,
+⟨80,⟨11994633309041,3,[2,5,107,12641],[⟨110849,3,[2,433],[]⟩]⟩⟩,
+⟨36,⟨13225217628817,7,[2,3,109,3433],[⟨245437,2,[2,3,113,181],[]⟩]⟩⟩,
+⟨192,⟨9444743268577,5,[2,3,7,11,31],[⟨5888009,3,[2,7],[⟨105143,5,[2,52571],[]⟩]⟩]⟩⟩,
+⟨160,⟨10198260930161,7,[2,5],[⟨127478261627,2,[2,2441],[⟨26111893,5,[2,3],[⟨2175991,3,[2,3,5,72533],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨13961350112657,3,[2],[⟨872584382041,19,[2,3,5,7,317,367,8929],[]⟩]⟩⟩,
+⟨120,⟨11239872618721,7,[2,3,5],[⟨23416401289,11,[2,3,7,47],[⟨2965603,2,[2,3],[⟨494267,2,[2,19,13007],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨13961350207121,3,[2,5,83,1361],[⟨1544903,5,[2],[⟨772451,2,[2,5,7,2207],[]⟩]⟩]⟩⟩,
+⟨78,⟨12412474965697,5,[2,3,13,1223],[⟨4066187,2,[2],[⟨2033093,2,[2],[⟨508273,5,[2,3,10589],[]⟩]⟩]⟩]⟩⟩,
+⟨204,⟨9445116205537,5,[2,3,11,3821],[⟨212801,3,[2,5,7,19],[]⟩]⟩⟩,
+⟨88,⟨12254547380417,3,[2,11,3733],[⟨4663013,2,[2,41,28433],[]⟩]⟩⟩,
+⟨150,⟨10757076087841,7,[2,3,5,19,101,131,239,373],[]⟩⟩,
+⟨90,⟨12307034690641,14,[2,3,5],[⟨105541,2,[2,3,5,1759],[]⟩,⟨161957,2,[2,19,2131],[]⟩]⟩⟩,
+⟨64,⟨13059574444817,3,[2,41593],[⟨19624057,5,[2,3],[⟨817669,6,[2,3,67,113],[]⟩]⟩]⟩⟩,
+⟨36,⟨13903660274737,5,[2,3,359],[⟨806851223,5,[2],[⟨403425611,2,[2,5,7,373,15451],[]⟩]⟩]⟩⟩,
+⟨18,⟨14488688677777,5,[2,3],[⟨301847680787,2,[2,173,1543],[⟨565387,2,[2,3,17,23,241],[]⟩]⟩]⟩⟩,
+⟨160,⟨10757225197841,3,[2,5,11],[⟨12224119543,3,[2,3,15809],[⟨128873,3,[2,89,181],[]⟩]⟩]⟩⟩,
+⟨60,⟨13392458225761,7,[2,3,5,409],[⟨68217493,5,[2,3,7,37,47,467],[]⟩]⟩⟩,
+⟨128,⟨11637979800737,3,[2,73,347],[⟨14357383,5,[2,3,13,23,53,151],[]⟩]⟩⟩,
+⟨28,⟨14429370171857,3,[2,6553],[⟨137621797,5,[2,3,13,37,113,211],[]⟩]⟩⟩,
+⟨66,⟨13392464240497,5,[2,3,11],[⟨25364515607,5,[2,233],[⟨54430291,3,[2,3,5],[⟨604781,2,[2,5,11,2749],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨14488689382801,19,[2,3,5,14887],[⟨811037,2,[2,17,11927],[]⟩]⟩⟩,
+⟨104,⟨12465542856737,3,[2,2819],[⟨138186667,2,[2,3,2347,3271],[]⟩]⟩⟩,
+⟨84,⟨13059607454737,10,[2,3,173,1471],[⟨1069129,7,[2,3,31,479],[]⟩]⟩⟩,
+⟨156,⟨11240257499617,5,[2,3,83,4729],[⟨298303,3,[2,3,83,599],[]⟩]⟩⟩,
+⟨2,⟨15588038452577,3,[2,47,173,3919,15287],[]⟩⟩,
+⟨84,⟨13225265736337,5,[2,3,47],[⟨1954087727,5,[2,3761],[⟨259783,17,[2,3,29,1493],[]⟩]⟩]⟩⟩,
+⟨104,⟨12733031744897,3,[2,79],[⟨1259200133,3,[2,17,37,43,103,113],[]⟩]⟩⟩,
+⟨88,⟨13225275918737,3,[2,7],[⟨118082820703,3,[2,3,7,11,15749,16229],[]⟩]⟩⟩,
+⟨24,⟨15153339399217,5,[2,3],[⟨315694570817,3,[2],[⟨4932727669,2,[2,3,11,37,61,5519],[]⟩]⟩]⟩⟩,
+⟨12,⟨15588038473297,7,[2,3],[⟨472349,2,[2,263,449],[]⟩,⟨687523,2,[2,3,11,947],[]⟩]⟩⟩,
+⟨112,⟨12733072110977,5,[2,7,23,6581,93887],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk19 : walk qs 952 data19 = true := by decide +kernel
+
+lemma rng19 : Rng 952 1002 := Rng.of walk19 rfl qs_practical
+
+def data20 : List Entry := [
+⟨6,⟨15904215785377,5,[2,3,19],[⟨968824061,2,[2,5,19,701,3637],[]⟩]⟩⟩,
+⟨6,⟨15968023993297,5,[2,3,23,61],[⟨26345701,30,[2,3,5,73,401],[]⟩]⟩⟩,
+⟨4,⟨16096216216337,3,[2,19,739,3229,22189],[]⟩⟩,
+⟨16,⟨15777173323937,3,[2,191,33377,77339],[]⟩⟩,
+⟨24,⟨15588038784337,5,[2,3],[⟨104959,3,[2,3,7,17],[]⟩,⟨3094073,3,[2,439,881],[]⟩]⟩⟩,
+⟨2,⟨16354914662657,3,[2,1103],[⟨57920567,5,[2,11,1321,1993],[]⟩]⟩⟩,
+⟨36,⟨15338511786097,5,[2,3],[⟨106517442959,7,[2],[⟨53258721479,17,[2,23,22111,52363],[]⟩]⟩]⟩⟩,
+⟨144,⟨12307399062337,5,[2,3,7,599],[⟨5095877,2,[2,19,3529],[]⟩]⟩⟩,
+⟨2,⟨16550975387537,3,[2,31],[⟨33368901991,6,[2,3,5,59],[⟨18852487,5,[2,3,419,7499],[]⟩]⟩]⟩⟩,
+⟨120,⟨13059765027601,7,[2,3,5],[⟨10883137523,2,[2,59,229],[⟨402751,3,[2,3,5,179],[]⟩]⟩]⟩⟩,
+⟨6,⟨16550975388817,5,[2,3,11,47],[⟨222315917,3,[2,67],[⟨829537,5,[2,3,8641],[]⟩]⟩]⟩⟩,
+⟨8,⟨16550975391617,3,[2,103,977],[⟨1284937,7,[2,3,37,1447],[]⟩]⟩⟩,
+⟨16,⟨16354914728177,3,[2],[⟨1022182170511,3,[2,3,5,449,8117,9349],[]⟩]⟩⟩,
+⟨42,⟨15588041564257,5,[2,3,7,19],[⟨1220867917,6,[2,3,31,83,39541],[]⟩]⟩⟩,
+⟨4,⟨16881653995697,3,[2,7,47,5197],[⟨617087,5,[2,31,37,269],[]⟩]⟩⟩,
+⟨16,⟨16550975453057,3,[2,11],[⟨11754954157,2,[2,3,11],[⟨89052683,2,[2,4423,10067],[]⟩]⟩]⟩⟩,
+⟨18,⟨16550975492497,11,[2,3],[⟨156157,6,[2,3,7,11,13],[]⟩,⟨736037,2,[2,7,97,271],[]⟩]⟩⟩,
+⟨160,⟨12413093310641,3,[2,5,11,19,113],[⟨6569999,7,[2],[⟨3284999,7,[2,23,71413],[]⟩]⟩]⟩⟩,
+⟨36,⟨16096217895697,5,[2,3,71191],[⟨4710397,2,[2,3,37,103],[]⟩]⟩⟩,
+⟨30,⟨16354915472641,26,[2,3,5],[⟨4259092571,2,[2,5,37],[⟨11511061,2,[2,3,5,11,107,163],[]⟩]⟩]⟩⟩,
+⟨32,⟨16354915711217,5,[2,23,277],[⟨160442981,2,[2,5,31],[⟨258779,2,[2,13,37,269],[]⟩]⟩]⟩⟩,
+⟨16,⟨16948379884817,3,[2,347,359],[⟨8503237,2,[2,3,7,41,823],[]⟩]⟩⟩,
+⟨18,⟨16948379924257,7,[2,3,11,89],[⟨180332609,3,[2,47,59951],[]⟩]⟩⟩,
+⟨32,⟨16550976436097,3,[2,66403],[⟨1947269,2,[2],[⟨486817,10,[2,3,11,461],[]⟩]⟩]⟩⟩,
+⟨54,⟨15904224287137,5,[2,3],[⟨18407666999,7,[2,7,197],[⟨6674281,7,[2,3,5,55619],[]⟩]⟩]⟩⟩,
+⟨24,⟨16948380151057,7,[2,3,1987],[⟨177700681,19,[2,3,5,31,15923],[]⟩]⟩⟩,
+⟨224,⟨11242182889697,3,[2,11,751],[⟨42527323,2,[2,3,23,97,353],[]⟩]⟩⟩,
+⟨28,⟨16948380433937,5,[2,7,28309],[⟨5345467,3,[2,3,7,137,929],[]⟩]⟩⟩,
+⟨6,⟨17764614907777,5,[2,3,11,439,461,2309],[]⟩⟩,
+⟨32,⟨16948380867857,3,[2],[⟨1059273804241,53,[2,3,5],[⟨490404539,2,[2,13,857,1693],[]⟩]⟩]⟩⟩,
+⟨24,⟨17284981197217,5,[2,3,43,46727,89611],[]⟩⟩,
+⟨234,⟨11242663478257,5,[2,3,7,43],[⟨778146697,5,[2,3,457,7883],[]⟩]⟩⟩,
+⟨28,⟨17284981480097,3,[2,11,101,109],[⟨4460447,5,[2,73,137,223],[]⟩]⟩⟩,
+⟨162,⟨13225904696737,5,[2,3],[⟨45923280197,2,[2,47,2557,95531],[]⟩]⟩⟩,
+⟨18,⟨17764615011457,5,[2,3],[⟨5140224251,7,[2,5,7],[⟨2937271,7,[2,3,5,7,71,197],[]⟩]⟩]⟩⟩,
+⟨4,⟨18324914739377,3,[2,7,229,349],[⟨292459,10,[2,3,79,617],[]⟩]⟩⟩,
+⟨48,⟨16881659303857,5,[2,3],[⟨351701235497,3,[2,13],[⟨3381742649,3,[2,41,59],[⟨174749,3,[2,7,79],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨16550988347521,7,[2,3,5,11,31],[⟨8426497,5,[2,3,13,211],[]⟩]⟩⟩,
+⟨100,⟨15338610106481,3,[2,5],[⟨191732626331,2,[2,5,7,31,67,79,16693],[]⟩]⟩⟩,
+⟨12,⟨18324914759857,5,[2,3,31,233],[⟨17618213,2,[2],[⟨4404553,5,[2,3],[⟨183523,2,[2,3,73,419],[]⟩]⟩]⟩]⟩⟩,
+⟨84,⟨15968073779137,10,[2,3,19],[⟨486357023,5,[2,19,79],[⟨162011,2,[2,5,17,953],[]⟩]⟩]⟩⟩,
+⟨2,⟨18825957754337,3,[2,1069],[⟨550337867,2,[2,13,67,431,733],[]⟩]⟩⟩,
+⟨48,⟨17284986173857,7,[2,3],[⟨180051939311,19,[2,5,37],[⟨486626863,3,[2,3],[⟨81104477,2,[2,173],[⟨117203,2,[2,58601],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨72,⟨16551002261377,7,[2,3,11,7013,16931],[]⟩⟩,
+⟨112,⟨15338667458417,3,[2,389],[⟨2464438859,2,[2,7,5897,29851],[]⟩]⟩⟩,
+⟨54,⟨17284989368497,5,[2,3],[⟨360103945177,5,[2,3,31,197],[⟨818969,3,[2,167,613],[]⟩]⟩]⟩⟩,
+⟨32,⟨18113273177537,3,[2,139,211,229,42139],[]⟩⟩,
+⟨16,⟨18753758640257,3,[2],[⟨137737,5,[2,3,1913],[]⟩,⟨1063721,3,[2,5,7,29,131],[]⟩]⟩⟩,
+⟨30,⟨18324915549121,19,[2,3,5,113,131,229,1877],[]⟩⟩,
+⟨48,⟨17764620214897,5,[2,3,23,43,613,67829],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk20 : walk qs 1002 data20 = true := by decide +kernel
+
+lemma rng20 : Rng 1002 1052 := Rng.of walk20 rfl qs_practical
+
+def data21 : List Entry := [
+⟨64,⟨17284997642657,3,[2],[⟨540156176333,2,[2,541,9239,27017],[]⟩]⟩⟩,
+⟨6,⟨19411082452897,5,[2,3,199],[⟨1016074249,26,[2,3,7,19],[⟨318319,3,[2,3,7,11,13,53],[]⟩]⟩]⟩⟩,
+⟨228,⟨12468128207137,5,[2,3,7],[⟨2650537459,2,[2,3,43,47,149,163],[]⟩]⟩⟩,
+⟨320,⟨10253820431441,3,[2,5],[⟨128172755393,3,[2,11],[⟨182063573,2,[2,109],[⟨417577,5,[2,3,127,137],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨19411082472337,5,[2,3,397],[⟨1018633631,7,[2,5,7],[⟨14551909,2,[2,3,7,191,907],[]⟩]⟩]⟩⟩,
+⟨96,⟨16551060322177,7,[2,3],[⟨14367239863,5,[2,3],[⟨2394539977,5,[2,3,29,283,12157],[]⟩]⟩]⟩⟩,
+⟨2,⟨19934162223377,3,[2],[⟨1245885138961,13,[2,3,5,7,11,151],[⟨446477,2,[2,23,211],[]⟩]⟩]⟩⟩,
+⟨90,⟨16881719605441,7,[2,3,5,47,8887,42101],[]⟩⟩,
+⟨20,⟨19411082611601,3,[2,5,83],[⟨584671163,2,[2,73],[⟨4004597,2,[2,491,2039],[]⟩]⟩]⟩⟩,
+⟨512,⟨6771024308897,3,[2,593],[⟨356820421,10,[2,3,5,11,131,4127],[]⟩]⟩⟩,
+⟨60,⟨18113285088961,14,[2,3,5],[⟨18868005301,2,[2,3,5,53,59,20113],[]⟩]⟩⟩,
+⟨36,⟨19043808173857,5,[2,3,71,1873],[⟨497239,3,[2,3,7,11839],[]⟩]⟩⟩,
+⟨176,⟨14489648085377,3,[2],[⟨113200375667,2,[2,7],[⟨8085741119,7,[2,7,13,19,41,107],[]⟩]⟩]⟩⟩,
+⟨60,⟨18324927699121,19,[2,3,5,7,19001],[⟨191353,5,[2,3,7,17,67],[]⟩]⟩⟩,
+⟨120,⟨16355122022641,11,[2,3,5,137,359,859,1613],[]⟩⟩,
+⟨80,⟨17764655866481,3,[2,5,53],[⟨4189777327,6,[2,3,7,43,9547],[]⟩]⟩⟩,
+⟨6,⟨20544834436177,10,[2,3],[⟨428017384087,3,[2,3,23,163],[⟨19028069,2,[2,229,20773],[]⟩]⟩]⟩⟩,
+⟨84,⟨17764664693617,11,[2,3,313],[⟨131379901,2,[2,3,5,131,3343],[]⟩]⟩⟩,
+⟨8,⟨20622143232017,3,[2],[⟨1288883952001,11,[2,3,5],[⟨8950583,5,[2],[⟨4475291,2,[2,5,311,1439],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨20544834455617,7,[2,3,229],[⟨467267887,3,[2,3,503,17203],[]⟩]⟩⟩,
+⟨60,⟨18825970714321,38,[2,3,5,7,11,23,2897,15289],[]⟩⟩,
+⟨196,⟨14430845346257,3,[2,2437,2999],[⟨123407,5,[2,61703],[]⟩]⟩⟩,
+⟨4,⟨21090587817857,3,[2,163],[⟨1010860229,2,[2,7,71,499,1019],[]⟩]⟩⟩,
+⟨60,⟨19043819454241,11,[2,3,5,7],[⟨1889267803,2,[2,3],[⟨314877967,3,[2,3,13,463,8719],[]⟩]⟩]⟩⟩,
+⟨140,⟨16355298822641,3,[2,5],[⟨204441235283,2,[2],[⟨220933,5,[2,3,17,19],[]⟩,⟨462677,2,[2,103,1123],[]⟩]⟩]⟩⟩,
+⟨12,⟨21011965042897,5,[2,3,89],[⟨1639510381,2,[2,3,5,19,23,1097],[]⟩]⟩⟩,
+⟨144,⟨16355344644337,5,[2,3,967],[⟨352364371,2,[2,3,5,23,421,1213],[]⟩]⟩⟩,
+⟨20,⟨20855379259361,3,[2,5,2503],[⟨52075957,2,[2,3,23],[⟨188681,3,[2,5,53,89],[]⟩]⟩]⟩⟩,
+⟨90,⟨18324980349121,11,[2,3,5,61],[⟨104308859,2,[2,109],[⟨478481,3,[2,5,5981],[]⟩]⟩]⟩⟩,
+⟨20,⟨21011965182161,6,[2,5],[⟨434923,2,[2,3,173,419],[]⟩,⟨603899,2,[2],[⟨301949,2,[2,19,29,137],[]⟩]⟩]⟩⟩,
+⟨32,⟨20622144276497,5,[2,7,8831],[⟨20849993,3,[2,19,229,599],[]⟩]⟩⟩,
+⟨364,⟨10538502637217,3,[2,4201],[⟨78392813,2,[2],[⟨19598203,2,[2,3,13,61,1373],[]⟩]⟩]⟩⟩,
+⟨104,⟨18113389114817,3,[2],[⟨283021704919,3,[2,3],[⟨15723428051,2,[2,5,11],[⟨28588051,2,[2,3,5,17,37,101],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨21487016662817,3,[2],[⟨671469270713,3,[2,71],[⟨1182164209,13,[2,3,37],[⟨665633,3,[2,11,31,61],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨21487016702257,10,[2,3,7,107,151],[⟨565429,2,[2,3,47119],[]⟩]⟩⟩,
+⟨36,⟨20855380778977,5,[2,3,29,21227],[⟨352907,2,[2,19,37,251],[]⟩]⟩⟩,
+⟨196,⟨15339985895537,3,[2,719,911],[⟨1463719,11,[2,3],[⟨243953,3,[2,79,193],[]⟩]⟩]⟩⟩,
+⟨24,⟨21487016929057,5,[2,3,7,79,1279],[⟨316453,6,[2,3,26371],[]⟩]⟩⟩,
+⟨42,⟨20855382211057,10,[2,3],[⟨434487129397,6,[2,3],[⟨36207260783,11,[2,7,11,13499,17417],[]⟩]⟩]⟩⟩,
+⟨40,⟨21011967582161,6,[2,5,19,23,1327],[⟨452923,2,[2,3,19,29,137],[]⟩]⟩⟩,
+⟨4,⟨22543893337937,3,[2],[⟨1408993333621,2,[2,3,5,4673],[⟨5025299,2,[2],[⟨2512649,3,[2,89,3529],[]⟩]⟩]⟩]⟩⟩,
+⟨24,⟨21808162478017,5,[2,3],[⟨12620464397,2,[2,43],[⟨73374793,5,[2,3],[⟨3057283,3,[2,3,31,5479],[]⟩]⟩]⟩]⟩⟩,
+⟨320,⟨12160513564721,13,[2,5,31,43,421,439,617],[]⟩⟩,
+⟨28,⟨21808162760897,3,[2],[⟨340752543139,3,[2,3,7],[⟨2704385263,5,[2,3,17],[⟨26513581,19,[2,3,5,163,2711],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨22543893358417,5,[2,3,1223],[⟨128008843,12,[2,3,13,29,56591],[]⟩]⟩⟩,
+⟨176,⟨16551934900097,3,[2],[⟨129311991407,5,[2,13],[⟨4973538131,7,[2,5,11],[⟨45213983,5,[2,11,17,53,2281],[]⟩]⟩]⟩]⟩⟩,
+⟨84,⟨19858846642177,5,[2,3],[⟨1616117077,5,[2,3,7,433,4937],[]⟩]⟩⟩,
+⟨54,⟨21090596320657,5,[2,3,97],[⟨1509922417,5,[2,3,41,311,2467],[]⟩]⟩⟩,
+⟨200,⟨15969623992001,3,[2,5,7],[⟨285171857,3,[2],[⟨17823241,11,[2,3,5,5501],[]⟩]⟩]⟩⟩,
+⟨64,⟨20855395876577,3,[2,31,43,347],[⟨1408993,5,[2,3,13,1129],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk21 : walk qs 1052 data21 = true := by decide +kernel
+
+lemma rng21 : Rng 1052 1102 := Rng.of walk21 rfl qs_practical
+
+def data22 : List Entry := [
+⟨270,⟨13966664457121,7,[2,3,5,37,2851],[⟨275837,2,[2,11,6269],[]⟩]⟩⟩,
+⟨64,⟨21011981799377,3,[2,31],[⟨42362866531,10,[2,3,5,67,1423,4937],[]⟩]⟩⟩,
+⟨4,⟨23553637597937,3,[2,47,487],[⟨64314839,7,[2,7,59,77863],[]⟩]⟩⟩,
+⟨48,⟨21808167454657,5,[2,3,11,43],[⟨26681749,7,[2,3,23,277,349],[]⟩]⟩⟩,
+⟨260,⟨14493258332801,3,[2,5,13,733],[⟨475301,2,[2,5,7,97],[]⟩]⟩⟩,
+⟨72,⟨21011991896017,5,[2,3,11,397],[⟨33413467,2,[2,3,17],[⟨327583,3,[2,3,18199],[]⟩]⟩]⟩⟩,
+⟨198,⟨16552512341137,5,[2,3,103,179],[⟨6234637,2,[2,3],[⟨519553,5,[2,3,11,41],[]⟩]⟩]⟩⟩,
+⟨4,⟨23984223122417,3,[2,32917],[⟨45539203,2,[2,3],[⟨7589867,2,[2,1193,3181],[]⟩]⟩]⟩⟩,
+⟨12,⟨23725170001537,10,[2,3,151],[⟨409167529,19,[2,3,7,11],[⟨221411,2,[2,5,7,3163],[]⟩]⟩]⟩⟩,
+⟨8,⟨23984223126257,3,[2,31,89],[⟨543317849,3,[2],[⟨67914731,2,[2,5,13,53,9857],[]⟩]⟩]⟩⟩,
+⟨160,⟨18113927488961,3,[2,5],[⟨56606023403,2,[2,1453],[⟨19479017,3,[2,317,7681],[]⟩]⟩]⟩⟩,
+⟨72,⟨21487043471137,5,[2,3,227],[⟨986006033,3,[2,11,29],[⟨193183,3,[2,3,11,2927],[]⟩]⟩]⟩⟩,
+⟨90,⟨20855444709361,14,[2,3,5,29],[⟨2996471941,6,[2,3,5,7,11,59,10993],[]⟩]⟩⟩,
+⟨176,⟨17765574419057,3,[2,31,293,2141,57097],[]⟩⟩,
+⟨28,⟨23553638212337,3,[2,101,28087],[⟨518933,2,[2],[⟨129733,2,[2,3,19,569],[]⟩]⟩]⟩⟩,
+⟨360,⟨12323765240641,11,[2,3,5,7,59,2749,3769],[]⟩⟩,
+⟨56,⟨22543903172177,3,[2],[⟨713501,3,[2,5,1427],[]⟩,⟨1974761,3,[2,5,49369],[]⟩]⟩⟩,
+⟨100,⟨20855479099361,3,[2,5,37],[⟨3522884983,3,[2,3],[⟨587147497,11,[2,3,13,17,23,4813],[]⟩]⟩]⟩⟩,
+⟨32,⟨23725171029377,3,[2,107],[⟨1732270081,7,[2,3,5,17,31,107],[]⟩]⟩⟩,
+⟨80,⟨21808203106241,3,[2,5,10169],[⟨6701803,2,[2,3,941,1187],[]⟩]⟩⟩,
+⟨4,⟨25131382160897,3,[2,11],[⟨4462248253,2,[2,3,7,11,31],[⟨155783,5,[2,11,73,97],[]⟩]⟩]⟩⟩,
+⟨162,⟨18826646501857,10,[2,3,47,19919],[⟨209477,2,[2,52369],[]⟩]⟩⟩,
+⟨220,⟨16883996555441,3,[2,5,7],[⟨30149993849,3,[2,13,149,829,2347],[]⟩]⟩⟩,
+⟨36,⟨23984224801777,5,[2,3,29],[⟨1914449617,5,[2,3,29,113,4057],[]⟩]⟩⟩,
+⟨72,⟨22543920211537,5,[2,3,127,137],[⟨8997931,2,[2,3,5,17,5881],[]⟩]⟩⟩,
+⟨2,⟨25674499134017,3,[2,137],[⟨2928204737,3,[2,2683,17053],[]⟩]⟩⟩,
+⟨156,⟨19411674692497,7,[2,3,73,113],[⟨49025323,3,[2,3,31,103,853],[]⟩]⟩⟩,
+⟨228,⟨16951082155537,7,[2,3,1997],[⟨176839031,13,[2,5],[⟨17683903,3,[2,3,197,4987],[]⟩]⟩]⟩⟩,
+⟨16,⟨25311454105937,3,[2,349],[⟨4532853529,11,[2,3,7],[⟨2997919,3,[2,3,7,11,103],[]⟩]⟩]⟩⟩,
+⟨24,⟨25041707712337,5,[2,3,7],[⟨74528892001,13,[2,3,5,367,5641],[]⟩]⟩⟩,
+⟨56,⟨23725179815297,3,[2],[⟨106531,3,[2,3,5,53,67],[]⟩,⟨1739897,3,[2,79,2753],[]⟩]⟩⟩,
+⟨104,⟨21808279132097,3,[2,45377],[⟨7509407,5,[2,311,12073],[]⟩]⟩⟩,
+⟨24,⟨25311454372177,5,[2,3,7,3449],[⟨21841609,7,[2,3,31,947],[]⟩]⟩⟩,
+⟨2,⟨26412291425537,3,[2,19,3691,77431],[]⟩⟩,
+⟨2,⟨26505620986337,5,[2,47,6691],[⟨2633899,3,[2,3],[⟨438983,5,[2],[⟨219491,2,[2,5,47,467],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨26412291426817,5,[2,3],[⟨212290151,13,[2,5,29],[⟨146407,5,[2,3,13,1877],[]⟩]⟩]⟩⟩,
+⟨2,⟨26693021907857,3,[2,79,5573],[⟨3789323,2,[2,19,99719],[]⟩]⟩⟩,
+⟨8,⟨26505620990417,3,[2,29,6389],[⟨8941021,7,[2,3,5,11,19,23,31],[]⟩]⟩⟩,
+⟨42,⟨25041710492257,5,[2,3,241,883],[⟨1225787,2,[2,769,797],[]⟩]⟩⟩,
+⟨200,⟨18755358574721,6,[2,5],[⟨129917,2,[2,32479],[]⟩,⟨225569,3,[2,7,19,53],[]⟩]⟩⟩,
+⟨256,⟨16885948962737,5,[2,7,23,31,4871,43411],[]⟩⟩,
+⟨72,⟨23984249996017,5,[2,3],[⟨55519097213,2,[2,19,29],[⟨25190153,3,[2,13,23,10531],[]⟩]⟩]⟩⟩,
+⟨84,⟨23553687384817,5,[2,3,503],[⟨975550339,2,[2,3,7,17],[⟨151813,2,[2,3,4217],[]⟩]⟩]⟩⟩,
+⟨160,⟨20545489794881,3,[2,5,113],[⟨568182793,7,[2,3,61,163,2381],[]⟩]⟩⟩,
+⟨192,⟨19412441406097,5,[2,3,997,1597],[⟨254003,2,[2,7,18143],[]⟩]⟩⟩,
+⟨6,⟨27356759877457,5,[2,3],[⟨189977499149,2,[2,37,53],[⟨24219467,2,[2,29],[⟨417577,5,[2,3,127,137],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨27644976106817,3,[2,19,953],[⟨23855567,5,[2,7,311,5479],[]⟩]⟩⟩,
+⟨16,⟨27070803233057,3,[2,11,11933],[⟨6444791,13,[2,5,11,41,1429],[]⟩]⟩⟩,
+⟨12,⟨27356759896897,17,[2,3],[⟨47494374821,3,[2,5],[⟨2374718741,2,[2,5,199],[⟨596663,5,[2,11,37,733],[]⟩]⟩]⟩]⟩⟩,
+⟨220,⟨18756101134721,6,[2,5,59333],[⟨493931,2,[2,5,49393],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk22 : walk qs 1102 data22 = true := by decide +kernel
+
+lemma rng22 : Rng 1102 1152 := Rng.of walk22 rfl qs_practical
+
+def data23 : List Entry := [
+⟨64,⟨25131398937857,3,[2,113,5107],[⟨170111,13,[2,5,17011],[]⟩]⟩⟩,
+⟨176,⟨20545793947457,3,[2],[⟨321028030429,6,[2,3,7,97,5701,6911],[]⟩]⟩⟩,
+⟨128,⟨22544161773137,3,[2],[⟨1409010110821,6,[2,3,5,13,229],[⟨876479,7,[2,101,4339],[]⟩]⟩]⟩⟩,
+⟨42,⟨26412294537217,5,[2,3,7,78977],[]⟩⟩,
+⟨24,⟨27356760207937,7,[2,3],[⟨47494375361,3,[2,5],[⟨148419923,2,[2,7],[⟨1514489,3,[2],[⟨189311,13,[2,5,11,1721],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨23984323122161,3,[2,5,47,1231],[⟨5181811,10,[2,3,5,53,3259],[]⟩]⟩⟩,
+⟨28,⟨27356760490817,3,[2,59,61],[⟨118768931,2,[2,5,7,101,107,157],[]⟩]⟩⟩,
+⟨228,⟨19046508830497,13,[2,3,7,19],[⟨497245949,2,[2,29,449,9547],[]⟩]⟩⟩,
+⟨308,⟨16363913841137,3,[2,23],[⟨44467157177,3,[2,13,17],[⟨25151107,2,[2,3,31],[⟨135221,2,[2,5,6761],[]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨24333020331281,3,[2,5,293,383],[⟨2710439,7,[2],[⟨1355219,2,[2,101,6709],[]⟩]⟩]⟩⟩,
+⟨12,⟨28523300820577,10,[2,3,1033,3089,93113],[]⟩⟩,
+⟨272,⟨17770088538737,3,[2,17],[⟨65331207863,5,[2,349,1481,63199],[]⟩]⟩⟩,
+⟨60,⟨26412304385521,7,[2,3,5,23,71,137,6073],[]⟩⟩,
+⟨32,⟨27838382460257,3,[2,19,241],[⟨189986777,5,[2,7,19],[⟨178559,19,[2,73,1223],[]⟩]⟩]⟩⟩,
+⟨128,⟨23553906033137,3,[2],[⟨205949,2,[2,51487],[]⟩,⟨7147979,2,[2,29,251,491],[]⟩]⟩⟩,
+⟨60,⟨26693034867841,7,[2,3,5,11,14753,85669],[]⟩⟩,
+⟨84,⟨25674548921137,5,[2,3,173],[⟨1030609703,5,[2,41,47],[⟨267413,2,[2,66853],[]⟩]⟩]⟩⟩,
+⟨40,⟨27838383971681,3,[2,5],[⟨173989899823,5,[2,3,29,139],[⟨248063,5,[2,31,4001],[]⟩]⟩]⟩⟩,
+⟨28,⟨28523301414497,3,[2,7,101,1579],[⟨798451,2,[2,3,5,5323],[]⟩]⟩⟩,
+⟨32,⟨28424690701937,3,[2],[⟨1776543168871,3,[2,3,5,83761],[⟨235663,5,[2,3,7,31,181],[]⟩]⟩]⟩⟩,
+⟨2,⟨30033479838977,3,[2,15737],[⟨7454933,2,[2,61,30553],[]⟩]⟩⟩,
+⟨208,⟨20857250873057,3,[2,13,12973],[⟨3864767,5,[2,73,103,257],[]⟩]⟩⟩,
+⟨96,⟨25674584068657,7,[2,3,139],[⟨1282703041,29,[2,3,5,17,41,71],[]⟩]⟩⟩,
+⟨16,⟨29625040731857,3,[2,2861],[⟨647174081,3,[2,5,7,43,6719],[]⟩]⟩⟩,
+⟨4,⟨30342569711537,3,[2,53,66191],[⟨540577,10,[2,3,1877],[]⟩]⟩⟩,
+⟨20,⟨29625040826321,3,[2,5,41579],[⟨8906251,2,[2,3,5,19],[]⟩]⟩⟩,
+⟨352,⟨16111568417297,5,[2,11,269,16091,21149],[]⟩⟩,
+⟨196,⟨21809637935297,3,[2,83,1831],[⟨2242343,5,[2,19,59009],[]⟩]⟩⟩,
+⟨12,⟨30342569732017,15,[2,3,199,42793,74231],[]⟩⟩,
+⟨220,⟨21014307582161,3,[2,5,47,157,1087,32749],[]⟩⟩,
+⟨12,⟨30549950915137,5,[2,3,101,3449],[⟨456767,5,[2],[⟨228383,5,[2,7,11,1483],[]⟩]⟩]⟩⟩,
+⟨54,⟨28523309302897,7,[2,3],[⟨594235610477,2,[2,11867],[⟨12518657,3,[2,79,619],[]⟩]⟩]⟩⟩,
+⟨224,⟨21093105448577,3,[2,7,29,15061,53899],[]⟩⟩,
+⟨88,⟨27070863137057,3,[2,103,1627],[⟨5048093,2,[2,7],[⟨180289,11,[2,3,313],[]⟩]⟩]⟩⟩,
+⟨132,⟨25131685756417,5,[2,3,733,1609,13873],[]⟩⟩,
+⟨2,⟨31602847532897,3,[2],[⟨344959,3,[2,3,57493],[]⟩,⟨2862917,2,[2,7,59,1733],[]⟩]⟩⟩,
+⟨66,⟨28424708628097,10,[2,3,11,239,2909,9679],[]⟩⟩,
+⟨126,⟨25674751181377,10,[2,3,11],[⟨4052201891,6,[2,5,11,31,37,32117],[]⟩]⟩⟩,
+⟨8,⟨31602847536977,3,[2,19,29,137],[⟨26165803,2,[2,3,13],[⟨335459,2,[2],[⟨167729,3,[2,11,953],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨31923957716897,3,[2,7],[⟨142517668379,2,[2],[⟨71258834189,2,[2,13331],[⟨1336337,3,[2,17],[]⟩]⟩]⟩]⟩⟩,
+⟨42,⟨30033482950657,5,[2,3,827],[⟨1970279,11,[2,127,7757],[]⟩]⟩⟩,
+⟨2,⟨32247508758737,3,[2],[⟨2015469297421,6,[2,3,5,149,157,397,3617],[]⟩]⟩⟩,
+⟨4,⟨32247508758977,5,[2,7,19,7187],[⟨527129,3,[2,7,9413],[]⟩]⟩⟩,
+⟨12,⟨31923957737377,5,[2,3],[⟨36949025159,7,[2,75329],[⟨245251,3,[2,3,5,109],[]⟩]⟩]⟩⟩,
+⟨140,⟨25674883294001,3,[2,5],[⟨12837441647,5,[2,109,1231,47837],[]⟩]⟩⟩,
+⟨36,⟨30863015271217,5,[2,3,29,419,1709,10321],[]⟩⟩,
+⟨18,⟨31923957821617,5,[2,3,7,151,337],[⟨207457,11,[2,3,2161],[]⟩]⟩⟩,
+⟨20,⟨31923957876641,3,[2,5,311,389],[⟨1649251,2,[2,3,5,733],[]⟩]⟩⟩,
+⟨42,⟨30863016703297,5,[2,3],[⟨53581626221,2,[2,5,37],[⟨72407603,2,[2,139,181,1439],[]⟩]⟩]⟩⟩,
+⟨60,⟨30033492798961,19,[2,3,5,7],[⟨5959026349,7,[2,3,11],[⟨45144139,17,[2,3,13,311,1861],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk23 : walk qs 1152 data23 = true := by decide +kernel
+
+lemma rng23 : Rng 1152 1202 := Rng.of walk23 rfl qs_practical
+
+def data24 : List Entry := [
+⟨20,⟨32247508918721,6,[2,5,83],[⟨1214138137,5,[2,3,97],[⟨521537,3,[2,29,281],[]⟩]⟩]⟩⟩,
+⟨24,⟨32139386775697,5,[2,3,71,8269,16063],[]⟩⟩,
+⟨66,⟨30033498813697,5,[2,3,7],[⟨1862196107,2,[2,97],[⟨9598949,3,[2,17],[⟨141161,3,[2,5,3529],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨32573513157041,3,[2,5,23,307],[⟨57664483,3,[2,3],[⟨9610747,2,[2,3,17,59,1597],[]⟩]⟩]⟩⟩,
+⟨12,⟨33122338571137,10,[2,3,26053],[⟨3310793,3,[2],[⟨413849,3,[2,17,179],[]⟩]⟩]⟩⟩,
+⟨272,⟨21017438654417,3,[2,17,8317],[⟨9290609,3,[2],[⟨580663,3,[2,3,10753],[]⟩]⟩]⟩⟩,
+⟨4,⟨33790050552497,3,[2,7,53,4283],[⟨1329067,2,[2,3,47,1571],[]⟩]⟩⟩,
+⟨28,⟨32573513611697,3,[2,3343],[⟨608987317,2,[2,3,7,19,73,5227],[]⟩]⟩⟩,
+⟨48,⟨31602852841297,5,[2,3,11],[⟨59853887957,2,[2,563],[⟨26578103,5,[2,607,21893],[]⟩]⟩]⟩⟩,
+⟨4,⟨34127667088577,3,[2],[⟨533244798259,2,[2,3,17,23],[⟨227299573,2,[2,3,41],[⟨153997,2,[2,3,41,313],[]⟩]⟩]⟩]⟩⟩,
+⟨66,⟨30863032566337,5,[2,3,73],[⟨733995257,3,[2],[⟨91749407,5,[2,7,307,21347],[]⟩]⟩]⟩⟩,
+⟨8,⟨34127667092417,3,[2,19,1429,2389,8221],[]⟩⟩,
+⟨16,⟨33790050617777,3,[2,52813],[⟨39987847,5,[2,3,23,96589],[]⟩]⟩⟩,
+⟨48,⟨32139391752337,10,[2,3,11,31,619],[⟨3172133,2,[2,17,46649],[]⟩]⟩⟩,
+⟨8,⟨34467807327137,3,[2],[⟨1077118978973,2,[2,37,1907],[⟨3816377,3,[2],[⟨477047,5,[2,97,2459],[]⟩]⟩]⟩]⟩⟩,
+⟨220,⟨23986565682161,3,[2,5,1123],[⟨266992049,3,[2],[⟨16687003,2,[2,3,619,4493],[]⟩]⟩]⟩⟩,
+⟨18,⟨34127667193297,5,[2,3],[⟨710993066527,3,[2,3,29,541],[⟨839221,10,[2,3,5,71,197],[]⟩]⟩]⟩⟩,
+⟨56,⟨32139396278417,3,[2,7],[⟨286958895343,3,[2,3,7,6211],[⟨1100041,13,[2,3,5,89,103],[]⟩]⟩]⟩⟩,
+⟨2,⟨35271352782977,3,[2,1487,2087,88793],[]⟩⟩,
+⟨4,⟨35271352783217,3,[2,11,271],[⟨739503371,2,[2,5,19],[⟨3892123,2,[2,3,13,16633],[]⟩]⟩]⟩⟩,
+⟨132,⟨28523604395617,15,[2,3,11,983],[⟨27478117,2,[2,3,84809],[]⟩]⟩⟩,
+⟨104,⟨30033596824817,3,[2,13,43],[⟨3357960289,11,[2,3,19,73,25219],[]⟩]⟩⟩,
+⟨24,⟨34467807654817,10,[2,3,389,673,733,1871],[]⟩⟩,
+⟨8,⟨35503495831457,3,[2,89231],[⟨12433843,2,[2,3,113,6113],[]⟩]⟩⟩,
+⟨112,⟨29931133940177,3,[2,7,52951],[⟨5046973,2,[2,3,7,60083],[]⟩]⟩⟩,
+⟨54,⟨33122347053457,5,[2,3,31],[⟨22259641837,2,[2,3],[⟨1854970153,15,[2,3,7,19,29,691],[]⟩]⟩]⟩⟩,
+⟨66,⟨32573531971777,5,[2,3,23,251],[⟨29387461,2,[2,3,5],[⟨489791,7,[2,5,7,6997],[]⟩]⟩]⟩⟩,
+⟨160,⟨27839036771681,3,[2,5,421],[⟨413287363,2,[2,3,43],[⟨533963,2,[2,11,13,1867],[]⟩]⟩]⟩⟩,
+⟨36,⟨34467809002657,5,[2,3,5741,6737,9283],[]⟩⟩,
+⟨24,⟨35271353114737,5,[2,3,113],[⟨6502830589,6,[2,3,839],[⟨215297,3,[2,29],[]⟩]⟩]⟩⟩,
+⟨16,⟨35853856686017,3,[2],[⟨261673,7,[2,3,10903],[]⟩,⟨2140903,5,[2,3,83,1433],[]⟩]⟩⟩,
+⟨6,⟨36562351117057,5,[2,3,23,359],[⟨5765681,3,[2,5,97,743],[]⟩]⟩⟩,
+⟨84,⟨32247558545857,10,[2,3,67],[⟨2506806479,7,[2,11,23,397,12479],[]⟩]⟩⟩,
+⟨88,⟨32139446413457,3,[2],[⟨2008715400841,11,[2,3,5],[⟨16739295007,7,[2,3,7],[⟨398554643,2,[2,47,719,5897],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨35503496637361,17,[2,3,5,79],[⟨1872547291,2,[2,3,5],[⟨20806081,11,[2,3,5,21673],[]⟩]⟩]⟩⟩,
+⟨126,⟨30342821758657,10,[2,3,11,47419],[⟨302977,7,[2,3,263],[]⟩]⟩⟩,
+⟨64,⟨33790067329457,3,[2,59,401],[⟨89263249,7,[2,3],[⟨1859651,2,[2,5,13,2861],[]⟩]⟩]⟩⟩,
+⟨18,⟨36562351220737,5,[2,3,11,113],[⟨4787533,5,[2,3,97,457],[]⟩]⟩⟩,
+⟨80,⟨33122379510401,3,[2,5,29,53],[⟨6734381,2,[2,5,17,29,683],[]⟩]⟩⟩,
+⟨320,⟨21818647906241,3,[2,5],[⟨68183274707,2,[2],[⟨34091637353,3,[2,401],[⟨10627069,7,[2,3],[⟨885589,6,[2,3,11,6709],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨126,⟨30863265638977,5,[2,3,503],[⟨106524967,5,[2,3,919,19319],[]⟩]⟩⟩,
+⟨264,⟨24337777863697,10,[2,3,11,293,347],[⟨453367,3,[2,3,89,283],[]⟩]⟩⟩,
+⟨28,⟨36562351730417,3,[2],[⟨2285146983151,12,[2,3,5,19,659,1669],[]⟩]⟩⟩,
+⟨12,⟨37644716130577,5,[2,3,521],[⟨1505306947,2,[2,3,11,13],[⟨1754437,5,[2,3],[⟨146203,2,[2,3,7,59],[]⟩]⟩]⟩]⟩⟩,
+⟨140,⟨30550335054401,3,[2,5,7,37],[⟨10531693,5,[2,3,31,9437],[]⟩]⟩⟩,
+⟨20,⟨37402141361441,3,[2,5,79,283],[⟨10455937,5,[2,3,73,373],[]⟩]⟩⟩,
+⟨252,⟨25315486798417,5,[2,3,439],[⟨1201380353,3,[2],[⟨1173223,3,[2,3,65179],[]⟩]⟩]⟩⟩,
+⟨24,⟨37402141533217,5,[2,3],[⟨389605640971,3,[2,3,5,7,13,167],[⟨122081,3,[2,5,7,109],[]⟩]⟩]⟩⟩,
+⟨32,⟨37040480364497,3,[2,7],[⟨6749358667,2,[2,3,17],[⟨66170183,5,[2,13,31,53,1549],[]⟩]⟩]⟩⟩,
+⟨60,⟨35503508787361,17,[2,3,5,83,191],[⟨4665719,7,[2,17,41,3347],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk24 : walk qs 1202 data24 = true := by decide +kernel
+
+lemma rng24 : Rng 1202 1252 := Rng.of walk24 rfl qs_practical
+
+def data25 : List Entry := [
+⟨120,⟨32247716118721,14,[2,3,5],[⟨33591370957,2,[2,3,11,13,53,33577],[]⟩]⟩⟩,
+⟨728,⟨10252135477697,3,[2,7,29],[⟨789111413,2,[2,12251,16103],[]⟩]⟩⟩,
+⟨4,⟨39250337770337,5,[2,7,11,859],[⟨18544261,13,[2,3,5,7,67,659],[]⟩]⟩⟩,
+⟨272,⟨25047181012817,3,[2,89,101,10303,16903],[]⟩⟩,
+⟨128,⟨32247777194177,3,[2,23],[⟨128173,5,[2,3,11,971],[]⟩,⟨170921,3,[2,5,4273],[]⟩]⟩⟩,
+⟨90,⟨34467872933041,13,[2,3,5,131,379],[⟨2892629,2,[2],[⟨723157,5,[2,3,7,8609],[]⟩]⟩]⟩⟩,
+⟨12,⟨39250337790817,7,[2,3,31],[⟨4396319197,2,[2,3,211],[⟨1736303,5,[2],[⟨868151,7,[2,5,97,179],[]⟩]⟩]⟩]⟩⟩,
+⟨208,⟨28426561427057,3,[2,13,563,8971,27059],[]⟩⟩,
+⟨16,⟨39250337835617,3,[2],[⟨155153,3,[2,9697],[]⟩,⟨7905571,3,[2,3,5],[⟨263519,7,[2],[⟨131759,11,[2,11,53,113],[]⟩]⟩]⟩]⟩⟩,
+⟨48,⟨37402146509857,5,[2,3],[⟨389605692811,3,[2,3,5,17,349],[⟨2188919,13,[2,739,1481],[]⟩]⟩]⟩⟩,
+⟨392,⟨20645755852817,3,[2],[⟨1290359740801,14,[2,3,5,13,41],[⟨252181,6,[2,3,5,467],[]⟩]⟩]⟩⟩,
+⟨4,⟨40391630304737,3,[2],[⟨1262238447023,5,[2,7,257],[⟨350816689,7,[2,3,1439,1693],[]⟩]⟩]⟩⟩,
+⟨128,⟨33122606985857,3,[2,47,73,149],[⟨506183,5,[2,73,3467],[]⟩]⟩⟩,
+⟨220,⟨28427032213361,3,[2,5,11,23],[⟨1404497639,17,[2,2467],[⟨284657,3,[2,17791],[]⟩]⟩]⟩⟩,
+⟨280,⟨25680645694001,3,[2,5,11],[⟨1167302077,2,[2,3,17],[⟨5722069,13,[2,3,11,67,647],[]⟩]⟩]⟩⟩,
+⟨30,⟨39250338580081,7,[2,3,5,73,1801],[⟨414643,2,[2,3,29,2383],[]⟩]⟩⟩,
+⟨112,⟨34467964674977,6,[2,7,65543],[⟨2347693,2,[2,3,31,6311],[]⟩]⟩⟩,
+⟨60,⟨37644729069841,7,[2,3,5],[⟨161717,2,[2,40429],[]⟩,⟨969923,2,[2,89,5449],[]⟩]⟩⟩,
+⟨272,⟨26417765057777,3,[2],[⟨1651110316111,6,[2,3,5],[⟨6115223393,3,[2,47],[⟨4065973,6,[2,3,79,4289],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨40391630464481,3,[2,5,43,271],[⟨21663751,12,[2,3,5,53,109],[]⟩]⟩⟩,
+⟨132,⟨33790354148017,7,[2,3,613,773],[⟨495211,13,[2,3,5,17,971],[]⟩]⟩⟩,
+⟨6,⟨41557633004737,7,[2,3,557,5279,8179],[]⟩⟩,
+⟨80,⟨37040520275921,13,[2,5,7],[⟨66143786207,5,[2,29],[⟨1140410107,3,[2,3,11],[⟨5759647,3,[2,3],[⟨959941,2,[2,3,5,5333],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨126,⟨34468059370417,10,[2,3,7,47],[⟨2182627873,5,[2,3,23],[⟨329503,3,[2,3,54917],[]⟩]⟩]⟩⟩,
+⟨440,⟨19896277815041,6,[2,5,11,163],[⟨8669251,3,[2,3,5,3853],[]⟩]⟩⟩,
+⟨340,⟨23997586482161,3,[2,5,101],[⟨2969998327,3,[2,3,23,373,2137],[]⟩]⟩⟩,
+⟨108,⟨35853992669377,19,[2,3,7,73],[⟨121813141,2,[2,3,5,167,12157],[]⟩]⟩⟩,
+⟨18,⟨41557633108417,5,[2,3,28657],[⟨839221,10,[2,3,5,71,197],[]⟩]⟩⟩,
+⟨16,⟨41820136054337,3,[2,2339],[⟨279367091,6,[2,5,179],[⟨156071,11,[2,5,15607],[]⟩]⟩]⟩⟩,
+⟨144,⟨34128097070017,5,[2,3,19,23,8677,46877],[]⟩⟩,
+⟨24,⟨41557633335217,11,[2,3],[⟨96198225313,13,[2,3,7,17],[⟨1202959,6,[2,3,22277],[]⟩]⟩]⟩⟩,
+⟨8,⟨42748699990097,3,[2],[⟨2671793749381,19,[2,3,5,7,59],[⟨107820571,11,[2,3,5,11,13,41,613],[]⟩]⟩]⟩⟩,
+⟨16,⟨42348870840737,3,[2],[⟨1323402213773,2,[2],[⟨330850553443,3,[2,3],[⟨55141758907,2,[2,3,13,127],[⟨5566501,6,[2,3,5,1237],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨42348870880177,15,[2,3,7,617],[⟨29182289,3,[2,647,2819],[]⟩]⟩⟩,
+⟨40,⟨41036338893521,3,[2,5,43,57259],[⟨208337,3,[2,29,449],[]⟩]⟩⟩,
+⟨16,⟨42748700051537,3,[2,43],[⟨214673,3,[2,13417],[]⟩,⟨289439,13,[2],[⟨144719,11,[2,7,10337],[]⟩]⟩]⟩⟩,
+⟨18,⟨42748700090977,14,[2,3,11],[⟨13493907857,3,[2,11,13,227,25981],[]⟩]⟩⟩,
+⟨56,⟨40391640138977,3,[2,7,23,991],[⟨7911193,5,[2,3,37,59,151],[]⟩]⟩⟩,
+⟨132,⟨35854160216257,7,[2,3,59,541],[⟨1950149,2,[2,31,15727],[]⟩]⟩⟩,
+⟨24,⟨42748700317777,5,[2,3,12739],[⟨23303711,7,[2,5,37,62983],[]⟩]⟩⟩,
+⟨200,⟨32249108758721,3,[2,5,7],[⟨14396923553,5,[2,11,17,67,149,241],[]⟩]⟩⟩,
+⟨42,⟨41820139100497,15,[2,3,191,3407],[⟨1338871,6,[2,3,5,13,3433],[]⟩]⟩⟩,
+⟨8,⟨44239006844177,3,[2,12109],[⟨228337429,6,[2,3,11],[⟨1729829,2,[2],[⟨432457,5,[2,3,37,487],[]⟩]⟩]⟩]⟩⟩,
+⟨256,⟨29629335633617,3,[2,113,19813],[⟨827129,3,[2],[⟨103391,7,[2,5,7,211],[]⟩]⟩]⟩⟩,
+⟨198,⟨32793755103217,10,[2,3,4729],[⟨48156991,12,[2,3,5,7,43,5333],[]⟩]⟩⟩,
+⟨72,⟨40391657178337,5,[2,3],[⟨144751,15,[2,3,5,193],[]⟩,⟨968897,3,[2,15139],[]⟩]⟩⟩,
+⟨224,⟨31605365163857,5,[2,11,23,29],[⟨269229293,2,[2,149,557,811],[]⟩]⟩⟩,
+⟨18,⟨44239006945057,5,[2,3,7,11],[⟨5984714143,3,[2,3,11],[⟨30225829,11,[2,3,139,18121],[]⟩]⟩]⟩⟩,
+⟨140,⟨36562735275761,6,[2,5,37,47713],[⟨258887,5,[2],[⟨129443,2,[2,61,1061],[]⟩]⟩]⟩⟩,
+⟨8,⟨45207455879297,3,[2,89],[⟨3968351113,5,[2,3,11,743,20231],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk25 : walk qs 1252 data25 = true := by decide +kernel
+
+lemma rng25 : Rng 1252 1302 := Rng.of walk25 rfl qs_practical
+
+def data26 : List Entry := [
+⟨60,⟨41820148948801,7,[2,3,5,23,151,271,9257],[]⟩⟩,
+⟨216,⟨32575689779377,5,[2,3],[⟨678660203737,5,[2,3,41,6217,36979],[]⟩]⟩⟩,
+⟨56,⟨42348880609697,3,[2],[⟨1323402519053,2,[2,127],[⟨2605123069,2,[2,3,31,1069,6551],[]⟩]⟩]⟩⟩,
+⟨88,⟨40391690274017,3,[2],[⟨446921,3,[2,5,11173],[]⟩,⟨2824303,3,[2,3,13,36209],[]⟩]⟩⟩,
+⟨2,⟨46333628948177,3,[2,19,347,499],[⟨880223,7,[2,7,62873],[]⟩]⟩⟩,
+⟨220,⟨32794560709601,6,[2,5],[⟨40993200887,5,[2,11,17,23],[⟨4765543,5,[2,3,17,19,2459],[]⟩]⟩]⟩⟩,
+⟨72,⟨41820162862657,5,[2,3],[⟨217813348243,3,[2,3,7],[⟨192075263,5,[2],[⟨96037631,7,[2,5,13,56827],[]⟩]⟩]⟩]⟩⟩,
+⟨78,⟨41557670018497,7,[2,3,397,1151,52631],[]⟩⟩,
+⟨28,⟨45068142399617,3,[2,7,2557],[⟨19671203,2,[2],[⟨9835601,3,[2,5,67,367],[]⟩]⟩]⟩⟩,
+⟨42,⟨44239009951777,5,[2,3,79],[⟨5833202789,2,[2,7,149,757,1847],[]⟩]⟩⟩,
+⟨6,⟨46904541020017,5,[2,3],[⟨977177937917,2,[2],[⟨244294484479,6,[2,3,11,1123],[⟨3296021,2,[2,5,7,13,1811],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨47191967469137,3,[2,7],[⟨421356852403,2,[2,3],[⟨70226142067,2,[2,3,541,907,7951],[]⟩]⟩]⟩⟩,
+⟨84,⟨41820185775937,5,[2,3,29,19469],[⟨385783,5,[2,3,113,569],[]⟩]⟩⟩,
+⟨36,⟨45207457554817,5,[2,3],[⟨4360287187,2,[2,3,257],[⟨104729,12,[2,13,19,53],[]⟩]⟩]⟩⟩,
+⟨280,⟨30556097454401,3,[2,5,7,61],[⟨6389281,7,[2,3,5,17,29],[]⟩]⟩⟩,
+⟨12,⟨47191967489617,7,[2,3],[⟨983165989367,5,[2,11,317,1291],[⟨109199,19,[2,71,769],[]⟩]⟩]⟩⟩,
+⟨42,⟨45207458986897,5,[2,3],[⟨11627432867,2,[2,7,491,887,1907],[]⟩]⟩⟩,
+⟨16,⟨47191967534417,3,[2,8419],[⟨350338279,3,[2,3,17,131,157,167],[]⟩]⟩⟩,
+⟨6,⟨48062176772017,10,[2,3,11,1483],[⟨5580019,2,[2,3,41,7561],[]⟩]⟩⟩,
+⟨24,⟨46904541350497,10,[2,3,127,58907,65309],[]⟩⟩,
+⟨304,⟨29939517305297,3,[2,31,1657],[⟨36428443,2,[2,3],[⟨6071407,3,[2,3,11,67,1373],[]⟩]⟩]⟩⟩,
+⟨12,⟨48062176791457,5,[2,3,50221],[⟨9968891,11,[2,5,23,89,487],[]⟩]⟩⟩,
+⟨308,⟨29939975766737,3,[2,7],[⟨269923,5,[2,3,44987],[]⟩,⟨990361,43,[2,3,5,7,131],[]⟩]⟩⟩,
+⟨40,⟨46333631508161,3,[2,5,19,293],[⟨26009089,11,[2,3,7,41,59],[]⟩]⟩⟩,
+⟨210,⟨35505440637361,11,[2,3,5,23],[⟨6432145043,2,[2,10529],[⟨305449,17,[2,3,11,13,89],[]⟩]⟩]⟩⟩,
+⟨132,⟨40391933900257,5,[2,3],[⟨140249770487,5,[2,7,59],[⟨24256273,5,[2,3],[⟨505339,2,[2,3,84223],[]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨49092569682977,3,[2,31,37,563],[⟨2375713,5,[2,3,73,113],[]⟩]⟩⟩,
+⟨24,⟨48062177102497,5,[2,3],[⟨187877,2,[2,13,3613],[]⟩,⟨2664763,3,[2,3],[⟨444127,3,[2,3,74021],[]⟩]⟩]⟩⟩,
+⟨392,⟨26435904050417,3,[2,7,163,4363],[⟨331897,5,[2,3,13829],[]⟩]⟩⟩,
+⟨104,⟨42748816971857,3,[2,1933],[⟨1382204377,5,[2,3,7],[⟨2742469,2,[2,3],[⟨228539,2,[2],[⟨114269,2,[2,7,11,53],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨49988873419217,3,[2,5009],[⟨623738189,2,[2,7243,21529],[]⟩]⟩⟩,
+⟨2,⟨50290350881777,3,[2],[⟨3143146930111,3,[2,3,5,11,37],[⟨709157,3,[2,7,19,31,43],[]⟩]⟩]⟩⟩,
+⟨128,⟨41557901438897,3,[2,23],[⟨112929079997,2,[2,2833],[⟨9965503,5,[2,3,17,29,1123],[]⟩]⟩]⟩⟩,
+⟨112,⟨42748857337937,3,[2,347],[⟨7699722143,5,[2,7,67,113,72643],[]⟩]⟩⟩,
+⟨78,⟨45207492890257,5,[2,3,2027],[⟨5736281,3,[2,5,11,13037],[]⟩]⟩⟩,
+⟨392,⟨27094415792417,3,[2,7],[⟨221723,2,[2,59,1879],[]⟩,⟨545533,6,[2,3,13,269],[]⟩]⟩⟩,
+⟨16,⟨49988873484497,3,[2,137],[⟨22805143013,2,[2,4337],[⟨1314569,3,[2],[⟨164321,3,[2,5,13,79],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨49838644163201,3,[2,5,1231],[⟨12651971,2,[2,5],[⟨1265197,5,[2,3,59,1787],[]⟩]⟩]⟩⟩,
+⟨140,⟨41558017163441,3,[2,5,131,6343],[⟨625171,2,[2,3,5,7,13,229],[]⟩]⟩⟩,
+⟨18,⟨50290350986737,5,[2,3,7],[⟨49891221217,7,[2,3,113],[⟨511013,2,[2,43,2971],[]⟩]⟩]⟩⟩,
+⟨24,⟨49988873750737,7,[2,3,6709],[⟨155229523,2,[2,3,7,439,8419],[]⟩]⟩⟩,
+⟨352,⟨29640392867537,5,[2,11,1733,3847,25261],[]⟩⟩,
+⟨28,⟨49988874033617,3,[2,7,61,2633],[⟨2778911,7,[2,5],[⟨277891,2,[2,3,5,59,157],[]⟩]⟩]⟩⟩,
+⟨30,⟨49988874228961,7,[2,3,5,83],[⟨1254740819,2,[2,37],[⟨16955957,2,[2],[⟨4238989,2,[2,3,13,29,937],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨52127952361217,3,[2,19,1307],[⟨8199767,5,[2],[⟨4099883,2,[2],[⟨2049941,2,[2,5],[⟨102497,3,[2,3203],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨50290351691761,14,[2,3,5,71],[⟨983770573,2,[2,3,359],[⟨228359,19,[2,13,8783],[]⟩]⟩]⟩⟩,
+⟨12,⟨51818243903857,13,[2,3,421],[⟨854748019,2,[2,3],[⟨15828667,2,[2,3,7,17,3167],[]⟩]⟩]⟩⟩,
+⟨340,⟨30876376951601,3,[2,5,229],[⟨337078351,14,[2,3,5,7,15287],[]⟩]⟩⟩,
+⟨16,⟨51818243948657,3,[2,997],[⟨3248385403,2,[2,3,197,271,10141],[]⟩]⟩⟩,
+⟨18,⟨51818243988097,5,[2,3,67,1429],[⟨469811,2,[2,5,11,4271],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk26 : walk qs 1302 data26 = true := by decide +kernel
+
+lemma rng26 : Rng 1302 1352 := Rng.of walk26 rfl qs_practical
+
+def data27 : List Entry := [
+⟨32,⟨50897395694657,3,[2,7,43,6869],[⟨384641,3,[2,5,601],[]⟩]⟩⟩,
+⟨88,⟨46904600988257,3,[2,11],[⟨133251707353,5,[2,3,37,109,571,2411],[]⟩]⟩⟩,
+⟨36,⟨50897396325697,7,[2,3,109,419],[⟨5804353,5,[2,3,3359],[]⟩]⟩⟩,
+⟨680,⟨17162193579281,3,[2,5],[⟨214527419741,2,[2,5,16493],[⟨650359,3,[2,3,36131],[]⟩]⟩]⟩⟩,
+⟨4,⟨53697370967057,3,[2,71],[⟨47268812471,29,[2,5,11,109],[⟨3942353,5,[2,53,4649],[]⟩]⟩]⟩⟩,
+⟨42,⟨50897397757777,5,[2,3,19],[⟨55808550173,2,[2,31,149,631,4787],[]⟩]⟩⟩,
+⟨28,⟨52127952975617,3,[2,7],[⟨29089259473,5,[2,3,7,13,139,47911],[]⟩]⟩⟩,
+⟨24,⟨52595115889777,5,[2,3,929,14723,80111],[]⟩⟩,
+⟨6,⟨54175031817457,5,[2,3,11,61,211],[⟨7971737,3,[2,271,3677],[]⟩]⟩⟩,
+⟨340,⟨32152749803921,3,[2,5,17,19,29],[⟨42906947,2,[2,17],[⟨1261969,19,[2,3,61,431],[]⟩]⟩]⟩⟩,
+⟨132,⟨45068445380737,19,[2,3,431],[⟨10085567,5,[2],[⟨5042783,7,[2,43,191,307],[]⟩]⟩]⟩⟩,
+⟨6,⟨54655872348817,7,[2,3,19,307],[⟨65070233,3,[2],[⟨8133779,2,[2,181,22469],[]⟩]⟩]⟩⟩,
+⟨28,⟨53065412343857,3,[2,11,233,1201],[⟨1077457,7,[2,3,22447],[]⟩]⟩⟩,
+⟨208,⟨40393502078177,3,[2,13],[⟨97099764611,6,[2,5],[⟨9709976461,6,[2,3,5,4211,38431],[]⟩]⟩]⟩⟩,
+⟨272,⟨36567824748017,3,[2,31,461],[⟨159925061,10,[2,5,139,57527],[]⟩]⟩⟩,
+⟨644,⟨19215812443937,3,[2,1117,20149,26681],[]⟩⟩,
+⟨16,⟨54655872413057,3,[2,3907],[⟨109290761,3,[2,5],[⟨2732269,6,[2,3,7,11,2957],[]⟩]⟩]⟩⟩,
+⟨8,⟨55464377452577,5,[2,29,37,271],[⟨5960671,3,[2,3,5],[⟨198689,3,[2,7,887],[]⟩]⟩]⟩⟩,
+⟨20,⟨54655872507521,3,[2,5,29,10163],[⟨289759,3,[2,3,7,6899],[]⟩]⟩⟩,
+⟨84,⟨49838693790337,10,[2,3,11,241],[⟨48958229,2,[2,11,97,11471],[]⟩]⟩⟩,
+⟨56,⟨52127962195457,3,[2,7,43,12809,26407],[]⟩⟩,
+⟨112,⟨48062334122657,3,[2,7],[⟨214563991619,2,[2,113,223],[⟨4257391,3,[2,3,5,191,743],[]⟩]⟩]⟩⟩,
+⟨16,⟨55627148871857,3,[2,389,1367],[⟨6538057,5,[2,3,7,38917],[]⟩]⟩⟩,
+⟨30,⟨54655873157521,7,[2,3,5,997],[⟨76139353,5,[2,3],[⟨117499,2,[2,3,19583],[]⟩]⟩]⟩⟩,
+⟨40,⟨54015461489441,3,[2,5,11,19],[⟨146844991,3,[2,3,5],[⟨1631611,2,[2,3,5,6043],[]⟩]⟩]⟩⟩,
+⟨24,⟨55464377780257,5,[2,3,28517],[⟨20259983,5,[2,73,193,719],[]⟩]⟩⟩,
+⟨56,⟨53065421563697,3,[2,773,7001],[⟨612847,3,[2,3,13,97],[]⟩]⟩⟩,
+⟨16,⟨56446386178097,3,[2],[⟨3527899136131,2,[2,3,5],[⟨117596637871,3,[2,3,5,19,37,347,16069],[]⟩]⟩]⟩⟩,
+⟨28,⟨55627149420977,5,[2,7],[⟨496670976973,5,[2,3],[⟨13796416027,2,[2,3,431],[⟨1778347,5,[2,3,31,3187],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨56446386272561,3,[2,5,79,2719],[⟨3284807,5,[2,7],[⟨234629,2,[2,58657],[]⟩]⟩]⟩⟩,
+⟨260,⟨39254907530081,3,[2,5,11,31,67],[⟨10738529,3,[2],[⟨335579,2,[2,19,8831],[]⟩]⟩]⟩⟩,
+⟨12,⟨57441377442817,5,[2,3],[⟨230844013,14,[2,3,7,103,26681],[]⟩]⟩⟩,
+⟨18,⟨57108264218977,5,[2,3,24197],[⟨24584773,2,[2,3,457,4483],[]⟩]⟩⟩,
+⟨16,⟨57441377487617,3,[2],[⟨224380380811,2,[2,3,5,17],[⟨439961531,7,[2,5,17,19,67,107],[]⟩]⟩]⟩⟩,
+⟨40,⟨55627151366321,3,[2,5,2273],[⟨305912623,3,[2,3],[⟨50985437,2,[2,19,157,4273],[]⟩]⟩]⟩⟩,
+⟨60,⟨54175044776161,38,[2,3,5,7,11,557],[⟨2631553,13,[2,3,7,11,89],[]⟩]⟩⟩,
+⟨224,⟨42351388406177,3,[2,23,71,491,1031,1601],[]⟩⟩,
+⟨48,⟨55464382756897,5,[2,3,37,1811],[⟨8622293,2,[2,7],[⟨307939,2,[2,3,17,3019],[]⟩]⟩]⟩⟩,
+⟨12,⟨58618761272257,5,[2,3,31,89,839],[⟨131893,2,[2,3,29,379],[]⟩]⟩⟩,
+⟨32,⟨57108265162577,3,[2,269],[⟨13268648969,3,[2,2393],[⟨693097,7,[2,3,28879],[]⟩]⟩]⟩⟩,
+⟨30,⟨57441378232081,29,[2,3,5,73],[⟨13492253,2,[2,79,42697],[]⟩]⟩⟩,
+⟨18,⟨58618761356497,5,[2,3,11,79],[⟨17788877,2,[2,7],[⟨635317,5,[2,3,11,4813],[]⟩]⟩]⟩⟩,
+⟨320,⟨37050965075921,3,[2,5,23],[⟨20136394063,6,[2,3,23,43],[⟨1131131,6,[2,5,7,11,13,113],[]⟩]⟩]⟩⟩,
+⟨156,⟨48062769011617,5,[2,3,19,419,5749,10939],[]⟩⟩,
+⟨24,⟨58618761583297,5,[2,3,163,8677],[⟨215863,3,[2,3,35977],[]⟩]⟩⟩,
+⟨16,⟨59470764234977,3,[2],[⟨1858461382343,5,[2],[⟨929230691171,2,[2,5],[⟨92923069117,2,[2,3,62201],[⟨124493,2,[2,31123],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨60679130082017,3,[2],[⟨1896222815063,5,[2],[⟨948111407531,2,[2,5,7,23,353],[⟨1668241,17,[2,3,5,7,331],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨56446395947057,3,[2],[⟨3527899746691,2,[2,3,5,11,107,3221,31019],[]⟩]⟩⟩,
+⟨2,⟨61202599057697,3,[2,167,503],[⟨22768553,3,[2,769,3701],[]⟩]⟩⟩,
+⟨12,⟨60505388968177,15,[2,3,587],[⟨715802917,2,[2,3],[⟨59650243,2,[2,3,523,19009],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk27 : walk qs 1352 data27 = true := by decide +kernel
+
+lemma rng27 : Rng 1352 1402 := Rng.of walk27 rfl qs_practical
+
+def data28 : List Entry := [
+⟨140,⟨50290735041761,3,[2,5],[⟨314317094011,3,[2,3,5,1109,1447,6529],[]⟩]⟩⟩,
+⟨28,⟨59470764784097,3,[2,65171],[⟨28516693,2,[2,3],[⟨2376391,3,[2,3,5,113,701],[]⟩]⟩]⟩⟩,
+⟨18,⟨60505389052417,5,[2,3,7,11,4259,40039],[]⟩⟩,
+⟨32,⟨59470765218017,3,[2,109,88589],[⟨192463,3,[2,3,32077],[]⟩]⟩⟩,
+⟨8,⟨61729447666577,3,[2,37],[⟨104272715653,5,[2,3,7,17,263],[⟨277643,2,[2],[⟨138821,2,[2,5,11,631],[]⟩]⟩]⟩]⟩⟩,
+⟨126,⟨52128204408337,13,[2,3,7,277],[⟨560084713,7,[2,3,11,47,45139],[]⟩]⟩⟩,
+⟨168,⟨49093366273057,5,[2,3,7],[⟨1159612771,2,[2,3,5],[⟨38653759,3,[2,3,11,13,15017],[]⟩]⟩]⟩⟩,
+⟨340,⟨37658079469841,3,[2,5,691,7307,93229],[]⟩⟩,
+⟨78,⟨56446423127617,10,[2,3,89,4783],[⟨690629,2,[2],[⟨172657,15,[2,3,11,109],[]⟩]⟩]⟩⟩,
+⟨54,⟨58618769754577,5,[2,3,37],[⟨33006064051,2,[2,3,5,631],[⟨116239,6,[2,3,19373],[]⟩]⟩]⟩⟩,
+⟨364,⟨36579906305777,3,[2],[⟨2286244144111,7,[2,3,5,83,173,509,10427],[]⟩]⟩⟩,
+⟨28,⟨61202599672337,3,[2,79561],[⟨48078361,13,[2,3,5,11,19,71],[]⟩]⟩⟩,
+⟨276,⟨42354673558177,13,[2,3,7],[⟨9003969719,17,[2,11299],[⟨398441,3,[2,5,7,1423],[]⟩]⟩]⟩⟩,
+⟨40,⟨60505391507441,3,[2,5,11,43],[⟨1598979691,15,[2,3,5,7,11,31,827],[]⟩]⟩⟩,
+⟨28,⟨61729448277137,3,[2],[⟨3858090517321,7,[2,3,5,13,41941,58967],[]⟩]⟩⟩,
+⟨360,⟨37418937361441,7,[2,3,5,449],[⟨173621647,3,[2,3,11,17,51581],[]⟩]⟩⟩,
+⟨32,⟨61729448711057,3,[2,7],[⟨551155792063,3,[2,3,62213],[⟨1476529,11,[2,3,19,1619],[]⟩]⟩]⟩⟩,
+⟨4,⟨64414894240577,3,[2,11],[⟨8318039029,2,[2,3,13,29,881,2087],[]⟩]⟩⟩,
+⟨120,⟨54656079707521,14,[2,3,5,19,347],[⟨1439239,3,[2,3],[⟨239873,3,[2,937],[]⟩]⟩]⟩⟩,
+⟨220,⟨47194310028881,3,[2,5,7,6473],[⟨13019551,15,[2,3,5,29,41,73],[]⟩]⟩⟩,
+⟨6,⟨64779462949057,5,[2,3,2423],[⟨139245991,6,[2,3,5,13,307,1163],[]⟩]⟩⟩,
+⟨54,⟨60679138584817,5,[2,3,67,1201],[⟨5236717,2,[2,3,281,1553],[]⟩]⟩⟩,
+⟨80,⟨58618802211521,3,[2,5,661],[⟨277131251,2,[2,5,11,29,139],[]⟩]⟩⟩,
+⟨6,⟨65329214858497,5,[2,3,14087],[⟨2012827,2,[2,3,103,3257],[]⟩]⟩⟩,
+⟨48,⟨61729452970897,5,[2,3,37],[⟨104513,3,[2,23,71],[]⟩,⟨332567,5,[2,13,12791],[]⟩]⟩⟩,
+⟨56,⟨61202608892177,3,[2,23,433],[⟨384091079,7,[2,7],[⟨27435077,2,[2,17,313,1289],[]⟩]⟩]⟩⟩,
+⟨12,⟨65329214877937,7,[2,3,89,18731],[⟨272141,3,[2,5,11,1237],[]⟩]⟩⟩,
+⟨20,⟨64779463107761,3,[2,5,199,701],[⟨5804653,2,[2,3,7,19,3637],[]⟩]⟩⟩,
+⟨8,⟨66067651500497,3,[2],[⟨1141067,2,[2,47,61,199],[]⟩,⟨3618743,5,[2,41,44131],[]⟩]⟩⟩,
+⟨18,⟨65329214962177,14,[2,3,11,541],[⟨216577,5,[2,3,47],[]⟩]⟩⟩,
+⟨66,⟨61202618032417,5,[2,3,7,59,103,127,199,593],[]⟩⟩,
+⟨4,⟨66999479873297,3,[2,19,47,65599,71483],[]⟩⟩,
+⟨78,⟨60505425962497,15,[2,3,857],[⟨15321491,2,[2,5,709,2161],[]⟩]⟩⟩,
+⟨8,⟨66999479877137,3,[2],[⟨1058423,7,[2,37,14303],[]⟩,⟨3956327,5,[2,11],[⟨179833,5,[2,3,59,127],[]⟩]⟩]⟩⟩,
+⟨28,⟨65329215471857,3,[2,7,1423],[⟨58558033,5,[2,3,13,10427],[]⟩]⟩⟩,
+⟨30,⟨65329215667201,7,[2,3,5],[⟨283546943,5,[2,7],[⟨20253353,3,[2,7,397,911],[]⟩]⟩]⟩⟩,
+⟨84,⟨60679179868897,5,[2,3,59],[⟨3571044013,2,[2,3,5717,17351],[]⟩]⟩⟩,
+⟨20,⟨66625573837601,3,[2,5,37,47,4271,11213],[]⟩⟩,
+⟨60,⟨63151023351121,17,[2,3,5,23,31],[⟨369045251,11,[2,5,7,227,929],[]⟩]⟩⟩,
+⟨24,⟨66625574009377,7,[2,3,58393],[⟨11885267,2,[2,47,227,557],[]⟩]⟩⟩,
+⟨64,⟨63151027168337,3,[2,31,101,191],[⟨6600001,13,[2,3,5,11],[]⟩]⟩⟩,
+⟨306,⟨44247774540577,5,[2,3],[⟨428663,7,[2,13,16487],[]⟩,⟨1075237,2,[2,3,89603],[]⟩]⟩⟩,
+⟨120,⟨58618968611521,7,[2,3,5,37,30097,54833],[]⟩⟩,
+⟨160,⟨55465032808481,3,[2,5,103],[⟨3365596651,12,[2,3,5,13],[⟨1725947,2,[2],[⟨862973,3,[2,11,1783],[]⟩]⟩]⟩]⟩⟩,
+⟨48,⟨65329220165617,19,[2,3,11],[⟨201203,2,[2,29,3469],[]⟩,⟨204983,5,[2,113,907],[]⟩]⟩⟩,
+⟨60,⟨64414907200321,7,[2,3,5,599,1867,59999],[]⟩⟩,
+⟨364,⟨41053891523537,3,[2,97,37871],[⟨698483,2,[2],[⟨349241,3,[2,5,8731],[]⟩]⟩]⟩⟩,
+⟨240,⟨49841961763201,19,[2,3,5,383],[⟨13555799,11,[2,1051,6449],[]⟩]⟩⟩,
+⟨12,⟨69468374304097,5,[2,3,18307],[⟨39527443,2,[2,3],[⟨2195969,3,[2,4289],[]⟩]⟩]⟩⟩,
+⟨104,⟨61202716043537,3,[2,1459],[⟨2621775019,2,[2,3],[⟨436962503,5,[2,41],[⟨129971,2,[2,5,41,317],[]⟩]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk28 : walk qs 1402 data28 = true := by decide +kernel
+
+lemma rng28 : Rng 1402 1452 := Rng.of walk28 rfl qs_practical
+
+def data29 : List Entry := [
+⟨24,⟨68701569958657,5,[2,3,797],[⟨37413287,5,[2,89],[⟨210187,3,[2,3,11677],[]⟩]⟩]⟩⟩,
+⟨8,⟨70435885830977,3,[2,29],[⟨37950369521,6,[2,5,7,739,91703],[]⟩]⟩⟩,
+⟨260,⟨49097139438881,3,[2,5,13],[⟨23604393961,29,[2,3,5,7,2677,3499],[]⟩]⟩⟩,
+⟨30,⟨68701570436881,13,[2,3,5,3527],[⟨27053827,2,[2,3],[⟨4508971,2,[2,3,5],[⟨150299,2,[2,75149],[]⟩]⟩]⟩]⟩⟩,
+⟨54,⟨66625582180657,5,[2,3,37],[⟨37514404381,2,[2,3,5,23],[⟨27184351,3,[2,3,5,127,1427],[]⟩]⟩]⟩⟩,
+⟨160,⟨57442032782081,3,[2,5],[⟨44876588111,19,[2,5,19],[⟨236192569,11,[2,3,127,77491],[]⟩]⟩]⟩⟩,
+⟨72,⟨65329241731057,5,[2,3,1187],[⟨382203277,5,[2,3,7,13],[⟨350003,2,[2,139,1259],[]⟩]⟩]⟩⟩,
+⟨204,⟨54176763707617,5,[2,3,11],[⟨192743,5,[2,11,8761],[]⟩,⟨266177,3,[2,4159],[]⟩]⟩⟩,
+⟨32,⟨69468375331937,3,[2,7],[⟨310126675589,2,[2,59],[⟨1314096083,2,[2,13,29,43,40531],[]⟩]⟩]⟩⟩,
+⟨18,⟨71021222558257,5,[2,3,2143],[⟨690438079,6,[2,3,11,137,25453],[]⟩]⟩⟩,
+⟨36,⟨69468375962977,5,[2,3,3167],[⟨228490343,5,[2],[⟨114245171,6,[2,5,13,431,2039],[]⟩]⟩]⟩⟩,
+⟨64,⟨66999496650257,3,[2,149],[⟨28103815709,2,[2],[⟨7025953927,3,[2,3],[⟨1170992321,3,[2,5],[⟨3659351,13,[2,5,163,449],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨84,⟨65329264644337,5,[2,3,7,11,67],[⟨12562663,3,[2,3,7,113,2647],[]⟩]⟩⟩,
+⟨126,⟨61729699709857,5,[2,3,997],[⟨644952563,2,[2,17,89,131,1627],[]⟩]⟩⟩,
+⟨4,⟨73399126194497,3,[2,269,337,3061,4133],[]⟩⟩,
+⟨696,⟨25276366241617,5,[2,3,7,263,461],[⟨620467,2,[2,3,7,11,17,79],[]⟩]⟩⟩,
+⟨78,⟨66625610692657,5,[2,3,59197],[⟨23447701,2,[2,3,5,26053],[]⟩]⟩⟩,
+⟨320,⟨46915026778721,6,[2,5,8521],[⟨34411327,3,[2,3],[⟨5735221,2,[2,3,5,61,1567],[]⟩]⟩]⟩⟩,
+⟨12,⟨73399126214977,5,[2,3,151,28433,89041],[]⟩⟩,
+⟨24,⟨72401192346097,7,[2,3,10039],[⟨5564809,7,[2,3,25763],[]⟩]⟩⟩,
+⟨176,⟨58619720764097,3,[2,37,79],[⟨313353793,5,[2,3,17,10667],[]⟩]⟩⟩,
+⟨66,⟨68701588601617,5,[2,3,83,3307],[⟨1738169,3,[2],[⟨217271,13,[2,5,21727],[]⟩]⟩]⟩⟩,
+⟨128,⟨63151278826577,3,[2,2269,2999],[⟨580031,7,[2,5,11,5273],[]⟩]⟩⟩,
+⟨40,⟨71610202282961,3,[2,5,11,45361],[⟨1793947,2,[2,3,7,11,353],[]⟩]⟩⟩,
+⟨100,⟨66067751496401,3,[2,5,499,5849,56591],[]⟩⟩,
+⟨120,⟨64415101600321,29,[2,3,5,19,137,347,74287],[]⟩⟩,
+⟨2,⟨76042045003697,3,[2,83],[⟨128431,6,[2,3,5,1427],[]⟩,⟨445847,5,[2,29,7687],[]⟩]⟩⟩,
+⟨54,⟨71021230956337,5,[2,3,1669,1907],[⟨464879,7,[2],[⟨232439,7,[2,23,31,163],[]⟩]⟩]⟩⟩,
+⟨42,⟨72401195126017,5,[2,3,47],[⟨74288723,2,[2,53],[⟨700837,2,[2,3,58403],[]⟩]⟩]⟩⟩,
+⟨340,⟨47205330828881,6,[2,5,7,47],[⟨1793515609,13,[2,3],[⟨2767771,2,[2,3,5,17,67],[]⟩]⟩]⟩⟩,
+⟨144,⟨63151440372817,7,[2,3],[⟨1315655007767,5,[2,11,23],[⟨2600108711,7,[2,5,433],[⟨600487,3,[2,3,41,2441],[]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨66999596858897,3,[2,13,22907],[⟨14061791,7,[2,5,521,2699],[]⟩]⟩⟩,
+⟨308,⟨49997872597457,3,[2,7,61,151],[⟨48464833,5,[2,3,13,19417],[]⟩]⟩⟩,
+⟨42,⟨73399129305937,10,[2,3,7],[⟨218449789601,6,[2,5,7,71],[⟨549421,2,[2,3,5,9157],[]⟩]⟩]⟩⟩,
+⟨252,⟨54659905105537,5,[2,3,29,193,293,28933],[]⟩⟩,
+⟨176,⟨61203558570257,3,[2,31],[⟨123394271311,6,[2,3,5],[⟨1371047459,2,[2,11],[⟨62320339,11,[2,3],[⟨3462241,7,[2,3,5,7213],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨77077320058897,5,[2,3,4211],[⟨381329257,10,[2,3,7,11],[⟨206347,2,[2,3,7,17],[]⟩]⟩]⟩⟩,
+⟨360,⟨46921337178721,17,[2,3,5,23893],[⟨4091273,3,[2],[⟨511409,3,[2,31963],[]⟩]⟩]⟩⟩,
+⟨100,⟨68701669626881,3,[2,5,83],[⟨161666203,3,[2,3,2857,9431],[]⟩]⟩⟩,
+⟨18,⟨77077320143137,5,[2,3],[⟨802888751491,2,[2,3,5,7,19,43],[⟨4679657,3,[2,563,1039],[]⟩]⟩]⟩⟩,
+⟨20,⟨77077320198161,3,[2,5],[⟨131519,13,[2,19,3461],[]⟩,⟨7325683,12,[2,3,7,13,13417],[]⟩]⟩⟩,
+⟨272,⟨54180505448417,3,[2,1181,9601],[⟨149323,2,[2,3,41,607],[]⟩]⟩⟩,
+⟨18,⟨77703537536497,5,[2,3,191,8419],[⟨111857,3,[2,6991],[]⟩]⟩⟩,
+⟨72,⟨72401218888177,10,[2,3],[⟨6207237559,15,[2,3,41,223,37717],[]⟩]⟩⟩,
+⟨272,⟨54661345979777,3,[2,17,19],[⟨1322110729,31,[2,3],[⟨6120883,2,[2,3],[⟨340049,3,[2,53,401],[]⟩]⟩]⟩]⟩⟩,
+⟨24,⟨77703537763297,7,[2,3,4297],[⟨20929637,2,[2,7,13,4423],[]⟩]⟩⟩,
+⟨42,⟨76042048115377,5,[2,3,7,19],[⟨3970449463,6,[2,3,7,43],[⟨2198477,2,[2,7,78517],[]⟩]⟩]⟩⟩,
+⟨140,⟨66625957837601,11,[2,5,7,62011],[⟨191861,3,[2,5,53,181],[]⟩]⟩⟩,
+⟨28,⟨77913122653937,3,[2,37,173,271,967,2903],[]⟩⟩,
+⟨104,⟨70436002812737,3,[2,11],[⟨100051140359,7,[2,13,43,83,82939],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk29 : walk qs 1452 data29 = true := by decide +kernel
+
+lemma rng29 : Rng 1452 1502 := Rng.of walk29 rfl qs_practical
+
+def data30 : List Entry := [
+⟨340,⟨50303714241761,11,[2,5,7,10601],[⟨4236773,2,[2,19,107,521],[]⟩]⟩⟩,
+⟨42,⟨77077323149857,5,[2,3],[⟨290033,3,[2,18127],[]⟩,⟨2768267,2,[2,37,37409],[]⟩]⟩⟩,
+⟨128,⟨68701838062337,3,[2,137,13463],[⟨145501,10,[2,3,5,97],[]⟩]⟩⟩,
+⟨260,⟨57112833874001,3,[2,5,46757],[⟨610741,2,[2,3,5,13,29],[]⟩]⟩⟩,
+⟨42,⟨77703540543217,10,[2,3,7,107,10009,23993],[]⟩⟩,
+⟨162,⟨66068340243937,7,[2,3],[⟨688211877541,7,[2,3,5,11,17,607],[⟨101051,2,[2,5,43,47],[]⟩]⟩]⟩⟩,
+⟨16,⟨80892054053537,5,[2,11,38861],[⟨5913563,2,[2,37,157,509],[]⟩]⟩⟩,
+⟨64,⟨76042061780897,3,[2,61,71233],[⟨546881,3,[2,5,1709],[]⟩]⟩⟩,
+⟨8,⟨82194549990737,3,[2,409],[⟨12560291869,2,[2,3,139],[⟨7530151,6,[2,3,5,17,2953],[]⟩]⟩]⟩⟩,
+⟨2,⟨83071576438337,5,[2,23,6737],[⟨8376799,6,[2,3,977,1429],[]⟩]⟩⟩,
+⟨204,⟨63152742282577,10,[2,3,30269],[⟨43466323,3,[2,3,659,10993],[]⟩]⟩⟩,
+⟨6,⟨83071576439617,5,[2,3,19,32713],[⟨696109,2,[2,3,7,8287],[]⟩]⟩⟩,
+⟨320,⟨53707856726801,6,[2,5],[⟨134269641817,5,[2,3,10399],[⟨537991,3,[2,3,5,79,227],[]⟩]⟩]⟩⟩,
+⟨112,⟨72401349366257,3,[2,1063,2503],[⟨1700719,6,[2,3,137,2069],[]⟩]⟩⟩,
+⟨20,⟨82194550146641,3,[2,5],[⟨624851,6,[2,5,12497],[]⟩,⟨1644283,3,[2,3,167,547],[]⟩]⟩⟩,
+⟨176,⟨66626533190177,3,[2,37,1483,2399,15817],[]⟩⟩,
+⟨12,⟨83512712304577,5,[2,3,4639],[⟨10418003,2,[2,7,109,6827],[]⟩]⟩⟩,
+⟨36,⟨81108055691617,5,[2,3,127],[⟨6652563623,5,[2,149],[⟨22324039,3,[2,3,11,409,827],[]⟩]⟩]⟩⟩,
+⟨40,⟨80892056548001,6,[2,5],[⟨20223014137,10,[2,3,13,227],[⟨285539,2,[2,11,12979],[]⟩]⟩]⟩⟩,
+⟨144,⟨70436315808577,5,[2,3],[⟨122285270501,2,[2,5,43],[⟨5687687,5,[2,167,17029],[]⟩]⟩]⟩⟩,
+⟨6,⟨85070535711457,5,[2,3],[⟨886151413661,2,[2,5],[⟨44307570683,2,[2,157,283],[⟨498611,2,[2,5,7,17,419],[]⟩]⟩]⟩]⟩⟩,
+⟨368,⟨51374610996017,3,[2,7,11,1867],[⟨22335389,2,[2,67,83341],[]⟩]⟩⟩,
+⟨84,⟨77077369825297,5,[2,3],[⟨1605778538027,6,[2,13],[⟨4750824077,2,[2,137,839,10333],[]⟩]⟩]⟩⟩,
+⟨162,⟨69469063030897,7,[2,3,107,6043],[⟨2238277,5,[2,3,19,9817],[]⟩]⟩⟩,
+⟨88,⟨77077380007697,3,[2,2969],[⟨1622545049,3,[2],[⟨202818131,2,[2,5,131],[⟨154823,5,[2,199,389],[]⟩]⟩]⟩]⟩⟩,
+⟨300,⟨57449477422081,11,[2,3,5],[⟨15391771,12,[2,3,5],[⟨513059,2,[2,7,13,2819],[]⟩]⟩]⟩⟩,
+⟨288,⟨58625640958657,5,[2,3],[⟨305341879993,13,[2,3,571,2393,9311],[]⟩]⟩⟩,
+⟨104,⟨76042161989537,3,[2],[⟨452983,5,[2,3,17,4441],[]⟩,⟨5245931,2,[2,5],[⟨524593,5,[2,3,3643],[]⟩]⟩]⟩⟩,
+⟨40,⟨83071578998321,3,[2,5,11,16067],[⟨5875367,5,[2,7,307,1367],[]⟩]⟩⟩,
+⟨144,⟨72401621996017,7,[2,3],[⟨6207272119,11,[2,3,17,59],[⟨343817,3,[2,11,3907],[]⟩]⟩]⟩⟩,
+⟨220,⟨65331557417201,3,[2,5,23,593],[⟨11975137,5,[2,3,79,1579],[]⟩]⟩⟩,
+⟨24,⟨85519604209537,5,[2,3,7,6637],[⟨1597877,3,[2,7,149,383],[]⟩]⟩⟩,
+⟨6,⟨87791671619137,7,[2,3,19,23,977],[⟨356989,7,[2,3,71,419],[]⟩]⟩⟩,
+⟨112,⟨76455052686737,3,[2],[⟨114713,3,[2,13,1103],[]⟩,⟨41655617,3,[2],[⟨650869,6,[2,3,73,743],[]⟩]⟩]⟩⟩,
+⟨72,⟨80892080861857,5,[2,3,11],[⟨76602349301,2,[2,5,809],[⟨946877,3,[2,7,4831],[]⟩]⟩]⟩⟩,
+⟨36,⟨85070537389777,5,[2,3,29,3433],[⟨17801891,2,[2,5,17],[⟨104717,2,[2,47,557],[]⟩]⟩]⟩⟩,
+⟨368,⟨53715710626577,3,[2,1523],[⟨2204354507,2,[2,113],[⟨9753781,2,[2,3,5],[⟨162563,2,[2,81281],[]⟩]⟩]⟩]⟩⟩,
+⟨108,⟨77703673480417,5,[2,3,3407],[⟨26397067,3,[2,3],[⟨4399511,7,[2,5,79,5569],[]⟩]⟩]⟩⟩,
+⟨30,⟨86423072362801,7,[2,3,5,73,353,1093,2557],[]⟩⟩,
+⟨40,⟨85519606437761,3,[2,5,11],[⟨12147671369,3,[2,7,17,79],[⟨161521,7,[2,3,5,673],[]⟩]⟩]⟩⟩,
+⟨64,⟨83071593215537,3,[2,61,101],[⟨842716211,2,[2,5,7],[⟨1719829,2,[2,3,11,43,101],[]⟩]⟩]⟩⟩,
+⟨168,⟨72401988608497,5,[2,3],[⟨55865731951,3,[2,3,5,7,29],[⟨611557,2,[2,3,11,41,113],[]⟩]⟩]⟩⟩,
+⟨64,⟨83512729061057,3,[2,43,919,2477,13331],[]⟩⟩,
+⟨6,⟨90342914903617,5,[2,3,31,59],[⟨257264087,5,[2],[⟨128632043,5,[2,7,11,61,13693],[]⟩]⟩]⟩⟩,
+⟨2,⟨91048256370257,3,[2,47,593,2777,73523],[]⟩⟩,
+⟨140,⟨76042429163681,3,[2,5,7],[⟨176921,6,[2,5,4423],[]⟩,⟨383759,19,[2,17,11287],[]⟩]⟩⟩,
+⟨126,⟨77703789478897,10,[2,3,7,3877],[⟨6627727,3,[2,3,7,23,2287],[]⟩]⟩⟩,
+⟨8,⟨91048256374337,3,[2,17393],[⟨81793193,3,[2,13,61,12893],[]⟩]⟩⟩,
+⟨220,⟨68703912186881,3,[2,5,16097],[⟨833617,10,[2,3,7,827],[]⟩]⟩⟩,
+⟨60,⟨85519616837761,13,[2,3,5,7,1093],[⟨1940551,3,[2,3,5,17,761],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk30 : walk qs 1502 data30 = true := by decide +kernel
+
+lemma rng30 : Rng 1502 1552 := Rng.of walk30 rfl qs_practical
+
+def data31 : List Entry := [
+⟨510,⟨45275107885201,7,[2,3,5,18917,24623],[]⟩⟩,
+⟨16,⟨91048256435777,3,[2,1801],[⟨789910609,7,[2,3,883,18637],[]⟩]⟩⟩,
+⟨96,⟨82194634921297,10,[2,3],[⟨1712388227527,3,[2,3],[⟨95132679307,2,[2,3,7],[⟨2265063793,5,[2,3,29],[⟨1627201,17,[2,3,5,113],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨140,⟨77703921591521,3,[2,5,7,37,8999],[⟨208367,5,[2],[⟨104183,5,[2,13,4007],[]⟩]⟩]⟩⟩,
+⟨2,⟨93429255506177,3,[2,257],[⟨1420070153,3,[2],[⟨177508769,3,[2,29],[⟨191281,19,[2,3,5,797],[]⟩]⟩]⟩]⟩⟩,
+⟨144,⟨77703967413217,11,[2,3,23,1277],[⟨3062039,7,[2,7],[⟨218717,2,[2,54679],[]⟩]⟩]⟩⟩,
+⟨6,⟨93429255507457,5,[2,3,11],[⟨5529667111,13,[2,3,5,11],[⟨16756567,3,[2,3,67,73,571],[]⟩]⟩]⟩⟩,
+⟨220,⟨70438228386881,3,[2,5],[⟨220119463709,2,[2,19,193],[⟨15006781,2,[2,3,5,263,317],[]⟩]⟩]⟩⟩,
+⟨30,⟨91048257180241,29,[2,3,5,71,79],[⟨67635539,2,[2,47,83,8669],[]⟩]⟩⟩,
+⟨80,⟨85519644837761,3,[2,5,7,83,3019,10883],[]⟩⟩,
+⟨2,⟨94880087090897,3,[2,197],[⟨30101550473,5,[2,7,23,271,86239],[]⟩]⟩⟩,
+⟨36,⟨91048258049857,7,[2,3],[⟨474209677343,5,[2,37],[⟨6408238883,2,[2,139],[⟨23051219,2,[2,17,19,2099],[]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨83512829269697,3,[2,7853],[⟨166164263,5,[2,11,37],[⟨204133,2,[2,3,17011],[]⟩]⟩]⟩⟩,
+⟨128,⟨81108322447457,3,[2,359,1663],[⟨4245499,2,[2,3,163,1447],[]⟩]⟩⟩,
+⟨112,⟨83071733790257,3,[2,1621,3109],[⟨1030219,7,[2,3,7,19,1291],[]⟩]⟩⟩,
+⟨84,⟨86423121339937,10,[2,3,4057],[⟨221898163,2,[2,3,401,92227],[]⟩]⟩⟩,
+⟨208,⟨73400997967937,3,[2,503],[⟨2280100583,5,[2,29],[⟨39312079,3,[2,3,13],[⟨504001,41,[2,3,5,7],[]⟩]⟩]⟩]⟩⟩,
+⟨48,⟨91048261678657,5,[2,3,383],[⟨1238145421,10,[2,3,5,859,24023],[]⟩]⟩⟩,
+⟨128,⟨82194818422097,3,[2,347],[⟨14804542223,5,[2,139],[⟨53253749,2,[2,3607,3691],[]⟩]⟩]⟩⟩,
+⟨32,⟨93429256554737,3,[2,109,257],[⟨208450667,2,[2,29],[⟨3593977,10,[2,3],[⟨149749,2,[2,3,12479],[]⟩]⟩]⟩]⟩⟩,
+⟨144,⟨80892483969697,15,[2,3,7],[⟨120375720193,5,[2,3,7,13,47,2819],[]⟩]⟩⟩,
+⟨8,⟨96840734515457,3,[2],[⟨279119,7,[2,7,19937],[]⟩,⟨1355279,7,[2],[⟨677639,7,[2,13,67,389],[]⟩]⟩]⟩⟩,
+⟨28,⟨94637117056577,3,[2,37,101,1361],[⟨290737,7,[2,3,673],[]⟩]⟩⟩,
+⟨28,⟨94880087705537,3,[2,7,127,197],[⟨8465003,2,[2,7,13,46511],[]⟩]⟩⟩,
+⟨84,⟨88482085094257,19,[2,3,7],[⟨263339538971,2,[2,5,3533],[⟨7453709,2,[2,53,35159],[]⟩]⟩]⟩⟩,
+⟨64,⟨91048273147457,3,[2],[⟨710027,2,[2,109,3257],[]⟩,⟨2003627,2,[2,19,52727],[]⟩]⟩⟩,
+⟨36,⟨94637118121537,5,[2,3,23,19213],[⟨1115417,3,[2,67,2081],[]⟩]⟩⟩,
+⟨36,⟨94880088770497,10,[2,3],[⟨234457,5,[2,3,9769],[]⟩,⟨2107709,2,[2,19,27733],[]⟩]⟩⟩,
+⟨280,⟨68707716186881,6,[2,5],[⟨53677903271,11,[2,5,79,163],[⟨416851,3,[2,3,5,7,397],[]⟩]⟩]⟩⟩,
+⟨40,⟨94880089650881,6,[2,5,2837],[⟨104511907,2,[2,3],[⟨5806217,3,[2,13,55829],[]⟩]⟩]⟩⟩,
+⟨224,⟨74612741704817,3,[2,7,463,13499,15227],[]⟩⟩,
+⟨28,⟨96840735126017,3,[2,7,37,4799,21739],[]⟩⟩,
+⟨84,⟨90342964689457,5,[2,3,29,11131],[⟨5830703,5,[2],[⟨2915351,23,[2,5,199,293],[]⟩]⟩]⟩⟩,
+⟨2,⟨100598673352337,3,[2,19],[⟨136099,3,[2,3,7561],[]⟩,⟨2431441,23,[2,3,5,11,307],[]⟩]⟩⟩,
+⟨2,⟨100853031438737,3,[2],[⟨6303314464921,13,[2,3,5,11,193,317,26017],[]⟩]⟩⟩,
+⟨36,⟨96840736190977,5,[2,3,23],[⟨2741189317,2,[2,3,41],[⟨5571523,3,[2,3,11,19,1481],[]⟩]⟩]⟩⟩,
+⟨96,⟨89875054352737,5,[2,3,31489],[⟨367049,3,[2,11,43,97],[]⟩]⟩⟩,
+⟨40,⟨96840737071361,3,[2,5,15749],[⟨4803913,19,[2,3,66721],[]⟩]⟩⟩,
+⟨96,⟨90342999836977,5,[2,3,167,9203],[⟨1224637,2,[2,3,7,61,239],[]⟩]⟩⟩,
+⟨60,⟨94880100050881,11,[2,3,5],[⟨136247,5,[2,11,563],[]⟩,⟨725399,11,[2,47,7717],[]⟩]⟩⟩,
+⟨2,⟨102389324175137,3,[2,3677],[⟨870183949,7,[2,3,43],[⟨1686403,2,[2,3,19,4931],[]⟩]⟩]⟩⟩,
+⟨18,⟨100598673457297,10,[2,3,7,1277],[⟨78152131,2,[2,3,5,7,19,6529],[]⟩]⟩⟩,
+⟨18,⟨100853031543697,5,[2,3,92867],[⟨7541627,2,[2],[⟨3770813,2,[2,29,32507],[]⟩]⟩]⟩⟩,
+⟨2,⟨103164019266977,3,[2,439,3023],[⟨2429269,2,[2,3,97,2087],[]⟩]⟩⟩,
+⟨54,⟨96840743014417,7,[2,3,37],[⟨54527445391,6,[2,3,5,11],[⟨165234683,2,[2,3511,23531],[]⟩]⟩]⟩⟩,
+⟨24,⟨100853031770497,5,[2,3],[⟨87546034523,2,[2,12043],[⟨3634727,5,[2,131,13873],[]⟩]⟩]⟩⟩,
+⟨352,⟨65344567058417,3,[2,67],[⟨60955752853,2,[2,3,23,67],[⟨366259,2,[2,3,61043],[]⟩]⟩]⟩⟩,
+⟨78,⟨94637153456977,5,[2,3,13,101,1129],[⟨1330031,31,[2,5,13,787],[]⟩]⟩⟩,
+⟨78,⟨94880124105937,5,[2,3,13,571],[⟨266289809,3,[2,53],[⟨314021,3,[2,5,7,2243],[]⟩]⟩]⟩⟩,
+⟨32,⟨100853032487297,3,[2,29,269],[⟨101001707,2,[2,13,907,4283],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk31 : walk qs 1552 data31 = true := by decide +kernel
+
+lemma rng31 : Rng 1552 1602 := Rng.of walk31 rfl qs_practical
+
+def data32 : List Entry := [
+⟨162,⟨85520292625297,5,[2,3,233,761],[⟨3349393,7,[2,3,69779],[]⟩]⟩⟩,
+⟨24,⟨102389324506897,5,[2,3,7],[⟨304730132461,6,[2,3,5,13,14437,27061],[]⟩]⟩⟩,
+⟨4,⟨105251369305937,3,[2,7,19],[⟨49460229937,5,[2,3,13],[⟨8807021,2,[2,5,17,25903],[]⟩]⟩]⟩⟩,
+⟨90,⟨94637182051921,7,[2,3,5,4373],[⟨90171871,6,[2,3,5,31,96959],[]⟩]⟩⟩,
+⟨210,⟨81109998822001,11,[2,3,5],[⟨13518333137,3,[2,7,11,127,86399],[]⟩]⟩⟩,
+⟨32,⟨102389325223697,3,[2,7,29],[⟨31523807027,2,[2,59,8377,31891],[]⟩]⟩⟩,
+⟨6,⟨106042233979057,10,[2,3,19,54869],[⟨111533,2,[2,27883],[]⟩]⟩⟩,
+⟨36,⟨102389325854737,5,[2,3,29,269,877],[⟨311791,6,[2,3,5,19,547],[]⟩]⟩⟩,
+⟨16,⟨105251369371217,3,[2],[⟨6578210585701,2,[2,3,5,13,23,1693,4813],[]⟩]⟩⟩,
+⟨100,⟨94880187090881,15,[2,5,31,103],[⟨92859563,2,[2],[⟨46429781,3,[2,5,1289,1801],[]⟩]⟩]⟩⟩,
+⟨6,⟨107103643131217,7,[2,3,241],[⟨9258613687,3,[2,3,7,41],[⟨597407,5,[2,281,1063],[]⟩]⟩]⟩⟩,
+⟨392,⟨64438506865217,3,[2,11],[⟨91531969979,2,[2,61,7177],[⟨104537,3,[2,73,179],[]⟩]⟩]⟩⟩,
+⟨40,⟨103164021826961,3,[2,5],[⟨841793,5,[2,7,1879],[]⟩,⟨1531909,6,[2,3,7,6079],[]⟩]⟩⟩,
+⟨20,⟨106042234137761,6,[2,5,43,541],[⟨28490047,3,[2,3,13],[⟨365257,5,[2,3,19,89],[]⟩]⟩]⟩⟩,
+⟨532,⟨53145514313777,3,[2,19],[⟨174820770769,11,[2,3,7],[⟨74328559,3,[2,3,401,30893],[]⟩]⟩]⟩⟩,
+⟨4,⟨108710671926737,3,[2,11,131,64747,72823],[]⟩⟩,
+⟨72,⟨100091427749617,5,[2,3],[⟨2085238078117,2,[2,3,71,2383],[⟨1027051,3,[2,3,5,41,167],[]⟩]⟩]⟩⟩,
+⟨176,⟨87792631130417,3,[2,277,2473],[⟨8010031,3,[2,3,5,7,5449],[]⟩]⟩⟩,
+⟨48,⟨103682924623777,10,[2,3,23,37,587],[⟨2162063,5,[2,7,389,397],[]⟩]⟩⟩,
+⟨72,⟨100853058312577,5,[2,3,31,977,1291,2239],[]⟩⟩,
+⟨56,⟨103164029101457,3,[2,8443],[⟨763680187,2,[2,3,19,41,107,509],[]⟩]⟩⟩,
+⟨16,⟨108710671992017,3,[2,59077],[⟨115009513,5,[2,3],[⟨4792063,3,[2,3,11,17,4271],[]⟩]⟩]⟩⟩,
+⟨56,⟨103682929149857,3,[2,7,127],[⟨28698011,6,[2,5,11,317,823],[]⟩]⟩⟩,
+⟨340,⟨71623563082961,6,[2,5,7],[⟨2610188159,23,[2,31],[⟨42099809,3,[2,53,103,241],[]⟩]⟩]⟩⟩,
+⟨60,⟨103682932275361,11,[2,3,5,31],[⟨6967938997,2,[2,3,163,191,6217],[]⟩]⟩⟩,
+⟨66,⟨103164038241697,7,[2,3,29,15139],[⟨271969,14,[2,3,2833],[]⟩]⟩⟩,
+⟨256,⟨80896348955297,3,[2,7],[⟨361144414979,2,[2,23,31,2971,85243],[]⟩]⟩⟩,
+⟨6,⟨111703782139297,5,[2,3,19,42467],[⟨1442087,5,[2],[⟨721043,2,[2,7,51503],[]⟩]⟩]⟩⟩,
+⟨6,⟨111978914477377,5,[2,3,251,3917],[⟨593209,13,[2,3,7,11,107],[]⟩]⟩⟩,
+⟨4,⟨112530703586657,3,[2,19,71,3889],[⟨670303,3,[2,3,12413],[]⟩]⟩⟩,
+⟨4,⟨112807361608817,3,[2,7,53],[⟨19003935581,2,[2,5,7,31,89363],[]⟩]⟩⟩,
+⟨56,⟨106042243812257,3,[2,239],[⟨13865356147,2,[2,3,2179],[⟨1060529,3,[2,7,17,557],[]⟩]⟩]⟩⟩,
+⟨100,⟨100598773352321,3,[2,5],[⟨157185583363,2,[2,3,17,61],[⟨8420957,2,[2,337,6247],[]⟩]⟩]⟩⟩,
+⟨16,⟨111978914541617,3,[2,997,1213],[⟨5787091,2,[2,3,5,64301],[]⟩]⟩⟩,
+⟨272,⟨80897527620257,3,[2,21503],[⟨117567211,3,[2,3,5,47,199,419],[]⟩]⟩⟩,
+⟨64,⟨106042250754977,3,[2,163,55717],[⟨364883,2,[2,7,67,389],[]⟩]⟩⟩,
+⟨4,⟨114478037712737,3,[2,53,43283],[⟨1559477,2,[2,37,41,257],[]⟩]⟩⟩,
+⟨18,⟨112807361713537,10,[2,3,7,17509],[⟨798961,13,[2,3,5,3329],[]⟩]⟩⟩,
+⟨28,⟨111703782752657,3,[2,101,1103],[⟨62668747,5,[2,3,7,41,1733],[]⟩]⟩⟩,
+⟨144,⟨96841164493057,10,[2,3,211,14639,40823],[]⟩⟩,
+⟨96,⟨103164104201617,5,[2,3,29,13693],[⟨601379,2,[2,199,1511],[]⟩]⟩⟩,
+⟨176,⟨93430215018737,3,[2,45613],[⟨128020267,2,[2,3,11,31,20857],[]⟩]⟩⟩,
+⟨30,⟨112530704396401,17,[2,3,5,317,457],[⟨215771,2,[2,5,21577],[]⟩]⟩⟩,
+⟨108,⟨102389460224017,5,[2,3,7,1423],[⟨214146547,2,[2,3,863,41357],[]⟩]⟩⟩,
+⟨100,⟨103683019315361,3,[2,5,37,34537],[⟨507109,2,[2,3,7,6037],[]⟩]⟩⟩,
+⟨112,⟨102389481527057,3,[2,223,701],[⟨40936667,2,[2],[⟨20468333,2,[2],[⟨5117083,2,[2,3],[⟨852847,3,[2,3,307,463],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨78,⟨107103680144977,5,[2,3,19],[⟨158047,5,[2,3,7,53,71],[]⟩,⟨743059,2,[2,3,41281],[]⟩]⟩⟩,
+⟨40,⟨112530706146401,3,[2,5],[⟨140663382683,2,[2],[⟨132233,3,[2,16529],[]⟩,⟨531877,5,[2,3,127,349],[]⟩]⟩]⟩⟩,
+⟨96,⟨105251454240337,13,[2,3,569,26153,49117],[]⟩⟩,
+⟨30,⟨114478038522481,11,[2,3,5,16057],[⟨29706161,3,[2,5,11,33757],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk32 : walk qs 1602 data32 = true := by decide +kernel
+
+lemma rng32 : Rng 1602 1652 := Rng.of walk32 rfl qs_practical
+
+def data33 : List Entry := [
+⟨4,⟨118448417327057,3,[2],[⟨773497,5,[2,3,3581],[]⟩,⟨9570853,5,[2,3,23,3853],[]⟩]⟩⟩,
+⟨88,⟨107103703099457,3,[2,7],[⟨239070765847,3,[2,3,11],[⟨3622284331,10,[2,3,5,7,419,5881],[]⟩]⟩]⟩⟩,
+⟨90,⟨107103708739921,7,[2,3,5,107,1279],[⟨3260911,3,[2,3,5,73,1489],[]⟩]⟩⟩,
+⟨2,⟨119601542190017,3,[2,991,38783,48623],[]⟩⟩,
+⟨192,⟨94638475396417,5,[2,3,7],[⟨70415532289,17,[2,3,101],[⟨302597,3,[2,7,101,107],[]⟩]⟩]⟩⟩,
+⟨12,⟨118735913373937,5,[2,3,89,4969],[⟨5593477,2,[2,3,7,17,3917],[]⟩]⟩⟩,
+⟨112,⟨105251526657617,3,[2],[⟨6578220416101,2,[2,3,5],[⟨21927401387,2,[2,11,7103],[⟨140321,6,[2,5,877],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨118735913418737,3,[2],[⟨279659,2,[2,67,2087],[]⟩,⟨26535869,2,[2],[⟨6633967,3,[2,3],[⟨1105661,2,[2,5,59,937],[]⟩]⟩]⟩]⟩⟩,
+⟨66,⟨111978933450817,7,[2,3,317],[⟨1839822119,7,[2,23,29,109,12653],[]⟩]⟩⟩,
+⟨100,⟨107637425775281,3,[2,5,2689,10009,49991],[]⟩⟩,
+⟨156,⟨100599265593217,10,[2,3,13,13187],[⟨509393,3,[2,13,31,79],[]⟩]⟩⟩,
+⟨66,⟨112807380583297,5,[2,3,7,113],[⟨123796553,3,[2,11,19,53,127],[]⟩]⟩⟩,
+⟨308,⟨83080575616817,3,[2,61,1297,2693,24371],[]⟩⟩,
+⟨30,⟨118448418136801,19,[2,3,5,109,233],[⟨1943281,11,[2,3,5,2699],[]⟩]⟩⟩,
+⟨24,⟨119601542521777,15,[2,3,7,31,97,167],[⟨708839,17,[2,13,137,199],[]⟩]⟩⟩,
+⟨112,⟨107637483127217,3,[2,7],[⟨585317,2,[2,41,43,83],[]⟩,⟨1641929,3,[2,17,12073],[]⟩]⟩⟩,
+⟨16,⟨121346990474657,3,[2,4937],[⟨768096709,2,[2,3,113],[⟨566443,3,[2,3,31469],[]⟩]⟩]⟩⟩,
+⟨8,⟨122816065586177,3,[2,19,31,761],[⟨267581,3,[2,5,17,787],[]⟩]⟩⟩,
+⟨20,⟨121346990569121,3,[2,5,37,6997],[⟨2929513,5,[2,3,37,3299],[]⟩]⟩⟩,
+⟨12,⟨122816065602817,7,[2,3,10733],[⟨4966513,5,[2,3,107,967],[]⟩]⟩⟩,
+⟨42,⟨118735916464897,5,[2,3],[⟨154604057897,3,[2],[⟨19325507237,2,[2,7,53,131,99409],[]⟩]⟩]⟩⟩,
+⟨256,⟨91052551337537,3,[2,28447],[⟨50012167,3,[2,3,23],[⟨362407,5,[2,3,11,17,19],[]⟩]⟩]⟩⟩,
+⟨16,⟨123111473970257,3,[2,43],[⟨178941095887,3,[2,3,7,1543],[⟨2761181,2,[2,5],[⟨138059,2,[2,69029],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨121346991219121,7,[2,3,5,9011],[⟨56110583,5,[2,11,691,3691],[]⟩]⟩⟩,
+⟨20,⟨123111474064721,6,[2,5],[⟨1538893425809,6,[2,19],[⟨5062149427,3,[2,3,251,523,6427],[]⟩]⟩]⟩⟩,
+⟨162,⟨103683608062897,5,[2,3,77261],[⟨27958157,2,[2,23,31,9803],[]⟩]⟩⟩,
+⟨32,⟨121933030792817,3,[2,19,191],[⟨2099976419,2,[2,1409],[⟨745201,13,[2,3,5,23],[]⟩]⟩]⟩⟩,
+⟨56,⟨118735923187697,3,[2,113],[⟨65672523887,5,[2,37],[⟨887466539,2,[2,7,17,76099],[]⟩]⟩]⟩⟩,
+⟨108,⟨111703918186897,5,[2,3,7,19,29],[⟨603361411,2,[2,3,5,461,43627],[]⟩]⟩⟩,
+⟨132,⟨108710975522257,23,[2,3,53],[⟨42732301699,2,[2,3,42403,55987],[]⟩]⟩⟩,
+⟨2,⟨127606868135057,3,[2,211],[⟨37798242931,10,[2,3,5,7,3361,17851],[]⟩]⟩⟩,
+⟨4,⟨127606868135297,3,[2,11,17609],[⟨5146793,5,[2,7,73,1259],[]⟩]⟩⟩,
+⟨20,⟨125493967563281,3,[2,5,47],[⟨33376055203,2,[2,3,7,31,37],[⟨230941,2,[2,3,5,1283],[]⟩]⟩]⟩⟩,
+⟨56,⟨120471905323457,3,[2],[⟨1882373520679,3,[2,3,7,19,23],[⟨102559307,2,[2,73,181,3881],[]⟩]⟩]⟩⟩,
+⟨42,⟨122816068693777,5,[2,3],[⟨852889365929,3,[2,37],[⟨2881382993,3,[2,37,281,17321],[]⟩]⟩]⟩⟩,
+⟨2,⟨129132336776897,3,[2,47,173],[⟨248148169,19,[2,3,67],[⟨154321,7,[2,3,5,643],[]⟩]⟩]⟩⟩,
+⟨4,⟨129132336777137,3,[2,7,11,19,97,1151,49411],[]⟩⟩,
+⟨18,⟨127303403765137,5,[2,3,173],[⟨15330371359,3,[2,3,47,199],[⟨273181,2,[2,3,5,29,157],[]⟩]⟩]⟩⟩,
+⟨6,⟨129439064283937,10,[2,3,11,37087],[⟨3305063,5,[2,37,59,757],[]⟩]⟩⟩,
+⟨160,⟨107637981135281,6,[2,5,79],[⟨17031326129,3,[2,53],[⟨20084111,11,[2,5,139,14449],[]⟩]⟩]⟩⟩,
+⟨64,⟨121347007186337,3,[2,31,61,21401,93703],[]⟩⟩,
+⟨54,⟨123111482407777,7,[2,3,433],[⟨987229619,2,[2,1019],[⟨484411,2,[2,3,5,67,241],[]⟩]⟩]⟩⟩,
+⟨28,⟨127303404274817,5,[2,7,11,37,233,40493],[]⟩⟩,
+⟨18,⟨129132336881857,5,[2,3,7,11,89,607],[⟨161683,3,[2,3,26947],[]⟩]⟩⟩,
+⟨18,⟨129439064387617,5,[2,3,43,251,857],[⟨145771,2,[2,3,5,43,113],[]⟩]⟩⟩,
+⟨2,⟨132224264252177,3,[2,211,2213],[⟨17698127,5,[2],[⟨8849063,5,[2],[⟨4424531,2,[2,5,11,19,29,73],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨127303405339777,5,[2,3,307,4721],[⟨228737,3,[2,1787],[]⟩]⟩⟩,
+⟨36,⟨127606869814657,5,[2,3,179],[⟨1856477971,3,[2,3,5,101],[⟨204233,3,[2,7,521],[]⟩]⟩]⟩⟩,
+⟨140,⟨112807745768561,3,[2,5,113,2027],[⟨6156257,3,[2],[⟨192383,5,[2,43,2237],[]⟩]⟩]⟩⟩,
+⟨30,⟨129132337586881,7,[2,3,5],[⟨134512851653,2,[2],[⟨166619,2,[2,227,367],[]⟩,⟨201827,2,[2],[⟨100913,3,[2,7,17,53],[]⟩]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk33 : walk qs 1652 data33 = true := by decide +kernel
+
+lemma rng33 : Rng 1652 1702 := Rng.of walk33 rfl qs_practical
+
+def data34 : List Entry := [
+⟨32,⟨129132337825457,3,[2,7,23],[⟨117881,3,[2,5,7,421],[]⟩,⟨425251,7,[2,3,5,7],[]⟩]⟩⟩,
+⟨16,⟨131912598538577,3,[2,2861,13259],[⟨217339,2,[2,3,11,37,89],[]⟩]⟩⟩,
+⟨760,⟨49426191438881,3,[2,5,193],[⟨1600589101,10,[2,3,5,11,17,103,277],[]⟩]⟩⟩,
+⟨36,⟨129439065962257,5,[2,3,29,47,347],[⟨5701627,2,[2,3,7,37,1223],[]⟩]⟩⟩,
+⟨20,⟨132224264412161,3,[2,5,359,4297,16741],[]⟩⟩,
+⟨84,⟨122816115369217,5,[2,3,19],[⟨2805558191,13,[2,5,107],[⟨2622017,3,[2,53,773],[]⟩]⟩]⟩⟩,
+⟨42,⟨129439067394337,5,[2,3,7],[⟨192617659813,2,[2,3],[⟨16051471651,2,[2,3,5],[⟨11889979,2,[2,3],[⟨1981663,3,[2,3,19,17383],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨88,⟨122816125551617,3,[2,7],[⟨17133946087,6,[2,3],[⟨2855657681,3,[2,5,541,65981],[]⟩]⟩]⟩⟩,
+⟨48,⟨129132342085297,10,[2,3,11,191],[⟨1280465077,2,[2,3,11,389,2267],[]⟩]⟩⟩,
+⟨60,⟨127606881095041,7,[2,3,5,2447],[⟨27160571,2,[2,5,499,5443],[]⟩]⟩⟩,
+⟨32,⟨132224265300737,3,[2,7,23,42767,75013],[]⟩⟩,
+⟨36,⟨131912600152657,5,[2,3,191,577,1553,16057],[]⟩⟩,
+⟨56,⟨129132346611377,3,[2,3323],[⟨2428760657,3,[2,7],[⟨3097909,7,[2,3,11,7823],[]⟩]⟩]⟩⟩,
+⟨128,⟨118736181788657,3,[2,37,19867],[⟨10095529,7,[2,3,23,18289],[]⟩]⟩⟩,
+⟨40,⟨132224266812161,7,[2,5,43,24091,99719],[]⟩⟩,
+⟨216,⟨107105819912257,5,[2,3,11,1489,4931,6907],[]⟩⟩,
+⟨112,⟨121933187096177,3,[2,401],[⟨19004549111,7,[2,5,449,523,8093],[]⟩]⟩⟩,
+⟨30,⟨134737516117201,11,[2,3,5,157,6679],[⟨107077,2,[2,3,8923],[]⟩]⟩⟩,
+⟨96,⟨124895215505857,5,[2,3,71,307],[⟨29843369,3,[2,191,19531],[]⟩]⟩⟩,
+⟨28,⟨135689160362417,3,[2,109,16889],[⟨4606751,7,[2,5,18427],[]⟩]⟩⟩,
+⟨100,⟨124895230571201,3,[2,5],[⟨78059519107,2,[2,3,17,541,821,1723],[]⟩]⟩⟩,
+⟨84,⟨127606917922177,10,[2,3,7,11],[⟨392337287,5,[2,11],[⟨17833513,7,[2,3,149,4987],[]⟩]⟩]⟩⟩,
+⟨56,⟨132224274086657,3,[2,227],[⟨2275335113,3,[2,811],[⟨350699,2,[2],[⟨175349,2,[2,59,743],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨131912611433041,11,[2,3,5,1097,4057],[⟨123499,2,[2,3,2287],[]⟩]⟩⟩,
+⟨60,⟨132224277212161,31,[2,3,5,7,23,103],[⟨519107,2,[2,7,5297],[]⟩]⟩⟩,
+⟨416,⟨85100484089297,3,[2,13,2269],[⟨180315973,5,[2,3,107,46811],[]⟩]⟩⟩,
+⟨84,⟨129132386564017,13,[2,3,11],[⟨244568913947,5,[2,7,15919],[⟨1097381,3,[2,5,54869],[]⟩]⟩]⟩⟩,
+⟨24,⟨138897751300897,11,[2,3,7,4517],[⟨45758929,13,[2,3,53,17987],[]⟩]⟩⟩,
+⟨140,⟨121347374569121,3,[2,5,7,419,4649,55621],[]⟩⟩,
+⟨294,⟨100606144534417,5,[2,3],[⟨698653781489,3,[2,13,17,97],[⟨2036939,2,[2,113,9013],[]⟩]⟩]⟩⟩,
+⟨30,⟨138897751779121,7,[2,3,5,131,2069],[⟨2135267,5,[2,7],[⟨152519,11,[2,76259],[]⟩]⟩]⟩⟩,
+⟨8,⟨142822791824897,3,[2],[⟨278950765283,5,[2,7,17,41,139],[⟨205661,2,[2,5,7,13,113],[]⟩]⟩]⟩⟩,
+⟨60,⟨134737528267201,11,[2,3,5,103,8171,33353],[]⟩⟩,
+⟨20,⟨141505323311201,3,[2,5,37,103],[⟨46413449,3,[2,23,31,79,103],[]⟩]⟩⟩,
+⟨64,⟨134737532084417,3,[2,93407],[⟨22538717,2,[2,89,63311],[]⟩]⟩⟩,
+⟨4,⟨144816217349777,5,[2,7,19,73],[⟨932229229,2,[2,3,7,149,211,353],[]⟩]⟩⟩,
+⟨12,⟨143816914252897,5,[2,3,79,89,4903,43457],[]⟩⟩,
+⟨308,⟨100862030617217,3,[2,11,67],[⟨1069178581,2,[2,3,5],[⟨5939881,7,[2,3,5,49499],[]⟩]⟩]⟩⟩,
+⟨18,⟨143484965452417,5,[2,3,7],[⟨53379823457,3,[2,523,1231,2591],[]⟩]⟩⟩,
+⟨12,⟨144816217370257,5,[2,3,3607],[⟨836430421,2,[2,3,5,7,23,86587],[]⟩]⟩⟩,
+⟨140,⟨124895514731201,3,[2,5],[⟨78059696707,2,[2,3],[⟨1445549939,6,[2,7],[⟨103253567,5,[2,13,67,59273],[]⟩]⟩]⟩]⟩⟩,
+⟨24,⟨143484965679217,10,[2,3,7,503],[⟨848983277,2,[2,7219,29401],[]⟩]⟩⟩,
+⟨20,⟨144482539727921,6,[2,5,37,43],[⟨1135155089,3,[2,2239,31687],[]⟩]⟩⟩,
+⟨20,⟨144816217509521,3,[2,5],[⟨1810202718869,2,[2,293],[⟨1544541569,3,[2,2027,5953],[]⟩]⟩]⟩⟩,
+⟨24,⟨144482539899697,5,[2,3,563],[⟨5346452779,2,[2,3,433,1279,1609],[]⟩]⟩⟩,
+⟨80,⟨135689200707761,6,[2,5,7,29,4513],[⟨1851373,5,[2,3,51427],[]⟩]⟩⟩,
+⟨32,⟨143816915280737,5,[2,23,863],[⟨226423427,2,[2,2267,49939],[]⟩]⟩⟩,
+⟨48,⟨141505328459617,5,[2,3,11,1319],[⟨101593069,2,[2,3,241,35129],[]⟩]⟩⟩,
+⟨8,⟨148524943304657,3,[2,31,3989],[⟨75067799,7,[2,13,73,39551],[]⟩]⟩⟩,
+⟨544,⟨76542473450897,3,[2,17,61,83,7351,7561],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk34 : walk qs 1702 data34 = true := by decide +kernel
+
+lemma rng34 : Rng 1702 1752 := Rng.of walk34 rfl qs_practical
+
+def data35 : List Entry := [
+⟨42,⟨143484968459137,5,[2,3],[⟨373658772029,2,[2,83],[⟨1125478229,10,[2,7,23,839,2083],[]⟩]⟩]⟩⟩,
+⟨162,⟨124895819318737,5,[2,3],[⟨1005637,2,[2,3,181,463],[]⟩,⟨2587411,7,[2,3,5,7,37],[]⟩]⟩⟩,
+⟨8,⟨149891073490097,3,[2],[⟨871459,3,[2,3,7,20749],[]⟩,⟨10750009,11,[2,3,401,1117],[]⟩]⟩⟩,
+⟨300,⟨106050333977761,7,[2,3,5,523],[⟨422443969,7,[2,3,79,27851],[]⟩]⟩⟩,
+⟨260,⟨111708351898001,3,[2,5,11,13,19,199,5437],[]⟩⟩,
+⟨2,⟨151957912148657,3,[2,1487],[⟨6386933093,2,[2,1283],[⟨1244531,2,[2,5,7,23,773],[]⟩]⟩]⟩⟩,
+⟨66,⟨141505342125937,5,[2,3],[⟨2948027960957,2,[2,13,17],[⟨3334873259,2,[2,2731],[⟨610559,22,[2,13,23,1021],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨151957912149937,5,[2,3],[⟨351754426273,5,[2,3],[⟨3664108607,5,[2],[⟨1832054303,5,[2,13,43,233,541],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨143816924066657,3,[2,61],[⟨73676702903,5,[2,11],[⟨3348941041,7,[2,3,5,37],[⟨125711,11,[2,5,13,967],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨143484978307441,17,[2,3,5,7,11,4211],[⟨1843823,5,[2],[⟨921911,14,[2,5,11,17,29],[]⟩]⟩]⟩⟩,
+⟨12,⟨151957912169377,7,[2,3,31,55333],[⟨102533,2,[2,25633],[]⟩]⟩⟩,
+⟨64,⟨143484982124657,3,[2,821],[⟨10923034571,2,[2,5,7,479],[⟨325769,3,[2,43,947],[]⟩]⟩]⟩⟩,
+⟨36,⟨148524944980177,7,[2,3,619,4583],[⟨363577,5,[2,3,15149],[]⟩]⟩⟩,
+⟨2,⟨154746857593457,3,[2,271],[⟨35688850921,7,[2,3,5,691],[⟨143467,7,[2,3,23911],[]⟩]⟩]⟩⟩,
+⟨340,⟨103696282675361,3,[2,5,79423],[⟨8160127,5,[2,3,13,233,449],[]⟩]⟩⟩,
+⟨64,⟨144816234126737,3,[2,107,2729],[⟨30996307,2,[2,3,11,37,4231],[]⟩]⟩⟩,
+⟨8,⟨154746857597537,3,[2,67,3797],[⟨19008877,2,[2,3,1061,1493],[]⟩]⟩⟩,
+⟨8,⟨155098155657377,3,[2,997,8861],[⟨548629,2,[2,3,131,349],[]⟩]⟩⟩,
+⟨72,⟨144482566441777,5,[2,3,15427],[⟨195115931,2,[2,5,1289,15137],[]⟩]⟩⟩,
+⟨8,⟨155802545808017,3,[2,409],[⟨23808457489,14,[2,3,37],[⟨13405663,13,[2,3,83,997],[]⟩]⟩]⟩⟩,
+⟨2,⟨157218521219777,3,[2,139],[⟨17672945281,7,[2,3,5],[⟨9204659,2,[2,29,151,1051],[]⟩]⟩]⟩⟩,
+⟨28,⟨152999310980177,3,[2],[⟨9562456936261,7,[2,3,5,71],[⟨748236067,2,[2,3,1669,74719],[]⟩]⟩]⟩⟩,
+⟨8,⟨156863626283537,3,[2],[⟨640499,2,[2,293,1093],[]⟩,⟨15306779,2,[2,107,71527],[]⟩]⟩⟩,
+⟨2,⟨158286819901697,3,[2,19,293],[⟨111066623,5,[2,41],[⟨1354471,3,[2,3,5,13,23,151],[]⟩]⟩]⟩⟩,
+⟨60,⟨148524956260561,14,[2,3,5,11],[⟨1704831913,13,[2,3,7],[⟨483229,2,[2,3,31,433],[]⟩]⟩]⟩⟩,
+⟨24,⟨155098155985057,5,[2,3,241],[⟨2234586157,7,[2,3,11,3947,4289],[]⟩]⟩⟩,
+⟨56,⟨149891083320497,5,[2,7,83],[⟨16124255951,11,[2,5,11,19],[⟨1542991,12,[2,3,5,19,2707],[]⟩]⟩]⟩⟩,
+⟨28,⟨155098156267937,5,[2,7,563],[⟨175692079,3,[2,3,23,61,773],[]⟩]⟩⟩,
+⟨18,⟨157218521324737,5,[2,3],[⟨483991,7,[2,3,5,13,17,73],[]⟩,⟨1691863,6,[2,3,37,7621],[]⟩]⟩⟩,
+⟨2,⟨160439740923377,3,[2,19,23,47,1039],[⟨469891,2,[2,3,5,23,227],[]⟩]⟩⟩,
+⟨4,⟨160439740923617,10,[2,7,11,71,1249,66751],[]⟩⟩,
+⟨96,⟨144816302284177,5,[2,3],[⟨1021793,3,[2,37,863],[]⟩,⟨2952659,2,[2],[⟨1476329,3,[2,7,41,643],[]⟩]⟩]⟩⟩,
+⟨448,⟨94677398537537,3,[2],[⟨1479334352149,2,[2,3,23],[⟨1786635691,3,[2,3,5,7],[⟨8507789,2,[2,29,71,1033],[]⟩]⟩]⟩]⟩⟩,
+⟨42,⟨154746860705137,11,[2,3,7,79,239],[⟨1161551,19,[2,5,13,1787],[]⟩]⟩⟩,
+⟨30,⟨157218522029761,7,[2,3,5,61],[⟨2684742521,3,[2,5],[⟨67118563,2,[2,3,7],[⟨532687,3,[2,3,7,11,1153],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨160079404823537,3,[2,11],[⟨909542072861,2,[2,5,80149],[⟨567407,7,[2,7,40529],[]⟩]⟩]⟩⟩,
+⟨126,⟨141505575198577,10,[2,3,26821],[⟨109915097,3,[2,41],[⟨335107,2,[2,3,18617],[]⟩]⟩]⟩⟩,
+⟨6,⟨162614549666977,5,[2,3,11],[⟨153991050821,3,[2,5,4159],[⟨1851299,2,[2],[⟨925649,3,[2,57853],[]⟩]⟩]⟩]⟩⟩,
+⟨112,⟨144482696919857,3,[2,389,541,2269,18911],[]⟩⟩,
+⟨42,⟨156863629391137,5,[2,3],[⟨1633996139491,2,[2,3,5,11,13,17,139,4133],[]⟩]⟩⟩,
+⟨56,⟨154746867427937,5,[2,7,113,709],[⟨1231831,29,[2,3,5,13687],[]⟩]⟩⟩,
+⟨256,⟨122820360549377,3,[2,7,31],[⟨552726997,2,[2,3,6079,7577],[]⟩]⟩⟩,
+⟨48,⟨156863631587857,5,[2,3,409,12569],[⟨635707,2,[2,3,35317],[]⟩]⟩⟩,
+⟨90,⟨149891139096001,11,[2,3,5,1867],[⟨3345187,2,[2,3,13,3299],[]⟩]⟩⟩,
+⟨80,⟨151957953108641,3,[2,5,7],[⟨348709,6,[2,3,29059],[]⟩,⟨389083,2,[2,3,19,3413],[]⟩]⟩⟩,
+⟨144,⟨141505753132897,5,[2,3,53,5059],[⟨5497463,5,[2],[⟨2748731,6,[2,5,17,19,23,37],[]⟩]⟩]⟩⟩,
+⟨54,⟨157218529722817,5,[2,3,37],[⟨22130986729,7,[2,3,409,683,3301],[]⟩]⟩⟩,
+⟨56,⟨157218531054257,3,[2,7,1093],[⟨1284297241,7,[2,3,5],[⟨10702477,5,[2,3,41,2417],[]⟩]⟩]⟩⟩,
+⟨28,⟨162614550280337,3,[2,7,11],[⟨131992329773,2,[2,2521,2557,5119],[]⟩]⟩⟩,
+⟨30,⟨162614550475681,19,[2,3,5,61],[⟨5553775631,17,[2,5,13,109],[⟨391939,2,[2,3,65323],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk35 : walk qs 1752 data35 = true := by decide +kernel
+
+lemma rng35 : Rng 1752 1802 := Rng.of walk35 rfl qs_practical
+
+def data36 : List Entry := [
+⟨104,⟨149891190471857,3,[2,593],[⟨15797975387,2,[2,109],[⟨72467777,3,[2],[⟨1132309,6,[2,3,71,443],[]⟩]⟩]⟩]⟩⟩,
+⟨72,⟨155802572677777,5,[2,3],[⟨3245886930787,2,[2,3,367],[⟨1474063093,2,[2,3,19,71,127,239],[]⟩]⟩]⟩⟩,
+⟨66,⟨157218540194497,5,[2,3,11,29,7727],[⟨332201,3,[2,5,11,151],[]⟩]⟩⟩,
+⟨2,⟨169271783181617,3,[2,499,25849],[⟨820201,11,[2,3,5,1367],[]⟩]⟩⟩,
+⟨30,⟨164443717530721,21,[2,3,5,113,211],[⟨4789541,2,[2,5,7,34211],[]⟩]⟩⟩,
+⟨80,⟨155802586763921,3,[2,5],[⟨1947532334549,2,[2,293,32749,50741],[]⟩]⟩⟩,
+⟨968,⟨49970583655457,3,[2],[⟨1561580739233,3,[2,3433],[⟨14214797,2,[2],[⟨3553699,2,[2,3,587,1009],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨164443718400337,5,[2,3,1597],[⟨715072177,5,[2,3,7,13,197,277],[]⟩]⟩⟩,
+⟨48,⟨162614554974097,10,[2,3,23,31,83,317,419,431],[]⟩⟩,
+⟨28,⟨166659037917857,3,[2,11],[⟨473463175903,5,[2,3,23],[⟨3430892579,2,[2],[⟨1715446289,3,[2],[⟨107215393,5,[2,3,73,15299],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨171156751472017,5,[2,3,211],[⟨1877707033,7,[2,3,181,313,1381],[]⟩]⟩⟩,
+⟨96,⟨155098240587937,5,[2,3],[⟨538535557597,2,[2,3,83],[⟨540698351,7,[2,5,2393,4519],[]⟩]⟩]⟩⟩,
+⟨20,⟨169271783341601,3,[2,5,3617],[⟨58498681,7,[2,3,5],[⟨487489,13,[2,3,2539],[]⟩]⟩]⟩⟩,
+⟨88,⟨157218581189297,3,[2,11,359,2953],[⟨842623,3,[2,3,11,17,751],[]⟩]⟩⟩,
+⟨198,⟨138899287922737,10,[2,3,11,31,1627],[⟨5215751,13,[2,5,31,673],[]⟩]⟩⟩,
+⟨200,⟨138899350969121,6,[2,5,7],[⟨124017277651,2,[2,3,5,7,23,29,41,617],[]⟩]⟩⟩,
+⟨42,⟨166659040414897,5,[2,3,2657],[⟨1306760761,28,[2,3,5,17],[⟨213523,2,[2,3,19,1873],[]⟩]⟩]⟩⟩,
+⟨78,⟨160439777938417,7,[2,3,19,83,17389],[⟨121889,3,[2,13,293],[]⟩]⟩⟩,
+⟨32,⟨169271784230177,3,[2,43,1607],[⟨76550893,2,[2,3,11,52721],[]⟩]⟩⟩,
+⟨100,⟨157218621219761,3,[2,5,181],[⟨10857639587,2,[2],[⟨5428819793,3,[2,11,4783,6449],[]⟩]⟩]⟩⟩,
+⟨72,⟨162614576539537,7,[2,3,11],[⟨307982152537,5,[2,3,17,89,1171,7243],[]⟩]⟩⟩,
+⟨256,⟨131916893440337,3,[2,2251],[⟨3662730271,3,[2,3,5,37,109,10091],[]⟩]⟩⟩,
+⟨16,⟨173822101339457,3,[2,8287,13219,24793],[]⟩⟩,
+⟨42,⟨169271786293297,5,[2,3,1049,55711,60343],[]⟩⟩,
+⟨280,⟨129138483336881,3,[2,5,47,80177],[⟨428369,3,[2,41,653],[]⟩]⟩⟩,
+⟨72,⟨164443743594577,5,[2,3],[⟨1141970441629,2,[2,3,1747],[⟨54472927,3,[2,3],[⟨9078821,2,[2,5,373,1217],[]⟩]⟩]⟩]⟩⟩,
+⟨294,⟨127614339317137,10,[2,3,7],[⟨379804581301,2,[2,3,5,29,71,109,5641],[]⟩]⟩⟩,
+⟨128,⟨155098424088737,3,[2,181],[⟨26778042833,3,[2,151],[⟨11083627,2,[2,3,17,29,1249],[]⟩]⟩]⟩⟩,
+⟨66,⟨166659056277937,5,[2,3,29,199],[⟨601639867,2,[2,3,73],[⟨152623,5,[2,3,61,139],[]⟩]⟩]⟩⟩,
+⟨144,⟨152999740347217,10,[2,3,7,23],[⟨860787089,3,[2,7,269,28571],[]⟩]⟩⟩,
+⟨256,⟨134741810274497,3,[2,23,83,2833],[⟨389287,3,[2,3,89],[]⟩]⟩⟩,
+⟨72,⟨166659064177057,5,[2,3,11,311],[⟨507463291,2,[2,3,5,2111,2671],[]⟩]⟩⟩,
+⟨200,⟨144484139567921,3,[2,5],[⟨1806051744599,7,[2,3671,14447,17027],[]⟩]⟩⟩,
+⟨208,⟨143486837121137,3,[2],[⟨8967927320071,3,[2,3,5,373],[⟨801423353,3,[2,29,941,3671],[]⟩]⟩]⟩⟩,
+⟨12,⟨179246068155697,17,[2,3,101,181],[⟨204271817,3,[2,7],[⟨3647711,7,[2,5,11,33161],[]⟩]⟩]⟩⟩,
+⟨30,⟨176131359369601,7,[2,3,5,10657],[⟨1721593,7,[2,3,23911],[]⟩]⟩⟩,
+⟨32,⟨176131359608177,3,[2,7,251,1063],[⟨842003,2,[2,7,137,439],[]⟩]⟩⟩,
+⟨40,⟨174973875277361,3,[2,5,1319],[⟨1658205793,5,[2,3,23,167,1499],[]⟩]⟩⟩,
+⟨56,⟨172295272359137,3,[2],[⟨5384227261223,5,[2,31,107],[⟨811610983,3,[2,3,7,13,23,43,167],[]⟩]⟩]⟩⟩,
+⟨4,⟨182799296268497,3,[2],[⟨11424956016781,6,[2,3,5,211,311],[⟨322417,5,[2,3,2239],[]⟩]⟩]⟩⟩,
+⟨60,⟨172295275484641,31,[2,3,5,7,11,401],[⟨11625109,13,[2,3,11,88069],[]⟩]⟩⟩,
+⟨8,⟨182799296272337,3,[2,31],[⟨368546968291,2,[2,3,5,23,2351],[⟨227191,3,[2,3,5,7573],[]⟩]⟩]⟩⟩,
+⟨160,⟨154747512953441,3,[2,5,11],[⟨87924723269,2,[2],[⟨21981180817,15,[2,3,7,37,71,2767],[]⟩]⟩]⟩⟩,
+⟨96,⟨166659122237857,10,[2,3,29],[⟨59863190459,2,[2,61,5857,83777],[]⟩]⟩⟩,
+⟨60,⟨173822114233921,7,[2,3,5,6091],[⟨29726597,2,[2],[⟨7431649,17,[2,3,7,11059],[]⟩]⟩]⟩⟩,
+⟨112,⟨164443874072657,3,[2],[⟨10277742129541,6,[2,3,5,139,1543],[⟨798667,2,[2,3,11,12101],[]⟩]⟩]⟩⟩,
+⟨112,⟨164811551328257,3,[2,7,11489],[⟨1000639,3,[2,3,23,2417],[]⟩]⟩⟩,
+⟨80,⟨171156792430721,3,[2,5,29,71],[⟨129884647,3,[2,3,19,607,1877],[]⟩]⟩⟩,
+⟨40,⟨179246070694961,3,[2,5,23,6529],[⟨14920561,13,[2,3,5,17,23,53],[]⟩]⟩⟩,
+⟨64,⟨174973889494577,3,[2,113,163],[⟨593727569,3,[2,7,257,20627],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk36 : walk qs 1802 data36 = true := by decide +kernel
+
+lemma rng36 : Rng 1802 1852 := Rng.of walk36 rfl qs_practical
+
+def data37 : List Entry := [
+⟨396,⟨119626133447857,5,[2,3,7,31,12583],[⟨912727,3,[2,3,50707],[]⟩]⟩⟩,
+⟨8,⟨186809002864577,3,[2],[⟨1096631,7,[2,5],[⟨109663,11,[2,3,7,373],[]⟩]⟩,⟨2661689,3,[2],[⟨332711,7,[2,5,7,97],[]⟩]⟩]⟩⟩,
+⟨48,⟨179246073443377,5,[2,3,113,38321],[⟨862369,22,[2,3,13,691],[]⟩]⟩⟩,
+⟨66,⟨176131377534337,5,[2,3,7,37],[⟨252992533,5,[2,3,13,37,53,827],[]⟩]⟩⟩,
+⟨2,⟨189246272135777,3,[2,23],[⟨257128087141,2,[2,3,5,149],[⟨9587177,3,[2],[⟨1198397,2,[2,29,10331],[]⟩]⟩]⟩]⟩⟩,
+⟨90,⟨172295328134641,7,[2,3,5,941,3833],[⟨199037,2,[2,17,2927],[]⟩]⟩⟩,
+⟨84,⟨173822151061057,10,[2,3,173],[⟨5233084991,7,[2,5,7,193,509,761],[]⟩]⟩⟩,
+⟨80,⟨174973913677361,6,[2,5,7,19],[⟨16444916699,2,[2,7,1987],[⟨591161,3,[2,5,14779],[]⟩]⟩]⟩⟩,
+⟨96,⟨172295347459297,5,[2,3,67339],[⟨26652359,13,[2,37],[⟨360167,5,[2,101,1783],[]⟩]⟩]⟩⟩,
+⟨84,⟨174973922504497,5,[2,3,89],[⟨13652771731,2,[2,3,5,13,61],[⟨573887,5,[2,17,16879],[]⟩]⟩]⟩⟩,
+⟨820,⟨71473344213281,3,[2,5,29],[⟨15403737977,6,[2,11,71,107,23041],[]⟩]⟩⟩,
+⟨54,⟨181609079993137,5,[2,3,37,1249],[⟨9096821,2,[2,5,19,37,647],[]⟩]⟩⟩,
+⟨36,⟨185599236236977,7,[2,3,29],[⟨44444261551,3,[2,3,5,13,563,40483],[]⟩]⟩⟩,
+⟨196,⟨155804021592977,3,[2,479],[⟨20329334759,13,[2],[⟨10164667379,2,[2,151,557,60427],[]⟩]⟩]⟩⟩,
+⟨30,⟨187618794964801,17,[2,3,5,19],[⟨2057223629,2,[2,5557,92551],[]⟩]⟩⟩,
+⟨56,⟨182799306102737,3,[2,43,947],[⟨6524807,5,[2],[⟨3262403,2,[2,11,13,17,61],[]⟩]⟩]⟩⟩,
+⟨128,⟨169272051617057,3,[2],[⟨5289751613033,3,[2],[⟨661218951629,2,[2,53],[⟨3118957319,7,[2,47],[⟨33180397,2,[2,3,17],[⟨162649,26,[2,3,251],[]⟩]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨194192279513777,3,[2],[⟨12137017469611,2,[2,3,5,11,613],[⟨59998109,2,[2,2273,6599],[]⟩]⟩]⟩⟩,
+⟨20,⟨191295482343521,3,[2,5,29,139,181],[⟨1638677,2,[2,13,31513],[]⟩]⟩⟩,
+⟨32,⟨189246273184337,3,[2,47779],[⟨247554199,12,[2,3,23,37,5387],[]⟩]⟩⟩,
+⟨16,⟨192946795965377,3,[2],[⟨3014793686959,3,[2,3,283],[⟨1775496871,7,[2,3,5,7,29,13883],[]⟩]⟩]⟩⟩,
+⟨18,⟨192946796004817,10,[2,3,7,89,1409,24229],[]⟩⟩,
+⟨20,⟨192946796059841,6,[2,5,3917],[⟨153933811,3,[2,3,5,17],[⟨301831,3,[2,3,5,10061],[]⟩]⟩]⟩⟩,
+⟨78,⟨181609108505137,5,[2,3,13],[⟨32337804221,2,[2,5],[⟨1616890211,2,[2,5,13,1489,8353],[]⟩]⟩]⟩⟩,
+⟨18,⟨194192279618497,5,[2,3,73,191],[⟨72539491,2,[2,3,5],[⟨2417983,3,[2,3,7,57571],[]⟩]⟩]⟩⟩,
+⟨56,⟨186809012694977,3,[2,7,67],[⟨6223647811,3,[2,3,5,17],[⟨12203231,23,[2,5,13,93871],[]⟩]⟩]⟩⟩,
+⟨16,⟨195443783240177,3,[2,127,397],[⟨242274469,6,[2,3,29,743,937],[]⟩]⟩⟩,
+⟨216,⟨157220698002097,5,[2,3,131],[⟨25003291667,2,[2],[⟨12501645833,5,[2,13,863],[⟨139291,2,[2,3,5,4643],[]⟩]⟩]⟩]⟩⟩,
+⟨260,⟨149895643246001,3,[2,5,81649],[⟨917927,5,[2],[⟨458963,2,[2,7,32783],[]⟩]⟩]⟩⟩,
+⟨88,⟨182005225252577,3,[2,11],[⟨517060299013,2,[2,3,19,37,109],[⟨562313,3,[2,70289],[]⟩]⟩]⟩⟩,
+⟨30,⟨194192280323521,29,[2,3,5],[⟨202283625337,5,[2,3,13,23],[⟨28188911,7,[2,5,67,42073],[]⟩]⟩]⟩⟩,
+⟨4,⟨200084448104897,3,[2,73],[⟨147409,7,[2,3,37,83],[]⟩,⟨290527,3,[2,3,41,1181],[]⟩]⟩⟩,
+⟨6,⟨200084448105937,5,[2,3,59,41897],[⟨562103,5,[2,127,2213],[]⟩]⟩⟩,
+⟨36,⟨194192281193137,5,[2,3,29,71,1873],[⟨1049051,2,[2,5,20981],[]⟩]⟩⟩,
+⟨4,⟨201364301903777,3,[2,11],[⟨572057675863,3,[2,3,53,571,59443],[]⟩]⟩⟩,
+⟨12,⟨200084448125377,5,[2,3],[⟨347368833551,19,[2,5,953,2557,2851],[]⟩]⟩⟩,
+⟨48,⟨192946801208257,5,[2,3,193],[⟨192848063,5,[2,11,19],[⟨461359,3,[2,3,19,71],[]⟩]⟩]⟩⟩,
+⟨16,⟨200084448170177,3,[2,43,7901],[⟨9202013,2,[2,761,3023],[]⟩]⟩⟩,
+⟨40,⟨195443785734641,3,[2,5,18133],[⟨134729351,11,[2,5,7],[⟨384941,2,[2,5,19,1013],[]⟩]⟩]⟩⟩,
+⟨12,⟨201792281161057,5,[2,3,733],[⟨2867671117,2,[2,3,5849,13619],[]⟩]⟩⟩,
+⟨532,⟨111783884722577,3,[2,11],[⟨635135708651,2,[2,5,251],[⟨50608423,3,[2,3,17,29,1901],[]⟩]⟩]⟩⟩,
+⟨84,⟨187618843941937,10,[2,3,11,19,89,2539,82763],[]⟩⟩,
+⟨204,⟨164813125867777,10,[2,3,17,571],[⟨7369267,2,[2,3,157,7823],[]⟩]⟩⟩,
+⟨196,⟨166660513092257,3,[2,19],[⟨168601,14,[2,3,5,281],[]⟩,⟨1625807,7,[2,7,13,8933],[]⟩]⟩⟩,
+⟨64,⟨192946812677057,3,[2],[⟨3014793948079,7,[2,3,11,443],[⟨11456909,2,[2,47,149,409],[]⟩]⟩]⟩⟩,
+⟨96,⟨186809087795137,5,[2,3,10093],[⟨96399881,3,[2,5],[⟨2409997,5,[2,3,229,877],[]⟩]⟩]⟩⟩,
+⟨2,⟨206981424148817,3,[2],[⟨12936339009301,2,[2,3,5,7,53,61,79,89,271],[]⟩]⟩⟩,
+⟨88,⟨189246332105297,3,[2,47],[⟨146423,5,[2,179,409],[]⟩,⟨1718701,6,[2,3,5,17,337],[]⟩]⟩⟩,
+⟨176,⟨172296222037217,3,[2,7297],[⟨737872679,11,[2,53],[⟨6961063,3,[2,3,41,28297],[]⟩]⟩]⟩⟩,
+⟨104,⟨186809119846337,5,[2,13],[⟨224530192123,3,[2,3,29],[⟨1290403403,2,[2,53],[⟨12173617,5,[2,3,7,13,929],[]⟩]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk37 : walk qs 1852 data37 = true := by decide +kernel
+
+lemma rng37 : Rng 1852 1902 := Rng.of walk37 rfl qs_practical
+
+def data38 : List Entry := [
+⟨84,⟨191295531970657,15,[2,3,8101],[⟨245977261,6,[2,3,5],[⟨4099621,6,[2,3,5,7,43,227],[]⟩]⟩]⟩⟩,
+⟨132,⟨182005468878817,5,[2,3,11,967],[⟨19803937,5,[2,3],[⟨206291,6,[2,5,7,421],[]⟩]⟩]⟩⟩,
+⟨4,⟨209172844170737,3,[2],[⟨13073302760671,3,[2,3,5,12583],[⟨11544061,2,[2,3,5,11,17491],[]⟩]⟩]⟩⟩,
+⟨48,⟨200084453413057,5,[2,3,67,4871],[⟨1064383,3,[2,3,11,16127],[]⟩]⟩⟩,
+⟨78,⟨194192316528577,5,[2,3,383,40829,64679],[]⟩⟩,
+⟨440,⟨129476545242641,3,[2,5],[⟨1618456815533,2,[2,29,31],[⟨450071417,3,[2,29,239,8117],[]⟩]⟩]⟩⟩,
+⟨12,⟨209172844191217,5,[2,3],[⟨4357767587317,5,[2,3,11,13,113,997,22541],[]⟩]⟩⟩,
+⟨56,⟨200084457939137,3,[2,80537],[⟨38818427,2,[2,1213,16001],[]⟩]⟩⟩,
+⟨500,⟨121409490409121,3,[2,5,63059],[⟨12033323,2,[2,7],[⟨122789,2,[2,30697],[]⟩]⟩]⟩⟩,
+⟨18,⟨209172844275457,5,[2,3,43,281],[⟨22540799,7,[2,7],[⟨1610057,3,[2,7,28751],[]⟩]⟩]⟩⟩,
+⟨84,⟨195443832961777,10,[2,3,7,19],[⟨30614635489,19,[2,3],[⟨318902453,2,[2,11,23,181,1741],[]⟩]⟩]⟩⟩,
+⟨28,⟨207855915964337,3,[2,709],[⟨18322982719,3,[2,3,67,3761,12119],[]⟩]⟩⟩,
+⟨204,⟨172296994416097,5,[2,3,11,137,13381,89003],[]⟩⟩,
+⟨32,⟨207855916398257,5,[2,7],[⟨1855856396413,5,[2,3],[⟨51551566567,5,[2,3,8641],[⟨994321,19,[2,3,5,1381],[]⟩]⟩]⟩]⟩⟩,
+⟨260,⟨162619119425681,3,[2,5,163],[⟨12470791367,5,[2,11,1669],[⟨339637,2,[2,3,11,31,83],[]⟩]⟩]⟩⟩,
+⟨66,⟨201364320878257,5,[2,3,29,5711],[⟨25329763,2,[2,3,17,23,59,61],[]⟩]⟩⟩,
+⟨66,⟨201792300115057,5,[2,3,7,23],[⟨26111840077,2,[2,3,7,367,10457],[]⟩]⟩⟩,
+⟨320,⟨153009796125521,3,[2,5,3911],[⟨489036679,3,[2,3,13,43],[⟨145807,3,[2,3,19,1279],[]⟩]⟩]⟩⟩,
+⟨78,⟨200084485119697,5,[2,3,373,631],[⟨5903543,5,[2],[⟨2951771,6,[2,5,59,5003],[]⟩]⟩]⟩⟩,
+⟨132,⟨189246575731537,10,[2,3,379],[⟨3467578711,7,[2,3,5],[⟨115585957,2,[2,3,59,54419],[]⟩]⟩]⟩⟩,
+⟨20,⟨213607841938241,3,[2,5,7583],[⟨88029079,3,[2,3,53],[⟨276821,2,[2,5,13841],[]⟩]⟩]⟩⟩,
+⟨112,⟨194192436865457,3,[2,42491],[⟨285637601,6,[2,5],[⟨357047,5,[2,167,1069],[]⟩]⟩]⟩⟩,
+⟨108,⟨195443919223537,7,[2,3],[⟨134089,11,[2,3,37,151],[]⟩,⟨30366013,5,[2,3,17],[⟨148853,2,[2,11,17,199],[]⟩]⟩]⟩⟩,
+⟨56,⟨206981433983297,3,[2,7],[⟨165673,5,[2,3,13,59],[]⟩,⟨2788699,2,[2,3,11,29,31,47],[]⟩]⟩⟩,
+⟨28,⟨213607842392897,3,[2,7,6553],[⟨10394437,2,[2,3,13,23,2897],[]⟩]⟩⟩,
+⟨120,⟨194192486873521,17,[2,3,5,359],[⟨2253858947,5,[2,17,29],[⟨2285861,2,[2,5,37,3089],[]⟩]⟩]⟩⟩,
+⟨2,⟨220392106580897,3,[2,79,83],[⟨1050366529,23,[2,3,47,479],[]⟩]⟩⟩,
+⟨6,⟨219934861701697,5,[2,3],[⟨381831357121,26,[2,3,5,1699],[⟨234103,3,[2,3,11,3547],[]⟩]⟩]⟩⟩,
+⟨8,⟨219934861704497,3,[2],[⟨13745928856531,3,[2,3,5,13,131],[⟨269053217,3,[2,31,59,4597],[]⟩]⟩]⟩⟩,
+⟨28,⟨215851603002977,3,[2],[⟨6745362593843,2,[2],[⟨423559,3,[2,3,23531],[]⟩,⟨7962719,7,[2,211,18869],[]⟩]⟩]⟩⟩,
+⟨60,⟨209172857130481,7,[2,3,5,103,373,1063,21341],[]⟩⟩,
+⟨42,⟨213607844889937,19,[2,3,7],[⟨90819661943,5,[2,23],[⟨1974340477,5,[2,3,127],[⟨431833,5,[2,3,19,947],[]⟩]⟩]⟩]⟩⟩,
+⟨64,⟨209172860947697,3,[2],[⟨13073303809231,6,[2,3,5,7,1471],[⟨42320753,3,[2,17,19,431],[]⟩]⟩]⟩⟩,
+⟨6,⟨222689034628657,10,[2,3],[⟨4639354888097,3,[2,2309],[⟨62789017,10,[2,3],[⟨2616209,3,[2,7,47,71],[]⟩]⟩]⟩]⟩⟩,
+⟨198,⟨182006702236657,5,[2,3,11],[⟨38301073703,7,[2,23,181],[⟨4600177,5,[2,3,7,13691],[]⟩]⟩]⟩⟩,
+⟨40,⟨215851604948321,14,[2,5,11,43],[⟨2852161799,7,[2,37,109],[⟨353603,2,[2,23,7687],[]⟩]⟩]⟩⟩,
+⟨42,⟨215851605500017,5,[2,3,757],[⟨660048209,3,[2,89,379,1223],[]⟩]⟩⟩,
+⟨54,⟨213607850281297,7,[2,3,1249],[⟨3562981223,5,[2,5449],[⟨326939,2,[2],[⟨163469,2,[2,40867],[]⟩]⟩]⟩]⟩⟩,
+⟨208,⟨181610943263777,3,[2,13,6029],[⟨72410809,17,[2,3,23,233,563],[]⟩]⟩⟩,
+⟨4,⟨225934839014897,5,[2,11,8807],[⟨145761403,2,[2,3],[⟨24293567,7,[2,11,23,41,1171],[]⟩]⟩]⟩⟩,
+⟨80,⟨209172885130481,3,[2,5],[⟨542021,2,[2,5,41,661],[]⟩,⟨4823911,3,[2,3,5,7,13,19,31],[]⟩]⟩⟩,
+⟨368,⟨153017650025297,3,[2,7,263],[⟨5194787141,2,[2,5,229,419,2707],[]⟩]⟩⟩,
+⟨24,⟨222689034959137,7,[2,3,70199],[⟨33044309,2,[2,11],[⟨751007,5,[2,31,12113],[]⟩]⟩]⟩⟩,
+⟨8,⟨226868693994017,3,[2,3727,28211,67429],[]⟩⟩,
+⟨28,⟨222689035242017,3,[2,7,96737],[⟨10276807,3,[2,3,17,53,1901],[]⟩]⟩⟩,
+⟨40,⟨220392109140881,6,[2,5,103,271],[⟨98695997,2,[2,7],[⟨503551,6,[2,3,5,373],[]⟩]⟩]⟩⟩,
+⟨42,⟨220392109692577,10,[2,3,1123],[⟨681433999,3,[2,3,7],[⟨16224619,3,[2,3],[⟨2704103,5,[2,131,10321],[]⟩]⟩]⟩]⟩⟩,
+⟨640,⟨112698475746401,6,[2,5,43,83,467,84521],[]⟩⟩,
+⟨78,⟨213161234216737,5,[2,3,13,29,467],[⟨12611849,3,[2,839,1879],[]⟩]⟩⟩,
+⟨140,⟨200084832264641,3,[2,5],[⟨625265100827,2,[2],[⟨127747,2,[2,3,47,151],[]⟩,⟨2447279,7,[2,547,2237],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk38 : walk qs 1902 data38 = true := by decide +kernel
+
+lemma rng38 : Rng 1902 1952 := Rng.of walk38 rfl qs_practical
+
+def data39 : List Entry := [
+⟨40,⟨222689037187361,6,[2,5,19],[⟨73252972759,6,[2,3,7,43,101],[⟨401593,5,[2,3,29,577],[]⟩]⟩]⟩⟩,
+⟨16,⟨228745085776577,3,[2,107],[⟨33403195937,5,[2,11,19,41,61,1997],[]⟩]⟩⟩,
+⟨180,⟨192947845659841,7,[2,3,5,54563],[⟨136429,2,[2,3,11369],[]⟩]⟩⟩,
+⟨88,⟨213161257171217,3,[2,2459,6547],[⟨827537,3,[2,51721],[]⟩]⟩⟩,
+⟨30,⟨226868694799921,7,[2,3,5,4493],[⟨210390881,6,[2,5,7,37,5077],[]⟩]⟩⟩,
+⟨24,⟨228745086042817,5,[2,3,7,97,733,88657],[]⟩⟩,
+⟨176,⟨195444742687217,3,[2,11],[⟨1110481492541,2,[2,5,7,29],[⟨273517609,23,[2,3,7,13,17891],[]⟩]⟩]⟩⟩,
+⟨36,⟨226868695669537,7,[2,3],[⟨2363215579891,2,[2,3,5,11,17,29],[⟨14525881,7,[2,3,5,19,23,277],[]⟩]⟩]⟩⟩,
+⟨96,⟨213607926712897,5,[2,3,433],[⟨2569379411,10,[2,5,13,29,79,8627],[]⟩]⟩⟩,
+⟨4,⟨235404242866577,5,[2,7,1627],[⟨1291839949,6,[2,3,7],[⟨1708783,3,[2,3,31,9187],[]⟩]⟩]⟩⟩,
+⟨90,⟨215851667998321,7,[2,3,5,271,307],[⟨1201141,6,[2,3,5,6673],[]⟩]⟩⟩,
+⟨128,⟨207856183785137,3,[2,6203],[⟨2094311057,3,[2,17],[⟨7699673,3,[2],[⟨962459,2,[2,7,23,61],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨233009509253201,3,[2,5,23],[⟨25327120571,2,[2,5,59,101,643,661],[]⟩]⟩⟩,
+⟨6,⟨236849914626337,5,[2,3,11,31,1087],[⟨2218691,2,[2,5,127,1747],[]⟩]⟩⟩,
+⟨80,⟨219934902660401,3,[2,5],[⟨549837256651,3,[2,3,5,11,107],[⟨3114343,3,[2,3,7,11,107],[]⟩]⟩]⟩⟩,
+⟨224,⟨189248789766737,3,[2,7,29],[⟨58266253007,5,[2,13,18131],[⟨123601,17,[2,3,5,103],[]⟩]⟩]⟩⟩,
+⟨54,⟨226868702492977,5,[2,3],[⟨4726431301937,3,[2],[⟨295401956371,7,[2,3,5],[⟨9846731879,17,[2],[⟨4923365939,2,[2,5651],[⟨435619,2,[2,3,2689],[]⟩]⟩]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨226868703824417,3,[2,509,12503],[⟨1114019,2,[2,653,853],[]⟩]⟩⟩,
+⟨20,⟨235885396150721,3,[2,5],[⟨132887,5,[2,13,19,269],[]⟩,⟨5547133,2,[2,3],[⟨154087,5,[2,3,61,421],[]⟩]⟩]⟩⟩,
+⟨108,⟨215851738437217,5,[2,3,7,3821],[⟨9340427,2,[2],[⟨4670213,2,[2,31,37663],[]⟩]⟩]⟩⟩,
+⟨224,⟨191297999814497,3,[2,29],[⟨206140086007,6,[2,3,191],[⟨179877911,11,[2,5],[⟨17987791,15,[2,3,5,89,6737],[]⟩]⟩]⟩]⟩⟩,
+⟨28,⟨235404243480977,3,[2,1787,42293],[⟨194671,3,[2,3,5,7,103],[]⟩]⟩⟩,
+⟨126,⟨213161449249057,10,[2,3,7,11,43],[⟨95803243,7,[2,3],[⟨15967207,3,[2,3,98563],[]⟩]⟩]⟩⟩,
+⟨240,⟨189249589895761,7,[2,3,5,29],[⟨9063677677,5,[2,3,107],[⟨7058939,2,[2,947,3727],[]⟩]⟩]⟩⟩,
+⟨4,⟨242699289858737,3,[2],[⟨15168705616171,2,[2,3,5],[⟨18726797057,3,[2,11,79,84179],[]⟩]⟩]⟩⟩,
+⟨36,⟨235404244545937,5,[2,3],[⟨4904255094707,2,[2,11,79,27823],[⟨101419,2,[2,3,16903],[]⟩]⟩]⟩⟩,
+⟨48,⟨233009514401617,5,[2,3],[⟨1618121627789,2,[2,17],[⟨23795906291,2,[2,5,13],[⟨183045433,5,[2,3],[⟨7626893,3,[2,7,13,23,911],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨736,⟨107930760331697,3,[2,23],[⟨213799,3,[2,3,13,2741],[]⟩,⟨1371803,2,[2,271,2531],[]⟩]⟩⟩,
+⟨300,⟨179254168134961,14,[2,3,5,19],[⟨39310124591,11,[2,5,11,17],[⟨21021457,5,[2,3],[⟨437947,2,[2,3,47,1553],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨241716951572977,7,[2,3,11],[⟨50866361863,5,[2,3,29,157],[⟨1862009,3,[2],[⟨232751,14,[2,5,7,19],[]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨236849917185041,3,[2,5],[⟨2960623964813,2,[2,977,3089],[⟨245251,3,[2,3,5,109],[]⟩]⟩]⟩⟩,
+⟨54,⟨233965207741297,5,[2,3,37,3083],[⟨42730187,2,[2],[⟨21365093,2,[2,7],[⟨763039,3,[2,3,42391],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨233009522053201,7,[2,3,5,1861],[⟨34779617,3,[2],[⟨1086863,5,[2,7,29,2677],[]⟩]⟩]⟩⟩,
+⟨88,⟨226868753959457,3,[2,7],[⟨1012806937319,11,[2,11,277,4547,36551],[]⟩]⟩⟩,
+⟨40,⟨238787825083121,3,[2,5,23,257,13331,37879],[]⟩⟩,
+⟨336,⟨174986618224177,13,[2,3,11],[⟨110471349889,11,[2,3,41,1283,1823],[]⟩]⟩⟩,
+⟨416,⟨160469689302497,3,[2,7,19,23,73,227,98927],[]⟩⟩,
+⟨60,⟨235404255826321,17,[2,3,5,7,349],[⟨401494501,10,[2,3,5,11,8111],[]⟩]⟩⟩,
+⟨32,⟨242699290907057,3,[2],[⟨137927,5,[2,68963],[]⟩,⟨109976333,2,[2,17,19,85121],[]⟩]⟩⟩,
+⟨64,⟨235404259643537,3,[2,1583],[⟨9294230087,5,[2],[⟨4647115043,2,[2,67],[⟨34679963,2,[2,181,95801],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨247655970259457,3,[2,11],[⟨43973006083,3,[2,3,83],[⟨88299209,3,[2,23,61,7867],[]⟩]⟩]⟩⟩,
+⟨56,⟨238302244670177,3,[2,137],[⟨54357263839,7,[2,3,19687,51131],[]⟩]⟩⟩,
+⟨208,⟨203944291440977,3,[2,61,223,1181,13007],[]⟩⟩,
+⟨72,⟨235404269740177,7,[2,3,103,127,151,257,9661],[]⟩⟩,
+⟨348,⟨176146024738417,11,[2,3,59,73,1181],[⟨721451,2,[2,5,47,307],[]⟩]⟩⟩,
+⟨140,⟨220392490740881,3,[2,5],[⟨368227,2,[2,3,2273],[]⟩,⟨7481543,5,[2,109,34319],[]⟩]⟩⟩,
+⟨6,⟨253195594719937,5,[2,3,11],[⟨119884277803,2,[2,3],[⟨19980712967,5,[2,541,3011,6133],[]⟩]⟩]⟩⟩,
+⟨90,⟨233009574703201,37,[2,3,5,29,47,719,33023],[]⟩⟩,
+⟨88,⟨233965259207777,3,[2,83,13627],[⟨6464323,5,[2,3],[⟨359129,6,[2,7,11,53],[]⟩]⟩]⟩⟩,
+⟨78,⟨236849951640097,5,[2,3,23,131,7639,35731],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk39 : walk qs 1952 data39 = true := by decide +kernel
+
+lemma rng39 : Rng 1952 2002 := Rng.of walk39 rfl qs_practical
+
+def data40 : List Entry := [
+⟨2,⟨256256096016017,3,[2,31],[⟨516645354871,3,[2,3,5,59,373],[⟨260849,6,[2,7,17,137],[]⟩]⟩]⟩⟩,
+⟨272,⟨194197753145777,3,[2,47,11383],[⟨22686611,2,[2,5,557,4073],[]⟩]⟩⟩,
+⟨336,⟨181621816996897,5,[2,3,137,563],[⟨2725369,7,[2,3],[⟨113557,5,[2,3,9463],[]⟩]⟩]⟩⟩,
+⟨308,⟨187627793333297,3,[2,761,25111],[⟨613661,2,[2,5,61,503],[]⟩]⟩⟩,
+⟨4,⟨257796709490657,3,[2,7],[⟨164411166767,7,[2,7,11,293],[⟨520529,3,[2,32533],[]⟩]⟩]⟩⟩,
+⟨24,⟨253195595050417,7,[2,3,31,743],[⟨229015249,23,[2,3,7,11,43,131],[]⟩]⟩⟩,
+⟨12,⟨256768864452817,5,[2,3,179],[⟨29884644373,5,[2,3,11,23,449,1993],[]⟩]⟩⟩,
+⟨88,⟨238302294805217,3,[2,103,719],[⟨100556959,3,[2,3,1019,16447],[]⟩]⟩⟩,
+⟨18,⟨256256096120977,5,[2,3,7],[⟨762666952741,6,[2,3,5,7,11,79],[⟨2089613,2,[2,7,37,2017],[]⟩]⟩]⟩⟩,
+⟨260,⟨200089017864641,3,[2,5],[⟨625278180827,2,[2,13,23,977],[⟨1070231,7,[2,5,7,15289],[]⟩]⟩]⟩⟩,
+⟨16,⟨257796709555937,3,[2,2879,5413],[⟨516949,2,[2,3,23,1873],[]⟩]⟩⟩,
+⟨18,⟨257796709595377,5,[2,3,7],[⟨313373,2,[2,157,499],[]⟩,⟨2448367,5,[2,3,389,1049],[]⟩]⟩⟩,
+⟨80,⟨242699330818481,3,[2,5],[⟨241567,5,[2,3,13,19,163],[]⟩,⟨12558593,3,[2,49057],[]⟩]⟩⟩,
+⟨16,⟨259344259246097,3,[2,1459],[⟨11109675259,3,[2,3,11],[⟨1700287,3,[2,3,7,40483],[]⟩]⟩]⟩⟩,
+⟨18,⟨259344259285537,7,[2,3,1637],[⟨550092181,6,[2,3,5,11,19,43867],[]⟩]⟩⟩,
+⟨6,⟨262982299460737,7,[2,3,23,59],[⟨504679247,5,[2,14029,17987],[]⟩]⟩⟩,
+⟨32,⟨256768865480657,3,[2,347],[⟨46247994503,5,[2,257,4073,22091],[]⟩]⟩⟩,
+⟨120,⟨235404450226321,11,[2,3,5,23893],[⟨41051851,3,[2,3,5,7,39097],[]⟩]⟩⟩,
+⟨12,⟨262982299480177,5,[2,3],[⟨152641,13,[2,3,5,53],[]⟩,⟨35893357,6,[2,3,19],[⟨157427,2,[2,78713],[]⟩]⟩]⟩⟩,
+⟨28,⟨259344259795217,3,[2],[⟨16209016237201,22,[2,3,5,23],[⟨587283197,2,[2,23,107,59659],[]⟩]⟩]⟩⟩,
+⟨24,⟨260898766206097,13,[2,3,59,113,5477],[⟨148853,2,[2,11,17,199],[]⟩]⟩⟩,
+⟨24,⟨261418484702257,10,[2,3,7],[⟨144763,2,[2,3,23,1049],[]⟩,⟨5374517,5,[2,7,17,1613],[]⟩]⟩⟩,
+⟨140,⟨233009893253201,3,[2,5,7],[⟨83217819019,2,[2,3,47,71,269,15451],[]⟩]⟩⟩,
+⟨28,⟨261418484985137,3,[2,101,347],[⟨466192693,6,[2,3,7,283,2179],[]⟩]⟩⟩,
+⟨2,⟨268776384148817,3,[2,6679],[⟨2515125619,2,[2,3,2111,66191],[]⟩]⟩⟩,
+⟨200,⟨220393706580881,6,[2,5,7,239],[⟨1646695357,2,[2,3],[⟨137224613,3,[2,7,17,19,15173],[]⟩]⟩]⟩⟩,
+⟨126,⟨238302486883057,5,[2,3,67],[⟨74099031991,3,[2,3,5,683],[⟨3616351,3,[2,3,5,24109],[]⟩]⟩]⟩⟩,
+⟨54,⟨256768872935137,5,[2,3],[⟨1143469,2,[2,3,23,1381],[]⟩,⟨2339089,19,[2,3,48731],[]⟩]⟩⟩,
+⟨56,⟨256768874266577,3,[2,7],[⟨2292579234523,5,[2,3,647],[⟨196855507,5,[2,3,59],[⟨185363,2,[2,92681],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨268776384169537,7,[2,3,367],[⟨141273287,7,[2,7,11,421,2179],[]⟩]⟩⟩,
+⟨12,⟨269307825201937,5,[2,3],[⟨69266415947,2,[2,7,13,23],[⟨16547161,13,[2,3,5,7,19699],[]⟩]⟩]⟩⟩,
+⟨16,⟨268776384214337,3,[2,5717],[⟨734586497,3,[2,7,283,2897],[]⟩]⟩⟩,
+⟨288,⟨203949299374417,10,[2,3,67,271],[⟨26001259,3,[2,3],[⟨4333543,5,[2,3],[⟨722257,5,[2,3,41,367],[]⟩]⟩]⟩]⟩⟩,
+⟨48,⟨261418489678897,10,[2,3,11,29921],[⟨1504297,13,[2,3,17,1229],[]⟩]⟩⟩,
+⟨160,⟨233965854598241,3,[2,5,113,619],[⟨20905637,2,[2,29],[⟨180221,2,[2,5,9011],[]⟩]⟩]⟩⟩,
+⟨84,⟨253195644505777,5,[2,3,7,677],[⟨1113084883,2,[2,3,7,13,32359],[]⟩]⟩⟩,
+⟨108,⟨247656106242817,5,[2,3,1303],[⟨247481879,7,[2,7,19,79,11777],[]⟩]⟩⟩,
+⟨56,⟨261418494204977,3,[2,43],[⟨379968741577,10,[2,3,37,673],[⟨211933,2,[2,3,7,29],[]⟩]⟩]⟩⟩,
+⟨156,⟨236850506865937,5,[2,3,359],[⟨4581602191,3,[2,3,5,11],[⟨171403,12,[2,3,7,11,53],[]⟩]⟩]⟩⟩,
+⟨24,⟨270906877975777,5,[2,3,7,2099],[⟨27437231,29,[2,5],[⟨2743723,3,[2,3],[⟨152429,2,[2,53,719],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨276831063574337,3,[2],[⟨4325485368349,6,[2,3],[⟨120152371343,5,[2,19,43,179,547,751],[]⟩]⟩]⟩⟩,
+⟨72,⟨259344286054417,10,[2,3,3359,13681,39191],[]⟩⟩,
+⟨30,⟨270906878454001,7,[2,3,5,109,409],[⟨1012789,2,[2,3,7,4019],[]⟩]⟩⟩,
+⟨640,⟨141673095311201,3,[2,5,61,23447],[⟨123817,13,[2,3,7,11,67],[]⟩]⟩⟩,
+⟨42,⟨268776387260497,10,[2,3],[⟨207389187701,2,[2,5,29,5521,12953],[]⟩]⟩⟩,
+⟨2,⟨280103101710977,3,[2,19,593],[⟨194222551,6,[2,3,5],[⟨1294817,3,[2,43,941],[]⟩]⟩]⟩⟩,
+⟨176,⟨235886355503297,3,[2,193,367],[⟨52035469,6,[2,3,37,163,719],[]⟩]⟩⟩,
+⟨78,⟨260898802889377,5,[2,3],[⟨634853,2,[2,43,3691],[]⟩,⟨4280827,2,[2,3,11,37,1753],[]⟩]⟩⟩,
+⟨8,⟨280103101715057,3,[2],[⟨17506443857191,3,[2,3,5,43,59],[⟨230015029,6,[2,3,461,41579],[]⟩]⟩]⟩⟩,
+⟨224,⟨225937356645617,3,[2,7,11,113],[⟨1622926651,14,[2,3,5,127,85193],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk40 : walk qs 2002 data40 = true := by decide +kernel
+
+lemma rng40 : Rng 2002 2052 := Rng.of walk40 rfl qs_practical
+
+def data41 : List Entry := [
+⟨54,⟨268776392651857,5,[2,3,31,2003],[⟨3339977,3,[2,131,3187],[]⟩]⟩⟩,
+⟨54,⟨269307833684257,10,[2,3,14951],[⟨6949343,5,[2,163,21317],[]⟩]⟩⟩,
+⟨56,⟨269307835015697,3,[2,173],[⟨97293292997,2,[2],[⟨119827,3,[2,3,7,317],[]⟩,⟨202987,2,[2,3,7,179],[]⟩]⟩]⟩⟩,
+⟨30,⟨276831064384081,31,[2,3,5],[⟨1153462768267,2,[2,3,23],[⟨8358425857,5,[2,3,11,47,2339],[]⟩]⟩]⟩⟩,
+⟨108,⟨256769000480977,10,[2,3],[⟨5349354176687,5,[2,13],[⟨15826491647,5,[2,7,2729],[⟨414241,19,[2,3,5,863],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨285620849903057,3,[2,23,229,12203],[⟨277741,2,[2,3,5,1543],[]⟩]⟩⟩,
+⟨66,⟨268776403123537,5,[2,3,7,11,373],[⟨7220821,2,[2,3,5,151,797],[]⟩]⟩⟩,
+⟨96,⟨261418569305137,5,[2,3,20357],[⟨267535501,2,[2,3,5,59,3023],[]⟩]⟩⟩,
+⟨20,⟨282300517003601,6,[2,5,37,47,5399,75169],[]⟩⟩,
+⟨64,⟨270906894421217,3,[2,61,191,503],[⟨1444571,6,[2,5,19,7603],[]⟩]⟩⟩,
+⟨72,⟨269307852055057,5,[2,3,23],[⟨9034750807,3,[2,3,89],[⟨16919009,3,[2],[⟨528719,7,[2],[⟨264359,7,[2,131,1009],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨261418601356337,3,[2,10627],[⟨1537467073,11,[2,3,31,97,2663],[]⟩]⟩⟩,
+⟨16,⟨285620849968577,3,[2,347],[⟨12861169397,2,[2,11119],[⟨289171,2,[2,3,5,7,17],[]⟩]⟩]⟩⟩,
+⟨18,⟨285620850008017,5,[2,3],[⟨5950434375167,5,[2],[⟨2975217187583,5,[2,79],[⟨18830488529,3,[2,41,733,39161],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨285620850063041,6,[2,5,29],[⟨30778108843,2,[2,3,13,29,317,42923],[]⟩]⟩⟩,
+⟨6,⟨290093418273937,7,[2,3,2017,5737],[⟨522283,2,[2,3,61,1427],[]⟩]⟩⟩,
+⟨204,⟨238789554414577,7,[2,3,11,17],[⟨2418464941,10,[2,3,5],[⟨40307749,2,[2,3,13,17,15199],[]⟩]⟩]⟩⟩,
+⟨608,⟨155234807126177,3,[2,43],[⟨61014599,7,[2,17],[⟨1794547,2,[2,3,13,7669],[]⟩]⟩]⟩⟩,
+⟨88,⟨269307885150737,3,[2,197],[⟨85440318893,2,[2,167,1861,68729],[]⟩]⟩⟩,
+⟨288,⟨220398986288017,5,[2,3],[⟨1530548515889,3,[2,7,1033],[⟨13229053,2,[2,3,107,10303],[]⟩]⟩]⟩⟩,
+⟨32,⟨285620850951617,3,[2],[⟨359869,7,[2,3,29989],[]⟩,⟨12401251,3,[2,3,5,3307],[]⟩]⟩⟩,
+⟨72,⟨275205863544097,5,[2,3,83,6143],[⟨5622479,7,[2,17],[⟨165367,3,[2,3,9187],[]⟩]⟩]⟩⟩,
+⟨20,⟨290093418432641,3,[2,5,67,167,2879,14071],[]⟩⟩,
+⟨272,⟨225940312646897,3,[2,17,1709],[⟨486052027,2,[2,3,61,433,3067],[]⟩]⟩⟩,
+⟨132,⟨260899069470097,17,[2,3],[⟨1695961,26,[2,3,5,7,673],[]⟩,⟨3204907,14,[2,3,29,113,163],[]⟩]⟩⟩,
+⟨24,⟨290656160278657,5,[2,3,719],[⟨1052735861,2,[2,5,11,1471,3253],[]⟩]⟩⟩,
+⟨64,⟨280103118488177,3,[2,17599],[⟨994740889,19,[2,3,53,151,5179],[]⟩]⟩⟩,
+⟨78,⟨276831100589137,5,[2,3,19],[⟨303542873453,2,[2,7,13,19],[⟨43889947,3,[2,3,257,28463],[]⟩]⟩]⟩⟩,
+⟨80,⟨276831104534081,3,[2,5],[⟨865097201669,2,[2,7,41],[⟨15378959,7,[2,7,727,1511],[]⟩]⟩]⟩⟩,
+⟨28,⟨291784099707377,3,[2,37],[⟨492878546803,2,[2,3],[⟨27382141489,7,[2,3,13],[⟨43881637,2,[2,3,97,37699],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨299195929993217,3,[2,77417],[⟨471769,57,[2,3,11,1787],[]⟩]⟩⟩,
+⟨8,⟨298620829865297,3,[2,19,79,137,7559,12007],[]⟩⟩,
+⟨56,⟨285620859737537,3,[2],[⟨1986053,2,[2,521,953],[]⟩,⟨2247083,2,[2],[⟨1123541,3,[2,5,11,5107],[]⟩]⟩]⟩⟩,
+⟨36,⟨291784100772337,7,[2,3],[⟨128677,2,[2,3,10723],[]⟩,⟨47241041,6,[2,5,7,11,7669],[]⟩]⟩⟩,
+⟨42,⟨290656163058577,5,[2,3,7],[⟨865048104341,2,[2,5,7],[⟨6178915031,7,[2,5,17,227],[⟨160117,2,[2,3,11,1213],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨280651289477201,6,[2,5,19],[⟨36927801247,3,[2,3,7,229,997,3851],[]⟩]⟩⟩,
+⟨168,⟨257797506084577,10,[2,3,37,599,5801,20887],[]⟩⟩,
+⟨66,⟨285620868877777,7,[2,3,29],[⟨205187405803,2,[2,3,71],[⟨481660577,3,[2,139],[⟨108287,5,[2,29,1867],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨304409289234257,3,[2,197],[⟨96576551153,3,[2,10111],[⟨596977,5,[2,3,12437],[]⟩]⟩]⟩⟩,
+⟨42,⟨293482162316737,29,[2,3,47],[⟨10840800913,7,[2,3,79,1409,2029],[]⟩]⟩⟩,
+⟨24,⟨299195930324737,7,[2,3,5381],[⟨8044313,3,[2,229,4391],[]⟩]⟩⟩,
+⟨28,⟨298620830475857,3,[2,7,11551],[⟨230824813,5,[2,3],[⟨19235401,7,[2,3,5,32059],[]⟩]⟩]⟩⟩,
+⟨88,⟨282300576813137,3,[2,7,499,1361],[⟨3711377,3,[2],[⟨231961,29,[2,3,5,1933],[]⟩]⟩]⟩⟩,
+⟨30,⟨299195930802961,7,[2,3,5],[⟨138516634631,7,[2,5,11,59,811,26317],[]⟩]⟩⟩,
+⟨32,⟨299195931041537,3,[2,19,127],[⟨484348987,2,[2,3,11],[⟨2446207,3,[2,3,7,58243],[]⟩]⟩]⟩⟩,
+⟨120,⟨275206044030241,37,[2,3,5,827],[⟨693284069,2,[2],[⟨173321017,5,[2,3,11],[⟨656519,13,[2,31,10589],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨293482169039537,3,[2],[⟨18342635564971,2,[2,3,5,53,941],[⟨4086521,7,[2,5,19,283],[]⟩]⟩]⟩⟩,
+⟨208,⟨253197466492337,3,[2],[⟨15824841655771,3,[2,3,5,7,43],[⟨4528357,2,[2,3,7,31,37,47],[]⟩]⟩]⟩⟩,
+⟨40,⟨299195932552961,3,[2,5,241,379,409,6257],[]⟩⟩,
+⟨108,⟨280651384566097,5,[2,3,61,233,487],[⟨844717,2,[2,3,70393],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk41 : walk qs 2052 data41 = true := by decide +kernel
+
+lemma rng41 : Rng 2052 2102 := Rng.of walk41 rfl qs_practical
+
+def data42 : List Entry := [
+⟨2,⟨311466057856817,3,[2,1493],[⟨13038599207,5,[2,4793],[⟨1360171,7,[2,3,5,7,17,127],[]⟩]⟩]⟩⟩,
+⟨288,⟨235411122573457,5,[2,3,69193],[⟨70879979,2,[2,13],[⟨2726153,3,[2,11,13,2383],[]⟩]⟩]⟩⟩,
+⟨30,⟨304409290044241,13,[2,3,5],[⟨422790680617,5,[2,3],[⟨17616278359,3,[2,3,7,23],[⟨675419,2,[2,23,14683],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨297473127047777,3,[2],[⟨9296035220243,2,[2],[⟨1694197,2,[2,3,7,83],[]⟩,⟨2743493,2,[2,53,12941],[]⟩]⟩]⟩⟩,
+⟨54,⟨298620838364257,5,[2,3,78697],[⟨4391857,5,[2,3,7,4357],[]⟩]⟩⟩,
+⟨12,⟨311466057877537,5,[2,3,3709],[⟨874747399,6,[2,3,7,31,293,2293],[]⟩]⟩⟩,
+⟨196,⟨260900241663377,5,[2,7],[⟨332780920489,7,[2,3,17],[⟨271879837,2,[2,3,67],[⟨338159,17,[2],[⟨169079,11,[2,7,13,929],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨90,⟨290093483882641,7,[2,3,5,29,131],[⟨318168689,3,[2],[⟨19885543,3,[2,3],[⟨3314257,15,[2,3,11,6277],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨299195942952961,7,[2,3,5],[⟨270540313,5,[2,3,7,17,94727],[]⟩]⟩⟩,
+⟨368,⟨220410446240657,3,[2,7,233,1283],[⟨6583117,2,[2,3,29,18917],[]⟩]⟩⟩,
+⟨12,⟨314442301036177,5,[2,3],[⟨80875077427,2,[2,3,11,13],[⟨268547,2,[2,19,37,191],[]⟩]⟩]⟩⟩,
+⟨96,⟨290656244881537,5,[2,3,79,103],[⟨93021667,2,[2,3],[⟨15503611,3,[2,3,5,23,22469],[]⟩]⟩]⟩⟩,
+⟨8,⟨316838611605617,3,[2],[⟨19802413225351,3,[2,3,5,7],[⟨11087267,2,[2,379,14627],[]⟩]⟩]⟩⟩,
+⟨210,⟨260900710684321,13,[2,3,5,7],[⟨11092717291,2,[2,3,5,31,37,10399],[]⟩]⟩⟩,
+⟨210,⟨261420429180481,29,[2,3,5],[⟨454451,2,[2,5,61,149],[]⟩,⟨599213,2,[2],[⟨149803,2,[2,3,24967],[]⟩]⟩]⟩⟩,
+⟨2,⟨320458725652337,3,[2,19],[⟨150407,5,[2,157,479],[]⟩,⟨368873,3,[2,7,941],[]⟩]⟩⟩,
+⟨16,⟨316838611667057,3,[2,577],[⟨34319606983,3,[2,3],[⟨5719934497,15,[2,3,19,31],[⟨101159,7,[2,37,1367],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨316238254541921,3,[2,5],[⟨1976489090887,6,[2,3,37,367],[⟨24259139,6,[2,29,43,71,137],[]⟩]⟩]⟩⟩,
+⟨20,⟨316838611761521,3,[2,5,6581],[⟨601805599,6,[2,3],[⟨100300933,5,[2,3,37,257,293],[]⟩]⟩]⟩⟩,
+⟨12,⟨319853229903217,5,[2,3],[⟨2221202985439,3,[2,3,37643],[⟨9834511,7,[2,3,5,7,46831],[]⟩]⟩]⟩⟩,
+⟨12,⟨320458725673057,5,[2,3,179,5077],[⟨1224389,2,[2,11,27827],[]⟩]⟩⟩,
+⟨368,⟨225953178674417,3,[2,20399],[⟨692292449,3,[2],[⟨21634139,2,[2,61,383,463],[]⟩]⟩]⟩⟩,
+⟨90,⟨298620895471201,11,[2,3,5,23],[⟨601088759,13,[2,67],[⟨4485737,3,[2,23,24379],[]⟩]⟩]⟩⟩,
+⟨48,⟨311466063165217,10,[2,3,37,211],[⟨415580653,2,[2,3,23,293,571],[]⟩]⟩⟩,
+⟨112,⟨293482316556977,3,[2,163],[⟨112531563097,13,[2,3],[⟨4688815129,13,[2,3,47],[⟨4156751,7,[2,5,13,1279],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨323499109759297,5,[2,3],[⟨1684891196663,5,[2],[⟨781567,21,[2,3],[⟨130261,7,[2,3,5,13,167],[]⟩]⟩,⟨1077893,2,[2],[⟨269473,5,[2,3,7,401],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨327176069584097,3,[2],[⟨10224252174503,5,[2],[⟨5112126087251,6,[2,5,7,13,17,19,557,1249],[]⟩]⟩]⟩⟩,
+⟨28,⟨319853230497137,3,[2,7,37,79],[⟨977021011,3,[2,3,5,7],[⟨1550827,2,[2,3,3191],[]⟩]⟩]⟩⟩,
+⟨48,⟨314442306323857,7,[2,3,193,18127,23117],[]⟩⟩,
+⟨2,⟨329026259524577,3,[2,113],[⟨90991775311,3,[2,3,5,167],[⟨18162031,3,[2,3,5],[⟨605401,7,[2,3,5,1009],[]⟩]⟩]⟩]⟩⟩,
+⟨260,⟨256773434192081,3,[2,5,13],[⟨246897532877,2,[2,8893],[⟨6940783,3,[2,3,79,1627],[]⟩]⟩]⟩⟩,
+⟨54,⟨314442309518497,7,[2,3,69929],[⟨1734797,2,[2,7,53,167],[]⟩]⟩⟩,
+⟨8,⟨329026259528657,3,[2,31,19973],[⟨33212807,5,[2,11,71,1933],[]⟩]⟩⟩,
+⟨16,⟨327176069649617,3,[2,11,149,193],[⟨64643563,2,[2,3],[⟨1197103,5,[2,3,127,1571],[]⟩]⟩]⟩⟩,
+⟨192,⟨276832422528577,5,[2,3,19,1063],[⟨71388599,7,[2,31,73,15773],[]⟩]⟩⟩,
+⟨54,⟨316838620104577,5,[2,3,43,127,809],[⟨186761,6,[2,5,7,23,29],[]⟩]⟩⟩,
+⟨2,⟨333373881243857,3,[2],[⟨3219331,3,[2,3,5,239,449],[]⟩,⟨6472111,15,[2,3,5],[⟨215737,5,[2,3,89,101],[]⟩]⟩]⟩⟩,
+⟨4,⟨333373881244097,3,[2,7,11],[⟨117619,3,[2,3,19603],[]⟩,⟨575153,3,[2,103,349],[]⟩]⟩⟩,
+⟨6,⟨333373881245137,5,[2,3,19,47,32429],[⟨239831,7,[2,5,29,827],[]⟩]⟩⟩,
+⟨8,⟨333373881247937,3,[2],[⟨5208966894499,3,[2,3,19,97,701],[⟨671981,2,[2,5,33599],[]⟩]⟩]⟩⟩,
+⟨42,⟨323499112850257,5,[2,3,7,80783],[⟨11918287,3,[2,3],[⟨220709,2,[2,23,2399],[]⟩]⟩]⟩⟩,
+⟨24,⟨329644730098417,5,[2,3,599],[⟨11465106083,2,[2,43],[⟨133315187,2,[2,79,409,2063],[]⟩]⟩]⟩⟩,
+⟨4,⟨336505601240177,3,[2,19,47,193,5431,22469],[]⟩⟩,
+⟨48,⟨323499115046977,5,[2,3,11,31],[⟨4941029983,5,[2,3,7,43,1531,1787],[]⟩]⟩⟩,
+⟨90,⟨311466123466801,11,[2,3,5,6577],[⟨39464057,3,[2],[⟨4933007,5,[2,13,337,563],[]⟩]⟩]⟩⟩,
+⟨4,⟨338395192861697,3,[2,151],[⟨2188503679,3,[2,3,67,439,12401],[]⟩]⟩⟩,
+⟨78,⟨316238291396977,7,[2,3,13],[⟨537181,2,[2,3,5,7,1279],[]⟩,⟨943429,2,[2,3,29,2711],[]⟩]⟩⟩,
+⟨204,⟨280652980408657,7,[2,3,17,263,6701],[⟨195157,5,[2,3,13,139],[]⟩]⟩⟩,
+⟨140,⟨299196314152961,3,[2,5,7,907],[⟨2301023,5,[2],[⟨1150511,13,[2,5,103,1117],[]⟩]⟩]⟩⟩,
+⟨4,⟨340927013995937,3,[2,283,8741],[⟨4306891,22,[2,3,5,7,20509],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk42 : walk qs 2102 data42 = true := by decide +kernel
+
+lemma rng42 : Rng 2102 2152 := Rng.of walk42 rfl qs_practical
+
+def data43 : List Entry := [
+⟨6,⟨340927013996977,13,[2,3,11,43],[⟨15016165169,3,[2,149],[⟨6298727,5,[2,7,43,10463],[]⟩]⟩]⟩⟩,
+⟨16,⟨338395192926977,3,[2,103],[⟨12833555557,2,[2,3,137,1571,4969],[]⟩]⟩⟩,
+⟨180,⟨290094468032641,7,[2,3,5,389,1151],[⟨337453,2,[2,3,61,461],[]⟩]⟩⟩,
+⟨78,⟨320458762667377,7,[2,3,19,29,21803],[⟨185243,2,[2,23,4027],[]⟩]⟩⟩,
+⟨200,⟨285622449903041,3,[2,5,1901,2039],[⟨230273,3,[2,7,257],[]⟩]⟩⟩,
+⟨30,⟨336505602049921,7,[2,3,5],[⟨58421111467,2,[2,3,53,449],[⟨409163,2,[2,13,15737],[]⟩]⟩]⟩⟩,
+⟨42,⟨333373884355537,17,[2,3,293,1297],[⟨18276067,2,[2,3,173,5869],[]⟩]⟩⟩,
+⟨64,⟨327176086361297,3,[2,101,811],[⟨249642971,2,[2,5],[⟨24964297,20,[2,3,7,17,8741],[]⟩]⟩]⟩⟩,
+⟨162,⟨298621518608737,5,[2,3,83,113],[⟨36851131,7,[2,3,5,71,73,79],[]⟩]⟩⟩,
+⟨272,⟨268781857781057,3,[2,19],[⟨612292831,6,[2,3,5,1531,13331],[]⟩]⟩⟩,
+⟨104,⟨316838728587377,3,[2],[⟨19802420536711,6,[2,3,5,7,389],[⟨242409359,11,[2,17],[⟨7129687,5,[2,3,229,5189],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨338395194541057,5,[2,3,109],[⟨1010593447,5,[2,3],[⟨168432241,7,[2,3,5,547,1283],[]⟩]⟩]⟩⟩,
+⟨168,⟨299196726587137,5,[2,3,7,59],[⟨104810081,3,[2,5,19,23,1499],[]⟩]⟩⟩,
+⟨196,⟨291785574881777,3,[2,3373,8317],[⟨650071,6,[2,3,5,31,233],[]⟩]⟩⟩,
+⟨48,⟨336505606548337,23,[2,3,37],[⟨63157959187,2,[2,3,7],[⟨1503760933,2,[2,3,4297,9721],[]⟩]⟩]⟩⟩,
+⟨320,⟨259354744940561,6,[2,5],[⟨503707,2,[2,3,7,67,179],[]⟩,⟨6436151,21,[2,5,7,37,71],[]⟩]⟩⟩,
+⟨392,⟨241740564092897,3,[2,11],[⟨686762966173,2,[2,3],[⟨57230247181,6,[2,3,5,3319],[⟨287387,2,[2,11,13063],[]⟩]⟩]⟩]⟩⟩,
+⟨96,⟨323499194673217,5,[2,3,29,163],[⟨356439949,2,[2,3,419,70891],[]⟩]⟩⟩,
+⟨120,⟨316838818961521,14,[2,3,5,101],[⟨13070908373,2,[2,23,593],[⟨239587,2,[2,3,73,547],[]⟩]⟩]⟩⟩,
+⟨520,⟨213234313361681,3,[2,5,13],[⟨205032993617,3,[2,11,31],[⟨37579361,3,[2,5,7,13,29,89],[]⟩]⟩]⟩⟩,
+⟨132,⟨314442604611217,7,[2,3,23],[⟨1172103703,7,[2,3,7,11],[⟨2537021,2,[2,5],[⟨126851,2,[2,5,43,59],[]⟩]⟩]⟩]⟩⟩,
+⟨72,⟨333373908117697,5,[2,3],[⟨1736322438113,3,[2,43,827],[⟨1525831,3,[2,3,5,181,281],[]⟩]⟩]⟩⟩,
+⟨64,⟨336505618017137,3,[2,127,3301],[⟨50167573,2,[2,3,7,13,6563],[]⟩]⟩⟩,
+⟨90,⟨329026325134561,11,[2,3,5,12161],[⟨56366377,5,[2,3,11,23,9283],[]⟩]⟩⟩,
+⟨80,⟨332750210716481,6,[2,5,29,397,1619,55787],[]⟩⟩,
+⟨64,⟨338395209638657,3,[2,163,3187],[⟨2544571,2,[2,3,5,7,577],[]⟩]⟩⟩,
+⟨72,⟨336505628113777,7,[2,3,11,19,503],[⟨22228777,5,[2,3],[⟨102911,7,[2,5,41,251],[]⟩]⟩]⟩⟩,
+⟨18,⟨354452954445217,7,[2,3,11],[⟨113189,2,[2,28297],[]⟩,⟨988483,3,[2,3,11,17,881],[]⟩]⟩⟩,
+⟨440,⟨235922876950721,3,[2,5,181],[⟨4073254091,2,[2,5,911],[⟨447119,7,[2,7,109,293],[]⟩]⟩]⟩⟩,
+⟨12,⟨357731868288337,5,[2,3,7691],[⟨969021877,6,[2,3,101],[⟨799523,2,[2],[⟨399761,6,[2,5,19,263],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨336505642199921,6,[2,5,19,29,263],[⟨29026523,5,[2,7,241,1229],[]⟩]⟩⟩,
+⟨2,⟨362360501421377,3,[2,79],[⟨71669402971,2,[2,3,5,11,251],[⟨865259,2,[2,89,4861],[]⟩]⟩]⟩⟩,
+⟨84,⟨336505651027057,5,[2,3,7,29,691],[⟨16659263,5,[2,83],[⟨100357,2,[2,3,8363],[]⟩]⟩]⟩⟩,
+⟨6,⟨362360501422657,7,[2,3,11,61],[⟨2812659133,6,[2,3,1279],[⟨183259,2,[2,3,10181],[]⟩]⟩]⟩⟩,
+⟨88,⟨336505661209457,3,[2],[⟨21031603825591,7,[2,3,5,1259],[⟨185611189,2,[2,3,7,107,193],[]⟩]⟩]⟩⟩,
+⟨100,⟨333373981243841,3,[2,5,47,59],[⟨375691919,7,[2,7],[⟨3833591,11,[2,5,523,733],[]⟩]⟩]⟩⟩,
+⟨48,⟨350548075647457,5,[2,3,59,113],[⟨547703983,3,[2,3,7],[⟨4346857,5,[2,3,60373],[]⟩]⟩]⟩⟩,
+⟨644,⟨194364285463217,3,[2,11],[⟨1104342531041,3,[2,5,7,251],[⟨3928367,5,[2,13],[⟨151091,2,[2,5,29,521],[]⟩]⟩]⟩]⟩⟩,
+⟨96,⟨336505686174577,5,[2,3],[⟨263951,7,[2,5,5279],[]⟩,⟨8853329,3,[2,11,17,269],[]⟩]⟩⟩,
+⟨18,⟨362360501526337,13,[2,3,337],[⟨5600279759,7,[2],[⟨2800139879,11,[2],[⟨1400069939,2,[2,23,43,197,3593],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨350548080173537,3,[2,7,227,419],[⟨16453553,3,[2,17,241,251],[]⟩]⟩⟩,
+⟨48,⟨353799891274177,10,[2,3,113],[⟨5435716127,5,[2],[⟨2717858063,5,[2],[⟨1358929031,11,[2,5,137,151,6569],[]⟩]⟩]⟩]⟩⟩,
+⟨90,⟨340927079605681,11,[2,3,5,271],[⟨5241806267,2,[2,59,571,77797],[]⟩]⟩⟩,
+⟨620,⟨201940044500321,3,[2,5,7,137,829],[⟨1587557,2,[2,137,2897],[]⟩]⟩⟩,
+⟨108,⟨336505737288817,7,[2,3],[⟨2336845397839,6,[2,3,7,17903],[⟨3107813,3,[2,31,71,353],[]⟩]⟩]⟩⟩,
+⟨2,⟨371752372136177,3,[2],[⟨23234523258511,11,[2,3,5,29,61,401,439,829],[]⟩]⟩⟩,
+⟨368,⟨263000639119217,3,[2,17783],[⟨924340097,3,[2,137,52711],[]⟩]⟩⟩,
+⟨144,⟨327176499565777,5,[2,3,7,23,227],[⟨186504421,2,[2,3,5,37,84011],[]⟩]⟩⟩,
+⟨2,⟨373788436964897,3,[2],[⟨11680888655153,3,[2],[⟨730055540947,2,[2,3,41,307,359,26927],[]⟩]⟩]⟩⟩,
+⟨28,⟨365694063365297,3,[2],[⟨22855878960331,2,[2,3,5,13],[⟨126011,2,[2,5,12601],[]⟩,⟨465077,2,[2],[⟨116269,6,[2,3,9689],[]⟩]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk43 : walk qs 2152 data43 = true := by decide +kernel
+
+lemma rng43 : Rng 2152 2202 := Rng.of walk43 rfl qs_practical
+
+def data44 : List Entry := [
+⟨6,⟨373788436966177,5,[2,3],[⟨3893629551731,2,[2,5,283,821,967,1733],[]⟩]⟩⟩,
+⟨144,⟨329645159748337,7,[2,3,11597,16649,35569],[]⟩⟩,
+⟨196,⟨314443776804497,3,[2,6247],[⟨3145947823,5,[2,3],[⟨19419431,11,[2,5,107,18149],[]⟩]⟩]⟩⟩,
+⟨120,⟨338395400221441,7,[2,3,5,109,283],[⟨2856803,2,[2,13,19,5783],[]⟩]⟩⟩,
+⟨54,⟨360371344438657,5,[2,3,181],[⟨1728300263,5,[2,13,47],[⟨1414321,7,[2,3,5,71,83],[]⟩]⟩]⟩⟩,
+⟨16,⟨373788437030417,3,[2],[⟨23361777314401,13,[2,3,5,7],[⟨198654569,3,[2,7],[⟨3547403,2,[2,41,43261],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨373788437069857,5,[2,3,173,8431],[⟨2669497,5,[2,3],[⟨111229,2,[2,3,13,23,31],[]⟩]⟩]⟩⟩,
+⟨8,⟨377885645801057,3,[2,157,557],[⟨135037867,2,[2,3],[⟨22506311,17,[2,5,31,79,919],[]⟩]⟩]⟩⟩,
+⟨80,⟨354452995300241,3,[2,5,677],[⟨6544553089,11,[2,3],[⟨17043107,2,[2,2083,4091],[]⟩]⟩]⟩⟩,
+⟨30,⟨371752372946161,19,[2,3,5,18911],[⟨27302773,20,[2,3,7,19,17107],[]⟩]⟩⟩,
+⟨60,⟨362360514381361,28,[2,3,5,11,733],[⟨187254803,2,[2,7,3343,4001],[]⟩]⟩⟩,
+⟨728,⟨187089885900737,3,[2,7,13,197],[⟨163065737,3,[2,53],[⟨384589,2,[2,3,1187],[]⟩]⟩]⟩⟩,
+⟨4,⟨382708191059297,3,[2,3923],[⟨3048593161,14,[2,3,5],[⟨25404943,3,[2,3],[⟨4234157,2,[2,17,71,877],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨365694072585137,3,[2,73],[⟨313094240227,17,[2,3,1423,2087,5857],[]⟩]⟩⟩,
+⟨160,⟨332750825116481,3,[2,5,19,461,467],[⟨254213,2,[2,7,1297],[]⟩]⟩⟩,
+⟨306,⟨290102185973137,7,[2,3,17,389,6991],[⟨130729,29,[2,3,13,419],[]⟩]⟩⟩,
+⟨162,⟨333374569991377,5,[2,3,113,167,941],[⟨391117,2,[2,3,11,2963],[]⟩]⟩⟩,
+⟨28,⟨377885646411617,3,[2,7],[⟨240998498987,2,[2,7,47,191],[⟨273941,2,[2,5,13697],[]⟩]⟩]⟩⟩,
+⟨48,⟨371752377444577,5,[2,3],[⟨1290806866127,5,[2,89,523],[⟨13865629,6,[2,3,7,23581],[]⟩]⟩]⟩⟩,
+⟨104,⟨353800002951617,3,[2,13,397],[⟨1071134479,6,[2,3,149],[⟨399379,7,[2,3,7,37,257],[]⟩]⟩]⟩⟩,
+⟨224,⟨316841129232497,3,[2,11,47,373],[⟨102688591,6,[2,3,5,827,4139],[]⟩]⟩⟩,
+⟨54,⟨371752380639217,10,[2,3,43],[⟨60037529173,7,[2,3,461,641,16931],[]⟩]⟩⟩,
+⟨150,⟨340927520245681,7,[2,3,5,1031],[⟨1377818947,2,[2,3,7,311,5023],[]⟩]⟩⟩,
+⟨40,⟨377885648356961,3,[2,5,113],[⟨20900754887,10,[2,11,61],[⟨15574333,5,[2,3,211,6151],[]⟩]⟩]⟩⟩,
+⟨78,⟨365694099765697,5,[2,3,13],[⟨5426372563,12,[2,3,13,17],[⟨4092287,5,[2,11],[⟨186013,5,[2,3,5167],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨391082621605777,5,[2,3,31,163],[⟨537473093,2,[2,13,383,26987],[]⟩]⟩⟩,
+⟨196,⟨329027735313617,3,[2,113],[⟨181984366877,2,[2,13],[⟨3499699363,2,[2,3],[⟨583283227,2,[2,3,17,373,15331],[]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨360371435935601,6,[2,5,37,103],[⟨236402149,2,[2,3,601,32779],[]⟩]⟩⟩,
+⟨8,⟨392491609586897,3,[2,313,2393],[⟨32750909,2,[2,17,19,25349],[]⟩]⟩⟩,
+⟨20,⟨388976256955361,3,[2,5,241],[⟨10087558531,2,[2,3,5,7,809,59377],[]⟩]⟩⟩,
+⟨66,⟨373788455939617,7,[2,3,73,211,251,449,2243],[]⟩⟩,
+⟨288,⟨304416168941377,5,[2,3],[⟨528500293301,10,[2,5,7],[⟨755000419,10,[2,3,283],[⟨444641,3,[2,5,7,397],[]⟩]⟩]⟩]⟩⟩,
+⟨368,⟨282318856503377,5,[2,7,11,59,89],[⟨43640243,2,[2,37,277,2129],[]⟩]⟩⟩,
+⟨60,⟨377885658756961,7,[2,3,5],[⟨262420596359,11,[2,23,14821],[⟨384913,30,[2,3,11],[]⟩]⟩]⟩⟩,
+⟨80,⟨371752413096161,3,[2,5],[⟨2323452581851,2,[2,3,5],[⟨15489683879,13,[2],[⟨7744841939,2,[2],[⟨3872420969,3,[2,13,3571,10427],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨200,⟨333375481243841,3,[2,5,7,239],[⟨622712719,13,[2,3,23,179,2801],[]⟩]⟩⟩,
+⟨18,⟨394612225897777,7,[2,3],[⟨8221088039537,3,[2],[⟨513818002471,3,[2,3,5,67,4391,58217],[]⟩]⟩]⟩⟩,
+⟨20,⟨394612225952801,6,[2,5,587,13259,63377],[]⟩⟩,
+⟨32,⟨391082622653057,3,[2,61],[⟨139571,2,[2,5,17,821],[]⟩,⟨358867,3,[2,3,19937],[]⟩]⟩⟩,
+⟨30,⟨392491610392801,7,[2,3,5,43,37993],[⟨100103,5,[2,50051],[]⟩]⟩⟩,
+⟨20,⟨396741423780161,3,[2,5,29],[⟨42752308597,2,[2,3,53,5113,13147],[]⟩]⟩⟩,
+⟨128,⟨360371604371057,3,[2],[⟨243137,3,[2,29,131],[]⟩,⟨92635943,5,[2,7,61,67,1619],[]⟩]⟩⟩,
+⟨6,⟨403180738169617,5,[2,3,11,31],[⟨2736917143,3,[2,3,17,89],[⟨301489,7,[2,3,11,571],[]⟩]⟩]⟩⟩,
+⟨32,⟨394612226841377,3,[2,29,17291],[⟨24592487,5,[2,31,103,3851],[]⟩]⟩⟩,
+⟨28,⟨396741424234817,3,[2,101],[⟨61377076769,3,[2,7],[⟨274004807,5,[2,53],[⟨2584951,13,[2,3,5,19,907],[]⟩]⟩]⟩]⟩⟩,
+⟨84,⟨377885695584097,5,[2,3,7],[⟨26777614483,2,[2,3],[⟨1487645249,3,[2,17,29,47149],[]⟩]⟩]⟩⟩,
+⟨104,⟨371752489122017,3,[2,47,3319],[⟨74472991,13,[2,3,5,43,57731],[]⟩]⟩⟩,
+⟨200,⟨340928613995681,3,[2,5,941],[⟨2264403653,2,[2,7],[⟨80871559,3,[2,3,1609,8377],[]⟩]⟩]⟩⟩,
+⟨16,⟨403901025215057,3,[2,179,45433],[⟨3104063,5,[2,13,277,431],[]⟩]⟩⟩,
+⟨272,⟨319858703514737,3,[2,17,991,9521],[⟨124633,5,[2,3,577],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk44 : walk qs 2202 data44 = true := by decide +kernel
+
+lemma rng44 : Rng 2202 2252 := Rng.of walk44 rfl qs_practical
+
+def data45 : List Entry := [
+⟨40,⟨396741426180161,3,[2,5,1181,6571],[⟨159763,2,[2,3,26627],[]⟩]⟩⟩,
+⟨96,⟨377885730731617,5,[2,3],[⟨489127,3,[2,3,11,7411],[]⟩,⟨2682541,14,[2,3,5,7,2129],[]⟩]⟩⟩,
+⟨56,⟨392491619417297,3,[2,7,43,1193],[⟨68313017,3,[2,311,27457],[]⟩]⟩⟩,
+⟨832,⟨183278470334417,3,[2,41771],[⟨274231031,14,[2,5,4663,5881],[]⟩]⟩⟩,
+⟨30,⟨403180738978321,7,[2,3,5,61,131,1559,14983],[]⟩⟩,
+⟨30,⟨403901025959521,7,[2,3,5,151],[⟨619176211,2,[2,3,5,17,53,22907],[]⟩]⟩⟩,
+⟨608,⟨233146160566097,5,[2,113],[⟨128952522437,2,[2,461],[⟨69930869,2,[2,7,19],[⟨131449,14,[2,3,5477],[]⟩]⟩]⟩]⟩⟩,
+⟨54,⟨396741432123217,5,[2,3,433,19597],[⟨324689,3,[2,7,13,223],[]⟩]⟩⟩,
+⟨2,⟨416294202017537,3,[2,83],[⟨19592159357,2,[2,7,11],[⟨63610907,2,[2,17,197,9497],[]⟩]⟩]⟩⟩,
+⟨224,⟨340929531626657,3,[2,7],[⟨722713,5,[2,3,30113],[]⟩,⟨2105963,2,[2],[⟨1052981,2,[2,5,17,19,163],[]⟩]⟩]⟩⟩,
+⟨30,⟨407516948138401,21,[2,3,5,43,59,109,157,3911],[]⟩⟩,
+⟨32,⟨407516948376977,3,[2,1109],[⟨22966464629,2,[2,163,379,92941],[]⟩]⟩⟩,
+⟨368,⟨299214269652737,3,[2],[⟨925147,2,[2,3,103,499],[]⟩,⟨1263373,5,[2,3,11,17,563],[]⟩]⟩⟩,
+⟨6,⟨418510492787137,5,[2,3],[⟨2179742149933,2,[2,3,97],[⟨1872630713,3,[2,367],[⟨637817,3,[2,61,1307],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨392491650542801,7,[2,5],[⟨422927,5,[2,7,17,1777],[]⟩,⟨2320091,2,[2,5,19,12211],[]⟩]⟩⟩,
+⟨112,⟨382016603100017,3,[2,19,1549],[⟨811254721,11,[2,3,5,59,14323],[]⟩]⟩⟩,
+⟨84,⟨392491659369937,5,[2,3,7,67,79],[⟨220693357,2,[2,3,13],[⟨157189,10,[2,3,13099],[]⟩]⟩]⟩⟩,
+⟨210,⟨350550015149041,13,[2,3,5,7,23,167],[⟨54324583,5,[2,3,13,353,1973],[]⟩]⟩⟩,
+⟨280,⟨329032406084561,3,[2,5],[⟨338609,3,[2,21163],[]⟩,⟨12146473,7,[2,3,13,19,683],[]⟩]⟩⟩,
+⟨204,⟨353801617857217,5,[2,3,67,7109],[⟨1289597,2,[2,7,11,53,79],[]⟩]⟩⟩,
+⟨270,⟨333379195653841,47,[2,3,5,7,6871],[⟨4125829,6,[2,3,7,49117],[]⟩]⟩⟩,
+⟨64,⟨403180754945537,3,[2,1811],[⟨434821873,11,[2,3,31,73,4003],[]⟩]⟩⟩,
+⟨54,⟨407516955831457,5,[2,3,2243],[⟨1892540477,2,[2,73],[⟨6481303,3,[2,3],[⟨1080217,11,[2,3,1667],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨417031985902321,7,[2,3,5],[⟨579211091531,6,[2,5,139,4793,86939],[]⟩]⟩⟩,
+⟨2,⟨428216844946817,3,[2,107],[⟨31265832721,11,[2,3,5],[⟨130274303,5,[2,41],[⟨1588711,11,[2,3,5,52957],[]⟩]⟩]⟩]⟩⟩,
+⟨256,⟨340931308962977,3,[2,31,479],[⟨717496357,2,[2,3,17],[⟨3517139,2,[2,61,127,227],[]⟩]⟩]⟩⟩,
+⟨72,⟨403901052023377,5,[2,3,6271],[⟨149092033,5,[2,3],[⟨776521,13,[2,3,5,719],[]⟩]⟩]⟩⟩,
+⟨100,⟨394612325792801,3,[2,5,37,42923],[⟨310591,3,[2,3,5,7,17,29],[]⟩]⟩⟩,
+⟨66,⟨407516966303137,7,[2,3,2027],[⟨2094212333,2,[2,503],[⟨1040861,3,[2,5,71,733],[]⟩]⟩]⟩⟩,
+⟨48,⟨414821578382977,5,[2,3,823,18307,71699],[]⟩⟩,
+⟨56,⟨412619969510897,5,[2,7,443],[⟨1188038333,2,[2,13],[⟨22846891,2,[2,3,5,11,69233],[]⟩]⟩]⟩⟩,
+⟨48,⟨416294207325937,10,[2,3,191,28097],[⟨538697,3,[2,17,233],[]⟩]⟩⟩,
+⟨18,⟨428216845051777,5,[2,3,11,173,10333,56711],[]⟩⟩,
+⟨512,⟨270975597120737,3,[2],[⟨8467987410023,5,[2,7,877],[⟨689687849,3,[2,97],[⟨888773,2,[2],[⟨222193,7,[2,3,1543],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨435034847385377,3,[2,7,337],[⟨5762966927,5,[2],[⟨2881483463,5,[2,11,13,137,5657],[]⟩]⟩]⟩⟩,
+⟨80,⟨407516988288401,3,[2,5,1087],[⟨937251583,3,[2,3,17,31,313,947],[]⟩]⟩⟩,
+⟨464,⟨285667202270657,3,[2,3947],[⟨1130871557,2,[2],[⟨282717889,7,[2,3,17,37,2341],[]⟩]⟩]⟩⟩,
+⟨96,⟨403180823102977,5,[2,3,719,3271,12401],[]⟩⟩,
+⟨18,⟨432753201108817,10,[2,3,7],[⟨1287955955681,3,[2,5,17,12653,37423],[]⟩]⟩⟩,
+⟨20,⟨432753201163841,11,[2,5,179,10499],[⟨719597,2,[2],[⟨179899,2,[2,3,29983],[]⟩]⟩]⟩⟩,
+⟨36,⟨427464268873297,5,[2,3,19,61,823],[⟨9336311,31,[2,5,233,4007],[]⟩]⟩⟩,
+⟨18,⟨435034847490097,10,[2,3,7,113],[⟨11457934247,5,[2,11],[⟨520815193,7,[2,3,113,181,1061],[]⟩]⟩]⟩⟩,
+⟨40,⟨427464269753681,6,[2,5,19],[⟨281226493259,2,[2,19,37,43],[⟨4651601,6,[2,5,29,401],[]⟩]⟩]⟩⟩,
+⟨240,⟨357735186027601,17,[2,3,5,229,719],[⟨1810573,2,[2,3],[⟨150881,6,[2,5,23,41],[]⟩]⟩]⟩⟩,
+⟨42,⟨428216848058497,5,[2,3,7,19,74017],[⟨113279,11,[2,11,19,271],[]⟩]⟩⟩,
+⟨32,⟨432753202052417,5,[2,7,29,107],[⟨311300989,2,[2,3,101,113,2273],[]⟩]⟩⟩,
+⟨198,⟨373789973918497,7,[2,3,137],[⟨28420770523,31,[2,3],[⟨4736795087,5,[2,2953],[⟨802031,17,[2,5,139,577],[]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨407517064314257,3,[2,13],[⟨150708973489,11,[2,3,47,67],[⟨997069,2,[2,3,83089],[]⟩]⟩]⟩⟩,
+⟨208,⟨371754243909857,3,[2,71,293,15569,35869],[]⟩⟩,
+⟨54,⟨427464275696737,7,[2,3],[⟨4452752871841,23,[2,3,5,7,13,17],[⟨5996489,3,[2,233,3217],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk45 : walk qs 2252 data45 = true := by decide +kernel
+
+lemma rng45 : Rng 2252 2302 := Rng.of walk45 rfl qs_practical
+
+def data46 : List Entry := [
+⟨12,⟨444251774373697,5,[2,3],[⟨257090147207,5,[2],[⟨128545073603,2,[2,11,47],[⟨124318253,2,[2,157],[⟨197959,3,[2,3,32993],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨446578710147377,3,[2,37,59,257],[⟨49749781,2,[2,3,5,109,7607],[]⟩]⟩⟩,
+⟨4,⟨448914775137137,3,[2,7,11,73,293,1607,10601],[]⟩⟩,
+⟨6,⟨448914775138177,5,[2,3,1543],[⟨757646723,6,[2,7],[⟨7731089,3,[2,271,1783],[]⟩]⟩]⟩⟩,
+⟨20,⟨444251774512961,3,[2,5,59],[⟨23530284667,2,[2,3,7,8663,21557],[]⟩]⟩⟩,
+⟨30,⟨441163353934321,17,[2,3,5,19,6709],[⟨14420383,3,[2,3,113,21269],[]⟩]⟩⟩,
+⟨108,⟨412620095725297,10,[2,3],[⟨8596251994277,2,[2],[⟨2149062998569,13,[2,3,17,19,1481],[⟨187189,2,[2,3,19,821],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨432753210838337,3,[2,61,5443],[⟨20365363,7,[2,3,739,1531],[]⟩]⟩⟩,
+⟨112,⟨412620117028337,3,[2,7,503],[⟨1046324393,3,[2],[⟨130790549,2,[2,7,163,28657],[]⟩]⟩]⟩⟩,
+⟨18,⟨448914775241857,10,[2,3,7,11],[⟨309845983,3,[2,3,101],[⟨511297,5,[2,3,2663],[]⟩]⟩]⟩⟩,
+⟨20,⟨448914775296881,3,[2,5,23,191,433],[⟨2950019,2,[2,79,18671],[]⟩]⟩⟩,
+⟨64,⟨432753217781057,3,[2,947,1619],[⟨4410253,5,[2,3,7,11,37,43],[]⟩]⟩⟩,
+⟨80,⟨427464308153681,3,[2,5,7,73],[⟨10456563311,29,[2,5,463],[⟨2258437,2,[2,3,53,67],[]⟩]⟩]⟩⟩,
+⟨640,⟨253363366878641,3,[2,5],[⟨3167042085983,5,[2,19,11261],[⟨7401049,7,[2,3,113,2729],[]⟩]⟩]⟩⟩,
+⟨28,⟨448914775751537,3,[2],[⟨28057173484471,3,[2,3,5,13,199],[⟨361514927,5,[2,97],[⟨1863479,7,[2],[⟨931739,2,[2,103,4523],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨448914775946881,7,[2,3,5,61],[⟨3832947199,3,[2,3,31,73,1289],[]⟩]⟩⟩,
+⟨272,⟨362365975053617,3,[2],[⟨22647873440851,2,[2,3,5,7,421],[⟨51233737,10,[2,3,73,29243],[]⟩]⟩]⟩⟩,
+⟨216,⟨382018622530417,5,[2,3,577,1123,1597,7691],[]⟩⟩,
+⟨72,⟨435034874258977,7,[2,3],[⟨4531613273531,10,[2,5,7],[⟨64737332479,12,[2,3,7,13],[⟨39522181,6,[2,3,5],[⟨658703,5,[2,11,79,379],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨462326070129617,5,[2,7,11,53,73,401],[⟨241877,2,[2,17,3557],[]⟩]⟩⟩,
+⟨6,⟨462326070130657,10,[2,3,83,5393],[⟨10758919,6,[2,3],[⟨1793153,3,[2,14009],[]⟩]⟩]⟩⟩,
+⟨198,⟨391084158558097,5,[2,3],[⟨1018763,2,[2,23,22147],[]⟩,⟨2665843,5,[2,3],[⟨444307,3,[2,3,74051],[]⟩]⟩]⟩⟩,
+⟨56,⟨444251784187457,5,[2,7,23,1733],[⟨24878533,6,[2,3,7,113,2621],[]⟩]⟩⟩,
+⟨192,⟨394613584747297,5,[2,3,4483,15881,57737],[]⟩⟩,
+⟨12,⟨463124215963777,10,[2,3],[⟨373453,2,[2,3,31121],[]⟩,⟨3229463,5,[2,61,103,257],[]⟩]⟩⟩,
+⟨2,⟨467934814503617,3,[2,257],[⟨28449344267,2,[2,7,2797],[⟨726527,5,[2,47,59,131],[]⟩]⟩]⟩⟩,
+⟨162,⟨407517636075937,10,[2,3,223,2423],[⟨7856279,7,[2,17],[⟨231067,5,[2,3,11,389],[]⟩]⟩]⟩⟩,
+⟨8,⟨467130457470497,3,[2],[⟨14597826795953,3,[2,421,23201,93407],[]⟩]⟩⟩,
+⟨8,⟨467934814507697,3,[2,19,3187],[⟨25420033,5,[2,3,11,17,59],[]⟩]⟩⟩,
+⟨24,⟨462326070461137,15,[2,3,7],[⟨1375970447801,3,[2,5,13,733],[⟨721991,7,[2,5,17,31,137],[]⟩]⟩]⟩⟩,
+⟨6,⟨470354119148497,7,[2,3,11,19,47,15541,64189],[]⟩⟩,
+⟨2,⟨472782792857777,3,[2,23,14843],[⟨86554999,3,[2,3],[⟨4808611,11,[2,3,5,23,101],[]⟩]⟩]⟩⟩,
+⟨4,⟨472782792858017,3,[2,19,46237],[⟨16817771,2,[2,5,71,23687],[]⟩]⟩⟩,
+⟨342,⟨350561750916337,5,[2,3,23,2647,8941,13417],[]⟩⟩,
+⟨32,⟨463124216991617,3,[2,43,311],[⟨270556939,2,[2,3,17,311,2843],[]⟩]⟩⟩,
+⟨126,⟨427464519241057,5,[2,3,11,89,10657],[⟨426787,2,[2,3,83,857],[]⟩]⟩⟩,
+⟨12,⟨472782792878497,5,[2,3,449,6491],[⟨563263,3,[2,3,7,13411],[]⟩]⟩⟩,
+⟨56,⟨455977993791377,3,[2,7,829],[⟨4911015787,2,[2,3],[⟨818502631,7,[2,3,5,11],[⟨2480311,3,[2,3,5,7,31,127],[]⟩]⟩]⟩]⟩⟩,
+⟨390,⟨338418327271441,33,[2,3,5,13,163,281],[⟨2368129,17,[2,3,7,881],[]⟩]⟩⟩,
+⟨8,⟨476851468155137,3,[2,1171,5107],[⟨311473,5,[2,3,7,103],[]⟩]⟩⟩,
+⟨4,⟨479305244227937,3,[2,7,53,997,4951,8179],[]⟩⟩,
+⟨6,⟨479305244228977,5,[2,3,11,8147],[⟨37141487,5,[2,211,283,311],[]⟩]⟩⟩,
+⟨30,⟨470354119957201,11,[2,3,5],[⟨157211,2,[2,5,79,199],[]⟩,⟨2493221,3,[2,5,17,7333],[]⟩]⟩⟩,
+⟨140,⟨428217229106801,6,[2,5,7,9949],[⟨15371869,2,[2,3],[⟨1280989,2,[2,3,29,409],[]⟩]⟩]⟩⟩,
+⟨420,⟨332781286716481,13,[2,3,5,7],[⟨49521024809,3,[2],[⟨6190128101,2,[2,5,13,211,22567],[]⟩]⟩]⟩⟩,
+⟨96,⟨446578795077937,5,[2,3],[⟨9303724897457,3,[2,11,3671],[⟨14399911,11,[2,3,5,7,19,401],[]⟩]⟩]⟩⟩,
+⟨112,⟨441163510476257,3,[2,701],[⟨19666704283,2,[2,3,137,307,77933],[]⟩]⟩⟩,
+⟨24,⟨476851468482817,5,[2,3,7,457],[⟨424709,2,[2,89,1193],[]⟩]⟩⟩,
+⟨20,⟨479305244387681,3,[2,5,67679],[⟨44262737,3,[2,7,211,1873],[]⟩]⟩⟩,
+⟨352,⟨357747220468817,3,[2,15031,19753,75307],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk46 : walk qs 2302 data46 = true := by decide +kernel
+
+lemma rng46 : Rng 2302 2352 := Rng.of walk46 rfl qs_practical
+
+def data47 : List Entry := [
+⟨156,⟨427464859434577,7,[2,3,1973],[⟨4513693819,3,[2,3,131,599,9587],[]⟩]⟩⟩,
+⟨42,⟨472782795969457,11,[2,3,7,19,39937],[⟨618119,13,[2],[⟨309059,2,[2,41,3769],[]⟩]⟩]⟩⟩,
+⟨160,⟨427464922553681,6,[2,5,11,349],[⟨1391849839,3,[2,3,29],[⟨888793,5,[2,3,29,1277],[]⟩]⟩]⟩⟩,
+⟨6,⟨489215169368977,5,[2,3],[⟨10191982695187,2,[2,3,701,2309],[⟨1049459,2,[2,43,12203],[]⟩]⟩]⟩⟩,
+⟨8,⟨489215169371777,3,[2],[⟨3821993510717,2,[2,277],[⟨3449452627,2,[2,3,17],[⟨11272721,3,[2,5],[⟨140909,2,[2,35227],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨476851470711041,3,[2,5,50261],[⟨7412113,5,[2,3,51473],[]⟩]⟩⟩,
+⟨24,⟨484241194373137,5,[2,3,31],[⟨325430910197,3,[2,7,29],[⟨400776983,5,[2,67,809,3697],[]⟩]⟩]⟩⟩,
+⟨54,⟨472782801360817,7,[2,3],[⟨3283213898339,6,[2,11,17,631],[⟨13912277,3,[2,7,70981],[]⟩]⟩]⟩⟩,
+⟨40,⟨479305246787681,3,[2,5],[⟨2995657792423,3,[2,3],[⟨499276298737,7,[2,3,31,131],[⟨284593,5,[2,3,7,11],[]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨484241194851361,11,[2,3,5,233,433],[⟨9999463,3,[2,3,11],[⟨151507,2,[2,3,19,443],[]⟩]⟩]⟩⟩,
+⟨162,⟨432753889751377,5,[2,3,3019,26723],[⟨111751,3,[2,3,5,149],[]⟩]⟩⟩,
+⟨128,⟨446578978578737,3,[2,257],[⟨108603837203,2,[2,7,157,1091,45289],[]⟩]⟩⟩,
+⟨4,⟨497590158679697,3,[2,19,193,47017],[⟨180379,2,[2,3,11,911],[]⟩]⟩⟩,
+⟨66,⟨472782811832497,5,[2,3,11],[⟨298473997369,13,[2,3,53],[⟨234649369,7,[2,3,17],[⟨191707,2,[2,3,89,359],[]⟩]⟩]⟩]⟩⟩,
+⟨280,⟨392497756142801,3,[2,5,7,11,1399,2083,4373],[]⟩⟩,
+⟨30,⟨489215170177681,11,[2,3,5],[⟨2038396542407,7,[2,7,1091,9649,13831],[]⟩]⟩⟩,
+⟨2,⟨501817748861537,3,[2],[⟨724609,23,[2,3,17,37],[]⟩,⟨21641747,5,[2,7],[⟨1545839,7,[2,7,109,1013],[]⟩]⟩]⟩⟩,
+⟨4,⟨501817748861777,3,[2],[⟨31363609303861,10,[2,3,5,271,3361],[⟨573901,2,[2,3,5,1913],[]⟩]⟩]⟩⟩,
+⟨16,⟨497590158744977,3,[2,11,997],[⟨2835723983,5,[2,7,13,73,30491],[]⟩]⟩⟩,
+⟨224,⟨416296719648497,3,[2,29,239],[⟨3753938101,6,[2,3,5,11,23,49459],[]⟩]⟩⟩,
+⟨80,⟨472782833817761,6,[2,5,19,127,269],[⟨4552313,3,[2,41,13879],[]⟩]⟩⟩,
+⟨54,⟨484241202544417,11,[2,3,37],[⟨136329167383,5,[2,3],[⟨22721527897,5,[2,3,107,509,17383],[]⟩]⟩]⟩⟩,
+⟨18,⟨500123493465457,5,[2,3,7,4673,4799,66373],[]⟩⟩,
+⟨16,⟨501817748927057,3,[2,463],[⟨67739976907,2,[2,3,7,199,509,15923],[]⟩]⟩⟩,
+⟨108,⟨464723743436497,5,[2,3,29,1039],[⟨35702413,2,[2,3,797,3733],[]⟩]⟩⟩,
+⟨2,⟨509495229144017,3,[2],[⟨31843451821501,2,[2,3,5,11,19,89,173,733],[]⟩]⟩⟩,
+⟨392,⟨362384114046257,3,[2,167],[⟨135622797173,2,[2,79,101,1439,2953],[]⟩]⟩⟩,
+⟨36,⟨496747858120897,10,[2,3,193],[⟨13405328641,7,[2,3,5,11,59,163],[]⟩]⟩⟩,
+⟨176,⟨441164312636897,3,[2],[⟨13786384769903,5,[2,23,263,6247],[⟨182417,3,[2,13,877],[]⟩]⟩]⟩⟩,
+⟨88,⟨476851528120577,3,[2,7,3691],[⟨72094333,5,[2,3,137,43853],[]⟩]⟩⟩,
+⟨42,⟨496747859552977,10,[2,3,2377],[⟨4353771031,3,[2,3,5,7,523,809],[]⟩]⟩⟩,
+⟨144,⟨455978413938577,5,[2,3,19,23,87491],[⟨248461,2,[2,3,5,41,101],[]⟩]⟩⟩,
+⟨88,⟨479305304197217,3,[2,7],[⟨305679403187,2,[2,79,1249],[⟨1548983,5,[2],[⟨774491,2,[2,5,41,1889],[]⟩]⟩]⟩]⟩⟩,
+⟨90,⟨479305309837681,7,[2,3,5,73,139],[⟨65605777,5,[2,3,139,9833],[]⟩]⟩⟩,
+⟨20,⟨509495229304001,6,[2,5],[⟨63686903663,5,[2,19],[⟨1675971149,2,[2],[⟨418992787,2,[2,3,269,86533],[]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨501817751421521,6,[2,5,21169],[⟨296316401,3,[2,5,19,127,307],[]⟩]⟩⟩,
+⟨96,⟨479305329162337,5,[2,3],[⟨1664254615147,3,[2,3,2539,4049,26981],[]⟩]⟩⟩,
+⟨48,⟨500123498668897,5,[2,3,83],[⟨62766503347,2,[2,3,47,401],[⟨555053,2,[2],[⟨138763,2,[2,3,13,593],[]⟩]⟩]⟩]⟩⟩,
+⟨256,⟨418514787753137,3,[2,1543],[⟨16952154397,2,[2,3],[⟨1412679533,2,[2,11,17],[⟨1888609,11,[2,3,103,191],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨496747869401281,34,[2,3,5,7],[⟨73920813899,2,[2,12637],[⟨2924777,3,[2,37,41,241],[]⟩]⟩]⟩⟩,
+⟨24,⟨512935573314337,5,[2,3],[⟨5343078888691,3,[2,3,5,29],[⟨6141469987,2,[2,3,1259],[⟨271003,2,[2,3,31,47],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨500123503194977,3,[2,23,31,61],[⟨359341951,6,[2,3,5,11,89,2447],[]⟩]⟩⟩,
+⟨96,⟨484241278976017,5,[2,3,29,11299],[⟨30788077,6,[2,3,11,23,10141],[]⟩]⟩⟩,
+⟨6,⟨523361201115217,5,[2,3],[⟨186733,5,[2,3,7,13,19],[]⟩,⟨58390099,2,[2,3,13,67,11173],[]⟩]⟩⟩,
+⟨112,⟨479305401579617,3,[2,199],[⟨75267808037,2,[2,41,383],[⟨1198303,5,[2,3,7,103,277],[]⟩]⟩]⟩⟩,
+⟨6,⟨525114136407457,10,[2,3,61,677,2447,18043],[]⟩⟩,
+⟨66,⟨500123512335217,5,[2,3,7,11,61],[⟨2218275461,2,[2,5,19],[⟨5837567,5,[2,7,59567],[]⟩]⟩]⟩⟩,
+⟨64,⟨501817765638737,3,[2,61,6173],[⟨83291357,2,[2],[⟨20822839,11,[2,3,61,56893],[]⟩]⟩]⟩⟩,
+⟨66,⟨501817767836257,5,[2,3,1013,1483],[⟨1159853,2,[2,53,5471],[]⟩]⟩⟩,
+⟨72,⟨500123520234337,10,[2,3,1193],[⟨4366823137,7,[2,3,13,449,7793],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk47 : walk qs 2352 data47 = true := by decide +kernel
+
+lemma rng47 : Rng 2352 2402 := Rng.of walk47 rfl qs_practical
+
+def data48 : List Entry := [
+⟨2,⟨531284106259217,3,[2,19,23,79,167,1021,5641],[]⟩⟩,
+⟨54,⟨509495237647057,5,[2,3,90679],[⟨13006177,5,[2,3,61,2221],[]⟩]⟩⟩,
+⟨240,⟨435038165145121,7,[2,3,5],[⟨306589,2,[2,3,29,881],[]⟩,⟨2956171,2,[2,3,5,7,2011],[]⟩]⟩⟩,
+⟨8,⟨531284106263297,3,[2,37],[⟨206813,2,[2,149,347],[]⟩,⟨271211,6,[2,5,37,733],[]⟩]⟩⟩,
+⟨108,⟨489215305416577,7,[2,3,61],[⟨20885216249,3,[2,13,37],[⟨5427551,19,[2,5,73,1487],[]⟩]⟩]⟩⟩,
+⟨54,⟨512935581485617,5,[2,3,389],[⟨27470843053,5,[2,3,131],[⟨17475091,3,[2,3,5,311,1873],[]⟩]⟩]⟩⟩,
+⟨2,⟨536615788770977,3,[2,19,23],[⟨38373554689,11,[2,3,7,59,241,251],[]⟩]⟩⟩,
+⟨24,⟨527751791508577,5,[2,3],[⟨5497414494881,3,[2,5,7,11,3659],[⟨121951,3,[2,3,5,271],[]⟩]⟩]⟩⟩,
+⟨140,⟨479305628387681,3,[2,5,37,59971],[⟨1350049,17,[2,3,7,41],[]⟩]⟩⟩,
+⟨272,⟨428222318579057,3,[2,373],[⟨71753069467,2,[2,3,13,193],[⟨1588793,3,[2],[⟨198599,7,[2,109,911],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨525114138085777,5,[2,3,71,2341],[⟨21939739,10,[2,3,109,33547],[]⟩]⟩⟩,
+⟨12,⟨536615788791697,7,[2,3,31,67,113,241],[⟨197647,3,[2,3,32941],[]⟩]⟩⟩,
+⟨40,⟨525114138966161,3,[2,5],[⟨6563926737077,2,[2],[⟨1640981684269,2,[2,3],[⟨45582824563,3,[2,3,11,1231],[⟨561047,5,[2,163,1721],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨500123593360481,3,[2,5,467],[⟨6693302909,2,[2,59],[⟨28361453,2,[2,7,19,89,599],[]⟩]⟩]⟩⟩,
+⟨30,⟨531284107069201,7,[2,3,5,73,229],[⟨26484223,3,[2,3],[⟨4414037,2,[2,11,43,2333],[]⟩]⟩]⟩⟩,
+⟨680,⟨297686930973281,3,[2,5,19,71],[⟨1379201867,2,[2,7,43],[⟨2291033,3,[2,73,3923],[]⟩]⟩]⟩⟩,
+⟨312,⟨418519968640177,5,[2,3,13],[⟨228793,10,[2,3,9533],[]⟩,⟨2931493,2,[2,3],[⟨244291,13,[2,3,5,17,479],[]⟩]⟩]⟩⟩,
+⟨48,⟨525992258807857,10,[2,3,113,877],[⟨36858599,7,[2,7,59,44623],[]⟩]⟩⟩,
+⟨80,⟨512935613942561,3,[2,5],[⟨3205847587141,6,[2,3,5,11,2377],[⟨227053,2,[2,3,7,17,53],[]⟩]⟩]⟩⟩,
+⟨42,⟨530399373332497,5,[2,3,19,43997],[⟨13218589,2,[2,3,17,21599],[]⟩]⟩⟩,
+⟨12,⟨544688429571457,7,[2,3],[⟨101797,2,[2,3,17,499],[]⟩,⟨13934197,6,[2,3,89,4349],[]⟩]⟩⟩,
+⟨28,⟨538401902387777,3,[2,7],[⟨830177,3,[2,25943],[]⟩,⟨1447631,11,[2,5],[⟨144763,2,[2,3,23,1049],[]⟩]⟩]⟩⟩,
+⟨64,⟨523361217891137,3,[2,61],[⟨134057689009,11,[2,3,37,2699,27967],[]⟩]⟩⟩,
+⟨120,⟨500123700720481,7,[2,3,5,19],[⟨109451,2,[2,5,11,199],[]⟩,⟨501029,2,[2,11,59,193],[]⟩]⟩⟩,
+⟨64,⟨525114153183377,3,[2,59],[⟨556264992779,6,[2,11,37,1861],[⟨367207,3,[2,3,7,1249],[]⟩]⟩]⟩⟩,
+⟨36,⟨538401903452737,5,[2,3,1913,2713],[⟨540307,2,[2,3,13,2309],[]⟩]⟩⟩,
+⟨42,⟨536615791882657,13,[2,3],[⟨5589747832111,7,[2,3,5,13,26083],[⟨549503,5,[2],[⟨274751,7,[2,5,7,157],[]⟩]⟩]⟩]⟩⟩,
+⟨200,⟨470355719147201,3,[2,5,419],[⟨701604593,3,[2,13,607,5557],[]⟩]⟩⟩,
+⟨72,⟨525114163280017,5,[2,3,23,269,10321,57107],[]⟩⟩,
+⟨420,⟨389007373755361,29,[2,3,5,23],[⟨35236175159,11,[2,109],[⟨161633831,13,[2,5,733,22051],[]⟩]⟩]⟩⟩,
+⟨704,⟨299441565212417,3,[2,11],[⟨139201,21,[2,3,5,29],[]⟩,⟨763901,2,[2,5,7639],[]⟩]⟩⟩,
+⟨132,⟨501818052457297,5,[2,3,179,19559],[⟨995369,6,[2,11,11311],[]⟩]⟩⟩,
+⟨54,⟨536615797274017,5,[2,3,431],[⟨12969252641,3,[2,5,53],[⟨1529393,3,[2,61,1567],[]⟩]⟩]⟩⟩,
+⟨196,⟨476852943940097,3,[2,113],[⟨8242065541,6,[2,3,5],[⟨45789253,2,[2,3],[⟨3815771,2,[2,5,7,19,151],[]⟩]⟩]⟩]⟩⟩,
+⟨150,⟨496748362691281,19,[2,3,5,7,127,32713,71171],[]⟩⟩,
+⟨42,⟨544688432662417,10,[2,3,7,223,3733],[⟨1947359,7,[2,7,31,641],[]⟩]⟩⟩,
+⟨392,⟨403924637774417,3,[2,11,43,743,1319,4951],[]⟩⟩,
+⟨220,⟨470356461707201,3,[2,5],[⟨293972788567,19,[2,3],[⟨201627427,2,[2,3,7,11,13,59,569],[]⟩]⟩]⟩⟩,
+⟨48,⟨544688434859137,5,[2,3],[⟨1418459465779,2,[2,3,23,73,233],[⟨604309,2,[2,3,50359],[]⟩]⟩]⟩⟩,
+⟨88,⟨527751851146337,3,[2],[⟨16492245348323,2,[2,31,3469,6863,11173],[]⟩]⟩⟩,
+⟨66,⟨538401920747857,7,[2,3,11,29,71],[⟨495240703,3,[2,3,11,17,193,2287],[]⟩]⟩⟩,
+⟨84,⟨531284156046337,13,[2,3,7,11,431,15193],[]⟩⟩,
+⟨100,⟨525114236406161,3,[2,5],[⟨6563927955077,2,[2],[⟨281797,5,[2,3,23,1021],[]⟩,⟨5823277,2,[2,3,373,1301],[]⟩]⟩]⟩⟩,
+⟨12,⟨565732361567377,5,[2,3,229],[⟨17155881901,13,[2,3,5],[⟨19062091,12,[2,3,5],[⟨211801,13,[2,3,5,353],[]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨525114253392017,3,[2,39877],[⟨823021813,2,[2,3,199],[⟨114883,2,[2,3,41,467],[]⟩]⟩]⟩⟩,
+⟨544,⟨357819446383697,3,[2,11,37],[⟨54947703683,2,[2,43,521],[⟨1226347,3,[2,3,11,17,1093],[]⟩]⟩]⟩⟩,
+⟨6,⟨571320949188337,5,[2,3,751,7829],[⟨2024383,19,[2,3],[⟨337397,2,[2,84349],[]⟩]⟩]⟩⟩,
+⟨20,⟨565732361706641,3,[2,5],[⟨7071654521333,2,[2,19,29],[⟨3208554683,2,[2,953],[⟨1683397,2,[2,3,11,13,109],[]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨530399470220801,3,[2,5],[⟨41437458611,6,[2,5,233],[⟨17784317,2,[2,11],[⟨404189,2,[2,37,2731],[]⟩]⟩]⟩]⟩⟩,
+⟨198,⟨489216706321297,7,[2,3],[⟨10192014715027,2,[2,3,79,131,227,317,2281],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk48 : walk qs 2402 data48 = true := by decide +kernel
+
+lemma rng48 : Rng 2402 2452 := Rng.of walk48 rfl qs_practical
+
+def data49 : List Entry := [
+⟨342,⟨432766881581137,5,[2,3,19,47],[⟨10096278499,10,[2,3,311],[⟨1803551,21,[2,5,7,5153],[]⟩]⟩]⟩⟩,
+⟨16,⟨571320949252577,3,[2],[⟨17853779664143,5,[2,521],[⟨17134145551,3,[2,3,5,23],[⟨1655473,10,[2,3,7,13,379],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨562953494822497,5,[2,3,419],[⟨13995462779,2,[2,11,3659],[⟨173861,2,[2,5,8693],[]⟩]⟩]⟩⟩,
+⟨6,⟨577893185070577,7,[2,3],[⟨1146407,5,[2,149,3847],[]⟩,⟨10501891,3,[2,3,5,7,43,1163],[]⟩]⟩⟩,
+⟨40,⟨562953495702881,3,[2,5,67,761,1103,62563],[]⟩⟩,
+⟨162,⟨509495917891537,5,[2,3],[⟨1179388698823,3,[2,3,23,181,631,24943],[]⟩]⟩⟩,
+⟨156,⟨512936165223457,15,[2,3,13,269,5021],[⟨304303,3,[2,3,41,1237],[]⟩]⟩⟩,
+⟨56,⟨558344820755537,3,[2,73],[⟨478034949277,2,[2,3,32909],[⟨403499,2,[2,229,881],[]⟩]⟩]⟩⟩,
+⟨42,⟨565732364658337,5,[2,3,829],[⟨2369539793,3,[2,37,1873,2137],[]⟩]⟩⟩,
+⟨32,⟨571320950235617,3,[2,7,23,1051],[⟨105511933,2,[2,3],[⟨2930887,3,[2,3,7,3323],[]⟩]⟩]⟩⟩,
+⟨200,⟨497591758679441,7,[2,5,149,36857],[⟨1132601,3,[2,5,7,809],[]⟩]⟩⟩,
+⟨132,⟨527752094772577,5,[2,3,31,79,107],[⟨20979067,2,[2,3],[⟨3496511,7,[2,5,317,1103],[]⟩]⟩]⟩⟩,
+⟨8,⟨585473564230817,3,[2],[⟨18296048882213,2,[2],[⟨4574012220553,5,[2,3,41,1801],[⟨2581003,2,[2,3,223,643],[]⟩]⟩]⟩]⟩⟩,
+⟨380,⟨428237696306801,3,[2,5,2137],[⟨500979991,3,[2,3,5,7],[⟨2385619,3,[2,3,97,4099],[]⟩]⟩]⟩⟩,
+⟨60,⟨562953506102881,7,[2,3,5],[⟨1172819804381,2,[2,5,7,29,2851],[⟨101323,2,[2,3,13,433],[]⟩]⟩]⟩⟩,
+⟨24,⟨580727147486737,5,[2,3,967],[⟨12511357021,6,[2,3,5,53,223,5881],[]⟩]⟩⟩,
+⟨32,⟨577893186117857,3,[2,7,389,1811],[⟨3662111,13,[2,5],[⟨366211,2,[2,3,5,13,313],[]⟩]⟩]⟩⟩,
+⟨66,⟨562953512117617,5,[2,3,83,1637],[⟨86318627,2,[2,109,167,2371],[]⟩]⟩⟩,
+⟨2,⟨594090364812977,3,[2,113,683,10909,44101],[]⟩⟩,
+⟨8,⟨592167354895217,3,[2,29,257,1427],[⟨3479921,3,[2,5,43499],[]⟩]⟩⟩,
+⟨6,⟨594090364814257,5,[2,3,397],[⟨31176026701,2,[2,3,5,7,13,359,3181],[]⟩]⟩⟩,
+⟨42,⟨577893188180977,5,[2,3],[⟨12039441420437,2,[2,97],[⟨31029488197,5,[2,3,7,3853,95873],[]⟩]⟩]⟩⟩,
+⟨16,⟨591207602552657,3,[2],[⟨36950475159541,2,[2,3,5],[⟨68426805851,2,[2,5,13],[⟨105272009,3,[2,19,67,10337],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨591207602592097,10,[2,3,7,59,6553],[⟨758503,3,[2,3,42139],[]⟩]⟩⟩,
+⟨168,⟨523361997708097,10,[2,3],[⟨2725843738063,3,[2,3,19,101],[⟨236741683,2,[2,3,1697,23251],[]⟩]⟩]⟩⟩,
+⟨16,⟨594090364878497,3,[2],[⟨604727,5,[2,211,1433],[]⟩,⟨30700339,2,[2,3,67,76369],[]⟩]⟩⟩,
+⟨4,⟨600857802785057,3,[2,19],[⟨52013313953,3,[2,2399],[⟨677539,2,[2,3,12547],[]⟩]⟩]⟩⟩,
+⟨308,⟨467139456644897,3,[2,7],[⟨156119,13,[2,78059],[]⟩,⟨13358041,37,[2,3,5],[⟨111317,2,[2,17,1637],[]⟩]⟩]⟩⟩,
+⟨2,⟨603775763278817,3,[2],[⟨18867992602463,5,[2,1069],[⟨8825066699,10,[2,7,101],[⟨891601,11,[2,3,5,743],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨603775763279057,3,[2,521,1601],[⟨45240421,2,[2,3,5,269,2803],[]⟩]⟩⟩,
+⟨30,⟨592167355701121,11,[2,3,5],[⟨102806832587,2,[2,58393],[⟨880301,2,[2,5,8803],[]⟩]⟩]⟩⟩,
+⟨608,⟨360507987408497,3,[2],[⟨22531749213031,6,[2,3,5,383,13567],[⟨144541,2,[2,3,5,11,73],[]⟩]⟩]⟩⟩,
+⟨304,⟨472791333574817,3,[2,113],[⟨130749815701,10,[2,3,5,7,71],[⟨292309,2,[2,3,24359],[]⟩]⟩]⟩⟩,
+⟨108,⟨558344946969937,10,[2,3,7],[⟨20515319921,6,[2,5,19,61],[⟨221261,2,[2,5,13,23,37],[]⟩]⟩]⟩⟩,
+⟨100,⟨562953593142881,3,[2,5,83],[⟨42391083821,2,[2,5],[⟨2119554191,17,[2,5,13,23,61,11621],[]⟩]⟩]⟩⟩,
+⟨30,⟨596983657506001,33,[2,3,5,73],[⟨1362976387,2,[2,3],[⟨227162731,2,[2,3,5,31],[⟨244261,11,[2,3,5,23,59],[]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨611608956871457,3,[2,11927],[⟨1602480079,3,[2,3,17],[⟨1745621,2,[2,5,87281],[]⟩]⟩]⟩⟩,
+⟨8,⟨609643555107617,3,[2],[⟨19051361097113,3,[2,41,379],[⟨153254401,7,[2,3,5,13,307],[]⟩]⟩]⟩⟩,
+⟨6,⟨611608956872737,7,[2,3,61],[⟨104441420231,11,[2,5,7,61],[⟨24459349,2,[2,3,79,25801],[]⟩]⟩]⟩⟩,
+⟨8,⟨611608956875537,3,[2,3919],[⟨9753906559,3,[2,3,11],[⟨13435133,2,[2,431,7793],[]⟩]⟩]⟩⟩,
+⟨16,⟨608662632511457,3,[2,827,2371,2741,3539],[]⟩⟩,
+⟨12,⟨611608956892177,7,[2,3,307],[⟨41504408041,13,[2,3,5,23],[⟨15037829,2,[2,13],[⟨289189,10,[2,3,29,277],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨608662632605921,3,[2,5,59],[⟨64476973793,3,[2,7,11],[⟨339839,11,[2],[⟨169919,7,[2,7,53,229],[]⟩]⟩]⟩]⟩⟩,
+⟨176,⟨536616748283537,3,[2,197],[⟨170246430293,2,[2,31,103],[⟨13329661,2,[2,3,5],[⟨222161,3,[2,5,2777],[]⟩]⟩]⟩]⟩⟩,
+⟨208,⟨523363072887617,5,[2,13,64399],[⟨9767887,3,[2,3],[⟨1627981,10,[2,3,5,43,631],[]⟩]⟩]⟩⟩,
+⟨84,⟨580727196942097,10,[2,3,29,30103],[⟨13858721,3,[2,5,37,2341],[]⟩]⟩⟩,
+⟨448,⟨427504549289297,3,[2,1087,1553],[⟨15827771,2,[2,5,7,173,1307],[]⟩]⟩⟩,
+⟨24,⟨611608957203217,5,[2,3,7],[⟨1820264753581,6,[2,3,5,7,13],[⟨333381823,3,[2,3,97],[⟨572821,2,[2,3,5,9547],[]⟩]⟩]⟩]⟩⟩,
+⟨32,⟨608662633494497,3,[2,7,29],[⟨221047,5,[2,3,7,19,277],[]⟩,⟨423883,3,[2,3,23549],[]⟩]⟩⟩,
+⟨8,⟨621507343146497,3,[2,19,967],[⟨66068771,10,[2,5],[⟨6606877,5,[2,3,401,1373],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk49 : walk qs 2452 data49 = true := by decide +kernel
+
+lemma rng49 : Rng 2452 2502 := Rng.of walk49 rfl qs_practical
+
+def data50 : List Entry := [
+⟨66,⟨594090383787697,5,[2,3,29,131,439],[⟨7421257,10,[2,3,59,1747],[]⟩]⟩⟩,
+⟨32,⟨611608957920017,3,[2,7,2053],[⟨2659909531,2,[2,3,5,983,90197],[]⟩]⟩⟩,
+⟨304,⟨489223710084737,3,[2,11],[⟨347460021367,3,[2,3,31,4447],[⟨420073,10,[2,3,23,761],[]⟩]⟩]⟩⟩,
+⟨208,⟨531285978032897,3,[2,36109],[⟨57474199,3,[2,3],[⟨354779,2,[2,179,991],[]⟩]⟩]⟩⟩,
+⟨2,⟨629512164586577,3,[2],[⟨39344510286661,6,[2,3,5,167,313],[⟨12545041,13,[2,3,5,167,313],[]⟩]⟩]⟩⟩,
+⟨224,⟨525994771130417,5,[2,7],[⟨4696381885093,2,[2,3,53,1867],[⟨3955141,2,[2,3,5,7,43,73],[]⟩]⟩]⟩⟩,
+⟨4,⟨630518176634897,3,[2,11],[⟨325680876361,29,[2,3,5,7,61,131,599],[]⟩]⟩⟩,
+⟨18,⟨624500150084977,5,[2,3,11,113],[⟨10466950759,6,[2,3,11,643],[⟨246641,3,[2,5,3083],[]⟩]⟩]⟩⟩,
+⟨800,⟨317248211601521,3,[2,5],[⟨3965602645019,2,[2,7,43,39979],[⟨164771,2,[2,5,16477],[]⟩]⟩]⟩⟩,
+⟨64,⟨603775780056017,3,[2],[⟨123239,7,[2,43,1433],[]⟩,⟨306201659,2,[2,7,67],[⟨326441,3,[2,5,8161],[]⟩]⟩]⟩⟩,
+⟨24,⟨624500150311777,5,[2,3],[⟨6505209899081,3,[2,5,733],[⟨221869369,17,[2,3,7,41,1193],[]⟩]⟩]⟩⟩,
+⟨4,⟨635566335414737,3,[2,11,3229],[⟨1118356259,2,[2,47],[⟨11897407,3,[2,3,367,1801],[]⟩]⟩]⟩⟩,
+⟨18,⟨629512164691537,5,[2,3,7,691],[⟨2711357611,3,[2,3,5,13,29],[⟨239731,2,[2,3,5,61,131],[]⟩]⟩]⟩⟩,
+⟨36,⟨621507344822017,17,[2,3,47],[⟨17218177771,2,[2,3,5],[⟨573939259,3,[2,3,4129,23167],[]⟩]⟩]⟩⟩,
+⟨80,⟨600857843744801,6,[2,5,19,29,5153],[⟨264527,5,[2],[⟨132263,5,[2,13,5087],[]⟩]⟩]⟩⟩,
+⟨24,⟨629512164918337,5,[2,3,7,277,281],[⟨6017537,3,[2,7,23,73],[]⟩]⟩⟩,
+⟨12,⟨636579593640577,5,[2,3,601,1451,7823],[]⟩⟩,
+⟨28,⟨629512165201217,3,[2,11,733,10039,11047],[]⟩⟩,
+⟨18,⟨635566335519457,5,[2,3,11,163],[⟨12432341,2,[2,5],[⟨621617,3,[2,38851],[]⟩]⟩]⟩⟩,
+⟨2,⟨644729338693457,3,[2,28759],[⟨1401146899,10,[2,3,233,373,2687],[]⟩]⟩⟩,
+⟨112,⟨591207759839057,3,[2],[⟨36950484989941,2,[2,3,5,107],[⟨5755527257,3,[2,239],[⟨3010213,2,[2,3,83617],[]⟩]⟩]⟩]⟩⟩,
+⟨108,⟨594090500861857,5,[2,3,29,1321],[⟨5570351,13,[2,5,37,3011],[]⟩]⟩⟩,
+⟨48,⟨624500155288417,5,[2,3,11,43],[⟨13753086577,5,[2,3,41],[⟨6988357,2,[2,3,21569],[]⟩]⟩]⟩⟩,
+⟨40,⟨629512167146561,3,[2,5,71,293,3001,31511],[]⟩⟩,
+⟨108,⟨596983792744897,5,[2,3],[⟨604589,2,[2,17,523],[]⟩,⟨5142817,10,[2,3,7,2551],[]⟩]⟩⟩,
+⟨2,⟨650892809785217,3,[2,31],[⟨164035486337,3,[2,43,97,113,2719],[]⟩]⟩⟩,
+⟨392,⟨472806405482657,3,[2,7],[⟨2110742881619,6,[2,7,41,44159,83273],[]⟩]⟩⟩,
+⟨378,⟨479325660065137,11,[2,3,37,83],[⟨1083897889,11,[2,3,31],[⟨364213,2,[2,3,67,151],[]⟩]⟩]⟩⟩,
+⟨8,⟨650892809789297,3,[2],[⟨40680800611831,3,[2,3,5],[⟨452008895687,5,[2,23,233],[⟨42172877,2,[2,199,52981],[]⟩]⟩]⟩]⟩⟩,
+⟨88,⟨611609016840977,3,[2,7,11,8053],[⟨8806583,5,[2],[⟨4403291,2,[2,5],[⟨440329,13,[2,3,7,2621],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨655026269697617,3,[2],[⟨713329,26,[2,3,7,11,193],[]⟩,⟨57391669,6,[2,3,293,5441],[]⟩]⟩⟩,
+⟨72,⟨621507370016257,5,[2,3,1237],[⟨327103633,5,[2,3],[⟨2271553,5,[2,3,11831],[]⟩]⟩]⟩⟩,
+⟨8,⟨655026269701457,3,[2,3001],[⟨13641833341,2,[2,3,5,31],[⟨2444773,5,[2,3,11,18521],[]⟩]⟩]⟩⟩,
+⟨60,⟨629512177546561,17,[2,3,5,7,11,383],[⟨22235321,6,[2,5,17,19,1721],[]⟩]⟩⟩,
+⟨168,⟨577893981663457,5,[2,3,797],[⟨7552984913,5,[2,11],[⟨42914687,5,[2,283,75821],[]⟩]⟩]⟩⟩,
+⟨340,⟨501831112221521,3,[2,5],[⟨6272888902769,3,[2,31,67],[⟨188760499,2,[2,3,449,70067],[]⟩]⟩]⟩⟩,
+⟨36,⟨644729340373057,10,[2,3],[⟨1119321771481,23,[2,3,5,11,47,199,643],[]⟩]⟩⟩,
+⟨84,⟨621507392929537,5,[2,3,19,337],[⟨126386759,7,[2],[⟨63193379,2,[2,29,83,13127],[]⟩]⟩]⟩⟩,
+⟨968,⟨286498863879617,3,[2,23,173],[⟨1125042661,2,[2,3,5,7,17,53,991],[]⟩]⟩⟩,
+⟨72,⟨629512191460417,5,[2,3,11,19009],[⟨15680177,3,[2,131,7481],[]⟩]⟩⟩,
+⟨150,⟨592167861141121,13,[2,3,5,11,8969],[⟨1042043,2,[2],[⟨521021,2,[2,5,109,239],[]⟩]⟩]⟩⟩,
+⟨176,⟨580728106667537,3,[2,331],[⟨109654098691,3,[2,3,5,31],[⟨117907633,10,[2,3,31,61,433],[]⟩]⟩]⟩⟩,
+⟨78,⟨629512201601617,5,[2,3,1949],[⟨6729008483,2,[2,7],[⟨480643463,5,[2,13],[⟨18486287,7,[2,7,13],[⟨101573,2,[2,67,379],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨200,⟨571322549187041,6,[2,5,7,8059],[⟨9042409,7,[2,3,41863],[]⟩]⟩⟩,
+⟨4,⟨669648577350017,3,[2,11,97],[⟨4903120441,11,[2,3,5],[⟨13619779,22,[2,3,1229,1847],[]⟩]⟩]⟩⟩,
+⟨72,⟨635566362288337,5,[2,3,3607],[⟨135959563,2,[2,3],[⟨7553309,2,[2,7],[⟨269761,13,[2,3,5,281],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨655026271376977,7,[2,3,787],[⟨5779915567,3,[2,3,1181],[⟨815681,6,[2,5,2549],[]⟩]⟩]⟩⟩,
+⟨128,⟨609643823538977,3,[2,37,79],[⟨6517745291,2,[2,5,7,23],[⟨578327,5,[2,7,101,409],[]⟩]⟩]⟩⟩,
+⟨78,⟨635566372429537,5,[2,3],[⟨245203075783,5,[2,3,7,347,2143,2617],[]⟩]⟩⟩,
+⟨20,⟨666494822026721,3,[2,5,293],[⟨14217039719,7,[2,7,17],[⟨59735461,6,[2,3,5],[⟨995591,7,[2,5,99559],[]⟩]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk50 : walk qs 2502 data50 = true := by decide +kernel
+
+lemma rng50 : Rng 2502 2552 := Rng.of walk50 rfl qs_practical
+
+def data51 : List Entry := [
+⟨272,⟨544693903182977,3,[2],[⟨4255421118617,3,[2],[⟨463663,6,[2,3,25759],[]⟩,⟨1147229,2,[2,17,16871],[]⟩]⟩]⟩⟩,
+⟨24,⟨666494822198497,7,[2,3,59,997],[⟨118026187,2,[2,3],[⟨19671031,6,[2,3,5,127,1721],[]⟩]⟩]⟩⟩,
+⟨6,⟨677050860081697,5,[2,3,31,149],[⟨1526870129,3,[2,7],[⟨13632769,7,[2,3,61,97],[]⟩]⟩]⟩⟩,
+⟨2,⟨680241981939617,3,[2],[⟨21257561935613,2,[2],[⟨5314390483903,3,[2,3,20807],[⟨42568931,2,[2,5,19],[⟨224047,3,[2,3,461],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨72,⟨644729365567297,10,[2,3],[⟨1119321815221,10,[2,3,5,7,787],[⟨1128781,2,[2,3,5,6271],[]⟩]⟩]⟩⟩,
+⟨12,⟨677050860101137,10,[2,3,1619],[⟨8712307753,5,[2,3,3511],[⟨103393,5,[2,3,359],[]⟩]⟩]⟩⟩,
+⟨16,⟨675989652105137,3,[2,107],[⟨114281,6,[2,5,2857],[]⟩,⟨3455113,5,[2,3,19,7577],[]⟩]⟩⟩,
+⟨18,⟨675989652144577,10,[2,3,7,11,59,4999,22147],[]⟩⟩,
+⟨96,⟨636579678554497,11,[2,3,58573],[⟨116471,11,[2,5,19,613],[]⟩]⟩⟩,
+⟨128,⟨621507611577857,3,[2,6581],[⟨184452523,2,[2,3,41],[⟨749807,5,[2],[⟨374903,7,[2,11,17041],[]⟩]⟩]⟩]⟩⟩,
+⟨24,⟨675989652371377,15,[2,3,7,43,541,2153,40169],[]⟩⟩,
+⟨6,⟨686658053715217,10,[2,3,11,47,1193],[⟨493481,6,[2,5,13,73],[]⟩]⟩⟩,
+⟨176,⟨600858762297377,3,[2,11,18307],[⟨93242209,13,[2,3],[⟨971273,3,[2,167,727],[]⟩]⟩]⟩⟩,
+⟨78,⟨650892846800257,7,[2,3],[⟨1695033455209,7,[2,3],[⟨70626393967,3,[2,3,21211],[⟨554951,11,[2,5,11,1009],[]⟩]⟩]⟩]⟩⟩,
+⟨162,⟨609644243851057,10,[2,3,6781],[⟨208112893,2,[2,3,13],[⟨1334057,3,[2,103,1619],[]⟩]⟩]⟩⟩,
+⟨20,⟨683444371147361,3,[2,5,47,607],[⟨149725799,11,[2,4129,18131],[]⟩]⟩⟩,
+⟨96,⟨644729423628097,7,[2,3,29,263,2417,60719],[]⟩⟩,
+⟨78,⟨655026306712417,5,[2,3],[⟨512779,2,[2,3,7,29,421],[]⟩,⟨4435433,3,[2,61,149],[]⟩]⟩⟩,
+⟨32,⟨680241982988177,3,[2,7,269],[⟨22578398267,2,[2],[⟨11289199133,2,[2,1163],[⟨2426741,3,[2,5,67,1811],[]⟩]⟩]⟩]⟩⟩,
+⟨204,⟨594092096704417,7,[2,3,7019],[⟨881672509,6,[2,3,1951,12553],[]⟩]⟩⟩,
+⟨140,⟨626501734700081,3,[2,5,1279,7589],[⟨806821,2,[2,3,5,7,17,113],[]⟩]⟩⟩,
+⟨352,⟨527767143378017,3,[2,137,2417],[⟨49807547,2,[2],[⟨24903773,2,[2,101,61643],[]⟩]⟩]⟩⟩,
+⟨48,⟨675989657348017,5,[2,3,11,367,44701,78041],[]⟩⟩,
+⟨126,⟨636579845667217,5,[2,3,11],[⟨44653468411,2,[2,3,5,1867],[⟨265747,2,[2,3,13,3407],[]⟩]⟩]⟩⟩,
+⟨32,⟨686658054762497,3,[2,23,61],[⟨119487617,3,[2],[⟨933497,3,[2],[⟨116687,5,[2,41,1423],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨701805347410177,10,[2,3,19,1009],[⟨15888739,10,[2,3],[⟨2648123,2,[2],[⟨1324061,2,[2,5,239,277],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨686658055393537,7,[2,3],[⟨407273,3,[2,50909],[]⟩,⟨2195299,7,[2,3,7,19,131],[]⟩]⟩⟩,
+⟨200,⟨603777363278801,3,[2,5,83],[⟨18186065159,11,[2],[⟨9093032579,6,[2,7,19],[⟨34184333,2,[2,7,13,93913],[]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨686658056273921,6,[2,5,1289],[⟨6502759,3,[2,3],[⟨1083793,5,[2,3,67,337],[]⟩]⟩]⟩⟩,
+⟨84,⟨664398565600177,5,[2,3,11,19,7669],[⟨959533,5,[2,3,7,11423],[]⟩]⟩⟩,
+⟨64,⟨675989668816817,3,[2,61,1201,11953,48247],[]⟩⟩,
+⟨12,⟨705083529542017,7,[2,3,823],[⟨2231051063,5,[2,28429,39239],[]⟩]⟩⟩,
+⟨108,⟨655026405746257,5,[2,3,1213],[⟨3750036673,5,[2,3],[⟨19531441,7,[2,3,5,27127],[]⟩]⟩]⟩⟩,
+⟨200,⟨609645155103521,3,[2,5],[⟨3810282219397,2,[2,3,37337],[⟨2834753,3,[2,44293],[]⟩]⟩]⟩⟩,
+⟨160,⟨630518831994641,3,[2,5,443,1733,2213,4639],[]⟩⟩,
+⟨6,⟨712777277057617,5,[2,3,13163],[⟨376042103,5,[2,53],[⟨3547567,3,[2,3,11,19,23,41],[]⟩]⟩]⟩⟩,
+⟨4,⟨714987009256337,3,[2,7699],[⟨5804219779,3,[2,3,7,1543,89563],[]⟩]⟩⟩,
+⟨24,⟨705083529853057,7,[2,3,109,26947],[⟨625133,2,[2,131,1193],[]⟩]⟩⟩,
+⟨12,⟨712777277077057,5,[2,3,89,281,857,57737],[]⟩⟩,
+⟨80,⟨677050901040401,11,[2,5],[⟨1692627252601,11,[2,3,5,47],[⟨1277069,2,[2,13,41,599],[]⟩]⟩]⟩⟩,
+⟨160,⟨636580248979841,3,[2,5,11],[⟨229751,11,[2,5,919],[]⟩,⟨393571,2,[2,3,5,4373],[]⟩]⟩⟩,
+⟨84,⟨677050909867537,5,[2,3,223,251,9629,26171],[]⟩⟩,
+⟨8,⟨719421883409777,3,[2,26393],[⟨1703628527,5,[2,677],[⟨1258219,2,[2,3,13,19,283],[]⟩]⟩]⟩⟩,
+⟨18,⟨714987009361057,7,[2,3,113],[⟨65909569447,3,[2,3,7,29,53,48619],[]⟩]⟩⟩,
+⟨84,⟨680242031726737,5,[2,3,19,4639],[⟨160784527,3,[2,3,7,29,101,1307],[]⟩]⟩⟩,
+⟨40,⟨705083532081281,3,[2,5,11,1427],[⟨70184941,2,[2,3,5,7],[⟨167107,3,[2,3,27851],[]⟩]⟩]⟩⟩,
+⟨28,⟨712777277670977,3,[2,7,19777],[⟨80448031,11,[2,3,5,13,29,2371],[]⟩]⟩⟩,
+⟨120,⟨664398723173041,19,[2,3,5,37],[⟨8313297337,5,[2,3],[⟨115462463,5,[2,83,349,1993],[]⟩]⟩]⟩⟩,
+⟨160,⟨644729994053441,3,[2,5,19,139,1559],[⟨489343,6,[2,3,7,61,191],[]⟩]⟩⟩,
+⟨4,⟨729475763598737,3,[2,7,11],[⟨592106950973,2,[2,29,4643],[⟨1099369,7,[2,3,15269],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk51 : walk qs 2552 data51 = true := by decide +kernel
+
+lemma rng51 : Rng 2552 2602 := Rng.of walk51 rfl qs_practical
+
+def data52 : List Entry := [
+⟨24,⟨719421883737457,7,[2,3,617],[⟨24291662741,3,[2,5,131,601,15427],[]⟩]⟩⟩,
+⟨196,⟨629513640375617,3,[2,29,251],[⟨1351305211,2,[2,3,5],[⟨45043507,3,[2,3,17,139,353],[]⟩]⟩]⟩⟩,
+⟨28,⟨719421884020337,3,[2,7],[⟨6423409678753,13,[2,3,11],[⟨675863813,2,[2,13],[⟨12997381,2,[2,3,5,11,47,419],[]⟩]⟩]⟩]⟩⟩,
+⟨210,⟨624502094790001,22,[2,3,5,7,43,2521,3919],[]⟩⟩,
+⟨2,⟨736236644609777,3,[2,139,68447],[⟨4836467,2,[2,17,59,2411],[]⟩]⟩⟩,
+⟨112,⟨677051017432337,3,[2,197,241,2851],[⟨312623,5,[2,67,2333],[]⟩]⟩⟩,
+⟨36,⟨719421885085297,5,[2,3],[⟨14987955939277,2,[2,3],[⟨1248996328273,10,[2,3,7,11,191],[⟨589759,3,[2,3,13,7561],[]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨736236644613857,3,[2],[⟨4576973,2,[2],[⟨1144243,5,[2,3,11,5779],[]⟩]⟩,⟨5026771,2,[2,3,5,7,79,101],[]⟩]⟩⟩,
+⟨30,⟨724994452179841,11,[2,3,5],[⟨377601277177,5,[2,3],[⟨1748154061,2,[2,3,5],[⟨9711967,10,[2,3,11],[⟨147151,3,[2,3,5,109],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨54,⟨712777285559377,5,[2,3,3109],[⟨1592101081,11,[2,3,5],[⟨4422503,7,[2,7],[⟨315893,2,[2,151,523],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨712777286890817,3,[2,7],[⟨1591020729667,2,[2,3],[⟨88390040537,3,[2,7,4217],[⟨374293,5,[2,3,37,281],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨736236644675297,3,[2,773,1523],[⟨19542857,3,[2,563,4339],[]⟩]⟩⟩,
+⟨80,⟨701805388368881,6,[2,5,887],[⟨9890154853,2,[2,3],[⟨824179571,2,[2,5],[⟨82417957,5,[2,3],[⟨6868163,2,[2,7,37,13259],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨32,⟨729475764647057,3,[2,7],[⟨591841,11,[2,3,5,137],[]⟩,⟨11004943,3,[2,3,13,10853],[]⟩]⟩⟩,
+⟨78,⟨705083566536337,11,[2,3,13,227],[⟨4977716357,2,[2,41,599,50671],[]⟩]⟩⟩,
+⟨2,⟨748753525216337,3,[2,19],[⟨2463005017159,3,[2,3,7,90011],[⟨651509,2,[2,11,13,17,67],[]⟩]⟩]⟩⟩,
+⟨2,⟨749899284035537,3,[2,113],[⟨414767303117,2,[2,53,5483],[⟨356821,10,[2,3,5,19,313],[]⟩]⟩]⟩⟩,
+⟨198,⟨644730875647057,5,[2,3,11,19,21407],[⟨1000723,2,[2,3,17,9811],[]⟩]⟩⟩,
+⟨12,⟨746465946918577,10,[2,3,79,151,193],[⟨6754721,3,[2,5,7,37,163],[]⟩]⟩⟩,
+⟨4,⟨752194746016817,3,[2],[⟨47012171626051,2,[2,3,5,251,1153],[⟨1082969,3,[2,17,7963],[]⟩]⟩]⟩⟩,
+⟨12,⟨748753525237057,5,[2,3,31,149],[⟨844286197,2,[2,3,13],[⟨5412091,10,[2,3,5,89,2027],[]⟩]⟩]⟩⟩,
+⟨36,⟨736236646289377,5,[2,3],[⟨207947,2,[2,173,601],[]⟩,⟨36880223,5,[2],[⟨18440111,7,[2,5,13,83,1709],[]⟩]⟩]⟩⟩,
+⟨80,⟨712777318016321,6,[2,5,563],[⟨3956357227,3,[2,3,15907,41453],[]⟩]⟩⟩,
+⟨12,⟨752194746037297,5,[2,3,67,991],[⟨26223949,2,[2,3,227,3209],[]⟩]⟩⟩,
+⟨72,⟨719421910279537,5,[2,3,19],[⟨788839813903,6,[2,3,7,137],[⟨137094163,2,[2,3,2617,8731],[]⟩]⟩]⟩⟩,
+⟨140,⟨683444755147361,3,[2,5,3821],[⟨1117908851,2,[2,5,1303,17159],[]⟩]⟩⟩,
+⟨88,⟨712777337025857,3,[2],[⟨534311,7,[2,5,7,17,449],[]⟩,⟨20843939,2,[2,17,167,3671],[]⟩]⟩⟩,
+⟨60,⟨729475776558481,17,[2,3,5,7],[⟨434211771761,3,[2,5,13,1277],[⟨326947,2,[2,3,29,1879],[]⟩]⟩]⟩⟩,
+⟨460,⟨530444144780801,3,[2,5,19,211],[⟨10336979,2,[2,401,12889],[]⟩]⟩⟩,
+⟨240,⟨635569653174481,29,[2,3,5],[⟨126199,3,[2,3,19,41],[]⟩,⟨777199,6,[2,3],[⟨129533,2,[2,13,47,53],[]⟩]⟩]⟩⟩,
+⟨32,⟨748753526264897,3,[2,23],[⟨508664080343,5,[2,11,431],[⟨53645231,17,[2,5,61,87943],[]⟩]⟩]⟩⟩,
+⟨28,⟨752194746631217,3,[2,7,59,2909],[⟨39130603,5,[2,3,7,43,47,461],[]⟩]⟩⟩,
+⟨40,⟨746465949457841,6,[2,5,131,179],[⟨397919927,5,[2,19,71],[⟨147487,3,[2,3,47,523],[]⟩]⟩]⟩⟩,
+⟨42,⟨746465950009537,5,[2,3,761,11353],[⟨450001,7,[2,3,5],[]⟩]⟩⟩,
+⟨100,⟨714987109256081,3,[2,5,37],[⟨241549699073,3,[2,11,29],[⟨369731,2,[2,5,36973],[]⟩]⟩]⟩⟩,
+⟨84,⟨724994501156977,15,[2,3,75833],[⟨199175189,2,[2,67,277,2683],[]⟩]⟩⟩,
+⟨156,⟨686658645954817,10,[2,3,19],[⟨47057198873,3,[2],[⟨5882149859,2,[2,13,23,199,49429],[]⟩]⟩]⟩⟩,
+⟨176,⟨677051819592977,3,[2],[⟨3821437,2,[2,3,101,1051],[]⟩,⟨11073253,5,[2,3,431,2141],[]⟩]⟩⟩,
+⟨126,⟨705083781568657,10,[2,3,7,7823],[⟨268242827,2,[2,1609,83357],[]⟩]⟩⟩,
+⟨72,⟨736236671483617,5,[2,3,491,51343],[⟨304217,3,[2,11,3457],[]⟩]⟩⟩,
+⟨2,⟨777794145659537,3,[2],[⟨48612134103721,28,[2,3,5,11,19,139],[⟨13944481,7,[2,3,5,11,19,139],[]⟩]⟩]⟩⟩,
+⟨6,⟨776616562002577,10,[2,3,71,641,6229,57073],[]⟩⟩,
+⟨56,⟨748753535050817,3,[2],[⟨2091389,2,[2,13,37,1087],[]⟩,⟨5594021,2,[2,5,17,16453],[]⟩]⟩⟩,
+⟨496,⟨527812315049057,3,[2,23,29,113,1361,6991],[]⟩⟩,
+⟨420,⟨562984610102881,11,[2,3,5,7,191],[⟨877251013,5,[2,3,11,409,16249],[]⟩]⟩⟩,
+⟨20,⟨773091833071841,3,[2,5,43,509,11083,19919],[]⟩⟩,
+⟨64,⟨748753541993537,3,[2,173,541,8753,14281],[]⟩⟩,
+⟨64,⟨749899300812737,3,[2,43,20261],[⟨13449113,3,[2,19,23,3847],[]⟩]⟩⟩,
+⟨180,⟨686659103473921,13,[2,3,5],[⟨178817474863,3,[2,3,13,37],[⟨20653439,11,[2,13],[⟨794363,2,[2],[⟨397181,2,[2,5,7,2837],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨787263092287937,3,[2,11],[⟨1118271437909,2,[2],[⟨168211,15,[2,3,5,7,89],[]⟩,⟨1662007,3,[2,3,19,61,239],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk52 : walk qs 2602 data52 = true := by decide +kernel
+
+lemma rng52 : Rng 2602 2652 := Rng.of walk52 rfl qs_practical
+
+def data53 : List Entry := [
+⟨30,⟨773091833721841,11,[2,3,5,73],[⟨14708748739,2,[2,3,17],[⟨144203419,14,[2,3,17],[⟨471253,2,[2,3,173,227],[]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨787263092291777,3,[2,19,229],[⟨2827162909,6,[2,3],[⟨78532303,3,[2,3,41],[⟨319237,2,[2,3,37,719],[]⟩]⟩]⟩]⟩⟩,
+⟨128,⟨719422151841137,3,[2,653,9293],[⟨7409599,3,[2,3,7],[⟨176419,2,[2,3,11],[]⟩]⟩]⟩⟩,
+⟨496,⟨536676312643217,3,[2,19],[⟨1765382607379,3,[2,3,13],[⟨2514790039,3,[2,3,71],[⟨5903263,5,[2,3,19,41,421],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨748753566176321,3,[2,5,1949],[⟨1200541249,7,[2,3],[⟨2084273,3,[2],[⟨130267,5,[2,3,7237],[]⟩]⟩]⟩]⟩⟩,
+⟨320,⟨621517828902401,6,[2,5],[⟨158749,2,[2,3,13229],[]⟩,⟨305867,2,[2,11,13903],[]⟩]⟩⟩,
+⟨36,⟨776616563680897,10,[2,3,61,193,7481,22963],[]⟩⟩,
+⟨80,⟨752194786976561,6,[2,5,829],[⟨11341899683,2,[2,6359],[⟨891799,3,[2,3],[⟨148633,15,[2,3,11,563],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨790836141498017,3,[2],[⟨2753759,7,[2,7,239,823],[]⟩,⟨8974507,5,[2,3],[⟨1495751,11,[2,5,31,193],[]⟩]⟩]⟩⟩,
+⟨40,⟨777794148219521,3,[2,5,113,941,1811,6311],[]⟩⟩,
+⟨20,⟨790836141592481,6,[2,5,103,283,293],[⟨578729,3,[2,72341],[]⟩]⟩⟩,
+⟨352,⟨611624309072657,3,[2,11],[⟨3475138119731,2,[2,5],[⟨347513811973,2,[2,3,71,181],[⟨2253481,11,[2,3,5,89,211],[]⟩]⟩]⟩]⟩⟩,
+⟨24,⟨790836141764257,11,[2,3,7,59,617],[⟨32328091,3,[2,3,5,41,8761],[]⟩]⟩⟩,
+⟨56,⟨773091842746337,3,[2,709],[⟨158657,3,[2,37,67],[]⟩,⟨214771,2,[2,3,5,7159],[]⟩]⟩⟩,
+⟨100,⟨748753625216321,3,[2,5,79,443,4591,14563],[]⟩⟩,
+⟨36,⟨787263093967297,5,[2,3,1973],[⟨2078220281,3,[2,5,181],[⟨287047,3,[2,3,37,431],[]⟩]⟩]⟩⟩,
+⟨234,⟨677053858299937,5,[2,3,13,13219],[⟨41040253,2,[2,3,11,37,2801],[]⟩]⟩⟩,
+⟨380,⟨603796614638801,3,[2,5,11,509],[⟨269600203,2,[2,3,857,17477],[]⟩]⟩⟩,
+⟨42,⟨787263095399377,15,[2,3,8273,31741,62459],[]⟩⟩,
+⟨132,⟨736236948205537,5,[2,3,43,283],[⟨630218989,2,[2,3,7],[⟨119089,7,[2,3,827],[]⟩]⟩]⟩⟩,
+⟨224,⟨686660571344897,3,[2,19,28283],[⟨311963,2,[2,7,22283],[]⟩]⟩⟩,
+⟨156,⟨724995043610737,5,[2,3,37],[⟨408217929961,23,[2,3,5,139],[⟨24473497,10,[2,3],[⟨1019729,3,[2,17,23,163],[]⟩]⟩]⟩]⟩⟩,
+⟨66,⟨777794164634257,5,[2,3,7,11,29,79,131,24179],[]⟩⟩,
+⟨340,⟨629525527946561,6,[2,5,7,293],[⟨959174683,2,[2,3,19,59],[⟨142607,5,[2,113,631],[]⟩]⟩]⟩⟩,
+⟨18,⟨808884167215297,7,[2,3],[⟨4212938370913,7,[2,3,29,151,673,14891],[]⟩]⟩⟩,
+⟨6,⟨817411486788577,5,[2,3],[⟨254461,2,[2,3,5,4241],[]⟩,⟨1239323,2,[2,7,88523],[]⟩]⟩⟩,
+⟨128,⟨746466215333297,3,[2,13187],[⟨3537888713,3,[2],[⟨442236089,3,[2,7,23,131,2621],[]⟩]⟩]⟩⟩,
+⟨54,⟨790836149935537,5,[2,3],[⟨1111031,19,[2,5],[⟨111103,6,[2,3,18517],[]⟩]⟩,⟨14829247,3,[2,3,751,1097],[]⟩]⟩⟩,
+⟨36,⟨802834201559857,5,[2,3,2963,13933],[⟨405143,5,[2,167,1213],[]⟩]⟩⟩,
+⟨64,⟨787263109064897,3,[2],[⟨12300986079139,2,[2,3],[⟨2050164346523,2,[2],[⟨247391,7,[2,5,11,13,173],[]⟩,⟨4143571,2,[2,3,5,59,2341],[]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨819860199527137,5,[2,3],[⟨254857,10,[2,3,7,37,41],[]⟩,⟨33509813,2,[2,7,281,4259],[]⟩]⟩⟩,
+⟨104,⟨766078499076497,3,[2,139,859],[⟨401000881,19,[2,3,5,7],[⟨238691,2,[2,5,23869],[]⟩]⟩]⟩⟩,
+⟨88,⟨776616621970817,3,[2,11],[⟨236773,6,[2,3,6577],[]⟩,⟨2329549,6,[2,3,13,109,137],[]⟩]⟩⟩,
+⟨132,⟨752195049612337,10,[2,3,11,101],[⟨1567229743,5,[2,3,13,229,9749],[]⟩]⟩⟩,
+⟨140,⟨748753909376321,3,[2,5],[⟨150901,2,[2,3,5,503],[]⟩,⟨15505901,2,[2,5,19,8161],[]⟩]⟩⟩,
+⟨112,⟨766078539442577,3,[2],[⟨111977,3,[2,13997],[]⟩,⟨427586993,5,[2,7,17,71,3163],[]⟩]⟩⟩,
+⟨72,⟨790836168306337,7,[2,3,983],[⟨8380342577,3,[2,17,2789,11047],[]⟩]⟩⟩,
+⟨96,⟨777794230594177,5,[2,3,29],[⟨69845027891,2,[2,5,11,107,1381,4297],[]⟩]⟩⟩,
+⟨812,⟨435469581895457,3,[2],[⟨13608424434233,3,[2],[⟨202393,5,[2,3,937],[]⟩,⟨8404703,5,[2,61,68891],[]⟩]⟩]⟩⟩,
+⟨48,⟨808884172418737,5,[2,3],[⟨16851753592057,5,[2,3],[⟨78017377741,17,[2,3,5,283],[⟨4594663,3,[2,3],[⟨255259,2,[2,3,29,163],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨817411488466897,5,[2,3,47,36793],[⟨121577,5,[2,7,13,167],[]⟩]⟩⟩,
+⟨272,⟨683449844619617,3,[2,17,19],[⟨66123243481,19,[2,3,5,7,2141,36767],[]⟩]⟩⟩,
+⟨6,⟨838401348537217,7,[2,3,1621],[⟨448969123,5,[2,3,7],[⟨1187749,6,[2,3,32993],[]⟩]⟩]⟩⟩,
+⟨192,⟨729477122552977,13,[2,3,7,839],[⟨2587679219,2,[2,2677],[⟨483317,2,[2],[⟨120829,2,[2,3,10069],[]⟩]⟩]⟩]⟩⟩,
+⟨368,⟨636597933279617,5,[2,7,11,127],[⟨508581793,10,[2,3,17,109,953],[]⟩]⟩⟩,
+⟨6,⟨842146992814657,5,[2,3],[⟨4386182254243,3,[2,3,47,211,229,373,863],[]⟩]⟩⟩,
+⟨392,⟨626524963164977,3,[2,353,94379],[⟨1175353,15,[2,3,48973],[]⟩]⟩⟩,
+⟨160,⟨752195401376561,3,[2,5,293,947],[⟨33886217,3,[2,7,13,89,523],[]⟩]⟩⟩,
+⟨448,⟨600898084880417,3,[2,79],[⟨237697027247,5,[2,7,2699],[⟨6290611,10,[2,3,5],[⟨209687,5,[2,59,1777],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨838401348695921,3,[2,5,52951],[⟨197919149,2,[2,7,109,64849],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk53 : walk qs 2652 data53 = true := by decide +kernel
+
+lemma rng53 : Rng 2652 2702 := Rng.of walk53 rfl qs_practical
+
+def data54 : List Entry := [
+⟨56,⟨817411496621777,3,[2,7,19717],[⟨370153519,3,[2,3,7,1493,5903],[]⟩]⟩⟩,
+⟨72,⟨808884193984177,5,[2,3,23,131],[⟨243174563,2,[2,17,83,86171],[]⟩]⟩⟩,
+⟨260,⟨701809917168881,3,[2,5,13,19,367],[⟨96775739,2,[2,31,67,23297],[]⟩]⟩⟩,
+⟨220,⟨724996793929841,3,[2,5,23,467,6269],[⟨134587,2,[2,3,7477],[]⟩]⟩⟩,
+⟨18,⟨845905173738577,5,[2,3,7],[⟨359653560263,5,[2,67],[⟨2683981793,3,[2,811],[⟨103421,10,[2,5,5171],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨854723172452497,5,[2,3,23,223,42101,82463],[]⟩⟩,
+⟨364,⟨650910364975217,3,[2],[⟨418603,2,[2,3,69767],[]⟩,⟨97184917,2,[2,3,29,93089],[]⟩]⟩⟩,
+⟨156,⟨766078974331537,10,[2,3,2027],[⟨7873694441,3,[2,5,157,233,5381],[]⟩]⟩⟩,
+⟨2,⟨861063821644337,3,[2],[⟨3582653,2,[2,61,14683],[]⟩,⟨15021407,5,[2,541,13883],[]⟩]⟩⟩,
+⟨1624,⟨214811667515057,3,[2,4079,20143],[⟨163403,2,[2,81701],[]⟩]⟩⟩,
+⟨16,⟨854723172516737,3,[2,8893],[⟨750874259,2,[2,17,137],[⟨161201,3,[2,5,13,31],[]⟩]⟩]⟩⟩,
+⟨18,⟨854723172556177,5,[2,3,7,11],[⟨231256269631,7,[2,3,5,139],[⟨18485713,53,[2,3,7,6113],[]⟩]⟩]⟩⟩,
+⟨104,⟨802834316866097,3,[2,311],[⟨161341301621,2,[2,5,3967],[⟨2033543,7,[2,7],[⟨145253,2,[2,36313],[]⟩]⟩]⟩]⟩⟩,
+⟨16,⟨858523343789297,3,[2,13381],[⟨4009992451,2,[2,3,5,373,71671],[]⟩]⟩⟩,
+⟨12,⟨862336172865457,7,[2,3,443],[⟨13517935993,19,[2,3,11],[⟨5689367,5,[2,157,18119],[]⟩]⟩]⟩⟩,
+⟨40,⟨845905176193601,6,[2,5,4643],[⟨113868347,2,[2,17],[⟨3349069,2,[2,3,17,16417],[]⟩]⟩]⟩⟩,
+⟨36,⟨849675920618017,5,[2,3],[⟨625627,3,[2,3,34757],[]⟩,⟨1571897,3,[2,349,563],[]⟩]⟩⟩,
+⟨30,⟨854723173261201,11,[2,3,5,1019],[⟨698988529,11,[2,3,7,1223],[]⟩]⟩⟩,
+⟨88,⟨819860259475937,3,[2,7,1039],[⟨3522704951,17,[2,5],[⟨70454099,2,[2,11,13],[⟨246343,3,[2,3,41057],[]⟩]⟩]⟩]⟩⟩,
+⟨60,⟨838401361495921,7,[2,3,5],[⟨1164446335411,2,[2,3,5,89,179,1097,2221],[]⟩]⟩⟩,
+⟨162,⟨777794834407057,7,[2,3],[⟨16204059050147,2,[2,11],[⟨736548138643,13,[2,3],[⟨122758023107,2,[2],[⟨61379011553,3,[2,47,1613,25301],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨2,⟨877714629810017,5,[2,83,151],[⟨2188508911,14,[2,3,5,7],[⟨10421471,7,[2,5,557,1871],[]⟩]⟩]⟩⟩,
+⟨100,⟨817411586787281,3,[2,5],[⟨888361,21,[2,3,5,11,673],[]⟩,⟨11501681,3,[2,5,109,1319],[]⟩]⟩⟩,
+⟨30,⟨862336173654721,7,[2,3,5,19,59,73],[⟨3658943,5,[2,7],[⟨261353,3,[2,7,13,359],[]⟩]⟩]⟩⟩,
+⟨128,⟨802834468315697,3,[2,3593],[⟨13965253067,2,[2],[⟨6982626533,2,[2,7,37],[⟨6739987,12,[2,3,11],[⟨102121,7,[2,3,5,23,37],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨12,⟨876425295300097,5,[2,3,1433],[⟨398178217,5,[2,3,17],[⟨325309,2,[2,3,27109],[]⟩]⟩]⟩⟩,
+⟨42,⟨858523346835457,10,[2,3],[⟨139733617649,3,[2,3583],[⟨2437441,7,[2,3,5,2539],[]⟩]⟩]⟩⟩,
+⟨8,⟨881591169947297,3,[2,19,29,4639],[⟨10778077,2,[2,3,23,4339],[]⟩]⟩⟩,
+⟨60,⟨849675931898401,7,[2,3,5,1571],[⟨25039369,7,[2,3,17,2273],[]⟩]⟩⟩,
+⟨224,⟨752197263647537,3,[2,7,271],[⟨24782461243,2,[2,3,7,11,1117,48023],[]⟩]⟩⟩,
+⟨20,⟨877714629970001,3,[2,5],[⟨87771462997,2,[2,3,7,19,31],[⟨1774021,2,[2,3,5,29567],[]⟩]⟩]⟩⟩,
+⟨168,⟨787263888881857,5,[2,3,787],[⟨5210079739,10,[2,3,23,29,107],[]⟩]⟩⟩,
+⟨408,⟨655053979960657,10,[2,3,83,577,3821,24859],[]⟩⟩,
+⟨20,⟨881591170103201,3,[2,5,29,1697],[⟨22392233,3,[2,41,233,293],[]⟩]⟩⟩,
+⟨72,⟨849675945812257,5,[2,3],[⟨983421233579,2,[2,7,43],[⟨1633590089,3,[2,13,23,1291],[]⟩]⟩]⟩⟩,
+⟨36,⟨873850889898577,5,[2,3,23,71],[⟨3716110813,2,[2,3,2011],[⟨153991,13,[2,3,5,29,59],[]⟩]⟩]⟩⟩,
+⟨304,⟨714995549973137,3,[2,37,8951],[⟨134930483,2,[2,2861,23581],[]⟩]⟩⟩,
+⟨60,⟨861063834604321,7,[2,3,5,181],[⟨3303651913,29,[2,3,11,1321,9473],[]⟩]⟩⟩,
+⟨2,⟨899851746105857,3,[2],[⟨1757522941613,2,[2],[⟨439380735403,2,[2,3,7,71,677],[⟨217643,2,[2],[⟨108821,2,[2,5,5441],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨876425297839361,6,[2,5],[⟨163223,5,[2,81611],[]⟩,⟨4194919,6,[2,3,7,13,197],[]⟩]⟩⟩,
+⟨12,⟨895915105670017,5,[2,3,449],[⟨1732080367,17,[2,3,23],[⟨181903,3,[2,3,7,61,71],[]⟩]⟩]⟩⟩,
+⟨72,⟨858523370597617,5,[2,3,137],[⟨130554040541,2,[2,5,7,11,107],[⟨792293,2,[2],[⟨198073,13,[2,3,7,131],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨869999926803617,3,[2,7,283,3259],[⟨4211147,2,[2,181,11633],[]⟩]⟩⟩,
+⟨96,⟨845905258568257,5,[2,3,79,1499],[⟨37204183,3,[2,3],[⟨2066899,3,[2,3],[⟨344483,2,[2,41,4201],[]⟩]⟩]⟩]⟩⟩,
+⟨84,⟨854723222238337,5,[2,3,11,10567],[⟨19149167,5,[2,2131,4493],[]⟩]⟩⟩,
+⟨16,⟨899851746171377,3,[2],[⟨56240734135711,3,[2,3,5,18043],[⟨103901299,2,[2,3,41],[⟨422363,2,[2,223,947],[]⟩]⟩]⟩]⟩⟩,
+⟨88,⟨854723232420737,3,[2,7,7703],[⟨123839047,3,[2,3],[⟨6879947,2,[2,61,56393],[]⟩]⟩]⟩⟩,
+⟨48,⟨881591175251617,5,[2,3,2311,5333],[⟨745117,5,[2,3,31,2003],[]⟩]⟩⟩,
+⟨80,⟨862336213804721,3,[2,5,73,337,1063],[⟨412193,3,[2,11,1171],[]⟩]⟩⟩,
+⟨270,⟨748758839626321,17,[2,3,5,73,317,2903,46441],[]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk54 : walk qs 2702 data54 = true := by decide +kernel
+
+lemma rng54 : Rng 2702 2752 := Rng.of walk54 rfl qs_practical
+
+def data55 : List Entry := [
+⟨32,⟨895915106697857,5,[2,7],[⟨142843607573,2,[2,1427],[⟨25025159,11,[2],[⟨12512579,2,[2,13,17,28309],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨915728181522257,3,[2,4919],[⟨11635090739,2,[2,103],[⟨56481023,5,[2,13],[⟨2172347,5,[2,11,19,5197],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨895915107328897,5,[2,3,523],[⟨1487005901,2,[2,5,1129,13171],[]⟩]⟩⟩,
+⟨78,⟨869999953984177,10,[2,3,103,3023],[⟨58210673,3,[2,13,67,4177],[]⟩]⟩⟩,
+⟨80,⟨869999957929121,3,[2,5,29],[⟨187499990933,2,[2,59],[⟨794491487,5,[2,397],[⟨1000619,2,[2,31,16139],[]⟩]⟩]⟩]⟩⟩,
+⟨72,⟨876425322153217,10,[2,3,11,127],[⟨816878171,2,[2,5,79,461,2243],[]⟩]⟩⟩,
+⟨234,⟨777797143879057,10,[2,3,7],[⟨2314872452021,2,[2,5,277],[⟨417847013,2,[2,11,17,19,29401],[]⟩]⟩]⟩⟩,
+⟨104,⟨858523460709617,3,[2,13],[⟨355867,2,[2,3,7,37,229],[]⟩,⟨11598481,13,[2,3,5,89,181],[]⟩]⟩⟩,
+⟨88,⟨869999976938657,3,[2],[⟨27187499279333,3,[2,7],[⟨138711731017,5,[2,3,53],[⟨109050103,7,[2,3,7],[⟨865477,5,[2,3,29,829],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨104,⟨861063938630177,3,[2,11621],[⟨2315484733,2,[2,3,11],[⟨17541551,22,[2,5,13,26987],[]⟩]⟩]⟩⟩,
+⟨220,⟨790838483992481,3,[2,5,7,11,3571],[⟨17975759,7,[2,139,64661],[]⟩]⟩⟩,
+⟨84,⟨876425345066497,10,[2,3,89,251],[⟨25542299,2,[2],[⟨12771149,3,[2,13,17,14447],[]⟩]⟩]⟩⟩,
+⟨8,⟨927772672532417,3,[2,103],[⟨140742213673,10,[2,3],[⟨5864258903,5,[2,17,31,43,47,2753],[]⟩]⟩]⟩⟩,
+⟨80,⟨881591210903201,12,[2,5,7],[⟨157427001947,2,[2,293,4783,56167],[]⟩]⟩⟩,
+⟨24,⟨919729901380177,5,[2,3,359,673],[⟨2937283,2,[2,3,37,101,131],[]⟩]⟩⟩,
+⟨56,⟨899851755940337,3,[2,127],[⟨442840431073,7,[2,3,13,17807,19927],[]⟩]⟩⟩,
+⟨308,⟨746474946076337,3,[2,3701],[⟨12605967071,22,[2,5,1097],[⟨1149131,6,[2,5],[⟨114913,5,[2,3,7,19],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨935868077826817,5,[2,3,19,59],[⟨1087045697,3,[2,11,163,9473],[]⟩]⟩⟩,
+⟨8,⟨935868077829617,3,[2],[⟨58491754864351,6,[2,3,5,73,4787],[⟨1115879,7,[2,73,7643],[]⟩]⟩]⟩⟩,
+⟨64,⟨899851762883057,3,[2],[⟨56240735180191,6,[2,3,5,11,6329],[⟨26927867,2,[2,7],[⟨1923419,2,[2,7],[⟨137387,2,[2,73,941],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨150,⟨845905679883601,17,[2,3,5,7,61],[⟨1650869789,2,[2],[⟨412717447,3,[2,3,31],[⟨739637,2,[2,17,73,149],[]⟩]⟩]⟩]⟩⟩,
+⟨96,⟨881591254877857,7,[2,3,29,70853],[⟨4469303,5,[2,67,33353],[]⟩]⟩⟩,
+⟨16,⟨935868077891057,3,[2,1307],[⟨44752681613,2,[2,45427],[⟨246289,11,[2,3,7,733],[]⟩]⟩]⟩⟩,
+⟨28,⟨929118246051137,3,[2,37,61],[⟨6432198757,2,[2,3,1753],[⟨305771,2,[2,5,30577],[]⟩]⟩]⟩⟩,
+⟨32,⟨927772673576897,3,[2,7,29,52769],[⟨1353277,2,[2,3,37591],[]⟩]⟩⟩,
+⟨140,⟨858523727883761,6,[2,5,43,3203],[⟨77917843,2,[2,3],[⟨1442923,5,[2,3,13,1423],[]⟩]⟩]⟩⟩,
+⟨48,⟨919729906356817,7,[2,3,59,5237],[⟨2296787,2,[2,227,5059],[]⟩]⟩⟩,
+⟨210,⟨817413431597281,37,[2,3,5,7,401],[⟨22469549,2,[2,29],[⟨193703,5,[2,96851],[]⟩]⟩]⟩⟩,
+⟨40,⟨927772675088321,3,[2,5,71443],[⟨40581857,3,[2,7,17,10657],[]⟩]⟩⟩,
+⟨54,⟨919729909551457,5,[2,3],[⟨354834070043,2,[2,2399],[⟨73954579,2,[2,3,2081,5923],[]⟩]⟩]⟩⟩,
+⟨476,⟨669699914033537,3,[2,17,97,107],[⟨29652809,3,[2,79,46919],[]⟩]⟩⟩,
+⟨88,⟨899851806075377,5,[2,7,11,11953],[⟨61105931,2,[2,5],[⟨6110593,5,[2,3,15913],[]⟩]⟩]⟩⟩,
+⟨64,⟨917060650871297,3,[2],[⟨1791134083733,2,[2,7,107,577],[⟨1036121,3,[2,5,25903],[]⟩]⟩]⟩⟩,
+⟨48,⟨929118250744897,5,[2,3,18797],[⟨257443079,11,[2,59,67,32563],[]⟩]⟩⟩,
+⟨40,⟨935868080385521,3,[2,5],[⟨167623,10,[2,3,7,13,307],[]⟩,⟨69789653,2,[2],[⟨17447413,14,[2,3,109,13339],[]⟩]⟩]⟩⟩,
+⟨4,⟨961853371365377,5,[2,7,997,2459,27367],[]⟩⟩,
+⟨126,⟨881591421990577,15,[2,3,11],[⟨1669680723467,2,[2,7,19],[⟨6276995201,3,[2,5,7],[⟨280223,5,[2],[⟨140111,11,[2,5,14011],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨464,⟨683490723354977,3,[2,251],[⟨85095956593,11,[2,3],[⟨196981381,2,[2,3,5,17,64373],[]⟩]⟩]⟩⟩,
+⟨72,⟨919729927922257,5,[2,3,11,313],[⟨206119127,5,[2,2879,35797],[]⟩]⟩⟩,
+⟨392,⟨725018063994737,3,[2,281,5801],[⟨27798391,15,[2,3,5,34319],[]⟩]⟩⟩,
+⟨260,⟨802838769640241,3,[2,5,29569],[⟨339392087,5,[2,11],[⟨15426913,5,[2,3],[⟨160697,3,[2,53,379],[]⟩]⟩]⟩]⟩⟩,
+⟨78,⟨919729938063457,7,[2,3,13,23,29,89,113,313],[]⟩⟩,
+⟨104,⟨903801462483377,3,[2,127,251],[⟨1772048543,5,[2,11,1607,50123],[]⟩]⟩⟩,
+⟨8,⟨970170556252817,3,[2,467],[⟨129840813203,2,[2,199,1481],[⟨220279,3,[2,3,36713],[]⟩]⟩]⟩⟩,
+⟨28,⟨957714890901617,3,[2,7027],[⟨8518170013,2,[2,3,11],[⟨64531591,6,[2,3,5,347,6199],[]⟩]⟩]⟩⟩,
+⟨20,⟨964619800432241,3,[2,5],[⟨12057747505403,2,[2,19,29,467,3709,6317],[]⟩]⟩⟩,
+⟨416,⟨719451831784817,3,[2,13,101],[⟨34246564727,5,[2,11,191,1499,5437],[]⟩]⟩⟩,
+⟨16,⟨970170556314257,3,[2,11,149,2687],[⟨1251667,2,[2,3,13,1783],[]⟩]⟩⟩,
+⟨128,⟨895915374084737,3,[2,367,617,2477,12479],[]⟩⟩,
+⟨20,⟨970170556408721,3,[2,5,1609,18289],[⟨412109,2,[2,269,383],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk55 : walk qs 2752 data55 = true := by decide +kernel
+
+lemma rng55 : Rng 2752 2802 := Rng.of walk55 rfl qs_practical
+
+def data56 : List Entry := [
+⟨72,⟨935868104699377,5,[2,3,373,26083],[⟨2004043,2,[2,3,101,3307],[]⟩]⟩⟩,
+⟨48,⟨953589783610417,5,[2,3,2089,24971],[⟨380843,2,[2,7,11,2473],[]⟩]⟩⟩,
+⟨1088,⟨418433234949857,3,[2,7],[⟨1868005513169,3,[2,103,25303,44797],[]⟩]⟩⟩,
+⟨36,⟨964619801951857,5,[2,3,19,383],[⟨2761611361,14,[2,3,5,43,67,1997],[]⟩]⟩⟩,
+⟨54,⟨953589786805057,5,[2,3,103,337],[⟨143084713,10,[2,3],[⟨5961863,5,[2],[⟨2980931,2,[2,5],[⟨298093,5,[2,3,24841],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨196,⟨861065297433377,3,[2,7,19,137,23297,63389],[]⟩⟩,
+⟨84,⟨935868127612657,5,[2,3,7,29],[⟨96045579599,7,[2,85627],[⟨560837,2,[2,149,941],[]⟩]⟩]⟩⟩,
+⟨54,⟨957714898790017,15,[2,3],[⟨277116579511,13,[2,3,5,83,101,331,3329],[]⟩]⟩⟩,
+⟨200,⟨862337772844721,3,[2,5,31,379,9631,95261],[]⟩⟩,
+⟨120,⟨915728388882001,19,[2,3,5,71,227,599,15809],[]⟩⟩,
+⟨32,⟨977142649685537,3,[2,431,56659],[⟨1250437,6,[2,3,11,9473],[]⟩]⟩⟩,
+⟨896,⟨500768006890337,3,[2],[⟨15649000215323,2,[2],[⟨7824500107661,2,[2,5,19,29],[⟨710027233,13,[2,3,2399,3083],[]⟩]⟩]⟩]⟩⟩,
+⟨400,⟨746491546897841,3,[2,5],[⟨1623793,5,[2,3,33829],[]⟩,⟨5746511,7,[2,5,7,11,17,439],[]⟩]⟩⟩,
+⟨56,⟨964619810106737,3,[2,7,67,137,509],[⟨1843423,3,[2,3,7,43891],[]⟩]⟩⟩,
+⟨40,⟨977142651196961,3,[2,5,23],[⟨265527894347,2,[2,11,13,19,41],[⟨1191809,3,[2,9311],[]⟩]⟩]⟩⟩,
+⟨42,⟨977142651748657,5,[2,3,107],[⟨190253631571,2,[2,3,5,19],[⟨17567279,7,[2,197,44587],[]⟩]⟩]⟩⟩,
+⟨132,⟨917060937689857,5,[2,3,101,773],[⟨15294529,11,[2,3,53,167],[]⟩]⟩⟩,
+⟨200,⟨873852488218961,6,[2,5,1949],[⟨5604492613,2,[2,3,17,167,9677],[]⟩]⟩⟩,
+⟨198,⟨876426832232977,15,[2,3,23,29741],[⟨26692609,7,[2,3,8689],[]⟩]⟩⟩,
+⟨162,⟨901167526700017,7,[2,3],[⟨18774323472917,2,[2,11,31,49279],[⟨279311,7,[2,5,17,31,53],[]⟩]⟩]⟩⟩,
+⟨112,⟨935868235177457,3,[2,7,59,577],[⟨245453291,2,[2,5],[⟨24545329,11,[2,3],[⟨511361,6,[2,5,17,47],[]⟩]⟩]⟩]⟩⟩,
+⟨4,⟨1012568467616417,3,[2],[⟨31642764613013,2,[2,7,257],[⟨628181621,2,[2,5,11,17,101,1663],[]⟩]⟩]⟩⟩,
+⟨66,⟨970170575223457,5,[2,3,59,113],[⟨505271911,12,[2,3,5,11,13],[⟨117779,2,[2,58889],[]⟩]⟩]⟩⟩,
+⟨208,⟨876427167053057,3,[2,3733],[⟨917102497,5,[2,3,29],[⟨329419,2,[2,3,18301],[]⟩]⟩]⟩⟩,
+⟨4,⟨1016883383955137,3,[2,35447],[⟨448241117,2,[2,43],[⟨2606053,2,[2,3,79,2749],[]⟩]⟩]⟩⟩,
+⟨84,⟨961853421152257,15,[2,3],[⟨156551663599,3,[2,3,11,19,67,281,349],[]⟩]⟩⟩,
+⟨224,⟨870002434600097,3,[2,7,139],[⟨27942010361,3,[2,5,11,137],[⟨463537,10,[2,3,29,37],[]⟩]⟩]⟩⟩,
+⟨16,⟨1012568467681697,3,[2],[⟨31642764615053,2,[2,89,93047],[⟨955261,7,[2,3,5,29,61],[]⟩]⟩]⟩⟩,
+⟨96,⟨957714975221617,5,[2,3,211],[⟨10506790583,5,[2,19],[⟨276494489,3,[2,37,41,22783],[]⟩]⟩]⟩⟩,
+⟨2,⟨1025554573566977,3,[2],[⟨1001518138249,7,[2,3],[⟨41729922427,2,[2,3,41],[⟨169633831,6,[2,3,5,457,12373],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨1024105538720497,5,[2,3,409],[⟨52165115053,5,[2,3],[⟨4347092921,3,[2,5,23],[⟨4725101,7,[2,5,47251],[]⟩]⟩]⟩]⟩⟩,
+⟨18,⟨1016883384059857,5,[2,3,1109,15349],[⟨1244567,5,[2,79,7877],[]⟩]⟩⟩,
+⟨520,⟨701878463568881,6,[2,5,13,199,28927],[⟨117239,11,[2,11,73],[]⟩]⟩⟩,
+⟨192,⟨899853105060337,10,[2,3,7,43,71],[⟨125316281,3,[2,5],[⟨3132907,2,[2,3,7,97,769],[]⟩]⟩]⟩⟩,
+⟨48,⟨999706086769057,5,[2,3],[⟨115337,3,[2,13,1109],[]⟩,⟨90288503,5,[2,157,421,683],[]⟩]⟩⟩,
+⟨680,⟨621721156902401,3,[2,5,31,311],[⟨5038063,3,[2,3,409,2053],[]⟩]⟩⟩,
+⟨234,⟨876428293498897,5,[2,3,10091],[⟨1809426497,3,[2,107,131,2017],[]⟩]⟩⟩,
+⟨24,⟨1021212076507057,10,[2,3,7,673,1361],[⟨1106069,2,[2],[⟨276517,2,[2,3,7681],[]⟩]⟩]⟩⟩,
+⟨160,⟨927773327888321,6,[2,5,113,52711],[⟨486757,2,[2,3,4507],[]⟩]⟩⟩,
+⟨30,⟨1019767647117601,11,[2,3,5,94441],[⟨1499713,7,[2,3,73,107],[]⟩]⟩⟩,
+⟨32,⟨1019767647356177,3,[2,239,251,389],[⟨2731241,3,[2,5,68281],[]⟩]⟩⟩,
+⟨128,⟨953590046737457,3,[2,23,449],[⟨5771218933,5,[2,3,67],[⟨2392711,3,[2,3,5,79757],[]⟩]⟩]⟩⟩,
+⟨4,⟨1043063201727377,3,[2],[⟨761561,3,[2,5,79,241],[]⟩,⟨85602401,3,[2,5,13,8231],[]⟩]⟩⟩,
+⟨42,⟨1016883387066577,5,[2,3],[⟨21185070563887,3,[2,3,523],[⟨6751137847,3,[2,3,157],[⟨7166813,2,[2,331,5413],[]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨1019767648867601,3,[2,5,5861,9949,43721],[]⟩⟩,
+⟨522,⟨715061256786337,5,[2,3,2687],[⟨2772070993,5,[2,3],[⟨6416831,7,[2,5,7,29,109],[]⟩]⟩]⟩⟩,
+⟨192,⟨917061993048577,7,[2,3,3301],[⟨180868091,2,[2,5,13,23,241,251],[]⟩]⟩⟩,
+⟨464,⟨749945636403137,3,[2,139],[⟨84301442941,14,[2,3,5,11,13],[⟨893213,2,[2],[⟨223303,3,[2,3,37217],[]⟩]⟩]⟩]⟩⟩,
+⟨180,⟨927773722288321,11,[2,3,5],[⟨926633,3,[2,7,16547],[]⟩,⟨1042949,2,[2,19,13723],[]⟩]⟩⟩,
+⟨48,⟨1021212081483697,5,[2,3,7237],[⟨979929607,3,[2,3,17],[⟨9607153,11,[2,3,71,2819],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk56 : walk qs 2802 data56 = true := by decide +kernel
+
+lemma rng56 : Rng 2802 2852 := Rng.of walk56 rfl qs_practical
+
+def data57 : List Entry := [
+⟨2,⟨1056341066962817,3,[2,421],[⟨19602528707,2,[2,24877],[⟨393989,2,[2,7,14071],[]⟩]⟩]⟩⟩,
+⟨4,⟨1056341066963057,3,[2,7],[⟨9431616669313,7,[2,3,293,829],[⟨101119,3,[2,3,19,887],[]⟩]⟩]⟩⟩,
+⟨150,⟨953590284552001,13,[2,3,5],[⟨140473,13,[2,3,1951],[]⟩,⟨282851,2,[2,5,5657],[]⟩]⟩⟩,
+⟨476,⟨749950620719297,3,[2],[⟨11717978448739,19,[2,3,31,17417],[⟨3617149,6,[2,3],[⟨301429,10,[2,3,2791],[]⟩]⟩]⟩]⟩⟩,
+⟨72,⟨1011133245292897,14,[2,3,11,11657],[⟨82140563,2,[2,7],[⟨838169,3,[2,17,6163],[]⟩]⟩]⟩⟩,
+⟨30,⟨1043063202537121,14,[2,3,5,69959],[⟨31061741,2,[2,5,281,5527],[]⟩]⟩⟩,
+⟨272,⟨877720103442257,3,[2,103,21467],[⟨24810041,3,[2,5],[⟨620251,7,[2,3,5,827],[]⟩]⟩]⟩⟩,
+⟨6,⟨1063772210102737,5,[2,3,1783,31793],[⟨390953,3,[2,48869],[]⟩]⟩⟩,
+⟨2,⟨1068249673759937,3,[2,199,2963],[⟨28307927,5,[2,727,19469],[]⟩]⟩⟩,
+⟨28,⟨1050424240856657,3,[2],[⟨65651515053541,11,[2,3,5,13,23,47,61,97,13159],[]⟩]⟩⟩,
+⟨54,⟨1032822835531777,5,[2,3,37,271],[⟨310463,5,[2],[⟨155231,19,[2,5,19,43],[]⟩]⟩]⟩⟩,
+⟨32,⟨1050424241290577,3,[2,29],[⟨2263845347609,6,[2,13,23767],[⟨915881,11,[2,5,7,3271],[]⟩]⟩]⟩⟩,
+⟨220,⟨919732243608401,3,[2,5,1619],[⟨1420216559,11,[2,23,2267,13619],[]⟩]⟩⟩,
+⟨40,⟨1047475167967841,11,[2,5],[⟨2464153,5,[2,3],[⟨102673,5,[2,3,23,31],[]⟩]⟩,⟨2656783,3,[2,3,103,1433],[]⟩]⟩⟩,
+⟨20,⟨1063772210261441,3,[2,5,191,541,2473,13009],[]⟩⟩,
+⟨32,⟨1056341068011377,3,[2,7,131,937],[⟨10976837,2,[2,13],[⟨211093,14,[2,3,7,359],[]⟩]⟩]⟩⟩,
+⟨18,⟨1068249673864897,7,[2,3,1993],[⟨2791671041,3,[2,5],[⟨2180993,3,[2,11,1549],[]⟩]⟩]⟩⟩,
+⟨20,⟨1068249673919921,6,[2,5],[⟨13353120923999,17,[2,31,73823],[⟨2917423,3,[2,3],[⟨162079,3,[2,3,7,17,227],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨1043063211561617,3,[2,7,67],[⟨19857280147,3,[2,3,11,41],[⟨7338241,37,[2,3,5,7,13],[]⟩]⟩]⟩⟩,
+⟨168,⟨964620596866417,5,[2,3,7,73],[⟨39327323747,2,[2,277,7727,9187],[]⟩]⟩⟩,
+⟨2,⟨1086301020364577,3,[2,443],[⟨108497,3,[2,6781],[]⟩,⟨706283,2,[2,17,20773],[]⟩]⟩⟩,
+⟨2,⟨1087815556238417,3,[2,293,331,1291],[⟨543017,3,[2,103,659],[]⟩]⟩⟩,
+⟨4,⟨1087815556238657,3,[2,7],[⟨2428159723747,2,[2,3,23,1279],[⟨13757123,2,[2,97,70913],[]⟩]⟩]⟩⟩,
+⟨60,⟨1047475178367841,13,[2,3,5,47],[⟨15476879113,5,[2,3],[⟨644869963,5,[2,3,11,151,21569],[]⟩]⟩]⟩⟩,
+⟨2,⟨1092368667102017,3,[2,79],[⟨216053929411,11,[2,3,5,11,2179],[⟨300463,7,[2,3,50077],[]⟩]⟩]⟩⟩,
+⟨312,⟨876434771133697,5,[2,3,139],[⟨8210007973,7,[2,3,227],[⟨1004651,2,[2,5,71,283],[]⟩]⟩]⟩⟩,
+⟨72,⟨1043063228600977,5,[2,3,11,3331],[⟨593064707,2,[2,13,23,47,21101],[]⟩]⟩⟩,
+⟨496,⟨766138905962897,3,[2,251],[⟨190771639931,2,[2,5],[⟨19077163993,5,[2,3],[⟨264960611,2,[2,5,233],[⟨113717,2,[2,28429],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨1025554673566961,3,[2,5,277],[⟨46279543031,13,[2,5,7,419,431,523],[]⟩]⟩⟩,
+⟨120,⟨1012568674976161,11,[2,3,5,19,103],[⟨1077934631,7,[2,5],[⟨107793463,5,[2,3,7,101,25411],[]⟩]⟩]⟩⟩,
+⟨80,⟨1043063242687121,3,[2,5],[⟨13038290533589,2,[2,163,1259],[⟨15883541,2,[2,5,619,1283],[]⟩]⟩]⟩⟩,
+⟨112,⟨1021212233527217,3,[2,877],[⟨201629,2,[2,7,19,379],[]⟩,⟨360947,2,[2],[⟨180473,3,[2,17,1327],[]⟩]⟩]⟩⟩,
+⟨66,⟨1056341085937537,10,[2,3,7,23,83,139],[⟨211571,2,[2,5,21157],[]⟩]⟩⟩,
+⟨100,⟨1032822927028721,3,[2,5,9403],[⟨1372996553,3,[2,59],[⟨2908891,14,[2,3,5,32321],[]⟩]⟩]⟩⟩,
+⟨112,⟨1025554730918897,3,[2],[⟨64097170682431,3,[2,3,5,37,67,457,50971],[]⟩]⟩⟩,
+⟨90,⟨1043063267337121,11,[2,3,5,2687],[⟨808726637,2,[2,31,71,97,947],[]⟩]⟩⟩,
+⟨272,⟨917066107726337,3,[2,101,5387],[⟨3292019,2,[2,109,15101],[]⟩]⟩⟩,
+⟨276,⟨915733984304977,5,[2,3,67493],[⟨282663259,2,[2,3,911,51713],[]⟩]⟩⟩,
+⟨128,⟨1019767914743057,3,[2,2029],[⟨31412269429,2,[2,3],[⟨2617689119,11,[2,11,29],[⟨4102961,6,[2,5,51287],[]⟩]⟩]⟩]⟩⟩,
+⟨32,⟨1092368668150577,3,[2,109],[⟨626358181279,6,[2,3,37,181],[⟨15588029,2,[2,1889,2063],[]⟩]⟩]⟩⟩,
+⟨42,⟨1086301023476257,5,[2,3,7,271],[⟨1988338721,7,[2,5],[⟨12427117,2,[2,3,13,37,2153],[]⟩]⟩]⟩⟩,
+⟨36,⟨1092368668781617,5,[2,3,577,1277,2441,12653],[]⟩⟩,
+⟨4,⟨1118440201862177,3,[2,4289,63241],[⟨128857,5,[2,3,7,13,59],[]⟩]⟩⟩,
+⟨72,⟨1068249700633777,5,[2,3,3433],[⟨6482727089,3,[2,2659],[⟨152377,5,[2,3,7,907],[]⟩]⟩]⟩⟩,
+⟨140,⟨1019768030467601,11,[2,5,641,61979,64171],[]⟩⟩,
+⟨2,⟨1124641900133777,3,[2],[⟨3406219,2,[2,3,31,18313],[]⟩,⟨20635819,2,[2,3,7],[⟨491329,13,[2,3,853],[]⟩]⟩]⟩⟩,
+⟨84,⟨1063772259888577,10,[2,3,7,173,617],[⟨7415119,6,[2,3,353,389],[]⟩]⟩⟩,
+⟨48,⟨1092368672410417,5,[2,3,1627,2377],[⟨5884523,2,[2,7],[⟨420323,2,[2,7,4289],[]⟩]⟩]⟩⟩,
+⟨368,⟨870018256628897,3,[2,5743,67699,69929],[]⟩⟩,
+⟨60,⟨1086301033324561,7,[2,3,5],[⟨1508751435173,2,[2,41,2131],[⟨4317083,2,[2,7,11,17,97],[]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk57 : walk qs 2852 data57 = true := by decide +kernel
+
+lemma rng57 : Rng 2852 2902 := Rng.of walk57 rfl qs_practical
+
+def data58 : List Entry := [
+⟨60,⟨1087815569198401,19,[2,3,5,7],[⟨10791821123,2,[2,23,31,293,1123],[]⟩]⟩⟩,
+⟨868,⟨594658012536737,3,[2],[⟨911777,3,[2,28493],[]⟩,⟨20381149,2,[2,3,19,83,359],[]⟩]⟩⟩,
+⟨16,⟨1124641900199297,3,[2],[⟨473519,7,[2,17,19,733],[]⟩,⟨18555253,2,[2,3],[⟨1546271,22,[2,5,11,14057],[]⟩]⟩]⟩⟩,
+⟨2,⟨1137122634120017,3,[2,1433],[⟨49595369597,2,[2],[⟨12398842399,3,[2,3,31,5851,11393],[]⟩]⟩]⟩⟩,
+⟨128,⟨1043063470162577,3,[2,257,5039],[⟨50340007,5,[2,3,19,61,127],[]⟩]⟩⟩,
+⟨12,⟨1132430249883937,17,[2,3],[⟨1212641,3,[2,5,11,13,53],[]⟩,⟨9727651,3,[2,3,5,21617],[]⟩]⟩⟩,
+⟨66,⟨1092368686076737,5,[2,3,29,241,4159],[⟨195733,2,[2,3,5437],[]⟩]⟩⟩,
+⟨704,⟨683690006206817,5,[2,7,67,647],[⟨70409641,23,[2,3,5,7,109,769],[]⟩]⟩⟩,
+⟨6,⟨1141829585960257,10,[2,3,131],[⟨15132389551,3,[2,3,5],[⟨100882597,5,[2,3,107,78569],[]⟩]⟩]⟩⟩,
+⟨72,⟨1092368693975857,15,[2,3,11,19,6379],[⟨17069827,3,[2,3],[⟨2844971,2,[2,5,71,4007],[]⟩]⟩]⟩⟩,
+⟨32,⟨1124641901182337,3,[2,29,71,10651],[⟨400643,2,[2,11,18211],[]⟩]⟩⟩,
+⟨24,⟨1132430250194977,5,[2,3,991],[⟨11903277941,3,[2,5,17,29,547,2207],[]⟩]⟩⟩,
+⟨6,⟨1148128234490977,5,[2,3,23,83],[⟨6264886909,2,[2,3,7],[⟨74581987,17,[2,3],[⟨12430331,6,[2,5,11,10273],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨1092368708062001,3,[2,5,19],[⟨28746544949,2,[2,11],[⟨653330567,5,[2,7],[⟨46666469,2,[2],[⟨11666617,11,[2,3,13,61,613],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨30,⟨1132430250673201,19,[2,3,5,109,283],[⟨30592663,3,[2,3,1867,2731],[]⟩]⟩⟩,
+⟨42,⟨1124641903245457,5,[2,3,983],[⟨23835238709,2,[2,31,113],[⟨1701059,2,[2],[⟨850529,3,[2,7,3797],[]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨1115348998613777,3,[2,317],[⟨321239,7,[2],[⟨160619,2,[2,80309],[]⟩]⟩,⟨684547,2,[2,3,271,421],[]⟩]⟩⟩,
+⟨100,⟨1083276793622561,3,[2,5,103,293,5347,41957],[]⟩⟩,
+⟨32,⟨1137122635168577,3,[2,7,47],[⟨54004684421,2,[2,5],[⟨2700234221,2,[2,5,79],[⟨1709009,6,[2,7,15259],[]⟩]⟩]⟩]⟩⟩,
+⟨100,⟨1086301120364561,3,[2,5,67,26591],[⟨7621681,23,[2,3,5,11,2887],[]⟩]⟩⟩,
+⟨100,⟨1087815656238401,6,[2,5,36913],[⟨18418573,2,[2,3],[⟨511627,2,[2,3,71,1201],[]⟩]⟩]⟩⟩,
+⟨2,⟨1165583914141217,3,[2,10037,11903],[⟨304883,2,[2],[⟨152441,3,[2,5,37,103],[]⟩]⟩]⟩⟩,
+⟨4,⟨1165583914141457,3,[2,349,6271],[⟨33285979,2,[2,3,11,18679],[]⟩]⟩⟩,
+⟨28,⟨1148128235104337,3,[2,4517,59221],[⟨268253,2,[2,199,337],[]⟩]⟩⟩,
+⟨140,⟨1063772594261441,6,[2,5,7],[⟨474898479581,2,[2,5,7,19,71,463,5431],[]⟩]⟩⟩,
+⟨616,⟨752338732872497,3,[2,7,11],[⟨610664555903,5,[2,31],[⟨9849428321,3,[2,5,223],[⟨276049,13,[2,3,71],[]⟩]⟩]⟩]⟩⟩,
+⟨6,⟨1170378905062897,7,[2,3,439,947],[⟨19550123,2,[2,43,59,3853],[]⟩]⟩⟩,
+⟨198,⟨1025556110520577,5,[2,3],[⟨1335359518907,5,[2,7,557],[⟨171243847,3,[2,3,19],[⟨500713,7,[2,3,31,673],[]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨1171980518112497,3,[2,29,389],[⟨6493110751,12,[2,3,5,7,83,4967],[]⟩]⟩⟩,
+⟨48,⟨1141829591267377,5,[2,3,11,23,691],[⟨45356573,2,[2,19,43,13879],[]⟩]⟩⟩,
+⟨20,⟨1165583914301201,3,[2,5],[⟨2913959785753,5,[2,3,1571],[⟨25761721,14,[2,3,5,19,11299],[]⟩]⟩]⟩⟩,
+⟨4,⟨1180013254445297,3,[2],[⟨73750828402831,3,[2,3,5,839,15107],[⟨193957,5,[2,3,7,2309],[]⟩]⟩]⟩⟩,
+⟨60,⟨1137122647080001,19,[2,3,5,7,1753],[⟨772229,2,[2],[⟨193057,5,[2,3,2011],[]⟩]⟩]⟩⟩,
+⟨2,⟨1184852673612737,3,[2],[⟨18513323025199,3,[2,3,139,149,211,277,2549],[]⟩]⟩⟩,
+⟨280,⟨977148795196961,3,[2,5,181,883],[⟨38212147,2,[2,3,7],[⟨303271,15,[2,3,5,11,919],[]⟩]⟩]⟩⟩,
+⟨204,⟨1032824558920177,5,[2,3,11,36299],[⟨665293,2,[2,3,55441],[]⟩]⟩⟩,
+⟨6,⟨1186469116317217,10,[2,3,19],[⟨216825496403,2,[2],[⟨108412748201,3,[2,5],[⟨542063741,2,[2,5,2659,10193],[]⟩]⟩]⟩]⟩⟩,
+⟨20,⟨1176795221353601,6,[2,5,37,701],[⟨14178529,11,[2,3,7,13,541],[]⟩]⟩⟩,
+⟨30,⟨1170378905871601,21,[2,3,5],[⟨325105251631,6,[2,3,5,2111],[⟨5133511,3,[2,3,5,19013],[]⟩]⟩]⟩⟩,
+⟨140,⟨1086301404524561,3,[2,5,7],[⟨1939823936651,2,[2,5],[⟨38796478733,2,[2,11,269,419,7823],[]⟩]⟩]⟩⟩,
+⟨4,⟨1194576152895137,3,[2,11,19,1103],[⟨774811,2,[2,3,5,8609],[]⟩]⟩⟩,
+⟨4,⟨1196202532718177,3,[2,47,193,55673,74021],[]⟩⟩,
+⟨198,⟨1047476702361457,5,[2,3],[⟨7274143766399,11,[2],[⟨3637071883199,23,[2,13,17,31,397],[⟨668617,5,[2,3,13,2143],[]⟩]⟩]⟩]⟩⟩,
+⟨140,⟨1092369051262001,6,[2,5,32693],[⟨16706467,2,[2,3,7,193,229],[]⟩]⟩⟩,
+⟨30,⟨1180013255255041,31,[2,3,5,73],[⟨1052380543,3,[2,3],[⟨175396757,2,[2,29],[⟨1512041,3,[2,5,103,367],[]⟩]⟩]⟩]⟩⟩,
+⟨36,⟨1176795222873217,5,[2,3],[⟨3064570892899,2,[2,3],[⟨510761815483,2,[2,3],[⟨85126969247,5,[2,11,31,61],[⟨2046223,3,[2,3,17,743],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨1144,⟨511208019061697,3,[2,11,19661],[⟨36933409,13,[2,3,14249],[]⟩]⟩⟩,
+⟨16,⟨1196202532783457,3,[2,11,8581],[⟨396026413,6,[2,3],[⟨33002201,19,[2,5,7,11,2143],[]⟩]⟩]⟩⟩,
+⟨20,⟨1194576153054881,3,[2,5],[⟨7466100956593,7,[2,3,65761],[⟨2365289,3,[2,271,1091],[]⟩]⟩]⟩⟩,
+⟨200,⟨1056342666962801,3,[2,5,7,7937],[⟨47532473,3,[2,13],[⟨457043,2,[2],[⟨228521,3,[2,5,29,197],[]⟩]⟩]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk58 : walk qs 2902 data58 = true := by decide +kernel
+
+lemma rng58 : Rng 2902 2952 := Rng.of walk58 rfl qs_practical
+
+def data59 : List Entry := [
+⟨400,⟨917086234094081,3,[2,5,79],[⟨4534643167,3,[2,3,2063],[⟨366347,2,[2,113,1621],[]⟩]⟩]⟩⟩,
+⟨78,⟨1152869331552097,5,[2,3,19,907,1933],[⟨360509,2,[2,90127],[]⟩]⟩⟩,
+⟨64,⟨1165583930918417,3,[2],[⟨288349,2,[2,3,24029],[]⟩,⟨252641749,2,[2,3,61],[⟨345139,2,[2,3,23,41,61],[]⟩]⟩]⟩⟩,
+⟨6,⟨1214202528378577,5,[2,3,11,61,1873],[⟨6709163,2,[2],[⟨3354581,2,[2,5],[⟨167729,3,[2,11,953],[]⟩]⟩]⟩]⟩⟩,
+⟨120,⟨1124642107493761,7,[2,3,5],[⟨585751097653,43,[2,3,7,16333],[⟨426941,2,[2,5,21347],[]⟩]⟩]⟩⟩,
+⟨176,⟨1083277653135137,3,[2],[⟨33852426660473,3,[2,7,163,7013],[⟨528823,7,[2,3,7,1399],[]⟩]⟩]⟩⟩,
+⟨36,⟨1194576154574497,11,[2,3,23,29,193],[⟨96662821,2,[2,3,5,79,20393],[]⟩]⟩⟩,
+⟨48,⟨1186469121624337,7,[2,3,11],[⟨749033536379,2,[2,71],[⟨5274884059,10,[2,3,37],[⟨23760739,2,[2,3,271,4871],[]⟩]⟩]⟩]⟩⟩,
+⟨80,⟨1162395490114241,3,[2,5,151,829],[⟨29018333,2,[2,7],[⟨1036369,14,[2,3,2399],[]⟩]⟩]⟩⟩,
+⟨40,⟨1196202535277921,3,[2,5],[⟨282001,17,[2,3,5,47],[]⟩,⟨26511487,3,[2,3],[⟨4418581,6,[2,3,5,73643],[]⟩]⟩]⟩⟩,
+⟨20,⟨1214202528537281,3,[2,5],[⟨3794382901679,13,[2],[⟨1897191450839,11,[2],[⟨948595725419,2,[2,11,17],[⟨2536352207,5,[2,53,1597,14983],[]⟩]⟩]⟩]⟩]⟩⟩,
+⟨56,⟨1186469126150417,3,[2,43,1471],[⟨1172344717,2,[2,3,97,113,2971],[]⟩]⟩⟩,
+⟨24,⟨1214202528709057,5,[2,3],[⟨2107990501231,6,[2,3,5,1847],[⟨38043503,5,[2,7,55457],[]⟩]⟩]⟩⟩,
+⟨6,⟨1230741742362337,5,[2,3],[⟨4273408827647,5,[2,7,31],[⟨1406652017,3,[2,7,11],[⟨163109,2,[2,11,337],[]⟩]⟩]⟩]⟩⟩,
+⟨8,⟨1230741742365137,3,[2,29,179,5701],[⟨2599231,6,[2,3,5,23,3767],[]⟩]⟩⟩,
+⟨36,⟨1209273432782497,10,[2,3,23],[⟨547678185137,3,[2,59,11159,51991],[]⟩]⟩⟩,
+⟨84,⟨1171980567895537,15,[2,3,7],[⟨1162679134817,3,[2],[⟨36333722963,2,[2],[⟨18166861481,6,[2,5,173,563,4663],[]⟩]⟩]⟩]⟩⟩,
+⟨40,⟨1209273433662881,3,[2,5,43,31393],[⟨5598907,2,[2,3],[⟨933151,3,[2,3,5,6221],[]⟩]⟩]⟩⟩,
+⟨42,⟨1209273434214577,10,[2,3,79],[⟨343561,38,[2,3,5,7,409],[]⟩,⟨928223,5,[2,487,953],[]⟩]⟩⟩,
+⟨140,⟨1132430634023201,3,[2,5],[⟨1415538292529,3,[2,17,41,1789,70951],[]⟩]⟩⟩,
+⟨304,⟨1011141759136097,3,[2,7,43,139,13187,57271],[]⟩⟩,
+⟨6,⟨1244094302303137,5,[2,3,71],[⟨20280619169,3,[2,41],[⟨15457789,2,[2,3,523,821],[]⟩]⟩]⟩⟩,
+⟨8,⟨1244094302305937,3,[2,67],[⟨1160535729763,2,[2,3,199],[⟨35998999,3,[2,3,7,31,43,643],[]⟩]⟩]⟩⟩,
+⟨512,⟨873919607695697,3,[2,167,30133],[⟨10854071,13,[2,5],[⟨1085407,3,[2,3,7,43,601],[]⟩]⟩]⟩⟩,
+⟨72,⟨1194576179768737,7,[2,3,19,2129,2357],[⟨130513,5,[2,3,2719],[]⟩]⟩⟩,
+⟨132,⟨1148128538085457,5,[2,3,23,839],[⟨1239536951,7,[2,5,853,29063],[]⟩]⟩⟩,
+⟨104,⟨1171980635094257,3,[2,13],[⟨5634522284107,5,[2,3,709],[⟨1324523339,2,[2,11867,55807],[]⟩]⟩]⟩⟩,
+⟨30,⟨1234069756800241,17,[2,3,5,4831],[⟨1064367071,11,[2,5,13],[⟨629803,2,[2,3,107,109],[]⟩]⟩]⟩⟩,
+⟨80,⟨1194576193854881,7,[2,5,19,29,53,293],[⟨872567,5,[2],[⟨436283,2,[2,7,11,2833],[]⟩]⟩]⟩⟩,
+⟨80,⟨1196202573677921,3,[2,5,131,421],[⟨135559937,3,[2],[⟨529531,3,[2,3,5,19,929],[]⟩]⟩]⟩⟩,
+⟨24,⟨1244094302633617,10,[2,3,7,241,5573,43759],[]⟩⟩,
+⟨42,⟨1230741745472737,5,[2,3,7,5869],[⟨104018909,2,[2,7,61,60901],[]⟩]⟩⟩,
+⟨100,⟨1184852773612721,3,[2,5,83,7507],[⟨23770039,6,[2,3,59,83,809],[]⟩]⟩⟩,
+⟨300,⟨1032830927028721,11,[2,3,5,97],[⟨182574443,2,[2,769],[⟨118709,2,[2,59,503],[]⟩]⟩]⟩⟩,
+⟨104,⟨1184852790598577,3,[2,11,43,3881],[⟨40340347,2,[2,3,191,35201],[]⟩]⟩⟩,
+⟨112,⟨1180013411796977,3,[2],[⟨73750838237311,3,[2,3,5,13,89,739],[⟨2875199,13,[2,1151,1249],[]⟩]⟩]⟩⟩,
+⟨132,⟨1165584217736977,5,[2,3,71,101],[⟨3386278697,3,[2,10789,39233],[]⟩]⟩⟩,
+⟨96,⟨1196202617652577,5,[2,3,271],[⟨45979497911,14,[2,5,31],[⟨148320961,14,[2,3,5],[⟨154501,17,[2,3,5,103],[]⟩]⟩]⟩]⟩⟩,
+⟨196,⟨1118441677650977,17,[2,7,349,5107],[⟨400199,7,[2,401,499],[]⟩]⟩⟩,
+⟨112,⟨1186469273667857,3,[2,389],[⟨490046521,7,[2,3,5],[⟨4083721,7,[2,3,5,34031],[]⟩]⟩]⟩⟩,
+⟨60,⟨1230741755321041,14,[2,3,5,31,163,9551,35419],[]⟩⟩,
+⟨128,⟨1176795489629057,5,[2,11,37,3469],[⟨6511669,2,[2,3,23,23593],[]⟩]⟩⟩,
+⟨90,⟨1209273496712881,7,[2,3,5,83,439,1321],[⟨104681,6,[2,5,2617],[]⟩]⟩⟩,
+⟨288,⟨1056347946669937,5,[2,3,227],[⟨96948232991,7,[2,5,7,5309],[⟨260873,3,[2,32609],[]⟩]⟩]⟩⟩,
+⟨88,⟨1214202588346817,3,[2,83],[⟨151379,2,[2,75689],[]⟩,⟨1509967,3,[2,3,149,563],[]⟩]⟩⟩,
+⟨252,⟨1086305053122577,5,[2,3,7,4603],[⟨234126349,2,[2,3],[⟨19510529,3,[2,76213],[]⟩]⟩]⟩⟩,
+⟨42,⟨1255866660239377,11,[2,3,79,263,12329],[⟨102139,3,[2,3,29,587],[]⟩]⟩⟩,
+⟨16,⟨1279661811579857,3,[2],[⟨79978863223741,2,[2,3,5,13],[⟨234769,7,[2,3,67,73],[]⟩,⟨436757,2,[2,137,797],[]⟩]⟩]⟩⟩,
+⟨72,⟨1234069782864097,5,[2,3,53681],[⟨239468221,2,[2,3,5,599,2221],[]⟩]⟩⟩]
+
+set_option maxRecDepth 100000 in
+lemma walk59 : walk qs 2952 data59 = true := by decide +kernel
+
+lemma rng59 : Rng 2952 3001 := Rng.of walk59 rfl qs_practical
+
+lemma tot0 : Rng 2 52 := rng0
+
+lemma tot1 : Rng 2 102 := tot0.append rng1
+
+lemma tot2 : Rng 2 152 := tot1.append rng2
+
+lemma tot3 : Rng 2 202 := tot2.append rng3
+
+lemma tot4 : Rng 2 252 := tot3.append rng4
+
+lemma tot5 : Rng 2 302 := tot4.append rng5
+
+lemma tot6 : Rng 2 352 := tot5.append rng6
+
+lemma tot7 : Rng 2 402 := tot6.append rng7
+
+lemma tot8 : Rng 2 452 := tot7.append rng8
+
+lemma tot9 : Rng 2 502 := tot8.append rng9
+
+lemma tot10 : Rng 2 552 := tot9.append rng10
+
+lemma tot11 : Rng 2 602 := tot10.append rng11
+
+lemma tot12 : Rng 2 652 := tot11.append rng12
+
+lemma tot13 : Rng 2 702 := tot12.append rng13
+
+lemma tot14 : Rng 2 752 := tot13.append rng14
+
+lemma tot15 : Rng 2 802 := tot14.append rng15
+
+lemma tot16 : Rng 2 852 := tot15.append rng16
+
+lemma tot17 : Rng 2 902 := tot16.append rng17
+
+lemma tot18 : Rng 2 952 := tot17.append rng18
+
+lemma tot19 : Rng 2 1002 := tot18.append rng19
+
+lemma tot20 : Rng 2 1052 := tot19.append rng20
+
+lemma tot21 : Rng 2 1102 := tot20.append rng21
+
+lemma tot22 : Rng 2 1152 := tot21.append rng22
+
+lemma tot23 : Rng 2 1202 := tot22.append rng23
+
+lemma tot24 : Rng 2 1252 := tot23.append rng24
+
+lemma tot25 : Rng 2 1302 := tot24.append rng25
+
+lemma tot26 : Rng 2 1352 := tot25.append rng26
+
+lemma tot27 : Rng 2 1402 := tot26.append rng27
+
+lemma tot28 : Rng 2 1452 := tot27.append rng28
+
+lemma tot29 : Rng 2 1502 := tot28.append rng29
+
+lemma tot30 : Rng 2 1552 := tot29.append rng30
+
+lemma tot31 : Rng 2 1602 := tot30.append rng31
+
+lemma tot32 : Rng 2 1652 := tot31.append rng32
+
+lemma tot33 : Rng 2 1702 := tot32.append rng33
+
+lemma tot34 : Rng 2 1752 := tot33.append rng34
+
+lemma tot35 : Rng 2 1802 := tot34.append rng35
+
+lemma tot36 : Rng 2 1852 := tot35.append rng36
+
+lemma tot37 : Rng 2 1902 := tot36.append rng37
+
+lemma tot38 : Rng 2 1952 := tot37.append rng38
+
+lemma tot39 : Rng 2 2002 := tot38.append rng39
+
+lemma tot40 : Rng 2 2052 := tot39.append rng40
+
+lemma tot41 : Rng 2 2102 := tot40.append rng41
+
+lemma tot42 : Rng 2 2152 := tot41.append rng42
+
+lemma tot43 : Rng 2 2202 := tot42.append rng43
+
+lemma tot44 : Rng 2 2252 := tot43.append rng44
+
+lemma tot45 : Rng 2 2302 := tot44.append rng45
+
+lemma tot46 : Rng 2 2352 := tot45.append rng46
+
+lemma tot47 : Rng 2 2402 := tot46.append rng47
+
+lemma tot48 : Rng 2 2452 := tot47.append rng48
+
+lemma tot49 : Rng 2 2502 := tot48.append rng49
+
+lemma tot50 : Rng 2 2552 := tot49.append rng50
+
+lemma tot51 : Rng 2 2602 := tot50.append rng51
+
+lemma tot52 : Rng 2 2652 := tot51.append rng52
+
+lemma tot53 : Rng 2 2702 := tot52.append rng53
+
+lemma tot54 : Rng 2 2752 := tot53.append rng54
+
+lemma tot55 : Rng 2 2802 := tot54.append rng55
+
+lemma tot56 : Rng 2 2852 := tot55.append rng56
+
+lemma tot57 : Rng 2 2902 := tot56.append rng57
+
+lemma tot58 : Rng 2 2952 := tot57.append rng58
+
+lemma tot59 : Rng 2 3001 := tot58.append rng59
+
+end OMA.A209254Step
+
+theorem OMA.solution : OMA.R_oeis_a209254_R1.H1 :=
+  fun n h1 h2 => OMA.A209254Step.tot59 n (by omega) (by omega)

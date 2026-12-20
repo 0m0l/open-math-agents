@@ -19,13 +19,13 @@ is translation-invariant along `e_last`, so `e_last ∈ S.direction \ range ι`.
 open ContDiff Set InnerProductSpace EuclideanGeometry
 open scoped Laplacian
 
-private noncomputable def projCLM (m : ℕ) : ℝ^(m + 1) →L[ℝ] ℝ^m :=
+private noncomputable def q1 (m : ℕ) : ℝ^(m + 1) →L[ℝ] ℝ^m :=
   LinearMap.toContinuousLinearMap
     { toFun := fun x => WithLp.toLp 2 (fun i : Fin m => x i.castSucc)
       map_add' := fun x y => by ext i; rfl
       map_smul' := fun c x => by ext i; rfl }
 
-private noncomputable def embCLM (m : ℕ) : ℝ^m →L[ℝ] ℝ^(m + 1) :=
+private noncomputable def q2 (m : ℕ) : ℝ^m →L[ℝ] ℝ^(m + 1) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun y => WithLp.toLp 2 (Fin.snoc (fun i : Fin m => y i) (0 : ℝ))
       map_add' := fun x y => by
@@ -39,168 +39,168 @@ private noncomputable def embCLM (m : ℕ) : ℝ^m →L[ℝ] ℝ^(m + 1) :=
         · simp [Fin.snoc_last]
         · simp [Fin.snoc_castSucc] }
 
-private lemma proj_emb (m : ℕ) (y : ℝ^m) : projCLM m (embCLM m y) = y := by
+private lemma q3 (m : ℕ) (y : ℝ^m) : q1 m (q2 m y) = y := by
   ext i
-  simp [projCLM, embCLM, Fin.snoc_castSucc]
+  simp [q1, q2, Fin.snoc_castSucc]
 
-private lemma proj_single_castSucc (m : ℕ) (i : Fin m) :
-    projCLM m (EuclideanSpace.single i.castSucc (1 : ℝ)) = EuclideanSpace.single i (1 : ℝ) := by
+private lemma q4 (m : ℕ) (i : Fin m) :
+    q1 m (EuclideanSpace.single i.castSucc (1 : ℝ)) = EuclideanSpace.single i (1 : ℝ) := by
   ext j
-  simp only [projCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+  simp only [q1, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
     PiLp.single_apply]
   by_cases h : j = i
   · subst h; simp
   · have h' : j.castSucc ≠ i.castSucc := fun hc => h (Fin.castSucc_injective m hc)
     simp [h, h']
 
-private lemma proj_single_last (m : ℕ) :
-    projCLM m (EuclideanSpace.single (Fin.last m) (1 : ℝ)) = 0 := by
+private lemma q5 (m : ℕ) :
+    q1 m (EuclideanSpace.single (Fin.last m) (1 : ℝ)) = 0 := by
   ext j
-  simp only [projCLM, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
+  simp only [q1, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk,
     PiLp.zero_apply, PiLp.single_apply]
   have h : j.castSucc ≠ Fin.last m := Fin.castSucc_ne_last j
   simp [h]
 
-private lemma proj_single_zero (m : ℕ) [NeZero m] :
-    projCLM m (EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ)) =
+private lemma q6 (m : ℕ) [NeZero m] :
+    q1 m (EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ)) =
       EuclideanSpace.single (0 : Fin m) (1 : ℝ) := by
   have h0 : (0 : Fin (m + 1)) = (0 : Fin m).castSucc := by
     ext
     simp
   rw [h0]
-  exact proj_single_castSucc m 0
+  exact q4 m 0
 
-private lemma laplacian_comp_proj {m : ℕ} {u : ℝ^m → ℝ} (hu : ContDiff ℝ 2 u) (x : ℝ^(m + 1)) :
-    (Δ (u ∘ projCLM m) x) = Δ u (projCLM m x) := by
-  have hL1 := laplacian_eq_iteratedFDeriv_orthonormalBasis (u ∘ projCLM m)
+private lemma q7 {m : ℕ} {u : ℝ^m → ℝ} (hu : ContDiff ℝ 2 u) (x : ℝ^(m + 1)) :
+    (Δ (u ∘ q1 m) x) = Δ u (q1 m x) := by
+  have z2 := laplacian_eq_iteratedFDeriv_orthonormalBasis (u ∘ q1 m)
     (EuclideanSpace.basisFun (Fin (m + 1)) ℝ)
-  have hL2 := laplacian_eq_iteratedFDeriv_orthonormalBasis u
+  have z3 := laplacian_eq_iteratedFDeriv_orthonormalBasis u
     (EuclideanSpace.basisFun (Fin m) ℝ)
-  rw [congrFun hL1 x, congrFun hL2 (projCLM m x)]
-  have hcomp : ∀ w : Fin 2 → ℝ^(m + 1),
-      iteratedFDeriv ℝ 2 (u ∘ projCLM m) x w =
-        iteratedFDeriv ℝ 2 u (projCLM m x) (projCLM m ∘ w) := by
+  rw [congrFun z2 x, congrFun z3 (q1 m x)]
+  have z0 : ∀ w : Fin 2 → ℝ^(m + 1),
+      iteratedFDeriv ℝ 2 (u ∘ q1 m) x w =
+        iteratedFDeriv ℝ 2 u (q1 m x) (q1 m ∘ w) := by
     intro w
-    have h := (projCLM m).iteratedFDeriv_comp_right (i := 2) hu x (by norm_num)
+    have h := (q1 m).iteratedFDeriv_comp_right (i := 2) hu x (by norm_num)
     simpa [ContinuousMultilinearMap.compContinuousLinearMap_apply, Function.comp_def] using congrFun (congrArg DFunLike.coe h) w
-  simp_rw [hcomp]
+  simp_rw [z0]
   rw [Fin.sum_univ_castSucc]
-  have hlast : iteratedFDeriv ℝ 2 u (projCLM m x)
-      (projCLM m ∘ ![EuclideanSpace.basisFun (Fin (m + 1)) ℝ (Fin.last m),
+  have z1 : iteratedFDeriv ℝ 2 u (q1 m x)
+      (q1 m ∘ ![EuclideanSpace.basisFun (Fin (m + 1)) ℝ (Fin.last m),
         EuclideanSpace.basisFun (Fin (m + 1)) ℝ (Fin.last m)]) = 0 := by
     refine ContinuousMultilinearMap.map_coord_zero _ (0 : Fin 2) ?_
-    simp [EuclideanSpace.basisFun_apply, proj_single_last]
-  rw [hlast, add_zero]
+    simp [EuclideanSpace.basisFun_apply, q5]
+  rw [z1, add_zero]
   refine Finset.sum_congr rfl fun i _ => ?_
   congr 1
   ext k
-  fin_cases k <;> simp [EuclideanSpace.basisFun_apply, proj_single_castSucc]
+  fin_cases k <;> simp [EuclideanSpace.basisFun_apply, q4]
 
 theorem OMA.solution : OMA.R_DeGiorgi_DeGiorgi_ge_nine_R1.H2 := by
-  intro m hm_ne _ hnot hsucc
-  apply hnot
-  intro u ⟨hu_sol, hu_pos⟩
-  let π := projCLM m
-  let ι := embCLM m
+  intro m z32 _ z22 z21
+  apply z22
+  intro u ⟨z2, z12⟩
+  let π := q1 m
+  let ι := q2 m
   let v : ℝ^(m + 1) → ℝ := u ∘ π
-  have hv_sol : DeGiorgi.IsBoundedSolution v := by
-    refine ⟨hu_sol.regular.comp π.contDiff, ?_, ?_⟩
-    · obtain ⟨C, hC⟩ := hu_sol.bounded
+  have z16 : DeGiorgi.IsBoundedSolution v := by
+    refine ⟨z2.regular.comp π.contDiff, ?_, ?_⟩
+    · obtain ⟨C, hC⟩ := z2.bounded
       exact ⟨C, fun x => hC (π x)⟩
     · intro x
       dsimp only [v]
-      rw [laplacian_comp_proj hu_sol.regular x]
-      exact hu_sol.solution (π x)
-  have hv_pos : DeGiorgi.HasPositiveDeriv v := by
+      rw [q7 z2.regular x]
+      exact z2.solution (π x)
+  have z15 : DeGiorgi.HasPositiveDeriv v := by
     intro x
-    have hud : DifferentiableAt ℝ u (π x) :=
-      (hu_sol.regular.differentiable (by norm_num)) (π x)
-    have hvd : DifferentiableAt ℝ v x := hud.comp x π.differentiableAt
-    rw [hvd.lineDeriv_eq_fderiv]
-    have hfd : fderiv ℝ v x = (fderiv ℝ u (π x)).comp π := by
-      have := HasFDerivAt.comp x hud.hasFDerivAt π.hasFDerivAt
+    have z13 : DifferentiableAt ℝ u (π x) :=
+      (z2.regular.differentiable (by norm_num)) (π x)
+    have z31 : DifferentiableAt ℝ v x := z13.comp x π.differentiableAt
+    rw [z31.lineDeriv_eq_fderiv]
+    have z28 : fderiv ℝ v x = (fderiv ℝ u (π x)).comp π := by
+      have := HasFDerivAt.comp x z13.hasFDerivAt π.hasFDerivAt
       exact this.fderiv
-    rw [hfd, ContinuousLinearMap.comp_apply, proj_single_zero m,
-      ← hud.lineDeriv_eq_fderiv]
-    exact hu_pos (π x)
-  have hv_hyp : DeGiorgi.HasHyperplaneLevelSets v := hsucc v ⟨hv_sol, hv_pos⟩
+    rw [z28, ContinuousLinearMap.comp_apply, q6 m,
+      ← z13.lineDeriv_eq_fderiv]
+    exact z12 (π x)
+  have z14 : DeGiorgi.HasHyperplaneLevelSets v := z21 v ⟨z16, z15⟩
   intro y hy
   obtain ⟨x₀, rfl⟩ := Set.mem_range.mp hy
-  have hy_v : u x₀ ∈ Set.range v := ⟨ι x₀, by simp [v, π, ι, proj_emb]⟩
-  obtain ⟨S, hS_eq, hS_dim⟩ := hv_hyp (u x₀) hy_v
+  have z23 : u x₀ ∈ Set.range v := ⟨ι x₀, by simp [v, π, ι, q3]⟩
+  obtain ⟨S, hS_eq, hS_dim⟩ := z14 (u x₀) z23
   let T : AffineSubspace ℝ (ℝ^m) := S.comap ι.toLinearMap.toAffineMap
-  have hT_mem : ∀ z : ℝ^m, z ∈ T ↔ ι z ∈ S := fun z => Iff.rfl
-  have hT_set : u ⁻¹' {u x₀} = (T : Set (ℝ^m)) := by
+  have z4 : ∀ z : ℝ^m, z ∈ T ↔ ι z ∈ S := fun z => Iff.rfl
+  have z6 : u ⁻¹' {u x₀} = (T : Set (ℝ^m)) := by
     ext z
     change u z = u x₀ ↔ z ∈ T
-    rw [hT_mem]
+    rw [z4]
     change u z = u x₀ ↔ ι z ∈ (S : Set (ℝ^(m + 1)))
     rw [← hS_eq]
-    simp [v, π, ι, proj_emb]
-  refine ⟨T, hT_set, ?_⟩
-  have hx₀T : x₀ ∈ T := by
+    simp [v, π, ι, q3]
+  refine ⟨T, z6, ?_⟩
+  have z18 : x₀ ∈ T := by
     change x₀ ∈ (T : Set (ℝ^m))
-    rw [← hT_set]
+    rw [← z6]
     rfl
-  have hx₀S : ι x₀ ∈ S := (hT_mem x₀).mp hx₀T
-  have hT_dir : T.direction = S.direction.comap ι.toLinearMap := by
+  have z17 : ι x₀ ∈ S := (z4 x₀).mp z18
+  have z10 : T.direction = S.direction.comap ι.toLinearMap := by
     ext w
-    rw [Submodule.mem_comap, ← AffineSubspace.vadd_mem_iff_mem_direction w hx₀T,
-      ← AffineSubspace.vadd_mem_iff_mem_direction (ι.toLinearMap w) hx₀S, hT_mem]
+    rw [Submodule.mem_comap, ← AffineSubspace.vadd_mem_iff_mem_direction w z18,
+      ← AffineSubspace.vadd_mem_iff_mem_direction (ι.toLinearMap w) z17, z4]
     simp [vadd_eq_add, map_add]
-  have hι_inj : Function.Injective ι.toLinearMap := by
+  have z19 : Function.Injective ι.toLinearMap := by
     intro a b h
     have := congrArg π h
-    simpa [π, ι, proj_emb] using this
-  let elast : ℝ^(m + 1) := EuclideanSpace.single (Fin.last m) (1 : ℝ)
-  have hx₀_shift : elast +ᵥ ι x₀ ∈ S := by
-    change elast +ᵥ ι x₀ ∈ (S : Set (ℝ^(m + 1)))
+    simpa [π, ι, q3] using this
+  let z1 : ℝ^(m + 1) := EuclideanSpace.single (Fin.last m) (1 : ℝ)
+  have z7 : z1 +ᵥ ι x₀ ∈ S := by
+    change z1 +ᵥ ι x₀ ∈ (S : Set (ℝ^(m + 1)))
     rw [← hS_eq]
-    simp [v, π, ι, elast, vadd_eq_add, map_add, proj_single_last, proj_emb]
-  have helast_S : elast ∈ S.direction := by
-    have := AffineSubspace.vsub_mem_direction hx₀_shift hx₀S
+    simp [v, π, ι, z1, vadd_eq_add, map_add, q5, q3]
+  have z8 : z1 ∈ S.direction := by
+    have := AffineSubspace.vsub_mem_direction z7 z17
     simpa [vadd_vsub] using this
-  have helast_not_range : elast ∉ LinearMap.range ι.toLinearMap := by
+  have z3 : z1 ∉ LinearMap.range ι.toLinearMap := by
     rintro ⟨a, ha⟩
-    have hcoord := congrArg (fun z : ℝ^(m + 1) => z (Fin.last m)) ha
-    simp [ι, embCLM, elast, Fin.snoc_last] at hcoord
-  have hrange_dim : Module.finrank ℝ ↥(LinearMap.range ι.toLinearMap) = m := by
-    rw [LinearMap.finrank_range_of_inj hι_inj, finrank_euclideanSpace_fin]
-  have hlt : LinearMap.range ι.toLinearMap < S.direction ⊔ LinearMap.range ι.toLinearMap := by
+    have z11 := congrArg (fun z : ℝ^(m + 1) => z (Fin.last m)) ha
+    simp [ι, q2, z1, Fin.snoc_last] at z11
+  have z20 : Module.finrank ℝ ↥(LinearMap.range ι.toLinearMap) = m := by
+    rw [LinearMap.finrank_range_of_inj z19, finrank_euclideanSpace_fin]
+  have z30 : LinearMap.range ι.toLinearMap < S.direction ⊔ LinearMap.range ι.toLinearMap := by
     refine lt_of_le_of_ne le_sup_right ?_
-    intro heq
-    have : elast ∈ LinearMap.range ι.toLinearMap := by
-      rw [heq]; exact Submodule.mem_sup_left helast_S
-    exact helast_not_range this
-  have hsup_gt : m < Module.finrank ℝ ↥(S.direction ⊔ LinearMap.range ι.toLinearMap) := by
-    have h := Submodule.finrank_lt_finrank_of_lt hlt
+    intro z27
+    have : z1 ∈ LinearMap.range ι.toLinearMap := by
+      rw [z27]; exact Submodule.mem_sup_left z8
+    exact z3 this
+  have z25 : m < Module.finrank ℝ ↥(S.direction ⊔ LinearMap.range ι.toLinearMap) := by
+    have h := Submodule.finrank_lt_finrank_of_lt z30
     omega
-  have hsup_le : Module.finrank ℝ ↥(S.direction ⊔ LinearMap.range ι.toLinearMap) ≤ m + 1 := by
+  have z26 : Module.finrank ℝ ↥(S.direction ⊔ LinearMap.range ι.toLinearMap) ≤ m + 1 := by
     have := Submodule.finrank_le (S.direction ⊔ LinearMap.range ι.toLinearMap)
     rwa [finrank_euclideanSpace_fin] at this
-  have hsup_eq : Module.finrank ℝ ↥(S.direction ⊔ LinearMap.range ι.toLinearMap) = m + 1 := by omega
-  have hgrass := Submodule.finrank_sup_add_finrank_inf_eq S.direction (LinearMap.range ι.toLinearMap)
-  have hinf_dim : Module.finrank ℝ ↥(S.direction ⊓ LinearMap.range ι.toLinearMap) = m - 1 := by
+  have z24 : Module.finrank ℝ ↥(S.direction ⊔ LinearMap.range ι.toLinearMap) = m + 1 := by omega
+  have z29 := Submodule.finrank_sup_add_finrank_inf_eq S.direction (LinearMap.range ι.toLinearMap)
+  have z9 : Module.finrank ℝ ↥(S.direction ⊓ LinearMap.range ι.toLinearMap) = m - 1 := by
     simp only [Nat.add_sub_cancel] at hS_dim
     omega
-  have hemb_proj_of_range : ∀ z ∈ LinearMap.range ι.toLinearMap, ι (π z) = z := by
+  have z0 : ∀ z ∈ LinearMap.range ι.toLinearMap, ι (π z) = z := by
     rintro z ⟨a, rfl⟩
     change ι (π (ι a)) = ι a
-    rw [proj_emb]
+    rw [q3]
   let e : ↥(S.direction.comap ι.toLinearMap) ≃ₗ[ℝ]
       ↥(S.direction ⊓ LinearMap.range ι.toLinearMap) :=
     { toFun := fun w => ⟨ι w.1, w.2, w.1, rfl⟩
       invFun := fun z => ⟨π z.1, by
         show ι (π z.1) ∈ S.direction
-        rw [hemb_proj_of_range z.1 z.2.2]
+        rw [z0 z.1 z.2.2]
         exact z.2.1⟩
       map_add' := fun a b => by ext; simp [map_add]
       map_smul' := fun c a => by ext; simp [map_smul]
-      left_inv := fun w => Subtype.ext (proj_emb m w.1)
+      left_inv := fun w => Subtype.ext (q3 m w.1)
       right_inv := fun z => by
         apply Subtype.ext
-        exact hemb_proj_of_range z.1 z.2.2 }
-  have hcomap_dim : Module.finrank ℝ ↥(S.direction.comap ι.toLinearMap) =
+        exact z0 z.1 z.2.2 }
+  have z5 : Module.finrank ℝ ↥(S.direction.comap ι.toLinearMap) =
       Module.finrank ℝ ↥(S.direction ⊓ LinearMap.range ι.toLinearMap) :=
     e.finrank_eq
-  rw [hT_dir, hcomap_dim, hinf_dim]
+  rw [z10, z5, z9]

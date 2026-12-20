@@ -1,127 +1,89 @@
 import OMAStatements.S_oeis_a267689
+import Mathlib
 
+open OMA.S_oeis_a267689
 
-namespace Rule199
-open OMA.S_oeis_a267689 Finset
+set_option maxHeartbeats 4000000 in
+lemma cell_iff : ∀ (t : ℕ) (i : ℤ), cell 199 t i = true ↔
+    ((t = 0 ∧ i = 0) ∨ (1 ≤ t ∧ (i ≤ 0 ∨ (t : ℤ) < i ∨ (i % 2 = 0 ∧ i < t)))) := by
+  intro t
+  induction t with
+  | zero => intro i; simp [cell] <;> omega
+  | succ t ih =>
+    intro i
+    have a1 := ih (i - 1)
+    have a2 := ih i
+    have a3 := ih (i + 1)
+    rw [cell]
+    cases h1 : cell 199 t (i - 1) <;> cases h2 : cell 199 t i <;> cases h3 : cell 199 t (i + 1) <;>
+      simp [ruleOut, Nat.testBit, h1, h2, h3] at a1 a2 a3 ⊢ <;> push_cast <;> omega
 
-def hole (n : ℕ) (i : ℤ) : Prop := 1 ≤ i ∧ i ≤ n ∧ (i%2=1 ∨ i=n)
+set_option maxHeartbeats 4000000 in
+lemma step (n : ℕ) (hn : 1 ≤ n) :
+    a (n + 2) = 4 * a n + 3 * 2 ^ (2 * n + 3) + 3 + (-1) ^ n := by
+  have hm : ∑ j ∈ Finset.range (2 * n), (if cell 199 (n + 2) (((2 + j : ℕ) : ℤ) - ((n + 2 : ℕ) : ℤ)) = true then
+      (2 : ℤ) ^ (2 * (n + 2) - (2 + j)) else 0) = 4 * ∑ j ∈ Finset.range (2 * n),
+      (if cell 199 n ((j : ℤ) - n) = true then (2 : ℤ) ^ (2 * n - j) else 0) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    rw [Finset.mem_range] at hj
+    simp only [cell_iff]
+    split_ifs <;> first | omega | (rw [show 2 * (n + 2) - (2 + j) = 2 * n - j + 2 by omega, pow_add]; ring)
+  unfold a
+  rw [show 2 * (n + 2) + 1 = 2 + ((2 * n + 1) + 2) by ring, Finset.sum_range_add _ 2,
+    Finset.sum_range_add _ (2 * n + 1) 2, Finset.sum_range_succ _ (2 * n), Finset.sum_range_succ _ (2 * n), hm]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cell_iff, Nat.add_zero, zero_add, Nat.sub_zero,
+    show (n + 2 = 0) = False from eq_false (by omega), show (1 ≤ n + 2) = True from eq_true (by omega),
+    show (n = 0) = False from eq_false (by omega), show (1 ≤ n) = True from eq_true hn, true_and, false_and, false_or,
+    Nat.sub_self, show 2 * (n + 2) - 1 = 2 * n + 3 by omega, show 2 * (n + 2) - (2 + 2 * n) = 2 by omega,
+    show 2 * (n + 2) - (2 + (2 * n + 1)) = 1 by omega, show 2 * (n + 2) - (2 + (2 * n + 1) + 1) = 0 by omega]
+  push_cast
+  rcases Nat.even_or_odd n with h | h <;> rw [h.neg_one_pow] <;> simp only [Nat.even_iff, Nat.odd_iff] at h <;>
+    split_ifs <;> first | omega | ring
 
-instance (n : ℕ) (i : ℤ) : Decidable (hole n i) := by unfold hole; infer_instance
+def F (n : ℕ) : ℤ := 6 * 2 ^ (2 * n) - 2 * 2 ^ n - 3 - (-1) ^ n
 
-def row (n : ℕ) (i : ℤ) : Bool := if hole n i then false else true
+lemma aq (m : ℕ) : 3 * a (m + 1) = F (m + 1) ∧ 3 * a (m + 2) = F (m + 2) := by
+  induction m with
+  | zero => exact ⟨by decide +kernel, by decide +kernel⟩
+  | succ m ih =>
+    refine ⟨ih.2, ?_⟩
+    rw [step (m + 1) (by omega)]
+    simp only [F] at ih ⊢
+    linear_combination 4 * ih.1
 
-lemma phase (n : ℕ) (hn : 1 ≤ n) (i : ℤ) : cell 199 n i = row n i := by
-  induction n, hn using Nat.le_induction generalizing i with
-  | base =>
-    by_cases h : -1 ≤ i ∧ i ≤ 1
-    · obtain ⟨h, h'⟩ := h; interval_cases i <;> decide
-    rw [row, if_neg (by unfold hole; omega)]
-    simp (disch := omega) only [cell, ruleOut, decide_eq_false]
-    rfl
-  | succ n hn ih =>
-    simp only [cell, ih]
-    by_cases l : hole n (i-1) <;> by_cases c : hole n i <;>
-      by_cases r : hole n (i+1) <;> by_cases v : hole (n+1) i <;>
-      simp [row,l,c,r,v] <;> first | decide | (simp only [hole, Nat.cast_succ] at *; omega)
-
-def weight (n j : ℕ) : ℤ :=
-  if cell 199 n ((j : ℤ)-n) then (2 : ℤ)^(2*n-j) else 0
-
-lemma inner (n j : ℕ) (hn : 1 ≤ n) (hj : j < 2*n) :
-    weight (n+1) (j+1) = 2*weight n j := by
-  unfold weight
-  rw [phase (n+1) (by omega), phase n hn]
-  have hi : ((j+1 : ℕ) : ℤ)-(n+1 : ℕ)=(j : ℤ)-n := by push_cast; ring
-  rw [hi]
-  have he : hole (n+1) ((j : ℤ)-n) ↔ hole n ((j : ℤ)-n) := by
-    simp only [hole, Nat.cast_succ]
-    omega
-  rw [row, row, if_congr he rfl rfl, show 2*(n+1)-(j+1) = (2*n-j)+1 by omega, pow_succ]
-  split <;> simp <;> ring
-
-lemma boundaries (n : ℕ) (hn : 1 ≤ n) :
-    weight (n+1) 0 = (4 : ℤ)^(n+1) ∧ weight (n+1) (2*n+2) = 0 ∧
-    weight n (2*n) = 0 ∧ weight (n+1) (2*n+1) = if n%2=0 then 2 else 0 := by
-  have hl : ¬ hole (n+1) ((0 : ℤ)-(n+1 : ℕ)) := by
-    simp only [hole,Nat.cast_succ]; omega
-  have hr : hole (n+1) (((2*n+2 : ℕ) : ℤ)-(n+1 : ℕ)) := by
-    simp only [hole, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]; omega
-  have hend : hole n (((2*n : ℕ) : ℤ)-n) := by
-    simp only [hole, Nat.cast_mul, Nat.cast_ofNat]; omega
-  have hbit : hole (n+1) (((2*n+1 : ℕ) : ℤ)-(n+1 : ℕ)) ↔ n%2=1 := by
-    simp only [hole, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]; omega
-  refine ⟨?_,?_,?_,?_⟩
-  · simp only [weight, phase (n+1) (by omega), row, Nat.cast_zero, if_neg hl,
-      Nat.sub_zero, pow_mul]
-    norm_num
-  · simp only [weight, phase (n+1) (by omega), row, if_pos hr]
-    rfl
-  · simp only [weight, phase n hn, row, if_pos hend]
-    rfl
-  · rw [weight, phase (n+1) (by omega), row, if_congr hbit rfl rfl]
-    by_cases h : n%2=0
-    · simp [h,show 2*(n+1)-(2*n+1)=1 by omega]
-    · simp [show n%2=1 by omega]
-
-theorem one_step (n : ℕ) (hn : 1 ≤ n) :
-    a (n+1) = 2*a n + (4 : ℤ)^(n+1) + (if n%2=0 then 2 else 0) := by
-  change (∑ j ∈ range (2*(n+1)+1), weight (n+1) j) =
-    2*(∑ j ∈ range (2*n+1), weight n j)+ _ + _
-  rw [show 2*(n+1)+1=(2*n+2)+1 by omega, sum_range_succ,
-    show 2*n+2=(2*n+1)+1 by omega, sum_range_succ']
-  rw [sum_range_succ (fun j => weight (n+1) (j+1)),sum_range_succ (weight n)]
-  have h : (∑ j ∈ range (2*n), weight (n+1) (j+1)) = 2*∑ j ∈ range (2*n), weight n j := by
-    rw [mul_sum]
-    apply sum_congr rfl
-    intro j hj
-    exact inner n j hn (mem_range.mp hj)
-  obtain ⟨hl,hr,hend,hbit⟩ := boundaries n hn
-  rw [h,hl,hend,hbit,show 2*n+1+1=2*n+2 by omega,hr]
-  ring
-
-end Rule199
-
-namespace Rule199
-open OMA.S_oeis_a267689 PowerSeries
-
-theorem recurrence (n : ℕ) (hn : 5 ≤ n) :
-    (a n : ℚ) = 6*a (n-1)-7*a (n-2)-6*a (n-3)+8*a (n-4) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k+5 := ⟨n-5, by omega⟩
-  have h1 := one_step (k+1) (by omega)
-  have h2 := one_step (k+2) (by omega)
-  have h3 := one_step (k+3) (by omega)
-  have h4 := one_step (k+4) (by omega)
-  simp
-  norm_cast
-  by_cases h : k%2=0 <;>
-    simp (disch := omega) only [if_pos,if_neg,pow_add] at h1 h2 h3 h4 <;>
-    linear_combination h4 - 4*h3 - h2 + 4*h1
-
-theorem generating :
-    PowerSeries.mk (fun n => (a n : ℚ)) *
-      ((1-X)*(1+X)*(1-2*X)*(1-4*X) : PowerSeries ℚ) =
-      (1+2*X)*(1-2*X+3*X^2-4*X^3) := by
-  let F := PowerSeries.mk (fun n => (a n : ℚ))
-  change F * _ = _
-  have hd : F*((1-X)*(1+X)*(1-2*X)*(1-4*X)) =
-      F-6 • (F*X^1)+7 • (F*X^2)+6 • (F*X^3)-8 • (F*X^4) := by
-    simp only [nsmul_eq_mul]
-    ring
-  have hp : ((1+2*X)*(1-2*X+3*X^2-4*X^3) : PowerSeries ℚ) =
-      C 1-C 1*X^2+C 2*X^3-C 8*X^4 := by
-    simp only [map_one,map_ofNat]
-    ring
-  rw [hd,hp]
-  ext n
-  simp only [map_sub,map_add,map_nsmul]
-  simp only [coeff_mul_X_pow',coeff_C,coeff_mk,F,nsmul_eq_mul]
-  by_cases hn : 5 ≤ n
-  · have h := recurrence n hn
-    simp (disch := omega) only [if_pos,if_neg]
-    norm_num <;> linarith
-  · interval_cases n <;> norm_num <;> norm_cast
-
-end Rule199
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a267689.main :=
-  ⟨Rule199.recurrence, Rule199.generating⟩
+open PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a267689.main := by
+  have v : a 0 = 1 ∧ a 1 = 6 ∧ a 2 = 28 ∧ a 3 = 122 ∧ a 4 = 500 := by decide +kernel
+  obtain ⟨v0, v1, v2, v3, v4⟩ := v
+  have hr : ∀ m, (a (m + 5) : ℚ) = 6 * a (m + 4) - 7 * a (m + 3) - 6 * a (m + 2) + 8 * a (m + 1) :=
+    fun m => by
+    have f1 := (aq m).1
+    have f2 := (aq m).2
+    have f3 : 3 * a (m + 3) = F (m + 3) := (aq (m + 2)).1
+    have f4 : 3 * a (m + 4) = F (m + 4) := (aq (m + 2)).2
+    have f5 : 3 * a (m + 5) = F (m + 5) := (aq (m + 4)).1
+    simp only [F] at f1 f2 f3 f4 f5
+    have : 3 * (a (m + 5) - (6 * a (m + 4) - 7 * a (m + 3) - 6 * a (m + 2) + 8 * a (m + 1))) = 0 := by
+      linear_combination f5 - 6 * f4 + 7 * f3 + 6 * f2 - 8 * f1
+    exact_mod_cast (by omega : a (m + 5) = 6 * a (m + 4) - 7 * a (m + 3) - 6 * a (m + 2) + 8 * a (m + 1))
+  refine ⟨fun n hn => ?_, ?_⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
+    exact hr m
+  · have e : ((1 - X) * (1 + X) * (1 - 2 * X) * (1 - 4 * X) : ℚ⟦X⟧) =
+        1 - X ^ 1 * C 6 + X ^ 2 * C 7 + X ^ 3 * C 6 - X ^ 4 * C 8 := by
+      simp only [map_ofNat]; ring
+    have f : ((1 + 2 * X) * (1 - 2 * X + 3 * X ^ 2 - 4 * X ^ 3) : ℚ⟦X⟧) =
+        1 - X ^ 2 + C 2 * X ^ 3 - C 8 * X ^ 4 := by
+      simp only [map_ofNat]; ring
+    rw [e, f]
+    ext n
+    simp only [mul_add, mul_sub, ← mul_assoc, mul_one, map_add, map_sub, coeff_mul_C, coeff_C_mul,
+      coeff_mul_X_pow', coeff_X_pow, coeff_mk, coeff_one]
+    rcases n.lt_or_ge 5 with h | h
+    · interval_cases n <;> simp [v0, v1, v2, v3, v4] <;> norm_num
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+      simp (disch := omega) [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+        show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega] <;> linarith [hr m]

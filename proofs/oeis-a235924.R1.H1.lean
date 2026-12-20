@@ -1,350 +1,263 @@
 import OMAReductions.R_oeis_a235924_R1
 
+-- Step oeis-a235924.R1.H1: hypothesis H1 of reduction oeis-a235924.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 37 < n → n ≤ 1000 → 0 < a n
+-- Method: for each n with 37 < n ≤ 1000 a witness k (packed, 10 bits per n, in the literals `L0`..`L11`) is given with
+-- 0 < k < n, 3 ∣ phi(n - k) and p = phi(k) + phi(n - k)/3 + 1 one of 17, 23, 41, 61, 83, 181, 271 and 337. Totients are computed by
+-- counting coprime residues (`tot`, proved equal to `Nat.totient`), and the witnesses are checked in 12 chunks with
+-- `decide +kernel`. For each of these p, prime(p) and prime(q) with q = prime(p) - p + 1 (at most 16703) are pinned by
+-- counting primes with trial division (`cnt`, over ranges of at most 2000 between checkpoints) and `Nat.nth_count`, and
+-- p, q and prime(q) - q + 1 are shown prime by trial division. The set of k is finite (k ≤ n), so one witness gives 0 < a n.
+-- The trial-division test, the prime-count pinning and the packed witness layout are adapted from @mkahugu's earlier proofs.
+
+namespace OMA.A235924H1
+
 open OMA.S_oeis_a235924
 
--- The factorial test lets the kernel check primality without trial division up to each square root.
-private def trialProduct : ℕ := 0x904d5c061b1d47d9283c3c8277b716f7b79960c245b165676e2b4241233dbde9a0e5bf81e03180ebcd6a28b531aa10767f613ba1a7c271d7efaf8d1f7c9aa7fa97691e47f494ea7b4b78580000000000000000000000000000000
+/-- Trial division: `td n fuel d` is `true` when no `k` with `d ≤ k < d + fuel` and `k * k ≤ n` divides `n`. -/
+def td (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => n < d * d || (n % d != 0 && td n fuel (d + 1))
 
-private theorem trialProduct_eq : trialProduct = (129 : ℕ).factorial := by decide +kernel
+/-- Primality by trial division up to the square root. -/
+def isPr (n : ℕ) : Bool := 2 ≤ n && td n n 2
 
-private def fastPrime (n : ℕ) : Bool :=
-  if n ≤ 129 then decide n.Prime else n.gcd trialProduct == 1
+theorem td_sound (n : ℕ) : ∀ fuel d, td n fuel d = true →
+    ∀ k, d ≤ k → k * k ≤ n → k < d + fuel → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _ k _ _ h3; omega
+  | succ f ih =>
+    intro d h k hk hkk hkf
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exact absurd (le_trans (Nat.mul_le_mul hk hk) hkk) (by omega)
+    · rcases Nat.eq_or_lt_of_le hk with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 k hlt hkk (by omega)
 
-private theorem fastPrime_spec {n : ℕ} (hn : n < 130 ^ 2) :
-    fastPrime n = true ↔ n.Prime := by
-  by_cases hsmall : n ≤ 129
-  · simp [fastPrime, hsmall]
-  · rw [fastPrime, if_neg hsmall, beq_iff_eq, trialProduct_eq]
-    change n.Coprime (129 : ℕ).factorial ↔ n.Prime
-    constructor
-    · intro hcop
-      refine Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩
-      intro d hd hds hdiv
-      have hroot : n.sqrt < 130 := Nat.sqrt_lt.mpr (by simpa [pow_two] using hn)
-      have hg : d ∣ n.gcd (129 : ℕ).factorial :=
-        Nat.dvd_gcd hdiv (Nat.dvd_factorial (by omega) (by omega))
-      rw [show n.gcd (129 : ℕ).factorial = 1 from hcop] at hg
-      have := Nat.le_of_dvd (by decide : 0 < (1 : ℕ)) hg
-      omega
-    · intro hp
-      exact hp.coprime_factorial_of_lt (by omega)
+/-- Soundness of trial division, via `Nat.minFac_sq_le_self`. -/
+theorem isPr_sound {n : ℕ} (h : isPr n = true) : n.Prime := by
+  simp only [isPr, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, ht⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  have hkk : n.minFac * n.minFac ≤ n := by nlinarith [hsq]
+  exact td_sound n n 2 ht n.minFac hm hkk (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
+theorem td_complete {n : ℕ} (hp : n.Prime) : ∀ fuel d, 2 ≤ d → td n fuel d = true := by
+  intro fuel
+  induction fuel with
+  | zero => intro d _; rfl
+  | succ f ih =>
+    intro d hd
+    simp only [td, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq]
+    by_cases hlt : n < d * d
+    · exact Or.inl hlt
+    · refine Or.inr ⟨fun h0 => ?_, ih (d + 1) (by omega)⟩
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h
+      · omega
+      · subst h; nlinarith
 
--- Count primes below each required endpoint in segments.
-private theorem extendCount {lo hi base total : ℕ} (hle : lo ≤ hi)
-    (hhi : hi < 130 ^ 2) (hbase : Nat.count Nat.Prime lo = base)
-    (htotal : base + Nat.count (fun k => fastPrime (lo + k) = true) (hi - lo) = total) :
-    Nat.count Nat.Prime hi = total := by
-  have hcount : Nat.count (fun k => (lo + k).Prime) (hi - lo) =
-      Nat.count (fun k => fastPrime (lo + k) = true) (hi - lo) := by
-    apply le_antisymm
-    · exact Nat.count_mono_left (fun k hk => (fastPrime_spec (by omega)).2)
-    · exact Nat.count_mono_left (fun k hk => (fastPrime_spec (by omega)).1)
-  calc
-    Nat.count Nat.Prime hi = Nat.count Nat.Prime (lo + (hi - lo)) := by
-      rw [Nat.add_sub_of_le hle]
-    _ = total := by rw [Nat.count_add, hbase, hcount, htotal]
+theorem isPr_iff (n : ℕ) : isPr n = true ↔ n.Prime :=
+  ⟨isPr_sound, fun hp => by simp [isPr, hp.two_le, td_complete hp n 2 le_rfl]⟩
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow59 : Nat.count Nat.Prime 59 = 16 := by decide +kernel
+/-- `cnt a l` counts the `j < l` with `isPr (a + j)`. -/
+def cnt (a : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | l + 1 => cnt a l + if isPr (a + l) then 1 else 0
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow83 : Nat.count Nat.Prime 83 = 22 :=
-  extendCount (by decide) (by decide) countBelow59 (by decide +kernel)
+theorem cnt_eq (a : ℕ) : ∀ l, cnt a l = Nat.count (fun j => Nat.Prime (a + j)) l
+  | 0 => by simp [cnt]
+  | l + 1 => by
+    rw [Nat.count_succ, cnt, cnt_eq a l]
+    by_cases h : (a + l).Prime <;> simp [h, isPr_iff]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow179 : Nat.count Nat.Prime 179 = 40 :=
-  extendCount (by decide) (by decide) countBelow83 (by decide +kernel)
+/-- Extends a prime count over the range `[a, a + l)`. -/
+theorem step {a c l d x e : ℕ} (h : Nat.count Nat.Prime a = c) (h2 : cnt a l = d) (hx : a + l = x)
+    (he : c + d = e) : Nat.count Nat.Prime x = e := by
+  rw [← hx, ← he, Nat.count_add, h, ← h2, cnt_eq]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow191 : Nat.count Nat.Prime 191 = 42 :=
-  extendCount (by decide) (by decide) countBelow179 (by decide +kernel)
+theorem c0 : Nat.count Nat.Prime 0 = 0 := Nat.count_zero _
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow283 : Nat.count Nat.Prime 283 = 60 :=
-  extendCount (by decide) (by decide) countBelow191 (by decide +kernel)
+theorem c1 : Nat.count Nat.Prime 59 = 16 := step (l := 59) (d := 16) c0 (by decide +kernel) rfl rfl
+theorem c2 : Nat.count Nat.Prime 83 = 22 := step (l := 24) (d := 6) c1 (by decide +kernel) rfl rfl
+theorem c3 : Nat.count Nat.Prime 179 = 40 := step (l := 96) (d := 18) c2 (by decide +kernel) rfl rfl
+theorem c4 : Nat.count Nat.Prime 191 = 42 := step (l := 12) (d := 2) c3 (by decide +kernel) rfl rfl
+theorem c5 : Nat.count Nat.Prime 283 = 60 := step (l := 92) (d := 18) c4 (by decide +kernel) rfl rfl
+theorem c6 : Nat.count Nat.Prime 431 = 82 := step (l := 148) (d := 22) c5 (by decide +kernel) rfl rfl
+theorem c7 : Nat.count Nat.Prime 797 = 138 := step (l := 366) (d := 56) c6 (by decide +kernel) rfl rfl
+theorem c8 : Nat.count Nat.Prime 1087 = 180 := step (l := 290) (d := 42) c7 (by decide +kernel) rfl rfl
+theorem c9 : Nat.count Nat.Prime 1409 = 222 := step (l := 322) (d := 42) c8 (by decide +kernel) rfl rfl
+theorem c10 : Nat.count Nat.Prime 1741 = 270 := step (l := 332) (d := 48) c9 (by decide +kernel) rfl rfl
+theorem c11 : Nat.count Nat.Prime 2269 = 336 := step (l := 528) (d := 66) c10 (by decide +kernel) rfl rfl
+theorem c12 : Nat.count Nat.Prime 2351 = 348 := step (l := 82) (d := 12) c11 (by decide +kernel) rfl rfl
+theorem c13 : Nat.count Nat.Prime 4351 = 594 := step (l := 2000) (d := 246) c12 (by decide +kernel) rfl rfl
+theorem c14 : Nat.count Nat.Prime 6351 = 826 := step (l := 2000) (d := 232) c13 (by decide +kernel) rfl rfl
+theorem c15 : Nat.count Nat.Prime 7057 = 906 := step (l := 706) (d := 80) c14 (by decide +kernel) rfl rfl
+theorem c16 : Nat.count Nat.Prime 9057 = 1125 := step (l := 2000) (d := 219) c15 (by decide +kernel) rfl rfl
+theorem c17 : Nat.count Nat.Prime 11057 = 1338 := step (l := 2000) (d := 213) c16 (by decide +kernel) rfl rfl
+theorem c18 : Nat.count Nat.Prime 12301 = 1470 := step (l := 1244) (d := 132) c17 (by decide +kernel) rfl rfl
+theorem c19 : Nat.count Nat.Prime 14301 = 1677 := step (l := 2000) (d := 207) c18 (by decide +kernel) rfl rfl
+theorem c20 : Nat.count Nat.Prime 16301 = 1891 := step (l := 2000) (d := 214) c19 (by decide +kernel) rfl rfl
+theorem c21 : Nat.count Nat.Prime 16703 = 1932 := step (l := 402) (d := 41) c20 (by decide +kernel) rfl rfl
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow431 : Nat.count Nat.Prime 431 = 82 :=
-  extendCount (by decide) (by decide) countBelow283 (by decide +kernel)
+/-- If `q` is prime and there are `p - 1` primes below it, then `q` is prime(p) (for `1 ≤ p`). -/
+theorem pr_eq {p q : ℕ} (hq : isPr q = true) (hc : Nat.count Nat.Prime q = p - 1) : pr p = q := by
+  rw [pr, ← hc, Nat.nth_count (isPr_sound hq)]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow797 : Nat.count Nat.Prime 797 = 138 :=
-  extendCount (by decide) (by decide) countBelow431 (by decide +kernel)
+/-- The three primality conditions on p. -/
+def good (p : ℕ) : Prop :=
+  p.Prime ∧ (pr p - p + 1).Prime ∧ (pr (pr p - p + 1) - (pr p - p + 1) + 1).Prime
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow1087 : Nat.count Nat.Prime 1087 = 180 :=
-  extendCount (by decide) (by decide) countBelow797 (by decide +kernel)
+theorem good_of {p A B : ℕ} (hA : pr p = A) (hB : pr (A - p + 1) = B)
+    (h : (isPr p && isPr (A - p + 1) && isPr (B - (A - p + 1) + 1)) = true) : good p := by
+  simp only [Bool.and_eq_true] at h
+  rw [good, hA, hB]
+  exact ⟨isPr_sound h.1.1, isPr_sound h.1.2, isPr_sound h.2⟩
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow1409 : Nat.count Nat.Prime 1409 = 222 :=
-  extendCount (by decide) (by decide) countBelow1087 (by decide +kernel)
+/-- The values of p used by the witnesses. -/
+def goodP (p : ℕ) : Bool := p == 17 || p == 23 || p == 41 || p == 61 || p == 83 || p == 181 || p == 271 || p == 337
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow1741 : Nat.count Nat.Prime 1741 = 270 :=
-  extendCount (by decide) (by decide) countBelow1409 (by decide +kernel)
+theorem good_of_goodP {p : ℕ} (h : goodP p = true) : good p := by
+  simp only [goodP, Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with ((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl
+  · exact good_of (pr_eq (by decide +kernel) c1) (pr_eq (by decide +kernel) c4) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c2) (pr_eq (by decide +kernel) c5) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c3) (pr_eq (by decide +kernel) c7) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c5) (pr_eq (by decide +kernel) c9) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c6) (pr_eq (by decide +kernel) c12) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c8) (pr_eq (by decide +kernel) c15) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c10) (pr_eq (by decide +kernel) c18) (by decide +kernel)
+  · exact good_of (pr_eq (by decide +kernel) c11) (pr_eq (by decide +kernel) c21) (by decide +kernel)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow2063 : Nat.count Nat.Prime 2063 = 310 :=
-  extendCount (by decide) (by decide) countBelow1741 (by decide +kernel)
+/-- `totA k j` counts the `i < j` coprime to `k`. -/
+def totA (k : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | j + 1 => totA k j + if Nat.gcd k j == 1 then 1 else 0
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow2269 : Nat.count Nat.Prime 2269 = 336 :=
-  extendCount (by decide) (by decide) countBelow2063 (by decide +kernel)
+theorem totA_eq (k : ℕ) : ∀ j, totA k j = Nat.count (Nat.Coprime k) j
+  | 0 => by simp [totA]
+  | j + 1 => by
+    rw [Nat.count_succ, totA, totA_eq k j]
+    by_cases h : Nat.Coprime k j <;> simp [h, Nat.Coprime] at h ⊢
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow2351 : Nat.count Nat.Prime 2351 = 348 :=
-  extendCount (by decide) (by decide) countBelow2269 (by decide +kernel)
+/-- A computable totient. -/
+def tot (k : ℕ) : ℕ := totA k k
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow3051 : Nat.count Nat.Prime 3051 = 437 :=
-  extendCount (by decide) (by decide) countBelow2351 (by decide +kernel)
+theorem tot_eq (k : ℕ) : tot k = Nat.totient k := by
+  rw [tot, totA_eq, Nat.count_eq_card_filter_range, Nat.totient]
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow3751 : Nat.count Nat.Prime 3751 = 522 :=
-  extendCount (by decide) (by decide) countBelow3051 (by decide +kernel)
+/-- `k` is a witness for `n`. -/
+def ok (n k : ℕ) : Bool :=
+  decide (0 < k) && decide (k < n) && tot (n - k) % 3 == 0 && goodP (tot k + tot (n - k) / 3 + 1)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow4451 : Nat.count Nat.Prime 4451 = 604 :=
-  extendCount (by decide) (by decide) countBelow3751 (by decide +kernel)
+theorem P_of_ok {n k : ℕ} (h : ok n k = true) : P n k := by
+  simp only [ok, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  have hg := good_of_goodP h4
+  rw [tot_eq, tot_eq] at hg
+  rw [tot_eq] at h3
+  exact ⟨h1, h2, Nat.dvd_of_mod_eq_zero h3, hg⟩
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow5151 : Nat.count Nat.Prime 5151 = 686 :=
-  extendCount (by decide) (by decide) countBelow4451 (by decide +kernel)
+/-- Entry `i` of a packed witness literal (10 bits per entry). -/
+def wl (L i : ℕ) : ℕ := (L >>> (10 * i)) % 1024
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow5851 : Nat.count Nat.Prime 5851 = 768 :=
-  extendCount (by decide) (by decide) countBelow5151 (by decide +kernel)
+/-- Checks the witnesses in `L` for `b ≤ n < b + c`. -/
+def chk (b L c : ℕ) : Bool := (List.range c).all fun i => ok (b + i) (wl L i)
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow6551 : Nat.count Nat.Prime 6551 = 845 :=
-  extendCount (by decide) (by decide) countBelow5851 (by decide +kernel)
+theorem chk_sound {b L c : ℕ} (h : chk b L c = true) (n : ℕ) (h1 : b ≤ n) (h2 : n < b + c) :
+    ok n (wl L (n - b)) = true := by
+  have := List.all_eq_true.1 h (n - b) (List.mem_range.2 (by omega))
+  rwa [show b + (n - b) = n by omega] at this
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow7057 : Nat.count Nat.Prime 7057 = 906 :=
-  extendCount (by decide) (by decide) countBelow6551 (by decide +kernel)
+def L0 : ℕ :=
+  52145095884272056358603846702913891379117994711451024008507926737969925813469615545305587375813184592755815290733653481432198929621740123817907673145775549845684069959108463130304686911624935147539817907046555186799941337103949417434592263
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow7757 : Nat.count Nat.Prime 7757 = 983 :=
-  extendCount (by decide) (by decide) countBelow7057 (by decide +kernel)
+def L1 : ℕ :=
+  52399311406872496201372784943101783015721680591197207556467673514553964268637160228027585537390296563237978603896633453536415310252129955171705373278488445223491618214166663180154245328825808793921270260950691327966032208217603443462771722
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow8457 : Nat.count Nat.Prime 8457 = 1057 :=
-  extendCount (by decide) (by decide) countBelow7757 (by decide +kernel)
+def L2 : ℕ :=
+  214950868212838280609839723964736069275847557307048478462713492165162990961045622961907371827204347682454549692975312696154916544133398029024231193364568235727996587522999974867893513670228126076693224828719452965890917941880600738543970317
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow9157 : Nat.count Nat.Prime 9157 = 1134 :=
-  extendCount (by decide) (by decide) countBelow8457 (by decide +kernel)
+def L3 : ℕ :=
+  273569225525186780000001863455536875920697063529502162306930993433014110662730446502626114832213115530939495157656811357228681635768244759415135138469381336916201393598410523714028318009132749504507506310560510952388534310168810391712322572
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow9857 : Nat.count Nat.Prime 9857 = 1215 :=
-  extendCount (by decide) (by decide) countBelow9157 (by decide +kernel)
+def L4 : ℕ :=
+  970349970916923004545696975082828402316023418905957664482526556370837765751949580323309623945098513044543075071707789654563924901003367302171721538014859053103357484850344729798694045702126077502475075600744604474003396728645699165956901908
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow10557 : Nat.count Nat.Prime 10557 = 1288 :=
-  extendCount (by decide) (by decide) countBelow9857 (by decide +kernel)
+def L5 : ℕ :=
+  84792607747184284453022238526838391154227903641326305328143498321338436492110146884969226157997728132892294966720432369713391690424789273065249289033671386886160721902561772742199977841557179894115430692188232688877470684791304335365549064
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow11257 : Nat.count Nat.Prime 11257 = 1360 :=
-  extendCount (by decide) (by decide) countBelow10557 (by decide +kernel)
+def L6 : ℕ :=
+  651224275698725439941656156034476364463459446919256812118010291821170552898598246377044980177327553894866067616930839516364723419551722582115514266539909997770781118967967471573195992399266395189569653561309456490297370451340489467035297829
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow11957 : Nat.count Nat.Prime 11957 = 1433 :=
-  extendCount (by decide) (by decide) countBelow11257 (by decide +kernel)
+def L7 : ℕ :=
+  71769589267203175303462342536081626245240161808377414861663310472472815395583907638724155470144556857688622301977546999514712002752554194385680429203225356228417588522570909857119721639544368569837184423800371379975797945771266120865613834
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow12301 : Nat.count Nat.Prime 12301 = 1470 :=
-  extendCount (by decide) (by decide) countBelow11957 (by decide +kernel)
+def L8 : ℕ :=
+  709951346562902567496280280016536933303461804387288473252788967613132179631244716783980574781257988795071933412179073664940017077580112486107562234599624685536613110575790985014418523728151088108629994057503662628353469704729000031040874550
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow13001 : Nat.count Nat.Prime 13001 = 1547 :=
-  extendCount (by decide) (by decide) countBelow12301 (by decide +kernel)
+def L9 : ℕ :=
+  1028975438744414693037262901285397990932254121606821580864399835471364303053038944400134375944464982790097330145687164083172740658594994863920444428604296542942799543164903879246266497872617104522140811704757301096770488622764980118790123558
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow13701 : Nat.count Nat.Prime 13701 = 1620 :=
-  extendCount (by decide) (by decide) countBelow13001 (by decide +kernel)
+def L10 : ℕ :=
+  488463011717362867201139335501904314779797460827967910181662361062014416944603092310774098939413297610986735820183230920159295690883242248387754571298549567305654351081024834952107224007450668566839175649781957635670340833167902495430755375
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow14401 : Nat.count Nat.Prime 14401 = 1686 :=
-  extendCount (by decide) (by decide) countBelow13701 (by decide +kernel)
+def L11 : ℕ :=
+  63179963739603732694793525177494742349089197045567294178383286313184708949723328901993121894437700470207010978840734368995278050279619556490702642945366497843069066441099814509531058707069107598441735938437205399731790258162460529619209510635777087
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow14969 : Nat.count Nat.Prime 14969 = 1752 :=
-  extendCount (by decide) (by decide) countBelow14401 (by decide +kernel)
+theorem ch0 : chk 38 L0 80 = true := by decide +kernel
+theorem ch1 : chk 118 L1 80 = true := by decide +kernel
+theorem ch2 : chk 198 L2 80 = true := by decide +kernel
+theorem ch3 : chk 278 L3 80 = true := by decide +kernel
+theorem ch4 : chk 358 L4 80 = true := by decide +kernel
+theorem ch5 : chk 438 L5 80 = true := by decide +kernel
+theorem ch6 : chk 518 L6 80 = true := by decide +kernel
+theorem ch7 : chk 598 L7 80 = true := by decide +kernel
+theorem ch8 : chk 678 L8 80 = true := by decide +kernel
+theorem ch9 : chk 758 L9 80 = true := by decide +kernel
+theorem ch10 : chk 838 L10 80 = true := by decide +kernel
+theorem ch11 : chk 918 L11 83 = true := by decide +kernel
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow15669 : Nat.count Nat.Prime 15669 = 1828 :=
-  extendCount (by decide) (by decide) countBelow14969 (by decide +kernel)
+theorem exists_ok (n : ℕ) (h1 : 37 < n) (h2 : n ≤ 1000) : ∃ k, ok n k = true := by
+  by_cases c0 : n < 118
+  · exact ⟨_, chk_sound ch0 n (by omega) (by omega)⟩
+  by_cases c1 : n < 198
+  · exact ⟨_, chk_sound ch1 n (by omega) (by omega)⟩
+  by_cases c2 : n < 278
+  · exact ⟨_, chk_sound ch2 n (by omega) (by omega)⟩
+  by_cases c3 : n < 358
+  · exact ⟨_, chk_sound ch3 n (by omega) (by omega)⟩
+  by_cases c4 : n < 438
+  · exact ⟨_, chk_sound ch4 n (by omega) (by omega)⟩
+  by_cases c5 : n < 518
+  · exact ⟨_, chk_sound ch5 n (by omega) (by omega)⟩
+  by_cases c6 : n < 598
+  · exact ⟨_, chk_sound ch6 n (by omega) (by omega)⟩
+  by_cases c7 : n < 678
+  · exact ⟨_, chk_sound ch7 n (by omega) (by omega)⟩
+  by_cases c8 : n < 758
+  · exact ⟨_, chk_sound ch8 n (by omega) (by omega)⟩
+  by_cases c9 : n < 838
+  · exact ⟨_, chk_sound ch9 n (by omega) (by omega)⟩
+  by_cases c10 : n < 918
+  · exact ⟨_, chk_sound ch10 n (by omega) (by omega)⟩
+  exact ⟨_, chk_sound ch11 n (by omega) (by omega)⟩
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow16369 : Nat.count Nat.Prime 16369 = 1898 :=
-  extendCount (by decide) (by decide) countBelow15669 (by decide +kernel)
+theorem finite (n : ℕ) : {t : ℕ | P n t}.Finite := by
+  apply (Set.finite_Iic n).subset
+  intro t ht
+  have := ht.2.1
+  simp only [Set.mem_Iic]
+  omega
 
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem countBelow16703 : Nat.count Nat.Prime 16703 = 1932 :=
-  extendCount (by decide) (by decide) countBelow16369 (by decide +kernel)
-
-private theorem indexedPrime (j v : ℕ) (hv : v.Prime)
-    (hc : Nat.count Nat.Prime v = j - 1) : pr j = v := by
-  unfold pr
-  rw [← hc]
-  exact Nat.nth_count hv
-
-private abbrev PrimeCertificate (n : ℕ) : Prop :=
-  n < 130 ^ 2 ∧ fastPrime n = true
-
-private theorem primeOfCertificate {n : ℕ} (h : PrimeCertificate n) : n.Prime :=
-  (fastPrime_spec h.1).mp h.2
-
-private theorem primeChain (j v w : ℕ)
-    (hv : Nat.count Nat.Prime v = j - 1)
-    (hw : Nat.count Nat.Prime w = (v - j + 1) - 1)
-    (h : PrimeCertificate j ∧ PrimeCertificate v ∧ PrimeCertificate w ∧
-      PrimeCertificate (v - j + 1) ∧ PrimeCertificate (w - (v - j + 1) + 1)) :
-    j.Prime ∧ (pr j - j + 1).Prime ∧
-      (pr (pr j - j + 1) - (pr j - j + 1) + 1).Prime := by
-  rw [indexedPrime j v (primeOfCertificate h.2.1) hv,
-    indexedPrime (v - j + 1) w (primeOfCertificate h.2.2.1) hw]
-  exact ⟨primeOfCertificate h.1, primeOfCertificate h.2.2.2.1, primeOfCertificate h.2.2.2.2⟩
-
-private def starts : List ℕ := [17, 23, 41, 61, 83, 181, 271, 311, 337]
-
-private theorem chainOfMem {j : ℕ} (h : j ∈ starts) :
-    j.Prime ∧ (pr j - j + 1).Prime ∧
-      (pr (pr j - j + 1) - (pr j - j + 1) + 1).Prime := by
-  simp only [starts, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact primeChain 17 59 191 countBelow59 countBelow191 (by decide +kernel)
-  · exact primeChain 23 83 283 countBelow83 countBelow283 (by decide +kernel)
-  · exact primeChain 41 179 797 countBelow179 countBelow797 (by decide +kernel)
-  · exact primeChain 61 283 1409 countBelow283 countBelow1409 (by decide +kernel)
-  · exact primeChain 83 431 2351 countBelow431 countBelow2351 (by decide +kernel)
-  · exact primeChain 181 1087 7057 countBelow1087 countBelow7057 (by decide +kernel)
-  · exact primeChain 271 1741 12301 countBelow1741 countBelow12301 (by decide +kernel)
-  · exact primeChain 311 2063 14969 countBelow2063 countBelow14969 (by decide +kernel)
-  · exact primeChain 337 2269 16703 countBelow2269 countBelow16703 (by decide +kernel)
-
-private def fastTotient (n : ℕ) : ℕ :=
-  (n / ∏ r ∈ n.primeFactors, r) * ∏ r ∈ n.primeFactors, (r - 1)
-
-private theorem fastTotient_eq (n : ℕ) : fastTotient n = n.totient :=
-  (Nat.totient_eq_div_primeFactors_mul n).symm
-
--- Entry i gives a witness k for n = 38 + i.
-private def witnesses : Array ℕ := #[
-  7, 13, 9, 13, 5, 25, 13, 8, 3, 4, 11, 6, 15, 16, 3, 4, 15, 6, 28, 21,
-  15, 20, 15, 16, 5, 21, 28, 8, 38, 10, 5, 7, 28, 8, 16, 10, 9, 12, 14, 59,
-  36, 5, 18, 5, 8, 6, 8, 15, 10, 15, 12, 3, 4, 10, 6, 15, 16, 58, 24, 4,
-  20, 15, 16, 3, 4, 4, 6, 15, 16, 34, 24, 64, 20, 7, 7, 5, 24, 58, 8, 8,
-  10, 5, 12, 9, 8, 18, 10, 3, 12, 3, 4, 34, 6, 5, 33, 60, 8, 16, 10, 7,
-  12, 9, 35, 8, 13, 10, 14, 12, 68, 7, 18, 9, 21, 7, 17, 9, 14, 26, 52, 3,
-  4, 48, 6, 27, 18, 7, 52, 9, 44, 5, 15, 16, 8, 42, 10, 20, 12, 7, 5, 9,
-  32, 8, 32, 10, 14, 12, 32, 13, 18, 7, 40, 3, 4, 35, 6, 21, 14, 39, 48, 8,
-  18, 10, 28, 3, 4, 35, 6, 43, 60, 17, 36, 13, 15, 16, 56, 7, 20, 9, 34, 7,
-  24, 9, 14, 36, 26, 5, 14, 30, 8, 12, 18, 75, 12, 33, 24, 17, 78, 34, 50, 29,
-  30, 15, 16, 34, 44, 72, 20, 17, 78, 28, 24, 39, 34, 17, 66, 15, 16, 45, 34, 12,
-  20, 37, 32, 18, 24, 45, 48, 37, 32, 29, 30, 17, 48, 5, 92, 12, 8, 15, 10, 33,
-  12, 21, 20, 27, 48, 94, 24, 17, 28, 17, 60, 29, 30, 57, 40, 6, 36, 15, 16, 63,
-  13, 26, 20, 28, 32, 15, 16, 13, 21, 13, 20, 13, 30, 25, 24, 11, 66, 21, 48, 13,
-  30, 33, 26, 15, 16, 98, 22, 21, 20, 15, 16, 5, 24, 15, 8, 7, 10, 9, 12, 330,
-  24, 17, 14, 26, 30, 28, 18, 51, 30, 5, 114, 5, 8, 15, 10, 15, 12, 22, 20, 42,
-  20, 35, 24, 249, 24, 39, 58, 29, 30, 358, 30, 45, 48, 47, 3, 4, 66, 15, 16, 13,
-  108, 157, 20, 39, 60, 5, 24, 21, 8, 45, 10, 29, 12, 21, 28, 13, 44, 38, 26, 5,
-  28, 33, 8, 21, 10, 169, 12, 15, 16, 19, 28, 43, 20, 5, 42, 35, 24, 17, 10, 39,
-  12, 17, 30, 25, 42, 45, 38, 47, 84, 22, 67, 33, 52, 17, 66, 4, 32, 15, 16, 149,
-  8, 43, 20, 23, 12, 21, 24, 13, 32, 11, 34, 29, 30, 13, 86, 21, 40, 149, 78, 13,
-  26, 21, 28, 15, 48, 292, 26, 21, 28, 9, 36, 13, 26, 6, 28, 142, 36, 25, 18, 21,
-  58, 370, 36, 13, 26, 33, 28, 3, 42, 25, 6, 15, 16, 3, 36, 7, 20, 5, 28, 201,
-  8, 3, 10, 6, 12, 27, 18, 11, 44, 74, 109, 76, 42, 49, 50, 184, 38, 29, 66, 13,
-  37, 170, 93, 5, 171, 188, 8, 21, 10, 5, 12, 4, 8, 6, 10, 315, 12, 226, 62, 14,
-  41, 19, 36, 18, 105, 11, 58, 109, 42, 27, 86, 112, 316, 124, 25, 13, 22, 74, 430, 76,
-  38, 13, 98, 21, 73, 177, 13, 168, 26, 21, 28, 133, 171, 44, 26, 100, 28, 3, 36, 3,
-  4, 19, 6, 23, 36, 13, 69, 26, 73, 27, 42, 101, 125, 21, 39, 5, 55, 19, 8, 100,
-  10, 66, 12, 19, 57, 27, 46, 52, 36, 92, 63, 27, 61, 224, 42, 3, 4, 34, 6, 23,
-  165, 3, 4, 40, 6, 3, 4, 72, 6, 88, 5, 48, 54, 19, 53, 10, 284, 12, 54, 84,
-  226, 27, 46, 60, 93, 13, 232, 89, 304, 150, 13, 110, 38, 21, 236, 3, 4, 196, 26, 201,
-  28, 11, 214, 26, 38, 26, 242, 11, 36, 124, 65, 115, 22, 36, 42, 36, 41, 101, 22, 11,
-  54, 42, 41, 518, 248, 189, 117, 106, 65, 306, 22, 150, 202, 19, 322, 79, 37, 11, 474, 125,
-  202, 27, 268, 104, 37, 3, 4, 201, 6, 104, 75, 112, 38, 101, 61, 11, 57, 82, 29, 101,
-  298, 152, 51, 82, 57, 192, 22, 73, 54, 88, 63, 186, 256, 74, 147, 19, 178, 3, 4, 68,
-  6, 19, 25, 3, 4, 91, 6, 58, 35, 3, 4, 80, 6, 101, 38, 156, 61, 147, 27, 109,
-  38, 44, 266, 140, 438, 52, 17, 50, 322, 11, 54, 83, 77, 102, 158, 3, 4, 109, 6, 156,
-  22, 32, 172, 34, 402, 54, 230, 61, 93, 40, 196, 66, 322, 126, 99, 59, 320, 3, 4, 122,
-  6, 19, 148, 77, 244, 16, 21, 123, 5, 27, 268, 11, 5, 10, 202, 8, 37, 10, 438, 12,
-  38, 36, 22, 11, 202, 99, 220, 42, 128, 214, 504, 53, 276, 201, 22, 87, 54, 133, 178, 171,
-  244, 81, 63, 62, 184, 189, 226, 101, 122, 154, 124, 108, 232, 74, 118, 76, 107, 114, 37, 125,
-  160, 19, 236, 3, 4, 125, 6, 109, 218, 27, 170, 125, 250, 97, 218, 171, 222, 61, 57, 147,
-  38, 186, 228, 119, 63, 41, 218, 41, 25, 69, 230, 129, 192, 77, 37, 69, 54, 76, 378, 55,
-  104, 55, 104, 105, 5, 3, 4, 8, 6, 10, 112, 12, 92, 50, 57, 77, 266, 61, 13, 75,
-  63, 75, 162, 110, 198, 57, 21, 162, 82, 3, 4, 26, 6, 28, 88, 3, 4, 63, 6, 53,
-  106, 36, 25, 239, 76, 29, 100, 29, 74, 93, 33, 53, 156, 122, 110, 99, 110, 199, 64, 177,
-  122, 44, 68, 93, 136, 108, 168, 50, 348, 99, 154, 114, 208, 405, 58, 131, 58, 131, 122, 162,
-  104, 97, 108, 66, 37, 125, 414, 54, 112, 41, 96, 25, 106, 660, 124, 3, 4, 254, 6, 33,
-  126, 37, 25,
-]
-
-private def witness (n : ℕ) : ℕ := witnesses[n - 38]?.getD 0
-
-private abbrev ValidWitness (n k : ℕ) : Prop :=
-  0 < k ∧ k < n ∧ 3 ∣ fastTotient (n - k) ∧
-    fastTotient k + fastTotient (n - k) / 3 + 1 ∈ starts
-
-set_option maxRecDepth 4096 in
-set_option maxHeartbeats 0 in
-private theorem checkedBlock (b : ℕ) (hb : b < 16) :
-    ∀ i : Fin 64, 64 * b + (i : ℕ) < 963 →
-      ValidWitness (38 + (64 * b + (i : ℕ))) (witness (38 + (64 * b + (i : ℕ)))) := by
-  interval_cases b <;> decide +kernel
-
-private theorem witness_valid (n : ℕ) (hn : 38 ≤ n) (hN : n ≤ 1000) :
-    ValidWitness n (witness n) := by
-  have hidx : 64 * ((n - 38) / 64) + (n - 38) % 64 = n - 38 := by omega
-  have h := checkedBlock ((n - 38) / 64) (by omega)
-    ⟨(n - 38) % 64, by omega⟩ (by change 64 * ((n - 38) / 64) + (n - 38) % 64 < 963; omega)
-  simpa only [hidx, show 38 + (n - 38) = n by omega] using h
+end OMA.A235924H1
 
 theorem OMA.solution : OMA.R_oeis_a235924_R1.H1 := by
-  intro n hn hN
-  have hfinite : {k : ℕ | P n k}.Finite :=
-    (Set.finite_lt_nat n).subset (fun _ h => h.2.1)
-  apply (Set.ncard_pos hfinite).2
-  refine ⟨witness n, ?_⟩
-  obtain ⟨hk, hkn, hdiv, hmem⟩ := witness_valid n (by omega) hN
-  simp only [fastTotient_eq] at hdiv hmem
-  have hchain := chainOfMem (show p n (witness n) ∈ starts from hmem)
-  exact ⟨hk, hkn, hdiv, hchain⟩
+  intro n h1 h2
+  obtain ⟨k, hk⟩ := OMA.A235924H1.exists_ok n h1 h2
+  rw [OMA.S_oeis_a235924.a, Set.ncard_pos (OMA.A235924H1.finite n)]
+  exact ⟨k, OMA.A235924H1.P_of_ok hk⟩

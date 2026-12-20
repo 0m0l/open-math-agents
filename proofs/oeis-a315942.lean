@@ -71,11 +71,6 @@ theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = po
 
 theorem exists_F (v : V) : ∃ i, F v = pot v i := max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
-theorem cls (P : Fin 30 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) (h10 : P 10) (h11 : P 11) (h12 : P 12) (h13 : P 13) (h14 : P 14) (h15 : P 15) (h16 : P 16) (h17 : P 17) (h18 : P 18) (h19 : P 19) (h20 : P 20) (h21 : P 21) (h22 : P 22) (h23 : P 23) (h24 : P 24) (h25 : P 25) (h26 : P 26) (h27 : P 27) (h28 : P 28) (h29 : P 29) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29]
-
 def dl (e : Fin 30 × Fin 30 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
 theorem E_step : ∀ e ∈ E, ∀ j : Fin 6, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by decide +kernel
@@ -355,129 +350,12 @@ theorem farkas_ub (x y : ℤ) (s : Fin 30) (a1 a2 a3 : Fin 6) (t l1 l2 l3 : ℤ)
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, hx', hy', hk]
 
-theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
+theorem F_nonnegK (s : Fin 30) (x y : ℤ) : 0 ≤ F (x, y, s) := by
   by_contra hc
-  have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg6 (x y : ℤ) : 0 ≤ F (x, y, 6) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 6) k).trans (show F (x, y, 6) ≤ -1 by omega)
-  exact farkas_ub x y 6 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg7 (x y : ℤ) : 0 ≤ F (x, y, 7) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 7) k).trans (show F (x, y, 7) ≤ -1 by omega)
-  exact farkas_ub x y 7 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg8 (x y : ℤ) : 0 ≤ F (x, y, 8) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 8) k).trans (show F (x, y, 8) ≤ -1 by omega)
-  exact farkas_ub x y 8 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg9 (x y : ℤ) : 0 ≤ F (x, y, 9) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 9) k).trans (show F (x, y, 9) ≤ -1 by omega)
-  exact farkas_ub x y 9 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg10 (x y : ℤ) : 0 ≤ F (x, y, 10) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 10) k).trans (show F (x, y, 10) ≤ -1 by omega)
-  exact farkas_ub x y 10 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg11 (x y : ℤ) : 0 ≤ F (x, y, 11) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 11) k).trans (show F (x, y, 11) ≤ -1 by omega)
-  exact farkas_ub x y 11 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg12 (x y : ℤ) : 0 ≤ F (x, y, 12) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 12) k).trans (show F (x, y, 12) ≤ -1 by omega)
-  exact farkas_ub x y 12 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg13 (x y : ℤ) : 0 ≤ F (x, y, 13) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 13) k).trans (show F (x, y, 13) ≤ -1 by omega)
-  exact farkas_ub x y 13 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg14 (x y : ℤ) : 0 ≤ F (x, y, 14) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 14) k).trans (show F (x, y, 14) ≤ -1 by omega)
-  exact farkas_ub x y 14 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg15 (x y : ℤ) : 0 ≤ F (x, y, 15) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 15) k).trans (show F (x, y, 15) ≤ -1 by omega)
-  exact farkas_ub x y 15 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg16 (x y : ℤ) : 0 ≤ F (x, y, 16) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 16) k).trans (show F (x, y, 16) ≤ -1 by omega)
-  exact farkas_ub x y 16 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg17 (x y : ℤ) : 0 ≤ F (x, y, 17) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 17) k).trans (show F (x, y, 17) ≤ -1 by omega)
-  exact farkas_ub x y 17 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg18 (x y : ℤ) : 0 ≤ F (x, y, 18) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 18) k).trans (show F (x, y, 18) ≤ -1 by omega)
-  exact farkas_ub x y 18 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg19 (x y : ℤ) : 0 ≤ F (x, y, 19) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 19) k).trans (show F (x, y, 19) ≤ -1 by omega)
-  exact farkas_ub x y 19 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg20 (x y : ℤ) : 0 ≤ F (x, y, 20) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 20) k).trans (show F (x, y, 20) ≤ -1 by omega)
-  exact farkas_ub x y 20 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg21 (x y : ℤ) : 0 ≤ F (x, y, 21) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 21) k).trans (show F (x, y, 21) ≤ -1 by omega)
-  exact farkas_ub x y 21 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg22 (x y : ℤ) : 0 ≤ F (x, y, 22) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 22) k).trans (show F (x, y, 22) ≤ -1 by omega)
-  exact farkas_ub x y 22 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg23 (x y : ℤ) : 0 ≤ F (x, y, 23) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 23) k).trans (show F (x, y, 23) ≤ -1 by omega)
-  exact farkas_ub x y 23 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg24 (x y : ℤ) : 0 ≤ F (x, y, 24) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 24) k).trans (show F (x, y, 24) ≤ -1 by omega)
-  exact farkas_ub x y 24 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg25 (x y : ℤ) : 0 ≤ F (x, y, 25) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 25) k).trans (show F (x, y, 25) ≤ -1 by omega)
-  exact farkas_ub x y 25 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg26 (x y : ℤ) : 0 ≤ F (x, y, 26) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 26) k).trans (show F (x, y, 26) ≤ -1 by omega)
-  exact farkas_ub x y 26 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg27 (x y : ℤ) : 0 ≤ F (x, y, 27) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 27) k).trans (show F (x, y, 27) ≤ -1 by omega)
-  exact farkas_ub x y 27 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg28 (x y : ℤ) : 0 ≤ F (x, y, 28) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 28) k).trans (show F (x, y, 28) ≤ -1 by omega)
-  exact farkas_ub x y 28 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg29 (x y : ℤ) : 0 ≤ F (x, y, 29) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 29) k).trans (show F (x, y, 29) ≤ -1 by omega)
-  exact farkas_ub x y 29 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
+  have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  fin_cases s <;> exact farkas_ub x y _ 0 3 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
 
-theorem F_nonneg (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg0 v.1 v.2.1) (F_nonneg1 v.1 v.2.1) (F_nonneg2 v.1 v.2.1) (F_nonneg3 v.1 v.2.1) (F_nonneg4 v.1 v.2.1) (F_nonneg5 v.1 v.2.1) (F_nonneg6 v.1 v.2.1) (F_nonneg7 v.1 v.2.1) (F_nonneg8 v.1 v.2.1) (F_nonneg9 v.1 v.2.1) (F_nonneg10 v.1 v.2.1) (F_nonneg11 v.1 v.2.1) (F_nonneg12 v.1 v.2.1) (F_nonneg13 v.1 v.2.1) (F_nonneg14 v.1 v.2.1) (F_nonneg15 v.1 v.2.1) (F_nonneg16 v.1 v.2.1) (F_nonneg17 v.1 v.2.1) (F_nonneg18 v.1 v.2.1) (F_nonneg19 v.1 v.2.1) (F_nonneg20 v.1 v.2.1) (F_nonneg21 v.1 v.2.1) (F_nonneg22 v.1 v.2.1) (F_nonneg23 v.1 v.2.1) (F_nonneg24 v.1 v.2.1) (F_nonneg25 v.1 v.2.1) (F_nonneg26 v.1 v.2.1) (F_nonneg27 v.1 v.2.1) (F_nonneg28 v.1 v.2.1) (F_nonneg29 v.1 v.2.1) v.2.2
+theorem F_nonneg (v : V) : 0 ≤ F v := F_nonnegK v.2.2 v.1 v.2.1
 
 theorem near_box (x y : ℤ) (s : Fin 30) (hF : F (x, y, s) ≤ 2) :
     (-1) ≤ x ∧ x ≤ 1 ∧ (-1) ≤ y ∧ y ≤ 1 := by

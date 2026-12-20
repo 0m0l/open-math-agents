@@ -45,11 +45,11 @@ def BcN (i : ℕ) : ℕ := tgetN 799777993 5 i
 
 def CcN (s i : ℕ) : ℕ := tgetN (CcT s) 5 i
 
-lemma Ac_eq (i : Fin 6) : Ac i = (AcN i.val : ℤ) - 16 := rfl
+theorem Ac_eq (i : Fin 6) : Ac i = (AcN i.val : ℤ) - 16 := rfl
 
-lemma Bc_eq (i : Fin 6) : Bc i = (BcN i.val : ℤ) - 16 := rfl
+theorem Bc_eq (i : Fin 6) : Bc i = (BcN i.val : ℤ) - 16 := rfl
 
-lemma Cc_eq (s : Fin 10) (i : Fin 6) : Cc s i = (CcN s.val i.val : ℤ) - 16 := rfl
+theorem Cc_eq (s : Fin 10) (i : Fin 6) : Cc s i = (CcN s.val i.val : ℤ) - 16 := rfl
 
 
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
@@ -58,39 +58,46 @@ def pot (v : V) (i : Fin 6) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 /-- The largest facet potential at v. -/
 def F (v : V) : ℤ := max (max (max (max (max (pot v 0) (pot v 1)) (pot v 2)) (pot v 3)) (pot v 4)) (pot v 5)
 
-lemma le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))
-lemma le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
-lemma le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
-lemma le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
-lemma le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_right _ _)
-lemma le_F5 (v : V) : pot v 5 ≤ F v := le_max_right _ _
+theorem le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))
+theorem le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
+theorem le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
+theorem le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
+theorem le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_right _ _)
+theorem le_F5 (v : V) : pot v 5 ≤ F v := le_max_right _ _
 
-lemma le_F (v : V) (i : Fin 6) : pot v i ≤ F v := by
+theorem le_F (v : V) (i : Fin 6) : pot v i ≤ F v := by
   fin_cases i
   exacts [le_F0 v, le_F1 v, le_F2 v, le_F3 v, le_F4 v, le_F5 v]
 
-lemma F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) : F v ≤ t :=
+theorem F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) : F v ≤ t :=
   max_le (max_le (max_le (max_le (max_le (h0) h1) h2) h3) h4) h5
 
-lemma F_le_all (v : V) (t : ℤ) (h : ∀ i, pot v i ≤ t) : F v ≤ t :=
+theorem F_le_all (v : V) (t : ℤ) (h : ∀ i, pot v i ≤ t) : F v ≤ t :=
   F_le v t (h 0) (h 1) (h 2) (h 3) (h 4) (h 5)
 
-lemma max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = pot v i) :
+theorem max_ex {v : V} {a b : ℤ} (ha : ∃ i, a = pot v i) (hb : ∃ i, b = pot v i) :
     ∃ i, max a b = pot v i := by
   rcases max_choice a b with h | h <;> rw [h] <;> assumption
 
-lemma exists_F (v : V) : ∃ i, F v = pot v i :=
+theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
+/-- A statement about every vertex class follows from the statements about each class. -/
+theorem cls (P : Fin 10 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) (h9 : P 9) : ∀ s, P s := by
+  intro s
+  fin_cases s
+  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
+
+/-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 10 × Fin 10 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
-lemma E_step : ∀ e ∈ E, ∀ j : Fin 6, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
+theorem E_step : ∀ e ∈ E, ∀ j : Fin 6, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
   decide +kernel
 
-lemma E_move : ∀ e ∈ E, e.2.2.1 ≠ 0 ∨ e.2.2.2 ≠ 0 ∨ e.1 ≠ e.2.1 := by
+theorem E_move : ∀ e ∈ E, e.2.2.1 ≠ 0 ∨ e.2.2.2 ≠ 0 ∨ e.1 ≠ e.2.1 := by
   decide +kernel
 
-lemma adj_of_mem (e : Fin 10 × Fin 10 × ℤ × ℤ) (he : e ∈ E) (x y : ℤ) :
+theorem adj_of_mem (e : Fin 10 × Fin 10 × ℤ × ℤ) (he : e ∈ E) (x y : ℤ) :
     G.Adj (x, y, e.1) (x + e.2.2.1, y + e.2.2.2, e.2.1) := by
   rw [G, SimpleGraph.fromRel_adj]
   refine ⟨?_, Or.inl ⟨e, he, rfl, rfl, rfl, rfl⟩⟩
@@ -99,12 +106,12 @@ lemma adj_of_mem (e : Fin 10 × Fin 10 × ℤ × ℤ) (he : e ∈ E) (x y : ℤ)
   rcases E_move e he with h' | h' | h' <;> omega
 
 /-- Along an edge e the potential of facet j changes by dl e j. -/
-lemma shift (x y : ℤ) (e : Fin 10 × Fin 10 × ℤ × ℤ) (j : Fin 6) :
+theorem shift (x y : ℤ) (e : Fin 10 × Fin 10 × ℤ × ℤ) (j : Fin 6) :
     pot (x + e.2.2.1, y + e.2.2.2, e.2.1) j = pot (x, y, e.1) j + dl e j := by
   simp only [pot, dl]
   ring
 
-lemma lip (u w : V) (h : G.Adj u w) : F w ≤ F u + 1 := by
+theorem lip (u w : V) (h : G.Adj u w) : F w ≤ F u + 1 := by
   rw [G, SimpleGraph.fromRel_adj] at h
   obtain ⟨-, h | h⟩ := h
   · obtain ⟨e, he, h1, h2, h3, h4⟩ := h
@@ -130,20 +137,20 @@ lemma lip (u w : V) (h : G.Adj u w) : F w ≤ F u + 1 := by
     rw [shift x y e j] at hu
     omega
 
-lemma step_down (v w : V) (hadj : G.Adj v w) (h : ∀ j, pot w j ≤ F v - 1) : F w + 1 = F v := by
+theorem step_down (v w : V) (hadj : G.Adj v w) (h : ∀ j, pot w j ≤ F v - 1) : F w + 1 = F v := by
   have hw := F_le_all w (F v - 1) h
   have hl := lip w v hadj.symm
   omega
 
-lemma pair_of {a f b : ℤ} (hl : a ≤ f) (hf : f = b) : a ≤ b + 0 := by omega
+theorem pair_of {a f b : ℤ} (hl : a ≤ f) (hf : f = b) : a ≤ b + 0 := by omega
 
-lemma bound_of {r f b : ℤ} (hr : r < f) (hf : f = b) : r + 1 ≤ b := by omega
+theorem bound_of {r f b : ℤ} (hr : r < f) (hf : f = b) : r + 1 ≤ b := by omega
 
-lemma not_pair2 {a b : ℤ} (h : ¬ a ≤ b + (-2)) : b ≤ a + 1 := by omega
+theorem not_pair2 {a b : ℤ} (h : ¬ a ≤ b + (-2)) : b ≤ a + 1 := by omega
 
 /-- Three facts pot a_k ≤ pot b_k + t_k and a bound r ≤ pot i0 at (x, y, s), with multipliers
 whose x and y parts cancel and whose constants add up to a positive number, cannot hold together. -/
-lemma farkas (x y : ℤ) (s : Fin 10) (a1 b1 a2 b2 a3 b3 i0 : Fin 6) (t1 t2 t3 r l1 l2 l3 l0 : ℤ)
+theorem farkas (x y : ℤ) (s : Fin 10) (a1 b1 a2 b2 a3 b3 i0 : Fin 6) (t1 t2 t3 r l1 l2 l3 l0 : ℤ)
     (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ l0 ∧
       l1 * (Ac a1 - Ac b1) + l2 * (Ac a2 - Ac b2) + l3 * (Ac a3 - Ac b3) - l0 * Ac i0 = 0 ∧
       l1 * (Bc a1 - Bc b1) + l2 * (Bc a2 - Bc b2) + l3 * (Bc a3 - Bc b3) - l0 * Bc i0 = 0 ∧
@@ -196,11 +203,11 @@ def dlvN (p j : ℕ) : ℕ := tgetN 22831841549298881885531271005514720819028081
 
 def dlv (p : ℕ) (j : Fin 6) : ℤ := (dlvN p j.val : ℤ) - 8
 
-lemma dlv_neg (p : ℕ) (j : Fin 6) (h : dlvN p j.val + 1 ≤ 8) : dlv p j ≤ -1 := by
+theorem dlv_neg (p : ℕ) (j : Fin 6) (h : dlvN p j.val + 1 ≤ 8) : dlv p j ≤ -1 := by
   unfold dlv
   omega
 
-lemma dlv_le (p : ℕ) (j : Fin 6) (c : ℕ) (h : dlvN p j.val + 1 ≤ c + 8) : dlv p j ≤ (c : ℤ) - 1 := by
+theorem dlv_le (p : ℕ) (j : Fin 6) (c : ℕ) (h : dlvN p j.val + 1 ≤ c + 8) : dlv p j ≤ (c : ℤ) - 1 := by
   unfold dlv
   omega
 
@@ -253,7 +260,7 @@ def farCert (s : Fin 10) (i j : Fin 6) : Prop :=
       fmj i j * (Cc s i - Cc s j - 1) + fm0 i j * (3 - Cc s i)
 
 /-- Beyond F = 2, a facet that is not adjacent to a maximal facet i has slack at least 2. -/
-lemma far (s : Fin 10) (i j : Fin 6) (hc : farCert s i j) (x y : ℤ)
+theorem far (s : Fin 10) (i j : Fin 6) (hc : farCert s i j) (x y : ℤ)
     (h : F (x, y, s) = pot (x, y, s) i) (hF : 2 < F (x, y, s)) :
     pot (x, y, s) j ≤ pot (x, y, s) i + (-2) := by
   by_contra hc'
@@ -263,14 +270,14 @@ lemma far (s : Fin 10) (i j : Fin 6) (hc : farCert s i j) (x y : ℤ)
 /-- The slack class of a slack d ≥ 0: 2 when d ≥ 2, else d. -/
 def scl (d : ℤ) : Fin 3 := if 2 ≤ d then 2 else if d = 1 then 1 else 0
 
-lemma scl_le (d : ℤ) (hd : 0 ≤ d) : ((scl d).val : ℤ) ≤ d := by
+theorem scl_le (d : ℤ) (hd : 0 ≤ d) : ((scl d).val : ℤ) ≤ d := by
   have e2 : ((2 : Fin 3).val : ℤ) = 2 := rfl
   have e1 : ((1 : Fin 3).val : ℤ) = 1 := rfl
   have e0 : ((0 : Fin 3).val : ℤ) = 0 := rfl
   unfold scl
   split_ifs <;> omega
 
-lemma scl_eq (d : ℤ) (hd : 0 ≤ d) (h1 : (scl d).val ≤ 1) : d = (scl d).val := by
+theorem scl_eq (d : ℤ) (hd : 0 ≤ d) (h1 : (scl d).val ≤ 1) : d = (scl d).val := by
   have e2 : (2 : Fin 3).val = 2 := rfl
   have e1 : (1 : Fin 3).val = 1 := rfl
   have e0 : (0 : Fin 3).val = 0 := rfl
@@ -281,22 +288,12 @@ lemma scl_eq (d : ℤ) (hd : 0 ≤ d) (h1 : (scl d).val ≤ 1) : d = (scl d).val
 next and the previous facet: kind 0 names an edge by its position in E; kind 1 is a corner point
 within F ≤ 2 (multipliers mu1, mu2, mu0); kinds 2 and 3 are a line of the next or the previous
 facet without lattice points (modulus g). -/
-def ruleT (s : ℕ) : ℕ :=
-  match s with
-  | 0 => 27441409769286496413787773648033720171501229151328040985688449710936163305667702525351567045846519981035255633201950587002923269233262174948410613536132183458834303764172481639787965978314194032999131932631630027074878266870688541338972973456226128083219771163496703634390379897965396058308855062597783915568758653685098795903551677547079218271112003270983699424277376120684105930643066365877834854101893868486181235352355795335735879786984234060529537997229556361156906853364580632204463471387663561252350014863943626269847789652651505717462319534409583035525860880050930603898611008532087979241451014110139684209835958655502098325876448279414976141174189975318981481102380685828161
-  | 1 => 27441409778795424611886571145696494819062121641372998010067974174784194474084557076043769919229217744892754971451072863554276013468506251496160413610188690580418666359180284770208770700435955540634728442263778910471654162866851726849246607232413304028985452827668651286543811665042245195754639275151811480263074551190056188984280488450281610755683820189920884444039544480416778097734327025145160093224576483402066330551633850105350557724982234951946627728861004840512418174271650509354795902497564085346275894405254442908684967323107407663192922512192116818053061790837136973131706841032018763751728063856670749954260084913421751592032617022422429783539204802073361013202572159459393
-  | 2 => 27441409785134710077285769477471677698947131867393731252047769961138728834990657876017315489356690296693521805676719061242532667714938340403342093140710954385405114845037304936950476494161498772441555892783747103088557454059027286866161427976747293588142489523380528364608385266500684826976316017508459573338187336856056186794542047016667010507693439373510052205719066280138479520552460334322261014494172683100158147396232954884820564581829218298459449601514064127781898042852456878234944918477936205933795544893887448432494937514723239053758784128020428661527959675956696374141205570823268463620669034711579763307924036304401819315949087012673709203938255768065803690564387106693185
-  | 3 => 27441409796228459641734366558078248107445949057820603732098472219675483778117724579888920961200619423924486155910082777278030910696908047137774726557310690714758821185558079674131329065371386453546535644892453519782443517765346933097530893829302333139952129714579209620439617961064031283852934126484847441839484794874697838186892240175753424055220878374006999822502709214631745936755364686620157888097044407297134857364006480522452229687976088680181033581480267908102705921104589423874430191530911945201682090366924349401358017269648428453598430067991549661940538159737910868355661604047436492637677387705200281707726622974509332011955757787863659596707323061950803501115446161285185
-  | 4 => 27441409799398102374433965723965839547388454170868229324352503079758634416403379631264805257077020330736194970347065514972155311178838492546701057299285458643414416167697339724157707024240482642190263714267636495795680941955671540158044484550345395745278956407370325793234178487492307198229061382341801820406884163916278041462806498235049092472126366651432138232059259090255204043857998640144663393354018036314570724651376509031792266939212714050103904342204447651311573472888320854393095878324929491115497584067207877360803610215855056730399455340830855618381078480551518923690855856570997473007629487060325668258343385812085808253962518206010143802799990088445496756993287309729857
-  | 5 => 27441409810491851938882562804572410037820615649011307123491530067418689166817607928698768976383164585833039435182201290090681422355393232393623714762656206677769691941880455880800707408922630865713053370195067558353228115735189832827049973119018547349945210212032304638397768611698746485563360702092843609223566167226966644470250653125241838577494278735615580689424734554334990176600596048414808683447836363521339310266309116154164223886967282390128939846265098503257021001557580486834025615579926697904946179012107814177507781741576718250420831765360267163037843974661888096518239847782069666650922636708621423732710829167829658153021652622916895519842213686073830731023503112511553
-  | 6 => 27441409816831137404281761136347592917705625875032040365471325853773223527723708728672314546510637137633806269407847487778938076601825321300805394293178470482756140427737476047542413202648174097519880820715035750970131406927365392843964793863352536909102246907744181716462342213157186116785037444449491702298678952892966642280512211691627238329503897919204748451104256354056691599418729357591909604717432563097301194288017694269588268027829356799080296864763019778298745071265388251407174638247593119901671916856995597961767516462025455682946480362662804393634932178595992172044940388869311391015140386414473863200556805548944531806212929365019041025685399745211068025025879266795585
-  | 7 => 27441409829509708335080157799897959169075712053594292591545663602999385982457438440291768410675532690397210113420878346012524667687525420932101695454136716336180307291500558547155869434014636060760048326953840747082172487456192696413731992650981693342521064642650496649510142779692647259448593558257462886599861136849112917761832751930217975270580553856240905791407375145654664458154779582520337269447010713114081972227988022608979190390988411333562286660168247269829805225127328867502638336686628178939048293786508775461517651819394114521158405614680296385513203071524492520522628855790387537837934713829479669245862246000998138744300640955628077294049887925695003928483632279429185
-  | 8 => 27441409835848993800479356131673142048960722279615025833525459389353920343363539240265313980803005242197976947646524543700781321933957509839283374984658980141166755777357578713897575227740179292566875777473808939699075778648368256430646813395315682901678101338362373727574716381151086890670270300614110979674973922515112915572094310496603375022590173046621566198335370398407618846738490771553698758851388491290994914939713380562922430441005294199551148989360613988173262566509944842201712459409716386027668000264852842462611440584274135993323438933089469213503611170076298171559658381623349908259380351274700841353445227111454469813531543973464854382023069982466555239077876631576641
-  | 9 => 27441409845357921998578153629335916614588270481943777538816659124078651692935770194887350171504601733311941156143291016029691876028587333340322191276589971021168004710061006959214032290396869712535834752830217748061527546423029973157937407539710686724410626876864012475318172830425273171216019785443263129927534640063241113593210987425140384692076800653503677059428316378237577546596147922977273409840415218039950487059779684098630530032216255292667403347302285616682012939557013170941450081822463455238186759761313309611408821331766853300445645266518331400039705336112294929533685092621582592050825561036334146584096112155542064566358063675589818647840131939242673881460180346183745
-  | _ => 0
+def ruleT : ℕ := 1725104755917836127781310554924626618070100883629479832412449550519978416298345056174047929097512581756312612273965273830995975130968483206397026184912978389831158790102699546592290252493153487374007432707226166258820568817003440971939568221727806442355865034014805711326119549152512250273538745409137227956347950274019583676009285405036190080753768442236468754010527931301056990533518905696038185294393743669320852342813287001555040375012867070065467221833207642416522559163588570703336286818670103814048646978432507214988934356781587100563743799270948310445195271830366459730885079515545732141045538874784982827206309221890382831007163570993832521146379195442992131949527713125124421944942074882613816105042907393793868636318808686553528369731579364989866813639062096748394693347348546603843650929054571144759124413297987245770584236974858815256703074972504289711049776781343941463423665333992889242096997185959298688695085597957163410078501285439464791639963317243738607990
+def ruleV : ℕ := 531701163345283186557656232589235472213977293314441812720335642430012963953181825366237143402863117473753407635962494333014432369286163959214705759834808764809849536530434795273192625518975205827560549852868002887542571776160684191386237841547806640449832507114408608039880730275619929646125602115474150235944751870536010821066200180991027508980499732674110741478712334910062064166124289438768465125020130650682957722410567892045134405315507442846466304082633828000242220390977236588996186583268526123670321598795817297826812120360699113809699512222056887344049609090211705892802136505731390021833336437592795109736486098704320032325078077317043250601874729074986425608766610088860523366533610476081153835008
+def ruleW (s k : ℕ) : ℕ := ruleV >>> (42 * (ruleT >>> (6 * (s * 54 + k)) % 2 ^ 6)) % 2 ^ 42
 
 def rd (s : Fin 10) (i : Fin 6) (c1 c2 : Fin 3) (f : ℕ) : ℤ :=
-  tget (ruleT s.val) 7 64 (((i.val * 3 + c1.val) * 3 + c2.val) * 6 + f)
+  tget (ruleW s.val (((i.val * 3 + c1.val) * 3 + c2.val))) 7 64 f
 
 def rk (s : Fin 10) (i : Fin 6) (c1 c2 : Fin 3) : ℕ := (rd s i c1 c2 0).toNat
 
@@ -330,11 +327,11 @@ def ruleOK (s : Fin 10) (i : Fin 6) (c1 c2 : Fin 3) : Bool :=
 
 /-- All the tables: the far certificates for non-adjacent facets, the edge tables and the descent
 rules. -/
-lemma tables_ok : farOK = true ∧ farCOK = true ∧ dlOK = true ∧ (∀ s i c1 c2, ruleOK s i c1 c2 = true) := by
+theorem tables_ok : farOK = true ∧ farCOK = true ∧ dlOK = true ∧ (∀ s i c1 c2, ruleOK s i c1 c2 = true) := by
   decide +kernel
 
 /-- The far certificates hold in the integers: the natural-number checks moved across. -/
-lemma far_cert (s : Fin 10) (i j : Fin 6) (hij : nonadj i j) : farCert s i j := by
+theorem far_cert (s : Fin 10) (i j : Fin 6) (hij : nonadj i j) : farCert s i j := by
   have hn : nearB i.val j.val = false := by
     obtain ⟨h1, h2, h3⟩ := hij
     have e1 : j.val ≠ i.val := fun h => h1 (Fin.ext h)
@@ -363,7 +360,7 @@ lemma far_cert (s : Fin 10) (i j : Fin 6) (hij : nonadj i j) : farCert s i j := 
   ring_nf at ck ⊢
   linarith
 
-lemma edge_at (p : ℕ) (hp : p < 52) :
+theorem edge_at (p : ℕ) (hp : p < 52) :
     srcv p = (E.getD p (0, 0, 0, 0)).1.val ∧ ∀ j, dlv p j = dl (E.getD p (0, 0, 0, 0)) j := by
   have h := tables_ok.2.2.1
   unfold dlOK at h
@@ -381,7 +378,7 @@ lemma edge_at (p : ℕ) (hp : p < 52) :
   simp only [dlv, dl, Ac_eq, Bc_eq, Cc_eq, h1, h2]
   linear_combination hN
 
-lemma edge_tab (p : ℕ) (hp : p < 52) :
+theorem edge_tab (p : ℕ) (hp : p < 52) :
     (E.getD p (0, 0, 0, 0)).1.val = srcv p ∧ (E.getD p (0, 0, 0, 0)).2.1.val = dstv p ∧
       (E.getD p (0, 0, 0, 0)).2.2.1 + 1 = (dxv p : ℤ) ∧ (E.getD p (0, 0, 0, 0)).2.2.2 + 1 = (dyv p : ℤ) := by
   have h := tables_ok.2.2.1
@@ -389,7 +386,7 @@ lemma edge_tab (p : ℕ) (hp : p < 52) :
   simp only [List.all_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
   exact (h p hp).1
 
-lemma point_contra (x y : ℤ) (s : Fin 10) (i : Fin 6) (c1 c2 : ℤ) (u1 u2 u0 : ℤ) (hu0 : 0 < u0)
+theorem point_contra (x y : ℤ) (s : Fin 10) (i : Fin 6) (c1 c2 : ℤ) (u1 u2 u0 : ℤ) (hu0 : 0 < u0)
     (ha : u1 * (Ac i - Ac (nxt i)) + u2 * (Ac i - Ac (prv i)) = u0 * Ac i)
     (hb : u1 * (Bc i - Bc (nxt i)) + u2 * (Bc i - Bc (prv i)) = u0 * Bc i)
     (hc : u1 * (c1 - (Cc s i - Cc s (nxt i))) + u2 * (c2 - (Cc s i - Cc s (prv i))) + u0 * Cc s i ≤ u0 * 2)
@@ -403,12 +400,12 @@ lemma point_contra (x y : ℤ) (s : Fin 10) (i : Fin 6) (c1 c2 : ℤ) (u1 u2 u0 
   simp only [pot] at m1 m2 key
   nlinarith [ha', hb', m1, m2, key, hc]
 
-lemma dvd_contra (x y : ℤ) (a b c g : ℤ) (ha : g ∣ a) (hb : g ∣ b) (hc : ¬ g ∣ c) (e : a * x + b * y = c) :
+theorem dvd_contra (x y : ℤ) (a b c g : ℤ) (ha : g ∣ a) (hb : g ∣ b) (hc : ¬ g ∣ c) (e : a * x + b * y = c) :
     False :=
   hc (e ▸ dvd_add (dvd_mul_of_dvd_left ha x) (dvd_mul_of_dvd_left hb y))
 
 /-- Beyond F = 2 every vertex has a neighbor where F is one less. -/
-lemma far_step (s : Fin 10) (i : Fin 6) (x y : ℤ) (h : F (x, y, s) = pot (x, y, s) i)
+theorem far_step (s : Fin 10) (i : Fin 6) (x y : ℤ) (h : F (x, y, s) = pot (x, y, s) i)
     (hF : 2 < F (x, y, s)) : ∃ w, G.Adj (x, y, s) w ∧ F w + 1 = F (x, y, s) := by
   have p1 : 0 ≤ pot (x, y, s) i - pot (x, y, s) (nxt i) := by have := le_F (x, y, s) (nxt i); omega
   have p2 : 0 ≤ pot (x, y, s) i - pot (x, y, s) (prv i) := by have := le_F (x, y, s) (prv i); omega
@@ -473,7 +470,7 @@ lemma far_step (s : Fin 10) (i : Fin 6) (x y : ℤ) (h : F (x, y, s) = pot (x, y
     simp only [pot] at e2
     exact (dvd_contra x y _ _ _ _ ha hb hc (by linear_combination e2)).elim
 
-lemma far_desc (v : V) (hF : 2 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
+theorem far_desc (v : V) (hF : 2 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
   obtain ⟨x, y, s⟩ := v
   obtain ⟨i, hi⟩ := exists_F (x, y, s)
   exact far_step s i x y hi hF
@@ -481,7 +478,7 @@ lemma far_desc (v : V) (hF : 2 < F v) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
 /-- Three bounds pot a_k ≤ t and one linear fact px x + py y + q ≤ 0 at (x, y, s), with
 multipliers whose x and y parts cancel and whose constants add up to a positive number, cannot
 hold together. -/
-lemma farkas_ub (x y : ℤ) (s : Fin 10) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q lq : ℤ)
+theorem farkas_ub (x y : ℤ) (s : Fin 10) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q lq : ℤ)
     (hc : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ lq ∧
       l1 * Ac a1 + l2 * Ac a2 + l3 * Ac a3 + lq * px = 0 ∧
       l1 * Bc a1 + l2 * Bc a2 + l3 * Bc a3 + lq * py = 0 ∧
@@ -498,24 +495,24 @@ lemma farkas_ub (x y : ℤ) (s : Fin 10) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q 
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, e4, hx', hy', hk]
 
-lemma box_c0 : ∀ s : Fin 10, 0 < 7 * (Cc s 0 - 2) + 7 * (Cc s 5 - 2) + 0 * (Cc s 0 - 2) + 14 * 3 := by
+theorem box_c0 : ∀ s : Fin 10, 0 < 7 * (Cc s 0 - 2) + 7 * (Cc s 5 - 2) + 0 * (Cc s 0 - 2) + 14 * 3 := by
   decide +kernel
 
-lemma box_c1 : ∀ s : Fin 10, 0 < 7 * (Cc s 2 - 2) + 7 * (Cc s 3 - 2) + 0 * (Cc s 0 - 2) + 14 * 3 := by
+theorem box_c1 : ∀ s : Fin 10, 0 < 7 * (Cc s 2 - 2) + 7 * (Cc s 3 - 2) + 0 * (Cc s 0 - 2) + 14 * 3 := by
   decide +kernel
 
-lemma box_c2 : ∀ s : Fin 10, 0 < 1 * (Cc s 1 - 2) + 0 * (Cc s 0 - 2) + 0 * (Cc s 0 - 2) + 10 * 1 := by
+theorem box_c2 : ∀ s : Fin 10, 0 < 1 * (Cc s 1 - 2) + 0 * (Cc s 0 - 2) + 0 * (Cc s 0 - 2) + 10 * 1 := by
   decide +kernel
 
-lemma box_c3 : ∀ s : Fin 10, 0 < 1 * (Cc s 4 - 2) + 0 * (Cc s 0 - 2) + 0 * (Cc s 0 - 2) + 10 * 1 := by
+theorem box_c3 : ∀ s : Fin 10, 0 < 1 * (Cc s 4 - 2) + 0 * (Cc s 0 - 2) + 0 * (Cc s 0 - 2) + 10 * 1 := by
   decide +kernel
 
-lemma box_c4 : ∀ s : Fin 10, 0 < 1 * (Cc s 2 - (-1)) + 1 * (Cc s 5 - (-1)) + 0 * (Cc s 0 - (-1)) + 0 * 0 := by
+theorem box_c4 : ∀ s : Fin 10, 0 < 1 * (Cc s 2 - (-1)) + 1 * (Cc s 5 - (-1)) + 0 * (Cc s 0 - (-1)) + 0 * 0 := by
   decide +kernel
 
 /-- Every vertex with F at most 2 lies in the cells |x| ≤ 2, |y| ≤ 0 (one certificate per
 direction for all classes). -/
-lemma near_box (x y : ℤ) (s : Fin 10) (hF : F (x, y, s) ≤ 2) :
+theorem near_box (x y : ℤ) (s : Fin 10) (hF : F (x, y, s) ≤ 2) :
     -2 ≤ x ∧ x ≤ 2 ∧ -0 ≤ y ∧ y ≤ 0 := by
   have u := fun k => (le_F (x, y, s) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
@@ -524,7 +521,7 @@ lemma near_box (x y : ℤ) (s : Fin 10) (hF : F (x, y, s) ≤ 2) :
   · exact farkas_ub x y s 1 0 0 2 1 0 0 0 1 1 10 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c2 s⟩ (u _) (u _) (u _) (by omega)
   · exact farkas_ub x y s 4 0 0 2 1 0 0 0 (-1) 1 10 ⟨by norm_num, by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, box_c3 s⟩ (u _) (u _) (u _) (by omega)
 
-lemma F_nonneg (v : V) : 0 ≤ F v := by
+theorem F_nonneg (v : V) : 0 ≤ F v := by
   obtain ⟨x, y, s⟩ := v
   by_contra hc
   have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
@@ -541,12 +538,12 @@ def fnt (a b s : ℕ) (i : Fin 6) : ℕ :=
 
 def FN (a b s : ℕ) : ℕ := max (max (max (max (max (fnt a b s 0) (fnt a b s 1)) (fnt a b s 2)) (fnt a b s 3)) (fnt a b s 4)) (fnt a b s 5)
 
-lemma fnt_tab : ∀ s : Fin 10, ∀ i : Fin 6, (tgetN 1116192 5 i.val : ℤ) = Ac i + 1 ∧
+theorem fnt_tab : ∀ s : Fin 10, ∀ i : Fin 6, (tgetN 1116192 5 i.val : ℤ) = Ac i + 1 ∧
     (tgetN 591956995 5 i.val : ℤ) = Bc i + 10 ∧
     (tgetN 1051741906963942274467139246490253958490945532759159514609839245015328410 4 (s.val * 6 + i.val) : ℤ) = Cc s i - Ac i * 2 - Bc i * 0 + 6 := by
   decide +kernel
 
-lemma fnt_eq (a b : ℕ) (s : Fin 10) (i : Fin 6) :
+theorem fnt_eq (a b : ℕ) (s : Fin 10) (i : Fin 6) :
     (fnt a b s.val i : ℤ) = pot ((a : ℤ) - 2, (b : ℤ) - 0, s) i + (6 + 1 * a + 10 * b) := by
   obtain ⟨h1, h2, h3⟩ := fnt_tab s i
   simp only [fnt, pot]
@@ -554,7 +551,7 @@ lemma fnt_eq (a b : ℕ) (s : Fin 10) (i : Fin 6) :
   rw [h1, h2, h3]
   ring
 
-lemma FN_eq (a b : ℕ) (s : Fin 10) :
+theorem FN_eq (a b : ℕ) (s : Fin 10) :
     (FN a b s.val : ℤ) = F ((a : ℤ) - 2, (b : ℤ) - 0, s) + (6 + 1 * a + 10 * b) := by
   simp only [FN, F, Nat.cast_max, fnt_eq, max_add_add_right]
 
@@ -569,10 +566,10 @@ def nearOK : Bool :=
         FN (a + dxv (hint a b s) - 1) (b + dyv (hint a b s) - 1) (dstv (hint a b s)) + 1 + 11 ==
           FN a b s + 1 * dxv (hint a b s) + 10 * dyv (hint a b s))
 
-lemma nearOK_eq : nearOK = true := by
+theorem nearOK_eq : nearOK = true := by
   decide +kernel
 
-lemma near_desc (v : V) (hF : F v ≤ 2) (hv : v ≠ v0) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
+theorem near_desc (v : V) (hF : F v ≤ 2) (hv : v ≠ v0) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
   obtain ⟨x, y, s⟩ := v
   obtain ⟨hx1, hx2, hy1, hy2⟩ := near_box x y s hF
   have h := nearOK_eq
@@ -618,12 +615,12 @@ lemma near_desc (v : V) (hF : F v ≤ 2) (hv : v ≠ v0) : ∃ w, G.Adj v w ∧ 
     push_cast at cf
     omega
 
-lemma desc (v : V) (hv : v ≠ v0) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
+theorem desc (v : V) (hv : v ≠ v0) : ∃ w, G.Adj v w ∧ F w + 1 = F v := by
   by_cases hF : F v ≤ 2
   · exact near_desc v hF hv
   · exact far_desc v (by omega)
 
-lemma dist_eq_of_potential {W : Type*} (H : SimpleGraph W) (w0 : W) (f : W → ℕ)
+theorem dist_eq_of_potential {W : Type*} (H : SimpleGraph W) (w0 : W) (f : W → ℕ)
     (h0 : f w0 = 0) (hlip : ∀ u w, H.Adj u w → f w ≤ f u + 1)
     (hdesc : ∀ v, v ≠ w0 → ∃ w, H.Adj v w ∧ f w + 1 = f v) (v : W) :
     H.dist w0 v = f v := by
@@ -661,7 +658,7 @@ lemma dist_eq_of_potential {W : Type*} (H : SimpleGraph W) (w0 : W) (f : W → �
     omega
 
 /-- The graph distance from v0 is the largest facet potential. -/
-lemma dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
+theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
   apply dist_eq_of_potential G v0 (fun v => (F v).toNat)
   · show (F v0).toNat = 0
     decide
@@ -701,7 +698,7 @@ def ctabN (T B k : ℕ) : ℕ := Nat.mod (Nat.shiftRight T (Nat.mul B k)) (Nat.p
 /-- f 0 && ... && f (n - 1), by the recursor of ℕ: the kernel's cheapest loop. -/
 noncomputable def allR (n : ℕ) (f : ℕ → Bool) : Bool := Nat.rec true (fun k acc => f k && acc) n
 
-lemma allR_iff (n : ℕ) (f : ℕ → Bool) : allR n f = true ↔ ∀ k, k < n → f k = true := by
+theorem allR_iff (n : ℕ) (f : ℕ → Bool) : allR n f = true ↔ ∀ k, k < n → f k = true := by
   induction n with
   | zero => exact ⟨fun _ k hk => absurd hk (Nat.not_lt_zero k), fun _ => rfl⟩
   | succ n ih =>
@@ -718,7 +715,7 @@ lemma allR_iff (n : ℕ) (f : ℕ → Bool) : allR n f = true ↔ ∀ k, k < n �
 /-- f 0 + ... + f (n - 1), by the recursor of ℕ. -/
 noncomputable def sumR (n : ℕ) (f : ℕ → ℕ) : ℕ := Nat.rec 0 (fun k acc => Nat.add (f k) acc) n
 
-lemma sumR_eq (n : ℕ) (f : ℕ → ℕ) : sumR n f = ∑ k ∈ Finset.range n, f k := by
+theorem sumR_eq (n : ℕ) (f : ℕ → ℕ) : sumR n f = ∑ k ∈ Finset.range n, f k := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -729,7 +726,7 @@ lemma sumR_eq (n : ℕ) (f : ℕ → ℕ) : sumR n f = ∑ k ∈ Finset.range n,
 noncomputable def maxR (n : ℕ) (f : ℕ → ℕ) : ℕ :=
   Nat.rec 0 (fun k acc => cond (Nat.ble (f k) acc) acc (f k)) n
 
-lemma maxR_succ (n : ℕ) (f : ℕ → ℕ) : maxR (n + 1) f = max (f n) (maxR n f) := by
+theorem maxR_succ (n : ℕ) (f : ℕ → ℕ) : maxR (n + 1) f = max (f n) (maxR n f) := by
   show cond (Nat.ble (f n) (maxR n f)) (maxR n f) (f n) = _
   cases hb : Nat.ble (f n) (maxR n f)
   · have h : ¬ f n ≤ maxR n f := fun h => by
@@ -738,14 +735,14 @@ lemma maxR_succ (n : ℕ) (f : ℕ → ℕ) : maxR (n + 1) f = max (f n) (maxR n
     exact (max_eq_left (not_le.mp h).le).symm
   · exact (max_eq_right (Nat.le_of_ble_eq_true hb)).symm
 
-lemma maxR_le (n : ℕ) (f : ℕ → ℕ) (c : ℕ) (h : ∀ k, k < n → f k ≤ c) : maxR n f ≤ c := by
+theorem maxR_le (n : ℕ) (f : ℕ → ℕ) (c : ℕ) (h : ∀ k, k < n → f k ≤ c) : maxR n f ≤ c := by
   induction n with
   | zero => exact Nat.zero_le c
   | succ n ih =>
     rw [maxR_succ]
     exact max_le (h n (Nat.lt_succ_self n)) (ih (fun k hk => h k (Nat.lt_succ_of_lt hk)))
 
-lemma le_maxR (n : ℕ) (f : ℕ → ℕ) (k : ℕ) (hk : k < n) : f k ≤ maxR n f := by
+theorem le_maxR (n : ℕ) (f : ℕ → ℕ) (k : ℕ) (hk : k < n) : f k ≤ maxR n f := by
   induction n with
   | zero => exact absurd hk (Nat.not_lt_zero k)
   | succ n ih =>
@@ -755,14 +752,14 @@ lemma le_maxR (n : ℕ) (f : ℕ → ℕ) (k : ℕ) (hk : k < n) : f k ≤ maxR 
     · rw [h]
       exact le_max_left _ _
 
-lemma nmod (x y : ℕ) : Nat.mod x y = x % y := rfl
+theorem nmod (x y : ℕ) : Nat.mod x y = x % y := rfl
 
-lemma ndiv (x y : ℕ) : Nat.div x y = x / y := rfl
+theorem ndiv (x y : ℕ) : Nat.div x y = x / y := rfl
 
 /-- f a && ... && f (a + w - 1): one piece of a kernel check. -/
 noncomputable def allI (a w : ℕ) (f : ℕ → Bool) : Bool := allR w fun t => f (Nat.add a t)
 
-lemma allI_get (a w : ℕ) (f : ℕ → Bool) (h : allI a w f = true) (k : ℕ) (h1 : a ≤ k)
+theorem allI_get (a w : ℕ) (f : ℕ → Bool) (h : allI a w f = true) (k : ℕ) (h1 : a ≤ k)
     (h2 : k < a + w) : f k = true := by
   have := (allR_iff _ _).1 h (k - a) (by omega)
   rwa [Nat.add_eq, Nat.add_sub_cancel' h1] at this
@@ -774,11 +771,11 @@ def BW (i : ℕ) : ℕ := tgetN 799777993 5 i
 
 def CW (s i : ℕ) : ℕ := tgetN (CcT s) 5 i
 
-lemma A_W (i : Fin 6) : Ac i = (AW i.val : ℤ) - 16 := rfl
+theorem A_W (i : Fin 6) : Ac i = (AW i.val : ℤ) - 16 := rfl
 
-lemma B_W (i : Fin 6) : Bc i = (BW i.val : ℤ) - 16 := rfl
+theorem B_W (i : Fin 6) : Bc i = (BW i.val : ℤ) - 16 := rfl
 
-lemma C_W (s : Fin 10) (i : Fin 6) : Cc s i = (CW s.val i.val : ℤ) - 16 := rfl
+theorem C_W (s : Fin 10) (i : Fin 6) : Cc s i = (CW s.val i.val : ℤ) - 16 := rfl
 
 def gcV (k : ℕ) : ℕ := ctabN 1708449 4 k
 
@@ -813,7 +810,7 @@ def be (i : Fin 6) : ℤ := beN i.val
 def primK : PLift (∀ i : Fin 6, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1) :=
   ⟨by decide +kernel⟩
 
-lemma prim : ∀ i : Fin 6, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1 := primK.down
+theorem prim : ∀ i : Fin 6, Ac i = gc i * Ap i ∧ Bc i = gc i * Bp i ∧ 0 < gc i ∧ al i * Ap i + be i * Bp i = 1 := primK.down
 
 /-- Potential j changes by Dm i j along the line of facet i, per lattice step. -/
 def Dm (i j : Fin 6) : ℤ := Ac j * Bp i - Bc j * Ap i
@@ -823,18 +820,18 @@ def ka (i j : Fin 6) : ℤ := Ac j * al i + Bc j * be i
 def orientK : PLift (∀ i : Fin 6, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0) :=
   ⟨by decide +kernel⟩
 
-lemma orient : ∀ i : Fin 6, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0 := orientK.down
+theorem orient : ∀ i : Fin 6, 0 < Dm i (i - 1) ∧ Dm i (i + 1) < 0 := orientK.down
 
 /-- The point with parameter u on the line Ap i x + Bp i y = c, in class s. -/
 def par (s : Fin 10) (i : Fin 6) (c u : ℤ) : V :=
   (al i * c + Bp i * u, be i * c - Ap i * u, s)
 
-lemma pot_par (s : Fin 10) (i j : Fin 6) (c u : ℤ) :
+theorem pot_par (s : Fin 10) (i j : Fin 6) (c u : ℤ) :
     pot (par s i c u) j = ka i j * c + Dm i j * u + Cc s j := by
   simp only [pot, par, ka, Dm]
   ring
 
-lemma par_inv (v : V) (i : Fin 6) :
+theorem par_inv (v : V) (i : Fin 6) :
     v = par v.2.2 i (Ap i * v.1 + Bp i * v.2.1) (be i * v.1 - al i * v.2.1) := by
   obtain ⟨x, y, s⟩ := v
   have hb := (prim i).2.2.2
@@ -843,13 +840,13 @@ lemma par_inv (v : V) (i : Fin 6) :
   · linear_combination (-x) * hb
   · linear_combination (-y) * hb
 
-lemma pot_lev (v : V) (i : Fin 6) : pot v i = gc i * (Ap i * v.1 + Bp i * v.2.1) + Cc v.2.2 i := by
+theorem pot_lev (v : V) (i : Fin 6) : pot v i = gc i * (Ap i * v.1 + Bp i * v.2.1) + Cc v.2.2 i := by
   obtain ⟨h1, h2, -, -⟩ := prim i
   simp only [pot]
   rw [h1, h2]
   ring
 
-lemma par_inj (s : Fin 10) (i : Fin 6) (c : ℤ) : Function.Injective (par s i c) := by
+theorem par_inj (s : Fin 10) (i : Fin 6) (c : ℤ) : Function.Injective (par s i c) := by
   intro u u' h
   simp only [par, Prod.mk.injEq] at h
   have hb := (prim i).2.2.2
@@ -862,7 +859,7 @@ lemma par_inj (s : Fin 10) (i : Fin 6) (c : ℤ) : Function.Injective (par s i c
   linarith
 
 /-- Some facet attains the maximum. -/
-lemma F_attained (v : V) : ∃ k : Fin 6, pot v k = F v := by
+theorem F_attained (v : V) : ∃ k : Fin 6, pot v k = F v := by
   by_contra hne
   have h : ∀ k, pot v k ≤ F v - 1 := fun k => by
     have h1 := le_F v k
@@ -874,11 +871,11 @@ lemma F_attained (v : V) : ∃ k : Fin 6, pot v k = F v := by
 /-- The first facet attaining the maximum. -/
 noncomputable def fi (v : V) : Fin 6 := Fin.find (fun k => pot v k = F v) (F_attained v)
 
-lemma fi_spec (v : V) : pot v (fi v) = F v ∧ ∀ j, j < fi v → pot v j < F v :=
+theorem fi_spec (v : V) : pot v (fi v) = F v ∧ ∀ j, j < fi v → pot v j < F v :=
   ⟨Fin.find_spec (F_attained v), fun j hj =>
     lt_of_le_of_ne (le_F v j) (Fin.find_min (F_attained v) hj)⟩
 
-lemma fi_iff (v : V) (i : Fin 6) : fi v = i ↔ pot v i = F v ∧ ∀ j, j < i → pot v j < F v := by
+theorem fi_iff (v : V) (i : Fin 6) : fi v = i ↔ pot v i = F v ∧ ∀ j, j < i → pot v j < F v := by
   constructor
   · rintro rfl
     exact fi_spec v
@@ -889,12 +886,12 @@ lemma fi_iff (v : V) (i : Fin 6) : fi v = i ↔ pot v i = F v ∧ ∀ j, j < i �
     · exact h
     · exact absurd h1 (ne_of_lt (g2 _ h))
 
-lemma ite01 (c : Prop) [Decidable c] : (0 : ℤ) ≤ (if c then 1 else 0) ∧ (if c then 1 else 0 : ℤ) ≤ 1 := by
+theorem ite01 (c : Prop) [Decidable c] : (0 : ℤ) ≤ (if c then 1 else 0) ∧ (if c then 1 else 0 : ℤ) ≤ 1 := by
   split_ifs <;> norm_num
 
 /-- On the sphere F = n, the first maximal facet is i exactly when potential i is n and every
 potential j is at most n - [j < i]. -/
-lemma piece_iff (v : V) (i : Fin 6) (n : ℤ) :
+theorem piece_iff (v : V) (i : Fin 6) (n : ℤ) :
     (F v = n ∧ fi v = i) ↔ (pot v i = n ∧ ∀ j, pot v j ≤ n - (if j < i then 1 else 0)) := by
   rw [fi_iff]
   constructor
@@ -925,12 +922,12 @@ def ekV (k : ℕ) : ℕ := ctabN 32 1 k
 def fin_prevK : PLift (∀ i : Fin 6, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ)) :=
   ⟨by decide +kernel⟩
 
-lemma fin_prev : ∀ i : Fin 6, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ) := fin_prevK.down
+theorem fin_prev : ∀ i : Fin 6, (i - 1).val = prevF i.val ∧ (if i - 1 < i then (1 : ℤ) else 0) = (ehV i.val : ℤ) := fin_prevK.down
 
 def fin_nextK : PLift (∀ i : Fin 6, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ)) :=
   ⟨by decide +kernel⟩
 
-lemma fin_next : ∀ i : Fin 6, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ) := fin_nextK.down
+theorem fin_next : ∀ i : Fin 6, (i + 1).val = nextF i.val ∧ (if i + 1 < i then (1 : ℤ) else 0) = (ekV i.val : ℤ) := fin_nextK.down
 
 /-! The Farkas multipliers (cf1, cf2, cf3, cf0) of the facet pair (i, j): cf1 times
 (pot_(i-1) ≤ pot_i - [i-1 < i]) plus cf2 times (pot_(i+1) ≤ pot_i - [i+1 < i]) plus cf3 times
@@ -995,15 +992,15 @@ noncomputable def certS (s : ℕ) : Bool := allR 6 fun i => allR 6 fun j => near
 def certCK0 : PLift (allI 0 10 certS = true) :=
   ⟨by decide +kernel⟩
 
-lemma cert_ok (s : ℕ) (hs : s < 10) : certS s = true := by
+theorem cert_ok (s : ℕ) (hs : s < 10) : certS s = true := by
   exact allI_get _ _ _ certCK0.down s (by omega) (by omega)
 
-lemma beq_ff (x y : ℕ) (h : x ≠ y) : Nat.beq x y = false := by
+theorem beq_ff (x y : ℕ) (h : x ≠ y) : Nat.beq x y = false := by
   cases hb : Nat.beq x y
   · rfl
   · exact absurd (Nat.eq_of_beq_eq_true hb) h
 
-lemma near_false (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) :
+theorem near_false (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) :
     nearB i.val j.val = false := by
   obtain ⟨a1, -⟩ := fin_prev i
   obtain ⟨b1, -⟩ := fin_next i
@@ -1015,7 +1012,7 @@ lemma near_false (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i +
 
 /-- The gradient parts of the certificates hold in the integers: the natural-number check moved
 across. -/
-lemma certG_ok (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) : certG i j := by
+theorem certG_ok (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) : certG i j := by
   obtain ⟨a1, -⟩ := fin_prev i
   obtain ⟨b1, -⟩ := fin_next i
   have hk := (allR_iff _ _).1 ((allR_iff _ _).1 certGK.down i.val i.isLt) j.val j.isLt
@@ -1031,7 +1028,7 @@ lemma certG_ok (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1
 
 /-- The constant parts of the certificates hold in the integers: the natural-number check moved
 across. -/
-lemma certC_ok (s : Fin 10) (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) :
+theorem certC_ok (s : Fin 10) (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 : j ≠ i + 1) :
     certC s i j := by
   obtain ⟨a1, a2⟩ := fin_prev i
   obtain ⟨b1, b2⟩ := fin_next i
@@ -1044,7 +1041,7 @@ lemma certC_ok (s : Fin 10) (i j : Fin 6) (e1 : j ≠ i - 1) (e2 : j ≠ i) (e3 
   ring_nf at ck ⊢
   linarith
 
-lemma farkas4 (v : V) (h i k j : Fin 6) (e1 e2 r l1 l2 l3 l0 : ℤ)
+theorem farkas4 (v : V) (h i k j : Fin 6) (e1 e2 r l1 l2 l3 l0 : ℤ)
     (hl : 0 ≤ l1 ∧ 0 ≤ l2 ∧ 0 ≤ l3 ∧ 0 ≤ l0)
     (hx : l1 * (Ac h - Ac i) + l2 * (Ac k - Ac i) + l3 * (Ac i - Ac j) - l0 * Ac i = 0)
     (hy : l1 * (Bc h - Bc i) + l2 * (Bc k - Bc i) + l3 * (Bc i - Bc j) - l0 * Bc i = 0)
@@ -1067,7 +1064,7 @@ lemma farkas4 (v : V) (h i k j : Fin 6) (e1 e2 r l1 l2 l3 l0 : ℤ)
 /-- The level of the line of facet i through the points of class s with pot_i = n. -/
 def lev (s : Fin 10) (i : Fin 6) (n : ℤ) : ℤ := (n - Cc s i) / gc i
 
-lemma lev_mul (s : Fin 10) (i : Fin 6) (n : ℤ) (hd : (n - Cc s i) % gc i = 0) :
+theorem lev_mul (s : Fin 10) (i : Fin 6) (n : ℤ) (hd : (n - Cc s i) % gc i = 0) :
     gc i * lev s i n = n - Cc s i :=
   Int.mul_ediv_cancel' (Int.dvd_of_emod_eq_zero hd)
 
@@ -1079,38 +1076,38 @@ def hi (s : Fin 10) (i : Fin 6) (n : ℤ) : ℤ := Rb s i (i - 1) n / Dm i (i - 
 
 def lo (s : Fin 10) (i : Fin 6) (n : ℤ) : ℤ := -(Rb s i (i + 1) n / (-Dm i (i + 1)))
 
-lemma pot_le_iff (s : Fin 10) (i j : Fin 6) (n u : ℤ) :
+theorem pot_le_iff (s : Fin 10) (i j : Fin 6) (n u : ℤ) :
     pot (par s i (lev s i n) u) j ≤ n - (if j < i then 1 else 0) ↔ Dm i j * u ≤ Rb s i j n := by
   rw [pot_par, Rb]
   constructor <;> intro h <;> linarith
 
-lemma le_hi_iff (s : Fin 10) (i : Fin 6) (n u : ℤ) :
+theorem le_hi_iff (s : Fin 10) (i : Fin 6) (n u : ℤ) :
     u ≤ hi s i n ↔ Dm i (i - 1) * u ≤ Rb s i (i - 1) n := by
   rw [hi, Int.le_ediv_iff_mul_le (orient i).1, mul_comm]
 
-lemma lo_le_iff (s : Fin 10) (i : Fin 6) (n u : ℤ) :
+theorem lo_le_iff (s : Fin 10) (i : Fin 6) (n u : ℤ) :
     lo s i n ≤ u ↔ Dm i (i + 1) * u ≤ Rb s i (i + 1) n := by
   have hd : 0 < -Dm i (i + 1) := by linarith [(orient i).2]
   rw [lo, neg_le, Int.le_ediv_iff_mul_le hd]
   constructor <;> intro h <;> linarith
 
-lemma ka_self (i : Fin 6) : ka i i = gc i := by
+theorem ka_self (i : Fin 6) : ka i i = gc i := by
   obtain ⟨h1, h2, -, hb⟩ := prim i
   rw [ka, h1, h2]
   linear_combination (gc i) * hb
 
-lemma Dm_self (i : Fin 6) : Dm i i = 0 := by
+theorem Dm_self (i : Fin 6) : Dm i i = 0 := by
   obtain ⟨h1, h2, -, -⟩ := prim i
   rw [Dm, h1, h2]
   ring
 
-lemma pot_par_self (s : Fin 10) (i : Fin 6) (n u : ℤ) (hd : (n - Cc s i) % gc i = 0) :
+theorem pot_par_self (s : Fin 10) (i : Fin 6) (n u : ℤ) (hd : (n - Cc s i) % gc i = 0) :
     pot (par s i (lev s i n) u) i = n := by
   rw [pot_par, ka_self, Dm_self, lev_mul s i n hd]
   ring
 
 /-- From n = 2 on, the points of the interval [lo, hi] are the piece. -/
-lemma par_piece (s : Fin 10) (i : Fin 6) (n u : ℤ) (hn : 2 ≤ n)
+theorem par_piece (s : Fin 10) (i : Fin 6) (n u : ℤ) (hn : 2 ≤ n)
     (hd : (n - Cc s i) % gc i = 0) (h1 : lo s i n ≤ u) (h2 : u ≤ hi s i n) :
     ∀ j, pot (par s i (lev s i n) u) j ≤ n - (if j < i then 1 else 0) := by
   have hi' := pot_par_self s i n u hd
@@ -1138,7 +1135,7 @@ lemma par_piece (s : Fin 10) (i : Fin 6) (n u : ℤ) (hn : 2 ≤ n)
 def cbK : PLift ((allR 10 fun s => allR 6 fun i => Nat.ble (CW s i) 22 && Nat.ble 16 (Nat.add (CW s i) 6)) = true) :=
   ⟨by decide +kernel⟩
 
-lemma Cbound (s : Fin 10) (j : Fin 6) : -6 ≤ Cc s j ∧ Cc s j ≤ 6 := by
+theorem Cbound (s : Fin 10) (j : Fin 6) : -6 ≤ Cc s j ∧ Cc s j ≤ 6 := by
   have h := (allR_iff _ _).1 ((allR_iff _ _).1 cbK.down s.val s.isLt) j.val j.isLt
   simp only [Bool.and_eq_true, Nat.ble_eq, Nat.add_eq] at h
   rw [C_W]
@@ -1157,13 +1154,13 @@ def box_pairsK : PLift (1 * Ac 2 + 1 * Ac 3 = 2 ∧ 1 * Bc 2 + 1 * Bc 3 = 0 ∧
     1 * Ac 1 + 0 * Ac 1 = 0 ∧ 1 * Bc 1 + 0 * Bc 1 = (-10)) :=
   ⟨by decide +kernel⟩
 
-lemma box_pairs : 1 * Ac 2 + 1 * Ac 3 = 2 ∧ 1 * Bc 2 + 1 * Bc 3 = 0 ∧
+theorem box_pairs : 1 * Ac 2 + 1 * Ac 3 = 2 ∧ 1 * Bc 2 + 1 * Bc 3 = 0 ∧
     1 * Ac 0 + 1 * Ac 5 = (-2) ∧ 1 * Bc 0 + 1 * Bc 5 = 0 ∧
     1 * Ac 4 + 0 * Ac 4 = 0 ∧ 1 * Bc 4 + 0 * Bc 4 = 10 ∧
     1 * Ac 1 + 0 * Ac 1 = 0 ∧ 1 * Bc 1 + 0 * Bc 1 = (-10) := box_pairsK.down
 
 /-- Each weighted pair of facets bounds one coordinate by F. -/
-lemma coord_le (x y : ℤ) (s : Fin 10) :
+theorem coord_le (x y : ℤ) (s : Fin 10) :
     2 * x ≤ 2 * F (x, y, s) + 12 ∧
     2 * (-x) ≤ 2 * F (x, y, s) + 12 ∧
     10 * y ≤ 1 * F (x, y, s) + 6 ∧
@@ -1199,7 +1196,7 @@ lemma coord_le (x y : ℤ) (s : Fin 10) :
   have l3 := Cbound s 1
   refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
-lemma mem_Bx (v : V) (n : ℤ) (h : F v ≤ n) : v ∈ Bx n := by
+theorem mem_Bx (v : V) (n : ℤ) (h : F v ≤ n) : v ∈ Bx n := by
   obtain ⟨x, y, s⟩ := v
   obtain ⟨b1, b2, b3, b4⟩ := coord_le x y s
   have h0 := F_nonneg (x, y, s)
@@ -1210,7 +1207,7 @@ lemma mem_Bx (v : V) (n : ℤ) (h : F v ≤ n) : v ∈ Bx n := by
 noncomputable def PF (s : Fin 10) (i : Fin 6) (n : ℤ) : Finset V :=
   (Bx n).filter (fun v => v.2.2 = s ∧ F v = n ∧ fi v = i)
 
-lemma piece_eq (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) :
+theorem piece_eq (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) :
     PF s i n = if (n - Cc s i) % gc i = 0 then
       (Finset.Icc (lo s i n) (hi s i n)).image (par s i (lev s i n)) else ∅ := by
   split_ifs with hd
@@ -1244,7 +1241,7 @@ lemma piece_eq (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) :
 def inner (s : Fin 10) (i : Fin 6) (n : ℤ) : ℤ :=
   if (n - Cc s i) % gc i = 0 then hi s i n + 1 - lo s i n else 0
 
-lemma card_piece (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) :
+theorem card_piece (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) :
     (PF s i n).card = (inner s i n).toNat := by
   rw [piece_eq s i n hn, inner]
   split_ifs
@@ -1254,14 +1251,14 @@ lemma card_piece (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) :
 /-- The number of points with F = n. -/
 noncomputable def cnt (n : ℤ) : ℕ := Set.ncard {v : V | F v = n}
 
-lemma cnt_eq_card (n : ℤ) : cnt n = ((Bx n).filter (fun v => F v = n)).card := by
+theorem cnt_eq_card (n : ℤ) : cnt n = ((Bx n).filter (fun v => F v = n)).card := by
   rw [cnt, ← Set.ncard_coe_finset]
   congr 1
   ext v
   simp only [Set.mem_ofPred_eq, Finset.coe_filter]
   exact ⟨fun h => ⟨mem_Bx v n (le_of_eq h), h⟩, fun h => h.2⟩
 
-lemma cnt_eq_sum (n : ℤ) : cnt n = ∑ p : Fin 10 × Fin 6, (PF p.1 p.2 n).card := by
+theorem cnt_eq_sum (n : ℤ) : cnt n = ∑ p : Fin 10 × Fin 6, (PF p.1 p.2 n).card := by
   rw [cnt_eq_card, Finset.card_eq_sum_card_fiberwise (f := fun v => (v.2.2, fi v))
     (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
   refine Finset.sum_congr rfl (fun p _ => ?_)
@@ -1302,9 +1299,9 @@ def mk (i : Fin 6) : ℤ := mkN i.val
 def shift_okK : PLift (∀ i : Fin 6, (10 : ℤ) = gc i * Lq i ∧ 10 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 10 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i) :=
   ⟨by decide +kernel⟩
 
-lemma shift_ok : ∀ i : Fin 6, (10 : ℤ) = gc i * Lq i ∧ 10 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 10 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i := shift_okK.down
+theorem shift_ok : ∀ i : Fin 6, (10 : ℤ) = gc i * Lq i ∧ 10 - ka i (i - 1) * Lq i = Dm i (i - 1) * mh i ∧ 10 - ka i (i + 1) * Lq i = (-Dm i (i + 1)) * mk i := shift_okK.down
 
-lemma inner_shift (s : Fin 10) (i : Fin 6) (n : ℤ) :
+theorem inner_shift (s : Fin 10) (i : Fin 6) (n : ℤ) :
     inner s i (n + 10) = inner s i n + (if (n - Cc s i) % gc i = 0 then mh i + mk i else 0) := by
   obtain ⟨e0, e1, e2⟩ := shift_ok i
   have hg := (prim i).2.2.1
@@ -1329,10 +1326,10 @@ lemma inner_shift (s : Fin 10) (i : Fin 6) (n : ℤ) :
 def Gs (n : ℤ) : ℤ :=
   ∑ q : Fin 10 × Fin 6, (if (n - Cc q.1 q.2) % gc q.2 = 0 then mh q.2 + mk q.2 else 0)
 
-lemma S_shift (n : ℤ) : S (n + 10) = S n + Gs n := by
+theorem S_shift (n : ℤ) : S (n + 10) = S n + Gs n := by
   simp only [S, Gs, inner_shift, Finset.sum_add_distrib]
 
-lemma Gs_periodic (x q : ℤ) : Gs (x + 10 * q) = Gs x := by
+theorem Gs_periodic (x q : ℤ) : Gs (x + 10 * q) = Gs x := by
   simp only [Gs]
   refine Finset.sum_congr rfl (fun r _ => ?_)
   have e : x + 10 * q - Cc r.1 r.2 = (x - Cc r.1 r.2) + gc r.2 * (Lq r.2 * q) := by
@@ -1371,7 +1368,7 @@ def dk (i : Fin 6) : ℤ := dkV i.val
 def tab_facetK : PLift (∀ i : Fin 6, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i) :=
   ⟨by decide +kernel⟩
 
-lemma tab_facet : ∀ i : Fin 6, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i := tab_facetK.down
+theorem tab_facet : ∀ i : Fin 6, uh i = gc i - ka i (i - 1) ∧ dh i = Dm i (i - 1) ∧ uk i = gc i - ka i (i + 1) ∧ dk i = -Dm i (i + 1) ∧ (mhkV i.val : ℤ) = mh i + mk i := tab_facetK.down
 
 def PP (s i : ℕ) : ℕ := ctabN 6740398344448582841099907306197873839564155348397903594297665847440 4 (Nat.add i (Nat.mul 6 s))
 
@@ -1398,9 +1395,9 @@ noncomputable def pieceOK : Bool :=
 def pieceOK_eqK : PLift (pieceOK = true) :=
   ⟨by decide +kernel⟩
 
-lemma pieceOK_eq : pieceOK = true := pieceOK_eqK.down
+theorem pieceOK_eq : pieceOK = true := pieceOK_eqK.down
 
-lemma piece_facts (s : Fin 10) (i : Fin 6) :
+theorem piece_facts (s : Fin 10) (i : Fin 6) :
     PP s.val i.val < gcV i.val ∧
     (2 : ℤ) - Cc s i = gc i * ((QQ s.val i.val : ℤ) - 2) + PP s.val i.val ∧
     (AH s.val i.val : ℤ) = uh i * ((QQ s.val i.val : ℤ) - 2) +
@@ -1447,13 +1444,13 @@ def wN (s i : ℕ) : ℕ := Nat.add (WH s i) (WK s i)
 /-- The length of piece (s, i) at 2 + r from its natural-number form. -/
 def innerZ (s i r : ℕ) : ℤ := if divN s i r = true then (lenN s i r : ℤ) - (wN s i : ℤ) else 0
 
-lemma ediv_shift (X : ℤ) (N W d : ℕ) (hd : 0 < d) (h : X + d * W = N) :
+theorem ediv_shift (X : ℤ) (N W d : ℕ) (hd : 0 < d) (h : X + d * W = N) :
     X / d = ((N / d : ℕ) : ℤ) - W := by
   rw [Int.natCast_ediv, show X = (N : ℤ) + (-(W : ℤ)) * d by linear_combination h,
     Int.add_mul_ediv_right _ _ (by exact_mod_cast hd.ne')]
   ring
 
-lemma div_nat (s : Fin 10) (i : Fin 6) (r : ℕ) :
+theorem div_nat (s : Fin 10) (i : Fin 6) (r : ℕ) :
     ((2 : ℤ) + r - Cc s i) % gc i = 0 ↔ divN s.val i.val r = true := by
   obtain ⟨-, hQ, -, -⟩ := piece_facts s i
   rw [show (2 : ℤ) + r - Cc s i = ((PP s.val i.val + r : ℕ) : ℤ) + gc i * ((QQ s.val i.val : ℤ) - 2) by
@@ -1461,7 +1458,7 @@ lemma div_nat (s : Fin 10) (i : Fin 6) (r : ℕ) :
   simp only [divN, Nat.beq_eq, Nat.add_eq, nmod]
   rw [show gc i = ((gcV i.val : ℕ) : ℤ) from rfl, ← Int.natCast_emod, Nat.cast_eq_zero]
 
-lemma inner_nat (s : Fin 10) (i : Fin 6) (r : ℕ) (hr : r < 10) :
+theorem inner_nat (s : Fin 10) (i : Fin 6) (r : ℕ) (hr : r < 10) :
     inner s i ((2 : ℤ) + r) = innerZ s.val i.val r := by
   obtain ⟨hP, hQ, hAh, hAk⟩ := piece_facts s i
   obtain ⟨f1, f2, f3, f4, -⟩ := tab_facet i
@@ -1534,18 +1531,27 @@ def dv (t : ℕ) : ℕ := dtabV (t % 10)
 def b (n : ℕ) : ℕ :=
   if n < 1 then initV n else dv (n - 1) * ((n - 1) / 10) + tblV ((n - 1) % 10)
 
-lemma b_step (n : ℕ) (hn : 1 ≤ n) : b (n + 10) = b n + dv (n - 1) := by
+theorem b_step (n : ℕ) (hn : 1 ≤ n) : b (n + 10) = b n + dv (n - 1) := by
   rw [b, b, if_neg (show ¬ (n + 10 < 1) by omega), if_neg (show ¬ (n < 1) by omega),
     show n + 10 - 1 = n - 1 + 10 by omega, dv, dv, Nat.add_mod_right,
     Nat.add_div_right _ (by norm_num : 0 < 10)]
   ring
 
-lemma b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 10) = b n + 1 * dv (n - 1) := by
+theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 10) = b n + 1 * dv (n - 1) := by
   rw [b, b, if_neg (show ¬ (n + 10 < 1) by omega), if_neg (show ¬ (n < 1) by omega),
     show n + 10 - 1 = n - 1 + 10 * 1 by omega, dv, dv, Nat.add_mul_mod_self_left,
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 10)]
   ring
 
+/-- b on the residue class of 1 + j mod 10. -/
+theorem b_res (k j : ℕ) (hj : j < 10) : b (10 * k + (1 + j)) = dv j * k + tblV j := by
+  rw [b, if_neg (show ¬ (10 * k + (1 + j) < 1) by omega),
+    show 10 * k + (1 + j) - 1 = j + 10 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
+    Nat.add_mul_div_left _ _ (by norm_num : 0 < 10), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
+  ring
+
+/-- The window at n = 2 + r: every piece length is nonnegative, the closed form agrees with b, and
+the growth over 10 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
   (allR 10 fun s => allR 6 fun i => !divN s i r || Nat.ble (wN s i) (lenN s i r)) &&
     Nat.beq (sumR 10 fun s => sumR 6 fun i => cond (divN s i r) (Nat.sub (lenN s i r) (wN s i)) 0)
@@ -1558,7 +1564,7 @@ noncomputable def periodR (r : ℕ) : Bool :=
 def periodK0 : PLift (allI 0 10 periodR = true) :=
   ⟨by decide +kernel⟩
 
-lemma period_facts (r : ℕ) (hr : r < 10) :
+theorem period_facts (r : ℕ) (hr : r < 10) :
     (∀ s, s < 10 → ∀ i, i < 6 → divN s i r = true → wN s i ≤ lenN s i r) ∧
     (sumR 10 fun s => sumR 6 fun i => cond (divN s i r) (lenN s i r - wN s i) 0) = b (2 + r) ∧
     (sumR 10 fun s => sumR 6 fun i => cond (divN s i r) (mhkV i) 0) = 1 * dv (1 + r) := by
@@ -1571,28 +1577,28 @@ lemma period_facts (r : ℕ) (hr : r < 10) :
   rw [hd] at h4
   simpa using h4
 
-lemma innerZ_eq (s i r : ℕ) (hs : s < 10) (hi : i < 6) (hr : r < 10) :
+theorem innerZ_eq (s i r : ℕ) (hs : s < 10) (hi : i < 6) (hr : r < 10) :
     innerZ s i r = ((cond (divN s i r) (lenN s i r - wN s i) 0 : ℕ) : ℤ) := by
   rw [innerZ]
   cases hd : divN s i r
   · simp
   · rw [if_pos rfl, cond_true, Nat.cast_sub ((period_facts r hr).1 s hs i hi hd)]
 
-lemma sumR2 (f : ℕ → ℕ → ℕ) :
+theorem sumR2 (f : ℕ → ℕ → ℕ) :
     ((sumR 10 fun s => sumR 6 fun i => f s i : ℕ) : ℤ) = ∑ q : Fin 10 × Fin 6, (f q.1.val q.2.val : ℤ) := by
   rw [Fintype.sum_prod_type, sumR_eq, Nat.cast_sum,
     ← Fin.sum_univ_eq_sum_range (fun s => ((sumR 6 fun i => f s i : ℕ) : ℤ)) 10]
   refine Finset.sum_congr rfl (fun s _ => ?_)
   rw [sumR_eq, Nat.cast_sum, ← Fin.sum_univ_eq_sum_range (fun i => (f s.val i : ℤ)) 6]
 
-lemma S_window (r : ℕ) (hr : r < 10) : S ((2 : ℤ) + r) = b (2 + r) := by
+theorem S_window (r : ℕ) (hr : r < 10) : S ((2 : ℤ) + r) = b (2 + r) := by
   have h := congrArg (Nat.cast : ℕ → ℤ) (period_facts r hr).2.1
   rw [sumR2] at h
   rw [← h, S]
   refine Finset.sum_congr rfl (fun q _ => ?_)
   rw [inner_nat q.1 q.2 r hr, innerZ_eq _ _ _ q.1.isLt q.2.isLt hr]
 
-lemma Gs_window (r : ℕ) (hr : r < 10) : Gs ((2 : ℤ) + r) = ((1 * dv (1 + r) : ℕ) : ℤ) := by
+theorem Gs_window (r : ℕ) (hr : r < 10) : Gs ((2 : ℤ) + r) = ((1 * dv (1 + r) : ℕ) : ℤ) := by
   have h := congrArg (Nat.cast : ℕ → ℤ) (period_facts r hr).2.2
   rw [sumR2] at h
   rw [← h, Gs]
@@ -1606,7 +1612,7 @@ lemma Gs_window (r : ℕ) (hr : r < 10) : Gs ((2 : ℤ) + r) = ((1 * dv (1 + r) 
     rfl
 
 /-- Every piece length is nonnegative from n = 2 on: checked on one period, then shifted. -/
-lemma inner_nonneg (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) : 0 ≤ inner s i n := by
+theorem inner_nonneg (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) : 0 ≤ inner s i n := by
   obtain ⟨t, rfl⟩ : ∃ t : ℕ, n = 2 + t := ⟨(n - 2).toNat, by omega⟩
   induction t using Nat.strong_induction_on with
   | _ t ih =>
@@ -1622,14 +1628,14 @@ lemma inner_nonneg (s : Fin 10) (i : Fin 6) (n : ℤ) (hn : 2 ≤ n) : 0 ≤ inn
         exact Nat.cast_nonneg _
       split_ifs <;> linarith
 
-lemma cnt_eq_S (n : ℤ) (hn : 2 ≤ n) : (cnt n : ℤ) = S n := by
+theorem cnt_eq_S (n : ℤ) (hn : 2 ≤ n) : (cnt n : ℤ) = S n := by
   rw [cnt_eq_sum, S, Nat.cast_sum]
   refine Finset.sum_congr rfl (fun p _ => ?_)
   rw [card_piece p.1 p.2 n hn]
   exact Int.toNat_of_nonneg (inner_nonneg p.1 p.2 n hn)
 
 /-- The growth of b over 10 terms is that of S, from the window by periodicity. -/
-lemma grow (n : ℕ) (hn : 2 ≤ n) : (1 : ℤ) * (dv (n - 1) : ℤ) = Gs n := by
+theorem grow (n : ℕ) (hn : 2 ≤ n) : (1 : ℤ) * (dv (n - 1) : ℤ) = Gs n := by
   have hr : (n - 2) % 10 < 10 := Nat.mod_lt _ (by norm_num)
   have e1 : (n : ℤ) = ((2 : ℤ) + (((n - 2) % 10 : ℕ) : ℤ)) + 10 * (((n - 2) / 10 : ℕ) : ℤ) := by
     omega
@@ -1641,7 +1647,7 @@ lemma grow (n : ℕ) (hn : 2 ≤ n) : (1 : ℤ) * (dv (n - 1) : ℤ) = Gs n := b
   push_cast
   ring
 
-lemma S_eq_b (n : ℕ) (hn : 2 ≤ n) : S n = b n := by
+theorem S_eq_b (n : ℕ) (hn : 2 ≤ n) : S n = b n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases h : n < 12
@@ -1664,7 +1670,7 @@ The points with F ≤ 1 lie in the box -7 ≤ x ≤ 7, -0 ≤ y ≤ 0 (`small_bo
 coordinates a = x + 7, b = y + 0 every potential is PtN - NtN (`pot_box`), so F is their largest
 difference FN (`F_FN`), and the kernel counts the box points on each level (`smallOK`). -/
 
-lemma small_box (x y : ℤ) (s : Fin 10) (h : F (x, y, s) ≤ 1) :
+theorem small_box (x y : ℤ) (s : Fin 10) (h : F (x, y, s) ≤ 1) :
     -7 ≤ x ∧ x ≤ 7 ∧ -0 ≤ y ∧ y ≤ 0 := by
   obtain ⟨b1, b2, b3, b4⟩ := coord_le x y s
   omega
@@ -1674,7 +1680,7 @@ def PtN (i a b s : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.mul (AW i) a) 11
 
 def NtN (i a b : ℕ) : ℕ := Nat.add (Nat.add (Nat.mul (AW i) 7) 16) (Nat.add (Nat.mul 16 a) (Nat.mul 16 b))
 
-lemma pot_box (a b : ℕ) (s : Fin 10) (i : Fin 6) :
+theorem pot_box (a b : ℕ) (s : Fin 10) (i : Fin 6) :
     pot ((a : ℤ) - 7, (b : ℤ) - 0, s) i = (PtN i.val a b s.val : ℤ) - NtN i.val a b := by
   simp only [pot, PtN, NtN, A_W, B_W, C_W, Nat.add_eq, Nat.mul_eq]
   push_cast
@@ -1683,7 +1689,7 @@ lemma pot_box (a b : ℕ) (s : Fin 10) (i : Fin 6) :
 /-- F at the box point (a, b, s), in natural numbers. -/
 noncomputable def FN (a b s : ℕ) : ℕ := maxR 6 fun i => Nat.sub (PtN i a b s) (NtN i a b)
 
-lemma F_FN (a b : ℕ) (s : Fin 10) : F ((a : ℤ) - 7, (b : ℤ) - 0, s) = (FN a b s.val : ℤ) := by
+theorem F_FN (a b : ℕ) (s : Fin 10) : F ((a : ℤ) - 7, (b : ℤ) - 0, s) = (FN a b s.val : ℤ) := by
   have h0 := F_nonneg ((a : ℤ) - 7, (b : ℤ) - 0, s)
   simp only [FN, Nat.sub_eq]
   apply le_antisymm
@@ -1713,7 +1719,7 @@ noncomputable def smallR (f : ℕ) : Bool := Nat.beq (cntB f) (b f)
 def smallK0 : PLift (allI 0 2 smallR = true) :=
   ⟨by decide +kernel⟩
 
-lemma small_eq (n : ℕ) (h1 : 0 ≤ n) (h2 : n < 2) : cntB n = b n := by
+theorem small_eq (n : ℕ) (h1 : 0 ≤ n) (h2 : n < 2) : cntB n = b n := by
   have h : smallR n = true := by
     exact allI_get _ _ _ smallK0.down n (by omega) (by omega)
   simpa only [smallR, Nat.beq_eq] using h
@@ -1721,7 +1727,7 @@ lemma small_eq (n : ℕ) (h1 : 0 ≤ n) (h2 : n < 2) : cntB n = b n := by
 /-- The box points by natural-number coordinates. -/
 def ib (q : ℕ × ℕ × Fin 10) : V := ((q.1 : ℤ) - 7, (q.2.1 : ℤ) - 0, q.2.2)
 
-lemma ib_inj : Function.Injective ib := by
+theorem ib_inj : Function.Injective ib := by
   rintro ⟨a, b, s⟩ ⟨a', b', s'⟩ h
   simp only [ib, Prod.mk.injEq] at h
   obtain ⟨h1, h2, rfl⟩ := h
@@ -1729,7 +1735,7 @@ lemma ib_inj : Function.Injective ib := by
   have e2 : b = b' := by omega
   rw [e1, e2]
 
-lemma cnt_small (f : ℕ) (hf : f ≤ 1) : cnt f = cntB f := by
+theorem cnt_small (f : ℕ) (hf : f ≤ 1) : cnt f = cntB f := by
   have hs : {v : V | F v = (f : ℤ)} = ↑(((Finset.range 15 ×ˢ (Finset.range 1 ×ˢ Finset.univ)).filter
       (fun q : ℕ × ℕ × Fin 10 => FN q.1 q.2.1 q.2.2.val = f)).image ib) := by
     ext ⟨x, y, s⟩
@@ -1769,7 +1775,7 @@ n + 10, the closed form per residue (`a_closed`), the controls, the recurrence a
 their base cases checked by the kernel on b. -/
 
 /-- The sphere of radius n in the graph is the level set F = n. -/
-lemma a_eq_cnt (n : ℕ) : a n = cnt n := by
+theorem a_eq_cnt (n : ℕ) : a n = cnt n := by
   rw [a, cnt]
   congr 1
   ext v
@@ -1777,12 +1783,12 @@ lemma a_eq_cnt (n : ℕ) : a n = cnt n := by
   have := F_nonneg v
   omega
 
-lemma a_eq_S (n : ℕ) (hn : 2 ≤ n) : (a n : ℤ) = S n := by
+theorem a_eq_S (n : ℕ) (hn : 2 ≤ n) : (a n : ℤ) = S n := by
   rw [a_eq_cnt]
   exact cnt_eq_S n (by exact_mod_cast hn)
 
 /-- The coordination sequence in closed form. -/
-lemma a_eq_b (n : ℕ) : a n = b n := by
+theorem a_eq_b (n : ℕ) : a n = b n := by
   rcases (show n < 2 ∨ 2 ≤ n by omega) with h | h
   · rw [a_eq_cnt, cnt_small _ (by omega)]
     exact small_eq n (by omega) h
@@ -1790,12 +1796,92 @@ lemma a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
+def dconst_baseK : PLift (∀ r : ℕ, r < 10 → dtabV r = 52) :=
+  ⟨by decide +kernel⟩
+
+theorem dconst_base : ∀ r : ℕ, r < 10 → dtabV r = 52 := dconst_baseK.down
+
+theorem dv_const : ∀ t : ℕ, dv t = 52 := by
+  intro t
+  rw [dv]
+  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
+
+/-- The step a(n + 10) = a(n) + 52 for n ≥ 1. -/
+theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 10) = a n + 52 := by
+  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
+
+/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
+per residue on each piece. -/
+
+def closedK0 : PLift (dv 0 = 52 ∧ tblV 0 = 6 ∧ dv 1 = 52 ∧ tblV 1 = 10 ∧ dv 2 = 52 ∧ tblV 2 = 16 ∧ dv 3 = 52 ∧ tblV 3 = 21 ∧ dv 4 = 52 ∧ tblV 4 = 26 ∧ dv 5 = 52 ∧ tblV 5 = 31 ∧ dv 6 = 52 ∧ tblV 6 = 36 ∧ dv 7 = 52 ∧ tblV 7 = 42) :=
+  ⟨by decide +kernel⟩
+
+def closedK1 : PLift (dv 8 = 52 ∧ tblV 8 = 46 ∧ dv 9 = 52 ∧ tblV 9 = 52) :=
+  ⟨by decide +kernel⟩
+
+theorem a_closed0 (k : ℕ) :
+    a (10 * k + 1) = 52 * k + 6 ∧
+    a (10 * k + 2) = 52 * k + 10 ∧
+    a (10 * k + 3) = 52 * k + 16 ∧
+    a (10 * k + 4) = 52 * k + 21 ∧
+    a (10 * k + 5) = 52 * k + 26 ∧
+    a (10 * k + 6) = 52 * k + 31 ∧
+    a (10 * k + 7) = 52 * k + 36 ∧
+    a (10 * k + 8) = 52 * k + 42 := by
+  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 10 * k + 1 = 10 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
+  · rw [show 10 * k + 2 = 10 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
+  · rw [show 10 * k + 3 = 10 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
+  · rw [show 10 * k + 4 = 10 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
+  · rw [show 10 * k + 5 = 10 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
+  · rw [show 10 * k + 6 = 10 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
+  · rw [show 10 * k + 7 = 10 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
+  · rw [show 10 * k + 8 = 10 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
+
+theorem a_closed1 (k : ℕ) :
+    a (10 * k + 9) = 52 * k + 46 ∧
+    a (10 * k + 10) = 52 * k + 52 := by
+  obtain ⟨c16, c17, c18, c19⟩ := closedK1.down
+  simp only [a_eq_b]
+  refine ⟨?_, ?_⟩
+  · rw [show 10 * k + 9 = 10 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
+  · rw [show 10 * k + 10 = 10 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
+
+/-- The closed form per residue of n mod 10, for n ≥ 1. -/
+theorem a_closed (k : ℕ) :
+    a (10 * k + 1) = 52 * k + 6 ∧
+    a (10 * k + 2) = 52 * k + 10 ∧
+    a (10 * k + 3) = 52 * k + 16 ∧
+    a (10 * k + 4) = 52 * k + 21 ∧
+    a (10 * k + 5) = 52 * k + 26 ∧
+    a (10 * k + 6) = 52 * k + 31 ∧
+    a (10 * k + 7) = 52 * k + 36 ∧
+    a (10 * k + 8) = 52 * k + 42 ∧
+    a (10 * k + 9) = 52 * k + 46 ∧
+    a (10 * k + 10) = 52 * k + 52 := by
+  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
+  obtain ⟨x8, x9⟩ := a_closed1 k
+  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9⟩
+
+def controlsK : PLift ((List.range 50).map b = [1, 6, 10, 16, 21, 26, 31, 36, 42, 46, 52, 58, 62, 68, 73, 78, 83, 88, 94, 98, 104, 110, 114, 120, 125, 130, 135, 140, 146, 150, 156, 162, 166, 172, 177, 182, 187, 192, 198, 202, 208, 214, 218, 224, 229, 234, 239, 244, 250, 254]) :=
+  ⟨by decide +kernel⟩
+
+/-- Controls: the entry's data a(0..49). -/
+theorem controls : (List.range 50).map a =
+    [1, 6, 10, 16, 21, 26, 31, 36, 42, 46, 52, 58, 62, 68, 73, 78, 83, 88, 94, 98, 104, 110, 114, 120, 125, 130, 135, 140, 146, 150, 156, 162, 166, 172, 177, 182, 187, 192, 198, 202, 208, 214, 218, 224, 229, 234, 239, 244, 250, 254] := by
+  rw [show a = b from funext a_eq_b]
+  exact controlsK.down
+
+/-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
+
 def drec_baseK : PLift (∀ t : ℕ, t < 10 → dv (t + 10) + 2 * dv (t + 8) + 2 * dv (t + 6) + 2 * dv (t + 4) + 2 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 9) + 2 * dv (t + 7) + 2 * dv (t + 5) + 2 * dv (t + 3) + 2 * dv (t + 1)) :=
   ⟨by decide +kernel⟩
 
-lemma drec_base : ∀ t : ℕ, t < 10 → dv (t + 10) + 2 * dv (t + 8) + 2 * dv (t + 6) + 2 * dv (t + 4) + 2 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 9) + 2 * dv (t + 7) + 2 * dv (t + 5) + 2 * dv (t + 3) + 2 * dv (t + 1) := drec_baseK.down
+theorem drec_base : ∀ t : ℕ, t < 10 → dv (t + 10) + 2 * dv (t + 8) + 2 * dv (t + 6) + 2 * dv (t + 4) + 2 * dv (t + 2) + dv (t + 0) = 2 * dv (t + 9) + 2 * dv (t + 7) + 2 * dv (t + 5) + 2 * dv (t + 3) + 2 * dv (t + 1) := drec_baseK.down
 
-lemma drec (t : ℕ) : (dv (t + 10) : ℤ) = 2 * (dv (t + 9) : ℤ) - 2 * (dv (t + 8) : ℤ) + 2 * (dv (t + 7) : ℤ) - 2 * (dv (t + 6) : ℤ) + 2 * (dv (t + 5) : ℤ) - 2 * (dv (t + 4) : ℤ) + 2 * (dv (t + 3) : ℤ) - 2 * (dv (t + 2) : ℤ) + 2 * (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
+theorem drec (t : ℕ) : (dv (t + 10) : ℤ) = 2 * (dv (t + 9) : ℤ) - 2 * (dv (t + 8) : ℤ) + 2 * (dv (t + 7) : ℤ) - 2 * (dv (t + 6) : ℤ) + 2 * (dv (t + 5) : ℤ) - 2 * (dv (t + 4) : ℤ) + 2 * (dv (t + 3) : ℤ) - 2 * (dv (t + 2) : ℤ) + 2 * (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   have e : ∀ o : ℕ, dv (t + o) = dv (t % 10 + o) := fun o => by
     rw [dv, dv, Nat.mod_add_mod]
   rw [e 0, e 1, e 2, e 3, e 4, e 5, e 6, e 7, e 8, e 9, e 10]
@@ -1808,9 +1894,9 @@ lemma drec (t : ℕ) : (dv (t + 10) : ℤ) = 2 * (dv (t + 9) : ℤ) - 2 * (dv (t
 def recur_baseK : PLift (∀ q : ℕ, q < 10 → b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2)) :=
   ⟨by decide +kernel⟩
 
-lemma recur_base : ∀ q : ℕ, q < 10 → b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2) := recur_baseK.down
+theorem recur_base : ∀ q : ℕ, q < 10 → b (q + 11) + 2 * b (q + 9) + 2 * b (q + 7) + 2 * b (q + 5) + 2 * b (q + 3) + b (q + 1) = 2 * b (q + 10) + 2 * b (q + 8) + 2 * b (q + 6) + 2 * b (q + 4) + 2 * b (q + 2) := recur_baseK.down
 
-lemma b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - 2 * b (q + 5) + 2 * b (q + 4) - 2 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := by
+theorem b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - 2 * b (q + 5) + 2 * b (q + 4) - 2 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := by
   induction q using Nat.strong_induction_on with
   | _ q ih =>
     rcases (show q < 10 ∨ 10 ≤ q by omega) with hq | hq
@@ -1879,7 +1965,7 @@ lemma b_recur (q : ℕ) : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) + 
       linear_combination s11 - (2) * s10 - (-2) * s9 - (2) * s8 - (-2) * s7 - (2) * s6 - (-2) * s5 - (2) * s4 - (-2) * s3 - (2) * s2 - (-1) * s1 + h0 + hd
 
 /-- The recurrence. -/
-lemma recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := by
+theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := by
   intro n hn
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
   rw [show q + 11 - 1 = q + 10 from Nat.add_sub_assoc (by decide : 1 ≤ 11) q, show q + 11 - 2 = q + 9 from Nat.add_sub_assoc (by decide : 2 ≤ 11) q, show q + 11 - 3 = q + 8 from Nat.add_sub_assoc (by decide : 3 ≤ 11) q, show q + 11 - 4 = q + 7 from Nat.add_sub_assoc (by decide : 4 ≤ 11) q, show q + 11 - 5 = q + 6 from Nat.add_sub_assoc (by decide : 5 ≤ 11) q, show q + 11 - 6 = q + 5 from Nat.add_sub_assoc (by decide : 6 ≤ 11) q, show q + 11 - 7 = q + 4 from Nat.add_sub_assoc (by decide : 7 ≤ 11) q, show q + 11 - 8 = q + 3 from Nat.add_sub_assoc (by decide : 8 ≤ 11) q, show q + 11 - 9 = q + 2 from Nat.add_sub_assoc (by decide : 9 ≤ 11) q, show q + 11 - 10 = q + 1 from Nat.add_sub_assoc (by decide : 10 ≤ 11) q]
@@ -1891,7 +1977,7 @@ def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
 
 def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
 
-lemma cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
+theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
   rw [bk]
   by_cases h : k ≤ n
   · rw [if_pos h, Nat.ble_eq_true_of_le h]
@@ -1901,7 +1987,7 @@ lemma cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k)
     · simp
     · exact absurd (Nat.le_of_ble_eq_true hb) h
 
-lemma cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
+theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
   rw [ind]
   by_cases h : n = j
   · subst h
@@ -1920,7 +2006,7 @@ def gfK : PLift ((allR 11 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
   ⟨by decide +kernel⟩
 
 /-- The coefficient identity of the g.f. below 11, from the kernel check. -/
-lemma gf_low (n : ℕ) (hn : n < 11) :
+theorem gf_low (n : ℕ) (hn : n < 11) :
     1 * (b (n) : ℚ) - 2 * (if 1 ≤ n then (b (n - 1) : ℚ) else 0) + 2 * (if 2 ≤ n then (b (n - 2) : ℚ) else 0) - 2 * (if 3 ≤ n then (b (n - 3) : ℚ) else 0) + 2 * (if 4 ≤ n then (b (n - 4) : ℚ) else 0) - 2 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) + 2 * (if 6 ≤ n then (b (n - 6) : ℚ) else 0) - 2 * (if 7 ≤ n then (b (n - 7) : ℚ) else 0) + 2 * (if 8 ≤ n then (b (n - 8) : ℚ) else 0) - 2 * (if 9 ≤ n then (b (n - 9) : ℚ) else 0) + 1 * (if 10 ≤ n then (b (n - 10) : ℚ) else 0) =
       (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 4 + (if n = 3 then (1 : ℚ) else 0) * 6 - (if n = 4 then (1 : ℚ) else 0) * 1 + (if n = 5 then (1 : ℚ) else 0) * 6 - (if n = 6 then (1 : ℚ) else 0) * 1 + (if n = 7 then (1 : ℚ) else 0) * 6 + (if n = 9 then (1 : ℚ) else 0) * 4 + (if n = 10 then (1 : ℚ) else 0) * 1 := by
   have h := (allR_iff _ _).1 gfK.down n hn
@@ -1931,7 +2017,7 @@ lemma gf_low (n : ℕ) (hn : n < 11) :
   linarith
 
 /-- The coefficient identity of the g.f. from 11 on, from the recurrence. -/
-lemma gf_high (q : ℕ) :
+theorem gf_high (q : ℕ) :
     1 * (b (q + 11) : ℚ) - 2 * (if 1 ≤ q + 11 then (b (q + 11 - 1) : ℚ) else 0) + 2 * (if 2 ≤ q + 11 then (b (q + 11 - 2) : ℚ) else 0) - 2 * (if 3 ≤ q + 11 then (b (q + 11 - 3) : ℚ) else 0) + 2 * (if 4 ≤ q + 11 then (b (q + 11 - 4) : ℚ) else 0) - 2 * (if 5 ≤ q + 11 then (b (q + 11 - 5) : ℚ) else 0) + 2 * (if 6 ≤ q + 11 then (b (q + 11 - 6) : ℚ) else 0) - 2 * (if 7 ≤ q + 11 then (b (q + 11 - 7) : ℚ) else 0) + 2 * (if 8 ≤ q + 11 then (b (q + 11 - 8) : ℚ) else 0) - 2 * (if 9 ≤ q + 11 then (b (q + 11 - 9) : ℚ) else 0) + 1 * (if 10 ≤ q + 11 then (b (q + 11 - 10) : ℚ) else 0) =
       (if q + 11 = 0 then (1 : ℚ) else 0) * 1 + (if q + 11 = 1 then (1 : ℚ) else 0) * 4 + (if q + 11 = 3 then (1 : ℚ) else 0) * 6 - (if q + 11 = 4 then (1 : ℚ) else 0) * 1 + (if q + 11 = 5 then (1 : ℚ) else 0) * 6 - (if q + 11 = 6 then (1 : ℚ) else 0) * 1 + (if q + 11 = 7 then (1 : ℚ) else 0) * 6 + (if q + 11 = 9 then (1 : ℚ) else 0) * 4 + (if q + 11 = 10 then (1 : ℚ) else 0) * 1 := by
   have h : (b (q + 11) : ℤ) = 2 * b (q + 10) - 2 * b (q + 9) + 2 * b (q + 8) - 2 * b (q + 7) + 2 * b (q + 6) - 2 * b (q + 5) + 2 * b (q + 4) - 2 * b (q + 3) + 2 * b (q + 2) - b (q + 1) := b_recur (q + 0)
@@ -1942,19 +2028,19 @@ lemma gf_high (q : ℕ) :
 
 open PowerSeries in
 /-- The denominator times A, as a sum of monomials. -/
-lemma gf_den (A : ℚ⟦X⟧) : A * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) = C 1 * A - C 2 * (A * X ^ 1) + C 2 * (A * X ^ 2) - C 2 * (A * X ^ 3) + C 2 * (A * X ^ 4) - C 2 * (A * X ^ 5) + C 2 * (A * X ^ 6) - C 2 * (A * X ^ 7) + C 2 * (A * X ^ 8) - C 2 * (A * X ^ 9) + C 1 * (A * X ^ 10) := by
+theorem gf_den (A : ℚ⟦X⟧) : A * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) = C 1 * A - C 2 * (A * X ^ 1) + C 2 * (A * X ^ 2) - C 2 * (A * X ^ 3) + C 2 * (A * X ^ 4) - C 2 * (A * X ^ 5) + C 2 * (A * X ^ 6) - C 2 * (A * X ^ 7) + C 2 * (A * X ^ 8) - C 2 * (A * X ^ 9) + C 1 * (A * X ^ 10) := by
   simp only [map_ofNat, map_one]
   ring
 
 open PowerSeries in
 /-- The numerator as a sum of monomials. -/
-lemma gf_num : (X ^ 10 + 4 * X ^ 9 + 6 * X ^ 7 - X ^ 6 + 6 * X ^ 5 - X ^ 4 + 6 * X ^ 3 + 4 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 4 + X ^ 3 * C 6 - X ^ 4 * C 1 + X ^ 5 * C 6 - X ^ 6 * C 1 + X ^ 7 * C 6 + X ^ 9 * C 4 + X ^ 10 * C 1 := by
+theorem gf_num : (X ^ 10 + 4 * X ^ 9 + 6 * X ^ 7 - X ^ 6 + 6 * X ^ 5 - X ^ 4 + 6 * X ^ 3 + 4 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 4 + X ^ 3 * C 6 - X ^ 4 * C 1 + X ^ 5 * C 6 - X ^ 6 * C 1 + X ^ 7 * C 6 + X ^ 9 * C 4 + X ^ 10 * C 1 := by
   simp only [map_ofNat, map_one]
   ring
 
 open PowerSeries in
 /-- The generating function. -/
-lemma gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
+theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
       X ^ 10 + 4 * X ^ 9 + 6 * X ^ 7 - X ^ 6 + 6 * X ^ 5 - X ^ 4 + 6 * X ^ 3 + 4 * X + 1 := by
   set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
   rw [gf_den A, gf_num]
@@ -1970,15 +2056,35 @@ end Count
 
 open PowerSeries in
 /-- The generating function. -/
-lemma gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
+theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
       X ^ 10 + 4 * X ^ 9 + 6 * X ^ 7 - X ^ 6 + 6 * X ^ 5 - X ^ 4 + 6 * X ^ 3 + 4 * X + 1 := Count.gf
 
 /-- The recurrence. -/
-lemma recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := Count.recur
+theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) := Count.recur
+
+/-- Controls: the entry's data a(0..49). -/
+theorem controls : (List.range 50).map a =
+    [1, 6, 10, 16, 21, 26, 31, 36, 42, 46, 52, 58, 62, 68, 73, 78, 83, 88, 94, 98, 104, 110, 114, 120, 125, 130, 135, 140, 146, 150, 156, 162, 166, 172, 177, 182, 187, 192, 198, 202, 208, 214, 218, 224, 229, 234, 239, 244, 250, 254] := Count.controls
+
+/-- The step a(n + 10) = a(n) + 52 for n ≥ 1. -/
+theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 10) = a n + 52 := Count.a_step n hn
+
+/-- The closed form per residue of n mod 10, for n ≥ 1. -/
+theorem a_closed (k : ℕ) :
+    a (10 * k + 1) = 52 * k + 6 ∧
+    a (10 * k + 2) = 52 * k + 10 ∧
+    a (10 * k + 3) = 52 * k + 16 ∧
+    a (10 * k + 4) = 52 * k + 21 ∧
+    a (10 * k + 5) = 52 * k + 26 ∧
+    a (10 * k + 6) = 52 * k + 31 ∧
+    a (10 * k + 7) = 52 * k + 36 ∧
+    a (10 * k + 8) = 52 * k + 42 ∧
+    a (10 * k + 9) = 52 * k + 46 ∧
+    a (10 * k + 10) = 52 * k + 52 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/
-lemma conjecture :
+theorem conjecture :
     PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 4 - X ^ 3 + X ^ 2 - X + 1) * (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
       X ^ 10 + 4 * X ^ 9 + 6 * X ^ 7 - X ^ 6 + 6 * X ^ 5 - X ^ 4 + 6 * X ^ 3 + 4 * X + 1 ∧
     ∀ n : ℕ, 10 < n → (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 2) + 2 * a (n - 3) - 2 * a (n - 4) + 2 * a (n - 5) - 2 * a (n - 6) + 2 * a (n - 7) - 2 * a (n - 8) + 2 * a (n - 9) - a (n - 10) :=

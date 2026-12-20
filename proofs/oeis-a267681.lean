@@ -159,125 +159,36 @@ lemma value1 (k : ℕ) : (a (2 * k + 3) : ℚ) = (-1) + (-28) * (4 : ℚ) ^ k + 
   all_goals ring
 
 
-lemma initial0 : a 0 = 1 := by rfl
-lemma initial1 : a 1 = 0 := by rfl
-lemma initial2 : a 2 = 21 := by rfl
-lemma initial3 : a 3 = 99 := by rfl
-lemma initial4 : a 4 = 471 := by rfl
-lemma initial5 : a 5 = 1935 := by rfl
-
-lemma claim1 : ∀ n : ℕ, 4 < n → (a n : ℤ) = 5 * (a (n - 1) : ℤ) - 20 * (a (n - 3) : ℤ) + 16 * (a (n - 4) : ℤ) := by
-  intro n hn
-  suffices hq : (a n : ℚ) = 5 * (a (n - 1) : ℚ) - 20 * (a (n - 3) : ℚ) + 16 * (a (n - 4) : ℚ) by exact_mod_cast hq
-  by_cases small : n < 6
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1, initial2, initial3, initial4, initial5] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 2 * k + 6 ∨ n = 2 * k + 7 := by
-    exact ⟨(n - 6) / 2, by omega⟩
-  rcases hk with hk | hk
-  · have v0 : (a n : ℚ) = (-1) + (-10) * (4 : ℚ) ^ (k + 2) + 32 * (16 : ℚ) ^ (k + 2) := by
-      rw [show n = 2 * (k + 2) + 2 by omega]
-      exact value0 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = (-1) + (-10) * (4 : ℚ) ^ k + 32 * (16 : ℚ) ^ k := by
-      rw [show n - 4 = 2 * k + 2 by omega]
-      exact value0 k
-    have v2 : (a (n - 1) : ℚ) = (-1) + (-28) * (4 : ℚ) ^ (k + 1) + 128 * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 1 = 2 * (k + 1) + 3 by omega]
-      exact value1 (k + 1)
-    have v3 : (a (n - 3) : ℚ) = (-1) + (-28) * (4 : ℚ) ^ k + 128 * (16 : ℚ) ^ k := by
-      rw [show n - 3 = 2 * k + 3 by omega]
-      exact value1 k
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow4 k, pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1) + (-28) * (4 : ℚ) ^ (k + 2) + 128 * (16 : ℚ) ^ (k + 2) := by
-      rw [show n = 2 * (k + 2) + 3 by omega]
-      exact value1 (k + 2)
-    have v1 : (a (n - 4) : ℚ) = (-1) + (-28) * (4 : ℚ) ^ k + 128 * (16 : ℚ) ^ k := by
-      rw [show n - 4 = 2 * k + 3 by omega]
-      exact value1 k
-    have v2 : (a (n - 1) : ℚ) = (-1) + (-10) * (4 : ℚ) ^ (k + 2) + 32 * (16 : ℚ) ^ (k + 2) := by
-      rw [show n - 1 = 2 * (k + 2) + 2 by omega]
-      exact value0 (k + 2)
-    have v3 : (a (n - 3) : ℚ) = (-1) + (-10) * (4 : ℚ) ^ (k + 1) + 32 * (16 : ℚ) ^ (k + 1) := by
-      rw [show n - 3 = 2 * (k + 1) + 2 by omega]
-      exact value0 (k + 1)
-    simp only [v0, v1, v2, v3]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow4 k, pow16 k]
-      all_goals ring
-
-lemma claim2Tail : ∀ n : ℕ, 4 < n → (a n : ℚ) = -(-16 * (a (n - 4) : ℚ) + 20 * (a (n - 3) : ℚ) + -5 * (a (n - 1) : ℚ)) := by
-  intro n hn
-  have h := congrArg (Int.cast : ℤ → ℚ) (claim1 n hn)
-  push_cast at h
-  linarith
+lemma F (n : ℕ) (h : 1 ≤ n) : (a n : ℚ) = 2 * 4 ^ n - 3 * 2 ^ n + (-2) ^ n / 2 - 1 := by
+  obtain ⟨k, rfl | rfl | rfl⟩ : ∃ k, n = 1 ∨ n = 2 * k + 2 ∨ n = 2 * k + 3 := ⟨(n - 2) / 2, by omega⟩
+  · norm_num [show a 1 = 0 by rfl]
+  · rw [value0]; norm_num [pow_add, pow_mul]; ring
+  · rw [value1]; norm_num [pow_add, pow_mul]; ring
 
 open PowerSeries in
-lemma claim2 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X)) = 1 - 5 * X + 21 * X ^ 2 + 14 * X ^ 3 - 40 * X ^ 4 := by
-  let s := PowerSeries.mk (fun n => (a n : ℚ))
-  change s * _ = _
-  have hd : s * ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X)) = PowerSeries.C (1 : ℚ) * (s * X ^ 0) + PowerSeries.C (-5 : ℚ) * (s * X ^ 1) + PowerSeries.C (20 : ℚ) * (s * X ^ 3) + PowerSeries.C (-16 : ℚ) * (s * X ^ 4) := by norm_num [map_ofNat] <;> ring
-  have hn : 1 - 5 * X + 21 * X ^ 2 + 14 * X ^ 3 - 40 * X ^ 4 = PowerSeries.C (1 : ℚ) * (X ^ 0 : PowerSeries ℚ) + PowerSeries.C (-5 : ℚ) * (X ^ 1 : PowerSeries ℚ) + PowerSeries.C (21 : ℚ) * (X ^ 2 : PowerSeries ℚ) + PowerSeries.C (14 : ℚ) * (X ^ 3 : PowerSeries ℚ) + PowerSeries.C (-40 : ℚ) * (X ^ 4 : PowerSeries ℚ) := by norm_num [map_ofNat] <;> ring
-  rw [hd, hn]
-  ext n
-  simp only [map_add, coeff_C_mul]
-  simp only [coeff_X_pow, coeff_mul_X_pow', s, coeff_mk]
-  by_cases h : n ≤ 4
-  · interval_cases n <;> norm_num [initial0, initial1, initial2, initial3, initial4]
-  · have hr := claim2Tail n (by omega)
-    simp only [if_pos (show 4 ≤ n by omega), if_pos (show 3 ≤ n by omega), if_pos (show 1 ≤ n by omega), if_pos (show 0 ≤ n by omega), if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 0 by omega), if_neg (show n ≠ 2 by omega), if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega), Nat.sub_zero]
-    linarith
-
-lemma claim3 : ∀ n : ℕ, (a n : ℚ) = 2 * 4 ^ n - (((n % 2 : ℕ) : ℚ) * 2 + (if 0 < n then (1 : ℚ) else 0) * 5) * (2 : ℚ) ^ ((n : ℤ) - 1) - 1 := by
-  intro n
-  by_cases small : n < 2
-  · interval_cases n <;> norm_num [Nat.odd_iff, Nat.even_iff, Int.toNat, Complex.I_pow_four, Complex.I_pow_three, Complex.I_sq, initial0, initial1] at *
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n = 2 * k + 2 ∨ n = 2 * k + 3 := by
-    exact ⟨(n - 2) / 2, by omega⟩
-  rcases hk with hk | hk
-  · have v0 : (a n : ℚ) = (-1) + (-10) * (4 : ℚ) ^ k + 32 * (16 : ℚ) ^ k := by
-      rw [show n = 2 * k + 2 by omega]
-      exact value0 k
-    have power1 : (4 : ℚ) ^ n = (16 : ℚ) ^ k * (4 : ℚ) ^ 2 := by
-      rw [show n = 2 * k + 2 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : n % 2 = 0 := by omega
-    have hpos : 0 < n := by omega
-    have zexp : (2 : ℚ) ^ ((n : ℤ)-1) = (4 : ℚ)^k * 2^1 := by
-      rw [show (n : ℤ)-1 = ((2*k+1 : ℕ) : ℤ) by omega, zpow_natCast, pow_add, pow_mul]
-      norm_num
-    simp only [v0, power1, residue0, if_pos hpos, zexp]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow4 k, pow16 k]
-      all_goals ring
-  · have v0 : (a n : ℚ) = (-1) + (-28) * (4 : ℚ) ^ k + 128 * (16 : ℚ) ^ k := by
-      rw [show n = 2 * k + 3 by omega]
-      exact value1 k
-    have power1 : (4 : ℚ) ^ n = (16 : ℚ) ^ k * (4 : ℚ) ^ 3 := by
-      rw [show n = 2 * k + 3 by omega, pow_add, pow_mul]
-      norm_num
-    have residue0 : n % 2 = 1 := by omega
-    have hpos : 0 < n := by omega
-    have zexp : (2 : ℚ) ^ ((n : ℤ)-1) = (4 : ℚ)^k * 2^2 := by
-      rw [show (n : ℤ)-1 = ((2*k+2 : ℕ) : ℤ) by omega, zpow_natCast, pow_add, pow_mul]
-      norm_num
-    simp only [v0, power1, residue0, if_pos hpos, zexp]
-    try rw [hk]
-    all_goals
-      push_cast
-      norm_num [pow_succ, pow_add, pow_mul]
-      all_goals try simp only [pow4 k, pow16 k]
-      all_goals ring
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a267681.main := by
-  exact ⟨claim1, claim2, claim3⟩
+  refine ⟨fun n hn => ?_, ?_, fun n => ?_⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    qify
+    simp only [Nat.reduceSubDiff]
+    rw [F (m + 5) (by omega), F (m + 4) (by omega), F (m + 2) (by omega), F (m + 1) (by omega)]
+    ring
+  · rw [show ((1 - X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) : ℚ⟦X⟧) = 1 - 5 * X ^ 1 + 20 * X ^ 3 - 16 * X ^ 4 by ring]
+    ext n
+    simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+      mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, coeff_mk]
+    rcases Nat.lt_or_ge n 5 with hn | hn
+    · interval_cases n <;> norm_num [F, show a 0 = 1 by rfl]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+      simp
+      rw [F (m + 5) (by omega), F (m + 4) (by omega), F (m + 2) (by omega), F (m + 1) (by omega)]
+      ring
+  · rw [zpow_sub₀ two_ne_zero, zpow_natCast, zpow_one]
+    obtain ⟨k, rfl | rfl | rfl⟩ : ∃ k, n = 0 ∨ n = 2 * k + 1 ∨ n = 2 * k + 2 := ⟨(n - 1) / 2, by omega⟩
+    · norm_num [show a 0 = 1 by rfl]
+    · rw [F (2 * k + 1) (by omega), show (2 * k + 1) % 2 = 1 by omega]
+      norm_num [pow_add, pow_mul]
+      ring
+    · rw [F (2 * k + 2) (by omega), show (2 * k + 2) % 2 = 0 by omega]
+      norm_num [pow_add, pow_mul]
+      ring

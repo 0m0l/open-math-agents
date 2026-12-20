@@ -13,9 +13,7 @@ theorem OMA.solution : OMA.R_riemannZeta_simple_prop_lt_R1.H2 := by
   have hr0 : √2 ≠ (0 : ℝ) := hr.ne'
   have hr2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt (by norm_num)
   have hx0 : (0 : ℝ) < (√2)⁻¹ := inv_pos.2 hr
-  have hr1 : (1 : ℝ) < √2 := by
-    have h := Real.sqrt_lt_sqrt (show (0 : ℝ) ≤ 1 by norm_num) (show (1 : ℝ) < 2 by norm_num)
-    rwa [Real.sqrt_one] at h
+  have hr1 : (1 : ℝ) < √2 := Real.one_lt_sqrt_two
   have hx1 : (√2)⁻¹ < (1 : ℝ) := inv_lt_one_of_one_lt₀ hr1
   have hxpi : (√2)⁻¹ < π / 2 := by linarith [Real.pi_gt_three]
   have hsin : 0 < Real.sin (√2)⁻¹ :=
@@ -25,9 +23,7 @@ theorem OMA.solution : OMA.R_riemannZeta_simple_prop_lt_R1.H2 := by
   have hc0 : Real.cos (√2)⁻¹ ≠ 0 := hcos.ne'
   have htan : (√2)⁻¹ < Real.tan (√2)⁻¹ := Real.lt_tan hx0 hxpi
   have htan_eq : Real.tan (√2)⁻¹ = Real.sin (√2)⁻¹ / Real.cos (√2)⁻¹ := Real.tan_eq_sin_div_cos _
-  have ht0 : Real.tan (√2)⁻¹ ≠ 0 := by
-    rw [htan_eq]
-    exact (div_pos hsin hcos).ne'
+  have ht0 : Real.tan (√2)⁻¹ ≠ 0 := (htan_eq ▸ div_pos hsin hcos).ne'
   refine ⟨?_, ?_⟩
   · have hc : ZetaZeros.montgomeryTaylorConst⁻¹ =
         1 / 2 + Real.cos (√2)⁻¹ / (√2 * Real.sin (√2)⁻¹) := by

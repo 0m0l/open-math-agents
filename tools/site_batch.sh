@@ -14,6 +14,9 @@
 #                           quarantined receipts of its submission
 #   site_batch.sh --main-sync   the site's index of main only, full loads included (tools/batch_pr.sh, with the sweeps;
 #                           see "the site's index of main" below)
+#   site_batch.sh --main-observe   the site's main kept observed without a clone: one ls-remote of main, a confirmation
+#                           of the site's commit when main is still at it, else a short delta (tools/batch_pr.sh --loop,
+#                           every BATCH_MAIN_OBSERVE_SECONDS; see "the site's main observed" below)
 #   site_batch.sh --sweep   credit still owed (not recorded yet, held and now due, or withheld by a review flag); credit
 #                           the ledger refuses for good (unknown problem, bad reduction...) is "refused", never sent again
 # Needs: REPO, WS (the batch job's checkout of main, with history; this script moves its HEAD), BC (work dir), GH_TOKEN
@@ -751,6 +754,10 @@ if [[ ${1:-} == --main-sync ]]; then
   fetch_t=(run_grp "$t" 5)
   MAIN_OBSERVED=$(date -u +%s)
   "${fetch_t[@]}" "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
+elif [[ ${1:-} == --main-observe ]]; then
+  # (--main-observe, below: nothing fetched here; --main-sync's lock and git dir only if main moved)
+  [[ ${SITE_MAIN_SYNC:-1} != 0 ]] || exit 0
+  MAIN_REF=refs/batch/main-full
 else
   MAIN_OBSERVED=$(date -u +%s)   # (main is at least as new as this once fetched: the index's observedAt, lib/mainindex.ts)
   # (the lane's overlap, SITE_LAND_AFTER below: the claim before lands in the same checkout, into a ref of its own
@@ -933,8 +940,12 @@ ms_invalidate() {
     { log "main index: the site's ${R:0:12} could not be invalidated: $(jq -r '.result // ""' <<< "$ans" 2> /dev/null)"; return 1; }
   log "main index: main (${C:0:12}) is an ancestor of the site's ${R:0:12}, observed after it (main rolled back): the index invalidated"
 }
+# ms_left <record> <main> <cap>: a delta from the site's commit to main's left to --main-sync as too long (more than
+# <cap> calls), noted for --main-observe (MS_LEFT_FILE, in its own work dir): the next observations of the same two
+# commits ask nothing more of GitHub for it, and log nothing again (it is --main-sync's)
+ms_left() { [[ -z ${MS_LEFT_FILE:-} ]] || echo "$1 $2 $3" > "$MS_LEFT_FILE" 2> /dev/null || true; }
 main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
-  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m
+  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m rc
   full_min=${SITE_MAIN_SYNC_FULL_MIN:-300}; [[ $full_min =~ ^[0-9]+$ ]] || full_min=300; full_min=$(( 10#$full_min ))
   rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
   C=$("${G[@]}" rev-parse --verify -q "$MAIN_REF") || return 1; obs=$MAIN_OBSERVED
@@ -1037,9 +1048,19 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     rm -rf "${MS_DIR:?}/chunks"
     # (the blobs' fetches stop halfway for a full load, 25 s before the end for a delta: the calls have the rest)
     f=$(( s - 25 )); (( f < 0 )) && f=0; [[ $base == - ]] && f=$(( s / 2 ))
-    n=$(MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
-        python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") ||
-      { log "main index: the sync could not be planned in time"; return 1; }
+    # (a delta in delta mode is sized first, before any blob is read or fetched: past MS_MAX_CALLS calls even with every
+    # length unknown, main_sync.py exits 4 with that count and nothing is fetched; 20 Dec review: 10,001 missing proofs
+    # fetched 11 blob batches, then the 7 chunks were refused, every observation)
+    m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
+    rc=0
+    n=$(MAIN_SYNC_MAX_CALLS="$([[ $mode == delta && $base != - ]] && echo "$m")" \
+        MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
+        python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") || rc=$?
+    if (( rc == 4 )) && [[ $mode == delta && $base != - && $n =~ ^[1-9][0-9]{0,5}$ ]] && (( n > m )); then
+      log "main index: a delta of $n calls: left to the next --main-sync run (sized before any blob was fetched: $n at least)"
+      ms_left "$R" "$C" "$m"; return 0
+    fi
+    (( rc == 0 )) || { log "main index: the sync could not be planned in time"; return 1; }
     [[ $n =~ ^[1-9][0-9]{0,5}$ && $(find "$MS_DIR/chunks" -maxdepth 1 -name '*.json' | wc -l) == "$n" ]] ||
       { log "main index: the plan is not readable: nothing sent"; return 1; }
     # (calls begun only when they can all end in time: a sync cut short leaves the site's index pending, unusable,
@@ -1048,8 +1069,7 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     if [[ $base == - ]]; then
       (( s >= n * 3 + 30 )) || { log "main index: no time left to send a full load of $n calls: nothing sent"; return 0; }
     elif (( n > 1 )); then
-      m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
-      if [[ $mode == delta ]] && (( n > m )); then log "main index: a delta of $n calls: left to the next --main-sync run"; return 0; fi
+      if [[ $mode == delta ]] && (( n > m )); then log "main index: a delta of $n calls: left to the next --main-sync run"; ms_left "$R" "$C" "$m"; return 0; fi
       (( s >= n * 8 + 10 )) || { log "main index: no time left to send $n calls: nothing sent"; return 0; }
     fi
     for (( k = 1; k <= n; k++ )); do
@@ -1240,6 +1260,86 @@ purge_bounded() {
   wait "$pid"
   rm -rf "${PG_DIR:?}" "${MS_DIR:?}"; return 0
 }
+# --- the site's main observed (--main-observe) --------------------------------------------------------------------------
+# The site's main is usable for the PR ledger (docs/pr-ledger-put.md section 7) and its index for the door only while
+# main was observed at the site's commit within 30 minutes (main_sync's observed_at). Claim runs observe it before each
+# claim (a delta or a confirmation, above) and --main-sync every BATCH_SWEEP_MINUTES; when GitHub stalls the claims'
+# fetches (19 Dec: 429s from 21:30Z), nothing did, and the ledger read UNKNOWN. --main-observe (tools/batch_pr.sh --loop,
+# shard 0, every BATCH_MAIN_OBSERVE_SECONDS) needs no clone, nor any fetch while main has not moved:
+#   - main's tip T from ONE ls-remote of refs/heads/main alone (protocol v2: the request names that ref only; ~0.7 s on
+#     github.com while it throttled, 19 Dec), within 20 s; observed at the second BEFORE it was asked (main was at T,
+#     or newer, by then: as a fetch's observation, MAIN_OBSERVED above);
+#   - the record read (main_state). T is the site's commit R, no sync in progress: ONE empty main_sync call from R to R
+#     (lib/mainindex.ts mainSync's confirmation: observed_at moved forward as a plain max, gen kept, nothing else
+#     written; the site applies it only while its record is still R with no sync in progress, in the same transaction,
+#     else base_mismatch and nothing written). An observation of another commit never confirms R: R's files are not
+#     main's files then, and the site would read a stale index as current;
+#   - main moved (T is not R): main fetched (SYNC_FETCH into --main-sync's own ref, in its own git dir, under its lock:
+#     the new commits' trees only, within 60 s) and a delta sent as a claim run sends it (ms_bounded delta: never a
+#     full load, never a takeover of another sync, at most MS_MAX_CALLS calls); anything more, no index, or a sync in
+#     progress: left to --main-sync and the claims.
+# The ls-remote and the confirmation take no lock and write nothing here (a --main-sync stalled in its fetch never stops
+# them; the site orders the calls); the fetch and the delta run under --main-sync's lock, in its git dir (fd 9: a
+# --main-sync running, or another observation's delta, leaves it to that one). Within SITE_MAIN_OBSERVE_SECONDS (180)
+# and before SITE_DEADLINE. SITE_MAIN_SYNC=0: nothing.
+ms_observe() {  # $1: its budget (s)
+  local b=$1 end T st R P sid ans res t wsg m
+  end=$(( $(date +%s) + b )); ms_end=$(( end - 6 ))
+  rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
+  t=$(ms_secs 20) || { log "main observe: no time left"; return 1; }
+  MAIN_OBSERVED=$(date -u +%s)
+  # (the checkout's remote, read only: ls-remote takes no lock and writes nothing in it)
+  T=$(run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> /dev/null | awk '$2 == "refs/heads/main" { print $1 }') &&
+    [[ $T =~ ^[0-9a-f]{40}$ ]] || { log "main observe: main's tip could not be read (ls-remote): nothing sent"; return 1; }
+  printf '{"action":"main_state"}' > "$MS_DIR/state.json"
+  st=$(main_api "$MS_DIR/state.json") && jq -e '.ok == true and (.state | type == "object")' <<< "$st" > /dev/null 2>&1 ||
+    { log "main observe: the site's record could not be read: nothing sent"; return 1; }
+  R=$(jq -r '.state.commit // ""' <<< "$st"); P=$(jq -r '.state.pending // ""' <<< "$st")
+  [[ ( -z $R || $R =~ ^[0-9a-f]{40}$ ) && ( -z $P || $P =~ ^[0-9a-f]{40}$ ) ]] ||
+    { log "main observe: the site's record is not readable: nothing sent"; return 1; }
+  [[ -n $R ]] || { log "main observe: the site holds no index: left to --main-sync"; return 0; }
+  [[ -z $P ]] || { log "main observe: a sync to ${P:0:12} is in progress: left to it"; return 0; }
+  if [[ $T == "$R" ]]; then
+    sid="o$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
+    jq -nc --arg c "$R" --arg s "$sid" --arg o "$(date -u -d "@$MAIN_OBSERVED" +%Y-%m-%dT%H:%M:%SZ)" \
+      '{action: "main_sync", commit: $c, base: $c, syncId: $s, seq: 1, observedAt: $o, added: [], removed: [], reset: false, more: false}' \
+      > "$MS_DIR/confirm.json" || return 1
+    ans=$(main_api "$MS_DIR/confirm.json") || { log "main observe: the confirmation of ${R:0:12} was not answered"; return 1; }
+    res=$(jq -r '.result // ""' <<< "$ans" 2> /dev/null)
+    if [[ $res == ok ]]; then
+      log "main observe: main is the site's ${R:0:12} (ls-remote): confirmed, observed $(date -u -d "@$MAIN_OBSERVED" +%H:%M:%SZ)"; return 0
+    fi
+    log "main observe: the confirmation of ${R:0:12} answered ${res:-nothing} (the record moved meanwhile)"; return 1
+  fi
+  # (main moved: the site's commit is not main's tip; its files are confirmed only by a delta to a fetched main, in
+  # --main-sync's git dir under its lock)
+  # (a delta from R to T already found too long for MS_MAX_CALLS calls: --main-sync's; no lock, no fetch, no new line)
+  MS_LEFT_FILE="$BC/main-observe.left"; m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
+  [[ $(cat "$MS_LEFT_FILE" 2> /dev/null) != "$R $T $m" ]] || return 0
+  rm -f "$MS_LEFT_FILE"
+  wsg=$("${G[@]}" rev-parse --absolute-git-dir 2> /dev/null) || { log "main observe: no git dir"; return 1; }
+  exec 9> "$wsg/oma-main-sync.flock" || { log "main observe: cannot open --main-sync's lock"; return 1; }
+  flock -n 9 || { log "main observe: main moved (${R:0:12} -> ${T:0:12}); a --main-sync (or another observation) runs on this checkout: left to it"; return 0; }
+  t=$(( ms_end - $(date +%s) )); (( t <= 30 )) || t=30
+  (( t >= 2 )) && ms_gitdir "$wsg" "$wsg/oma-main-sync" $(( $(date +%s) + t )) || { log "main observe: --main-sync's git dir could not be set up"; return 1; }
+  GD="$wsg/oma-main-sync"; G=(git -C "$GD")
+  t=$(( ms_end - $(date +%s) - 40 )); (( t <= 60 )) || t=60
+  (( t >= 5 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left to fetch it"; return 0; }
+  MAIN_OBSERVED=$(date -u +%s)
+  run_grp "$t" 5 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" ||
+    { log "main observe: main moved (${R:0:12} -> ${T:0:12}) and could not be fetched: nothing sent"; return 1; }
+  t=$(( end - $(date +%s) ))
+  (( t >= 30 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left for a delta"; return 0; }
+  ms_bounded delta "$t"
+}
+if [[ ${1:-} == --main-observe ]]; then
+  b=${SITE_MAIN_OBSERVE_SECONDS:-180}; [[ $b =~ ^[0-9]+$ ]] || b=180; b=$(( 10#$b ))
+  d=${SITE_DEADLINE:-0}; [[ $d =~ ^[0-9]+$ ]] || d=0; d=$(( 10#$d ))
+  (( d == 0 || d >= $(date +%s) + b )) || b=$(( d - $(date +%s) ))
+  (( b > 30 )) || { log "main observe: no time before the deadline"; exit 0; }
+  rc=0; ms_observe "$b" || rc=$?
+  rm -rf "${MS_DIR:?}"; exit $rc
+fi
 if [[ ${1:-} == --main-sync ]]; then
   b=${SITE_MAIN_SYNC_FULL_SECONDS:-1500}; [[ $b =~ ^[0-9]+$ ]] || b=1500; b=$(( 10#$b ))
   d=${SITE_DEADLINE:-0}; [[ $d =~ ^[0-9]+$ ]] || d=0; d=$(( 10#$d ))
@@ -2169,7 +2269,7 @@ done
 # Filing order: an earlier open pull request or batch from another author, opened before this file was received, goes
 # first. Batches: the map of every open batch's files; single pull requests: the site's list, which must be ORDER_MARGIN
 # newer than the receipt (the claim only gives such receipts; checked again here). Unreadable: everything waits.
-rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial"
+rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial" "$BC/open-paths.moved"
 # The list of open batches: the loop's list of this pass (SITE_OPEN_QUEUE, from tools/batch_pr.sh or tools/site_lane.sh)
 # when under 2 hours old, else the list every job shares (tools/batch_lib.sh shared_open_batches). Only the receipts
 # received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
@@ -2225,7 +2325,7 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls"
+  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved"
   [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }
@@ -2295,20 +2395,26 @@ done
 #   holds only the receipts of the files it lists; one that lists none holds every receipt received after it was
 #   opened (and is read first, build_open_paths). The list is the batch author's word: a file it leaves out can be
 #   taken by a site copy while the batch is unread (the author's own loss), and one it lists without holding holds
-#   that receipt only until the batch is read (the map, from its head, then decides).
+#   that receipt only until the batch is read (the map, from its head, then decides). Except (round 2, review of 19
+#   Dec) an unread batch whose head moved since the shared heads (<map>.moved, tools/batch_lib.sh build_open_paths:
+#   pushed within that tag's window): its description may not list the files just pushed onto it yet (an older
+#   tools/oma.sh resend left it as it was), so it holds every receipt received after it was opened, as one that lists
+#   none. Bounded to the batches pushed in that window: an old batch never holds a whole claim so.
 # - .nohead: a batch that cannot land; the receipt goes ahead, and the case is logged ("not held": it holds nothing).
 #   The site holds no receipt behind it either: the next claims name it (dead_batches, tools/batch_lib.sh).
 [[ -f $BC/open-queue.paths ]] || : > "$BC/open-queue.paths"   # none: every unread batch holds every later receipt
+[[ -f $BC/open-paths.moved ]] || : > "$BC/open-paths.moved"   # (none: every unread batch as its description says)
 for kind in missing nohead; do
   [[ -s $BC/open-paths.$kind ]] || continue
   awk 'NR == FNR { if ($1 ~ /^[0-9]+$/) m[$1] = 1; next } ($1 in m) { print tolower($2) "\t" $3 "\t" $1 }' \
     "$BC/open-paths.$kind" "$BC/open-queue" > "$BC/open-$kind"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] || continue
-    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" \
-      'FILENAME == ARGV[1] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
-       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || (($3, p) in has)) { print $3; exit }' \
-      "$BC/open-queue.paths" "$BC/open-$kind")
+    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" -v k="$kind" \
+      'FILENAME == ARGV[1] { if (k == "missing" && $1 ~ /^[0-9]+$/) mv[$1] = 1; next }
+       FILENAME == ARGV[2] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
+       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || ($3 in mv) || (($3, p) in has)) { print $3; exit }' \
+      "$BC/open-paths.moved" "$BC/open-queue.paths" "$BC/open-$kind")
     [[ -n $m_pr ]] || continue
     hold_hours=${SITE_MISSING_HOLD_HOURS:-120}; [[ $hold_hours =~ ^[0-9]+$ ]] || hold_hours=120; hold_hours=$(( 10#$hold_hours ))
     if [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 && ! -e $BC/open-paths.partial ]] && (( $(date +%s) - AT[i] > hold_hours * 3600 )); then
