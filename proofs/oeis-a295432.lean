@@ -20,14 +20,14 @@ lemma table (t : ℕ) :
 lemma floor_scale (c k n q : ℕ) (hc : 0 < c) (hck : c*k = 12) :
     12*n/q/c = k*n/q := by
   rw [← hck, mul_assoc, Nat.div_div_eq_div_mul, mul_comm q c,
-    mul_div_mul_left _ _ hc.ne']
+    Nat.mul_div_mul_left _ _ hc]
 
 lemma strict_factorial (p m : ℕ) (hp : p.Prime) (hm : 0 < m) :
     (p-1)*m.factorial.factorization p < m := by
   have h := sub_one_mul_factorization_factorial (n := m) hp
   have last := getLast_digit_ne_zero p hm.ne'
   have mem := List.getLast_mem (l := p.digits m) (Nat.digits_ne_nil_iff_ne_zero.mpr hm.ne')
-  have le := Finset.le_sum_of_mem mem
+  have le := List.le_sum_of_mem (by simp) mem
   omega
 
 end BalaDivisibility
