@@ -118,12 +118,12 @@ theorem oneD (m d : ℕ) (R M c₁ c₂ : ℝ) (u : (Fin m → ℝ) × ℝ → �
       rw [abs_le]
       constructor
       · have := neg_abs_le (Real.log c₁)
-        have := le_max_left |log c₁| |log c₂|
+        have := le_max_left |Real.log c₁| |Real.log c₂|
         linarith
       · have := le_abs_self (Real.log c₂)
-        have := le_max_right |log c₁| |log c₂|
+        have := le_max_right |Real.log c₁| |Real.log c₂|
         linarith
-    · refine (abs_log_prod_le _ _).trans (sum_le_sum fun j _ => ?_)
+    · refine (abs_log_prod_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
       exact log_norm_bound R M t (α j x') ht (hαb j) (hne j)
   have hFi : IntegrableOn F (Icc (-R) R) :=
     Integrable.mono' hBi hFm.aestronglyMeasurable hbound
