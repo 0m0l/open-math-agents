@@ -34,7 +34,7 @@ private lemma a025480_mul_pow_sub_one (r q : ℕ) :
 
 private lemma padicValNat_two_mul_odd (r q : ℕ) :
     padicValNat 2 (2 ^ r * (2 * q + 1)) = r := by
-  have : Fact (Prime 2) := ⟨prime_two⟩
+  have : Fact (Nat.Prime 2) := ⟨prime_two⟩
   rw [padicValNat.mul (by positivity) (by omega), padicValNat.prime_pow,
     padicValNat.eq_zero_of_not_dvd (by omega), add_zero]
 
@@ -174,7 +174,7 @@ private lemma BinR (n r : ℕ) : Bin (fun k => R k r) n = R n (r+1) := by
     push_cast; ring
 
 private lemma Rbell (n : ℕ) : R n 0 = bell n := by
-  induction n using strong_induction_on with
+  induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
     | zero => simp [R]
@@ -301,7 +301,7 @@ private lemma WZ (n : ℕ) : (∀ r, W n r = ((n+1).factorial:ℤ)*(n+r).choose 
 private lemma second (n : ℕ) : (b ((4^n-1)/3):ℤ) = a141154 (n+1) := by
   have idx (k : ℕ) : (4^k-1)/3 = h k := by rw [hpow]; omega
   have s (k : ℕ) : U k 0 = a141154 (k+1) := by
-    induction k using strong_induction_on with
+    induction k using Nat.strong_induction_on with
     | h k ih =>
       have hw := (WZ k).1 0
       simp only [add_zero, choose_self, cast_one, mul_one, W, T] at hw
