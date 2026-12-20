@@ -16,7 +16,7 @@ private lemma ranked (V : Finset ℝ²) :
   obtain ⟨f, hf⟩ := Module.exists_dual_forall_apply_ne_zero (K := ℝ)
     (fun i : I => (i.1.1 : ℝ²) - i.1.2)
     (fun i => sub_ne_zero.mpr (fun h => i.2 (Subtype.ext h)))
-  have inj : InjOn f V := by
+  have inj : Set.InjOn f V := by
     intro x hx y hy he
     by_contra hn
     exact hf ⟨(⟨x,hx⟩,⟨y,hy⟩), fun h => hn (congrArg val h)⟩
