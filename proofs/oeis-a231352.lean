@@ -40,13 +40,13 @@ noncomputable def RS (a : PowerSeries ℚ) (n : ℕ) : PowerSeries ℚ :=
   ∑ k ∈ range (n + 1), R a k
 
 lemma cancel_left (a : PowerSeries ℚ) : (1 - a * X) * (1 - a * X)⁻¹ = 1 := by
-  apply mul_inv_cancel
+  apply PowerSeries.mul_inv_cancel
   simp
 
 lemma cancel_right (n : ℕ) :
     (1 + ((n : PowerSeries ℚ) + 1) * X) *
       (1 + ((n : PowerSeries ℚ) + 1) * X)⁻¹ = 1 := by
-  apply mul_inv_cancel
+  apply PowerSeries.mul_inv_cancel
   simp
 
 lemma L_zero (a : PowerSeries ℚ) : L a 0 = 1 := by simp [L]
@@ -168,7 +168,7 @@ lemma error_dvd (n : ℕ) (a : PowerSeries ℚ) :
     obtain ⟨v, hv⟩ := R_dvd a (n + 1)
     refine ⟨(1 - a * X)⁻¹ * (a * u + (a + ((n : PowerSeries ℚ) + 1)) * v), ?_⟩
     have hc : (1 - a * X)⁻¹ * (1 - a * X) = 1 :=
-      inv_mul_cancel _ (by simp)
+      PowerSeries.inv_mul_cancel _ (by simp)
     calc
       _ = (1 - a * X)⁻¹ * ((1 - a * X) *
           (2 * LS a (n + 1) - 1 - RS a (n + 1))) := by rw [← mul_assoc, hc, one_mul]
