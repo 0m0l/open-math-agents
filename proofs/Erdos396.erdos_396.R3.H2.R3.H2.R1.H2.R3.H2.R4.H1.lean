@@ -31,11 +31,11 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R3_H2_R4.H1 :=
     · obtain ⟨q, hq, hpq⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp hprim
       have hq_info := mem_filter.mp hq
       have heq : p = q := (prime_dvd_prime_iff_eq hp hq_info.2).mp hpq
-      have hq_le : q ≤ B := lt_succ_iff.mp (mem_range.mp hq_info.1)
+      have hq_le : q ≤ B := Nat.lt_succ_iff.mp (Finset.mem_range.mp hq_info.1)
       omega
   · intro t
     let n := M * (t + 1) - 1
-    have hMge : M ≤ M * (t + 1) := le_mul_of_pos_right M (succ_pos t)
+    have hMge : M ≤ M * (t + 1) := Nat.le_mul_of_pos_right M (Nat.succ_pos t)
     have hn1 : n + 1 = M * (t + 1) := by dsimp [n]; omega
     have hkn : k < n := by dsimp [n]; omega
     have hMdiv : M ∣ n + 1 := by rw [hn1]; exact dvd_mul_right M (t + 1)
@@ -50,7 +50,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R3_H2_R4.H1 :=
         padicValNat p (k + 1).factorial := by
       rw [← padicValNat_factorial_eq_sum p (k + 1)]
       refine sum_congr rfl fun i hi => ?_
-      have hik : i ≤ k := lt_succ_iff.mp (mem_range.mp hi)
+      have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
       have hi_ne : i + 1 ≠ 0 := by omega
       have hni_ne : n - i ≠ 0 := by omega
       set v := padicValNat p (i + 1)
@@ -65,12 +65,12 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R3_H2_R4.H1 :=
       have hpni : p ^ v ∣ n - i := by
         have hsum' : p ^ v ∣ (n - i) + (i + 1) := by
           rw [hsplit]; exact (pow_dvd_pow p (le_succ v)).trans hps
-        exact (dvd_add_iff_left hpi).2 hsum'
+        exact (Nat.dvd_add_iff_left hpi).2 hsum'
       have hpni_not : ¬ p ^ (v + 1) ∣ n - i := by
         intro h
         apply hpi_not
         rw [← hsplit] at hps
-        exact (dvd_add_iff_right h).2 hps
+        exact (Nat.dvd_add_iff_right h).2 hps
       have hlow := (padicValNat_dvd_iff_le hni_ne).mp hpni
       have hup : ¬ v + 1 ≤ padicValNat p (n - i) := fun h =>
         hpni_not ((padicValNat_dvd_iff_le hni_ne).mpr h)
