@@ -283,12 +283,12 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n →
     rw [take_add_one, getElem?_eq_getElem hlt, Option.toList_some]
     rw [getD_eq_getElem _ _ hlt] at hw
     rw [hw]
-  have hE1 : E ((iter (m + 1)).take (m + 1)) = sqrt 2 * n - (m + 1) := by
+  have hE1 : E ((iter (m + 1)).take (m + 1)) = Real.sqrt 2 * n - (m + 1) := by
     unfold E
     rw [hcount, length_take, min_eq_left (by omega)]
     push_cast
     ring
-  have hE2 : E ((iter (m + 1)).take (m + 1)) = E ((iter (m + 1)).take m) + (sqrt 2 - 1) := by
+  have hE2 : E ((iter (m + 1)).take (m + 1)) = E ((iter (m + 1)).take m) + (Real.sqrt 2 - 1) := by
     rw [htake, E_append, E_1]
   have hlo := s_lo
   have hhi := s_hi
