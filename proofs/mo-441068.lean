@@ -2,6 +2,9 @@ import OMAStatements.S_mo_441068
 
 open Filter Topology
 
+/-! The block construction and general tracking theorem are from @Oceanswave (#122218).
+Vanishing tracking error transfers convergence to the prescribed sequence itself. -/
+
 namespace AbelTracking
 
 noncomputable def mean (a : ℕ → ℝ) (s : ℝ) := (1 - s) * ∑' n, a n * s ^ n
@@ -44,13 +47,12 @@ theorem block_error {a : ℕ → ℝ} (ha : ∀ n, a n ∈ Set.Icc 0 1)
 
 private theorem choose_block (l : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (s : ℝ) (u : ℕ), s ∈ Set.Ioo 0 1 ∧ 1-ε < s ∧ l < u ∧ 1-s^l < ε ∧ s^u < ε := by
-  have hp : Tendsto (fun x : ℝ => x ^ l) (𝓝[<] 1) (𝓝 1) := by
-    simpa using ((continuous_pow l).continuousAt (x := (1 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
   have hi : Tendsto id (𝓝[<] (1:ℝ)) (𝓝 1) := tendsto_id.mono_left nhdsWithin_le_nhds
-  have hleft : ∀ᶠ x in 𝓝[<] (1:ℝ), x < 1 := self_mem_nhdsWithin
-  obtain ⟨s, h0, h1, hclose, hpow⟩ := ((hi.eventually_const_lt (by norm_num : (0:ℝ) < 1)).and
-    (hleft.and ((hi.eventually_const_lt (by linarith : 1-ε < 1)).and
-    (hp.eventually_const_lt (by linarith : 1-ε < 1))))).exists
+  have hp : Tendsto (fun x : ℝ => x ^ l) (𝓝[<] 1) (𝓝 1) := by simpa using hi.pow l
+  have he : 1 - ε < 1 := sub_lt_self _ hε
+  have hi' : ∀ᶠ x in 𝓝[<] (1:ℝ), x ∈ Set.Ioo 0 1 := Ioo_mem_nhdsLT zero_lt_one
+  obtain ⟨s, ⟨h0, h1⟩, hclose, hpow⟩ := (hi'.and
+    ((hi.eventually_const_lt he).and (hp.eventually_const_lt he))).exists
   obtain ⟨u, hu, htail⟩ := ((eventually_gt_atTop l).and
     ((tendsto_pow_atTop_nhds_zero_of_lt_one h0.le h1).eventually_lt_const hε)).exists
   exact ⟨s, u, ⟨h0,h1⟩, hclose, hu, by linarith, htail⟩
@@ -67,8 +69,7 @@ theorem tracking : ∃ s : ℕ → ℝ, Tendsto s atTop (𝓝[<] 1) ∧
   choose r next good using step
   let L : ℕ → ℕ := Nat.rec 0 (fun j l => next j l)
   let s (j : ℕ) := r j (L j)
-  have hstep (j : ℕ) : s j ∈ Set.Ioo 0 1 ∧ 1 - ε j < s j ∧ L j < L (j+1) ∧
-      1 - s j ^ L j < ε j ∧ s j ^ L (j+1) < ε j := good j (L j)
+  have hstep (j : ℕ) := good j (L j)
   have hL : StrictMono L := strictMono_nat_of_lt_succ fun j => (hstep j).2.2.1
   refine ⟨s, tendsto_nhdsWithin_iff.mpr ⟨?_, .of_forall (fun j => (hstep j).1.2)⟩, ?_⟩
   · have he : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
@@ -77,7 +78,7 @@ theorem tracking : ∃ s : ℕ → ℝ, Tendsto s atTop (𝓝[<] 1) ∧
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlo tendsto_const_nhds
       (fun j => (hstep j).2.1.le) (fun j => (hstep j).1.2.le)
   · intro b hb
-    let index (n : ℕ) : ℕ := @Nat.findGreatest (fun j : ℕ => L j ≤ n) (fun j => Nat.decLe (L j) n) n
+    let index (n : ℕ) : ℕ := @Nat.findGreatest (fun j => L j ≤ n) (fun j => Nat.decLe (L j) n) n
     let a (n : ℕ) := b (index n)
     refine ⟨a, fun n => hb _, fun n => ⟨index n, rfl⟩, ?_⟩
     intro j
@@ -92,7 +93,7 @@ theorem tracking : ∃ s : ℕ → ℝ, Tendsto s atTop (𝓝[<] 1) ∧
       ⟨(hb j).1.le, (hb j).2⟩ hblock
     have heq : 2 / ((j:ℝ)+1) = ε j + ε j := by dsimp [ε]; ring
     rw [heq]
-    linarith [(hstep j).2.2.2.1, (hstep j).2.2.2.2]
+    exact h.trans (add_le_add (hstep j).2.2.2.1.le (hstep j).2.2.2.2.le)
 
 end AbelTracking
 
@@ -104,18 +105,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_441068.main) := by
   have hb (j : ℕ) : b j ∈ Set.Ioc 0 1 := by unfold b; split <;> constructor <;> norm_num
   obtain ⟨a, ha, _, herr⟩ := track b hb
   obtain ⟨v, hv⟩ := h a ha
-  have hlim : Tendsto (fun j => mean a (s j)) atTop (𝓝 v) := hv.comp hs
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim (1/16) (by norm_num)
-  let k := N + 32
-  have near (j : ℕ) (hj : N ≤ j) (hj' : 32 ≤ j) : |v - b j| < 1/4 := by
-    have hsmall : 2 / ((j:ℝ)+1) ≤ 1/16 := by
-      apply (div_le_iff₀ (by positivity)).mpr
-      have : (32:ℝ) ≤ j := by exact_mod_cast hj'
-      linarith
-    have hclose := abs_lt.mp (show |mean a (s j) - v| < 1/16 from hN j hj)
-    have he := abs_le.mp ((herr j).trans hsmall)
-    exact abs_lt.mpr ⟨by linarith, by linarith⟩
-  have he := near (2*k) (by dsimp [k]; omega) (by dsimp [k]; omega)
-  have ho := near (2*k+1) (by dsimp [k]; omega) (by dsimp [k]; omega)
-  simp [b, Nat.add_mod] at he ho
-  linarith [(abs_lt.mp he).1, (abs_lt.mp ho).2]
+  have hbv : Tendsto b atTop (𝓝 v) := by
+    apply (hv.comp hs).congr_dist
+    simp only [Real.dist_eq]
+    refine squeeze_zero (fun j => abs_nonneg _) herr ?_
+    simpa [Function.comp_def] using
+      (tendsto_const_div_atTop_nhds_zero_nat (2:ℝ)).comp (tendsto_add_atTop_nat 1)
+  have same (r : ℕ) : v = b r := by
+    have ht : Tendsto (fun j : ℕ => 2*j + r) atTop atTop :=
+      tendsto_atTop_mono (fun j => show id j ≤ 2*j + r by simp only [id]; omega) tendsto_id
+    apply tendsto_nhds_unique (hbv.comp ht)
+    simp [Function.comp_def, b, Nat.add_mod]
+  have := (same 0).symm.trans (same 1)
+  norm_num [b] at this
