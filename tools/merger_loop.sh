@@ -1417,7 +1417,11 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   local RM; RM=$(cat "$ROOT/remerge/$PR" 2>/dev/null || echo 0)
   [ "$MODE" = remerge ] && [ "$RM" = 0 ] && RM=1               # requeued: accepted and reported before, merge again
-  if [ "$OLD" = 1 ] && [ "$CONC" != success ] && gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -qF "$URL"; then
+  # A confirmed comment leaves only the close to retry, even for an old run.
+  local close_retry="$ROOT/noart/close.$ID.$ATT.$PR.$SHA"
+  if [[ -s $close_retry ]]; then
+    cp "$close_retry" "$W/close-retry" || return 1
+  elif [ "$OLD" = 1 ] && [ "$CONC" != success ] && gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -qF "$URL"; then
     # already reported (by an earlier merger): a rejection stays reported; an accepted proof still open was not merged
     # (a refused merge whose retries were lost in a restart): merge it now without repeating the verdict
     [ "$CONC" = success ] || return 0
@@ -1460,14 +1464,22 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # Argument 10 is the dispatch epoch when supplied by the dispatcher.
   SUM="#$PR run $ID.$ATT: ${VT}s ${STEP_NOTE}head=$SHA dispatched_at=${10:-unknown} verdict_started_at=$VT0 order_mode=${OMA_ORDER_MODE:-off}"
   SUM="$SUM $(grep -m1 'group commit:' "$W/git_merge.log" 2>/dev/null | sed -E 's/ in one push \([0-9a-f]+\)//' || true) $(grep -m1 -oE '^T[a-z_]+=[0-9 a-z_=]+' "$W/log.txt" 2>/dev/null || true)exit $RC $OUTCOME"
-  # a rejection whose comment GitHub refused (secondary rate limit on comments): the verdict is not given yet, retry
-  # it later (three times at most), instead of marking it given with nobody told
+  # A refused rejection comment or close gets at most three attempts on this runner.
   if [ "$RC" != 0 ] && [ -s "$W/reason.txt" ] && [ ! -e "$W/remerge.flag" ]; then
     local NC; NC=$(( $(cat "$ROOT/noart/c.$ID.$ATT" 2>/dev/null || echo 0) + 1 )); mkdir -p "$ROOT/noart"; echo "$NC" > "$ROOT/noart/c.$ID.$ATT"
     if [ "$NC" -lt 3 ]; then
       keep_tracked_credit_intent
-      rm -f "$ROOT/done/$ID.$ATT"; echo "$ID" >> "$ROOT/watch.txt"; touch "$W/rerun.flag"; SUM="$SUM (comment refused, retried later)"
+      if [[ -e $W/close-failed.flag ]]; then
+        cp "$W/reason.txt" "$close_retry" || return 1
+        SUM="$SUM (close failed, retried later)"
+      else
+        SUM="$SUM (comment refused, retried later)"
+      fi
+      rm -f "$ROOT/done/$ID.$ATT"; echo "$ID" >> "$ROOT/watch.txt"; touch "$W/rerun.flag"
     fi
+  fi
+  if [[ -e $W/close-retry && ! -e $W/rerun.flag && ( $RC == 0 || -e $W/close-failed.flag ) ]]; then
+    rm -f "$close_retry"
   fi
   echo "$SUM"
   if declare -F site_hold_save >/dev/null; then site_hold_save "$PR" "$SHA" "$W"; fi

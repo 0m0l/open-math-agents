@@ -19,7 +19,8 @@ case "$*" in
   "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
   "api repos/example/test/commits?"*) cat "$ADDED_AT" ;;
   "api repos/example/test/commits/"*"/pulls?per_page=100") cat "$MERGED_AT" ;;
-  *"/comments -f body="*|"api -X PATCH repos/example/test/pulls/7 -f state=closed") ;;
+  *"/comments -f body="*) [ "${FAIL:-}" != comment ] ;;
+  "api -X PATCH repos/example/test/pulls/7 -f state=closed") [ "${FAIL:-}" != close ] ;;
   *) exit 1 ;;
 esac
 """
@@ -45,7 +46,7 @@ class CloseIfRejectedTest(unittest.TestCase):
     def git(self, *args, cwd=None):
         return subprocess.check_output(["git", "-C", str(cwd or self.source), *args], text=True).strip()
 
-    def run_verdict(self, verdict, reason, body="", created="2026-12-02T00:00:00Z"):
+    def prepare(self, verdict, reason, body, created="2026-12-02T00:00:00Z"):
         path = "proofs/mo-1.lean"
         main = self.git("rev-parse", "main")
         self.git("checkout", "-q", "-B", "pr-mo-1")
@@ -80,10 +81,60 @@ class CloseIfRejectedTest(unittest.TestCase):
                "OMA_COMMENT_EVERY": "0", "OMA_FILED_EARLY_RULE_AT": "2026-11-30T09:35:32Z",
                "PATH": str(self.bin) + os.pathsep + os.environ["PATH"]}
         env.pop("GITHUB_WORKSPACE", None)
+        return env
+
+    def run_verdict(self, verdict, reason, body="", created="2026-12-02T00:00:00Z"):
+        env = self.prepare(verdict, reason, body, created)
+        log = self.root / "gh.log"
         result = subprocess.run(["bash", REPO / "tools/verdict_one.sh"], cwd=self.slot, env=env, text=True,
                                 capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         return result.stdout, log.read_text()
+
+    def merger(self):
+        env = self.prepare("rejected", "does not compile", "close_if_rejected=true")
+        # Use the merger's real retry counter and fresh work directory on each pass.
+        (self.slot / "base").rename(self.root / "base_1")
+        (self.root / "batch").mkdir()
+        (self.slot / "artifact").rename(self.root / "batch/1")
+        for name in ("gh_get.sh", "verdict_one.sh"):
+            shutil.copy(REPO / "tools" / name, self.root / "base_1/tools")
+        (self.root / "done").mkdir()
+        script = r"""
+ROOT=$PWD
+eval "$(sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$1")"
+verdict 1 "$HEAD_SHA" 1 "$RUN_URL" 0 1 failure "batch #7" batch
+"""
+
+        def run(fail=""):
+            log = self.root / "gh.log"
+            log.write_text("")
+            subprocess.run(["bash", "-c", script, "_", REPO / "tools/merger_loop.sh"],
+                           cwd=self.root, env={**env, "FAIL": fail}, capture_output=True, check=True)
+            return log.read_text()
+        return run
+
+    def test_failed_comment_retries_before_close_only_retry(self):
+        run = self.merger()
+        self.assertNotIn("state=closed", run("comment"))
+        calls = run("close")
+        self.assertIn("**REJECTED**", calls)
+        self.assertIn("state=closed", calls)
+        self.assertTrue((self.slot / "rerun.flag").exists())
+        calls = run()
+        self.assertNotIn("/comments", calls)
+        self.assertEqual(calls.count("state=closed"), 1)
+        self.assertFalse((self.slot / "rerun.flag").exists())
+        self.assertEqual((self.slot / "reason.txt").read_text().strip(), "does not compile")
+
+    def test_close_retry_requires_current_opt_in(self):
+        run = self.merger()
+        self.assertIn("state=closed", run("close"))
+        pr = self.root / "pr.json"
+        pr.write_text(json.dumps({**json.loads(pr.read_text()), "body": ""}))
+        calls = run()
+        self.assertNotIn("/comments", calls)
+        self.assertNotIn("state=closed", calls)
 
     def test_flag_closes_a_fix_you_will_not_make(self):
         out, calls = self.run_verdict("rejected", "does not compile", "Lease: 1\nclose_if_rejected=true\n")

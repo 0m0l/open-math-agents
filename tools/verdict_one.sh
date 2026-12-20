@@ -77,7 +77,14 @@ comment_rejection() {
     return
   fi
   comment "$verdict This PR requests automatic closure after rejection (\`close_if_rejected=true\`). If it closes, send any fix in a new pull request.${suffix:- [Run]($RUN_URL)}"
-  gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null
+  close_rejected_pr
+}
+close_rejected_pr() {
+  if ! gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null; then
+    echo "rejection posted but close failed for #$PR" >&2
+    touch close-failed.flag
+    return 1
+  fi
   echo "closed (close_if_rejected=true)"
 }
 comment_gate() {  # one rejection comment per 8 seconds for all the merger's slots
@@ -315,7 +322,7 @@ REVIEW_TREE="" REVIEW_PENDING=""
 # checked file. Any doubt: today's reads.
 INTAKE=0 INTAKE_LIVE=0
 rm -f -- intake-head.flag intake-evidence 2>/dev/null || :
-if [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 ]] &&
+if [[ ${OMA_LATE_CREDIT_ONLY:-0} != 1 && ! -s close-retry ]] &&
     source "$(dirname "${BASH_SOURCE[0]}")/merger_intake.sh" 2>/dev/null && intake_take; then
   tick intake; : > pr.err
 elif ! read_pr 2> pr.err; then
@@ -437,6 +444,12 @@ if jq -e '(.title // "") | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i")' 
     exit 0
   fi
   echo "skip: infrastructure proposal or batch, left for a maintainer or the batch job"
+  exit 0
+fi
+# Retry only the failed close after the live PR, title and head checks above.
+if [[ -s close-retry ]]; then
+  cp close-retry reason.txt
+  if close_if_rejected_wanted; then close_rejected_pr; fi
   exit 0
 fi
 # The changed files and the checked file come from git, which does not use the API budget. The head comes first:
