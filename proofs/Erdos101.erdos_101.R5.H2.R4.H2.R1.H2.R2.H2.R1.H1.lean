@@ -124,7 +124,7 @@ lemma pair_eq {P : Type} (V : Finset P) (i j : Fin 3 × Fin 2) (hij : i ≠ j) :
             rw [← e1, ← e2, this]
           · exact congrFun e ⟨k, hk⟩
     _ = V.card ^ 5 := by
-        rw [Fintype.card_piFinset, prod_const, card_univ, hc]
+        rw [Fintype.card_piFinset, prod_const, hc]
 
 lemma non_inj {P : Type} (V : Finset P) :
     ((Fintype.piFinset (fun _ : Fin 3 × Fin 2 => V)).filter
@@ -147,7 +147,7 @@ lemma non_inj {P : Type} (V : Finset P) :
         sum_le_sum (fun ij hij => pair_eq V ij.1 ij.2 (mem_offDiag.mp hij).2.2)
     _ = 30 * V.card ^ 5 := by
         rw [sum_const, offDiag_card, card_univ, smul_eq_mul]
-        simp
+        simp [Fintype.card_prod, Fintype.card_fin]
 
 end OMA.E2BX
 
@@ -158,7 +158,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R1_H2_R2_H2_R1.H1 :=
   let F : Finset (P × P × P) := (V ×ˢ V ×ˢ V).filter (fun z => z ∈ T)
   have hFT : (F : Set (P × P × P)) = T := by
     ext z
-    simp only [F, coe_filter, mem_product, mem_ofPred_eq]
+      simp only [F, coe_filter, mem_product, Finset.mem_ofPred_eq]
     constructor
     · exact fun h => h.2
     · intro h
