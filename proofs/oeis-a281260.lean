@@ -10,7 +10,7 @@ theorem c_rec (n : ℕ) :
   rw [Finset.sum_range_succ]
   have h1 : nar (n + 1) (n + 1) = 1 := by
     unfold nar
-    rw [Nat.choose_self, Nat.choose_succ_self]
+    rw [show n + 1 - 1 = n by omega, Nat.choose_self]
     have : ((n : ℚ) + 1) ≠ 0 := by positivity
     push_cast
     field_simp
