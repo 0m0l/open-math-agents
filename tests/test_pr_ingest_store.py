@@ -372,7 +372,7 @@ class IngestStoreTest(unittest.TestCase):
 
     def test_040_r10_p1_7_a_released_pr_listed_again_is_filed_anew(self):
         # r10 (review P1-7): an operator released closed PR 8; it is listed open again (reopened): every path is
-        # filed anew at the floor, not at its old filing
+        # filed anew, not at its old filing (r10-r12: at the floor; r13 policy: when seen, listed_at - 120 s)
         if not self.with_040:
             self.skipTest('040 not applied')
         self.check(f"""
@@ -381,7 +381,30 @@ class IngestStoreTest(unittest.TestCase):
             SELECT pr, observed_at, 'CLOSED', now(), now() FROM pr_ingest_pr WHERE pr = 8;
         UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';   -- (r11: the certified floor)
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
-        SELECT pg_temp.require(filing_at = '2026-12-18T12:30:00.001Z', 'reopened after a release: filed anew: '
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:38:00Z', 'reopened after a release: filed anew: '
+                               || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        """)
+
+    def test_040_r13_a_pr_recorded_closed_and_listed_again_is_filed_when_seen(self):
+        # r13 policy: a closed PR holds nothing, so a reopen is a new hold: PR 8, recorded CLOSED (not released), is
+        # listed open again: every path is filed at greatest(createdAt, listed_at - 120 s, floor), never at its old
+        # filing (r12 kept createdAt: the reopened PR regained its place ahead of receipts it never held)
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:00:00Z')])});
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
+            SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8;
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:30:00Z';
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:40:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:38:00Z', 'reopened: filed when seen: ' || filing_at)
+            FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
+        UPDATE pr_ingest_ledger SET caught_up_through = '2026-12-18T12:50:00Z';
+        INSERT INTO pr_ingest_gone (pr, observed_at, state, checked_at)
+            SELECT pr, observed_at, 'CLOSED', now() FROM pr_ingest_pr WHERE pr = 8
+            ON CONFLICT (pr) DO UPDATE SET observed_at = excluded.observed_at, state = 'CLOSED';
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)], listed_at='2026-12-18T12:51:00Z')])});
+        SELECT pg_temp.require(filing_at = '2026-12-18T12:50:00.001Z', 'reopened again: never before the floor: '
                                || filing_at) FROM pr_ingest_path WHERE pr = 8 AND path = 'proofs/b.lean';
         """)
 

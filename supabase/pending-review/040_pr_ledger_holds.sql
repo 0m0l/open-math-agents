@@ -5,6 +5,9 @@
 --    before the bootstrap catch-up committed (caught_up_sweep < from_sweep) (P1-1): such a page raised through_at,
 --    the bootstrap catch-up's floor and the coverage start, past PRs closed in between that no sweep page lists. The
 --    reset below (first application of revision 7) restarts the coverage again: an r12 store may hold that floor.
+-- r13 policy: a CLOSED PR holds nothing (tools/pr_ledger.py LIVE_SQL); a PR recorded closed (pr_ingest_gone state
+--    CLOSED, or released, at its observed_at) and listed open again is filed anew, every path at greatest(createdAt,
+--    the PR's listed_at (blob mode: this database's clock) - 120 s, floor), never at its old filings.
 -- r12: pr_ingest_ledger.coverage_from (P1-3): the floor of the first catch-up after the reset (tools/pr_ledger.py
 --    RECORD_SQL sets it once, with the first caught_up_through): every PR open into main at or after it was listed by
 --    a sweep or by that catch-up, a PR closed or merged before it never was. Every seed carries it (contract 11
@@ -31,7 +34,8 @@
 --
 -- 1. pr_ingest_gone: the state of a PR that is not open into main (closed, merged, open into another branch), read by
 --    number together with its file list (one transaction), tied to the PR's observed_at at that moment. r9: nothing
---    is released on a state. CLOSED and OPEN hold (a reopen or retarget is always possible); MERGED holds, recorded
+--    is released on a state. OPEN holds (a retarget is always possible); CLOSED held until r13 (r13 policy: it
+--    holds nothing, and a reopen is filed anew); MERGED holds, recorded
 --    at its merge commit with the blob of each path there (its final blobs, read after the merge): the SITE frees a
 --    path held only by merged PRs once its usable main has that blob (docs/pr-ledger-put.md). released_at is set by
 --    an operator only (docs/pr-ledger-put.md section 8). retired_at / retired_main (r10): set by tools/pr_ledger.py
@@ -43,9 +47,10 @@
 --    requested (NULL from the merger's blob mode). pr_ingest_path.absent_at: a complete list of the PR did not show
 --    the path (set by the ledger's complete lists only); a path that comes back is filed anew.
 --    Filing time of a path (r9 P1-7, r10 P1-7, r11 P1-A): the floor is pr_ingest_ledger.caught_up_through + 1 ms
---    (only rises; NULL, no floor, until the first catch-up commits). A new PR, or a PR an operator released and that
---    is listed again: greatest(createdAt, floor) for every path (a PR not open into main at a certified claim began
---    after it: a retarget or reopen). A path new to a PR whose previous observation was a
+--    (only rises; NULL, no floor, until the first catch-up commits). A new PR: greatest(createdAt, floor) for every
+--    path (a PR not open into main at a certified claim began after it: a retarget or reopen). r13: a PR recorded
+--    closed (or released) and listed again: greatest(createdAt, listed_at - 120 s, floor) for every path (filed when
+--    seen reopened, never at its old filings). A path new to a PR whose previous observation was a
 --    complete list, or back after one: greatest(createdAt, that listing - 120 s, floor). Otherwise (a PR-level reason,
 --    no head, blob mode): createdAt. Never later than the push, always later than a time the ledger already claimed.
 -- 3. pr_ingest_ledger (one row): from_sweep, the first sweep the ledger may build on; caught_up_sweep, the last
@@ -165,7 +170,7 @@ declare
     l pr_ingest_ledger;
     watermark timestamptz;
     known boolean;
-    released boolean;
+    reopened boolean;
     ledger_page boolean := page ? 'listed_at';
 begin
     select * into s from pr_ingest_state where singleton for update;
@@ -213,10 +218,15 @@ begin
         -- the publishable watermark; otherwise the PR's createdAt
         select * into old from pr_ingest_pr where pr = (p->>'pr')::integer;
         known := found;
-        -- r10 (P1-7): a PR an operator released, listed open again (reopened): filed anew, every path
-        released := known and exists (select from pr_ingest_gone g where g.pr = old.pr
-                                      and g.observed_at = old.observed_at and g.released_at is not null);
-        if not known or released then
+        -- r10 (P1-7): a PR an operator released, listed open again (reopened): filed anew, every path. r13 (policy):
+        -- any PR recorded closed and listed open again, filed when seen (never its old filings)
+        reopened := known and exists (select from pr_ingest_gone g where g.pr = old.pr
+                                      and g.observed_at = old.observed_at
+                                      and (g.state = 'CLOSED' or g.released_at is not null));
+        if reopened then
+            filed := greatest(created, coalesce((p->>'listed_at')::timestamptz, seen) - interval '120 seconds',
+                              watermark);
+        elsif not known then
             filed := greatest(created, watermark);
         elsif old.reason is not null or old.head is null or old.listed_at is null then
             filed := created;
@@ -238,7 +248,7 @@ begin
                 values ((p->>'pr')::integer, f->>'path', seen, filed)
                 on conflict (pr, path) do update set filing_at = excluded.filing_at,
                     first_seen = excluded.first_seen, absent_at = null
-                where pr_ingest_path.absent_at is not null or released;
+                where pr_ingest_path.absent_at is not null or reopened;
             insert into pr_ingest_file(pr, head, path, blob, mode, reason, observed_at, main)
                 values ((p->>'pr')::integer, (p->>'head')::oid, f->>'path', (f->>'blob')::oid,
                         f->>'mode', f->>'reason', seen, (page->>'main')::oid)

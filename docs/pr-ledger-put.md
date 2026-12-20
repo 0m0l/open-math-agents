@@ -31,9 +31,17 @@ chunk must send the `epoch` its sender read, a chunk without it is a 400 and a c
 carries only held paths. The site's main is usable only with a `main_observed_at` that is set and not in the future.
 
 **The invariant.** A site file path is never read as ledger-free while any of these may still land it on main: an
-open PR; a closed PR (a reopen is always possible); a merged PR whose merge commit is not in the site's usable main
-and whose final blob for that path that main does not have. When the ledger is unsure, the site reads UNKNOWN
+open PR (r13 policy: from when the ledger sees it open); a merged PR whose merge commit is not in the site's usable
+main and whose final blob for that path that main does not have. When the ledger is unsure, the site reads UNKNOWN
 (`pr_ledger_unknown`: the site defers), never "no open PR".
+
+**Closed and reopened PRs (r13 policy, the site owner's call).** A CLOSED PR holds nothing. A PR that is reopened
+(or that an operator released and that is seen open again) is a **new** hold: every path is filed at
+greatest(createdAt, the listing that saw it open - 120 s, the floor), never at its old createdAt; a receipt the
+ledger already covered while the PR was closed keeps its place ahead of it. So no closed PR ever needs to be read for
+the ledger to be complete (r12 held every closed PR the ledger had seen, and its coverage start `from_at` could not
+cover the ones it had not: an empty seed left an old closed PR's path free; a released PR reopened before a claim
+regained a place at the floor). Before r13 a closed PR held until an operator released it.
 
 **One release rule, applied by the site, and one retirement bound to the site's answer.** The sender never turns a
 hold into "free" because of a PR's state, a timeout or its own idea of the site's main. A row the sender marks
@@ -41,7 +49,7 @@ hold into "free" because of a PR's state, a timeout or its own idea of the site'
 `blob` is null), checked by the site at every read (section 6). A merged PR whose merge commit the site's usable main
 contains (GitHub ancestry against the `mainSha` of a probe made in the same cycle) is **retired** by the sender: it
 can land nothing more, and its paths are put again without it. Every other hold stays until the PR's own record
-changes (a push, a re-add) or an operator releases a closed PR (section 8).
+changes (a push, a re-add, r13: a close).
 
 ## 1. Transport and identity
 
@@ -253,9 +261,10 @@ ids must treat every `merged` row as a filing (safe; merged paths then stay held
 
 ## 8. Operator actions
 
-**Release a closed PR.** The ledger never releases a closed PR (a reopen is always possible). An operator who
-decides a closed PR will not be reopened (a spam PR, a PR over GitHub's file cap that hides its paths) may release
-it in the store:
+**Release a closed PR.** r13 policy: a closed PR holds nothing, so a release changes nothing any more for the
+paths it puts; it is kept for operators who mark a PR they do not expect back (a spam PR). Before r13 the ledger
+never released a closed PR (a reopen was always possible), and an operator who decided a closed PR would not be
+reopened (a spam PR, a PR over GitHub's file cap that hid its paths) released it in the store:
 
 ```sql
 UPDATE merger_handoff.pr_ingest_gone g SET released_at = now() FROM merger_handoff.pr_ingest_pr r
@@ -264,10 +273,9 @@ WHERE g.pr = <N> AND r.pr = g.pr AND r.observed_at = g.observed_at AND g.state =
 
 The next seed (or a delta naming the PR) puts its paths without it. The release stands until the ledger reads the PR
 again, which it does whenever the PR is updated (r11: a reopen and close between two catch-ups cannot be told from a
-comment, so any update ends the release). The read records it again with **new** filings (greatest(createdAt, the
-certified floor + 1 ms, section 9) for every path); if it is still closed, release it again. r12: the claim is the
-last catch-up's, and that catch-up read every PR updated up to it, so a release exempts a PR only while it was still
-closed at the claim: a reopen the claim covers is always recorded (held) before that claim is put.
+comment, so any update ends the release). The read records it again; seen open, it gets **new** filings (r13:
+greatest(createdAt, that listing - 120 s, the certified floor + 1 ms, section 9) for every path, as any reopened
+PR); seen closed, it holds nothing (r13).
 
 **Stop, or reset the store.** Switch `.github/pr-ingest` to `off` and wait for a pr-ingest run that ends green
 in that mode (r11): the site then reads UNKNOWN (acknowledged). Only then re-apply 040 or work on the store; switch
@@ -312,19 +320,20 @@ until an operator holds them by hand (there is no store row for them).
   read, so a receipt before it is not covered (UNKNOWN).
 - **Filing times**: the floor is `pr_ingest_ledger.caught_up_through` + 1 ms: the last claim a committed catch-up
   certified (r11; NULL, no floor, until the first catch-up commits, and never the bound of the sweep or catch-up
-  being certified, so the first seed files every PR it finds, merged and closed ones included, at its createdAt). A
-  PR's createdAt for the paths of its first observation, except that a PR never listed before (or released and
-  read again) is filed at greatest(createdAt, floor); a path new to a PR seen with a complete list, or back after a
-  complete list did not show it, at greatest(createdAt, that listing's request time - 120 s, floor). Never later
-  than the push. A filing is moved after a claim only when that claim certified the PR could not have been holding
+  being certified, so the first seed files every PR it finds, merged ones included, at its createdAt). A
+  PR's createdAt for the paths of its first observation, except that a PR never listed before is filed at
+  greatest(createdAt, floor), and (r13 policy) a PR recorded closed (or released) and read again open or merged at
+  greatest(createdAt, that listing's request time - 120 s, floor); a path new to a PR seen with a complete list, or
+  back after a complete list did not show it, at greatest(createdAt, that listing's request time - 120 s, floor).
+  Never later than the push (r13: a reopen's filings excepted, by policy). A filing is moved after a claim only when that claim certified the PR could not have been holding
   the path then (not open into main, or that path not in its complete list); a claim the sender published from a
   sweep page alone (no catch-up since) does not move the floor, so such filings stay earlier (held), never later.
-- **Holds**: open PRs; closed PRs (also ones opened and closed between two catch-ups; never released except section
-  8); PRs open into another branch; renamed paths on both sides (REST `previous_filename`, r11: the PR's head read
+- **Holds**: open PRs (r13 policy: a closed PR holds nothing; it is recorded closed, also when opened and closed
+  between two catch-ups, so that a reopen is a new hold); PRs open into another branch; renamed paths on both sides (REST `previous_filename`, r11: the PR's head read
   after those pages must be the GraphQL list's head, else the read fails and is retried); merged PRs, recorded with
   their final list and blob ids read after the merge (freed by the site, section 6, or retired, below).
 - **Merged rows**: `merged: true` only when every hold of the path is a merged PR and the latest merge is known;
-  merges in the same second with different blobs, or any open or closed hold beside them, give a plain filing at
+  merges in the same second with different blobs, or any other hold beside them, give a plain filing at
   min(the earliest hold, `from_at`) with the latest merged PR (r12: held for every receipt the site can read, as
   section 6 holds an unlanded merged row; once the merged PR retires the row is the other holds' own filing). r13: a
   merge before the coverage start (the bootstrap lookback's) counts as such a plain hold, alone too (section 7).

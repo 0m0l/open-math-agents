@@ -9,14 +9,14 @@ Needs migrations 039 and r13's 040 (revision 7). The put/probe/invalidate contra
 docs/pr-ledger-put.md (contract 11: every chunk carries the site's invalidation epoch, a seed the doneGen it replaces
 and its final chunk the coverage start, from_at).
 
-The one invariant: a site file path is never read as ledger-free while an open PR, a closed PR the ledger saw (a
-reopen is always possible) or a merged PR whose final blobs the site's usable main does not have may land it. When
-in doubt the site reads UNKNOWN (the sender invalidates the site's copy), never free.
+The one invariant: a site file path is never read as ledger-free while an open PR (r13: from the time the ledger saw it
+open; a closed PR holds nothing, a reopened one is a new hold) or a merged PR whose final blobs the site's usable main
+does not have may land it. When in doubt the site reads UNKNOWN (the sender invalidates the site's copy), never free.
 
 r9 has ONE release rule, and the site applies it, not the sender: a path held only by merged PRs reads free once the
 site's usable main has that path at the blob the last of those merges left (or lacks it, for a deletion). The sender
-never releases a hold on a PR's state, a timeout or its own idea of the site's main. A closed PR keeps its holds (only
-an operator's pr_ingest_gone.released_at, documented in docs/pr-ledger-put.md, ends one). r10 (P1-9) adds one
+never releases a hold on a PR's state, a timeout or its own idea of the site's main. Until r13 a closed PR kept its
+holds (only an operator's pr_ingest_gone.released_at, docs/pr-ledger-put.md section 8, ended one; r13: see below). r10 (P1-9) adds one
 retirement, bound to the site's own answer: a merged PR whose merge commit the site's usable main (the mainSha of a
 probe made in the same cycle) contains can land nothing more; it is retired (holds nothing). Every later site main must
 contain the last one verified (P1-8: a rewound main makes the site unknown). Every time the ledger claims, bounds or
@@ -37,6 +37,10 @@ r13: no ledger sweep page (and so no watermark from one) between the first compl
 generation and epoch, and on a store claim only its own puts and catch-ups moved (else a seed); every shutdown posts
 its own invalidate; a merge found by the bootstrap lookback (merged before the coverage start) is a plain hold until
 a verified main contains it (retired), never freed by a blob; a refusal leaves the run owing an invalidate (exit 7).
+r13 policy (site owner's call, its own commit): a CLOSED PR holds nothing; a PR the store recorded closed (or an
+operator released) and that is read again open (or merged) is filed anew, every path at greatest(createdAt, that
+read's listing time - 120 s, the floor), never at its old filings. So no closed PR ever needs to be read for the
+ledger to be complete, and a reopen never regains its old place ahead of receipts it did not hold.
 
 Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
 the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
@@ -519,12 +523,14 @@ def sweep_page(root, repo, budget, read, db, pager, main, clock=utc_now):
 #     the ledger never recorded is recorded in every state (a PR opened and closed between two catch-ups is held: it
 #     can be reopened). A PR already recorded final as MERGED is left as it is (a later comment moves updatedAt, not
 #     the merge). r11 (P1-D): a PR an operator released is recorded again whatever its state (it was updated: a
-#     reopen and close in between cannot be told from a comment), which ends the release.
+#     reopen and close in between cannot be told from a comment), which ends the release. r13 (policy): a CLOSED PR
+#     holds nothing (LIVE_SQL); one recorded closed or released and now read open (or merged) is filed anew.
 #   - filing (r9 P1-7, r10 P1-7, r11 P1-A): floor = pr_ingest_ledger.caught_up_through + 1 ms, the last claim a
 #     committed catch-up certified (a tie with a claim counts as later; NULL until the first catch-up, so the first
-#     seed files every PR at its createdAt; never this catch-up's own new bound). New PR, or a released PR read
-#     again: greatest(createdAt, floor) for every path; a path new to a PR seen with a complete list, or back after a
-#     complete list did not show it: greatest(createdAt, that listing - 120 s, floor).
+#     seed files every PR at its createdAt; never this catch-up's own new bound). New PR: greatest(createdAt, floor)
+#     for every path; r13: a PR recorded closed (or released) and read again open or merged: greatest(createdAt, its
+#     listing - 120 s, floor) for every path (never its old filings); a path new to a PR seen with a complete list,
+#     or back after a complete list did not show it: greatest(createdAt, that listing - 120 s, floor).
 #   - sweep (catch-up's last chunk): caught_up_sweep rises to it (r9, P1-2: no put after a complete sweep until a
 #     catch-up begun after it has committed), and caught_up_through to the catch-up's claim (r11). r12 (P1-3): the
 #     first one also sets coverage_from, the store's watermark it started from (its floor): every PR open into main
@@ -540,7 +546,7 @@ DECLARE
     f jsonb;
     gstate text;
     known boolean;
-    released boolean;
+    reopened boolean;
     seen timestamptz := clock_timestamp();
     created timestamptz;
     filed timestamptz;
@@ -572,9 +578,13 @@ BEGIN
         CONTINUE WHEN gstate = 'MERGED' AND known AND EXISTS (
             SELECT FROM merger_handoff.pr_ingest_gone g
             WHERE g.pr = old.pr AND g.observed_at = old.observed_at AND g.state = 'MERGED');
-        released := known AND EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g WHERE g.pr = old.pr
-                                      AND g.observed_at = old.observed_at AND g.released_at IS NOT NULL);
-        IF NOT known OR released THEN
+        -- r13 (policy): recorded closed (or released) and now read in another state: a new hold, filed when seen
+        reopened := known AND gstate IS DISTINCT FROM 'CLOSED' AND EXISTS (
+            SELECT FROM merger_handoff.pr_ingest_gone g WHERE g.pr = old.pr AND g.observed_at = old.observed_at
+                AND (g.state = 'CLOSED' OR g.released_at IS NOT NULL));
+        IF reopened THEN
+            filed := greatest(created, (p->>'listed_at')::timestamptz - interval '120 seconds', bound);
+        ELSIF NOT known THEN
             filed := greatest(created, bound);
         ELSIF old.reason IS NOT NULL OR old.head IS NULL OR old.listed_at IS NULL THEN
             filed := created;
@@ -601,7 +611,7 @@ BEGIN
                 VALUES ((p->>'pr')::integer, f->>'path', seen, filed)
                 ON CONFLICT (pr, path) DO UPDATE SET filing_at = excluded.filing_at, first_seen = excluded.first_seen,
                     absent_at = NULL
-                WHERE merger_handoff.pr_ingest_path.absent_at IS NOT NULL OR released;
+                WHERE merger_handoff.pr_ingest_path.absent_at IS NOT NULL OR reopened;
             INSERT INTO merger_handoff.pr_ingest_file(pr, head, path, blob, mode, reason, observed_at, main)
                 VALUES ((p->>'pr')::integer, (p->>'head')::merger_handoff.oid, f->>'path',
                         (f->>'blob')::merger_handoff.oid, NULL, f->>'reason', seen, (page->>'main')::merger_handoff.oid)
@@ -747,9 +757,10 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
 # r9: no automatic release. A PR is live unless an operator released it (pr_ingest_gone.released_at at its current
 # observed_at; docs/pr-ledger-put.md section 8) or (r10, P1-9) it is MERGED and retired: the site's usable main (a
 # probe's mainSha, same cycle) contains its merge commit (Sender.bind_main). Until then the SITE frees its paths once
-# its usable main has the PR's final blobs.
+# its usable main has the PR's final blobs. r13 (policy): a PR read CLOSED holds nothing (a reopen is a new hold).
 LIVE_SQL = '''SELECT r.* FROM merger_handoff.pr_ingest_pr r WHERE NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g
-    WHERE g.pr = r.pr AND g.observed_at = r.observed_at AND (g.released_at IS NOT NULL OR g.retired_at IS NOT NULL))'''
+    WHERE g.pr = r.pr AND g.observed_at = r.observed_at
+      AND (g.state = 'CLOSED' OR g.released_at IS NOT NULL OR g.retired_at IS NOT NULL))'''
 # a PR the last complete sweep did not list, whose state and files were not read since (no gone row at observed_at)
 UNREAD_SQL = ('r.sweep < s.complete_sweep AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
               'WHERE g.pr = r.pr AND g.observed_at = r.observed_at)')
