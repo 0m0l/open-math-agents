@@ -28,7 +28,8 @@ lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
     ext p
     simp [and_comm]
-  rwa [he]
+  rw [he]
+  exact hL.2
 
 lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
@@ -143,7 +144,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R10.H1 := by
     have hb := Nat.mul_le_mul_right T.card hN
     nlinarith
   have hLB' : 4 * s * LB.card ≤ T.card * T.card :=
-    calc 4 * s * LB.card ≤ 4 * s * (B.card * T.card) := mul_le_mul_left _ hLB
+    calc 4 * s * LB.card ≤ 4 * s * (B.card * T.card) := Nat.mul_le_mul_left _ hLB
       _ = (4 * s * B.card) * T.card := by ring
       _ ≤ T.card * T.card := by
         simpa [mul_comm] using Nat.mul_le_mul_right T.card hsB
