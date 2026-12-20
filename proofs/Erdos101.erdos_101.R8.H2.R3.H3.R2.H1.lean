@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos101_erdos_101_R8_H2_R3_H3_R2
-import Mathlib
 
 /-! We formalize the random four-coloring argument described in @zazesty's
 reduction. Of all colorings, exactly 4! / 4^4 are rainbow on a fixed four-point
@@ -45,7 +44,7 @@ private theorem rainbowCount {α : Type*} [Fintype α] (q : α → Prop)
   classical
   have le4 : 4 ≤ Fintype.card α := hq ▸ Fintype.card_subtype_le q
   have hp : (4 : ℕ) ^ Fintype.card α = 4 ^ (Fintype.card α - 4) * 4 ^ 4 := by
-    rw [← pow_add, sub_add_cancel le4]
+    rw [← pow_add, Nat.sub_add_cancel le4]
   let e : Subtype q ≃ Fin 4 := Fintype.equivFinOfCardEq hq
   rw [← Fintype.card_subtype, Fintype.card_congr (rainbowEquiv q), Fintype.card_prod,
     Fintype.card_equiv e, Fintype.card_fun, Fintype.card_fun,
