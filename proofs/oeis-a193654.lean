@@ -26,7 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
       have e : ∀ k ∈ range (n + 1),
           ((r (n + 1 - (k + 1)) : ℕ) : ℚ) = ((r (n - k) : ℕ) : ℚ) := by
         intro k _
-        congr 1; omega
+        congr 2 <;> omega
       rw [sum_congr rfl e, ih, Nat.sub_zero, hrs n]
       ring
   have Tb : ∀ n : ℕ, ∑ k ∈ range (n + 1), (k : ℚ) * ((r (n - k) : ℕ) : ℚ) =
