@@ -1,3 +1,4 @@
+import "./coordinator-tls.mjs";
 // Real signed cookies, account route and coordinator. Replace only the session
 // database lookup and the HTTPS transport between the two processes.
 import { test } from "node:test";

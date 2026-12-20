@@ -220,10 +220,10 @@ const receiptStates = new Map<string, SubmissionState>([
 ]);
 
 async function siteHistory(origin: string, handle: string): Promise<Submission[]> {
-  const { httpsOrigin } = await import("@/lib/hetzner");
+  const { httpsOrigin, coordinatorFetch } = await import("@/lib/hetzner");
   const { HANDLE_RE, PATH_RE, receiptUrl } = await import("@/lib/submitcore");
   if (!HANDLE_RE.test(handle)) throw Error("invalid handle");
-  const response = await fetch(httpsOrigin(origin) + "/api/history?handle=" + encodeURIComponent(handle), {
+  const response = await coordinatorFetch(httpsOrigin(origin) + "/api/history?handle=" + encodeURIComponent(handle), {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3500),
   });
   if (!response.ok) throw Error("receipt history unavailable");

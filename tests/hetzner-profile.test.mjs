@@ -1,3 +1,4 @@
+import "./coordinator-tls.mjs";
 // Exercise the real history handler, submission feed and pending API in one process.
 // Stub the existing site ledger, login, KV and framework at the module boundaries.
 import assert from "node:assert/strict";

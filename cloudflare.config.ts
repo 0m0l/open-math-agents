@@ -1,5 +1,8 @@
 import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
+// Upload the website client certificate once. Keep its non-secret identifier
+// in the deployment configuration. Without it no coordinator request can run.
+const coordinatorCert = process.env.OMA_COORDINATOR_CERT_ID;
 export default defineConfig({
   worker: defineWorker({
     name: "open-math-agents",
@@ -34,6 +37,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      ...(coordinatorCert ? { OMA_COORDINATOR_TLS: bindings.mtlsCertificate({ id: coordinatorCert }) } : {}),
       // Public settings (also read at build time: NEXT_PUBLIC_* are inlined into the pages).
       NEXT_PUBLIC_SITE_URL: bindings.text("https://lefttosolve.com"),
       NEXT_PUBLIC_SUPPORT_URL: bindings.text("https://ko-fi.com/guillaumebaud"),

@@ -57,7 +57,16 @@ print(json.dumps({'data':reply} if reply is not None else {'errors':[{'type':'FA
         self.node = dict(number=9, headRefOid=self.head, baseRefOid=self.base, baseRefName='main',
                          state='OPEN', isDraft=False, createdAt=DATE, author=dict(login='Alice', databaseId=912),
                          files=connection([dict(changeType='ADDED', path=FILE)]))
-        self.pr_args = ['prs', '--state', 'cache.sqlite', '--repo', '.', '--through', DATE]
+        self.filing = dict(pr=9, head=self.head, createdAt=DATE, path=FILE, filedAt=DATE)
+        self.ledger(self.filing)
+
+    def ledger(self, *rows, through='2026-12-19T14:00:00.000Z'):
+        (self.root / 'cache.sqlite').unlink(missing_ok=True)
+        meta = dict(repository='lefttosolve2/open-math-agents', storeGen=3, through=through, rows=len(rows))
+        data = ''.join(json.dumps(row) + '\n' for row in (meta, *rows)).encode()
+        (self.root / 'filings').write_bytes(data)
+        self.pr_args = ['prs', '--state', 'cache.sqlite', '--repo', '.', '--through', DATE,
+                        '--filings', 'filings', '--filings-sha256', hashlib.sha256(data).hexdigest()]
 
     def git(self, *args):
         return subprocess.check_output(['git', *args], cwd=self.root, text=True).strip()
@@ -114,6 +123,7 @@ print(json.dumps({'data':reply} if reply is not None else {'errors':[{'type':'FA
         cutoff = '2026-12-19T12:00:00Z'
         snapshot = page(self.node, self.node | dict(number=8), self.node | dict(number=7, createdAt=cutoff),
                         cursor='older')
+        self.ledger(self.filing, self.filing | dict(pr=8))
         args = self.pr_args + ['--after', cutoff]
         rows = self.check(args, [snapshot, snapshot])
         self.assertEqual([r['pr'] for r in rows], [8, 9])
@@ -142,6 +152,28 @@ print(json.dumps({'data':reply} if reply is not None else {'errors':[{'type':'FA
         rows = self.check(self.pr_args + ['--reviewed', 'reviewed'], [snapshot])
         self.assertEqual([r['pr'] for r in rows], [9])
 
+    def test_per_path_priority_and_same_millisecond_order(self):
+        path = 'statements/a.lean'
+        node = self.node | dict(files=connection([dict(changeType='ADDED', path=p) for p in (FILE, path)]))
+        snapshot = page(node, self.node | dict(number=10))
+        self.ledger(self.filing | dict(path=path),
+                    self.filing | dict(filedAt='2026-12-19T13:02:00.123900Z'),
+                    self.filing | dict(pr=10, filedAt='2026-12-19T13:02:00.123001Z'))
+        rows = self.check(self.pr_args, [snapshot, snapshot])
+        self.assertEqual([(r['pr'], r['path'], r['receivedAt']) for r in rows], [
+            (9, path, '2026-12-19T13:00:00.000Z'), (10, FILE, '2026-12-19T13:02:00.123Z'),
+            (9, FILE, '2026-12-19T13:02:00.123Z')])
+
+    def test_reject_stale_or_inconsistent_priority(self):
+        (self.root / 'filings').write_bytes(b'')
+        self.check(self.pr_args, error='checksum mismatch')
+        self.ledger(self.filing, through='2026-12-18T00:00:00.000Z')
+        self.check(self.pr_args, error='incomplete PR ledger')
+        for change in (dict(head=self.base), dict(path='proofs/b.lean'), dict(pr=True),
+                       dict(filedAt='2026-12-17T00:00:00Z')):
+            self.ledger(self.filing | change)
+            self.check(self.pr_args, [page(self.node)], error='ledger')
+
     def test_incomplete_files(self):
         self.node['files']['totalCount'] = 2
         self.check(self.pr_args, [page(self.node)], error='files-incomplete')
@@ -151,6 +183,7 @@ print(json.dumps({'data':reply} if reply is not None else {'errors':[{'type':'FA
         path.unlink()
         path.symlink_to('../statements/a.lean')
         self.node['headRefOid'] = self.commit()
+        self.ledger(self.filing | dict(head=self.node['headRefOid']))
         self.check(self.pr_args, [page(self.node)], error='non-regular')
 
     def test_user_id_must_match_and_key_list_must_be_complete(self):

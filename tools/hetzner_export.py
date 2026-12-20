@@ -188,26 +188,76 @@ def pr_paths(files):
     return sorted(item['path'] for item in files)
 
 
+def filings(args):
+    """Owner-only snapshot before retirement. D1 has only the earliest hold per path."""
+    import pr_ledger as ledger
+
+    sql = f"""SELECT json_build_object('pr', r.pr, 'head', r.head, 'createdAt', r.created_at,
+                          'path', f.path, 'filedAt', a.filing_at)
+      FROM ({ledger.LIVE_SQL}) r
+      JOIN merger_handoff.pr_ingest_file f ON (f.pr,f.head,f.observed_at)=(r.pr,r.head,r.observed_at)
+      LEFT JOIN merger_handoff.pr_ingest_path a ON a.pr=r.pr AND a.path=f.path AND a.absent_at IS NULL
+      LEFT JOIN merger_handoff.pr_ingest_gone g ON g.pr=r.pr AND g.observed_at=r.observed_at
+      WHERE r.reason IS NULL AND g.state IS DISTINCT FROM 'MERGED' AND f.path ~ '{ledger.PATH_SQL}'
+      ORDER BY r.pr,f.path;"""
+    snapshot = ledger.store(ledger.SNAPSHOT_BEGIN + ledger.STORE_VIEW + sql + 'COMMIT;', timeout=120)
+    meta, *rows = snapshot.splitlines()
+    view = ledger.view_of(json.loads(meta))
+    reason = ledger.unpublishable(view)
+    if reason or view['through'] < view['since']:
+        raise ValueError(f'uncertified PR ledger: {reason or "claim-before-coverage"}')
+    yield dict(repository=REPOSITORY, through=ledger.iso_ms(view['through']), storeGen=view['store_gen'], rows=len(rows))
+    for line in rows:
+        yield json.loads(line)
+
+
+def priorities(args):
+    data = args.filings.read_bytes()
+    if hashlib.sha256(data).hexdigest() != args.filings_sha256:
+        raise ValueError('filings checksum mismatch')
+    meta, *rows = map(json.loads, data.splitlines())
+    through = iso(meta['through'])
+    if (meta['repository'] != REPOSITORY or not positive(meta['storeGen']) or type(meta['rows']) is not int
+            or meta['rows'] != len(rows) or through < args.through):
+        raise ValueError('incomplete PR ledger snapshot')
+    times = {}
+    for row in rows:
+        pr, head, path = row['pr'], row['head'], row['path']
+        created, filed = map(pr_ingest.timestamp, (row['createdAt'], row['filedAt']))
+        if (not positive(pr) or not main_sync.SHA_RE.fullmatch(head) or not main_sync.SUB_RE.fullmatch(path)
+                or filed < created):
+            raise ValueError('invalid PR ledger row')
+        date = iso(row['createdAt'])
+        if date <= args.through and (args.after is None or date > args.after):
+            if iso(row['filedAt']) > through:
+                raise ValueError('uncertified PR filing')
+            held = times.setdefault((pr, head, date), {})
+            if path in held:
+                raise ValueError('duplicate PR ledger row')
+            held[path] = filed
+    return times
+
+
 def pr_files(args, cache):
-    expected, pending = set(), []
-    # Scan only the new tail for catch-ups. Preserve chronological receipt
-    # order there too, including the PR-number tie-break within a second.
-    rows = listing(args, cache)
-    if args.after is not None:
-        rows = sorted(rows, key=lambda row: (row[0][2], row[0][0]))
-    for info, files in rows:
+    expected, pending, groups = set(), [], {}
+    times = priorities(args)
+    for info, files in listing(args, cache):
         expected.add(info)
         pr, head, date, handle, user_id, draft, _ = info
+        held = times.pop((pr, head, date), {})
         try:
             paths = pr_paths(files)
-            if not paths:
-                continue
-            if draft or not identity(handle, user_id):
+            if paths and (draft or not identity(handle, user_id)):
                 raise ValueError('draft or unresolved author')
         except ValueError as exc:
             pending.append(dict(pr=pr, head=head, reason=str(exc)))
             continue
-        yield dict(kind='pr', pr=pr, head=head, receivedAt=date, handle=handle, userId=user_id), paths
+        if held.keys() != set(paths):
+            raise ValueError(f'PR #{pr}: ledger head or path mismatch')
+        for path in paths:
+            groups.setdefault((held[path], pr, head, handle, user_id), []).append(path)
+    if times:
+        raise ValueError('unmatched PR ledger filings')
     reviewed = []
     if args.reviewed:
         with args.reviewed.open(encoding='utf-8') as source:
@@ -216,6 +266,9 @@ def pr_files(args, cache):
         for row in pending:
             print(json.dumps(row), file=sys.stderr)
         raise ValueError('review exceptions before activation. --reviewed must match the exact list')
+    # Match the ledger's full timestamp and PR-number ordering before flooring to wire precision.
+    for (filed, pr, head, handle, user_id), paths in sorted(groups.items()):
+        yield dict(kind='pr', pr=pr, head=head, receivedAt=iso(filed.isoformat()), handle=handle, userId=user_id), paths
     actual = {info for info, _ in listing(args)}
     if expected != actual:
         changed = sorted({row[0] for row in expected ^ actual})
@@ -227,7 +280,7 @@ def prs(args):
         raise ValueError('--after must precede --through')
     with sqlite3.connect(args.state) as cache, Objects(args.repo) as git:
         cache.execute('CREATE TABLE IF NOT EXISTS pages(cursor TEXT PRIMARY KEY, value TEXT NOT NULL)')
-        window = json.dumps([args.after, args.through])
+        window = json.dumps([args.after, args.through, args.filings_sha256])
         with cache:
             cache.execute("INSERT OR IGNORE INTO pages VALUES('window', ?)", (window,))
             if cache.execute("SELECT value FROM pages WHERE cursor='window'").fetchone()[0] != window:
@@ -335,20 +388,22 @@ def keys(args, *, refresh=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(required=True)
-    for fn in (catalogue, prs, keys):
+    for fn in (catalogue, filings, prs, keys):
         sub = modes.add_parser(fn.__name__)
         sub.set_defaults(run=fn)
         sub.add_argument('--output', type=Path, required=True)
-        if fn != keys:
+        if fn in (catalogue, prs):
             sub.add_argument('--repo', type=Path, required=True)
         if fn == catalogue:
             sub.add_argument('--commit', required=True)
         elif fn == prs:
+            sub.add_argument('--filings', type=Path, required=True)
+            sub.add_argument('--filings-sha256', required=True)
             sub.add_argument('--state', type=Path, required=True)
             sub.add_argument('--through', type=iso, required=True)
             sub.add_argument('--after', type=iso)
             sub.add_argument('--reviewed', type=Path)
-        else:
+        elif fn == keys:
             sub.add_argument('--accounts', type=Path, required=True)
     args = parser.parse_args()
     os.umask(0o077)

@@ -1,4 +1,5 @@
 /** Standalone submission API. Run behind an HTTPS reverse proxy on the same host. */
+import { statfsSync } from "node:fs";
 import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -153,8 +154,17 @@ function guardWrites(db) {
 }
 
 export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes = 500_000_000_000,
-  siteBytesPerDay = 20_000_000_000 } = {}) {
-  requireThat([dbMaxBytes, siteBytesPerDay].every(n => Number.isSafeInteger(n) && n > 0));
+  siteBytesPerDay = 20_000_000_000, reserveBytes = 4 * 1024 ** 3 } = {}) {
+  requireThat([dbMaxBytes, siteBytesPerDay, reserveBytes].every(n => Number.isSafeInteger(n) && n > 0));
+  // Logical DB quotas do not account for WAL growth, backups or other files.
+  // Leave room for in-flight payloads in the WAL and their checkpoint.
+  const pathOnDisk = db.location();
+  const minimum = reserveBytes + 2 * MAX_IN_FLIGHT * SUBMIT_BODY_MAX;
+  const hasSpace = () => {
+    if (!pathOnDisk) return true; // In-memory tests
+    const { bavail, bsize } = statfsSync(pathOnDisk);
+    return bavail * bsize > minimum;
+  };
   guardWrites(db);
   const keys = async handle => sshKeys(db, handle);
   return async req => {
@@ -163,8 +173,13 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
       const auth = req.headers.get("authorization");
       const live = setting(db, "intake") === "live";
       const armed = !!setting(db, "handoff");
-      if (path === "/healthz") return json({ live: live && !armed, armed, pool: setting(db, "pool"), head: await store.head() },
-        live && !armed ? 200 : 503);
+      if (path === "/healthz") {
+        const storageReady = hasSpace();
+        const ready = live && !armed && storageReady;
+        return json({ live: ready, armed, storageReady, pool: setting(db, "pool"),
+          importing: setting(db, "loading_kind") ?? null, importedRows: Number(setting(db, "loading_rows") ?? 0),
+          keysAt: Number(setting(db, "keys_at") ?? 0), head: await store.head() }, ready ? 200 : 503);
+      }
       if (armed && path === "/api/submit") promote(db, req, handoffKey);
       if (req.method === "POST") {
         if (path === "/internal/keys" || path === "/internal/verify-key") {
@@ -192,6 +207,7 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
         if (action) return json(pool(db, auth, action[1], await read(req)));
         requireThat(path === "/api/submit", "not_found", 404);
         requireThat(live, "intake_paused", 503);
+        requireThat(hasSpace(), "storage_pressure", 503);
         const body = await read(req, SUBMIT_BODY_MAX);
         if (body.files && typeof body.files === "object") {
           for (const content of Object.values(body.files)) {
@@ -222,11 +238,15 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
       const imported = /^\/api\/imports\/([1-9]\d*)$/.exec(path);
       if (imported) {
         const pr = integer(imported[1]);
-        const rows = db.prepare(`SELECT i.path,i.seq,i.head,i.filed_at AS filedAt,r.handle,r.received_at AS receivedAt,
-          q.state,q.reason FROM hz_imports i JOIN sub_receipts r USING(seq) JOIN sub_queue q USING(seq)
-          WHERE i.pr=? ORDER BY i.seq`).all(pr);
-        return rows.length ? json({ pr, receipts: rows.map(r => ({ ...r, url: "/r/" + r.seq })) })
-          : json({ error: "not_found" }, 404);
+        db.exec("BEGIN");
+        try {
+          if (setting(db,"loading")) return json({ error: "incomplete_import" },503);
+          const rows = db.prepare(`SELECT i.path,i.seq,i.head,i.filed_at AS filedAt,r.handle,r.received_at AS receivedAt,
+            q.state,q.reason FROM hz_imports i JOIN sub_receipts r USING(seq) JOIN sub_queue q USING(seq)
+            WHERE i.pr=? ORDER BY i.seq`).all(pr);
+          return rows.length ? json({ pr, receipts: rows.map(r => ({ ...r, url: "/r/" + r.seq })) })
+            : json({ error: "not_found" }, 404);
+        } finally { db.exec("ROLLBACK"); }
       }
       if (path === "/api/history") {
         const handle = query.get("handle");
@@ -293,6 +313,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const env = process.env;
   const svc = await open(process.argv[2]);
   const api = server(handler(svc, { enrollmentKey: env.OMA_ENROLLMENT_KEY, handoffKey: env.OMA_HANDOFF_KEY,
+    reserveBytes: Number(env.HZ_RESERVE_BYTES || 4 * 1024 ** 3),
     dbMaxBytes: Number(env.HZ_DB_MAX_BYTES || 500_000_000_000),
     siteBytesPerDay: Number(env.HZ_SITE_BYTES_PER_DAY || 20_000_000_000) }));
   api.listen(Number(env.PORT || 8080), "127.0.0.1");

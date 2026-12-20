@@ -11,7 +11,7 @@ import { createGunzip, createGzip } from "node:zlib";
 import { inspectArchive } from "./provenance.mjs";
 import { checkChain, checkedBody } from "./history.mjs";
 import { transaction } from "./sqlite.mjs";
-import { audit, requireThat, set, setting } from "./store.mjs";
+import { audit, importingPRs, requireThat, set, setting } from "./store.mjs";
 
 async function sha256(path) {
   const hash = createHash("sha256");
@@ -59,7 +59,9 @@ function inspect(file) {
       WHERE s.id IS NULL OR b.git_blob IS NOT r.git_blob LIMIT 1`).get(), "incomplete_receipt");
     requireThat(setting(db, "intake") === "paused" && setting(db, "pool") === "paused" &&
       !db.prepare("SELECT 1 FROM hz_attempts WHERE result IS NULL").get(), "unsafe_restore");
-    return { head, migration: JSON.parse(setting(db, "history")) };
+    const pending = importingPRs(db)
+      ? { resumePR: { sha256: setting(db, "loading"), rows: Number(setting(db, "loading_rows")) } } : {};
+    return { head, migration: JSON.parse(setting(db, "history")), pending };
   } finally { db.close(); }
 }
 
@@ -70,7 +72,8 @@ function suspend(file) {
     db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL");
     requireThat(db.prepare("PRAGMA journal_mode=DELETE").get().journal_mode === "delete", "journal_in_use");
     transaction(db, () => {
-      requireThat(setting(db, "promoted") && !setting(db, "handoff") && !setting(db, "loading"), "handoff_incomplete");
+      requireThat(setting(db, "promoted") && !setting(db, "handoff") &&
+        (!setting(db, "loading") || importingPRs(db)), "handoff_incomplete");
       set(db, "intake", "paused");
       set(db, "pool", "paused");
       // A late answer from a pre-failure worker cannot settle restored work.
@@ -97,11 +100,11 @@ export function createBackup(source, output) {
       await backup(db, copy, { rate: 256 });
     } finally { db.close(); }
     suspend(copy);
-    const { head } = inspect(copy);
+    const { head, pending } = inspect(copy);
     const gzip = createGzip({ level: 1 }), hash = createHash("sha256");
     gzip.on("data", chunk => hash.update(chunk));
     await pipeline(createReadStream(copy), gzip, createWriteStream(file, { flags: "wx", mode: 0o600 }));
-    return { file, record: { sha256: hash.digest("hex"), ...head } };
+    return { file, record: { sha256: hash.digest("hex"), ...head, ...pending } };
   });
 }
 
@@ -114,9 +117,9 @@ export function restoreBackup(source, output, checksum, seq, hash) {
     stream.on("data", chunk => actual.update(chunk));
     await pipeline(stream, createGunzip(), createWriteStream(file, { flags: "wx", mode: 0o600 }));
     requireThat(actual.digest("hex") === checksum, "archive_changed");
-    const { head, migration } = inspect(file);
+    const { head, migration, pending } = inspect(file);
     requireThat(head.seq === seq && head.hash === hash, "checkpoint_mismatch");
-    return { file, record: { ...head, intake: "paused", pool: "paused", migration } };
+    return { file, record: { ...head, intake: "paused", pool: "paused", migration, ...pending } };
   });
 }
 

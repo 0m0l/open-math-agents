@@ -7,6 +7,17 @@ type Binding = {
   SUBMISSIONS?: { prepare(sql: string): { first(): Promise<unknown> } };
 };
 
+// A plain fetch cannot authenticate the website to the coordinator. Resolve
+// the certificate binding only on a routed request. Never follow a redirect.
+export async function coordinatorFetch(url: string, init: RequestInit) {
+  const { env } = await import("cloudflare:workers");
+  const { OMA_COORDINATOR_TLS: client } = env as unknown as {
+    OMA_COORDINATOR_TLS?: { fetch: typeof fetch };
+  };
+  if (!client) throw Error("missing coordinator client certificate");
+  return client.fetch(url, { ...init, redirect: init.redirect === "manual" ? "manual" : "error" });
+}
+
 export function httpsOrigin(value?: string) {
   if (!value || !value.startsWith("https://") || new URL(value).origin !== value) throw Error("invalid submission origin");
   return value;
@@ -18,7 +29,7 @@ export function keyService() {
   if (!key || !/^[0-9a-f]{64}$/.test(key)) return null;
   let origin: string;
   try { origin = httpsOrigin(process.env.OMA_HETZNER_ORIGIN); } catch { return null; }
-  return (endpoint: "keys" | "verify-key", body: object) => fetch(origin + "/internal/" + endpoint, {
+  return (endpoint: "keys" | "verify-key", body: object) => coordinatorFetch(origin + "/internal/" + endpoint, {
     method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(endpoint === "keys" ? 8000 : 5000),
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
@@ -69,7 +80,7 @@ export async function submissionIngress(req: Request, binding: Binding, legacy: 
   // The one redirect contract is a published path resolving to immutable
   // bytes. Never follow it upstream with the handoff headers.
   const source = path === "/api/catalogue" && url.searchParams.has("path") && url.searchParams.get("source") === "1";
-  const response = await fetch(destination + path + url.search, {
+  const response = await coordinatorFetch(destination + path + url.search, {
     method: req.method, headers, body: write ? payload.body : undefined,
     redirect: source ? "manual" : "error", signal: AbortSignal.timeout(35_000),
   });
@@ -88,7 +99,7 @@ type CatalogueStatus = {
 };
 
 export async function catalogueStatus(paths: string[], by = ""): Promise<CatalogueStatus> {
-  const res = await fetch(httpsOrigin(process.env.OMA_HETZNER_ORIGIN) + "/api/catalogue/status", {
+  const res = await coordinatorFetch(httpsOrigin(process.env.OMA_HETZNER_ORIGIN) + "/api/catalogue/status", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ paths, by }),
     signal: AbortSignal.timeout(3500), redirect: "error", cache: "no-store",
   });
@@ -98,7 +109,7 @@ export async function catalogueStatus(paths: string[], by = ""): Promise<Catalog
 
 export async function catalogueSource(path: string) {
   const origin = httpsOrigin(process.env.OMA_HETZNER_ORIGIN);
-  const get = (suffix: string) => fetch(origin + suffix, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000) });
+  const get = (suffix: string) => coordinatorFetch(origin + suffix, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000) });
   const result = await get("/api/catalogue?path=" + encodeURIComponent(path));
   if (result.status === 404) return null;
   if (!result.ok) throw Error("catalogue unavailable");
@@ -127,7 +138,7 @@ export async function trackFiling(origin: string, key: { seq?: number; pr?: numb
   const { seq, pr, receipt } = key;
   const path = seq ? `/r/${seq}` : pr ? `/api/imports/${pr}` : `/api/submissions/${receipt}`;
   if (!forwarded.test(path)) throw Error("invalid tracking key");
-  const response = await fetch(httpsOrigin(origin) + path, {
+  const response = await coordinatorFetch(httpsOrigin(origin) + path, {
     cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3500),
   });
   if (response.status === 404) return null;

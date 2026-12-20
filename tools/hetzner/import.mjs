@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
 import { LIMITS, PATH_RE, receiptLine } from "../../lib/submitcore.ts";
-import { account, audit, claimImports, digest, importKeys, requireThat, set, setting } from "./store.mjs";
+import { account, audit, claimImports, importingPRs, digest, importKeys, requireThat, set, setting } from "./store.mjs";
 import { validBody } from "./history.mjs";
 import { transaction } from "./sqlite.mjs";
 
@@ -71,9 +71,9 @@ function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBl
     typeof filedAt === "string" && Number.isFinite(Date.parse(filedAt)) &&
     new Date(filedAt).toISOString() === filedAt && filedAt <= now, "invalid_filing");
   account(db, handle, userId);
-  const old = db.prepare(`SELECT i.head,i.filed_at,p.user_id FROM hz_imports i JOIN hz_pending p USING(seq)
+  const old = db.prepare(`SELECT i.head,p.user_id FROM hz_imports i JOIN hz_pending p USING(seq)
     WHERE i.pr=? LIMIT 1`).get(pr);
-  requireThat(!old || (old.head === head && old.filed_at === filedAt && old.user_id === userId), "pr_changed");
+  requireThat(!old || (old.head === head && old.user_id === userId), "pr_changed");
 
   // This is a digest of migration provenance, never an SSH signature.
   const source = "github-pr-v1";
@@ -149,7 +149,7 @@ export function replaceKeyRoster(db, file, expected, refresh = false) {
   try {
     return transaction(db, () => {
       requireThat(!setting(db, "fingerprints"), "rehearsal_only");
-      requireThat(!setting(db, "loading") && !setting(db, "handoff") && (refresh
+      requireThat((!setting(db, "loading") || (refresh && importingPRs(db))) && !setting(db, "handoff") && (refresh
         ? setting(db, "keys") : !setting(db, "promoted") && setting(db, "intake") !== "live" &&
           !setting(db, "activated") && setting(db, "pool") !== "live"), "import_closed");
       const now = Date.now(), previous = Number(setting(db, "keys_through") ?? 0);
@@ -225,6 +225,13 @@ export async function ingest(db, kind, file, expected) {
     chars = 0;
   }
   try {
+    // Additional exports must be disjoint. Discover a reopened or edited
+    // earlier PR before any new batch commits and pins an impossible resume.
+    if (kind === "pr" && previous && !complete && !resume) {
+      const known = db.prepare("SELECT 1 FROM hz_imports WHERE pr=? LIMIT 1");
+      for (const line of records(fd, expected))
+        requireThat(!known.get(JSON.parse(line).pr), "pr_changed");
+    }
     for (const line of records(fd, expected)) {
       rows++;
       if (complete || rows <= resume) continue;

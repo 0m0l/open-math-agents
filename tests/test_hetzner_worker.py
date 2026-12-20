@@ -30,6 +30,27 @@ JOB = dict(seq=12, lease="b"*48, path=PATH, sha256=SHA, generation=15, previousS
 OK = dict(file=PATH, verdict="accepted", reason="checked ✓", ok=True, replayed=True)
 
 
+class ClientCertificate(unittest.TestCase):
+    def test_https_requires_a_private_certificate_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            pem = Path(d) / "client.pem"
+            with patch.dict(os.environ, HZ_CLIENT_PEM=str(pem)):
+                for mode in (None, 0o644):
+                    if mode:
+                        pem.touch()
+                        pem.chmod(mode)
+                    with self.assertRaisesRegex(ValueError, "HZ_CLIENT_PEM"):
+                        slot.Site("https://example.test", "secret")
+                pem.chmod(0o600)
+                with self.assertRaises(ssl.SSLError):
+                    slot.Site("https://example.test", "secret")
+                with patch.object(ssl.SSLContext, "load_cert_chain") as load:
+                    slot.Site("https://example.test", "secret")
+                    load.assert_called_once_with(pem, password=b"")
+                    slot.Site("http://localhost:9000", "secret")
+                    self.assertEqual(load.call_count, 1)
+
+
 class Renewal(unittest.TestCase):
     def setUp(self):
         self.now = 1000
@@ -40,7 +61,8 @@ class Renewal(unittest.TestCase):
         stop = patch.object(slot, "STOP", threading.Event())
         stop.start()
         self.addCleanup(stop.stop)
-        self.site = slot.Site("https://example.test", "secret")
+        with patch.object(slot, "private_file", return_value="fixture.pem"), patch.object(ssl.SSLContext, "load_cert_chain"):
+            self.site = slot.Site("https://example.test", "secret")
         self.site.opener.open = Mock()
         self.finished = Mock()
         self.finished.wait.side_effect = self.advance
@@ -179,7 +201,8 @@ class Contract(unittest.TestCase):
         self.requests = []
         self.renewed = threading.Event()
         self.responses = {"/api/files/" + SHA: BODY, "/api/pool/claim": {"job": JOB}}
-        self.site = slot.Site("https://example.test", "secret")
+        with patch.object(slot, "private_file", return_value="fixture.pem"), patch.object(ssl.SSLContext, "load_cert_chain"):
+            self.site = slot.Site("https://example.test", "secret")
         self.site.opener.open = self.reply
 
     def reply(self, request, timeout):

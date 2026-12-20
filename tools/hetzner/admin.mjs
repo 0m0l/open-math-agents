@@ -28,13 +28,17 @@ export function reviews(db, paths) {
 }
 
 export async function verifyHistory({ db, store }, seq, hash) {
-  const head = await store.head();
-  requireThat(Number.isSafeInteger(seq) && seq >= 0 && head.seq >= seq &&
-    (seq === 0 ? hash === "0".repeat(64) : (await store.receiptHash(seq)) === hash), "checkpoint_mismatch");
-  const last = checkChain(db);
-  requireThat(head.hash === last.hash && !db.prepare("PRAGMA foreign_key_check").get() &&
-    db.prepare("PRAGMA quick_check").get().quick_check === "ok", "invalid_database");
-  return head;
+  // The writer can append during verification. Pin one read snapshot.
+  db.exec("BEGIN");
+  try {
+    const head = await store.head();
+    requireThat(Number.isSafeInteger(seq) && seq >= 0 && head.seq >= seq &&
+      (seq === 0 ? hash === "0".repeat(64) : (await store.receiptHash(seq)) === hash), "checkpoint_mismatch");
+    const last = checkChain(db);
+    requireThat(head.hash === last.hash && !db.prepare("PRAGMA foreign_key_check").get() &&
+      db.prepare("PRAGMA quick_check").get().quick_check === "ok", "invalid_database");
+    return head;
+  } finally { db.exec("ROLLBACK"); }
 }
 
 // Emit one compare-and-set statement for the legacy writer. The route switches
@@ -203,12 +207,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (action === "history") {
       requireThat(args.length === 2 || args.length === 3 && args[2] === "final");
       await syncHistory(db, args[0], args[1], args[2] === "final");
-    } else if (action === "verify") await verifyHistory(svc, Number(args[0]), args[1]);
+    } else if (action === "verify") console.log(JSON.stringify(await verifyHistory(svc, Number(args[0]), args[1])));
     else if (action === "reviews") reviews(db, args);
     else if (action === "links") {
+      db.exec("BEGIN");
+      requireThat(!setting(db,"loading"), "incomplete_import");
       for (const row of db.prepare("SELECT pr,head,path,seq,filed_at FROM hz_imports ORDER BY pr,path").iterate())
         console.log(JSON.stringify({ ...row, url: "https://lefttosolve.com/r/" + row.seq }));
+      db.exec("ROLLBACK");
     } else if (action !== "init") control(db,action,args);
-    if (!["links","fence","key","statements","statement-file","continuity","refresh-keys"].includes(action)) console.log(JSON.stringify(await store.head()));
+    if (!["verify","links","fence","key","statements","statement-file","continuity","refresh-keys"].includes(action)) console.log(JSON.stringify(await store.head()));
   } finally { db.close(); }
 }

@@ -13,7 +13,7 @@ archive="$PRIVATE_DIR/receipts-$(date -u +%Y%m%dT%H%M%SZ).sqlite.gz"
 node tools/hetzner/backup.mjs create "$DB" "$archive" > "$archive.record"
 ```
 
-The SQLite backup API captures a consistent committed snapshot including WAL changes. Only the copy is altered. The exporter pauses intake and checking in the copy, expires leases, requeues outstanding claims, verifies SQLite integrity, receipt continuity and body digests, then atomically publishes a new compressed file. An incomplete handoff or import prevents publication.
+The SQLite backup API captures a consistent committed snapshot including WAL changes. Only the copy is altered. The exporter pauses intake and checking in the copy, expires leases, requeues outstanding claims, verifies SQLite integrity, receipt continuity and body digests, then atomically publishes a new compressed file. An incomplete handoff blocks the backup. A promoted writer can take a backup during an interrupted PR import before the first activation. The backup record then has a `resumePR` field. Keep the approved file and its digest on the recovery host. Verify the digest and resume that exact import on the paused copy before opening intake. Every other incomplete import blocks the backup.
 
 Record the returned archive SHA-256, sequence number and chain hash over an independently authenticated channel. Encrypt copies for storage and transfer. Keep multiple recovery points. Monitor and retain public receipt heads independently, more frequently than full backups. A hash kept only beside its archive cannot establish authenticity. Never copy a live SQLite file on its own.
 

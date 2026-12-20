@@ -5,19 +5,42 @@ import { digest, requireThat, setting } from "./store.mjs";
 // Only the two attribution records for each published holder are served.
 export function checkHolders(db) {
   const seeded = db.prepare("SELECT 1 FROM hz_catalogue WHERE generation=0 AND path GLOB 'proofs/*' LIMIT 1").get();
-  if (!seeded) return;
+  if (!seeded && !setting(db,"proof_history")) return;
   requireThat(/^[a-f0-9]{64}$/.test(setting(db,"proof_history") ?? ""), "proof_history_required");
   requireThat(!db.prepare(`SELECT 1 FROM hz_catalogue c LEFT JOIN hz_holders h ON h.path=c.path
     WHERE c.generation=0 AND c.path GLOB 'proofs/*' AND h.sha256 IS NOT c.sha256 LIMIT 1`).get(),
     "proof_history_incomplete");
+
+  // Rebuild the stamp from the actual receipts, including superseded
+  // versions. Never substitute a later site or PR filing for a missing one.
+  const expected = setting(db,"proof_identity");
+  requireThat(expected, "proof_history_upgrade_required");
+  const stamp = createHash("sha256").update(setting(db,"proof_history"));
+  for (const { line } of db.prepare("SELECT line FROM hz_proof_identity ORDER BY k").iterate()) stamp.update(line + "\n");
+  const end = JSON.parse(setting(db,"history") ?? "{}").seq;
+  requireThat(Number.isSafeInteger(end) && end >= 0, "history_required");
+  for (const row of db.prepare(`SELECT s.seq,q.state,q.credit,q.landed_sha,s.rev,
+      json_array(s.seq,s.rev,r.path,r.git_blob,r.sha256,lower(r.handle)) AS line
+      FROM hz_proof_sites s LEFT JOIN sub_receipts r USING(seq)
+      LEFT JOIN sub_queue q USING(seq) ORDER BY s.seq`).iterate()) {
+    requireThat(row.seq <= end && row.credit === "ok" && (row.state === "accepted" ||
+      row.state === "landed" && row.landed_sha === row.rev), "proof_receipt_unverified");
+    stamp.update(row.line + "\n");
+  }
+  requireThat(stamp.digest("hex") === expected, "proof_identity_changed");
+  requireThat(!db.prepare(`SELECT 1 FROM sub_queue q JOIN sub_receipts r USING(seq)
+    LEFT JOIN hz_proof_sites s USING(seq)
+    WHERE q.state IN ('landed','accepted') AND q.credit='ok' AND q.seq<=?
+      AND r.path GLOB 'proofs/*' AND s.seq IS NULL LIMIT 1`).get(end), "proof_receipt_unlinked");
 }
 
 export function inspectArchive(db) {
   // Backups of pre-migration databases remain possible. They cannot activate
   // with seeded proofs until the pinned archive has been installed.
   const pin = setting(db, "proof_history");
-  if (!pin) return;
+  if (!pin && !setting(db,"promoted")) return;
   checkHolders(db);
+  if (!pin) return;
   const hash = createHash("sha256");
   for (const row of db.prepare("SELECT bytes FROM hz_archive_chunks ORDER BY n").iterate()) hash.update(row.bytes);
   requireThat(hash.digest("hex") === pin, "proof_history_damaged");

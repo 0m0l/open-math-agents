@@ -55,6 +55,9 @@ async function fixture(t) {
   db.prepare("INSERT INTO hz_archive_blobs VALUES(?,?)").run(digest("proof bytes"), Buffer.from("proof bytes"));
   db.prepare("INSERT INTO hz_holders VALUES(?,?,?,'sam','/r/1','sam','/r/1')")
     .run("proofs/p.lean", digest("proof bytes"), base);
+  db.exec(`CREATE TABLE hz_proof_sites(seq INTEGER PRIMARY KEY, rev TEXT);
+    CREATE VIEW hz_proof_identity AS SELECT path k,json_array(path,sha256,rev,handle,url,solver,solution) line FROM hz_holders`);
+  set(db, "proof_identity", digest(digest("fixture history")+db.prepare("SELECT line FROM hz_proof_identity").get().line+"\n"));
   const recovery = await createBackup(dbPath, backup), snapshot = publishSnapshot(dbPath, archive);
   db.close();
   const pin = { snapshot, recovery, head: base, archive: "https://archive.example.org/",

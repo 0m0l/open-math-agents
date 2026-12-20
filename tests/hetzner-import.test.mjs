@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { gitBlobId, verifyChain } from "../lib/submitcore.ts";
+import { createBackup, restoreBackup } from "../tools/hetzner/backup.mjs";
+import { verifyHistory } from "../tools/hetzner/admin.mjs";
 import { handler } from "../tools/hetzner/service.mjs";
 import { ingest, replaceKeyRoster } from "../tools/hetzner/import.mjs";
 import { digest, manageKeys, siteKey, entry, open, set, setting, sshKeys } from "../tools/hetzner/store.mjs";
@@ -16,9 +18,10 @@ async function file(path = "proofs/a.lean", content = "theorem π : True := by t
   return { path, content, sha256: digest(content), gitBlob: await gitBlobId(Buffer.from(content)) };
 }
 
-async function setup(t) {
-  const { db, store } = await open(":memory:", true);
+async function setup(t, persist = false) {
   const dir = mkdtempSync(join(tmpdir(), "oma-ingest-"));
+  const file = persist ? join(dir, "writer.sqlite") : ":memory:";
+  const { db, store } = await open(file, true);
   const path = join(dir, "snapshot.ndjson");
   t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
   const load = (kind, rows, expected = undefined) => {
@@ -31,7 +34,7 @@ async function setup(t) {
     writeFileSync(path, bytes);
     return replaceKeyRoster(db, path, digest(bytes), true);
   };
-  return { db, store, load, refresh };
+  return { db, store, load, refresh, dir, file, path };
 }
 
 test("checksum, both file hashes and a single immutable catalogue commit are required", async t => {
@@ -257,4 +260,81 @@ test("an atomic refresh tracks rotations and removals, never local revocation or
   assert.deepEqual(sshKeys(db, "Alice"), [Buffer.from("AQIF", "base64")]);
   assert.equal(sshKeys(db, "Bob"), null);
   assert.equal(siteKey(db, "Bearer " + token).handle, "Alice");
+});
+
+test("an interrupted live PR import keeps key removal and paused recovery available", async t => {
+  const f = await setup(t, true);
+  const { db, store, load, refresh } = f;
+  await load("keys", [{ ...keys, observedAt: Date.now() - 1000 }]);
+  const start = await store.head();
+  set(db, "history", JSON.stringify(start));
+  set(db, "promoted", "0:" + start.hash);
+  set(db, "intake", "live");
+  set(db, "pool", "paused");
+  const source = await file();
+  const rows = Array.from({ length: 129 }, (_, n) => ({ ...pr, ...source, path: `proofs/P${n}.lean` }));
+  db.exec(`CREATE TRIGGER stop_batch BEFORE INSERT ON hz_imports WHEN NEW.path='proofs/P128.lean'
+           BEGIN SELECT RAISE(ABORT,'interrupted'); END`);
+  await assert.rejects(load("pr", rows), /interrupted/);
+  const api = handler(f);
+  const get = path => api(new Request("https://site.test" + path));
+  assert.equal((await get("/api/imports/91")).status, 503);
+  assert.equal((await (await get("/healthz")).json()).importedRows, 128);
+  refresh([{ ...keys, observedAt: Date.now(), keys: [] }]);
+  assert.equal(sshKeys(db, "alice").length, 0);
+  db.exec("DROP TRIGGER stop_batch");
+  const backup = join(f.dir, "partial.gz"), copy = join(f.dir, "copy.sqlite");
+  const record = await createBackup(f.file, backup);
+  const restored = await restoreBackup(backup, copy, record.sha256, record.seq, record.hash);
+  assert.deepEqual(restored.resumePR, { rows: 128, sha256: setting(db, "loading") });
+  assert.equal(restored.intake, "paused");
+  await assert.rejects(load("pr", rows.slice(1)), /resume_original_export/);
+  await load("pr", rows);
+  assert.equal((await (await get("/api/imports/91")).json()).receipts.length, 129);
+  const recovered = await open(copy);
+  try {
+    assert.equal(sshKeys(recovered.db, "alice").length, 0);
+    await ingest(recovered.db, "pr", f.path, restored.resumePR.sha256);
+    assert.equal((await recovered.store.head()).seq, 129);
+  } finally { recovered.db.close(); }
+  const next = rows.slice(0,128).map(row => ({ ...row, pr: 92 }));
+  await assert.rejects(load("pr", [...next, { ...rows[0], head: "c".repeat(40) }]), /pr_changed/);
+  assert.equal(setting(db, "loading"), undefined);
+  assert.equal((await store.head()).seq, 129);
+  await load("pr", next);
+  assert.equal((await store.head()).seq, 257);
+});
+
+test("verification reports a consistent checkpoint across a concurrent append", async t => {
+  const f = await setup(t, true);
+  const initial = await f.store.head();
+  set(f.db, "history", JSON.stringify(initial));
+  const reader = await open(f.file);
+  const append = { ...pr, ...await file() };
+  try {
+    const store = { async head() {
+      const current = await reader.store.head();
+      await f.load("pr", [append]);
+      return current;
+    } };
+    assert.deepEqual(await verifyHistory({ db: reader.db, store }, 0, initial.hash), initial);
+    assert.equal((await verifyHistory(reader, 0, initial.hash)).seq, 1);
+  } finally { reader.db.close(); }
+});
+
+test("one PR can retain its original path and file a second path after a competing receipt", async t => {
+  const { db, store, load } = await setup(t);
+  set(db, "history", JSON.stringify(await store.head()));
+  const first = { ...pr, ...await file() };
+  const later = { ...pr, ...await file("proofs/b.lean"), receivedAt: "2024-01-03T10:00:00.000Z" };
+  const other = { ...later, pr: 92, userId: 8, handle: "Bob", receivedAt: "2024-01-02T10:00:00.000Z" };
+  await assert.rejects(load("pr", [first, { ...later, head: commit }]), /pr_changed/);
+  await assert.rejects(load("pr", [first, { ...other, pr: first.pr }]), /pr_changed/);
+  await load("pr", [first, other, later]);
+  assert.deepEqual(db.prepare("SELECT seq,filed_at,is_head FROM hz_pending ORDER BY seq").all()
+    .map(r => [r.seq, r.filed_at, r.is_head]), [[1, filed, 1], [2, other.receivedAt, 1], [3, later.receivedAt, 0]]);
+  assert.equal(db.prepare("SELECT seq FROM sub_taken WHERE path=?").get(later.path).seq, 2);
+  const receipts = await store.receiptsAfter(0, 3);
+  assert.ok(await verifyChain(receipts));
+  assert.equal(JSON.parse((await store.submission(receipts[2].submission)).manifest).filedAt, later.receivedAt);
 });

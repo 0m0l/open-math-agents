@@ -10,26 +10,40 @@ Use a trusted, complete local object mirror containing the selected main commit 
 
 ## Export and verify
 
+Before retiring the PR ledger, have its owner run the following command separately with Python 3.12, `psql` and the existing verified database connection on the trusted ledger host. Use a read-only role. Keep database credentials off the GitHub inventory host. Wait for a complete sweep, certified catch-up through the opening cutoff and a verified final main. Reconcile merged holds against that main. An unresolved hold or failed ledger cycle blocks the switch.
+
+```sh
+umask 077
+python3 -I tools/hetzner_export.py filings --output filings.ndjson
+```
+
+This reads the ledger view and every live unmerged filing from one read-only repeatable snapshot. Preserve the file privately. Its first line records the generation, certified time and filing count. Pass the SHA-256 printed by the owner as `FILINGS_SHA` independently of the file. The D1 projection only keeps one hold per path. GitHub opening and update times cannot reconstruct the other filings.
+
+Run the remaining commands on the migration host.
+
 ```sh
 umask 077
 python3 -I tools/hetzner_export.py catalogue --repo "$MIRROR" --commit "$MAIN" --output catalogue.ndjson
-python3 -I tools/hetzner_export.py prs --repo "$MIRROR" --state inventory.sqlite --through "$CUTOFF" --output prs.ndjson
+python3 -I tools/hetzner_export.py prs --repo "$MIRROR" --state inventory.sqlite --through "$CUTOFF" \
+  --filings filings.ndjson --filings-sha256 "$FILINGS_SHA" --output prs.ndjson
 python3 -I tools/hetzner_export.py keys --accounts accounts.ndjson --output keys.ndjson
 ```
 
 Record each successful command's row count and SHA-256 digest in the cutover log. Verify the digest again after transfer. Each output file is published only on success and existing output names are refused.
 
 * **Catalogue.** Compare path and Git blob pairs with the final main index at the exact same commit. Investigate every difference before enabling claims. Statements, reductions and existing proof holders all belong in generation zero.
-* **PRs.** The export includes regular files added under the three math directories and modifications to proofs. One row per path preserves the opening time, GitHub user ID, handle, PR number and exact head. Check the earliest filing per path against the PR ledger. Every file still needs verification. No GitHub status is treated as an acceptance.
+* **PRs.** The export includes regular files added under the three math directories and modifications to proofs. Each eligible path must match its PR number, opening time and exact head in the pinned ledger. The export keeps the GitHub user ID and handle and sets `receivedAt` from that path’s `filing_at`. An edit can add a later filing. A recorded closure and reopen can reset all paths. The exporter orders by PostgreSQL time at full precision, then PR number, before flooring to UTC milliseconds like contract 12. Retain the source for exact timestamps. Every file still needs verification. No GitHub status is treated as an acceptance.
 * **Accounts.** Supply a de-duplicated roster with one JSON object per line, e.g. `{"handle":"Alice","userId":123}`. Include contributors with receipts, credit and leases. Use IDs from trusted prior account links and PR records. Resolve unknown or renamed accounts with their owners before assigning keys. A current handle alone cannot establish historical ownership. The exporter reads each account's ID and keys together, checks the expected owner and refuses partial key lists. An empty key list grants no SSH access. The initial import and all refreshes preserve explicit local revocations.
 
 ## Interruptions and changes
+
+During an import, local `/healthz` reports the import type, the number of committed rows and the age reference for keys in milliseconds since the Unix epoch. Monitor the row count until the import completes. A live intake can still be healthy during an interrupted import. The PR receipt lookup returns 503 and the links command stops until the import completes. Keep the key refresh timer on. Use the same approved file to resume. Each later export must exclude all previously imported PR numbers. Reconcile edits with the owners before the next export.
 
 Only one process should use a given inventory file. A network failure or rate limit leaves complete PR pages in SQLite. Respect GitHub's reset time and rerun the same command with the same inventory file. The final pass independently rereads all eligible PR identities and heads. A push, closure, base change or discrepancy invalidates the run. Refresh the mirror, choose a **new** inventory file and repeat. Keep the old one for audit.
 
 Drafts, unsupported edits, mixed PRs and unresolved authors are printed on stderr as JSON lines. Review each with its original filing time preserved. Resolve eligible contributions first. Only for approved exceptions, save the exact reported JSON lines in order to a private file and pass `--reviewed reviewed.ndjson`. A changed list requires another review. Symlinks, missing objects and malformed file bodies stop the export.
 
-A GitHub listing is not an atomic snapshot. Reconcile again immediately before activation, including reopened or edited earlier PRs. For new filings pass `--after "$CUTOFF" --through "$NEXT_CUTOFF"` with a fresh inventory and output file. The lower bound is exclusive and the upper bound inclusive. An incremental export alone misses changes to older PRs. Retain the old ledger and freeze automation until each eligible PR has receipt links and a matching filing time. The exporter never comments, merges or closes a PR.
+A GitHub listing is not an atomic snapshot. Reconcile again immediately before activation, including reopened or edited earlier PRs. For newly opened PRs pass `--after "$CUTOFF" --through "$NEXT_CUTOFF"` with a fresh ledger snapshot, digest, inventory and output file. The lower bound is exclusive and the upper bound inclusive. These bounds select PR opening times. Repeat the full export with a freshly certified ledger before fencing and before activation. A same-head reopen can escape a GitHub-only check. Compare every path, author, head, blob, filing time and relative order of competing filings across windows with that full export. Reconcile every mismatch, including holds on PRs retargeted away from main, before proceeding. Never reimport an overlapping window or edit an issued receipt. Retain the old ledger and freeze automation until each eligible PR has receipt links and a matching filing time. The exporter never comments, merges or closes a PR.
 
 Run `python3 -I tests/test_hetzner_export.py` for an offline rehearsal against a fixture repository and simulated GitHub responses.
 
@@ -131,7 +145,7 @@ node tools/hetzner/admin.mjs "$DB" links > receipt-links.ndjson
 node tools/hetzner/admin.mjs "$DB" verify "$OLD_SEQ" "$OLD_HASH"
 ```
 
-An imported PR has a JSON manifest with key type `github-pr-v1`, no SSH signature, and a digest over its provenance. Its receipt appends to the chain at import time. Filing priority and the PR's credit timestamp use the original opening time. Compare the links, author IDs and original filing times with the approved inventory. Use disjoint filing windows for additional imports before activation. A changed head or an older reopened filing requires reconciliation before proceeding. Resolve old quarantines by receipt number. Do not start the pool until the remaining review, parity and worker checks in the cutover plan pass. After a new receipt is issued, preserve the new writer and pause checking if necessary. Switching to the stale snapshot would fork the public log.
+An imported PR has a JSON manifest with key type `github-pr-v1`, no SSH signature, and a digest over its provenance. Its receipt appends to the chain at import time. Filing priority and the PR's credit timestamp use each path’s ledger filing time. Compare the links, author IDs and original filing times with the approved inventory. Use disjoint filing windows for additional imports before activation. A changed head or an older reopened filing requires reconciliation before proceeding. Resolve old quarantines by receipt number. Do not start the pool until the remaining review, parity and worker checks in the cutover plan pass. After a new receipt is issued, preserve the new writer and pause checking if necessary. Switching to the stale snapshot would fork the public log.
 
 For **first activation**, reconcile the roster again and pin its digest independently. Keep every numeric ID and handle approved before fencing and add all new contributors. Use the digest of the final imported PR file for `PRS_SHA`, including when the final file is empty. Keep the supervised key refresh running. Once all other release gates pass, run the activation step in the cutover plan once.
 

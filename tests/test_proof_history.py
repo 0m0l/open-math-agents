@@ -1,4 +1,5 @@
 """Small private Git fixtures. No network or production data."""
+from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
@@ -129,9 +130,55 @@ class ProofHistoryTest(unittest.TestCase):
         run=["node","--experimental-strip-types","tools/hetzner/admin.mjs",path]
         for args in (["init"],["import","catalogue",self.source,self.manifest]):
             subprocess.check_output(run+args,cwd=Path(__file__).resolve().parents[1])
+        with closing(sqlite3.connect(path)) as db,db:
+            db.execute("INSERT INTO hz_accounts VALUES (1,'alice'),(2,'bob')")
         return path
 
+    def test_site_proof_receipt(self):
+        pin=self.build()["archive_sha256"]
+        path=self.staged()
+        ph.install(path,self.output,pin)
+        subprocess.check_call(["node","--experimental-strip-types","--input-type=module","-e","""
+          import assert from "node:assert/strict";
+          import {open,set} from "./tools/hetzner/store.mjs";
+          import {control} from "./tools/hetzner/admin.mjs";
+          import {inspectArchive} from "./tools/hetzner/provenance.mjs";
+          const {db}=await open(process.argv[1]);
+          const invalid=()=>{
+            assert.throws(()=>control(db,"activate"),/proof_receipt_unverified|proof_identity_changed/);
+            assert.throws(()=>inspectArchive(db),/proof_receipt_unverified|proof_identity_changed/);
+          };
+          set(db,"history",JSON.stringify({seq:24}));
+          invalid();
+          db.exec(`INSERT INTO sub_receipts SELECT 24,'','bob',h.path,b.git_blob,h.sha256,'','','',''
+            FROM hz_holders h JOIN sub_blobs b USING(sha256);
+            INSERT INTO sub_queue(seq,submission,state,credit,landed_sha,updated_at)
+            SELECT 24,'','landed','ok',rev,'' FROM hz_holders`);
+          inspectArchive(db);
+          for(const sql of ["UPDATE sub_queue SET credit='refused'", "UPDATE sub_queue SET credit='held'",
+              "UPDATE sub_queue SET landed_sha=NULL", "UPDATE sub_receipts SET handle='Alice'",
+              "UPDATE sub_receipts SET path='proofs/B.lean'", "UPDATE sub_receipts SET sha256='wrong'"]) {
+            db.exec("BEGIN;"+sql);
+            assert.throws(()=>inspectArchive(db),/proof_receipt_unverified|proof_identity_changed/);
+            db.exec("ROLLBACK");
+          }
+          db.exec("UPDATE sub_queue SET state='accepted',landed_sha=NULL");
+          inspectArchive(db);
+          db.exec(`INSERT INTO sub_receipts SELECT 25,'','bob',h.path,b.git_blob,h.sha256,'','','',''
+            FROM hz_holders h JOIN sub_blobs b USING(sha256);
+            INSERT INTO sub_queue(seq,submission,state,credit,updated_at) VALUES (25,'','accepted','ok','')`);
+          inspectArchive(db); // post-migration receipt
+          set(db,"history",JSON.stringify({seq:25}));
+          assert.throws(()=>inspectArchive(db),/proof_receipt_unlinked/);
+          set(db,"history",JSON.stringify({seq:24}));
+          db.exec("UPDATE sub_queue SET credit='refused'");
+          invalid();
+          db.close();
+        """,path],cwd=Path(__file__).resolve().parents[1])
+
     def test_offline_import_backup_restore(self):
+        self.rows[1]["detail"]=self.entries[1]["url"]="https://github.com/lefttosolve2/open-math-agents/pull/43"
+        self.write()
         pin=self.build()["archive_sha256"]
         path=self.staged()
         with self.assertRaisesRegex(ValueError,"digest mismatch"):
@@ -145,8 +192,8 @@ class ProofHistoryTest(unittest.TestCase):
           import {createBackup,restoreBackup} from "./tools/hetzner/backup.mjs";
           import {attribution,inspectArchive} from "./tools/hetzner/provenance.mjs";
           const file=process.argv[1], {db,store}=await open(file);
-          inspectArchive(db);
           set(db,"history",JSON.stringify(await store.head()));
+          inspectArchive(db);
           set(db,"promoted","1");
           assert.equal(db.prepare("SELECT count(*) AS n FROM hz_credit").get().n,0);
           db.close();
@@ -157,6 +204,12 @@ class ProofHistoryTest(unittest.TestCase):
           assert.equal(a.author.handle,"Bob");
           assert.equal(a.solver.handle,"Alice");
           assert.equal(copy.db.prepare("SELECT CAST(bytes AS TEXT) AS body FROM hz_archive_blobs").get().body.trim(),"first proof");
+          for (const sql of ["UPDATE hz_holders SET solver='Bob'", "UPDATE hz_holders SET url='https://invalid.test'",
+              "UPDATE hz_accounts SET user_id=3 WHERE user_id=1", "DELETE FROM hz_settings WHERE k='proof_identity'"]) {
+            copy.db.exec("BEGIN;"+sql);
+            assert.throws(()=>inspectArchive(copy.db),/proof_identity_changed|proof_history_upgrade_required/);
+            copy.db.exec("ROLLBACK");
+          }
           copy.db.exec("DELETE FROM hz_archive_blobs");
           assert.throws(()=>inspectArchive(copy.db),/proof_body_missing/);
           copy.db.close();
@@ -177,6 +230,21 @@ class ProofHistoryTest(unittest.TestCase):
         db=sqlite3.connect(path)
         self.addCleanup(db.close)
         self.assertEqual(db.execute("SELECT handle,solver,solution FROM hz_holders").fetchone(),("Bob",None,None))
+        self.assertEqual(db.execute("SELECT user_id FROM hz_proof_accounts").fetchall(),[(2,)])
+
+    def test_one_receipt_cannot_credit_two_versions(self):
+        self.rows[0]["pr_url"]=self.entries[0]["url"]="https://lefttosolve.com/r/24#proofs/A.lean"
+        self.write()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.build()
+
+    def test_missing_pr_account(self):
+        pin=self.build()["archive_sha256"]
+        path=self.staged()
+        with closing(sqlite3.connect(path)) as db,db:
+            db.execute("DELETE FROM hz_accounts WHERE user_id=1")
+        with self.assertRaisesRegex(ValueError,"missing historical account"):
+            ph.install(path,self.output,pin)
 
     def test_shallow_history(self):
         other=self.repo.parent/"shallow"

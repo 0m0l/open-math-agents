@@ -13,6 +13,7 @@ import secrets
 import selectors
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -82,7 +83,12 @@ class Site:
             raise ValueError("HZ_URL must be an HTTPS origin")
         self.base = url.rstrip("/")
         self.token = token
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+        handlers = [urllib.request.ProxyHandler({}), NoRedirect]
+        if parsed.scheme == "https":
+            context = ssl.create_default_context()
+            context.load_cert_chain(private_file("HZ_CLIENT_PEM"), password=b"")
+            handlers.append(urllib.request.HTTPSHandler(context=context))
+        self.opener = urllib.request.build_opener(*handlers)
 
     def request(self, path, body=None, *, binary=False, optional=False):
         headers = {}
@@ -383,7 +389,7 @@ def cycle(site, worker, image, key, *, renewal=120):
 
 def private_file(name):
     file = Path(os.environ[name])
-    if not file.is_file() or file.stat().st_mode & 0o077:
+    if file.is_symlink() or not file.is_file() or file.stat().st_mode & 0o077:
         raise ValueError(f"{name} must be a private file")
     return file
 

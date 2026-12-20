@@ -1,3 +1,4 @@
+import "./coordinator-tls.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { registerHooks } from "node:module";
@@ -6,7 +7,6 @@ import test from "node:test";
 // Simulate the interval between a checked reduction and its profile projection.
 // Exercise the real edge cache, catalogue integrity check and Lean parser.
 const stubs = {
-  "cloudflare:workers": "",
   "server-only": "",
   "@/lib/db": "export const getSteps = async () => []",
   "@/lib/catalog": "export const getProblem = id => id === 'P' ? { id } : undefined",

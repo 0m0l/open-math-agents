@@ -1,3 +1,4 @@
+import "./coordinator-tls.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { once } from "node:events";
@@ -524,4 +525,34 @@ test("legacy accepted receipts link only to publicly readable bodies, including 
   const current = await (await get("/r/2")).json();
   assert.equal(current.file, "/api/files/" + digest("current"));
   assert.equal(await (await get(current.file)).text(), "current");
+});
+
+test("a missing website certificate blocks requests without a plain fetch or legacy fallback", async t => {
+  const { env } = await import("cloudflare:workers");
+  const client = env.OMA_COORDINATOR_TLS;
+  t.after(() => { env.OMA_COORDINATOR_TLS = client; });
+  delete env.OMA_COORDINATOR_TLS;
+  t.mock.method(globalThis, "fetch", () => assert.fail("plain transport used"));
+  const request = new Request("https://site.test/api/queue");
+  const config = { OMA_HETZNER_ORIGIN: "https://coordinator.test" };
+  await assert.rejects(submissionIngress(request, config, () => assert.fail("fallback")), /client certificate/);
+  const old = await submissionIngress(request, {}, async () => new Response("legacy"));
+  assert.equal(await old.text(), "legacy");
+});
+
+test("low disk space stops new uploads before reservation and preserves public reads", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "oma-storage-"));
+  const svc = await open(join(dir, "writer.sqlite"), true);
+  t.after(() => { svc.db.close(); rmSync(dir, { recursive:true, force:true }); });
+  set(svc.db, "intake", "live");
+  const api = handler(svc, { reserveBytes: 2 ** 51 });
+  const health = await api(new Request("https://site.test/healthz"));
+  assert.equal(health.status, 503);
+  assert.equal((await health.json()).storageReady, false);
+  const response = await api(new Request("https://site.test/api/submit", { method:"POST", body:"{}" }));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "storage_pressure");
+  assert.equal(response.headers.get("retry-after"), "30");
+  assert.equal(svc.db.prepare("SELECT count(*) n FROM sub_reserve").get().n, 0);
+  assert.equal((await api(new Request("https://site.test/api/receipts"))).status, 200);
 });

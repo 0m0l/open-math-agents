@@ -16,6 +16,13 @@ export function requireThat(ok, code = "bad_request", status = 400) {
 export function setting(db, name) {
   return db.prepare("SELECT v FROM hz_settings WHERE k=?").get(name)?.v;
 }
+// Only a promoted, paused pool can have a resumable partial PR import.
+export function importingPRs(db) {
+  const count = Number(setting(db, "loading_rows"));
+  return !!setting(db, "promoted") && !setting(db, "handoff") && !setting(db, "activated") &&
+    setting(db, "pool") !== "live" && setting(db, "loading_kind") === "pr" &&
+    /^[a-f0-9]{64}$/.test(setting(db,"loading") ?? "") && Number.isSafeInteger(count) && count > 0;
+}
 export function set(db, name, value) {
   db.prepare("INSERT OR REPLACE INTO hz_settings VALUES (?,?)").run(name, String(value));
 }

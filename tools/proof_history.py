@@ -193,6 +193,37 @@ def filehash(path):
     return digest.hexdigest()
 
 
+def pin_attribution(db, archive_sha):
+    # The receipt log arrives after installation. Keep only the account IDs
+    # and site landing revisions needed to reconstruct the same stamp later.
+    require(not db.execute("""SELECT 1 FROM old.credits c LEFT JOIN hz_accounts a
+        ON a.handle=c.handle WHERE a.user_id IS NULL OR a.user_id NOT BETWEEN 1 AND 9007199254740991
+        LIMIT 1""").fetchone(), "missing historical account")
+    db.execute("CREATE TABLE hz_proof_accounts(user_id INTEGER PRIMARY KEY)")
+    db.execute("""INSERT INTO hz_proof_accounts SELECT DISTINCT a.user_id
+        FROM old.credits c JOIN hz_accounts a ON a.handle=c.handle""")
+    db.execute("CREATE TABLE hz_proof_sites(seq INTEGER PRIMARY KEY, rev TEXT NOT NULL)")
+    # The installer and coordinator hash this same ordered projection.
+    # Integer IDs sort before text paths. Key refreshes do not change it.
+    db.execute("""CREATE VIEW hz_proof_identity AS
+        SELECT user_id AS k,json_array(user_id,lower(handle)) AS line
+          FROM hz_proof_accounts LEFT JOIN hz_accounts USING(user_id)
+        UNION ALL SELECT path,json_array(path,sha256,rev,handle,url,solver,solution) FROM hz_holders""")
+    stamp=hashlib.sha256(archive_sha.encode())
+    for line, in db.execute("SELECT line FROM hz_proof_identity ORDER BY k"):
+        stamp.update((line+"\n").encode())
+    prefix="https://lefttosolve.com/r/"
+    for url,rev,path,oid,sha,owner in db.execute("""SELECT v.url,v.rev,v.path,v.oid,v.sha256,lower(c.handle)
+            FROM old.versions v JOIN old.credits c USING(url,path)
+            WHERE v.url GLOB ? ORDER BY CAST(substr(v.url,?) AS INTEGER)""",(prefix+"*",len(prefix)+1)):
+        seq=int(url[len(prefix):].split("#")[0])
+        require(0 < seq <= 9007199254740991 and url==f"{prefix}{seq}#{path}", "invalid receipt link")
+        db.execute("INSERT INTO hz_proof_sites VALUES (?,?)",(seq,rev))
+        line=json.dumps([seq,rev,path,oid,sha,owner],separators=(",",":"))
+        stamp.update((line+"\n").encode())
+    db.execute("INSERT INTO hz_settings VALUES ('proof_identity',?)",(stamp.hexdigest(),))
+
+
 def install(database, archive, sha256):
     """Import private data into the offline coordinator, never the public blob namespace."""
     history=archive/"history.sqlite"
@@ -220,6 +251,7 @@ def install(database, archive, sha256):
             FROM old.current c LEFT JOIN old.credits h USING(url,path)
             LEFT JOIN old.credits s ON s.url=(SELECT v.url FROM old.versions v JOIN old.credits x USING(url)
               WHERE v.path=c.path AND x.kind='solution' ORDER BY v.rowid LIMIT 1)""")
+        pin_attribution(db,sha256)
         digest=hashlib.sha256()
         with history.open("rb") as f:
             for n,chunk in enumerate(iter(lambda:f.read(1024*1024),b"")):

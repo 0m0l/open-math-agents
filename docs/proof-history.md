@@ -105,8 +105,11 @@ projection or an unresolved historical identity does not qualify.
 
 ## Install on the private staging copy
 
-Import the catalogue before installing proof history. Do this before enabling
-intake or activating workers. Stop other processes using the private database.
+Import the approved account roster and catalogue first. Include historical
+PR contributors even if they have no receipts or active SSH keys. Check each
+numeric ID against independent publisher records. The installer binds each
+credited handle to the approved account. It cannot verify the initial choice.
+Stop other processes using the private database.
 Independently record and check the archive_sha256 printed by the successful
 build against history.sqlite. Keep the approved directory immutable.
 
@@ -123,6 +126,21 @@ No historical filing enters the pending work or credit queues. Checkpoints
 with seeded proofs require the attribution index to enable intake and the
 pool. A failed install rolls back. Retry on the same offline staging copy after
 correcting the inputs. A successful install is immutable.
+
+Seal the receipt history before enabling intake. Intake, activation and backup
+checks recompute the attribution digest from holder rows, original account
+bindings and legacy proof receipts. SSH key rotation leaves those bindings
+unchanged. Each site link needs the original paid receipt, author, path, body
+and landing revision. For acceptance before mirroring, verify the mirror
+revision independently on the legacy source. Every paid legacy proof must
+link to a solution or shorter event. Keep terminal refusals separate. Never
+invent awards for administrative versions or reduction closures.
+
+An older installation without the digest cannot pass these checks. Before
+cutover, install the approved archive on a fresh private staging database
+with the reviewed roster and catalogue. Repeat the sealed history and tail
+checks. Preserve the old copy. Do not generate a digest from an existing
+holder table or replace an active writer with a pre-cutover copy.
 
 Use the [normal coordinator backup](hetzner-backup.md). Backup and restore
 verify the embedded archive digest and check the count and hash of private

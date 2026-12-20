@@ -30,7 +30,13 @@ export PORT=8080
 node tools/hetzner/service.mjs "$DB"
 ```
 
-Terminate TLS at a trusted reverse proxy. Limit request rates per source before proxying and enforce body and connection limits. The JSON ceiling is 10,064,000 bytes. Keep ingress and upstream timeouts aligned, disable redirects, redact credentials and avoid caching mutable responses. The service limits concurrent requests and enforces per-handle quotas. Set `HZ_DB_MAX_BYTES` below real disk capacity with room for WAL, backups and import batches. `HZ_SITE_BYTES_PER_DAY` bounds aggregate daily intake. Defaults are 500 GB and 20 GB respectively. Size them for actual storage.
+Use three separate HTTPS listeners. Give the website and each checker its own client certificate. Use different trusted issuers for the two roles. Refuse missing certificates and credentials for the wrong role. On the public listener, strip all handoff headers and refuse private paths. Use a server certificate valid for the origin name.
+
+The site operator must upload the [website client certificate](https://developers.cloudflare.com/workers/runtime-apis/bindings/mtls/) and set the repository variable `OMA_COORDINATOR_CERT_ID` to its identifier. Use a DNS-only origin with a publicly trusted server certificate. The deployment binds `OMA_COORDINATOR_TLS` to the certificate. Keep this variable set on all later deployments. Test its presence on an isolated Worker before setting either origin. The [worker guide](hetzner-worker.md) covers the separate checker certificate. Test renewal with both valid certificates before retiring the old one.
+
+Terminate TLS at a trusted reverse proxy. Limit request rates per source before proxying and enforce body and connection limits. The JSON ceiling is 10,064,000 bytes. Keep ingress and upstream timeouts aligned, disable redirects, redact credentials and avoid caching mutable responses. The service limits concurrent requests and enforces per-handle quotas. Set `HZ_DB_MAX_BYTES` below real disk capacity with room for WAL, backups and import batches. `HZ_SITE_BYTES_PER_DAY` bounds aggregate daily intake. Defaults are 500 GB and 20 GB respectively. Size them for actual storage. Set `HZ_RESERVE_BYTES` for emergency writes, database checkpoints and backup space. The default is 4 GiB. Keep space for an uncompressed snapshot and its archive. If free space drops below the reserve plus two copies of all possible uploads in progress, health and new submissions return 503. Existing receipt reads stay available. Alert on `storageReady: false` and add space before resuming uploads.
+
+Use a supported SQLite version that includes the [WAL reset fix](https://www.sqlite.org/wal.html#walreset). Check `node -p process.versions.sqlite` on all writer and credit processes. Use SQLite 3.51.3 or later, or a release with a verified backport. Install proof history only with the database offline.
 
 | Access | Routes |
 | --- | --- |

@@ -33,9 +33,10 @@ Choose the actual host ID and slot count before generating the registration. Tra
 
 ## Run and rotate
 
-Use the following environment under a user service manager, starting one instance per slot. Point HZ_URL at the trusted API origin. The worker refuses redirects and ignores proxy settings. Use HTTPS between machines.
+Use the following environment under a user service manager, starting one instance per slot. Point HZ_URL at the trusted API origin. The worker refuses redirects and ignores proxy settings. Use HTTPS between machines. Use a separate TLS certificate for each host. Only the checker listener must trust its issuer. Store the private TLS key and certificate chain in a single PEM file with mode 0600. Keep it separate from the signing key. Keep all keys outside the compiler sandbox. HTTP is for a private loopback test only.
 
 ```sh
+export HZ_CLIENT_PEM="$HOME/oma-keys/client.pem"
 export HZ_WORKER=hz1 HZ_URL="$PRIVATE_COORDINATOR_ORIGIN"
 export HZ_TOKEN_FILE="$HOME/oma-keys/token" HZ_KEY_FILE="$HOME/oma-keys/signing.pem"
 # Set HZ_IMAGE to the registered sha256:… value from the release log.
