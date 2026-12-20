@@ -74,25 +74,42 @@ route by `tests/acceptledger12.test.mjs`) is contract 11 plus:
 - **item 14** every chunk and every invalidate must carry `"contract": 12`: the key is required and must be the
   integer 12, spelled `12` in the request's text (missing, `11`, `"12"`, `12.0`, `true`: 400, nothing written). An
   r12/r13 sender (contract 11) never sends it, so none of its requests lands even if it skipped its probe; an r10/r11
-  sender is refused besides (no `from_at`). Probes keep their shape (`{"probe": true}`, any other key a 400);
+  sender is refused besides (no `from_at`). Probes keep their shape (`{"probe": true}`, any other key a 400). Round 3
+  (review): the request's text is scanned strictly (`jsonTopKeys`): a key twice in any object, `contract` or any
+  other (`"contract":11,"contract":12`, a second `gen` or `reason`, `"contr\u0061ct"` after `"contract"`), is a 400,
+  since `JSON.parse` keeps the last; keys are compared decoded, so one escaped spelling of `contract` is that key;
 - **item 15** an invalidate and a main reset (lib/submitstore.ts `ledgerMainReset`: a full load of the index of main,
   or `main_invalidate`) also set `from_at` NULL, so a seed an older Worker completes after them is never read with a
   stale coverage start, and a rollback then a re-upgrade invalidates it again;
-- **item 16** a seeded head with `from_at` NULL reads UNKNOWN (`ledgerKnown`); it answers `seeded` as it is and takes a
-  delta, which never sets `from_at` (vectors 54-55; c11 answered it unseeded and refused the delta);
-- **item 17** no column add fails on an existing column: migrations `0012` (epoch), `0015` (hz receipt ids) and `0017`
-  (from_at) are no-ops; the columns are added only by the code, which checks first and ignores "duplicate column"
+- **item 16** a seeded head with `from_at` NULL reads UNKNOWN (`ledgerKnown`); it answers `seeded` and takes a delta,
+  which never sets `from_at` (vectors 54-55; c11 answered it unseeded and refused the delta);
+- **item 17** no column add fails on an existing column: migrations `0012` (epoch), `0015` (hz receipt ids), `0017`
+  (from_at) and `0018` (c12_gen) are no-ops; the columns are added only by the code, which checks first and ignores "duplicate column"
   (lib/acceptshadow.ts `ensurePrLedgerSchema` and `ensureAcceptSchema`, lib/submitstore.ts `ensureLedgerHead`); a
   fresh database gets them from the DDL. Either order of a migration and the Worker is safe;
 - **item 18** vectors 1-66 pass against the route;
-- **rollout step 2** ("its migration invalidates"): the contract-12 Worker's first use of a database invalidates the
-  contract-11 coverage once (`prLedgerC12Rollout`: epoch + 1, `seeded = 0`, no generation open, `from_at` NULL, the
-  staged rows dropped, reason `contract-12`; marked in `pr_ledger_c12_mark` in the same batch, never repeated; a head
-  already unseeded with no generation open and no `from_at`, as a stopped ledger leaves it, keeps its epoch).
+- **coverage bound to its writer** (round 3, Codex + Neon P1-1; replaces the one-time rollout invalidation and its mark
+  table, which a rollback then a re-upgrade, an older Worker still draining, or a backup restore could get past): the
+  head's `c12_gen` is the `done_gen` of the last generation contract-12 code completed. A seed's final chunk sets it in
+  the statement that advances `done_gen`; a delta's moves it on only while it already equals `done_gen`. Every reader
+  (`ledgerKnown`: the accept's `ACCEPT_UPSERT` and `prLedgerRead`), the answer's `seeded` and a delta's
+  `seed_required` use the one predicate `ledgerSeededC12` (seeded and `c12_gen = done_gen`). A generation older code
+  completes moves `done_gen` without it, so it reads UNKNOWN by construction and is answered unseeded (the sender seeds
+  again: liveness, no invalidation needed). A head from before contract 12 gets the column NULL at first use (runtime
+  ADD COLUMN, "duplicate column" ignored): unknown, unseeded, its epoch kept. The r14 rollout's "its migration
+  invalidates" is therefore not done by the Worker: nothing relies on it;
+- **after a backup restore** (D1 time travel), whatever the Worker: stop the publishers (`.github/pr-ingest` `off`) and
+  invalidate (an invalidate put, or `tools/pr_ledger_c11_rollback.sql`) before turning them on again. A restore of
+  older code's coverage reads unknown by itself, but a restore of contract-12 coverage is consistent in itself and only
+  older than what the sender has published since;
+- **rollback SQL** (`tools/pr_ledger_c11_rollback.sql`): creates the tables and the invalid head when missing (an
+  upsert, epoch 1), invalidates only a head not already as it leaves it (a second run changes nothing), deletes staged
+  rows only while the head is in that state, and names no contract-12 column (it runs on a database that never had
+  contract 12).
 
 Rollout (r14, in this order): (1) `.github/pr-ingest` to `off` and a green off-mode run; (2) deploy the contract-12
 Worker and confirm probes answer `contract: 12` for 10 min; (3) apply 040 revision 8 and re-run its grants; (4) land
-r14 and dispatch. 0012, 0015 and 0017 need no applying (harmless in any order, any number of times).
+r14 and dispatch. 0012, 0015, 0017 and 0018 need no applying (harmless in any order, any number of times).
 
 ## PR ledger bridge: contract 11 (pr-ingest r12, receiver first)
 

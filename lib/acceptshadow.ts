@@ -827,7 +827,13 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * plus "contract": 12 REQUIRED on every chunk and every invalidate (missing or any other value: 400; an r12/r13 sender
  * never sends it, so none of its requests lands; an r10/r11 one is refused besides by from_at), every answer naming 12,
  * an invalidate and a main reset clearing from_at, a seeded head with from_at NULL read UNKNOWN (and still taking a
- * delta, which never sets it), and a rollout that invalidates the contract-11 coverage once (prLedgerC12Rollout).
+ * delta, which never sets it), and (round 3, Codex + Neon) coverage BOUND TO ITS WRITER: the head's c12_gen is the
+ * done_gen of the last generation contract-12 code completed (a seed's final chunk sets it; a delta's moves it on only
+ * while it already equals done_gen), and nothing reads the ledger, nor answers it seeded, nor takes a delta on it,
+ * unless c12_gen = done_gen (ledgerSeededC12). Any generation older code completes (a contract-11 Worker after a
+ * rollback, one still draining, a restore of a backup it wrote) moves done_gen without it, so it reads UNKNOWN by
+ * construction, never on a one-time mark. After a backup restore, invalidate anyway (publishers stopped): a restore of
+ * contract-12 coverage is consistent in itself but older than what the sender has published since.
  * Contract 11 is pr-ingest r12's docs/pr-ledger-put.md (julianibarz/open-math-agents pr-ingest-r12 ccc130d): contract 10 (r10's: contract 9, r9 76441df, plus the
  * invalidation epoch below and a seed that replaces the ledger; tests/acceptledger10.test.mjs) plus three changes:
  * every chunk carries from_at (a seed's final chunk: its coverage start, ISO; every other chunk null; the key
@@ -841,11 +847,13 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * (12, tools/pr_ledger_c11_rollback.sql). Contract 12 (r14 items 15 and 17; Codex + Neon review of the c11 receiver):
  * an invalidate and a main reset (lib/submitstore.ts ledgerMainReset) also clear from_at, so a seed an older Worker
  * completes after them (from_at untouched) is never read with a stale coverage start, and a rollback then a re-upgrade
- * invalidates again; migrations 0012 and 0017 are no-ops (the runtime ADD COLUMNs, which tolerate the column, and the
- * DDL are the only places that add epoch and from_at).
+ * invalidates again; migrations 0012, 0017 and 0018 are no-ops (the runtime ADD COLUMNs, which tolerate the column, and
+ * the DDL are the only places that add epoch, from_at and c12_gen).
  * Each request is handled in ONE D1 batch; on any 400 or 409 nothing is written. The sender never releases a hold: the site does, by one
  * rule (a merged row reads free only on its usable main's exact blob, below).
  *  - the PROBE {probe: true} (no other field): changes nothing, answers the state.
+ * Every request's own text (the route's) has each key once, in every object (round 3: JSON.parse keeps the last of two;
+ * a duplicate, of any key, is a 400), "contract" spelled exactly 12.
  *  - INVALIDATE {invalidate: true, reason, contract: 12} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): epoch + 1, seeded = false and no
  *    generation open (next_part NULL: a later part of the one in flight gets 409 out_of_order; its staged rows are
  *    dropped), from_at NULL (contract 12). gen, done_gen, through_at and the rows are kept. Unknown until a later seed's final chunk. Idempotent.
@@ -886,7 +894,7 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * mainSha the commit of main the site's index describes while that main is USABLE (published, not loading,
  * main_observed_at set, within PR_LEDGER_MAIN_USABLE_MS = 30 min and not after now), else null.
  * The accept reads it in SQL, in its own transaction, after the receipt's signature (ACCEPT_UPSERT, ledgerKnown and
- * ledgerFiling below): 'pr_ledger_unknown' unless seeded, gen == done_gen, through_at set and at most
+ * ledgerFiling below): 'pr_ledger_unknown' unless seeded by contract 12 (c12_gen = done_gen), gen == done_gen, through_at set and at most
  * PR_LEDGER_MAX_LAG_MS (60 min) behind now, the receipt received at or before it and (contract 11) at or after the
  * head's from_at (set), and the site's main usable; else
  * 'earlier_pr' when the path's row is a filing at or before the receipt was received, or a MERGED row whatever its
@@ -895,27 +903,24 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  * any other row is a filing. A full load of the site's index of main, or its invalidation (main rolled back), makes the
  * ledger unknown in the same transaction (seeded = 0, epoch + 1: lib/submitstore.ts mainSync and mainInvalidate, review
  * P1-2), until the sender's next seed, read against the main as it is now.
- * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0016_pr_ledger_rows_gen.sql (0012 and 0017 are no-ops:
- * epoch and from_at are added by ensurePrLedgerSchema), also created on first use): pr_ledger_c9_head, pr_ledger_c9_rows,
- * pr_ledger_c9_stage, and contract 12's pr_ledger_c12_mark (runtime only). r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
+ * Tables (CONTRACT 9, migrations 0011_pr_ledger_c9.sql and 0016_pr_ledger_rows_gen.sql (0012, 0017 and 0018 are no-ops:
+ * epoch, from_at and c12_gen are added by ensurePrLedgerSchema), also created on first use): pr_ledger_c9_head,
+ * pr_ledger_c9_rows and pr_ledger_c9_stage. r8's pr_ledger_head and pr_ledger_stage (0009) and pr_ledger_paths (0006) are no longer read or
  * written (no DROP): their rows lack merged and blob, their head cannot say "no generation open", and a head seeded
  * under r8 must never vouch for rows that do not carry contract 9's holds.
  */
-/** Contract 12's rollout mark (one row, written by the rollout's own batch: prLedgerC12Rollout). Runtime only. */
-export const PR_LEDGER_C12_MARK_DDL = "CREATE TABLE IF NOT EXISTS pr_ledger_c12_mark (k INTEGER PRIMARY KEY CHECK (k = 1), at TEXT NOT NULL)";
 /** Migration 0016_pr_ledger_rows_gen.sql's statement: a seed's replace finds the rows of other generations by it. */
 export const PR_LEDGER_ROWS_GEN_INDEX = "CREATE INDEX IF NOT EXISTS pr_ledger_c9_rows_gen ON pr_ledger_c9_rows (gen)";
 export const PR_LEDGER_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
      through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0,
-     from_at TEXT)`,
+     from_at TEXT, c12_gen INTEGER)`,
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_rows (path TEXT PRIMARY KEY, filing_at TEXT, pr INTEGER, merged INTEGER NOT NULL,
      blob TEXT, gen INTEGER NOT NULL, updated_at TEXT NOT NULL) WITHOUT ROWID`,
   PR_LEDGER_ROWS_GEN_INDEX,
   `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`,
-  PR_LEDGER_C12_MARK_DDL,
 ];
 /**
  * The contract the answer names, and (contract 12, r14 item 14) the "contract" every chunk and invalidate must carry: 12.
@@ -944,10 +949,15 @@ export async function ensurePrLedgerSchema(db: D1Like) {
   try { await db.prepare("SELECT from_at FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
     try { await db.batch(prLedgerC11Rollout(db, true, new Date())); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
   }
+  // (contract 12, round 3: the head's c12_gen (ledgerSeededC12), added here when missing, NULL: a head from before it
+  // reads unknown and is answered unseeded until a contract-12 seed completes; no invalidation needed, none done)
+  try { await db.prepare("SELECT c12_gen FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+    try { await db.prepare(PR_LEDGER_C12_ALTER).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+  }
   // (and, every first use: a head seeded without a coverage start, a contract-10 seed applied by an older Worker still
-  // serving during the rollout, is invalidated the same way; idempotent, never touches a contract-11 seed or one in flight)
-  // (contract 12, in the same batch: the first use ever invalidates the contract-11 coverage once, prLedgerC12Rollout)
-  await db.batch([...prLedgerC11Rollout(db, false, new Date()), ...prLedgerC12Rollout(db, new Date())]);
+  // serving during the rollout, is invalidated the same way; idempotent, never touches a contract-11 seed or one in flight;
+  // liveness only since round 3: such a head is unknown and unseeded by c12_gen already)
+  await db.batch(prLedgerC11Rollout(db, false, new Date()));
   ledgerSchemaDone.add(db as object);
 }
 /** The head's from_at column (contract 11: the last complete seed's from_at, the coverage start), added at runtime by
@@ -974,25 +984,17 @@ export function prLedgerC11Rollout(db: D1Like, alter: boolean, now: Date): D1Stm
     db.prepare("DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)").bind(op),
   ];
 }
-/** The invalid_reason of the contract-12 rollout's invalidation. */
-export const PR_LEDGER_C12_REASON = "contract-12";
 /**
- * Contract 12's rollout (r14 docs/pr-ledger-put.md, "Rollout of contract 12", step 2: the contract-12 receiver's
- * migration invalidates: epoch + 1, seeded = false, next_part = null, from = null, staged rows deleted). Runtime, once
- * per database: while pr_ledger_c12_mark is empty, the head gets that invalidation (unless it is already in exactly
- * that state: unseeded, no generation open, no coverage start, as the contract-11 rollout or a stopped ledger leaves it;
- * its epoch then stays), and the mark is written in the same batch, so a concurrent first use or a later one never
- * repeats it. No contract-11 coverage (an r12/r13 sender's seed) stays readable under contract 12.
+ * Contract 12, round 3 (Codex + Neon, r14 review P1-1): coverage bound to its writer. The head's c12_gen column: the
+ * done_gen of the last generation contract-12 code completed (prLedgerPut's final batch: a seed's sets it; a delta's
+ * moves it on only while it already equals done_gen). Added at runtime only (ensurePrLedgerSchema, lib/submitstore.ts
+ * ensureLedgerHead; "duplicate column" tolerated), in the DDL for a new head; migration 0018 is a no-op.
  */
-export function prLedgerC12Rollout(db: D1Like, now: Date): D1Stmt[] {
-  const op = crypto.randomUUID(), at = now.toISOString();
-  return [
-    db.prepare(`UPDATE pr_ledger_c9_head SET seeded = 0, next_part = NULL, from_at = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3,
-        updated_at = ?3, epoch = epoch + 1 WHERE k = 1 AND NOT EXISTS (SELECT 1 FROM pr_ledger_c12_mark)
-        AND NOT (seeded = 0 AND next_part IS NULL AND from_at IS NULL)`).bind(op, PR_LEDGER_C12_REASON, at),
-    db.prepare("DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)").bind(op),
-    db.prepare("INSERT OR IGNORE INTO pr_ledger_c12_mark (k, at) VALUES (1, ?1)").bind(at),
-  ];
+export const PR_LEDGER_C12_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER";
+/** SQL: the head h is seeded BY CONTRACT 12: seeded, and its last complete generation completed by contract-12 code.
+ *  The one predicate of every reader (ledgerKnown: the accept, prLedgerRead) and of the receiver's answer and delta. */
+export function ledgerSeededC12(h: string): string {
+  return `(${h}.seeded = 1 AND ${h}.c12_gen IS NOT NULL AND ${h}.c12_gen = ${h}.done_gen)`;
 }
 /** The head's invalidation epoch column (added at runtime only: migration 0012 is a no-op since contract 12). */
 export const PR_LEDGER_EPOCH_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
@@ -1011,10 +1013,11 @@ export function ledgerMain(now: string, mainFrom: string): string {
 }
 // (contract 11: from_at, the last complete seed's coverage start, must be set (a head seeded under contract 10, or by
 // an older Worker during the rollout, never vouches for anything) and the receipt received at or after it (section 6):
-// a PR closed or merged before it was never read)
+// a PR closed or merged before it was never read) (contract 12, round 3: and seeded by contract 12, ledgerSeededC12: a
+// generation older code completed never vouches for anything either)
 export function ledgerKnown(recv: string, now: string, lagFrom: string, mainFrom: string): string {
   return `(EXISTS (SELECT 1 FROM pr_ledger_c9_head h WHERE h.k = 1
-        AND h.seeded = 1 AND h.gen = h.done_gen AND h.through_at IS NOT NULL AND julianday(h.through_at) >= julianday(${lagFrom})
+        AND ${ledgerSeededC12("h")} AND h.gen = h.done_gen AND h.through_at IS NOT NULL AND julianday(h.through_at) >= julianday(${lagFrom})
         AND julianday(h.through_at) >= julianday(${recv})
         AND h.from_at IS NOT NULL AND julianday(${recv}) >= julianday(h.from_at)) AND ${ledgerMain(now, mainFrom)})`;
 }
@@ -1077,28 +1080,107 @@ const sameKeys = (o: Record<string, unknown>, keys: string[], envelope = true) =
   return k.length === keys.length && keys.every((x) => Object.prototype.hasOwnProperty.call(o, x));
 };
 /**
+ * The request's own text, scanned strictly (round 3, r14 item 14 review: JSON.parse keeps the LAST of two equal keys, so
+ * {"contract": 11, "contract": 12} or a second gen or reason would pass unseen): the top-level keys, decoded (escapes
+ * resolved), each with its value's exact text; null when any object, at any depth, has a key twice, or the text is not
+ * one JSON object.
+ */
+export function jsonTopKeys(raw: string): Map<string, string> | null {
+  let i = 0;
+  const n = raw.length;
+  const ws = () => { while (i < n && (raw[i] === " " || raw[i] === "\t" || raw[i] === "\n" || raw[i] === "\r")) i++; };
+  const ESC: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+  const str = (): string | null => {
+    if (raw[i] !== '"') return null;
+    i++;
+    let s = "";
+    while (i < n) {
+      const ch = raw[i++];
+      if (ch === '"') return s;
+      if (ch === "\\") {
+        const e = raw[i++];
+        if (e === "u") {
+          const h = raw.slice(i, i + 4);
+          if (!/^[0-9a-fA-F]{4}$/.test(h)) return null;
+          s += String.fromCharCode(parseInt(h, 16)); i += 4;
+        } else if (e !== undefined && e in ESC) s += ESC[e];
+        else return null;
+      } else if (ch < " ") return null;
+      else s += ch;
+    }
+    return null;
+  };
+  const LIT = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+  const value = (depth: number): boolean => {
+    ws();
+    if (depth > 64) return false;
+    if (raw[i] === "{") return object(depth + 1, null);
+    if (raw[i] === "[") {
+      i++; ws();
+      if (raw[i] === "]") { i++; return true; }
+      for (;;) {
+        if (!value(depth + 1)) return false;
+        ws();
+        if (raw[i] === ",") { i++; continue; }
+        if (raw[i] === "]") { i++; return true; }
+        return false;
+      }
+    }
+    if (raw[i] === '"') return str() !== null;
+    LIT.lastIndex = i;
+    const m = LIT.exec(raw);
+    if (!m) return false;
+    i += m[0].length;
+    return true;
+  };
+  const object = (depth: number, top: Map<string, string> | null): boolean => {
+    i++; ws();
+    const seen = new Set<string>();
+    if (raw[i] === "}") { i++; return true; }
+    for (;;) {
+      ws();
+      const k = str();
+      if (k === null || seen.has(k)) return false;
+      seen.add(k);
+      ws();
+      if (raw[i] !== ":") return false;
+      i++; ws();
+      const at = i;
+      if (!value(depth)) return false;
+      top?.set(k, raw.slice(at, i));
+      ws();
+      if (raw[i] === ",") { i++; continue; }
+      if (raw[i] === "}") { i++; return true; }
+      return false;
+    }
+  };
+  const top = new Map<string, string>();
+  ws();
+  if (raw[i] !== "{" || !object(1, top)) return null;
+  ws();
+  return i === n ? top : null;
+}
+/**
  * Contract 12 (r14, section 10 item 14): the request's "contract" is the integer 12: the key required on every chunk
  * and every invalidate (an r12/r13 sender, contract 11, never sends it: 400), and any other value a 400 ("12", 11,
- * true; 12.0 too: raw, the request's own text, when the caller has it, must spell the value exactly 12, once).
+ * true; 12.0 too: the request's own text, when the caller has it, must spell the value exactly 12: jsonTopKeys).
  */
-const contractOk = (b: Record<string, unknown>, raw?: string) => {
-  if (b.contract !== PR_LEDGER_CONTRACT) return false;
-  if (raw === undefined) return true;
-  const m = [...raw.matchAll(/"contract"\s*:\s*([^\s,}\]]*)/g)];
-  return m.length === 1 && m[0][1] === String(PR_LEDGER_CONTRACT);
-};
+const contractOk = (b: Record<string, unknown>, top: Map<string, string> | null) =>
+  b.contract === PR_LEDGER_CONTRACT && (top === null || top.get("contract") === String(PR_LEDGER_CONTRACT));
 /** The put's body (contract 9 sections 2 and 3.1; contract 12: its "contract"), checked; null: refused (400). raw: the
- *  request's text (the route's), for the exact spelling of "contract". */
+ *  request's text (the route's): every key once, in every object (jsonTopKeys), and the exact spelling of "contract". */
 export function parsePrLedgerPut(b: Record<string, unknown>, now: Date, raw?: string): PrLedgerPutBody | null {
+  const top = raw === undefined ? null : jsonTopKeys(raw);
+  if (raw !== undefined && top === null) return null;
   const has = (k: string) => Object.prototype.hasOwnProperty.call(b, k);
   if (has("probe")) {   // the probe: {probe: true} and nothing else (contract 12: no contract either)
     return b.probe === true && sameKeys(b, ["probe"]) ? { throughAt: null, rows: [], chunk: null, invalidate: null } : null;
   }
   if (has("invalidate")) {   // {invalidate: true, reason, contract: 12} and nothing else
-    return b.invalidate === true && sameKeys(b, ["invalidate", "reason", "contract"]) && contractOk(b, raw) && typeof b.reason === "string"
+    return b.invalidate === true && sameKeys(b, ["invalidate", "reason", "contract"]) && contractOk(b, top) && typeof b.reason === "string"
       && REASON_RE.test(b.reason) ? { throughAt: null, rows: [], chunk: null, invalidate: b.reason } : null;
   }
-  if (!sameKeys(b, CHUNK_KEYS) || !contractOk(b, raw)) return null;
+  if (!sameKeys(b, CHUNK_KEYS) || !contractOk(b, top)) return null;
   if (!intOk(b.gen, 1) || !intOk(b.part, 0) || !intOk(b.parts, 1) || typeof b.seed !== "boolean" || typeof b.final !== "boolean"
     || !intOk(b.epoch, 0)) return null;
   if (b.part >= b.parts || b.final !== (b.part === b.parts - 1)) return null;
@@ -1138,12 +1220,13 @@ export function parsePrLedgerPut(b: Record<string, unknown>, now: Date, raw?: st
   return { throughAt, fromAt, rows, invalidate: null,
     chunk: { gen: b.gen, part: b.part, parts: b.parts, seed: b.seed, final: b.final, base: b.base_gen as number, epoch: b.epoch as number } };
 }
-// (seeded: the head's own (contract 12, r14 item 16 and vectors 54-55: a seeded head whose from_at is NULL answers
-// seeded and takes a delta, which never sets from_at; the reader alone reads it UNKNOWN, ledgerKnown. c11 answered such
-// a head unseeded and refused its deltas)
+// (seeded: seeded by contract 12, ledgerSeededC12 (round 3: a generation older code completed is answered unseeded, so
+// the sender seeds, and takes no delta); whatever its from_at (r14 item 16 and vectors 54-55: a seeded head whose
+// from_at is NULL answers seeded and takes a delta, which never sets from_at; the reader alone reads it UNKNOWN,
+// ledgerKnown. c11 answered such a head unseeded and refused its deltas))
 type LedgerHead = { gen: number; next_part: number | null; gen_parts: number; gen_seed: number; gen_base: number | null; done_gen: number; seeded: number; through_at: string | null; epoch: number };
-const HEAD_SQL = `SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded,
-  through_at, epoch FROM pr_ledger_c9_head WHERE k = 1`;
+const HEAD_SQL = `SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen,
+  CASE WHEN ${ledgerSeededC12("pr_ledger_c9_head")} THEN 1 ELSE 0 END AS seeded, through_at, epoch FROM pr_ledger_c9_head WHERE k = 1`;
 // the record of the site's index of main (the queue's main_state), for mainSha
 const MAIN_SQL = "SELECT commit_sha, observed_at, pending FROM main_sync WHERE k = 1";
 export type PrLedgerAnswer = { contract: number; applied: number; throughAt: string | null; seeded: boolean; gen: number; doneGen: number; mainSha: string | null; epoch: number };
@@ -1213,10 +1296,10 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   if (pre) return { error: pre };
   // the head moves first, under the same conditions, inside the write (?1 op ?2 gen ?3 part ?4 parts ?5 seed ?6 final
   // ?7 through_at ?8 now ?9 base_gen ?10 epoch) (contract 11: part 0's done_gen = base_gen for a seed too, so a seed whose
-  // part 0 read done_gen X never applies once another final chunk moved it; a delta needs the head seeded, contract 12:
-  // whatever its from_at, vector 55)
+  // part 0 read done_gen X never applies once another final chunk moved it; a delta needs the head seeded by contract
+  // 12, ledgerSeededC12, whatever its from_at, vector 55)
   const cond = `pr_ledger_c9_head.epoch = ?10 AND ` + (c.part === 0
-    ? `pr_ledger_c9_head.gen < ?2 AND pr_ledger_c9_head.done_gen = ?9 AND (?5 = 1 OR (pr_ledger_c9_head.seeded = 1
+    ? `pr_ledger_c9_head.gen < ?2 AND pr_ledger_c9_head.done_gen = ?9 AND (?5 = 1 OR (${ledgerSeededC12("pr_ledger_c9_head")}
          AND pr_ledger_c9_head.gen = pr_ledger_c9_head.done_gen))`
     : `pr_ledger_c9_head.next_part IS NOT NULL AND pr_ledger_c9_head.gen = ?2
        AND (pr_ledger_c9_head.next_part = ?3 OR (?6 = 1 AND pr_ledger_c9_head.next_part = ?4))
@@ -1268,6 +1351,10 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
           seeded = CASE WHEN ?5 = 1 THEN 1 ELSE seeded END,
           -- (contract 11: a seed's final sets the coverage start, ITS from_at; a delta never changes it)
           from_at = CASE WHEN ?5 = 1 THEN ?3 ELSE from_at END,
+          -- (contract 12, round 3: the generation is bound to its writer: a seed's final sets c12_gen; a delta's moves it on
+          -- only from a generation contract-12 code completed (c12_gen = the old done_gen), so a delta never adopts older
+          -- coverage; older code never sets it)
+          c12_gen = CASE WHEN ?5 = 1 OR c12_gen = done_gen THEN ?2 ELSE c12_gen END,
           -- (a seed's final: its own claim, even when older; a delta's final: the later of the two)
           through_at = CASE WHEN ?5 = 1 THEN ?7 WHEN through_at IS NULL OR julianday(?7) > julianday(through_at) THEN ?7 ELSE through_at END,
           updated_at = ?8

@@ -600,14 +600,17 @@ const mainFresh = (c: string, t: string) => `NOT EXISTS (SELECT 1 FROM main_sync
  * its from_at column here (ensureLedgerHead) as in lib/acceptshadow.ts ensurePrLedgerSchema: the ADD COLUMN and the
  * rollout's invalidation in one batch, "duplicate column" ignored (whichever runs first does both; migration 0017 is a
  * no-op). ledgerMainReset clears from_at, as an invalidate does (contract 12, Neon P2: unknown until the next seed sets it).
+ * Its c12_gen column (contract 12, round 3: lib/acceptshadow.ts PR_LEDGER_C12_ALTER, the same SQL) is added here too when
+ * missing, "duplicate column" ignored (migration 0018 is a no-op).
  */
 export const PR_LEDGER_HEAD_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
      through_at TEXT, op TEXT, invalid_reason TEXT, invalid_at TEXT, updated_at TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 0,
-     from_at TEXT)`;
+     from_at TEXT, c12_gen INTEGER)`;
 export const PR_LEDGER_STAGE_DDL = `CREATE TABLE IF NOT EXISTS pr_ledger_c9_stage (gen INTEGER NOT NULL, path TEXT NOT NULL, filing_at TEXT, pr INTEGER,
      merged INTEGER NOT NULL, blob TEXT, PRIMARY KEY (gen, path)) WITHOUT ROWID`;
 const PR_LEDGER_EPOCH_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
+export const PR_LEDGER_C12_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER";
 /** lib/acceptshadow.ts PR_LEDGER_FROM_ALTER and prLedgerC11Rollout(alter: true)'s invalidation (?1 op, ?2 at) and stage
  *  DELETE (?1 op): the same SQL. */
 export const PR_LEDGER_FROM_ALTER_SQL = "ALTER TABLE pr_ledger_c9_head ADD COLUMN from_at TEXT";
@@ -700,6 +703,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           const [inv, unstage] = PR_LEDGER_FROM_ROLLOUT_SQL;
           await this.db.batch([this.db.prepare(PR_LEDGER_FROM_ALTER_SQL), this.db.prepare(inv).bind(op, at), this.db.prepare(unstage).bind(op)]);
         } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+      }
+      try { await this.db.prepare("SELECT c12_gen FROM pr_ledger_c9_head LIMIT 0").all(); } catch {
+        try { await this.db.prepare(PR_LEDGER_C12_ALTER_SQL).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
       }
     })().catch((e) => { this.ledgerReady = null; throw e; });
     return this.ledgerReady;

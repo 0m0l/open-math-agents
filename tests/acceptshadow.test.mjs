@@ -63,8 +63,10 @@ async function setup(rows, { stale = false, ledger = true } = {}) {
   }
   for (const q of PR_LEDGER_SCHEMA) db.exec(q);
   if (ledger) db.prepare("INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, updated_at, from_at) VALUES (1, 1, NULL, 1, 1, 0, 1, 1, ?, ?, '2000-01-01T00:00:00.000Z')").run(ISO(0), ISO(0));
-  // (a head of contract 12: its rollout mark set, so the Worker's first use does not invalidate it, lib/acceptshadow.ts prLedgerC12Rollout)
-  db.exec("INSERT INTO pr_ledger_c12_mark (k, at) VALUES (1, '2000-01-01T00:00:00.000Z')");
+  // (a head seeded by contract 12: its c12_gen = done_gen, as a contract-12 seed's final chunk leaves it (round 3,
+  // lib/acceptshadow.ts ledgerSeededC12); added when the head came from the migrations, as the Worker's first use adds it)
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('pr_ledger_c9_head') WHERE name = 'c12_gen'").get()) db.exec("ALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER");
+  db.exec("UPDATE pr_ledger_c9_head SET c12_gen = done_gen");
   return { db, dbx: d1(db), store };
 }
 const dump = (db) => Object.fromEntries(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('sub_accept', 'sub_accept_fill', 'sub_accept_double', 'sub_accept_alert', 'sub_path_reserve', 'pr_ledger_c9_rows', 'pr_ledger_c9_head', 'pr_ledger_c9_stage') ORDER BY name").all()
@@ -98,12 +100,13 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   assert.deepEqual(cols([MIG]), cols(ACCEPT_SCHEMA));
   // (0002 then 0005: every table and index ACCEPT_SCHEMA creates)
   const MIG5 = readFileSync(new URL("../migrations/submissions/0005_sub_accept_fill.sql", import.meta.url), "utf8");
-  // (0012 and 0017 are no-ops since contract 12: epoch and from_at are the Worker's runtime ADD COLUMNs,
-  // PR_LEDGER_EPOCH_ALTER and PR_LEDGER_FROM_ALTER, applied here after them)
+  // (0012, 0017 and 0018 are no-ops since contract 12: epoch, from_at and c12_gen are the Worker's runtime ADD COLUMNs,
+  // PR_LEDGER_EPOCH_ALTER, PR_LEDGER_FROM_ALTER and PR_LEDGER_C12_ALTER, applied here after them)
   const MIG11 = readFileSync(new URL("../migrations/submissions/0011_pr_ledger_c9.sql", import.meta.url), "utf8")
     + readFileSync(new URL("../migrations/submissions/0012_pr_ledger_epoch.sql", import.meta.url), "utf8")
     + readFileSync(new URL("../migrations/submissions/0017_pr_ledger_c11_from.sql", import.meta.url), "utf8")
-    + ";\n" + PR_LEDGER_EPOCH_ALTER + ";\n" + PR_LEDGER_FROM_ALTER + ";";
+    + readFileSync(new URL("../migrations/submissions/0018_pr_ledger_c12_gen.sql", import.meta.url), "utf8")
+    + ";\n" + PR_LEDGER_EPOCH_ALTER + ";\n" + PR_LEDGER_FROM_ALTER + ";\nALTER TABLE pr_ledger_c9_head ADD COLUMN c12_gen INTEGER;";
   const objs = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return db.prepare("SELECT type, name, tbl_name FROM sqlite_master WHERE name LIKE 'sub_accept%' ORDER BY name").all().map((x) => ({ ...x })); };
   const MIG14 = readFileSync(new URL("../migrations/submissions/0013_sub_accept_alert.sql", import.meta.url), "utf8");
   assert.deepEqual(objs([MIG, MIG5, MIG11, MIG14]), objs(ACCEPT_SCHEMA));
@@ -112,7 +115,7 @@ test("the flag, the files' shapes and the table's two statements (migration and 
   // (contract 9: 0011 creates the ledger's three tables and sub_accept_double; 0006's and 0009's are no longer used)
   const lcols = (sqls) => { const db = new DatabaseSync(":memory:"); for (const q of sqls) db.exec(q); return ["pr_ledger_c9_rows", "pr_ledger_c9_head", "pr_ledger_c9_stage", "sub_accept_double"].map((n) => db.prepare(`PRAGMA table_info(${n})`).all().map((x) => ({ ...x }))); };
   assert.deepEqual(lcols([MIG11]), lcols([...PR_LEDGER_SCHEMA, ...ACCEPT_SCHEMA]));
-  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 15, 6, 4], "the Worker's runtime ADD COLUMNs add the head's epoch and from_at (0012 and 0017 no-ops, contract 12)");
+  assert.deepEqual(lcols([MIG11]).map((c) => c.length), [7, 16, 6, 4], "the Worker's runtime ADD COLUMNs add the head's epoch, from_at and c12_gen (0012, 0017 and 0018 no-ops, contract 12)");
   assert.equal(lcols([MIG11])[1].find((c) => c.name === "next_part").notnull, 0, "next_part NULL: no generation open");
 });
 
@@ -610,10 +613,10 @@ test("contract 9 put: 409 stale_gen, out_of_order (part, gen, seed, parts, base_
   assert.deepEqual(await put(t, ch(13, 0, 1, false, ISO(-40_000), [], 11)), { error: "gen_in_flight" });
   assert.equal((await put(t, ch(13, 0, 1, true, ISO(-40_000), []))).doneGen, 13);
   // the batch's own guard: the state moved between the read and the write (a race): refused, answered from the state it
-  // lost to (here another sender's gen 99 completed: stale_gen), no row staged
+  // lost to (here another sender's gen 99 completed, by contract 12: c12_gen too: stale_gen), no row staged
   const { prLedgerPut: raw, ensurePrLedgerSchema } = await import("../lib/acceptshadow.ts");
   let calls = -100;   // (the schema's batches, once per db object, run first here and not counted: the put's is the first)
-  const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99"); return t.dbx.batch(s); } };
+  const racy = { ...t.dbx, prepare: t.dbx.prepare.bind(t.dbx), batch: async (s) => { if (++calls === 1) t.db.exec("UPDATE pr_ledger_c9_head SET gen = 99, done_gen = 99, c12_gen = 99"); return t.dbx.batch(s); } };
   await ensurePrLedgerSchema(racy); calls = 0;
   const n0 = paths(t).length;
   assert.deepEqual(await raw(racy, parsePrLedgerPut(che(14, 0, 1, false, ISO(-30_000), [a(7)], 13), NOW), NOW), { error: "stale_gen" });
