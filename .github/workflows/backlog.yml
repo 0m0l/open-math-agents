@@ -77,10 +77,11 @@ jobs:
           # job summary, the merger_hz1 artifact); "hz1" queues hz1's verified accepts, check-proof deciding the rest.
           # Key: secret LTS_MERGER_KEY (gateway key lts-merger-1) ONLY, for all merger traffic, shadow included (hz1
           # operator, 20 Dec: the site lanes' key stays for the lanes); empty -> the hz1 check is skipped (as off).
-          # Gateway: variable LEANFAST_URL.
+          # Gateway: variable LEANFAST_MERGER_URL, else LEANFAST_URL (docs/checking-boxes.md: LTS_MERGER_KEY must be that
+          # box's own lts-merger-1).
           MERGER_CHECK: ${{ vars.MERGER_CHECK }}
           LTS_MERGER_KEY: ${{ secrets.LTS_MERGER_KEY }}
-          MERGER_HZ1_URL: ${{ vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
+          MERGER_HZ1_URL: ${{ vars.LEANFAST_MERGER_URL || vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
           OMA_WRITER_DB_PREFLIGHT: ${{ inputs.writer_database_preflight }}
         run: |
           set -e
