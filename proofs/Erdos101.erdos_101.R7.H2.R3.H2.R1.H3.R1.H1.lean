@@ -56,7 +56,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R1_H3_R1.H1 := by
     apply Subtype.ext
     apply key a.1 a.2 b.1 b.2
     have hab' : f a.1 a.2 = f b.1 b.2 := hab
-    rw [hab', inter_self]
+    rw [hab', Set.inter_self]
     have := hfcard b.1 b.2
     exact one_lt_card_iff_nontrivial.mp (by omega)
   have hsub : tris ⊆ G.cliqueFinset 3 := by
