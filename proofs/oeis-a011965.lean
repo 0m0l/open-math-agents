@@ -173,7 +173,7 @@ private lemma BinR (n r : ℕ) : Bin (fun k => R k r) n = R n (r+1) := by
     rw [ih (r+1), ih r]
     push_cast; ring
 
-private lemma Rbell (n : ℕ) : R n 0 = bell n := by
+private lemma Rbell (n : ℕ) : R n 0 = Nat.bell n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
@@ -225,7 +225,7 @@ private def T (f : ℕ → ℤ) (n : ℕ) : ℤ :=
 
 private lemma Ts (f : ℕ → ℤ) (n : ℕ) :
     T f (n+1) = T (fun k => f (k+1)) n + (n.factorial:ℤ)*f 0 := by
-  unfold T; rw [sum_range_succ]; simp only [add_sub_cancel, sub_self]
+  unfold T; rw [Finset.sum_range_succ]; simp only [Nat.add_sub_cancel, Nat.sub_self]
   rw [← add_assoc]
   congr 1
   apply congrArg (f (n+1) + ·)
@@ -306,8 +306,8 @@ private lemma second (n : ℕ) : (b ((4^n-1)/3):ℤ) = a141154 (n+1) := by
       have hw := (WZ k).1 0
       simp only [add_zero, choose_self, cast_one, mul_one, W, T] at hw
       rw [a141154, dif_neg (by omega)]
-      simp only [add_sub_cancel]
-      have eq : (∑ j ∈ range k, (j.factorial:ℤ)*U (k-1-j) 0) =
+      simp only [Nat.add_sub_cancel]
+      have eq : (∑ j ∈ Finset.range k, (j.factorial:ℤ)*U (k-1-j) 0) =
           ∑ j ∈ range k, (j.factorial:ℤ)*a141154 (k-j) := by
         apply sum_congr rfl
         intro j hj
