@@ -16,7 +16,7 @@ private lemma pair_bound {V I : Type} {A : Finset I} {E : I → Finset V}
     D.card ≤ T.card := by
   classical
   choose f hf using fun i : D => w i i.property
-  apply card_le_card_of_injective (f := fun i : D => (⟨f i, (hf i).1⟩ : T))
+  apply Finset.card_le_card_of_injective (f := fun i : D => (⟨f i, (hf i).1⟩ : T))
   intro i j eq
   have h : f i = f j := congrArg val eq
   apply ext
@@ -51,12 +51,12 @@ private lemma block_size {V : Type} (S : Finset V) (x : V → ℝ)
         rcases (high q hb).lt_or_eq with lt | eq
         · exact mem_union_left _ (mem_filter.mpr ⟨hs, lt⟩)
         · exact mem_union_right _ (mem_filter.mpr ⟨hs, eq⟩)
-    have bound := (card_le_card inc).trans (card_union_le ..)
+    have bound := (Finset.card_le_card inc).trans (card_union_le ..)
     rw [card_union_of_disjoint dis] at bound
     have := cap (x v)
     rw [add_mul, one_mul] at big
     omega
-  · simp [not_nonempty_iff_eq_empty.mp h]
+  · simp [Finset.not_nonempty_iff_eq_empty.mp h]
 
 private theorem blocks :
   ∀ ρ : ℝ, 0 < ρ → ∃ N : ℕ,
@@ -94,7 +94,7 @@ private theorem blocks :
   let bucket := fun p : V => (S.filter (fun q => x q < x p)).card / k
   let block := fun b => S.filter (fun p => bucket p = b)
   let m := S.card / k + 1
-  have within (p : V) : bucket p < m := lt_succ_of_le (div_le_div_right (card_filter_le ..))
+  have within (p : V) : bucket p < m := lt_succ_of_le (Nat.div_le_div_right (card_filter_le ..))
   have mBound : (m : ℝ) * ρ ≤ 4 := by
     have mulDiv : ((S.card / k : ℕ) : ℝ) * k ≤ (S.card : ℝ) := by exact_mod_cast div_mul_le_self S.card k
     have prod := mul_le_mul_of_nonneg_left klo (Nat.cast_nonneg (S.card / k) : (0:ℝ) ≤ _)
@@ -160,7 +160,7 @@ private theorem blocks :
     have h := order.strictMono ij
     rw [← (mem_filter.mp hp).2, ← (mem_filter.mp hq).2] at h
     by_contra! rev
-    exact h.not_ge (div_le_div_right (card_le_card (by intro a ha; obtain ⟨hs,lt⟩ := mem_filter.mp ha; exact mem_filter.mpr ⟨hs,lt.trans_le rev⟩)))
+    exact h.not_ge (Nat.div_le_div_right (Finset.card_le_card (by intro a ha; obtain ⟨hs,lt⟩ := Finset.mem_filter.mp ha; exact Finset.mem_filter.mpr ⟨hs,lt.trans_le rev⟩)))
   · intro i hi
     obtain ⟨hg,eq⟩ := mem_filter.mp hi
     have ha := (mem_filter.mp hg).1
@@ -237,10 +237,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H2 := by
   refine ⟨δ, hδ, max 1 N, ?_⟩
   intro α β _ L P key B hN hinj hdense hfour hlinear
   have fiber (r : ℝ) : (L.filter (fun p => key p = r)).card ≤ 4 := by
-    have h : (L.filter (fun p => key p = r)).card ≤ 1 := card_le_one.mpr (by
+    have h : (L.filter (fun p => key p = r)).card ≤ 1 := Finset.card_le_one.mpr (by
       intro p hp q hq
-      obtain ⟨hp, ep⟩ := mem_filter.mp hp
-      obtain ⟨hq, eq⟩ := mem_filter.mp hq
+      obtain ⟨hp, ep⟩ := Finset.mem_filter.mp hp
+      obtain ⟨hq, eq⟩ := Finset.mem_filter.mp hq
       exact hinj hp hq (ep.trans eq.symm))
     omega
   have pack (i) (hi : i ∈ P) (j) (hj : j ∈ P) (p) (hp : p ∈ B i)
@@ -248,11 +248,11 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H2 := by
     apply hlinear i hi j hj
     have sub : ({p,q} : Finset α) ⊆ B i ∩ B j := by
       intro x hx
-      rcases mem_insert.mp hx with rfl | h
+      rcases Finset.mem_insert.mp hx with rfl | h
       · exact mem_inter.mpr ⟨hp, hp'⟩
       · obtain rfl := mem_singleton.mp h
         exact mem_inter.mpr ⟨hq, hq'⟩
-    simpa [hne] using card_le_card sub
+    simpa [hne] using Finset.card_le_card sub
   obtain ⟨A, hAL, hord, D, hD, hits⟩ :=
     bins α β L P B key (by omega) fiber hfour pack hdense
   have dsub : D ⊆ P := fun p hp => (hits p hp).1
@@ -266,12 +266,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R12_H2_R1_H3_R1.H2 := by
   have hv : 0 < (V.card : ℝ) := by
     change (D.card : ℝ) - δ * L.card * (L.card - X.card) ≤ V.card at hcard
     nlinarith [mul_pos hδ (sq_pos_of_pos hn), mul_nonneg (mul_nonneg hδ.le hn.le) (Nat.cast_nonneg X.card : (0:ℝ) ≤ X.card)]
-  refine ⟨fun i => A i ∩ X, V, (filter_subset ..).trans dsub,
-    card_pos.mp (by exact_mod_cast hv), fun i => inter_subset_left.trans (hAL i),
-    fun i j hij a ha b hb => hord i j hij a (mem_inter.mp ha).1 b (mem_inter.mp hb).1, ?_, ?_⟩
+  refine ⟨fun i => A i ∩ X, V, (Finset.filter_subset ..).trans dsub,
+    Finset.card_pos.mpr (by exact_mod_cast hv), fun i => Finset.inter_subset_left.trans (hAL i),
+    fun i j hij a ha b hb => hord i j hij a (Finset.mem_inter.mp ha).1 b (Finset.mem_inter.mp hb).1, ?_, ?_⟩
   · intro p hp i
-    obtain ⟨hpD, hx⟩ := mem_filter.mp hp
+    obtain ⟨hpD, hx⟩ := Finset.mem_filter.mp hp
     obtain ⟨a, ha, hab⟩ := (hits p hpD).2 i
     exact ⟨a, mem_inter.mpr ⟨ha, hx hab⟩, hab⟩
   · intro i a ha
-    exact hdeg a (mem_inter.mp ha).2
+    exact hdeg a (Finset.mem_inter.mp ha).2
