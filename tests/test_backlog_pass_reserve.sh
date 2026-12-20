@@ -8,6 +8,12 @@
 #   3. on, held by a site receipt credited at acceptance: not merged, its label kept, said why; the next one goes on;
 #   4. on, no usable answer: not merged (fail closed), said so;
 #   5. on, tools/path_reserve.sh missing from the checkout: not merged (fail closed).
+# The reserve-writers review (984e3a7, P1-1/P1-2): the switch is read from MAIN through the API at each merge attempt,
+# never the pass's checkout (the merger's copy at the pass's start):
+#   6. the reviewers' repro: main's switch on, the stale checkout's off, the path held: not merged, not credited (before:
+#      merged and credited with 0 reservation calls);
+#   7. main's switch unreadable (HTTP 502, or a directory): held, never off;
+#   8. a merge attempt that fails ("base branch was modified"): the reservation is taken again before the next attempt.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
@@ -36,10 +42,15 @@ case "$*" in
   'api repos/test/backlog/pulls/'*) pr_json "${2##*/}" ;;
   'api repos/test/backlog/actions/runs?head_sha='*) echo 123 ;;
   'run download 123 --repo test/backlog -n verdict -D art') mkdir -p art; echo '{"verdict":"accepted"}' > art/verdict.json ;;
+  'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/.github/path-reserve?ref=main')
+    if [[ -e $FIX/main-switch-error ]]; then echo 'gh: Bad Gateway (HTTP 502)' >&2; exit 1; fi
+    [[ -e $FIX/main-switch ]] || { echo 'gh: Not Found (HTTP 404)' >&2; exit 1; }
+    cat "$FIX/main-switch" ;;
   'api -H Accept: application/vnd.github.raw+json repos/test/backlog/contents/'*'?ref=main') echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
   'api repos/test/backlog/contents/'*) echo 5389ecd09caee5c664540519f308971acf38f614; echo base64
     printf 'theorem t : True := trivial\n' | base64 ;;
-  'pr merge '*) touch "$FIX/$3.merged" ;;
+  'pr merge '*) if [[ -e $FIX/merge-fail-once ]]; then rm -f "$FIX/merge-fail-once"; echo 'base branch was modified' >&2; exit 1; fi
+    touch "$FIX/$3.merged" ;;
   'pr comment '*|'pr edit '*|'pr ready '*) : ;;
   *) echo "unexpected GitHub call: $*" >&2; exit 1 ;;
 esac
@@ -59,8 +70,10 @@ printf 'print(%s)\n' "'{\"type\":\"proof\",\"kind\":\"open\"}'" > "$RUN/base/too
 export CREDIT_RETRY_FILE="$RUN/credit_retry.txt"; : > "$CREDIT_RETRY_FILE"
 export OMA_PATH_RESERVE_ANSWER="$FIX/answer" OMA_PATH_RESERVE_LOG="$FIX/reserve.log"
 pass() {  # pass <switch line or "-" for none> <pull requests...>: one backlog pass as the merger starts it
-  local sw=$1; shift
+  # (main's switch: MAINSW when set ("-": none), else the same as the checkout's)
+  local sw=$1 msw=${MAINSW-$1}; shift
   if [[ $sw == - ]]; then rm -f "$RUN/base/.github/path-reserve"; else printf '%s\n' "$sw" > "$RUN/base/.github/path-reserve"; fi
+  if [[ $msw == - ]]; then rm -f "$FIX/main-switch"; else printf '%s\n' "$msw" > "$FIX/main-switch"; fi
   printf '%s\n' "$@" > "$FIX/list"; : > "$FIX/reserve.log"; rm -f "$FIX"/*.merged
   rm -rf "$RUN/backlog"; mkdir -p "$RUN/backlog"; cp -a "$RUN/base" "$RUN/backlog/base"
   ( cd "$RUN/backlog" && env LANES=1 BACKLOG_REUSE_BASE=1 bash base/tools/backlog_pass.sh > "$RUN/pass.log" 2>&1 ) || fail "the pass failed"
@@ -101,4 +114,23 @@ ans "$ok"; rm -f "$RUN/base/tools/path_reserve.sh"
 pass on 501
 [[ ! -e $FIX/501.merged ]] || fail "helper missing: merged"
 grep -q '#501: held: tools/path_reserve.sh is missing' "$RUN/pass.log" || fail "helper missing: not said"
+# 6. the reviewers' repro: main on, the pass's checkout off; held by a receipt: not merged, not credited
+cp "$repo/tools/path_reserve.sh" "$RUN/base/tools/"
+ans '{"ok": true, "required": true, "reserved": true, "until": "2099-01-01T00:00:00.000Z", "results": {"proofs/p501.lean": {"ok": false, "by": "receipt 61"}}}'
+: > "$FIX/gh.log"; MAINSW=on pass - 501
+[[ ! -e $FIX/501.merged ]] || fail "stale checkout: merged"
+[[ $(jq -s length "$FIX/reserve.log") == 1 ]] || fail "stale checkout: reservations $(cat "$FIX/reserve.log")"
+grep -q '#501: held: site receipt 61 was credited at acceptance' "$RUN/pass.log" || fail "stale checkout: not said"
+! grep -qE '^pr (merge|comment) 501' "$FIX/gh.log" || fail "stale checkout: merged or credited: $(grep '^pr ' "$FIX/gh.log")"
+# (and the other way round: main off, the checkout's copy on: no reservation, merged)
+ans 'not json'; MAINSW=- pass on 501
+[[ -e $FIX/501.merged && ! -s $FIX/reserve.log ]] || fail "main off: not merged, or asked"
+# 7. main's switch unreadable: held
+ans "$ok"; touch "$FIX/main-switch-error"; pass on 501; rm -f "$FIX/main-switch-error"
+[[ ! -e $FIX/501.merged ]] || fail "unreadable main switch: merged"
+grep -q '#501: held: .github/path-reserve on main could not be read' "$RUN/pass.log" || fail "unreadable main switch: not said"
+# 8. a failed merge attempt: reserved again before the next
+ans "$ok"; touch "$FIX/merge-fail-once"; pass on 501
+[[ -e $FIX/501.merged ]] || fail "retry: not merged"
+[[ $(jq -s 'map(.holder)' -c "$FIX/reserve.log") == '["backlog:501","backlog:501"]' ]] || fail "retry: reservations $(cat "$FIX/reserve.log")"
 echo "backlog pass path reservation: switch off as before, reserved then merged, held and no answer left open, helper missing held: passed."

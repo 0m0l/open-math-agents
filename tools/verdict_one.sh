@@ -1648,6 +1648,23 @@ case "$VERDICT" in
         touch order_hold.flag; exit 0
       fi
     fi
+    # (the reserve-writers review, 984e3a7 P1-2: the lease was taken once, before every transport, and never renewed:
+    # the merge API path takes it again right before EACH attempt; the git path reads main's switch and reserves again
+    # right before its push, tools/git_merge.sh reserve_recheck)
+    reserve_renew() {
+      (( ${RESERVE_SW:-1} == 0 )) || return 0
+      local rc=0 by
+      OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || rc=$?
+      (( rc )) || return 0
+      if (( rc == 1 )); then
+        by=$(cut -f2 reserve-lost.tsv 2>/dev/null | head -1)
+        [[ $by =~ ^receipt\ [0-9]{1,18}$ ]] || by="receipt (number not given)"
+        echo "held: site $by was credited at acceptance for $FPATH (its final reservation holds the path)"
+      else
+        echo "held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+      fi
+      touch order_hold.flag; exit 0
+    }
     {
       MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
       (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2
@@ -1718,7 +1735,7 @@ case "$VERDICT" in
       for (( TRY = 1; TRY <= MERGE_API_TRIES; TRY++ )); do
         if [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${OMA_ORDER_ROW:-} &&
               -e ${OMA_ORDER_ROW%/*}/.graphql-merge/${OMA_ORDER_ROW##*/} ]]; then
-          HTTP_RC=0; land_api_recheck
+          HTTP_RC=0; land_api_recheck; reserve_renew
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" "${LAND_PR_MSG[@]}" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then MERGED=1; break; fi
@@ -1727,7 +1744,7 @@ case "$VERDICT" in
         fi
                 # REST first (its answer carries the merge commit and it spares the small GraphQL budget); when it answers
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
-        HTTP_RC=0; land_api_recheck
+        HTTP_RC=0; land_api_recheck; reserve_renew
         if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" "${LAND_API_MSG[@]}" 2>&1)"; then
           [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
@@ -1742,7 +1759,7 @@ case "$VERDICT" in
             fi
             exit 1
           fi
-          HTTP_RC=0; land_api_recheck
+          HTTP_RC=0; land_api_recheck; reserve_renew
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" "${LAND_PR_MSG[@]}" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then
