@@ -1,107 +1,73 @@
 import OMAStatements.S_mo_201780
 import Mathlib
 
-open OMA.S_mo_201780 in
-theorem OMA.g_nonpos_iff (x : ℝ) : g x ≤ 0 ↔ x ≤ 0 := by
-  unfold g
-  constructor
-  · intro h
-    by_contra hx
-    rw [not_le] at hx
-    have : 0 < x * ((x - 4)^2 + 6) := mul_pos hx (by nlinarith [sq_nonneg (x-4)])
-    linarith
-  · intro h
-    exact mul_nonpos_of_nonpos_of_nonneg h (by nlinarith [sq_nonneg (x-4)])
-
-open OMA.S_mo_201780 in
-theorem OMA.pen_pos (x : ℝ) (hx : 0 < x) : 0 < penalized x := by
-  unfold penalized
-  have hg : 0 < g x := by
-    unfold g; exact mul_pos hx (by nlinarith [sq_nonneg (x-4)])
-  rw [max_eq_right hg.le]
-  unfold g
-  nlinarith [sq_nonneg (x-4), mul_pos hx hx]
-
-open OMA.S_mo_201780 in
-theorem OMA.pen_of_nonpos (x : ℝ) (hx : x ≤ 0) : penalized x = -x := by
-  unfold penalized
-  rw [max_eq_left ((OMA.g_nonpos_iff x).mpr hx)]
-  ring
-
-open OMA.S_mo_201780 in
-theorem OMA.pen_nonneg (x : ℝ) : 0 ≤ penalized x := by
-  rcases le_or_gt x 0 with h | h
-  · rw [OMA.pen_of_nonpos x h]; linarith
-  · exact (OMA.pen_pos x h).le
-
-open OMA.S_mo_201780 in
 theorem OMA.solution : type_of% @OMA.S_mo_201780.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro x ⟨⟨hx1, hx2⟩, ε, hε, hloc⟩
-    have hx0 : x ≤ 0 := (OMA.g_nonpos_iff x).mp hx2
-    have hxe : x = 0 := by
-      by_contra hne
-      have hlt : x < 0 := lt_of_le_of_ne hx0 hne
-      have hm : 0 < min (-x) (ε/2) := lt_min (by linarith) (by linarith)
-      have hm1 : min (-x) (ε/2) ≤ -x := min_le_left _ _
-      have hm2 : min (-x) (ε/2) ≤ ε/2 := min_le_right _ _
-      have key := hloc (x + min (-x) (ε/2))
-        ⟨by linarith, (OMA.g_nonpos_iff _).mpr (by linarith)⟩
-        (by rw [show x + min (-x) (ε/2) - x = min (-x) (ε/2) by ring, abs_of_pos hm]; linarith)
-      linarith
-    subst hxe
-    refine ⟨⟨hx1, hx2⟩, ?_⟩
-    rintro y ⟨_, hy⟩
-    have := (OMA.g_nonpos_iff y).mp hy
-    simp only
-    linarith
-  · intro x
-    have hf0 : feasible 0 := ⟨by norm_num, (OMA.g_nonpos_iff 0).mpr le_rfl⟩
+  have hg : ∀ x : ℝ, OMA.S_mo_201780.g x ≤ 0 ↔ x ≤ 0 := by
+    intro x; unfold OMA.S_mo_201780.g
     constructor
-    · rintro ⟨⟨hx1, hx2⟩, hmin⟩
-      have h1 := hmin 0 hf0
-      have hx0 := (OMA.g_nonpos_iff x).mp hx2
-      simp only at h1
-      have hxe : x = 0 := by linarith
-      subst hxe
-      refine ⟨by norm_num, fun y _ => ?_⟩
-      rw [OMA.pen_of_nonpos 0 le_rfl]
-      have := OMA.pen_nonneg y
+    · intro h; by_contra hx; push Not at hx
+      have : 0 < x * ((x - 4) ^ 2 + 6) := mul_pos hx (by positivity)
       linarith
-    · rintro ⟨hx1, hmin⟩
-      have h1 := hmin 0 (by norm_num)
-      rw [OMA.pen_of_nonpos 0 le_rfl] at h1
-      have hx0 : x ≤ 0 := by
-        by_contra h
-        rw [not_le] at h
-        have := OMA.pen_pos x h
+    · intro hx; nlinarith [sq_nonneg (x - 4)]
+  have hgpos : ∀ x : ℝ, 0 < x → OMA.S_mo_201780.g x = x * ((x - 4) ^ 2 + 6) := fun x _ => rfl
+  have hpen : ∀ t : ℝ, OMA.S_mo_201780.penalized t = -t + max 0 (OMA.S_mo_201780.g t) := fun t => rfl
+  have hpneg : ∀ t : ℝ, t ≤ 0 → OMA.S_mo_201780.penalized t = -t := by
+    intro t ht; rw [hpen, max_eq_left ((hg t).2 ht)]; ring
+  have hppos : ∀ t : ℝ, 0 < t → OMA.S_mo_201780.penalized t = t * ((t - 4) ^ 2 + 5) := by
+    intro t ht
+    have : 0 < OMA.S_mo_201780.g t := by rw [hgpos t ht]; exact mul_pos ht (by positivity)
+    rw [hpen, max_eq_right this.le, hgpos t ht]; ring
+  have hGlob : ∀ x, OMA.S_mo_201780.GlobalMin (fun t => -t) OMA.S_mo_201780.feasible x ↔ x = 0 := by
+    intro x
+    constructor
+    · rintro ⟨⟨_, hx⟩, h⟩
+      have h0 := h 0 ⟨by norm_num, by rw [hg]⟩
+      have := (hg x).1 hx
+      simp only at h0
+      linarith
+    · rintro rfl
+      refine ⟨⟨by norm_num, by rw [hg]⟩, fun y ⟨_, hy⟩ => ?_⟩
+      have := (hg y).1 hy
+      simp only; linarith
+  have hGlobP : ∀ x, OMA.S_mo_201780.GlobalMin OMA.S_mo_201780.penalized (fun t => -1 ≤ t) x ↔ x = 0 := by
+    intro x
+    constructor
+    · rintro ⟨hx, h⟩
+      have h0 := h 0 (by norm_num)
+      rw [hpneg 0 le_rfl] at h0
+      rcases le_or_gt x 0 with hx0 | hx0
+      · rw [hpneg x hx0] at h0; linarith
+      · rw [hppos x hx0] at h0
+        have : 0 < x * ((x - 4) ^ 2 + 5) := mul_pos hx0 (by positivity)
         linarith
-      rw [OMA.pen_of_nonpos x hx0] at h1
-      have hxe : x = 0 := by linarith
-      subst hxe
-      refine ⟨hf0, fun y hy => ?_⟩
-      have := (OMA.g_nonpos_iff y).mp hy.2
-      simp only
-      linarith
-  · refine ⟨3, by norm_num, ?_, 1, by norm_num, ?_⟩
-    · rintro ⟨_, hmin⟩
-      have h1 := hmin 0 (by norm_num)
-      rw [OMA.pen_of_nonpos 0 le_rfl] at h1
-      have h3 : penalized 3 = 18 := by
-        unfold penalized g; norm_num
-      linarith
-    · intro y _ hne habs
-      obtain ⟨ha, hb⟩ := abs_lt.mp habs
-      have hy2 : 2 < y := by linarith
-      have h3 : penalized 3 = 18 := by
-        unfold penalized g; norm_num
-      have hg : 0 < g y := by
-        unfold g; exact mul_pos (by linarith) (by nlinarith [sq_nonneg (y-4)])
-      have hpy : penalized y = -y + g y := by
-        unfold penalized; rw [max_eq_right hg.le]
-      rw [h3, hpy]
-      unfold g
-      have hsq : 0 < (y - 3)^2 := by
-        have : y - 3 ≠ 0 := sub_ne_zero.mpr hne
-        positivity
-      nlinarith [mul_pos hsq (by linarith : (0:ℝ) < y - 2)]
+    · rintro rfl
+      refine ⟨by norm_num, fun y hy => ?_⟩
+      rw [hpneg 0 le_rfl]
+      rcases le_or_gt y 0 with hy0 | hy0
+      · rw [hpneg y hy0]; linarith
+      · rw [hppos y hy0]
+        have : 0 < y * ((y - 4) ^ 2 + 5) := mul_pos hy0 (by positivity)
+        linarith
+  refine ⟨?_, fun x => by rw [hGlob, hGlobP], ?_⟩
+  · rintro x ⟨⟨hx1, hx2⟩, ε, hε, hloc⟩
+    rw [hGlob]
+    have hx0 := (hg x).1 hx2
+    by_contra hne
+    have hxl : x < 0 := lt_of_le_of_ne hx0 hne
+    have hy1 : x < min 0 (x + ε / 2) := lt_min hxl (by linarith)
+    have hy2 : min 0 (x + ε / 2) ≤ x + ε / 2 := min_le_right _ _
+    have hy3 : min 0 (x + ε / 2) ≤ 0 := min_le_left _ _
+    have := hloc (min 0 (x + ε / 2)) ⟨by linarith, (hg _).2 hy3⟩
+      (by rw [abs_lt]; constructor <;> linarith)
+    simp only at this
+    linarith
+  · refine ⟨3, by norm_num, fun h => by rw [hGlobP] at h; norm_num at h, 1, one_pos, ?_⟩
+    intro y _ hne hyd
+    rw [abs_lt] at hyd
+    have hy0 : 0 < y := by linarith [hyd.1]
+    rw [hppos 3 (by norm_num), hppos y hy0]
+    have h1 : 0 < (y - 3) ^ 2 := by
+      have : y - 3 ≠ 0 := sub_ne_zero.2 hne
+      positivity
+    have h2 : 0 < y - 2 := by linarith [hyd.1]
+    nlinarith [mul_pos h1 h2]
