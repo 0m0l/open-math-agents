@@ -17,12 +17,12 @@ private theorem prod_mul' {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (cop : a.Cop
     intro p hp
     have h := disjoint_left.mp cop.disjoint_primeFactors hp
     have nd : ¬ p ∣ b := fun d => h (mem_primeFactors.mpr ⟨prime_of_mem_primeFactors hp,d,hb⟩)
-    simp [factorization_mul ha hb,Finsupp.add_apply,factorization_eq_zero_of_not_dvd nd]
+    simp [Nat.factorization_mul ha hb,Finsupp.add_apply,factorization_eq_zero_of_not_dvd nd]
   · apply prod_congr rfl
     intro p hp
     have h := disjoint_left.mp cop.symm.disjoint_primeFactors hp
     have nd : ¬ p ∣ a := fun d => h (mem_primeFactors.mpr ⟨prime_of_mem_primeFactors hp,d,ha⟩)
-    simp [factorization_mul ha hb,Finsupp.add_apply,factorization_eq_zero_of_not_dvd nd]
+    simp [Nat.factorization_mul ha hb,Finsupp.add_apply,factorization_eq_zero_of_not_dvd nd]
 
 private theorem prod_pow' {p k : ℕ} (pp : p.Prime) (hk : k ≠ 0) :
     (∏ q ∈ (p^k).primeFactors, (1 + q ^ (p^k).factorization q)) = 1+p^k := by
@@ -58,17 +58,17 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H1_
       have := le_of_dvd (by norm_num) h2
       by_contra hc
       push_neg at hc
-      have : 2 ^ 2 ≤ 2 ^ n.primeFactors.card := pow_le_pow_right (by norm_num) hc
+      have : 2 ^ 2 ≤ 2 ^ n.primeFactors.card := Nat.pow_le_pow_right (by norm_num) hc
       omega
     interval_cases hk : n.primeFactors.card
-    · rw [card_eq_zero, primeFactors_eq_empty] at hk
+    · rw [Finset.card_eq_zero, primeFactors_eq_empty] at hk
       rcases hk with h | h
       · omega
       · subst h; simp at hprod
     · obtain ⟨p, hp⟩ := card_eq_one.mp hk
       have hnp : n = p ^ n.factorization p := by
         have := factorization_prod_pow_eq_self hn0.ne'
-        rw [Finsupp.prod, support_factorization, hp] at this
+        rw [Finsupp.prod, Nat.support_factorization, hp] at this
         simpa using this.symm
       rw [hp, prod_singleton] at hprod
       have : 1 + n = 2 * n := by rw [← hnp] at hprod; exact hprod
