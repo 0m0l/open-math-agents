@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R14_H3_R3
 import Mathlib
 
-open Nat Finset
+open Set Nat Finset
 
 -- Step Erdos1052.erdos_1052.R3.H2.R14.H3.R3.H3: hypothesis H3 of reduction Erdos1052.erdos_1052.R3.H2.R14.H3.R3
 -- Credit: @Timochouk
