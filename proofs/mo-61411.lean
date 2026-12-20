@@ -23,10 +23,10 @@ lemma no_square_root (s : Circle → Circle) (hs : Continuous s)
     rcases sq_eq_one_iff.mp h with h | h
     · exact Or.inl (Circle.coe_injective (by simpa using h))
     · exact Or.inr (Circle.coe_injective (by simpa using h))
-  have he : r 0 = r pi :=
+  have h : r 0 = r Real.pi :=
     isPreconnected_univ.constant_of_mapsTo hd hc.continuousOn hm (mem_univ _) (mem_univ _)
   have hv : s 1 = s 1 / Circle.exp pi := by
-    simpa [r, Circle.exp_two_pi] using he
+    simpa [r, Circle.exp_two_pi] using h
   exact Circle.exp_pi_ne_one (by
     have h := (eq_div_iff_mul_eq').mp hv
     exact mul_left_cancel (h.trans (mul_one (s 1)).symm))
@@ -94,19 +94,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_61411.main) := by
   have h_invQ_cont : Continuous invQ :=
     hquot.continuous_iff.mpr (show Continuous fun g => invQ (square g) by simpa only [h_invQ] using hq)
   have hpre : invQ ⁻¹' N ∈ 𝓝 (1 : G) := by
-    have he : invQ 1 = 1 := by
-      have he := h_invQ 1
-      change invQ (square 1) = Q 1 at he
-      simpa only [map_one] using he
-    exact h_invQ_cont.continuousAt (he ▸ hN)
+    have h : invQ 1 = 1 := by
+      have h := h_invQ 1
+      change invQ (square 1) = Q 1 at h
+      simpa only [map_one] using h
+    exact h_invQ_cont.continuousAt (h ▸ hN)
   obtain ⟨i, hi⟩ := full_coordinate _ hpre
   let s : Circle → Circle := fun z => f (invQ (update (1 : G) i z)) i
   apply no_square_root s ((continuous_apply i).comp (hf.comp (h_invQ_cont.comp (continuous_coordinate i))))
   intro z
-  have he := hsection _ (hi z)
+  have h := hsection _ (hi z)
   let w := update (1 : G) i z
-  change Q (f (invQ w)) = Q (choose (square_surjective w)) at he
-  have hk := QuotientGroup.eq_iff_div_mem.mp he
+  change Q (f (invQ w)) = Q (choose (square_surjective w)) at h
+  have hk := QuotientGroup.eq_iff_div_mem.mp h
   change square (f (invQ w) / choose (square_surjective w)) = 1 at hk
   rw [map_div, choose_spec (square_surjective w), div_eq_one] at hk
   simpa [square, w, s] using congrFun hk i
