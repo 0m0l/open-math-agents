@@ -3,6 +3,8 @@ import Mathlib
 
 namespace BalaDivisibility
 
+open Nat
+
 def lower (t : ℕ) := 2*(t/2)+t/3+t/12
 def upper (t : ℕ) := t+t/4+t/6
 
