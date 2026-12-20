@@ -552,8 +552,12 @@ def do_pass(cfg) -> int:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot UTF-8")
             continue
         sid = f"s{pr}"
-        # (order: as if received now, like the site's files: the merger's batch never jumps the shared queue)
-        files.append({"id": sid, "path": path, "order": base_ms * 1000 + len(files), "content": text})
+        # (order: hz1 hands out jobs by order, then batch time, with no priority by key (Julian, 20 Dec). The site lanes
+        # send their files' receipt order, older than now, so a merger file sent as "now" waited behind every site file
+        # while the site kept hz1's queue full: 0 answered in 27 min. The merger's files go first (order 0, 1, ...):
+        # one batch of at most 20 in flight bounds what they take. MERGER_HZ1_ORDER=now: as if received now.)
+        first = os.environ.get("MERGER_HZ1_ORDER", "first") != "now"
+        files.append({"id": sid, "path": path, "order": len(files) if first else base_ms * 1000 + len(files), "content": text})
         rows[sid] = {"pr": pr, "head": h, "path": path, "blob": oid, "sha": hashlib.sha256(data).hexdigest()}
     if not files:
         return 3
