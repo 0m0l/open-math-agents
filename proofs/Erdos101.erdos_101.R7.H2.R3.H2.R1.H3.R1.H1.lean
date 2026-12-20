@@ -49,11 +49,11 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R1_H3_R1.H1 := by
     have h2 := mem_subtype.mp (hfsub a ha hy.1)
     have h3 := mem_subtype.mp (hfsub b hb hx.2)
     have h4 := mem_subtype.mp (hfsub b hb hy.2)
-    exact hlin a ha b hb x.1 h1 y.1 h2 (fun h => hxy (ext h)) h3 h4
+    exact hlin a ha b hb x.1 h1 y.1 h2 (fun h => hxy (Subtype.ext h)) h3 h4
   have htris_card : tris.card = T.card := by
     rw [card_image_of_injOn, card_attach]
     intro a _ b _ hab
-    apply ext
+    apply Subtype.ext
     apply key a.1 a.2 b.1 b.2
     have hab' : f a.1 a.2 = f b.1 b.2 := hab
     rw [hab', inter_self]
@@ -68,8 +68,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R1_H3_R1.H1 := by
     obtain ⟨a, -, rfl⟩ := mem_image.mp hx
     obtain ⟨b, -, rfl⟩ := mem_image.mp hy
     by_contra hns
-    rw [not_subsingleton_iff] at hns
-    have hab : a = b := ext (key a.1 a.2 b.1 b.2 hns)
+    rw [Set.not_subsingleton_iff] at hns
+    have hab : a = b := Subtype.ext (key a.1 a.2 b.1 b.2 hns)
     subst hab
     exact hxy rfl
   have hcardW : Fintype.card W = W.card := Fintype.card_coe W
@@ -131,8 +131,8 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R1_H3_R1.H1 := by
       · exact mem_subtype.mpr h3
     rw [mem_image]
     refine ⟨(x.1, y.1, z.1), mem_filter.mpr ⟨?_, a, ha, b, hb, d, hd, ?_, ?_, ?_,
-      fun h => nxy (ext h), fun h => nyz (ext h),
-      fun h => nxz (ext h.symm), hxa, hya, hyb, hzb, hzd, hxd⟩, ?_⟩
+      fun h => nxy (Subtype.ext h), fun h => nyz (Subtype.ext h),
+      fun h => nxz (Subtype.ext h.symm), hxa, hya, hyb, hzb, hzd, hxd⟩, ?_⟩
     · simp [mem_product]
     · rintro rfl; exact inside a ha hxa hya hzb
     · rintro rfl; exact inside b hb hxd hyb hzb
@@ -140,7 +140,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R7_H2_R3_H2_R1_H3_R1.H1 := by
     · simp [map_insert]
   have hgood : good.card ≤ ((W ×ˢ W ×ˢ W).filter P).card := by
     calc good.card = (good.image (fun t => t.map (subtype (· ∈ W)))).card :=
-          (card_image_of_injective _ (map_injective _)).symm
+          (card_image_of_injective _ (Finset.map_injective _)).symm
       _ ≤ _ := card_le_card hsurj
       _ ≤ _ := card_image_le
   have hgood' : (good.card : ℝ) ≤ ((W ×ˢ W ×ˢ W).filter P).card := by exact_mod_cast hgood
