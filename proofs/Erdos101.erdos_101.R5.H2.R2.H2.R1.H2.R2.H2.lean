@@ -142,7 +142,7 @@ theorem OMAbz_main (P Q : MvPolynomial (Fin 2) ℝ) (hP : Irreducible P)
   intro x hx
   have h1 := OMAbz_compat (fun i => x i) P
   have h2 := OMAbz_compat (fun i => x i) Q
-  simp only [mem_preimage]
+  simp only [Set.mem_preimage]
   exact ⟨h1 ▸ hx.1, h2 ▸ hx.2⟩
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R2_H2_R1_H2_R2.H2 := by
