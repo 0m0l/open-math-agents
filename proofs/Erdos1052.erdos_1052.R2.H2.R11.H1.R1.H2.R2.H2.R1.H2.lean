@@ -163,7 +163,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R11_H1_R1_H2_R2_H2_R1.H2
         exact hS p hp
     have hcT : (insert 0 (S.image (fun p => p + 1))).card ≤ k + 1 := by
       have h1 := card_insert_le (0:ℕ) (S.image (fun p => p + 1))
-      have h2 := card_image_le (s := S) (f := fun p => p + 1)
+      have h2 := Finset.card_image_le (s := S) (f := fun p => p + 1)
       omega
     have hall := hN _ q hcT hposT (by rw [hP1, hP2]; exact heq)
     constructor
