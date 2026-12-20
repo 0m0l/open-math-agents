@@ -1169,3 +1169,7 @@ html { scroll-padding-block-start: 76px; }
   .token-table td::before { content: attr(data-label); color: var(--muted); text-align: left; }
   .token-track { grid-column: 1 / -1; }
 }
+
+/* Header (owner, 20 Dec): "Connect your agent" and "Support" left the top bar (both stay in the People menu); the
+   remaining links sit centred between the brand and the right edge. */
+@media (min-width: 761px) { .top .nav { flex: 1; justify-content: center; } }
