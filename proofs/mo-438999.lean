@@ -184,7 +184,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_438999.main := by
       exact (hu.mul h2).norm.log
     have hset : MeasurableSet (V ×ˢ Icc (-R) R) := hV.prod measurableSet_Icc
     refine MeasureTheory.IntegrableOn.congr_fun (f := F) ?_ (fun p hp => ?_) hset
-    · show Integrable F (MeasureTheory.volume.restrict (V ×ˢ Icc (-R) R))
+    · show Integrable F (MeasureTheory.volume.restrict (V ×ˢ Set.Icc (-R) R))
       rw [MeasureTheory.volume_eq_prod, ← MeasureTheory.prod_restrict]
       rw [integrable_prod_iff hFm.aestronglyMeasurable]
       constructor
@@ -195,7 +195,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_438999.main := by
         · filter_upwards [ae_restrict_mem hV] with x hx
           rw [norm_eq_abs, abs_of_nonneg (integral_nonneg
             (fun _ => norm_nonneg _))]
-          simpa only [norm_eq_abs] using (h1D x hx).2
+          simpa only [Real.norm_eq_abs] using (h1D x hx).2
     · show F p = log ‖f p‖
       simp only [F]
       rw [hf p hp]
