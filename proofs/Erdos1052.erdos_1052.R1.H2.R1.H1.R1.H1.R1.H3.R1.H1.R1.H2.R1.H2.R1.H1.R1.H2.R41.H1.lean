@@ -36,12 +36,12 @@ lemma bound (k b : ℕ) (S : Finset ℕ) (hc : S.card ≤ k)
           constructor <;> omega)
       have hfirst : (1 + q) * b ≤ q * (b + 1) := by nlinarith
       rw [← Finset.mul_prod_erase S (fun x => 1 + x) hq,
-        ← Finset.mul_prod_erase S id hq]
+        ← Finset.mul_prod_erase S (fun x => x) hq]
       dsimp only [strideProd]
       convert Nat.mul_le_mul hfirst hrest using 1 <;> ring
     · rw [Finset.not_nonempty_iff_eq_empty.mp hS]
       simpa using
-        (stride_mono (k + 1) (le_succ b))
+        stride_mono (k + 1) (Nat.le_succ b)
 
 lemma small (a : ℕ) (ha : 0 < a) (hlt : a < 50) (he : Even a) :
     (1 + 2 ^ a) * strideProd (a + 1) 8 <
@@ -86,8 +86,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_
   have he : Even a := by
     apply even_iff.mpr
     by_contra h
-    have hd := three_dvd_two_pow_add_one (by omega : a % 2 = 1)
-    exact hsucc 2 h2 (by simpa only [add_comm] using hd)
+    have hd := three_dvd_two_pow_add_one (by omega)
+    exact hsucc 2 h2 (by simpa [add_comm] using hd)
   refine ⟨he, ?_, fun p hp _ => hmod p hp⟩
   change 50 ≤ a
   by_contra hlt
@@ -101,11 +101,11 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R1_H1_
     apply dvd_trans _ (prod_dvd_prod_of_subset P n.primeFactors
       (fun p => 1 + f p) (erase_subset 2 _))
     exact prod_dvd_prod_of_dvd _ _ fun p hp =>
-      even_iff_two_dvd.mp (by simpa only [add_comm] using (hodd p hp).add_one)
+      even_iff_two_dvd.mp (by simpa [add_comm] using (hodd p hp).add_one)
   have hc := (prime_two.pow_dvd_iff_le_factorization
     (mul_ne_zero (by decide) hn0)).mp hd
   have hcard : P.card ≤ a + 1 := by
-    simpa [Nat.factorization_mul (by decide) hn0, prime_two.factorization_self,
+    simpa [Nat.factorization_mul (by decide : 2 ≠ 0) hn0, prime_two.factorization_self,
       a, add_comm] using hc
   have hinj : Set.InjOn f P := by
     intro p hp r hr eq
