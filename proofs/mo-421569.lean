@@ -112,7 +112,7 @@ private theorem familyMoment {Ω I J : Type*} [MeasurableSpace Ω] [Fintype I] [
     dsimp [Y]
     ring
   have hSum (ω : Ω) : ((∑ i, Y i) : Ω → ℝ) ω = sumFamily X a j ω := by
-    simp [sum_apply, Y]
+    simp [Finset.sum_apply, Y]
   constructor
   · simpa only [hSum] using hIndY.integrable_exp_mul_sum (t := s) hMeasY
       (s := univ) (fun i _ => hMomentY i)
@@ -215,7 +215,7 @@ private theorem expectationBound {Ω I J : Type*} [MeasurableSpace Ω] [Fintype 
         (measurable_sum _ fun i _ => (hMeas i).const_mul (a j i)).abs)
     convert h using 1
     funext ω
-    rw [sup'_apply]
+    rw [Finset.sup'_apply]
   have hSq : Integrable (fun ω => (maxAbs (fun j => sumFamily X a j ω)) ^ 2) μ := by
     refine hEnv.mono' (hMeasMax.pow_const 2).aestronglyMeasurable ?_
     filter_upwards with ω
