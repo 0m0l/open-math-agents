@@ -266,6 +266,22 @@ const VARIANT_STATES = new Map(Object.entries(variantStatesRaw as unknown as Rec
  * value as getFull(id).erdosState, without a D1 read. Null for other problems and variants with no state. */
 export const variantState = (id: string): string | null => VARIANT_STATES.get(id) ?? null;
 
+// A statement can become provable between deployments. Never infer it from
+// a receipt alone. Only a published, hash-checked catalogue entry can change
+// the target, and only for a problem that had no formalization at build time.
+async function withStatement(problem: FullProblem): Promise<FullProblem> {
+  if (!process.env.OMA_HETZNER_ORIGIN || problem.kind !== "unformalized") return problem;
+  const file = `statements/${problem.id}.lean`;
+  const { catalogueFile } = await import("@/lib/hetzner");
+  const source = await catalogueFile(file);
+  if (source === null) return problem;
+  const { statementSignature } = await import("@/lib/auditstatic");
+  const name = "S_" + problem.id.replace(/[^A-Za-z0-9]/g, "_");
+  return { ...problem, kind: "open", category: "research open (formalized here)",
+    module: "OMAStatements." + name, decl: "OMA." + name + ".main",
+    lean: statementSignature(source), file, formalizedHere: true };
+}
+
 /** The problem with its statement, Lean source and references (one D1 read). */
 export async function getFull(id: string): Promise<FullProblem | undefined> {
   const p = BY_ID.get(id);
@@ -275,10 +291,10 @@ export async function getFull(id: string): Promise<FullProblem | undefined> {
     console.error("getFull", id, e);
     return null;
   });
-  return {
+  return withStatement({
     statement: "", lean: "", module: "", file: "", line: 0, category: p.kind === "unformalized" ? "unformalized" : "", ref: null, erdosState: null,
     ...(d as Partial<FullProblem>), ...p,
-  };
+  });
 }
 
 /** Full data for several problems at once (one or two D1 queries instead of one per problem). */
@@ -288,10 +304,23 @@ export async function getFullMany(ids: string[]): Promise<FullProblem[]> {
     console.error("getFullMany", e);
     return new Map<string, Record<string, unknown>>();
   });
-  return ps.map((p) => ({
+  const problems = ps.map((p) => ({
     statement: "", lean: "", module: "", file: "", line: 0, category: p.kind === "unformalized" ? "unformalized" : "", ref: null, erdosState: null,
     ...(d.get(p.id) as Partial<FullProblem>), ...p,
   }));
+  if (process.env.OMA_HETZNER_ORIGIN) {
+    const { catalogueStatus } = await import("@/lib/hetzner");
+    const candidates = problems.filter(p => p.kind === "unformalized");
+    for (let at = 0; at < candidates.length; at += 100) {
+      const group = candidates.slice(at, at + 100);
+      const { accepted } = await catalogueStatus(group.map(p => `statements/${p.id}.lean`));
+      const published = group.filter(p => accepted.includes(`statements/${p.id}.lean`));
+      for (let i = 0; i < published.length; i += 4) {
+        await Promise.all(published.slice(i, i + 4).map(async p => Object.assign(p, await withStatement(p))));
+      }
+    }
+  }
+  return problems;
 }
 
 // Board and program pages previously filtered the entire catalogue once per source.

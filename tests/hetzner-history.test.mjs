@@ -1,0 +1,268 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { acceptSubmission, CONSENT_V1, gitBlobId, MANIFEST_HEADER, NAMESPACE, parseKeys } from "../lib/submitcore.ts";
+import { D1SubmitStore } from "../lib/submitstore.ts";
+import { d1 } from "../tools/hetzner/sqlite.mjs";
+import { account, digest, open, random, set, setting } from "../tools/hetzner/store.mjs";
+import { control, fence } from "../tools/hetzner/admin.mjs";
+import { syncTail, tailQuery } from "../tools/hetzner/tail.mjs";
+import { syncHistory } from "../tools/hetzner/history.mjs";
+
+async function setup(t) {
+  const dir = mkdtempSync(join(tmpdir(), "oma-history-"));
+  const file = join(dir, "snapshot #1.sqlite");
+  const source = new DatabaseSync(file);
+  const oldStore = new D1SubmitStore(d1(source));
+  await oldStore.init();
+  const { db, store } = await open(":memory:", true);
+  t.after(() => { db.close(); source.close(); rmSync(dir, { force: true, recursive: true }); });
+  const key = join(dir, "key");
+  execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+  const keys = parseKeys(readFileSync(key + ".pub", "utf8"));
+  account(db, "Alice", 19);
+  async function submit(content, live = true) {
+    const path = "proofs/a.lean";
+    const now = new Date();
+    const manifest = [MANIFEST_HEADER, "handle alice", "agent bot", "model test",
+      "time " + now.toISOString().replace(/\.\d+Z$/, "Z"), "nonce " + random(), "consent " + CONSENT_V1,
+      `file ${path} ${await gitBlobId(Buffer.from(content))} ${digest(content)}`, ""].join("\n");
+    const signature = execFileSync("ssh-keygen", ["-Y", "sign", "-q", "-f", key, "-n", NAMESPACE],
+      { input: manifest, encoding: "utf8" });
+    const result = await acceptSubmission(oldStore, async () => keys, { manifest, signature, files: { [path]: content } }, now, { live });
+    assert.equal(result.ok, true, JSON.stringify(result));
+    return result;
+  }
+  function startLog() { source.exec(readFileSync(new URL("../tools/hetzner/prepare.sql", import.meta.url), "utf8")); }
+  return { db, dir, file, source, submit, store, startLog, tail: () => syncTail(db, file, dir), sync: (final = false) => syncHistory(db, file, dir, final) };
+}
+
+test("copies real signed history including shadows, duplicates, hydrated objects and mutable legacy decisions", async t => {
+  const { db, dir, source, submit, store, sync } = await setup(t);
+  await submit("shadow", false);
+  const text = "theorem π : True := by trivial\r\n";
+  const first = await submit(text);
+  await submit(text); // An already-received submission still owns a nonce.
+  source.prepare("UPDATE sub_blobs SET store='hf',content='' WHERE sha256=?").run(digest(text));
+  writeFileSync(join(dir, digest(text)), text);
+  const before = await sync();
+  assert.equal(before.hash, first.receipts[0].entryHash);
+  assert.equal(before.seq, 2);
+  assert.equal(setting(db, "history"), undefined);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_nonces").get().n, 3);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_submissions").get().n, 3);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_pending").get().n, 1);
+  assert.equal(db.prepare("SELECT user_id FROM hz_pending").get().user_id, 19);
+  assert.equal(db.prepare("SELECT content FROM sub_blobs WHERE sha256=?").get(digest(text)).content, text);
+  assert.equal(source.prepare("SELECT store FROM sub_blobs WHERE sha256=?").get(digest(text)).store, "hf");
+  rmSync(join(dir, digest(text)));
+  source.exec("UPDATE sub_queue SET state='landed',credit='ok',landed_sha='abc'");
+  assert.deepEqual(await sync(), before); // No new receipts, changed queue.
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_pending").get().n, 0);
+  const last = await submit("next");
+  const end = await sync(true);
+  assert.equal(end.seq, 3);
+  assert.equal(end.hash, last.receipts[0].entryHash);
+  assert.equal(JSON.parse(setting(db, "history")).hash, end.hash);
+  assert.equal((await store.head()).hash, end.hash);
+  assert.equal(db.prepare("SELECT seq FROM hz_pending").get().seq, 3);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
+  await assert.rejects(sync(true), /history_closed/);
+});
+
+test("incomplete or modified bodies, symlinks, manifests, chain and unknown accounts fail closed", async t => {
+  const { db, dir, source, submit, store, sync } = await setup(t);
+  await submit("alpha");
+  const asset = join(dir, digest("alpha"));
+  source.exec("UPDATE sub_blobs SET store='hf',content=''");
+  await assert.rejects(sync(), /ENOENT/);
+  symlinkSync(join(dir, "key"), asset);
+  await assert.rejects(sync(), /ELOOP/);
+  rmSync(asset);
+  writeFileSync(asset, "omega");
+  await assert.rejects(sync(), /bad_body/);
+  writeFileSync(asset, "alpha");
+  db.exec("DELETE FROM hz_accounts");
+  await assert.rejects(sync(), /unresolved_accounts/);
+  account(db, "alice", 19);
+  source.exec("UPDATE sub_submissions SET manifest=replace(manifest,'agent bot','agent rot'),agent='rot'");
+  await assert.rejects(sync(), /bad_submission/);
+  source.exec("UPDATE sub_receipts SET prev_hash='wrong'");
+  await assert.rejects(sync(), /invalid_receipt_chain/);
+  assert.equal((await store.head()).seq, 0);
+  assert.equal(setting(db, "history"), undefined);
+});
+
+test("the final barrier refuses live work, unsettled credit or an attempt to lose staged receipts", async t => {
+  const { db, source, submit, store, sync } = await setup(t);
+  await submit("a");
+  source.exec("UPDATE sub_queue SET state='claimed'");
+  await sync();
+  await assert.rejects(sync(true), /legacy_claim/);
+  source.exec("UPDATE sub_queue SET state='landed',credit='owed'");
+  await assert.rejects(sync(true), /legacy_credit_unpaid/);
+  source.exec("UPDATE sub_queue SET credit='ok'; UPDATE sub_reserve SET state='held'");
+  await assert.rejects(sync(true), /legacy_submission_in_flight/);
+  source.exec("UPDATE sub_reserve SET state='done'; DELETE FROM sub_queue; DELETE FROM sub_receipts; DELETE FROM sub_submissions; DELETE FROM sub_nonces");
+  await assert.rejects(sync(true), /history_diverged/);
+  assert.equal((await store.head()).seq, 1);
+  assert.equal(setting(db, "history"), undefined);
+});
+
+test("the final check includes bodies copied during warm-up", async t => {
+  const { db, submit, sync } = await setup(t);
+  await submit("before");
+  await sync();
+  db.exec("UPDATE sub_blobs SET content='broken'");
+  await assert.rejects(sync(true), /bad_staged_body/);
+  assert.equal(setting(db, "history"), undefined);
+});
+
+test("repeatable tail preserves zero-receipt submissions, original reservations, shadow work, blobs and queue order", async t => {
+  const { db, dir, source, submit, store, sync, startLog, tail } = await setup(t);
+  await submit("before logging");
+  startLog();
+  await submit("logged before final");
+  await sync();
+  const prior = await sync(true);
+  assert.equal(setting(db, "history_stage"), undefined);
+  assert.equal(setting(db, "history_tail"), "1");
+  const dup = await submit("before logging");
+  assert.equal(dup.receipts.length, 0);
+  assert.deepEqual(await tail(), { ...prior, tail: 2, submissions: 3 });
+  assert.equal((await store.submission(dup.submission)).receipts.length, 0);
+  await submit("same bytes as shadow", false);
+  await submit("same bytes as shadow");
+  const next = await submit("external π");
+  source.prepare("UPDATE sub_blobs SET store='hf',content='' WHERE sha256=?").run(digest("external π"));
+  writeFileSync(join(dir, digest("external π")), "external π");
+  const end = { seq: 5, hash: next.receipts[0].entryHash, tail: 5, submissions: 6 };
+  assert.deepEqual(await tail(), end);
+  rmSync(join(dir, digest("external π")));
+  assert.deepEqual(await tail(), end);
+  assert.equal((await store.head()).hash, end.hash);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_pending").get().n, 4);
+  for (const table of ["sub_submissions", "sub_nonces", "sub_receipts", "sub_taken", "sub_reserve", "sub_reserve_hours", "sub_queue"]) {
+    const rows = connection => connection.prepare("SELECT * FROM " + table + " ORDER BY 1,2").all();
+    assert.deepEqual(rows(db), rows(source), table);
+  }
+  assert.equal(db.prepare("SELECT content FROM sub_blobs WHERE sha256=?").get(digest("external π")).content, "external π");
+});
+
+test("incremental snapshot works without settled rows and bad signature, object, chain or log rolls back the entire tail", async t => {
+  const { db, source, submit, store, sync, startLog, tail } = await setup(t);
+  startLog();
+  await submit("first");
+  const prior = await sync(true);
+  await submit("second");
+  await submit("third");
+  // Compact snapshot with only the rows for the tail.
+  source.exec(`DELETE FROM sub_queue WHERE seq=1;
+    DELETE FROM sub_nonces WHERE nonce=(SELECT substr(manifest,instr(manifest,'nonce ')+6,32)
+      FROM sub_submissions WHERE id=(SELECT submission FROM sub_receipts WHERE seq=1));
+    DELETE FROM sub_submissions WHERE id=(SELECT submission FROM sub_receipts WHERE seq=1);
+    DELETE FROM sub_receipts WHERE seq=1; DELETE FROM hz_tail WHERE n=1`);
+  async function fails(sql, reason) {
+    const saved = source.prepare("SELECT count(*) n FROM hz_tail").get().n;
+    source.exec(sql);
+    await assert.rejects(tail(), reason);
+    assert.equal((await store.head()).hash, prior.hash);
+    assert.equal(setting(db, "history_tail"), "1");
+    assert.equal(db.prepare("SELECT count(*) n FROM sub_nonces").get().n, 1);
+    assert.equal(source.prepare("SELECT count(*) n FROM hz_tail").get().n, saved);
+  }
+  await fails("UPDATE sub_queue SET state='claimed' WHERE seq=3", /legacy_claim/);
+  await fails("UPDATE sub_queue SET state='landed' WHERE seq=3", /invalid_tail_queue/);
+  await fails("UPDATE sub_queue SET state='queued'; UPDATE sub_blobs SET content='other' WHERE content='third'", /bad_body/);
+  await fails("UPDATE sub_blobs SET content='third' WHERE content='other'; UPDATE sub_receipts SET prev_hash='bad' WHERE seq=3", /invalid_receipt_chain/);
+  source.exec("UPDATE sub_receipts SET prev_hash=(SELECT entry_hash FROM sub_receipts WHERE seq=2) WHERE seq=3");
+  await fails("UPDATE hz_tail SET n=4 WHERE n=3", /tail_gap/);
+  await fails("UPDATE hz_tail SET n=3 WHERE n=4; UPDATE sub_submissions SET agent='other',manifest=replace(manifest,'agent bot','agent other')", /bad_submission/);
+  source.exec("UPDATE sub_submissions SET agent='bot',manifest=replace(manifest,'agent other','agent bot')");
+  assert.equal((await tail()).seq, 3);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_pending").get().n, 3);
+});
+
+test("no tail upload before final or after local writes, including local submissions with no receipts", async t => {
+  const { db, source, submit, sync, startLog, tail } = await setup(t);
+  startLog();
+  await submit("one");
+  await assert.rejects(tail(), /tail_closed/);
+  await sync(true);
+  await submit("one");
+  source.exec("DELETE FROM hz_tail WHERE n=2");
+  await assert.rejects(tail(), /unlogged_submission/);
+  db.exec("INSERT INTO sub_submissions VALUES ('local','alice','now','','','','','',0,0,'live','[]')");
+  await assert.rejects(tail(), /local_writes/);
+});
+
+test("the read-only delta export includes zero-file arrivals, waits for frozen lanes and paginates safely", async t => {
+  const { db, dir, source, submit, sync, startLog } = await setup(t);
+  const page = join(dir, "page.json");
+  startLog();
+  await submit("first");
+  await sync(true);
+  await submit("first");
+  await submit("second");
+  await submit("third");
+  function rows() { return source.prepare(tailQuery(db)).all(); }
+  function load(results) {
+    writeFileSync(page, JSON.stringify([{ results }]));
+    return syncTail(db, page, dir);
+  }
+  source.exec("UPDATE sub_queue SET state='claimed' WHERE seq=1");
+  await assert.rejects(load(rows()), /wrong_tail_page/);
+  source.exec("UPDATE sub_queue SET state='queued' WHERE seq=1");
+  const first = rows();
+  await assert.rejects(load(first.filter(row => row.kind !== "hz_tail")), /tail_gap/);
+  await assert.rejects(load(first.filter(row => row.kind !== "sub_nonces")), /bad_submission/);
+  const end = await load(first);
+  assert.equal(end.submissions, 3);
+  assert.equal(end.seq, 2);
+  assert.deepEqual(await load(first), end);
+  assert.equal((await load(rows())).seq, 3);
+  assert.equal((await load(rows())).submissions, 4);
+  await assert.rejects(load(first), /wrong_tail_page/);
+});
+
+test("the legacy writer switches only after both a duplicate and a real filing reach the target", async t => {
+  const { db, source, submit, sync, startLog, tail } = await setup(t);
+  startLog();
+  await submit("first");
+  const ready = ({ seq, hash }) => {
+    control(db, "intake", [String(seq), hash]);
+    return source.prepare(fence(db));
+  };
+  set(db, "catalogue", "ready");
+  set(db, "keys", "ready");
+  const stale = ready(await sync(true));
+  await submit("first");
+  assert.equal(stale.get(), undefined);
+  await assert.rejects(tail(), /tail_closed/);
+  control(db, "stop-intake");
+  const next = ready(await tail());
+  await submit("next");
+  assert.equal(next.get(), undefined);
+  control(db, "stop-intake");
+  const end = await tail();
+  const done = ready(end);
+  assert.equal(done.get().v, end.seq + ":" + end.hash);
+  assert.equal(done.get(), undefined);
+  assert.throws(() => source.exec("INSERT INTO sub_reserve VALUES ('x','y','alice','now',1,'held')"), /writer retired/);
+  assert.throws(() => source.exec("UPDATE sub_queue SET state='claimed'"), /writer retired/);
+});
+
+test("the source cannot alias a file-backed destination", async t => {
+  const { dir } = await setup(t);
+  const local = join(dir, "writer.sqlite"), alias = join(dir, "alias.sqlite");
+  const { db } = await open(local, true);
+  try {
+    symlinkSync(local, alias);
+    await assert.rejects(syncHistory(db, alias, dir, true), /invalid_history_source/);
+    await assert.rejects(syncTail(db, alias, dir), /invalid_history_source/);
+  } finally { db.close(); }
+});

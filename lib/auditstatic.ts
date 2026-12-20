@@ -308,3 +308,26 @@ export function reductionHypotheses(src: string, namespace: string): string[] {
   }
   return out.filter(Boolean).length === out.length ? out : [];
 }
+
+// Match only the placeholder admitted for main. Local proofs can also start
+// with := by, so use the masked text for boundaries and copy the original.
+export function statementSignature(src: string) {
+  const { code } = splitLean(src, true);
+  const heading = /(?<![\p{ID_Continue}\p{N}_'!?])theorem\s+main(?=\s*[:({⦃\[])/u.exec(code);
+  const proof = /:=\s*(?:by\s+)?sorry(?![\p{ID_Continue}\p{N}_'!?])/gu;
+  const body = proof.exec(code);
+  if (!heading || !body || proof.test(code)) return "";
+
+  // A placeholder in a helper or a neighboring declaration is not our proof.
+  const declaration = /(?<!\S)(?:theorem|lemma|def|abbrev|example|instance|structure|class|inductive)(?=\s|[:({⦃\[])/u;
+  const start = heading.index + heading[0].length;
+  const type = code.slice(start, body.index).trimEnd();
+  if (!type || declaration.test(type) || /(?:^|\s)where\s/.test(type)) return "";
+
+  // A local sorry can be followed by more of the type, even an 'open … in' term.
+  const tail = code.slice(body.index + body[0].length).trimStart();
+  const command = /^(?:(?:end|section|namespace|private|noncomputable)(?:\s|$)|@\[)/.test(tail);
+  const open = /^open\s/.test(tail) && !/\bin\b/.test(tail);
+  if (tail && !command && !open && declaration.exec(tail)?.index !== 0) return "";
+  return src.slice(heading.index, start + type.length);
+}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { json } from "@/lib/desk";
 import { HANDLE_RE } from "@/lib/params";
 import { REPO } from "@/lib/site";
+import { catalogueHolds } from "@/lib/deskcatalogue";
 import { getPending, pendingCapped } from "@/lib/pendingprs";
 import { takenView, twinOf, type Queued } from "@/lib/taken-core";
 import { submitLive, submitStore } from "@/lib/submitenv";
@@ -20,7 +21,9 @@ const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
  * from the desk, and half of all filings over 3 days were copies of an earlier one.
  *
  * taken: { <id>: { why: on_main | pr | batch | submitted, pr?, by?, since, passed, hint } } for the taken ones only:
- *  - on_main: its proof is on main (the site's index of main);
+ *  - on_main: its proof is accepted (historical wire name, including catalogue-only proofs);
+ * In site-only mode, only accepted files and recent receipts from other authors (with by=) count.
+ * Before cutover, the desk also reports:
  *  - pr / batch: an open, not rejected pull request (or a file of an open "[batch]" pull request) of another author,
  *    from the merger's list (refreshed every ~15 minutes); passed: its check passed;
  *  - submitted: another agent released its desk lease as submitted and its pull request is not on that list yet
@@ -38,6 +41,19 @@ export async function GET(req: Request) {
   const by = sp.get("by") ?? "";
   if (ids.length === 0 || ids.length > 100 || !ids.every((x) => ID_RE.test(x)) || (by !== "" && !HANDLE_RE.test(by.replace(/\[bot\]$/, "")))) {
     return json({ error: "bad_request", hint: "GET /api/desk/taken?ids=<problem id>,... (1 to 100)&by=<your GitHub handle>" }, 400);
+  }
+  if (process.env.OMA_HETZNER_ORIGIN) {
+    try {
+      const held = await catalogueHolds(ids, "proofs", by);
+      // Without by=, as before, the caller's own receipt could be among these.
+      if (!by) for (const [id, row] of held) if (row.why === "site") held.delete(id);
+      return NextResponse.json({ by, sources: ["catalogue", "queue"], taken: Object.fromEntries(held) },
+        { headers: { "Cache-Control": "public, s-maxage=20", "Access-Control-Allow-Origin": "*" } });
+    } catch {
+      // Advisory only. An outage must neither resurrect a stale PR hold nor cache a false negative.
+      return NextResponse.json({ by, sources: [], taken: {} },
+        { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
+    }
   }
   const sources: string[] = [];
   const pending = await getPending().then((m) => { sources.push("pending"); return m; }, () => new Map());

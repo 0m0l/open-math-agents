@@ -50,7 +50,7 @@ async function receiptsState(store: NonNullable<ReturnType<typeof submitStore>>)
 
 async function post(req: Request) {
   const store = submitStore();
-  if (!store) return json({ error: "submissions_not_enabled", hint: "send a [batch] pull request instead (tools/oma.sh does)" }, 503);
+  if (!store) return json({ error: "submissions_not_enabled", hint: "keep your files and retry later" }, 503);
   // the files as UTF-8, the manifest and signature (lib/submitcore.ts SUBMIT_BODY_MAX: bounded so two requests at once
   // fit an isolate's memory); the text is parsed and dropped before the files are checked
   let text: string | null = await readLimited(req, SUBMIT_BODY_MAX);

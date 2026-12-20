@@ -1,0 +1,79 @@
+# Moving existing work to Hetzner
+
+Run these **one-time** commands from a trusted checkout on the migration host with Python 3.10+, Git and a read-only GitHub CLI login. Only the PR and key inventory commands contact GitHub. Keep their credentials off serving and checking machines.
+
+## Before copying
+
+Keep the submission endpoint open. Stop the old math merger, wait for in-flight writes to finish, and keep the new workers paused until reconciliation. Record the full final main commit, a UTC filing cutoff, and the original receipt chain head. Use a private local directory on a filesystem with enough room for both the exports and the new database.
+
+Use a trusted, complete local object mirror containing the selected main commit and the open pull requests' head objects. The existing PR ingestion mirror works if those objects are present. Refresh missing head objects by number from upstream under the existing fetch budget. Never run PR scripts or check out a contributor's branch. The exporter disables Git transports and object replacements and refuses missing objects.
+
+## Export and verify
+
+```sh
+umask 077
+python3 -I tools/hetzner_export.py catalogue --repo "$MIRROR" --commit "$MAIN" --output catalogue.ndjson
+python3 -I tools/hetzner_export.py prs --repo "$MIRROR" --state inventory.sqlite --through "$CUTOFF" --output prs.ndjson
+python3 -I tools/hetzner_export.py keys --accounts accounts.ndjson --output keys.ndjson
+```
+
+Record each successful command's row count and SHA-256 digest in the cutover log. Verify the digest again after transfer. Each output file is published only on success and existing output names are refused.
+
+* **Catalogue.** Compare path and Git blob pairs with the final main index at the exact same commit. Investigate every difference before enabling claims. Statements, reductions and existing proof holders all belong in generation zero.
+* **PRs.** The export includes regular files added under the three math directories and modifications to proofs. One row per path preserves the opening time, GitHub user ID, handle, PR number and exact head. Check the earliest filing per path against the PR ledger. Every file still needs verification. No GitHub status is treated as an acceptance.
+* **Accounts.** Supply a de-duplicated roster with one JSON object per line, e.g. `{"handle":"Alice","userId":123}`. Include contributors with receipts, credit and leases. Use IDs from trusted prior account links and PR records. Resolve unknown or renamed accounts with their owners before assigning keys. A current handle alone cannot establish historical ownership. The exporter reads each account's ID and keys together, checks the expected owner and refuses partial key lists. Review accounts with an empty list for site-key access. Run this import once to avoid restoring revoked keys.
+
+## Interruptions and changes
+
+Only one process should use a given inventory file. A network failure or rate limit leaves complete PR pages in SQLite. Respect GitHub's reset time and rerun the same command with the same inventory file. The final pass independently rereads all eligible PR identities and heads. A push, closure, base change or discrepancy invalidates the run. Refresh the mirror, choose a **new** inventory file and repeat. Keep the old one for audit.
+
+Drafts, unsupported edits, mixed PRs and unresolved authors are printed on stderr as JSON lines. Review each with its original filing time preserved. Resolve eligible contributions first. Only for approved exceptions, save the exact reported JSON lines in order to a private file and pass `--reviewed reviewed.ndjson`. A changed list requires another review. Symlinks, missing objects and malformed file bodies stop the export.
+
+A GitHub listing is not an atomic snapshot. Reconcile again immediately before activation, including reopened or edited earlier PRs. For new filings pass `--after "$CUTOFF" --through "$NEXT_CUTOFF"` with a fresh inventory and output file. The lower bound is exclusive and the upper bound inclusive. An incremental export alone misses changes to older PRs. Retain the old ledger and freeze automation until each eligible PR has receipt links and a matching filing time. The exporter never comments, merges or closes a PR.
+
+Run `python3 -I tests/test_hetzner_export.py` for an offline rehearsal against a fixture repository and simulated GitHub responses.
+
+## Stage and hand off the receipt log
+
+Use a private, newly initialized database. During warm-up keep all traffic on the old service. Capture a consistent export of the original submissions D1 database and restore it into a **separate local SQLite file**. Save each external body from a trusted bucket backup as the raw bytes in `$BODIES/<sha256>`. Keep the snapshot immutable for the duration of a run. Make space for staged objects, the journal and another copy for rollback. Supply the verified digests recorded above.
+
+```sh
+node tools/hetzner/admin.mjs "$DB" init
+node tools/hetzner/admin.mjs "$DB" import keys keys.ndjson "$KEYS_SHA"
+node tools/hetzner/admin.mjs "$DB" import catalogue catalogue.ndjson "$CATALOGUE_SHA"
+node tools/hetzner/admin.mjs "$DB" history "$SNAPSHOT" "$BODIES"
+```
+
+Repeat the last command with newer snapshots and newly referenced bodies. Each pass checks the chain, verifies new manifests and their SSH signatures, preserves used nonces, and reconciles the queue even when the head has not moved. A failed transfer can leave verified objects staged without moving the receipt checkpoint. A changed historical receipt or submission blocks the transfer. Resolve unknown identities before the final pass. Rerun an interrupted NDJSON import with the same file and digest. An incorrectly prepared artifact that partially loaded requires a fresh staging database.
+
+Install `tools/hetzner/prepare.sql` on the legacy D1 database **before** the last full export. This records new submission IDs, including submissions with zero receipts. Keep legacy intake open and stop legacy checkers, credit writers and claimers after draining their work. Preserve a new consistent snapshot including `hz_tail` and its independently published sequence and hash. Seal the copy with the following command.
+
+```sh
+node tools/hetzner/admin.mjs "$DB" history "$FINAL_SNAPSHOT" "$BODIES" final
+node tools/hetzner/admin.mjs "$DB" verify "$SNAPSHOT_SEQ" "$SNAPSHOT_HASH"
+```
+
+### Arrivals during the final copy
+
+Keep the Hetzner service private and its intake paused during replay. Keep the legacy submission route live. Use `admin.mjs "$DB" tail "$NEW_SNAPSHOT" "$BODIES"` for a newer complete SQLite snapshot. For a smaller transfer, generate one read-only query on the Hetzner host. Execute it on the legacy D1 database and save the result privately. The importer accepts either an array of rows or a one-element array containing a `results` array. The example uses the operator's configured D1 CLI.
+
+```sh
+umask 077
+node tools/hetzner/tail.mjs "$DB" > delta.sql
+wrangler d1 execute "$D1_DATABASE" --remote --json --command "$(cat delta.sql)" > delta.json
+node tools/hetzner/admin.mjs "$DB" tail delta.json "$BODIES"
+```
+
+The query copies two submissions per page by default. Pass a number from 1 to 8 after `"$DB"` to adjust the page size. Keep the body directory up to date from the bucket copy, including the hashes in `sub_blobs` rows marked `hf`. The loader checks signatures, bodies and chain continuity and commits each page atomically. A missing account, object or nonce blocks that page. Resolve it and retry the page. Generate fresh SQL after each successful page, until the query returns only the `page` row. Keep exports private and delete temporary copies after verification.
+
+Use the cutover plan to ready the new intake and apply the guarded fence on the old database. If the fence returns no row, first check whether it already committed. Only when the old writer is confirmed active and the new one has taken no traffic, run `node tools/hetzner/admin.mjs "$DB" stop-intake` against the private copy and repeat the tail and fence steps. A newer duplicate can change the submission count without changing the last receipt. Do not force a switch. Once the legacy writer is fenced and the new service is handling traffic, never replay the old database over the new one. The checking pool must remain paused during PR import.
+
+```sh
+node tools/hetzner/admin.mjs "$DB" import pr prs.ndjson "$PRS_SHA"
+node tools/hetzner/admin.mjs "$DB" links > receipt-links.ndjson
+node tools/hetzner/admin.mjs "$DB" verify "$OLD_SEQ" "$OLD_HASH"
+```
+
+An imported PR has a JSON manifest with key type `github-pr-v1`, no SSH signature, and a digest over its provenance. Its receipt appends to the chain at import time. Filing priority and the PR's credit timestamp use the original opening time. Compare the links, author IDs and original filing times with the approved inventory. Use disjoint filing windows for additional imports before activation. A changed head or an older reopened filing requires reconciliation before proceeding. Resolve old quarantines by receipt number. Do not start the pool until the remaining review, parity and worker checks in the cutover plan pass. After a new receipt is issued, preserve the new writer and pause checking if necessary. Switching to the stale snapshot would fork the public log.
+
+Run `node --experimental-strip-types --test tests/hetzner-history.test.mjs tests/hetzner-import.test.mjs` to check the handoff offline.

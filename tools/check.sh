@@ -40,11 +40,13 @@ else
 fi
 # Only the end of the log is kept, and it is cut here: one argument may not exceed 128 KB, and a long compiler log used
 # to make python fail to start, leaving an empty verdict ("checker produced no verdict") for a proof that just failed.
+# A captured stdout may be a pipe that cannot be reopened as /dev/stdout.
+output() { if [[ $OUT == /dev/stdout ]]; then "$@"; else "$@" > "$OUT"; fi; }
 emit() { local L="${3:-}"; [ "${#L}" -le 6000 ] || L="${L: -6000}"
-  python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); d.update(verdict=sys.argv[2], reason=sys.argv[3], log=sys.argv[4][-6000:]); print(json.dumps(d, ensure_ascii=False))' "$LINT" "$1" "$2" "$L" > "$OUT"; }
+  output python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); d.update(verdict=sys.argv[2], reason=sys.argv[3], log=sys.argv[4][-6000:]); print(json.dumps(d, ensure_ascii=False))' "$LINT" "$1" "$2" "$L"; }
 if [ $LINT_OK -ne 0 ]; then emit rejected "lint: $(python3 -I -c 'import json,sys;print("; ".join(json.loads(sys.argv[1])["errors"]))' "$LINT")"; exit 1; fi
 if [[ ${3:-} == --batch-lint-only ]]; then
-  printf '%s\n' "$LINT" > "$OUT"
+  output printf '%s\n' "$LINT"
   exit $?
 fi
 lap prepare
@@ -68,7 +70,7 @@ MODULE="$(field imports)"; THM="$(field theorem)"
 WANT="$(python3 -I -c 'import json;print(json.load(open("'"$ROOT"'/data/catalog.json"))["meta"]["upstreamCommit"])')"
 HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
 [ "$HAVE" = "$WANT" ] || { emit fault "formal-conjectures checkout is at $HAVE, expected $WANT (run tools/oma.sh setup)"; exit 2; }
-cd "$FC"
+cd "$FC" || { emit fault "could not enter the formal-conjectures project"; exit 2; }
 configure_library() {
   local source="$ROOT/$1" library=$2
   [[ -d "$source" || ${OMA_CHECK_GIT_SOURCE:-} == 1 ]] || return 0
@@ -153,6 +155,10 @@ if [ "$MODULE" != "Mathlib" ]; then
 fi
 lap lean
 SUB="OMASubmission_$$.lean"
+# A Hetzner slot has a private project. Compile the exact submitted source,
+# replay the resulting module, then run the guard and audit in a new process.
+REPLAY=${OMA_REPLAY:-0}
+if [[ $REPLAY == 1 ]]; then SUB=OMAHZSubmission.lean; fi
 # A problem that asks for a value: audit with the placeholder's value skipped (tools/oma_audit.lean).
 SKIP="$(python3 -I -c 'import json,sys;print(" ".join(json.loads(sys.argv[1]).get("skipAxiomsOf") or []))' "$LINT")"
 # Statement guard. `theorem OMA.solution : type_of% @X` elaborates with namespace OMA open, so a file that also
@@ -195,11 +201,19 @@ print("#oma_guard %s" % " ".join(spec))
 # A secret marker printed right before the axiom report: only output after it is trusted, so nothing the submission
 # prints (#eval, IO.println, a custom command) can pose as the report (1 Dec: a forged line passed the audit).
 NONCE="OMA_AUDIT_$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+[[ $NONCE =~ ^OMA_AUDIT_[0-9a-f]{32}$ ]] || { emit fault "audit marker unavailable"; exit 2; }
 # The audit names every declaration from the root namespace, whatever namespace the file ends in.
 ROOT_SKIP=""; for s in $SKIP; do ROOT_SKIP="$ROOT_SKIP _root_.$s"; done
 # Newline, not `:`. A native Windows Python sees `C:/...`, and split(":") opens "C".
 INSERT=""; [ -n "$GUARD" ] && INSERT="$ROOT/tools/oma_guard.lean"
 [ -n "$SKIP" ] && INSERT="$INSERT"$'\n'"$ROOT/tools/oma_audit.lean"
+audit_commands() {
+  if [ -n "$SKIP" ]; then
+    printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
+  else
+    printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"
+  fi
+}
 stage_submission() {
   if [ -n "$INSERT" ]; then
     # tools/oma_guard.lean (and, for a value question, tools/oma_audit.lean) goes right after the imports, so it is elaborated before any declaration of the file; the
@@ -264,18 +278,17 @@ open(sys.argv[2], "w").write("%d %d" % (src[:end].count("\n") + 1, audit.count("
   else
     cat "$ROOT/$FILE" 2>/dev/null || cat "$FILE" || return 1
   fi
-  if [ -n "$SKIP" ]; then
-    printf '\n%s\n#print "%s"\n#oma_axioms _root_.%s skipping%s\n' "$GUARD" "$NONCE" "$THM" "$ROOT_SKIP"
-  else
-    printf '\n%s\n#print "%s"\n#print axioms _root_.%s\n' "$GUARD" "$NONCE" "$THM"
-  fi
+  audit_commands
 }
 # Capture stderr before opening the source so an open failure also reaches the verdict.
-STAGE_LOG="$(stage_submission 2>&1 > "$SUB")" || {
+if [[ $REPLAY == 1 ]]; then
+  cp "$ROOT/$FILE" "$SUB" || { emit fault "could not stage the submission"; exit 2; }
+  INSERT=""
+elif ! STAGE_LOG="$(stage_submission 2>&1 > "$SUB")"; then
   rm -f "$SUB" "$SUB.lines"
   emit fault "could not stage the submission" "$STAGE_LOG"
   exit 2
-}
+fi
 # the trusted checks could not be put in (an unreadable tools/ file): no check without them
 [ -z "$INSERT" ] || [ -s "$SUB.lines" ] || { rm -f "$SUB" "$SUB.lines"; emit fault "could not insert the trusted checks (tools/oma_guard.lean, tools/oma_audit.lean)" ""; exit 2; }
 # `lake build` compiles with the package's leanOptions (formal-conjectures: autoImplicit = false), `lake env lean` does
@@ -288,7 +301,65 @@ INSERTED="$(cat "$SUB.lines" 2>/dev/null || echo 0 0)"; rm -f "$SUB.lines"
 # Lean's messages come as JSON lines on stdout, each with its file and position; the audit reads only those. Standard
 # error is kept apart and only shown in the log.
 ERR="OMASubmission_$$.stderr"
+if [[ $REPLAY == 1 ]]; then
+  OLEAN=.lake/build/lib/lean/OMAHZSubmission.olean
+  [[ ! -e $OLEAN ]] || { emit fault "non-empty replay project"; exit 2; }
+  OPTS+=(-o "$OLEAN")
+fi
 MSGS="$(timeout 1800 lake env lean --json ${OPTS[@]+"${OPTS[@]}"} "$SUB" 2>"$ERR")"; RC=$?
+if [[ $REPLAY == 1 && $RC == 0 ]]; then
+  lap replay
+  # Readback replaces MSGS below. Preserve the compilation error check even
+  # if this toolchain exited successfully after reporting an error.
+  if ! printf '%s\n' "$MSGS" | python3 -I -c '
+import json, sys
+for line in sys.stdin:
+    if line.strip() and json.loads(line).get("severity") == "error":
+        sys.exit(1)'; then
+    emit fault "inconsistent compiler diagnostics" "$MSGS"; exit 2
+  fi
+  [[ -s $OLEAN ]] || { emit fault "missing compiled module"; exit 2; }
+  # Include every staged local dependency. Mathlib and FormalConjectures
+  # come from the pinned image and are the only trusted library inputs.
+  modules=(OMAHZSubmission)
+  for src in .lake/build/lib/lean/OMAReductions/*.olean .lake/build/lib/lean/OMAStatements/*.olean; do
+    [[ -f $src ]] || continue
+    mod=${src#.lake/build/lib/lean/}; mod=${mod%.olean}
+    modules+=("${mod/\//.}")
+  done
+  REPLAY_LOG="$(timeout 300 lake env leanchecker "${modules[@]}" 2>&1)" || {
+    emit fault "kernel replay failed" "$REPLAY_LOG"; exit 2
+  }
+  if [[ $TYPE != statement ]]; then
+    [[ -n $GUARD ]] || { emit fault "missing statement guard"; exit 2; }
+    rm -f "$SUB"
+    SUB=OMAHZReadback.lean
+    {
+      printf 'import OMAHZSubmission\n'
+      cat "$ROOT/tools/oma_guard.lean" || exit 2
+      if [[ -n $SKIP ]]; then cat "$ROOT/tools/oma_audit.lean" || exit 2; fi
+      audit_commands
+    } > "$SUB" || { emit fault "could not stage readback"; exit 2; }
+    AUDIT_LINE="$(wc -l < "$SUB")"
+    MSGS="$(timeout 300 lake env lean --json "$SUB" 2>"$ERR")"; RC=$?
+    if [[ $RC == 1 ]] && printf '%s\n' "$MSGS" | python3 -I -c '
+import json, sys
+for line in sys.stdin:
+    m = json.loads(line)
+    if (m.get("fileName") == sys.argv[1] and m.get("severity") == "error"
+            and m.get("pos", {}).get("line") == int(sys.argv[2]) - 2
+            and str(m.get("data", "")).startswith("OMA guard:")
+            and "ran out of budget" not in m["data"]):
+        sys.exit(0)
+sys.exit(1)' "$SUB" "$AUDIT_LINE"; then
+      emit rejected "the statement guard did not confirm $THM: it must prove the catalogued statement" "$MSGS"; exit 1
+    elif [[ $RC != 0 ]]; then
+      # An author cannot repair an unavailable readback tool or a broken import.
+      emit fault "compiled module failed independent audit" "$MSGS"; exit 2
+    fi
+  fi
+  LINT="$(python3 -I -c 'import json,sys; print(json.dumps(dict(json.loads(sys.argv[1]), replayed=True)))' "$LINT")" || exit 2
+fi
 lap audit
 # The log shown in the verdict, in Lean's usual text format, with the line numbers of the submitted file.
 LOG="$(printf '%s\n' "$MSGS" | python3 -I -c '

@@ -51,6 +51,7 @@ export async function pickOffMain<T extends { id: string }>(
   onMain: OnMain,
   batch = ON_MAIN_BATCH,
   rounds = ON_MAIN_ROUNDS,
+  durable = true,  // A queued receipt can be rejected. Never cache it as an accepted file.
 ): Promise<T | null> {
   const skip = new Set<string>();
   for (let round = 0; round < rounds; round++) {
@@ -59,14 +60,14 @@ export async function pickOffMain<T extends { id: string }>(
       const c = draw(skip);
       if (!c) break;
       skip.add(c.id);
-      if (knownOnMain(c.id)) continue;
+      if (durable && knownOnMain(c.id)) continue;
       drawn.push(c);
     }
     if (drawn.length === 0) return null;
     let found: Set<string> | null;
     try { found = await onMain(drawn.map((c) => c.id)); } catch { found = null; }
     if (!found) return drawn[0];
-    rememberOnMain(found);
+    if (durable) rememberOnMain(found);
     const free = drawn.find((c) => !found!.has(c.id));
     if (free) return free;
   }

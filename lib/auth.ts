@@ -21,9 +21,20 @@ export function authSettings(): AuthConfig {
 
 export const authEnabled = () => authSettings().providers.length > 0;
 
-export type Account = { account: string; identities: StoredIdentity[] };
+export type Account = { account: string; identities: StoredIdentity[]; githubId?: number };
 
-type DbAccount = { account?: string; identities?: StoredIdentity[]; error?: string };
+type DbAccount = { account?: string; identities?: StoredIdentity[]; github_id?: string | null; error?: string };
+
+/** Separate from the public submission API. Never forward a user cookie or follow a redirect with this credential. */
+export function enrollmentSettings() {
+  const origin = process.env.OMA_HETZNER_ORIGIN, key = process.env.OMA_ENROLLMENT_KEY;
+  if (!origin || !key || !/^[0-9a-f]{64}$/.test(key)) return null;
+  try {
+    const url = new URL(origin);
+    if (url.protocol === "https:" && url.origin === origin) return { url: `${origin}/internal/keys`, key };
+  } catch { /* leave key management disabled */ }
+  return null;
+}
 
 /** The signed-in account of a Cookie header (null: not signed in, or the session expired or was ended). */
 export async function accountFromCookies(cookieHeader: string | null | undefined, cfg = authSettings()): Promise<{ idHash: string; account: Account } | null> {
@@ -43,7 +54,10 @@ async function accountOfSession(idHash: string): Promise<{ idHash: string; accou
   try {
     const r = await deskCall<DbAccount>("auth_session", { id_hash: idHash });
     if (!r || r.error || !r.account) return null;
-    return { idHash, account: { account: r.account, identities: Array.isArray(r.identities) ? r.identities : [] } };
+    // Older databases omit github_id. Keep sign-in working and key management off until migration 036.
+    const id = typeof r.github_id === "string" && /^[1-9][0-9]*$/.test(r.github_id) ? Number(r.github_id) : NaN;
+    return { idHash, account: { account: r.account, identities: Array.isArray(r.identities) ? r.identities : [],
+      ...(Number.isSafeInteger(id) ? { githubId: id } : {}) } };
   } catch (e) {
     console.error("auth: session read failed", e);
     return null;

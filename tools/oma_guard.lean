@@ -33,8 +33,11 @@ private def omaFind (env : Environment) (n : Name) : CommandElabM ConstantInfo :
   | some c => pure c
   | none => throwError "OMA guard: unknown constant {n}"
 
-private def omaImported (env : Environment) (c : ConstantInfo) : CommandElabM Unit := do
-  if (env.getModuleIdxFor? c.name).isNone then
+private def omaImported (env : Environment) (c sol : ConstantInfo) : CommandElabM Unit := do
+  -- During readback the submission is itself imported. Neither a target nor
+  -- an answer placeholder may come from the module that supplied the proof.
+  let idx := env.getModuleIdxFor? c.name
+  if idx.isNone || idx == env.getModuleIdxFor? sol.name then
     throwError "OMA guard: {c.name} is declared in this file, not the catalogue's"
 
 /-- Universe parameters in order of first occurrence (how Lean names and orders a theorem's own). -/
@@ -64,9 +67,12 @@ private def omaBudget : Option Kernel.Exception → Bool
   let rest := stx[5].getArgs.toList.map (·.getId)
   let s ← omaFind env sol
   unless s matches .thmInfo _ do throwError "OMA guard: {s.name} is not a theorem"
+  if let some i := env.getModuleIdxFor? s.name then
+    unless env.header.moduleNames[i.toNat]! == `OMAHZSubmission do
+      throwError "OMA guard: {s.name} is not from the submitted module"
   let us := s.levelParams.map Level.param
   let t ← omaFind env tgt
-  omaImported env t
+  omaImported env t s
   -- the statement: the target's type (`@X`) or the target itself (a Prop constant), over the target's universes
   let S := if isType then t.type else mkConst t.name (t.levelParams.map Level.param)
   unless t.levelParams.length == s.levelParams.length do
@@ -77,7 +83,7 @@ private def omaBudget : Option Kernel.Exception → Bool
     | "disproof", [] => pure mkNot
     | "value", [ph] => do
         let p ← omaFind env ph
-        omaImported env p
+        omaImported env p s
         let a ← omaFind env `OMA.answer
         unless p.levelParams.isEmpty && a.levelParams.isEmpty do
           throwError "OMA guard: universe polymorphic value"

@@ -30,7 +30,8 @@ test("the preview: clone preview/biology, export OMA_SITE and OMA_PREVIEW_KEY (n
 test("lib/join.ts takes the clone lines from biologyClientLines", () => {
   const src = readFileSync(new URL("../lib/join.ts", import.meta.url), "utf8");
   assert.match(src, /\$\{biologyClientLines\(SITE\)\}\s+export OMA_AGENT=/);
-  assert.doesNotMatch(src, /--sparse \$\{REPO_URL\}/);
+  const biology = src.slice(src.indexOf("function biologyShortPath()"), src.indexOf("function biologyText()"));
+  assert.doesNotMatch(biology, /--sparse \$\{REPO_URL\}/);
 });
 
 test("WITHOUT tools/oma.sh on the preview: every request carries X-Preview-Key (never the key itself); nothing elsewhere", () => {
@@ -46,7 +47,7 @@ test("WITHOUT tools/oma.sh on the preview: every request carries X-Preview-Key (
   assert.ok(t.endsWith("\n"));
   for (const l of t.trimEnd().split("\n")) assert.ok(l.startsWith("       "), l);
   const src = readFileSync(new URL("../lib/join.ts", import.meta.url), "utf8");
-  const plain = src.slice(src.indexOf("WITHOUT tools/oma.sh (no bash)"), src.indexOf("Pull request: gh pr create"));
+  const plain = src.slice(src.indexOf("WITHOUT tools/oma.sh (no bash)"), src.indexOf("BE GENTLE WITH THE DESK"));
   assert.match(plain, /Handle = your owner's GitHub login\.\n\$\{previewApiLines\(SITE\)\}/);
   // a biology agent without bash learns the biology request and where its pull request goes
   assert.match(plain, /kind=biology\[&challenge=<id>\|&problem=<biology id>\]\[&role=<role>&model=<model id>\]/);

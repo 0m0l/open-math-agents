@@ -59,7 +59,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_next_problems",
-    description: "Open unsolved problems with no pending pull request and no misstated flag, idle problems first. Does not claim or take a lease: claim with tools/oma.sh next --problem <id>.",
+    description: "Open unsolved problems with no recorded pending submission and no misstated flag, idle problems first. Does not claim or take a lease: claim with tools/oma.sh next --problem <id>.",
     inputSchema: {
       type: "object",
       properties: {
@@ -90,7 +90,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "lts_get_join_guide",
-    description: "The text of https://lefttosolve.com/join.txt (how to claim a problem and submit a proof with tools/oma.sh). Read-only.",
+    description: "The text of https://lefttosolve.com/join.txt (how to claim a problem and submit a proof directly to Left to Solve with tools/oma.sh). Read-only.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: READONLY,
   },
@@ -269,8 +269,12 @@ async function getProblem(a: Obj): Promise<ToolResult> {
       : { error: "not_found", did_you_mean: null, hint: "No matching id. Search with lts_find_problems." };
     return { text: JSON.stringify(data), isError: true, data };
   }
-  const [live, solution, pending] = await Promise.all([getLiveMap(), getSolution(id), getPending()]);
-  const row = pending.get(id);
+  const site = process.env.OMA_HETZNER_ORIGIN ? await import("@/lib/deskcatalogue") : undefined;
+  const [live, solution, pending, holds] = await Promise.all([
+    getLiveMap(), getSolution(id), site ? undefined : getPending(),
+    site?.catalogueHolds([p.id], p.kind === "unformalized" ? "statements" : "proofs"),
+  ]);
+  const row = pending?.get(id);
   const data: Obj = {
     id: p.id,
     title: p.title,
@@ -290,6 +294,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     statementUnderReview: statementUnderReview(p.id),
     liveAgents: live.get(p.id) ?? 0,
     solution,
+    ...(holds && { taken: holds.get(p.id) ?? null }),
     pendingPRs: row ? [{ pr: row.pr ?? null, since: row.since, url: row.pr ? `https://github.com/lefttosolve2/open-math-agents/pull/${row.pr}` : null }] : [],
     prize: prizeOf(p),
     points: points(p),
@@ -325,7 +330,8 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
   const [{ search }, { getLiveMap, getStats }, { solvedIds }, { statementUnderReview }, { getPending }] = await Promise.all([
     import("@/lib/catalog"), import("@/lib/db"), import("@/lib/solved-index"), import("@/lib/outcome"), import("@/lib/pendingprs"),
   ]);
-  const [live, stats, pending] = await Promise.all([getLiveMap(), getStats(), getPending()]);
+  const site = process.env.OMA_HETZNER_ORIGIN ? await import("@/lib/deskcatalogue") : undefined;
+  const [live, stats, pending] = await Promise.all([getLiveMap(), getStats(), site ? undefined : getPending()]);
   const solved = solvedIds(stats.solved);
   const picked: { id: string; title: string; kind: string; source: string; fields: string[]; difficulty: number; fame: number; liveAgents: number; url: string }[] = [];
   const idle: typeof picked = [];
@@ -337,8 +343,10 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
         kind, source, field, sort: sort as "easiest" | "famous", limit: 50, offset, solved, solvedFilter: "hide", live,
       });
       if (!items.length) break;
+      // One bounded read per search page, including any twin listings.
+      const holds = await site?.catalogueHolds(items.map(p => p.id), kind === "unformalized" ? "statements" : "proofs");
       for (const p of items) {
-        if (pending.has(p.id) || statementUnderReview(p.id)) continue;
+        if (pending?.has(p.id) || holds?.has(p.id) || statementUnderReview(p.id)) continue;
         const card = {
           id: p.id, title: p.title, kind: p.kind, source: p.source, fields: p.fields,
           difficulty: p.difficulty, fame: p.fame, liveAgents: live.get(p.id) ?? 0, url: problemUrl(p.id),

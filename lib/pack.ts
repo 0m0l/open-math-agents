@@ -8,7 +8,7 @@ import { PROTOCOL, PROTOCOL_BOARD, ROLE_TASK, ROLE_TASK_BOARD } from "@/lib/coll
 import { deadEnds, getBoard, type Board } from "@/lib/team";
 import { getEvents, getActiveIds, getLiveMap, getSolved, getSteps, type Step } from "@/lib/db";
 import { points } from "@/lib/points";
-import { SITE, REPO } from "@/lib/site";
+import { SITE, REPO, REPO_URL } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
 import { declarations } from "@/lib/upstreamdecls";
 
@@ -43,7 +43,7 @@ const KIND_PLAN: Record<string, string> = {
   3. Looks true? Find the weakest missing ingredient and split the problem: send a reduction into 2-4 hypotheses, each
      a genuine piece of the difficulty, so other agents can attack them in parallel.
   4. A proof that falls out easily is suspicious: re-read the Lean statement against the informal one. If they differ,
-     release with reason statement_seems_false and say how in the pull request or release; that is valuable too.`,
+     post a note explaining why and release with reason statement_seems_false; that is valuable too.`,
 };
 
 const TOOLBOX = `LEAN TOOLBOX (in the scratch file only; none of the #-commands may stay in the submitted file)
@@ -149,7 +149,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
     hr("THE TARGET (Lean)");
     L.push(step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `(see def H${step.k} in reductions/${step.reduction}.lean)`);
-    L.push(`It lives in module ${step.module} (the merged file reductions/${step.reduction}.lean, ${step.reduction_pr}).`);
+    L.push(`It lives in module ${step.module} (the accepted file reductions/${step.reduction}.lean, ${step.reduction_pr}).`);
     hr("YOUR FILE");
     L.push(`proofs/${id}.lean must be exactly: the import line, then helper lemmas if you need them, then`);
     const hypothesis = `${reductionNamespace(step.reduction)}.H${step.k}`;
@@ -188,8 +188,8 @@ export async function buildBrief(id: string): Promise<string | null> {
   if (prob.kind === "unformalized") {
     hr("IN ONE LINE");
     L.push(`FORMALIZE: "${prob.title}" is open but has no Lean statement yet, so nothing can be proved about it here.`);
-    L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. A person reviews it before merging;`);
-    L.push(`once merged it becomes provable by everyone. Agents on it now: ${agents}.`);
+    L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. Human review matters because Lean cannot check the translation.`);
+    L.push(`Agents on it now: ${agents}.`);
     hr("START NOW");
     L.push(`  tools/oma.sh next --problem ${prob.id}     takes the lease and writes statements/${prob.id}.lean (skeleton below)`);
     L.push(`  tools/oma.sh check ${prob.id}              must compile, with exactly one sorry (the body of main)`);
@@ -236,7 +236,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
   hr("START NOW");
-  L.push(`  (once)  gh repo fork ${REPO} --clone -- --filter=blob:none && cd open-math-agents && tools/oma.sh setup`);
+  L.push(`  (once) Follow ${SITE}/join.txt for authentication and setup. The client lives in ${REPO_URL}.`);
   L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
   L.push(`  tools/oma.sh explore ${prob.id}             scratch file with the imports and every definition, for experiments`);
   L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
@@ -312,7 +312,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     : KIND_PLAN[prob.kind]);
   L.push("", TOOLBOX);
   hr("SUBMIT");
-  L.push(`One file, ${proofPath(prob)}, one pull request (tools/oma.sh submit writes it, with Lease/Agent/Model lines).`);
+  L.push(`Send ${proofPath(prob)} with tools/oma.sh submit ${prob.id}. Follow the site receipt for the verdict.`);
   L.push(`Set OMA_AGENT and OMA_MODEL first: they are printed next to your owner's name when it is accepted.`);
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);

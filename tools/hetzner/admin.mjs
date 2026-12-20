@@ -1,0 +1,136 @@
+/** Local operator commands, deliberately unavailable over HTTP. */
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { verifyChain } from "../../lib/submitcore.ts";
+import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
+import { register } from "./pool.mjs";
+import { transaction } from "./sqlite.mjs";
+import { syncHistory } from "./history.mjs";
+
+export function reviews(db, paths) {
+  requireThat(paths.length === 2);
+  const flags = new Set();
+  for (const path of paths) {
+    const { flagged } = JSON.parse(readFileSync(path,"utf8"));
+    requireThat(flagged && typeof flagged === "object" && !Array.isArray(flagged), "missing_flags");
+    for (const id of Object.keys(flagged)) flags.add("proofs/" + id + ".lean");
+  }
+  transaction(db, () => {
+    db.exec("DELETE FROM hz_flagged");
+    const insert = db.prepare("INSERT INTO hz_flagged VALUES (?)");
+    for (const path of flags) insert.run(path);
+    set(db, "reviews", digest(JSON.stringify([...flags].sort())));
+    audit(db, "reviews", { count: flags.size, checksum: setting(db,"reviews") });
+  });
+}
+
+export async function verifyHistory({ db, store }, seq, hash) {
+  const head = await store.head();
+  requireThat(Number.isSafeInteger(seq) && seq >= 0 && head.seq >= seq &&
+    (seq === 0 ? hash === "0".repeat(64) : (await store.receiptHash(seq)) === hash), "checkpoint_mismatch");
+  let last = { seq: 0, hash: "0".repeat(64) };
+  while (last.seq < head.seq) {
+    const rows = await store.receiptsAfter(last.seq, Math.min(500,head.seq-last.seq));
+    requireThat(rows.length && await verifyChain(rows,last), "invalid_chain");
+    last = { seq: rows.at(-1).seq, hash: rows.at(-1).entryHash };
+  }
+  requireThat(head.hash === last.hash && !db.prepare("PRAGMA foreign_key_check").get() &&
+    db.prepare("PRAGMA quick_check").get().quick_check === "ok", "invalid_database");
+  return head;
+}
+
+// Emit one compare-and-set statement for the legacy writer. The route switches
+// only after the row commits. A new receipt OR a duplicate-only submission since
+// the copy makes this a no-op. No time-based assumption about draining requests.
+export function fence(db) {
+  const { seq, hash } = JSON.parse(setting(db,"history") ?? "{}");
+  const count = db.prepare("SELECT count(*) AS n FROM sub_submissions").get().n;
+  requireThat(Number.isSafeInteger(seq) && seq >= 0 && /^[a-f0-9]{64}$/.test(hash) &&
+    setting(db,"handoff") === seq+":"+hash && count === Number(setting(db,"history_count")) &&
+    Number.isSafeInteger(Number(setting(db,"history_tail"))) && setting(db,"intake") === "live" && !setting(db,"activated") && !setting(db,"pr") &&
+    db.prepare("SELECT coalesce(max(seq),0) AS n FROM sub_receipts").get().n === seq, "unsafe_fence");
+  return `INSERT INTO sub_meta(k,v) SELECT 'hz_fence','${seq}:${hash}'
+    WHERE (SELECT count(*) FROM sub_submissions)=${count}
+    AND (SELECT coalesce(max(n),0) FROM hz_tail)=${Number(setting(db,"history_tail"))}
+    AND (SELECT coalesce(max(seq),0) FROM sub_receipts)=${seq}
+    AND (${seq}=0 OR (SELECT entry_hash FROM sub_receipts WHERE seq=${seq})='${hash}')
+    AND NOT EXISTS (SELECT 1 FROM sub_reserve WHERE state='held' AND at>=strftime('%Y-%m-%dT%H:%M:%fZ','now','-5 minutes'))
+    AND NOT EXISTS (SELECT 1 FROM sub_meta WHERE k IN ('accept_kill','hz_fence'))
+    AND NOT EXISTS (SELECT 1 FROM sub_queue WHERE state='claimed')
+    AND (SELECT count(*) FROM sqlite_schema WHERE type='trigger'
+      AND name IN ('hz_record','hz_stop_reservations','hz_stop_receipts','hz_stop_queue'))=4
+    RETURNING v;`;
+}
+
+export function control(db, action, args = []) {
+  return transaction(db, () => {
+    const [arg] = args;
+    switch (action) {
+      case "worker": register(db, JSON.parse(readFileSync(arg, "utf8"))); return;
+      case "revoke":
+        requireThat(db.prepare("UPDATE hz_workers SET revoked_at=? WHERE worker=? AND revoked_at IS NULL")
+          .run(new Date().toISOString(), arg).changes);
+        break;
+      case "retry":
+        requireThat(db.prepare(`UPDATE sub_queue SET state='queued',attempts=0,reason=NULL,updated_at=?
+          WHERE seq=? AND state='quarantined' AND seq IN (SELECT seq FROM hz_pending)`)
+          .run(new Date().toISOString(), Number(arg)).changes);
+        // Discard the first vote. Keeping the pin records that this filing
+        // must still pass two independent checks, even after another retry.
+        db.prepare("UPDATE hz_pending SET ready=0,second=NULL WHERE seq=?").run(Number(arg));
+        break;
+      case "pause": set(db, "pool", "paused"); break;
+      case "stop-intake": set(db, "intake", "paused"); break;
+      case "intake": {
+        const history = JSON.parse(setting(db,"history") ?? "null");
+        requireThat(history && history.seq === Number(arg) && history.hash === args[1] &&
+          setting(db, "catalogue") && setting(db, "keys") && !setting(db, "loading"), "handoff_incomplete");
+        if (!setting(db,"promoted")) set(db,"handoff",history.seq+":"+history.hash);
+        set(db,"intake","live");
+        break;
+      }
+      case "activate":
+        requireThat(setting(db,"intake") === "live" && !setting(db,"handoff") && setting(db,"pr") && setting(db,"reviews") &&
+          !setting(db,"loading") && !db.prepare("SELECT 1 FROM sub_meta WHERE k='accept_kill'").get() &&
+          db.prepare("SELECT count(*) AS n FROM hz_workers WHERE revoked_at IS NULL").get().n >= 2 &&
+          !db.prepare("SELECT 1 FROM sub_queue WHERE reason='verification disagreement' AND state='quarantined'").get(),
+          "activation_blocked");
+        set(db,"activated","1");
+        set(db,"pool","live");
+        break;
+      default: throw Error("unknown operator action");
+    }
+    audit(db,action,{ arg });
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.umask(0o077);
+  const [path,action,...args] = process.argv.slice(2);
+  const svc = await open(path, action === "init");
+  const { db, store } = svc;
+  try {
+    if (action === "fence") console.log(fence(db));
+    else if (action === "key") {
+      const [op, handle, id] = args;
+      const owner = db.prepare("SELECT user_id AS userId,handle FROM hz_accounts WHERE handle=?").get(handle);
+      requireThat(owner, "unknown_account");
+      console.log(JSON.stringify(manageKeys(db, { action: op, ...owner, id })));
+    } else if (action === "tail") {
+      const { syncTail } = await import("./tail.mjs");
+      await syncTail(db, ...args);
+    } else if (action === "import") {
+      const { ingest } = await import("./import.mjs");
+      console.log(await ingest(db, ...args));
+    } else if (action === "history") {
+      requireThat(args.length === 2 || args.length === 3 && args[2] === "final");
+      await syncHistory(db, args[0], args[1], args[2] === "final");
+    } else if (action === "verify") await verifyHistory(svc, Number(args[0]), args[1]);
+    else if (action === "reviews") reviews(db, args);
+    else if (action === "links") {
+      for (const row of db.prepare("SELECT pr,head,path,seq,filed_at FROM hz_imports ORDER BY pr,path").iterate())
+        console.log(JSON.stringify({ ...row, url: "https://lefttosolve.com/r/" + row.seq }));
+    } else if (action !== "init") control(db,action,args);
+    if (!["links","fence","key"].includes(action)) console.log(JSON.stringify(await store.head()));
+  } finally { db.close(); }
+}

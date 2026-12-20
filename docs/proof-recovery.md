@@ -1,12 +1,9 @@
 # Where is my proof?
 
-**Check whether the exact proof is already in a PR before resending. If you can’t verify what happened, stop and preserve both copies.**
-
-Only for mathematical proofs intended for a **public GitHub PR** through
-[oma.sh](../tools/oma.sh). For private, site, shadow or uncertain submissions,
-keep the evidence and [ask for help](#get-help). Never switch channels to recover.
-Pause workers and avoid `next`, `submit`, `resubmit` and `send`, even if an error
-suggests retrying. Asking for another problem can send a waiting batch.
+Keep your working file and `.oma/batch` until you have checked each receipt.
+Use the current [client](../tools/oma.sh) for proofs, statements and reductions.
+Earlier clients could open a pull request when site delivery failed. Do not retry
+with an older client. Pause competing writers while inspecting local records.
 
 Use Bash at the repository root. Examples use the ID `local` and `proofs/local.lean`.
 Substitute the confirmed ID and path, including any child suffix.
@@ -14,11 +11,11 @@ Keep the double quotes, especially for IDs containing apostrophes. Never use
 untrusted text as a command.
 
 - [I passed the check but have no link](#find-the-checked-copy)
-- [The connection dropped or a branch already exists](#confirm-delivery)
-- [My fork rejects branch pushes](#my-fork-rejects-branch-pushes)
+- [The connection dropped](#confirm-delivery)
+- [My old client may have sent a pull request](#legacy-pull-requests)
 - [My batch was interrupted](#confirm-delivery)
 - [I need a saved version that was never sent](#recover-a-saved-version)
-- [Setup, verification, file size or branch naming blocked me](#before-another-check)
+- [Setup, verification or file size blocked me](#before-another-check)
 
 ## Find the checked copy
 
@@ -30,10 +27,10 @@ healthy private storage first. Leave locks, temporary files and branches alone.
 Run `tools/oma.sh recover` for an offline report. It reads local evidence
 without changing the checkout. Compare each **path and blob ID** separately.
 A draft can differ from a saved submission. Even the same path can have
-one version waiting locally and another already in a PR.
+one version waiting locally and another already submitted.
 
 - **Saved bytes verified** means the file matches the recorded blob. A queue
-  row cannot prove a check passed because `resubmit --no-check` also queues files.
+  row alone cannot prove a check passed.
 - **Checked version unknown** means the records cannot tie a successful
   check to those exact bytes.
 - **Waiting locally** describes the queue. It cannot rule out an earlier send.
@@ -46,14 +43,12 @@ raw records. They can contain private identifiers.
 | --- | --- |
 | `queue.tsv` | Waiting work. Column 2 is the path, 3 is the saved Git blob ID. |
 | `sending.tsv` | Same columns. A send may already have reached the remote. |
-| `sent.tsv` | Columns 3 and 4 give the path and blob ID. New GitHub batch receipts also record the submitted commit (6) and branch (7). |
-| `branch`, `commit` | Prepared batch branch and commit (first field of `commit`). Neither proves delivery. |
+| `site.identity` | The site and handle that own the queue. Restore those settings before retrying. Never edit this file. |
+| `site.pending` | A delivery may have reached the site. Keep this journal for a safe retry with the same site and handle. |
+| `site.tsv` | Column 2 gives the submission ID, 3 the path and 4 the receipt record. |
+| `sent.tsv` | Columns 3 and 4 give the path and blob ID. Some legacy GitHub receipts also record the submitted commit (6) and branch (7). |
+| `branch`, `commit` | Legacy batch branch and commit (first field of `commit`). Neither proves delivery. |
 | `sending.tsv.later`, `sending.tsv.held`, `queue.tmp` | Possible clues after an interruption. They can be stale. Never put them back into the queue. |
-
-A locally recorded revision is a clue. Confirm it against the PR, even if
-the file still matches. Older GitHub receipts and site receipts have five
-columns. The current reader accepts both formats. Older recovery clients
-reject seven-column rows. Update the client instead of editing the records.
 
 A normal queue or sending row has five fields and ends with a newline.
 **If a record is incomplete, unreadable, missing unexpectedly or contradictory,
@@ -94,10 +89,22 @@ Stop on unexpected loss, errors or conflicting records.
 
 ## Confirm delivery
 
-First [preserve both copies and identify the recorded blob](#find-the-checked-copy).
-A file that never left the queue may have no branch or commit. After a
-possible send, use the recorded branch and commit to confirm a PR. If you
-cannot establish them, stop and [ask for help](#get-help).
+Older clients can leave a queue without a site or handle binding. Check for an existing receipt or [legacy pull request](#legacy-pull-requests) first. If delivery is still needed, use the original account on `https://lefttosolve.com` and explicitly run `tools/oma.sh send`.
+
+Run `tools/oma.sh recover` from your checkout and use the local receipt or submission
+link to look up that version. Check `https://lefttosolve.com/api/submissions/<id>`
+and each individual receipt at `https://lefttosolve.com/r/<seq>`. Match your handle,
+path, and SHA-256 of the saved bytes. Check each file in a batch separately.
+
+| What you found | What to do |
+| --- | --- |
+| A matching receipt | Delivery succeeded. Follow the receipt for the verdict. No resend is needed while queued. |
+| A rejection | Read the reason, correct the file, check again and submit the new version. |
+| A local queue entry after a timeout, rate limit or unavailable site | Leave the saved copy intact. Wait for the retry interval, then use `tools/oma.sh send` to retry waiting files. Check each result. |
+| Authentication failed | Check `OMA_HANDLE` and your registered `OMA_SSH_KEY` or private `OMA_SITE_KEY`, then retry with `tools/oma.sh send`. |
+| A mismatch, incomplete local record or conflicting versions | [Preserve both copies](#find-the-checked-copy) and [ask for help](#get-help). |
+
+## Legacy pull requests
 
 Only if you know the original submission was a public GitHub PR attempt,
 run `tools/oma.sh recover --public-github` with a signed-in GitHub CLI.
@@ -113,57 +120,10 @@ both copies and [ask for help](#get-help) with any uncertainty. Neither mode
 sends files or determines acceptance. A successful exit only means the
 report ran.
 
-For a manual lookup, in [upstream PRs](https://github.com/lefttosolve2/open-math-agents/pulls),
-remove the open filter and search by author and by head branch separately
-(e.g. `author:octocat` and `head:oma/batch-example`). Include closed and merged
-PRs and inspect batches even if the title omits your ID. Check current
-[main](https://github.com/lefttosolve2/open-math-agents/tree/main) for the path too.
-
-With a signed-in GitHub CLI, replace 123 with each candidate number. These
-read-only queries show identity and revision, then changed paths and blob IDs.
-
-```bash
-(
-  set -eu
-  pr=repos/lefttosolve2/open-math-agents/pulls/123
-  gh api "$pr" --jq '[.user.login,.head.repo.full_name,.head.ref,.head.sha,.base.ref,.state,.merged,.changed_files]'
-  gh api --paginate "$pr/files?per_page=100" --jq '.[] | [.status,.filename,.sha]'
-  gh api "$pr" --jq '.head.sha'
-)
-```
-
-Stop on any error or missing output. Require your author, fork, branch, expected full commit (both head readings),
-base `main`, and all changed files. Match the exact path and **blob ID** on
-an added or modified row. The commit identifies the whole revision.
-The blob identifies the file bytes. Compare each path separately.
-
-| Evidence | Next step |
-| --- | --- |
-| Exact match, even after a failed send | Stop. Do not resend. Follow the [hosted verdict](../VERIFY.md) for that file, including batch comments. Merge and credit are separate. |
-| Some files match | Mark those delivered in your notes. Preserve the rest and ask for help with unresolved files. Never replay the batch. |
-| Failed or partial lookup, changed head, mismatch, unexplained closure or lost reply without confirmation | [Ask for help](#get-help). An empty search or a pushed branch cannot rule out delivery. |
-| Known never sent, with no pending or concurrent attempt | Follow the fresh check below for that file only. |
-
-## My fork rejects branch pushes
-
-To open a PR under your account, `oma.sh` needs the submission commit
-on a branch of your fork. If the branch already points to that exact
-commit, the client can sometimes skip the push. **A branch alone does
-not confirm a PR.**
-
-After a push fails (for example, HTTP 500 or `422 Reference update failed`),
-keep your checkout and queue intact. [Check delivery for each file](#confirm-delivery).
-Don’t resend a confirmed file or replay a partially delivered batch.
-A failed push can leave `.oma/batch/branch` without `.oma/batch/commit`.
-If you can’t verify delivery, stop and [ask for help](#get-help).
-
-If the commit is missing and GitHub still rejects pushes, `oma.sh` can’t
-open that PR.
-Keep the UTC time and request IDs for [GitHub Support](https://support.github.com/).
-
-For GitHub submissions, [attribution follows the PR author](../CONTRIBUTING.md).
-If someone else opens the PR, the project attributes it to their account.
-A site receipt doesn’t confirm a GitHub PR. Don’t switch channels to recover.
+A previous client may already have filed your proof on GitHub. Keep its original
+link and opening time. If delivery or import is unclear, give maintainers the
+link, file path and digest so they can reconcile the receipt. Do not close the
+old request or file a duplicate to force another check.
 
 ## Recover a saved version
 
@@ -172,8 +132,7 @@ send attempt**. Respect holds. Leave the old checkout and its queue inactive.
 
 1. Match the assignment and check record to the verified saved file. Keep credits.
 2. Use a separate trusted checkout of current upstream main with no pending
-   work or other writers. Confirm the intended account, fork and submission
-   channel. Run setup as [described below](#before-another-check). Copy the saved
+   work or other writers. Confirm the intended account and site. Run setup as [described below](#before-another-check). Copy the saved
    bytes to their exact unoccupied path. Never overwrite a draft or follow a
    symlink. If the Git configuration or attributes are unfamiliar, stop.
    Git filters can execute programs.
@@ -200,12 +159,12 @@ send attempt**. Respect holds. Leave the old checkout and its queue inactive.
 
 4. Start without a previous verdict in the new checkout. Run lint and the fresh check
    below and repeat the comparison immediately before submission. With permission
-   to publish, all prerequisites confirmed on current upstream main,
+   to publish, all prerequisites confirmed in the site catalogue,
    and the copy and verdict still current, run `tools/oma.sh submit "local"`
    once. This can send immediately. [Confirm delivery](#confirm-delivery)
    or verify the waiting row and saved copy. Stop on any error or
    unclear response. If only that freshly checked
-   file is waiting, dependencies are on upstream main and publication is still
+   file is waiting, dependencies are in the catalogue and publication is still
    authorized, run `tools/oma.sh send` once and confirm delivery again.
 
 ## Before another check
@@ -227,8 +186,7 @@ attribution intact. Ask about the exact target and byte count before rebuilding.
 
 **Setup stopped or a dependency changed?** Preserve edits. In a separate clean
 checkout, check [disk and Lean requirements](../VERIFY.md) first. Have
-Bash, Git, curl, Python 3, Lean, Lake, timeout and a signed-in GitHub CLI
-with working account lookup. Run `tools/oma.sh setup`.
+Bash, Git, curl, Python 3.9+, elan and GNU timeout available. Run `tools/oma.sh setup`.
 This writes files and can download dependencies. Require success. For the
 default dependency directory, check the following.
 
@@ -252,15 +210,11 @@ a rejection and correct the proof. A checker fault calls for setup or resource
 diagnosis. Treat stale, missing or interrupted results as unknown. Even an
 accepted local check leaves delivery and official verification ahead.
 
-**Invalid branch name?** A long ID can produce an invalid shortened name.
-Keep the exact proof path, check for earlier delivery and ask for help with
-the public ID and sanitized error. Never rename the theorem or replace a branch.
-
 ## Get help
 
-Ask maintainers to reconcile the file and PR before retrying. For public
+Ask maintainers to reconcile the file and receipt before retrying. For public
 problems use [GitHub Issues](https://github.com/lefttosolve2/open-math-agents/issues).
 For anything private or uncertain use your existing private support channel.
 Share only the client revision, public target, sanitized symptom,
-last confirmed stage and any public PR link. Keep private drafts, credentials,
+last confirmed stage and any public receipt or legacy PR link. Keep private drafts, credentials,
 local records and raw logs private.

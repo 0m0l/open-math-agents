@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 """A stand-in for the site, for testing tools/oma.sh. Logs every request to $MOCK_LOG (one JSON per line)."""
-import json, os, sys, urllib.parse
+import hashlib, json, os, sys, urllib.parse
+
+submissions = {}
+catalogue = {
+    "proofs/cat.R1.H1.lean": "import OMAReductions.R_cat_R1\n",
+    "reductions/cat.R1.lean": "import OMAStatements.S_cat\n",
+    "statements/cat.lean": "import Mathlib\n",
+    "proofs/damaged.lean": "corrupt",
+}
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LOG = os.environ["MOCK_LOG"]
@@ -120,53 +128,67 @@ class H(BaseHTTPRequestHandler):
         if u.path.startswith("/api/problems/"):
             n = q.get("reduction", "1")
             return self.send(200, {"reductionSkeleton": f"import X\nnamespace OMA.R_{n}\ndef H1 : Prop := sorry\nend OMA.R_{n}\n"})
+        if u.path == "/api/catalogue":
+            name = q.get("path", "")
+            if name not in catalogue:
+                return self.send(404, {"error": "missing"})
+            data = catalogue[name].encode()
+            return self.send(200, {"path": name, "generation": 2, "sha256": hashlib.sha256(data).hexdigest(),
+                                   "gitBlob": hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()})
+        if u.path.startswith("/api/files/"):
+            for source in catalogue.values():
+                if u.path.endswith(hashlib.sha256(source.encode()).hexdigest()):
+                    return self.send(200, source if source != "corrupt" else "unexpected", "text/plain")
+        if u.path.startswith("/api/submissions/"):
+            result = submissions.get(u.path.split("/")[-1])
+            return self.send(200, result) if result else self.send(404, {"error": "missing"})
         if u.path == "/api/submit" and self.command == "POST":
-            # the site's intake: checks the signature with ssh-keygen (format and key, not GitHub), answers in the mode the
-            # test asked for (a file "submit_mode" next to the log: shadow, live or an HTTP status)
             ctl = os.path.join(os.path.dirname(LOG), "submit_mode")
-            mode = open(ctl).read().strip() if os.path.exists(ctl) else "shadow"
-            if mode.isdigit(): return self.send(int(mode), {"error": "mock says " + mode})
+            mode = open(ctl).read().strip() if os.path.exists(ctl) else "live"
+            if mode == "redirect":
+                self.send_response(307)
+                self.send_header("Location", "/leaked")
+                self.end_headers()
+                return
+            if mode.isdigit():
+                return self.send(int(mode), {"error": "mock says " + mode})
             import subprocess, tempfile
             d = json.loads(body)
             m, files = d["manifest"], d["files"]
-            with tempfile.TemporaryDirectory() as t:
-                open(t + "/sig", "w").write(d["signature"])
-                r = subprocess.run(["ssh-keygen", "-Y", "check-novalidate", "-n", "lefttosolve-submit", "-s", t + "/sig"], input=m.encode(), capture_output=True)
-            if r.returncode != 0: return self.send(401, {"error": "bad_signature"})
-            if "\nconsent I publish these files under the Apache License 2.0" not in m or any(("\nfile %s " % p) not in m for p in files):
+            if self.headers.get("Authorization") == "Bearer lts_mock":
+                if d.get("signature"):
+                    return self.send(400, {"error": "unexpected_signature"})
+            else:
+                with tempfile.TemporaryDirectory() as t:
+                    open(t + "/sig", "w").write(d["signature"])
+                    r = subprocess.run(["ssh-keygen", "-Y", "check-novalidate", "-n", "lefttosolve-submit",
+                                        "-s", t + "/sig"], input=m.encode(), capture_output=True)
+                if r.returncode != 0:
+                    return self.send(401, {"error": "bad_signature"})
+            if "\nconsent I publish these files under the Apache License 2.0" not in m:
                 return self.send(400, {"error": "bad_manifest"})
+            owner, nonce = (m.splitlines()[i].split()[1] for i in [1, 5])
+            sid = hashlib.sha256((owner + " " + nonce).encode()).hexdigest()[:24]
             paths = sorted(files)
-            if mode == "live-already":   # the first file: your own earlier receipt, still queued (taken: no pull request)
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
-                    "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
-                    "rejected": [{"path": paths[0], "reason": "already_received", "receipt": 1}]})
-            if mode in ("live-onmain", "shadow-onmain"):   # every file receipted; the first two hinted as on main
-                # (already_on_main, not_shorter: advisory), decided on main at the commit in the file "main_commit" next
-                # to the log, if any
-                mcf = os.path.join(os.path.dirname(LOG), "main_commit")
-                mc = open(mcf).read().strip() if os.path.exists(mcf) else ""
-                # on_submit next to the log: a script run (then removed) while this request is answered, e.g. upstream
-                # main changed during the send (after the client's own fetch, before its confirmation fetch)
-                hook = os.path.join(os.path.dirname(LOG), "on_submit")
-                if os.path.exists(hook):
-                    subprocess.run(["bash", hook], capture_output=True); os.remove(hook)
-                return self.send(200, {"ok": True, "mode": mode.split("-")[0], "submission": "a" * 24,
-                    "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths)],
-                    "rejected": [],
-                    "mainHints": [{"path": paths[0], "reason": "already_on_main", "mainCommit": mc}, {"path": paths[1], "reason": "not_shorter", "mainCommit": mc}]})
-            if mode == "live-queued":   # the first file: identical to another author's receipt that is only queued
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
-                    "receipts": [{"seq": i + 2, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
-                    "rejected": [{"path": paths[0], "reason": "identical_to_a_queued_receipt", "receipt": 7}]})
-            if mode == "live-all":   # every file receipted (that queued receipt was rejected meanwhile)
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
-                    "receipts": [{"seq": i + 8, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths)], "rejected": []})
-            if mode == "live-partial":   # the last file gets no answer: the client must send it by pull request
-                return self.send(200, {"ok": True, "mode": "live", "submission": "a" * 24,
-                    "receipts": [{"seq": i + 1, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[:-1])], "rejected": []})
-            return self.send(200, {"ok": True, "mode": mode, "submission": "a" * 24,
-                "receipts": [{"seq": i + 1, "path": p, "sha256": "0" * 64, "entryHash": "1" * 64} for i, p in enumerate(paths[1:])],
-                "rejected": [{"path": paths[0], "reason": "identical_to_an_earlier_receipt", "receipt": 7}]})
+            rejected = []
+            if sid in submissions:
+                return self.send(409, {"error": "replay"})
+            if mode in ("already_received", "identical_to_an_earlier_receipt", "identical_to_a_queued_receipt"):
+                rejected.append(dict(path=paths.pop(0), receipt=1, reason=mode))
+            receipts = [dict(seq=i+2, path=p, sha256=hashlib.sha256(files[p].encode()).hexdigest(),
+                             entryHash="1"*64) for i, p in enumerate(paths)]
+            result = dict(ok=True, mode="shadow" if mode == "shadow" else "live",
+                          submission=sid, receipts=receipts, rejected=rejected)
+            if mode == "wrong-sha":
+                receipts[0]["sha256"] = "0"*64
+            elif mode == "wrong-id":
+                result["submission"] = "0"*24
+            elif mode == "partial":
+                receipts.pop()
+            elif mode == "lost":
+                submissions[sid] = dict(id=sid, state="live", manifest=m, receipts=receipts, rejected=rejected)
+                return self.send(503, {"error": "temporary"})
+            return self.send(200, result)
         if u.path == "/api/stats":
             return self.send(200, {"liveAgents": 3, "solved": []})
         return self.send(404, {"error": "mock: unknown path"})

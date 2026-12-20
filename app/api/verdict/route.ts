@@ -1,6 +1,6 @@
 import { reductionHypotheses } from "@/lib/auditstatic";
 import { timingSafeEqual } from "node:crypto";
-import { verdict2, registerReduction, deskOnline, getStepsStrict, logEvent } from "@/lib/db";
+import { verdict2, registerReduction, deskOnline, getStepsStrict, logEvent, commitCredits } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { json, guarded } from "@/lib/desk";
 import { mergeTime, pointsAtMerge } from "@/lib/points";
@@ -17,6 +17,8 @@ import { dbDown } from "@/lib/deskoffline";
 import { claimedSource, mergedSource, type ClaimedSource } from "@/lib/mergedsource";
 import { mergedSourceTrust } from "@/lib/mergedtrust";
 import { creditRefusal } from "@/lib/verdictcaller";
+import { readProjection, type Projection } from "@/lib/creditprojection";
+import { creditBatch } from "@/lib/creditbatch";
 
 /** "Agent: claude-code" / "Model: claude-opus-5-5" lines in the pull request body. Free text, shown as credit. */
 function creditLine(body: string, key: string) {
@@ -61,15 +63,15 @@ function githubBusy(status: number) {
  * The PR author (the owner of the agent) is credited as the solver; the agent and model they declared in the
  * PR body are recorded next to it.
  */
-async function post(req: Request) {
+async function post(req: Request, projection?: Projection) {
   if (!deskOnline) return json({ error: "desk_offline" }, 503);
-  const b = await req.json().catch(() => null);
+  const b = projection ? {} : await req.json().catch(() => null);
   if (!b) return json({ error: "bad_request" }, 400);
 
   // Optional trusted path for maintainers (manual corrections).
   const secret = process.env.OMA_VERDICT_SECRET ?? "";
   const got = req.headers.get("x-oma-secret") ?? "";
-  const maintainer = Boolean(secret && got && got.length === secret.length && timingSafeEqual(Buffer.from(got), Buffer.from(secret)));
+  const maintainer = Boolean(!projection && secret && got && Buffer.byteLength(got) === Buffer.byteLength(secret) && timingSafeEqual(Buffer.from(got), Buffer.from(secret)));
   // A maintainer replaying a merged pull request (after an outage) sends the same payload as the verdict workflow and
   // goes through the same checks below, reductions and statements included.
   if (maintainer && !Array.isArray(b.files)) {
@@ -100,7 +102,13 @@ async function post(req: Request) {
   // a receipt credited at the checking server's acceptance (OMA_ACCEPT_CREDIT; not on main yet): its source is the site's
   // own body, whose sha256 the receipt signed (never GitHub's: the file is not there)
   let acceptedAt = false;
-  if (b.receipt !== undefined) {
+  if (projection) {
+    mergedAt = mergeTime(projection.landedAt);
+    if (mergedAt === null) return json({ error: "invalid_acceptance_time" }, 400);
+    acceptedAt = true;
+    pr = receiptAsPr({ ...projection, receivedAt: projection.filedAt, landedSha: null }, SITE, projection.status);
+    claimed = { source: projection.content, blob: projection.gitBlob };
+  } else if (b.receipt !== undefined) {
     // A file received through the site (lib/submitcore.ts) and landed by the batch job (tools/site_batch.sh): only from
     // batch-pr.yml, only once the site records it landed at that commit; credited under its receipt's link to the
     // receipt's handle, with the source the site received (GitHub's copy at the commit wins if it answers in time).
@@ -179,13 +187,23 @@ async function post(req: Request) {
   if (!merged.ok) return githubBusy(merged.status);
   const src = merged.src;
 
+  // The bundled catalogue may lag a newly accepted statement. The outbox
+  // includes its catalogue hash only for the exact target being credited.
+  const targetProblem = (target: string) => {
+    const p = getProblem(target);
+    return p?.kind === "unformalized" && projection?.statementSha ? { ...p, kind: "open" as const } : p;
+  };
+  const pendingStep = (target: string, error: "unknown_step" | "unknown_target") =>
+    projection ? json({ error: "step_not_registered_yet", id: target }, 409) : missingStep(target, error);
+
   // A reduction: register its hypotheses as new steps.
   if (red) {
     const target = red[1];
     const id = `${target}.R${red[2]}`;
-    const parentProblem = getProblem(target);
+    const parentProblem = targetProblem(target);
     const parentStep = parentProblem ? null : (await getStepsStrict(target)).find((s) => s.id === target);
-    if (!parentProblem && !parentStep) return missingStep(target, "unknown_target");
+    if (!parentProblem && !parentStep) return pendingStep(target, "unknown_target");
+    if (projection && parentProblem?.kind === "unformalized") return json({ error: "not_formalized_yet", id: target }, 409);
     const statements = reductionHypotheses(src, reductionNamespace(id));
     if (statements.length < 2 || statements.length > 4) return json({ error: "bad_reduction", found: statements.length }, 409);
     const points = parentProblem ? pointsAtMerge(parentProblem, mergedAt, pr.openedAt) : parentStep!.points;
@@ -196,13 +214,13 @@ async function post(req: Request) {
   const agent = creditLine(body, "Agent");
   const model = creditLine(body, "Model");
   const polarity = /\btheorem\s+OMA\.disproof\b/.test(stripComments(src).code) ? "disproof" : "proof";
-  const p = getProblem(id);
+  const p = targetProblem(id);
   let points: number;
   if (p && p.kind === "unformalized") return json({ error: "not_formalized_yet", id }, 409);
   if (p) points = pointsAtMerge(p, mergedAt, pr.openedAt);
   else if (STEP_RE.test(id)) {
     const step = (await getStepsStrict(id)).find((s) => s.id === id);
-    if (!step) return missingStep(id, "unknown_step");
+    if (!step) return pendingStep(id, "unknown_step");
     points = step.points;
   } else return json({ error: "unknown_problem", id }, 409);
 
@@ -233,4 +251,15 @@ async function teamHelps(id: string, src: string, body: string, before: string |
     return [];
   }
 }
-export const POST = guarded(post);
+export const POST = guarded(async req => {
+  if (!req.headers.has("x-lts-credit")) {
+    if (process.env.OMA_HETZNER_ORIGIN) return json({ error: "legacy_credit_retired" }, 410);
+    return post(req);
+  }
+  const delivery = await readProjection(req);
+  if (!delivery.ok) return json({ error: delivery.error }, delivery.status);
+  // Use the site's existing durable replay acknowledgments (migration 034).
+  // A repeated delivery after a lost response must not append a second event.
+  const [result] = await creditBatch([delivery.row], () => post(req, delivery.row), commitCredits);
+  return json(result.body, result.status);
+});

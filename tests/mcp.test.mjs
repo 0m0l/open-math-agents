@@ -177,3 +177,46 @@ test("an unsupported MCP-Protocol-Version header is 400 and a supported one is e
   assert.equal(note.status, 202);
   assert.equal(await note.text(), "");
 });
+
+test("site-only tools show pending receipts and skip held files without any legacy index", async t => {
+  const origin = process.env.OMA_HETZNER_ORIGIN;
+  process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
+  const mocks = {
+    "@/lib/hetzner": `export const catalogueStatus = async paths => ({
+      accepted: ["proofs/done.lean", "statements/stated.lean"].filter(p => paths.includes(p)),
+      earliest: paths.includes("proofs/busy.lean")
+        ? { "proofs/busy.lean": { seq: 12, handle: "bob", receivedAt: new Date().toISOString() } } : {},
+    });`,
+    "@/lib/pendingprs": `export const getPending = async () => { throw new Error("legacy PR index read"); };`,
+    "@/lib/db": `export const getStats = async () => ({ solved: [] }), getLiveMap = async () => new Map(), getSolution = async () => null;`,
+    "@/lib/catalog": `export const search = async ({ kind }) => {
+      const ids = kind === "open" ? ["done", "busy", "open"] : ["stated", "unstated"];
+      return { items: ids.map(id => ({ id, kind })), total: ids.length };
+    };
+    export const getFull = async id => ({ id, kind: "open" }), prizeOf = () => null, proofPath = p => "proofs/"+p.id+".lean",
+      skeleton = () => "", reductionSkeleton = () => "", META = {};`,
+    "@/lib/outcome": `export const statementUnderReview = () => false, outcomeOf = () => "open", reviewOf = () => null, communityCheckOf = () => null;`,
+    "@/lib/points": `export const points = () => 1;`,
+  };
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier in mocks) return { url: "data:text/javascript," + encodeURIComponent(mocks[specifier]), shortCircuit: true };
+      return next(specifier, context);
+    },
+  });
+  t.after(() => {
+    hooks.deregister();
+    if (origin === undefined) delete process.env.OMA_HETZNER_ORIGIN;
+    else process.env.OMA_HETZNER_ORIGIN = origin;
+  });
+  const invoke = async (name, args) => {
+    const { json } = await call(rpc("tools/call", { name, arguments: args }));
+    assert.ok(!json.result.isError);
+    return JSON.parse(json.result.content[0].text);
+  };
+  const { items } = await invoke("lts_next_problems", {});
+  assert.deepEqual(items.map(i => i.id), ["open", "unstated"]);
+  const busy = await invoke("lts_get_problem", { id: "busy" });
+  assert.equal(busy.taken.seq, 12);
+  assert.deepEqual(busy.pendingPRs, []);
+});

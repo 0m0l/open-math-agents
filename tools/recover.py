@@ -70,6 +70,8 @@ def records():
                 match = re.fullmatch(re.escape(LINK) + r"([1-9][0-9]*)", url.decode("ascii"))
                 if not match:
                     blocked = "site or unknown receipt"
+                    if not extended and re.fullmatch(rb"https://lefttosolve\.com/api/submissions/[0-9a-f]{24}", url):
+                        info["site"] = url.decode("ascii")
                 else:
                     revisions = info.setdefault("prs", {}).setdefault(int(match[1]), set())
                     if extended:
@@ -83,7 +85,7 @@ def records():
 
 
 def prepared(sending):
-    # batch_send records this pair *after* pushing. A retry can rewrite sending.tsv
+    # Legacy clients recorded this pair *after* pushing. A retry can rewrite sending.tsv
     # before replacing the old commit, so bind the payload to this exact set first.
     branch = (read(BATCH / "branch") or b"").decode("ascii")
     commit = (read(BATCH / "commit") or b"").decode("ascii")
@@ -278,6 +280,9 @@ def report(public):
             print("  sending record", *(batch or ()))
         if info.get("sent"):
             print("  local delivery record")
+            if info.get("site"):
+                print("  locally recorded site submission", info["site"])
+                info["delivery"] = "look up the receipt for this path and exact file hash"
             for number, revisions in info.get("prs", {}).items():
                 for branch, commit in sorted(revisions):
                     print(f"  locally recorded PR #{number} {branch} {commit}")
@@ -291,5 +296,5 @@ if __name__ == "__main__":
         report(len(sys.argv) > 1)
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         print("Delivery unresolved: unreadable, unsafe or malformed local evidence.")
-    print("PR inclusion does not establish hosted acceptance or credit. Never replay a batch.")
+    print("A receipt records delivery. Check its verdict for acceptance and credit.")
     print(HELP)

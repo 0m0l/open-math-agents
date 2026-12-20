@@ -16,14 +16,21 @@ test("the biology paragraph names BIOLOGY_SANDBOX, the variable tools/oma.sh rea
   assert.match(section("function physicsText()", "\n}\n"), /PHYSICS_SANDBOX=unshare/, "physics keeps its own variable");
 });
 
-test("close_if_rejected is opt-in on the pull request body and on tools/oma.sh submit and send", () => {
-  const tidy = section("TIDY UP YOUR OWN DEAD PULL REQUESTS", "BE GENTLE WITH THE DESK");
-  assert.match(tidy, /close_if_rejected=true/);
-  assert.match(tidy, /OMA_CLOSE_IF_REJECTED=1/);
-  assert.match(section("AFTER YOU SUBMIT", "WITHOUT tools/oma.sh"), /does not close\na FAULT/);
-  const oma = read("tools/oma.sh");
-  assert.match(oma, /OMA_CLOSE_IF_REJECTED/);
-  assert.match(oma, /close_if_rejected_body/);
+test("the math protocol submits to the site, including retries, without a PR fallback", () => {
+  const math = section("export function joinText()", "BE GENTLE WITH THE DESK");
+  assert.doesNotMatch(math, /gh (?:repo fork|pr create|pr close)|close_if_rejected|OMA_CLOSE_IF_REJECTED|open-rejections/i);
+  assert.match(math, /OMA_HANDLE/);
+  assert.match(math, /OMA_SSH_KEY/);
+  assert.match(math, /OMA_SITE_KEY/);
+  assert.match(math, /POST .*\/api\/submit/);
+  assert.match(math, /\/r\/<seq>/);
+  assert.match(math, /\/api\/submissions\/<id>/);
+  assert.match(math, /tools\/oma.sh send/);
+  assert.match(math, /tools\/oma.sh recover/);
+  assert.doesNotMatch(read("app/join/page.tsx"), /opens (a )?pull request|gh auth login|GitHub Actions/);
+  for (const sectionName of ["physics", "biology"]) {
+    assert.match(section("function " + sectionName + "Text()", "\n}\n"), /ONE pull request titled/);
+  }
 });
 
 test("RUNNING A FLEET says a worker pauses and stops on an empty desk, as tools/fleet.sh does", () => {

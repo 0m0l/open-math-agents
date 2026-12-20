@@ -1,0 +1,263 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { submissionIngress, catalogueFile } from "../lib/hetzner.ts";
+import { CONSENT_V1, gitBlobId, MANIFEST_HEADER } from "../lib/submitcore.ts";
+import { d1 } from "../tools/hetzner/sqlite.mjs";
+import { control, fence, verifyHistory } from "../tools/hetzner/admin.mjs";
+import { digest, manageKeys, open, random, setting, set } from "../tools/hetzner/store.mjs";
+import { handler } from "../tools/hetzner/service.mjs";
+import { pool, register, signingBytes } from "../tools/hetzner/pool.mjs";
+
+async function setup(t) {
+  const svc = await open(":memory:", true), { db } = svc;
+  t.after(() => db.close());
+  const api = handler(svc);
+  function worker(name) {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    const token = random(32), auth = "Bearer " + token;
+    register(db, { worker: name, tokenHash: digest(token), slots: 2, image: "sha256:" + "1".repeat(64),
+      publicKey: publicKey.export({ type: "spki", format: "pem" }) });
+    const call = (action, data, at, sample = false) => pool(db, auth, action, data, at, () => sample);
+    const claim = at => call("claim", {}, at).job;
+    function verdict(job, result, reason = "test", at, sample) {
+      const signature = sign(null, signingBytes(job, result, reason), privateKey).toString("base64");
+      return call("verdict", { seq: job.seq, lease: job.lease, result, reason, signature }, at, sample);
+    }
+    return { call, claim, verdict };
+  }
+  const who = { userId: 7, handle: "sam" };
+  const { token } = manageKeys(db, { action: "create", ...who });
+  const a = worker("hz1"), b = worker("hz2");
+  const head = await svc.store.head();
+  set(db, "history", JSON.stringify(head));
+  for (const k of ["keys","catalogue","reviews","pr"]) set(db,k,"checked");
+  set(db, "promoted", "0:"+head.hash);
+  control(db, "intake", ["0",head.hash]);
+  control(db, "activate");
+  async function submit(path, content = random(), handle = who.handle) {
+    const manifest = [MANIFEST_HEADER, "handle "+handle, "agent agent", "model model",
+      "time "+new Date().toISOString().slice(0,19)+"Z", "nonce "+random(), "consent "+CONSENT_V1,
+      ["file",path,await gitBlobId(Buffer.from(content)),digest(content)].join(" "), ""].join("\n");
+    return api(new Request("https://site.test/api/submit", {
+      method: "POST", headers: { authorization: "Bearer " + token },
+      body: JSON.stringify({ manifest, signature: "", files: { [path]: content } }),
+    }));
+  }
+  return { ...svc, a, b, submit, api };
+}
+
+test("atomic legacy fence checks reservations, duplicate-only submissions and single writer", async t => {
+  const { db } = await open(":memory:", true);
+  t.after(() => db.close());
+  const zero = "0".repeat(64);
+  set(db, "history", JSON.stringify({ seq: 0, hash: zero }));
+  set(db, "intake", "live");
+  set(db, "handoff", "0:"+zero);
+  set(db, "history_count", "0");
+  set(db, "history_tail", "0");
+  const sql = fence(db);
+  assert.throws(() => db.prepare(sql), /hz_tail/);
+  db.exec(readFileSync(new URL("../tools/hetzner/prepare.sql", import.meta.url), "utf8"));
+  db.prepare("INSERT INTO sub_reserve VALUES ('key','token','sam',?,50,'held')").run(new Date().toISOString());
+  assert.equal(db.prepare(sql).get(), undefined);
+  db.exec("DELETE FROM sub_reserve");
+  db.exec("INSERT INTO sub_submissions VALUES ('sid','sam','t','','','m','s','ssh',1,0,'live','[]')");
+  assert.equal(db.prepare(sql).get(), undefined);
+  assert.equal(db.prepare("SELECT id FROM hz_tail").get().id, "sid");
+  assert.throws(() => fence(db), /unsafe_fence/);
+  set(db, "history_count", "1");
+  set(db, "history_tail", "1");
+  const fresh = fence(db);
+  assert.equal(db.prepare(fresh).get().v, "0:" + zero);
+  assert.equal(db.prepare(fresh).get(), undefined);
+  assert.throws(() => db.exec("INSERT INTO sub_reserve VALUES ('k','t','sam','t',1,'held')"), /retired/);
+  assert.throws(() => db.exec("INSERT INTO sub_submissions VALUES ('new','sam','t','','','m','s','ssh',1,0,'live','[]')"), /retired/);
+});
+
+test("in-flight POST crossing the fence transfers once, only public routes and necessary headers pass through", async t => {
+  const { db } = await open(":memory:", true);
+  t.after(() => db.close());
+  let legacy = 0, calls = 0;
+  const binding = { OMA_HANDOFF_ORIGIN: "https://coordinator.test", OMA_HANDOFF_KEY: random(32), SUBMISSIONS: d1(db) };
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    calls++;
+    assert.equal(url, "https://coordinator.test/api/submit");
+    assert.deepEqual(Object.keys(Object.fromEntries(init.headers)).sort(), ["authorization","content-type","x-oma-checkpoint","x-oma-handoff"]);
+    assert.equal(init.headers.get("x-oma-checkpoint"), "checkpoint");
+    assert.equal(init.headers.get("x-oma-handoff"), binding.OMA_HANDOFF_KEY);
+    assert.equal(await new Response(init.body).text(), "payload");
+    return Response.json({ ok: true });
+  });
+  const req = new Request("https://lefttosolve.com/api/submit", {
+    method: "POST", body: "payload", headers: { authorization: "Bearer lts_test", cookie: "secret", "x-oma-secret": "private" },
+  });
+  const result = await submissionIngress(req, binding, async () => {
+    legacy++;
+    assert.equal(await req.text(), "payload");
+    db.exec("INSERT INTO sub_meta VALUES ('hz_fence','checkpoint')");
+    throw Error("retired");
+  });
+  assert.equal(result.status, 200);
+  assert.equal(calls, 1);
+  assert.equal(legacy, 1);
+  for (const path of ["/internal/keys","/api/pool/claim","/api/desk/taken"]) {
+    assert.equal((await submissionIngress(new Request("https://site.test"+path), binding, async () => new Response(null,{status:404}))).status,404);
+  }
+  assert.equal((await submissionIngress(new Request("https://site.test/api/queue",{method:"POST"}),binding,()=>assert.fail())).status,410);
+});
+
+test("expired leases, wrong host, renewal, revocation and quarantine preserve queue order", async t => {
+  const { db, submit, a, b } = await setup(t);
+  await submit("proofs/A.lean");
+  await submit("proofs/A.lean");
+  const job = a.claim();
+  assert.equal(b.claim(),null);
+  assert.throws(() => b.call("renew", job), /stale_claim/);
+  const { until } = a.call("renew",job,job.until - 10);
+  assert.ok(until > job.until);
+  assert.throws(() => a.verdict(job,"accept","",until), /stale_claim/);
+  assert.equal(b.claim(until),null);
+  let at = until + 60_000;
+  for (let i=0; i<4; i++,at+=600_000) {
+    const next = b.claim(at);
+    assert.equal(next.seq,job.seq);
+    b.verdict(next,"fault","out of memory",at);
+  }
+  assert.equal(a.claim(at),null);
+  assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq=1").get().state,"quarantined");
+  control(db,"retry",["1"]);
+  assert.equal(a.claim(at).seq,1);
+  control(db,"revoke",["hz1"]);
+  assert.throws(() => a.claim(at), /unauthorized/);
+});
+
+test("the lease expires while a renewal or verdict waits for the write lock", async t => {
+  const { db, submit, a } = await setup(t);
+  await submit("proofs/A.lean");
+  const job = a.claim();
+  t.mock.method(Date, "now", () => db.isTransaction ? job.until : job.until - 1);
+  assert.throws(() => a.call("renew", job), /stale_claim/);
+  assert.throws(() => a.verdict(job, "accept"), /stale_claim/);
+  const attempt = db.prepare("SELECT until,result FROM hz_attempts WHERE lease=?").get(job.lease);
+  assert.equal(attempt.until, job.until);
+  assert.equal(attempt.result, null);
+});
+
+test("second opinion is independent, a disagreement stops decisions and leaves intake live", async t => {
+  const { db, submit, a, b } = await setup(t);
+  await submit("proofs/A.lean");
+  const job = a.claim();
+  a.verdict(job,"accept","",Date.now(),true);
+  assert.equal(a.claim(),null);
+  const next = b.claim();
+  assert.equal(next.generation, job.generation);
+  b.verdict(next,"reject","guard refused");
+  assert.equal(setting(db,"pool"),"halted");
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n,0);
+  assert.throws(() => a.claim(),/pool_stopped/);
+  assert.throws(() => control(db,"activate"),/activation_blocked/);
+  assert.equal((await submit("proofs/B.lean")).status,200);
+});
+
+test("retry after disagreement requires two fresh approvals even when sampling is off", async t => {
+  const { db, submit, a, b } = await setup(t);
+  await submit("proofs/A.lean");
+  const job = a.claim();
+  a.verdict(job, "accept", "initial pass", undefined, true);
+  b.verdict(b.claim(), "reject", "guard refused");
+  control(db, "retry", [String(job.seq)]);
+  control(db, "activate");
+  const fresh = a.claim();
+  a.verdict(fresh, "accept");
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
+  assert.equal(a.claim(), null);
+  const second = b.claim();
+  assert.equal(second.generation, fresh.generation);
+  b.verdict(second, "accept");
+  assert.equal(db.prepare("SELECT seq FROM hz_credit").get().seq, job.seq);
+});
+
+test("key ownership, review hold, dependency wake-up and a pinned catalogue", async t => {
+  const svc = await setup(t);
+  const { db, submit, a, b, api, store } = svc;
+  const path = "statements/A.lean", source = "\uFEFFtheorem main : True := by sorry\n";
+  assert.equal((await submit(path,source,"sam2")).status,401);
+  assert.throws(() => manageKeys(db,{action:"create",handle:"SAM",userId:8}),/identity_conflict/);
+  assert.equal((await submit(path,"bad\0bytes")).status,400);
+  await submit("proofs/A.lean");
+  const first = a.claim();
+  a.verdict(first,"waiting",path);
+  assert.equal(b.claim(),null);
+  await submit(path,source);
+  a.verdict(a.claim(),"accept");
+  const next = b.claim();
+  assert.equal(next.seq,first.seq);
+  assert.equal(next.generation,1);
+  db.exec("INSERT INTO hz_flagged VALUES ('proofs/A.lean')");
+  b.verdict(next,"accept");
+  assert.equal(a.claim(),null);
+  db.exec("DELETE FROM hz_flagged");
+  a.verdict(a.claim(),"accept");
+  const head = await store.head();
+  assert.equal((await verifyHistory(svc,head.seq,head.hash)).seq,2);
+  await assert.rejects(verifyHistory(svc,head.seq,"0".repeat(64)),/checkpoint/);
+  process.env.OMA_HETZNER_ORIGIN = "https://coordinator.test";
+  t.mock.method(globalThis,"fetch", (url, init) => api(new Request(url,init)));
+  assert.equal(await catalogueFile(path),source);
+  const prior = await (await fetch("https://coordinator.test/api/catalogue?generation=1")).json();
+  assert.deepEqual(prior.entries.map(e => e.path),[path]);
+  assert.equal((await fetch("https://coordinator.test/api/catalogue?generation=0&path="+path)).status,404);
+  assert.equal((await fetch("https://coordinator.test/api/catalogue?generation=3")).status,400);
+  const changed = await (await fetch("https://coordinator.test/api/catalogue?since=1")).json();
+  assert.deepEqual(changed.entries.map(e => e.path),["proofs/A.lean"]);
+  const receipt = await (await fetch("https://coordinator.test/r/1")).json();
+  assert.equal(receipt.state,"accepted");
+  assert.equal(receipt.credit,"owed");
+  const history = await (await fetch("https://coordinator.test/api/history?handle=SAM")).json();
+  assert.deepEqual(history.rows.map(r => [r.seq,r.state]),[[2,"accepted"],[1,"accepted"]]);
+  assert.equal((await fetch("https://coordinator.test/api/history")).status,400);
+});
+
+test("armed writer requires a trusted ingress reading the exact fence before accepting direct requests", async t => {
+  const svc = await open(":memory:", true), { db } = svc;
+  t.after(() => db.close());
+  const secret = random(32), api = handler(svc, { handoffKey: secret });
+  const head = await svc.store.head();
+  set(db, "history", JSON.stringify(head));
+  for (const k of ["keys","catalogue"]) set(db,k,"checked");
+  control(db, "intake", ["0",head.hash]);
+  const url = "https://coordinator.test/api/submit";
+  const request = (key, value) => api(new Request(url, { headers: {
+    "x-oma-handoff": key, "x-oma-checkpoint": value,
+  }}));
+  const checkpoint = "0:" + head.hash;
+  assert.equal((await api(new Request(url,{method:"POST",body:"{}"}))).status,503);
+  assert.equal((await request(random(32),checkpoint)).status,503);
+  assert.equal((await request(secret,"1:"+head.hash)).status,503);
+  assert.equal(setting(db,"promoted"),undefined);
+  db.prepare("INSERT INTO sub_meta VALUES ('hz_fence',?)").run(checkpoint);
+  t.mock.method(globalThis, "fetch", (url, init) => api(new Request(url,init)));
+  const response = await submissionIngress(new Request("https://site.test/api/submit", {
+    headers: { "x-oma-handoff": random(32) },
+  }), { OMA_HANDOFF_KEY:secret, OMA_HANDOFF_ORIGIN:"https://coordinator.test", SUBMISSIONS:d1(db) }, () => assert.fail());
+  assert.equal(response.status,200);
+  assert.equal(setting(db,"promoted"),checkpoint);
+  assert.equal(setting(db,"handoff"),undefined);
+  assert.equal((await api(new Request(url))).status,200);
+});
+
+for (const action of ["pause", "revoke"]) test("a concurrent " + action + " vetoes the final receipt transaction", async t => {
+  const { db, submit, store } = await setup(t);
+  const commit = store.commit.bind(store);
+  t.mock.method(store, "commit", (...args) => {
+    if (action === "pause") control(db,"stop-intake");
+    else db.exec("UPDATE hz_keys SET revoked_at='now'");
+    return commit(...args);
+  });
+  assert.equal((await submit("proofs/A.lean")).status,503);
+  assert.equal((await store.head()).seq,0);
+  for (const table of ["sub_submissions","sub_nonces","sub_blobs","hz_pending"])
+    assert.equal(db.prepare("SELECT count(*) n FROM "+table).get().n,0);
+});

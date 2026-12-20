@@ -1,0 +1,158 @@
+// Import only operator-approved migration artifacts. Never execute PR code or
+// obtain an identity, filing time or catalogue entry from a submission request.
+import { createHash } from "node:crypto";
+import { closeSync, constants, fstatSync, openSync, readSync } from "node:fs";
+import { LIMITS, PATH_RE, receiptLine } from "../../lib/submitcore.ts";
+import { account, audit, digest, importKeys, requireThat, set, setting } from "./store.mjs";
+import { transaction } from "./sqlite.mjs";
+
+const SHA = /^[a-f0-9]{64}$/, OID = /^[a-f0-9]{40}$/;
+const BLOCK = 1024 * 1024, ROW_LIMIT = 6 * LIMITS.fileBytes + 4096;
+
+// Verify the independent export digest before the first write. Pin each block
+// against replacement during the load without keeping the whole file in RAM.
+function* blocks(fd, size) {
+  const block = Buffer.allocUnsafe(BLOCK);
+  for (let offset = 0; offset < size; offset += BLOCK) {
+    const n = Math.min(BLOCK, size - offset);
+    requireThat(readSync(fd, block, 0, n, offset) === n, "short_import");
+    yield block.subarray(0, n);
+  }
+}
+function* records(fd, expected) {
+  const stat = fstatSync(fd), hash = createHash("sha256"), pins = [];
+  requireThat(stat.isFile() && Number.isSafeInteger(stat.size), "bad_input");
+  for (const block of blocks(fd, stat.size)) {
+    hash.update(block);
+    pins.push(digest(block));
+  }
+  requireThat(hash.digest("hex") === expected, "checksum_mismatch");
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let line = "", i = 0;
+  for (const block of blocks(fd, stat.size)) {
+    requireThat(digest(block) === pins[i++], "import_changed");
+    line += decoder.decode(block, { stream: true });
+    let pos = 0, end;
+    while ((end = line.indexOf("\n", pos)) >= 0) {
+      requireThat(end - pos <= ROW_LIMIT, "row_too_large");
+      yield line.slice(pos, end);
+      pos = end + 1;
+    }
+    line = line.slice(pos);
+    requireThat(line.length <= ROW_LIMIT, "row_too_large");
+  }
+  requireThat(line + decoder.decode() === "" && fstatSync(fd).size === stat.size, "incomplete_export");
+}
+
+function blob(db, { path, content, gitBlob, sha256 }) {
+  requireThat(typeof path === "string" && PATH_RE.test(path) && typeof content === "string" &&
+    content.isWellFormed() && !content.includes("\0"), "invalid_file");
+  const size = Buffer.byteLength(content);
+  requireThat(size <= LIMITS.fileBytes && digest(content) === sha256 &&
+    createHash("sha1").update(`blob ${size}\0`).update(content).digest("hex") === gitBlob, "file_mismatch");
+  const saved = db.prepare(`INSERT OR IGNORE INTO sub_blobs(sha256,git_blob,size,content,store)
+    VALUES(?,?,?,?,'d1')`).run(sha256, gitBlob, size, content);
+  if (!saved.changes) requireThat(db.prepare(`SELECT 1 FROM sub_blobs
+    WHERE sha256=? AND git_blob=? AND size=? AND content=? AND store='d1'`).get(sha256, gitBlob, size, content),
+    "body_conflict");
+}
+
+function catalogue(db, row) {
+  requireThat(typeof row.commit === "string" && OID.test(row.commit), "invalid_commit");
+  const base = setting(db, "base");
+  if (!base) set(db, "base", row.commit);
+  else requireThat(base === row.commit, "mixed_catalogue");
+  db.prepare("INSERT INTO hz_catalogue(path,sha256,generation) VALUES(?,?,0)").run(row.path, row.sha256);
+}
+
+function filing(db, { pr, head, handle, userId, receivedAt: filedAt, path, gitBlob, sha256 }) {
+  const now = new Date().toISOString();
+  requireThat(Number.isSafeInteger(pr) && pr > 0 && typeof head === "string" && OID.test(head) &&
+    typeof filedAt === "string" && Number.isFinite(Date.parse(filedAt)) &&
+    new Date(filedAt).toISOString() === filedAt && filedAt <= now, "invalid_filing");
+  account(db, handle, userId);
+  const old = db.prepare(`SELECT i.head,i.filed_at,p.user_id FROM hz_imports i JOIN hz_pending p USING(seq)
+    WHERE i.pr=? LIMIT 1`).get(pr);
+  requireThat(!old || (old.head === head && old.filed_at === filedAt && old.user_id === userId), "pr_changed");
+
+  // This is a digest of migration provenance, never an SSH signature.
+  const source = "github-pr-v1";
+  const manifest = JSON.stringify({ source, repository: "lefttosolve2/open-math-agents",
+    pr, head, handle, userId, filedAt, path, gitBlob, sha256 });
+  const sigDigest = digest(manifest), submission = sigDigest.slice(0, 24);
+  const last = db.prepare("SELECT seq,entry_hash,received_at FROM sub_receipts ORDER BY seq DESC LIMIT 1").get();
+  const seq = (last?.seq ?? 0) + 1, prevHash = last?.entry_hash ?? "0".repeat(64);
+  const receivedAt = last?.received_at > now ? last.received_at : now;
+  const entryHash = digest(receiptLine({ seq, receivedAt, handle, path, gitBlob, sha256, submission, sigDigest, prevHash }));
+  // Use the original time in rate-limit windows. Importing the backlog must
+  // not spend the contributor's current hourly submission allowance.
+  db.prepare(`INSERT INTO sub_submissions(id,handle,received_at,agent,model,manifest,signature,key_type,
+    files,accepted,state,rejected) VALUES (?,?,?,'','',?,'',?,1,1,'live','[]')`)
+    .run(submission, handle, filedAt, manifest, source);
+  db.prepare(`INSERT INTO sub_receipts(seq,received_at,handle,path,git_blob,sha256,submission,sig_digest,prev_hash,entry_hash)
+    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(seq, receivedAt, handle, path, gitBlob, sha256, submission, sigDigest, prevHash, entryHash);
+  db.prepare("INSERT INTO hz_imports(seq,pr,head,path,filed_at) VALUES(?,?,?,?,?)").run(seq, pr, head, path, filedAt);
+  db.prepare("INSERT INTO sub_queue(seq,submission,state,updated_at) VALUES(?,?,'queued',?)").run(seq, submission, receivedAt);
+  requireThat(db.prepare("UPDATE hz_pending SET filed_at=? WHERE seq=? AND user_id=?").run(filedAt, seq, userId).changes);
+  db.prepare("INSERT OR IGNORE INTO sub_taken(sha256,path,seq,handle) VALUES(?,?,?,?)").run(sha256, path, seq, handle);
+}
+
+export async function ingest(db, kind, file, expected) {
+  requireThat(["keys", "catalogue", "pr"].includes(kind) && typeof expected === "string" && SHA.test(expected));
+  const previous = setting(db, kind), complete = previous === expected;
+  const resume = Number(setting(db, "loading_rows") ?? 0);
+  let rows = 0, batch = [], chars = 0, cursor = resume;
+  function barrier() {
+    requireThat(!setting(db, "activated") && (kind === "pr" || !setting(db, "intake") ||
+      (kind === "keys" && setting(db, "intake") === "paused" && !setting(db, "promoted"))) &&
+      setting(db, "pool") !== "live", "import_closed");
+    requireThat(kind !== "pr" || setting(db, "history"), "history_required");
+    const loading = setting(db, "loading");
+    requireThat(!loading || (loading === expected && setting(db, "loading_kind") === kind), "resume_original_export");
+    requireThat(Number(setting(db, "loading_rows") ?? 0) === cursor && previous === setting(db, kind), "concurrent_import");
+  }
+  barrier();
+  requireThat(kind !== "catalogue" || complete || !previous, "catalogue_already_loaded");
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  function flush() {
+    transaction(db, () => {
+      barrier();
+      set(db, "loading", expected);
+      set(db, "loading_kind", kind);
+      for (const line of batch) {
+        const row = JSON.parse(line);
+        requireThat(row?.kind === kind, "wrong_kind");
+        if (kind === "keys") importKeys(db, row);
+        else {
+          blob(db, row);
+          if (kind === "catalogue") catalogue(db, row);
+          else filing(db, row);
+        }
+      }
+      set(db, "loading_rows", rows);
+    });
+    cursor = rows;
+    batch = [];
+    chars = 0;
+  }
+  try {
+    for (const line of records(fd, expected)) {
+      rows++;
+      if (complete || rows <= resume) continue;
+      batch.push(line);
+      chars += line.length;
+      if (batch.length >= 128 || chars >= 8 * BLOCK) flush();
+    }
+    requireThat(rows >= resume && (rows || kind === "pr"), "empty_or_short_import");
+    if (batch.length) flush();
+  } finally { closeSync(fd); }
+  const result = { kind, rows, sha256: expected };
+  if (!complete) transaction(db, () => {
+    barrier();
+    requireThat(rows === cursor, "incomplete_import");
+    set(db, kind, expected);
+    db.exec("DELETE FROM hz_settings WHERE k IN ('loading','loading_kind','loading_rows')");
+    audit(db, "import", result);
+  });
+  return result;
+}

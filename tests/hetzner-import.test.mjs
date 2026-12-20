@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { gitBlobId, verifyChain } from "../lib/submitcore.ts";
+import { ingest } from "../tools/hetzner/import.mjs";
+import { digest, entry, open, set, setting, sshKeys } from "../tools/hetzner/store.mjs";
+
+const commit = "a".repeat(40);
+const filed = "2024-01-01T10:00:00.000Z";
+const keys = { kind: "keys", handle: "Alice", userId: 7, keys: ["ssh-ed25519 AAAA"] };
+const pr = { kind: "pr", handle: "Alice", userId: 7, pr: 91, head: "b".repeat(40), receivedAt: filed };
+async function file(path = "proofs/a.lean", content = "theorem π : True := by trivial\n") {
+  return { path, content, sha256: digest(content), gitBlob: await gitBlobId(Buffer.from(content)) };
+}
+
+async function setup(t) {
+  const { db, store } = await open(":memory:", true);
+  const dir = mkdtempSync(join(tmpdir(), "oma-ingest-"));
+  const path = join(dir, "snapshot.ndjson");
+  t.after(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
+  const load = (kind, rows, expected = undefined) => {
+    const bytes = rows.map(r => JSON.stringify(r) + "\n").join("");
+    writeFileSync(path, bytes);
+    return ingest(db, kind, path, expected ?? digest(bytes));
+  };
+  return { db, store, load };
+}
+
+test("checksum, both file hashes and a single immutable catalogue commit are required", async t => {
+  const { db, load } = await setup(t);
+  const row = { kind: "catalogue", commit, ...await file() };
+  await assert.rejects(load("catalogue", [row], "0".repeat(64)), /checksum_mismatch/);
+  await assert.rejects(load("catalogue", [{ ...row, gitBlob: commit }]), /file_mismatch/);
+  await assert.rejects(load("catalogue", [{ ...row, sha256: "1".repeat(64) }]), /file_mismatch/);
+  await assert.rejects(load("catalogue", [{ ...row, path: "../oops" }]), /invalid_file/);
+  await assert.rejects(load("catalogue", [row, { ...row, commit: "c".repeat(40) }]), /mixed_catalogue/);
+  assert.equal(setting(db, "base"), undefined);
+  const big = { kind: "catalogue", commit, ...await file("statements/b.lean", "π".repeat(600_000)) };
+  const out = await load("catalogue", [row, big]);
+  assert.equal(setting(db, "base"), commit);
+  assert.equal(setting(db, "catalogue"), out.sha256);
+  assert.equal(entry(db, row.path).generation, 0);
+  assert.equal(entry(db, big.path).sha256, big.sha256);
+  assert.deepEqual(await load("catalogue", [row, big]), out);
+  await assert.rejects(load("catalogue", [row]), /catalogue_already_loaded/);
+});
+
+test("PR imports preserve earlier filing, chain order, numeric owner and bytes without claiming signatures", async t => {
+  const { db, store, load } = await setup(t);
+  await load("keys", [keys]);
+  assert.equal(sshKeys(db, "alice").length, 1);
+  const bytes = await file();
+  const first = { ...bytes, ...pr };
+  const earlier = { ...first, pr: 87, userId: 8, handle: "Bob", receivedAt: "2023-02-01T10:00:00.000Z" };
+  await assert.rejects(load("pr", [first]), /history_required/);
+  set(db, "history", JSON.stringify(await store.head()));
+  set(db, "intake", "live"); // keep intake open during backlog import
+  await assert.rejects(load("keys", [keys]), /import_closed/);
+  const data = [first, earlier, { ...pr, ...await file("statements/b.lean") }];
+  const output = await load("pr", data);
+  assert.deepEqual(await load("pr", data), output);
+  const rows = await store.receiptsAfter(0, 10);
+  assert.equal(rows.length, 3);
+  assert.equal(await verifyChain(rows), true);
+  assert.ok(rows[0].receivedAt <= rows[1].receivedAt);
+  const sub = await store.submission(rows[0].submission);
+  assert.equal(sub.signature, "");
+  assert.equal(digest(sub.manifest), rows[0].sigDigest);
+  assert.equal(JSON.parse(sub.manifest).userId, 7);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_taken").get().n, 2);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_credit").get().n, 0);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_catalogue").get().n, 0);
+  assert.deepEqual(db.prepare("SELECT seq,user_id FROM hz_pending ORDER BY filed_at,seq").all()
+    .map(r => [r.seq, r.user_id]), [[2,8],[1,7],[3,7]]);
+  await assert.rejects(load("pr", [{ ...first, head: commit }]), /pr_changed/);
+  assert.equal((await store.head()).seq, 3);
+  set(db, "activated", "1");
+  await assert.rejects(load("pr", []), /import_closed/);
+});
+
+test("interrupted batch can only resume the originally approved export", async t => {
+  const { db, load } = await setup(t);
+  const row = { kind: "catalogue", commit, ...await file() };
+  const rows = Array.from({ length: 129 }, (_, n) => ({ ...row, path: `proofs/${n}.lean` }));
+  db.exec(`CREATE TRIGGER stop_batch BEFORE INSERT ON hz_catalogue WHEN NEW.path='proofs/128.lean'
+           BEGIN SELECT RAISE(ABORT,'interrupted'); END`);
+  await assert.rejects(load("catalogue", rows), /interrupted/);
+  assert.equal(setting(db, "loading_rows"), "128");
+  assert.equal(setting(db, "catalogue"), undefined);
+  await assert.rejects(load("catalogue", [row]), /resume_original_export/);
+  db.exec("DROP TRIGGER stop_batch");
+  const result = await load("catalogue", rows);
+  assert.equal(result.rows, 129);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_catalogue").get().n, 129);
+  assert.equal(setting(db, "loading"), undefined);
+});
+
+test("empty verified PR inventory is valid, empty accounts and catalogue are not", async t => {
+  const { db, store, load } = await setup(t);
+  await assert.rejects(load("keys", []), /empty_or_short_import/);
+  await assert.rejects(load("catalogue", []), /empty_or_short_import/);
+  set(db, "history", JSON.stringify(await store.head()));
+  await load("pr", []);
+  assert.equal(setting(db, "pr"), digest(""));
+});

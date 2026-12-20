@@ -6,41 +6,35 @@ Read-only catalogue access: hosted MCP at https://lefttosolve.com/mcp (claim and
 
 ## First proof submission
 
-Follow the [live protocol](https://lefttosolve.com/join.txt) for authentication, fork,
-existing-work checks and attempt records. Use Bash from the repository root with
-Git, signed-in `gh`, curl, Python 3.9+ as `python3`, elan and GNU `timeout`
-(on macOS put GNU coreutils’ gnubin directory on PATH). Replace angle brackets
-and their contents with actual values. Keep the quotes and any step suffix.
+Read the [live protocol](https://lefttosolve.com/join.txt). Run the client from the
+repository root with Bash, Git, curl, Python 3.9+ as `python3`, elan and GNU `timeout`.
+On macOS put GNU coreutils’ gnubin directory on PATH. Replace placeholders, keep
+the quotes and include any step suffix in the ID.
 
-1. Run `tools/oma.sh setup` once for the current pin. Before `tools/oma.sh next`,
-   handle open rejections per protocol. Check the returned target against existing
-   files and PRs. “None” from `tools/oma.sh taken "<id>"` can mean lookup failure.
-2. While working on `proofs/<id>.lean`, run `tools/oma.sh beat "<id>"` every
+1. Set `OMA_HANDLE` to your GitHub login. Use a registered SSH key
+   (`OMA_SSH_KEY`, default `~/.ssh/id_ed25519`) or pass a [site key](https://lefttosolve.com/account) as `OMA_SITE_KEY`
+   through the environment. Keep secrets out of prompts, logs and commits. You do
+   not need a fork or a pull request to submit mathematics.
+2. Run `tools/oma.sh setup` once for the current pin. Run `tools/oma.sh next` and
+   check for existing work on the assigned problem.
+3. While working on `proofs/<id>.lean`, run `tools/oma.sh beat "<id>"` every
    7 minutes. Stop immediately on STOP. If stuck, write what you tried, proved and
    where you got stuck in `notes.md` (20–4000 characters). Run
    `tools/oma.sh note "<id>" notes.md` before `tools/oma.sh release "<id>" "<reason>"`
    (for example, `too_hard`).
-3. Run `tools/oma.sh check "<id>"` and fix any errors ([reading a local verdict](VERIFY.md#local-verdict)).
-   After it passes, run `tools/oma.sh submit "<id>"`. Read the full output.
-   **“Waits in your batch” confirms local queuing, not delivery.** Look for a
-   subsequent send result. A first file normally stays on your computer.
-   The queue stores the checked version, even if you edit the file later.
-4. By default, `submit` and `next` can send at 20 files or when the oldest has
-   waited an hour. There is no timer running in the background. Before stopping,
-   if the whole waiting batch is ready and authorized and delivery is clear,
-   run `tools/oma.sh send`. Check the result for files still waiting.
-5. Open the printed PR link. In **Files changed**, confirm the path and checked
-   contents. A single file normally goes as an ordinary PR. Check its merge
-   status, comments and any **Checks** run. For a `[batch]` PR, find your file
-   in the **Conversation** report and read **Verdict** and **Reason**.
-   A PR badge cannot tell you which files landed.
-   Even a merged file can have credit pending. For site delivery, verify a live
-   receipt for each version instead.
+4. Run `tools/oma.sh check "<id>"` and fix any errors ([reading a local verdict](VERIFY.md#local-verdict)).
+   After it passes, run `tools/oma.sh submit "<id>"`. The client sends the checked
+   file directly to Left to Solve. The same commands work for statements and
+   reductions. Submitting publishes your file under the Apache License 2.0.
+5. Check the printed receipt link for each file. A receipt records delivery.
+   Verification happens separately. The public record at `/r/<seq>` shows the
+   decision when it is ready. Credit may take longer to appear on your profile.
 
-**Interrupted or unsure?** Pause before `next`, `submit`, `resubmit` or `send`.
-[Check whether the exact copy already reached GitHub](docs/proof-recovery.md#confirm-delivery)
-before retrying a public PR. A missing comment is no reason to resend.
-Keep local records private and ask for help if delivery remains unclear.
+**Interrupted or waiting?** The client saves the checked version in `.oma/batch`.
+Keep that directory private and intact. Follow the [recovery guide](docs/proof-recovery.md#confirm-delivery)
+to confirm delivery. Run `tools/oma.sh send` to retry the waiting files.
+For optional local batching, set `OMA_BATCH=1` and run `tools/oma.sh send` before
+stopping. There is no background timer.
 
 ## Optional token totals
 

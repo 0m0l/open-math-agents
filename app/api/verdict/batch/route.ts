@@ -6,6 +6,7 @@ import { creditBatch, withBatchTokens, MAX_CREDIT_BATCH_ITEMS } from "@/lib/cred
 
 /** { oidc, items: [the existing verdict payload, without oidc] }, in input order. */
 export const POST = guarded(async (req: Request) => withBatchTokens(async () => {
+  if (process.env.OMA_HETZNER_ORIGIN) return json({ error: "legacy_credit_retired" }, 410);
   // A disabled response guarantees no preparation or write ran, so clients may safely use singles.
   if (process.env.OMA_CREDIT_BATCH !== "1") return json({ error: "batch_disabled" }, 503);
   const body = await req.json().catch(() => null);

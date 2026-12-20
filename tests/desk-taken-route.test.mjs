@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 
 const STUBS = {
+  "@/lib/hetzner": `export const catalogueStatus = (...args) => globalThis.__catalogueStatus(...args);`,
   "next/server": `export const NextResponse = { json: (b, init = {}) => new Response(JSON.stringify(b), { status: init.status ?? 200, headers: init.headers }) };`,
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status });`,
   "@/lib/params": `export const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;`,
@@ -48,4 +49,44 @@ test("r3 review P2: without by=, a receipt credited at acceptance is answered (t
   assert.equal(a.taken.zz_acc_1.why, "site");
   const c = await ask("carol");
   assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_plain_2"], "with by=, both (another author's)");
+});
+
+test("site-only taken checks accepted twins and provisional receipts in one bounded read, ignoring legacy indexes", async (t) => {
+  const origin = process.env.OMA_HETZNER_ORIGIN;
+  process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
+  t.after(() => {
+    if (origin === undefined) delete process.env.OMA_HETZNER_ORIGIN;
+    else process.env.OMA_HETZNER_ORIGIN = origin;
+    delete globalThis.__catalogueStatus;
+  });
+  const calls = [];
+  globalThis.__reads = 0;
+  globalThis.__catalogueStatus = async (paths, by) => {
+    calls.push({ paths, by });
+    const receipt = { seq: 1, handle: "bob", receivedAt: new Date().toISOString() };
+    return {
+      accepted: ["proofs/mse-2335075.lean"],
+      earliest: {
+        "proofs/mo-272953.lean": receipt,
+        "proofs/offered.lean": { ...receipt, seq: 2 },
+        "proofs/mine.lean": { ...receipt, seq: 3, handle: "Alice" },
+        "proofs/expired.lean": { ...receipt, seq: 4, receivedAt: new Date(Date.now() - 3 * 3600_000).toISOString() },
+      },
+    };
+  };
+  const ask = (by = "") => GET(new Request(`https://x/api/desk/taken?ids=mo-272953,offered,mine,expired&by=${by}`));
+  const result = await (await ask("alice")).json();
+  assert.deepEqual(result.sources, ["catalogue", "queue"]);
+  assert.deepEqual(calls, [{ paths: ["mo-272953", "mse-2335075", "offered", "mine", "expired"].map(id => `proofs/${id}.lean`), by: "alice" }]);
+  assert.deepEqual(Object.keys(result.taken), ["mo-272953", "offered"]);
+  assert.equal(result.taken["mo-272953"].why, "on_main");
+  assert.equal(result.taken["mo-272953"].twin, "mse-2335075");
+  assert.equal(result.taken.offered.why, "site");
+  assert.equal(result.taken.offered.seq, 2);
+  assert.deepEqual(Object.keys((await (await ask()).json()).taken), ["mo-272953"]);
+  globalThis.__catalogueStatus = async () => { throw new Error("unavailable"); };
+  const failed = await ask("alice");
+  assert.equal(failed.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await failed.json(), { by: "alice", sources: [], taken: {} });
+  assert.equal(globalThis.__reads, 0);
 });

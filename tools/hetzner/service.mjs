@@ -1,0 +1,248 @@
+/** Standalone submission API. Run behind an HTTPS reverse proxy on the same host. */
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import { Readable } from "node:stream";
+import { acceptSubmission, parseSshSig, HANDLE_RE, PATH_RE, PROTOCOL, readLimited, receiptLine, SUBMIT_BODY_MAX } from "../../lib/submitcore.ts";
+import { HANDLE_CAP, SUBMIT_HOURS } from "../../lib/taken-core.ts";
+import { audit, set, digest, entry, generation, manageKeys, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
+import { transaction } from "./sqlite.mjs";
+import { authenticate, pool } from "./pool.mjs";
+
+function json(value, status = 200) {
+  return Response.json(value, { status, headers: {
+    "cache-control": "no-store",
+    ...([429, 503, 507].includes(status) ? { "retry-after": "30" } : {}),
+  } });
+}
+async function read(req, limit = 4096) {
+  const raw = await readLimited(req, limit);
+  requireThat(raw !== null, "too_large", 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { throw new Refusal(400, "bad_request"); }
+  requireThat(body && typeof body === "object" && !Array.isArray(body));
+  return body;
+}
+function integer(s) {
+  requireThat(/^\d+$/.test(s) && Number.isSafeInteger(Number(s)));
+  return Number(s);
+}
+function catalogue(db, query) {
+  const current = generation(db), gen = integer(query.get("generation") ?? current);
+  requireThat(gen <= current, "future_generation");
+  if (query.has("path")) {
+    const path = query.get("path");
+    requireThat(PATH_RE.test(path));
+    const row = entry(db, path, gen);
+    return row ? json(row) : json({ error: "not_found" }, 404);
+  }
+  // An immutable change stream. Replay to a given generation to get the snapshot.
+  const after = integer(query.get("after") ?? 0), since = integer(query.get("since") ?? 0);
+  const rows = db.prepare(`SELECT c.id,c.path,c.sha256,c.generation,c.seq,b.git_blob AS gitBlob
+    FROM hz_catalogue c JOIN sub_blobs b USING(sha256)
+    WHERE c.id>? AND c.generation<=? AND c.generation>? AND (?=0 OR c.path NOT LIKE 'proofs/%')
+    ORDER BY c.id LIMIT 501`).all(after, gen, query.has("since") ? since : -1, Number(query.get("library") === "1"));
+  return json({ generation: gen, entries: rows.slice(0, 500), next: rows.length > 500 ? rows[499].id : null });
+}
+function status(db, paths, by = "") {
+  requireThat(Array.isArray(paths) && paths.length <= 200 && paths.every(p => typeof p === "string" && PATH_RE.test(p))
+    && typeof by === "string" && (!by || HANDLE_RE.test(by)));
+  const first = db.prepare(`SELECT p.seq,r.handle,p.filed_at AS receivedAt
+    FROM hz_pending p JOIN sub_receipts r USING(seq)
+    WHERE p.path=? AND r.handle!=? COLLATE NOCASE ORDER BY p.filed_at,p.seq LIMIT 1`);
+  const accepted = [], earliest = {};
+  // Keep the existing desk abuse limit on provisional holds. Accepted work
+  // is authoritative regardless of the contributor's filing volume.
+  const since = new Date(Date.now() - SUBMIT_HOURS * 3600_000).toISOString();
+  const cap = db.prepare(`SELECT 1 FROM sub_submissions s JOIN sub_receipts r ON s.id=r.submission
+    WHERE s.handle=? COLLATE NOCASE AND s.received_at>=? GROUP BY r.path LIMIT 1 OFFSET ?`);
+  const over = new Map();
+  const gen = generation(db);
+  for (const path of paths) {
+    if (entry(db, path, gen)) accepted.push(path);
+    const row = first.get(path, by);
+    if (row) {
+      if (!over.has(row.handle)) over.set(row.handle, cap.get(row.handle, since, HANDLE_CAP));
+      if (!over.get(row.handle)) earliest[path] = row;
+    }
+  }
+  return { enabled: true, live: true, accepted, earliest };
+}
+function file(db, sha, auth) {
+  const published = db.prepare("SELECT 1 FROM hz_catalogue WHERE sha256=?").get(sha);
+  if (!published) {
+    if (!auth) return json({ error: "not_found" }, 404);
+    const w = authenticate(db, auth);
+    requireThat(db.prepare(`SELECT 1 FROM hz_attempts a JOIN sub_receipts r USING(seq)
+      WHERE a.worker=? AND a.result IS NULL AND a.until>? AND r.sha256=?`).get(w.worker, Date.now(), sha), "not_found", 404);
+  }
+  const b = db.prepare("SELECT content FROM sub_blobs WHERE sha256=?").get(sha);
+  requireThat(b && digest(b.content) === sha, "body_unavailable", 503);
+  return new Response(b.content, { headers: {
+    "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff",
+    "cache-control": published ? "public, max-age=31536000, immutable" : "private, no-store",
+    "content-security-policy": "default-src 'none'; sandbox", etag: '"' + sha + '"',
+  } });
+}
+async function receipt(db, store, seq) {
+  const [r] = await store.receiptsAfter(seq - 1, 1);
+  if (!r || r.seq !== seq) return json({ error: "no_such_receipt" }, 404);
+  const q = db.prepare("SELECT state,reason,landed_sha AS landed,credit FROM sub_queue WHERE seq=?").get(seq);
+  const origin = db.prepare("SELECT pr,head,filed_at AS filedAt FROM hz_imports WHERE seq=?").get(seq);
+  const verdicts = db.prepare(`SELECT a.worker,a.lease,a.generation,a.image,a.result,a.reason,a.signature,w.public_key AS publicKey
+    FROM hz_attempts a JOIN hz_workers w USING(worker)
+    WHERE seq=? AND signature IS NOT NULL AND result IN ('accept','reject') ORDER BY started`).all(seq);
+  return json({ ...r, ...q, origin, verdicts, line: receiptLine(r), submission: "/api/submissions/" + r.submission,
+    ...(q?.state === "accepted" ? { file: "/api/files/" + r.sha256 } : {}) });
+}
+
+// The old ingress authenticates this request only AFTER reading the fence
+// from the primary. A GET /api/submit through it suffices to finish handoff.
+function promote(db, req, secret) {
+  const key = req.headers.get("x-oma-handoff");
+  requireThat(/^[a-f0-9]{64}$/.test(secret ?? "") && /^[a-f0-9]{64}$/.test(key ?? "") &&
+    timingSafeEqual(Buffer.from(key), Buffer.from(secret)), "handoff_pending", 503);
+  transaction(db, () => {
+    const checkpoint = setting(db, "handoff");
+    if (!checkpoint) return;
+    requireThat(setting(db, "intake") === "live" && checkpoint === req.headers.get("x-oma-checkpoint"),
+      "handoff_pending", 503);
+    db.exec("DELETE FROM hz_settings WHERE k='handoff'");
+    set(db, "promoted", checkpoint);
+    audit(db, "promote", { checkpoint });
+  });
+}
+
+// Connection-local so offline history import can run on a separate connection.
+// Recheck the pause switch and the exact credential under the write lock.
+function guardWrites(db) {
+  db.function("ssh_credential", signature => Buffer.from(parseSshSig(signature).publicKey).toString("base64"));
+  db.exec(`CREATE TEMP TRIGGER IF NOT EXISTS require_live_key BEFORE INSERT ON main.sub_submissions
+    WHEN NEW.key_type != 'github-pr-v1' BEGIN
+    SELECT RAISE(ABORT,'intake paused') WHERE
+      NOT EXISTS(SELECT 1 FROM hz_settings WHERE k='intake' AND v='live')
+      OR EXISTS(SELECT 1 FROM hz_settings WHERE k='handoff');
+    SELECT RAISE(ABORT,'key revoked') WHERE NOT EXISTS(
+      SELECT 1 FROM hz_keys k JOIN hz_accounts a USING(user_id)
+      WHERE a.handle=NEW.handle AND k.revoked_at IS NULL AND CASE NEW.key_type
+        WHEN 'site-key-v1' THEN k.type='site' AND NEW.signature='site-key-v1 ' || k.id
+        ELSE k.type='ssh' AND k.credential=ssh_credential(NEW.signature) END);
+  END`);
+}
+
+export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes = 500_000_000_000,
+  siteBytesPerDay = 20_000_000_000 } = {}) {
+  requireThat([dbMaxBytes, siteBytesPerDay].every(n => Number.isSafeInteger(n) && n > 0));
+  guardWrites(db);
+  const keys = async handle => sshKeys(db, handle);
+  return async req => {
+    try {
+      const { pathname: path, searchParams: query } = new URL(req.url);
+      const auth = req.headers.get("authorization");
+      const live = setting(db, "intake") === "live";
+      const armed = !!setting(db, "handoff");
+      if (path === "/healthz") return json({ live: live && !armed, armed, pool: setting(db, "pool"), head: await store.head() },
+        live && !armed ? 200 : 503);
+      if (armed && path === "/api/submit") promote(db, req, handoffKey);
+      if (req.method === "POST") {
+        if (path === "/internal/keys") {
+          requireThat(/^[a-f0-9]{64}$/.test(enrollmentKey ?? "") && /^Bearer [a-f0-9]{64}$/.test(auth ?? "") &&
+            timingSafeEqual(Buffer.from(auth.slice(7)), Buffer.from(enrollmentKey)), "unauthorized", 401);
+          return json(manageKeys(db, await read(req)));
+        }
+        if (path === "/api/catalogue/status") {
+          const { paths, by } = await read(req, 50_000);
+          return json(status(db, paths, by));
+        }
+        const action = /^\/api\/pool\/(claim|renew|verdict|release)$/.exec(path);
+        if (action) return json(pool(db, auth, action[1], await read(req)));
+        requireThat(path === "/api/submit", "not_found", 404);
+        requireThat(live, "intake_paused", 503);
+        const body = await read(req, SUBMIT_BODY_MAX);
+        if (body.files && typeof body.files === "object") {
+          for (const content of Object.values(body.files)) {
+            requireThat(typeof content === "string" && content.isWellFormed() && !content.includes("\0"), "invalid_text");
+          }
+        }
+        const { status: code, ...answer } = await acceptSubmission(store, keys, body, new Date(), {
+          live, dbMaxBytes, siteBytesPerDay, siteKey: auth ? siteKey(db, auth) : undefined,
+        });
+        if (answer.error === "key_not_on_github") return json({ error: "unregistered_key",
+          hint: "Use a registered SSH key or create a submission key at /account." }, 401);
+        return json(answer, code);
+      }
+      requireThat(req.method === "GET", "method_not_allowed", 405);
+      const body = /^\/api\/files\/([a-f0-9]{64})$/.exec(path);
+      if (body) return file(db, body[1], auth);
+      if (path === "/api/catalogue") return catalogue(db, query);
+      if (path === "/api/submit") return json({
+        enabled: live, mode: live ? "live" : "paused", manifest: PROTOCOL.manifest,
+        limits: { ...PROTOCOL.limits, dbMaxBytes, siteBytesPerDay }, paths: PROTOCOL.paths,
+        sign: "Sign with a registered SSH key in namespace lefttosolve-submit, or use Authorization Bearer with a submit-only key and an empty signature.",
+        post: PROTOCOL.post, receipts: PROTOCOL.receipts, rejected: PROTOCOL.rejected,
+        status: "GET /r/<seq> or /api/submissions/<id>", head: await store.head(),
+      });
+      if (path === "/api/history") {
+        const handle = query.get("handle");
+        requireThat(handle && HANDLE_RE.test(handle));
+        const rows = db.prepare(`SELECT r.seq,r.path,r.received_at AS receivedAt,q.state,q.reason
+          FROM sub_receipts r JOIN sub_queue q USING(seq) WHERE r.handle=? COLLATE NOCASE
+          ORDER BY r.seq DESC LIMIT 100`).all(handle);
+        return json({ rows });
+      }
+      if (path === "/api/receipts") {
+        const after = integer(query.get("after") ?? 0), limit = Math.min(1000, integer(query.get("limit") ?? 500));
+        const rows = await store.receiptsAfter(after, limit);
+        return json({ head: await store.head(), receipts: rows.map(r => ({ seq: r.seq, entryHash: r.entryHash, line: receiptLine(r) })) });
+      }
+      if (path === "/api/queue") {
+        if (query.get("view") === "earliest") return json(status(db, (query.get("paths") ?? "").split(","), query.get("by") ?? ""));
+        const counts = Object.fromEntries(db.prepare("SELECT state,count(*) AS n FROM sub_queue GROUP BY state").all().map(row => [row.state, row.n]));
+        return json({ enabled: true, live, counts, pool: setting(db,"pool"), generation: generation(db),
+          oldest: db.prepare("SELECT min(filed_at) AS at FROM hz_pending").get().at,
+          creditPending: db.prepare("SELECT count(*) AS n FROM hz_credit WHERE delivered_at IS NULL").get().n });
+      }
+      const sub = /^\/api\/submissions\/([a-f0-9]{24})$/.exec(path);
+      if (sub) {
+        const value = await store.submission(sub[1]);
+        if (value) return json(value);
+      }
+      const r = /^\/r\/([1-9]\d*)$/.exec(path);
+      if (r) return await receipt(db, store, integer(r[1]));
+      return json({ error: "not_found" }, 404);
+    } catch (e) {
+      if (e instanceof Refusal) return json({ error: e.message }, e.status);
+      console.error("submission service error", e.code ?? e.name);
+      return json({ error: "temporarily_unavailable" }, 503);
+    }
+  };
+}
+
+export function server(handle) {
+  let pending = 0;
+  return createServer({ requestTimeout: 45_000, headersTimeout: 10_000 }, async (req, res) => {
+    if (pending >= 32) return res.writeHead(503, { "retry-after": "5" }).end();
+    pending++;
+    try {
+      const request = new Request("http://localhost" + req.url, { method: req.method, headers: req.headers,
+        ...(req.method === "POST" ? { body: Readable.toWeb(req), duplex: "half" } : {}) });
+      const response = await handle(request);
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      res.end(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      if (!res.headersSent) res.writeHead(400);
+      res.end();
+    } finally { pending--; }
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.umask(0o077);
+  const env = process.env;
+  const svc = await open(process.argv[2]);
+  const api = server(handler(svc, { enrollmentKey: env.OMA_ENROLLMENT_KEY, handoffKey: env.OMA_HANDOFF_KEY,
+    dbMaxBytes: Number(env.HZ_DB_MAX_BYTES || 500_000_000_000),
+    siteBytesPerDay: Number(env.HZ_SITE_BYTES_PER_DAY || 20_000_000_000) }));
+  api.listen(Number(env.PORT || 8080), "127.0.0.1");
+  for (const signal of ["SIGINT","SIGTERM"]) process.once(signal, () => api.close(() => svc.db.close()));
+}

@@ -250,6 +250,15 @@ class Recovery(unittest.TestCase):
         self.assertEqual(report.count("unresolved (conflicting PR revisions)"), 2)
         self.assertNotIn("confirmed in PR", report)
 
+    def test_site_delivery_link_is_offline_evidence(self):
+        self.save("sent")
+        sent = self.batch / "sent.tsv"
+        link = "https://lefttosolve.com/api/submissions/" + "a" * 24
+        sent.write_text(sent.read_text().replace(PR, link))
+        out = self.recover(True, offline=True)
+        self.assertIn("locally recorded site submission " + link, out)
+        self.assertNotIn("confirmed in PR", out)
+
     def test_invalid_receipts_block_lookup(self):
         self.save("sent", revision=True)
         sent = self.batch / "sent.tsv"

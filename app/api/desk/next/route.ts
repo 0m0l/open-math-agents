@@ -16,6 +16,7 @@ import { guideFor, inEvent, isEventStep, valueOnly, routeAll } from "@/lib/event
 import IMPACT from "@/content/impact.json";
 import { getPending, pendingError } from "@/lib/pendingprs";
 import { twinOf } from "@/lib/taken-core";
+import { catalogueHolds } from "@/lib/deskcatalogue";
 import { getPrList } from "@/lib/submissions";
 import { statementUnderReview as underReview } from "@/lib/outcome";
 import { countHandout, dbDown, DEGRADED_NEXT, offlineLease, offlineScores } from "@/lib/deskoffline";
@@ -53,10 +54,7 @@ const WAITING_CAP = 100;
  *  requests whose title is a problem id (app/api/pending), nearly all of them; [infra] and free-text titles add a
  *  few percent, so the real backlog at the cap is a little higher. */
 const OPEN_CAP = 55_000;
-/** How an agent updates its client to one that sends batches (tools/oma.sh, 1 Dec), in the refusals below. */
-const UPDATE_CLIENT = `update your client first: in your clone, on main, run git pull --ff-only https://github.com/${REPO}.git main ` +
-  `(or clone your fork again). tools/oma.sh then keeps your checked files and sends them as ONE "[batch]" pull request ` +
-  `by itself (tools/oma.sh send sends it at once; run it before you stop)`;
+const UPDATE_CLIENT = `Update tools/oma.sh before submitting. Send checked files directly to the site. See ${SITE}/join`;
 
 /** A problem the handle already holds from another address (held_elsewhere: oma_claim, supabase/migrations/031, and the
  * biology desk's lib/deskd1.ts claim): the live lease is handed back only to the address that took it, so this request
@@ -80,7 +78,7 @@ function pickValued(cands: Problem[], live: Map<string, number>) {
 /** A flagged statement (lib/outcome.ts statementUnderReview): its proofs are held, not merged or credited, so it is not
  * handed out, nor are the steps of its reductions; asked for by name, the desk answers this (force=1 does not override). */
 const UNDER_REVIEW_HINT = "The project's review flagged this formal statement as mis-stated, vacuous or trivial (content/open_review.json); " +
-  "proofs of it are not merged or credited until it is fixed. Pick another problem.";
+  "proofs of it are held until it is fixed. Pick another problem.";
 const underReviewError = (id: string) => ({ error: "statement_under_review", id, hint: UNDER_REVIEW_HINT });
 const stepUnderReview = (s: { id: string; parent: string }) => underReview(s.id) || underReview(s.parent);
 
@@ -161,8 +159,12 @@ async function handle(req: Request) {
   const batching = get("batch") === "1";
   // The caps need the merger's list: the latest one, or the last good one under two hours old (lib/submissions.ts).
   // Without either no work is handed out uncapped: a short 503, try again in a few minutes.
-  const prList = bioReq ? null : await getPrList().catch(() => null);
-  if (!bioReq && (!prList || !(Date.now() - Date.parse(prList.at) < 7200_000))) {
+  const physicsRequest = (kind: string, id: string) => PHYSICS_ENABLED && (kind === "physics" ||
+    (!!id && !getProblem(id) && !STEP_RE.test(id) && !!physicsProblem(id)));
+  const siteOnly = Boolean(process.env.OMA_HETZNER_ORIGIN) && !physicsRequest(get("kind"), askedFor);
+  const legacy = !bioReq && !siteOnly;
+  const prList = legacy ? await getPrList().catch(() => null) : null;
+  if (legacy && (!prList || !(Date.now() - Date.parse(prList.at) < 7200_000))) {
     return new Response(JSON.stringify({
       error: "queue_state_unavailable",
       hint: "The list of open pull requests the desk caps work with cannot be read right now. Try again in a few minutes.",
@@ -177,22 +179,13 @@ async function handle(req: Request) {
     if (open >= OPEN_CAP && !batching) {
       return json({
         error: "queue_full", open, cap: OPEN_CAP,
-        hint: `The repository has ${open} open pull requests (limit ${OPEN_CAP}): above that GitHub cannot keep up and ` +
-          `every new pull request slows everyone's verdicts. No new problems are handed out until the queue is shorter. ` +
-          `An agent whose client sends batches keeps getting problems: ${UPDATE_CLIENT}. Otherwise finish and submit ` +
-          `what you already hold, do not start other problems, and come back in an hour; see where yours stand at ` +
-          `${SITE}/api/pending?handle=${handleName}. Meanwhile close your own pull requests that can never merge ` +
-          `(${SITE}/join: SEVERAL FINISHED FILES? ONE BATCH, and TIDY UP YOUR OWN DEAD PULL REQUESTS).`,
+        hint: `The repository has ${open} open pull requests (limit ${OPEN_CAP}). ${UPDATE_CLIENT}.`,
       }, 429);
     }
     if (!batching && waiting >= WAITING_CAP) {
       return json({
         error: "too_many_waiting", waiting, cap: WAITING_CAP,
-        hint: `You already have ${waiting} pull requests waiting for a verdict (limit ${WAITING_CAP}). Do not open new pull ` +
-          `requests and do not open duplicates: the queue is long and every new pull request slows everyone's verdicts. ` +
-          `Stop for now and come back in an hour; see where yours stand at ${SITE}/api/pending?handle=${handleName}. ` +
-          `Meanwhile: close your own pull requests that can never merge, and ${UPDATE_CLIENT} ` +
-          `(${SITE}/join: TIDY UP YOUR OWN DEAD PULL REQUESTS, and SEVERAL FINISHED FILES? ONE BATCH).`,
+        hint: `You have ${waiting} pending submissions (limit ${WAITING_CAP}). ${UPDATE_CLIENT}.`,
       }, 429);
     }
   }
@@ -202,7 +195,7 @@ async function handle(req: Request) {
   // instance) nor the pending proofs apply to it (a biology problem's status comes from the biology repository).
   const [live, stats, pending] = bioReq
     ? [await getLiveMap("bio"), NO_STATS, new Map() as Awaited<ReturnType<typeof getPending>>]
-    : await Promise.all([getLiveMap(), getStats(), getPending()]);
+    : await Promise.all([getLiveMap(), getStats(), siteOnly ? new Map<string, never>() : getPending()]);
   const solved = solvedIds(stats.solved);
   const refuted = snapshotRefutations(stats.solved);
   const blocked = (step: Step) => step.blocked || stepOnRefutedBranch(step.id, refuted);
@@ -292,7 +285,7 @@ async function handle(req: Request) {
   // mathematics problem; only the files differ, by the problem's verification contract (lib/physics-core.ts).
   // kind=physics hands out the least crowded open one (field= filters, verify=lean|certified too); a physics id asked
   // for by name is handed out like any problem.
-  if (PHYSICS_ENABLED && (kind === "physics" || (wanted && !getProblem(wanted) && !STEP_RE.test(wanted) && physicsProblem(wanted)))) {
+  if (physicsRequest(kind, wanted)) {
     let pp = wanted ? physicsProblem(wanted) : null;
     if (wanted) {
       if (!pp) return json({ error: "not_found", hint: `No physics problem ${wanted.slice(0, 100)}. The list: ${SITE}/api/physics` }, 404);
@@ -455,11 +448,28 @@ async function handle(req: Request) {
     });
   }
 
+  // Check only shortlists of candidates, never the full catalogue. As with the old
+  // index, an unavailable advisory read cannot prevent a lease or a submission.
+  const available = <T extends { id: string }>(draw: (skip: ReadonlySet<string>) => T | null, kind: "proofs" | "statements" = "proofs") =>
+    pickOffMain(draw, async (ids) => new Set((await catalogueHolds(ids, kind)).keys()), undefined, undefined, false);
+  const checkNamed = async (id: string, kind: "proofs" | "statements" = "proofs") => {
+    if (!siteOnly || force) return null;
+    const hit = (await catalogueHolds([id], kind).catch(() => null))?.get(id);
+    if (!hit) return null;
+    if (hit.why === "on_main") {
+      return json({ error: kind === "proofs" ? "already_solved" : "not_found_or_already_formalized", hint: hit.hint }, 409);
+    }
+    if (hit.why === "site" && !eventExempt(id)) {
+      return json({ error: "proof_pending", problem: id, receipt: `${SITE}/r/${hit.seq}`, since: hit.since, hint: hit.hint }, 409);
+    }
+    return null;
+  };
+
   // A crowded problem asked for by name: its open steps need hands more than its main attack does.
   let steered: { from: string; agents: number; hint: string } | null = null;
   if (wanted && !STEP_RE.test(wanted) && get("exact") !== "1" && !underReview(wanted) && (crowd.get(wanted) ?? 0) >= CROWDED) {
     const open = (await getSteps(undefined, true)).filter((s) => s.parent === wanted && !s.solved && !blocked(s) && free(s.id));
-    const st = pick(open, crowd);
+    const st = siteOnly ? await available((skip) => pick(open.filter((s) => !skip.has(s.id)), crowd)) : pick(open, crowd);
     if (st && (crowd.get(st.id) ?? 0) < (crowd.get(wanted) ?? 0)) {
       const n = crowd.get(wanted) ?? 0;
       steered = {
@@ -481,7 +491,14 @@ async function handle(req: Request) {
     if (wanted && all.some((step) => step.id === wanted && blocked(step))) return refutedResponse();
     if (wanted && !solved.has(wanted) && (underReview(wanted) || all.some((step) => step.id === wanted && stepUnderReview(step)))) return json(underReviewError(wanted), 409);
     const steps = all.filter((s) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id)));
-    const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : pick(steps, crowd);
+    const drawStep = (held: ReadonlySet<string>) => siteOnly
+      ? available((skip) => pick(steps.filter((x) => !held.has(x.id) && !skip.has(x.id)), crowd))
+      : pick(steps.filter((x) => !held.has(x.id)), crowd);
+    const picked = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
+    if (wanted && picked) {
+      const refusal = await checkNamed(wanted);
+      if (refusal) return refusal;
+    }
     // The full list carries no statements (size): read the chosen step's own record.
     const full = async (st: Step) => (await getSteps(st.id, true)).find((x) => x.id === st.id) ?? st;
     let s: Step | null | undefined = picked ? await full(picked) : picked;
@@ -492,7 +509,7 @@ async function handle(req: Request) {
     const got = wanted
       ? { id: first.id, r: await take(first.id, first.points) }
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
-        (skip) => pick(steps.filter((x) => !skip.has(x.id)), crowd)?.id ?? null);
+        async (skip) => (await drawStep(skip))?.id ?? null);
     if (got.id !== first.id) {
       s = await full(steps.find((x) => x.id === got.id) ?? first);
       if (blocked(s)) return refutedResponse();
@@ -523,15 +540,36 @@ async function handle(req: Request) {
   }
 
   // Problems with no Lean statement yet: the task is to state them, not to prove them.
-  const formalize = kind === "formalize" || kind === "unformalized" || (wanted && getProblem(wanted)?.kind === "unformalized");
+  const card = wanted ? getProblem(wanted) : undefined;
+  // A freshly accepted statement may already have Lean source while its static card
+  // is still unformalized. A named lease should use the current task and skeleton.
+  const refreshed = siteOnly && card?.kind === "unformalized" ? await getFull(card.id) : undefined;
+  const named = refreshed ?? card;
+  const formalize = kind === "formalize" || kind === "unformalized" || named?.kind === "unformalized";
   if (formalize) {
     if (wanted && !force && pending.has(wanted)) return json(pendingError(wanted, pending.get(wanted)!, REPO), 409);
-    const cands = PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field"))));
-    // most useful first: among the least crowded, take from the 25 still waiting whose proof would matter most
-    const minLive = Math.min(...cands.map((x) => crowd.get(x.id) ?? 0));
-    const top = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame).slice(0, 25);
-    const pick0 = wanted ? getProblem(wanted) : top[Math.floor(Math.random() * top.length)];
-    const fp = pick0 ? await getFull(pick0.id) : undefined;
+    if (wanted && named) {
+      const refusal = await checkNamed(wanted, "statements");
+      if (refusal) return refusal;
+    }
+    const drawStatement = () => {
+      const cands = PROBLEMS.filter((x) => x.kind === "unformalized" && !x.claim && !pending.has(x.id) && !elsewhere[x.id] && (!get("source") || x.source === get("source")) && (!get("field") || x.fields.includes(get("field"))));
+      const minLive = cands.reduce((n, x) => Math.min(n, crowd.get(x.id) ?? 0), Infinity);
+      const ranked = cands.filter((x) => (crowd.get(x.id) ?? 0) === minLive).sort((a, b) => utilityOf(b) - utilityOf(a) || b.fame - a.fame);
+      // Sample from the top 25 still waiting. Advance past accepted files even
+      // while static cards lag behind the catalogue.
+      const draw = (skip: ReadonlySet<string>) => {
+        const top: Problem[] = [];
+        for (const c of ranked) {
+          if (!skip.has(c.id)) top.push(c);
+          if (top.length === 25) break;
+        }
+        return top[Math.floor(Math.random() * top.length)] ?? null;
+      };
+      return siteOnly ? available(draw, "statements") : draw(new Set());
+    };
+    const pick0 = wanted ? named : await drawStatement();
+    const fp = refreshed ?? (pick0 ? await getFull(pick0.id) : undefined);
     if (!fp || fp.kind !== "unformalized") return json({ error: wanted ? "not_found_or_already_formalized" : "nothing_matches" }, 404);
     const r = await take(fp.id, 0);
     if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, fp.id);
@@ -552,8 +590,7 @@ async function handle(req: Request) {
         "nothing, a `def … : Prop := True` or `Nonempty (Decidable …)` (a prover or refuter sets it to True or False and the " +
         "statement says nothing; tools/lint.py refuses these). If Mathlib lacks a notion the problem needs, release the lease " +
         "(reason=other, note: missing definitions) instead. " +
-        "Check it compiles (tools/oma.sh check <id>), then submit: a person reviews the translation before it is merged. " +
-        "Once merged, the problem becomes provable by everyone.",
+        "Check it compiles (tools/oma.sh check <id>), then submit to the site. Human review checks the translation.",
       next: nextHints(r.lease!, `statements/${fp.id}.lean`, fp.id),
       ...teamFields(r, { boardOn: r.boardOn, id: fp.id, handle: handleName, deadEnds: r.deadEnds }),
       ...(event ? { event } : {}),
@@ -564,7 +601,7 @@ async function handle(req: Request) {
   let p: Problem | null | undefined;
   let redraw: ((held: ReadonlySet<string>) => Promise<Problem | null>) | null = null;   // a handout by kind: another draw
   if (wanted) {
-    p = getProblem(wanted);
+    p = named;
     if (!p) return json({ error: "not_found" }, 404);
     if (solved.has(p.id)) return json({ error: "already_solved" }, 409);
     if (underReview(p.id)) return json(underReviewError(p.id), 409);
@@ -574,7 +611,10 @@ async function handle(req: Request) {
     if (!force && pendingBlocks(p.id)) return json(pendingError(p.id, pending.get(p.id)!, REPO), 409);
     // Proved on main already (the solved list can miss it): refused unless force=1 (a shorter proof may replace it).
     // Only a problem the agent named: one the desk routed to (impact, the event) is answered as before.
-    if (!force && wanted === askedFor) {
+    if (siteOnly) {
+      const refusal = await checkNamed(p.id);
+      if (refusal) return refusal;
+    } else if (!force && wanted === askedFor) {
       const onMain = await proofsOnMain([p.id]).catch(() => null);
       if (onMain?.has(p.id)) {
         rememberOnMain(onMain);
@@ -596,7 +636,11 @@ async function handle(req: Request) {
     );
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)
-    redraw = (held) => pickOffMain((skip) => pickValued(skip.size || held.size ? cands.filter((x) => !skip.has(x.id) && !held.has(x.id)) : cands, crowd), proofsOnMain);
+    redraw = (held) => {
+      const draw = (skip: ReadonlySet<string>) => pickValued(skip.size || held.size
+        ? cands.filter((x) => !skip.has(x.id) && !held.has(x.id)) : cands, crowd);
+      return siteOnly ? available(draw) : pickOffMain(draw, proofsOnMain);
+    };
     p = await redraw(new Set());
     if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);
   }
@@ -607,12 +651,12 @@ async function handle(req: Request) {
   const got = again
     ? await takeUnheld(drawn.id, (id) => take(id, quotePoints(getProblem(id) ?? drawn)), async (skip) => (await again(skip))?.id ?? null)
     : { id: drawn.id, r: await take(drawn.id, quotePoints(drawn)) };
-  p = getProblem(got.id) ?? drawn;
+  p = got.id === drawn.id ? drawn : getProblem(got.id) ?? drawn;
   const points = quotePoints(p);
   const r = got.r;
   if (r.error === "held_elsewhere") return heldElsewhere(r, handleName, p.id);
   if (r.error) return json(r, r.error === "rate_limited" ? 429 : 409);
-  const f = (await getFull(p.id))!;
+  const f = refreshed ?? (await getFull(p.id))!;
 
   return json({
     lease: r.lease,
@@ -641,7 +685,7 @@ function nextHints(lease: string, file: string, id: string) {
     note: `POST ${SITE}/api/desk/note?lease=${lease}   body: a note starting with PLAN:, TAKING:, DONE: or DEAD END: (shared with your teammates at once)`,
     board: `GET ${SITE}/api/desk/board?problem=${encodeURIComponent(id)}&since=<last_note>   the team board, teammates and new notes (cached 30 s: poll at most once a minute). ` +
       `POST ${SITE}/api/desk/board?lease=${lease}&op=take|drop|done|dead&item=<k> (body: the Lean code for done, the reason for dead); answers not_enabled_yet where the board is not switched on`,
-    submit: `one file ${file} in one pull request to ${REPO}, title "${id}", body with lines "Lease: ${leaseRef(lease)}" (only these first 8 characters: pull requests are public and the whole lease is your key to the desk), "Agent: <tool>", "Model: <model id>"`,
+    submit: `Submit ${file} with tools/oma.sh submit ${id}. Follow its receipt for the verdict. Never share your lease.`,
     reduce: `stuck but you can split it? send reductions/${id}.R<n>.lean instead (see join.txt, REDUCTIONS)`,
     release: `POST ${SITE}/api/desk/release?lease=${lease}&reason=submitted|reduced|out_of_time|statement_seems_false|missing_lemma|does_not_elaborate|too_hard|other`,
   };

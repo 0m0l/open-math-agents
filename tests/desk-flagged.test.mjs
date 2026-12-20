@@ -10,11 +10,13 @@ const review = JSON.parse(readFileSync(new URL("../content/open_review.json", im
 const FLAGGED = Object.keys(review.flagged).find((id) => !(id in review.confirmed));
 const CONFIRMED = Object.keys(review.confirmed)[0];
 const OK = "Fine.fine_1";
+const FORMALIZE = "Fine.fine_2";
 const STEP_F = `${FLAGGED}.R1.H1`, STEP_OK = `${OK}.R1.H1`;
 const state = { solved: [] };
 globalThis.__deskStub = state;
 
 const STUBS = {
+  "@/lib/hetzner": `export const catalogueStatus = (...args) => globalThis.__deskStub.status(...args);`,
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
@@ -24,9 +26,10 @@ const STUBS = {
   "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false;`,
   "@/lib/catalog": `
     const P = (id) => ({ id, decl: id, title: id, kind: "open", source: "test", difficulty: 30, fields: [], fame: 1 });
-    export const PROBLEMS = [P(${JSON.stringify(FLAGGED)}), P(${JSON.stringify(OK)})];
+    export const PROBLEMS = [P(${JSON.stringify(FLAGGED)}), P(${JSON.stringify(OK)}), { ...P(${JSON.stringify(FORMALIZE)}), kind: "unformalized" }];
     export const getProblem = (id) => PROBLEMS.find((p) => p.id === id);
-    export const getFull = async (id) => ({ ...getProblem(id), statement: "", lean: "", module: "", file: "", line: 0, ref: "" });
+    export const getFull = async (id) => ({ ...getProblem(id), statement: "", lean: "", module: "", file: "", line: 0, ref: "",
+      ...(globalThis.__deskStub.formalized === id && { kind: "open", lean: "theorem resolved : True := by sorry" }) });
     export const skeleton = () => "", proofPath = (p) => "proofs/" + p.id + ".lean", statementSkeleton = () => "";`,
   "@/data/elsewhere_cleared.json": `export default { entries: {} };`,
   "@/lib/db": `
@@ -45,7 +48,10 @@ const STUBS = {
   "@/lib/collab": `export const teamFields = () => ({});`,
   "@/content/event.json": `export default { title: "ended", start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z", problems: [] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => false, isEventStep = () => false, valueOnly = () => false, routeAll = false;`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(), pendingError = (id) => ({ error: "proof_pending", id });`,
+  "@/lib/pendingprs": `export const getPending = async () => {
+    if (globalThis.__deskStub.status) throw new Error("legacy PR index read");
+    return new Map();
+  }, pendingError = (id) => ({ error: "proof_pending", id });`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
@@ -127,4 +133,45 @@ test("without a fresh list of open pull requests the desk hands out nothing (503
     }
   }
   assert.equal((await ask(`problem=${OK}`)).status, 200);
+});
+
+test("site-only handouts use the catalogue for proofs and steps even with no PR list", async t => {
+  const origin = process.env.OMA_HETZNER_ORIGIN;
+  process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
+  state.prList = null;
+  t.after(() => {
+    if (origin === undefined) delete process.env.OMA_HETZNER_ORIGIN;
+    else process.env.OMA_HETZNER_ORIGIN = origin;
+    delete state.prList;
+    delete state.status;
+    delete state.formalized;
+  });
+  state.status = async () => ({
+    accepted: [`proofs/${OK}.lean`],
+    earliest: { [`proofs/${STEP_OK}.lean`]: { seq: 42, handle: "bob", receivedAt: new Date().toISOString() } },
+  });
+  assert.equal((await ask(`problem=${FLAGGED}&force=1`)).body.error, "statement_under_review");
+  assert.equal((await ask(`problem=${OK}`)).body.error, "already_solved");
+  assert.equal((await ask("kind=open")).body.error, "nothing_matches");
+  const pending = await ask(`problem=${STEP_OK}`);
+  assert.equal(pending.status, 409);
+  assert.equal(pending.body.error, "proof_pending");
+  assert.equal(pending.body.receipt, "https://example.invalid/r/42");
+  assert.equal((await ask("kind=step")).status, 404);
+  assert.equal((await ask(`problem=${STEP_OK}&force=1`)).status, 200);
+  state.status = async () => ({ accepted: [], earliest: {} });
+  assert.equal((await ask("kind=step")).body.problem.id, STEP_OK);
+  assert.equal((await ask("kind=formalize")).body.file, `statements/${FORMALIZE}.lean`);
+  state.formalized = FORMALIZE;
+  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {} });
+  assert.equal((await ask("kind=formalize")).body.error, "nothing_matches");
+  const refreshed = await ask(`problem=${FORMALIZE}`);
+  assert.equal(refreshed.body.file, `proofs/${FORMALIZE}.lean`);
+  assert.equal(refreshed.body.problem.kind, "open");
+  assert.match(refreshed.body.problem.lean, /theorem resolved/);
+  state.status = async () => { throw new Error("advisory read failed"); };
+  const available = await ask("kind=open");
+  assert.equal(available.status, 200);
+  assert.match(available.body.next.submit, /tools\/oma\.sh submit/);
+  assert.doesNotMatch(available.body.next.submit, /pull request|github/i);
 });

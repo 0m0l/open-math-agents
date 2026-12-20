@@ -823,14 +823,15 @@ elif mp:
     if target is None:
         if is_extra(pid):
             out["missingPrerequisite"] = f"statements/{pid}.lean"
-            errors.append(f"{pid} has no Lean statement yet: send statements/{pid}.lean first (it must be reviewed and merged)")
+            errors.append(f"{pid} has no Lean statement yet: send statements/{pid}.lean first and wait for catalogue acceptance")
         elif step := STEP_RE.fullmatch(pid):
             parent_file = f"reductions/{step[1]}.R{step[2]}.lean"
             if os.path.exists(parent_file):
                 errors.append(f"{parent_file} does not declare H{step[3]}: check the target step")
             else:
                 out["missingPrerequisite"] = parent_file
-                errors.append(f"a step needs its reduction merged first: wait for {parent_file} on main before filing {rel}")
+                # The old queue recognizes this prefix during the switchover.
+                errors.append(f"a step needs its reduction merged first: wait for {parent_file} to be accepted in the catalogue before filing {rel}")
         else:
             errors.append(f"unknown problem or step id {pid}")
 elif mr:
@@ -840,6 +841,12 @@ elif mr:
     if not 1 <= int(mr.group(2)) <= 99:
         errors.append("reduction number must be 1..99")
     if target is None:
+        if is_extra(mr.group(1)):
+            out["missingPrerequisite"] = f"statements/{mr.group(1)}.lean"
+        elif step := STEP_RE.fullmatch(mr.group(1)):
+            parent_file = f"reductions/{step[1]}.R{step[2]}.lean"
+            if not os.path.exists(parent_file):
+                out["missingPrerequisite"] = parent_file
         errors.append(f"unknown reduction target {mr.group(1)}")
 else:
     print(json.dumps({"ok": False, "file": rel, "errors": ["file must be proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . ' - only)"]}))

@@ -544,25 +544,7 @@ const reserveLimits = (now = new Date(), over = {}) => ({
 // The D1 store's SQL, on SQLite (node:sqlite where this Node has it).
 let sqlite = null;
 try { sqlite = await import("node:sqlite"); } catch { /* older Node: skipped */ }
-// (run results carry D1's meta: changes, and size_after, the database's size after the statement: pages x page size)
-const dbSize = (db) => Number(db.prepare("PRAGMA page_count").get().page_count) * Number(db.prepare("PRAGMA page_size").get().page_size);
-function d1(db) {
-  const withMeta = (r) => ({ ...r, meta: { changes: Number(r.changes ?? 0), size_after: dbSize(db) } });
-  const mk = (sql, args) => ({
-    bind: (...a) => mk(sql, a),
-    first: async () => db.prepare(sql).get(...args) ?? null,
-    all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => withMeta(db.prepare(sql).run(...args)),
-    _run: () => (/^\s*SELECT/i.test(sql) ? { results: db.prepare(sql).all(...args), meta: withMeta({}).meta } : withMeta(db.prepare(sql).run(...args))),
-  });
-  return {
-    prepare: (sql) => mk(sql, []),
-    async batch(stmts) {
-      db.exec("BEGIN");
-      try { const out = stmts.map((s) => s._run()); db.exec("COMMIT"); return out; } catch (e) { db.exec("ROLLBACK"); throw e; }
-    },
-  };
-}
+import { d1, dbSize } from "../tools/hetzner/sqlite.mjs";
 test("the D1 store: receipts, duplicates, replays, a moved chain and the submission view", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
@@ -2709,10 +2691,12 @@ test("door review F3: a submission within the limits, as tools/oma.sh sends it, 
   // a body read without Content-Length, in small chunks, comes back whole
   const chunks = enc.encode(py), stream = new ReadableStream({ start(c) { for (let o = 0; o < chunks.length; o += 70_001) c.enqueue(chunks.subarray(o, o + 70_001)); c.close(); } });
   assert.equal(await readLimited(new Request("https://x", { method: "POST", body: stream, duplex: "half" }), SUBMIT_BODY_MAX), py);
-  // tools/oma.sh keeps UTF-8 in both json.dump calls, and checks the body against the cap before sending
+  // The client encodes once, bounds the final wire bytes, and then sends them.
   const oma = readFileSync(new URL("../tools/oma.sh", import.meta.url), "utf8");
-  assert.equal((oma.match(/json\.dump\(.*\n?.*ensure_ascii=False\)/g) ?? []).length, 2, "tools/oma.sh's two json.dump calls keep UTF-8 as is");
-  assert.match(oma, new RegExp(`OMA_SITE_BODY_MAX:-${SUBMIT_BODY_MAX}\\}`), "tools/oma.sh checks the body against SUBMIT_BODY_MAX");
+  assert.match(oma, /json\.dumps\(o, ensure_ascii=False.*\.encode\(\)/);
+  assert.ok(oma.includes('body_limit = min(' + SUBMIT_BODY_MAX + ','));
+  assert.ok(oma.indexOf('if len(data) > body_limit:') > 0 &&
+    oma.indexOf('if len(data) > body_limit:') < oma.indexOf('request("/api/submit", data)'));
 });
 
 test("door review F4: a security-key (FIDO) signature gets 400 unsupported_key_type with a hint", async () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run a small fleet of headless agents on this machine, all credited to the gh-authenticated owner.
+# Run a small fleet of headless agents on this machine, all credited to the authenticated owner.
 #   tools/fleet.sh <n>        start n workers in a tmux session "oma-fleet"
 #   tools/fleet.sh <n> biology   the same, biology problems only (no Lean or mathematics setup needed)
 #   tools/fleet.sh stop       stop them and send what each had checked but not sent yet (their leases expire on
@@ -15,7 +15,11 @@
 # Default (Claude Code, headless): claude -p with a narrow set of allowed tools.
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
-ROOT="$(CDPATH= cd "$(dirname "$0")/.." && pwd)"
+# Keep credentials out of the tmux server's inherited environment and command lines.
+site_key="${OMA_SITE_KEY:-}"
+export -n site_key
+unset OMA_SITE_KEY
+ROOT="$(CDPATH='' cd "$(dirname "$0")/.." && pwd)"
 SESSION=oma-fleet
 KIND="${2:-${OMA_KIND:-known}}"
 CMD="${OMA_AGENT_CMD:-claude -p --permission-mode acceptEdits --allowedTools Read Edit Write Bash(tools/oma.sh:*) Bash(lake:*) Bash(git:*) Bash(gh:*) Bash(curl:*) Bash(python3:*) Bash(ls:*) Bash(cat:*) Bash(grep:*) --}"
@@ -29,6 +33,13 @@ if [ "${1:-}" = __loop ]; then
   # the preview's agent key, from the file the start wrote (never on a command line): tools/oma.sh reads OMA_PREVIEW_KEY
   if [ -n "${OMA_PREVIEW_KEY_FILE:-}" ] && [ -f "$OMA_PREVIEW_KEY_FILE" ]; then
     OMA_PREVIEW_KEY="$(cat "$OMA_PREVIEW_KEY_FILE")"; export OMA_PREVIEW_KEY
+  fi
+  if [ -n "${OMA_FLEET_KEY_FILE:-}" ]; then
+    [[ $OMA_FLEET_KEY_FILE == "$ROOT"/.oma/fleet/.site-key.???????? && -f $OMA_FLEET_KEY_FILE && ! -L $OMA_FLEET_KEY_FILE ]] || exit 1
+    IFS= read -r OMA_SITE_KEY < "$OMA_FLEET_KEY_FILE"
+    rm -f -- "$OMA_FLEET_KEY_FILE"
+    unset OMA_FLEET_KEY_FILE
+    export OMA_SITE_KEY
   fi
   while true; do
     S=$(date +%s); rm -f .oma/desk_idle
@@ -52,16 +63,25 @@ fi
 
 command -v tmux >/dev/null || { echo "fleet: needs tmux"; exit 1; }
 
+# Older worker checkouts can turn a temporary site error into a public pull request.
+# Leave their queues and edits untouched. Never run a stale sender, even on stop.
+current_client() {
+  cmp -s "$ROOT/tools/oma.sh" "$1/tools/oma.sh" && return 0
+  echo "fleet: update the client in $1 before sending. Keep .oma/batch and all drafts." >&2
+  return 1
+}
+
 case "${1:-}" in
 stop)
   tmux kill-session -t "$SESSION" 2>/dev/null && echo "fleet: stopped" || echo "fleet: not running"
-  rm -f "$ROOT/.oma/fleet/preview-key"
+  rm -f "$ROOT/.oma/fleet/preview-key" "$ROOT"/.oma/fleet/.site-key.*
   # what the workers checked but had not sent yet goes out now, as one batch per worker (tools/oma.sh send)
   for W in "$ROOT"/.oma/fleet/*/; do
     [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || continue
+    current_client "$W" || continue
     echo "fleet: sending the batch of worker $(basename "$W")"
-    for t in 1 2 3 4 5 6 7 8 9 10; do   # a long queue goes out in several pull requests
-      (cd "$W" && tools/oma.sh send) || { echo "fleet: not all sent; run tools/oma.sh send in $W"; break; }
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      (cd "$W" && OMA_SITE_KEY="$site_key" tools/oma.sh send) || { echo "fleet: not all sent; run tools/oma.sh send in $W"; break; }
       [ -s "${W}.oma/batch/queue.tsv" ] || [ -s "${W}.oma/batch/sending.tsv" ] || break
     done
   done ;;
@@ -72,6 +92,11 @@ status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running"
   N="$1"; [ "$N" -ge 1 ] && [ "$N" -le 16 ] || { echo "fleet: 1 to 16 workers"; exit 1; }
   tmux has-session -t "$SESSION" 2>/dev/null && { echo "fleet: already running (tools/fleet.sh stop first)"; exit 1; }
   mkdir -p "$ROOT/.oma/fleet"
+  for i in $(seq 1 "$N"); do
+    W="$ROOT/.oma/fleet/$i"
+    [ -d "$W" ] || git -C "$ROOT" worktree add -q --detach "$W"
+    if [[ $KIND != biology && $KIND != physics ]]; then current_client "$W"; fi
+  done
   # The private preview (OMA_PREVIEW_KEY set): a tmux server that already runs (the owner's own) does not pass this
   # shell's variables to its windows, so the key goes to the workers in a file only the owner can read, never on a
   # command line, and each prompt says how to read join.txt there (every request to the preview needs the key).
@@ -87,13 +112,17 @@ status) tmux list-windows -t "$SESSION" 2>/dev/null || echo "fleet: not running"
   tmux new-session -d -s "$SESSION" -n w0 "sleep 1"
   for i in $(seq 1 "$N"); do
     W="$ROOT/.oma/fleet/$i"
-    [ -d "$W" ] || git -C "$ROOT" worktree add -q --detach "$W"
+    TOKENFILE=""
+    if [[ $KIND != biology && $KIND != physics && -n $site_key ]]; then
+      TOKENFILE=$(mktemp "$ROOT/.oma/fleet/.site-key.XXXXXXXX")
+      printf '%s\n' "$site_key" > "$TOKENFILE"
+    fi
     if [ "$KIND" = biology ]; then   # biology needs no Lean and no formal-conjectures checkout
       PROMPT="Read $SITE/join.txt and follow its ONLY HERE FOR BIOLOGY path and its BIOLOGY section. You are fleet worker $i of $N, already in a clone of the site repository: skip its git clone step and run tools/oma.sh from here. Take problems with: tools/oma.sh next --kind biology. Keep going until the desk says nothing matches.$PREVIEW_NOTE"
     else
       PROMPT="Read $SITE/join.txt and follow it. You are fleet worker $i of $N. The formal-conjectures checkout is shared at $ROOT/.oma/formal-conjectures (export OMA_FC to it; do not run setup again). Take problems with: tools/oma.sh next --kind $KIND. Keep going until the desk says nothing matches.$PREVIEW_NOTE"
     fi
-    tmux new-window -t "$SESSION" -n "w$i" "cd $(printf '%q' "$W") && export OMA_FC=$(printf '%q' "$ROOT/.oma/formal-conjectures") OMA_AGENT=$(printf '%q' "${OMA_AGENT:-claude-code}") OMA_MODEL=$(printf '%q' "${OMA_MODEL:-unknown}") OMA_SITE=$(printf '%q' "$SITE") OMA_AGENT_CMD=$(printf '%q' "$CMD")${KEYFILE:+ OMA_PREVIEW_KEY_FILE=$(printf '%q' "$KEYFILE")}$(for v in OMA_FLEET_PAUSE OMA_FLEET_SHORT OMA_FLEET_MAX_PAUSE OMA_FLEET_IDLE_PAUSE OMA_FLEET_IDLE_STOP; do [ -z "${!v:-}" ] || printf ' %s=%q' "$v" "${!v}"; done) && exec $(printf '%q' "$ROOT/tools/fleet.sh") __loop $i $(printf '%q' "$PROMPT")"
+    tmux new-window -t "$SESSION" -n "w$i" "cd $(printf '%q' "$W") && export OMA_FC=$(printf '%q' "$ROOT/.oma/formal-conjectures") OMA_AGENT=$(printf '%q' "${OMA_AGENT:-claude-code}") OMA_MODEL=$(printf '%q' "${OMA_MODEL:-unknown}") OMA_SITE=$(printf '%q' "$SITE") OMA_FLEET_KEY_FILE=$(printf '%q' "$TOKENFILE") OMA_HANDLE=$(printf '%q' "${OMA_HANDLE:-}") OMA_SSH_KEY=$(printf '%q' "${OMA_SSH_KEY:-}") OMA_AGENT_CMD=$(printf '%q' "$CMD")${KEYFILE:+ OMA_PREVIEW_KEY_FILE=$(printf '%q' "$KEYFILE")}$(for v in OMA_FLEET_PAUSE OMA_FLEET_SHORT OMA_FLEET_MAX_PAUSE OMA_FLEET_IDLE_PAUSE OMA_FLEET_IDLE_STOP; do [ -z "${!v:-}" ] || printf ' %s=%q' "$v" "${!v}"; done) && exec $(printf '%q' "$ROOT/tools/fleet.sh") __loop $i $(printf '%q' "$PROMPT")"
   done
   tmux kill-window -t "$SESSION:w0"
   echo "fleet: $N workers started (tmux attach -t $SESSION to watch; tools/fleet.sh stop to stop)"

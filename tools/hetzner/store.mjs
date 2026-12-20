@@ -1,0 +1,161 @@
+import { createHash, randomBytes } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { D1SubmitStore } from "../../lib/submitstore.ts";
+import { HANDLE_RE, parseKeys } from "../../lib/submitcore.ts";
+import { d1, transaction } from "./sqlite.mjs";
+
+export const digest = value => createHash("sha256").update(value).digest("hex");
+export const random = (bytes = 16) => randomBytes(bytes).toString("hex");
+export class Refusal extends Error {
+  constructor(status, code) { super(code); this.status = status; }
+}
+export function requireThat(ok, code = "bad_request", status = 400) {
+  if (!ok) throw new Refusal(status, code);
+}
+export function setting(db, name) {
+  return db.prepare("SELECT v FROM hz_settings WHERE k=?").get(name)?.v;
+}
+export function set(db, name, value) {
+  db.prepare("INSERT OR REPLACE INTO hz_settings VALUES (?,?)").run(name, String(value));
+}
+export function audit(db, action, detail) {
+  db.prepare("INSERT INTO hz_audit(at,action,detail) VALUES (?,?,?)")
+    .run(new Date().toISOString(), action, JSON.stringify(detail));
+}
+
+// The ledger allows three direct reductions of each target. Serialize their
+// filings together, without blocking a reduction of one of their child steps.
+// Mirrors REDUCTION_FILE_RE. All other paths compete only with themselves.
+const filingGroup = `filing_group TEXT GENERATED ALWAYS AS (CASE
+  WHEN path GLOB 'reductions/?*.R[0-9].lean' THEN substr(path,1,length(path)-8)
+  WHEN path GLOB 'reductions/?*.R[0-9][0-9].lean' THEN substr(path,1,length(path)-9)
+  ELSE path END) VIRTUAL`;
+
+export async function open(path, initialize = false) {
+  const db = new DatabaseSync(path, { enableDoubleQuotedStringLiterals: false });
+  db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON");
+  if (!initialize) requireThat(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='hz_settings'").get(), "initialize_first");
+  const store = new D1SubmitStore(d1(db));
+  await store.init();
+  if (initialize) transaction(db, () => db.exec(`
+    CREATE TABLE IF NOT EXISTS hz_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS hz_audit(id INTEGER PRIMARY KEY, at TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS hz_accounts(user_id INTEGER PRIMARY KEY, handle TEXT NOT NULL COLLATE NOCASE UNIQUE);
+    CREATE TABLE IF NOT EXISTS hz_keys(
+      id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES hz_accounts, type TEXT NOT NULL,
+      credential TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, revoked_at TEXT);
+    CREATE INDEX IF NOT EXISTS hz_keys_user ON hz_keys(user_id,type);
+    CREATE TABLE IF NOT EXISTS hz_workers(
+      worker TEXT PRIMARY KEY, token_hash TEXT UNIQUE NOT NULL, public_key TEXT UNIQUE NOT NULL,
+      image TEXT NOT NULL, slots INTEGER NOT NULL, revoked_at TEXT);
+    CREATE TABLE IF NOT EXISTS hz_catalogue(
+      id INTEGER PRIMARY KEY, path TEXT NOT NULL, sha256 TEXT NOT NULL REFERENCES sub_blobs,
+      generation INTEGER NOT NULL, seq INTEGER UNIQUE REFERENCES sub_receipts,
+      ${filingGroup}, UNIQUE(path,generation));
+    CREATE INDEX IF NOT EXISTS hz_generation ON hz_catalogue(generation);
+    CREATE INDEX IF NOT EXISTS hz_content ON hz_catalogue(sha256);
+    CREATE INDEX IF NOT EXISTS hz_reductions ON hz_catalogue(filing_group) WHERE path GLOB 'reductions/*';
+    CREATE TABLE IF NOT EXISTS hz_flagged(path TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS hz_imports(
+      seq INTEGER PRIMARY KEY REFERENCES sub_receipts, pr INTEGER NOT NULL, head TEXT NOT NULL,
+      path TEXT NOT NULL, filed_at TEXT NOT NULL, UNIQUE(pr,path));
+    -- A small index of unresolved filings. The receipt number stays immutable even when
+    -- an older PR joins the queue. An unresolved earlier filing blocks only its group.
+    CREATE TABLE IF NOT EXISTS hz_pending(
+      seq INTEGER PRIMARY KEY REFERENCES sub_receipts, path TEXT NOT NULL, filed_at TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES hz_accounts, ready INTEGER NOT NULL DEFAULT 0,
+      waiting TEXT, second TEXT, pinned INTEGER, ${filingGroup});
+    CREATE INDEX IF NOT EXISTS hz_handle ON sub_receipts(handle COLLATE NOCASE,seq);
+    CREATE INDEX IF NOT EXISTS hz_order ON hz_pending(filed_at,seq);
+    CREATE INDEX IF NOT EXISTS hz_path ON hz_pending(path,filed_at,seq);
+    CREATE INDEX IF NOT EXISTS hz_order_group ON hz_pending(filing_group,filed_at,seq);
+    CREATE INDEX IF NOT EXISTS hz_waiting ON hz_pending(waiting) WHERE waiting IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS hz_attempts(
+      lease TEXT PRIMARY KEY, seq INTEGER NOT NULL REFERENCES sub_receipts, worker TEXT NOT NULL REFERENCES hz_workers,
+      generation INTEGER NOT NULL, image TEXT NOT NULL, started INTEGER NOT NULL, until INTEGER NOT NULL,
+      result TEXT, reason TEXT, signature TEXT);
+    CREATE INDEX IF NOT EXISTS hz_expiry ON hz_attempts(until) WHERE result IS NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS hz_active ON hz_attempts(seq) WHERE result IS NULL;
+    CREATE INDEX IF NOT EXISTS hz_slots ON hz_attempts(worker) WHERE result IS NULL;
+    CREATE INDEX IF NOT EXISTS hz_history ON hz_attempts(seq);
+    CREATE TABLE IF NOT EXISTS hz_credit(
+      seq INTEGER PRIMARY KEY REFERENCES sub_receipts, user_id INTEGER NOT NULL REFERENCES hz_accounts,
+      status TEXT NOT NULL CHECK(status IN ('added','modified')), filed_at TEXT NOT NULL, created_at TEXT NOT NULL,
+      delivered_at TEXT, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS hz_credit_pending ON hz_credit(due,seq) WHERE delivered_at IS NULL;
+    CREATE TRIGGER IF NOT EXISTS hz_enqueue AFTER INSERT ON sub_queue WHEN NEW.state='queued' BEGIN
+      INSERT INTO hz_pending(seq,path,filed_at,user_id)
+        SELECT seq,path,received_at,(SELECT user_id FROM hz_accounts a WHERE a.handle=r.handle)
+        FROM sub_receipts r WHERE r.seq=NEW.seq;
+    END;
+  `));
+  return { db, store };
+}
+
+// A verified handle can never be silently rebound, including on an import retry.
+export function account(db, handle, userId) {
+  requireThat(typeof handle === "string" && HANDLE_RE.test(handle) && Number.isSafeInteger(userId) && userId > 0);
+  db.prepare("INSERT OR IGNORE INTO hz_accounts VALUES (?,?)").run(userId, handle);
+  requireThat(db.prepare("SELECT 1 FROM hz_accounts WHERE user_id=? AND handle=?").get(userId, handle),
+    "identity_conflict", 409);
+}
+
+export function importKeys(db, { handle, userId, keys }) {
+  account(db, handle, userId);
+  requireThat(Array.isArray(keys) && keys.every(k => typeof k === "string" && !k.includes("\n")));
+  const parsed = parseKeys(keys.join("\n"));
+  requireThat(parsed.length === keys.length, "invalid_ssh_keys");
+  const approved = new Set(parsed.map(k => Buffer.from(k).toString("base64")));
+  const at = new Date().toISOString();
+  for (const credential of approved) {
+    db.prepare("INSERT OR IGNORE INTO hz_keys VALUES (?,?,'ssh',?,?,NULL)").run(random(), userId, credential, at);
+    requireThat(db.prepare("SELECT 1 FROM hz_keys WHERE credential=? AND user_id=?").get(credential, userId),
+      "identity_conflict", 409);
+  }
+  for (const key of db.prepare("SELECT * FROM hz_keys WHERE user_id=? AND type='ssh' AND revoked_at IS NULL").all(userId)) {
+    if (!approved.has(key.credential)) db.prepare("UPDATE hz_keys SET revoked_at=? WHERE id=?").run(at, key.id);
+  }
+}
+
+export function manageKeys(db, { action, userId, handle, id }) {
+  return transaction(db, () => {
+    account(db, handle, userId);
+    const list = () => db.prepare(`SELECT id, type, created_at AS createdAt, credential FROM hz_keys
+      WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at`).all(userId)
+      .map(({credential, ...k}) => k.type === "site" ? k : { ...k,
+        fingerprint: "SHA256:" + createHash("sha256").update(Buffer.from(credential, "base64")).digest("base64").replace(/=+$/, "") });
+    const at = new Date().toISOString();
+    if (action === "list") return { keys: list() };
+    if (action === "create") {
+      requireThat(list().filter(k => k.type === "site").length < 10, "key_limit", 429);
+      const token = "lts_" + random(32), key = random();
+      db.prepare("INSERT INTO hz_keys VALUES (?,?,'site',?,?,NULL)").run(key, userId, digest(token), at);
+      audit(db, "create", { userId, key });
+      return { keys: list(), token };
+    }
+    requireThat(action === "revoke" && typeof id === "string");
+    requireThat(db.prepare("UPDATE hz_keys SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL")
+      .run(at, id, userId).changes, "not_found", 404);
+    audit(db, "revoke", { userId, id });
+    return { keys: list() };
+  });
+}
+export function siteKey(db, authorization) {
+  const token = /^Bearer (lts_[a-f0-9]{64})$/.exec(authorization ?? "")?.[1];
+  const key = token && db.prepare(`SELECT k.id,a.handle FROM hz_keys k JOIN hz_accounts a USING(user_id)
+    WHERE k.type='site' AND k.credential=? AND k.revoked_at IS NULL`).get(digest(token));
+  requireThat(key, "invalid_site_key", 401);
+  return key;
+}
+export function sshKeys(db, handle) {
+  return db.prepare(`SELECT credential FROM hz_keys JOIN hz_accounts USING(user_id)
+    WHERE type='ssh' AND handle=? AND revoked_at IS NULL`).all(handle).map(k => Buffer.from(k.credential, "base64"));
+}
+export function generation(db) {
+  return db.prepare("SELECT coalesce(max(generation),0) AS g FROM hz_catalogue").get().g;
+}
+export function entry(db, path, gen = generation(db)) {
+  return db.prepare(`SELECT c.path,c.sha256,c.generation,b.git_blob AS gitBlob,c.seq
+    FROM hz_catalogue c JOIN sub_blobs b USING(sha256)
+    WHERE c.path=? AND c.generation<=? ORDER BY c.generation DESC LIMIT 1`).get(path, gen);
+}

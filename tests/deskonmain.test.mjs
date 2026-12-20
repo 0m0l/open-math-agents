@@ -48,3 +48,11 @@ test("no candidates: null", async () => {
   forgetOnMain();
   assert.equal(await pickOffMain(drawer([]), index([])), null);
 });
+
+test("a provisional hold never poisons later draws after a rejection", async () => {
+  forgetOnMain();
+  const draw = drawer(["a", "b"]);
+  assert.equal((await pickOffMain(draw, index(["a"]), 2, 3, false)).id, "b");
+  assert.equal(knownOnMain("a"), false);
+  assert.equal((await pickOffMain(draw, index([]), 2, 3, false)).id, "a");
+});

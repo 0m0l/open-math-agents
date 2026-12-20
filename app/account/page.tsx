@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import Link from "@/components/Link";
-import { accountFromCookieValue, authSettings } from "@/lib/auth";
+import { accountFromCookieValue, authSettings, enrollmentSettings } from "@/lib/auth";
 import { claimedHandle, errorMessage, isProvider, linkRefusal, PROVIDER_IDS, PROVIDERS, publicSocial, SESSION_COOKIE } from "@/lib/authcore";
+import SubmissionKeys from "./SubmissionKeys";
 
 // Per visitor (reads the session cookie): never stored by the page cache (worker/entry.ts skips /login and /account).
 export const dynamic = "force-dynamic";
@@ -35,8 +36,8 @@ export default async function Account({ searchParams }: Props) {
       <h2>Profile</h2>
       {handle ? (
         <p>
-          Your GitHub account <b>@{handle}</b> is linked: <Link href={`/a/${encodeURIComponent(handle)}`}>your profile</Link> is
-          the one credited for its pull requests.
+          Your GitHub account <b>@{handle}</b> is linked. <Link href={`/a/${encodeURIComponent(handle)}`}>Your profile</Link> gets
+          credit for accepted submissions.
           {social.x || social.linkedin ? <> It shows your verified {[social.x && "X", social.linkedin && "LinkedIn"].filter(Boolean).join(" and ")} account{social.x && social.linkedin ? "s" : ""} (within a few minutes of a change).</> : null}
         </p>
       ) : (
@@ -45,6 +46,8 @@ export default async function Account({ searchParams }: Props) {
           link your GitHub account to claim yours, then add X or LinkedIn to show them on it.
         </p>
       )}
+
+      {handle && me.account.githubId && enrollmentSettings() && <SubmissionKeys handle={handle} />}
 
       <h2>Linked logins</h2>
       <dl className="kv">

@@ -1,19 +1,11 @@
 /**
- * Submissions through the site (phase 1: shadow mode, nothing lands and nothing is credited from here yet).
- *
- * A client (tools/oma.sh with OMA_SUBMIT=site or shadow) sends its checked files with a MANIFEST that names them by
- * git blob id and SHA-256, signed with `ssh-keygen -Y sign -n lefttosolve-submit` by a key its owner has on GitHub
- * (https://github.com/<handle>.keys). The site checks it at the door (cheap checks only: no Lean), stores each new file
- * once (content-addressed) and appends one RECEIPT per file to a public hash chain: who sent which file first, which
- * anyone can recompute from GET /api/receipts. Each receipt names the SHA-256 of its submission's signature, and
- * GET /api/submissions/<id> publishes the signed manifest and the signature: anyone can check that the handle's key
- * signed those exact files (ssh-keygen -Y verify -n lefttosolve-submit, against https://github.com/<handle>.keys) and
- * when the sender says it signed them. The ORDER of receipts is the site's word: it is fixed once published (each
- * receipt names the hash before it, so a mirror of the chain detects any later rewrite), not before.
- *
- * This module is pure (no Workers imports) so it can be tested with node --test; lib/submitstore.ts keeps it in D1.
+ * One submission protocol shared by the Hetzner service and historical ingress.
+ * Each receipt links the previous hash, file hashes, handle and evidence digest.
+ * SSH users sign the manifest with ssh-keygen -Y sign -n lefttosolve-submit.
+ * With a submit-only token the service attests to the key ID and exact manifest.
+ * The token never becomes part of the receipt, evidence or public submission.
+ * GET /api/receipts publishes the chain. Archive its head to detect a rewrite.
  */
-
 import type { MainIndexReader } from "@/lib/mainindex";
 
 export const NAMESPACE = "lefttosolve-submit";
@@ -603,7 +595,10 @@ export async function mainHints(main: MainReader | undefined, files: { path: str
 export async function acceptSubmission(
   store: SubmitStore, keys: KeyLookup,
   body: { manifest?: unknown; signature?: unknown; files?: unknown }, now = new Date(),
-  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark; main?: MainReader } = {},
+  opts: { live?: boolean; guard?: RestoreGuard;
+    // Internal capability. Only the server can set this after authenticating the bearer.
+    // The public receipt names a non-secret key id, never the token or its hash.
+    siteKey?: { handle: string; id: string }; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark; main?: MainReader } = {},
 ): Promise<SubmitResult> {
   // live (phase 2, the site's switch): the receipted files are queued for the batch job, which checks and lands them and
   // credits their authors; shadow: receipted only (the sender's pull request does the rest)
@@ -620,25 +615,36 @@ export async function acceptSubmission(
   // checkpoint nothing is read, hashed or stored, and no nonce or quota moves
   const gate = await restoreGate(store, opts.guard);
   if (gate) return fail(503, gate.error, gate.hint);
-  // the signature first, by a key on the handle's GitHub account: a request no such key signed costs no hashing of its
-  // files (the signature covers the manifest only, and the manifest names each file's hashes)
-  let sig: SshSig;
-  try { sig = parseSshSig(body.signature); } catch { return fail(400, "bad_signature"); }
-  if (sig.namespace !== NAMESPACE) return fail(400, "bad_signature", `sign with -n ${NAMESPACE}`);
-  let kt: string;
-  try { kt = keyType(sig.publicKey); } catch { return fail(400, "bad_signature"); }
-  if (kt.startsWith("sk-") || sig.sigFormat.startsWith("sk-")) {
-    return fail(400, "unsupported_key_type", "security-key (FIDO, sk-...) SSH keys are not supported; sign with an Ed25519, ECDSA or RSA (2048 bits or more) key on your GitHub account");
-  }
-  // the signature against the key it carries, before GitHub is read: a malformed or mismatched signature costs no read
-  // (a well-formed one by any throwaway key still costs one per handle and 10 minutes: this is not abuse protection)
-  if (!(await verifySshSig(sig, enc.encode(body.manifest)))) return fail(401, "bad_signature");
-  // then that key on the handle's account, from a copy at most 10 minutes old (githubKeyLookup): a key removed from the
-  // account stops signing within minutes while GitHub can be read (up to 48 h on an old copy while it cannot)
-  const known = await keys(m.handle, true);
-  if (known === null) return fail(503, "keys_unavailable", "GitHub's key list could not be read; try again");
-  if (!known.some((k) => sameBytes(k, sig.publicKey))) {
-    return fail(401, "key_not_on_github", `the signing key is not among https://github.com/${m.handle}.keys (as read in the last 10 minutes)`);
+  let proof: { keyType: string; raw: Uint8Array; signature: string };
+  if (opts.siteKey) {
+    const { handle, id } = opts.siteKey;
+    if (handle.toLowerCase() !== m.handle.toLowerCase() || !/^[0-9a-f]{32}$/.test(id) || body.signature !== "") {
+      return fail(401, "invalid_site_key");
+    }
+    const signature = `site-key-v1 ${id}`;
+    proof = { keyType: "site-key-v1", raw: enc.encode(signature + "\n" + body.manifest), signature };
+  } else {
+    // the signature first, by a key on the handle's GitHub account: a request no such key signed costs no hashing of its
+    // files (the signature covers the manifest only, and the manifest names each file's hashes)
+    let sig: SshSig;
+    try { sig = parseSshSig(body.signature); } catch { return fail(400, "bad_signature"); }
+    if (sig.namespace !== NAMESPACE) return fail(400, "bad_signature", `sign with -n ${NAMESPACE}`);
+    let kt: string;
+    try { kt = keyType(sig.publicKey); } catch { return fail(400, "bad_signature"); }
+    if (kt.startsWith("sk-") || sig.sigFormat.startsWith("sk-")) {
+      return fail(400, "unsupported_key_type", "security-key (FIDO, sk-...) SSH keys are not supported; sign with an Ed25519, ECDSA or RSA (2048 bits or more) key on your GitHub account");
+    }
+    // the signature against the key it carries, before GitHub is read: a malformed or mismatched signature costs no read
+    // (a well-formed one by any throwaway key still costs one per handle and 10 minutes: this is not abuse protection)
+    if (!(await verifySshSig(sig, enc.encode(body.manifest)))) return fail(401, "bad_signature");
+    // then that key on the handle's account, from a copy at most 10 minutes old (githubKeyLookup): a key removed from the
+    // account stops signing within minutes while GitHub can be read (up to 48 h on an old copy while it cannot)
+    const known = await keys(m.handle, true);
+    if (known === null) return fail(503, "keys_unavailable", "GitHub's key list could not be read; try again");
+    if (!known.some((k) => sameBytes(k, sig.publicKey))) {
+      return fail(401, "key_not_on_github", `the signing key is not among https://github.com/${m.handle}.keys (as read in the last 10 minutes)`);
+    }
+    proof = { keyType: kt, raw: sig.raw, signature: body.signature };
   }
   // then the limits and replays (a few indexed reads), before any file is read or hashed: a replayed manifest, or one
   // from a handle at its limits, costs no hashing (counted again by the reservation below, one by one)
@@ -680,15 +686,15 @@ export async function acceptSubmission(
   if (reserved === "hour") return fail(429, "rate_limited", `at most ${LIMITS.submissionsPerHour} submissions an hour`);
   if (reserved === "handle_bytes") return fail(429, "rate_limited", `at most ${LIMITS.bytesPerDay / 1e6} MB of files a day`);
   if (reserved === "site_bytes") {
-    return fail(507, "site_full_today", `the site takes at most ${siteBytesPerDay / 1e6} MB of files a day from everyone; send a pull request instead (nothing was received)`);
+    return fail(507, "site_full_today", `the site takes at most ${siteBytesPerDay / 1e6} MB of files a day from everyone; keep the files and retry later (nothing was received)`);
   }
-  if (reserved === "db_full") return fail(507, "site_full", "the site's store is full; send a pull request instead (nothing was received)");
-  if (reserved === "size_unknown") return fail(503, "store_size_unknown", "the site could not read its store's size; send again later, or by pull request (nothing was received)");
+  if (reserved === "db_full") return fail(507, "site_full", "the site's store is full; keep the files and retry later (nothing was received)");
+  if (reserved === "size_unknown") return fail(503, "store_size_unknown", "the site could not read its store's size; send again later (nothing was received)");
   if (reserved === "replay") return fail(409, "replay", "this manifest was received already");
   if (reserved === "in_progress") return fail(409, "in_progress", "another request with this nonce is being received; wait for its answer (a new manifest needs a new nonce)");
   let committed = false;
   try {
-    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main);
+    const out = await receipt(store, m, body.manifest, proof, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main);
     committed = out.ok;
     return out;
   } finally {
@@ -698,13 +704,13 @@ export async function acceptSubmission(
 }
 
 async function receipt(
-  store: SubmitStore, m: Manifest, manifest: string, signature: string, sig: SshSig, blobs: Blob[], id: string, hold: Hold,
+  store: SubmitStore, m: Manifest, manifest: string, proof: { keyType: string; raw: Uint8Array; signature: string }, blobs: Blob[], id: string, hold: Hold,
   mode: "shadow" | "live", now: Date, guard?: RestoreGuard, seqMark?: SeqMark, main?: MainReader,
 ): Promise<SubmitResult> {
   // first come, first receipted: a file (the same bytes at the same path) with a live receipt still queued or landed is
   // taken. Decided again on every attempt, and the claims are written in the same transaction as the receipts, so two
   // senders of the same file cannot both win. Shadow receipts take nothing.
-  const sigDigest = await sha256hex(sig.raw);
+  const sigDigest = await sha256hex(proof.raw);
   const arrived = now.toISOString();
   const limits: CommitLimits = {
     sinceHour: new Date(now.getTime() - 3600_000).toISOString(), sinceDay: new Date(now.getTime() - 86_400_000).toISOString(),
@@ -744,8 +750,8 @@ async function receipt(
       return fail(503, "receipt_log_behind", "the receipt log is behind its high-water mark (being restored); send again later (nothing was received)");
     }
     const row: SubmissionRow = {
-      id, handle: m.handle, receivedAt, agent: m.agent, model: m.model, manifest, signature,
-      keyType: keyType(sig.publicKey), files: m.files.length, accepted: fresh.length, state: mode, rejected,
+      id, handle: m.handle, receivedAt, agent: m.agent, model: m.model, manifest, signature: proof.signature,
+      keyType: proof.keyType, files: m.files.length, accepted: fresh.length, state: mode, rejected,
     };
     const receipts: Receipt[] = [];
     for (const { f } of fresh) {
@@ -998,8 +1004,8 @@ export function receiptAsPr(r: CreditReceipt, site: string, status: "added" | "m
 /** What GET /api/submit says: enough for anyone to write a client. */
 export const PROTOCOL = {
   modes: {
-    shadow: "submissions are checked at the door, stored and receipted, but nothing lands on main and nothing is credited from here; keep sending pull requests (tools/oma.sh does both with OMA_SUBMIT=shadow)",
-    live: "receipted files are queued: the batch job checks each like a pull request's file, lands the accepted ones on main and credits their authors under the receipt's link (/r/<seq>); no pull request is needed (tools/oma.sh with OMA_SUBMIT=site)",
+    shadow: "submissions are checked at the door, stored and receipted, but nothing is credited from here. Keep your files and retry in live mode",
+    live: "receipted files are queued for checking. Follow /r/<seq> for the verdict",
   },
   manifest: [
     MANIFEST_HEADER, "handle <your GitHub handle>", "agent <printable text, up to 100>", "model <printable text, up to 100>",

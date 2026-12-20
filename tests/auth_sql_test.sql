@@ -1,6 +1,8 @@
 -- The login tables and rules of supabase/migrations/030_social_login.sql, through the site's own entry point (oma_api),
--- on a database holding only 002_api_gate.sql and 030 (applied twice). Run by tests/test_auth_sql.sh.
+-- on a database holding only 002_api_gate.sql and 030. Apply 036 twice to check repeatable upgrades.
 \set ON_ERROR_STOP on
+\ir ../supabase/migrations/036_submission_identity.sql
+\ir ../supabase/migrations/036_submission_identity.sql
 insert into oma_private.config (key, value) values ('api_secret', repeat('k', 40))
   on conflict (key) do update set value = excluded.value;
 
@@ -29,6 +31,8 @@ begin
   a := (r->>'account')::uuid;
   perform t_eq(r->'identities'->0->>'handle', null, 'Google keeps no handle');
   perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('s1')))->>'account', a::text, 'the session names the account');
+  perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('s1')))->>'github_id', null, 'Google alone cannot issue submission keys');
+  perform t_eq(has_function_privilege('anon', 'public.oma_auth_session(text)', 'EXECUTE')::text, 'false', 'session identity remains private');
 
   -- X before GitHub: refused, and the session is left as it was
   perform t_eq(t_link('link', t_s('s1'), t_s('s2'), 'x', '2244994945', 'octo_x', 'Octo')->>'error', 'needs_github', 'X needs GitHub first');
@@ -43,6 +47,7 @@ begin
   perform t_eq(r->>'ok', 'true', 'GitHub links');
   perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('s1')))->>'error', 'no_session', 'the old session ends');
   perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('s2')))->>'account', a::text, 'the new session is the same account');
+  perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('s2')))->>'github_id', '583231', 'the session attests the GitHub subject');
   r := t_link('link', t_s('s2'), t_s('s3'), 'x', '2244994945', 'octo_x', 'Octo');
   perform t_eq(r->>'ok', 'true', 'X links after GitHub');
   r := t_link('link', t_s('s3'), t_s('s4'), 'linkedin', '782bbtaQ', 'dropped', 'Octo Cat');
@@ -76,6 +81,7 @@ begin
 
   -- Unlink: GitHub goes, the profile shows nothing; the last way to log in stays
   perform t_eq(t_api('auth_unlink', json_build_object('session', t_s('s5'), 'provider', 'github'))->>'ok', 'true', 'GitHub unlinks');
+  perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('s5')))->>'github_id', null, 'unlink ends key management');
   r := t_api('auth_social', json_build_object('handle', 'octocat'));
   perform t_eq(coalesce(r->>'x', '') || coalesce(r->>'linkedin', ''), '', 'no GitHub, nothing shown');
   perform t_eq(t_api('auth_unlink', json_build_object('session', t_s('s5'), 'provider', 'github'))->>'error', 'not_linked', 'not linked twice');
@@ -90,6 +96,8 @@ begin
   perform t_eq(t_api('auth_social', json_build_object('handle', 'renamed'))->>'x', 'first_holder', 'first holder shown');
   r := t_link('login', null, t_s('w1'), 'github', '9002', 'Renamed', null);
   perform t_eq((select handle from oma_identities where provider = 'github' and subject = '9001'), null, 'the old holder no longer claims it');
+  perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('v2')))->>'github_id', null, 'the old session cannot manage the reused handle');
+  perform t_eq(t_api('auth_session', json_build_object('id_hash', t_s('w1')))->>'github_id', '9002', 'the new holder supplies a distinct subject');
   perform t_eq(t_api('auth_social', json_build_object('handle', 'renamed'))->>'x', null, 'the new holder shows only its own links');
 
   -- Logout, expiry, refusals

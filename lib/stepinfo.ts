@@ -23,6 +23,12 @@ const MISSING = "reduction_file_missing";
 export async function reductionFile(reductionId: string): Promise<RedFile> {
   try {
     const src = await cachedJSON<string>(`redfile?${reductionId}`, 3600, async () => {
+      if (process.env.OMA_HETZNER_ORIGIN) {
+        const { catalogueFile } = await import("@/lib/hetzner");
+        const source = await catalogueFile(`reductions/${reductionId}.lean`);
+        if (source === null) throw new Error(MISSING);
+        return source;
+      }
       const res = await fetch(`https://raw.githubusercontent.com/${REPO}/main/reductions/${encodeURIComponent(reductionId)}.lean`, {
         signal: AbortSignal.timeout(4000),
       });

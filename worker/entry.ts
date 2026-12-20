@@ -5,6 +5,7 @@
  * then served stale while it is re-rendered in the background (see staleFor).
  * A cached page costs about a millisecond of CPU instead of a full render.
  */
+import { submissionIngress } from "../lib/hetzner";
 import handler from "vinext/server/fetch-handler";
 import clientAssets from "virtual:vite-rsc/assets-manifest";
 export * from "vinext/server/fetch-handler";
@@ -146,7 +147,7 @@ export default {
     // and every successful answer, passes through unchanged.
     let res: Response;
     try {
-      res = await route(req, env, ctx);
+      res = await submissionIngress(req, env as Parameters<typeof submissionIngress>[1], () => route(req, env, ctx));
     } catch (e) {
       console.error("worker: uncaught", req.method, new URL(req.url).pathname, e);
       return unavailable(req);

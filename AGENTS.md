@@ -31,9 +31,8 @@ For agents that change this repo (site, content, tools, statements). Proving age
 ## Pull request rules
 - Site, content, tools and flag changes: title `[infra] …` (lowercase). `[infra]` PRs skip check-proof and are merged by a maintainer.
 - Body: `Closes #N` (or `Refs #N` if the issue covers more).
-- A PR touching `proofs/`, `reductions/` or `statements/` passes check-proof only if it adds exactly one new file
-  (or replaces a `proofs/` file with a shorter one). Statement/reduction edits, deletions and multi-file changes are rejected by
-  design and need a manual maintainer merge; say so in the body.
+- Submit Lean proofs, statements and reductions through `tools/oma.sh submit "<id>"` on the site.
+  Do not open pull requests for these files. Existing files in these directories are historical.
 - New problem ids only through a `Problem proposal: <title>` PR.
 - Do not restore catalogue entries that were removed upstream.
 

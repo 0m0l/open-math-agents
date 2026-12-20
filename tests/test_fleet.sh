@@ -13,7 +13,7 @@ check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 export TMUX_TMPDIR="$T/tmux"; mkdir -p "$TMUX_TMPDIR"
 trap 'tmux kill-server 2>/dev/null; rm -rf "$T"' EXIT
 
-git init -q "$T/repo"; mkdir -p "$T/repo/tools"; cp "$ROOT/tools/fleet.sh" "$T/repo/tools/"
+git init -q "$T/repo"; mkdir -p "$T/repo/tools"; cp "$ROOT/tools/fleet.sh" "$ROOT/tools/oma.sh" "$T/repo/tools/"
 (cd "$T/repo" && git add -A && git -c user.name=t -c user.email=t@t commit -qm init)
 # the stand-in agent: logs the prompt (its last argument) and the model; with STUB_IDLE it leaves the empty-desk marker
 cat > "$T/agent.sh" <<'EOF'
@@ -26,6 +26,21 @@ EOF
 chmod +x "$T/agent.sh"
 export STUB_LOG="$T/agent.log"; : > "$STUB_LOG"
 cd "$T/repo"
+
+# A tmux worker may inherit an old token. Only this invocation's private key file is authoritative.
+mkdir -p "$T/repo/.oma/fleet"
+token=$(mktemp "$T/repo/.oma/fleet/.site-key.XXXXXXXX")
+printf '%s\n' 'lts_test_value' > "$token"
+cat > "$T/credential.sh" <<'EOF'
+#!/usr/bin/env bash
+[[ $OMA_SITE_KEY == lts_test_value && ! -e $TOKEN_PATH && $* != *lts_test_value* ]] && touch "$RESULT"
+mkdir -p .oma
+touch .oma/desk_idle
+EOF
+chmod +x "$T/credential.sh"
+TOKEN_PATH="$token" RESULT="$T/token.ok" OMA_SITE_KEY=stale OMA_FLEET_KEY_FILE="$token" OMA_AGENT_CMD="$T/credential.sh" \
+  OMA_FLEET_IDLE_STOP=1 timeout 5 bash tools/fleet.sh __loop 1 "read the protocol" >/dev/null
+check "the math worker consumes its private credential once, outside the prompt" "[ -f '$T/token.ok' ] && [ ! -e '$token' ]"
 
 # The worker loop alone (what each tmux window runs), with short pauses.
 mkdir -p "$T/w" && cd "$T/w"
@@ -78,4 +93,9 @@ check "mathematics: the prompt shares the formal-conjectures checkout and asks f
 check "  and, off the preview, says nothing of a preview key" "! grep -q 'X-Preview-Key' '$STUB_LOG' && [ ! -e .oma/fleet/preview-key ]"
 bash tools/fleet.sh stop > /dev/null
 
+# Reused worktrees predate the change to site-only submissions.
+printf '#!/bin/sh\ntouch "%s"\n' "$T/old-client-ran" > .oma/fleet/1/tools/oma.sh
+mkdir -p .oma/fleet/1/.oma/batch
+echo 'pending' > .oma/fleet/1/.oma/batch/queue.tsv
+check "start and stop never launch a stale PR sender" "! bash tools/fleet.sh 1 > /dev/null 2>&1 && bash tools/fleet.sh stop > /dev/null 2>&1 && [ ! -e '$T/old-client-ran' ]"
 [ $FAILS = 0 ] && echo "ALL PASS" || { echo "$FAILS FAILED"; exit 1; }
