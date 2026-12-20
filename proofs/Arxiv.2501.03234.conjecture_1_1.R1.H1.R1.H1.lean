@@ -166,3 +166,4 @@ theorem OMA.solution : OMA.R_Arxiv_2501_03234_conjecture_1_1_R1_H1_R1.H1 := by
   · rw [if_neg h, if_pos (by omega), zero_add]
     congr 1
     rw [mod_eq_sub_mod (by omega), mod_eq_of_lt (by omega)]
+-- refresh: shorter proof of the same statement (comment only)
