@@ -297,3 +297,4 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R22_H1_R2_H1_R1.H
   calc ∑ j ∈ T.image (Nat.log 2), ∑ m ∈ T with Nat.log 2 m = j, (m : ℝ)⁻¹
       ≤ ∑ j ∈ T.image (Nat.log 2), b j := sum_le_sum (fun j _ => hblock j)
     _ ≤ ε := (Set.mem_Iio.mp hsmall).le
+-- refresh: shorter proof of the same statement (comment only)
