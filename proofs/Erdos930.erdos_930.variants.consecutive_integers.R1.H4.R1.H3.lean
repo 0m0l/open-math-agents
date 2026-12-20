@@ -64,7 +64,7 @@ lemma Q : ∀ m, 26700 ≤ m →
     exact h
   | succ m hm ih =>
     rw [prod_range_succ, prod_range_succ]
-    refine mul_le_mul ih ?_
+    refine Nat.mul_le_mul ih ?_
     have h1 : (41580*(m+1-1492)+9546)/9547 ≤ Lf (m+1) :=
       le_max_of_le_right (le_max_right _ _)
     omega
@@ -83,7 +83,7 @@ lemma exp_bound : exp (51/40) < 18/5 := by
 
 theorem main : ∀ m : ℕ, 26700 ≤ m →
     (51:ℝ)/40*m ≤ log ((∏ i ∈ range m, Lf (i+1) : ℕ) : ℝ) -
-      log (m.factorial : ℝ) := by
+      Real.log (m.factorial : ℝ) := by
   intro m hm
   have hq := Q m hm
   rw [prod_mul_distrib, prod_mul_distrib, prod_const, prod_const,
@@ -100,7 +100,7 @@ theorem main : ∀ m : ℕ, 26700 ≤ m →
     linarith
   have hlog := log_le_log hl hqR
   rw [log_mul (by positivity) hf.ne', log_mul (by positivity) hPpos.ne',
-    log_pow, log_pow] at hlog
+    Real.log_pow, Real.log_pow] at hlog
   have h185 : (51:ℝ)/40 ≤ log 18 - log 5 := by
     rw [← log_div (by norm_num) (by norm_num), le_log_iff_exp_le (by norm_num)]
     exact exp_bound.le
