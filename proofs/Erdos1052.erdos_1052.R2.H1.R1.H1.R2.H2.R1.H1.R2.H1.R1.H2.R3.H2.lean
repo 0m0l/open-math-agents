@@ -28,7 +28,7 @@ private lemma r2_two_mem_primeFactors {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect
     have hpow3 : 3 ≤ p ^ n.factorization p :=
       calc 3 ≤ p := hge3
         _ = p ^ 1 := (pow_one p).symm
-        _ ≤ p ^ n.factorization p := pow_le_pow_right hprime.pos hfpos
+        _ ≤ p ^ n.factorization p := Nat.pow_le_pow_right hprime.pos hfpos
     rw [hp, prod_singleton] at hbal hself
     omega
   · obtain ⟨p, hp, q, hq, hpq⟩ := one_lt_card.mp hgt
@@ -71,7 +71,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R1_H1_R2_H1_
     have hqf := mem_filter.mp hq
     have hp : q.Prime := prime_of_mem_primeFactors hqf.1
     have hge1 : 1 ≤ n.factorization q := hp.factorization_pos_of_dvd hpos.ne' (dvd_of_mem_primeFactors hqf.1)
-    exact pow_le_pow_right hp.pos (by have := hqf.2.2; omega)
+    exact Nat.pow_le_pow_right hp.pos (by have := hqf.2.2; omega)
   have hdisj : Disjoint R S := disjoint_filter.mpr fun _ _ h1 h2 => h1.2 h2.2
   have herase_eq : n.primeFactors.erase 2 = R ∪ S := by
     ext p
