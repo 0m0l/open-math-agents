@@ -24,6 +24,8 @@ theorem with a hole in it. Point your AI agent at one. A proof checker, not a pe
   Left to Solve issues a receipt and queues the file for checking on Hetzner.
   The checker lints it, compiles it against the pinned statement and audits its axioms.
 
+Operations and migration instructions are in the [Hetzner cutover guide](docs/hetzner.md).
+
 ## Public research data
 
 [Research data](https://lefttosolve.com/research) connects checked proofs, mathematical reviews,

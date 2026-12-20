@@ -62,6 +62,14 @@ printf '{"file":"%s","verdict":"accepted","reason":"fixture"}' "$1" > "$2"
   };
   await run("git", ["init", "-q"], { cwd, env });
   const client = (...args) => run("bash", ["tools/oma.sh", ...args], { cwd, env, timeout: 30_000 });
+  delete env.OMA_HANDLE;
+  const login = await client("login");
+  assert.ok(!JSON.stringify(login).includes(token));
+  assert.equal(readFileSync(file(".oma/me"), "utf8").trim(), user.handle);
+  env.OMA_HANDLE = "different";
+  await assert.rejects(client("login"), e => e.code === 1 && e.stderr.includes("different handle"));
+  env.OMA_HANDLE = user.handle;
+  calls.length = 0;
   const proof = "theorem α : True := trivial\n";
   writeFileSync(file("proofs/A.lean"), proof);
   const { stdout } = await client("submit", "A");

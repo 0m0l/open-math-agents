@@ -39,11 +39,18 @@ export async function POST(req: Request): Promise<Response> {
     if (res.status === 429) return reply({ error: "key_limit" }, 429);
     if (res.status === 404 && action === "revoke") return reply({ error: "not_found" }, 404);
     if (!res.ok) return unavailable();
-    const result = await res.json() as { keys: { id: string; createdAt: string }[]; token?: string };
-    const keys = result.keys.map(({ id, createdAt }) => {
+    const result = await res.json() as {
+      keys: { id: string; createdAt: string; type: string; fingerprint?: string }[];
+      token?: string;
+    };
+    const keys = result.keys.map(({ id, createdAt, type, fingerprint }) => {
       if (typeof id !== "string" || !KEY_ID.test(id) || typeof createdAt !== "string" ||
           new Date(createdAt).toISOString() !== createdAt) throw new Error("invalid key record");
-      return { id, createdAt };
+      if (type === "site") return { id, createdAt, type };
+      if (type === "ssh" && typeof fingerprint === "string" && /^SHA256:[A-Za-z0-9+/]{43}$/.test(fingerprint)) {
+        return { id, createdAt, type, fingerprint };
+      }
+      throw new Error("invalid key type or fingerprint");
     });
     if (action !== "create") return reply({ keys });
     if (typeof result.token !== "string" || !/^lts_[a-f0-9]{64}$/.test(result.token)) return unavailable();

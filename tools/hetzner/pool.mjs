@@ -39,8 +39,8 @@ function claim(db, w, now) {
   }
   const busy = db.prepare("SELECT count(*) AS n FROM hz_attempts WHERE worker=? AND result IS NULL").get(w.worker);
   if (busy.n >= w.slots) return { job: null };
-  const row = db.prepare(`SELECT p.seq,p.path,p.second,p.pinned,r.sha256 FROM hz_pending p INDEXED BY hz_order
-    JOIN sub_receipts r ON r.seq=p.seq WHERE p.ready<=? AND (p.second IS NULL OR p.second!=?)
+  const row = db.prepare(`SELECT p.seq,p.path,p.second,p.pinned,r.sha256 FROM hz_pending p INDEXED BY hz_claim_order
+    JOIN sub_receipts r ON r.seq=p.seq WHERE p.ready<9007199254740991 AND p.ready<=? AND (p.second IS NULL OR p.second!=?)
     AND (NOT EXISTS (SELECT 1 FROM hz_flagged WHERE path=p.path)
       OR EXISTS (SELECT 1 FROM hz_catalogue WHERE path=p.path))
     AND NOT EXISTS (SELECT 1 FROM hz_pending earlier WHERE earlier.filing_group=p.filing_group

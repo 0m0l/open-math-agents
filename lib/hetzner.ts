@@ -7,12 +7,12 @@ type Binding = {
   SUBMISSIONS?: { prepare(sql: string): { first(): Promise<unknown> } };
 };
 
-function httpsOrigin(value?: string) {
+export function httpsOrigin(value?: string) {
   if (!value || !value.startsWith("https://") || new URL(value).origin !== value) throw Error("invalid submission origin");
   return value;
 }
 
-const forwarded = /^\/(?:api\/(?:submit|receipts|queue|submissions\/[a-f0-9]{24}|catalogue|files\/[a-f0-9]{64})|r\/[1-9]\d*)\/?$/;
+const forwarded = /^\/(?:api\/(?:submit|receipts|queue|imports\/[1-9]\d*|submissions\/[a-f0-9]{24}|catalogue|files\/[a-f0-9]{64})|r\/[1-9]\d*)\/?$/;
 
 export async function submissionIngress(req: Request, binding: Binding, legacy: () => Promise<Response>): Promise<Response> {
   const url = new URL(req.url);
@@ -45,8 +45,8 @@ export async function submissionIngress(req: Request, binding: Binding, legacy: 
     }
   }
   if (!write && req.method !== "GET") return Response.json({ error: "legacy_queue_disabled" }, { status: 410 });
-  if (write) {
-    headers.set("Content-Type","application/json");
+  if (write) headers.set("Content-Type","application/json");
+  if (path === "/api/submit") {
     const auth = payload.headers.get("authorization");
     if (auth?.startsWith("Bearer lts_")) headers.set("Authorization", auth);
   }

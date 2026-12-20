@@ -176,12 +176,21 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
       if (body) return file(db, body[1], auth);
       if (path === "/api/catalogue") return catalogue(db, query);
       if (path === "/api/submit") return json({
+        ...(auth ? { authenticatedHandle: siteKey(db, auth).handle } : {}),
         enabled: live, mode: live ? "live" : "paused", manifest: PROTOCOL.manifest,
         limits: { ...PROTOCOL.limits, dbMaxBytes, siteBytesPerDay }, paths: PROTOCOL.paths,
         sign: "Sign with a registered SSH key in namespace lefttosolve-submit, or use Authorization Bearer with a submit-only key and an empty signature.",
         post: PROTOCOL.post, receipts: PROTOCOL.receipts, rejected: PROTOCOL.rejected,
         status: "GET /r/<seq> or /api/submissions/<id>", head: await store.head(),
       });
+      const imported = /^\/api\/imports\/([1-9]\d*)$/.exec(path);
+      if (imported) {
+        const pr = integer(imported[1]);
+        const rows = db.prepare(`SELECT path,seq,head,filed_at AS filedAt FROM hz_imports
+          WHERE pr=? ORDER BY seq`).all(pr);
+        return rows.length ? json({ pr, receipts: rows.map(r => ({ ...r, url: "/r/" + r.seq })) })
+          : json({ error: "not_found" }, 404);
+      }
       if (path === "/api/history") {
         const handle = query.get("handle");
         requireThat(handle && HANDLE_RE.test(handle));

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { submissionIngress, catalogueFile } from "../lib/hetzner.ts";
 import { CONSENT_V1, gitBlobId, MANIFEST_HEADER } from "../lib/submitcore.ts";
 import { d1 } from "../tools/hetzner/sqlite.mjs";
-import { control, fence, verifyHistory } from "../tools/hetzner/admin.mjs";
+import { control, fence, reviews, verifyHistory } from "../tools/hetzner/admin.mjs";
 import { digest, manageKeys, open, random, setting, set } from "../tools/hetzner/store.mjs";
 import { handler } from "../tools/hetzner/service.mjs";
 import { pool, register, signingBytes } from "../tools/hetzner/pool.mjs";
@@ -260,4 +262,18 @@ for (const action of ["pause", "revoke"]) test("a concurrent " + action + " veto
   assert.equal((await store.head()).seq,0);
   for (const table of ["sub_submissions","sub_nonces","sub_blobs","hz_pending"])
     assert.equal(db.prepare("SELECT count(*) n FROM "+table).get().n,0);
+});
+
+test("review holds match the desk, and a bad refresh keeps the last good set", async t => {
+  const { db } = await setup(t);
+  const dir = mkdtempSync(join(tmpdir(), "hz-reviews-"));
+  t.after(() => rmSync(dir, { recursive:true, force:true }));
+  const files = ["maintainer","community"].map(f => join(dir,f));
+  writeFileSync(files[0], JSON.stringify({ flagged:{ A:{} }, confirmed:{ B:{} } }));
+  writeFileSync(files[1], JSON.stringify({ flagged:{ B:{}, C:{} } }));
+  reviews(db,files);
+  writeFileSync(files[0],"{}");
+  assert.throws(() => reviews(db,files), /missing_flags/);
+  assert.deepEqual(db.prepare("SELECT path FROM hz_flagged ORDER BY path").all().map(r => r.path),
+    ["proofs/A.lean","proofs/C.lean"]);
 });

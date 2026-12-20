@@ -9,12 +9,14 @@ import { syncHistory } from "./history.mjs";
 
 export function reviews(db, paths) {
   requireThat(paths.length === 2);
-  const flags = new Set();
-  for (const path of paths) {
-    const { flagged } = JSON.parse(readFileSync(path,"utf8"));
-    requireThat(flagged && typeof flagged === "object" && !Array.isArray(flagged), "missing_flags");
-    for (const id of Object.keys(flagged)) flags.add("proofs/" + id + ".lean");
-  }
+  const [maintainer, community] = paths.map(path => JSON.parse(readFileSync(path,"utf8")));
+  const map = x => x && typeof x === "object" && !Array.isArray(x);
+  requireThat(map(maintainer.flagged) && map(maintainer.confirmed) && map(community) &&
+    (community.flagged === undefined || map(community.flagged)), "missing_flags");
+  // Match reviewOf in lib/outcome.ts. Maintainer confirmation supersedes
+  // a previous community flag, including after a corrected statement.
+  const flags = new Set(Object.keys({ ...community.flagged, ...maintainer.flagged })
+    .filter(id => !Object.hasOwn(maintainer.confirmed, id)).map(id => "proofs/" + id + ".lean"));
   transaction(db, () => {
     db.exec("DELETE FROM hz_flagged");
     const insert = db.prepare("INSERT INTO hz_flagged VALUES (?)");

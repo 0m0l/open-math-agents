@@ -79,7 +79,10 @@ export async function POST(req: Request) {
   const batchesAt = typeof b.batchesAt === "string" && !Number.isNaN(Date.parse(b.batchesAt)) && Date.parse(b.batchesAt) <= Date.parse(at)
     ? new Date(b.batchesAt).toISOString() : undefined;
   // kept two hours: if the merger stops posting, the list fades out instead of blocking problems forever
-  await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
+  // Keep the proposals and research notes feed. The retired math lane may
+  // still report progress, but can no longer replace the desk's snapshot.
+  const legacy = !process.env.OMA_HETZNER_ORIGIN;
+  if (legacy) await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
   let prs = 0;
   let listed = new Set<number>();
   if (Array.isArray(b.prs)) {
@@ -104,7 +107,7 @@ export async function POST(req: Request) {
     // open: every open pull request's number, before the problem-id filter above ([batch] titles fail it), less the
     // rejected ones (as view=earliest): the queue's filing-order hold (app/api/queue/route.ts)
     const open = openPrNumbers(b.prs);
-    await writeSnapshot(kv, PRS_KEY, "prs", { at, queue, open, ...(listedFrom ? { listedFrom } : {}) }, list);
+    if (legacy) await writeSnapshot(kv, PRS_KEY, "prs", { at, queue, open, ...(listedFrom ? { listedFrom } : {}) }, list);
     prs = list.length;
     listed = new Set(list.map((p) => p.pr));
   }
@@ -126,6 +129,7 @@ export async function POST(req: Request) {
 /** GET ?handle=<GitHub handle>: where each recent submission of that person stands (also on /a/<handle>). */
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
+  const site = !!process.env.OMA_HETZNER_ORIGIN;
   // view=earliest&paths=<file>,...&by=<author> (1 to 200 files): for each file, the earliest open pull request still in
   // the running (not rejected) for it from an author other than `by`, from the merger's published list (matched by its
   // file when the merger publishes one, else by its title, the problem id, case-insensitively, in the folder its kind
@@ -133,6 +137,7 @@ export async function GET(req: Request) {
   // was taken. The batch job (tools/batch_pr.sh) keeps the merger's filing order with it: an earlier open pull request
   // from another author goes first. Public data.
   if (params.get("view") === "earliest") {
+    if (site) return json({ error: "pr_queue_retired", hint: "Use /api/queue?view=earliest with the same paths and by parameters for receipt numbers and filing times." }, 410);
     const paths = (params.get("paths") ?? "").split(",").filter(Boolean);
     const by = (params.get("by") ?? "").toLowerCase();
     if (paths.length === 0 || paths.length > 200 || !paths.every((x) => SUBMISSION_PATH_RE.test(x)) || !HANDLE_RE.test(by)) {
@@ -149,6 +154,7 @@ export async function GET(req: Request) {
   if (!HANDLE_RE.test(handle)) return json({ error: "bad_request", hint: "GET /api/pending?handle=<your GitHub handle>" }, 400);
   const openRejectionsUrl = `/api/pending?handle=${handle}&view=open-rejections`;
   if (params.get("view") === "open-rejections") {
+    if (site) return json({ error: "pr_queue_retired", hint: `See /api/pending?handle=${handle} for recent receipts and /r/<seq> for each verdict.` }, 410);
     const cursor = params.get("before");
     if (cursor !== null && (!/^[1-9][0-9]*$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) {
       return json({ error: "bad_request", hint: "before must be a positive pull request number" }, 400);
@@ -162,16 +168,18 @@ export async function GET(req: Request) {
       submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
     }, { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
   }
-  const { list, items, now } = await submissionsOf(handle, await getProfile(handle));
+  // The desk events used before cutover are no longer needed to find submissions.
+  const { list, items, now, receiptsAvailable, ledgerAvailable } = await submissionsOf(handle, site ? null : await getProfile(handle));
+  const partial = site && (!receiptsAvailable || !ledgerAvailable);
   return NextResponse.json(
     {
       handle,
       asOf: list?.at ?? null,
-      openRejections: openRejectionsUrl,
+      ...(site ? { receiptsAvailable, ledgerAvailable } : { openRejections: openRejectionsUrl }),
       queue: list ? { ...list.queue, note: "Checks start roughly in the order the pull requests were opened. expectedMinutes is an estimate from the last hour's verdicts, and null when that hour had fewer than 6 (too few to quote)." } : null,
       sentNow: now ? { waitingBefore: now.waiting, expectedMinutes: now.minutes } : null,
       submissions: items.map((s) => ({ ...s, meaning: submissionMeaning(s) })),
     },
-    { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } },
+    { headers: { "Cache-Control": partial ? "no-store" : "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } },
   );
 }

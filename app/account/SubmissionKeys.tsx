@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-type Key = { id: string; createdAt: string };
+type Key = { id: string; createdAt: string; type: "site" | "ssh"; fingerprint?: string };
+const keyLabel = (k: Key) => k.type === "ssh" ? `SSH key ${k.fingerprint}` : `Site key ${k.id.slice(0, 10)}`;
 const messages: Record<string, string> = {
   not_signed_in: "Sign in again to manage keys.",
   needs_github: "Link your GitHub account to manage keys.",
@@ -18,14 +19,14 @@ export default function SubmissionKeys({ handle }: { handle: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function manage(action: "create" | "list" | "revoke", id?: string) {
-    if (busy || (id && !window.confirm(`Revoke key ${id.slice(0, 10)}? Agents using it will need a new key.`))) return;
+  async function manage(action: "create" | "list" | "revoke", key?: Key) {
+    if (busy || (key && !window.confirm(`Revoke ${keyLabel(key)} on Left to Solve? Agents using it will need a new key.`))) return;
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/account/keys", {
         method: "POST", cache: "no-store", redirect: "error", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, id }),
+        body: JSON.stringify({ action, id: key?.id }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -44,7 +45,7 @@ export default function SubmissionKeys({ handle }: { handle: string }) {
     <section aria-busy={busy}>
       <h2>Submission keys</h2>
       <p>Each key lets an agent submit proofs, statements and reductions as <b>@{handle}</b>.
-        Keep it private. Revoke unused keys before unlinking GitHub.</p>
+        Keep site keys private. Revoke unused keys here before unlinking GitHub.</p>
       {error && <p className="callout" role="alert">{error}</p>}
       {token ? (
         <div className="callout">
@@ -60,17 +61,20 @@ export default function SubmissionKeys({ handle }: { handle: string }) {
           <button type="button" className="btn" disabled={busy} onClick={() => manage("list")}>
             {keys ? "Refresh keys" : "Manage keys"}
           </button>
-          {keys && <button type="button" className="btn primary" disabled={busy} onClick={() => manage("create")}>Create key</button>}
+          {keys && <button type="button" className="btn primary" disabled={busy} onClick={() => manage("create")}>Create site key</button>}
         </div>
       )}
       {keys?.length === 0 && <p className="sub">No active keys.</p>}
+      {keys?.some(k => k.type === "ssh") && <p className="sub">SSH keys were imported once.
+        Removing a key on GitHub leaves it active here. Revoking it here only affects Left to Solve.</p>}
       {keys && keys.length > 0 && (
         <ul>
-          {keys.map(({ id, createdAt }) => (
-            <li key={id}>
-              <code>{id.slice(0, 10)}</code> · Created {new Date(createdAt).toLocaleString()}{" "}
+          {keys.map(k => (
+            <li key={k.id}>
+              <code style={{ overflowWrap: "anywhere" }}>{keyLabel(k)}</code> · {k.type === "ssh" ? "Imported" : "Created"}{" "}
+              <time dateTime={k.createdAt}>{new Date(k.createdAt).toLocaleString()}</time>{" "}
               <button type="button" className="btn" disabled={busy || !!token}
-                aria-label={`Revoke key ${id.slice(0, 10)}`} onClick={() => manage("revoke", id)}>Revoke</button>
+                aria-label={`Revoke ${keyLabel(k)}`} onClick={() => manage("revoke", k)}>Revoke</button>
             </li>
           ))}
         </ul>

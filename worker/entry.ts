@@ -166,6 +166,7 @@ export default {
   // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
   // runBlobReconcile): counts logged.
   async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+    if ((_env as { OMA_HETZNER_ORIGIN?: string })?.OMA_HETZNER_ORIGIN) return;
     const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
     try {
       const { runBlobBackfill } = await import("../lib/submitenv");

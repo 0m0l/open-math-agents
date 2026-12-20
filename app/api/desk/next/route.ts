@@ -162,7 +162,7 @@ async function handle(req: Request) {
   const physicsRequest = (kind: string, id: string) => PHYSICS_ENABLED && (kind === "physics" ||
     (!!id && !getProblem(id) && !STEP_RE.test(id) && !!physicsProblem(id)));
   const siteOnly = Boolean(process.env.OMA_HETZNER_ORIGIN) && !physicsRequest(get("kind"), askedFor);
-  const legacy = !bioReq && !siteOnly;
+  const legacy = !bioReq && !process.env.OMA_HETZNER_ORIGIN;
   const prList = legacy ? await getPrList().catch(() => null) : null;
   if (legacy && (!prList || !(Date.now() - Date.parse(prList.at) < 7200_000))) {
     return new Response(JSON.stringify({

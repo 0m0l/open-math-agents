@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { gitBlobId, verifyChain } from "../lib/submitcore.ts";
+import { handler } from "../tools/hetzner/service.mjs";
 import { ingest } from "../tools/hetzner/import.mjs";
 import { digest, entry, open, set, setting, sshKeys } from "../tools/hetzner/store.mjs";
 
@@ -76,6 +77,11 @@ test("PR imports preserve earlier filing, chain order, numeric owner and bytes w
     .map(r => [r.seq, r.user_id]), [[2,8],[1,7],[3,7]]);
   await assert.rejects(load("pr", [{ ...first, head: commit }]), /pr_changed/);
   assert.equal((await store.head()).seq, 3);
+  const api = handler({ db, store });
+  const result = await (await api(new Request("https://site.test/api/imports/91"))).json();
+  assert.deepEqual(result.receipts.map(r => r.url), ["/r/1","/r/3"]);
+  assert.ok(result.receipts.every(r => r.filedAt === filed && r.head === pr.head));
+  assert.equal((await api(new Request("https://site.test/api/imports/88"))).status,404);
   set(db, "activated", "1");
   await assert.rejects(load("pr", []), /import_closed/);
 });

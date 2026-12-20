@@ -11,7 +11,8 @@ import { getProblem } from "@/lib/catalog";
 import { recentQueue, etaMinutes, queuePlace, type QueueKind } from "@/lib/queueplace";
 
 /**
- * Where each submission of one contributor stands, from data the site already has (no GitHub call from here):
+ * In site mode the coordinator supplies current verdicts and the ledger keeps historical PR credits.
+ * Before cutover, use the same three sources as older clients (no GitHub call from here):
  *  - the merger's list of open pull requests (tools/merger_loop.sh publish_pending, every 15 minutes, KV PRS_KEY): who
  *    opened each one, whether its check is running, done and waiting for the verdict, or rejected (with the reason);
  *  - the credit ledger (lib/ledger.ts): every merged pull request, that is every accepted submission;
@@ -31,6 +32,8 @@ export type Submission = {
   targets?: string[];
   id: string;
   pr: number | null;
+  receipt?: number;
+  path?: string;
   url: string | null;
   at: string;
   /** Reason of a rejection, when the merger recorded it. */
@@ -45,6 +48,14 @@ export type Submission = {
   line?: string;
   /** Set when the submission is blocked rather than waiting its turn. */
   blocker?: string;
+};
+export type SubmissionFeed = {
+  items: Submission[];
+  list: PrList | null;
+  now: { waiting: number; minutes: number | null } | null;
+  ledgerAvailable: boolean;
+  /** Absent before cutover. False means the coordinator could not supply a complete page. */
+  receiptsAvailable?: boolean;
 };
 
 /** A catalogue problem that is not `unformalized` already has its Lean statement. */
@@ -70,6 +81,7 @@ const fresh = (l: PrList | null | undefined): l is PrList => !!l && Date.now() -
 /** The merger's latest list (cached 5 minutes per isolate, never past its own two hours), or the last good one this
  *  isolate read while that is under two hours old, or null. */
 export async function getPrList(): Promise<PrList | null> {
+  if (process.env.OMA_HETZNER_ORIGIN) return null;
   if (mem && Date.now() - mem.at < 300_000 && fresh(mem.list)) return mem.list;  // 5 min: the parse of ~60k rows dominated CPU
   let list: PrList | null = null;
   try {
@@ -196,10 +208,47 @@ async function mergedOf(h: string): Promise<{ merged: Pick<LedgerEntry, "pr" | "
   };
 }
 
+const receiptStates = new Map<string, SubmissionState>([
+  ["queued", "queued"], ["claimed", "checking"], ["accepted", "accepted"],
+  ["landed", "accepted"], ["rejected", "rejected"], ["quarantined", "fault"],
+]);
+
+async function siteHistory(origin: string, handle: string): Promise<Submission[]> {
+  const { httpsOrigin } = await import("@/lib/hetzner");
+  const { HANDLE_RE, PATH_RE, receiptUrl } = await import("@/lib/submitcore");
+  if (!HANDLE_RE.test(handle)) throw Error("invalid handle");
+  const response = await fetch(httpsOrigin(origin) + "/api/history?handle=" + encodeURIComponent(handle), {
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3500),
+  });
+  if (!response.ok) throw Error("receipt history unavailable");
+  const { rows } = await response.json() as { rows: {
+    seq: number; path: string; receivedAt: string; state: string; reason: string | null;
+  }[] };
+  if (!Array.isArray(rows) || rows.length > 100) throw Error("invalid receipt history");
+  const seen = new Set<number>();
+  return rows.map(({ seq, path, receivedAt, state: raw, reason }) => {
+    const state = receiptStates.get(raw);
+    if (!state || !Number.isSafeInteger(seq) || seq < 1 || seen.has(seq) ||
+        typeof path !== "string" || !PATH_RE.test(path) || typeof receivedAt !== "string" ||
+        !Number.isFinite(Date.parse(receivedAt)) || (reason != null && typeof reason !== "string")) {
+      throw Error("invalid receipt");
+    }
+    seen.add(seq);
+    return {
+      state, receipt: seq, path, id: path.slice(path.indexOf("/") + 1, -5),
+      pr: null, url: receiptUrl(SITE, seq, path), at: new Date(receivedAt).toISOString(),
+      ...(reason && (state === "rejected" || state === "fault") ? { reason: reason.slice(0, 600) } : {}),
+    };
+  });
+}
+
 /** Every recent submission of `handle`, newest first. */
-export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: number | null } | null }> {
+export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<SubmissionFeed> {
   const h = handle.toLowerCase();
-  const [list, own] = await Promise.all([getPrList(), mergedOf(h)]);
+  const origin = process.env.OMA_HETZNER_ORIGIN;
+  const [list, own, receipts] = await Promise.all([
+    getPrList(), mergedOf(h), origin ? siteHistory(origin, h).catch(() => null) : undefined,
+  ]);
   const items: Submission[] = [];
   const seenPr = new Set<number>();
   const seenId = new Set<string>();
@@ -212,6 +261,7 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
   // The public pending API keeps its bounded, open-first view. The profile counts all known PRs
   // before pagination, with the ledger taking precedence over a stale open snapshot.
   const batches = limit === "profile" ? mergedBatches(merged, profile?.solutions) : null;
+  for (const receipt of receipts ?? []) add(receipt);
   if (list) for (const s of openStates(list, h).values()) {
     if (!s.pr || !batches?.has(s.pr)) add(s);
   }
@@ -224,9 +274,10 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     add({ state: "accepted", id: e.id, pr: e.pr, url: prUrl(e.pr), at: e.merged_at,
       ...(ids && ids.size > 1 ? { targets: [...ids] } : {}) });
   }
-  // The desk's events: verdicts it recorded, and proofs sent whose pull request is not listed yet.
+  // Desk events describe the old PR workflow. Never reconstruct a site's queue
+  // from lease releases, even when the coordinator is temporarily unavailable.
   const recent = Date.now() - 12 * 3600_000;
-  for (const e of profile?.events ?? []) {
+  if (!origin) for (const e of profile?.events ?? []) {
     if (e.kind === "rejected" || e.kind === "fault") {
       const pr = prOf(e.detail);
       add({ state: e.kind, id: e.problem_id, pr, url: pr ? prUrl(pr) : null, at: e.created_at });
@@ -235,7 +286,8 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     }
   }
   items.sort((a, b) => b.at.localeCompare(a.at));
-  return { list, ledgerAvailable: own.available, items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
+  return { list, ledgerAvailable: own.available, ...(origin ? { receiptsAvailable: receipts !== null } : {}),
+    items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
 }
 
 export const STATE_TEXT: Record<SubmissionState, string> = {
@@ -253,6 +305,13 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
 const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh, sync its checkout with upstream main before filing again. See ${SITE}/join.txt.`;
 
 export function submissionMeaning(s: Submission): string {
+  if (s.receipt) {
+    if (s.state === "accepted") return "Accepted by the verifier. Credit may take time to appear.";
+    if (s.state === "rejected") return "Review the receipt, fix the file and run tools/oma.sh check before submitting again.";
+    if (s.state === "fault") return "Verification paused for review. Keep the receipt and wait for an update.";
+    if (s.state === "checking") return "A verifier is checking this file.";
+    return "Queued for verification. Keep the receipt to follow progress.";
+  }
   if (s.state === "sent" && s.pr != null) return "Submission recorded. Check the existing pull request for updates";
   if (s.state === "rejected" && !s.reason) return "Check the pull request and its check logs for the rejection reason before pushing a correction";
   if (s.state === "rejected" && s.reason?.startsWith("already proved: "))

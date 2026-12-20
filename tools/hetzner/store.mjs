@@ -66,7 +66,8 @@ export async function open(path, initialize = false) {
       user_id INTEGER NOT NULL REFERENCES hz_accounts, ready INTEGER NOT NULL DEFAULT 0,
       waiting TEXT, second TEXT, pinned INTEGER, ${filingGroup});
     CREATE INDEX IF NOT EXISTS hz_handle ON sub_receipts(handle COLLATE NOCASE,seq);
-    CREATE INDEX IF NOT EXISTS hz_order ON hz_pending(filed_at,seq);
+    CREATE INDEX IF NOT EXISTS hz_claim_order ON hz_pending(filed_at,seq)
+      WHERE ready<9007199254740991;
     CREATE INDEX IF NOT EXISTS hz_path ON hz_pending(path,filed_at,seq);
     CREATE INDEX IF NOT EXISTS hz_order_group ON hz_pending(filing_group,filed_at,seq);
     CREATE INDEX IF NOT EXISTS hz_waiting ON hz_pending(waiting) WHERE waiting IS NOT NULL;

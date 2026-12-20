@@ -1,8 +1,9 @@
 import Link from "@/components/Link";
 import ProfileTime, { SnapshotAdvice } from "@/components/ProfileTime";
 import type { Profile } from "@/lib/db";
-import { REPO_URL } from "@/lib/site";
-import { submissionMeaning, type Submission, type PrList } from "@/lib/submissions";
+import { REPO_URL, SITE } from "@/lib/site";
+import { REDUCTION_FILE_RE } from "@/lib/steps";
+import { submissionMeaning, type Submission, type SubmissionFeed } from "@/lib/submissions";
 import { recentQueue } from "@/lib/queueplace";
 import { OTHER_LABELS, OTHERS_PER_AUTHOR } from "@/lib/otherprs-core";
 import type { OthersFeed } from "@/lib/otherprs";
@@ -13,12 +14,7 @@ type Context = { h: string; pages: ProfileQuery };
 type Section = "submissions" | "proofs" | "activity" | "notes";
 type Page = ReturnType<typeof paginate>;
 type Labels = Record<string, string>;
-export type SubmissionFeed = {
-  items: Submission[];
-  list: PrList | null;
-  now: { waiting: number; minutes: number | null } | null;
-  ledgerAvailable: boolean;
-};
+export type { SubmissionFeed };
 
 function Pager({ ctx, section, page }: { ctx: Context; section: Section; page: Page }) {
   const { current, last, start, rows, total } = page;
@@ -73,11 +69,16 @@ function Points({ proof }: { proof: Proof }) {
 
 const problem = (id: string) => <Link href={`/p/${encodeURIComponent(id)}`}>{id}</Link>;
 const prLink = (pr: number) => <a href={`${REPO_URL}/pull/${pr}`}>PR #{pr}</a>;
+const receiptOrigin = SITE.replace(/\/$/, "") + "/r/";
+const receiptNumber = (url: string) => url?.startsWith(receiptOrigin) ? /^([1-9]\d*)(?:#|$)/.exec(url.slice(receiptOrigin.length))?.[1] : undefined;
+const creditKey = (pr: number | null, receipt: string | number | undefined, id: string) =>
+  (receipt ? "r/" + receipt : pr) + ":" + id;
 const minutes = (m: number) => m < 90 ? `${m} min` : `${Math.round(m / 60)} h`;
 
 function SubmissionRow({ s, proofs, snapshot }: { snapshot?: string; s: Submission; proofs: Map<string, Proof> }) {
   const targets = s.targets ?? [s.id];
-  const proof = s.state === "accepted" && targets.length === 1 ? proofs.get(s.pr + ":" + s.id) : undefined;
+  const problemId = (s.path && REDUCTION_FILE_RE.exec(s.path)?.[1]) || s.id;
+  const proof = s.state === "accepted" && targets.length === 1 ? proofs.get(creditKey(s.pr, s.receipt, s.id)) : undefined;
   const tone = s.state === "accepted" ? "ok" : s.state === "fault" || s.state === "rejected" ? "bad" : "";
   // Desk events lack a published reason and blocker. A newer PR list must
   // not grant fresh instructions to an old, unmatched rejection.
@@ -91,37 +92,45 @@ function SubmissionRow({ s, proofs, snapshot }: { snapshot?: string; s: Submissi
   </>;
   return (
     <div className="history-row">
-      <span className={`chk ${tone}`}>{states[s.state]}</span>
+      <span className={`chk ${tone}`}>{s.receipt && s.state === "accepted" ? "Accepted" : states[s.state]}</span>
       <div>
-        {problem(s.id)} {s.pr && prLink(s.pr)}
+        {problem(problemId)} {s.pr && prLink(s.pr)}
+        {s.receipt && s.url && <a href={s.url}>Receipt #{s.receipt}</a>}
+        {s.path && <small>{s.path}</small>}
         {targets.length > 1 && <details><summary>{targets.length} targets in this PR</summary>
           {targets.map(id => {
             const match = proofs.get(s.pr + ":" + id);
             return <div key={id}>{problem(id)} {match && <Points proof={match} />}</div>;
           })}
         </details>}
-        {s.state === "rejected" ?
+        {s.state === "rejected" && !s.receipt ?
           <SnapshotAdvice at={s.reason || s.blocker ? snapshot : undefined}>{details}</SnapshotAdvice> :
           details}
       </div>
       <ProfileTime iso={s.at} />
-      {proof ? <Points proof={proof} /> : s.state === "accepted" && <span className="profile-points"><small>{targets.length > 1 ? "See targets" : "No linked proof score"}</small></span>}
+      {proof ? <Points proof={proof} /> : s.state === "accepted" && <span className="profile-points"><small>
+        {s.receipt ? (s.path?.startsWith("proofs/") ? "No linked score yet" : "Verified file") :
+          targets.length > 1 ? "See targets" : "No linked proof score"}
+      </small></span>}
     </div>
   );
 }
 
 export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: SubmissionFeed; proofs: Proof[] }) {
   const { h, pages } = ctx;
-  const { items, list, now, ledgerAvailable } = feed;
+  const { items, list, now, ledgerAvailable, receiptsAvailable } = feed;
+  const site = receiptsAvailable !== undefined;
+  const available = receiptsAvailable ?? !!list;
   const q = scalar(pages.q).trim().slice(0, 400);
   if (!items.length && !q) return <section id="submissions" className="panel profile-list">
     <h2>Submissions</h2>
-    <p className="sub">{list && ledgerAvailable ? "No PRs or desk submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
+    <p className="sub">{available && ledgerAvailable ? "No submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
   </section>;
-  const matches = q ? items.filter(s => submissionMatches(s, q)) : items;
-  const { filtered, controls } = filters(ctx, "submissions", "status", matches, states, s => s.state);
+  const matches = q ? items.filter(s => submissionMatches(s, q) || (s.receipt && ("#" + s.receipt).includes(q))) : items;
+  const labels = site ? { ...states, accepted: "Accepted" } : states;
+  const { filtered, controls } = filters(ctx, "submissions", "status", matches, labels, s => s.state);
   const page = paginate(filtered, pages.submissions ?? "");
-  const credits = new Map(proofs.map(p => [proofPr(p.pr_url) + ":" + p.problem_id, p]));
+  const credits = new Map(proofs.map(p => [creditKey(proofPr(p.pr_url), receiptNumber(p.pr_url), p.problem_id), p]));
   const snapshot = ledgerAvailable && list && recentQueue(list) ? list.at : undefined;
   const prs = items.filter(s => s.pr !== null).length;
   return (
@@ -130,22 +139,24 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
         <form action={`/a/${encodeURIComponent(h)}#submissions`} role="search" aria-label="Search submissions">
           {(["proofs", "credit", "event", "activity", "notes", "kind", "days", "status"] as const).map(k =>
             scalar(pages[k]) && <input key={k} type="hidden" name={k} value={scalar(pages[k]).slice(0, 400)} />)}
-          <input key={q} type="search" name="q" aria-label="Problem ID or PR number" maxLength={400} defaultValue={q} placeholder="Problem ID or PR" />
+          <input key={q} type="search" name="q" aria-label="Problem ID, receipt or PR number" maxLength={400} defaultValue={q} placeholder={site ? "Problem ID, receipt or PR" : "Problem ID or PR"} />
           <button className="btn">Search</button>
           {q && <Link href={profileHref(h, pages, "submissions", { q: "", submissions: "", status: "" })}>Clear</Link>}
         </form>
       </div>
-      <p className="sub">{prs} linked PRs · {items.length - prs} unmatched records · Each batch counts once. Totals cover the available history.</p>
-      {(!list || !ledgerAvailable) && <p className="callout">Partial results. {!list && "Open PR snapshot unavailable. "}{!ledgerAvailable && "Merge ledger unavailable."}</p>}
+      <p className="sub">{site ? <>{items.length - prs} recent receipts · {prs} historical PRs</> :
+        <>{prs} linked PRs · {items.length - prs} unmatched records · Each batch counts once. Totals cover the available history.</>}</p>
+      {(!available || !ledgerAvailable) && <p className="callout">Partial results. {!available && (site ? "Recent receipts unavailable. " : "Open PR snapshot unavailable. ")}{!ledgerAvailable && "Historical credits unavailable."}</p>}
       {controls}
       {filtered.some(s => s.state === "sent" && !s.pr) && <p className="sub">Sent · The checker has yet to link these desk records to a PR.</p>}
-      {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} snapshot={snapshot} />)}
+      {page.rows.map((s, i) => <SubmissionRow key={s.receipt ? "r/" + s.receipt : s.pr ?? s.id + s.at + i} s={s} proofs={credits} snapshot={snapshot} />)}
       <Pager ctx={ctx} section="submissions" page={page} />
       <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide · {now.waiting} waiting · {now.minutes != null && (list?.queue.perHour ?? 0) >= 6 ? <>est. ~{minutes(now.minutes)} until a verdict for a new submission, from {list?.queue.perHour} verdicts in the last hour (merges and rejections; approximate)</> : <>no time estimate (fewer than 6 verdicts in the last hour)</>} · </>}
         <a href={`/api/pending?handle=${encodeURIComponent(h)}`}>Recent status JSON</a></p>
       <details><summary>How to read these counts</summary>
-        <p>Sent means the desk recorded a submission. The checker refreshes roughly every 15 minutes. A completed check may still need a verdict. A merged PR can contain several proofs, statements or reductions. Each verified proof has its own points record below.</p>
-        <p>Counts reflect available records. Closed, unmerged PRs can disappear from the recent history. The JSON feed lists up to 40 recent records.</p>
+        {site ? <p>This list shows up to 100 recent receipts, one per file, plus historical credits. A receipt records delivery. Open it for the verdict.</p> :
+          <p>Sent means the desk recorded a submission. The checker refreshes roughly every 15 minutes. A completed check may still need a verdict. A merged PR can contain several proofs, statements or reductions.</p>}
+        <p>Each verified proof has its own points record below. The JSON feed lists up to 40 recent records.</p>
       </details>
     </section>
   );
@@ -161,11 +172,11 @@ export function Proofs({ ctx, proofs, badge, title }: { ctx: Context; proofs: Pr
       {!proofs.length ? <p>No checked proof yet.</p> : <>
         {controls}
         {page.rows.map(s => {
-          const id = s.problem_id, pr = proofPr(s.pr_url);
+          const id = s.problem_id, pr = proofPr(s.pr_url), receipt = receiptNumber(s.pr_url);
           return <div className="history-row" key={s.pr_url + id}>
             <span className="chk ok">✓ Verified</span>
             <div>{problem(id)} <small>{title(id) !== id && <>{title(id)} · </>}{badge(s)}</small>
-              {pr && prLink(pr)} <Link href={`/c/${encodeURIComponent(id)}/${ctx.h}`}>Certificate</Link>
+              {receipt ? <a href={`/r/${receipt}`}>Receipt #{receipt}</a> : pr && prLink(pr)} <Link href={`/c/${encodeURIComponent(id)}/${ctx.h}`}>Certificate</Link>
             </div>
             <ProfileTime iso={s.created_at} />
             <Points proof={s} />
@@ -211,7 +222,7 @@ export function Activity({ ctx, rows, title }: { ctx: Context; rows: Profile["ev
   return (
     <section id="activity" className="panel profile-list">
       <h2>Recent activity</h2>
-      <p className="sub">Filters count recent desk events. Pages group them by problem, latest first. See <a href="#submissions">Submissions</a> for merge status.</p>
+      <p className="sub">Filters count recent desk events. Pages group them by problem, latest first. See <a href="#submissions">Submissions</a> for verification status.</p>
       {controls}
       {page.rows.map(group => {
         const latest = group[0], id = latest.problem_id;

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Left to Solve: the reference client. Read /join.txt on the site first.
 #   tools/oma.sh setup
+#   tools/oma.sh login             verify OMA_SITE_KEY and remember only its handle
 #   tools/oma.sh tokens <id> [--usage REQUEST_ID | --record REQUEST_ID INPUT OUTPUT | --share | --withdraw]
 #   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
 #                     biology only: [--challenge SLUG] one of the open problems of a grand challenge (/biology/challenges);
@@ -1504,6 +1505,42 @@ case "$cmd" in
   *) if [[ -s $BATCH_DIR/queue.tsv || -s $BATCH_DIR/sending.tsv ]]; then batch_identity check || exit 1; fi ;;
 esac
 case "$cmd" in
+login)
+  [[ $# == 0 && $site_key =~ ^lts_[a-f0-9]{64}$ ]] ||
+    die "set OMA_SITE_KEY from $SITE/account in your environment. Never pass a key as an argument"
+  batch_lock
+  trap batch_unlock EXIT
+  owner=$(site_handle 2>/dev/null) || owner=login
+  batch_identity check "$owner" || exit 1
+  OMA_SITE_KEY="$site_key" python3 -I - "$SITE" <<'PY'
+import json, os, re, sys, tempfile
+from pathlib import Path
+from urllib.request import build_opener, HTTPRedirectHandler, Request
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+request = Request(sys.argv[1] + "/api/submit", headers={"Authorization": "Bearer " + os.environ.pop("OMA_SITE_KEY")})
+try:
+    with build_opener(NoRedirect()).open(request, timeout=20) as r:
+        user = json.loads(r.read(65536))["authenticatedHandle"]
+    if not isinstance(user, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", user):
+        raise ValueError()
+except (OSError, ValueError, TypeError, KeyError):
+    sys.exit("oma: could not verify the submission key at this site")
+me = Path(".oma/me")
+if (os.environ.get("OMA_HANDLE") or user).lower() != user.lower() or (
+        me.exists() and me.read_text().strip().lower() != user.lower()):
+    sys.exit("oma: the key belongs to a different handle. Use the original account or a separate checkout")
+with tempfile.NamedTemporaryFile(dir=".oma", delete=False) as tmp:
+    tmp.write((user + "\n").encode())
+    tmp.flush()
+    os.fsync(tmp.fileno())
+os.replace(tmp.name, me)
+print("oma: signed in as " + user + ". Keep OMA_SITE_KEY in your environment for submissions.")
+PY
+  ;;
 setup)
   need git; need curl; need python3; need lake
   WANT="$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')"

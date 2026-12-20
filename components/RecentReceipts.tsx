@@ -1,6 +1,8 @@
 import { submitStore } from "@/lib/submitenv";
 
 export default async function RecentReceipts({ handle }: { handle: string }) {
+  // After cutover ProfileHistory includes these in its single, searchable feed.
+  if (process.env.OMA_HETZNER_ORIGIN) return null;
   const rows = await submitStore()?.recentReceipts(handle).catch(() => undefined);
   return <section className="panel" style={{ overflowWrap: "anywhere" }}>
       <h3>Recent site receipts</h3>
