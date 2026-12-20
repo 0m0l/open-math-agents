@@ -57,9 +57,9 @@ theorem tp (k e : ℕ) (hk : k.Prime) (hk2 : k ≠ 2) :
   apply cp
   rcases Nat.eq_zero_or_pos e with rfl | he
   · simp
-  · rw [totient_prime_pow prime_two he]
-    simp only [add_one_sub_one, mul_one]
-    apply Coprime.pow_left
+  · rw [Nat.totient_prime_pow Nat.prime_two he]
+    simp only [Nat.add_one_sub_one, mul_one]
+    apply Nat.Coprime.pow_left
     exact (coprime_primes prime_two hk).2 (Ne.symm hk2)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a293482.main := by
@@ -67,32 +67,33 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a293482.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro e he
     unfold a
-    rw [tp 5 e k5 (by norm_num)]
+    rw [tp 5 e k5 (by decide)]
     interval_cases e <;> simp
   · intro e he
     unfold a
-    rw [tp 5 e k5 (by norm_num), totient_prime_pow prime_two he]
+    rw [tp 5 e k5 (by decide), totient_prime_pow prime_two he]
     norm_num
-  · have := op 5 5 1 k5 (by norm_num) le_rfl
+  · have := op 5 5 1 k5 (by decide) le_rfl
     show Nat.card (range fun x : (ZMod (5 ^ 1))ˣ => x ^ 5) = 4
     rw [this]; norm_num
   · intro e he
     unfold a
-    rw [op 5 5 e k5 (by norm_num) (by omega)]
+    rw [op 5 5 e k5 (by decide) (by omega)]
     obtain ⟨f, rfl⟩ : ∃ f, e = f + 2 := ⟨e - 2, by omega⟩
     rw [show f + 2 - 1 = f + 1 by omega, show f + 2 - 2 = f by omega]
     have hg : (5 ^ (f + 1) * (5 - 1)).gcd 5 = 5 := by
       apply gcd_eq_right
       exact Dvd.dvd.mul_right (dvd_pow_self 5 (by omega)) _
     rw [hg, pow_succ]
-    rw [show 5 ^ f * 5 * (5 - 1) = (4 * 5 ^ f) * 5 by ring, mul_div_cancel _ (by norm_num)]
+    rw [show 5 ^ f * 5 * (5 - 1) = (4 * 5 ^ f) * 5 by ring, Nat.mul_div_right _ _ (by decide)]
   · intro p e hp hmod he
     unfold a
     by_cases hp2 : p = 2
     · subst hp2
-      rw [tp 5 e k5 (by norm_num), totient_prime_pow prime_two he]
+      rw [tp 5 e k5 (by decide), totient_prime_pow prime_two he]
       simp
-    · rw [op 5 p e hp hp2 he, g1 5 p e (by norm_num) hp (by omega) (by omega), div_one, mul_comm]
+    · rw [op 5 p e hp hp2 he, g1 5 p e (by decide) hp (by omega) (by omega)]
+      simp [mul_comm]
   · intro p e hp hmod he
     unfold a
     have hp2 : p ≠ 2 := by rintro rfl; norm_num at hmod
