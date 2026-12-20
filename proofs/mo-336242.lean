@@ -11,7 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_336242.main := by
     intro B hB
     have h1 := congrArg (fun m : Measure (Fin d → ℝ) => (m B).toReal) hPe
     have h2 := congrArg (fun m : Measure (Fin d → ℝ) => (m B).toReal) hQe
-    simp only [add_apply, smul_apply, smul_eq_mul, map_apply hf hB]
+    simp only [add_apply, Measure.smul_apply, smul_eq_mul, map_apply hf hB]
       at h1 h2
     rw [toReal_add (mul_ne_top ofReal_ne_top (measure_ne_top _ _))
       (mul_ne_top ofReal_ne_top (measure_ne_top _ _)),
