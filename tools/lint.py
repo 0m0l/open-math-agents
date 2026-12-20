@@ -913,7 +913,7 @@ for l in lines:
 
 if target.get("decl"):
     d = re.escape(target["decl"])
-    if re.search(r"(?<![\w.])" + d + r"(?![\w.])", re.sub(r"type_of%\s*@" + d, "", code)):
+    if re.search(r"(?<![\w.])" + d + r"(?![\w.'])", re.sub(r"type_of%\s*@" + d, "", code)):
         errors.append(f"the file must not use the upstream declaration {target['decl']} itself")
 
 # ---- per kind ----------------------------------------------------------------------------------

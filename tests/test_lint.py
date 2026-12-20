@@ -284,6 +284,11 @@ assert nested["prerequisite"] == RF
 # a proof of a problem first stated here, once the statement is merged
 open(os.path.join(tmp, SF), "w").write(GOOD_ST)
 lint(f"proofs/{U}.lean", f"import OMAStatements.S_{SAN(U)}\n\ntheorem OMA.solution : type_of% @{SNS}.main := by\n  intro n\n  rfl\n", True, name="proof of a statement merged here")
+prime = (f"import OMAStatements.S_{SAN(U)}\n\ntheorem {SNS}.main' : ∀ n : ℕ, {SNS}.Good n := by intro n; rfl\n"
+         f"theorem OMA.solution : type_of% @{SNS}.main := {SNS}.main'\n")
+lint(f"proofs/{U}.lean", prime, True, name="proof: primed helper is distinct from the upstream theorem")
+lint(f"proofs/{U}.lean", prime.replace(".main'\n", ".main\n"), False, "upstream declaration",
+     "proof: a primed helper does not excuse direct reuse")
 out = lint(f"proofs/{U}.lean", f"import OMAStatements.S_{SAN(U)}\n\ntheorem OMA.disproof : ¬ (type_of% @{SNS}.main) := by\n  simp\n", True, name="refutation of a statement merged here")
 assert out.get("polarity") == "disproof"
 
