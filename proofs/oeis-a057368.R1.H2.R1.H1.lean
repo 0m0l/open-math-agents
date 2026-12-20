@@ -14,2995 +14,2995 @@ theorem OMA.solution : OMA.R_oeis_a057368_R1_H2_R1.H1 := by
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨40, by omega, by omega, by norm_num⟩
+  · refine ⟨40, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨40, by omega, by omega, by norm_num⟩
+  · refine ⟨40, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨50, by omega, by omega, by norm_num⟩
+  · refine ⟨50, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨44, by omega, by omega, by norm_num⟩
+  · refine ⟨44, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨46, by omega, by omega, by norm_num⟩
+  · refine ⟨46, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨100, by omega, by omega, by norm_num⟩
+  · refine ⟨100, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨40, by omega, by omega, by norm_num⟩
+  · refine ⟨40, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨48, by omega, by omega, by norm_num⟩
+  · refine ⟨48, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨38, by omega, by omega, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨46, by omega, by omega, by norm_num⟩
+  · refine ⟨46, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨38, by omega, by omega, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨44, by omega, by omega, by norm_num⟩
+  · refine ⟨44, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨38, by omega, by omega, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨50, by omega, by omega, by norm_num⟩
+  · refine ⟨50, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨40, by omega, by omega, by norm_num⟩
+  · refine ⟨40, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨40, by omega, by omega, by norm_num⟩
+  · refine ⟨40, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨68, by omega, by omega, by norm_num⟩
+  · refine ⟨68, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨70, by omega, by omega, by norm_num⟩
+  · refine ⟨70, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨38, by omega, by omega, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨34, by omega, by omega, by norm_num⟩
+  · refine ⟨34, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨50, by omega, by omega, by norm_num⟩
+  · refine ⟨50, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨24, by omega, by omega, by norm_num⟩
+  · refine ⟨24, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨38, by omega, by omega, by norm_num⟩
+  · refine ⟨38, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨32, by omega, by omega, by norm_num⟩
+  · refine ⟨32, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨118, by omega, by omega, by norm_num⟩
+  · refine ⟨118, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨56, by omega, by omega, by norm_num⟩
+  · refine ⟨56, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨22, by omega, by omega, by norm_num⟩
+  · refine ⟨22, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨18, by omega, by omega, by norm_num⟩
+  · refine ⟨18, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨20, by omega, by omega, by norm_num⟩
+  · refine ⟨20, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨26, by omega, by omega, by norm_num⟩
+  · refine ⟨26, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨30, by omega, by omega, by norm_num⟩
+  · refine ⟨30, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨6, by omega, by omega, by norm_num⟩
+  · refine ⟨6, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨12, by omega, by omega, by norm_num⟩
+  · refine ⟨12, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨14, by omega, by omega, by norm_num⟩
+  · refine ⟨14, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨28, by omega, by omega, by norm_num⟩
+  · refine ⟨28, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨8, by omega, by omega, by norm_num⟩
+  · refine ⟨8, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨16, by omega, by omega, by norm_num⟩
+  · refine ⟨16, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨10, by omega, by omega, by norm_num⟩
+  · refine ⟨10, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨4, by omega, by omega, by norm_num⟩
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
-  · exact ⟨2, by omega, by omega, by norm_num⟩
+  · refine ⟨2, ?_, ?_, ?_⟩ <;> norm_num
   · exfalso; revert h0; decide
   · exfalso; exact h2 (by norm_num)
   · exfalso; revert h0; decide
