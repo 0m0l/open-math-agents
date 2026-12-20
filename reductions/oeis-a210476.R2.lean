@@ -39,3 +39,4 @@ theorem main : H1 → H2 → type_of% @OMA.S_oeis_a210476.main := by
   exact ⟨hmem.1.1, h2 n hn h7 (a n) hmem.1 hmem.2 hmin⟩
 
 end OMA.R_oeis_a210476_R2
+-- ci retrigger
