@@ -68,7 +68,7 @@ Round 2 (Julian's review of 08045ec, branch `claude/shadow-accept-r2`):
 ## PR ledger bridge: contract 12 (pr-ingest r14 and r15, receiver first)
 
 Contract 12 (`docs/pr-ledger-put.md` on Julian's `pr-ingest-r15`, `8c72779`; r14 `2a13517` introduced it; section 10
-items 13-24 the receiver checklist, section 11 its 77 vectors, copied verbatim into `tests/pr_ledger_c12_vectors.jsonl`
+items 13-24 the receiver checklist, section 11 its 78 vectors (78: r18d), copied verbatim into `tests/pr_ledger_c12_vectors.jsonl`
 and run through the route by `tests/acceptledger12.test.mjs`, with its `fresh`, `head`, `hold`, `raw` and `old` line
 keys) is contract 11 plus:
 - **item 13** every answer says `contract: 12` (`PR_LEDGER_CONTRACT`, lib/acceptshadow.ts);
@@ -100,7 +100,9 @@ keys) is contract 11 plus:
   (`.github/pr-ingest` `off`, no pr-ingest.yml run in flight), then invalidate (an invalidate put, or
   `tools/pr_ledger_c11_rollback.sql`) before anything reads it, and only then switch the ledger back on. A restore of
   older code's coverage reads unknown by itself, but a restored head may hold an older epoch that a chunk prepared
-  since would match;
+  since would match. Before any read, the post-restore epoch check of `docs/pr-ledger-put.md` section 8 ("Incident:
+  a D1 restore"): the fresh invalidate's epoch must be above every `site epoch` line in the pr-ingest.yml run logs
+  since the backup, else wait until the Worker clock passes it and invalidate again (credit stays off until then);
 - **item 21** duplicate keys: the request's text is scanned strictly (`jsonTopKeys`): a key twice in any object,
   `contract` or any other (`"contract":12,"contract":1.2e1`, `"contract":11,"contract":12`, a second `gen` or
   `reason`, `"contr\u0061ct"` after `"contract"`), is a 400, since `JSON.parse` keeps the last; keys are compared

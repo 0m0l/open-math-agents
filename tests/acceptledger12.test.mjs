@@ -2,7 +2,8 @@
 // items 13-18) on contract 11 (r12 ccc130d, r13 4d4dc7b: items 1-12): the site's receiver (POST /api/queue {action:
 // "pr_ledger_put"}, lib/acceptshadow.ts) and its accept-time reader (ledgerKnown + ledgerFiling), on the D1 store's real
 // tables (node:sqlite). (Was tests/acceptledger11.test.mjs.)
-//  - section 11's 77 vectors (r15, pr-ingest-r15 8c72779; copied verbatim into tests/pr_ledger_c12_vectors.jsonl), run
+//  - section 11's 78 vectors (r15, pr-ingest-r15 8c72779; copied verbatim into tests/pr_ledger_c12_vectors.jsonl; vector 78,
+//    r18d e38884a, appended verbatim: its epoch is written in ms, as section 11 now writes them all), run
 //    through the route as tests/acceptledger10.test.mjs runs contract 10's, with the line keys fresh, head.from_at,
 //    hold, raw (the body as text) and old (applied as a contract-11 receiver would: c12_gen unmoved);
 //  - contract 12: every answer names 12, every chunk and invalidate must carry "contract": 12 (the integer, written 12;
@@ -80,9 +81,10 @@ const { POST } = await import("../app/api/queue/route.ts");
  * The site's k-th invalidation epoch (r16 item 25; Codex + Neon review of c12 9c9cae7, P1: an invalidate sets epoch =
  * max(epoch + 1, now in ms), so no epoch is ever issued twice, even after a backup restore). The vectors (and the unit
  * tests below) name epochs as contract 10 numbered them, 0 then each invalidate + 1; on a clock that does not move (the
- * vectors' one "now") the k-th epoch is now + k - 1 (k >= 1), 0 before any. EP translates those numbers.
+ * vectors' one "now") the k-th epoch is now + k - 1 (k >= 1), 0 before any. EP translates those numbers. An epoch
+ * already in milliseconds (vector 78, copied from r18d's section 11 as written: 1797595200001) is taken as it is.
  */
-const EP = (k) => (k === 0 ? 0 : NOW_MS + k - 1);
+const EP = (k) => (k === 0 ? 0 : k >= 1e12 ? k : NOW_MS + k - 1);
 /** An epoch issued on SQLite's own clock (tools/pr_ledger_c11_rollback.sql: 'now'), not the test's: within 10 min of it. */
 const nearNow = (e) => Number.isSafeInteger(e) && Math.abs(e - RealDate.now()) < 600_000;
 const V = readFileSync(new URL("./pr_ledger_c12_vectors.jsonl", import.meta.url), "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
@@ -214,8 +216,8 @@ const inval = (reason) => ({ invalidate: true, reason, contract: 12 });
       } catch (e) { results.push([v.n, "FAIL"]); throw e; }
     });
   }
-  test("all 77 contract 12 vectors ran (r14: 1-41 with contract 12, 42-66 new; r15: 67-77)", () => {
-    assert.deepEqual(V.map((v) => v.n), Array.from({ length: 77 }, (_, i) => i + 1));
+  test("all 78 contract 12 vectors ran (r14: 1-41 with contract 12, 42-66 new; r15: 67-77; r18d: 78)", () => {
+    assert.deepEqual(V.map((v) => v.n), Array.from({ length: 78 }, (_, i) => i + 1));
     for (const v of V) for (const k of Object.keys(v)) {
       assert.ok(["n", "now", "fresh", "head", "main", "request", "raw", "old", "status", "error", "answer", "read", "read_at", "hold"].includes(k), `vector ${v.n}: line key ${k} handled`);
     }

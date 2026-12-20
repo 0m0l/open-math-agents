@@ -17,7 +17,9 @@
 --   npx wrangler d1 execute oma-submissions --remote --file tools/pr_ledger_c11_rollback.sql
 -- After a backup restore (D1 time travel), whatever the Worker: stop the publishers (.github/pr-ingest `off`) and
 -- invalidate with an invalidate put (it always moves the epoch; this file skips a head already as it leaves it), then let
--- the sender seed again.
+-- the sender seed again. Before any read, check that invalidate's epoch is above every `site epoch` line in the
+-- pr-ingest.yml run logs since the backup (docs/pr-ledger-put.md section 8, "Incident: a D1 restore"); if it is not,
+-- wait until the Worker clock passes it and invalidate again. Credit stays off until then.
 -- tests/acceptledger12.test.mjs runs it.
 CREATE TABLE IF NOT EXISTS pr_ledger_c9_head (k INTEGER PRIMARY KEY CHECK (k = 1), gen INTEGER NOT NULL, next_part INTEGER,
      gen_parts INTEGER NOT NULL, gen_seed INTEGER NOT NULL, gen_base INTEGER, done_gen INTEGER NOT NULL, seeded INTEGER NOT NULL,
