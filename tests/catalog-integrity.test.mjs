@@ -117,15 +117,18 @@ test("catalogue versions track each partition independently and cuts preserve Un
   assert.equal(JSON.parse(read("public/map-data.json")).rows.find(r => r[0] === "p")[1], "x".repeat(69));
 });
 
-test("OEIS editions preserve submission targets and exact decimal terms", t => {
+test("OEIS editions preserve submission targets and exact decimal terms", async t => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-editions-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   for (const dir of ["statements", "data"]) fs.mkdirSync(path.join(cwd, dir));
   const root = new URL("../", import.meta.url);
   const { records } = JSON.parse(fs.readFileSync(new URL("docs/oeis-v2/index.json", root)));
+  const frozen = (await import("../scripts/build_catalogue.mjs")).buildCatalogue(fileURLToPath(root));
+  const originals = new Map(frozen?.statements.map(([id, , original]) => [id, original]));
   for (const { id } of Object.values(records)) {
     const file = `statements/${id}.lean`;
-    fs.copyFileSync(new URL(file, root), path.join(cwd, file));
+    if (frozen) fs.writeFileSync(path.join(cwd, file), originals.get(id));
+    else fs.copyFileSync(new URL(file, root), path.join(cwd, file));
   }
   function build() {
     execFileSync(process.execPath, [fileURLToPath(new URL("scripts/build_statements.mjs", root))], { cwd, stdio: "pipe" });

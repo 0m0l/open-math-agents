@@ -76,7 +76,7 @@ async function setup(t) {
     if (path.startsWith("statements/")) reviewStatement(db, seq, digest(content), "approve", "reviewer", "test");
     assert.equal(db.prepare("SELECT status FROM hz_credit WHERE seq=?").get(seq).status, status);
   }
-  return { db, add, ledger, ...hz, drain: (fetcher = site, limit = 100) => drainCredits(db, { url, key, fetcher, limit }) };
+  return { db, api, add, ledger, ...hz, drain: (fetcher = site, limit = 100) => drainCredits(db, { url, key, fetcher, limit }) };
 }
 function worker(db) {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -215,4 +215,31 @@ test("no key, wrong MAC, expired token, invalid hashes and paths cannot deliver"
     assert.equal(await send(invalid), 400);
   }
   assert.equal(ledger.size, 0);
+});
+
+test("a replacement keeps the seed author and first solver without re-awarding points", async t => {
+  const { db, api, add, ledger, drain } = await setup(t);
+  const bytes = Buffer.from("historical version"), hash = digest(bytes);
+  db.prepare("INSERT INTO sub_blobs(sha256,git_blob,size,content) VALUES (?,?,?,?)")
+    .run(hash, await gitBlobId(bytes), bytes.length, bytes.toString());
+  db.prepare("INSERT INTO hz_catalogue(path,generation,sha256) VALUES ('proofs/A.lean',0,?)").run(hash);
+  db.exec("CREATE TABLE hz_holders(path PRIMARY KEY,sha256,rev,handle,url,solver,solution)");
+  db.prepare("INSERT INTO hz_holders VALUES ('proofs/A.lean',?,?,'bob','/r/41','alice','/r/40')").run(hash,"a".repeat(40));
+  set(db,"proof_history","f".repeat(64));
+  await add("proofs/A.lean", "shorter", "modified");
+  await add("proofs/A.lean", "tiny", "modified");
+  const read = async path => (await api(new Request("https://site.test" + path))).json();
+  const current = await read("/api/catalogue?path=proofs/A.lean");
+  assert.deepEqual(current.author,{handle:"sam",url:"/r/2"});
+  assert.deepEqual(current.solver,{handle:"alice",url:"/r/40"});
+  const previous = await read(current.previous.url);
+  assert.equal(previous.author.url,"/r/1");
+  const original = await read(previous.previous.url);
+  assert.equal(original.author.handle,"bob");
+  assert.equal(original.solver.handle,"alice");
+  assert.equal(original.sha256,hash);
+  assert.equal((await read("/r/1")).previous.sha256,hash);
+  assert.deepEqual(await drain(), {delivered:2,pending:0});
+  assert.equal(ledger.size,2);
+  assert.ok([...ledger.values()].every(row=>row.kind==="shorter"));
 });

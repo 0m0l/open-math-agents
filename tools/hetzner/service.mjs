@@ -7,6 +7,7 @@ import { acceptSubmission, parseSshSig, HANDLE_RE, PATH_RE, PROTOCOL, readLimite
 import { HANDLE_CAP, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../../lib/taken-core.ts";
 import { audit, set, digest, entry, generation, manageKeys, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
+import { attribution } from "./provenance.mjs";
 import { authenticate, pool } from "./pool.mjs";
 
 function json(value, status = 200, headers = {}) {
@@ -34,7 +35,7 @@ function catalogue(db, query) {
     const path = query.get("path");
     requireThat(PATH_RE.test(path));
     const row = entry(db, path, gen);
-    return row ? json(row) : json({ error: "not_found" }, 404);
+    return row ? json({ ...row, ...attribution(db,path,gen) }) : json({ error: "not_found" }, 404);
   }
   // An immutable change stream. Replay to a given generation to get the snapshot.
   const after = integer(query.get("after") ?? 0), since = integer(query.get("since") ?? 0);
@@ -92,7 +93,8 @@ async function receipt(db, store, seq) {
   const verdicts = db.prepare(`SELECT a.worker,a.lease,a.generation,a.image,a.result,a.reason,a.signature,w.public_key AS publicKey
     FROM hz_attempts a JOIN hz_workers w USING(worker)
     WHERE seq=? AND signature IS NOT NULL AND result IN ('accept','reject') ORDER BY started`).all(seq);
-  return json({ ...r, ...q, origin, verdicts, line: receiptLine(r), submission: "/api/submissions/" + r.submission,
+  const revision = q?.state === "accepted" && db.prepare("SELECT generation FROM hz_catalogue WHERE seq=?").get(seq);
+  return json({ ...r, ...q, ...(revision ? { ...revision, ...attribution(db,r.path,revision.generation) } : {}), origin, verdicts, line: receiptLine(r), submission: "/api/submissions/" + r.submission,
     ...(q?.state === "accepted" ? { file: "/api/files/" + r.sha256 } : {}) },
     200, { "access-control-allow-origin": "*" });
 }

@@ -41,6 +41,8 @@ Use a private, newly initialized database. During warm-up keep all traffic on th
 node tools/hetzner/admin.mjs "$DB" init
 node tools/hetzner/admin.mjs "$DB" import keys keys.ndjson "$KEYS_SHA"
 node tools/hetzner/admin.mjs "$DB" import catalogue catalogue.ndjson "$CATALOGUE_SHA"
+python3 -I tools/verify_seed.py --repo "$MIRROR" --commit "$MAIN" --database "$DB" --manifest "$CATALOGUE_SHA"
+# Complete the proof-history.md archive and install steps here, before intake.
 node tools/hetzner/admin.mjs "$DB" history "$SNAPSHOT" "$BODIES"
 ```
 
@@ -79,3 +81,16 @@ node tools/hetzner/admin.mjs "$DB" verify "$OLD_SEQ" "$OLD_HASH"
 An imported PR has a JSON manifest with key type `github-pr-v1`, no SSH signature, and a digest over its provenance. Its receipt appends to the chain at import time. Filing priority and the PR's credit timestamp use the original opening time. Compare the links, author IDs and original filing times with the approved inventory. Use disjoint filing windows for additional imports before activation. A changed head or an older reopened filing requires reconciliation before proceeding. Resolve old quarantines by receipt number. Do not start the pool until the remaining review, parity and worker checks in the cutover plan pass. After a new receipt is issued, preserve the new writer and pause checking if necessary. Switching to the stale snapshot would fork the public log.
 
 Run `node --experimental-strip-types --test tests/hetzner-history.test.mjs tests/hetzner-import.test.mjs` to check the handoff offline.
+
+
+## Independent seed comparison
+
+Record the output of `verify_seed.py` for the staged writer and again on the
+paused recovery copy. The read-only check streams every generation-zero body
+from SQLite and recomputes its SHA-256, Git blob ID and byte length. It requires
+an exact match against the pinned tree, independently of the export path filter.
+Compare the counts and index digest across copies. A missing or extra path,
+unsupported Lean path, interrupted import or changed body blocks release.
+The [proof history reconciliation](proof-history.md) separately covers replaced
+and deleted versions and ownership. Only after the recovery window closes,
+prepare a [reviewed repository cleanup](hetzner-freeze.md).

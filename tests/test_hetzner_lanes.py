@@ -17,8 +17,7 @@ class Lanes(unittest.TestCase):
                  "biology.yml", "deploy-cloudflare.yml", "test.yml", "warm-lean-cache.yml"]
         self.items = {name: dict(id=i, path=".github/workflows/" + name, state="active")
                       for i, name in enumerate(names, 1)}
-        self.repo = dict(id=lanes.REPO_ID, full_name=lanes.REPO, permissions=dict(admin=True),
-                         pull_request_creation_policy="all")
+        self.repo = dict(id=lanes.REPO_ID, full_name=lanes.REPO)
         self.busy = {}
         self.writes = []
         self.apply = True
@@ -27,9 +26,7 @@ class Lanes(unittest.TestCase):
         if method != "GET":
             self.writes.append((method, path, *fields))
             if self.apply:
-                if method == "PATCH":
-                    self.repo["pull_request_creation_policy"] = "collaborators_only"
-                elif method == "PUT":
+                if method == "PUT":
                     self.items[path.split("/")[-2]]["state"] = "disabled_manually"
         if path == "":
             return self.repo
@@ -82,25 +79,13 @@ class Lanes(unittest.TestCase):
         self.items.pop("check-proof.yml")
         self.assertEqual(self.invoke("--retire")[0], 2)
         self.repo["id"] = 1
-        self.assertEqual(self.invoke("--restrict-prs")[0], 2)
+        self.assertEqual(self.invoke("--retire")[0], 2)
         self.assertFalse(self.writes)
 
-    def test_repository_policy_is_separate_and_verified(self):
-        self.repo["permissions"] = {"admin": False}
-        self.assertEqual(self.invoke("--restrict-prs")[0], 2)
-        self.assertFalse(self.writes)
-        self.repo["permissions"] = {"admin": True}
-        self.apply = False
-        self.assertEqual(self.invoke("--restrict-prs")[0], 2)
-        self.apply = True
-        code, result, warning = self.invoke("--restrict-prs")
-        self.assertIn("ALL pull request types", warning)
-        self.assertEqual(code, 0)
-        self.assertEqual(result["pull_request_creation_policy"], "collaborators_only")
-        self.assertEqual(self.invoke("--restrict-prs")[0], 0)
-        self.assertEqual(self.writes, [("PATCH", "", "-f", "pull_request_creation_policy=collaborators_only")] * 2)
+    def test_no_repository_wide_pr_block(self):
         with self.assertRaises(SystemExit):
-            self.invoke("--retire", "--restrict-prs")
+            self.invoke("--restrict-prs")
+        self.assertFalse(self.writes)
 
 
 if __name__ == "__main__":

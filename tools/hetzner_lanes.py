@@ -15,8 +15,6 @@ LANES = (
     "reopen-filed-early.yml", "sweep-dead.yml", "leanfast-shadow-live.yml", "land-audit.yml",
 )
 ACTIVE = ("requested", "waiting", "pending", "queued", "in_progress")
-WARNING = ("Restricts ALL pull request types in this repository to collaborators, including proposals, "
-           "physics, write-ups and infrastructure. Arrange alternate intake before applying.")
 
 
 def api(path="", method="GET", *fields):
@@ -33,20 +31,6 @@ def repository():
     if result["id"] != REPO_ID or result["full_name"] != REPO:
         raise ValueError("unexpected repository")
     return result
-
-
-def restrict_prs():
-    print(WARNING, file=sys.stderr)
-    repo = repository()
-    permissions = repo.get("permissions") or {}
-    if not any(permissions.get(role) is True for role in ("admin", "maintain")):
-        raise ValueError("repository maintenance access required")
-    if repo["pull_request_creation_policy"] == "all":
-        api("", "PATCH", "-f", "pull_request_creation_policy=collaborators_only")
-    if repository()["pull_request_creation_policy"] != "collaborators_only":
-        raise ValueError("pull request policy not confirmed")
-    print(json.dumps(dict(repository=REPO, pull_request_creation_policy="collaborators_only")))
-    return 0
 
 
 def workflows():
@@ -69,7 +53,7 @@ def check(retire=False):
     repo = repository()
     lanes = workflows()
     if retire:
-        print("After backlog drains, schedule proposals.yml every 30 minutes for votes and reviews.", file=sys.stderr)
+        print("After backlog drains, set OMA_PROPOSAL_CLOCK=enabled on upstream for votes and reviews.", file=sys.stderr)
         for name, lane in lanes.items():
             if lane["state"] != "disabled_manually":
                 api(f"/actions/workflows/{name}/disable", "PUT")
@@ -97,14 +81,12 @@ def check(retire=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
-        epilog="Read-only by default. Exit 0 when drained or the requested policy is confirmed, "
+        epilog="Read-only by default. Exit 0 when drained, "
                "1 while workflows remain enabled or busy, 2 on error.")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--retire", action="store_true", help="Disable the math workflows and inspect running jobs.")
-    mode.add_argument("--restrict-prs", action="store_true", help=WARNING)
+    parser.add_argument("--retire", action="store_true", help="Disable the math workflows and inspect running jobs.")
     args = parser.parse_args()
     try:
-        return restrict_prs() if args.restrict_prs else check(args.retire)
+        return check(args.retire)
     except (OSError, KeyError, ValueError, TypeError, subprocess.SubprocessError) as error:
         print(f"GitHub state unconfirmed ({error}). Recheck before proceeding.", file=sys.stderr)
         return 2

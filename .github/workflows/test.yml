@@ -222,6 +222,8 @@ jobs:
           python3 -I tests/test_hetzner_export.py
           python3 -I tests/test_hetzner_worker.py
           python3 -I tests/test_hetzner_lanes.py
+          python3 -I tests/test_proof_history.py
+          python3 -I tests/test_pr_limit.py
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action, --main-observe)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh && bash tests/test_main_observe.sh
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)

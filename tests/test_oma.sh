@@ -140,6 +140,7 @@ echo "unrelated" > stray.txt
 git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
 check "submit: succeeds" '[ $RC -eq 0 ] && [[ "$OUT" == *"sent"* ]]'
+check "site-only submit never previews a PR rejection preference" '[[ "$OUT" != *"PR rejection preference"* ]]'
 check "submit: fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/elsewhere'
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: sends only the checked file with attribution and without any desk lease" \

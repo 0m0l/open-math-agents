@@ -3,8 +3,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3
 -- Step Erdos1052.erdos_1052.R2.H2.R3.H1.R3.H2.R2.H2.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R3.H1.R3.H2.R2.H2.R3
 -- Credit: @dogaozden
 
-namespace ODStep_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3_H1
-
 open EuclideanGeometry 
 open scoped BigOperators Classical
 
@@ -27,12 +25,8 @@ private lemma od_card_fact (P : Finset ℕ) (f : ℕ → ℕ) (Q : ℕ → Prop)
   · exact hq.factorization_pos_of_dvd (hf p hp) (hQ p hp h)
   · exact Nat.zero_le _
 
-theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3.H1 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3.H1
   intro P e
   exact od_card_fact P (fun p => 1 + p ^ e p) _ 3 Nat.prime_three (fun p _ => by positivity)
     (fun p _ h => od_m3 p (e p) h)
-
-end ODStep_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3_H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3.H1 := ODStep_Erdos1052_erdos_1052_R2_H2_R3_H1_R3_H2_R2_H2_R3_H1.leaf

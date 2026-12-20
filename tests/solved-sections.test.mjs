@@ -39,7 +39,7 @@ test("the problem page defers to recorded solutions and makes no verdict from a 
   const problem = readFileSync(new URL("../app/p/[id]/page.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(problem, /Proof accepted by the Lean checker · awaiting review|A formalization of this statement in Lean was submitted and compiles|Nobody yet\. Be first/);
   assert.match(problem, /solution \? null : await soft\(getRelatedPrs\(\), null\)/);
-  assert.match(problem, /related && !pending\.length/);
+  assert.match(problem, /related && pending\.length > 0/);
   assert.ok(problem.includes('href={`/track?q=${x.pr}`}'));
 });
 

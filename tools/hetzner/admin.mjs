@@ -5,6 +5,7 @@ import { verifyChain } from "../../lib/submitcore.ts";
 import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
 import { register, reviewStatement } from "./pool.mjs";
 import { transaction } from "./sqlite.mjs";
+import { checkHolders } from "./provenance.mjs";
 import { syncHistory } from "./history.mjs";
 
 export function reviews(db, paths) {
@@ -87,6 +88,7 @@ export function control(db, action, args = []) {
       case "pause": set(db, "pool", "paused"); break;
       case "stop-intake": set(db, "intake", "paused"); break;
       case "intake": {
+        checkHolders(db);
         const history = JSON.parse(setting(db,"history") ?? "null");
         requireThat(history && history.seq === Number(arg) && history.hash === args[1] &&
           setting(db, "catalogue") && setting(db, "keys") && !setting(db, "loading"), "handoff_incomplete");
@@ -95,6 +97,7 @@ export function control(db, action, args = []) {
         break;
       }
       case "activate":
+        checkHolders(db);
         requireThat(setting(db,"intake") === "live" && !setting(db,"handoff") && setting(db,"pr") && setting(db,"reviews") &&
           !setting(db,"loading") && !db.prepare("SELECT 1 FROM sub_meta WHERE k='accept_kill'").get() &&
           db.prepare("SELECT count(*) AS n FROM hz_workers WHERE revoked_at IS NULL").get().n >= 2 &&

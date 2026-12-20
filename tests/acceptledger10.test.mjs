@@ -98,6 +98,12 @@ const c11 = (body) => {
   }
   return b;
 };
+/**
+ * (r16 item 25; Codex + Neon review of c12 9c9cae7, P1: an invalidate sets epoch = max(epoch + 1, now in ms), never an
+ * epoch issued before, even after a backup restore.) The vectors number epochs as contract 10 did, 0 then each
+ * invalidate + 1; on their one clock ("now") the site's k-th epoch is now + k - 1 (k >= 1), 0 before any: EP.
+ */
+const EP = (k) => (k === 0 ? 0 : NOW_MS + k - 1);
 const post = async (body) => {
   body = c11(body);
   const r = await POST(new Request("https://x.y/api/queue", { method: "POST", body: JSON.stringify({ action: "pr_ledger_put", oidc: "ingest", ...body }) }));
@@ -126,7 +132,7 @@ for (const v of V) {
       }
       if (v.request) {
         const before = state();
-        const r = await post(v.request);
+        const r = await post(typeof v.request.epoch === "number" ? { ...v.request, epoch: EP(v.request.epoch) } : v.request);
         assert.equal(r.status, v.status, `status (${JSON.stringify(r.body)})`);
         if (v.status === 409) assert.deepEqual(r.body, { error: v.error });
         if (v.status !== 200) assert.deepEqual(state(), before, "a 400 or 409 changes nothing");
@@ -137,7 +143,7 @@ for (const v of V) {
           assert.equal(Object.keys(r.body).length, 9, "no other key");
           assert.equal(r.body.contract, AS.PR_LEDGER_CONTRACT);
           // (the vectors' contract: 10 is the site's contract now, checked above)
-          for (const [k, x] of Object.entries(v.answer ?? {})) if (k !== "contract") assert.deepEqual(r.body[k], x, `answer.${k}`);
+          for (const [k, x] of Object.entries(v.answer ?? {})) if (k !== "contract") assert.deepEqual(r.body[k], k === "epoch" ? EP(x) : x, `answer.${k}`);
         }
       }
       if (v.read !== undefined) {

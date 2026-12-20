@@ -5,6 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { statementSignature } from "../lib/auditstatic.ts";
 
+import { buildCatalogue } from "./build_catalogue.mjs";
+const frozen = buildCatalogue(process.cwd());
 const dir = path.join(process.cwd(), "statements");
 const san = (id) => "S_" + id.replace(/[^A-Za-z0-9]/g, "_");
 
@@ -16,8 +18,13 @@ const manifest = readEdition("index.json");
 const { base, records } = JSON.parse(manifest);
 const originals = new Map(Object.values(records).map(r => [r.id, null]));
 
-const out = {};
-if (fs.existsSync(dir)) {
+const out = Object.create(null);
+if (frozen) {
+  for (const [id, lean, original] of frozen.statements) {
+    if (originals.has(id)) originals.set(id, original.replaceAll("\r\n", "\n"));
+    out[id] = { decl: `OMA.${san(id)}.main`, module: `OMAStatements.${san(id)}`, lean, file: `statements/${id}.lean` };
+  }
+} else if (fs.existsSync(dir)) {
   for (const f of fs.readdirSync(dir)) {
     if (!f.endsWith(".lean")) continue;
     const id = f.slice(0, -5);

@@ -2,6 +2,8 @@
 # or runs pull request code; it reads the proposed JSON file through the API and validates it with the script from main.
 name: proposals
 on:
+  schedule:
+    - cron: "13,43 * * * *"
   workflow_dispatch:
     inputs:
       dry_run: { description: "Report only, merge nothing", type: boolean, default: false }
@@ -15,6 +17,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   vote:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.repository == 'lefttosolve2/open-math-agents' && vars.OMA_PROPOSAL_CLOCK == 'enabled')
     runs-on: ubuntu-latest
     # 25 min, under the 30 min between two scheduled runs: the review tally re-reads every labeled report each pass
     # (no saved state here) and took 14 min at 00:22 and over 9 min (cancelled at the 15 min limit) at 09:04, 30 Nov.

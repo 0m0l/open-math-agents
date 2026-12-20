@@ -18,6 +18,8 @@ name: pr-ingest
 # ALERT; r13: exit 7, the job fails). r14: contract 12; roll out by docs/pr-ledger-put.md "Rollout of contract 12". r15: exit 6 also on a rewound main.
 # r17: only the receiver's 404 {"error":"accept_shadow_disabled"} counts as off (any other 404: exit 7); the shutdown
 # step has the writer store (its site exchanges are reserved).
+# r18: NO 404 is an acknowledgement (the receiver's accept_shadow_disabled 404 leaves its seed in place): exit 7, the
+# off-mode shutdown too, so run it while the site's shadow is ON. A rewind hold set mid-run stops the run (exit 6).
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -96,7 +98,7 @@ jobs:
           rc=0; python3 -I tools/pr_ledger.py "$ROOT" "$GITHUB_REPOSITORY" || rc=$?
           case $rc in
             0|2) ;;
-            *) echo "::error title=PR ledger::the site did not acknowledge the invalidate (exit $rc): it may read the last seed until it ages out (60 min)"; exit 1 ;;
+            *) echo "::error title=PR ledger::the site did not acknowledge the invalidate (exit $rc): it may read the last seed until it ages out (60 min); a 404 is never an acknowledgement (r18): run the shutdown while the site's shadow is on"; exit 1 ;;
           esac
       - name: Record and put
         id: run

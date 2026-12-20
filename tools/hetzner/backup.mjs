@@ -8,6 +8,7 @@ import { backup, DatabaseSync } from "node:sqlite";
 import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { createGunzip, createGzip } from "node:zlib";
+import { inspectArchive } from "./provenance.mjs";
 import { attachLegacy, checkChain, checkedBody } from "./history.mjs";
 import { transaction } from "./sqlite.mjs";
 import { audit, requireThat, set, setting } from "./store.mjs";
@@ -50,6 +51,7 @@ function inspect(file) {
     requireThat(db.prepare("PRAGMA legacy.integrity_check").get().integrity_check === "ok" &&
       !db.prepare("PRAGMA legacy.foreign_key_check").get(), "invalid_database");
     const head = checkChain(db);
+    inspectArchive(db);
     const inline = db.prepare("SELECT CAST(content AS BLOB) AS bytes FROM legacy.sub_blobs WHERE sha256=?");
     for (const row of db.prepare("SELECT sha256,size,git_blob,store FROM legacy.sub_blobs").iterate()) {
       requireThat(row.store === "d1", "external_body");

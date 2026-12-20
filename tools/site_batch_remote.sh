@@ -143,7 +143,7 @@ r_try=1800; r_tail=0
 # earliest time a file held for it may be sent again, 0 none)
 r_synctries=0; r_syncwait=90; r_syncnext=0; r_envfetch=180
 # (RSRV: the newest env_commit a verdict was read against, a commit of main the server's checkout held: r_srv_has)
-RSRV=""; R_GHS=""
+RSRV=""; R_GHS=""; R_NTIPS=()
 # r_budget <seconds>: <seconds> cut at the time left (the run's deadline less SITE_REMOTE_TAIL, r_tail: the tail is
 # never spent on a request; while remote_checks waits for verdicts, also its SITE_REMOTE_WAIT_MAX, r_until); 0 or less:
 # the budget is spent. A request never reaches into the tail: now + budget <= deadline - r_tail. The loops test the
@@ -538,14 +538,29 @@ r_on_main() { GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$1" ${BATC
 # reproduced on git 2.54: a later fetch of main then moves refs/batch/main onto commits whose trees never come, so every
 # GIT_NO_LAZY_FETCH read of main fails and every other read is a lazy fetch a tree, claim after claim in the reused
 # clone), never --depth (a shallow clone cuts the ancestry read here). No ref written. Then tree_ready (here a local
-# walk). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left
+# walk). Once a commit (RENVO), cut at SITE_REMOTE_ENV_FETCH_SECONDS and at the time left. Negotiated from main as here
+# (r_ntips), and tried again (3 tries, 5 then 10 s apart) while that budget lasts: a fetch that failed fast (a 429, a
+# dropped connection) is not the claim's last word on the commit
+# (20 Dec: ~100 rows a claim went back "whether the checking server checked it against the right prerequisites could
+# not be read". That follows whenever this fetch fails once: it was never tried again, GitHub's compare then vouches for
+# the commit (r_env_ok passes) and r_ctx_rej finds no tree to read, for every rejection of the claim checked against it.
+# The fetch offered every ref of the clone as a "have", refs/batch/open/<n> ~14,000 of them, as the map's main fetch did
+# on 18 Dec, tools/batch_lib.sh)
 r_fetch_oid() {
-  local fb
+  local fb end t left
   [[ -z ${RENVO[$1]:-} ]] || return 0
   RENVO[$1]=1; fb=$(r_budget "$r_envfetch"); (( fb >= 1 )) || return 1
-  timeout -k 2 "$fb" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
-    --no-write-fetch-head --refmap= --recurse-submodules=no origin "$1" < /dev/null > /dev/null 2>&1 || {
-    log "checking server: env_commit ${1:0:12} could not be fetched by its id"; return 1; }
+  r_ntips; end=$(( $(date +%s) + fb ))
+  for (( t = 1; ; t++ )); do
+    left=$(( end - $(date +%s) ))
+    (( left >= 1 )) && timeout -k 2 "$left" "${G[@]}" -c gc.auto=0 -c maintenance.auto=false -c fetch.writeCommitGraph=false fetch -q --no-tags \
+      --no-write-fetch-head --refmap= --recurse-submodules=no "${R_NTIPS[@]}" origin "$1" < /dev/null > /dev/null 2>&1 && break
+    if (( t >= 3 || end - $(date +%s) < 5 * t + 5 )); then
+      log "checking server: env_commit ${1:0:12} could not be fetched by its id ($t tries)"; return 1
+    fi
+    log "checking server: env_commit ${1:0:12}: its fetch by id failed (try $t): tried again in $(( 5 * t ))s"
+    sleep $(( 5 * t ))
+  done
   tree_ready "$1" || log "checking server: env_commit ${1:0:12} fetched, its tree not (the rules that read it defer)"
   return 0
 }
@@ -554,9 +569,18 @@ r_fetch_oid() {
 r_fetch_main() {
   local fb
   [[ -z ${RENVF[$1]:-} ]] || return 0
-  RENVF[$1]=1; fb=$(r_budget "$r_envfetch")
-  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
+  RENVF[$1]=1; fb=$(r_budget "$r_envfetch"); r_ntips
+  (( fb >= 1 )) && timeout -k 2 "$fb" "${G[@]}" fetch -q --no-tags "${R_NTIPS[@]}" origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2>/dev/null
   return 0
+}
+# r_ntips: R_NTIPS, --negotiation-tip for main as fetched here (BATCH_MAIN_REF), the claim's main (START) and HEAD, those
+# here: a fetch then offers GitHub main's history as its "haves", never every ref of the clone (refs/batch/open/<n>, one
+# per open batch, ~14,000: tools/batch_lib.sh). None here: git's own default (every ref), as before
+r_ntips() {
+  local t; R_NTIPS=()
+  for t in "${BATCH_MAIN_REF:-refs/batch/main}" ${START:+"$START"} HEAD; do
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse -q --verify "$t^{commit}" > /dev/null 2>&1 && R_NTIPS+=("--negotiation-tip=$t")
+  done
 }
 # r_gh_cmp <base> <head>: R_GHS, GitHub's compare status of <head> against <base> (ahead, behind, identical, diverged),
 # "" when it could not be read (gh, its token, the repository REPO; cut at 30 s and the time left). Asked once a pair

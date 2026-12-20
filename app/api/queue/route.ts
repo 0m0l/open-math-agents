@@ -113,7 +113,9 @@ async function get(req: Request) {
  *          action that also takes the PR ingester's pr-ingest.yml@main token: {ok, contract: 12, applied, throughAt,
  *          seeded, gen, doneGen, mainSha, epoch};
  *          400 a bad body or any unknown or missing field; 409 stale_epoch, stale_gen, seed_required, gen_in_flight, base_gen or
- *          out_of_order (nothing written)
+ *          out_of_order (nothing written). With OMA_ACCEPT_SHADOW and OMA_ACCEPT_CREDIT off, the probe and the invalidate
+ *          are still answered (200, the same answer: an invalidate's shows its new epoch) whenever the D1 binding exists;
+ *          a chunk, a bad body, or no binding: 404 accept_shadow_disabled (Codex + Neon review of c12, P1)
  *   accept_summary {days?}: the shadow's accuracy over the rows accepted in the last days (1-90, default 7; read only),
  *          with the double-credit RED ALERTs (redAlerts, redAlertDrills, redAlertRows)
  *   accept_red_alert_drill {seq}: one forced RED ALERT for that shadow row (never a credited one): the alert row, the
@@ -360,8 +362,24 @@ async function post(req: Request) {
     case "pr_ledger_put": {
       // the PR ledger bridge (lib/acceptshadow.ts prLedgerPut): per path the earliest pull request that may still land it, pushed from where
       // the writer Postgres is reachable, with the lanes' OIDC identity (checked above); only while the accept is on
-      const sh = (await acceptEnv())?.acceptShadowEnv();
-      if (!sh) return json({ error: "accept_shadow_disabled" }, 404);
+      const a = await acceptEnv(), sh = a?.acceptShadowEnv();
+      if (!sh) {
+        // (Codex + Neon review of c12 9c9cae7, P1: with the accept off, an invalidate got the 404 accept_shadow_disabled
+        // without touching the ledger, and a sender took it for an acknowledgement: the ledger stayed as it was, and a
+        // seed of before it still on the wire could land once the accept was on again. Now an invalidate, and the probe
+        // that reads the epoch it must see exceeded, are honored whatever the switches, on the D1 binding alone
+        // (acceptHoldsEnv): the 200 answer shows the new epoch (seeded false), the only acknowledgement a sender takes
+        // (r18: a 404 never is). A chunk, or any bad body, is still the 404: nothing lands while the accept is off.
+        // Without the binding there is no ledger: the 404, unacknowledged)
+        const h = a?.acceptHoldsEnv() ?? null;
+        const offPut = h ? parsePrLedgerPut(b, now, text) : null;
+        if (!h || !offPut || offPut.chunk !== null) return json({ error: "accept_shadow_disabled" }, 404);
+        await store.init();   // (main_sync, for mainSha)
+        const r = await prLedgerPut(h.db, offPut, now);
+        if ("error" in r) return json(r, 409);
+        console.log({ event: "pr_ledger_put_off", invalidate: offPut.invalidate, epoch: r.epoch, seeded: r.seeded });
+        return json({ ok: true, ...r });
+      }
       const put = parsePrLedgerPut(b, now, text);   // (text: the exact spelling of "contract", contract 12)
       if (!put) return json({ error: "bad_request", hint: `contract 12 (lib/acceptshadow.ts PR_LEDGER_CONTRACT): {probe: true} alone, {invalidate: true, reason: ^[a-z][a-z0-9-]{0,39}$, contract: 12} alone, or {gen, part, parts, seed, base_gen, final, through_at, from_at, rows, epoch, contract: 12} and no other field: contract the integer 12 (written 12), epoch the answer's epoch (an integer >= 0), gen 1..2^53-1, 0 <= part < parts, final == (part == parts - 1), base_gen an integer >= 0 on every chunk (a seed's: the doneGen it replaces), through_at ISO (not 5 min ahead of now) on the final chunk and null on any other, from_at ISO on a seed's final chunk (not after its through_at) and null on any other; rows: 0-${PR_LEDGER_MAX_ROWS} of exactly {path, filing_at: ISO or null, pr: integer > 0 or null (both null or both set), merged: boolean (true only with a filing), blob: 40 lowercase hex or null (set only when merged)}, each path once` }, 400);
       await store.init();   // (main_sync, for mainSha)

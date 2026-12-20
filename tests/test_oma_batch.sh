@@ -41,6 +41,7 @@ git config user.name t; git config user.email t@t
 mkdir -p "$T/bin"
 cat > "$T/bin/gh" <<'EOF'
 #!/usr/bin/env bash
+if [[ -n ${REVISION_CALLS:-} ]]; then echo "$1 $2" >> "$REVISION_CALLS"; fi
 if [ "$1" = "api" ] && [ "$2" = "user" ]; then echo tester; exit 0; fi
 if [[ " $* " == *" search/issues "* ]]; then
   echo "$*" >> "$GH_SEARCH_LOG"
@@ -177,7 +178,8 @@ check "send: original identity may still deliver and release the lease" \
 # 1. A proof that passes waits in the batch: no push, no pull request; its lease is kept until the file goes out.
 echo 'theorem a : True := trivial' > proofs/p-a.lean; lease p-a
 : > "$GH_LOG"; : > "$MOCK_LOG"
-OUT="$(tools/oma.sh submit p-a 2>&1)"; RC=$?
+OUT="$(REVISION_CALLS="$T/revision-calls" OMA_ORDER_CHECK=1 tools/oma.sh submit p-a 2>&1)"; RC=$?
+check "submit: site-only order checks never query GitHub for a login or PR revision" '[ ! -s "$T/revision-calls" ]'
 check "submit: waiting locally needs a later command" '[[ "$OUT" == *"queued locally"*"submit or next"*"tools/oma.sh send"* ]]'
 check "submit: queues the checked proof" '[ $RC -eq 0 ] && [[ "$OUT" == *"waits in your batch (1 files)"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv)" = proofs/p-a.lean ]'
 check "submit: no pull request and no push" '[ ! -s "$GH_LOG" ] && [ -z "$(remote_branch)" ]'
@@ -212,7 +214,9 @@ rm -f .oma/leases/q1 proofs/q1.lean
 echo '-- after checking' >> proofs/p-a.lean
 rm -f ".git/objects/${A_BLOB:0:2}/${A_BLOB:2}"
 lease s1 another-lease
-OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+OUT="$(OMA_CLOSE_IF_REJECTED=yes tools/oma.sh send 2>&1)"; RC=$?
+check "live site receipt: no PR preview or close marker, even with legacy opt-in" \
+  '[[ "$OUT" != *"PR rejection preference"* ]] && ! grep -q close_if_rejected "$MOCK_LOG"'
 check "send: one signed site batch, no changed draft or private lease" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"3 files sent to the site"* ]] && [ "$(site_calls)" = 1 ] && ! grep /api/submit "$MOCK_LOG" | grep -Eq "after checking|22222222-2222"'
 check "send: receipt log retains the blob and URL even after pruning" \
@@ -248,7 +252,8 @@ check "send: retries the same saved bytes after a size refusal" '[ $RC -eq 0 ] &
 for mode in shadow wrong-id wrong-sha partial 401 429 503 redirect; do
   site_files "$mode"
   : > "$MOCK_LOG"; echo "$mode" > "$T/submit_mode"
-  OUT="$(OMA_SUBMIT=shadow tools/oma.sh send 2>&1)"; RC=$?
+  OUT="$(OMA_CLOSE_IF_REJECTED=1 OMA_SUBMIT=shadow tools/oma.sh send 2>&1)"; RC=$?
+  check "send: $mode has no PR rejection preview" '[[ "$OUT" != *"PR rejection preference"* ]]'
   check "send: $mode retains bytes, lease and queue, no fallback" \
     '[ $RC -ne 0 ] && [[ "$OUT" == *"tools/oma.sh send"* ]] && [ -f ".oma/leases/s-$mode" ] && grep -q "proofs/s-$mode.lean" .oma/batch/sending.tsv && [ ! -s "$GH_LOG" ] && ! grep -q /leaked "$MOCK_LOG"'
   if [[ $mode == 429 || $mode == 503 ]]; then
@@ -262,6 +267,7 @@ done
 
 site_files lost; : > "$MOCK_LOG"; echo lost > "$T/submit_mode"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "recovered batch: no PR rejection preview" '[[ "$OUT" != *"PR rejection preference"* ]]'
 check "send: response lost after commit, recover by manifest without issuing another receipt" \
   '[ $RC -eq 0 ] && [ "$(site_calls)" = 2 ] && grep -q /api/submissions/ "$MOCK_LOG" && [ ! -s .oma/batch/sending.tsv ]'
 

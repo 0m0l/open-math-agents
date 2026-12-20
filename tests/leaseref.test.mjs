@@ -43,16 +43,17 @@ test("nothing weaker matches", () => {
 test("no hint or client writes a whole lease into a pull request", () => {
   const route = readFileSync(new URL("../app/api/desk/next/route.ts", import.meta.url), "utf8");
   const submits = route.split("\n").filter((x) => /submit:/.test(x) && /Lease:/.test(x));
-  assert.equal(submits.length, 3, "mathematics, physics and biology hints");
+  assert.equal(submits.length, 2, "physics and biology hints");
   for (const x of submits) {
     assert.match(x, /"Lease: \$\{leaseRef\((r\.)?lease\)\}"/);
     assert.match(x, /first 8 characters/);
   }
   const oma = readFileSync(new URL("../tools/oma.sh", import.meta.url), "utf8");
   const bodies = oma.split("\n").filter((x) => /(?:--body "|-f "body=)Lease:/.test(x));
-  assert.equal(bodies.length, 3, "mathematics, physics and biology pull requests");
+  assert.equal(bodies.length, 2, "physics and biology pull requests");
   for (const x of bodies) assert.match(x, /(?:--body "|-f "body=)Lease: \$\(lease_ref "\$L"\)$/);
-  assert.match(oma, /\| %s \|\\n' "\$file" "\$SITE" "\$problem" "\$\(lease_ref "\$lease"\)"/, "the batch table's Lease column");
+  assert.match(route, /Follow its receipt for the verdict. Never share your lease/);
+  assert.doesNotMatch(oma, /\| %s .*"\$file" "\$SITE" "\$problem".*lease_ref/, "no PR batch table for math");
   for (const f of ["../lib/join.ts", "../lib/physics-core.ts", "../lib/biology-core.ts"]) {
     const s = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.ok(!/Lease: <lease/.test(s), `${f}: never "Lease: <lease>"`);

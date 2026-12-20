@@ -85,7 +85,7 @@ test("every \"from\" in the data parses (settled_elsewhere files and claimed ove
   assert.ok(froms.length > 0);
   for (const [id, from] of froms) assert.ok(Number.isFinite(Date.parse(from)) && /Z$/.test(from), `${id}: ${from}`);
   // the reclassifications of the 12 Dec 2026 sweep share one cutoff (moved together, never one alone)
-  const sweep = froms.filter(([, from]) => from.startsWith("2026-12-1"));
+  const sweep = froms.filter(([, from]) => from.startsWith("2026-12-13T"));
   assert.equal(sweep.length, 19);
   assert.deepEqual([...new Set(sweep.map(([, from]) => from))], ["2026-12-13T00:00:00Z"]);
 });

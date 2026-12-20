@@ -33,7 +33,11 @@ const prizeUsd = (p) => { const m = (p ?? "").replace(/,/g, "").match(/[$£](\d+
 // parts only: for a variant, the status describes the main problem, not the variant. Same rule in tools/lint.py.
 const SETTLED_STATE = /^(proved|disproved|solved)\b/;
 // A problem proved here stays an open problem solved here: erdosproblems.com then marks it solved because of our proof.
-const provedHere = (id) => fs.existsSync(path.join(ROOT, "proofs", `${id}.lean`));
+const frozen = fs.existsSync(path.join(ROOT, "data", "hetzner-snapshot.json")) ||
+  fs.existsSync(path.join(ROOT, "data", "hetzner-build.json.gz")) ?
+  (await import("./build_catalogue.mjs")).buildCatalogue(ROOT) : null;
+const knownProofs = frozen && new Set(frozen.proofs);
+const provedHere = (id) => knownProofs ? knownProofs.has(id) : fs.existsSync(path.join(ROOT, "proofs", `${id}.lean`));
 // formal-conjectures' "textbook" category means a known result found in textbooks (Kummer's criterion, the Poincaré
 // conjecture in dimension ≥ 5, BB(4) = 107, …), not an easy exercise: it is a known result to formalize, scored like
 // one (its upstream difficulty was computed from a lower base, 16 instead of 42). "test" and "API" stay warm-ups.

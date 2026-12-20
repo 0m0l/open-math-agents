@@ -127,3 +127,34 @@ test("empty verified PR inventory is valid, empty accounts and catalogue are not
   await load("pr", []);
   assert.equal(setting(db, "pr"), digest(""));
 });
+
+test("independent seed audit compares every imported byte against Git and catches missing paths", async t => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdirSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "oma-audit-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+  git("init", "-q");
+  const rows = [await file(), await file("statements/b.lean", "example : True := by trivial\r\n")];
+  for (const row of rows) {
+    mkdirSync(join(dir, row.path.split("/")[0]));
+    writeFileSync(join(dir, row.path), row.content);
+  }
+  git("-c", "core.autocrlf=false", "add", ".");
+  git("-c", "user.name=Tester", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "commit", "-qm", "seed");
+  const pin = git("rev-parse", "HEAD");
+  const database = join(dir, "writer.sqlite");
+  const { db } = await open(database, true);
+  t.after(() => db.close());
+  const dump = rows.map(r => JSON.stringify({ ...r, kind: "catalogue", commit: pin }) + "\n").join("");
+  const input = join(dir, "seed.ndjson");
+  writeFileSync(input, dump);
+  await ingest(db, "catalogue", input, digest(dump));
+  const check = () => execFileSync("python3", ["-I", "tools/verify_seed.py", "--database", database,
+    "--repo", dir, "--commit", pin, "--manifest", digest(dump)], { encoding: "utf8", stdio: "pipe" });
+  assert.deepEqual(JSON.parse(check()).counts, { proofs: 1, statements: 1 });
+  db.exec("UPDATE sub_blobs SET content='tampered' WHERE sha256 IN (SELECT sha256 FROM hz_catalogue WHERE path LIKE 'proofs/%')");
+  assert.throws(check, /unmatched seed row/);
+  db.exec("DELETE FROM hz_catalogue WHERE path LIKE 'proofs/%'");
+  assert.throws(check, /missing files/);
+});

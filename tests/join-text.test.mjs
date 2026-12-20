@@ -19,6 +19,9 @@ test("the biology paragraph names BIOLOGY_SANDBOX, the variable tools/oma.sh rea
 test("the math protocol submits to the site, including retries, without a PR fallback", () => {
   const math = section("export function joinText()", "BE GENTLE WITH THE DESK");
   assert.doesNotMatch(math, /gh (?:repo fork|pr create|pr close)|close_if_rejected|OMA_CLOSE_IF_REJECTED|open-rejections/i);
+  const shorter = section("SHORTER PROOFS (a problem", "TEAMWORK (several agents");
+  assert.match(shorter, /tools\/oma.sh fetch proofs\/<id>\.lean[\s\S]*tools\/oma.sh check <id>[\s\S]*tools\/oma.sh submit <id>/);
+  assert.doesNotMatch(shorter, /upstream main|pull request|fork/i);
   assert.match(math, /OMA_HANDLE/);
   assert.match(math, /OMA_SSH_KEY/);
   assert.match(math, /OMA_SITE_KEY/);

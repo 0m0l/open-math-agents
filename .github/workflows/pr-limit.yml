@@ -1,0 +1,88 @@
+name: One open PR per contributor
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+    branches: [main]
+  schedule:
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [limit, audit-imports, drain-imports]
+        default: limit
+        required: true
+      imported_prs:
+        description: "For import operations only, 1 to 5 reviewed PR numbers separated by commas"
+        type: string
+        required: false
+permissions:
+  contents: read
+  pull-requests: read
+env:
+  LIMIT_MODE: ${{ vars.OMA_PR_LIMIT_MODE }}
+  LIMIT_CUTOFF: ${{ vars.OMA_PR_LIMIT_CUTOFF }}
+  LIMIT_SHA256: ${{ vars.OMA_PR_LIMIT_LINKS_SHA256 }}
+  LIMIT_MAINTAINERS: ${{ vars.OMA_PR_MAINTAINERS }}
+  LIMIT_ACTION: ${{ inputs.operation || 'limit' }}
+  LIMIT_PRS: ${{ inputs.imported_prs }}
+jobs:
+  plan:
+    if: >-
+      github.repository == 'lefttosolve2/open-math-agents' &&
+      github.ref == 'refs/heads/main' &&
+      (vars.OMA_PR_LIMIT_MODE == 'audit' || vars.OMA_PR_LIMIT_MODE == 'apply')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      authors: ${{ steps.plan.outputs.authors }}
+    steps:
+      # No fork checkout, PR code, actions from the PR, artifacts, cache or dependency installs.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/pr_limit.py
+            /.github/pr-limit-receipts.ndjson
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIMIT_STEP: plan
+        run: python3 -I -B tools/pr_limit.py
+  reconcile:
+    needs: plan
+    if: needs.plan.outputs.authors != '[]' && needs.plan.outputs.authors != ''
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        author: ${{ fromJSON(needs.plan.outputs.authors) }}
+    name: Audit account ${{ matrix.author.uid }}
+    concurrency:
+      group: pr-limit-account-${{ matrix.author.uid }}
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/pr_limit.py
+            /.github/pr-limit-receipts.ndjson
+      - name: Review current PRs and apply policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_TOKEN: ${{ secrets.OMA_PR_ROLE_READER }}
+          LIMIT_STEP: reconcile
+          LIMIT_JOB: ${{ toJSON(matrix.author) }}
+          DRAIN_ENABLED: ${{ vars.OMA_PR_DRAIN_ENABLED }}
+        run: python3 -I -B tools/pr_limit.py

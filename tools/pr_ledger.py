@@ -95,6 +95,43 @@ backs off after an unanswered one (URGENT_BACKOFF, 30 s doubling to 15 min; the 
 deadline) and is reserved against a finite URGENT_SITE_CAP (2 x HOURLY_SITE; refused past it: owed). The off mode's
 shutdown runs with the writer store (pr-ingest.yml), so it is reserved like every other exchange. A GitHub back-off
 that would start the next request after the run's deadline stops the run instead (Throttled, exit 3).
+r18 (r16 + r17 review, receiver c12): (P1) NO 404 is an acknowledgement, whatever its body: the receiver's shadow-off
+branch answers {"error":"accept_shadow_disabled"} without touching the ledger (its old seed reads again once shadow
+is back on), so a 404 is a distinct, logged busy (SiteOff is a SiteBusy): the invalidate stays owed, the gate holds
+(nothing read), the run exits 7; the off-mode shutdown too (it must run while the site's shadow is ON). Only an
+answered invalidate (200, contract 12, seeded false, an epoch greater than any seen) clears the debt. (P1) The quiet
+path is only for the bootstrap doubts (phase rule) and 'hidden' read from the post-probe snapshot (store_gen rule):
+the site main doubts (no-usable-main, main-behind, main-unverified) and claim-before-coverage are not caused by the
+store, so an unmoved store_gen says nothing about them; they post every cycle (paused 15-30 s between cycles,
+LASTING). (P1) The rewind hold is read in the publish snapshot (STORE_VIEW): set by another sender after this run's
+start, it stops every seed and delta (invalidate, exit 6); the hold is also set on a main behind the tip (a pure
+force-push to an ancestor) and when the site's main does not descend from the verified one. (P2) A failed immediate
+reseed (after 409 seed_required) is owed (exit 7); an urgent exchange counted past HOURLY_SITE no longer refuses
+GitHub reservations; the sweep page slot (pace_page_at) is claimed atomically (one runner a slot); no GitHub request
+starts at or after the run's deadline (Deadline: the listing stops, the cut step invalidates, no exit 3; the last
+cycle's put or invalidate still goes out).
+r18b (receiver claude/c12-epoch-r2): the receiver moves every epoch to max(epoch + 1, now_ms) (docs item 25), applies
+a valid invalidate and answers a probe while its shadow is off (200, 9 keys), so the off-mode shutdown is green with
+shadow off once that receiver is deployed; a chunk or a malformed body is still 404 there, never an acknowledgement.
+The sender only ever compares epochs (greater than any seen; no +1, no width). An answer whose epoch is BELOW one
+this run has seen (a site restored from a backup) is no answer (busy): 'epoch-rewound' is owed (exit 7) until a
+fresh invalidate is acknowledged with an epoch above every one seen.
+r18d (Codex's r18c review, real receiver): (P1) a publication that was not acknowledged (a put cycle's probe or chunk
+busy, any 404, a 409, a partial answer, the cap) owes the invalidate 'publish-failed', posted at once (exit 7 unless
+acknowledged), unless the sender vouches for the site's state (Sender.vouches: its last exchange an acknowledged
+invalidate, or an acknowledged put on an unmoved store with nothing dirty; no chunk since): r18c exited 0 with an
+older seed readable. (P2) The sweep page slot is claimed on the database's clock only (PAGE_SQL); 'reseed-failed' is
+paid only by an acknowledged seed (reseed_owed); an answer's contract is checked before its epoch; a 409 after a
+mid-run restore is a failed publication (invalidated at once).
+r18f (Codex + Neon, r18d/r18e review, two read-safety P1s; fail safe by removing special cases): (P1) no vouching: any
+publication that was not acknowledged (a probe or chunk busy, backed off, 404, 409, partial, 5xx, a timeout) owes
+'publish-failed' and invalidates at once (Sender.vouches and its state are gone: another sender's seed since an
+acknowledged invalidate stayed readable on a moved store, exit 0). (P1) no quiet deadline: every Deadline stop
+invalidates as in r18b (r18c's item (a), with Sender.writes / begin_cycle / quiet_deadline, is gone: a store turned
+unpublishable, or a startup ancestry read, hit the deadline and exited 0 with an old seed readable). The run's first
+cycle always runs (its gate first), even when the startup reads used up the time, so no run exits 0 before the
+bootstrap / rewind gate decided. Availability cost: a busy site or a deadline means an invalidate and UNKNOWN until
+the next acknowledged seed.
 
 Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
 the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
@@ -208,6 +245,7 @@ COMPARES = 30           # r10: ancestry reads (REST compare) of merged PRs again
 REST_FILES = 'REST pulls/{number}/files'      # r10 (P1-6): previous_filename of renames (GraphQL has only the new path)
 REST_HEAD = 'REST pulls/{number}'             # r11/r12 (P2): the head and base those REST pages belong to (GraphQL's)
 REST_COMPARE = 'REST compare/{base}...{head}'  # r10 (P1-8, P1-9): ancestry against the site's usable main
+REST_MAIN = 'REST git/ref/heads/main'         # r18c: GitHub's live main head (main_tip: a re-run's stale GITHUB_SHA)
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
 SITE = 'https://lefttosolve.com'
 AUDIENCE = 'lefttosolve.com'         # lib/ghoidc.ts OIDC_AUDIENCE
@@ -233,18 +271,24 @@ URGENT_SITE_CAP = 2 * HOURLY_SITE   # an invalidate (and its probe) is reserved 
                            # past the puts' cap (safety first: the site must be able to read unknown); r17 (review
                            # P2): a ceiling all the same (r16: 10**9): refused past it, owed (exit 7)
 URGENT_BACKOFF = (30, 900)   # r17 (review P2): seconds an invalidate (or its probe) waits after an UNANSWERED one
-                             # (429, 5xx, no answer, a 404 that is not the shadow-off answer): doubles up to the
+                             # (429, 5xx, no answer, r18: any 404): doubles up to the
                              # second, the debt owed meanwhile; the first one after a busy chunk never waits
-SITE_OFF_404 = {'error': 'accept_shadow_disabled'}   # r17 (review P1): the ONLY 404 that means "the site takes no puts"
+SITE_OFF_404 = {'error': 'accept_shadow_disabled'}   # the receiver's shadow-off 404 body; r18 (review P1): logged
+                                                     # as such, but NEVER an acknowledgement (any 404 is busy, owed)
 EXIT = {'throttled': 3, 'budget': 4, 'read-errors': 5, 'no-040': 6,   # pr-ingest.yml waits before the next run
         'main-rewound': 6,   # r15: a main that does not descend from the last one verified (docs section 8)
         'rewind-hold': 6,    # r16: the rewind's holds are not imported yet (pr_ingest_ledger.rewind_hold, section 8)
         'unacked': 7}   # r11 (P1-E): an invalidate the site did not acknowledge (it may still read the last seed)
-# r15 (review P2): store reasons that last (the same doubt cycle after cycle): one acknowledged invalidate, then a pause
-# r16 (r15 review P2): and the site main doubts. Quiet only while the store has not moved (Sender.invalidate)
-PERSISTENT = frozenset({'no-complete-sweep', 'not-caught-up', 'hidden', 'claim-before-coverage', 'no-usable-main',
-                        'main-behind', 'main-unverified'})
+# r15 (review P2): store reasons that last (the same doubt cycle after cycle): BOOTSTRAP | LASTING (r18c: r15-r18b's
+# PERSISTENT, that same set, is gone: nothing read it)
 BOOTSTRAP = frozenset({'no-complete-sweep', 'not-caught-up'})   # r16: unpublishable whatever the rows: the phase rule
+# r18 (review P1-2): the ONLY doubts that may stay quiet (no new invalidate): the bootstrap (its phase) and 'hidden'
+# read from the post-probe snapshot (its store_gen). The other LASTING doubts are not caused by the store: they post
+# every cycle, and LASTING pauses 15-30 s between such cycles (the rate of r14, not one per page)
+QUIET = BOOTSTRAP | {'hidden'}
+# r18d (r18c review P1): the answers of a publication (probe, chunks) that was not acknowledged: send()'s fence
+PUBLISH_FAILED = frozenset({'busy', 'conflict', 'partial', 'site-cap'})
+LASTING = frozenset({'hidden', 'claim-before-coverage', 'no-usable-main', 'main-behind', 'main-unverified'})
 assert MERGE_LOOKBACK >= MAIN_USABLE + 2 * MARGIN
 # r9 (P2): 040 present AND usable by this role (a missing grant is exit 6, not a loop of read errors). r10 (P2): one
 # has_table_privilege per privilege (a list is true when ANY of them is held)
@@ -299,6 +343,9 @@ GEN_AFTER = ("SELECT json_build_object('store_gen_before', nullif(current_settin
 # read the hour when the statement began: one that waited for the lock across the hour boundary reset the new hour's
 # count and moved pace_hour back, 1,502 requests made for 1,500 recorded); the hour never moves back (greatest with
 # pace_hour). The hour returned is the reservation's, and authoritative: the request counts in that hour.
+# r18 (review P2): each cap is checked only for what this reservation asks for: an urgent site exchange counted past
+# HOURLY_SITE (an invalidate, up to URGENT_SITE_CAP) refused every GitHub reservation of the hour (pace_site + 0 >
+# site_cap), r17; a GitHub request is not a site exchange.
 RESERVE_SQL = '''BEGIN;
 DO $pace$ BEGIN PERFORM FROM merger_handoff.pr_ingest_ledger WHERE singleton FOR UPDATE; END $pace$;
 WITH n AS MATERIALIZED (SELECT greatest(date_trunc('hour', clock_timestamp()),
@@ -309,24 +356,38 @@ u AS (UPDATE merger_handoff.pr_ingest_ledger l SET
         pace_hour = n.hour
     FROM n
     WHERE l.singleton
-        AND CASE WHEN l.pace_hour = n.hour THEN l.pace_github ELSE 0 END + %(github)d <= %(github_cap)d
-        AND CASE WHEN l.pace_hour = n.hour THEN l.pace_site ELSE 0 END + %(site)d <= %(site_cap)d
+        AND (%(github)d = 0 OR CASE WHEN l.pace_hour = n.hour THEN l.pace_github ELSE 0 END + %(github)d <= %(github_cap)d)
+        AND (%(site)d = 0 OR CASE WHEN l.pace_hour = n.hour THEN l.pace_site ELSE 0 END + %(site)d <= %(site_cap)d)
     RETURNING l.pace_github, l.pace_site)
 SELECT json_build_object('ok', EXISTS (SELECT FROM u), 'hour', (SELECT hour FROM n),
                          'github', (SELECT pace_github FROM u), 'site', (SELECT pace_site FROM u));
 COMMIT;'''
 # r15 review (P2, d): the earliest start of the next sweep page, written (certified time + PAGE_EVERY) BEFORE each page:
 # a restarted run (or another runner) keeps the spacing. A pace column: not a store write (no store_gen bump).
-PAGE_SQL = ("UPDATE merger_handoff.pr_ingest_ledger SET pace_page_at = greatest(pace_page_at, %s::timestamptz) "
-            "WHERE singleton RETURNING 't';")
+# r18 (review P2): the slot is CLAIMED, atomically: the row is updated (and 't' returned) only when the slot is free.
+# r18d (r18c review P2, Codex): r18 compared the slot with the CLAIMER's clock and wrote greatest(slot, its now + 6 s):
+# two runners ~15 s slow both saw the slot "far ahead" (more than 2 x PAGE_EVERY after their now), both left it
+# unchanged and both paged. The claim now reads ONE clock, the database's (clock_timestamp(), under the row lock the
+# UPDATE takes; its WHERE is re-checked on the row a concurrent claim left): free = no slot, one at or before the
+# database's now, or (a value an older sender wrote from a clock far ahead: never a stall longer than that) one more
+# than 2 x PAGE_EVERY after it; the new slot is the database's now + PAGE_EVERY, which a later claim never sees as
+# free before it passes, whatever any runner's clock says. The runner's clock only sizes its wait (page_rest).
+PAGE_SQL = ("UPDATE merger_handoff.pr_ingest_ledger "
+            "SET pace_page_at = clock_timestamp() + interval '%(every)d seconds' "
+            "WHERE singleton AND (pace_page_at IS NULL OR pace_page_at <= clock_timestamp() "
+            "OR pace_page_at > clock_timestamp() + interval '%(far)d seconds') RETURNING 't';"
+            % dict(every=PAGE_EVERY, far=2 * PAGE_EVERY))
+
+
+def page_sql():
+    """PAGE_SQL: claim the next sweep page's slot on the database's clock (r18d: no runner clock in the claim)."""
+    return PAGE_SQL
+
+
 LEDGER_STATE = ("SELECT row_to_json(x) FROM (SELECT s.*, l.from_sweep, l.caught_up_sweep, l.caught_up_through, "
                 "l.sweep_of, l.sweep_listed_at, l.pace_page_at "
                 "FROM merger_handoff.pr_ingest_state s "
                 "LEFT JOIN merger_handoff.pr_ingest_ledger l ON l.singleton) x;")
-
-
-class SiteOff(Exception):
-    """The site does not take puts now (404: shadow and credit off). Recording goes on."""
 
 
 class SiteRefused(Exception):
@@ -335,6 +396,19 @@ class SiteRefused(Exception):
 
 class SiteBusy(Exception):
     """429, 5xx, no answer or an answer off the contract: tried again next cycle, as a seed (it may have landed)."""
+
+
+class SiteOff(SiteBusy):
+    """r18 (review P1): a 404, any body. The receiver answers {"error":"accept_shadow_disabled"} while its shadow is
+    off WITHOUT touching the ledger (an old seed reads again once shadow is back on), and any other 404 is a wrong
+    route, a proxy or a deploy gap: never an acknowledgement. A busy answer (owed, the gate holds, exit 7), logged as
+    such. r15-r17 took the receiver's 404 for "nothing owed"."""
+
+
+class Deadline(ingest.Throttled):
+    """r18 (review P2): the run's deadline has passed: no new GitHub request starts (Spacing). run_cycles stops the
+    listing; the exit code is not throttled's. The doubt ('deadline') invalidates, always (r18f: r18c's quiet deadline,
+    no invalidate before any site write this cycle, is gone): owed (exit 7) unless acknowledged."""
 
 
 class SiteConflict(Exception):
@@ -422,7 +496,8 @@ class Spacing:
     GITHUB_BACKOFF) and holds the next start that long; each success halves it back towards GITHUB_EVERY.
     r17 (review P2): end (monotonic, the run's deadline): a backed-off start (the spacing above `every`) that would come
     after it raises Throttled at once, no sleep and no request (r16 slept up to GITHUB_BACKOFF past the deadline, into
-    the job's timeout); the run stops as on a 429 (exit 3, the site invalidated)."""
+    the job's timeout); the run stops as on a 429 (exit 3, the site invalidated). r18 (review P2): any other start at
+    or after the deadline raises Deadline (no sleep, no request): r17's deadline bounded the waits, not the requests."""
     def __init__(self, monotonic, sleep, every=GITHUB_EVERY, burst=GITHUB_BURST, end=None):
         self.monotonic, self.sleep, self.base, self.every, self.burst = monotonic, sleep, every, every, burst
         self.due = None     # the bucket's theoretical start time of the next request (GCRA)
@@ -436,6 +511,8 @@ class Spacing:
         start = max(self.due - (self.burst - 1) * self.every, self.hold or now)
         if start > now and self.end is not None and start > self.end and self.every > self.base:
             raise ingest.Throttled(f'GitHub back-off ({self.every:.0f} s) outlasts the run: no more requests')
+        if self.end is not None and max(start, now) >= self.end:   # r18 (review P2): the deadline bounds requests too
+            raise Deadline('the run\'s deadline has passed: no new GitHub request')
         if start > now:
             self.sleep(start - now)
             now = start
@@ -537,7 +614,7 @@ class Pager:
 
 def github(repo, query, variables, root, budget):
     """Every GitHub read of the ledger: GraphQL (pr_ingest.graphql), or one of the REST reads (REST_FILES, REST_HEAD,
-    REST_COMPARE), through the same budget, pauses and throttle marks."""
+    REST_COMPARE, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
     if query == REST_FILES:
         return rest(root, budget, f"repos/{repo}/pulls/{int(variables['number'])}/files"
                                   f"?per_page=100&page={int(variables['page'])}")
@@ -549,6 +626,8 @@ def github(repo, query, variables, root, budget):
         if not (isinstance(base, str) and OID.fullmatch(base) and isinstance(head, str) and OID.fullmatch(head)):
             raise ValueError('compare: not commit ids')
         return rest(root, budget, f'repos/{repo}/compare/{base}...{head}?per_page=1', jq='{status: .status}')
+    if query == REST_MAIN:
+        return rest(root, budget, f'repos/{repo}/git/ref/heads/main', jq='{sha: .object.sha}')
     return ingest.graphql(repo, query, variables, root, budget)
 
 
@@ -579,6 +658,16 @@ def contains(read, repo, root, budget, ancestor, descendant):
     if status not in ('ahead', 'identical', 'behind', 'diverged'):
         raise RuntimeError('compare: no status')
     return status in ('ahead', 'identical')
+
+
+def live_main(read, repo, root, budget):
+    """r18c: GitHub's main head now (REST git ref), one request through the run's read (its budget, pace, spacing
+    and deadline). Anything but a commit id raises: never guessed."""
+    got = read(repo, REST_MAIN, dict(ref='heads/main'), root, budget)
+    sha = got.get('sha') if isinstance(got, dict) else None
+    if not (isinstance(sha, str) and OID.fullmatch(sha)):
+        raise RuntimeError('main ref: no commit id')
+    return sha
 
 
 def previous_paths(repo, number, head, total, renamed, root, budget, read, base=None):
@@ -1092,7 +1181,7 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
 # sweep raises that past PRs opened and closed (or merged) since the catch-up, which no sweep page lists
 STORE_VIEW = ("SELECT json_build_object('through_at', l.caught_up_through, 'complete_sweep', s.complete_sweep, "
               "'from_sweep', l.from_sweep, 'caught_up_sweep', l.caught_up_sweep, 'coverage_from', l.coverage_from, "
-              "'store_gen', l.store_gen, "
+              "'store_gen', l.store_gen, 'rewind_hold', l.rewind_hold, "
               "'hidden', coalesce((SELECT json_agg(json_build_object('pr', r.pr, 'reason', coalesce(r.reason, "
               "CASE WHEN r.head IS NULL THEN 'no-head' ELSE 'vanished-unread' END)) ORDER BY r.pr) "
               f'FROM ({LIVE_SQL}) r WHERE r.reason IS NOT NULL OR r.head IS NULL OR {UNREAD_SQL}), \'[]\')) '
@@ -1105,7 +1194,9 @@ def store_view(db):
     since (r12: the coverage start, None before the first catch-up), hidden [live PRs whose paths are not all
     known: a PR-level reason, no head, or vanished and not read since]). Only a store with through, complete_sweep,
     caught_up, since and nothing hidden is put; anything else invalidates the site's copy. store_gen (r14): the
-    store generation (040 store_gen; every store write moves it)."""
+    store generation (040 store_gen; every store write moves it). rewind_hold (r18, review P1-3): 040's
+    pr_ingest_ledger.rewind_hold, read in the same snapshot as the rows a put publishes (snapshot()): set, nothing is
+    published (unpublishable: 'rewind-hold'), whenever another run set it."""
     return view_of(json.loads(db(STORE_VIEW)))
 
 
@@ -1119,12 +1210,17 @@ def view_of(got):
                 caught_up=complete > 0 and int(got.get('caught_up_sweep') or 0) >= complete,
                 since=ingest.timestamp(got['coverage_from']) if got.get('coverage_from') else None,
                 hidden=got['hidden'], store_gen=got.get('store_gen'),
+                # r18 (review P1-3): anything but an explicit false (no ledger row: null) holds
+                rewind_hold=got.get('rewind_hold') is not False,
                 # r16: what decides a bootstrap doubt (Sender.invalidate's phase rule)
                 phase=[got.get(k) for k in ('from_sweep', 'caught_up_sweep', 'through_at', 'coverage_from')])
 
 
 def unpublishable(view):
-    """Why a store_view() cannot be put (the invalidate's reason), None when it can."""
+    """Why a store_view() cannot be put (the invalidate's reason), None when it can. r18 (review P1-3): a rewind hold
+    first (another run set it after this one's start-up check): checked in the very snapshot each put is built from."""
+    if view.get('rewind_hold'):
+        return 'rewind-hold'
     if view['complete_sweep'] < 1:
         return 'no-complete-sweep'
     if not view['caught_up'] or view['through'] is None or view.get('since') is None:
@@ -1300,11 +1396,12 @@ def site_post(body, site=None, token=oidc_token):
             got = json.load(answer)
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            # r17 (review P1): only the receiver's own answer (body exactly SITE_OFF_404, strict JSON) means the site
-            # takes no puts; any other 404 (a wrong route, a proxy, a deploy gap) is no answer: busy, the debt owed
+            # r18 (review P1): NO 404 is an answer, whatever its body (SiteOff is a SiteBusy: owed, exit 7). The
+            # receiver's own shadow-off body is only named in the log: its branch does not touch the ledger
             if site_off_body(error):
-                raise SiteOff('the site takes no ledger puts now (404 accept_shadow_disabled)') from None
-            raise SiteBusy('HTTP 404 (not the receiver\'s accept_shadow_disabled answer)') from None
+                raise SiteOff('HTTP 404 accept_shadow_disabled: the site\'s shadow is off and its ledger untouched '
+                              '(an old seed reads again once shadow is on): not an acknowledgement') from None
+            raise SiteOff('HTTP 404 (not the receiver\'s answer): not an acknowledgement') from None
         if error.code == 409:
             try:
                 code = json.load(error).get('error')
@@ -1322,9 +1419,8 @@ def site_post(body, site=None, token=oidc_token):
 
 
 def site_off_body(error):
-    """r17 (review P1): True only when an HTTP error's body is strict JSON (review_patch.bounded_json: no duplicate
-    key, at most 1 MiB) equal to SITE_OFF_404, nothing more; anything else (no body, another key, a proxy's page) is
-    False: fail toward owed."""
+    """True only when an HTTP error's body is strict JSON (review_patch.bounded_json: no duplicate key, at most 1 MiB)
+    equal to SITE_OFF_404. r18: for the log only (a 404 is never an acknowledgement, either way)."""
     try:
         return bounded_json(error) == SITE_OFF_404
     except (OSError, ValueError, AttributeError, TypeError):
@@ -1405,6 +1501,7 @@ class Sender:
                 self.reserve(urgent=urgent)
             try:
                 got = post(body)
+                self.check_epoch(got)   # r18b: an epoch below one already seen (a restored site) is no answer
             except SiteCapped:
                 raise
             except SiteBusy:
@@ -1418,8 +1515,11 @@ class Sender:
                 raise
             if urgent:   # an answered invalidate or probe ends the invalidates' back-off
                 self.urgent_backoff, self.urgent_until = 0.0, None
-            if 'probe' not in body:   # a probe answered says nothing of the put after it: only a chunk (or an
-                self.backoff, self.backoff_until = 0.0, None   # invalidate) that went through ends the back-off
+            # a probe answered says nothing of the put after it: only a chunk that went through ends the back-off.
+            # r18d: nor does an invalidate (urgent): a shadow-off receiver answers invalidates and 404s every chunk,
+            # and the publish-failed fence (send) must not turn that into a seed + invalidate every cycle
+            if 'probe' not in body and not urgent:
+                self.backoff, self.backoff_until = 0.0, None
             return got
         self.post = reserved
         self.site = None           # None: not probed yet this run (or re-probe after a conflict or a lost answer)
@@ -1431,11 +1531,13 @@ class Sender:
         self.mine = None           # r13 (P1-2): (gen, epoch) of this sender's last complete put, as the site answered
         self.own = None            # r14 (P1-2): the store generation this sender's own last put or write left
         self.epoch_seen = None     # r14 (P1-3): the greatest epoch any answer showed this sender
-        self.quiet = None          # r15 (P2): the last acknowledged invalidate of a PERSISTENT doubt: dict(why, epoch,
+        self.quiet = None          # r15 (P2): the last acknowledged invalidate of a lasting doubt: dict(why, epoch,
                                    # gen, done_gen); the same doubt again posts only when a probe shows the site
                                    # could have been seeded since (run_cycles pauses 15-30 s between such cycles);
                                    # r16: and store_gen / phase, the store it was posted for (read before posting)
         self.conflict = None       # r16: the last 409's error code (guard)
+        self.reseed_owed = False   # r18d (r18c review P2): a 409 seed_required whose immediate reseed failed: owed
+                                   # (exit 7) until a SEED is acknowledged (an acknowledged invalidate does not pay it)
 
     @property
     def site_main(self):
@@ -1460,10 +1562,31 @@ class Sender:
         next put a seed."""
         self.own = after if before is not None and after is not None and before == self.own else None
 
+    def check_epoch(self, got):
+        """r18b: the site's epoch only rises (receiver item 25: every move is max(epoch + 1, now_ms)), so an answer
+        whose epoch is below the greatest this sender has seen comes from a site restored from a backup (or a stale
+        replica): nothing it says counts (no put on it, no acknowledgement), and the site must be invalidated afresh
+        (docs section 10, item 20). The doubt 'epoch-rewound' is owed (exit 7 unless a later invalidate is
+        acknowledged with an epoch above every one seen), and this answer is busy (the urgent back-off applies).
+        r18d (r18c review P2): the contract is checked FIRST (an answer off contract 12 is a refusal, SiteRefused,
+        whatever its epoch): r18b/r18c read the epoch of an answer whose contract it then refused."""
+        if not isinstance(got, dict) or got.get('contract') != CONTRACT:
+            answer_state(got)   # r18d (r18c review P2): the contract first (SiteRefused), then the epoch
+        epoch = got.get('epoch')
+        if type(epoch) is int and self.epoch_seen is not None and epoch < self.epoch_seen:
+            self.owed = self.owed or 'epoch-rewound'
+            print(f'ALERT PR ledger: the site answered epoch {epoch}, below {self.epoch_seen} already seen (restored '
+                  'from a backup?): not an answer; owed until a fresh invalidate is acknowledged', flush=True)
+            raise SiteBusy(f'epoch went back ({epoch} < {self.epoch_seen})')
+
     def absorb(self, got):
+        self.check_epoch(got)   # (also checked in post(); a post replaced in a test still gets it)
         self.site = answer_state(got)
         if self.epoch_seen is None or self.site['epoch'] > self.epoch_seen:
             self.epoch_seen = self.site['epoch']
+            # r18e: every new site epoch is logged, so a D1 restore can be checked against the highest epoch any
+            # run saw (docs/pr-ledger-put.md section 8)
+            print(f'PR ledger: site epoch {self.epoch_seen}', flush=True)
         return self.site
 
     def probe(self):
@@ -1475,10 +1598,6 @@ class Sender:
         self.conflict = None
         try:
             action()
-        except SiteOff as error:
-            self.stopped = 'site-off'
-            print(f'PR ledger: {error}: recording goes on', flush=True)
-            return self.stopped
         except SiteRefused as error:
             self.stopped = 'refused'
             # r13 (P2): the site may still read the last seed, and this run can neither update nor invalidate it:
@@ -1511,7 +1630,7 @@ class Sender:
         seen none); otherwise it is owed (run() exits 7). r14 (P1-3): EVERY doubt posts its own invalidate; no earlier
         acknowledgement is ever reused (another sender may have staged part of a seed at that epoch since, and its
         final chunk would make the site readable: only a new epoch voids it).
-        r15 (review P2): a PERSISTENT doubt (the same store reason as the last acknowledged invalidate, nothing owed)
+        r15 (review P2): a lasting doubt (the same store reason as the last acknowledged invalidate, nothing owed)
         probes (unless probed: send() did, this cycle) and posts again only when the site could have been seeded
         since that acknowledgement: seeded, another epoch, or its gen or doneGen moved (another sender's chunk, part
         0 of a seed included). Nothing is cached: every such doubt reads the site's state first. Any other doubt
@@ -1524,17 +1643,24 @@ class Sender:
         acknowledged invalidate (also read before it was posted). A bootstrap doubt (BOOTSTRAP: no complete sweep, not
         caught up) may instead keep the same phase (from_sweep, caught_up_sweep, caught_up_through, coverage_from):
         caught_up_sweep only rises within one from_sweep, so the store stayed unpublishable for every sender
-        throughout (its sweep pages move store_gen, and must not each post). No view: never quiet."""
+        throughout (its sweep pages move store_gen, and must not each post). No view: never quiet.
+        r18 (review P1-2): only QUIET doubts may stay quiet: the bootstrap (phase rule) and 'hidden' read from this
+        cycle's post-probe snapshot (probed, store_gen rule). no-usable-main, main-behind, main-unverified and
+        claim-before-coverage are not caused by the store (an unmoved store_gen says nothing of them): they post every
+        time. r18 (review P1-1): no 404 is an acknowledgement (SiteOff is busy): owed."""
         # r12 (P1-7): puts stopped (refused) does not pay a doubt: it stays owed (exit 7). r15 review (P2, a): the
         # hour's site cap (site-cap) stops puts only: an invalidate is still posted (counted past the cap, Pace.site)
         if self.stopped and self.stopped != 'site-cap':
-            if self.stopped != 'site-off':
-                self.owed = self.owed or why
+            self.owed = self.owed or why
             return self.stopped
-        quiet = self.quiet if why in PERSISTENT and not self.owed else None
+        # r18 (review P1-2): quiet only for QUIET: a bootstrap doubt (its phase, or an unmoved store) and 'hidden' read
+        # from THIS cycle's post-probe snapshot (probed, its store_gen). Every other doubt posts, every time
+        quiet = self.quiet if why in QUIET and not self.owed else None
         if quiet is not None and quiet['why'] == why and view is not None and (
-                view.get('store_gen') is not None and view['store_gen'] == quiet['store_gen']
-                or why in BOOTSTRAP and view.get('phase') is not None and view['phase'] == quiet['phase']):
+                why == 'hidden' and probed and view.get('store_gen') is not None
+                and view['store_gen'] == quiet['store_gen']
+                or why in BOOTSTRAP and (view.get('store_gen') is not None and view['store_gen'] == quiet['store_gen']
+                                         or view.get('phase') is not None and view['phase'] == quiet['phase'])):
             if not (probed and self.site):
                 self.urgent = True
                 try:
@@ -1542,7 +1668,7 @@ class Sender:
                 finally:
                     self.urgent = False
                 if failed:
-                    self.owed = None if failed == 'site-off' else why
+                    self.owed = why
                     return failed
             site = self.site
             if (not site['seeded'] and site['epoch'] == quiet['epoch'] and site['gen'] == quiet['gen']
@@ -1556,7 +1682,7 @@ class Sender:
             if self.epoch_seen is None:
                 failed = self.guard(self.probe)
                 if failed:
-                    self.owed = None if failed == 'site-off' else why
+                    self.owed = why
                     return failed
             before = self.epoch_seen
 
@@ -1567,35 +1693,33 @@ class Sender:
             failed = self.guard(post)
         finally:
             self.urgent = False
-        if failed == 'site-off':   # r15 (P2): a 404 is no failure: the site takes no puts and reads unknown
-            self.owed = None
-            print(f'PR ledger: {why}: the site takes no ledger puts (404 accept_shadow_disabled): nothing to '
-                  'invalidate', flush=True)
-            return failed
-        if failed:
+        if failed:   # r18 (review P1-1): a 404 too (SiteOff is busy): only an answered invalidate clears the debt
             self.owed = why
             print(f'ALERT PR ledger: {why}: the invalidate was not acknowledged ({failed})', flush=True)
             return failed
         self.full_sent, self.owed = False, None
-        if why in PERSISTENT:   # r15 (P2): the pause before the same doubt posts again
+        if why in QUIET:   # r15 (P2): the pause before the same doubt posts again (r18: QUIET only)
             self.quiet = dict(why=why, epoch=self.site['epoch'], gen=self.site['gen'], done_gen=self.site['done_gen'],
                               store_gen=(view or {}).get('store_gen'), phase=(view or {}).get('phase'))
         # r12 (P1-7): said only once the site acknowledged it
-        print(f'ALERT PR ledger: {why}: the site is invalidated (reads unknown until the next complete seed)',
-              flush=True)
+        print(f'ALERT PR ledger: {why}: the site is invalidated at epoch {self.site["epoch"]} (reads unknown until '
+              'the next complete seed)', flush=True)
         return why
 
     def shutdown(self, why):
         """r11 (P1-E): before the ledger stops (a mode other than shadow, the step before a 040 reset): True once the
-        site reads unknown, acknowledged, or takes no puts (r17: a 404 with the receiver's exact accept_shadow_disabled
-        body, SITE_OFF_404; any other 404 is unanswered: False, exit 7). r12 (P1-8): always an invalidate (an epoch bump the
+        site reads unknown, acknowledged (r17 also took the receiver's 404 accept_shadow_disabled: no more, r18).
+        r12 (P1-8): always an invalidate (an epoch bump the
         site acknowledged), never a probe alone: an unseeded site may still have a seed in flight (a generation part
         way, or a chunk still on the wire) whose final chunk would make it readable; the new epoch refuses it.
         r13/r14 (P1-3): never an earlier acknowledgement either; invalidate() always posts. A fresh sender (the
         workflow's off mode) probes first, for the epoch it must see exceeded: 2 requests (r14 review P2: a probe
-        alone that shows seeded: false cannot tell a chunk still on the wire, so it is kept)."""
+        alone that shows seeded: false cannot tell a chunk still on the wire, so it is kept).
+        r18 (review P1-1): True ONLY on an acknowledged invalidate; any 404 (the receiver's accept_shadow_disabled
+        included: its shadow-off branch leaves the ledger, and so an old seed, as it was) is False, exit 7. The
+        off-mode shutdown must therefore run while the site's shadow is ON (docs, rollout step 1)."""
         got = self.invalidate(why)
-        return got == why or got == 'site-off'
+        return got == why
 
     def bind_main(self, db, main):
         """r10 (P1-8, P1-9), on the site's main of a probe made this cycle: None when bound, else why the site must
@@ -1638,6 +1762,8 @@ class Sender:
                       '(rewound?): unknown until it does, or an operator re-anchors (docs section 8)', flush=True)
                 return 'main-not-descendant'
             retired = [m['pr'] for m in merged if self.contains is not None and ancestor(m['oid'], main)]
+        except Deadline:
+            return 'deadline'
         except ingest.Throttled:
             return 'throttled'
         except ingest.OverBudget:
@@ -1659,12 +1785,38 @@ class Sender:
         this cycle failed (doubt). Returns what happened, for the log and the tests. r16 (r15 review P2): a 409
         seed_required (the site unseeded at the epoch the put read: it reads unknown) is answered at once by a fresh
         probe and a seed of the store as it is now (still checked publishable), once; r15 left it to a later cycle,
-        and a run ending there exited 0 with the site unseeded."""
+        and a run ending there exited 0 with the site unseeded.
+        r18d (r18c review P1, Codex): the publish-failed fence. A publication that was not acknowledged (its probe or
+        a chunk busy, a 404, a 409, a partial answer, the cap) left the site as it was: an older seed of this or an
+        earlier run, still readable known/free, while the store has moved on (r18c: owed nothing, exit 0, the old
+        seed readable; only the shutdown made a debt): the doubt 'publish-failed' is owed and its invalidate is posted
+        at once (urgent: its own back-off and cap, as every invalidate); not acknowledged by the run's end: exit 7.
+        r18f (r18d/r18e review P1): ALWAYS, a back-off (SiteBackoff) included: r18d let a sender that "vouched" for the
+        site (its last exchange an acknowledged invalidate or put) stay quiet, but another sender may have seeded
+        since, on a store that has moved on again (its old seed readable, exit 0). No vouching: a busy site costs an
+        invalidate and UNKNOWN until the next acknowledged seed. (A debt already owed for another reason stays owed
+        as it is: exit 7, and the next cycle's gate invalidates first.) A failed immediate reseed is 'reseed-failed'
+        (owed the same way) and, on top, reseed_owed: exit 7 until a seed is acknowledged."""
         got = self.send_once(db, full, doubt)
+        why = 'publish-failed'
         if got == 'conflict' and self.conflict == 'seed_required' and not self.stopped:
             print('PR ledger: the site needs a seed (409 seed_required): a fresh probe and a seed now', flush=True)
             got = self.send_once(db, True)
-        return got
+            # r18 (review P2): a reseed that did not go through (no answer, another 409, a partial answer, the cap)
+            # is owed (exit 7, and the next cycle invalidates first): r17 exited 0 with the site unseeded. r18d: and
+            # stays owed (reseed_owed) until a seed is acknowledged: an acknowledged invalidate leaves the site
+            # unseeded, which is what the debt reports
+            if got in PUBLISH_FAILED or got == 'refused':
+                self.reseed_owed, why = True, 'reseed-failed'
+                self.owed = self.owed or why
+                print(f'ALERT PR ledger: the seed the site asked for did not go through ({got}): owed', flush=True)
+        if got in PUBLISH_FAILED and (self.owed == why or not self.owed):   # r18f: no vouching, every time
+            self.owed = self.owed or why
+            print(f'ALERT PR ledger: a publication was not acknowledged ({got}) and the site may still read an older '
+                  f'seed: {why} is owed, invalidating now', flush=True)
+            if not self.stopped or self.stopped == 'site-cap':   # refused: owed (exit 7), nothing posted
+                self.invalidate(why)   # acknowledged: the debt is paid (owed None); else owed (exit 7)
+        return got   # the publication's own outcome (the invalidate's is in owed and the log)
 
     def send_once(self, db, full=False, doubt=None):
         """send()'s one attempt."""
@@ -1681,22 +1833,33 @@ class Sender:
             # seen no epoch yet), owed (exit 7) when not acknowledged
             first = store_view(db)
             early = unpublishable(first)
-            if early in ('no-complete-sweep', 'not-caught-up'):
+            if early in BOOTSTRAP:
                 return self.invalidate(early, view=first)
+            if early == 'rewind-hold':   # r18 (review P1-3): another run set the hold: nothing more is published
+                return self.invalidate(early)
             # every cycle that may publish: a fresh epoch and main (r10); the main binding and retirements come
             # first, so a retired merged PR (one over the file cap included) no longer hides the store
             failed = self.guard(self.probe)
             if failed:
-                if early and failed not in ('site-off',):   # review (P1-4): a store already seen unpublishable
+                if early:   # review (P1-4): a store already seen unpublishable
                     self.owed = self.owed or early         # ('hidden') owes its invalidate when the probe fails
                 return failed
             why = self.bind_main(db, self.site['main'])
             if why:
-                # r16: the site main doubts are persistent too: the store view read before the probe (and this
-                # cycle's probe) decide whether the same doubt may stay quiet
-                got = self.invalidate(why, probed=True, view=first)
+                # r18 (review P1-2): a site main doubt is not caused by the store: an unmoved store_gen says nothing
+                # of it (r16/r17 kept it quiet on the PRE-probe view: another sender's delayed seed then landed). It
+                # is never quiet (not in QUIET): no view, a fresh invalidate every cycle (LASTING pauses between).
+                # r18 (Neon P2): a site main that does not descend from the verified one sets the rewind hold first
+                if why == 'main-not-descendant':
+                    try:
+                        if db(SET_HOLD_SQL).strip() != 't':
+                            raise RuntimeError('rewind hold not set')
+                    except Exception as error:   # pylint: disable=broad-except  (the invalidate still goes out)
+                        print(f'ALERT PR ledger: the rewind hold could not be set ({type(error).__name__})',
+                              flush=True)
+                got = self.invalidate(why, probed=True)
                 # r12 (P2): GitHub's limits stop the run (run_cycles) whether or not the invalidate went through
-                if why in ('throttled', 'budget'):
+                if why in ('throttled', 'budget', 'deadline'):
                     return why
                 # r15: a site main that does not descend from the verified one is a rewind: fail closed (exit 6)
                 return 'main-rewound' if why == 'main-not-descendant' else got
@@ -1778,10 +1941,13 @@ class Sender:
         if state['result'] != 'put':
             return state['result']
         self.full_sent, self.owed, self.mine, self.own, self.quiet = True, None, state['mine'], store_gen, None
+        if state['seed'] and self.reseed_owed:   # r18d: only an acknowledged seed pays a failed reseed
+            self.reseed_owed = False
+            print('PR ledger: the seed the site asked for is acknowledged: the reseed debt is paid', flush=True)
         self.dirty -= state['dirty']
         lag = (self.clock() - claim).total_seconds()
         print(f'PR ledger: put {len(state["rows"])} rows ({"seed" if state["seed"] else "delta"}) in '
-              f'{len(state["parts"])} request(s), through {iso_ms(claim)}'
+              f'{len(state["parts"])} request(s), through {iso_ms(claim)}, epoch {self.site["epoch"]}'
               f'{" (ALERT: older than 60 min, the site reads unknown)" if lag > MAX_LAG else ""}', flush=True)
         return 'put'
 
@@ -1835,30 +2001,43 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
         pace = Pace(db, budget)
         if hasattr(budget, 'pace'):
             budget.pace = pace
-        if sender:
-            sender.reserve = pace.site
-            # r15: the main-tip descent fence (fail closed): this run's main must descend from the last one a run
-            # verified (pr_ingest_ledger.main_tip), else main was rewound (docs section 8): invalidate, exit 6
-            try:
-                why = main_tip(db, main, sender.contains)
-            except ingest.Throttled:
-                why = 'throttled'
-            except ingest.OverBudget:
-                why = 'budget'
-            except READ_ERRORS as error:
-                print(f'PR ledger: main tip not verified ({type(error).__name__})', flush=True)
-                why = 'main-unverified'
-            if why:
-                if why == 'main-rewound':
-                    print(f'ALERT PR ledger: this run\'s main {main} does not descend from the last main tip a run '
-                          'verified (rewound?): the ledger stops until the incident procedure (docs section 8)',
-                          flush=True)
-                if why == 'rewind-hold':
-                    print('ALERT PR ledger: a rewind of main is not resolved (pr_ingest_ledger.rewind_hold): nothing '
-                          'runs until the rewind\'s holds are imported (docs section 8, step 3)', flush=True)
-                answers.append(sender.send(db, doubt=why))
-                return answers + [{'main-unverified': 'read-errors'}.get(why, why)] + unacked(sender)
+        # r18f: the startup fence (main tip) is inside the abort path too: an unexpected error there invalidates
+        # (run-aborted) instead of leaving through main() (exit 1) with the site as it was
         try:
+            if sender:
+                sender.reserve = pace.site
+                # r15: the main-tip descent fence (fail closed): this run's main must descend from the last one a run
+                # verified (pr_ingest_ledger.main_tip), else main was rewound (docs section 8): invalidate, exit 6
+                # r18c: a main behind (or off) the tip is checked against GitHub's live main first (a re-run's stale
+                # GITHUB_SHA); the run then goes on from the live main (its anchor too)
+                followed = []
+                try:
+                    why = main_tip(db, main, sender.contains, live=lambda: live_main(read, repo, root, budget),
+                                   follow=followed.append)
+                except Deadline:   # r18f: a doubt like any other (invalidated; owed, exit 7, unless acknowledged)
+                    why = 'deadline'
+                except ingest.Throttled:
+                    why = 'throttled'
+                except ingest.OverBudget:
+                    why = 'budget'
+                except READ_ERRORS as error:
+                    print(f'PR ledger: main tip not verified ({type(error).__name__})', flush=True)
+                    why = 'main-unverified'
+                if followed:
+                    if sender.anchor == main:
+                        sender.anchor = followed[-1]
+                    main = followed[-1]
+                if why:
+                    if why == 'main-rewound':
+                        print(f'ALERT PR ledger: this run\'s main {main} does not descend from the last main tip a '
+                              'run verified (rewound?): the ledger stops until the incident procedure (docs section 8)',
+                              flush=True)
+                    if why == 'rewind-hold':
+                        print('ALERT PR ledger: a rewind of main is not resolved (pr_ingest_ledger.rewind_hold): '
+                              'nothing runs until the rewind\'s holds are imported (docs section 8, step 3)',
+                              flush=True)
+                    answers.append(sender.send(db, doubt=why))
+                    return answers + [{'main-unverified': 'read-errors'}.get(why, why)] + unacked(sender)
             return run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budget, pager, light,
                               answers, end) + unacked(sender)
         except BaseException:   # r10 (P1-2): an error, a signal (SIGTERM is SystemExit): unknown, then out
@@ -1870,14 +2049,22 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
             raise
 
 
-def main_tip(db, main, contains):
+def main_tip(db, main, contains, live=None, follow=None):
     """r15: None when `main` (this run's own main) is the store's last verified main tip or descends from it (GitHub
     ancestry, contains), and is then recorded as the tip; 'main-rewound' when it does not (the tip is kept). A read
     error raises (the run invalidates and stops).
     r16 (the rewind import as a precondition the sender checks): 'rewind-hold' while pr_ingest_ledger.rewind_hold is
     set (no GitHub read). A main that does not descend from the tip and that the tip does not descend from either
     (diverged: a rewind) sets the hold, which 040's reset keeps and only the import of docs section 8 clears; a main
-    the tip descends from (an old job's checkout, behind) stops only this run."""
+    the tip descends from (an old job's checkout, behind) stops only this run. r18 (Neon P2): behind sets the hold
+    too (a force-push to an ancestor looks the same); only the operator clears it.
+    r18c (site owner's r18b review, P2): a "Re-run failed jobs" keeps the old run's GITHUB_SHA, so r18 set a hold
+    only an operator clears on a main that was never rewound. Before the hold, GitHub's LIVE main (live(): one REST
+    read through the run's budget, pace and deadline) is read: equal to the tip or descending from it, the run's main
+    was a stale GITHUB_SHA (logged), and the run goes on from the live main (follow(live main); recorded as the tip
+    when it moved). Only a live main that is not the tip and does not descend from it (truly rewound) sets the hold.
+    A live read that fails (no reader, an error, a rate limit, the budget, the deadline, an answer that is not a
+    commit id), or an ancestry read about it that fails, sets the hold as r18 did (fail safe), logged with why."""
     got = json.loads(db(MAIN_TIP_SQL))
     tip = got.get('tip')
     if got.get('hold'):
@@ -1885,9 +2072,33 @@ def main_tip(db, main, contains):
     if tip == main:
         return None
     if tip is not None and not contains(tip, main):
-        if not contains(main, tip) and db(SET_HOLD_SQL).strip() != 't':
-            raise RuntimeError('rewind hold not set')
-        return 'main-rewound'
+        # r18 (Neon P2): a main BEHIND the tip sets the hold too (a pure force-push to an ancestor is a rewind that
+        # ancestry cannot tell from an old checkout: fail toward unknown; the operator clears the hold, docs section
+        # 8). r18c: unless GitHub's live main still is the tip or descends from it (a re-run's stale GITHUB_SHA)
+        try:
+            if live is None:
+                raise RuntimeError('no live main reader')
+            now = live()
+            stale = now == tip or now != main and contains(tip, now)   # (main itself: already read, no)
+        except Exception as error:   # pylint: disable=broad-except  (fail safe: the hold, as r18)
+            print(f'ALERT PR ledger: this run\'s main {main} does not descend from the main tip {tip}, and GitHub\'s '
+                  f'live main could not be read ({type(error).__name__}: {error}): the rewind hold is set (fail safe)',
+                  flush=True)
+            stale, now = False, None
+        if not stale:
+            if now is not None:
+                print(f'ALERT PR ledger: GitHub\'s live main {now} does not descend from the main tip {tip} either: '
+                      'main was rewound, the rewind hold is set', flush=True)
+            if db(SET_HOLD_SQL).strip() != 't':
+                raise RuntimeError('rewind hold not set')
+            return 'main-rewound'
+        print(f'PR ledger: stale GITHUB_SHA (re-run?): this run\'s main {main} does not descend from the main tip '
+              f'{tip}, GitHub\'s live main {now} does: the run goes on from the live main, no hold', flush=True)
+        if follow is not None:
+            follow(now)
+        main = now
+        if main == tip:
+            return None
     if db(SET_TIP_SQL.format(main=literal(main), tip='NULL' if tip is None else literal(tip))).strip() != 't':
         raise RuntimeError('main tip moved')
     return None
@@ -1936,6 +2147,10 @@ def unacked(sender):
         print(f'ALERT PR ledger: the invalidate ({sender.owed}) was not acknowledged: the site may read the last seed '
               'until it ages out', flush=True)
         return ['unacked']
+    if sender and sender.reseed_owed:   # r18d: a failed reseed is paid only by an acknowledged seed
+        print('ALERT PR ledger: the seed the site asked for (409 seed_required) was never acknowledged: the site reads '
+              'unknown', flush=True)
+        return ['unacked']
     return []
 
 
@@ -1969,8 +2184,10 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
         posts its invalidate (r14: its own, needing a new epoch). (the store's reason or None, acknowledged): until the
         site acknowledges it, the cycle reads nothing (it pauses and retries, as r10 did; owed: exit 7). A store
         hidden-only is send()'s (its probe and main binding may retire what hides it).
-        r15 review (P2, e): the outcome is 'acked' (go on), 'held' (no answer, busy: pause and retry) or 'stop'. A 404
-        (site-off: the site takes no ledger puts and reads unknown) is no failure: recording goes on at once, no pause.
+        r15 review (P2, e): the outcome is 'acked' (go on), 'held' (no answer, busy: pause and retry) or 'stop'. r18
+        (review P1-1): a 404 (any body) is busy: held, owed, nothing read (r15-r17 opened the gate on the receiver's
+        accept_shadow_disabled 404 while its old seed was kept). r18 (review P1-3): a rewind hold set since this run
+        started (another run's, read in the store view) invalidates and stops the run (exit 6).
         A refusal (the receiver answered 400/401/403/413 or off the contract: SiteRefused) can never be acknowledged
         in this run: the invalidate stays owed (ALERT), nothing more is read, the run ends (exit 7).
         r16 (r15 review P2): also a refusal anywhere else (a probe or a chunk answered 401, say): r15's gate opened
@@ -1981,21 +2198,29 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
             return None, 'acked'
         view = store_view(db)
         why = unpublishable(view)
-        why = why if why in ('no-complete-sweep', 'not-caught-up') else None
+        if why == 'rewind-hold':
+            print('ALERT PR ledger: a rewind of main is not resolved (pr_ingest_ledger.rewind_hold, set since this run '
+                  'began): nothing more is read or published (docs section 8)', flush=True)
+            answers.append(sender.invalidate(why))
+            answers.append('rewind-hold')
+            return why, 'stop'
+        why = why if why in BOOTSTRAP else None
         if not (why or sender.owed):
             return None, 'acked'
         reason = why or sender.owed
         got = sender.invalidate(reason, view=view if reason == why else None)
         answers.append(got)
-        if got == reason or got == 'site-off':
+        if got == reason:
             return why, 'acked'
         if got == 'refused':
             return why, 'stop'
         return why, 'held'
 
     next_catch, next_page, failures, listing = 0.0, 0.0, 0, True
-    try:
-        while monotonic() < end:
+    first = True   # r18f: the first cycle always runs (its gate first): no run ends before the gate decided, even when
+    try:           # the startup reads used up the time (its GitHub reads then raise Deadline: invalidate)
+        while first or monotonic() < end:
+            first = False
             full, doubt, wait, held, gated, changed, stepped = False, None, False, False, None, False, False
             # one psql session a cycle (writer_admission.persistent, for the default store): a cycle made ~5 psql
             # connections (TLS and authentication each); the session is closed before any wait (paused_sleep) and
@@ -2007,8 +2232,9 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                         gated, status = gate()
                         held = status != 'acked'
                         if status == 'stop':   # r15 review (P2, e): a refused invalidate: owed (exit 7), nothing read
-                            print('ALERT PR ledger: the site refused the sender: the listing stops (exit 7)',
-                                  flush=True)
+                            if gated != 'rewind-hold':   # r18: or a rewind hold (exit 6, 7 when owed)
+                                print('ALERT PR ledger: the site refused the sender: the listing stops (exit 7)',
+                                      flush=True)
                             listing = False
                         elif held:
                             pass   # nothing is read while the site may still read an older seed: pause, retry
@@ -2045,30 +2271,40 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                             if rest > 0:
                                 sleep(rest)
                                 now = now + timedelta(seconds=rest)
-                            db(PAGE_SQL % f"'{iso_ms(now + timedelta(seconds=PAGE_EVERY))}'")
-                            started = monotonic()
-                            answer, prs = guarded(sender, 'sweep page not acknowledged', sweep_page, root, repo,
-                                                  budget, read, db, pager, main, clock, owner=sender)
-                            answers.append(answer)
-                            stepped = True
-                            next_page = started + PAGE_EVERY
-                            if sender:
-                                sender.dirty.update(prs)
-                            if answer == 'complete':
-                                full, changed, wait = True, True, True
-                                # the seed after a complete sweep waits for a catch-up begun after it (r9, P1-2:
-                                # required to succeed, and persisted as caught_up_sweep)
+                            # r18 (review P2): the slot is claimed atomically; another runner holding it: no page
+                            if db(page_sql()).strip() != 't':
+                                answers.append('page-slot-taken')
+                                next_page = monotonic() + PAGE_EVERY
+                            else:
                                 started = monotonic()
-                                if catch_up_and_read():
-                                    next_catch = started + CATCHUP_EVERY
-                                else:
-                                    doubt, next_catch = 'catch-up-unproven', started + CATCHUP_RETRY
+                                answer, prs = guarded(sender, 'sweep page not acknowledged', sweep_page, root, repo,
+                                                      budget, read, db, pager, main, clock, owner=sender)
+                                answers.append(answer)
+                                stepped = True
+                                next_page = started + PAGE_EVERY
+                                if sender:
+                                    sender.dirty.update(prs)
+                                if answer == 'complete':
+                                    full, changed, wait = True, True, True
+                                    # the seed after a complete sweep waits for a catch-up begun after it (r9, P1-2:
+                                    # required to succeed, and persisted as caught_up_sweep)
+                                    started = monotonic()
+                                    if catch_up_and_read():
+                                        next_catch = started + CATCHUP_EVERY
+                                    else:
+                                        doubt, next_catch = 'catch-up-unproven', started + CATCHUP_RETRY
                         if stepped:   # a cycle that read nothing (held, resting) proves nothing either
                             failures = 0
                     except ingest.OverBudget as error:
                         print(f'PR ledger: listing stops ({error})', flush=True)
                         answers.append('budget')
                         listing, doubt = False, 'budget'
+                    except Deadline as error:   # r18 (review P2): no GitHub request past the deadline
+                        print(f'PR ledger: listing stops ({error})', flush=True)
+                        answers.append('deadline')
+                        # r18f: every deadline stop invalidates (r18b; r18c's quiet deadline is gone: a store that
+                        # turned unpublishable while the site still read an old seed stayed readable, exit 0)
+                        listing, doubt = False, 'deadline'
                     except ingest.Throttled:
                         print('PR ledger: stopped (rate limited, refused or paused)', flush=True)
                         answers.append('throttled')
@@ -2087,8 +2323,9 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                 # can publish (no complete sweep, no catch-up proven, no failed step) sends nothing more
                 if sender and (doubt or not (held or gated and not changed)):
                     answers.append(sender.send(db, full, doubt))
-                    if answers[-1] in ('throttled', 'budget', 'main-rewound'):   # r11 (P2): GitHub limited the
-                        break   # main binding: stop; r15: a rewound site main stops the run (exit 6)
+                    if answers[-1] in ('throttled', 'budget', 'deadline', 'main-rewound', 'rewind-hold'):
+                        break   # r11 (P2): GitHub limited the main binding: stop; r15: a rewound site main stops the
+                        # run (exit 6); r18: so does a rewind hold another run set (read in the put's snapshot)
             if sender and sender.stopped == 'site-cap':   # the hour's site exchanges are spent: stop (exit 4/7)
                 answers.append('budget')
                 break
@@ -2097,7 +2334,8 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
             # r15 (review P2): a cycle that ended on a persistent store doubt (hidden, a claim before the coverage
             # start) pauses like a failed one: the next cycle (a sweep page, its probe) is 15-30 s later, never one a
             # page with no sleep
-            lasting = bool(sender and not gated and answers and answers[-1] in ('hidden', 'claim-before-coverage'))
+            # r18 (review P1-2): and the site main doubts, which now post every cycle (LASTING)
+            lasting = bool(sender and not gated and answers and answers[-1] in LASTING)
             # every wait comes after the cycle's invalidate (gate(), send()): pacing never delays one
             if held or doubt or lasting:
                 sleep(retry_delay())   # no tight retry after a failed cycle or an unacknowledged invalidate

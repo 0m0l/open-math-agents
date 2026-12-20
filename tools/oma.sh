@@ -25,6 +25,7 @@
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             retry pending site submissions, including batches saved by earlier clients
+#   Legacy PR settings (OMA_CLOSE_IF_REJECTED, OMA_ORDER_CHECK and OMA_SUBMIT=pr) do not affect math delivery.
 #   tools/oma.sh fetch <path>     fetch an accepted proof, statement or reduction and its prerequisites
 #   OMA_HANDLE                    your existing login. Use a registered signing key (OMA_SSH_KEY, default
 #                                 ~/.ssh/id_ed25519) or a submit-only OMA_SITE_KEY from /account.
