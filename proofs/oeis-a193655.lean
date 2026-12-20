@@ -130,9 +130,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193655.main := by
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
       (C : ℚ →+* PowerSeries ℚ) 5 *
-          (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 1)
+          (mk (fun n => (a n : ℚ)) * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 36 *
-          (mk (fun n => (a n : ℚ)) * X ^ 4)
+          (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 16 *
           (mk (fun n => (a n : ℚ)) * X ^ 7)
         - mk (fun n => (a n : ℚ))
