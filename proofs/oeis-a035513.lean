@@ -160,3 +160,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a035513.main := by
         push_cast; rw [natCast_self]; ring
   rw [hset, Set.ncard_coe_finset, card_product, card_range, sq]
 
+-- refresh: shorter proof of the same statement (comment only)
