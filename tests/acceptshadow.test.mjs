@@ -544,7 +544,9 @@ const HAS_EPOCH = PR_LEDGER_SCHEMA[0].includes("epoch");
 // final chunk's from_at C11_FROM)
 const che = (...a) => { const c = ch(...a); return { ...c, ...(c.seed ? { base_gen: 0 } : {}), from_at: c.seed && c.final ? C11_FROM : null, ...(HAS_EPOCH ? { epoch: 0 } : {}), contract: PR_LEDGER_CONTRACT }; };
 const C9 = HAS_EPOCH ? { contract: PR_LEDGER_CONTRACT, epoch: 0 } : { contract: PR_LEDGER_CONTRACT };   // (12: r14)
-const E = (n) => HAS_EPOCH ? { epoch: n } : {};
+// (r16 item 25, Codex + Neon review of c12 9c9cae7, P1: an invalidate sets epoch = max(epoch + 1, now in ms); E(k) is the
+// k-th epoch after 0 on this file's one clock, NOW: NOW + k - 1)
+const E = (n) => HAS_EPOCH ? { epoch: n === 0 ? 0 : NOW.getTime() + n - 1 } : {};
 const st = (t) => ({ ...t.db.prepare("SELECT gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at FROM pr_ledger_c9_head").get() });
 const PROBE = { probe: true };
 const paths = (t) => t.db.prepare("SELECT path, filing_at, pr, gen FROM pr_ledger_c9_rows ORDER BY path").all().map((x) => ({ ...x }));

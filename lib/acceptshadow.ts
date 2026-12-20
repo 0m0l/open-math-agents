@@ -857,7 +857,8 @@ export async function acceptSummary(db: D1Like, now: Date, windowMs = ACCEPT_SUM
  *  - the PROBE {probe: true} (no other field): changes nothing, answers the state.
  * Every request's own text (the route's) has each key once, in every object (round 3: JSON.parse keeps the last of two;
  * a duplicate, of any key, is a 400), "contract" spelled exactly 12.
- *  - INVALIDATE {invalidate: true, reason, contract: 12} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): epoch + 1, seeded = false and no
+ *  - INVALIDATE {invalidate: true, reason, contract: 12} (reason ^[a-z][a-z0-9-]{0,39}$, no other field): a new epoch,
+ *    max(epoch + 1, now in ms) (r16 item 25: never one issued before, even after a backup restore; ledgerEpochNext), seeded = false and no
  *    generation open (next_part NULL: a later part of the one in flight gets 409 out_of_order; its staged rows are
  *    dropped), from_at NULL (contract 12). gen, done_gen, through_at and the rows are kept. Unknown until a later seed's final chunk. Idempotent.
  *  - a CHUNK {gen, part, parts, seed, base_gen, final, through_at, from_at, rows, epoch, contract: 12} (every field, no other; 400 otherwise): epoch
@@ -971,7 +972,7 @@ export const PR_LEDGER_C11_REASON = "contract-11";
 /**
  * Contract 11's rollout (section 10.5): no contract-10 coverage stays readable. A head without from_at (every head
  * before this column existed, and a seed an older Worker completes during the rollout) gets what an invalidate does,
- * acknowledged by the next probe: epoch + 1, seeded = 0, next_part NULL (a generation in flight is dead), its staged
+ * acknowledged by the next probe: a new epoch (ledgerEpochNext), seeded = 0, next_part NULL (a generation in flight is dead), its staged
  * rows dropped; gen, done_gen, through_at and the rows kept. alter: with the column's ALTER first, in the same batch
  * (lib/submitstore.ts ensureLedgerHead runs the same). Condition: from_at NULL and seeded = 1, or (alter) anything at all: a head that existed
  * before the column was added. A contract-11 seed always sets from_at, so a later run never touches its coverage, nor a
@@ -983,7 +984,7 @@ export function prLedgerC11Rollout(db: D1Like, alter: boolean, now: Date): D1Stm
   return [
     ...(alter ? [db.prepare(PR_LEDGER_FROM_ALTER)] : []),
     db.prepare(`UPDATE pr_ledger_c9_head SET seeded = 0, next_part = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3, updated_at = ?3,
-        epoch = epoch + 1 WHERE k = 1 AND from_at IS NULL AND (?4 = 1 OR seeded = 1)`).bind(op, PR_LEDGER_C11_REASON, at, alter ? 1 : 0),
+        epoch = ${ledgerEpochNext("epoch", "?3")} WHERE k = 1 AND from_at IS NULL AND (?4 = 1 OR seeded = 1)`).bind(op, PR_LEDGER_C11_REASON, at, alter ? 1 : 0),
     db.prepare("DELETE FROM pr_ledger_c9_stage WHERE EXISTS (SELECT 1 FROM pr_ledger_c9_head WHERE k = 1 AND op = ?1)").bind(op),
   ];
 }
@@ -998,6 +999,19 @@ export const PR_LEDGER_C12_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN c12
  *  The one predicate of every reader (ledgerKnown: the accept's ACCEPT_UPSERT and prLedgerRead). */
 export function ledgerSeededC12(h: string): string {
   return `(${h}.seeded = 1 AND ${h}.c12_gen IS NOT NULL AND ${h}.c12_gen = ${h}.done_gen)`;
+}
+/**
+ * SQL: the invalidation epoch after `old` for an invalidation made at `at` (SQL expressions; at an ISO time): max(old + 1,
+ * at in milliseconds since 1970) (contract 12, r16 item 25; Codex + Neon review of c12 9c9cae7, P1: c12 reused epochs after
+ * a restore). The epoch NEVER goes back: each one issued is at least the wall clock of its invalidation, so after a backup
+ * restore (an older epoch in the restored head) the next invalidate lands above every epoch issued before the restore and
+ * no chunk prepared at one of them can match it (stale_epoch). Every place that moves the epoch uses it: the invalidate
+ * (prLedgerPut), the contract-11 rollout (prLedgerC11Rollout) and lib/submitstore.ts (ledgerEpochNextSql, the same SQL:
+ * ledgerMainReset, PR_LEDGER_FROM_ROLLOUT_SQL); tools/pr_ledger_c11_rollback.sql writes the same with 'now'. Epochs stay
+ * integers below 2^53 (now in ms is about 1.8e12). at unreadable (never: the callers bind toISOString): old + 1.
+ */
+export function ledgerEpochNext(old: string, at: string): string {
+  return `MAX(${old} + 1, COALESCE(CAST(ROUND((julianday(${at}) - 2440587.5) * 86400000) AS INTEGER), 0))`;
 }
 /** The head's invalidation epoch column (added at runtime only: migration 0012 is a no-op since contract 12). */
 export const PR_LEDGER_EPOCH_ALTER = "ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0";
@@ -1280,13 +1294,17 @@ export async function prLedgerPut(db: D1Like, put: PrLedgerPutBody, now: Date, m
   if (put.invalidate !== null) {
     // (one batch: unknown until a later seed completes; the generation in flight, if any, is dead and its staged rows go)
     // (and a new epoch, the head created when there is none: every chunk prepared before it is refused stale_epoch)
+    // (r16 item 25, Codex + Neon review of c12 9c9cae7, P1: the new epoch is max(epoch + 1, now in ms), ledgerEpochNext,
+    // never epoch + 1 alone: a restored backup brings back an old epoch, and epoch + 1 then reissued one a delayed chunk
+    // was prepared at, which was accepted and read known/free. Now every invalidate after a restore lands above any epoch
+    // issued before it)
     // (contract 12, Neon P2: and from_at NULL: a seed an older Worker completes after it, which leaves from_at as it was,
     // stays unknown and is invalidated by the next first use, prLedgerC11Rollout, instead of inheriting this coverage start)
     await db.batch([
       db.prepare(`INSERT INTO pr_ledger_c9_head (k, gen, next_part, gen_parts, gen_seed, gen_base, done_gen, seeded, through_at, op,
-          invalid_reason, invalid_at, updated_at, epoch) VALUES (1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ?1, ?2, ?3, ?3, 1)
+          invalid_reason, invalid_at, updated_at, epoch) VALUES (1, 0, NULL, 0, 0, NULL, 0, 0, NULL, ?1, ?2, ?3, ?3, ${ledgerEpochNext("0", "?3")})
         ON CONFLICT (k) DO UPDATE SET seeded = 0, next_part = NULL, from_at = NULL, op = ?1, invalid_reason = ?2, invalid_at = ?3,
-          updated_at = ?3, epoch = pr_ledger_c9_head.epoch + 1`)
+          updated_at = ?3, epoch = ${ledgerEpochNext("pr_ledger_c9_head.epoch", "?3")}`)
         .bind(op, put.invalidate, nowIso),
       db.prepare("DELETE FROM pr_ledger_c9_stage"),
     ]);
