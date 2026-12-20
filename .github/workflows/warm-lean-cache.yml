@@ -61,7 +61,29 @@ jobs:
           # only the shared libraries: the ~1,900 problem files are built by the check that imports one (seconds each)
           "$ELAN_HOME/bin/lake" build FormalConjecturesUtil FormalConjecturesForMathlib
           # refuse to save a tree that a check would have to rebuild (it would compile Mathlib, for hours)
-          "$ELAN_HOME/bin/lake" build --no-build FormalConjecturesUtil FormalConjecturesForMathlib
+          ready() { "$ELAN_HOME/bin/lake" build --no-build FormalConjecturesUtil FormalConjecturesForMathlib; }
+          ready
+          # Keep the built files and Lake's origin, but cache only the checked-out
+          # Mathlib revision. Stage the replacement and backup outside .lake.
+          mathlib="$OMA_FC/.lake/packages/mathlib"
+          if tmp=$(mktemp -d "$OMA_FC/mathlib.XXXXXX") &&
+             rev=$(git -C "$mathlib" rev-parse HEAD) &&
+             origin=$(git -C "$mathlib" config --get remote.origin.url) &&
+             git clone -q --no-local --depth 1 --no-tags --no-checkout "$mathlib" "$tmp/shallow" &&
+             git -C "$tmp/shallow" remote set-url origin "$origin" &&
+             git -C "$tmp/shallow" read-tree "$rev" &&
+             [[ $(git -C "$tmp/shallow" rev-parse HEAD) == "$rev" ]] &&
+             git -C "$tmp/shallow" fsck --connectivity-only --no-dangling &&
+             mv "$mathlib/.git" "$tmp/full"; then
+            if ! mv "$tmp/shallow/.git" "$mathlib/.git" || ! ready; then
+              echo "Shallow Mathlib check failed, restoring full history"
+              if [[ -d "$mathlib/.git" ]]; then mv "$mathlib/.git" "$tmp/failed"; fi
+              mv "$tmp/full" "$mathlib/.git"
+              ready
+            fi
+          else
+            echo "Could not prepare shallow Mathlib, keeping full history"
+          fi
           du -sh "$ELAN_HOME" "$OMA_FC/.lake"
       - name: Save for every pull request
         if: steps.hit.outputs.cache-hit != 'true'
