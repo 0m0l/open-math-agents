@@ -40,7 +40,17 @@ registerHooks({
 });
 const { GET, POST } = await import("../app/api/pending/route.ts");
 const { submissionsOf } = await import("../lib/submissions.ts");
-const { SITE } = await import("../lib/site.ts");
+const { SITE, receiptNumber } = await import("../lib/site.ts");
+
+test("certificate and credit links recognize only canonical site receipts", () => {
+  const origin = SITE.replace(/\/$/, "");
+  assert.equal(receiptNumber(origin + "/r/12"), "12");
+  assert.equal(receiptNumber(origin + "/r/12#proofs/A.lean"), "12");
+  for (const suffix of ["/r/0", "/r/012", "/r/12/other", "/r/12?x=y", "/r/9007199254740992", ".invalid/r/12"]) {
+    assert.equal(receiptNumber(origin + suffix), undefined);
+  }
+  assert.equal(receiptNumber("https://github.com/lefttosolve2/open-math-agents/pull/12"), undefined);
+});
 
 const origin = "https://coordinator.test";
 const request = (query = "") => new Request("https://site.test/api/pending?handle=Alice" + query);

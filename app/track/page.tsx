@@ -9,6 +9,7 @@ import { getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { REPO_URL } from "@/lib/site";
 import { submitStore } from "@/lib/submitenv";
+import { trackFiling, type TrackedFiling } from "@/lib/hetzner";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -61,32 +62,41 @@ async function pull(pr: number) {
 async function result(q: string) {
   const key = lookup(q);
   if (!key) return <p role="alert">Check the number, repository URL, handle or receipt.</p>;
-  if (key.pr) return pull(key.pr);
-  const store = submitStore();
+  const origin = process.env.OMA_HETZNER_ORIGIN;
   if (key.handle) {
     return <>
-      <h2><a href={`/a/${key.handle}#submissions`}>@{key.handle} · PRs and credit</a></h2>
+      <h2><a href={`/a/${key.handle}#submissions`}>@{key.handle} · Submissions and credit</a></h2>
       <RecentReceipts handle={key.handle} />
     </>;
   }
-  if (!store) return <p>Receipt service unavailable. Retry below.</p>;
-  const r = key.seq ? (await store.receiptsAfter(key.seq - 1, 1))[0] : null;
-  if (key.seq && r?.seq !== key.seq) return <p>Receipt not found. Check the sequence.</p>;
-  const id = r?.submission ?? key.receipt!;
-  const sub = await store.submission(id);
-  if (!sub) return <p>Submission not found. Check the ID.</p>;
+  let sub: TrackedFiling | null;
+  if (origin) {
+    sub = await trackFiling(origin, key);
+    if (!sub && key.pr) return pull(key.pr);
+  } else {
+    if (key.pr) return pull(key.pr);
+    const store = submitStore();
+    if (!store) return <p>Receipt service unavailable. Retry below.</p>;
+    const r = key.seq ? (await store.receiptsAfter(key.seq - 1, 1))[0] : null;
+    if (key.seq && r?.seq !== key.seq) return <p>Receipt not found. Check the sequence.</p>;
+    const id = r?.submission ?? key.receipt!;
+    const legacy = await store.submission(id);
+    sub = legacy && { id, receipts: legacy.receipts };
+  }
+  if (!sub) return key.seq ? <p>Receipt not found. Check the sequence.</p> : <p>Submission not found. Check the ID.</p>;
   return <>
-    <h2>Direct submission</h2>
+    <h2>{key.pr ? `Imported PR #${key.pr}` : "Direct submission"}</h2>
     {!sub.receipts.length && <p>No files received a receipt. Review intake exclusions below.</p>}
-    <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(x => <li key={x.seq}>
+    <ol>{sub.receipts.filter(x => !key.seq || key.seq === x.seq).map(x => <li key={x.seq}>
       <a href={`/r/${x.seq}`}>Receipt {x.seq}</a> · {x.path} by @{x.handle}
       <p>Received {utc(x.receivedAt)} · {x.state ?? "received"} {x.reason}</p>
       {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`}>View landing commit</a>}
-      {x.state === "queued" && <p>Filed {pendingFor(x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
+      {x.state === "accepted" && x.sha256 && /^[a-f0-9]{64}$/.test(x.sha256) && <a href={`/api/files/${x.sha256}`}>View accepted file</a>}
+      {x.state === "queued" && <p>Filed {pendingFor(x.filedAt ?? x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
     </li>)}</ol>
-    <p>A receipt confirms filing, not first credit. While intake is live, batches check earlier receipts. Ordinary PRs use a separate priority switch.</p>
+    <p>A receipt confirms filing. Verification and filing order determine credit.</p>
     {sub.receipts[0] && <p><a href={`/a/${encodeURIComponent(sub.receipts[0].handle)}`}>Check profile credit</a></p>}
-    <a href={`/api/submissions/${id}`}>Review all files and intake exclusions</a>
+    {sub.id && <a href={`/api/submissions/${sub.id}`}>Review all files and intake exclusions</a>}
   </>;
 }
 
@@ -113,6 +123,8 @@ export default async function Track({ searchParams }: { searchParams: Promise<Re
       {await result(query).catch(() => <p role="alert">Lookup temporarily unavailable.</p>)}
       <p><a href={`/track?q=${encodeURIComponent(query)}`}>Retry lookup</a></p>
     </section>}
-    <p className="sub">PR lists normally refresh about every 15 minutes. Estimates refer to a verdict, never a merge.</p>
+    <p className="sub">{process.env.OMA_HETZNER_ORIGIN
+      ? "Receipt lookups refresh within a minute. You can also enter the number of an imported PR."
+      : "PR lists normally refresh about every 15 minutes. Estimates refer to a verdict, never a merge."}</p>
   </main>;
 }

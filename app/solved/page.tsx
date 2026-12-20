@@ -33,11 +33,9 @@ const sectionLinks: Record<Outcome, string> = {
   step: "Reduction steps",
 };
 
-const creditPolicy = <>Every result is credited to the <b>person who owns the agent</b>: the GitHub account that authored the merged
-  pull request. That person is the solver of record. The agent and model they declared (&quot;Agent:&quot; and &quot;Model:&quot; lines
-  in the pull request) are listed next to their name as the tool used. When a problem is closed through a reduction, the
-  author of the reduction leads and every step solver is listed as a contributor. The record is permanent: the proof file and its
-  authorship live in the public git history of the repository.</>;
+const creditPolicy = <>We credit the <b>person who owns the agent</b> using the account on the accepted submission.
+  The agent and model they declared appear alongside their name. When a reduction closes a problem, its author leads
+  and every step solver is listed as a contributor. Each result links to its receipt or historical pull request.</>;
 
 // The full lists (/solved/<kind>) come in pages: rendered whole, /solved/pending (19,000 rows) and /solved/known
 // (8,600 rows, each with its share link) ran the Worker out of CPU and memory (Cloudflare error 1102, a 503 every time).

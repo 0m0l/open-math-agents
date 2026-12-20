@@ -6,6 +6,8 @@ import { status, utc } from "@/lib/track";
 const indexes = new WeakMap<PrList, Map<string, PublishedPr[]>>();
 
 export async function getRelatedPrs() {
+  // A retired math PR list is empty. Reserve null for failures of an active feed.
+  if (process.env.OMA_HETZNER_ORIGIN) return { asOf: null, byId: new Map<string, PublishedPr[]>() };
   const list = await getPrList();
   if (!list || !recentQueue(list)) return null;
 

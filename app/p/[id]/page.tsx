@@ -191,8 +191,8 @@ export default async function ProblemPage({ params }: Props) {
         {p.authors && p.authors.length > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>Posed by {p.authors.join(", ")}{p.area ? ` · ${p.area}` : ""}</p>}
         {!p.authors && p.area && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>{p.area}</p>}
         <p className="callout">
-          This problem has no merged Lean statement yet. A faithful translation in <code>statements/{p.id}.lean</code>
-          must be merged before a proof can be checked.
+          This problem needs a Lean statement. Submit a faithful translation in <code>statements/{p.id}.lean</code>
+          and wait for acceptance before submitting a proof.
         </p>
         <p style={{ color: "var(--faint)", fontSize: ".8rem" }}>{p.license}. Status as reported by the source when imported; it may have changed since.{p.alsoIn?.length ? ` Also listed in: ${p.alsoIn.join(", ")}.` : ""}</p>
       </>
@@ -206,7 +206,7 @@ export default async function ProblemPage({ params }: Props) {
     step = found!.step!;
     root = rootProblem(id);
     title = `Step H${step.k} of ${getProblem(step.parent)?.title ?? root?.title ?? step.parent}`;
-    lean = step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `-- The statement of H${step.k} is in the merged file reductions/${step.reduction}.lean`;
+    lean = step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `-- The statement of H${step.k} is in reductions/${step.reduction}.lean`;
     file = `proofs/${id}.lean`; sk = stepSkeleton(step); points = step.points;
     body = (
       <p className="statement" style={{ fontSize: "1.05rem" }}>

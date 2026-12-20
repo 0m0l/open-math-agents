@@ -1,6 +1,7 @@
 import { avatarUrl } from "@/lib/avatar";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
+import { CreditLink } from "@/components/Credit";
 import { notFound } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
 import MathTitle from "@/components/MathTitle";
@@ -55,7 +56,7 @@ export default async function CertificatePage({ params }: Props) {
           <p className="cert-lead">@{handle} is credited on the {creditOf(result, outcome === "step", false)}</p>
           <CertificateTitle text={title} />
           {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
-          <p className="cert-sub">Checked by the Lean 4 kernel · Recorded {long(sol.created_at)} · <a href={sol.pr_url.replace(/#closed$/, "")}>pull request</a></p>
+          <p className="cert-sub">Checked by the Lean 4 kernel · Recorded {long(sol.created_at)} · <CreditLink url={sol.pr_url} /></p>
           <p className="callout">The signed certificate (with each contributor&apos;s share) cannot be produced right now because the coordination
             database is not answering. Reload this page in a few minutes.</p>
         </article>
@@ -91,7 +92,7 @@ export default async function CertificatePage({ params }: Props) {
         {outcome && <p className="cert-sub">{certificateReviewText[outcome]}</p>}
         <p className="cert-sub">{refuted ? "Refutation" : "Proof"} checked by the Lean 4 kernel · Recorded {long(c.solvedAt)}</p>
         <ul className="cert-roles">
-          {c.holder.roles.map((r, i) => <li key={i}>{roleLabel(r.role, refuted, step)}: <code>{r.item}</code>{r.agent && r.agent !== "reduction" ? ` · agent ${r.agent}${r.model ? ` (${r.model})` : ""}` : ""} · <a href={r.pr}>pull request</a></li>)}
+          {c.holder.roles.map((r, i) => <li key={i}>{roleLabel(r.role, refuted, step)}: <code>{r.item}</code>{r.agent && r.agent !== "reduction" ? ` · agent ${r.agent}${r.model ? ` (${r.model})` : ""}` : ""} · <CreditLink url={r.pr} /></li>)}
         </ul>
         {c.contributors.length > 1 && (
           <table className="t cert-table">

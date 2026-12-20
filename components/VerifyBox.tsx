@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import type { Certificate } from "@/lib/cert";
 import { certificateReviewText, isCertificateV1, type CertificateReview } from "@/lib/certificate-format";
-import { REPO_URL } from "@/lib/site";
+import { REPO_URL, receiptNumber } from "@/lib/site";
 import { parseStep } from "@/lib/steps";
 
 type Verified = { id: string; certificate: Partial<Certificate>; review: CertificateReview | null };
@@ -15,8 +15,12 @@ function VerifiedCertificate({ id, certificate, review }: Verified) {
   const holder = certificate.holder;
   const pull = REPO_URL + "/pull/";
   const contributions = new Set<number>();
+  const receipts = new Set<string>();
   for (const role of Array.isArray(holder?.roles) ? holder.roles : []) {
-    if (typeof role?.pr !== "string" || !role.pr.startsWith(pull)) continue;
+    if (typeof role?.pr !== "string") continue;
+    const receipt = receiptNumber(role.pr);
+    if (receipt) receipts.add(receipt);
+    if (!role.pr.startsWith(pull)) continue;
     const number = Number(role.pr.slice(pull.length));
     if (Number.isSafeInteger(number) && number > 0 && role.pr === pull + number) contributions.add(number);
   }
@@ -38,6 +42,8 @@ function VerifiedCertificate({ id, certificate, review }: Verified) {
           {hasCredit && <p>@{holder.handle} contributed {holder.sharePercent}% to {work
             ? <>the Lean-checked {work} of {step ? "the reduction step" : "the formal statement for"}</>
             : "the Lean work for"} &ldquo;{title}&rdquo;.</p>}
+          {receipts.size > 0 && <p>Receipt references in this certificate{Array.from(receipts, n =>
+            <span key={n}> <a href={`/r/${n}`}>Receipt #{n}</a></span>)}.</p>}
           {contributions.size > 0 && <p>Signed contribution references{Array.from(contributions, n =>
             <span key={n}> <a href={pull + n}>PR #{n}</a></span>)}.</p>}
           <p>{outcome ? certificateReviewText[outcome] : review

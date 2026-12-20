@@ -69,7 +69,7 @@ export async function catalogueStatus(paths: string[], by = ""): Promise<Catalog
   return await res.json() as CatalogueStatus;
 }
 
-export async function catalogueFile(path: string) {
+export async function catalogueSource(path: string) {
   const origin = httpsOrigin(process.env.OMA_HETZNER_ORIGIN);
   const get = (suffix: string) => fetch(origin + suffix, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(4000) });
   const result = await get("/api/catalogue?path=" + encodeURIComponent(path));
@@ -83,5 +83,39 @@ export async function catalogueFile(path: string) {
   const actual = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
     b => b.toString(16).padStart(2, "0")).join("");
   if (actual !== row.sha256) throw Error("accepted file checksum");
-  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  return { content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes), sha256: row.sha256 };
+}
+
+export async function catalogueFile(path: string) {
+  return (await catalogueSource(path))?.content ?? null;
+}
+
+export type TrackedFiling = {
+  id?: string;
+  receipts: {
+    seq: number; handle: string; path: string; receivedAt: string; filedAt?: string;
+    state?: string; landed?: string; reason?: string; sha256?: string;
+  }[];
+};
+
+/** Resolve a tracker query with one bounded read. A missing PR mapping
+ * permits a legacy lookup. An outage must never show stale PR status. */
+export async function trackFiling(origin: string, key: { seq?: number; pr?: number; receipt?: string }): Promise<TrackedFiling | null> {
+  const { seq, pr, receipt } = key;
+  const path = seq ? `/r/${seq}` : pr ? `/api/imports/${pr}` : `/api/submissions/${receipt}`;
+  if (!forwarded.test(path)) throw Error("invalid tracking key");
+  const response = await fetch(httpsOrigin(origin) + path, {
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3500),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw Error("tracker unavailable");
+  if (seq) {
+    const row = await response.json() as TrackedFiling["receipts"][number] & { submission: string };
+    const id = /^\/api\/submissions\/([0-9a-f]{24})$/.exec(row.submission)?.[1];
+    if (!id || row.seq !== seq) throw Error("invalid receipt");
+    return { id, receipts: [row] };
+  }
+  const result = await response.json() as TrackedFiling & { pr?: number };
+  if (!Array.isArray(result.receipts) || (pr ? result.pr !== pr : result.id !== receipt)) throw Error("invalid filing");
+  return result;
 }

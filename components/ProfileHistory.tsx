@@ -1,7 +1,7 @@
 import Link from "@/components/Link";
 import ProfileTime, { SnapshotAdvice } from "@/components/ProfileTime";
 import type { Profile } from "@/lib/db";
-import { REPO_URL, SITE } from "@/lib/site";
+import { REPO_URL, receiptNumber } from "@/lib/site";
 import { REDUCTION_FILE_RE } from "@/lib/steps";
 import { submissionMeaning, type Submission, type SubmissionFeed } from "@/lib/submissions";
 import { recentQueue } from "@/lib/queueplace";
@@ -69,8 +69,6 @@ function Points({ proof }: { proof: Proof }) {
 
 const problem = (id: string) => <Link href={`/p/${encodeURIComponent(id)}`}>{id}</Link>;
 const prLink = (pr: number) => <a href={`${REPO_URL}/pull/${pr}`}>PR #{pr}</a>;
-const receiptOrigin = SITE.replace(/\/$/, "") + "/r/";
-const receiptNumber = (url: string) => url?.startsWith(receiptOrigin) ? /^([1-9]\d*)(?:#|$)/.exec(url.slice(receiptOrigin.length))?.[1] : undefined;
 const creditKey = (pr: number | null, receipt: string | number | undefined, id: string) =>
   (receipt ? "r/" + receipt : pr) + ":" + id;
 const minutes = (m: number) => m < 90 ? `${m} min` : `${Math.round(m / 60)} h`;

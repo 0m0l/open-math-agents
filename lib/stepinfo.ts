@@ -4,31 +4,34 @@ import { getProblem } from "@/lib/catalog";
 import { getSteps, type Step } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
 import { points } from "@/lib/points";
-import { REPO, REPO_URL } from "@/lib/site";
+import { REPO, REPO_URL, SITE } from "@/lib/site";
 import { parseStep, reductionNamespace, reductionModule } from "@/lib/steps";
 
 /**
  * A step of a reduction, found even when the database cannot say: its subtree read (statements included), else the
- * shared list of every step (no statements, kept in KV with long-lived stale copies), else the merged reduction file
- * itself on GitHub, which is the source of truth (a merged reduction whose registration failed has no database row).
+ * shared list of every step (no statements, kept in KV with long-lived stale copies), else the published reduction
+ * itself. The profile database may still be catching up with a newly accepted file.
  * Returns null only when the reduction file is known not to exist or has no such hypothesis.
  */
 export type StepFound = { step: Step; subtree: Step[]; source: "db" | "list" | "file" };
 
-type RedFile = { ok: true; src: string } | { ok: false; missing: boolean };
+type RedFile = { ok: true; src: string; sha256?: string } | { ok: false; missing: boolean };
 
 const MISSING = "reduction_file_missing";
 
-/** The merged reduction file on main: cached an hour when found; a 404 or an error is not cached (asked again next time). */
+/** Keep published sources for an hour. A cached GitHub response cannot stand in for a verified catalogue entry. */
 export async function reductionFile(reductionId: string): Promise<RedFile> {
   try {
-    const src = await cachedJSON<string>(`redfile?${reductionId}`, 3600, async () => {
-      if (process.env.OMA_HETZNER_ORIGIN) {
-        const { catalogueFile } = await import("@/lib/hetzner");
-        const source = await catalogueFile(`reductions/${reductionId}.lean`);
+    if (process.env.OMA_HETZNER_ORIGIN) {
+      const { content, sha256 } = await cachedJSON(`catalogue-reduction?${reductionId}`, 3600, async () => {
+        const { catalogueSource } = await import("@/lib/hetzner");
+        const source = await catalogueSource(`reductions/${reductionId}.lean`);
         if (source === null) throw new Error(MISSING);
         return source;
-      }
+      });
+      return { ok: true, src: content, sha256 };
+    }
+    const src = await cachedJSON<string>(`redfile?${reductionId}`, 3600, async () => {
       const res = await fetch(`https://raw.githubusercontent.com/${REPO}/main/reductions/${encodeURIComponent(reductionId)}.lean`, {
         signal: AbortSignal.timeout(4000),
       });
@@ -116,11 +119,15 @@ export async function findStep(id: string): Promise<StepFound | null> {
   if (listed) return { step: { ...listed, statement: listed.statement || statement || "" }, subtree: [listed, ...tree], source: "list" };
   if (file.ok && statement === undefined) return null; // the reduction exists but has no such hypothesis
   if (!file.ok && file.missing) return null;
-  // The merged file is the record (or GitHub could not be asked: show what the id alone says rather than a 404).
+  // On a transient outage link the catalogue lookup. A verified file links straight to its immutable bytes.
+  const site = SITE.replace(/\/$/, "");
+  const reductionUrl = file.ok && file.sha256 ? `${site}/api/files/${file.sha256}`
+    : process.env.OMA_HETZNER_ORIGIN ? `${site}/api/catalogue?path=${encodeURIComponent(`reductions/${st.reduction}.lean`)}`
+    : `${REPO_URL}/blob/main/reductions/${encodeURIComponent(st.reduction)}.lean`;
   const step: Step = {
     id, reduction: st.reduction, parent: st.parent, k: st.k, statement: statement ?? "", module: reductionModule(st.reduction),
     points: pointsOf(st.parent, all), created_at: "", solved: false,
-    reduction_pr: `${REPO_URL}/blob/main/reductions/${encodeURIComponent(st.reduction)}.lean`, reduction_by: "",
+    reduction_pr: reductionUrl, reduction_by: "",
   };
   return { step, subtree: [step, ...tree], source: "file" };
 }

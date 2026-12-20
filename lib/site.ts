@@ -1,4 +1,12 @@
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lefttosolve.com";
+const receiptOrigin = SITE.replace(/\/$/, "") + "/r/";
+
+/** Ledger and certificate references may include the credited file as a fragment. */
+export function receiptNumber(url: string): string | undefined {
+  const seq = url?.startsWith(receiptOrigin) && /^([1-9]\d*)(?:#|$)/.exec(url.slice(receiptOrigin.length))?.[1];
+  return seq && Number.isSafeInteger(Number(seq)) ? seq : undefined;
+}
+
 export const REPO = "lefttosolve2/open-math-agents";
 export const REPO_URL = `https://github.com/${REPO}`;
 /** The private biology preview (branch preview/biology, Worker lts-bio-preview): its build sets NEXT_PUBLIC_SITE_URL to its

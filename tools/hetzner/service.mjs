@@ -191,8 +191,9 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
       const imported = /^\/api\/imports\/([1-9]\d*)$/.exec(path);
       if (imported) {
         const pr = integer(imported[1]);
-        const rows = db.prepare(`SELECT path,seq,head,filed_at AS filedAt FROM hz_imports
-          WHERE pr=? ORDER BY seq`).all(pr);
+        const rows = db.prepare(`SELECT i.path,i.seq,i.head,i.filed_at AS filedAt,r.handle,r.received_at AS receivedAt,
+          q.state,q.reason FROM hz_imports i JOIN sub_receipts r USING(seq) JOIN sub_queue q USING(seq)
+          WHERE i.pr=? ORDER BY i.seq`).all(pr);
         return rows.length ? json({ pr, receipts: rows.map(r => ({ ...r, url: "/r/" + r.seq })) })
           : json({ error: "not_found" }, 404);
       }
