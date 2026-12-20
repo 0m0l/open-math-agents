@@ -8,6 +8,11 @@
 -- r13 policy: a CLOSED PR holds nothing (tools/pr_ledger.py LIVE_SQL); a PR recorded closed (pr_ingest_gone state
 --    CLOSED, or released, at its observed_at) and listed open again is filed anew, every path at greatest(createdAt,
 --    the PR's listed_at (blob mode: this database's clock) - 120 s, floor), never at its old filings.
+-- sweep speed (r13, no reset, no new revision): pr_ingest_ledger.pace_hour / pace_github / pace_site, the hourly pace
+--    of every tools/pr_ledger.py run together (PACE_SQL: GitHub requests and site exchanges in the current hour, on
+--    this database's clock); a run ahead of an even pace waits, the hour's GitHub cap stops it (exit 4). Added in
+--    place: a store with r13's 040 without them gets them by applying this file again (tools/pr_ledger.py exits 6
+--    until then).
 -- r12: pr_ingest_ledger.coverage_from (P1-3): the floor of the first catch-up after the reset (tools/pr_ledger.py
 --    RECORD_SQL sets it once, with the first caught_up_through): every PR open into main at or after it was listed by
 --    a sweep or by that catch-up, a PR closed or merged before it never was. Every seed carries it (contract 11
@@ -120,6 +125,9 @@ alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_of bi
 alter table merger_handoff.pr_ingest_ledger add column if not exists sweep_listed_at timestamptz;
 alter table merger_handoff.pr_ingest_ledger add column if not exists caught_up_through timestamptz;   -- r11
 alter table merger_handoff.pr_ingest_ledger add column if not exists coverage_from timestamptz;       -- r12
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_hour timestamptz;           -- sweep speed
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_github integer not null default 0;
+alter table merger_handoff.pr_ingest_ledger add column if not exists pace_site integer not null default 0;
 create table if not exists merger_handoff.pr_ingest_path_040_backup (
     pr integer not null,
     path text not null,

@@ -58,6 +58,10 @@ DO $r$ BEGIN
                    AND attname = 'coverage_from') THEN   -- r12
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = NULL';
         END IF;
+        IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
+                   AND attname = 'pace_site') THEN   -- sweep speed: the hourly pace
+            EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = NULL, pace_github = 0, pace_site = 0';
+        END IF;
     END IF;
     IF to_regclass('merger_handoff.pr_ingest_path_040_backup') IS NOT NULL THEN
         TRUNCATE merger_handoff.pr_ingest_path_040_backup;
@@ -1287,7 +1291,8 @@ class LedgerStoreTest(unittest.TestCase):
         ticks = iter(range(0, 10**6))
         answers = ledger.run(self.root, 'o/r', 1, MAIN, read=self.gh, db=store, sender=self.sender,
                              monotonic=lambda: next(ticks), sleep=lambda s: None)
-        self.assertEqual(answers[:2], ['catch-up-none', 'complete'])
+        # (review fix 1: the bootstrap invalidates the site at once, before the page)
+        self.assertEqual(answers[:3], ['catch-up-none', 'no-complete-sweep', 'complete'])
         self.assertNotIn('failed', answers)
         self.assertNotIn('catch-up-unproven', answers)
         self.assertIn('put', answers)
@@ -1295,6 +1300,23 @@ class LedgerStoreTest(unittest.TestCase):
         got = self.site.read([f'proofs/r{i}.lean' for i in range(7)])
         self.assertEqual(got['proofs/r0.lean'], ledger.iso_ms(now - 3 * H))
         self.assertGreater(self.checked, 0)
+
+    def test_the_hourly_pace_adds_up_across_runs_and_restarts_each_hour(self):
+        # sweep speed review fix 2: the pace is the store's (every run together), not a run's own budget
+        if not hasattr(ledger, 'PACE_SQL'):
+            self.skipTest('no hourly pace (before the sweep-speed review)')
+        first = json.loads(store(ledger.PACE_SQL % (40, 7)))
+        self.assertEqual((first['github'], first['site']), (40, 7))
+        again = json.loads(store(ledger.PACE_SQL % (5, 1)))   # another run (a restart) in the same hour
+        self.assertEqual((again['github'], again['site'], again['hour']), (45, 8, first['hour']))
+        store("UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = pace_hour - interval '1 hour';")
+        fresh = json.loads(store(ledger.PACE_SQL % (2, 3)))   # a new hour starts from this run's own deltas
+        self.assertEqual((fresh['github'], fresh['site']), (2, 3))
+        self.assertEqual(store(ledger.NEEDS_040).strip(), 't')
+        ahead = ledger.Pace(ledger.LedgerBudget())
+        store('UPDATE merger_handoff.pr_ingest_ledger SET pace_github = %d;' % ledger.HOURLY_GITHUB)
+        with self.assertRaises(ingest.OverBudget):
+            ahead.hold(store)
 
 
 if __name__ == '__main__':

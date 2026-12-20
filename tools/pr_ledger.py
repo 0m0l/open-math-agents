@@ -41,6 +41,13 @@ r13 policy (site owner's call, its own commit): a CLOSED PR holds nothing; a PR 
 operator released) and that is read again open (or merged) is filed anew, every path at greatest(createdAt, that
 read's listing time - 120 s, the floor), never at its old filings. So no closed PR ever needs to be read for the
 ledger to be complete, and a reopen never regains its old place ahead of receipts it did not hold.
+Sweep speed (on r13): a bootstrap catch-up (no complete sweep from from_sweep on yet) is no failed step (the cycle's
+page goes on), and the site is invalidated as soon as it is seen; a store that cannot be published (no complete sweep,
+no catch-up after it) needs no probe: its invalidate, once acknowledged, is trusted for IDLE_RECHECK, and owed (exit 7)
+when it is not acknowledged, a failed probe included; every run together keeps an hourly pace in the store
+(pr_ingest_ledger.pace_*: HOURLY_GITHUB requests, HOURLY_SITE site exchanges; ahead of an even pace a run waits, the
+hour's GitHub cap stops it, exit 4); a cycle's store statements share one psql session, closed before every wait and
+not reused after SESSION_IDLE unused (writer_admission: its writes never block past the statement's timeout).
 
 Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
 the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
@@ -98,7 +105,7 @@ import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pr_ingest as ingest   # noqa: E402
-from writer_admission import OID, PATH, literal, persistent, store   # noqa: E402
+from writer_admission import OID, PATH, literal, persistent, release, store   # noqa: E402
 
 LIST_QUERY = '''query($owner:String!,$name:String!,$cursor:String,$n:Int!,$field:IssueOrderField!,$dir:OrderDirection!) {
   rateLimit { remaining resetAt cost }
@@ -160,6 +167,12 @@ SITE_URL = re.compile(r'https://[A-Za-z0-9.-]+(:[0-9]{1,5})?')
 PATH_SQL = r"^(proofs|statements|reductions)/[A-Za-z0-9_.''-]+\.lean$"
 READ_ERRORS = (RuntimeError, ValueError, OSError, subprocess.SubprocessError)
 RESET_FILE = 'pr-ledger-reset-at'
+SESSION_IDLE = 20       # seconds: the cycle's psql session is not reused after this long unused (a slow GitHub read)
+IDLE_RECHECK = 60       # seconds: while the store cannot be published, an invalidate the site acknowledged is trusted
+                        # this long without a probe (r11, P1-B: then a probe shows it still stands, or it is posted)
+HOURLY_GITHUB = 1500    # GitHub requests an hour, every run together (pr_ingest_ledger.pace_*: survives restarts)
+HOURLY_SITE = 3000      # site exchanges (probe, invalidate, chunk) an hour, every run together
+PACE_SLACK = 0.1        # of each hourly cap: how far a run may be ahead of an even pace before it waits
 EXIT = {'throttled': 3, 'budget': 4, 'read-errors': 5, 'no-040': 6,   # pr-ingest.yml waits before the next run
         'unacked': 7}   # r11 (P1-E): an invalidate the site did not acknowledge (it may still read the last seed)
 assert MERGE_LOOKBACK >= MAIN_USABLE + 2 * MARGIN
@@ -174,7 +187,9 @@ NEEDS_040 = """SELECT CASE
     WHEN NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
                      AND attname = 'caught_up_sweep' AND NOT attisdropped)
         OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_path')
-                       AND attname = 'absent_at' AND NOT attisdropped) THEN false
+                       AND attname = 'absent_at' AND NOT attisdropped)
+        OR NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('merger_handoff.pr_ingest_ledger')
+                       AND attname = 'pace_site' AND NOT attisdropped) THEN false
     WHEN """ + '\n        AND '.join(f"has_table_privilege('merger_handoff.{t}', '{p}')"
                                      for t, ps in _PRIVS for p in ps.split()) + """
         AND has_function_privilege('merger_handoff.pr_ingest_page(jsonb)', 'EXECUTE')
@@ -182,6 +197,14 @@ NEEDS_040 = """SELECT CASE
     THEN true ELSE false END;"""
 REVISION_040 = ("SELECT coalesce((SELECT revision >= 7 FROM merger_handoff.pr_ingest_ledger WHERE singleton), false);")
 PG_NOW = 'SELECT to_json(clock_timestamp());'   # r10 (P1-3): the database's clock, for certified_now
+# the hourly pace (every run together): this run's requests and exchanges since its last flush are added to the
+# current hour's (a new hour starts from them), on the database's clock
+PACE_SQL = '''UPDATE merger_handoff.pr_ingest_ledger SET
+    pace_github = CASE WHEN pace_hour = date_trunc('hour', clock_timestamp()) THEN pace_github ELSE 0 END + %d,
+    pace_site = CASE WHEN pace_hour = date_trunc('hour', clock_timestamp()) THEN pace_site ELSE 0 END + %d,
+    pace_hour = date_trunc('hour', clock_timestamp())
+    WHERE singleton RETURNING json_build_object('github', pace_github, 'site', pace_site, 'hour', pace_hour,
+                                                'at', clock_timestamp());'''
 LEDGER_STATE = ("SELECT row_to_json(x) FROM (SELECT s.*, l.from_sweep, l.caught_up_sweep, l.caught_up_through "
                 "FROM merger_handoff.pr_ingest_state s "
                 "LEFT JOIN merger_handoff.pr_ingest_ledger l ON l.singleton) x;")
@@ -207,12 +230,43 @@ class LedgerBudget(ingest.Budget):
     """Requests per run, and the token's own GraphQL points (pr_ingest.graphql records 'remaining', 'resetAt')."""
     def __init__(self, requests=REQUESTS, reserve=POINTS_RESERVE):
         super().__init__(requests, 0)
-        self.reserve, self.points, self.reset_at = reserve, None, None
+        self.reserve, self.points, self.reset_at, self.spent = reserve, None, None, 0
 
     def request(self):
         if self.points is not None and self.points < self.reserve:
             raise ingest.OverBudget('GraphQL points below the reserve')
         super().request()
+        self.spent += 1
+
+
+class Pace:
+    """The hourly pace of every run together (HOURLY_GITHUB, HOURLY_SITE), kept in the store (pr_ingest_ledger.pace_*):
+    a run's request budget (REQUESTS) is per run, and a run re-dispatched at once would have no hourly ceiling. Each
+    cycle adds what this run spent since its last flush; a run ahead of an even pace (plus PACE_SLACK of the cap)
+    waits, without a request, until it is not; the hour's GitHub cap spent stops the listing (OverBudget, exit 4; the
+    next run waits for the next hour)."""
+    def __init__(self, budget, sender=None):
+        self.budget, self.sender, self.github, self.site = budget, sender, 0, 0
+
+    def flush(self, db):
+        github, site = getattr(self.budget, 'spent', 0), self.sender.exchanges if self.sender else 0
+        got = json.loads(db(PACE_SQL % (github - self.github, site - self.site)))
+        self.github, self.site = github, site
+        return got
+
+    def hold(self, db):
+        """Seconds to wait before this run's next request (0: on pace)."""
+        got = self.flush(db)
+        hour = ingest.timestamp(got['hour'])
+        into = max(0.0, (ingest.timestamp(got['at']) - hour).total_seconds())
+        if got['github'] >= HOURLY_GITHUB:
+            reset = iso_ms(hour + timedelta(hours=1))
+            if not self.budget.reset_at or str(self.budget.reset_at) < reset:
+                self.budget.reset_at = reset
+            raise ingest.OverBudget(f"{got['github']} GitHub requests this hour (cap {HOURLY_GITHUB})")
+        ahead = max((got['github'] / HOURLY_GITHUB - PACE_SLACK) * 3600,
+                    (got['site'] / HOURLY_SITE - PACE_SLACK) * 3600)   # seconds into the hour it is on pace at
+        return max(0.0, min(ahead, 3600.0) - into)
 
 
 def utc_now():
@@ -1051,8 +1105,15 @@ class Sender:
     contains(ancestor, descendant): GitHub ancestry (REST compare), bound by run(); None: nothing can be verified.
     anchor (r12, P1-3): the run's own main (its trusted checkout), bound by run(): the first verified site main must
     contain it."""
-    def __init__(self, post=site_post, clock=utc_now, contains=None, anchor=None):
-        self.post, self.clock, self.contains, self.anchor = post, clock, contains, anchor
+    def __init__(self, post=site_post, clock=utc_now, contains=None, anchor=None, monotonic=time.monotonic):
+        self.clock, self.contains, self.anchor, self.monotonic = clock, contains, anchor, monotonic
+        self.exchanges = 0         # posts to the site this run (probes, invalidates, chunks): the hourly pace
+        self.confirmed = None      # monotonic() when the site last showed our invalidate standing (IDLE_RECHECK)
+
+        def counted(body):
+            self.exchanges += 1
+            return post(body)
+        self.post = counted
         self.site = None           # None: not probed yet this run (or re-probe after a conflict or a lost answer)
         self.full_sent = False     # False: the next put is a seed (every held path)
         self.dirty = set()         # PRs re-recorded since the last put
@@ -1122,23 +1183,29 @@ class Sender:
             return 'busy'
         return None
 
-    def invalidate(self, why, fresh=False):
+    def invalidate(self, why, fresh=False, idle=False):
         """r9 (P1-4): make the site read unknown now. Kept until a later seed completes (docs section 3.3); the site's
         epoch moves, so no chunk prepared before it can land after it (contract 10). Acknowledged only by an answer
         with seeded: false and an epoch greater than the one read before it (r11, P1-E: a probe first when this run
         has none); otherwise it is owed (run() exits 7). r11 (P1-B): an earlier acknowledgement is trusted only after
         a probe shows it still stands (unseeded, same epoch): another sender may have seeded since. fresh: the site
-        state is this cycle's probe."""
+        state is this cycle's probe. idle (sweep speed): the store cannot be published (nothing to put): an
+        acknowledgement the site showed standing less than IDLE_RECHECK ago is trusted without a probe; anything else
+        probes and posts as before, and a failure leaves the invalidate owed (exit 7)."""
         if self.stopped:   # r12 (P1-7): puts stopped (refused) does not pay a doubt: it stays owed (exit 7)
             if self.stopped != 'site-off':
                 self.owed = self.owed or why
             return self.stopped
+        if (idle and not fresh and self.invalid is not None and self.confirmed is not None
+                and self.monotonic() - self.confirmed < IDLE_RECHECK):
+            return why
         if self.site is None or self.invalid is not None and not fresh:
             failed = self.guard(self.probe)
             if failed:
                 self.owed = None if failed == 'site-off' else why
                 return failed
         if self.invalid is not None:
+            self.confirmed = self.monotonic()
             return why   # still acknowledged: unseeded, our epoch, nothing posted since
         before = self.site['epoch']
 
@@ -1152,6 +1219,7 @@ class Sender:
             print(f'ALERT PR ledger: {why}: the invalidate was not acknowledged ({failed})', flush=True)
             return failed
         self.invalid, self.full_sent, self.owed = self.site['epoch'], False, None
+        self.confirmed = self.monotonic()
         # r12 (P1-7): said only once the site acknowledged it
         print(f'ALERT PR ledger: {why}: the site is invalidated (reads unknown until the next complete seed)',
               flush=True)
@@ -1238,18 +1306,29 @@ class Sender:
             self.full_sent = False
         if doubt:   # r10 (P1-2): before any database read (the database may be what failed)
             return self.invalidate(doubt)
+        probed = False
         try:
-            # every cycle: a fresh epoch and main (r10); the main binding and retirements come first, so a retired
-            # merged PR (one over the file cap included) no longer hides the store
+            # sweep speed: the store first. One that cannot be published whatever the site's main (no complete sweep,
+            # no catch-up after it) needs no probe: the invalidate it owes (owed, exit 7, when not acknowledged; a
+            # failed probe no longer drops it) is trusted for IDLE_RECHECK once the site acknowledged it
+            view = store_view(db)
+            if view['complete_sweep'] < 1:
+                return self.invalidate('no-complete-sweep', idle=True)
+            if not view['caught_up'] or view['through'] is None or view.get('since') is None:
+                return self.invalidate('not-caught-up', idle=True)
+            # every cycle that may publish: a fresh epoch and main (r10); the main binding and retirements come
+            # first, so a retired merged PR (one over the file cap included) no longer hides the store
             failed = self.guard(self.probe)
             if failed:
                 return failed
+            probed = True
             why = self.bind_main(db, self.site['main'])
             if why:
                 got = self.invalidate(why, fresh=True)
                 # r12 (P2): GitHub's limits stop the run (run_cycles) whether or not the invalidate went through
                 return why if why in ('throttled', 'budget') else got
-            view = store_view(db)
+            if view['hidden']:   # read again after the binding: a retirement holds nothing more
+                view = store_view(db)
             if view['complete_sweep'] < 1:
                 return self.invalidate('no-complete-sweep', fresh=True)
             if not view['caught_up'] or view['through'] is None or view.get('since') is None:
@@ -1264,7 +1343,7 @@ class Sender:
             return self.put(db, claim, view['since'], view['through'])
         except READ_ERRORS as error:   # r10 (P1-2): the store cannot be read: the site must not stay readable
             print(f'PR ledger: store unreadable ({type(error).__name__})', flush=True)
-            return self.invalidate('store-unreadable', fresh=self.site is not None)
+            return self.invalidate('store-unreadable', fresh=probed and self.site is not None)
 
     def put(self, db, claim, since, through=None):
         """One generation. r12 (contract 11): a seed names the doneGen it replaces (base_gen: P1-2, another sender's
@@ -1335,6 +1414,7 @@ def guarded(sender, why, fn, *args, **kwargs):
 def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc_now,
         monotonic=time.monotonic, sleep=time.sleep, budget=None):
     budget = budget or LedgerBudget()
+    sleep = paused_sleep(sleep)   # sweep speed: no psql session is held open through a wait
     pager, light, answers = Pager(sleep=sleep), Pager(LIGHT_START, sleep, LIGHT_MIN, LIGHT_MAX), []
     end = monotonic() + minutes * 60
     if sender and sender.contains is None:   # r10: the sender's ancestry reads share this run's budget and pauses
@@ -1368,6 +1448,15 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
             raise
 
 
+def paused_sleep(sleep):
+    """sleep, after closing the cycle's psql session (writer_admission.release): a wait (a retry, a catch-up pass
+    pause, the pace, the pause between cycles) never holds a connection the server or a network path may drop."""
+    def pause(seconds):
+        release()
+        sleep(seconds)
+    return pause
+
+
 def bootstrap_pending(db):
     """r13 (P1-1): a sweep from from_sweep on has completed and the bootstrap catch-up has not committed yet."""
     state = ledger_state(db)
@@ -1390,31 +1479,42 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
     def catch_up_and_read():
         """The catch-up, then the vanished PRs. True when the catch-up proved its claim, False when it proved nothing
         (a failed step), None in a bootstrap: no complete sweep yet, so nothing to catch up and nothing to prove (not a
-        failure: the store is not publishable anyway, send() invalidates the site with 'no-complete-sweep')."""
+        failure: the store is not publishable anyway; the site is invalidated ('no-complete-sweep') at once)."""
         got = guarded(sender, 'catch-up not acknowledged', catch_up, root, repo, budget, read, db, light, main,
                       clock, sleep=sleep, owner=sender)
         answers.append('catch-up' if got else 'catch-up-none')
+        bootstrap = got is None and not swept(ledger_state(db))
+        if bootstrap and sender:
+            # sweep speed: a bootstrap is no failed step, so this cycle's reads and page run before its put; the site
+            # must not read an older seed meanwhile: invalidated as soon as the bootstrap is seen (owed if not acked)
+            answers.append(sender.invalidate('no-complete-sweep', idle=True))
         if got and sender:
             sender.dirty.update(got[1])
         read_prs = guarded(sender, 'vanished-PR records not acknowledged', read_vanished, root, repo, budget,
                            read, db, main, clock, sleep)
         if sender:
             sender.dirty.update(read_prs)
-        if got is None and not swept(ledger_state(db)):
+        if bootstrap:
             return None
         return got is not None
 
     next_catch, failures, listing = 0.0, 0, True
+    pace = Pace(budget, sender)
     try:
         while monotonic() < end:
-            full, doubt, wait = False, None, False
+            full, doubt, wait, hold = False, None, False, 0.0
             # one psql session a cycle (writer_admission.persistent, for the default store): a cycle made ~5 psql
-            # connections (TLS and authentication each); the session is closed before any pause between cycles
-            with persistent():
+            # connections (TLS and authentication each); the session is closed before any wait (paused_sleep) and
+            # not reused after SESSION_IDLE unused
+            with persistent(idle=SESSION_IDLE):
                 if listing:
                     try:
                         ingest.paused(root)
-                        if monotonic() >= next_catch:
+                        # the hourly pace of every run together (store-kept): ahead of it, this cycle waits
+                        hold = pace.hold(db)
+                        if hold:
+                            answers.append('paced')
+                        elif monotonic() >= next_catch:
                             got = catch_up_and_read()
                             if got:
                                 next_catch = monotonic() + CATCHUP_EVERY
@@ -1426,7 +1526,7 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                         # the next catch-up behind a long sweep). r13 (P1-1): none between the first complete sweep
                         # and the bootstrap catch-up (040 refuses it too): its floor and the coverage start stay that
                         # sweep's own bound, never a later page's (which lists no PR closed in between)
-                        due = not doubt and monotonic() < min(end, next_catch)
+                        due = not hold and not doubt and monotonic() < min(end, next_catch)
                         if due and bootstrap_pending(db):
                             answers.append('bootstrap-wait')
                             wait = True
@@ -1444,7 +1544,8 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                                     next_catch = monotonic() + CATCHUP_EVERY
                                 else:
                                     doubt, next_catch = 'catch-up-unproven', monotonic() + CATCHUP_RETRY
-                        failures = 0
+                        if not hold:
+                            failures = 0
                     except ingest.OverBudget as error:
                         print(f'PR ledger: listing stops ({error})', flush=True)
                         answers.append('budget')
@@ -1462,18 +1563,24 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                             print('ALERT PR ledger: 5 failed cycles in a row: the run stops', flush=True)
                             answers.append('read-errors')
                             listing = False
-                if sender:
+                if sender and not hold:
                     # r9 (P1-4): a failed step, or a store that cannot be published, invalidates the site's copy
                     answers.append(sender.send(db, full, doubt))
                     if answers[-1] in ('throttled', 'budget'):   # r11 (P2): GitHub limited the main binding: stop
                         break
             if not listing:
                 break
-            if doubt:
+            if hold:
+                sleep(max(0.0, min(hold, end - monotonic())))   # the hourly pace: nothing is requested meanwhile
+            elif doubt:
                 sleep(retry_delay())   # no tight retry after a failed cycle
             elif (wait or 'complete' in answers[-3:]) and monotonic() < next_catch:
                 sleep(max(0.0, min(next_catch, end) - monotonic()))   # a new sweep waits for the next cycle
     finally:
+        try:
+            pace.flush(db)   # this run's last requests count in the hour too
+        except Exception:   # pylint: disable=broad-except
+            print('PR ledger: the hourly pace was not recorded (store unreadable)', flush=True)
         if budget.reset_at:
             try:
                 (Path(root) / RESET_FILE).write_text(f'{budget.reset_at}\n')
