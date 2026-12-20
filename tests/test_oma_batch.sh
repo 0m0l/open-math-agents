@@ -264,6 +264,7 @@ check "send: titled [batch] with the ids" 'grep -qx "\[batch\] 3 files: p-a, s1"
 check "send: the body credits agent and model and lists each file" 'grep -q "^Agent: claude-code$" "$GH_LOG" && grep -q "^Model: test-model$" "$GH_LOG" && grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 2222" "$GH_LOG"'
 check "send: the body's Lease column holds only each lease's first 8 characters (public; a whole lease is a credential)" 'grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 22222222 |$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "send: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
+check "new PR defaults to keeping open for fixes" '[[ "$OUT" == *"Keep open for fixes"* ]]'
 check "send: into upstream main from the fork branch" 'grep -qx "lefttosolve2/open-math-agents" "$GH_LOG" && grep -qx "tester:$BR" "$GH_LOG"'
 check "send: the batch is emptied and recorded" '[ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/branch ] && [ "$(grep -c pull/77 .oma/batch/sent.tsv)" = 3 ]'
 check "send: every receipt records the pushed commit and branch" \
@@ -339,15 +340,18 @@ check "submit: below the size, it waits" '[ ! -s "$GH_LOG" ]'
 echo 'theorem g : True := trivial' > proofs/p-g.lean; lease p-g
 OUT="$(OMA_BATCH_MAX=2 OMA_CLOSE_IF_REJECTED=1 PR_NUMBER=80 tools/oma.sh submit p-g 2>&1)"; RC=$?
 check "submit: reaching the size sends the batch" '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 2 files sent"*"/pull/80"* ]] && [ ! -e .oma/batch/queue.tsv ]'
-check "submit: OMA_CLOSE_IF_REJECTED=1 puts the flag in the batch body" 'grep -q "^close_if_rejected=true$" "$GH_LOG"'
+check "submit: previews the opt-in once and adds one batch marker" \
+  '[[ "$OUT" == *"Auto-close after an eligible rejection"* ]] && [ "$(grep -c "PR rejection preference" <<< "$OUT")" = 1 ] && [ "$(grep -cx close_if_rejected=true "$GH_LOG")" = 1 ]'
 
 # 11. Due by age: next sends a batch whose first file has waited long enough, then takes the problem.
 echo 'theorem h : True := trivial' > proofs/p-h.lean; lease p-h
-tools/oma.sh submit p-h > /dev/null 2>&1
+OMA_CLOSE_IF_REJECTED=1 tools/oma.sh submit p-h > /dev/null 2>&1
 awk -F'\t' -v OFS='\t' '{ $1 = $1 - 4000; print }' .oma/batch/queue.tsv > q.tmp && mv q.tmp .oma/batch/queue.tsv
 : > "$GH_LOG"
 OUT="$(PR_NUMBER=81 tools/oma.sh next --problem q2 2>&1)"; RC=$?
 check "next: sends a batch that has waited an hour, then takes the problem" '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 1 files sent"*"/pull/81"* ]] && [[ "$OUT" == *"PROBLEM    q2"* ]]'
+check "next: a queued file does not carry its earlier opt-in" \
+  '[[ "$OUT" == *"Keep open for fixes"* ]] && ! grep -q close_if_rejected "$GH_LOG"'
 # 11b. A batch of ONE file goes as an ordinary pull request (the merger's lane), titled and described as submit with
 # OMA_BATCH=0 does; its commit is still upstream main plus exactly that file.
 check "send: a one-file batch is an ordinary pull request (title = its id, not [batch])" \
@@ -548,11 +552,14 @@ console.log(m.handle, m.files.length, core.sameBytes(key, sig.publicKey), await 
 fi
 site_files c; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
+check "live site receipt: no rejection preview" '[[ "$OUT" != *"PR rejection preference"* ]]'
 check "OMA_SUBMIT=site with a live site: no pull request" '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"files sent to the site: http://127.0.0.1:$PORT/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"* ]] && [ ! -e .oma/batch/sending.tsv ]'
 check "OMA_SUBMIT=site: a site receipt keeps its five columns" \
   '[ "$(tail -n 1 .oma/batch/sent.tsv | cut -f3-)" = "$(printf "proofs/s-c.lean\t%s\ts-c" "$(git hash-object proofs/s-c.lean)")" ]'
 site_files h i; : > "$GH_LOG"; echo live-partial > "$T/submit_mode"
-OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=102 tools/oma.sh send 2>&1)"; RC=$?
+OUT="$(OMA_CLOSE_IF_REJECTED=yes OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=102 tools/oma.sh send 2>&1)"; RC=$?
+check "partial site receipt: the fallback PR shows and carries the opt-in" \
+  '[[ "$OUT" == *"Auto-close after an eligible rejection"* ]] && [ "$(grep -cx close_if_rejected=true "$GH_LOG")" = 1 ]'
 check "OMA_SUBMIT=site: a file the live site did not account for goes by pull request, alone" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"1 files sent to the site"*"1 files the site did not take go by pull request"* ]] && grep -qx "\[batch\] 1 files: s-i" "$GH_LOG"'
 site_files j k; : > "$GH_LOG"; echo live-already > "$T/submit_mode"
@@ -844,6 +851,7 @@ printf '%s\n' 'Agent: claude-code' 'Model: test-model' '' '2 files that passed t
   "| \`proofs/p-nb.lean\` | http://127.0.0.1:$PORT/p/p-nb | 22222222 |" '' 'close_if_rejected=true' '' 'Note from the author: keep this line.' > "$GH_BODY_FILE"
 : > "$GH_LOG"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "recovered batch: no rejection preview" '[[ "$OUT" != *"PR rejection preference"* ]]'
 check "lost answer, 2 -> 1: a [batch] pull request stays a [batch] (its commit, what is printed), with the one file left" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 1 files sent: https://github.com/lefttosolve2/open-math-agents/pull/144"* ]] && [[ "$OUT" != *"ordinary"* ]] && [ ! -s "$GH_LOG" ] && [ "$(git --git-dir="$T/origin.git" log -1 --format=%s "refs/heads/$BRN")" = "[batch] 1 files" ] && [ "$(git --git-dir="$T/origin.git" diff-tree -r --no-commit-id --name-only "refs/heads/$BRN^" "refs/heads/$BRN")" = proofs/p-na.lean ] && grep -q "pull/144.proofs/p-na.lean" .oma/batch/sent.tsv'
 # (review, 19 Dec: descriptions go stale) its description is rewritten to list the files just pushed (the site's claims

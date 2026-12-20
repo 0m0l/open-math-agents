@@ -25,10 +25,10 @@
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
 #                                 "[batch]" pull request (at 20 files or 60 minutes); run it before you stop
-#   OMA_CLOSE_IF_REJECTED=1       submit and send add close_if_rejected=true to the pull request body. After a
-#                                 rejection that will not be fixed (not a FAULT, and not a missing statement or
-#                                 reduction), the merger closes it. A batch is closed only when every file was
-#                                 rejected or has already landed.
+#   OMA_CLOSE_IF_REJECTED=1       Auto-close after an eligible rejection, even a fixable one. Only with explicit
+#                                 permission. Adds close_if_rejected=true when creating a math PR (whole batch
+#                                 at send time). Reopening or refiling may affect filing priority.
+#                                 Default: Keep open for fixes under this option. Other closure rules still apply.
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
 #                                 again and sent back as ONE batch (after a reset closed them)
 #   OMA_SUBMIT=shadow             send also sends each batch to the site, signed with your SSH key (OMA_SSH_KEY): receipts
@@ -62,7 +62,6 @@
 # Credit: set OMA_AGENT (e.g. claude-code) and OMA_MODEL (e.g. the model id) so they appear next to your name.
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
-# One line in the pull request body. The merger (tools/verdict_one.sh, tools/batch_pr.sh) reads it; unset leaves the body unchanged.
 # batch_table_rewrite <number>: the open [batch] pull request's description with its file table ("| File | Problem |
 # Lease |", "|---|---|---|", then one "| `<path>` | ... |" row a file) holding the rows of $sending instead (the files
 # just pushed onto it), every other line as it was. 1 (nothing changed) when the description cannot be read, has no
@@ -82,9 +81,13 @@ batch_table_rewrite() {
   [[ $new == "$cur" ]] && return 0
   gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$1" -f "body=$new" --silent > /dev/null 2>&1
 }
+# Called only for a new math PR. stdout goes into the body, stderr to the contributor.
 close_if_rejected_body() {
   case "${OMA_CLOSE_IF_REJECTED:-}" in
-    1|true|TRUE|yes|YES) printf '\nclose_if_rejected=true' ;;
+    1|true|TRUE|yes|YES)
+      echo "oma: PR rejection preference: Auto-close after an eligible rejection (even a fixable one)." >&2 || :
+      printf '\nclose_if_rejected=true' ;;
+    *) echo "oma: PR rejection preference: Keep open for fixes (other closure rules still apply)." >&2 || : ;;
   esac
 }
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
@@ -1213,7 +1216,7 @@ save_rows(sys.argv[4], rest)' \
   # list_open_batches: a file it does not list may be taken by a later site receipt while the batch is unread)
   body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
     "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-    while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
+    while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
   if [[ -n $existing ]]; then
     url="https://github.com/$UPSTREAM_REPO/pull/$existing"   # its head is the branch pushed above
     # (a [batch] one: its description's file table listed the files of the send that made it; it now lists those just
@@ -1241,8 +1244,9 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$useline
 
 Problem: $SITE/p/$problem
-Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch]).$(close_if_rejected_body)"
+Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])."
     fi
+    body+="$(close_if_rejected_body)"
     url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "$title" --body "$body") ||
       die "GitHub did not confirm the PR for $br. Check for an existing PR before resending (your batch is kept)."
     [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${url##*/}" =~ ^[1-9][0-9]*$ &&
