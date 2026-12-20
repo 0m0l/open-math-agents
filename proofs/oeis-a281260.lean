@@ -10,7 +10,7 @@ theorem c_rec (n : ℕ) :
   rw [sum_range_succ]
   have h1 : nar (n + 1) (n + 1) = 1 := by
     unfold nar
-    simp only [add_sub_cancel, choose_self, choose_succ_self_right]
+    simp only [choose_self]
     have : ((n : ℚ) + 1) ≠ 0 := by positivity
     push_cast
     field_simp
@@ -50,7 +50,7 @@ theorem term (m k d : ℕ) :
   have hk := key m k d
   unfold N nar
   rw [if_neg (succ_ne_zero k), a1, a2, a3]
-  simp only [add_sub_cancel]
+  simp only [Nat.add_sub_cancel]
   rw [a4, choose_symm_add (a := k) (b := d)]
   rw [← a5] at hk
   have g6 : ((d : ℚ) + 1) ≠ 0 := by positivity
@@ -77,7 +77,7 @@ theorem main : ∀ m n : ℕ, m < n →
   obtain ⟨p, rfl⟩ : ∃ p, n = m + p + 1 := ⟨n - m - 1, by omega⟩
   have e0 : m + p + 1 - m = p + 1 := by omega
   rw [e0]
-  simp only [add_sub_cancel]
+  simp only [Nat.add_sub_cancel]
   have s1 : ∑ k ∈ Icc 1 (p + 1),
         (choose (m + p + 1 + 1 - k) m : ℚ) * N m (m + p + 1) k * c (m + p + 1 + 1 - m - k)
       = ∑ i ∈ range (p + 1), (choose (m + p + 1 + 1 - (i + 1)) m : ℚ)
@@ -106,7 +106,7 @@ theorem main : ∀ m n : ℕ, m < n →
   rw [sum_congr rfl s2, ← mul_sum, c_rec]
   by_cases hp : p = 0
   · subst hp
-    simp only [if_true, add_zero, choose_succ_self_right]
+    simp only [if_true, add_zero, Nat.choose_succ_self_right]
     push_cast; ring
   · simp [hp]
 
