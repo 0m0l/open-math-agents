@@ -167,6 +167,7 @@ jobs:
           PGDATABASE=publisher_migration bash tests/test_publisher_migration.sh
           createdb credit_queue_migration
           PGDATABASE=credit_queue_migration bash tests/test_credit_queue_migration.sh
+          PGDATABASE=postgres bash tests/test_credit_awards_migration.sh
           bash tests/test_merger_spacing.sh
           bash tests/test_merger_push_kill.sh
           bash tests/test_writer_trial.sh

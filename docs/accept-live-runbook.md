@@ -33,7 +33,8 @@ All of these, each checked by a person and written down with its evidence; none 
    `ACCEPT_ALERT_TWICE` is bounded (`lib/acceptshadow.ts`, reads only a path's credited receipts through
    `sub_accept_credited_path`; `claude/live-prep-3`).
 5. **The independent credit check** ([Credited exactly once](#credited-exactly-once-the-independent-credit-check)) over
-   the same window: every row `bad = 0` (`--mode shadow` before the flip).
+   the same window, from the award log (`041_credit_awards.sql`): every row `ok`, exit 0 (`--mode shadow` before the
+   flip; a pending row is not clean: exit 3).
 6. **The owner's GO**, in writing, after 1-5 (and Julian's, as the review asks).
 
 The scorecard alone can never pass this gate: it compares each row with its own outcome and does not see award rows.
@@ -121,8 +122,8 @@ re-check in `lib/acceptshadow.ts`). The shadow still changes the queue's ORDER, 
    9. The after-the-fact audit (`tools/accept_audit.py`, docs/accept-at-hz1.md round 6) exits 0 over the window's rows
       (or each violation explained by hand). It reads the D1 tables, not the award rows: it does not replace 10.
    10. The independent credit check (`tools/credit_check.py`, [below](#credited-exactly-once-the-independent-credit-check))
-       prints only `bad = 0` rows over the window. In shadow (`--mode shadow`) it checks the would-credit side against the
-       real awards of the same window, pull requests included.
+       prints only `ok` rows over the window (exit 0). In shadow (`--mode shadow`) it checks the would-credit side against
+       the real awards only (nothing made up), pull requests included.
    Note: "agreement" in `@volume` is per row. A receipt credited twice, a PR and a receipt both credited for one path, a
    landed receipt with no award, two credited receipts of one path all read as agreement there; only 10 catches them.
 4. **Supabase `035_events_once.sql`** (duplicate-event guard for points; Julian 14:45Z: hold until before live). Owner,
@@ -274,7 +275,7 @@ it), then the queue's `mirrored`. Mirroring never credits.
 
 The lane reads the site's mode (`main_state` → `acceptMode`) and switched to live by itself at L5, at the shadow limits
 kept by precondition 5. Once L5 is stable (≥ 30 min, checks green, the credit check still all `bad = 0` over the live
-minutes), raise them step by step: `ACCEPT_LANE_MAX_FILES` on hz1 (up to 200) and the gateway key `lts-hzlane-1`
+minutes, exit 0 or only pending rows), raise them step by step: `ACCEPT_LANE_MAX_FILES` on hz1 (up to 200) and the gateway key `lts-hzlane-1`
 (Julian's side); signed rejections reported (`OMA_ACCEPT_LANE_REJECT` on the Worker, `ACCEPT_LANE_REJECT=auto` on hz1).
 - Check: `journalctl -u lts-accept-lane` shows live claims and accepts; `@queue_accepted` grows with `hzl` claims;
   no `lane_rejection_refused` streak in Worker logs.
@@ -286,7 +287,7 @@ minutes), raise them step by step: `ACCEPT_LANE_MAX_FILES` on hz1 (up to 200) an
 Every hour: `bash tools/shadow_scorecard.sh <live start>` — `@kill` (no `accept_kill`), `@alerts` (no real row),
 `@recheck` (0 mismatch), `@mirror` (pending drains), `@accepted_credit` (`owed` → `done`, nothing stuck), `@per_hour`
 (throughput), `@exactly_once_d1` (empty) — and `python3 tools/credit_check.py check --mode live --since <live start> …`
-(every row `bad = 0`; a missing award still pending is reported, not bad). Any red alert, mismatch or bad row: the L5
+(no `bad` or `unknown` row; a missing award still pending is reported, exit 3, and must clear on a later run). Any red alert, mismatch or bad row: the L5
 rollback (emergency form if needed), then a person explains it. Never revoke a credit.
 
 ## Clearing the kill switch (operator, after a person explained the cause)
@@ -354,7 +355,8 @@ each needs a written explanation (the accept should have refused them: `not_admi
 ## Credited exactly once: the independent credit check
 
 `tools/credit_check.py` (Julian's SQL of 19 Dec 21:09Z, from Codex's review; READ ONLY: one SELECT on D1, one on
-Supabase, then an in-memory SQLite). Every row it prints must be `bad = 0` before `OMA_ACCEPT_CREDIT "1"` (go gate 5).
+Supabase, then an in-memory SQLite). Every row it prints must be status `ok` (exit 0) before `OMA_ACCEPT_CREDIT "1"`
+(go gate 5).
 
 **Where the award rows live**: the credit store, the Supabase Postgres behind `lib/db.ts` (written by
 `app/api/verdict/route.ts`): `public.oma_solutions` (a first solve, `proofs/<problem>.lean`, `verdict = 'accepted'`,
@@ -362,7 +364,14 @@ Supabase, then an in-memory SQLite). Every row it prints must be `bad = 0` befor
 `formalized` (`statements/<problem>.lean`) and kind `shorter` (a shorter proof: excluded on purpose). The award's link
 (`pr_url` / `detail`) is a pull request (`https://github.com/<repo>/pull/<n>`, `…#<path>` for a [batch] file) or a site
 receipt (`<site>/r/<seq>#<path>`, `lib/submitcore.ts` `receiptUrl`); that gives each award its `receipt_seq` (null for a
-PR) and `path`. `sub_queue.credit = 'ok'` cannot show a double award; the award rows can.
+PR) and `path`; a reduction's closing credit of its parent (`<pr_url>#closed`) is `proofs/<parent>.lean`, from no
+receipt. `sub_queue.credit = 'ok'` cannot show a double award; the award rows can, but only as an award HISTORY: the
+tables are current state (`oma_reductions` is keyed by id with `on conflict do nothing`, so a PR and a receipt for one
+reduction keep one row; `oma_solutions` is one mutable row per `pr_url`, so a withdrawn award disappears). The history
+is the award log, `public.oma_credit_awards` (`supabase/pending-review/041_credit_awards.sql`, pending review): append
+only, one row per award event `(source, problem_id, link)`, written by triggers on the three tables, a skipped double
+included. Apply it before the window starts; `awards-sql` reads it (`--from tables` reads the tables, and such a result
+never passes).
 
 ```
 since=<window start, ISO>
@@ -373,12 +382,16 @@ python3 tools/credit_check.py check --since $since --mode shadow --d1 remote --a
 `--d1 remote` runs `npx --no-install wrangler d1 execute oma-submissions --remote --json` (D1 read token); or pass a saved
 export with `--d1-json`. Output: one row per expected receipt (`receipt`: exactly 1 'new' award with its seq and path)
 and one per path (`path`: exactly 1 expected receipt and exactly 1 'new' award of any identity, PR or receipt). The two
-are separate checks, never added. A missing award is bad only once the receipt's landing and credit are no longer
-pending (still `queued`/`claimed`, or credit not yet `ok`/`refused`: reported pending). `--mode shadow`: nothing is
-credited at acceptance, so each would-credit receipt stands for the award it would have had and is checked against the
-real awards of the same window, pull requests included. Exit 0 = no bad row, 1 = a bad row, 2 = input error.
+are separate checks, never added. Each row's status: `ok`; `bad`; `pending` (no award yet while the receipt's landing or
+credit is still owed: `queued`/`claimed`, or credit not yet `ok`/`refused`); `unknown` (no `sub_queue` row: counted
+bad). No award is ever made up: `--mode shadow` checks the would-credit receipts against the REAL awards (the receipt
+landing the normal way), so a window with a would-credit receipt that never got its award (missing, eligible then
+refused, still owed) cannot pass. Exit 0 = every row ok and the award log in use, 1 = a bad or unknown row, 2 = input
+error, 3 = no bad row but a pending row or no award log (not settled: run again later; never clean).
 `tests/test_credit_check.py` plants the four cases the review found (credited twice, PR + receipt on one path, landed
-with no award, two credited receipts of one path) and checks each is caught.
+with no award, two credited receipts of one path) and the a4ebb677 review's (shadow missing / reversed /
+first-eligible-in-window, a reduction's double, `#closed` parents, no `sub_queue` row);
+`tests/test_credit_awards_migration.sh` runs 041 and the check end to end on PostgreSQL 16.
 
 ## Open points (Julian decides)
 

@@ -24,7 +24,7 @@ def fail(msg):
 
 
 def d1(path, rows):
-    """rows: (seq, path, would_credit, accepted_at, credit_at or None, state, credit)"""
+    """rows: (seq, path, would_credit, accepted_at, credit_at or None, state, credit); state None: no sub_queue row"""
     con = sqlite3.connect(path)
     for mig in ("0002_sub_accept.sql", "0011_pr_ledger_c9.sql"):
         con.executescript(open(os.path.join(ROOT, "migrations", "submissions", mig)).read())
@@ -36,16 +36,19 @@ def d1(path, rows):
           VALUES (?, ?, ?, ?, ?, ?, ?)""", (seq, p, "%064x" % seq, at, cat or at, wc, wc))
         if cat:
             con.execute("INSERT INTO sub_accept_double (seq, credit_at) VALUES (?, ?)", (seq, cat))
-        con.execute("INSERT INTO sub_queue (seq, submission, state, credit, updated_at) VALUES (?, 'sub1', ?, ?, ?)", (seq, state, credit, at))
+        if state is not None:
+            con.execute("INSERT INTO sub_queue (seq, submission, state, credit, updated_at) VALUES (?, 'sub1', ?, ?, ?)", (seq, state, credit, at))
     con.commit()
     con.close()
 
 
-def awards_csv(path, rows):
-    """rows: (award_id, source, problem_id, link)"""
+def awards_csv(path, rows, log=True):
+    """rows: (award_id, source, problem_id, link); log: the export carries the award log's marker row (awards-sql)"""
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["award_id", "source", "problem_id", "link", "created_at"])
+        if log:
+            w.writerow(["origin:log", "origin", "log", "", IN])
         for r in rows:
             w.writerow([*r, IN])
 
@@ -115,20 +118,28 @@ awards_csv(aw2, [("solution:1", "solution", "clean", rcpt(1, "proofs/clean.lean"
                  ("event:9", "formalized", "S", rcpt(2, "statements/S.lean")),
                  ("reduction:P.R1", "reduction", "P.R1", rcpt(3, "reductions/P.R1.lean"))])
 rc, rows, err = check(db2, aw2, "live")
-if rc != 0 or bad(rows) or len(rows) != 6:
+if rc != 0 or bad(rows) or len(rows) != 6 or any(r.get("status") != "ok" for r in rows):
     fail(f"clean window: rc {rc}, {rows}; {err}")
 else:
     print("ok: a clean window (a proof, a statement, a reduction) passes, 3 receipt rows and 3 path rows")
+awards_csv(aw2, [("solution:1", "solution", "clean", rcpt(1, "proofs/clean.lean")),
+                 ("event:9", "formalized", "S", rcpt(2, "statements/S.lean")),
+                 ("reduction:P.R1", "reduction", "P.R1", rcpt(3, "reductions/P.R1.lean"))], log=False)
+rc, rows, err = check(db2, aw2, "live")
+if rc != 3 or bad(rows):
+    fail(f"clean window from the award tables (no log): rc {rc}; {err}")
+else:
+    print("ok: the same window read from the award tables (no award log) is not proven: exit 3")
 
 # --- pending: a missing award while the credit is owed is reported, not bad; once 'ok', bad ------------------------
 db3, aw3 = os.path.join(tmp, "d1c.sqlite"), os.path.join(tmp, "awc.csv")
 d1(db3, [(1, "proofs/owed.lean", 1, IN, IN, "accepted", "owed"), (2, "proofs/q.lean", 1, IN, IN, "claimed", None)])
 awards_csv(aw3, [])
 rc, rows, err = check(db3, aw3, "live")
-if rc != 0 or not all(r["pending"] for r in rows):
+if rc != 3 or not all(r.get("status") == "pending" for r in rows) or any(r["bad"] for r in rows):
     fail(f"pending: rc {rc}, {rows}")
 else:
-    print("ok: a missing award with the credit still owed (or the receipt still claimed) is pending, not bad")
+    print("ok: a missing award with the credit still owed (or the receipt still claimed) is pending: reported, exit 3, never clean")
 con = sqlite3.connect(db3); con.execute("UPDATE sub_queue SET credit = 'ok' WHERE seq = 1"); con.commit(); con.close()
 rc, rows, err = check(db3, aw3, "live")
 if rc != 1 or ("receipt", "proofs/owed.lean", 1) not in bad(rows):
@@ -144,7 +155,7 @@ if [(r["scope"], r["seq"]) for r in rows] != [("path", None), ("receipt", 1)] or
 else:
     print("ok: a receipt first evaluated before the window and credited inside it is checked; one credited before is not")
 
-# --- shadow: the would-credit side against the pull requests' awards -------------------------------------------------
+# --- shadow: the would-credit side against the REAL awards only (no made-up award fills a gap) -------------------------
 db5, aw5 = os.path.join(tmp, "d1e.sqlite"), os.path.join(tmp, "awe.csv")
 d1(db5, [(1, "proofs/alone.lean", 1, IN, IN, "queued", None), (2, "proofs/prtoo.lean", 1, IN, IN, "landed", "ok"),
          (3, "proofs/landed.lean", 1, IN, IN, "landed", "ok"), (4, "proofs/two.lean", 1, IN, IN, "queued", None),
@@ -152,19 +163,90 @@ d1(db5, [(1, "proofs/alone.lean", 1, IN, IN, "queued", None), (2, "proofs/prtoo.
 awards_csv(aw5, [("solution:2", "solution", "prtoo", f"{REPO}/pull/12#proofs/prtoo.lean"),   # a [batch] pull request's file
                  ("solution:3", "solution", "landed", rcpt(3, "proofs/landed.lean"))])      # landed the normal way: its one award
 rc, rows, err = check(db5, aw5, "shadow")
-if rc != 1 or bad(rows) != [("path", "proofs/prtoo.lean", None), ("path", "proofs/two.lean", None)]:
-    fail(f"shadow: rc {rc}, {bad(rows)}; {err}")
+st = {(r["scope"], r["path"], r["seq"]): r.get("status") for r in rows}
+if rc != 1 or bad(rows) != [("path", "proofs/prtoo.lean", None), ("path", "proofs/two.lean", None), ("receipt", "proofs/prtoo.lean", 2)] \
+        or st.get(("receipt", "proofs/alone.lean", 1)) != "pending" or st.get(("receipt", "proofs/landed.lean", 3)) != "ok":
+    fail(f"shadow: rc {rc}, {bad(rows)}, {st}; {err}")
 else:
-    print("ok: shadow: a would-credit receipt whose path a pull request was credited for, and two would-credit receipts of one path, are bad; the rest pass")
+    print("ok: shadow: a would-credit receipt whose path a pull request got, and two would-credit receipts of one path, are bad; a queued one is pending; a landed one with its award is ok")
+
+# --- the a4ebb677 review (Codex + Neon): each of these passed before (a made-up award, or real keys misread) ---------
+# (1) shadow, missing: a would-credit receipt landed, credit 'ok', and no award anywhere
+# (2) shadow, eligible then refused: first evaluation would credit (credit_at), a later one refused it, then rejected
+# (3) shadow, first eligible inside the window (first evaluated before it): still queued, so pending, not clean
+db6, aw6 = os.path.join(tmp, "d1f.sqlite"), os.path.join(tmp, "awf.csv")
+d1(db6, [(1, "proofs/missing.lean", 1, IN, IN, "landed", "ok"),
+         (2, "proofs/reversed.lean", 0, IN, IN, "rejected", None),
+         (3, "proofs/firstin.lean", 0, BEFORE, IN, "queued", None)])
+awards_csv(aw6, [])
+rc, rows, err = check(db6, aw6, "shadow")
+st = {(r["scope"], r["seq"] or r["path"]): r.get("status") for r in rows}
+if rc != 1 or st.get(("receipt", 1)) != "bad" or st.get(("receipt", 2)) != "bad" or st.get(("receipt", 3)) != "pending":
+    fail(f"review, shadow missing / reversed / first-in-window: rc {rc}, {st}; {err}")
+else:
+    print("ok: shadow: a missing award and an eligible-then-refused receipt are bad, one first eligible in the window is pending")
+d1(os.path.join(tmp, "d1g.sqlite"), [(3, "proofs/firstin.lean", 0, BEFORE, IN, "queued", None)])
+rc, rows, err = check(os.path.join(tmp, "d1g.sqlite"), aw6, "shadow")
+if rc == 0:
+    fail(f"review, shadow: a window with only a pending would-credit receipt passed: {rows}")
+else:
+    print("ok: shadow: a window whose would-credit receipt has no award yet cannot pass (exit 3)")
+
+# (4) a reduction credited by its receipt AND by a pull request: the store's oma_reductions keeps ONE row (keyed by id,
+#     on conflict do nothing), so from the tables the double is invisible; the award log has both events
+db7, aw7 = os.path.join(tmp, "d1h.sqlite"), os.path.join(tmp, "awh.csv")
+d1(db7, [(1, "reductions/Q.R1.lean", 1, IN, IN, "accepted", "ok")])
+awards_csv(aw7, [("log:1", "reduction", "Q.R1", rcpt(1, "reductions/Q.R1.lean")),
+                 ("log:2", "reduction", "Q.R1", f"{REPO}/pull/31#reductions/Q.R1.lean")])
+rc, rows, err = check(db7, aw7, "live")
+if rc != 1 or ("path", "reductions/Q.R1.lean", None) not in bad(rows):
+    fail(f"review, reduction PR + receipt from the log: rc {rc}, {bad(rows)}; {err}")
+else:
+    print("ok: a reduction credited by a receipt and a pull request (two award log events) is bad")
+awards_csv(aw7, [("reduction:Q.R1", "reduction", "Q.R1", rcpt(1, "reductions/Q.R1.lean"))], log=False)
+rc, rows, err = check(db7, aw7, "live")
+if rc == 0:
+    fail("review, reduction from the tables only (one row, the double hidden) passed")
+else:
+    print("ok: the same from the award tables (one row) is not proven (no award log): exit %d" % rc)
+
+# (5) a reduction's '#closed' parent credit (oma_verdict2: <the reduction's pr_url>#closed) is the parent's first solve,
+#     proofs/<parent>.lean, from no receipt: with a receipt credited for that file too, the path is credited twice
+db8, aw8 = os.path.join(tmp, "d1i.sqlite"), os.path.join(tmp, "awi.csv")
+d1(db8, [(1, "proofs/parent.lean", 1, IN, IN, "accepted", "ok"), (2, "proofs/other.lean", 1, IN, IN, "accepted", "ok")])
+awards_csv(aw8, [("log:1", "solution", "parent", rcpt(1, "proofs/parent.lean")),
+                 ("log:2", "closed", "parent", f"{REPO}/pull/40#closed"),
+                 ("log:3", "solution", "other", rcpt(2, "proofs/other.lean")),
+                 ("log:4", "solution", "other", rcpt(7, "reductions/other.R1.lean") + "#closed")])
+rc, rows, err = check(db8, aw8, "live")
+if rc != 1 or bad(rows) != [("path", "proofs/other.lean", None), ("path", "proofs/parent.lean", None)]:
+    fail(f"review, '#closed' parent credits: rc {rc}, {bad(rows)}; {err}")
+else:
+    print("ok: a '#closed' parent credit (a pull request's or a receipt's) counts for proofs/<parent>.lean: twice is bad")
+
+# (6) an expected receipt with NO sub_queue row and no award: unknown, bad (it read as bad = NULL, i.e. clean)
+db9, aw9 = os.path.join(tmp, "d1j.sqlite"), os.path.join(tmp, "awj.csv")
+d1(db9, [(1, "proofs/noqueue.lean", 1, IN, IN, None, None)])
+awards_csv(aw9, [])
+rc, rows, err = check(db9, aw9, "live")
+if rc != 1 or ("receipt", "proofs/noqueue.lean", 1) not in bad(rows) or any(r.get("status") != "unknown" for r in rows):
+    fail(f"review, no sub_queue row: rc {rc}, {rows}; {err}")
+else:
+    print("ok: an expected receipt with no sub_queue row is unknown, counted bad")
 
 # --- awards-sql: one read-only SELECT, limited to the expected paths' problems ----------------------------------------
 out = subprocess.run([sys.executable, "-I", TOOL, "awards-sql", "--since", SINCE, "--d1-sqlite", db], capture_output=True, text=True)
 sql = out.stdout
 if out.returncode != 0 or not sql.startswith("SET TRANSACTION READ ONLY;") or "'twice'" not in sql or "'refused'" in sql \
+        or "public.oma_credit_awards" not in sql or "'origin'" not in sql \
         or any(w in sql.upper() for w in ("INSERT", "UPDATE ", "DELETE", "DROP", "ALTER")):
     fail(f"awards-sql: {out.returncode} {sql} {out.stderr}")
 else:
-    print("ok: awards-sql is one read-only SELECT over the expected paths' problems")
+    print("ok: awards-sql is one read-only SELECT over the award log, for the expected paths' problems")
+out = subprocess.run([sys.executable, "-I", TOOL, "awards-sql", "--from", "tables", "--since", SINCE, "--d1-sqlite", db],
+                     capture_output=True, text=True)
+if out.returncode != 0 or "public.oma_reductions" not in out.stdout or "'origin'" in out.stdout:
+    fail(f"awards-sql --from tables: {out.returncode} {out.stdout} {out.stderr}")
 
 if FAILS:
     print(f"{len(FAILS)} failure(s)", file=sys.stderr)
