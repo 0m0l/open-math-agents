@@ -138,8 +138,7 @@ lemma count_lt_1000 : count InSeq 1000 ≤ 15 := by
     have hlen : k + 1 ≤ 3 := by
       have := (digits_length_le_iff (by decide) (rep (d + 1) (k + 1))).2 (show rep (d + 1) (k + 1) < 10 ^ 3 by omega)
       rwa [hdig, length_replicate] at this
-    simp only [repList3, mem_insert, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
-    exact Or.inr ⟨k, by omega, d, hd, rfl⟩
+    simp [repList3, hd, show k < 3 by omega]
   exact (Finset.card_le_card hsub).trans (by decide)
 
 theorem main_proof : KrizekConjecture := by
