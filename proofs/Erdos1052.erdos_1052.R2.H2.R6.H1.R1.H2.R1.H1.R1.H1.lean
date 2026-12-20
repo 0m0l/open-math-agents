@@ -30,12 +30,12 @@ private theorem balance_valuation {u c m r : ℕ} {S : Finset ℕ}
     prod_ne_zero_iff.mpr fun p hp => (hS p hp).ne_zero
   have hP0 : (∏ p ∈ S, (p + 1)) ≠ 0 :=
     prod_ne_zero_iff.mpr fun p _ => succ_ne_zero p
-  have h2 : (2 : ℕ) ^ m ≠ 0 := (two_pow_pos _).ne'
+  have h2 : (2 : ℕ) ^ m ≠ 0 := (Nat.two_pow_pos _).ne'
   have h := congrArg (fun n : ℕ => n.factorization r) hbal
   change (u * ∏ p ∈ S, (p + 1)).factorization r =
     (2 ^ m * c * ∏ p ∈ S, p).factorization r at h
-  rw [factorization_mul hu hP0, factorization_mul (mul_ne_zero h2 hc) hS0,
-    factorization_mul h2 hc] at h
+  rw [Nat.factorization_mul hu hP0, Nat.factorization_mul (mul_ne_zero h2 hc) hS0,
+    Nat.factorization_mul h2 hc] at h
   simpa only [Finsupp.add_apply,
     factorization_prod_apply (fun p _ => succ_ne_zero p : ∀ p ∈ S, p + 1 ≠ 0),
     prime_two.factorization_pow, Finsupp.single_eq_of_ne hr, zero_add,
@@ -51,7 +51,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H1_R1_H2_R1_H1_R1.H1 
     simpa only [add_comm 1, pow_succ', mul_assoc] using hbal
   have hu : u ≠ 0 := by
     intro hu
-    have hne := mul_ne_zero (mul_ne_zero (two_pow_pos (a + 1)).ne' hc) hprod
+    have hne := mul_ne_zero (mul_ne_zero (Nat.two_pow_pos (a + 1)).ne' hc) hprod
     apply hne
     rw [← hbal', hu, zero_mul]
   let v := fun p r : ℕ => (p + 1).factorization r
@@ -93,7 +93,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H1_R1_H2_R1_H1_R1.H1 
         have hp3 := (mem_filter.mp hp).2.2
         exact prime_three.factorization_pos_of_dvd (succ_ne_zero p) (by omega)
       _ ≤ ∑ p ∈ S, v p 3 := sum_le_sum_of_subset (filter_subset _ _)
-      _ ≤ _ := (hbudget 3 (by decide)).trans (add_le_add_left (by split <;> omega) _)
+      _ ≤ _ := (hbudget 3 (by decide)).trans (Nat.add_le_add_left (by split <;> omega) _)
   have hpoint (p : ℕ) (hp : p ∈ B) :
       1 ≤ (∑ r ∈ A, v p r) + ∑ r ∈ T, v p r := by
     obtain ⟨_, hp3, r, hr, hbad⟩ := mem_filter.mp hp
@@ -137,4 +137,4 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R6_H1_R1_H2_R1_H1_R1.H1 
         sum_comm (s := S) (t := T)]
     _ ≤ _ := by
       rw [add_assoc]
-      exact add_le_add hA (hT.trans hT3)
+      exact Nat.add_le_add hA (hT.trans hT3)
