@@ -56,9 +56,9 @@ lemma euler_poly (n : ℕ) : ∃ p : Polynomial ℚ, ∀ x, p.eval x = euler n x
   classical
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    let p (k : Fin n) := choose (ih k k.isLt)
+    let p (k : Fin n) := (ih k k.isLt).choose
     have hp (k : Fin n) (x : ℚ) : (p k).eval x = euler k x :=
-      Classical.choose_spec (ih k k.isLt) x
+      (ih k k.isLt).choose_spec x
     refine ⟨X ^ n - C (1 / 2) *
       ∑ k : Fin n, C (n.choose k : ℚ) * p k, ?_⟩
     intro x
