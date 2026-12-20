@@ -18052,6 +18052,21 @@
     "jswiergo"
    ],
    "issue": 164976
+  },
+  "mo-217995": {
+   "date": "2026-12-20",
+   "evidence": [
+    "https://mathoverflow.net/questions/217995",
+    "https://github.com/lefttosolve2/open-math-agents/issues/164975"
+   ],
+   "reason": "Community review (issue 164975): **Statement: faithful.** Pinelis's Question 1 (https://mathoverflow.net/questions/217995): on D = {(x, y) : x 0, y x²/2}, with r_{i+2} = r_{i+1}²/2 + (r_{i+1} − r_i²/2)/r_{i+1}³, \"is it true that the only periodic sequence is the constant one with r_i = 1?\". Lean `main` has the same recurrence, the same domain (`0 r 0`, `r 0 ^ 2 / 2 r 1`), periodicity as `∃ n, 0 n ∧ ∀ i, r (i + n) = r i`, and the conclusion `∀ i, r i = 1`. **Counterexample re-checked.** Starting from the proof's center (0.81996211, 0.48293366, 1.41965699, 1.46312971, 1.21577297), Newton's method on the 5 periodic equations (mpmath, 50 digits) converges to (0.819962114382361, 0.482933658085621, 1.41965698778587, 1.463129714695, 1.21577297053147). The residual is 3·10⁻⁵¹, all five pairs lie in D, and iterating the recurrence from (r₀, r₁) gives back the same 5 values. So a nonconstant period-5 orbit exists, as the proof certifies. **Additional remark.** The product r₀r₁r₂r₃r₄ of this orbit equals 1 (to 40 digits), so the same orbit also answers Question 2 negatively (n = 5). Question 3 (period 4, which would settle the four-variable inequality) is not addressed. **Prior art.** The question has no answer. Its comments…",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 164975
   }
  }
 }
