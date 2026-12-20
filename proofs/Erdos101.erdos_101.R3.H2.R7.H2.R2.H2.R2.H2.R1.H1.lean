@@ -11,7 +11,6 @@ import OMAReductions.R_Erdos101_erdos_101_R3_H2_R7_H2_R2_H2_R2_H2_R1
 -- colourings comply (injection from colourings of the other points). Swap the sums.
 
 open EuclideanGeometry Function Nat Finset Subtype
-open scoped Classical
 
 namespace OMA.E2C8
 
@@ -22,6 +21,7 @@ lemma count_good {α : Type} [DecidableEq α] (V T : Finset α) (hT : T ⊆ V) (
     (col : α → Fin 4) :
     Fintype.card (↥V → Fin 4) ≤ 4 ^ 8 * (univ.filter (fun ω : ↥V → Fin 4 =>
       ∀ x ∈ T, ext V ω x = col x)).card := by
+  classical
   let W := V \ T
   let g : (↥W → Fin 4) → (↥V → Fin 4) := fun τ x =>
     if x.1 ∈ T then col x.1 else if h : x.1 ∈ W then τ ⟨x.1, h⟩ else 0
@@ -70,16 +70,16 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7_H2_R2_H2_R2_H2_R1.H1 :=
       _ ≤ ∑ _i : Fin 4, 2 := sum_le_sum (fun i _ => card_le_two)
       _ = 8 := by simp
   let col : ↥A → α → Fin 4 := fun j x =>
-    if h : ∃ i : Fin 4, x = a (e j i) ∨ x = b (e j i) then choose h else 0
+    if h : ∃ i : Fin 4, x = a (e j i) ∨ x = b (e j i) then Classical.choose h else 0
   have hcol : ∀ j i x, (x = a (e j i) ∨ x = b (e j i)) → col j x = i := by
     intro j i x hx
     have h : ∃ i : Fin 4, x = a (e j i) ∨ x = b (e j i) := ⟨i, hx⟩
-    have hspec := choose_spec h
+    have hspec := Classical.choose_spec h
     simp only [col, h, dif_pos]
     by_contra hne
-    have hne' : e j (choose h) ≠ e j i := fun h' => hne (hinj j h')
+    have hne' : e j (Classical.choose h) ≠ e j i := fun h' => hne (hinj j h')
     have hdis := (hA j.1 j.2).2 _ (he j _) _ (he j i) hne'
-    have hx1 : x ∈ ({a (e j (choose h)), b (e j (choose h))} : Finset α) := by
+    have hx1 : x ∈ ({a (e j (Classical.choose h)), b (e j (Classical.choose h))} : Finset α) := by
       rcases hspec with h1 | h1
       · exact Finset.mem_insert.mpr (Or.inl h1)
       · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr h1))
