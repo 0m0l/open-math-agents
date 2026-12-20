@@ -228,7 +228,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a352905.main := by
   rw [(A352905Aux.hasSum_main n).tsum_eq, ← A352905Aux.weighted n, mul_sum]
   apply sum_congr rfl
   intro m _
-  have hE : (exp 1 : ℂ) ≠ 0 := by
-    exact_mod_cast (exp_pos 1).ne'
+  have hE : (Real.exp 1 : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.exp_pos 1).ne'
   unfold A352905Aux.w
   field_simp
