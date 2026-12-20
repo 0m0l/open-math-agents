@@ -29,12 +29,12 @@ private theorem prime_count_upper {x : ℝ} (hx : 1 < x) :
   have hp := Chebyshev.pi_le_log4_mul_div hx
   rw [log_sqrt hx'.le] at hp
   have hl4 : Real.log 4 ≤ 2 := by
-    rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, log_pow]
+    rw [show (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) by norm_num, Real.log_pow]
     norm_num
     linarith only [log_two_lt_d9]
   have he : Real.log 4 * x / (Real.log x / 2) = (2 * Real.log 4) * (x / Real.log x) := by ring
   rw [he] at hp
-  have hmul := mul_le_mul_of_nonneg_right (show 2 * log 4 ≤ 4 by linarith only [hl4])
+  have hmul := mul_le_mul_of_nonneg_right (show 2 * Real.log 4 ≤ 4 by linarith only [hl4])
     (div_nonneg hx'.le hl.le)
   rw [mul_div_assoc]
   linarith only [hp, hroot, hmul]
@@ -48,7 +48,7 @@ private theorem prime_count_lower {x : ℝ} (hx : 256 ≤ x) :
     apply sqrt_le_iff.2
     refine ⟨by linarith, ?_⟩
     nlinarith only [hx, mul_nonneg (show 0 ≤ x - 256 by linarith) (show 0 ≤ x by linarith)]
-  have hmul := mul_le_mul_of_nonneg_left (show (1 : ℝ) / 2 ≤ log 2 by linarith [Real.log_two_gt_d9])
+  have hmul := mul_le_mul_of_nonneg_left (show (1 : ℝ) / 2 ≤ Real.log 2 by linarith [Real.log_two_gt_d9])
     (show 0 ≤ x - 1 by linarith)
   have hnum : x / 4 ≤ (x - 1) * Real.log 2 - Real.log (x + 2) :=
     by linarith only [hmul, hlogx, hx]
