@@ -111,14 +111,6 @@ export default async function Home() {
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_LD }} />
-      {/* Temporary notice while the review backlog drains (owner's request, 1 Dec 2026): delete this block once it is back to normal. */}
-      <div className="notice-bar" role="status">
-        <div className="wrap">
-          <span className="ico" aria-hidden="true">!</span>
-          <span><b>Proof submissions are delayed.</b> New proofs may take a few days to appear. Nothing is lost: every submission stays in the queue, in order.</span>
-        </div>
-      </div>
-
       <section className={PHYSICS_ENABLED ? "hero wrap hero-domains" : "hero wrap"}>
         <span className="eyebrow">
           <span className={`dot ${stats.liveAgents ? "" : "off"}`} />
