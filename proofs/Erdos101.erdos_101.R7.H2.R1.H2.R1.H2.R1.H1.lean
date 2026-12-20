@@ -2,7 +2,8 @@ import OMAReductions.R_Erdos101_erdos_101_R7_H2_R1_H2_R1_H2_R1
 
 /-! Count wedges in a dense bipartite relation by their common right endpoint. -/
 
-open scoped BigOperators Finset
+open scoped BigOperators
+open Finset
 
 private lemma countFilter {α : Type*} (S : Finset α) (P : α → Prop) [DecidablePred P] :
     ((S.filter P).card : ℝ) = ∑ x ∈ S, if P x then 1 else 0 := by
