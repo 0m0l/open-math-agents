@@ -22,76 +22,12 @@ def validDivisor (d : ℕ) : Bool :=
 abbrev multipleBlock (b : ℕ) : Prop :=
   (List.range 128).all (fun j => validDivisor (128 * b + j)) = true
 
-set_option maxRecDepth 8192 in
-def checkedMultiple00 : PLift (multipleBlock 0) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple01 : PLift (multipleBlock 1) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple02 : PLift (multipleBlock 2) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple03 : PLift (multipleBlock 3) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple04 : PLift (multipleBlock 4) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple05 : PLift (multipleBlock 5) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple06 : PLift (multipleBlock 6) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple07 : PLift (multipleBlock 7) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple08 : PLift (multipleBlock 8) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple09 : PLift (multipleBlock 9) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple10 : PLift (multipleBlock 10) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple11 : PLift (multipleBlock 11) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple12 : PLift (multipleBlock 12) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple13 : PLift (multipleBlock 13) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple14 : PLift (multipleBlock 14) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedMultiple15 : PLift (multipleBlock 15) := ⟨by decide +kernel⟩
-
-theorem checkedMultiple (b : Fin 16) : multipleBlock b.val := by
-  fin_cases b
-  · exact checkedMultiple00.down
-  · exact checkedMultiple01.down
-  · exact checkedMultiple02.down
-  · exact checkedMultiple03.down
-  · exact checkedMultiple04.down
-  · exact checkedMultiple05.down
-  · exact checkedMultiple06.down
-  · exact checkedMultiple07.down
-  · exact checkedMultiple08.down
-  · exact checkedMultiple09.down
-  · exact checkedMultiple10.down
-  · exact checkedMultiple11.down
-  · exact checkedMultiple12.down
-  · exact checkedMultiple13.down
-  · exact checkedMultiple14.down
-  · exact checkedMultiple15.down
+set_option maxRecDepth 100000 in
+theorem checkedMultiple : ∀ b < 16, multipleBlock b := by decide +kernel
 
 theorem dvdMultiple (d : ℕ) (hlo : 2 ≤ d) (hhi : d < 2048) : d ∣ divisorMultiple := by
   have hr : d % 128 ∈ List.range 128 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have h := List.all_eq_true.mp (checkedMultiple ⟨d / 128, by omega⟩) (d % 128) hr
+  have h := List.all_eq_true.mp (checkedMultiple (d / 128) (by omega)) (d % 128) hr
   have hmod : divisorMultiple % d = 0 := by
     simpa [validDivisor, Nat.div_add_mod, show d ≠ 0 by omega] using h
   exact Nat.dvd_of_mod_eq_zero hmod
@@ -225,71 +161,15 @@ abbrev candidateBlock (b : ℕ) : Prop := (List.range 128).all (fun j =>
     let i := 128 * b + j
     if i < 1680 then validCandidate i else true) = true
 
-set_option maxRecDepth 8192 in
-def checkedCandidates00 : PLift (candidateBlock 0) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates01 : PLift (candidateBlock 1) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates02 : PLift (candidateBlock 2) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates03 : PLift (candidateBlock 3) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates04 : PLift (candidateBlock 4) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates05 : PLift (candidateBlock 5) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates06 : PLift (candidateBlock 6) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates07 : PLift (candidateBlock 7) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates08 : PLift (candidateBlock 8) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates09 : PLift (candidateBlock 9) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates10 : PLift (candidateBlock 10) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates11 : PLift (candidateBlock 11) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates12 : PLift (candidateBlock 12) := ⟨by decide +kernel⟩
-
-set_option maxRecDepth 8192 in
-def checkedCandidates13 : PLift (candidateBlock 13) := ⟨by decide +kernel⟩
-
-theorem checkedCandidates (b : Fin 14) : candidateBlock b.val := by
-  fin_cases b
-  · exact checkedCandidates00.down
-  · exact checkedCandidates01.down
-  · exact checkedCandidates02.down
-  · exact checkedCandidates03.down
-  · exact checkedCandidates04.down
-  · exact checkedCandidates05.down
-  · exact checkedCandidates06.down
-  · exact checkedCandidates07.down
-  · exact checkedCandidates08.down
-  · exact checkedCandidates09.down
-  · exact checkedCandidates10.down
-  · exact checkedCandidates11.down
-  · exact checkedCandidates12.down
-  · exact checkedCandidates13.down
+set_option maxRecDepth 100000 in
+theorem checkedCandidates : ∀ b < 14, candidateBlock b := by decide +kernel
 
 theorem witness (i : ℕ) (hi : i < 1680) :
     let n := i + 321
     let p := candidate i
     p.Prime ∧ p % n = 1 ∧ n ^ 2 < p ∧ p < 2 * n ^ 2 := by
   have hr : i % 128 ∈ List.range 128 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
-  have h := List.all_eq_true.mp (checkedCandidates ⟨i / 128, by omega⟩) (i % 128) hr
+  have h := List.all_eq_true.mp (checkedCandidates (i / 128) (by omega)) (i % 128) hr
   have hvalid : validCandidate i = true := by
     simpa only [Nat.div_add_mod, if_pos hi] using h
   obtain ⟨hcop,hother⟩ := Bool.and_eq_true_iff.mp hvalid
