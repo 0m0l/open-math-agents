@@ -83,7 +83,7 @@ lemma fibre_le (S : Finset ℝ²) (h5 : NonCollinearFor 5 (S : Set ℝ²)) (K : 
     omega
   calc K * F.card ≤ K * ((lft S M - lft S m) + 4) := mul_le_mul_left _ hcard
     _ = K * (lft S M - lft S m) + K * 4 := mul_add _ _ _
-    _ ≤ S.card + K * 4 := add_le_add e3 le_rfl
+    _ ≤ S.card + K * 4 := _root_.add_le_add e3 le_rfl
 
 end OMA.ScoutBlocks
 
@@ -173,8 +173,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1_H2_R4.H1 := by
         = η / 2 * (S.card : ℝ) ^ 2 := by
       push_cast
       field_simp
-    rw [e]
-    exact hGR
+    simpa only [Fintype.card_fin] using hcount
   obtain ⟨y, _, hy⟩ :=
     exists_le_card_fiber_of_nsmul_le_card_of_maps_to hmaps hne hcount
   set D := G.filter (fun L => (fun i => blk S K (pt L i)) = y) with hD
