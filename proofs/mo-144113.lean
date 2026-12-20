@@ -4,6 +4,9 @@ import OMAStatements.S_mo_144113
 -- Upstream: formal-conjectures statements/mo-144113.lean:0 (declaration OMA.S_mo_144113.main)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+-- Source: JGWang's argument for independent càdlàg processes, https://mathoverflow.net/a/272076
+-- Credit: Original Lean proof by @julianibarz (#152129).
+
 namespace OMA.P_mo_144113
 
 open Set Filter MeasureTheory ProbabilityTheory OMA.S_mo_144113
@@ -16,92 +19,25 @@ lemma tendsto_leftLim_of_cadlag {f : ℝ → ℝ} (hf : Cadlag f) (t : ℝ) :
 
 lemma countable_jump_times {f : ℝ → ℝ} (hf : Cadlag f) :
     ({t : ℝ | f.leftLim t ≠ f t}).Countable := by
-  have hsub : {t : ℝ | f.leftLim t ≠ f t} =
-      ⋃ n : ℕ, {t : ℝ | 1 / (n + 1 : ℝ) < |f t - f.leftLim t|} := by
-    ext t
-    simp only [mem_ofPred_eq, mem_iUnion]
-    constructor
-    · intro hne
-      have hpos : 0 < |f t - f.leftLim t| := abs_pos.mpr (sub_ne_zero.mpr hne.symm)
-      exact exists_nat_one_div_lt hpos
-    · rintro ⟨n, hn⟩ heq
-      rw [heq, sub_self, abs_zero] at hn
-      have hpos : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity
-      linarith
-  rw [hsub]
-  apply Set.countable_iUnion
-  intro n
-  set ε : ℝ := 1 / (n + 1 : ℝ) with hε_def
-  have hε : 0 < ε := by positivity
-  set S : Set ℝ := {t : ℝ | ε < |f t - f.leftLim t|}
-  have hisol : ∀ t ∈ S, ∃ q : ℚ × ℚ,
-      (q.1 : ℝ) < t ∧ t < (q.2 : ℝ) ∧ ∀ s ∈ S, (q.1 : ℝ) < s → s < (q.2 : ℝ) → s = t := by
+  let S (n : ℕ) := {t : ℝ | 1 / (n + 1 : ℝ) < |f t - f.leftLim t|}
+  have hcount (n : ℕ) : (S n).Countable := by
+    refine (countable_setOfPred_isolated_left_within (s := S n)).mono ?_
     intro t ht
-    have hleft := tendsto_leftLim_of_cadlag hf t
-    have hright := hf.1 t
-    have hε3 : 0 < ε / 3 := by linarith
-    have hL_ev : ∀ᶠ u in 𝓝[<] t, |f u - f.leftLim t| < ε / 3 := by
-      filter_upwards [hleft.eventually (Metric.ball_mem_nhds _ hε3)] with u hu
-      simpa [Real.dist_eq] using hu
-    obtain ⟨δ₁, hδ₁, hL_prop⟩ := Metric.mem_nhdsWithin_iff.mp hL_ev
-    obtain ⟨q₁, hq₁a, hq₁t⟩ := exists_rat_btwn (by linarith : t - δ₁ < t)
-    have hR_ev : ∀ᶠ u in 𝓝[≥] t, |f u - f t| < ε / 3 := by
-      filter_upwards [hright.eventually (Metric.ball_mem_nhds _ hε3)] with u hu
-      simpa [Real.dist_eq] using hu
-    obtain ⟨δ₂, hδ₂, hR_prop⟩ := Metric.mem_nhdsWithin_iff.mp hR_ev
-    obtain ⟨q₂, hq₂t, hq₂b⟩ := exists_rat_btwn (by linarith : t < t + δ₂)
-    refine ⟨(q₁, q₂), hq₁t, hq₂t, ?_⟩
-    intro s hs hq₁s hsq₂
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hst | hts
-    · have hfs : |f s - f.leftLim t| < ε / 3 := by
-        refine hL_prop ⟨?_, hst⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> linarith
-      have hlim_le : |f.leftLim s - f.leftLim t| ≤ ε / 3 := by
-        have hcont : Tendsto (fun u => |f u - f.leftLim t|) (𝓝[<] s) (𝓝 |f.leftLim s - f.leftLim t|) :=
-          ((tendsto_leftLim_of_cadlag hf s).sub_const (f.leftLim t)).abs
-        apply le_of_tendsto hcont
-        filter_upwards [Ioo_mem_nhdsLT hq₁s] with u hu
-        apply le_of_lt
-        refine hL_prop ⟨?_, lt_trans hu.2 hst⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> linarith [hu.1, hu.2]
-      have htri : |f s - f.leftLim s| ≤ |f s - f.leftLim t| + |f.leftLim s - f.leftLim t| := by
-        have := abs_sub_le (f s) (f.leftLim t) (f.leftLim s)
-        rw [abs_sub_comm (f.leftLim t) (f.leftLim s)] at this
-        exact this
-      have hs' : ε < |f s - f.leftLim s| := hs
-      linarith
-    · have hfs : |f s - f t| < ε / 3 := by
-        refine hR_prop ⟨?_, le_of_lt hts⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> linarith
-      have hlim_le : |f.leftLim s - f t| ≤ ε / 3 := by
-        have hcont : Tendsto (fun u => |f u - f t|) (𝓝[<] s) (𝓝 |f.leftLim s - f t|) :=
-          ((tendsto_leftLim_of_cadlag hf s).sub_const (f t)).abs
-        apply le_of_tendsto hcont
-        filter_upwards [Ioo_mem_nhdsLT hts] with u hu
-        apply le_of_lt
-        refine hR_prop ⟨?_, le_of_lt hu.1⟩
-        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-        constructor <;> linarith [hu.1, hu.2]
-      have htri : |f s - f.leftLim s| ≤ |f s - f t| + |f.leftLim s - f t| := by
-        have := abs_sub_le (f s) (f t) (f.leftLim s)
-        rw [abs_sub_comm (f t) (f.leftLim s)] at this
-        exact this
-      have hs' : ε < |f s - f.leftLim s| := hs
-      linarith
-  choose φ hφ using hisol
-  have hinj : Function.Injective (fun x : S => φ x.1 x.2) := by
-    rintro ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩ heq
-    dsimp only at heq
-    apply Subtype.ext
-    have h1 := hφ t₁ ht₁
-    have h2 := hφ t₂ ht₂
-    rw [heq] at h1
-    exact (h1.2.2 t₂ ht₂ h2.1 h2.2.1).symm
-  exact Set.countable_coe_iff.mp (Function.Injective.countable hinj)
+    refine ⟨ht, ?_⟩
+    -- Approaching t from the left, f and its left-limit function converge
+    -- to the same value. Thus jumps above any fixed threshold are left-isolated.
+    have hl := tendsto_leftLim_of_cadlag hf t
+    have hll := (continuousWithinAt_leftLim_Iic hl).mono Iio_subset_Iic_self
+    have hj : Tendsto (fun s => |f s - f.leftLim s|) (𝓝[<] t) (𝓝 0) := by
+      simpa only [sub_self, abs_zero] using (hl.sub hll.tendsto).abs
+    have hev : ∀ᶠ s in 𝓝[<] t, |f s - f.leftLim s| < 1 / (n + 1 : ℝ) :=
+      hj.eventually (gt_mem_nhds (by positivity))
+    rw [Set.inter_comm, nhdsWithin_inter', inf_principal_eq_bot]
+    filter_upwards [hev] with s hs using not_lt_of_ge hs.le
+  refine (Set.countable_iUnion hcount).mono ?_
+  intro t ht
+  change f.leftLim t ≠ f t at ht
+  exact mem_iUnion.mpr (exists_nat_one_div_lt (abs_pos.mpr (sub_ne_zero.mpr ht.symm)))
 
 lemma ae_no_fixed_jump {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω}
     {X : ℝ → Ω → ℝ} (hX : Levy P X) (t : ℝ) :
