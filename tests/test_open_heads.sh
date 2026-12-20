@@ -523,6 +523,16 @@ SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g" "$T/m18g" "$T/q18g" || fail "18g: ma
 rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18g: $e18 s for a 60 s deadline"
 [[ $(sort -n "$T/m18g.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ') == "405 " ]] ||
   fail "18g: missing '$(cat "$T/m18g.missing" | tr '\n' ' ')', moved '$(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ')'"
+# 18g2. the moved batch not the last unread one: #401 pushed since the shared heads (its head.sha not the one they
+# list), #405 unread with its shared head current, read after #401 (review r2 P1: the .moved line returned 1 under
+# pipefail when the last unread batch was not moved, and the whole map failed)
+clear_tags; put_heads_list "$(now)" "$v1	refs/pull/401/head" "$v2	refs/pull/405/head"; noupd; pulls_sha "401:$(now):$h401" > "$T/pulls.json"
+touch "$T/hang18" "$T/hang405"; mkws "$T/ws18g2"
+SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g2" "$T/m18g2" "$T/q18g" || fail "18g2: map failed (the moved batch not the last unread): $(cat "$T/m18g2.log")"
+rm -f "$T/hang18" "$T/hang405"
+[[ $(tail -1 "$T/m18g2.missing") != 401 ]] || fail "18g2: #401 the last unread batch, the case not tested: '$(cat "$T/m18g2.missing" | tr '\n' ' ')'"
+[[ $(sort -n "$T/m18g2.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g2.moved" 2>/dev/null | tr '\n' ' ') == "401 " ]] ||
+  fail "18g2: missing '$(cat "$T/m18g2.missing" | tr '\n' ' ')', moved '$(cat "$T/m18g2.moved" 2>/dev/null | tr '\n' ' ')'"
 # 18h. cold (no kept file list, no head here, none updated): the heads fetched in the map's own chunks, those that may
 # hold the claim's files (#401, #403) never in one fetch with the others; and no head read past the claim's deadline:
 # each merge-base hangs, the claim's map still ends by SITE_HEADS_READ_SECONDS (60), every batch unread (was: 60 s each)

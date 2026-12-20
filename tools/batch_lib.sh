@@ -303,7 +303,7 @@ build_open_paths() {
   # window): their description may not list what they hold yet, so each holds every later receipt while unread
   # (tools/site_batch.sh <map>.moved); the others unread hold the files their description lists, as before
   if (( ${#moved[@]} )) && [[ -s $out.missing ]]; then
-    while read -r n; do [[ -n ${moved[$n]:-} ]] && echo "$n"; done < "$out.missing" | sort -un > "$out.moved" || return 1
+    while read -r n; do if [[ -n ${moved[$n]:-} ]]; then echo "$n"; fi; done < "$out.missing" | sort -un > "$out.moved" || return 1
     [[ -s $out.moved ]] && echo "open batches map: $(wc -l < "$out.moved") unread batches pushed since the shared heads (each holds every later receipt): #$(paste -sd' ' "$out.moved" | sed 's/ / #/g')" >&2
   fi
   [[ -s $out.nohead ]] && echo "open batches with no head on GitHub, or a head sharing no history with main (cannot land, not mapped): $(wc -l < "$out.nohead")" >&2
