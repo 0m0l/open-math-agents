@@ -23,6 +23,16 @@ git -C "$fx/r" add -A && git -C "$fx/r" -c user.name=t -c user.email=t@t commit 
 path_reserve_on_commit "$fx/r" main || fail "switch on at a commit read off"
 git -C "$fx/r" rm -q .github/path-reserve && git -C "$fx/r" -c user.name=t -c user.email=t@t commit -qm off
 ! path_reserve_on_commit "$fx/r" main || fail "no switch at a commit read on"
+# (the a4ebb677 review, P1 3: unreadable is unknown (2, held), never off (1); a directory stands for a file that cannot
+# be read, as the tests may run as root)
+mkdir "$fx/swdir"; rc=0; path_reserve_on "$fx/swdir" || rc=$?
+[[ $rc == 2 ]] || fail "an unreadable switch read as $rc (want 2: held)"
+rc=0; path_reserve_on "$fx/none" || rc=$?; [[ $rc == 1 ]] || fail "no switch file: rc $rc (want 1: off)"
+rc=0; path_reserve_on_commit "$fx/r" no-such-commit || rc=$?
+[[ $rc == 2 ]] || fail "a commit that cannot be read: rc $rc (want 2: held)"
+rc=0; path_reserve_on_commit "$fx/nonrepo" main || rc=$?
+[[ $rc == 2 ]] || fail "a repository that cannot be read: rc $rc (want 2: held)"
+echo "ok: an unreadable switch (file, commit, repository) is unknown: held, never off"
 
 # --- answers (the test file form) -----------------------------------------------------------------------------------
 ans() { printf '%s\n' "$1" > "$fx/ans"; }

@@ -37,6 +37,9 @@ class SwitchTest(unittest.TestCase):
                 run('add', '.')
                 run('commit', '-qm', text.strip() or 'empty', '--allow-empty')
                 self.assertEqual(writer.path_reserve_on(d, 'main'), on, text)
+            # (the a4ebb677 review, P1 3: main or the file cannot be read: None, which the callers hold on, never off)
+            self.assertIsNone(writer.path_reserve_on(d, 'no-such-commit'))
+            self.assertIsNone(writer.path_reserve_on(str(Path(d) / 'no-repo'), 'main'))
 
 
 class ReserveTest(unittest.TestCase):

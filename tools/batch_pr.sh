@@ -39,15 +39,19 @@ source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2
 # not pushed, held (left open, tried again later, when the filing order rejects the file the receipt holds).
 if ! { [[ -r $ROOT/tools/path_reserve.sh ]] && source "$ROOT/tools/path_reserve.sh"; }; then
   # (tools/path_reserve.sh not there, a partial copy: the switch is still read on main; on, nothing is pushed: held)
-  path_reserve_on_commit() { local m; m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 1; [[ $m =~ ^on($|[[:space:]]) ]]; }
+  path_reserve_on_commit() { local m; m=$(git -C "$1" ls-tree "$2" -- .github/path-reserve 2>/dev/null) || return 2; [[ -n $m ]] || return 1
+    m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 2; [[ $m =~ ^on($|[[:space:]]) ]]; }
   path_reserve() { : > "$2"; echo "path reserve: tools/path_reserve.sh is missing: held" >&2; return 2; }
 fi
 # reserve_before_push <repository> <main pushed onto> <holder> <file of paths, one a line>: 0 reserved (or the switch
-# off), 1 a path held by a receipt credited at acceptance (logged; RESERVE_LOST: those paths), 2 no answer (held)
+# off), 1 a path held by a receipt credited at acceptance (logged; RESERVE_LOST: those paths), 2 no answer, or the
+# switch could not be read (held)
 reserve_before_push() {
-  local repo=$1 main=$2 holder=$3 list=$4 lostf paths=() rc=0 p by
+  local repo=$1 main=$2 holder=$3 list=$4 lostf paths=() rc=0 p by sw=0
   RESERVE_LOST=""
-  path_reserve_on_commit "$repo" "$main" || return 0
+  path_reserve_on_commit "$repo" "$main" || sw=$?
+  (( sw == 1 )) && return 0
+  (( sw == 0 )) || { echo "$(date -u +%H:%M:%S) $holder: the path-reserve switch on $main could not be read: not pushed, held" >&2; return 2; }
   mapfile -t paths < <(grep -v '^$' "$list" | sort -u)
   (( ${#paths[@]} )) || return 0
   lostf=$(mktemp "${TMPDIR:-/tmp}/batch-reserve.XXXXXX") || return 2

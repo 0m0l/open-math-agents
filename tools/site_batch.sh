@@ -38,7 +38,8 @@ source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2
 # The final reservation (tools/path_reserve.sh)
 if ! { [[ -r $ROOT/tools/path_reserve.sh ]] && source "$ROOT/tools/path_reserve.sh"; }; then
   # (tools/path_reserve.sh not there, a partial copy: the switch is still read on main; on, nothing is pushed: held)
-  path_reserve_on_commit() { local m; m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 1; [[ $m =~ ^on($|[[:space:]]) ]]; }
+  path_reserve_on_commit() { local m; m=$(git -C "$1" ls-tree "$2" -- .github/path-reserve 2>/dev/null) || return 2; [[ -n $m ]] || return 1
+    m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 2; [[ $m =~ ^on($|[[:space:]]) ]]; }
   path_reserve() { : > "$2"; echo "path reserve: tools/path_reserve.sh is missing: held" >&2; return 2; }
 fi
 REPO="${REPO:?}"; WS="${WS:?}"; BC="${BC:?}"
@@ -3497,9 +3498,11 @@ if (( has_accepted )); then
     # pushed onto (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z): each path as its receipt's own landing (never held
     # by that receipt's own acceptance); a path the site reserved for ANOTHER receipt credited at acceptance keeps its
     # place, planned again without it; no answer: not pushed, again after a pause)
-    if path_reserve_on_commit "$WS" "$LIVE"; then
+    sw=0; path_reserve_on_commit "$WS" "$LIVE" || sw=$?
+    if (( sw != 1 )); then
       rsv=(); for i in "${LANDED[@]}"; do rsv+=("${PATHS[$i]}#${SEQ[$i]}"); done
-      rr=0; path_reserve "site:${CLAIM:-claim}" "$BC/reserve-lost.tsv" "${rsv[@]}" || rr=$?
+      # (the switch unreadable (2): held as on no answer, never read as off)
+      rr=2; (( sw != 0 )) || { rr=0; path_reserve "site:${CLAIM:-claim}" "$BC/reserve-lost.tsv" "${rsv[@]}" || rr=$?; }
       if (( rr == 2 )); then log "the landed paths could not be reserved (no answer from the site): not pushed"; lu_sleep $(( 5 + 5 * (pushes % 4) )); pushes=$(( pushes + 1 )); continue; fi
       if (( rr == 1 )); then
         for i in "${LANDED[@]}"; do

@@ -241,13 +241,15 @@ SITE_REF_KEY = re.compile(r'c[0-9]{1,64}:([0-9]{1,18})')
 
 def path_reserve_on(repo, main):
     """.github/path-reserve on `main` ("on" or "on <unix time>" until then; tools/path_reserve.sh path_reserve_on):
-    the final reservation of every path pushed (Julian's P1, 19 Dec 13:36Z). Absent or unreadable: off."""
+    the final reservation of every path pushed (Julian's P1, 19 Dec 13:36Z). True on, False off (absent, or not
+    "on"), None unknown (main's tree or the file could not be read): the caller holds, pushes nothing (the a4ebb677
+    review, P1 3: unreadable read as off)."""
     try:
         if not git(repo, 'ls-tree', main, '--', '.github/path-reserve'):
             return False
         parts = git(repo, 'show', f'{main}:.github/path-reserve').split()
     except (subprocess.SubprocessError, OSError, UnicodeDecodeError):
-        return False
+        return None
     if not parts or parts[0] != 'on' or len(parts) > 2:
         return False
     return len(parts) == 1 or (re.fullmatch(r'[1-9][0-9]{9}', parts[1]) is not None and time.time() < int(parts[1]))
@@ -1424,7 +1426,12 @@ class Publisher:
             blockers = writer_blockers(root, self.order_directory, waiting())
             # (the final reservation of every path, right before the push (tools/path_reserve.sh): not reserved, or no
             # answer, nothing is pushed this turn; the plan is built again later)
-            if path_reserve_on(repo, plan['main_before']):
+            switch = path_reserve_on(repo, plan['main_before'])
+            if switch is None:
+                self.prepared = None
+                print('durable writer: not pushed: the path-reserve switch could not be read', flush=True)
+                return
+            if switch:
                 reserved_out, answered = reserve_paths(members, 'durable-writer')
                 if reserved_out or not answered:
                     self.prepared = None
@@ -4264,7 +4271,11 @@ class SolePublisher:
         # (the final reservation of every path the push lands, last, while .github/path-reserve is on on this main
         # (tools/path_reserve.sh): a row with a path the site reserved for a receipt credited at acceptance is held, not
         # returned: it waits in the store (the plan is built again without it); no answer: nothing pushed this turn)
-        if not dropped and path_reserve_on(self.repo, main):
+        switch = path_reserve_on(self.repo, main) if not dropped else False
+        if switch is None:   # (the switch could not be read: held, as no answer)
+            self.not_before = time.time() + 30
+            return False
+        if switch:
             reserved_out, answered = reserve_paths(merged)
             if not answered:
                 self.not_before = time.time() + 30

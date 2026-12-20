@@ -1624,12 +1624,17 @@ case "$VERDICT" in
     # asked again later), never rejected for it; no answer: held the same way. The lease (OMA_PATH_RESERVE_TTL, 2700 s
     # here) outlasts the merge step.
     # (the helper missing, a partial copy, while the switch file is there: held, as no answer)
+    # (a switch file that is there but cannot be read: held, as no answer, never read as off)
     RESERVE_SWITCH="${GITHUB_WORKSPACE:-.}/base/.github/path-reserve"
-    if (( ! ${EARLY_ON_MAIN:-0} )) && [[ -s $RESERVE_SWITCH ]] &&
-       { ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null || path_reserve_on "$RESERVE_SWITCH"; }; then
+    RESERVE_SW=1
+    if (( ! ${EARLY_ON_MAIN:-0} )) && [[ -e $RESERVE_SWITCH || -L $RESERVE_SWITCH ]]; then
+      if ! source "$(dirname "${BASH_SOURCE[0]}")/path_reserve.sh" 2>/dev/null; then RESERVE_SW=2
+      else RESERVE_SW=0; path_reserve_on "$RESERVE_SWITCH" || RESERVE_SW=$?; fi
+    fi
+    if (( RESERVE_SW != 1 )); then
       tick reserve
-      RESERVE_RC=0
-      OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || RESERVE_RC=$?
+      RESERVE_RC=2
+      (( RESERVE_SW != 0 )) || { RESERVE_RC=0; OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-2700} path_reserve "merger:$PR" reserve-lost.tsv "$FPATH" || RESERVE_RC=$?; }
       if (( RESERVE_RC )); then
         # (worded "held: site receipt ..." so merger_loop.sh site_hold_save waits before asking again: 600 s doubling
         # for a reservation lost, 60 s for no answer)

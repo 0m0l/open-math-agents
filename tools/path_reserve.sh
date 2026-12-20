@@ -7,7 +7,8 @@
 # land the path. Whoever is first holds the path; a publisher that does not get it does not push that path (held, never
 # rejected for it; nothing is revoked) and an accept that finds a live lease does not credit ('path_reserved').
 #
-# Switch: .github/path-reserve on main ("on" or "on <unix time>" until then; anything else, or no file, is off), read
+# Switch: .github/path-reserve on main ("on" or "on <unix time>" until then; anything else, or no file, is off; a file
+# or commit that cannot be read is unknown: held, never off), read
 # by each caller on the main it is about to push onto. Off: the site is never asked and nothing changes (today's
 # behaviour). On: fail closed: a push goes ahead only on an answer that reserves every path it lands. It must be on
 # before OMA_ACCEPT_CREDIT is "1" (docs/accept-at-hz1.md); with the credit off and no credited row unmirrored the site
@@ -20,7 +21,8 @@
 # its end at the latest, and reserves again before every push attempt. A lease the push never used blocks acceptance
 # until it has expired and the site's index of main was observed after that, then it is dead: no release call.
 #
-# path_reserve_on <control file>: succeeds when the switch is on (now).
+# path_reserve_on <control file>: 0 when the switch is on (now), 1 off (no file, or not "on"), 2 unknown (the file is
+#   there but cannot be read): the caller holds (pushes nothing), as on no answer.
 # path_reserve <holder> <lost file> <path>[#<seq>]...: 0 every path reserved; 1 some path held by a receipt credited at
 #   acceptance (<lost file>: "<path>\t<by>" per path); 2 no usable answer (no token, no HTTP 200, unparsable, a lease
 #   too short): the caller holds every path and tries again later. "#<seq>": the path is that site receipt's own landing
@@ -30,20 +32,28 @@
 
 path_reserve_on() {
   local mode="" until="" extra=""
-  [[ -r ${1:-} ]] || return 1
-  read -r mode until extra < "$1" 2>/dev/null || [[ -n $mode ]] || return 1
+  # (no file: off; a file that exists but cannot be read: unknown, 2, which every caller holds on (fail closed: the
+  # a4ebb677 review, P1 3: an unreadable switch read as off))
+  [[ -n ${1:-} && ( -e $1 || -L $1 ) ]] || return 1
+  [[ -f $1 && -r $1 ]] || return 2
+  if ! read -r mode until extra < "$1" 2>/dev/null; then
+    [[ -n $mode ]] || { [[ -s $1 ]] && return 2; return 1; }
+  fi
   [[ $mode == on && -z $extra ]] || return 1
   [[ -z $until ]] && return 0
   [[ $until =~ ^[1-9][0-9]{9}$ ]] && (( ${EPOCHSECONDS:-$(date -u +%s)} < until ))
 }
 
 # path_reserve_on_commit <repository directory> <commit>: the switch as committed at <commit> (git show), for callers
-# that hold main as a commit, not a checkout
+# that hold main as a commit, not a checkout: 0 on, 1 off (no file at that commit, or not "on"), 2 unknown (the commit
+# or the file could not be read): hold.
 path_reserve_on_commit() {
-  local f rc
-  f=$(mktemp "${TMPDIR:-/tmp}/path-reserve-switch.XXXXXX") || return 1
-  git -C "$1" show "$2:.github/path-reserve" > "$f" 2>/dev/null || { rm -f -- "$f"; return 1; }
-  path_reserve_on "$f"; rc=$?
+  local f rc ls
+  ls=$(git -C "$1" ls-tree "$2" -- .github/path-reserve 2>/dev/null) || return 2
+  [[ -n $ls ]] || return 1
+  f=$(mktemp "${TMPDIR:-/tmp}/path-reserve-switch.XXXXXX") || return 2
+  git -C "$1" show "$2:.github/path-reserve" > "$f" 2>/dev/null || { rm -f -- "$f"; return 2; }
+  rc=0; path_reserve_on "$f" || rc=$?
   rm -f -- "$f"; return "$rc"
 }
 
