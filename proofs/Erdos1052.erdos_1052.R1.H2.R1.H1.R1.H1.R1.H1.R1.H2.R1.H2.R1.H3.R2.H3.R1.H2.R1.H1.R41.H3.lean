@@ -19,8 +19,7 @@ theorem usig_mul_of_coprime {x y : ℕ} (hxy : Coprime x y) :
     (∑ d ∈ (x * y).divisors, if Coprime d (x * y / d) then d else 0) =
       (∑ d ∈ x.divisors, if Coprime d (x / d) then d else 0) *
         (∑ d ∈ y.divisors, if Coprime d (y / d) then d else 0) := by
-  rw [divisors_mul, sum_image (fun u hu v hv huv =>
-    hxy.mul_injOn_divisors hu hv huv), sum_product, sum_mul_sum]
+  rw [hxy.divisors_mul, sum_map, sum_attach, sum_product, sum_mul_sum]
   refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
   have hax := (mem_divisors.mp ha).1
   have hby := (mem_divisors.mp hb).1
@@ -55,7 +54,7 @@ theorem usig_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
     rw [Nat.pow_div (by omega) hp.pos, if_neg]
     rw [coprime_pow_left_iff (by omega), coprime_pow_right_iff (by omega), coprime_self]
     exact hp.one_lt.ne'
-  rw [sum_congr rfl hmid, div_self (pow_pos hp.pos _).ne']
+  rw [sum_congr rfl hmid, Nat.succ_eq_add_one, div_self (pow_pos hp.pos _).ne']
   simp
 
 theorem usig_eq_prod {n : ℕ} (hn : n ≠ 0) :
@@ -82,8 +81,8 @@ theorem usig_of_perfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
     · rintro ⟨⟨-, hlt⟩, hd, hc⟩
       exact ⟨⟨hd, hlt⟩, hc⟩
   rw [← insert_self_properDivisors hpos.ne', sum_insert self_notMem_properDivisors,
-    ← sum_filter, hset, hs,
-    div_self hpos.ne', if_pos (coprime_one_right n)]
+    ← sum_filter, hset, hs]
+  simp only [div_self hpos.ne', coprime_one_right, if_true, one_mul]
   ring
 
 theorem balance_eq {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
