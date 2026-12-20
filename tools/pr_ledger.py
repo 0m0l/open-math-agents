@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""PR ledger, listing only, and its sender to the site's pr_ledger_put (r14). Run from a trusted main checkout:
+"""PR ledger, listing only, and its sender to the site's pr_ledger_put (r15). Run from a trusted main checkout:
 
     python3 -I tools/pr_ledger.py ROOT OWNER/REPO [--minutes N] [--main SHA] [--no-put]
 
 ROOT/base is main's checkout (only .github/pr-ingest and tools/ are read). .github/pr-ingest 'shadow' records and
 puts; anything else does nothing here ('blobs' is tools/pr_ingest.py's blob mode on the merger, 'use' is refused).
-Needs migrations 039 and r14's 040 (revision 8). The put/probe/invalidate contract the site must implement is
+Needs migrations 039 and r15's 040 (revision 9). The put/probe/invalidate contract the site must implement is
 docs/pr-ledger-put.md (contract 12: every chunk carries the site's invalidation epoch, a seed the doneGen it replaces
 and its final chunk the coverage start, from_at; r14: every chunk and invalidate also carries contract: 12).
 
@@ -57,6 +57,16 @@ or not caught up) first posts its own invalidate, and an owed one is retried fir
 cycle reads nothing. A complete sweep starts SWEEP_EVERY after the previous one STARTED (pr_ingest_ledger
 sweep_listed_at, across runs); bootstrap pages are BOOTSTRAP_PAGE_EVERY apart (at most r10's own request rate); the
 catch-up cadence is anchored to each catch-up's start. send() reads the store again after every probe.
+r15: a put is built from ONE store snapshot (snapshot(): store generation, claim, coverage start, hidden PRs and rows
+in one REPEATABLE READ transaction; r14 read the view and the rows in two, and a write in between went out as a delta
+on the wrong generation). 040 revision 9 bumps store_gen once per transaction on every write that changes what a put
+publishes, the ledger's and the state's own columns included (r14: no bump for coverage_from, caught_up_through,
+verified_main; one per statement). The store remembers the last main tip a run verified (pr_ingest_ledger.main_tip):
+a run whose main does not descend from it, or a site main that does not descend from the verified one, invalidates
+and stops (exit 6; docs section 8: a rewind of main is an incident). A claim earlier than the coverage start (a
+runner's clock behind the one that set it) invalidates instead of seeding. A persistent doubt (the same store reason
+again) posts one acknowledged invalidate, then pauses 15-30 s, and after that posts again only when a probe shows the
+site could have been seeded since (seeded, another epoch, a generation moved); a new doubt always posts.
 
 Record (039 tables, no git, no blob content). Per PR: number, createdAt, head, base, draft and its changed paths of
 the proofs|statements|reductions shape (every change type), from the GraphQL API alone; for a merged PR also the
@@ -185,7 +195,10 @@ SWEEP_EVERY = 3600      # seconds from one sweep's START (its first page) to the
 BOOTSTRAP_PAGE_EVERY = 6   # seconds from one bootstrap page's start to the next (no complete sweep yet): at most 600
                            # pages an hour, below the r10 tools' own bootstrap rate (628-1,284 requests an hour)
 EXIT = {'throttled': 3, 'budget': 4, 'read-errors': 5, 'no-040': 6,   # pr-ingest.yml waits before the next run
+        'main-rewound': 6,   # r15: a main that does not descend from the last one verified (docs section 8)
         'unacked': 7}   # r11 (P1-E): an invalidate the site did not acknowledge (it may still read the last seed)
+# r15 (review P2): store reasons that last (the same doubt cycle after cycle): one acknowledged invalidate, then a pause
+PERSISTENT = frozenset({'no-complete-sweep', 'not-caught-up', 'hidden', 'claim-before-coverage'})
 assert MERGE_LOOKBACK >= MAIN_USABLE + 2 * MARGIN
 # r9 (P2): 040 present AND usable by this role (a missing grant is exit 6, not a loop of read errors). r10 (P2): one
 # has_table_privilege per privilege (a list is true when ANY of them is held)
@@ -206,7 +219,11 @@ NEEDS_040 = """SELECT CASE
         AND has_function_privilege('merger_handoff.pr_ingest_page(jsonb)', 'EXECUTE')
         AND has_function_privilege('merger_handoff.pr_ingest_begin(bigint)', 'EXECUTE')
     THEN true ELSE false END;"""
-REVISION_040 = ("SELECT coalesce((SELECT revision >= 8 FROM merger_handoff.pr_ingest_ledger WHERE singleton), false);")
+REVISION_040 = ("SELECT coalesce((SELECT revision >= 9 FROM merger_handoff.pr_ingest_ledger WHERE singleton), false);")
+# r15: the last main tip a run verified (its own checkout's main): every later run's main must descend from it
+MAIN_TIP_SQL = "SELECT json_build_object('tip', main_tip) FROM merger_handoff.pr_ingest_ledger WHERE singleton;"
+SET_TIP_SQL = ('UPDATE merger_handoff.pr_ingest_ledger SET main_tip = {main}::merger_handoff.oid '
+               "WHERE singleton AND main_tip IS NOT DISTINCT FROM {tip}::merger_handoff.oid RETURNING 't';")
 PG_NOW = 'SELECT to_json(clock_timestamp());'   # r10 (P1-3): the database's clock, for certified_now
 # r14 (P1-2): every store write of this tool is one transaction that reads the store generation (040 store_gen) under
 # the writers' locks (the state row, then the ledger row) before it and after it: the Sender learns whether the write
@@ -605,9 +622,10 @@ def sweep_page(root, repo, budget, read, db, pager, main, clock=utc_now, owner=N
     counted in 039 (no pr_ingest_fail): the ledger never turns lenient and never resets the sweep's cursor.
     owner (r14, P1-2): the Sender, told the store generations around the page's write (Sender.wrote)."""
     state = json.loads(db(ingest.STATE))
-    if state.get('scan_started') is None:   # the sweep starts BEFORE its first read
-        state.update(json.loads(db('SET synchronous_commit = on;\n'
-                                   f"SELECT merger_handoff.pr_ingest_begin({int(state['generation'])});")))
+    if state.get('scan_started') is None:   # the sweep starts BEFORE its first read (r15: one of this sender's own
+        # writes, through write(): 040 r9 moves the store generation on any write to the state row too)
+        state.update(json.loads(write(db, f"SELECT merger_handoff.pr_ingest_begin({int(state['generation'])});",
+                                      owner)))
     listed_at = certified_now(db, clock)   # r10 (P1-3)
     response = pager.list(read, repo, root, budget, LIST_QUERY,
                           dict(cursor=state.get('cursor'), field='CREATED_AT', dir='ASC'))
@@ -961,7 +979,11 @@ def store_view(db):
     known: a PR-level reason, no head, or vanished and not read since]). Only a store with through, complete_sweep,
     caught_up, since and nothing hidden is put; anything else invalidates the site's copy. store_gen (r14): the
     store generation (040 store_gen; every store write moves it)."""
-    got = json.loads(db(STORE_VIEW))
+    return view_of(json.loads(db(STORE_VIEW)))
+
+
+def view_of(got):
+    """store_view()'s dict from STORE_VIEW's answer."""
     complete = int(got['complete_sweep'])
     if got.get('from_sweep') is None or complete < max(1, int(got['from_sweep'])):
         complete = 0
@@ -997,9 +1019,14 @@ def ledger_rows(db, prs=None):
     merged: the site's main may lack it for good (a main rewound before the run's checkout), and a blob there must not
     free it. It is such a plain filing (held, no later than the coverage start) until a verified main contains its
     merge commit (bind_main retires it). Merges older than the lookback are not in the store (docs section 8)."""
+    return rows_of(json.loads(db(rows_sql(prs), timeout=120)))
+
+
+def rows_sql(prs=None):
+    """ledger_rows()'s query (one JSON answer)."""
     scope = '' if prs is None else (f' AND pr IN (SELECT value::integer FROM '
                                      f'json_array_elements_text({literal(json.dumps(sorted(prs)))}::json))')
-    got = json.loads(db(
+    return (
         f'WITH live AS ({LIVE_SQL}), '
         "hold AS (SELECT json_build_object('path', f.path, 'pr', r.pr, "
         "'filing_at', coalesce(a.filing_at, r.created_at), 'merged_at', g.merged_at, 'blob', f.blob, "
@@ -1013,8 +1040,11 @@ def ledger_rows(db, prs=None):
         "SELECT json_build_object('holds', coalesce((SELECT json_agg(h) FROM hold"
         + ('' if prs is None else " WHERE h->>'path' IN (SELECT path FROM paths)") + "), '[]'), "
         "'paths', " + ("'[]'::json" if prs is None else "coalesce((SELECT json_agg(path) FROM paths), '[]')") + ', '
-        "'since', (SELECT coverage_from FROM merger_handoff.pr_ingest_ledger WHERE singleton));",
-        timeout=120))
+        "'since', (SELECT coverage_from FROM merger_handoff.pr_ingest_ledger WHERE singleton));")
+
+
+def rows_of(got):
+    """ledger_rows()'s rows from rows_sql()'s answer."""
     since = ingest.timestamp(got['since']) if got.get('since') else EPOCH   # r12: the coverage start
     holds = {}
     for h in got['holds']:
@@ -1042,6 +1072,23 @@ def ledger_rows(db, prs=None):
             raise ValueError('invalid merged blob')
         rows.append(dict(path=path, filing_at=filed, pr=pr, merged=merged, blob=blob))
     return rows
+
+
+# r15 (review P1-2): everything a put is built from, read in ONE snapshot. r14 read the store view (generation, claim,
+# coverage start, hidden PRs) and the rows in separate transactions: another writer's commit in between (a PR recorded
+# too-many-files, a foreign merge) went out as a delta of the earlier generation (a tombstone for a hidden PR, or an
+# empty delta while the store had moved on), and its paths read free.
+SNAPSHOT_BEGIN = 'BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY;\n'
+
+
+def snapshot(db, prs=None):
+    """(store_view(), ledger_rows(prs)) from one REPEATABLE READ, READ ONLY transaction: the rows are exactly the
+    store at the view's store generation. Anything but two answers is a read error."""
+    out = db(SNAPSHOT_BEGIN + STORE_VIEW + '\n' + rows_sql(prs) + '\nCOMMIT;', timeout=120)
+    lines = [line for line in (out or '').strip().splitlines() if line.strip()]
+    if len(lines) != 2:
+        raise ValueError('store snapshot: not two answers')
+    return view_of(json.loads(lines[0])), rows_of(json.loads(lines[1]))
 
 
 # --- the site's main: verified chain and merged PRs retired against it (r10, P1-8 / P1-9) --------------------------
@@ -1209,6 +1256,9 @@ class Sender:
         self.mine = None           # r13 (P1-2): (gen, epoch) of this sender's last complete put, as the site answered
         self.own = None            # r14 (P1-2): the store generation this sender's own last put or write left
         self.epoch_seen = None     # r14 (P1-3): the greatest epoch any answer showed this sender
+        self.quiet = None          # r15 (P2): the last acknowledged invalidate of a PERSISTENT doubt: dict(why, epoch,
+                                   # gen, done_gen); the same doubt again posts only when a probe shows the site
+                                   # could have been seeded since (run_cycles pauses 15-30 s between such cycles)
 
     @property
     def site_main(self):
@@ -1223,7 +1273,7 @@ class Sender:
     def forget(self):
         """The site's state is unknown (a lost answer, a conflict): probe again and seed next. r10 (P1-1): whatever was
         posted may have landed (a seed's final chunk included); r14: every doubt invalidates anyway."""
-        self.full_sent, self.site = False, None
+        self.full_sent, self.site, self.quiet = False, None, None
 
     def wrote(self, before, after):
         """r14 (P1-2): one of this sender's own store writes moved the store generation from `before` to `after` (read
@@ -1275,17 +1325,41 @@ class Sender:
             return 'busy'
         return None
 
-    def invalidate(self, why):
+    def invalidate(self, why, probed=False):
         """r9 (P1-4): make the site read unknown now. Kept until a later seed completes (docs section 3.3); the site's
         epoch moves, so no chunk prepared before it can land after it (contract 10). Acknowledged only by an answer
         with seeded: false and an epoch greater than any this sender has seen (r11, P1-E: a probe first when it has
         seen none); otherwise it is owed (run() exits 7). r14 (P1-3): EVERY doubt posts its own invalidate; no earlier
         acknowledgement is ever reused (another sender may have staged part of a seed at that epoch since, and its
-        final chunk would make the site readable: only a new epoch voids it)."""
+        final chunk would make the site readable: only a new epoch voids it).
+        r15 (review P2): a PERSISTENT doubt (the same store reason as the last acknowledged invalidate, nothing owed)
+        probes (unless probed: send() did, this cycle) and posts again only when the site could have been seeded
+        since that acknowledgement: seeded, another epoch, or its gen or doneGen moved (another sender's chunk, part
+        0 of a seed included). Nothing is cached: every such doubt reads the site's state first. Any other doubt
+        posts as r14. run_cycles pauses 15-30 s after a cycle that ended on a persistent store doubt (no post per
+        sweep page)."""
         if self.stopped:   # r12 (P1-7): puts stopped (refused) does not pay a doubt: it stays owed (exit 7)
             if self.stopped != 'site-off':
                 self.owed = self.owed or why
             return self.stopped
+        quiet = self.quiet if why in PERSISTENT and not self.owed else None
+        if quiet is not None and quiet['why'] == why:
+            if not (probed and self.site):
+                self.urgent = True
+                try:
+                    failed = self.guard(self.probe)
+                finally:
+                    self.urgent = False
+                if failed:
+                    self.owed = None if failed == 'site-off' else why
+                    return failed
+            site = self.site
+            if (not site['seeded'] and site['epoch'] == quiet['epoch'] and site['gen'] == quiet['gen']
+                    and site['done_gen'] == quiet['done_gen']):
+                print(f'PR ledger: {why}: still invalidated (unseeded at epoch {site["epoch"]}, nothing staged '
+                      'since): no new post', flush=True)
+                return why   # nothing could have been seeded since the acknowledgement: no new post
+        self.quiet = None
         self.urgent = True
         try:
             if self.epoch_seen is None:
@@ -1302,11 +1376,17 @@ class Sender:
             failed = self.guard(post)
         finally:
             self.urgent = False
+        if failed == 'site-off':   # r15 (P2): a 404 is no failure: the site takes no puts and reads unknown
+            self.owed = None
+            print(f'PR ledger: {why}: the site takes no ledger puts (404): nothing to invalidate', flush=True)
+            return failed
         if failed:
-            self.owed = None if failed == 'site-off' else why
+            self.owed = why
             print(f'ALERT PR ledger: {why}: the invalidate was not acknowledged ({failed})', flush=True)
             return failed
         self.full_sent, self.owed = False, None
+        if why in PERSISTENT:   # r15 (P2): the pause before the same doubt posts again
+            self.quiet = dict(why=why, epoch=self.site['epoch'], gen=self.site['gen'], done_gen=self.site['done_gen'])
         # r12 (P1-7): said only once the site acknowledged it
         print(f'ALERT PR ledger: {why}: the site is invalidated (reads unknown until the next complete seed)',
               flush=True)
@@ -1408,48 +1488,63 @@ class Sender:
             if why:
                 got = self.invalidate(why)
                 # r12 (P2): GitHub's limits stop the run (run_cycles) whether or not the invalidate went through
-                return why if why in ('throttled', 'budget') else got
+                if why in ('throttled', 'budget'):
+                    return why
+                # r15: a site main that does not descend from the verified one is a rewind: fail closed (exit 6)
+                return 'main-rewound' if why == 'main-not-descendant' else got
             # review (P1-1): ALWAYS read again after the probe and the binding (as r13/r14): a PR that turned hidden,
-            # or a 040 reset, while the probe was on the wire must never be published from the earlier view
-            view = store_view(db)
-            if view['complete_sweep'] < 1:
-                return self.invalidate('no-complete-sweep')
-            if not view['caught_up'] or view['through'] is None or view.get('since') is None:
-                return self.invalidate('not-caught-up')
-            if view['hidden']:
-                shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:5])
-                print(f"PR ledger: {len(view['hidden'])} live PR(s) whose paths are not all known: {shown}",
-                      flush=True)
-                return self.invalidate('hidden')
-            # never past now - MARGIN, whatever either clock says (r10, P1-3: certified)
-            claim = floor_ms(min(view['through'], certified_now(db, self.clock) - timedelta(seconds=MARGIN)))
-            return self.put(db, claim, view['since'], view.get('store_gen'))
+            # or a 040 reset, while the probe was on the wire must never be published from the earlier view.
+            # r15 (P1-2): and read it with the rows, in ONE snapshot (snapshot()). A delta only when the site's state
+            # is this sender's own (as r13/r14) and the snapshot's store generation is the one its own last write or
+            # put left; otherwise the rows are read again, as a seed, in a new snapshot (and checked again)
+            site = self.site
+            seed = (not self.full_sent or not site['seeded'] or site['gen'] != site['done_gen']
+                    or site['through'] is None or self.mine != (site['done_gen'], site['epoch'])
+                    or self.own is None)
+            dirty = set(self.dirty)
+            while True:
+                view, rows = snapshot(db, None if seed else dirty)
+                why = unpublishable(view)
+                if why == 'hidden':
+                    shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:5])
+                    print(f"PR ledger: {len(view['hidden'])} live PR(s) whose paths are not all known: {shown}",
+                          flush=True)
+                if why:
+                    return self.invalidate(why, probed=True)
+                # never past now - MARGIN, whatever either clock says (r10, P1-3: certified)
+                claim = floor_ms(min(view['through'], certified_now(db, self.clock) - timedelta(seconds=MARGIN)))
+                if claim < view['since']:
+                    # r15 (P2): a runner whose clock is behind the one that set the coverage start: the site would
+                    # 400 a seed whose from_at is after its through_at (exit 7). Unknown until the clock passes it
+                    print(f'PR ledger: claim {iso_ms(claim)} before the coverage start {iso_ms(view["since"])}: '
+                          'nothing to put yet', flush=True)
+                    return self.invalidate('claim-before-coverage', probed=True)
+                if seed or view.get('store_gen') is not None and view['store_gen'] == self.own and (
+                        claim >= site['through']):
+                    break
+                seed = True   # r9 (P1-1) / r14 (P1-2): a store behind the site, or another writer: a seed
+            return self.put(claim, view, rows, seed, dirty)
         except READ_ERRORS as error:   # r10 (P1-2): the store cannot be read: the site must not stay readable
             print(f'PR ledger: store unreadable ({type(error).__name__})', flush=True)
             return self.invalidate('store-unreadable')
 
-    def put(self, db, claim, since, store_gen=None):
+    def put(self, claim, view, rows, seed, dirty):
         """One generation. r12 (contract 11): a seed names the doneGen it replaces (base_gen: P1-2, another sender's
         seed in between is refused, 409 base_gen) and its final chunk carries from_at = since, the coverage start
         (P1-3: the site reads a receipt before it as unknown). r13 (P1-2): a delta only on this sender's own last
         generation and epoch (mine: another sender's seed or delta since, even one with an older coverage start, is
         not what our dirty set builds on) and (r14, P1-2) on the store generation (store_gen) this sender's own last
         put or write left (own: any other write, another sender's committed chunk included, may have recorded PRs our
-        dirty set lacks). r14 (P1-4): every chunk carries contract: 12."""
+        dirty set lacks). r14 (P1-4): every chunk carries contract: 12. r15 (P1-2): claim, view (since, store_gen),
+        rows and seed all come from one snapshot (send()); dirty: the PRs the delta's rows were read for."""
+        since, store_gen = view['since'], view.get('store_gen')
         state = dict(rows=[], parts=[], seed=True, dirty=set())
 
         def put():
-            site = self.site or self.probe()
-            # r9 (P1-1): a delta only on top of a completed generation with none in flight; a claim behind the site's
-            # (a reset store) is a seed, which sets the site's through_at to its own claim
-            seed = (not self.full_sent or not site['seeded'] or site['gen'] != site['done_gen']
-                    or site['through'] is None or claim < site['through']
-                    or self.mine != (site['done_gen'], site['epoch']) or store_gen is None or store_gen != self.own)
-            dirty = set(self.dirty)
+            site = self.site
             if not seed and not dirty and claim <= site['through']:
                 state['result'] = 'not-newer'
                 return
-            rows = ledger_rows(db, None if seed else dirty)
             parts = parts_of(rows)
             gen = max(site['gen'] + 1, int(self.clock().timestamp() * 1000))
             base, before, epoch = site['done_gen'], site['done_gen'], site['epoch']   # r12: seeds name it too
@@ -1474,7 +1569,7 @@ class Sender:
             return failed
         if state['result'] != 'put':
             return state['result']
-        self.full_sent, self.owed, self.mine, self.own = True, None, state['mine'], store_gen
+        self.full_sent, self.owed, self.mine, self.own, self.quiet = True, None, state['mine'], store_gen, None
         self.dirty -= state['dirty']
         lag = (self.clock() - claim).total_seconds()
         print(f'PR ledger: put {len(state["rows"])} rows ({"seed" if state["seed"] else "delta"}) in '
@@ -1514,7 +1609,7 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
         except READ_ERRORS:
             usable = None
         if not usable:
-            print('ALERT PR ledger: migration 040 (r14, revision 8) is not applied or not granted, or the store is '
+            print('ALERT PR ledger: migration 040 (r15, revision 9) is not applied or not granted, or the store is '
                   'unreadable: nothing runs', flush=True)
             if sender:   # r10 (P1-2): the site must not stay readable on a store this run cannot vouch for
                 answers.append(sender.send(db, doubt='no-040' if usable is False else 'store-unreadable'))
@@ -1526,6 +1621,24 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
             budget.pace = pace
         if sender:
             sender.reserve = pace.site
+            # r15: the main-tip descent fence (fail closed): this run's main must descend from the last one a run
+            # verified (pr_ingest_ledger.main_tip), else main was rewound (docs section 8): invalidate, exit 6
+            try:
+                why = main_tip(db, main, sender.contains)
+            except ingest.Throttled:
+                why = 'throttled'
+            except ingest.OverBudget:
+                why = 'budget'
+            except READ_ERRORS as error:
+                print(f'PR ledger: main tip not verified ({type(error).__name__})', flush=True)
+                why = 'main-unverified'
+            if why:
+                if why == 'main-rewound':
+                    print(f'ALERT PR ledger: this run\'s main {main} does not descend from the last main tip a run '
+                          'verified (rewound?): the ledger stops until the incident procedure (docs section 8)',
+                          flush=True)
+                answers.append(sender.send(db, doubt=why))
+                return answers + [{'main-unverified': 'read-errors'}.get(why, why)] + unacked(sender)
         try:
             return run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budget, pager, light,
                               answers, end) + unacked(sender)
@@ -1536,6 +1649,20 @@ def run(root, repo, minutes, main, read=github, db=store, sender=None, clock=utc
                 except Exception:   # pylint: disable=broad-except
                     pass
             raise
+
+
+def main_tip(db, main, contains):
+    """r15: None when `main` (this run's own main) is the store's last verified main tip or descends from it (GitHub
+    ancestry, contains), and is then recorded as the tip; 'main-rewound' when it does not (the tip is kept). A read
+    error raises (the run invalidates and stops)."""
+    tip = json.loads(db(MAIN_TIP_SQL)).get('tip')
+    if tip == main:
+        return None
+    if tip is not None and not contains(tip, main):
+        return 'main-rewound'
+    if db(SET_TIP_SQL.format(main=literal(main), tip='NULL' if tip is None else literal(tip))).strip() != 't':
+        raise RuntimeError('main tip moved')
+    return None
 
 
 def paused_sleep(sleep):
@@ -1697,15 +1824,19 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
                 # can publish (no complete sweep, no catch-up proven, no failed step) sends nothing more
                 if sender and (doubt or not (held or gated and not changed)):
                     answers.append(sender.send(db, full, doubt))
-                    if answers[-1] in ('throttled', 'budget'):   # r11 (P2): GitHub limited the main binding: stop
-                        break
+                    if answers[-1] in ('throttled', 'budget', 'main-rewound'):   # r11 (P2): GitHub limited the
+                        break   # main binding: stop; r15: a rewound site main stops the run (exit 6)
             if sender and sender.stopped == 'site-cap':   # the hour's site exchanges are spent: stop (exit 4/7)
                 answers.append('budget')
                 break
             if not listing:
                 break
+            # r15 (review P2): a cycle that ended on a persistent store doubt (hidden, a claim before the coverage
+            # start) pauses like a failed one: the next cycle (a sweep page, its probe) is 15-30 s later, never one a
+            # page with no sleep
+            lasting = bool(sender and not gated and answers and answers[-1] in ('hidden', 'claim-before-coverage'))
             # every wait comes after the cycle's invalidate (gate(), send()): pacing never delays one
-            if held or doubt:
+            if held or doubt or lasting:
                 sleep(retry_delay())   # no tight retry after a failed cycle or an unacknowledged invalidate
             elif monotonic() < next_page:
                 sleep(max(0.0, min(next_page, end) - monotonic()))   # the bootstrap's page spacing
@@ -1726,7 +1857,7 @@ def run_cycles(root, repo, main, read, db, sender, clock, monotonic, sleep, budg
 
 def exit_code(answers):
     # r12 (P1-7): an unacknowledged invalidate first: the site may still read the last seed, whatever else happened
-    for name in ('unacked', 'throttled', 'budget', 'read-errors', 'no-040'):
+    for name in ('unacked', 'throttled', 'budget', 'read-errors', 'no-040', 'main-rewound'):
         if name in answers:
             return EXIT[name]
     return 0
@@ -1764,7 +1895,7 @@ def main():
         print(f'PR ledger: stopped ({type(error).__name__})', file=sys.stderr)
         return 1
     print(f'PR ledger: {len(answers)} steps: ' + ' '.join(answers[-20:]), flush=True)
-    return exit_code(answers)   # 7 unacked (first), 3 limited, 4 budget, 5 read errors, 6 no 040: the workflow waits
+    return exit_code(answers)   # 7 unacked (first), 3 limited, 4 budget, 5 read errors, 6 no 040 or main rewound
 
 
 if __name__ == '__main__':

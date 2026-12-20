@@ -1,6 +1,16 @@
--- 040: PR ledger holds, sweep margin, filing times and the r14 rescan (pr-ingest r14). 20 Dec 2026. PENDING REVIEW,
--- NOT APPLIED. Revision 8. Needs 039 (applied live; 039 itself is not edited). Idempotent; also upgrades a database
--- that has r7's to r13's 040 (revision 1 to 7), which then gets the same reset as 039 alone.
+-- 040: PR ledger holds, sweep margin, filing times and the r15 rescan (pr-ingest r15). 20 Dec 2026. PENDING REVIEW,
+-- NOT APPLIED. Revision 9. Needs 039 (applied live; 039 itself is not edited). Idempotent; also upgrades a database
+-- that has r7's to r14's 040 (revision 1 to 8), which then gets the same reset as 039 alone.
+-- r15: store_gen moves once per TRANSACTION (review P2: r14's statement triggers updated the one ledger row once per
+--    statement, thousands of times per chunk inside PL/pgSQL loops) and on every write that changes what a put
+--    publishes (review P1-2: r14 had no bump for the ledger's and the state's own columns: coverage_from moved by
+--    hand went out as a delta keeping the old coverage start). The statement triggers (now on pr_ingest_state too)
+--    bump only on a transaction's first write (a transaction-local marker, oma.store_gen_xact = its txid); the row
+--    trigger pr_ingest_ledger_gen (BEFORE UPDATE on pr_ingest_ledger) bumps on any change of a column other than
+--    store_gen and the pace_* reservations, and turns a second explicit bump in the same transaction into none. A
+--    reader that sees a transaction's writes sees its bump (the same commit). pr_ingest_ledger.main_tip: the last main
+--    tip a run of tools/pr_ledger.py verified (every later run's main must descend from it, else it stops: exit 6);
+--    the reset clears it. The reset below (first application of revision 9) restarts the coverage again.
 -- r14: pr_ingest_ledger.store_gen (review P1-2), a store generation that every write moves: tools/pr_ledger.py
 --    RECORD_SQL and BIND_SQL and pr_ingest_page bump it, and a statement trigger on pr_ingest_pr, pr_ingest_path,
 --    pr_ingest_file and pr_ingest_gone bumps it for any other write (an operator's release included). The sender puts
@@ -69,7 +79,7 @@
 -- 3. pr_ingest_ledger (one row): from_sweep, the first sweep the ledger may build on; caught_up_sweep, the last
 --    complete sweep a catch-up begun after it has certified (r9, P1-2: nothing is put after a complete sweep until
 --    then); caught_up_through (r11), the filing floor and (r12) the claim; coverage_from (r12); store_gen (r14);
---    revision (8). Applying this file to a database whose row is missing or older (039 alone, r7-r13's 040)
+--    revision (9); main_tip (r15). Applying this file to a database whose row is missing or older (039 alone, r7-r14's 040)
 --    invalidates everything
 --    recorded before: the sweep in flight is abandoned (cursor, scan_started and
 --    last_created cleared: a pre-migration sweep cannot complete into the watermark), from_sweep = the next sweep,
@@ -138,6 +148,7 @@ alter table merger_handoff.pr_ingest_ledger add column if not exists store_gen b
 alter table merger_handoff.pr_ingest_ledger add column if not exists pace_hour timestamptz;           -- sweep speed
 alter table merger_handoff.pr_ingest_ledger add column if not exists pace_github integer not null default 0;
 alter table merger_handoff.pr_ingest_ledger add column if not exists pace_site integer not null default 0;
+alter table merger_handoff.pr_ingest_ledger add column if not exists main_tip merger_handoff.oid;     -- r15
 create table if not exists merger_handoff.pr_ingest_path_040_backup (
     pr integer not null,
     path text not null,
@@ -146,17 +157,17 @@ create table if not exists merger_handoff.pr_ingest_path_040_backup (
 );
 do $$
 begin
-    if not exists (select from merger_handoff.pr_ingest_ledger where revision >= 8) then
-        -- first application of revision 8 (039 alone, r7-r13's 040): nothing recorded before may be built on
+    if not exists (select from merger_handoff.pr_ingest_ledger where revision >= 9) then
+        -- first application of revision 9 (039 alone, r7-r14's 040): nothing recorded before may be built on
         insert into merger_handoff.pr_ingest_path_040_backup (pr, path, filing_at)
             select pr, path, filing_at from merger_handoff.pr_ingest_path on conflict do nothing;
         update merger_handoff.pr_ingest_state set cursor = null, scan_started = null, last_created = null,
             through_at = null, generation = generation + 1 where singleton;
         insert into merger_handoff.pr_ingest_ledger (singleton, from_sweep, applied_at, caught_up_sweep, revision)
-            select true, s.sweep + 1, clock_timestamp(), 0, 8 from merger_handoff.pr_ingest_state s where s.singleton
+            select true, s.sweep + 1, clock_timestamp(), 0, 9 from merger_handoff.pr_ingest_state s where s.singleton
             on conflict (singleton) do update set from_sweep = excluded.from_sweep, applied_at = excluded.applied_at,
-                caught_up_sweep = 0, revision = 8, verified_main = null, sweep_of = null, sweep_listed_at = null,
-                caught_up_through = null, coverage_from = null,
+                caught_up_sweep = 0, revision = 9, verified_main = null, sweep_of = null, sweep_listed_at = null,
+                caught_up_through = null, coverage_from = null, main_tip = null,
                 store_gen = merger_handoff.pr_ingest_ledger.store_gen + 1;
         update merger_handoff.pr_ingest_path a set filing_at = r.created_at, absent_at = null
             from merger_handoff.pr_ingest_pr r
@@ -315,19 +326,48 @@ end $$;
 
 -- r14 (review P1-2): any other write to the ledger's tables (an operator's release, a manual fix) moves the store
 -- generation too: a sender then seeds instead of a delta that lacks it (statement level, after the write; it locks
--- the ledger row after the written table, so an operator's write may deadlock with a writer in flight: retry it)
+-- the ledger row after the written table, so an operator's write may deadlock with a writer in flight: retry it).
+-- r15 (review P2): once per transaction. The first write of a transaction bumps; the ledger row's trigger records the
+-- bump in a transaction-local marker (oma.store_gen_xact = the transaction's id; a subtransaction rolled back takes
+-- the marker and the bump back together), and later writes of the same transaction only compare it. The writes of a
+-- transaction become visible in the same commit as its bump, so one bump covers all of them. r15 (review P1-2): on
+-- pr_ingest_state too (complete_sweep, through_at and the sweep's cursor change what a put may publish).
 create or replace function merger_handoff.pr_ingest_store_gen_bump()
 returns trigger language plpgsql set search_path = merger_handoff, pg_catalog as $$
 begin
-    if to_regclass('merger_handoff.pr_ingest_ledger') is not null then   -- never blocks a write without 040's table
+    if to_regclass('merger_handoff.pr_ingest_ledger') is not null   -- never blocks a write without 040's table
+       and current_setting('oma.store_gen_xact', true) is distinct from txid_current()::text then
         update pr_ingest_ledger set store_gen = store_gen + 1 where singleton;
     end if;
     return null;
+end $$;
+-- r15 (review P1-2, P2): the ledger row itself. Any change of a column other than store_gen and the hourly pace
+-- reservations (pace_hour, pace_github, pace_site: RESERVE_SQL, never a store write) is a store write: the
+-- transaction's one bump (coverage_from, caught_up_through, caught_up_sweep, verified_main, from_sweep, main_tip,
+-- revision, ... set by hand included). An explicit bump (store_gen + 1: RECORD_SQL, BIND_SQL, pr_ingest_page, the
+-- statement triggers) is that bump too, once: a second one in the same transaction is kept at the first.
+create or replace function merger_handoff.pr_ingest_ledger_gen()
+returns trigger language plpgsql set search_path = merger_handoff, pg_catalog as $$
+declare
+    pace constant text[] := array['store_gen', 'pace_hour', 'pace_github', 'pace_site'];
+begin
+    if new.store_gen is not distinct from old.store_gen and (to_jsonb(new) - pace) = (to_jsonb(old) - pace) then
+        return new;   -- a pace reservation (or no change): not a store write
+    end if;
+    if current_setting('oma.store_gen_xact', true) is distinct from txid_current()::text then
+        new.store_gen := old.store_gen + 1;
+        perform set_config('oma.store_gen_xact', txid_current()::text, true);
+    else
+        new.store_gen := old.store_gen;   -- this transaction has bumped already
+    end if;
+    return new;
 end $$;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_pr;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_path;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_file;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_gone;
+drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_state;
+drop trigger if exists pr_ingest_ledger_gen on merger_handoff.pr_ingest_ledger;
 create trigger pr_ingest_store_gen after insert or update or delete or truncate on merger_handoff.pr_ingest_pr
     for each statement execute function merger_handoff.pr_ingest_store_gen_bump();
 create trigger pr_ingest_store_gen after insert or update or delete or truncate on merger_handoff.pr_ingest_path
@@ -336,11 +376,15 @@ create trigger pr_ingest_store_gen after insert or update or delete or truncate 
     for each statement execute function merger_handoff.pr_ingest_store_gen_bump();
 create trigger pr_ingest_store_gen after insert or update or delete or truncate on merger_handoff.pr_ingest_gone
     for each statement execute function merger_handoff.pr_ingest_store_gen_bump();
+create trigger pr_ingest_store_gen after insert or update or delete or truncate on merger_handoff.pr_ingest_state
+    for each statement execute function merger_handoff.pr_ingest_store_gen_bump();
+create trigger pr_ingest_ledger_gen before update on merger_handoff.pr_ingest_ledger
+    for each row execute function merger_handoff.pr_ingest_ledger_gen();
 
 do $$
 begin
     if to_regclass('merger_handoff.schema_version') is not null then
-        insert into merger_handoff.schema_version (migration, revision) values ('040', 8)
+        insert into merger_handoff.schema_version (migration, revision) values ('040', 9)
             on conflict (migration) do update
             set revision = greatest(merger_handoff.schema_version.revision, excluded.revision);
     end if;
@@ -349,4 +393,5 @@ revoke all on merger_handoff.pr_ingest_gone, merger_handoff.pr_ingest_ledger,
     merger_handoff.pr_ingest_path_040_backup from public;
 revoke execute on function merger_handoff.pr_ingest_page(jsonb) from public;
 revoke execute on function merger_handoff.pr_ingest_store_gen_bump() from public;
+revoke execute on function merger_handoff.pr_ingest_ledger_gen() from public;
 commit;

@@ -1,5 +1,5 @@
 name: pr-ingest
-# PR ledger, listing only (tools/pr_ledger.py, r14; put contract 12): every open PR's proofs/statements/reductions paths, from the
+# PR ledger, listing only (tools/pr_ledger.py, r15; put contract 12): every open PR's proofs/statements/reductions paths, from the
 # GraphQL listing alone (no git, no blob contents; a merged PR's blob ids only), recorded in the writer Postgres
 # (migrations 039 + 040), and the earliest open (or held: closed, vanished, merged with its blobs not yet on the site's
 # usable main) PR per path put to the site's queue (action pr_ledger_put,
@@ -9,13 +9,13 @@ name: pr-ingest
 # budget (tools/pr_ledger.py REQUESTS, POINTS_RESERVE). One run at a time, ~45 min each, re-dispatched by the `next`
 # job (the half-hourly schedule is the backstop): at once after a clean run; after a 429 / secondary limit / gitmon
 # refusal (exit 3) or the budget or points reserve (exit 4) it first waits until the GraphQL rateLimit.resetAt (at
-# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 rev 8 or its grants (exit 6, after
+# least 5 min, at most 30); after read errors (exit 5) or a failure, 5 min; without migration 040 rev 9 or its grants, or on a rewound main (r15) (exit 6, after
 # invalidating the site) it does not dispatch (the schedule retries). Exit 7 (r11): an invalidate the site did not
 # acknowledge (r12: it wins over 3 to 6, so the job fails). Any mode but shadow (r11, P1-E: a stop, the step before a
 # 040 reset) runs the ledger's shutdown (r12: always an acknowledged invalidate; r13/r14: every run posts its own): the job
 # fails otherwise. The site must accept this workflow's OIDC token (pr-ingest.yml@refs/heads/main) for pr_ledger_put
 # only: the Worker change of PR-INGEST-R6.md section 4 (shadow-accept-r2 C3). Until then every put is refused (401,
-# ALERT; r13: exit 7, the job fails). r14: contract 12; roll out by docs/pr-ledger-put.md "Rollout of contract 12".
+# ALERT; r13: exit 7, the job fails). r14: contract 12; roll out by docs/pr-ledger-put.md "Rollout of contract 12". r15: exit 6 also on a rewound main.
 on:
   schedule:
     - cron: "7,37 * * * *"

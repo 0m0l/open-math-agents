@@ -1,5 +1,6 @@
--- Rollback of 040_pr_ledger_holds.sql (revision 8; also undoes revisions 1-7). PENDING REVIEW, NOT APPLIED. Idempotent.
+-- Rollback of 040_pr_ledger_holds.sql (revision 9; also undoes revisions 1-8). PENDING REVIEW, NOT APPLIED. Idempotent.
 -- r14: drops the store-generation triggers and their function first (they write pr_ingest_ledger, dropped below).
+-- r15: also the one on pr_ingest_state (039's table, which stays) and the ledger row's own trigger function.
 -- Restores the filing times 040 first reset (pr_ingest_path_040_backup: 039's own, or r7's / r8's 040's when 040 was
 -- upgraded from those), drops pr_ingest_gone, pr_ingest_ledger, the backup, pr_ingest_pr.listed_at and
 -- pr_ingest_path.absent_at, and restores 039's pr_ingest_page (5 s sweep tail), byte for byte from 039. A path
@@ -35,6 +36,7 @@ end $$;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_pr;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_path;
 drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_file;
+drop trigger if exists pr_ingest_store_gen on merger_handoff.pr_ingest_state;
 do $$
 begin
     if to_regclass('merger_handoff.pr_ingest_gone') is not null then
@@ -42,6 +44,13 @@ begin
     end if;
 end $$;
 drop function if exists merger_handoff.pr_ingest_store_gen_bump();
+do $$
+begin
+    if to_regclass('merger_handoff.pr_ingest_ledger') is not null then
+        drop trigger if exists pr_ingest_ledger_gen on merger_handoff.pr_ingest_ledger;
+    end if;
+end $$;
+drop function if exists merger_handoff.pr_ingest_ledger_gen();
 drop table if exists merger_handoff.pr_ingest_path_040_backup;
 drop table if exists merger_handoff.pr_ingest_gone;
 drop table if exists merger_handoff.pr_ingest_ledger;

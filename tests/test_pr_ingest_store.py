@@ -412,7 +412,8 @@ class IngestStoreTest(unittest.TestCase):
     def test_040_r14_every_write_moves_the_store_generation(self):
         # r14 (review P1-2): a sender's delta builds only on the store generation its own last write left; every write
         # moves it: a page (blob mode too, and one that lists no PR), and any direct write (an operator's release, a
-        # manual fix) through the statement triggers. r13 had no generation (only the claim)
+        # manual fix) through the statement triggers. r13 had no generation (only the claim). r15: one bump per
+        # transaction (this case runs in one): moved() clears the transaction's marker, as a new transaction would
         if not self.with_040:
             self.skipTest('040 not applied')
         self.check(f"""
@@ -422,8 +423,10 @@ class IngestStoreTest(unittest.TestCase):
         BEGIN
             SELECT l.store_gen > g.store_gen INTO moved FROM pr_ingest_ledger l, g;
             UPDATE g SET store_gen = (SELECT store_gen FROM pr_ingest_ledger);
+            PERFORM set_config('oma.store_gen_xact', '', true);
             RETURN moved;
         END $m$;
+        SELECT pg_temp.moved();
         SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12)])])});
         SELECT pg_temp.require(pg_temp.moved(), 'a blob-mode page');
         SELECT pg_temp.ingest('[]'::jsonb);
@@ -437,6 +440,43 @@ class IngestStoreTest(unittest.TestCase):
         SELECT pg_temp.require(pg_temp.moved(), 'a manual fix of a filing');
         DELETE FROM pr_ingest_file WHERE pr = 8;
         SELECT pg_temp.require(pg_temp.moved(), 'a deleted file row');
+        """)
+
+    def test_040_r15_one_bump_per_transaction_and_for_the_ledgers_own_columns(self):
+        # r14 review (Neon P2): one bump per statement (a page of 3 PRs moved it a dozen times, a catch-up chunk
+        # thousands); (Codex P1-2): none for the ledger's own columns (coverage_from moved by hand). r15: one per
+        # transaction, any column but the pace reservations. (This case is one transaction: the marker is cleared
+        # where a new transaction would begin.)
+        if not self.with_040:
+            self.skipTest('040 not applied')
+        self.check(f"""
+        CREATE TEMP TABLE g AS SELECT store_gen FROM pr_ingest_ledger;
+        CREATE FUNCTION pg_temp.moved() RETURNS bigint LANGUAGE plpgsql AS $m$
+        DECLARE d bigint;
+        BEGIN
+            SELECT l.store_gen - g.store_gen INTO d FROM pr_ingest_ledger l, g;
+            UPDATE g SET store_gen = (SELECT store_gen FROM pr_ingest_ledger);
+            RETURN d;
+        END $m$;
+        SELECT set_config('oma.store_gen_xact', '', true), pg_temp.moved();
+        SELECT pg_temp.ingest({wire([pr(8, 12, [file('proofs/b.lean', 12), file('proofs/c.lean', 13)]),
+                                     pr(9, 14, [file('proofs/d.lean', 14)])])});
+        UPDATE pr_ingest_path SET filing_at = filing_at WHERE pr = 8;
+        UPDATE pr_ingest_ledger SET store_gen = store_gen + 1;
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'pages and writes of one transaction: one bump');
+        UPDATE pr_ingest_ledger SET pace_github = pace_github + 1, pace_hour = now();
+        SELECT pg_temp.require(pg_temp.moved() = 0, 'a pace reservation');
+        SELECT set_config('oma.store_gen_xact', '', true);
+        UPDATE pr_ingest_ledger SET pace_site = pace_site + 1;
+        SELECT pg_temp.require(pg_temp.moved() = 0, 'a pace reservation, in a new transaction');
+        UPDATE pr_ingest_ledger SET coverage_from = now();
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'coverage_from by hand');
+        SELECT set_config('oma.store_gen_xact', '', true);
+        UPDATE pr_ingest_ledger SET caught_up_through = now();
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'caught_up_through by hand');
+        SELECT set_config('oma.store_gen_xact', '', true);
+        UPDATE pr_ingest_state SET through_at = now();
+        SELECT pg_temp.require(pg_temp.moved() = 1, 'the state row by hand');
         """)
 
     def test_040_r10_p2_merged_needs_a_merge_commit(self):

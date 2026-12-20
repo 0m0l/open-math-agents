@@ -35,7 +35,10 @@ def setUpModule():
     for name, fake in (
             ('certified_now', lambda db, clock=ledger.utc_now: clock() if db is None else real_now(db, clock)),
             ('main_state', lambda db: dict(verified=None, merged=[]) if db is None else real_state(db)),
-            ('bind_store', lambda db, *a, **k: None if db is None else real_bind(db, *a, **k))):
+            ('bind_store', lambda db, *a, **k: None if db is None else real_bind(db, *a, **k)),
+            # r15: one snapshot of the view and the rows (real: one REPEATABLE READ transaction, test_pr_ledger_store);
+            # here the two (patched) reads it answers
+            ('snapshot', lambda db, prs=None: (ledger.store_view(db), ledger.ledger_rows(db, prs)))):
         p = patch.object(ledger, name, side_effect=fake, create=True)
         p.start()
         _SHIMS.append(p)
@@ -224,6 +227,11 @@ class FakeStore:
                                    site=self.pace['site'] if ok else None))
         if query == getattr(ledger, 'PG_NOW', None):   # r10: the database's clock (far ahead: the runner's wins)
             return json.dumps('2100-01-01T00:00:00Z')
+        if query == getattr(ledger, 'MAIN_TIP_SQL', None):   # r15: the last main tip a run verified
+            return json.dumps(dict(tip=self.state.get('main_tip')))
+        if 'SET main_tip' in query:
+            self.state['main_tip'] = bytes.fromhex(re.search(r"decode\('([0-9a-f]+)'", query)[1]).decode()
+            return 't'
         if query == getattr(ledger, 'MAIN_STATE_SQL', None):
             return json.dumps(dict(verified=self.state.get('verified_main'), merged=[]))
         if '$bind$' in query:
@@ -235,6 +243,8 @@ class FakeStore:
             return json.dumps(self.state)
         if 'pr_ingest_begin' in query:
             self.state.update(generation=self.state['generation'] + 1, scan_started=z(T0), sweep_first=True)
+            if '$gen$' in query:   # r15: through write() (the state row's own write moves the store generation)
+                return json.dumps({k: v for k, v in self.state.items() if k != 'store_gen'}) + self.gens()
             return json.dumps(self.state)
         if 'pr_ingest_fail' in query:
             self.fails.append(self.state['generation'])
@@ -285,7 +295,13 @@ class FakeSite:
     contract (to show r11's sender failing r12's scenarios).
     Contract 12 (r14): every chunk and every invalidate carries contract: 12 (missing, or any other value: 400); a
     seeded head without a coverage start (since None: a head written before from_at existed) reads unknown, also after
-    a delta. legacy11: the r12/r13 contract (to show r13's sender failing r14's scenarios)."""
+    a delta. legacy11: the r12/r13 contract (to show r13's sender failing r14's scenarios).
+    r15 (the receiver asks of docs section 10, items 19-24; the wire is unchanged): the coverage is bound to the
+    contract-12 writer, c12_gen: a contract-12 seed's final chunk sets c12_gen = its gen (= doneGen), a contract-12
+    delta's final chunk only when c12_gen was the doneGen it built on; the reader requires c12_gen = doneGen, so a
+    generation completed by older code (legacy11 for one request: vectors' "old") reads unknown until a contract-12
+    seed. A body with a duplicate key (raw(): any object, any depth) is a 400; a seed whose from_at is after its
+    through_at is a 400."""
     MAIN_USABLE = timedelta(minutes=30)
     REASON = re.compile(r'[a-z][a-z0-9-]{0,39}')
     ROW_KEYS = {'path', 'filing_at', 'pr', 'merged', 'blob'}
@@ -307,6 +323,7 @@ class FakeSite:
         self.legacy10 = getattr(ledger, 'CONTRACT', 9) < 11  # r10/r11's sender: contract 10 (no from_at, no seed base)
         self.since = None    # contract 11: the coverage start of the last complete seed
         self.legacy11 = getattr(ledger, 'CONTRACT', 9) < 12  # r12/r13's sender: contract 11 (no contract field)
+        self.c12_gen = 0     # r15 (receiver item 19): the doneGen the last contract-12 final chunk completed
 
     def usable_main(self, now=None):
         now = now or self.clock()
@@ -330,6 +347,22 @@ class FakeSite:
     def conflict(self, code):
         self.refused.append(code)
         raise ledger.SiteConflict(f'409 {code}')
+
+    def raw(self, text):
+        """r15 (receiver item 21): a request body as sent (JSON text): a duplicate key anywhere is a 400 (a decoder
+        that keeps the last value took {"contract": 11, "contract": 12}); else the decoded body."""
+        def unique(pairs):
+            keys = [k for k, _ in pairs]
+            if len(keys) != len(set(keys)):
+                self.bad('duplicate key')
+            return dict(pairs)
+        try:
+            body = json.loads(text, object_pairs_hook=unique)
+        except ValueError:
+            self.bad('json')
+        if not isinstance(body, dict):
+            self.bad('body')
+        return self(body)
 
     def __call__(self, body):
         if self.events is not None:
@@ -386,6 +419,8 @@ class FakeSite:
                 self.bad('through_at')
             if at > now + timedelta(minutes=5):
                 self.bad('through_at in the future')
+            if since is not None and since > at:
+                self.bad('from_at after through_at')   # r15: the receiver's own 400 (a runner's clock behind)
         elif body['through_at'] is not None:
             self.bad('through_at on a non-final chunk')
         if len(json.dumps(body)) >= 512_000:
@@ -438,6 +473,8 @@ class FakeSite:
                 self.since = since
             else:
                 self.through = max(self.through, at)
+            if not self.legacy11 and (seed or self.c12_gen == self.done_gen):
+                self.c12_gen = gen   # r15 (item 19): coverage written by contract-12 code, generation by generation
             self.done_gen, self.next_part = gen, None
         self.posts.append(body)
         if self.after_post:
@@ -454,7 +491,8 @@ class FakeSite:
                 or (now - self.through).total_seconds() * 1000 > 60 * 60_000
                 or received_at is not None and received_at > self.through or not self.usable_main(now)
                 or received_at is not None and self.since is not None and received_at < self.since
-                or not self.legacy10 and self.since is None):   # r14: a head without a coverage start
+                or not self.legacy10 and self.since is None   # r14: a head without a coverage start
+                or not self.legacy11 and self.c12_gen != self.done_gen):   # r15: completed by older code
             return None
         out = {}
         for p in paths:
@@ -794,10 +832,10 @@ class SenderTest(unittest.TestCase):
         self.view = view(T0, 1, [dict(pr=9, reason='too-many-files')])
         self.assertEqual(self.sender.send(None), 'hidden')
         # r14 (P1-3): every doubt posts its own invalidate (r10-r13 posted one, then reused its acknowledgement): the
-        # site reads unknown, nothing else was posted
+        # site reads unknown, nothing else was posted. r15 (review P2): the same persistent doubt again probes, and
+        # posts only when the probe shows the site could have been seeded since (here nothing moved: no second post)
         self.assertEqual([p for p in self.site.posts if 'probe' not in p],   # (r10: each cycle probes first)
-                         [invalidated(w) for w in ('no-complete-sweep', 'no-complete-sweep', 'not-caught-up',
-                                                   'hidden')])
+                         [invalidated(w) for w in ('no-complete-sweep', 'not-caught-up', 'hidden')])
         self.assertIsNone(self.site.read(['proofs/a.lean']))   # unknown: never credited
 
     def test_first_put_is_a_seed_later_ones_only_dirty_and_through_never_decreases(self):
@@ -1369,8 +1407,10 @@ class R8ReviewTest(unittest.TestCase):
             self.assertEqual(sender.send(None), 'hidden')
             self.assertEqual(site.posts[-1], invalidated('hidden'))
             self.assertIsNone(site.read(['proofs/a.lean']))
-            self.assertEqual(sender.send(None), 'hidden')     # r14 (P1-3): posted again (r9-r13: not posted again)
-            self.assertEqual(sum('invalidate' in p for p in site.posts), 2)
+            self.assertEqual(sender.send(None), 'hidden')     # r14 (P1-3): posted again (r9-r13: not posted again);
+            # r15 (P2): its probe shows nothing could have been seeded since (unseeded, same epoch, gen and doneGen):
+            # not posted again (a seed or another epoch posts again: R14ReviewTest)
+            self.assertEqual(sum('invalidate' in p for p in site.posts), 1)
             with self.assertRaises(ledger.SiteConflict):     # a delta cannot clear it
                 site(self.chunk(site.gen + 1, [], seed=False, base=site.done_gen, through=ledger.iso_ms(T0),
                                 epoch=site.epoch))
@@ -1491,7 +1531,7 @@ class R8ReviewTest(unittest.TestCase):
     def test_p2_needs_040_checks_the_revision_and_the_grants(self):
         for needed in ("has_table_privilege('merger_handoff.pr_ingest_gone'", "'caught_up_sweep'", "'absent_at'"):
             self.assertIn(needed, ledger.NEEDS_040)
-        self.assertIn('revision >= 8', ledger.REVISION_040)
+        self.assertIn('revision >= 9', ledger.REVISION_040)   # r15
         self.assertEqual(ledger.exit_code(['no-040']), 6)
 
 
@@ -1507,7 +1547,7 @@ class ContractVectorTest(unittest.TestCase):
     def test_every_vector_of_the_contract(self):
         vectors = self.vectors()
         self.assertEqual([v['n'] for v in vectors], list(range(1, len(vectors) + 1)))
-        self.assertGreaterEqual(len(vectors), 66)   # r14: 42-66 appended (contract 12)
+        self.assertGreaterEqual(len(vectors), 77)   # r14: 42-66 appended (contract 12); r15: 67-77
         now = [None]
         site = FakeSite(lambda: now[0])
         for v in vectors:
@@ -1524,14 +1564,19 @@ class ContractVectorTest(unittest.TestCase):
                 if 'observed' in main:
                     site.main_observed_at = (None if main['observed'] is None
                                              else now[0] - timedelta(minutes=main['observed']))
-                if 'request' in v:
+                if 'request' in v or 'raw' in v:
                     status, got = 200, None
+                    legacy, site.legacy11 = site.legacy11, site.legacy11 or bool(v.get('old'))   # r15: "old": the
+                    # request as older (contract-11) code applies it
                     try:
-                        got = site(json.loads(json.dumps(v['request'])))
+                        got = (site.raw(v['raw']) if 'raw' in v   # r15: the body as sent (duplicate keys)
+                               else site(json.loads(json.dumps(v['request']))))
                     except ledger.SiteRefused:
                         status = 400
                     except ledger.SiteConflict:
                         status = 409
+                    finally:
+                        site.legacy11 = legacy
                     self.assertEqual(status, v['status'])
                     if status == 409:
                         self.assertEqual(site.refused[-1], v['error'])
@@ -1707,8 +1752,9 @@ class R9ReviewTest(unittest.TestCase):
         self.assertGreaterEqual(len(pages), 2)
         for a, b in zip(pages, pages[1:]):
             # r9: page, page, complete, then the put. Sweep speed (review P1-4): in the bootstrap, the cycle's
-            # invalidate comes first (before its page), and is that cycle's only post
-            self.assertTrue({'send', 'invalidate'} & set(events[a:b]), events)
+            # invalidate comes first (before its page), and is that cycle's only post. r15 (P2): after the first, a
+            # probe (the same persistent doubt posts again only when the site could have been seeded since)
+            self.assertTrue({'send', 'invalidate', 'probe'} & set(events[a:b]), events)
 
 
 class R10ReviewTest(unittest.TestCase):
@@ -2241,11 +2287,20 @@ class R13ReviewTest(unittest.TestCase):
     def test_p1_4_and_p1_5_the_rollout_and_the_main_rewind_are_documented(self):
         doc = (ROOT / 'docs/pr-ledger-put.md').read_text()
         rollout = ' '.join(doc.split('## Rollout of contract 12', 1)[1].split('\n## ', 1)[0].split())
-        for step in ('`.github/pr-ingest` to `off`', 'answer `contract: 12` for 10 min', 'revision 8',
+        for step in ('`.github/pr-ingest` to `off`', 'answer `contract: 12` for 10 min', 'revision 9',
                      'dispatch'):
             self.assertIn(step, rollout)
         self.assertIn('Incident: a rewind of main', doc)
         self.assertIn('`contract: 12`', doc.split('## 10.', 1)[1])
+        # r15 (review P1-3): coverage stays off until the rewind's holds are imported; the exact commands are there
+        incident = doc.split('**Incident: a rewind of main', 1)[1].split('\n## ', 1)[0]
+        for text in ('git diff --name-only --no-renames "$POST" "$PRE"', 'git log --format= --name-only',
+                     'INSERT INTO merger_handoff.pr_ingest_gone', 'Coverage stays off until step 3', 'main_tip'):
+            self.assertIn(text, incident)
+        receiver = doc.split('**Receiver must (r15', 1)[1].split('\n## ', 1)[0]
+        for text in ('c12_gen = done_gen', 'backup restore', 'duplicate JSON keys', 'guards its stage DELETE',
+                     'upserts on an empty head'):
+            self.assertIn(text, receiver)
 class FakeTime:
     """One clock for a whole simulated run: monotonic() advances `latency` a call (the run's own work), sleep() by what
     it is asked; clock() is T0 plus the elapsed time (the runner's, the site's and so the store's certified now)."""
@@ -2380,7 +2435,8 @@ class SweepSpeedTest(SweepSpeedBase):
                     raise RuntimeError('durable acknowledgement could not be confirmed')
             return self.store(query, **kwargs)
         self.run_ledger(db=db, sleep=sleep)
-        in_cycles = inside[2:-1]   # the 040 checks before the cycles, the coverage alert after them
+        in_cycles = inside[4:-1]   # the 040 checks and (r15) the main tip's read and record before the cycles,
+        # the coverage alert after them
         self.assertTrue(in_cycles and all(level >= 1 for level, _ in in_cycles), inside)
         self.assertTrue(all(ends for _, ends in in_cycles), 'a persistent store() refuses a query without its ;')
         self.assertTrue(paused, 'a failed cycle pauses')
@@ -2410,8 +2466,10 @@ class SweepSpeedTest(SweepSpeedBase):
         self.run_ledger()
         before = self.events[:self.events.index('complete')]
         self.assertGreater(before.count('page'), 8)
-        self.assertLessEqual(before.count('probe'), 1, before)       # the first invalidate's probe only
-        self.assertEqual(before.count('invalidate'), before.count('page') + 1, before)   # + the completing one
+        # r15 (review P2): one site exchange a cycle still, but after the first acknowledged invalidate the same
+        # persistent doubt is a probe (nothing could have been seeded since: no new post); r14 posted one each cycle
+        self.assertEqual(before.count('invalidate'), 1, before)
+        self.assertEqual(before.count('probe') + before.count('invalidate'), before.count('page') + 2, before)
 
     def test_an_invalidate_the_store_needs_is_owed_even_when_the_probe_fails(self):
         # sweep-speed review 3 (r13): a failed probe returned 'busy' and owed nothing (exit 5 or 0, old seed readable)
@@ -2491,7 +2549,8 @@ class SweepSpeedR14ReviewTest(SweepSpeedBase):
         posts = len(self.site.posts)
         with patch.object(ledger, 'store_view', return_value=view(None, complete=0)):
             self.assertEqual(a.send(None), 'no-complete-sweep')
-        self.assertEqual(self.site.posts[posts:], [invalidated('no-complete-sweep')])
+        # r15 (P2): the same doubt probes first; the probe shows B's seed, so it posts its own invalidate
+        self.assertEqual([p for p in self.site.posts[posts:] if 'probe' not in p], [invalidated('no-complete-sweep')])
         self.assertIsNone(self.site.read(['proofs/p0.lean']))
 
     def test_p1_2_no_hidden_invalidate_in_the_catch_up_step(self):
@@ -2693,6 +2752,125 @@ class WorkflowTest(unittest.TestCase):
     def test_oidc_note_kept(self):
         self.assertIn('pr-ingest.yml@refs/heads/main', self.text)
         self.assertIn('id-token: write', self.text)
+
+
+class R14ReviewTest(SweepSpeedBase):
+    """pr-ingest r14 review (Codex + Neon, against r14 + receiver c12; the sweep-speed base e182f82), fixed in r15:
+    the sender-side items the offline tests can show. The store ones (one snapshot, a bump for every write that changes
+    a put, one bump per transaction) are tests/test_pr_ledger_store.py test_r15_* and tests/test_pr_ingest_store.py
+    test_040_r15_*; the receiver's (c12_gen, duplicate keys) are vectors 67-77. Each fails on the base and passes on
+    r15."""
+    def sender(self, post=None, clock=None):
+        return ledger.Sender(post or self.site, clock=clock or (lambda: T0 + timedelta(minutes=5)))
+
+    def test_p2_a_persistent_doubt_posts_one_invalidate_and_again_only_when_the_site_could_be_seeded(self):
+        # Neon: a hidden store posted probe + invalidate every cycle (every sweep page). r15: one acknowledged
+        # invalidate; the same doubt again probes and posts only when the site could have been seeded since (a
+        # seed, another epoch, a generation staged); a new doubt always posts
+        rows = [row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]
+        current = [view(T0)]
+        a = self.sender()
+        with patch.object(ledger, 'store_view', side_effect=lambda db: current[0]), \
+                patch.object(ledger, 'ledger_rows', side_effect=lambda db, prs=None: list(rows)):
+            self.assertEqual(a.send(None), 'put')
+            current[0] = view(T0, hidden=[dict(pr=7, reason='too-many-files')])
+            for _ in range(5):
+                self.assertEqual(a.send(None), 'hidden')
+            invalidates = lambda: [p for p in self.site.posts if 'invalidate' in p]   # noqa: E731
+            self.assertEqual(len(invalidates()), 1)                                   # r14: 5
+            self.assertIsNone(self.site.read(['proofs/p0.lean']))
+            b = self.sender()                                                          # B seeds (a view of its own)
+            current[0] = view(T0)
+            self.assertEqual(b.send(None), 'put')
+            current[0] = view(T0, hidden=[dict(pr=7, reason='too-many-files')])
+            self.assertEqual(a.send(None), 'hidden')                                  # the probe shows the seed
+            self.assertEqual(len(invalidates()), 2)
+            self.assertIsNone(self.site.read(['proofs/p0.lean']))
+            self.assertEqual(b.invalidate('step-failed'), 'step-failed')               # another epoch
+            self.assertEqual(a.send(None), 'hidden')
+            self.assertEqual(len(invalidates()), 4)
+            parts = [ledger.wire(r) for r in rows]
+            self.site(dict(gen=10**13, part=0, parts=2, seed=True, base_gen=self.site.done_gen, final=False,
+                           through_at=None, from_at=None, rows=parts, epoch=self.site.epoch, contract=12))
+            self.assertEqual(a.send(None), 'hidden')                                  # a generation staged
+            self.assertEqual(len(invalidates()), 5)
+            self.assertEqual(a.send(None, doubt='step-failed'), 'step-failed')         # a new doubt: posted
+            self.assertEqual(a.send(None), 'hidden')                                  # and the store's again
+            self.assertEqual(len(invalidates()), 7)
+            self.assertEqual(a.send(None), 'hidden')
+            self.assertEqual(len(invalidates()), 7)
+            self.assertIsNone(a.owed)
+
+    def test_p2_a_persistent_doubt_pauses_the_run_between_cycles(self):
+        # Neon: persistent doubts sent probe + invalidate on every sweep page with no sleep. r15: 15-30 s between
+        # such cycles, and one invalidate
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(minutes=10)))
+        slept = []
+        hidden = view(T0 - timedelta(minutes=10), hidden=[dict(pr=7, reason='too-many-files')])
+        with patch.object(ledger, 'store_view', return_value=hidden), \
+                patch.object(ledger, 'ledger_rows', return_value=[]):
+            answers = ledger.run(self.root, 'o/r', 1, 'f' * 40, read=self.gh, db=self.store, sender=self.sender(),
+                                 clock=lambda: T0 + timedelta(minutes=5), monotonic=iter(range(0, 10**6, 3)).__next__,
+                                 sleep=slept.append)
+        self.assertGreaterEqual(answers.count('hidden'), 3, answers)
+        self.assertEqual(self.events.count('invalidate'), 1, self.events)                # r14: one a cycle
+        self.assertGreaterEqual(len([t for t in slept if 15 <= t <= 30]), answers.count('hidden') - 1, slept)
+
+    def test_p2_a_404_to_the_invalidate_is_no_alert(self):
+        # Neon: a probe answered, then the invalidate 404 (the site turned the ledger off): r14 printed "ALERT ...
+        # the invalidate was not acknowledged (site-off)", though the site reads unknown
+        def post(body):
+            if 'invalidate' in body:
+                raise ledger.SiteOff('404')
+            return self.site(body)
+        a = self.sender(post)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(a.invalidate('hidden'), 'site-off')
+        self.assertNotIn('ALERT', out.getvalue())
+        self.assertIsNone(a.owed)
+
+    def test_p2_a_claim_before_the_coverage_start_invalidates_instead_of_seeding(self):
+        # Neon: a runner 1 s behind the one whose bootstrap set the coverage start: claim (now - 120 s on its clock)
+        # before from_at: the site 400s the seed, the run exits 7. r15: an invalidate, nothing refused, nothing owed
+        now = T0 + timedelta(minutes=5)
+        a = self.sender(clock=lambda: now)
+        since = now - timedelta(seconds=ledger.MARGIN) + timedelta(seconds=1)
+        with patch.object(ledger, 'store_view', return_value=view(now - timedelta(seconds=30), since=since)), \
+                patch.object(ledger, 'ledger_rows', return_value=[row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            self.assertEqual(a.send(None), 'claim-before-coverage')
+        self.assertEqual([p for p in self.site.posts if 'gen' in p], [])
+        self.assertEqual(self.site.refused, [])
+        self.assertIsNone(a.owed)
+        self.assertNotEqual(ledger.exit_code(ledger.unacked(a)), 7)
+        self.assertIn(invalidated('claim-before-coverage'), self.site.posts)
+
+    def test_main_tip_descent_fence(self):
+        # agreed with the site owner: the store remembers the last main tip a run verified; a run whose main does not
+        # descend from it (a rewind) invalidates and exits 6; a descendant is recorded and the run goes on
+        def run(main):
+            return ledger.run(self.root, 'o/r', 1, main, read=self.gh, db=self.store, sender=self.sender(),
+                              clock=lambda: T0 + timedelta(minutes=5), monotonic=iter(range(0, 10**6)).__next__,
+                              sleep=no_sleep)
+        with patch.object(ledger, 'store_view', side_effect=self.current), \
+                patch.object(ledger, 'ledger_rows', return_value=[row('proofs/p0.lean', T0 - timedelta(hours=3), 1)]):
+            self.assertEqual(ledger.exit_code(run('a' * 40)), 0)
+            self.assertEqual(self.store.state.get('main_tip'), 'a' * 40)
+            self.gh.push_main('b' * 40, 'a' * 40)
+            self.assertEqual(ledger.exit_code(run('b' * 40)), 0)                       # a descendant: recorded
+            self.assertEqual(self.store.state.get('main_tip'), 'b' * 40)
+            self.seed_site()
+            pages, calls = self.events.count('page'), len(self.gh.calls)
+            answers = run('c' * 40)                                                    # c does not contain b
+            self.assertIn('main-rewound', answers)
+            self.assertEqual(ledger.exit_code(answers), 6)                             # the base: 0
+            self.assertEqual(self.site.posts[-1], invalidated('main-rewound'))
+            self.assertIsNone(self.site.read(['proofs/p0.lean']))
+            self.assertEqual(self.events.count('page'), pages)                         # nothing listed
+            self.assertEqual(len(self.gh.calls), calls + 1)                            # the one compare
+            self.assertEqual(self.store.state.get('main_tip'), 'b' * 40)               # kept
+        self.assertEqual(ledger.EXIT['main-rewound'], 6)
+        self.assertEqual(ledger.exit_code(['put', 'main-rewound']), 6)
 
 
 class SwitchTest(unittest.TestCase):

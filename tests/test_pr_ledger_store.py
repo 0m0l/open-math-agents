@@ -63,6 +63,10 @@ DO $r$ BEGIN
                    AND attname = 'pace_site') THEN   -- sweep speed: the hourly pace
             EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET pace_hour = NULL, pace_github = 0, pace_site = 0';
         END IF;
+        IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'merger_handoff.pr_ingest_ledger'::regclass
+                   AND attname = 'main_tip') THEN   -- r15: the main-tip fence
+            EXECUTE 'UPDATE merger_handoff.pr_ingest_ledger SET main_tip = NULL';
+        END IF;
     END IF;
     IF to_regclass('merger_handoff.pr_ingest_path_040_backup') IS NOT NULL THEN
         TRUNCATE merger_handoff.pr_ingest_path_040_backup;
@@ -623,7 +627,9 @@ class LedgerStoreTest(unittest.TestCase):
         got = self.cycle(full=True)                     # the invariant: a.lean must be held on main e
         read = self.site.read(['proofs/a.lean'])
         if R10:   # r10 (P1-8): e does not contain the verified main d (a rewind): the site reads unknown
-            self.assertEqual(got, 'main-not-descendant')
+            # (r15: and the run stops, exit 6: 'main-rewound' after the 'main-not-descendant' invalidate)
+            self.assertIn(got, ('main-not-descendant', 'main-rewound'))
+            self.assertEqual(self.site.posts[-1], invalidated('main-not-descendant'))
             self.assertIsNone(read)
         else:
             self.assertEqual(read['proofs/a.lean'], ledger.iso_ms(now - H))
@@ -1454,6 +1460,113 @@ class LedgerStoreTest(unittest.TestCase):
         self.assertEqual(self.cycle(), 'put')
         self.assertFalse(self.site.posts[-1]['seed'])
 
+
+    # --- r14 review (Codex + Neon, on r14 + receiver c12), fixed in r15 ----------------------------------------------
+    def gen(self):
+        return int(store('SELECT store_gen FROM merger_handoff.pr_ingest_ledger WHERE singleton;'))
+
+    def test_r15_p1_2_a_write_between_the_view_and_the_rows_never_goes_out_as_a_delta(self):
+        # Codex + Neon: store_view and ledger_rows ran in separate transactions. Between them B recorded PR 2 as
+        # too-many-files (hidden); A's view was the earlier generation (its own, nothing hidden), its rows the later
+        # one: PR 2's path went out as a delta tombstone and read free while PR 2 was open. r15: one snapshot
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.gh.add(2, now - 2 * H, [('proofs/b.lean', 'ADDED')])
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        self.assertIsNotNone(self.site.read(['proofs/b.lean'])['proofs/b.lean'])
+        b = self.new_sender()
+        hidden = dict(pr=2, created_at=ledger.iso_ms(self.gh.prs[2]['created']), draft=False, head=self.gh.prs[2]['head'],
+                      files=[], listed_at=ledger.iso_ms(ledger.utc_now()), reason='too-many-files')
+        views = []
+
+        def between(query, **kwargs):   # B's record lands right after A's view of this cycle (its second read)
+            got = store(query, **kwargs)
+            if "'hidden', coalesce(" in query:
+                views.append(query)
+                if len(views) == 2:
+                    ledger.record(store, MAIN, [hidden], owner=b)
+            return got
+        self.sender.dirty.add(2)
+        got = self.sender.send(between)
+        self.assertEqual(len(views), 2)
+        self.assertIn(got, ('put', 'not-newer'))
+        read = self.site.read(['proofs/b.lean'])
+        self.assertTrue(read is None or read['proofs/b.lean'] is not None, 'PR 2 (open) read free')   # r14: free
+        self.assertEqual(self.send(), 'hidden')                                    # the next cycle: unknown
+        self.assertIsNone(self.site.read(['proofs/b.lean']))
+
+    def test_r15_p1_2_a_ledger_column_moved_by_hand_is_a_seed(self):
+        # Codex: pr_ingest_ledger had no store_gen trigger: coverage_from moved 09:00 -> 11:00 by hand left the
+        # generation, the next put was a delta and the site kept 09:00 (a 10:30 receipt read free). r15: any change of
+        # a ledger column but the pace reservations moves it: a seed, with the new coverage start
+        now = self.now()
+        self.gh.add(1, now - 3 * H, [('proofs/a.lean', 'ADDED')])
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'put')
+        since = self.site.since
+        store("UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = coverage_from + interval '1 second';")
+        self.sender.dirty.add(1)
+        self.assertEqual(self.cycle(), 'put')
+        self.assertTrue(self.site.posts[-1]['seed'])                                # r14: a delta
+        self.assertEqual(self.site.since, since + timedelta(seconds=1))
+        self.assertIsNone(self.site.read(['proofs/a.lean'], received_at=since))     # before the new start: unknown
+
+    def test_r15_every_write_bumps_the_store_generation_once_per_transaction(self):
+        # Neon: the statement triggers fired once per statement inside the PL/pgSQL loops (a 100-PR chunk updated the
+        # one ledger row thousands of times); r15: one bump per transaction, on every write path, and none for a pace
+        # reservation
+        now = self.now()
+        for n in range(1, 4):
+            self.gh.add(n, now - n * H, [(f'proofs/{n}{i}.lean', 'ADDED') for i in range(5)])
+        before = self.gen()
+        ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)
+        self.assertEqual(self.gen(), before + 2)                                    # pr_ingest_begin, then the page
+        while ledger.sweep_page(self.root, 'o/r', ledger.LedgerBudget(), self.gh, store, self.pager, MAIN)[0] != 'complete':
+            pass
+        time.sleep(1.1)
+        rows = [dict(pr=n, created_at=ledger.iso_ms(self.gh.prs[n]['created']), draft=False, head=self.gh.prs[n]['head'],
+                     files=[dict(path=f'proofs/{n}{i}.lean', reason='listing-only') for i in range(5)],
+                     listed_at=ledger.iso_ms(ledger.utc_now())) for n in range(1, 4)]
+        before = self.gen()
+        ledger.record(store, MAIN, rows)                                           # 3 PRs, 15 paths, one chunk
+        self.assertEqual(self.gen(), before + 1)                                    # r14: dozens
+        writes = [
+            "UPDATE merger_handoff.pr_ingest_pr SET draft = NOT draft WHERE pr = 1;",
+            "UPDATE merger_handoff.pr_ingest_path SET filing_at = filing_at WHERE pr = 1;",
+            "UPDATE merger_handoff.pr_ingest_file SET observed_at = observed_at WHERE pr = 1;",
+            "INSERT INTO merger_handoff.pr_ingest_gone (pr, observed_at, state, checked_at) SELECT pr, observed_at, "
+            "'CLOSED', now() FROM merger_handoff.pr_ingest_pr WHERE pr = 3;",
+            "UPDATE merger_handoff.pr_ingest_state SET through_at = through_at - interval '1 second';",
+            "UPDATE merger_handoff.pr_ingest_ledger SET caught_up_through = clock_timestamp() - interval '1 hour';",
+            "UPDATE merger_handoff.pr_ingest_ledger SET coverage_from = caught_up_through;",
+            "UPDATE merger_handoff.pr_ingest_ledger SET verified_main = '" + 'e' * 40 + "';",
+            "UPDATE merger_handoff.pr_ingest_ledger SET caught_up_sweep = caught_up_sweep + 1;",
+        ]
+        for sql in writes:
+            before = self.gen()
+            store(sql)
+            self.assertEqual(self.gen(), before + 1, sql)                           # r14: 0 for the state and ledger
+        before = self.gen()
+        store('BEGIN;\n' + '\n'.join(writes[:3] + writes[4:]) + '\nUPDATE merger_handoff.pr_ingest_ledger SET store_gen = '
+              'store_gen + 1;\nCOMMIT;')
+        self.assertEqual(self.gen(), before + 1)                                    # many writes, one transaction
+        before = self.gen()
+        self.assertTrue(ledger.Pace(store).reserve(github=1, site=1))
+        self.assertEqual(self.gen(), before)                                        # a reservation is no store write
+        before = self.gen()
+        ledger.bind_store(store, 'e' * 40, 'd' * 40, [], [])                       # its explicit bump, and the
+        self.assertEqual(self.gen(), before + 1)                                    # trigger's: one
+
+    def test_r15_the_main_tip_is_kept_by_the_store_and_reset_with_it(self):
+        # the main-tip descent fence on the real store: recorded once verified, refused when not a descendant (kept),
+        # cleared by 040's reset (the incident procedure re-anchors)
+        self.assertIsNone(ledger.main_tip(store, 'a' * 40, lambda a, d: False))
+        self.assertEqual(store('SELECT main_tip FROM merger_handoff.pr_ingest_ledger;'), 'a' * 40)
+        self.assertIsNone(ledger.main_tip(store, 'b' * 40, lambda a, d: (a, d) == ('a' * 40, 'b' * 40)))
+        self.assertEqual(ledger.main_tip(store, 'c' * 40, lambda a, d: False), 'main-rewound')
+        self.assertEqual(store('SELECT main_tip FROM merger_handoff.pr_ingest_ledger;'), 'b' * 40)
+        self.assertIn('main_tip = null', MIGRATION.read_text())
 
 if __name__ == '__main__':
     unittest.main()

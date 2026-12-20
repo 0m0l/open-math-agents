@@ -1,4 +1,4 @@
-# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r14)
+# pr_ledger_put: the PR ledger's probe, invalidate and put contract (contract 12; sender r15)
 
 The sender is `tools/pr_ledger.py` (workflow `.github/workflows/pr-ingest.yml`). The site's receiver is the queue
 Worker's `pr_ledger_put` action and its accept-time reader. `tests/test_pr_ledger.py` `FakeSite` implements the
@@ -23,6 +23,14 @@ UNKNOWN:
 The sender side of r14 (no change on the wire): every doubt posts its own invalidate and needs an epoch greater than
 any it has seen (no acknowledgement is reused, section 2.2); a delta only on the store generation of the sender's
 own last write (section 9); a reopened PR is filed from the previous certified claim on (section 9).
+
+The sender side of r15 (no change on the wire): a put is built from one store snapshot, and every store write that
+changes what a put publishes moves the store generation once per transaction (section 9); a persistent doubt posts
+one acknowledged invalidate and then posts again only when a probe shows the site could have been seeded since
+(section 2.2); a claim before the coverage start invalidates (`claim-before-coverage`) instead of sending a seed the
+receiver 400s; a main that does not descend from the last one verified stops the ledger (exit 6, section 8). The
+receiver asks of the r14 review (`c12_gen`, duplicate keys, a backup restore, the rollback SQL) are section 10,
+items 19-24, with vectors 67-77.
 
 **Contract 11 vs 10 (r12).** Three changes, all checked by the receiver (section 10 lists them):
 - **Every chunk carries `from_at`** (section 2.3): the coverage start of a seed, on its final chunk; `null` on every
@@ -77,14 +85,14 @@ sender both move to contract 12 together, with the ledger stopped in between. Do
    (the workflow's own off-mode run ends green: its shutdown got an acknowledged invalidate from the current
    receiver, or a 404; exit 7 means it did not, and the old seed may stay readable until it ages out, 60 min). Cancel
    nothing by hand while a run is putting.
-2. **Deploy the contract-12 Worker** (section 10, items 13-17), then **confirm that probes answer `contract: 12` for
+2. **Deploy the contract-12 Worker** (section 10, items 13-17; r15: and items 19-24), then **confirm that probes answer `contract: 12` for
    10 min** (a probe every minute or so; every answer must be 12, so old isolates have drained). Its migration
    invalidates (`epoch + 1`, `seeded = false`, `next_part = null`, `from = null`, staged rows deleted).
-3. **Apply 040 revision 8** (`supabase/pending-review/040_pr_ledger_holds.sql`; its first application resets the
-   store, as revision 7's did: the next run seeds after a full sweep and a catch-up), then re-run the grant block
+3. **Apply 040 revision 9** (`supabase/pending-review/040_pr_ledger_holds.sql`; r15: revision 9, whose first
+   application resets the store, as revisions 7 and 8 did: the next run seeds after a full sweep and a catch-up), then re-run the grant block
    (the ledger's role also needs UPDATE on `pr_ingest_ledger`, as before; the store-generation triggers run as the
    writer's role).
-4. **Land r14** (tools/pr_ledger.py, contract 12) **and dispatch**: switch `.github/pr-ingest` back to `shadow` and
+4. **Land r15** (tools/pr_ledger.py, contract 12) **and dispatch**: switch `.github/pr-ingest` back to `shadow` and
    dispatch pr-ingest.yml once. Its first cycles invalidate (no complete sweep yet), then it seeds.
 
 Rollback reverses it: `off` and a green off-mode run first, then the receiver (its rollback invalidates and clears
@@ -164,6 +172,18 @@ sender's seed staged at that same epoch then completed and read the omitted path
 one invalidate per cycle for as long as it cannot publish. The off-mode shutdown of a fresh run is a probe (for the
 epoch to exceed) and an invalidate: 2 requests per run (a probe alone that shows `seeded: false` cannot see a chunk
 still on the wire, so it is not enough).
+
+Sender r15 (review P2, requests): a doubt that lasts (the same store reason, cycle after cycle: `hidden`,
+`no-complete-sweep`, `not-caught-up`, `claim-before-coverage`) posts **one** acknowledged invalidate. The same doubt
+in a later cycle probes (send() probes anyway) and posts again only when the probe shows that the site could have
+been seeded since that acknowledgement: `seeded: true`, another epoch, or a `gen` / `doneGen` that moved (another
+sender's chunk, part 0 of a seed included). Nothing is cached: each such cycle reads the site's state first, and a
+change posts a fresh invalidate that needs an epoch greater than any seen (r14's rule). Any **new** doubt (another
+reason, a failed step, a shutdown) always posts. A cycle that ends on `hidden` or `claim-before-coverage` is
+followed by a 15-30 s pause (r14 posted a probe and an invalidate on every sweep page with no pause). A 404 to the
+invalidate is not an ALERT (the site takes no puts and reads unknown). New reasons: `claim-before-coverage` (the
+claim, certified now - 120 s on this runner, is earlier than the coverage start another runner's clock set: the
+seed would carry `from_at` after `through_at`, a 400) and `main-rewound` (section 8).
 
 ### 2.3 Chunk
 
@@ -337,10 +357,13 @@ in that mode (r11): the site then reads UNKNOWN (acknowledged). Only then re-app
 back to `shadow` afterwards (the next run seeds after a full sweep and catch-up).
 
 **Re-anchor after a main rewind.** When the site's usable main stops containing the last main the sender verified
-(`pr_ingest_ledger.verified_main`), the sender invalidates the site (`main-not-descendant`) every cycle. If GitHub's
-main was really rewound, restart the ledger's coverage (040's reset is the simple way: re-apply 040 after
-`UPDATE merger_handoff.pr_ingest_ledger SET revision = 3;`); clearing `verified_main` alone would trust merges the
-store never recorded.
+(`pr_ingest_ledger.verified_main`), the sender invalidates the site (`main-not-descendant`); r15: and the run stops
+(exit 6). r15, the **main-tip descent fence** (agreed with the site owner): the store also remembers the last main
+tip a run verified (`pr_ingest_ledger.main_tip`, the run's own checkout); a run whose main does not descend from it
+invalidates (`main-rewound`) and exits 6 before it reads anything. Both stay so (every run exits 6) until the
+incident procedure below re-anchors: 040's reset clears `verified_main` and `main_tip`; clearing either by hand
+alone would trust merges the store never recorded. (A re-run of an old workflow job whose checkout is behind the tip
+also exits 6, for that run only: the tip is not moved back.)
 
 **Rewinds of GitHub's main and older history (r13).** A rewind after the ledger's first verified main is the
 receiver's `main_invalidate` (the receiver resets on a rewound main) and the sender's `main-not-descendant`. A rewind
@@ -349,19 +372,64 @@ before the store's coverage start is covered only within the bootstrap catch-up'
 merge older than the lookback that the rewind dropped is never read by the ledger, and its paths can read free
 until an operator holds them by hand (there is no store row for them).
 
-**Incident: a rewind of main (r14, review item 5).** GitHub's main can only move backwards by a force-push, and
-branch protection forbids one; a rewind is therefore an operator incident, never a normal event. The ledger cannot
-cover it: a merge older than the bootstrap catch-up's lookback (60 min before the coverage start) that the rewind
-dropped from main was never read by the ledger, has no store row, and its paths can read free. After **any** rewind
-of main, whoever did it:
-1. switches `.github/pr-ingest` to `off` and waits for a green off-mode run (the site reads UNKNOWN, acknowledged);
-2. resets the store: `UPDATE merger_handoff.pr_ingest_ledger SET revision = 3;`, then re-applies 040 (its first
-   application of revision 8 resets everything, as above);
-3. switches back to `shadow`: the next run reseeds after a full sweep and its catch-up (whose merge lookback starts
-   from the rewound main's history).
-Until step 3 completes the site reads UNKNOWN, which is the safe answer.
+**Incident: a rewind of main (r14, review item 5; r15, review P1-3).** GitHub's main can only move backwards by a
+force-push, and branch protection forbids one; a rewind is therefore an operator incident, never a normal event. The
+ledger cannot cover it alone: a PR merged before the rewind whose merge the rewound main no longer has can land its
+paths again, but a merge older than the bootstrap catch-up's lookback (60 min before the coverage start) is never read
+by the reset store, has no store row, and its paths read free (r14 review P1-3: a PR merged at 10:00 and dropped by
+the rewind reads free after a noon reset). r15 detects a rewind (exit 6, above); the procedure, in this order:
 
-## 9. What the sender guarantees (r14)
+1. switch `.github/pr-ingest` to `off` and wait for a green off-mode run (the site reads UNKNOWN, acknowledged);
+2. reset the store: `UPDATE merger_handoff.pr_ingest_ledger SET revision = 3;`, then re-apply 040 (its first
+   application of revision 9 resets everything, `verified_main` and `main_tip` included, as above);
+3. **import the rewind's holds (a precondition for step 4)**: every proof path that differs between the pre-rewind
+   main `PRE` (the last tip before the force-push: `pr_ingest_ledger.main_tip` before step 2, or the push's own
+   "forced update" line) and the post-rewind main `POST` is held, by a synthetic hold that the ledger never reads
+   from GitHub. In a clone with both commits:
+
+   ```sh
+   PATHS='^(proofs|statements|reductions)/[A-Za-z0-9_.'"'"'-]+\.lean$'
+   { git diff --name-only --no-renames "$POST" "$PRE" -- proofs statements reductions
+     git log --format= --name-only --no-renames "$POST..$PRE" -- proofs statements reductions
+   } | grep -E "$PATHS" | sort -u > rewind-paths.txt
+   ```
+
+   (`git diff` lists every path whose content differs between the two tips; `git log POST..PRE` adds every path a
+   dropped commit touched, also one changed and changed back.) Then, in one psql session, with the ledger still
+   `off`, where N is a number above 999,999,999 (never a GitHub PR number: the ledger never lists or reads it) and
+   `<PRE>` the 40-hex pre-rewind tip:
+
+   ```sql
+   BEGIN;
+   CREATE TEMP TABLE rewind (path text) ON COMMIT DROP;
+   \copy rewind FROM 'rewind-paths.txt'
+   INSERT INTO merger_handoff.pr_ingest_pr (pr, created_at, first_seen, observed_at, head, draft, sweep, reason, listed_at)
+       VALUES (N, '2000-01-01T00:00:00Z', now(), now(), '<PRE>', false, 0, NULL, NULL);
+   INSERT INTO merger_handoff.pr_ingest_path (pr, path, first_seen, filing_at)
+       SELECT N, path, now(), '2000-01-01T00:00:00Z' FROM rewind;
+   INSERT INTO merger_handoff.pr_ingest_file (pr, head, path, blob, mode, reason, observed_at, main)
+       SELECT N, r.head, a.path, NULL, NULL, 'listing-only', r.observed_at, r.head
+       FROM merger_handoff.pr_ingest_pr r JOIN merger_handoff.pr_ingest_path a ON a.pr = r.pr WHERE r.pr = N;
+   INSERT INTO merger_handoff.pr_ingest_gone (pr, observed_at, state, checked_at)
+       SELECT pr, observed_at, 'OPEN', now() FROM merger_handoff.pr_ingest_pr WHERE pr = N;
+   SELECT count(*) FROM merger_handoff.pr_ingest_path WHERE pr = N;   -- = wc -l < rewind-paths.txt
+   COMMIT;
+   ```
+
+   The row is an open hold (state `OPEN`: open elsewhere) on every listed path, filed in 2000: every receipt on
+   those paths reads held (never free) for as long as it stays. It has a gone row at its observation, so it is
+   never "vanished" and never read by number. An operator ends it once every dropped change is accounted for
+   (re-landed, or abandoned): `UPDATE merger_handoff.pr_ingest_gone SET state = 'CLOSED' WHERE pr = N;` (a closed
+   PR holds nothing; the next put is a seed). Any later 040 reset deletes its gone row: delete the hold first
+   (`DELETE FROM merger_handoff.pr_ingest_gone WHERE pr = N;`, then the same from `pr_ingest_file`,
+   `pr_ingest_path` and `pr_ingest_pr`, in that order) and import it again after the reset, or the ledger tries to read PR N from GitHub and fails every cycle (unknown, never free);
+4. switch back to `shadow`: the next run records the post-rewind main as its tip and reseeds after a full sweep and
+   its catch-up (whose merge lookback starts from the rewound main's history). **Coverage stays off until step 3 is
+   done**: do not switch to `shadow` before the holds are imported.
+
+Until step 4 completes the site reads UNKNOWN, which is the safe answer.
+
+## 9. What the sender guarantees (r15)
 
 - **One sender**: the `pr-ingest` concurrency group and a file lock. r13 (review P1-2), for a second sender anyway: a
   delta only on the site generation and epoch of this sender's own last complete put (`doneGen`, `epoch`). r14
@@ -372,6 +440,25 @@ Until step 3 completes the site reads UNKNOWN, which is the safe answer.
   write through 040's statement triggers (an operator's release, a manual fix, the merger's blob mode). Otherwise a
   seed: another sender's committed chunk (r13 tracked only the claim, so B's 100 committed merged PRs of a crashed
   101-PR catch-up, or B's record of a merged PR that did not move the claim, were missing from A's delta).
+  r15 (review P1-2): **one snapshot**: the generation, the claim (`caught_up_through`), the coverage start, the
+  hidden PRs and the rows of a put are read in ONE `REPEATABLE READ, READ ONLY` transaction (r14 read the view and
+  the rows in two: B's record of a PR as too-many-files in between went out as A's delta tombstone, and B's
+  committed merge as an empty delta on A's older generation). A delta's rows are read only when the site's state is
+  this sender's own and its own generation is the snapshot's; otherwise the rows are read again, as a seed, in a new
+  snapshot that is checked again. And (040 revision 9) **every write that changes what a put publishes** moves the
+  generation, the ledger's and the state row's own columns included (`coverage_from`, `caught_up_through`,
+  `caught_up_sweep`, `verified_main`, `from_sweep`, `through_at`, `complete_sweep`, ...; r14: only the PR tables, so
+  `coverage_from` moved by hand from 09:00 to 11:00 went out as a delta that kept 09:00), every pace column
+  excepted, and **once per transaction** (r14: once per statement, thousands of times per chunk inside PL/pgSQL
+  loops): a statement trigger on each of the five tables bumps on the transaction's first write only (a
+  transaction-local marker), and the ledger row's own trigger bumps on any non-pace change and keeps a second
+  explicit bump of the same transaction at the first. A reader sees a transaction's writes together with its bump.
+- **The main tip (r15)**: the store keeps the last main tip a run verified (`pr_ingest_ledger.main_tip`): a run whose
+  main does not descend from it (GitHub compare), or a site main that does not descend from the verified one,
+  invalidates and stops (exit 6) until the incident procedure of section 8 re-anchors (040's reset clears both).
+- **The claim and the coverage start (r15, review P2)**: a claim earlier than the coverage start (a runner whose clock
+  is behind the one that set it, by as little as 1 s) is not sent: the site would 400 a seed whose `from_at` is after
+  its `through_at` (and the run exit 7). The sender invalidates (`claim-before-coverage`) and tries again later.
 - **The bootstrap (r13, review P1-1)**: between the first complete sweep after the store's reset and the commit of
   the catch-up after it, no ledger sweep page runs (040 refuses one): the bootstrap catch-up's floor and the coverage
   start are that sweep's own bound, never a later page's (a page lists open PRs only, so it raised the floor past a
@@ -428,8 +515,9 @@ Until step 3 completes the site reads UNKNOWN, which is the safe answer.
   (the paths of the PRs re-recorded or retired since the last put) with `base_gen` = the site's `doneGen`. r13: also a
   seed whenever the site's `doneGen`/`epoch` is not this sender's own last put, or the store's claim moved other than
   by this sender's own catch-ups (first bullet).
-- **Shutdown, doubts and refusals (r13, r14)**: every shutdown and (r14) every doubt posts an invalidate and needs an
-  epoch greater than any this sender has seen; a refusal (also an answer that is not `contract: 12`) makes the run
+- **Shutdown, doubts and refusals (r13, r14, r15)**: every shutdown and (r14) every doubt posts an invalidate and
+  needs an epoch greater than any this sender has seen (r15: a doubt that lasts, posts again only when a probe shows
+  the site could have been seeded since, section 2.2); a refusal (also an answer that is not `contract: 12`) makes the run
   exit 7 (section 2.2).
 - **Request rates (sweep speed on r14)**: caps, never targets. Every GitHub request and every site exchange (probe,
   invalidate, chunk) is reserved in the store before it is made (`pr_ingest_ledger.pace_hour`, `pace_github`,
@@ -512,6 +600,36 @@ to items 1-6, which still read free in the cases below):
     Vectors 1-41 now carry `"contract": 12` on every chunk and invalidate (numbers unchanged). Every chunk and
     invalidate vector fails against a contract-11 receiver (it refuses the unknown key, or answers 11).
 
+**Receiver must (r15, from the review of r14 + receiver c12)**, on top of items 1-18. The sender does not change
+the wire; these are for the site (the sender's repository does not change receiver code):
+
+19. **Bind the coverage to the contract-12 writer: `c12_gen` instead of the c12 mark row.** The mark is never
+    re-armed (`acceptshadow.ts` about lines 987-995, the rollback SQL line 15): a c12 seed, an invalidate, a rollback
+    to c11, a c11 seed with a non-NULL `from_at`, then a re-upgrade: neither rollout invalidates, and the omitted
+    path reads free; a draining c11 Worker that seeds after the mark does the same, and a backup restored with the
+    mark brings back an old epoch. Instead: a head column `c12_gen`. **Every contract-12 seed's final chunk sets
+    `c12_gen = done_gen`** (the gen it completes), and a contract-12 delta's final chunk sets it only when
+    `c12_gen` equalled the `done_gen` it built on (its `base_gen`). **`ledgerKnown` also requires `c12_gen =
+    done_gen`**. Any generation completed by older code (a c11 Worker draining, a rolled-back receiver) advances
+    `done_gen` without touching `c12_gen`, so it reads UNKNOWN by construction, until the next contract-12 seed.
+    Rollback and restore then need no memory. Vectors 74-76.
+20. **After a backup restore** of the receiver's database (D1 time travel or an export): stop every publisher
+    (`.github/pr-ingest` `off`, and no pr-ingest.yml run in flight), then invalidate (`epoch + 1`, `seeded = false`,
+    `next_part = null`, `from = null`, staged rows deleted) before anything reads it, and only then switch the
+    ledger back on. A restored head may hold an older epoch that a chunk prepared since would match.
+21. **Reject duplicate JSON keys after decoding**: a body with any key twice (`"contract": 12, "contract": 1.2e1`,
+    `"contract": 11, "contract": 12`, a duplicated `gen` or `reason`) is a 400. Tokenize the body (or decode with a
+    duplicate check) and require exactly one `contract`, one `gen` and one `reason` where they belong; a decoder that
+    keeps the last value took both bodies above with 200. Vectors 67-71.
+22. **The rollback SQL guards its stage DELETE** (deletes only staged rows of a generation that is not complete, in
+    the same transaction as its invalidation) **and upserts on an empty head** (`INSERT ... ON CONFLICT DO UPDATE`:
+    on a site with no head row the rollback still writes `epoch + 1`, `seeded = false`, `from = null`; r14's update
+    did nothing there).
+23. **Refuse a seed whose `from_at` is after its `through_at`** (400, as c12 does; vector 77). The r15 sender never
+    sends one (it invalidates with `claim-before-coverage` instead).
+24. **Accept any positive integer `pr`** in a row: the incident procedure of section 8 imports synthetic holds with
+    numbers above 999,999,999 (never a GitHub PR). And **run vectors 1-77** against the receiver's own route.
+
 What the wire shows of the r12 review (vectors 35-41): every invalidate moves the epoch, also on an unseeded site
 (a second shutdown voids a seed staged since the first, review P1-3), and a delta on a `base_gen` that is not the
 site's `doneGen` is a 409 `base_gen` (review P1-2; the sender-side half, a delta only on its own last generation,
@@ -536,6 +654,10 @@ per line, applied in order to one site:
   state above; the clock is kept);
 - (contract 12) `head: {"from_at": null}`: set the head row's coverage start to NULL in place (a head written before
   the column existed), before the request;
+- (r15) `raw` (instead of `request`): the body exactly as sent, as JSON text (a duplicate key cannot be written as a
+  JSON object); the receiver decodes it itself. `old: true`: the request is applied as older code (a contract-11
+  receiver) would: no `contract` key is required, the answer says `contract: 11`, and `c12_gen` does not move
+  (section 10, item 19);
 - (contract 12) `hold`: path -> whether the path holds a receipt received at `read_at` (`true`: a filing at or before
   it, or a `merged` row whose blob the usable main does not have, whatever its filing time; `false`: free, or a plain
   filing after it). `null` would mean unknown; lines with `hold` always read known.
@@ -608,4 +730,15 @@ per line, applied in order to one site:
 {"n": 64, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "yesterday", "epoch": 0, "rows": [], "contract": 12}, "status": 400}
 {"n": 65, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": 1766048400000, "epoch": 0, "rows": [], "contract": 12}, "status": 400}
 {"n": 66, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 1, "seeded": true, "contract": 12}, "read_at": "2026-12-18T09:00:00.000Z", "read": {"proofs/a.lean": null}}
+{"n": 67, "fresh": true, "request": {"gen": 1, "part": 0, "parts": 1, "seed": true, "base_gen": 0, "final": true, "through_at": "2026-12-18T11:40:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 0, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 1, "seeded": true}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 68, "raw": "{\"invalidate\": true, \"reason\": \"hidden\", \"contract\": 12, \"contract\": 1.2e1}", "status": 400, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 69, "raw": "{\"invalidate\": true, \"reason\": \"hidden\", \"contract\": 11, \"contract\": 12}", "status": 400, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 70, "raw": "{\"invalidate\": true, \"reason\": \"hidden\", \"reason\": \"x\", \"contract\": 12}", "status": 400, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 71, "raw": "{\"gen\": 2, \"gen\": 3, \"part\": 0, \"parts\": 1, \"seed\": false, \"base_gen\": 1, \"final\": true, \"through_at\": \"2026-12-18T11:41:00.000Z\", \"from_at\": null, \"epoch\": 0, \"rows\": [], \"contract\": 12}", "status": 400, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 72, "raw": "{\"invalidate\": true, \"reason\": \"hidden\", \"contract\": 12}", "status": 200, "answer": {"seeded": false, "epoch": 1}, "read": "unknown"}
+{"n": 73, "request": {"gen": 2, "part": 0, "parts": 1, "seed": true, "base_gen": 1, "final": true, "through_at": "2026-12-18T11:42:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 2, "seeded": true, "epoch": 1}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 74, "old": true, "request": {"gen": 3, "part": 0, "parts": 1, "seed": true, "base_gen": 2, "final": true, "through_at": "2026-12-18T11:43:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}]}, "status": 200, "answer": {"doneGen": 3, "seeded": true, "contract": 11}, "read": "unknown"}
+{"n": 75, "request": {"gen": 4, "part": 0, "parts": 1, "seed": false, "base_gen": 3, "final": true, "through_at": "2026-12-18T11:44:00.000Z", "from_at": null, "epoch": 1, "rows": [], "contract": 12}, "status": 200, "answer": {"doneGen": 4, "seeded": true}, "read": "unknown"}
+{"n": 76, "request": {"gen": 5, "part": 0, "parts": 1, "seed": true, "base_gen": 4, "final": true, "through_at": "2026-12-18T11:45:00.000Z", "from_at": "2026-12-18T09:00:00.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 200, "answer": {"doneGen": 5, "seeded": true}, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
+{"n": 77, "request": {"gen": 6, "part": 0, "parts": 1, "seed": true, "base_gen": 5, "final": true, "through_at": "2026-12-18T11:46:00.000Z", "from_at": "2026-12-18T11:46:01.000Z", "epoch": 1, "rows": [{"path": "proofs/a.lean", "filing_at": "2026-12-18T10:00:00.000Z", "pr": 5, "merged": false, "blob": null}], "contract": 12}, "status": 400, "read": {"proofs/a.lean": "2026-12-18T10:00:00.000Z"}}
 ```
