@@ -166,14 +166,15 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R1_H2_R4.H1 := by
     ⟨fun _ => 0, Fintype.mem_piFinset.2 fun _ => mem_range.2 hK0⟩
   have hcount : (Fintype.piFinset (fun _ : Fin 4 => range K)).card
       • (η / (2 * (K : ℝ) ^ 4) * (S.card : ℝ) ^ 2) ≤ (G.card : ℝ) := by
-    rw [Fintype.card_piFinset, prod_const, card_range,
-      Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul]
+    rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_range, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul]
     have hk : (K : ℝ) ≠ 0 := hKpos.ne'
     have e : ((K ^ 4 : ℕ) : ℝ) * (η / (2 * (K : ℝ) ^ 4) * (S.card : ℝ) ^ 2)
         = η / 2 * (S.card : ℝ) ^ 2 := by
       push_cast
       field_simp
-    exact e.trans_le hGR
+    rw [e]
+    exact hGR
   obtain ⟨y, _, hy⟩ :=
     exists_le_card_fiber_of_nsmul_le_card_of_maps_to hmaps hne hcount
   set D := G.filter (fun L => (fun i => blk S K (pt L i)) = y) with hD
