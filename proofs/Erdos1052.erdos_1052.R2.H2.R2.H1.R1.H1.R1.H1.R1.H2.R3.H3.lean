@@ -20,8 +20,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R1_H1_R1_H1_R1_H2_
     have := mod_eq_zero_of_dvd h
     omega
   have hcval : c.factorization 2 = 0 := factorization_eq_zero_of_not_dvd h2c
-  have hpow0 : (2 : ℕ) ^ a ≠ 0 := pow_ne_zero _ (by decide)
-  have hb0 : 2 ^ a * c ≠ 0 := mul_ne_zero hpow0 hc0
+  have hpow0 : (2 : ℕ) ^ a ≠ 0 := by positivity
+  have hb0 : 2 ^ a * c ≠ 0 := by positivity
   have h2pow : 2 ∣ 2 ^ a := dvd_pow_self 2 ha0
   have h2b : 2 ∣ 2 ^ a * c := dvd_mul_of_dvd_left h2pow c
   have hp2 : ∀ p ∈ S, p ≠ 2 := by
@@ -48,12 +48,12 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R1_H1_R1_H1_R1_H2_
     intro h
     exact h2c (dvd_of_mem_primeFactors h)
   have hbval : (2 ^ a * c).factorization 2 = a := by
-    rw [factorization_mul hpow0 hc0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hpow0 hc0, Finsupp.add_apply,
       prime_two.factorization_pow, Finsupp.single_eq_same, hcval, add_zero]
   have hqval : ∀ q ∈ c.primeFactors,
       (2 ^ a * c).factorization q = c.factorization q := by
     intro q hq
-    simp [factorization_mul hpow0 hc0, prime_two.factorization_pow, hq2 q hq]
+    simp [Nat.factorization_mul hpow0 hc0, prime_two.factorization_pow, hq2 q hq]
   have hseedval : (1 + 2 ^ a).factorization 2 = 0 := by
     apply factorization_eq_zero_of_not_dvd
     intro hd
@@ -70,20 +70,18 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R1_H1_R1_H1_R1_H2_
     intro q hq
     rw [hqval q hq]
   have hP0 : (∏ p ∈ S, p) ≠ 0 := prod_ne_zero_iff.mpr hpzero
-  have hV0 : (∏ p ∈ S, (1 + p)) ≠ 0 :=
-    prod_ne_zero_iff.mpr (fun _ _ => by omega)
+  have hV0 : (∏ p ∈ S, (1 + p)) ≠ 0 := by positivity
   have hU0 : (∏ p ∈ (2 ^ a * c).primeFactors,
-      (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 :=
-    prod_ne_zero_iff.mpr (fun _ _ => by omega)
+      (1 + p ^ (2 ^ a * c).factorization p)) ≠ 0 := by positivity
   have hPval : (∏ p ∈ S, p).factorization 2 = 0 := by
     rw [factorization_prod_apply hpzero]
     exact sum_eq_zero hpval
   have hbalance := congrArg (fun n : ℕ => n.factorization 2) heq
-  rw [factorization_mul hU0 hV0, Finsupp.add_apply,
+  rw [Nat.factorization_mul hU0 hV0, Finsupp.add_apply,
     huval, factorization_prod_apply (fun _ _ => by omega),
-    factorization_mul (mul_ne_zero (by decide) hb0) hP0,
+    Nat.factorization_mul (mul_ne_zero (by decide) hb0) hP0,
     Finsupp.add_apply, hPval,
-    factorization_mul (by decide) hb0, Finsupp.add_apply, hbval,
+    Nat.factorization_mul (by decide) hb0, Finsupp.add_apply, hbval,
     prime_two.factorization_self] at hbalance
   have heq2 : (∑ p ∈ S, (1 + p).factorization 2) +
       (∑ q ∈ c.primeFactors, (1 + q ^ c.factorization q).factorization 2) = a + 1 := by
