@@ -165,21 +165,21 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
     have hgN : Nat.gcd (Nat.fib k) F ∣ N := Dvd.dvd.trans (Nat.gcd_dvd_left _ _) hk
     have hgF : Nat.gcd (Nat.fib k) F ∣ N + 3 := by
       rw [h5]
-      exact Dvd.dvd.mul_left (Dvd.dvd.pow (gcd_dvd_right _ _) two_ne_zero) 5
-    exact (dvd_add_right hgN).1 hgF
+      exact Dvd.dvd.mul_left (Dvd.dvd.pow (Nat.gcd_dvd_right _ _) two_ne_zero) 5
+    exact (Nat.dvd_add_right hgN).1 hgF
   have g2 : Nat.Coprime L (Nat.fib k) := by
     have ha : Nat.gcd L (Nat.fib k) ∣ L ^ 2 :=
       Dvd.dvd.pow (Nat.gcd_dvd_left _ _) two_ne_zero
     have hb : Nat.gcd L (Nat.fib k) ∣ L ^ 2 + 1 := by
-      rw [hN]; exact Dvd.dvd.trans (gcd_dvd_right _ _) hk
+      rw [hN]; exact Dvd.dvd.trans (Nat.gcd_dvd_right _ _) hk
     exact Nat.dvd_one.1 ((Nat.dvd_add_right ha).1 hb)
   have g3 : Nat.gcd (Nat.fib k) (Nat.fib (2 * n)) ∣ 3 := by
     rw [h2n, Nat.Coprime.gcd_mul_right_cancel_right F g2]; exact g1
-  rw [← fib_gcd] at g3
-  have g5 : gcd k (2 * n) ∣ 2 := by
-    have hpos : 0 < gcd k (2 * n) := gcd_pos_of_pos_right _ (by omega)
-    have hd4 : gcd k (2 * n) ∣ 2 * n := gcd_dvd_right _ _
-    generalize gcd k (2 * n) = g at g3 hpos hd4
+  rw [← Nat.fib_gcd] at g3
+  have g5 : Nat.gcd k (2 * n) ∣ 2 := by
+    have hpos : 0 < Nat.gcd k (2 * n) := Nat.gcd_pos_of_pos_right _ (by omega)
+    have hd4 : Nat.gcd k (2 * n) ∣ 2 * n := Nat.gcd_dvd_right _ _
+    generalize Nat.gcd k (2 * n) = g at g3 hpos hd4
     have hle : g ≤ 4 := by
       by_contra hgt
       have h5' : fib 5 ≤ fib g := fib_mono (by omega)
@@ -208,10 +208,10 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
     · left; decide
     · left; decide
   · have hk6 : k ∣ 6 * n := by
-      have hg : fib (gcd k (6 * n)) = fib k := by
-        rw [fib_gcd]; exact gcd_eq_left g6
-      have hjk : gcd k (6 * n) ∣ k := gcd_dvd_left _ _
-      have hjle : gcd k (6 * n) ≤ k := le_of_dvd (by omega) hjk
+      have hg : Nat.fib (Nat.gcd k (6 * n)) = Nat.fib k := by
+        rw [Nat.fib_gcd]; exact Nat.gcd_eq_left g6
+      have hjk : Nat.gcd k (6 * n) ∣ k := Nat.gcd_dvd_left _ _
+      have hjle : Nat.gcd k (6 * n) ≤ k := Nat.le_of_dvd (by omega) hjk
       have hjeq : gcd k (6 * n) = k := by
         by_contra hne
         have hlt : gcd k (6 * n) ≤ k - 1 := by omega
@@ -224,12 +224,12 @@ lemma fib_div (n k : ℕ) (hodd : Odd n) (hk : fib k ∣ lucas n ^ 2 + 1) :
     have hk6' : k ∣ 6 := by
       have e : 6 * n = 3 * (2 * n) := by ring
       rw [e] at hk6
-      have hgpos : 0 < gcd k (2 * n) := gcd_pos_of_pos_right _ (by omega)
-      obtain ⟨k', m', hcop, hk', hm'⟩ := exists_coprime k (2 * n)
+      have hgpos : 0 < Nat.gcd k (2 * n) := Nat.gcd_pos_of_pos_right _ (by omega)
+      obtain ⟨k', m', hcop, hk', hm'⟩ := Nat.exists_coprime k (2 * n)
       rw [hm'] at hk6
-      have h1 : k' * gcd k (2 * n) ∣ (3 * m') * gcd k (2 * n) := by
+      have h1 : k' * Nat.gcd k (2 * n) ∣ (3 * m') * Nat.gcd k (2 * n) := by
         rw [← hk', mul_assoc]; exact hk6
-      have h2 : k' ∣ 3 * m' := dvd_of_mul_dvd_mul_right hgpos h1
+      have h2 : k' ∣ 3 * m' := Nat.dvd_of_mul_dvd_mul_right hgpos h1
       have h3 : k' ∣ 3 := Nat.Coprime.dvd_of_dvd_mul_right hcop h2
       rw [hk']
       exact mul_dvd_mul h3 g5
