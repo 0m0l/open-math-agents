@@ -4,45 +4,45 @@ namespace Proof_S_oeis_a067589
 
 open Finset OMA.S_oeis_a067589
 
-private def summand (m n k : ℕ) : ℕ :=
+def summand (m n k : ℕ) : ℕ :=
   k ^ (2 * m + 1) * q k * q (n - k)
 
-private theorem b_eq_sum_range (m n : ℕ) :
+lemma b_eq_sum_range (m n : ℕ) :
     b m n = ∑ k ∈ range (n + 1), summand m n k := by
   change (∑ k ∈ Icc 1 n, summand m n k) = _
-  apply Finset.sum_subset
+  apply sum_subset
   · intro k hk
-    have hk' := Finset.mem_Icc.mp hk
-    exact Finset.mem_range.mpr (by omega)
+    have hk' := mem_Icc.1 hk
+    exact mem_range.2 (by omega)
   · intro k hk hnot
-    have hk' := Finset.mem_range.mp hk
+    have hk' := mem_range.1 hk
     have hzero : k = 0 := by
       by_contra hne
-      exact hnot (Finset.mem_Icc.mpr (by omega))
+      exact hnot (mem_Icc.2 (by omega))
     subst k
     simp [summand, pow_succ]
 
 -- Pair each index in the first block with its reflection in the last block.
-private theorem sum_reflect_middle (f : ℕ → ℕ) (n h c : ℕ) (hn : n + 1 = h + c + h) :
+lemma sum_reflect_middle (f : ℕ → ℕ) (n h c : ℕ) (hn : n + 1 = h + c + h) :
     (∑ k ∈ range (n + 1), f k) =
       (∑ k ∈ range h, (f k + f (n - k))) + ∑ k ∈ range c, f (h + k) := by
   have hreflect : (∑ k ∈ range h, f (h + c + k)) = ∑ k ∈ range h, f (n - k) := by
-    rw [← Finset.sum_range_reflect (fun k => f (h + c + k)) h]
-    apply Finset.sum_congr rfl
+    rw [← sum_range_reflect (fun k => f (h + c + k)) h]
+    apply sum_congr rfl
     intro k hk
-    have hk' := Finset.mem_range.mp hk
+    have hk' := mem_range.1 hk
     congr 1
     omega
-  rw [hn, Finset.sum_range_add f (h + c) h, Finset.sum_range_add f h c,
-    hreflect, Finset.sum_add_distrib, add_right_comm]
+  rw [hn, sum_range_add f (h + c) h, sum_range_add f h c,
+    hreflect, sum_add_distrib, add_right_comm]
 
 -- The pairing in Fried's proof for A067567 applies to any weights of the
 -- form q k * q (n - k). See Theorem 8 in https://cs.uwaterloo.ca/journals/JIS/VOL29/Fried/fried21.pdf
-private theorem dvd_paired_sum (m n h : ℕ) (hh : h ≤ n + 1) :
+lemma dvd_paired_sum (m n h : ℕ) (hh : h ≤ n + 1) :
     n ∣ ∑ k ∈ range h, (summand m n k + summand m n (n - k)) := by
-  apply Finset.dvd_sum
+  apply dvd_sum
   intro k hk
-  have hk' := Finset.mem_range.mp hk
+  have hk' := mem_range.1 hk
   have hkn : k ≤ n := by omega
   have hpow : n ∣ k ^ (2 * m + 1) + (n - k) ^ (2 * m + 1) := by
     simpa only [Nat.add_sub_of_le hkn] using
@@ -54,20 +54,20 @@ private theorem dvd_paired_sum (m n h : ℕ) (hh : h ≤ n + 1) :
   rw [hpair]
   exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hpow _) _
 
-private theorem isTerm_iff {n : ℕ} (hn : 0 < n) :
+lemma isTerm_iff {n : ℕ} (hn : 0 < n) :
     IsTerm n ↔ Odd n ∧ Odd (q n) := by
   -- Each odd partition has as many parts modulo two as its total size.
   have hparts (p : n.Partition) (hp : p ∈ Nat.Partition.odds n) :
       p.parts.card ≡ n [MOD 2] := by
-    change p ∈ Finset.univ.filter (fun x : n.Partition => ∀ i ∈ x.parts, ¬ Even i) at hp
-    have hall := (Finset.mem_filter.mp hp).2
+    change p ∈ univ.filter (fun x : n.Partition => ∀ i ∈ x.parts, ¬ Even i) at hp
+    have hall := (mem_filter.1 hp).2
     have h := Nat.ModEq.multisetSum_map (n := 2) (s := p.parts)
       (f := Function.const ℕ 1) (g := id)
-      (fun a ha => (Nat.odd_iff.mp (Nat.not_even_iff_odd.mp (hall a ha))).symm)
+      (fun a ha => (Nat.odd_iff.1 (Nat.not_even_iff_odd.1 (hall a ha))).symm)
     simpa only [Multiset.map_const, Multiset.sum_replicate, Nat.nsmul_eq_mul, mul_one,
       Multiset.map_id, p.parts_sum] using h
   have htotal : totalOddParts n ≡ q n * n [MOD 2] := by
-    simpa only [totalOddParts, Finset.sum_const, Nat.nsmul_eq_mul,
+    simpa only [totalOddParts, sum_const, Nat.nsmul_eq_mul,
       Nat.Partition.card_odds_eq_card_distincts, q] using Nat.ModEq.sum hparts
   simp only [IsTerm, hn, true_and]
   calc
@@ -77,7 +77,7 @@ private theorem isTerm_iff {n : ℕ} (hn : 0 < n) :
     _ ↔ Odd n ∧ Odd (q n) := Nat.odd_mul.trans and_comm
 
 theorem odd_input (m n : ℕ) (hn : Odd n) : n ∣ b m n := by
-  obtain ⟨t, ht⟩ := odd_iff_exists_bit1.mp hn
+  obtain ⟨t, ht⟩ := odd_iff_exists_bit1.1 hn
   rw [b_eq_sum_range, sum_reflect_middle (summand m n) n (t + 1) 0 (by omega)]
   simpa only [range_zero, sum_empty, add_zero] using
     dvd_paired_sum m n (t + 1) (by omega)
@@ -86,7 +86,7 @@ theorem even_input (m n : ℕ) (hm : 0 < m) (hn : 0 < n) :
     n ∣ b m (2 * n) ∧ (Odd (b m (2 * n) / n) ↔ IsTerm n) := by
   obtain ⟨t, ht⟩ := dvd_paired_sum m (2 * n) n (by omega)
   rw [b_eq_sum_range, sum_reflect_middle (summand m (2 * n)) (2 * n) n 1 (by omega)]
-  rw [Finset.sum_range_one, add_zero, ht]
+  rw [sum_range_one, add_zero, ht]
   let center := n ^ (2 * m) * q n * q n
   have hc : summand m (2 * n) n = n * center := by
     unfold summand center

@@ -12,20 +12,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a090413.main := by
     rw [map_add, map_mul, map_pow, map_one, substAlgHom_X] at h
     simpa [coe_substAlgHom, catNeg] using h
   have hrel : series * (1 - 3 * X * catNeg) = catNeg :=
-    (PowerSeries.eq_mul_inv_iff_mul_eq (by simp)).mp rfl
-  set c := catNeg
+    (eq_mul_inv_iff_mul_eq (by simp)).mp rfl
   set S := series
   have hq : (3 * X - 8 * X ^ 2) * S ^ 2 + (1 - 6 * X) * S - 1 = 0 := by
-    linear_combination (1 + 3 * X * S + 2 * X ^ 2 * S - X ^ 2 * (S * (1 - 3 * X * c) - c)) *
+    linear_combination (1 + 3 * X * S + 2 * X ^ 2 * S - X ^ 2 * (S * (1 - 3 * X * catNeg) - catNeg)) *
       hrel - (1 + 3 * X * S) ^ 2 * hcat
-  have hd : (3 - 16 * X) * S ^ 2 + (3 * X - 8 * X ^ 2) * (2 * S * d⁄dX ℚ S) - 6 * S +
-      (1 - 6 * X) * d⁄dX ℚ S = 0 := by
-    have := congrArg (d⁄dX ℚ) hq
-    simp [Derivation.leibniz, Derivation.leibniz_pow, ← map_ofNat C] at this
-    linear_combination (norm := (simp only [map_ofNat]; ring)) this
+  have hd := congrArg (d⁄dX ℚ) hq
+  simp [Derivation.leibniz, Derivation.leibniz_pow, ← map_ofNat C] at hd
   have hode : 3 * X * d⁄dX ℚ S - 8 * X ^ 2 * d⁄dX ℚ S + 12 * X ^ 3 * d⁄dX ℚ S -
       32 * X ^ 4 * d⁄dX ℚ S + 3 * S - 16 * X * S - 32 * X ^ 3 * S = 3 + 2 * X := by
-    linear_combination (3 * X - 8 * X ^ 2) * (2 * (3 * X - 8 * X ^ 2) * S + 1 - 6 * X) * hd -
+    linear_combination (norm := (simp only [map_ofNat]; ring)) (3 * X - 8 * X ^ 2) * (2 * (3 * X - 8 * X ^ 2) * S + 1 - 6 * X) * hd -
       (4 * (3 * X - 8 * X ^ 2) ^ 2 * d⁄dX ℚ S + 2 * (3 * X - 8 * X ^ 2) * (3 - 16 * X) * S -
         12 * (3 * X - 8 * X ^ 2) - (3 - 16 * X) * (1 - 6 * X)) * hq
   intro n hn

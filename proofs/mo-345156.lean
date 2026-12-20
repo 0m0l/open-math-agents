@@ -1,38 +1,42 @@
 import OMAStatements.S_mo_345156
 import Mathlib
+
 open OMA.S_mo_345156
+
 theorem OMA.solution : type_of% @OMA.S_mo_345156.main := by
-  have hx : ∀ x y : ℝ, HasDerivAt (fun t => f (t,y)) (4*x*(x^2+y^2)) x := by
-    intro x y
-    simp only [f]
-    exact (((hasDerivAt_pow 2 x).add_const (y^2)).pow 2).congr_deriv (by ring)
-  have hy : ∀ x y : ℝ, HasDerivAt (fun t => f (x,t)) (4*y*(x^2+y^2)) y := by
-    intro x y
-    simp only [f]
-    exact (((hasDerivAt_pow 2 y).const_add (x^2)).pow 2).congr_deriv (by ring)
-  have hz : ∀ x y : ℝ, f (x,y) = 0 → x = 0 ∧ y = 0 := by
-    intro x y h
-    simp only [f] at h
-    have h1 : x^2+y^2 = 0 := pow_eq_zero_iff (two_ne_zero) |>.mp h
-    have hx2 : x^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
-    have hy2 : y^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
-    exact ⟨pow_eq_zero_iff two_ne_zero |>.mp hx2, pow_eq_zero_iff two_ne_zero |>.mp hy2⟩
-  refine ⟨?_, fun x y => ⟨hx x y, hy x y⟩, fun x y => ⟨?_, ⟨hz x y, ?_⟩, ?_, ?_⟩, fun x y => ?_, ?_, ?_⟩
-  · unfold f
-    exact ((contDiff_fst.pow 2).add (contDiff_snd.pow 2)).pow 2
-  · simp only [f]; positivity
-  · rintro ⟨rfl, rfl⟩; simp [f]
-  · intro h; simp only [f]; nlinarith [sq_nonneg x, sq_nonneg y]
-  · intro h; simp only [f]; rw [h]; norm_num
-  · constructor
-    · rintro ⟨h1, h2⟩
-      by_cases hs : x^2+y^2 = 0
-      · exact hz x y (by simp only [f]; rw [hs]; norm_num)
-      · simp [hs] at h1 h2; exact ⟨h1, h2⟩
-    · rintro ⟨rfl, rfl⟩; simp
-  · have h : (fun x => deriv (fun t => f (t,0)) x) = fun x => 4 * x^3 := by
-      funext x; rw [(hx x 0).deriv]; ring
-    rw [h, ((hasDerivAt_pow 3 (0:ℝ)).const_mul 4).deriv]; simp
-  · have h : (fun y => deriv (fun t => f (0,t)) y) = fun y => 4 * y^3 := by
-      funext y; rw [(hy 0 y).deriv]; ring
-    rw [h, ((hasDerivAt_pow 3 (0:ℝ)).const_mul 4).deriv]; simp
+  dsimp [OMA.S_mo_345156.f]
+  constructor
+  · change ContDiff ℝ ⊤ (fun p : ℝ × ℝ => (p.1 ^ 2 + p.2 ^ 2) ^ 2)
+    fun_prop
+  constructor
+  · intro x y
+    constructor
+    · convert ((hasDerivAt_pow 2 x).add_const (y^2)).fun_pow 2 using 1 <;> norm_num [pow_succ] <;> (try ext) <;> ring
+    · convert ((hasDerivAt_pow 2 y).const_add (x^2)).fun_pow 2 using 1 <;> norm_num [pow_succ] <;> (try ext) <;> ring
+  constructor
+  · intro x y
+    refine ⟨sq_nonneg _, ?_, ?_, ?_⟩
+    · constructor
+      · intro h
+        have hz : x^2 + y^2 = 0 := by nlinarith
+        constructor <;> nlinarith [sq_nonneg x, sq_nonneg y]
+      · rintro ⟨rfl, rfl⟩
+        norm_num
+    · intro h
+      nlinarith [sq_nonneg x, sq_nonneg y, mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ 1 + (x^2+y^2) by positivity)]
+    · intro h
+      nlinarith
+  constructor
+  · intro x y
+    constructor
+    · intro h
+      by_cases hs : x^2 + y^2 = 0
+      · exact ⟨by nlinarith [sq_nonneg x, sq_nonneg y], by nlinarith [sq_nonneg x, sq_nonneg y]⟩
+      · norm_num [mul_eq_zero, hs] at h
+        exact h
+    · rintro ⟨rfl, rfl⟩
+      norm_num
+  have h (x : ℝ) : deriv (fun t : ℝ => (t^2)^2) x = 4*x^3 := by
+    convert ((hasDerivAt_pow 2 x).fun_pow 2).deriv using 1 <;> norm_num <;> ring
+  have hh := ((hasDerivAt_pow 3 (0 : ℝ)).const_mul 4).deriv
+  constructor <;> simpa [h] using hh

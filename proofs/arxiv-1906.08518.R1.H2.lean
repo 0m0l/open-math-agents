@@ -1,11 +1,24 @@
 import OMAReductions.R_arxiv_1906_08518_R1
 import Mathlib
+open Filter.Eventually renaming of_forall → 𝒭
+open Finset renaming sum_congr → 𝒥,mem_filter → 𝒪,prod_ne_zero_iff → 𝒯,prod_pow_eq_pow_sum → 𝒳,prod_mul_distrib → 𝒵,mul_sum → 𝒺,mem_insert_of_mem → 𝒻,univ → 𝒽,mem_insert_self → 𝓄,sum_eq_single → 𝓆,mem_univ → 𝓇,sum_eq_zero → 𝓌,prod_congr → 𝓍,induction_on → 𝓙,card_univ → 𝓡,mem_finsuppAntidiag → 𝓫,prod_eq_zero → 𝓶,prod_insert → 𝓻,mem_biUnion → 𝓼,sum_insert → 𝓿,sum_filter → 𝔀,sum_const → 𝔄,sum_apply → 𝔅,mem_range → 𝔆,sum_le_sum → 𝕞,sum_empty → 𝕟,sum_comm → 𝕠,sum_add_distrib → 𝕡,subset_univ → 𝕢,range → 𝕣,prod_pow → 𝕤,prod_dvd_of_coprime → 𝕥,mul_prod_erase → 𝕦,mem_union → 𝕧,mem_singleton → 𝕨,mem_erase → 𝕩,mem_add → 𝕪,le_sup → 𝕫,finsuppAntidiag → 𝕬,filter_eq_empty_iff → 𝕭,exists_ne_zero_of_sum_ne_zero → 𝕮,dvd_sum → 𝕯,dvd_prod_of_mem → 𝕰,card_finsuppAntidiag_nat_eq_choose → 𝕱,analyticAt_fun_sum → 𝕲
+open Fintype renaming prod_prod_type → 𝒶,card → 𝓂,card_fin → 𝓏,card_perm → 𝓚,sum_equiv → 𝕈,linearIndependent_iff → 𝕉,equivFin → 𝕊,card_congr → 𝕌,card_coe → 𝕍
+open Function renaming Injective → 𝒠,comp_def → 𝒸,uncurry → 𝓎,Surjective → 𝓖,comp_apply → 𝓴,update → 𝕆,uncurry_def → 𝕇
+open Matrix renaming det → 𝓋,toLin' → 𝓮,mulVec_smul → 𝓺,map_mul → 𝔋,smul_mulVec → 𝕏,smul_mul → 𝕐,one_mulVec → 𝕑,mul_apply → 𝕒,mulVec_zero → 𝕓,mulVec_mulVec → 𝕔,mulVecLin → 𝕕,map_injective → 𝕖,map_apply → 𝕗,ker_mulVecLin_eq_bot_iff → 𝕘,det_one → 𝕙,det_fin_two → 𝕚,det_eq_zero_of_not_linearIndependent_cols → 𝕛,detRowAlternating → 𝕝
+open Multiset renaming mem_toFinset → 𝓰
+open MvPolynomial renaming eval → 𝒜,C → 𝒞,X → 𝒡,homogeneousSubmodule → 𝒣,pderiv → 𝒤,ringHom_ext → 𝒦,isHomogeneous_X → 𝒨,finSuccEquiv_apply → 𝒼,monomial → 𝒾,eval_eq' → 𝓀,renameEquiv_apply → 𝓁,rename → 𝓑,isHomogeneous_monomial → 𝓓,coeff_monomial → 𝓛,C_mul_monomial → 𝓜,renameEquiv → 𝓢,eval_zero → 𝓧,coeff_sum → 𝓨,X_ne_zero → 𝓩,eval_X → 𝓭,map → 𝓲,totalDegree_zero_iff_isHomogeneous → 𝔔,totalDegree_eq_zero_iff_eq_C → 𝔕,monomial_mul → 𝔖,mem_support_iff → 𝔗,le_totalDegree → 𝔘,isHomogeneous_C → 𝔙,induction_on → 𝔚,homogeneousSubmodule_eq_finsupp_supported → 𝔛,gradedAlgebra → 𝔜,finSuccEquiv → 𝔝,eval_rename → 𝔞,eval_mul → 𝔟,eval_eq → 𝔡,eval_assoc → 𝔢,eval_C → 𝔣,coeff_zero → 𝔤,aeval → 𝔥,C_0 → 𝔦
+open MvPolynomial.IsHomogeneous renaming sum → 𝒹,prod → 𝓊
+open Nat renaming factorial_ne_zero → 𝓅,cast_ne_zero → 𝓒,cast_nonneg → 𝓬,le_div_iff_mul_le → 𝓸,add_sub_add_right → 𝓹,le_refl → 𝓾,cast_injective → 𝔇,factorial_pos → 𝔊,not_lt_of_ge → 𝔍,le_of_not_gt → 𝔎,ne_of_gt → 𝔐,mul_comm → 𝔑,mul_pos → 𝔒,mul_add → 𝔓
+open Polynomial renaming evalRingHom → 𝒝,C → 𝒢,monomial → 𝒧,X → 𝒩,coeff_map → 𝒬,mem_support_iff → 𝒲,eval → 𝒴,coeff_zero → 𝒷,finsetSum_coeff → 𝓈,eval_finsetSum → 𝓉,map → 𝓐,eval_mul → 𝓔,finite_setOfPred_isRoot → 𝓗,eval_C → 𝓘,natDegree_mul_le → 𝓠,dvd_iff_isRoot → 𝓣,induction_on' → 𝓥,X_pow_dvd_iff → 𝓦,ringHom_ext → 𝓪,mem_roots → 𝓯,map_sum → 𝓱,eval_X → 𝓳,ext → 𝓷,support_nonempty → 𝔧,sum → 𝔨,natDegree_sum_le_of_forall_le → 𝔩,natDegree_sub_le → 𝔪,natDegree_prod_le → 𝔫,natDegree_pow_le_of_le → 𝔬,natDegree_map_le → 𝔭,natDegree_le_iff_coeff_eq_zero → 𝔮,mem_span_C_X_sub_C_X_sub_C_iff_eval_eval_eq_zero → 𝔯,map_sub → 𝔰,map_monomial → 𝔱,map_X → 𝔲,map_C → 𝔳,leadingCoeff_ne_zero → 𝔴,eval_zero → 𝔵,eval_sub → 𝔶,eval_map_apply → 𝔷,eval_eq_sum → 𝔸,eval_add → 𝔹,derivative_monomial → 𝔺,coeff_mul_C → 𝔾,coeff_monomial_same → 𝔿,coeff_monomial_of_ne → 𝕀,coeff_monomial → 𝕁,coeff_eq_zero_of_natDegree_lt → 𝕂,coe_evalRingHom → 𝕃,X_ne_zero → 𝕄,X_dvd_iff → 𝕅
+open Real renaming sqrt → 𝒰,mul_self_sqrt → 𝔃
+open Set renaming range → 𝓵,image_singleton → 𝔁,image_insert_eq → 𝔂,mem_ofPred_eq → 𝔉,InjOn → 𝔌,univ → 𝔏
+
 -- Square incidence proof adapted from OpenAI, openai/math 3344da59991ed94f9ba711217b29c1d760badfa6.
 noncomputable section
 namespace OAI.Nagata.AffineMultiplicity
 variable {σ K : Type*} [CommRing K]
 noncomputable def pointIdeal (p : σ → K) : Ideal (MvPolynomial σ K) :=
-  RingHom.ker (MvPolynomial.eval p)
+  RingHom.ker (𝒜 p)
 end OAI.Nagata.AffineMultiplicity
 
 namespace OAI.Nagata.AffineMultiplicity
@@ -48,7 +61,7 @@ end OAI.Nagata.ProjectiveGeometry
 namespace OAI.Nagata.ProjectiveGeometry
 open scoped BigOperators
 abbrev OrderedDistinctPoints (r : ℕ) :=
-  {p : Fin r → PlanePoint // Function.Injective p}
+  {p : Fin r → PlanePoint // 𝒠 p}
 end OAI.Nagata.ProjectiveGeometry
 
 namespace OAI.Nagata.ProjectiveGeometry
@@ -60,8 +73,8 @@ namespace OAI.Nagata.ProjectiveGeometry
 open scoped BigOperators
 def dehomogenize (c : Fin 3) (F : MvPolynomial (Fin 3) ℂ) :
     MvPolynomial (ChartVariables c) ℂ :=
-  MvPolynomial.eval₂ MvPolynomial.C
-    (fun j => if h : j = c then 1 else MvPolynomial.X ⟨j, h⟩) F
+  MvPolynomial.eval₂ 𝒞
+    (fun j => if h : j = c then 1 else 𝒡 ⟨j, h⟩) F
 end OAI.Nagata.ProjectiveGeometry
 
 namespace OAI.Nagata.ProjectiveGeometry
@@ -149,14 +162,14 @@ theorem finite_product_forms {ι : Type*} (s : Finset ι)
       (∏ i ∈ s, F i).IsHomogeneous (∑ i ∈ s, d i) ∧
       (∏ i ∈ s, F i).totalDegree = ∑ i ∈ s, d i := by
   classical
-  have hp : (∏ i ∈ s, F i) ≠ 0 := Finset.prod_ne_zero_iff.mpr hne
-  have hh := MvPolynomial.IsHomogeneous.prod s F d hhom
+  have hp : (∏ i ∈ s, F i) ≠ 0 := 𝒯.mpr hne
+  have hh := 𝓊 s F d hhom
   exact ⟨hp, hh, hh.totalDegree hp⟩
 end OAI.Nagata.W16
 
 namespace OAI.Nagata.Workers.W14
 theorem multiplicity_sum_pos {r d s : ℕ} (hr : 0 < r) (hd : 0 < d)
-    (h : (d : ℝ) * Real.sqrt r ≤ s) : 0 < s := by
+    (h : (d : ℝ) * 𝒰 r ≤ s) : 0 < s := by
   have hr' : (0 : ℝ) < r := by exact_mod_cast hr
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
   have hs' : (0 : ℝ) < s :=
@@ -166,18 +179,18 @@ end OAI.Nagata.Workers.W14
 
 namespace OAI.Nagata.Workers.W14
 theorem symmetrized_ratio_le {r d s : ℕ} (hs : 0 < s)
-    (h : (d : ℝ) * Real.sqrt r ≤ s) :
-    (r : ℝ) * d / s ≤ Real.sqrt r := by
+    (h : (d : ℝ) * 𝒰 r ≤ s) :
+    (r : ℝ) * d / s ≤ 𝒰 r := by
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs
   apply (div_le_iff₀ hs').2
   calc
-    (r : ℝ) * d = Real.sqrt r * ((d : ℝ) * Real.sqrt r) := by
+    (r : ℝ) * d = 𝒰 r * ((d : ℝ) * 𝒰 r) := by
       calc
-        (r : ℝ) * d = (d : ℝ) * (Real.sqrt r * Real.sqrt r) := by
-          rw [Real.mul_self_sqrt (Nat.cast_nonneg r)]
+        (r : ℝ) * d = (d : ℝ) * (𝒰 r * 𝒰 r) := by
+          rw [𝔃 (𝓬 r)]
           exact mul_comm _ _
         _ = _ := by ac_rfl
-    _ ≤ Real.sqrt r * s := mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg _)
+    _ ≤ 𝒰 r * s := mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg _)
 end OAI.Nagata.Workers.W14
 
 namespace OAI.Nagata.Workers.W14
@@ -185,7 +198,7 @@ theorem factorial_ratio_eq {r d s : ℕ} (hr : 0 < r) (hs : 0 < s) :
     ((r.factorial * d : ℕ) : ℝ) / (((r - 1).factorial * s : ℕ) : ℝ) =
       (r : ℝ) * d / s := by
   have hf : ((r - 1).factorial : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.factorial_ne_zero (r - 1))
+    exact_mod_cast (𝓅 (r - 1))
   have hs' : (s : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
   rw [← Nat.mul_factorial_pred hr.ne']
   push_cast
@@ -195,27 +208,25 @@ end OAI.Nagata.Workers.W14
 
 namespace OAI.Nagata.Workers.W14
 theorem factorial_symmetrization {r d s : ℕ} (hr : 0 < r) (hd : 0 < d)
-    (h : (d : ℝ) * Real.sqrt r ≤ s) :
+    (h : (d : ℝ) * 𝒰 r ≤ s) :
     0 < r.factorial * d ∧ 0 < (r - 1).factorial * s ∧
-      ((r.factorial * d : ℕ) : ℝ) / (((r - 1).factorial * s : ℕ) : ℝ) ≤
-        Real.sqrt r := by
+      ((r.factorial * d : ℕ) : ℝ) / (((r - 1).factorial * s : ℕ) : ℝ) ≤ 𝒰 r := by
   have hs := multiplicity_sum_pos hr hd h
-  refine ⟨Nat.mul_pos (Nat.factorial_pos _) hd,
-    Nat.mul_pos (Nat.factorial_pos _) hs, ?_⟩
+  refine ⟨𝔒 (𝔊 _) hd, 𝔒 (𝔊 _) hs, ?_⟩
   rw [factorial_ratio_eq hr hs]
   exact symmetrized_ratio_le hs h
 end OAI.Nagata.Workers.W14
 
 namespace OAI.Nagata.Workers.W14
-theorem sqrt_nat_square (k : ℕ) : Real.sqrt ((k * k : ℕ) : ℝ) = k := by
-  rw [Nat.cast_mul, Real.sqrt_mul_self (Nat.cast_nonneg k)]
+theorem sqrt_nat_square (k : ℕ) : 𝒰 ((k * k : ℕ) : ℝ) = k := by
+  rw [Nat.cast_mul, Real.sqrt_mul_self (𝓬 k)]
 end OAI.Nagata.Workers.W14
 
 namespace OAI.Nagata.Workers.W14
-theorem sqrt_nat_eq_iff (r k : ℕ) : Real.sqrt (r : ℝ) = k ↔ r = k * k := by
+theorem sqrt_nat_eq_iff (r k : ℕ) : 𝒰 (r : ℝ) = k ↔ r = k * k := by
   constructor
   · intro h
-    have hs := Real.mul_self_sqrt (Nat.cast_nonneg r)
+    have hs := 𝔃 (𝓬 r)
     rw [h] at hs
     exact_mod_cast hs.symm
   · rintro rfl
@@ -232,7 +243,7 @@ end OAI.Nagata.Workers.W14
 
 namespace OAI.Nagata.Workers.W14
 theorem square_ratio_le_iff {r k d m : ℕ} (hk : r = k * k) (hm : 0 < m) :
-    (d : ℝ) / m ≤ Real.sqrt r ↔ d ≤ k * m := by
+    (d : ℝ) / m ≤ 𝒰 r ↔ d ≤ k * m := by
   rw [(sqrt_nat_eq_iff r k).2 hk]
   have hmR : (0 : ℝ) < m := by exact_mod_cast hm
   rw [div_le_iff₀ hmR]
@@ -244,7 +255,7 @@ open scoped BigOperators
 theorem permutation_sum_independent {α : Type*} [Fintype α] [DecidableEq α]
     (m : α → ℕ) (i j : α) :
     (∑ σ : Equiv.Perm α, m (σ i)) = ∑ σ : Equiv.Perm α, m (σ j) := by
-  apply Fintype.sum_equiv (Equiv.mulRight (Equiv.swap i j))
+  apply 𝕈 (Equiv.mulRight (Equiv.swap i j))
   intro σ
   simp [Equiv.Perm.mul_apply]
 end OAI.Nagata.W13
@@ -253,20 +264,20 @@ namespace OAI.Nagata.W13
 open scoped BigOperators
 theorem card_mul_permutation_sum {α : Type*} [Fintype α] [DecidableEq α]
     (m : α → ℕ) (i : α) :
-    Fintype.card α * (∑ σ : Equiv.Perm α, m (σ i)) =
-      (Fintype.card α).factorial * ∑ j, m j := by
+    𝓂 α * (∑ σ : Equiv.Perm α, m (σ i)) =
+      (𝓂 α).factorial * ∑ j, m j := by
   calc
-    Fintype.card α * (∑ σ : Equiv.Perm α, m (σ i)) =
+    𝓂 α * (∑ σ : Equiv.Perm α, m (σ i)) =
         ∑ j : α, ∑ σ : Equiv.Perm α, m (σ j) := by
       simp_rw [← permutation_sum_independent m i]
       simp
-    _ = ∑ σ : Equiv.Perm α, ∑ j : α, m (σ j) := Finset.sum_comm
+    _ = ∑ σ : Equiv.Perm α, ∑ j : α, m (σ j) := 𝕠
     _ = ∑ _σ : Equiv.Perm α, ∑ j : α, m j := by
-      apply Finset.sum_congr rfl
+      apply 𝒥 rfl
       intro σ _
       exact Equiv.sum_comp σ m
-    _ = (Fintype.card α).factorial * ∑ j, m j := by
-      simp [Fintype.card_perm]
+    _ = (𝓂 α).factorial * ∑ j, m j := by
+      simp [𝓚]
 end OAI.Nagata.W13
 
 namespace OAI.Nagata.W13
@@ -277,7 +288,7 @@ theorem permutation_sum_multiplicity {r : ℕ} (hr : 0 < r)
       (r - 1).factorial * ∑ j, m j := by
   apply Nat.eq_of_mul_eq_mul_left hr
   have h := card_mul_permutation_sum m i
-  simp only [Fintype.card_fin] at h
+  simp only [𝓏] at h
   have hfac := Nat.factorial_succ (r - 1)
   rw [Nat.sub_add_cancel hr] at hfac
   rw [h, ← Nat.mul_assoc, ← hfac]
@@ -301,13 +312,13 @@ theorem multiplicityAtLeast_prod {ι : Type*} (s : Finset ι)
     (h : ∀ i ∈ s, multiplicityAtLeast (F i) p (m i)) :
     multiplicityAtLeast (∏ i ∈ s, F i) p (∑ i ∈ s, m i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓙 with
   | empty =>
       simpa using multiplicityAtLeast_zero (1 : MvPolynomial (Fin 3) ℂ) p
   | @insert a s ha ih =>
-      simp only [Finset.sum_insert ha, Finset.prod_insert ha]
-      exact multiplicityAtLeast_mul (h a (Finset.mem_insert_self a s))
-        (ih (fun i hi => h i (Finset.mem_insert_of_mem hi)))
+      simp only [𝓿 ha, 𝓻 ha]
+      exact multiplicityAtLeast_mul (h a (𝓄 a s))
+        (ih (fun i hi => h i (𝒻 hi)))
 end OAI.Nagata.W13
 
 namespace OAI.Nagata.W13
@@ -344,12 +355,12 @@ theorem universalSupport_symmetrize {r d : ℕ} (hr : 0 < r)
     fun σ => (Classical.choose_spec (hs σ)).2.1
   have hm : ∀ σ i, multiplicityAtLeast (F σ) (p.val i) (m (σ i)) :=
     fun σ => (Classical.choose_spec (hs σ)).2.2
-  have hp := W16.finite_product_forms Finset.univ F (fun _ => d)
+  have hp := W16.finite_product_forms 𝒽 F (fun _ => d)
     (fun σ _ => hhom σ) (fun σ _ => hne σ)
   refine ⟨∏ σ, F σ, hp.1, ?_, ?_⟩
-  · simpa [Fintype.card_perm] using hp.2.1
+  · simpa [𝓚] using hp.2.1
   · intro i
-    have hi := multiplicityAtLeast_prod Finset.univ (p.val i)
+    have hi := multiplicityAtLeast_prod 𝒽 (p.val i)
       (fun σ => m (σ i)) F (fun σ _ => hm σ i)
     rw [permutation_sum_multiplicity hr m i] at hi
     exact hi
@@ -375,12 +386,12 @@ section
 namespace Nagata.AffineMultiplicity
 variable {σ K : Type*} [CommRing K]
 theorem pointIdeal_mem_iff (p : σ → K) (f : MvPolynomial σ K) :
-    f ∈ pointIdeal p ↔ MvPolynomial.eval p f = 0 := by
+    f ∈ pointIdeal p ↔ 𝒜 p f = 0 := by
   exact RingHom.mem_ker
 theorem pointIdeal_map_of_eval_compatible {τ : Type*}
     (p : σ → K) (q : τ → K)
     (e : MvPolynomial σ K ≃+* MvPolynomial τ K)
-    (h : ∀ f, MvPolynomial.eval q (e f) = MvPolynomial.eval p f) :
+    (h : ∀ f, 𝒜 q (e f) = 𝒜 p f) :
     Ideal.map e (pointIdeal p) = pointIdeal q := by
   ext g
   rw [Ideal.mem_map_of_equiv]
@@ -395,7 +406,7 @@ theorem pointIdeal_map_of_eval_compatible {τ : Type*}
 theorem orderAtLeast_equiv_iff {τ : Type*}
     (p : σ → K) (q : τ → K)
     (e : MvPolynomial σ K ≃+* MvPolynomial τ K)
-    (h : ∀ f, MvPolynomial.eval q (e f) = MvPolynomial.eval p f)
+    (h : ∀ f, 𝒜 q (e f) = 𝒜 p f)
     (m : ℕ) (f : MvPolynomial σ K) :
     orderAtLeast q m (e f) ↔ orderAtLeast p m f := by
   unfold orderAtLeast
@@ -404,9 +415,9 @@ theorem orderAtLeast_equiv_iff {τ : Type*}
 section Field
 variable {F : Type*} [Field F]
 theorem pointIdeal_isMaximal (p : σ → F) : (pointIdeal p).IsMaximal := by
-  apply RingHom.ker_isMaximal_of_surjective (MvPolynomial.eval p)
+  apply RingHom.ker_isMaximal_of_surjective (𝒜 p)
   intro a
-  exact ⟨MvPolynomial.C a, MvPolynomial.eval_C a⟩
+  exact ⟨𝒞 a, 𝔣 a⟩
 end Field
 end Nagata.AffineMultiplicity
 end
@@ -467,18 +478,17 @@ def chartIndexEquiv (c : Fin 3) : Fin 2 ≃ ChartVariables c :=
 def chartCoordinates₂ (c : Fin 3) (p : PlanePoint) : Fin 2 → ℂ :=
   fun j => chartCoordinates c p (chartIndexEquiv c j)
 def chartDehomogenize₂ (c : Fin 3) (F : MvPolynomial (Fin 3) ℂ) :
-    MvPolynomial (Fin 2) ℂ :=
-  MvPolynomial.rename (chartIndexEquiv c).symm (dehomogenize c F)
+    MvPolynomial (Fin 2) ℂ := 𝓑 (chartIndexEquiv c).symm (dehomogenize c F)
 theorem chartDehomogenize₂_eq_eval₂_insertNth (c : Fin 3)
     (F : MvPolynomial (Fin 3) ℂ) :
     chartDehomogenize₂ c F =
-      MvPolynomial.eval₂ MvPolynomial.C (c.insertNth 1 MvPolynomial.X) F := by
+      MvPolynomial.eval₂ 𝒞 (c.insertNth 1 𝒡) F := by
   let e : MvPolynomial (Fin 3) ℂ →+* MvPolynomial (Fin 2) ℂ :=
-    (MvPolynomial.rename (chartIndexEquiv c).symm).toRingHom.comp
-      (MvPolynomial.eval₂Hom MvPolynomial.C
-        (fun j => if h : j = c then 1 else MvPolynomial.X ⟨j, h⟩))
-  have he : e = MvPolynomial.eval₂Hom MvPolynomial.C (c.insertNth 1 MvPolynomial.X) := by
-    apply MvPolynomial.ringHom_ext
+    (𝓑 (chartIndexEquiv c).symm).toRingHom.comp
+      (MvPolynomial.eval₂Hom 𝒞
+        (fun j => if h : j = c then 1 else 𝒡 ⟨j, h⟩))
+  have he : e = MvPolynomial.eval₂Hom 𝒞 (c.insertNth 1 𝒡) := by
+    apply 𝒦
     · intro a
       simp [e]
     · intro j
@@ -492,13 +502,12 @@ theorem orderAtLeast_chartDehomogenize₂_iff (c : Fin 3) (p : PlanePoint)
     (F : MvPolynomial (Fin 3) ℂ) (m : ℕ) :
     AffineMultiplicity.orderAtLeast (chartCoordinates₂ c p) m (chartDehomogenize₂ c F) ↔
       AffineMultiplicity.orderAtLeast (chartCoordinates c p) m (dehomogenize c F) := by
-  let e := (MvPolynomial.renameEquiv ℂ (chartIndexEquiv c).symm).toRingEquiv
-  have he : ∀ f, MvPolynomial.eval (chartCoordinates₂ c p) (e f) =
-      MvPolynomial.eval (chartCoordinates c p) f := by
+  let e := (𝓢 ℂ (chartIndexEquiv c).symm).toRingEquiv
+  have he : ∀ f, 𝒜 (chartCoordinates₂ c p) (e f) = 𝒜 (chartCoordinates c p) f := by
     intro f
-    change MvPolynomial.eval (chartCoordinates₂ c p)
-      (MvPolynomial.rename (chartIndexEquiv c).symm f) = _
-    rw [MvPolynomial.eval_rename]
+    change 𝒜 (chartCoordinates₂ c p)
+      (𝓑 (chartIndexEquiv c).symm f) = _
+    rw [𝔞]
     have hcoords : chartCoordinates₂ c p ∘ (chartIndexEquiv c).symm =
         chartCoordinates c p := by
       funext j
@@ -530,7 +539,7 @@ theorem chartCoordinates₂_chartPoint₂ (c : Fin 3) (z : Fin 2 → ℂ) :
     (chartVector₂_ne_zero c z)) (chartIndexEquiv c j) = z j
   rw [chartCoordinates_mk]
   simp [chartVector₂]
-theorem chartPoint₂_injective (c : Fin 3) : Function.Injective (chartPoint₂ c) := by
+theorem chartPoint₂_injective (c : Fin 3) : 𝒠 (chartPoint₂ c) := by
   intro z w h
   have hcoords := congrArg (chartCoordinates₂ c) h
   simpa only [chartCoordinates₂_chartPoint₂] using hcoords
@@ -557,12 +566,12 @@ namespace Nagata.W16
 theorem homogeneous_eval_scale {σ K : Type*} [CommSemiring K]
     {F : MvPolynomial σ K} {d : ℕ} (hF : F.IsHomogeneous d)
     (x : σ → K) (a : K) :
-    MvPolynomial.eval (fun i => a * x i) F = a ^ d * MvPolynomial.eval x F := by
+    𝒜 (fun i => a * x i) F = a ^ d * 𝒜 x F := by
   classical
-  simp only [MvPolynomial.eval_eq, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [𝔡, 𝒺]
+  apply 𝒥 rfl
   intro u hu
-  simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+  simp only [mul_pow, 𝒵, 𝒳]
   rw [← hF.degree_eq_sum_deg_support hu]
   ac_rfl
 namespace NonzeroHomogeneousForm
@@ -581,21 +590,21 @@ noncomputable section
 namespace Nagata.W16
 open scoped BigOperators
 def binaryAffine (F : MvPolynomial (Fin 2) ℂ) : Polynomial ℂ :=
-  MvPolynomial.eval₂ Polynomial.C (fun i => if i = 0 then Polynomial.X else 1) F
+  MvPolynomial.eval₂ 𝒢 (fun i => if i = 0 then 𝒩 else 1) F
 theorem binaryAffine_eq_sum (F : MvPolynomial (Fin 2) ℂ) :
-    binaryAffine F = ∑ u ∈ F.support, Polynomial.C (F.coeff u) * Polynomial.X ^ u 0 := by
+    binaryAffine F = ∑ u ∈ F.support, 𝒢 (F.coeff u) * 𝒩 ^ u 0 := by
   classical
   rw [binaryAffine, MvPolynomial.eval₂_eq']
-  apply Finset.sum_congr rfl
+  apply 𝒥 rfl
   intro u _
   simp
 theorem binaryAffine_eval (F : MvPolynomial (Fin 2) ℂ) (z : ℂ) :
-    (binaryAffine F).eval z = MvPolynomial.eval (fun i : Fin 2 => if i = 0 then z else 1) F := by
+    (binaryAffine F).eval z = 𝒜 (fun i : Fin 2 => if i = 0 then z else 1) F := by
   classical
-  simp [binaryAffine_eq_sum, MvPolynomial.eval_eq', Polynomial.eval_finsetSum]
+  simp [binaryAffine_eq_sum, 𝓀, 𝓉]
 theorem binaryAffine_normalized {F : MvPolynomial (Fin 2) ℂ} {d : ℕ}
     (hF : F.IsHomogeneous d) (x : Fin 2 → ℂ) (hc : x 1 ≠ 0) :
-    (binaryAffine F).eval (x 0 / x 1) = (x 1)⁻¹ ^ d * MvPolynomial.eval x F := by
+    (binaryAffine F).eval (x 0 / x 1) = (x 1)⁻¹ ^ d * 𝒜 x F := by
   rw [binaryAffine_eval]
   have hcoords : (fun i : Fin 2 => if i = 0 then x 0 / x 1 else 1) =
       fun i => (x 1)⁻¹ * x i := by
@@ -605,18 +614,18 @@ theorem binaryAffine_normalized {F : MvPolynomial (Fin 2) ℂ} {d : ℕ}
   exact homogeneous_eval_scale hF x (x 1)⁻¹
 theorem binaryAffine_eq_zero_imp {F : MvPolynomial (Fin 2) ℂ} {d : ℕ}
     (hF : F.IsHomogeneous d) (hf : binaryAffine F = 0) : F = 0 := by
-  have hmul : MvPolynomial.X 1 * F = 0 := by
-    apply ((MvPolynomial.isHomogeneous_X ℂ (1 : Fin 2)).mul hF).eq_zero_of_forall_eval_eq_zero
+  have hmul : 𝒡 1 * F = 0 := by
+    apply ((𝒨 ℂ (1 : Fin 2)).mul hF).eq_zero_of_forall_eval_eq_zero
     intro x
-    rw [MvPolynomial.eval_mul, MvPolynomial.eval_X]
+    rw [𝔟, 𝓭]
     by_cases hc : x 1 = 0
     · simp [hc]
     · have hval := binaryAffine_normalized hF x hc
-      rw [hf, Polynomial.eval_zero] at hval
-      have hz : MvPolynomial.eval x F = 0 :=
+      rw [hf, 𝔵] at hval
+      have hz : 𝒜 x F = 0 :=
         (mul_eq_zero.mp hval.symm).resolve_left (pow_ne_zero d (inv_ne_zero hc))
       rw [hz, mul_zero]
-  exact (mul_eq_zero.mp hmul).resolve_left (MvPolynomial.X_ne_zero 1)
+  exact (mul_eq_zero.mp hmul).resolve_left (𝓩 1)
 theorem binaryAffine_ne_zero {F : MvPolynomial (Fin 2) ℂ} {d : ℕ}
     (hF : F.IsHomogeneous d) (hf : F ≠ 0) : binaryAffine F ≠ 0 := by
   intro hz
@@ -647,7 +656,7 @@ theorem cycle_products_ne {K : Type*} [Field K] [CharZero K]
     (k t : ℕ) (hk : 0 < k) (ht : 0 < t) :
     (((k : K) + 2) * 3) ^ t ≠ (((k : K) + 3) * 2) ^ t := by
   have hlt : (2 * (k + 3)) ^ t < (3 * (k + 2)) ^ t :=
-    Nat.pow_lt_pow_left (by omega) (Nat.ne_of_gt ht)
+    Nat.pow_lt_pow_left (by omega) (𝔐 ht)
   intro heq
   have heq' : (3 * (k + 2)) ^ t = (2 * (k + 3)) ^ t := by
     exact_mod_cast (show ((3 : K) * ((k : K) + 2)) ^ t =
@@ -730,16 +739,15 @@ noncomputable section
 namespace Nagata.W04.ReducibleSquare
 variable {K : Type*} [Field K]
 def lineSubstitution (i : K) : Fin 3 → Polynomial K :=
-  ![Polynomial.X, Polynomial.C (i ^ 2) - Polynomial.C i * Polynomial.X, 1]
+  ![𝒩, 𝒢 (i ^ 2) - 𝒢 i * 𝒩, 1]
 def lineRestriction (i : K) : MvPolynomial (Fin 3) K →+* Polynomial K :=
-  MvPolynomial.eval₂Hom Polynomial.C (lineSubstitution i)
+  MvPolynomial.eval₂Hom 𝒢 (lineSubstitution i)
 theorem lineRestriction_node_gluing (F : MvPolynomial (Fin 3) K) (i j : K) :
     (lineRestriction i F).eval (i + j) = (lineRestriction j F).eval (i + j) := by
-  change Polynomial.evalRingHom (i + j) (MvPolynomial.eval₂Hom _ _ F) =
-    Polynomial.evalRingHom (i + j) (MvPolynomial.eval₂Hom _ _ F)
+  change 𝒝 (i + j) (MvPolynomial.eval₂Hom _ _ F) = 𝒝 (i + j) (MvPolynomial.eval₂Hom _ _ F)
   rw [MvPolynomial.map_eval₂Hom, MvPolynomial.map_eval₂Hom]
-  have hcoords : (fun v => Polynomial.evalRingHom (i + j) (lineSubstitution i v)) =
-      (fun v => Polynomial.evalRingHom (i + j) (lineSubstitution j v)) := by
+  have hcoords : (fun v => 𝒝 (i + j) (lineSubstitution i v)) =
+      (fun v => 𝒝 (i + j) (lineSubstitution j v)) := by
     funext v
     fin_cases v <;> simp [lineSubstitution]
     ring
@@ -752,7 +760,7 @@ noncomputable section
 namespace Nagata.W04.ReducibleSquare
 open Polynomial
 def markTail {K : Type*} [CommSemiring K] (k : ℕ) : K[X] :=
-  ∏ j ∈ Finset.range (k - 1), (X + C ((j + 2 : ℕ) : K))
+  ∏ j ∈ 𝕣 (k - 1), (X + C ((j + 2 : ℕ) : K))
 def firstMark (k i : ℕ) : ℕ := if i = 0 then k + 1 else 1
 def markPolynomial {K : Type*} [CommSemiring K] (k i : ℕ) : K[X] :=
   (X + C ((firstMark k i : ℕ) : K)) * markTail k
@@ -776,7 +784,7 @@ variable [CharZero K]
 theorem markTail_eval_nat_ne_zero (k n : ℕ) : (markTail k : K[X]).eval (n : K) ≠ 0 := by
   unfold markTail
   rw [eval_prod]
-  apply Finset.prod_ne_zero_iff.mpr
+  apply 𝒯.mpr
   intro j hj
   simp only [eval_add, eval_X, eval_C]
   exact_mod_cast (show n + (j + 2) ≠ 0 by omega)
@@ -794,7 +802,7 @@ theorem marked_linear_factors_coprime (u v : ℕ) (huv : u ≠ v) :
   have huv' : -(u : K) ≠ -(v : K) := by
     intro h
     have h' : (u : K) = (v : K) := neg_injective h
-    exact huv (Nat.cast_injective h')
+    exact huv (𝔇 h')
   simpa only [C_neg, sub_neg_eq_add] using
     (isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr huv').isUnit)
 theorem firstMark_ne_tail (k i j : ℕ) (hj : j < k - 1) : firstMark k i ≠ j + 2 := by
@@ -806,16 +814,16 @@ theorem markPolynomial_pow_dvd (k i t : ℕ) (f : K[X])
     (markPolynomial k i : K[X]) ^ t ∣ f := by
   have htaildiv : (markTail k : K[X]) ^ t ∣ f := by
     unfold markTail
-    rw [← Finset.prod_pow]
-    apply Finset.prod_dvd_of_coprime
+    rw [← 𝕤]
+    apply 𝕥
     · intro u hu v hv huv
       exact (marked_linear_factors_coprime (u + 2) (v + 2) (by omega)).pow
     · intro j hj
-      exact htail j (Finset.mem_range.mp hj)
+      exact htail j (𝔆.mp hj)
   have hcop : IsCoprime (X + C ((firstMark k i : ℕ) : K)) (markTail k : K[X]) := by
     apply IsCoprime.prod_right
     intro j hj
-    exact marked_linear_factors_coprime _ _ (firstMark_ne_tail k i j (Finset.mem_range.mp hj))
+    exact marked_linear_factors_coprime _ _ (firstMark_ne_tail k i j (𝔆.mp hj))
   unfold markPolynomial
   rw [mul_pow]
   exact hcop.pow.mul_dvd hfirst htaildiv
@@ -890,22 +898,22 @@ namespace Nagata.W02
 theorem natDegree_eval₂_le_totalDegree {σ K : Type*} [CommSemiring K]
     (P : MvPolynomial σ K) (f : σ → Polynomial K)
     (hf : ∀ i, (f i).natDegree ≤ 1) :
-    (P.eval₂ Polynomial.C f).natDegree ≤ P.totalDegree := by
+    (P.eval₂ 𝒢 f).natDegree ≤ P.totalDegree := by
   classical
   rw [MvPolynomial.eval₂_eq]
-  apply Polynomial.natDegree_sum_le_of_forall_le
+  apply 𝔩
   intro d hd
   calc
-    (Polynomial.C (P.coeff d) * ∏ i ∈ d.support, f i ^ d i).natDegree ≤
-        (Polynomial.C (P.coeff d)).natDegree +
-          (∏ i ∈ d.support, f i ^ d i).natDegree := Polynomial.natDegree_mul_le
+    (𝒢 (P.coeff d) * ∏ i ∈ d.support, f i ^ d i).natDegree ≤
+        (𝒢 (P.coeff d)).natDegree +
+          (∏ i ∈ d.support, f i ^ d i).natDegree := 𝓠
     _ = (∏ i ∈ d.support, f i ^ d i).natDegree := by simp
-    _ ≤ ∑ i ∈ d.support, (f i ^ d i).natDegree := Polynomial.natDegree_prod_le _ _
+    _ ≤ ∑ i ∈ d.support, (f i ^ d i).natDegree := 𝔫 _ _
     _ ≤ ∑ i ∈ d.support, d i := by
-      apply Finset.sum_le_sum
+      apply 𝕞
       intro i hi
-      simpa using Polynomial.natDegree_pow_le_of_le (d i) (hf i)
-    _ ≤ P.totalDegree := MvPolynomial.le_totalDegree hd
+      simpa using 𝔬 (d i) (hf i)
+    _ ≤ P.totalDegree := 𝔘 hd
 end Nagata.W02
 end
 end
@@ -917,9 +925,9 @@ instance degreeExponentFintype (k : ℕ) : Fintype (DegreeExponent k) :=
   ((Finsupp.finite_of_degree_le (σ := Fin 3) k).subset
     (fun _ h => le_of_eq h)).fintype
 def homogeneousCoefficientEquiv (R : Type*) [CommRing R] (k : ℕ) :
-    MvPolynomial.homogeneousSubmodule (Fin 3) R k ≃ₗ[R] (DegreeExponent k →₀ R) :=
+    𝒣 (Fin 3) R k ≃ₗ[R] (DegreeExponent k →₀ R) :=
   (LinearEquiv.ofEq _ _
-    (MvPolynomial.homogeneousSubmodule_eq_finsupp_supported (Fin 3) R k)).trans
+    (𝔛 (Fin 3) R k)).trans
       (AddMonoidAlgebra.supportedEquivFinsupp {d : Fin 3 →₀ ℕ | d.degree = k})
 end Nagata.W02
 end
@@ -928,29 +936,27 @@ section
 noncomputable section
 namespace Nagata.W02
 def degreeExponentEquiv (k : ℕ) :
-    DegreeExponent k ≃ ↥(Finset.finsuppAntidiag (Finset.univ : Finset (Fin 3)) k) where
+    DegreeExponent k ≃ ↥(𝕬 (𝒽 : Finset (Fin 3)) k) where
   toFun d := ⟨d.val, by
-    rw [Finset.mem_finsuppAntidiag]
-    exact ⟨by simpa only [← Finsupp.degree_eq_sum] using d.property,
-      Finset.subset_univ _⟩⟩
+    rw [𝓫]
+    exact ⟨by simpa only [← Finsupp.degree_eq_sum] using d.property, 𝕢 _⟩⟩
   invFun d := ⟨d.val, by
-    have hd := (Finset.mem_finsuppAntidiag.mp d.property).1
+    have hd := (𝓫.mp d.property).1
     simpa only [← Finsupp.degree_eq_sum] using hd⟩
   left_inv _ := rfl
   right_inv _ := rfl
 theorem card_degreeExponent (k : ℕ) :
-    Fintype.card (DegreeExponent k) = (k + 2).choose 2 := by
-  rw [Fintype.card_congr (degreeExponentEquiv k), Fintype.card_coe,
-    Finset.card_finsuppAntidiag_nat_eq_choose]
-  simp only [Finset.card_univ, Fintype.card_fin]
+    𝓂 (DegreeExponent k) = (k + 2).choose 2 := by
+  rw [𝕌 (degreeExponentEquiv k), 𝕍, 𝕱]
+  simp only [𝓡, 𝓏]
   have he : 3 + k - 1 = k + 2 := by omega
   rw [he]
   exact Nat.choose_symm_add
 instance homogeneousFiniteDimensional (K : Type*) [Field K] (k : ℕ) :
-    FiniteDimensional K (MvPolynomial.homogeneousSubmodule (Fin 3) K k) :=
+    FiniteDimensional K (𝒣 (Fin 3) K k) :=
   (homogeneousCoefficientEquiv K k).symm.finiteDimensional
 theorem finrank_homogeneousSubmodule (K : Type*) [Field K] (k : ℕ) :
-    Module.finrank K (MvPolynomial.homogeneousSubmodule (Fin 3) K k) =
+    Module.finrank K (𝒣 (Fin 3) K k) =
       (k + 2).choose 2 := by
   rw [(homogeneousCoefficientEquiv K k).finrank_eq,
     Module.finrank_finsupp_self, card_degreeExponent]
@@ -979,11 +985,11 @@ theorem lineSubstitution_natDegree_le {K : Type*} [Field K] (i : K) (j : Fin 3) 
     (lineSubstitution i j).natDegree ≤ 1 := by
   fin_cases j
   · simp [lineSubstitution]
-  · change (Polynomial.C (i ^ 2) - Polynomial.C i * Polynomial.X).natDegree ≤ 1
-    apply (Polynomial.natDegree_sub_le _ _).trans
+  · change (𝒢 (i ^ 2) - 𝒢 i * 𝒩).natDegree ≤ 1
+    apply (𝔪 _ _).trans
     apply max_le
     · simp
-    · exact (Polynomial.natDegree_mul_le).trans (by simp)
+    · exact (𝓠).trans (by simp)
   · simp [lineSubstitution]
 theorem lineRestriction_natDegree_le_totalDegree {K : Type*} [Field K]
     (i : K) (P : MvPolynomial (Fin 3) K) :
@@ -1040,11 +1046,11 @@ theorem mem_monomial_span_iff {p : MvPolynomial σ R} {s : Set (σ →₀ ℕ)} 
   let J : Ideal (MvPolynomial σ R) :=
     { carrier := {f | ∀ a ∈ f.support, ∃ g ∈ s, g ≤ a}
       add_mem' {x y} hx hy a ha :=
-        (Finset.mem_union.mp (Finsupp.support_add ha)).elim (hx a) (hy a)
+        (𝕧.mp (Finsupp.support_add ha)).elim (hx a) (hy a)
       zero_mem' := by simp
       smul_mem' x y hy a ha := by
         change a ∈ (x*y).support at ha
-        obtain ⟨u, hu, v, hv, rfl⟩ := Finset.mem_add.mp (support_mul x y ha)
+        obtain ⟨u, hu, v, hv, rfl⟩ := 𝕪.mp (support_mul x y ha)
         obtain ⟨g,hg,hgv⟩ := hy v hv
         exact ⟨g,hg,hgv.trans (le_add_of_nonneg_left zero_le)⟩ }
   change _ ↔ p ∈ J
@@ -1052,7 +1058,7 @@ theorem mem_monomial_span_iff {p : MvPolynomial σ R} {s : Set (σ →₀ ℕ)} 
   · suffices Ideal.span ((fun a => monomial a (1 : R)) '' s) ≤ J from @this p
     rw [Ideal.span_le]
     rintro _ ⟨g,hg,rfl⟩ a ha
-    have heq : a = g := Finset.mem_singleton.mp (support_monomial_subset ha)
+    have heq : a = g := 𝕨.mp (support_monomial_subset ha)
     exact ⟨g,hg,heq ▸ le_rfl⟩
   · intro hp
     rw [p.as_sum]
@@ -1063,7 +1069,7 @@ theorem mem_monomial_span_iff {p : MvPolynomial σ R} {s : Set (σ →₀ ℕ)} 
     have hgen : monomial g (1:R) ∈ Ideal.span ((fun a => monomial a (1:R)) '' s) :=
       Ideal.subset_span ⟨g,hg,rfl⟩
     have hprod := Ideal.mul_mem_left _ (monomial c (p.coeff a)) hgen
-    simpa [MvPolynomial.monomial_mul, hc, add_comm] using hprod
+    simpa [𝔖, hc, add_comm] using hprod
 end Nagata.Workers.W30
 end
 section
@@ -1078,10 +1084,10 @@ theorem generatorDivides_iff {q m ell b : Nat} :
     have hsub : m - b ≤ m - k := by omega
     exact Nat.le_trans (Nat.mul_le_mul_left q hsub) hell
   · rintro (hmb | hell)
-    · exact ⟨m, Nat.le_refl m, by simp, hmb⟩
+    · exact ⟨m, 𝓾 m, by simp, hmb⟩
     · by_cases hbm : b ≤ m
-      · exact ⟨b, hbm, hell, Nat.le_refl b⟩
-      · exact ⟨m, Nat.le_refl m, by simp, by omega⟩
+      · exact ⟨b, hbm, hell, 𝓾 b⟩
+      · exact ⟨m, 𝓾 m, by simp, by omega⟩
 theorem not_generatorDivides_iff {q m ell b : Nat} :
     ¬ GeneratorDivides q m ell b ↔ b < m ∧ ell < q * (m - b) := by
   rw [generatorDivides_iff]
@@ -1105,7 +1111,7 @@ theorem pair_set_pow (x y : A) (m : ℕ) :
   | succ m ih =>
     rw [pow_succ, ih]
     ext z
-    simp only [Set.mem_mul, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    simp only [Set.mem_mul, 𝔉, Set.mem_insert_iff, Set.mem_singleton_iff]
     constructor
     · rintro ⟨a, ⟨k, hk, rfl⟩, c, hc, rfl⟩
       rcases hc with rfl | rfl
@@ -1114,7 +1120,7 @@ theorem pair_set_pow (x y : A) (m : ℕ) :
         rw [hsub, pow_succ]
         ac_rfl
       · refine ⟨k + 1, by omega, ?_⟩
-        rw [Nat.add_sub_add_right, pow_succ]
+        rw [𝓹, pow_succ]
         ac_rfl
     · rintro ⟨k, hk, rfl⟩
       cases k with
@@ -1123,7 +1129,7 @@ theorem pair_set_pow (x y : A) (m : ℕ) :
         simp [pow_succ]
       | succ k =>
         refine ⟨x ^ (m - k) * y ^ k, ⟨k, by omega, rfl⟩, y, Or.inr rfl, ?_⟩
-        rw [Nat.add_sub_add_right, pow_succ]
+        rw [𝓹, pow_succ]
         ac_rfl
 theorem pair_ideal_pow (x y : A) (m : ℕ) :
     (Ideal.span {x,y}) ^ m =
@@ -1157,7 +1163,7 @@ lemma exponentPair_le_iff {ell b : ℕ} {a : Fin 2 →₀ ℕ} :
     · have hj : j = 0 := Subsingleton.elim _ _
       subst j
       simpa using h1
-lemma exponentPair_injective : Function.Injective (fun p : ℕ × ℕ => exponentPair p.1 p.2) := by
+lemma exponentPair_injective : 𝒠 (fun p : ℕ × ℕ => exponentPair p.1 p.2) := by
   intro p t h
   apply Prod.ext
   · simpa using congrArg (fun a : Fin 2 →₀ ℕ => a 0) h
@@ -1165,12 +1171,12 @@ lemma exponentPair_injective : Function.Injective (fun p : ℕ × ℕ => exponen
 noncomputable def jetExponent {q m : ℕ} (i : JetIndex q m) : Fin 2 →₀ ℕ :=
   exponentPair i.2.val i.1.val
 theorem jetIndexPair_injective {q m : ℕ} :
-    Function.Injective (@jetIndexPair q m) := by
+    𝒠 (@jetIndexPair q m) := by
   intro i j h
   apply (jetIndexEquivPairs q m).injective
   exact Subtype.ext h
 theorem jetExponent_injective {q m : ℕ} :
-    Function.Injective (@jetExponent q m) := by
+    𝒠 (@jetExponent q m) := by
   intro i j h
   apply jetIndexPair_injective
   exact exponentPair_injective h
@@ -1244,7 +1250,7 @@ namespace Nagata.Workers.W30
 open MvPolynomial
 variable {R : Type*} [CommRing R]
 lemma range_X_fin_two :
-    Set.range (X : Fin 2 → Bivariate R) = {X 0, X 1} := by
+    𝓵 (X : Fin 2 → Bivariate R) = {X 0, X 1} := by
   ext p
   constructor
   · rintro ⟨i,rfl⟩
@@ -1257,7 +1263,7 @@ lemma range_X_fin_two :
     · exact ⟨0,rfl⟩
     · exact ⟨1,rfl⟩
 theorem mem_originIdeal_pow_iff (m : ℕ) (p : Bivariate R) :
-    p ∈ (Ideal.span (Set.range (X : Fin 2 → Bivariate R))) ^ m ↔
+    p ∈ (Ideal.span (𝓵 (X : Fin 2 → Bivariate R))) ^ m ↔
       ∀ ell b : ℕ, ell + b < m → p.coeff (exponentPair ell b) = 0 := by
   have hbase := mem_collisionIdeal_iff_coefficients (R := R) 1 m p
   simp only [collisionIdeal, pow_one, Nat.one_mul, range_X_fin_two] at hbase ⊢
@@ -1281,16 +1287,16 @@ section
 namespace Nagata.AffineMultiplicity
 variable {σ R : Type*} [CommRing R]
 noncomputable def translateHom (p : σ → R) : MvPolynomial σ R →+* MvPolynomial σ R :=
-  MvPolynomial.eval₂Hom MvPolynomial.C (fun i => MvPolynomial.X i + MvPolynomial.C (p i))
+  MvPolynomial.eval₂Hom 𝒞 (fun i => 𝒡 i + 𝒞 (p i))
 @[simp] theorem translateHom_C (p : σ → R) (a : R) :
-    translateHom p (MvPolynomial.C a) = MvPolynomial.C a := by
+    translateHom p (𝒞 a) = 𝒞 a := by
   simp [translateHom]
 @[simp] theorem translateHom_X (p : σ → R) (i : σ) :
-    translateHom p (MvPolynomial.X i) = MvPolynomial.X i + MvPolynomial.C (p i) := by
+    translateHom p (𝒡 i) = 𝒡 i + 𝒞 (p i) := by
   simp [translateHom]
 theorem translateHom_neg_comp (p : σ → R) :
     (translateHom (-p)).comp (translateHom p) = RingHom.id _ := by
-  apply MvPolynomial.ringHom_ext
+  apply 𝒦
   · intro a; simp
   · intro i; simp [add_assoc]
 theorem translateHom_comp_neg (p : σ → R) :
@@ -1302,10 +1308,9 @@ noncomputable def translateEquiv (p : σ → R) : MvPolynomial σ R ≃+* MvPoly
     left_inv := fun f => RingHom.congr_fun (translateHom_neg_comp p) f
     right_inv := fun f => RingHom.congr_fun (translateHom_comp_neg p) f }
 theorem eval_zero_translate (p : σ → R) (f : MvPolynomial σ R) :
-    MvPolynomial.eval (0 : σ → R) (translateHom p f) = MvPolynomial.eval p f := by
-  have h : (MvPolynomial.eval (0 : σ → R)).comp (translateHom p) =
-      MvPolynomial.eval p := by
-    apply MvPolynomial.ringHom_ext
+    𝒜 (0 : σ → R) (translateHom p f) = 𝒜 p f := by
+  have h : (𝒜 (0 : σ → R)).comp (translateHom p) = 𝒜 p := by
+    apply 𝒦
     · intro a; simp
     · intro i; simp
   exact RingHom.congr_fun h f
@@ -1315,10 +1320,9 @@ section
 namespace Nagata.AffineMultiplicity
 variable {σ R : Type*} [CommRing R]
 theorem eval_translate (p x : σ → R) (f : MvPolynomial σ R) :
-    MvPolynomial.eval x (translateHom p f) = MvPolynomial.eval (x + p) f := by
-  have h : (MvPolynomial.eval x).comp (translateHom p) =
-      MvPolynomial.eval (x + p) := by
-    apply MvPolynomial.ringHom_ext
+    𝒜 x (translateHom p f) = 𝒜 (x + p) f := by
+  have h : (𝒜 x).comp (translateHom p) = 𝒜 (x + p) := by
+    apply 𝒦
     · intro a; simp
     · intro i; simp
   exact RingHom.congr_fun h f
@@ -1342,9 +1346,9 @@ namespace Nagata.AffineMultiplicity
 variable {R : Type*} [CommRing R]
 theorem pointIdeal_finTwo_zero :
     pointIdeal (0 : Fin 2 → R) =
-      Ideal.span (Set.range (MvPolynomial.X : Fin 2 → MvPolynomial (Fin 2) R)) := by
+      Ideal.span (𝓵 (𝒡 : Fin 2 → MvPolynomial (Fin 2) R)) := by
   ext f
-  rw [pointIdeal_mem_iff, MvPolynomial.eval_zero]
+  rw [pointIdeal_mem_iff, 𝓧]
   change f.coeff 0 = 0 ↔ _
   have h := Nagata.Workers.W30.mem_originIdeal_pow_iff 1 f
   simp only [pow_one] at h
@@ -1404,13 +1408,13 @@ theorem coefficientEquation_add (A : Matrix ρ κ (MvPolynomial σ R))
     (p : σ → R) (c c' : κ → R) (row : ρ) :
     coefficientEquation A p (c + c') row =
       coefficientEquation A p c row + coefficientEquation A p c' row := by
-  simp [coefficientEquation, mul_add, Finset.sum_add_distrib]
+  simp [coefficientEquation, mul_add, 𝕡]
 theorem coefficientEquation_smul (A : Matrix ρ κ (MvPolynomial σ R))
     (p : σ → R) (a : R) (c : κ → R) (row : ρ) :
     coefficientEquation A p (a • c) row = a * coefficientEquation A p c row := by
   simp only [coefficientEquation, Pi.smul_apply, smul_eq_mul]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝒺]
+  apply 𝒥 rfl
   intro col _
   exact mul_left_comm _ _ _
 def coefficientLinearMap (A : Matrix ρ κ (MvPolynomial σ R)) (p : σ → R) :
@@ -1468,11 +1472,11 @@ def universalJetCoefficient (i : ι) (s : Fin 2 →₀ ℕ)
   (universalTranslate i f).coeff s
 theorem map_universalTranslate (p : ι × Fin 2 → R) (i : ι)
     (f : MvPolynomial (Fin 2) R) :
-    MvPolynomial.map (eval p) (universalTranslate i f) =
+    𝓲 (eval p) (universalTranslate i f) =
       eval₂Hom C (fun j => X j + C (p (i, j))) f := by
-  have h : (MvPolynomial.map (eval p)).comp (universalTranslate i) =
+  have h : (𝓲 (eval p)).comp (universalTranslate i) =
       eval₂Hom C (fun j => X j + C (p (i, j))) := by
-    apply MvPolynomial.ringHom_ext
+    apply 𝒦
     · intro a
       simp [universalTranslate]
     · intro j
@@ -1700,7 +1704,7 @@ theorem comp_coeff_eq_zero_below
   simp only [FormalMultilinearSeries.comp, sum_apply,
     FormalMultilinearSeries.compAlongComposition_apply,
     zero_apply]
-  apply Finset.sum_eq_zero
+  apply 𝓌
   intro c hc
   rw [hq c.length (lt_of_le_of_lt c.length_le hn)]
   rfl
@@ -1812,11 +1816,10 @@ theorem powerSeries_diagonal_zero_of_iteratedFDeriv_zero
   obtain ⟨r, hr⟩ := hp
   have he := hr.iteratedFDeriv_eq_sum_of_completeSpace (fun _ : Fin n => v)
   have hz : n.factorial • p n (fun _ => v) = 0 := by
-    simpa only [hn, zero_apply, Finset.sum_const,
-      Finset.card_univ, Fintype.card_perm, Fintype.card_fin] using he.symm
+    simpa only [hn, zero_apply, 𝔄, 𝓡, 𝓚, 𝓏] using he.symm
   have hz' : (n.factorial : 𝕜) • p n (fun _ => v) = 0 := by
     simpa only [Nat.cast_smul_eq_nsmul] using hz
-  exact (smul_eq_zero.mp hz').resolve_left (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))
+  exact (smul_eq_zero.mp hz').resolve_left (𝓒.mpr (𝓅 n))
 theorem analytic_order_of_iteratedFDeriv_zero
     {f : E → F} {x : E} (hf : AnalyticAt 𝕜 f x) (m : ℕ)
     (hz : ∀ n < m, iteratedFDeriv 𝕜 n f x = 0) :
@@ -1882,12 +1885,12 @@ variable {𝕜 P E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 theorem contDiffAt_parameter_iteratedFDeriv
     (family : P → E → F) (p : P × E)
-    (hf : ContDiffAt 𝕜 ∞ (Function.uncurry family) p) (n : Nat) :
+    (hf : ContDiffAt 𝕜 ∞ (𝓎 family) p) (n : Nat) :
     ContDiffAt 𝕜 ∞ (fun q : P × E => iteratedFDeriv 𝕜 n (family q.1) q.2) p := by
   induction n with
   | zero =>
-    simpa only [iteratedFDeriv_zero_eq_comp, Function.comp_def,
-      LinearIsometryEquiv.coe_coe'', Function.uncurry_def] using
+    simpa only [iteratedFDeriv_zero_eq_comp, 𝒸,
+      LinearIsometryEquiv.coe_coe'', 𝕇] using
       hf.continuousLinearMap_comp
         ((continuousMultilinearCurryFin0 𝕜 E F).symm :
           F →L[𝕜] E [×0]→L[𝕜] F)
@@ -1901,16 +1904,16 @@ theorem contDiffAt_parameter_iteratedFDeriv
         have ih' : ContDiffAt 𝕜 ∞
             (fun q : P × E => iteratedFDeriv 𝕜 n (family q.1) q.2) (p.1, p.2) := by
           simpa only [Prod.eta] using ih
-        simpa only [Function.comp_def] using ih'.comp (p, p.2) hprojection
+        simpa only [𝒸] using ih'.comp (p, p.2) hprojection
     have hd : ContDiffAt 𝕜 ∞
         (fun q : P × E => fderiv 𝕜 (iteratedFDeriv 𝕜 n (family q.1)) q.2) p :=
       hjoint.fderiv contDiffAt_snd (by simp)
-    simpa only [iteratedFDeriv_succ_eq_comp_left, Function.comp_def] using
+    simpa only [iteratedFDeriv_succ_eq_comp_left, 𝒸] using
       (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (n + 1) => E) F).symm.contDiff.contDiffAt.comp
         p hd
 theorem analytic_moving_derivative_continuousAt [CompleteSpace F]
     (family : P → E → F) (center : P → E) (s₀ : P)
-    (hf : AnalyticAt 𝕜 (Function.uncurry family) (s₀, center s₀))
+    (hf : AnalyticAt 𝕜 (𝓎 family) (s₀, center s₀))
     (hc : ContinuousAt center s₀) (n : Nat) :
     ContinuousAt (fun s => iteratedFDeriv 𝕜 n (family s) (center s)) s₀ := by
   have hpartial : ContinuousAt
@@ -1918,11 +1921,11 @@ theorem analytic_moving_derivative_continuousAt [CompleteSpace F]
     (contDiffAt_parameter_iteratedFDeriv family (s₀, center s₀) hf.contDiffAt n).continuousAt
   have hcurve : ContinuousAt (fun s : P => (s, center s)) s₀ :=
     continuousAt_id.prodMk hc
-  simpa only [Function.comp_def] using hpartial.comp (f := fun s : P => (s, center s)) hcurve
+  simpa only [𝒸] using hpartial.comp (f := fun s : P => (s, center s)) hcurve
 theorem analytic_local_cofinite_moving_derivative_jets [CompleteSpace F]
     (family : 𝕜 → E → F) (center : 𝕜 → E) (s₀ : 𝕜)
     (exceptional : Finset 𝕜) (m : Nat)
-    (hf : AnalyticAt 𝕜 (Function.uncurry family) (s₀, center s₀))
+    (hf : AnalyticAt 𝕜 (𝓎 family) (s₀, center s₀))
     (hc : ContinuousAt center s₀)
     (hjets : ∀ᶠ s in nhds s₀, s ∉ exceptional → ∀ n < m,
       iteratedFDeriv 𝕜 n (family s) (center s) = 0) :
@@ -1988,7 +1991,7 @@ theorem analytic_pullback_taylor_vanishing
   rw [iteratedFDeriv_comp (hH.contDiffAt (n := (n : WithTop ℕ∞)))
     (hγ.contDiffAt (n := (n : WithTop ℕ∞))) le_rfl]
   unfold FormalMultilinearSeries.taylorComp
-  apply Finset.sum_eq_zero
+  apply 𝓌
   intro c _
   ext
   simp only [FormalMultilinearSeries.compAlongOrderedFinpartition_apply, ftaylorSeries]
@@ -2010,7 +2013,7 @@ theorem transverse_restriction_order_of_total_taylor_vanishing
     intro j hj
     exact directionalIterate_taylor_vanishing hH (0, 1) m b hvan j (by omega)
   have hz := analytic_pullback_taylor_vanishing (γ := fun x : ℂ => (x, (0 : ℂ))) (p := ξ) hG hγ (m - b) hv n hn
-  simpa only [Function.comp_def, zero_apply] using congrArg (fun L => L (fun _ => (1 : ℂ))) hz
+  simpa only [𝒸, zero_apply] using congrArg (fun L => L (fun _ => (1 : ℂ))) hz
 theorem directionalIterate_vertical_eq_iteratedDeriv
     {H : (ℂ × ℂ) → ℂ} {x y : ℂ} (hH : AnalyticAt ℂ H (x, y)) (b : ℕ) :
     directionalIterate (0, 1) b H (x, y) =
@@ -2166,7 +2169,7 @@ theorem monomial_hasAnalyticOrderAtLeast (a b m : ℕ) (hm : m ≤ a + b) :
     simpa only [map_zero] using q.hasFiniteFPowerSeriesOnBall.toHasFPowerSeriesOnBall.hasFPowerSeriesAt
   have hfun : (q ∘ u) = (fun x : ℂ × ℂ => x.1 ^ a * x.2 ^ b) := by
     funext x
-    simp only [q, u, Function.comp_apply, ContinuousMultilinearMap.mkPiAlgebra_apply,
+    simp only [q, u, 𝓴, ContinuousMultilinearMap.mkPiAlgebra_apply,
       ContinuousLinearMap.pi_apply]
     rw [Fin.prod_univ_add]
     simp
@@ -2183,12 +2186,12 @@ theorem analytic_order_finset_sum {ι : Type*} (s : Finset ι)
     (hf : ∀ i ∈ s, HasAnalyticOrderAtLeast (𝕜 := ℂ) (f i) 0 m) :
     HasAnalyticOrderAtLeast (𝕜 := ℂ) (fun x => ∑ i ∈ s, f i x) 0 m := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝓙 with
   | empty => simpa using analytic_order_zero m
   | @insert i s hi ih =>
-      have hsum := analytic_order_add (hf i (Finset.mem_insert_self i s))
-        (ih (fun j hj => hf j (Finset.mem_insert_of_mem hj)))
-      simpa only [Finset.sum_insert hi, Pi.add_def] using hsum
+      have hsum := analytic_order_add (hf i (𝓄 i s))
+        (ih (fun j hj => hf j (𝒻 hj)))
+      simpa only [𝓿 hi, Pi.add_def] using hsum
 end Nagata.Workers.W28
 end
 end
@@ -2200,12 +2203,12 @@ theorem eval_hasAnalyticOrderAtLeast_of_coeff
     (P : MvPolynomial (Fin 2) ℂ) (m : ℕ)
     (hcoeff : ∀ ell b, ell + b < m → P.coeff (Nagata.Workers.W30.exponentPair ell b) = 0) :
     HasAnalyticOrderAtLeast (𝕜 := ℂ)
-      (fun x : ℂ × ℂ => MvPolynomial.eval (fun i => if i = 0 then x.1 else x.2) P) 0 m := by
+      (fun x : ℂ × ℂ => 𝒜 (fun i => if i = 0 then x.1 else x.2) P) 0 m := by
   have hterm (d : Fin 2 →₀ ℕ) (hd : d ∈ P.support) :
       HasAnalyticOrderAtLeast (𝕜 := ℂ)
         (fun x : ℂ × ℂ => P.coeff d * (x.1 ^ d 0 * x.2 ^ d 1)) 0 m := by
     have hdegree : m ≤ d 0 + d 1 := by
-      have hnonzero : P.coeff d ≠ 0 := MvPolynomial.mem_support_iff.mp hd
+      have hnonzero : P.coeff d ≠ 0 := 𝔗.mp hd
       have hnot : ¬d 0 + d 1 < m := by
         intro h
         apply hnonzero
@@ -2217,7 +2220,7 @@ theorem eval_hasAnalyticOrderAtLeast_of_coeff
     (fun d (x : ℂ × ℂ) => P.coeff d * (x.1 ^ d 0 * x.2 ^ d 1)) m hterm
   convert hsum using 1
   funext x
-  rw [MvPolynomial.eval_eq']
+  rw [𝓀]
   simp [Fin.prod_univ_two]
 end Nagata.Workers.W28
 end
@@ -2230,7 +2233,7 @@ theorem polynomial_order_implies_analytic_order
     (hP : Nagata.AffineMultiplicity.orderAtLeast
       (fun i : Fin 2 => if i = 0 then p.1 else p.2) m P) :
     HasAnalyticOrderAtLeast (𝕜 := ℂ)
-      (fun x : ℂ × ℂ => MvPolynomial.eval (fun i => if i = 0 then x.1 else x.2) P) p m := by
+      (fun x : ℂ × ℂ => 𝒜 (fun i => if i = 0 then x.1 else x.2) P) p m := by
   let pv : Fin 2 → ℂ := fun i => if i = 0 then p.1 else p.2
   have hc := (Nagata.AffineMultiplicity.orderAtLeast_finTwo_iff_taylor_coeff pv m P).mp hP
   obtain ⟨q, hq, hz⟩ := eval_hasAnalyticOrderAtLeast_of_coeff
@@ -2239,10 +2242,10 @@ theorem polynomial_order_implies_analytic_order
   have hs := hq.comp_sub p
   simp only [zero_add] at hs
   apply hs.congr
-  exact Filter.Eventually.of_forall fun x => by
+  exact 𝒭 fun x => by
     dsimp only
     rw [Nagata.AffineMultiplicity.eval_translate]
-    apply congrArg (fun v : Fin 2 → ℂ => MvPolynomial.eval v P)
+    apply congrArg (fun v : Fin 2 → ℂ => 𝒜 v P)
     funext i
     by_cases hi : i = 0 <;> simp [pv, hi]
 end Nagata.Workers.W28
@@ -2255,8 +2258,7 @@ section
 noncomputable section
 namespace Nagata.Workers.W28
 abbrev ComplexPlane := ℂ × ℂ
-def planePolynomialEval (G : MvPolynomial (Fin 2) ℂ) (z : ComplexPlane) : ℂ :=
-  MvPolynomial.eval (fun i => if i = 0 then z.1 else z.2) G
+def planePolynomialEval (G : MvPolynomial (Fin 2) ℂ) (z : ComplexPlane) : ℂ := 𝒜 (fun i => if i = 0 then z.1 else z.2) G
 def polynomialNormalCoordinates (G : MvPolynomial (Fin 2) ℂ)
     (z : ComplexPlane) : ComplexPlane := (z.1, planePolynomialEval G z)
 theorem planePolynomialEval_analyticAt (G : MvPolynomial (Fin 2) ℂ)
@@ -2319,17 +2321,17 @@ noncomputable section
 namespace Nagata.Workers.W28
 def polynomialGradient (G : MvPolynomial (Fin 2) ℂ) (p : ComplexPlane) :
     ComplexPlane →L[ℂ] ℂ :=
-  planePolynomialEval (MvPolynomial.pderiv 0 G) p • ContinuousLinearMap.fst ℂ ℂ ℂ +
-  planePolynomialEval (MvPolynomial.pderiv 1 G) p • ContinuousLinearMap.snd ℂ ℂ ℂ
+  planePolynomialEval (𝒤 0 G) p • ContinuousLinearMap.fst ℂ ℂ ℂ +
+  planePolynomialEval (𝒤 1 G) p • ContinuousLinearMap.snd ℂ ℂ ℂ
 theorem planePolynomialEval_hasFDerivAt (G : MvPolynomial (Fin 2) ℂ)
     (p : ComplexPlane) :
     HasFDerivAt (planePolynomialEval G) (polynomialGradient G p) p := by
-  induction G using MvPolynomial.induction_on with
+  induction G using 𝔚 with
   | C a =>
-      have hf : planePolynomialEval (MvPolynomial.C a) = fun _ : ComplexPlane => a := by
+      have hf : planePolynomialEval (𝒞 a) = fun _ : ComplexPlane => a := by
         funext z
         simp [planePolynomialEval]
-      have hg : polynomialGradient (MvPolynomial.C a) p = 0 := by
+      have hg : polynomialGradient (𝒞 a) p = 0 := by
         apply ContinuousLinearMap.ext
         intro z
         simp [polynomialGradient, planePolynomialEval]
@@ -2348,30 +2350,30 @@ theorem planePolynomialEval_hasFDerivAt (G : MvPolynomial (Fin 2) ℂ)
       exact hP.add hQ
   | mul_X P i hP =>
       fin_cases i
-      · have hf : planePolynomialEval (P * MvPolynomial.X 0) = fun z => planePolynomialEval P z * z.1 := by
+      · have hf : planePolynomialEval (P * 𝒡 0) = fun z => planePolynomialEval P z * z.1 := by
           funext z
           simp [planePolynomialEval]
-        have hg : polynomialGradient (P * MvPolynomial.X 0) p =
+        have hg : polynomialGradient (P * 𝒡 0) p =
             planePolynomialEval P p • ContinuousLinearMap.fst ℂ ℂ ℂ +
               p.1 • polynomialGradient P p := by
           apply ContinuousLinearMap.ext
           intro z
           simp [polynomialGradient, planePolynomialEval]
           ring
-        change HasFDerivAt (planePolynomialEval (P * MvPolynomial.X (0 : Fin 2))) (polynomialGradient (P * MvPolynomial.X (0 : Fin 2)) p) p
+        change HasFDerivAt (planePolynomialEval (P * 𝒡 (0 : Fin 2))) (polynomialGradient (P * 𝒡 (0 : Fin 2)) p) p
         rw [hf, hg]
         exact hP.mul ((ContinuousLinearMap.fst ℂ ℂ ℂ).hasFDerivAt (x := p))
-      · have hf : planePolynomialEval (P * MvPolynomial.X 1) = fun z => planePolynomialEval P z * z.2 := by
+      · have hf : planePolynomialEval (P * 𝒡 1) = fun z => planePolynomialEval P z * z.2 := by
           funext z
           simp [planePolynomialEval]
-        have hg : polynomialGradient (P * MvPolynomial.X 1) p =
+        have hg : polynomialGradient (P * 𝒡 1) p =
             planePolynomialEval P p • ContinuousLinearMap.snd ℂ ℂ ℂ +
               p.2 • polynomialGradient P p := by
           apply ContinuousLinearMap.ext
           intro z
           simp [polynomialGradient, planePolynomialEval]
           ring
-        change HasFDerivAt (planePolynomialEval (P * MvPolynomial.X (1 : Fin 2))) (polynomialGradient (P * MvPolynomial.X (1 : Fin 2)) p) p
+        change HasFDerivAt (planePolynomialEval (P * 𝒡 (1 : Fin 2))) (polynomialGradient (P * 𝒡 (1 : Fin 2)) p) p
         rw [hf, hg]
         exact hP.mul ((ContinuousLinearMap.snd ℂ ℂ ℂ).hasFDerivAt (x := p))
 theorem polynomialNormalCoordinates_hasFDerivAt
@@ -2383,17 +2385,17 @@ theorem polynomialNormalCoordinates_hasFDerivAt
 theorem polynomialNormalCoordinates_det
     (G : MvPolynomial (Fin 2) ℂ) (p : ComplexPlane) :
     (fderiv ℂ (polynomialNormalCoordinates G) p).det =
-      planePolynomialEval (MvPolynomial.pderiv 1 G) p := by
+      planePolynomialEval (𝒤 1 G) p := by
   rw [(polynomialNormalCoordinates_hasFDerivAt G p).fderiv]
   change LinearMap.det
     (((ContinuousLinearMap.fst ℂ ℂ ℂ).prod (polynomialGradient G p)).toLinearMap) = _
   rw [← LinearMap.det_toMatrix (Module.Basis.finTwoProd ℂ)]
-  rw [Matrix.det_fin_two]
+  rw [𝕚]
   simp [LinearMap.toMatrix_apply, polynomialGradient,
     Module.Basis.coe_finTwoProd_repr]
 theorem exists_analytic_normal_chart_of_partial_ne_zero
     (G : MvPolynomial (Fin 2) ℂ) (p : ComplexPlane)
-    (hpartial : planePolynomialEval (MvPolynomial.pderiv 1 G) p ≠ 0) :
+    (hpartial : planePolynomialEval (𝒤 1 G) p ≠ 0) :
     ∃ e : OpenPartialHomeomorph ComplexPlane ComplexPlane,
       (e : ComplexPlane → ComplexPlane) = polynomialNormalCoordinates G ∧
       p ∈ e.source ∧
@@ -2467,8 +2469,8 @@ theorem originalFamily_eq_power_mul_divided
       z.1 ^ u * dividedAnalyticFamily I j R u κ z := by
   classical
   unfold dividedAnalyticFamily
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [𝒺]
+  apply 𝒥 rfl
   intro α hα
   have hw : u + (α + j α - u) = α + j α := Nat.add_sub_of_le (hmin α hα)
   rw [hG, mul_pow]
@@ -2482,14 +2484,14 @@ theorem dividedAnalyticFamily_zero
         q.2 ^ j α * planePolynomialEval (R α) (κ (q.1, 0)) := by
   classical
   unfold dividedAnalyticFamily
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
+  rw [𝔀]
+  apply 𝒥 rfl
   intro α hα
   by_cases heq : α + j α = u
   · simp [heq, normalFamilyArgument]
   · have hpos : 0 < α + j α - u := Nat.sub_pos_of_lt
       (lt_of_le_of_ne (hmin α hα) (Ne.symm heq))
-    simp [heq, zero_pow (Nat.ne_of_gt hpos)]
+    simp [heq, zero_pow (𝔐 hpos)]
 end Nagata.Workers.W28
 end
 end
@@ -2498,8 +2500,7 @@ noncomputable section
 namespace Nagata.Workers.W28
 open scoped Topology
 def dividedNormalCoordinate (G : ComplexPlane → ℂ) (L : ComplexPlane →L[ℂ] ℂ)
-    (p V : ComplexPlane) : ℂ → ℂ :=
-  Function.update (fun s : ℂ => s⁻¹ * G (p + s • V)) 0 (L V)
+    (p V : ComplexPlane) : ℂ → ℂ := 𝕆 (fun s : ℂ => s⁻¹ * G (p + s • V)) 0 (L V)
 def dividedNormalCenter (G : ComplexPlane → ℂ) (L : ComplexPlane →L[ℂ] ℂ)
     (p V : ComplexPlane) (s : ℂ) : ComplexPlane :=
   ((p + s • V).1, dividedNormalCoordinate G L p V s)
@@ -2577,7 +2578,7 @@ open scoped Topology BigOperators
 def factoredPlaneFamily (I : Finset ℕ) (j : ℕ → ℕ)
     (R : ℕ → MvPolynomial (Fin 2) ℂ) (G : MvPolynomial (Fin 2) ℂ)
     (s : ℂ) : MvPolynomial (Fin 2) ℂ :=
-  ∑ α ∈ I, MvPolynomial.C (s ^ α) * (G ^ j α * R α)
+  ∑ α ∈ I, 𝒞 (s ^ α) * (G ^ j α * R α)
 theorem eval_factoredPlaneFamily (I : Finset ℕ) (j : ℕ → ℕ)
     (R : ℕ → MvPolynomial (Fin 2) ℂ) (G : MvPolynomial (Fin 2) ℂ)
     (s : ℂ) (p : ComplexPlane) :
@@ -2649,15 +2650,15 @@ theorem normal_specialization_central_jets
   have harg : normalFamilyArgument (0, center 0) = e p := by
     rw [hc0, he]
     simp [normalFamilyArgument, polynomialNormalCoordinates, hp]
-  have hf : AnalyticAt ℂ (Function.uncurry family) (0, center 0) := by
+  have hf : AnalyticAt ℂ (𝓎 family) (0, center 0) := by
     apply dividedAnalyticFamily_analyticAt
     rwa [harg]
   have hchart := eventually_divided_center_chart_conditions G e he L p V hsource hi
   have hjets : ∀ᶠ s : ℂ in 𝓝 0, s ∉ insert 0 exceptional → ∀ n < m,
       iteratedFDeriv ℂ n (family s) (center s) = 0 := by
     filter_upwards [hchart, horders] with s hs ho hex
-    have hs0 : s ≠ 0 := fun hz => hex (hz ▸ Finset.mem_insert_self _ _)
-    have hexc : s ∉ exceptional := fun h => hex (Finset.mem_insert_of_mem h)
+    have hs0 : s ≠ 0 := fun hz => hex (hz ▸ 𝓄 _ _)
+    have hexc : s ∉ exceptional := fun h => hex (𝒻 h)
     obtain ⟨hsour, htar, hainv⟩ := hs hs0
     have hpoint := inverse_at_dividedNormalCenter G e he L p V s hs0 hsour
     have hord : Nagata.AffineMultiplicity.orderAtLeast
@@ -2745,7 +2746,7 @@ theorem coefficient_dvd_of_coordinate_ideal_power {R : Type*} [CommRing R]
     intro J
     change g ^ (m - J) ∣ (p * q).coeff J
     rw [coeff_mul]
-    apply Finset.dvd_sum
+    apply 𝕯
     intro ij hij
     have hsum := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
     have hle : m - J ≤ m - ij.2 := by omega
@@ -2764,7 +2765,7 @@ theorem map_nestedPointIdeal_taylor {K : Type*} [CommRing K] (a c : K) :
     (nestedPointIdeal a c).map (taylorAlgHom (C c)).toRingHom =
       Ideal.span ({C (X - C a), X} : Set (Polynomial (Polynomial K))) := by
   rw [nestedPointIdeal, Ideal.map_span]
-  simp only [Set.image_insert_eq, Set.image_singleton]
+  simp only [𝔂, 𝔁]
   change Ideal.span {taylor (C c) (C (X - C a)), taylor (C c) (X - C (C c))} = _
   simp only [taylor_C, map_sub, taylor_X, add_sub_cancel_right]
 theorem top_coefficient_taylor {R : Type*} [CommRing R]
@@ -2790,12 +2791,10 @@ def fiberRestriction {K : Type*} [CommRing K] (a : K) :
   mapRingHom (evalRingHom a)
 theorem fiberRestriction_coeff {K : Type*} [CommRing K]
     (H : Polynomial (Polynomial K)) (a : K) (j : ℕ) :
-    (fiberRestriction a H).coeff j = (H.coeff j).eval a :=
-  Polynomial.coeff_map (evalRingHom a) j
+    (fiberRestriction a H).coeff j = (H.coeff j).eval a := 𝒬 (evalRingHom a) j
 theorem fiberRestriction_natDegree_le {K : Type*} [CommRing K]
     (H : Polynomial (Polynomial K)) (a : K) :
-    (fiberRestriction a H).natDegree ≤ H.natDegree :=
-  Polynomial.natDegree_map_le
+    (fiberRestriction a H).natDegree ≤ H.natDegree := 𝔭
 theorem fiberRestriction_leadingCoeff {K : Type*} [CommRing K]
     (H : Polynomial (Polynomial K)) (a : K) (J : ℕ)
     (hJ : H.natDegree ≤ J) (hne : (H.coeff J).eval a ≠ 0) :
@@ -2808,8 +2807,7 @@ theorem map_nestedPointIdeal_fiber {K : Type*} [CommRing K] (a c : K) :
     (nestedPointIdeal a c).map (fiberRestriction a) =
       Ideal.span ({X - C c} : Set (Polynomial K)) := by
   rw [nestedPointIdeal, Ideal.map_span]
-  simp [fiberRestriction, Set.image_insert_eq, Set.image_singleton,
-    Polynomial.map_C, Polynomial.map_X, Polynomial.map_sub, eval_X, eval_C]
+  simp [fiberRestriction, 𝔂, 𝔁, 𝔳, 𝔲, 𝔰, eval_X, eval_C]
 theorem fiber_power_divides_of_surface_order {K : Type*} [CommRing K]
     (H : Polynomial (Polynomial K)) (a c : K) (m : ℕ)
     (hH : H ∈ (nestedPointIdeal a c) ^ m) :
@@ -2828,7 +2826,7 @@ namespace Nagata.W18
 open scoped BigOperators
 theorem exponent_injective_on_diagonal (s : Finset ℕ) (j : ℕ → ℕ) (u : ℕ)
     (hweight : ∀ a ∈ s, a + j a = u) :
-    Set.InjOn j (↑s : Set ℕ) := by
+    𝔌 j (↑s : Set ℕ) := by
   intro a ha b hb hab
   apply @Nat.add_right_cancel a (j a) b
   calc
@@ -2837,34 +2835,34 @@ theorem exponent_injective_on_diagonal (s : Finset ℕ) (j : ℕ → ℕ) (u : �
     _ = b + j a := congrArg (fun n => b + n) hab.symm
 theorem coefficient_of_injective_monomial_sum {R : Type*} [Semiring R]
     (s : Finset ℕ) (j : ℕ → ℕ) (c : ℕ → R)
-    (hinj : Set.InjOn j (↑s : Set ℕ)) (a : ℕ) (ha : a ∈ s) :
-    (∑ b ∈ s, Polynomial.monomial (j b) (c b)).coeff (j a) = c a := by
-  rw [Polynomial.finsetSum_coeff]
-  rw [Finset.sum_eq_single a]
-  · exact Polynomial.coeff_monomial_same _ _
+    (hinj : 𝔌 j (↑s : Set ℕ)) (a : ℕ) (ha : a ∈ s) :
+    (∑ b ∈ s, 𝒧 (j b) (c b)).coeff (j a) = c a := by
+  rw [𝓈]
+  rw [𝓆 a]
+  · exact 𝔿 _ _
   · intro b hb hba
-    apply Polynomial.coeff_monomial_of_ne
+    apply 𝕀
     intro hab
     exact hba (hinj hb ha hab.symm)
   · intro h
     exact (h ha).elim
 theorem injective_monomial_sum_ne_zero {R : Type*} [Semiring R]
     (s : Finset ℕ) (j : ℕ → ℕ) (c : ℕ → R)
-    (hinj : Set.InjOn j (↑s : Set ℕ))
+    (hinj : 𝔌 j (↑s : Set ℕ))
     (hcoeff : ∃ a ∈ s, c a ≠ 0) :
-    (∑ b ∈ s, Polynomial.monomial (j b) (c b)) ≠ 0 := by
+    (∑ b ∈ s, 𝒧 (j b) (c b)) ≠ 0 := by
   obtain ⟨a, ha, hca⟩ := hcoeff
   intro hz
   apply hca
   calc
-    c a = (∑ b ∈ s, Polynomial.monomial (j b) (c b)).coeff (j a) :=
+    c a = (∑ b ∈ s, 𝒧 (j b) (c b)).coeff (j a) :=
       (coefficient_of_injective_monomial_sum s j c hinj a ha).symm
-    _ = 0 := by rw [hz, Polynomial.coeff_zero]
+    _ = 0 := by rw [hz, 𝒷]
 theorem diagonal_monomial_sum_ne_zero {R : Type*} [Semiring R]
     (s : Finset ℕ) (j : ℕ → ℕ) (c : ℕ → R) (u : ℕ)
     (hweight : ∀ a ∈ s, a + j a = u)
     (hne : s.Nonempty) (hcoeff : ∀ a ∈ s, c a ≠ 0) :
-    (∑ b ∈ s, Polynomial.monomial (j b) (c b)) ≠ 0 := by
+    (∑ b ∈ s, 𝒧 (j b) (c b)) ≠ 0 := by
   obtain ⟨a, ha⟩ := hne
   exact injective_monomial_sum_ne_zero s j c
     (exponent_injective_on_diagonal s j u hweight) ⟨a, ha, hcoeff a ha⟩
@@ -2874,19 +2872,18 @@ theorem exists_lowest_weight_polynomial {R : Type*} [Semiring R]
     ∃ u : ℕ,
       (∀ a ∈ s, u ≤ a + j a) ∧
       (s.filter (fun a => a + j a = u)).Nonempty ∧
-      (∑ b ∈ s.filter (fun a => a + j a = u),
-        Polynomial.monomial (j b) (c b)) ≠ 0 := by
+      (∑ b ∈ s.filter (fun a => a + j a = u), 𝒧 (j b) (c b)) ≠ 0 := by
   obtain ⟨a, ha, hmin⟩ := s.exists_min_image (fun b => b + j b) hne
   let u := a + j a
   have hselected : (s.filter (fun b => b + j b = u)).Nonempty :=
-    ⟨a, Finset.mem_filter.mpr ⟨ha, rfl⟩⟩
+    ⟨a, 𝒪.mpr ⟨ha, rfl⟩⟩
   refine ⟨u, hmin, hselected, ?_⟩
   apply diagonal_monomial_sum_ne_zero _ j c u
   · intro b hb
-    exact (Finset.mem_filter.mp hb).2
+    exact (𝒪.mp hb).2
   · exact hselected
   · intro b hb
-    exact hcoeff b (Finset.mem_filter.mp hb).1
+    exact hcoeff b (𝒪.mp hb).1
 end Nagata.W18
 end
 section
@@ -2895,52 +2892,52 @@ namespace Nagata.W18
 theorem normalize_parameter_vector {K ι : Type*} [Field K]
     (p : ι → Polynomial K) (hp : p ≠ 0) :
     ∃ n : ℕ, ∃ q : ι → Polynomial K,
-      (∀ i, p i = Polynomial.X ^ n * q i) ∧
+      (∀ i, p i = 𝒩 ^ n * q i) ∧
       ∃ i, (q i).coeff 0 ≠ 0 := by
   classical
   have hex : ∃ n : ℕ, ∃ i, (p i).coeff n ≠ 0 := by
     by_contra h
     apply hp
     funext i
-    apply Polynomial.ext
+    apply 𝓷
     intro n
     have hn : (p i).coeff n = 0 := by
       by_contra hn
       exact h ⟨n, i, hn⟩
-    simpa only [Pi.zero_apply, Polynomial.coeff_zero] using hn
+    simpa only [Pi.zero_apply, 𝒷] using hn
   let n := Nat.find hex
   have hsmall : ∀ k < n, ∀ i, (p i).coeff k = 0 := by
     intro k hk i
     by_contra hki
     exact (Nat.find_min hex hk) ⟨i, hki⟩
-  have hdiv : ∀ i, Polynomial.X ^ n ∣ p i := by
+  have hdiv : ∀ i, 𝒩 ^ n ∣ p i := by
     intro i
-    exact Polynomial.X_pow_dvd_iff.mpr (fun k hk => hsmall k hk i)
+    exact 𝓦.mpr (fun k hk => hsmall k hk i)
   choose q hq using hdiv
   refine ⟨n, q, hq, ?_⟩
   obtain ⟨i, hi⟩ := Nat.find_spec hex
   refine ⟨i, ?_⟩
   intro hzero
-  obtain ⟨r, hr⟩ := Polynomial.X_dvd_iff.mpr hzero
-  have hdivsucc : Polynomial.X ^ (n + 1) ∣ p i := by
+  obtain ⟨r, hr⟩ := 𝕅.mpr hzero
+  have hdivsucc : 𝒩 ^ (n + 1) ∣ p i := by
     refine ⟨r, ?_⟩
     rw [hq i, hr, pow_succ, mul_assoc]
-  exact hi (Polynomial.X_pow_dvd_iff.mp hdivsucc n (Nat.lt_succ_self n))
+  exact hi (𝓦.mp hdivsucc n (Nat.lt_succ_self n))
 theorem normalize_parameter_kernel {K ι κ : Type*} [Field K] [Fintype ι]
     (A : Matrix κ ι (Polynomial K)) (p : ι → Polynomial K)
     (hp : p ≠ 0) (hAp : A.mulVec p = 0) :
     ∃ n : ℕ, ∃ q : ι → Polynomial K,
-      (∀ i, p i = Polynomial.X ^ n * q i) ∧
+      (∀ i, p i = 𝒩 ^ n * q i) ∧
       (∃ i, (q i).coeff 0 ≠ 0) ∧ A.mulVec q = 0 := by
   obtain ⟨n, q, hq, hqzero⟩ := normalize_parameter_vector p hp
   refine ⟨n, q, hq, hqzero, ?_⟩
-  have hpeq : p = (Polynomial.X : Polynomial K) ^ n • q := by
+  have hpeq : p = (𝒩 : Polynomial K) ^ n • q := by
     funext i
     exact hq i
-  rw [hpeq, Matrix.mulVec_smul] at hAp
+  rw [hpeq, 𝓺] at hAp
   funext k
   exact (mul_eq_zero.mp (congrFun hAp k)).resolve_left
-    (pow_ne_zero n Polynomial.X_ne_zero)
+    (pow_ne_zero n 𝕄)
 end Nagata.W18
 end
 end
@@ -2964,15 +2961,15 @@ theorem map_scalar_identity {R K : Type*} [CommRing R] [CommRing K]
     {ι : Type*} [DecidableEq ι] (f : R →+* K) (d : R) :
     (d • (1 : Matrix ι ι R)).map f = f d • (1 : Matrix ι ι K) := by
   ext i j
-  by_cases h : i = j <;> simp [Matrix.map_apply, h, smul_eq_mul]
+  by_cases h : i = j <;> simp [𝕗, h, smul_eq_mul]
 theorem polynomial_scaled_left_inverse {R : Type*} [CommRing R] [IsDomain R]
     {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (A : Matrix κ ι R)
-    (hinj : Function.Injective (A.map (algebraMap R (FractionRing R))).mulVec) :
+    (hinj : 𝒠 (A.map (algebraMap R (FractionRing R))).mulVec) :
     ∃ d : R, d ≠ 0 ∧ ∃ D : Matrix ι κ R, D * A = d • (1 : Matrix ι ι R) := by
   classical
   let f := algebraMap R (FractionRing R)
-  obtain ⟨g, hg⟩ := (Matrix.toLin' (A.map f)).exists_leftInverse_of_injective
+  obtain ⟨g, hg⟩ := (𝓮 (A.map f)).exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.mpr hinj)
   let C := LinearMap.toMatrix' g
   have hC : C * A.map f = 1 := by
@@ -2984,9 +2981,9 @@ theorem polynomial_scaled_left_inverse {R : Type*} [CommRing R] [IsDomain R]
     ext i k
     exact hp (i, k)
   refine ⟨d, hd, D, ?_⟩
-  apply Matrix.map_injective (IsFractionRing.injective R (FractionRing R))
+  apply 𝕖 (IsFractionRing.injective R (FractionRing R))
   change (D * A).map f = (d • (1 : Matrix ι ι R)).map f
-  rw [Matrix.map_mul, hD, Matrix.smul_mul, hC, map_scalar_identity]
+  rw [𝔋, hD, 𝕐, hC, map_scalar_identity]
 theorem clear_fraction_kernel {R : Type*} [CommRing R] [IsDomain R]
     {ι κ : Type*} [Fintype ι] (A : Matrix κ ι R)
     (v : ι → FractionRing R) (hv : v ≠ 0)
@@ -3012,38 +3009,37 @@ theorem clear_fraction_kernel {R : Type*} [CommRing R] [IsDomain R]
   · funext k
     apply IsFractionRing.injective R (FractionRing R)
     change f ((A.mulVec p) k) = f 0
-    rw [RingHom.map_mulVec, hmap, Matrix.mulVec_smul, hAv]
+    rw [RingHom.map_mulVec, hmap, 𝓺, hAv]
     simp
 theorem specialize_polynomial_kernel {K ι κ : Type*} [Field K] [Fintype ι]
     (A : Matrix κ ι (Polynomial K)) (p : ι → Polynomial K)
     (hp : A.mulVec p = 0) (s : K) :
-    (A.map (Polynomial.evalRingHom s)).mulVec (fun i => (p i).eval s) = 0 := by
+    (A.map (𝒝 s)).mulVec (fun i => (p i).eval s) = 0 := by
   funext k
-  have h := RingHom.map_mulVec (Polynomial.evalRingHom s) A p k
+  have h := RingHom.map_mulVec (𝒝 s) A p k
   rw [hp] at h
-  simpa only [Pi.zero_apply, map_zero, Polynomial.coe_evalRingHom,
-    Function.comp_def] using h.symm
+  simpa only [Pi.zero_apply, map_zero, 𝕃, 𝒸] using h.symm
 theorem exists_parameter_avoiding_roots {K : Type*} [Field K] [Infinite K]
     (E : Finset K) (d : Polynomial K) (hd : d ≠ 0) :
     ∃ s : K, s ∉ E ∧ d.eval s ≠ 0 := by
-  obtain ⟨s, hs⟩ := (E.finite_toSet.union (Polynomial.finite_setOfPred_isRoot hd)).exists_notMem
+  obtain ⟨s, hs⟩ := (E.finite_toSet.union (𝓗 hd)).exists_notMem
   exact ⟨s, fun h => hs (Or.inl h), fun h => hs (Or.inr h)⟩
 theorem rational_kernel_of_general_specialized_kernel
     {K : Type*} [Field K] [Infinite K]
     {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (A : Matrix κ ι (Polynomial K)) (E : Finset K)
     (hkernel : ∀ s ∉ E, ∃ v : ι → K, v ≠ 0 ∧
-      (A.map (Polynomial.evalRingHom s)).mulVec v = 0) :
+      (A.map (𝒝 s)).mulVec v = 0) :
     ∃ v : ι → FractionRing (Polynomial K), v ≠ 0 ∧
       (A.map (algebraMap (Polynomial K) (FractionRing (Polynomial K)))).mulVec v = 0 := by
   classical
   by_contra hnone
-  have hinj : Function.Injective
+  have hinj : 𝒠
       (A.map (algebraMap (Polynomial K) (FractionRing (Polynomial K)))).mulVec := by
     have hker : LinearMap.ker
-        (Matrix.mulVecLin (A.map (algebraMap (Polynomial K)
+        (𝕕 (A.map (algebraMap (Polynomial K)
           (FractionRing (Polynomial K))))) = ⊥ := by
-      apply Matrix.ker_mulVecLin_eq_bot_iff.mpr
+      apply 𝕘.mpr
       intro v hv
       by_contra hne
       exact hnone ⟨v, hne, hv⟩
@@ -3051,20 +3047,20 @@ theorem rational_kernel_of_general_specialized_kernel
   obtain ⟨d, hd, D, hDA⟩ := polynomial_scaled_left_inverse A hinj
   obtain ⟨s, hsE, hds⟩ := exists_parameter_avoiding_roots E d hd
   obtain ⟨v, hv, hAv⟩ := hkernel s hsE
-  let ev := Polynomial.evalRingHom s
+  let ev := 𝒝 s
   have hDAeval : D.map ev * A.map ev = d.eval s • (1 : Matrix ι ι K) := by
     have h := congrArg (fun M : Matrix ι ι (Polynomial K) => M.map ev) hDA
     change (D * A).map ev = (d • (1 : Matrix ι ι (Polynomial K))).map ev at h
-    rw [Matrix.map_mul (f := ev), map_scalar_identity] at h
+    rw [𝔋 (f := ev), map_scalar_identity] at h
     exact h
   have hscalar : d.eval s • v = 0 := by
     calc
       d.eval s • v = (d.eval s • (1 : Matrix ι ι K)).mulVec v := by
-        rw [Matrix.smul_mulVec, Matrix.one_mulVec]
+        rw [𝕏, 𝕑]
       _ = (D.map ev * A.map ev).mulVec v := by rw [hDAeval]
       _ = (D.map ev).mulVec ((A.map ev).mulVec v) :=
-        (Matrix.mulVec_mulVec _ _ _).symm
-      _ = 0 := by rw [hAv, Matrix.mulVec_zero]
+        (𝕔 _ _ _).symm
+      _ = 0 := by rw [hAv, 𝕓]
   apply hv
   funext i
   exact (mul_eq_zero.mp (congrFun hscalar i)).resolve_left hds
@@ -3073,7 +3069,7 @@ theorem polynomial_kernel_of_general_specialized_kernel
     {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (A : Matrix κ ι (Polynomial K)) (E : Finset K)
     (hkernel : ∀ s ∉ E, ∃ v : ι → K, v ≠ 0 ∧
-      (A.map (Polynomial.evalRingHom s)).mulVec v = 0) :
+      (A.map (𝒝 s)).mulVec v = 0) :
     ∃ p : ι → Polynomial K, p ≠ 0 ∧ A.mulVec p = 0 := by
   obtain ⟨v, hv, hAv⟩ := rational_kernel_of_general_specialized_kernel A E hkernel
   exact clear_fraction_kernel A v hv hAv
@@ -3087,7 +3083,7 @@ theorem normalized_kernel_of_general_specialized_kernel
     {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     (A : Matrix κ ι (Polynomial K)) (E : Finset K)
     (hkernel : ∀ s ∉ E, ∃ v : ι → K, v ≠ 0 ∧
-      (A.map (Polynomial.evalRingHom s)).mulVec v = 0) :
+      (A.map (𝒝 s)).mulVec v = 0) :
     ∃ q : ι → Polynomial K, (∃ i, (q i).coeff 0 ≠ 0) ∧ A.mulVec q = 0 := by
   obtain ⟨p, hp, hAp⟩ := polynomial_kernel_of_general_specialized_kernel A E hkernel
   obtain ⟨n, q, _, hqzero, hAq⟩ := normalize_parameter_kernel A p hp hAp
@@ -3104,7 +3100,7 @@ theorem ambientDegreeK_dimension_lt (k : ℕ) (hk : 4 ≤ k) :
   have hmul : 4 * k ≤ k * k := Nat.mul_le_mul_right k hk
   have hquad : 3 * k + 2 < k * k := by omega
   have hnum : (k + 2) * (k + 1) < 2 * (k * k) := by
-    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_one]
+    simp only [𝔓, Nat.add_mul, Nat.mul_one]
     omega
   rw [Nat.choose_two_right]
   have hsub : k + 2 - 1 = k + 1 := by omega
@@ -3138,8 +3134,8 @@ def normalResiduePolynomial {A : Type*} [CommRing A] (G : A) (F : A[X]) :
 theorem above_normalResidue_degree_dvd {A : Type*} [CommRing A]
     (G : A) (F : A[X]) (j : ℕ) (hj : (normalResiduePolynomial G F).natDegree < j) :
     G ∣ F.coeff j := by
-  have hz := Polynomial.coeff_eq_zero_of_natDegree_lt hj
-  rw [normalResiduePolynomial, Polynomial.coeff_map] at hz
+  have hz := 𝕂 hj
+  rw [normalResiduePolynomial, 𝒬] at hz
   exact (Ideal.Quotient.eq_zero_iff_dvd G (F.coeff j)).mp hz
 theorem top_normalResidue_coefficient_not_dvd {A : Type*} [CommRing A]
     (G : A) (F : A[X]) (hne : normalResiduePolynomial G F ≠ 0) :
@@ -3148,15 +3144,15 @@ theorem top_normalResidue_coefficient_not_dvd {A : Type*} [CommRing A]
   have hz := (Ideal.Quotient.eq_zero_iff_dvd G _).mpr hdiv
   have hcoeff : (normalResiduePolynomial G F).coeff
       (normalResiduePolynomial G F).natDegree = 0 := by
-    simpa only [normalResiduePolynomial, Polynomial.coeff_map] using hz
-  exact (Polynomial.leadingCoeff_ne_zero.mpr hne) hcoeff
+    simpa only [normalResiduePolynomial, 𝒬] using hz
+  exact (𝔴.mpr hne) hcoeff
 theorem restriction_natDegree_le_normalResidue_degree {A B : Type*}
     [CommRing A] [CommRing B] (G : A) (F : A[X]) (f : A →+* B) (hG : f G = 0) :
     (F.map f).natDegree ≤ (normalResiduePolynomial G F).natDegree := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  apply 𝔮.mpr
   intro j hj
   obtain ⟨q, hq⟩ := above_normalResidue_degree_dvd G F j hj
-  rw [Polynomial.coeff_map, hq, map_mul, hG, zero_mul]
+  rw [𝒬, hq, map_mul, hG, zero_mul]
 end Nagata.Workers.W24
 end
 end
@@ -3164,7 +3160,7 @@ section
 namespace Nagata.Workers.W24
 theorem leadingIndex_le_m (k d m j : Nat) (hk : 0 < k)
     (hdj : k * j ≤ d) (hd : d ≤ k * m) : j ≤ m := by
-  apply Nat.le_of_not_gt
+  apply 𝔎
   intro hmj
   have hmul := Nat.mul_lt_mul_of_pos_left hmj hk
   omega
@@ -3173,7 +3169,7 @@ theorem penultimate_exponent (k m : Nat) (hm : 0 < m) :
   have hm' : m = (m - 1) + 1 := by omega
   calc
     k * m - k * (m - 1) = k * ((m - 1) + 1) - k * (m - 1) := by rw [← hm']
-    _ = k := by simp [Nat.mul_add]
+    _ = k := by simp [𝔓]
 end Nagata.Workers.W24
 end
 section
@@ -3215,18 +3211,18 @@ section
 noncomputable section
 namespace Nagata.Workers.W24
 open MvPolynomial
-abbrev PlaneForms (n : Nat) := MvPolynomial.homogeneousSubmodule (Fin 3) ℂ n
+abbrev PlaneForms (n : Nat) := 𝒣 (Fin 3) ℂ n
 def homogeneousEvaluation {ι : Type*} (n : Nat) (a : ι → Fin 3 → ℂ) :
     PlaneForms n →ₗ[ℂ] (ι → ℂ) :=
-  LinearMap.pi fun i => ((MvPolynomial.aeval (a i)).toLinearMap).comp
-    (MvPolynomial.homogeneousSubmodule (Fin 3) ℂ n).subtype
+  LinearMap.pi fun i => ((𝔥 (a i)).toLinearMap).comp
+    (𝒣 (Fin 3) ℂ n).subtype
 @[simp] theorem homogeneousEvaluation_apply {ι : Type*} (n : Nat)
     (a : ι → Fin 3 → ℂ) (F : PlaneForms n) (i : ι) :
-    homogeneousEvaluation n a F i = MvPolynomial.eval (a i) F.val := rfl
+    homogeneousEvaluation n a F i = 𝒜 (a i) F.val := rfl
 theorem degreeZeroForm_eq_constant (F : PlaneForms 0) :
-    F.val = MvPolynomial.C (F.val.coeff 0) := by
-  apply MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
-  exact (MvPolynomial.totalDegree_zero_iff_isHomogeneous _).mpr F.property
+    F.val = 𝒞 (F.val.coeff 0) := by
+  apply 𝔕.mp
+  exact (𝔔 _).mpr F.property
 end Nagata.Workers.W24
 end
 end
@@ -3238,12 +3234,12 @@ theorem exists_vector_outside_range {K V W : Type*} [Field K]
     [AddCommGroup W] [Module K W] (f : V →ₗ[K] W)
     (hdim : finrank K V < finrank K W) : ∃ c : W, c ∉ f.range := by
   classical
-  have hsurj : ¬ Function.Surjective f := by
+  have hsurj : ¬ 𝓖 f := by
     intro hs
     have hle := f.finrank_range_le
     rw [LinearMap.range_eq_top.mpr hs, finrank_top] at hle
     exact (not_lt_of_ge hle) hdim
-  simpa only [Function.Surjective, LinearMap.mem_range, not_forall] using hsurj
+  simpa only [𝓖, LinearMap.mem_range, not_forall] using hsurj
 end Nagata.Workers.W24
 end
 end OAI
@@ -3261,7 +3257,7 @@ theorem principal_diagonal_polynomial_ne_zero {A : Type*} [CommRing A]
     (s : Finset ℕ) (G : A) (T : ℕ → A) (j : ℕ → ℕ) (u : ℕ)
     (hne : s.Nonempty) (hweight : ∀ a ∈ s, a + j a = u)
     (hT : ∀ a ∈ s, ¬G ∣ T a) :
-    (∑ a ∈ s, Polynomial.monomial (j a)
+    (∑ a ∈ s, 𝒧 (j a)
       (Ideal.Quotient.mk (Ideal.span ({G} : Set A)) (T a))) ≠ 0 := by
   apply diagonal_monomial_sum_ne_zero s j _ u hweight hne
   intro a ha
@@ -3273,26 +3269,26 @@ noncomputable section
 namespace Nagata.W18
 variable {K : Type*} [CommRing K]
 def bivariateToNested : MvPolynomial (Fin 2) K →+* Polynomial (Polynomial K) :=
-  MvPolynomial.eval₂Hom (Polynomial.C.comp Polynomial.C)
-    ![Polynomial.C Polynomial.X, Polynomial.X]
+  MvPolynomial.eval₂Hom (𝒢.comp 𝒢)
+    ![𝒢 𝒩, 𝒩]
 def nestedToBivariate : Polynomial (Polynomial K) →+* MvPolynomial (Fin 2) K :=
-  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X 0))
-    (MvPolynomial.X 1)
+  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom 𝒞 (𝒡 0))
+    (𝒡 1)
 theorem nestedToBivariate_comp_bivariateToNested :
     (nestedToBivariate (K := K)).comp bivariateToNested = RingHom.id _ := by
-  apply MvPolynomial.ringHom_ext
+  apply 𝒦
   · intro r
     simp [bivariateToNested, nestedToBivariate]
   · intro i
     fin_cases i <;> simp [bivariateToNested, nestedToBivariate]
 theorem bivariateToNested_comp_nestedToBivariate :
     (bivariateToNested (K := K)).comp nestedToBivariate = RingHom.id _ := by
-  apply Polynomial.ringHom_ext
+  apply 𝓪
   · intro p
     have h : bivariateToNested.comp
-        (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X (0 : Fin 2))) =
-        (Polynomial.C : Polynomial K →+* Polynomial (Polynomial K)) := by
-      apply Polynomial.ringHom_ext
+        (Polynomial.eval₂RingHom 𝒞 (𝒡 (0 : Fin 2))) =
+        (𝒢 : Polynomial K →+* Polynomial (Polynomial K)) := by
+      apply 𝓪
       · intro r
         simp [bivariateToNested]
       · simp [bivariateToNested]
@@ -3302,20 +3298,17 @@ def bivariateNestedEquiv : MvPolynomial (Fin 2) K ≃+* Polynomial (Polynomial K
   RingEquiv.ofRingHom bivariateToNested nestedToBivariate
     bivariateToNested_comp_nestedToBivariate nestedToBivariate_comp_bivariateToNested
 theorem eval_bivariateToNested (a c : K) (F : MvPolynomial (Fin 2) K) :
-    ((bivariateToNested F).eval (Polynomial.C c)).eval a =
-      MvPolynomial.eval ![a, c] F := by
-  have h : (Polynomial.evalRingHom a).comp
-      ((Polynomial.evalRingHom (Polynomial.C c)).comp bivariateToNested) =
-      MvPolynomial.eval ![a, c] := by
-    apply MvPolynomial.ringHom_ext
+    ((bivariateToNested F).eval (𝒢 c)).eval a = 𝒜 ![a, c] F := by
+  have h : (𝒝 a).comp
+      ((𝒝 (𝒢 c)).comp bivariateToNested) = 𝒜 ![a, c] := by
+    apply 𝒦
     · intro r
       simp [bivariateToNested]
     · intro i
       fin_cases i <;> simp [bivariateToNested]
   exact RingHom.congr_fun h F
 theorem nestedPointIdeal_mem_iff (a c : K) (H : Polynomial (Polynomial K)) :
-    H ∈ nestedPointIdeal a c ↔ (H.eval (Polynomial.C c)).eval a = 0 :=
-  Polynomial.mem_span_C_X_sub_C_X_sub_C_iff_eval_eval_eq_zero
+    H ∈ nestedPointIdeal a c ↔ (H.eval (𝒢 c)).eval a = 0 := 𝔯
 theorem pointIdeal_map_bivariateNestedEquiv (a c : K) :
     (Nagata.AffineMultiplicity.pointIdeal ![a, c]).map bivariateNestedEquiv =
       nestedPointIdeal a c := by
@@ -3331,7 +3324,7 @@ theorem pointIdeal_map_bivariateNestedEquiv (a c : K) :
     rw [Nagata.AffineMultiplicity.pointIdeal_mem_iff,
       ← eval_bivariateToNested a c]
     change ((bivariateNestedEquiv (bivariateNestedEquiv.symm H)).eval
-      (Polynomial.C c)).eval a = 0
+      (𝒢 c)).eval a = 0
     rw [bivariateNestedEquiv.apply_symm_apply]
     exact (nestedPointIdeal_mem_iff a c H).mp hH
 theorem nested_order_of_affine_order (a c : K) (m : ℕ)
@@ -3371,8 +3364,8 @@ theorem homogeneous_factor_degree {P Q : MvPolynomial σ K} {k d : Nat}
     (hP : P.IsHomogeneous k) (hPQ : (P * Q).IsHomogeneous d)
     (hne : P * Q ≠ 0) :
     k ≤ d ∧ Q.IsHomogeneous (d - k) := by
-  letI : GradedAlgebra (MvPolynomial.homogeneousSubmodule σ K) := MvPolynomial.gradedAlgebra
-  let H := MvPolynomial.homogeneousSubmodule σ K
+  letI : GradedAlgebra (𝒣 σ K) := 𝔜
+  let H := 𝒣 σ K
   have hsame : (DirectSum.decompose H (P * Q) d : MvPolynomial σ K) = P * Q :=
     DirectSum.decompose_of_mem_same H hPQ
   have hkd : k ≤ d := by
@@ -3400,8 +3393,8 @@ theorem homogeneous_power_exponent_bound {S G T : MvPolynomial σ K} {d k j : Na
     (hS : S.IsHomogeneous d) (hG : G.IsHomogeneous k)
     (hne : S ≠ 0) (hfactor : S = G ^ j * T) (hk : 0 < k) :
     j ≤ d / k := by
-  apply (Nat.le_div_iff_mul_le hk).mpr
-  simpa [Nat.mul_comm] using (homogeneous_power_remainder hS hG hne hfactor).1
+  apply (𝓸 hk).mpr
+  simpa [𝔑] using (homogeneous_power_remainder hS hG hne hfactor).1
 end Nagata.Workers.W17
 end
 section
@@ -3409,11 +3402,11 @@ namespace Nagata.Workers.W17
 theorem positive_homogeneous_not_isUnit {K σ : Type*} [CommRing K] [Nontrivial K]
     {G : MvPolynomial σ K} {k : ℕ} (hG : G.IsHomogeneous k) (hk : 0 < k) :
     ¬IsUnit G := by
-  have hzero : MvPolynomial.eval (0 : σ → K) G = 0 := by
-    rw [MvPolynomial.eval_zero]
+  have hzero : 𝒜 (0 : σ → K) G = 0 := by
+    rw [𝓧]
     exact hG.coeff_eq_zero (by simpa using Nat.ne_of_lt hk)
   intro hu
-  have hi := hu.map (MvPolynomial.eval (0 : σ → K))
+  have hi := hu.map (𝒜 (0 : σ → K))
   rw [hzero] at hi
   exact not_isUnit_zero hi
 end Nagata.Workers.W17
@@ -3444,27 +3437,26 @@ theorem exists_nonzero_normal_initial
       (∀ α ∈ S.support, ¬G ∣ T α) ∧
       (∀ α ∈ S.support, u ≤ α + j α) ∧
       (S.support.filter (fun α => α + j α = u)).Nonempty ∧
-      (∑ α ∈ S.support.filter (fun α => α + j α = u),
-        Polynomial.monomial (j α)
+      (∑ α ∈ S.support.filter (fun α => α + j α = u), 𝒧 (j α)
           (Ideal.Quotient.mk (Ideal.span ({G} : Set A)) (T α))) ≠ 0 := by
   classical
   obtain ⟨j, T, hfactor, hnot⟩ := exists_factored_coefficients S G hG
   have hnonzero : ∀ α ∈ S.support,
       Ideal.Quotient.mk (Ideal.span ({G} : Set A)) (T α) ≠ 0 := by
     intro α hα hz
-    exact hnot α (Polynomial.mem_support_iff.mp hα)
+    exact hnot α (𝒲.mp hα)
       ((Ideal.Quotient.eq_zero_iff_dvd G (T α)).mp hz)
   obtain ⟨u, hmin, hselected, hinitial⟩ :=
     Nagata.W18.exists_lowest_weight_polynomial S.support j
       (fun α => Ideal.Quotient.mk (Ideal.span ({G} : Set A)) (T α))
-      (Polynomial.support_nonempty.mpr hS) hnonzero
-  exact ⟨j, T, u, hfactor, fun α hα => hnot α (Polynomial.mem_support_iff.mp hα),
+      (𝔧.mpr hS) hnonzero
+  exact ⟨j, T, u, hfactor, fun α hα => hnot α (𝒲.mp hα),
     hmin, hselected, hinitial⟩
 omit [WfDvdMonoid A] in
 theorem initial_weight_bound_from_constant (S : Polynomial A)
     (j : Nat → Nat) (u : Nat) (hzero : S.coeff 0 ≠ 0)
     (hmin : ∀ α ∈ S.support, u ≤ α + j α) : u ≤ j 0 := by
-  simpa using hmin 0 (Polynomial.mem_support_iff.mpr hzero)
+  simpa using hmin 0 (𝒲.mpr hzero)
 end Nagata.Workers.W17
 end
 section
@@ -3473,19 +3465,18 @@ open scoped BigOperators
 variable {A : Type*} [CommRing A]
 noncomputable def liftedNormalPolynomial
     (indices : Finset Nat) (j : Nat → Nat) (T : Nat → A) : Polynomial A :=
-  ∑ α ∈ indices, Polynomial.monomial (j α) (T α)
+  ∑ α ∈ indices, 𝒧 (j α) (T α)
 theorem coeff_liftedNormalPolynomial
     (indices : Finset Nat) (j : Nat → Nat) (T : Nat → A) (n : Nat) :
     (liftedNormalPolynomial indices j T).coeff n =
       ∑ α ∈ indices.filter (fun α => j α = n), T α := by
   classical
-  simp only [liftedNormalPolynomial, Polynomial.finsetSum_coeff,
-    Polynomial.coeff_monomial, Finset.sum_filter]
+  simp only [liftedNormalPolynomial, 𝓈, 𝕁, 𝔀]
 theorem map_liftedNormalPolynomial {B : Type*} [CommRing B]
     (indices : Finset Nat) (j : Nat → Nat) (T : Nat → A) (f : A →+* B) :
     (liftedNormalPolynomial indices j T).map f =
-      ∑ α ∈ indices, Polynomial.monomial (j α) (f (T α)) := by
-  simp only [liftedNormalPolynomial, Polynomial.map_sum, Polynomial.map_monomial]
+      ∑ α ∈ indices, 𝒧 (j α) (f (T α)) := by
+  simp only [liftedNormalPolynomial, 𝓱, 𝔱]
 theorem quotient_liftedNormalPolynomial_ne_zero
     (indices : Finset Nat) (j : Nat → Nat) (T : Nat → A) (G : A) (u : Nat)
     (hne : indices.Nonempty) (hweight : ∀ α ∈ indices, α + j α = u)
@@ -3501,11 +3492,11 @@ theorem coeff_liftedNormalPolynomial_eq_zero_above
     (liftedNormalPolynomial indices j T).coeff n = 0 := by
   classical
   have hempty : indices.filter (fun α => j α = n) = ∅ := by
-    apply Finset.filter_eq_empty_iff.mpr
+    apply 𝕭.mpr
     intro α hα heq
     have hle : n ≤ bound := heq ▸ hbound α hα
-    exact (Nat.not_lt_of_ge hle) hn
-  rw [coeff_liftedNormalPolynomial, hempty, Finset.sum_empty]
+    exact (𝔍 hle) hn
+  rw [coeff_liftedNormalPolynomial, hempty, 𝕟]
 end Nagata.Workers.W17
 end
 section
@@ -3515,25 +3506,24 @@ open Nagata.W27
 variable {K : Type*} [CommRing K]
 noncomputable def indexedPlaneFamily (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K) : Polynomial (MvPolynomial (Fin 3) K) :=
-  ∑ ν : HomogeneousMonomial d, (q ν).map MvPolynomial.C *
-    Polynomial.C (MvPolynomial.monomial ν.val (1 : K))
+  ∑ ν : HomogeneousMonomial d, (q ν).map 𝒞 * 𝒢 (𝒾 ν.val (1 : K))
 theorem coeff_indexedPlaneFamily (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K) (α : Nat) :
     (indexedPlaneFamily d q).coeff α =
-      ∑ ν : HomogeneousMonomial d, MvPolynomial.monomial ν.val ((q ν).coeff α) := by
+      ∑ ν : HomogeneousMonomial d, 𝒾 ν.val ((q ν).coeff α) := by
   classical
   unfold indexedPlaneFamily
-  rw [Polynomial.finsetSum_coeff]
-  apply Finset.sum_congr rfl
+  rw [𝓈]
+  apply 𝒥 rfl
   intro ν hν
-  rw [Polynomial.coeff_mul_C, Polynomial.coeff_map, MvPolynomial.C_mul_monomial, mul_one]
+  rw [𝔾, 𝒬, 𝓜, mul_one]
 theorem monomial_coeff_indexedPlaneFamily (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K) (α : Nat) (ν : HomogeneousMonomial d) :
     ((indexedPlaneFamily d q).coeff α).coeff ν.val = (q ν).coeff α := by
   classical
-  rw [coeff_indexedPlaneFamily, MvPolynomial.coeff_sum]
-  simp only [MvPolynomial.coeff_monomial]
-  rw [Finset.sum_eq_single ν]
+  rw [coeff_indexedPlaneFamily, 𝓨]
+  simp only [𝓛]
+  rw [𝓆 ν]
   · simp
   · intro b hb hne
     simp only [ite_eq_right_iff]
@@ -3544,9 +3534,9 @@ theorem indexedPlaneFamily_homogeneous (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K) (α : Nat) :
     ((indexedPlaneFamily d q).coeff α).IsHomogeneous d := by
   rw [coeff_indexedPlaneFamily]
-  apply MvPolynomial.IsHomogeneous.sum
+  apply 𝒹
   intro ν hν
-  exact MvPolynomial.isHomogeneous_monomial _ ν.property
+  exact 𝓓 _ ν.property
 theorem indexedPlaneFamily_constant_ne_zero (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K)
     (hq : ∃ ν, (q ν).coeff 0 ≠ 0) :
@@ -3554,36 +3544,34 @@ theorem indexedPlaneFamily_constant_ne_zero (d : Nat)
   obtain ⟨ν, hν⟩ := hq
   intro hz
   have h := monomial_coeff_indexedPlaneFamily d q 0 ν
-  rw [hz, MvPolynomial.coeff_zero] at h
+  rw [hz, 𝔤] at h
   exact hν h.symm
 theorem eval_indexedPlaneFamily (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K) (s : K) :
-    (indexedPlaneFamily d q).eval (MvPolynomial.C s) =
-      ∑ ν : HomogeneousMonomial d, MvPolynomial.monomial ν.val ((q ν).eval s) := by
+    (indexedPlaneFamily d q).eval (𝒞 s) =
+      ∑ ν : HomogeneousMonomial d, 𝒾 ν.val ((q ν).eval s) := by
   classical
   unfold indexedPlaneFamily
-  rw [Polynomial.eval_finsetSum]
-  apply Finset.sum_congr rfl
+  rw [𝓉]
+  apply 𝒥 rfl
   intro ν hν
-  rw [Polynomial.eval_mul, Polynomial.eval_map_apply, Polynomial.eval_C,
-    MvPolynomial.C_mul_monomial, mul_one]
+  rw [𝓔, 𝔷, 𝓘, 𝓜, mul_one]
 theorem eval_indexedPlaneFamily_eq_coordinates_symm (d : Nat)
     (q : HomogeneousMonomial d → Polynomial K) (s : K) :
-    (indexedPlaneFamily d q).eval (MvPolynomial.C s) =
+    (indexedPlaneFamily d q).eval (𝒞 s) =
       ((homogeneousCoordinates d).symm (fun ν => (q ν).eval s)).val := by
   classical
   rw [eval_indexedPlaneFamily]
-  let F : MvPolynomial.homogeneousSubmodule (Fin 3) K d :=
-    ⟨∑ ν : HomogeneousMonomial d, MvPolynomial.monomial ν.val ((q ν).eval s),
-      MvPolynomial.IsHomogeneous.sum _ _ _
-        (fun ν _ => MvPolynomial.isHomogeneous_monomial _ ν.property)⟩
+  let F : 𝒣 (Fin 3) K d :=
+    ⟨∑ ν : HomogeneousMonomial d, 𝒾 ν.val ((q ν).eval s), 𝒹 _ _ _
+        (fun ν _ => 𝓓 _ ν.property)⟩
   have hcoord : homogeneousCoordinates d F = fun ν => (q ν).eval s := by
     funext ν
     change F.val.coeff ν.val = (q ν).eval s
     dsimp only [F]
-    rw [MvPolynomial.coeff_sum]
-    simp only [MvPolynomial.coeff_monomial]
-    rw [Finset.sum_eq_single ν]
+    rw [𝓨]
+    simp only [𝓛]
+    rw [𝓆 ν]
     · simp
     · intro b hb hne
       simp only [ite_eq_right_iff]
@@ -3614,26 +3602,25 @@ theorem exists_degree_bounded_plane_initial
       (∀ α ∈ S.support, u ≤ α + j α) ∧
       u ≤ d / k ∧
       (S.support.filter (fun α => α + j α = u)).Nonempty ∧
-      (∑ α ∈ S.support.filter (fun α => α + j α = u),
-        Polynomial.monomial (j α)
+      (∑ α ∈ S.support.filter (fun α => α + j α = u), 𝒧 (j α)
           (Ideal.Quotient.mk
             (Ideal.span ({G} : Set (MvPolynomial (Fin 3) K))) (T α))) ≠ 0 := by
   classical
   have hS : S ≠ 0 := by
     intro hS
     apply hzero
-    rw [hS, Polynomial.coeff_zero]
+    rw [hS, 𝒷]
   obtain ⟨j, T, u, hfactor, hnot, hmin, hselected, hinitial⟩ :=
     exists_nonzero_normal_initial S G hS hunit
   have hdegree : ∀ α ∈ S.support,
       j α ≤ d / k ∧ (T α).IsHomogeneous (d - k * j α) := by
     intro α hα
-    have hn : S.coeff α ≠ 0 := Polynomial.mem_support_iff.mp hα
+    have hn : S.coeff α ≠ 0 := 𝒲.mp hα
     exact ⟨homogeneous_power_exponent_bound (hcoeff α) hG hn (hfactor α) hk,
       (homogeneous_power_remainder (hcoeff α) hG hn (hfactor α)).2⟩
   have hu : u ≤ d / k :=
     (initial_weight_bound_from_constant S j u hzero hmin).trans
-      (hdegree 0 (Polynomial.mem_support_iff.mpr hzero)).1
+      (hdegree 0 (𝒲.mpr hzero)).1
   exact ⟨j, T, u, hfactor, hnot, hdegree, hmin, hu, hselected, hinitial⟩
 end Nagata.Workers.W17
 end
@@ -3646,16 +3633,16 @@ theorem homogeneous_coeff_liftedNormalPolynomial
     (n : Nat) :
     ((liftedNormalPolynomial indices j T).coeff n).IsHomogeneous (d - k * n) := by
   rw [coeff_liftedNormalPolynomial]
-  apply MvPolynomial.IsHomogeneous.sum
+  apply 𝒹
   intro α hα
-  have hmem := (Finset.mem_filter.mp hα).1
-  have heq := (Finset.mem_filter.mp hα).2
+  have hmem := (𝒪.mp hα).1
+  have heq := (𝒪.mp hα).2
   simpa only [heq] using hT α hmem
 theorem nonzero_coeff_liftedNormalPolynomial_bound
     (indices : Finset Nat) (j : Nat → Nat) (T : Nat → MvPolynomial σ K)
     (bound n : Nat) (hbound : ∀ α ∈ indices, j α ≤ bound)
     (hne : (liftedNormalPolynomial indices j T).coeff n ≠ 0) : n ≤ bound := by
-  apply Nat.le_of_not_gt
+  apply 𝔎
   intro hn
   exact hne (coeff_liftedNormalPolynomial_eq_zero_above indices j T bound n hbound hn)
 end Nagata.Workers.W17
@@ -3669,15 +3656,15 @@ theorem directChart_factored_family
     (T : ℕ → MvPolynomial (Fin 3) ℂ)
     (hfactor : ∀ α, S.coeff α = G ^ j α * T α)
     (c : Fin 3) (s : ℂ) :
-    Nagata.W27.directChartHom c (S.eval (MvPolynomial.C s)) =
+    Nagata.W27.directChartHom c (S.eval (𝒞 s)) =
       Nagata.Workers.W28.factoredPlaneFamily S.support j
         (fun α => Nagata.W27.directChartHom c (T α))
         (Nagata.W27.directChartHom c G) s := by
   classical
-  rw [Polynomial.eval_eq_sum]
-  unfold Polynomial.sum Nagata.Workers.W28.factoredPlaneFamily
+  rw [𝔸]
+  unfold 𝔨 Nagata.Workers.W28.factoredPlaneFamily
   rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒥 rfl
   intro α hα
   rw [hfactor, map_mul, map_mul, map_pow, map_pow]
   simp only [Nagata.W27.directChartHom, MvPolynomial.eval₂Hom_C, map_pow]
@@ -3704,7 +3691,7 @@ lemma planeValue_sum (p : Bivariate ℂ) (x y : ℂ) :
     planeValue p x y = ∑ a ∈ p.support, p.coeff a * x ^ (a 0) * y ^ (a 1) := by
   conv_lhs => rw [p.as_sum]
   simp only [planeValue, map_sum]
-  apply Finset.sum_congr rfl
+  apply 𝒥 rfl
   intro a _
   exact planeValue_monomial a (p.coeff a) x y
 lemma innerDerivative_zero (p : Bivariate ℂ) (b : ℕ) (x : ℂ) :
@@ -3715,7 +3702,7 @@ lemma innerDerivative_zero (p : Bivariate ℂ) (b : ℕ) (x : ℂ) :
   simp_rw [planeValue_sum]
   rw [iteratedDeriv_fun_sum (fun a _ => contDiffAt_const.mul (contDiffAt_id.pow (a 1)))]
   simp only [iteratedDeriv_const_mul_field, iteratedDeriv_fun_pow_zero]
-  apply Finset.sum_congr rfl
+  apply 𝒥 rfl
   intro a _
   by_cases h : b = a 1 <;> simp [h]
 noncomputable def mixedDerivative (ell b : ℕ) (p : Bivariate ℂ) (x y : ℂ) : ℂ :=
@@ -3730,7 +3717,7 @@ theorem mixedDerivative_zero (ell b : ℕ) (p : Bivariate ℂ) :
     (contDiffAt_const.mul (contDiffAt_id.pow (a 0))).mul contDiffAt_const)]
   simp only [iteratedDeriv_mul_const_field, iteratedDeriv_const_mul_field,
     iteratedDeriv_fun_pow_zero]
-  rw [Finset.sum_eq_single (exponentPair ell b)]
+  rw [𝓆 (exponentPair ell b)]
   · simp [mul_comm, mul_left_comm, mul_assoc]
   · intro a ha hne
     by_cases h0 : ell = a 0
@@ -3781,8 +3768,8 @@ theorem polynomial_coeff_zero_of_centered_powerSeries
   change mixedDerivative ell b P 0 0 = 0 at hd
   rw [mixedDerivative_zero] at hd
   have hfac : (ell.factorial : ℂ) * (b.factorial : ℂ) ≠ 0 :=
-    mul_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero ell))
-      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero b))
+    mul_ne_zero (𝓒.mpr (𝓅 ell))
+      (𝓒.mpr (𝓅 b))
   exact (mul_eq_zero.mp hd).resolve_left hfac
 theorem polynomial_ideal_order_of_powerSeries
     (P : MvPolynomial (Fin 2) ℂ) (p : ℂ × ℂ)
@@ -3796,7 +3783,7 @@ theorem polynomial_ideal_order_of_powerSeries
       (fun z : ℂ × ℂ => planeValue (translateHom (planePoint p.1 p.2) P) z.1 z.2)
       S 0 := by
     apply hshift.congr
-    exact Filter.Eventually.of_forall fun z => by
+    exact 𝒭 fun z => by
       dsimp only
       rw [planeValue_translate]
       simp only [sub_neg_eq_add, Prod.fst_add, Prod.snd_add]
@@ -3809,7 +3796,7 @@ theorem planePoint_eq_coordinate_function (p : ℂ × ℂ) :
 theorem polynomial_analytic_order_implies_ideal_order
     (P : MvPolynomial (Fin 2) ℂ) (p : ℂ × ℂ) (m : ℕ)
     (hP : HasAnalyticOrderAtLeast (𝕜 := ℂ)
-      (fun z : ℂ × ℂ => MvPolynomial.eval
+      (fun z : ℂ × ℂ => 𝒜
         (fun i => if i = 0 then z.1 else z.2) P) p m) :
     orderAtLeast (fun i : Fin 2 => if i = 0 then p.1 else p.2) m P := by
   obtain ⟨S, hS, hzero⟩ := hP
@@ -3820,7 +3807,7 @@ theorem polynomial_analytic_order_implies_ideal_order
 theorem nested_ideal_order_of_analytic_order
     (P : MvPolynomial (Fin 2) ℂ) (a c : ℂ) (m : ℕ)
     (hP : HasAnalyticOrderAtLeast (𝕜 := ℂ)
-      (fun z : ℂ × ℂ => MvPolynomial.eval
+      (fun z : ℂ × ℂ => 𝒜
         (fun i => if i = 0 then z.1 else z.2) P) (a, c) m) :
     bivariateToNested P ∈ (nestedPointIdeal a c) ^ m := by
   apply nested_order_of_affine_order a c m P
@@ -3837,8 +3824,7 @@ namespace Nagata.W18
 open Nagata.Workers.W28
 theorem nestedEvaluation_eq_polynomialEvaluation
     (H : Polynomial (Polynomial ℂ)) (z : ℂ × ℂ) :
-    (H.eval (Polynomial.C z.2)).eval z.1 =
-      MvPolynomial.eval (fun i : Fin 2 => if i = 0 then z.1 else z.2)
+    (H.eval (𝒢 z.2)).eval z.1 = 𝒜 (fun i : Fin 2 => if i = 0 then z.1 else z.2)
         (nestedToBivariate H) := by
   have h := eval_bivariateToNested z.1 z.2 (nestedToBivariate H)
   have hinv : bivariateToNested (nestedToBivariate H) = H :=
@@ -3851,10 +3837,10 @@ theorem nestedEvaluation_eq_polynomialEvaluation
 theorem nested_polynomial_ideal_order_of_analytic_order
     (H : Polynomial (Polynomial ℂ)) (a c : ℂ) (m : ℕ)
     (hH : HasAnalyticOrderAtLeast (𝕜 := ℂ)
-      (fun z : ℂ × ℂ => (H.eval (Polynomial.C z.2)).eval z.1) (a, c) m) :
+      (fun z : ℂ × ℂ => (H.eval (𝒢 z.2)).eval z.1) (a, c) m) :
     H ∈ (nestedPointIdeal a c) ^ m := by
   have hP : HasAnalyticOrderAtLeast (𝕜 := ℂ)
-      (fun z : ℂ × ℂ => MvPolynomial.eval
+      (fun z : ℂ × ℂ => 𝒜
         (fun i => if i = 0 then z.1 else z.2) (nestedToBivariate H)) (a, c) m := by
     simpa only [nestedEvaluation_eq_polynomialEvaluation] using hH
   have h := nested_ideal_order_of_analytic_order (nestedToBivariate H) a c m hP
@@ -3876,11 +3862,9 @@ section
 namespace Nagata.W04.ReducibleSquare
 variable {K : Type*} [Field K]
 theorem lineRestriction_eval (i a : K) (F : MvPolynomial (Fin 3) K) :
-    (lineRestriction i F).eval a =
-      MvPolynomial.eval ![a, i ^ 2 - i * a, 1] F := by
-  have h : (Polynomial.evalRingHom a).comp (lineRestriction i) =
-      MvPolynomial.eval ![a, i ^ 2 - i * a, 1] := by
-    apply MvPolynomial.ringHom_ext
+    (lineRestriction i F).eval a = 𝒜 ![a, i ^ 2 - i * a, 1] F := by
+  have h : (𝒝 a).comp (lineRestriction i) = 𝒜 ![a, i ^ 2 - i * a, 1] := by
+    apply 𝒦
     · intro c; simp [lineRestriction]
     · intro j
       fin_cases j <;> simp [lineRestriction, lineSubstitution]
@@ -3931,21 +3915,20 @@ namespace Nagata.Workers.W24
 open Polynomial
 open scoped BigOperators
 theorem product_linear_factors_dvd_of_eval_zero {A ι : Type*} [CommRing A] [IsDomain A]
-    (a : ι → A) (ha : Function.Injective a) (s : Finset ι) (R : A[X])
+    (a : ι → A) (ha : 𝒠 a) (s : Finset ι) (R : A[X])
     (hzero : ∀ i ∈ s, R.eval (a i) = 0) :
     (∏ i ∈ s, (X - C (a i))) ∣ R := by
   classical
-  induction s using Finset.induction_on generalizing R with
+  induction s using 𝓙 generalizing R with
   | empty => simp
   | @insert i s hi ih =>
     have hroot : (X - C (a i)) ∣ R :=
-      Polynomial.dvd_iff_isRoot.mpr (hzero i (Finset.mem_insert_self i s))
+      𝓣.mpr (hzero i (𝓄 i s))
     obtain ⟨T, hRT⟩ := hroot
     have hTzero : ∀ j ∈ s, T.eval (a j) = 0 := by
       intro j hj
-      have hz := hzero j (Finset.mem_insert_of_mem hj)
-      rw [hRT, Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_X,
-        Polynomial.eval_C] at hz
+      have hz := hzero j (𝒻 hj)
+      rw [hRT, 𝓔, 𝔶, 𝓳, 𝓘] at hz
       have hne : a j - a i ≠ 0 := by
         apply sub_ne_zero.mpr
         intro heq
@@ -3953,7 +3936,7 @@ theorem product_linear_factors_dvd_of_eval_zero {A ι : Type*} [CommRing A] [IsD
       exact (mul_eq_zero.mp hz).resolve_left hne
     obtain ⟨Q, hTQ⟩ := ih T hTzero
     refine ⟨Q, ?_⟩
-    rw [Finset.prod_insert hi, hRT, hTQ, mul_assoc]
+    rw [𝓻 hi, hRT, hTQ, mul_assoc]
 def affineLineGraph (K : Type*) [CommRing K] (i : ℕ) : K[X] :=
   C ((i : K) ^ 2) - C (i : K) * X
 def lineUnionEquation (K : Type*) [CommRing K] (k : ℕ) : Polynomial (Polynomial K) :=
@@ -3968,15 +3951,15 @@ namespace Nagata.Workers.W24
 open Polynomial
 open scoped BigOperators
 theorem linear_product_dvd_iff {A ι : Type*} [CommRing A] [IsDomain A] [Fintype ι]
-    (a : ι → A) (ha : Function.Injective a) (R : A[X]) :
+    (a : ι → A) (ha : 𝒠 a) (R : A[X]) :
     (∏ i, (X - C (a i))) ∣ R ↔ ∀ i, R.eval (a i) = 0 := by
   classical
   constructor
   · intro h i
-    exact Polynomial.dvd_iff_isRoot.mp
-      ((Finset.dvd_prod_of_mem (fun i => X - C (a i)) (Finset.mem_univ i)).trans h)
+    exact 𝓣.mp
+      ((𝕰 (fun i => X - C (a i)) (𝓇 i)).trans h)
   · intro h
-    exact product_linear_factors_dvd_of_eval_zero a ha Finset.univ R (fun i _ => h i)
+    exact product_linear_factors_dvd_of_eval_zero a ha 𝒽 R (fun i _ => h i)
 end Nagata.Workers.W24
 end
 section
@@ -3987,43 +3970,37 @@ private theorem finThreeCases_one {A : Type*} (a : A) (f : Fin 2 → A) :
     Fin.cases a f (1 : Fin 3) = f 0 := rfl
 private theorem finThreeCases_two {A : Type*} (a : A) (f : Fin 2 → A) :
     Fin.cases a f (2 : Fin 3) = f 1 := rfl
-def homogeneousLineGraph (K : Type*) [CommRing K] (i : ℕ) : MvPolynomial (Fin 2) K :=
-  MvPolynomial.C ((i : K) ^ 2) * MvPolynomial.X 1 -
-    MvPolynomial.C (i : K) * MvPolynomial.X 0
-def homogeneousLineEquation (K : Type*) [CommRing K] (i : ℕ) : MvPolynomial (Fin 3) K :=
-  MvPolynomial.X 1 - (MvPolynomial.C ((i : K) ^ 2) * MvPolynomial.X 2 -
-    MvPolynomial.C (i : K) * MvPolynomial.X 0)
+def homogeneousLineGraph (K : Type*) [CommRing K] (i : ℕ) : MvPolynomial (Fin 2) K := 𝒞 ((i : K) ^ 2) * 𝒡 1 - 𝒞 (i : K) * 𝒡 0
+def homogeneousLineEquation (K : Type*) [CommRing K] (i : ℕ) : MvPolynomial (Fin 3) K := 𝒡 1 - (𝒞 ((i : K) ^ 2) * 𝒡 2 - 𝒞 (i : K) * 𝒡 0)
 def ternaryAsPolynomialInY (K : Type*) [CommSemiring K] :
     MvPolynomial (Fin 3) K ≃ₐ[K] Polynomial (MvPolynomial (Fin 2) K) :=
-  (MvPolynomial.renameEquiv K (Equiv.swap (0 : Fin 3) 1)).trans
-    (MvPolynomial.finSuccEquiv K 2)
+  (𝓢 K (Equiv.swap (0 : Fin 3) 1)).trans
+    (𝔝 K 2)
 def homogeneousLineRestriction {K : Type*} [CommRing K]
     (R : MvPolynomial (Fin 3) K) (i : ℕ) : MvPolynomial (Fin 2) K :=
   (ternaryAsPolynomialInY K R).eval (homogeneousLineGraph K i)
 def homogeneousLineSubstitution (K : Type*) [CommRing K] (i : ℕ) :
     Fin 3 → MvPolynomial (Fin 2) K :=
-  ![MvPolynomial.X 0, homogeneousLineGraph K i, MvPolynomial.X 1]
+  ![𝒡 0, homogeneousLineGraph K i, 𝒡 1]
 def homogeneousLineUnion (K : Type*) [CommRing K] (k : ℕ) : MvPolynomial (Fin 3) K :=
   ∏ i : Fin k, homogeneousLineEquation K i.val
 theorem homogeneousLineGraph_homogeneous {K : Type*} [CommRing K] (i : ℕ) :
     (homogeneousLineGraph K i).IsHomogeneous 1 := by
-  exact ((MvPolynomial.isHomogeneous_X K 1).C_mul ((i : K) ^ 2)).sub
-    ((MvPolynomial.isHomogeneous_X K 0).C_mul (i : K))
+  exact ((𝒨 K 1).C_mul ((i : K) ^ 2)).sub
+    ((𝒨 K 0).C_mul (i : K))
 theorem homogeneousLineRestriction_eq_eval₂ {K : Type*} [CommRing K]
     (R : MvPolynomial (Fin 3) K) (i : ℕ) :
-    homogeneousLineRestriction R i = MvPolynomial.eval₂ MvPolynomial.C
+    homogeneousLineRestriction R i = MvPolynomial.eval₂ 𝒞
       (homogeneousLineSubstitution K i) R := by
-  have h : (Polynomial.evalRingHom (homogeneousLineGraph K i)).comp
+  have h : (𝒝 (homogeneousLineGraph K i)).comp
       (ternaryAsPolynomialInY K).toRingHom =
-      MvPolynomial.eval₂Hom MvPolynomial.C (homogeneousLineSubstitution K i) := by
-    apply MvPolynomial.ringHom_ext
+      MvPolynomial.eval₂Hom 𝒞 (homogeneousLineSubstitution K i) := by
+    apply 𝒦
     · intro r
-      simp [ternaryAsPolynomialInY, MvPolynomial.renameEquiv_apply,
-        MvPolynomial.finSuccEquiv_apply]
+      simp [ternaryAsPolynomialInY, 𝓁, 𝒼]
     · intro j
       fin_cases j <;>
-        simp [ternaryAsPolynomialInY, homogeneousLineSubstitution,
-          MvPolynomial.renameEquiv_apply, MvPolynomial.finSuccEquiv_apply,
+        simp [ternaryAsPolynomialInY, homogeneousLineSubstitution, 𝓁, 𝒼,
           Equiv.swap_apply_def, finThreeCases_one, finThreeCases_two]
   exact congrArg (fun f : MvPolynomial (Fin 3) K →+* MvPolynomial (Fin 2) K => f R) h
 theorem homogeneousLineRestriction_homogeneous {K : Type*} [CommRing K]
@@ -4033,37 +4010,34 @@ theorem homogeneousLineRestriction_homogeneous {K : Type*} [CommRing K]
   have hcoords : ∀ j, (homogeneousLineSubstitution K i j).IsHomogeneous 1 := by
     intro j
     fin_cases j
-    · exact MvPolynomial.isHomogeneous_X K 0
+    · exact 𝒨 K 0
     · exact homogeneousLineGraph_homogeneous i
-    · exact MvPolynomial.isHomogeneous_X K 1
-  simpa only [one_mul] using hR.eval₂ MvPolynomial.C
-    (homogeneousLineSubstitution K i) (fun r => MvPolynomial.isHomogeneous_C (Fin 2) r) hcoords
+    · exact 𝒨 K 1
+  simpa only [one_mul] using hR.eval₂ 𝒞
+    (homogeneousLineSubstitution K i) (fun r => 𝔙 (Fin 2) r) hcoords
 theorem homogeneousLineEquation_homogeneous {K : Type*} [CommRing K] (i : ℕ) :
     (homogeneousLineEquation K i).IsHomogeneous 1 := by
-  exact (MvPolynomial.isHomogeneous_X K 1).sub
-    (((MvPolynomial.isHomogeneous_X K 2).C_mul ((i : K) ^ 2)).sub
-      ((MvPolynomial.isHomogeneous_X K 0).C_mul (i : K)))
+  exact (𝒨 K 1).sub
+    (((𝒨 K 2).C_mul ((i : K) ^ 2)).sub
+      ((𝒨 K 0).C_mul (i : K)))
 theorem homogeneousLineUnion_homogeneous {K : Type*} [CommRing K] (k : ℕ) :
     (homogeneousLineUnion K k).IsHomogeneous k := by
-  simpa only [homogeneousLineUnion, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, smul_eq_mul, mul_one]
-    using MvPolynomial.IsHomogeneous.prod Finset.univ
+  simpa only [homogeneousLineUnion, 𝔄, 𝓡, 𝓏, smul_eq_mul, mul_one]
+    using 𝓊 𝒽
       (fun i : Fin k => homogeneousLineEquation K i.val) (fun _ => 1)
       (fun i _ => homogeneousLineEquation_homogeneous i.val)
 theorem homogeneousLineGraph_injective {K : Type*} [CommRing K] [CharZero K] :
-    Function.Injective (homogeneousLineGraph K) := by
+    𝒠 (homogeneousLineGraph K) := by
   intro i j h
-  have he := congrArg (MvPolynomial.eval (fun v : Fin 2 => if v = 0 then (1 : K) else 0)) h
+  have he := congrArg (𝒜 (fun v : Fin 2 => if v = 0 then (1 : K) else 0)) h
   simpa [homogeneousLineGraph] using he
 theorem ternaryAsPolynomialInY_line {K : Type*} [CommRing K] (i : ℕ) :
-    ternaryAsPolynomialInY K (homogeneousLineEquation K i) =
-      Polynomial.X - Polynomial.C (homogeneousLineGraph K i) := by
-  simp [ternaryAsPolynomialInY, homogeneousLineEquation, homogeneousLineGraph,
-    MvPolynomial.renameEquiv_apply, MvPolynomial.finSuccEquiv_apply,
+    ternaryAsPolynomialInY K (homogeneousLineEquation K i) = 𝒩 - 𝒢 (homogeneousLineGraph K i) := by
+  simp [ternaryAsPolynomialInY, homogeneousLineEquation, homogeneousLineGraph, 𝓁, 𝒼,
     Equiv.swap_apply_def, finThreeCases_one, finThreeCases_two]
 theorem ternaryAsPolynomialInY_union {K : Type*} [CommRing K] (k : ℕ) :
     ternaryAsPolynomialInY K (homogeneousLineUnion K k) =
-      ∏ i : Fin k, (Polynomial.X - Polynomial.C (homogeneousLineGraph K i.val)) := by
+      ∏ i : Fin k, (𝒩 - 𝒢 (homogeneousLineGraph K i.val)) := by
   simp only [homogeneousLineUnion, map_prod, ternaryAsPolynomialInY_line]
 theorem homogeneousUnion_dvd_iff_restrictions_zero {K : Type*} [Field K] [CharZero K]
     (k : ℕ) (R : MvPolynomial (Fin 3) K) :
@@ -4088,10 +4062,10 @@ theorem binaryAffine_homogeneousLineRestriction
       Nagata.W04.ReducibleSquare.lineRestriction (i : ℂ) R := by
   rw [homogeneousLineRestriction_eq_eval₂]
   let f : MvPolynomial (Fin 2) ℂ →+* Polynomial ℂ :=
-    MvPolynomial.eval₂Hom Polynomial.C (fun j => if j = 0 then Polynomial.X else 1)
-  change f (MvPolynomial.eval₂Hom MvPolynomial.C (homogeneousLineSubstitution ℂ i) R) = _
+    MvPolynomial.eval₂Hom 𝒢 (fun j => if j = 0 then 𝒩 else 1)
+  change f (MvPolynomial.eval₂Hom 𝒞 (homogeneousLineSubstitution ℂ i) R) = _
   rw [MvPolynomial.map_eval₂Hom]
-  have hC : f.comp MvPolynomial.C = Polynomial.C := by
+  have hC : f.comp 𝒞 = 𝒢 := by
     ext c
     simp [f]
   have hcoords : (fun j => f (homogeneousLineSubstitution ℂ i j)) =
@@ -4128,8 +4102,7 @@ end
 section
 namespace Nagata.Workers.W24
 theorem bivariateToNested_directChart_line (i : ℕ) :
-    Nagata.W18.bivariateToNested (Nagata.W27.directChartHom 2 (homogeneousLineEquation ℂ i)) =
-      Polynomial.X - Polynomial.C (affineLineGraph ℂ i) := by
+    Nagata.W18.bivariateToNested (Nagata.W27.directChartHom 2 (homogeneousLineEquation ℂ i)) = 𝒩 - 𝒢 (affineLineGraph ℂ i) := by
   simp [Nagata.W27.directChartHom, homogeneousLineEquation,
     Fin.insertNth_apply_below (show (0 : Fin 3) < 2 from by decide),
     Fin.insertNth_apply_below (show (1 : Fin 3) < 2 from by decide),
@@ -4158,11 +4131,10 @@ section
 namespace Nagata.Workers.W24
 open MvPolynomial
 theorem planePolynomialEval_directChart (R : MvPolynomial (Fin 3) ℂ) (u y : ℂ) :
-    Nagata.Workers.W28.planePolynomialEval (Nagata.W27.directChartHom 2 R) (u, y) =
-      MvPolynomial.eval ![u, y, 1] R := by
-  have h : (MvPolynomial.eval (fun j : Fin 2 => if j = 0 then u else y)).comp
-      (Nagata.W27.directChartHom 2) = MvPolynomial.eval ![u, y, 1] := by
-    apply MvPolynomial.ringHom_ext
+    Nagata.Workers.W28.planePolynomialEval (Nagata.W27.directChartHom 2 R) (u, y) = 𝒜 ![u, y, 1] R := by
+  have h : (𝒜 (fun j : Fin 2 => if j = 0 then u else y)).comp
+      (Nagata.W27.directChartHom 2) = 𝒜 ![u, y, 1] := by
+    apply 𝒦
     · intro c
       simp [Nagata.W27.directChartHom]
     · intro j
@@ -4198,7 +4170,7 @@ theorem central_expression_analyticAt
   have harg : AnalyticAt ℂ (fun q : ComplexPlane => (q.1, (0 : ℂ))) (ξ, c) :=
     hf.prod analyticAt_const
   have hc := hκ.comp (f := fun q : ComplexPlane => (q.1, (0 : ℂ))) harg
-  apply Finset.analyticAt_fun_sum
+  apply 𝕲
   intro α hα
   have hr : AnalyticAt ℂ (fun q : ComplexPlane => planePolynomialEval (R α) (κ (q.1, 0))) (ξ, c) :=
     AnalyticAt.comp (g := planePolynomialEval (R α))
@@ -4232,12 +4204,12 @@ namespace Nagata.Workers.W28
 open scoped Topology BigOperators
 def selectedGraphPolynomial (I : Finset ℕ) (j : ℕ → ℕ)
     (B : ℕ → Polynomial ℂ) (u : ℕ) : Polynomial (Polynomial ℂ) :=
-  ∑ α ∈ I.filter (fun α => α + j α = u), Polynomial.monomial (j α) (B α)
+  ∑ α ∈ I.filter (fun α => α + j α = u), 𝒧 (j α) (B α)
 theorem eval_selectedGraphPolynomial
     (I : Finset ℕ) (j : ℕ → ℕ) (B : ℕ → Polynomial ℂ) (u : ℕ) (q : ComplexPlane) :
-    ((selectedGraphPolynomial I j B u).eval (Polynomial.C q.2)).eval q.1 =
+    ((selectedGraphPolynomial I j B u).eval (𝒢 q.2)).eval q.1 =
       ∑ α ∈ I.filter (fun α => α + j α = u), q.2 ^ j α * (B α).eval q.1 := by
-  simp [selectedGraphPolynomial, Polynomial.eval_finsetSum, mul_comm]
+  simp [selectedGraphPolynomial, 𝓉, mul_comm]
 theorem selectedGraphPolynomial_order_of_graph_order
     (I : Finset ℕ) (j : ℕ → ℕ) (R : ℕ → MvPolynomial (Fin 2) ℂ)
     (B : ℕ → Polynomial ℂ) (u : ℕ) (b : ℂ → ℂ) (ξ c : ℂ) (m : ℕ)
@@ -4249,19 +4221,19 @@ theorem selectedGraphPolynomial_order_of_graph_order
     selectedGraphPolynomial I j B u ∈ (Nagata.W18.nestedPointIdeal ξ c) ^ m := by
   apply Nagata.W18.nested_polynomial_ideal_order_of_analytic_order _ ξ c m
   apply horder.congr
-  exact Filter.Eventually.of_forall fun q => by
+  exact 𝒭 fun q => by
     dsimp only
     rw [eval_selectedGraphPolynomial]
-    apply Finset.sum_congr rfl
+    apply 𝒥 rfl
     intro α hα
     rw [hR α hα q.1]
 theorem map_selected_monomial_sum
     {A : Type*} [CommRing A] (φ : A →+* Polynomial ℂ)
     (I : Finset ℕ) (j : ℕ → ℕ) (T : ℕ → A) (u : ℕ) :
-    Polynomial.map φ
-      (∑ α ∈ I.filter (fun α => α + j α = u), Polynomial.monomial (j α) (T α)) =
+    𝓐 φ
+      (∑ α ∈ I.filter (fun α => α + j α = u), 𝒧 (j α) (T α)) =
         selectedGraphPolynomial I j (fun α => φ (T α)) u := by
-  simp [selectedGraphPolynomial, Polynomial.map_sum]
+  simp [selectedGraphPolynomial, 𝓱]
 end Nagata.Workers.W28
 end
 end
@@ -4289,8 +4261,8 @@ theorem line_restricted_initial_order
       (fun q : ComplexPlane => ∑ α ∈ I.filter (fun α => α + j α = u),
         q.2 ^ j α * planePolynomialEval (Nagata.W27.directChartHom (2 : Fin 3) (T α))
           (e.symm (q.1, 0))) (ξ, c) = 0) :
-    Polynomial.map (Nagata.W04.ReducibleSquare.lineRestriction i)
-      (∑ α ∈ I.filter (fun α => α + j α = u), Polynomial.monomial (j α) (T α)) ∈
+    𝓐 (Nagata.W04.ReducibleSquare.lineRestriction i)
+      (∑ α ∈ I.filter (fun α => α + j α = u), 𝒧 (j α) (T α)) ∈
       (Nagata.W18.nestedPointIdeal ξ c) ^ m := by
   let R : ℕ → MvPolynomial (Fin 2) ℂ := fun α => Nagata.W27.directChartHom (2 : Fin 3) (T α)
   let b : ℂ → ℂ := fun z => i ^ 2 - i * z
@@ -4298,7 +4270,7 @@ theorem line_restricted_initial_order
     (continuous_const.sub (continuous_const.mul continuous_id)).continuousAt
   have hg : ∀ᶠ z in 𝓝 ξ,
       planePolynomialEval (Nagata.W27.directChartHom (2 : Fin 3) G) (z, b z) = 0 := by
-    exact Filter.Eventually.of_forall fun z => by
+    exact 𝒭 fun z => by
       change planePolynomialEval (Nagata.W27.directChartHom (2 : Fin 3) G) (z, i ^ 2 - i * z) = 0
       rw [Nagata.Workers.W24.planePolynomialEval_directChart_on_line, hline]
       simp
@@ -4323,7 +4295,7 @@ variable {n : ℕ} (G : NonzeroHomogeneousForm n)
 structure BundleVector (k : ℕ) where
   x : Fin 3 → ℂ
   x_ne_zero : x ≠ 0
-  on_curve : MvPolynomial.eval x G.polynomial = 0
+  on_curve : 𝒜 x G.polynomial = 0
   w : ℂ
 variable {G}
 def Equivalent {k : ℕ} (a b : BundleVector G k) : Prop :=
@@ -4385,7 +4357,7 @@ theorem markedCoordinate_of_ne_zero (k i : ℕ) (s : Fin k) (hs : s.val ≠ 0) :
     markedCoordinate k i s = s.val + 1 := by
   simp [markedCoordinate, hs]
 theorem markedCoordinate_injective (k i : ℕ) :
-    Function.Injective (markedCoordinate k i) := by
+    𝒠 (markedCoordinate k i) := by
   intro s t h
   apply Fin.ext
   dsimp [markedCoordinate, Nagata.W04.ReducibleSquare.firstMark] at h
@@ -4418,7 +4390,7 @@ theorem markedPoint_avoids_other_line (k : ℕ) (i j s : Fin k) (hij : i ≠ j) 
   exact negative_mark_avoids_other_line i.val j.val (markedCoordinate k i.val s)
     (fun h => hij (Fin.ext h)) (markedCoordinate_pos k i.val s)
 theorem markedPoint_injective (k : ℕ) :
-    Function.Injective (fun p : Fin k × Fin k => markedPoint K k p.1 p.2) := by
+    𝒠 (fun p : Fin k × Fin k => markedPoint K k p.1 p.2) := by
   rintro ⟨i, s⟩ ⟨j, t⟩ h
   dsimp only at h
   have hij : i = j := by
@@ -4430,7 +4402,7 @@ theorem markedPoint_injective (k : ℕ) :
   apply Prod.ext hij
   have hU := congrArg Prod.fst h
   have hcoord : markedCoordinate k i.val s = markedCoordinate k j.val t := by
-    exact Nat.cast_injective (neg_injective hU)
+    exact 𝔇 (neg_injective hU)
   rw [hij] at hcoord
   exact markedCoordinate_injective k j.val hcoord
 end Nagata.W06.LineArrangement
@@ -4452,12 +4424,12 @@ namespace Nagata.W06.LineArrangement
 open Polynomial
 open scoped BigOperators
 def planeEval {K : Type*} [CommRing K] (P : Polynomial (Polynomial K)) (U Y : K) : K :=
-  P.eval₂ (Polynomial.evalRingHom U) Y
+  P.eval₂ (𝒝 U) Y
 theorem derivative_prod_eval₂_root {A B ι : Type*} [CommRing A] [CommRing B]
     [Fintype ι] [DecidableEq ι] (f : A →+* B) (a : ι → A) (i : ι) :
     (∏ j : ι, (X - C (a j))).derivative.eval₂ f (f (a i)) =
-      ∏ j ∈ Finset.univ.erase i, (f (a i) - f (a j)) := by
-  rw [← Finset.mul_prod_erase Finset.univ (fun j => (X - C (a j))) (Finset.mem_univ i)]
+      ∏ j ∈ 𝒽.erase i, (f (a i) - f (a j)) := by
+  rw [← 𝕦 𝒽 (fun j => (X - C (a j))) (𝓇 i)]
   simp only [derivative_mul, derivative_X_sub_C, eval₂_add, eval₂_mul,
     eval₂_sub, eval₂_X, eval₂_C, sub_self, zero_mul, one_mul,
     add_zero, eval₂_finsetProd]
@@ -4469,18 +4441,18 @@ variable [CharZero K]
 theorem partialY_lineUnion_negative_mark (k : ℕ) (i : Fin k) (v : ℕ) (hv : 0 < v) :
     planeEval (Nagata.Workers.W24.lineUnionEquation K k).derivative
       (-(v : K)) (graphValue i.val (-(v : K))) ≠ 0 := by
-  have hgraph : Polynomial.evalRingHom (-(v : K))
+  have hgraph : 𝒝 (-(v : K))
       (Nagata.Workers.W24.affineLineGraph K i.val) = graphValue i.val (-(v : K)) := by
     exact eval_affineLineGraph i.val _
   unfold planeEval Nagata.Workers.W24.lineUnionEquation
   rw [← hgraph]
-  rw [derivative_prod_eval₂_root (Polynomial.evalRingHom (-(v : K)))
+  rw [derivative_prod_eval₂_root (𝒝 (-(v : K)))
     (fun j : Fin k => Nagata.Workers.W24.affineLineGraph K j.val) i]
-  apply Finset.prod_ne_zero_iff.mpr
+  apply 𝒯.mpr
   intro j hj
   have hij : i.val ≠ j.val := by
     intro h
-    exact (Finset.mem_erase.mp hj).1 (Fin.ext h).symm
+    exact (𝕩.mp hj).1 (Fin.ext h).symm
   change (Nagata.Workers.W24.affineLineGraph K i.val).eval (-(v : K)) -
     (Nagata.Workers.W24.affineLineGraph K j.val).eval (-(v : K)) ≠ 0
   rw [eval_affineLineGraph, eval_affineLineGraph]
@@ -4505,7 +4477,7 @@ theorem exists_normal_specialization_from_partial
     (u : ℕ) (hmin : ∀ α ∈ I, u ≤ α + j α)
     (G : MvPolynomial (Fin 2) ℂ) (p V : ComplexPlane)
     (hp : planePolynomialEval G p = 0)
-    (hpartial : planePolynomialEval (MvPolynomial.pderiv 1 G) p ≠ 0)
+    (hpartial : planePolynomialEval (𝒤 1 G) p ≠ 0)
     (exceptional : Finset ℂ) (m : ℕ)
     (horders : ∀ᶠ s : ℂ in 𝓝 0, s ∉ exceptional →
       Nagata.AffineMultiplicity.orderAtLeast
@@ -4538,7 +4510,7 @@ theorem line_normal_specialization
     (G : MvPolynomial (Fin 3) ℂ) (i ξ : ℂ) (V : ComplexPlane)
     (hline : Nagata.W04.ReducibleSquare.lineRestriction i G = 0)
     (hpartial : planePolynomialEval
-      (MvPolynomial.pderiv 1 (Nagata.W27.directChartHom (2 : Fin 3) G))
+      (𝒤 1 (Nagata.W27.directChartHom (2 : Fin 3) G))
       (ξ, i ^ 2 - i * ξ) ≠ 0)
     (exceptional : Finset ℂ) (m : ℕ)
     (horders : ∀ᶠ s : ℂ in 𝓝 0, s ∉ exceptional →
@@ -4547,8 +4519,8 @@ theorem line_normal_specialization
           else ((ξ, i ^ 2 - i * ξ) + s • V).2)
         m (factoredPlaneFamily I j (fun α => Nagata.W27.directChartHom (2 : Fin 3) (T α))
           (Nagata.W27.directChartHom (2 : Fin 3) G) s)) :
-    Polynomial.map (Nagata.W04.ReducibleSquare.lineRestriction i)
-      (∑ α ∈ I.filter (fun α => α + j α = u), Polynomial.monomial (j α) (T α)) ∈
+    𝓐 (Nagata.W04.ReducibleSquare.lineRestriction i)
+      (∑ α ∈ I.filter (fun α => α + j α = u), 𝒧 (j α) (T α)) ∈
       (Nagata.W18.nestedPointIdeal ξ
         (polynomialGradient (Nagata.W27.directChartHom (2 : Fin 3) G)
           (ξ, i ^ 2 - i * ξ) V)) ^ m := by
@@ -4614,7 +4586,7 @@ namespace Nagata.W01
 abbrev Plane := ℂ × ℂ
 def monomial (b l : ℕ) : Plane → ℂ := fun z => z.1 ^ b * z.2 ^ l
 def planeEval (p : MvPolynomial (Fin 2) ℂ) : Plane → ℂ :=
-  fun z => MvPolynomial.eval (fun i : Fin 2 => if i = 0 then z.1 else z.2) p
+  fun z => 𝒜 (fun i : Fin 2 => if i = 0 then z.1 else z.2) p
 end Nagata.W01
 end
 end
@@ -4704,16 +4676,16 @@ theorem finite_polynomial_exceptions {K ι : Type*} [Field K] [Fintype ι]
   have hne : ∀ i, P i ≠ 0 := by
     intro i hi
     exact hP i (by simp [hi])
-  let E : Finset K := Finset.univ.biUnion (fun i => (P i).roots.toFinset)
+  let E : Finset K := 𝒽.biUnion (fun i => (P i).roots.toFinset)
   have hmem : ∀ s, s ∈ E ↔ ∃ i, (P i).eval s = 0 := by
     intro s
     constructor
     · intro hs
-      obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp hs
-      exact ⟨i, (Polynomial.mem_roots (hne i)).mp (Multiset.mem_toFinset.mp hi)⟩
+      obtain ⟨i, _, hi⟩ := 𝓼.mp hs
+      exact ⟨i, (𝓯 (hne i)).mp (𝓰.mp hi)⟩
     · rintro ⟨i, hi⟩
-      exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i,
-        Multiset.mem_toFinset.mpr ((Polynomial.mem_roots (hne i)).mpr hi)⟩
+      exact 𝓼.mpr ⟨i, 𝓇 i,
+        𝓰.mpr ((𝓯 (hne i)).mpr hi)⟩
   refine ⟨E, ?_, ?_⟩
   · intro hz
     obtain ⟨i, hi⟩ := (hmem 0).1 hz
@@ -4781,11 +4753,11 @@ namespace Nagata.Workers.W14
 theorem polynomial_projective_motion_cofinite {K : Type*} [Field K] {r n : ℕ}
     (P : Fin r → Fin n → Polynomial K)
     (hzero : ∀ i, evaluateMotion P 0 i ≠ 0)
-    (hinj : Function.Injective
+    (hinj : 𝒠
       (fun i => Projectivization.mk K (evaluateMotion P 0 i) (hzero i))) :
     ∃ E : Finset K, 0 ∉ E ∧
       ∃ hvalid : ∀ s ∉ E, ∀ i, evaluateMotion P s i ≠ 0,
-        ∀ s (hs : s ∉ E), Function.Injective
+        ∀ s (hs : s ∉ E), 𝒠
           (fun i => Projectivization.mk K (evaluateMotion P s i) (hvalid s hs i)) := by
   have hsep : ∀ i j, i ≠ j → ∃ a b,
       evaluateMotion P 0 i a * evaluateMotion P 0 j b -
@@ -4830,16 +4802,16 @@ theorem evaluate_chartPolynomialRepresentatives {r : ℕ} (c : Fin r → Fin 3)
     simp [evaluateMotion, chartPolynomialRepresentatives, chartVector₂]
 theorem chart_polynomial_motion_cofinite {r : ℕ} (c : Fin r → Fin 3)
     (p : Fin r × Fin 2 → Polynomial ℂ)
-    (hbase : Function.Injective
+    (hbase : 𝒠
       (configurationChartEmbedding c (fun ij => (p ij).eval 0))) :
-    ∃ E : Finset ℂ, 0 ∉ E ∧ ∀ s ∉ E, Function.Injective
+    ∃ E : Finset ℂ, 0 ∉ E ∧ ∀ s ∉ E, 𝒠
       (configurationChartEmbedding c (fun ij => (p ij).eval s)) := by
   let P := chartPolynomialRepresentatives c p
   have hzero : ∀ i, evaluateMotion P 0 i ≠ 0 := by
     intro i
     rw [evaluate_chartPolynomialRepresentatives]
     exact chartVector₂_ne_zero _ _
-  have hinj : Function.Injective
+  have hinj : 𝒠
       (fun i => Projectivization.mk ℂ (evaluateMotion P 0 i) (hzero i)) := by
     unfold configurationChartEmbedding chartPoint₂ at hbase
     simpa only [P, evaluate_chartPolynomialRepresentatives] using hbase
@@ -4876,24 +4848,24 @@ namespace Nagata.Workers.W14
 def parameterMatrix {K σ ρ κ : Type*} [CommRing K]
     (A : Matrix ρ κ (MvPolynomial σ K)) (p : σ → Polynomial K) :
     Matrix ρ κ (Polynomial K) :=
-  fun row col => MvPolynomial.eval₂ Polynomial.C p (A row col)
+  fun row col => MvPolynomial.eval₂ 𝒢 p (A row col)
 theorem specialize_parameterMatrix {K σ ρ κ : Type*} [CommRing K]
     (A : Matrix ρ κ (MvPolynomial σ K)) (p : σ → Polynomial K) (s : K) :
-    (parameterMatrix A p).map (Polynomial.evalRingHom s) =
-      A.map (MvPolynomial.eval (fun j => (p j).eval s)) := by
-  have hc : (Polynomial.evalRingHom s).comp (Polynomial.C : K →+* Polynomial K) =
+    (parameterMatrix A p).map (𝒝 s) =
+      A.map (𝒜 (fun j => (p j).eval s)) := by
+  have hc : (𝒝 s).comp (𝒢 : K →+* Polynomial K) =
       RingHom.id K := by
     ext x
     simp
   funext row col
-  change (Polynomial.evalRingHom s)
-      (MvPolynomial.eval₂Hom Polynomial.C p (A row col)) = _
+  change (𝒝 s)
+      (MvPolynomial.eval₂Hom 𝒢 p (A row col)) = _
   rw [MvPolynomial.map_eval₂Hom, hc]
   rfl
 theorem parameterMatrix_mulVec {K σ ρ κ : Type*} [CommRing K] [Fintype κ]
     (A : Matrix ρ κ (MvPolynomial σ K)) (p : σ → Polynomial K)
     (s : K) (v : κ → K) :
-    ((parameterMatrix A p).map (Polynomial.evalRingHom s)).mulVec v =
+    ((parameterMatrix A p).map (𝒝 s)).mulVec v =
       Nagata.W27.coefficientLinearMap A (fun j => (p j).eval s) v := by
   rw [specialize_parameterMatrix]
   rfl
@@ -4919,7 +4891,7 @@ open Nagata.ProjectiveGeometry
 theorem universalSupport_general_chart_kernels {r d : ℕ} {m : Fin r → ℕ}
     (hU : Nagata.W13.UniversalSupport r d m)
     (c : Fin r → Fin 3) (p : Fin r × Fin 2 → Polynomial ℂ)
-    (hbase : Function.Injective
+    (hbase : 𝒠
       (configurationChartEmbedding c (fun ij => (p ij).eval 0))) :
     ∃ E : Finset ℂ, 0 ∉ E ∧ ∀ s ∉ E,
       ∃ v : Nagata.W27.HomogeneousMonomial d → ℂ, v ≠ 0 ∧
@@ -4938,7 +4910,7 @@ theorem universalSupport_general_chart_kernels {r d : ℕ} {m : Fin r → ℕ}
 theorem universalSupport_normalized_parameter_family {r d : ℕ} {m : Fin r → ℕ}
     (hU : Nagata.W13.UniversalSupport r d m)
     (c : Fin r → Fin 3) (p : Fin r × Fin 2 → Polynomial ℂ)
-    (hbase : Function.Injective
+    (hbase : 𝒠
       (configurationChartEmbedding c (fun ij => (p ij).eval 0))) :
     ∃ q : Nagata.W27.HomogeneousMonomial d → Polynomial ℂ,
       (∃ i, (q i).coeff 0 ≠ 0) ∧
@@ -4969,7 +4941,7 @@ theorem indexedPlaneFamily_chart_orders {r d : ℕ} (m : Fin r → ℕ)
     (hq : (parameterMatrix (chartPlaneJetMatrix c d m) p).mulVec q = 0)
     (s : ℂ) :
     ∀ i, Nagata.AffineMultiplicity.orderAtLeast (fun j => (p (i,j)).eval s) (m i)
-      (directChartHom (c i) ((indexedPlaneFamily d q).eval (MvPolynomial.C s))) := by
+      (directChartHom (c i) ((indexedPlaneFamily d q).eval (𝒞 s))) := by
   have hspec := Nagata.W18.specialize_polynomial_kernel
     (parameterMatrix (chartPlaneJetMatrix c d m) p) q hq s
   rw [parameterMatrix_mulVec] at hspec
@@ -4982,12 +4954,12 @@ theorem indexedPlaneFamily_chart_orders {r d : ℕ} (m : Fin r → ℕ)
 theorem universalSupport_polynomial_family {r d : ℕ} {m : Fin r → ℕ}
     (hU : Nagata.W13.UniversalSupport r d m)
     (c : Fin r → Fin 3) (p : Fin r × Fin 2 → Polynomial ℂ)
-    (hbase : Function.Injective
+    (hbase : 𝒠
       (configurationChartEmbedding c (fun ij => (p ij).eval 0))) :
     ∃ S : Polynomial (MvPolynomial (Fin 3) ℂ),
       S.coeff 0 ≠ 0 ∧ (∀ α, (S.coeff α).IsHomogeneous d) ∧
       ∀ s i, Nagata.AffineMultiplicity.orderAtLeast (fun j => (p (i,j)).eval s) (m i)
-        (directChartHom (c i) (S.eval (MvPolynomial.C s))) := by
+        (directChartHom (c i) (S.eval (𝒞 s))) := by
   obtain ⟨q, hzero, hq⟩ := universalSupport_normalized_parameter_family hU c p hbase
   exact ⟨indexedPlaneFamily d q, indexedPlaneFamily_constant_ne_zero d q hzero,
     indexedPlaneFamily_homogeneous d q, indexedPlaneFamily_chart_orders m c p q hq⟩
@@ -5000,7 +4972,7 @@ open Nagata.ProjectiveGeometry
 theorem universalSupport_degree_bounded_normal_data {r d : ℕ} {m : Fin r → ℕ}
     (hU : Nagata.W13.UniversalSupport r d m)
     (c : Fin r → Fin 3) (p : Fin r × Fin 2 → Polynomial ℂ)
-    (hbase : Function.Injective
+    (hbase : 𝒠
       (configurationChartEmbedding c (fun ij => (p ij).eval 0)))
     (G : MvPolynomial (Fin 3) ℂ) (k : ℕ)
     (hG : G.IsHomogeneous k) (hunit : ¬IsUnit G) (hk : 0 < k) :
@@ -5043,10 +5015,10 @@ theorem universalSupport_selected_line_data {r d : ℕ} {m : Fin r → ℕ}
     (G : MvPolynomial (Fin 3) ℂ) (k : ℕ)
     (hG : G.IsHomogeneous k) (hk : 0 < k)
     (line ξ displacement : Fin r → ℂ)
-    (hbase : Function.Injective (fun b : Fin r => (ξ b, (line b)^2 - line b * ξ b)))
+    (hbase : 𝒠 (fun b : Fin r => (ξ b, (line b)^2 - line b * ξ b)))
     (hline : ∀ b, Nagata.W04.ReducibleSquare.lineRestriction (line b) G = 0)
     (hpartial : ∀ b, planePolynomialEval
-      (MvPolynomial.pderiv 1 (Nagata.W27.directChartHom (2 : Fin 3) G))
+      (𝒤 1 (Nagata.W27.directChartHom (2 : Fin 3) G))
       (ξ b, (line b)^2 - line b * ξ b) ≠ 0) :
     ∃ (indices : Finset ℕ) (j : ℕ → ℕ) (T : ℕ → MvPolynomial (Fin 3) ℂ) (u : ℕ),
       indices.Nonempty ∧ (∀ α ∈ indices, α + j α = u) ∧
@@ -5059,19 +5031,16 @@ theorem universalSupport_selected_line_data {r d : ℕ} {m : Fin r → ℕ}
   classical
   let A := Nagata.W27.directChartHom (2 : Fin 3) G
   let point : Fin r → ComplexPlane := fun b => (ξ b, (line b)^2 - line b * ξ b)
-  let normal : Fin r → ℂ := fun b => planePolynomialEval (MvPolynomial.pderiv 1 A) (point b)
+  let normal : Fin r → ℂ := fun b => planePolynomialEval (𝒤 1 A) (point b)
   let V : Fin r → ComplexPlane := fun b => (0, displacement b / normal b)
   let coord : ComplexPlane → Fin 2 → ℂ := fun z a => if a = 0 then z.1 else z.2
-  let motion : Fin r × Fin 2 → Polynomial ℂ := fun ba =>
-    Polynomial.C (coord (point ba.1) ba.2) +
-      Polynomial.X * Polynomial.C (coord (V ba.1) ba.2)
+  let motion : Fin r × Fin 2 → Polynomial ℂ := fun ba => 𝒢 (coord (point ba.1) ba.2) + 𝒩 * 𝒢 (coord (V ba.1) ba.2)
   have hmotion : ∀ b a s, (motion (b,a)).eval s = coord (point b + s • V b) a := by
     intro b a s
-    simp only [motion, Polynomial.eval_add, Polynomial.eval_C,
-      Polynomial.eval_mul, Polynomial.eval_X]
+    simp only [motion, 𝔹, 𝓘, 𝓔, 𝓳]
     dsimp only [coord]
     split_ifs <;> simp
-  have hbase' : Function.Injective
+  have hbase' : 𝒠
       (configurationChartEmbedding (fun _ : Fin r => (2 : Fin 3))
         (fun ba => (motion ba).eval 0)) := by
     intro b b' heq
@@ -5090,24 +5059,24 @@ theorem universalSupport_selected_line_data {r d : ℕ} {m : Fin r → ℕ}
   let selected := I.filter (fun α => α + j α = u)
   refine ⟨selected, j, T, u, hsel, ?_, ?_, ?_, ?_, ?_⟩
   · intro α hα
-    exact (Finset.mem_filter.mp hα).2
+    exact (𝒪.mp hα).2
   · intro α hα
-    exact hnot α (Finset.mem_filter.mp hα).1
+    exact hnot α (𝒪.mp hα).1
   · intro α hα
-    exact (hdeg α (Finset.mem_filter.mp hα).1).1
+    exact (hdeg α (𝒪.mp hα).1).1
   · intro α hα
-    exact (hdeg α (Finset.mem_filter.mp hα).1).2
+    exact (hdeg α (𝒪.mp hα).1).2
   · intro b
     have hv : polynomialGradient A (point b) (V b) = displacement b := by
       have hn : normal b ≠ 0 := hpartial b
-      change planePolynomialEval (MvPolynomial.pderiv 0 A) (point b) * 0 +
+      change planePolynomialEval (𝒤 0 A) (point b) * 0 +
         normal b * (displacement b / normal b) = displacement b
       rw [mul_zero, zero_add]
       exact mul_div_cancel₀ (displacement b) hn
     have ho : ∀ᶠ s : ℂ in 𝓝 0, s ∉ (∅ : Finset ℂ) →
         Nagata.AffineMultiplicity.orderAtLeast (coord (point b + s • V b)) (m b)
           (factoredPlaneFamily I j (fun α => Nagata.W27.directChartHom 2 (T α)) A s) := by
-      exact Filter.Eventually.of_forall fun s _ => by
+      exact 𝒭 fun s _ => by
         simpa only [hmotion] using horders s b
     have h := line_normal_specialization I j T u hmin G (line b) (ξ b) (V b)
       (hline b) (hpartial b) ∅ (m b) ho
@@ -5133,10 +5102,10 @@ theorem universalSupport_line_normal_polynomial {r d : ℕ} {m : Fin r → ℕ}
     (G : MvPolynomial (Fin 3) ℂ) (k : ℕ)
     (hG : G.IsHomogeneous k) (hk : 0 < k)
     (line ξ displacement : Fin r → ℂ)
-    (hbase : Function.Injective (fun b : Fin r => (ξ b, (line b)^2 - line b * ξ b)))
+    (hbase : 𝒠 (fun b : Fin r => (ξ b, (line b)^2 - line b * ξ b)))
     (hline : ∀ b, Nagata.W04.ReducibleSquare.lineRestriction (line b) G = 0)
     (hpartial : ∀ b, planePolynomialEval
-      (MvPolynomial.pderiv 1 (Nagata.W27.directChartHom (2 : Fin 3) G))
+      (𝒤 1 (Nagata.W27.directChartHom (2 : Fin 3) G))
       (ξ b, (line b)^2 - line b * ξ b) ≠ 0) :
     ∃ F : Polynomial (MvPolynomial (Fin 3) ℂ),
       (∀ n, (F.coeff n).IsHomogeneous (d - k*n)) ∧
@@ -5151,8 +5120,8 @@ theorem universalSupport_line_normal_polynomial {r d : ℕ} {m : Fin r → ℕ}
     quotient_liftedNormalPolynomial_ne_zero I j T G u hne hweight hnot, horder⟩
   intro n hn
   have hb := nonzero_coeff_liftedNormalPolynomial_bound I j T (d/k) n hbound hn
-  have hh := (Nat.le_div_iff_mul_le hk).mp hb
-  simpa only [Nat.mul_comm] using hh
+  have hh := (𝓸 hk).mp hb
+  simpa only [𝔑] using hh
 end Nagata.Workers.W17
 end
 section
@@ -5170,11 +5139,11 @@ section
 noncomputable section
 namespace Nagata.Workers.W24
 theorem exists_displacement_outside_homogeneousEvaluation {ι : Type*} [Fintype ι]
-    (k : ℕ) (hk : 4 ≤ k) (hcard : Fintype.card ι = k * k)
+    (k : ℕ) (hk : 4 ≤ k) (hcard : 𝓂 ι = k * k)
     (a : ι → Fin 3 → ℂ) :
     ∃ c : ι → ℂ, c ∉ (homogeneousEvaluation k a).range := by
   apply exists_vector_outside_range
-  change Module.finrank ℂ (MvPolynomial.homogeneousSubmodule (Fin 3) ℂ k) <
+  change Module.finrank ℂ (𝒣 (Fin 3) ℂ k) <
     Module.finrank ℂ (ι → ℂ)
   rw [Nagata.W02.finrank_homogeneousSubmodule,
     Module.finrank_fintype_fun_eq_card, hcard]
@@ -5259,7 +5228,7 @@ theorem normal_evaluation_contradiction {K V ι : Type*} [Field K] [CharZero K]
     (s : V) (hprevious : ∀ i, E s i = ((H i).coeff (m - 1)).eval (base i)) :
     False := by
   apply evaluation_coefficient_contradiction E c hc (-(m : K) * a)
-    (mul_ne_zero (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (by omega))) ha) s
+    (mul_ne_zero (neg_ne_zero.mpr (𝓒.mpr (by omega))) ha) s
   funext i
   change E s i = (-(m : K) * a) * c i
   rw [hprevious i]
@@ -5277,8 +5246,7 @@ def planeNormalOnLine (F : Polynomial (MvPolynomial (Fin 3) ℂ)) (i : ℕ) :
     Polynomial (Polynomial ℂ) := F.map (Nagata.W04.ReducibleSquare.lineRestriction (i : ℂ))
 @[simp] theorem planeNormalOnLine_coeff (F : Polynomial (MvPolynomial (Fin 3) ℂ))
     (i j : ℕ) : (planeNormalOnLine F i).coeff j =
-      Nagata.W04.ReducibleSquare.lineRestriction (i : ℂ) (F.coeff j) :=
-  Polynomial.coeff_map _ _
+      Nagata.W04.ReducibleSquare.lineRestriction (i : ℂ) (F.coeff j) := 𝒬 _ _
 theorem lineRestriction_union_zero (k : ℕ) (i : Fin k) :
     Nagata.W04.ReducibleSquare.lineRestriction (i.val : ℂ) (homogeneousLineUnion ℂ k) = 0 := by
   apply (affine_lineRestriction_eq_zero_iff _ i.val k (homogeneousLineUnion_homogeneous k)).mpr
@@ -5346,10 +5314,10 @@ theorem plane_normal_equality_contradiction {ι : Type*}
     change (F.coeff m).IsHomogeneous 0
     simpa only [Nat.sub_self] using hhom m⟩
   let a := (F.coeff m).coeff 0
-  have hconstant : F.coeff m = MvPolynomial.C a := degreeZeroForm_eq_constant T
+  have hconstant : F.coeff m = 𝒞 a := degreeZeroForm_eq_constant T
   have ha : a ≠ 0 := by
     intro hz
-    exact hcoeff (by rw [hconstant, hz, MvPolynomial.C_0])
+    exact hcoeff (by rw [hconstant, hz, 𝔦])
   let s : PlaneForms k := ⟨F.coeff (m - 1), by
     change (F.coeff (m - 1)).IsHomogeneous k
     simpa only [penultimate_exponent k m hm] using hhom (m - 1)⟩
@@ -5433,20 +5401,20 @@ noncomputable section
 namespace Nagata.Workers.W14
 open Nagata.W18
 theorem pderiv_one_innerPolynomial {K : Type*} [CommRing K] (P : Polynomial K) :
-    MvPolynomial.pderiv (1 : Fin 2)
-      (Polynomial.eval₂ MvPolynomial.C (MvPolynomial.X (0 : Fin 2)) P) = 0 := by
-  induction P using Polynomial.induction_on' with
+    𝒤 (1 : Fin 2)
+      (Polynomial.eval₂ 𝒞 (𝒡 (0 : Fin 2)) P) = 0 := by
+  induction P using 𝓥 with
   | add P Q hP hQ => simp [hP, hQ]
   | monomial n a =>
     simp [Polynomial.eval₂_monomial]
 theorem pderiv_one_nestedToBivariate {K : Type*} [CommRing K]
     (H : Polynomial (Polynomial K)) :
-    MvPolynomial.pderiv (1 : Fin 2) (nestedToBivariate H) =
+    𝒤 (1 : Fin 2) (nestedToBivariate H) =
       nestedToBivariate H.derivative := by
-  induction H using Polynomial.induction_on' with
+  induction H using 𝓥 with
   | add P Q hP hQ => simp [hP, hQ]
   | monomial n a =>
-    simp [nestedToBivariate, Polynomial.eval₂_monomial, Polynomial.derivative_monomial,
+    simp [nestedToBivariate, Polynomial.eval₂_monomial, 𝔺,
       pderiv_one_innerPolynomial]
     ring
 theorem planePolynomialEval_nestedToBivariate
@@ -5455,14 +5423,14 @@ theorem planePolynomialEval_nestedToBivariate
       Nagata.W06.LineArrangement.planeEval H p.1 p.2 := by
   unfold Nagata.Workers.W28.planePolynomialEval
   rw [← Nagata.W18.nestedEvaluation_eq_polynomialEvaluation]
-  change (Polynomial.evalRingHom p.1) (H.eval (Polynomial.C p.2)) =
-    H.eval₂ (Polynomial.evalRingHom p.1) p.2
+  change (𝒝 p.1) (H.eval (𝒢 p.2)) =
+    H.eval₂ (𝒝 p.1) p.2
   simpa using
-    (Polynomial.eval₂_at_apply (p := H) (Polynomial.evalRingHom p.1) (Polynomial.C p.2)).symm
+    (Polynomial.eval₂_at_apply (p := H) (𝒝 p.1) (𝒢 p.2)).symm
 theorem planePolynomialEval_pderiv_one_nestedToBivariate
     (H : Polynomial (Polynomial ℂ)) (p : ℂ × ℂ) :
     Nagata.Workers.W28.planePolynomialEval
-      (MvPolynomial.pderiv 1 (nestedToBivariate H)) p =
+      (𝒤 1 (nestedToBivariate H)) p =
       Nagata.W06.LineArrangement.planeEval H.derivative p.1 p.2 := by
   rw [pderiv_one_nestedToBivariate, planePolynomialEval_nestedToBivariate]
 end Nagata.Workers.W14
@@ -5484,7 +5452,7 @@ namespace Nagata.Workers.W24
 open Nagata.W06.LineArrangement
 theorem marked_directChart_partial_ne_zero (k : ℕ) (i s : Fin k) :
     Nagata.Workers.W28.planePolynomialEval
-      (MvPolynomial.pderiv 1 (Nagata.W27.directChartHom 2 (homogeneousLineUnion ℂ k)))
+      (𝒤 1 (Nagata.W27.directChartHom 2 (homogeneousLineUnion ℂ k)))
       (markedPoint ℂ k i s) ≠ 0 := by
   rw [directChart_union_eq_nestedToBivariate,
     Nagata.Workers.W14.planePolynomialEval_pderiv_one_nestedToBivariate]
@@ -5498,16 +5466,16 @@ theorem square_universalSupport_degree_gt (k d m : ℕ) (hk : 4 ≤ k) (hm : 0 <
   let line : Fin (k * k) → ℂ := fun b => ((e b).1.val : ℂ)
   let ξ : Fin (k * k) → ℂ := fun b => squareMarkedBase k (e b)
   let displacement : Fin (k * k) → ℂ := fun b => c (e b)
-  have hbase : Function.Injective (fun b : Fin (k * k) =>
+  have hbase : 𝒠 (fun b : Fin (k * k) =>
       (ξ b, (line b)^2 - line b * ξ b)) := by
-    change Function.Injective (fun b => markedPoint ℂ k (e b).1 (e b).2)
+    change 𝒠 (fun b => markedPoint ℂ k (e b).1 (e b).2)
     exact (markedPoint_injective k).comp e.injective
   have hline : ∀ b, Nagata.W04.ReducibleSquare.lineRestriction (line b)
       (homogeneousLineUnion ℂ k) = 0 := by
     intro b
     exact lineRestriction_union_zero k (e b).1
   have hpartial : ∀ b, Nagata.Workers.W28.planePolynomialEval
-      (MvPolynomial.pderiv 1 (Nagata.W27.directChartHom 2 (homogeneousLineUnion ℂ k)))
+      (𝒤 1 (Nagata.W27.directChartHom 2 (homogeneousLineUnion ℂ k)))
       (ξ b, (line b)^2 - line b * ξ b) ≠ 0 := by
     intro b
     exact marked_directChart_partial_ne_zero k (e b).1 (e b).2
@@ -5542,7 +5510,7 @@ section
 namespace Nagata.AffineMultiplicity
 variable {σ K : Type*} [CommRing K]
 theorem coordinate_difference_mem (p : σ → K) (i : σ) :
-    MvPolynomial.X i - MvPolynomial.C (p i) ∈ pointIdeal p := by
+    𝒡 i - 𝒞 (p i) ∈ pointIdeal p := by
   rw [pointIdeal_mem_iff]
   simp
 section Field
@@ -5586,17 +5554,16 @@ variable {σ F : Type*} [Field F]
 abbrev PointLocalRing (p : σ → F) := Localization.AtPrime (pointIdeal p)
 noncomputable def residueEval (p : σ → F) : PointLocalRing p →+* F :=
   IsLocalization.lift (M := (pointIdeal p).primeCompl)
-    (S := PointLocalRing p) (g := MvPolynomial.eval p) (fun s => by
+    (S := PointLocalRing p) (g := 𝒜 p) (fun s => by
       apply isUnit_iff_ne_zero.mpr
       intro hs
       exact s.property ((pointIdeal_mem_iff p s).mpr hs))
 @[simp] theorem residueEval_algebraMap (p : σ → F) (f : MvPolynomial σ F) :
-    residueEval p (algebraMap (MvPolynomial σ F) (PointLocalRing p) f) =
-      MvPolynomial.eval p f := by
+    residueEval p (algebraMap (MvPolynomial σ F) (PointLocalRing p) f) = 𝒜 p f := by
   exact IsLocalization.lift_eq _ f
-theorem residueEval_surjective (p : σ → F) : Function.Surjective (residueEval p) := by
+theorem residueEval_surjective (p : σ → F) : 𝓖 (residueEval p) := by
   intro a
-  refine ⟨algebraMap (MvPolynomial σ F) (PointLocalRing p) (MvPolynomial.C a), ?_⟩
+  refine ⟨algebraMap (MvPolynomial σ F) (PointLocalRing p) (𝒞 a), ?_⟩
   simp
 theorem ker_residueEval (p : σ → F) :
     RingHom.ker (residueEval p) = IsLocalRing.maximalIdeal (PointLocalRing p) :=
@@ -5632,7 +5599,7 @@ theorem affinePlaneVector_ne_zero (z : Fin 2 → ℂ) : affinePlaneVector z ≠ 
   simp [affinePlaneVector] at h0
 def affinePlanePoint (z : Fin 2 → ℂ) : PlanePoint :=
   Projectivization.mk ℂ (affinePlaneVector z) (affinePlaneVector_ne_zero z)
-theorem affinePlanePoint_injective : Function.Injective affinePlanePoint := by
+theorem affinePlanePoint_injective : 𝒠 affinePlanePoint := by
   intro z w h
   obtain ⟨a, ha⟩ :=
     (Projectivization.mk_eq_mk_iff' ℂ (affinePlaneVector z) (affinePlaneVector w)
@@ -5661,7 +5628,7 @@ def equationVanishes {r : ℕ} (F : MultihomogeneousEquation r)
     (p : Fin r → PlanePoint) : Prop :=
   ∀ (v : Fin r → Fin 3 → ℂ) (hv : ∀ i, v i ≠ 0),
     (∀ i, Projectivization.mk ℂ (v i) (hv i) = p i) →
-    MvPolynomial.eval (fun ij => v ij.1 ij.2) F.polynomial = 0
+    𝒜 (fun ij => v ij.1 ij.2) F.polynomial = 0
 def IsProductZariskiClosed {r : ℕ} (S : Set (Fin r → PlanePoint)) : Prop :=
   ∃ equations : Set (MultihomogeneousEquation r),
     ∀ p, p ∈ S ↔ ∀ F ∈ equations, equationVanishes F p
@@ -5671,7 +5638,7 @@ def IsConfigurationZariskiClosed {r : ℕ}
     ∀ p, p ∈ S ↔ p.val ∈ T
 theorem equationVanishes_rep {r : ℕ} (F : MultihomogeneousEquation r)
     (p : Fin r → PlanePoint) (h : equationVanishes F p) :
-    MvPolynomial.eval (fun ij => (p ij.1).rep ij.2) F.polynomial = 0 := by
+    𝒜 (fun ij => (p ij.1).rep ij.2) F.polynomial = 0 := by
   exact h (fun i => (p i).rep) (fun i => (p i).rep_nonzero)
     (fun i => Projectivization.mk_rep (p i))
 theorem mk_rep_coordinate_ne_zero_iff (v : Fin 3 → ℂ) (hv : v ≠ 0) (c : Fin 3) :
@@ -5716,26 +5683,26 @@ namespace Nagata.ProjectiveGeometry
 open scoped BigOperators
 theorem multihomogeneous_eval_scale {r : ℕ} (F : MultihomogeneousEquation r)
     (a : Fin r → ℂ) (v : Fin r × Fin 3 → ℂ) :
-    MvPolynomial.eval (fun ij => a ij.1 * v ij) F.polynomial =
-      (∏ i : Fin r, a i ^ F.multidegree i) * MvPolynomial.eval v F.polynomial := by
+    𝒜 (fun ij => a ij.1 * v ij) F.polynomial =
+      (∏ i : Fin r, a i ^ F.multidegree i) * 𝒜 v F.polynomial := by
   classical
-  simp only [MvPolynomial.eval_eq', Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [𝓀, 𝒺]
+  apply 𝒥 rfl
   intro u hu
-  simp only [mul_pow, Finset.prod_mul_distrib]
+  simp only [mul_pow, 𝒵]
   have hprod : (∏ ij : Fin r × Fin 3, a ij.1 ^ u ij) =
       ∏ i : Fin r, a i ^ F.multidegree i := by
-    rw [Fintype.prod_prod_type]
-    apply Finset.prod_congr rfl
+    rw [𝒶]
+    apply 𝓍 rfl
     intro i hi
     change (∏ j : Fin 3, a i ^ u (i, j)) = a i ^ F.multidegree i
-    rw [Finset.prod_pow_eq_pow_sum, F.homogeneous u hu i]
+    rw [𝒳, F.homogeneous u hu i]
   rw [hprod]
   ac_rfl
 theorem equationVanishes_iff_eval_rep {r : ℕ} (F : MultihomogeneousEquation r)
     (p : Fin r → PlanePoint) :
     equationVanishes F p ↔
-      MvPolynomial.eval (fun ij => (p ij.1).rep ij.2) F.polynomial = 0 := by
+      𝒜 (fun ij => (p ij.1).rep ij.2) F.polynomial = 0 := by
   constructor
   · exact equationVanishes_rep F p
   · intro hrep v hv hp
@@ -5786,46 +5753,46 @@ theorem exists_countable_nonzero_eval_fin (K : Type*) [CommRing K] [IsDomain K]
         intro i
         by_contra h
         apply hQ i
-        apply Polynomial.ext
+        apply 𝓷
         intro d
-        simp only [Polynomial.coeff_zero]
+        simp only [𝒷]
         exact Classical.not_not.mp (fun hd => h ⟨d, hd⟩)
       let k : ι → ℕ := fun i => Classical.choose (hcoeff i)
       have hk : ∀ i, (Q i).coeff (k i) ≠ 0 :=
         fun i => Classical.choose_spec (hcoeff i)
       obtain ⟨x, hx⟩ := ih (fun i => (Q i).coeff (k i)) hk
-      let q : ι → Polynomial K := fun i => Polynomial.map (eval x) (Q i)
+      let q : ι → Polynomial K := fun i => 𝓐 (eval x) (Q i)
       have hq : ∀ i, q i ≠ 0 := by
         intro i hi
         apply hx i
         have h := congrArg (fun P : Polynomial K => P.coeff (k i)) hi
-        simpa only [q, Polynomial.coeff_map, Polynomial.coeff_zero] using h
+        simpa only [q, 𝒬, 𝒷] using h
       let B : Set K := ⋃ i, {y | (q i).IsRoot y}
       have hB : B.Countable := Set.countable_iUnion fun i =>
-        (Polynomial.finite_setOfPred_isRoot (hq i)).countable
+        (𝓗 (hq i)).countable
       have hex : ∃ y : K, y ∉ B := by
         by_contra h
-        have hBu : B = Set.univ := Set.eq_univ_of_forall fun y =>
+        have hBu : B = 𝔏 := Set.eq_univ_of_forall fun y =>
           Classical.not_not.mp (fun hy => h ⟨y, hy⟩)
         exact Set.not_countable_univ (hBu ▸ hB)
       obtain ⟨y, hy⟩ := hex
       refine ⟨Fin.cons y x, fun i hi => hy ?_⟩
       apply Set.mem_iUnion.mpr
       refine ⟨i, ?_⟩
-      change Polynomial.eval y (q i) = 0
+      change 𝒴 y (q i) = 0
       simpa only [eval_eq_eval_mv_eval', q, Q] using hi
 theorem exists_countable_nonzero_eval (K : Type*) [CommRing K] [IsDomain K]
     [Uncountable K] {σ ι : Type*} [Fintype σ] [Countable ι]
     (p : ι → MvPolynomial σ K) (hp : ∀ i, p i ≠ 0) :
     ∃ x : σ → K, ∀ i, eval x (p i) ≠ 0 := by
   classical
-  let e := Fintype.equivFin σ
+  let e := 𝕊 σ
   have hq : ∀ i, rename e (p i) ≠ 0 := by
     intro i hi
     apply hp i
     apply rename_injective e e.injective
     simpa only [map_zero] using hi
-  obtain ⟨x, hx⟩ := exists_countable_nonzero_eval_fin K (Fintype.card σ)
+  obtain ⟨x, hx⟩ := exists_countable_nonzero_eval_fin K (𝓂 σ)
     (fun i => rename e (p i)) hq
   refine ⟨x ∘ e, fun i => ?_⟩
   simpa only [eval_rename] using hx i
@@ -5835,7 +5802,7 @@ section
 namespace Nagata.Workers.W25
 theorem exists_complex_polynomial_avoidance_direct {σ ι : Type*} [Fintype σ] [Countable ι]
     (p : ι → MvPolynomial σ ℂ) (hp : ∀ i, p i ≠ 0) :
-    ∃ x : σ → ℂ, ∀ i, MvPolynomial.eval x (p i) ≠ 0 := by
+    ∃ x : σ → ℂ, ∀ i, 𝒜 x (p i) ≠ 0 := by
   let : Uncountable ℂ := Cardinal.aleph0_lt_mk_iff.mp (by
     rw [Cardinal.mk_complex]
     exact Cardinal.cantor Cardinal.aleph0)
@@ -5853,7 +5820,7 @@ section
 namespace Nagata.Workers.W25
 theorem complex_polynomial_funext {σ : Type*} [Fintype σ]
     {p q : MvPolynomial σ ℂ}
-    (h : ∀ x : σ → ℂ, MvPolynomial.eval x p = MvPolynomial.eval x q) : p = q := by
+    (h : ∀ x : σ → ℂ, 𝒜 x p = 𝒜 x q) : p = q := by
   apply sub_eq_zero.mp
   by_contra hne
   obtain ⟨x, hx⟩ := exists_complex_polynomial_avoidance_direct
@@ -5874,10 +5841,10 @@ theorem homogeneous_eval₂_scale {σ K R : Type*} [CommSemiring K] [CommSemirin
     MvPolynomial.eval₂ k (fun i => a * x i) F =
       a ^ d * MvPolynomial.eval₂ k x F := by
   classical
-  simp only [MvPolynomial.eval₂_eq, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [MvPolynomial.eval₂_eq, 𝒺]
+  apply 𝒥 rfl
   intro u hu
-  simp only [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
+  simp only [mul_pow, 𝒵, 𝒳]
   rw [← hF.degree_eq_sum_deg_support hu]
   ac_rfl
 namespace NonzeroHomogeneousForm
@@ -5905,45 +5872,44 @@ open Nagata.ProjectiveGeometry
 open scoped BigOperators
 def blockDehomogenize {r : ℕ} (F : MultihomogeneousEquation r) :
     MvPolynomial (Fin r × Fin 2) ℂ :=
-  MvPolynomial.eval₂ MvPolynomial.C
+  MvPolynomial.eval₂ 𝒞
     (fun ij => if ij.2 = 0 then 1 else
-      if ij.2 = 1 then MvPolynomial.X (ij.1, 0) else MvPolynomial.X (ij.1, 1))
+      if ij.2 = 1 then 𝒡 (ij.1, 0) else 𝒡 (ij.1, 1))
     F.polynomial
 theorem multihomogeneous_eval_scale {r : ℕ} (F : MultihomogeneousEquation r)
     (x : Fin r × Fin 3 → ℂ) (a : Fin r → ℂ) :
-    MvPolynomial.eval (fun ij => a ij.1 * x ij) F.polynomial =
-      (∏ i, a i ^ F.multidegree i) * MvPolynomial.eval x F.polynomial := by
+    𝒜 (fun ij => a ij.1 * x ij) F.polynomial =
+      (∏ i, a i ^ F.multidegree i) * 𝒜 x F.polynomial := by
   classical
-  simp only [MvPolynomial.eval_eq', Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [𝓀, 𝒺]
+  apply 𝒥 rfl
   intro u hu
-  simp only [mul_pow, Finset.prod_mul_distrib]
+  simp only [mul_pow, 𝒵]
   have hdegrees : (∏ ij : Fin r × Fin 3, a ij.1 ^ u ij) =
       ∏ i, a i ^ F.multidegree i := by
-    rw [Fintype.prod_prod_type]
-    apply Finset.prod_congr rfl
+    rw [𝒶]
+    apply 𝓍 rfl
     intro i _
     change (∏ y : Fin 3, a i ^ u (i, y)) = a i ^ F.multidegree i
-    rw [Finset.prod_pow_eq_pow_sum, F.homogeneous u hu i]
+    rw [𝒳, F.homogeneous u hu i]
   rw [hdegrees]
   ac_rfl
 theorem eval_blockDehomogenize {r : ℕ} (F : MultihomogeneousEquation r)
     (x : Fin r × Fin 2 → ℂ) :
-    MvPolynomial.eval x (blockDehomogenize F) =
-      MvPolynomial.eval
+    𝒜 x (blockDehomogenize F) = 𝒜
         (fun ij => affinePlaneVector (fun j => x (ij.1, j)) ij.2) F.polynomial := by
   classical
   unfold blockDehomogenize
-  rw [← MvPolynomial.eval_assoc]
-  apply congrArg (fun z : Fin r × Fin 3 → ℂ => MvPolynomial.eval z F.polynomial)
+  rw [← 𝔢]
+  apply congrArg (fun z : Fin r × Fin 3 → ℂ => 𝒜 z F.polynomial)
   funext ij
   rcases ij with ⟨i, j⟩
-  fin_cases j <;> simp [affinePlaneVector, Function.comp_apply]
+  fin_cases j <;> simp [affinePlaneVector, 𝓴]
 theorem eval_blockDehomogenize_normalized {r : ℕ} (F : MultihomogeneousEquation r)
     (x : Fin r × Fin 3 → ℂ) (hc : ∀ i, x (i, 0) ≠ 0) :
-    MvPolynomial.eval (fun ij : Fin r × Fin 2 => x (ij.1, ij.2.succ) / x (ij.1, 0))
+    𝒜 (fun ij : Fin r × Fin 2 => x (ij.1, ij.2.succ) / x (ij.1, 0))
         (blockDehomogenize F) =
-      (∏ i, (x (i, 0))⁻¹ ^ F.multidegree i) * MvPolynomial.eval x F.polynomial := by
+      (∏ i, (x (i, 0))⁻¹ ^ F.multidegree i) * 𝒜 x F.polynomial := by
   classical
   rw [eval_blockDehomogenize]
   have hcoords :
@@ -5959,30 +5925,30 @@ theorem eq_zero_of_blockDehomogenize_eq_zero {r : ℕ}
     (F : MultihomogeneousEquation r) (hchart : blockDehomogenize F = 0) :
     F.polynomial = 0 := by
   classical
-  let Q : MvPolynomial (Fin r × Fin 3) ℂ := ∏ i : Fin r, MvPolynomial.X (i, 0)
+  let Q : MvPolynomial (Fin r × Fin 3) ℂ := ∏ i : Fin r, 𝒡 (i, 0)
   have hQ : Q ≠ 0 := by
-    apply Finset.prod_ne_zero_iff.mpr
+    apply 𝒯.mpr
     intro i _
-    exact MvPolynomial.X_ne_zero (i, 0)
+    exact 𝓩 (i, 0)
   have hmul : Q * F.polynomial = 0 := by
     apply Nagata.Workers.W25.complex_polynomial_funext
     intro x
     rw [map_mul, map_zero]
     by_cases hc : ∀ i : Fin r, x (i, 0) ≠ 0
     · have hz := congrArg
-        (MvPolynomial.eval (fun ij : Fin r × Fin 2 => x (ij.1, ij.2.succ) / x (ij.1, 0)))
+        (𝒜 (fun ij : Fin r × Fin 2 => x (ij.1, ij.2.succ) / x (ij.1, 0)))
         hchart
       rw [eval_blockDehomogenize_normalized F x hc, map_zero] at hz
       have hn : (∏ i, (x (i, 0))⁻¹ ^ F.multidegree i) ≠ 0 := by
-        apply Finset.prod_ne_zero_iff.mpr
+        apply 𝒯.mpr
         intro i _
         exact pow_ne_zero _ (inv_ne_zero (hc i))
       rw [(mul_eq_zero.mp hz).resolve_left hn, mul_zero]
     · obtain ⟨i, hi⟩ := Classical.not_forall.mp hc
       have hi0 : x (i, 0) = 0 := Classical.not_not.mp hi
-      have heval : MvPolynomial.eval x Q = ∏ i : Fin r, x (i, 0) := by
+      have heval : 𝒜 x Q = ∏ i : Fin r, x (i, 0) := by
         simp [Q]
-      rw [heval, Finset.prod_eq_zero (Finset.mem_univ i) hi0, zero_mul]
+      rw [heval, 𝓶 (𝓇 i) hi0, zero_mul]
   exact (mul_eq_zero.mp hmul).resolve_left hQ
 theorem blockDehomogenize_ne_zero {r : ℕ} (F : MultihomogeneousEquation r)
     (hne : F.polynomial ≠ 0) : blockDehomogenize F ≠ 0 := by
@@ -6013,42 +5979,42 @@ namespace Nagata.Workers.W11
 variable {ρ κ K : Type*} [Fintype ρ] [Fintype κ] [DecidableEq κ]
 theorem det_mul_eq_zero_of_all_maximal_minors_zero [CommRing K]
     (A : Matrix ρ κ K) (C : Matrix κ ρ K)
-    (hA : ∀ s : κ → ρ, Matrix.det (fun i j => A (s i) j) = 0) :
+    (hA : ∀ s : κ → ρ, 𝓋 (fun i j => A (s i) j) = 0) :
     (C * A).det = 0 := by
   classical
   let D : MultilinearMap K (fun _ : κ => κ → K) K :=
-    Matrix.detRowAlternating.toMultilinearMap
+    𝕝.toMultilinearMap
   have hmul : C * A = fun i => ∑ r, C i r • A r := by
     funext i j
-    simp only [Matrix.mul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [𝕒, 𝔅, Pi.smul_apply, smul_eq_mul]
   change D (C * A) = 0
   rw [hmul, D.map_sum]
-  apply Finset.sum_eq_zero
+  apply 𝓌
   intro s _
   rw [D.map_smul_univ]
-  change (∏ i, C i (s i)) • Matrix.det (fun i j => A (s i) j) = 0
+  change (∏ i, C i (s i)) • 𝓋 (fun i j => A (s i) j) = 0
   rw [hA s, smul_zero]
 theorem exists_nonzero_kernel_of_all_maximal_minors_zero [Field K]
     (A : Matrix ρ κ K)
-    (hA : ∀ s : κ → ρ, Matrix.det (fun i j => A (s i) j) = 0) :
+    (hA : ∀ s : κ → ρ, 𝓋 (fun i j => A (s i) j) = 0) :
     ∃ c : κ → K, c ≠ 0 ∧ A.mulVec c = 0 := by
   classical
   by_contra hkernel
-  have hker : LinearMap.ker (Matrix.toLin' A) = ⊥ := by
+  have hker : LinearMap.ker (𝓮 A) = ⊥ := by
     apply LinearMap.ker_eq_bot'.mpr
     intro c hc
     by_contra hc0
     exact hkernel ⟨c, hc0, hc⟩
-  obtain ⟨g, hg⟩ := (Matrix.toLin' A).exists_leftInverse_of_injective hker
+  obtain ⟨g, hg⟩ := (𝓮 A).exists_leftInverse_of_injective hker
   have hC : LinearMap.toMatrix' g * A = 1 := by
     simpa only [LinearMap.toMatrix'_comp, LinearMap.toMatrix'_toLin',
       LinearMap.toMatrix'_id] using congrArg LinearMap.toMatrix' hg
   have hdet := det_mul_eq_zero_of_all_maximal_minors_zero A (LinearMap.toMatrix' g) hA
-  rw [hC, Matrix.det_one] at hdet
+  rw [hC, 𝕙] at hdet
   exact one_ne_zero hdet
 theorem exists_nonzero_kernel_coordinates_of_all_maximal_minors_zero [Field K]
     (A : Matrix ρ κ K)
-    (hA : ∀ s : κ → ρ, Matrix.det (fun i j => A (s i) j) = 0) :
+    (hA : ∀ s : κ → ρ, 𝓋 (fun i j => A (s i) j) = 0) :
     ∃ c : κ → K, c ≠ 0 ∧ ∀ i, ∑ j, A i j * c j = 0 := by
   obtain ⟨c, hc, hAc⟩ := exists_nonzero_kernel_of_all_maximal_minors_zero A hA
   exact ⟨c, hc, fun i => congrFun hAc i⟩
@@ -6111,29 +6077,28 @@ section Determinants
 variable {R : Type*} [CommRing R]
 variable {σ κ ρ : Type*} [Fintype κ] [DecidableEq κ]
 def minorPolynomial (A : Matrix ρ κ (MvPolynomial σ R)) (s : κ → ρ) :
-    MvPolynomial σ R :=
-  Matrix.det (fun i j => A (s i) j)
+    MvPolynomial σ R := 𝓋 (fun i j => A (s i) j)
 theorem eval_minorPolynomial (A : Matrix ρ κ (MvPolynomial σ R))
     (s : κ → ρ) (p : σ → R) :
-    eval p (minorPolynomial A s) = Matrix.det (fun i j => eval p (A (s i) j)) := by
+    eval p (minorPolynomial A s) = 𝓋 (fun i j => eval p (A (s i) j)) := by
   exact (eval p).map_det _
 theorem minor_zeroSet_iff (A : Matrix ρ κ (MvPolynomial σ R)) (p : σ → R) :
     p ∈ polynomialZeroSet (minorPolynomial A) ↔
-      ∀ s : κ → ρ, Matrix.det (fun i j => eval p (A (s i) j)) = 0 := by
-  simp only [polynomialZeroSet, Set.mem_ofPred_eq, eval_minorPolynomial]
+      ∀ s : κ → ρ, 𝓋 (fun i j => eval p (A (s i) j)) = 0 := by
+  simp only [polynomialZeroSet, 𝔉, eval_minorPolynomial]
 theorem minor_eq_zero_of_nonzero_kernel [IsDomain R]
     (A : Matrix ρ κ (MvPolynomial σ R)) (p : σ → R)
     (c : κ → R) (hc : coefficientLinearMap A p c = 0) (hcne : c ≠ 0)
     (s : κ → ρ) : eval p (minorPolynomial A s) = 0 := by
   rw [eval_minorPolynomial]
-  apply Matrix.det_eq_zero_of_not_linearIndependent_cols
+  apply 𝕛
   intro hli
   have hz : (∑ col, c col • (fun i => eval p (A (s i) col))) = 0 := by
     funext i
     have hrow : coefficientEquation A p c (s i) = 0 := congrFun hc (s i)
-    simpa only [coefficientEquation, Finset.sum_apply, Pi.smul_apply,
+    simpa only [coefficientEquation, 𝔅, Pi.smul_apply,
       smul_eq_mul, Pi.zero_apply, mul_comm] using hrow
-  have hc0 : ∀ col, c col = 0 := Fintype.linearIndependent_iff.mp hli c hz
+  have hc0 : ∀ col, c col = 0 := 𝕉.mp hli c hz
   exact hcne (funext hc0)
 theorem mem_minor_zeroSet_of_nonzero_kernel [IsDomain R]
     (A : Matrix ρ κ (MvPolynomial σ R)) (p : σ → R)
@@ -6254,7 +6219,7 @@ def localHomogeneousCoordinates (b : Fin 3) (p : PlanePoint) :
     Fin 3 → ChartLocalRing b p :=
   fun j => if h : j = b then 1 else
     algebraMap (MvPolynomial (ChartVariables b) ℂ) (ChartLocalRing b p)
-      (MvPolynomial.X ⟨j, h⟩)
+      (𝒡 ⟨j, h⟩)
 theorem localHomogeneousCoordinates_isUnit (b c : Fin 3) (p : PlanePoint)
     (hb : p.rep b ≠ 0) (hc : p.rep c ≠ 0) :
     IsUnit (localHomogeneousCoordinates b p c) := by
@@ -6276,7 +6241,7 @@ def chartTransitionToLocalRing (b c : Fin 3) (p : PlanePoint)
     MvPolynomial (ChartVariables c) ℂ →+* ChartLocalRing b p :=
   MvPolynomial.eval₂Hom
     ((algebraMap (MvPolynomial (ChartVariables b) ℂ) (ChartLocalRing b p)).comp
-      MvPolynomial.C)
+      𝒞)
     (fun j => (↑((localChartDenominatorUnit b c p hb hc)⁻¹) : ChartLocalRing b p) *
       localHomogeneousCoordinates b p j.val)
 theorem eval₂_dehomogenize {R : Type*} [CommSemiring R]
@@ -6295,7 +6260,7 @@ theorem eval₂_localHomogeneousCoordinates (b : Fin 3) (p : PlanePoint)
     (F : MvPolynomial (Fin 3) ℂ) :
     MvPolynomial.eval₂
       ((algebraMap (MvPolynomial (ChartVariables b) ℂ) (ChartLocalRing b p)).comp
-        MvPolynomial.C)
+        𝒞)
       (localHomogeneousCoordinates b p) F =
     algebraMap (MvPolynomial (ChartVariables b) ℂ) (ChartLocalRing b p)
       (dehomogenize b F) := by
@@ -6335,21 +6300,20 @@ theorem chartTransition_residueEval (b c : Fin 3) (p : PlanePoint)
     (hb : p.rep b ≠ 0) (hc : p.rep c ≠ 0)
     (f : MvPolynomial (ChartVariables c) ℂ) :
     AffineMultiplicity.residueEval (chartCoordinates b p)
-      (chartTransitionToLocalRing b c p hb hc f) =
-        MvPolynomial.eval (chartCoordinates c p) f := by
+      (chartTransitionToLocalRing b c p hb hc f) = 𝒜 (chartCoordinates c p) f := by
   let ρ := AffineMultiplicity.residueEval (chartCoordinates b p)
   let e := chartTransitionToLocalRing b c p hb hc
   let u := localChartDenominatorUnit b c p hb hc
   have hu : ρ (↑u : ChartLocalRing b p) = p.rep c / p.rep b := by
     rw [localChartDenominatorUnit_val]
     exact residueEval_localHomogeneousCoordinates b p hb c
-  have he : ρ.comp e = MvPolynomial.eval (chartCoordinates c p) := by
-    apply MvPolynomial.ringHom_ext
+  have he : ρ.comp e = 𝒜 (chartCoordinates c p) := by
+    apply 𝒦
     · intro a
       simp [ρ, e, chartTransitionToLocalRing]
     · intro j
       simp only [RingHom.comp_apply, e, chartTransitionToLocalRing,
-        MvPolynomial.eval₂Hom_X', MvPolynomial.eval_X]
+        MvPolynomial.eval₂Hom_X', 𝓭]
       change ρ ((↑(u⁻¹) : ChartLocalRing b p) *
         localHomogeneousCoordinates b p j.val) = p.rep j.val / p.rep c
       rw [map_mul, map_units_inv, hu,
@@ -6358,7 +6322,7 @@ theorem chartTransition_residueEval (b c : Fin 3) (p : PlanePoint)
   exact RingHom.congr_fun he f
 theorem orderAtLeast_map_into_kernel {σ K R : Type*} [CommRing K] [CommRing R]
     (p : σ → K) (e : MvPolynomial σ K →+* R) (ρ : R →+* K)
-    (he : ∀ f, ρ (e f) = MvPolynomial.eval p f)
+    (he : ∀ f, ρ (e f) = 𝒜 p f)
     (m : ℕ) (f : MvPolynomial σ K)
     (hf : AffineMultiplicity.orderAtLeast p m f) :
     e f ∈ (RingHom.ker ρ) ^ m := by
@@ -6375,8 +6339,7 @@ theorem chart_order_transport_via_residue {F : MvPolynomial (Fin 3) ℂ} {d : �
     (hb : p.rep b ≠ 0) (hc : p.rep c ≠ 0) (m : ℕ)
     (ρ : ChartLocalRing b p →+* ℂ)
     (hker : RingHom.ker ρ = IsLocalRing.maximalIdeal (ChartLocalRing b p))
-    (heval : ∀ f, ρ (chartTransitionToLocalRing b c p hb hc f) =
-      MvPolynomial.eval (chartCoordinates c p) f)
+    (heval : ∀ f, ρ (chartTransitionToLocalRing b c p hb hc f) = 𝒜 (chartCoordinates c p) f)
     (hf : AffineMultiplicity.orderAtLeast (chartCoordinates c p) m (dehomogenize c F)) :
     AffineMultiplicity.orderAtLeast (chartCoordinates b p) m (dehomogenize b F) := by
   have hmap := orderAtLeast_map_into_kernel (chartCoordinates c p)
@@ -6426,7 +6389,7 @@ def blockDegreeBound (f : MvPolynomial (Fin r × Fin 2) R) (i : Fin r) : ℕ :=
 theorem blockOrder_le_bound (f : MvPolynomial (Fin r × Fin 2) R)
     (a : (Fin r × Fin 2) →₀ ℕ) (ha : a ∈ f.support) (i : Fin r) :
     blockOrder a i ≤ blockDegreeBound f i := by
-  exact Finset.le_sup (f := fun a => blockOrder a i) ha
+  exact 𝕫 (f := fun a => blockOrder a i) ha
 def guardedExponent (c : Fin r → Fin 3) (D : Fin r → ℕ)
     (a : (Fin r × Fin 2) →₀ ℕ) : (Fin r × Fin 3) →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun ij : Fin r × Fin 3 =>
@@ -6458,7 +6421,7 @@ theorem guardedHomogenize_homogeneous (c : Fin r → Fin 3)
   classical
   have hcoeff : (guardedHomogenize c f).coeff b ≠ 0 := mem_support_iff.mp hb
   simp only [guardedHomogenize, coeff_sum] at hcoeff
-  obtain ⟨a, ha, hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hcoeff
+  obtain ⟨a, ha, hterm⟩ := 𝕮 hcoeff
   have heq : guardedExponent c (blockDegreeBound f) a = b := by
     by_contra hne
     exact hterm (by simp [coeff_monomial, hne])
@@ -6470,11 +6433,11 @@ theorem eval_guardedHomogenize_zero (c : Fin r → Fin 3)
     eval v (guardedHomogenize c f) = 0 := by
   classical
   simp only [guardedHomogenize, map_sum]
-  apply Finset.sum_eq_zero
+  apply 𝓌
   intro a ha
   rw [eval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _)]
   apply mul_eq_zero_of_right
-  apply Finset.prod_eq_zero (Finset.mem_univ (i, c i))
+  apply 𝓶 (𝓇 (i, c i))
   rw [guardedExponent_same, hi]
   exact zero_pow (by omega)
 theorem eval_guardedHomogenize_normalized (c : Fin r → Fin 3)
@@ -6485,12 +6448,11 @@ theorem eval_guardedHomogenize_normalized (c : Fin r → Fin 3)
   classical
   rw [eval_eq' _ f]
   simp only [guardedHomogenize, map_sum, eval_monomial]
-  apply Finset.sum_congr rfl
+  apply 𝒥 rfl
   intro a ha
   congr 1
-  rw [Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
-    Fintype.prod_prod_type, Fintype.prod_prod_type]
-  apply Finset.prod_congr rfl
+  rw [Finsupp.prod_fintype _ _ (fun _ => pow_zero _), 𝒶, 𝒶]
+  apply 𝓍 rfl
   intro i hi
   rw [Fin.prod_univ_succAbove _ (c i)]
   simp only [guardedExponent_same, guardedExponent_other, hv, one_pow, one_mul]
@@ -6500,17 +6462,17 @@ theorem eval_guardedHomogenize_scale (c : Fin r → Fin 3)
     eval (fun ij => a ij.1 * v ij) (guardedHomogenize c f) =
       (∏ i, a i ^ (blockDegreeBound f i + 1)) * eval v (guardedHomogenize c f) := by
   classical
-  simp only [eval_eq', Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  simp only [eval_eq', 𝒺]
+  apply 𝒥 rfl
   intro b hb
-  simp only [mul_pow, Finset.prod_mul_distrib]
+  simp only [mul_pow, 𝒵]
   have hprod : (∏ ij : Fin r × Fin 3, a ij.1 ^ b ij) =
       ∏ i, a i ^ (blockDegreeBound f i + 1) := by
-    rw [Fintype.prod_prod_type]
-    apply Finset.prod_congr rfl
+    rw [𝒶]
+    apply 𝓍 rfl
     intro i hi
     change (∏ j : Fin 3, a i ^ b (i, j)) = a i ^ (blockDegreeBound f i + 1)
-    rw [Finset.prod_pow_eq_pow_sum, guardedHomogenize_homogeneous c f b hb i]
+    rw [𝒳, guardedHomogenize_homogeneous c f b hb i]
   rw [hprod]
   ac_rfl
 theorem eval_guardedHomogenize_chart {K : Type*} [Field K]
@@ -6536,7 +6498,7 @@ theorem eval_guardedHomogenize_eq_zero_iff {K : Type*} [Field K]
       eval (fun ij => v (ij.1, (c ij.1).succAbove ij.2) / v (ij.1, c ij.1)) f = 0 := by
   rw [eval_guardedHomogenize_chart c f v hv]
   have hfactor : (∏ i, v (i, c i) ^ (blockDegreeBound f i + 1)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun i hi => pow_ne_zero _ (hv i)
+    𝒯.mpr fun i hi => pow_ne_zero _ (hv i)
   exact mul_eq_zero.trans (or_iff_right hfactor)
 end Nagata.W27
 end
@@ -6555,7 +6517,7 @@ namespace Nagata.Workers.W25
 open Nagata.ProjectiveGeometry
 theorem exists_nonzero_equation_of_proper_closed {r : ℕ}
     (S : Set (OrderedDistinctPoints r)) (hclosed : IsConfigurationZariskiClosed S)
-    (hproper : S ≠ Set.univ) :
+    (hproper : S ≠ 𝔏) :
     ∃ F : MultihomogeneousEquation r, F.polynomial ≠ 0 ∧
       ∀ P ∈ S, equationVanishes F P.val := by
   classical
@@ -6660,7 +6622,7 @@ theorem guardedEquation_vanishes_iff {r : ℕ} (c : ConfigurationChart r)
     (f : MvPolynomial (Fin r × Fin 2) ℂ) (p : Fin r → PlanePoint)
     (hp : InConfigurationChart c p) :
     equationVanishes (guardedEquation c f) p ↔
-      MvPolynomial.eval (configurationChartCoordinates₂ c p) f = 0 := by
+      𝒜 (configurationChartCoordinates₂ c p) f = 0 := by
   rw [equationVanishes_iff_eval_rep]
   exact W27.eval_guardedHomogenize_eq_zero_iff c f
     (fun ij => (p ij.1).rep ij.2) hp
@@ -6670,7 +6632,7 @@ def productCommonZeroLocus {r : ℕ} {ι : Type*}
 theorem isProductZariskiClosed_commonZeroLocus {r : ℕ} {ι : Type*}
     (F : ι → MultihomogeneousEquation r) :
     IsProductZariskiClosed (productCommonZeroLocus F) := by
-  refine ⟨Set.range F, ?_⟩
+  refine ⟨𝓵 F, ?_⟩
   intro p
   constructor
   · intro hp G hG
@@ -6705,7 +6667,7 @@ theorem configurationClosed_of_chart_polynomial_equations {r : ℕ}
     (f : (c : ConfigurationChart r) → I c → MvPolynomial (Fin r × Fin 2) ℂ)
     (S : Set (OrderedDistinctPoints r))
     (hlocal : ∀ c p, InConfigurationChart c p.val →
-      (p ∈ S ↔ ∀ e, MvPolynomial.eval (configurationChartCoordinates₂ c p.val) (f c e) = 0)) :
+      (p ∈ S ↔ ∀ e, 𝒜 (configurationChartCoordinates₂ c p.val) (f c e) = 0)) :
     IsConfigurationZariskiClosed S := by
   apply configurationClosed_of_guarded_equations (fun c e => guardedEquation c (f c e)) S
   · intro c e p hp
@@ -6732,12 +6694,11 @@ theorem supportLocus_iff_chart_minors (r : ℕ) (index : Workers.W25.IncidenceIn
     (c : ConfigurationChart r) (p : OrderedDistinctPoints r)
     (hp : InConfigurationChart c p.val) :
     p ∈ W13.supportLocus r index ↔
-      ∀ s : W27.HomogeneousMonomial index.1.val → W27.PlaneJet r index.2,
-        MvPolynomial.eval (configurationChartCoordinates₂ c p.val)
+      ∀ s : W27.HomogeneousMonomial index.1.val → W27.PlaneJet r index.2, 𝒜 (configurationChartCoordinates₂ c p.val)
           (W27.minorPolynomial (W27.chartPlaneJetMatrix (R := ℂ) c index.1.val index.2) s) = 0 := by
   classical
   have hforms : p ∈ W13.supportLocus r index ↔
-      ∃ F : MvPolynomial.homogeneousSubmodule (Fin 3) ℂ index.1.val,
+      ∃ F : 𝒣 (Fin 3) ℂ index.1.val,
         F.val ≠ 0 ∧ ∀ i,
           AffineMultiplicity.orderAtLeast
             (fun j => configurationChartCoordinates₂ c p.val (i, j)) (index.2 i)
@@ -6780,18 +6741,18 @@ end OAI
 namespace OAI.Nagata.W13
 open Workers.W14
 theorem square_exclusion {r d : ℕ} (hr : 10 ≤ r) (sq : IsSquare r) (hd : 0 < d) (m : Fin r → ℕ)
-    (hbad : (d : ℝ) * Real.sqrt r ≤ ∑ i, (m i : ℝ)) : ¬ UniversalSupport r d m := by
+    (hbad : (d : ℝ) * 𝒰 r ≤ ∑ i, (m i : ℝ)) : ¬ UniversalSupport r d m := by
   intro hu
   have hr0 : 0 < r := by omega
   let D := r.factorial*d
   let M := (r-1).factorial * ∑ i, m i
   have har := factorial_symmetrization hr0 hd (s := ∑ i, m i) (by simpa using hbad)
   have hm : 0 < M := har.2.1
-  have hs : (D : ℝ)/M ≤ Real.sqrt r := har.2.2
+  have hs : (D : ℝ)/M ≤ 𝒰 r := har.2.2
   have u : UniversalSupport r D (fun _ => M) := universalSupport_symmetrize hr0 hu
   obtain ⟨k, hk⟩ := sq
   have hl := (square_ratio_le_iff hk hm).mp hs
-  exact (Nat.not_lt_of_ge hl) (Workers.W24.square_universalSupport_degree_gt k D M (square_root_ge_four hr hk) hm (hk ▸ u))
+  exact (𝔍 hl) (Workers.W24.square_universalSupport_degree_gt k D M (square_root_ge_four hr hk) hm (hk ▸ u))
 end OAI.Nagata.W13
 namespace OMA.S_arxiv_1906_08518
 open OAI.Nagata OAI.Nagata.ProjectiveGeometry MvPolynomial
@@ -6819,7 +6780,7 @@ theorem affine_homogeneous_lift (F : PlanePoly) : ∃ G : MvPolynomial (Fin 3) �
     convert hh using 1; omega
   · rw [map_sum]
     conv_rhs => rw [F.as_sum]
-    apply Finset.sum_congr rfl
+    apply 𝒥 rfl
     intro a _
     simp [term, W27.directChartHom, monomial_eq, Finsupp.prod_fintype _ _ (fun _ => pow_zero _), Fin.prod_univ_two, mul_assoc]
     exact Or.inl rfl
@@ -6830,13 +6791,13 @@ namespace OMA.S_arxiv_1906_08518
 open OAI.Nagata OAI.Nagata.ProjectiveGeometry MvPolynomial
 
 theorem affine_bad_equation {r : ℕ} (hr : 10 ≤ r) (sq : IsSquare r) (d : ℕ) (m : Fin r → ℕ)
-    (hd : 0 < d) (hb : (d : ℝ)*Real.sqrt r ≤ ∑ i, (m i : ℝ)) :
+    (hd : 0 < d) (hb : (d : ℝ)*𝒰 r ≤ ∑ i, (m i : ℝ)) :
     ∃ q : MvPolynomial (Fin r × Fin 2) ℂ, q ≠ 0 ∧
-      ∀ p : Fin r → Fin 2 → ℂ, Function.Injective p → ∀ F : PlanePoly, F ≠ 0 →
+      ∀ p : Fin r → Fin 2 → ℂ, 𝒠 p → ∀ F : PlanePoly, F ≠ 0 →
       F.totalDegree = d → (∀ i, F ∈ pointIdeal (p i) ^ m i) →
-      MvPolynomial.eval (fun ij => p ij.1 ij.2) q = 0 := by
+      𝒜 (fun ij => p ij.1 ij.2) q = 0 := by
   let t : Workers.W25.IncidenceIndex r := (⟨d, hd⟩, m)
-  have prop : W13.supportLocus r t ≠ Set.univ := by
+  have prop : W13.supportLocus r t ≠ 𝔏 := by
     intro h
     apply W13.square_exclusion hr sq hd m hb
     intro P

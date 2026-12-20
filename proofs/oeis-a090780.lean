@@ -19,15 +19,6 @@ def Returns (f : ℕ → ℚ) (m t : ℕ) : Prop :=
 noncomputable def leastPeriod (f : ℕ → ℚ) (m : ℕ) :=
   sInf {t : ℕ | 0 < t ∧ Returns f m t}
 
-private theorem realizes {f : ℕ → ℚ} {m t : ℕ} (ht : 0 < t)
-    (eq : leastPeriod f m = t) : Returns f m t := by
-  let s := {j : ℕ | 0 < j ∧ Returns f m j}
-  change sInf s = t at eq
-  by_cases hs : s.Nonempty
-  · exact eq ▸ (Nat.sInf_mem hs).2
-  · rw [Set.not_nonempty_iff_eq_empty.mp hs, Nat.sInf_empty] at eq
-    omega
-
 private theorem multiple {f : ℕ → ℚ} {m t : ℕ} (h : Returns f m t) (j : ℕ) :
     Returns f m (t * j) := by
   obtain ⟨b, hb⟩ := h
@@ -56,23 +47,6 @@ theorem product_bound {f : ℕ → ℚ} {m n t : ℕ} (cop : m.Coprime n) (ht : 
   obtain ⟨c, hc⟩ := hn
   exact Nat.sInf_le ⟨ht, max b c, fun k hk =>
     combine cop (hb k (le_of_max_le_left hk)) (hc k (le_of_max_le_right hk))⟩
-
-/-- The lengths predicted at these three powers cannot all hold for any rational sequence. -/
-theorem incompatible (f : ℕ → ℚ) (e : ℕ) :
-    let m := 3^(e+1)
-    let n := 7^(e+1)
-    ¬ (leastPeriod f m = m ∧ leastPeriod f n = 3*n ∧ leastPeriod f (m*n) = 3*(m*n)) := by
-  intro m n
-  rintro ⟨a, b, c⟩
-  have hm : 0 < m := by dsimp [m]; positivity
-  have hn : 0 < n := by dsimp [n]; positivity
-  have cop : m.Coprime n := ((by decide : Nat.Coprime 3 7).pow_left _).pow_right _
-  have p := multiple (realizes hm a) n
-  have q := multiple (realizes (by omega : 0 < 3*n) b) (3^e)
-  rw [show 3*n*3^e = m*n by dsimp [m]; ring] at q
-  have pos := Nat.mul_pos hm hn
-  have bound := product_bound cop pos p q
-  omega
 
 end GenocchiPeriods
 
@@ -319,7 +293,7 @@ theorem unbounded_counterexamples (B : ℕ) :
 
 end GenocchiResidues
 
-open OMA.S_oeis_a090780 in
+open OMA.S_oeis_a090780
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a090780.main) := by
   intro proposed
   obtain ⟨m, _, ⟨n, rfl⟩, h⟩ := GenocchiResidues.unbounded_counterexamples 0

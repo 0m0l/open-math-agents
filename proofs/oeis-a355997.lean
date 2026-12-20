@@ -114,29 +114,29 @@ theorem card_labelled (n d : ℕ) :
   rw [Finset.mem_filter, Finset.mem_filter]
   rfl
 
-def SpanningTrees {V : Type} (G : SimpleGraph V) :=
+def qC {V : Type} (G : SimpleGraph V) :=
   {T : SimpleGraph V // T ≤ G ∧ T.IsTree}
 
 noncomputable local instance treeFintype {V : Type} [Fintype V] (G : SimpleGraph V) :
-    Fintype (SpanningTrees G) := by
+    Fintype (qC G) := by
   classical
-  unfold SpanningTrees
+  unfold qC
   infer_instance
 
 theorem spanningTree_weights {V : Type} [Fintype V] (G : SimpleGraph V)
     (hG : G.Connected) :
-    (∑ _ : SpanningTrees G, (1 : ℚ) / Fintype.card (SpanningTrees G)) = 1 := by
-  have : Nonempty (SpanningTrees G) := by
+    (∑ _ : qC G, (1 : ℚ) / Fintype.card (qC G)) = 1 := by
+  have : Nonempty (qC G) := by
     obtain ⟨T, hsub, hT⟩ := hG.exists_isTree_le
     exact ⟨⟨T, hsub, hT⟩⟩
-  have hcard : (Fintype.card (SpanningTrees G) : ℚ) ≠ 0 :=
+  have hcard : (Fintype.card (qC G) : ℚ) ≠ 0 :=
     Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   simp [hcard]
 
 theorem weighted_labelled (n d : ℕ) :
     (polyominoCount n d : ℚ) * n.factorial =
-      ∑ f : Labelled n d, ∑ _ : SpanningTrees ((cubeGraph d).comap f.val),
-        (1 : ℚ) / Fintype.card (SpanningTrees ((cubeGraph d).comap f.val)) := by
+      ∑ f : Labelled n d, ∑ _ : qC ((cubeGraph d).comap f.val),
+        (1 : ℚ) / Fintype.card (qC ((cubeGraph d).comap f.val)) := by
   have h (f : Labelled n d) :=
     spanningTree_weights ((cubeGraph d).comap f.val) f.property.1
   simp only [h, Finset.sum_const, nsmul_eq_mul,
@@ -198,17 +198,17 @@ theorem crossing_iff_ne_of_unique {V : Type*} {d : ℕ}
       simpa only [SimpleGraph.Walk.edges_cons, List.mem_cons, hne, false_or, huw]
         using ih hp.2
 
-def keepAxes {V : Type*} {d : ℕ} (G : SimpleGraph V)
+def zP {V : Type*} {d : ℕ} (G : SimpleGraph V)
     (f : V → Fin d → Fin 2) (B : Set (Fin d)) : SimpleGraph V where
   Adj u v := G.Adj u v ∧ ∀ i ∈ B, f u i = f v i
   symm := ⟨fun _ _ h => ⟨h.1.symm, fun i hi => (h.2 i hi).symm⟩⟩
   loopless := ⟨fun _ h => G.irrefl h.1⟩
 
-theorem reachable_keepAxes_iff {V : Type*} {d : ℕ} {G : SimpleGraph V}
+theorem qq {V : Type*} {d : ℕ} {G : SimpleGraph V}
     (hG : G.Connected) (f : V → Fin d → Fin 2) (B : Set (Fin d))
     (hB : ∀ i ∈ B, ∃ e, crosses f i e ∧ ∀ a ∈ G.edgeSet, crosses f i a → a = e)
     (u v : V) :
-    (keepAxes G f B).Reachable u v ↔ ∀ i ∈ B, f u i = f v i := by
+    (zP G f B).Reachable u v ↔ ∀ i ∈ B, f u i = f v i := by
   classical
   constructor
   · rintro ⟨p⟩ i hi
@@ -250,7 +250,7 @@ theorem existsUnique_color (e : T.edgeSet) : ∃! i, crosses f i e.val := by
 noncomputable def color (e : T.edgeSet) : Fin d :=
   (existsUnique_color hle e).exists.choose
 
-theorem color_eq_iff (e : T.edgeSet) (i : Fin d) :
+theorem zu (e : T.edgeSet) (i : Fin d) :
     color hle e = i ↔ crosses f i e.val := by
   have h := (existsUnique_color hle e).exists.choose_spec
   exact ⟨fun hi => hi ▸ h, fun hi => (existsUnique_color hle e).unique h hi⟩
@@ -260,13 +260,13 @@ theorem color_surjective (hT : T.Connected) :
   constructor
   · intro h i
     obtain ⟨⟨e, he⟩, hcolor⟩ := h i
-    have hc := (color_eq_iff hle ⟨e, he⟩ i).mp hcolor
+    have hc := (zu hle ⟨e, he⟩ i).mp hcolor
     change crosses f i e at hc
     exact (Sym2.inductionOn (f := fun a => crosses f i a → ∃ u v, f u i ≠ f v i)
       e (fun u v hh => ⟨u, v, hh⟩)) hc
   · intro h i
     obtain ⟨e, he, hc⟩ := exists_crossing_edge hT (h i)
-    exact ⟨⟨e, he⟩, (color_eq_iff hle ⟨e, he⟩ i).mpr hc⟩
+    exact ⟨⟨e, he⟩, (zu hle ⟨e, he⟩ i).mpr hc⟩
 end Color
 section Multiplicity
 
@@ -275,7 +275,7 @@ variable {E : Type*} [Fintype E] {d : ℕ}
 def multOf (c : E → Fin d) (i : Fin d) : ℕ :=
   (Finset.univ.filter fun e => c e = i).card
 
-def repeatedAxes (c : E → Fin d) : Finset (Fin d) :=
+def qd (c : E → Fin d) : Finset (Fin d) :=
   Finset.univ.filter fun i => 2 ≤ multOf c i
 
 theorem sum_multOf (c : E → Fin d) :
@@ -298,11 +298,11 @@ theorem sum_excess {c : E → Fin d} (hc : Function.Surjective c) :
     _ = _ := by simp only [he, sum_multOf]
 
 theorem sum_repeated {c : E → Fin d} (hc : Function.Surjective c) :
-    (∑ i ∈ repeatedAxes c, multOf c i) =
-      (repeatedAxes c).card + (Fintype.card E - d) := by
-  have hfilter : ∑ i ∈ repeatedAxes c, (multOf c i - 1) =
+    (∑ i ∈ qd c, multOf c i) =
+      (qd c).card + (Fintype.card E - d) := by
+  have hfilter : ∑ i ∈ qd c, (multOf c i - 1) =
       ∑ i : Fin d, (multOf c i - 1) := by
-    unfold repeatedAxes
+    unfold qd
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl
     intro i _
@@ -313,7 +313,7 @@ theorem sum_repeated {c : E → Fin d} (hc : Function.Surjective c) :
     have := multOf_pos hc i
     omega
   calc
-    _ = ∑ i ∈ repeatedAxes c, (1 + (multOf c i - 1)) := Finset.sum_congr rfl (fun i _ => he i)
+    _ = ∑ i ∈ qd c, (1 + (multOf c i - 1)) := Finset.sum_congr rfl (fun i _ => he i)
     _ = _ := by
       rw [Finset.sum_add_distrib, hfilter]
       simp only [Finset.sum_const, smul_eq_mul, mul_one]
@@ -322,15 +322,15 @@ theorem sum_repeated {c : E → Fin d} (hc : Function.Surjective c) :
 
 theorem card_repeated_bounds {c : E → Fin d} (hc : Function.Surjective c)
     (h : Fintype.card E = d + 3) :
-    1 ≤ (repeatedAxes c).card ∧ (repeatedAxes c).card ≤ 3 := by
+    1 ≤ (qd c).card ∧ (qd c).card ≤ 3 := by
   have hsum := sum_repeated hc
   rw [h, Nat.add_sub_cancel_left] at hsum
-  have hle : (repeatedAxes c).card * 2 ≤ ∑ i ∈ repeatedAxes c, multOf c i := by
+  have hle : (qd c).card * 2 ≤ ∑ i ∈ qd c, multOf c i := by
     simpa using (Finset.sum_le_sum (fun i hi => (Finset.mem_filter.mp hi).2) :
-      (∑ _ ∈ repeatedAxes c, 2) ≤ ∑ i ∈ repeatedAxes c, multOf c i)
+      (∑ _ ∈ qd c, 2) ≤ ∑ i ∈ qd c, multOf c i)
   refine ⟨?_, by omega⟩
   by_contra hn
-  have hz : repeatedAxes c = ∅ := Finset.card_eq_zero.mp (by omega)
+  have hz : qd c = ∅ := Finset.card_eq_zero.mp (by omega)
   simp [hz] at hsum
 end Multiplicity
 section Construct
@@ -393,7 +393,7 @@ theorem cubeMap_root (c : T.edgeSet → Fin d) (r : V) (x : Fin d → Fin 2) :
   simp only [h, ite_self, Finset.sum_const_zero]
   exact add_zero (show ZMod 2 from x i)
 
-theorem cubeMap_changes_iff (hT : T.IsTree) (c : T.edgeSet → Fin d)
+theorem qi (hT : T.IsTree) (c : T.edgeSet → Fin d)
     (r : V) (x : Fin d → Fin 2) {u v : V} (huv : T.Adj u v) (i : Fin d) :
     cubeMap T c r x u i ≠ cubeMap T c r x v i ↔ c ⟨s(u, v), huv⟩ = i := by
   classical
@@ -420,10 +420,10 @@ theorem cubeMap_adj (hT : T.IsTree) (c : T.edgeSet → Fin d)
     (r : V) (x : Fin d → Fin 2) : T ≤ (cubeGraph d).comap (cubeMap T c r x) := by
   classical
   intro u v huv
-  refine ⟨c ⟨s(u, v), huv⟩, (cubeMap_changes_iff T hT c r x huv _).mpr rfl, ?_⟩
+  refine ⟨c ⟨s(u, v), huv⟩, (qi T hT c r x huv _).mpr rfl, ?_⟩
   intro i hi
   by_contra hne
-  exact hi ((cubeMap_changes_iff T hT c r x huv _).mp hne).symm
+  exact hi ((qi T hT c r x huv _).mp hne).symm
 
 theorem equal_of_edges_and_root {T : SimpleGraph V} (hT : T.Connected)
     {f g : V → Fin d → Fin 2}
@@ -495,8 +495,8 @@ theorem cubeMap_recover {f : V → Fin d → Fin 2} (hT : T.IsTree)
     cubeMap T (color hsub) r (f r) = f := by
   apply equal_of_edges_and_root hT.connected _ r (cubeMap_root T _ _ _)
   intro u v huv i
-  rw [cubeMap_changes_iff T hT _ _ _ huv]
-  exact color_eq_iff hsub ⟨s(u,v), huv⟩ i
+  rw [qi T hT _ _ _ huv]
+  exact zu hsub ⟨s(u,v), huv⟩ i
 
 theorem color_cubeMap (hT : T.IsTree) (c : T.edgeSet → Fin d)
     (r : V) (x : Fin d → Fin 2) :
@@ -505,7 +505,7 @@ theorem color_cubeMap (hT : T.IsTree) (c : T.edgeSet → Fin d)
   rcases e with ⟨e, he⟩
   revert he
   refine Sym2.inductionOn e (fun u v huv => ?_)
-  rw [color_eq_iff, crosses_mk, cubeMap_changes_iff T hT c r x huv]
+  rw [zu, crosses_mk, qi T hT c r x huv]
 end Construct
 section MarkedTrees
 
@@ -517,7 +517,7 @@ abbrev Colors {n : ℕ} (d : ℕ) (T : Tree n) (r : Fin n) :=
     Function.Surjective c ∧ Function.Injective (cubeMap T.val c r (fun _ => 0))}
 
 noncomputable def encode {n d : ℕ} (r : Fin n)
-    (p : (f : Labelled n d) × SpanningTrees ((cubeGraph d).comap f.val)) :
+    (p : (f : Labelled n d) × qC ((cubeGraph d).comap f.val)) :
     (T : Tree n) × (Colors d T r × (Fin d → Fin 2)) := by
   let c := color p.2.property.1
   have hsurj := (color_surjective p.2.property.1 p.2.property.2.connected).mpr p.1.property.2
@@ -529,7 +529,7 @@ noncomputable def encode {n d : ℕ} (r : Fin n)
 
 noncomputable def decode {n d : ℕ} (r : Fin n)
     (p : (T : Tree n) × (Colors d T r × (Fin d → Fin 2))) :
-    (f : Labelled n d) × SpanningTrees ((cubeGraph d).comap f.val) := by
+    (f : Labelled n d) × qC ((cubeGraph d).comap f.val) := by
   let f := cubeMap p.1.val p.2.1.val r p.2.2
   let hsub := cubeMap_adj p.1.val p.1.property p.2.1.val r p.2.2
   have hf : Function.Injective f :=
@@ -541,7 +541,7 @@ noncomputable def decode {n d : ℕ} (r : Fin n)
   exact ⟨⟨⟨f, hf⟩, p.1.property.connected.mono hsub, hfull⟩, p.1.val, hsub, p.1.property⟩
 
 noncomputable def coloredTreeEquiv {n d : ℕ} (r : Fin n) :
-    ((f : Labelled n d) × SpanningTrees ((cubeGraph d).comap f.val)) ≃
+    ((f : Labelled n d) × qC ((cubeGraph d).comap f.val)) ≃
       ((T : Tree n) × (Colors d T r × (Fin d → Fin 2))) where
   toFun := encode r
   invFun := decode r
@@ -563,7 +563,7 @@ noncomputable def coloredTreeEquiv {n d : ℕ} (r : Fin n) :
 theorem weighted_colored_trees (n d : ℕ) (r : Fin n) :
     (polyominoCount n d : ℚ) * n.factorial =
       (2 : ℚ) ^ d * ∑ T : Tree n, ∑ c : Colors d T r,
-        (1 : ℚ) / Fintype.card (SpanningTrees ((cubeGraph d).comap
+        (1 : ℚ) / Fintype.card (qC ((cubeGraph d).comap
           (cubeMap T.val c.val r (fun _ => 0)))) := by
   classical
   rw [weighted_labelled]
@@ -572,24 +572,24 @@ theorem weighted_colored_trees (n d : ℕ) (r : Fin n) :
         (cubeGraph d).comap (cubeMap T.val c.val r fun _ => 0) :=
     cubeMap_comap_eq T.val c.val r x (fun _ => 0)
   calc
-    _ = ∑ p : (f : Labelled n d) × SpanningTrees ((cubeGraph d).comap f.val),
-          (1 : ℚ) / Fintype.card (SpanningTrees ((cubeGraph d).comap p.1.val)) := by
+    _ = ∑ p : (f : Labelled n d) × qC ((cubeGraph d).comap f.val),
+          (1 : ℚ) / Fintype.card (qC ((cubeGraph d).comap p.1.val)) := by
       rw [Fintype.sum_sigma]
     _ = ∑ p : (T : Tree n) × (Colors d T r × (Fin d → Fin 2)),
-          (1 : ℚ) / Fintype.card (SpanningTrees ((cubeGraph d).comap
+          (1 : ℚ) / Fintype.card (qC ((cubeGraph d).comap
             (cubeMap p.1.val p.2.1.val r (fun _ => 0)))) := by
       refine (Fintype.sum_equiv (coloredTreeEquiv r).symm _ _ fun p => ?_).symm
       let T := p.1
       let c := p.2.1
       let x := p.2.2
-      change _ = (1 : ℚ) / Fintype.card (SpanningTrees ((cubeGraph d).comap
+      change _ = (1 : ℚ) / Fintype.card (qC ((cubeGraph d).comap
         (cubeMap T.val c.val r x)))
       rw [hx T c x]
     _ = _ := by
       rw [Fintype.sum_sigma]
       simp only [Fintype.sum_prod_type, Finset.mul_sum]
       refine Finset.sum_congr rfl fun T _ => Finset.sum_congr rfl fun c _ => ?_
-      let weight := (1 : ℚ) / Fintype.card (SpanningTrees ((cubeGraph d).comap
+      let weight := (1 : ℚ) / Fintype.card (qC ((cubeGraph d).comap
         (cubeMap T.val c.val r (fun _ => 0))))
       change (∑ _ : Fin d → Fin 2, weight) = (2 : ℚ) ^ d * weight
       simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_fun,
@@ -627,12 +627,12 @@ theorem eq_other_of_ne_of_ne {a b x y : Fin 2} (hab : a ≠ b) (hxy : x ≠ y) :
 theorem outside_edge_locality (hT : T.Connected)
     (hB : ∀ i ∈ B, ∃ e, crosses f i e ∧ ∀ a ∈ T.edgeSet, crosses f i a → a = e)
     {u v : V} (huv : (cubeGraph d).Adj (f u) (f v))
-    (hn : ¬ (keepAxes T f B).Reachable u v) :
-    ∃ a b, T.Adj a b ∧ (keepAxes T f B).Reachable u a ∧
-      (keepAxes T f B).Reachable v b := by
+    (hn : ¬ (zP T f B).Reachable u v) :
+    ∃ a b, T.Adj a b ∧ (zP T f B).Reachable u a ∧
+      (zP T f B).Reachable v b := by
   classical
   obtain ⟨i, hne, heq⟩ := huv
-  have hreach := reachable_keepAxes_iff hT f B hB
+  have hreach := qq hT f B hB
   have hi : i ∈ B := by
     by_contra hi
     exact hn ((hreach u v).mpr (fun j hj => heq j (fun hji => hi (hji ▸ hj))))
@@ -648,14 +648,14 @@ theorem outside_edge_locality (hT : T.Connected)
   have hb := p.snd_mem_support_of_mem_edges hm
   have hcross : f a i ≠ f b i := (crosses_mk f i a b).mp hc
   have hmatch (w : V) (hw : w ∈ p.support) (huw : f u i = f w i) :
-      (keepAxes T f B).Reachable u w := by
+      (zP T f B).Reachable u w := by
     apply (hreach u w).mpr
     intro j hj
     by_cases hji : j = i
     · simpa [hji] using huw
     · exact no_crossing_from_start_of_agree p hp hw (heq j hji) (hB j hj)
   have hmatch' (w : V) (hw : w ∈ p.support) (hvw : f v i = f w i) :
-      (keepAxes T f B).Reachable v w := by
+      (zP T f B).Reachable v w := by
     apply (hreach v w).mpr
     intro j hj
     by_cases hji : j = i
@@ -669,17 +669,17 @@ theorem outside_edge_locality (hT : T.Connected)
 theorem injective_iff_piece_injective (hT : T.Connected)
     (hB : ∀ i ∈ B, ∃ e, crosses f i e ∧ ∀ a ∈ T.edgeSet, crosses f i a → a = e) :
     Function.Injective f ↔
-      ∀ u v, (keepAxes T f B).Reachable u v → (∀ i ∉ B, f u i = f v i) → u = v := by
+      ∀ u v, (zP T f B).Reachable u v → (∀ i ∉ B, f u i = f v i) → u = v := by
   classical
   constructor
   · intro hinj u v hreach hdiff
     apply hinj
     funext i
     by_cases hi : i ∈ B
-    · exact (reachable_keepAxes_iff hT f B hB u v).mp hreach i hi
+    · exact (qq hT f B hB u v).mp hreach i hi
     · exact hdiff i hi
   · intro h u v huv
-    exact h u v ((reachable_keepAxes_iff hT f B hB u v).mpr
+    exact h u v ((qq hT f B hB u v).mpr
       (fun i _ => congrFun huv i)) (fun i _ => congrFun huv i)
 end Locality
 end A355997
@@ -688,11 +688,11 @@ namespace A355997
 open SimpleGraph
 variable {V B : Type*}
 
-def quotientGraph (p : V → B) (G : SimpleGraph V) : SimpleGraph B :=
+def qO (p : V → B) (G : SimpleGraph V) : SimpleGraph B :=
   SimpleGraph.fromEdgeSet (Sym2.map p '' G.edgeSet)
 
-theorem quotientGraph_adj_iff {p : V → B} {G : SimpleGraph V} {a b : B} :
-    (quotientGraph p G).Adj a b ↔
+theorem qM {p : V → B} {G : SimpleGraph V} {a b : B} :
+    (qO p G).Adj a b ↔
       a ≠ b ∧ ∃ u v, G.Adj u v ∧ p u = a ∧ p v = b := by
   constructor
   · rintro ⟨⟨e, he, hm⟩, hne⟩
@@ -707,17 +707,17 @@ theorem quotientGraph_adj_iff {p : V → B} {G : SimpleGraph V} {a b : B} :
     exact ⟨⟨s(u, v), huv, rfl⟩, hne⟩
 
 theorem reachable_quotientGraph {p : V → B} {G : SimpleGraph V} {u v : V}
-    (h : G.Reachable u v) : (quotientGraph p G).Reachable (p u) (p v) := by
+    (h : G.Reachable u v) : (qO p G).Reachable (p u) (p v) := by
   obtain ⟨q⟩ := h
   induction q with
   | nil => exact Reachable.rfl
   | @cons u w v huw _ ih =>
     by_cases h : p u = p w
     · exact h ▸ ih
-    · exact ((quotientGraph_adj_iff.mpr ⟨h, u, w, huw, rfl, rfl⟩).reachable.trans ih)
+    · exact ((qM.mpr ⟨h, u, w, huw, rfl, rfl⟩).reachable.trans ih)
 
 theorem quotientGraph_connected {p : V → B} (hp : Function.Surjective p)
-    {G : SimpleGraph V} (hG : G.Connected) : (quotientGraph p G).Connected := by
+    {G : SimpleGraph V} (hG : G.Connected) : (qO p G).Connected := by
   refine { preconnected := fun a b => ?_, nonempty := Nonempty.map p hG.nonempty }
   obtain ⟨u, rfl⟩ := hp a
   obtain ⟨v, rfl⟩ := hp b
@@ -725,16 +725,16 @@ theorem quotientGraph_connected {p : V → B} (hp : Function.Surjective p)
 
 theorem reachable_of_quotientGraph {p : V → B} {G : SimpleGraph V}
     (hp : ∀ u v, p u = p v → G.Reachable u v)
-    {a b : B} (h : (quotientGraph p G).Reachable a b)
+    {a b : B} (h : (qO p G).Reachable a b)
     {u v : V} (hu : p u = a) (hv : p v = b) : G.Reachable u v := by
   obtain ⟨q⟩ := h
   induction q generalizing u v with
   | nil => exact hp u v (hu.trans hv.symm)
   | @cons a w b haw _ ih =>
-    obtain ⟨_, y, z, hyz, hy, hz⟩ := quotientGraph_adj_iff.mp haw
+    obtain ⟨_, y, z, hyz, hy, hz⟩ := qM.mp haw
     exact (hp u y (hu.trans hy.symm)).trans (hyz.reachable.trans (ih hz hv))
 
-def connectingEdges (F T : SimpleGraph V) := {e : T.edgeSet // e.val ∉ F.edgeSet}
+def qQ (F T : SimpleGraph V) := {e : T.edgeSet // e.val ∉ F.edgeSet}
 
 theorem connecting_edges_distinct_blocks {F T : SimpleGraph V} (hT : T.IsTree)
     (hle : F ≤ T) {u v : V} (huv : T.Adj u v) (hne : ¬ F.Adj u v) :
@@ -750,7 +750,7 @@ theorem connecting_edges_distinct_blocks {F T : SimpleGraph V} (hT : T.IsTree)
   have hr : F.Reachable u v := ConnectedComponent.eq.mp he
   exact (isBridge_iff.mp hb) (hr.mono hsub)
 
-theorem connecting_edges_same_blocks {F T : SimpleGraph V} (hT : T.IsTree) (hle : F ≤ T)
+theorem zl {F T : SimpleGraph V} (hT : T.IsTree) (hle : F ≤ T)
     {a b u v : V} (hab : T.Adj a b) (huv : T.Adj u v) (hne : ¬ F.Adj a b)
     (ha : F.connectedComponentMk a = F.connectedComponentMk u)
     (hb : F.connectedComponentMk b = F.connectedComponentMk v) : s(a,b) = s(u,v) := by
@@ -770,16 +770,16 @@ theorem connecting_edges_same_blocks {F T : SimpleGraph V} (hT : T.IsTree) (hle 
 
 noncomputable def connectingEdgesEquiv {F T : SimpleGraph V}
     (hT : T.IsTree) (hle : F ≤ T) :
-    connectingEdges F T ≃ (quotientGraph F.connectedComponentMk T).edgeSet := by
+    qQ F T ≃ (qO F.connectedComponentMk T).edgeSet := by
   classical
   let p := F.connectedComponentMk
-  let f : connectingEdges F T → (quotientGraph p T).edgeSet := fun e =>
+  let f : qQ F T → (qO p T).edgeSet := fun e =>
     ⟨Sym2.map p e.1.val, by
       rcases e with ⟨⟨e, he⟩, hne⟩
       change e ∉ F.edgeSet at hne
       revert he hne
       refine Sym2.inductionOn e (fun u v huv hn => ?_)
-      exact quotientGraph_adj_iff.mpr
+      exact qM.mpr
         ⟨connecting_edges_distinct_blocks hT hle huv hn, u, v, huv, rfl, rfl⟩⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · rintro ⟨⟨e, he⟩, hne⟩ ⟨⟨e', he'⟩, hne'⟩ h
@@ -793,14 +793,14 @@ noncomputable def connectingEdgesEquiv {F T : SimpleGraph V}
     refine Sym2.inductionOn₂ e e' (fun a b u v hab huv h hne => ?_)
     rw [Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at h
     rcases h with h | h
-    · exact connecting_edges_same_blocks hT hle hab huv hne
+    · exact zl hT hle hab huv hne
         h.1 h.2
-    · exact (connecting_edges_same_blocks hT hle hab (show T.Adj u v from huv).symm hne
+    · exact (zl hT hle hab (show T.Adj u v from huv).symm hne
         h.1 h.2).trans Sym2.eq_swap
   · rintro ⟨e, he⟩
     revert he
     refine Sym2.inductionOn e (fun a b hadj => ?_)
-    obtain ⟨hne, u, v, huv, hu, hv⟩ := quotientGraph_adj_iff.mp hadj
+    obtain ⟨hne, u, v, huv, hu, hv⟩ := qM.mp hadj
     have hnon : ¬ F.Adj u v := fun h =>
       hne (hu.symm.trans ((Quot.sound h.reachable).trans hv))
     refine ⟨⟨⟨s(u,v), huv⟩, hnon⟩, Subtype.ext ?_⟩
@@ -814,15 +814,15 @@ open scoped BigOperators Classical
 section Rooted
 variable {V : Type*} [DecidableEq V]
 
-def extendParent (r : V) (f : {v : V // v ≠ r} → V) (v : V) : V :=
+def qW (r : V) (f : {v : V // v ≠ r} → V) (v : V) : V :=
   if hv : v = r then r else f ⟨v, hv⟩
 
 theorem extendParent_root (r : V) (f : {v : V // v ≠ r} → V) :
-    extendParent r f r = r := by simp [extendParent]
+    qW r f r = r := by simp [qW]
 
 @[simp] theorem extendParent_nonroot (r : V) (f : {v : V // v ≠ r} → V)
-    (v : {v : V // v ≠ r}) : extendParent r f v = f v := by
-  simp [extendParent, v.property]
+    (v : {v : V // v ≠ r}) : qW r f v = f v := by
+  simp [qW, v.property]
 
 def Reaches (r : V) (f : V → V) : Prop := ∀ v, ∃ n : ℕ, f^[n] v = r
 
@@ -926,19 +926,19 @@ theorem det_parentMatrix_compl {r : V} {f : V → V} (hf : f r = r)
 variable {A : Type*} [Fintype A]
 
 def parentChoice (proj : A → V) (r : V) (p : {v : V // v ≠ r} → A) : Prop :=
-  Reaches r (extendParent r (proj ∘ p))
+  Reaches r (qW r (proj ∘ p))
 
-def massCount (proj : A → V) (v : V) := (Finset.univ.filter fun x => proj x = v).card
+def qu (proj : A → V) (v : V) := (Finset.univ.filter fun x => proj x = v).card
 
 theorem sum_massCount (proj : A → V) :
-    ∑ v : V, (massCount proj v : ℚ) = Fintype.card A := by
+    ∑ v : V, (qu proj v : ℚ) = Fintype.card A := by
   exact_mod_cast (Finset.card_eq_sum_card_fiberwise
     (f := proj) (s := Finset.univ) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)).symm
 
 theorem sum_parentChoice_det (proj : A → V) (r : V) :
     (∑ p : {v : V // v ≠ r} → A, (if parentChoice proj r p then (1 : ℚ) else 0)) =
     Matrix.det (Matrix.of fun i j : {v : V // v ≠ r} =>
-      (if i = j then (Fintype.card A : ℚ) else 0) - massCount proj j) := by
+      (if i = j then (Fintype.card A : ℚ) else 0) - qu proj j) := by
   classical
   let I := {v : V // v ≠ r}
   let M : I → A → I → ℚ := fun i a j =>
@@ -970,30 +970,30 @@ theorem sum_parentChoice_det (proj : A → V) (r : V) :
           ∑ a : A, if proj a = j.val then (1 : ℚ) else 0 by
         exact Finset.sum_sub_distrib _ _]
       simp only [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one,
-        Finset.card_univ, massCount]
+        Finset.card_univ, qu]
       split_ifs <;> simp
 
 theorem sum_massCount_nonroot (proj : A → V) (r : V) :
-    (∑ v : {v : V // v ≠ r}, (massCount proj v : ℚ)) =
-      (Fintype.card A : ℚ) - massCount proj r := by
+    (∑ v : {v : V // v ≠ r}, (qu proj v : ℚ)) =
+      (Fintype.card A : ℚ) - qu proj r := by
   classical
   rw [← Finset.sum_subtype (Finset.univ.erase r) (fun v => by simp)
-    (fun v => (massCount proj v : ℚ))]
+    (fun v => (qu proj v : ℚ))]
   rw [eq_sub_iff_add_eq, Finset.sum_erase_add _ _ (Finset.mem_univ r)]
   exact sum_massCount proj
 
 theorem count_parentChoices (proj : A → V) (r : V) [Nonempty A] :
     (∑ p : {v : V // v ≠ r} → A, (if parentChoice proj r p then (1 : ℚ) else 0)) =
       (Fintype.card A : ℚ) ^ Fintype.card {v : V // v ≠ r} *
-        (massCount proj r / (Fintype.card A : ℚ)) := by
+        (qu proj r / (Fintype.card A : ℚ)) := by
   classical
   rw [sum_parentChoice_det]
   let k : ℚ := Fintype.card A
   have hk : k ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   let I := {v : V // v ≠ r}
   let U : Matrix I Unit ℚ := Matrix.replicateCol Unit (fun _ => 1)
-  let W : Matrix Unit I ℚ := Matrix.replicateRow Unit (fun i => massCount proj i / k)
-  have hm : Matrix.of (fun i j : I => (if i = j then k else 0) - massCount proj j) =
+  let W : Matrix Unit I ℚ := Matrix.replicateRow Unit (fun i => qu proj i / k)
+  have hm : Matrix.of (fun i j : I => (if i = j then k else 0) - qu proj j) =
       k • (1 - U * W) := by
     ext i j
     simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, Matrix.sub_apply,
@@ -1001,13 +1001,13 @@ theorem count_parentChoices (proj : A → V) (r : V) [Nonempty A] :
       Matrix.replicateRow_apply, Finset.univ_unique, Finset.sum_singleton, one_mul]
     split_ifs <;> field_simp
     simp
-  change (Matrix.of fun i j : I => (if i = j then k else 0) - massCount proj j).det =
-    k ^ Fintype.card I * (massCount proj r / k)
+  change (Matrix.of fun i j : I => (if i = j then k else 0) - qu proj j).det =
+    k ^ Fintype.card I * (qu proj r / k)
   rw [hm, Matrix.det_smul, Matrix.det_one_sub_mul_comm, Matrix.det_unique]
   simp only [Matrix.sub_apply, Matrix.one_apply_eq, Matrix.mul_apply, U, W,
     Matrix.replicateRow_apply, Matrix.replicateCol_apply, mul_one, ← Finset.sum_div]
   congr 1
-  have hs : (∑ i : I, (massCount proj i : ℚ)) = k - massCount proj r :=
+  have hs : (∑ i : I, (qu proj i : ℚ)) = k - qu proj r :=
     sum_massCount_nonroot proj r
   rw [hs]
   field_simp
@@ -1022,21 +1022,21 @@ abbrev AttachedParentChoices (proj : A → V) (r : V) :=
 theorem card_parentChoices (proj : A → V) (r : V) [Nonempty A] :
     (Fintype.card (ParentChoices proj r) : ℚ) =
       (Fintype.card A : ℚ) ^ Fintype.card {v : V // v ≠ r} *
-        (massCount proj r / (Fintype.card A : ℚ)) := by
+        (qu proj r / (Fintype.card A : ℚ)) := by
   rw [← count_parentChoices proj r, Fintype.card_subtype]
   rw [← Finset.sum_filter (f := fun _ => (1 : ℚ)), Finset.sum_const, nsmul_eq_mul, mul_one]
 
 theorem card_attachedParentChoices (proj : A → V) (r : V) [Nonempty A] :
     (Fintype.card (AttachedParentChoices proj r) : ℚ) =
       (Fintype.card A : ℚ) ^ ((Fintype.card V : ℤ) - 2) *
-        ∏ v : V, (massCount proj v : ℚ) := by
+        ∏ v : V, (qu proj v : ℚ) := by
   let k : ℚ := Fintype.card A
   have hk : k ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   let I := {v : V // v ≠ r}
-  have hprod : (∏ v : I, (massCount proj v : ℚ)) * massCount proj r =
-      ∏ v : V, (massCount proj v : ℚ) := by
+  have hprod : (∏ v : I, (qu proj v : ℚ)) * qu proj r =
+      ∏ v : V, (qu proj v : ℚ) := by
     rw [← Finset.prod_subtype (Finset.univ.erase r) (fun v => by simp)
-      (fun v => (massCount proj v : ℚ))]
+      (fun v => (qu proj v : ℚ))]
     exact Finset.prod_erase_mul _ _ (Finset.mem_univ r)
   have hcard : Fintype.card I + 1 = Fintype.card V := by
     change Fintype.card {v : V // ¬ v = r} + 1 = Fintype.card V
@@ -1044,12 +1044,12 @@ theorem card_attachedParentChoices (proj : A → V) (r : V) [Nonempty A] :
     exact Nat.sub_add_cancel (Fintype.card_pos_iff.mpr ⟨r⟩)
   have he : ((Fintype.card V : ℕ) : ℤ) - 2 = (Fintype.card I : ℤ) - 1 := by omega
   rw [Fintype.card_prod, Nat.cast_mul, Fintype.card_pi, Finset.prod_natCast, card_parentChoices]
-  have hmass (v : I) : Fintype.card {a : A // proj a = v.val} = massCount proj v :=
+  have hmass (v : I) : Fintype.card {a : A // proj a = v.val} = qu proj v :=
     Fintype.card_subtype _
   simp only [hmass]
-  change (∏ v : I, (massCount proj v : ℚ)) *
-    (k ^ Fintype.card I * ((massCount proj r : ℚ) / k)) =
-    k ^ ((Fintype.card V : ℤ) - 2) * ∏ v : V, (massCount proj v : ℚ)
+  change (∏ v : I, (qu proj v : ℚ)) *
+    (k ^ Fintype.card I * ((qu proj r : ℚ) / k)) =
+    k ^ ((Fintype.card V : ℤ) - 2) * ∏ v : V, (qu proj v : ℚ)
   rw [he, zpow_sub₀ hk, zpow_natCast, zpow_one, ← hprod]
   ring
 end Rooted
@@ -1059,13 +1059,13 @@ namespace A355997
 open scoped BigOperators
 variable {E : Type*}
 
-def transform (w : Finset E → ℚ) (s : Finset E) : ℚ :=
+def ze (w : Finset E → ℚ) (s : Finset E) : ℚ :=
   ∑ t ∈ s.powerset, (-1 : ℚ) ^ (s.card - t.card) * w t
 
 theorem transform_insert [DecidableEq E] (w : Finset E → ℚ)
     (s : Finset E) {a : E} (ha : a ∉ s) :
-    transform w (insert a s) = transform (w ∘ insert a) s - transform w s := by
-  unfold transform
+    ze w (insert a s) = ze (w ∘ insert a) s - ze w s := by
+  unfold ze
   rw [Finset.sum_powerset_insert ha]
   have hout : ∑ t ∈ s.powerset, (-1 : ℚ) ^ ((insert a s).card - t.card) * w t =
       -(∑ t ∈ s.powerset, (-1 : ℚ) ^ (s.card - t.card) * w t) := by
@@ -1088,14 +1088,14 @@ theorem transform_insert [DecidableEq E] (w : Finset E → ℚ)
   ring
 
 theorem transform_inversion (w : Finset E → ℚ) (s : Finset E) :
-    (∑ t ∈ s.powerset, transform w t) = w s := by
+    (∑ t ∈ s.powerset, ze w t) = w s := by
   classical
   induction s using Finset.induction_on generalizing w with
-  | empty => simp [transform]
+  | empty => simp [ze]
   | @insert a s ha ih =>
     rw [Finset.sum_powerset_insert ha, ih]
-    have hsum : (∑ t ∈ s.powerset, transform w (insert a t)) =
-        ∑ t ∈ s.powerset, (transform (w ∘ insert a) t - transform w t) := by
+    have hsum : (∑ t ∈ s.powerset, ze w (insert a t)) =
+        ∑ t ∈ s.powerset, (ze (w ∘ insert a) t - ze w t) := by
       apply Finset.sum_congr rfl
       intro t ht
       exact transform_insert w t (fun h => ha (Finset.mem_powerset.mp ht h))
@@ -1106,7 +1106,7 @@ theorem transform_inversion (w : Finset E → ℚ) (s : Finset E) :
 theorem reindex_weighted_sum {X : Type*} (xs : Finset X)
     (available : X → Finset E)
     (w : Finset E → ℚ) :
-    (∑ x ∈ xs, w (available x)) = ∑ x ∈ xs, ∑ s ∈ (available x).powerset, transform w s := by
+    (∑ x ∈ xs, w (available x)) = ∑ x ∈ xs, ∑ s ∈ (available x).powerset, ze w s := by
   apply Finset.sum_congr rfl
   intro x _
   exact (transform_inversion w (available x)).symm
@@ -1115,27 +1115,27 @@ namespace A355997
 
 open OMA.S_oeis_a355997 (cubeGraph polyominoCount)
 open SimpleGraph
-def shiftedGray7 (w : Fin 3 → Fin 2) (j : Fin 7) (i : Fin 3) : Fin 2 :=
+def zk (w : Fin 3 → Fin 2) (j : Fin 7) (i : Fin 3) : Fin 2 :=
   let a : ZMod 2 := w i
   let g : Fin 8 := (![1, 3, 2, 6, 7, 5, 4] : Fin 7 → Fin 8) j
   let b : ZMod 2 := finFunctionFinEquiv.symm g i
   a + b
 
 theorem shiftedGray7_injective :
-    ∀ w : Fin 3 → Fin 2, ∀ j k : Fin 7, shiftedGray7 w j = shiftedGray7 w k → j = k := by
+    ∀ w : Fin 3 → Fin 2, ∀ j k : Fin 7, zk w j = zk w k → j = k := by
   decide +kernel
 
-theorem shiftedGray7_ne_deleted : ∀ (w : Fin 3 → Fin 2) (j : Fin 7), shiftedGray7 w j ≠ w := by
+theorem shiftedGray7_ne_deleted : ∀ (w : Fin 3 → Fin 2) (j : Fin 7), zk w j ≠ w := by
   decide +kernel
 
 theorem shiftedGray7_adjacent_aux :
     ∀ (w : Fin 3 → Fin 2) (j k : Fin 7), j.val + 1 = k.val ∨ k.val + 1 = j.val →
-      ∃ i : Fin 3, shiftedGray7 w j i ≠ shiftedGray7 w k i ∧
-        ∀ l : Fin 3, l ≠ i → shiftedGray7 w j l = shiftedGray7 w k l := by
+      ∃ i : Fin 3, zk w j i ≠ zk w k i ∧
+        ∀ l : Fin 3, l ≠ i → zk w j l = zk w k l := by
   decide +kernel
 
 theorem shiftedGray7_varies : ∀ (w : Fin 3 → Fin 2) (i : Fin 3),
-    ∃ j k : Fin 7, shiftedGray7 w j i ≠ shiftedGray7 w k i := by
+    ∃ j k : Fin 7, zk w j i ≠ zk w k i := by
   decide +kernel
 
 theorem count_seven : polyominoCount 7 3 = 8 := by
@@ -1145,13 +1145,13 @@ theorem count_seven : polyominoCount 7 3 = 8 := by
         ∀ i : Fin 3, ∃ x ∈ S, ∃ y ∈ S, x i ≠ y i := by
     have hcompl : Sᶜ.card = 1 := by simp [Finset.card_compl, h]
     obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hcompl
-    have hm (j : Fin 7) : shiftedGray7 w j ∈ S := by
+    have hm (j : Fin 7) : zk w j ∈ S := by
       by_contra hn
-      have he : shiftedGray7 w j ∈ Sᶜ := Finset.mem_compl.mpr hn
+      have he : zk w j ∈ Sᶜ := Finset.mem_compl.mpr hn
       rw [hw, Finset.mem_singleton] at he
       exact shiftedGray7_ne_deleted w j he
     let f : pathGraph 7 →g (cubeGraph 3).induce (S : Set (Fin 3 → Fin 2)) :=
-      ⟨fun j => ⟨shiftedGray7 w j, hm j⟩,
+      ⟨fun j => ⟨zk w j, hm j⟩,
         fun {j k} hadj => shiftedGray7_adjacent_aux w j k (pathGraph_adj.mp hadj)⟩
     have hbij : Function.Bijective f := by
       apply (Fintype.bijective_iff_injective_and_card _).mpr
@@ -1182,7 +1182,7 @@ def polynomial (x : ℚ) : ℚ :=
 def falling (x : ℚ) (v : ℕ) : ℚ :=
   ((List.range (v - 7)).map fun i : ℕ => x - ((i : ℚ) + 7)).prod
 
-def coefficientRows : List (ℕ × ℕ × List ℚ) :=
+def zm : List (ℕ × ℕ × List ℚ) :=
   [(1, 8, [2, -36, 1086 / 5, -414992 / 945]),
    (2, 7, [72, -11592 / 25]),
    (2, 8, [252, -2508, 43589888 / 7245]),
@@ -1199,8 +1199,8 @@ def rowValue (x : ℚ) (r v : ℕ) (coeffs : List ℚ) : ℚ :=
   ((coeffs.zipIdx).map fun (c, e) => c * falling x v * x ^ ((4 : ℤ) - r - e)).sum
 
 theorem rowValues_eq (x : ℚ) (hx : x ≠ 0) :
-    (coefficientRows.map fun (r, v, cs) => rowValue x r v cs).sum = polynomial x := by
-  simp only [coefficientRows, rowValue, List.map_cons, List.map_nil, List.sum_cons,
+    (zm.map fun (r, v, cs) => rowValue x r v cs).sum = polynomial x := by
+  simp only [zm, rowValue, List.map_cons, List.map_nil, List.sum_cons,
     List.sum_nil, falling, polynomial]
   norm_num [List.zipIdx, List.range, List.range.loop, List.prod_cons]
   field_simp
@@ -1210,7 +1210,7 @@ theorem count_of_formula (n : ℕ) (hn : 7 ≤ n)
     (h : (polyominoCount n (n - 4) : ℚ) =
       2 ^ ((n : ℤ) - 7) * (n : ℚ) ^ ((n : ℤ) - 9) *
         ((n : ℚ) - 4) * ((n : ℚ) - 5) * ((n : ℚ) - 6) *
-        (coefficientRows.map fun (r, v, cs) => rowValue n r v cs).sum / 6) :
+        (zm.map fun (r, v, cs) => rowValue n r v cs).sum / 6) :
     (polyominoCount n (n - 4) : ℚ) =
       2 ^ ((n : ℤ) - 7) * (n : ℚ) ^ ((n : ℤ) - 9) *
         ((n : ℚ) - 4) * ((n : ℚ) - 5) * ((n : ℚ) - 6) * polynomial n / 6 := by
@@ -1285,16 +1285,16 @@ theorem factorize_rawTerm (n r v e : ℕ) (c : ℚ) (hn : 7 ≤ n) (hv : 7 ≤ v
     ring
 
 def rawSum (n : ℕ) : ℚ :=
-  (coefficientRows.map fun (r, v, cs) =>
+  (zm.map fun (r, v, cs) =>
     (cs.zipIdx.map fun (c, e) => rawTerm n r v e c).sum).sum
 
 theorem rawSum_eq (n : ℕ) (hn : 7 ≤ n) :
     rawSum n = prefactor n * polynomial n := by
-  have hv : ∀ p ∈ coefficientRows, 7 ≤ p.2.1 := by
+  have hv : ∀ p ∈ zm, 7 ≤ p.2.1 := by
     decide +kernel
-  have hm : (coefficientRows.map fun (r, v, cs) =>
+  have hm : (zm.map fun (r, v, cs) =>
       (cs.zipIdx.map fun (c, e) => rawTerm n r v e c).sum) =
-    coefficientRows.map (fun p => prefactor n * rowValue n p.1 p.2.1 p.2.2) := by
+    zm.map (fun p => prefactor n * rowValue n p.1 p.2.1 p.2.2) := by
     apply List.map_congr_left
     rintro ⟨r, v, cs⟩ hp
     dsimp only
@@ -1341,7 +1341,7 @@ variable {V B : Type*}
 theorem quotientGraph_isTree_of_card [Finite V] {F T : SimpleGraph V}
     (hT : T.IsTree) (hle : F ≤ T)
     (hF : Nat.card F.edgeSet + Nat.card F.ConnectedComponent = Nat.card V) :
-    (quotientGraph F.connectedComponentMk T).IsTree := by
+    (qO F.connectedComponentMk T).IsTree := by
   classical
   have hq := Nat.card_congr (connectingEdgesEquiv hT hle)
   let he : F.edgeSet ≃ {e : T.edgeSet // e.val ∈ F.edgeSet} :=
@@ -1351,7 +1351,7 @@ theorem quotientGraph_isTree_of_card [Finite V] {F T : SimpleGraph V}
       right_inv := fun _ => rfl }
   have h := Nat.card_congr (Equiv.sumCompl (fun e : T.edgeSet => e.val ∈ F.edgeSet))
   rw [Nat.card_sum, ← Nat.card_congr he] at h
-  change Nat.card F.edgeSet + Nat.card (connectingEdges F T) = Nat.card T.edgeSet at h
+  change Nat.card F.edgeSet + Nat.card (qQ F T) = Nat.card T.edgeSet at h
   have hTc := (SimpleGraph.isTree_iff_connected_and_card.mp hT).2
   apply SimpleGraph.isTree_iff_connected_and_card.mpr
   refine ⟨quotientGraph_connected Quot.mk_surjective hT.connected, ?_⟩
@@ -1392,7 +1392,7 @@ noncomputable def componentEdgesEquiv (G : SimpleGraph V) :
     let b : c := ⟨v, ConnectedComponent.sound huv.reachable.symm⟩
     exact ⟨⟨c, ⟨s(a, b), huv⟩⟩, rfl⟩
 
-theorem forest_edge_card [Finite V] {G : SimpleGraph V} (hG : G.IsAcyclic) :
+theorem zK [Finite V] {G : SimpleGraph V} (hG : G.IsAcyclic) :
     Nat.card G.edgeSet + Nat.card G.ConnectedComponent = Nat.card V := by
   classical
   let : Fintype V := Fintype.ofFinite V
@@ -1416,32 +1416,32 @@ theorem forest_edge_card [Finite V] {G : SimpleGraph V} (hG : G.IsAcyclic) :
 
 theorem quotientGraph_isTree [Finite V] {F T : SimpleGraph V}
     (hT : T.IsTree) (hle : F ≤ T) :
-    (quotientGraph F.connectedComponentMk T).IsTree :=
-  quotientGraph_isTree_of_card hT hle (forest_edge_card (hT.isAcyclic.anti hle))
+    (qO F.connectedComponentMk T).IsTree :=
+  quotientGraph_isTree_of_card hT hle (zK (hT.isAcyclic.anti hle))
 
 theorem quotientGraph_mono {p : V → B} {F G : SimpleGraph V} (h : F ≤ G) :
-    quotientGraph p F ≤ quotientGraph p G := fun _ _ hab => by
-  obtain ⟨hne, u, v, huv, hu, hv⟩ := quotientGraph_adj_iff.mp hab
-  exact quotientGraph_adj_iff.mpr ⟨hne, u, v, h huv, hu, hv⟩
+    qO p F ≤ qO p G := fun _ _ hab => by
+  obtain ⟨hne, u, v, huv, hu, hv⟩ := qM.mp hab
+  exact qM.mpr ⟨hne, u, v, h huv, hu, hv⟩
 
 theorem quotientGraph_comap_cube [Finite V] {d : ℕ} {T : SimpleGraph V}
     {f : V → Fin d → Fin 2} {B : Set (Fin d)}
     (hT : T.IsTree) (hle : T ≤ (OMA.S_oeis_a355997.cubeGraph d).comap f)
     (hB : ∀ i ∈ B, ∃ e, crosses f i e ∧ ∀ a ∈ T.edgeSet, crosses f i a → a = e) :
-    quotientGraph (keepAxes T f B).connectedComponentMk
+    qO (zP T f B).connectedComponentMk
         ((OMA.S_oeis_a355997.cubeGraph d).comap f) =
-      quotientGraph (keepAxes T f B).connectedComponentMk T := by
+      qO (zP T f B).connectedComponentMk T := by
   apply le_antisymm _ (quotientGraph_mono hle)
   intro a b hab
-  obtain ⟨hne, u, v, huv, hu, hv⟩ := quotientGraph_adj_iff.mp hab
-  have hn : ¬ (keepAxes T f B).Reachable u v := fun h => hne (hu ▸ hv ▸ ConnectedComponent.sound h)
+  obtain ⟨hne, u, v, huv, hu, hv⟩ := qM.mp hab
+  have hn : ¬ (zP T f B).Reachable u v := fun h => hne (hu ▸ hv ▸ ConnectedComponent.sound h)
   obtain ⟨x, y, hxy, hx, hy⟩ := outside_edge_locality hT.connected hB huv hn
-  exact quotientGraph_adj_iff.mpr
+  exact qM.mpr
     ⟨hne, x, y, hxy, (ConnectedComponent.sound hx).symm.trans hu,
       (ConnectedComponent.sound hy).symm.trans hv⟩
 
 theorem isBridge_of_quotient_unique {p : V → B} {G : SimpleGraph V}
-    {u v : V} (h : (quotientGraph p G).IsBridge s(p u, p v))
+    {u v : V} (h : (qO p G).IsBridge s(p u, p v))
     (hu : ∀ x y, G.Adj x y → s(p x, p y) = s(p u, p v) → s(x, y) = s(u, v)) :
     G.IsBridge s(u, v) := by
   rw [isBridge_iff] at h ⊢
@@ -1449,10 +1449,10 @@ theorem isBridge_of_quotient_unique {p : V → B} {G : SimpleGraph V}
   apply h
   apply (reachable_quotientGraph (p := p) hr).mono
   intro a b hab
-  obtain ⟨hne, x, y, hxy, rfl, rfl⟩ := quotientGraph_adj_iff.mp hab
+  obtain ⟨hne, x, y, hxy, rfl, rfl⟩ := qM.mp hab
   have hh := deleteEdges_adj.mp hxy
   exact deleteEdges_adj.mpr
-    ⟨quotientGraph_adj_iff.mpr ⟨hne, x, y, hh.1, rfl, rfl⟩,
+    ⟨qM.mpr ⟨hne, x, y, hh.1, rfl, rfl⟩,
       fun he => hh.2 (Set.mem_singleton_iff.mpr (hu x y hh.1 (Set.mem_singleton_iff.mp he)))⟩
 end A355997
 
@@ -1464,31 +1464,31 @@ section
 
 variable {V : Type} [DecidableEq V] [Fintype V] {r : V}
 
-def rootDepth (f : V → V) (h : Reaches r f) (v : V) : ℕ :=
+def zw (f : V → V) (h : Reaches r f) (v : V) : ℕ :=
   Nat.find (h v)
 
 omit [Fintype V] in
 theorem rootDepth_zero_iff {f : V → V} (h : Reaches r f) (v : V) :
-    rootDepth f h v = 0 ↔ v = r := by
+    zw f h v = 0 ↔ v = r := by
   constructor
   · intro hv
     have hspec := Nat.find_spec (h v)
-    change f^[rootDepth f h v] v = r at hspec
+    change f^[zw f h v] v = r at hspec
     simpa [hv] using hspec
   · intro hv
     exact Nat.eq_zero_of_le_zero (Nat.find_min' (h v) (show f^[0] v = r from hv))
 
 omit [Fintype V] in
 theorem rootDepth_succ {f : V → V} (h : Reaches r f) {v : V} (hv : v ≠ r) :
-    rootDepth f h v = rootDepth f h (f v) + 1 := by
-  have h1 : rootDepth f h v ≤ rootDepth f h (f v) + 1 := by
+    zw f h v = zw f h (f v) + 1 := by
+  have h1 : zw f h v ≤ zw f h (f v) + 1 := by
     apply Nat.find_min' (h v)
     rw [Function.iterate_succ_apply]
     exact Nat.find_spec (h (f v))
   have hpos := Nat.pos_of_ne_zero (fun hz => hv ((rootDepth_zero_iff h v).mp hz))
-  have h2 : rootDepth f h (f v) ≤ rootDepth f h v - 1 := by
+  have h2 : zw f h (f v) ≤ zw f h v - 1 := by
     refine Nat.find_min' (h (f v)) ?_
-    rw [← Function.iterate_succ_apply, show (rootDepth f h v - 1).succ = rootDepth f h v by omega]
+    rw [← Function.iterate_succ_apply, show (zw f h v - 1).succ = zw f h v by omega]
     exact Nat.find_spec (h v)
   apply Nat.le_antisymm h1
   simpa only [Nat.sub_add_cancel hpos] using Nat.add_le_add_right h2 1
@@ -1496,23 +1496,23 @@ theorem rootDepth_succ {f : V → V} (h : Reaches r f) {v : V} (hv : v ≠ r) :
 def parentEdge (p : {v : V // v ≠ r} → V) (v : {v : V // v ≠ r}) : Sym2 V :=
   s(v.val, p v)
 
-def parentGraph (p : {v : V // v ≠ r} → V) : SimpleGraph V :=
+def qw (p : {v : V // v ≠ r} → V) : SimpleGraph V :=
   fromEdgeSet (Set.range (parentEdge p))
 
 omit [DecidableEq V] [Fintype V] in
 theorem parentGraph_adj_iff {p : {v : V // v ≠ r} → V} {u v : V} :
-    (parentGraph p).Adj u v ↔ u ≠ v ∧
+    (qw p).Adj u v ↔ u ≠ v ∧
       (∃ i, parentEdge p i = s(u, v)) :=
   ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩
 
 omit [Fintype V] in
-theorem depth_parent {p : {v : V // v ≠ r} → V} (h : Reaches r (extendParent r p))
+theorem depth_parent {p : {v : V // v ≠ r} → V} (h : Reaches r (qW r p))
     (v : {v : V // v ≠ r}) :
-    rootDepth _ h v.val = rootDepth _ h (p v) + 1 := by
+    zw _ h v.val = zw _ h (p v) + 1 := by
   simpa only [extendParent_nonroot] using rootDepth_succ h v.property
 
 omit [Fintype V] in
-theorem parentEdge_injective {p : {v : V // v ≠ r} → V} (h : Reaches r (extendParent r p)) :
+theorem parentEdge_injective {p : {v : V // v ≠ r} → V} (h : Reaches r (qW r p)) :
     Function.Injective (parentEdge p) := by
   intro v w he
   change s(v.val, p v) = s(w.val, p w) at he
@@ -1525,14 +1525,14 @@ theorem parentEdge_injective {p : {v : V // v ≠ r} → V} (h : Reaches r (exte
     omega
 
 omit [Fintype V] in
-theorem parentGraph_adj {p : {v : V // v ≠ r} → V} (h : Reaches r (extendParent r p))
-    (v : {v : V // v ≠ r}) : (parentGraph p).Adj v.val (p v) := by
+theorem parentGraph_adj {p : {v : V // v ≠ r} → V} (h : Reaches r (qW r p))
+    (v : {v : V // v ≠ r}) : (qw p).Adj v.val (p v) := by
   have hd := depth_parent h v
   exact parentGraph_adj_iff.mpr ⟨fun he => by rw [he] at hd; omega, ⟨v, rfl⟩⟩
 
 omit [DecidableEq V] [Fintype V] in
 theorem parentGraph_le {p : {v : V // v ≠ r} → V} {G : SimpleGraph V}
-    (hp : ∀ v, G.Adj v.val (p v)) : parentGraph p ≤ G := by
+    (hp : ∀ v, G.Adj v.val (p v)) : qw p ≤ G := by
   intro u v huv
   obtain ⟨_, i, hi⟩ := parentGraph_adj_iff.mp huv
   have hh : parentEdge p i ∈ G.edgeSet := hp i
@@ -1540,9 +1540,9 @@ theorem parentGraph_le {p : {v : V // v ≠ r} → V} {G : SimpleGraph V}
 
 omit [Fintype V] in
 theorem parentGraph_connected {p : {v : V // v ≠ r} → V}
-    (h : Reaches r (extendParent r p)) : (parentGraph p).Connected := by
-  let H := parentGraph (r := r) p
-  let f := extendParent r p
+    (h : Reaches r (qW r p)) : (qw p).Connected := by
+  let H := qw (r := r) p
+  let f := qW r p
   have hh (k : ℕ) : ∀ v : V, f^[k] v = r → H.Reachable v r := by
     induction k with
     | zero =>
@@ -1562,8 +1562,8 @@ theorem parentGraph_connected {p : {v : V // v ≠ r} → V}
   exact { preconnected := fun u v => (hr u).trans (hr v).symm, nonempty := ⟨r⟩ }
 
 noncomputable def parentGraphEdgesEquiv {p : {v : V // v ≠ r} → V}
-    (h : Reaches r (extendParent r p)) : {v : V // v ≠ r} ≃ (parentGraph p).edgeSet := by
-  let f : {v : V // v ≠ r} → (parentGraph p).edgeSet := fun v =>
+    (h : Reaches r (qW r p)) : {v : V // v ≠ r} ≃ (qw p).edgeSet := by
+  let f : {v : V // v ≠ r} → (qw p).edgeSet := fun v =>
     ⟨parentEdge p v, parentGraph_adj h v⟩
   refine Equiv.ofBijective f ⟨fun _ _ he => parentEdge_injective h (congrArg Subtype.val he), ?_⟩
   rintro ⟨e, he⟩
@@ -1573,7 +1573,7 @@ noncomputable def parentGraphEdgesEquiv {p : {v : V // v ≠ r} → V}
   exact ⟨i, Subtype.ext hi⟩
 
 theorem parentGraph_isTree {p : {v : V // v ≠ r} → V}
-    (h : Reaches r (extendParent r p)) : (parentGraph p).IsTree := by
+    (h : Reaches r (qW r p)) : (qw p).IsTree := by
   classical
   apply isTree_iff_connected_and_card.mpr
   refine ⟨parentGraph_connected h, ?_⟩
@@ -1592,11 +1592,11 @@ variable {V : Type} [DecidableEq V] [Fintype V] {r : V}
 
 omit [Fintype V] in
 theorem parentDepth_eq_dist {p : {v : V // v ≠ r} → V}
-    (h : Reaches r (extendParent r p)) (v : V) :
-    rootDepth _ h v = (parentGraph p).dist v r := by
+    (h : Reaches r (qW r p)) (v : V) :
+    zw _ h v = (qw p).dist v r := by
   have hr := (rootDepth_zero_iff h r).mpr rfl
-  have hw {u w : V} (q : (parentGraph p).Walk u w) :
-      rootDepth _ h u ≤ rootDepth _ h w + q.length := by
+  have hw {u w : V} (q : (qw p).Walk u w) :
+      zw _ h u ≤ zw _ h w + q.length := by
     induction q with
     | nil => simp
     | @cons u z w huz q ih =>
@@ -1606,11 +1606,11 @@ theorem parentDepth_eq_dist {p : {v : V // v ≠ r} → V}
       rw [Sym2.eq_iff] at hi
       rcases hi with ⟨he, he'⟩ | ⟨he, he'⟩ <;>
         rw [he, he'] at hd <;> rw [Walk.length_cons] <;> omega
-  have h1 : rootDepth _ h v ≤ (parentGraph p).dist v r := by
+  have h1 : zw _ h v ≤ (qw p).dist v r := by
     obtain ⟨q, hq⟩ := (parentGraph_connected h).exists_walk_length_eq_dist v r
     simpa [hq, hr] using hw q
-  have h2 (k : ℕ) (w : V) (hk : (extendParent r p)^[k] w = r) :
-      (parentGraph p).dist w r ≤ k := by
+  have h2 (k : ℕ) (w : V) (hk : (qW r p)^[k] w = r) :
+      (qw p).dist w r ≤ k := by
     induction k generalizing w with
     | zero =>
       change w = r at hk
@@ -1621,7 +1621,7 @@ theorem parentDepth_eq_dist {p : {v : V // v ≠ r} → V}
       · let i : {v : V // v ≠ r} := ⟨w, he⟩
         have hq := parentGraph_adj h i
         rw [Function.iterate_succ_apply,
-          show extendParent r p w = p i from extendParent_nonroot r p i] at hk
+          show qW r p w = p i from extendParent_nonroot r p i] at hk
         have ht := (parentGraph_connected h).dist_triangle (u := w) (v := p i) (w := r)
         rw [dist_eq_one_iff_adj.mpr hq] at ht
         have := ih _ hk
@@ -1630,8 +1630,8 @@ theorem parentDepth_eq_dist {p : {v : V // v ≠ r} → V}
 
 omit [Fintype V] in
 theorem parentGraph_injective {p q : {v : V // v ≠ r} → V}
-    (hp : Reaches r (extendParent r p)) (hq : Reaches r (extendParent r q))
-    (he : parentGraph p = parentGraph q) : p = q := by
+    (hp : Reaches r (qW r p)) (hq : Reaches r (qW r q))
+    (he : qw p = qw q) : p = q := by
   funext v
   have hv := parentGraph_adj hp v
   rw [he, parentGraph_adj_iff] at hv
@@ -1648,7 +1648,7 @@ theorem parentGraph_injective {p q : {v : V // v ≠ r} → V}
     omega
 
 abbrev GraphParents (G : SimpleGraph V) (r : V) :=
-  {p : {v : V // v ≠ r} → V // Reaches r (extendParent r p) ∧ ∀ v, G.Adj v.val (p v)}
+  {p : {v : V // v ≠ r} → V // Reaches r (qW r p) ∧ ∀ v, G.Adj v.val (p v)}
 
 omit [DecidableEq V] [Fintype V] in
 theorem exists_adj_dist_down {T : SimpleGraph V} (hT : T.Connected)
@@ -1664,16 +1664,16 @@ theorem exists_adj_dist_down {T : SimpleGraph V} (hT : T.Connected)
   omega
 
 noncomputable def graphParentsEquiv (G : SimpleGraph V) (r : V) :
-    GraphParents G r ≃ SpanningTrees G := by
-  let f : GraphParents G r → SpanningTrees G := fun p =>
-    ⟨parentGraph p.val, parentGraph_le p.property.2, parentGraph_isTree p.property.1⟩
+    GraphParents G r ≃ qC G := by
+  let f : GraphParents G r → qC G := fun p =>
+    ⟨qw p.val, parentGraph_le p.property.2, parentGraph_isTree p.property.1⟩
   refine Equiv.ofBijective f ⟨fun p q h => Subtype.ext
     (parentGraph_injective p.property.1 q.property.1 (congrArg Subtype.val h)), ?_⟩
   rintro ⟨T, hle, hT⟩
   let p (v : {v : V // v ≠ r}) := (exists_adj_dist_down hT.connected v).choose
   have ha (v : {v : V // v ≠ r}) := (exists_adj_dist_down hT.connected v).choose_spec
-  have hp : Reaches r (extendParent r p) := by
-    have aux (k : ℕ) : ∀ v : V, T.dist v r = k → ∃ j, (extendParent r p)^[j] v = r := by
+  have hp : Reaches r (qW r p) := by
+    have aux (k : ℕ) : ∀ v : V, T.dist v r = k → ∃ j, (qW r p)^[j] v = r := by
       intro v hv
       induction k generalizing v with
       | zero => exact ⟨0, hT.connected.dist_eq_zero_iff.mp hv⟩
@@ -1684,12 +1684,12 @@ noncomputable def graphParentsEquiv (G : SimpleGraph V) (r : V) :
         obtain ⟨j, hj⟩ := ih (p w) (by omega)
         exact ⟨j + 1, by
           rw [Function.iterate_succ_apply,
-            show extendParent r p v = p w from extendParent_nonroot r p w]
+            show qW r p v = p w from extendParent_nonroot r p w]
           exact hj⟩
     exact fun v => aux (T.dist v r) v rfl
   refine ⟨⟨p, hp, fun v => hle (ha v).1⟩, Subtype.ext ?_⟩
-  change parentGraph p = T
-  have hleP : parentGraph p ≤ T := parentGraph_le (fun v => (ha v).1)
+  change qw p = T
+  have hleP : qw p ≤ T := parentGraph_le (fun v => (ha v).1)
   have hm := (hT.connected.maximal_le_isAcyclic_iff_isTree hleP).mpr (parentGraph_isTree hp)
   exact hm.eq_of_le ⟨le_rfl, hT.isAcyclic⟩ hleP
 end
@@ -1701,26 +1701,26 @@ namespace A355997
 open SimpleGraph
 variable {V : Type}
 
-abbrev SpanningForests (F : SimpleGraph V) :=
+abbrev zn (F : SimpleGraph V) :=
   {K : SimpleGraph V // K ≤ F ∧ K.IsAcyclic ∧ K.Reachable = F.Reachable}
 
-def removedEdges (G F : SimpleGraph V) : SimpleGraph V :=
+def zH (G F : SimpleGraph V) : SimpleGraph V :=
   fromEdgeSet (G.edgeSet \ F.edgeSet)
 
 theorem removedEdges_adj {G F : SimpleGraph V} {u v : V} :
-    (removedEdges G F).Adj u v ↔ G.Adj u v ∧ ¬ F.Adj u v := by
+    (zH G F).Adj u v ↔ G.Adj u v ∧ ¬ F.Adj u v := by
   exact ⟨fun h => h.1, fun h => ⟨h, h.1.ne⟩⟩
 
 theorem augment_isTree {G F : SimpleGraph V} (hG : G.Connected) (hle : F ≤ G)
-    (hb : ∀ e ∈ G.edgeSet, e ∉ F.edgeSet → G.IsBridge e) (K : SpanningForests F) :
-    (K.val ⊔ removedEdges G F).IsTree := by
-  have hsub : K.val ⊔ removedEdges G F ≤ G :=
+    (hb : ∀ e ∈ G.edgeSet, e ∉ F.edgeSet → G.IsBridge e) (K : zn F) :
+    (K.val ⊔ zH G F).IsTree := by
+  have hsub : K.val ⊔ zH G F ≤ G :=
     sup_le (K.property.1.trans hle) fun _ _ h => (removedEdges_adj.mp h).1
-  have hr {u v : V} (h : G.Adj u v) : (K.val ⊔ removedEdges G F).Reachable u v := by
+  have hr {u v : V} (h : G.Adj u v) : (K.val ⊔ zH G F).Reachable u v := by
     classical
     by_cases hf : F.Adj u v
     · exact (show K.val.Reachable u v by rw [K.property.2.2]; exact hf.reachable).mono le_sup_left
-    · exact (show (K.val ⊔ removedEdges G F).Adj u v from
+    · exact (show (K.val ⊔ zH G F).Adj u v from
         Or.inr (removedEdges_adj.mpr ⟨h, hf⟩)).reachable
   refine ⟨{ preconnected := fun u v => ?_, nonempty := hG.nonempty }, ?_⟩
   · obtain ⟨p⟩ := hG u v
@@ -1733,45 +1733,45 @@ theorem augment_isTree {G F : SimpleGraph V} (hG : G.Connected) (hle : F ≤ G)
       rw [edgeSet_sup] at hm
       rcases hm with hm | hm
       · exact hm
-      · rw [removedEdges, edgeSet_fromEdgeSet] at hm
+      · rw [zH, edgeSet_fromEdgeSet] at hm
         have hbridge := hb e hm.1.1 hm.1.2
         exact False.elim (hbridge.notMem_edges_of_isCycle (hp.mapLe hsub)
           (by simpa using he))
     exact K.property.2.1 (p.transfer _ hmem) (hp.transfer hmem)
 
-theorem augment_le {G F : SimpleGraph V} (hle : F ≤ G) (K : SpanningForests F) :
-    K.val ⊔ removedEdges G F ≤ G :=
+theorem augment_le {G F : SimpleGraph V} (hle : F ≤ G) (K : zn F) :
+    K.val ⊔ zH G F ≤ G :=
   sup_le (K.property.1.trans hle) fun _ _ h => (removedEdges_adj.mp h).1
 
-theorem inf_augment {F G : SimpleGraph V} (K : SpanningForests F) :
-    (K.val ⊔ removedEdges G F) ⊓ F = K.val := by
+theorem inf_augment {F G : SimpleGraph V} (K : zn F) :
+    (K.val ⊔ zH G F) ⊓ F = K.val := by
   ext u v
-  change ((K.val.Adj u v ∨ (removedEdges G F).Adj u v) ∧ F.Adj u v) ↔ K.val.Adj u v
+  change ((K.val.Adj u v ∨ (zH G F).Adj u v) ∧ F.Adj u v) ↔ K.val.Adj u v
   rw [removedEdges_adj]
   exact ⟨fun h => h.1.elim id (fun hh => False.elim (hh.2 h.2)),
     fun h => ⟨Or.inl h, K.property.1 h⟩⟩
 
 noncomputable def spanningTreesEquivForests {G F : SimpleGraph V} (hG : G.Connected)
     (hle : F ≤ G) (hb : ∀ e ∈ G.edgeSet, e ∉ F.edgeSet → G.IsBridge e) :
-    SpanningForests F ≃ SpanningTrees G := by
+    zn F ≃ qC G := by
   classical
-  let f : SpanningForests F → SpanningTrees G := fun K =>
-    ⟨K.val ⊔ removedEdges G F, augment_le hle K, augment_isTree hG hle hb K⟩
+  let f : zn F → qC G := fun K =>
+    ⟨K.val ⊔ zH G F, augment_le hle K, augment_isTree hG hle hb K⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · intro K L h
     apply Subtype.ext
-    have he : K.val ⊔ removedEdges G F = L.val ⊔ removedEdges G F := congrArg Subtype.val h
+    have he : K.val ⊔ zH G F = L.val ⊔ zH G F := congrArg Subtype.val h
     rw [← inf_augment (G := G) K, he, inf_augment]
   · rintro ⟨T, ht, hT⟩
     obtain ⟨K, hkT, hkF, hkA, hkR⟩ :=
       exists_isAcyclic_reachable_eq_le_of_le_of_isAcyclic (inf_le_right : T ⊓ F ≤ F)
         (hT.isAcyclic.anti inf_le_left)
-    let K' : SpanningForests F := ⟨K, hkF, hkA, hkR⟩
+    let K' : zn F := ⟨K, hkF, hkA, hkR⟩
     refine ⟨K', Subtype.ext ?_⟩
-    change K ⊔ removedEdges G F = T
-    have hsub : T ≤ K ⊔ removedEdges G F := by
+    change K ⊔ zH G F = T
+    have hsub : T ≤ K ⊔ zH G F := by
       intro u v huv
-      change K.Adj u v ∨ (removedEdges G F).Adj u v
+      change K.Adj u v ∨ (zH G F).Adj u v
       by_cases hf : F.Adj u v
       · exact Or.inl (hkT ⟨huv, hf⟩)
       · exact Or.inr (removedEdges_adj.mpr ⟨ht huv, hf⟩)
@@ -1783,8 +1783,8 @@ namespace A355997
 open SimpleGraph
 variable {V : Type} {F : SimpleGraph V}
 
-def restrictForest (K : SpanningForests F) (c : F.ConnectedComponent) :
-    SpanningTrees c.toSimpleGraph := by
+def restrictForest (K : zn F) (c : F.ConnectedComponent) :
+    qC c.toSimpleGraph := by
   classical
   refine ⟨K.val.induce c.supp, fun _ _ h => K.property.1 h, ?_⟩
   have hcc (a b : c) : (K.val.induce c.supp).Reachable a b := by
@@ -1798,16 +1798,16 @@ def restrictForest (K : SpanningForests F) (c : F.ConnectedComponent) :
     exact ⟨(p.induce _ h).copy (Subtype.ext rfl) (Subtype.ext rfl)⟩
   refine ⟨{ preconnected := hcc, nonempty := c.connected_toSimpleGraph.nonempty }, K.property.2.1.induce _⟩
 
-def assembleForest (K : ∀ c : F.ConnectedComponent, SpanningTrees c.toSimpleGraph) :
+def zj (K : ∀ c : F.ConnectedComponent, qC c.toSimpleGraph) :
     SimpleGraph V :=
   ⨆ c : F.ConnectedComponent, (K c).val.spanningCoe
 
-theorem assembleForest_adj (K : ∀ c : F.ConnectedComponent, SpanningTrees c.toSimpleGraph)
+theorem assembleForest_adj (K : ∀ c : F.ConnectedComponent, qC c.toSimpleGraph)
     (u v : V) :
-    (assembleForest K).Adj u v ↔
+    (zj K).Adj u v ↔
       ∃ (c : F.ConnectedComponent) (hu : u ∈ c.supp) (hv : v ∈ c.supp),
         (K c).val.Adj ⟨u, hu⟩ ⟨v, hv⟩ := by
-  simp only [assembleForest, iSup_adj, spanningCoe, map_adj, Function.Embedding.subtype_apply,
+  simp only [zj, iSup_adj, spanningCoe, map_adj, Function.Embedding.subtype_apply,
     Subtype.exists]
   constructor
   · rintro ⟨c, a, ha, b, hb, hab, rfl, rfl⟩
@@ -1815,17 +1815,17 @@ theorem assembleForest_adj (K : ∀ c : F.ConnectedComponent, SpanningTrees c.to
   · rintro ⟨c, ha, hb, hab⟩
     exact ⟨c, u, ha, v, hb, hab, rfl, rfl⟩
 
-theorem assembleForest_le (K : ∀ c : F.ConnectedComponent, SpanningTrees c.toSimpleGraph) :
-    assembleForest K ≤ F := by
+theorem assembleForest_le (K : ∀ c : F.ConnectedComponent, qC c.toSimpleGraph) :
+    zj K ≤ F := by
   intro u v huv
   obtain ⟨c, hu, hv, hadj⟩ := (assembleForest_adj K u v).mp huv
   exact (K c).property.1 hadj
 
-theorem assembleForest_induce (K : ∀ c : F.ConnectedComponent, SpanningTrees c.toSimpleGraph)
+theorem assembleForest_induce (K : ∀ c : F.ConnectedComponent, qC c.toSimpleGraph)
     (c : F.ConnectedComponent) :
-    (assembleForest K).induce c.supp = (K c).val := by
+    (zj K).induce c.supp = (K c).val := by
   ext u v
-  change (assembleForest K).Adj u.val v.val ↔ (K c).val.Adj u v
+  change (zj K).Adj u.val v.val ↔ (K c).val.Adj u v
   rw [assembleForest_adj]
   constructor
   · rintro ⟨c', hu, hv, hadj⟩
@@ -1835,9 +1835,9 @@ theorem assembleForest_induce (K : ∀ c : F.ConnectedComponent, SpanningTrees c
   · intro h
     exact ⟨c, u.property, v.property, h⟩
 
-def assembledSpanningForest (K : ∀ c : F.ConnectedComponent, SpanningTrees c.toSimpleGraph) :
-    SpanningForests F := by
-  refine ⟨assembleForest K, assembleForest_le K, ?_, ?_⟩
+def assembledSpanningForest (K : ∀ c : F.ConnectedComponent, qC c.toSimpleGraph) :
+    zn F := by
+  refine ⟨zj K, assembleForest_le K, ?_, ?_⟩
   · classical
     intro v p hp
     let c := F.connectedComponentMk v
@@ -1845,14 +1845,14 @@ def assembledSpanningForest (K : ∀ c : F.ConnectedComponent, SpanningTrees c.t
       exact (ConnectedComponent.sound ((p.takeUntil u hu).reachable.mono
         (assembleForest_le K))).symm
     let v' : c := ⟨v, rfl⟩
-    let q : ((assembleForest K).induce c.supp).Walk v' v' :=
+    let q : ((zj K).induce c.supp).Walk v' v' :=
       (p.induce _ hm).copy (Subtype.ext rfl) (Subtype.ext rfl)
     have hqp : q.IsCycle := by
       -- The vertex inclusion sends the induced walk back to the original walk.
       have hmap : q.map (Embedding.induce c.supp).toHom = p := by
         simp [q, Walk.map_induce]
       exact (hmap ▸ hp).of_map
-    have ha : ((assembleForest K).induce c.supp).IsAcyclic :=
+    have ha : ((zj K).induce c.supp).IsAcyclic :=
       assembleForest_induce K c ▸ (K c).property.2.isAcyclic
     exact ha q hqp
   · funext u v
@@ -1864,18 +1864,18 @@ def assembledSpanningForest (K : ∀ c : F.ConnectedComponent, SpanningTrees c.t
       let c := F.connectedComponentMk u
       let a : c := ⟨u, rfl⟩
       let b : c := ⟨v, (ConnectedComponent.sound h).symm⟩
-      have hq : ((assembleForest K).induce c.supp).Reachable a b :=
+      have hq : ((zj K).induce c.supp).Reachable a b :=
         assembleForest_induce K c ▸ (K c).property.2.connected a b
       exact hq.map (Embedding.induce c.supp).toHom
 
 def spanningForestsEquivComponentTrees (F : SimpleGraph V) :
-    SpanningForests F ≃ (∀ c : F.ConnectedComponent, SpanningTrees c.toSimpleGraph) where
+    zn F ≃ (∀ c : F.ConnectedComponent, qC c.toSimpleGraph) where
   toFun K c := restrictForest K c
   invFun := assembledSpanningForest
   left_inv K := by
     apply Subtype.ext
     ext u v
-    change (assembleForest (restrictForest K)).Adj u v ↔ K.val.Adj u v
+    change (zj (restrictForest K)).Adj u v ↔ K.val.Adj u v
     rw [assembleForest_adj]
     constructor
     · rintro ⟨_, _, _, h⟩
@@ -1890,15 +1890,15 @@ def spanningForestsEquivComponentTrees (F : SimpleGraph V) :
 
 theorem card_spanningTrees_eq_product [Finite V] {G F : SimpleGraph V} (hG : G.Connected)
     (hle : F ≤ G) (hb : ∀ e ∈ G.edgeSet, e ∉ F.edgeSet → G.IsBridge e) :
-    Nat.card (SpanningTrees G) =
+    Nat.card (qC G) =
       ∏ c ∈ @Finset.univ F.ConnectedComponent (Fintype.ofFinite _),
-        Nat.card (SpanningTrees c.toSimpleGraph) := by
+        Nat.card (qC c.toSimpleGraph) := by
   classical
   let : Fintype V := Fintype.ofFinite V
   let : Fintype F.ConnectedComponent := Fintype.ofFinite _
   let (c : F.ConnectedComponent) : Fintype c := Fintype.ofFinite _
-  let (c : F.ConnectedComponent) : Fintype (SpanningTrees c.toSimpleGraph) := by
-    unfold SpanningTrees
+  let (c : F.ConnectedComponent) : Fintype (qC c.toSimpleGraph) := by
+    unfold qC
     infer_instance
   let e := (spanningTreesEquivForests hG hle hb).symm.trans
     (spanningForestsEquivComponentTrees F)
@@ -1916,37 +1916,37 @@ section
 variable {V : Type*} {d : ℕ} {T : SimpleGraph V} {f : V → Fin d → Fin 2}
 variable {B : Set (Fin d)}
 
-/-- A crossing between two components determines the unique coordinate in which
+/-- A crossing between two qJ determines the unique coordinate in which
 their fixed coordinates differ. -/
 theorem adjacency_across_pieces (hT : T.Connected)
     (hle : T ≤ (cubeGraph d).comap f)
     (hB : ∀ i ∈ B, ∃ e, crosses f i e ∧ ∀ a ∈ T.edgeSet, crosses f i a → a = e)
-    {u v : V} (hn : ¬ (keepAxes T f B).Reachable u v) :
+    {u v : V} (hn : ¬ (zP T f B).Reachable u v) :
     (cubeGraph d).Adj (f u) (f v) ↔
-      (quotientGraph (keepAxes T f B).connectedComponentMk T).Adj
-        ((keepAxes T f B).connectedComponentMk u) ((keepAxes T f B).connectedComponentMk v) ∧
+      (qO (zP T f B).connectedComponentMk T).Adj
+        ((zP T f B).connectedComponentMk u) ((zP T f B).connectedComponentMk v) ∧
       ∀ i ∉ B, f u i = f v i := by
   constructor
   · intro hadj
     obtain ⟨a, b, hab, ha, hb⟩ := outside_edge_locality hT hB hadj hn
-    refine ⟨quotientGraph_adj_iff.mpr
+    refine ⟨qM.mpr
       ⟨fun h => hn (ConnectedComponent.exact h), a, b, hab,
         (ConnectedComponent.sound ha).symm, (ConnectedComponent.sound hb).symm⟩, ?_⟩
     obtain ⟨j, hne, he⟩ := hadj
     intro i hi
     apply he i
     rintro rfl
-    exact hn ((reachable_keepAxes_iff hT f B hB u v).mpr
+    exact hn ((qq hT f B hB u v).mpr
       (fun j hj => he j (fun hj' => hi (hj' ▸ hj))))
   · rintro ⟨ha, hr⟩
-    obtain ⟨_, a, b, hab, ha, hb⟩ := quotientGraph_adj_iff.mp ha
-    have ha' := (reachable_keepAxes_iff hT f B hB a u).mp (ConnectedComponent.exact ha)
-    have hb' := (reachable_keepAxes_iff hT f B hB b v).mp (ConnectedComponent.exact hb)
+    obtain ⟨_, a, b, hab, ha, hb⟩ := qM.mp ha
+    have ha' := (qq hT f B hB a u).mp (ConnectedComponent.exact ha)
+    have hb' := (qq hT f B hB b v).mp (ConnectedComponent.exact hb)
     obtain ⟨i, hne, he⟩ := hle hab
     have hi : i ∈ B := by
       by_contra hi
       apply hn
-      apply (reachable_keepAxes_iff hT f B hB u v).mpr
+      apply (qq hT f B hB u v).mpr
       intro j hj
       exact (ha' j hj).symm.trans ((he j (fun h => hi (h ▸ hj))).trans (hb' j hj))
     refine ⟨i, fun h => hne ((ha' i hi).trans (h.trans (hb' i hi).symm)), ?_⟩
@@ -1957,10 +1957,10 @@ theorem adjacency_across_pieces (hT : T.Connected)
 
 theorem adjacency_within_piece (hT : T.Connected)
     (hB : ∀ i ∈ B, ∃ e, crosses f i e ∧ ∀ a ∈ T.edgeSet, crosses f i a → a = e)
-    {u v : V} (hr : (keepAxes T f B).Reachable u v) :
+    {u v : V} (hr : (zP T f B).Reachable u v) :
     (cubeGraph d).Adj (f u) (f v) ↔ ∃ i, i ∉ B ∧ f u i ≠ f v i ∧
       ∀ j, j ∉ B → j ≠ i → f u j = f v j := by
-  have hs := (reachable_keepAxes_iff hT f B hB u v).mp hr
+  have hs := (qq hT f B hB u v).mp hr
   constructor
   · rintro ⟨i, hn, hi⟩
     exact ⟨i, fun h => hn (hs i h), hn, fun j _ => hi j⟩
@@ -1986,17 +1986,17 @@ section
 variable {V : Type} [DecidableEq V] [Fintype V]
 variable (G : SimpleGraph V) [DecidableRel G.Adj] (r : V)
 
-def reducedLaplacian : Matrix {v : V // v ≠ r} {v : V // v ≠ r} ℚ :=
+def zp : Matrix {v : V // v ≠ r} {v : V // v ≠ r} ℚ :=
   fun v w => if v = w then G.degree v.val else if G.Adj v.val w.val then -1 else 0
 
-abbrev NeighborAssignments :=
+abbrev zc :=
   ∀ v : {v : V // v ≠ r}, G.neighborSet v.val
 
-def neighborProjection (p : NeighborAssignments G r) (v : {v : V // v ≠ r}) : V :=
+def neighborProjection (p : zc G r) (v : {v : V // v ≠ r}) : V :=
   (p v).val
 
 def reachingNeighborEquiv :
-    {p : NeighborAssignments G r // Reaches r (extendParent r (neighborProjection G r p))} ≃
+    {p : zc G r // Reaches r (qW r (neighborProjection G r p))} ≃
       GraphParents G r where
   toFun p := ⟨neighborProjection G r p.val, p.property, fun v => (p.val v).property⟩
   invFun p := ⟨fun v => ⟨p.val v, p.property.2 v⟩, p.property.1⟩
@@ -2004,14 +2004,14 @@ def reachingNeighborEquiv :
   right_inv _ := rfl
 
 theorem det_reducedLaplacian :
-    (reducedLaplacian G r).det = (Nat.card (SpanningTrees G) : ℚ) := by
+    (zp G r).det = (Nat.card (qC G) : ℚ) := by
   let I := {v : V // v ≠ r}
   let N (i : I) := G.neighborSet i.val
   let M (i : I) (a : N i) (j : I) : ℚ :=
     (if i = j then 1 else 0) - (if a.val = j.val then 1 else 0)
-  let Good (p : NeighborAssignments G r) := Reaches r (extendParent r (neighborProjection G r p))
+  let Good (p : zc G r) := Reaches r (qW r (neighborProjection G r p))
   classical
-  have hentry (i j : I) : (∑ a : N i, M i a j) = reducedLaplacian G r i j := by
+  have hentry (i j : I) : (∑ a : N i, M i a j) = zp G r i j := by
     have hcount :
         (∑ a : N i, (if a.val = j.val then 1 else 0 : ℚ)) =
           if G.Adj i.val j.val then 1 else 0 := by
@@ -2033,10 +2033,10 @@ theorem det_reducedLaplacian :
       exact Finset.sum_sub_distrib _ _, hcount]
     by_cases he : i = j
     · subst j
-      simp [reducedLaplacian, N, neighborFinset, ← card_neighborFinset_eq_degree]
-    · simp [reducedLaplacian, he]
+      simp [zp, N, neighborFinset, ← card_neighborFinset_eq_degree]
+    · simp [zp, he]
       split_ifs <;> norm_num
-  have hdet (p : NeighborAssignments G r) :
+  have hdet (p : zc G r) :
       (Matrix.of fun i j => M i (p i) j).det = if Good p then 1 else 0 := by
     rw [← det_parentMatrix_compl (extendParent_root r (neighborProjection G r p))]
     congr 1
@@ -2047,16 +2047,16 @@ theorem det_reducedLaplacian :
       congr 1
       ext i j
       exact (hentry i j).symm
-    _ = ∑ p : NeighborAssignments G r, (Matrix.of fun i j => M i (p i) j).det := by
+    _ = ∑ p : zc G r, (Matrix.of fun i j => M i (p i) j).det := by
       have hm := (Matrix.detRowAlternating (R := ℚ) (n := I)).toMultilinearMap.map_sum M
       convert hm using 1
       · congr 1
         funext i j
         simp
       · rfl
-    _ = ∑ p : NeighborAssignments G r, if Good p then 1 else 0 :=
+    _ = ∑ p : zc G r, if Good p then 1 else 0 :=
       Finset.sum_congr rfl (fun p _ => hdet p)
-    _ = (Nat.card {p : NeighborAssignments G r // Good p} : ℚ) := by
+    _ = (Nat.card {p : zc G r // Good p} : ℚ) := by
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← Finset.sum_filter]
       simp
     _ = _ := by
@@ -2072,11 +2072,11 @@ theorem reindex_link_forests {X E : Type*} [DecidableEq E] (xs : Finset X) (link
     (w : Finset E → ℚ) :
     (∑ x ∈ xs, w (available x)) =
       ∑ s ∈ links.powerset,
-        ((xs.filter fun x => s ⊆ available x).card : ℚ) * transform w s := by
+        ((xs.filter fun x => s ⊆ available x).card : ℚ) * ze w s := by
   classical
   rw [reindex_weighted_sum xs available]
   calc
-    _ = ∑ x ∈ xs, ∑ s ∈ links.powerset, if s ⊆ available x then transform w s else 0 := by
+    _ = ∑ x ∈ xs, ∑ s ∈ links.powerset, if s ⊆ available x then ze w s else 0 := by
       apply Finset.sum_congr rfl
       intro x hx
       rw [← Finset.sum_filter]
@@ -2096,7 +2096,7 @@ theorem reindex_link_forests_on {X E : Type*} [DecidableEq E] (xs : Finset X) (l
     (hsub : ∀ x ∈ xs, ∀ s ⊆ available x, admissible s) (w : Finset E → ℚ) :
     (∑ x ∈ xs, w (available x)) =
       ∑ s ∈ links.powerset.filter admissible,
-        ((xs.filter fun x => s ⊆ available x).card : ℚ) * transform w s := by
+        ((xs.filter fun x => s ⊆ available x).card : ℚ) * ze w s := by
   classical
   rw [reindex_link_forests xs links available h]
   symm
@@ -2148,14 +2148,14 @@ def projectedParentChoicesEquiv :
       (Σ q : GraphParents (⊤ : SimpleGraph B) r,
         ∀ v : {b : B // b ≠ r}, {a : A // p a = v.val} × {a : A // p a = q.val v}) where
   toFun x := by
-    have h : Reaches r (extendParent r (p ∘ x.2.val)) := x.2.property
+    have h : Reaches r (qW r (p ∘ x.2.val)) := x.2.property
     let q : GraphParents (⊤ : SimpleGraph B) r := ⟨p ∘ x.2.val, h, fun v =>
       (parentGraph_adj h v).ne⟩
     exact ⟨q, fun v => ⟨x.1 v, ⟨x.2.val v, rfl⟩⟩⟩
   invFun x := by
     let q (v : {b : B // b ≠ r}) := (x.2 v).2.val
     have he : p ∘ q = x.1.val := funext fun v => (x.2 v).2.property
-    exact ⟨fun v => (x.2 v).1, ⟨q, show Reaches r (extendParent r (p ∘ q)) by
+    exact ⟨fun v => (x.2 v).1, ⟨q, show Reaches r (qW r (p ∘ q)) by
       rw [he]; exact x.1.property.1⟩⟩
   left_inv x := rfl
   right_inv x := by
@@ -2176,19 +2176,19 @@ def projectedParentChoicesEquiv :
 
 noncomputable def quotientParentTreesEquiv :
     AttachedParentChoices p r ≃
-      (Σ T : SpanningTrees (⊤ : SimpleGraph B), ∀ e : T.val.edgeSet, EdgeLift p e.val) := by
+      (Σ T : qC (⊤ : SimpleGraph B), ∀ e : T.val.edgeSet, EdgeLift p e.val) := by
   refine (projectedParentChoicesEquiv p r).trans (Equiv.sigmaCongr (graphParentsEquiv ⊤ r) ?_)
   intro q
   change (∀ v : {b : B // b ≠ r}, {a : A // p a = v.val} × {a : A // p a = q.val v}) ≃
-    (∀ e : (parentGraph q.val).edgeSet, EdgeLift p e.val)
+    (∀ e : (qw q.val).edgeSet, EdgeLift p e.val)
   refine (Equiv.piCongrRight (fun v => edgeLiftEquiv p (parentGraph_adj q.property.1 v).ne)).trans ?_
-  exact Equiv.piCongrLeft (fun e : (parentGraph q.val).edgeSet => EdgeLift p e.val)
+  exact Equiv.piCongrLeft (fun e : (qw q.val).edgeSet => EdgeLift p e.val)
     (parentGraphEdgesEquiv q.property.1)
 
 include r in
 theorem card_quotientParentTrees [Nonempty A] :
-    (Nat.card (Σ T : SpanningTrees (⊤ : SimpleGraph B), ∀ e : T.val.edgeSet, EdgeLift p e.val) : ℚ) =
-      (Fintype.card A : ℚ) ^ ((Fintype.card B : ℤ) - 2) * ∏ v : B, (massCount p v : ℚ) := by
+    (Nat.card (Σ T : qC (⊤ : SimpleGraph B), ∀ e : T.val.edgeSet, EdgeLift p e.val) : ℚ) =
+      (Fintype.card A : ℚ) ^ ((Fintype.card B : ℤ) - 2) * ∏ v : B, (qu p v : ℚ) := by
   classical
   rw [← Nat.card_congr (quotientParentTreesEquiv p r), Nat.card_eq_fintype_card]
   exact card_attachedParentChoices p r
@@ -2202,7 +2202,7 @@ section
 variable {A : Type} {F : SimpleGraph A}
 
 abbrev Extensions (F : SimpleGraph A) :=
-  Σ Q : SpanningTrees (⊤ : SimpleGraph F.ConnectedComponent),
+  Σ Q : qC (⊤ : SimpleGraph F.ConnectedComponent),
     ∀ e : Q.val.edgeSet, EdgeLift F.connectedComponentMk e.val
 
 def attach (x : Extensions F) : SimpleGraph A :=
@@ -2226,11 +2226,11 @@ theorem attach_adj (x : Extensions F) {u v : A} :
       exact x.1.val.not_isDiag_of_mem_edgeSet e.property (hmap ▸ Sym2.mk_isDiag_iff.mpr rfl)
 
 theorem quotientGraph_attach (x : Extensions F) :
-    quotientGraph F.connectedComponentMk (attach x) = x.1.val := by
+    qO F.connectedComponentMk (attach x) = x.1.val := by
   ext a b
   constructor
   · intro h
-    obtain ⟨hne, u, v, huv, hu, hv⟩ := quotientGraph_adj_iff.mp h
+    obtain ⟨hne, u, v, huv, hu, hv⟩ := qM.mp h
     rcases (attach_adj x).mp huv with huv | ⟨e, he⟩
     · exact (hne (hu.symm.trans ((ConnectedComponent.sound huv.reachable).trans hv))).elim
     · have hmap := (x.2 e).property
@@ -2244,8 +2244,8 @@ theorem quotientGraph_attach (x : Extensions F) :
     refine Sym2.inductionOn z (fun u v hm hz => ?_)
     rw [Sym2.map_mk, Sym2.eq_iff] at hz
     rcases hz with ⟨hu, hv⟩ | ⟨hu, hv⟩
-    · exact quotientGraph_adj_iff.mpr ⟨hab.ne, u, v, (attach_adj x).mpr (Or.inr ⟨e, hm⟩), hu, hv⟩
-    · exact quotientGraph_adj_iff.mpr ⟨hab.ne, v, u, ((attach_adj x).mpr (Or.inr ⟨e, hm⟩)).symm, hv, hu⟩
+    · exact qM.mpr ⟨hab.ne, u, v, (attach_adj x).mpr (Or.inr ⟨e, hm⟩), hu, hv⟩
+    · exact qM.mpr ⟨hab.ne, v, u, ((attach_adj x).mpr (Or.inr ⟨e, hm⟩)).symm, hv, hu⟩
 
 theorem attachedEdgesEquiv (x : Extensions F) :
     Nonempty ((Sum F.edgeSet x.1.val.edgeSet) ≃ (attach x).edgeSet) := by
@@ -2303,10 +2303,10 @@ theorem attach_isTree [Finite A] (hF : F.IsAcyclic) (x : Extensions F) :
     obtain ⟨a, _⟩ := c.exists_rep
     exact ⟨a⟩
   · obtain ⟨e⟩ := attachedEdgesEquiv x
-    rw [← Nat.card_congr e, Nat.card_sum, Nat.add_assoc, hQ', forest_edge_card hF]
+    rw [← Nat.card_congr e, Nat.card_sum, Nat.add_assoc, hQ', zK hF]
 
 theorem connectingEdgesEquiv_val {T : SimpleGraph A} (hT : T.IsTree)
-    (hle : F ≤ T) (e : connectingEdges F T) :
+    (hle : F ≤ T) (e : qQ F T) :
     (connectingEdgesEquiv hT hle e).val = Sym2.map F.connectedComponentMk e.val.val := rfl
 
 noncomputable def attachEquiv [Finite A] (hF : F.IsAcyclic) :
@@ -2317,7 +2317,7 @@ noncomputable def attachEquiv [Finite A] (hF : F.IsAcyclic) :
   · rintro ⟨⟨Q, hQ⟩, xt⟩ ⟨⟨R, hR⟩, yt⟩ h
     have ha : attach (⟨⟨Q, hQ⟩, xt⟩ : Extensions F) =
         attach (⟨⟨R, hR⟩, yt⟩ : Extensions F) := congrArg Subtype.val h
-    have hqr := congrArg (quotientGraph F.connectedComponentMk) ha
+    have hqr := congrArg (qO F.connectedComponentMk) ha
     rw [quotientGraph_attach, quotientGraph_attach] at hqr
     change Q = R at hqr
     subst R
@@ -2344,7 +2344,7 @@ noncomputable def attachEquiv [Finite A] (hF : F.IsAcyclic) :
           (xt e).property))
       exact (hee ▸ he').symm
   · rintro ⟨T, hle, hT⟩
-    let Q := quotientGraph F.connectedComponentMk T
+    let Q := qO F.connectedComponentMk T
     let e := connectingEdgesEquiv hT hle
     let x : Extensions F := ⟨⟨Q, le_top, quotientGraph_isTree hT hle⟩, fun v =>
       ⟨(e.symm v).val.val, (connectingEdgesEquiv_val hT hle (e.symm v)).symm.trans
@@ -2362,7 +2362,7 @@ noncomputable def attachEquiv [Finite A] (hF : F.IsAcyclic) :
       classical
       by_cases hmem : F.Adj u v
       · exact Or.inl hmem
-      · let z : connectingEdges F T := ⟨⟨s(u,v), h⟩, hmem⟩
+      · let z : qQ F T := ⟨⟨s(u,v), h⟩, hmem⟩
         refine Or.inr ⟨e z, ?_⟩
         change (e.symm (e z)).val.val = s(u,v)
         rw [e.symm_apply_apply]
@@ -2378,7 +2378,7 @@ theorem card_tree_extensions {A : Type} [Fintype A] [Nonempty A]
     [Fintype F.ConnectedComponent] :
     (Nat.card {T : SimpleGraph A // F ≤ T ∧ T.IsTree} : ℚ) =
       (Fintype.card A : ℚ) ^ ((Fintype.card F.ConnectedComponent : ℤ) - 2) *
-        ∏ c : F.ConnectedComponent, (massCount F.connectedComponentMk c : ℚ) := by
+        ∏ c : F.ConnectedComponent, (qu F.connectedComponentMk c : ℚ) := by
   classical
   rw [← Nat.card_congr (attachEquiv hF)]
   exact card_quotientParentTrees F.connectedComponentMk (F.connectedComponentMk r)
@@ -2390,7 +2390,7 @@ theorem card_tree_extensions_eq {A : Type} [Fintype A] [Nonempty A]
       (Fintype.card A : ℚ) ^ ((Fintype.card A : ℤ) - Nat.card F.edgeSet - 2) *
         ∏ c : F.ConnectedComponent, (Nat.card c : ℚ) := by
   rw [card_tree_extensions hF r]
-  have hf := forest_edge_card hF
+  have hf := zK hF
   rw [Nat.card_eq_fintype_card (α := A),
     Nat.card_eq_fintype_card (α := F.ConnectedComponent)] at hf
   have he : (Fintype.card F.ConnectedComponent : ℤ) =
@@ -2423,24 +2423,24 @@ theorem keepMultipleLinks_le (p : V → B) (G : SimpleGraph V) :
     keepMultipleLinks p G ≤ G := fun _ _ h => h.1
 
 theorem bridge_of_not_keepMultipleLinks {p : V → B} {G : SimpleGraph V}
-    (hT : (quotientGraph p G).IsTree) :
+    (hT : (qO p G).IsTree) :
     ∀ e ∈ G.edgeSet, e ∉ (keepMultipleLinks p G).edgeSet → G.IsBridge e := by
   intro e
   refine Sym2.inductionOn e (fun u v huv h => ?_)
   have hne : p u ≠ p v := fun he => h ⟨huv, Or.inl he⟩
   apply isBridge_of_quotient_unique
     (p := p) (isAcyclic_iff_forall_adj_isBridge.mp hT.isAcyclic
-      (quotientGraph_adj_iff.mpr ⟨hne, u, v, huv, rfl, rfl⟩))
+      (qM.mpr ⟨hne, u, v, huv, rfl, rfl⟩))
   intro a b hab he
   classical
   by_contra h'
   exact h ⟨huv, Or.inr ⟨a,b,hab,he,h'⟩⟩
 
 theorem spanning_card_multiple_links [Finite V] {p : V → B} {G : SimpleGraph V}
-    (hG : G.Connected) (hT : (quotientGraph p G).IsTree) :
-    Nat.card (SpanningTrees G) =
+    (hG : G.Connected) (hT : (qO p G).IsTree) :
+    Nat.card (qC G) =
       ∏ c ∈ @Finset.univ (keepMultipleLinks p G).ConnectedComponent (Fintype.ofFinite _),
-        Nat.card (SpanningTrees c.toSimpleGraph) :=
+        Nat.card (qC c.toSimpleGraph) :=
   card_spanningTrees_eq_product hG (keepMultipleLinks_le p G)
     (bridge_of_not_keepMultipleLinks hT)
 end A355997
@@ -2530,11 +2530,11 @@ namespace A355997
 open SimpleGraph
 variable {A : Type} {F : SimpleGraph A} {E : Type*}
 
-def selectedEdges (s : E → Sym2 A) : SimpleGraph A := fromEdgeSet (Set.range s)
+def qN (s : E → Sym2 A) : SimpleGraph A := fromEdgeSet (Set.range s)
 
 theorem selectedEdges_mem {s : E → Sym2 A} (h : ∀ e, ¬ (s e).IsDiag) (e : E) :
-    s e ∈ (selectedEdges s).edgeSet := by
-  rw [selectedEdges, edgeSet_fromEdgeSet]
+    s e ∈ (qN s).edgeSet := by
+  rw [qN, edgeSet_fromEdgeSet]
   exact ⟨⟨e, rfl⟩, h e⟩
 
 theorem selected_edges_distinct {T : SimpleGraph A} (hT : T.IsTree) (hle : F ≤ T)
@@ -2545,8 +2545,8 @@ theorem selected_edges_distinct {T : SimpleGraph A} (hT : T.IsTree) (hle : F ≤
   refine Sym2.inductionOn₂ s₁ s₂ fun a b u v h₁ h₂ hn hp => ?_
   rw [Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at hp
   rcases hp with ⟨ha, hb⟩ | ⟨ha, hb⟩
-  · exact connecting_edges_same_blocks hT hle h₁ h₂ hn ha hb
-  · exact (connecting_edges_same_blocks hT hle h₁ (show T.Adj u v from h₂).symm hn
+  · exact zl hT hle h₁ h₂ hn ha hb
+  · exact (zl hT hle h₁ (show T.Adj u v from h₂).symm hn
       ha hb).trans Sym2.eq_swap
 
 theorem edge_of_quotient_NonDiag {e : Sym2 A}
@@ -2557,7 +2557,7 @@ theorem edge_of_quotient_NonDiag {e : Sym2 A}
   rw [Sym2.map_mk, Sym2.mk_isDiag_iff]
   exact ConnectedComponent.sound (show F.Adj a b from he).reachable
 
-def MarkChoices (S : E → Set (Sym2 A)) := ∀ e : E, S e
+def zd (S : E → Set (Sym2 A)) := ∀ e : E, S e
 
 abbrev TreesWithMarks (F : SimpleGraph A) (S : E → Set (Sym2 A)) :=
   {T : SimpleGraph A // F ≤ T ∧ T.IsTree ∧ ∀ e : E, ∃ t ∈ S e, t ∈ T.edgeSet}
@@ -2566,12 +2566,12 @@ noncomputable def treesWithMarksEquiv (F : SimpleGraph A)
     (S : E → Set (Sym2 A)) (link : E → Sym2 F.ConnectedComponent)
     (hlink : ∀ e, ¬ (link e).IsDiag)
     (hS : ∀ e (t : S e), Sym2.map F.connectedComponentMk t.val = link e) :
-    (Σ m : MarkChoices S, {T : SimpleGraph A //
-      F ⊔ selectedEdges (fun e => (m e).val) ≤ T ∧ T.IsTree}) ≃ TreesWithMarks F S := by
-  have hm (m : MarkChoices S) (e : E) : ¬ (m e).val.IsDiag := fun h =>
+    (Σ m : zd S, {T : SimpleGraph A //
+      F ⊔ qN (fun e => (m e).val) ≤ T ∧ T.IsTree}) ≃ TreesWithMarks F S := by
+  have hm (m : zd S) (e : E) : ¬ (m e).val.IsDiag := fun h =>
     hlink e (hS e (m e) ▸ h.map (f := F.connectedComponentMk))
-  let f (x : (Σ m : MarkChoices S, {T : SimpleGraph A //
-      F ⊔ selectedEdges (fun e => (m e).val) ≤ T ∧ T.IsTree})) :
+  let f (x : (Σ m : zd S, {T : SimpleGraph A //
+      F ⊔ qN (fun e => (m e).val) ≤ T ∧ T.IsTree})) :
       TreesWithMarks F S :=
     ⟨x.2.val, le_sup_left.trans x.2.property.1, x.2.property.2, fun e =>
       ⟨(x.1 e).val, (x.1 e).property,
@@ -2593,8 +2593,8 @@ noncomputable def treesWithMarksEquiv (F : SimpleGraph A)
   · rintro ⟨T,hFT,hT,hT'⟩
     have hTx := hT'
     choose t ht hmem using hTx
-    let m : MarkChoices S := fun e => ⟨t e, ht e⟩
-    have hsel : selectedEdges (fun e => (m e).val) ≤ T := by
+    let m : zd S := fun e => ⟨t e, ht e⟩
+    have hsel : qN (fun e => (m e).val) ≤ T := by
       intro u v huv
       obtain ⟨e, he⟩ := huv.1
       exact (show s(u,v) ∈ T.edgeSet from he ▸ hmem e)
@@ -2610,9 +2610,9 @@ variable {A B : Type} {G F : SimpleGraph A} {p : A → B}
 
 noncomputable def projectedComponentsEquiv (hG : ∀ u v, p u = p v → G.Reachable u v)
     (hp : Function.Surjective p) :
-    G.ConnectedComponent ≃ (quotientGraph p G).ConnectedComponent := by
-  let f : G.ConnectedComponent → (quotientGraph p G).ConnectedComponent :=
-    Quot.lift ((quotientGraph p G).connectedComponentMk ∘ p)
+    G.ConnectedComponent ≃ (qO p G).ConnectedComponent := by
+  let f : G.ConnectedComponent → (qO p G).ConnectedComponent :=
+    Quot.lift ((qO p G).connectedComponentMk ∘ p)
       (fun _ _ h => ConnectedComponent.sound (reachable_quotientGraph (p := p) h))
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · refine ConnectedComponent.ind₂ ?_
@@ -2627,14 +2627,14 @@ noncomputable def projectedComponentsEquiv (hG : ∀ u v, p u = p v → G.Reacha
 theorem component_mass_projected [Fintype A] (hG : ∀ u v, p u = p v → G.Reachable u v)
     (hp : Function.Surjective p) (c : G.ConnectedComponent) :
     Nat.card c = Nat.card {a : A //
-      (quotientGraph p G).connectedComponentMk (p a) = projectedComponentsEquiv hG hp c} := by
+      (qO p G).connectedComponentMk (p a) = projectedComponentsEquiv hG hp c} := by
   apply Nat.card_congr
   exact Equiv.subtypeEquivRight (fun _ => (projectedComponentsEquiv hG hp).injective.eq_iff.symm)
 
-theorem isAcyclic_of_edges_add_components [Finite A] (h : Nat.card G.edgeSet +
+theorem zt [Finite A] (h : Nat.card G.edgeSet +
     Nat.card G.ConnectedComponent = Nat.card A) : G.IsAcyclic := by
   obtain ⟨K, hle, hK, hr⟩ := G.exists_isAcyclic_reachable_eq_le
-  have hk := forest_edge_card hK
+  have hk := zK hK
   have he : Nat.card K.ConnectedComponent = Nat.card G.ConnectedComponent :=
     Nat.card_congr (Quot.congrRight (fun u v => by rw [hr]))
   rw [he] at hk
@@ -2650,12 +2650,12 @@ section
 variable {A : Type} {F : SimpleGraph A} {E : Type*}
 
 theorem quotientGraph_addMarks {s : E → Sym2 A} :
-    quotientGraph F.connectedComponentMk (F ⊔ selectedEdges s) =
-      selectedEdges (Sym2.map F.connectedComponentMk ∘ s) := by
+    qO F.connectedComponentMk (F ⊔ qN s) =
+      qN (Sym2.map F.connectedComponentMk ∘ s) := by
   ext a b
-  rw [show selectedEdges (Sym2.map F.connectedComponentMk ∘ s) =
+  rw [show qN (Sym2.map F.connectedComponentMk ∘ s) =
     fromEdgeSet (Set.range (Sym2.map F.connectedComponentMk ∘ s)) from rfl,
-    fromEdgeSet_adj, quotientGraph_adj_iff]
+    fromEdgeSet_adj, qM]
   constructor
   · rintro ⟨hne, u, v, huv, rfl, rfl⟩
     rcases huv with h | h
@@ -2672,7 +2672,7 @@ theorem quotientGraph_addMarks {s : E → Sym2 A} :
       rcases hi with hi | hi
       · exact hi.1.symm.trans hi.2
       · exact hi.2.symm.trans hi.1)
-    have h : (F ⊔ selectedEdges s).Adj u v :=
+    have h : (F ⊔ qN s).Adj u v :=
       Or.inr ⟨⟨i, he⟩, huv⟩
     rw [Sym2.map_mk, Sym2.eq_iff] at hi
     rcases hi with ⟨hu,hv⟩ | ⟨hu,hv⟩
@@ -2691,11 +2691,11 @@ variable {A E : Type} {F : SimpleGraph A} [Fintype E]
 theorem card_markedEdges [Finite A] (s : E → Sym2 A)
     (hdiag : ∀ e, ¬ (Sym2.map F.connectedComponentMk (s e)).IsDiag)
     (hinj : Function.Injective (Sym2.map F.connectedComponentMk ∘ s)) :
-    Nat.card (F ⊔ selectedEdges s).edgeSet = Nat.card F.edgeSet + Fintype.card E := by
+    Nat.card (F ⊔ qN s).edgeSet = Nat.card F.edgeSet + Fintype.card E := by
   have hs (e : E) : ¬ (s e).IsDiag := fun h => hdiag e (h.map (f := F.connectedComponentMk))
   have hn (e : E) : s e ∉ F.edgeSet := edge_of_quotient_NonDiag (hdiag e)
   have hsi : Function.Injective s := fun a b h => hinj (congrArg (Sym2.map F.connectedComponentMk) h)
-  let f : F.edgeSet ⊕ E → (F ⊔ selectedEdges s).edgeSet :=
+  let f : F.edgeSet ⊕ E → (F ⊔ qN s).edgeSet :=
     Sum.elim (fun e => ⟨e.val, edgeSet_mono le_sup_left e.property⟩)
       (fun e => ⟨s e, edgeSet_mono le_sup_right (selectedEdges_mem hs e)⟩)
   have hf : Function.Bijective f := by
@@ -2710,7 +2710,7 @@ theorem card_markedEdges [Finite A] (s : E → Sym2 A)
         exact (hn a (he.symm ▸ b.property)).elim
       · exact congrArg Sum.inr (hsi hh)
     · rintro ⟨e, he⟩
-      rw [edgeSet_sup, selectedEdges, edgeSet_fromEdgeSet] at he
+      rw [edgeSet_sup, qN, edgeSet_fromEdgeSet] at he
       rcases he with he | ⟨⟨a, rfl⟩, _⟩
       · exact ⟨Sum.inl ⟨e,he⟩, rfl⟩
       · exact ⟨Sum.inr a, rfl⟩
@@ -2719,9 +2719,9 @@ theorem card_markedEdges [Finite A] (s : E → Sym2 A)
 theorem isAcyclic_addMarks [Finite A] (hF : F.IsAcyclic) (s : E → Sym2 A)
     (hdiag : ∀ e, ¬ (Sym2.map F.connectedComponentMk (s e)).IsDiag)
     (hinj : Function.Injective (Sym2.map F.connectedComponentMk ∘ s))
-    (hQ : (selectedEdges (Sym2.map F.connectedComponentMk ∘ s)).IsAcyclic) :
-    (F ⊔ selectedEdges s).IsAcyclic := by
-  let Q := selectedEdges (Sym2.map F.connectedComponentMk ∘ s)
+    (hQ : (qN (Sym2.map F.connectedComponentMk ∘ s)).IsAcyclic) :
+    (F ⊔ qN s).IsAcyclic := by
+  let Q := qN (Sym2.map F.connectedComponentMk ∘ s)
   have hqEdges : Nat.card Q.edgeSet = Fintype.card E := by
     let f : E → Q.edgeSet := fun e => ⟨_, selectedEdges_mem hdiag e⟩
     have hb : Function.Bijective f := by
@@ -2733,13 +2733,13 @@ theorem isAcyclic_addMarks [Finite A] (hF : F.IsAcyclic) (s : E → Sym2 A)
       exact ⟨z, Subtype.ext hz⟩
     exact (Nat.card_congr (Equiv.ofBijective f hb)).symm.trans Nat.card_eq_fintype_card
   have hcc := Nat.card_congr (projectedComponentsEquiv
-    (G := F ⊔ selectedEdges s) (p := F.connectedComponentMk)
+    (G := F ⊔ qN s) (p := F.connectedComponentMk)
     (fun _ _ h => (ConnectedComponent.exact h).mono le_sup_left) Quot.mk_surjective)
   rw [quotientGraph_addMarks] at hcc
-  have h1 := forest_edge_card hF
-  have h2 := forest_edge_card hQ
+  have h1 := zK hF
+  have h2 := zK hQ
   rw [hqEdges] at h2
-  apply isAcyclic_of_edges_add_components
+  apply zt
   rw [card_markedEdges s hdiag hinj, hcc]
   omega
 end
@@ -2756,29 +2756,29 @@ theorem card_trees_with_marks (F : SimpleGraph A) (hF : F.IsAcyclic)
     (S : E → Set (Sym2 A)) (link : E → Sym2 F.ConnectedComponent)
     (hlink : ∀ e, ¬ (link e).IsDiag) (hinj : Function.Injective link)
     (hS : ∀ e (t : S e), Sym2.map F.connectedComponentMk t.val = link e)
-    (hQ : (selectedEdges link).IsAcyclic) :
+    (hQ : (qN link).IsAcyclic) :
     (Nat.card (TreesWithMarks F S) : ℚ) =
       (∏ e : E, (Nat.card (S e) : ℚ)) *
         (Fintype.card A : ℚ) ^ ((Fintype.card A : ℤ) - Nat.card F.edgeSet - Fintype.card E - 2) *
-        ∏ c ∈ @Finset.univ (selectedEdges link).ConnectedComponent (Fintype.ofFinite _),
-          (Nat.card {v : A // (selectedEdges link).connectedComponentMk
+        ∏ c ∈ @Finset.univ (qN link).ConnectedComponent (Fintype.ofFinite _),
+          (Nat.card {v : A // (qN link).connectedComponentMk
             (F.connectedComponentMk v) = c} : ℚ) := by
   classical
-  let Q := selectedEdges link
+  let Q := qN link
   let fq : Fintype Q.ConnectedComponent := Fintype.ofFinite _
-  let G (m : MarkChoices S) := F ⊔ selectedEdges (fun e => (m e).val)
-  have hgraph (m : MarkChoices S) :
+  let G (m : zd S) := F ⊔ qN (fun e => (m e).val)
+  have hgraph (m : zd S) :
       (Sym2.map F.connectedComponentMk ∘ fun e => (m e).val) = link :=
     funext fun e => hS e (m e)
-  have hquot (m : MarkChoices S) : quotientGraph F.connectedComponentMk (G m) = Q := by
-    change quotientGraph F.connectedComponentMk
-      (F ⊔ selectedEdges (fun e => (m e).val)) = Q
+  have hquot (m : zd S) : qO F.connectedComponentMk (G m) = Q := by
+    change qO F.connectedComponentMk
+      (F ⊔ qN (fun e => (m e).val)) = Q
     rw [quotientGraph_addMarks, hgraph]
   let Z : ℚ :=
     (Fintype.card A : ℚ) ^ ((Fintype.card A : ℤ) - Nat.card F.edgeSet - Fintype.card E - 2) *
     ∏ c : Q.ConnectedComponent,
       (Nat.card {v : A // Q.connectedComponentMk (F.connectedComponentMk v) = c} : ℚ)
-  have hT (m : MarkChoices S) :
+  have hT (m : zd S) :
       (Nat.card {T : SimpleGraph A // G m ≤ T ∧ T.IsTree} : ℚ) = Z := by
     let s (e : E) := (m e).val
     have hd (e : E) : ¬ (Sym2.map F.connectedComponentMk (s e)).IsDiag := by
@@ -2787,7 +2787,7 @@ theorem card_trees_with_marks (F : SimpleGraph A) (hF : F.IsAcyclic)
     have hsi : Function.Injective (Sym2.map F.connectedComponentMk ∘ s) := by
       rw [show (Sym2.map F.connectedComponentMk ∘ s) = link from hgraph m]
       exact hinj
-    have hQ' : (selectedEdges (Sym2.map F.connectedComponentMk ∘ s)).IsAcyclic := by
+    have hQ' : (qN (Sym2.map F.connectedComponentMk ∘ s)).IsAcyclic := by
       rw [hgraph m]
       exact hQ
     have hG : (G m).IsAcyclic := isAcyclic_addMarks hF s hd hsi hQ'
@@ -2812,7 +2812,7 @@ theorem card_trees_with_marks (F : SimpleGraph A) (hF : F.IsAcyclic)
     intro a
     let ce := Equiv.cast (congrArg ConnectedComponent (hquot m))
     have hmk :
-        ce ((quotientGraph F.connectedComponentMk (G m)).connectedComponentMk
+        ce ((qO F.connectedComponentMk (G m)).connectedComponentMk
           (F.connectedComponentMk a)) =
         Q.connectedComponentMk (F.connectedComponentMk a) := by
       have hr (J K : SimpleGraph F.ConnectedComponent) (hJK : J = K)
@@ -2826,15 +2826,15 @@ theorem card_trees_with_marks (F : SimpleGraph A) (hF : F.IsAcyclic)
     rw [← hmk]
     exact ce.injective.eq_iff.symm
   let (e : E) : Fintype (S e) := Fintype.ofFinite _
-  let : Fintype (MarkChoices S) := by unfold MarkChoices; infer_instance
-  let (m : MarkChoices S) : Fintype {T : SimpleGraph A // G m ≤ T ∧ T.IsTree} :=
+  let : Fintype (zd S) := by unfold zd; infer_instance
+  let (m : zd S) : Fintype {T : SimpleGraph A // G m ≤ T ∧ T.IsTree} :=
     Fintype.ofFinite _
   rw [← Nat.card_congr (treesWithMarksEquiv F S link hlink hS)]
-  change (Nat.card (Σ m : MarkChoices S, {T : SimpleGraph A // G m ≤ T ∧ T.IsTree}) : ℚ) = _
+  change (Nat.card (Σ m : zd S, {T : SimpleGraph A // G m ≤ T ∧ T.IsTree}) : ℚ) = _
   rw [Nat.card_eq_fintype_card, Fintype.card_sigma, Nat.cast_sum]
-  rw [show (∑ m : MarkChoices S,
+  rw [show (∑ m : zd S,
       (Fintype.card {T : SimpleGraph A // G m ≤ T ∧ T.IsTree} : ℚ)) =
-        ∑ _ : MarkChoices S, Z from Finset.sum_congr rfl fun m _ => by
+        ∑ _ : zd S, Z from Finset.sum_congr rfl fun m _ => by
           rw [← Nat.card_eq_fintype_card, hT m]]
   rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
   change (Fintype.card (∀ e : E, S e) : ℚ) * Z = _
@@ -2855,22 +2855,22 @@ variable {A E : Type} [Fintype A] [Nonempty A] [Fintype E]
 variable (F : SimpleGraph A)
 variable (link : E → Sym2 F.ConnectedComponent) (S : E → Set (Sym2 A))
 
-abbrev TreeExtensions := {T : SimpleGraph A // F ≤ T ∧ T.IsTree}
+abbrev qc := {T : SimpleGraph A // F ≤ T ∧ T.IsTree}
 
 open scoped Classical in
-noncomputable def availableMarks (T : TreeExtensions F) : Finset E :=
+noncomputable def availableMarks (T : qc F) : Finset E :=
   Finset.univ.filter fun e => ∃ a ∈ S e, a ∈ T.val.edgeSet
 
-def AdmissibleMarks (s : Finset E) : Prop :=
+def zX (s : Finset E) : Prop :=
   Function.Injective (link ∘ (Subtype.val : (↑s : Type) → E)) ∧
-    (selectedEdges (link ∘ (Subtype.val : (↑s : Type) → E))).IsAcyclic
+    (qN (link ∘ (Subtype.val : (↑s : Type) → E))).IsAcyclic
 
 omit [Nonempty A] in
 theorem marks_admissible (hlink : ∀ e, ¬ (link e).IsDiag)
     (hS : ∀ e (t : S e), Sym2.map F.connectedComponentMk t.val = link e)
     (hdisj : ∀ e e', e ≠ e' → Disjoint (S e) (S e'))
-    (T : TreeExtensions F) (s : Finset E) (hs : s ⊆ availableMarks F S T) :
-    AdmissibleMarks F link s := by
+    (T : qc F) (s : Finset E) (hs : s ⊆ availableMarks F S T) :
+    zX F link s := by
   classical
   have he (a : s) : ∃ t ∈ S a.val, t ∈ T.val.edgeSet := (Finset.mem_filter.mp (hs a.property)).2
   choose t htS htT using he
@@ -2893,7 +2893,7 @@ theorem marks_admissible (hlink : ∀ e, ¬ (link e).IsDiag)
 
 open scoped Classical in
 noncomputable def forestSumWeight (s : Finset E) : ℚ :=
-  let Q := selectedEdges (link ∘ (Subtype.val : (↑s : Type) → E))
+  let Q := qN (link ∘ (Subtype.val : (↑s : Type) → E))
   (∏ e ∈ s, (Nat.card (S e) : ℚ)) *
     (Fintype.card A : ℚ) ^ ((Fintype.card A : ℤ) - Nat.card F.edgeSet - s.card - 2) *
     ∏ c ∈ @Finset.univ Q.ConnectedComponent (Fintype.ofFinite _),
@@ -2901,16 +2901,16 @@ noncomputable def forestSumWeight (s : Finset E) : ℚ :=
 
 theorem card_extensions_with_marks (hF : F.IsAcyclic) (hlink : ∀ e, ¬ (link e).IsDiag)
     (hS : ∀ e (t : S e), Sym2.map F.connectedComponentMk t.val = link e)
-    (s : Finset E) (hs : AdmissibleMarks F link s) :
-    (Nat.card {T : TreeExtensions F // s ⊆ availableMarks F S T} : ℚ) =
+    (s : Finset E) (hs : zX F link s) :
+    (Nat.card {T : qc F // s ⊆ availableMarks F S T} : ℚ) =
       forestSumWeight F link S s := by
   classical
-  let Q := selectedEdges (link ∘ (Subtype.val : (↑s : Type) → E))
-  have h (T : TreeExtensions F) :
+  let Q := qN (link ∘ (Subtype.val : (↑s : Type) → E))
+  have h (T : qc F) :
       s ⊆ availableMarks F S T ↔ ∀ e : s, ∃ t ∈ S e.val, t ∈ T.val.edgeSet := by
     simp only [Finset.subset_iff, availableMarks, Finset.mem_filter, Finset.mem_univ,
       true_and, Subtype.forall]
-  let ev : {T : TreeExtensions F // s ⊆ availableMarks F S T} ≃
+  let ev : {T : qc F // s ⊆ availableMarks F S T} ≃
       TreesWithMarks F (fun e : s => S e.val) :=
     { toFun := fun T => ⟨T.val.val, T.val.property.1, T.val.property.2, (h T.val).mp T.property⟩
       invFun := fun T => ⟨⟨T.val,T.property.1,T.property.2.1⟩, (h _).mpr T.property.2.2⟩
@@ -2930,13 +2930,13 @@ theorem sum_tree_extensions_local_forests
     (hS : ∀ e (t : S e), Sym2.map F.connectedComponentMk t.val = link e)
     (hdisj : ∀ e e', e ≠ e' → Disjoint (S e) (S e'))
     (w : Finset E → ℚ) :
-    (∑ T ∈ @Finset.univ (TreeExtensions F) (Fintype.ofFinite _),
+    (∑ T ∈ @Finset.univ (qc F) (Fintype.ofFinite _),
         w (availableMarks F S T)) =
-      ∑ s ∈ Finset.univ.powerset.filter (AdmissibleMarks F link),
-        forestSumWeight F link S s * transform w s := by
+      ∑ s ∈ Finset.univ.powerset.filter (zX F link),
+        forestSumWeight F link S s * ze w s := by
   classical
   rw [reindex_link_forests_on _ _ (availableMarks F S) (fun _ _ => Finset.subset_univ _)
-    (AdmissibleMarks F link) (fun T _ s hs => marks_admissible F link S hlink hS hdisj T s hs)]
+    (zX F link) (fun T _ s hs => marks_admissible F link S hlink hS hdisj T s hs)]
   apply Finset.sum_congr rfl
   intro s hs
   congr 1
@@ -2958,16 +2958,16 @@ variable {A : Type} {r d : ℕ}
 
 /-- The extended tree has internal colors on the image of `axes` and one
 crossing in every other color. -/
-def ColorLayout (F T : SimpleGraph A) (axes : Fin r ↪ Fin d)
+def qt (F T : SimpleGraph A) (axes : Fin r ↪ Fin d)
     (c : T.edgeSet → Fin d) : Prop :=
   (∀ e : T.edgeSet, e.val ∈ F.edgeSet ↔ c e ∈ Set.range axes) ∧
   ∀ i ∉ Set.range axes, ∃! e : T.edgeSet, c e = i
 
 theorem layout_keepAxes_eq {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
-    {c : T.edgeSet → Fin d} (h : ColorLayout F T axes c) (hle : F ≤ T)
+    {c : T.edgeSet → Fin d} (h : qt F T axes c) (hle : F ≤ T)
     {f : A → Fin d → Fin 2}
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i) :
-    keepAxes T f (Set.range axes)ᶜ = F := by
+    zP T f (Set.range axes)ᶜ = F := by
   ext u v
   constructor
   · intro h'
@@ -2981,8 +2981,8 @@ theorem layout_keepAxes_eq {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
     have he := (hf u v (hle huv) i).mp hne
     exact hi (he ▸ (h.1 ⟨s(u,v),hle huv⟩).mp huv)
 
-theorem layout_singleton_crossing {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
-    {c : T.edgeSet → Fin d} (h : ColorLayout F T axes c)
+theorem zC {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
+    {c : T.edgeSet → Fin d} (h : qt F T axes c)
     {f : A → Fin d → Fin 2}
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i) :
     ∀ i ∈ (Set.range axes)ᶜ, ∃ e, crosses f i e ∧
@@ -2997,7 +2997,7 @@ theorem layout_singleton_crossing {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
   exact ⟨e.val, (hr i e).mpr he, fun a ha hac =>
     congrArg (fun x : T.edgeSet => x.val) (hu ⟨a,ha⟩ ((hr i ⟨a,ha⟩).mp hac))⟩
 
-def relativeBits (g : A → Fin r → Fin 2) (u v : A) : Fin r → Fin 2 :=
+def qa (g : A → Fin r → Fin 2) (u v : A) : Fin r → Fin 2 :=
   fun i => ((g u i : ZMod 2) + (g v i : ZMod 2) : ZMod 2)
 
 theorem relativeBits_eq_iff {u v x y : Fin 2} :
@@ -3005,10 +3005,10 @@ theorem relativeBits_eq_iff {u v x y : Fin 2} :
   revert u v x y
   decide +kernel
 
-theorem relativeBits_eq_of_edges {F : SimpleGraph A} {f g : A → Fin r → Fin 2}
+theorem zJ {F : SimpleGraph A} {f g : A → Fin r → Fin 2}
     (h : ∀ u v, F.Adj u v → ∀ i, (f u i = f v i ↔ g u i = g v i))
     {a b : A} (hb : F.Reachable a b) :
-    relativeBits f a b = relativeBits g a b := by
+    qa f a b = qa g a b := by
   funext i
   change ((f a i : ZMod 2) + f b i) = ((g a i : ZMod 2) + g b i)
   obtain ⟨p⟩ := hb
@@ -3028,7 +3028,7 @@ theorem relativeBits_eq_of_edges {F : SimpleGraph A} {f g : A → Fin r → Fin 
 
 theorem relativeBits_equal_iff {f : A → Fin r → Fin 2} {x y u v : A}
     (h : f x = f y) :
-    relativeBits f x u = relativeBits f y v ↔ f u = f v := by
+    qa f x u = qa f y v ↔ f u = f v := by
   constructor
   · intro he
     funext i
@@ -3042,16 +3042,16 @@ theorem relativeBits_equal_iff {f : A → Fin r → Fin 2} {x y u v : A}
     rw [congrFun h i, congrFun he i]
 
 theorem layout_injective {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
-    {c : T.edgeSet → Fin d} (h : ColorLayout F T axes c) (hle : F ≤ T)
+    {c : T.edgeSet → Fin d} (h : qt F T axes c) (hle : F ≤ T)
     (hT : T.Connected) {f : A → Fin d → Fin 2} {g : A → Fin r → Fin 2}
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i)
     (hg : ∀ u v, F.Adj u v → ∀ i, (f u (axes i) = f v (axes i) ↔ g u i = g v i))
     (hi : ∀ u v, F.Reachable u v → g u = g v → u = v) : Function.Injective f := by
-  apply (injective_iff_piece_injective hT (layout_singleton_crossing h hf)).mpr
+  apply (injective_iff_piece_injective hT (zC h hf)).mpr
   intro u v huv hcoord
   rw [layout_keepAxes_eq h hle hf] at huv
   apply hi u v huv
-  have hr := relativeBits_eq_of_edges (f := fun u i => f u (axes i)) hg huv
+  have hr := zJ (f := fun u i => f u (axes i)) hg huv
   funext i
   exact (relativeBits_eq_iff.mp (congrFun hr i)).mp (hcoord (axes i) (by simp))
 end
@@ -3067,7 +3067,7 @@ variable {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
 variable {c : T.edgeSet → Fin d} {f : A → Fin d → Fin 2} {g : A → Fin r → Fin 2}
 
 theorem relativeBits_cross_match {a b u v : A} :
-    relativeBits g a u = relativeBits g b v ↔ relativeBits g a b = relativeBits g u v := by
+    qa g a u = qa g b v ↔ qa g a b = qa g u v := by
   have add_eq_add (a b u v : Fin 2) :
       ((a : ZMod 2) + u = (b : ZMod 2) + v) ↔
         ((a : ZMod 2) + b = (u : ZMod 2) + v) := by
@@ -3081,23 +3081,23 @@ theorem relativeBits_cross_match {a b u v : A} :
     funext i
     exact (add_eq_add _ _ _ _).mpr (congrFun h i)
 
-theorem cross_adjacency_matches (h : ColorLayout F T axes c) (hle : F ≤ T)
+theorem cross_adjacency_matches (h : qt F T axes c) (hle : F ≤ T)
     (hT : T.Connected) (hsub : T ≤ (cubeGraph d).comap f)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i)
     (hg : ∀ u v, F.Adj u v → ∀ i, (f u (axes i) = f v (axes i) ↔ g u i = g v i))
     {a b u v : A} (hTadj : T.Adj a b) (ha : F.Reachable a u) (hb : F.Reachable b v)
     (hab : ¬ F.Reachable a b) :
-    (cubeGraph d).Adj (f u) (f v) ↔ relativeBits g a b = relativeBits g u v := by
+    (cubeGraph d).Adj (f u) (f v) ↔ qa g a b = qa g u v := by
   let B : Set (Fin d) := (Set.range axes)ᶜ
-  have hB := layout_singleton_crossing h hf
-  have hF : keepAxes T f B = F := layout_keepAxes_eq h hle hf
-  have hn : ¬ (keepAxes T f B).Reachable u v := by
+  have hB := zC h hf
+  have hF : zP T f B = F := layout_keepAxes_eq h hle hf
+  have hn : ¬ (zP T f B).Reachable u v := by
     rw [hF]
     exact fun h => hab (ha.trans (h.trans hb.symm))
-  have hq : (quotientGraph (keepAxes T f B).connectedComponentMk T).Adj
-      ((keepAxes T f B).connectedComponentMk u) ((keepAxes T f B).connectedComponentMk v) := by
+  have hq : (qO (zP T f B).connectedComponentMk T).Adj
+      ((zP T f B).connectedComponentMk u) ((zP T f B).connectedComponentMk v) := by
     rw [hF]
-    exact quotientGraph_adj_iff.mpr
+    exact qM.mpr
       ⟨fun h => hab (ha.trans ((ConnectedComponent.exact h).trans hb.symm)),
         a, b, hTadj, ConnectedComponent.sound ha, ConnectedComponent.sound hb⟩
   have hr (i : Fin r) : f a (axes i) = f b (axes i) := by
@@ -3105,8 +3105,8 @@ theorem cross_adjacency_matches (h : ColorLayout F T axes c) (hle : F ≤ T)
     have he := (hf a b hTadj (axes i)).mp hne
     have hm : c ⟨s(a,b),hTadj⟩ ∈ Set.range axes := he ▸ Set.mem_range_self i
     exact hab ((show F.Adj a b from (h.1 ⟨s(a,b),hTadj⟩).mpr hm).reachable)
-  have hp := relativeBits_eq_of_edges (f := fun u i => f u (axes i)) hg ha
-  have hq' := relativeBits_eq_of_edges (f := fun u i => f u (axes i)) hg hb
+  have hp := zJ (f := fun u i => f u (axes i)) hg ha
+  have hq' := zJ (f := fun u i => f u (axes i)) hg hb
   rw [adjacency_across_pieces hT hsub hB hn, and_iff_right hq, ← relativeBits_cross_match,
     ← hp, ← hq', relativeBits_equal_iff (funext hr)]
   constructor
@@ -3118,16 +3118,16 @@ theorem cross_adjacency_matches (h : ColorLayout F T axes c) (hle : F ≤ T)
     obtain ⟨j, rfl⟩ := hm
     exact congrFun he j
 
-theorem within_adjacency_matches (h : ColorLayout F T axes c) (hle : F ≤ T)
+theorem within_adjacency_matches (h : qt F T axes c) (hle : F ≤ T)
     (hT : T.Connected)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i)
     (hg : ∀ u v, F.Adj u v → ∀ i, (f u (axes i) = f v (axes i) ↔ g u i = g v i))
     {u v : A} (huv : F.Reachable u v) :
     (cubeGraph d).Adj (f u) (f v) ↔ (cubeGraph r).Adj (g u) (g v) := by
   let B : Set (Fin d) := (Set.range axes)ᶜ
-  have hB := layout_singleton_crossing h hf
-  have hF : keepAxes T f B = F := layout_keepAxes_eq h hle hf
-  have hr := relativeBits_eq_of_edges (f := fun u i => f u (axes i)) hg huv
+  have hB := zC h hf
+  have hF : zP T f B = F := layout_keepAxes_eq h hle hf
+  have hr := zJ (f := fun u i => f u (axes i)) hg huv
   have hh (i : Fin r) : f u (axes i) = f v (axes i) ↔ g u i = g v i :=
     relativeBits_eq_iff.mp (congrFun hr i)
   rw [adjacency_within_piece hT hB (hF ▸ huv)]
@@ -3154,23 +3154,23 @@ section
 variable {A : Type} {r d : ℕ}
 variable {F T : SimpleGraph A} (hle : F ≤ T) (axes : Fin r ↪ Fin d)
 variable (inner : F.edgeSet → Fin r)
-variable (outer : connectingEdges F T ≃ {i : Fin d // i ∉ Set.range axes})
+variable (outer : qQ F T ≃ {i : Fin d // i ∉ Set.range axes})
 
 noncomputable def extendLayoutColor (e : T.edgeSet) : Fin d := by
   classical
   exact if he : e.val ∈ F.edgeSet then axes (inner ⟨e.val, he⟩) else (outer ⟨e, he⟩).val
 
-theorem extendLayoutColor_inner (e : F.edgeSet) :
+theorem zQ (e : F.edgeSet) :
     extendLayoutColor axes inner outer ⟨e.val, edgeSet_mono hle e.property⟩ = axes (inner e) := by
   simp [extendLayoutColor, e.property]
 
-theorem extendLayoutColor_outer (e : connectingEdges F T) :
+theorem extendLayoutColor_outer (e : qQ F T) :
     extendLayoutColor axes inner outer e.val = (outer e).val := by
   rcases e with ⟨e, h⟩
   rw [extendLayoutColor, dif_neg h]
 
 include hle in
-theorem extendLayoutColor_layout : ColorLayout F T axes (extendLayoutColor axes inner outer) := by
+theorem zL : qt F T axes (extendLayoutColor axes inner outer) := by
   classical
   constructor
   · intro e
@@ -3187,7 +3187,7 @@ theorem extendLayoutColor_layout : ColorLayout F T axes (extendLayoutColor axes 
     have hna : a.val ∉ F.edgeSet := by
       intro hm
       have hca : extendLayoutColor axes inner outer a = axes (inner ⟨a.val, hm⟩) :=
-        extendLayoutColor_inner hle axes inner outer ⟨a.val,hm⟩
+        zQ hle axes inner outer ⟨a.val,hm⟩
       exact hi (ha ▸ (hca.symm ▸ Set.mem_range_self (inner ⟨a.val,hm⟩)))
     have hea : outer ⟨a,hna⟩ = outer e := Subtype.ext
       ((extendLayoutColor_outer axes inner outer ⟨a,hna⟩).symm.trans (ha.trans he.symm))
@@ -3199,13 +3199,13 @@ theorem cubeMap_extendLayoutColor_injective [Fintype T.edgeSet] (hT : T.IsTree)
     (hc : ∀ u v (h : F.Adj u v) i, g u i ≠ g v i ↔ inner ⟨s(u,v),h⟩ = i)
     (hi : ∀ u v, F.Reachable u v → g u = g v → u = v) :
     Function.Injective (cubeMap T (extendLayoutColor axes inner outer) root x) := by
-  apply layout_injective (extendLayoutColor_layout hle axes inner outer) hle hT.connected
-    (fun u v h i => cubeMap_changes_iff T hT _ root x h i) _ hi
+  apply layout_injective (zL hle axes inner outer) hle hT.connected
+    (fun u v h i => qi T hT _ root x h i) _ hi
   intro u v huv i
   apply not_iff_not.mp
-  refine (cubeMap_changes_iff T hT (extendLayoutColor axes inner outer)
+  refine (qi T hT (extendLayoutColor axes inner outer)
     root x (hle huv) (axes i)).trans ?_
-  rw [extendLayoutColor_inner hle axes inner outer ⟨s(u,v),huv⟩]
+  rw [zQ hle axes inner outer ⟨s(u,v),huv⟩]
   exact axes.injective.eq_iff.trans (hc u v huv i).symm
 end
 end A355997
@@ -3218,18 +3218,18 @@ variable {A : Type} {r d : ℕ}
 variable {F T : SimpleGraph A} (hle : F ≤ T) (axes : Fin r ↪ Fin d)
 
 noncomputable def restrictedLayoutColor {c : T.edgeSet → Fin d}
-    (h : ColorLayout F T axes c) (e : F.edgeSet) : Fin r :=
+    (h : qt F T axes c) (e : F.edgeSet) : Fin r :=
   ((h.1 ⟨e.val, edgeSet_mono hle e.property⟩).mp e.property).choose
 
-theorem restrictedLayoutColor_spec {c : T.edgeSet → Fin d}
-    (h : ColorLayout F T axes c) (e : F.edgeSet) :
+theorem zS {c : T.edgeSet → Fin d}
+    (h : qt F T axes c) (e : F.edgeSet) :
     axes (restrictedLayoutColor hle axes h e) = c ⟨e.val, edgeSet_mono hle e.property⟩ :=
   ((h.1 ⟨e.val, edgeSet_mono hle e.property⟩).mp e.property).choose_spec
 
 noncomputable def singletonLayoutColor {c : T.edgeSet → Fin d}
-    (h : ColorLayout F T axes c) :
-    connectingEdges F T ≃ {i : Fin d // i ∉ Set.range axes} := by
-  let f (e : connectingEdges F T) : {i : Fin d // i ∉ Set.range axes} :=
+    (h : qt F T axes c) :
+    qQ F T ≃ {i : Fin d // i ∉ Set.range axes} := by
+  let f (e : qQ F T) : {i : Fin d // i ∉ Set.range axes} :=
     ⟨c e.val, fun he => e.property ((h.1 e.val).mpr he)⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · intro a b hab
@@ -3241,14 +3241,14 @@ noncomputable def singletonLayoutColor {c : T.edgeSet → Fin d}
     exact ⟨⟨c', fun h' => i.property (hc ▸ (h.1 c').mp h')⟩, Subtype.ext hc⟩
 
 theorem extendLayoutColor_recovers {c : T.edgeSet → Fin d}
-    (h : ColorLayout F T axes c) :
+    (h : qt F T axes c) :
     extendLayoutColor axes (restrictedLayoutColor hle axes h) (singletonLayoutColor axes h) = c := by
   classical
   funext e
   by_cases he : e.val ∈ F.edgeSet
-  · exact (extendLayoutColor_inner hle axes (restrictedLayoutColor hle axes h)
+  · exact (zQ hle axes (restrictedLayoutColor hle axes h)
       (singletonLayoutColor axes h) ⟨e.val,he⟩).trans
-        (restrictedLayoutColor_spec hle axes h ⟨e.val,he⟩)
+        (zS hle axes h ⟨e.val,he⟩)
   · exact extendLayoutColor_outer axes (restrictedLayoutColor hle axes h)
       (singletonLayoutColor axes h) ⟨e,he⟩
 end
@@ -3277,12 +3277,12 @@ theorem componentRoot_idem (F : SimpleGraph A) (a : A) :
 
 noncomputable def localCoordinates (F : SimpleGraph A) (g : A → Fin r → Fin 2)
     (u : A) : Fin r → Fin 2 :=
-  relativeBits g (componentRoot F u) u
+  qa g (componentRoot F u) u
 
 theorem localCoordinates_root (F : SimpleGraph A) (g : A → Fin r → Fin 2) (u : A) :
     localCoordinates F g (componentRoot F u) = fun _ => 0 := by
   funext i
-  unfold localCoordinates relativeBits
+  unfold localCoordinates qa
   rw [componentRoot_idem]
   have hh : ∀ a : Fin 2, ((a : ZMod 2) + a) = 0 := by decide +kernel
   exact hh _
@@ -3292,7 +3292,7 @@ theorem localCoordinates_eq_iff {F : SimpleGraph A} {g : A → Fin r → Fin 2}
     localCoordinates F g u = localCoordinates F g v ↔ g u = g v :=
   relativeBits_equal_iff (congrArg g (componentRoot_eq_of_reachable h))
 
-theorem localCoordinates_eq_iff_coord {F : SimpleGraph A} {g : A → Fin r → Fin 2}
+theorem qr {F : SimpleGraph A} {g : A → Fin r → Fin 2}
     {u v : A} (h : F.Reachable u v) (i : Fin r) :
     localCoordinates F g u i = localCoordinates F g v i ↔ g u i = g v i := by
   change ((g (componentRoot F u) i : ZMod 2) + g u i) =
@@ -3304,7 +3304,7 @@ theorem localCoordinates_unique {F : SimpleGraph A} {f g : A → Fin r → Fin 2
     (hroot : ∀ u, g (componentRoot F u) = fun _ => 0) :
     localCoordinates F f = g := by
   funext u i
-  have he := congrFun (relativeBits_eq_of_edges h (reachable_componentRoot F u)) i
+  have he := congrFun (zJ h (reachable_componentRoot F u)) i
   change ((f (componentRoot F u) i : ZMod 2) + f u i) =
     ((g (componentRoot F u) i : ZMod 2) + g u i) at he
   rw [congrFun (hroot u) i, zero_add] at he
@@ -3335,21 +3335,21 @@ structure AnchoredCore (A : Type) (r : ℕ) where
   injective : ∀ u v, graph.Reachable u v → coordinate u = coordinate v → u = v
 
 noncomputable def coreOfLayout {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
-    {c : T.edgeSet → Fin d} (h : ColorLayout F T axes c) (hle : F ≤ T)
+    {c : T.edgeSet → Fin d} (h : qt F T axes c) (hle : F ≤ T)
     (hT : T.IsTree) {f : A → Fin d → Fin 2} (_hsub : T ≤ (cubeGraph d).comap f)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i)
     (hi : Function.Injective f) :
     AnchoredCore A r := by
   let p (v : A) (i : Fin r) := f v (axes i)
   let B : Set (Fin d) := (Set.range axes)ᶜ
-  have hB := layout_singleton_crossing h hf
-  have hF : keepAxes T f B = F := layout_keepAxes_eq h hle hf
+  have hB := zC h hf
+  have hF : zP T f B = F := layout_keepAxes_eq h hle hf
   have hinj : ∀ u v, F.Reachable u v → p u = p v → u = v := by
     intro u v huv he
     apply hi
     funext i
     by_cases hin : i ∈ B
-    · exact (reachable_keepAxes_iff hT.connected f B hB u v).mp (hF ▸ huv) i hin
+    · exact (qq hT.connected f B hB u v).mp (hF ▸ huv) i hin
     · have hm : i ∈ Set.range axes := by simpa [B] using hin
       obtain ⟨j, rfl⟩ := hm
       exact congrFun he j
@@ -3360,17 +3360,17 @@ noncomputable def coreOfLayout {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
   have he : c e ∈ Set.range axes := (h.1 e).mp huv
   obtain ⟨i, heq⟩ := he
   refine ⟨i, ?_, ?_⟩
-  · exact (not_congr (localCoordinates_eq_iff_coord huv.reachable i)).mpr
+  · exact (not_congr (qr huv.reachable i)).mpr
       ((hf u v (hle huv) (axes i)).mpr heq.symm)
   · intro j hj
-    apply (localCoordinates_eq_iff_coord huv.reachable j).mpr
+    apply (qr huv.reachable j).mpr
     by_contra hn
     have hne := (hf u v (hle huv) (axes j)).mp hn
     exact hj (axes.injective (hne.symm.trans heq.symm))
 
 omit [Fintype A] in
 theorem core_color_eq_of_layout {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
-    {c : T.edgeSet → Fin d} (h : ColorLayout F T axes c) (hle : F ≤ T)
+    {c : T.edgeSet → Fin d} (h : qt F T axes c) (hle : F ≤ T)
     (hT : T.IsTree) {f : A → Fin d → Fin 2} (hsub : T ≤ (cubeGraph d).comap f)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v),h⟩ = i)
     (hi : Function.Injective f) :
@@ -3380,17 +3380,17 @@ theorem core_color_eq_of_layout {F T : SimpleGraph A} {axes : Fin r ↪ Fin d}
   revert he
   refine Sym2.inductionOn e fun u v huv => ?_
   let i := restrictedLayoutColor hle axes h ⟨s(u,v),huv⟩
-  have hi' := restrictedLayoutColor_spec hle axes h ⟨s(u,v),huv⟩
-  apply (color_eq_iff (coreOfLayout h hle hT hsub hf hi).adjacent ⟨s(u,v),huv⟩ i).mpr
+  have hi' := zS hle axes h ⟨s(u,v),huv⟩
+  apply (zu (coreOfLayout h hle hT hsub hf hi).adjacent ⟨s(u,v),huv⟩ i).mpr
   change localCoordinates F (fun u i => f u (axes i)) u i ≠
     localCoordinates F (fun u i => f u (axes i)) v i
-  exact (not_congr (localCoordinates_eq_iff_coord huv.reachable i)).mpr
+  exact (not_congr (qr huv.reachable i)).mpr
     ((hf u v (hle huv) (axes i)).mpr hi'.symm)
 
 omit [Fintype A] in
 theorem restored_core_coordinates (C : AnchoredCore A r)
     {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree) (hle : C.graph ≤ T)
-    (axes : Fin r ↪ Fin d) (outer : connectingEdges C.graph T ≃ {i : Fin d // i ∉ Set.range axes})
+    (axes : Fin r ↪ Fin d) (outer : qQ C.graph T ≃ {i : Fin d // i ∉ Set.range axes})
     (a : A) (x : Fin d → Fin 2) :
     localCoordinates C.graph (fun u i =>
       cubeMap T (extendLayoutColor axes (color C.adjacent) outer) a x u (axes i)) =
@@ -3400,10 +3400,10 @@ theorem restored_core_coordinates (C : AnchoredCore A r)
   intro u v huv i
   apply not_iff_not.mp
   change cubeMap T c a x u (axes i) ≠ cubeMap T c a x v (axes i) ↔ _
-  rw [cubeMap_changes_iff T hT c a x (hle huv) (axes i)]
+  rw [qi T hT c a x (hle huv) (axes i)]
   rw [show c ⟨s(u,v),hle huv⟩ = axes (color C.adjacent ⟨s(u,v),huv⟩) from
-    extendLayoutColor_inner hle axes (color C.adjacent) outer ⟨s(u,v),huv⟩]
-  exact axes.injective.eq_iff.trans (color_eq_iff C.adjacent ⟨s(u,v),huv⟩ i)
+    zQ hle axes (color C.adjacent) outer ⟨s(u,v),huv⟩]
+  exact axes.injective.eq_iff.trans (zu C.adjacent ⟨s(u,v),huv⟩ i)
 end
 end A355997
 namespace A355997
@@ -3430,7 +3430,7 @@ theorem layoutForest_le (T : SimpleGraph A) (c : T.edgeSet → Fin d) :
 omit [Fintype A] in
 theorem layoutForest_layout (T : SimpleGraph A) (c : T.edgeSet → Fin d)
     (hc : ∀ i ∉ Set.range axes, ∃! e : T.edgeSet, c e = i) :
-    ColorLayout (layoutForest axes T c) T axes c := by
+    qt (layoutForest axes T c) T axes c := by
   refine ⟨?_, hc⟩
   rintro ⟨e, he⟩
   revert he
@@ -3439,7 +3439,7 @@ theorem layoutForest_layout (T : SimpleGraph A) (c : T.edgeSet → Fin d)
 
 omit [Fintype A] in
 theorem layoutForest_eq {F T : SimpleGraph A} {c : T.edgeSet → Fin d}
-    (h : ColorLayout F T axes c) (hle : F ≤ T) : layoutForest axes T c = F := by
+    (h : qt F T axes c) (hle : F ≤ T) : layoutForest axes T c = F := by
   ext u v
   exact ⟨fun ⟨ha,hca⟩ => (h.1 ⟨s(u,v),ha⟩).mpr hca,
     fun hF => ⟨hle hF, (h.1 ⟨s(u,v),hle hF⟩).mp hF⟩⟩
@@ -3462,7 +3462,7 @@ structure CompletedCore (A : Type) {r d : ℕ} (axes : Fin r ↪ Fin d) where
   graph : SimpleGraph A
   tree : graph.IsTree
   extend : core.graph ≤ graph
-  outer : connectingEdges core.graph graph ≃ {i : Fin d // i ∉ Set.range axes}
+  outer : qQ core.graph graph ≃ {i : Fin d // i ∉ Set.range axes}
 
 noncomputable def extractCompletedCore {root : A} (x : FixedSingletonTree A axes root) :
     CompletedCore A axes := by
@@ -3473,7 +3473,7 @@ noncomputable def extractCompletedCore {root : A} (x : FixedSingletonTree A axes
     cubeMap_adj x.graph x.tree x.color root (fun _ => 0)
   have hf (u v : A) (h : x.graph.Adj u v) (i : Fin d) :
       f u i ≠ f v i ↔ x.color ⟨s(u,v),h⟩ = i :=
-    cubeMap_changes_iff x.graph x.tree x.color root (fun _ => 0) h i
+    qi x.graph x.tree x.color root (fun _ => 0) h i
   let h := layoutForest_layout axes x.graph x.color x.singleton
   let le := layoutForest_le axes x.graph x.color
   exact ⟨coreOfLayout h le x.tree hsub hf x.injective, x.graph, x.tree, le,
@@ -3483,9 +3483,9 @@ noncomputable def composeCompletedCore (x : CompletedCore A axes) (root : A) :
     FixedSingletonTree A axes root := by
   classical
   let c := extendLayoutColor axes (color x.core.adjacent) x.outer
-  exact ⟨x.graph, x.tree, c, (extendLayoutColor_layout x.extend axes _ x.outer).2,
+  exact ⟨x.graph, x.tree, c, (zL x.extend axes _ x.outer).2,
     cubeMap_extendLayoutColor_injective x.extend axes _ x.outer x.tree root _
-      x.core.coordinate (fun u v huv i => (color_eq_iff x.core.adjacent ⟨s(u,v),huv⟩ i).symm)
+      x.core.coordinate (fun u v huv i => (zu x.core.adjacent ⟨s(u,v),huv⟩ i).symm)
       x.core.injective⟩
 
 theorem FixedSingletonTree.ext_color {root : A} {x y : FixedSingletonTree A axes root}
@@ -3513,7 +3513,7 @@ theorem completedCore_compose_extract {root : A} (x : FixedSingletonTree A axes 
   have hf (u v : A) (h : x.graph.Adj u v) (i : Fin d) :
       normalizedCubeMap x.graph x.color root u i ≠ normalizedCubeMap x.graph x.color root v i ↔
         x.color ⟨s(u,v),h⟩ = i :=
-    cubeMap_changes_iff x.graph x.tree x.color root (fun _ => 0) h i
+    qi x.graph x.tree x.color root (fun _ => 0) h i
   exact (congrArg (fun c => extendLayoutColor axes c (singletonLayoutColor axes h))
     (core_color_eq_of_layout h le x.tree hsub hf x.injective)).trans
       (extendLayoutColor_recovers le axes h)
@@ -3541,15 +3541,15 @@ theorem CompletedCore.ext_data {x y : CompletedCore A axes}
 
 omit [Fintype A] in
 theorem singletonLayoutColor_heq {F G T : SimpleGraph A} {c : T.edgeSet → Fin d}
-    (h : F = G) (hF : ColorLayout F T axes c) (hG : ColorLayout G T axes c) :
+    (h : F = G) (hF : qt F T axes c) (hG : qt G T axes c) :
     HEq (singletonLayoutColor axes hF) (singletonLayoutColor axes hG) := by
   subst G
   rfl
 
 omit [Fintype A] in
 theorem singletonLayoutColor_extend {F T : SimpleGraph A} (hle : F ≤ T)
-    (inner : F.edgeSet → Fin r) (outer : connectingEdges F T ≃ {i : Fin d // i ∉ Set.range axes}) :
-    singletonLayoutColor axes (extendLayoutColor_layout hle axes inner outer) = outer := by
+    (inner : F.edgeSet → Fin r) (outer : qQ F T ≃ {i : Fin d // i ∉ Set.range axes}) :
+    singletonLayoutColor axes (zL hle axes inner outer) = outer := by
   apply Equiv.ext
   intro e
   apply Subtype.ext
@@ -3559,7 +3559,7 @@ theorem completedCore_extract_compose (x : CompletedCore A axes) (root : A) :
     extractCompletedCore axes (composeCompletedCore axes x root) = x := by
   classical
   let c := extendLayoutColor axes (color x.core.adjacent) x.outer
-  let h := extendLayoutColor_layout x.extend axes (color x.core.adjacent) x.outer
+  let h := zL x.extend axes (color x.core.adjacent) x.outer
   have hF : layoutForest axes x.graph c = x.core.graph := layoutForest_eq axes h x.extend
   refine CompletedCore.ext_data axes
     (x := extractCompletedCore axes (composeCompletedCore axes x root)) (y := x) rfl hF ?_ ?_
@@ -3580,14 +3580,14 @@ section
 variable {A : Type} {r d : ℕ}
 variable {F T : SimpleGraph A} {axes : Fin r ↪ Fin d} {c : T.edgeSet → Fin d}
 
-noncomputable def layoutColorFiberEquiv (h : ColorLayout F T axes c) (hle : F ≤ T)
+noncomputable def layoutColorFiberEquiv (h : qt F T axes c) (hle : F ≤ T)
     (i : Fin r) :
     {e : F.edgeSet // restrictedLayoutColor hle axes h e = i} ≃
       {e : T.edgeSet // c e = axes i} := by
   let f (e : {e : F.edgeSet // restrictedLayoutColor hle axes h e = i}) :
       {e : T.edgeSet // c e = axes i} :=
     ⟨⟨e.val.val, edgeSet_mono hle e.val.property⟩,
-      (restrictedLayoutColor_spec hle axes h e.val).symm.trans (congrArg axes e.property)⟩
+      (zS hle axes h e.val).symm.trans (congrArg axes e.property)⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · intro a b hh
     apply Subtype.ext
@@ -3595,7 +3595,7 @@ noncomputable def layoutColorFiberEquiv (h : ColorLayout F T axes c) (hle : F �
     exact congrArg (fun x : {e : T.edgeSet // c e = axes i} => x.val.val) hh
   · rintro ⟨e, he⟩
     let e' : F.edgeSet := ⟨e.val, (h.1 e).mpr (he.symm ▸ Set.mem_range_self i)⟩
-    have hi := restrictedLayoutColor_spec hle axes h e'
+    have hi := zS hle axes h e'
     have hi' : restrictedLayoutColor hle axes h e' = i :=
       axes.injective (hi.trans he)
     exact ⟨⟨e',hi'⟩, rfl⟩
@@ -3626,7 +3626,7 @@ section
 
 variable {B : Type} {V : B → Type}
 
-def sigmaGraph (G : ∀ b, SimpleGraph (V b)) : SimpleGraph (Σ b, V b) where
+def zB (G : ∀ b, SimpleGraph (V b)) : SimpleGraph (Σ b, V b) where
   Adj u v := ∃ h : u.1 = v.1, (G v.1).Adj (h ▸ u.2) v.2
   symm := ⟨by
     rintro ⟨a,u⟩ ⟨b,v⟩ ⟨h,huv⟩
@@ -3639,22 +3639,22 @@ def sigmaGraph (G : ∀ b, SimpleGraph (V b)) : SimpleGraph (Σ b, V b) where
     exact (G b).irrefl hv⟩
 
 theorem sigmaGraph_adj_same (G : ∀ b, SimpleGraph (V b)) (b : B) (u v : V b) :
-    (sigmaGraph G).Adj ⟨b,u⟩ ⟨b,v⟩ ↔ (G b).Adj u v :=
+    (zB G).Adj ⟨b,u⟩ ⟨b,v⟩ ↔ (G b).Adj u v :=
   ⟨fun h => h.2, fun h => ⟨rfl,h⟩⟩
 
-def sigmaGraphHom (G : ∀ b, SimpleGraph (V b)) (b : B) : G b →g sigmaGraph G where
+def sigmaGraphHom (G : ∀ b, SimpleGraph (V b)) (b : B) : G b →g zB G where
   toFun := Sigma.mk b
   map_rel' := fun h => (sigmaGraph_adj_same G b _ _).mpr h
 
 theorem sigmaGraph_reachable (G : ∀ b, SimpleGraph (V b)) {u v : Σ b, V b}
-    (h : (sigmaGraph G).Reachable u v) : u.1 = v.1 := by
+    (h : (zB G).Reachable u v) : u.1 = v.1 := by
   obtain ⟨p⟩ := h
   induction p with
   | nil => rfl
   | cons h _ ih => exact h.choose.trans ih
 
 theorem sigmaGraph_reachable_iff (G : ∀ b, SimpleGraph (V b)) (hG : ∀ i, (G i).Connected)
-    (u v : Σ b, V b) : (sigmaGraph G).Reachable u v ↔ u.1 = v.1 := by
+    (u v : Σ b, V b) : (zB G).Reachable u v ↔ u.1 = v.1 := by
   constructor
   · exact sigmaGraph_reachable G
   · rcases u with ⟨a,u⟩
@@ -3665,7 +3665,7 @@ theorem sigmaGraph_reachable_iff (G : ∀ b, SimpleGraph (V b)) (hG : ∀ i, (G 
     exact ((hG a) u v).map (sigmaGraphHom G a)
 
 theorem sigmaGraph_isAcyclic (G : ∀ b, SimpleGraph (V b))
-    (hG : ∀ i, (G i).IsAcyclic) : (sigmaGraph G).IsAcyclic := by
+    (hG : ∀ i, (G i).IsAcyclic) : (zB G).IsAcyclic := by
   classical
   intro u p hp
   let b := u.1
@@ -3676,7 +3676,7 @@ theorem sigmaGraph_isAcyclic (G : ∀ b, SimpleGraph (V b))
   have hq : q.IsCycle := by
     apply SimpleGraph.Walk.IsCycle.of_map (f := (Embedding.induce s).toHom)
     simpa [q] using hp
-  let f : (sigmaGraph G).induce s →g G b :=
+  let f : (zB G).induce s →g G b :=
     {toFun := fun v => v.property ▸ v.val.2
      map_rel' := by
        intro ⟨⟨a,x⟩,ha⟩ ⟨⟨c,y⟩,hc⟩ hv
@@ -3704,19 +3704,19 @@ section
 
 variable {X : Type*} [AddCommGroup X]
 
-def translateSet (z : X) (s : Finset X) : Finset X :=
+def zF (z : X) (s : Finset X) : Finset X :=
   s.map (Equiv.addRight z).toEmbedding
 
 theorem mem_translateSet {s : Finset X} {z x : X} :
-    x ∈ translateSet z s ↔ ∃ y ∈ s, y + z = x := by
+    x ∈ zF z s ↔ ∃ y ∈ s, y + z = x := by
   exact Finset.mem_map
 
-theorem translateSet_zero (s : Finset X) : translateSet 0 s = s := by
+theorem translateSet_zero (s : Finset X) : zF 0 s = s := by
   ext x
   simp [mem_translateSet]
 
 theorem translateSet_add (a b : X) (s : Finset X) :
-    translateSet (a + b) s = translateSet b (translateSet a s) := by
+    zF (a + b) s = zF b (zF a s) := by
   ext x
   simp only [mem_translateSet]
   constructor
@@ -3725,42 +3725,42 @@ theorem translateSet_add (a b : X) (s : Finset X) :
   · rintro ⟨u, ⟨v, hv, rfl⟩, rfl⟩
     exact ⟨v, hv, (add_assoc v a b).symm⟩
 
-abbrev Translations (s t : Finset X) := {z : X // translateSet z s = t}
+abbrev qS (s t : Finset X) := {z : X // zF z s = t}
 
-def translationsEquivStabilizer {s t : Finset X} (z : Translations s t) :
-    Translations s s ≃ Translations s t where
+def translationsEquivStabilizer {s t : Finset X} (z : qS s t) :
+    qS s s ≃ qS s t where
   toFun x := ⟨x.val + z.val, by rw [translateSet_add, x.property, z.property]⟩
   invFun x := ⟨x.val - z.val, by
     calc
-      translateSet (x.val - z.val) s = translateSet (-z.val) t := by
+      zF (x.val - z.val) s = zF (-z.val) t := by
         rw [sub_eq_add_neg, translateSet_add]
-        exact congrArg (translateSet (-z.val)) x.property
-      _ = translateSet (-z.val) (translateSet z.val s) :=
-        congrArg (translateSet (-z.val)) z.property.symm
+        exact congrArg (zF (-z.val)) x.property
+      _ = zF (-z.val) (zF z.val s) :=
+        congrArg (zF (-z.val)) z.property.symm
       _ = s := by rw [← translateSet_add, add_neg_cancel, translateSet_zero]⟩
   left_inv x := Subtype.ext (add_sub_cancel_right x.val z.val)
   right_inv x := Subtype.ext (sub_add_cancel x.val z.val)
 
-theorem natCard_translations {s t : Finset X} (h : Nonempty (Translations s t)) :
-    Nat.card (Translations s t) = Nat.card (Translations s s) :=
+theorem natCard_translations {s t : Finset X} (h : Nonempty (qS s t)) :
+    Nat.card (qS s t) = Nat.card (qS s s) :=
   h.elim fun z => (Nat.card_congr (translationsEquivStabilizer z)).symm
 
 variable {C : Type*} [Fintype C] (g : C ↪ X)
 
-def imageOfEmbedding (g : C ↪ X) : Finset X := Finset.univ.map g
+def qK (g : C ↪ X) : Finset X := Finset.univ.map g
 
 omit [AddCommGroup X] in
-theorem mem_imageOfEmbedding {x : X} : x ∈ imageOfEmbedding g ↔ ∃ y, g y = x := by
-  simp [imageOfEmbedding]
+theorem qU {x : X} : x ∈ qK g ↔ ∃ y, g y = x := by
+  simp [qK]
 
 abbrev ShiftedCharts (s : Finset X) :=
   {p : (↑s ≃ C) × X // ∀ x : s, g (p.1 x) = x.val + p.2}
 
 noncomputable def equivChartTranslations (s : Finset X) :
-    ShiftedCharts g s ≃ Translations s (imageOfEmbedding g) := by
-  let f (p : ShiftedCharts g s) : Translations s (imageOfEmbedding g) := ⟨p.val.2, by
+    ShiftedCharts g s ≃ qS s (qK g) := by
+  let f (p : ShiftedCharts g s) : qS s (qK g) := ⟨p.val.2, by
     ext x
-    rw [mem_translateSet, mem_imageOfEmbedding]
+    rw [mem_translateSet, qU]
     constructor
     · rintro ⟨y, hy, rfl⟩
       exact ⟨p.val.1 ⟨y, hy⟩, p.property ⟨y, hy⟩⟩
@@ -3776,8 +3776,8 @@ noncomputable def equivChartTranslations (s : Finset X) :
     exact g.injective ((p.property x).trans (he ▸ (q.property x).symm))
   · intro z
     have h (x : s) : ∃ y, g y = x.val + z.val := by
-      apply (mem_imageOfEmbedding g).mp
-      have hm : x.val + z.val ∈ translateSet z.val s :=
+      apply (qU g).mp
+      have hm : x.val + z.val ∈ zF z.val s :=
         mem_translateSet.mpr ⟨x.val, x.property, rfl⟩
       exact (congrArg (fun S : Finset X => x.val + z.val ∈ S) z.property).mp hm
     let k (x : s) := (h x).choose
@@ -3788,7 +3788,7 @@ noncomputable def equivChartTranslations (s : Finset X) :
         apply Subtype.ext
         exact add_right_cancel ((hk x).symm.trans ((congrArg g he).trans (hk y)))
       · intro y
-        have hm : g y ∈ imageOfEmbedding g := (mem_imageOfEmbedding g).mpr ⟨y, rfl⟩
+        have hm : g y ∈ qK g := (qU g).mpr ⟨y, rfl⟩
         obtain ⟨x, hx, he⟩ := mem_translateSet.mp (z.property.symm ▸ hm)
         exact ⟨⟨x, hx⟩, g.injective ((hk ⟨x, hx⟩).trans he)⟩
     exact ⟨⟨⟨Equiv.ofBijective k hb, z.val⟩, hk⟩, rfl⟩
@@ -3874,16 +3874,16 @@ def ChartAssignments (p : B → K) (q : C → K)
 
 theorem natCard_chartAssignments (p : B → K) (q : C → K)
     (g : ∀ c, V c ↪ X) (S : B → Finset X) (e : ShapeEquivs p q)
-    (hex : ∀ b c, q c = p b → Nonempty (Translations (S b) (imageOfEmbedding (g c)))) :
+    (hex : ∀ b c, q c = p b → Nonempty (qS (S b) (qK (g c)))) :
     Nat.card (ChartAssignments p q g S) =
       (∏ k : K, (Nat.card {b : B // p b = k}).factorial) *
-        ∏ b : B, Nat.card (Translations (S b) (S b)) := by
+        ∏ b : B, Nat.card (qS (S b) (S b)) := by
   classical
   let : Fintype (ShapeEquivs p q) := Fintype.ofFinite _
   let (σ : ShapeEquivs p q) (b : B) : Fintype (ShiftedCharts (g (σ.val b)) (S b)) :=
     Fintype.ofFinite _
   have hi (σ : ShapeEquivs p q) (b : B) :
-      Nat.card (ShiftedCharts (g (σ.val b)) (S b)) = Nat.card (Translations (S b) (S b)) :=
+      Nat.card (ShiftedCharts (g (σ.val b)) (S b)) = Nat.card (qS (S b) (S b)) :=
     (Nat.card_congr (equivChartTranslations (g (σ.val b)) (S b))).trans
       (natCard_translations (hex b (σ.val b) (σ.property b)))
   unfold ChartAssignments
@@ -3924,22 +3924,22 @@ section
 variable {A B : Type} {V : B → Type} {r : ℕ}
 variable (p : ∀ b, V b ↪ (Fin r → Fin 2))
 
-def profileCoordinates (u : Σ b, V b) : Fin r → Fin 2 := p u.1 u.2
+def qb (u : Σ b, V b) : Fin r → Fin 2 := p u.1 u.2
 
-abbrev ProfileChart (C : AnchoredCore A r) :=
+abbrev qE (C : AnchoredCore A r) :=
   {e : (Σ b, V b) ≃ A //
     (∀ u v, C.graph.Reachable (e u) (e v) ↔ u.1 = v.1) ∧
-    ∀ b u v, relativeBits C.coordinate (e ⟨b,u⟩) (e ⟨b,v⟩) =
-      relativeBits (p b) u v}
+    ∀ b u v, qa C.coordinate (e ⟨b,u⟩) (e ⟨b,v⟩) =
+      qa (p b) u v}
 
-abbrev ProfileTrees :=
-  ∀ b, SpanningTrees ((cubeGraph r).comap (p b))
+abbrev qT :=
+  ∀ b, qC ((cubeGraph r).comap (p b))
 
-def chartGraph {C : AnchoredCore A r} (e : ProfileChart p C) (b : B) :
+def chartGraph {C : AnchoredCore A r} (e : qE p C) (b : B) :
     SimpleGraph (V b) :=
   C.graph.comap (fun u => e.val ⟨b,u⟩)
 
-theorem chartGraph_le {C : AnchoredCore A r} (e : ProfileChart p C) (b : B) :
+theorem chartGraph_le {C : AnchoredCore A r} (e : qE p C) (b : B) :
     chartGraph p e b ≤ (cubeGraph r).comap (p b) := by
   intro u v huv
   have h (i : Fin r) : C.coordinate (e.val ⟨b,u⟩) i = C.coordinate (e.val ⟨b,v⟩) i ↔
@@ -3948,7 +3948,7 @@ theorem chartGraph_le {C : AnchoredCore A r} (e : ProfileChart p C) (b : B) :
   obtain ⟨i,hi,hrest⟩ := C.adjacent huv
   exact ⟨i,(not_congr (h i)).mp hi,fun j hj => (h j).mp (hrest j hj)⟩
 
-noncomputable def chartComponentEquiv {C : AnchoredCore A r} (e : ProfileChart p C)
+noncomputable def chartComponentEquiv {C : AnchoredCore A r} (e : qE p C)
     (b : B) (u : V b) :
     V b ≃ C.graph.connectedComponentMk (e.val ⟨b,u⟩) := by
   let f (v : V b) : C.graph.connectedComponentMk (e.val ⟨b,u⟩) :=
@@ -3962,7 +3962,7 @@ noncomputable def chartComponentEquiv {C : AnchoredCore A r} (e : ProfileChart p
     subst j
     exact ⟨w,rfl⟩
 
-theorem chartGraph_isTree {C : AnchoredCore A r} (e : ProfileChart p C)
+theorem chartGraph_isTree {C : AnchoredCore A r} (e : qE p C)
     (h : ∀ b, Nonempty (V b)) (b : B) : (chartGraph p e b).IsTree := by
   obtain ⟨u⟩ := h b
   let c := C.graph.connectedComponentMk (e.val ⟨b,u⟩)
@@ -3971,15 +3971,15 @@ theorem chartGraph_isTree {C : AnchoredCore A r} (e : ProfileChart p C)
       map_rel_iff' := by intro v w; rfl }
   exact g.isTree_iff.mpr (C.forest.isTree_connectedComponent c)
 
-noncomputable def treesFromChart {C : AnchoredCore A r} (e : ProfileChart p C)
-    (h : ∀ b, Nonempty (V b)) : ProfileTrees p :=
+noncomputable def treesFromChart {C : AnchoredCore A r} (e : qE p C)
+    (h : ∀ b, Nonempty (V b)) : qT p :=
   fun b => ⟨chartGraph p e b,chartGraph_le p e b,chartGraph_isTree p e h b⟩
 
-theorem profileGraph_adj {e : (Σ b, V b) ≃ A} {ts : ProfileTrees p}
-    {u v : A} (h : ((sigmaGraph (fun b => (ts b).val)).map e).Adj u v) :
-    (cubeGraph r).Adj (profileCoordinates p (e.symm u)) (profileCoordinates p (e.symm v)) := by
-  have h' := (Iso.map e (sigmaGraph (fun b => (ts b).val))).symm.map_rel_iff.mpr h
-  change (sigmaGraph (fun b => (ts b).val)).Adj (e.symm u) (e.symm v) at h'
+theorem profileGraph_adj {e : (Σ b, V b) ≃ A} {ts : qT p}
+    {u v : A} (h : ((zB (fun b => (ts b).val)).map e).Adj u v) :
+    (cubeGraph r).Adj (qb p (e.symm u)) (qb p (e.symm v)) := by
+  have h' := (Iso.map e (zB (fun b => (ts b).val))).symm.map_rel_iff.mpr h
+  change (zB (fun b => (ts b).val)).Adj (e.symm u) (e.symm v) at h'
   generalize e.symm u = w at h' ⊢
   generalize e.symm v = z at h' ⊢
   rcases w with ⟨i,x⟩
@@ -3989,11 +3989,11 @@ theorem profileGraph_adj {e : (Σ b, V b) ≃ A} {ts : ProfileTrees p}
   subst j
   exact (ts i).property.1 hxy
 
-noncomputable def coreFromProfile (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A) :
+noncomputable def coreFromProfile (ts : qT p) (e : (Σ b, V b) ≃ A) :
     AnchoredCore A r := by
-  let G := sigmaGraph (fun b => (ts b).val)
+  let G := zB (fun b => (ts b).val)
   let F := G.map e
-  let g := profileCoordinates p ∘ e.symm
+  let g := qb p ∘ e.symm
   let φ : G ≃g F := Iso.map e G
   have hacyc : F.IsAcyclic :=
     φ.isAcyclic_iff.mp (sigmaGraph_isAcyclic _ (fun b => (ts b).property.2.isAcyclic))
@@ -4002,13 +4002,13 @@ noncomputable def coreFromProfile (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A) 
   · intro u v huv
     have hg := profileGraph_adj p (e := e) (ts := ts) huv
     obtain ⟨i,hi,his⟩ := hg
-    exact ⟨i,(not_congr (localCoordinates_eq_iff_coord huv.reachable i)).mpr hi,
-      fun j hj => (localCoordinates_eq_iff_coord huv.reachable j).mpr (his j hj)⟩
+    exact ⟨i,(not_congr (qr huv.reachable i)).mpr hi,
+      fun j hj => (qr huv.reachable j).mpr (his j hj)⟩
   · intro u v huv heq
     have hsame := sigmaGraph_reachable _ (huv.map φ.symm.toHom)
     apply e.symm.injective
     change (e.symm u).1 = (e.symm v).1 at hsame
-    change profileCoordinates p (e.symm u) = profileCoordinates p (e.symm v) at heq
+    change qb p (e.symm u) = qb p (e.symm v) at heq
     generalize e.symm u = q at hsame heq ⊢
     generalize e.symm v = z at hsame heq ⊢
     rcases q with ⟨i,x⟩
@@ -4017,51 +4017,51 @@ noncomputable def coreFromProfile (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A) 
     subst j
     exact congrArg (Sigma.mk i) ((p i).injective heq)
 
-theorem coreFromProfile_graph (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A) :
-    (coreFromProfile p ts e).graph = (sigmaGraph (fun b => (ts b).val)).map e := rfl
+theorem coreFromProfile_graph (ts : qT p) (e : (Σ b, V b) ≃ A) :
+    (coreFromProfile p ts e).graph = (zB (fun b => (ts b).val)).map e := rfl
 
-theorem coreFromProfile_reachable (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A)
+theorem coreFromProfile_reachable (ts : qT p) (e : (Σ b, V b) ≃ A)
     (u v : Σ b, V b) :
     (coreFromProfile p ts e).graph.Reachable (e u) (e v) ↔ u.1 = v.1 := by
   rw [coreFromProfile_graph]
-  let φ := Iso.map e (sigmaGraph (fun b => (ts b).val))
+  let φ := Iso.map e (zB (fun b => (ts b).val))
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hm := h.map φ.symm.toHom
     apply sigmaGraph_reachable (fun b => (ts b).val)
     simpa [φ] using hm
   · exact ((sigmaGraph_reachable_iff _ (fun b => (ts b).property.2.connected) u v).mpr h).map φ.toHom
 
-noncomputable def chartFromProfile (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A) :
-    ProfileChart p (coreFromProfile p ts e) := by
+noncomputable def chartFromProfile (ts : qT p) (e : (Σ b, V b) ≃ A) :
+    qE p (coreFromProfile p ts e) := by
   refine ⟨e,coreFromProfile_reachable p ts e,?_⟩
   intro b u v
-  change relativeBits (localCoordinates _ (profileCoordinates p ∘ e.symm))
+  change qa (localCoordinates _ (qb p ∘ e.symm))
     (e ⟨b,u⟩) (e ⟨b,v⟩) = _
-  have h := relativeBits_eq_of_edges
-    (f := localCoordinates _ (profileCoordinates p ∘ e.symm))
-    (fun _ _ h i => localCoordinates_eq_iff_coord h.reachable i)
+  have h := zJ
+    (f := localCoordinates _ (qb p ∘ e.symm))
+    (fun _ _ h i => qr h.reachable i)
     ((coreFromProfile_reachable p ts e ⟨b,u⟩ ⟨b,v⟩).mpr rfl)
   funext i
   have hi := congrFun h i
-  change (localCoordinates (coreFromProfile p ts e).graph (profileCoordinates p ∘ e.symm)
+  change (localCoordinates (coreFromProfile p ts e).graph (qb p ∘ e.symm)
       (e ⟨b,u⟩) i : ZMod 2) +
-      localCoordinates (coreFromProfile p ts e).graph (profileCoordinates p ∘ e.symm)
+      localCoordinates (coreFromProfile p ts e).graph (qb p ∘ e.symm)
       (e ⟨b,v⟩) i =
-    (profileCoordinates p (e.symm (e ⟨b,u⟩)) i : ZMod 2) +
-      profileCoordinates p (e.symm (e ⟨b,v⟩)) i at hi
+    (qb p (e.symm (e ⟨b,u⟩)) i : ZMod 2) +
+      qb p (e.symm (e ⟨b,v⟩)) i at hi
   rw [e.symm_apply_apply,e.symm_apply_apply] at hi
   exact hi
 
-theorem chartTree_of_profile (ts : ProfileTrees p) (e : (Σ b, V b) ≃ A)
+theorem chartTree_of_profile (ts : qT p) (e : (Σ b, V b) ≃ A)
     (h : ∀ b, Nonempty (V b)) :
     treesFromChart p (chartFromProfile p ts e) h = ts := by
   funext b
   apply Subtype.ext
   ext u v
-  have hi := (Iso.map e (sigmaGraph (fun b => (ts b).val))).map_rel_iff (a := ⟨b,u⟩) (b := ⟨b,v⟩)
+  have hi := (Iso.map e (zB (fun b => (ts b).val))).map_rel_iff (a := ⟨b,u⟩) (b := ⟨b,v⟩)
   exact hi.trans (sigmaGraph_adj_same (fun b => (ts b).val) b u v)
 
-theorem coreFromProfile_ofChart {C : AnchoredCore A r} (e : ProfileChart p C)
+theorem coreFromProfile_ofChart {C : AnchoredCore A r} (e : qE p C)
     (h : ∀ b, Nonempty (V b)) :
     coreFromProfile p (treesFromChart p e h) e.val = C := by
   let ts := treesFromChart p e h
@@ -4070,10 +4070,10 @@ theorem coreFromProfile_ofChart {C : AnchoredCore A r} (e : ProfileChart p C)
     rw [coreFromProfile_graph]
     obtain ⟨⟨b,x⟩,rfl⟩ := e.val.surjective u
     obtain ⟨⟨c,y⟩,rfl⟩ := e.val.surjective v
-    have hi : ((sigmaGraph (fun b => (ts b).val)).map e.val).Adj
+    have hi : ((zB (fun b => (ts b).val)).map e.val).Adj
           (e.val ⟨b,x⟩) (e.val ⟨c,y⟩) ↔
-        (sigmaGraph (fun b => (ts b).val)).Adj ⟨b,x⟩ ⟨c,y⟩ :=
-      (Iso.map e.val (sigmaGraph (fun b => (ts b).val))).map_rel_iff
+        (zB (fun b => (ts b).val)).Adj ⟨b,x⟩ ⟨c,y⟩ :=
+      (Iso.map e.val (zB (fun b => (ts b).val))).map_rel_iff
     rw [hi]
     constructor
     · rintro ⟨heq,hxy⟩
@@ -4087,7 +4087,7 @@ theorem coreFromProfile_ofChart {C : AnchoredCore A r} (e : ProfileChart p C)
       exact ⟨rfl,huv⟩
   apply AnchoredCore.ext_graph_coordinates hgraph
   change localCoordinates (coreFromProfile p ts e.val).graph
-    (profileCoordinates p ∘ e.val.symm) = C.coordinate
+    (qb p ∘ e.val.symm) = C.coordinate
   rw [hgraph]
   apply localCoordinates_unique _ C.rooted
   intro u v huv i
@@ -4096,14 +4096,14 @@ theorem coreFromProfile_ofChart {C : AnchoredCore A r} (e : ProfileChart p C)
   have heq := (e.property.1 ⟨b,x⟩ ⟨c,y⟩).mp huv.reachable
   change b = c at heq
   subst c
-  change profileCoordinates p (e.val.symm (e.val ⟨b,x⟩)) i =
-    profileCoordinates p (e.val.symm (e.val ⟨b,y⟩)) i ↔ _
+  change qb p (e.val.symm (e.val ⟨b,x⟩)) i =
+    qb p (e.val.symm (e.val ⟨b,y⟩)) i ↔ _
   rw [e.val.symm_apply_apply,e.val.symm_apply_apply]
   exact (relativeBits_eq_iff.mp (congrFun (e.property.2 b x y) i)).symm
 
 noncomputable def chartedCoresEquiv (h : ∀ b, Nonempty (V b)) :
-    (Σ C : AnchoredCore A r, ProfileChart p C) ≃
-      ProfileTrees p × ((Σ b, V b) ≃ A) where
+    (Σ C : AnchoredCore A r, qE p C) ≃
+      qT p × ((Σ b, V b) ≃ A) where
   toFun x := (treesFromChart p x.2 h, x.2.val)
   invFun x := ⟨coreFromProfile p x.1 x.2,chartFromProfile p x.1 x.2⟩
   left_inv x := by
@@ -4128,7 +4128,7 @@ def TreeCountTable.get (tree : TreeCountTable) (key : ℕ) : Option ℤ :=
     if key < k then left.get key else if k < key then right.get key else some c
 
 -- Each entry has a graph key above its count, class, and permutation index.
-def decodeCountTree (data width : ℕ) : ℕ → ℕ → ℕ → TreeCountTable
+def zW (data width : ℕ) : ℕ → ℕ → ℕ → TreeCountTable
   | 0, _, _ => .empty
   | depth + 1, start, length =>
     if length = 0 then .empty else
@@ -4137,46 +4137,46 @@ def decodeCountTree (data width : ℕ) : ℕ → ℕ → ℕ → TreeCountTable
       let entry := (data >>> (width*atIndex)) &&& ((1 <<< width)-1)
       .node (entry >>> 21) ((entry >>> 14) &&& 127 : ℕ)
         ((entry >>> 8) &&& 63) (entry &&& 255)
-        (decodeCountTree data width depth start half)
-        (decodeCountTree data width depth (atIndex+1) (length-half-1))
+        (zW data width depth start half)
+        (zW data width depth (atIndex+1) (length-half-1))
 
 def tableWitnessChunk0 : TreeCountTable :=
-  decodeCountTree
+  zW
     0xc04242024e41406c04241084e3cd16c04241044e41408c0424080ce3ce1cc04240414e3ce24c04142024e3cd0ec04141044e3cd14c0414080ce3ce1bc04140414e3ce23c0024282cec8f01c0004482ce3ce07c00044434e3ce1ec0004282ce3ce06c00042434e3ce1dc0004188ce3ce14c0004184ce3ce0dc00041494e3ce20c00041454e3ce1f80c20082ce3ce0880c20002ce1110280c10101ce3ce0080c08200ce1950280c08008ce1120480c04400ce1950480c04004ce1120280c00201ce1110180c00101ce1100080c00084ce1120180c00082ce110038080c100ce111068080c080ce111048080c0424e1110b8080c0414e111084082c400ce414024082c2024e3ce274082c2014e3ce254082c1044e3ce2a4082c100ce3cd064082c0844e3ce294082c080ce3cd044082c0484e414094082c0424e3cd0c4082c0414e3cd0a041031024c3c70d041031014c3c70b041030844c3c71004103080cc3c706041030444c3c70f04103040cc3c704041030224c3c70c041030214c3c70904102040cc18c00040851024c3c70e040850844c3c71104085040cc3c705040850214c3c70a04082001cc1090104080081cc1090004005042cc3c702040031024c10b05040030844c10b0704003080cc1080404003040cc10b00040030224c10806040030214c10b0204001142cc3c701040011234c3c707040010c4cc3c703040010a54c3c70801c20201ce3cd0201c20101ce3cd0101c10400ce1950701c10101ce3cd0001c08400ce1950601c08200ce1950101c04008ce1130301c04004ce1130201c00084ce1130101c00082ce1130000184081cc3c70000184001cc1080200182100cc18c0100182001cc1080100181004cc1090500181002cc1090400180081cc1080000180042cc10903001031014c10b0300103080cc10b01001030444c10b0600103040cc10803001030224c10b04001030214c1080500101042cc1090200010801ca1050100010400ca0460200010041ca1050000010020ca0460100007100cc10a0200007080cc10a0100007040cc10a00000070244c10a05000070224c10a04000070214c10a0300000c40ca1050400000c20ca1050300000c124a1050600000c114a1050500000820ca0460000000422ca1050200000110c81040000000109481040100000100c80430100000010c80430000000001c80420000000000c604100000000004404000
     60 8 0 117
 
 def tableWitnessChunk1 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x804030804006811302c0201820400340898260100c080403a07b60100806020400d019f06804030080026808e82c0201800040b404740e00808160804a07ae39004040b0401503d71780202058102281eb90c010102c080340f5c4200808160208a07ae41004040b0100d03d70d80202058041281eb8d4010102c020540f5c550102c200803a1c340a80816100201d0e1a034040b020800682f1862020580840034178c2d0102c020021a08420680816000804d03db074040b000401681ed8120205800102340f70110102c000411a07b80680816000104d03d7084040b000081681eb8381020308020b3b23c08081018400099c79c2604080c20002ce3ce0c02040608080e76478001020304002338f3860081018200039c79c0a04080c08208cec8f0402040604004671e70b81020302000738f3810081018088099d91e0604080c04004ce3ce1202040602001671e70581020300101338f3844081018008059c79c1404080c00208ce3ce1602040600100e71e70181020300042338f3854081018002039c79c0404080c00084ce3ce0f02040600041671e70481020007101138f38b0081000388049c79c500408001c2084e3ce300204000e100671e68401020007042138f38b8081000382019c79a0a0408001c080ce414000204000e022271e68901020007010938f342c081000380829c828060404000c2024e1110d020200060822708887810100030403384441c080800180849c222180400101c4044e3ce2b0200080e200a71e71301000407082138f38bc080020384019c79a0e0400101c100ce414010200080e044271e71681000407020338f340c080020380889c79a220400101c0424e414040200080e020a71e68481000308021338f3838080018401019c32a0004000c20004ce1110302000608080e71e7008100030400233844814080018200039c2200404000c08200ce1950302000602202671e7080100030110033865414080018080099c2200804000c00208ce1120302000600100e7088008100030004073844400080018001059c224000400080c2014e1110a0200040604227088870100020302033844414080010180829c2221201c10080403d0d960000e0801840128213820070400c10094109c0403820060410a084e1401c10030204504270700e04080000e80cf010070200c10094109c0003810060408a084e0c01c04001001d019e0100e0108840128213828070084410094109c0c03804220410a084e1601c02110204504270900e0104820128213810070082408114109c2003804000023a02300401c00040801d019e0000e00010004e808c008070000008174046000001820188049c79a1e000c100c2024e4140500060806084271e68a800304030411390501c001820181019c79c34000c100c0414e3ce2200060406101271e68680030203041138f344c001810181019c79c32000c080c0414e3ce21
     73 8 0 116
 
 def tableWitnessChunk2 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x8000200008986686cb01c0001000044a3543658360000800021a25a1b2c050000400010c9350d960c800020000858a686cb0240001000042a554365838e040100382008a5e5c2870200801c080852f2e1b38100200e1002297970a9c0801007020414bcb890e020200182008a4c620470101000c0808526310838080200e2002297970b1c0401007020814bcb8b4e010200184008a4c620870081000c0810526310b380404006200229318829c020200302081498c434e008001184008a485e0670040008c10045242f01380200046040829217849c010002302021490bc1ce008000988008a485e0a70040004c08205242f0b380001026080229217801c000081302021490bc18e000040588008a485e0870000202c20045242f02380001016041029217851c000080b02041490bc2003020100e2008a1c343e018100807100250e206600c08040384022870d0f006040201c2005438814c03020100e0820a1c3452018100807040850e1a2200c0804038200686cb05006040201c0841438821803020100e0401a1c3410018100807010850e207a00c08040380806870d03006040201c0211436586803020100e0104a1c3420018100807008150e1a0c00c0800038402282110a006040001c1021410886403020000e0201a0844020181000070081504220400c0408018802282f18b006020400c20114178c500301020060820a0bc6360180810030408505e31800c0408018100682f183006020400c04034178c100301020060104a0bc6220180810030081505e30e00c0400038802282110b006020001c1041410887403010000e0201a0844000180800070081504220300c0200098802281eb92806010004c201141084280300800260820a07ae560180400130408504210d00c0200098100681eb88806010004c040341084140300800260104a07ae360180400130081504210800c02000588022821086006010002c1041410843c0300800160201a08420801804000b0081504210700c0004038802282110a806000201c1041410887003000100e0401a0844040180008070082504220500c00020588022821085806000102c201140f5c900300008160820a08421c01800040b0408503d72a00c00020581006821083006000102c040340f5c380300008160104a08421201800040b0081503d71600c0000018902681ed83006000000c421940f70300300000061209a07b6080180000030885503dc0b00c0000018308681ee02806000000c142340f70080300000060924a07b6180180000030489503db0b0080608040281687100200403040142009410a00802018200a0804a0844100100c100502085042806008060802810228211080040304000081740f5c0c0201810200201a044c040100c0803040250422060080604018102282110700403010442009410a00c0201808220804a0844160100c0411020850428070080602088102282110980403010004403404940c0201808000023a0232060100c02090402504220900806010481022821108804030080040074067c0c0201804000221a033c060100c00080403d03d7000080600020480680cf02804030001020074067c000201800040211a024a020100c00020009d011901
     81 8 0 116
 
 def tableWitnessChunk3 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x8000608020480682f1814000304010040340898020001820040013a07ae090000c10020001d019f048000608008201682f1804000302044200941088360001810220804a0850030000c08110208504221880006040881022821402c000302044000340494160001810062010a0844350000c08030810504221e80006040182012821103c00030200c0811410883e0001810060001a023a170000c08001100d0125048000604000201e81eb8140003020000c1340f70060001810000023a0232090000c04100108d05e30180006020800806811300c0003010044003408981a0001808001003a033e050000c02100009d03d7058000601080000e80cf82c0003008244021410886e0001804121020a08443f0000c02090402504220a800060104810228211094000300824004340f701e0001804020021a033c090000c02000900d011d0a80006000880046808e83c000300020140b40f70020001800100807a07ae030000c00080110d0125028000600040008e808c8140003000142003406781a0001800081003a033e030000c00030008d01240180006000100846808e834000300004081340494020001800000a05a023a050000c00000304d011d048000600000102e808c80400020184010034089812000100c100205a07b6030000806041000d02260880004030100046808e84400020180420034067c1e000100c000403a023a0100004140b100850e207d800020a058800a870d07c00010502c204143882260000828161001a1c341500004140b040250e205c800020a058200a870d07400010502c081143881c20000828160401a1c341300004140b011050e1a27800020a0580822870d0c400010502c040343658160000828160110a1c344100004140b008250e1a11800020a058040a86cb07c0001048344021438820a00008241a1020a1c411d00004120d040250e205e8000209068102287103940001048340403436581e00008241a0102a1b2c23000041009140a50e205680002080489062871034c0001040243049438816a0000820121428a1c40db0000410090502d0e20008000208048241a87101940001040240c134388026000082012050aa1c406f000040c13100850e207f80002060984082871045c00010304c100943881760000818260408a1c40e3000040c130100d0d96068000206098040a86cb0840001028544021438820e00008142a1020a1c411f000040a15040250e205f80002050a81022871039c0001028540403436582200008142a0102a1b2c25000040811140a50e20578000204088906287103540001020443049438816e0000810221428a1c40dd0000408110502d0e20018000204088241a871019c0001020440c13438802a000081022050aa1c4071000040403140a50e205480002020189062871033c00010100c442343880460000808062112a1c407b0000404030c1250e2058800020201850a2871035c00010100c244343880620000808061122a1c4085000040205140a50e20558000201028906287103440001008144423438804a00008040a2112a1c407d0000402050c1250e2059800020102850a287103640001008142443438806600008040a1122a1c4087000040001150ad0d9601
     81 8 0 116
 
 def tableWitnessChunk4 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x8080600008441a87101b40403000041443438805e0201800020a05a1c40050100c0001049150e20418080600008241a87101a40403000040c2343880420201800020609a1c40170100c0001028950e203c8080600008142a87101cc04020100c40214178c660201008062008a0bc62b0100804030810505e31c8080402018401282f189404020100c10414178c6a0201008060802a0bc61f0100804030208505e3178080402018100682f182c04020100c04114178c4e0201008060201a0bc6070100804030082505e3108080402018040a82f186c040003840002340f6c2a020001c200009a07b611010000e080201d0e1a028080007040008681ee05404000381008074386806020001c080021a07b813010000e020800d05e3098080007010200682f1844040003804002340f5c2e020001c020009a07ae13010000e000102d0421008040a08048804286cb124020504024204143658aa0102820120804a1c40c3008141009020450e20758040a08048080687101740205040240205438813a0102810222010a1b2c4d008140811081050d962c8040a040882012871031c020502044081143881de0102810220201a1c4063008140811008150e20518040a020188042871040c02050100c204143882360102808060804a1b2c2b008140403020450d961c8040a020180806871013c02050100c0205438811e01028040a2010a1c410b008140205081050e20918040a01028201286cb0bc0205008140811436587a01028040a0201a1c4055008140205008150e204a8040a00008884687100a4020500004422543881020102800021221a1c4037008140001089150e20458040a000082816871001c020500004120d43880d60102800020609a1c4019008140001028550e203a8040400038402281eb91c02020001c200940f5c7601010000e0810a07ae530080800070400d03d7138040400038104281eb93c02020001c080340f5c3e01010000e0108a07ae3f0080800070082503d7198040004038402281eb91402000201c200540f5c6201000100e0810a07ae510080008070400d03d7128040004038084281eb93402000201c040340f5c3201000100e0108a07ae3d0080008070081503d71480400030801006811301c020001820041340f6c16010000c080011a023a130080006021000d0226078040003008400680cf844020001800100740474060002808162010a1c40fd00014040b100250e1a178000a020584082871045400050102c2003438682e0002808160804a1c342500014040b040150e20528000a020581082870d14400050102c081143868660002808160401a1b2c1300014040b010450e206f8000a020580806870d03c00050102c022143868860002808160104a1b2c2700014040b008150e1a0d8000807080001681ed81c00040382010074386812000201c081001a0bc615000100e040201d0e1a008000807010200682f183c000403808004340f7022000201c020011a07ae15000100e010004d0421028000807000804681ed84c000403800204340f701a000201c000209a084203000100e000102d03d706800060804840128211064000304024100b43880220001820120804a0850010000c100902085042217
     81 8 0 116
 
 def tableWitnessChunk5 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x8030040004c400852430058030040004c102052430088030000801c1004524290d8030000801c080852429138030000401c20045242c028030000401c08105242c068030000204c10045242a068030000204c08085242a0a8030000202c40085242c058030000202c10205242c0880200c0400c0802524290380200c0400c0404524290980200c010240802524290580200c010240404524290b40202c1000c200852f2d4740202c1000c200452f2d3d40202c1000c101052f2d5540202c1000c100252f2e0940202c1000c081052f2d4f40202c1000c080252f2e0340202c1000c040852f2e1840202c1000c040452f2e0f40202c01084200852f2d4c40202c01084200452f2d3e40202c01084101052f2d5a40202c01084100252f2e0b40202c01084081052f2d5040202c01084080252f2e0740202c01084040852f2e1a40202c01084040452f2e13010100c1009100850d9623010100c1009081050d9629010100c1009040250e2060010100c1009020450e2074010100c10090100d0e202d010100c1009008150e204d010100c1005100850e1a24010100c1005100450d961f010100c1005081050e1a2b010100c1005080250e2064010100c1005041050d9627010100c1005040250e1a14010100c1005020850e207b010100c1005020450e1a1b010100c10050100d0e202b010100c1005008150e204b010100c10010900d0e2023010100c10010500d0e2021010100c0811100850d9625010100c0811081050d962b010100c0811040250e2062010100c0811020450e2076010100c08110100d0e2030010100c0811008150e2050010100c0803100850e1a23010100c0803100450e2078010100c0803081050e1a2a010100c0803080250d9618010100c0803041050e2087010100c0803040250e1a13010100c0803020850d9621010100c0803020450e1a1a010100c08030100d0e2028010100c0803008150e2048010100c08011100d0e2025010100c08010300d0e201f010100c0411100850e1a26010100c0411100450d9620010100c0411081050e1a2d010100c0411080250e2065010100c0411041050d9628010100c0411040250e1a16010100c0411020850e207c010100c0411020450e1a1d010100c04110100d0e202f010100c0411008150e204f010100c0403100850e2080010100c0403081050e208c010100c0403040250d9614010100c0403020450d961b010100c04030100d0e2026010100c0403008150e2046010100c04011100d0e2024010100c04010300d0e201e010100c0209100850e1a25010100c0209100450e2079010100c0209081050e1a2c010100c0209080250d9619010100c0209041050e2088010100c0209040250e1a15010100c0209020850d9622010100c0209020450e1a1c010100c02090100d0e202c010100c0209008150e204c010100c0205100850e2084010100c0205081050e2090010100c0205040250d9616010100c0205020450d961d010100c02050100d0e2029010100c0205008150e2049010100c02010900d0e2022010100c02010500d0e2020010100c00110108d0e2016010100c00110104d0e200f010100c00090110d0e201d010100c00090102d0e2007010100c00050110d0e201c010100c00050102d0e2006010100c00030108d0e2015010100c00030104d0e200e010100c00011108d0e2013010100c00011104d0e200d010100c0001108950e203f010100c0001108550e203b010100c00010910d0e201a010100c00010902d0e2005
     88 8 0 116
 
 def tableWitnessChunk6 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x8000181001026040429796a0c0000c080080304011498c40200006040040181010a4c620d000030200004c2004524291080001810000260408292148b40000c0401007100414bcb56e00006020080384040a5e5abf000030100008c20045242a09800018080004608022921800c0000c040002302041490a83600006020001181010a486009000030100001c10045242c01800018080000e0404292160240000c020200310041498c43200006010100184040a4c621f000030041004c100452f2d3b8000180208026040429796a140000c010400304011498c40600006008200181010a4c620f000030040004c40105242c07800018020002610102921604c0000c000202304011490c00200006000101181010a486007000030000801c10045242c00800018000400e04042921601c0000c000100708011490a43e00006000080381020a48522b000030000202c40105243007800018000101610102921804c0000c000080b08011490a82200006000040581020a4854190000200c0801408025242904800010060400a02022921485400008030081102009490a41a00004018040880808a485218701000c08009040085503400380800604004810082a81a021c0400300808410021540d008e0200180404204020aa0680c700204408009040085503401380102204004810082a81a029c0081100808410021540d00ce0040880404204020aa0680e00c0400c10024200852f2e1e0060200608012080829797138030100302009080214bcb87001808018100482020a5e5c4a00c0400c080240200d2f2d0c00602006040120080a9796920030100301021080214bcb88801808018081082020a5e5c5600c0400c04044200852f2e200060200602022080829797148030100301011008034bcb43801808018080880202a5e5a4c00c0400c0200c200852f2d450060200601006080829796a98030100300405080214bcb52801808018020282020a5e5ab000c0400c000042208d2f2d0000602006000021084a97968c0030100300001048434bcb40801808018000082222a5e5a3400c04000070400008d2429020060200003810000869215028030100001c0001007490a404018080000e0000405a48540600c0102410024200852f2e1f0060081208012080829797140030040902009080214bcb87401802048100482020a5e5c4c00c01024080240200d2f2d0d00600812040120080a9796928030040901021080214bcb88c01802048081082020a5e5c5800c0102404044200852f2e210060081202022080829797150030040901011008034bcb43c01802048080880202a5e5a4e00c010240200c200852f2d460060081201006080829796aa0030040900405080214bcb52c01802048020282020a5e5ab200c01024000042208d2f2d0100600812000021084a97968c8030040900001048434bcb40c01802048000082222a5e5a3600c01000130400008d242a040060080009810000869215810030040004c0001007490a80401802000260000405a48560200c000041202c200852f2d430060000209016080829796a8803000010440d080214bcb52001800008220682020a5e5aac00c000040608c200852f2d440060000203046080829796a90030000101425080214bcb524018000080a1282020a5e5aae00c00000030400409d2429000060000001820010569215010030000000c0801047490a80001800000060400425a485600008030200202c200452f2d3c0040181001016040829796a700200c080000b04011490a43801006040000581010a485228008030100401c400852f2d4d004018080200e081029796af00200c020200310021498c42401006010100182040a4c621c008030080008c2004524300200401804000460802292150380200c020002302041490c01801006010001181010a485416008030041000c20045263103
     97 8 0 116
 
 def tableWitnessChunk7 : TreeCountTable :=
-  decodeCountTree
+  zW
     0x8000060200481001208010aa0641b00000c0400902002408041540c8660000180801201010820042a81908c000030100240202102010550321d8000060100881001208010aa0641f00000c0201102002408041540c86e0000180402201010820042a81909c000030080440202102010550321f8000060100182004208010aa0642900000c0200304008408041540c8820000180400604020820042a8190b40000300800c080410201055032228000060040482004208010aa0642b00000c0080904008408041540c8860000180101204020820042a8190bc00003002024080410201055032230030080000381002202004aa064000060100000702004402011540c81800c0200000e02010808012a8190100180400001c040210080455032080030040000382002202004aa064020060080000704004402011540c81c00c0100000e02020808012a8190180180200001c040410080455032090030020000981002202004aa066000060040001302004402011540cc1800c0080002602010808012a8198100180100004c040210080455033080030020000582002202004aa066020060040000b04004402011540cc1c00c0080001602020808012a8198180180100002c040410080455033090030000100382002204004aa064080060000200704004402021540c82800c0000400e02020810012a8190280180000801c0404100808550320b0030000080582002204004aa066080060000100b04004402021540cc2800c0000201602020810012a8198280180000402c0404100808550330b0020060200281001208010aa0641800400c0400502002408041540c8600080180800a01010820042a819080010030100140202102010550321c0020060080881001208010aa0641c00400c0101102002408041540c8680080180202201010820042a819090010030040440202102010550321e0000201006040000980401a5e5a12000040200c0800013004054bcb484000080401810000160100697968380001008030200002c010152f2d1f0000201006020001180401a5e5a16000040200c0400023004054bcb48c0000804018080000e0100697968280001008030100001c010152f2d1d0000201006010001180401a5e5a14000040200c0200023004054bcb4880000804018040000e0100697968200001008030080001c010152f2d1c0000201006008000980401a5e5a10000040200c0100013004054bcb480000080401802000160100697968300001008030040002c010152f2d1e0000201006000200980801a5e5a2a000040200c0004013004094bcb4b4000080401800080160200697968980001008030001002c010252f2d2b0000201006000101180801a5e5a2e000040200c0002023004094bcb4bc0000804018000400e0200697968880001008030000801c010252f2d290000201006000081180801a5e5a2c000040200c0001023004094bcb4b80000804018000200e0200697968800001008030000401c010252f2d280000201006000040980801a5e5a28000040200c0000813004094bcb4b0000080401800010160200697968900001008030000202c010252f2d2a0000201000038200881004a5e5a6200004020000704011010114bcb4dc00008040000e0801204012979698000010080001c10024040452f2d360000201000038101081004a5e5a6600004020000702021010114bcb4e400008040000e0400604012979701000010080001c0800c040452f2e0e0000201000038081081004a5e5a6400004020000701021010114bcb4e000008040000e0200604012979700800010080001c0400c040452f2e0d0000201000038020881004a5e5c0c00004020000700411010114bcb84800008040000e0081204012979702800010080001c01024040452f2e110000200800018100482004a48520e0000401000030200901021490a4440000802000060202208012921484000010040000c04044040852429120000200008038200282004a5e5a6800004000100704005010214bcb4fc00008000200e0400608012979704000010000401c0800c040852f2e170000200008038080188020a5e5ab800004000100701003080814bcb58000008000200e0200604012979700000010000401c0400c040452f2e0c0000200008038041082004a5e5a6a00004000100700821010214bcb50000008000200e0082208012979705000010000401c01044040852f2e190000200008038020488020a5e5aba00004000100700409080814bcb58400008000200e0081204012979702000010000401c01024040452f2e10
     115 8 0 116
 
@@ -4209,17 +4209,17 @@ def join (groups : Array ℕ) (e : Edge) : Array ℕ :=
   let b := groups[e.2]!
   groups.map fun c => if c == b then a else c
 
-def components (n : ℕ) (edges : List Edge) : Array ℕ :=
+def qJ (n : ℕ) (edges : List Edge) : Array ℕ :=
   edges.foldl join (List.range n).toArray
 
 def connected (n : ℕ) (edges : List Edge) : Bool :=
-  let groups := components n edges
+  let groups := qJ n edges
   0 < n && groups.all (· == groups[0]!)
 
-def xorShift (s : Shape) (z : ℕ) : Shape :=
+def qh (s : Shape) (z : ℕ) : Shape :=
   (s.map (· ^^^ z)).insertionSort (· ≤ ·)
 
-def shapeEdges (r : ℕ) (s : Shape) : List (Edge × ℕ) :=
+def qg (r : ℕ) (s : Shape) : List (Edge × ℕ) :=
   (pairs s.length).flatMap fun (a, b) =>
     let diff := s[a]! ^^^ s[b]!
     ((List.range r).filter (fun c => diff == 2 ^ c)).map fun c => ((a, b), c)
@@ -4234,9 +4234,9 @@ def shapes (r : ℕ) : List Piece :=
   let cube := List.range (2 ^ r)
   (List.range (r + 3)).flatMap fun k =>
     (choose (k + 2) cube).filterMap fun s =>
-      let orbit := cube.map (xorShift s)
+      let orbit := cube.map (qh s)
       if orbit.all (fun s' => compare s s' != .gt) then
-        let edges := shapeEdges r s
+        let edges := qg r s
         let trees := (choose (s.length - 1) edges).filterMap fun es =>
           if connected s.length (es.map Prod.fst) then
             some ((List.range r).map fun c => (es.filter fun e => e.2 == c).length)
@@ -4245,7 +4245,7 @@ def shapes (r : ℕ) : List Piece :=
           some ⟨s, (orbit.filter (· == s)).length, edges.map Prod.fst, trees⟩
       else none
 
-def pieceMultisets : ℕ → List Piece → ℕ → List (List Piece)
+def zT : ℕ → List Piece → ℕ → List (List Piece)
   | 0, _, h => if h = 0 then [[]] else []
   | fuel + 1, pieces, h =>
     if h = 0 then [[]] else
@@ -4256,7 +4256,7 @@ def pieceMultisets : ℕ → List Piece → ℕ → List (List Piece)
       | p :: ps =>
         let cost := p.shape.length - 1
         if 0 < cost ∧ cost ≤ h then
-          (pieceMultisets fuel (p :: ps) (h - cost)).map (p :: ·)
+          (zT fuel (p :: ps) (h - cost)).map (p :: ·)
         else []
 
 def multiplicities : List Piece → List ℕ → ℕ
@@ -4304,7 +4304,7 @@ def spanningTreeCount (n : ℕ) (es : List Edge) : ℤ :=
   (treeCounts.get (16 * code + n)).getD 0
 
 def localGroups (t : ℕ) (F : List Link) : List (List ℕ) :=
-  let labels := components t (F.map fun e => (e.src, e.dst))
+  let labels := qJ t (F.map fun e => (e.src, e.dst))
   ((List.range t).filter fun i => labels[i]! == i).map fun i =>
     (List.range t).filter fun j => labels[j]! == i
 
@@ -4337,7 +4337,7 @@ def term (r : ℕ) (ps : List Piece) (F : List Link) (count : ℕ) : ℚ :=
 
 def row (r v : ℕ) : List ℚ :=
   (List.range 6).map fun e =>
-    ((pieceMultisets (r + 3) (shapes r) (r + 3)).map fun ps =>
+    ((zT (r + 3) (shapes r) (r + 3)).map fun ps =>
       let count := ((targets r).map (multiplicities ps)).sum
       if count == 0 || v != r + 3 + ps.length then 0
       else
@@ -4350,13 +4350,13 @@ section
 namespace A355997.Local
 
 open SimpleGraph
-def pairGraph (n : ℕ) (es : List Edge) : SimpleGraph (Fin n) :=
+def qG (n : ℕ) (es : List Edge) : SimpleGraph (Fin n) :=
   fromEdgeSet {e | ∃ u v : Fin n, (u.val,v.val) ∈ es ∧ e = s(u,v)}
 
-theorem pairGraph_adj_iff {n : ℕ} {es : List Edge} {u v : Fin n} :
-    (pairGraph n es).Adj u v ↔
+theorem qX {n : ℕ} {es : List Edge} {u v : Fin n} :
+    (qG n es).Adj u v ↔
       u ≠ v ∧ ((u.val,v.val) ∈ es ∨ (v.val,u.val) ∈ es) := by
-  rw [pairGraph, fromEdgeSet_adj]
+  rw [qG, fromEdgeSet_adj]
   constructor
   · rintro ⟨⟨a, b, hab, he⟩, hn⟩
     rw [Sym2.eq_iff] at he
@@ -4367,14 +4367,14 @@ theorem pairGraph_adj_iff {n : ℕ} {es : List Edge} {u v : Fin n} :
     · exact ⟨⟨u,v,hab,rfl⟩,hn⟩
     · exact ⟨⟨v,u,hab,Sym2.eq_swap⟩,hn⟩
 
-theorem pairGraph_nil (n : ℕ) : pairGraph n [] = ⊥ := by
+theorem pairGraph_nil (n : ℕ) : qG n [] = ⊥ := by
   ext u v
-  simp [pairGraph_adj_iff]
+  simp [qX]
 
 theorem pairGraph_append_singleton {n : ℕ} (es : List Edge) (u v : Fin n) :
-    pairGraph n (es ++ [(u.val,v.val)]) = pairGraph n es ⊔ edge u v := by
+    qG n (es ++ [(u.val,v.val)]) = qG n es ⊔ edge u v := by
   ext a b
-  simp only [pairGraph_adj_iff, List.mem_append, List.mem_singleton, Prod.mk.injEq,
+  simp only [qX, List.mem_append, List.mem_singleton, Prod.mk.injEq,
     sup_adj, edge_adj]
   constructor
   · rintro ⟨hne, (h | h) | (h | h)⟩
@@ -4444,35 +4444,35 @@ theorem getD_join {n : ℕ} (xs : Array ℕ) (a b v : Fin n)
   rw [getElem!_pos (xs.map f) v.val hm, Array.getElem_map]
   simp [f, merge, getElem!_pos xs v.val hv]
 
-theorem components_size (n : ℕ) (es : List Edge) : (components n es).size = n := by
+theorem qz (n : ℕ) (es : List Edge) : (qJ n es).size = n := by
   induction es using List.reverseRecOn with
-  | nil => simp [components]
+  | nil => simp [qJ]
   | append_singleton es e ih =>
-    simpa [components, List.foldl_append, join_size] using ih
+    simpa [qJ, List.foldl_append, join_size] using ih
 
 theorem components_append_singleton (n : ℕ) (es : List Edge) (e : Edge) :
-    components n (es ++ [e]) = join (components n es) e := by
-  simp [components, List.foldl_append]
+    qJ n (es ++ [e]) = join (qJ n es) e := by
+  simp [qJ, List.foldl_append]
 
 theorem components_eq_iff (n : ℕ) (es : List Edge)
     (h : ∀ e ∈ es, e.1 < n ∧ e.2 < n) (u v : Fin n) :
-    (components n es)[u.val]! = (components n es)[v.val]! ↔ (pairGraph n es).Reachable u v := by
+    (qJ n es)[u.val]! = (qJ n es)[v.val]! ↔ (qG n es).Reachable u v := by
   induction es using List.reverseRecOn generalizing u v with
   | nil =>
-    have hu : u.val < (components n []).size := by rw [components_size]; exact u.isLt
-    have hv : v.val < (components n []).size := by rw [components_size]; exact v.isLt
-    rw [getElem!_pos (components n []) u.val hu, getElem!_pos (components n []) v.val hv, pairGraph_nil]
-    simp [components, Fin.ext_iff]
+    have hu : u.val < (qJ n []).size := by rw [qz]; exact u.isLt
+    have hv : v.val < (qJ n []).size := by rw [qz]; exact v.isLt
+    rw [getElem!_pos (qJ n []) u.val hu, getElem!_pos (qJ n []) v.val hv, pairGraph_nil]
+    simp [qJ, Fin.ext_iff]
   | append_singleton es e ih =>
     obtain ⟨a, b⟩ := e
     have he := h (a,b) (by simp)
     let a' : Fin n := ⟨a,he.1⟩
     let b' : Fin n := ⟨b,he.2⟩
     have hrest : ∀ e ∈ es, e.1 < n ∧ e.2 < n := fun e he => h e (by simp [he])
-    change (components n (es ++ [(a'.val,b'.val)]))[u.val]! =
-      (components n (es ++ [(a'.val,b'.val)]))[v.val]! ↔ _
-    rw [components_append_singleton, getD_join _ a' b' u (components_size n es),
-      getD_join _ a' b' v (components_size n es), pairGraph_append_singleton es a' b']
+    change (qJ n (es ++ [(a'.val,b'.val)]))[u.val]! =
+      (qJ n (es ++ [(a'.val,b'.val)]))[v.val]! ↔ _
+    rw [components_append_singleton, getD_join _ a' b' u (qz n es),
+      getD_join _ a' b' v (qz n es), pairGraph_append_singleton es a' b']
     exact reachable_sup_edge_iff_of_labels _ (ih hrest) a' b' u v
 end A355997.Local
 namespace A355997.Local
@@ -4480,17 +4480,17 @@ namespace A355997.Local
 open SimpleGraph
 theorem connected_iff (n : ℕ) (es : List Edge)
     (h : ∀ e ∈ es, e.1 < n ∧ e.2 < n) :
-    connected n es = true ↔ (pairGraph n es).Connected := by
+    connected n es = true ↔ (qG n es).Connected := by
   simp only [connected, Bool.and_eq_true, decide_eq_true_eq, Array.all_eq_true',
     beq_iff_eq]
   constructor
   · rintro ⟨hn, he⟩
     let r : Fin n := ⟨0, hn⟩
-    have hr (v : Fin n) : (pairGraph n es).Reachable v r := by
+    have hr (v : Fin n) : (qG n es).Reachable v r := by
       apply (components_eq_iff n es h v r).mp
       apply he
-      have hv : v.val < (components n es).size := (components_size n es).symm ▸ v.isLt
-      rw [getElem!_pos (components n es) v.val hv, Array.mem_iff_getElem]
+      have hv : v.val < (qJ n es).size := (qz n es).symm ▸ v.isLt
+      rw [getElem!_pos (qJ n es) v.val hv, Array.mem_iff_getElem]
       exact ⟨v.val, hv, rfl⟩
     exact { preconnected := fun u v => (hr u).trans (hr v).symm, nonempty := ⟨r⟩ }
   · intro hc
@@ -4499,13 +4499,13 @@ theorem connected_iff (n : ℕ) (es : List Edge)
     refine ⟨hn, fun x hx => ?_⟩
     rw [Array.mem_iff_getElem] at hx
     obtain ⟨j, hj, rfl⟩ := hx
-    let v : Fin n := ⟨j, (components_size n es) ▸ hj⟩
+    let v : Fin n := ⟨j, (qz n es) ▸ hj⟩
     let r : Fin n := ⟨0, hn⟩
     have hr := (components_eq_iff n es h v r).mpr (hc v r)
-    rw [getElem!_pos (components n es) j hj] at hr
+    rw [getElem!_pos (qJ n es) j hj] at hr
     exact hr
 
-theorem subsets_eq_sublists' {α : Type} (l : List α) : subsets l = l.sublists' := by
+theorem zM' {α : Type} (l : List α) : subsets l = l.sublists' := by
   induction l with
   | nil => rfl
   | cons a l ih => rw [subsets, List.sublists'_cons, ih]
@@ -4549,9 +4549,9 @@ theorem mem_pairs {n a b : ℕ} : (a,b) ∈ pairs n ↔ a < b ∧ b < n := by
   · rintro ⟨hab, hb⟩
     exact ⟨a, hab.trans hb, b, ⟨hab, hb⟩, rfl, rfl⟩
 
-theorem mem_shapeEdges {r a b i : ℕ} {s : Shape} :
-    ((a,b),i) ∈ shapeEdges r s ↔ a < b ∧ b < s.length ∧ i < r ∧ s[a]! ^^^ s[b]! = 2 ^ i := by
-  simp only [shapeEdges, List.mem_flatMap, List.mem_map, List.mem_filter,
+theorem zI {r a b i : ℕ} {s : Shape} :
+    ((a,b),i) ∈ qg r s ↔ a < b ∧ b < s.length ∧ i < r ∧ s[a]! ^^^ s[b]! = 2 ^ i := by
+  simp only [qg, List.mem_flatMap, List.mem_map, List.mem_filter,
     List.mem_range, beq_iff_eq, Prod.mk.injEq]
   constructor
   · rintro ⟨⟨a',b'⟩, hp, j, ⟨hj,hxor⟩, h, rfl⟩
@@ -4565,14 +4565,14 @@ namespace A355997.Local
 
 theorem components_bounds_fixed (n : ℕ) (es : List Edge)
     (h : ∀ e ∈ es, e.1 < n ∧ e.2 < n) (v : Fin n) :
-    (components n es)[v.val]! < n ∧
-      (components n es)[(components n es)[v.val]!]! = (components n es)[v.val]! := by
+    (qJ n es)[v.val]! < n ∧
+      (qJ n es)[(qJ n es)[v.val]!]! = (qJ n es)[v.val]! := by
   induction es using List.reverseRecOn generalizing v with
   | nil =>
-    have hv : v.val < (components n []).size := (components_size n []).symm ▸ v.isLt
-    have hval (i : ℕ) (hi : i < n) : (components n [])[i]! = i := by
-      rw [getElem!_pos (components n []) i ((components_size n []).symm ▸ hi)]
-      simp [components]
+    have hv : v.val < (qJ n []).size := (qz n []).symm ▸ v.isLt
+    have hval (i : ℕ) (hi : i < n) : (qJ n [])[i]! = i := by
+      rw [getElem!_pos (qJ n []) i ((qz n []).symm ▸ hi)]
+      simp [qJ]
     rw [hval v.val v.isLt]
     exact ⟨v.isLt, hval v.val v.isLt⟩
   | append_singleton es e ih =>
@@ -4581,12 +4581,12 @@ theorem components_bounds_fixed (n : ℕ) (es : List Edge)
     have hrest : ∀ e ∈ es, e.1 < n ∧ e.2 < n := fun e he => h e (by simp [he])
     let A : Fin n := ⟨a,he.1⟩
     let B : Fin n := ⟨b,he.2⟩
-    let g (x : Fin n) := (components n es)[x.val]!
-    let g' (x : Fin n) := (components n (es ++ [(a,b)]))[x.val]!
+    let g (x : Fin n) := (qJ n es)[x.val]!
+    let g' (x : Fin n) := (qJ n (es ++ [(a,b)]))[x.val]!
     have hg' (x : Fin n) : g' x = merge g A B x := by
       unfold g'
-      change (components n (es ++ [(A.val,B.val)]))[x.val]! = _
-      rw [components_append_singleton, getD_join _ A B x (components_size n es)]
+      change (qJ n (es ++ [(A.val,B.val)]))[x.val]! = _
+      rw [components_append_singleton, getD_join _ A B x (qz n es)]
     have hfixed (x : Fin n) (hx : g x < n) : g ⟨g x, hx⟩ = g x := (ih hrest x).2
     have hbound (x : Fin n) : g' x < n := by
       rw [hg', merge]
@@ -4615,13 +4615,13 @@ namespace A355997.Local
 open SimpleGraph
 theorem card_pairGraph_edges (n : ℕ) (es : List Edge) (hnd : es.Nodup)
     (hb : ∀ e ∈ es, e.1 < e.2 ∧ e.2 < n) :
-    Nat.card (pairGraph n es).edgeSet = es.length := by
+    Nat.card (qG n es).edgeSet = es.length := by
   classical
-  let f (e : {e : Edge // e ∈ es}) : (pairGraph n es).edgeSet := by
+  let f (e : {e : Edge // e ∈ es}) : (qG n es).edgeSet := by
     have he := hb e.val e.property
     let a : Fin n := ⟨e.val.1, he.1.trans he.2⟩
     let b : Fin n := ⟨e.val.2,he.2⟩
-    refine ⟨s(a,b), pairGraph_adj_iff.mpr ⟨?_, Or.inl ?_⟩⟩
+    refine ⟨s(a,b), qX.mpr ⟨?_, Or.inl ?_⟩⟩
     · exact fun h => he.1.ne (congrArg Fin.val h)
     · exact e.property
   have hf : Function.Bijective f := by
@@ -4644,7 +4644,7 @@ theorem card_pairGraph_edges (n : ℕ) (es : List Edge) (hnd : es.Nodup)
     · rintro ⟨e, he⟩
       revert he
       refine Sym2.inductionOn e fun a b hab => ?_
-      rcases (pairGraph_adj_iff.mp hab).2 with h | h
+      rcases (qX.mp hab).2 with h | h
       · exact ⟨⟨(a.val,b.val),h⟩, rfl⟩
       · exact ⟨⟨(b.val,a.val),h⟩, Subtype.ext Sym2.eq_swap⟩
   rw [← Nat.card_congr (Equiv.ofBijective f hf)]
@@ -4654,7 +4654,7 @@ theorem card_pairGraph_edges (n : ℕ) (es : List Edge) (hnd : es.Nodup)
 
 theorem list_graph_isTree_iff (n : ℕ) (es : List Edge) (hnd : es.Nodup)
     (hb : ∀ e ∈ es, e.1 < e.2 ∧ e.2 < n) (hn : 0 < n) :
-    (pairGraph n es).IsTree ↔ connected n es = true ∧ es.length = n - 1 := by
+    (qG n es).IsTree ↔ connected n es = true ∧ es.length = n - 1 := by
   rw [isTree_iff_connected_and_card, card_pairGraph_edges n es hnd hb, Nat.card_fin,
     connected_iff n es (fun e he => ⟨(hb e he).1.trans (hb e he).2, (hb e he).2⟩)]
   have h : es.length + 1 = n ↔ es.length = n - 1 := by omega
@@ -4666,12 +4666,12 @@ namespace A355997.Local
 
 open SimpleGraph
 open OMA.S_oeis_a355997 (cubeGraph)
-def shapePoint (r : ℕ) (s : Shape) (i : Fin s.length) : Fin r → Fin 2 :=
+def zO (r : ℕ) (s : Shape) (i : Fin s.length) : Fin r → Fin 2 :=
   word r s[i.val]
 
 theorem shapePoint_injective {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     {s : Shape} (hs : s.Nodup) (hb : ∀ x ∈ s, x < 2^r) :
-    Function.Injective (shapePoint r s) := by
+    Function.Injective (zO r s) := by
   intro i j he
   let I : Fin (2^r) := ⟨s[i.val], hb _ (List.getElem_mem i.isLt)⟩
   let J : Fin (2^r) := ⟨s[j.val], hb _ (List.getElem_mem j.isLt)⟩
@@ -4680,11 +4680,11 @@ theorem shapePoint_injective {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
 
 theorem shapeGraph_eq {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     {s : Shape} (hb : ∀ x ∈ s, x < 2^r) :
-    pairGraph s.length ((shapeEdges r s).map Prod.fst) =
-      (cubeGraph r).comap (shapePoint r s) := by
+    qG s.length ((qg r s).map Prod.fst) =
+      (cubeGraph r).comap (zO r s) := by
   have hh (a b : Fin s.length) (hab : a.val < b.val) :
-      (a.val,b.val) ∈ (shapeEdges r s).map Prod.fst ↔
-        (cubeGraph r).Adj (shapePoint r s a) (shapePoint r s b) := by
+      (a.val,b.val) ∈ (qg r s).map Prod.fst ↔
+        (cubeGraph r).Adj (zO r s a) (zO r s b) := by
     let aw : Fin (2^r) := ⟨s[a.val], hb _ (List.getElem_mem a.isLt)⟩
     let bw : Fin (2^r) := ⟨s[b.val], hb _ (List.getElem_mem b.isLt)⟩
     change _ ↔ (cubeGraph r).Adj (word r aw.val) (word r bw.val)
@@ -4693,33 +4693,33 @@ theorem shapeGraph_eq {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     · rintro ⟨⟨⟨u,v⟩,c⟩, hu, he⟩
       change (u,v) = (a.val,b.val) at he
       obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
-      have h := mem_shapeEdges.mp hu
+      have h := zI.mp hu
       refine ⟨⟨c,h.2.2.1⟩, ?_⟩
       simpa [getElem!_pos s a.val a.isLt, getElem!_pos s b.val b.isLt, aw, bw] using h.2.2.2
     · rintro ⟨i, hi⟩
-      refine ⟨((a.val,b.val),i.val), mem_shapeEdges.mpr ⟨hab,b.isLt,i.isLt,?_⟩,rfl⟩
+      refine ⟨((a.val,b.val),i.val), zI.mpr ⟨hab,b.isLt,i.isLt,?_⟩,rfl⟩
       simpa [getElem!_pos s a.val a.isLt, getElem!_pos s b.val b.isLt, aw, bw] using hi
   ext a b
-  change (pairGraph s.length ((shapeEdges r s).map Prod.fst)).Adj a b ↔
-    (cubeGraph r).Adj (shapePoint r s a) (shapePoint r s b)
-  rw [pairGraph_adj_iff]
+  change (qG s.length ((qg r s).map Prod.fst)).Adj a b ↔
+    (cubeGraph r).Adj (zO r s a) (zO r s b)
+  rw [qX]
   rcases lt_trichotomy a.val b.val with h | h | h
-  · have hno : (b.val,a.val) ∉ (shapeEdges r s).map Prod.fst := by
+  · have hno : (b.val,a.val) ∉ (qg r s).map Prod.fst := by
       rintro hm
       obtain ⟨⟨⟨u,v⟩,c⟩, hm, he⟩ := List.mem_map.mp hm
       change (u,v) = (b.val,a.val) at he
       obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
-      exact h.not_gt (mem_shapeEdges.mp hm).1
+      exact h.not_gt (zI.mp hm).1
     rw [hh a b h, or_iff_left hno]
     exact and_iff_right (Fin.val_ne_iff.mp h.ne)
   · obtain rfl := Fin.ext h
     simp
-  · have hno : (a.val,b.val) ∉ (shapeEdges r s).map Prod.fst := by
+  · have hno : (a.val,b.val) ∉ (qg r s).map Prod.fst := by
       rintro hm
       obtain ⟨⟨⟨u,v⟩,c⟩, hm, he⟩ := List.mem_map.mp hm
       change (u,v) = (a.val,b.val) at he
       obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
-      exact h.not_gt (mem_shapeEdges.mp hm).1
+      exact h.not_gt (zI.mp hm).1
     rw [adj_comm, hh b a h, or_iff_right hno]
     exact and_iff_right (Fin.val_ne_iff.mp h.ne.symm)
 end A355997.Local
@@ -4731,18 +4731,18 @@ def shapeCandidates (r : ℕ) : List Shape :=
 
 def validShape (r : ℕ) (s : Shape) : Bool :=
   2 ≤ s.length && s.length ≤ r + 4 &&
-    connected s.length ((shapeEdges r s).map Prod.fst)
+    connected s.length ((qg r s).map Prod.fst)
 
 def shapeCertificate (r : ℕ) : Bool :=
   (shapeCandidates r).all (fun s =>
     !validShape r s ||
-      (shapes r).any (fun p => (List.range (2^r)).any (fun z => xorShift s z == p.shape))) &&
+      (shapes r).any (fun p => (List.range (2^r)).any (fun z => qh s z == p.shape))) &&
   (shapes r).all (fun p =>
     validShape r p.shape &&
       (shapeCandidates r).contains p.shape &&
-      (p.stabilizer == ((List.range (2^r)).filter (fun z => xorShift p.shape z == p.shape)).length)) &&
+      (p.stabilizer == ((List.range (2^r)).filter (fun z => qh p.shape z == p.shape)).length)) &&
   (shapes r).all (fun p => (shapes r).all (fun q =>
-    !(List.range (2^r)).any (fun z => xorShift p.shape z == q.shape) || p.shape == q.shape))
+    !(List.range (2^r)).any (fun z => qh p.shape z == q.shape) || p.shape == q.shape))
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
@@ -4752,7 +4752,7 @@ theorem shapeCertificate_holds (r : ℕ) (h₁ : 1 ≤ r) (h₂ : r ≤ 3) :
 
 theorem shape_has_representative {r : ℕ} (h₁ : 1 ≤ r) (h₂ : r ≤ 3)
     {s : Shape} (hs : s.Sublist (List.range (2^r))) (hv : validShape r s = true) :
-    ∃ p ∈ shapes r, ∃ z : ℕ, z < 2^r ∧ xorShift s z = p.shape := by
+    ∃ p ∈ shapes r, ∃ z : ℕ, z < 2^r ∧ qh s z = p.shape := by
   have ht := shapeCertificate_holds r h₁ h₂
   simp only [shapeCertificate, Bool.and_eq_true, List.all_eq_true] at ht
   have h := ht.1.1 s (List.mem_sublists'.mpr hs)
@@ -4760,11 +4760,11 @@ theorem shape_has_representative {r : ℕ} (h₁ : 1 ≤ r) (h₂ : r ≤ 3)
 
 theorem shape_representative_unique {r : ℕ} (h₁ : 1 ≤ r) (h₂ : r ≤ 3)
     {p q : Piece} (hp : p ∈ shapes r) (hq : q ∈ shapes r) {z : ℕ}
-    (hz : z < 2^r) (he : xorShift p.shape z = q.shape) : p.shape = q.shape := by
+    (hz : z < 2^r) (he : qh p.shape z = q.shape) : p.shape = q.shape := by
   have ht := shapeCertificate_holds r h₁ h₂
   simp only [shapeCertificate, Bool.and_eq_true, List.all_eq_true] at ht
   have h := ht.2 p hp q hq
-  have hq' : (List.range (2 ^ r)).any (fun z => xorShift p.shape z == q.shape) =
+  have hq' : (List.range (2 ^ r)).any (fun z => qh p.shape z == q.shape) =
       true := List.any_eq_true.mpr ⟨z, List.mem_range.mpr hz, beq_iff_eq.mpr he⟩
   simpa [hq'] using h
 end A355997.Local
@@ -4844,8 +4844,8 @@ theorem AnchoredCore.shape_valid (C : AnchoredCore A r)
     (C.mem_encodedCells hr b _).mpr ⟨v,rfl⟩
   let vmap (v : b) : Fin s.length := ⟨s.idxOf (e v), List.idxOf_lt_length_iff.mpr (he v)⟩
   have hv (v : b) : s[(vmap v).val] = e v := List.getElem_idxOf _
-  have hvpoint (v : b) : Local.shapePoint r s (vmap v) = C.coordinate v.val := by
-    unfold Local.shapePoint
+  have hvpoint (v : b) : Local.zO r s (vmap v) = C.coordinate v.val := by
+    unfold Local.zO
     rw [hv v]
     exact (Local.wordEquiv r hr).apply_symm_apply _
   have hsurj : Function.Surjective vmap := by
@@ -4853,12 +4853,12 @@ theorem AnchoredCore.shape_valid (C : AnchoredCore A r)
     have hj : s[j.val] ∈ s := List.getElem_mem j.isLt
     obtain ⟨v,hv'⟩ := (C.mem_encodedCells hr b _).mp hj
     exact ⟨v, Fin.ext (hnd.getElem_inj_iff.mp ((hv v).trans hv'))⟩
-  have hconn : ((cubeGraph r).comap (Local.shapePoint r s)).Connected := by
-    let hom : b.toSimpleGraph →g ((cubeGraph r).comap (Local.shapePoint r s)) :=
+  have hconn : ((cubeGraph r).comap (Local.zO r s)).Connected := by
+    let hom : b.toSimpleGraph →g ((cubeGraph r).comap (Local.zO r s)) :=
       { toFun := vmap
         map_rel' := by
           intro u v huv
-          change (cubeGraph r).Adj (Local.shapePoint r s (vmap u)) (Local.shapePoint r s (vmap v))
+          change (cubeGraph r).Adj (Local.zO r s (vmap u)) (Local.zO r s (vmap v))
           rw [hvpoint, hvpoint]
           exact C.adjacent huv }
     have hS (j : Fin s.length) : ∃ v : b, hom v = j := by
@@ -4868,10 +4868,10 @@ theorem AnchoredCore.shape_valid (C : AnchoredCore A r)
   have hl := C.encodedCells_length hr b
   have hmax := core_component_card_le C.forest b
   rw [hm] at hmax
-  have hwell (e' : Local.Edge) (he' : e' ∈ (Local.shapeEdges r s).map Prod.fst) :
+  have hwell (e' : Local.Edge) (he' : e' ∈ (Local.qg r s).map Prod.fst) :
       e'.1 < s.length ∧ e'.2 < s.length := by
     obtain ⟨⟨⟨a,b⟩,i⟩,h, rfl⟩ := List.mem_map.mp he'
-    have hm := Local.mem_shapeEdges.mp h
+    have hm := Local.zI.mp h
     exact ⟨hm.1.trans hm.2.1,hm.2.1⟩
   simp only [Local.validShape, Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨⟨by omega, by omega⟩,(Local.connected_iff _ _ hwell).mpr
@@ -4880,7 +4880,7 @@ theorem AnchoredCore.shape_valid (C : AnchoredCore A r)
 theorem AnchoredCore.shape_representative (C : AnchoredCore A r)
     (hr : 1 ≤ r ∧ r ≤ 3) (b : C.graph.ConnectedComponent)
     (hn : 2 ≤ Nat.card b) (hm : Nat.card C.graph.edgeSet = r + 3) :
-    ∃ p ∈ Local.shapes r, ∃ z, z < 2^r ∧ Local.xorShift (C.encodedCells hr b) z = p.shape :=
+    ∃ p ∈ Local.shapes r, ∃ z, z < 2^r ∧ Local.qh (C.encodedCells hr b) z = p.shape :=
   Local.shape_has_representative hr.1 hr.2 (C.encodedCells_sublist hr b) (C.shape_valid hr b hn hm)
 end
 end A355997
@@ -4898,7 +4898,7 @@ variable [Fintype A] [∀ b, Fintype (V b)]
 abbrev BlockCharts :=
   Σ e : B ≃ C.graph.ConnectedComponent,
     ∀ b : B,
-      ShiftedCharts (C.coordinatesEmbedding (e b)) (imageOfEmbedding (p b))
+      ShiftedCharts (C.coordinatesEmbedding (e b)) (qK (p b))
 
 theorem cube_add_pair (a b c d : Fin 2) :
     ((a : ZMod 2) + b = (c : ZMod 2) + d) ↔
@@ -4906,7 +4906,7 @@ theorem cube_add_pair (a b c d : Fin 2) :
   revert a b c d
   decide +kernel
 
-noncomputable def profileChartBlocks (e : ProfileChart p C) (h : ∀ b, Nonempty (V b)) :
+noncomputable def profileChartBlocks (e : qE p C) (h : ∀ b, Nonempty (V b)) :
     B ≃ C.graph.ConnectedComponent := by
   let f (b : B) := C.graph.connectedComponentMk (e.val ⟨b,Classical.choice (h b)⟩)
   refine Equiv.ofBijective f ⟨?_,?_⟩
@@ -4918,33 +4918,33 @@ noncomputable def profileChartBlocks (e : ProfileChart p C) (h : ∀ b, Nonempty
     exact ⟨b,ConnectedComponent.sound ((e.property.1 _ _).mpr rfl)⟩
 
 omit [Fintype A] [∀ b, Fintype (V b)] in
-theorem profileChartBlocks_mk (e : ProfileChart p C) (h : ∀ b, Nonempty (V b))
+theorem zf (e : qE p C) (h : ∀ b, Nonempty (V b))
     (b : B) (u : V b) :
     profileChartBlocks C p e h b = C.graph.connectedComponentMk (e.val ⟨b,u⟩) :=
   ConnectedComponent.sound ((e.property.1 _ _).mpr rfl)
 
-noncomputable def chartImageEquiv (b : B) : V b ≃ ↑(imageOfEmbedding (p b)) :=
-  Equiv.ofBijective (fun v => ⟨p b v,(mem_imageOfEmbedding (p b)).mpr ⟨v,rfl⟩⟩)
+noncomputable def chartImageEquiv (b : B) : V b ≃ ↑(qK (p b)) :=
+  Equiv.ofBijective (fun v => ⟨p b v,(qU (p b)).mpr ⟨v,rfl⟩⟩)
     ⟨fun v w h => (p b).injective (congrArg Subtype.val h), fun x => by
-        obtain ⟨v,hv⟩ := (mem_imageOfEmbedding (p b)).mp x.property
+        obtain ⟨v,hv⟩ := (qU (p b)).mp x.property
         exact ⟨v,Subtype.ext hv⟩⟩
 
-noncomputable def chartComponentEquivFor (e : ProfileChart p C) (h : ∀ b, Nonempty (V b))
+noncomputable def chartComponentEquivFor (e : qE p C) (h : ∀ b, Nonempty (V b))
     (b : B) : V b ≃ ↑(profileChartBlocks C p e h b) := by
   let q := profileChartBlocks C p e h
-  let f (v : V b) : ↑(q b) := ⟨e.val ⟨b,v⟩,(profileChartBlocks_mk C p e h b v).symm⟩
+  let f (v : V b) : ↑(q b) := ⟨e.val ⟨b,v⟩,(zf C p e h b v).symm⟩
   refine Equiv.ofBijective f ⟨?_,?_⟩
   · intro v w he
     have hh := e.val.injective (congrArg Subtype.val he)
     exact eq_of_heq (Sigma.mk.inj_iff.mp hh).2
   · rintro ⟨a,ha⟩
     obtain ⟨⟨c,v⟩,rfl⟩ := e.val.surjective a
-    have hh := (profileChartBlocks_mk C p e h c v).trans ha
+    have hh := (zf C p e h c v).trans ha
     have hcb : c = b := q.injective hh
     subst c
     exact ⟨v,rfl⟩
 
-noncomputable def profileChartToBlockCharts (e : ProfileChart p C) (h : ∀ b, Nonempty (V b)) :
+noncomputable def profileChartToBlockCharts (e : qE p C) (h : ∀ b, Nonempty (V b)) :
     BlockCharts C p := by
   let q := profileChartBlocks C p e h
   refine ⟨q,?_⟩
@@ -4961,21 +4961,21 @@ noncomputable def profileChartToBlockCharts (e : ProfileChart p C) (h : ∀ b, N
     p b v i + ((show ZMod 2 from C.coordinate (e.val ⟨b,u⟩) i) + p b u i)
   rwa [equivImage.symm_apply_apply]
 
-def blockChartLabel (x : BlockCharts C p) (u : Σ b, V b) : A :=
-  ((x.2 u.1).val.1 ⟨p u.1 u.2,(mem_imageOfEmbedding (p u.1)).mpr ⟨u.2,rfl⟩⟩).val
+def zA (x : BlockCharts C p) (u : Σ b, V b) : A :=
+  ((x.2 u.1).val.1 ⟨p u.1 u.2,(qU (p u.1)).mpr ⟨u.2,rfl⟩⟩).val
 
 omit [Fintype A] in
-theorem blockChartLabel_component (x : BlockCharts C p) (u : Σ b, V b) :
-    C.graph.connectedComponentMk (blockChartLabel C p x u) = x.1 u.1 :=
-  ((x.2 u.1).val.1 ⟨p u.1 u.2,(mem_imageOfEmbedding (p u.1)).mpr ⟨u.2,rfl⟩⟩).property
+theorem zb (x : BlockCharts C p) (u : Σ b, V b) :
+    C.graph.connectedComponentMk (zA C p x u) = x.1 u.1 :=
+  ((x.2 u.1).val.1 ⟨p u.1 u.2,(qU (p u.1)).mpr ⟨u.2,rfl⟩⟩).property
 
 omit [Fintype A] in
 theorem blockChartLabel_bijective (x : BlockCharts C p) :
-    Function.Bijective (blockChartLabel C p x) := by
+    Function.Bijective (zA C p x) := by
   constructor
   · rintro ⟨a,u⟩ ⟨b,v⟩ h
     have hh := congrArg C.graph.connectedComponentMk h
-    rw [blockChartLabel_component,blockChartLabel_component] at hh
+    rw [zb,zb] at hh
     have hab := x.1.injective hh
     change a = b at hab
     subst b
@@ -4985,10 +4985,10 @@ theorem blockChartLabel_bijective (x : BlockCharts C p) :
   · intro v
     obtain ⟨b,hb⟩ := x.1.surjective (C.graph.connectedComponentMk v)
     obtain ⟨u,hu⟩ := (x.2 b).val.1.surjective ⟨v,hb.symm⟩
-    obtain ⟨w,hw⟩ := (mem_imageOfEmbedding (p b)).mp u.property
+    obtain ⟨w,hw⟩ := (qU (p b)).mp u.property
     refine ⟨⟨b,w⟩,?_⟩
-    have h : (⟨p b w,(mem_imageOfEmbedding (p b)).mpr ⟨w,rfl⟩⟩ :
-        imageOfEmbedding (p b)) = u := Subtype.ext hw
+    have h : (⟨p b w,(qU (p b)).mpr ⟨w,rfl⟩⟩ :
+        qK (p b)) = u := Subtype.ext hw
     exact congrArg (fun u => ((x.2 b).val.1 u).val) h |>.trans (congrArg Subtype.val hu)
 
 theorem cube_add_cancel_twice (u v z : Fin 2) :
@@ -4996,29 +4996,29 @@ theorem cube_add_cancel_twice (u v z : Fin 2) :
   revert u v z
   decide +kernel
 
-noncomputable def blockChartsToProfileChart (x : BlockCharts C p) : ProfileChart p C := by
-  refine ⟨Equiv.ofBijective (blockChartLabel C p x) (blockChartLabel_bijective C p x),?_,?_⟩
+noncomputable def blockChartsToProfileChart (x : BlockCharts C p) : qE p C := by
+  refine ⟨Equiv.ofBijective (zA C p x) (blockChartLabel_bijective C p x),?_,?_⟩
   · intro u v
-    change C.graph.Reachable (blockChartLabel C p x u) (blockChartLabel C p x v) ↔ _
-    rw [← ConnectedComponent.eq, blockChartLabel_component, blockChartLabel_component]
+    change C.graph.Reachable (zA C p x u) (zA C p x v) ↔ _
+    rw [← ConnectedComponent.eq, zb, zb]
     exact x.1.injective.eq_iff
   · intro b u v
     funext i
-    have hu := congrFun ((x.2 b).property ⟨p b u,(mem_imageOfEmbedding (p b)).mpr ⟨u,rfl⟩⟩) i
-    have hv := congrFun ((x.2 b).property ⟨p b v,(mem_imageOfEmbedding (p b)).mpr ⟨v,rfl⟩⟩) i
-    change (show ZMod 2 from C.coordinate (blockChartLabel C p x ⟨b,u⟩) i) = (show ZMod 2 from p b u i) + (show ZMod 2 from (x.2 b).val.2 i) at hu
-    change (show ZMod 2 from C.coordinate (blockChartLabel C p x ⟨b,v⟩) i) = (show ZMod 2 from p b v i) + (show ZMod 2 from (x.2 b).val.2 i) at hv
-    change (show ZMod 2 from C.coordinate (blockChartLabel C p x ⟨b,u⟩) i) +
-      (show ZMod 2 from C.coordinate (blockChartLabel C p x ⟨b,v⟩) i) = (show ZMod 2 from p b u i) + (show ZMod 2 from p b v i)
+    have hu := congrFun ((x.2 b).property ⟨p b u,(qU (p b)).mpr ⟨u,rfl⟩⟩) i
+    have hv := congrFun ((x.2 b).property ⟨p b v,(qU (p b)).mpr ⟨v,rfl⟩⟩) i
+    change (show ZMod 2 from C.coordinate (zA C p x ⟨b,u⟩) i) = (show ZMod 2 from p b u i) + (show ZMod 2 from (x.2 b).val.2 i) at hu
+    change (show ZMod 2 from C.coordinate (zA C p x ⟨b,v⟩) i) = (show ZMod 2 from p b v i) + (show ZMod 2 from (x.2 b).val.2 i) at hv
+    change (show ZMod 2 from C.coordinate (zA C p x ⟨b,u⟩) i) +
+      (show ZMod 2 from C.coordinate (zA C p x ⟨b,v⟩) i) = (show ZMod 2 from p b u i) + (show ZMod 2 from p b v i)
     rw [hu,hv]
     exact cube_add_cancel_twice (p b u i) (p b v i) ((x.2 b).val.2 i)
 
 omit [Fintype A] in
-theorem blockProfileChart_label (e : ProfileChart p C) (h : ∀ b, Nonempty (V b)) :
+theorem blockProfileChart_label (e : qE p C) (h : ∀ b, Nonempty (V b)) :
     blockChartsToProfileChart C p (profileChartToBlockCharts C p e h) = e := by
   apply Subtype.ext
   ext ⟨b,v⟩
-  change blockChartLabel C p (profileChartToBlockCharts C p e h) ⟨b,v⟩ = _
+  change zA C p (profileChartToBlockCharts C p e h) ⟨b,v⟩ = _
   change e.val ⟨b,(chartImageEquiv p b).symm (chartImageEquiv p b v)⟩ = _
   rw [Equiv.symm_apply_apply]
 
@@ -5031,7 +5031,7 @@ theorem blockCharts_ext {x y : BlockCharts C p} (he : x.1 = y.1)
   apply congrArg (Sigma.mk e)
   funext b
   let : Fintype (e b) := Fintype.ofFinite _
-  apply (equivChartTranslations (C.coordinatesEmbedding (e b)) (imageOfEmbedding (p b))).injective
+  apply (equivChartTranslations (C.coordinatesEmbedding (e b)) (qK (p b))).injective
   exact Subtype.ext (hz b)
 
 theorem assignChartTranslation_unique (x : BlockCharts C p) (h : ∀ b, Nonempty (V b)) :
@@ -5039,13 +5039,13 @@ theorem assignChartTranslation_unique (x : BlockCharts C p) (h : ∀ b, Nonempty
   apply blockCharts_ext C p
   · apply Equiv.ext
     intro b
-    exact blockChartLabel_component C p x ⟨b,Classical.choice (h b)⟩
+    exact zb C p x ⟨b,Classical.choice (h b)⟩
   intro b
   funext i
   let v := Classical.choice (h b)
-  have he := congrFun ((x.2 b).property ⟨p b v,(mem_imageOfEmbedding (p b)).mpr ⟨v,rfl⟩⟩) i
-  change (show ZMod 2 from C.coordinate (blockChartLabel C p x ⟨b,v⟩) i) + (show ZMod 2 from p b v i) = (x.2 b).val.2 i
-  change (show ZMod 2 from C.coordinate (blockChartLabel C p x ⟨b,v⟩) i) = (show ZMod 2 from p b v i) + (show ZMod 2 from (x.2 b).val.2 i) at he
+  have he := congrFun ((x.2 b).property ⟨p b v,(qU (p b)).mpr ⟨v,rfl⟩⟩) i
+  change (show ZMod 2 from C.coordinate (zA C p x ⟨b,v⟩) i) + (show ZMod 2 from p b v i) = (x.2 b).val.2 i
+  change (show ZMod 2 from C.coordinate (zA C p x ⟨b,v⟩) i) = (show ZMod 2 from p b v i) + (show ZMod 2 from (x.2 b).val.2 i) at he
   rw [he]
   have hc (u z : Fin 2) : ((u : ZMod 2) + z) + u = z := by
     revert u z
@@ -5053,7 +5053,7 @@ theorem assignChartTranslation_unique (x : BlockCharts C p) (h : ∀ b, Nonempty
   exact hc _ _
 
 noncomputable def profileChartEquivBlockCharts (h : ∀ b, Nonempty (V b)) :
-    ProfileChart p C ≃ BlockCharts C p where
+    qE p C ≃ BlockCharts C p where
   toFun x := profileChartToBlockCharts C p x h
   invFun := blockChartsToProfileChart C p
   left_inv x := blockProfileChart_label C p x h
@@ -5072,45 +5072,45 @@ section
 variable {A : Type} {r : ℕ} (C : AnchoredCore A r)
 
 def edgeShift : Sym2 A → (Fin r → Fin 2) :=
-  Sym2.lift ⟨relativeBits C.coordinate,
+  Sym2.lift ⟨qa C.coordinate,
     fun u v => by
       funext i
       exact add_comm (C.coordinate u i : ZMod 2) (C.coordinate v i : ZMod 2)⟩
 
 @[simp]
-theorem edgeShift_mk (u v : A) : edgeShift C s(u,v) = relativeBits C.coordinate u v := rfl
+theorem edgeShift_mk (u v : A) : edgeShift C s(u,v) = qa C.coordinate u v := rfl
 
 abbrev LinkKey := Sym2 C.graph.ConnectedComponent × (Fin r → Fin 2)
 
-def classifyEdge (e : Sym2 A) : LinkKey C :=
+def qe (e : Sym2 A) : LinkKey C :=
   (Sym2.map C.graph.connectedComponentMk e, edgeShift C e)
 
-def matchedEdges (e : LinkKey C) : Set (Sym2 A) := {a | classifyEdge C a = e}
+def matchedEdges (e : LinkKey C) : Set (Sym2 A) := {a | qe C a = e}
 
-abbrev NontrivialMark := {e : LinkKey C // ¬ e.1.IsDiag ∧ 2 ≤ Nat.card (matchedEdges C e)}
+abbrev qP := {e : LinkKey C // ¬ e.1.IsDiag ∧ 2 ≤ Nat.card (matchedEdges C e)}
 
-def coreMarks (e : NontrivialMark C) : Set (Sym2 A) := matchedEdges C e.val
+def qp (e : qP C) : Set (Sym2 A) := matchedEdges C e.val
 
-def coreMarkLink (e : NontrivialMark C) : Sym2 C.graph.ConnectedComponent := e.val.1
+def qj (e : qP C) : Sym2 C.graph.ConnectedComponent := e.val.1
 
-theorem coreMarks_disjoint {e e' : NontrivialMark C} (h : e ≠ e') :
-    Disjoint (coreMarks C e) (coreMarks C e') := by
+theorem coreMarks_disjoint {e e' : qP C} (h : e ≠ e') :
+    Disjoint (qp C e) (qp C e') := by
   rw [Set.disjoint_left]
   intro a ha hb
   exact h (Subtype.ext (ha.symm.trans hb))
 
-theorem coreMark_projection (e : NontrivialMark C) (a : coreMarks C e) :
-    Sym2.map C.graph.connectedComponentMk a.val = coreMarkLink C e :=
+theorem coreMark_projection (e : qP C) (a : qp C e) :
+    Sym2.map C.graph.connectedComponentMk a.val = qj C e :=
   congrArg Prod.fst a.property
 
-noncomputable def graphWithMarks (s : Finset (NontrivialMark C)) : SimpleGraph A :=
+noncomputable def graphWithMarks (s : Finset (qP C)) : SimpleGraph A :=
   fromEdgeSet {e | (Sym2.map C.graph.connectedComponentMk e).IsDiag ∧
-    e ∈ (cubeGraph r |>.comap C.coordinate).edgeSet ∨ ∃ j ∈ s, e ∈ coreMarks C j}
+    e ∈ (cubeGraph r |>.comap C.coordinate).edgeSet ∨ ∃ j ∈ s, e ∈ qp C j}
 
-theorem graphWithMarks_adj (s : Finset (NontrivialMark C)) (u v : A) :
+theorem graphWithMarks_adj (s : Finset (qP C)) (u v : A) :
     (graphWithMarks C s).Adj u v ↔
       (C.graph.Reachable u v ∧ (cubeGraph r).Adj (C.coordinate u) (C.coordinate v)) ∨
-        ∃ j ∈ s, s(u,v) ∈ coreMarks C j := by
+        ∃ j ∈ s, s(u,v) ∈ qp C j := by
   rw [graphWithMarks, fromEdgeSet_adj]
   simp only [Set.mem_ofPred_eq, Sym2.map_mk, Sym2.mk_isDiag_iff,
     ConnectedComponent.eq, mem_edgeSet, comap_adj]
@@ -5120,22 +5120,22 @@ theorem graphWithMarks_adj (s : Finset (NontrivialMark C)) (u v : A) :
   · intro h
     subst v
     apply j.property.1
-    change (coreMarkLink C j).IsDiag
+    change (qj C j).IsDiag
     rw [← coreMark_projection C j ⟨s(u,u),he⟩]
     exact Sym2.mk_isDiag_iff.mpr rfl
 
 theorem classifyEdge_swap {a b u v : A} :
-    classifyEdge C s(a,b) = classifyEdge C s(u,v) ↔
+    qe C s(a,b) = qe C s(u,v) ↔
       (C.graph.Reachable a u ∧ C.graph.Reachable b v ∨
         C.graph.Reachable a v ∧ C.graph.Reachable b u) ∧
-        relativeBits C.coordinate a b = relativeBits C.coordinate u v := by
-  simp [classifyEdge, Prod.ext_iff, ConnectedComponent.eq]
+        qa C.coordinate a b = qa C.coordinate u v := by
+  simp [qe, Prod.ext_iff, ConnectedComponent.eq]
 
 variable {d : ℕ} {axes : Fin r ↪ Fin d} {T : SimpleGraph A}
 variable {c : T.edgeSet → Fin d} {f : A → Fin d → Fin 2}
 
 theorem all_matches_of_crossing
-    (h : ColorLayout C.graph T axes c) (hle : C.graph ≤ T)
+    (h : qt C.graph T axes c) (hle : C.graph ≤ T)
     (hT : T.Connected) (hsub : T ≤ (cubeGraph d).comap f)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v), h⟩ = i)
     (hg : ∀ u v, C.graph.Adj u v → ∀ i, (f u (axes i) = f v (axes i) ↔
@@ -5143,11 +5143,11 @@ theorem all_matches_of_crossing
     {a b u v : A} (hab : T.Adj a b) (hn : ¬ C.graph.Reachable a b)
     (he : s(C.graph.connectedComponentMk a, C.graph.connectedComponentMk b) =
       s(C.graph.connectedComponentMk u, C.graph.connectedComponentMk v)) :
-    (cubeGraph d).Adj (f u) (f v) ↔ classifyEdge C s(a,b) = classifyEdge C s(u,v) := by
+    (cubeGraph d).Adj (f u) (f v) ↔ qe C s(a,b) = qe C s(u,v) := by
   have hmatch : ∀ {a b u v : A}, C.graph.Reachable a u → C.graph.Reachable b v →
     T.Adj a b → ¬ C.graph.Reachable a b →
       ((cubeGraph d).Adj (f u) (f v) ↔
-        classifyEdge C s(a,b) = classifyEdge C s(u,v)) := by
+        qe C s(a,b) = qe C s(u,v)) := by
     intro a b u v ha hb hab hn
     rw [cross_adjacency_matches h hle hT hsub hf hg hab ha hb hn,
       classifyEdge_swap, and_iff_right (Or.inl ⟨ha,hb⟩)]
@@ -5157,29 +5157,29 @@ theorem all_matches_of_crossing
     exact hmatch (ConnectedComponent.exact hb) (ConnectedComponent.exact ha) hab.symm
       (fun h => hn h.symm)
 
-theorem keepMultipleLinks_eq_graphWithMarks [Fintype A] [Fintype (NontrivialMark C)]
-    (h : ColorLayout C.graph T axes c) (hle : C.graph ≤ T)
+theorem keepMultipleLinks_eq_graphWithMarks [Fintype A] [Fintype (qP C)]
+    (h : qt C.graph T axes c) (hle : C.graph ≤ T)
     (hT : T.Connected) (hsub : T ≤ (cubeGraph d).comap f)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v), h⟩ = i)
     (hg : ∀ u v, C.graph.Adj u v → ∀ i, (f u (axes i) = f v (axes i) ↔
       C.coordinate u i = C.coordinate v i))
-    (x : TreeExtensions C.graph) (hx : x.val = T) :
+    (x : qc C.graph) (hx : x.val = T) :
     keepMultipleLinks C.graph.connectedComponentMk ((cubeGraph d).comap f) =
-      graphWithMarks C (availableMarks C.graph (coreMarks C) x) := by
+      graphWithMarks C (availableMarks C.graph (qp C) x) := by
   classical
   ext u v
   rw [graphWithMarks_adj]
   have hkeep := layout_keepAxes_eq h hle hf
-  have hl := layout_singleton_crossing h hf
-  have hen (j : NontrivialMark C) (hj : j ∈ availableMarks C.graph (coreMarks C) x) :
-      ∃ a b, T.Adj a b ∧ classifyEdge C s(a,b) = j.val := by
+  have hl := zC h hf
+  have hen (j : qP C) (hj : j ∈ availableMarks C.graph (qp C) x) :
+      ∃ a b, T.Adj a b ∧ qe C s(a,b) = j.val := by
     obtain ⟨_, e, he, ht⟩ := Finset.mem_filter.mp hj
     rw [hx] at ht
     revert he ht
     exact Sym2.inductionOn e (fun a b he ht => ⟨a,b,ht,he⟩)
   have hcross {a b u v : A} (hab : T.Adj a b) (hn : ¬ C.graph.Reachable a b)
-      (he : (classifyEdge C s(a,b)).1 = (classifyEdge C s(u,v)).1) :
-      (cubeGraph d).Adj (f u) (f v) ↔ classifyEdge C s(a,b) = classifyEdge C s(u,v) :=
+      (he : (qe C s(a,b)).1 = (qe C s(u,v)).1) :
+      (cubeGraph d).Adj (f u) (f v) ↔ qe C s(a,b) = qe C s(u,v) :=
     all_matches_of_crossing C h hle hT hsub hf hg hab hn he
   change ((cubeGraph d).Adj (f u) (f v) ∧
     (C.graph.connectedComponentMk u = C.graph.connectedComponentMk v ∨
@@ -5195,28 +5195,28 @@ theorem keepMultipleLinks_eq_graphWithMarks [Fintype A] [Fintype (NontrivialMark
       · exact ⟨hp, Or.inl (ConnectedComponent.sound huv)⟩
       · exfalso
         apply j.property.1
-        change (coreMarkLink C j).IsDiag
+        change (qj C j).IsDiag
         rw [← coreMark_projection C j ⟨s(u,v),hmem⟩]
         exact Sym2.mk_isDiag_iff.mpr (ConnectedComponent.sound huv)
   constructor
   · rintro ⟨hUV, heq | ⟨a,b,hAB,hq,hab⟩⟩
     · exact (huv (ConnectedComponent.exact heq)).elim
-    have hN : ¬ (keepAxes T f (Set.range axes)ᶜ).Reachable u v := by rwa [hkeep]
+    have hN : ¬ (zP T f (Set.range axes)ᶜ).Reachable u v := by rwa [hkeep]
     obtain ⟨i,j,hij,hi,hj⟩ := outside_edge_locality hT hl hUV hN
     rw [hkeep] at hi hj
     have hne : ¬ C.graph.Reachable i j := fun hn => huv (hi.trans (hn.trans hj.symm))
-    have hIJ : (classifyEdge C s(i,j)).1 = (classifyEdge C s(u,v)).1 := by
-      simp [classifyEdge, ConnectedComponent.sound hi, ConnectedComponent.sound hj]
+    have hIJ : (qe C s(i,j)).1 = (qe C s(u,v)).1 := by
+      simp [qe, ConnectedComponent.sound hi, ConnectedComponent.sound hj]
     have hUV' := (hcross hij hne hIJ).mp hUV
     have hAB' := (hcross hij hne (hIJ.trans hq.symm)).mp hAB
-    let e := classifyEdge C s(u,v)
+    let e := qe C s(u,v)
     have hsz : 2 ≤ Nat.card (matchedEdges C e) := by
       have hm : Nontrivial (matchedEdges C e) := ⟨⟨⟨s(a,b),hAB'.symm.trans hUV'⟩,
         ⟨s(u,v),rfl⟩, fun h => hab (congrArg Subtype.val h)⟩⟩
       let : Fintype (matchedEdges C e) := Fintype.ofFinite _
       rw [Nat.card_eq_fintype_card]
       exact Fintype.one_lt_card_iff_nontrivial.mpr hm
-    let key : NontrivialMark C := ⟨e, fun hn => huv
+    let key : qP C := ⟨e, fun hn => huv
       (ConnectedComponent.exact (Sym2.mk_isDiag_iff.mp hn)), hsz⟩
     refine Or.inr ⟨key, Finset.mem_filter.mpr ⟨Finset.mem_univ _, s(i,j), hUV', ?_⟩, rfl⟩
     exact hx.symm ▸ hij
@@ -5225,14 +5225,14 @@ theorem keepMultipleLinks_eq_graphWithMarks [Fintype A] [Fintype (NontrivialMark
     obtain ⟨a,b,hab,hkey⟩ := hen key hk
     have ha : ¬ C.graph.Reachable a b := fun hr => key.property.1
       (congrArg Prod.fst hkey ▸ Sym2.mk_isDiag_iff.mpr (ConnectedComponent.sound hr))
-    have hm : classifyEdge C s(a,b) = classifyEdge C s(u,v) := hkey.trans hu.symm
+    have hm : qe C s(a,b) = qe C s(u,v) := hkey.trans hu.symm
     refine ⟨(hcross hab ha (congrArg Prod.fst hm)).mpr hm, Or.inr ?_⟩
-    let : Fintype (coreMarks C key) := Fintype.ofFinite _
-    have hcard : 1 < Fintype.card (coreMarks C key) := by
+    let : Fintype (qp C key) := Fintype.ofFinite _
+    have hcard : 1 < Fintype.card (qp C key) := by
       rw [← Nat.card_eq_fintype_card]
       exact key.property.2
     have hnontrivial := Fintype.one_lt_card_iff_nontrivial.mp hcard
-    obtain ⟨t, ht⟩ := exists_ne (⟨s(u,v),hu⟩ : coreMarks C key)
+    obtain ⟨t, ht⟩ := exists_ne (⟨s(u,v),hu⟩ : qp C key)
     have ht' := hkey.trans t.property.symm
     rcases t with ⟨t, htmem⟩
     revert ht htmem ht'
@@ -5240,20 +5240,20 @@ theorem keepMultipleLinks_eq_graphWithMarks [Fintype A] [Fintype (NontrivialMark
     refine ⟨i,j,(hcross hab ha (congrArg Prod.fst ht')).mpr ht',
       congrArg Prod.fst (ht'.symm.trans hm), fun h => ht (Subtype.ext h)⟩
 
-theorem weight_eq_marked_components [Fintype A] [Fintype (NontrivialMark C)]
-    (h : ColorLayout C.graph T axes c) (hle : C.graph ≤ T)
+theorem weight_eq_marked_components [Fintype A] [Fintype (qP C)]
+    (h : qt C.graph T axes c) (hle : C.graph ≤ T)
     (hT : T.IsTree) (hsub : T ≤ (cubeGraph d).comap f)
     (hf : ∀ u v (h : T.Adj u v) i, f u i ≠ f v i ↔ c ⟨s(u,v), h⟩ = i)
     (hg : ∀ u v, C.graph.Adj u v → ∀ i, (f u (axes i) = f v (axes i) ↔
       C.coordinate u i = C.coordinate v i))
-    (x : TreeExtensions C.graph) (hx : x.val = T) :
-    Nat.card (SpanningTrees ((cubeGraph d).comap f)) =
+    (x : qc C.graph) (hx : x.val = T) :
+    Nat.card (qC ((cubeGraph d).comap f)) =
       ∏ k ∈ @Finset.univ
-        (graphWithMarks C (availableMarks C.graph (coreMarks C) x)).ConnectedComponent
+        (graphWithMarks C (availableMarks C.graph (qp C) x)).ConnectedComponent
         (Fintype.ofFinite _),
-        Nat.card (SpanningTrees k.toSimpleGraph) := by
+        Nat.card (qC k.toSimpleGraph) := by
   have hkeep := layout_keepAxes_eq h hle hf
-  have hquot := quotientGraph_comap_cube hT hsub (layout_singleton_crossing h hf)
+  have hquot := quotientGraph_comap_cube hT hsub (zC h hf)
   rw [hkeep] at hquot
   have hMain := spanning_card_multiple_links
     (p := C.graph.connectedComponentMk)
@@ -5262,9 +5262,9 @@ theorem weight_eq_marked_components [Fintype A] [Fintype (NontrivialMark C)]
   exact hMain
 
 open scoped Classical in
-noncomputable def markedWeight [Finite A] (s : Finset (NontrivialMark C)) : ℚ :=
+noncomputable def markedWeight [Finite A] (s : Finset (qP C)) : ℚ :=
   (1 : ℚ) / ∏ k ∈ @Finset.univ (graphWithMarks C s).ConnectedComponent (Fintype.ofFinite _),
-    Nat.card (SpanningTrees k.toSimpleGraph)
+    Nat.card (qC k.toSimpleGraph)
 end
 end A355997
 
@@ -5279,27 +5279,27 @@ section
 variable {A : Type} [Fintype A] [Nonempty A] {r d : ℕ}
 variable {axes : Fin r ↪ Fin d}
 
-abbrev OuterLabels (C : AnchoredCore A r) (x : TreeExtensions C.graph) :=
-  connectingEdges C.graph x.val ≃ {i : Fin d // i ∉ Set.range axes}
+abbrev OuterLabels (C : AnchoredCore A r) (x : qc C.graph) :=
+  qQ C.graph x.val ≃ {i : Fin d // i ∉ Set.range axes}
 
-instance outerLabelsFinite (C : AnchoredCore A r) (x : TreeExtensions C.graph) :
+instance outerLabelsFinite (C : AnchoredCore A r) (x : qc C.graph) :
     Finite (OuterLabels (axes := axes) C x) := by
-  unfold OuterLabels connectingEdges
+  unfold OuterLabels qQ
   infer_instance
 
 omit [Nonempty A] in
 theorem completed_weight_eq_marked (x : CompletedCore A axes) (root : A) :
-    (1 : ℚ) / Nat.card (SpanningTrees
+    (1 : ℚ) / Nat.card (qC
         ((cubeGraph d).comap
           (normalizedCubeMap x.graph (composeCompletedCore axes x root).color root))) =
       markedWeight x.core
-        (availableMarks x.core.graph (coreMarks x.core) ⟨x.graph,x.extend,x.tree⟩) := by
+        (availableMarks x.core.graph (qp x.core) ⟨x.graph,x.extend,x.tree⟩) := by
   let c := extendLayoutColor axes (color x.core.adjacent) x.outer
   let f := normalizedCubeMap x.graph c root
-  have h := extendLayoutColor_layout x.extend axes (color x.core.adjacent) x.outer
+  have h := zL x.extend axes (color x.core.adjacent) x.outer
   have hf (u v : A) (h : x.graph.Adj u v) (i : Fin d) :
       f u i ≠ f v i ↔ c ⟨s(u,v), h⟩ = i :=
-    cubeMap_changes_iff x.graph x.tree c root (fun _ => 0) h i
+    qi x.graph x.tree c root (fun _ => 0) h i
   have hg (u v : A) (huv : x.core.graph.Adj u v) (i : Fin r) :
       f u (axes i) = f v (axes i) ↔ x.core.coordinate u i = x.core.coordinate v i := by
     apply not_iff_not.mp
@@ -5307,15 +5307,15 @@ theorem completed_weight_eq_marked (x : CompletedCore A axes) (root : A) :
     rw [hf u v (x.extend huv)]
     change c ⟨s(u,v),x.extend huv⟩ = axes i ↔ _
     rw [show c ⟨s(u,v),x.extend huv⟩ = axes (color x.core.adjacent ⟨s(u,v),huv⟩) from
-      extendLayoutColor_inner x.extend axes (color x.core.adjacent) x.outer ⟨s(u,v),huv⟩]
-    exact axes.injective.eq_iff.trans ((color_eq_iff x.core.adjacent ⟨s(u,v),huv⟩ i).trans (crosses_mk x.core.coordinate i u v))
+      zQ x.extend axes (color x.core.adjacent) x.outer ⟨s(u,v),huv⟩]
+    exact axes.injective.eq_iff.trans ((zu x.core.adjacent ⟨s(u,v),huv⟩ i).trans (crosses_mk x.core.coordinate i u v))
   have hw := weight_eq_marked_components x.core h x.extend x.tree
     (cubeMap_adj x.graph x.tree c root (fun _ => 0)) hf hg ⟨x.graph,x.extend,x.tree⟩ rfl
   exact congrArg (fun m : ℕ => (1 : ℚ) / m) hw
 
 omit [Nonempty A] in
-theorem card_connectingEdges (C : AnchoredCore A r) (x : TreeExtensions C.graph) :
-    Nat.card (connectingEdges C.graph x.val) = Fintype.card A - 1 - Nat.card C.graph.edgeSet := by
+theorem card_connectingEdges (C : AnchoredCore A r) (x : qc C.graph) :
+    Nat.card (qQ C.graph x.val) = Fintype.card A - 1 - Nat.card C.graph.edgeSet := by
   let e : C.graph.edgeSet ≃ {t : x.val.edgeSet // t.val ∈ C.graph.edgeSet} :=
     { toFun := fun t => ⟨⟨t.val, edgeSet_mono x.property.1 t.property⟩, t.property⟩
       invFun := fun t => ⟨t.val.val, t.property⟩
@@ -5325,46 +5325,46 @@ theorem card_connectingEdges (C : AnchoredCore A r) (x : TreeExtensions C.graph)
   rw [Nat.card_sum, ← Nat.card_congr e] at he
   have ht := (SimpleGraph.isTree_iff_connected_and_card.mp x.property.2).2
   rw [Nat.card_eq_fintype_card (α := A)] at ht
-  change Nat.card C.graph.edgeSet + Nat.card (connectingEdges C.graph x.val) =
+  change Nat.card C.graph.edgeSet + Nat.card (qQ C.graph x.val) =
     Nat.card x.val.edgeSet at he
   omega
 
 omit [Nonempty A] in
-theorem card_outerLabels (C : AnchoredCore A r) (x : TreeExtensions C.graph)
+theorem card_outerLabels (C : AnchoredCore A r) (x : qc C.graph)
     (hA : d + 4 = Fintype.card A) (hC : Nat.card C.graph.edgeSet = r + 3) (hr : r ≤ d) :
     Nat.card (OuterLabels (axes := axes) C x) = (d-r).factorial := by
   have hc := card_connectingEdges C x
-  have hc' : Nat.card (connectingEdges C.graph x.val) = d - r := by omega
+  have hc' : Nat.card (qQ C.graph x.val) = d - r := by omega
   let rangeEquiv : Fin r ≃ Set.range axes := Equiv.ofInjective axes axes.injective
   have hrange : Fintype.card (Set.range axes) = r := by
     rw [← Fintype.card_congr rangeEquiv, Fintype.card_fin]
   have hcomp : Fintype.card {i : Fin d // i ∉ Set.range axes} = d - r := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin]
     rw [show Fintype.card {i : Fin d // i ∈ Set.range axes} = r from hrange]
-  let : Fintype (connectingEdges C.graph x.val) := by
-    unfold connectingEdges
+  let : Fintype (qQ C.graph x.val) := by
+    unfold qQ
     infer_instance
-  let e : connectingEdges C.graph x.val ≃ {i : Fin d // i ∉ Set.range axes} :=
+  let e : qQ C.graph x.val ≃ {i : Fin d // i ∉ Set.range axes} :=
     Fintype.equivOfCardEq (by rw [← Nat.card_eq_fintype_card, hc', hcomp])
   rw [Nat.card_eq_fintype_card, Fintype.card_equiv e, ← Nat.card_eq_fintype_card, hc']
 
 noncomputable def coreForestContribution (C : AnchoredCore A r) : ℚ :=
-  ∑ s ∈ Finset.univ.powerset.filter (AdmissibleMarks C.graph (coreMarkLink C)),
-      forestSumWeight C.graph (coreMarkLink C) (coreMarks C) s * transform (markedWeight C) s
+  ∑ s ∈ Finset.univ.powerset.filter (zX C.graph (qj C)),
+      forestSumWeight C.graph (qj C) (qp C) s * ze (markedWeight C) s
 
 theorem core_sum_forest (C : AnchoredCore A r) :
-    (∑ x ∈ @Finset.univ (TreeExtensions C.graph) (Fintype.ofFinite _),
-      markedWeight C (availableMarks C.graph (coreMarks C) x)) =
+    (∑ x ∈ @Finset.univ (qc C.graph) (Fintype.ofFinite _),
+      markedWeight C (availableMarks C.graph (qp C) x)) =
       coreForestContribution C := by
   unfold coreForestContribution
-  exact sum_tree_extensions_local_forests C.graph (coreMarkLink C) (coreMarks C) C.forest
+  exact sum_tree_extensions_local_forests C.graph (qj C) (qp C) C.forest
     (fun e => e.property.1) (coreMark_projection C) (fun _ _ => coreMarks_disjoint C) (markedWeight C)
 
 theorem completed_sum_forest (C : AnchoredCore A r) (root : A)
     (hA : d + 4 = Fintype.card A) (hC : Nat.card C.graph.edgeSet = r + 3) (hr : r ≤ d) :
-    (∑ x ∈ @Finset.univ (TreeExtensions C.graph) (Fintype.ofFinite _),
+    (∑ x ∈ @Finset.univ (qc C.graph) (Fintype.ofFinite _),
       ∑ o ∈ @Finset.univ (OuterLabels (axes := axes) C x) (Fintype.ofFinite _),
-        (1 : ℚ) / Nat.card (SpanningTrees ((cubeGraph d).comap
+        (1 : ℚ) / Nat.card (qC ((cubeGraph d).comap
           (normalizedCubeMap x.val (composeCompletedCore axes
             ⟨C,x.val,x.property.2,x.property.1,o⟩ root).color root)))) =
       ((d-r).factorial : ℚ) * coreForestContribution C := by
@@ -5372,7 +5372,7 @@ theorem completed_sum_forest (C : AnchoredCore A r) (root : A)
   refine Finset.sum_congr rfl fun x _ => ?_
   simp_rw [show ∀ o : OuterLabels (axes := axes) C x, _ from fun o => completed_weight_eq_marked
     (⟨C,x.val,x.property.2,x.property.1,o⟩ : CompletedCore A axes) root]
-  let v := markedWeight C (availableMarks C.graph (coreMarks C) x)
+  let v := markedWeight C (availableMarks C.graph (qp C) x)
   change (∑ _o ∈ @Finset.univ (OuterLabels (axes := axes) C x) (Fintype.ofFinite _), v) =
     ((d-r).factorial : ℚ) * v
   simp only [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
@@ -5390,7 +5390,7 @@ variable {A : Type} {r : ℕ} (C : AnchoredCore A r)
 variable {a b : C.graph.ConnectedComponent} {z : Fin r → Fin 2}
 
 abbrev OrientedMatching (a b : C.graph.ConnectedComponent) (z : Fin r → Fin 2) :=
-  {e : a × b // relativeBits C.coordinate e.1.val e.2.val = z}
+  {e : a × b // qa C.coordinate e.1.val e.2.val = z}
 
 def unorientedEdge (e : OrientedMatching C a b z) :
     matchedEdges C (s(a,b),z) :=
@@ -5414,7 +5414,7 @@ theorem unorientedEdge_bijective (hne : a ≠ b) :
     have hpair := Sym2.eq_iff.mp (congrArg Prod.fst he)
     rcases hpair with ⟨hu,hv⟩ | ⟨hu,hv⟩
     · exact ⟨⟨(⟨u,hu⟩,⟨v,hv⟩),congrArg Prod.snd he⟩,rfl⟩
-    · have hz : relativeBits C.coordinate v u = z := by
+    · have hz : qa C.coordinate v u = z := by
         rw [← edgeShift_mk C, ← Sym2.eq_swap]
         exact congrArg Prod.snd he
       exact ⟨⟨(⟨v,hv⟩,⟨u,hu⟩),hz⟩,Subtype.ext Sym2.eq_swap⟩
@@ -5444,7 +5444,7 @@ section
 
 variable {A : Type} {B : Type} {V : B → Type} {r : ℕ}
 variable (p : ∀ b, V b ↪ (Fin r → ZMod 2))
-variable (C : AnchoredCore A r) (e : ProfileChart p C)
+variable (C : AnchoredCore A r) (e : qE p C)
 variable (h : ∀ b, Nonempty (V b))
 
 noncomputable def chartShift (b : B) : Fin r → ZMod 2 :=
@@ -5457,7 +5457,7 @@ theorem chart_coordinates (b : B) (v : V b) :
   exact (cube_add_pair _ _ _ _).mp (congrFun (e.property.2 b (Classical.choice (h b)) v) i)
 
 theorem chart_crossShift (a b : B) (u : V a) (v : V b) :
-    relativeBits C.coordinate (e.val ⟨a,u⟩) (e.val ⟨b,v⟩) =
+    qa C.coordinate (e.val ⟨a,u⟩) (e.val ⟨b,v⟩) =
       p a u + p b v + (chartShift p C e h a + chartShift p C e h b) := by
   change C.coordinate (e.val ⟨a,u⟩) + C.coordinate (e.val ⟨b,v⟩) = _
   rw [chart_coordinates p C e h a,chart_coordinates p C e h b]
@@ -5469,7 +5469,7 @@ noncomputable def chartMatchingEquiv (a b : B) (z : Fin r → ZMod 2) :
         (z + (chartShift p C e h a + chartShift p C e h b)) :=
   ((chartComponentEquivFor C p e h a).prodCongr (chartComponentEquivFor C p e h b)).subtypeEquiv
     (fun x => by
-      change _ ↔ relativeBits C.coordinate (e.val ⟨a,x.1⟩) (e.val ⟨b,x.2⟩) = _
+      change _ ↔ qa C.coordinate (e.val ⟨a,x.1⟩) (e.val ⟨b,x.2⟩) = _
       rw [chart_crossShift p C e h a b]
       exact ⟨fun he => congrArg
         (fun w : Fin r → ZMod 2 => w + (chartShift p C e h a + chartShift p C e h b)) he,
@@ -5485,7 +5485,7 @@ abbrev CoordinateMark :=
   {m : B × B × (Fin r → ZMod 2) // m.1 < m.2.1 ∧
     2 ≤ Nat.card (CoordinateMatchSet p m.1 m.2.1 m.2.2)}
 
-noncomputable def chartCoordinateMark (m : CoordinateMark p) : NontrivialMark C := by
+noncomputable def chartCoordinateMark (m : CoordinateMark p) : qP C := by
   let q := profileChartBlocks C p e h
   let a := m.val.1
   let b := m.val.2.1
@@ -5551,7 +5551,7 @@ theorem chartCoordinateMark_surjective :
     exact Prod.ext Sym2.eq_swap rfl
 
 noncomputable def coordinateMarkEquiv :
-    CoordinateMark p ≃ NontrivialMark C :=
+    CoordinateMark p ≃ qP C :=
   Equiv.ofBijective (chartCoordinateMark p C e h)
     ⟨chartCoordinateMark_injective p C e h,chartCoordinateMark_surjective p C e h⟩
 end
@@ -5561,7 +5561,7 @@ section
 variable {A A' B : Type} {V : B → Type} {r : ℕ}
 variable (p : ∀ b, V b ↪ (Fin r → Fin 2))
 variable (C : AnchoredCore A r) (D : AnchoredCore A' r)
-variable (e : ProfileChart p C) (e' : ProfileChart p D)
+variable (e : qE p C) (e' : qE p D)
 end
 end A355997
 end
@@ -5584,7 +5584,7 @@ theorem cubeAdj_translate (x y z : Fin r → ZMod 2) :
 
 variable {A B : Type} {V : B → Type}
 variable (p : ∀ b, V b ↪ (Fin r → ZMod 2))
-variable (C : AnchoredCore A r) (e : ProfileChart p C)
+variable (C : AnchoredCore A r) (e : qE p C)
 variable (h : ∀ b, Nonempty (V b))
 
 include h in
@@ -5599,14 +5599,14 @@ variable [LinearOrder B]
 theorem chartCoordinateMark_matching (m : CoordinateMark p) (u : V m.val.1)
     (v : V m.val.2.1) :
     s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩) ∈
-      coreMarks C (chartCoordinateMark p C e h m) ↔ p m.val.1 u + p m.val.2.1 v = m.val.2.2 := by
-  change classifyEdge C s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩) =
+      qp C (chartCoordinateMark p C e h m) ↔ p m.val.1 u + p m.val.2.1 v = m.val.2.2 := by
+  change qe C s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩) =
     (chartCoordinateMark p C e h m).val ↔ _
-  have hp := profileChartBlocks_mk C p e h
-  have h₁ : (classifyEdge C s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩)).1 =
+  have hp := zf C p e h
+  have h₁ : (qe C s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩)).1 =
       (chartCoordinateMark p C e h m).val.1 := by
     exact congrArg₂ (fun a b => s(a,b)) (hp m.val.1 u).symm (hp m.val.2.1 v).symm
-  have h₂ : (classifyEdge C s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩)).2 =
+  have h₂ : (qe C s(e.val ⟨m.val.1,u⟩,e.val ⟨m.val.2.1,v⟩)).2 =
       p m.val.1 u + p m.val.2.1 v +
         (chartShift p C e h m.val.1 + chartShift p C e h m.val.2.1) :=
     chart_crossShift p C e h m.val.1 m.val.2.1 u v
@@ -5625,40 +5625,40 @@ end
 section
 namespace A355997.Local
 
-theorem xorShift_sorted (s : Shape) (z : ℕ) : (xorShift s z).Pairwise (· ≤ ·) :=
+theorem xorShift_sorted (s : Shape) (z : ℕ) : (qh s z).Pairwise (· ≤ ·) :=
   List.pairwise_insertionSort _ _
 
-theorem xorShift_zero (s : Shape) (h : s.Pairwise (· ≤ ·)) : xorShift s 0 = s := by
-  have hperm : (xorShift s 0).Perm s := by
+theorem xorShift_zero (s : Shape) (h : s.Pairwise (· ≤ ·)) : qh s 0 = s := by
+  have hperm : (qh s 0).Perm s := by
     have ht : (s.map fun x => x ^^^ 0) = s := by
       rw [show (fun x : ℕ => x ^^^ 0) = id from funext Nat.xor_zero, List.map_id]
-    unfold xorShift
+    unfold qh
     rw [ht]
     exact List.perm_insertionSort _ _
   exact hperm.eq_of_pairwise' (xorShift_sorted s 0) h
 
 theorem xorShift_xor (s : Shape) (x y : ℕ) :
-    xorShift (xorShift s x) y = xorShift s (x ^^^ y) := by
-  have h₁ := List.perm_insertionSort (· ≤ ·) ((xorShift s x).map (· ^^^ y))
+    qh (qh s x) y = qh s (x ^^^ y) := by
+  have h₁ := List.perm_insertionSort (· ≤ ·) ((qh s x).map (· ^^^ y))
   have h₂ := (List.perm_insertionSort (· ≤ ·) (s.map (· ^^^ x))).map (· ^^^ y)
   have h₃ := List.perm_insertionSort (· ≤ ·) (s.map (· ^^^ (x ^^^ y)))
   have h₄ : ((s.map (· ^^^ x)).map (· ^^^ y)) = s.map (· ^^^ (x ^^^ y)) := by
     simp [List.map_map, Function.comp_def, Nat.xor_assoc]
-  have hp : (xorShift (xorShift s x) y).Perm (xorShift s (x ^^^ y)) :=
+  have hp : (qh (qh s x) y).Perm (qh s (x ^^^ y)) :=
     h₁.trans (h₂.trans (h₄ ▸ h₃.symm))
   exact hp.eq_of_pairwise' (xorShift_sorted _ _) (xorShift_sorted _ _)
 
 def shapeTranslations (r : ℕ) (s t : Shape) :=
-  {z : Fin (2^r) // xorShift s z.val = t}
+  {z : Fin (2^r) // qh s z.val = t}
 
 theorem count_shapeTranslations {r : ℕ} {s t : Shape} :
     Nat.card (shapeTranslations r s t) =
-      ((List.range (2^r)).filter (fun z => xorShift s z == t)).length := by
+      ((List.range (2^r)).filter (fun z => qh s z == t)).length := by
   let N := 2^r
-  change Nat.card {z : Fin N // xorShift s z.val = t} = _
+  change Nat.card {z : Fin N // qh s z.val = t} = _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have he : (Finset.univ.filter (fun z : Fin N => xorShift s z.val = t)).card =
-      ((Finset.range N).filter (fun z => xorShift s z = t)).card := by
+  have he : (Finset.univ.filter (fun z : Fin N => qh s z.val = t)).card =
+      ((Finset.range N).filter (fun z => qh s z = t)).card := by
     apply Finset.card_bij (fun (z : Fin N) _ => z.val)
     · intro z hz
       exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr z.isLt, (Finset.mem_filter.mp hz).2⟩
@@ -5668,8 +5668,8 @@ theorem count_shapeTranslations {r : ℕ} {s t : Shape} :
       obtain ⟨h,h'⟩ := Finset.mem_filter.mp hz
       exact ⟨⟨z,Finset.mem_range.mp h⟩,Finset.mem_filter.mpr ⟨Finset.mem_univ _,h'⟩,rfl⟩
   rw [he]
-  have hh : ((List.range N).filter (fun z => xorShift s z == t)).toFinset =
-      (Finset.range N).filter (fun z => xorShift s z = t) := by
+  have hh : ((List.range N).filter (fun z => qh s z == t)).toFinset =
+      (Finset.range N).filter (fun z => qh s z = t) := by
     ext z
     simp
   rw [← hh]
@@ -5686,70 +5686,70 @@ theorem word_add_word (r : ℕ) (hr : 1 ≤ r ∧ r ≤ 3) :
   obtain ⟨h₁,h₂⟩ := hr
   interval_cases r <;> decide +kernel
 
-def additiveWord (r a : ℕ) : Fin r → ZMod 2 := word r a
+def qn (r a : ℕ) : Fin r → ZMod 2 := word r a
 
-def shapeCubeSet (r : ℕ) (s : Shape) : Finset (Fin r → ZMod 2) :=
-  (s.map (additiveWord r)).toFinset
+def qV (r : ℕ) (s : Shape) : Finset (Fin r → ZMod 2) :=
+  (s.map (qn r)).toFinset
 
-theorem mem_shapeCubeSet {r : ℕ} {s : Shape} {x : Fin r → ZMod 2} :
-    x ∈ shapeCubeSet r s ↔ ∃ y ∈ s, additiveWord r y = x := by
-  rw [shapeCubeSet,List.mem_toFinset,List.mem_map]
+theorem zr {r : ℕ} {s : Shape} {x : Fin r → ZMod 2} :
+    x ∈ qV r s ↔ ∃ y ∈ s, qn r y = x := by
+  rw [qV,List.mem_toFinset,List.mem_map]
 
 theorem xorShift_mem {s : Shape} {z x : ℕ} :
-    x ∈ xorShift s z ↔ ∃ y ∈ s, y ^^^ z = x := by
-  unfold xorShift
+    x ∈ qh s z ↔ ∃ y ∈ s, y ^^^ z = x := by
+  unfold qh
   rw [(List.perm_insertionSort (· ≤ ·) (s.map (· ^^^ z))).mem_iff, List.mem_map]
 
 theorem shapeCubeSet_translate {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s : Shape}
     (hb : ∀ x ∈ s, x < 2^r) (z : Fin (2^r)) :
-    translateSet (additiveWord r z.val) (shapeCubeSet r s) = shapeCubeSet r (xorShift s z.val) := by
+    zF (qn r z.val) (qV r s) = qV r (qh s z.val) := by
   ext x
-  rw [mem_translateSet, mem_shapeCubeSet]
+  rw [mem_translateSet, zr]
   constructor
   · rintro ⟨y,hy,he⟩
-    obtain ⟨a,ha,rfl⟩ := mem_shapeCubeSet.mp hy
+    obtain ⟨a,ha,rfl⟩ := zr.mp hy
     refine ⟨a ^^^ z.val, xorShift_mem.mpr ⟨a,ha,rfl⟩, ?_⟩
-    have h : additiveWord r (a ^^^ z.val) = additiveWord r a + additiveWord r z.val := by
+    have h : qn r (a ^^^ z.val) = qn r a + qn r z.val := by
       funext i
       exact word_add_word r hr ⟨a,hb a ha⟩ z i
     exact h.trans he
   · rintro ⟨y,hy,rfl⟩
     obtain ⟨a,ha,rfl⟩ := xorShift_mem.mp hy
-    refine ⟨additiveWord r a,mem_shapeCubeSet.mpr ⟨a,ha,rfl⟩,?_⟩
+    refine ⟨qn r a,zr.mpr ⟨a,ha,rfl⟩,?_⟩
     funext i
     exact (word_add_word r hr ⟨a,hb a ha⟩ z i).symm
 
 theorem shapeCubeSet_injective {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s t : Shape}
     (hs : s.Nodup) (ht : t.Nodup) (hso : s.Pairwise (· ≤ ·)) (hto : t.Pairwise (· ≤ ·))
-    (hb : ∀ x, x ∈ s ∨ x ∈ t → x < 2^r) (he : shapeCubeSet r s = shapeCubeSet r t) : s = t := by
+    (hb : ∀ x, x ∈ s ∨ x ∈ t → x < 2^r) (he : qV r s = qV r t) : s = t := by
   have hmem {a : ℕ} (ha : a ∈ s ∨ a ∈ t) :
-      additiveWord r a ∈ shapeCubeSet r s ↔ additiveWord r a ∈ shapeCubeSet r t := he ▸ Iff.rfl
-  have hinj (a b : ℕ) (ha : a ∈ s ∨ a ∈ t) (hb' : b ∈ s ∨ b ∈ t) (he : additiveWord r a = additiveWord r b) :
+      qn r a ∈ qV r s ↔ qn r a ∈ qV r t := he ▸ Iff.rfl
+  have hinj (a b : ℕ) (ha : a ∈ s ∨ a ∈ t) (hb' : b ∈ s ∨ b ∈ t) (he : qn r a = qn r b) :
       a = b := congrArg Fin.val ((word_bijective r hr).1
-        (show additiveWord r (⟨a,hb a ha⟩ : Fin (2^r)).val = additiveWord r (⟨b,hb b hb'⟩ : Fin (2^r)).val from he))
+        (show qn r (⟨a,hb a ha⟩ : Fin (2^r)).val = qn r (⟨b,hb b hb'⟩ : Fin (2^r)).val from he))
   have htfs : s.toFinset = t.toFinset := by
     ext a
     simp only [List.mem_toFinset]
     constructor
     · intro ha
-      obtain ⟨b,hb,he⟩ := mem_shapeCubeSet.mp ((hmem (Or.inl ha)).mp
-        (mem_shapeCubeSet.mpr ⟨a,ha,rfl⟩))
+      obtain ⟨b,hb,he⟩ := zr.mp ((hmem (Or.inl ha)).mp
+        (zr.mpr ⟨a,ha,rfl⟩))
       exact hinj b a (Or.inr hb) (Or.inl ha) he ▸ hb
     · intro ha
-      obtain ⟨b,hb,he⟩ := mem_shapeCubeSet.mp ((hmem (Or.inr ha)).mpr
-        (mem_shapeCubeSet.mpr ⟨a,ha,rfl⟩))
+      obtain ⟨b,hb,he⟩ := zr.mp ((hmem (Or.inr ha)).mpr
+        (zr.mpr ⟨a,ha,rfl⟩))
       exact hinj b a (Or.inl hb) (Or.inr ha) he ▸ hb
   exact (List.perm_of_nodup_nodup_toFinset_eq hs ht htfs).eq_of_pairwise' hso hto
 
 theorem xorShift_bound {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s : Shape}
     (hs : ∀ x ∈ s, x < 2^r) (z : Fin (2^r)) :
-    ∀ x ∈ xorShift s z.val, x < 2^r := by
+    ∀ x ∈ qh s z.val, x < 2^r := by
   intro x hx
   obtain ⟨y,hy,rfl⟩ := xorShift_mem.mp hx
   exact word_xor_lt r hr ⟨y,hs y hy⟩ z
 
 theorem xorShift_nodup {s : Shape} (hs : s.Nodup) (z : ℕ) :
-    (xorShift s z).Nodup := by
+    (qh s z).Nodup := by
   have hi : Function.Injective (fun a : ℕ => a ^^^ z) := by
     intro a b h
     simpa [Nat.xor_assoc] using congrArg (fun x => x ^^^ z) h
@@ -5758,7 +5758,7 @@ theorem xorShift_nodup {s : Shape} (hs : s.Nodup) (z : ℕ) :
 theorem translated_shapes_iff {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s t : Shape}
     (hs : s.Nodup) (ht : t.Nodup) (hto : t.Pairwise (· ≤ ·))
     (hb : ∀ x, x ∈ s ∨ x ∈ t → x < 2^r) (z : Fin (2^r)) :
-    translateSet (additiveWord r z.val) (shapeCubeSet r s) = shapeCubeSet r t ↔ xorShift s z.val = t := by
+    zF (qn r z.val) (qV r s) = qV r t ↔ qh s z.val = t := by
   rw [shapeCubeSet_translate hr (fun x h => hb x (Or.inl h))]
   refine ⟨?_,fun h => h ▸ rfl⟩
   exact shapeCubeSet_injective hr (xorShift_nodup hs z.val) ht
@@ -5768,21 +5768,21 @@ theorem translated_shapes_iff {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s t : Shape}
 noncomputable def shapeTranslationEquiv {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s t : Shape}
     (hs : s.Nodup) (ht : t.Nodup) (hto : t.Pairwise (· ≤ ·))
     (hb : ∀ x, x ∈ s ∨ x ∈ t → x < 2^r) :
-    shapeTranslations r s t ≃ Translations (shapeCubeSet r s) (shapeCubeSet r t) :=
+    shapeTranslations r s t ≃ qS (qV r s) (qV r t) :=
   (wordEquiv r hr).subtypeEquiv fun z => (translated_shapes_iff hr hs ht hto hb z).symm
 end A355997.Local
 end
 section
 namespace A355997.Local
 
-def coordinateMatches (s t : Shape) (z : ℕ) : List Edge :=
+def qL (s t : Shape) (z : ℕ) : List Edge :=
   s.zipIdx.flatMap fun (x,a) =>
     t.zipIdx.filterMap fun (y,b) => if x == y ^^^ z then some (a,b) else none
 
 theorem mem_coordinateMatches {s t : Shape} {z a b : ℕ} :
-    (a,b) ∈ coordinateMatches s t z ↔
+    (a,b) ∈ qL s t z ↔
       a < s.length ∧ b < t.length ∧ s[a]! = t[b]! ^^^ z := by
-  unfold coordinateMatches
+  unfold qL
   simp only [List.mem_flatMap, Prod.exists, List.mem_filterMap,
     List.mk_mem_zipIdx_iff_getElem?]
   constructor
@@ -5802,19 +5802,19 @@ theorem mem_coordinateMatches {s t : Shape} {z a b : ℕ} :
     · simp [getElem!_pos t b hb,List.getElem?_eq_getElem hb]
 
 theorem coordinateMatches_shift_unique {s t : Shape} {z z' : ℕ}
-    (h : coordinateMatches s t z = coordinateMatches s t z')
-    (hs : 0 < (coordinateMatches s t z).length) : z = z' := by
+    (h : qL s t z = qL s t z')
+    (hs : 0 < (qL s t z).length) : z = z' := by
   have hn := List.ne_nil_of_length_pos hs
-  let e := (coordinateMatches s t z).head hn
-  have hm : e ∈ coordinateMatches s t z := List.head_mem hn
-  have hm' : e ∈ coordinateMatches s t z' := h ▸ hm
+  let e := (qL s t z).head hn
+  have hm : e ∈ qL s t z := List.head_mem hn
+  have hm' : e ∈ qL s t z' := h ▸ hm
   have he : t[e.2]! ^^^ z = t[e.2]! ^^^ z' :=
     (mem_coordinateMatches.mp hm).2.2.symm.trans (mem_coordinateMatches.mp hm').2.2
   simpa [Nat.xor_assoc] using congrArg (fun k => t[e.2]! ^^^ k) he
 
 theorem mem_links_iff {r : ℕ} {ps : List Piece} {e : Link} :
     e ∈ links r ps ↔ ∃ (h₁ : e.src < e.dst) (h₂ : e.dst < ps.length) (z : ℕ),
-      z < 2^r ∧ e.matching = coordinateMatches
+      z < 2^r ∧ e.matching = qL
         (ps[e.src]'(h₁.trans h₂)).shape ps[e.dst].shape z ∧ 2 ≤ e.matching.length := by
   unfold links
   simp only [List.mem_flatMap, Prod.exists, mem_pairs, List.mem_filterMap, List.mem_range]
@@ -5822,7 +5822,7 @@ theorem mem_links_iff {r : ℕ} {ps : List Piece} {e : Link} :
   · rintro ⟨i,j,⟨h₁,h₂⟩,z,hz,he⟩
     set s := ((List.map Piece.shape ps).toArray)[i]! with hs
     set t := ((List.map Piece.shape ps).toArray)[j]! with ht
-    change (if 2 ≤ (coordinateMatches s t z).length then some ⟨i,j,coordinateMatches s t z⟩
+    change (if 2 ≤ (qL s t z).length then some ⟨i,j,qL s t z⟩
       else none) = some e at he
     split at he
     next hc =>
@@ -5844,7 +5844,7 @@ theorem mem_links_iff {r : ℕ} {ps : List Piece} {e : Link} :
     have htj : ((List.map Piece.shape ps).toArray)[e.dst]! = ps[e.dst].shape := by
       rw [getElem!_pos _ _ (by simpa using h₂)]
       simp
-    change (if 2 ≤ (coordinateMatches _ _ z).length then some ⟨e.src,e.dst,coordinateMatches _ _ z⟩
+    change (if 2 ≤ (qL _ _ z).length then some ⟨e.src,e.dst,qL _ _ z⟩
       else none) = some e
     rw [hsi,htj,← he,if_pos hcount]
 end A355997.Local
@@ -5855,12 +5855,12 @@ namespace A355997.Local
 theorem relativeBits_of_shapePoints_iff {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     {s t : Shape} (hs : ∀ x ∈ s, x < 2^r) (ht : ∀ x ∈ t, x < 2^r)
     (u : Fin s.length) (v : Fin t.length) (z : Fin (2^r)) :
-    (fun i : Fin r => ((shapePoint r s u i : ZMod 2) + shapePoint r t v i : ZMod 2)) =
-      word r z.val ↔ (u.val,v.val) ∈ coordinateMatches s t z.val := by
+    (fun i : Fin r => ((zO r s u i : ZMod 2) + zO r t v i : ZMod 2)) =
+      word r z.val ↔ (u.val,v.val) ∈ qL s t z.val := by
   let x : Fin (2^r) := ⟨s[u.val],hs _ (List.getElem_mem u.isLt)⟩
   let y : Fin (2^r) := ⟨t[v.val],ht _ (List.getElem_mem v.isLt)⟩
   let w : Fin (2^r) := ⟨x.val ^^^ y.val,word_xor_lt r hr x y⟩
-  have hh : (fun i : Fin r => ((shapePoint r s u i : ZMod 2) + shapePoint r t v i : ZMod 2)) =
+  have hh : (fun i : Fin r => ((zO r s u i : ZMod 2) + zO r t v i : ZMod 2)) =
       word r w.val := by
     funext i
     exact (word_add_word r hr x y i).symm
@@ -5880,11 +5880,11 @@ theorem relativeBits_of_shapePoints_iff {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
 
 abbrev ShapeMatching (r : ℕ) (s t : Shape) (z : Fin (2^r)) :=
   {p : Fin s.length × Fin t.length //
-    (fun i : Fin r => ((shapePoint r s p.1 i : ZMod 2) + shapePoint r t p.2 i : ZMod 2)) = word r z.val}
+    (fun i : Fin r => ((zO r s p.1 i : ZMod 2) + zO r t p.2 i : ZMod 2)) = word r z.val}
 
 noncomputable def shapeMatchingEquiv {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     {s t : Shape} (hs : ∀ x ∈ s, x < 2^r) (ht : ∀ x ∈ t, x < 2^r) (z : Fin (2^r)) :
-    ShapeMatching r s t z ≃ {e : Edge // e ∈ coordinateMatches s t z.val} where
+    ShapeMatching r s t z ≃ {e : Edge // e ∈ qL s t z.val} where
   toFun x := ⟨(x.val.1.val,x.val.2.val),
     (relativeBits_of_shapePoints_iff hr hs ht x.val.1 x.val.2 z).mp x.property⟩
   invFun e :=
@@ -5896,10 +5896,10 @@ noncomputable def shapeMatchingEquiv {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
 
 theorem shapeMatching_card {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     {s t : Shape} (hs : ∀ x ∈ s, x < 2^r) (ht : ∀ x ∈ t, x < 2^r) (z : Fin (2^r))
-    (hn : (coordinateMatches s t z.val).Nodup) :
-    Nat.card (ShapeMatching r s t z) = (coordinateMatches s t z.val).length := by
+    (hn : (qL s t z.val).Nodup) :
+    Nat.card (ShapeMatching r s t z) = (qL s t z.val).length := by
   rw [Nat.card_congr (shapeMatchingEquiv hr hs ht z)]
-  let l := coordinateMatches s t z.val
+  let l := qL s t z.val
   let e : ↑l.toFinset ≃ {x // x ∈ l} := Equiv.subtypeEquivRight fun _ => List.mem_toFinset
   rw [← Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe,
     List.toFinset_card_of_nodup hn]
@@ -5913,35 +5913,35 @@ deriving instance DecidableEq for Piece
 def treeVectors (r : ℕ) (es : List (Edge × ℕ)) : List ℕ :=
   (List.range r).map fun i => (es.filter (fun e => e.2 == i)).length
 
-def shapeSpanningEdges (r : ℕ) (s : Shape) : List (List (Edge × ℕ)) :=
-  (choose (s.length - 1) (shapeEdges r s)).filter fun es =>
+def zG (r : ℕ) (s : Shape) : List (List (Edge × ℕ)) :=
+  (choose (s.length - 1) (qg r s)).filter fun es =>
     connected s.length (es.map Prod.fst)
 
-def assignPieceTrees (r : ℕ) : List Piece → List (List (List (Edge × ℕ)))
+def qY (r : ℕ) : List Piece → List (List (List (Edge × ℕ)))
   | [] => [[]]
   | p :: ps =>
-    (shapeSpanningEdges r p.shape).flatMap fun es =>
-      (assignPieceTrees r ps).map (es :: ·)
+    (zG r p.shape).flatMap fun es =>
+      (qY r ps).map (es :: ·)
 
-def properTreeAssignment (r : ℕ) (ts : List (List (Edge × ℕ))) : Bool :=
+def zq (r : ℕ) (ts : List (List (Edge × ℕ))) : Bool :=
   (List.range r).all fun i => 2 ≤ (ts.map (fun es => (es.filter (fun e => e.2 == i)).length)).sum
 
 def explicitTreeAssignmentCount (r : ℕ) (ps : List Piece) : ℕ :=
-  ((assignPieceTrees r ps).filter (properTreeAssignment r)).length
+  ((qY r ps).filter (zq r)).length
 
-def shapeFieldsCertificate (r : ℕ) : Bool :=
+def qv (r : ℕ) : Bool :=
   let pieces := shapes r
   decide (pieces.map Piece.shape).Nodup &&
     pieces.all fun p =>
       decide (p.shape.Sublist (List.range (2^r))) &&
       decide (2 ≤ p.shape.length) &&
       connected p.shape.length p.edges &&
-      p.edges == (shapeEdges r p.shape).map Prod.fst &&
+      p.edges == (qg r p.shape).map Prod.fst &&
       decide p.edges.Nodup &&
-      p.trees == (shapeSpanningEdges r p.shape).map (treeVectors r)
+      p.trees == (zG r p.shape).map (treeVectors r)
 
 def profileFieldsCertificate (r : ℕ) : Bool :=
-  let ps := pieceMultisets (r+3) (shapes r) (r+3)
+  let ps := zT (r+3) (shapes r) (r+3)
   decide ps.Nodup &&
     ps.all (fun p =>
       let total := ((targets r).map (multiplicities p)).sum
@@ -5951,8 +5951,8 @@ def profileFieldsCertificate (r : ℕ) : Bool :=
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-theorem shapeFieldsCertificate_holds (r : ℕ) (h₁ : 1 ≤ r) (h₂ : r ≤ 3) :
-    shapeFieldsCertificate r = true := by
+theorem qo (r : ℕ) (h₁ : 1 ≤ r) (h₂ : r ≤ 3) :
+    qv r = true := by
   interval_cases r <;> decide +kernel
 
 set_option maxRecDepth 4096 in
@@ -5979,48 +5979,48 @@ instance anchoredCoreFinite : Finite (AnchoredCore A r) :=
       intro x y h
       exact AnchoredCore.ext_graph_coordinates (congrArg Prod.fst h) (congrArg Prod.snd h))
 
-instance profileChartFinite (C : AnchoredCore A r) : Finite (ProfileChart p C) := by
-  unfold ProfileChart
+instance profileChartFinite (C : AnchoredCore A r) : Finite (qE p C) := by
+  unfold qE
   infer_instance
 
-noncomputable instance profileTreeFintype : Fintype (ProfileTrees p) := by
+noncomputable instance profileTreeFintype : Fintype (qT p) := by
   classical
-  unfold ProfileTrees
-  let (b : B) : Fintype (SpanningTrees ((OMA.S_oeis_a355997.cubeGraph r).comap (p b))) := by
-    unfold SpanningTrees
+  unfold qT
+  let (b : B) : Fintype (qC ((OMA.S_oeis_a355997.cubeGraph r).comap (p b))) := by
+    unfold qC
     exact Fintype.ofFinite _
   infer_instance
 
 set_option maxHeartbeats 1000000 in
 theorem sum_charted_profiles (hsize : Fintype.card (Σ b, V b) = Fintype.card A)
     (h : ∀ b, Nonempty (V b)) (m : ℕ) (hm : m ≠ 0)
-    (w : AnchoredCore A r → ℚ) (w₀ : ProfileTrees p → ℚ)
-    (hcharts : ∀ C : AnchoredCore A r, Nonempty (ProfileChart p C) →
-      Nat.card (ProfileChart p C) = m)
-    (hw : ∀ (t : ProfileTrees p) (e : (Σ b, V b) ≃ A), w (coreFromProfile p t e) = w₀ t) :
+    (w : AnchoredCore A r → ℚ) (w₀ : qT p → ℚ)
+    (hcharts : ∀ C : AnchoredCore A r, Nonempty (qE p C) →
+      Nat.card (qE p C) = m)
+    (hw : ∀ (t : qT p) (e : (Σ b, V b) ≃ A), w (coreFromProfile p t e) = w₀ t) :
     (∑ C ∈ @Finset.univ (AnchoredCore A r) (Fintype.ofFinite _),
-      if Nonempty (ProfileChart p C) then w C else 0) =
-      ((Fintype.card A).factorial : ℚ) / m * ∑ t : ProfileTrees p, w₀ t := by
+      if Nonempty (qE p C) then w C else 0) =
+      ((Fintype.card A).factorial : ℚ) / m * ∑ t : qT p, w₀ t := by
   let : Fintype (AnchoredCore A r) := Fintype.ofFinite _
-  let (C : AnchoredCore A r) : Fintype (ProfileChart p C) := Fintype.ofFinite _
+  let (C : AnchoredCore A r) : Fintype (qE p C) := Fintype.ofFinite _
   have hpos : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hm
   let e₀ : (Σ b, V b) ≃ A := Fintype.equivOfCardEq hsize
   have hcard : Fintype.card ((Σ b, V b) ≃ A) = (Fintype.card A).factorial := by
     rw [Fintype.card_equiv e₀, hsize]
   calc
-    _ = ∑ C : AnchoredCore A r, ∑ _e : ProfileChart p C, w C / m := by
+    _ = ∑ C : AnchoredCore A r, ∑ _e : qE p C, w C / m := by
       refine Finset.sum_congr rfl ?_
       intro C _
-      by_cases hₙ : Nonempty (ProfileChart p C)
+      by_cases hₙ : Nonempty (qE p C)
       · have hc := hcharts C hₙ
         rw [Nat.card_eq_fintype_card] at hc
         rw [if_pos hₙ, Finset.sum_const, Finset.card_univ, hc, nsmul_eq_mul]
         field_simp
-      · have isEmpty : IsEmpty (ProfileChart p C) := not_nonempty_iff.mp hₙ
+      · have isEmpty : IsEmpty (qE p C) := not_nonempty_iff.mp hₙ
         simp [hₙ]
-    _ = ∑ y : (Σ C : AnchoredCore A r, ProfileChart p C), w y.1 / m :=
-      (Fintype.sum_sigma (fun y : (Σ C : AnchoredCore A r, ProfileChart p C) => w y.1 / m)).symm
-    _ = ∑ y : ProfileTrees p × ((Σ b, V b) ≃ A), w₀ y.1 / m := by
+    _ = ∑ y : (Σ C : AnchoredCore A r, qE p C), w y.1 / m :=
+      (Fintype.sum_sigma (fun y : (Σ C : AnchoredCore A r, qE p C) => w y.1 / m)).symm
+    _ = ∑ y : qT p × ((Σ b, V b) ≃ A), w₀ y.1 / m := by
       refine Fintype.sum_equiv (chartedCoresEquiv p h).symm _ _ ?_ |>.symm
       rintro ⟨t,e⟩
       exact congrArg (fun x : ℚ => x / m) (hw t e).symm
@@ -6036,90 +6036,90 @@ namespace A355997.Local
 
 open SimpleGraph
 open scoped BigOperators Classical
-def fullPieceIndex (n : ℕ) (ps : List Piece) : Type :=
+def qD (n : ℕ) (ps : List Piece) : Type :=
   Fin ps.length ⊕ Fin (n - (ps.map (·.shape.length)).sum)
 
-instance fullPieceIndexOrder (n : ℕ) (ps : List Piece) : LinearOrder (fullPieceIndex n ps) :=
+instance fullPieceIndexOrder (n : ℕ) (ps : List Piece) : LinearOrder (qD n ps) :=
   inferInstanceAs (LinearOrder (Lex (Fin ps.length ⊕ Fin (n-(ps.map (·.shape.length)).sum))))
 
 instance (priority := 1500) fullPieceIndexLT (n : ℕ) (ps : List Piece) :
-    LT (fullPieceIndex n ps) := (fullPieceIndexOrder n ps).toLT
+    LT (qD n ps) := (fullPieceIndexOrder n ps).toLT
 
 theorem fullPieceIndex_inl_lt {n : ℕ} {ps : List Piece} {i j : Fin ps.length} :
-    @LT.lt (fullPieceIndex n ps) (fullPieceIndexLT n ps) (Sum.inl i) (Sum.inl j) ↔ i < j :=
+    @LT.lt (qD n ps) (fullPieceIndexLT n ps) (Sum.inl i) (Sum.inl j) ↔ i < j :=
   Sum.Lex.inl_lt_inl_iff
 
 
-def fullPieceClass {n : ℕ} {ps : List Piece} : fullPieceIndex n ps → Option Piece
+def fullPieceClass {n : ℕ} {ps : List Piece} : qD n ps → Option Piece
   | .inl i => some ps[i.val]
   | .inr _ => none
 
-def fullPieceShape {n : ℕ} {ps : List Piece} (b : fullPieceIndex n ps) : Shape :=
+def qk {n : ℕ} {ps : List Piece} (b : qD n ps) : Shape :=
   (fullPieceClass b).elim [0] (·.shape)
 
-abbrev FullPieceVertex {n : ℕ} {ps : List Piece} (b : fullPieceIndex n ps) :=
-  Fin (fullPieceShape b).length
+abbrev qF {n : ℕ} {ps : List Piece} (b : qD n ps) :=
+  Fin (qk b).length
 
-instance fullPieceIndexFinite (n : ℕ) (ps : List Piece) : Fintype (fullPieceIndex n ps) := by
-  unfold fullPieceIndex
+instance fullPieceIndexFinite (n : ℕ) (ps : List Piece) : Fintype (qD n ps) := by
+  unfold qD
   infer_instance
 
 theorem fullPieceShape_nonempty {n : ℕ} {ps : List Piece} {r : ℕ}
-    (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r) (b : fullPieceIndex n ps) :
-    0 < (fullPieceShape b).length := by
+    (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r) (b : qD n ps) :
+    0 < (qk b).length := by
   cases b with
-  | inr i => simp [fullPieceShape,fullPieceClass]
+  | inr i => simp [qk,fullPieceClass]
   | inl i =>
-    have h := shapeFieldsCertificate_holds r hr.1 hr.2
-    simp only [shapeFieldsCertificate, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    have h := qo r hr.1 hr.2
+    simp only [qv, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
     have hi := h.2 ps[i.val] (hp (List.getElem_mem i.isLt))
     change 0 < ps[i.val].shape.length
     omega
 
-theorem fullPieceShape_sublist {n : ℕ} {ps : List Piece} {r : ℕ}
-    (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r) (b : fullPieceIndex n ps) :
-    (fullPieceShape b).Sublist (List.range (2^r)) := by
+theorem za {n : ℕ} {ps : List Piece} {r : ℕ}
+    (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r) (b : qD n ps) :
+    (qk b).Sublist (List.range (2^r)) := by
   cases b with
   | inr i =>
     change [0].Sublist (List.range (2^r))
     exact List.singleton_sublist.mpr (List.mem_range.mpr (Nat.two_pow_pos _))
   | inl i =>
-    have h := shapeFieldsCertificate_holds r hr.1 hr.2
-    simp only [shapeFieldsCertificate, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    have h := qo r hr.1 hr.2
+    simp only [qv, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
     have hi := h.2 ps[i.val] (hp (List.getElem_mem i.isLt))
     exact hi.1.1.1.1.1
 
-def fullPieceEmbedding {n : ℕ} {ps : List Piece} {r : ℕ}
-    (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r) (b : fullPieceIndex n ps) :
-    FullPieceVertex b ↪ (Fin r → Fin 2) :=
-  let h := fullPieceShape_sublist hr hp b
-  ⟨shapePoint r (fullPieceShape b),shapePoint_injective hr (h.nodup List.nodup_range)
+def qA {n : ℕ} {ps : List Piece} {r : ℕ}
+    (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r) (b : qD n ps) :
+    qF b ↪ (Fin r → Fin 2) :=
+  let h := za hr hp b
+  ⟨zO r (qk b),shapePoint_injective hr (h.nodup List.nodup_range)
     (fun _ hmem => List.mem_range.mp (h.subset hmem))⟩
 
 theorem card_fullPieceVertices_add (n : ℕ) (ps : List Piece) :
-    Fintype.card (Σ b : fullPieceIndex n ps, FullPieceVertex b) =
+    Fintype.card (Σ b : qD n ps, qF b) =
       (ps.map (·.shape.length)).sum + (n - (ps.map (·.shape.length)).sum) := by
   let v := (ps.map (·.shape.length)).sum
   rw [Fintype.card_sigma]
-  simp only [fullPieceIndex,FullPieceVertex,Fintype.card_fin, Fintype.sum_sum_type]
-  have hL : (∑ x : Fin ps.length, (fullPieceShape (n := n) (ps := ps) (.inl x)).length) = v := by
+  simp only [qD,qF,Fintype.card_fin, Fintype.sum_sum_type]
+  have hL : (∑ x : Fin ps.length, (qk (n := n) (ps := ps) (.inl x)).length) = v := by
     change (∑ x : Fin ps.length, ps[x.val].shape.length) = _
     rw [← List.sum_ofFn]
     exact congrArg List.sum (List.ofFn_getElem_eq_map ps (fun p => p.shape.length))
-  simp only [fullPieceShape, fullPieceClass, Option.elim_none, List.length_singleton,
+  simp only [qk, fullPieceClass, Option.elim_none, List.length_singleton,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-  change (∑ x : Fin ps.length, (fullPieceShape (n := n) (ps := ps) (.inl x)).length) + (n-v) =
+  change (∑ x : Fin ps.length, (qk (n := n) (ps := ps) (.inl x)).length) + (n-v) =
     v + (n-v)
   rw [hL]
 
 theorem card_fullPieceVertices (n : ℕ) (ps : List Piece)
     (hn : (ps.map (·.shape.length)).sum ≤ n) :
-    Fintype.card (Σ b : fullPieceIndex n ps, FullPieceVertex b) = n := by
+    Fintype.card (Σ b : qD n ps, qF b) = n := by
   rw [card_fullPieceVertices_add]
   exact Nat.add_sub_of_le hn
 
 theorem profileChart_card_bound {n r : ℕ} {ps : List Piece} (hr : 1 ≤ r ∧ r ≤ 3)
-    (hp : ps ⊆ shapes r) {C : AnchoredCore (Fin n) r} (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C) :
+    (hp : ps ⊆ shapes r) {C : AnchoredCore (Fin n) r} (e : qE (qA (n := n) hr hp) C) :
     (ps.map (·.shape.length)).sum ≤ n := by
   have h := Fintype.card_congr e.val
   rw [card_fullPieceVertices_add,Fintype.card_fin] at h
@@ -6138,14 +6138,14 @@ structure LinkData (dim : ℕ) (pieces : List Piece) (l : Link) where
   hlt : i < j
   src : l.src = i.val
   dst : l.dst = j.val
-  matching_eq : l.matching = coordinateMatches pieces[i.val].shape pieces[j.val].shape z.val
+  matching_eq : l.matching = qL pieces[i.val].shape pieces[j.val].shape z.val
   size : 2 ≤ l.matching.length
 section
 
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 
-abbrev ProfileMark := CoordinateMark (fullPieceEmbedding (n := n) hr hp)
+abbrev ProfileMark := CoordinateMark (qA (n := n) hr hp)
 
 theorem coordinateMatch_left_injective {B : Type} {V : B → Type} {r : ℕ}
     (p : ∀ b, V b ↪ (Fin r → ZMod 2)) {a b : B} {z : Fin r → ZMod 2} :
@@ -6166,11 +6166,11 @@ theorem coordinateMatch_right_injective {B : Type} {V : B → Type} {r : ℕ}
 theorem profileMark_active_endpoints (m : ProfileMark (n := n) hr hp) :
     ∃ i j : Fin ps.length, m.val.1 = Sum.inl i ∧ m.val.2.1 = Sum.inl j := by
   have hL := Nat.card_le_card_of_injective _ (coordinateMatch_left_injective
-    (fullPieceEmbedding (n := n) hr hp) (a := m.val.1) (b := m.val.2.1) (z := m.val.2.2))
+    (qA (n := n) hr hp) (a := m.val.1) (b := m.val.2.1) (z := m.val.2.2))
   have hR := Nat.card_le_card_of_injective _ (coordinateMatch_right_injective
-    (fullPieceEmbedding (n := n) hr hp) (a := m.val.1) (b := m.val.2.1) (z := m.val.2.2))
+    (qA (n := n) hr hp) (a := m.val.1) (b := m.val.2.1) (z := m.val.2.2))
   have hcard (i : Fin (n - (ps.map (·.shape.length)).sum)) :
-      Nat.card (FullPieceVertex (Sum.inr i : fullPieceIndex n ps)) = 1 := by
+      Nat.card (qF (Sum.inr i : qD n ps)) = 1 := by
     change Nat.card (Fin 1) = 1
     exact Nat.card_fin _
   have hm := m.property.2
@@ -6188,8 +6188,8 @@ theorem profileMark_active_endpoints (m : ProfileMark (n := n) hr hp) :
     | inl j => exact ⟨i,j,rfl,rfl⟩
 
 theorem coordinateMatches_nodup {s t : Shape} {z : ℕ} :
-    (coordinateMatches s t z).Nodup := by
-  unfold coordinateMatches
+    (qL s t z).Nodup := by
+  unfold qL
   rw [List.nodup_flatMap]
   have hnd (l : List ℕ) : (l.zipIdx.map Prod.snd).Nodup := by
     rw [List.zipIdx_map_snd]
@@ -6226,11 +6226,11 @@ theorem coordinateMatches_nodup {s t : Shape} {z : ℕ} :
 
 
 theorem profileCoordinateMatch_card (i j : Fin ps.length) (z : Fin (2^r)) :
-    Nat.card (CoordinateMatchSet (fullPieceEmbedding (n := n) hr hp)
-      (Sum.inl i) (Sum.inl j) (additiveWord r z.val)) =
-      (coordinateMatches ps[i.val].shape ps[j.val].shape z.val).length := by
-  let hI := fullPieceShape_sublist (n := n) hr hp (Sum.inl i)
-  let hJ := fullPieceShape_sublist (n := n) hr hp (Sum.inl j)
+    Nat.card (CoordinateMatchSet (qA (n := n) hr hp)
+      (Sum.inl i) (Sum.inl j) (qn r z.val)) =
+      (qL ps[i.val].shape ps[j.val].shape z.val).length := by
+  let hI := za (n := n) hr hp (Sum.inl i)
+  let hJ := za (n := n) hr hp (Sum.inl j)
   exact shapeMatching_card hr (fun _ h => List.mem_range.mp (hI.subset h))
     (fun _ h => List.mem_range.mp (hJ.subset h)) z coordinateMatches_nodup
 
@@ -6244,7 +6244,7 @@ noncomputable def linkData (l : {l : Link // l ∈ links r ps}) :
 noncomputable def profileMarkOfLink (l : {l : Link // l ∈ links r ps}) :
     ProfileMark (n := n) hr hp := by
   let d := linkData l
-  refine ⟨(Sum.inl d.i,Sum.inl d.j,additiveWord r d.z.val),
+  refine ⟨(Sum.inl d.i,Sum.inl d.j,qn r d.z.val),
     fullPieceIndex_inl_lt.mpr d.hlt,?_⟩
   rw [profileCoordinateMatch_card hr hp d.i d.j d.z,← d.matching_eq]
   exact d.size
@@ -6265,7 +6265,7 @@ theorem profileMarkOfLink_bijective :
     have hdst : l.val.dst = l'.val.dst := d.dst.trans ((congrArg Fin.val hj).trans d'.dst.symm)
     have hmatch : l.val.matching = l'.val.matching := by
       let k (a b : Fin ps.length) (c : Fin (2^r)) :=
-        coordinateMatches ps[a.val].shape ps[b.val].shape c.val
+        qL ps[a.val].shape ps[b.val].shape c.val
       exact d.matching_eq.trans ((show k d.i d.j d.z = k d'.i d'.j d'.z from
         congrArg₂ (fun (x : Fin ps.length × Fin ps.length) c => k x.1 x.2 c) (show (d.i,d.j) = (d'.i,d'.j) from Prod.ext hi hj) hz).trans
         d'.matching_eq.symm)
@@ -6279,8 +6279,8 @@ theorem profileMarkOfLink_bijective :
     obtain ⟨i,j,hi,hj⟩ := profileMark_active_endpoints hr hp m
     have hlt : i < j := fullPieceIndex_inl_lt.mp (hi ▸ hj ▸ m.property.1)
     let z := (wordEquiv r hr).symm m.val.2.2
-    have hz : additiveWord r z.val = m.val.2.2 := (wordEquiv r hr).apply_symm_apply _
-    let em := coordinateMatches ps[i.val].shape ps[j.val].shape z.val
+    have hz : qn r z.val = m.val.2.2 := (wordEquiv r hr).apply_symm_apply _
+    let em := qL ps[i.val].shape ps[j.val].shape z.val
     have hc : 2 ≤ em.length := by
       rw [← profileCoordinateMatch_card (n := n) hr hp i j z,hz,← hi,← hj]
       exact m.property.2
@@ -6291,7 +6291,7 @@ theorem profileMarkOfLink_bijective :
     let d := linkData ⟨l,hl⟩
     have hi' : d.i = i := Fin.ext d.src.symm
     have hj' : d.j = j := Fin.ext d.dst.symm
-    let k (a b : Fin ps.length) := coordinateMatches ps[a.val].shape ps[b.val].shape d.z.val
+    let k (a b : Fin ps.length) := qL ps[a.val].shape ps[b.val].shape d.z.val
     have hm : em = k i j :=
       d.matching_eq.trans (congrArg₂ k hi' hj')
     have hz' : d.z = z := by
@@ -6303,7 +6303,7 @@ theorem profileMarkOfLink_bijective :
         omega
     exact Prod.ext ((congrArg Sum.inl hi').trans hi.symm)
       (Prod.ext ((congrArg Sum.inl hj').trans hj.symm) ((congrArg (fun z : Fin (2^r) =>
-        additiveWord r z.val) hz').trans hz))
+        qn r z.val) hz').trans hz))
 
 noncomputable def profileMarkEquivLinks :
     {l : Link // l ∈ links r ps} ≃ ProfileMark (n := n) hr hp :=
@@ -6322,30 +6322,30 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 
 noncomputable def chartLinkEquiv :
-    {l : Link // l ∈ links r ps} ≃ NontrivialMark C :=
-  (profileMarkEquivLinks (n := n) hr hp).trans (coordinateMarkEquiv (fullPieceEmbedding hr hp) C e h)
+    {l : Link // l ∈ links r ps} ≃ qP C :=
+  (profileMarkEquivLinks (n := n) hr hp).trans (coordinateMarkEquiv (qA hr hp) C e h)
 
 theorem chartLink_components (l : {l : Link // l ∈ links r ps}) :
-    coreMarkLink C (chartLinkEquiv hr hp e h l) =
-      s(profileChartBlocks C (fullPieceEmbedding hr hp) e h
+    qj C (chartLinkEquiv hr hp e h l) =
+      s(profileChartBlocks C (qA hr hp) e h
             (.inl (linkData l).i),
-        profileChartBlocks C (fullPieceEmbedding hr hp) e h
+        profileChartBlocks C (qA hr hp) e h
             (.inl (linkData l).j)) := rfl
 
 theorem chartLink_matching (l : {l : Link // l ∈ links r ps})
     (u : Fin (ps[(linkData l).i.val].shape.length))
     (v : Fin (ps[(linkData l).j.val].shape.length)) :
     s(e.val ⟨.inl (linkData l).i,u⟩,e.val ⟨.inl (linkData l).j,v⟩) ∈
-      coreMarks C (chartLinkEquiv hr hp e h l) ↔ (u.val,v.val) ∈ l.val.matching := by
-  let p := fullPieceEmbedding (n := n) hr hp
+      qp C (chartLinkEquiv hr hp e h l) ↔ (u.val,v.val) ∈ l.val.matching := by
+  let p := qA (n := n) hr hp
   let m := profileMarkOfLink (n := n) hr hp l
   have hCube := chartCoordinateMark_matching p C e h m u v
-  have hI := fullPieceShape_sublist (n := n) hr hp (.inl (linkData l).i)
-  have hJ := fullPieceShape_sublist (n := n) hr hp (.inl (linkData l).j)
+  have hI := za (n := n) hr hp (.inl (linkData l).i)
+  have hJ := za (n := n) hr hp (.inl (linkData l).j)
   have hmatch := relativeBits_of_shapePoints_iff hr
     (fun _ hem => List.mem_range.mp (hI.subset hem))
     (fun _ hem => List.mem_range.mp (hJ.subset hem))
@@ -6353,22 +6353,22 @@ theorem chartLink_matching (l : {l : Link // l ∈ links r ps})
   rw [(linkData l).matching_eq]
   exact hCube.trans hmatch
 
-theorem chartLink_matching_iff {a b : fullPieceIndex n ps} (u : FullPieceVertex a)
-    (v : FullPieceVertex b) (l : {l : Link // l ∈ links r ps}) :
-    s(e.val ⟨a,u⟩,e.val ⟨b,v⟩) ∈ coreMarks C (chartLinkEquiv hr hp e h l) ↔
+theorem chartLink_matching_iff {a b : qD n ps} (u : qF a)
+    (v : qF b) (l : {l : Link // l ∈ links r ps}) :
+    s(e.val ⟨a,u⟩,e.val ⟨b,v⟩) ∈ qp C (chartLinkEquiv hr hp e h l) ↔
       (∃ ha : a = .inl (linkData l).i, ∃ hb : b = .inl (linkData l).j,
-        ((ha ▸ u : FullPieceVertex (.inl (linkData l).i)).val,
-          (hb ▸ v : FullPieceVertex (.inl (linkData l).j)).val) ∈ l.val.matching) ∨
+        ((ha ▸ u : qF (.inl (linkData l).i)).val,
+          (hb ▸ v : qF (.inl (linkData l).j)).val) ∈ l.val.matching) ∨
       (∃ ha : a = .inl (linkData l).j, ∃ hb : b = .inl (linkData l).i,
-        ((hb ▸ v : FullPieceVertex (.inl (linkData l).i)).val,
-          (ha ▸ u : FullPieceVertex (.inl (linkData l).j)).val) ∈ l.val.matching) := by
+        ((hb ▸ v : qF (.inl (linkData l).i)).val,
+          (ha ▸ u : qF (.inl (linkData l).j)).val) ∈ l.val.matching) := by
   constructor
   · intro he
     have hEq := coreMark_projection C (chartLinkEquiv hr hp e h l)
       ⟨s(e.val ⟨a,u⟩,e.val ⟨b,v⟩),he⟩
-    rw [Sym2.map_mk,chartLink_components,← profileChartBlocks_mk C (fullPieceEmbedding hr hp) e h a u,
-      ← profileChartBlocks_mk C (fullPieceEmbedding hr hp) e h b v] at hEq
-    let q := profileChartBlocks C (fullPieceEmbedding hr hp) e h
+    rw [Sym2.map_mk,chartLink_components,← zf C (qA hr hp) e h a u,
+      ← zf C (qA hr hp) e h b v] at hEq
+    let q := profileChartBlocks C (qA hr hp) e h
     rcases Sym2.eq_iff.mp hEq with ⟨ha,hb⟩ | ⟨ha,hb⟩
     · have ha' := q.injective ha
       have hb' := q.injective hb
@@ -6391,10 +6391,10 @@ theorem chartLink_matching_iff {a b : fullPieceIndex n ps} (u : FullPieceVertex 
       exact (chartLink_matching hr hp e h l v u).mpr hm
 
 open scoped Classical in
-noncomputable def chartLinks (F : List Link) (hF : F ⊆ links r ps) : Finset (NontrivialMark C) :=
+noncomputable def chartLinks (F : List Link) (hF : F ⊆ links r ps) : Finset (qP C) :=
   (F.attach.map (fun l => chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩)).toFinset
 
-theorem mem_chartLinks {F : List Link} (hF : F ⊆ links r ps) (m : NontrivialMark C) :
+theorem zU {F : List Link} (hF : F ⊆ links r ps) (m : qP C) :
     m ∈ chartLinks hr hp e h F hF ↔
       ∃ l : {l // l ∈ F}, chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩ = m := by
   unfold chartLinks
@@ -6402,25 +6402,25 @@ theorem mem_chartLinks {F : List Link} (hF : F ⊆ links r ps) (m : NontrivialMa
   exact ⟨fun ⟨l,_,he⟩ => ⟨l,he⟩,fun ⟨l,he⟩ => ⟨l,List.mem_attach _ _,he⟩⟩
 
 theorem chartGraph_adj_iff {F : List Link} (hF : F ⊆ links r ps)
-    (a b : fullPieceIndex n ps) (u : FullPieceVertex a) (v : FullPieceVertex b) :
+    (a b : qD n ps) (u : qF a) (v : qF b) :
     (graphWithMarks C (chartLinks hr hp e h F hF)).Adj (e.val ⟨a,u⟩) (e.val ⟨b,v⟩) ↔
       (a = b ∧ (OMA.S_oeis_a355997.cubeGraph r).Adj
-        (fullPieceEmbedding hr hp a u) (fullPieceEmbedding hr hp b v)) ∨
+        (qA hr hp a u) (qA hr hp b v)) ∨
       ∃ l : {l // l ∈ F},
-        s(e.val ⟨a,u⟩,e.val ⟨b,v⟩) ∈ coreMarks C (chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩) := by
+        s(e.val ⟨a,u⟩,e.val ⟨b,v⟩) ∈ qp C (chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩) := by
   rw [graphWithMarks_adj,e.property.1]
   apply or_congr
   · constructor
     · rintro ⟨rfl,hx⟩
-      exact ⟨rfl,(withinChart_cubeAdj (fullPieceEmbedding hr hp) C e h a u v).mp hx⟩
+      exact ⟨rfl,(withinChart_cubeAdj (qA hr hp) C e h a u v).mp hx⟩
     · rintro ⟨rfl,hx⟩
-      exact ⟨rfl,(withinChart_cubeAdj (fullPieceEmbedding hr hp) C e h a u v).mpr hx⟩
+      exact ⟨rfl,(withinChart_cubeAdj (qA hr hp) C e h a u v).mpr hx⟩
   · constructor
     · rintro ⟨m,hm,hx⟩
-      obtain ⟨l,rfl⟩ := (mem_chartLinks hr hp e h hF m).mp hm
+      obtain ⟨l,rfl⟩ := (zU hr hp e h hF m).mp hm
       exact ⟨l,hx⟩
     · rintro ⟨l,hx⟩
-      exact ⟨_,(mem_chartLinks hr hp e h hF _).mpr ⟨l,rfl⟩,hx⟩
+      exact ⟨_,(zU hr hp e h hF _).mpr ⟨l,rfl⟩,hx⟩
 end
 end A355997.Local
 end
@@ -6433,18 +6433,18 @@ section
 
 variable {V W : Type} (G : SimpleGraph V)
 
-def withIsolates := G.sum (⊥ : SimpleGraph W)
+def zE := G.sum (⊥ : SimpleGraph W)
 
 theorem reachable_withIsolates_left (u v : V) :
-    (withIsolates (W := W) G).Reachable (.inl u) (.inl v) ↔ G.Reachable u v := by
-  let p : withIsolates (W := W) G →g G :=
+    (zE (W := W) G).Reachable (.inl u) (.inl v) ↔ G.Reachable u v := by
+  let p : zE (W := W) G →g G :=
     { toFun := Sum.elim id (fun _ => u)
       map_rel' := by
         rintro (x | x) (y | y) h <;> first | exact h | cases h }
   exact ⟨fun h => h.map p,fun h => h.map Embedding.sumInl.toHom⟩
 
 theorem reachable_withIsolates_right (u : W) (v : V ⊕ W) :
-    (withIsolates G).Reachable (.inr u) v ↔ v = .inr u := by
+    (zE G).Reachable (.inr u) v ↔ v = .inr u := by
   constructor
   · rintro ⟨p⟩
     cases p with
@@ -6455,15 +6455,15 @@ theorem reachable_withIsolates_right (u : W) (v : V ⊕ W) :
     exact Reachable.rfl
 
 theorem not_reachable_withIsolates_left_right (u : V) (v : W) :
-    ¬(withIsolates G).Reachable (.inl u) (.inr v) := by
+    ¬(zE G).Reachable (.inl u) (.inr v) := by
   intro h
   cases (reachable_withIsolates_right G v _).mp h.symm
 
 noncomputable def withIsolatesComponentsEquiv :
-    (withIsolates (W := W) G).ConnectedComponent ≃ G.ConnectedComponent ⊕ W := by
+    (zE (W := W) G).ConnectedComponent ≃ G.ConnectedComponent ⊕ W := by
   let f : V ⊕ W → G.ConnectedComponent ⊕ W :=
     Sum.elim (Sum.inl ∘ G.connectedComponentMk) Sum.inr
-  have hf (x y : V ⊕ W) : f x = f y ↔ (withIsolates G).Reachable x y := by
+  have hf (x y : V ⊕ W) : f x = f y ↔ (zE G).Reachable x y := by
     rcases x with a | a <;> rcases y with b | b
     · change (Sum.inl (G.connectedComponentMk a) : G.ConnectedComponent ⊕ W) = Sum.inl (G.connectedComponentMk b) ↔ _
       simp only [Sum.inl.injEq]
@@ -6480,30 +6480,30 @@ noncomputable def withIsolatesComponentsEquiv :
         exact Reachable.rfl
       · intro h
         exact congrArg Sum.inr (Sum.inr.inj ((reachable_withIsolates_right G a (.inr b)).mp h)).symm
-  let g : (withIsolates (W := W) G).ConnectedComponent → G.ConnectedComponent ⊕ W :=
+  let g : (zE (W := W) G).ConnectedComponent → G.ConnectedComponent ⊕ W :=
     Quot.lift f (fun x y h => (hf x y).mpr h)
   refine Equiv.ofBijective g ⟨?_,?_⟩
   · refine ConnectedComponent.ind₂ ?_
     intro x y h
     exact ConnectedComponent.sound ((hf x y).mp h)
   · rintro (c | w)
-    · exact c.ind (fun v => ⟨(withIsolates G).connectedComponentMk (.inl v),rfl⟩)
-    · exact ⟨(withIsolates G).connectedComponentMk (.inr w),rfl⟩
+    · exact c.ind (fun v => ⟨(zE G).connectedComponentMk (.inl v),rfl⟩)
+    · exact ⟨(zE G).connectedComponentMk (.inr w),rfl⟩
 
 theorem isAcyclic_withIsolates_iff [Finite V] [Finite W] :
-    (withIsolates (W := W) G).IsAcyclic ↔ G.IsAcyclic := by
+    (zE (W := W) G).IsAcyclic ↔ G.IsAcyclic := by
   constructor
   · intro h
-    let e : G ↪g withIsolates (W := W) G := Embedding.sumInl
+    let e : G ↪g zE (W := W) G := Embedding.sumInl
     exact h.comap e.toHom e.injective
   · intro h
-    apply isAcyclic_of_edges_add_components
-    have hEdge : Nat.card (withIsolates (W := W) G).edgeSet = Nat.card G.edgeSet := by
-      unfold withIsolates
+    apply zt
+    have hEdge : Nat.card (zE (W := W) G).edgeSet = Nat.card G.edgeSet := by
+      unfold zE
       rw [Nat.card_congr (edgeSetSumEquiv (G := G) (H := (⊥ : SimpleGraph W))),Nat.card_sum]
       simp
     rw [hEdge,Nat.card_congr (withIsolatesComponentsEquiv G),Nat.card_sum,Nat.card_sum]
-    have hc := forest_edge_card h
+    have hc := zK h
     omega
 end
 end A355997
@@ -6516,17 +6516,17 @@ open scoped BigOperators
 section
 
 variable {A : Type} {r : ℕ} (C : AnchoredCore A r)
-variable (S : Finset (NontrivialMark C))
+variable (S : Finset (qP C))
 
 theorem coreGraph_le_graphWithMarks : C.graph ≤ graphWithMarks C S := by
   intro u v huv
   exact (graphWithMarks_adj C S u v).mpr (Or.inl ⟨huv.reachable,C.adjacent huv⟩)
 
 theorem graphWithMarks_quotient [Finite A] :
-    quotientGraph C.graph.connectedComponentMk (graphWithMarks C S) =
-      selectedEdges (coreMarkLink C ∘ (Subtype.val : (↑S : Type) → NontrivialMark C)) := by
+    qO C.graph.connectedComponentMk (graphWithMarks C S) =
+      qN (qj C ∘ (Subtype.val : (↑S : Type) → qP C)) := by
   ext a b
-  rw [quotientGraph_adj_iff, selectedEdges, fromEdgeSet_adj]
+  rw [qM, qN, fromEdgeSet_adj]
   constructor
   · rintro ⟨hn,u,v,huv,hu,hv⟩
     rcases (graphWithMarks_adj C S u v).mp huv with ⟨hr,_⟩ | ⟨k,hk,hmem⟩
@@ -6535,7 +6535,7 @@ theorem graphWithMarks_quotient [Finite A] :
       have h := coreMark_projection C k ⟨s(u,v),hmem⟩
       simpa [hu,hv] using h.symm
   · rintro ⟨⟨⟨k,hk⟩,he⟩,hn⟩
-    have hpos : 0 < Nat.card (coreMarks C k) := lt_of_lt_of_le (by decide) k.property.2
+    have hpos : 0 < Nat.card (qp C k) := lt_of_lt_of_le (by decide) k.property.2
     obtain ⟨e⟩ := (Nat.card_pos_iff.mp hpos).1
     rcases e with ⟨e, hmem⟩
     revert hmem
@@ -6550,7 +6550,7 @@ theorem graphWithMarks_quotient [Finite A] :
 
 noncomputable def markedComponentsEquiv [Finite A] :
     (graphWithMarks C S).ConnectedComponent ≃
-      (selectedEdges (coreMarkLink C ∘ (Subtype.val : (↑S : Type) → NontrivialMark C))).ConnectedComponent := by
+      (qN (qj C ∘ (Subtype.val : (↑S : Type) → qP C))).ConnectedComponent := by
   let G := graphWithMarks C S
   have h : ∀ u v, C.graph.connectedComponentMk u = C.graph.connectedComponentMk v → G.Reachable u v :=
     fun _ _ he => (ConnectedComponent.exact he).mono (coreGraph_le_graphWithMarks C S)
@@ -6565,25 +6565,25 @@ namespace A355997.Local
 
 open SimpleGraph
 theorem exists_component_label (n : ℕ) (es : List Edge) (k : ℕ) :
-    k ∈ (components n es).toList ↔ ∃ v : Fin n, (components n es)[v.val]! = k := by
+    k ∈ (qJ n es).toList ↔ ∃ v : Fin n, (qJ n es)[v.val]! = k := by
   constructor
   · intro hk
     obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp hk
-    have hin : i < n := by simpa [components_size] using hi
+    have hin : i < n := by simpa [qz] using hi
     refine ⟨⟨i,hin⟩,?_⟩
-    rw [getElem!_pos _ _ ((components_size n es).symm ▸ hin)]
+    rw [getElem!_pos _ _ ((qz n es).symm ▸ hin)]
     exact he
   · rintro ⟨v,hv⟩
-    have hin : v.val < (components n es).size := (components_size n es).symm ▸ v.isLt
-    rw [getElem!_pos (components n es) v.val hin] at hv
+    have hin : v.val < (qJ n es).size := (qz n es).symm ▸ v.isLt
+    rw [getElem!_pos (qJ n es) v.val hin] at hv
     exact List.mem_iff_getElem.mpr ⟨v.val,by simpa using hin,hv⟩
 
 noncomputable def componentLabelEquiv (n : ℕ) (es : List Edge)
     (he : ∀ e ∈ es, e.1 < n ∧ e.2 < n) :
-    (pairGraph n es).ConnectedComponent ≃ (↑(components n es).toList.toFinset : Type) := by
-  let f (v : Fin n) : ↑(components n es).toList.toFinset :=
-    ⟨(components n es)[v.val]!,List.mem_toFinset.mpr ((exists_component_label n es _).mpr ⟨v,rfl⟩)⟩
-  let g : (pairGraph n es).ConnectedComponent → (↑(components n es).toList.toFinset : Type) :=
+    (qG n es).ConnectedComponent ≃ (↑(qJ n es).toList.toFinset : Type) := by
+  let f (v : Fin n) : ↑(qJ n es).toList.toFinset :=
+    ⟨(qJ n es)[v.val]!,List.mem_toFinset.mpr ((exists_component_label n es _).mpr ⟨v,rfl⟩)⟩
+  let g : (qG n es).ConnectedComponent → (↑(qJ n es).toList.toFinset : Type) :=
     Quot.lift f fun u v h => Subtype.ext ((components_eq_iff n es he u v).mpr h)
   refine Equiv.ofBijective g ⟨?_,?_⟩
   · refine ConnectedComponent.ind₂ ?_
@@ -6592,13 +6592,13 @@ noncomputable def componentLabelEquiv (n : ℕ) (es : List Edge)
       (congrArg Subtype.val h))
   · rintro ⟨k,hk⟩
     obtain ⟨v,hv⟩ := (exists_component_label n es k).mp (List.mem_toFinset.mp hk)
-    exact ⟨(pairGraph n es).connectedComponentMk v,Subtype.ext hv⟩
+    exact ⟨(qG n es).connectedComponentMk v,Subtype.ext hv⟩
 
 theorem natCard_components (n : ℕ) (es : List Edge)
     (he : ∀ e ∈ es, e.1 < n ∧ e.2 < n) :
-    Nat.card (pairGraph n es).ConnectedComponent = (components n es).toList.dedup.length := by
+    Nat.card (qG n es).ConnectedComponent = (qJ n es).toList.dedup.length := by
   rw [Nat.card_congr (componentLabelEquiv n es he), Nat.card_eq_fintype_card, Fintype.card_coe]
-  have h : (components n es).toList.dedup.toFinset = (components n es).toList.toFinset := by
+  have h : (qJ n es).toList.dedup.toFinset = (qJ n es).toList.toFinset := by
     ext i
     simp
   rw [← h]
@@ -6609,7 +6609,7 @@ theorem edge_card_add_component_card_ge {V : Type} [Finite V] (G : SimpleGraph V
   obtain ⟨K, hle, hK, hreach⟩ := G.exists_isAcyclic_reachable_eq_le
   have hc : Nat.card K.ConnectedComponent = Nat.card G.ConnectedComponent :=
     Nat.card_congr (Quot.congrRight (fun u v => by rw [hreach]))
-  have hk := forest_edge_card hK
+  have hk := zK hK
   rw [hc] at hk
   have hE : Nat.card K.edgeSet ≤ Nat.card G.edgeSet :=
     Nat.card_le_card_of_injective (Set.inclusion (edgeSet_mono hle))
@@ -6617,31 +6617,31 @@ theorem edge_card_add_component_card_ge {V : Type} [Finite V] (G : SimpleGraph V
   omega
 
 theorem pairGraph_dedup (n : ℕ) (es : List Edge) :
-    pairGraph n es.dedup = pairGraph n es := by
+    qG n es.dedup = qG n es := by
   ext u v
-  simp [pairGraph_adj_iff]
+  simp [qX]
 
 theorem forest_by_count_iff (n : ℕ) (es : List Edge)
     (he : ∀ e ∈ es, e.1 < e.2 ∧ e.2 < n) :
-    es.length + (components n es).toList.dedup.length = n ↔
-       es.Nodup ∧ (pairGraph n es).IsAcyclic := by
+    es.length + (qJ n es).toList.dedup.length = n ↔
+       es.Nodup ∧ (qG n es).IsAcyclic := by
   have hb (e : Edge) (hm : e ∈ es) : e.1 < n ∧ e.2 < n := ⟨(he e hm).1.trans (he e hm).2,(he e hm).2⟩
   rw [← natCard_components n es hb]
-  have heq : Nat.card (pairGraph n es).edgeSet = es.dedup.length := by
+  have heq : Nat.card (qG n es).edgeSet = es.dedup.length := by
     rw [← pairGraph_dedup n es, card_pairGraph_edges n es.dedup (List.nodup_dedup _)]
     exact fun e hm => he e (List.mem_dedup.mp hm)
   have hnd : es.dedup.length ≤ es.length := (List.dedup_sublist _).length_le
   constructor
   · intro h
-    have hle := edge_card_add_component_card_ge (pairGraph n es)
+    have hle := edge_card_add_component_card_ge (qG n es)
     rw [heq,Nat.card_fin] at hle
     have hlen : es.dedup.length = es.length := by omega
     have hs := (List.dedup_sublist es).eq_of_length hlen
-    refine ⟨hs ▸ List.nodup_dedup _, isAcyclic_of_edges_add_components (G := pairGraph n es) ?_⟩
+    refine ⟨hs ▸ List.nodup_dedup _, zt (G := qG n es) ?_⟩
     rwa [heq, hlen,Nat.card_fin]
   · rintro ⟨hn,ha⟩
     rw [← card_pairGraph_edges n es hn he]
-    simpa [Nat.card_fin] using forest_edge_card ha
+    simpa [Nat.card_fin] using zK ha
 end A355997.Local
 end
 section
@@ -6652,48 +6652,48 @@ section
 
 variable (t : ℕ) (J : List Link)
 
-def groupEdges : List Edge := J.map (fun e => (e.src,e.dst))
+def qI : List Edge := J.map (fun e => (e.src,e.dst))
 
-def groupLabel : Fin t → ℕ := fun i => (components t (groupEdges J))[i.val]!
+def groupLabel : Fin t → ℕ := fun i => (qJ t (qI J))[i.val]!
 
 def groupAt (k : ℕ) : List ℕ :=
-  (List.range t).filter (fun j => (components t (groupEdges J))[j]! == k)
+  (List.range t).filter (fun j => (qJ t (qI J))[j]! == k)
 
-def groupRepresentatives : List ℕ :=
-  (List.range t).filter (fun i => (components t (groupEdges J))[i]! == i)
+def zV : List ℕ :=
+  (List.range t).filter (fun i => (qJ t (qI J))[i]! == i)
 
-theorem localGroups_repr : localGroups t J = (groupRepresentatives t J).map (groupAt t J) := rfl
+theorem localGroups_repr : localGroups t J = (zV t J).map (groupAt t J) := rfl
 
-theorem groupRepresentatives_nodup : (groupRepresentatives t J).Nodup :=
+theorem groupRepresentatives_nodup : (zV t J).Nodup :=
   List.nodup_range.filter _
 
-theorem groupRepresentatives_eq_labels (hb : ∀ e ∈ groupEdges J, e.1 < t ∧ e.2 < t) :
-    (groupRepresentatives t J).toFinset = (components t (groupEdges J)).toList.toFinset := by
+theorem groupRepresentatives_eq_labels (hb : ∀ e ∈ qI J, e.1 < t ∧ e.2 < t) :
+    (zV t J).toFinset = (qJ t (qI J)).toList.toFinset := by
   ext k
-  simp only [groupRepresentatives,List.mem_toFinset,List.mem_filter,List.mem_range,
+  simp only [zV,List.mem_toFinset,List.mem_filter,List.mem_range,
     beq_iff_eq,exists_component_label]
   constructor
   · exact fun ⟨hk,hr⟩ => ⟨⟨k,hk⟩,hr⟩
   · rintro ⟨u,hu⟩
-    have hf := components_bounds_fixed t (groupEdges J) hb u
+    have hf := components_bounds_fixed t (qI J) hb u
     have hf2 := hf.2
     rw [hu] at hf2
     exact ⟨hu ▸ hf.1,hf2⟩
 
-noncomputable def groupComponentEquiv (hb : ∀ e ∈ groupEdges J, e.1 < t ∧ e.2 < t) :
-    (pairGraph t (groupEdges J)).ConnectedComponent ≃ {k : ℕ // k ∈ groupRepresentatives t J} :=
-  (componentLabelEquiv t (groupEdges J) hb).trans
+noncomputable def groupComponentEquiv (hb : ∀ e ∈ qI J, e.1 < t ∧ e.2 < t) :
+    (qG t (qI J)).ConnectedComponent ≃ {k : ℕ // k ∈ zV t J} :=
+  (componentLabelEquiv t (qI J) hb).trans
     ((Equiv.subtypeEquivRight (fun k => by
       rw [← groupRepresentatives_eq_labels t J hb,List.mem_toFinset])))
 
-theorem groupComponentEquiv_mk (hb : ∀ e ∈ groupEdges J, e.1 < t ∧ e.2 < t) (u : Fin t) :
-    (groupComponentEquiv t J hb ((pairGraph t (groupEdges J)).connectedComponentMk u)).val =
+theorem groupComponentEquiv_mk (hb : ∀ e ∈ qI J, e.1 < t ∧ e.2 < t) (u : Fin t) :
+    (groupComponentEquiv t J hb ((qG t (qI J)).connectedComponentMk u)).val =
       groupLabel t J u := rfl
 
-theorem groupAt_mem (hb : ∀ e ∈ groupEdges J, e.1 < t ∧ e.2 < t)
-    (c : (pairGraph t (groupEdges J)).ConnectedComponent) (u : Fin t) :
+theorem groupAt_mem (hb : ∀ e ∈ qI J, e.1 < t ∧ e.2 < t)
+    (c : (qG t (qI J)).ConnectedComponent) (u : Fin t) :
     u.val ∈ groupAt t J (groupComponentEquiv t J hb c).val ↔
-      (pairGraph t (groupEdges J)).connectedComponentMk u = c := by
+      (qG t (qI J)).connectedComponentMk u = c := by
   simp only [groupAt,List.mem_filter,List.mem_range,u.isLt,true_and,beq_iff_eq]
   change groupLabel t J u = (groupComponentEquiv t J hb c).val ↔ _
   rw [← groupComponentEquiv_mk t J hb u]
@@ -6707,9 +6707,9 @@ end
 section
 namespace A355997
 
-def quotientMarks {A : Type} {r : ℕ} (C : AnchoredCore A r) (S : Finset (NontrivialMark C)) :
+def quotientMarks {A : Type} {r : ℕ} (C : AnchoredCore A r) (S : Finset (qP C)) :
     SimpleGraph C.graph.ConnectedComponent :=
-  selectedEdges (coreMarkLink C ∘ (Subtype.val : (↑S : Type) → NontrivialMark C))
+  qN (qj C ∘ (Subtype.val : (↑S : Type) → qP C))
 end A355997
 namespace A355997.Local
 
@@ -6720,46 +6720,46 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 variable (F : List Link) (hF : F ⊆ links r ps)
 
-theorem chartLink_quotient_adj (u v : fullPieceIndex n ps) :
+theorem chartLink_quotient_adj (u v : qD n ps) :
     (quotientMarks C (chartLinks hr hp e h F hF)).Adj
-      (profileChartBlocks C (fullPieceEmbedding hr hp) e h u)
-      (profileChartBlocks C (fullPieceEmbedding hr hp) e h v) ↔
+      (profileChartBlocks C (qA hr hp) e h u)
+      (profileChartBlocks C (qA hr hp) e h v) ↔
     u ≠ v ∧ ∃ l : {l // l ∈ F},
       s(u,v) = s(.inl (linkData (r := r) ⟨l.val,hF l.property⟩).i,
         .inl (linkData (r := r) ⟨l.val,hF l.property⟩).j) := by
-  let q := profileChartBlocks C (fullPieceEmbedding hr hp) e h
+  let q := profileChartBlocks C (qA hr hp) e h
   have hinj := Sym2.map.injective q.injective
-  rw [quotientMarks,selectedEdges,fromEdgeSet_adj]
+  rw [quotientMarks,qN,fromEdgeSet_adj]
   constructor
   · rintro ⟨⟨⟨m,hm⟩,he⟩,hne⟩
-    obtain ⟨l,hl⟩ := (mem_chartLinks hr hp e h hF m).mp hm
+    obtain ⟨l,hl⟩ := (zU hr hp e h hF m).mp hm
     refine ⟨fun he => hne (congrArg q he),l,?_⟩
     apply hinj
     have hx := chartLink_components hr hp e h ⟨l.val,hF l.property⟩
-    change coreMarkLink C m = s(q u,q v) at he
+    change qj C m = s(q u,q v) at he
     change s(q u,q v) = s(q (.inl (linkData (r := r) ⟨l.val,hF l.property⟩).i),
       q (.inl (linkData (r := r) ⟨l.val,hF l.property⟩).j))
-    exact ((congrArg (coreMarkLink C) hl).trans he).symm.trans hx
+    exact ((congrArg (qj C) hl).trans he).symm.trans hx
   · rintro ⟨hne,l,he⟩
     let m := chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩
-    refine ⟨⟨⟨m,(mem_chartLinks hr hp e h hF m).mpr ⟨l,rfl⟩⟩,?_⟩,q.injective.ne hne⟩
-    change coreMarkLink C m = s(q u,q v)
+    refine ⟨⟨⟨m,(zU hr hp e h hF m).mpr ⟨l,rfl⟩⟩,?_⟩,q.injective.ne hne⟩
+    change qj C m = s(q u,q v)
     have hx := chartLink_components hr hp e h ⟨l.val,hF l.property⟩
     exact hx.trans (congrArg (Sym2.map q) he).symm
 
 noncomputable def profileQuotientIso :
-    withIsolates (W := Fin (n-(ps.map (·.shape.length)).sum))
-      (pairGraph ps.length (groupEdges F)) ≃g
+    zE (W := Fin (n-(ps.map (·.shape.length)).sum))
+      (qG ps.length (qI F)) ≃g
       quotientMarks C (chartLinks hr hp e h F hF) where
-  toEquiv := profileChartBlocks C (fullPieceEmbedding hr hp) e h
+  toEquiv := profileChartBlocks C (qA hr hp) e h
   map_rel_iff' := by
     intro u v
-    refine (chartLink_quotient_adj hr hp e h F hF (show fullPieceIndex n ps from u)
-      (show fullPieceIndex n ps from v)).trans ?_
+    refine (chartLink_quotient_adj hr hp e h F hF (show qD n ps from u)
+      (show qD n ps from v)).trans ?_
     cases u with
     | inr u =>
       constructor
@@ -6775,8 +6775,8 @@ noncomputable def profileQuotientIso :
         · intro hA
           cases hA
       | inl v =>
-        change _ ↔ (pairGraph ps.length (groupEdges F)).Adj u v
-        rw [pairGraph_adj_iff]
+        change _ ↔ (qG ps.length (qI F)).Adj u v
+        rw [qX]
         constructor
         · rintro ⟨hne,l,he⟩
           let d := linkData (r := r) ⟨l.val,hF l.property⟩
@@ -6829,15 +6829,15 @@ theorem listMapProd_eq_prod_toFinset {A M : Type} [DecidableEq A] [CommMonoid M]
   simp [Finset.prod, List.toFinset_val, List.dedup_eq_self.mpr h]
 
 theorem block_group_mass (ps : List Piece) (F : List Link)
-    (hb : ∀ e ∈ groupEdges F, e.1 < ps.length ∧ e.2 < ps.length)
-    (c : (pairGraph ps.length (groupEdges F)).ConnectedComponent) :
+    (hb : ∀ e ∈ qI F, e.1 < ps.length ∧ e.2 < ps.length)
+    (c : (qG ps.length (qI F)).ConnectedComponent) :
     Nat.card {v : (Σ i : Fin ps.length, Fin ps[i.val].shape.length) //
-      (pairGraph ps.length (groupEdges F)).connectedComponentMk v.1 = c} =
+      (qG ps.length (qI F)).connectedComponentMk v.1 = c} =
       ((groupAt ps.length F (groupComponentEquiv ps.length F hb c).val).map
         (fun i => (ps.map (·.shape.length)).toArray[i]!)).sum := by
   classical
   let g := groupAt ps.length F (groupComponentEquiv ps.length F hb c).val
-  let X := {i : Fin ps.length // (pairGraph ps.length (groupEdges F)).connectedComponentMk i = c}
+  let X := {i : Fin ps.length // (qG ps.length (qI F)).connectedComponentMk i = c}
   let e : X ≃ ↑(g.toFinset) := Equiv.ofBijective
     (fun i => ⟨i.val.val,List.mem_toFinset.mpr ((groupAt_mem ps.length F hb c i.val).mpr i.property)⟩)
     ⟨fun _ _ h => Subtype.ext (Fin.ext (congrArg Subtype.val h)), by
@@ -6846,9 +6846,9 @@ theorem block_group_mass (ps : List Piece) (F : List Link)
       let j : Fin ps.length := ⟨i,List.mem_range.mp (List.mem_filter.mp h').1⟩
       exact ⟨⟨j,(groupAt_mem ps.length F hb c j).mp h'⟩,rfl⟩⟩
   let V (i : Fin ps.length) := Fin ps[i.val].shape.length
-  have hequiv : {v : (Σ i, V i) // (pairGraph ps.length (groupEdges F)).connectedComponentMk v.1 = c} ≃
+  have hequiv : {v : (Σ i, V i) // (qG ps.length (qI F)).connectedComponentMk v.1 = c} ≃
       (Σ i : X, V i.val) :=
-    sigmaSubtypeProjEquiv V (fun i => (pairGraph ps.length (groupEdges F)).connectedComponentMk i = c)
+    sigmaSubtypeProjEquiv V (fun i => (qG ps.length (qI F)).connectedComponentMk i = c)
   rw [Nat.card_congr hequiv, Nat.card_eq_fintype_card, Fintype.card_sigma]
   simp only [V, Fintype.card_fin]
   rw [listMapSum_eq_sum_toFinset g (groupAt_nodup _ _ _)]
@@ -6861,24 +6861,24 @@ theorem block_group_mass (ps : List Piece) (F : List Link)
   simp
 
 theorem mass_eq_component_mass (ps : List Piece) (F : List Link)
-    (hb : ∀ e ∈ groupEdges F, e.1 < ps.length ∧ e.2 < ps.length) :
-    mass ps F = ∏ c ∈ @Finset.univ ((pairGraph ps.length (groupEdges F)).ConnectedComponent)
+    (hb : ∀ e ∈ qI F, e.1 < ps.length ∧ e.2 < ps.length) :
+    mass ps F = ∏ c ∈ @Finset.univ ((qG ps.length (qI F)).ConnectedComponent)
       (Fintype.ofFinite _),
       Nat.card {v : (Σ i : Fin ps.length, Fin ps[i.val].shape.length) //
-        (pairGraph ps.length (groupEdges F)).connectedComponentMk v.1 = c} := by
+        (qG ps.length (qI F)).connectedComponentMk v.1 = c} := by
   classical
   let g (j : ℕ) := ((groupAt ps.length F j).map (fun i => (ps.map (·.shape.length)).toArray[i]!)).sum
-  have H : mass ps F = ((groupRepresentatives ps.length F).map g).prod := by
+  have H : mass ps F = ((zV ps.length F).map g).prod := by
     unfold mass
     dsimp only
     rw [localGroups_repr,List.map_map]
     rfl
   rw [H,listMapProd_eq_prod_toFinset _ (groupRepresentatives_nodup _ _),← Finset.prod_coe_sort]
   let e := (groupComponentEquiv ps.length F hb).trans (Equiv.subtypeEquivRight fun _ => List.mem_toFinset.symm)
-  let : Fintype (pairGraph ps.length (groupEdges F)).ConnectedComponent := Fintype.ofFinite _
+  let : Fintype (qG ps.length (qI F)).ConnectedComponent := Fintype.ofFinite _
   exact (Fintype.prod_equiv e
     (fun c => Nat.card {v : (Σ i : Fin ps.length, Fin ps[i.val].shape.length) //
-      (pairGraph ps.length (groupEdges F)).connectedComponentMk v.1 = c})
+      (qG ps.length (qI F)).connectedComponentMk v.1 = c})
     (fun j => g j.val) (fun c => block_group_mass ps F hb c)).symm
 end A355997.Local
 end
@@ -6888,13 +6888,13 @@ namespace A355997
 open SimpleGraph
 open scoped Classical BigOperators
 theorem markedComponentsEquiv_mk {A : Type} [Finite A] {r : ℕ} (C : AnchoredCore A r)
-    (s : Finset (NontrivialMark C)) (a : A) :
+    (s : Finset (qP C)) (a : A) :
     markedComponentsEquiv C s ((graphWithMarks C s).connectedComponentMk a) =
       (quotientMarks C s).connectedComponentMk (C.graph.connectedComponentMk a) := by
   unfold markedComponentsEquiv
   change Equiv.cast (congrArg (fun Q : SimpleGraph C.graph.ConnectedComponent => Q.ConnectedComponent)
     (graphWithMarks_quotient C s))
-    ((quotientGraph C.graph.connectedComponentMk (graphWithMarks C s)).connectedComponentMk
+    ((qO C.graph.connectedComponentMk (graphWithMarks C s)).connectedComponentMk
       (C.graph.connectedComponentMk a)) = _
   have h (Q R : SimpleGraph C.graph.ConnectedComponent) (he : Q = R)
       (x : C.graph.ConnectedComponent) :
@@ -6913,8 +6913,8 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 variable (F : List Link) (hF : F ⊆ links r ps)
 
 abbrev IsolateIndex := Fin (n-(ps.map (·.shape.length)).sum)
@@ -6925,38 +6925,38 @@ noncomputable abbrev ChartMatched := graphWithMarks C (chartLinks hr hp e h F hF
 
 noncomputable def chartQuotientComponents :
     (ChartQuotient hr hp e h F hF).ConnectedComponent ≃
-      (pairGraph ps.length (groupEdges F)).ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps) :=
+      (qG ps.length (qI F)).ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps) :=
   (profileQuotientIso hr hp e h F hF).connectedComponentEquiv.symm.trans (withIsolatesComponentsEquiv _)
 
 noncomputable def chartMatchedComponents :
     (ChartMatched hr hp e h F hF).ConnectedComponent ≃
-      (pairGraph ps.length (groupEdges F)).ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps) :=
+      (qG ps.length (qI F)).ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps) :=
   (markedComponentsEquiv C (chartLinks hr hp e h F hF)).trans (chartQuotientComponents hr hp e h F hF)
 
-def profileProjection : fullPieceIndex n ps →
-    (pairGraph ps.length (groupEdges F)).ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps) :=
-  Sum.elim (Sum.inl ∘ (pairGraph ps.length (groupEdges F)).connectedComponentMk) Sum.inr
+def qm : qD n ps →
+    (qG ps.length (qI F)).ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps) :=
+  Sum.elim (Sum.inl ∘ (qG ps.length (qI F)).connectedComponentMk) Sum.inr
 
-theorem chartQuotientComponents_mk (b : fullPieceIndex n ps) (u : FullPieceVertex b) :
+theorem chartQuotientComponents_mk (b : qD n ps) (u : qF b) :
     chartQuotientComponents hr hp e h F hF
       ((ChartQuotient hr hp e h F hF).connectedComponentMk (C.graph.connectedComponentMk (e.val ⟨b,u⟩))) =
-      profileProjection F b := by
-  have he := profileChartBlocks_mk C (fullPieceEmbedding hr hp) e h b u
+      qm F b := by
+  have he := zf C (qA hr hp) e h b u
   rw [← he]
   let φ := profileQuotientIso hr hp e h F hF
-  change (withIsolatesComponentsEquiv (pairGraph ps.length (groupEdges F)))
+  change (withIsolatesComponentsEquiv (qG ps.length (qI F)))
     (φ.connectedComponentEquiv.symm
       ((ChartQuotient hr hp e h F hF).connectedComponentMk (φ b))) = _
   rw [show (ChartQuotient hr hp e h F hF).connectedComponentMk (φ b) =
-    φ.connectedComponentEquiv ((withIsolates (W := IsolateIndex (n := n) (ps := ps))
-      (pairGraph ps.length (groupEdges F))).connectedComponentMk b) from rfl,
+    φ.connectedComponentEquiv ((zE (W := IsolateIndex (n := n) (ps := ps))
+      (qG ps.length (qI F))).connectedComponentMk b) from rfl,
     Equiv.symm_apply_apply]
   rfl
 
-theorem chartMatchedComponents_mk (b : fullPieceIndex n ps) (u : FullPieceVertex b) :
+theorem chartMatchedComponents_mk (b : qD n ps) (u : qF b) :
     chartMatchedComponents hr hp e h F hF
       ((ChartMatched hr hp e h F hF).connectedComponentMk (e.val ⟨b,u⟩)) =
-      profileProjection F b := by
+      qm F b := by
   change chartQuotientComponents hr hp e h F hF
     (markedComponentsEquiv C (chartLinks hr hp e h F hF)
       ((ChartMatched hr hp e h F hF).connectedComponentMk (e.val ⟨b,u⟩))) = _
@@ -6966,15 +6966,15 @@ theorem chartMatchedComponents_mk (b : fullPieceIndex n ps) (u : FullPieceVertex
 
 noncomputable def chartQuotientFiberEquiv (c : (ChartQuotient hr hp e h F hF).ConnectedComponent) :
     {v : Fin n // (ChartQuotient hr hp e h F hF).connectedComponentMk (C.graph.connectedComponentMk v) = c} ≃
-    {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) //
-      profileProjection F v.1 = chartQuotientComponents hr hp e h F hF c} :=
+    {v : (Σ b : qD n ps, qF b) //
+      qm F v.1 = chartQuotientComponents hr hp e h F hF c} :=
   (Equiv.subtypeEquiv e.val fun v => by
     rw [← chartQuotientComponents_mk hr hp e h F hF v.1 v.2]
     exact (chartQuotientComponents hr hp e h F hF).injective.eq_iff).symm
 
 noncomputable def chartMatchedFiberEquiv (c : (ChartMatched hr hp e h F hF).ConnectedComponent) :
-    c ≃ {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) //
-      profileProjection F v.1 = chartMatchedComponents hr hp e h F hF c} :=
+    c ≃ {v : (Σ b : qD n ps, qF b) //
+      qm F v.1 = chartMatchedComponents hr hp e h F hF c} :=
   (Equiv.subtypeEquiv e.val fun v => by
     rw [← chartMatchedComponents_mk hr hp e h F hF v.1 v.2]
     exact (chartMatchedComponents hr hp e h F hF).injective.eq_iff).symm
@@ -6985,9 +6985,9 @@ variable {n : ℕ} {ps : List Piece} (F : List Link)
 
 abbrev ActiveVertex := Σ i : Fin ps.length, Fin ps[i.val].shape.length
 
-noncomputable def profileFiberActive (c : (pairGraph ps.length (groupEdges F)).ConnectedComponent) :
-    {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) // profileProjection F v.1 = .inl c} ≃
-      {v : ActiveVertex (ps := ps) // (pairGraph ps.length (groupEdges F)).connectedComponentMk v.1 = c} where
+noncomputable def profileFiberActive (c : (qG ps.length (qI F)).ConnectedComponent) :
+    {v : (Σ b : qD n ps, qF b) // qm F v.1 = .inl c} ≃
+      {v : ActiveVertex (ps := ps) // (qG ps.length (qI F)).connectedComponentMk v.1 = c} where
   toFun x := match x with
     | ⟨⟨.inl i,u⟩,hi⟩ => ⟨⟨i,u⟩,Sum.inl.inj hi⟩
     | ⟨⟨.inr _,_⟩,hi⟩ => False.elim (by cases hi)
@@ -7000,8 +7000,8 @@ noncomputable def profileFiberActive (c : (pairGraph ps.length (groupEdges F)).C
   right_inv _ := rfl
 
 abbrev profileFiberIsolate_unique (i : IsolateIndex (n := n) (ps := ps)) :
-    Unique {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) // profileProjection F v.1 = .inr i} := by
-  let z : FullPieceVertex (Sum.inr i : fullPieceIndex n ps) := ⟨0, Nat.zero_lt_succ 0⟩
+    Unique {v : (Σ b : qD n ps, qF b) // qm F v.1 = .inr i} := by
+  let z : qF (Sum.inr i : qD n ps) := ⟨0, Nat.zero_lt_succ 0⟩
   refine ⟨⟨⟨⟨.inr i,z⟩,rfl⟩⟩,?_⟩
   rintro ⟨⟨j,u⟩,hj⟩
   cases j with
@@ -7010,7 +7010,7 @@ abbrev profileFiberIsolate_unique (i : IsolateIndex (n := n) (ps := ps)) :
     have he : j = i := Sum.inr.inj hj
     subst j
     have hz : u = z := Fin.ext (Nat.lt_one_iff.mp u.isLt)
-    exact Subtype.ext (congrArg (Sigma.mk (Sum.inr i : fullPieceIndex n ps)) hz)
+    exact Subtype.ext (congrArg (Sigma.mk (Sum.inr i : qD n ps)) hz)
 end
 end A355997.Local
 end
@@ -7024,11 +7024,11 @@ def blockCellNames (ps : List Piece) (group : List ℕ) : List CellName :=
   group.flatMap fun i =>
     (List.range ((ps[i]?.map (fun p : Piece => p.shape.length)).getD 0)).map fun j => (i,j)
 
-def innerCellEdges (ps : List Piece) (group : List ℕ) : List CellEdge :=
+def zh (ps : List Piece) (group : List ℕ) : List CellEdge :=
   group.flatMap fun i =>
     ((ps[i]?.map (·.edges)).getD []).map fun (a,b) => ((i,a),(i,b))
 
-def crossCellEdges (J : List Link) (group : List ℕ) : List CellEdge :=
+def zi (J : List Link) (group : List ℕ) : List CellEdge :=
   (J.filter (fun e => group.contains e.src)).flatMap fun e =>
     e.matching.map fun (a,b) => ((e.src,a),(e.dst,b))
 
@@ -7048,10 +7048,10 @@ def blockNamesCertificate (ps : List Piece) (J : List Link) (group : List ℕ) :
   let input := blockIndexedEdges ps J group
   names.length == input.1 &&
     decide names.Nodup &&
-    (input.2.map fun (u,v) => (names[u]!,names[v]!)) == innerCellEdges ps group ++ crossCellEdges J group
+    (input.2.map fun (u,v) => (names[u]!,names[v]!)) == zh ps group ++ zi J group
 
 def allBlockNamesCertificate (r : ℕ) : Bool :=
-  (pieceMultisets (r + 3) (shapes r) (r + 3)).all fun ps =>
+  (zT (r + 3) (shapes r) (r + 3)).all fun ps =>
     let n := ((targets r).map (multiplicities ps)).sum
     n == 0 ||
     (linkForests (links r ps) (List.range ps.length).toArray).all fun F =>
@@ -7099,7 +7099,7 @@ theorem namesEquiv_apply {n : ℕ} (h : n = names.length) (i : Fin n) :
 
 noncomputable def pairGraphNamedIso [Inhabited X] {n : ℕ} (h : n = names.length)
     (es : List Edge) (hb : ∀ e ∈ es, e.1 < n ∧ e.2 < n) :
-    pairGraph n es ≃g namedListGraph names (es.map (fun (a,b) => (names[a]!,names[b]!))) := by
+    qG n es ≃g namedListGraph names (es.map (fun (a,b) => (names[a]!,names[b]!))) := by
   let e := namesEquiv names hn h
   refine ⟨e,?_⟩
   intro u v
@@ -7126,7 +7126,7 @@ noncomputable def pairGraphNamedIso [Inhabited X] {n : ℕ} (h : n = names.lengt
       exact List.mem_map.mpr ⟨(u.val,v.val),hm,Prod.ext
         ((getElem!_pos names u.val (h ▸ u.isLt)).trans (namesEquiv_apply names hn h u).symm)
         ((getElem!_pos names v.val (h ▸ v.isLt)).trans (namesEquiv_apply names hn h v).symm)⟩
-  rw [namedListGraph_adj,pairGraph_adj_iff,hi,hi]
+  rw [namedListGraph_adj,qX,hi,hi]
   exact and_congr_left' (not_congr e.injective.eq_iff)
 end
 end A355997.Local
@@ -7141,12 +7141,12 @@ section
 variable {n : ℕ} {ps : List Piece}
 
 def namedProfileEdges (ps : List Piece) (F : List Link) : List CellEdge :=
-  innerCellEdges ps (List.range ps.length) ++ crossCellEdges F (List.range ps.length)
+  zh ps (List.range ps.length) ++ zi F (List.range ps.length)
 
 theorem mem_innerCellEdges_full {ps : List Piece} {i j a b : ℕ} :
-    ((i,a),(j,b)) ∈ innerCellEdges ps (List.range ps.length) ↔
+    ((i,a),(j,b)) ∈ zh ps (List.range ps.length) ↔
       ∃ hi : i < ps.length, i = j ∧ (a,b) ∈ ps[i].edges := by
-  unfold innerCellEdges
+  unfold zh
   simp only [List.mem_flatMap,List.mem_range,List.mem_map,Prod.exists,Prod.mk.injEq]
   constructor
   · rintro ⟨k,hk,x,y,h,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩
@@ -7156,9 +7156,9 @@ theorem mem_innerCellEdges_full {ps : List Piece} {i j a b : ℕ} :
 
 theorem mem_crossCellEdges_full {ps : List Piece} {F : List Link} {i j a b : ℕ}
     (hF : ∀ l ∈ F, l.src < ps.length) :
-    ((i,a),(j,b)) ∈ crossCellEdges F (List.range ps.length) ↔
+    ((i,a),(j,b)) ∈ zi F (List.range ps.length) ↔
       ∃ l ∈ F, l.src = i ∧ l.dst = j ∧ (a,b) ∈ l.matching := by
-  unfold crossCellEdges
+  unfold zi
   simp only [List.mem_flatMap,List.mem_filter,List.contains_iff_mem,List.mem_range,
     List.mem_map,Prod.exists,Prod.mk.injEq]
   constructor
@@ -7173,33 +7173,33 @@ variable {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 include hr in
 theorem piece_edges_adj {p : Piece} (h : p ∈ shapes r)
     (u v : Fin p.shape.length) :
-    (cubeGraph r).Adj (shapePoint r p.shape u) (shapePoint r p.shape v) ↔
+    (cubeGraph r).Adj (zO r p.shape u) (zO r p.shape v) ↔
       (u.val,v.val) ∈ p.edges ∨ (v.val,u.val) ∈ p.edges := by
-  have hfields := shapeFieldsCertificate_holds r hr.1 hr.2
-  simp only [shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,beq_iff_eq] at hfields
+  have hfields := qo r hr.1 hr.2
+  simp only [qv,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,beq_iff_eq] at hfields
   have he := hfields.2 p h
   have hs : p.shape.Sublist (List.range (2^r)) := he.1.1.1.1.1
-  have hf : p.edges = (shapeEdges r p.shape).map Prod.fst := he.1.1.2
-  rw [hf, ← show (pairGraph p.shape.length ((shapeEdges r p.shape).map Prod.fst)).Adj u v ↔
-     (cubeGraph r).Adj (shapePoint r p.shape u) (shapePoint r p.shape v) from
+  have hf : p.edges = (qg r p.shape).map Prod.fst := he.1.1.2
+  rw [hf, ← show (qG p.shape.length ((qg r p.shape).map Prod.fst)).Adj u v ↔
+     (cubeGraph r).Adj (zO r p.shape u) (zO r p.shape v) from
        congrArg (fun g : SimpleGraph _ => g.Adj u v) (shapeGraph_eq hr
          (fun x hx => List.mem_range.mp (hs.subset hx))) |>.to_iff]
-  rw [pairGraph_adj_iff]
+  rw [qX]
   refine and_iff_right_of_imp ?_
   intro hUV hneq
   subst v
   rcases hUV with hh | hh <;>
     obtain ⟨⟨⟨a,b⟩,j⟩,hj,he⟩ := List.mem_map.mp hh <;>
-    have hlt := (mem_shapeEdges.mp hj).1 <;>
+    have hlt := (zI.mp hj).1 <;>
     have ha := (Prod.mk.inj he).1 <;> have hb := (Prod.mk.inj he).2 <;> omega
 
 theorem activeInnerEdges_iff (i j : Fin ps.length) (u : Fin ps[i.val].shape.length)
     (v : Fin ps[j.val].shape.length) :
-    ((Sum.inl i : fullPieceIndex n ps) = Sum.inl j ∧
-      (cubeGraph r).Adj (fullPieceEmbedding (n := n) hr hp (.inl i) u)
-        (fullPieceEmbedding (n := n) hr hp (.inl j) v)) ↔
-      ((i.val,u.val),(j.val,v.val)) ∈ innerCellEdges ps (List.range ps.length) ∨
-      ((j.val,v.val),(i.val,u.val)) ∈ innerCellEdges ps (List.range ps.length) := by
+    ((Sum.inl i : qD n ps) = Sum.inl j ∧
+      (cubeGraph r).Adj (qA (n := n) hr hp (.inl i) u)
+        (qA (n := n) hr hp (.inl j) v)) ↔
+      ((i.val,u.val),(j.val,v.val)) ∈ zh ps (List.range ps.length) ∨
+      ((j.val,v.val),(i.val,u.val)) ∈ zh ps (List.range ps.length) := by
   rw [mem_innerCellEdges_full,mem_innerCellEdges_full]
   by_cases h : i = j
   · subst j
@@ -7214,16 +7214,16 @@ theorem activeInnerEdges_iff (i j : Fin ps.length) (u : Fin ps[i.val].shape.leng
     simp [h,hn,Ne.symm hn]
 
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 
 theorem activeCrossEdges_iff {F : List Link} (hF : F ⊆ links r ps)
     (i j : Fin ps.length) (u : Fin ps[i.val].shape.length)
     (v : Fin ps[j.val].shape.length) :
     (∃ l : {l // l ∈ F}, s(e.val ⟨.inl i,u⟩,e.val ⟨.inl j,v⟩) ∈
-        coreMarks C (chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩)) ↔
-      ((i.val,u.val),(j.val,v.val)) ∈ crossCellEdges F (List.range ps.length) ∨
-      ((j.val,v.val),(i.val,u.val)) ∈ crossCellEdges F (List.range ps.length) := by
+        qp C (chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩)) ↔
+      ((i.val,u.val),(j.val,v.val)) ∈ zi F (List.range ps.length) ∨
+      ((j.val,v.val),(i.val,u.val)) ∈ zi F (List.range ps.length) := by
   have hf (l : Link) (hl : l ∈ F) : l.src < ps.length := by
     let d := linkData (r := r) ⟨l,hF hl⟩
     rw [d.src]
@@ -7265,10 +7265,10 @@ theorem activeCrossEdges_iff {F : List Link} (hF : F ⊆ links r ps)
 theorem chartVertexName_inj_active (i j : Fin ps.length)
     (u : Fin ps[i.val].shape.length) (v : Fin ps[j.val].shape.length)
     (he : (i.val,u.val) = (j.val,v.val)) :
-    (⟨.inl i,u⟩ : Σ b : fullPieceIndex n ps, FullPieceVertex b) = ⟨.inl j,v⟩ := by
+    (⟨.inl i,u⟩ : Σ b : qD n ps, qF b) = ⟨.inl j,v⟩ := by
   have hi : i = j := Fin.ext (congrArg Prod.fst he)
   subst j
-  exact congrArg (Sigma.mk (Sum.inl i : fullPieceIndex n ps)) (Fin.ext (congrArg Prod.snd he))
+  exact congrArg (Sigma.mk (Sum.inl i : qD n ps)) (Fin.ext (congrArg Prod.snd he))
 end
 end
 end A355997.Local
@@ -7296,9 +7296,9 @@ theorem mem_blockCellNames {i u : ℕ} :
     exact ⟨i,hg,u,by simpa [List.getElem?_eq_getElem hi] using hu,rfl,rfl⟩
 
 theorem mem_innerCellEdges {i j a b : ℕ} :
-    ((i,a),(j,b)) ∈ innerCellEdges ps group ↔
+    ((i,a),(j,b)) ∈ zh ps group ↔
       ∃ hi : i < ps.length, i ∈ group ∧ i = j ∧ (a,b) ∈ ps[i].edges := by
-  unfold innerCellEdges
+  unfold zh
   simp only [List.mem_flatMap,List.mem_map,Prod.exists,Prod.mk.injEq]
   constructor
   · rintro ⟨k,hk,u,v,hm,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩
@@ -7309,9 +7309,9 @@ theorem mem_innerCellEdges {i j a b : ℕ} :
     exact ⟨i,hm,a,b,by simpa [List.getElem?_eq_getElem hi] using hE,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩
 
 theorem mem_crossCellEdges {J : List Link} {i j a b : ℕ} :
-    ((i,a),(j,b)) ∈ crossCellEdges J group ↔
+    ((i,a),(j,b)) ∈ zi J group ↔
       i ∈ group ∧ ∃ l ∈ J, l.src = i ∧ l.dst = j ∧ (a,b) ∈ l.matching := by
-  unfold crossCellEdges
+  unfold zi
   simp only [List.mem_flatMap,List.mem_filter,List.contains_iff_mem,List.mem_map,Prod.exists,
     Prod.mk.injEq]
   constructor
@@ -7323,7 +7323,7 @@ theorem mem_crossCellEdges {J : List Link} {i j a b : ℕ} :
 theorem mem_namedProfileEdges_iff {J : List Link} {i j a b : ℕ}
     (hi : i ∈ group) (hB : group ⊆ List.range ps.length) :
     ((i,a),(j,b)) ∈ namedProfileEdges ps J ↔
-      ((i,a),(j,b)) ∈ innerCellEdges ps group ++ crossCellEdges J group := by
+      ((i,a),(j,b)) ∈ zh ps group ++ zi J group := by
   unfold namedProfileEdges
   rw [List.mem_append,List.mem_append,mem_innerCellEdges,mem_innerCellEdges,
     mem_crossCellEdges,mem_crossCellEdges]
@@ -7334,20 +7334,20 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 variable (J : List Link) (hJ : J ⊆ links r ps)
-variable (hb : ∀ d ∈ groupEdges J, d.1 < ps.length ∧ d.2 < ps.length)
+variable (hb : ∀ d ∈ qI J, d.1 < ps.length ∧ d.2 < ps.length)
 
-noncomputable abbrev CompGroup (c : (pairGraph ps.length (groupEdges J)).ConnectedComponent) :=
+noncomputable abbrev CompGroup (c : (qG ps.length (qI J)).ConnectedComponent) :=
   groupAt ps.length J (groupComponentEquiv ps.length J hb c).val
 
-theorem compGroup_mem (c : (pairGraph ps.length (groupEdges J)).ConnectedComponent) :
+theorem compGroup_mem (c : (qG ps.length (qI J)).ConnectedComponent) :
     CompGroup J hb c ∈ localGroups ps.length J := by
   rw [localGroups_repr]
   exact List.mem_map.mpr ⟨_,(groupComponentEquiv ps.length J hb c).property,rfl⟩
 
-theorem compGroup_subset (c : (pairGraph ps.length (groupEdges J)).ConnectedComponent) :
+theorem compGroup_subset (c : (qG ps.length (qI J)).ConnectedComponent) :
     CompGroup J hb c ⊆ List.range ps.length :=
   fun _ h => (List.mem_filter.mp h).1
 
@@ -7359,8 +7359,8 @@ theorem activeVertexName_inj : Function.Injective (activeVertexName (ps := ps)) 
   subst j
   exact congrArg (Sigma.mk i) (Fin.ext (congrArg Prod.snd hE))
 
-noncomputable def activeComponentNames (c : (pairGraph ps.length (groupEdges J)).ConnectedComponent) :
-    {v : ActiveVertex (ps := ps) // (pairGraph ps.length (groupEdges J)).connectedComponentMk v.1 = c} ≃
+noncomputable def activeComponentNames (c : (qG ps.length (qI J)).ConnectedComponent) :
+    {v : ActiveVertex (ps := ps) // (qG ps.length (qI J)).connectedComponentMk v.1 = c} ≃
     {a : CellName // a ∈ blockCellNames ps (CompGroup J hb c)} :=
   Equiv.ofBijective
     (fun v => ⟨activeVertexName v.val,
@@ -7374,12 +7374,12 @@ noncomputable def activeComponentNames (c : (pairGraph ps.length (groupEdges J))
 
 noncomputable def profileBlockIso
     (c : (ChartMatched hr hp e h J hJ).ConnectedComponent)
-    (b : (pairGraph ps.length (groupEdges J)).ConnectedComponent)
+    (b : (qG ps.length (qI J)).ConnectedComponent)
     (hc : chartMatchedComponents hr hp e h J hJ c = .inl b) :
     c.toSimpleGraph ≃g namedListGraph (blockCellNames ps (CompGroup J hb b))
-      (innerCellEdges ps (CompGroup J hb b) ++ crossCellEdges J (CompGroup J hb b)) := by
+      (zh ps (CompGroup J hb b) ++ zi J (CompGroup J hb b)) := by
   let ev₀ := (chartMatchedFiberEquiv hr hp e h J hJ c).trans (Equiv.subtypeEquivRight
-    (fun v => show (profileProjection J v.1 = _) ↔ profileProjection J v.1 = .inl b from by rw [hc]))
+    (fun v => show (qm J v.1 = _) ↔ qm J v.1 = .inl b from by rw [hc]))
   let ev₁ := (profileFiberActive (n := n) J b).trans (activeComponentNames J hb b)
   let ev := ev₀.trans ev₁
   refine ⟨ev,?_⟩
@@ -7423,12 +7423,12 @@ end
 section
 namespace A355997.Local
 
-def pieceCostSet (r : ℕ) := pieceMultisets (r + 3) (shapes r) (r + 3)
+def qR (r : ℕ) := zT (r + 3) (shapes r) (r + 3)
 
-def nontrivialTreeAssignments (r : ℕ) (ps : List Piece) : ℕ :=
+def qB (r : ℕ) (ps : List Piece) : ℕ :=
   ((targets r).map (multiplicities ps)).sum
 
-def forestsFor (r : ℕ) (ps : List Piece) : List (List Link) :=
+def ql (r : ℕ) (ps : List Piece) : List (List Link) :=
   linkForests (links r ps) (List.range ps.length).toArray
 
 theorem sum_list_swap {A B : Type} (as : List A) (bs : List B) (f : A → B → ℚ) :
@@ -7477,22 +7477,22 @@ theorem rawTerm_sum_list {A : Type} (n r v e : ℕ) (xs : List A) (f : A → ℚ
 
 theorem rawTerm_inner_row (n r v e : ℕ) :
     rawTerm n r v e
-        (((pieceCostSet r).map fun ps =>
-          if nontrivialTreeAssignments r ps == 0 || v != r+3+ps.length then 0
-          else (((forestsFor r ps).filter (fun F => F.length == e)).map
-            (fun F => term r ps F (nontrivialTreeAssignments r ps))).sum).sum) =
-      ((pieceCostSet r).map fun ps =>
-        ((forestsFor r ps).map fun F =>
-          if nontrivialTreeAssignments r ps != 0 ∧ v = r+3+ps.length ∧ F.length = e then
-            rawTerm n r v e (term r ps F (nontrivialTreeAssignments r ps)) else 0).sum).sum := by
+        (((qR r).map fun ps =>
+          if qB r ps == 0 || v != r+3+ps.length then 0
+          else (((ql r ps).filter (fun F => F.length == e)).map
+            (fun F => term r ps F (qB r ps))).sum).sum) =
+      ((qR r).map fun ps =>
+        ((ql r ps).map fun F =>
+          if qB r ps != 0 ∧ v = r+3+ps.length ∧ F.length = e then
+            rawTerm n r v e (term r ps F (qB r ps)) else 0).sum).sum := by
   rw [rawTerm_sum_list]
   congr 1
   apply List.map_congr_left
   intro ps _
-  by_cases hc : nontrivialTreeAssignments r ps = 0
+  by_cases hc : qB r ps = 0
   · simp [hc, rawTerm]
   by_cases hv : v = r+3+ps.length
-  · have hif : (nontrivialTreeAssignments r ps == 0 || v != r+3+ps.length) = false := by
+  · have hif : (qB r ps == 0 || v != r+3+ps.length) = false := by
       simp [hc,hv]
     rw [hif]
     simp only [Bool.false_eq_true, if_false]
@@ -7503,10 +7503,10 @@ theorem rawTerm_inner_row (n r v e : ℕ) :
 theorem index_rawTerm_row (n r v : ℕ) :
     (((row r v).zipIdx).map fun (c,e) => rawTerm n r v e c).sum =
       ((List.range 6).map fun e =>
-        ((pieceCostSet r).map fun ps =>
-          ((forestsFor r ps).map fun F =>
-            if nontrivialTreeAssignments r ps != 0 ∧ v = r+3+ps.length ∧ F.length = e then
-              rawTerm n r v e (term r ps F (nontrivialTreeAssignments r ps)) else 0).sum).sum).sum := by
+        ((qR r).map fun ps =>
+          ((ql r ps).map fun F =>
+            if qB r ps != 0 ∧ v = r+3+ps.length ∧ F.length = e then
+              rawTerm n r v e (term r ps F (qB r ps)) else 0).sum).sum).sum := by
   unfold row
   rw [List.zipIdx_map, List.map_map]
   have hid : (List.range 6).zipIdx = (List.range 6).map (fun e => (e,e)) := by
@@ -7517,26 +7517,26 @@ theorem index_rawTerm_row (n r v : ℕ) :
   intro e _
   exact rawTerm_inner_row n r v e
 
-theorem index_rawTerm_piece (n r v : ℕ) (hs : ∀ ps ∈ pieceCostSet r,
-    nontrivialTreeAssignments r ps ≠ 0 → ∀ F ∈ forestsFor r ps, F.length < 6) :
+theorem index_rawTerm_piece (n r v : ℕ) (hs : ∀ ps ∈ qR r,
+    qB r ps ≠ 0 → ∀ F ∈ ql r ps, F.length < 6) :
     (((row r v).zipIdx).map fun (c,e) => rawTerm n r v e c).sum =
-      ((pieceCostSet r).map fun ps =>
-        if nontrivialTreeAssignments r ps ≠ 0 ∧ v = r+3+ps.length then
-          ((forestsFor r ps).map fun F =>
-            rawTerm n r v F.length (term r ps F (nontrivialTreeAssignments r ps))).sum else 0).sum := by
+      ((qR r).map fun ps =>
+        if qB r ps ≠ 0 ∧ v = r+3+ps.length then
+          ((ql r ps).map fun F =>
+            rawTerm n r v F.length (term r ps F (qB r ps))).sum else 0).sum := by
   rw [index_rawTerm_row, sum_list_swap]
   congr 1
   apply List.map_congr_left
   intro ps hp
   rw [sum_list_swap]
-  by_cases h : nontrivialTreeAssignments r ps ≠ 0 ∧ v = r+3+ps.length
+  by_cases h : qB r ps ≠ 0 ∧ v = r+3+ps.length
   · rw [if_pos h]
     congr 1
     apply List.map_congr_left
     intro F hF
     have he : F.length ∈ List.range 6 := List.mem_range.mpr (hs ps hp h.1 F hF)
     convert sum_list_select (List.range 6) List.nodup_range he
-      (rawTerm n r v F.length (term r ps F (nontrivialTreeAssignments r ps))) using 2
+      (rawTerm n r v F.length (term r ps F (qB r ps))) using 2
     apply List.map_congr_left
     intro e _
     by_cases heq : F.length = e
@@ -7547,8 +7547,8 @@ theorem index_rawTerm_piece (n r v : ℕ) (hs : ∀ ps ∈ pieceCostSet r,
   · rw [if_neg h]
     have hz (F : List Link) :
         ((List.range 6).map fun e =>
-          if nontrivialTreeAssignments r ps != 0 ∧ v = r+3+ps.length ∧ F.length = e then
-            rawTerm n r v e (term r ps F (nontrivialTreeAssignments r ps)) else 0) =
+          if qB r ps != 0 ∧ v = r+3+ps.length ∧ F.length = e then
+            rawTerm n r v e (term r ps F (qB r ps)) else 0) =
           (List.range 6).map (fun _ => (0 : ℚ)) := by
       apply List.map_congr_left
       intro e _
@@ -7566,30 +7566,30 @@ theorem profileSizes_nodup (r : ℕ) : (profileSizes r).Nodup := by
   split_ifs <;> decide +kernel
 
 def profileSum (n r : ℕ) (ps : List Piece) : ℚ :=
-  if nontrivialTreeAssignments r ps ≠ 0 then
-    ((forestsFor r ps).map fun F =>
-      rawTerm n r (r+3+ps.length) F.length (term r ps F (nontrivialTreeAssignments r ps))).sum
+  if qB r ps ≠ 0 then
+    ((ql r ps).map fun F =>
+      rawTerm n r (r+3+ps.length) F.length (term r ps F (qB r ps))).sum
   else 0
 
 theorem sum_rawTerm_rows (n r : ℕ)
-    (hs : ∀ ps ∈ pieceCostSet r, nontrivialTreeAssignments r ps ≠ 0 →
-      (r+3+ps.length) ∈ profileSizes r ∧ ∀ F ∈ forestsFor r ps, F.length < 6) :
+    (hs : ∀ ps ∈ qR r, qB r ps ≠ 0 →
+      (r+3+ps.length) ∈ profileSizes r ∧ ∀ F ∈ ql r ps, F.length < 6) :
     ((profileSizes r).map fun v => (((row r v).zipIdx).map
       fun (c,e) => rawTerm n r v e c).sum).sum =
-      ((pieceCostSet r).map (profileSum n r)).sum := by
+      ((qR r).map (profileSum n r)).sum := by
   have hindex (v : ℕ) := index_rawTerm_piece n r v (fun p hp h => (hs p hp h).2)
   simp_rw [hindex]
   rw [sum_list_swap]
   congr 1
   apply List.map_congr_left
   intro ps hp
-  by_cases h : nontrivialTreeAssignments r ps = 0
+  by_cases h : qB r ps = 0
   · simp [profileSum,h]
   rw [profileSum, if_pos h]
   have hc := (hs ps hp h).1
   have hm := sum_list_select (profileSizes r) (profileSizes_nodup r) hc
-    (((forestsFor r ps).map fun F =>
-      rawTerm n r (r+3+ps.length) F.length (term r ps F (nontrivialTreeAssignments r ps))).sum)
+    (((ql r ps).map fun F =>
+      rawTerm n r (r+3+ps.length) F.length (term r ps F (qB r ps))).sum)
   rw [← hm]
   congr 1
   apply List.map_congr_left
@@ -7639,13 +7639,13 @@ open SimpleGraph
 def adjBit (es : List Edge) (u v : ℕ) : Bool :=
   u != v && (es.contains (u,v) || es.contains (v,u))
 
-def edgeGraph (n : ℕ) (es : List Edge) : SimpleGraph (Fin n) where
+def zD (n : ℕ) (es : List Edge) : SimpleGraph (Fin n) where
   Adj u v := adjBit es u.val v.val = true
   symm := ⟨fun u v h => by simpa [adjBit, ne_comm, or_comm] using h⟩
   loopless := ⟨fun u h => by simp [adjBit] at h⟩
 
 instance edgeGraphDecidable (n : ℕ) (es : List Edge) :
-    DecidableRel (edgeGraph n es).Adj :=
+    DecidableRel (zD n es).Adj :=
   fun u v => inferInstanceAs (Decidable (adjBit es u.val v.val = true))
 
 def degreeFromEdges (n : ℕ) (es : List Edge) (i : ℕ) : ℕ :=
@@ -7666,11 +7666,11 @@ def finNonlastEquiv (n : ℕ) : Fin n ≃ {v : Fin (n + 1) // v ≠ Fin.last n} 
   right_inv _ := rfl
 
 theorem degreeFromEdges_eq (n : ℕ) (es : List Edge) (v : Fin n) :
-    degreeFromEdges n es v.val = (edgeGraph n es).degree v := by
+    degreeFromEdges n es v.val = (zD n es).degree v := by
   rw [← card_neighborSet_eq_degree]
   classical
   rw [Fintype.card_subtype]
-  have he : (Finset.univ.filter fun w : Fin n => (edgeGraph n es).Adj v w).card =
+  have he : (Finset.univ.filter fun w : Fin n => (zD n es).Adj v w).card =
       ((Finset.range n).filter fun w => adjBit es v.val w = true).card := by
     apply Finset.card_bij (fun (w : Fin n) _ => w.val)
     · intro w hw
@@ -7680,32 +7680,32 @@ theorem degreeFromEdges_eq (n : ℕ) (es : List Edge) (v : Fin n) :
     · intro w hw
       obtain ⟨hb,hp⟩ := Finset.mem_filter.mp hw
       exact ⟨⟨w, Finset.mem_range.mp hb⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,hp⟩,rfl⟩
-  change degreeFromEdges n es v.val = (Finset.univ.filter fun w : Fin n => (edgeGraph n es).Adj v w).card
+  change degreeFromEdges n es v.val = (Finset.univ.filter fun w : Fin n => (zD n es).Adj v w).card
   rw [he]
   unfold degreeFromEdges
   rw [← List.toFinset_range, ← List.toFinset_filter]
   exact (List.toFinset_card_of_nodup ((List.nodup_range (n := n)).filter _)).symm
 
 theorem determinantTreeCount_eq (n : ℕ) (es : List Edge) (hn : 0 < n) :
-    (determinantTreeCount n es : ℚ) = Nat.card (SpanningTrees (edgeGraph n es)) := by
+    (determinantTreeCount n es : ℚ) = Nat.card (qC (zD n es)) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   have he (i j : Fin k) :
       ((localLaplacian (k + 1) es) i j : ℚ) =
-        reducedLaplacian (edgeGraph (k + 1) es) (Fin.last k)
+        zp (zD (k + 1) es) (Fin.last k)
           (finNonlastEquiv k i) (finNonlastEquiv k j) := by
     by_cases h : i = j
     · subst j
-      simp [localLaplacian, reducedLaplacian, finNonlastEquiv]
+      simp [localLaplacian, zp, finNonlastEquiv]
       exact degreeFromEdges_eq (k + 1) es i.castSucc
     · have h' : finNonlastEquiv k i ≠ finNonlastEquiv k j :=
         (finNonlastEquiv k).injective.ne h
-      simp only [localLaplacian, reducedLaplacian, Matrix.of_apply, if_neg h, if_neg h']
+      simp only [localLaplacian, zp, Matrix.of_apply, if_neg h, if_neg h']
       change ((↑(if adjBit es i.val j.val = true then (-1 : ℤ) else 0)) : ℚ) =
         if adjBit es i.val j.val = true then -1 else 0
       split_ifs <;> norm_num
   rw [determinantTreeCount, sparseDet_eq_det]
   have hmap : (localLaplacian (k + 1) es).map (Int.castRingHom ℚ) =
-      (reducedLaplacian (edgeGraph (k + 1) es) (Fin.last k)).submatrix
+      (zp (zD (k + 1) es) (Fin.last k)).submatrix
         (finNonlastEquiv k) (finNonlastEquiv k) :=
     Matrix.ext he
   change Int.castRingHom ℚ (localLaplacian (k + 1) es).det = _
@@ -7731,7 +7731,7 @@ theorem testBit_edgeMask (n : ℕ) (es : List Edge) (k : ℕ) :
 
 theorem edgeMask_adj (n : ℕ) (es : List Edge) (h : ∀ e ∈ es, e.1 < n ∧ e.2 < n)
     {a b : Fin n} (hab : a.val < b.val) :
-    (edgeMask n es).testBit (n * a.val + b.val) = true ↔ (edgeGraph n es).Adj a b := by
+    (edgeMask n es).testBit (n * a.val + b.val) = true ↔ (zD n es).Adj a b := by
   rw [testBit_edgeMask]
   change (∃ e ∈ es, n * min e.1 e.2 + max e.1 e.2 = n * a.val + b.val) ↔
     adjBit es a.val b.val = true
@@ -7764,14 +7764,14 @@ theorem edgeMask_adj (n : ℕ) (es : List Edge) (h : ∀ e ∈ es, e.1 < n ∧ e
 theorem edgeGraph_eq_of_edgeMask {n : ℕ} {es fs : List Edge}
     (he : ∀ e ∈ es, e.1 < n ∧ e.2 < n) (hf : ∀ e ∈ fs, e.1 < n ∧ e.2 < n)
     (hm : edgeMask n es = edgeMask n fs) :
-    edgeGraph n es = edgeGraph n fs := by
+    zD n es = zD n fs := by
   ext a b
   rcases lt_trichotomy a.val b.val with hab | hab | hab
   · rw [← edgeMask_adj n es he hab, ← edgeMask_adj n fs hf hab, hm]
   · obtain rfl := Fin.ext hab
     simp
-  · rw [adj_comm (G := edgeGraph n es) (u := a) (v := b),
-      adj_comm (G := edgeGraph n fs) (u := a) (v := b),
+  · rw [adj_comm (G := zD n es) (u := a) (v := b),
+      adj_comm (G := zD n fs) (u := a) (v := b),
       ← edgeMask_adj n es he hab, ← edgeMask_adj n fs hf hab, hm]
 
 def relabelEdges (p : List ℕ) (es : List Edge) : List Edge :=
@@ -7816,7 +7816,7 @@ theorem listPermFinEquiv_apply {n : ℕ} {p : List ℕ}
 
 noncomputable def edgeGraph_relabel_iso {n : ℕ} {p : List ℕ} {es : List Edge}
     (hp : p.Perm (List.range n)) (he : ∀ e ∈ es, e.1 < n ∧ e.2 < n) :
-    edgeGraph n es ≃g edgeGraph n (relabelEdges p es) where
+    zD n es ≃g zD n (relabelEdges p es) where
   toEquiv := listPermFinEquiv hp
   map_rel_iff' := by
     intro a b
@@ -7846,7 +7846,7 @@ namespace A355997
 
 open SimpleGraph
 noncomputable def spanningTreesIso {V W : Type} {G : SimpleGraph V} {H : SimpleGraph W}
-    (f : G ≃g H) : SpanningTrees G ≃ SpanningTrees H := by
+    (f : G ≃g H) : qC G ≃ qC H := by
   let e := f.toEquiv
   have hf : G.map e = H := by
     ext u v
@@ -7881,77 +7881,77 @@ structure TreeCountClass where
   count : ℤ
   permutations : List (List ℕ)
 
-def graphClass (n : ℕ) (edges : List Edge) (count : ℤ) (encodings : List ℕ) : TreeCountClass :=
+def qH (n : ℕ) (edges : List Edge) (count : ℤ) (encodings : List ℕ) : TreeCountClass :=
   ⟨n, edges, count, encodings.map fun code => (List.range n).map (fun i => (code >>> (4*i)) &&& 15)⟩
 
 def graphClasses0 : List TreeCountClass :=
-  [graphClass 2 [(0, 1)] 1 [0x10],
-   graphClass 3 [(0, 1), (0, 2)] 1 [0x210],
-   graphClass 4 [(0, 1), (0, 2), (0, 3)] 1 [0x3210],
-   graphClass 4 [(0, 1), (0, 2), (1, 3)] 1 [0x3210, 0x3120],
-   graphClass 4 [(0, 1), (0, 2), (1, 3), (2, 3)] 4 [0x3210, 0x2310],
-   graphClass 5 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4)] 4 [0x43210, 0x43120, 0x32410, 0x13402, 0x14302, 0x03412, 0x04312],
-   graphClass 5 [(0, 1), (0, 2), (1, 3), (2, 4)] 1 [0x43210, 0x42301, 0x41302]]
+  [qH 2 [(0, 1)] 1 [0x10],
+   qH 3 [(0, 1), (0, 2)] 1 [0x210],
+   qH 4 [(0, 1), (0, 2), (0, 3)] 1 [0x3210],
+   qH 4 [(0, 1), (0, 2), (1, 3)] 1 [0x3210, 0x3120],
+   qH 4 [(0, 1), (0, 2), (1, 3), (2, 3)] 4 [0x3210, 0x2310],
+   qH 5 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4)] 4 [0x43210, 0x43120, 0x32410, 0x13402, 0x14302, 0x03412, 0x04312],
+   qH 5 [(0, 1), (0, 2), (1, 3), (2, 4)] 1 [0x43210, 0x42301, 0x41302]]
 
 def graphClasses1 : List TreeCountClass :=
-  [graphClass 6 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5)] 15 [0x543210, 0x531420, 0x532410, 0x431520, 0x513402, 0x413502, 0x514302, 0x521430, 0x421530, 0x503412, 0x403512, 0x415203, 0x504312, 0x315204, 0x215304, 0x405213, 0x305214, 0x205314],
-   graphClass 6 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5)] 4 [0x543210, 0x543120, 0x453120, 0x513402, 0x514302, 0x503412, 0x504312],
-   graphClass 6 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (4, 5)] 4 [0x543210, 0x543120, 0x532410, 0x534210, 0x534120, 0x435120],
-   graphClass 6 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (2, 5)] 4 [0x543210, 0x534210, 0x435210, 0x543201, 0x534201, 0x435201],
-   graphClass 6 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (4, 5)] 4 [0x543210, 0x534210, 0x543201, 0x425310, 0x534201, 0x325410, 0x425301, 0x325401],
-   graphClass 6 [(0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 5)] 6 [0x543210, 0x345210],
-   graphClass 7 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (3, 6)] 15 [0x6543210, 0x5643210, 0x4653210, 0x4502613, 0x6402513, 0x3502614, 0x6302514, 0x4302615, 0x3402615, 0x4512603, 0x6412503, 0x3512604, 0x6312504, 0x6204315, 0x6304215, 0x5204316, 0x5304216, 0x4312605, 0x3412605, 0x6214305, 0x6314205, 0x5214306, 0x5314206]]
+  [qH 6 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5)] 15 [0x543210, 0x531420, 0x532410, 0x431520, 0x513402, 0x413502, 0x514302, 0x521430, 0x421530, 0x503412, 0x403512, 0x415203, 0x504312, 0x315204, 0x215304, 0x405213, 0x305214, 0x205314],
+   qH 6 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5)] 4 [0x543210, 0x543120, 0x453120, 0x513402, 0x514302, 0x503412, 0x504312],
+   qH 6 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (4, 5)] 4 [0x543210, 0x543120, 0x532410, 0x534210, 0x534120, 0x435120],
+   qH 6 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (2, 5)] 4 [0x543210, 0x534210, 0x435210, 0x543201, 0x534201, 0x435201],
+   qH 6 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (4, 5)] 4 [0x543210, 0x534210, 0x543201, 0x425310, 0x534201, 0x325410, 0x425301, 0x325401],
+   qH 6 [(0, 1), (0, 2), (1, 3), (2, 4), (3, 5), (4, 5)] 6 [0x543210, 0x345210],
+   qH 7 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (3, 6)] 15 [0x6543210, 0x5643210, 0x4653210, 0x4502613, 0x6402513, 0x3502614, 0x6302514, 0x4302615, 0x3402615, 0x4512603, 0x6412503, 0x3512604, 0x6312504, 0x6204315, 0x6304215, 0x5204316, 0x5304216, 0x4312605, 0x3412605, 0x6214305, 0x6314205, 0x5214306, 0x5314206]]
 
 def graphClasses2 : List TreeCountClass :=
-  [graphClass 7 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 6)] 15 [0x6543210, 0x6453120, 0x2503614, 0x2403615, 0x1503624, 0x1403625, 0x6240351, 0x5240361, 0x5634210, 0x2604513, 0x2304516, 0x1604523, 0x1304526, 0x6341250, 0x4635210, 0x2605413, 0x4635120, 0x2305416, 0x1605423, 0x1305426, 0x5341260, 0x2506314, 0x2406315, 0x1506324, 0x1406325, 0x6042153, 0x5042163, 0x6143052, 0x5143062, 0x6340251, 0x5340261, 0x6241350, 0x5241360, 0x6142053, 0x5142063, 0x6043152, 0x5043162, 0x6023145, 0x4023156, 0x6024135, 0x3024156, 0x6123045, 0x6124035, 0x4025136, 0x3025146, 0x4123056, 0x3124056, 0x4125036, 0x3125046],
-   graphClass 7 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 6), (5, 6)] 50 [0x6543210, 0x6420531, 0x5634210, 0x4635120, 0x3546120],
-   graphClass 7 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5), (4, 6)] 4 [0x6543210, 0x6453210, 0x6453120, 0x5634210, 0x4635120],
-   graphClass 7 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5), (5, 6)] 4 [0x6543210, 0x6453210, 0x5364120, 0x4365120, 0x6402513, 0x6513402, 0x5302614, 0x6514302, 0x6412503, 0x6503412, 0x4203615, 0x5312604, 0x6504312, 0x3204615, 0x4213605, 0x3214605],
-   graphClass 7 [(0, 1), (0, 2), (0, 4), (1, 3), (3, 4), (3, 5), (5, 6)] 4 [0x6543210, 0x6453210, 0x6453120, 0x4365210, 0x5364120, 0x4365120],
-   graphClass 7 [(0, 1), (0, 2), (0, 4), (1, 3), (3, 4), (3, 5), (3, 6)] 4 [0x6543210, 0x6453210, 0x6453120, 0x5463120],
-   graphClass 7 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (2, 5), (4, 6), (5, 6)] 16 [0x6543210, 0x6534210, 0x5436210, 0x6543201, 0x6534201, 0x3625410, 0x2635410, 0x3625401, 0x2635401, 0x5436201]]
+  [qH 7 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 6)] 15 [0x6543210, 0x6453120, 0x2503614, 0x2403615, 0x1503624, 0x1403625, 0x6240351, 0x5240361, 0x5634210, 0x2604513, 0x2304516, 0x1604523, 0x1304526, 0x6341250, 0x4635210, 0x2605413, 0x4635120, 0x2305416, 0x1605423, 0x1305426, 0x5341260, 0x2506314, 0x2406315, 0x1506324, 0x1406325, 0x6042153, 0x5042163, 0x6143052, 0x5143062, 0x6340251, 0x5340261, 0x6241350, 0x5241360, 0x6142053, 0x5142063, 0x6043152, 0x5043162, 0x6023145, 0x4023156, 0x6024135, 0x3024156, 0x6123045, 0x6124035, 0x4025136, 0x3025146, 0x4123056, 0x3124056, 0x4125036, 0x3125046],
+   qH 7 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 6), (5, 6)] 50 [0x6543210, 0x6420531, 0x5634210, 0x4635120, 0x3546120],
+   qH 7 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5), (4, 6)] 4 [0x6543210, 0x6453210, 0x6453120, 0x5634210, 0x4635120],
+   qH 7 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5), (5, 6)] 4 [0x6543210, 0x6453210, 0x5364120, 0x4365120, 0x6402513, 0x6513402, 0x5302614, 0x6514302, 0x6412503, 0x6503412, 0x4203615, 0x5312604, 0x6504312, 0x3204615, 0x4213605, 0x3214605],
+   qH 7 [(0, 1), (0, 2), (0, 4), (1, 3), (3, 4), (3, 5), (5, 6)] 4 [0x6543210, 0x6453210, 0x6453120, 0x4365210, 0x5364120, 0x4365120],
+   qH 7 [(0, 1), (0, 2), (0, 4), (1, 3), (3, 4), (3, 5), (3, 6)] 4 [0x6543210, 0x6453210, 0x6453120, 0x5463120],
+   qH 7 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (2, 5), (4, 6), (5, 6)] 16 [0x6543210, 0x6534210, 0x5436210, 0x6543201, 0x6534201, 0x3625410, 0x2635410, 0x3625401, 0x2635401, 0x5436201]]
 
 def graphClasses3 : List TreeCountClass :=
-  [graphClass 7 [(0, 1), (0, 2), (1, 3), (2, 6), (3, 4), (3, 5), (5, 6)] 6 [0x6543210, 0x1563042, 0x5364120, 0x4365210, 0x6453120, 0x6543120, 0x1653042, 0x1643052],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 6), (3, 7), (4, 5), (4, 6), (4, 7)] 54 [0x76543210, 0x75316420, 0x65317420, 0x74316520, 0x64317520, 0x75136402, 0x65137402, 0x74136502, 0x64137502, 0x75146302, 0x76154302, 0x75216430, 0x65217430, 0x74216530, 0x64217530, 0x75036412, 0x65037412, 0x74036512, 0x64037512, 0x75046312, 0x73156204, 0x63157204, 0x72156304, 0x62157304, 0x73165204, 0x72165304, 0x76054312, 0x73056214, 0x63057214, 0x72056314, 0x62057314, 0x63174205, 0x62174305, 0x73065214, 0x72065314, 0x53174206, 0x43175206, 0x52174306, 0x42175306, 0x63074215, 0x62074315, 0x53074216, 0x43075216, 0x52074316, 0x42075316],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 6), (4, 5), (4, 6), (5, 7)] 15 [0x76543210, 0x75643120, 0x75642130, 0x67452310, 0x57461320, 0x57461230, 0x27045613, 0x26047513, 0x26057413, 0x17054623, 0x17065423, 0x17064523, 0x71634052, 0x71536042, 0x71534062, 0x71643052, 0x71546032, 0x61543072, 0x71654032, 0x71653042, 0x70634152, 0x70536142, 0x70534162, 0x60237145, 0x40237156, 0x70643152, 0x70546132, 0x60543172, 0x60247135, 0x30247156, 0x70654132, 0x70653142, 0x61237045, 0x61247035, 0x40257136, 0x30257146, 0x41267035, 0x31276045, 0x41237056, 0x31247056, 0x41257036, 0x31257046, 0x40267135, 0x30276145],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (0, 5), (1, 4), (4, 5), (4, 6), (4, 7)] 4 [0x76543210, 0x75643120, 0x65742130],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (0, 5), (1, 4), (4, 5), (4, 6), (6, 7)] 4 [0x76543210, 0x75643120, 0x54763120, 0x64752130, 0x54762130],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (3, 6), (4, 7), (6, 7)] 56 [0x76543210, 0x76453120, 0x75463120, 0x65743210, 0x74563120, 0x64753210, 0x74052163, 0x76042153, 0x63052174, 0x10642753, 0x10462573, 0x10362574, 0x74152063, 0x76142053, 0x10753642, 0x10573462, 0x63152074, 0x01642753, 0x10754632, 0x32064175, 0x32175064, 0x23064175, 0x23175064, 0x10574362, 0x01753642, 0x01754632, 0x32164075, 0x32075164, 0x23164075, 0x23075164, 0x10765432, 0x10675342, 0x01462573, 0x01362574, 0x01765432, 0x10376254, 0x01367245, 0x10276354, 0x01267345, 0x01573462, 0x01574362, 0x01675342, 0x01376254, 0x10367245, 0x01276354, 0x10267345],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 6), (5, 7)] 15 [0x76543210, 0x75634210, 0x72304516, 0x51304627, 0x74520631, 0x74635210, 0x63520741, 0x72305416, 0x41305627, 0x52306417, 0x41306527, 0x74521630, 0x63521740]]
+  [qH 7 [(0, 1), (0, 2), (1, 3), (2, 6), (3, 4), (3, 5), (5, 6)] 6 [0x6543210, 0x1563042, 0x5364120, 0x4365210, 0x6453120, 0x6543120, 0x1653042, 0x1643052],
+   qH 8 [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 6), (3, 7), (4, 5), (4, 6), (4, 7)] 54 [0x76543210, 0x75316420, 0x65317420, 0x74316520, 0x64317520, 0x75136402, 0x65137402, 0x74136502, 0x64137502, 0x75146302, 0x76154302, 0x75216430, 0x65217430, 0x74216530, 0x64217530, 0x75036412, 0x65037412, 0x74036512, 0x64037512, 0x75046312, 0x73156204, 0x63157204, 0x72156304, 0x62157304, 0x73165204, 0x72165304, 0x76054312, 0x73056214, 0x63057214, 0x72056314, 0x62057314, 0x63174205, 0x62174305, 0x73065214, 0x72065314, 0x53174206, 0x43175206, 0x52174306, 0x42175306, 0x63074215, 0x62074315, 0x53074216, 0x43075216, 0x52074316, 0x42075316],
+   qH 8 [(0, 1), (0, 2), (0, 3), (0, 4), (1, 5), (2, 6), (4, 5), (4, 6), (5, 7)] 15 [0x76543210, 0x75643120, 0x75642130, 0x67452310, 0x57461320, 0x57461230, 0x27045613, 0x26047513, 0x26057413, 0x17054623, 0x17065423, 0x17064523, 0x71634052, 0x71536042, 0x71534062, 0x71643052, 0x71546032, 0x61543072, 0x71654032, 0x71653042, 0x70634152, 0x70536142, 0x70534162, 0x60237145, 0x40237156, 0x70643152, 0x70546132, 0x60543172, 0x60247135, 0x30247156, 0x70654132, 0x70653142, 0x61237045, 0x61247035, 0x40257136, 0x30257146, 0x41267035, 0x31276045, 0x41237056, 0x31247056, 0x41257036, 0x31257046, 0x40267135, 0x30276145],
+   qH 8 [(0, 1), (0, 2), (0, 3), (0, 5), (1, 4), (4, 5), (4, 6), (4, 7)] 4 [0x76543210, 0x75643120, 0x65742130],
+   qH 8 [(0, 1), (0, 2), (0, 3), (0, 5), (1, 4), (4, 5), (4, 6), (6, 7)] 4 [0x76543210, 0x75643120, 0x54763120, 0x64752130, 0x54762130],
+   qH 8 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (3, 6), (4, 7), (6, 7)] 56 [0x76543210, 0x76453120, 0x75463120, 0x65743210, 0x74563120, 0x64753210, 0x74052163, 0x76042153, 0x63052174, 0x10642753, 0x10462573, 0x10362574, 0x74152063, 0x76142053, 0x10753642, 0x10573462, 0x63152074, 0x01642753, 0x10754632, 0x32064175, 0x32175064, 0x23064175, 0x23175064, 0x10574362, 0x01753642, 0x01754632, 0x32164075, 0x32075164, 0x23164075, 0x23075164, 0x10765432, 0x10675342, 0x01462573, 0x01362574, 0x01765432, 0x10376254, 0x01367245, 0x10276354, 0x01267345, 0x01573462, 0x01574362, 0x01675342, 0x01376254, 0x10367245, 0x01276354, 0x10267345],
+   qH 8 [(0, 1), (0, 2), (0, 3), (1, 4), (2, 5), (3, 4), (3, 5), (4, 6), (5, 7)] 15 [0x76543210, 0x75634210, 0x72304516, 0x51304627, 0x74520631, 0x74635210, 0x63520741, 0x72305416, 0x41305627, 0x52306417, 0x41306527, 0x74521630, 0x63521740]]
 
 def graphClasses4 : List TreeCountClass :=
-  [graphClass 8 [(0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 6), (4, 5), (4, 6), (6, 7)] 15 [0x76543210, 0x76542301, 0x75314620, 0x20567134, 0x20467135, 0x65413720, 0x20475136, 0x54761302, 0x10675234, 0x10674235, 0x10574236, 0x42617350, 0x32716450],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5), (4, 6), (6, 7)] 4 [0x76543210, 0x76453210, 0x76240351, 0x75634210, 0x76341250, 0x64735120, 0x31706524, 0x54160372, 0x53746120, 0x43756120, 0x20716534, 0x10524736],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (1, 6), (2, 5), (4, 5), (4, 6), (4, 7)] 6 [0x76543210, 0x67542310, 0x57641320, 0x63542710, 0x53641720, 0x72453601, 0x71463502],
-   graphClass 8 [(0, 1), (0, 2), (0, 3), (1, 6), (2, 5), (4, 5), (4, 6), (5, 7)] 6 [0x76543210, 0x75643120, 0x75642130, 0x67452310, 0x57461230, 0x57461320, 0x70516324, 0x70615423, 0x70614523],
-   graphClass 8 [(0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (6, 7)] 56 [0x76543210, 0x67543210, 0x76325410, 0x67325410, 0x73625140, 0x75326410, 0x76315420, 0x75316420, 0x73516240, 0x76453210, 0x67453210, 0x67324510, 0x76324510, 0x64327510, 0x67314520, 0x64317520, 0x57324610, 0x54763210, 0x45763210, 0x54327610, 0x45327610, 0x57314620, 0x54317620, 0x46325710, 0x54673210, 0x45673210, 0x45326710, 0x54326710, 0x46315720, 0x45316720, 0x76205431, 0x75206431, 0x67204531, 0x64207531, 0x57204631, 0x54207631, 0x46205731, 0x45206731, 0x76105432, 0x67105432, 0x75106432, 0x67104532, 0x76104532, 0x64107532, 0x57104632, 0x54107632, 0x45107632, 0x46105732, 0x45106732, 0x54106732, 0x67542310, 0x76542310, 0x76235410, 0x67235410, 0x75236410, 0x67452310, 0x76452310, 0x67234510, 0x76234510, 0x64237510, 0x57234610, 0x45762310, 0x54762310, 0x54237610, 0x45237610, 0x46235710, 0x45672310, 0x54672310, 0x45236710, 0x54236710, 0x76015432, 0x67015432, 0x75016432, 0x67014532, 0x76014532, 0x64017532, 0x57014632, 0x54017632, 0x45017632, 0x46015732, 0x45016732, 0x54016732, 0x10765342, 0x10746352, 0x32765410, 0x23765410, 0x32547610, 0x23547610, 0x32675410, 0x23675410, 0x23546710, 0x32546710, 0x10765432, 0x10675432, 0x01764532, 0x01674532, 0x32107654, 0x23106754, 0x23107654, 0x32106754, 0x32107564, 0x23107564, 0x10637452, 0x23764510, 0x32764510, 0x32457610, 0x23457610, 0x23674510, 0x32674510, 0x23456710, 0x32456710, 0x01765342, 0x01765432, 0x01675432, 0x10764532, 0x10674532, 0x32017654, 0x23016754, 0x23017654, 0x32016754, 0x10327564, 0x10237564, 0x01746352, 0x32017564, 0x23017564, 0x10547632, 0x10537642, 0x01546732, 0x10327654, 0x01326754, 0x10457632, 0x01456732, 0x10237654, 0x01236754, 0x01637452, 0x01327564, 0x01237564, 0x01547632, 0x01537642, 0x10546732, 0x01327654, 0x10326754, 0x01457632, 0x10456732, 0x01237654, 0x10236754],
-   graphClass 8 [(0, 1), (0, 2), (0, 4), (1, 3), (3, 4), (3, 5), (3, 6), (5, 7), (6, 7)] 16 [0x76543210, 0x76453210, 0x76453120, 0x65473120, 0x13062745, 0x13072645, 0x14062735, 0x03162745, 0x03172645, 0x04162735, 0x16075342, 0x17065432, 0x17065342, 0x06175342, 0x07165432, 0x07165342],
-   graphClass 8 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (2, 5), (4, 6), (5, 6), (5, 7)] 16 [0x76543210, 0x67543210, 0x76534210, 0x76543201, 0x67543201, 0x76534201, 0x71506432, 0x73625410, 0x60417532, 0x71506423, 0x72635410, 0x60417523, 0x50417632, 0x50417623, 0x70516432, 0x73625401, 0x61407532, 0x70516423, 0x72635401, 0x61407523, 0x34276510, 0x43267510, 0x34267510, 0x51407632, 0x51407623, 0x34276501, 0x52437610, 0x53427610, 0x43267501, 0x34267501, 0x52437601, 0x53427601]]
+  [qH 8 [(0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 6), (4, 5), (4, 6), (6, 7)] 15 [0x76543210, 0x76542301, 0x75314620, 0x20567134, 0x20467135, 0x65413720, 0x20475136, 0x54761302, 0x10675234, 0x10674235, 0x10574236, 0x42617350, 0x32716450],
+   qH 8 [(0, 1), (0, 2), (0, 3), (1, 4), (3, 4), (3, 5), (4, 6), (6, 7)] 4 [0x76543210, 0x76453210, 0x76240351, 0x75634210, 0x76341250, 0x64735120, 0x31706524, 0x54160372, 0x53746120, 0x43756120, 0x20716534, 0x10524736],
+   qH 8 [(0, 1), (0, 2), (0, 3), (1, 6), (2, 5), (4, 5), (4, 6), (4, 7)] 6 [0x76543210, 0x67542310, 0x57641320, 0x63542710, 0x53641720, 0x72453601, 0x71463502],
+   qH 8 [(0, 1), (0, 2), (0, 3), (1, 6), (2, 5), (4, 5), (4, 6), (5, 7)] 6 [0x76543210, 0x75643120, 0x75642130, 0x67452310, 0x57461230, 0x57461320, 0x70516324, 0x70615423, 0x70614523],
+   qH 8 [(0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (6, 7)] 56 [0x76543210, 0x67543210, 0x76325410, 0x67325410, 0x73625140, 0x75326410, 0x76315420, 0x75316420, 0x73516240, 0x76453210, 0x67453210, 0x67324510, 0x76324510, 0x64327510, 0x67314520, 0x64317520, 0x57324610, 0x54763210, 0x45763210, 0x54327610, 0x45327610, 0x57314620, 0x54317620, 0x46325710, 0x54673210, 0x45673210, 0x45326710, 0x54326710, 0x46315720, 0x45316720, 0x76205431, 0x75206431, 0x67204531, 0x64207531, 0x57204631, 0x54207631, 0x46205731, 0x45206731, 0x76105432, 0x67105432, 0x75106432, 0x67104532, 0x76104532, 0x64107532, 0x57104632, 0x54107632, 0x45107632, 0x46105732, 0x45106732, 0x54106732, 0x67542310, 0x76542310, 0x76235410, 0x67235410, 0x75236410, 0x67452310, 0x76452310, 0x67234510, 0x76234510, 0x64237510, 0x57234610, 0x45762310, 0x54762310, 0x54237610, 0x45237610, 0x46235710, 0x45672310, 0x54672310, 0x45236710, 0x54236710, 0x76015432, 0x67015432, 0x75016432, 0x67014532, 0x76014532, 0x64017532, 0x57014632, 0x54017632, 0x45017632, 0x46015732, 0x45016732, 0x54016732, 0x10765342, 0x10746352, 0x32765410, 0x23765410, 0x32547610, 0x23547610, 0x32675410, 0x23675410, 0x23546710, 0x32546710, 0x10765432, 0x10675432, 0x01764532, 0x01674532, 0x32107654, 0x23106754, 0x23107654, 0x32106754, 0x32107564, 0x23107564, 0x10637452, 0x23764510, 0x32764510, 0x32457610, 0x23457610, 0x23674510, 0x32674510, 0x23456710, 0x32456710, 0x01765342, 0x01765432, 0x01675432, 0x10764532, 0x10674532, 0x32017654, 0x23016754, 0x23017654, 0x32016754, 0x10327564, 0x10237564, 0x01746352, 0x32017564, 0x23017564, 0x10547632, 0x10537642, 0x01546732, 0x10327654, 0x01326754, 0x10457632, 0x01456732, 0x10237654, 0x01236754, 0x01637452, 0x01327564, 0x01237564, 0x01547632, 0x01537642, 0x10546732, 0x01327654, 0x10326754, 0x01457632, 0x10456732, 0x01237654, 0x10236754],
+   qH 8 [(0, 1), (0, 2), (0, 4), (1, 3), (3, 4), (3, 5), (3, 6), (5, 7), (6, 7)] 16 [0x76543210, 0x76453210, 0x76453120, 0x65473120, 0x13062745, 0x13072645, 0x14062735, 0x03162745, 0x03172645, 0x04162735, 0x16075342, 0x17065432, 0x17065342, 0x06175342, 0x07165432, 0x07165342],
+   qH 8 [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (2, 5), (4, 6), (5, 6), (5, 7)] 16 [0x76543210, 0x67543210, 0x76534210, 0x76543201, 0x67543201, 0x76534201, 0x71506432, 0x73625410, 0x60417532, 0x71506423, 0x72635410, 0x60417523, 0x50417632, 0x50417623, 0x70516432, 0x73625401, 0x61407532, 0x70516423, 0x72635401, 0x61407523, 0x34276510, 0x43267510, 0x34267510, 0x51407632, 0x51407623, 0x34276501, 0x52437610, 0x53427610, 0x43267501, 0x34267501, 0x52437601, 0x53427601]]
 
 def graphClasses5 : List TreeCountClass :=
-  [graphClass 8 [(0, 1), (0, 2), (0, 4), (1, 5), (2, 3), (3, 7), (4, 5), (4, 6), (6, 7)] 23 [0x76543210, 0x54763120, 0x54762031, 0x75136402, 0x57136402, 0x76145302, 0x56147302, 0x02741563, 0x01752463, 0x01762453, 0x01762543, 0x02641753, 0x02651743, 0x75036412, 0x57036412, 0x67154203, 0x76045312, 0x56047312, 0x57163204, 0x67054213, 0x24163705, 0x46172305, 0x23174605, 0x57063214, 0x24063715, 0x35172406, 0x46072315, 0x23074615, 0x35072416],
-   graphClass 8 [(0, 1), (0, 2), (0, 5), (1, 3), (1, 4), (4, 5), (4, 6), (5, 7)] 4 [0x76543210, 0x75643120],
-   graphClass 8 [(0, 1), (0, 2), (0, 5), (1, 4), (2, 3), (4, 5), (4, 6), (6, 7)] 4 [0x76543210, 0x75643120, 0x54763120, 0x64752031, 0x54762031, 0x54761032],
-   graphClass 8 [(0, 1), (0, 2), (1, 3), (2, 5), (3, 7), (4, 5), (4, 6), (6, 7)] 8 [0x76543210, 0x54763210, 0x64753210, 0x35764210, 0x34765210, 0x43756210, 0x64357210, 0x65437210, 0x64537210, 0x53647210],
-   graphClass 8 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 4), (3, 6), (4, 5), (4, 6), (4, 7)] 16 [0x76543210, 0x67543210, 0x76542310, 0x67542310, 0x57643210, 0x57642310, 0x76543201, 0x67543201, 0x76542301, 0x67542301, 0x57643201, 0x57642301],
-   graphClass 8 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 6), (6, 7)] 16 [0x76543210, 0x76542310, 0x75643210, 0x75642310, 0x76543201, 0x76542301, 0x75643201, 0x75642301],
-   graphClass 9 [(0, 1), (0, 2), (0, 3), (0, 6), (1, 4), (2, 7), (3, 4), (3, 5), (6, 7), (6, 8)] 16 [0x876543210, 0x786210543, 0x453120876, 0x836715204, 0x837604215, 0x826715304, 0x827604315, 0x837504216, 0x827504316, 0x836705214, 0x837614205, 0x826705314, 0x827614305, 0x816432075, 0x705342186, 0x817432065, 0x605342187, 0x837514206, 0x827514306, 0x806432175, 0x715342086, 0x807432165, 0x615342087]]
+  [qH 8 [(0, 1), (0, 2), (0, 4), (1, 5), (2, 3), (3, 7), (4, 5), (4, 6), (6, 7)] 23 [0x76543210, 0x54763120, 0x54762031, 0x75136402, 0x57136402, 0x76145302, 0x56147302, 0x02741563, 0x01752463, 0x01762453, 0x01762543, 0x02641753, 0x02651743, 0x75036412, 0x57036412, 0x67154203, 0x76045312, 0x56047312, 0x57163204, 0x67054213, 0x24163705, 0x46172305, 0x23174605, 0x57063214, 0x24063715, 0x35172406, 0x46072315, 0x23074615, 0x35072416],
+   qH 8 [(0, 1), (0, 2), (0, 5), (1, 3), (1, 4), (4, 5), (4, 6), (5, 7)] 4 [0x76543210, 0x75643120],
+   qH 8 [(0, 1), (0, 2), (0, 5), (1, 4), (2, 3), (4, 5), (4, 6), (6, 7)] 4 [0x76543210, 0x75643120, 0x54763120, 0x64752031, 0x54762031, 0x54761032],
+   qH 8 [(0, 1), (0, 2), (1, 3), (2, 5), (3, 7), (4, 5), (4, 6), (6, 7)] 8 [0x76543210, 0x54763210, 0x64753210, 0x35764210, 0x34765210, 0x43756210, 0x64357210, 0x65437210, 0x64537210, 0x53647210],
+   qH 8 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 4), (3, 6), (4, 5), (4, 6), (4, 7)] 16 [0x76543210, 0x67543210, 0x76542310, 0x67542310, 0x57643210, 0x57642310, 0x76543201, 0x67543201, 0x76542301, 0x67542301, 0x57643201, 0x57642301],
+   qH 8 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 6), (6, 7)] 16 [0x76543210, 0x76542310, 0x75643210, 0x75642310, 0x76543201, 0x76542301, 0x75643201, 0x75642301],
+   qH 9 [(0, 1), (0, 2), (0, 3), (0, 6), (1, 4), (2, 7), (3, 4), (3, 5), (6, 7), (6, 8)] 16 [0x876543210, 0x786210543, 0x453120876, 0x836715204, 0x837604215, 0x826715304, 0x827604315, 0x837504216, 0x827504316, 0x836705214, 0x837614205, 0x826705314, 0x827614305, 0x816432075, 0x705342186, 0x817432065, 0x605342187, 0x837514206, 0x827514306, 0x806432175, 0x715342086, 0x807432165, 0x615342087]]
 
 def graphClasses6 : List TreeCountClass :=
-  [graphClass 9 [(0, 1), (0, 2), (0, 3), (0, 7), (1, 4), (2, 6), (3, 4), (3, 5), (6, 7), (6, 8)] 16 [0x876543210, 0x786210543, 0x543876120, 0x240786153, 0x483120576, 0x170453286, 0x472816305, 0x382705416, 0x462817305, 0x382605417, 0x472806315, 0x382715406, 0x462807315, 0x382615407],
-   graphClass 9 [(0, 1), (0, 2), (0, 4), (0, 7), (1, 3), (2, 6), (3, 4), (3, 5), (6, 7), (6, 8)] 16 [0x876543210, 0x786240513, 0x483170526],
-   graphClass 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (2, 5), (3, 7), (5, 6), (5, 7), (7, 8)] 16 [0x876543210, 0x876534210, 0x867543210, 0x876543201, 0x876534201, 0x758643210, 0x867543201, 0x658734210, 0x758643201, 0x658734201],
-   graphClass 9 [(0, 1), (0, 2), (0, 6), (1, 3), (1, 7), (2, 3), (4, 5), (4, 6), (5, 8), (6, 7), (6, 8)] 60 [0x876543210, 0x876453210, 0x876542301, 0x876452301, 0x342108765, 0x342108675, 0x342107856, 0x342107586, 0x342106857, 0x342106587, 0x342105768, 0x342105678, 0x876541032, 0x876451032, 0x876540123, 0x876450123, 0x432108765, 0x432108675, 0x432107856, 0x432107586, 0x432106857, 0x432106587, 0x432105768, 0x432105678, 0x876542310, 0x876452310, 0x876543201, 0x876453201, 0x342018765, 0x342018675, 0x342017856, 0x342017586, 0x342016857, 0x342016587, 0x342015768, 0x342015678, 0x876540132, 0x876450132, 0x876541023, 0x876451023, 0x432018765, 0x432018675, 0x432017856, 0x432017586, 0x432016857, 0x432016587, 0x432015768, 0x432015678, 0x574103286, 0x564103287, 0x574102386, 0x564102387, 0x674103285, 0x674102385, 0x574013286, 0x564013287, 0x574012386, 0x564012387, 0x635104827, 0x645103827, 0x735104826, 0x864321075, 0x864231075, 0x674013285, 0x674012385, 0x635014827, 0x645013827, 0x786105432, 0x786104523, 0x786103254, 0x786102345, 0x854321076, 0x786104532, 0x786105423, 0x786102354, 0x786103245, 0x854231076, 0x836104725, 0x735014826, 0x864320175, 0x864230175, 0x786015432, 0x786014523, 0x786013254, 0x786012345, 0x854320176, 0x786014532, 0x786015423, 0x786012354, 0x786013245, 0x854230176, 0x847103625, 0x654321087, 0x654231087, 0x836014725, 0x847013625, 0x654320187, 0x654230187],
-   graphClass 9 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 4), (3, 6), (4, 5), (4, 6), (4, 7), (5, 8), (7, 8)] 60 [0x876543210, 0x875641032, 0x865741032, 0x768543210, 0x876542310, 0x875641023, 0x865741023, 0x768542310, 0x856741032, 0x758643210, 0x856741023, 0x758642310, 0x876543201, 0x875640132, 0x865740132, 0x768543201, 0x876542301, 0x875640123, 0x865740123, 0x768542301, 0x486251037, 0x487251036, 0x478251036, 0x856740132, 0x758643201, 0x856740123, 0x758642301, 0x486250137, 0x328765410, 0x328764510, 0x547861032, 0x457861032, 0x238765410, 0x238764510, 0x547861023, 0x457861023, 0x487250136, 0x328765401, 0x328764501, 0x547860132, 0x457860132, 0x238765401, 0x238764501, 0x547860123, 0x457860123, 0x478250136],
-   graphClass 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (2, 7), (3, 5), (5, 6), (5, 7), (5, 8)] 16 [0x876543210, 0x786534210, 0x867543210, 0x687534210, 0x768543210, 0x678534210, 0x876543201, 0x786534201, 0x867543201, 0x687534201, 0x768543201, 0x678534201],
-   graphClass 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (2, 8), (3, 7), (5, 6), (5, 7), (7, 8)] 16 [0x876543210, 0x876534210, 0x867534210, 0x876543201, 0x876534201, 0x758634210, 0x867534201, 0x658743210, 0x758634201, 0x658743201]]
+  [qH 9 [(0, 1), (0, 2), (0, 3), (0, 7), (1, 4), (2, 6), (3, 4), (3, 5), (6, 7), (6, 8)] 16 [0x876543210, 0x786210543, 0x543876120, 0x240786153, 0x483120576, 0x170453286, 0x472816305, 0x382705416, 0x462817305, 0x382605417, 0x472806315, 0x382715406, 0x462807315, 0x382615407],
+   qH 9 [(0, 1), (0, 2), (0, 4), (0, 7), (1, 3), (2, 6), (3, 4), (3, 5), (6, 7), (6, 8)] 16 [0x876543210, 0x786240513, 0x483170526],
+   qH 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (2, 5), (3, 7), (5, 6), (5, 7), (7, 8)] 16 [0x876543210, 0x876534210, 0x867543210, 0x876543201, 0x876534201, 0x758643210, 0x867543201, 0x658734210, 0x758643201, 0x658734201],
+   qH 9 [(0, 1), (0, 2), (0, 6), (1, 3), (1, 7), (2, 3), (4, 5), (4, 6), (5, 8), (6, 7), (6, 8)] 60 [0x876543210, 0x876453210, 0x876542301, 0x876452301, 0x342108765, 0x342108675, 0x342107856, 0x342107586, 0x342106857, 0x342106587, 0x342105768, 0x342105678, 0x876541032, 0x876451032, 0x876540123, 0x876450123, 0x432108765, 0x432108675, 0x432107856, 0x432107586, 0x432106857, 0x432106587, 0x432105768, 0x432105678, 0x876542310, 0x876452310, 0x876543201, 0x876453201, 0x342018765, 0x342018675, 0x342017856, 0x342017586, 0x342016857, 0x342016587, 0x342015768, 0x342015678, 0x876540132, 0x876450132, 0x876541023, 0x876451023, 0x432018765, 0x432018675, 0x432017856, 0x432017586, 0x432016857, 0x432016587, 0x432015768, 0x432015678, 0x574103286, 0x564103287, 0x574102386, 0x564102387, 0x674103285, 0x674102385, 0x574013286, 0x564013287, 0x574012386, 0x564012387, 0x635104827, 0x645103827, 0x735104826, 0x864321075, 0x864231075, 0x674013285, 0x674012385, 0x635014827, 0x645013827, 0x786105432, 0x786104523, 0x786103254, 0x786102345, 0x854321076, 0x786104532, 0x786105423, 0x786102354, 0x786103245, 0x854231076, 0x836104725, 0x735014826, 0x864320175, 0x864230175, 0x786015432, 0x786014523, 0x786013254, 0x786012345, 0x854320176, 0x786014532, 0x786015423, 0x786012354, 0x786013245, 0x854230176, 0x847103625, 0x654321087, 0x654231087, 0x836014725, 0x847013625, 0x654320187, 0x654230187],
+   qH 9 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 4), (3, 6), (4, 5), (4, 6), (4, 7), (5, 8), (7, 8)] 60 [0x876543210, 0x875641032, 0x865741032, 0x768543210, 0x876542310, 0x875641023, 0x865741023, 0x768542310, 0x856741032, 0x758643210, 0x856741023, 0x758642310, 0x876543201, 0x875640132, 0x865740132, 0x768543201, 0x876542301, 0x875640123, 0x865740123, 0x768542301, 0x486251037, 0x487251036, 0x478251036, 0x856740132, 0x758643201, 0x856740123, 0x758642301, 0x486250137, 0x328765410, 0x328764510, 0x547861032, 0x457861032, 0x238765410, 0x238764510, 0x547861023, 0x457861023, 0x487250136, 0x328765401, 0x328764501, 0x547860132, 0x457860132, 0x238765401, 0x238764501, 0x547860123, 0x457860123, 0x478250136],
+   qH 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (2, 7), (3, 5), (5, 6), (5, 7), (5, 8)] 16 [0x876543210, 0x786534210, 0x867543210, 0x687534210, 0x768543210, 0x678534210, 0x876543201, 0x786534201, 0x867543201, 0x687534201, 0x768543201, 0x678534201],
+   qH 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (2, 8), (3, 7), (5, 6), (5, 7), (7, 8)] 16 [0x876543210, 0x876534210, 0x867534210, 0x876543201, 0x876534201, 0x758634210, 0x867534201, 0x658743210, 0x758634201, 0x658743201]]
 
 def graphClasses7 : List TreeCountClass :=
-  [graphClass 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (3, 5), (4, 8), (5, 6), (5, 7), (7, 8)] 24 [0x876543210, 0x876534210, 0x386527410, 0x867534210, 0x387526410, 0x378526410, 0x876543201, 0x876534201, 0x386527401, 0x758634210, 0x867534201, 0x387526401, 0x658743210, 0x378526401, 0x758634201, 0x658743201],
-   graphClass 10 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 7), (3, 8), (4, 5), (4, 6), (4, 7), (6, 9), (7, 8), (7, 9)] 64 [0x9876543210, 0x8976543210, 0x9876542310, 0x8976542310, 0x8975643210, 0x8975642310, 0x9876543201, 0x8976543201, 0x9876542301, 0x8976542301, 0x8975643201, 0x8975642301, 0x1970865432, 0x3982765410, 0x1970864532, 0x3982764510, 0x1970865423, 0x2983765410, 0x1970864523, 0x2983764510, 0x5984763210, 0x4985763210, 0x5984762310, 0x4985762310, 0x0971865432, 0x3982765401, 0x0971864532, 0x3982764501, 0x0971865423, 0x2983765401, 0x0971864523, 0x2983764501, 0x5984763201, 0x4985763201, 0x5984762301, 0x4985762301],
-   graphClass 10 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 7), (3, 8), (4, 5), (4, 6), (4, 9), (6, 7), (7, 8), (7, 9)] 64 [0x9876543210, 0x8976543210, 0x9876542310, 0x8976542310, 0x8975643210, 0x8975642310, 0x9876543201, 0x8976543201, 0x9876542301, 0x8976542301, 0x8975643201, 0x8975642301],
-   graphClass 10 [(0, 1), (0, 6), (1, 7), (2, 3), (2, 6), (3, 8), (4, 5), (4, 6), (5, 9), (6, 7), (6, 8), (6, 9)] 64 [0x9876543210, 0x9876453210, 0x9876542310, 0x9876452310, 0x9876543201, 0x9876453201, 0x9876542301, 0x9876452301]]
+  [qH 9 [(0, 1), (0, 5), (1, 6), (2, 3), (2, 4), (3, 5), (4, 8), (5, 6), (5, 7), (7, 8)] 24 [0x876543210, 0x876534210, 0x386527410, 0x867534210, 0x387526410, 0x378526410, 0x876543201, 0x876534201, 0x386527401, 0x758634210, 0x867534201, 0x387526401, 0x658743210, 0x378526401, 0x758634201, 0x658743201],
+   qH 10 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 7), (3, 8), (4, 5), (4, 6), (4, 7), (6, 9), (7, 8), (7, 9)] 64 [0x9876543210, 0x8976543210, 0x9876542310, 0x8976542310, 0x8975643210, 0x8975642310, 0x9876543201, 0x8976543201, 0x9876542301, 0x8976542301, 0x8975643201, 0x8975642301, 0x1970865432, 0x3982765410, 0x1970864532, 0x3982764510, 0x1970865423, 0x2983765410, 0x1970864523, 0x2983764510, 0x5984763210, 0x4985763210, 0x5984762310, 0x4985762310, 0x0971865432, 0x3982765401, 0x0971864532, 0x3982764501, 0x0971865423, 0x2983765401, 0x0971864523, 0x2983764501, 0x5984763201, 0x4985763201, 0x5984762301, 0x4985762301],
+   qH 10 [(0, 1), (0, 4), (1, 5), (2, 3), (2, 7), (3, 8), (4, 5), (4, 6), (4, 9), (6, 7), (7, 8), (7, 9)] 64 [0x9876543210, 0x8976543210, 0x9876542310, 0x8976542310, 0x8975643210, 0x8975642310, 0x9876543201, 0x8976543201, 0x9876542301, 0x8976542301, 0x8975643201, 0x8975642301],
+   qH 10 [(0, 1), (0, 6), (1, 7), (2, 3), (2, 6), (3, 8), (4, 5), (4, 6), (5, 9), (6, 7), (6, 8), (6, 9)] 64 [0x9876543210, 0x9876453210, 0x9876542310, 0x9876452310, 0x9876543201, 0x9876453201, 0x9876542301, 0x9876452301]]
 end A355997.Local
 namespace A355997.Local
 
@@ -7972,7 +7972,7 @@ theorem TreeCountClass.count_correct (c : TreeCountClass) (h : c.Valid)
     {n : ℕ} (hn : n < 16) (es : List Edge)
     (he : ∀ e ∈ es, e.1 < n ∧ e.2 < n) {v : ℤ}
     (hm : (16 * edgeMask n es + n, v) ∈ c.codes) :
-    (v : ℚ) = Nat.card (SpanningTrees (edgeGraph n es)) := by
+    (v : ℚ) = Nat.card (qC (zD n es)) := by
   obtain ⟨p, hp, hk⟩ := List.mem_map.mp hm
   let code := edgeMask c.size (relabelEdges p c.edges)
   change (16 * code + c.size, c.count) = (16 * edgeMask n es + n, v) at hk
@@ -7983,7 +7983,7 @@ theorem TreeCountClass.count_correct (c : TreeCountClass) (h : c.Valid)
   have hperm := h.2.2.2 _ hp
   have h1 : n = c.size := hsz.symm
   subst n
-  have heq : edgeGraph c.size (relabelEdges p c.edges) = edgeGraph c.size es :=
+  have heq : zD c.size (relabelEdges p c.edges) = zD c.size es :=
     edgeGraph_eq_of_edgeMask (relabelEdges_bounded hperm h.2.1) he hmask
   rw [← heq, ← hvalue, ← h.2.2.1, determinantTreeCount_eq _ _ h.1.1]
   exact_mod_cast Nat.card_congr (spanningTreesIso (edgeGraph_relabel_iso hperm h.2.1))
@@ -8153,14 +8153,14 @@ theorem treeCounts_valid : treeCounts.valid = true := by
 theorem treeCounts_correct {n : ℕ} (hn : n < 16) (es : List Edge)
     (he : ∀ e ∈ es, e.1 < n ∧ e.2 < n) {v : ℤ}
     (h : treeCounts.get (16 * edgeMask n es + n) = some v) :
-    (v : ℚ) = Nat.card (SpanningTrees (edgeGraph n es)) := by
+    (v : ℚ) = Nat.card (qC (zD n es)) := by
   have hp := TreeCountTable.get_mem treeCounts _ treeCounts_valid h
   obtain ⟨c, hc, hcode⟩ := List.mem_flatMap.mp hp
   exact c.count_correct (treeClass_mem_valid c hc) hn es he hcode
 end A355997.Local
 namespace A355997.Local
 
-def blockTreeCountInput (ps : List Piece) (F : List Link) (group : List ℕ) : ℕ × List Edge :=
+def zN (ps : List Piece) (F : List Link) (group : List ℕ) : ℕ × List Edge :=
   let a := (ps.map (fun p => (p.shape.length, p.edges))).toArray
   let start := Array.replicate ps.length 0
   let (offset, size) := group.foldl
@@ -8173,7 +8173,7 @@ def blockTreeCountInput (ps : List Piece) (F : List Link) (group : List ℕ) : �
 
 theorem blockTreeCount_eq_input (ps : List Piece) (F : List Link) (group : List ℕ) :
     blockTreeCount ps F group =
-      spanningTreeCount (blockTreeCountInput ps F group).1 (blockTreeCountInput ps F group).2 := rfl
+      spanningTreeCount (zN ps F group).1 (zN ps F group).2 := rfl
 
 theorem foldl_edgeMask (n : ℕ) (es : List Edge) (c : ℕ) :
     es.foldl (fun y (a,b) => y ||| 2 ^ (n * min a b + max a b)) c =
@@ -8188,10 +8188,10 @@ theorem foldl_edgeMask (n : ℕ) (es : List Edge) (c : ℕ) :
     exact Nat.or_assoc _ _ _
 
 def graphInputs (r : ℕ) : List (ℕ × List Edge) :=
-  ((pieceCostSet r).filter fun ps => nontrivialTreeAssignments r ps != 0).flatMap fun ps =>
-    (forestsFor r ps).flatMap fun F =>
+  ((qR r).filter fun ps => qB r ps != 0).flatMap fun ps =>
+    (ql r ps).flatMap fun F =>
       (subsets F).flatMap fun J =>
-        (localGroups ps.length J).map (blockTreeCountInput ps J)
+        (localGroups ps.length J).map (zN ps J)
 
 def coveredInput (arg : ℕ × List Edge) : Bool :=
   (arg.1 < 16) &&
@@ -8206,7 +8206,7 @@ theorem graphInputs_covered (r : ℕ) (h₁ : 1 ≤ r) (h₂ : r ≤ 3) :
 
 theorem coveredInput_correct {n : ℕ} {es : List Edge}
     (h : coveredInput (n,es) = true) :
-    (spanningTreeCount n es : ℚ) = Nat.card (SpanningTrees (edgeGraph n es)) := by
+    (spanningTreeCount n es : ℚ) = Nat.card (qC (zD n es)) := by
   simp only [coveredInput, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
   obtain ⟨⟨hn, hb⟩, hsome⟩ := h
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hsome
@@ -8221,13 +8221,13 @@ end A355997.Local
 namespace A355997.Local
 
 theorem certified_block_count {r : ℕ} (hr₁ : 1 ≤ r) (hr₂ : r ≤ 3)
-    {ps : List Piece} (hps : ps ∈ pieceCostSet r) (hn : nontrivialTreeAssignments r ps ≠ 0)
-    {F J : List Link} (hF : F ∈ forestsFor r ps) (hJ : J ∈ subsets F)
+    {ps : List Piece} (hps : ps ∈ qR r) (hn : qB r ps ≠ 0)
+    {F J : List Link} (hF : F ∈ ql r ps) (hJ : J ∈ subsets F)
     {group : List ℕ} (hg : group ∈ localGroups ps.length J) :
     (blockTreeCount ps J group : ℚ) =
-      let arg := blockTreeCountInput ps J group
-      Nat.card (SpanningTrees (edgeGraph arg.1 arg.2)) := by
-  have hi : blockTreeCountInput ps J group ∈ graphInputs r := by
+      let arg := zN ps J group
+      Nat.card (qC (zD arg.1 arg.2)) := by
+  have hi : zN ps J group ∈ graphInputs r := by
     apply List.mem_flatMap.mpr
     refine ⟨ps, List.mem_filter.mpr ⟨hps, bne_iff_ne.mpr hn⟩, ?_⟩
     exact List.mem_flatMap.mpr ⟨F, hF, List.mem_flatMap.mpr ⟨J, hJ, List.mem_map.mpr ⟨group,hg,rfl⟩⟩⟩
@@ -8244,39 +8244,39 @@ section
 
 variable (r : ℕ) (p : Piece)
 
-abbrev PieceTreeChoice := {es : List (Edge × ℕ) // es ∈ shapeSpanningEdges r p.shape}
+abbrev PieceTreeChoice := {es : List (Edge × ℕ) // es ∈ zG r p.shape}
 
-theorem shapeEdges_bounded (es : List (Edge × ℕ)) (hes : es.Sublist (shapeEdges r p.shape)) :
+theorem zR (es : List (Edge × ℕ)) (hes : es.Sublist (qg r p.shape)) :
     ∀ e ∈ es.map Prod.fst, e.1 < e.2 ∧ e.2 < p.shape.length := by
   intro e he
   obtain ⟨⟨⟨a,b⟩,i⟩,hm,rfl⟩ := List.mem_map.mp he
-  exact ⟨(mem_shapeEdges.mp (hes.subset hm)).1,(mem_shapeEdges.mp (hes.subset hm)).2.1⟩
+  exact ⟨(zI.mp (hes.subset hm)).1,(zI.mp (hes.subset hm)).2.1⟩
 
-theorem shapeTreeChoice_subset (es : PieceTreeChoice r p) :
-    es.val.Sublist (shapeEdges r p.shape) := by
+theorem qZ (es : PieceTreeChoice r p) :
+    es.val.Sublist (qg r p.shape) := by
   have he := es.property
-  unfold shapeSpanningEdges at he
+  unfold zG at he
   exact (mem_choose.mp (List.mem_filter.mp he).1).1
 
-theorem pieceTreeChoice_isTree (he : ((shapeEdges r p.shape).map Prod.fst).Nodup)
+theorem pieceTreeChoice_isTree (he : ((qg r p.shape).map Prod.fst).Nodup)
     (hn : 0 < p.shape.length) (es : PieceTreeChoice r p) :
-    (pairGraph p.shape.length (es.val.map Prod.fst)).IsTree := by
+    (qG p.shape.length (es.val.map Prod.fst)).IsTree := by
   have hm := List.mem_filter.mp es.property
   exact (list_graph_isTree_iff p.shape.length (es.val.map Prod.fst)
-    (((shapeTreeChoice_subset r p es).map Prod.fst).nodup he)
-    (shapeEdges_bounded r p es.val (shapeTreeChoice_subset r p es)) hn).mpr
+    (((qZ r p es).map Prod.fst).nodup he)
+    (zR r p es.val (qZ r p es)) hn).mpr
     ⟨hm.2,by rw [List.length_map]; exact (mem_choose.mp hm.1).2⟩
 
 theorem pairGraph_mono {n : ℕ} {es fs : List Edge} (h : es ⊆ fs) :
-    pairGraph n es ≤ pairGraph n fs := by
+    qG n es ≤ qG n fs := by
   intro u v huv
-  exact pairGraph_adj_iff.mpr ⟨(pairGraph_adj_iff.mp huv).1,
-    (pairGraph_adj_iff.mp huv).2.imp (fun h' => h h') (fun h' => h h')⟩
+  exact qX.mpr ⟨(qX.mp huv).1,
+    (qX.mp huv).2.imp (fun h' => h h') (fun h' => h h')⟩
 
-theorem pairGraph_adj_forward {n : ℕ} {es : List Edge} {u v : Fin n}
+theorem zg {n : ℕ} {es : List Edge} {u v : Fin n}
     (huv : u.val < v.val) (he : ∀ e ∈ es, e.1 < e.2) :
-    (pairGraph n es).Adj u v ↔ (u.val,v.val) ∈ es := by
-  rw [pairGraph_adj_iff, or_iff_left (fun h => huv.not_gt (he (v.val,u.val) h))]
+    (qG n es).Adj u v ↔ (u.val,v.val) ∈ es := by
+  rw [qX, or_iff_left (fun h => huv.not_gt (he (v.val,u.val) h))]
   exact and_iff_right (Fin.val_ne_iff.mp huv.ne)
 
 theorem sublist_eq_of_members {T : Type} {l xs ys : List T}
@@ -8305,25 +8305,25 @@ theorem sublist_eq_of_members {T : Type} {l xs ys : List T}
             fun hm => (hn'.1 (hy.subset hm)).elim⟩
         · simpa [hxa] using h x
 
-noncomputable def shapeChoiceToTree (he : ((shapeEdges r p.shape).map Prod.fst).Nodup)
+noncomputable def shapeChoiceToTree (he : ((qg r p.shape).map Prod.fst).Nodup)
     (hn : 0 < p.shape.length) (es : PieceTreeChoice r p) :
-    SpanningTrees (pairGraph p.shape.length ((shapeEdges r p.shape).map Prod.fst)) :=
-  ⟨_,pairGraph_mono ((shapeTreeChoice_subset r p es).map Prod.fst).subset,
+    qC (qG p.shape.length ((qg r p.shape).map Prod.fst)) :=
+  ⟨_,pairGraph_mono ((qZ r p es).map Prod.fst).subset,
     pieceTreeChoice_isTree r p he hn es⟩
 
-theorem shapeChoiceToTree_bijective (he : ((shapeEdges r p.shape).map Prod.fst).Nodup)
+theorem shapeChoiceToTree_bijective (he : ((qg r p.shape).map Prod.fst).Nodup)
     (hn : 0 < p.shape.length) :
     Function.Bijective (shapeChoiceToTree r p he hn) := by
   classical
   constructor
   · intro x y h
-    have hx := shapeTreeChoice_subset r p x
-    have hy := shapeTreeChoice_subset r p y
+    have hx := qZ r p x
+    have hy := qZ r p y
     have hf := congrArg Subtype.val h
     have hxy : ∀ e', e' ∈ x.val ↔ e' ∈ y.val := by
       rintro ⟨⟨a,b⟩,i⟩
-      have hiff (L : List (Edge × ℕ)) (hL : L.Sublist (shapeEdges r p.shape))
-          (hm : ((a,b),i) ∈ shapeEdges r p.shape) :
+      have hiff (L : List (Edge × ℕ)) (hL : L.Sublist (qg r p.shape))
+          (hm : ((a,b),i) ∈ qg r p.shape) :
           ((a,b),i) ∈ L ↔ (a,b) ∈ L.map Prod.fst := by
         constructor
         · exact fun h => List.mem_map.mpr ⟨_,h,rfl⟩
@@ -8331,33 +8331,33 @@ theorem shapeChoiceToTree_bijective (he : ((shapeEdges r p.shape).map Prod.fst).
           obtain ⟨q,hq,hqe⟩ := List.mem_map.mp h'
           have hv := List.inj_on_of_nodup_map he (hL.subset hq) hm hqe
           exact hv ▸ hq
-      by_cases hm : ((a,b),i) ∈ shapeEdges r p.shape
-      · have hb := mem_shapeEdges.mp hm
+      by_cases hm : ((a,b),i) ∈ qg r p.shape
+      · have hb := zI.mp hm
         let u : Fin p.shape.length := ⟨a,hb.1.trans hb.2.1⟩
         let v : Fin p.shape.length := ⟨b,hb.2.1⟩
         rw [hiff x.val hx hm,hiff y.val hy hm,
-          ← pairGraph_adj_forward (u := u) (v := v) hb.1
-            (fun e he => (shapeEdges_bounded r p _ hx e he).1),
-          ← pairGraph_adj_forward (u := u) (v := v) hb.1
-            (fun e he => (shapeEdges_bounded r p _ hy e he).1)]
+          ← zg (u := u) (v := v) hb.1
+            (fun e he => (zR r p _ hx e he).1),
+          ← zg (u := u) (v := v) hb.1
+            (fun e he => (zR r p _ hy e he).1)]
         exact congrArg (fun g : SimpleGraph _ => g.Adj u v) hf |>.to_iff
       · exact ⟨fun he' => (hm (hx.subset he')).elim,
           fun he' => (hm (hy.subset he')).elim⟩
     exact Subtype.ext (sublist_eq_of_members (he.of_map _ ) hx hy hxy)
   · intro T
-    let sel := (shapeEdges r p.shape).filter fun e =>
+    let sel := (qg r p.shape).filter fun e =>
       if ha : e.1.1 < p.shape.length then
         if hb : e.1.2 < p.shape.length then decide (T.val.Adj ⟨e.1.1,ha⟩ ⟨e.1.2,hb⟩)
         else false
       else false
-    have hsel := List.filter_sublist (l := shapeEdges r p.shape)
+    have hsel := List.filter_sublist (l := qg r p.shape)
         (p := fun e => if ha : e.1.1 < p.shape.length then
           if hb : e.1.2 < p.shape.length then decide (T.val.Adj ⟨e.1.1,ha⟩ ⟨e.1.2,hb⟩)
           else false else false)
-    have hgraph : pairGraph p.shape.length (sel.map Prod.fst) = T.val := by
+    have hgraph : qG p.shape.length (sel.map Prod.fst) = T.val := by
       ext u v
       rcases lt_trichotomy u.val v.val with huv | huv | huv
-      · rw [pairGraph_adj_forward huv (fun e he => (shapeEdges_bounded r p _ hsel e he).1)]
+      · rw [zg huv (fun e he => (zR r p _ hsel e he).1)]
         constructor
         · rintro hm
           obtain ⟨⟨⟨a,b⟩,i⟩,ha,he⟩ := List.mem_map.mp hm
@@ -8365,14 +8365,14 @@ theorem shapeChoiceToTree_bijective (he : ((shapeEdges r p.shape).map Prod.fst).
           exact of_decide_eq_true (by simpa [sel,u.isLt,v.isLt] using (List.mem_filter.mp ha).2)
         · intro ha
           obtain ⟨⟨⟨a,b⟩,i⟩,hm,he⟩ := List.mem_map.mp
-            ((pairGraph_adj_forward huv
-              (fun e he => (shapeEdges_bounded r p _ (List.Sublist.refl _) e he).1)).mp (T.property.1 ha))
+            ((zg huv
+              (fun e he => (zR r p _ (List.Sublist.refl _) e he).1)).mp (T.property.1 ha))
           obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
           exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨hm,by simp [u.isLt,v.isLt,ha]⟩,rfl⟩
       · obtain rfl := Fin.ext huv
         simp
-      · rw [adj_comm (pairGraph _ _), adj_comm T.val]
-        rw [pairGraph_adj_forward huv (fun e he => (shapeEdges_bounded r p _ hsel e he).1)]
+      · rw [adj_comm (qG _ _), adj_comm T.val]
+        rw [zg huv (fun e he => (zR r p _ hsel e he).1)]
         constructor
         · rintro hm
           obtain ⟨⟨⟨a,b⟩,i⟩,ha,he⟩ := List.mem_map.mp hm
@@ -8380,13 +8380,13 @@ theorem shapeChoiceToTree_bijective (he : ((shapeEdges r p.shape).map Prod.fst).
           exact of_decide_eq_true (by simpa [sel,u.isLt,v.isLt] using (List.mem_filter.mp ha).2)
         · intro ha
           obtain ⟨⟨⟨a,b⟩,i⟩,hm,he⟩ := List.mem_map.mp
-            ((pairGraph_adj_forward huv
-              (fun e he => (shapeEdges_bounded r p _ (List.Sublist.refl _) e he).1)).mp (T.property.1 ha))
+            ((zg huv
+              (fun e he => (zR r p _ (List.Sublist.refl _) e he).1)).mp (T.property.1 ha))
           obtain ⟨rfl,rfl⟩ := Prod.mk.inj he
           exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨hm,by simp [u.isLt,v.isLt,ha]⟩,rfl⟩
-    have hT : (pairGraph p.shape.length (sel.map Prod.fst)).IsTree := hgraph.symm ▸ T.property.2
+    have hT : (qG p.shape.length (sel.map Prod.fst)).IsTree := hgraph.symm ▸ T.property.2
     have h := (list_graph_isTree_iff p.shape.length (sel.map Prod.fst)
-      ((hsel.map Prod.fst).nodup he) (shapeEdges_bounded r p _ hsel) hn).mp hT
+      ((hsel.map Prod.fst).nodup he) (zR r p _ hsel) hn).mp hT
     refine ⟨⟨sel,List.mem_filter.mpr ⟨mem_choose.mpr ⟨hsel, ?_⟩, h.1⟩⟩, Subtype.ext hgraph⟩
     simpa using h.2
 end
@@ -8404,11 +8404,11 @@ namespace A355997.Local
 deriving instance DecidableEq for Link
 
 def eligibleProfiles (r : ℕ) : List (List Piece) :=
-  (pieceMultisets (r + 3) (shapes r) (r + 3)).filter
+  (zT (r + 3) (shapes r) (r + 3)).filter
     (fun ps => ((targets r).map (multiplicities ps)).sum != 0)
 
-def forestByComponents (t : ℕ) (F : List Link) : Bool :=
-  let labels := (components t (F.map fun e => (e.src,e.dst))).toList
+def zo (t : ℕ) (F : List Link) : Bool :=
+  let labels := (qJ t (F.map fun e => (e.src,e.dst))).toList
   F.length + labels.dedup.length == t
 
 theorem linkForests_sublist {es F : List Link} {groups : Array ℕ}
@@ -8427,7 +8427,7 @@ theorem linkForests_sublist {es F : List Link} {groups : Array ℕ}
       · obtain ⟨G,hG,rfl⟩ := List.mem_map.mp h
         exact (ih hG).cons_cons _
 
-theorem subsets_eq_sublists'_for_cert {α : Type} (l : List α) : subsets l = l.sublists' := by
+theorem zM'_for_cert {α : Type} (l : List α) : subsets l = l.sublists' := by
   induction l with
   | nil => rfl
   | cons a l ih => rw [subsets,List.sublists'_cons,ih]
@@ -8439,8 +8439,8 @@ def linkForestCertificate (r : ℕ) : Bool :=
     decide es.Nodup &&
       es.all (fun e => e.src < e.dst && e.dst < t && 2 ≤ e.matching.length) &&
       let a := linkForests es (List.range t).toArray
-      let b := (subsets es).filter (forestByComponents t)
-      decide a.Nodup && a.all (forestByComponents t) && a.length == b.length
+      let b := (subsets es).filter (zo t)
+      decide a.Nodup && a.all (zo t) && a.length == b.length
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
@@ -8455,21 +8455,21 @@ theorem certified_linkForests {r : ℕ} (hr₁ : 1 ≤ r) (hr₂ : r ≤ 3)
     es.Nodup ∧ (∀ e ∈ es, e.src < e.dst ∧ e.dst < t ∧ 2 ≤ e.matching.length) ∧
       (linkForests es (List.range t).toArray).Nodup ∧
         ∀ F, F ∈ linkForests es (List.range t).toArray ↔
-          F ∈ subsets es ∧ forestByComponents t F = true := by
+          F ∈ subsets es ∧ zo t F = true := by
   have h := List.all_eq_true.mp (linkForestCertificate_holds r hr₁ hr₂) ps hp
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq] at h
   rcases h with ⟨⟨hnd,he⟩,⟨⟨hna,ha⟩,heq⟩⟩
   let es := links r ps
   let t := ps.length
   let a := linkForests es (List.range t).toArray
-  let b := (subsets es).filter (forestByComponents t)
+  let b := (subsets es).filter (zo t)
   have hb : b.Nodup := by
     unfold b
-    rw [subsets_eq_sublists'_for_cert]
+    rw [zM'_for_cert]
     exact (List.nodup_sublists'.mpr hnd).filter _
   have hsub : a ⊆ b := by
     intro F hF
-    exact List.mem_filter.mpr ⟨(subsets_eq_sublists'_for_cert es).symm ▸
+    exact List.mem_filter.mpr ⟨(zM'_for_cert es).symm ▸
       (List.mem_sublists'.mpr (linkForests_sublist hF)),ha F hF⟩
   have hset : a.toFinset = b.toFinset := by
     apply Finset.eq_of_subset_of_card_le
@@ -8491,20 +8491,20 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 
 noncomputable def chartLinkVals {F : List Link} (hF : F ⊆ links r ps) :
     {l // l ∈ F} ≃ ↑(chartLinks hr hp e h F hF) :=
   Equiv.ofBijective
     (fun l => ⟨chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩,
-      (mem_chartLinks hr hp e h hF _).mpr ⟨l,rfl⟩⟩)
+      (zU hr hp e h hF _).mpr ⟨l,rfl⟩⟩)
     ⟨fun x y he => by
       apply Subtype.ext
       exact congrArg (fun x : {l // l ∈ links r ps} => x.val)
         ((chartLinkEquiv hr hp e h).injective (congrArg Subtype.val he)),
       fun m => by
-        obtain ⟨l,he⟩ := (mem_chartLinks hr hp e h hF _).mp m.property
+        obtain ⟨l,he⟩ := (zU hr hp e h hF _).mp m.property
         exact ⟨l,Subtype.ext he⟩⟩
 
 theorem chartLinks_card {F : List Link} (hF : F ⊆ links r ps) (hn : F.Nodup) :
@@ -8512,27 +8512,27 @@ theorem chartLinks_card {F : List Link} (hF : F ⊆ links r ps) (hn : F.Nodup) :
   rw [← Fintype.card_coe,← Fintype.card_congr (chartLinkVals hr hp e h hF),
     ← Fintype.card_congr (List.Nodup.getEquiv F hn),Fintype.card_fin]
 
-theorem chartLinks_subset_iff {F J : List Link}
+theorem qy {F J : List Link}
     (hF : F ⊆ links r ps) (hJ : J ⊆ links r ps) :
     chartLinks hr hp e h J hJ ⊆ chartLinks hr hp e h F hF ↔ J ⊆ F := by
   constructor
   · intro hh l hl
-    obtain ⟨k,he⟩ := (mem_chartLinks hr hp e h hF _).mp
-      (hh ((mem_chartLinks hr hp e h hJ _).mpr ⟨⟨l,hl⟩,rfl⟩))
+    obtain ⟨k,he⟩ := (zU hr hp e h hF _).mp
+      (hh ((zU hr hp e h hJ _).mpr ⟨⟨l,hl⟩,rfl⟩))
     have he' : k.val = l := congrArg Subtype.val ((chartLinkEquiv hr hp e h).injective he)
     exact he' ▸ k.property
   · intro hh m hm
-    obtain ⟨l,rfl⟩ := (mem_chartLinks hr hp e h hJ _).mp hm
-    exact (mem_chartLinks hr hp e h hF _).mpr ⟨⟨l.val,hh l.property⟩,rfl⟩
+    obtain ⟨l,rfl⟩ := (zU hr hp e h hJ _).mp hm
+    exact (zU hr hp e h hF _).mpr ⟨⟨l.val,hh l.property⟩,rfl⟩
 
-theorem chartLinks_all (s : Finset (NontrivialMark C)) :
+theorem chartLinks_all (s : Finset (qP C)) :
     ∃ J ∈ subsets (links r ps), ∃ hJ : J ⊆ links r ps, chartLinks hr hp e h J hJ = s := by
   let J := (links r ps).filter fun l => if hl : l ∈ links r ps then
     chartLinkEquiv hr hp e h ⟨l,hl⟩ ∈ s else False
   have hf : J.Sublist (links r ps) := List.filter_sublist
-  refine ⟨J,(subsets_eq_sublists' _) ▸ List.mem_sublists'.mpr hf,hf.subset,?_⟩
+  refine ⟨J,(zM' _) ▸ List.mem_sublists'.mpr hf,hf.subset,?_⟩
   ext m
-  rw [mem_chartLinks]
+  rw [zU]
   constructor
   · rintro ⟨l,rfl⟩
     have hh := (List.mem_filter.mp l.property).2
@@ -8546,18 +8546,18 @@ theorem chartLinks_all (s : Finset (NontrivialMark C)) :
     exact ⟨⟨l.val,hmem⟩,hE⟩
 
 theorem groupEdges_bounds {F : List Link} (hF : F ⊆ links r ps) :
-    ∀ d ∈ groupEdges F, d.1 < d.2 ∧ d.2 < ps.length := by
+    ∀ d ∈ qI F, d.1 < d.2 ∧ d.2 < ps.length := by
   intro a ha
   obtain ⟨l,hl,rfl⟩ := List.mem_map.mp ha
   exact ⟨(mem_links_iff.mp (hF hl)).1,(mem_links_iff.mp (hF hl)).2.1⟩
 
 theorem chartLinkLinks_eq_iff {F : List Link} (hF : F ⊆ links r ps) (a b : {l // l ∈ F}) :
-    coreMarkLink C (chartLinkEquiv hr hp e h ⟨a.val,hF a.property⟩) =
-      coreMarkLink C (chartLinkEquiv hr hp e h ⟨b.val,hF b.property⟩) ↔
+    qj C (chartLinkEquiv hr hp e h ⟨a.val,hF a.property⟩) =
+      qj C (chartLinkEquiv hr hp e h ⟨b.val,hF b.property⟩) ↔
         (a.val.src,a.val.dst) = (b.val.src,b.val.dst) := by
   let da := linkData (r := r) ⟨a.val,hF a.property⟩
   let db := linkData (r := r) ⟨b.val,hF b.property⟩
-  let q := profileChartBlocks C (fullPieceEmbedding hr hp) e h
+  let q := profileChartBlocks C (qA hr hp) e h
   let p (i : Fin ps.length) := q (Sum.inl i)
   have hinj : Function.Injective p := q.injective.comp Sum.inl_injective
   change s(p da.i,p da.j) = s(p db.i,p db.j) ↔ _
@@ -8575,19 +8575,19 @@ theorem chartLinkLinks_eq_iff {F : List Link} (hF : F ⊆ links r ps) (a b : {l 
       congrArg p (Fin.ext (da.dst.symm.trans ((Prod.mk.inj he).2.trans db.dst)))⟩
 
 theorem chartLinks_admissible_iff {F : List Link} (hF : F ⊆ links r ps) (hn : F.Nodup) :
-    AdmissibleMarks C.graph (coreMarkLink C) (chartLinks hr hp e h F hF) ↔
-    forestByComponents ps.length F = true := by
-  unfold forestByComponents
+    zX C.graph (qj C) (chartLinks hr hp e h F hF) ↔
+    zo ps.length F = true := by
+  unfold zo
   rw [beq_iff_eq, ← List.length_map (f := fun l : Link => (l.src,l.dst)) (as := F)]
-  change _ ↔ (groupEdges F).length + (components ps.length (groupEdges F)).toList.dedup.length = ps.length
+  change _ ↔ (qI F).length + (qJ ps.length (qI F)).toList.dedup.length = ps.length
   rw [forest_by_count_iff _ _ (groupEdges_bounds (r := r) hF)]
-  unfold AdmissibleMarks
+  unfold zX
   change _ ∧ (quotientMarks C _).IsAcyclic ↔ _
   rw [← (profileQuotientIso hr hp e h F hF).isAcyclic_iff,isAcyclic_withIsolates_iff]
   apply and_congr_left'
-  rw [show (groupEdges F).Nodup ↔
+  rw [show (qI F).Nodup ↔
       Function.Injective (fun x : {l // l ∈ F} => (x.val.src,x.val.dst)) from by
-        rw [groupEdges,List.nodup_map_iff_inj_on hn]
+        rw [qI,List.nodup_map_iff_inj_on hn]
         exact ⟨fun f a b h => Subtype.ext (f a.val a.property b.val b.property h),
           fun f a ha b hb h => congrArg Subtype.val (@f ⟨a,ha⟩ ⟨b,hb⟩ h)⟩]
   let ev := chartLinkVals hr hp e h hF
@@ -8609,7 +8609,7 @@ namespace A355997.Local
 open SimpleGraph
 open scoped Classical BigOperators
 theorem spanningTrees_subsingleton {V : Type} [Unique V] (G : SimpleGraph V) :
-    Nat.card (SpanningTrees G) = 1 := by
+    Nat.card (qC G) = 1 := by
   have hG : G = ⊥ := by
     ext a b
     rw [Subsingleton.elim b a]
@@ -8619,20 +8619,20 @@ theorem spanningTrees_subsingleton {V : Type} [Unique V] (G : SimpleGraph V) :
         rw [Subsingleton.elim b a]
       nonempty := ⟨default⟩ }
   have ht : (⊥ : SimpleGraph V).IsTree := ⟨hc,isAcyclic_bot⟩
-  let : Unique (SpanningTrees G) :=
+  let : Unique (qC G) :=
     { default := ⟨⊥,bot_le,ht⟩
       uniq := fun T => Subtype.ext (le_bot_iff.mp (hG ▸ T.property.1)) }
-  let : Fintype (SpanningTrees G) := Fintype.ofFinite _
+  let : Fintype (qC G) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card,Fintype.card_unique]
 
 theorem pairGraph_eq_edgeGraph (n : ℕ) (es : List Edge) :
-    pairGraph n es = edgeGraph n es := by
+    qG n es = zD n es := by
   ext u v
-  simp [pairGraph_adj_iff,edgeGraph,adjBit,Fin.ext_iff]
+  simp [qX,zD,adjBit,Fin.ext_iff]
 
 theorem groupEdges_bounded {r : ℕ} {ps : List Piece} {F : List Link}
     (hF : F ⊆ links r ps) :
-    ∀ d ∈ groupEdges F, d.1 < ps.length ∧ d.2 < ps.length :=
+    ∀ d ∈ qI F, d.1 < ps.length ∧ d.2 < ps.length :=
   fun d hd => ⟨((groupEdges_bounds hF d hd).1).trans (groupEdges_bounds hF d hd).2,
     (groupEdges_bounds hF d hd).2⟩
 section
@@ -8640,35 +8640,35 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 
-theorem chartedBlockTreeCount (hps : ps ∈ pieceCostSet r)
-    (hn : nontrivialTreeAssignments r ps ≠ 0)
-    {F J : List Link} (hF : F ∈ forestsFor r ps) (hJ : J ∈ subsets F)
+theorem chartedBlockTreeCount (hps : ps ∈ qR r)
+    (hn : qB r ps ≠ 0)
+    {F J : List Link} (hF : F ∈ ql r ps) (hJ : J ∈ subsets F)
     (hJ' : J ⊆ links r ps)
     (c : (ChartMatched hr hp e h J hJ').ConnectedComponent)
-    (b : (pairGraph ps.length (groupEdges J)).ConnectedComponent)
+    (b : (qG ps.length (qI J)).ConnectedComponent)
     (hc : chartMatchedComponents hr hp e h J hJ' c = .inl b) :
-    (Nat.card (SpanningTrees c.toSimpleGraph) : ℚ) =
+    (Nat.card (qC c.toSimpleGraph) : ℚ) =
       blockTreeCount ps J (CompGroup J (groupEdges_bounded hJ') b) := by
   let group := CompGroup J (groupEdges_bounded hJ') b
   have hg : group ∈ localGroups ps.length J := compGroup_mem J _ b
-  have hcov : coveredInput (blockTreeCountInput ps J group) = true := by
+  have hcov : coveredInput (zN ps J group) = true := by
     apply List.all_eq_true.mp (graphInputs_covered r hr.1 hr.2)
     exact List.mem_flatMap.mpr ⟨ps,List.mem_filter.mpr ⟨hps,bne_iff_ne.mpr hn⟩,
       List.mem_flatMap.mpr ⟨F,hF,List.mem_flatMap.mpr ⟨J,hJ,List.mem_map.mpr ⟨group,hg,rfl⟩⟩⟩⟩
   have hh : blockNamesCertificate ps J group = true := by
     have hP := List.all_eq_true.mp (allBlockNamesCertificate_holds r hr.1 hr.2) ps hps
-    change ((nontrivialTreeAssignments r ps == 0) || (forestsFor r ps).all (fun F =>
+    change ((qB r ps == 0) || (ql r ps).all (fun F =>
       (subsets F).all (fun J => (localGroups ps.length J).all (blockNamesCertificate ps J)))) = true at hP
-    have hn' : (nontrivialTreeAssignments r ps == 0) = false := by simp [hn]
+    have hn' : (qB r ps == 0) = false := by simp [hn]
     rw [hn',Bool.false_or] at hP
     exact List.all_eq_true.mp (List.all_eq_true.mp (List.all_eq_true.mp hP F hF) J hJ) group hg
-  have hB := (show blockTreeCountInput ps J group = blockIndexedEdges ps J group from rfl)
+  have hB := (show zN ps J group = blockIndexedEdges ps J group from rfl)
   rw [blockNamesCertificate,← hB] at hh
   simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at hh
-  let a := blockTreeCountInput ps J group
+  let a := zN ps J group
   have hBnd (d : Edge) (hd : d ∈ a.2) : d.1 < a.1 ∧ d.2 < a.1 := by
     unfold coveredInput at hcov
     simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hcov
@@ -8680,37 +8680,37 @@ theorem chartedBlockTreeCount (hps : ps ∈ pieceCostSet r)
   rw [blockTreeCount_eq_input]
   exact (coveredInput_correct hcov).symm
 
-theorem chartedWeight (hps : ps ∈ pieceCostSet r) (hn : nontrivialTreeAssignments r ps ≠ 0)
-    {F J : List Link} (hF : F ∈ forestsFor r ps) (hJ : J ∈ subsets F)
+theorem chartedWeight (hps : ps ∈ qR r) (hn : qB r ps ≠ 0)
+    {F J : List Link} (hF : F ∈ ql r ps) (hJ : J ∈ subsets F)
     (hJ' : J ⊆ links r ps) :
     markedWeight C (chartLinks hr hp e h J hJ') = weight ps J := by
   let G := ChartMatched hr hp e h J hJ'
-  let Q := pairGraph ps.length (groupEdges J)
+  let Q := qG ps.length (qI J)
   let E := chartMatchedComponents hr hp e h J hJ'
   let f (x : Q.ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps)) : ℚ :=
     Sum.elim (fun b => (blockTreeCount ps J (CompGroup J (groupEdges_bounded hJ') b) : ℚ)) (fun _ => 1) x
   let : Fintype G.ConnectedComponent := Fintype.ofFinite _
   let : Fintype Q.ConnectedComponent := Fintype.ofFinite _
-  have hh (c : G.ConnectedComponent) : (Nat.card (SpanningTrees c.toSimpleGraph) : ℚ) = f (E c) := by
+  have hh (c : G.ConnectedComponent) : (Nat.card (qC c.toSimpleGraph) : ℚ) = f (E c) := by
     cases he : E c with
     | inl b => exact chartedBlockTreeCount hr hp e h hps hn hF hJ hJ' c b he
     | inr i =>
       let eq := (chartMatchedFiberEquiv hr hp e h J hJ' c).trans (Equiv.subtypeEquivRight
-        (fun v => by change (profileProjection J v.1 = E c) ↔ _; rw [he]))
-      let : Unique {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) //
-          profileProjection J v.1 = .inr i} := profileFiberIsolate_unique J i
+        (fun v => by change (qm J v.1 = E c) ↔ _; rw [he]))
+      let : Unique {v : (Σ b : qD n ps, qF b) //
+          qm J v.1 = .inr i} := profileFiberIsolate_unique J i
       let : Unique c := (Equiv.uniqueCongr eq).symm inferInstance
       rw [spanningTrees_subsingleton]
       rfl
   unfold markedWeight weight
   congr 1
   push_cast
-  change (∏ c : G.ConnectedComponent, (Nat.card (SpanningTrees c.toSimpleGraph) : ℚ)) = _
+  change (∏ c : G.ConnectedComponent, (Nat.card (qC c.toSimpleGraph) : ℚ)) = _
   rw [Fintype.prod_equiv E _ f hh,Fintype.prod_sum_type]
   rw [show (∏ i : IsolateIndex (n := n) (ps := ps), f (.inr i)) = 1 from by simp [f],mul_one]
   rw [localGroups_repr,List.map_map,List.map_map]
   let g (k : ℕ) := (blockTreeCount ps J (groupAt ps.length J k) : ℚ)
-  change (∏ b : Q.ConnectedComponent, f (.inl b)) = ((groupRepresentatives ps.length J).map g).prod
+  change (∏ b : Q.ConnectedComponent, f (.inl b)) = ((zV ps.length J).map g).prod
   rw [listMapProd_eq_prod_toFinset _ (groupRepresentatives_nodup _ _)]
   conv_rhs => rw [← Finset.prod_coe_sort]
   let j := (groupComponentEquiv ps.length J (groupEdges_bounded hJ')).trans
@@ -8734,17 +8734,17 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 
 theorem markedLink_match_card (l : {l : Link // l ∈ links r ps}) :
-    Nat.card (coreMarks C (chartLinkEquiv hr hp e h l)) = l.val.matching.length := by
+    Nat.card (qp C (chartLinkEquiv hr hp e h l)) = l.val.matching.length := by
   let d := linkData l
-  let p := fullPieceEmbedding (n := n) hr hp
+  let p := qA (n := n) hr hp
   let q := profileChartBlocks C p e h
-  let a : fullPieceIndex n ps := .inl d.i
-  let b : fullPieceIndex n ps := .inl d.j
-  let z : Fin r → ZMod 2 := additiveWord r d.z.val
+  let a : qD n ps := .inl d.i
+  let b : qD n ps := .inl d.j
+  let z : Fin r → ZMod 2 := qn r d.z.val
   have hne : q a ≠ q b := q.injective.ne (Sum.inl_injective.ne d.hlt.ne)
   let shift := z + (chartShift p C e h a + chartShift p C e h b)
   change Nat.card (matchedEdges C (s(q a,q b),shift)) = _
@@ -8753,7 +8753,7 @@ theorem markedLink_match_card (l : {l : Link // l ∈ links r ps}) :
   exact (profileCoordinateMatch_card hr hp d.i d.j d.z).trans (congrArg List.length d.matching_eq.symm)
 
 theorem chartLink_product {F : List Link} (hF : F ⊆ links r ps) (hnd : F.Nodup) :
-    (∏ l ∈ chartLinks hr hp e h F hF, (Nat.card (coreMarks C l) : ℚ)) =
+    (∏ l ∈ chartLinks hr hp e h F hF, (Nat.card (qp C l) : ℚ)) =
       (F.map fun l => (l.matching.length : ℚ)).prod := by
   rw [listMapProd_eq_prod_toFinset F hnd]
   conv_lhs => rw [← Finset.prod_coe_sort]
@@ -8761,11 +8761,11 @@ theorem chartLink_product {F : List Link} (hF : F ⊆ links r ps) (hnd : F.Nodup
   let eqv := (chartLinkVals hr hp e h hF).symm.trans
     (Equiv.subtypeEquivRight fun l => (List.mem_toFinset (a := l)).symm)
   refine Fintype.prod_equiv eqv
-    (fun m => (Nat.card (coreMarks C m.val) : ℚ))
+    (fun m => (Nat.card (qp C m.val) : ℚ))
     (fun l => (l.val.matching.length : ℚ)) ?_
   intro m
   obtain ⟨l,rfl⟩ := (chartLinkVals hr hp e h hF).surjective m
-  change (Nat.card (coreMarks C (chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩)) : ℚ) =
+  change (Nat.card (qp C (chartLinkEquiv hr hp e h ⟨l.val,hF l.property⟩)) : ℚ) =
     ((eqv (chartLinkVals hr hp e h hF l)).val.matching.length : ℚ)
   rw [show (eqv (chartLinkVals hr hp e h hF l)).val = l.val by
     change ((chartLinkVals hr hp e h hF).symm (chartLinkVals hr hp e h hF l)).val = l.val
@@ -8780,7 +8780,7 @@ theorem chartLink_mass {F : List Link} (hF : F ⊆ links r ps) :
   let E := chartQuotientComponents hr hp e h F hF
   let f (x : Q.ConnectedComponent) :=
     Nat.card {v : Fin n // Q.connectedComponentMk (C.graph.connectedComponentMk v) = x}
-  let H := pairGraph ps.length (groupEdges F)
+  let H := qG ps.length (qI F)
   let g (x : H.ConnectedComponent ⊕ IsolateIndex (n := n) (ps := ps)) : ℕ :=
     Sum.elim (fun b => Nat.card {v : ActiveVertex (ps := ps) // H.connectedComponentMk v.1 = b}) (fun _ => 1) x
   let : Fintype Q.ConnectedComponent := Fintype.ofFinite _
@@ -8788,13 +8788,13 @@ theorem chartLink_mass {F : List Link} (hF : F ⊆ links r ps) :
   have hf (c : Q.ConnectedComponent) : f c = g (E c) := by
     change Nat.card _ = _
     rw [Nat.card_congr (chartQuotientFiberEquiv hr hp e h F hF c)]
-    change Nat.card {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) // profileProjection F v.1 = E c} = _
+    change Nat.card {v : (Σ b : qD n ps, qF b) // qm F v.1 = E c} = _
     cases he : E c with
     | inl b => exact Nat.card_congr (profileFiberActive (n := n) F b)
     | inr b =>
-      let : Unique {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) // profileProjection F v.1 = .inr b} :=
+      let : Unique {v : (Σ b : qD n ps, qF b) // qm F v.1 = .inr b} :=
         profileFiberIsolate_unique F b
-      let : Fintype {v : (Σ b : fullPieceIndex n ps, FullPieceVertex b) // profileProjection F v.1 = .inr b} :=
+      let : Fintype {v : (Σ b : qD n ps, qF b) // qm F v.1 = .inr b} :=
         Fintype.ofFinite _
       rw [Nat.card_eq_fintype_card,Fintype.card_unique]
       rfl
@@ -8807,7 +8807,7 @@ theorem chartLink_mass {F : List Link} (hF : F ⊆ links r ps) :
 
 theorem chartForestSumWeight (hm : Nat.card C.graph.edgeSet = r+3)
     {F : List Link} (hF : F ⊆ links r ps) (hnd : F.Nodup) :
-    forestSumWeight C.graph (coreMarkLink C) (coreMarks C) (chartLinks hr hp e h F hF) =
+    forestSumWeight C.graph (qj C) (qp C) (chartLinks hr hp e h F hF) =
       (F.map fun l => (l.matching.length : ℚ)).prod *
         (n : ℚ) ^ ((n : ℤ) - r - F.length - 5) * mass ps F := by
   unfold forestSumWeight
@@ -8821,18 +8821,18 @@ theorem chartForestSumWeight (hm : Nat.card C.graph.edgeSet = r+3)
       (n : ℤ) - r - F.length - 5 := by push_cast; ring
   rw [he]
 
-theorem chartTransform (hps : ps ∈ pieceCostSet r) (hn : nontrivialTreeAssignments r ps ≠ 0)
-    {F : List Link} (hF : F ∈ forestsFor r ps)
+theorem chartTransform (hps : ps ∈ qR r) (hn : qB r ps ≠ 0)
+    {F : List Link} (hF : F ∈ ql r ps)
     (hF' : F ⊆ links r ps) (hnd : F.Nodup) :
-    transform (markedWeight C) (chartLinks hr hp e h F hF') = mobius ps F := by
-  unfold transform mobius
+    ze (markedWeight C) (chartLinks hr hp e h F hF') = mobius ps F := by
+  unfold ze mobius
   have hs (J : List Link) (hJ : J ∈ subsets F) : J.Sublist F :=
-    List.mem_sublists'.mp ((subsets_eq_sublists' F) ▸ hJ)
+    List.mem_sublists'.mp ((zM' F) ▸ hJ)
   let f (J : {J : List Link // J ∈ subsets F}) :=
     chartLinks hr hp e h J.val (fun _ hmem => hF' ((hs J.val J.property).subset hmem))
   have hfn (J : {J : List Link // J ∈ subsets F}) :
       f J ∈ (chartLinks hr hp e h F hF').powerset :=
-    Finset.mem_powerset.mpr ((chartLinks_subset_iff hr hp e h hF' _).mpr (hs J.val J.property).subset)
+    Finset.mem_powerset.mpr ((qy hr hp e h hF' _).mpr (hs J.val J.property).subset)
   let ev : {J : List Link // J ∈ subsets F} ≃ ↑(chartLinks hr hp e h F hF').powerset :=
     Equiv.ofBijective (fun J => ⟨f J,hfn J⟩) ⟨by
       intro J K hEq
@@ -8840,26 +8840,26 @@ theorem chartTransform (hps : ps ∈ pieceCostSet r) (hn : nontrivialTreeAssignm
       apply Subtype.ext
       apply sublist_eq_of_members hnd (hs J.val J.property) (hs K.val K.property)
       intro l
-      exact ⟨fun hm => (chartLinks_subset_iff hr hp e h _ _).mp he.le hm,
-        fun hm => (chartLinks_subset_iff hr hp e h _ _).mp he.symm.le hm⟩,
+      exact ⟨fun hm => (qy hr hp e h _ _).mp he.le hm,
+        fun hm => (qy hr hp e h _ _).mp he.symm.le hm⟩,
       by
         intro s
         have hsub := Finset.mem_powerset.mp s.property
         obtain ⟨J,hJ,hJ',hJ''⟩ := chartLinks_all hr hp e h s.val
-        have hJF : J ⊆ F := (chartLinks_subset_iff hr hp e h hF' hJ').mp (hJ'' ▸ hsub)
+        have hJF : J ⊆ F := (qy hr hp e h hF' hJ').mp (hJ'' ▸ hsub)
         let K := F.filter (fun l => decide (l ∈ J))
         have hK : K.Sublist F := List.filter_sublist
-        have hK' : K ∈ subsets F := (subsets_eq_sublists' F).symm ▸ List.mem_sublists'.mpr hK
+        have hK' : K ∈ subsets F := (zM' F).symm ▸ List.mem_sublists'.mpr hK
         refine ⟨⟨K,hK'⟩,Subtype.ext ?_⟩
         change f ⟨K,hK'⟩ = _
         rw [← hJ'']
         have hmem (l : Link) : l ∈ K ↔ l ∈ J := by
           simp only [K,List.mem_filter,decide_eq_true_eq]
           exact ⟨And.right,fun hh => ⟨hJF hh,hh⟩⟩
-        exact le_antisymm ((chartLinks_subset_iff hr hp e h hJ' _).mpr (fun _ hh => (hmem _).mp hh))
-          ((chartLinks_subset_iff hr hp e h _ hJ').mpr (fun _ hh => (hmem _).mpr hh))⟩
+        exact le_antisymm ((qy hr hp e h hJ' _).mpr (fun _ hh => (hmem _).mp hh))
+          ((qy hr hp e h _ hJ').mpr (fun _ hh => (hmem _).mpr hh))⟩
   have hnd' : (subsets F).Nodup := by
-    rw [subsets_eq_sublists']
+    rw [zM']
     exact List.nodup_sublists'.mpr hnd
   let g (J : {J : List Link // J ∈ subsets F}) :=
     (-1 : ℚ) ^ (F.length-J.val.length) * weight ps J.val
@@ -8881,26 +8881,26 @@ section
 variable {n r : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 variable {C : AnchoredCore (Fin n) r}
-variable (e : ProfileChart (fullPieceEmbedding (n := n) hr hp) C)
-variable (h : ∀ b : fullPieceIndex n ps, Nonempty (FullPieceVertex b))
+variable (e : qE (qA (n := n) hr hp) C)
+variable (h : ∀ b : qD n ps, Nonempty (qF b))
 
 def profileForestWeight (n r : ℕ) (ps : List Piece) (F : List Link) : ℚ :=
   (F.map fun l => (l.matching.length : ℚ)).prod *
     (n : ℚ) ^ ((n : ℤ) - r - F.length - 5) * mass ps F * mobius ps F
 
 def profileForestTotal (n r : ℕ) (ps : List Piece) : ℚ :=
-  ((forestsFor r ps).map (profileForestWeight n r ps)).sum
+  ((ql r ps).map (profileForestWeight n r ps)).sum
 
 noncomputable def chartForestsEquiv (hP : ps ∈ eligibleProfiles r) :
-    {F // F ∈ forestsFor r ps} ≃ ↑((Finset.univ : Finset (NontrivialMark C)).powerset.filter
-        (AdmissibleMarks C.graph (coreMarkLink C))) := by
+    {F // F ∈ ql r ps} ≃ ↑((Finset.univ : Finset (qP C)).powerset.filter
+        (zX C.graph (qj C))) := by
   have H := certified_linkForests hr.1 hr.2 hP
   have hnd := H.1
   have hForest := H.2.2.2
-  let S := (Finset.univ : Finset (NontrivialMark C)).powerset.filter (AdmissibleMarks C.graph (coreMarkLink C))
-  have sF (F : {F // F ∈ forestsFor r ps}) : F.val.Sublist (links r ps) := linkForests_sublist F.property
-  let f (F : {F // F ∈ forestsFor r ps}) := chartLinks hr hp e h F.val (sF F).subset
-  have fs (F : {F // F ∈ forestsFor r ps}) : f F ∈ S :=
+  let S := (Finset.univ : Finset (qP C)).powerset.filter (zX C.graph (qj C))
+  have sF (F : {F // F ∈ ql r ps}) : F.val.Sublist (links r ps) := linkForests_sublist F.property
+  let f (F : {F // F ∈ ql r ps}) := chartLinks hr hp e h F.val (sF F).subset
+  have fs (F : {F // F ∈ ql r ps}) : f F ∈ S :=
     Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _),
       (chartLinks_admissible_iff hr hp e h _ ((sF F).nodup hnd)).mpr
         ((hForest F.val).mp F.property).2⟩
@@ -8910,19 +8910,19 @@ noncomputable def chartForestsEquiv (hP : ps ∈ eligibleProfiles r) :
     apply Subtype.ext
     apply sublist_eq_of_members hnd (sF F) (sF J)
     intro l
-    exact ⟨fun hm => (chartLinks_subset_iff hr hp e h _ _).mp hE.le hm,
-      fun hm => (chartLinks_subset_iff hr hp e h _ _).mp hE.symm.le hm⟩
+    exact ⟨fun hm => (qy hr hp e h _ _).mp hE.le hm,
+      fun hm => (qy hr hp e h _ _).mp hE.symm.le hm⟩
   · intro s
     obtain ⟨F,hF,hF',he⟩ := chartLinks_all hr hp e h s.val
-    have H : (forestByComponents ps.length F) = true := by
-      have hsub := List.mem_sublists'.mp ((subsets_eq_sublists' _) ▸ hF)
+    have H : (zo ps.length F) = true := by
+      have hsub := List.mem_sublists'.mp ((zM' _) ▸ hF)
       apply (chartLinks_admissible_iff hr hp e h hF' (hsub.nodup hnd)).mp
       rw [he]
       exact (Finset.mem_filter.mp s.property).2
-    have hF'': F ∈ forestsFor r ps := (hForest F).mpr ⟨hF,H⟩
+    have hF'': F ∈ ql r ps := (hForest F).mpr ⟨hF,H⟩
     exact ⟨⟨F,hF''⟩,Subtype.ext he⟩
 
-theorem chartForestsEquiv_apply (hP : ps ∈ eligibleProfiles r) (F : {F // F ∈ forestsFor r ps}) :
+theorem chartForestsEquiv_apply (hP : ps ∈ eligibleProfiles r) (F : {F // F ∈ ql r ps}) :
     (chartForestsEquiv hr hp e h hP F).val =
       chartLinks hr hp e h F.val (linkForests_sublist F.property).subset := rfl
 
@@ -8936,15 +8936,15 @@ theorem listSum_finset_equiv {A B : Type} [DecidableEq A]
 
 include hr hp e h in
 theorem coreForestContribution_profile (hm : Nat.card C.graph.edgeSet = r+3)
-    (hps : ps ∈ pieceCostSet r) (hn : nontrivialTreeAssignments r ps ≠ 0) :
+    (hps : ps ∈ qR r) (hn : qB r ps ≠ 0) :
     coreForestContribution C = profileForestTotal n r ps := by
   have hP : ps ∈ eligibleProfiles r := List.mem_filter.mpr ⟨hps,bne_iff_ne.mpr hn⟩
   have H := certified_linkForests hr.1 hr.2 hP
-  let s := (Finset.univ : Finset (NontrivialMark C)).powerset.filter (AdmissibleMarks C.graph (coreMarkLink C))
-  let g (J : Finset (NontrivialMark C)) := forestSumWeight C.graph (coreMarkLink C) (coreMarks C) J *
-    transform (markedWeight C) J
+  let s := (Finset.univ : Finset (qP C)).powerset.filter (zX C.graph (qj C))
+  let g (J : Finset (qP C)) := forestSumWeight C.graph (qj C) (qp C) J *
+    ze (markedWeight C) J
   have hsum : profileForestTotal n r ps = ∑ J ∈ s, g J := by
-    refine listSum_finset_equiv (forestsFor r ps) H.2.2.1 s (chartForestsEquiv hr hp e h hP)
+    refine listSum_finset_equiv (ql r ps) H.2.2.1 s (chartForestsEquiv hr hp e h hP)
       (profileForestWeight n r ps) g ?_
     intro F
     rw [chartForestsEquiv_apply]
@@ -8974,8 +8974,8 @@ theorem cubeMap_rename_axes (hT : T.IsTree) (c : T.edgeSet → Fin d) (root : A)
     (e : Fin d ≃ Fin d) (x : Fin d → Fin 2) :
     (fun v i => cubeMap T (e ∘ c) root (x ∘ e.symm) v (e i)) = cubeMap T c root x := by
   refine equal_of_edges_and_root hT.connected (fun u v huv i => ?_) root ?_
-  · rw [cubeMap_changes_iff T hT (e ∘ c) root (x ∘ e.symm) huv (e i),
-      cubeMap_changes_iff T hT c root x huv i]
+  · rw [qi T hT (e ∘ c) root (x ∘ e.symm) huv (e i),
+      qi T hT c root x huv i]
     exact e.injective.eq_iff
   · funext i
     rw [cubeMap_root T, cubeMap_root T]
@@ -9022,10 +9022,10 @@ theorem multiplicity_rename (c : T.edgeSet → Fin d) (e : Fin d ≃ Fin d) (i :
   simp [multOf, e.injective.eq_iff]
 
 theorem repeatedAxes_rename (c : T.edgeSet → Fin d) (e : Fin d ≃ Fin d) :
-    repeatedAxes (e ∘ c) = (repeatedAxes c).map e.toEmbedding := by
+    qd (e ∘ c) = (qd c).map e.toEmbedding := by
   ext j
   obtain ⟨i,rfl⟩ := e.surjective j
-  simp [repeatedAxes, multiplicity_rename]
+  simp [qd, multiplicity_rename]
 end
 end A355997
 namespace A355997
@@ -9036,18 +9036,18 @@ section RepeatedAxisSum
 
 variable {n d : ℕ} (root : Fin n)
 
-abbrev ColoredTree := Σ T : Tree n, Colors d T root
+abbrev qx := Σ T : Tree n, Colors d T root
 
-noncomputable def treeRepeatedAxes (x : ColoredTree (d := d) root) : Finset (Fin d) :=
-  repeatedAxes x.2.val
+noncomputable def treeRepeatedAxes (x : qx (d := d) root) : Finset (Fin d) :=
+  qd x.2.val
 
-noncomputable def coloredWeight (x : ColoredTree (d := d) root) : ℚ :=
+noncomputable def coloredWeight (x : qx (d := d) root) : ℚ :=
   (1 : ℚ) / Nat.card
-    (SpanningTrees ((OMA.S_oeis_a355997.cubeGraph d).comap
+    (qC ((OMA.S_oeis_a355997.cubeGraph d).comap
       (cubeMap x.1.val x.2.val root (fun _ => 0))))
 
 noncomputable def coloredTreeRename (e : Equiv.Perm (Fin d)) :
-    ColoredTree (d := d) root ≃ ColoredTree (d := d) root where
+    qx (d := d) root ≃ qx (d := d) root where
   toFun x := ⟨x.1, ⟨e ∘ x.2.val, e.surjective.comp x.2.property.1,
     (cubeMap_rename_injective_iff x.1.property x.2.val root e (fun _ => 0)).mpr
       x.2.property.2⟩⟩
@@ -9057,15 +9057,15 @@ noncomputable def coloredTreeRename (e : Equiv.Perm (Fin d)) :
   left_inv _ := Sigma.ext rfl (heq_of_eq (Subtype.ext (funext (fun _ => e.symm_apply_apply _))))
   right_inv _ := Sigma.ext rfl (heq_of_eq (Subtype.ext (funext (fun _ => e.apply_symm_apply _))))
 
-theorem treeRepeatedAxes_rename (e : Equiv.Perm (Fin d)) (x : ColoredTree (d := d) root) :
+theorem treeRepeatedAxes_rename (e : Equiv.Perm (Fin d)) (x : qx (d := d) root) :
     treeRepeatedAxes root (coloredTreeRename root e x) =
       (treeRepeatedAxes root x).map e.toEmbedding :=
   repeatedAxes_rename x.2.val e
 
-theorem coloredWeight_rename (e : Equiv.Perm (Fin d)) (x : ColoredTree (d := d) root) :
+theorem coloredWeight_rename (e : Equiv.Perm (Fin d)) (x : qx (d := d) root) :
     coloredWeight root (coloredTreeRename root e x) = coloredWeight root x := by
   have h := cubeMap_rename_graph_eq x.1.property x.2.val root e (fun _ => 0)
-  apply congrArg (fun G : SimpleGraph (Fin n) => (1 : ℚ) / Nat.card (SpanningTrees G))
+  apply congrArg (fun G : SimpleGraph (Fin n) => (1 : ℚ) / Nat.card (qC G))
   change (OMA.S_oeis_a355997.cubeGraph d).comap
       (cubeMap x.1.val (e ∘ x.2.val) root ((fun _ => 0) ∘ e.symm)) =
     (OMA.S_oeis_a355997.cubeGraph d).comap (cubeMap x.1.val x.2.val root (fun _ => 0))
@@ -9073,13 +9073,13 @@ theorem coloredWeight_rename (e : Equiv.Perm (Fin d)) (x : ColoredTree (d := d) 
 
 noncomputable def repeatedAxesFiberEquiv (s t : Finset (Fin d))
     (e : Equiv.Perm (Fin d)) (h : s.map e.toEmbedding = t) :
-    {x : ColoredTree (d := d) root // treeRepeatedAxes root x = s} ≃
-      {x : ColoredTree (d := d) root // treeRepeatedAxes root x = t} :=
+    {x : qx (d := d) root // treeRepeatedAxes root x = s} ≃
+      {x : qx (d := d) root // treeRepeatedAxes root x = t} :=
   (coloredTreeRename root e).subtypeEquiv fun x => by
     rw [treeRepeatedAxes_rename, ← h, Finset.map_inj]
 
 noncomputable def repeatedAxisSum (s : Finset (Fin d)) : ℚ :=
-  ∑ x : {x : ColoredTree (d := d) root // treeRepeatedAxes root x = s},
+  ∑ x : {x : qx (d := d) root // treeRepeatedAxes root x = s},
     coloredWeight root x.val
 
 theorem repeatedAxisSum_congr (s t : Finset (Fin d)) (h : s.card = t.card) :
@@ -9100,9 +9100,9 @@ theorem repeatedAxisSum_choose (r : ℕ) (s : Finset (Fin d)) (hs : s.card = r) 
 
 theorem repeatedAxisSum_partition (hd : d + 4 = n)
     (s : ℕ → Finset (Fin d)) (hs : ∀ r ∈ Finset.Icc 1 3, (s r).card = r) :
-    (∑ x : ColoredTree (d := d) root, coloredWeight root x) =
+    (∑ x : qx (d := d) root, coloredWeight root x) =
       ∑ r ∈ Finset.Icc 1 3, (d.choose r : ℚ) * repeatedAxisSum root (s r) := by
-  have hbound (x : ColoredTree (d := d) root) : (treeRepeatedAxes root x).card ∈ Finset.Icc 1 3 := by
+  have hbound (x : qx (d := d) root) : (treeRepeatedAxes root x).card ∈ Finset.Icc 1 3 := by
     have hcard : Fintype.card x.1.val.edgeSet = d + 3 := by
       have h : Fintype.card x.1.val.edgeSet + 1 = n := by
         simpa [edgeFinset] using x.1.property.card_edgeFinset
@@ -9149,7 +9149,7 @@ section
 
 variable {n d r : ℕ} (root : Fin n) (axes : Fin r ↪ Fin d)
 
-def ProperCore (C : AnchoredCore (Fin n) r) : Prop :=
+def zv (C : AnchoredCore (Fin n) r) : Prop :=
   ∀ i : Fin r, 2 ≤ Nat.card {e : C.graph.edgeSet // color C.adjacent e = i}
 
 noncomputable def axisSet : Finset (Fin d) := Finset.univ.map axes
@@ -9167,13 +9167,13 @@ theorem exists_unique_of_mult_eq_one {T : SimpleGraph (Fin n)} (c : T.edgeSet �
   rw [he, Finset.mem_singleton] at hm
   exact hm
 
-theorem singleton_outside_axes (x : ColoredTree (d := d) root)
+theorem singleton_outside_axes (x : qx (d := d) root)
     (hx : treeRepeatedAxes root x = axisSet axes) (i : Fin d) (hi : i ∉ Set.range axes) :
     ∃! e : x.1.val.edgeSet, x.2.val e = i := by
   apply exists_unique_of_mult_eq_one
   have hn : i ∉ treeRepeatedAxes root x := by
     rwa [hx, mem_axisSet]
-  simp only [treeRepeatedAxes, repeatedAxes, Finset.mem_filter, Finset.mem_univ, true_and] at hn
+  simp only [treeRepeatedAxes, qd, Finset.mem_filter, Finset.mem_univ, true_and] at hn
   have hp := multOf_pos x.2.property.1 i
   omega
 
@@ -9181,21 +9181,21 @@ theorem completed_inner_mult (x : CompletedCore (Fin n) axes) (i : Fin r) :
     multOf (composeCompletedCore axes x root).color (axes i) =
       Nat.card {e : x.core.graph.edgeSet // color x.core.adjacent e = i} := by
   let c := extendLayoutColor axes (color x.core.adjacent) x.outer
-  have hh := extendLayoutColor_layout x.extend axes (color x.core.adjacent) x.outer
+  have hh := zL x.extend axes (color x.core.adjacent) x.outer
   have hp := Nat.card_congr (layoutColorFiberEquiv hh x.extend i)
   have he : restrictedLayoutColor x.extend axes hh = color x.core.adjacent := by
     funext e
     apply axes.injective
-    exact (restrictedLayoutColor_spec x.extend axes hh e).trans
-      (extendLayoutColor_inner x.extend axes (color x.core.adjacent) x.outer e)
+    exact (zS x.extend axes hh e).trans
+      (zQ x.extend axes (color x.core.adjacent) x.outer e)
   rw [he, natCard_colorFiber_eq (c := c)] at hp
   exact hp.symm
 
 theorem completed_repeated_iff (x : CompletedCore (Fin n) axes) :
-    repeatedAxes (composeCompletedCore axes x root).color = axisSet axes ↔ ProperCore x.core := by
+    qd (composeCompletedCore axes x root).color = axisSet axes ↔ zv x.core := by
   constructor
   · intro h i
-    have hmem : axes i ∈ repeatedAxes (composeCompletedCore axes x root).color := by
+    have hmem : axes i ∈ qd (composeCompletedCore axes x root).color := by
       rw [h, mem_axisSet]
       exact Set.mem_range_self i
     have hm := (Finset.mem_filter.mp hmem).2
@@ -9205,12 +9205,12 @@ theorem completed_repeated_iff (x : CompletedCore (Fin n) axes) :
     rw [mem_axisSet]
     by_cases hj : j ∈ Set.range axes
     · obtain ⟨i,rfl⟩ := hj
-      simp only [repeatedAxes, Finset.mem_filter, Finset.mem_univ, true_and, completed_inner_mult]
+      simp only [qd, Finset.mem_filter, Finset.mem_univ, true_and, completed_inner_mult]
       exact ⟨fun _ => Set.mem_range_self i, fun _ => h i⟩
     · have hp := singleton_color_mult j ((composeCompletedCore axes x root).singleton j hj)
-      simp [repeatedAxes, hp, hj]
+      simp [qd, hp, hj]
 
-theorem completed_surjective (x : CompletedCore (Fin n) axes) (hx : ProperCore x.core) :
+theorem completed_surjective (x : CompletedCore (Fin n) axes) (hx : zv x.core) :
     Function.Surjective (composeCompletedCore axes x root).color := by
   intro i
   by_cases hi : i ∈ Set.range axes
@@ -9224,23 +9224,23 @@ theorem completed_surjective (x : CompletedCore (Fin n) axes) (hx : ProperCore x
     exact ⟨e,he⟩
 
 noncomputable def coloredFiberCoreEquiv :
-    {x : ColoredTree (d := d) root // treeRepeatedAxes root x = axisSet axes} ≃
-      {x : CompletedCore (Fin n) axes // ProperCore x.core} := by
-  let toTree (x : {x : ColoredTree (d := d) root // treeRepeatedAxes root x = axisSet axes}) :
+    {x : qx (d := d) root // treeRepeatedAxes root x = axisSet axes} ≃
+      {x : CompletedCore (Fin n) axes // zv x.core} := by
+  let toTree (x : {x : qx (d := d) root // treeRepeatedAxes root x = axisSet axes}) :
       FixedSingletonTree (Fin n) axes root :=
     ⟨x.val.1.val,x.val.1.property,x.val.2.val,
       singleton_outside_axes root axes x.val x.property,x.val.2.property.2⟩
-  let xcore (x : {x : ColoredTree (d := d) root // treeRepeatedAxes root x = axisSet axes}) :=
+  let xcore (x : {x : qx (d := d) root // treeRepeatedAxes root x = axisSet axes}) :=
     extractCompletedCore axes (toTree x)
-  let back (x : {x : CompletedCore (Fin n) axes // ProperCore x.core}) :
-      {x : ColoredTree (d := d) root // treeRepeatedAxes root x = axisSet axes} :=
+  let back (x : {x : CompletedCore (Fin n) axes // zv x.core}) :
+      {x : qx (d := d) root // treeRepeatedAxes root x = axisSet axes} :=
     let t := composeCompletedCore axes x.val root
     ⟨⟨⟨t.graph,t.tree⟩,⟨t.color,completed_surjective root axes x.val x.property,t.injective⟩⟩,
       (completed_repeated_iff root axes x.val).mpr x.property⟩
   refine ⟨fun x => ⟨xcore x, ?_⟩, back, ?_, ?_⟩
   · apply (completed_repeated_iff root axes (xcore x)).mp
     have h := completedCore_compose_extract axes (toTree x)
-    change repeatedAxes (composeCompletedCore axes (xcore x) root).color = _
+    change qd (composeCompletedCore axes (xcore x) root).color = _
     rw [show composeCompletedCore axes (xcore x) root = toTree x from h]
     exact x.property
   · intro x
@@ -9249,7 +9249,7 @@ noncomputable def coloredFiberCoreEquiv :
     let forget (t : FixedSingletonTree (Fin n) axes root) :=
       (⟨⟨t.graph,t.tree⟩,t.color⟩ : Σ y : Tree n, y.val.edgeSet → Fin d)
     have hf := congrArg forget h
-    let omitProps (z : ColoredTree (d := d) root) :
+    let omitProps (z : qx (d := d) root) :
         Σ y : Tree n, y.val.edgeSet → Fin d := ⟨z.1,z.2.val⟩
     have hinj : Function.Injective omitProps := by
       rintro ⟨t,c⟩ ⟨t',c'⟩ he
@@ -9264,7 +9264,7 @@ noncomputable def coloredFiberCoreEquiv :
 
 theorem completedCore_card_edges (x : CompletedCore (Fin n) axes) (hd : d + 4 = n) :
     Nat.card x.core.graph.edgeSet = r + 3 := by
-  have hconn := card_connectingEdges x.core (⟨x.graph,x.extend,x.tree⟩ : TreeExtensions x.core.graph)
+  have hconn := card_connectingEdges x.core (⟨x.graph,x.extend,x.tree⟩ : qc x.core.graph)
   have hc := Nat.card_congr x.outer
   have hAxes : Nat.card {i : Fin d // i ∉ Set.range axes} = d-r := by
     have h := Nat.card_congr (Equiv.sumCompl (fun i : Fin d => i ∈ Set.range axes))
@@ -9274,8 +9274,8 @@ theorem completedCore_card_edges (x : CompletedCore (Fin n) axes) (hd : d + 4 = 
   rw [Fintype.card_fin] at hconn
   have hr : r ≤ d := by
     simpa using Fintype.card_le_of_injective axes axes.injective
-  change Nat.card (connectingEdges x.core.graph x.graph) = d-r at hc
-  change Nat.card (connectingEdges x.core.graph x.graph) =
+  change Nat.card (qQ x.core.graph x.graph) = d-r at hc
+  change Nat.card (qQ x.core.graph x.graph) =
     n - 1 - Nat.card x.core.graph.edgeSet at hconn
   have hle : Nat.card x.core.graph.edgeSet ≤ n - 1 := by
     have he : Nat.card x.core.graph.edgeSet ≤ Nat.card x.graph.edgeSet :=
@@ -9285,12 +9285,12 @@ theorem completedCore_card_edges (x : CompletedCore (Fin n) axes) (hd : d + 4 = 
     omega
   omega
 
-abbrev ProperCoreOfSize (n r : ℕ) :=
-  {C : AnchoredCore (Fin n) r // ProperCore C ∧ Nat.card C.graph.edgeSet = r + 3}
+abbrev zs (n r : ℕ) :=
+  {C : AnchoredCore (Fin n) r // zv C ∧ Nat.card C.graph.edgeSet = r + 3}
 
 noncomputable def properCoreExtensionEquiv (hd : d + 4 = n) :
-    {x : CompletedCore (Fin n) axes // ProperCore x.core} ≃
-      Σ C : ProperCoreOfSize n r, Σ x : TreeExtensions C.val.graph, OuterLabels (axes := axes) C.val x where
+    {x : CompletedCore (Fin n) axes // zv x.core} ≃
+      Σ C : zs n r, Σ x : qc C.val.graph, OuterLabels (axes := axes) C.val x where
   toFun x :=
     ⟨⟨x.val.core,x.property,completedCore_card_edges axes x.val hd⟩,
       ⟨x.val.graph,x.val.extend,x.val.tree⟩,x.val.outer⟩
@@ -9298,7 +9298,7 @@ noncomputable def properCoreExtensionEquiv (hd : d + 4 = n) :
   left_inv x := by cases x; rfl
   right_inv x := by cases x; rfl
 
-instance properCoreFinite : Finite (ProperCoreOfSize n r) := by
+instance properCoreFinite : Finite (zs n r) := by
   have : Finite (AnchoredCore (Fin n) r) :=
     Finite.of_injective (fun C : AnchoredCore (Fin n) r => (C.graph,C.coordinate)) (by
       rintro ⟨F,hF,g,hg,hr,hi⟩ ⟨F',hF',g',hg',hr',hi'⟩ h
@@ -9311,21 +9311,21 @@ instance properCoreFinite : Finite (ProperCoreOfSize n r) := by
   infer_instance
 
 noncomputable def properCoreSum (n r : ℕ) : ℚ :=
-  ∑ C ∈ @Finset.univ (ProperCoreOfSize n r) (Fintype.ofFinite _), coreForestContribution C.val
+  ∑ C ∈ @Finset.univ (zs n r) (Fintype.ofFinite _), coreForestContribution C.val
 
 theorem repeatedAxisSum_core (hd : d + 4 = n) :
     repeatedAxisSum root (axisSet axes) = ((d-r).factorial : ℚ) * properCoreSum n r := by
   let : Nonempty (Fin n) := ⟨root⟩
   have hr : r ≤ d := by simpa using Fintype.card_le_of_injective axes axes.injective
   let e := (coloredFiberCoreEquiv root axes).trans (properCoreExtensionEquiv axes hd)
-  let : Fintype (ProperCoreOfSize n r) := Fintype.ofFinite _
-  let (C : ProperCoreOfSize n r) : Fintype (TreeExtensions C.val.graph) := Fintype.ofFinite _
-  let (C : ProperCoreOfSize n r) (x : TreeExtensions C.val.graph) :
+  let : Fintype (zs n r) := Fintype.ofFinite _
+  let (C : zs n r) : Fintype (qc C.val.graph) := Fintype.ofFinite _
+  let (C : zs n r) (x : qc C.val.graph) :
       Fintype (OuterLabels (axes := axes) C.val x) := Fintype.ofFinite _
   calc
-    _ = ∑ y : (Σ C : ProperCoreOfSize n r, Σ x : TreeExtensions C.val.graph,
+    _ = ∑ y : (Σ C : zs n r, Σ x : qc C.val.graph,
         OuterLabels (axes := axes) C.val x),
-        (1 : ℚ) / Nat.card (SpanningTrees ((OMA.S_oeis_a355997.cubeGraph d).comap
+        (1 : ℚ) / Nat.card (qC ((OMA.S_oeis_a355997.cubeGraph d).comap
           (normalizedCubeMap y.2.1.val (composeCompletedCore axes
             ⟨y.1.val,y.2.1.val,y.2.1.property.2,y.2.1.property.1,y.2.2⟩ root).color root))) := by
       unfold repeatedAxisSum
@@ -9358,11 +9358,11 @@ theorem count_eq_core_forests (n : ℕ) (hn : 8 ≤ n) :
       repeatedAxisSum root (s r) = ((d-r).factorial : ℚ) * properCoreSum n r := by
     simpa [s, hr r h] using repeatedAxisSum_core root (axes r (hr r h)) hd
   have hW := weighted_colored_trees n d root
-  simp_rw [← Nat.card_eq_fintype_card (α := SpanningTrees _)] at hW
-  have hsum := Fintype.sum_sigma (fun x : ColoredTree (d := d) root => coloredWeight root x)
-  have hsum' : (∑ x : ColoredTree (d := d) root, coloredWeight root x) =
+  simp_rw [← Nat.card_eq_fintype_card (α := qC _)] at hW
+  have hsum := Fintype.sum_sigma (fun x : qx (d := d) root => coloredWeight root x)
+  have hsum' : (∑ x : qx (d := d) root, coloredWeight root x) =
     ∑ T : Tree n, ∑ c : Colors d T root, (1 : ℚ) /
-      Nat.card (SpanningTrees ((OMA.S_oeis_a355997.cubeGraph d).comap
+      Nat.card (qC ((OMA.S_oeis_a355997.cubeGraph d).comap
         (cubeMap T.val c.val root (fun _ => 0)))) := hsum
   rw [← hsum', repeatedAxisSum_partition root hd s hs] at hW
   have he : (∑ r ∈ Finset.Icc 1 3, (d.choose r : ℚ) * repeatedAxisSum root (s r)) =
@@ -9386,7 +9386,7 @@ section
 
 variable {B : Type} {V : B → Type} (G : ∀ b, SimpleGraph (V b))
 
-def sigmaGraphEdge (x : Σ b, (G b).edgeSet) : (sigmaGraph G).edgeSet := by
+def sigmaGraphEdge (x : Σ b, (G b).edgeSet) : (zB G).edgeSet := by
   refine ⟨Sym2.map (Sigma.mk x.1) x.2.val,?_⟩
   rcases x with ⟨b,e,he⟩
   revert he
@@ -9420,20 +9420,20 @@ theorem sigmaGraphEdge_bijective : Function.Bijective (sigmaGraphEdge G) := by
     exact ⟨⟨a,⟨s(u,v),huv⟩⟩,rfl⟩
 
 noncomputable def sigmaGraphEdgeEquiv :
-    (Σ b, (G b).edgeSet) ≃ (sigmaGraph G).edgeSet :=
+    (Σ b, (G b).edgeSet) ≃ (zB G).edgeSet :=
   Equiv.ofBijective (sigmaGraphEdge G) (sigmaGraphEdge_bijective G)
 end
 section
 
 variable {A B : Type} {V : B → Type} {r : ℕ}
 variable (p : ∀ b, V b ↪ (Fin r → Fin 2))
-variable (C : AnchoredCore A r) (e : ProfileChart p C)
+variable (C : AnchoredCore A r) (e : qE p C)
 variable (ht : ∀ b, Nonempty (V b))
 
 noncomputable def chartEdgeEquiv :
     (Σ b, (treesFromChart p e ht b).val.edgeSet) ≃ C.graph.edgeSet := by
   let ts := treesFromChart p e ht
-  let H := sigmaGraph (fun b => (ts b).val)
+  let H := zB (fun b => (ts b).val)
   have hF : H.map e.val = C.graph := congrArg AnchoredCore.graph
     (coreFromProfile_ofChart p e ht)
   exact (sigmaGraphEdgeEquiv (fun b => (ts b).val)).trans
@@ -9447,7 +9447,7 @@ theorem chartEdgeEquiv_val (x : Σ b, (treesFromChart p e ht b).val.edgeSet) :
       (Equiv.cast (congrArg (fun F : SimpleGraph A => (↑F.edgeSet : Type)) h) x).val = x.val := by
     cases h
     rfl
-  let H := sigmaGraph (fun b => (treesFromChart p e ht b).val)
+  let H := zB (fun b => (treesFromChart p e ht b).val)
   change (Equiv.cast (congrArg (fun F : SimpleGraph A => (↑F.edgeSet : Type)) h)
     ((Iso.map e.val H).mapEdgeSet (sigmaGraphEdgeEquiv _ x))).val = _
   exact (hcast (H.map e.val) C.graph h ((Iso.map e.val H).mapEdgeSet
@@ -9460,11 +9460,11 @@ theorem chartEdgeEquiv_color (x : Σ b, (treesFromChart p e ht b).val.edgeSet) :
   revert hedge
   refine Sym2.inductionOn edge fun u v huv => ?_
   let i := color (treesFromChart p e ht b).property.1 ⟨s(u,v),huv⟩
-  apply (color_eq_iff C.adjacent _ i).mpr
+  apply (zu C.adjacent _ i).mpr
   rw [chartEdgeEquiv_val,Sym2.map_mk,crosses_mk]
   have hneq := (not_congr (relativeBits_eq_iff.mp (congrFun (e.property.2 b u v) i))).mpr
   apply hneq
-  exact (color_eq_iff (treesFromChart p e ht b).property.1 ⟨s(u,v),huv⟩ i).mp rfl
+  exact (zu (treesFromChart p e ht b).property.1 ⟨s(u,v),huv⟩ i).mp rfl
 
 noncomputable def chartColorFiberEquiv (i : Fin r) :
     (Σ b : B, {x : (treesFromChart p e ht b).val.edgeSet //
@@ -9492,7 +9492,7 @@ theorem chartColor_count [Fintype B] [∀ b, Fintype (V b)] (i : Fin r) :
 
 include ht in
 theorem profileCore_color_count [Fintype B] [∀ b, Fintype (V b)]
-    (ts : ProfileTrees p) (f : (Σ b : B, V b) ≃ A) (i : Fin r) :
+    (ts : qT p) (f : (Σ b : B, V b) ≃ A) (i : Fin r) :
     Nat.card {x : (coreFromProfile p ts f).graph.edgeSet //
       color (coreFromProfile p ts f).adjacent x = i} =
       ∑ b : B, Nat.card {x : (ts b).val.edgeSet // color (ts b).property.1 x = i} := by
@@ -9511,18 +9511,18 @@ variable {r : ℕ} (p : Piece) (es : PieceTreeChoice r p)
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hb : ∀ x ∈ p.shape, x < 2^r)
 
 include hr hb in
-theorem pieceTreeGraph_le_cube :
-    pairGraph p.shape.length (es.val.map Prod.fst) ≤
-      (cubeGraph r).comap (shapePoint r p.shape) := by
+theorem zY :
+    qG p.shape.length (es.val.map Prod.fst) ≤
+      (cubeGraph r).comap (zO r p.shape) := by
   rw [← shapeGraph_eq hr hb]
-  exact pairGraph_mono ((shapeTreeChoice_subset r p es).map Prod.fst).subset
+  exact pairGraph_mono ((qZ r p es).map Prod.fst).subset
 
-def pieceTreeEdge (x : {x // x ∈ es.val}) : (pairGraph p.shape.length (es.val.map Prod.fst)).edgeSet := by
-  have h := mem_shapeEdges.mp ((shapeTreeChoice_subset r p es).subset x.property)
+def pieceTreeEdge (x : {x // x ∈ es.val}) : (qG p.shape.length (es.val.map Prod.fst)).edgeSet := by
+  have h := zI.mp ((qZ r p es).subset x.property)
   let a : Fin p.shape.length := ⟨x.val.1.1,h.1.trans h.2.1⟩
   let b : Fin p.shape.length := ⟨x.val.1.2,h.2.1⟩
   refine ⟨s(a,b),?_⟩
-  apply pairGraph_adj_iff.mpr
+  apply qX.mpr
   exact ⟨Fin.val_ne_iff.mp h.1.ne,Or.inl (List.mem_map.mpr ⟨x.val,x.property,rfl⟩)⟩
 
 theorem pieceTreeEdge_bijective (hnd : (es.val.map Prod.fst).Nodup) :
@@ -9533,8 +9533,8 @@ theorem pieceTreeEdge_bijective (hnd : (es.val.map Prod.fst).Nodup) :
     have hp : x.val.1 = y.val.1 := by
       rcases hh with ⟨ha,hb⟩ | ⟨ha,hb⟩
       · exact Prod.ext (congrArg Fin.val ha) (congrArg Fin.val hb)
-      · have h₁ : x.val.1.1 < x.val.1.2 := (mem_shapeEdges.mp ((shapeTreeChoice_subset r p es).subset x.property)).1
-        have h₂ : y.val.1.1 < y.val.1.2 := (mem_shapeEdges.mp ((shapeTreeChoice_subset r p es).subset y.property)).1
+      · have h₁ : x.val.1.1 < x.val.1.2 := (zI.mp ((qZ r p es).subset x.property)).1
+        have h₂ : y.val.1.1 < y.val.1.2 := (zI.mp ((qZ r p es).subset y.property)).1
         have ha' := congrArg Fin.val ha
         have hb' := congrArg Fin.val hb
         change x.val.1.1 = y.val.1.2 at ha'
@@ -9544,7 +9544,7 @@ theorem pieceTreeEdge_bijective (hnd : (es.val.map Prod.fst).Nodup) :
   · rintro ⟨e,he⟩
     revert he
     refine Sym2.inductionOn e fun u v huv => ?_
-    rcases (pairGraph_adj_iff.mp huv).2 with h | h
+    rcases (qX.mp huv).2 with h | h
     · obtain ⟨x,hx,he⟩ := List.mem_map.mp h
       refine ⟨⟨x,hx⟩,Subtype.ext ?_⟩
       apply Sym2.map.injective Fin.val_injective
@@ -9555,8 +9555,8 @@ theorem pieceTreeEdge_bijective (hnd : (es.val.map Prod.fst).Nodup) :
       exact (congrArg (fun p : ℕ × ℕ => s(p.1,p.2)) he).trans Sym2.eq_swap
 
 theorem pieceTreeEdge_color (x : {x // x ∈ es.val}) (i : Fin r) :
-    color (pieceTreeGraph_le_cube p es hr hb) (pieceTreeEdge p es x) = i ↔ x.val.2 = i.val := by
-  have h := mem_shapeEdges.mp ((shapeTreeChoice_subset r p es).subset x.property)
+    color (zY p es hr hb) (pieceTreeEdge p es x) = i ↔ x.val.2 = i.val := by
+  have h := zI.mp ((qZ r p es).subset x.property)
   let u : Fin p.shape.length := ⟨x.val.1.1,h.1.trans h.2.1⟩
   let v : Fin p.shape.length := ⟨x.val.1.2,h.2.1⟩
   let c : Fin r := ⟨x.val.2,h.2.2.1⟩
@@ -9564,20 +9564,20 @@ theorem pieceTreeEdge_color (x : {x // x ∈ es.val}) (i : Fin r) :
     simpa [u,v,c,getElem!_pos p.shape u.val u.isLt,getElem!_pos p.shape v.val v.isLt] using h.2.2.2
   have hw := word_changes r hr (⟨p.shape[u.val],hb _ (List.getElem_mem u.isLt)⟩ : Fin (2^r))
     (⟨p.shape[v.val],hb _ (List.getElem_mem v.isLt)⟩ : Fin (2^r)) c hdiff
-  have hcolor : color (pieceTreeGraph_le_cube p es hr hb) (pieceTreeEdge p es x) = c :=
-    (color_eq_iff (pieceTreeGraph_le_cube p es hr hb) (pieceTreeEdge p es x) c).mpr hw.1
+  have hcolor : color (zY p es hr hb) (pieceTreeEdge p es x) = c :=
+    (zu (zY p es hr hb) (pieceTreeEdge p es x) c).mpr hw.1
   rw [hcolor]
   exact Fin.ext_iff
 
-theorem pieceTreeColorCount (hnd : ((shapeEdges r p.shape).map Prod.fst).Nodup) (i : Fin r) :
-    Nat.card {e : (pairGraph p.shape.length (es.val.map Prod.fst)).edgeSet //
-      color (pieceTreeGraph_le_cube p es hr hb) e = i} =
+theorem pieceTreeColorCount (hnd : ((qg r p.shape).map Prod.fst).Nodup) (i : Fin r) :
+    Nat.card {e : (qG p.shape.length (es.val.map Prod.fst)).edgeSet //
+      color (zY p es hr hb) e = i} =
       (es.val.filter (fun e => e.2 == i.val)).length := by
   classical
-  let hs := ((shapeTreeChoice_subset r p es).map Prod.fst).nodup hnd
-  let H := pairGraph p.shape.length (es.val.map Prod.fst)
+  let hs := ((qZ r p es).map Prod.fst).nodup hnd
+  let H := qG p.shape.length (es.val.map Prod.fst)
   let P (x : {x // x ∈ es.val}) := x.val.2 = i.val
-  let Q (e : H.edgeSet) := color (pieceTreeGraph_le_cube p es hr hb) e = i
+  let Q (e : H.edgeSet) := color (zY p es hr hb) e = i
   let e : {x // P x} ≃ {e // Q e} := (Equiv.ofBijective (pieceTreeEdge p es)
     (pieceTreeEdge_bijective p es hs)).subtypeEquiv (fun x =>
       (pieceTreeEdge_color p es hr hb x i).symm)
@@ -9601,25 +9601,25 @@ open scoped BigOperators
 abbrev TreeEdgeList := List (Edge × ℕ)
 
 theorem mem_assignPieceTrees {r : ℕ} {ps : List Piece} {es : List TreeEdgeList} :
-    es ∈ assignPieceTrees r ps ↔
-      List.Forall₂ (fun p t => t ∈ shapeSpanningEdges r p.shape) ps es := by
+    es ∈ qY r ps ↔
+      List.Forall₂ (fun p t => t ∈ zG r p.shape) ps es := by
   induction ps generalizing es with
   | nil =>
-    cases es <;> simp [assignPieceTrees]
+    cases es <;> simp [qY]
   | cons p ps ih =>
     cases es with
-    | nil => simp [assignPieceTrees,List.mem_flatMap]
+    | nil => simp [qY,List.mem_flatMap]
     | cons e es =>
-      simp [assignPieceTrees,List.mem_flatMap,List.mem_map, ih, List.forall₂_cons]
+      simp [qY,List.mem_flatMap,List.mem_map, ih, List.forall₂_cons]
 
 noncomputable def listTreeFamilyEquiv (r : ℕ) (ps : List Piece) :
-    {es : List TreeEdgeList // es ∈ assignPieceTrees r ps} ≃
-      (∀ i : Fin ps.length, {t : TreeEdgeList // t ∈ shapeSpanningEdges r ps[i.val].shape}) := by
+    {es : List TreeEdgeList // es ∈ qY r ps} ≃
+      (∀ i : Fin ps.length, {t : TreeEdgeList // t ∈ zG r ps[i.val].shape}) := by
   classical
-  have hlength (es : List TreeEdgeList) (he : es ∈ assignPieceTrees r ps) :
+  have hlength (es : List TreeEdgeList) (he : es ∈ qY r ps) :
       es.length = ps.length := (List.Forall₂.length_eq (mem_assignPieceTrees.mp he)).symm
-  let f (es : {es : List TreeEdgeList // es ∈ assignPieceTrees r ps}) :
-      (∀ i : Fin ps.length, {t : TreeEdgeList // t ∈ shapeSpanningEdges r ps[i.val].shape}) := fun i =>
+  let f (es : {es : List TreeEdgeList // es ∈ qY r ps}) :
+      (∀ i : Fin ps.length, {t : TreeEdgeList // t ∈ zG r ps[i.val].shape}) := fun i =>
     ⟨es.val[i.val]'((hlength es.val es.property).symm ▸ i.isLt),
       (mem_assignPieceTrees.mp es.property).get (i := i.val) i.isLt ((hlength es.val es.property).symm ▸ i.isLt)⟩
   refine Equiv.ofBijective f ⟨?_,?_⟩
@@ -9632,12 +9632,12 @@ noncomputable def listTreeFamilyEquiv (r : ℕ) (ps : List Piece) :
   · intro f'
     let es := List.ofFn (fun i => (f' i).val)
     have hlen : es.length = ps.length := List.length_ofFn
-    have he : es ∈ assignPieceTrees r ps := by
+    have he : es ∈ qY r ps := by
       apply mem_assignPieceTrees.mpr
       apply List.forall₂_iff_get.mpr
       refine ⟨hlen.symm,?_⟩
       intro i hi h'
-      change es[i]'h' ∈ shapeSpanningEdges r ps[i].shape
+      change es[i]'h' ∈ zG r ps[i].shape
       rw [show es[i]'h' = (f' ⟨i,hi⟩).val from List.getElem_ofFn ..]
       exact (f' ⟨i,hi⟩).property
     refine ⟨⟨es,he⟩, ?_⟩
@@ -9646,9 +9646,9 @@ noncomputable def listTreeFamilyEquiv (r : ℕ) (ps : List Piece) :
     exact List.getElem_ofFn ..
 
 theorem properTreeAssignment_iff {r : ℕ} {es : List TreeEdgeList} :
-    properTreeAssignment r es = true ↔
+    zq r es = true ↔
       ∀ i : Fin r, 2 ≤ (es.map (fun t => (t.filter (fun e => e.2 == i.val)).length)).sum := by
-  simp only [properTreeAssignment,List.all_eq_true,List.mem_range,decide_eq_true_eq]
+  simp only [zq,List.all_eq_true,List.mem_range,decide_eq_true_eq]
   exact ⟨fun h i => h i.val i.isLt,fun h i hi => h ⟨i,hi⟩⟩
 end A355997.Local
 end
@@ -9665,23 +9665,23 @@ variable {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
 include hr in
 theorem shape_fields {p : Piece} (hp : p ∈ shapes r) :
     p.shape.Sublist (List.range (2^r)) ∧ 2 ≤ p.shape.length ∧
-      ((shapeEdges r p.shape).map Prod.fst).Nodup := by
-  have hh := shapeFieldsCertificate_holds r hr.1 hr.2
-  simp only [shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,beq_iff_eq] at hh
+      ((qg r p.shape).map Prod.fst).Nodup := by
+  have hh := qo r hr.1 hr.2
+  simp only [qv,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,beq_iff_eq] at hh
   have h := hh.2 p hp
   exact ⟨h.1.1.1.1.1,h.1.1.1.1.2,h.1.1.2 ▸ h.1.2⟩
 
 include hr in
 theorem profileTreeLists_nodup {ps : List Piece} (hp : ps ⊆ shapes r) :
-    (assignPieceTrees r ps).Nodup := by
+    (qY r ps).Nodup := by
   induction ps with
-  | nil => simp [assignPieceTrees]
+  | nil => simp [qY]
   | cons p ps ih =>
     have hp' := shape_fields hr (hp List.mem_cons_self)
-    have hd : (shapeSpanningEdges r p.shape).Nodup :=
+    have hd : (zG r p.shape).Nodup :=
       (choose_nodup _ (hp'.2.2.of_map Prod.fst)).filter _
     have hi := ih (fun _ hx => hp (List.mem_cons_of_mem _ hx))
-    rw [assignPieceTrees,List.nodup_flatMap]
+    rw [qY,List.nodup_flatMap]
     refine ⟨fun e _ => hi.map List.cons_injective,hd.imp ?_⟩
     intro a b hab l h₁ h₂
     obtain ⟨x,_,rfl⟩ := List.mem_map.mp h₁
@@ -9692,43 +9692,43 @@ variable {n : ℕ} {ps : List Piece} (hp : ps ⊆ shapes r)
 
 noncomputable def activeTreeChoiceEquiv (i : Fin ps.length) :
     PieceTreeChoice r ps[i.val] ≃
-      SpanningTrees ((cubeGraph r).comap (fullPieceEmbedding (n := n) hr hp (.inl i))) := by
+      qC ((cubeGraph r).comap (qA (n := n) hr hp (.inl i))) := by
   have ht := shape_fields hr (hp (List.getElem_mem i.isLt))
   have hg := shapeGraph_eq hr (fun _ hx => List.mem_range.mp (ht.1.subset hx))
   let e := Equiv.ofBijective (shapeChoiceToTree r ps[i.val] ht.2.2 (by omega))
     (shapeChoiceToTree_bijective r ps[i.val] ht.2.2 (by omega))
-  exact e.trans (Equiv.cast (congrArg SpanningTrees hg))
+  exact e.trans (Equiv.cast (congrArg qC hg))
 
 theorem activeTreeChoice_color (i : Fin ps.length) (t : PieceTreeChoice r ps[i.val]) (k : Fin r) :
     Nat.card {e : (activeTreeChoiceEquiv (n := n) hr hp i t).val.edgeSet //
       color (activeTreeChoiceEquiv (n := n) hr hp i t).property.1 e = k} =
       (t.val.filter (fun x => x.2 == k.val)).length := by
   have ht := shape_fields hr (hp (List.getElem_mem i.isLt))
-  let H := pairGraph ps[i.val].shape.length ((shapeEdges r ps[i.val].shape).map Prod.fst)
+  let H := qG ps[i.val].shape.length ((qg r ps[i.val].shape).map Prod.fst)
   let T := shapeChoiceToTree r ps[i.val] ht.2.2 (by omega) t
-  let G := (cubeGraph r).comap (fullPieceEmbedding (n := n) hr hp (.inl i))
-  have hle : T.val ≤ G := pieceTreeGraph_le_cube _ t hr (fun _ hx => List.mem_range.mp (ht.1.subset hx))
-  have identity {V : Type} {Q₁ Q₂ : SimpleGraph V} (hh : Q₁ = Q₂) (T : SpanningTrees Q₁) :
-      (Equiv.cast (congrArg SpanningTrees hh) T).val = T.val := by cases hh; rfl
+  let G := (cubeGraph r).comap (qA (n := n) hr hp (.inl i))
+  have hle : T.val ≤ G := zY _ t hr (fun _ hx => List.mem_range.mp (ht.1.subset hx))
+  have identity {V : Type} {Q₁ Q₂ : SimpleGraph V} (hh : Q₁ = Q₂) (T : qC Q₁) :
+      (Equiv.cast (congrArg qC hh) T).val = T.val := by cases hh; rfl
   have he : (activeTreeChoiceEquiv (n := n) hr hp i t).val = T.val :=
     identity (shapeGraph_eq hr (fun _ hx => List.mem_range.mp (ht.1.subset hx))) T
   have hh := pieceTreeColorCount ps[i.val] t hr
     (fun _ hx => List.mem_range.mp (ht.1.subset hx)) ht.2.2 k
-  let t₀ : SpanningTrees G := ⟨T.val,hle,T.property.2⟩
+  let t₀ : qC G := ⟨T.val,hle,T.property.2⟩
   have he' : activeTreeChoiceEquiv (n := n) hr hp i t = t₀ := Subtype.ext he
   rw [he']
   exact hh
 
 noncomputable abbrev isolateTreeChoiceUnique (i : Fin (n-(ps.map (·.shape.length)).sum)) :
-    Unique (SpanningTrees ((cubeGraph r).comap (fullPieceEmbedding (n := n) hr hp (.inr i)))) := by
-  let G := (cubeGraph r).comap (fullPieceEmbedding (n := n) hr hp (.inr i))
-  let : Unique (FullPieceVertex (Sum.inr i : fullPieceIndex n ps)) := inferInstanceAs (Unique (Fin 1))
-  have hg (H : SimpleGraph (FullPieceVertex (Sum.inr i : fullPieceIndex n ps))) : H = ⊥ := by
+    Unique (qC ((cubeGraph r).comap (qA (n := n) hr hp (.inr i)))) := by
+  let G := (cubeGraph r).comap (qA (n := n) hr hp (.inr i))
+  let : Unique (qF (Sum.inr i : qD n ps)) := inferInstanceAs (Unique (Fin 1))
+  have hg (H : SimpleGraph (qF (Sum.inr i : qD n ps))) : H = ⊥ := by
     ext a b
     have h : a = b := Subsingleton.elim _ _
     subst b
     exact iff_of_false H.irrefl (by simp)
-  have hconn : (⊥ : SimpleGraph (FullPieceVertex (Sum.inr i : fullPieceIndex n ps))).Connected :=
+  have hconn : (⊥ : SimpleGraph (qF (Sum.inr i : qD n ps))).Connected :=
     { preconnected := fun a b => by
         have hh : a = b := Subsingleton.elim _ _
         subst b
@@ -9739,9 +9739,9 @@ noncomputable abbrev isolateTreeChoiceUnique (i : Fin (n-(ps.map (·.shape.lengt
     uniq := fun T => Subtype.ext (hg T.val) }
 
 noncomputable def profileTreeChoicesEquiv :
-    (∀ i : Fin ps.length, PieceTreeChoice r ps[i.val]) ≃ ProfileTrees (fullPieceEmbedding (n := n) hr hp) := by
+    (∀ i : Fin ps.length, PieceTreeChoice r ps[i.val]) ≃ qT (qA (n := n) hr hp) := by
   let f (t : ∀ i : Fin ps.length, PieceTreeChoice r ps[i.val]) :
-      ProfileTrees (fullPieceEmbedding (n := n) hr hp) := fun b =>
+      qT (qA (n := n) hr hp) := fun b =>
     match b with
     | .inl i => activeTreeChoiceEquiv hr hp i (t i)
     | .inr i => (isolateTreeChoiceUnique hr hp i).default
@@ -9755,16 +9755,16 @@ noncomputable def profileTreeChoicesEquiv :
     | inl i => exact Equiv.apply_symm_apply _ _
     | inr i => exact ((isolateTreeChoiceUnique hr hp i).uniq _).symm
 
-def properProfileTree (t : ProfileTrees (fullPieceEmbedding (n := n) hr hp)) : Prop :=
-  ∀ k : Fin r, 2 ≤ ∑ b : fullPieceIndex n ps,
+def properProfileTree (t : qT (qA (n := n) hr hp)) : Prop :=
+  ∀ k : Fin r, 2 ≤ ∑ b : qD n ps,
     Nat.card {e : (t b).val.edgeSet // color (t b).property.1 e = k}
 
 noncomputable def enumerateProfileTrees :
-    {ts // ts ∈ assignPieceTrees r ps} ≃ ProfileTrees (fullPieceEmbedding (n := n) hr hp) :=
+    {ts // ts ∈ qY r ps} ≃ qT (qA (n := n) hr hp) :=
   (listTreeFamilyEquiv r ps).trans (profileTreeChoicesEquiv hr hp)
 
-theorem enumerateProfileTrees_proper (x : {ts // ts ∈ assignPieceTrees r ps}) :
-    properProfileTree (n := n) hr hp (enumerateProfileTrees hr hp x) ↔ properTreeAssignment r x.val = true := by
+theorem enumerateProfileTrees_proper (x : {ts // ts ∈ qY r ps}) :
+    properProfileTree (n := n) hr hp (enumerateProfileTrees hr hp x) ↔ zq r x.val = true := by
   rw [properTreeAssignment_iff]
   apply forall_congr'
   intro i
@@ -9778,7 +9778,7 @@ theorem enumerateProfileTrees_proper (x : {ts // ts ∈ assignPieceTrees r ps}) 
     left
     constructor
     rintro ⟨⟨e,he⟩,_⟩
-    let : Unique (FullPieceVertex (Sum.inr b : fullPieceIndex n ps)) := inferInstanceAs (Unique (Fin 1))
+    let : Unique (qF (Sum.inr b : qD n ps)) := inferInstanceAs (Unique (Fin 1))
     revert he
     refine Sym2.inductionOn e fun u v hu _ => ?_
     exact (t (.inr b)).val.ne_of_adj hu (Subsingleton.elim u v)
@@ -9799,13 +9799,13 @@ theorem enumerateProfileTrees_proper (x : {ts // ts ∈ assignPieceTrees r ps}) 
     rfl
   rw [hEq]
 
-theorem properProfileTree_natCard (hps : ps ∈ pieceCostSet r) :
-    Nat.card {t : ProfileTrees (fullPieceEmbedding (n := n) hr hp) // properProfileTree hr hp t} =
-      nontrivialTreeAssignments r ps := by
-  let es := (assignPieceTrees r ps).filter (properTreeAssignment r)
+theorem properProfileTree_natCard (hps : ps ∈ qR r) :
+    Nat.card {t : qT (qA (n := n) hr hp) // properProfileTree hr hp t} =
+      qB r ps := by
+  let es := (qY r ps).filter (zq r)
   let equiv := (enumerateProfileTrees (n := n) hr hp).subtypeEquiv
     (fun x => (enumerateProfileTrees_proper (n := n) hr hp x).symm)
-  let ev : {ts // ts ∈ es} ≃ {x : {ts // ts ∈ assignPieceTrees r ps} // properTreeAssignment r x.val = true} :=
+  let ev : {ts // ts ∈ es} ≃ {x : {ts // ts ∈ qY r ps} // zq r x.val = true} :=
     { toFun := fun x => ⟨⟨x.val,(List.mem_filter.mp x.property).1⟩,(List.mem_filter.mp x.property).2⟩
       invFun := fun x => ⟨x.val.val,List.mem_filter.mpr ⟨x.val.property,x.property⟩⟩
       left_inv _ := rfl
@@ -9857,20 +9857,20 @@ theorem profileCost_eq_zero {pool ps : List Piece} (h : ∀ p ∈ pool, 0 < piec
 
 theorem mem_pieceMultisets {fuel h : ℕ} (pool ps : List Piece)
     (hpos : ∀ p ∈ pool, 0 < pieceCost p) :
-    ps ∈ pieceMultisets fuel pool h ↔
+    ps ∈ zT fuel pool h ↔
       OrderedFrom pool ps ∧ ps.length ≤ fuel ∧ profileCost ps = h := by
   induction fuel generalizing pool ps h with
   | zero =>
     cases ps with
-    | nil => simp [pieceMultisets, OrderedFrom.nil, profileCost, eq_comm]
-    | cons p ps => simp [pieceMultisets]
+    | nil => simp [zT, OrderedFrom.nil, profileCost, eq_comm]
+    | cons p ps => simp [zT]
   | succ fuel ih =>
     by_cases hh : h = 0
     · subst h
-      rw [pieceMultisets, if_pos (show (0 : ℕ) = 0 from rfl), List.mem_singleton]
+      rw [zT, if_pos (show (0 : ℕ) = 0 from rfl), List.mem_singleton]
       exact ⟨fun he => he ▸ ⟨OrderedFrom.nil _, by simp, rfl⟩,
         fun h => profileCost_eq_zero hpos h.1 h.2.2⟩
-    · rw [pieceMultisets, if_neg hh, List.mem_flatMap]
+    · rw [zT, if_neg hh, List.mem_flatMap]
       constructor
       · rintro ⟨i, hi, hm⟩
         rw [List.mem_range] at hi
@@ -10022,34 +10022,34 @@ theorem sum_component_card (G : SimpleGraph A) [Fintype G.ConnectedComponent] :
   rw [← Fintype.card_sigma]
   exact Fintype.card_congr (Equiv.sigmaFiberEquiv G.connectedComponentMk)
 
-def componentCells (G : SimpleGraph A) := {c : G.ConnectedComponent // 2 ≤ Nat.card c}
+def qf (G : SimpleGraph A) := {c : G.ConnectedComponent // 2 ≤ Nat.card c}
 
-noncomputable instance componentCellsFintype (G : SimpleGraph A) : Fintype (componentCells G) := by
-  unfold componentCells
+noncomputable instance componentCellsFintype (G : SimpleGraph A) : Fintype (qf G) := by
+  unfold qf
   exact Fintype.ofFinite _
 
 noncomputable def normalizedPiece (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
-    (hm : Nat.card C.graph.edgeSet = r + 3) (c : componentCells C.graph) : Local.Piece :=
+    (hm : Nat.card C.graph.edgeSet = r + 3) (c : qf C.graph) : Local.Piece :=
   (C.shape_representative hr c.val c.property hm).choose
 
 theorem normalizedPiece_spec (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
-    (hm : Nat.card C.graph.edgeSet = r + 3) (c : componentCells C.graph) :
+    (hm : Nat.card C.graph.edgeSet = r + 3) (c : qf C.graph) :
     normalizedPiece C hr hm c ∈ Local.shapes r ∧
-      ∃ z, z < 2^r ∧ Local.xorShift (C.encodedCells hr c.val) z =
+      ∃ z, z < 2^r ∧ Local.qh (C.encodedCells hr c.val) z =
         (normalizedPiece C hr hm c).shape :=
   (C.shape_representative hr c.val c.property hm).choose_spec
 
 theorem normalizedPiece_length (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
-    (hm : Nat.card C.graph.edgeSet = r + 3) (c : componentCells C.graph) :
+    (hm : Nat.card C.graph.edgeSet = r + 3) (c : qf C.graph) :
     (normalizedPiece C hr hm c).shape.length = Nat.card c.val := by
   obtain ⟨z,_,hz⟩ := (normalizedPiece_spec C hr hm c).2
   rw [← hz,← C.encodedCells_length hr c.val]
-  unfold Local.xorShift
+  unfold Local.qh
   rw [(List.perm_insertionSort _ _).length_eq,List.length_map]
 
 noncomputable def coreShapeList (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
     (hm : Nat.card C.graph.edgeSet = r + 3) : List Local.Piece :=
-  (Finset.univ : Finset (componentCells C.graph)).toList.map (normalizedPiece C hr hm)
+  (Finset.univ : Finset (qf C.graph)).toList.map (normalizedPiece C hr hm)
 
 theorem coreShapeList_subset (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
     (hm : Nat.card C.graph.edgeSet = r + 3) :
@@ -10065,11 +10065,11 @@ theorem coreShapeList_cost (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
   let : Fintype C.graph.ConnectedComponent := Fintype.ofFinite _
   unfold Local.profileCost coreShapeList
   rw [List.map_map]
-  change ((Finset.univ : Finset (componentCells C.graph)).val.toList.map
+  change ((Finset.univ : Finset (qf C.graph)).val.toList.map
     (Local.pieceCost ∘ normalizedPiece C hr hm)).sum = _
   rw [Multiset.sum_map_toList]
-  change (∑ c : componentCells C.graph, Local.pieceCost (normalizedPiece C hr hm c)) = _
-  have h (c : componentCells C.graph) :
+  change (∑ c : qf C.graph, Local.pieceCost (normalizedPiece C hr hm c)) = _
+  have h (c : qf C.graph) :
       Local.pieceCost (normalizedPiece C hr hm c) = Nat.card c.val - 1 := by
     rw [Local.pieceCost,normalizedPiece_length]
   simp only [h]
@@ -10097,18 +10097,18 @@ theorem coreShapeList_cost (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
     2 ≤ Nat.card c)) (by simp) (fun c => Nat.card c - 1)
 
 theorem normalizedPiece_eq_of_rep (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
-    (hm : Nat.card C.graph.edgeSet = r + 3) (c : componentCells C.graph)
+    (hm : Nat.card C.graph.edgeSet = r + 3) (c : qf C.graph)
     {p : Local.Piece} (hp : p ∈ Local.shapes r) (z : Fin (2^r))
-    (hz : Local.xorShift (C.encodedCells hr c.val) z.val = p.shape) :
+    (hz : Local.qh (C.encodedCells hr c.val) z.val = p.shape) :
     normalizedPiece C hr hm c = p := by
   obtain ⟨hmem,w,hw,he⟩ := normalizedPiece_spec C hr hm c
-  have hstep : Local.xorShift p.shape (z.val ^^^ w) =
+  have hstep : Local.qh p.shape (z.val ^^^ w) =
       (normalizedPiece C hr hm c).shape := by
     rw [← hz, Local.xorShift_xor, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor,he]
   have hshape := Local.shape_representative_unique hr.1 hr.2 hp hmem
     (Local.word_xor_lt r hr z ⟨w,hw⟩) hstep
-  have hh := Local.shapeFieldsCertificate_holds r hr.1 hr.2
-  simp only [Local.shapeFieldsCertificate, Bool.and_eq_true, decide_eq_true_eq] at hh
+  have hh := Local.qo r hr.1 hr.2
+  simp only [Local.qv, Bool.and_eq_true, decide_eq_true_eq] at hh
   exact List.inj_on_of_nodup_map hh.1 hmem hp hshape.symm
 
 theorem coreShapeList_length_le (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
@@ -10135,10 +10135,10 @@ theorem coreShapeList_length_le (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3
 
 theorem coreShapeProfile_exists (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
     (hm : Nat.card C.graph.edgeSet = r + 3) :
-    ∃ ps ∈ Local.pieceMultisets (r+3) (Local.shapes r) (r+3),
+    ∃ ps ∈ Local.zT (r+3) (Local.shapes r) (r+3),
       (coreShapeList C hr hm).Perm ps := by
-  have hh := Local.shapeFieldsCertificate_holds r hr.1 hr.2
-  simp only [Local.shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hh
+  have hh := Local.qo r hr.1 hr.2
+  simp only [Local.qv,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hh
   have hp (p : Local.Piece) (h : p ∈ Local.shapes r) : 0 < Local.pieceCost p := by
     have h' := hh.2 p h
     unfold Local.pieceCost
@@ -10153,12 +10153,12 @@ theorem coreShapeProfile_exists (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3
 theorem coreShapeProfile_unique (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
     (hm : Nat.card C.graph.edgeSet = r + 3)
     {xs ys : List Local.Piece}
-    (hx : xs ∈ Local.pieceMultisets (r+3) (Local.shapes r) (r+3))
-    (hy : ys ∈ Local.pieceMultisets (r+3) (Local.shapes r) (r+3))
+    (hx : xs ∈ Local.zT (r+3) (Local.shapes r) (r+3))
+    (hy : ys ∈ Local.zT (r+3) (Local.shapes r) (r+3))
     (px : (coreShapeList C hr hm).Perm xs) (py : (coreShapeList C hr hm).Perm ys) :
     xs = ys := by
-  have hh := Local.shapeFieldsCertificate_holds r hr.1 hr.2
-  simp only [Local.shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hh
+  have hh := Local.qo r hr.1 hr.2
+  simp only [Local.qv,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hh
   have hp (p : Local.Piece) (h : p ∈ Local.shapes r) : 0 < Local.pieceCost p := by
     have h' := hh.2 p h
     unfold Local.pieceCost
@@ -10178,17 +10178,17 @@ section
 variable {A : Type} [Fintype A] {r : ℕ} (C : AnchoredCore A r) (hr : 1 ≤ r ∧ r ≤ 3)
 
 theorem encodedCells_image (c : C.graph.ConnectedComponent) [Fintype c] :
-    Local.shapeCubeSet r (C.encodedCells hr c) =
-      imageOfEmbedding (show c ↪ (Fin r → ZMod 2) from C.coordinatesEmbedding c) := by
+    Local.qV r (C.encodedCells hr c) =
+      qK (show c ↪ (Fin r → ZMod 2) from C.coordinatesEmbedding c) := by
   classical
   ext x
-  rw [Local.mem_shapeCubeSet,mem_imageOfEmbedding]
+  rw [Local.zr,qU]
   constructor
   · rintro ⟨a,ha,rfl⟩
     obtain ⟨v,hv⟩ := (C.mem_encodedCells hr c a).mp ha
     refine ⟨v,?_⟩
-    change C.coordinate v.val = Local.additiveWord r a
-    exact ((Local.wordEquiv r hr).apply_symm_apply _).symm.trans (congrArg (Local.additiveWord r) hv)
+    change C.coordinate v.val = Local.qn r a
+    exact ((Local.wordEquiv r hr).apply_symm_apply _).symm.trans (congrArg (Local.qn r) hv)
   · rintro ⟨v,rfl⟩
     let a := (Local.wordEquiv r hr).symm (C.coordinate v.val)
     exact ⟨a.val,(C.mem_encodedCells hr c a.val).mpr ⟨v,rfl⟩,
@@ -10230,12 +10230,12 @@ variable [Fintype C.graph.ConnectedComponent] [∀ c : C.graph.ConnectedComponen
 variable (form : B → K) (coreForm : C.graph.ConnectedComponent → K)
 
 noncomputable def blockChartsEquivMatching
-    (h : ∀ b c, Nonempty (Translations (imageOfEmbedding (p b))
-      (imageOfEmbedding (C.coordinatesEmbedding c))) ↔ coreForm c = form b) :
+    (h : ∀ b c, Nonempty (qS (qK (p b))
+      (qK (C.coordinatesEmbedding c))) ↔ coreForm c = form b) :
     BlockCharts C p ≃
-      ChartAssignments form coreForm C.coordinatesEmbedding (fun b => imageOfEmbedding (p b)) where
+      ChartAssignments form coreForm C.coordinatesEmbedding (fun b => qK (p b)) where
   toFun x := ⟨⟨x.1, fun b => (h b (x.1 b)).mp ⟨equivChartTranslations
-    (C.coordinatesEmbedding (x.1 b)) (imageOfEmbedding (p b)) (x.2 b)⟩⟩,x.2⟩
+    (C.coordinatesEmbedding (x.1 b)) (qK (p b)) (x.2 b)⟩⟩,x.2⟩
   invFun x := ⟨x.1.val,x.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -10243,9 +10243,9 @@ noncomputable def blockChartsEquivMatching
 omit [Fintype B] [Fintype K] [Fintype C.graph.ConnectedComponent] in
 theorem profileChart_nonempty_iff_matching
     (h₀ : ∀ b, Nonempty (V b))
-    (h : ∀ b c, Nonempty (Translations (imageOfEmbedding (p b))
-      (imageOfEmbedding (C.coordinatesEmbedding c))) ↔ coreForm c = form b) :
-    Nonempty (ProfileChart p C) ↔ Nonempty (ShapeEquivs form coreForm) := by
+    (h : ∀ b c, Nonempty (qS (qK (p b))
+      (qK (C.coordinatesEmbedding c))) ↔ coreForm c = form b) :
+    Nonempty (qE p C) ↔ Nonempty (ShapeEquivs form coreForm) := by
   let e := (profileChartEquivBlockCharts C p h₀).trans (blockChartsEquivMatching C p form coreForm h)
   constructor
   · rintro ⟨x⟩
@@ -10253,19 +10253,19 @@ theorem profileChart_nonempty_iff_matching
   · rintro ⟨x⟩
     refine ⟨e.symm ⟨x,fun b => ?_⟩⟩
     exact (equivChartTranslations (C.coordinatesEmbedding (x.val b))
-      (imageOfEmbedding (p b))).symm (Classical.choice ((h b (x.val b)).mpr (x.property b)))
+      (qK (p b))).symm (Classical.choice ((h b (x.val b)).mpr (x.property b)))
 
 theorem profileChart_count
     (h₀ : ∀ b, Nonempty (V b))
-    (h : ∀ b c, Nonempty (Translations (imageOfEmbedding (p b))
-      (imageOfEmbedding (C.coordinatesEmbedding c))) ↔ coreForm c = form b)
-    (x : ProfileChart p C) :
-    Nat.card (ProfileChart p C) =
+    (h : ∀ b c, Nonempty (qS (qK (p b))
+      (qK (C.coordinatesEmbedding c))) ↔ coreForm c = form b)
+    (x : qE p C) :
+    Nat.card (qE p C) =
       (∏ k : K, (Nat.card {b : B // form b = k}).factorial) *
-        ∏ b : B, Nat.card (Translations (imageOfEmbedding (p b)) (imageOfEmbedding (p b))) := by
+        ∏ b : B, Nat.card (qS (qK (p b)) (qK (p b))) := by
   let e := (profileChartEquivBlockCharts C p h₀).trans (blockChartsEquivMatching C p form coreForm h)
   rw [Nat.card_congr e]
-  exact natCard_chartAssignments form coreForm C.coordinatesEmbedding (fun b => imageOfEmbedding (p b))
+  exact natCard_chartAssignments form coreForm C.coordinatesEmbedding (fun b => qK (p b))
     (e x).1 (fun b c h' => (h b c).mpr h')
 end
 end A355997
@@ -10275,8 +10275,8 @@ namespace A355997.Local
 
 theorem shapeTranslation_card {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s : Shape}
     (hs : s.Sublist (List.range (2^r))) :
-    Nat.card (Translations (shapeCubeSet r s) (shapeCubeSet r s)) =
-      ((List.range (2^r)).filter (fun z => xorShift s z == s)).length := by
+    Nat.card (qS (qV r s) (qV r s)) =
+      ((List.range (2^r)).filter (fun z => qh s z == s)).length := by
   have hnd := hs.nodup List.nodup_range
   have hb (x : ℕ) (hx : x ∈ s) := List.mem_range.mp (hs.subset hx)
   have hsort := (List.pairwise_lt_range.sublist hs).imp Nat.le_of_lt
@@ -10284,14 +10284,14 @@ theorem shapeTranslation_card {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {s : Shape}
     (fun x hx => hx.elim (hb x) (hb x))), count_shapeTranslations]
 
 theorem singletonShapeStabilizer {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) :
-    Nat.card (Translations (shapeCubeSet r [0]) (shapeCubeSet r [0])) = 1 := by
+    Nat.card (qS (qV r [0]) (qV r [0])) = 1 := by
   rw [shapeTranslation_card hr (List.singleton_sublist.mpr (List.mem_range.mpr (Nat.two_pow_pos _)))]
   obtain ⟨h₁,h₂⟩ := hr
   interval_cases r <;> decide +kernel
 
 theorem pieceShapeStabilizer {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) (p : Piece)
     (hp : p ∈ shapes r) :
-    Nat.card (Translations (shapeCubeSet r p.shape) (shapeCubeSet r p.shape)) = p.stabilizer := by
+    Nat.card (qS (qV r p.shape) (qV r p.shape)) = p.stabilizer := by
   have h := shapeCertificate_holds r hr.1 hr.2
   simp only [shapeCertificate,Bool.and_eq_true,List.all_eq_true] at h
   have hh := h.1.2 p hp
@@ -10311,7 +10311,7 @@ variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 
 abbrev PieceKey (r : ℕ) := Option {p : Piece // p ∈ shapes r}
 
-noncomputable def fullShapeKey (b : fullPieceIndex n ps) : PieceKey r :=
+noncomputable def fullShapeKey (b : qD n ps) : PieceKey r :=
   match b with
   | .inl i => some ⟨ps[i.val], hp (List.getElem_mem i.isLt)⟩
   | .inr _ => none
@@ -10322,36 +10322,36 @@ noncomputable def anchoredShapeKey (C : AnchoredCore (Fin n) r)
     some ⟨normalizedPiece C hr hm ⟨c,hh⟩, (normalizedPiece_spec C hr hm ⟨c,hh⟩).1⟩
   else none
 
-theorem fullPieceEmbedding_image (b : fullPieceIndex n ps) :
-    imageOfEmbedding (show FullPieceVertex b ↪ (Fin r → ZMod 2) from fullPieceEmbedding hr hp b) = shapeCubeSet r (fullPieceShape b) := by
+theorem fullPieceEmbedding_image (b : qD n ps) :
+    qK (show qF b ↪ (Fin r → ZMod 2) from qA hr hp b) = qV r (qk b) := by
   ext x
-  rw [mem_imageOfEmbedding,mem_shapeCubeSet]
+  rw [qU,zr]
   constructor
   · rintro ⟨i,rfl⟩
-    exact ⟨(fullPieceShape b)[i.val],List.getElem_mem _,rfl⟩
+    exact ⟨(qk b)[i.val],List.getElem_mem _,rfl⟩
   · rintro ⟨a,ha,rfl⟩
     obtain ⟨i,hi,he⟩ := List.mem_iff_getElem.mp ha
-    exact ⟨⟨i,hi⟩,congrArg (additiveWord r) he⟩
+    exact ⟨⟨i,hi⟩,congrArg (qn r) he⟩
 
 theorem translations_nonempty_swap {X : Type} [AddCommGroup X] {s t : Finset X} :
-    Nonempty (Translations s t) ↔ Nonempty (Translations t s) := by
-  have aux {s t : Finset X} (h : Nonempty (Translations s t)) : Nonempty (Translations t s) := by
+    Nonempty (qS s t) ↔ Nonempty (qS t s) := by
+  have aux {s t : Finset X} (h : Nonempty (qS s t)) : Nonempty (qS t s) := by
     obtain ⟨z,hz⟩ := h.some
     refine ⟨⟨-z,?_⟩⟩
     rw [← hz,← translateSet_add,add_neg_cancel,translateSet_zero]
   exact ⟨aux,aux⟩
 
 theorem translation_labels_equal_iff {C : AnchoredCore (Fin n) r}
-    (hm : Nat.card C.graph.edgeSet = r+3) (b : fullPieceIndex n ps)
+    (hm : Nat.card C.graph.edgeSet = r+3) (b : qD n ps)
     (c : C.graph.ConnectedComponent) [Fintype c] :
-    Nonempty (Translations (imageOfEmbedding (show FullPieceVertex b ↪ (Fin r → ZMod 2) from fullPieceEmbedding hr hp b))
-      (imageOfEmbedding (show c ↪ (Fin r → ZMod 2) from C.coordinatesEmbedding c))) ↔
+    Nonempty (qS (qK (show qF b ↪ (Fin r → ZMod 2) from qA hr hp b))
+      (qK (show c ↪ (Fin r → ZMod 2) from C.coordinatesEmbedding c))) ↔
       anchoredShapeKey hr C hm c = fullShapeKey hp b := by
   rw [fullPieceEmbedding_image hr hp b, ← encodedCells_image C hr c, translations_nonempty_swap]
   let s := C.encodedCells hr c
-  let t := fullPieceShape b
+  let t := qk b
   have hS := C.encodedCells_sublist hr c
-  have hT := fullPieceShape_sublist hr hp b
+  have hT := za hr hp b
   have e := shapeTranslationEquiv hr (hS.nodup List.nodup_range) (hT.nodup List.nodup_range)
     ((List.pairwise_lt_range.sublist hT).imp Nat.le_of_lt)
     (fun x h => h.elim (fun he => List.mem_range.mp (hS.subset he))
@@ -10363,7 +10363,7 @@ theorem translation_labels_equal_iff {C : AnchoredCore (Fin n) r}
     · simp only [anchoredShapeKey, dif_pos hc, fullShapeKey, reduceCtorEq, iff_false]
       rintro ⟨z,hz⟩
       have he := congrArg List.length hz
-      unfold xorShift at he
+      unfold qh at he
       rw [(List.perm_insertionSort _ _).length_eq,List.length_map,C.encodedCells_length hr c] at he
       change Nat.card c = 1 at he
       omega
@@ -10372,7 +10372,7 @@ theorem translation_labels_equal_iff {C : AnchoredCore (Fin n) r}
       have he : Nat.card c = 1 := by omega
       simp only [anchoredShapeKey,dif_neg hc,fullShapeKey]
       refine ⟨fun _ => trivial,fun _ => ⟨⟨⟨0,Nat.two_pow_pos _⟩,?_⟩⟩⟩
-      change xorShift (C.encodedCells hr c) 0 = [0]
+      change qh (C.encodedCells hr c) 0 = [0]
       rw [encodedCells_of_singleton C hr c he]
       exact xorShift_zero _ (by simp)
   | inl i =>
@@ -10388,14 +10388,14 @@ theorem translation_labels_equal_iff {C : AnchoredCore (Fin n) r}
         simp only [anchoredShapeKey,dif_pos hc,fullShapeKey,Option.map_some,Option.some.injEq] at he'
         obtain ⟨_,z,hz,hrep⟩ := normalizedPiece_spec C hr hm ⟨c,hc⟩
         refine ⟨⟨⟨z,hz⟩,?_⟩⟩
-        change xorShift (C.encodedCells hr c) z = ps[i.val].shape
+        change qh (C.encodedCells hr c) z = ps[i.val].shape
         exact hrep.trans (congrArg Piece.shape he')
     · simp only [anchoredShapeKey,dif_neg hc,fullShapeKey,reduceCtorEq,iff_false]
       rintro ⟨z,hz⟩
-      have hshape := shapeFieldsCertificate_holds r hr.1 hr.2
-      simp only [shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hshape
+      have hshape := qo r hr.1 hr.2
+      simp only [qv,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hshape
       have hlen := congrArg List.length hz
-      unfold xorShift at hlen
+      unfold qh at hlen
       rw [(List.perm_insertionSort _ _).length_eq,List.length_map,C.encodedCells_length hr c] at hlen
       have hh := hshape.2 ps[i.val] hi
       change Nat.card c = ps[i.val].shape.length at hlen
@@ -10482,7 +10482,7 @@ variable {r n : ℕ} {ps : List Piece}
 variable (hr : 1 ≤ r ∧ r ≤ 3) (hp : ps ⊆ shapes r)
 
 def fullKeyNoneEquiv :
-    {b : fullPieceIndex n ps // fullShapeKey hp b = none} ≃
+    {b : qD n ps // fullShapeKey hp b = none} ≃
       Fin (n - (ps.map (·.shape.length)).sum) where
   toFun := fun x => match x with
     | ⟨.inl i,he⟩ => False.elim (Option.some_ne_none _ he)
@@ -10496,7 +10496,7 @@ def fullKeyNoneEquiv :
   right_inv _ := rfl
 
 def fullKeySomeEquiv (p : {p : Piece // p ∈ shapes r}) :
-    {b : fullPieceIndex n ps // fullShapeKey hp b = some p} ≃
+    {b : qD n ps // fullShapeKey hp b = some p} ≃
       {i : Fin ps.length // ps[i.val] = p.val} where
   toFun := fun x => match x with
     | ⟨.inl i,he⟩ => ⟨i,congrArg Subtype.val (Option.some.inj he)⟩
@@ -10510,22 +10510,22 @@ def fullKeySomeEquiv (p : {p : Piece // p ∈ shapes r}) :
   right_inv _ := rfl
 
 theorem profileStabilizer_product :
-    (∏ b : fullPieceIndex n ps, Nat.card
-      (Translations (imageOfEmbedding (show FullPieceVertex b ↪ (Fin r → ZMod 2) from fullPieceEmbedding hr hp b))
-        (imageOfEmbedding (show FullPieceVertex b ↪ (Fin r → ZMod 2) from fullPieceEmbedding hr hp b)))) =
+    (∏ b : qD n ps, Nat.card
+      (qS (qK (show qF b ↪ (Fin r → ZMod 2) from qA hr hp b))
+        (qK (show qF b ↪ (Fin r → ZMod 2) from qA hr hp b)))) =
       (ps.map Piece.stabilizer).prod := by
-  have hi (b : fullPieceIndex n ps) := fullPieceEmbedding_image hr hp b
+  have hi (b : qD n ps) := fullPieceEmbedding_image hr hp b
   simp_rw [hi]
   change (∏ b : Fin ps.length ⊕ Fin (n - (ps.map (·.shape.length)).sum),
-    Nat.card (Translations (shapeCubeSet r (fullPieceShape b)) (shapeCubeSet r (fullPieceShape b)))) = _
+    Nat.card (qS (qV r (qk b)) (qV r (qk b)))) = _
   rw [Fintype.prod_sum_type]
   have hp1 (i : Fin ps.length) :
-      Nat.card (Translations (shapeCubeSet r (fullPieceShape (n := n) (ps := ps) (.inl i)))
-        (shapeCubeSet r (fullPieceShape (n := n) (ps := ps) (.inl i)))) =
+      Nat.card (qS (qV r (qk (n := n) (ps := ps) (.inl i)))
+        (qV r (qk (n := n) (ps := ps) (.inl i)))) =
       ps[i.val].stabilizer := pieceShapeStabilizer hr _ (hp (List.getElem_mem i.isLt))
   have hp2 (i : Fin (n - (ps.map (·.shape.length)).sum)) :
-      Nat.card (Translations (shapeCubeSet r (fullPieceShape (n := n) (ps := ps) (.inr i)))
-        (shapeCubeSet r (fullPieceShape (n := n) (ps := ps) (.inr i)))) = 1 :=
+      Nat.card (qS (qV r (qk (n := n) (ps := ps) (.inr i)))
+        (qV r (qk (n := n) (ps := ps) (.inr i)))) = 1 :=
     singletonShapeStabilizer hr
   simp_rw [hp1,hp2,Finset.prod_const_one,mul_one]
   rw [← List.prod_ofFn]
@@ -10533,11 +10533,11 @@ theorem profileStabilizer_product :
 
 include hr in
 theorem profileMultiplicity_product :
-    (∏ k : PieceKey r, (Nat.card {b : fullPieceIndex n ps // fullShapeKey hp b = k}).factorial) =
+    (∏ k : PieceKey r, (Nat.card {b : qD n ps // fullShapeKey hp b = k}).factorial) =
       (n-(ps.map (·.shape.length)).sum).factorial * symmetry ps := by
   rw [Fintype.prod_option,Nat.card_congr (fullKeyNoneEquiv (n := n) hp),Nat.card_fin]
   simp_rw [show ∀ p : {p : Piece // p ∈ shapes r}, Nat.card
-        {b : fullPieceIndex n ps // fullShapeKey hp b = some p} = ps.count p.val from
+        {b : qD n ps // fullShapeKey hp b = some p} = ps.count p.val from
       fun p => (Nat.card_congr (fullKeySomeEquiv (n := n) hp p)).trans (natCard_get_fiber ps p.val)]
   congr 1
   let pool := (shapes r).toFinset
@@ -10550,8 +10550,8 @@ theorem profileMultiplicity_product :
       exact (Finset.prod_subtype pool (fun p => List.mem_toFinset) (fun p : Piece => (ps.count p).factorial)).symm]
   have hpool : Set.InjOn Piece.shape ↑pool := by
     intro a ha b hb he
-    have hh := shapeFieldsCertificate_holds r hr.1 hr.2
-    simp only [shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq] at hh
+    have hh := qo r hr.1 hr.2
+    simp only [qv,Bool.and_eq_true,decide_eq_true_eq] at hh
     exact List.inj_on_of_nodup_map hh.1 (List.mem_toFinset.mp ha) (List.mem_toFinset.mp hb) he
   rw [Finset.prod_image hpool]
   apply Finset.prod_congr rfl
@@ -10568,13 +10568,13 @@ theorem profileMultiplicity_product :
 
 theorem exactFullProfileChart_count (C : AnchoredCore (Fin n) r)
     (hm : Nat.card C.graph.edgeSet = r+3)
-    (x : ProfileChart (fullPieceEmbedding (n := n) hr hp) C) :
-    Nat.card (ProfileChart (fullPieceEmbedding (n := n) hr hp) C) =
+    (x : qE (qA (n := n) hr hp) C) :
+    Nat.card (qE (qA (n := n) hr hp) C) =
       (n-(ps.map (·.shape.length)).sum).factorial * symmetry ps * (ps.map Piece.stabilizer).prod := by
   classical
   let : Fintype C.graph.ConnectedComponent := Fintype.ofFinite _
   let (c : C.graph.ConnectedComponent) : Fintype c := Fintype.ofFinite _
-  have h := profileChart_count C (fullPieceEmbedding (n := n) hr hp)
+  have h := profileChart_count C (qA (n := n) hr hp)
     (fullShapeKey hp) (anchoredShapeKey hr C hm)
     (fun b => Fin.pos_iff_nonempty.mp (fullPieceShape_nonempty hr hp b))
     (fun b c => translation_labels_equal_iff hr hp hm b c) x
@@ -10596,7 +10596,7 @@ variable (hm : Nat.card C.graph.edgeSet = r+3)
 
 noncomputable def coreSomeKeyEquiv (p : {p : Piece // p ∈ shapes r}) :
     {c : C.graph.ConnectedComponent // anchoredShapeKey hr C hm c = some p} ≃
-      {c : componentCells C.graph // normalizedPiece C hr hm c = p.val} := by
+      {c : qf C.graph // normalizedPiece C hr hm c = p.val} := by
   have H (c : C.graph.ConnectedComponent) (he : anchoredShapeKey hr C hm c = some p) :
       ∃ hc : 2 ≤ Nat.card c, normalizedPiece C hr hm ⟨c,hc⟩ = p.val := by
     unfold anchoredShapeKey at he
@@ -10604,10 +10604,10 @@ noncomputable def coreSomeKeyEquiv (p : {p : Piece // p ∈ shapes r}) :
     next h => exact ⟨h,congrArg Subtype.val (Option.some.inj he)⟩
     next => cases he
   let f (x : {c : C.graph.ConnectedComponent // anchoredShapeKey hr C hm c = some p}) :
-      {c : componentCells C.graph // normalizedPiece C hr hm c = p.val} :=
+      {c : qf C.graph // normalizedPiece C hr hm c = p.val} :=
     ⟨⟨x.val,(H x.val x.property).choose⟩,(H x.val x.property).choose_spec⟩
   refine Equiv.ofBijective f ⟨fun x y he => Subtype.ext
-    (congrArg (fun z : {c : componentCells C.graph // normalizedPiece C hr hm c = p.val} => z.val.val) he),?_⟩
+    (congrArg (fun z : {c : qf C.graph // normalizedPiece C hr hm c = p.val} => z.val.val) he),?_⟩
   rintro ⟨c,hc⟩
   have hkey : anchoredShapeKey hr C hm c.val = some p := by
     rw [anchoredShapeKey,dif_pos c.property]
@@ -10626,10 +10626,10 @@ theorem coreNoneKey_iff (c : C.graph.ConnectedComponent) :
 
 theorem sum_coreShapeList_vertices :
     ((coreShapeList C hr hm).map (·.shape.length)).sum =
-      ∑ c : componentCells C.graph, Nat.card c.val := by
+      ∑ c : qf C.graph, Nat.card c.val := by
   unfold coreShapeList
   rw [List.map_map]
-  change ((Finset.univ : Finset (componentCells C.graph)).val.toList.map
+  change ((Finset.univ : Finset (qf C.graph)).val.toList.map
     (fun x => (normalizedPiece C hr hm x).shape.length)).sum = _
   rw [Multiset.sum_map_toList]
   exact Finset.sum_congr rfl (fun x _ => normalizedPiece_length C hr hm x)
@@ -10657,10 +10657,10 @@ theorem coreNoneKey_count :
     exact Nat.card_eq_fintype_card.symm
   rw [hnone] at hs
   have hfirst :
-      (∑ c ∈ @Finset.univ (componentCells C.graph) (componentCellsFintype C.graph), Nat.card c.val) =
+      (∑ c ∈ @Finset.univ (qf C.graph) (componentCellsFintype C.graph), Nat.card c.val) =
       ∑ c : {c : C.graph.ConnectedComponent // 2 ≤ Nat.card c}, Nat.card c.val := by
-    let f (t : Fintype (componentCells C.graph)) :=
-      ∑ c ∈ @Finset.univ (componentCells C.graph) t, Nat.card c.val
+    let f (t : Fintype (qf C.graph)) :=
+      ∑ c ∈ @Finset.univ (qf C.graph) t, Nat.card c.val
     let I : Fintype {c : C.graph.ConnectedComponent // 2 ≤ Nat.card c} := inferInstance
     exact congrArg f (Subsingleton.elim (componentCellsFintype C.graph) I)
   rw [hfirst]
@@ -10674,13 +10674,13 @@ variable (hm : Nat.card C.graph.edgeSet = r+3)
 variable {ps : List Piece} (hp : ps ⊆ shapes r)
 
 theorem chart_nonempty_iff_profile :
-    Nonempty (ProfileChart (fullPieceEmbedding (n := n) hr hp) C) ↔
+    Nonempty (qE (qA (n := n) hr hp) C) ↔
       (coreShapeList C hr hm).Perm ps := by
   classical
   let : Fintype C.graph.ConnectedComponent := Fintype.ofFinite _
   let (c : C.graph.ConnectedComponent) : Fintype c := Fintype.ofFinite _
   let : Fintype (PieceKey r) := Fintype.ofFinite _
-  rw [profileChart_nonempty_iff_matching C (fullPieceEmbedding hr hp)
+  rw [profileChart_nonempty_iff_matching C (qA hr hp)
     (fullShapeKey hp) (anchoredShapeKey hr C hm)
     (fun b => Fin.pos_iff_nonempty.mp (fullPieceShape_nonempty hr hp b))
     (fun b c => translation_labels_equal_iff hr hp hm b c)]
@@ -10722,13 +10722,13 @@ namespace A355997.Local
 
 open scoped BigOperators
 def localForestNumerator (r : ℕ) (ps : List Piece) (F : List Link) : ℚ :=
-  (nontrivialTreeAssignments r ps : ℚ) *
+  (qB r ps : ℚ) *
     (F.map (fun l => (l.matching.length : ℚ))).prod * mass ps F * mobius ps F
 
-def localCoreContrib (n r : ℕ) (ps : List Piece) : ℚ :=
+def zZ (n r : ℕ) (ps : List Piece) : ℚ :=
   let v := r + 3 + ps.length
-  if nontrivialTreeAssignments r ps ≠ 0 ∧ v ≤ n then
-    ((forestsFor r ps).map fun F =>
+  if qB r ps ≠ 0 ∧ v ≤ n then
+    ((ql r ps).map fun F =>
       (n.descFactorial v : ℚ) * (n : ℚ) ^ ((n : ℤ) - r - F.length - 5) *
         localForestNumerator r ps F /
           (symmetry ps * (ps.map Piece.stabilizer).prod : ℕ)).sum
@@ -10737,7 +10737,7 @@ def localCoreContrib (n r : ℕ) (ps : List Piece) : ℚ :=
 theorem forestTerm_matches (n r : ℕ) (ps : List Piece) (F : List Link)
     (hn : 8 ≤ n) (hr : r ≤ n - 4)
     (hs : 0 < symmetry ps) (ht : 0 < (ps.map Piece.stabilizer).prod) :
-    rawTerm n r (r+3+ps.length) F.length (term r ps F (nontrivialTreeAssignments r ps)) =
+    rawTerm n r (r+3+ps.length) F.length (term r ps F (qB r ps)) =
       ((2 : ℚ) ^ (n - 4) / n.factorial) *
         ((n-4).choose r : ℚ) * (n-4-r).factorial *
           (if r+3+ps.length ≤ n then
@@ -10747,7 +10747,7 @@ theorem forestTerm_matches (n r : ℕ) (ps : List Piece) (F : List Link)
           else 0) := by
   by_cases hv : r+3+ps.length ≤ n
   · rw [if_pos hv]
-    have hm : term r ps F (nontrivialTreeAssignments r ps) =
+    have hm : term r ps F (qB r ps) =
         48 * localForestNumerator r ps F /
           (r.factorial * symmetry ps * (ps.map Piece.stabilizer).prod : ℕ) := by
       unfold term localForestNumerator
@@ -10768,9 +10768,9 @@ theorem profileSum_eq_scaledCoreContrib (n r : ℕ) (ps : List Piece)
     (hs : 0 < symmetry ps) (ht : 0 < (ps.map Piece.stabilizer).prod) :
     profileSum n r ps =
       ((2 : ℚ) ^ (n - 4) / n.factorial) *
-        ((n-4).choose r : ℚ) * (n-4-r).factorial * localCoreContrib n r ps := by
-  unfold profileSum localCoreContrib
-  by_cases hc : nontrivialTreeAssignments r ps = 0
+        ((n-4).choose r : ℚ) * (n-4-r).factorial * zZ n r ps := by
+  unfold profileSum zZ
+  by_cases hc : qB r ps = 0
   · simp [hc]
   simp only [hc, ne_eq, not_false_eq_true, true_and, if_true]
   by_cases hv : r+3+ps.length ≤ n
@@ -10780,8 +10780,8 @@ theorem profileSum_eq_scaledCoreContrib (n r : ℕ) (ps : List Piece)
     intro F _
     simpa [hv] using forestTerm_matches n r ps F hn hr hs ht
   · rw [if_neg hv,mul_zero]
-    have hd : ∀ F ∈ forestsFor r ps,
-        rawTerm n r (r+3+ps.length) F.length (term r ps F (nontrivialTreeAssignments r ps)) = 0 :=
+    have hd : ∀ F ∈ ql r ps,
+        rawTerm n r (r+3+ps.length) F.length (term r ps F (qB r ps)) = 0 :=
       fun F _ => by simp [rawTerm,hv]
     rw [List.map_congr_left hd]
     simp
@@ -10789,10 +10789,10 @@ theorem profileSum_eq_scaledCoreContrib (n r : ℕ) (ps : List Piece)
 theorem count_from_core_profile
     (n : ℕ) (hn : 8 ≤ n)
     (hcore : ∀ r ∈ Finset.Icc 1 3,
-      properCoreSum n r = ((pieceCostSet r).map (localCoreContrib n r)).sum)
-    (hpos : ∀ r ∈ Finset.Icc 1 3, ∀ ps ∈ pieceCostSet r,
+      properCoreSum n r = ((qR r).map (zZ n r)).sum)
+    (hpos : ∀ r ∈ Finset.Icc 1 3, ∀ ps ∈ qR r,
       0 < symmetry ps ∧ 0 < (ps.map Piece.stabilizer).prod)
-    (hraw : rawSum n = ∑ r ∈ Finset.Icc 1 3, ((pieceCostSet r).map (profileSum n r)).sum) :
+    (hraw : rawSum n = ∑ r ∈ Finset.Icc 1 3, ((qR r).map (profileSum n r)).sum) :
     (OMA.S_oeis_a355997.polyominoCount n (n-4) : ℚ) = rawSum n := by
   rw [count_eq_core_forests n hn,hraw, Finset.mul_sum]
   apply Finset.sum_congr rfl
@@ -10821,22 +10821,22 @@ variable [Fintype A] [Fintype B] [∀ b, Fintype (V b)]
 theorem sum_profile_contribution (v sym stab : ℕ) (hv : v ≤ Fintype.card A)
     (hsize : Fintype.card (Σ b, V b) = Fintype.card A)
     (h : ∀ b, Nonempty (V b)) (hsym : 0 < sym) (hstab : 0 < stab)
-    (w : AnchoredCore A r → ℚ) (ok : ProfileTrees p → Prop) (w₀ : ℚ)
-    (hcharts : ∀ C : AnchoredCore A r, Nonempty (ProfileChart p C) →
-      Nat.card (ProfileChart p C) = (Fintype.card A-v).factorial * sym * stab)
-    (hw : ∀ (t : ProfileTrees p) (e : (Σ b, V b) ≃ A),
+    (w : AnchoredCore A r → ℚ) (ok : qT p → Prop) (w₀ : ℚ)
+    (hcharts : ∀ C : AnchoredCore A r, Nonempty (qE p C) →
+      Nat.card (qE p C) = (Fintype.card A-v).factorial * sym * stab)
+    (hw : ∀ (t : qT p) (e : (Σ b, V b) ≃ A),
       w (coreFromProfile p t e) = if ok t then w₀ else 0) :
     (∑ C ∈ @Finset.univ (AnchoredCore A r) (Fintype.ofFinite _),
-      if Nonempty (ProfileChart p C) then w C else 0) =
+      if Nonempty (qE p C) then w C else 0) =
       ((Fintype.card A).descFactorial v : ℚ) *
-        Nat.card {t : ProfileTrees p // ok t} * w₀ / (sym * stab : ℕ) := by
+        Nat.card {t : qT p // ok t} * w₀ / (sym * stab : ℕ) := by
   let m := (Fintype.card A-v).factorial * sym * stab
   have hm : m ≠ 0 := Nat.ne_of_gt (Nat.mul_pos
     (Nat.mul_pos (Nat.factorial_pos _) hsym) hstab)
   rw [sum_charted_profiles p hsize h m hm w (fun t => if ok t then w₀ else 0) hcharts hw]
   rw [← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul]
   have hcard :
-      (Finset.univ.filter ok : Finset (ProfileTrees p)).card = Nat.card {t : ProfileTrees p // ok t} := by
+      (Finset.univ.filter ok : Finset (qT p)).card = Nat.card {t : qT p // ok t} := by
     rw [Nat.card_eq_fintype_card,Fintype.card_subtype]
   rw [hcard]
   have hfact : ((Fintype.card A).factorial : ℚ) =
@@ -10859,9 +10859,9 @@ namespace A355997.Local
 open SimpleGraph
 open scoped Classical BigOperators
 theorem profile_pool {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {ps : List Piece}
-    (hm : ps ∈ pieceCostSet r) : ps ⊆ shapes r := by
-  have H := shapeFieldsCertificate_holds r hr.1 hr.2
-  simp only [shapeFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at H
+    (hm : ps ∈ qR r) : ps ⊆ shapes r := by
+  have H := qo r hr.1 hr.2
+  simp only [qv,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at H
   have h p (hp : p ∈ shapes r) : 0 < pieceCost p := by
     unfold pieceCost
     have hh := H.2 p hp
@@ -10869,7 +10869,7 @@ theorem profile_pool {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {ps : List Piece}
   exact ((mem_pieceMultisets _ _ h).mp hm).1.subset
 
 theorem profile_size_census {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {ps : List Piece}
-    (hm : ps ∈ pieceCostSet r) :
+    (hm : ps ∈ qR r) :
     (ps.map (·.shape.length)).sum = r+3+ps.length ∧
       0 < symmetry ps ∧ 0 < (ps.map Piece.stabilizer).prod := by
   have hh := profileFieldsCertificate_holds r hr.1 hr.2
@@ -10879,11 +10879,11 @@ theorem profile_size_census {r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {ps : List Piec
   exact ⟨h.1.1.2,h.1.2,h.2⟩
 
 theorem profile_chart_edge_count {n r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {ps : List Piece}
-    (hm : ps ∈ pieceCostSet r) {C : AnchoredCore (Fin n) r}
-    (e : ProfileChart (fullPieceEmbedding (n := n) hr (profile_pool hr hm)) C) :
+    (hm : ps ∈ qR r) {C : AnchoredCore (Fin n) r}
+    (e : qE (qA (n := n) hr (profile_pool hr hm)) C) :
     Nat.card C.graph.edgeSet = r+3 := by
   let hp := profile_pool hr hm
-  let q := profileChartBlocks C (fullPieceEmbedding hr hp) e
+  let q := profileChartBlocks C (qA hr hp) e
     (fun b => Fin.pos_iff_nonempty.mp (fullPieceShape_nonempty hr hp b))
   have hb := profileChart_card_bound hr hp e
   have hcomp := Nat.card_congr q
@@ -10891,44 +10891,44 @@ theorem profile_chart_edge_count {n r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3) {ps : Li
     Nat.card C.graph.ConnectedComponent at hcomp
   rw [Nat.card_sum,Nat.card_fin,Nat.card_fin,(profile_size_census hr hm).1] at hcomp
   rw [(profile_size_census hr hm).1] at hb
-  have hf := forest_edge_card C.forest
+  have hf := zK C.forest
   rw [Nat.card_fin] at hf
   omega
 
 theorem profile_charted_proper_sum {n r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
-    {ps : List Piece} (hps : ps ∈ pieceCostSet r) :
+    {ps : List Piece} (hps : ps ∈ qR r) :
     (∑ C ∈ @Finset.univ (AnchoredCore (Fin n) r) (Fintype.ofFinite _),
-      if Nonempty (ProfileChart (fullPieceEmbedding (n := n) hr (profile_pool hr hps)) C)
-        ∧ ProperCore C then coreForestContribution C else 0) =
-      localCoreContrib n r ps := by
+      if Nonempty (qE (qA (n := n) hr (profile_pool hr hps)) C)
+        ∧ zv C then coreForestContribution C else 0) =
+      zZ n r ps := by
   let hp := profile_pool hr hps
-  let p := fullPieceEmbedding (n := n) hr hp
+  let p := qA (n := n) hr hp
   let v := r+3+ps.length
   have ⟨hv,hs,ht⟩ := profile_size_census hr hps
-  let h (b : fullPieceIndex n ps) := Fin.pos_iff_nonempty.mp (fullPieceShape_nonempty hr hp b)
+  let h (b : qD n ps) := Fin.pos_iff_nonempty.mp (fullPieceShape_nonempty hr hp b)
   by_cases hnv : v ≤ n
-  · have hsize : Fintype.card (Σ b, FullPieceVertex (n := n) (ps := ps) b) =
+  · have hsize : Fintype.card (Σ b, qF (n := n) (ps := ps) b) =
         Fintype.card (Fin n) := by
       rw [Fintype.card_fin,card_fullPieceVertices n ps (hv ▸ hnv)]
-    let w (C : AnchoredCore (Fin n) r) := if ProperCore C then coreForestContribution C else 0
+    let w (C : AnchoredCore (Fin n) r) := if zv C then coreForestContribution C else 0
     let ok := properProfileTree (n := n) hr hp
     let w₀ := profileForestTotal n r ps
     have hcount := properProfileTree_natCard (n := n) hr hp hps
-    have hh (C : AnchoredCore (Fin n) r) (hc : Nonempty (ProfileChart p C)) :
-        Nat.card (ProfileChart p C) = (Fintype.card (Fin n)-v).factorial * symmetry ps *
+    have hh (C : AnchoredCore (Fin n) r) (hc : Nonempty (qE p C)) :
+        Nat.card (qE p C) = (Fintype.card (Fin n)-v).factorial * symmetry ps *
           (ps.map Piece.stabilizer).prod := by
       obtain ⟨e⟩ := hc
       rw [exactFullProfileChart_count hr hp C (profile_chart_edge_count hr hps e) e,hv,Fintype.card_fin]
-    have hw (t : ProfileTrees p) (e : (Σ b, FullPieceVertex (n := n) (ps := ps) b) ≃ Fin n) :
+    have hw (t : qT p) (e : (Σ b, qF (n := n) (ps := ps) b) ≃ Fin n) :
         w (coreFromProfile p t e) = if ok t then w₀ else 0 := by
-      have hk : ProperCore (coreFromProfile p t e) ↔ ok t := by
-        unfold ProperCore ok properProfileTree
+      have hk : zv (coreFromProfile p t e) ↔ ok t := by
+        unfold zv ok properProfileTree
         exact forall_congr' (fun i => by rw [profileCore_color_count p h t e i])
       unfold w
       rw [hk]
       by_cases ht' : ok t
       · simp only [if_pos ht']
-        have hp' : nontrivialTreeAssignments r ps ≠ 0 := by
+        have hp' : qB r ps ≠ 0 := by
           rw [← hcount]
           exact Nat.ne_of_gt (Nat.card_pos_iff.mpr ⟨⟨⟨t,ht'⟩⟩,inferInstance⟩)
         let ch := chartFromProfile p t e
@@ -10936,18 +10936,18 @@ theorem profile_charted_proper_sum {n r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
       · simp only [if_neg ht']
     calc
       _ = ∑ C ∈ @Finset.univ (AnchoredCore (Fin n) r) (Fintype.ofFinite _),
-          if Nonempty (ProfileChart p C) then w C else 0 := by
+          if Nonempty (qE p C) then w C else 0 := by
             apply Finset.sum_congr rfl
             intro C _
-            by_cases h' : Nonempty (ProfileChart p C) <;> simp [w,h',p]
-      _ = (n.descFactorial v : ℚ) * (nontrivialTreeAssignments r ps : ℚ) * w₀ /
+            by_cases h' : Nonempty (qE p C) <;> simp [w,h',p]
+      _ = (n.descFactorial v : ℚ) * (qB r ps : ℚ) * w₀ /
           (symmetry ps * (ps.map Piece.stabilizer).prod : ℕ) := by
-            simpa only [Fintype.card_fin,show Nat.card {t : ProfileTrees p // ok t} = _ from hcount] using
+            simpa only [Fintype.card_fin,show Nat.card {t : qT p // ok t} = _ from hcount] using
               sum_profile_contribution p v (symmetry ps) ((ps.map Piece.stabilizer).prod)
               (by simpa only [Fintype.card_fin] using hnv) hsize h hs ht w ok w₀ hh hw
       _ = _ := by
-        unfold localCoreContrib
-        by_cases hc : nontrivialTreeAssignments r ps = 0
+        unfold zZ
+        by_cases hc : qB r ps = 0
         · simp [hc]
         rw [if_pos ⟨hc,hnv⟩]
         unfold w₀ profileForestTotal
@@ -10958,7 +10958,7 @@ theorem profile_charted_proper_sum {n r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
         intro F _
         unfold profileForestWeight localForestNumerator v
         ring
-  · rw [localCoreContrib,if_neg (fun hh => hnv hh.2)]
+  · rw [zZ,if_neg (fun hh => hnv hh.2)]
     refine Finset.sum_eq_zero (fun C _ => if_neg ?_)
     rintro ⟨⟨e⟩,_⟩
     apply hnv
@@ -10967,29 +10967,29 @@ theorem profile_charted_proper_sum {n r : ℕ} (hr : 1 ≤ r ∧ r ≤ 3)
     exact profileChart_card_bound hr hp e
 
 theorem properCoreSum_profile (n r : ℕ) (hr : 1 ≤ r ∧ r ≤ 3) :
-    properCoreSum n r = ((pieceCostSet r).map (localCoreContrib n r)).sum := by
+    properCoreSum n r = ((qR r).map (zZ n r)).sum := by
   let : Fintype (AnchoredCore (Fin n) r) := Fintype.ofFinite _
-  let P := {ps : List Piece // ps ∈ pieceCostSet r}
+  let P := {ps : List Piece // ps ∈ qR r}
   let W (p : P) (C : AnchoredCore (Fin n) r) :=
-    if Nonempty (ProfileChart (fullPieceEmbedding (n := n) hr (profile_pool hr p.property)) C)
-      ∧ ProperCore C then coreForestContribution C else 0
-  have hnd : (pieceCostSet r).Nodup := by
+    if Nonempty (qE (qA (n := n) hr (profile_pool hr p.property)) C)
+      ∧ zv C then coreForestContribution C else 0
+  have hnd : (qR r).Nodup := by
     have h := profileFieldsCertificate_holds r hr.1 hr.2
     simp only [profileFieldsCertificate,Bool.and_eq_true,decide_eq_true_eq] at h
     exact h.1
-  rw [listSum_member (pieceCostSet r) hnd (localCoreContrib n r)]
-  rw [show (∑ p : P, localCoreContrib n r p.val) =
+  rw [listSum_member (qR r) hnd (zZ n r)]
+  rw [show (∑ p : P, zZ n r p.val) =
     ∑ p : P, ∑ C : AnchoredCore (Fin n) r, W p C from
       Finset.sum_congr rfl (fun p _ => (profile_charted_proper_sum (n := n) hr p.property).symm)]
   rw [Finset.sum_comm]
   have hproper :
       properCoreSum n r =
-        ∑ C : AnchoredCore (Fin n) r, if ProperCore C ∧ Nat.card C.graph.edgeSet = r+3 then
+        ∑ C : AnchoredCore (Fin n) r, if zv C ∧ Nat.card C.graph.edgeSet = r+3 then
           coreForestContribution C else 0 := by
     classical
     let S := (Finset.univ : Finset (AnchoredCore (Fin n) r)).filter
-      (fun C => ProperCore C ∧ Nat.card C.graph.edgeSet = r+3)
-    let e : ProperCoreOfSize n r ≃ ↥S := Equiv.subtypeEquivRight (fun C => by simp [S])
+      (fun C => zv C ∧ Nat.card C.graph.edgeSet = r+3)
+    let e : zs n r ≃ ↥S := Equiv.subtypeEquivRight (fun C => by simp [S])
     unfold properCoreSum
     rw [← Finset.sum_filter]
     conv_rhs => rw [← Finset.sum_coe_sort]
@@ -10998,12 +10998,12 @@ theorem properCoreSum_profile (n r : ℕ) (hr : 1 ≤ r ∧ r ≤ 3) :
   rw [hproper]
   apply Finset.sum_congr rfl
   intro C _
-  by_cases hc : ProperCore C ∧ Nat.card C.graph.edgeSet = r+3
+  by_cases hc : zv C ∧ Nat.card C.graph.edgeSet = r+3
   · rw [if_pos hc]
     obtain ⟨ps,hps,hperm⟩ := coreShapeProfile_exists C hr hc.2
     let p : P := ⟨ps,hps⟩
     have hC (q : P) :
-        Nonempty (ProfileChart (fullPieceEmbedding (n := n) hr (profile_pool hr q.property)) C) ↔
+        Nonempty (qE (qA (n := n) hr (profile_pool hr q.property)) C) ↔
           (coreShapeList C hr hc.2).Perm q.val :=
       chart_nonempty_iff_profile C hr hc.2 (profile_pool hr q.property)
     symm
@@ -11092,7 +11092,7 @@ def validRows : List (ℕ × ℕ) :=
    (3, 7), (3, 8), (3, 9), (3, 10), (3, 11), (3, 12)]
 
 def paddedCoefficients : List (ℕ × ℕ × List ℚ) :=
-  coefficientRows.map fun (r, v, cs) => (r, v, cs ++ List.replicate (6 - cs.length) 0)
+  zm.map fun (r, v, cs) => (r, v, cs ++ List.replicate (6 - cs.length) 0)
 
 theorem localRows_eq_paddedCoefficients :
     validRows.map (fun (r, v) => (r, v, row r v)) = paddedCoefficients := by
@@ -11111,15 +11111,15 @@ theorem rawSum_from_localRows (n : ℕ) :
     (p.2.2.zipIdx.map fun (c,e) => rawTerm n p.1 p.2.1 e c).sum
   change ((validRows.map fun (r,v) => (r,v,row r v)).map total).sum = _
   rw [localRows_eq_paddedCoefficients]
-  simp [paddedCoefficients, coefficientRows, rawSum, total, List.zipIdx, rawTerm_zero]
+  simp [paddedCoefficients, zm, rawSum, total, List.zipIdx, rawTerm_zero]
 end A355997.Local
 namespace A355997.Local
 
 def supportsRows (r : ℕ) : Bool :=
-  (pieceCostSet r).all fun ps =>
-    nontrivialTreeAssignments r ps == 0 ||
+  (qR r).all fun ps =>
+    qB r ps == 0 ||
       ((validRows.contains (r, r + 3 + ps.length)) &&
-        (forestsFor r ps).all (fun F => F.length < 6))
+        (ql r ps).all (fun F => F.length < 6))
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
@@ -11127,8 +11127,8 @@ theorem local_support (r : ℕ) (h₁ : 1 ≤ r) (h₂ : r ≤ 3) : supportsRows
   interval_cases r <;> decide +kernel
 
 theorem local_support_piece {r : ℕ} (h₁ : 1 ≤ r) (h₂ : r ≤ 3) {ps : List Piece}
-    (hp : ps ∈ pieceCostSet r) (hc : nontrivialTreeAssignments r ps ≠ 0) :
-    (r, r + 3 + ps.length) ∈ validRows ∧ ∀ F ∈ forestsFor r ps, F.length < 6 := by
+    (hp : ps ∈ qR r) (hc : qB r ps ≠ 0) :
+    (r, r + 3 + ps.length) ∈ validRows ∧ ∀ F ∈ ql r ps, F.length < 6 := by
   have h := List.all_eq_true.mp (local_support r h₁ h₂) ps hp
   simpa [hc] using h
 end A355997.Local
@@ -11141,7 +11141,7 @@ theorem profileSizes_of_validRow {r v : ℕ} (hr : r ∈ Finset.Icc 1 3)
   interval_cases r <;> simpa [validRows, profileSizes] using hv
 
 theorem rawSum_eq_profileSum (n : ℕ) :
-    rawSum n = ∑ r ∈ Finset.Icc 1 3, ((pieceCostSet r).map (profileSum n r)).sum := by
+    rawSum n = ∑ r ∈ Finset.Icc 1 3, ((qR r).map (profileSum n r)).sum := by
   rw [← rawSum_from_localRows n]
   let f (r : ℕ) := ((profileSizes r).map fun v => ((row r v).zipIdx.map
     fun (c,e) => rawTerm n r v e c).sum).sum

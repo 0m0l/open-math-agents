@@ -1,466 +1,391 @@
 import OMAStatements.S_mo_431661
+import Mathlib
 
-/- Crux. For all real vector spaces X, real normed spaces Y and every nonempty convex
-S ⊆ X, if F is any proper filter on S, then there is a proper filter G
-on S such that for every A : X → Y preserving convex combinations,
-if for every continuous linear φ : Y → ℝ the values φ (A x) converge
-to zero along F, then A x converges in norm to zero along G.
-We use this simultaneously for the linear equations, evaluations,
-and differences from independent witnesses in the positive cone. -/
+/-! An isometric order embedding of the bidual into an ultrapower, extending
+the diagonal. Compare the local reflexivity theorem for cones of K.-D. Kürsten
+(Z. Anal. Anwend. 3 (1984), 245–262, Theorem 1, cited in desk note 1796243).
+Here we work directly with all finite families of tests. Separating the
+product of errors gives norm control on the linear relations and the positive
+parts without having to choose linear maps on finite dimensional subspaces. -/
 
-open Filter Topology OMA.S_mo_431661
-noncomputable section
-universe u v w
+open Filter Topology
 
-namespace LatticeApprox
+universe u
 
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
+namespace OMA.S_mo_431661
+variable {I E : Type u} [NormedAddCommGroup E]
 
-lemma finite_dual {ι : Type v} (L : (ι → E) →L[ℝ] ℝ) :
-    ∃ (s : Finset ι) (p : ι → StrongDual ℝ E), ∀ z, L z = ∑ i ∈ s, p i (z i) := by
-  classical
-  have h : L ⁻¹' Set.Iio 1 ∈ 𝓝 (0 : ι → E) :=
-    L.continuous.continuousAt.preimage_mem_nhds (Iio_mem_nhds (by simp))
-  rw [nhds_pi, Filter.mem_pi'] at h
-  obtain ⟨s, t, ht, hsub⟩ := h
-  have ker : ∀ z : ι → E, (∀ i ∈ s, z i = 0) → L z = 0 := by
-    intro z hz
-    by_contra hn
-    have hm : (L z)⁻¹ • z ∈ (↑s : Set ι).pi t := by
-      intro i hi
-      rw [Pi.smul_apply, hz i hi, smul_zero]
-      exact mem_of_mem_nhds (ht i)
-    have hb : L ((L z)⁻¹ • z) < 1 := hsub hm
-    rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hn] at hb
-    exact lt_irrefl _ hb
-  refine ⟨s, fun i => L.comp (ContinuousLinearMap.single ℝ (fun _ : ι => E) i), ?_⟩
-  intro z
-  have hz : L (z - ∑ i ∈ s, Pi.single i (z i)) = 0 := by
-    apply ker
-    intro i hi
-    simp [Finset.sum_apply, Pi.single_apply, hi]
-  rw [map_sub, map_sum, sub_eq_zero] at hz
-  exact hz
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/42402adb13ebe60f3053d4b612255ca156769c5e/proofs/mo-391675.lean#L8-L19 (via LTS Wiki)
+private theorem goldSep {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] (C : Set (WeakDual ℝ E))
+    (hC : Convex ℝ C) (hCc : IsClosed C) (g : WeakDual ℝ E) (hg : g ∉ C) :
+    ∃ (x : E) (u : ℝ), (∀ a ∈ C, a x < u) ∧ u < g x := by
+  have : LocallyConvexSpace ℝ (WeakDual ℝ E) := WeakBilin.locallyConvexSpace
+  obtain ⟨φ, u, h1, h2⟩ := geometric_hahn_banach_closed_point hC hCc hg
+  obtain ⟨x, hx⟩ := LinearMap.dualEmbedding_surjective (topDualPairing ℝ E) φ
+  refine ⟨x, u, fun a ha => ?_, ?_⟩
+  · have := h1 a ha
+    rw [← hx] at this
+    exact this
+  · rw [← hx] at h2
+    exact h2
 
-lemma proper_comap {α : Type u} {Y : Type v} [TopologicalSpace Y]
-    {f : α → Y} {y : Y} (h : y ∈ closure (Set.range f)) :
-    (comap f (𝓝 y)).NeBot := by
-  apply Filter.comap_neBot
-  intro s hs
-  obtain ⟨_, hs', x, rfl⟩ := mem_closure_iff_nhds.mp h s hs
-  exact ⟨x, hs'⟩
-
-variable {X : Type v} [AddCommGroup X] [Module ℝ X]
-
-def Aff (A : X → E) : Prop :=
-  ∀ (x y : X) (a b : ℝ), a + b = 1 → A (a • x + b • y) = a • A x + b • A y
-
-lemma upgrade (Y : Type w) [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    {S : Set X} (hc : Convex ℝ S) (F : Filter S) [F.NeBot] :
-    ∃ G : Filter S, G.NeBot ∧ ∀ A : X → Y, Aff A →
-      (∀ p : StrongDual ℝ Y, Tendsto (fun x : S => p (A x)) F (𝓝 0)) →
-      Tendsto (fun x : S => A x) G (𝓝 0) := by
-  let ι := {A : X → Y // Aff A ∧
-    ∀ p : StrongDual ℝ Y, Tendsto (fun x : S => p (A x)) F (𝓝 0)}
-  let f : S → ι → Y := fun x A => A.val x
-  have cv : Convex ℝ (Set.range f) := by
-    rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ a b ha hb hab
-    refine ⟨⟨_, hc x.property y.property ha hb hab⟩, ?_⟩
-    funext A
-    exact A.property.1 x y a b hab
-  have hz : (0 : ι → Y) ∈ closure (Set.range f) := by
-    by_contra hn
-    obtain ⟨L, r, hr, h0⟩ := geometric_hahn_banach_closed_point cv.closure isClosed_closure hn
-    obtain ⟨s, p, hp⟩ := finite_dual L
-    have lim : Tendsto (fun x => L (f x)) F (𝓝 0) := by
-      simp only [hp]
-      simpa using (tendsto_finsetSum (f := fun i x => p i (f x i))
-        (a := fun _ => (0 : ℝ)) s (fun i _ => i.property.2 (p i)))
-    rw [map_zero] at h0
-    obtain ⟨x, hx⟩ := (lim.eventually (Ioi_mem_nhds h0)).exists
-    exact (lt_asymm hx (hr _ (subset_closure (Set.mem_range_self x))))
-  refine ⟨comap f (𝓝 0), proper_comap hz, ?_⟩
-  intro A ha h
-  exact tendsto_pi_nhds.mp (tendsto_comap (f := f) (x := 𝓝 0)) ⟨A, ha, h⟩
-
-abbrev DD (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] :=
-  StrongDual ℝ (StrongDual ℝ E)
-
-def Supports (S : Set E) (ξ : DD E) : Prop :=
-  ∀ (p : StrongDual ℝ E) (r : ℝ), (∀ x ∈ S, p x ≤ r) → ξ p ≤ r
-
-lemma weak_filter {S : Set E} (hc : Convex ℝ S) {ξ : DD E} (hξ : Supports S ξ) :
-    ∃ F : Filter S, F.NeBot ∧ ∀ p : StrongDual ℝ E,
-      Tendsto (fun x : S => p x) F (𝓝 (ξ p)) := by
-  let f : S → StrongDual ℝ E → ℝ := fun x p => p x
-  have cv : Convex ℝ (Set.range f) := by
-    rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ a b ha hb hab
-    refine ⟨⟨_, hc x.property y.property ha hb hab⟩, ?_⟩
-    funext p
-    exact (map_add p _ _).trans (congrArg₂ (· + ·) (map_smul p a x.val) (map_smul p b y.val))
-  have hz : (fun p => ξ p) ∈ closure (Set.range f) := by
-    by_contra hn
-    obtain ⟨L, r, hr, h0⟩ := geometric_hahn_banach_closed_point cv.closure isClosed_closure hn
-    obtain ⟨s, q, hq⟩ := finite_dual L
-    have eq (z : StrongDual ℝ E → ℝ) : L z = ∑ p ∈ s, q p 1 * z p := by
-      rw [hq]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      simpa [smul_eq_mul, mul_comm] using (map_smul (q p) (z p) (1 : ℝ))
-    let p : StrongDual ℝ E := ∑ i ∈ s, q i 1 • i
-    have hb : ξ p ≤ r := by
-      apply hξ
+set_option maxHeartbeats 800000 in
+/-- A bounded simultaneous version of Goldstine's theorem. Separate a point from
+the weak-star closure of the appropriate ball and represent the separator by
+evaluation. One product filter then gives all the required limits. -/
+theorem goldFilter (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] :
+    ∃ F : Filter (StrongDual ℝ (StrongDual ℝ E) → E), F.NeBot ∧
+      {f | ∀ ξ, ‖f ξ‖ ≤ ‖ξ‖} ∈ F ∧
+      ∀ (ξ : StrongDual ℝ (StrongDual ℝ E)) (φ : StrongDual ℝ E),
+      Tendsto (fun f => φ (f ξ)) F (𝓝 (ξ φ)) := by
+  let J : E →ₗ[ℝ] WeakDual ℝ (StrongDual ℝ E) :=
+    StrongDual.toWeakDual.toLinearMap.comp (NormedSpace.inclusionInDoubleDual ℝ E).toLinearMap
+  let F := fun ξ : StrongDual ℝ (StrongDual ℝ E) => comap J (𝓝 (StrongDual.toWeakDual ξ))
+  let B := fun ξ : StrongDual ℝ (StrongDual ℝ E) => Metric.closedBall (0 : E) ‖ξ‖
+  refine ⟨Filter.pi F ⊓ principal (Set.pi Set.univ B), ?_, ?_, ?_⟩
+  · apply pi_inf_principal_univ_pi_neBot.mpr
+    intro ξ
+    unfold F
+    rw [neBot_inf_comap_iff_map', map_principal]
+    change ClusterPt (StrongDual.toWeakDual ξ) (principal (J '' B ξ))
+    rw [← mem_closure_iff_clusterPt]
+    by_contra h
+    have cv : Convex ℝ (J '' B ξ) := (convex_closedBall (0 : E) ‖ξ‖).linear_image J
+    obtain ⟨φ, c, hl, hξ⟩ := goldSep _ cv.closure isClosed_closure _ h
+    have sep (x : E) (hx : ‖x‖ ≤ ‖ξ‖) : φ x < c := by
+      have hx' : x ∈ B ξ := by simpa [B] using hx
+      have ht := hl (J x) (subset_closure (Set.mem_image_of_mem J hx'))
+      exact ht
+    have hnξ : 0 ≤ ‖ξ‖ := norm_nonneg ξ
+    have hc : 0 ≤ c := by simpa using (sep 0 (by simpa only [norm_zero] using hnξ)).le
+    have hb : ‖‖ξ‖ • φ‖ ≤ c := by
+      apply ContinuousLinearMap.opNorm_le_of_unit_norm hc
       intro x hx
-      have hh := (hr (f ⟨x, hx⟩) (subset_closure (Set.mem_range_self _))).le
-      rw [eq] at hh
-      simpa [p, f, ContinuousLinearMap.sum_apply, smul_eq_mul] using hh
-    apply (not_lt_of_ge hb)
-    rw [eq] at h0
-    simpa [p, map_sum, smul_eq_mul] using h0
-  refine ⟨comap f (𝓝 (fun p => ξ p)), proper_comap hz, ?_⟩
-  exact tendsto_pi_nhds.mp tendsto_comap
+      have hn : ‖‖ξ‖ • x‖ ≤ ‖ξ‖ := by
+        rw [norm_smul, hx, mul_one, Real.norm_of_nonneg hnξ]
+      have h₁ := sep _ hn
+      have h₂ := sep (-(‖ξ‖ • x)) (by simpa using hn)
+      rw [map_neg] at h₂
+      rw [smul_apply, ← map_smul, Real.norm_eq_abs]
+      exact abs_le.mpr ⟨neg_le.mp h₂.le, h₁.le⟩
+    rw [norm_smul, Real.norm_of_nonneg hnξ] at hb
+    have hgt : c < ξ φ := hξ
+    have hnorm := ξ.le_opNorm φ
+    rw [Real.norm_eq_abs] at hnorm
+    exact hgt.not_ge ((le_abs_self _).trans (hnorm.trans hb))
+  · apply mem_of_superset (mem_inf_of_right (mem_principal_self (Set.pi Set.univ B)))
+    intro f hf ξ
+    simpa [B] using hf ξ (Set.mem_univ ξ)
+  · intro ξ φ
+    have he : Tendsto (fun f => f ξ) (Filter.pi F ⊓ principal (Set.pi Set.univ B)) (F ξ) :=
+      (tendsto_eval_pi F ξ).mono_left inf_le_left
+    have hj : Tendsto (fun f : StrongDual ℝ (StrongDual ℝ E) → E => J (f ξ)) _ (𝓝 (StrongDual.toWeakDual ξ)) :=
+      tendsto_comap.comp he
+    exact ((WeakDual.eval_continuous φ).tendsto _).comp hj
+open scoped Pointwise in
+/-- Finite simultaneous approximation in norm from one-sided scalar tests.
+Separate the product of all errors from zero and split its separating
+functional into a sum of coordinate functionals. -/
+theorem simultaneous {X Y : Type u} [AddCommGroup X] [Module ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {F : Filter X} [F.NeBot] {S : Set X}
+    (hS : Convex ℝ S) (hF : S ∈ F) {ι : Type u} [Fintype ι]
+    (v : ι → X →ₗ[ℝ] Y) (T : ι → Set Y) (hT : ∀ i, Convex ℝ (T i))
+    (h : ∀ i (φ : Y →L[ℝ] ℝ) (ε : ℝ), 0 < ε →
+      ∃ y ∈ T i, ∀ᶠ x in F, φ (v i x) < φ y + ε)
+    (ε : ℝ) (hε : 0 < ε) : ∃ x ∈ S, ∀ i, ∃ y ∈ T i, ‖v i x - y‖ < ε := by
+  classical
+  let V : X →ₗ[ℝ] (ι → Y) := LinearMap.pi v
+  let A : Set (ι → Y) := V '' S - Set.univ.pi T
+  have hA : Convex ℝ A :=
+    (hS.linear_image V).sub (convex_pi fun i _ => hT i)
+  have hzero : (0 : ι → Y) ∈ closure A := by
+    by_contra out
+    obtain ⟨f, a, ha, hsep⟩ :=
+      geometric_hahn_banach_point_closed hA.closure isClosed_closure out
+    rw [map_zero] at ha
+    let δ := a / (Fintype.card ι + 1 : ℝ)
+    have hδ : 0 < δ := by unfold δ; positivity
+    let g (i : ι) : Y →L[ℝ] ℝ := f.comp (ContinuousLinearMap.single ℝ (fun _ : ι => Y) i)
+    choose y hy hy' using fun i => h i (g i) δ hδ
+    have hev : ∀ᶠ x in F, ∀ i, g i (v i x) < g i (y i) + δ :=
+      Filter.eventually_all.mpr hy'
+    obtain ⟨x, hx, hx'⟩ := ((show ∀ᶠ x in F, x ∈ S from hF).and hev).exists
+    have hmem : V x - y ∈ A := ⟨V x, ⟨x, hx, rfl⟩, y, fun i _ => hy i, rfl⟩
+    have hsum : f (V x - y) ≤ a := by
+      calc
+        f (V x - y) = ∑ i, g i ((V x - y) i) :=
+          (ContinuousLinearMap.sum_comp_single ℝ (fun _ : ι => Y) f (V x - y)).symm
+        _ ≤ ∑ _i : ι, δ := by
+          apply Finset.sum_le_sum
+          intro i _
+          change g i (v i x - y i) ≤ δ
+          rw [map_sub]
+          linarith [hx' i]
+        _ ≤ a := by
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+          have heq : δ * (Fintype.card ι + 1 : ℝ) = a :=
+            div_mul_cancel₀ _ (by positivity)
+          linarith
+    exact (hsep _ (subset_closure hmem)).not_ge hsum
+  obtain ⟨_, ⟨_, ⟨x, hx, rfl⟩, y, hy, rfl⟩, hdist⟩ :=
+    Metric.mem_closure_iff.mp hzero ε hε
+  rw [dist_zero_left] at hdist
+  exact ⟨x, hx, fun i => ⟨y i, hy i (Set.mem_univ i), (pi_norm_lt_iff hε).mp hdist i⟩⟩
 
-lemma upgrade_two (Y : Type w) [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    {S : Set X} (hc : Convex ℝ S) (F : Filter S) [F.NeBot] :
-    ∃ G : Filter S, G.NeBot ∧
-      (∀ A : X → Y, Aff A →
-        (∀ p : StrongDual ℝ Y, Tendsto (fun x : S => p (A x)) F (𝓝 0)) →
-        Tendsto (fun x : S => A x) G (𝓝 0)) ∧
-      ∀ A : X → ℝ, Aff A → Tendsto (fun x : S => A x) F (𝓝 0) →
-        Tendsto (fun x : S => A x) G (𝓝 0) := by
-  obtain ⟨G, hG, hg⟩ := upgrade (Y × ℝ) hc F
-  refine ⟨G, hG, ?_, ?_⟩
-  · intro A ha h
-    let i := ContinuousLinearMap.inl ℝ Y ℝ
-    have ht := hg (fun x => i (A x)) (by
-      intro x y a b hab
-      simp only [ha x y a b hab, map_add, map_smul]) (fun p => h (p.comp i))
-    exact (continuous_fst.tendsto (0 : Y × ℝ)).comp ht
-  · intro A ha h
-    let i := ContinuousLinearMap.inr ℝ Y ℝ
-    have ht := hg (fun x => i (A x)) (by
-      intro x y a b hab
-      simp only [ha x y a b hab, map_add, map_smul]) (by
-        intro p
-        simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, map_zero] using
-          (p.comp i).continuous.continuousAt.tendsto.comp h)
-    exact (continuous_snd.tendsto (0 : Y × ℝ)).comp ht
 
-section QuotientFacts
+/-- A fine ultrafilter over finite families of scalar-tested convex constraints.
+The natural number controls precision and ensures the ultrafilter is free. -/
+theorem realizeTests {X Y : Type u} [AddCommGroup X] [Module ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {F : Filter X} [F.NeBot] {S : Set X}
+    (hS : Convex ℝ S) (hF : S ∈ F) :
+    ∃ (I : Type u) (U : Ultrafilter I),
+      (∀ i : I, ({i} : Set I) ∉ (U : Filter I)) ∧
+      ∃ f : I → X, (∀ i, f i ∈ S) ∧
+        ∀ (v : X →ₗ[ℝ] Y) (T : Set Y), Convex ℝ T →
+          (∀ (φ : Y →L[ℝ] ℝ) (ε : ℝ), 0 < ε →
+            ∃ y ∈ T, ∀ᶠ x in F, φ (v x) < φ y + ε) →
+          ∀ ε : ℝ, 0 < ε → ∀ᶠ i in (U : Filter I), ∃ y ∈ T, ‖v (f i) - y‖ < ε := by
+  classical
+  let C := {p : (X →ₗ[ℝ] Y) × Set Y // Convex ℝ p.2 ∧
+    ∀ (φ : Y →L[ℝ] ℝ) (ε : ℝ), 0 < ε → ∃ y ∈ p.2, ∀ᶠ x in F, φ (p.1 x) < φ y + ε}
+  let I := Finset C × ℕ
+  let U : Ultrafilter I := Ultrafilter.of atTop
+  have fine (i : I) : ∀ᶠ j in (U : Filter I), i ≤ j :=
+    (eventually_ge_atTop i).filter_mono (Ultrafilter.of_le _)
+  refine ⟨I, U, ?_, ?_⟩
+  · intro i hi
+    obtain ⟨j, hj, hj'⟩ := ((show ∀ᶠ j in (U : Filter I), j = i from hi).and
+      (fine (∅, i.2 + 1))).exists
+    subst j
+    exact (Nat.not_succ_le_self _) hj'.2
+  let δ (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have realize (i : I) : ∃ x ∈ S, ∀ c : i.1, ∃ y ∈ c.val.val.2,
+      ‖c.val.val.1 x - y‖ < δ i.2 :=
+    simultaneous hS hF (fun c : i.1 => c.val.val.1) (fun c => c.val.val.2)
+      (fun c => c.val.property.1) (fun c => c.val.property.2) _ (by unfold δ; positivity)
+  choose f hf happrox using realize
+  refine ⟨f, hf, ?_⟩
+  intro v T hT h ε hε
+  let c : C := ⟨(v,T), hT, h⟩
+  have ht : Tendsto δ atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (ht.eventually_lt_const hε)
+  filter_upwards [fine ({c}, N)] with i hi
+  obtain ⟨y, hy, hdist⟩ := happrox i ⟨c, hi.1 (Finset.mem_singleton_self c)⟩
+  exact ⟨y, hy, hdist.trans (hN i.2 hi.2)⟩
 
-variable {I : Type u} {U : Ultrafilter I}
-  {f g k : BoundedFamily I E}
+/-- Equality of the classes is precisely convergence of the difference to zero. -/
+private theorem ultraClassEq (U : Ultrafilter I) (p q : BoundedFamily I E) :
+    classOf U p = classOf U q ↔
+      Tendsto (fun i => p i - q i) (U : Filter I) (𝓝 0) := by
+  constructor
+  · intro h
+    replace h := Quot.eqvGen_exact h
+    induction h with
+    | rel p q h => exact tendsto_zero_iff_norm_tendsto_zero.mpr h
+    | refl p => simp
+    | symm p q _ h => simpa only [neg_sub, neg_zero] using h.neg
+    | trans p q r _ _ h k => simpa only [sub_add_sub_cancel, add_zero] using h.add k
+  · intro h
+    exact Quot.sound (tendsto_zero_iff_norm_tendsto_zero.mp h)
 
-def Near (U : Ultrafilter I) (f g : BoundedFamily I E) : Prop :=
-  Tendsto (fun i => f i - g i) (U : Filter I) (𝓝 0)
+/-- The weak-star values of the images of the bidual do not depend on the
+representatives chosen in the ultrapower. -/
+private theorem ultraEvaluation [NormedSpace ℝ E] {U : Ultrafilter I}
+    {p q : BoundedFamily I E} (h : classOf U p = classOf U q)
+    (φ : StrongDual ℝ E) {r : ℝ}
+    (hp : Tendsto (fun i => φ (p i)) (U : Filter I) (𝓝 r)) :
+    Tendsto (fun i => φ (q i)) (U : Filter I) (𝓝 r) := by
+  have h0 := (φ.continuous.tendsto 0).comp ((ultraClassEq U p q).mp h)
+  simpa only [Function.comp_def, map_sub, map_zero, sub_sub_cancel, sub_zero] using hp.sub h0
 
-lemma Near.symm (h : Near U f g) : Near U g f := by
-  unfold Near at *
-  simpa only [neg_zero, neg_sub] using h.neg
-
-lemma Near.trans (h : Near U f g) (h' : Near U g k) : Near U f k := by
-  unfold Near at *
-  simpa only [zero_add, sub_add_sub_cancel] using h.add h'
-
-lemma near_eq (h : Near U f g) : classOf U f = classOf U g :=
-  Quot.sound (show NormNull U (f - g) from tendsto_zero_iff_norm_tendsto_zero.mp h)
-
-lemma eq_near (h : classOf U f = classOf U g) : Near U f g := by
-  let P : Ultrapower U E → Prop := Quot.lift (Near U f) (by
-    intro a b hab
-    have hh : Near U a b := tendsto_zero_iff_norm_tendsto_zero.mpr hab
-    exact propext ⟨fun ha => ha.trans hh, fun hb => hb.trans hh.symm⟩)
-  change P (classOf U g)
-  rw [← h]
-  change Near U f f
-  simp [Near, tendsto_const_nhds]
-
-lemma Near.add {f' g' : BoundedFamily I E} (h : Near U f g) (h' : Near U f' g') :
-    Near U (f + f') (g + g') := by
-  unfold Near at *
-  have hsum := h.add h'
-  rw [zero_add] at hsum
-  apply hsum.congr'
-  exact Eventually.of_forall fun i => by
-    change f i - g i + (f' i - g' i) = f i + f' i - (g i + g' i)
+/-- Pass from simultaneous approximations to a linear order isometry. -/
+theorem passToQuotient {E : Type u} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+    [NormedSpace ℝ E] [PosSMulMono ℝ E] [HasSolidNorm E] [CompleteSpace E]
+    {I : Type u} (U : Ultrafilter I) (hU : ∀ i : I, ({i} : Set I) ∉ (U : Filter I))
+    (f : I → StrongDual ℝ (StrongDual ℝ E) → E)
+    (hb : ∀ i ξ, ‖f i ξ‖ ≤ ‖ξ‖)
+    (hd : ∀ x : E, Tendsto (fun i => f i (NormedSpace.inclusionInDoubleDual ℝ E x)) (U : Filter I) (𝓝 x))
+    (ha : ∀ ξ η, Tendsto (fun i => f i (ξ+η) - (f i ξ + f i η)) (U : Filter I) (𝓝 0))
+    (hs : ∀ (a : ℝ) ξ, Tendsto (fun i => f i (a • ξ) - a • f i ξ) (U : Filter I) (𝓝 0))
+    (ho : ∀ ξ η, BidualLE ξ η → Tendsto (fun i => ‖(f i ξ - f i η) ⊔ 0‖) (U : Filter I) (𝓝 0))
+    (hw : ∀ ξ (φ : StrongDual ℝ E), Tendsto (fun i => φ (f i ξ)) (U : Filter I) (𝓝 (ξ φ))) :
+      ∃ (I : Type u) (U : Ultrafilter I),
+        (∀ i : I, ({i} : Set I) ∉ (U : Filter I)) ∧
+        ∃ j : StrongDual ℝ (StrongDual ℝ E) → Ultrapower U E,
+          (∀ x : E, j (NormedSpace.inclusionInDoubleDual ℝ E x) = diagonal U x) ∧
+          (∀ ξ η (f g : BoundedFamily I E),
+            (j ξ = classOf U f ∧ j η = classOf U g → j (ξ + η) = classOf U (f + g))) ∧
+          (∀ (a : ℝ) ξ (f : BoundedFamily I E),
+            (j ξ = classOf U f → j (a • ξ) = classOf U (a • f))) ∧
+          (∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ ξ,
+            ∃ r : ℝ, HasUltrapowerNorm U (j ξ) r ∧ c * ‖ξ‖ ≤ r ∧ r ≤ C * ‖ξ‖) ∧
+          (∀ ξ η, (UltrapowerLE U (j ξ) (j η) ↔ BidualLE ξ η)) := by
+  let _ : TopologicalSpace I := ⊥
+  let b : StrongDual ℝ (StrongDual ℝ E) → BoundedFamily I E := fun ξ =>
+    @BoundedContinuousFunction.mkOfBound I E ⊥ _ ⟨fun i => f i ξ, continuous_bot⟩
+      (‖ξ‖ + ‖ξ‖) (by
+        intro i k
+        rw [dist_eq_norm]
+        exact (norm_sub_le (f i ξ) (f k ξ)).trans (add_le_add (hb i ξ) (hb k ξ)))
+  refine ⟨I, U, hU, fun ξ => classOf U (b ξ), ?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    exact (ultraClassEq U _ _).mpr (tendsto_sub_nhds_zero_iff.mpr (hd x))
+  · rintro ξ η p q ⟨hp, hq⟩
+    apply (ultraClassEq U _ _).mpr
+    have h := (ha ξ η).add (((ultraClassEq U (b ξ) p).mp hp).add
+      ((ultraClassEq U (b η) q).mp hq))
+    rw [add_zero, add_zero] at h
+    refine h.congr' (Eventually.of_forall (fun i => ?_))
+    change (f i (ξ + η) - (f i ξ + f i η)) + ((f i ξ - p i) + (f i η - q i)) =
+      f i (ξ + η) - (p i + q i)
     abel
-
-lemma Near.smul (a : ℝ) (h : Near U f g) : Near U (a • f) (a • g) := by
-  unfold Near at *
-  have hs := h.const_smul a
-  rw [smul_zero] at hs
-  exact hs.congr' (Eventually.of_forall fun i => smul_sub a (f i) (g i))
-
-lemma Near.eval (h : Near U f g) {p : StrongDual ℝ E} {r : ℝ}
-    (hf : Tendsto (fun i => p (f i)) (U : Filter I) (𝓝 r)) :
-    Tendsto (fun i => p (g i)) (U : Filter I) (𝓝 r) := by
-  have hd : Tendsto (fun i => p (f i - g i)) (U : Filter I) (𝓝 (p 0)) :=
-    (p.continuous.tendsto _).comp h
-  simpa only [map_zero, map_sub, sub_zero, sub_sub_cancel] using hf.sub hd
-
-end QuotientFacts
-
-section Limits
-
-variable {I : Type u} {U : Ultrafilter I}
-
-lemma norm_limit (ξ : DD E) (f : BoundedFamily I E)
-    (h : ∀ i, ‖f i‖ ≤ ‖ξ‖)
-    (hv : ∀ p : StrongDual ℝ E, Tendsto (fun i => p (f i)) (U : Filter I) (𝓝 (ξ p))) :
-    HasUltrapowerNorm U (classOf U f) ‖ξ‖ := by
-  let m := fun i => ‖f i‖
-  have hm : (Ultrafilter.map m U : Filter ℝ) ≤ 𝓟 (Set.Icc 0 ‖ξ‖) := by
-    rw [Ultrafilter.coe_map, le_principal_iff, mem_map]
-    exact Eventually.of_forall fun i => ⟨norm_nonneg (f i), h i⟩
-  obtain ⟨r, hr, ht⟩ := isCompact_Icc.ultrafilter_le_nhds _ hm
-  rw [Ultrafilter.coe_map] at ht
-  have ht' : Tendsto m (U : Filter I) (𝓝 r) := ht
-  have hr' : ‖ξ‖ ≤ r := by
+  · intro a ξ p hp
+    apply (ultraClassEq U _ _).mpr
+    have h := (hs a ξ).add (((ultraClassEq U (b ξ) p).mp hp).const_smul a)
+    rw [smul_zero, add_zero] at h
+    refine h.congr' (Eventually.of_forall (fun i => ?_))
+    change f i (a • ξ) - a • f i ξ + a • (f i ξ - p i) = f i (a • ξ) - a • p i
+    rw [smul_sub, sub_add_sub_cancel]
+  · refine ⟨1, 1, one_pos, one_pos, fun ξ => ?_⟩
+    -- Adapted from the compact bound limit argument.
+    -- Source: https://github.com/lefttosolve2/open-math-agents/blob/42402adb13ebe60f3053d4b612255ca156769c5e/proofs/mo-315890.lean#L225-L235 (via LTS Wiki)
+    let a := fun i => ‖f i ξ‖
+    have hm : ((U.map a : Ultrafilter ℝ) : Filter ℝ) ≤ 𝓟 (Set.Icc 0 ‖ξ‖) := by
+      rw [Ultrafilter.coe_map, le_principal_iff]
+      change ∀ᶠ i in (U : Filter I), a i ∈ Set.Icc 0 ‖ξ‖
+      exact Eventually.of_forall (fun i => ⟨norm_nonneg _, hb i ξ⟩)
+    obtain ⟨r, hr, ht⟩ := isCompact_Icc.ultrafilter_le_nhds (U.map a) hm
+    rw [Ultrafilter.coe_map] at ht
+    have ht' : Tendsto a (U : Filter I) (𝓝 r) := ht
+    refine ⟨r, ⟨b ξ, rfl, ht'⟩, ?_, by simpa only [one_mul] using hr.2⟩
+    rw [one_mul]
     apply ξ.opNorm_le_bound hr.1
-    intro p
+    intro φ
     rw [mul_comm]
-    exact le_of_tendsto_of_tendsto (hv p).norm (ht'.const_mul ‖p‖)
-      (Eventually.of_forall fun i => p.le_opNorm (f i))
-  refine ⟨f, rfl, ?_⟩
-  rw [le_antisymm hr' hr.2]
-  exact ht'
-
-lemma free_extension {A : Type u} (F : Filter A) [F.NeBot] :
-    ∃ U : Ultrafilter (A × ℕ), (∀ i, ({i} : Set (A × ℕ)) ∉ (U : Filter (A × ℕ))) ∧
-      Tendsto Prod.fst (U : Filter (A × ℕ)) F := by
-  obtain ⟨U, hU⟩ := Ultrafilter.exists_le (F ×ˢ (atTop : Filter ℕ))
-  refine ⟨U, ?_, tendsto_fst.mono_left hU⟩
-  intro i hi
-  have h : Tendsto Prod.snd (U : Filter (A × ℕ)) atTop := tendsto_snd.mono_left hU
-  have hi' : ∀ᶠ j in (U : Filter (A × ℕ)), j = i := hi
-  obtain ⟨j, rfl, hn⟩ := (hi'.and (h.eventually_ne_atTop i.2)).exists
-  exact hn rfl
-
-def bounded (f : I → E) (r : ℝ) (hf : ∀ i, ‖f i‖ ≤ r) : BoundedFamily I E := by
-  letI : TopologicalSpace I := ⊥
-  letI : DiscreteTopology I := ⟨rfl⟩
-  exact BoundedContinuousFunction.mkOfBound ⟨f, continuous_of_discreteTopology⟩ (r + r)
-    (fun i j => (dist_le_norm_add_norm (f i) (f j)).trans (add_le_add (hf i) (hf j)))
-
-end Limits
-
-lemma ball_support (ξ : DD E) : Supports (Metric.closedBall 0 ‖ξ‖) ξ := by
-  intro p r h
-  have hr : 0 ≤ r := by
-    simpa using h 0 (by rw [Metric.mem_closedBall, dist_self]; exact norm_nonneg ξ)
-  by_cases hn : ‖ξ‖ = 0
-  · exact (le_abs_self (ξ p)).trans ((ξ.le_opNorm p).trans (by simpa [hn] using hr))
-  have hpos : 0 < ‖ξ‖ := lt_of_le_of_ne (norm_nonneg ξ) (Ne.symm hn)
-  have hp : ‖p‖ ≤ r / ‖ξ‖ := by
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm (div_nonneg hr (norm_nonneg ξ)) ?_
-    intro x hx
-    have aux (y : E) (hy : ‖y‖ = 1) : p y ≤ r / ‖ξ‖ := by
-      rw [le_div_iff₀ hpos, mul_comm]
-      simpa only [map_smul, smul_eq_mul] using
-        (h (‖ξ‖ • y) (by simp [Metric.mem_closedBall, norm_smul, hy, abs_of_pos hpos]))
-    rw [Real.norm_eq_abs, abs_le]
-    exact ⟨neg_le.mp (by simpa using aux (-x) (by simpa using hx)), aux x hx⟩
-  calc
-    ξ p ≤ ‖ξ p‖ := le_abs_self _
-    _ ≤ ‖ξ‖ * ‖p‖ := ξ.le_opNorm p
-    _ ≤ r := by
-      rw [mul_comm]
-      exact (le_div_iff₀ hpos).mp hp
-
-variable [Lattice E] [IsOrderedAddMonoid E] [PosSMulMono ℝ E]
-
-lemma cone_support {ξ η : DD E} (h : BidualLE ξ η) :
-    Supports (Set.Ici 0) (η - ξ) := by
-  intro p r hp
-  have hr : 0 ≤ r := by simpa using hp 0 le_rfl
-  have hn : ∀ x : E, 0 ≤ x → 0 ≤ (-p) x := by
-    intro x hx
-    rw [ContinuousLinearMap.neg_apply, neg_nonneg]
-    by_contra! hpos
-    have hb := hp (((r + 1) / p x) • x) (smul_nonneg (by positivity) hx)
-    rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hpos.ne'] at hb
-    linarith
-  have h' := h (-p) hn
-  rw [map_neg, map_neg, neg_le_neg_iff] at h'
-  exact (sub_nonpos.mpr h').trans hr
-
-abbrev PairPos (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E] :=
-  {t : DD E × DD E // BidualLE t.1 t.2}
-
-abbrev Points (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E] :=
-  (DD E → E) × (PairPos E → E)
-
-def pool (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] [Lattice E] :
-    Set (Points E) :=
-  {x | (∀ ξ, x.1 ξ ∈ Metric.closedBall 0 ‖ξ‖) ∧ ∀ t, 0 ≤ x.2 t}
-
-lemma pool_convex : Convex ℝ (pool E) := by
-  intro x hx y hy a b ha hb hab
-  exact ⟨fun ξ => convex_closedBall (0 : E) ‖ξ‖ (hx.1 ξ) (hy.1 ξ) ha hb hab,
-    fun t => add_nonneg (smul_nonneg ha (hx.2 t)) (smul_nonneg hb (hy.2 t))⟩
-
-lemma pool_weak :
-    ∃ F : Filter (pool E), F.NeBot ∧
-      (∀ (ξ : DD E) (p : StrongDual ℝ E),
-        Tendsto (fun x : pool E => p (x.val.1 ξ)) F (𝓝 (ξ p))) ∧
-      ∀ (t : PairPos E) (p : StrongDual ℝ E),
-        Tendsto (fun x : pool E => p (x.val.2 t)) F (𝓝 ((t.val.2 - t.val.1) p)) := by
-  choose F hF hf using fun ξ : DD E =>
-    weak_filter (convex_closedBall 0 ‖ξ‖) (ball_support ξ)
-  choose G hG hg using fun t : PairPos E =>
-    weak_filter (convex_Ici (𝕜 := ℝ) 0) (cone_support t.property)
-  let v : ((∀ ξ : DD E, ↥(Metric.closedBall (0 : E) ‖ξ‖)) ×
-      (PairPos E → ↥(Set.Ici (0 : E)))) → pool E := fun w =>
-    ⟨(fun ξ => (w.1 ξ).val, fun t => (w.2 t).val),
-      fun ξ => (w.1 ξ).property, fun t => (w.2 t).property⟩
-  haveI h : (Filter.pi F ×ˢ Filter.pi G).NeBot :=
-    prod_neBot.mpr ⟨pi_neBot.mpr hF, pi_neBot.mpr hG⟩
-  refine ⟨map v (Filter.pi F ×ˢ Filter.pi G), inferInstance, ?_, ?_⟩
-  · intro ξ p
-    rw [tendsto_map'_iff]
-    exact (hf ξ p).comp ((tendsto_eval_pi F ξ).comp tendsto_fst)
-  · intro t p
-    rw [tendsto_map'_iff]
-    exact (hg t p).comp ((tendsto_eval_pi G t).comp tendsto_snd)
-
-structure Good (F : Filter (pool E)) : Prop where
-  ev (ξ : DD E) (p : StrongDual ℝ E) :
-    Tendsto (fun x : pool E => p (x.val.1 ξ)) F (𝓝 (ξ p))
-  fix (z : E) :
-    Tendsto (fun x : pool E => x.val.1 (NormedSpace.inclusionInDoubleDual ℝ E z) - z)
-      F (𝓝 0)
-  add (ξ η : DD E) :
-    Tendsto (fun x : pool E => x.val.1 (ξ + η) - (x.val.1 ξ + x.val.1 η)) F (𝓝 0)
-  smul (a : ℝ) (ξ : DD E) :
-    Tendsto (fun x : pool E => x.val.1 (a • ξ) - a • x.val.1 ξ) F (𝓝 0)
-  pos (t : PairPos E) :
-    Tendsto (fun x : pool E => x.val.1 t.val.2 - x.val.1 t.val.1 - x.val.2 t) F (𝓝 0)
-
-lemma aff_sub_const {A : X → E} (hA : Aff A) (z : E) : Aff (fun x => A x - z) := by
-  intro x y a b hab
-  simp only [hA x y a b hab, smul_sub]
-  have h : a • z + b • z = z := by rw [← add_smul, hab, one_smul]
-  calc
-    _ = (a • A x + b • A y) - (a • z + b • z) := by rw [h]
-    _ = _ := by abel
-
-lemma good_filter : ∃ F : Filter (pool E), F.NeBot ∧ Good F := by
-  obtain ⟨F, hF, hf, hp⟩ := pool_weak (E := E)
-  obtain ⟨G, hG, hg, hr⟩ := upgrade_two E pool_convex F
-  refine ⟨G, hG, ?_, ?_, ?_, ?_, ?_⟩
-  · intro ξ p
-    have ht := hr (fun x => p (x.1 ξ) - ξ p) (aff_sub_const
-      (A := fun x : Points E => p (x.1 ξ)) (by
-        intro x y a b hab
-        change p (a • x.1 ξ + b • y.1 ξ) = a • p (x.1 ξ) + b • p (y.1 ξ)
-        rw [map_add, map_smul, map_smul]) _) (by
-          simpa only [sub_self] using (hf ξ p).sub (tendsto_const_nhds (x := ξ p)))
-    simpa only [sub_add_cancel, zero_add] using ht.add (tendsto_const_nhds (x := ξ p))
-  · intro z
-    let ξ := NormedSpace.inclusionInDoubleDual ℝ E z
-    apply hg (fun x => x.1 ξ - z) (aff_sub_const (A := fun x : Points E => x.1 ξ)
-      (by intro x y a b hab; rfl) z)
-    intro p
-    have he : ξ p = p z := rfl
-    simpa only [map_sub, he, sub_self] using (hf ξ p).sub (tendsto_const_nhds (x := p z))
+    exact le_of_tendsto_of_tendsto' (hw ξ φ).norm (ht'.const_mul ‖φ‖)
+      (fun i => φ.le_opNorm (f i ξ))
   · intro ξ η
-    apply hg (fun x => x.1 (ξ + η) - (x.1 ξ + x.1 η))
-    · intro x y a b hab
-      simp [smul_sub, smul_add]
-      <;> abel
-    · intro p
-      simpa only [map_sub, map_add, ContinuousLinearMap.add_apply, sub_self] using
-        (hf (ξ + η) p).sub ((hf ξ p).add (hf η p))
+    constructor
+    · rintro ⟨p, q, hp, hq, ht⟩ φ hφ
+      have hp' := ultraEvaluation (p := b ξ) hp φ (hw ξ φ)
+      have hq' := ultraEvaluation (p := b η) hq φ (hw η φ)
+      have hl := (φ.continuous.tendsto 0).comp (tendsto_zero_iff_norm_tendsto_zero.mpr ht)
+      rw [map_zero] at hl
+      apply sub_nonpos.mp
+      refine le_of_tendsto_of_tendsto' (hp'.sub hq') hl (fun i => ?_)
+      rw [← map_sub]
+      apply sub_nonneg.mp
+      rw [Function.comp_apply, ← map_sub]
+      exact hφ _ (sub_nonneg.mpr le_sup_left)
+    · intro h
+      exact ⟨b ξ, b η, rfl, rfl, ho ξ η h⟩
+
+set_option maxHeartbeats 1600000 in
+/-- Use one space E × ℝ for vector constraints and scalar observations.
+Taking all finite sets of tests simultaneously avoids any separability assumption. -/
+theorem bidualEmbedding (E : Type u) [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+    [NormedSpace ℝ E] [PosSMulMono ℝ E] [HasSolidNorm E] [CompleteSpace E] :
+      ∃ (I : Type u) (U : Ultrafilter I),
+        (∀ i : I, ({i} : Set I) ∉ (U : Filter I)) ∧
+        ∃ j : StrongDual ℝ (StrongDual ℝ E) → Ultrapower U E,
+          (∀ x : E, j (NormedSpace.inclusionInDoubleDual ℝ E x) = diagonal U x) ∧
+          (∀ ξ η (f g : BoundedFamily I E),
+            (j ξ = classOf U f ∧ j η = classOf U g → j (ξ + η) = classOf U (f + g))) ∧
+          (∀ (a : ℝ) ξ (f : BoundedFamily I E),
+            (j ξ = classOf U f → j (a • ξ) = classOf U (a • f))) ∧
+          (∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ ξ,
+            ∃ r : ℝ, HasUltrapowerNorm U (j ξ) r ∧ c * ‖ξ‖ ≤ r ∧ r ≤ C * ‖ξ‖) ∧
+          (∀ ξ η, (UltrapowerLE U (j ξ) (j η) ↔ BidualLE ξ η)) := by
+  classical
+  let B := StrongDual ℝ (StrongDual ℝ E)
+  let X := B → E
+  let S : Set X := {f | ∀ ξ, ‖f ξ‖ ≤ ‖ξ‖}
+  have hS : Convex ℝ S := by
+    intro f hf g hg a b ha hb hab ξ
+    rw [Pi.add_apply, Pi.smul_apply, Pi.smul_apply]
+    calc
+      _ ≤ ‖a • f ξ‖ + ‖b • g ξ‖ := norm_add_le _ _
+      _ = a * ‖f ξ‖ + b * ‖g ξ‖ := by
+        rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
+      _ ≤ a * ‖ξ‖ + b * ‖ξ‖ :=
+        add_le_add (mul_le_mul_of_nonneg_left (hf ξ) ha) (mul_le_mul_of_nonneg_left (hg ξ) hb)
+      _ = ‖ξ‖ := by rw [← add_mul, hab, one_mul]
+  obtain ⟨F, hne, hF, hw⟩ := goldFilter E
+  obtain ⟨J, U, hu, f, hf, htest⟩ := realizeTests (Y := E × ℝ) hS hF
+  let p (ξ : B) : X →ₗ[ℝ] E := LinearMap.proj (φ := fun _ : B => E) ξ
+  have single (v : X →ₗ[ℝ] E × ℝ) (y : E × ℝ)
+      (h : ∀ φ : StrongDual ℝ (E × ℝ), Tendsto (fun x => φ (v x)) F (𝓝 (φ y))) :
+      Tendsto (fun i => v (f i)) (U : Filter J) (𝓝 y) := by
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    have ht := htest v {y} (convex_singleton y)
+      (fun φ δ hδ => ⟨y, rfl, (h φ).eventually_lt_const (lt_add_of_pos_right _ hδ)⟩) ε hε
+    simpa only [dist_eq_norm, Set.mem_singleton_iff, exists_eq_left] using ht
+  have vector (v : X →ₗ[ℝ] E) (y : E)
+      (h : ∀ φ : StrongDual ℝ E, Tendsto (fun x => φ (v x)) F (𝓝 (φ y))) :
+      Tendsto (fun i => v (f i)) (U : Filter J) (𝓝 y) :=
+    (single ((LinearMap.inl ℝ E ℝ).comp v) (y,0)
+      (fun φ => h (φ.comp (ContinuousLinearMap.inl ℝ E ℝ)))).fst_nhds
+  refine passToQuotient U hu f hf ?_ ?_ ?_ ?_ ?_
+  · intro x
+    exact vector (p (NormedSpace.inclusionInDoubleDual ℝ E x)) x
+      (fun φ => hw (NormedSpace.inclusionInDoubleDual ℝ E x) φ)
+  · intro ξ η
+    apply vector (p (ξ+η) - (p ξ + p η)) 0
+    intro φ
+    change Tendsto (fun x => φ (x (ξ+η) - (x ξ + x η))) F (𝓝 (φ 0))
+    simp only [map_sub, map_add, map_zero]
+    simpa only [add_apply, sub_self] using
+      (hw (ξ+η) φ).sub ((hw ξ φ).add (hw η φ))
   · intro a ξ
-    apply hg (fun x => x.1 (a • ξ) - a • x.1 ξ)
-    · intro x y c d hcd
-      simp [smul_sub, smul_add, smul_comm a c, smul_comm a d]
-      <;> abel
-    · intro p
-      simpa only [map_sub, map_smul, ContinuousLinearMap.smul_apply, sub_self] using
-        (hf (a • ξ) p).sub ((hf ξ p).const_smul a)
-  · intro t
-    apply hg (fun x => x.1 t.val.2 - x.1 t.val.1 - x.2 t)
-    · intro x y a b hab
-      simp [smul_sub]
-      <;> abel
-    · intro p
-      simpa only [map_sub, ContinuousLinearMap.sub_apply, sub_self] using
-        ((hf t.val.2 p).sub (hf t.val.1 p)).sub (hp t p)
-
-section OrderFacts
-
-variable {I : Type u} {U : Ultrafilter I} {f g : BoundedFamily I E}
-
-lemma reflect_order {ξ η : DD E}
-    (hf : ∀ p : StrongDual ℝ E, Tendsto (fun i => p (f i)) (U : Filter I) (𝓝 (ξ p)))
-    (hg : ∀ p : StrongDual ℝ E, Tendsto (fun i => p (g i)) (U : Filter I) (𝓝 (η p)))
-    (h : UltrapowerLE U (classOf U f) (classOf U g)) : BidualLE ξ η := by
-  obtain ⟨a, b, ha, hb, hlim⟩ := h
-  intro p hp
-  have hsub := ((eq_near ha).eval (hf p)).sub ((eq_near hb).eval (hg p))
-  have ht : Tendsto (fun i => (a i - b i) ⊔ 0) (U : Filter I) (𝓝 0) :=
-    tendsto_zero_iff_norm_tendsto_zero.mpr hlim
-  have ht' : Tendsto (fun i => p ((a i - b i) ⊔ 0)) (U : Filter I) (𝓝 0) := by
-    simpa only [Function.comp_def, map_zero] using (p.continuous.tendsto 0).comp ht
-  apply sub_nonpos.mp
-  apply le_of_tendsto_of_tendsto hsub ht'
-  refine Eventually.of_forall fun i => ?_
-  change p (a i) - p (b i) ≤ p ((a i - b i) ⊔ 0)
-  rw [← map_sub, ← sub_nonneg, ← map_sub]
-  exact hp _ (sub_nonneg.mpr le_sup_left)
-
-variable [HasSolidNorm E]
-
-lemma preserve_order (w : I → E) (hw : ∀ i, 0 ≤ w i)
-    (ht : Tendsto (fun i => g i - f i - w i) (U : Filter I) (𝓝 0)) :
-    UltrapowerLE U (classOf U f) (classOf U g) := by
-  refine ⟨f, g, rfl, rfl, ?_⟩
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_zero_iff_norm_tendsto_zero.mp ht)
-  · intro i
-    exact norm_nonneg _
-  · intro i
+    apply vector (p (a • ξ) - a • p ξ) 0
+    intro φ
+    change Tendsto (fun x => φ (x (a • ξ) - a • x ξ)) F (𝓝 (φ 0))
+    simp only [map_sub, map_smul, map_zero]
+    simpa only [smul_apply, sub_self] using
+      (hw (a • ξ) φ).sub ((hw ξ φ).const_smul a)
+  · intro ξ η hξη
+    let v := (LinearMap.inl ℝ E ℝ).comp (p ξ - p η)
+    have weak (φ : StrongDual ℝ (E × ℝ)) (δ : ℝ) (hδ : 0 < δ) :
+        ∃ y ∈ Set.Iic (0 : E × ℝ), ∀ᶠ x in F, φ (v x) < φ y + δ := by
+      let ψ : StrongDual ℝ E := φ.comp (ContinuousLinearMap.inl ℝ E ℝ)
+      have ht : Tendsto (fun x => φ (v x)) F (𝓝 (ξ ψ - η ψ)) := by
+        change Tendsto (fun x => ψ (x ξ - x η)) F _
+        simp only [map_sub]
+        exact (hw ξ ψ).sub (hw η ψ)
+      by_cases hp : ∀ z : E, 0 ≤ z → 0 ≤ ψ z
+      · refine ⟨0, Set.mem_Iic.mpr le_rfl, ht.eventually_lt_const ?_⟩
+        rw [map_zero, zero_add]
+        exact lt_of_le_of_lt (sub_nonpos.mpr (hξη ψ hp)) hδ
+      · push Not at hp
+        obtain ⟨z, hz, hn⟩ := hp
+        let t := max 0 ((ξ ψ - η ψ) / (-ψ z))
+        have htz : ξ ψ - η ψ ≤ t * (-ψ z) :=
+          (div_le_iff₀ (neg_pos.mpr hn)).mp (le_max_right _ _)
+        have hv : -(t • z) ≤ 0 := neg_nonpos.mpr (smul_nonneg (le_max_left _ _) hz)
+        refine ⟨(-(t • z), 0), ⟨hv,le_rfl⟩, ht.eventually_lt_const ?_⟩
+        change ξ ψ - η ψ < ψ (-(t • z)) + δ
+        rw [map_neg, map_smul, smul_eq_mul, ← mul_neg]
+        exact lt_of_le_of_lt htz (lt_add_of_pos_right _ hδ)
+    apply Metric.tendsto_nhds.mpr
+    intro ε hε
+    filter_upwards [htest v _ (convex_Iic 0) weak ε hε] with i hi
+    obtain ⟨y, hy, hdist⟩ := hi
+    rw [dist_zero_right, Real.norm_of_nonneg (norm_nonneg _)]
+    apply lt_of_le_of_lt _ (lt_of_le_of_lt (norm_fst_le _) hdist)
     apply norm_le_norm_of_abs_le_abs
-    rw [abs_of_nonneg (show 0 ≤ (f i - g i) ⊔ 0 from le_sup_right)]
-    apply sup_le _ (abs_nonneg _)
-    have h : g i - f i - w i ≤ g i - f i := sub_le_self _ (hw i)
-    exact (show f i - g i ≤ -(g i - f i - w i) by
-      simpa only [neg_sub] using neg_le_neg h).trans (neg_le_abs _)
+    rw [abs_of_nonneg le_sup_right]
+    have hle : f i ξ - f i η ≤ f i ξ - f i η - y.1 :=
+      le_sub_iff_add_le.mpr (add_le_of_nonpos_right hy.1)
+    exact sup_le (hle.trans (le_abs_self _)) (abs_nonneg _)
+  · intro ξ φ
+    let v := (LinearMap.inr ℝ E ℝ).comp (φ.toLinearMap.comp (p ξ))
+    exact (single v (0, ξ φ) (fun ψ =>
+      (ψ.comp (ContinuousLinearMap.inr ℝ E ℝ)).continuous.continuousAt.tendsto.comp
+        (hw ξ φ))).snd_nhds
 
-end OrderFacts
-
-end LatticeApprox
-
-open LatticeApprox
+end OMA.S_mo_431661
 
 theorem OMA.solution : type_of% @OMA.S_mo_431661.main := by
   intro E _ _ _ _ _ _ _
-  obtain ⟨F, hF, h⟩ := good_filter (E := E)
-  obtain ⟨U, hU, hu⟩ := free_extension F
-  let I := ↥(pool E) × ℕ
-  let v : DD E → I → E := fun ξ i => i.1.val.1 ξ
-  have hv (ξ : DD E) (i : I) : ‖v ξ i‖ ≤ ‖ξ‖ := by
-    simpa only [Metric.mem_closedBall, dist_zero_right] using i.1.property.1 ξ
-  let f : DD E → BoundedFamily I E := fun ξ => bounded (v ξ) ‖ξ‖ (hv ξ)
-  have he (ξ : DD E) (p : StrongDual ℝ E) :
-      Tendsto (fun i => p (f ξ i)) (U : Filter I) (𝓝 (ξ p)) :=
-    (h.ev ξ p).comp hu
-  refine ⟨I, U, hU, fun ξ => classOf U (f ξ), ?_, ?_, ?_, ?_, ?_⟩
-  · intro x
-    apply near_eq
-    exact (h.fix x).comp hu
-  · rintro ξ η a b ⟨ha, hb⟩
-    have ht : Near U (f (ξ + η)) (f ξ + f η) := (h.add ξ η).comp hu
-    exact near_eq (ht.trans ((eq_near ha).add (eq_near hb)))
-  · intro a ξ b hb
-    have ht : Near U (f (a • ξ)) (a • f ξ) := (h.smul a ξ).comp hu
-    exact near_eq (ht.trans ((eq_near hb).smul a))
-  · refine ⟨1, 1, one_pos, one_pos, fun ξ => ⟨‖ξ‖, norm_limit ξ (f ξ) (hv ξ) (he ξ),
-      ?_, ?_⟩⟩ <;> rw [one_mul]
-  · intro ξ η
-    refine ⟨reflect_order (he ξ) (he η), ?_⟩
-    intro hle
-    let t : PairPos E := ⟨(ξ, η), hle⟩
-    exact preserve_order (fun i : I => i.1.val.2 t) (fun i => i.1.property.2 t)
-      ((h.pos t).comp hu)
-
+  exact OMA.S_mo_431661.bidualEmbedding E

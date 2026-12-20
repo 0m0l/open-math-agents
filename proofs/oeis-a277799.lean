@@ -16,9 +16,7 @@ lemma pattern (t : ℕ) : ∀ i j : ℤ, cell 1 t i j = if Even t then decide (i
   | succ t ih =>
     intro i j
     simp only [cell, step]
-    by_cases h : Even t <;> simp only [ih, h, Nat.even_add_one, not_true_eq_false, not_false_eq_true,
-      if_true, if_false] <;> rw [Bool.eq_iff_iff] <;> simp only [Bool.not_eq_true', Bool.or_eq_false_iff,
-      decide_eq_false_iff_not, decide_eq_true_eq, not_not] <;> omega
+    by_cases h : Even t <;> simp [ih, h, Nat.even_add_one] <;> rw [Bool.eq_iff_iff] <;> simp [Bool.not_eq_true', Bool.or_eq_false_iff, not_not] <;> omega
 
 lemma geom : ∀ N : ℕ, ∑ k ∈ Finset.range N, (2 : ℤ) ^ (N + 1 - k) = 2 ^ (N + 2) - 4
   | 0 => by simp
@@ -54,7 +52,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a277799.main := by
     rw [e, show (1 - 4 * X ^ 2 + 12 * X ^ 3 : PowerSeries ℚ) = 1 - C (4 : ℚ) * X ^ 2 + C (12 : ℚ) * X ^ 3 by
       simp only [map_ofNat]]
     ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_one]
+    simp [coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_one]
     rcases n with _ | _ | _ | _ | n
     iterate 4 norm_num [closed]
     simp [closed, coeff_C]
