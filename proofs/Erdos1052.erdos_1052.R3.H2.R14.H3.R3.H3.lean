@@ -198,8 +198,8 @@ theorem good_finite : ∀ (k : ℕ) (r : ℚ), {T : Finset ℕ | T.card ≤ k �
     have hmin : ∀ q ∈ T, m ≤ q := fun q hq => T.min'_le q hq
     have hB := min_le_bound hT hm hmin
     obtain ⟨hcard, hpos, hprod⟩ := hT
-    simp only [mem_iUnion, mem_image, coe_range, Finset.mem_Iio]
-    refine ⟨m, by omega, T.erase m, ⟨?_, ?_, ?_⟩, insert_erase hm⟩
+    simp only [mem_iUnion, mem_image, coe_range]
+    refine ⟨m, by simpa [B] using Nat.lt_succ_of_le hB, T.erase m, ⟨?_, ?_, ?_⟩, insert_erase hm⟩
     · rw [card_erase_of_mem hm]; omega
     · exact fun q hq => hpos q (mem_of_mem_erase hq)
     · have hmq : (0 : ℚ) < m := by exact_mod_cast hpos m hm
