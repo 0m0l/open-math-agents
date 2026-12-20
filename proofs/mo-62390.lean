@@ -40,7 +40,7 @@ private theorem pairing_pos (A : Mat 2) (hA : A ≠ 0) : 0 < (pairing A A).re :=
   have h11i : (A 1 1).im = 0 := hparts _ (by nlinarith)
   apply hA
   funext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.Complex.Complex.Complex.ext <;>
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
     assumption
 
 private def form : HermitianForm 2 where
