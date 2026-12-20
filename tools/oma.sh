@@ -2160,8 +2160,9 @@ submit)
   if [[ $BATCH_ON != 0 && -z $SINGLE_TIP ]]; then
     if [[ ${OMA_BATCH_RESEND:-0} != 1 ]] && SENT=$(batch_sent_url "$FILE" "$SUBMITTED" 21600); then
       release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago (its verdict is there); not sent again."
-      echo "     To send it again anyway (say its statement's review flag was cleared): OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
+      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago and was not sent again."
+      echo "     Check the PR or site receipt for this file. If it is pending or accepted, do not resend."
+      echo "     If a retry is needed (e.g. after a review flag clears), run OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
       exit 0
     fi
     # Another author has it waiting in an earlier open pull request (advisory: asked again when the batch goes out)

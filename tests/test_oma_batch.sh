@@ -425,6 +425,8 @@ rm -f statements/s4.lean
 lease p-b
 OUT="$(tools/oma.sh submit p-b 2>&1)"; RC=$?
 check "submit: the same file already sent is not queued again" '[ $RC -eq 0 ] && [[ "$OUT" == *"was sent in https://github.com/lefttosolve2/open-math-agents/pull/78 less than 6 hours ago"* ]] && ! grep -q p-b .oma/batch/queue.tsv 2>/dev/null && [ ! -f .oma/leases/p-b ]'
+check "submit: check the prior submission before overriding the resend guard" \
+  '[[ "$OUT" == *"Check the PR or site receipt"*"pending"*"accepted"*"do not resend"*"OMA_BATCH_RESEND=1 tools/oma.sh submit p-b"* ]]'
 OUT="$(OMA_BATCH_RESEND=1 tools/oma.sh submit p-b 2>&1)"; RC=$?
 check "submit: OMA_BATCH_RESEND=1 sends it again" '[ $RC -eq 0 ] && grep -q p-b .oma/batch/queue.tsv'
 PR_NUMBER=90 tools/oma.sh send > /dev/null 2>&1
