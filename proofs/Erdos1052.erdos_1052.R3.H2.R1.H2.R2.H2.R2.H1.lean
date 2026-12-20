@@ -162,7 +162,7 @@ theorem upk1052_finite (r : ℕ) : ∀ ρ : ℚ,
     have hrest1 : (1 : ℚ) ≤ ∏ q ∈ s.erase (s.min' hne), (1 + 1 / (q : ℚ)) := by
       have := prod_le_prod (s := s.erase (s.min' hne)) (f := fun _ : ℕ => (1 : ℚ))
         (g := fun q : ℕ => 1 + 1 / (q : ℚ)) (fun _ _ => zero_le_one)
-        (fun q _ => by simp; positivity)
+        (fun q _ => by simp)
       simpa using this
     have hupper : ρ ≤ (1 + 1 / ((s.min' hne : ℕ) : ℚ)) ^ (r + 1) := by
       rw [← hprod, ← hs, ← prod_const]
