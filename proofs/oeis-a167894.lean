@@ -97,7 +97,7 @@ lemma G_rel (k : ℕ) :
   | succ j => exact H_rel j
 
 lemma G_inv (k : ℕ) : G k * (G k)⁻¹ = 1 :=
-  mul_inv_cancel (G k) (by rw [G_const]; exact one_ne_zero)
+  PowerSeries.mul_inv_cancel (G k) (by rw [G_const]; exact one_ne_zero)
 
 lemma Q_const (k : ℕ) : constantCoeff (Q k) = 1 := by
   rw [Q, map_mul, constantCoeff_inv, G_const, G_const]
@@ -140,9 +140,9 @@ lemma agree (d : ℕ) : ∀ k : ℕ, (X : PowerSeries ℚ) ^ (d + 1) ∣ cfConv 
   | succ d ih =>
     intro k
     obtain ⟨c, hc⟩ := ih (k + 1)
-    have hA := mul_inv_cancel (cfConv (k + 1) d)
+    have hA := PowerSeries.mul_inv_cancel (cfConv (k + 1) d)
       (by rw [cf_const]; exact one_ne_zero)
-    have hB := mul_inv_cancel (Q (k + 1)) (by rw [Q_const]; exact one_ne_zero)
+    have hB := PowerSeries.mul_inv_cancel (Q (k + 1)) (by rw [Q_const]; exact one_ne_zero)
     have hQ := Q_rec k
     have key : (cfConv (k + 1) d)⁻¹ - (Q (k + 1))⁻¹
         = -((cfConv (k + 1) d)⁻¹ * (Q (k + 1))⁻¹ * (X ^ (d + 1) * c)) := by
