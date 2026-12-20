@@ -10,8 +10,8 @@ private lemma unitary_prod_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     have hsplit : n.divisors.filter (fun d => d.Coprime (n / d)) =
         insert n (Erdos1052.properUnitaryDivisors n) := by
       ext d
-      simp only [mem_filter, mem_divisors, mem_insert,
-        Erdos1052.properUnitaryDivisors, mem_Ico]
+      simp only [Finset.mem_filter, mem_divisors, Finset.mem_insert,
+        Erdos1052.properUnitaryDivisors, Finset.mem_Ico]
       constructor
       · rintro ⟨⟨hdn, _⟩, hcop⟩
         have hdpos : 1 ≤ d := pos_of_dvd_of_pos hdn hn.2
@@ -20,7 +20,7 @@ private lemma unitary_prod_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
         · exact Or.inl rfl
         · exact Or.inr ⟨⟨hdpos, hlt⟩, hdn, hcop⟩
       · rintro (rfl | ⟨⟨_, hlt⟩, hdn, hcop⟩)
-        · exact ⟨⟨dvd_rfl, hn0⟩, by simp [div_self hn.2]⟩
+        · exact ⟨⟨dvd_rfl, hn0⟩, by simp [Nat.div_self hn.2]⟩
         · exact ⟨⟨hdn, hn0⟩, hcop⟩
     have hn_not : n ∉ Erdos1052.properUnitaryDivisors n := by
       simp [Erdos1052.properUnitaryDivisors]
@@ -49,7 +49,7 @@ private lemma unitary_prod_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
       prod_pos fun p hp => pow_pos (prime_of_mem_primeFactors (hs' hp)).pos _
     have hdiv : n / ∏ p ∈ s, p ^ n.factorization p =
         ∏ p ∈ n.primeFactors \ s, p ^ n.factorization p :=
-      div_eq_of_eq_mul_left hpos (by rw [mul_comm]; exact hsplit.symm)
+      Nat.div_eq_of_eq_mul_left hpos (by rw [mul_comm]; exact hsplit.symm)
     refine mem_filter.mpr ⟨mem_divisors.mpr ⟨hdvd, hn0⟩, ?_⟩
     rw [hdiv]
     refine Coprime.prod_left fun p hp => Coprime.prod_right fun q hq => ?_
@@ -92,19 +92,19 @@ private lemma unitary_prod_eq {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     congr 1
     have hpP := prime_of_mem_primeFactors hp
     have hpd : p ∣ d := dvd_of_mem_primeFactors hp
-    have hpnd : ¬ p ∣ n / d := fun h => hpP.not_dvd_one (hcop.gcd_eq_one ▸ dvd_gcd hpd h)
-    have hmul : d * (n / d) = n := mul_div_cancel' hdn
+    have hpnd : ¬ p ∣ n / d := fun h => hpP.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpd h)
+    have hmul : d * (n / d) = n := Nat.mul_div_cancel' hdn
     have hnd0 : n / d ≠ 0 := by
       intro h0; rw [h0, mul_zero] at hmul; exact hn0 hmul.symm
     have hfac := congrArg (fun m => m.factorization p) hmul
-    rw [factorization_mul hd0 hnd0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hd0 hnd0, Finsupp.add_apply,
       factorization_eq_zero_of_not_dvd hpnd, add_zero] at hfac
     exact hfac.symm
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H2 := by
   intro n hn h50 hge7
   have hn0 : n ≠ 0 := hn.2.ne'
-  haveI : Fact (Prime 2) := ⟨prime_two⟩
+  haveI : Fact (Nat.Prime 2) := ⟨prime_two⟩
   have ha_eq : padicValNat 2 n = n.factorization 2 := (factorization_def n prime_two).symm
   have h2dvd : 2 ∣ n := (prime_two.dvd_iff_one_le_factorization hn0).mpr (by omega)
   have h2mem : 2 ∈ n.primeFactors := mem_primeFactors.mpr ⟨prime_two, h2dvd, hn0⟩
@@ -137,7 +137,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H2 := by
     have hle4 : (n.primeFactors.erase 2).card ≤ 4 := by omega
     have h2le : ((1 : ℚ) + ((2 : ℚ) ^ padicValNat 2 n)⁻¹) ≤ 9 / 8 := by
       have hpow : (8 : ℚ) ≤ (2 : ℚ) ^ padicValNat 2 n := by
-        have : (2 : ℕ) ^ 3 ≤ 2 ^ padicValNat 2 n := pow_le_pow_right (by decide) (by omega)
+        have : (2 : ℕ) ^ 3 ≤ 2 ^ padicValNat 2 n := Nat.pow_le_pow_right (by decide) (by omega)
         exact_mod_cast this
       have hinv : ((2 : ℚ) ^ padicValNat 2 n)⁻¹ ≤ (8 : ℚ)⁻¹ :=
         inv_anti₀ (by norm_num) hpow
@@ -153,7 +153,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H2 := by
             linarith
         _ = (8 / 7 : ℚ) ^ (n.primeFactors.erase 2).card := by rw [prod_const]
     have hpow4 : (8 / 7 : ℚ) ^ (n.primeFactors.erase 2).card ≤ (8 / 7 : ℚ) ^ 4 :=
-      pow_le_pow_right₀ (by norm_num) hle4
+      Nat.pow_le_pow_right₀ (by norm_num) hle4
     have hprod_pos : (0 : ℚ) ≤ ∏ p ∈ n.primeFactors.erase 2,
         ((1 : ℚ) + ((p : ℚ) ^ n.factorization p)⁻¹) :=
       prod_nonneg fun _ _ => by positivity
@@ -166,8 +166,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R1.H2 := by
   have hle_a1 : (n.primeFactors.erase 2).card ≤ padicValNat 2 n + 1 := by
     have hfac := congrArg (fun m => m.factorization 2) hprod
     rw [← mul_prod_erase n.primeFactors _ h2mem,
-      factorization_mul (by positivity) (prod_ne_zero_iff.mpr fun _ _ => by positivity),
-      factorization_mul two_ne_zero hn0, Finsupp.add_apply, Finsupp.add_apply,
+      Nat.factorization_mul (by positivity) (prod_ne_zero_iff.mpr fun _ _ => by positivity),
+      Nat.factorization_mul two_ne_zero hn0, Finsupp.add_apply, Finsupp.add_apply,
       prime_two.factorization_self, factorization_prod (fun _ _ => by positivity),
       Finsupp.finsetSum_apply] at hfac
     have hodd2a : ¬ 2 ∣ 1 + 2 ^ n.factorization 2 := by
