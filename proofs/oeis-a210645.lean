@@ -12,7 +12,7 @@ import OMAStatements.S_oeis_a210645
 -- altitude 12m). Hence the n-th area is 84 n^2 (nth_comp_of_strictMono), and the recurrence
 -- and the g.f. follow by ring and by comparing coefficients.
 
-open OMA.S_oeis_a210645 in Set Nat PowerSeries Int
+open OMA.S_oeis_a210645 Set Nat PowerSeries Int
 theorem OMA.solution : type_of% @OMA.S_oeis_a210645.main := by
   have desc : ∀ b c e : ℤ, (∀ x : ℤ, 0 < x → x ^ 3 + b * x ^ 2 + c * x + e ≠ 0) →
       ∀ q d : ℤ, 0 < q → 0 < d → q ^ 3 + b * q ^ 2 * d + c * q * d ^ 2 + e * d ^ 3 ≠ 0 := by
