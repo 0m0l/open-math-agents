@@ -24,13 +24,12 @@ private theorem mersenne_divisor_of_seed {p a : ℕ} (hp : p.Prime) (ha : a ≠ 
     rw [ht, pow_add] at hpk
     let x := 2 ^ t
     change 1 + p = x * x at hpk
-    have hp2 := hp.two_le
     have hx : 1 < x := by
       by_contra! hh
-      have hs := mul_le_mul hh hh
+      have hs := Nat.mul_le_mul hh hh
       omega
     have heq : (x - 1) * (x + 1) = p := by
-      rw [sub_mul]
+      rw [Nat.sub_mul]
       have he : x * (x + 1) = x * x + x := by ring
       rw [he, one_mul]
       omega
@@ -40,7 +39,7 @@ private theorem mersenne_divisor_of_seed {p a : ℕ} (hp : p.Prime) (ha : a ≠ 
       omega
     · have hb : p * 2 ≤ (x - 1) * (x + 1) := by
         rw [he]
-        exact mul_le_mul_left _ (by omega)
+        exact Nat.mul_le_mul_left _ (by omega)
       omega
   · have hkpow : (2 : ZMod p) ^ k = 1 := by
       simpa [cast_add, cast_pow] using
@@ -69,8 +68,8 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R5_H1_R1_H1_R1.H1 := by
   let b := 2 ^ a * c
   let u := ∏ q ∈ b.primeFactors, (1 + q ^ b.factorization q)
   change (u.primeFactors.filter (fun p : ℕ => (1 + p).primeFactors.erase 2 = ∅)).card ≤ _
-  have hc0 : c ≠ 0 := by rintro rfl; norm_num at hc
-  have ha0 : a ≠ 0 := by rintro rfl; norm_num at ha
+  have hc0 : c ≠ 0 := hc.pos.ne'
+  have ha0 : a ≠ 0 := ha.pos.ne'
   have hc2 : ¬ 2 ∣ c := by
     obtain ⟨x, hx⟩ := hc
     rintro ⟨y, hy⟩
@@ -83,13 +82,13 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R5_H1_R1_H1_R1.H1 := by
     exact singleton_union _ _
   have hb2 : b.factorization 2 = a := by
     dsimp [b]
-    rw [factorization_mul hpow0 hc0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hpow0 hc0, Finsupp.add_apply,
       factorization_pow_self prime_two, factorization_eq_zero_of_not_dvd hc2, add_zero]
   have hbq (q : ℕ) (hq : q.Prime) (hne : q ≠ 2) : b.factorization q = c.factorization q := by
     have hn : ¬ q ∣ 2 ^ a := fun h => hne ((prime_dvd_prime_iff_eq hq prime_two).mp
       (hq.dvd_of_dvd_pow h))
     dsimp [b]
-    rw [factorization_mul hpow0 hc0, Finsupp.add_apply,
+    rw [Nat.factorization_mul hpow0 hc0, Finsupp.add_apply,
       factorization_eq_zero_of_not_dvd hn, zero_add]
   have hu : u = (1 + 2 ^ a) * C := by
     dsimp only [u]
