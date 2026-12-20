@@ -95,3 +95,4 @@ theorem OMA.solution : OMA.R_mo_442655_R1.H1 := by
   · simp only [if_neg h]
     refine ⟨by norm_num, 1, 1, fun x => ?_⟩
     simpa using odd_bound x
+-- refresh: shorter proof of the same statement (comment only)
