@@ -284,6 +284,33 @@ land_stop_on() {  # $1 a main commit, then the push's git options (and push_env,
   w=$(awk 'NF {print $1; exit}' "${GITHUB_WORKSPACE:-.}/base/.github/land-audit" 2>/dev/null) || w=""
   [[ $w == on || $w == shadow ]]
 }
+# The final reservation of the path(s) a push lands, read AGAIN right before that push (the a4ebb677 review, P1 4):
+# tools/verdict_one.sh reserves the path before handing the request here (a 2700 s lease), but a request can wait for
+# the main lock, be grouped, rebuilt and retried well past that; a receipt credited at acceptance since then must stop
+# its path. While .github/path-reserve is on on the main pushed onto (read with the push's own git options, as
+# land_stop_on): every path is reserved again (tools/path_reserve.sh, same site, same rules). A path the site holds for
+# a receipt credited at acceptance: that request is held (exit 5: tools/verdict_one.sh keeps the review and asks again
+# later, never rejected for it). No answer, the switch unreadable, or the helper missing while the switch is on main:
+# held the same way (hold on doubt), never pushed.
+# reserve_recheck <main commit> <holder> <lost file> <path>... (then the push's git options in RESERVE_CTX, its env in
+# RESERVE_ENV): 0 reserved or the switch off; 1 a path held (<lost file>: "<path>\t<by>"); 2 no answer / unknown.
+reserve_recheck() {
+  local main=$1 holder=$2 lost=$3 ls f rc=0; shift 3
+  : > "$lost" || return 2
+  if ! ls=$(env GIT_NO_LAZY_FETCH=1 ${RESERVE_ENV[@]+"${RESERVE_ENV[@]}"} $G ${RESERVE_CTX[@]+"${RESERVE_CTX[@]}"} ls-tree "$main" -- .github/path-reserve 2>/dev/null); then
+    return 2
+  fi
+  [[ -n $ls ]] || return 0
+  declare -F path_reserve >/dev/null || source base/tools/path_reserve.sh 2>/dev/null || return 2
+  f=$(mktemp "${TMPDIR:-/tmp}/gm-reserve-switch.XXXXXX") || return 2
+  env GIT_NO_LAZY_FETCH=1 ${RESERVE_ENV[@]+"${RESERVE_ENV[@]}"} $G ${RESERVE_CTX[@]+"${RESERVE_CTX[@]}"} show "$main:.github/path-reserve" > "$f" 2>/dev/null || { rm -f -- "$f"; return 2; }
+  path_reserve_on "$f" || rc=$?
+  rm -f -- "$f"
+  (( rc == 1 )) && return 0
+  (( rc == 0 )) || return 2
+  rc=0; OMA_PATH_RESERVE_TTL=${OMA_PATH_RESERVE_TTL:-1800} path_reserve "$holder" "$lost" "$@" || rc=$?
+  return "$rc"
+}
 ID=(-c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com")
 # one merge of a given file at a time on this runner (the merger works several pull requests at once, oldest first):
 # two copies of the same proof never race (nor sit in the same chain), and the one taken first (the older) goes first
@@ -421,6 +448,9 @@ merge_alone() {
       python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || fail "replacement proof removed -- Credit: or -- Source: header lines" 2
     fi
     if [[ -n ${LAND_AUDIT_REMOTE:-} ]] && land_stop_on "$MAIN"; then fail "held: the land audit stop is on main ${MAIN:0:12}" 4; fi
+    RESERVE_CTX=(); RESERVE_ENV=(); rrc=0; reserve_recheck "$MAIN" "merger:$PR" gm_reserve_lost.tsv "$FPATH" || rrc=$?
+    if (( rrc == 1 )); then flock -u 8; fail "held: site $(cut -f2 gm_reserve_lost.tsv | head -1) was credited at acceptance for $FPATH (its final reservation holds the path, read again before the push)" 5; fi
+    if (( rrc != 0 )); then flock -u 8; fail "held: site receipt check busy for $FPATH (its final reservation, read again before the push, got no answer)" 5; fi
     export GIT_INDEX_FILE="$PWD/gm_index"; rm -f "$GIT_INDEX_FILE"
     $G read-tree "$MAIN" && $G update-index --add --cacheinfo "100644,$BLOB,$FPATH" && TREE=$($G write-tree) || fail "cannot build the tree"
     unset GIT_INDEX_FILE
@@ -1216,7 +1246,7 @@ alone_pending() {
       name=${name#.alone.}
     else
       s=; IFS=$'\t' read -r s _ < "$f" 2>/dev/null
-      case "$s" in OK|JOURNALED|RULE|DEFER|FAIL|HOLD) continue ;; esac
+      case "$s" in OK|JOURNALED|RULE|DEFER|FAIL|HOLD|RHOLD) continue ;; esac
     fi
     name=${name#*.*.}; name=${name%%.*}
     [[ $name =~ ^[1-9][0-9]*$ ]] && kill -0 "$name" 2>/dev/null && return 0
@@ -1764,6 +1794,12 @@ lead() {
     T2=$(date +%s.%N)
     # (the land audit's stop on MAIN: its checking server's accepts held, the rest of the chain built again without them)
     if [[ $TIP != "$MAIN" ]] && land_hold_requests; then continue; fi
+    # (the final reservation of every path the chain lands, read again right before its push: reserve_recheck)
+    if [[ $TIP != "$MAIN" ]]; then
+      reserve_hold_requests; rh=$?
+      (( rh == 0 )) && continue
+      if (( rh == 2 )); then finish_group_ok RHOLD busy; continue; fi
+    fi
     reason=unbuilt-request; push_refused=0
     # An incomplete mixed group is retried as a whole. In particular a RULE
     # decision must also describe a currently eligible head against live main.
@@ -1970,6 +2006,38 @@ land_hold_requests() {  # 0: a request of this chain (gm_results OK) lands a che
   (( held ))
 }
 
+reserve_hold_requests() {  # 0: a request of this chain held (built again without it); 1: every path reserved (push);
+  # 2: no answer or the switch unknown (every request of the chain held: finish_group_ok RHOLD)
+  local R S X P H F M PID B64 SRC rc=0 by held=0 req=() paths=() i
+  while IFS=$'\t' read -r R S X; do
+    [[ $S == OK && -f $Q/req/$R ]] || continue
+    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" || continue
+    req+=("$R"); paths+=("$F")
+  done < gm_results
+  (( ${#req[@]} )) || return 1
+  RESERVE_CTX=(${push_context[@]+"${push_context[@]}"}); RESERVE_ENV=(${push_env[@]+"${push_env[@]}"})
+  reserve_recheck "$MAIN" "merger:group" gm_reserve_lost.tsv "${paths[@]:0:200}" || rc=$?
+  (( ${#paths[@]} <= 200 )) || (( rc != 0 )) || rc=2   # (more than one call's paths: held, never half checked)
+  (( rc == 0 )) && return 1
+  (( rc == 1 )) || { echo "group: the final reservation (read again before the push) got no answer: held" >&2; return 2; }
+  for i in "${!req[@]}"; do
+    by=$(awk -F'\t' -v p="${paths[$i]}" '$1 == p { print $2; exit }' gm_reserve_lost.tsv)
+    [[ -n $by ]] || continue
+    printf 'RHOLD\t%s\n' "lost:$by" > "$Q/res/.${req[$i]}" && mv "$Q/res/.${req[$i]}" "$Q/res/${req[$i]}"; rm -f "$Q/req/${req[$i]}"; held=1
+    echo "group: ${paths[$i]} held, the site's $by holds its final reservation (credited at acceptance)" >&2
+  done
+  (( held )) && return 0
+  return 2   # (a lost path the chain does not hold: held, on doubt)
+}
+
+finish_group_ok() {  # status note: the chain's OK requests (gm_results) get this result
+  local R S X
+  while IFS=$'\t' read -r R S X; do
+    [[ $S == OK && -f $Q/req/$R ]] || continue
+    printf '%s\t%s\n' "$1" "$2" > "$Q/res/.$R" && mv "$Q/res/.$R" "$Q/res/$R"; rm -f "$Q/req/$R"
+  done < gm_results
+}
+
 finish_group() {
   local status=$1 request note
   shift
@@ -2020,11 +2088,11 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     IFS=$'\t' read -r S X < "$Q/res/$RID"
     gm_tick gmresult; gm_count gmres "${S:-none}"
     # Handed back alone: say so before the result disappears, so no leader starts a requeue gap meanwhile.
-    case "$S" in OK|JOURNALED|RULE|DEFER|FAIL|HOLD) ;; *) : > "$Q/res/.alone.$RID" ;; esac
+    case "$S" in OK|JOURNALED|RULE|DEFER|FAIL|HOLD|RHOLD) ;; *) : > "$Q/res/.alone.$RID" ;; esac
     rm -f "$Q/res/$RID"
     (( LOCKED )) && flock -u 8
     if [[ $RID == *.handoff ]]; then
-      case "$S" in JOURNALED|RULE|HOLD) ;; *) fail "handed-off review needs the ordinary retry queue" 3 ;; esac
+      case "$S" in JOURNALED|RULE|HOLD|RHOLD) ;; *) fail "handed-off review needs the ordinary retry queue" 3 ;; esac
     fi
     case "$S" in
       OK) echo "$X"; exit 0 ;;
@@ -2033,6 +2101,8 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
       DEFER) if [[ $X == head ]] && (( HEAD_DEFERRED )); then HEAD_UNCONFIRMED=1; fi
              fail "durable group publication not confirmed" 3 ;;
       HOLD) fail "held: the land audit stop is on main" 4 ;;
+      RHOLD) if [[ $X == lost:* ]]; then fail "held: site ${X#lost:} was credited at acceptance for $FPATH (its final reservation holds the path, read again before the push)" 5
+             else fail "held: site receipt check busy for $FPATH (its final reservation, read again before the push, got no answer)" 5; fi ;;
       FAIL) fail "$X" ;;
       *) (( ! alternate_head )) || fail "alternate head needs a freshly confirmed group" 3; merge_alone ;;
     esac

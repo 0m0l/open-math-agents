@@ -1686,6 +1686,12 @@ case "$VERDICT" in
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
+      # (exit 5: tools/git_merge.sh read the path's final reservation again right before the push and the site holds
+      # it for a receipt credited at acceptance, or gave no answer: held as above, asked again later, never rejected)
+      if [ "$GMRC" = 5 ]; then
+        RESERVE_HELD=$(grep -m1 '^held: site ' git_merge.log 2>/dev/null) || RESERVE_HELD="held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+        touch order_hold.flag; echo "$RESERVE_HELD"; exit 0
+      fi
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ]; then
       # (the land audit: the merge API cannot pin the main it merges on; a checking server's accept goes through it only
       # while the stop is not on main as read just before, and its message names it, as tools/git_merge.sh's does)
@@ -1761,6 +1767,12 @@ case "$VERDICT" in
       if [ "$GMRC" = 3 ] && [[ -e intake-head.flag ]]; then intake_drop; fi
       if [ "$GMRC" = 3 ]; then exit 1; fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
+      # (exit 5: tools/git_merge.sh read the path's final reservation again right before the push and the site holds
+      # it for a receipt credited at acceptance, or gave no answer: held as above, asked again later, never rejected)
+      if [ "$GMRC" = 5 ]; then
+        RESERVE_HELD=$(grep -m1 '^held: site ' git_merge.log 2>/dev/null) || RESERVE_HELD="held: site receipt check busy for $FPATH (its final reservation got no answer), asked again soon"
+        touch order_hold.flag; echo "$RESERVE_HELD"; exit 0
+      fi
       # A group push that GitHub answered with 503/429 or a transport error can still have landed, and the fallback then
       # finds the file on main and stops for a rule ("already on main", or "not shorter" for a replacement): 4,566 merged
       # pull requests were told "merged first" and left uncredited (25 Nov - 1 Dec). Recognise this pull request's OWN
