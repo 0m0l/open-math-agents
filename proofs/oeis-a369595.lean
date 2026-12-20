@@ -102,7 +102,7 @@ lemma series_product (j : ℕ) :
       ∏ k ∈ range (j + 2), (1 - C ((k : ℚ) ^ 2) * X)⁻¹ := by
   induction j with
   | zero =>
-    simp [prod_range_succ, eq_inv_iff_mul_eq_one, mul_comm, series_one]
+    simp [Finset.prod_range_succ, PowerSeries.eq_inv_iff_mul_eq_one, mul_comm, series_one]
   | succ j ih =>
     have hs : Cs (j + 1 + 1) = (X * Cs (j + 1)) *
         (1 - C (((j + 2 : ℕ) : ℚ) ^ 2) * X)⁻¹ := by
