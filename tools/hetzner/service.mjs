@@ -39,10 +39,16 @@ function catalogue(db, query) {
   }
   // An immutable change stream. Replay to a given generation to get the snapshot.
   const after = integer(query.get("after") ?? 0), since = integer(query.get("since") ?? 0);
+  // Catalogue IDs increase with generation (the seed precedes all publications).
+  // Bound the rowid walk first. Ordering a generation range by id otherwise
+  // sorts the remaining catalogue on every page, including every seed row.
+  const boundary = db.prepare("SELECT id FROM hz_catalogue WHERE generation<=? ORDER BY generation DESC,id DESC LIMIT 1");
+  const start = query.has("since") ? Math.max(after, boundary.get(since)?.id ?? 0) : after;
+  const end = boundary.get(gen)?.id ?? 0;
   const rows = db.prepare(`SELECT c.id,c.path,c.sha256,c.generation,c.seq,b.git_blob AS gitBlob
-    FROM hz_catalogue c JOIN sub_blobs b USING(sha256)
-    WHERE c.id>? AND c.generation<=? AND c.generation>? AND (?=0 OR c.path NOT LIKE 'proofs/%')
-    ORDER BY c.id LIMIT 501`).all(after, gen, query.has("since") ? since : -1, Number(query.get("library") === "1"));
+    FROM hz_catalogue c NOT INDEXED CROSS JOIN sub_blobs b USING(sha256)
+    WHERE c.id>? AND c.id<=? AND c.generation<=? AND c.generation>? AND (?=0 OR c.path NOT LIKE 'proofs/%')
+    ORDER BY c.id LIMIT 501`).all(start, end, gen, query.has("since") ? since : -1, Number(query.get("library") === "1"));
   return json({ generation: gen, entries: rows.slice(0, 500), next: rows.length > 500 ? rows[499].id : null });
 }
 function status(db, paths, by = "", filedSince = "") {

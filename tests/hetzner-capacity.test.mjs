@@ -28,3 +28,27 @@ test("a full pool claims distinct eligible work behind a blocked backlog", async
   assert.equal(pool(db, header, "claim", {}).job, null);
   t.diagnostic("128 claims behind " + (size-256) + " quarantines took " + Math.round(performance.now()-start) + "ms in memory");
 });
+
+test("catalogue cursors stay inside the pinned generation across seed pages and later publications", async t => {
+  const { handler } = await import("../tools/hetzner/service.mjs");
+  const svc = await open(":memory:", true), { db } = svc;
+  t.after(() => db.close());
+  const api = handler(svc);
+  const page = async params => (await api(new Request("https://test.invalid/api/catalogue?" + params))).json();
+  db.exec(`INSERT INTO sub_blobs(sha256,git_blob,size,content,store) VALUES ('sha','git',1,'x','d1');
+    WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<1001)
+    INSERT INTO hz_catalogue(path,sha256,generation) SELECT 'proofs/A'||n||'.lean','sha',0 FROM seq;`);
+  const first = await page("generation=0");
+  assert.equal(first.next, 500);
+  db.exec(`INSERT INTO hz_catalogue(path,sha256,generation) VALUES
+    ('proofs/A1.lean','sha',1),('statements/B.lean','sha',2),('proofs/C.lean','sha',3)`);
+  const second = await page("generation=0&after=" + first.next);
+  assert.equal(second.entries[0].id, 501);
+  assert.equal(second.next, 1000);
+  const ids = async q => (await page(q)).entries.map(r => r.id);
+  assert.deepEqual(await ids("generation=0&after=1000"), [1001]);
+  assert.deepEqual(await ids("generation=2&since=0&after=500"), [1002,1003]);
+  assert.deepEqual(await ids("since=0&after=1003"), [1004]);
+  assert.deepEqual(await ids("since=0&library=1"), [1003]);
+  assert.deepEqual(await ids("generation=1&since=2"), []);
+});
