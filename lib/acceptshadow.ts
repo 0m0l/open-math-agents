@@ -154,6 +154,36 @@ export const ACCEPT_HZ_ALTERS = [
 ];
 export const ACCEPT_HZ_INDEX = "CREATE UNIQUE INDEX IF NOT EXISTS sub_accept_hz_receipt ON sub_accept (hz_key_id, hz_seq) WHERE hz_seq IS NOT NULL";
 /**
+ * The row's FIRST decision (the live-prep review of a4ebb677, P1 5: would_credit is the newest evaluation's, so a row that
+ * was eligible, would have been credited live at once, then refused on a later evaluation and rejected, read as
+ * agreement). first_would_credit, first_would_credit_sans_ledger and first_decided_at are set when the row is inserted
+ * and never changed after (ACCEPT_UPSERT); a row from before them gets its stored decision as its first on its next
+ * evaluation (the best known). The view sub_accept_vs_outcome and the scorecard compare the FIRST decision with the
+ * outcome (would_credit there is COALESCE(first_would_credit, would_credit); last_would_credit the newest). Also
+ * migration 0018 (three ALTERs and the view); ensureAcceptSchema adds them on first use, each only when missing.
+ */
+export const ACCEPT_FIRST_ALTERS = [
+  "ALTER TABLE sub_accept ADD COLUMN first_would_credit INTEGER",
+  "ALTER TABLE sub_accept ADD COLUMN first_would_credit_sans_ledger INTEGER",
+  "ALTER TABLE sub_accept ADD COLUMN first_decided_at TEXT",
+];
+const OUTCOME_OF = "COALESCE(a.outcome, CASE WHEN q.state IN ('landed', 'rejected') THEN q.state END)";
+export const ACCEPT_VIEW_FIRST = [
+  "DROP VIEW IF EXISTS sub_accept_vs_outcome",
+  `CREATE VIEW sub_accept_vs_outcome AS
+     SELECT a.seq, a.path, COALESCE(a.first_would_credit, a.would_credit) AS would_credit,
+       COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) AS would_credit_sans_ledger, a.refuse_reason, a.accepted_at,
+       ${OUTCOME_OF} AS outcome,
+       COALESCE(a.outcome_sha, CASE WHEN q.state = 'landed' THEN q.landed_sha END) AS outcome_sha,
+       CASE ${OUTCOME_OF}
+         WHEN 'landed' THEN COALESCE(a.first_would_credit, a.would_credit) = 1 WHEN 'rejected' THEN COALESCE(a.first_would_credit, a.would_credit) = 0 END AS agree,
+       CASE ${OUTCOME_OF}
+         WHEN 'landed' THEN COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) = 1
+         WHEN 'rejected' THEN COALESCE(a.first_would_credit_sans_ledger, a.would_credit_sans_ledger) = 0 END AS agree_sans_ledger,
+       a.would_credit AS last_would_credit, COALESCE(a.first_decided_at, a.accepted_at) AS first_decided_at
+     FROM sub_accept a LEFT JOIN sub_queue q ON q.seq = a.seq`,
+];
+/**
  * The real outcome of rows not decided yet, run in every accept batch: never changes anything but sub_accept (and its
  * cursor, the one row of sub_accept_fill). Bounded (Julian's review S1: it scanned every open row on each call), open
  * rows only, through the partial index sub_accept_open (r2 review P2: the cursor's window counted decided rows too):
@@ -206,6 +236,21 @@ export const ACCEPT_DOUBLE_FILL = `UPDATE sub_accept_double SET double_at = ?1, 
        WHERE a.seq = sub_accept_double.seq AND a.mirror_state IS NULL AND f.blob IS NOT a.git_blob
        AND EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL))`;
 /**
+ * (the live-prep review of a4ebb677, P1 5) ACCEPT_DOUBLE_FILL reads only rows whose outcome is not recorded yet: a row
+ * whose outcome was filled (landed with its own bytes, or rejected) and whose path main THEN holds with other bytes kept
+ * double_at NULL. ACCEPT_DOUBLE_LATE records it ('main_other_bytes_late'), over the rows accepted within
+ * ACCEPT_SUMMARY_WINDOW_MS (?2: now less it; the window acceptSummary and the scorecard count), through sub_accept_at.
+ * ?1 now. Shadow rows only (mirror_state NULL), as the others; never a credit changed.
+ */
+export const ACCEPT_DOUBLE_LATE = `UPDATE sub_accept_double SET double_at = ?1, double_why = 'main_other_bytes_late'
+     WHERE double_at IS NULL AND seq IN (SELECT a.seq FROM sub_accept a INDEXED BY sub_accept_at WHERE a.accepted_at >= ?2
+       AND a.outcome IS NOT NULL AND a.mirror_state IS NULL)
+     AND EXISTS (SELECT 1 FROM sub_accept a JOIN main_files f ON f.path = a.path AND f.load_gen = (SELECT load_gen FROM main_sync WHERE k = 1)
+       WHERE a.seq = sub_accept_double.seq AND f.blob IS NOT a.git_blob
+       AND EXISTS (SELECT 1 FROM main_sync WHERE k = 1 AND commit_sha != '' AND pending IS NULL))`;
+/** (the cases recorded at a time: ACCEPT_ALERT_DOUBLE reads this batch's through it; also migration 0018) */
+export const ACCEPT_DOUBLE_INDEXES = ["CREATE INDEX IF NOT EXISTS sub_accept_double_at ON sub_accept_double (double_at) WHERE double_at IS NOT NULL"];
+/**
  * The double-credit RED ALERT (Julian, 19 Dec 2026 08:29Z: required before go-live). A row that would be, or is, credited
  * twice for its path raises a loud alert, and NOTHING else: no credit is ever revoked automatically, no point removed,
  * the row stays on its normal path (landing, mirror, outcome). The alert is three things at once:
@@ -226,7 +271,7 @@ export const ACCEPT_RED_ALERT_PREFIX = "ACCEPT_RED_ALERT";
 // ?1 now ?2 the call's seqs (JSON) ?3 the call's own id (op: the log line reads the rows this call wrote, no other)
 export const ACCEPT_ALERT_DOUBLE = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
    SELECT d.seq, 'would_double_credit', a.path, ?1, d.double_why, ?3 FROM sub_accept_double d JOIN sub_accept a ON a.seq = d.seq
-   WHERE d.double_at = ?1 AND (d.seq IN (SELECT value FROM json_each(?2))
+   WHERE d.double_at = ?1 AND (d.seq IN (SELECT value FROM json_each(?2)) OR d.double_why = 'main_other_bytes_late'
      OR d.seq IN (SELECT seq FROM sub_accept WHERE outcome IS NULL AND seq <= ${FILL_CUR} ORDER BY seq DESC LIMIT ${ACCEPT_FILL_WINDOW}))
    ON CONFLICT (seq, kind) DO NOTHING`;
 export const ACCEPT_ALERT_ON_MAIN = `INSERT INTO sub_accept_alert (seq, kind, path, at, detail, op)
@@ -498,10 +543,11 @@ const sansLedger = ACCEPT_LEDGER_REASONS.reduce((e, n) => `replace(${e}, ',${n},
 const REUSED = "instr(',' || x.r || ',', ',receipt_reused,') > 0";
 export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, git_blob, env_commit, lts_check_commit, toolchain,
      prereqs, bytes, job_id, attempt, failed_check, record, verdict_sig, key_id, sig_ok, accepted_at, updated_at, seen, would_credit, refuse_reason,
-     snapshot_commit, checker_sha256, would_credit_sans_ledger, hz_key_id, hz_seq)
+     snapshot_commit, checker_sha256, would_credit_sans_ledger, hz_key_id, hz_seq, first_would_credit, first_would_credit_sans_ledger, first_decided_at)
    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?17, ?18, ?19, ?20, ?10, ?11, ?12, ?13, ?14, ?14, 1, CASE WHEN x.r = '' THEN 1 ELSE 0 END, NULLIF(x.r, ''), ?21, ?22,
      CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END,
-     CASE WHEN ?30 IS NULL OR ${REUSED} THEN NULL ELSE ?29 END, CASE WHEN ?29 IS NULL OR ${REUSED} THEN NULL ELSE ?30 END
+     CASE WHEN ?30 IS NULL OR ${REUSED} THEN NULL ELSE ?29 END, CASE WHEN ?29 IS NULL OR ${REUSED} THEN NULL ELSE ?30 END,
+     CASE WHEN x.r = '' THEN 1 ELSE 0 END, CASE WHEN trim(${sansLedger}, ',') = '' THEN 1 ELSE 0 END, ?14
    FROM (SELECT rtrim(?15 ||
      ${reason(`?29 IS NOT NULL AND ?30 IS NOT NULL AND EXISTS (SELECT 1 FROM sub_accept o WHERE o.hz_seq IS NOT NULL AND o.hz_key_id = ?29
         AND o.hz_seq = ?30 AND o.seq != ?1)`, "receipt_reused")} ||
@@ -531,7 +577,10 @@ export const ACCEPT_UPSERT = `INSERT INTO sub_accept (seq, claim, path, sha256, 
      failed_check = excluded.failed_check, record = excluded.record, verdict_sig = excluded.verdict_sig, key_id = excluded.key_id,
      sig_ok = excluded.sig_ok, updated_at = excluded.updated_at, seen = sub_accept.seen + 1, would_credit = excluded.would_credit,
      would_credit_sans_ledger = excluded.would_credit_sans_ledger, refuse_reason = excluded.refuse_reason, snapshot_commit = excluded.snapshot_commit, checker_sha256 = excluded.checker_sha256,
-     hz_key_id = excluded.hz_key_id, hz_seq = excluded.hz_seq
+     hz_key_id = excluded.hz_key_id, hz_seq = excluded.hz_seq,
+     first_would_credit = COALESCE(sub_accept.first_would_credit, sub_accept.would_credit),
+     first_would_credit_sans_ledger = COALESCE(sub_accept.first_would_credit_sans_ledger, sub_accept.would_credit_sans_ledger),
+     first_decided_at = COALESCE(sub_accept.first_decided_at, sub_accept.accepted_at)
    WHERE sub_accept.mirror_state IS NULL`;   // (a row credited at acceptance is final: never re-evaluated)
 
 export type AcceptDeps = {
@@ -559,6 +608,16 @@ export async function ensureAcceptSchema(db: D1Like) {
     }
   }
   await db.prepare(ACCEPT_HZ_INDEX).run();
+  try { await db.prepare("SELECT first_would_credit, first_would_credit_sans_ledger, first_decided_at FROM sub_accept LIMIT 0").all(); } catch {
+    for (const a of ACCEPT_FIRST_ALTERS) {
+      try { await db.prepare(a).run(); } catch (e) { if (!/duplicate column/i.test(String(e))) throw e; }
+    }
+  }
+  // (the view on the first decision: replaced once, when it has no last_would_credit yet)
+  try { await db.prepare("SELECT last_would_credit FROM sub_accept_vs_outcome LIMIT 0").all(); } catch {
+    await db.batch(ACCEPT_VIEW_FIRST.map((q) => db.prepare(q)));
+  }
+  await db.batch(ACCEPT_DOUBLE_INDEXES.map((q) => db.prepare(q)));
   schemaDone.add(db as object);
 }
 /** (tests: forget which databases have the table) */
@@ -637,6 +696,7 @@ export async function acceptShadow(db: D1Like, claim: string, files: AcceptFile[
   const seqs = JSON.stringify(files.map((f) => f.seq)), op = crypto.randomUUID();
   // (the RED ALERTs: after the double cases are recorded and the live credits written, before the fill closes rows)
   stmts.push(db.prepare(ACCEPT_FILL_ADVANCE), db.prepare(ACCEPT_DOUBLE_FILL).bind(nowIso),
+    db.prepare(ACCEPT_DOUBLE_LATE).bind(nowIso, new Date(now.getTime() - ACCEPT_SUMMARY_WINDOW_MS).toISOString()),
     db.prepare(ACCEPT_ALERT_DOUBLE).bind(nowIso, seqs, op), db.prepare(ACCEPT_ALERT_ON_MAIN).bind(nowIso, seqs, op), db.prepare(ACCEPT_ALERT_TWICE).bind(nowIso, seqs, op),
     db.prepare(ACCEPT_OUTCOME_FILL).bind(nowIso), db.prepare(ALERT_READ).bind(nowIso, op));
   // (credited: the row is in state 'accepted' now, whether this call or an earlier one made it so: a retry answers the same)
