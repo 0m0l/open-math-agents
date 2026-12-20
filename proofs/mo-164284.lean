@@ -1,93 +1,46 @@
 import OMAStatements.S_mo_164284
-import Mathlib
+import Mathlib.Analysis.Fourier.AddCircle
+import Mathlib.Tactic
 
-namespace OMA.Aux164284
+-- Credit: @menelikbaye-digitalmethod
 
 open Filter Topology MeasureTheory OMA.S_mo_164284
 
-noncomputable def K (n : ℕ) (x y : Torus) : ℂ := fourier (n : ℤ) x * fourier (-(n : ℤ)) y
+private noncomputable def modeKernel (n : ℕ) (x y : Torus) : ℂ :=
+  fourier (n : ℤ) x * fourier (-(n : ℤ)) y
 
-noncomputable def P (n : ℕ) (a : ℤ → ℂ) : ℤ → ℂ :=
-  fun k => a n * (Pi.single (n : ℤ) (1 : ℂ) : ℤ → ℂ) k
+private noncomputable def projectMode (n : ℕ) (a : ℤ → ℂ) (k : ℤ) : ℂ :=
+  if k = (n : ℤ) then a n else 0
 
-theorem fexp (m : ℤ) (x : ℝ) :
-    fourier m (x : Torus) = Complex.exp ((2 * Real.pi * Complex.I * m) * x) := by
-  rw [fourier_coe_apply]
-  congr 1
-  push_cast
-  ring
+private lemma projected_energy (s : ℝ) (a : ℤ → ℂ) (n : ℕ) :
+    HasSum (energy s (projectMode n a)) (energy s a n) := by
+  have h := hasSum_single (f := energy s (projectMode n a)) (n : ℤ)
+    (fun k hk => by simp [energy, projectMode, hk])
+  simpa [energy, projectMode] using h
 
-theorem smooth (n : ℕ) :
-    ContDiff ℝ ⊤ (fun z : ℝ × ℝ => K n (z.1 : Torus) (z.2 : Torus)) := by
-  have h1 : ContDiff ℝ ⊤ (fun z : ℝ × ℝ => (z.1 : ℂ)) :=
-    Complex.ofRealCLM.contDiff.comp contDiff_fst
-  have h2 : ContDiff ℝ ⊤ (fun z : ℝ × ℝ => (z.2 : ℂ)) :=
-    Complex.ofRealCLM.contDiff.comp contDiff_snd
-  have e : (fun z : ℝ × ℝ => K n (z.1 : Torus) (z.2 : Torus)) = fun z : ℝ × ℝ =>
-      Complex.exp ((2 * Real.pi * Complex.I * ((n : ℤ) : ℂ)) * (z.1 : ℂ)) *
-        Complex.exp ((2 * Real.pi * Complex.I * ((-(n : ℤ) : ℤ) : ℂ)) * (z.2 : ℂ)) := by
-    funext z
-    unfold K
-    rw [fexp, fexp]
-  rw [e]
-  exact (Complex.contDiff_exp.comp (contDiff_const.mul h1)).mul
-    (Complex.contDiff_exp.comp (contDiff_const.mul h2))
-
-theorem kop (n : ℕ) (u : Torus → ℂ) :
-    kernelOp (K n) u = fun x => fourierCoeff u n * fourier (n : ℤ) x := by
-  funext x
-  show (∫ y, fourier (n : ℤ) x * fourier (-(n : ℤ)) y * u y ∂AddCircle.haarAddCircle) =
-    (∫ t, fourier (-(n : ℤ)) t • u t ∂AddCircle.haarAddCircle) * fourier (n : ℤ) x
-  simp only [smul_eq_mul, mul_assoc]
-  rw [integral_const_mul, mul_comm]
-
-theorem part2 (n : ℕ) (u : Torus → ℂ) :
-    fourierCoeff (kernelOp (K n) u) = P n (fourierCoeff u) := by
-  rw [kop]
-  funext k
-  rw [fourierCoeff.const_mul, fourierCoeff_fourier]
-  rfl
-
-theorem energyP (n : ℕ) (s : ℝ) (a : ℤ → ℂ) :
-    energy s (P n a) = Pi.single (n : ℤ) (energy s a n) := by
-  funext k
-  unfold energy P
-  by_cases hk : k = (n : ℤ)
-  · subst hk
-    simp
-  · simp [Pi.single_eq_of_ne hk]
-
-theorem energy_nonneg (s : ℝ) (a : ℤ → ℂ) (k : ℤ) : 0 ≤ energy s a k := by
-  unfold energy
-  exact mul_nonneg (Real.rpow_nonneg (by positivity) s) (by positivity)
-
-end OMA.Aux164284
-
-open Filter Topology MeasureTheory OMA.S_mo_164284 OMA.Aux164284 in
 theorem OMA.solution : type_of% @OMA.S_mo_164284.main := by
-  refine ⟨K, P, smooth, part2, ?_, ?_, ?_⟩
-  · intro n s a hs
-    refine ⟨?_, ?_⟩
-    · show Summable (energy s (P n a))
-      rw [energyP]
-      exact (hasSum_pi_single (n : ℤ) (energy s a n)).summable
-    · show (∑' k, energy s (P n a) k) ≤ ∑' k, energy s a k
-      rw [energyP, tsum_pi_single]
-      exact hs.le_tsum (n : ℤ) (fun j _ => energy_nonneg s a j)
-  · intro s a hs
-    have e : (fun n : ℕ => normSq s (P n a)) = fun n : ℕ => energy s a (n : ℤ) := by
-      funext n
-      show (∑' k, energy s (P n a) k) = _
-      rw [energyP, tsum_pi_single]
-    rw [e]
-    have h1 : Tendsto (energy s a) cofinite (𝓝 0) := hs.tendsto_cofinite_zero
-    have h2 := h1.comp (Nat.cast_injective (R := ℤ)).tendsto_cofinite
-    rw [Nat.cofinite_eq_atTop] at h2
-    exact h2
-  · intro h
-    have e : (fun n : ℕ => K n (0 : Torus) 0) = fun _ => (1 : ℂ) := by
-      funext n
-      unfold K
-      simp
-    rw [e] at h
+  refine ⟨modeKernel, projectMode, ?_, ?_, ?_, ?_, ?_⟩
+  · intro n
+    simp only [modeKernel, fourier_coe_apply]
+    have : ContDiff ℝ ⊤ ((↑) : ℝ → ℂ) := Complex.ofRealCLM.contDiff
+    fun_prop
+  · intro n u
+    have kernel_action : kernelOp (modeKernel n) u = fun x => fourierCoeff u n * fourier (n : ℤ) x := by
+      funext x
+      simp only [kernelOp, modeKernel, mul_assoc, integral_const_mul, fourierCoeff, smul_eq_mul]
+      exact mul_comm _ _
+    funext k
+    rw [kernel_action, fourierCoeff.const_mul, fourierCoeff_fourier]
+    by_cases h : k = (n : ℤ)
+    · subst k; simp [projectMode]
+    · simp [projectMode, h]
+  · intro n s a ha
+    refine ⟨(projected_energy s a n).summable, ?_⟩
+    rw [normSq, (projected_energy s a n).tsum_eq]
+    exact ha.le_tsum _ (fun k _ => mul_nonneg (Real.rpow_nonneg (by positivity) _) (sq_nonneg _))
+  · intro s a ha
+    simp only [normSq, (projected_energy s a _).tsum_eq]
+    exact (ha.comp_injective Nat.cast_injective).tendsto_atTop_zero
+  · simp only [modeKernel, fourier_eval_zero, one_mul]
+    intro h
     exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h)
