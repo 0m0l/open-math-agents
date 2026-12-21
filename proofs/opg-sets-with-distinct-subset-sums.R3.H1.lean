@@ -1,7 +1,5 @@
 import OMAReductions.R_opg_sets_with_distinct_subset_sums_R3
-import Mathlib
 
-open OMA.S_opg_sets_with_distinct_subset_sums
 
 theorem OMA.solution : OMA.R_opg_sets_with_distinct_subset_sums_R3.H1 := by
   rintro ⟨C, hC⟩

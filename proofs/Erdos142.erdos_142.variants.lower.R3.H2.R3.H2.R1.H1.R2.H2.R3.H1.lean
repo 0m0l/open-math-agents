@@ -8,22 +8,12 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H1
     intro x _ y _ hxy
     simp only at hxy
     exact ZMod.val_injective p (by omega)
-  have hcard : S.card = E.card := Finset.card_image_of_injOn hinj
-  have hsub : S ⊆ Finset.Icc 1 p := by
-    intro y hy
-    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
-    have := ZMod.val_lt x
-    simp only [Finset.mem_Icc]
-    omega
   have hfree : (S : Set ℕ).IsAPOfLengthFree k := by
     intro t ht hAP
     exfalso
     obtain ⟨a, d, hc, rfl⟩ := hAP
-    have mem : ∀ n : ℕ, n < k → a + n * d ∈ S := fun n hn =>
-      ht ⟨n, by exact_mod_cast hn, by simp [smul_eq_mul]⟩
-    have hval : ∀ n, n < k → ∃ e ∈ E, e.val + 1 = a + n * d := fun n hn => by
-      obtain ⟨e, he, h⟩ := Finset.mem_image.mp (mem n hn)
-      exact ⟨e, he, h⟩
+    have hval (n : ℕ) (hn : n < k) : ∃ e ∈ E, e.val + 1 = a + n * d :=
+      Finset.mem_image.mp (ht ⟨n, by exact_mod_cast hn, by simp [smul_eq_mul]⟩)
     have hd : d ≠ 0 := by
       rintro rfl
       have hset : {x | ∃ n : ℕ, ∃ _ : (n : ℕ∞) < (k : ℕ∞), a + n • (0 : ℕ) = x} = ({a} : Set ℕ) := by
@@ -60,4 +50,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R1_H1
   · refine ⟨p, ?_⟩
     rintro _ ⟨T, hT, _, rfl⟩
     simpa using Finset.card_le_card hT
-  · exact ⟨S, hsub, hfree, hcard⟩
+  · refine ⟨S, fun y hy => ?_, hfree, Finset.card_image_of_injOn hinj⟩
+    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
+    have := ZMod.val_lt x
+    simp only [Finset.mem_Icc]
+    omega

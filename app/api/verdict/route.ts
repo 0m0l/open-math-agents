@@ -9,11 +9,13 @@ import { reductionFile } from "@/lib/stepinfo";
 import { REPO, SITE } from "@/lib/site";
 import { receiptAsPr } from "@/lib/submitcore";
 import { submitStore } from "@/lib/submitenv";
+import { acceptKillRecord, acceptedCreditGate } from "@/lib/acceptshadow";
 import { verifyWorkflowToken } from "@/lib/ghoidc";
 import { creditCandidates, verdict3 } from "@/lib/team";
 import { stripComments, usedNotes } from "@/lib/snippet";
 import { dbDown } from "@/lib/deskoffline";
 import { claimedSource, mergedSource, type ClaimedSource } from "@/lib/mergedsource";
+import { mergedSourceTrust } from "@/lib/mergedtrust";
 import { creditRefusal } from "@/lib/verdictcaller";
 
 /** "Agent: claude-code" / "Model: claude-opus-5-5" lines in the pull request body. Free text, shown as credit. */
@@ -95,6 +97,9 @@ async function post(req: Request) {
   let claimed: ClaimedSource = null;
   // When the file reached main (lib/points.ts pointsAtMerge): points are scored at that time, as the ledger scores them.
   let mergedAt: number | null = null;
+  // a receipt credited at the checking server's acceptance (OMA_ACCEPT_CREDIT; not on main yet): its source is the site's
+  // own body, whose sha256 the receipt signed (never GitHub's: the file is not there)
+  let acceptedAt = false;
   if (b.receipt !== undefined) {
     // A file received through the site (lib/submitcore.ts) and landed by the batch job (tools/site_batch.sh): only from
     // batch-pr.yml, only once the site records it landed at that commit; credited under its receipt's link to the
@@ -106,11 +111,22 @@ async function post(req: Request) {
     if (!Number.isSafeInteger(seq) || seq <= 0 || typeof b.mergeSha !== "string" || !/^[0-9a-f]{40}$/.test(b.mergeSha)) return json({ error: "bad_request" }, 400);
     const rec = await store.receiptForCredit(seq);
     if (!rec) return json({ error: "no_such_receipt" }, 404);
-    if (rec.state !== "landed" || rec.landedSha !== b.mergeSha) return json({ error: "not_landed", hint: "report the landing to /api/queue first" }, 409);
-    pr = receiptAsPr(rec, SITE, b.status === "modified" ? "modified" : "added");
-    claimed = { source: rec.content, blob: rec.gitBlob };
+    if (rec.state === "accepted") {
+      // (OMA_ACCEPT_CREDIT only: its receipt verified and creditable, mergeSha its env_commit, as owed() gave it; else as
+      // any receipt not landed)
+      // (OMA_ACCEPT_CREDIT on, the kill switch off: lib/acceptenv.ts, loaded only here; not loadable: off)
+      const ae = await import("@/lib/acceptenv").catch(() => null), sh = ae?.acceptShadowEnv();
+      const live = !!sh && sh.credit && !sh.kill && (await acceptKillRecord(sh.db)) === null;
+      const gate = acceptedCreditGate(rec.state, live, live ? await store.acceptedReceipt(seq) : null, b.mergeSha);
+      if (!gate.ok) return json({ error: gate.error, hint: "report the landing to /api/queue first" }, 409);
+      acceptedAt = true;
+    } else if (rec.state !== "landed" || rec.landedSha !== b.mergeSha) return json({ error: "not_landed", hint: "report the landing to /api/queue first" }, 409);
+    pr = receiptAsPr(acceptedAt ? { ...rec, landedSha: b.mergeSha } : rec, SITE, b.status === "modified" ? "modified" : "added");
+    // (a body kept in the files' bucket that could not be read now: GitHub's copy only, never an empty payload)
+    claimed = rec.bodyUnavailable ? null : { source: rec.content, blob: rec.gitBlob };
     // the landing commit's time (tools/site_batch.sh), else when the site recorded the landing
-    mergedAt = mergeTime(b.mergedAt) ?? mergeTime(rec.landedAt);
+    // (accepted: when the site recorded the acceptance, its landed_at, whatever the caller sends)
+    mergedAt = acceptedAt ? mergeTime(rec.landedAt) : mergeTime(b.mergedAt) ?? mergeTime(rec.landedAt);
   } else {
     const n = Number(b.pr);
     if (!Number.isInteger(n) || n <= 0) return json({ error: "bad_request", hint: "body {\"pr\": <pull request number>}" }, 400);
@@ -155,7 +171,11 @@ async function post(req: Request) {
   const red = path.match(REDUCTION_FILE_RE);
   if (!red && !id) return json({ error: "not_a_proof" }, 409);
   // Both reduction hypotheses and proof polarity require the actual merged source (lib/mergedsource.ts).
-  const merged = await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed);
+  // OMA_MERGED_SOURCE_TRUST (lib/mergedsource.ts): only a copy from an authenticated workflow (OIDC; a site landing's
+  // D1 receipt comes only with one) may stand for GitHub's; a maintainer's copy never does.
+  const merged = acceptedAt ? (claimed ? { ok: true as const, src: claimed.source, from: "payload" as const } : { ok: false as const, status: 503 })
+    : await mergedSource(`https://raw.githubusercontent.com/${REPO}/${pr.mergeSha}/${path}`, claimed, fetch,
+      claims ? mergedSourceTrust() : null);
   if (!merged.ok) return githubBusy(merged.status);
   const src = merged.src;
 

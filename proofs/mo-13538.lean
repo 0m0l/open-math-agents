@@ -1,4 +1,17 @@
 import OMAStatements.S_mo_13538
+open ENNReal renaming ofReal → 𝒜,ofReal_le_ofReal → 𝒞,ofReal_mul → 𝒰,ofReal_rpow_of_pos → 𝒱,tendsto_pow_atTop_nhds_zero_of_lt_one → 𝒳,ofReal_ofNat → 𝒴,ofReal_inv_of_pos → 𝒵,tsum_le_tsum → 𝒸,ofNat_ne_top → 𝒹,tsum_mul_left → 𝓁,ofReal_pow → 𝓂,ofReal_pos → 𝓃,rpow_le_rpow → 𝓆,mul_inv_cancel → 𝓋,ofReal_add → 𝓐,inv_ne_top → 𝓑,toReal_nonneg → 𝓓,mul_rpow_of_nonneg → 𝓙,zero_rpow_of_pos → 𝓢,inv_lt_one → 𝓣,tsum_geometric → 𝓧,ofReal_le_ofReal_iff → 𝓭,sub_eq_of_eq_add → 𝓲,ofReal_natCast → 𝓷,ofReal_lt_ofReal_iff → 𝔎,natCast_ne_top → 𝔘,ofReal_toReal → 𝔙,ofReal_ne_top → 𝔚,exists_nat_gt → 𝔛,rpow_natCast → 𝔜,sum_le_tsum → 𝔡,inv_ne_zero → 𝔢,one_ne_top → 𝔥,inv_le_one → 𝔦,div_ne_top → 𝔧,tsum_add → 𝔭,pow_pos → 𝔱,inv_pos → 𝔲,tsum_sigma → 𝕒,toReal_strict_mono → 𝕓,toReal_pos → 𝕔,toReal_ofReal → 𝕕,toReal_mono → 𝕖,tendsto_inv_nat_nhds_zero → 𝕗,tendsto_atTop_zero_of_tsum_ne_top → 𝕘,tendsto_atTop_zero → 𝕙,rpow_one → 𝕚,rpow_mul → 𝕛,ofReal_toReal_le → 𝕜,ofReal_one → 𝕝,ofReal_coe_nnreal → 𝕞,mul_div_cancel_right → 𝕟,inv_le_inv → 𝕠,exists_inv_nat_lt → 𝕡,div_pos → 𝕢,continuous_rpow_const → 𝕣,add_le_add_iff_right → 𝕤
+open ENNReal.Tendsto renaming const_mul → 𝔂
+open Finset renaming mem_filter → 𝒢,range → 𝒥,mem_univ → 𝒩,sum_le_sum → 𝒯,sum_sub_distrib → 𝒶,mem_image → 𝒷,univ → 𝒻,card_pos → 𝒽,single_le_sum → 𝒾,mem_image_of_mem → 𝒿,mem_biUnion → 𝓌,mem_insert_of_mem → 𝓍,min'_le → 𝓎,sum_congr → 𝓏,mem_union_right → 𝓒,sum_nonneg → 𝓘,add_sum_erase → 𝓛,sum_eq_zero → 𝓥,subset_univ → 𝓦,sum_mul → 𝓨,mem_insert_self → 𝓩,mem_union_left → 𝓪,mem_range → 𝓫,mem_erase → 𝓬,lt_min'_iff → 𝓯,sum_subset → 𝓱,sum_add_distrib → 𝓸,card_map → 𝓹,sum_map → 𝓾,mem_map → 𝓿,mem_singleton → 𝔀,sum_lt_sum → 𝔃,sum_attach → 𝔄,not_nonempty_iff_eq_empty → 𝔅,mem_union → 𝔊,sum_smul → 𝔏,mul_sum → 𝔔,abs_sum_le_sum_abs → 𝔖,card_erase_of_mem → 𝔗,card_union_le → 𝔟,card_le_card → 𝔤,card_le_one → 𝔩,mem_toList → 𝔫,mem_insert → 𝔬,sum_image → 𝔯,sum_const → 𝔰,sum_div → 𝔵,sum_bij → 𝔶,univ_nonempty_iff → 𝕦,sum_neg_distrib → 𝕧,sum_lt_sum_of_nonempty → 𝕨,sum_le_sum_of_subset → 𝕩,sum_empty → 𝕪,sum_biUnion → 𝕫,smul_sum → 𝕬,mem_singleton_self → 𝕭,mem_coe → 𝕮,max'_lt_iff → 𝕯,le_max' → 𝕰,induction_on → 𝕱,image_nonempty → 𝕲,exists_subset_card_eq → 𝕳,disjoint_left → 𝕴,card_image_le → 𝕵,card_fin → 𝕶,card_biUnion → 𝕷
+open Fintype renaming equivFinOfCardEq → 𝓠,card_coe → 𝓳,sum_equiv → 𝔨,card_fin → 𝕐
+open Function renaming onFun → 𝓅,uncurry_apply_pair → 𝓔,uncurry → 𝓚,update → 𝕍,comp_def → 𝕎,Injective → 𝕏
+open Function.Embedding renaming coeFn_mk → 𝓽
+open MeasureTheory renaming Measure → 𝓊,NullSingletonClass → 𝓼,IsFiniteMeasure → 𝔁,tendsto_measure_iInter_atTop → 𝕂,hausdorffMeasure_real → 𝕃,hausdorffMeasure_pi_real → 𝕄
+open MeasureTheory.Measure renaming hausdorffMeasure → 𝓮,count → 𝔮
+open Nat renaming find → 𝓀,find_spec → 𝓇,lt_succ_of_lt → 𝓉,lt_succ_iff → 𝓖,cast_nonneg → 𝓗,cast_pos → 𝓜,find_min → 𝓰,lt_succ_of_le → 𝓶,eq_zero_of_not_pos → 𝓻,sub_add_cancel → 𝔇,le_trans → 𝔍,succ_ne_zero → 𝔐,le_of_not_lt → 𝔑,cast_ne_zero → 𝔒,le_succ → 𝔓,cast_le → 𝔪,sub_lt → 𝔳,add_le_add → 𝔾,succ_pos → 𝕁
+open Real renaming rpow_pos_of_pos → 𝒬,norm_eq_abs → 𝒲,rpow_one → 𝓴,rpow_mul → 𝓵,dist_eq → 𝔈,rpow_le_rpow → 𝔉,volume_Ioo → 𝔷,volume_Icc → 𝕸,rpow_lt_rpow → 𝕹
+open Set renaming univ → 𝒦,disjoint_left → 𝒪,not_nonempty_iff_eq_empty → 𝓈,univ_nonempty → 𝔴,not_subset → 𝔸,image_univ → 𝔹,InjOn → 𝕊
+open Set.Infinite renaming exists_subset_card_eq → 𝓺,encard_eq → 𝕆
+
 
 open scoped NNReal ENNReal Topology MeasureTheory
 open Set Filter Metric MeasureTheory TopologicalSpace
@@ -27,10 +40,10 @@ lemma hausdorffMeasure_zero_eq_count {X : Type u} [MetricSpace X]
   · rw [Measure.count_apply hs, hfin.encard_eq_coe_toFinset_card]
     have hEq := hausdorffMeasure_zero_finset hfin.toFinset
     rwa [hfin.coe_toFinset] at hEq
-  · rw [Measure.count_apply hs, Set.Infinite.encard_eq hfin]
+  · rw [Measure.count_apply hs, 𝕆                      hfin]
     refine eq_top_iff.mpr (le_of_forall_lt fun c hc => ?_)
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hc.ne
-    obtain ⟨t, hts, htcard⟩ := Set.Infinite.exists_subset_card_eq hfin n
+    obtain ⟨n, hn⟩ := 𝔛                     hc.ne
+    obtain ⟨t, hts, htcard⟩ := 𝓺                                  hfin n
     have ht_eq : (Measure.hausdorffMeasure (0 : ℝ) : Measure X) (t : Set X) = n := by
       rw [hausdorffMeasure_zero_finset, htcard]
     exact lt_of_lt_of_le hn (ht_eq ▸ measure_mono hts)
@@ -103,53 +116,53 @@ lemma truncMetric_hausdorffMeasure {X : Type u} (m : MetricSpace X) {c : ℝ} (h
   let m' := truncMetric m hc
   have hed : ∀ x y : X,
       @edist X m'.toEMetricSpace.toEDist x y =
-        min (@edist X m.toEMetricSpace.toEDist x y) (ENNReal.ofReal c) := by
+        min (@edist X m.toEMetricSpace.toEDist x y) (𝒜              c) := by
     intro x y
     rw [@edist_dist X m'.toPseudoMetricSpace, @edist_dist X m.toPseudoMetricSpace, truncMetric_dist]
     apply le_antisymm
-    · exact le_min (ENNReal.ofReal_le_ofReal (min_le_left _ _))
-        (ENNReal.ofReal_le_ofReal (min_le_right _ _))
+    · exact le_min (𝒞                        (min_le_left _ _))
+        (𝒞                        (min_le_right _ _))
     · rcases le_total (@dist X m.toDist x y) c with h | h
       · rw [min_eq_left h]; exact min_le_left _ _
       · rw [min_eq_right h]; exact min_le_right _ _
   have hediam_eq : ∀ A : Set X,
-      @Metric.ediam X m'.toPseudoEMetricSpace A ≤ ENNReal.ofReal (c / 2) ∨
-      @Metric.ediam X m.toPseudoEMetricSpace A ≤ ENNReal.ofReal (c / 2) →
+      @Metric.ediam X m'.toPseudoEMetricSpace A ≤ 𝒜              (c / 2) ∨
+      @Metric.ediam X m.toPseudoEMetricSpace A ≤ 𝒜              (c / 2) →
       @Metric.ediam X m'.toPseudoEMetricSpace A =
         @Metric.ediam X m.toPseudoEMetricSpace A := by
     intro A hA
-    have hc2_lt : ENNReal.ofReal (c / 2) < ENNReal.ofReal c :=
-      (ENNReal.ofReal_lt_ofReal_iff hc).mpr (half_lt_self hc)
+    have hc2_lt : 𝒜              (c / 2) < 𝒜              c :=
+      (𝔎                            hc).mpr (half_lt_self hc)
     have hxy_eq : ∀ x ∈ A, ∀ y ∈ A,
         @edist X m'.toEMetricSpace.toEDist x y = @edist X m.toEMetricSpace.toEDist x y := by
       intro x hx y hy
       rw [hed x y]
       rcases hA with hA' | hA'
-      · have h1 : min (@edist X m.toEMetricSpace.toEDist x y) (ENNReal.ofReal c) < ENNReal.ofReal c := by
+      · have h1 : min (@edist X m.toEMetricSpace.toEDist x y) (𝒜              c) < 𝒜              c := by
           rw [← hed x y]
           let : MetricSpace X := m'
           exact lt_of_le_of_lt (Metric.edist_le_ediam_of_mem hx hy) (lt_of_le_of_lt hA' hc2_lt)
-        have h2 : @edist X m.toEMetricSpace.toEDist x y < ENNReal.ofReal c := by
+        have h2 : @edist X m.toEMetricSpace.toEDist x y < 𝒜              c := by
           by_contra hge
           push Not at hge
           rw [min_eq_right hge] at h1
           exact lt_irrefl _ h1
         exact min_eq_left h2.le
-      · have h2 : @edist X m.toEMetricSpace.toEDist x y < ENNReal.ofReal c := by
+      · have h2 : @edist X m.toEMetricSpace.toEDist x y < 𝒜              c := by
           let : MetricSpace X := m
           exact lt_of_le_of_lt (Metric.edist_le_ediam_of_mem hx hy) (lt_of_le_of_lt hA' hc2_lt)
         exact min_eq_left h2.le
     simp only [Metric.ediam]
     refine iSup_congr fun x => iSup_congr fun hx => iSup_congr fun y => iSup_congr fun hy => ?_
     exact hxy_eq x hx y hy
-  have hc2_pos : (0 : ℝ≥0∞) < ENNReal.ofReal (c / 2) :=
-    ENNReal.ofReal_pos.mpr (half_pos hc)
+  have hc2_pos : (0 : ℝ≥0∞) < 𝒜              (c / 2) :=
+    𝓃.mpr                  (half_pos hc)
   ext A _
   rw [@Measure.hausdorffMeasure_apply X m'.toEMetricSpace _ hb,
       @Measure.hausdorffMeasure_apply X m.toEMetricSpace _ hb]
   apply le_antisymm
   · refine iSup₂_le fun r hr => ?_
-    let r' := min r (ENNReal.ofReal (c / 2))
+    let r' := min r (𝒜              (c / 2))
     have hr' : 0 < r' := lt_min hr hc2_pos
     refine le_trans ?_ (le_iSup₂ (f := fun (r : ℝ≥0∞) (_ : 0 < r) =>
       ⨅ (t : ℕ → Set X) (_ : A ⊆ ⋃ n, t n) (_ : ∀ n, @Metric.ediam X m.toPseudoEMetricSpace (t n) ≤ r),
@@ -162,7 +175,7 @@ lemma truncMetric_hausdorffMeasure {X : Type u} (m : MetricSpace X) {c : ℝ} (h
     · rw [heq n]; exact (htr n).trans (min_le_left _ _)
     · exact le_of_eq (tsum_congr fun n => by rw [heq n])
   · refine iSup₂_le fun r hr => ?_
-    let r' := min r (ENNReal.ofReal (c / 2))
+    let r' := min r (𝒜              (c / 2))
     have hr' : 0 < r' := lt_min hr hc2_pos
     refine le_trans ?_ (le_iSup₂ (f := fun (r : ℝ≥0∞) (_ : 0 < r) =>
       ⨅ (t : ℕ → Set X) (_ : A ⊆ ⋃ n, t n) (_ : ∀ n, @Metric.ediam X m'.toPseudoEMetricSpace (t n) ≤ r),
@@ -197,7 +210,7 @@ lemma part3_nonuniqueness {X : Type u} [t : TopologicalSpace X]
 
 lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
     [MeasurableSpace X] [BorelSpace X] {n : ℕ}
-    (hzero : (Measure.hausdorffMeasure ((n + 1 : ℕ) : ℝ) : Measure X) Set.univ = 0)
+    (hzero : (Measure.hausdorffMeasure ((n + 1 : ℕ) : ℝ) : Measure X) 𝒦        = 0)
     (x : X) {ε : ℝ} (hε : 0 < ε) :
     ∃ r ∈ Set.Ioo (0 : ℝ) ε,
       (Measure.hausdorffMeasure (n : ℝ) : Measure X) (Metric.sphere x r) = 0 := by
@@ -206,21 +219,21 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
   have hf_lip : LipschitzWith 1 f := LipschitzWith.dist_right x
   cases n with
   | zero =>
-    have hvol0 : volume (f '' Set.univ) = 0 := by
-      have h1 := hf_lip.hausdorffMeasure_image_le (d := (1 : ℝ)) zero_le_one Set.univ
-      rw [MeasureTheory.hausdorffMeasure_real] at h1
+    have hvol0 : volume (f '' 𝒦       ) = 0 := by
+      have h1 := hf_lip.hausdorffMeasure_image_le (d := (1 : ℝ)) zero_le_one 𝒦       
+      rw [𝕃                                  ] at h1
       simp only [zero_add, Nat.cast_one] at hzero
       simp [hzero] at h1
-      simpa [Set.image_univ] using h1
+      simpa [𝔹             ] using h1
     have hvol_pos : 0 < volume (Set.Ioo (0 : ℝ) ε) := by
-      rw [Real.volume_Ioo]
-      exact ENNReal.ofReal_pos.mpr (by linarith)
-    have hnot_sub : ¬ Set.Ioo (0 : ℝ) ε ⊆ f '' Set.univ := by
+      rw [𝔷              ]
+      exact 𝓃.mpr                  (by linarith)
+    have hnot_sub : ¬ Set.Ioo (0 : ℝ) ε ⊆ f '' 𝒦        := by
       intro hsub
       have := measure_mono (μ := volume) hsub
       rw [hvol0] at this
       exact (lt_of_lt_of_le hvol_pos this).false
-    obtain ⟨r, hr_mem, hr_not⟩ := Set.not_subset.mp hnot_sub
+    obtain ⟨r, hr_mem, hr_not⟩ := 𝔸.mp              hnot_sub
     refine ⟨r, hr_mem, ?_⟩
     have hemp : Metric.sphere x r = ∅ := by
       ext y
@@ -230,27 +243,27 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
     simp [hemp]
   | succ m =>
     set d : ℕ := m + 1
-    have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos m)
+    have hd_pos : (0 : ℝ) < (d : ℝ) := 𝓜.mpr            (𝕁            m)
     have hcover : ∀ k : ℕ, ∃ t : ℕ → Set X,
-        Set.univ ⊆ ⋃ i, t i ∧
+        𝒦        ⊆ ⋃ i, t i ∧
         (∀ i, Metric.ediam (t i) ≤ (1 : ℝ≥0∞) / (k + 1 : ℕ)) ∧
         (∑' i, (Metric.ediam (t i)) ^ (d + 1)) < (2⁻¹ : ℝ≥0∞) ^ k := by
       intro k
       have hδ : (0 : ℝ≥0∞) < (1 : ℝ≥0∞) / (k + 1 : ℕ) :=
-        ENNReal.div_pos one_ne_zero (ENNReal.natCast_ne_top _)
-      have hinf0 : (⨅ (t : ℕ → Set X) (_ : Set.univ ⊆ ⋃ i, t i)
+        𝕢               one_ne_zero (𝔘                      _)
+      have hinf0 : (⨅ (t : ℕ → Set X) (_ : 𝒦        ⊆ ⋃ i, t i)
           (_ : ∀ i, Metric.ediam (t i) ≤ (1 : ℝ≥0∞) / (k + 1 : ℕ)),
           ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ ((d + 1 : ℕ) : ℝ)) = 0 := by
         have hle := le_iSup₂ (f := fun (r : ℝ≥0∞) (_ : 0 < r) =>
-          ⨅ (t : ℕ → Set X) (_ : Set.univ ⊆ ⋃ i, t i) (_ : ∀ i, Metric.ediam (t i) ≤ r),
+          ⨅ (t : ℕ → Set X) (_ : 𝒦        ⊆ ⋃ i, t i) (_ : ∀ i, Metric.ediam (t i) ≤ r),
             ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ ((d + 1 : ℕ) : ℝ))
           ((1 : ℝ≥0∞) / (k + 1 : ℕ)) hδ
-        have happly := Measure.hausdorffMeasure_apply (X := X) ((d + 1 : ℕ) : ℝ) Set.univ
+        have happly := Measure.hausdorffMeasure_apply (X := X) ((d + 1 : ℕ) : ℝ) 𝒦       
         rw [hzero] at happly
         exact le_antisymm (hle.trans happly.symm.le) zero_le
       have hpow_pos : (0 : ℝ≥0∞) < (2⁻¹ : ℝ≥0∞) ^ k :=
-        ENNReal.pow_pos (ENNReal.inv_pos.mpr ENNReal.ofNat_ne_top) k
-      have hlt : (⨅ (t : ℕ → Set X) (_ : Set.univ ⊆ ⋃ i, t i)
+        𝔱               (𝔲.mpr               𝒹                   ) k
+      have hlt : (⨅ (t : ℕ → Set X) (_ : 𝒦        ⊆ ⋃ i, t i)
           (_ : ∀ i, Metric.ediam (t i) ≤ (1 : ℝ≥0∞) / (k + 1 : ℕ)),
           ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ ((d + 1 : ℕ) : ℝ)) <
           (2⁻¹ : ℝ≥0∞) ^ k := by
@@ -259,10 +272,10 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
       rcases iInf_lt_iff.mp ht1 with ⟨hsub, ht2⟩
       rcases iInf_lt_iff.mp ht2 with ⟨hdiam, hsum⟩
       refine ⟨t, hsub, hdiam, ?_⟩
-      refine lt_of_le_of_lt (ENNReal.tsum_le_tsum fun i => ?_) hsum
+      refine lt_of_le_of_lt (𝒸                    fun i => ?_) hsum
       by_cases hne : (t i).Nonempty
-      · simp only [hne, ciSup_pos, ENNReal.rpow_natCast, le_rfl]
-      · rw [Set.not_nonempty_iff_eq_empty.mp hne]
+      · simp only [hne, ciSup_pos, 𝔜                   , le_rfl]
+      · rw [𝓈.mp                             hne]
         simp
     choose t ht_sub ht_diam ht_sum using hcover
     let I : ℕ → ℕ → Set ℝ := fun k i =>
@@ -280,7 +293,7 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
       dsimp only [I]
       rw [if_pos hne]
       have hfin : Metric.ediam (t k i) ≠ ⊤ :=
-        ne_top_of_le_ne_top (ENNReal.div_ne_top ENNReal.one_ne_top (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)))
+        ne_top_of_le_ne_top (𝔧                  𝔥                  (𝔒.mpr                (𝔐                k)))
           (ht_diam k i)
       have hbdd : Bornology.IsBounded (t k i) := Metric.isBounded_iff_ediam_ne_top.mpr hfin
       have hfbdd : Bornology.IsBounded (f '' t k i) := hf_lip.isBounded_image hbdd
@@ -289,9 +302,9 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
       intro k i
       dsimp only [I]
       split_ifs with hne
-      · rw [Real.volume_Icc]
+      · rw [𝕸              ]
         have hfin : Metric.ediam (t k i) ≠ ⊤ :=
-          ne_top_of_le_ne_top (ENNReal.div_ne_top ENNReal.one_ne_top (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)))
+          ne_top_of_le_ne_top (𝔧                  𝔥                  (𝔒.mpr                (𝔐                k)))
             (ht_diam k i)
         have hbdd : Bornology.IsBounded (t k i) := Metric.isBounded_iff_ediam_ne_top.mpr hfin
         have hfbdd : Bornology.IsBounded (f '' t k i) := hf_lip.isBounded_image hbdd
@@ -304,15 +317,15 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
           refine le_csInf hfne ?_
           rintro _ ⟨z, hz, rfl⟩
           have h1 : f y - f z ≤ dist (f y) (f z) := by
-            rw [Real.dist_eq]; exact le_abs_self _
+            rw [𝔈           ]; exact le_abs_self _
           have h2 : dist (f y) (f z) ≤ dist y z := by
             simpa using hf_lip.dist_le_mul y z
           have h3 : dist y z ≤ Metric.diam (t k i) := Metric.dist_le_diam_of_mem hbdd hy hz
           linarith
-        calc ENNReal.ofReal (sSup (f '' t k i) - sInf (f '' t k i))
-            ≤ ENNReal.ofReal (Metric.diam (t k i)) := ENNReal.ofReal_le_ofReal hdiff
+        calc 𝒜              (sSup (f '' t k i) - sInf (f '' t k i))
+            ≤ 𝒜              (Metric.diam (t k i)) := 𝒞                        hdiff
           _ = Metric.ediam (t k i) := by
-            rw [Metric.diam, ENNReal.ofReal_toReal hfin]
+            rw [Metric.diam, 𝔙                     hfin]
       · simp
     let g : ℕ → ℝ → ℝ≥0∞ := fun k r =>
       ∑' i, (I k i).indicator (fun _ => (Metric.ediam (t k i)) ^ d) r
@@ -327,24 +340,24 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
             congr 1; ext i
             rw [lintegral_indicator (hI_meas k i), setLIntegral_const]
         _ ≤ ∑' i, (Metric.ediam (t k i)) ^ d * Metric.ediam (t k i) :=
-            ENNReal.tsum_le_tsum fun i => by gcongr; exact hI_vol k i
+            𝒸                    fun i => by gcongr; exact hI_vol k i
         _ = ∑' i, (Metric.ediam (t k i)) ^ (d + 1) := by
             congr 1; ext i; rw [← pow_succ]
         _ < (2⁻¹ : ℝ≥0∞) ^ k := ht_sum k
     let G : ℝ → ℝ≥0∞ := fun r => ∑' k, g k r
     have hG_int : ∫⁻ r, G r ∂volume ≠ ⊤ := by
       rw [lintegral_tsum fun k => (hg_meas k).aemeasurable]
-      refine ne_top_of_le_ne_top ?_ (ENNReal.tsum_le_tsum fun k => (hg_int k).le)
-      rw [ENNReal.tsum_geometric]
+      refine ne_top_of_le_ne_top ?_ (𝒸                    fun k => (hg_int k).le)
+      rw [𝓧                     ]
       have hne : (1 : ℝ≥0∞) - 2⁻¹ ≠ 0 := by
         intro h
         have := tsub_eq_zero_iff_le.mp h
         norm_num at this
-      exact ENNReal.inv_ne_top.mpr hne
+      exact 𝓑.mpr                  hne
     have hG_ae : ∀ᵐ r ∂volume, G r < ⊤ := ae_lt_top (Measurable.tsum hg_meas) hG_int
     have hvol_pos : 0 < volume (Set.Ioo (0 : ℝ) ε) := by
-      rw [Real.volume_Ioo]
-      exact ENNReal.ofReal_pos.mpr (by linarith)
+      rw [𝔷              ]
+      exact 𝓃.mpr                  (by linarith)
     have hnot_sub : ¬ Set.Ioo (0 : ℝ) ε ⊆ {r | G r = ⊤} := by
       intro hsub
       have h0 : volume {r | G r = ⊤} = 0 := by
@@ -354,15 +367,15 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
       have := measure_mono (μ := volume) hsub
       rw [h0] at this
       exact (lt_of_lt_of_le hvol_pos this).false
-    obtain ⟨r, hr_mem, hr_fin⟩ := Set.not_subset.mp hnot_sub
+    obtain ⟨r, hr_mem, hr_fin⟩ := 𝔸.mp              hnot_sub
     have hG_ne_top : (∑' k, g k r) ≠ ⊤ := hr_fin
     have hg_tendsto : Tendsto (fun k => g k r) atTop (𝓝 0) :=
-      ENNReal.tendsto_atTop_zero_of_tsum_ne_top hG_ne_top
+      𝕘                                         hG_ne_top
     refine ⟨r, hr_mem, le_antisymm ?_ zero_le⟩
     let u : ℕ → ℕ → Set X := fun k i => if r ∈ I k i then t k i else ∅
     have hr_tendsto : Tendsto (fun k : ℕ => (1 : ℝ≥0∞) / (k + 1 : ℕ)) atTop (𝓝 0) := by
-      have h := ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-      simpa only [Function.comp_def, one_div] using h
+      have h := 𝕗.comp                                 (tendsto_add_atTop_nat 1)
+      simpa only [𝕎                , one_div] using h
     have hu_diam : ∀ᶠ k in atTop, ∀ i, Metric.ediam (u k i) ≤ (1 : ℝ≥0∞) / (k + 1 : ℕ) := by
       refine Eventually.of_forall fun k i => ?_
       dsimp only [u]
@@ -384,11 +397,11 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
       (fun k : ℕ => (1 : ℝ≥0∞) / (k + 1 : ℕ)) hr_tendsto u hu_diam hu_sub
     have hsum_le : ∀ k, (∑' i, (Metric.ediam (u k i)) ^ (d : ℝ)) ≤ g k r := by
       intro k
-      refine ENNReal.tsum_le_tsum fun i => ?_
+      refine 𝒸                    fun i => ?_
       dsimp only [u]
       split_ifs with hri
-      · rw [Set.indicator_of_mem hri, ENNReal.rpow_natCast]
-      · rw [Set.indicator_of_notMem hri, Metric.ediam_empty, ENNReal.zero_rpow_of_pos hd_pos]
+      · rw [Set.indicator_of_mem hri, 𝔜                   ]
+      · rw [Set.indicator_of_notMem hri, Metric.ediam_empty, 𝓢                        hd_pos]
     calc Measure.hausdorffMeasure (d : ℝ) (Metric.sphere x r)
         ≤ liminf (fun k => ∑' i, (Metric.ediam (u k i)) ^ (d : ℝ)) atTop := hle
       _ ≤ liminf (fun k => g k r) atTop :=
@@ -397,7 +410,7 @@ lemma exists_sphere_hausdorffMeasure_zero_of_succ {X : Type u} [MetricSpace X]
 
 lemma hasSmallInductiveDimensionLT_of_hausdorffMeasure_eq_zero :
     ∀ (n : ℕ) {X : Type u} [MetricSpace X] [MeasurableSpace X] [BorelSpace X],
-      (Measure.hausdorffMeasure (n : ℝ) : Measure X) Set.univ = 0 →
+      (Measure.hausdorffMeasure (n : ℝ) : Measure X) 𝒦        = 0 →
       HasSmallInductiveDimensionLT X n := by
   intro n
   induction n with
@@ -405,10 +418,10 @@ lemma hasSmallInductiveDimensionLT_of_hausdorffMeasure_eq_zero :
     intro X _ _ _ hzero
     rw [hasSmallInductiveDimensionLT_zero_iff]
     refine ⟨fun x => ?_⟩
-    have h1 : (1 : ℝ≥0∞) ≤ (Measure.hausdorffMeasure (0 : ℝ) : Measure X) Set.univ := by
+    have h1 : (1 : ℝ≥0∞) ≤ (Measure.hausdorffMeasure (0 : ℝ) : Measure X) 𝒦        := by
       calc (1 : ℝ≥0∞) = Measure.hausdorffMeasure (0 : ℝ) ({x} : Set X) :=
             (Measure.hausdorffMeasure_zero_singleton x).symm
-        _ ≤ Measure.hausdorffMeasure (0 : ℝ) Set.univ := measure_mono (subset_univ _)
+        _ ≤ Measure.hausdorffMeasure (0 : ℝ) 𝒦        := measure_mono (subset_univ _)
     simp only [Nat.cast_zero] at hzero
     rw [hzero] at h1
     exact not_le_of_gt zero_lt_one h1
@@ -431,9 +444,9 @@ lemma hasSmallInductiveDimensionLT_of_hausdorffMeasure_eq_zero :
     refine HasSmallInductiveDimensionLT.succ n B hB ?_
     rintro U ⟨x, r, _, rfl, hfr⟩
     have hsub_zero : (Measure.hausdorffMeasure (n : ℝ) : Measure (frontier (Metric.ball x r)))
-        Set.univ = 0 := by
+        𝒦        = 0 := by
       have hiso : Isometry (Subtype.val : frontier (Metric.ball x r) → X) := isometry_subtype_coe
-      have himg := hiso.hausdorffMeasure_image (d := (n : ℝ)) (Or.inl (Nat.cast_nonneg n)) Set.univ
+      have himg := hiso.hausdorffMeasure_image (d := (n : ℝ)) (Or.inl (𝓗               n)) 𝒦       
       rw [Subtype.coe_image_univ] at himg
       rw [← himg, hfr]
     exact ih hsub_zero
@@ -449,10 +462,10 @@ lemma forward_pos {X : Type u} [t : TopologicalSpace X] [CompactSpace X]
   · let n : ℕ := Nat.floor s + 1
     have hsn : s < (n : ℝ) := by
       dsimp only [n]; push_cast; exact Nat.lt_floor_add_one s
-    have hfin : @Measure.hausdorffMeasure X m.toEMetricSpace _ hb' s Set.univ ≠ ⊤ := by
-      rw [hμ]; exact measure_ne_top μ Set.univ
-    have hzero : @Measure.hausdorffMeasure X m.toEMetricSpace _ hb' (n : ℝ) Set.univ = 0 := by
-      rcases @Measure.hausdorffMeasure_zero_or_top X m.toEMetricSpace _ hb' s (n : ℝ) hsn Set.univ
+    have hfin : @Measure.hausdorffMeasure X m.toEMetricSpace _ hb' s 𝒦        ≠ ⊤ := by
+      rw [hμ]; exact measure_ne_top μ 𝒦       
+    have hzero : @Measure.hausdorffMeasure X m.toEMetricSpace _ hb' (n : ℝ) 𝒦        = 0 := by
+      rcases @Measure.hausdorffMeasure_zero_or_top X m.toEMetricSpace _ hb' s (n : ℝ) hsn 𝒦       
         with h0 | htop
       · exact h0
       · exact (hfin htop).elim
@@ -470,9 +483,9 @@ lemma forward_pos {X : Type u} [t : TopologicalSpace X] [CompactSpace X]
 open refinement `V : Fin m → Set X` with `V i ⊆ U i` and order `≤ n + 1`. -/
 def HasCovDimLE (X : Type u) [TopologicalSpace X] (n : ℕ) : Prop :=
   ∀ (m : ℕ) (U : Fin m → Set X),
-    (∀ i, IsOpen (U i)) → (⋃ i, U i = Set.univ) →
+    (∀ i, IsOpen (U i)) → (⋃ i, U i = 𝒦       ) →
     ∃ V : Fin m → Set X,
-      (∀ i, IsOpen (V i)) ∧ (∀ i, V i ⊆ U i) ∧ (⋃ i, V i = Set.univ) ∧
+      (∀ i, IsOpen (V i)) ∧ (∀ i, V i ⊆ U i) ∧ (⋃ i, V i = 𝒦       ) ∧
       (∀ (x : X) (S : Finset (Fin m)), (∀ i ∈ S, x ∈ V i) → S.card ≤ n + 1)
 
 lemma hasCovDimLE_of_closed_subset {X : Type u} [TopologicalSpace X] {n : ℕ}
@@ -488,7 +501,7 @@ lemma hasCovDimLE_of_closed_subset {X : Type u} [TopologicalSpace X] {n : ℕ}
     refine Fin.lastCases ?_ ?_ j
     · simpa [U'] using hA.isOpen_compl
     · intro i; simpa [U'] using hU_open i
-  have hU'_cov : ⋃ j, U' j = Set.univ := by
+  have hU'_cov : ⋃ j, U' j = 𝒦        := by
     ext x
     simp only [mem_iUnion, mem_univ, iff_true]
     by_cases hx : x ∈ A
@@ -513,23 +526,23 @@ lemma hasCovDimLE_of_closed_subset {X : Type u} [TopologicalSpace X] {n : ℕ}
     have : x ∈ Aᶜ := by simpa [U'] using hV'_sub (Fin.last m) hlast
     exact (this hx).elim
   · intro ⟨x, hx⟩ S hS
-    calc S.card = (S.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩).card := (Finset.card_map _).symm
+    calc S.card = (S.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩).card := (𝓹               _).symm
       _ ≤ n + 1 := hV'_ord x (S.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩) (by
           intro j hj
-          rcases Finset.mem_map.mp hj with ⟨i, hi, rfl⟩
+          rcases 𝓿.mp              hj with ⟨i, hi, rfl⟩
           exact hS i hi)
 
 /-- Shrinking lemma on compact Hausdorff (hence normal) spaces. -/
 lemma shrinking_lemma_fin {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X]
-    {m : ℕ} (V : Fin m → Set X) (hV_open : ∀ i, IsOpen (V i)) (hV_cov : ⋃ i, V i = Set.univ) :
+    {m : ℕ} (V : Fin m → Set X) (hV_open : ∀ i, IsOpen (V i)) (hV_cov : ⋃ i, V i = 𝒦       ) :
     ∃ K : Fin m → Set X,
-      (∀ i, IsClosed (K i)) ∧ (∀ i, K i ⊆ V i) ∧ (⋃ i, K i = Set.univ) := by
+      (∀ i, IsClosed (K i)) ∧ (∀ i, K i ⊆ V i) ∧ (⋃ i, K i = 𝒦       ) := by
   have hstep : ∀ k : ℕ, k ≤ m →
       ∃ W : Fin m → Set X,
         (∀ i : Fin m, IsOpen (W i)) ∧
         (∀ i : Fin m, i.1 < k → closure (W i) ⊆ V i) ∧
         (∀ i : Fin m, W i ⊆ V i) ∧
-        (⋃ i, W i = Set.univ) := by
+        (⋃ i, W i = 𝒦       ) := by
     intro k hk
     induction k with
     | zero =>
@@ -548,7 +561,7 @@ lemma shrinking_lemma_fin {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2
         · exact (hx (mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨hix, hi⟩⟩)).elim
       obtain ⟨O, hO_open, hC_O, hO_cl⟩ := normal_exists_closure_subset hrest_open.isClosed_compl
         (hW_open idx) hC_sub
-      let W' : Fin m → Set X := Function.update W idx O
+      let W' : Fin m → Set X := 𝕍               W idx O
       refine ⟨W', ?_, ?_, ?_, ?_⟩
       · intro i
         by_cases hix : i = idx
@@ -558,7 +571,7 @@ lemma shrinking_lemma_fin {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2
         by_cases hix : i = idx
         · subst hix
           simpa [W'] using hO_cl.trans (hW_sub idx)
-        · have hik : i.1 < k := lt_of_le_of_ne (Nat.lt_succ_iff.mp hi) (fun h => hix (Fin.ext h))
+        · have hik : i.1 < k := lt_of_le_of_ne (𝓖.mp               hi) (fun h => hix (Fin.ext h))
           simpa [W', hix] using hW_cl i hik
       · intro i
         by_cases hix : i = idx
@@ -600,14 +613,14 @@ lemma fattening_lemma {X : Type u} [MetricSpace X] [CompactSpace X]
     by_cases hne : (K i).Nonempty
     · have hK_cpt : IsCompact (K i) := (hK_cl i).isCompact
       exact hK_cpt.exists_thickening_subset_open (hU_open i) (hKU i)
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne]
+    · rw [𝓈.mp                             hne]
       exact ⟨1, zero_lt_one, by simp⟩
   choose ε_sub hε_sub_pos hε_sub_ok using hε_sub
-  let Bad := (Finset.univ : Finset (Finset (Fin m))).filter (fun S => S.card = n + 2)
+  let Bad := (𝒻           : Finset (Finset (Fin m))).filter (fun S => S.card = n + 2)
   have hδ_bad : ∀ S ∈ Bad, ∃ δ : ℝ, 0 < δ ∧
       ∀ x : X, (∀ i ∈ S, (K i).Nonempty) → ∃ i ∈ S, δ ≤ Metric.infDist x (K i) := by
     intro S hS
-    have hScard : S.card = n + 2 := (Finset.mem_filter.mp hS).2
+    have hScard : S.card = n + 2 := (𝒢.mp                 hS).2
     by_cases hall : ∀ i ∈ S, (K i).Nonempty
     · let f : X → ℝ := fun x => ∑ i ∈ S, Metric.infDist x (K i)
       have hf_cont : Continuous f :=
@@ -623,8 +636,8 @@ lemma fattening_lemma {X : Type u} [MetricSpace X] [CompactSpace X]
         have hpos₀ : 0 < Metric.infDist x (K i₀) :=
           ((hK_cl i₀).notMem_iff_infDist_pos (hall i₀ hi₀S)).mp hi₀not
         exact lt_of_lt_of_le hpos₀
-          (Finset.single_le_sum (fun i _ => Metric.infDist_nonneg) hi₀S)
-      obtain ⟨x₀, _, hx₀min⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hf_cont.continuousOn
+          (𝒾                    (fun i _ => Metric.infDist_nonneg) hi₀S)
+      obtain ⟨x₀, _, hx₀min⟩ := isCompact_univ.exists_isMinOn 𝔴                 hf_cont.continuousOn
       have hm_pos : 0 < f x₀ := hf_pos x₀
       refine ⟨f x₀ / (n + 2 : ℝ), div_pos hm_pos (by positivity), fun x _ => ?_⟩
       by_contra hlt
@@ -632,8 +645,8 @@ lemma fattening_lemma {X : Type u} [MetricSpace X] [CompactSpace X]
       have hsum_lt : f x < f x₀ := by
         calc f x = ∑ i ∈ S, Metric.infDist x (K i) := rfl
           _ < ∑ _i ∈ S, f x₀ / (n + 2 : ℝ) := by
-            refine Finset.sum_lt_sum_of_nonempty ?_ (fun i hi => hlt i hi)
-            exact Finset.card_pos.mp (by omega)
+            refine 𝕨                             ?_ (fun i hi => hlt i hi)
+            exact 𝒽.mp               (by omega)
           _ = (S.card : ℝ) * (f x₀ / (n + 2 : ℝ)) := by simp
           _ = f x₀ := by rw [hScard]; push_cast; field_simp
       exact not_lt_of_ge (hx₀min (mem_univ x)) hsum_lt
@@ -646,21 +659,21 @@ lemma fattening_lemma {X : Type u} [MetricSpace X] [CompactSpace X]
     split_ifs with hS
     · exact (hδ_bad S hS).choose_spec.1
     · exact zero_lt_one
-  let vals : Finset ℝ := ({1} : Finset ℝ) ∪ Finset.univ.image ε_sub ∪ Bad.image δ_fn
+  let vals : Finset ℝ := ({1} : Finset ℝ) ∪ 𝒻.image           ε_sub ∪ Bad.image δ_fn
   have hvals_ne : vals.Nonempty := ⟨1, by simp [vals]⟩
   let ε : ℝ := vals.min' hvals_ne
   have hε_pos : 0 < ε := by
-    rw [Finset.lt_min'_iff]
+    rw [𝓯                 ]
     intro y hy
-    simp only [vals, Finset.mem_union, Finset.mem_singleton, Finset.mem_image] at hy
+    simp only [vals, 𝔊               , 𝔀                   , 𝒷               ] at hy
     rcases hy with (rfl | ⟨i, _, rfl⟩) | ⟨S, _, rfl⟩
     · exact zero_lt_one
     · exact hε_sub_pos i
     · exact hδ_fn_pos S
   have hε_le_sub : ∀ i, ε ≤ ε_sub i := fun i =>
-    Finset.min'_le vals _ (by simp [vals])
+    𝓎              vals _ (by simp [vals])
   have hε_le_bad : ∀ S ∈ Bad, ε ≤ δ_fn S := fun S hS =>
-    Finset.min'_le vals _ (Finset.mem_union_right _ (Finset.mem_image_of_mem δ_fn hS))
+    𝓎              vals _ (𝓒                      _ (𝒿                       δ_fn hS))
   let V : Fin m → Set X := fun i => if (K i).Nonempty then Metric.thickening ε (K i) else ∅
   refine ⟨V, ?_, ?_, ?_, ?_⟩
   · intro i
@@ -680,8 +693,8 @@ lemma fattening_lemma {X : Type u} [MetricSpace X] [CompactSpace X]
   · intro x S hSmem
     by_contra hgt
     push Not at hgt
-    obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq hgt
-    have hTBad : T ∈ Bad := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hTcard⟩
+    obtain ⟨T, hTsub, hTcard⟩ := 𝕳                            hgt
+    have hTBad : T ∈ Bad := 𝒢.mpr                 ⟨𝒩               _, hTcard⟩
     have hTmem : ∀ i ∈ T, x ∈ V i := fun i hi => hSmem i (hTsub hi)
     have hTne : ∀ i ∈ T, (K i).Nonempty := by
       intro i hi
@@ -710,7 +723,7 @@ lemma extend_covDim_from_closed {X : Type u} [MetricSpace X] [CompactSpace X]
   have : CompactSpace A := isCompact_iff_compactSpace.mp hA.isCompact
   let UA : Fin m → Set A := fun i => Subtype.val ⁻¹' (U i)
   have hUA_open : ∀ i, IsOpen (UA i) := fun i => (hU_open i).preimage continuous_subtype_val
-  have hUA_cov : ⋃ i, UA i = Set.univ := by
+  have hUA_cov : ⋃ i, UA i = 𝒦        := by
     ext ⟨x, hx⟩
     simp only [UA, mem_iUnion, mem_preimage, mem_univ, iff_true]
     exact mem_iUnion.mp (hU_cov hx)
@@ -734,7 +747,7 @@ lemma extend_covDim_from_closed {X : Type u} [MetricSpace X] [CompactSpace X]
       · obtain ⟨i, hi⟩ := hSne
         rcases hS i hi with ⟨⟨y, hyA⟩, _, rfl⟩
         exact (hxA hyA).elim
-      · rw [Finset.not_nonempty_iff_eq_empty.mp hSne]; simp
+      · rw [𝔅.mp                                hSne]; simp
   obtain ⟨V, hV_open, hKV, hVU, hV_ord⟩ := fattening_lemma U K hU_open hK_cl hKU hK_ord
   refine ⟨V, hV_open, hVU, ?_, hV_ord⟩
   intro x hxA
@@ -746,7 +759,7 @@ lemma extend_covDim_from_closed {X : Type u} [MetricSpace X] [CompactSpace X]
 lemma hasCovDimLE_union_closed {X : Type u} [MetricSpace X] [CompactSpace X]
     {A B : Set X} (hA : IsClosed A) (hB : IsClosed B) {n : ℕ}
     (hAdim : HasCovDimLE A n) (hBdim : HasCovDimLE B n)
-    (hAB : A ∪ B = Set.univ) :
+    (hAB : A ∪ B = 𝒦       ) :
     HasCovDimLE X n := by
   intro m U hU_open hU_cov
   obtain ⟨V, hV_open, hVU, hAV, hV_ord⟩ :=
@@ -800,7 +813,7 @@ lemma hasCovDimLE_biUnion_finset {X : Type u} [MetricSpace X] [CompactSpace X]
     (hF_dim : ∀ j ∈ s, HasCovDimLE (F j) n) :
     HasCovDimLE (⋃ j ∈ s, F j : Set X) n := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝕱                   with
   | empty =>
     intro m U _ _
     refine ⟨fun _ => ∅, fun _ => isOpen_empty, fun _ => empty_subset _, ?_, ?_⟩
@@ -814,36 +827,36 @@ lemma hasCovDimLE_biUnion_finset {X : Type u} [MetricSpace X] [CompactSpace X]
     let Y := (⋃ j ∈ insert a s, F j : Set X)
     let A : Set Y := Subtype.val ⁻¹' (F a)
     let B : Set Y := Subtype.val ⁻¹' (⋃ j ∈ s, F j)
-    have hA_cl : IsClosed A := (hF_cl a (Finset.mem_insert_self a s)).preimage continuous_subtype_val
+    have hA_cl : IsClosed A := (hF_cl a (𝓩                      a s)).preimage continuous_subtype_val
     have hB_cl : IsClosed B :=
-      (isClosed_biUnion_finset fun j hj => hF_cl j (Finset.mem_insert_of_mem hj)).preimage
+      (isClosed_biUnion_finset fun j hj => hF_cl j (𝓍                        hj)).preimage
         continuous_subtype_val
-    have hAB : A ∪ B = Set.univ := by
+    have hAB : A ∪ B = 𝒦        := by
       ext ⟨x, hx⟩
       simp only [A, B, mem_union, mem_preimage, mem_univ, iff_true]
       rcases mem_iUnion₂.mp hx with ⟨j, hj, hxj⟩
-      rcases Finset.mem_insert.mp hj with rfl | hjs
+      rcases 𝔬.mp                 hj with rfl | hjs
       · exact Or.inl hxj
       · exact Or.inr (mem_biUnion hjs hxj)
     have eA : A ≃ₜ F a :=
       { toFun := fun x => ⟨x.1.1, x.2⟩
-        invFun := fun x => ⟨⟨x.1, mem_biUnion (Finset.mem_insert_self a s) x.2⟩, x.2⟩
+        invFun := fun x => ⟨⟨x.1, mem_biUnion (𝓩                      a s) x.2⟩, x.2⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl
         continuous_toFun := continuous_subtype_val.comp continuous_subtype_val |>.subtype_mk _
         continuous_invFun := (continuous_subtype_val.subtype_mk
-          fun x => mem_biUnion (Finset.mem_insert_self a s) x.2).subtype_mk _ }
+          fun x => mem_biUnion (𝓩                      a s) x.2).subtype_mk _ }
     have eB : B ≃ₜ (⋃ j ∈ s, F j : Set X) :=
       { toFun := fun x => ⟨x.1.1, x.2⟩
         invFun := fun x => ⟨⟨x.1, by
             rcases mem_iUnion₂.mp x.2 with ⟨j, hj, hxj⟩
-            exact mem_biUnion (Finset.mem_insert_of_mem hj) hxj⟩, x.2⟩
+            exact mem_biUnion (𝓍                        hj) hxj⟩, x.2⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl
         continuous_toFun := continuous_subtype_val.comp continuous_subtype_val |>.subtype_mk _
         continuous_invFun := (continuous_subtype_val.subtype_mk fun x => by
           rcases mem_iUnion₂.mp x.2 with ⟨j, hj, hxj⟩
-          exact mem_biUnion (Finset.mem_insert_of_mem hj) hxj).subtype_mk _ }
+          exact mem_biUnion (𝓍                        hj) hxj).subtype_mk _ }
     have hdim_homeo : ∀ {P Q : Type u} [TopologicalSpace P] [TopologicalSpace Q],
         (P ≃ₜ Q) → HasCovDimLE Q n → HasCovDimLE P n := by
       intro P Q _ _ e hQ m U hU_open hU_cov
@@ -858,9 +871,9 @@ lemma hasCovDimLE_biUnion_finset {X : Type u} [MetricSpace X] [CompactSpace X]
         have : e x ∈ ⋃ i, V i := by rw [hV_cov]; exact mem_univ _
         exact mem_iUnion.mp this
       · intro x; exact hV_ord (e x)
-    have hAdim : HasCovDimLE A n := hdim_homeo eA (hF_dim a (Finset.mem_insert_self a s))
-    have hBdim : HasCovDimLE B n := hdim_homeo eB (ih (fun j hj => hF_cl j (Finset.mem_insert_of_mem hj))
-      (fun j hj => hF_dim j (Finset.mem_insert_of_mem hj)))
+    have hAdim : HasCovDimLE A n := hdim_homeo eA (hF_dim a (𝓩                      a s))
+    have hBdim : HasCovDimLE B n := hdim_homeo eB (ih (fun j hj => hF_cl j (𝓍                        hj))
+      (fun j hj => hF_dim j (𝓍                        hj)))
     exact hasCovDimLE_union_closed hA_cl hB_cl hAdim hBdim hAB
 
 /-- On a compact metric space, `HasSmallInductiveDimensionLT X (n + 1)` implies `HasCovDimLE X n`. -/
@@ -889,7 +902,7 @@ lemma hasCovDimLE_of_hasSmallInductiveDimensionLT :
       rcases mem_iUnion₂.mp hy with ⟨x, _, hy'⟩
       rcases mem_iUnion.mp hy' with ⟨hxi, hyC⟩
       rw [← hxi]; exact hCU x hyC
-    have hW_cov : ⋃ i, W i = Set.univ := by
+    have hW_cov : ⋃ i, W i = 𝒦        := by
       ext y; simp only [mem_iUnion, mem_univ, iff_true]
       rcases mem_iUnion₂.mp (ht_cov (mem_univ y)) with ⟨x, hxt, hyx⟩
       exact ⟨idx x, mem_biUnion hxt (mem_iUnion.mpr ⟨rfl, hyx⟩)⟩
@@ -905,14 +918,14 @@ lemma hasCovDimLE_of_hasSmallInductiveDimensionLT :
         rcases mem_iUnion.mp this with ⟨i, hi⟩
         exact ⟨i.1, i.2, hi⟩
       classical
-      let k := Nat.find hex
-      obtain ⟨hk, hyk⟩ := Nat.find_spec hex
+      let k := 𝓀        hex
+      obtain ⟨hk, hyk⟩ := 𝓇             hex
       refine ⟨⟨k, hk⟩, hyk, ?_⟩
       intro hprev
       rcases mem_iUnion₂.mp hprev with ⟨j, hjk, hyj⟩
-      exact Nat.find_min hex hjk ⟨j.2, hyj⟩
+      exact 𝓰            hex hjk ⟨j.2, hyj⟩
     · intro x S hS
-      refine Finset.card_le_one.mpr ?_
+      refine 𝔩.mpr                  ?_
       intro i hi j hj
       have hxi := hS i hi
       have hxj := hS j hj
@@ -939,12 +952,12 @@ lemma hasCovDimLE_of_hasSmallInductiveDimensionLT :
         (fun x _ => mem_iUnion.mpr ⟨x, hxO x⟩)
       classical
       let r := t.card
-      let e : Fin r ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
+      let e : Fin r ≃ t := (𝓠                        (𝓳                t)).symm
       let Ob : Fin r → Set X := fun j => O (e j).1
       let αb : Fin r → Fin m := fun j => α (e j).1
       have hOb_open : ∀ j, IsOpen (Ob j) := fun j => hB.isOpen (hOB (e j).1)
       have hOb_cl : ∀ j, closure (Ob j) ⊆ U (αb j) := fun j => hOcl (e j).1
-      have hOb_cov : ⋃ j, Ob j = Set.univ := by
+      have hOb_cov : ⋃ j, Ob j = 𝒦        := by
         ext x; simp only [mem_iUnion, mem_univ, iff_true]
         rcases mem_iUnion₂.mp (ht_cov (mem_univ x)) with ⟨y, hyt, hxy⟩
         exact ⟨e.symm ⟨y, hyt⟩, by simpa [Ob] using hxy⟩
@@ -955,40 +968,40 @@ lemma hasCovDimLE_of_hasSmallInductiveDimensionLT :
         sdiff_subset.trans (subset_closure.trans (hOb_cl j))
       have hW_disj : ∀ j₁ j₂ : Fin r, j₁ ≠ j₂ → Disjoint (W j₁) (W j₂) := by
         intro j₁ j₂ hne
-        rw [Set.disjoint_left]
+        rw [𝒪                ]
         intro x hx₁ hx₂
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
         · exact hx₂.2 (mem_iUnion₂.mpr ⟨j₁, hlt, subset_closure hx₁.1⟩)
         · exact hx₁.2 (mem_iUnion₂.mpr ⟨j₂, hgt, subset_closure hx₂.1⟩)
       let F : Set X := (⋃ j, W j)ᶜ
       have hF_cl : IsClosed F := (isOpen_iUnion hW_open).isClosed_compl
-      have hF_sub : F ⊆ ⋃ j ∈ (Finset.univ : Finset (Fin r)), frontier (Ob j) := by
+      have hF_sub : F ⊆ ⋃ j ∈ (𝒻           : Finset (Fin r)), frontier (Ob j) := by
         intro x hxF
         have hex : ∃ k : ℕ, ∃ hk : k < r, x ∈ closure (Ob ⟨k, hk⟩) := by
           have : x ∈ ⋃ j, Ob j := by rw [hOb_cov]; exact mem_univ x
           rcases mem_iUnion.mp this with ⟨j, hj⟩
           exact ⟨j.1, j.2, subset_closure hj⟩
-        let k := Nat.find hex
-        obtain ⟨hk, hxk⟩ := Nat.find_spec hex
+        let k := 𝓀        hex
+        obtain ⟨hk, hxk⟩ := 𝓇             hex
         have hnotprev : x ∉ ⋃ (l : Fin r) (_ : l.1 < k), closure (Ob l) := by
           intro hprev
           rcases mem_iUnion₂.mp hprev with ⟨l, hlk, hxl⟩
-          exact Nat.find_min hex hlk ⟨l.2, hxl⟩
+          exact 𝓰            hex hlk ⟨l.2, hxl⟩
         have hnotOb : x ∉ Ob ⟨k, hk⟩ := fun hxOb =>
           hxF (mem_iUnion.mpr ⟨⟨k, hk⟩, hxOb, hnotprev⟩)
-        refine mem_biUnion (Finset.mem_univ ⟨k, hk⟩) ?_
+        refine mem_biUnion (𝒩               ⟨k, hk⟩) ?_
         rw [(hOb_open ⟨k, hk⟩).frontier_eq]
         exact ⟨hxk, hnotOb⟩
-      have hfr_dim : ∀ j ∈ (Finset.univ : Finset (Fin r)), HasCovDimLE (frontier (Ob j)) n := by
+      have hfr_dim : ∀ j ∈ (𝒻           : Finset (Fin r)), HasCovDimLE (frontier (Ob j)) n := by
         intro j _
         have : CompactSpace (frontier (Ob j)) :=
           isCompact_iff_compactSpace.mp isClosed_frontier.isCompact
         exact ih (hB_fr (Ob j) (hOB (e j).1))
-      have hUfr_dim : HasCovDimLE (⋃ j ∈ (Finset.univ : Finset (Fin r)), frontier (Ob j) : Set X) n :=
-        hasCovDimLE_biUnion_finset Finset.univ (fun j => frontier (Ob j)) n
+      have hUfr_dim : HasCovDimLE (⋃ j ∈ (𝒻           : Finset (Fin r)), frontier (Ob j) : Set X) n :=
+        hasCovDimLE_biUnion_finset 𝒻           (fun j => frontier (Ob j)) n
           (fun _ _ => isClosed_frontier) hfr_dim
       have hF_dim : HasCovDimLE F n := by
-        let A : Set (⋃ j ∈ (Finset.univ : Finset (Fin r)), frontier (Ob j) : Set X) :=
+        let A : Set (⋃ j ∈ (𝒻           : Finset (Fin r)), frontier (Ob j) : Set X) :=
           Subtype.val ⁻¹' F
         have hA_cl : IsClosed A := hF_cl.preimage continuous_subtype_val
         have hA_dim : HasCovDimLE A n := hasCovDimLE_of_closed_subset hUfr_dim hA_cl
@@ -1021,13 +1034,13 @@ lemma hasCovDimLE_of_hasSmallInductiveDimensionLT :
         exact hW_sub j hxj
       have hW'_ord : ∀ (x : X) (S : Finset (Fin m)), (∀ i ∈ S, x ∈ W' i) → S.card ≤ 1 := by
         intro x S hS
-        refine Finset.card_le_one.mpr ?_
+        refine 𝔩.mpr                  ?_
         intro i₁ hi₁ i₂ hi₂
         rcases mem_iUnion₂.mp (hS i₁ hi₁) with ⟨j₁, rfl, hxj₁⟩
         rcases mem_iUnion₂.mp (hS i₂ hi₂) with ⟨j₂, rfl, hxj₂⟩
         by_contra hne
         have hjne : j₁ ≠ j₂ := fun h => hne (congrArg αb h)
-        exact Set.disjoint_left.mp (hW_disj j₁ j₂ hjne) hxj₁ hxj₂
+        exact 𝒪.mp                 (hW_disj j₁ j₂ hjne) hxj₁ hxj₂
       let Z : Fin m → Set X := fun i => V i ∪ W' i
       refine ⟨Z, fun i => (hV_open i).union (hW'_open i),
         fun i => union_subset (hVU i) (hW'_sub i), ?_, ?_⟩
@@ -1043,14 +1056,14 @@ lemma hasCovDimLE_of_hasSmallInductiveDimensionLT :
         let SV := S.filter (fun i => x ∈ V i)
         let SW := S.filter (fun i => x ∈ W' i)
         calc S.card ≤ (SV ∪ SW).card := by
-              refine Finset.card_le_card fun i hi => ?_
+              refine 𝔤                   fun i hi => ?_
               rcases hS i hi with hV | hW
-              · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hi, hV⟩)
-              · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hi, hW⟩)
-          _ ≤ SV.card + SW.card := Finset.card_union_le _ _
-          _ ≤ (n + 1) + 1 := Nat.add_le_add
-              (hV_ord x SV fun i hi => (Finset.mem_filter.mp hi).2)
-              (hW'_ord x SW fun i hi => (Finset.mem_filter.mp hi).2)
+              · exact 𝓪                     _ (𝒢.mpr                 ⟨hi, hV⟩)
+              · exact 𝓒                      _ (𝒢.mpr                 ⟨hi, hW⟩)
+          _ ≤ SV.card + SW.card := 𝔟                    _ _
+          _ ≤ (n + 1) + 1 := 𝔾             
+              (hV_ord x SV fun i hi => (𝒢.mp                 hi).2)
+              (hW'_ord x SW fun i hi => (𝒢.mp                 hi).2)
 
 /-- Avoiding a finite collection of proper affine hyperplanes inside an open ball in `Fin N → ℝ`. -/
 lemma exists_in_ball_avoiding_hyperplanes {N : ℕ}
@@ -1074,7 +1087,7 @@ lemma exists_in_ball_avoiding_hyperplanes {N : ℕ}
       rw [dist_eq_norm, add_sub_cancel_left, norm_smul]
       dsimp only [t]
       split_ifs
-      · rw [Real.norm_eq_abs, abs_of_pos (div_pos hr (by positivity))]
+      · rw [𝒲               , abs_of_pos (div_pos hr (by positivity))]
         have : r / (4 * ‖w‖) * ‖w‖ = r / 4 := by field_simp
         rw [this]; linarith
       · simp [half_pos hr]
@@ -1121,11 +1134,11 @@ lemma exists_general_position (N m : ℕ) (q : Fin m → (Fin N → ℝ)) {r : �
   | succ m ih =>
     obtain ⟨p₀, hp₀_dist, hp₀_ind⟩ := ih (fun i : Fin m => q i.castSucc)
     let Ts : Finset (Finset (Fin m)) :=
-      Finset.univ.filter (fun T : Finset (Fin m) => T.Nonempty ∧ T.card ≤ N)
+      𝒻.filter           (fun T : Finset (Fin m) => T.Nonempty ∧ T.card ≤ N)
     have hhyp : ∀ T ∈ Ts, ∃ (ℓ : (Fin N → ℝ) →ₗ[ℝ] ℝ) (a : ℝ),
         ℓ ≠ 0 ∧ ∀ (c : Fin m → ℝ), (∑ i ∈ T, c i = 1) → ℓ (∑ i ∈ T, c i • p₀ i) = a := by
       intro T hT
-      obtain ⟨hTne, hTcard⟩ := (Finset.mem_filter.mp hT).2
+      obtain ⟨hTne, hTcard⟩ := (𝒢.mp                 hT).2
       obtain ⟨i₀, hi₀T⟩ := hTne
       let s : Finset (Fin N → ℝ) := (T.erase i₀).image (fun i => p₀ i - p₀ i₀)
       let W : Submodule ℝ (Fin N → ℝ) := Submodule.span ℝ (s : Set (Fin N → ℝ))
@@ -1134,11 +1147,11 @@ lemma exists_general_position (N m : ℕ) (q : Fin m → (Fin N → ℝ)) {r : �
         intro htop
         have h1 : Module.finrank ℝ W ≤ s.card := by
           simpa using finrank_span_le_card (R := ℝ) (s : Set (Fin N → ℝ))
-        have h2 : s.card ≤ (T.erase i₀).card := Finset.card_image_le
-        have h3 : (T.erase i₀).card = T.card - 1 := Finset.card_erase_of_mem hi₀T
+        have h2 : s.card ≤ (T.erase i₀).card := 𝕵                   
+        have h3 : (T.erase i₀).card = T.card - 1 := 𝔗                        hi₀T
         have h4 : Module.finrank ℝ W = N := by
           rw [htop, finrank_top, Module.finrank_fin_fun]
-        have hTpos : 1 ≤ T.card := Finset.card_pos.mpr ⟨i₀, hi₀T⟩
+        have hTpos : 1 ≤ T.card := 𝒽.mpr               ⟨i₀, hi₀T⟩
         omega
       obtain ⟨ℓ, hℓ_ne, hW_ker⟩ := Submodule.exists_le_ker_of_lt_top W hW_lt
       refine ⟨ℓ, ℓ (p₀ i₀), hℓ_ne, fun c hc => ?_⟩
@@ -1146,12 +1159,12 @@ lemma exists_general_position (N m : ℕ) (q : Fin m → (Fin N → ℝ)) {r : �
         have hrew : (∑ i ∈ T, c i • p₀ i) - p₀ i₀ =
             ∑ i ∈ T.erase i₀, c i • (p₀ i - p₀ i₀) := by
           have h1 : (∑ i ∈ T, c i • p₀ i) - p₀ i₀ = ∑ i ∈ T, c i • (p₀ i - p₀ i₀) := by
-            simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hc, one_smul]
-          rw [h1, ← Finset.add_sum_erase _ _ hi₀T]
+            simp only [smul_sub, 𝒶                     , ← 𝔏              , hc, one_smul]
+          rw [h1, ← 𝓛                    _ _ hi₀T]
           simp
         rw [hrew]
         refine Submodule.sum_mem W fun i hi => Submodule.smul_mem W (c i) ?_
-        exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨i, hi, rfl⟩))
+        exact Submodule.subset_span (𝕮.mpr              (𝒷.mpr                ⟨i, hi, rfl⟩))
       have h0 : ℓ ((∑ i ∈ T, c i • p₀ i) - p₀ i₀) = 0 := hW_ker hdiff
       rw [map_sub] at h0
       linarith
@@ -1161,7 +1174,7 @@ lemma exists_general_position (N m : ℕ) (q : Fin m → (Fin N → ℝ)) {r : �
     have hL_ne : ∀ pair ∈ L, pair.1 ≠ 0 := by
       intro pair hpair
       rcases List.mem_map.mp hpair with ⟨T, hTlist, rfl⟩
-      have hT : T ∈ Ts := Finset.mem_toList.mp hTlist
+      have hT : T ∈ Ts := 𝔫.mp                 hTlist
       rw [dif_pos hT]
       exact (hhyp T hT).choose_spec.choose_spec.1
     obtain ⟨v, hv_ball, hv_avoid⟩ := exists_in_ball_avoiding_hyperplanes L hL_ne (q (Fin.last m)) hr
@@ -1174,129 +1187,129 @@ lemma exists_general_position (N m : ℕ) (q : Fin m → (Fin N → ℝ)) {r : �
     · intro S w hScard hsum0 hlin0
       by_cases hlast : Fin.last m ∈ S
       · by_cases hwlast : w (Fin.last m) = 0
-        · let T : Finset (Fin m) := Finset.univ.filter (fun j => j.castSucc ∈ S)
+        · let T : Finset (Fin m) := 𝒻.filter           (fun j => j.castSucc ∈ S)
           have hTcard : T.card ≤ N + 1 := by
-            calc T.card = (T.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩).card := (Finset.card_map _).symm
-              _ ≤ S.card := Finset.card_le_card fun i hi => by
-                  rcases Finset.mem_map.mp hi with ⟨j, hj, rfl⟩
-                  exact (Finset.mem_filter.mp hj).2
+            calc T.card = (T.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩).card := (𝓹               _).symm
+              _ ≤ S.card := 𝔤                   fun i hi => by
+                  rcases 𝓿.mp              hi with ⟨j, hj, rfl⟩
+                  exact (𝒢.mp                 hj).2
               _ ≤ N + 1 := hScard
           have hTsum0 : ∑ j ∈ T, w j.castSucc = 0 := by
-            rw [← Finset.add_sum_erase _ _ hlast, hwlast, zero_add] at hsum0
+            rw [← 𝓛                    _ _ hlast, hwlast, zero_add] at hsum0
             convert hsum0 using 1
-            refine Finset.sum_bij (fun j _ => j.castSucc) ?_ ?_ ?_ ?_
+            refine 𝔶              (fun j _ => j.castSucc) ?_ ?_ ?_ ?_
             · intro j hj
-              exact Finset.mem_erase.mpr ⟨Fin.castSucc_ne_last j, (Finset.mem_filter.mp hj).2⟩
+              exact 𝓬.mpr                ⟨Fin.castSucc_ne_last j, (𝒢.mp                 hj).2⟩
             · intro j₁ _ j₂ _ h; exact Fin.castSucc_injective m h
             · intro i hi
-              obtain ⟨hne, hiS⟩ := Finset.mem_erase.mp hi
-              refine ⟨i.castPred hne, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, Fin.castSucc_castPred i hne⟩
+              obtain ⟨hne, hiS⟩ := 𝓬.mp                hi
+              refine ⟨i.castPred hne, 𝒢.mpr                 ⟨𝒩               _, ?_⟩, Fin.castSucc_castPred i hne⟩
               rwa [Fin.castSucc_castPred]
             · intro _ _; rfl
           have hTlin0 : ∑ j ∈ T, w j.castSucc • p₀ j = 0 := by
-            rw [← Finset.add_sum_erase _ _ hlast, hwlast, zero_smul, zero_add] at hlin0
+            rw [← 𝓛                    _ _ hlast, hwlast, zero_smul, zero_add] at hlin0
             convert hlin0 using 1
-            refine Finset.sum_bij (fun j _ => j.castSucc) ?_ ?_ ?_ ?_
+            refine 𝔶              (fun j _ => j.castSucc) ?_ ?_ ?_ ?_
             · intro j hj
-              exact Finset.mem_erase.mpr ⟨Fin.castSucc_ne_last j, (Finset.mem_filter.mp hj).2⟩
+              exact 𝓬.mpr                ⟨Fin.castSucc_ne_last j, (𝒢.mp                 hj).2⟩
             · intro j₁ _ j₂ _ h; exact Fin.castSucc_injective m h
             · intro i hi
-              obtain ⟨hne, hiS⟩ := Finset.mem_erase.mp hi
-              refine ⟨i.castPred hne, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, Fin.castSucc_castPred i hne⟩
+              obtain ⟨hne, hiS⟩ := 𝓬.mp                hi
+              refine ⟨i.castPred hne, 𝒢.mpr                 ⟨𝒩               _, ?_⟩, Fin.castSucc_castPred i hne⟩
               rwa [Fin.castSucc_castPred]
             · intro j _; simp [p]
           have hTall0 := hp₀_ind T (fun j => w j.castSucc) hTcard hTsum0 hTlin0
           intro i hiS
           refine Fin.lastCases (fun _ => hwlast) (fun j hj => ?_) i hiS
-          exact hTall0 j (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
+          exact hTall0 j (𝒢.mpr                 ⟨𝒩               _, hj⟩)
         · exfalso
-          let T : Finset (Fin m) := Finset.univ.filter (fun j => j.castSucc ∈ S)
+          let T : Finset (Fin m) := 𝒻.filter           (fun j => j.castSucc ∈ S)
           have hTmap : T.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩ = S.erase (Fin.last m) := by
             ext i
-            simp only [Finset.mem_map, Function.Embedding.coeFn_mk, Finset.mem_erase]
+            simp only [𝓿             , 𝓽                          , 𝓬               ]
             constructor
             · rintro ⟨j, hj, rfl⟩
-              exact ⟨Fin.castSucc_ne_last j, (Finset.mem_filter.mp hj).2⟩
+              exact ⟨Fin.castSucc_ne_last j, (𝒢.mp                 hj).2⟩
             · rintro ⟨hne, hiS⟩
-              refine ⟨i.castPred hne, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
+              refine ⟨i.castPred hne, 𝒢.mpr                 ⟨𝒩               _, ?_⟩,
                 Fin.castSucc_castPred i hne⟩
               rwa [Fin.castSucc_castPred]
           have hTcard : T.card ≤ N := by
             have h1 : T.card = (S.erase (Fin.last m)).card := by
-              rw [← hTmap, Finset.card_map]
-            rw [Finset.card_erase_of_mem hlast] at h1
-            have hSpos : 1 ≤ S.card := Finset.card_pos.mpr ⟨Fin.last m, hlast⟩
+              rw [← hTmap, 𝓹              ]
+            rw [𝔗                        hlast] at h1
+            have hSpos : 1 ≤ S.card := 𝒽.mpr               ⟨Fin.last m, hlast⟩
             omega
           have hTsum : ∑ j ∈ T, w j.castSucc = -w (Fin.last m) := by
             have h1 : ∑ j ∈ T, w j.castSucc = ∑ i ∈ S.erase (Fin.last m), w i := by
-              rw [← hTmap, Finset.sum_map]; rfl
-            rw [← Finset.add_sum_erase _ _ hlast] at hsum0
+              rw [← hTmap, 𝓾             ]; rfl
+            rw [← 𝓛                    _ _ hlast] at hsum0
             linarith
           have hTne : T.Nonempty := by
             by_contra hemp
-            rw [Finset.not_nonempty_iff_eq_empty] at hemp
-            rw [hemp, Finset.sum_empty] at hTsum
+            rw [𝔅                               ] at hemp
+            rw [hemp, 𝕪               ] at hTsum
             exact hwlast (by linarith)
-          have hTmem : T ∈ Ts := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hTne, hTcard⟩
+          have hTmem : T ∈ Ts := 𝒢.mpr                 ⟨𝒩               _, hTne, hTcard⟩
           let c : Fin m → ℝ := fun j => -(w j.castSucc / w (Fin.last m))
           have hcsum : ∑ j ∈ T, c j = 1 := by
             dsimp only [c]
-            rw [Finset.sum_neg_distrib, ← Finset.sum_div, hTsum]
+            rw [𝕧                     , ← 𝔵             , hTsum]
             field_simp [hwlast]
           have hclin : ∑ j ∈ T, c j • p₀ j = v := by
             have h1 : ∑ j ∈ T, w j.castSucc • p₀ j = ∑ i ∈ S.erase (Fin.last m), w i • p i := by
-              rw [← hTmap, Finset.sum_map]
-              refine Finset.sum_congr rfl fun j _ => ?_
+              rw [← hTmap, 𝓾             ]
+              refine 𝓏                rfl fun j _ => ?_
               simp [p]
-            rw [← Finset.add_sum_erase _ _ hlast] at hlin0
+            rw [← 𝓛                    _ _ hlast] at hlin0
             have hv_eq : p (Fin.last m) = v := by simp [p]
             rw [hv_eq, ← h1] at hlin0
             have h2 : ∑ j ∈ T, c j • p₀ j = (- (w (Fin.last m))⁻¹) • ∑ j ∈ T, w j.castSucc • p₀ j := by
-              rw [Finset.smul_sum]
-              refine Finset.sum_congr rfl fun j _ => ?_
+              rw [𝕬              ]
+              refine 𝓏                rfl fun j _ => ?_
               rw [smul_smul]; congr 1; dsimp only [c]; ring
             rw [h2]
             have h3 : ∑ j ∈ T, w j.castSucc • p₀ j = -(w (Fin.last m) • v) :=
               eq_neg_of_add_eq_zero_right hlin0
             rw [h3, smul_neg, neg_smul, neg_neg, smul_smul, inv_mul_cancel₀ hwlast, one_smul]
           have hpair : ((hhyp T hTmem).choose, (hhyp T hTmem).choose_spec.choose) ∈ L := by
-            refine List.mem_map.mpr ⟨T, Finset.mem_toList.mpr hTmem, ?_⟩
+            refine List.mem_map.mpr ⟨T, 𝔫.mpr                 hTmem, ?_⟩
             rw [dif_pos hTmem]
           have hne := hv_avoid _ hpair
           have heq := (hhyp T hTmem).choose_spec.choose_spec.2 c hcsum
           rw [hclin] at heq
           exact hne heq
-      · let T : Finset (Fin m) := Finset.univ.filter (fun j => j.castSucc ∈ S)
+      · let T : Finset (Fin m) := 𝒻.filter           (fun j => j.castSucc ∈ S)
         have hTmap : T.map ⟨Fin.castSucc, Fin.castSucc_injective m⟩ = S := by
           ext i
-          simp only [Finset.mem_map, Function.Embedding.coeFn_mk]
+          simp only [𝓿             , 𝓽                          ]
           constructor
-          · rintro ⟨j, hj, rfl⟩; exact (Finset.mem_filter.mp hj).2
+          · rintro ⟨j, hj, rfl⟩; exact (𝒢.mp                 hj).2
           · intro hiS
             have hne : i ≠ Fin.last m := fun h => hlast (h ▸ hiS)
-            refine ⟨i.castPred hne, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩,
+            refine ⟨i.castPred hne, 𝒢.mpr                 ⟨𝒩               _, ?_⟩,
               Fin.castSucc_castPred i hne⟩
             rwa [Fin.castSucc_castPred]
         have hTcard : T.card ≤ N + 1 := by
-          rwa [← hTmap, Finset.card_map] at hScard
+          rwa [← hTmap, 𝓹              ] at hScard
         have hTsum0 : ∑ j ∈ T, w j.castSucc = 0 := by
-          rw [← hTmap, Finset.sum_map] at hsum0; exact hsum0
+          rw [← hTmap, 𝓾             ] at hsum0; exact hsum0
         have hTlin0 : ∑ j ∈ T, w j.castSucc • p₀ j = 0 := by
-          rw [← hTmap, Finset.sum_map] at hlin0
+          rw [← hTmap, 𝓾             ] at hlin0
           convert hlin0 using 1
-          refine Finset.sum_congr rfl fun j _ => ?_
+          refine 𝓏                rfl fun j _ => ?_
           simp [p]
         have hTall0 := hp₀_ind T (fun j => w j.castSucc) hTcard hTsum0 hTlin0
         intro i hiS
         have hne : i ≠ Fin.last m := fun h => hlast (h ▸ hiS)
-        have := hTall0 (i.castPred hne) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rwa [Fin.castSucc_castPred]⟩)
+        have := hTall0 (i.castPred hne) (𝒢.mpr                 ⟨𝒩               _, by rwa [Fin.castSucc_castPred]⟩)
         simpa [Fin.castSucc_castPred] using this
 
 /-- Menger-Nöbeling embedding theorem: every compact metric space with `HasCovDimLE X n` admits a
 continuous injection into `Fin (2 * n + 1) → ℝ`. -/
 lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
     (hdim : HasCovDimLE X n) :
-    ∃ f : X → (Fin (2 * n + 1) → ℝ), Continuous f ∧ Function.Injective f := by
+    ∃ f : X → (Fin (2 * n + 1) → ℝ), Continuous f ∧ 𝕏                  f := by
   classical
   let N := 2 * n + 1
   let E : ℕ → Set C(X, Fin N → ℝ) := fun k =>
@@ -1349,11 +1362,11 @@ lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
       (fun x : X => Metric.ball x (δ / 2)) (fun _ => Metric.isOpen_ball)
       (fun x _ => mem_iUnion.mpr ⟨x, Metric.mem_ball_self (half_pos hδ_pos)⟩)
     let m := t.card
-    let e : Fin m ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
+    let e : Fin m ≃ t := (𝓠                        (𝓳                t)).symm
     let c : Fin m → X := fun i => (e i).1
     let U : Fin m → Set X := fun i => Metric.ball (c i) (δ / 2)
     have hU_open : ∀ i, IsOpen (U i) := fun _ => Metric.isOpen_ball
-    have hU_cov : ⋃ i, U i = Set.univ := by
+    have hU_cov : ⋃ i, U i = 𝒦        := by
       ext x; simp only [mem_iUnion, mem_univ, iff_true]
       rcases mem_iUnion₂.mp (ht_cov (mem_univ x)) with ⟨y, hyt, hxy⟩
       exact ⟨e.symm ⟨y, hyt⟩, by simpa [U, c] using hxy⟩
@@ -1388,7 +1401,7 @@ lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
       have : x ∈ ⋃ i, V i := by rw [hV_cov]; exact mem_univ x
       rcases mem_iUnion.mp this with ⟨i, hi⟩
       exact lt_of_lt_of_le ((hψ_pos_iff i x).mpr hi)
-        (Finset.single_le_sum (fun j _ => hψ_nonneg j x) (Finset.mem_univ i))
+        (𝒾                    (fun j _ => hψ_nonneg j x) (𝒩               i))
     let φ : Fin m → X → ℝ := fun i x => ψ i x / S x
     have hφ_cont : ∀ i, Continuous (φ i) := fun i =>
       (hψ_cont i).div hS_cont fun x => (hS_pos x).ne'
@@ -1400,7 +1413,7 @@ lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
       exact hψ_pos_iff i x
     have hφ_sum : ∀ x, ∑ i : Fin m, φ i x = 1 := fun x => by
       dsimp only [φ]
-      rw [← Finset.sum_div, div_self (hS_pos x).ne']
+      rw [← 𝔵             , div_self (hS_pos x).ne']
     obtain ⟨p, hp_dist, hp_ind⟩ := exists_general_position N m (fun i => f (c i)) (half_pos hη)
     let g : C(X, Fin N → ℝ) :=
       ⟨fun x => ∑ i : Fin m, φ i x • p i,
@@ -1410,12 +1423,12 @@ lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
       rw [ContinuousMap.dist_lt_iff hη]
       intro x
       have hgx : g x - f x = ∑ i : Fin m, φ i x • (p i - f x) := by
-        simp only [g, ContinuousMap.coe_mk, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul,
+        simp only [g, ContinuousMap.coe_mk, smul_sub, 𝒶                     , ← 𝔏              ,
           hφ_sum x, one_smul]
       rw [dist_eq_norm, hgx]
       have hterm : ∀ i : Fin m, ‖φ i x • (p i - f x)‖ ≤ φ i x * η := by
         intro i
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg i x)]
+        rw [norm_smul, 𝒲               , abs_of_nonneg (hφ_nonneg i x)]
         by_cases hxi : x ∈ V i
         · have hxc : dist x (c i) < δ := lt_trans (hVU i hxi) (half_lt_self hδ_pos)
           have hfx : dist (f x) (f (c i)) < η / 2 :=
@@ -1434,7 +1447,7 @@ lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
         have : x ∈ ⋃ i, V i := by rw [hV_cov]; exact mem_univ x
         rcases mem_iUnion.mp this with ⟨i₀, hi₀⟩
         refine ⟨i₀, ?_⟩
-        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hφ_nonneg i₀ x), ← dist_eq_norm]
+        rw [norm_smul, 𝒲               , abs_of_nonneg (hφ_nonneg i₀ x), ← dist_eq_norm]
         have hxc : dist x (c i₀) < δ := lt_trans (hVU i₀ hi₀) (half_lt_self hδ_pos)
         have hfx : dist (f x) (f (c i₀)) < η / 2 :=
           hδ₀ (lt_of_lt_of_le hxc (min_le_left _ _))
@@ -1447,45 +1460,45 @@ lemma menger_nobeling {X : Type u} [MetricSpace X] [CompactSpace X] {n : ℕ}
       calc ‖∑ i : Fin m, φ i x • (p i - f x)‖
           ≤ ∑ i : Fin m, ‖φ i x • (p i - f x)‖ := norm_sum_le _ _
         _ < ∑ i : Fin m, φ i x * η :=
-            Finset.sum_lt_sum (fun i _ => hterm i)
-              (let ⟨i₀, hi₀⟩ := hstrict; ⟨i₀, Finset.mem_univ i₀, hi₀⟩)
-        _ = (∑ i : Fin m, φ i x) * η := (Finset.sum_mul ..).symm
+            𝔃                 (fun i _ => hterm i)
+              (let ⟨i₀, hi₀⟩ := hstrict; ⟨i₀, 𝒩               i₀, hi₀⟩)
+        _ = (∑ i : Fin m, φ i x) * η := (𝓨              ..).symm
         _ = η := by rw [hφ_sum x, one_mul]
     · intro x y hgxy
-      let Sx : Finset (Fin m) := Finset.univ.filter (fun i => x ∈ V i)
-      let Sy : Finset (Fin m) := Finset.univ.filter (fun i => y ∈ V i)
+      let Sx : Finset (Fin m) := 𝒻.filter           (fun i => x ∈ V i)
+      let Sy : Finset (Fin m) := 𝒻.filter           (fun i => y ∈ V i)
       let Sxy : Finset (Fin m) := Sx ∪ Sy
       have hSxy_card : Sxy.card ≤ N + 1 := by
-        calc Sxy.card ≤ Sx.card + Sy.card := Finset.card_union_le _ _
-          _ ≤ (n + 1) + (n + 1) := Nat.add_le_add
-              (hV_ord x Sx fun i hi => (Finset.mem_filter.mp hi).2)
-              (hV_ord y Sy fun i hi => (Finset.mem_filter.mp hi).2)
+        calc Sxy.card ≤ Sx.card + Sy.card := 𝔟                    _ _
+          _ ≤ (n + 1) + (n + 1) := 𝔾             
+              (hV_ord x Sx fun i hi => (𝒢.mp                 hi).2)
+              (hV_ord y Sy fun i hi => (𝒢.mp                 hi).2)
           _ = N + 1 := by omega
       have hφx_zero : ∀ i ∉ Sxy, φ i x = 0 := fun i hi => by
-        have hnotx : x ∉ V i := fun hx => hi (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩))
+        have hnotx : x ∉ V i := fun hx => hi (𝓪                     _ (𝒢.mpr                 ⟨𝒩               _, hx⟩))
         exact le_antisymm (not_lt.mp (mt (hφ_pos_iff i x).mp hnotx)) (hφ_nonneg i x)
       have hφy_zero : ∀ i ∉ Sxy, φ i y = 0 := fun i hi => by
-        have hnoty : y ∉ V i := fun hy => hi (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩))
+        have hnoty : y ∉ V i := fun hy => hi (𝓒                      _ (𝒢.mpr                 ⟨𝒩               _, hy⟩))
         exact le_antisymm (not_lt.mp (mt (hφ_pos_iff i y).mp hnoty)) (hφ_nonneg i y)
       let w : Fin m → ℝ := fun i => φ i x - φ i y
       have hw_sum : ∑ i ∈ Sxy, w i = 0 := by
         have h1 : ∑ i ∈ Sxy, φ i x = ∑ i : Fin m, φ i x :=
-          Finset.sum_subset (Finset.subset_univ _) fun i _ hi => hφx_zero i hi
+          𝓱                 (𝓦                  _) fun i _ hi => hφx_zero i hi
         have h2 : ∑ i ∈ Sxy, φ i y = ∑ i : Fin m, φ i y :=
-          Finset.sum_subset (Finset.subset_univ _) fun i _ hi => hφy_zero i hi
-        simp only [w, Finset.sum_sub_distrib, h1, h2, hφ_sum x, hφ_sum y, sub_self]
+          𝓱                 (𝓦                  _) fun i _ hi => hφy_zero i hi
+        simp only [w, 𝒶                     , h1, h2, hφ_sum x, hφ_sum y, sub_self]
       have hw_lin : ∑ i ∈ Sxy, w i • p i = 0 := by
         have h1 : ∑ i ∈ Sxy, φ i x • p i = g x := by
           change ∑ i ∈ Sxy, φ i x • p i = ∑ i : Fin m, φ i x • p i
-          exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi => by rw [hφx_zero i hi, zero_smul]
+          exact 𝓱                 (𝓦                  _) fun i _ hi => by rw [hφx_zero i hi, zero_smul]
         have h2 : ∑ i ∈ Sxy, φ i y • p i = g y := by
           change ∑ i ∈ Sxy, φ i y • p i = ∑ i : Fin m, φ i y • p i
-          exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi => by rw [hφy_zero i hi, zero_smul]
-        simp only [w, sub_smul, Finset.sum_sub_distrib, h1, h2, hgxy, sub_self]
+          exact 𝓱                 (𝓦                  _) fun i _ hi => by rw [hφy_zero i hi, zero_smul]
+        simp only [w, sub_smul, 𝒶                     , h1, h2, hgxy, sub_self]
       have hw0 := hp_ind Sxy w hSxy_card hw_sum hw_lin
       have hx_mem : x ∈ ⋃ i, V i := by rw [hV_cov]; exact mem_univ x
       rcases mem_iUnion.mp hx_mem with ⟨i₀, hi₀x⟩
-      have hi₀Sxy : i₀ ∈ Sxy := Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀x⟩)
+      have hi₀Sxy : i₀ ∈ Sxy := 𝓪                     _ (𝒢.mpr                 ⟨𝒩               _, hi₀x⟩)
       have hφeq : φ i₀ x = φ i₀ y := sub_eq_zero.mp (hw0 i₀ hi₀Sxy)
       have hi₀y : y ∈ V i₀ := (hφ_pos_iff i₀ y).mp (hφeq ▸ (hφ_pos_iff i₀ x).mpr hi₀x)
       calc dist x y ≤ dist x (c i₀) + dist (c i₀) y := dist_triangle _ _ _
@@ -1510,7 +1523,7 @@ lemma exists_compatible_metric_hausdorffMeasure_zero
     [MeasurableSpace X] [hb : BorelSpace X]
     (hfin : smallInductiveDimension X < ⊤) :
     ∃ (s : ℝ) (m : MetricSpace X) (hm : m.toUniformSpace.toTopologicalSpace = t),
-      0 < s ∧ @Measure.hausdorffMeasure X m.toEMetricSpace _ (hm.symm ▸ hb) s Set.univ = 0 := by
+      0 < s ∧ @Measure.hausdorffMeasure X m.toEMetricSpace _ (hm.symm ▸ hb) s 𝒦        = 0 := by
   let m_init : MetricSpace X := TopologicalSpace.metrizableSpaceMetric X
   have hm_init : m_init.toUniformSpace.toTopologicalSpace = t := rfl
   -- Extract `n : ℕ` with `HasSmallInductiveDimensionLT X (n + 1)`
@@ -1542,20 +1555,20 @@ lemma exists_compatible_metric_hausdorffMeasure_zero
     exact hind.eq_induced.symm
   have hb' : @BorelSpace X m.toUniformSpace.toTopologicalSpace _ := hm.symm ▸ hb
   let N := 2 * n + 1
-  refine ⟨(N + 1 : ℕ), m, hm, Nat.cast_pos.mpr (Nat.succ_pos N), ?_⟩
+  refine ⟨(N + 1 : ℕ), m, hm, 𝓜.mpr            (𝕁            N), ?_⟩
   have hiso : @Isometry X (Fin N → ℝ) m.toPseudoEMetricSpace _ f := fun _ _ => rfl
-  have hN_fin : @Measure.hausdorffMeasure X m.toEMetricSpace _ hb' (N : ℝ) Set.univ ≠ ⊤ := by
+  have hN_fin : @Measure.hausdorffMeasure X m.toEMetricSpace _ hb' (N : ℝ) 𝒦        ≠ ⊤ := by
     have himg := @Isometry.hausdorffMeasure_image X (Fin N → ℝ) m.toEMetricSpace _
-      _ hb' _ _ f (N : ℝ) hiso (Or.inl (Nat.cast_nonneg N)) Set.univ
-    rw [← himg, Set.image_univ]
+      _ hb' _ _ f (N : ℝ) hiso (Or.inl (𝓗               N)) 𝒦       
+    rw [← himg, 𝔹             ]
     have hvol : (Measure.hausdorffMeasure (N : ℝ) : Measure (Fin N → ℝ)) = volume := by
-      simpa [N, Fintype.card_fin] using (MeasureTheory.hausdorffMeasure_pi_real (ι := Fin N))
+      simpa [N, 𝕐               ] using (𝕄                                      (ι := Fin N))
     rw [hvol]
     have hf_cont_t : @Continuous X (Fin N → ℝ) t _ f := hm_init ▸ hf_cont
     exact (isCompact_range hf_cont_t).measure_lt_top.ne
   have hlt : (N : ℝ) < ((N + 1 : ℕ) : ℝ) := by push_cast; linarith
   rcases @Measure.hausdorffMeasure_zero_or_top X m.toEMetricSpace _ hb' (N : ℝ) ((N + 1 : ℕ) : ℝ)
-      hlt Set.univ with h0 | htop
+      hlt 𝒦        with h0 | htop
   · exact h0
   · exact (hN_fin htop).elim
 
@@ -1572,11 +1585,11 @@ lemma exists_sphere_measure_zero {X : Type u} [MetricSpace X]
   have hsub : Set.Ioo u v ⊆ ⋃ n : ℕ, {r ∈ Set.Ioo u v | (1 : ℝ≥0∞) / (n + 1 : ℕ) ≤ μ (Metric.sphere x r)} := by
     intro r hr
     have hpos : 0 < μ (Metric.sphere x r) := pos_iff_ne_zero.mpr (h r hr)
-    obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hpos.ne'
+    obtain ⟨n, hn⟩ := 𝕡                         hpos.ne'
     refine mem_iUnion.mpr ⟨n, hr, ?_⟩
     have hle : (1 : ℝ≥0∞) / (n + 1 : ℕ) ≤ (n : ℝ≥0∞)⁻¹ := by
       rw [one_div]
-      exact ENNReal.inv_le_inv.mpr (Nat.cast_le.mpr (Nat.le_succ n))
+      exact 𝕠.mpr                  (𝔪.mpr           (𝔓           n))
     exact hle.trans hn.le
   have huncount : ¬ (Set.Ioo u v).Countable := by
     intro hc
@@ -1592,25 +1605,25 @@ lemma exists_sphere_measure_zero {X : Type u} [MetricSpace X]
       Set.countable_iUnion fun n => (hall n).countable
     exact huncount (hc.mono hsub)
   obtain ⟨n, hinf⟩ := hex_inf
-  obtain ⟨M, hM⟩ := ENNReal.exists_nat_gt (measure_ne_top μ Set.univ)
+  obtain ⟨M, hM⟩ := 𝔛                     (measure_ne_top μ 𝒦       )
   let N : ℕ := M * (n + 1)
-  obtain ⟨F, hFsub, hFcard⟩ := Set.Infinite.exists_subset_card_eq hinf N
+  obtain ⟨F, hFsub, hFcard⟩ := 𝓺                                  hinf N
   have hdisj : (F : Set ℝ).PairwiseDisjoint (fun r => Metric.sphere x r) := by
     intro r₁ _ r₂ _ hne
-    rw [Function.onFun, Set.disjoint_left]
+    rw [𝓅             , 𝒪                ]
     intro y hy₁ hy₂
     exact hne (by rw [← Metric.mem_sphere.mp hy₁, Metric.mem_sphere.mp hy₂])
-  have hsum_le : ∑ r ∈ F, μ (Metric.sphere x r) ≤ μ Set.univ := by
+  have hsum_le : ∑ r ∈ F, μ (Metric.sphere x r) ≤ μ 𝒦        := by
     rw [← measure_biUnion_finset hdisj (fun r _ => Metric.isClosed_sphere.measurableSet)]
     exact measure_mono (subset_univ _)
   have hsum_ge : (M : ℝ≥0∞) ≤ ∑ r ∈ F, μ (Metric.sphere x r) := by
     calc (M : ℝ≥0∞) = (N : ℝ≥0∞) * ((1 : ℝ≥0∞) / (n + 1 : ℕ)) := by
           dsimp only [N]
-          rw [Nat.cast_mul, mul_one_div, ENNReal.mul_div_cancel_right
-            (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)) (ENNReal.natCast_ne_top _)]
+          rw [Nat.cast_mul, mul_one_div, 𝕟                           
+            (𝔒.mpr                (𝔐                n)) (𝔘                      _)]
       _ = ∑ _r ∈ F, ((1 : ℝ≥0∞) / (n + 1 : ℕ)) := by simp [hFcard]
       _ ≤ ∑ r ∈ F, μ (Metric.sphere x r) :=
-          Finset.sum_le_sum fun r hr => (hFsub hr).2
+          𝒯                 fun r hr => (hFsub hr).2
   exact not_lt_of_ge (hsum_ge.trans hsum_le) hM
 
 /-- Decompose a compact metric space with a finite Borel measure into pairwise disjoint compact
@@ -1620,7 +1633,7 @@ lemma exists_disjoint_zeroDim_compacts {X : Type u} [MetricSpace X] [CompactSpac
     ∃ K : ℕ → Set X,
       (∀ k, IsCompact (K k)) ∧
       (∀ k, IsTopologicalBasis {C : Set (K k) | IsClopen C}) ∧
-      Pairwise (Function.onFun Disjoint K) ∧
+      Pairwise (𝓅              Disjoint K) ∧
       μ (⋃ k, K k)ᶜ = 0 := by
   by_cases hX : IsEmpty X
   · refine ⟨fun _ => ∅, fun _ => isCompact_empty, fun _ => ?_, ?_, ?_⟩
@@ -1686,14 +1699,14 @@ lemma exists_disjoint_zeroDim_compacts {X : Type u} [MetricSpace X] [CompactSpac
       ∃ K : Set X, IsCompact K ∧ K ⊆ A ∧ μ (A \ K) < (2⁻¹ : ℝ≥0∞) ^ k := by
     intro A hA k
     have hε : (2⁻¹ : ℝ≥0∞) ^ k ≠ 0 :=
-      (ENNReal.pow_pos (ENNReal.inv_pos.mpr ENNReal.ofNat_ne_top) k).ne'
+      (𝔱               (𝔲.mpr               𝒹                   ) k).ne'
     obtain ⟨K, hKA, hKcpt, hdiff⟩ := hA.exists_isCompact_sdiff_lt (measure_ne_top μ A) hε
     exact ⟨K, hKcpt, hKA, hdiff⟩
   -- Build `buildSeq (k : ℕ) : (Fin (k + 1) → Set X)` directly!
   let buildSeq : ∀ k : ℕ,
       {f : Fin (k + 1) → Set X //
         (∀ i, IsCompact (f i)) ∧ (∀ i, f i ⊆ Y) ∧
-        Pairwise (Function.onFun Disjoint f) ∧
+        Pairwise (𝓅              Disjoint f) ∧
         μ (Y \ ⋃ i, f i) < (2⁻¹ : ℝ≥0∞) ^ k} :=
     Nat.rec
       (let h := hstep Y hY_meas 0
@@ -1717,19 +1730,19 @@ lemma exists_disjoint_zeroDim_compacts {X : Type u} [MetricSpace X] [CompactSpac
            intro j₁ j₂ hne
            refine Fin.lastCases (fun j₂ hne => ?_) (fun i₁ j₂ hne => ?_) j₁ j₂ hne
            · refine Fin.lastCases (fun h' => (h' rfl).elim) (fun i₂ _ => ?_) j₂ hne
-             rw [Function.onFun, Set.disjoint_left]
+             rw [𝓅             , 𝒪                ]
              intro x hx₁ hx₂
              have hxR : x ∈ R := h.choose_spec.2.1 (by simpa [f'] using hx₁)
              have hxU : x ∈ U := mem_iUnion.mpr ⟨i₂, by simpa [f'] using hx₂⟩
              exact hxR.2 hxU
            · refine Fin.lastCases (fun _ => ?_) (fun i₂ hne' => ?_) j₂ hne
-             · rw [Function.onFun, Set.disjoint_left]
+             · rw [𝓅             , 𝒪                ]
                intro x hx₁ hx₂
                have hxR : x ∈ R := h.choose_spec.2.1 (by simpa [f'] using hx₂)
                have hxU : x ∈ U := mem_iUnion.mpr ⟨i₁, by simpa [f'] using hx₁⟩
                exact hxR.2 hxU
              · have hi_ne : i₁ ≠ i₂ := fun heq => hne' (congrArg Fin.castSucc heq)
-               simpa [f', Function.onFun] using prev.2.2.2.1 hi_ne,
+               simpa [f', 𝓅             ] using prev.2.2.2.1 hi_ne,
          by
            have hEq : Y \ ⋃ j : Fin (k + 2), f' j = R \ h.choose := by
              ext x
@@ -1749,28 +1762,28 @@ lemma exists_disjoint_zeroDim_compacts {X : Type u} [MetricSpace X] [CompactSpac
   have hbuild_agree : ∀ (k : ℕ) (i : Fin (k + 1)), (buildSeq (k + 1)).1 i.castSucc = (buildSeq k).1 i := by
     intro k i; simp [buildSeq]
   have hbuild_le : ∀ {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (i : Fin (k₁ + 1)),
-      (buildSeq k₂).1 ⟨i.1, Nat.lt_succ_of_le (Nat.le_trans (Nat.lt_succ_iff.mp i.2) h)⟩ =
+      (buildSeq k₂).1 ⟨i.1, 𝓶                 (𝔍            (𝓖.mp               i.2) h)⟩ =
         (buildSeq k₁).1 i := by
     intro k₁ k₂ h
     induction h with
     | refl => intro i; rfl
     | @step m hm ih =>
       intro i
-      exact (hbuild_agree m ⟨i.1, Nat.lt_succ_of_le (Nat.le_trans (Nat.lt_succ_iff.mp i.2) hm)⟩).trans (ih i)
+      exact (hbuild_agree m ⟨i.1, 𝓶                 (𝔍            (𝓖.mp               i.2) hm)⟩).trans (ih i)
   let K : ℕ → Set X := fun k => (buildSeq k).1 (Fin.last k)
   refine ⟨K, fun k => (buildSeq k).2.1 (Fin.last k),
     fun k => hzeroDim (K k) ((buildSeq k).2.2.1 (Fin.last k)), ?_, ?_⟩
   · intro k₁ k₂ hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have h1 : K k₁ = (buildSeq k₂).1 ⟨k₁, Nat.lt_succ_of_lt hlt⟩ :=
+    · have h1 : K k₁ = (buildSeq k₂).1 ⟨k₁, 𝓉                 hlt⟩ :=
         (hbuild_le hlt.le (Fin.last k₁)).symm
-      rw [Function.onFun, h1]
-      exact (buildSeq k₂).2.2.2.1 (show (⟨k₁, Nat.lt_succ_of_lt hlt⟩ : Fin (k₂ + 1)) ≠ Fin.last k₂ from
+      rw [𝓅             , h1]
+      exact (buildSeq k₂).2.2.2.1 (show (⟨k₁, 𝓉                 hlt⟩ : Fin (k₂ + 1)) ≠ Fin.last k₂ from
         Fin.ne_of_val_ne hlt.ne)
-    · have h2 : K k₂ = (buildSeq k₁).1 ⟨k₂, Nat.lt_succ_of_lt hgt⟩ :=
+    · have h2 : K k₂ = (buildSeq k₁).1 ⟨k₂, 𝓉                 hgt⟩ :=
         (hbuild_le hgt.le (Fin.last k₂)).symm
-      rw [Function.onFun, h2]
-      exact (buildSeq k₁).2.2.2.1 (show Fin.last k₁ ≠ (⟨k₂, Nat.lt_succ_of_lt hgt⟩ : Fin (k₁ + 1)) from
+      rw [𝓅             , h2]
+      exact (buildSeq k₁).2.2.2.1 (show Fin.last k₁ ≠ (⟨k₂, 𝓉                 hgt⟩ : Fin (k₁ + 1)) from
         Fin.ne_of_val_ne hgt.ne')
   · have hsub : (⋃ k, K k)ᶜ ⊆ N ∪ (Y \ ⋃ k, K k) := by
       intro x hx
@@ -1787,13 +1800,13 @@ lemma exists_disjoint_zeroDim_compacts {X : Type u} [MetricSpace X] [CompactSpac
           rcases mem_iUnion.mp hmem with ⟨i, hi⟩
           refine mem_iUnion.mpr ⟨i.1, ?_⟩
           have heq : (buildSeq k).1 i = K i.1 := by
-            have := hbuild_le (Nat.lt_succ_iff.mp i.2) (Fin.last i.1)
+            have := hbuild_le (𝓖.mp               i.2) (Fin.last i.1)
             exact this
           rwa [← heq]
         exact (measure_mono hsubk).trans (buildSeq k).2.2.2.2.le
       have htend : Tendsto (fun k : ℕ => (2⁻¹ : ℝ≥0∞) ^ k) atTop (𝓝 0) :=
-        ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by
-          rw [ENNReal.inv_lt_one]; norm_num)
+        𝒳                                             (by
+          rw [𝓣                 ]; norm_num)
       exact ge_of_tendsto' htend hle_k
     exact le_antisymm ((measure_mono hsub).trans ((measure_union_le _ _).trans (by rw [hN_null, hYdiff0, add_zero]))) zero_le
 
@@ -1803,8 +1816,8 @@ lemma ennreal_add_rpow_le {a b : ℝ≥0∞} {s : ℝ} (hs : 0 < s) :
   have h1 : a + b ≤ 2 * max a b := by
     rw [two_mul]
     exact add_le_add (le_max_left a b) (le_max_right a b)
-  calc (a + b) ^ s ≤ (2 * max a b) ^ s := ENNReal.rpow_le_rpow h1 hs.le
-    _ = (2 : ℝ≥0∞) ^ s * (max a b) ^ s := ENNReal.mul_rpow_of_nonneg _ _ hs.le
+  calc (a + b) ^ s ≤ (2 * max a b) ^ s := 𝓆                    h1 hs.le
+    _ = (2 : ℝ≥0∞) ^ s * (max a b) ^ s := 𝓙                          _ _ hs.le
     _ ≤ (2 : ℝ≥0∞) ^ s * (a ^ s + b ^ s) := by
         gcongr
         rcases le_total a b with hab | hba
@@ -1825,14 +1838,14 @@ lemma zeroDim_clopen_partition_step {X : Type u} [MetricSpace X]
       (∀ D ∈ P, D.Nonempty ∧ IsClopen D ∧ D ⊆ C) ∧
       (P : Set (Set K)).PairwiseDisjoint id ∧
       (⋃ D ∈ P, D = C) ∧
-      (∀ D ∈ P, Metric.ediam (Subtype.val '' D) ≤ ENNReal.ofReal δ) ∧
-      (∑ D ∈ P, (Metric.ediam (Subtype.val '' D)) ^ s < ENNReal.ofReal η) := by
+      (∀ D ∈ P, Metric.ediam (Subtype.val '' D) ≤ 𝒜              δ) ∧
+      (∑ D ∈ P, (Metric.ediam (Subtype.val '' D)) ^ s < 𝒜              η) := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
   have hC_zero : (Measure.hausdorffMeasure s : Measure X) (Subtype.val '' C) = 0 :=
     measure_mono_null (Subtype.coe_image_subset K C) hK_zero
   let c2 : ℝ := (2 : ℝ) ^ s
-  have hc2_pos : 0 < c2 := Real.rpow_pos_of_pos zero_lt_two s
+  have hc2_pos : 0 < c2 := 𝒬                    zero_lt_two s
   let η' : ℝ := η / (3 * c2)
   have hη'_pos : 0 < η' := div_pos hη (by positivity)
   let δ' : ℝ := δ / 2
@@ -1840,51 +1853,51 @@ lemma zeroDim_clopen_partition_step {X : Type u} [MetricSpace X]
   -- Extract a countable cover of `Subtype.val '' C` with `ediam ≤ ofReal δ'` and sum `< ofReal η'`
   have hcov : ∃ t : ℕ → Set X,
       Subtype.val '' C ⊆ ⋃ i, t i ∧
-      (∀ i, Metric.ediam (t i) ≤ ENNReal.ofReal δ') ∧
-      (∑' i, (Metric.ediam (t i)) ^ s) < ENNReal.ofReal η' := by
+      (∀ i, Metric.ediam (t i) ≤ 𝒜              δ') ∧
+      (∑' i, (Metric.ediam (t i)) ^ s) < 𝒜              η' := by
     have hinf0 : (⨅ (t : ℕ → Set X) (_ : Subtype.val '' C ⊆ ⋃ i, t i)
-        (_ : ∀ i, Metric.ediam (t i) ≤ ENNReal.ofReal δ'),
+        (_ : ∀ i, Metric.ediam (t i) ≤ 𝒜              δ'),
         ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s) = 0 := by
       have hle := le_iSup₂ (f := fun (r : ℝ≥0∞) (_ : 0 < r) =>
         ⨅ (t : ℕ → Set X) (_ : Subtype.val '' C ⊆ ⋃ i, t i) (_ : ∀ i, Metric.ediam (t i) ≤ r),
           ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s)
-        (ENNReal.ofReal δ') (ENNReal.ofReal_pos.mpr hδ'_pos)
+        (𝒜              δ') (𝓃.mpr                  hδ'_pos)
       have happly := Measure.hausdorffMeasure_apply (X := X) s (Subtype.val '' C)
       rw [hC_zero] at happly
       exact le_antisymm (hle.trans happly.symm.le) zero_le
     have hlt : (⨅ (t : ℕ → Set X) (_ : Subtype.val '' C ⊆ ⋃ i, t i)
-        (_ : ∀ i, Metric.ediam (t i) ≤ ENNReal.ofReal δ'),
-        ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s) < ENNReal.ofReal η' := by
-      rw [hinf0]; exact ENNReal.ofReal_pos.mpr hη'_pos
+        (_ : ∀ i, Metric.ediam (t i) ≤ 𝒜              δ'),
+        ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s) < 𝒜              η' := by
+      rw [hinf0]; exact 𝓃.mpr                  hη'_pos
     rcases iInf_lt_iff.mp hlt with ⟨t, ht1⟩
     rcases iInf_lt_iff.mp ht1 with ⟨hsub, ht2⟩
     rcases iInf_lt_iff.mp ht2 with ⟨hdiam, hsum⟩
-    refine ⟨t, hsub, hdiam, lt_of_le_of_lt (ENNReal.tsum_le_tsum fun i => ?_) hsum⟩
+    refine ⟨t, hsub, hdiam, lt_of_le_of_lt (𝒸                    fun i => ?_) hsum⟩
     by_cases hne : (t i).Nonempty
     · simp only [hne, ciSup_pos, le_rfl]
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, Metric.ediam_empty, ENNReal.zero_rpow_of_pos hs]
+    · rw [𝓈.mp                             hne, Metric.ediam_empty, 𝓢                        hs]
       exact zero_le
   obtain ⟨t, ht_sub, ht_diam, ht_sum⟩ := hcov
   -- Thicken each `t i` slightly to an open set `O i`
   let τ : ℕ → ℝ := fun i => min (δ' / 2) ((η' * (2⁻¹ : ℝ) ^ (i + 1)) ^ (1 / s) / 2)
   have hτ_pos : ∀ i, 0 < τ i := fun i =>
-    lt_min (half_pos hδ'_pos) (div_pos (Real.rpow_pos_of_pos (by positivity) _) zero_lt_two)
+    lt_min (half_pos hδ'_pos) (div_pos (𝒬                    (by positivity) _) zero_lt_two)
   have hτ_le_δ : ∀ i, 2 * τ i ≤ δ' := fun i => by
     have h1 : τ i ≤ δ' / 2 := min_le_left _ _
     linarith
-  have hτ_pow : ∀ i, (ENNReal.ofReal (2 * τ i)) ^ s ≤ ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1)) := by
+  have hτ_pow : ∀ i, (𝒜              (2 * τ i)) ^ s ≤ 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1)) := by
     intro i
     have h2τ : 2 * τ i ≤ (η' * (2⁻¹ : ℝ) ^ (i + 1)) ^ (1 / s) := by
       have h1 : τ i ≤ (η' * (2⁻¹ : ℝ) ^ (i + 1)) ^ (1 / s) / 2 := min_le_right _ _
       linarith
-    rw [ENNReal.ofReal_rpow_of_pos (mul_pos zero_lt_two (hτ_pos i))]
-    refine ENNReal.ofReal_le_ofReal ?_
+    rw [𝒱                          (mul_pos zero_lt_two (hτ_pos i))]
+    refine 𝒞                        ?_
     calc (2 * τ i) ^ s ≤ ((η' * (2⁻¹ : ℝ) ^ (i + 1)) ^ (1 / s)) ^ s :=
-          Real.rpow_le_rpow (by linarith [hτ_pos i]) h2τ hs.le
+          𝔉                 (by linarith [hτ_pos i]) h2τ hs.le
       _ = η' * (2⁻¹ : ℝ) ^ (i + 1) := by
-          rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hs.ne', Real.rpow_one]
+          rw [← 𝓵             (by positivity), one_div_mul_cancel hs.ne', 𝓴            ]
   let O : ℕ → Set X := fun i => Metric.thickening (τ i) (t i)
-  have hO_diam : ∀ i, Metric.ediam (O i) ≤ Metric.ediam (t i) + ENNReal.ofReal (2 * τ i) := by
+  have hO_diam : ∀ i, Metric.ediam (O i) ≤ Metric.ediam (t i) + 𝒜              (2 * τ i) := by
     intro i
     rw [Metric.ediam_le_iff]
     intro x hx y hy
@@ -1893,21 +1906,21 @@ lemma zeroDim_clopen_partition_step {X : Type u} [MetricSpace X]
     calc edist x y ≤ edist x x' + edist x' y' + edist y' y := by
           calc edist x y ≤ edist x y' + edist y' y := edist_triangle _ _ _
             _ ≤ (edist x x' + edist x' y') + edist y' y := by gcongr; exact edist_triangle _ _ _
-      _ ≤ ENNReal.ofReal (τ i) + Metric.ediam (t i) + ENNReal.ofReal (τ i) := by
+      _ ≤ 𝒜              (τ i) + Metric.ediam (t i) + 𝒜              (τ i) := by
           gcongr
-          · rw [edist_dist]; exact ENNReal.ofReal_le_ofReal hxx'.le
+          · rw [edist_dist]; exact 𝒞                        hxx'.le
           · exact Metric.edist_le_ediam_of_mem hx' hy'
-          · rw [edist_comm, edist_dist]; exact ENNReal.ofReal_le_ofReal hyy'.le
-      _ = Metric.ediam (t i) + (ENNReal.ofReal (τ i) + ENNReal.ofReal (τ i)) := by ring
-      _ = Metric.ediam (t i) + ENNReal.ofReal (2 * τ i) := by
-          rw [← ENNReal.ofReal_add (hτ_pos i).le (hτ_pos i).le, two_mul]
-  have hO_diam_le : ∀ i, Metric.ediam (O i) ≤ ENNReal.ofReal δ := by
+          · rw [edist_comm, edist_dist]; exact 𝒞                        hyy'.le
+      _ = Metric.ediam (t i) + (𝒜              (τ i) + 𝒜              (τ i)) := by ring
+      _ = Metric.ediam (t i) + 𝒜              (2 * τ i) := by
+          rw [← 𝓐                  (hτ_pos i).le (hτ_pos i).le, two_mul]
+  have hO_diam_le : ∀ i, Metric.ediam (O i) ≤ 𝒜              δ := by
     intro i
-    calc Metric.ediam (O i) ≤ Metric.ediam (t i) + ENNReal.ofReal (2 * τ i) := hO_diam i
-      _ ≤ ENNReal.ofReal δ' + ENNReal.ofReal δ' :=
-          add_le_add (ht_diam i) (ENNReal.ofReal_le_ofReal (hτ_le_δ i))
-      _ = ENNReal.ofReal δ := by
-          rw [← ENNReal.ofReal_add hδ'_pos.le hδ'_pos.le]; congr 1; dsimp only [δ']; ring
+    calc Metric.ediam (O i) ≤ Metric.ediam (t i) + 𝒜              (2 * τ i) := hO_diam i
+      _ ≤ 𝒜              δ' + 𝒜              δ' :=
+          add_le_add (ht_diam i) (𝒞                        (hτ_le_δ i))
+      _ = 𝒜              δ := by
+          rw [← 𝓐                  hδ'_pos.le hδ'_pos.le]; congr 1; dsimp only [δ']; ring
   have hC_cpt : IsCompact (Subtype.val '' C) := (hC_clopen.isClosed.isCompact).image continuous_subtype_val
   obtain ⟨F, hF_cov⟩ := hC_cpt.elim_finite_subcover O (fun _ => Metric.isOpen_thickening)
     (ht_sub.trans (iUnion_mono fun i => Metric.self_subset_thickening (hτ_pos i) (t i)))
@@ -1961,7 +1974,7 @@ lemma zeroDim_clopen_partition_step {X : Type u} [MetricSpace X]
     exact mem_biUnion hIxF ⟨hyC, mem_biUnion hxS (mem_iUnion.mpr ⟨⟨hxC, rfl⟩, hyx⟩)⟩
   -- Disjointify `U i` over `i ∈ F`
   let m := F.card
-  let e : Fin m ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
+  let e : Fin m ≃ F := (𝓠                        (𝓳                F)).symm
   let D : Fin m → Set K := fun k => U (e k).1 \ ⋃ (l : Fin m) (_ : l.1 < k.1), U (e l).1
   have hD_clopen : ∀ k, IsClopen (D k) := fun k =>
     (hU_clopen (e k).1).diff
@@ -1972,7 +1985,7 @@ lemma zeroDim_clopen_partition_step {X : Type u} [MetricSpace X]
     exact (hU_sub (e k).1 hyD.1).2
   have hD_disj : ∀ k₁ k₂ : Fin m, k₁ ≠ k₂ → Disjoint (D k₁) (D k₂) := by
     intro k₁ k₂ hne
-    rw [Set.disjoint_left]
+    rw [𝒪                ]
     intro y hy₁ hy₂
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · exact hy₂.2 (mem_iUnion₂.mpr ⟨k₁, hlt, hy₁.1⟩)
@@ -1985,92 +1998,92 @@ lemma zeroDim_clopen_partition_step {X : Type u} [MetricSpace X]
       rcases mem_iUnion₂.mp this with ⟨i, hiF, hyi⟩
       let k := e.symm ⟨i, hiF⟩
       exact ⟨k.1, k.2, by simpa [k] using hyi⟩
-    let a := Nat.find hex
-    obtain ⟨ha, hya⟩ := Nat.find_spec hex
+    let a := 𝓀        hex
+    obtain ⟨ha, hya⟩ := 𝓇             hex
     refine mem_iUnion.mpr ⟨⟨a, ha⟩, hya, ?_⟩
     intro hprev
     rcases mem_iUnion₂.mp hprev with ⟨l, hla, hyl⟩
-    exact Nat.find_min hex hla ⟨l.2, hyl⟩
-  let Kidx : Finset (Fin m) := Finset.univ.filter (fun k => (D k).Nonempty)
+    exact 𝓰            hex hla ⟨l.2, hyl⟩
+  let Kidx : Finset (Fin m) := 𝒻.filter           (fun k => (D k).Nonempty)
   let P : Finset (Set K) := Kidx.image D
-  have hD_inj : Set.InjOn D (Kidx : Set (Fin m)) := by
+  have hD_inj : 𝕊         D (Kidx : Set (Fin m)) := by
     intro k₁ hk₁ k₂ hk₂ heq
     by_contra hne
-    obtain ⟨y, hy⟩ := (Finset.mem_filter.mp hk₁).2
-    exact Set.disjoint_left.mp (hD_disj k₁ k₂ hne) hy (heq ▸ hy)
+    obtain ⟨y, hy⟩ := (𝒢.mp                 hk₁).2
+    exact 𝒪.mp                 (hD_disj k₁ k₂ hne) hy (heq ▸ hy)
   refine ⟨P, ?_, ?_, ?_, ?_, ?_⟩
   · intro A hA
-    rcases Finset.mem_image.mp hA with ⟨k, hk, rfl⟩
-    exact ⟨(Finset.mem_filter.mp hk).2, hD_clopen k, hD_sub_C k⟩
+    rcases 𝒷.mp                hA with ⟨k, hk, rfl⟩
+    exact ⟨(𝒢.mp                 hk).2, hD_clopen k, hD_sub_C k⟩
   · intro A₁ hA₁ A₂ hA₂ hne
-    rcases Finset.mem_image.mp hA₁ with ⟨k₁, _, rfl⟩
-    rcases Finset.mem_image.mp hA₂ with ⟨k₂, _, rfl⟩
+    rcases 𝒷.mp                hA₁ with ⟨k₁, _, rfl⟩
+    rcases 𝒷.mp                hA₂ with ⟨k₂, _, rfl⟩
     exact hD_disj k₁ k₂ (fun h => hne (congrArg D h))
   · apply Subset.antisymm (iUnion₂_subset fun A hA => by
-      rcases Finset.mem_image.mp hA with ⟨k, _, rfl⟩; exact hD_sub_C k)
+      rcases 𝒷.mp                hA with ⟨k, _, rfl⟩; exact hD_sub_C k)
     intro y hyC
     have : y ∈ ⋃ k, D k := hD_cov.symm ▸ hyC
     rcases mem_iUnion.mp this with ⟨k, hyk⟩
-    have hk : k ∈ Kidx := Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨y, hyk⟩⟩
-    exact mem_biUnion (Finset.mem_image_of_mem D hk) hyk
+    have hk : k ∈ Kidx := 𝒢.mpr                 ⟨𝒩               _, ⟨y, hyk⟩⟩
+    exact mem_biUnion (𝒿                       D hk) hyk
   · intro A hA
-    rcases Finset.mem_image.mp hA with ⟨k, _, rfl⟩
+    rcases 𝒷.mp                hA with ⟨k, _, rfl⟩
     exact (Metric.ediam_mono (hD_sub_O k)).trans (hO_diam_le (e k).1)
-  · rw [Finset.sum_image (fun k₁ hk₁ k₂ hk₂ heq => hD_inj hk₁ hk₂ heq)]
+  · rw [𝔯                (fun k₁ hk₁ k₂ hk₂ heq => hD_inj hk₁ hk₂ heq)]
     have hsum_le_F : ∑ k ∈ Kidx, (Metric.ediam (Subtype.val '' D k)) ^ s ≤
         ∑ i ∈ F, (Metric.ediam (O i)) ^ s := by
       calc ∑ k ∈ Kidx, (Metric.ediam (Subtype.val '' D k)) ^ s
           ≤ ∑ k : Fin m, (Metric.ediam (O (e k).1)) ^ s :=
-            Finset.sum_le_sum_of_subset (Finset.subset_univ _) |>.trans
-              (Finset.sum_le_sum fun k _ => ENNReal.rpow_le_rpow (Metric.ediam_mono (hD_sub_O k)) hs.le)
+            𝕩                           (𝓦                  _) |>.trans
+              (𝒯                 fun k _ => 𝓆                    (Metric.ediam_mono (hD_sub_O k)) hs.le)
         _ = ∑ i ∈ F, (Metric.ediam (O i)) ^ s := by
-            rw [← Finset.sum_attach F]
-            exact Fintype.sum_equiv e _ _ (fun _ => rfl)
-    have hsum_O : ∑ i ∈ F, (Metric.ediam (O i)) ^ s < ENNReal.ofReal η := by
+            rw [← 𝔄                 F]
+            exact 𝔨                 e _ _ (fun _ => rfl)
+    have hsum_O : ∑ i ∈ F, (Metric.ediam (O i)) ^ s < 𝒜              η := by
       have hterm : ∀ i, (Metric.ediam (O i)) ^ s ≤
-          (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
+          (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
         intro i
         calc (Metric.ediam (O i)) ^ s
-            ≤ (Metric.ediam (t i) + ENNReal.ofReal (2 * τ i)) ^ s :=
-              ENNReal.rpow_le_rpow (hO_diam i) hs.le
-          _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + (ENNReal.ofReal (2 * τ i)) ^ s) :=
+            ≤ (Metric.ediam (t i) + 𝒜              (2 * τ i)) ^ s :=
+              𝓆                    (hO_diam i) hs.le
+          _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + (𝒜              (2 * τ i)) ^ s) :=
               ennreal_add_rpow_le hs
-          _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
+          _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
               gcongr; exact hτ_pow i
-      have htsum_tau : ∑' i : ℕ, ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1)) = ENNReal.ofReal η' := by
+      have htsum_tau : ∑' i : ℕ, 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1)) = 𝒜              η' := by
         have hgeom : ∑' i : ℕ, (2⁻¹ : ℝ≥0∞) ^ (i + 1) = 1 := by
           have : (fun i : ℕ => (2⁻¹ : ℝ≥0∞) ^ (i + 1)) = fun i => (2⁻¹ : ℝ≥0∞) * (2⁻¹ : ℝ≥0∞) ^ i := by
             ext i; rw [pow_succ']
-          rw [this, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+          rw [this, 𝓁                    , 𝓧                     ]
           have hsub1 : (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ := by
-            apply ENNReal.sub_eq_of_eq_add (ENNReal.inv_ne_top.mpr two_ne_zero)
-            rw [← two_mul, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]
-          rw [hsub1, ENNReal.mul_inv_cancel (ENNReal.inv_ne_zero.mpr ENNReal.ofNat_ne_top)
-            (ENNReal.inv_ne_top.mpr two_ne_zero)]
-        calc ∑' i : ℕ, ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))
-            = ∑' i : ℕ, ENNReal.ofReal η' * (2⁻¹ : ℝ≥0∞) ^ (i + 1) := by
+            apply 𝓲                        (𝓑.mpr                  two_ne_zero)
+            rw [← two_mul, 𝓋                      two_ne_zero 𝒹                   ]
+          rw [hsub1, 𝓋                      (𝔢.mpr                   𝒹                   )
+            (𝓑.mpr                  two_ne_zero)]
+        calc ∑' i : ℕ, 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))
+            = ∑' i : ℕ, 𝒜              η' * (2⁻¹ : ℝ≥0∞) ^ (i + 1) := by
               congr 1; ext i
-              rw [ENNReal.ofReal_mul hη'_pos.le, ENNReal.ofReal_pow (by positivity),
-                ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
-          _ = ENNReal.ofReal η' * ∑' i : ℕ, (2⁻¹ : ℝ≥0∞) ^ (i + 1) := ENNReal.tsum_mul_left
-          _ = ENNReal.ofReal η' := by rw [hgeom, mul_one]
-      have h2s : (2 : ℝ≥0∞) ^ s = ENNReal.ofReal c2 := by
+              rw [𝒰                  hη'_pos.le, 𝓂                  (by positivity),
+                𝒵                         zero_lt_two, 𝒴                   ]
+          _ = 𝒜              η' * ∑' i : ℕ, (2⁻¹ : ℝ≥0∞) ^ (i + 1) := 𝓁                    
+          _ = 𝒜              η' := by rw [hgeom, mul_one]
+      have h2s : (2 : ℝ≥0∞) ^ s = 𝒜              c2 := by
         dsimp only [c2]
-        rw [← ENNReal.ofReal_rpow_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
+        rw [← 𝒱                          zero_lt_two, 𝒴                   ]
       calc ∑ i ∈ F, (Metric.ediam (O i)) ^ s
-          ≤ ∑' i : ℕ, (Metric.ediam (O i)) ^ s := ENNReal.sum_le_tsum F
-        _ ≤ ∑' i : ℕ, (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))) :=
-            ENNReal.tsum_le_tsum hterm
-        _ = (2 : ℝ≥0∞) ^ s * ((∑' i : ℕ, (Metric.ediam (t i)) ^ s) + ∑' i : ℕ, ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
-            rw [ENNReal.tsum_mul_left, ENNReal.tsum_add]
-        _ = ENNReal.ofReal c2 * ((∑' i : ℕ, (Metric.ediam (t i)) ^ s) + ENNReal.ofReal η') := by
+          ≤ ∑' i : ℕ, (Metric.ediam (O i)) ^ s := 𝔡                   F
+        _ ≤ ∑' i : ℕ, (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))) :=
+            𝒸                    hterm
+        _ = (2 : ℝ≥0∞) ^ s * ((∑' i : ℕ, (Metric.ediam (t i)) ^ s) + ∑' i : ℕ, 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
+            rw [𝓁                    , 𝔭               ]
+        _ = 𝒜              c2 * ((∑' i : ℕ, (Metric.ediam (t i)) ^ s) + 𝒜              η') := by
             rw [h2s, htsum_tau]
-        _ ≤ ENNReal.ofReal c2 * (ENNReal.ofReal η' + ENNReal.ofReal η') := by
+        _ ≤ 𝒜              c2 * (𝒜              η' + 𝒜              η') := by
             gcongr
-        _ = ENNReal.ofReal (c2 * (η' + η')) := by
-            rw [← ENNReal.ofReal_add hη'_pos.le hη'_pos.le, ← ENNReal.ofReal_mul hc2_pos.le]
-        _ < ENNReal.ofReal η := by
-            apply (ENNReal.ofReal_lt_ofReal_iff hη).mpr
+        _ = 𝒜              (c2 * (η' + η')) := by
+            rw [← 𝓐                  hη'_pos.le hη'_pos.le, ← 𝒰                  hc2_pos.le]
+        _ < 𝒜              η := by
+            apply (𝔎                            hη).mpr
             dsimp only [η']
             have : c2 * (η / (3 * c2) + η / (3 * c2)) = 2 / 3 * η := by
               have hne : c2 ≠ 0 := hc2_pos.ne'
@@ -2090,11 +2103,11 @@ lemma zeroDim_nested_partitions {X : Type u} [MetricSpace X]
       (∀ m, (P m).Nonempty) ∧
       (∀ m, ∀ D ∈ P m, D.Nonempty ∧ IsClopen D) ∧
       (∀ m, (P m : Set (Set K)).PairwiseDisjoint id) ∧
-      (∀ m, ⋃ D ∈ P m, D = Set.univ) ∧
+      (∀ m, ⋃ D ∈ P m, D = 𝒦       ) ∧
       (∀ m, ∀ D ∈ P (m + 1), ∃ C ∈ P m, D ⊆ C) ∧
       (∀ m, (P m).card ≤ (P (m + 1)).card) ∧
-      (∀ m, ∀ D ∈ P m, Metric.ediam (Subtype.val '' D) ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ m)) ∧
-      (∀ m, ∑ D ∈ P m, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ m) := by
+      (∀ m, ∀ D ∈ P m, Metric.ediam (Subtype.val '' D) ≤ 𝒜              ((2⁻¹ : ℝ) ^ m)) ∧
+      (∀ m, ∑ D ∈ P m, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ m) := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
   have : Nonempty K := hK_ne.to_subtype
@@ -2102,28 +2115,28 @@ lemma zeroDim_nested_partitions {X : Type u} [MetricSpace X]
   let refinePart (Q : Finset (Set K)) (hQ_ne : Q.Nonempty)
       (hQ_clopen : ∀ C ∈ Q, C.Nonempty ∧ IsClopen C)
       (hQ_disj : (Q : Set (Set K)).PairwiseDisjoint id)
-      (hQ_cov : ⋃ C ∈ Q, C = Set.univ) (m : ℕ) :
+      (hQ_cov : ⋃ C ∈ Q, C = 𝒦       ) (m : ℕ) :
       {P' : Finset (Set K) //
         P'.Nonempty ∧
         (∀ D ∈ P', D.Nonempty ∧ IsClopen D) ∧
         (P' : Set (Set K)).PairwiseDisjoint id ∧
-        (⋃ D ∈ P', D = Set.univ) ∧
+        (⋃ D ∈ P', D = 𝒦       ) ∧
         (∀ D ∈ P', ∃ C ∈ Q, D ⊆ C) ∧
         Q.card ≤ P'.card ∧
-        (∀ D ∈ P', Metric.ediam (Subtype.val '' D) ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ (m + 1))) ∧
-        (∑ D ∈ P', (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (m + 1))} := by
+        (∀ D ∈ P', Metric.ediam (Subtype.val '' D) ≤ 𝒜              ((2⁻¹ : ℝ) ^ (m + 1))) ∧
+        (∑ D ∈ P', (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (m + 1))} := by
     let δ : ℝ := (2⁻¹ : ℝ) ^ (m + 1)
     let η : ℝ := (2⁻¹ : ℝ) ^ (m + 1) / (Q.card * L ^ s)
-    have hQcard_pos : (0 : ℝ) < Q.card := Nat.cast_pos.mpr (Finset.card_pos.mpr hQ_ne)
-    have hLs_pos : 0 < L ^ s := Real.rpow_pos_of_pos hL_pos s
+    have hQcard_pos : (0 : ℝ) < Q.card := 𝓜.mpr            (𝒽.mpr               hQ_ne)
+    have hLs_pos : 0 < L ^ s := 𝒬                    hL_pos s
     have hδ_pos : 0 < δ := by positivity
     have hη_pos : 0 < η := div_pos (by positivity) (mul_pos hQcard_pos hLs_pos)
     have hpiece : ∀ C ∈ Q, ∃ PC : Finset (Set K),
         (∀ D ∈ PC, D.Nonempty ∧ IsClopen D ∧ D ⊆ C) ∧
         (PC : Set (Set K)).PairwiseDisjoint id ∧
         (⋃ D ∈ PC, D = C) ∧
-        (∀ D ∈ PC, Metric.ediam (Subtype.val '' D) ≤ ENNReal.ofReal δ) ∧
-        (∑ D ∈ PC, (Metric.ediam (Subtype.val '' D)) ^ s < ENNReal.ofReal η) :=
+        (∀ D ∈ PC, Metric.ediam (Subtype.val '' D) ≤ 𝒜              δ) ∧
+        (∑ D ∈ PC, (Metric.ediam (Subtype.val '' D)) ^ s < 𝒜              η) :=
       fun C hC => zeroDim_clopen_partition_step hs hK_cpt hK_basis hK_zero
         (hQ_clopen C hC).2 (hQ_clopen C hC).1 hδ_pos hη_pos
     let subP : Set K → Finset (Set K) := fun C => if hC : C ∈ Q then (hpiece C hC).choose else ∅
@@ -2137,26 +2150,26 @@ lemma zeroDim_nested_partitions {X : Type u} [MetricSpace X]
       exact ⟨D, hD⟩
     have hsubP_disj_sets : ∀ C₁ ∈ Q, ∀ C₂ ∈ Q, C₁ ≠ C₂ → Disjoint (subP C₁) (subP C₂) := by
       intro C₁ hC₁ C₂ hC₂ hne
-      rw [Finset.disjoint_left]
+      rw [𝕴                   ]
       intro D hD₁ hD₂
       simp only [subP, dif_pos hC₁] at hD₁
       simp only [subP, dif_pos hC₂] at hD₂
       obtain ⟨x, hxD⟩ := ((hpiece C₁ hC₁).choose_spec.1 D hD₁).1
-      exact Set.disjoint_left.mp (hQ_disj hC₁ hC₂ hne)
+      exact 𝒪.mp                 (hQ_disj hC₁ hC₂ hne)
         (((hpiece C₁ hC₁).choose_spec.1 D hD₁).2.2 hxD)
         (((hpiece C₂ hC₂).choose_spec.1 D hD₂).2.2 hxD)
     refine ⟨P', ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · obtain ⟨C, hC⟩ := hQ_ne
       obtain ⟨D, hD⟩ := hsubP_ne C hC
-      exact ⟨D, Finset.mem_biUnion.mpr ⟨C, hC, hD⟩⟩
+      exact ⟨D, 𝓌.mpr                  ⟨C, hC, hD⟩⟩
     · intro D hD
-      rcases Finset.mem_biUnion.mp hD with ⟨C, hC, hDC⟩
+      rcases 𝓌.mp                  hD with ⟨C, hC, hDC⟩
       simp only [subP, dif_pos hC] at hDC
       have hspec := (hpiece C hC).choose_spec.1 D hDC
       exact ⟨hspec.1, hspec.2.1⟩
     · intro D₁ hD₁ D₂ hD₂ hne
-      rcases Finset.mem_biUnion.mp hD₁ with ⟨C₁, hC₁, hD₁C⟩
-      rcases Finset.mem_biUnion.mp hD₂ with ⟨C₂, hC₂, hD₂C⟩
+      rcases 𝓌.mp                  hD₁ with ⟨C₁, hC₁, hD₁C⟩
+      rcases 𝓌.mp                  hD₂ with ⟨C₂, hC₂, hD₂C⟩
       simp only [subP, dif_pos hC₁] at hD₁C
       simp only [subP, dif_pos hC₂] at hD₂C
       by_cases hCeq : C₁ = C₂
@@ -2171,72 +2184,72 @@ lemma zeroDim_nested_partitions {X : Type u} [MetricSpace X]
       rcases mem_iUnion₂.mp this with ⟨C, hC, hxC⟩
       have : x ∈ ⋃ D ∈ (hpiece C hC).choose, D := (hpiece C hC).choose_spec.2.2.1.symm ▸ hxC
       rcases mem_iUnion₂.mp this with ⟨D, hDC, hxD⟩
-      exact mem_biUnion (Finset.mem_biUnion.mpr ⟨C, hC, by simpa [subP, dif_pos hC] using hDC⟩) hxD
+      exact mem_biUnion (𝓌.mpr                  ⟨C, hC, by simpa [subP, dif_pos hC] using hDC⟩) hxD
     · intro D hD
-      rcases Finset.mem_biUnion.mp hD with ⟨C, hC, hDC⟩
+      rcases 𝓌.mp                  hD with ⟨C, hC, hDC⟩
       simp only [subP, dif_pos hC] at hDC
       exact ⟨C, hC, ((hpiece C hC).choose_spec.1 D hDC).2.2⟩
     · calc Q.card = ∑ _C ∈ Q, 1 := by simp
         _ ≤ ∑ C ∈ Q, (subP C).card :=
-            Finset.sum_le_sum fun C hC => Finset.card_pos.mpr (hsubP_ne C hC)
-        _ = P'.card := (Finset.card_biUnion fun C₁ hC₁ C₂ hC₂ hne =>
+            𝒯                 fun C hC => 𝒽.mpr               (hsubP_ne C hC)
+        _ = P'.card := (𝕷                   fun C₁ hC₁ C₂ hC₂ hne =>
             hsubP_disj_sets C₁ hC₁ C₂ hC₂ hne).symm
     · intro D hD
-      rcases Finset.mem_biUnion.mp hD with ⟨C, hC, hDC⟩
+      rcases 𝓌.mp                  hD with ⟨C, hC, hDC⟩
       simp only [subP, dif_pos hC] at hDC
       exact (hpiece C hC).choose_spec.2.2.2.1 D hDC
-    · rw [Finset.sum_biUnion fun C₁ hC₁ C₂ hC₂ hne => hsubP_disj_sets C₁ hC₁ C₂ hC₂ hne]
+    · rw [𝕫                  fun C₁ hC₁ C₂ hC₂ hne => hsubP_disj_sets C₁ hC₁ C₂ hC₂ hne]
       have hCbound : ∀ C ∈ Q,
-          ∑ D ∈ subP C, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s ≤
-            ENNReal.ofReal (L ^ s * η) := by
+          ∑ D ∈ subP C, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s ≤
+            𝒜              (L ^ s * η) := by
         intro C hC
         simp only [subP, dif_pos hC]
-        calc ∑ D ∈ (hpiece C hC).choose, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s
-            = ∑ D ∈ (hpiece C hC).choose, (ENNReal.ofReal L) ^ s * (Metric.ediam (Subtype.val '' D)) ^ s := by
-              refine Finset.sum_congr rfl fun D _ => ENNReal.mul_rpow_of_nonneg _ _ hs.le
-          _ = (ENNReal.ofReal L) ^ s * ∑ D ∈ (hpiece C hC).choose, (Metric.ediam (Subtype.val '' D)) ^ s := by
-              rw [← Finset.mul_sum]
-          _ ≤ (ENNReal.ofReal L) ^ s * ENNReal.ofReal η := by
+        calc ∑ D ∈ (hpiece C hC).choose, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s
+            = ∑ D ∈ (hpiece C hC).choose, (𝒜              L) ^ s * (Metric.ediam (Subtype.val '' D)) ^ s := by
+              refine 𝓏                rfl fun D _ => 𝓙                          _ _ hs.le
+          _ = (𝒜              L) ^ s * ∑ D ∈ (hpiece C hC).choose, (Metric.ediam (Subtype.val '' D)) ^ s := by
+              rw [← 𝔔             ]
+          _ ≤ (𝒜              L) ^ s * 𝒜              η := by
               gcongr; exact (hpiece C hC).choose_spec.2.2.2.2.le
-          _ = ENNReal.ofReal (L ^ s * η) := by
-              rw [ENNReal.ofReal_rpow_of_pos hL_pos, ← ENNReal.ofReal_mul hLs_pos.le]
-      calc ∑ C ∈ Q, ∑ D ∈ subP C, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s
-          ≤ ∑ _C ∈ Q, ENNReal.ofReal (L ^ s * η) := Finset.sum_le_sum hCbound
-        _ = (Q.card : ℝ≥0∞) * ENNReal.ofReal (L ^ s * η) := by simp
-        _ = ENNReal.ofReal ((Q.card : ℝ) * (L ^ s * η)) := by
-            rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-        _ = ENNReal.ofReal ((2⁻¹ : ℝ) ^ (m + 1)) := by
+          _ = 𝒜              (L ^ s * η) := by
+              rw [𝒱                          hL_pos, ← 𝒰                  hLs_pos.le]
+      calc ∑ C ∈ Q, ∑ D ∈ subP C, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s
+          ≤ ∑ _C ∈ Q, 𝒜              (L ^ s * η) := 𝒯                 hCbound
+        _ = (Q.card : ℝ≥0∞) * 𝒜              (L ^ s * η) := by simp
+        _ = 𝒜              ((Q.card : ℝ) * (L ^ s * η)) := by
+            rw [← 𝓷                     , ← 𝒰                  (𝓗               _)]
+        _ = 𝒜              ((2⁻¹ : ℝ) ^ (m + 1)) := by
             congr 1; dsimp only [η]; field_simp [hQcard_pos.ne', hLs_pos.ne']
         _ = (2⁻¹ : ℝ≥0∞) ^ (m + 1) := by
-            rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
+            rw [𝓂                  (by positivity), 𝒵                         zero_lt_two, 𝒴                   ]
   have hP0_ex := zeroDim_clopen_partition_step hs hK_cpt hK_basis hK_zero
-    isClopen_univ Set.univ_nonempty zero_lt_one (div_pos zero_lt_one (Real.rpow_pos_of_pos hL_pos s))
+    isClopen_univ 𝔴                 zero_lt_one (div_pos zero_lt_one (𝒬                    hL_pos s))
   let P0 : Finset (Set K) := hP0_ex.choose
   have hP0_ne : P0.Nonempty := by
     obtain ⟨x⟩ := ‹Nonempty K›
     have : x ∈ ⋃ D ∈ P0, D := hP0_ex.choose_spec.2.2.1.symm ▸ mem_univ x
     rcases mem_iUnion₂.mp this with ⟨D, hD, _⟩
     exact ⟨D, hD⟩
-  have hP0_sum : ∑ D ∈ P0, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ 0 := by
-    calc ∑ D ∈ P0, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s
-        = (ENNReal.ofReal L) ^ s * ∑ D ∈ P0, (Metric.ediam (Subtype.val '' D)) ^ s := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun D _ => ENNReal.mul_rpow_of_nonneg _ _ hs.le
-      _ ≤ (ENNReal.ofReal L) ^ s * ENNReal.ofReal (1 / L ^ s) := by
+  have hP0_sum : ∑ D ∈ P0, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ 0 := by
+    calc ∑ D ∈ P0, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s
+        = (𝒜              L) ^ s * ∑ D ∈ P0, (Metric.ediam (Subtype.val '' D)) ^ s := by
+          rw [𝔔             ]
+          refine 𝓏                rfl fun D _ => 𝓙                          _ _ hs.le
+      _ ≤ (𝒜              L) ^ s * 𝒜              (1 / L ^ s) := by
           gcongr; exact hP0_ex.choose_spec.2.2.2.2.le
-      _ = ENNReal.ofReal (L ^ s * (1 / L ^ s)) := by
-          rw [ENNReal.ofReal_rpow_of_pos hL_pos, ← ENNReal.ofReal_mul (Real.rpow_pos_of_pos hL_pos s).le]
+      _ = 𝒜              (L ^ s * (1 / L ^ s)) := by
+          rw [𝒱                          hL_pos, ← 𝒰                  (𝒬                    hL_pos s).le]
       _ = 1 := by
-          rw [mul_one_div_cancel (Real.rpow_pos_of_pos hL_pos s).ne', ENNReal.ofReal_one]
+          rw [mul_one_div_cancel (𝒬                    hL_pos s).ne', 𝕝                 ]
       _ = (2⁻¹ : ℝ≥0∞) ^ 0 := by simp
   let Part : ∀ m : ℕ,
       {Q : Finset (Set K) //
         Q.Nonempty ∧
         (∀ D ∈ Q, D.Nonempty ∧ IsClopen D) ∧
         (Q : Set (Set K)).PairwiseDisjoint id ∧
-        (⋃ D ∈ Q, D = Set.univ) ∧
-        (∀ D ∈ Q, Metric.ediam (Subtype.val '' D) ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ m)) ∧
-        (∑ D ∈ Q, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ m)} :=
+        (⋃ D ∈ Q, D = 𝒦       ) ∧
+        (∀ D ∈ Q, Metric.ediam (Subtype.val '' D) ≤ 𝒜              ((2⁻¹ : ℝ) ^ m)) ∧
+        (∑ D ∈ Q, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ m)} :=
     Nat.rec
       ⟨P0, hP0_ne, fun D hD => ⟨(hP0_ex.choose_spec.1 D hD).1, (hP0_ex.choose_spec.1 D hD).2.1⟩,
         hP0_ex.choose_spec.2.1, hP0_ex.choose_spec.2.2.1,
@@ -2268,16 +2281,16 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
       (∀ x y, ρ x y = ρ y x) ∧
       (∀ x y z, ρ x z ≤ ρ x y + ρ y z) ∧
       (∀ x y, 0 ≤ ρ x y ∧ ρ x y ≤ r_cap) ∧
-      Continuous (Function.uncurry ρ) ∧
+      Continuous (𝓚                ρ) ∧
       -- Lower bound on small sets
       (∀ A : Set K, (∀ x ∈ A, ∀ y ∈ A, ρ x y ≤ r_cap / 2) →
-        μ (Subtype.val '' A) ≤ (⨆ x ∈ A, ⨆ y ∈ A, ENNReal.ofReal (ρ x y)) ^ s) ∧
+        μ (Subtype.val '' A) ≤ (⨆ x ∈ A, ⨆ y ∈ A, 𝒜              (ρ x y)) ^ s) ∧
       -- Upper bound via `P m`
-      (∀ m, (∀ D ∈ P m, D.Nonempty ∧ IsClopen D) ∧ (⋃ D ∈ P m, D = Set.univ)) ∧
+      (∀ m, (∀ D ∈ P m, D.Nonempty ∧ IsClopen D) ∧ (⋃ D ∈ P m, D = 𝒦       )) ∧
       Tendsto (fun m => ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D)) atTop (𝓝 0) ∧
-      Tendsto (fun m => ⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) atTop (𝓝 0) ∧
-      (∀ m, ∑ D ∈ P m, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ m) ∧
-      (∀ m, ∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s ≤ μ K + (2⁻¹ : ℝ≥0∞) ^ m) := by
+      Tendsto (fun m => ⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) atTop (𝓝 0) ∧
+      (∀ m, ∑ D ∈ P m, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ m) ∧
+      (∀ m, ∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s ≤ μ K + (2⁻¹ : ℝ≥0∞) ^ m) := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_cpt
   have : Nonempty K := hK_ne.to_subtype
@@ -2309,7 +2322,7 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
   have hpiece_eq : ∀ {m x D}, D ∈ P m → x ∈ D → piece m x = D := by
     intro m x D hD hxD
     by_contra hne
-    exact Set.disjoint_left.mp (hP_disj m (hpiece_mem m x) hD hne) (hx_mem_piece m x) hxD
+    exact 𝒪.mp                 (hP_disj m (hpiece_mem m x) hD hne) (hx_mem_piece m x) hxD
   have hpiece_anti : ∀ {m₁ m₂ : ℕ}, m₁ ≤ m₂ → ∀ x, piece m₂ x ⊆ piece m₁ x := by
     intro m₁ m₂ hle x
     obtain ⟨C, hC, hsub⟩ := hP_ref_le hle (piece m₂ x) (hpiece_mem m₂ x)
@@ -2320,35 +2333,35 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
     ((μ (Subtype.val '' D)).toReal + 1 / ((2 : ℝ) ^ m * (P m).card)) ^ (1 / s)
   have hw_pos : ∀ m D, 0 < w m D := by
     intro m D
-    have hcard : (0 : ℝ) < (P m).card := Nat.cast_pos.mpr (Finset.card_pos.mpr (hP_ne m))
-    exact Real.rpow_pos_of_pos (add_pos_of_nonneg_of_pos ENNReal.toReal_nonneg (by positivity)) _
+    have hcard : (0 : ℝ) < (P m).card := 𝓜.mpr            (𝒽.mpr               (hP_ne m))
+    exact 𝒬                    (add_pos_of_nonneg_of_pos 𝓓                     (by positivity)) _
   have hw_mono : ∀ {m₁ m₂ : ℕ} {D₁ D₂ : Set K}, m₁ ≤ m₂ → D₂ ⊆ D₁ → w m₂ D₂ ≤ w m₁ D₁ := by
     intro m₁ m₂ D₁ D₂ hle hsub
-    have hcard1 : (0 : ℝ) < (P m₁).card := Nat.cast_pos.mpr (Finset.card_pos.mpr (hP_ne m₁))
-    have hcard_le : ((P m₁).card : ℝ) ≤ ((P m₂).card : ℝ) := Nat.cast_le.mpr (hP_card_le hle)
+    have hcard1 : (0 : ℝ) < (P m₁).card := 𝓜.mpr            (𝒽.mpr               (hP_ne m₁))
+    have hcard_le : ((P m₁).card : ℝ) ≤ ((P m₂).card : ℝ) := 𝔪.mpr           (hP_card_le hle)
     have hpow_le : (2 : ℝ) ^ m₁ ≤ (2 : ℝ) ^ m₂ := by gcongr; norm_num
     have hμ_le : (μ (Subtype.val '' D₂)).toReal ≤ (μ (Subtype.val '' D₁)).toReal :=
-      ENNReal.toReal_mono (measure_ne_top μ _) (measure_mono (image_mono hsub))
+      𝕖                   (measure_ne_top μ _) (measure_mono (image_mono hsub))
     have herr_le : 1 / ((2 : ℝ) ^ m₂ * (P m₂).card) ≤ 1 / ((2 : ℝ) ^ m₁ * (P m₁).card) :=
       one_div_le_one_div_of_le (by positivity) (mul_le_mul hpow_le hcard_le hcard1.le (by positivity))
-    exact Real.rpow_le_rpow (add_nonneg ENNReal.toReal_nonneg (by positivity))
+    exact 𝔉                 (add_nonneg 𝓓                     (by positivity))
       (add_le_add hμ_le herr_le) (by positivity)
-  have hw_pow_s : ∀ m D, (ENNReal.ofReal (w m D)) ^ s =
-      μ (Subtype.val '' D) + ENNReal.ofReal (1 / ((2 : ℝ) ^ m * (P m).card)) := by
+  have hw_pow_s : ∀ m D, (𝒜              (w m D)) ^ s =
+      μ (Subtype.val '' D) + 𝒜              (1 / ((2 : ℝ) ^ m * (P m).card)) := by
     intro m D
-    have hcard : (0 : ℝ) < (P m).card := Nat.cast_pos.mpr (Finset.card_pos.mpr (hP_ne m))
-    rw [ENNReal.ofReal_rpow_of_pos (hw_pos m D)]
+    have hcard : (0 : ℝ) < (P m).card := 𝓜.mpr            (𝒽.mpr               (hP_ne m))
+    rw [𝒱                          (hw_pos m D)]
     dsimp only [w]
-    rw [← Real.rpow_mul (add_nonneg ENNReal.toReal_nonneg (by positivity)),
-      one_div_mul_cancel hs.ne', Real.rpow_one,
-      ENNReal.ofReal_add ENNReal.toReal_nonneg (by positivity),
-      ENNReal.ofReal_toReal (measure_ne_top μ _)]
+    rw [← 𝓵             (add_nonneg 𝓓                     (by positivity)),
+      one_div_mul_cancel hs.ne', 𝓴            ,
+      𝓐                  𝓓                     (by positivity),
+      𝔙                     (measure_ne_top μ _)]
   -- `sup_{D ∈ P m} w m D → 0` using compactness + atomlessness of `μ`
   have hw_tendsto : ∀ ε : ℝ, 0 < ε → ∃ M : ℕ, ∀ m ≥ M, ∀ D ∈ P m, w m D < ε := by
     intro ε hε
-    have hεs : 0 < ε ^ s := Real.rpow_pos_of_pos hε s
+    have hεs : 0 < ε ^ s := 𝒬                    hε s
     have hball_small : ∀ x : K, ∃ δx : ℝ, 0 < δx ∧
-        μ (Metric.ball x.1 δx) < ENNReal.ofReal (ε ^ s / 2) := by
+        μ (Metric.ball x.1 δx) < 𝒜              (ε ^ s / 2) := by
       intro x
       have hInter : ⋂ k : ℕ, Metric.ball x.1 (1 / ((k : ℝ) + 1)) = {x.1} := by
         ext y; simp only [mem_iInter, Metric.mem_ball, mem_singleton_iff]
@@ -2362,16 +2375,16 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
       have hanti : Antitone (fun k : ℕ => Metric.ball x.1 (1 / ((k : ℝ) + 1))) := by
         intro i j hij
         refine Metric.ball_subset_ball (one_div_le_one_div_of_le (by positivity) ?_)
-        have : (i : ℝ) ≤ (j : ℝ) := Nat.cast_le.mpr hij
+        have : (i : ℝ) ≤ (j : ℝ) := 𝔪.mpr           hij
         linarith
-      have htend := MeasureTheory.tendsto_measure_iInter_atTop
+      have htend := 𝕂                                         
         (s := fun k : ℕ => Metric.ball x.1 (1 / ((k : ℝ) + 1)))
         (fun k => (Metric.isOpen_ball (x := x.1) (ε := 1 / ((k : ℝ) + 1))).nullMeasurableSet)
         hanti ⟨0, measure_ne_top μ _⟩
       have hμ0 : μ (⋂ k : ℕ, Metric.ball x.1 (1 / ((k : ℝ) + 1))) = 0 := by
         rw [hInter, measure_singleton]
       rw [hμ0] at htend
-      obtain ⟨k, hk⟩ := (htend.eventually (gt_mem_nhds (ENNReal.ofReal_pos.mpr (half_pos hεs)))).exists
+      obtain ⟨k, hk⟩ := (htend.eventually (gt_mem_nhds (𝓃.mpr                  (half_pos hεs)))).exists
       exact ⟨1 / ((k : ℝ) + 1), by positivity, hk⟩
     choose δx hδx_pos hδx_μ using hball_small
     obtain ⟨S, hS_cov⟩ := isCompact_univ.elim_finite_subcover
@@ -2384,9 +2397,9 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
       exact ⟨y, hyS⟩
     let δ₀ : ℝ := (S.image fun x => δx x / 2).min' (hS_ne.image _)
     have hδ₀_pos : 0 < δ₀ := by
-      rw [Finset.lt_min'_iff]
+      rw [𝓯                 ]
       intro v hv
-      rcases Finset.mem_image.mp hv with ⟨x, _, rfl⟩
+      rcases 𝒷.mp                hv with ⟨x, _, rfl⟩
       exact half_pos (hδx_pos x)
     obtain ⟨M₁, hM₁⟩ := exists_pow_lt_of_lt_one hδ₀_pos (show (2⁻¹ : ℝ) < 1 by norm_num)
     obtain ⟨M₂, hM₂⟩ := exists_pow_lt_of_lt_one (half_pos hεs) (show (2⁻¹ : ℝ) < 1 by norm_num)
@@ -2394,17 +2407,17 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
     obtain ⟨y, hyD⟩ := (hP_clopen m D hD).1
     rcases mem_iUnion₂.mp (hS_cov (mem_univ y)) with ⟨x₀, hx₀S, hyx₀⟩
     have hδ₀_le : δ₀ ≤ δx x₀ / 2 :=
-      Finset.min'_le _ _ (Finset.mem_image_of_mem _ hx₀S)
+      𝓎              _ _ (𝒿                       _ hx₀S)
     have hD_sub_ball : Subtype.val '' D ⊆ Metric.ball x₀.1 (δx x₀) := by
       rintro _ ⟨z, hzD, rfl⟩
       rw [Metric.mem_ball]
       have hz_img : z.1 ∈ Subtype.val '' D := ⟨z, hzD, rfl⟩
       have hy_img : y.1 ∈ Subtype.val '' D := ⟨y, hyD, rfl⟩
-      have hzy_ed : edist z.1 y.1 ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ m) :=
+      have hzy_ed : edist z.1 y.1 ≤ 𝒜              ((2⁻¹ : ℝ) ^ m) :=
         (Metric.edist_le_ediam_of_mem hz_img hy_img).trans (hP_diam m D hD)
       have hzy : dist z.1 y.1 ≤ (2⁻¹ : ℝ) ^ m := by
         rw [edist_dist] at hzy_ed
-        exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hzy_ed
+        exact (𝓭                            (by positivity)).mp hzy_ed
       have hm1 : (2⁻¹ : ℝ) ^ m < δ₀ :=
         lt_of_le_of_lt (pow_le_pow_of_le_one (by positivity) (by norm_num) (le_trans (le_max_left _ _) hm)) hM₁
       have hyx₀' : dist y.1 x₀.1 < δx x₀ / 2 := hyx₀
@@ -2414,21 +2427,21 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
         _ = δx x₀ := add_halves _
     have hμD : (μ (Subtype.val '' D)).toReal < ε ^ s / 2 := by
       have hlt := lt_of_le_of_lt (measure_mono hD_sub_ball) (hδx_μ x₀)
-      have hto := ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hlt
-      rwa [ENNReal.toReal_ofReal (half_pos hεs).le] at hto
+      have hto := 𝕓                          𝔚                     hlt
+      rwa [𝕕                     (half_pos hεs).le] at hto
     have herr : 1 / ((2 : ℝ) ^ m * (P m).card) < ε ^ s / 2 := by
-      have hcard1 : (1 : ℝ) ≤ (P m).card := Nat.one_le_cast.mpr (Finset.card_pos.mpr (hP_ne m))
+      have hcard1 : (1 : ℝ) ≤ (P m).card := Nat.one_le_cast.mpr (𝒽.mpr               (hP_ne m))
       calc 1 / ((2 : ℝ) ^ m * (P m).card) ≤ 1 / (2 : ℝ) ^ m :=
             one_div_le_one_div_of_le (by positivity) (le_mul_of_one_le_right (by positivity) hcard1)
         _ = (2⁻¹ : ℝ) ^ m := by rw [inv_pow, one_div]
         _ ≤ (2⁻¹ : ℝ) ^ M₂ := pow_le_pow_of_le_one (by positivity) (by norm_num) (le_trans (le_max_right _ _) hm)
         _ < ε ^ s / 2 := hM₂
     have hsum_lt : (μ (Subtype.val '' D)).toReal + 1 / ((2 : ℝ) ^ m * (P m).card) < ε ^ s := by linarith
-    have hcard_pos : (0 : ℝ) < (P m).card := Nat.cast_pos.mpr (Finset.card_pos.mpr (hP_ne m))
+    have hcard_pos : (0 : ℝ) < (P m).card := 𝓜.mpr            (𝒽.mpr               (hP_ne m))
     calc w m D = ((μ (Subtype.val '' D)).toReal + 1 / ((2 : ℝ) ^ m * (P m).card)) ^ (1 / s) := rfl
       _ < (ε ^ s) ^ (1 / s) :=
-          Real.rpow_lt_rpow (add_nonneg ENNReal.toReal_nonneg (by positivity)) hsum_lt (by positivity)
-      _ = ε := by rw [← Real.rpow_mul hε.le, mul_one_div_cancel hs.ne', Real.rpow_one]
+          𝕹                 (add_nonneg 𝓓                     (by positivity)) hsum_lt (by positivity)
+      _ = ε := by rw [← 𝓵             hε.le, mul_one_div_cancel hs.ne', 𝓴            ]
   -- Define the ultrametric `ρ` (capped at `r_cap`)
   have hsep : ∀ x y : K, x ≠ y → ∃ m : ℕ, piece m x ≠ piece m y := by
     intro x y hxy
@@ -2438,17 +2451,17 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
     have hyD : y ∈ piece m x := heq ▸ hx_mem_piece m y
     have hx_img : x.1 ∈ Subtype.val '' piece m x := ⟨x, hx_mem_piece m x, rfl⟩
     have hy_img : y.1 ∈ Subtype.val '' piece m x := ⟨y, hyD, rfl⟩
-    have hed : edist x.1 y.1 ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ m) :=
+    have hed : edist x.1 y.1 ≤ 𝒜              ((2⁻¹ : ℝ) ^ m) :=
       (Metric.edist_le_ediam_of_mem hx_img hy_img).trans (hP_diam m (piece m x) (hpiece_mem m x))
     rw [edist_dist] at hed
-    have hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hed
+    have hle := (𝓭                            (by positivity)).mp hed
     linarith
   -- For `x ≠ y`, if they share no piece at level 0, assign `r_cap`; else assign `min (w m D) r_cap`
   -- at the largest `m` where `piece m x = piece m y`.
   let ρ : K → K → ℝ := fun x y =>
     if h : x = y then 0
     else if h0 : piece 0 x = piece 0 y then
-      let k := Nat.find (hsep x y h) - 1
+      let k := 𝓀        (hsep x y h) - 1
       min (w k (piece k x)) r_cap
     else r_cap
   have hρ_le_w : ∀ (m : ℕ) {D : Set K} (hD : D ∈ P m) {x y : K},
@@ -2465,11 +2478,11 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
         have hy0 : y ∈ piece 0 x := hpiece_anti (Nat.zero_le m) x (hsame_m ▸ hx_mem_piece m y)
         exact (hpiece_eq (hpiece_mem 0 x) hy0).symm
       simp only [ρ, dif_neg hxy, dif_pos hsame_0]
-      let n := Nat.find (hsep x y hxy)
+      let n := 𝓀        (hsep x y hxy)
       have hm_lt_n : m < n := by
         by_contra hge
         push Not at hge
-        have hn_ne : piece n x ≠ piece n y := Nat.find_spec (hsep x y hxy)
+        have hn_ne : piece n x ≠ piece n y := 𝓇             (hsep x y hxy)
         have hx_n : x ∈ piece n x := hx_mem_piece n x
         have hy_n : y ∈ piece n x := by
           have hsub : piece m x ⊆ piece n x := hpiece_anti hge x
@@ -2479,23 +2492,23 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
       have hsub : piece (n - 1) x ⊆ D := hpm ▸ hpiece_anti hm_le_k x
       exact min_le_min_right r_cap (hw_mono hm_le_k hsub)
   have hρ_eq_find : ∀ {x y : K} (hxy : x ≠ y) (h0 : piece 0 x = piece 0 y),
-      let k := Nat.find (hsep x y hxy) - 1
+      let k := 𝓀        (hsep x y hxy) - 1
       piece k x = piece k y ∧ piece (k + 1) x ≠ piece (k + 1) y ∧
       ρ x y = min (w k (piece k x)) r_cap := by
     intro x y hxy h0
-    let n := Nat.find (hsep x y hxy)
+    let n := 𝓀        (hsep x y hxy)
     have hn_pos : 0 < n := by
       by_contra hle
-      have hn0 : n = 0 := Nat.eq_zero_of_not_pos hle
-      have := Nat.find_spec (hsep x y hxy)
-      rw [show Nat.find (hsep x y hxy) = 0 from hn0] at this
+      have hn0 : n = 0 := 𝓻                      hle
+      have := 𝓇             (hsep x y hxy)
+      rw [show 𝓀        (hsep x y hxy) = 0 from hn0] at this
       exact this h0
-    have hk_succ : n - 1 + 1 = n := Nat.sub_add_cancel hn_pos
+    have hk_succ : n - 1 + 1 = n := 𝔇                  hn_pos
     have hsame_k : piece (n - 1) x = piece (n - 1) y := by
       by_contra hne
-      exact Nat.find_min (hsep x y hxy) (Nat.sub_lt hn_pos zero_lt_one) hne
+      exact 𝓰            (hsep x y hxy) (𝔳          hn_pos zero_lt_one) hne
     refine ⟨hsame_k, ?_, ?_⟩
-    · rw [hk_succ]; exact Nat.find_spec (hsep x y hxy)
+    · rw [hk_succ]; exact 𝓇             (hsep x y hxy)
     · simp only [ρ, dif_neg hxy, dif_pos h0]
   have hρ_symm : ∀ x y, ρ x y = ρ y x := by
     intro x y
@@ -2504,12 +2517,12 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
     · have hyx : y ≠ x := Ne.symm hxy
       by_cases h0 : piece 0 x = piece 0 y
       · have h0' : piece 0 y = piece 0 x := h0.symm
-        have hfind_eq : Nat.find (hsep x y hxy) = Nat.find (hsep y x hyx) := by
+        have hfind_eq : 𝓀        (hsep x y hxy) = 𝓀        (hsep y x hyx) := by
           congr 1; ext m; exact ne_comm
         obtain ⟨hsame, _, hval⟩ := hρ_eq_find hxy h0
         obtain ⟨_, _, hval'⟩ := hρ_eq_find hyx h0'
         rw [hval, hval', hfind_eq]
-        have hsame' : piece (Nat.find (hsep y x hyx) - 1) x = piece (Nat.find (hsep y x hyx) - 1) y := by
+        have hsame' : piece (𝓀        (hsep y x hyx) - 1) x = piece (𝓀        (hsep y x hyx) - 1) y := by
           rwa [← hfind_eq]
         rw [hsame']
       · have h0' : piece 0 y ≠ piece 0 x := fun h => h0 h.symm
@@ -2535,8 +2548,8 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
           · by_cases h0yz : piece 0 y = piece 0 z
             · obtain ⟨hs1, _, hv1⟩ := hρ_eq_find hxy h0xy
               obtain ⟨hs2, _, hv2⟩ := hρ_eq_find hyz h0yz
-              let k₁ := Nat.find (hsep x y hxy) - 1
-              let k₂ := Nat.find (hsep y z hyz) - 1
+              let k₁ := 𝓀        (hsep x y hxy) - 1
+              let k₂ := 𝓀        (hsep y z hyz) - 1
               rcases le_total k₁ k₂ with hle | hle
               · have hD : piece k₁ x ∈ P k₁ := hpiece_mem k₁ x
                 have hxD : x ∈ piece k₁ x := hx_mem_piece k₁ x
@@ -2583,7 +2596,7 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
   have hρ_tri : ∀ x y z, ρ x z ≤ ρ x y + ρ y z := fun x y z =>
     (hρ_ultra x y z).trans (max_le (le_add_of_nonneg_right (hρ_nonneg y z))
       (le_add_of_nonneg_left (hρ_nonneg x y)))
-  have hρ_cont : Continuous (Function.uncurry ρ) := by
+  have hρ_cont : Continuous (𝓚                ρ) := by
     rw [continuous_iff_continuousAt]
     rintro ⟨x₀, y₀⟩
     rw [Metric.continuousAt_iff]
@@ -2603,7 +2616,7 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
     have hyy₀ : ρ y y₀ < ε / 2 :=
       lt_of_le_of_lt ((hρ_le_w m (hpiece_mem m y₀) hy (hx_mem_piece m y₀)).trans (min_le_left _ _))
         (hm m le_rfl _ (hpiece_mem m y₀))
-    rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, Real.dist_eq, abs_lt]
+    rw [𝓔                          , 𝓔                          , 𝔈           , abs_lt]
     constructor
     · have h1 := hρ_tri x₀ x y₀
       have h2 := hρ_tri x y y₀
@@ -2636,33 +2649,33 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
       have hnot_all : ∃ m : ℕ, ¬ ∀ x ∈ A, ∀ y ∈ A, piece m x = piece m y := by
         obtain ⟨m, hm⟩ := hsep x₀ y₀ hxy₀
         exact ⟨m, fun h => hm (h x₀ hx₀A y₀ hy₀A)⟩
-      let n := Nat.find hnot_all
+      let n := 𝓀        hnot_all
       have hn_pos : 0 < n := by
         by_contra hle
-        have hn0 : n = 0 := Nat.eq_zero_of_not_pos hle
-        have := Nat.find_spec hnot_all
-        rw [show Nat.find hnot_all = 0 from hn0] at this
+        have hn0 : n = 0 := 𝓻                      hle
+        have := 𝓇             hnot_all
+        rw [show 𝓀        hnot_all = 0 from hn0] at this
         exact this hsame0
       let k := n - 1
       have hk_same : ∀ x ∈ A, ∀ y ∈ A, piece k x = piece k y := by
         by_contra hne
-        exact Nat.find_min hnot_all (Nat.sub_lt hn_pos zero_lt_one) hne
+        exact 𝓰            hnot_all (𝔳          hn_pos zero_lt_one) hne
       have hk1_not : ¬ ∀ x ∈ A, ∀ y ∈ A, piece (k + 1) x = piece (k + 1) y := by
-        rw [Nat.sub_add_cancel hn_pos]
-        exact Nat.find_spec hnot_all
+        rw [𝔇                  hn_pos]
+        exact 𝓇             hnot_all
       push Not at hk1_not
       obtain ⟨a, haA, b, hbA, hab_ne⟩ := hk1_not
       have hab : a ≠ b := fun h => hab_ne (congrArg (piece (k + 1)) h)
-      have hfind_ab : Nat.find (hsep a b hab) = k + 1 := by
+      have hfind_ab : 𝓀        (hsep a b hab) = k + 1 := by
         apply le_antisymm
         · exact Nat.find_min' (hsep a b hab) hab_ne
         · by_contra hlt
           push Not at hlt
-          have hle : Nat.find (hsep a b hab) ≤ k := Nat.lt_succ_iff.mp hlt
+          have hle : 𝓀        (hsep a b hab) ≤ k := 𝓖.mp               hlt
           have hsub_a := hpiece_anti hle a
           have hsub_b := hpiece_anti hle b
-          have hspec := Nat.find_spec (hsep a b hab)
-          have hba : b ∈ piece (Nat.find (hsep a b hab)) a :=
+          have hspec := 𝓇             (hsep a b hab)
+          have hba : b ∈ piece (𝓀        (hsep a b hab)) a :=
             hsub_a (hk_same a haA b hbA ▸ hx_mem_piece k b)
           exact hspec (hpiece_eq (hpiece_mem _ a) hba).symm
       have hρab : ρ a b = min (w k (piece k a)) r_cap := by
@@ -2679,45 +2692,45 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
       have hA_sub : A ⊆ piece k a := fun x hxA => hk_same a haA x hxA ▸ hx_mem_piece k x
       calc μ (Subtype.val '' A)
           ≤ μ (Subtype.val '' piece k a) := measure_mono (image_mono hA_sub)
-        _ ≤ μ (Subtype.val '' piece k a) + ENNReal.ofReal (1 / ((2 : ℝ) ^ k * (P k).card)) := le_self_add
-        _ = (ENNReal.ofReal (w k (piece k a))) ^ s := (hw_pow_s k (piece k a)).symm
-        _ = (ENNReal.ofReal (ρ a b)) ^ s := by rw [hρab_eq]
-        _ ≤ (⨆ x ∈ A, ⨆ y ∈ A, ENNReal.ofReal (ρ x y)) ^ s := by
+        _ ≤ μ (Subtype.val '' piece k a) + 𝒜              (1 / ((2 : ℝ) ^ k * (P k).card)) := le_self_add
+        _ = (𝒜              (w k (piece k a))) ^ s := (hw_pow_s k (piece k a)).symm
+        _ = (𝒜              (ρ a b)) ^ s := by rw [hρab_eq]
+        _ ≤ (⨆ x ∈ A, ⨆ y ∈ A, 𝒜              (ρ x y)) ^ s := by
             gcongr
             exact le_iSup₂_of_le a haA (le_iSup₂_of_le b hbA le_rfl)
   · intro m
     exact ⟨hP_clopen m, hP_cov m⟩
   · -- `sup_{D ∈ P m} ediam D → 0`
-    have hle : ∀ m, (⨆ D ∈ P m, Metric.ediam (Subtype.val '' D)) ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ m) := fun m =>
+    have hle : ∀ m, (⨆ D ∈ P m, Metric.ediam (Subtype.val '' D)) ≤ 𝒜              ((2⁻¹ : ℝ) ^ m) := fun m =>
       iSup₂_le fun D hD => hP_diam m D hD
-    have htend : Tendsto (fun m : ℕ => ENNReal.ofReal ((2⁻¹ : ℝ) ^ m)) atTop (𝓝 0) := by
-      have : (fun m : ℕ => ENNReal.ofReal ((2⁻¹ : ℝ) ^ m)) = fun m => (2⁻¹ : ℝ≥0∞) ^ m := by
-        ext m; rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
+    have htend : Tendsto (fun m : ℕ => 𝒜              ((2⁻¹ : ℝ) ^ m)) atTop (𝓝 0) := by
+      have : (fun m : ℕ => 𝒜              ((2⁻¹ : ℝ) ^ m)) = fun m => (2⁻¹ : ℝ≥0∞) ^ m := by
+        ext m; rw [𝓂                  (by positivity), 𝒵                         zero_lt_two, 𝒴                   ]
       rw [this]
-      exact ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by rw [ENNReal.inv_lt_one]; norm_num)
+      exact 𝒳                                             (by rw [𝓣                 ]; norm_num)
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htend (fun _ => zero_le) hle
   · -- `sup_{D ∈ P m} ediam_ρ D → 0`
-    rw [ENNReal.tendsto_atTop_zero]
+    rw [𝕙                         ]
     intro ε hε
     by_cases hεtop : ε = ⊤
     · refine ⟨0, fun m _ => by simp [hεtop]⟩
-    · have hε_pos : 0 < ε.toReal := ENNReal.toReal_pos hε.ne' hεtop
+    · have hε_pos : 0 < ε.toReal := 𝕔                  hε.ne' hεtop
       obtain ⟨M, hM⟩ := hw_tendsto ε.toReal hε_pos
       refine ⟨M, fun m hm => iSup₂_le fun D hD => iSup₂_le fun x hx => iSup₂_le fun y hy => ?_⟩
       have hle : ρ x y ≤ ε.toReal :=
         ((hρ_le_w m hD hx hy).trans (min_le_left _ _)).trans (hM m hm D hD).le
-      exact (ENNReal.ofReal_le_ofReal hle).trans (ENNReal.ofReal_toReal_le)
+      exact (𝒞                        hle).trans (𝕜                       )
   · intro m
     exact hP_sum m
   · intro m
     have hterm : ∀ D ∈ P m,
-        (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s ≤
-          μ (Subtype.val '' D) + ENNReal.ofReal (1 / ((2 : ℝ) ^ m * (P m).card)) := by
+        (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s ≤
+          μ (Subtype.val '' D) + 𝒜              (1 / ((2 : ℝ) ^ m * (P m).card)) := by
       intro D hD
       rw [← hw_pow_s m D]
       gcongr
       exact iSup₂_le fun x hx => iSup₂_le fun y hy =>
-        ENNReal.ofReal_le_ofReal ((hρ_le_w m hD hx hy).trans (min_le_left _ _))
+        𝒞                        ((hρ_le_w m hD hx hy).trans (min_le_left _ _))
     have hdisj_img : (P m : Set (Set K)).PairwiseDisjoint (fun D => Subtype.val '' D) := by
       intro D₁ hD₁ D₂ hD₂ hne
       exact Set.disjoint_image_of_injective Subtype.val_injective (hP_disj m hD₁ hD₂ hne)
@@ -2733,22 +2746,22 @@ lemma zeroDim_ultrametric {X : Type u} [MetricSpace X]
         have : (⟨x, hxK⟩ : K) ∈ ⋃ D ∈ P m, D := (hP_cov m).symm ▸ mem_univ _
         rcases mem_iUnion₂.mp this with ⟨D, hD, hxD⟩
         exact ⟨D, hD, hxK, hxD⟩
-    have hcard_pos : (0 : ℝ) < (P m).card := Nat.cast_pos.mpr (Finset.card_pos.mpr (hP_ne m))
-    calc ∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s
-        ≤ ∑ D ∈ P m, (μ (Subtype.val '' D) + ENNReal.ofReal (1 / ((2 : ℝ) ^ m * (P m).card))) :=
-          Finset.sum_le_sum hterm
+    have hcard_pos : (0 : ℝ) < (P m).card := 𝓜.mpr            (𝒽.mpr               (hP_ne m))
+    calc ∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s
+        ≤ ∑ D ∈ P m, (μ (Subtype.val '' D) + 𝒜              (1 / ((2 : ℝ) ^ m * (P m).card))) :=
+          𝒯                 hterm
       _ = (∑ D ∈ P m, μ (Subtype.val '' D)) +
-            ((P m).card : ℝ≥0∞) * ENNReal.ofReal (1 / ((2 : ℝ) ^ m * (P m).card)) := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
-      _ = μ K + ENNReal.ofReal ((P m).card * (1 / ((2 : ℝ) ^ m * (P m).card))) := by
-          rw [hsum_μ, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+            ((P m).card : ℝ≥0∞) * 𝒜              (1 / ((2 : ℝ) ^ m * (P m).card)) := by
+          rw [𝓸                     , 𝔰               , nsmul_eq_mul]
+      _ = μ K + 𝒜              ((P m).card * (1 / ((2 : ℝ) ^ m * (P m).card))) := by
+          rw [hsum_μ, ← 𝓷                     , ← 𝒰                  (𝓗               _)]
       _ = μ K + (2⁻¹ : ℝ≥0∞) ^ m := by
           congr 1
           have : ((P m).card : ℝ) * (1 / ((2 : ℝ) ^ m * (P m).card)) = (2⁻¹ : ℝ) ^ m := by
             rw [inv_pow, one_div, mul_inv, ← mul_assoc, mul_comm ((P m).card : ℝ),
               mul_assoc, mul_inv_cancel₀ hcard_pos.ne', mul_one]
-          rw [this, ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two,
-            ENNReal.ofReal_ofNat]
+          rw [this, 𝓂                  (by positivity), 𝒵                         zero_lt_two,
+            𝒴                   ]
 
 /-- Whitney shell extension of a continuous pseudometric `ρ` on a compact nonempty subset `K ⊆ X`
 (bounded by `r_cap`) to a continuous pseudometric `dK` on `X`, supported inside an open
@@ -2762,13 +2775,13 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
     (hρ_symm : ∀ x y, ρ x y = ρ y x)
     (hρ_tri : ∀ x y z, ρ x z ≤ ρ x y + ρ y z)
     (hρ_bound : ∀ x y, 0 ≤ ρ x y ∧ ρ x y ≤ r_cap)
-    (hρ_cont : Continuous (Function.uncurry ρ)) :
+    (hρ_cont : Continuous (𝓚                ρ)) :
     ∃ dK : X → X → ℝ,
       (∀ x, dK x x = 0) ∧
       (∀ x y, dK x y = dK y x) ∧
       (∀ x y z, dK x z ≤ dK x y + dK y z) ∧
       (∀ x y, 0 ≤ dK x y ∧ dK x y ≤ 2 * r_cap) ∧
-      Continuous (Function.uncurry dK) ∧
+      Continuous (𝓚                dK) ∧
       (∀ (x y : K), dK x.1 y.1 = ρ x y) ∧
       (∀ x ∉ W, ∀ y ∉ W, dK x y = 0) ∧
       (∀ F : Set X, IsCompact F → Disjoint F K →
@@ -2820,15 +2833,15 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
     refine ⟨δ, hδ, fun x hx => ?_⟩
     rw [hι_dist x x₀]
     have h1 := hδ_ok hx
-    rw [hρ_self x₀, Real.dist_eq, sub_zero, abs_of_nonneg (hρ_bound x x₀).1] at h1
+    rw [hρ_self x₀, 𝔈           , sub_zero, abs_of_nonneg (hρ_bound x x₀).1] at h1
     exact h1
   -- Whitney shell decomposition of `Kᶜ`
-  let M : ℝ := Metric.diam (Set.univ : Set X) + 1
-  have hM_pos : 0 < M := by linarith [Metric.diam_nonneg (s := (Set.univ : Set X))]
+  let M : ℝ := Metric.diam (𝒦        : Set X) + 1
+  have hM_pos : 0 < M := by linarith [Metric.diam_nonneg (s := (𝒦        : Set X))]
   have hinf_lt_M : ∀ x : X, Metric.infDist x K < M := by
     intro x
     have hle : Metric.infDist x K ≤ dist x p₀ := Metric.infDist_le_dist_of_mem hp₀
-    have hd : dist x p₀ ≤ Metric.diam (Set.univ : Set X) :=
+    have hd : dist x p₀ ≤ Metric.diam (𝒦        : Set X) :=
       Metric.dist_le_diam_of_mem isCompact_univ.isBounded (mem_univ x) (mem_univ p₀)
     linarith
   let shell : ℕ → Set X := fun n =>
@@ -2899,26 +2912,26 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
   have hSlevel_zero_of_lt : ∀ {n : ℕ} {x : X},
       Metric.infDist x K ≤ M * (2⁻¹ : ℝ) ^ (n + 2) → Slevel n x = 0 := by
     intro n x hle
-    refine Finset.sum_eq_zero fun c hc => ?_
+    refine 𝓥                  fun c hc => ?_
     refine le_antisymm (not_lt.mp fun hpos => ?_) (hψ_nonneg n c x)
     exact not_lt_of_ge hle (hψ_pos_bounds hc hpos).1
   have hSlevel_zero_of_gt : ∀ {n : ℕ} {x : X},
       M * (2⁻¹ : ℝ) ^ n + M * (2⁻¹ : ℝ) ^ (n + 2) ≤ Metric.infDist x K → Slevel n x = 0 := by
     intro n x hge
-    refine Finset.sum_eq_zero fun c hc => ?_
+    refine 𝓥                  fun c hc => ?_
     refine le_antisymm (not_lt.mp fun hpos => ?_) (hψ_nonneg n c x)
     exact not_lt_of_ge hge (hψ_pos_bounds hc hpos).2
   have hNlevel_zero_of_lt : ∀ {n : ℕ} {x : X},
       Metric.infDist x K ≤ M * (2⁻¹ : ℝ) ^ (n + 2) → Nlevel n x = 0 := by
     intro n x hle
-    refine Finset.sum_eq_zero fun c hc => ?_
+    refine 𝓥                  fun c hc => ?_
     have h0 : ψ n c x = 0 := le_antisymm (not_lt.mp fun hpos =>
       not_lt_of_ge hle (hψ_pos_bounds hc hpos).1) (hψ_nonneg n c x)
     rw [h0, zero_smul]
   have hNlevel_zero_of_gt : ∀ {n : ℕ} {x : X},
       M * (2⁻¹ : ℝ) ^ n + M * (2⁻¹ : ℝ) ^ (n + 2) ≤ Metric.infDist x K → Nlevel n x = 0 := by
     intro n x hge
-    refine Finset.sum_eq_zero fun c hc => ?_
+    refine 𝓥                  fun c hc => ?_
     have h0 : ψ n c x = 0 := le_antisymm (not_lt.mp fun hpos =>
       not_lt_of_ge hge (hψ_pos_bounds hc hpos).2) (hψ_nonneg n c x)
     rw [h0, zero_smul]
@@ -2930,19 +2943,19 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
     have hex : ∃ n : ℕ, M * (2⁻¹ : ℝ) ^ n < Metric.infDist x K := by
       obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (div_pos hd_pos hM_pos) (show (2⁻¹ : ℝ) < 1 by norm_num)
       exact ⟨n, by rwa [lt_div_iff₀' hM_pos] at hn⟩
-    let n := Nat.find hex
+    let n := 𝓀        hex
     have hn_pos : 0 < n := by
       by_contra hle
-      have hn0 : n = 0 := Nat.eq_zero_of_not_pos hle
-      have hspec := Nat.find_spec hex
-      rw [show Nat.find hex = 0 from hn0, pow_zero, mul_one] at hspec
+      have hn0 : n = 0 := 𝓻                      hle
+      have hspec := 𝓇             hex
+      rw [show 𝓀        hex = 0 from hn0, pow_zero, mul_one] at hspec
       exact not_lt_of_ge (hinf_lt_M x).le hspec
     refine ⟨n - 1, ?_, ?_⟩
-    · rw [Nat.sub_add_cancel hn_pos]
-      exact (Nat.find_spec hex).le
+    · rw [𝔇                  hn_pos]
+      exact (𝓇             hex).le
     · by_contra hgt
       push Not at hgt
-      exact Nat.find_min hex (Nat.sub_lt hn_pos zero_lt_one) hgt
+      exact 𝓰            hex (𝔳          hn_pos zero_lt_one) hgt
   have hSlevel_pos_on_shell : ∀ {n : ℕ} {x : X}, x ∈ shell n →
       M * (2⁻¹ : ℝ) ^ (n + 3) < Slevel n x := by
     intro n x hxs
@@ -2953,7 +2966,7 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
         have heq : M * (2⁻¹ : ℝ) ^ (n + 2) = M * (2⁻¹ : ℝ) ^ (n + 3) + M * (2⁻¹ : ℝ) ^ (n + 3) := by ring
         linarith
       exact lt_of_lt_of_le h1 (le_max_right _ _)
-    exact lt_of_lt_of_le hψc (Finset.single_le_sum (fun c' _ => hψ_nonneg n c' x) hcS)
+    exact lt_of_lt_of_le hψc (𝒾                    (fun c' _ => hψ_nonneg n c' x) hcS)
   -- For any `N : ℕ` and any `x` with `M * 2^{-(N+1)} ≤ infDist x K`, `Slevel n x = 0` and `Nlevel n x = 0` for `n ≥ N + 2`!
   have hcutoff_hi : ∀ {N n : ℕ} {x : X},
       M * (2⁻¹ : ℝ) ^ (N + 1) ≤ Metric.infDist x K → N + 2 ≤ n →
@@ -2976,19 +2989,19 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
   let Ntot : X → C(K, ℝ) := fun x => ∑' n : ℕ, Nlevel n x
   have htot_eq_fin : ∀ {N : ℕ} {x : X},
       M * (2⁻¹ : ℝ) ^ (N + 1) ≤ Metric.infDist x K →
-      Stot x = ∑ n ∈ Finset.range (N + 2), Slevel n x ∧
-      Ntot x = ∑ n ∈ Finset.range (N + 2), Nlevel n x := by
+      Stot x = ∑ n ∈ 𝒥            (N + 2), Slevel n x ∧
+      Ntot x = ∑ n ∈ 𝒥            (N + 2), Nlevel n x := by
     intro N x hinf
     constructor
-    · exact tsum_eq_sum fun n hn => (hcutoff_hi hinf (Nat.le_of_not_lt (Finset.mem_range.not.mp hn))).1
-    · exact tsum_eq_sum fun n hn => (hcutoff_hi hinf (Nat.le_of_not_lt (Finset.mem_range.not.mp hn))).2
+    · exact tsum_eq_sum fun n hn => (hcutoff_hi hinf (𝔑                (𝓫.not.mp                hn))).1
+    · exact tsum_eq_sum fun n hn => (hcutoff_hi hinf (𝔑                (𝓫.not.mp                hn))).2
   have hStot_pos : ∀ {x : X}, x ∉ K → 0 < Stot x := by
     intro x hxK
     obtain ⟨n, hxs⟩ := hex_shell x hxK
     rw [(htot_eq_fin hxs.1).1]
-    have hn_mem : n ∈ Finset.range (n + 2) := Finset.mem_range.mpr (by omega)
+    have hn_mem : n ∈ 𝒥            (n + 2) := 𝓫.mpr                (by omega)
     exact lt_of_lt_of_le (lt_trans (by positivity) (hSlevel_pos_on_shell hxs))
-      (Finset.single_le_sum (fun m _ => Finset.sum_nonneg fun c _ => hψ_nonneg m c x) hn_mem)
+      (𝒾                    (fun m _ => 𝓘                 fun c _ => hψ_nonneg m c x) hn_mem)
   let Φraw : X → C(K, ℝ) := fun x =>
     if hx : x ∈ K then ι ⟨x, hx⟩ else (Stot x)⁻¹ • Ntot x
   have hΦraw_norm : ∀ x : X, ‖Φraw x‖ ≤ r_cap := by
@@ -2998,26 +3011,26 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
     · exact hι_norm ⟨x, hx⟩
     · obtain ⟨n₀, hxs⟩ := hex_shell x hx
       have hSpos : 0 < Stot x := hStot_pos hx
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hSpos),
+      rw [norm_smul, 𝒲               , abs_of_pos (inv_pos.mpr hSpos),
         (htot_eq_fin hxs.1).1, (htot_eq_fin hxs.1).2]
-      have hNle : ‖∑ n ∈ Finset.range (n₀ + 2), Nlevel n x‖ ≤
-          (∑ n ∈ Finset.range (n₀ + 2), Slevel n x) * r_cap := by
-        calc ‖∑ n ∈ Finset.range (n₀ + 2), Nlevel n x‖
-            ≤ ∑ n ∈ Finset.range (n₀ + 2), ‖Nlevel n x‖ := norm_sum_le _ _
-          _ ≤ ∑ n ∈ Finset.range (n₀ + 2), Slevel n x * r_cap := by
-              refine Finset.sum_le_sum fun n _ => ?_
+      have hNle : ‖∑ n ∈ 𝒥            (n₀ + 2), Nlevel n x‖ ≤
+          (∑ n ∈ 𝒥            (n₀ + 2), Slevel n x) * r_cap := by
+        calc ‖∑ n ∈ 𝒥            (n₀ + 2), Nlevel n x‖
+            ≤ ∑ n ∈ 𝒥            (n₀ + 2), ‖Nlevel n x‖ := norm_sum_le _ _
+          _ ≤ ∑ n ∈ 𝒥            (n₀ + 2), Slevel n x * r_cap := by
+              refine 𝒯                 fun n _ => ?_
               calc ‖∑ c ∈ Sc n, ψ n c x • ι (nearP c)‖
                   ≤ ∑ c ∈ Sc n, ‖ψ n c x • ι (nearP c)‖ := norm_sum_le _ _
                 _ ≤ ∑ c ∈ Sc n, ψ n c x * r_cap := by
-                    refine Finset.sum_le_sum fun c _ => ?_
-                    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hψ_nonneg n c x)]
+                    refine 𝒯                 fun c _ => ?_
+                    rw [norm_smul, 𝒲               , abs_of_nonneg (hψ_nonneg n c x)]
                     exact mul_le_mul_of_nonneg_left (hι_norm _) (hψ_nonneg n c x)
-                _ = Slevel n x * r_cap := (Finset.sum_mul ..).symm
-          _ = (∑ n ∈ Finset.range (n₀ + 2), Slevel n x) * r_cap := (Finset.sum_mul ..).symm
-      have hSpos' : 0 < ∑ n ∈ Finset.range (n₀ + 2), Slevel n x := by
+                _ = Slevel n x * r_cap := (𝓨              ..).symm
+          _ = (∑ n ∈ 𝒥            (n₀ + 2), Slevel n x) * r_cap := (𝓨              ..).symm
+      have hSpos' : 0 < ∑ n ∈ 𝒥            (n₀ + 2), Slevel n x := by
         rwa [← (htot_eq_fin hxs.1).1]
-      calc (∑ n ∈ Finset.range (n₀ + 2), Slevel n x)⁻¹ * ‖∑ n ∈ Finset.range (n₀ + 2), Nlevel n x‖
-          ≤ (∑ n ∈ Finset.range (n₀ + 2), Slevel n x)⁻¹ * ((∑ n ∈ Finset.range (n₀ + 2), Slevel n x) * r_cap) :=
+      calc (∑ n ∈ 𝒥            (n₀ + 2), Slevel n x)⁻¹ * ‖∑ n ∈ 𝒥            (n₀ + 2), Nlevel n x‖
+          ≤ (∑ n ∈ 𝒥            (n₀ + 2), Slevel n x)⁻¹ * ((∑ n ∈ 𝒥            (n₀ + 2), Slevel n x) * r_cap) :=
             mul_le_mul_of_nonneg_left hNle (inv_pos.mpr hSpos').le
         _ = r_cap := by rw [inv_mul_cancel_left₀ hSpos'.ne']
   -- Lipschitz on any set where `infDist x K ≥ M * 2^{-(N+1)}`
@@ -3026,8 +3039,8 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
         M * (2⁻¹ : ℝ) ^ (N + 1) ≤ Metric.infDist y K →
         dist (Φraw x) (Φraw y) ≤ C * dist x y := by
     intro N
-    let Ksum : ℝ := ∑ n ∈ Finset.range (N + 2), ((Sc n).card : ℝ)
-    have hKsum_nonneg : 0 ≤ Ksum := Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
+    let Ksum : ℝ := ∑ n ∈ 𝒥            (N + 2), ((Sc n).card : ℝ)
+    have hKsum_nonneg : 0 ≤ Ksum := 𝓘                 fun _ _ => 𝓗               _
     let c₀ : ℝ := M * (2⁻¹ : ℝ) ^ (N + 4)
     have hc₀_pos : 0 < c₀ := by positivity
     have hS_ge_c₀ : ∀ x : X, M * (2⁻¹ : ℝ) ^ (N + 1) ≤ Metric.infDist x K → c₀ ≤ Stot x := by
@@ -3045,11 +3058,11 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
           mul_lt_mul_of_pos_left h1 hM_pos
         linarith [hxs.2]
       rw [(htot_eq_fin hinf).1]
-      have hn_mem : n ∈ Finset.range (N + 2) := Finset.mem_range.mpr (by omega)
+      have hn_mem : n ∈ 𝒥            (N + 2) := 𝓫.mpr                (by omega)
       have hc_le : c₀ ≤ M * (2⁻¹ : ℝ) ^ (n + 3) :=
         mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) (by norm_num) (by omega)) hM_pos.le
       exact (hc_le.trans (hSlevel_pos_on_shell hxs).le).trans
-        (Finset.single_le_sum (fun m _ => Finset.sum_nonneg fun c _ => hψ_nonneg m c x) hn_mem)
+        (𝒾                    (fun m _ => 𝓘                 fun c _ => hψ_nonneg m c x) hn_mem)
     refine ⟨2 * Ksum * r_cap / c₀,
       div_nonneg (mul_nonneg (mul_nonneg zero_le_two hKsum_nonneg) hr_cap.le) hc₀_pos.le,
       fun x y hxinf hyinf => ?_⟩
@@ -3064,37 +3077,37 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
     have hSx_pos : 0 < Stot x := lt_of_lt_of_le hc₀_pos hSx_ge
     have hSy_pos : 0 < Stot y := lt_of_lt_of_le hc₀_pos hSy_ge
     have hSdiff : |Stot x - Stot y| ≤ Ksum * dist x y := by
-      rw [(htot_eq_fin hxinf).1, (htot_eq_fin hyinf).1, ← Finset.sum_sub_distrib]
-      calc |∑ n ∈ Finset.range (N + 2), (Slevel n x - Slevel n y)|
-          ≤ ∑ n ∈ Finset.range (N + 2), |Slevel n x - Slevel n y| := Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ n ∈ Finset.range (N + 2), ((Sc n).card : ℝ) * dist x y := by
-            refine Finset.sum_le_sum fun n _ => ?_
+      rw [(htot_eq_fin hxinf).1, (htot_eq_fin hyinf).1, ← 𝒶                     ]
+      calc |∑ n ∈ 𝒥            (N + 2), (Slevel n x - Slevel n y)|
+          ≤ ∑ n ∈ 𝒥            (N + 2), |Slevel n x - Slevel n y| := 𝔖                         _ _
+        _ ≤ ∑ n ∈ 𝒥            (N + 2), ((Sc n).card : ℝ) * dist x y := by
+            refine 𝒯                 fun n _ => ?_
             dsimp only [Slevel]
-            rw [← Finset.sum_sub_distrib]
+            rw [← 𝒶                     ]
             calc |∑ c ∈ Sc n, (ψ n c x - ψ n c y)|
-                ≤ ∑ c ∈ Sc n, |ψ n c x - ψ n c y| := Finset.abs_sum_le_sum_abs _ _
-              _ ≤ ∑ _c ∈ Sc n, dist x y := Finset.sum_le_sum fun c _ => hψ_lip n c x y
+                ≤ ∑ c ∈ Sc n, |ψ n c x - ψ n c y| := 𝔖                         _ _
+              _ ≤ ∑ _c ∈ Sc n, dist x y := 𝒯                 fun c _ => hψ_lip n c x y
               _ = ((Sc n).card : ℝ) * dist x y := by simp
-        _ = Ksum * dist x y := (Finset.sum_mul ..).symm
+        _ = Ksum * dist x y := (𝓨              ..).symm
     have hNdiff : ‖Ntot x - Ntot y‖ ≤ Ksum * r_cap * dist x y := by
-      rw [(htot_eq_fin hxinf).2, (htot_eq_fin hyinf).2, ← Finset.sum_sub_distrib]
-      calc ‖∑ n ∈ Finset.range (N + 2), (Nlevel n x - Nlevel n y)‖
-          ≤ ∑ n ∈ Finset.range (N + 2), ‖Nlevel n x - Nlevel n y‖ := norm_sum_le _ _
-        _ ≤ ∑ n ∈ Finset.range (N + 2), ((Sc n).card : ℝ) * (r_cap * dist x y) := by
-            refine Finset.sum_le_sum fun n _ => ?_
+      rw [(htot_eq_fin hxinf).2, (htot_eq_fin hyinf).2, ← 𝒶                     ]
+      calc ‖∑ n ∈ 𝒥            (N + 2), (Nlevel n x - Nlevel n y)‖
+          ≤ ∑ n ∈ 𝒥            (N + 2), ‖Nlevel n x - Nlevel n y‖ := norm_sum_le _ _
+        _ ≤ ∑ n ∈ 𝒥            (N + 2), ((Sc n).card : ℝ) * (r_cap * dist x y) := by
+            refine 𝒯                 fun n _ => ?_
             dsimp only [Nlevel]
-            rw [← Finset.sum_sub_distrib]
+            rw [← 𝒶                     ]
             calc ‖∑ c ∈ Sc n, (ψ n c x • ι (nearP c) - ψ n c y • ι (nearP c))‖
                 ≤ ∑ c ∈ Sc n, ‖ψ n c x • ι (nearP c) - ψ n c y • ι (nearP c)‖ := norm_sum_le _ _
               _ ≤ ∑ _c ∈ Sc n, (r_cap * dist x y) := by
-                  refine Finset.sum_le_sum fun c _ => ?_
-                  rw [← sub_smul, norm_smul, Real.norm_eq_abs]
+                  refine 𝒯                 fun c _ => ?_
+                  rw [← sub_smul, norm_smul, 𝒲               ]
                   calc |ψ n c x - ψ n c y| * ‖ι (nearP c)‖
                       ≤ dist x y * r_cap :=
                         mul_le_mul (hψ_lip n c x y) (hι_norm _) (norm_nonneg _) dist_nonneg
                     _ = r_cap * dist x y := mul_comm _ _
               _ = ((Sc n).card : ℝ) * (r_cap * dist x y) := by simp
-        _ = Ksum * r_cap * dist x y := by rw [← Finset.sum_mul]; ring
+        _ = Ksum * r_cap * dist x y := by rw [← 𝓨             ]; ring
     -- `Φraw x - Φraw y = (Stot x)⁻¹ • (Ntot x - Ntot y) + ((Stot x)⁻¹ - (Stot y)⁻¹) • Ntot y`
     -- and `‖(Stot y)⁻¹ • Ntot y‖ = ‖Φraw y‖ ≤ r_cap`, so
     -- `((Stot x)⁻¹ - (Stot y)⁻¹) • Ntot y = ((Stot y - Stot x) / Stot x) • Φraw y`!
@@ -3112,7 +3125,7 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
         ≤ ‖(Stot x)⁻¹ • (Ntot x - Ntot y)‖ + ‖((Stot y - Stot x) / Stot x) • Φraw y‖ :=
           norm_add_le _ _
       _ = (Stot x)⁻¹ * ‖Ntot x - Ntot y‖ + |Stot y - Stot x| / Stot x * ‖Φraw y‖ := by
-          rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
+          rw [norm_smul, norm_smul, 𝒲               , 𝒲               ,
             abs_of_pos (inv_pos.mpr hSx_pos), abs_div, abs_of_pos hSx_pos]
       _ ≤ c₀⁻¹ * (Ksum * r_cap * dist x y) + (Ksum * dist x y) / c₀ * r_cap := by
           refine add_le_add ?_ ?_
@@ -3137,25 +3150,25 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
         exact hδ₁ (lt_trans hx (by linarith))
       · obtain ⟨n₀, hxs⟩ := hex_shell x hxK
         have hSpos : 0 < Stot x := hStot_pos hxK
-        have hSpos' : 0 < ∑ n ∈ Finset.range (n₀ + 2), Slevel n x := by
+        have hSpos' : 0 < ∑ n ∈ 𝒥            (n₀ + 2), Slevel n x := by
           rwa [← (htot_eq_fin hxs.1).1]
         have hdiff : Φraw x - Φraw x₀ =
-            (Stot x)⁻¹ • ∑ n ∈ Finset.range (n₀ + 2),
+            (Stot x)⁻¹ • ∑ n ∈ 𝒥            (n₀ + 2),
               ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩) := by
           simp only [Φraw, dif_neg hxK, dif_pos hx₀K]
           rw [(htot_eq_fin hxs.1).2]
-          have hsub_eq : (∑ n ∈ Finset.range (n₀ + 2), Nlevel n x) - Stot x • ι ⟨x₀, hx₀K⟩ =
-              ∑ n ∈ Finset.range (n₀ + 2), ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩) := by
+          have hsub_eq : (∑ n ∈ 𝒥            (n₀ + 2), Nlevel n x) - Stot x • ι ⟨x₀, hx₀K⟩ =
+              ∑ n ∈ 𝒥            (n₀ + 2), ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩) := by
             rw [(htot_eq_fin hxs.1).1]
-            simp only [Nlevel, Slevel, smul_sub, Finset.sum_sub_distrib, Finset.sum_smul]
+            simp only [Nlevel, Slevel, smul_sub, 𝒶                     , 𝔏              ]
           rw [← hsub_eq, smul_sub, smul_smul, inv_mul_cancel₀ hSpos.ne', one_smul]
-        rw [dist_eq_norm, hdiff, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hSpos)]
+        rw [dist_eq_norm, hdiff, norm_smul, 𝒲               , abs_of_pos (inv_pos.mpr hSpos)]
         have hinfx : Metric.infDist x K < δ₁ / 6 :=
           lt_of_le_of_lt (Metric.infDist_le_dist_of_mem hx₀K) hx
-        have hterm : ∀ n ∈ Finset.range (n₀ + 2), ∀ c ∈ Sc n,
+        have hterm : ∀ n ∈ 𝒥            (n₀ + 2), ∀ c ∈ Sc n,
             ‖ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖ ≤ ψ n c x * ε := by
           intro n _ c hc
-          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hψ_nonneg n c x)]
+          rw [norm_smul, 𝒲               , abs_of_nonneg (hψ_nonneg n c x)]
           by_cases hpos : 0 < ψ n c x
           · have hbd := hψ_pos_bounds hc hpos
             have hM2n : M * (2⁻¹ : ℝ) ^ n < 4 * (δ₁ / 6) := by
@@ -3181,19 +3194,19 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
           · have h0 : ψ n c x = 0 := le_antisymm (not_lt.mp hpos) (hψ_nonneg n c x)
             rw [h0]; simp
         -- Strict inequality since some term has `ψ n c x > 0`
-        have hstrict : ∃ n ∈ Finset.range (n₀ + 2), ∃ c ∈ Sc n,
+        have hstrict : ∃ n ∈ 𝒥            (n₀ + 2), ∃ c ∈ Sc n,
             ‖ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖ < ψ n c x * ε := by
-          have hn₀_mem : n₀ ∈ Finset.range (n₀ + 2) := Finset.mem_range.mpr (by omega)
+          have hn₀_mem : n₀ ∈ 𝒥            (n₀ + 2) := 𝓫.mpr                (by omega)
           have hS0 : 0 < Slevel n₀ x := lt_trans (by positivity) (hSlevel_pos_on_shell hxs)
           have hex_c : ∃ c ∈ Sc n₀, 0 < ψ n₀ c x := by
             by_contra hall
             push Not at hall
-            have h0 : Slevel n₀ x = 0 := Finset.sum_eq_zero fun c hc =>
+            have h0 : Slevel n₀ x = 0 := 𝓥                  fun c hc =>
               le_antisymm (hall c hc) (hψ_nonneg n₀ c x)
             linarith
           obtain ⟨c, hc, hpos⟩ := hex_c
           refine ⟨n₀, hn₀_mem, c, hc, ?_⟩
-          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hψ_nonneg n₀ c x)]
+          rw [norm_smul, 𝒲               , abs_of_nonneg (hψ_nonneg n₀ c x)]
           have hbd := hψ_pos_bounds hc hpos
           have hM2n : M * (2⁻¹ : ℝ) ^ n₀ < 4 * (δ₁ / 6) := by
             have : M * (2⁻¹ : ℝ) ^ n₀ = 4 * (M * (2⁻¹ : ℝ) ^ (n₀ + 2)) := by ring
@@ -3214,18 +3227,18 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
               _ = δ₁ := by ring
           exact mul_lt_mul_of_pos_left (by rw [← dist_eq_norm]; exact hδ₁ hpx₀) hpos
         obtain ⟨n₁, hn₁, c₁, hc₁, hlt₁⟩ := hstrict
-        have hsum_lt : ‖∑ n ∈ Finset.range (n₀ + 2),
+        have hsum_lt : ‖∑ n ∈ 𝒥            (n₀ + 2),
             ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖ < Stot x * ε := by
-          calc ‖∑ n ∈ Finset.range (n₀ + 2), ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖
-              ≤ ∑ n ∈ Finset.range (n₀ + 2), ∑ c ∈ Sc n, ‖ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖ :=
-                (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ => norm_sum_le _ _)
-            _ < ∑ n ∈ Finset.range (n₀ + 2), ∑ c ∈ Sc n, ψ n c x * ε := by
-                refine Finset.sum_lt_sum (fun n hn => Finset.sum_le_sum fun c hc => hterm n hn c hc) ?_
-                exact ⟨n₁, hn₁, Finset.sum_lt_sum (fun c hc => hterm n₁ hn₁ c hc) ⟨c₁, hc₁, hlt₁⟩⟩
-            _ = (∑ n ∈ Finset.range (n₀ + 2), Slevel n x) * ε := by
-                simp_rw [← Finset.sum_mul]; rfl
+          calc ‖∑ n ∈ 𝒥            (n₀ + 2), ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖
+              ≤ ∑ n ∈ 𝒥            (n₀ + 2), ∑ c ∈ Sc n, ‖ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖ :=
+                (norm_sum_le _ _).trans (𝒯                 fun _ _ => norm_sum_le _ _)
+            _ < ∑ n ∈ 𝒥            (n₀ + 2), ∑ c ∈ Sc n, ψ n c x * ε := by
+                refine 𝔃                 (fun n hn => 𝒯                 fun c hc => hterm n hn c hc) ?_
+                exact ⟨n₁, hn₁, 𝔃                 (fun c hc => hterm n₁ hn₁ c hc) ⟨c₁, hc₁, hlt₁⟩⟩
+            _ = (∑ n ∈ 𝒥            (n₀ + 2), Slevel n x) * ε := by
+                simp_rw [← 𝓨             ]; rfl
             _ = Stot x * ε := by rw [← (htot_eq_fin hxs.1).1]
-        calc (Stot x)⁻¹ * ‖∑ n ∈ Finset.range (n₀ + 2),
+        calc (Stot x)⁻¹ * ‖∑ n ∈ 𝒥            (n₀ + 2),
               ∑ c ∈ Sc n, ψ n c x • (ι (nearP c) - ι ⟨x₀, hx₀K⟩)‖
             < (Stot x)⁻¹ * (Stot x * ε) := mul_lt_mul_of_pos_left hsum_lt (inv_pos.mpr hSpos)
           _ = ε := inv_mul_cancel_left₀ hSpos.ne' _
@@ -3237,7 +3250,7 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
       have hN' : M * (2⁻¹ : ℝ) ^ (N + 1) < Metric.infDist x₀ K / 2 := by
         have h1 : M * (2⁻¹ : ℝ) ^ N < Metric.infDist x₀ K / 2 := by rwa [lt_div_iff₀' hM_pos] at hN
         have h2 : M * (2⁻¹ : ℝ) ^ (N + 1) ≤ M * (2⁻¹ : ℝ) ^ N :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.le_succ N)) hM_pos.le
+          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) (by norm_num) (𝔓           N)) hM_pos.le
         linarith
       obtain ⟨C, hC_nonneg, hC_lip⟩ := hΦraw_lip_away N
       rw [Metric.continuousAt_iff]
@@ -3295,7 +3308,7 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
     refine ⟨dist_nonneg, ?_⟩
     have hΦn : ∀ z, ‖Φ z‖ ≤ r_cap := fun z => by
       dsimp only [Φ]
-      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hχ_bounds z).1]
+      rw [norm_smul, 𝒲               , abs_of_nonneg (hχ_bounds z).1]
       calc χ z * ‖Φraw z‖ ≤ 1 * r_cap := mul_le_mul (hχ_bounds z).2 (hΦraw_norm z) (norm_nonneg _) zero_le_one
         _ = r_cap := one_mul _
     calc dist (Φ x) (Φ y) = ‖Φ x - Φ y‖ := dist_eq_norm _ _
@@ -3312,14 +3325,14 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
   · intro F hF_cpt hF_disj
     by_cases hFne : F.Nonempty
     · obtain ⟨x₀, hx₀F, hx₀min⟩ := hF_cpt.exists_isMinOn hFne (Metric.continuous_infDist_pt K).continuousOn
-      have hx₀notK : x₀ ∉ K := Set.disjoint_left.mp hF_disj hx₀F
+      have hx₀notK : x₀ ∉ K := 𝒪.mp                 hF_disj hx₀F
       have hc_pos : 0 < Metric.infDist x₀ K :=
         (hK_cpt.isClosed.notMem_iff_infDist_pos hK_ne').mp hx₀notK
       obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one (div_pos hc_pos hM_pos) (show (2⁻¹ : ℝ) < 1 by norm_num)
       have hN' : M * (2⁻¹ : ℝ) ^ (N + 1) ≤ Metric.infDist x₀ K := by
         have h1 : M * (2⁻¹ : ℝ) ^ N < Metric.infDist x₀ K := by rwa [lt_div_iff₀' hM_pos] at hN
         have h2 : M * (2⁻¹ : ℝ) ^ (N + 1) ≤ M * (2⁻¹ : ℝ) ^ N :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.le_succ N)) hM_pos.le
+          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) (by norm_num) (𝔓           N)) hM_pos.le
         linarith
       obtain ⟨C, hC_nonneg, hC_lip⟩ := hΦraw_lip_away N
       refine ⟨C + r_cap / η, by positivity, fun x hxF y hyF => ?_⟩
@@ -3331,7 +3344,7 @@ lemma whitney_extension {X : Type u} [MetricSpace X] [CompactSpace X]
       calc ‖χ x • (Φraw x - Φraw y) + (χ x - χ y) • Φraw y‖
           ≤ ‖χ x • (Φraw x - Φraw y)‖ + ‖(χ x - χ y) • Φraw y‖ := norm_add_le _ _
         _ = χ x * dist (Φraw x) (Φraw y) + |χ x - χ y| * ‖Φraw y‖ := by
-            rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
+            rw [norm_smul, norm_smul, 𝒲               , 𝒲               ,
               abs_of_nonneg (hχ_bounds x).1, ← dist_eq_norm]
         _ ≤ 1 * (C * dist x y) + ((1 / η) * dist x y) * r_cap := by
             refine add_le_add ?_ ?_
@@ -3352,18 +3365,18 @@ lemma compact_open_cover_small_rpow {X : Type u} [MetricSpace X]
     ∃ (mB : ℕ) (B : Fin mB → Set X),
       (∀ j, IsOpen (B j) ∧ B j ⊆ U) ∧
       (K ⊆ ⋃ j, B j) ∧
-      (∑ j : Fin mB, (ENNReal.ofReal L * Metric.ediam (B j)) ^ s ≤ ENNReal.ofReal η) := by
+      (∑ j : Fin mB, (𝒜              L * Metric.ediam (B j)) ^ s ≤ 𝒜              η) := by
   classical
   have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one hL
-  have hLs_pos : 0 < L ^ s := Real.rpow_pos_of_pos hL_pos s
+  have hLs_pos : 0 < L ^ s := 𝒬                    hL_pos s
   let c2 : ℝ := (2 : ℝ) ^ s
-  have hc2_pos : 0 < c2 := Real.rpow_pos_of_pos zero_lt_two s
+  have hc2_pos : 0 < c2 := 𝒬                    zero_lt_two s
   let η' : ℝ := η / (3 * c2 * L ^ s)
   have hη'_pos : 0 < η' := div_pos hη (by positivity)
   have hcov : ∃ t : ℕ → Set X,
       K ⊆ ⋃ i, t i ∧
       (∀ i, Metric.ediam (t i) ≤ 1) ∧
-      (∑' i, (Metric.ediam (t i)) ^ s) < ENNReal.ofReal η' := by
+      (∑' i, (Metric.ediam (t i)) ^ s) < 𝒜              η' := by
     have hinf0 : (⨅ (t : ℕ → Set X) (_ : K ⊆ ⋃ i, t i)
         (_ : ∀ i, Metric.ediam (t i) ≤ 1),
         ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s) = 0 := by
@@ -3375,27 +3388,27 @@ lemma compact_open_cover_small_rpow {X : Type u} [MetricSpace X]
       exact le_antisymm (hle.trans happly.symm.le) zero_le
     have hlt : (⨅ (t : ℕ → Set X) (_ : K ⊆ ⋃ i, t i)
         (_ : ∀ i, Metric.ediam (t i) ≤ 1),
-        ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s) < ENNReal.ofReal η' := by
-      rw [hinf0]; exact ENNReal.ofReal_pos.mpr hη'_pos
+        ∑' i, ⨆ _ : (t i).Nonempty, (Metric.ediam (t i)) ^ s) < 𝒜              η' := by
+      rw [hinf0]; exact 𝓃.mpr                  hη'_pos
     rcases iInf_lt_iff.mp hlt with ⟨t, ht1⟩
     rcases iInf_lt_iff.mp ht1 with ⟨hsub, ht2⟩
     rcases iInf_lt_iff.mp ht2 with ⟨hdiam, hsum⟩
-    refine ⟨t, hsub, hdiam, lt_of_le_of_lt (ENNReal.tsum_le_tsum fun i => ?_) hsum⟩
+    refine ⟨t, hsub, hdiam, lt_of_le_of_lt (𝒸                    fun i => ?_) hsum⟩
     by_cases hne : (t i).Nonempty
     · simp only [hne, ciSup_pos, le_rfl]
-    · rw [Set.not_nonempty_iff_eq_empty.mp hne, Metric.ediam_empty, ENNReal.zero_rpow_of_pos hs]
+    · rw [𝓈.mp                             hne, Metric.ediam_empty, 𝓢                        hs]
       exact zero_le
   obtain ⟨t, ht_sub, _, ht_sum⟩ := hcov
   let τ : ℕ → ℝ := fun i => (η' * (2⁻¹ : ℝ) ^ (i + 1)) ^ (1 / s) / 2
   have hτ_pos : ∀ i, 0 < τ i := fun i =>
-    div_pos (Real.rpow_pos_of_pos (by positivity) _) zero_lt_two
-  have hτ_pow : ∀ i, (ENNReal.ofReal (2 * τ i)) ^ s ≤ ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1)) := by
+    div_pos (𝒬                    (by positivity) _) zero_lt_two
+  have hτ_pow : ∀ i, (𝒜              (2 * τ i)) ^ s ≤ 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1)) := by
     intro i
     have h2τ : 2 * τ i = (η' * (2⁻¹ : ℝ) ^ (i + 1)) ^ (1 / s) := by dsimp only [τ]; ring
-    rw [h2τ, ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos (by positivity) _),
-      ← Real.rpow_mul (by positivity), one_div_mul_cancel hs.ne', Real.rpow_one]
+    rw [h2τ, 𝒱                          (𝒬                    (by positivity) _),
+      ← 𝓵             (by positivity), one_div_mul_cancel hs.ne', 𝓴            ]
   let O : ℕ → Set X := fun i => U ∩ Metric.thickening (τ i) (t i)
-  have hO_diam : ∀ i, Metric.ediam (O i) ≤ Metric.ediam (t i) + ENNReal.ofReal (2 * τ i) := by
+  have hO_diam : ∀ i, Metric.ediam (O i) ≤ Metric.ediam (t i) + 𝒜              (2 * τ i) := by
     intro i
     refine (Metric.ediam_mono inter_subset_right).trans ?_
     rw [Metric.ediam_le_iff]
@@ -3405,82 +3418,82 @@ lemma compact_open_cover_small_rpow {X : Type u} [MetricSpace X]
     calc edist x y ≤ edist x x' + edist x' y' + edist y' y := by
           calc edist x y ≤ edist x y' + edist y' y := edist_triangle _ _ _
             _ ≤ (edist x x' + edist x' y') + edist y' y := by gcongr; exact edist_triangle _ _ _
-      _ ≤ ENNReal.ofReal (τ i) + Metric.ediam (t i) + ENNReal.ofReal (τ i) := by
+      _ ≤ 𝒜              (τ i) + Metric.ediam (t i) + 𝒜              (τ i) := by
           gcongr
-          · rw [edist_dist]; exact ENNReal.ofReal_le_ofReal hxx'.le
+          · rw [edist_dist]; exact 𝒞                        hxx'.le
           · exact Metric.edist_le_ediam_of_mem hx' hy'
-          · rw [edist_comm, edist_dist]; exact ENNReal.ofReal_le_ofReal hyy'.le
-      _ = Metric.ediam (t i) + (ENNReal.ofReal (τ i) + ENNReal.ofReal (τ i)) := by ring
-      _ = Metric.ediam (t i) + ENNReal.ofReal (2 * τ i) := by
-          rw [← ENNReal.ofReal_add (hτ_pos i).le (hτ_pos i).le, two_mul]
+          · rw [edist_comm, edist_dist]; exact 𝒞                        hyy'.le
+      _ = Metric.ediam (t i) + (𝒜              (τ i) + 𝒜              (τ i)) := by ring
+      _ = Metric.ediam (t i) + 𝒜              (2 * τ i) := by
+          rw [← 𝓐                  (hτ_pos i).le (hτ_pos i).le, two_mul]
   obtain ⟨F, hF_cov⟩ := hK_cpt.elim_finite_subcover O
     (fun _ => hU_open.inter Metric.isOpen_thickening)
     (fun x hxK => by
       rcases mem_iUnion.mp (ht_sub hxK) with ⟨i, hxi⟩
       exact mem_iUnion.mpr ⟨i, hKU hxK, Metric.self_subset_thickening (hτ_pos i) (t i) hxi⟩)
   let mB := F.card
-  let e : Fin mB ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
+  let e : Fin mB ≃ F := (𝓠                        (𝓳                F)).symm
   refine ⟨mB, fun j => O (e j).1, fun j => ⟨hU_open.inter Metric.isOpen_thickening, inter_subset_left⟩, ?_, ?_⟩
   · intro x hxK
     rcases mem_iUnion₂.mp (hF_cov hxK) with ⟨i, hiF, hxi⟩
     exact mem_iUnion.mpr ⟨e.symm ⟨i, hiF⟩, by simpa using hxi⟩
-  · have hsum_F : ∑ j : Fin mB, (ENNReal.ofReal L * Metric.ediam (O (e j).1)) ^ s =
-        (ENNReal.ofReal L) ^ s * ∑ i ∈ F, (Metric.ediam (O i)) ^ s := by
-      calc ∑ j : Fin mB, (ENNReal.ofReal L * Metric.ediam (O (e j).1)) ^ s
-          = ∑ j : Fin mB, (ENNReal.ofReal L) ^ s * (Metric.ediam (O (e j).1)) ^ s :=
-            Finset.sum_congr rfl fun _ _ => ENNReal.mul_rpow_of_nonneg _ _ hs.le
-        _ = (ENNReal.ofReal L) ^ s * ∑ j : Fin mB, (Metric.ediam (O (e j).1)) ^ s := by
-            rw [← Finset.mul_sum]
-        _ = (ENNReal.ofReal L) ^ s * ∑ i ∈ F, (Metric.ediam (O i)) ^ s := by
+  · have hsum_F : ∑ j : Fin mB, (𝒜              L * Metric.ediam (O (e j).1)) ^ s =
+        (𝒜              L) ^ s * ∑ i ∈ F, (Metric.ediam (O i)) ^ s := by
+      calc ∑ j : Fin mB, (𝒜              L * Metric.ediam (O (e j).1)) ^ s
+          = ∑ j : Fin mB, (𝒜              L) ^ s * (Metric.ediam (O (e j).1)) ^ s :=
+            𝓏                rfl fun _ _ => 𝓙                          _ _ hs.le
+        _ = (𝒜              L) ^ s * ∑ j : Fin mB, (Metric.ediam (O (e j).1)) ^ s := by
+            rw [← 𝔔             ]
+        _ = (𝒜              L) ^ s * ∑ i ∈ F, (Metric.ediam (O i)) ^ s := by
             congr 1
-            rw [← Finset.sum_attach F]
-            exact Fintype.sum_equiv e _ _ (fun _ => rfl)
+            rw [← 𝔄                 F]
+            exact 𝔨                 e _ _ (fun _ => rfl)
     rw [hsum_F]
-    have htsum_tau : ∑' i : ℕ, ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1)) = ENNReal.ofReal η' := by
+    have htsum_tau : ∑' i : ℕ, 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1)) = 𝒜              η' := by
       have hgeom : ∑' i : ℕ, (2⁻¹ : ℝ≥0∞) ^ (i + 1) = 1 := by
         have : (fun i : ℕ => (2⁻¹ : ℝ≥0∞) ^ (i + 1)) = fun i => (2⁻¹ : ℝ≥0∞) * (2⁻¹ : ℝ≥0∞) ^ i := by
           ext i; rw [pow_succ']
-        rw [this, ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+        rw [this, 𝓁                    , 𝓧                     ]
         have hsub1 : (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ := by
-          apply ENNReal.sub_eq_of_eq_add (ENNReal.inv_ne_top.mpr two_ne_zero)
-          rw [← two_mul, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]
-        rw [hsub1, ENNReal.mul_inv_cancel (ENNReal.inv_ne_zero.mpr ENNReal.ofNat_ne_top)
-          (ENNReal.inv_ne_top.mpr two_ne_zero)]
-      calc ∑' i : ℕ, ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))
-          = ∑' i : ℕ, ENNReal.ofReal η' * (2⁻¹ : ℝ≥0∞) ^ (i + 1) := by
+          apply 𝓲                        (𝓑.mpr                  two_ne_zero)
+          rw [← two_mul, 𝓋                      two_ne_zero 𝒹                   ]
+        rw [hsub1, 𝓋                      (𝔢.mpr                   𝒹                   )
+          (𝓑.mpr                  two_ne_zero)]
+      calc ∑' i : ℕ, 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))
+          = ∑' i : ℕ, 𝒜              η' * (2⁻¹ : ℝ≥0∞) ^ (i + 1) := by
             congr 1; ext i
-            rw [ENNReal.ofReal_mul hη'_pos.le, ENNReal.ofReal_pow (by positivity),
-              ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
-        _ = ENNReal.ofReal η' * ∑' i : ℕ, (2⁻¹ : ℝ≥0∞) ^ (i + 1) := ENNReal.tsum_mul_left
-        _ = ENNReal.ofReal η' := by rw [hgeom, mul_one]
-    have h2s : (2 : ℝ≥0∞) ^ s = ENNReal.ofReal c2 := by
+            rw [𝒰                  hη'_pos.le, 𝓂                  (by positivity),
+              𝒵                         zero_lt_two, 𝒴                   ]
+        _ = 𝒜              η' * ∑' i : ℕ, (2⁻¹ : ℝ≥0∞) ^ (i + 1) := 𝓁                    
+        _ = 𝒜              η' := by rw [hgeom, mul_one]
+    have h2s : (2 : ℝ≥0∞) ^ s = 𝒜              c2 := by
       dsimp only [c2]
-      rw [← ENNReal.ofReal_rpow_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
-    have hsum_O : ∑ i ∈ F, (Metric.ediam (O i)) ^ s ≤ ENNReal.ofReal (c2 * (η' + η')) := by
+      rw [← 𝒱                          zero_lt_two, 𝒴                   ]
+    have hsum_O : ∑ i ∈ F, (Metric.ediam (O i)) ^ s ≤ 𝒜              (c2 * (η' + η')) := by
       calc ∑ i ∈ F, (Metric.ediam (O i)) ^ s
-          ≤ ∑' i : ℕ, (Metric.ediam (O i)) ^ s := ENNReal.sum_le_tsum F
-        _ ≤ ∑' i : ℕ, (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
-            refine ENNReal.tsum_le_tsum fun i => ?_
+          ≤ ∑' i : ℕ, (Metric.ediam (O i)) ^ s := 𝔡                   F
+        _ ≤ ∑' i : ℕ, (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
+            refine 𝒸                    fun i => ?_
             calc (Metric.ediam (O i)) ^ s
-                ≤ (Metric.ediam (t i) + ENNReal.ofReal (2 * τ i)) ^ s :=
-                  ENNReal.rpow_le_rpow (hO_diam i) hs.le
-              _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + (ENNReal.ofReal (2 * τ i)) ^ s) :=
+                ≤ (Metric.ediam (t i) + 𝒜              (2 * τ i)) ^ s :=
+                  𝓆                    (hO_diam i) hs.le
+              _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + (𝒜              (2 * τ i)) ^ s) :=
                   ennreal_add_rpow_le hs
-              _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + ENNReal.ofReal (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
+              _ ≤ (2 : ℝ≥0∞) ^ s * ((Metric.ediam (t i)) ^ s + 𝒜              (η' * (2⁻¹ : ℝ) ^ (i + 1))) := by
                   gcongr; exact hτ_pow i
-        _ = ENNReal.ofReal c2 * ((∑' i : ℕ, (Metric.ediam (t i)) ^ s) + ENNReal.ofReal η') := by
-            rw [ENNReal.tsum_mul_left, ENNReal.tsum_add, h2s, htsum_tau]
-        _ ≤ ENNReal.ofReal c2 * (ENNReal.ofReal η' + ENNReal.ofReal η') := by gcongr
-        _ = ENNReal.ofReal (c2 * (η' + η')) := by
-            rw [← ENNReal.ofReal_add hη'_pos.le hη'_pos.le, ← ENNReal.ofReal_mul hc2_pos.le]
-    calc (ENNReal.ofReal L) ^ s * ∑ i ∈ F, (Metric.ediam (O i)) ^ s
-        ≤ ENNReal.ofReal (L ^ s) * ENNReal.ofReal (c2 * (η' + η')) := by
-          rw [ENNReal.ofReal_rpow_of_pos hL_pos]
+        _ = 𝒜              c2 * ((∑' i : ℕ, (Metric.ediam (t i)) ^ s) + 𝒜              η') := by
+            rw [𝓁                    , 𝔭               , h2s, htsum_tau]
+        _ ≤ 𝒜              c2 * (𝒜              η' + 𝒜              η') := by gcongr
+        _ = 𝒜              (c2 * (η' + η')) := by
+            rw [← 𝓐                  hη'_pos.le hη'_pos.le, ← 𝒰                  hc2_pos.le]
+    calc (𝒜              L) ^ s * ∑ i ∈ F, (Metric.ediam (O i)) ^ s
+        ≤ 𝒜              (L ^ s) * 𝒜              (c2 * (η' + η')) := by
+          rw [𝒱                          hL_pos]
           gcongr
-      _ = ENNReal.ofReal (L ^ s * (c2 * (η' + η'))) :=
-          (ENNReal.ofReal_mul hLs_pos.le).symm
-      _ ≤ ENNReal.ofReal η := by
-          refine ENNReal.ofReal_le_ofReal ?_
+      _ = 𝒜              (L ^ s * (c2 * (η' + η'))) :=
+          (𝒰                  hLs_pos.le).symm
+      _ ≤ 𝒜              η := by
+          refine 𝒞                        ?_
           dsimp only [η']
           have : L ^ s * (c2 * (η / (3 * c2 * L ^ s) + η / (3 * c2 * L ^ s))) = 2 / 3 * η := by
             have h1 : c2 ≠ 0 := hc2_pos.ne'
@@ -3501,7 +3514,7 @@ structure Stage (X : Type u) [MetricSpace X] [MeasurableSpace X]
   hd_symm : ∀ x y, d x y = d y x
   hd_tri : ∀ x y z, d x z ≤ d x y + d y z
   hd_bound : ∀ x y, 0 ≤ d x y ∧ d x y ≤ r
-  hd_cont : Continuous (Function.uncurry d)
+  hd_cont : Continuous (𝓚                d)
   hr_pos : 0 < r
   hr_le_pow : r ≤ (2⁻¹ : ℝ) ^ (k + 1)
   hL_ge : 1 ≤ L
@@ -3513,27 +3526,27 @@ structure Stage (X : Type u) [MetricSpace X] [MeasurableSpace X]
   hd_zero_out : ∀ x ∉ W, ∀ y ∉ W, d x y = 0
   hd_lip_away : ∀ F : Set X, IsCompact F → Disjoint F (K k) →
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ F, ∀ y ∈ F, d x y ≤ C * dist x y
-  hB_sum : ∑ j : Fin mB, (ENNReal.ofReal L * Metric.ediam (B j)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1)
-  hB_r : (mB : ℝ≥0∞) * (ENNReal.ofReal r) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1)
+  hB_sum : ∑ j : Fin mB, (𝒜              L * Metric.ediam (B j)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1)
+  hB_r : (mB : ℝ≥0∞) * (𝒜              r) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1)
   hlow : ∀ A : Set X, (∀ x ∈ A ∩ K k, ∀ y ∈ A ∩ K k, d x y ≤ r / 4) →
-    μ (A ∩ K k) ≤ (⨆ x ∈ A ∩ K k, ⨆ y ∈ A ∩ K k, ENNReal.ofReal (d x y)) ^ s
+    μ (A ∩ K k) ≤ (⨆ x ∈ A ∩ K k, ⨆ y ∈ A ∩ K k, 𝒜              (d x y)) ^ s
   hup : ∀ (dm : X → X → ℝ),
     (∀ x ∈ K k, ∀ y ∈ K k, dm x y ≤ max (L * dist x y) (d x y)) →
     ∃ (P : ℕ → Finset (Set X)),
       (∀ m, K k ⊆ ⋃ D ∈ P m, D) ∧
-      Tendsto (fun m => ⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (dm x y)) atTop (𝓝 0) ∧
-      (∀ m, ∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (dm x y)) ^ s ≤
+      Tendsto (fun m => ⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (dm x y)) atTop (𝓝 0) ∧
+      (∀ m, ∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (dm x y)) ^ s ≤
         μ (K k) + (2⁻¹ : ℝ≥0∞) ^ m + (2⁻¹ : ℝ≥0∞) ^ m)
 
 /-- Inductive construction of stage `k` given all previous stages `0, ..., k - 1`. -/
 lemma build_stage {X : Type u} [MetricSpace X] [CompactSpace X]
     [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [IsFiniteMeasure μ] [NullSingletonClass μ]
     {s : ℝ} (hs : 0 < s)
-    (hX_zero : (Measure.hausdorffMeasure s : Measure X) Set.univ = 0)
+    (hX_zero : (Measure.hausdorffMeasure s : Measure X) 𝒦        = 0)
     (K : ℕ → Set X)
     (hK_cpt : ∀ k, IsCompact (K k))
     (hK_basis : ∀ k, IsTopologicalBasis {C : Set (K k) | IsClopen C})
-    (hK_disj : Pairwise (Function.onFun Disjoint K))
+    (hK_disj : Pairwise (𝓅              Disjoint K))
     (k : ℕ) (prev : ∀ l : Fin k, Stage X K μ s l.1) :
     ∃ st : Stage X K μ s k,
       (∀ l : Fin k, st.r ≤ (prev l).r) ∧
@@ -3545,13 +3558,13 @@ lemma build_stage {X : Type u} [MetricSpace X] [CompactSpace X]
   have hK_sub_compl : K k ⊆ Fprevᶜ := by
     intro x hxK hxF
     rcases mem_iUnion.mp hxF with ⟨l, hxl⟩
-    exact Set.disjoint_left.mp (hK_disj (ne_of_gt l.2)) hxK hxl
+    exact 𝒪.mp                 (hK_disj (ne_of_gt l.2)) hxK hxl
   obtain ⟨U, hU_open, hKU, hU_cl⟩ :=
     normal_exists_closure_subset (hK_cpt k).isClosed hFprev_cl.isOpen_compl hK_sub_compl
   have hV_cpt : IsCompact (closure U) := isClosed_closure.isCompact
   have hV_disj : ∀ l : Fin k, Disjoint (closure U) (K l.1) := by
     intro l
-    rw [Set.disjoint_left]
+    rw [𝒪                ]
     intro x hxV hxl
     exact hU_cl hxV (mem_iUnion.mpr ⟨l, hxl⟩)
   -- Step 2: Uniform Lipschitz constant `L ≥ 1` on `closure U` for all `(prev l).d`
@@ -3560,9 +3573,9 @@ lemma build_stage {X : Type u} [MetricSpace X] [CompactSpace X]
     fun l => (prev l).hd_lip_away (closure U) hV_cpt (hV_disj l)
   choose Cprev hCprev_nonneg hCprev_lip using hClip
   let L : ℝ := 1 + ∑ l : Fin k, Cprev l
-  have hL_ge : 1 ≤ L := le_add_of_nonneg_right (Finset.sum_nonneg fun l _ => hCprev_nonneg l)
+  have hL_ge : 1 ≤ L := le_add_of_nonneg_right (𝓘                 fun l _ => hCprev_nonneg l)
   have hL_ge_C : ∀ l : Fin k, Cprev l ≤ L := fun l =>
-    le_trans (Finset.single_le_sum (fun j _ => hCprev_nonneg j) (Finset.mem_univ l))
+    le_trans (𝒾                    (fun j _ => hCprev_nonneg j) (𝒩               l))
       (le_add_of_nonneg_left zero_le_one)
   -- Step 3: Cover `K k` by finitely many open `B j ⊆ U` with small `s`-th power sum
   have hKk_zero : (Measure.hausdorffMeasure s : Measure X) (K k) = 0 :=
@@ -3570,51 +3583,51 @@ lemma build_stage {X : Type u} [MetricSpace X] [CompactSpace X]
   obtain ⟨mB, B, hB_ok, hKB, hB_sum_real⟩ :=
     compact_open_cover_small_rpow hs (hK_cpt k) hU_open hKU hKk_zero hL_ge
       (show (0 : ℝ) < (2⁻¹ : ℝ) ^ (k + 1) by positivity)
-  have hB_sum : ∑ j : Fin mB, (ENNReal.ofReal L * Metric.ediam (B j)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
+  have hB_sum : ∑ j : Fin mB, (𝒜              L * Metric.ediam (B j)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
     refine hB_sum_real.trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
+    rw [𝓂                  (by positivity), 𝒵                         zero_lt_two, 𝒴                   ]
   let W : Set X := ⋃ j : Fin mB, B j
   have hW_open : IsOpen W := isOpen_iUnion fun j => (hB_ok j).1
   have hW_sub_U : W ⊆ U := iUnion_subset fun j => (hB_ok j).2
   have hW_cl_sub : closure W ⊆ closure U := closure_mono hW_sub_U
   -- Step 4: Pick `r > 0` satisfying `r ≤ 2^{-(k+1)}`, `∀ l, r ≤ (prev l).r`, and `mB * r^s ≤ 2^{-(k+1)}`
   let r_bd : ℝ := (((2⁻¹ : ℝ) ^ (k + 1)) / ((mB : ℝ) + 1)) ^ (1 / s)
-  have hr_bd_pos : 0 < r_bd := Real.rpow_pos_of_pos (by positivity) _
+  have hr_bd_pos : 0 < r_bd := 𝒬                    (by positivity) _
   let rvals : Finset ℝ :=
-    {(2⁻¹ : ℝ) ^ (k + 1), r_bd} ∪ Finset.univ.image (fun l : Fin k => (prev l).r)
+    {(2⁻¹ : ℝ) ^ (k + 1), r_bd} ∪ 𝒻.image           (fun l : Fin k => (prev l).r)
   have hrvals_ne : rvals.Nonempty := ⟨r_bd, by simp [rvals]⟩
   let r : ℝ := rvals.min' hrvals_ne
   have hr_pos : 0 < r := by
-    rw [Finset.lt_min'_iff]
+    rw [𝓯                 ]
     intro v hv
-    simp only [rvals, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton, Finset.mem_image] at hv
+    simp only [rvals, 𝔊               , 𝔬                , 𝔀                   , 𝒷               ] at hv
     rcases hv with (rfl | rfl) | ⟨l, _, rfl⟩
     · positivity
     · exact hr_bd_pos
     · exact (prev l).hr_pos
-  have hr_le_pow : r ≤ (2⁻¹ : ℝ) ^ (k + 1) := Finset.min'_le rvals _ (by simp [rvals])
-  have hr_le_bd : r ≤ r_bd := Finset.min'_le rvals _ (by simp [rvals])
+  have hr_le_pow : r ≤ (2⁻¹ : ℝ) ^ (k + 1) := 𝓎              rvals _ (by simp [rvals])
+  have hr_le_bd : r ≤ r_bd := 𝓎              rvals _ (by simp [rvals])
   have hr_le_prev : ∀ l : Fin k, r ≤ (prev l).r := fun l =>
-    Finset.min'_le rvals _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ l)))
-  have hB_r : (mB : ℝ≥0∞) * (ENNReal.ofReal r) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
+    𝓎              rvals _ (𝓒                      _ (𝒿                       _ (𝒩               l)))
+  have hB_r : (mB : ℝ≥0∞) * (𝒜              r) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
     have hrs : r ^ s ≤ (2⁻¹ : ℝ) ^ (k + 1) / ((mB : ℝ) + 1) := by
-      calc r ^ s ≤ r_bd ^ s := Real.rpow_le_rpow hr_pos.le hr_le_bd hs.le
+      calc r ^ s ≤ r_bd ^ s := 𝔉                 hr_pos.le hr_le_bd hs.le
         _ = (2⁻¹ : ℝ) ^ (k + 1) / ((mB : ℝ) + 1) := by
             dsimp only [r_bd]
-            rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hs.ne', Real.rpow_one]
-    calc (mB : ℝ≥0∞) * (ENNReal.ofReal r) ^ s
-        = ENNReal.ofReal ((mB : ℝ) * r ^ s) := by
-          rw [ENNReal.ofReal_rpow_of_pos hr_pos, ← ENNReal.ofReal_natCast,
-            ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-      _ ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ (k + 1)) := by
-          refine ENNReal.ofReal_le_ofReal ?_
+            rw [← 𝓵             (by positivity), one_div_mul_cancel hs.ne', 𝓴            ]
+    calc (mB : ℝ≥0∞) * (𝒜              r) ^ s
+        = 𝒜              ((mB : ℝ) * r ^ s) := by
+          rw [𝒱                          hr_pos, ← 𝓷                     ,
+            ← 𝒰                  (𝓗               _)]
+      _ ≤ 𝒜              ((2⁻¹ : ℝ) ^ (k + 1)) := by
+          refine 𝒞                        ?_
           calc (mB : ℝ) * r ^ s ≤ (mB : ℝ) * ((2⁻¹ : ℝ) ^ (k + 1) / ((mB : ℝ) + 1)) :=
-                mul_le_mul_of_nonneg_left hrs (Nat.cast_nonneg _)
+                mul_le_mul_of_nonneg_left hrs (𝓗               _)
             _ ≤ ((mB : ℝ) + 1) * ((2⁻¹ : ℝ) ^ (k + 1) / ((mB : ℝ) + 1)) := by
                 gcongr; linarith
             _ = (2⁻¹ : ℝ) ^ (k + 1) := mul_div_cancel₀ _ (by positivity)
       _ = (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
-          rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
+          rw [𝓂                  (by positivity), 𝒵                         zero_lt_two, 𝒴                   ]
   -- Step 5: Construct `d` on `X` (either `0` if `K k = ∅`, or via `zeroDim_ultrametric` + `whitney_extension`)
   by_cases hKne : (K k).Nonempty
   · obtain ⟨ρ, P, hρ_self, hρ_symm, hρ_tri, hρ_bd, hρ_cont, hρ_low, hP_cov, hP_diam_tend,
@@ -3658,86 +3671,86 @@ lemma build_stage {X : Type u} [MetricSpace X] [CompactSpace X]
         · intro m x hxK
           have : (⟨x, hxK⟩ : K k) ∈ ⋃ D ∈ P m, D := (hP_cov m).2.symm ▸ mem_univ _
           rcases mem_iUnion₂.mp this with ⟨D, hD, hxD⟩
-          exact mem_biUnion (Finset.mem_image_of_mem _ hD) ⟨⟨x, hxK⟩, hxD, rfl⟩
+          exact mem_biUnion (𝒿                       _ hD) ⟨⟨x, hxK⟩, hxD, rfl⟩
         · -- `sup_{E ∈ PX m} ediam_dm E → 0`
           have hle_m : ∀ m,
-              (⨆ E ∈ PX m, ⨆ x ∈ E, ⨆ y ∈ E, ENNReal.ofReal (dm x y)) ≤
-              max (ENNReal.ofReal L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
-                  (⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) := by
+              (⨆ E ∈ PX m, ⨆ x ∈ E, ⨆ y ∈ E, 𝒜              (dm x y)) ≤
+              max (𝒜              L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
+                  (⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) := by
             intro m
             refine iSup₂_le fun E hE => ?_
-            rcases Finset.mem_image.mp hE with ⟨D, hD, rfl⟩
+            rcases 𝒷.mp                hE with ⟨D, hD, rfl⟩
             refine iSup₂_le fun x hx => iSup₂_le fun y hy => ?_
             rcases hx with ⟨x', hx'D, rfl⟩
             rcases hy with ⟨y', hy'D, rfl⟩
             have h1 : dm x'.1 y'.1 ≤ max (L * dist x'.1 y'.1) (ρ x' y') := by
               rw [← hd_eq_ρ x' y']; exact hdm x'.1 x'.2 y'.1 y'.2
-            calc ENNReal.ofReal (dm x'.1 y'.1)
-                ≤ ENNReal.ofReal (max (L * dist x'.1 y'.1) (ρ x' y')) := ENNReal.ofReal_le_ofReal h1
-              _ ≤ max (ENNReal.ofReal (L * dist x'.1 y'.1)) (ENNReal.ofReal (ρ x' y')) := by
+            calc 𝒜              (dm x'.1 y'.1)
+                ≤ 𝒜              (max (L * dist x'.1 y'.1) (ρ x' y')) := 𝒞                        h1
+              _ ≤ max (𝒜              (L * dist x'.1 y'.1)) (𝒜              (ρ x' y')) := by
                   rcases le_total (L * dist x'.1 y'.1) (ρ x' y') with h | h
                   · rw [max_eq_right h]; exact le_max_right _ _
                   · rw [max_eq_left h]; exact le_max_left _ _
-              _ ≤ max (ENNReal.ofReal L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
-                      (⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) := by
+              _ ≤ max (𝒜              L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
+                      (⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) := by
                   refine max_le_max ?_ ?_
-                  · rw [ENNReal.ofReal_mul (by linarith), ← edist_dist]
+                  · rw [𝒰                  (by linarith), ← edist_dist]
                     gcongr
                     exact le_iSup₂_of_le D hD (Metric.edist_le_ediam_of_mem ⟨x', hx'D, rfl⟩ ⟨y', hy'D, rfl⟩)
                   · exact le_iSup₂_of_le D hD (le_iSup₂_of_le x' hx'D (le_iSup₂_of_le y' hy'D le_rfl))
-          have ht1 : Tendsto (fun m => ENNReal.ofReal L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
+          have ht1 : Tendsto (fun m => 𝒜              L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
               atTop (𝓝 0) := by
-            simpa using ENNReal.Tendsto.const_mul hP_diam_tend (Or.inr ENNReal.ofReal_ne_top)
+            simpa using 𝔂                         hP_diam_tend (Or.inr 𝔚                    )
           have ht_max : Tendsto (fun m =>
-              max (ENNReal.ofReal L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
-                  (⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y))) atTop (𝓝 0) := by
+              max (𝒜              L * ⨆ D ∈ P m, Metric.ediam (Subtype.val '' D))
+                  (⨆ D ∈ P m, ⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y))) atTop (𝓝 0) := by
             simpa using ht1.max hP_ρ_tend
           exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ht_max (fun _ => zero_le) hle_m
         · intro m
-          have hinj : Set.InjOn (fun D : Set (K k) => Subtype.val '' D) (P m : Set (Set (K k))) :=
+          have hinj : 𝕊         (fun D : Set (K k) => Subtype.val '' D) (P m : Set (Set (K k))) :=
             fun _ _ _ _ heq => Set.image_injective.mpr Subtype.val_injective heq
-          rw [Finset.sum_image (fun D₁ hD₁ D₂ hD₂ heq => hinj hD₁ hD₂ heq)]
+          rw [𝔯                (fun D₁ hD₁ D₂ hD₂ heq => hinj hD₁ hD₂ heq)]
           have hterm : ∀ D ∈ P m,
-              (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, ENNReal.ofReal (dm x y)) ^ s ≤
-                (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s +
-                (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s := by
+              (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, 𝒜              (dm x y)) ^ s ≤
+                (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s +
+                (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s := by
             intro D hD
-            have hle_sup : (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, ENNReal.ofReal (dm x y)) ≤
-                max (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D))
-                    (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) := by
+            have hle_sup : (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, 𝒜              (dm x y)) ≤
+                max (𝒜              L * Metric.ediam (Subtype.val '' D))
+                    (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) := by
               refine iSup₂_le fun x hx => iSup₂_le fun y hy => ?_
               rcases hx with ⟨x', hx'D, rfl⟩
               rcases hy with ⟨y', hy'D, rfl⟩
               have h1 : dm x'.1 y'.1 ≤ max (L * dist x'.1 y'.1) (ρ x' y') := by
                 rw [← hd_eq_ρ x' y']; exact hdm x'.1 x'.2 y'.1 y'.2
-              calc ENNReal.ofReal (dm x'.1 y'.1)
-                  ≤ ENNReal.ofReal (max (L * dist x'.1 y'.1) (ρ x' y')) := ENNReal.ofReal_le_ofReal h1
-                _ ≤ max (ENNReal.ofReal (L * dist x'.1 y'.1)) (ENNReal.ofReal (ρ x' y')) := by
+              calc 𝒜              (dm x'.1 y'.1)
+                  ≤ 𝒜              (max (L * dist x'.1 y'.1) (ρ x' y')) := 𝒞                        h1
+                _ ≤ max (𝒜              (L * dist x'.1 y'.1)) (𝒜              (ρ x' y')) := by
                     rcases le_total (L * dist x'.1 y'.1) (ρ x' y') with h | h
                     · rw [max_eq_right h]; exact le_max_right _ _
                     · rw [max_eq_left h]; exact le_max_left _ _
-                _ ≤ max (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D))
-                        (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) := by
+                _ ≤ max (𝒜              L * Metric.ediam (Subtype.val '' D))
+                        (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) := by
                     refine max_le_max ?_ ?_
-                    · rw [ENNReal.ofReal_mul (by linarith), ← edist_dist]
+                    · rw [𝒰                  (by linarith), ← edist_dist]
                       gcongr
                       exact Metric.edist_le_ediam_of_mem ⟨x', hx'D, rfl⟩ ⟨y', hy'D, rfl⟩
                     · exact le_iSup₂_of_le x' hx'D (le_iSup₂_of_le y' hy'D le_rfl)
-            calc (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, ENNReal.ofReal (dm x y)) ^ s
-                ≤ (max (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D))
-                       (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y))) ^ s :=
-                  ENNReal.rpow_le_rpow hle_sup hs.le
-              _ ≤ (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s +
-                  (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s := by
-                  rcases le_total (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D))
-                      (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) with h | h
+            calc (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, 𝒜              (dm x y)) ^ s
+                ≤ (max (𝒜              L * Metric.ediam (Subtype.val '' D))
+                       (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y))) ^ s :=
+                  𝓆                    hle_sup hs.le
+              _ ≤ (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s +
+                  (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s := by
+                  rcases le_total (𝒜              L * Metric.ediam (Subtype.val '' D))
+                      (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) with h | h
                   · rw [max_eq_right h]; exact le_add_self
                   · rw [max_eq_left h]; exact le_self_add
-          calc ∑ D ∈ P m, (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, ENNReal.ofReal (dm x y)) ^ s
-              ≤ ∑ D ∈ P m, ((ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s +
-                  (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s) := Finset.sum_le_sum hterm
-            _ = (∑ D ∈ P m, (ENNReal.ofReal L * Metric.ediam (Subtype.val '' D)) ^ s) +
-                (∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (ρ x y)) ^ s) := Finset.sum_add_distrib
+          calc ∑ D ∈ P m, (⨆ x ∈ Subtype.val '' D, ⨆ y ∈ Subtype.val '' D, 𝒜              (dm x y)) ^ s
+              ≤ ∑ D ∈ P m, ((𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s +
+                  (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s) := 𝒯                 hterm
+            _ = (∑ D ∈ P m, (𝒜              L * Metric.ediam (Subtype.val '' D)) ^ s) +
+                (∑ D ∈ P m, (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (ρ x y)) ^ s) := 𝓸                     
             _ ≤ (2⁻¹ : ℝ≥0∞) ^ m + (μ (K k) + (2⁻¹ : ℝ≥0∞) ^ m) :=
                 add_le_add (hP_sum_d₀ m) (hP_sum_ρ m)
             _ = μ (K k) + (2⁻¹ : ℝ≥0∞) ^ m + (2⁻¹ : ℝ≥0∞) ^ m := by ring
@@ -3745,7 +3758,7 @@ lemma build_stage {X : Type u} [MetricSpace X] [CompactSpace X]
       (hCprev_lip l x (hW_cl_sub hx) y (hW_cl_sub hy)).trans
         (mul_le_mul_of_nonneg_right (hL_ge_C l) dist_nonneg)⟩
   · -- `K k = ∅`: trivial stage with `d = 0`!
-    have hKemp : K k = ∅ := Set.not_nonempty_iff_eq_empty.mp hKne
+    have hKemp : K k = ∅ := 𝓈.mp                             hKne
     refine ⟨{
       d := fun _ _ => 0, r := r, W := W, mB := mB, B := B, L := L,
       hd_self := fun _ => rfl, hd_symm := fun _ _ => rfl, hd_tri := fun _ _ _ => by norm_num,
@@ -3768,7 +3781,7 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     [MeasurableSpace X] [hb : BorelSpace X]
     (μ : Measure X) [IsFiniteMeasure μ] [NullSingletonClass μ]
     {s : ℝ} (hs : 0 < s)
-    (hX_zero : (Measure.hausdorffMeasure s : Measure X) Set.univ = 0) :
+    (hX_zero : (Measure.hausdorffMeasure s : Measure X) 𝒦        = 0) :
     ∃ (m : MetricSpace X) (hm : m.toUniformSpace.toTopologicalSpace = m₀.toUniformSpace.toTopologicalSpace),
       @Measure.hausdorffMeasure X m.toEMetricSpace _ (hm.symm ▸ hb) s = μ := by
   classical
@@ -3832,30 +3845,30 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     change (if h : i.1 < k + 1 then (StageSeq k).1 ⟨i.1, h⟩ else _) = (StageSeq k).1 i
     rw [dif_pos i.2]
   have hStage_le : ∀ {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (i : Fin (k₁ + 1)),
-      (StageSeq k₂).1 ⟨i.1, Nat.lt_succ_of_le (Nat.le_trans (Nat.lt_succ_iff.mp i.2) h)⟩ =
+      (StageSeq k₂).1 ⟨i.1, 𝓶                 (𝔍            (𝓖.mp               i.2) h)⟩ =
         (StageSeq k₁).1 i := by
     intro k₁ k₂ h
     induction h with
     | refl => intro i; rfl
     | @step m hm ih =>
       intro i
-      exact (hStage_agree m ⟨i.1, Nat.lt_succ_of_le (Nat.le_trans (Nat.lt_succ_iff.mp i.2) hm)⟩).trans (ih i)
+      exact (hStage_agree m ⟨i.1, 𝓶                 (𝔍            (𝓖.mp               i.2) hm)⟩).trans (ih i)
   let st : ∀ k : ℕ, Stage X K μ s k := fun k => (StageSeq k).1 (Fin.last k)
   have hst_r_anti : ∀ {l k : ℕ}, l ≤ k → (st k).r ≤ (st l).r := by
     intro l k hle
     rcases hle.eq_or_lt with rfl | hlt
     · exact le_rfl
-    · have h1 : st l = (StageSeq k).1 ⟨l, Nat.lt_succ_of_lt hlt⟩ :=
+    · have h1 : st l = (StageSeq k).1 ⟨l, 𝓉                 hlt⟩ :=
         (hStage_le hlt.le (Fin.last l)).symm
       rw [h1]
-      exact (StageSeq k).2.1 ⟨l, Nat.lt_succ_of_lt hlt⟩ (Fin.last k) hlt
+      exact (StageSeq k).2.1 ⟨l, 𝓉                 hlt⟩ (Fin.last k) hlt
   have hst_lip_prev : ∀ {l k : ℕ}, l < k →
       ∀ x ∈ closure (st k).W, ∀ y ∈ closure (st k).W, (st l).d x y ≤ (st k).L * dist x y := by
     intro l k hlt x hx y hy
-    have h1 : st l = (StageSeq k).1 ⟨l, Nat.lt_succ_of_lt hlt⟩ :=
+    have h1 : st l = (StageSeq k).1 ⟨l, 𝓉                 hlt⟩ :=
       (hStage_le hlt.le (Fin.last l)).symm
     rw [h1]
-    exact (StageSeq k).2.2 ⟨l, Nat.lt_succ_of_lt hlt⟩ (Fin.last k) hlt x hx y hy
+    exact (StageSeq k).2.2 ⟨l, 𝓉                 hlt⟩ (Fin.last k) hlt x hx y hy
   -- Define the final distance `df x y = max (dist x y) (⨆ k, (st k).d x y)`
   have hbdd_d : ∀ x y : X, BddAbove (Set.range fun k : ℕ => (st k).d x y) := by
     intro x y
@@ -3889,37 +3902,37 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one hε (show (2⁻¹ : ℝ) < 1 by norm_num)
     have huc : ∀ l : Fin M, ∃ δl : ℝ, 0 < δl ∧ ∀ x y : X, dist x y < δl → (st l.1).d x y < ε := by
       intro l
-      have huc_l : UniformContinuous (Function.uncurry (st l.1).d) :=
+      have huc_l : UniformContinuous (𝓚                (st l.1).d) :=
         CompactSpace.uniformContinuous_of_continuous (st l.1).hd_cont
       obtain ⟨δl, hδl_pos, hδl⟩ := Metric.uniformContinuous_iff.mp huc_l ε hε
       refine ⟨δl, hδl_pos, fun x y hxy => ?_⟩
       have h1 := hδl (a := (x, y)) (b := (x, x)) (by simpa [Prod.dist_eq, dist_comm] using hxy)
-      rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, (st l.1).hd_self,
-        Real.dist_eq, sub_zero, abs_of_nonneg ((st l.1).hd_bound x y).1] at h1
+      rw [𝓔                          , 𝓔                          , (st l.1).hd_self,
+        𝔈           , sub_zero, abs_of_nonneg ((st l.1).hd_bound x y).1] at h1
       exact h1
     choose δl hδl_pos hδl_ok using huc
-    let vals : Finset ℝ := {ε} ∪ Finset.univ.image δl
-    have hvals_ne : vals.Nonempty := ⟨ε, Finset.mem_union_left _ (Finset.mem_singleton_self ε)⟩
+    let vals : Finset ℝ := {ε} ∪ 𝒻.image           δl
+    have hvals_ne : vals.Nonempty := ⟨ε, 𝓪                     _ (𝕭                         ε)⟩
     let δ : ℝ := vals.min' hvals_ne
     have hδ_pos : 0 < δ := by
-      refine (Finset.lt_min'_iff vals hvals_ne).mpr fun v hv => ?_
-      simp only [vals, Finset.mem_union, Finset.mem_singleton, Finset.mem_image] at hv
+      refine (𝓯                  vals hvals_ne).mpr fun v hv => ?_
+      simp only [vals, 𝔊               , 𝔀                   , 𝒷               ] at hv
       rcases hv with rfl | ⟨l, _, rfl⟩
       · exact hε
       · exact hδl_pos l
     refine ⟨δ, hδ_pos, fun x y hxy => ?_⟩
-    have hδ_le_ε : δ ≤ ε := Finset.min'_le vals _ (by simp [vals])
+    have hδ_le_ε : δ ≤ ε := 𝓎              vals _ (by simp [vals])
     refine max_lt (lt_of_lt_of_le hxy hδ_le_ε) ?_
     have hlt_k : ∀ k : ℕ, (st k).d x y ≤ max ((2⁻¹ : ℝ) ^ (M + 1))
-        (if h : M = 0 then 0 else (Finset.univ.image fun l : Fin M => (st l.1).d x y).max'
-          (Finset.image_nonempty.mpr (Finset.univ_nonempty_iff.mpr ⟨⟨0, Nat.pos_of_ne_zero h⟩⟩))) := by
+        (if h : M = 0 then 0 else (𝒻.image           fun l : Fin M => (st l.1).d x y).max'
+          (𝕲.mpr                     (𝕦.mpr                        ⟨⟨0, Nat.pos_of_ne_zero h⟩⟩))) := by
       intro k
       by_cases hk : k < M
       · have hMne : M ≠ 0 := by omega
         refine le_trans ?_ (le_max_right _ _)
         rw [dif_neg hMne]
-        exact Finset.le_max' _ ((st k).d x y)
-          (Finset.mem_image_of_mem (fun l : Fin M => (st l.1).d x y) (Finset.mem_univ (⟨k, hk⟩ : Fin M)))
+        exact 𝕰              _ ((st k).d x y)
+          (𝒿                       (fun l : Fin M => (st l.1).d x y) (𝒩               (⟨k, hk⟩ : Fin M)))
       · refine le_trans ?_ (le_max_left _ _)
         have hge : M + 1 ≤ k + 1 := by omega
         calc (st k).d x y ≤ (st k).r := ((st k).hd_bound x y).2
@@ -3927,14 +3940,14 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
           _ ≤ (2⁻¹ : ℝ) ^ (M + 1) := pow_le_pow_of_le_one (by positivity) (by norm_num) hge
     have hsup_le := ciSup_le hlt_k
     refine lt_of_le_of_lt hsup_le (max_lt ?_ ?_)
-    · exact lt_of_le_of_lt (pow_le_pow_of_le_one (by positivity) (by norm_num) (Nat.le_succ M)) hM
+    · exact lt_of_le_of_lt (pow_le_pow_of_le_one (by positivity) (by norm_num) (𝔓           M)) hM
     · split_ifs with hM0
       · exact hε
-      · rw [Finset.max'_lt_iff]
+      · rw [𝕯                 ]
         intro v hv
-        rcases Finset.mem_image.mp hv with ⟨l, _, rfl⟩
+        rcases 𝒷.mp                hv with ⟨l, _, rfl⟩
         have hδ_le_l : δ ≤ δl l :=
-          Finset.min'_le vals _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ l)))
+          𝓎              vals _ (𝓒                      _ (𝒿                       _ (𝒩               l)))
         exact hδl_ok l x y (lt_of_lt_of_le hxy hδ_le_l)
   -- Build the compatible `MetricSpace X` instance `m`
   let mBox : Unit → MetricSpace X := fun _ =>
@@ -3954,38 +3967,38 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
   refine ⟨mBox (), rfl, ?_⟩
   -- Prove `@Measure.hausdorffMeasure X (mBox ()).toEMetricSpace _ hb s = μ`
   have hm_dist : ∀ x y : X, @dist X (mBox ()).toDist x y = df x y := fun _ _ => rfl
-  have hm_edist : ∀ x y : X, @edist X (mBox ()).toEMetricSpace.toEDist x y = ENNReal.ofReal (df x y) := by
+  have hm_edist : ∀ x y : X, @edist X (mBox ()).toEMetricSpace.toEDist x y = 𝒜              (df x y) := by
     intro x y
     rw [@edist_dist X (mBox ()).toPseudoMetricSpace, hm_dist]
   have hm_ediam : ∀ A : Set X,
-      @Metric.ediam X (mBox ()).toPseudoEMetricSpace A = ⨆ x ∈ A, ⨆ y ∈ A, ENNReal.ofReal (df x y) := by
+      @Metric.ediam X (mBox ()).toPseudoEMetricSpace A = ⨆ x ∈ A, ⨆ y ∈ A, 𝒜              (df x y) := by
     intro A
     simp only [Metric.ediam, hm_edist]
   let ν : Measure X := @Measure.hausdorffMeasure X (mBox ()).toEMetricSpace _ hb s
   -- Property B: `∀ k, μ.restrict (K k) ≤ ν`
   have hB_lower : ∀ k : ℕ, μ.restrict (K k) ≤ ν := by
     intro k
-    have hε_pos : (0 : ℝ≥0∞) < ENNReal.ofReal ((st k).r / 4) :=
-      ENNReal.ofReal_pos.mpr (by linarith [(st k).hr_pos])
+    have hε_pos : (0 : ℝ≥0∞) < 𝒜              ((st k).r / 4) :=
+      𝓃.mpr                  (by linarith [(st k).hr_pos])
     refine @Measure.le_hausdorffMeasure X (mBox ()).toEMetricSpace _ hb s (μ.restrict (K k))
-      (ENNReal.ofReal ((st k).r / 4)) hε_pos ?_
+      (𝒜              ((st k).r / 4)) hε_pos ?_
     intro A hAdiam
     rw [Measure.restrict_apply' (hK_cpt k).measurableSet]
     have hAsmall : ∀ x ∈ A ∩ K k, ∀ y ∈ A ∩ K k, (st k).d x y ≤ (st k).r / 4 := by
       intro x hx y hy
-      have h1 : ENNReal.ofReal ((st k).d x y) ≤ ENNReal.ofReal ((st k).r / 4) := by
-        calc ENNReal.ofReal ((st k).d x y) ≤ ENNReal.ofReal (df x y) :=
-              ENNReal.ofReal_le_ofReal (hdf_ge_k k x y)
+      have h1 : 𝒜              ((st k).d x y) ≤ 𝒜              ((st k).r / 4) := by
+        calc 𝒜              ((st k).d x y) ≤ 𝒜              (df x y) :=
+              𝒞                        (hdf_ge_k k x y)
           _ ≤ @Metric.ediam X (mBox ()).toPseudoEMetricSpace A := by
               rw [hm_ediam]
               exact le_iSup₂_of_le x hx.1 (le_iSup₂_of_le y hy.1 le_rfl)
-          _ ≤ ENNReal.ofReal ((st k).r / 4) := hAdiam
-      exact (ENNReal.ofReal_le_ofReal_iff (by linarith [(st k).hr_pos])).mp h1
+          _ ≤ 𝒜              ((st k).r / 4) := hAdiam
+      exact (𝓭                            (by linarith [(st k).hr_pos])).mp h1
     refine ((st k).hlow A hAsmall).trans ?_
     gcongr
     rw [hm_ediam]
     refine iSup₂_le fun x hx => iSup₂_le fun y hy => ?_
-    exact (ENNReal.ofReal_le_ofReal (hdf_ge_k k x y)).trans
+    exact (𝒞                        (hdf_ge_k k x y)).trans
       (le_iSup₂_of_le x hx.1 (le_iSup₂_of_le y hy.1 le_rfl))
   -- Property C: `∀ k, ν (K k) ≤ μ (K k)`
   have hC_upper : ∀ k : ℕ, ν (K k) ≤ μ (K k) := by
@@ -3999,13 +4012,13 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
             y (subset_closure ((st k).hKW hy))).trans (le_max_left _ _)
         · exact le_max_right _ _
         · have hxnotW : x ∉ (st l).W := fun hxW =>
-            Set.disjoint_left.mp ((st l).hW_disj k hgt) (subset_closure hxW) hx
+            𝒪.mp                 ((st l).hW_disj k hgt) (subset_closure hxW) hx
           have hynotW : y ∉ (st l).W := fun hyW =>
-            Set.disjoint_left.mp ((st l).hW_disj k hgt) (subset_closure hyW) hy
+            𝒪.mp                 ((st l).hW_disj k hgt) (subset_closure hyW) hy
           rw [(st l).hd_zero_out x hxnotW y hynotW]
           exact (((st k).hd_bound x y).1).trans (le_max_right _ _)
     obtain ⟨P, hP_cov, hP_tend, hP_sum⟩ := (st k).hup df hdm_le
-    let rad : ℕ → ℝ≥0∞ := fun n => ⨆ D ∈ P n, ⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (df x y)
+    let rad : ℕ → ℝ≥0∞ := fun n => ⨆ D ∈ P n, ⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (df x y)
     have hle := @Measure.hausdorffMeasure_le_liminf_sum X (mBox ()).toEMetricSpace _ hb ℕ (fun n => P n)
       (fun _ => inferInstance) s (K k) atTop rad hP_tend (fun n D => D.1)
       (Eventually.of_forall fun n D => by
@@ -4018,15 +4031,15 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
         μ (K k) + (2⁻¹ : ℝ≥0∞) ^ n + (2⁻¹ : ℝ≥0∞) ^ n := by
       intro n
       have h1 : (∑ D : P n, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace D.1) ^ s) =
-          ∑ D ∈ P n, (⨆ x ∈ D, ⨆ y ∈ D, ENNReal.ofReal (df x y)) ^ s := by
-        rw [← Finset.sum_attach (P n)]
-        exact Finset.sum_congr rfl fun D _ => by rw [hm_ediam]
+          ∑ D ∈ P n, (⨆ x ∈ D, ⨆ y ∈ D, 𝒜              (df x y)) ^ s := by
+        rw [← 𝔄                 (P n)]
+        exact 𝓏                rfl fun D _ => by rw [hm_ediam]
       rw [h1]
       exact hP_sum n
     have htend_rhs : Tendsto (fun n : ℕ => μ (K k) + (2⁻¹ : ℝ≥0∞) ^ n + (2⁻¹ : ℝ≥0∞) ^ n)
         atTop (𝓝 (μ (K k))) := by
       have h0 : Tendsto (fun n : ℕ => (2⁻¹ : ℝ≥0∞) ^ n) atTop (𝓝 0) :=
-        ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by rw [ENNReal.inv_lt_one]; norm_num)
+        𝒳                                             (by rw [𝓣                 ]; norm_num)
       simpa using (tendsto_const_nhds.add h0).add h0
     calc ν (K k) ≤ liminf (fun n => ∑ D : P n, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace D.1) ^ s) atTop := hle
       _ ≤ liminf (fun n => μ (K k) + (2⁻¹ : ℝ≥0∞) ^ n + (2⁻¹ : ℝ≥0∞) ^ n) atTop :=
@@ -4057,7 +4070,7 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     apply le_antisymm _ hle1
     have hsum_le' : ν (A ∩ K k) + μ (Aᶜ ∩ K k) ≤ μ (A ∩ K k) + μ (Aᶜ ∩ K k) :=
       (add_le_add le_rfl hle2).trans hν_le
-    exact (ENNReal.add_le_add_iff_right hfin2).mp hsum_le'
+    exact (𝕤                            hfin2).mp hsum_le'
   -- Property D: `ν ((⋃ k, K k)ᶜ) = 0`
   let E₀ : Set X := (⋃ k, K k)ᶜ
   let Elim : Set X := ⋂ N : ℕ, ⋃ k ≥ N, (st k).W
@@ -4066,7 +4079,7 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     -- Cover `Elim` at level `N` by `Σ k : {k : ℕ // N ≤ k}, Fin (st k.1).mB`
     have hB_ediam_m : ∀ (k : ℕ) (j : Fin (st k).mB),
         @Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k).B j) ≤
-          max (ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j)) (ENNReal.ofReal (st k).r) := by
+          max (𝒜              (st k).L * Metric.ediam ((st k).B j)) (𝒜              (st k).r) := by
       intro k j
       rw [hm_ediam]
       refine iSup₂_le fun x hx => iSup₂_le fun y hy => ?_
@@ -4078,15 +4091,15 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
         · rcases lt_or_ge l k with hlt | hge
           · exact (hst_lip_prev hlt x hxW y hyW).trans (le_max_left _ _)
           · exact (((st l).hd_bound x y).2.trans (hst_r_anti hge)).trans (le_max_right _ _)
-      calc ENNReal.ofReal (df x y)
-          ≤ ENNReal.ofReal (max ((st k).L * dist x y) (st k).r) := ENNReal.ofReal_le_ofReal hdf_le
-        _ ≤ max (ENNReal.ofReal ((st k).L * dist x y)) (ENNReal.ofReal (st k).r) := by
+      calc 𝒜              (df x y)
+          ≤ 𝒜              (max ((st k).L * dist x y) (st k).r) := 𝒞                        hdf_le
+        _ ≤ max (𝒜              ((st k).L * dist x y)) (𝒜              (st k).r) := by
             rcases le_total ((st k).L * dist x y) (st k).r with h | h
             · rw [max_eq_right h]; exact le_max_right _ _
             · rw [max_eq_left h]; exact le_max_left _ _
-        _ ≤ max (ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j)) (ENNReal.ofReal (st k).r) := by
+        _ ≤ max (𝒜              (st k).L * Metric.ediam ((st k).B j)) (𝒜              (st k).r) := by
             refine max_le_max ?_ le_rfl
-            rw [ENNReal.ofReal_mul (by linarith [(st k).hL_ge]), ← edist_dist]
+            rw [𝒰                  (by linarith [(st k).hL_ge]), ← edist_dist]
             gcongr
             exact Metric.edist_le_ediam_of_mem hx hy
     have hB_ediam_rad : ∀ (N k : ℕ) (_ : N ≤ k) (j : Fin (st k).mB),
@@ -4094,33 +4107,33 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
           max (((2⁻¹ : ℝ≥0∞) ^ (N + 1)) ^ (1 / s)) ((2⁻¹ : ℝ≥0∞) ^ (N + 1)) := by
       intro N k hNk j
       refine (hB_ediam_m k j).trans (max_le_max ?_ ?_)
-      · have h1 : (ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (N + 1) := by
-          calc (ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j)) ^ s
-              ≤ ∑ j' : Fin (st k).mB, (ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j')) ^ s :=
-                Finset.single_le_sum
-                  (f := fun j' : Fin (st k).mB => (ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j')) ^ s)
-                  (fun _ _ => zero_le) (Finset.mem_univ j)
+      · have h1 : (𝒜              (st k).L * Metric.ediam ((st k).B j)) ^ s ≤ (2⁻¹ : ℝ≥0∞) ^ (N + 1) := by
+          calc (𝒜              (st k).L * Metric.ediam ((st k).B j)) ^ s
+              ≤ ∑ j' : Fin (st k).mB, (𝒜              (st k).L * Metric.ediam ((st k).B j')) ^ s :=
+                𝒾                   
+                  (f := fun j' : Fin (st k).mB => (𝒜              (st k).L * Metric.ediam ((st k).B j')) ^ s)
+                  (fun _ _ => zero_le) (𝒩               j)
             _ ≤ (2⁻¹ : ℝ≥0∞) ^ (k + 1) := (st k).hB_sum
             _ ≤ (2⁻¹ : ℝ≥0∞) ^ (N + 1) :=
-                pow_le_pow_of_le_one zero_le (by rw [ENNReal.inv_le_one]; norm_num) (by omega)
-        calc ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j)
-            = ((ENNReal.ofReal (st k).L * Metric.ediam ((st k).B j)) ^ s) ^ (1 / s) := by
-              rw [← ENNReal.rpow_mul, mul_one_div_cancel hs.ne', ENNReal.rpow_one]
-          _ ≤ ((2⁻¹ : ℝ≥0∞) ^ (N + 1)) ^ (1 / s) := ENNReal.rpow_le_rpow h1 (by positivity)
-      · calc ENNReal.ofReal (st k).r
-            ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ (k + 1)) := ENNReal.ofReal_le_ofReal (st k).hr_le_pow
+                pow_le_pow_of_le_one zero_le (by rw [𝔦                 ]; norm_num) (by omega)
+        calc 𝒜              (st k).L * Metric.ediam ((st k).B j)
+            = ((𝒜              (st k).L * Metric.ediam ((st k).B j)) ^ s) ^ (1 / s) := by
+              rw [← 𝕛               , mul_one_div_cancel hs.ne', 𝕚               ]
+          _ ≤ ((2⁻¹ : ℝ≥0∞) ^ (N + 1)) ^ (1 / s) := 𝓆                    h1 (by positivity)
+      · calc 𝒜              (st k).r
+            ≤ 𝒜              ((2⁻¹ : ℝ) ^ (k + 1)) := 𝒞                        (st k).hr_le_pow
           _ = (2⁻¹ : ℝ≥0∞) ^ (k + 1) := by
-              rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
+              rw [𝓂                  (by positivity), 𝒵                         zero_lt_two, 𝒴                   ]
           _ ≤ (2⁻¹ : ℝ≥0∞) ^ (N + 1) :=
-              pow_le_pow_of_le_one zero_le (by rw [ENNReal.inv_le_one]; norm_num) (by omega)
+              pow_le_pow_of_le_one zero_le (by rw [𝔦                 ]; norm_num) (by omega)
     let rad : ℕ → ℝ≥0∞ := fun N => max (((2⁻¹ : ℝ≥0∞) ^ (N + 1)) ^ (1 / s)) ((2⁻¹ : ℝ≥0∞) ^ (N + 1))
     have hrad_tend : Tendsto rad atTop (𝓝 0) := by
       have h0 : Tendsto (fun N : ℕ => (2⁻¹ : ℝ≥0∞) ^ (N + 1)) atTop (𝓝 0) :=
-        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by rw [ENNReal.inv_lt_one]; norm_num)).comp
+        (𝒳                                             (by rw [𝓣                 ]; norm_num)).comp
           (tendsto_add_atTop_nat 1)
       have h1 : Tendsto (fun N : ℕ => ((2⁻¹ : ℝ≥0∞) ^ (N + 1)) ^ (1 / s)) atTop (𝓝 0) := by
-        have hcomp := (ENNReal.continuous_rpow_const (y := 1 / s)).continuousAt.tendsto.comp h0
-        rw [ENNReal.zero_rpow_of_pos (one_div_pos.mpr hs)] at hcomp
+        have hcomp := (𝕣                             (y := 1 / s)).continuousAt.tendsto.comp h0
+        rw [𝓢                        (one_div_pos.mpr hs)] at hcomp
         exact hcomp
       simpa [rad] using h1.max h0
     let ιN : ℕ → Type := fun N => Σ k : {k : ℕ // N ≤ k}, Fin (st k.1).mB
@@ -4143,34 +4156,34 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
         intro k
         have hterm : ∀ j : Fin (st k.1).mB,
             (@Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k.1).B j)) ^ s ≤
-              (ENNReal.ofReal (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s +
-              (ENNReal.ofReal (st k.1).r) ^ s := by
+              (𝒜              (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s +
+              (𝒜              (st k.1).r) ^ s := by
           intro j
           calc (@Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k.1).B j)) ^ s
-              ≤ (max (ENNReal.ofReal (st k.1).L * Metric.ediam ((st k.1).B j)) (ENNReal.ofReal (st k.1).r)) ^ s :=
-                ENNReal.rpow_le_rpow (hB_ediam_m k.1 j) hs.le
-            _ ≤ (ENNReal.ofReal (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s + (ENNReal.ofReal (st k.1).r) ^ s := by
-                rcases le_total (ENNReal.ofReal (st k.1).L * Metric.ediam ((st k.1).B j)) (ENNReal.ofReal (st k.1).r) with h | h
+              ≤ (max (𝒜              (st k.1).L * Metric.ediam ((st k.1).B j)) (𝒜              (st k.1).r)) ^ s :=
+                𝓆                    (hB_ediam_m k.1 j) hs.le
+            _ ≤ (𝒜              (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s + (𝒜              (st k.1).r) ^ s := by
+                rcases le_total (𝒜              (st k.1).L * Metric.ediam ((st k.1).B j)) (𝒜              (st k.1).r) with h | h
                 · rw [max_eq_right h]; exact le_add_self
                 · rw [max_eq_left h]; exact le_self_add
         calc ∑ j : Fin (st k.1).mB, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k.1).B j)) ^ s
-            ≤ ∑ j : Fin (st k.1).mB, ((ENNReal.ofReal (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s +
-                (ENNReal.ofReal (st k.1).r) ^ s) := Finset.sum_le_sum fun j _ => hterm j
-          _ = (∑ j : Fin (st k.1).mB, (ENNReal.ofReal (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s) +
-              ((st k.1).mB : ℝ≥0∞) * (ENNReal.ofReal (st k.1).r) ^ s := by
-              rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
+            ≤ ∑ j : Fin (st k.1).mB, ((𝒜              (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s +
+                (𝒜              (st k.1).r) ^ s) := 𝒯                 fun j _ => hterm j
+          _ = (∑ j : Fin (st k.1).mB, (𝒜              (st k.1).L * Metric.ediam ((st k.1).B j)) ^ s) +
+              ((st k.1).mB : ℝ≥0∞) * (𝒜              (st k.1).r) ^ s := by
+              rw [𝓸                     , 𝔰               , 𝕶              , nsmul_eq_mul]
           _ ≤ (2⁻¹ : ℝ≥0∞) ^ (k.1 + 1) + (2⁻¹ : ℝ≥0∞) ^ (k.1 + 1) := add_le_add (st k.1).hB_sum (st k.1).hB_r
           _ = (2⁻¹ : ℝ≥0∞) ^ k.1 := by
               rw [← two_mul, pow_succ', ← mul_assoc,
-                ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+                𝓋                      two_ne_zero 𝒹                   , one_mul]
       calc (∑' p : ιN N, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace (covN N p)) ^ s)
           = ∑' k : {k : ℕ // N ≤ k}, ∑' j : Fin (st k.1).mB, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k.1).B j)) ^ s := by
-            exact ENNReal.tsum_sigma
+            exact 𝕒                 
               (f := fun (k : {k : ℕ // N ≤ k}) (j : Fin (st k.1).mB) =>
                 (@Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k.1).B j)) ^ s)
         _ = ∑' k : {k : ℕ // N ≤ k}, ∑ j : Fin (st k.1).mB, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace ((st k.1).B j)) ^ s := by
             congr 1; ext k; exact tsum_fintype _
-        _ ≤ ∑' k : {k : ℕ // N ≤ k}, (2⁻¹ : ℝ≥0∞) ^ k.1 := ENNReal.tsum_le_tsum hinner
+        _ ≤ ∑' k : {k : ℕ // N ≤ k}, (2⁻¹ : ℝ≥0∞) ^ k.1 := 𝒸                    hinner
         _ = ∑' d : ℕ, (2⁻¹ : ℝ≥0∞) ^ (N + d) := by
             let e : ℕ ≃ {k : ℕ // N ≤ k} :=
               { toFun := fun d => ⟨N + d, Nat.le_add_right N d⟩
@@ -4179,17 +4192,17 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
                 right_inv := fun k => Subtype.ext (Nat.add_sub_of_le k.2) }
             exact (e.tsum_eq fun k : {k : ℕ // N ≤ k} => (2⁻¹ : ℝ≥0∞) ^ k.1).symm
         _ = (2⁻¹ : ℝ≥0∞) ^ N * ∑' d : ℕ, (2⁻¹ : ℝ≥0∞) ^ d := by
-            simp_rw [pow_add, ENNReal.tsum_mul_left]
+            simp_rw [pow_add, 𝓁                    ]
         _ = 2 * (2⁻¹ : ℝ≥0∞) ^ N := by
-            rw [ENNReal.tsum_geometric]
+            rw [𝓧                     ]
             have hsub1 : (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ := by
-              apply ENNReal.sub_eq_of_eq_add (ENNReal.inv_ne_top.mpr two_ne_zero)
-              rw [← two_mul, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]
+              apply 𝓲                        (𝓑.mpr                  two_ne_zero)
+              rw [← two_mul, 𝓋                      two_ne_zero 𝒹                   ]
             rw [hsub1, inv_inv, mul_comm]
     have htend0 : Tendsto (fun N : ℕ => 2 * (2⁻¹ : ℝ≥0∞) ^ N) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul
-        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one (by rw [ENNReal.inv_lt_one]; norm_num))
-        (Or.inr ENNReal.ofNat_ne_top)
+      simpa using 𝔂                        
+        (𝒳                                             (by rw [𝓣                 ]; norm_num))
+        (Or.inr 𝒹                   )
     refine le_antisymm ?_ zero_le
     calc ν Elim
         ≤ liminf (fun N => ∑' p : ιN N, (@Metric.ediam X (mBox ()).toPseudoEMetricSpace (covN N p)) ^ s) atTop := hle
@@ -4210,7 +4223,7 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     let Uprev : Set X := ⋃ l : Fin N, K l.1
     have hUprev_cl : IsClosed Uprev := isClosed_iUnion_of_finite fun l => (hK_cpt l.1).isClosed
     let Fp : ℕ → Set X := fun p =>
-      if Uprev.Nonempty then {x : X | 1 / ((p : ℝ) + 1) ≤ Metric.infDist x Uprev} else Set.univ
+      if Uprev.Nonempty then {x : X | 1 / ((p : ℝ) + 1) ≤ Metric.infDist x Uprev} else 𝒦       
     have hFp_cpt : ∀ p, IsCompact (Fp p) := fun p => by
       dsimp only [Fp]
       split_ifs
@@ -4233,7 +4246,7 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     refine measure_mono_null hSN_sub (measure_iUnion_null fun p => ?_)
     have hFp_disj : ∀ l : Fin N, Disjoint (Fp p) (K l.1) := by
       intro l
-      rw [Set.disjoint_left]
+      rw [𝒪                ]
       intro x hxFp hxl
       have hUne : Uprev.Nonempty := ⟨x, mem_iUnion.mpr ⟨l, hxl⟩⟩
       simp only [Fp, if_pos hUne, Set.mem_ofPred_eq] at hxFp
@@ -4245,22 +4258,22 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
       fun l => (st l.1).hd_lip_away (Fp p) (hFp_cpt p) (hFp_disj l)
     choose Cl hCl_nonneg hCl_lip using hClip
     let C : ℝ≥0 := ⟨1 + ∑ l : Fin N, Cl l,
-      add_nonneg zero_le_one (Finset.sum_nonneg fun l _ => hCl_nonneg l)⟩
+      add_nonneg zero_le_one (𝓘                 fun l _ => hCl_nonneg l)⟩
     have hlip : @LipschitzOnWith X X m₀.toPseudoEMetricSpace (mBox ()).toPseudoEMetricSpace C id (SN N ∩ Fp p) := by
       intro x hx y hy
       dsimp only [id_eq]
-      rw [hm_edist, @edist_dist X m₀.toPseudoMetricSpace, ← ENNReal.ofReal_coe_nnreal,
-        ← ENNReal.ofReal_mul (NNReal.coe_nonneg C)]
-      refine ENNReal.ofReal_le_ofReal ?_
+      rw [hm_edist, @edist_dist X m₀.toPseudoMetricSpace, ← 𝕞                        ,
+        ← 𝒰                  (NNReal.coe_nonneg C)]
+      refine 𝒞                        ?_
       have hC_ge1 : (1 : ℝ) ≤ (C : ℝ) :=
-        le_add_of_nonneg_right (Finset.sum_nonneg fun l _ => hCl_nonneg l)
+        le_add_of_nonneg_right (𝓘                 fun l _ => hCl_nonneg l)
       refine max_le (le_mul_of_one_le_left dist_nonneg hC_ge1) (ciSup_le fun k => ?_)
       by_cases hk : k < N
       · have hCle : Cl ⟨k, hk⟩ ≤ (C : ℝ) :=
-          le_trans (Finset.single_le_sum (fun l _ => hCl_nonneg l) (Finset.mem_univ (⟨k, hk⟩ : Fin N)))
+          le_trans (𝒾                    (fun l _ => hCl_nonneg l) (𝒩               (⟨k, hk⟩ : Fin N)))
             (le_add_of_nonneg_left zero_le_one)
         exact (hCl_lip ⟨k, hk⟩ x hx.2 y hy.2).trans (mul_le_mul_of_nonneg_right hCle dist_nonneg)
-      · have hge : N ≤ k := Nat.le_of_not_lt hk
+      · have hge : N ≤ k := 𝔑                hk
         have hxnotW : x ∉ (st k).W := mem_iInter₂.mp hx.1.2 k hge
         have hynotW : y ∉ (st k).W := mem_iInter₂.mp hy.1.2 k hge
         rw [(st k).hd_zero_out x hxnotW y hynotW]
@@ -4284,11 +4297,11 @@ lemma realize_measure_given_zero_metric {X : Type u} [m₀ : MetricSpace X] [Com
     ext x; simp only [E₀, mem_union, mem_inter_iff, mem_compl_iff, mem_iUnion]
     by_cases h : ∃ k, x ∈ K k <;> tauto
   have hdisj_E₀ : Disjoint (A ∩ E₀) (⋃ k : ℕ, A ∩ K k) := by
-    rw [Set.disjoint_left]
+    rw [𝒪                ]
     rintro x ⟨_, hxE₀⟩ hxU
     rcases mem_iUnion.mp hxU with ⟨k, _, hxk⟩
     exact hxE₀ (mem_iUnion.mpr ⟨k, hxk⟩)
-  have hdisj_AK : Pairwise (Function.onFun Disjoint fun k => A ∩ K k) := fun k₁ k₂ hne =>
+  have hdisj_AK : Pairwise (𝓅              Disjoint fun k => A ∩ K k) := fun k₁ k₂ hne =>
     (hK_disj hne).mono inter_subset_right inter_subset_right
   have hmeas_AK : ∀ k, MeasurableSet (A ∩ K k) := fun k => hA.inter (hK_cpt k).measurableSet
   rw [hdecomp, measure_union hdisj_E₀ (MeasurableSet.iUnion hmeas_AK),
@@ -4313,25 +4326,25 @@ lemma reverse_pos {X : Type u} [t : TopologicalSpace X] [CompactSpace X]
 
 theorem main_solution :
     (∀ (X : Type u) [TopologicalSpace X] [CompactSpace X] [TopologicalSpace.MetrizableSpace X]
-      [MeasurableSpace X] [BorelSpace X] (μ : MeasureTheory.Measure X)
-      [MeasureTheory.IsFiniteMeasure μ],
+      [MeasurableSpace X] [BorelSpace X] (μ : 𝓊                     X)
+      [𝔁                             μ],
       (∃ s : ℝ, 0 < s ∧ OMA.S_mo_13538.IsCompatibleHausdorffMeasure s μ) ↔
-        (smallInductiveDimension X < ⊤ ∧ MeasureTheory.NullSingletonClass μ)) ∧
+        (smallInductiveDimension X < ⊤ ∧ 𝓼                                μ)) ∧
     (∀ (X : Type u) [TopologicalSpace X] [CompactSpace X] [TopologicalSpace.MetrizableSpace X]
-      [MeasurableSpace X] [BorelSpace X] (μ : MeasureTheory.Measure X)
-      [MeasureTheory.IsFiniteMeasure μ],
+      [MeasurableSpace X] [BorelSpace X] (μ : 𝓊                     X)
+      [𝔁                             μ],
       (∃ s : ℝ, 0 ≤ s ∧ OMA.S_mo_13538.IsCompatibleHausdorffMeasure s μ) ↔
-        ((smallInductiveDimension X < ⊤ ∧ MeasureTheory.NullSingletonClass μ) ∨
-          μ = MeasureTheory.Measure.count)) ∧
+        ((smallInductiveDimension X < ⊤ ∧ 𝓼                                μ) ∨
+          μ = 𝔮                          )) ∧
     (∀ (X : Type u) [t : TopologicalSpace X] [CompactSpace X] [TopologicalSpace.MetrizableSpace X]
       [Nontrivial X] [MeasurableSpace X] [hb : BorelSpace X]
-      (s : ℝ) (μ : MeasureTheory.Measure X) (m : MetricSpace X)
+      (s : ℝ) (μ : 𝓊                     X) (m : MetricSpace X)
       (hm : m.toUniformSpace.toTopologicalSpace = t),
       0 ≤ s →
-      @MeasureTheory.Measure.hausdorffMeasure X m.toEMetricSpace _ (hm.symm ▸ hb) s = μ →
+      @𝓮                                      X m.toEMetricSpace _ (hm.symm ▸ hb) s = μ →
       ∃ (m' : MetricSpace X) (hm' : m'.toUniformSpace.toTopologicalSpace = t),
         (∃ x y : X, @dist X m.toDist x y ≠ @dist X m'.toDist x y) ∧
-        @MeasureTheory.Measure.hausdorffMeasure X m'.toEMetricSpace _ (hm'.symm ▸ hb) s = μ) := by
+        @𝓮                                      X m'.toEMetricSpace _ (hm'.symm ▸ hb) s = μ) := by
   refine ⟨?_, ?_, ?_⟩
   · intro X _ _ _ _ _ μ _
     exact ⟨forward_pos μ, reverse_pos μ⟩

@@ -7,7 +7,6 @@ import Mathlib
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
 
-namespace OMA.P_mo_463090
 open OMA.S_mo_463090
 open TopologicalSpace Topology Set
 
@@ -127,13 +126,6 @@ theorem locallyCompact_pct (X : Type) [TopologicalSpace X] [T2Space X]
     have hle : f z ≤ f w := hwmax hzD
     linarith
 
-theorem solution :
-    (∀ (X : Type) [MetricSpace X], PointCountableType X) ∧
-    (∀ (X : Type) [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X],
-      PointCountableType X) ∧
-    (∀ (X : Type) [TopologicalSpace X] [T2Space X], PointCountableType X → WeightLeCard X) :=
+theorem OMA.solution : type_of% @OMA.S_mo_463090.main :=
   ⟨fun X _ => metric_pct X, fun X _ _ _ => locallyCompact_pct X, fun X _ _ h => weight_le X h⟩
 
-end OMA.P_mo_463090
-
-theorem OMA.solution : type_of% @OMA.S_mo_463090.main := OMA.P_mo_463090.solution

@@ -342,20 +342,22 @@ lemma dims_facts (k : ℕ) (B : ℝ) (hB : 1 ≤ B) (L m₀ : ℕ)
       (expo i (fun l => d l.succ) : ℝ) ≤ R ∧
       (expo i (fun l => d l.succ) : ℝ) * d 0 + 2 * d 0 ≤ R ∧
       (d 0 : ℝ) + p * (((∏ l : Fin i, d l.succ : ℕ) : ℝ) * d 0) ≤ R := by
+  let ds : Fin i → ℕ := fun l => d l.succ
+  let P : ℝ := 2 + p
   have hd0 : (1 : ℝ) ≤ d 0 := by exact_mod_cast (hd 0).1
   have hQ1 : (1 : ℝ) ≤ ((∏ l : Fin i, d l.succ : ℕ) : ℝ) := by
     have : 1 ≤ ∏ l : Fin i, d l.succ := Nat.succ_le_of_lt (Finset.prod_pos (fun (l : Fin i) _ => (hd l.succ).1))
     exact_mod_cast this
-  have ha0 : (0 : ℝ) ≤ ((expo i (fun l => d l.succ) : ℕ) : ℝ) := Nat.cast_nonneg _
-  have haQ : ((expo i (fun l => d l.succ) : ℕ) : ℝ) ≤ (i + 1) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) := by
-    have := expo_le i (fun l => d l.succ) (fun l => (hd l.succ).1)
+  have ha0 : (0 : ℝ) ≤ ((expo i ds : ℕ) : ℝ) := Nat.cast_nonneg _
+  have haQ : ((expo i ds : ℕ) : ℝ) ≤ (i + 1) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) := by
+    have := expo_le i ds (fun l => (hd l.succ).1)
     exact_mod_cast this
   have hX : (4 : ℝ) ≤ 2 + p := by linarith
-  have hBX : (1 : ℝ) ≤ B * (2 + p) := by nlinarith
-  have hQle : (d 0 : ℝ) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) ≤ (B * (2 + p)) ^ k := by
+  have hBX : (1 : ℝ) ≤ B * P := by nlinarith
+  have hQle : (d 0 : ℝ) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) ≤ (B * P) ^ k := by
     have h1 : (d 0 : ℝ) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) = ∏ l : Fin (i + 1), (d l : ℝ) := by
       rw [Fin.prod_univ_succ]; push_cast; rfl
-    have h2 : ∏ l : Fin (i + 1), (d l : ℝ) ≤ ∏ _l : Fin (i + 1), (B * (2 + p)) :=
+    have h2 : ∏ l : Fin (i + 1), (d l : ℝ) ≤ ∏ _l : Fin (i + 1), (B * P) :=
       Finset.prod_le_prod (fun l _ => Nat.cast_nonneg _) (fun l _ => (hd l).2.trans (by nlinarith))
     rw [h1]
     refine h2.trans ?_
@@ -364,21 +366,21 @@ lemma dims_facts (k : ℕ) (B : ℝ) (hB : 1 ≤ B) (L m₀ : ℕ)
   have hk : ((i : ℝ) + 2) ≤ k := by exact_mod_cast hi
   have hm := hm₀ p hp
   generalize ((∏ l : Fin i, d l.succ : ℕ) : ℝ) = Q at *
-  generalize ((expo i (fun l => d l.succ) : ℕ) : ℝ) = a at *
+  generalize ((expo i ds : ℕ) : ℝ) = a at *
   generalize (d 0 : ℝ) = d0 at *
   have hQ0 : (0 : ℝ) ≤ d0 * Q := by nlinarith
   have hk1 : (0 : ℝ) ≤ (k : ℝ) + 1 := by positivity
-  have hmain : (k + 1) * (d0 * Q) * (2 + p) ≤ (k + 1) * (B * (2 + p)) ^ k * (2 + p) := by
+  have hmain : (k + 1) * (d0 * Q) * P ≤ (k + 1) * (B * P) ^ k * P := by
     have := mul_le_mul_of_nonneg_left hQle hk1
     nlinarith
   have h1 : a * d0 ≤ (i + 1) * (d0 * Q) := by nlinarith
   have h2 : d0 ≤ d0 * Q := by nlinarith
   have h3 : Q ≤ d0 * Q := by nlinarith
-  have h4 : (k + 1) * (d0 * Q) ≤ (k + 1) * (d0 * Q) * (2 + p) := by nlinarith [mul_nonneg hk1 hQ0]
+  have h4 : (k + 1) * (d0 * Q) ≤ (k + 1) * (d0 * Q) * P := by nlinarith [mul_nonneg hk1 hQ0]
   have h5 : (i + 3) * (d0 * Q) ≤ (k + 1) * (d0 * Q) := by nlinarith
-  have h6 : p * (d0 * Q) + d0 * Q ≤ (k + 1) * (d0 * Q) * (2 + p) := by
+  have h6 : p * (d0 * Q) + d0 * Q ≤ (k + 1) * (d0 * Q) * P := by
     nlinarith [mul_nonneg hk1 hQ0, mul_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k) (mul_nonneg hQ0 (by linarith : (0 : ℝ) ≤ 2 + p))]
-  refine ⟨(k + 1) * (d0 * Q) * (2 + p), by linarith, hd0, ?_, ?_, ?_⟩
+  refine ⟨(k + 1) * (d0 * Q) * P, by linarith, hd0, ?_, ?_, ?_⟩
   · have : a ≤ (i + 1) * (d0 * Q) := by nlinarith
     nlinarith
   · nlinarith
@@ -426,79 +428,86 @@ theorem level (T : (N : ℕ) → [NeZero N] → ℕ → ℝ → (ZMod N → ℝ)
     obtain ⟨C, hC2, hc⟩ := hstep (k - 2 - i) (by omega) ε hε
     obtain ⟨D₀, hD₀⟩ := ih ((max m m₀ + 1 + 1) * C)
     refine ⟨max D₀ ((max m m₀ + 1 + 1) * C), fun D hD _ p hp N _ hodd hN F hF hcmp d hd e => ?_⟩
+    let ep : ℝ := 1 + ε
+    let P : ℝ := 2 + p
+    let X : ℝ := P ^ (max m m₀ + 1)
+    let ex : ℝ := exp (-X)
+    let ds : Fin i → ℕ := fun l => d l.succ
+    let Q : ℕ := ∏ l : Fin i, ds l
+    let E : ℝ := exp (p * (Q : ℝ))
     have hDD₀ : D₀ ≤ D := le_trans (le_max_left _ _) hD
     have hDm : (max m m₀ + 1 + 1) * C ≤ D := le_trans (le_max_right _ _) hD
     have hX1 : (1 : ℝ) ≤ 2 + p := by linarith
     obtain ⟨R, hR, hd0, hRa, hRad, hRp⟩ := dims_facts k B hB L m₀ hm₀ p hp i (by omega) d hd
-    have ha0 : (0 : ℝ) ≤ ((expo i (fun l => d l.succ) : ℕ) : ℝ) := Nat.cast_nonneg _
+    have ha0 : (0 : ℝ) ≤ ((expo i ds : ℕ) : ℝ) := Nat.cast_nonneg _
     have hL0 : (0 : ℝ) ≤ (L : ℝ) := Nat.cast_nonneg _
-    have hXm0 : (0 : ℝ) ≤ (2 + p) ^ m := by positivity
-    have hXm₀0 : (0 : ℝ) ≤ (2 + p) ^ m₀ := by positivity
-    have hPge : (2 + p) ^ m + (2 + p) ^ m₀ ≤ (2 + p) ^ (max m m₀ + 1) := by
-      have h1 : (2 + p) ^ m ≤ (2 + p) ^ (max m m₀) := pow_le_pow_right₀ hX1 (le_max_left _ _)
-      have h2 : (2 + p) ^ m₀ ≤ (2 + p) ^ (max m m₀) := pow_le_pow_right₀ hX1 (le_max_right _ _)
-      have h3 : (2 + p) ^ (max m m₀ + 1) = (2 + p) ^ (max m m₀) * (2 + p) := pow_succ _ _
-      have h4 : (0 : ℝ) ≤ (2 + p) ^ (max m m₀) := by positivity
+    have hXm0 : (0 : ℝ) ≤ P ^ m := by positivity
+    have hXm₀0 : (0 : ℝ) ≤ P ^ m₀ := by positivity
+    have hPge : P ^ m + P ^ m₀ ≤ X := by
+      have h1 : P ^ m ≤ P ^ (max m m₀) := pow_le_pow_right₀ hX1 (le_max_left _ _)
+      have h2 : P ^ m₀ ≤ P ^ (max m m₀) := pow_le_pow_right₀ hX1 (le_max_right _ _)
+      have h3 : X = P ^ (max m m₀) * P := by dsimp only [X]; exact pow_succ _ _
+      have h4 : (0 : ℝ) ≤ P ^ (max m m₀) := by positivity
       rw [h3]; nlinarith
-    have hPC : ((2 + p) ^ (max m m₀ + 1) + 2) ^ C ≤ (2 + p) ^ ((max m m₀ + 1 + 1) * C) := by
+    have hPC : (X + 2) ^ C ≤ P ^ ((max m m₀ + 1 + 1) * C) := by
       rw [pow_mul]
       refine pow_le_pow_left₀ (by positivity) ?_ C
-      have h3 : (2 + p) ^ (max m m₀ + 1 + 1) = (2 + p) ^ (max m m₀ + 1) * (2 + p) := pow_succ _ _
-      have h4 : (1 : ℝ) ≤ (2 + p) ^ (max m m₀ + 1) := one_le_pow₀ hX1
+      have h3 : P ^ (max m m₀ + 1 + 1) = X * P := pow_succ _ _
+      have h4 : (1 : ℝ) ≤ X := one_le_pow₀ hX1
       rw [h3]; nlinarith
-    have hPD : (2 + p) ^ ((max m m₀ + 1 + 1) * C) ≤ (2 + p) ^ D := pow_le_pow_right₀ hX1 hDm
-    have hP2 : (2 : ℝ) ≤ (2 + p) ^ (max m m₀ + 1) := by
-      have : (2 + p) ^ 1 ≤ (2 + p) ^ (max m m₀ + 1) := pow_le_pow_right₀ hX1 (by omega)
+    have hPD : P ^ ((max m m₀ + 1 + 1) * C) ≤ P ^ D := pow_le_pow_right₀ hX1 hDm
+    have hP2 : (2 : ℝ) ≤ X := by
+      have : P ^ 1 ≤ X := pow_le_pow_right₀ hX1 (by omega)
       rw [pow_one] at this; linarith
-    have hPleC : (2 + p) ^ (max m m₀ + 1) ≤ ((2 + p) ^ (max m m₀ + 1) + 2) ^ C := by
-      have h1 : (1 : ℝ) ≤ (2 + p) ^ (max m m₀ + 1) + 2 := by linarith
+    have hPleC : X ≤ (X + 2) ^ C := by
+      have h1 : (1 : ℝ) ≤ X + 2 := by linarith
       have := le_self_pow₀ h1 (by omega : C ≠ 0)
       linarith
-    have hNP : exp (((2 + p) ^ (max m m₀ + 1) + 2) ^ C) ≤ N :=
+    have hNP : exp ((X + 2) ^ C) ≤ N :=
       le_trans (Real.exp_le_exp.mpr (hPC.trans hPD)) hN
-    have hslice : ∀ b0 : Fin (d 0), Ctl (T N (k - 2 - i) (((2 + p) ^ (max m m₀ + 1) + 2) ^ C))
-        ((1 + ε) ^ expo i (fun l => d l.succ))
-        (exp (-((2 + p) ^ (max m m₀ + 1) + 2) ^ C)) (exp (-(2 + p) ^ (max m m₀ + 1)))
-        (grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b'))) := by
+    have hslice : ∀ b0 : Fin (d 0), Ctl (T N (k - 2 - i) ((X + 2) ^ C))
+        (ep ^ expo i ds)
+        (exp (-(X + 2) ^ C)) (ex)
+        (grid F i ds (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b'))) := by
       intro b0
-      refine (hD₀ D hDD₀ (by omega) p hp N hodd hN F hF hcmp (fun l => d l.succ) (fun l => hd l.succ) _).mono
+      refine (hD₀ D hDD₀ (by omega) p hp N hodd hN F hF hcmp ds (fun l => hd l.succ) _).mono
         ?_ ?_ ?_
       · intro v hv; exact hmono N _ _ _ v hPC hv
       · exact Real.exp_le_exp.mpr (neg_le_neg hPC)
       · exact Real.exp_le_exp.mpr (neg_le_neg (hPleC.trans hPC))
-    have hg1 : 1 ≤ (1 + ε) ^ expo i (fun l => d l.succ) := one_le_pow₀ (by linarith [hε.1])
-    have hgle : (1 + ε) ^ expo i (fun l => d l.succ) ≤ exp ((2 + p) ^ (max m m₀ + 1)) := by
+    have hg1 : 1 ≤ ep ^ expo i ds := one_le_pow₀ (by linarith [hε.1])
+    have hgle : ep ^ expo i ds ≤ exp (X) := by
       refine (one_add_pow_le_exp ε hε _).trans (Real.exp_le_exp.mpr ?_)
       linarith
-    have hM1 : 1 ≤ exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) := Real.one_le_exp (by positivity)
-    have hMb : exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) ^ (d 0) ≤ exp ((2 + p) ^ (max m m₀ + 1)) := by
+    have hM1 : 1 ≤ E := Real.one_le_exp (by positivity)
+    have hMb : E ^ (d 0) ≤ exp (X) := by
       rw [← Real.exp_nat_mul]
       refine Real.exp_le_exp.mpr ?_
       linarith
-    have hax_step : ∀ f J : ZMod N → ℝ, (∀ x, f x ∈ Icc 0 (exp ((2 + p) ^ (max m m₀ + 1)))) →
-        (∀ x, J x ∈ Icc 0 (exp ((2 + p) ^ (max m m₀ + 1)))) →
-        (∀ v, T N (k - 2 - i) (((2 + p) ^ (max m m₀ + 1) + 2) ^ C) v →
-          (𝔼 x, (f x - (1 + ε) ^ expo i (fun l => d l.succ)) * v x)
-            ≤ exp (-((2 + p) ^ (max m m₀ + 1) + 2) ^ C)) →
-        ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ exp (-(2 + p) ^ (max m m₀ + 1)) * N ∧ ∀ y ∉ E, ∀ v,
-          T N (k - 2 - i - 1) ((2 + p) ^ (max m m₀ + 1)) v →
-          (𝔼 x, (f (x + y) - (1 + ε) * (1 + ε) ^ expo i (fun l => d l.succ)) * J x * v x)
-            ≤ exp (-(2 + p) ^ (max m m₀ + 1)) := by
+    have hax_step : ∀ f J : ZMod N → ℝ, (∀ x, f x ∈ Icc 0 (exp (X))) →
+        (∀ x, J x ∈ Icc 0 (exp (X))) →
+        (∀ v, T N (k - 2 - i) ((X + 2) ^ C) v →
+          (𝔼 x, (f x - ep ^ expo i ds) * v x)
+            ≤ exp (-(X + 2) ^ C)) →
+        ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ ex * N ∧ ∀ y ∉ E, ∀ v,
+          T N (k - 2 - i - 1) (X) v →
+          (𝔼 x, (f (x + y) - ep * ep ^ expo i ds) * J x * v x)
+            ≤ ex := by
       intro f J hf hJ hcm
-      obtain ⟨E, hEc, hE⟩ := hc N ((2 + p) ^ (max m m₀ + 1)) hP2 hodd hNP f J _ hf hJ ⟨hg1, hgle⟩ hcm
+      obtain ⟨E, hEc, hE⟩ := hc N (X) hP2 hodd hNP f J _ hf hJ ⟨hg1, hgle⟩ hcm
       refine ⟨E.image (fun h => -h), ?_, step_subst _ f J _ _ E hE⟩
       exact le_trans (by exact_mod_cast Finset.card_image_le) hEc
-    have hax := axis (T N (k - 2 - i) (((2 + p) ^ (max m m₀ + 1) + 2) ^ C))
-      (T N (k - 2 - i - 1) ((2 + p) ^ (max m m₀ + 1))) ε ((1 + ε) ^ expo i (fun l => d l.succ))
-      (exp (-(2 + p) ^ (max m m₀ + 1))) (exp (-((2 + p) ^ (max m m₀ + 1) + 2) ^ C))
-      (exp ((2 + p) ^ (max m m₀ + 1))) hε.1.le hg1 (exp_pos _).le hax_step
-      (exp (-(2 + p) ^ (max m m₀ + 1))) (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ))) hM1 (d 0)
-      (fun b0 => grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')))
+    have hax := axis (T N (k - 2 - i) ((X + 2) ^ C))
+      (T N (k - 2 - i - 1) (X)) ε (ep ^ expo i ds)
+      (ex) (exp (-(X + 2) ^ C))
+      (exp (X)) hε.1.le hg1 (exp_pos _).le hax_step
+      (ex) (E) hM1 (d 0)
+      (fun b0 => grid F i ds (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')))
       hMb (fun b0 ω x => ⟨grid_nonneg F (fun x => (hF x).1) _ _ _ _ _, grid_le F p (by linarith) hF _ _ _ _ _⟩)
       hslice
     have hgrid : grid F (i + 1) d e = fun z =>
         (fun (q : (Fin (d 0) → ZMod N) × ((l : Fin i) → Fin (d l.succ) → ZMod N)) x =>
-          ∏ b0, grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')) q.2
+          ∏ b0, grid F i ds (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')) q.2
             (x + q.1 b0)) ((Fin.consEquiv (fun l => Fin (d l) → ZMod N)).symm z) := by
       funext z x
       conv_lhs => rw [← Fin.cons_self_tail z]
@@ -507,12 +516,12 @@ theorem level (T : (N : ℕ) → [NeZero N] → ℕ → ℝ → (ZMod N → ℝ)
     have hctl := hax.equiv (Fin.consEquiv (fun l => Fin (d l) → ZMod N)).symm
     rw [← hgrid] at hctl
     have hs : k - 2 - (i + 1) = k - 2 - i - 1 := by omega
-    have hgexp : ((1 + ε) * (1 + ε) ^ expo i (fun l => d l.succ)) ^ (d 0) = (1 + ε) ^ expo (i + 1) d := by
+    have hgexp : (ep * ep ^ expo i ds) ^ (d 0) = ep ^ expo (i + 1) d := by
       rw [← pow_succ', ← pow_mul, expo]
       congr 1
       ring
     have hexpo : ((expo (i + 1) d : ℕ) : ℝ)
-        = (1 + ((expo i (fun l => d l.succ) : ℕ) : ℝ)) * (d 0 : ℝ) := by
+        = (1 + ((expo i ds : ℕ) : ℝ)) * (d 0 : ℝ) := by
       rw [expo]; push_cast; ring
     rw [hs, ← hgexp]
     refine hctl.mono ?_ ?_ ?_
@@ -524,7 +533,7 @@ theorem level (T : (N : ℕ) → [NeZero N] → ℕ → ℝ → (ZMod N → ℝ)
       · rw [hgexp]; exact one_add_pow_le_exp ε hε _
       · rw [hexpo]; linarith
     · have h := le_exp_chain (u := 2 * (d 0 : ℝ)) (w := 1) (s := 2 * (d 0 : ℝ)) (t := 0)
-        (r := (2 + p) ^ (max m m₀ + 1)) (q := (2 + p) ^ m)
+        (r := X) (q := P ^ m)
         (by linarith [Real.add_one_le_exp (2 * (d 0 : ℝ))]) (by norm_num) (by simp)
         (by linarith [mul_nonneg ha0 (by linarith : (0 : ℝ) ≤ (d 0 : ℝ))])
       linarith
@@ -590,24 +599,31 @@ theorem box_count :
   refine ⟨(Finset.range k).sup (fun i => D₀ i m₀), ?_⟩
   intro p hp N _ hodd hN F hF hcmp j hj1 hjk d hd e
   obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  let P : ℝ := 2 + p
+  let ds : Fin i → ℕ := fun l => d l.succ
+  let Q : ℕ := ∏ l : Fin i, ds l
+  let E : ℝ := exp (p * (Q : ℝ))
+  let A : ℕ := expo i ds
+  let ep : ℝ := 1 + ε
+  let G : ℝ := exp (-P^m₀)
   have hik : i ≤ k - 2 := by omega
   have hDi : D₀ i m₀ ≤ (Finset.range k).sup (fun i => D₀ i m₀) :=
     Finset.le_sup (f := fun i => D₀ i m₀) (Finset.mem_range.mpr (by omega))
   obtain ⟨R, hR, hd0, hRa, hRad, hRp⟩ := dims_facts k B hB L m₀ hm₀ p hp i (by omega) d hd
-  have ha0 : (0:ℝ) ≤ ((expo i (fun l => d l.succ) : ℕ) : ℝ) := Nat.cast_nonneg _
+  have ha0 : (0:ℝ) ≤ ((A : ℕ) : ℝ) := Nat.cast_nonneg _
   have hL0 : (0:ℝ) ≤ (L:ℝ) := Nat.cast_nonneg _
-  have hX2 : (2:ℝ) ≤ (2+p)^m₀ := by linarith
-  have hone' : T N (k-2-i) ((2+p)^m₀) (fun _ => 1) := hone N (k-2-i) ((2+p)^m₀) hX2
+  have hX2 : (2:ℝ) ≤ P^m₀ := by linarith
+  have hone' : T N (k-2-i) (P^m₀) (fun _ => 1) := hone N (k-2-i) (P^m₀) hX2
   obtain ⟨H, hHdef⟩ : ∃ H : Fin (d 0) → ((l : Fin i) → Fin (d l.succ) → ZMod N) → ZMod N → ℝ,
       H = fun b0 => grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')) :=
     ⟨_, rfl⟩
-  have hslice : ∀ b0 : Fin (d 0), Ctl (T N (k-2-i) ((2+p)^m₀)) ((1+ε)^expo i (fun l => d l.succ))
-      (exp (-(2+p)^m₀)) (exp (-(2+p)^m₀)) (H b0) := by
+  have hslice : ∀ b0 : Fin (d 0), Ctl (T N (k-2-i) (P^m₀)) (ep^A)
+      (G) (G) (H b0) := by
     intro b0; rw [hHdef]
-    exact hD₀ i m₀ _ hDi hik p hp N hodd hN F hF hcmp (fun l => d l.succ) (fun l => hd l.succ) _
+    exact hD₀ i m₀ _ hDi hik p hp N hodd hN F hF hcmp ds (fun l => hd l.succ) _
   have hH0 : ∀ b0 ω x, 0 ≤ H b0 ω x := by
     intro b0 ω x; rw [hHdef]; exact grid_nonneg F (fun x => (hF x).1) _ _ _ _ _
-  have hHM : ∀ b0 ω x, H b0 ω x ≤ exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) := by
+  have hHM : ∀ b0 ω x, H b0 ω x ≤ E := by
     intro b0 ω x; rw [hHdef]; exact grid_le F p (by linarith) hF _ _ _ _ _
   have hcount : (𝔼 z : (l : Fin (i+1)) → Fin (d l) → ZMod N,
         ∏ b : (l : Fin (i+1)) → Fin (d l), if e b then F (∑ l, z l (b l)) else 1)
@@ -628,24 +644,24 @@ theorem box_count :
   rw [hcount]
   choose bad hbad hgood using hslice
   have hE0 : ∀ b0 ω, 0 ≤ 𝔼 x, H b0 ω x := fun b0 ω => Finset.expect_nonneg (fun x _ => hH0 b0 ω x)
-  have hEM : ∀ b0 ω, (𝔼 x, H b0 ω x) ≤ exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) :=
+  have hEM : ∀ b0 ω, (𝔼 x, H b0 ω x) ≤ E :=
     fun b0 ω => Finset.expect_le Finset.univ_nonempty (fun x _ => hHM b0 ω x)
   have hgoodE : ∀ b0 ω, ¬ bad b0 ω →
-      (𝔼 x, H b0 ω x) ≤ (1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀) := by
+      (𝔼 x, H b0 ω x) ≤ ep^A + G := by
     intro b0 ω hb
     have h := hgood b0 ω hb (fun _ => 1) hone'
     simp only [mul_one] at h
     rw [Finset.expect_sub_distrib, Fintype.expect_const] at h
     linarith
-  have hg1 : (1:ℝ) ≤ (1+ε)^expo i (fun l => d l.succ) := one_le_pow₀ (by linarith [hε.1])
-  have hMp : 0 ≤ (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)))^(d 0) := by positivity
+  have hg1 : (1:ℝ) ≤ ep^A := one_le_pow₀ (by linarith [hε.1])
+  have hMp : 0 ≤ (E)^(d 0) := by positivity
   have hpt : ∀ ω, (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
-      ≤ ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀))^(d 0)
-        + (∑ b0 : Fin (d 0), ind (bad b0 ω)) * (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)))^(d 0) := by
+      ≤ (ep^A + G)^(d 0)
+        + (∑ b0 : Fin (d 0), ind (bad b0 ω)) * (E)^(d 0) := by
     intro ω
     have hsum0 : 0 ≤ ∑ b0 : Fin (d 0), ind (bad b0 ω) := Finset.sum_nonneg (fun _ _ => ind_nonneg _)
-    have hgδ : 0 ≤ ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀))^(d 0) :=
-      pow_nonneg (by linarith [exp_pos (-(2+p)^m₀)]) _
+    have hgδ : 0 ≤ (ep^A + G)^(d 0) :=
+      pow_nonneg (by linarith [exp_pos (-P^m₀)]) _
     by_cases hex : ∃ b1, bad b1 ω
     · obtain ⟨b1, hb1⟩ := hex
       have h1 : (1:ℝ) ≤ ∑ b0 : Fin (d 0), ind (bad b0 ω) := by
@@ -653,35 +669,35 @@ theorem box_count :
           (Finset.mem_univ b1)
         rwa [ind_true hb1] at this
       have h2 : (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
-          ≤ (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)))^(d 0) := by
+          ≤ (E)^(d 0) := by
         calc (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
-            ≤ ∏ _b0 : Fin (d 0), exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) :=
+            ≤ ∏ _b0 : Fin (d 0), E :=
               Finset.prod_le_prod (fun b0 _ => hE0 b0 ω) (fun b0 _ => hEM b0 ω)
           _ = _ := by simp
       nlinarith
     · have h2 : (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
-          ≤ ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀))^(d 0) := by
+          ≤ (ep^A + G)^(d 0) := by
         calc (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
-            ≤ ∏ _b0 : Fin (d 0), ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀)) :=
+            ≤ ∏ _b0 : Fin (d 0), (ep^A + G) :=
               Finset.prod_le_prod (fun b0 _ => hE0 b0 ω)
                 (fun b0 _ => hgoodE b0 ω (fun hb => hex ⟨b0, hb⟩))
           _ = _ := by simp
       nlinarith [mul_nonneg hsum0 hMp]
   refine le_trans (Finset.expect_le_expect (fun ω _ => hpt ω)) ?_
   rw [Finset.expect_add_distrib, Fintype.expect_const, ← Finset.expect_mul, Finset.expect_sum_comm]
-  have hsum : (∑ b0 : Fin (d 0), 𝔼 ω, ind (bad b0 ω)) ≤ (d 0 : ℝ) * exp (-(2+p)^m₀) := by
+  have hsum : (∑ b0 : Fin (d 0), 𝔼 ω, ind (bad b0 ω)) ≤ (d 0 : ℝ) * G := by
     calc (∑ b0 : Fin (d 0), 𝔼 ω, ind (bad b0 ω))
-        ≤ ∑ _b0 : Fin (d 0), exp (-(2+p)^m₀) := Finset.sum_le_sum (fun b0 _ => hbad b0)
+        ≤ ∑ _b0 : Fin (d 0), G := Finset.sum_le_sum (fun b0 _ => hbad b0)
       _ = _ := by simp
-  have hexp : expo i (fun l => d l.succ) * d 0 ≤ k * ∏ l, d l := by
-    have h := expo_le i (fun l => d l.succ) (fun l => (hd l.succ).1)
+  have hexp : A * d 0 ≤ k * ∏ l, d l := by
+    have h := expo_le i ds (fun l => (hd l.succ).1)
     rw [Fin.prod_univ_succ]
-    calc expo i (fun l => d l.succ) * d 0 ≤ ((i+1) * ∏ l : Fin i, d l.succ) * d 0 :=
+    calc A * d 0 ≤ ((i+1) * Q) * d 0 :=
           Nat.mul_le_mul_right _ h
-      _ = (i+1) * (d 0 * ∏ l : Fin i, d l.succ) := by ring
-      _ ≤ k * (d 0 * ∏ l : Fin i, d l.succ) := Nat.mul_le_mul_right _ (by omega)
-  have hfin := final_num ε hε k (expo i (fun l => d l.succ)) (d 0) (∏ l, d l) hexp L p
-    ((∏ l : Fin i, d l.succ : ℕ) : ℝ) R ((2+p)^m₀) hR hd0 hRad hRp
+      _ = (i+1) * (d 0 * Q) := by ring
+      _ ≤ k * (d 0 * Q) := Nat.mul_le_mul_right _ (by omega)
+  have hfin := final_num ε hε k (A) (d 0) (∏ l, d l) hexp L p
+    (Q : ℝ) R (P^m₀) hR hd0 hRad hRp
   linarith [mul_le_mul_of_nonneg_right hsum hMp]
 
 end E142Box

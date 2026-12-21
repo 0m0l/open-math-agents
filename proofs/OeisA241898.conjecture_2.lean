@@ -50,7 +50,7 @@ and `1 + 3 * 7 ^ 2 = 12 ^ 2 + 2 ^ 2`. -/
 lemma good_one_add (x y z : ℕ) : Good (1 + x ^ 2 + y ^ 2 + z ^ 2) := by
   by_cases hx : x = 7 <;> by_cases hy : y = 7 <;> by_cases hz : z = 7
   · subst hx hy hz
-    exact ⟨12, 2, 0, 0, by decide, by decide, by decide, by decide, by norm_num⟩
+    refine ⟨12, 2, 0, 0, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num
   · subst hx hy
     exact ⟨3, 3, 9, z, by decide, by decide, by decide, hz, by ring⟩
   · subst hx hz
@@ -71,13 +71,13 @@ theorem good_of_three_squares
     (T : ∀ k : ℕ, (k % 8 = 1 ∨ k % 8 = 2 ∨ k % 8 = 3 ∨ k % 8 = 5 ∨ k % 8 = 6) → S3 k) :
     ∀ n : ℕ, Good n := by
   intro n
-  have h4 : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3 := by omega
-  rcases h4 with h | h | h | h
+  by_cases h0 : n % 4 = 0
   · -- double a representation of `n / 4`
     obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares (n / 4)
     refine ⟨2 * a, 2 * b, 2 * c, 2 * d, by omega, by omega, by omega, by omega, ?_⟩
     have : n = 4 * (n / 4) := by omega
     rw [this, ← habcd]; ring
+  by_cases h1 : n % 4 = 1
   · -- `n = 4 K + 1`
     obtain ⟨K, rfl⟩ : ∃ K, n = 4 * K + 1 := ⟨n / 4, by omega⟩
     by_cases hK : K % 8 = 1 ∨ K % 8 = 2 ∨ K % 8 = 3 ∨ K % 8 = 5 ∨ K % 8 = 6
@@ -91,12 +91,10 @@ theorem good_of_three_squares
         refine ⟨3, 2 * x, 2 * y, 2 * z, by decide, by omega, by omega, by omega, ?_⟩
         have hK2 : K = (K - 2) + 2 := by omega
         rw [hK2, ← hxyz]; ring
-  · obtain ⟨x, y, z, hxyz⟩ := T (n - 1) (by omega)
-    have hn : n = 1 + x ^ 2 + y ^ 2 + z ^ 2 := by omega
-    rw [hn]; exact good_one_add x y z
-  · obtain ⟨x, y, z, hxyz⟩ := T (n - 1) (by omega)
-    have hn : n = 1 + x ^ 2 + y ^ 2 + z ^ 2 := by omega
-    rw [hn]; exact good_one_add x y z
+  obtain ⟨x, y, z, hxyz⟩ := T (n - 1) (by omega)
+  have hn : n = 1 + x ^ 2 + y ^ 2 + z ^ 2 := by omega
+  rw [hn]
+  exact good_one_add x y z
 
 /-- Reduction of the three-square theorem to squarefree numbers. -/
 theorem three_squares_of_squarefree
@@ -123,31 +121,24 @@ theorem three_squares_of_squarefree
 lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
     (hmR : (p : ℤ) ∣ m - R ^ 2) (hpm : ¬ (p : ℤ) ∣ m) (e y : ℤ)
     (h : (p : ℤ) ∣ e ^ 2 + m * y ^ 2) : (p : ℤ) ∣ e ∧ (p : ℤ) ∣ y := by
-  have hm' : (m : ZMod p) = (R : ZMod p) ^ 2 := by
-    have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (m - R ^ 2) p).mpr hmR
-    push_cast at h0
-    linear_combination h0
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd] at hmR h
+  push_cast at hmR h
+  have hm' := sub_eq_zero.mp hmR
+  rw [hm'] at h
   have hR : (R : ZMod p) ≠ 0 := by
     intro hR
     apply hpm
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, hm', hR]
     simp
-  have h' : (e : ZMod p) ^ 2 + (R : ZMod p) ^ 2 * (y : ZMod p) ^ 2 = 0 := by
-    have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (e ^ 2 + m * y ^ 2) p).mpr h
-    push_cast at h0
-    rw [hm'] at h0
-    exact h0
   have hy : (y : ZMod p) = 0 := by
     by_contra hy
     have hRy : (R : ZMod p) * (y : ZMod p) ≠ 0 := mul_ne_zero hR hy
     have hsq : IsSquare (-1 : ZMod p) := by
       refine ⟨(e : ZMod p) * ((R : ZMod p) * (y : ZMod p))⁻¹, ?_⟩
       field_simp
-      linear_combination -h'
+      linear_combination -h
     exact (ZMod.exists_sq_eq_neg_one_iff.mp hsq) hp
-  have he : (e : ZMod p) = 0 := by
-    rw [hy] at h'
-    simpa using h'
+  have he : (e : ZMod p) = 0 := by simpa [hy] using h
   exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd e p).mp he,
     (ZMod.intCast_zmod_eq_zero_iff_dvd y p).mp hy⟩
 
@@ -201,10 +192,7 @@ lemma form_is_two_squares (m Q : ℕ) (hQ0 : 0 < Q) (hm : Squarefree m) (hQm : m
         have : R ^ 2 = m - G := by linear_combination -h1
         rw [this]; exact dvd_sub hpm hpG'
       exact hprime.dvd_of_dvd_pow hR2
-    have hpe : (p : ℤ) ∣ e := by
-      have hRe : (p : ℤ) ∣ R - e := dvd_trans hpm h3
-      have h := dvd_sub hpR hRe
-      simpa using h
+    have hpe : (p : ℤ) ∣ e := by simpa using dvd_sub hpR (dvd_trans hpm h3)
     obtain ⟨R', rfl⟩ := hpR
     obtain ⟨e', rfl⟩ := hpe
     obtain ⟨G', hG'⟩ := hpG'
@@ -304,28 +292,20 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     rw [abs_of_pos (by positivity)]
     have hac : (a * c) ^ 2 = m * Q := by rw [mul_pow, ha2, hc2]; ring
     have hr3 : r ^ 3 = 2 * (a * c) ^ 2 * r := by
-      have : r ^ 3 = r ^ 2 * r := by ring
-      rw [this, hr2, hac]; ring
-    have hrac : 14 / 10 * (a * c) < r := by
-      have h0 : 0 < a * c := by positivity
-      by_contra hcon
-      have hcon' := not_lt.mp hcon
-      have h1 : r ^ 2 ≤ (14 / 10 * (a * c)) ^ 2 := by gcongr
-      have h2 : (14 / 10 * (a * c)) ^ 2 = 196 / 100 * ((m : ℝ) * Q) := by
-        rw [mul_pow, hac]; norm_num
-      have hmQ : 0 < (m : ℝ) * Q := by positivity
-      rw [hr2, h2] at h1
+      linear_combination r * hr2 - 2 * r * hac
+    have hrac : a * c < r := by
+      apply lt_of_pow_lt_pow_left₀ 2 hr0.le
+      rw [hac, hr2]
+      have hmq : 0 < (m : ℝ) * Q := by positivity
       nlinarith
-    have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
     have hden : a * c * m * Q = (a * c) ^ 3 := by
-      have : a * c * m * Q = (a * c) * (m * Q) := by ring
-      rw [this, ← hac]; ring
+      linear_combination -(a * c) * hac
     rw [hden, hr3]
     have h0 : 0 < a * c := by positivity
     rw [show ((a * c) ^ 3)⁻¹ * (2 * (a * c) ^ 2 * r * (Real.pi * 4 / 3)) =
       (8 * (r * Real.pi)) / (3 * (a * c)) by field_simp; ring]
     rw [lt_div_iff₀ (by positivity)]
-    nlinarith
+    linarith [mul_lt_mul_of_pos_left Real.pi_gt_three hr0]
   have hcount : Countable (Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin 3)))).toAddSubgroup := by
     change Countable (Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin 3))))
     infer_instance
@@ -388,9 +368,7 @@ lemma three_squares_core (m Q : ℕ) (b h : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) (hm
     have h2 : 0 ≤ e ^ 2 + (m : ℤ) * y ^ 2 := by positivity
     linarith
   have hF2 : R ^ 2 + Gi < 2 * m := by
-    by_contra hcon
-    have h1 : (Q : ℤ) * (2 * m) ≤ Q * (R ^ 2 + Gi) :=
-      mul_le_mul_of_nonneg_left (not_lt.mp hcon) hQz.le
+    apply lt_of_mul_lt_mul_left _ hQz.le
     nlinarith
   have hFpos : 0 < R ^ 2 + Gi := by
     by_contra hcon
@@ -408,17 +386,9 @@ lemma three_squares_core (m Q : ℕ) (b h : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) (hm
       have : e ^ 2 = 0 := by linarith
       simpa using this
     have hx0 : x = 0 := by
-      rw [he0, hy0] at he
-      have h1 : (Q : ℤ) * x = 0 := by linarith
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact absurd h2 hQz.ne'
-      · exact h2
+      exact (mul_eq_zero.mp (by simpa [he0, hy0] using he.symm)).resolve_left hQz.ne'
     have hz0 : z = 0 := by
-      rw [hR0, he0] at hR
-      have h1 : (m : ℤ) * z = 0 := by linarith
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact absurd h2 hmz.ne'
-      · exact h2
+      exact (mul_eq_zero.mp (by simpa [hR0, he0] using hR.symm)).resolve_left hmz.ne'
     exact hne ⟨hx0, hy0, hz0⟩
   obtain ⟨k, hk⟩ := hQm
   have hk' : (Q : ℤ) + 1 = m * k := by exact_mod_cast hk
@@ -432,13 +402,12 @@ lemma three_squares_core (m Q : ℕ) (b h : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) (hm
   have hFm : R ^ 2 + Gi = m := by
     obtain ⟨t, ht⟩ := hmF
     have ht0 : 0 < t := by
-      by_contra hcon
-      have : (m : ℤ) * t ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hmz.le (not_lt.mp hcon)
-      linarith
+      apply lt_of_mul_lt_mul_left _ hmz.le
+      simpa [← ht] using hFpos
     have ht2 : t < 2 := by
-      by_contra hcon
-      have : (m : ℤ) * 2 ≤ m * t := mul_le_mul_of_nonneg_left (not_lt.mp hcon) hmz.le
-      linarith
+      apply lt_of_mul_lt_mul_left _ hmz.le
+      rw [← ht]
+      simpa [mul_comm (m : ℤ) 2] using hF2
     have ht1 : t = 1 := by omega
     rw [ht, ht1, mul_one]
   obtain ⟨G, hG⟩ : ∃ G : ℕ, (G : ℤ) = Gi := ⟨Gi.toNat, Int.toNat_of_nonneg hG0⟩
@@ -466,24 +435,29 @@ lemma exists_sq_add_dvd (q : ℕ) (m : ℤ) (hsq : IsSquare ((-m : ℤ) : ZMod q
 lemma jacobi_eq_neg_one (a : ℤ) (m : ℕ) (hdvd : (m : ℤ) ∣ a + 1) :
     jacobiSym a m = jacobiSym (-1) m := by
   apply jacobiSym.mod_left'
-  rw [Int.emod_eq_emod_iff_emod_sub_eq_zero]
-  apply Int.emod_eq_zero_of_dvd
-  have : a - -1 = a + 1 := by ring
-  rw [this]; exact hdvd
+  rw [Int.emod_eq_emod_iff_emod_sub_eq_zero, sub_neg_eq_add]
+  exact Int.emod_eq_zero_of_dvd hdvd
+
+private abbrev Auxiliary (m : ℕ) : Prop :=
+    ∃ (Q : ℕ) (b h : ℤ), 0 < Q ∧ m ∣ Q + 1 ∧ (∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ Q) ∧
+      (Q : ℤ) * h = b ^ 2 + m
+
+private lemma no_prime_divisor_three_mod_four {q : ℕ} (hq : q.Prime) (hq4 : q % 4 = 1) :
+    ∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ q := by
+  intro p hp hp4 hd
+  have := (Nat.prime_dvd_prime_iff_eq hp hq).mp hd
+  omega
 
 /-- Case `m ≡ 1 (mod 4)`. -/
-lemma exists_aux_one (m : ℕ) (hm4 : m % 4 = 1) :
-    ∃ (Q : ℕ) (b h : ℤ), 0 < Q ∧ m ∣ Q + 1 ∧ (∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ Q) ∧
-      (Q : ℤ) * h = b ^ 2 + m := by
+lemma exists_aux_one (m : ℕ) (hm4 : m % 4 = 1) : Auxiliary m := by
   obtain ⟨j, rfl⟩ : ∃ j, m = 4 * j + 1 := ⟨m / 4, by omega⟩
   have hcop : IsCoprime (8 * (j : ℤ) + 1) ((4 * (4 * j + 1) : ℕ) : ℤ) :=
     ⟨-(8 * j + 3), 4 * j + 1, by push_cast; ring⟩
   obtain ⟨q, -, hq, hqc⟩ := Nat.forall_exists_prime_gt_and_zmodEq 0 (by omega) hcop
   obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp hqc
   push_cast at ht
-  obtain ⟨T, hT⟩ : ∃ T : ℤ, T = (4 * j + 1) * t := ⟨_, rfl⟩
   have hq4 : q % 4 = 1 := by
-    have : (q : ℤ) = 8 * j + 1 - 4 * T := by rw [hT]; linear_combination -ht
+    have : (q : ℤ) = 8 * j + 1 - 4 * ((4 * j + 1) * t) := by linear_combination -ht
     omega
   have hdvd : ((4 * j + 1 : ℕ) : ℤ) ∣ (q : ℤ) + 1 :=
     ⟨2 - 4 * t, by push_cast; linear_combination -ht⟩
@@ -501,22 +475,17 @@ lemma exists_aux_one (m : ℕ) (hm4 : m % 4 = 1) :
   refine ⟨q, b, h, hq.pos, ?_, ?_, by rw [hbh]⟩
   · have : ((4 * j + 1 : ℕ) : ℤ) ∣ ((q + 1 : ℕ) : ℤ) := by push_cast; push_cast at hdvd; exact hdvd
     exact_mod_cast this
-  · intro p hp hp4 hpq
-    have := (Nat.prime_dvd_prime_iff_eq hp hq).mp hpq
-    omega
+  · exact no_prime_divisor_three_mod_four hq hq4
 
 /-- Case `m ≡ 2 (mod 4)`. -/
-lemma exists_aux_two (m : ℕ) (hm4 : m % 4 = 2) :
-    ∃ (Q : ℕ) (b h : ℤ), 0 < Q ∧ m ∣ Q + 1 ∧ (∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ Q) ∧
-      (Q : ℤ) * h = b ^ 2 + m := by
+lemma exists_aux_two (m : ℕ) (hm4 : m % 4 = 2) : Auxiliary m := by
   obtain ⟨j, rfl⟩ : ∃ j, m = 4 * j + 2 := ⟨m / 4, by omega⟩
   have hcop : IsCoprime (4 * (j : ℤ) + 1) ((4 * (4 * j + 2) : ℕ) : ℤ) :=
     ⟨4 * j + 1, -j, by push_cast; ring⟩
   obtain ⟨q, -, hq, hqc⟩ := Nat.forall_exists_prime_gt_and_zmodEq 0 (by omega) hcop
   obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp hqc
   push_cast at ht
-  obtain ⟨T, hT⟩ : ∃ T : ℤ, T = (2 * j + 1) * t := ⟨_, rfl⟩
-  have hqT : (q : ℤ) = 4 * j + 1 - 8 * T := by rw [hT]; linear_combination -ht
+  have hqT : (q : ℤ) = 4 * j + 1 - 8 * ((2 * j + 1) * t) := by linear_combination -ht
   have hq4 : q % 4 = 1 := by omega
   have hdvd : ((4 * j + 2 : ℕ) : ℤ) ∣ (q : ℤ) + 1 :=
     ⟨1 - 4 * t, by push_cast; linear_combination -ht⟩
@@ -533,37 +502,26 @@ lemma exists_aux_two (m : ℕ) (hm4 : m % 4 = 2) :
       jacobi_eq_neg_one _ _ hdvd1, jacobiSym.at_neg_one hm1odd,
       ZMod.χ₈_nat_eq_if_mod_eight, ZMod.χ₄_nat_eq_if_mod_four]
     have hj : j % 2 = 0 ∨ j % 2 = 1 := by omega
+    have e3 : q % 2 = 1 := by omega
+    have e4 : (2 * j + 1) % 2 = 1 := by omega
     rcases hj with hj | hj
-    · have e1 : q % 8 = 1 := by omega
-      have e2 : (2 * j + 1) % 4 = 1 := by omega
-      have e3 : q % 2 = 1 := by omega
-      have e4 : (2 * j + 1) % 2 = 1 := by omega
-      simp [e1, e2, e3, e4]
-    · have e1 : q % 8 = 5 := by omega
-      have e2 : (2 * j + 1) % 4 = 3 := by omega
-      have e3 : q % 2 = 1 := by omega
-      have e4 : (2 * j + 1) % 2 = 1 := by omega
-      simp [e1, e2, e3, e4]
+    · simp [show q % 8 = 1 by omega, show (2 * j + 1) % 4 = 1 by omega, e3, e4]
+    · simp [show q % 8 = 5 by omega, show (2 * j + 1) % 4 = 3 by omega, e3, e4]
   obtain ⟨b, h, hbh⟩ := exists_sq_add_dvd q _ (ZMod.isSquare_of_jacobiSym_eq_one hJ)
   refine ⟨q, b, h, hq.pos, ?_, ?_, by rw [hbh]⟩
   · have : ((4 * j + 2 : ℕ) : ℤ) ∣ ((q + 1 : ℕ) : ℤ) := by push_cast; push_cast at hdvd; exact hdvd
     exact_mod_cast this
-  · intro p hp hp4 hpq
-    have := (Nat.prime_dvd_prime_iff_eq hp hq).mp hpq
-    omega
+  · exact no_prime_divisor_three_mod_four hq hq4
 
 /-- Case `m ≡ 3 (mod 8)`. -/
-lemma exists_aux_three (m : ℕ) (hm8 : m % 8 = 3) :
-    ∃ (Q : ℕ) (b h : ℤ), 0 < Q ∧ m ∣ Q + 1 ∧ (∀ p : ℕ, p.Prime → p % 4 = 3 → ¬ p ∣ Q) ∧
-      (Q : ℤ) * h = b ^ 2 + m := by
+lemma exists_aux_three (m : ℕ) (hm8 : m % 8 = 3) : Auxiliary m := by
   obtain ⟨j, rfl⟩ : ∃ j, m = 8 * j + 3 := ⟨m / 8, by omega⟩
   have hcop : IsCoprime (4 * (j : ℤ) + 1) ((4 * (8 * j + 3) : ℕ) : ℤ) :=
     ⟨8 * j + 1, -j, by push_cast; ring⟩
   obtain ⟨q, -, hq, hqc⟩ := Nat.forall_exists_prime_gt_and_zmodEq 0 (by omega) hcop
   obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp hqc
   push_cast at ht
-  obtain ⟨T, hT⟩ : ∃ T : ℤ, T = (8 * j + 3) * t := ⟨_, rfl⟩
-  have hqT : (q : ℤ) = 4 * j + 1 - 4 * T := by rw [hT]; linear_combination -ht
+  have hqT : (q : ℤ) = 4 * j + 1 - 4 * ((8 * j + 3) * t) := by linear_combination -ht
   have hq4 : q % 4 = 1 := by omega
   have hdvd : ((8 * j + 3 : ℕ) : ℤ) ∣ 2 * (q : ℤ) + 1 :=
     ⟨1 - 8 * t, by push_cast; linear_combination -2 * ht⟩
@@ -608,21 +566,20 @@ lemma exists_aux_three (m : ℕ) (hm8 : m % 8 = 3) :
     rcases (Nat.Prime.dvd_mul hp).mp hpq with h2 | h2
     · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h2
       omega
-    · have := (Nat.prime_dvd_prime_iff_eq hp hq).mp h2
-      omega
+    · exact no_prime_divisor_three_mod_four hq hq4 p hp hp4 h2
 
 /-- **Legendre's three-square theorem** for squarefree numbers. -/
 theorem three_squares_squarefree (m : ℕ) (hm : Squarefree m)
     (h8 : m % 8 = 1 ∨ m % 8 = 2 ∨ m % 8 = 3 ∨ m % 8 = 5 ∨ m % 8 = 6) : S3 m := by
   have hm0 : 0 < m := by omega
   have hcases : m % 4 = 1 ∨ m % 4 = 2 ∨ m % 8 = 3 := by omega
-  rcases hcases with h | h | h
-  · obtain ⟨Q, b, c, hQ0, hQm, hQ, hb⟩ := exists_aux_one m h
-    exact three_squares_core m Q b c hm0 hQ0 hm hQm hQ hb
-  · obtain ⟨Q, b, c, hQ0, hQm, hQ, hb⟩ := exists_aux_two m h
-    exact three_squares_core m Q b c hm0 hQ0 hm hQm hQ hb
-  · obtain ⟨Q, b, c, hQ0, hQm, hQ, hb⟩ := exists_aux_three m h
-    exact three_squares_core m Q b c hm0 hQ0 hm hQm hQ hb
+  have haux : Auxiliary m := by
+    rcases hcases with h | h | h
+    · exact exists_aux_one m h
+    · exact exists_aux_two m h
+    · exact exists_aux_three m h
+  obtain ⟨Q, b, c, hQ0, hQm, hQ, hb⟩ := haux
+  exact three_squares_core m Q b c hm0 hQ0 hm hQm hQ hb
 
 /-- Every natural number is a sum of four squares, none of which is `7 ^ 2`. -/
 theorem good_all (n : ℕ) : Good n :=

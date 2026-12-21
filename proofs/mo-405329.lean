@@ -1,116 +1,74 @@
 import OMAStatements.S_mo_405329
 
+-- Credit: @menelikbaye-digitalmethod
+
 open OMA.S_mo_405329
 
-namespace MO405329
-
 universe u
-
 variable {D : Site.{u}} {X : Type u} {A : Charts D X}
 
-lemma generated_contains {U : D.Obj} {p : D.pts U → X}
-    (hp : A U p) : generated D A U p := by
-  unfold generated
-  apply D.enlarge (D.top U)
-  intro V f hf _
-  exact ⟨U, f, p, hf, hp, rfl⟩
+private theorem contains_chart {U p} (hp : A U p) : generated D A U p :=
+  D.enlarge (D.top U) fun _ f hf _ => ⟨U, f, p, hf, hp, rfl⟩
 
-lemma generated_restriction {U V : D.Obj} {p : D.pts U → X}
-    {f : D.pts V → D.pts U} (hp : generated D A U p) (hf : D.arr V U f) :
-    generated D A V (p ∘ f) := by
-  unfold generated at hp ⊢
-  apply D.enlarge (D.pull hf hp)
-  intro W g _ hg
-  exact hg
+private theorem restrict_plot {U V p f} (hp : generated D A U p) (hf : D.arr V U f) :
+    generated D A V (p ∘ f) := D.pull hf hp
 
-lemma generated_locality {U : D.Obj} {p : D.pts U → X}
-    {S : ∀ V, (D.pts V → D.pts U) → Prop} (hS : D.cover U S)
-    (hp : ∀ V f, D.arr V U f → S V f → generated D A V (p ∘ f)) :
-    generated D A U p := by
-  unfold generated at hp ⊢
-  exact D.trans hS hp
+private theorem glue_plot {U p S} (hc : D.cover U S)
+    (localPlots : ∀ V f, D.arr V U f → S V f → generated D A V (p ∘ f)) :
+    generated D A U p := D.trans hc localPlots
 
-lemma atlas_hits (hA : atlas D A) (x : X) :
-    ∃ (U : D.Obj) (p : D.pts U → X), A U p ∧ ∃ y, p y = x := by
-  classical
-  by_contra hx
-  let k₀ : X → ULift.{u} Bool := fun _ => ⟨false⟩
-  let k₁ : X → ULift.{u} Bool := fun z => if z = x then ⟨true⟩ else ⟨false⟩
-  obtain ⟨k, _, hu⟩ := hA (ULift.{u} Bool) (fun _ _ _ _ => ⟨false⟩) (by
-    intros
-    rfl)
-  have h₀ : k₀ = k := hu k₀ (by
-    intro U p hp
-    rfl)
-  have h₁ : k₁ = k := hu k₁ (by
-    intro U p hp
-    funext y
-    have hne : p y ≠ x := fun hy => hx ⟨U, p, hp, y, hy⟩
-    simp [k₁, hne])
-  have he : (ULift.up true : ULift.{u} Bool) = ULift.up false := by
-    simpa [k₁, k₀] using congrFun (h₁.trans h₀.symm) x
-  cases congrArg ULift.down he
-
-lemma plots_atlas (hP : plots D A) : atlas D A := by
+private theorem plots_atlas (hp : plots D A) : atlas D A := by
   intro Y c hc
-  let t : D.pts D.point := @default _ D.one.toInhabited
-  let k : X → Y := fun x => c D.point (fun _ => x) (hP.1 x) t
+  let k (x : X) := c D.point (fun _ => x) (hp.1 x) D.one.default
   refine ⟨k, ?_, ?_⟩
-  · intro U p hp
-    funext y
-    have he := hc D.point U (fun _ => p y) p (hP.1 (p y)) hp
-      (fun _ => y) (D.const U y) rfl
-    exact congrFun he t
-  · intro l hl
+  · intro U p h
+    funext w
+    exact congrFun (hc D.point U _ p (hp.1 (p w)) h (fun _ => w) (D.const U w) rfl)
+      D.one.default
+  · intro k' hk
     funext x
-    exact congrFun (hl D.point (fun _ => x) (hP.1 x)) t
+    exact congrFun (hk D.point (fun _ => x) (hp.1 x)) D.one.default
 
-lemma plots_generated_eq (hP : plots D A) : generated D A = A := by
+private theorem saturated (hp : plots D A) : generated D A = A := by
   funext U p
   apply propext
-  constructor
-  · intro hp
-    unfold generated at hp
-    apply hP.2.2 U p _ hp
-    intro V f _ hf
-    obtain ⟨W, g, q, hg, hq, he⟩ := hf
-    rw [he]
-    exact hP.2.1 W V q g hq hg
-  · exact generated_contains
+  refine ⟨fun h => hp.2.2 U p _ h ?_, contains_chart⟩
+  rintro V f _ ⟨W, g, q, hg, hq, eq⟩
+  rw [eq]
+  exact hp.2.1 W V q g hq hg
 
-lemma atlas_generated_plots (hA : atlas D A) : plots D (generated D A) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    obtain ⟨U, p, hp, y, hy⟩ := atlas_hits hA x
-    have he : (fun _ : D.pts D.point => x) = p ∘ (fun _ => y) := by
-      funext z
-      exact hy.symm
-    rw [he]
-    exact generated_restriction (generated_contains hp) (D.const U y)
-  · intro U V p f hp hf
-    exact generated_restriction hp hf
-  · intro U p S hS hp
-    exact generated_locality hS hp
+private theorem chart_through (ha : atlas D A) (x : X) :
+    ∃ U p, A U p ∧ ∃ w, p w = x := by
+  classical
+  by_contra h
+  obtain ⟨k, _, uniq⟩ := ha (ULift.{u} Bool) (fun _ _ _ _ => ⟨false⟩)
+    (by intros; rfl)
+  have hz := uniq (fun _ => ⟨false⟩) (by intro U p hp; rfl)
+  have ht := uniq (fun z => ⟨decide (z = x)⟩) (by
+    intro U p hp
+    funext w
+    have ne : p w ≠ x := fun e => h ⟨U, p, hp, w, e⟩
+    simp [ne])
+  have := congrArg ULift.down (congrFun (hz.trans ht.symm) x)
+  simp at this
 
-end MO405329
+private theorem generated_plots (ha : atlas D A) : plots D (generated D A) := by
+  refine ⟨?_, fun _ _ _ _ hp hf => restrict_plot hp hf, fun _ _ _ hc h => glue_plot hc h⟩
+  intro x
+  obtain ⟨U, p, hp, w, rfl⟩ := chart_through ha x
+  exact restrict_plot (contains_chart hp) (D.const U w)
 
 theorem OMA.solution : type_of% @OMA.S_mo_405329.main := by
   intro D
-  refine ⟨?_, ?_, ?_⟩
-  · intro X P hP
-    exact ⟨MO405329.plots_atlas hP, MO405329.plots_generated_eq hP⟩
-  · intro X A hA
-    have hP := MO405329.atlas_generated_plots hA
-    exact ⟨hP, MO405329.plots_atlas hP, MO405329.plots_generated_eq hP⟩
+  refine ⟨fun _ _ hp => ⟨plots_atlas hp, saturated hp⟩, ?_, ?_⟩
+  · intro X A ha
+    have hp := generated_plots ha
+    exact ⟨hp, plots_atlas hp, saturated hp⟩
   · intro X Y A B h
-    constructor
-    · intro hAB U p hp
-      unfold generated at hp
-      apply MO405329.generated_locality hp
-      intro V f _ hf
-      obtain ⟨W, g, q, hg, hq, he⟩ := hf
-      change generated _ B V (h ∘ (p ∘ f))
-      rw [he]
-      exact MO405329.generated_restriction (hAB W q hq) hg
-    · intro H U p hp
-      exact H U p (MO405329.generated_contains hp)
+    refine ⟨?_, fun g U p hp => g U p (contains_chart hp)⟩
+    intro g U p hp
+    apply glue_plot hp
+    rintro V f _ ⟨W, a, q, ha, hq, eq⟩
+    change generated D B V (h ∘ (p ∘ f))
+    rw [eq]
+    exact restrict_plot (g W q hq) ha

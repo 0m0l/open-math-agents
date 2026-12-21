@@ -1,67 +1,54 @@
 import OMAStatements.S_arxiv_1911_12994
 
-open scoped NNReal ENNReal
-open Filter Topology
+-- Problem: An obstruction to small-time controllability of the bilinear Schr{ö}dinger equation
+-- Upstream: formal-conjectures statements/arxiv-1911.12994.lean:0 (declaration OMA.S_arxiv_1911_12994.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace OMA.Aux
-
-lemma le_firstZero {M : Type*} (J : M × ℝ≥0 → ℝ) (x : M) (c : ℝ≥0)
-    (h : ∀ t ≤ c, J (x, t) ≠ 0) : (c : ℝ≥0∞) ≤ OMA.S_arxiv_1911_12994.firstZero J x := by
-  unfold OMA.S_arxiv_1911_12994.firstZero
-  apply le_sInf
-  rintro b ⟨t, ht, rfl⟩
-  by_contra hlt
-  push_neg at hlt
-  exact h t (by exact_mod_cast hlt.le) ht
-
-lemma ne_of_lt_firstZero {M : Type*} (J : M × ℝ≥0 → ℝ) (x : M) (t : ℝ≥0)
-    (h : (t : ℝ≥0∞) < OMA.S_arxiv_1911_12994.firstZero J x) : J (x, t) ≠ 0 := by
-  intro h0
-  have : OMA.S_arxiv_1911_12994.firstZero J x ≤ t :=
-    sInf_le ⟨t, h0, rfl⟩
-  exact absurd h (not_lt.mpr this)
-
-end OMA.Aux
-
-open OMA.Aux in
+open scoped NNReal ENNReal in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1911_12994.main := by
   intro M _ J hJ h0
-  have pos : ∀ x, 0 < OMA.S_arxiv_1911_12994.firstZero J x := by
+  have hle : ∀ (x : M) (t0 : ℝ≥0), (∀ t ∈ Set.Icc (0 : ℝ≥0) t0, J (x, t) ≠ 0) →
+      (t0 : ℝ≥0∞) ≤ OMA.S_arxiv_1911_12994.firstZero J x := by
+    intro x t0 hno
+    apply le_sInf
+    rintro _ ⟨t, ht, rfl⟩
+    by_contra hlt
+    rw [not_le] at hlt
+    have : t < t0 := ENNReal.coe_lt_coe.1 hlt
+    exact hno t ⟨(by simp), this.le⟩ ht
+  have hge : ∀ (x : M) (t0 : ℝ≥0), (t0 : ℝ≥0∞) < OMA.S_arxiv_1911_12994.firstZero J x →
+      ∀ t ∈ Set.Icc (0 : ℝ≥0) t0, J (x, t) ≠ 0 := by
+    intro x t0 hlt t ht hz
+    have : OMA.S_arxiv_1911_12994.firstZero J x ≤ (t : ℝ≥0∞) :=
+      sInf_le ⟨t, hz, rfl⟩
+    have h2 : (t : ℝ≥0∞) ≤ t0 := by exact_mod_cast ht.2
+    exact absurd (lt_of_lt_of_le hlt (this.trans h2)) (lt_irrefl _)
+  have hpos : ∀ x, 0 < OMA.S_arxiv_1911_12994.firstZero J x := by
     intro x
-    have hc : Continuous fun t : ℝ≥0 => J (x, t) := hJ.comp (by fun_prop)
-    have hev : ∀ᶠ t in 𝓝 (0:ℝ≥0), J (x, t) ≠ 0 :=
+    have hc : Continuous (fun t : ℝ≥0 => J (x, t)) := hJ.comp (Continuous.prodMk_right x)
+    have hev : ∀ᶠ t in nhds (0 : ℝ≥0), J (x, t) ≠ 0 :=
       hc.continuousAt.eventually_ne (by simp [h0])
-    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hev
-    have he : ((ε/2).toNNReal : ℝ) = ε/2 := Real.coe_toNNReal _ (by linarith)
-    have key := le_firstZero J x (ε/2).toNNReal (by
+    obtain ⟨u, hu, hsub⟩ := exists_Ico_subset_of_mem_nhds hev ⟨1, zero_lt_one⟩
+    have hu' : (0 : ℝ≥0) < u := hu
+    obtain ⟨t0, ht0, ht0u⟩ := exists_between hu'
+    have := hle x t0 (fun t ht => hsub ⟨(by simp), lt_of_le_of_lt ht.2 ht0u⟩)
+    exact lt_of_lt_of_le (by exact_mod_cast ht0) this
+  have hlsc : LowerSemicontinuous (OMA.S_arxiv_1911_12994.firstZero J) := by
+    intro x0 y hy
+    obtain ⟨t0, hyt, ht0⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hy
+    have hno := hge x0 t0 ht0
+    have hev : ∀ᶠ x in nhds x0, ∀ t ∈ Set.Icc (0 : ℝ≥0) t0, J (x, t) ≠ 0 := by
+      refine isCompact_Icc.eventually_forall_of_forall_eventually ?_
       intro t ht
-      apply hball
-      rw [NNReal.dist_eq]
-      have : (t:ℝ) ≤ ε/2 := by
-        have := NNReal.coe_le_coe.mpr ht; rwa [he] at this
-      have : (0:ℝ) ≤ t := t.2
-      simp only [NNReal.coe_zero, sub_zero]
-      rw [abs_of_nonneg this]; linarith)
-    refine lt_of_lt_of_le ?_ key
-    have : (0:ℝ≥0) < (ε/2).toNNReal := Real.toNNReal_pos.mpr (by linarith)
-    exact_mod_cast this
-  have lsc : LowerSemicontinuous (OMA.S_arxiv_1911_12994.firstZero J) := by
-    intro x y hy
-    obtain ⟨c, hyc, hcf⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hy
-    have hK : IsCompact (Set.Icc (0:ℝ≥0) c) := isCompact_Icc
-    have hev : ∀ᶠ x' in 𝓝 x, ∀ t ∈ Set.Icc (0:ℝ≥0) c, J (x', t) ≠ 0 := by
-      apply hK.eventually_forall_of_forall_eventually
-      intro t ht
-      have hne : J (x, t) ≠ 0 :=
-        ne_of_lt_firstZero J x t (lt_of_le_of_lt (by exact_mod_cast ht.2) hcf)
-      exact hJ.continuousAt.eventually_ne hne
-    filter_upwards [hev] with x' hx'
-    exact lt_of_lt_of_le hyc (le_firstZero J x' c (fun t ht => hx' t ⟨t.2, ht⟩))
-  refine ⟨pos, lsc, ?_⟩
+      exact hJ.continuousAt.eventually_ne (hno t ht)
+    filter_upwards [hev] with x hx
+    exact lt_of_lt_of_le hyt (hle x t0 hx)
+  refine ⟨hpos, hlsc, ?_⟩
   intro K hK
   rcases K.eq_empty_or_nonempty with rfl | hne
   · exact ⟨1, one_pos, by simp⟩
-  obtain ⟨a, haK, hmin⟩ := (lsc.lowerSemicontinuousOn K).exists_isMinOn hne hK
-  obtain ⟨c, hc0, hca⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp (pos a)
-  refine ⟨c, by exact_mod_cast hc0, fun x hx => ?_⟩
-  exact hca.le.trans (hmin hx)
+  obtain ⟨x, hxK, hmin⟩ := (hlsc.lowerSemicontinuousOn K).exists_isMinOn hne hK
+  obtain ⟨r, hr0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (hpos x)
+  refine ⟨r, by exact_mod_cast hr0, fun z hz => ?_⟩
+  exact hr.le.trans (hmin hz)

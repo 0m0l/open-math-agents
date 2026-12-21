@@ -200,14 +200,15 @@ START = f"""\
         env:
           GH_TOKEN: ${{{{ github.token }}}}
           # BATCH_REMOTE=1 (repository variable): each check goes first to the checking server, and only its clear
-          # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here
+          # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here. The server:
+          # variable LEANFAST_BATCHCHECK_URL, else LEANFAST_URL (docs/checking-boxes.md: the key must be that box's own)
           # Exactly one digest pins a campaign or a complete routing index before dispatch.
           BATCH_HF_INDEX_SHA256: ${{{{ vars.BATCH_HF_INDEX_SHA256 || '' }}}}
           BATCH_HF_CAMPAIGN_SHA256: ${{{{ vars.BATCH_HF_CAMPAIGN_SHA256 || '' }}}}
           BATCH_HF_MODE: ${{{{ vars.BATCH_HF_MODE || 'off' }}}}
           BATCH_HF_RECEIPT: ${{{{ vars.BATCH_HF_RECEIPT || '' }}}}
           BATCH_REMOTE: ${{{{ vars.BATCH_REMOTE || '0' }}}}
-          LEANFAST_URL: ${{{{ vars.LEANFAST_URL || '' }}}}
+          LEANFAST_URL: ${{{{ vars.LEANFAST_BATCHCHECK_URL || vars.LEANFAST_URL || '' }}}}
           LEANFAST_KEY_ID: ${{{{ secrets.LEANFAST_BATCHCHECK_KEY_ID }}}}
           LEANFAST_SECRET: ${{{{ secrets.LEANFAST_BATCHCHECK_SECRET }}}}
         run: |
@@ -229,7 +230,8 @@ START = f"""\
           if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 && $BATCH_HF_MODE == reuse &&
                 -n $BATCH_HF_HOLD && -z $BATCH_HF_RECEIPT && ! -e /mnt/oma/census/rejection-gaps.tsv ]] &&
              kill -0 "$worker_pid" 2>/dev/null &&
-             blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py); then
+             blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py \\
+                     tools/hf_trusted_keys.json); then
             if [[ -z $BATCH_HF_INDEX_SHA256 && $BATCH_HF_CAMPAIGN_SHA256 =~ ^[0-9a-f]{{64}}$ ]]; then
               ready=$(printf '%s\\n' 'hf-delivery/1' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \\
                 "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_CAMPAIGN_SHA256" "$BATCH_HF_HOLD" "$blobs" | sha256sum)

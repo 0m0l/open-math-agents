@@ -1,93 +1,51 @@
 import OMAStatements.S_mo_141739
-import Mathlib
+
 open Complex MeasureTheory
-
-private theorem nz_sphere {z : ℂ} (hz : z ∈ Metric.sphere (0 : ℂ) 1) : z ≠ 0 := by
-  intro h
-  subst z
-  simpa using hz
-
-private theorem monomial (j : ℤ) : circleIntegral (fun z : ℂ => z^j) 0 1 =
-    if j = -1 then 2 * (Real.pi : ℂ) * I else 0 := by
-  by_cases hj : j = -1
-  · subst j
-    simpa using (circleIntegral.integral_sub_inv_of_mem_ball (c := 0) (w := 0) (R := 1) (by simp))
-  · rw [if_neg hj]
-    apply circleIntegral.integral_eq_zero_of_hasDerivWithinAt (f := fun z : ℂ => z^(j+1) / (j+1 : ℤ)) (by norm_num)
-    intro z hz
-    have hne : ((j+1 : ℤ) : ℂ) ≠ 0 := by exact_mod_cast (show j+1 ≠ 0 by omega)
-    have hd := (hasDerivAt_zpow (j+1) z (Or.inl (nz_sphere hz))).div_const ((j+1 : ℤ) : ℂ)
-    simp only [add_sub_cancel_right] at hd
-    convert hd.hasDerivWithinAt using 1
-    field_simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_141739.main := by
   intro m
-  refine ⟨((differentiable_const 2).mul Complex.differentiable_cos).pow _, ?_⟩
-  dsimp only
-  refine ⟨⟨fun z => (1 + z^2)^m, ((differentiable_const 1).add (differentiable_id.pow _)).pow _, by simp, ?_⟩, ?_, ?_⟩
-  · intro z hz
-    field_simp
-  · rw [eq_div_iff Complex.I_ne_zero]
-    unfold circleIntegral
-    rw [← intervalIntegral.integral_mul_const]
-    apply intervalIntegral.integral_congr
-    intro t ht
-    dsimp only
-    rw [deriv_circleMap, circleMap_zero]
-    simp only [ofReal_one, one_mul, smul_eq_mul]
-    let z := Complex.exp ((t : ℂ) * I)
-    have hz : z ≠ 0 := Complex.exp_ne_zero _
-    change (2 * Complex.cos (t : ℂ))^m * I = (z * I) * ((1 + z^2)^m / z^(m+1))
-    have hc : 2 * Complex.cos (t : ℂ) = (1 + z^2) / z := by
-      rw [Complex.two_cos, neg_mul, Complex.exp_neg]
-      change z + z⁻¹ = _
-      field_simp
-      ring
-    rw [hc, div_pow, pow_succ]
-    field_simp
-    ring
-  · let f : ℕ → ℂ → ℂ := fun k z => (m.choose k : ℂ) * z ^ (2 * (k : ℤ) - m - 1)
-    have he : ∀ z : ℂ, z ≠ 0 → (1 + z^2)^m / z^(m+1) = ∑ k ∈ Finset.range (m+1), f k z := by
-      intro z hz
-      rw [add_comm 1, add_pow, Finset.sum_div]
-      apply Finset.sum_congr rfl
-      intro k hk
-      simp only [one_pow, mul_one, f]
-      rw [show (2 * (k : ℤ) - m - 1) = ((2*k : ℕ) : ℤ) - ((m+1 : ℕ) : ℤ) by push_cast; ring,
-          zpow_sub₀ hz, zpow_natCast, zpow_natCast, pow_mul]
-      ring
-    have hcircle : circleIntegral (fun z => (1 + z^2)^m / z^(m+1)) 0 1 =
-        ∑ k ∈ Finset.range (m+1), (m.choose k : ℂ) *
-          (if 2 * k = m then 2 * (Real.pi : ℂ) * I else 0) := by
-      have hs : circleIntegral (fun z => (1 + z^2)^m / z^(m+1)) 0 1 =
-          circleIntegral (fun z => ∑ k ∈ Finset.range (m+1), f k z) 0 1 := by
-        apply circleIntegral.integral_congr (by norm_num)
-        intro z hz
-        exact he z (nz_sphere hz)
-      rw [hs, circleIntegral.integral_fun_sum]
-      · apply Finset.sum_congr rfl
-        intro k hk
-        dsimp only [f]
-        rw [circleIntegral.integral_const_mul, monomial]
-        congr 1
-        have hh : (2 * (k : ℤ) - m - 1 = -1) ↔ 2*k = m := by omega
-        simp only [hh]
-      · intro k hk
-        apply ContinuousOn.circleIntegrable (by norm_num)
-        apply continuousOn_const.mul
-        intro z hz
-        exact ((hasDerivAt_zpow _ z (Or.inl (nz_sphere hz))).continuousAt).continuousWithinAt
-    rw [hcircle]
-    by_cases h : 2 * (m / 2) = m
-    · rw [if_pos h, Finset.sum_eq_single (m/2)]
-      · rw [if_pos h, div_eq_iff Complex.I_ne_zero]
-        ring
-      · intro k hk hk'
-        rw [if_neg (by omega : 2*k ≠ m), mul_zero]
-      · intro hh
-        exact (hh (Finset.mem_range.mpr (by omega))).elim
-    · rw [if_neg h, Finset.sum_eq_zero]
-      · simp
-      · intro k hk
-        rw [if_neg (by omega : 2*k ≠ m), mul_zero]
+  have hEq : (∫ t : ℝ in 0..(2 * Real.pi), (2 * cos (t : ℂ)) ^ m) =
+      circleIntegral (fun z => (1 + z ^ 2) ^ m / z ^ (m + 1)) 0 1 / I := by
+    rw [eq_div_iff I_ne_zero, circleIntegral, ← intervalIntegral.integral_mul_const]
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    simp only [deriv_circleMap, circleMap_zero, ofReal_one, one_mul, smul_eq_mul,
+      two_cos, neg_mul, exp_neg]
+    set z := exp ((t : ℂ) * I)
+    have hz : z ≠ 0 := exp_ne_zero _
+    have hc : z + z⁻¹ = (1 + z ^ 2) / z := by field_simp; ring
+    rw [hc, div_pow, pow_succ]; field_simp; ring
+  refine ⟨by fun_prop, ⟨fun z => (1 + z ^ 2) ^ m, by fun_prop, by simp, fun z hz => by field_simp⟩,
+    hEq, ?_⟩
+  rw [← hEq]
+  have hexp (t : ℝ) : (2 * cos (t : ℂ)) ^ m =
+      ∑ k ∈ Finset.range (m + 1), (m.choose k : ℂ) * exp (((2 * (k : ℤ) - m : ℤ) : ℂ) * I * t) := by
+    rw [two_cos, add_pow]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    have hkm : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+    rw [← exp_nat_mul, ← exp_nat_mul, ← exp_add, mul_comm]
+    congr 2
+    rw [Nat.cast_sub hkm]; push_cast; ring
+  simp_rw [hexp]
+  rw [intervalIntegral.integral_finsetSum fun _ _ => Continuous.intervalIntegrable (by fun_prop) _ _]
+  have hI (n : ℤ) : (∫ t : ℝ in 0..(2 * Real.pi), exp ((n : ℂ) * I * t)) =
+      if n = 0 then (2 * (Real.pi : ℂ)) else 0 := by
+    split_ifs with h
+    · simp [h]
+    · have hc : (n : ℂ) * I ≠ 0 := mul_ne_zero (Int.cast_ne_zero.2 h) I_ne_zero
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (f := fun t : ℝ => exp ((n : ℂ) * I * t) / ((n : ℂ) * I))
+        (fun t _ => by
+          simpa [mul_div_cancel_right₀ _ hc] using
+            ((Complex.ofRealCLM.hasDerivAt.const_mul ((n : ℂ) * I)).cexp).div_const ((n : ℂ) * I))
+        (Continuous.intervalIntegrable (by fun_prop) _ _)]
+      have h2 : exp ((n : ℂ) * I * (2 * Real.pi : ℝ)) = 1 := by
+        rw [show (n : ℂ) * I * (2 * Real.pi : ℝ) = n * (2 * Real.pi * I) by push_cast; ring,
+          exp_int_mul, exp_two_pi_mul_I, one_zpow]
+      rw [h2]; simp
+  simp_rw [intervalIntegral.integral_const_mul, hI]
+  split_ifs with h
+  · rw [Finset.sum_eq_single (m / 2)]
+    · rw [if_pos (by omega : 2 * ((m / 2 : ℕ) : ℤ) - m = 0)]; ring
+    · intro k _ hk; rw [if_neg (by omega : 2 * (k : ℤ) - m ≠ 0), mul_zero]
+    · intro hm; exact (hm (Finset.mem_range.2 (by omega))).elim
+  · exact Finset.sum_eq_zero fun k _ => by rw [if_neg (by omega : 2 * (k : ℤ) - m ≠ 0), mul_zero]

@@ -26,7 +26,7 @@ lemma upper {G : Type} [AddGroup G] [Finite G] (H : AddSubgroup G) (φ : AddAut 
   have hginj : Function.Injective g := by
     intro i j hij
     have := e.injective (Subtype.ext hij)
-    exact Fin.castLE_injective hMN this
+    simp_all
   have hg : ∀ i, ∃ n : ℕ, (n • φ) h = g i := fun i => (e (Fin.castLE hMN i)).2
   choose n hn using hg
   let χ : G →+ ZMod 2 := AddMonoidHom.mk' (fun x => if x ∈ H then 0 else 1) (by
@@ -63,8 +63,8 @@ lemma upper {G : Type} [AddGroup G] [Finite G] (H : AddSubgroup G) (φ : AddAut 
       · intro hx; exact (hginj hx).symm
       · intro hx; rw [hx]
     by_cases hij : i = j
-    · rw [if_pos (h1.2 (h2.2 hij)), if_pos hij]
-    · rw [if_neg (fun hx => hij (h2.1 (h1.1 hx))), if_neg hij]
+    · grind
+    · grind
   have hones : (fun _ => 1 : Fin M → ZMod 2) ∈ Ψ.range := by
     have hs : (fun _ => 1 : Fin M → ZMod 2) = ∑ j, Ψ (g j) := by
       funext i
@@ -74,8 +74,7 @@ lemma upper {G : Type} [AddGroup G] [Finite G] (H : AddSubgroup G) (φ : AddAut 
         intro j; split_ifs <;> simp
       simp only [this, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true,
         Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-      have h2 : ((M : ℕ) : ZMod 2) = 0 := by
-        rw [hM]; push_cast; rw [show (2:ZMod 2) = 0 from rfl]; simp
+      have h2 : ((M : ℕ) : ZMod 2) = 0 := by grind
       rw [h2]; decide
     rw [hs]
     exact sum_mem fun j _ => ⟨g j, rfl⟩
@@ -99,8 +98,7 @@ lemma upper {G : Type} [AddGroup G] [Finite G] (H : AddSubgroup G) (φ : AddAut 
       · exact hsingle i
     exact hx
   have hdvd := AddSubgroup.card_dvd_of_surjective Ψ hsurj
-  have hcard : Nat.card (Fin M → ZMod 2) = 2 ^ M := by
-    simp [Nat.card_eq_fintype_card]
+  have hcard : Nat.card (Fin M → ZMod 2) = 2 ^ M := by simp
   rw [hcard] at hdvd
   exact (Nat.prime_two.pow_dvd_iff_le_factorization (Nat.card_pos).ne').1 hdvd
 
@@ -154,11 +152,10 @@ lemma card_W (j : ℕ) : Nat.card (W j) = 4 ^ j := by
     rcases two_cases (sumHom j b) with h0 | h0 <;> rw [h0] <;> decide
   have := AddSubgroup.card_mul_index (W j)
   rw [hidx] at this
-  have hc : Nat.card (ZMod (2 * j + 1) → ZMod 2) = 2 ^ (2 * j + 1) := by
-    simp [Nat.card_eq_fintype_card]
+  have hc : Nat.card (ZMod (2 * j + 1) → ZMod 2) = 2 ^ (2 * j + 1) := by simp
   have h4 : Nat.card (W j) * 2 = 4 ^ j * 2 := by
     rw [this, hc, pow_succ, pow_mul]; norm_num
-  exact Nat.eq_of_mul_eq_mul_right two_pos h4
+  omega
 
 def hW (j : ℕ) : W j := ⟨fun i => if i = 0 then 0 else 1, by
   classical
@@ -199,10 +196,7 @@ lemma lower_big (a j : ℕ) (hj : 0 < j) (ha : 0 < a) (hdiv : 4 ^ j ∣ a) :
     attainable a (2 * j + 1) := by
   classical
   obtain ⟨m, rfl⟩ := hdiv
-  have hm : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · subst h; simp at ha
-    · exact h
+  have hm : 0 < m := by grind
   have : NeZero m := ⟨hm.ne'⟩
   let φ : AddAut (W j × ZMod m) := AddEquiv.prodCongr (shiftW j) (AddEquiv.refl (ZMod m))
   let χ : (W j × ZMod m) →+ ZMod 2 :=
@@ -225,9 +219,7 @@ lemma lower_big (a j : ℕ) (hj : 0 < j) (ha : 0 < a) (hdiv : 4 ^ j ∣ a) :
       rw [zero_add, if_neg h1ne]
     rw [h1]
     rcases two_cases (χ b) with h0 | h0 <;> rw [h0] <;> decide
-  · rw [AddMonoidHom.mem_ker]
-    show (if (0 : ZMod (2 * j + 1)) = 0 then (0 : ZMod 2) else 1) = 0
-    simp
+  · rfl
   · have hinj : Function.Injective
         (fun k : ZMod (2 * j + 1) => (⟨(k.val • φ) (hW j, 0), k.val, rfl⟩ : orbit φ (hW j, 0))) := by
       intro k k' hkk
@@ -239,10 +231,7 @@ lemma lower_big (a j : ℕ) (hj : 0 < j) (ha : 0 < a) (hdiv : 4 ^ j ∣ a) :
       by_contra hne
       rw [if_neg] at h4
       · exact zero_ne_one h4
-      · intro h5
-        apply hne
-        rw [neg_add_eq_zero] at h5
-        exact h5
+      · grind
     have := Nat.card_le_card_of_injective _ hinj
     rw [Nat.card_zmod] at this
     exact this
@@ -252,14 +241,9 @@ lemma lower_big (a j : ℕ) (hj : 0 < j) (ha : 0 < a) (hdiv : 4 ^ j ∣ a) :
     · rintro ⟨⟨k, rfl⟩, hp⟩
       have hp' : ((k • φ) (hW j, 0)).1.1 0 = 0 := hp
       rw [horb1] at hp'
-      have hk : (k : ZMod (2 * j + 1)) = 0 := by
-        by_contra hne
-        rw [zero_add, if_neg hne] at hp'
-        exact one_ne_zero hp'
+      have hk : (k : ZMod (2 * j + 1)) = 0 := by grind
       apply Prod.ext
-      · apply Subtype.ext; funext i
-        show ((k • φ) (hW j, 0)).1.1 i = if i = 0 then 0 else 1
-        rw [horb1, hk, add_zero]
+      · aesop
       · exact horb2 k
     · rintro rfl
       refine ⟨⟨0, by show ((0 : ℕ) • φ) (hW j, 0) = _; rw [zero_nsmul]; rfl⟩, ?_⟩
@@ -313,4 +297,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_160497.main := by
     have h3 := AddSubgroup.card_mul_index H
     rw [hH, hcard] at h3
     refine ⟨?_, ⟨_, by rw [← h3, mul_comm]⟩⟩
-    rw [← hcard]; exact Nat.card_pos
+    aesop

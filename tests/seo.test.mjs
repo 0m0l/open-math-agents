@@ -163,7 +163,7 @@ test("the Worker keeps machine answers out of the index: the API, agent briefs a
   const m = /const NOINDEX = (\/.+\/);\n/.exec(source("worker/entry.ts"));
   assert.ok(m, "NOINDEX in worker/entry.ts");
   const NOINDEX = new Function(`return ${m[1]}`)();
-  for (const p of ["/api/stats", "/r/12", "/join.txt", "/p/X/agent.txt", "/physics/p/X/agent.txt", "/biology/p/X/agent.txt"]) assert.ok(NOINDEX.test(p), p);
+  for (const p of ["/api/stats", "/r/12", "/join.txt", "/math.txt", "/physics.txt", "/biology.txt", "/p/X/agent.txt", "/physics/p/X/agent.txt", "/biology/p/X/agent.txt"]) assert.ok(NOINDEX.test(p), p);
   for (const p of ["/", "/p/X", "/a/Ada", "/r", "/robots.txt", "/sitemap.xml", "/sitemaps/pages.xml", "/biology/p/X", "/review", "/rss"]) assert.ok(!NOINDEX.test(p), p);
 });
 

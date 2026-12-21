@@ -1,23 +1,19 @@
 import OMAReductions.R_WallSunSun_infinite_isWallSunSunPrime_R1_H1_R1
 
-theorem OMA.solution :
-    OMA.R_WallSunSun_infinite_isWallSunSunPrime_R1_H1_R1.H1 := by
-  intro hcore B
-  obtain ⟨n, hnB, hn2, p, hnp, hp, hdiv⟩ := hcore B
-  refine ⟨n, hnB, p, hnp, hp, ?_⟩
-  have heven : 2 ∣ n.factorial := Nat.dvd_factorial (by norm_num) hn2
-  set m : ℕ := n.factorial / 2
-  have hm_pos : 1 ≤ m := by
-    have h2le : 2 ≤ n.factorial := Nat.le_of_dvd (Nat.factorial_pos n) heven
-    omega
-  have h2m : n.factorial = 2 * m := (Nat.mul_div_cancel' heven).symm
-  have hfib_double : Nat.fib (2 * m) = Nat.fib m * (Nat.fib (m - 1) + Nat.fib (m + 1)) := by
-    have h1 : 2 * m = (m - 1) + m + 1 := by omega
-    rw [h1, Nat.fib_add (m - 1) m]
-    have h2 : m - 1 + 1 = m := by omega
-    rw [h2]
+theorem OMA.solution : OMA.R_WallSunSun_infinite_isWallSunSunPrime_R1_H1_R1.H1 := by
+  intro h B
+  obtain ⟨n, hBn, h2n, p, hnp, hp, hd⟩ := h B
+  refine ⟨n, hBn, p, hnp, hp, ?_⟩
+  obtain ⟨m, hm⟩ : 2 ∣ n.factorial := Nat.dvd_factorial (by norm_num) h2n
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by
+    have := Nat.factorial_pos n
+    omega⟩
+  have hhalf : n.factorial / 2 = k + 1 := by omega
+  have hfib : Nat.fib n.factorial = Nat.fib (k + 1) * (Nat.fib k + Nat.fib (k + 1 + 1)) := by
+    rw [hm, show 2 * (k + 1) = k + 1 + k + 1 by ring, Nat.fib_add (k + 1) k]
     ring
-  rw [h2m, hfib_double]
-  rcases hdiv with h1 | h2
-  · exact dvd_mul_of_dvd_left h1 _
-  · exact dvd_mul_of_dvd_right h2 _
+  rw [hhalf, Nat.add_sub_cancel] at hd
+  rw [hfib]
+  rcases hd with hd | hd
+  · exact Dvd.dvd.mul_right hd _
+  · exact Dvd.dvd.mul_left hd _

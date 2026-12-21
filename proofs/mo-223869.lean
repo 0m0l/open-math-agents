@@ -18,10 +18,8 @@ theorem signLP_iff {m : ℕ} {I : Type} (A : I → Fin m → ℝ) (t : ℝ) :
     refine ⟨fun i => decide (0 ≤ mix c (A i)), c, fun i => ?_⟩
     have := h i
     by_cases h0 : 0 ≤ mix c (A i)
-    · simp only [h0, decide_true, if_true]
-      rwa [abs_of_nonneg h0] at this
-    · simp only [h0, decide_false]
-      rwa [abs_of_neg (not_le.mp h0)] at this
+    · grind
+    · grind
 
 theorem key {m : ℕ} [NeZero m] {X : Type} [TopologicalSpace X] [CompactSpace X] [Nonempty X]
     (g : X → Fin m → ℝ) (hg : Continuous g) :
@@ -90,9 +88,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_223869.main := by
     constructor
     · intro hF
       obtain ⟨c', hc'⟩ := hF Finset.univ
-      exact ⟨c', fun i => hc' i (Finset.mem_univ i)⟩
-    · rintro ⟨c', hc'⟩ F
-      exact ⟨c', fun k _ => hc' k⟩
+      aesop
+    · tauto
   · intro d m _ X hX hne f hf
     haveI : CompactSpace X := isCompact_iff_compactSpace.mp hX
     haveI : Nonempty X := hne.to_subtype
@@ -104,7 +101,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_223869.main := by
     refine forall_congr' fun F => ?_
     rw [signLP_iff]
     constructor
-    · rintro ⟨c', hc'⟩
-      exact ⟨c', fun k => hc' k.val k.2⟩
-    · rintro ⟨c', hc'⟩
-      exact ⟨c', fun k hk => hc' ⟨k, hk⟩⟩
+    · simp
+    · simp

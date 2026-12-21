@@ -12,7 +12,8 @@
 # carries the offer's cursors (cursor, tail) once every candidate was judged, even with no confirmation, and nothing
 # moves them otherwise (the site stores them with the confirmations: a lost round is offered again); oma-purge-last
 # moves only once the first round was confirmed whole; rounds go on while the cursor has not come back to 0, each only
-# with 20 s left (a candidate judged only with 15 s left), and also while the tail is not drained (tailDone false); a
+# with 20 s left (a candidate judged only with 15 s left), and also while the tail is not drained (tailDone false); main's
+# blobs a round must measure are fetched in one request, their lengths kept by blob from pass to pass; a
 # slow site is stopped at SITE_PURGE_SECONDS; a stalled fetch whose helper ignores TERM leaves nothing running and the
 # --main-sync lock free, at its own time and at the purge's deadline; SITE_PURGE=0 runs none; a claim run never runs it.
 # Run: bash tests/test_site_purge.sh
@@ -61,6 +62,7 @@ push two
 git clone -q --filter=blob:none --no-checkout "file://$fx/origin.git" "$fx/ws" 2>/dev/null
 mkdir -p "$fx/repo/tools"; cp "$here/tools/site_batch.sh" "$here/tools/batch_lib.sh" "$here/tools/main_sync.py" "$here/tools/prooflen.py" "$fx/repo/tools/"
 MSG="$fx/ws/.git/oma-main-sync"   # (--main-sync's own git dir: the purge fetches and reads there, never in the checkout's)
+LD="$MSG/oma-purge-len.$(sha256sum "$here/tools/prooflen.py" | cut -c1-12)"   # (main's lengths kept, for this prooflen.py)
 run() { RC=0; rm -f "$MOCK_SITE"/candidates.log "$MOCK_SITE"/confirm.log; WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" "$@" > "$fx/out" 2> "$fx/err" || RC=$?; }
 cand() { jq -nc --argjson s "$1" --arg p "$2" --arg b "$3" --argjson n "${4:-null}" --arg r "${5:-already_on_main}" '{seq: $s, path: $p, gitBlob: $b, normLen: $n, reason: $r}'; }
 offer() {  # <n> <cursor> <candidate lines...>: the answer to the n-th purge_candidates call
@@ -95,6 +97,10 @@ o=$(jq -r .observedAt "$MOCK_SITE/confirm.log"); [[ $o =~ ^20[0-9-]+T[0-9:]+Z$ ]
   ! ls "$fx/ws/.git" | grep -q '\.lock$' && ok "nothing of the purge's in the checkout's git dir (no ref, no state, no lock)" || fail "the purge wrote in the checkout's git dir"
 [[ $(jq -c .paths "$MOCK_SITE/candidates.log") == "[]" ]] && ok "first purge: no paths (no earlier purge in this checkout)" || fail "paths: $(cat "$MOCK_SITE/candidates.log")"
 grep -q "purge: 4 queued receipt(s) rejected" "$fx/err" && ok "logged" || fail "log: $(grep purge "$fx/err")"
+# main's blobs to measure fetched in one request before the round is judged; their lengths kept, by blob (in a folder
+# named by prooflen.py's hash), in --main-sync's own git dir for the next passes (proofs/ns, sh and len share one blob on main: one id asked for)
+grep -q "purge: 1 of main's blobs fetched at once" "$fx/err" && [[ $(cat "$LD/$(blob "$long")" 2> /dev/null) == "$L" ]] &&
+  ok "main's blobs fetched at once; their lengths kept by blob" || fail "prefetch or length cache: $(grep purge "$fx/err"); $(ls "$MSG" 2>&1)"
 
 # 2. the next purge names the paths main added or changed since this checkout's last one
 rm -f "$MOCK_SITE"/cands.*.json
@@ -135,7 +141,7 @@ rm -f "$MOCK_SITE"/cands.*.json
 offer 1 0 "$(cand 41 statements/st.lean "$(blob a)")" "$(cand 42 proofs/ns.lean "$(blob "$long -- v")" "$L" not_shorter)"
 mkdir -p "$fx/shim"; real=$(command -v python3)
 printf '#!/bin/sh\nfor a in "$@"; do case "$a" in *prooflen.py) [ "$1" = -I ] && [ "$2" = "$a" ] && exit 1;; esac; done\nexec %s "$@"\n' "$real" > "$fx/shim/python3"; chmod +x "$fx/shim/python3"
-rm -rf "$fx/bc"; PATH="$fx/shim:$PATH" run --main-sync
+rm -rf "$fx/bc" "$MSG"/oma-purge-len*; PATH="$fx/shim:$PATH" run --main-sync
 [[ $(confirmed | jq -c 'map(.seq)') == "[41]" ]] && ok "a proof that cannot be measured: not confirmed" || fail "prooflen failing: $(confirmed)"
 
 # 7. the confirmations not answered: logged, nothing more
@@ -235,10 +241,50 @@ EOF2
 chmod +x "$fx/slowbin/git"
 rm -f "$MOCK_SITE"/cands.*.json
 offer 1 5 "$(cand 91 statements/st.lean "$(blob a)")" "$(cand 92 proofs/ns.lean "$(blob "$long -- z")" "$L" not_shorter)"
+rm -rf "$MSG"/oma-purge-len*   # (no length kept: the blob must be read)
 t=$(date +%s); PATH="$fx/slowbin:$PATH" SITE_PURGE_SECONDS=31 run --main-sync; t=$(( $(date +%s) - t )); sleep 0.3
 [[ $(confirmed | jq -c 'map(.seq)') == "[91]" && $(jq -c 'has("cursor") or has("tail")' "$MOCK_SITE/confirm.log") == false ]] && ! pgrep -f "oma-purge-slowblob-$PORT" > /dev/null &&
   ok "the last proof's blob read out of time ($t s): not judged, the cursors not sent" ||
   { fail "last proof out of time ($t s): $(cat "$MOCK_SITE/confirm.log"; grep purge "$fx/err")"; pkill -KILL -f "oma-purge-slowblob-$PORT"; }
+
+# 8e. a length kept from an earlier pass: the proof judged without reading its blob (the same blob read would stall);
+# lengths kept for ANOTHER prooflen.py are never read, and deleted
+rm -f "$MOCK_SITE"/cands.*.json
+offer 1 5 "$(cand 95 proofs/ns.lean "$(blob "$long -- k")" "$L" not_shorter)"
+mkdir -p "$LD" "$MSG/oma-purge-len.0123456789ab"; echo "$L" > "$LD/$(blob "$long")"; echo 1 > "$MSG/oma-purge-len.0123456789ab/$(blob "$long")"
+PATH="$fx/slowbin:$PATH" SITE_PURGE_SECONDS=31 run --main-sync; sleep 0.3
+[[ $(confirmed | jq -c 'map(.seq)') == "[95]" ]] && ! grep -q "fetched at once" "$fx/err" && ! pgrep -f "oma-purge-slowblob-$PORT" > /dev/null &&
+  [[ ! -e $MSG/oma-purge-len.0123456789ab ]] &&
+  ok "a kept length: judged with no blob read or fetch; another rule's lengths deleted" ||
+  { fail "kept length: $(confirmed); $(grep purge "$fx/err"); $(ls "$MSG")"; pkill -KILL -f "oma-purge-slowblob-$PORT"; }
+# another rule (prooflen.py changed): the length kept under the old hash is not used: measured again (the new rule
+# says 999999, so a candidate of length L is now shorter: not confirmed)
+rm -f "$MOCK_SITE"/cands.*.json
+offer 1 5 "$(cand 96 proofs/ns.lean "$(blob "$long -- j")" "$L" not_shorter)"
+mkdir -p "$fx/rule/tools"; cp "$fx/repo/tools/"* "$fx/rule/tools/"
+printf 'def shorter(o, n):\n    return n < o\nif __name__ == "__main__":\n    print(999999)\n' > "$fx/repo/tools/prooflen.py"   # (another rule)
+mkdir -p "$LD"; echo "$L" > "$LD/$(blob "$long")"
+run --main-sync
+cp "$fx/rule/tools/prooflen.py" "$fx/repo/tools/prooflen.py"
+[[ $(confirmed | jq -c 'map(.seq)') == "[]" && ! -e $LD ]] && ok "prooflen.py changed: old lengths not used, deleted" ||
+  fail "rule change: $(confirmed); $(grep purge "$fx/err"); $(ls "$MSG")"
+
+# 8f. main's blobs cannot be fetched at once: their proofs not judged (no blob read one by one, no cursors sent: the
+# pass ends), a statement in the same round still confirmed
+rm -f "$MOCK_SITE"/cands.*.json; rm -rf "$MSG"/oma-purge-len*
+offer 1 5 "$(cand 97 statements/st.lean "$(blob a)")" "$(cand 98 proofs/ns.lean "$(blob "$long -- i")" "$L" not_shorter)"
+mkdir -p "$fx/nofetch"
+cat > "$fx/nofetch/git" <<EOF2
+#!/bin/bash
+[[ " \$* " == *" --stdin origin "* ]] && exit 128
+[[ " \$* " == *" cat-file blob "* ]] && { echo read >> "$fx/nofetch/reads"; }
+exec "$realgit" "\$@"
+EOF2
+chmod +x "$fx/nofetch/git"; rm -f "$fx/nofetch/reads"
+PATH="$fx/nofetch:$PATH" run --main-sync
+[[ $(confirmed | jq -c 'map(.seq)') == "[97]" && $(jq -c 'has("cursor") or has("tail")' "$MOCK_SITE/confirm.log") == false && ! -e $fx/nofetch/reads ]] &&
+  grep -q "could not be fetched: their proofs not judged" "$fx/err" && ok "blobs not fetched: proofs not judged, no reads one by one, no cursors" ||
+  fail "prefetch failing: $(cat "$MOCK_SITE/confirm.log"); $(grep purge "$fx/err"); reads $(cat "$fx/nofetch/reads" 2>/dev/null)"
 
 # 9. a claim run never purges
 run

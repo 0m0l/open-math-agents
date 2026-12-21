@@ -1,6 +1,4 @@
 import OMAStatements.S_oeis_a251133
-import Mathlib
-
 -- Proof of the formulas of OEIS A251133 (statement by @ivillar).
 -- Idea: the conditions only involve consecutive lines, so the count is a walk count on lines (transfer matrix).
 -- The lines are grouped into 69 classes such that the number of successors in each class depends only on the class
@@ -123,14 +121,14 @@ theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x := by
     have e2 : (⟨i, hi⟩ : Fin n).succ = j := Fin.ext (by simp [hij])
     have := h2 ⟨i, hi⟩
     rw [e1, e2] at this
-    exact (blk_iff _ _).mpr (this)
+    exact (blk_iff _ _).mpr this
 
 /-- The class table, indexed by the entries of a line. -/
 noncomputable def clsT : List (List (List (List (List ℕ)))) :=
   [[[[[0, 1, 2], [3, 4, 5], [6, 6, 7]], [[8, 9, 10], [11, 12, 13], [14, 14, 15]], [[16, 17, 18], [14, 16, 17], [14, 14, 19]]], [[[20, 21, 22], [23, 24, 25], [23, 23, 26]], [[11, 27, 28], [14, 29, 30], [14, 14, 31]], [[14, 14, 14], [14, 14, 14], [14, 14, 32]]], [[[33, 34, 35], [33, 36, 37], [33, 33, 38]], [[14, 14, 14], [14, 33, 34], [14, 14, 36]], [[14, 14, 14], [14, 14, 14], [14, 14, 39]]]], [[[[40, 41, 42], [43, 44, 45], [43, 43, 46]], [[47, 48, 49], [14, 50, 51], [14, 14, 52]], [[47, 48, 49], [14, 47, 48], [14, 14, 53]]], [[[11, 27, 28], [11, 27, 54], [11, 11, 28]], [[14, 14, 14], [14, 55, 56], [14, 14, 57]], [[14, 14, 14], [14, 14, 14], [14, 14, 58]]], [[[14, 14, 14], [14, 14, 14], [14, 14, 14]], [[14, 14, 14], [14, 14, 14], [14, 14, 14]], [[14, 14, 14], [14, 14, 14], [14, 14, 59]]]], [[[[60, 61, 62], [60, 63, 64], [60, 60, 65]], [[60, 61, 62], [14, 63, 66], [14, 14, 67]], [[60, 61, 62], [14, 60, 61], [14, 14, 65]]], [[[14, 14, 14], [14, 14, 14], [14, 14, 14]], [[14, 14, 14], [14, 60, 61], [14, 14, 63]], [[14, 14, 14], [14, 14, 14], [14, 14, 63]]], [[[14, 14, 14], [14, 14, 14], [14, 14, 14]], [[14, 14, 14], [14, 14, 14], [14, 14, 14]], [[14, 14, 14], [14, 14, 14], [14, 14, 68]]]]]
 
 /-- The class of a line: lines of the same class have the same number of successors in each class. -/
-noncomputable def cls (r : R) : ℕ := (((((clsT).getD (r 0 : ℕ) []).getD (r 1 : ℕ) []).getD (r 2 : ℕ) []).getD (r 3 : ℕ) []).getD (r 4 : ℕ) 0
+noncomputable def cls (r : R) : ℕ := ((((clsT.getD (r 0 : ℕ) []).getD (r 1 : ℕ) []).getD (r 2 : ℕ) []).getD (r 3 : ℕ) []).getD (r 4 : ℕ) 0
 
 /-- Mt i j: the number of successors in class j of a line of class i. -/
 noncomputable def Mt (i j : ℕ) : ℕ :=
@@ -205,7 +203,6 @@ noncomputable def Mt (i j : ℕ) : ℕ :=
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]] : List (List ℕ)).getD i []).getD j 0
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 /-- V n c: the number of walks of n + 1 lines starting at a given line of class c. -/
 noncomputable def V : ℕ → ℕ → ℕ
   | 0, c => ([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℕ).getD c 0
@@ -280,279 +277,210 @@ noncomputable def V : ℕ → ℕ → ℕ
 0 + V n 0 + V n 40 + V n 60] : List ℕ).getD c 0
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s0 (n : ℕ) : V (n + 1) 0 = V n 0 + V n 11 + 14 * V n 14 + V n 40 + V n 55 + 2 * V n 60 + V n 68 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s1 (n : ℕ) : V (n + 1) 1 = V n 0 + V n 1 + V n 11 + 20 * V n 14 + V n 27 + V n 40 + V n 41 + V n 55 + 2 * V n 60 + V n 61 + V n 68 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s2 (n : ℕ) : V (n + 1) 2 = V n 0 + V n 1 + V n 2 + V n 11 + 28 * V n 14 + V n 27 + V n 28 + V n 40 + V n 41 + V n 42 + V n 55 + V n 56 + 2 * V n 60 + 2 * V n 61 + V n 62 + V n 68 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s3 (n : ℕ) : V (n + 1) 3 = V n 3 + V n 11 + 8 * V n 14 + V n 43 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s4 (n : ℕ) : V (n + 1) 4 = V n 0 + V n 3 + 2 * V n 11 + 14 * V n 14 + V n 40 + V n 43 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s5 (n : ℕ) : V (n + 1) 5 = V n 0 + V n 1 + V n 3 + V n 4 + 2 * V n 11 + 24 * V n 14 + 2 * V n 27 + V n 40 + V n 41 + V n 43 + V n 44 + V n 55 + 3 * V n 60 + V n 61 + V n 63 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s6 (n : ℕ) : V (n + 1) 6 = V n 6 + V n 11 + 6 * V n 14 + V n 43 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s7 (n : ℕ) : V (n + 1) 7 = V n 0 + V n 3 + V n 6 + 3 * V n 11 + 18 * V n 14 + V n 40 + 2 * V n 43 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s8 (n : ℕ) : V (n + 1) 8 = V n 8 + 6 * V n 14 + V n 47 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s9 (n : ℕ) : V (n + 1) 9 = V n 8 + V n 9 + 10 * V n 14 + V n 47 + V n 48 + V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s10 (n : ℕ) : V (n + 1) 10 = V n 8 + V n 9 + V n 10 + 15 * V n 14 + V n 47 + V n 48 + V n 49 + V n 60 + V n 61 + V n 62 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s11 (n : ℕ) : V (n + 1) 11 = V n 14 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s12 (n : ℕ) : V (n + 1) 12 = V n 0 + V n 8 + V n 11 + 7 * V n 14 + V n 40 + V n 47 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s13 (n : ℕ) : V (n + 1) 13 = V n 0 + V n 1 + V n 8 + V n 9 + V n 11 + 14 * V n 14 + V n 27 + V n 40 + V n 41 + V n 47 + V n 48 + 2 * V n 60 + 2 * V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s14 (n : ℕ) : V (n + 1) 14 = 0 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s15 (n : ℕ) : V (n + 1) 15 = V n 0 + V n 3 + V n 8 + 3 * V n 11 + 14 * V n 14 + V n 40 + V n 43 + V n 47 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s16 (n : ℕ) : V (n + 1) 16 = 3 * V n 14 + V n 16 + V n 47 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s17 (n : ℕ) : V (n + 1) 17 = 6 * V n 14 + V n 16 + V n 17 + V n 47 + V n 48 + V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s18 (n : ℕ) : V (n + 1) 18 = 9 * V n 14 + V n 16 + V n 17 + V n 18 + V n 47 + V n 48 + V n 49 + V n 60 + V n 61 + V n 62 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s19 (n : ℕ) : V (n + 1) 19 = V n 0 + V n 8 + V n 11 + 8 * V n 14 + V n 16 + V n 40 + 2 * V n 47 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s20 (n : ℕ) : V (n + 1) 20 = V n 11 + 5 * V n 14 + V n 20 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s21 (n : ℕ) : V (n + 1) 21 = V n 11 + 8 * V n 14 + V n 20 + V n 21 + V n 27 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s22 (n : ℕ) : V (n + 1) 22 = V n 11 + 12 * V n 14 + V n 20 + V n 21 + V n 22 + V n 27 + V n 28 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s23 (n : ℕ) : V (n + 1) 23 = V n 11 + 3 * V n 14 + V n 23 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s24 (n : ℕ) : V (n + 1) 24 = 2 * V n 11 + 6 * V n 14 + V n 20 + V n 23 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s25 (n : ℕ) : V (n + 1) 25 = 2 * V n 11 + 12 * V n 14 + V n 20 + V n 21 + V n 23 + V n 24 + 2 * V n 27 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s26 (n : ℕ) : V (n + 1) 26 = 3 * V n 11 + 9 * V n 14 + V n 20 + 2 * V n 23 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s27 (n : ℕ) : V (n + 1) 27 = 2 * V n 14 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s28 (n : ℕ) : V (n + 1) 28 = 3 * V n 14 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s29 (n : ℕ) : V (n + 1) 29 = V n 0 + V n 11 + 3 * V n 14 + V n 20 + V n 40 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s30 (n : ℕ) : V (n + 1) 30 = V n 0 + V n 1 + V n 11 + 6 * V n 14 + V n 20 + V n 21 + V n 27 + V n 40 + V n 41 + V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s31 (n : ℕ) : V (n + 1) 31 = V n 0 + V n 3 + 2 * V n 11 + 6 * V n 14 + V n 20 + V n 23 + V n 40 + V n 43 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s32 (n : ℕ) : V (n + 1) 32 = V n 0 + V n 8 + 2 * V n 11 + 5 * V n 14 + V n 20 + V n 40 + V n 47 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s33 (n : ℕ) : V (n + 1) 33 = 2 * V n 14 + V n 33 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s34 (n : ℕ) : V (n + 1) 34 = 4 * V n 14 + V n 33 + V n 34 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s35 (n : ℕ) : V (n + 1) 35 = 6 * V n 14 + V n 33 + V n 34 + V n 35 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s36 (n : ℕ) : V (n + 1) 36 = 4 * V n 14 + 2 * V n 33 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s37 (n : ℕ) : V (n + 1) 37 = 8 * V n 14 + 2 * V n 33 + V n 34 + V n 36 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s38 (n : ℕ) : V (n + 1) 38 = 6 * V n 14 + 3 * V n 33 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s39 (n : ℕ) : V (n + 1) 39 = V n 0 + V n 11 + 3 * V n 14 + V n 20 + V n 33 + V n 40 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s40 (n : ℕ) : V (n + 1) 40 = 3 * V n 14 + V n 40 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s41 (n : ℕ) : V (n + 1) 41 = 5 * V n 14 + V n 40 + V n 41 + 2 * V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s42 (n : ℕ) : V (n + 1) 42 = 7 * V n 14 + V n 40 + V n 41 + V n 42 + 2 * V n 60 + 2 * V n 61 + V n 62 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s43 (n : ℕ) : V (n + 1) 43 = 2 * V n 14 + V n 43 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s44 (n : ℕ) : V (n + 1) 44 = 4 * V n 14 + V n 40 + V n 43 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s45 (n : ℕ) : V (n + 1) 45 = 7 * V n 14 + V n 40 + V n 41 + V n 43 + V n 44 + 3 * V n 60 + V n 61 + V n 63 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s46 (n : ℕ) : V (n + 1) 46 = 6 * V n 14 + V n 40 + 2 * V n 43 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s47 (n : ℕ) : V (n + 1) 47 = V n 14 + V n 47 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s48 (n : ℕ) : V (n + 1) 48 = 2 * V n 14 + V n 47 + V n 48 + V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s49 (n : ℕ) : V (n + 1) 49 = 3 * V n 14 + V n 47 + V n 48 + V n 49 + V n 60 + V n 61 + V n 62 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s50 (n : ℕ) : V (n + 1) 50 = 2 * V n 14 + V n 40 + V n 47 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s51 (n : ℕ) : V (n + 1) 51 = 4 * V n 14 + V n 40 + V n 41 + V n 47 + V n 48 + 2 * V n 60 + 2 * V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s52 (n : ℕ) : V (n + 1) 52 = 6 * V n 14 + V n 40 + V n 43 + V n 47 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s53 (n : ℕ) : V (n + 1) 53 = 3 * V n 14 + V n 40 + 2 * V n 47 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s54 (n : ℕ) : V (n + 1) 54 = 4 * V n 14 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s55 (n : ℕ) : V (n + 1) 55 = V n 0 + V n 14 + V n 40 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s56 (n : ℕ) : V (n + 1) 56 = V n 0 + V n 1 + 2 * V n 14 + V n 40 + V n 41 + V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s57 (n : ℕ) : V (n + 1) 57 = V n 0 + V n 3 + 2 * V n 14 + V n 40 + V n 43 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s58 (n : ℕ) : V (n + 1) 58 = V n 0 + V n 8 + 2 * V n 14 + V n 40 + V n 47 + 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s59 (n : ℕ) : V (n + 1) 59 = V n 0 + V n 11 + V n 14 + V n 20 + V n 40 + V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s60 (n : ℕ) : V (n + 1) 60 = V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s61 (n : ℕ) : V (n + 1) 61 = V n 60 + V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s62 (n : ℕ) : V (n + 1) 62 = V n 60 + V n 61 + V n 62 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s63 (n : ℕ) : V (n + 1) 63 = 2 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s64 (n : ℕ) : V (n + 1) 64 = 2 * V n 60 + V n 61 + V n 63 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s65 (n : ℕ) : V (n + 1) 65 = 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s66 (n : ℕ) : V (n + 1) 66 = 2 * V n 60 + 2 * V n 61 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s67 (n : ℕ) : V (n + 1) 67 = V n 14 + 3 * V n 60 := by
   simp [V]
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem V_s68 (n : ℕ) : V (n + 1) 68 = V n 0 + V n 40 + V n 60 := by
   simp [V]
 
@@ -771,12 +699,10 @@ theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n (cls s) := by
     rw [cnt s c (Finset.mem_range.mp hc)]
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 /-- U n: the number of arrays with n + 1 lines. -/
 noncomputable def U (n : ℕ) : ℕ := 0 + 1 * V n 0 + 1 * V n 1 + 1 * V n 2 + 1 * V n 3 + 1 * V n 4 + 1 * V n 5 + 2 * V n 6 + 1 * V n 7 + 1 * V n 8 + 1 * V n 9 + 1 * V n 10 + 6 * V n 11 + 1 * V n 12 + 1 * V n 13 + 131 * V n 14 + 1 * V n 15 + 2 * V n 16 + 2 * V n 17 + 1 * V n 18 + 1 * V n 19 + 1 * V n 20 + 1 * V n 21 + 1 * V n 22 + 3 * V n 23 + 1 * V n 24 + 1 * V n 25 + 1 * V n 26 + 3 * V n 27 + 3 * V n 28 + 1 * V n 29 + 1 * V n 30 + 1 * V n 31 + 1 * V n 32 + 5 * V n 33 + 2 * V n 34 + 1 * V n 35 + 2 * V n 36 + 1 * V n 37 + 1 * V n 38 + 1 * V n 39 + 1 * V n 40 + 1 * V n 41 + 1 * V n 42 + 3 * V n 43 + 1 * V n 44 + 1 * V n 45 + 1 * V n 46 + 3 * V n 47 + 3 * V n 48 + 2 * V n 49 + 1 * V n 50 + 1 * V n 51 + 1 * V n 52 + 1 * V n 53 + 1 * V n 54 + 1 * V n 55 + 1 * V n 56 + 1 * V n 57 + 1 * V n 58 + 1 * V n 59 + 8 * V n 60 + 5 * V n 61 + 3 * V n 62 + 4 * V n 63 + 1 * V n 64 + 2 * V n 65 + 1 * V n 66 + 1 * V n 67 + 1 * V n 68
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem usum (n : ℕ) : (∑ c ∈ Finset.range 69, ([1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 6, 1, 1, 131, 1, 2, 2, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 3, 1, 1, 1, 1, 5, 2, 1, 2, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 5, 3, 4, 1, 2, 1, 1, 1] : List ℕ).getD c 0 * V n c) = U n := by
   rw [sum_range_sumTo]
   rfl
@@ -811,83 +737,71 @@ theorem a_eq (n : ℕ) : a n = U n := by
   rw [tcnt c (Finset.mem_range.mp hc)]
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up0 (n : ℕ) : U n = V n 0 + V n 1 + V n 2 + V n 3 + V n 4 + V n 5 + 2 * V n 6 + V n 7 + V n 8 + V n 9 + V n 10 + 6 * V n 11 + V n 12 + V n 13 + 131 * V n 14 + V n 15 + 2 * V n 16 + 2 * V n 17 + V n 18 + V n 19 + V n 20 + V n 21 + V n 22 + 3 * V n 23 + V n 24 + V n 25 + V n 26 + 3 * V n 27 + 3 * V n 28 + V n 29 + V n 30 + V n 31 + V n 32 + 5 * V n 33 + 2 * V n 34 + V n 35 + 2 * V n 36 + V n 37 + V n 38 + V n 39 + V n 40 + V n 41 + V n 42 + 3 * V n 43 + V n 44 + V n 45 + V n 46 + 3 * V n 47 + 3 * V n 48 + 2 * V n 49 + V n 50 + V n 51 + V n 52 + V n 53 + V n 54 + V n 55 + V n 56 + V n 57 + V n 58 + V n 59 + 8 * V n 60 + 5 * V n 61 + 3 * V n 62 + 4 * V n 63 + V n 64 + 2 * V n 65 + V n 66 + V n 67 + V n 68 := by
   unfold U
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up1 (n : ℕ) : U (n + 1) = 21 * V n 0 + 6 * V n 1 + V n 2 + 7 * V n 3 + V n 4 + 3 * V n 6 + 9 * V n 8 + 3 * V n 9 + V n 10 + 40 * V n 11 + 471 * V n 14 + 6 * V n 16 + 3 * V n 17 + V n 18 + 12 * V n 20 + 4 * V n 21 + V n 22 + 8 * V n 23 + V n 24 + 10 * V n 27 + 2 * V n 28 + 18 * V n 33 + 4 * V n 34 + V n 35 + V n 36 + 31 * V n 40 + 10 * V n 41 + 2 * V n 42 + 18 * V n 43 + 2 * V n 44 + 28 * V n 47 + 12 * V n 48 + 4 * V n 49 + 4 * V n 55 + V n 56 + 122 * V n 60 + 35 * V n 61 + 9 * V n 62 + 3 * V n 63 + 3 * V n 68 := by
   rw [up0 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s4, V_s5, V_s6, V_s7, V_s8, V_s9, V_s10, V_s11, V_s12, V_s13, V_s14, V_s15, V_s16, V_s17, V_s18, V_s19, V_s20, V_s21, V_s22, V_s23, V_s24, V_s25, V_s26, V_s27, V_s28, V_s29, V_s30, V_s31, V_s32, V_s33, V_s34, V_s35, V_s36, V_s37, V_s38, V_s39, V_s40, V_s41, V_s42, V_s43, V_s44, V_s45, V_s46, V_s47, V_s48, V_s49, V_s50, V_s51, V_s52, V_s53, V_s54, V_s55, V_s56, V_s57, V_s58, V_s59, V_s60, V_s61, V_s62, V_s63, V_s64, V_s65, V_s66, V_s67, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up2 (n : ℕ) : U (n + 2) = 37 * V n 0 + 8 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 13 * V n 8 + 4 * V n 9 + V n 10 + 67 * V n 11 + 1207 * V n 14 + 10 * V n 16 + 4 * V n 17 + V n 18 + 18 * V n 20 + 5 * V n 21 + V n 22 + 9 * V n 23 + 12 * V n 27 + 2 * V n 28 + 25 * V n 33 + 5 * V n 34 + V n 35 + 82 * V n 40 + 20 * V n 41 + 3 * V n 42 + 31 * V n 43 + 67 * V n 47 + 24 * V n 48 + 6 * V n 49 + 28 * V n 55 + V n 56 + 423 * V n 60 + 91 * V n 61 + 18 * V n 62 + 28 * V n 68 := by
   rw [show n + 2 = (n + 1) + 1 from rfl, up1 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s4, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s24, V_s27, V_s28, V_s33, V_s34, V_s35, V_s36, V_s40, V_s41, V_s42, V_s43, V_s44, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s63, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up3 (n : ℕ) : U (n + 3) = 103 * V n 0 + 10 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 18 * V n 8 + 5 * V n 9 + V n 10 + 90 * V n 11 + 1918 * V n 14 + 15 * V n 16 + 5 * V n 17 + V n 18 + 24 * V n 20 + 6 * V n 21 + V n 22 + 9 * V n 23 + 15 * V n 27 + 2 * V n 28 + 31 * V n 33 + 6 * V n 34 + V n 35 + 208 * V n 40 + 33 * V n 41 + 4 * V n 42 + 42 * V n 43 + 130 * V n 47 + 40 * V n 48 + 8 * V n 49 + 46 * V n 55 + V n 56 + 1063 * V n 60 + 186 * V n 61 + 30 * V n 62 + 46 * V n 68 := by
   rw [show n + 3 = (n + 1) + 2 from rfl, up2 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up4 (n : ℕ) : U (n + 4) = 207 * V n 0 + 12 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 24 * V n 8 + 6 * V n 9 + V n 10 + 165 * V n 11 + 3617 * V n 14 + 21 * V n 16 + 6 * V n 17 + V n 18 + 31 * V n 20 + 7 * V n 21 + V n 22 + 9 * V n 23 + 18 * V n 27 + 2 * V n 28 + 38 * V n 33 + 7 * V n 34 + V n 35 + 452 * V n 40 + 49 * V n 41 + 5 * V n 42 + 53 * V n 43 + 223 * V n 47 + 60 * V n 48 + 10 * V n 49 + 114 * V n 55 + V n 56 + 2366 * V n 60 + 330 * V n 61 + 45 * V n 62 + 114 * V n 68 := by
   rw [show n + 4 = (n + 1) + 3 from rfl, up3 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up5 (n : ℕ) : U (n + 5) = 449 * V n 0 + 14 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 31 * V n 8 + 7 * V n 9 + V n 10 + 279 * V n 11 + 6373 * V n 14 + 28 * V n 16 + 7 * V n 17 + V n 18 + 39 * V n 20 + 8 * V n 21 + V n 22 + 9 * V n 23 + 21 * V n 27 + 2 * V n 28 + 46 * V n 33 + 8 * V n 34 + V n 35 + 955 * V n 40 + 68 * V n 41 + 6 * V n 42 + 64 * V n 43 + 352 * V n 47 + 84 * V n 48 + 12 * V n 49 + 220 * V n 55 + V n 56 + 4838 * V n 60 + 533 * V n 61 + 63 * V n 62 + 220 * V n 68 := by
   rw [show n + 5 = (n + 1) + 4 from rfl, up4 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up6 (n : ℕ) : U (n + 6) = 905 * V n 0 + 16 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 39 * V n 8 + 8 * V n 9 + V n 10 + 532 * V n 11 + 11990 * V n 14 + 36 * V n 16 + 8 * V n 17 + V n 18 + 48 * V n 20 + 9 * V n 21 + V n 22 + 9 * V n 23 + 24 * V n 27 + 2 * V n 28 + 55 * V n 33 + 9 * V n 34 + V n 35 + 1934 * V n 40 + 90 * V n 41 + 7 * V n 42 + 75 * V n 43 + 523 * V n 47 + 112 * V n 48 + 14 * V n 49 + 464 * V n 55 + V n 56 + 9459 * V n 60 + 805 * V n 61 + 84 * V n 62 + 464 * V n 68 := by
   rw [show n + 6 = (n + 1) + 5 from rfl, up5 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up7 (n : ℕ) : U (n + 7) = 1851 * V n 0 + 18 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 48 * V n 8 + 9 * V n 9 + V n 10 + 1000 * V n 11 + 22389 * V n 14 + 45 * V n 16 + 9 * V n 17 + V n 18 + 58 * V n 20 + 10 * V n 21 + V n 22 + 9 * V n 23 + 27 * V n 27 + 2 * V n 28 + 65 * V n 33 + 10 * V n 34 + V n 35 + 3882 * V n 40 + 115 * V n 41 + 8 * V n 42 + 86 * V n 43 + 742 * V n 47 + 144 * V n 48 + 16 * V n 49 + 922 * V n 55 + V n 56 + 18011 * V n 60 + 1156 * V n 61 + 108 * V n 62 + 922 * V n 68 := by
   rw [show n + 7 = (n + 1) + 6 from rfl, up6 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up8 (n : ℕ) : U (n + 8) = 3715 * V n 0 + 20 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 58 * V n 8 + 10 * V n 9 + V n 10 + 1959 * V n 11 + 43071 * V n 14 + 55 * V n 16 + 10 * V n 17 + V n 18 + 69 * V n 20 + 11 * V n 21 + V n 22 + 9 * V n 23 + 30 * V n 27 + 2 * V n 28 + 76 * V n 33 + 11 * V n 34 + V n 35 + 7720 * V n 40 + 143 * V n 41 + 9 * V n 42 + 97 * V n 43 + 1015 * V n 47 + 180 * V n 48 + 18 * V n 49 + 1870 * V n 55 + V n 56 + 33982 * V n 60 + 1596 * V n 61 + 135 * V n 62 + 1870 * V n 68 := by
   rw [show n + 8 = (n + 1) + 7 from rfl, up7 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up9 (n : ℕ) : U (n + 9) = 7477 * V n 0 + 22 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 69 * V n 8 + 11 * V n 9 + V n 10 + 3837 * V n 11 + 83349 * V n 14 + 66 * V n 16 + 11 * V n 17 + V n 18 + 81 * V n 20 + 12 * V n 21 + V n 22 + 9 * V n 23 + 33 * V n 27 + 2 * V n 28 + 88 * V n 33 + 12 * V n 34 + V n 35 + 15349 * V n 40 + 174 * V n 41 + 10 * V n 42 + 108 * V n 43 + 1348 * V n 47 + 220 * V n 48 + 20 * V n 49 + 3736 * V n 55 + V n 56 + 64126 * V n 60 + 2135 * V n 61 + 165 * V n 62 + 3736 * V n 68 := by
   rw [show n + 9 = (n + 1) + 8 from rfl, up8 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up10 (n : ℕ) : U (n + 10) = 14973 * V n 0 + 24 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 81 * V n 8 + 12 * V n 9 + V n 10 + 7614 * V n 11 + 163508 * V n 14 + 78 * V n 16 + 12 * V n 17 + V n 18 + 94 * V n 20 + 13 * V n 21 + V n 22 + 9 * V n 23 + 36 * V n 27 + 2 * V n 28 + 101 * V n 33 + 13 * V n 34 + V n 35 + 30506 * V n 40 + 208 * V n 41 + 11 * V n 42 + 119 * V n 43 + 1747 * V n 47 + 264 * V n 48 + 22 * V n 49 + 7500 * V n 55 + V n 56 + 121831 * V n 60 + 2783 * V n 61 + 198 * V n 62 + 7500 * V n 68 := by
   rw [show n + 10 = (n + 1) + 9 from rfl, up9 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
   ring
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem up11 (n : ℕ) : U (n + 11) = 29999 * V n 0 + 26 * V n 1 + V n 2 + 8 * V n 3 + 3 * V n 6 + 94 * V n 8 + 13 * V n 9 + V n 10 + 15126 * V n 11 + 322429 * V n 14 + 91 * V n 16 + 13 * V n 17 + V n 18 + 108 * V n 20 + 14 * V n 21 + V n 22 + 9 * V n 23 + 39 * V n 27 + 2 * V n 28 + 115 * V n 33 + 14 * V n 34 + V n 35 + 60724 * V n 40 + 245 * V n 41 + 12 * V n 42 + 130 * V n 43 + 2218 * V n 47 + 312 * V n 48 + 24 * V n 49 + 14998 * V n 55 + V n 56 + 233607 * V n 60 + 3550 * V n 61 + 234 * V n 62 + 14998 * V n 68 := by
   rw [show n + 11 = (n + 1) + 10 from rfl, up10 (n + 1)]
   simp only [V_s0, V_s1, V_s2, V_s3, V_s6, V_s8, V_s9, V_s10, V_s11, V_s14, V_s16, V_s17, V_s18, V_s20, V_s21, V_s22, V_s23, V_s27, V_s28, V_s33, V_s34, V_s35, V_s40, V_s41, V_s42, V_s43, V_s47, V_s48, V_s49, V_s55, V_s56, V_s60, V_s61, V_s62, V_s68]
@@ -934,7 +848,6 @@ theorem a_v10 : a 10 = 359276 := by
   decide +kernel
 
 set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem a_rec : ∀ m : ℕ, 11 ≤ m → (a m : ℤ) = 6 * (a (m - 1) : ℤ) - 13 * (a (m - 2) : ℤ) + 10 * (a (m - 3) : ℤ) + 5 * (a (m - 4) : ℤ) - 14 * (a (m - 5) : ℤ) + 9 * (a (m - 6) : ℤ) - 2 * (a (m - 7) : ℤ) := by
   intro m hm
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 11 := ⟨m - 11, by omega⟩

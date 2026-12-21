@@ -75,7 +75,7 @@ private lemma tri (m : ℕ) : m * (m + 1) / 2 = (∑ i ∈ Finset.range m, i) + 
   have h2 : m * (m + 1) = m * (m - 1) + 2 * m := by
     rcases m with _ | m
     · simp
-    · simp only [Nat.add_sub_cancel]; ring
+    · grind
   omega
 
 private lemma msum (a m : ℕ) : ((Multiset.range m).map (fun i => a + i)).sum =
@@ -85,9 +85,7 @@ private lemma msum (a m : ℕ) : ((Multiset.range m).map (fun i => a + i)).sum =
 
 private def consP (n m : ℕ) (h : m * (m + 1) / 2 ≤ n ∧ m ∣ n - m * (m + 1) / 2) : Nat.Partition n where
   parts := (Multiset.range m).map (fun i => ((n - m * (m + 1) / 2) / m + 1) + i)
-  parts_pos := fun hi => by
-    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hi
-    exact Nat.add_pos_left (Nat.succ_pos _) _
+  parts_pos := fun hi => by aesop
   parts_sum := by
     rw [msum]
     obtain ⟨q, hq⟩ := h.2
@@ -116,14 +114,10 @@ private lemma C_eq (n : ℕ) (hn : 1 ≤ n) :
     have hsum := p.parts_sum
     rw [hpa, msum] at hsum
     have ht := tri m
-    have hm : 1 ≤ m := by
-      rcases Nat.eq_zero_or_pos m with rfl | hm
-      · simp at hsum; omega
-      · exact hm
+    have hm : 1 ≤ m := by grind
     have ha : 1 ≤ a := by
-      have : a + 0 ∈ p.parts := by
-        rw [hpa]; exact Multiset.mem_map.2 ⟨0, Multiset.mem_range.2 (by omega), rfl⟩
-      have := p.parts_pos this; omega
+      have : a + 0 ∈ p.parts := by aesop
+      grind
     have hma : m ≤ m * a := Nat.le_mul_of_pos_right m ha
     have hT : m * (m + 1) / 2 ≤ n := by omega
     have hdiff : n - m * (m + 1) / 2 = m * (a - 1) := by

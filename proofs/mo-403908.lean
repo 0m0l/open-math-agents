@@ -1,33 +1,4 @@
 import OMAStatements.S_mo_403908
-import Mathlib.GroupTheory.FreeGroup.Reduce
-import Mathlib.GroupTheory.Coset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Real.Basic
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Order.Filter.Germ.Basic
-import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.RingTheory.Finiteness.Cardinality
-import Mathlib.RingTheory.Polynomial.Basic
-import Mathlib.Algebra.Group.Subgroup.Ker
-import Mathlib.Algebra.BigOperators.Group.List.Basic
-import Mathlib.RingTheory.MatrixPolynomialAlgebra
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.List.Chain
-import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Group.Subgroup.Basic
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Fintype.Card
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # A locally finite linear group that fails uniform exactness

@@ -20,17 +20,8 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R4_H1_R2.H2
     rw [← Real.rpow_mul hjL.le, mul_div_cancel₀ _ hε.ne', ← Real.rpow_natCast]
     norm_num
   rw [e1] at hj
-  have hE0 : 0 < Real.exp (-c * ((j : ℝ) * Real.log b) ^ ε) := Real.exp_pos _
   rw [lt_div_iff₀ hC] at hj
-  have h2 : C * Real.exp (-c * ((j : ℝ) * Real.log b) ^ ε) * (j : ℝ) ^ 2 < 1 := by
-    have hL2 : 0 < Real.log b ^ 2 := by positivity
-    have key : (C * Real.exp (-c * ((j : ℝ) * Real.log b) ^ ε) * (j : ℝ) ^ 2) * Real.log b ^ 2
-        < 1 * Real.log b ^ 2 := by
-      have e2 : ((j : ℝ) * Real.log b) ^ 2 * Real.exp (-c * ((j : ℝ) * Real.log b) ^ ε) * C
-          = (C * Real.exp (-c * ((j : ℝ) * Real.log b) ^ ε) * (j : ℝ) ^ 2) * Real.log b ^ 2 := by
-        ring
-      rw [← e2]
-      linarith
-    exact lt_of_mul_lt_mul_right key hL2.le
+  have h2 : C * Real.exp (-c * ((j : ℝ) * Real.log b) ^ ε) * (j : ℝ) ^ 2 < 1 :=
+    lt_of_mul_lt_mul_right (a := Real.log b ^ 2) (by linarith) (by positivity)
   rw [inv_eq_one_div, le_div_iff₀ (by positivity)]
   linarith

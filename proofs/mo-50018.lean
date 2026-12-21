@@ -109,45 +109,36 @@ theorem OMA.solution : type_of% @OMA.S_mo_50018.main := by
   have key : ∀ (Gi Gj Gk : Subgroup G) (xj xk : G),
       (Gi : Set G) * ((Gj : Set G) * {xj}) ∪ (Gi : Set G) * ((Gk : Set G) * {xk}) =
         (Gj : Set G) * {xj} ∪ (Gk : Set G) * {xk} →
-      ∀ g ∈ Gi, g ∈ Gj ∨ g * (xj * xk⁻¹) ∈ Gk := by
-    intro Gi Gj Gk xj xk h g hg
-    have hm : g * xj ∈ (Gj : Set G) * {xj} ∪ (Gk : Set G) * {xk} := by
-      rw [← h]
-      exact Or.inl ⟨g, hg, xj, (mem_cos Gj xj xj).mpr (by simp), rfl⟩
-    rcases hm with hm | hm
-    · left; simpa using (mem_cos Gj xj _).mp hm
-    · right; simpa [mul_assoc] using (mem_cos Gk xk _).mp hm
-  have h1' : (G₁ : Set G) * ((G₃ : Set G) * {x₃}) ∪ (G₁ : Set G) * ((G₂ : Set G) * {x₂}) =
-      (G₃ : Set G) * {x₃} ∪ (G₂ : Set G) * {x₂} := by
-    rw [Set.union_comm, h1, Set.union_comm]
-  have h2' : (G₂ : Set G) * ((G₃ : Set G) * {x₃}) ∪ (G₂ : Set G) * ((G₁ : Set G) * {x₁}) =
-      (G₃ : Set G) * {x₃} ∪ (G₁ : Set G) * {x₁} := by
-    rw [Set.union_comm, h2, Set.union_comm]
-  have h3' : (G₃ : Set G) * ((G₂ : Set G) * {x₂}) ∪ (G₃ : Set G) * ((G₁ : Set G) * {x₁}) =
-      (G₂ : Set G) * {x₂} ∪ (G₁ : Set G) * {x₁} := by
-    rw [Set.union_comm, h3, Set.union_comm]
-  have F1 := F G₁ G₂ G₃ _ _ (key _ _ _ _ _ h1) (key _ _ _ _ _ h1')
-  have F1' := F G₁ G₃ G₂ _ _ (key _ _ _ _ _ h1') (key _ _ _ _ _ h1)
-  have F2 := F G₂ G₁ G₃ _ _ (key _ _ _ _ _ h2) (key _ _ _ _ _ h2')
-  have F2' := F G₂ G₃ G₁ _ _ (key _ _ _ _ _ h2') (key _ _ _ _ _ h2)
-  have F3 := F G₃ G₁ G₂ _ _ (key _ _ _ _ _ h3) (key _ _ _ _ _ h3')
-  have F3' := F G₃ G₂ G₁ _ _ (key _ _ _ _ _ h3') (key _ _ _ _ _ h3)
+      (∀ g ∈ Gi, g ∈ Gj ∨ g * (xj * xk⁻¹) ∈ Gk) ∧ ∀ g ∈ Gi, g ∈ Gk ∨ g * (xk * xj⁻¹) ∈ Gj := by
+    have one : ∀ (Gi Gj Gk : Subgroup G) (xj xk : G),
+        (Gi : Set G) * ((Gj : Set G) * {xj}) ∪ (Gi : Set G) * ((Gk : Set G) * {xk}) =
+          (Gj : Set G) * {xj} ∪ (Gk : Set G) * {xk} →
+        ∀ g ∈ Gi, g ∈ Gj ∨ g * (xj * xk⁻¹) ∈ Gk := by
+      intro Gi Gj Gk xj xk h g hg
+      have hm : g * xj ∈ (Gj : Set G) * {xj} ∪ (Gk : Set G) * {xk} := by
+        rw [← h]
+        exact Or.inl ⟨g, hg, xj, (mem_cos Gj xj xj).mpr (by simp), rfl⟩
+      rcases hm with hm | hm
+      · left; simpa using (mem_cos Gj xj _).mp hm
+      · right; simpa [mul_assoc] using (mem_cos Gk xk _).mp hm
+    exact fun Gi Gj Gk xj xk h => ⟨one _ _ _ _ _ h, one Gi Gk Gj xk xj (by rw [Set.union_comm, h, Set.union_comm])⟩
+  have F1 := F G₁ G₂ G₃ _ _ (key _ _ _ _ _ h1).1 (key _ _ _ _ _ h1).2
+  have F1' := F G₁ G₃ G₂ _ _ (key _ _ _ _ _ h1).2 (key _ _ _ _ _ h1).1
+  have F2 := F G₂ G₁ G₃ _ _ (key _ _ _ _ _ h2).1 (key _ _ _ _ _ h2).2
+  have F2' := F G₂ G₃ G₁ _ _ (key _ _ _ _ _ h2).2 (key _ _ _ _ _ h2).1
+  have F3 := F G₃ G₁ G₂ _ _ (key _ _ _ _ _ h3).1 (key _ _ _ _ _ h3).2
+  have F3' := F G₃ G₂ G₁ _ _ (key _ _ _ _ _ h3).2 (key _ _ _ _ _ h3).1
   by_cases A1 : ¬ G₁ ≤ G₂ ∧ ¬ G₁ ≤ G₃
   · rcases caseA G₁ G₂ G₃ F1 F2 F3 A1.1 A1.2 with h | h | h <;> omega
   by_cases A2 : ¬ G₂ ≤ G₁ ∧ ¬ G₂ ≤ G₃
   · rcases caseA G₂ G₁ G₃ F2 F1 F3' A2.1 A2.2 with h | h | h <;> omega
   by_cases A3 : ¬ G₃ ≤ G₁ ∧ ¬ G₃ ≤ G₂
   · rcases caseA G₃ G₁ G₂ F3 F1' F2' A3.1 A3.2 with h | h | h <;> omega
-  have B1 : G₁ ≤ G₂ ∨ G₁ ≤ G₃ := by
-    by_contra h; exact A1 ⟨fun x => h (Or.inl x), fun x => h (Or.inr x)⟩
-  have B2 : G₂ ≤ G₁ ∨ G₂ ≤ G₃ := by
-    by_contra h; exact A2 ⟨fun x => h (Or.inl x), fun x => h (Or.inr x)⟩
-  have B3 : G₃ ≤ G₁ ∨ G₃ ≤ G₂ := by
-    by_contra h; exact A3 ⟨fun x => h (Or.inl x), fun x => h (Or.inr x)⟩
+  simp only [not_and_or, not_not] at A1 A2 A3
   have E12 : G₁ ≤ G₂ → G₂ ≤ G₁ → G₁.index = G₂.index := fun a b => by rw [le_antisymm a b]
   have E13 : G₁ ≤ G₃ → G₃ ≤ G₁ → G₁.index = G₃.index := fun a b => by rw [le_antisymm a b]
   have E23 : G₂ ≤ G₃ → G₃ ≤ G₂ → G₂.index = G₃.index := fun a b => by rw [le_antisymm a b]
-  rcases B1 with a | a <;> rcases B2 with b | b <;> rcases B3 with c | c
+  rcases A1 with a | a <;> rcases A2 with b | b <;> rcases A3 with c | c
   all_goals first
     | exact Or.inl (E12 a b)
     | exact Or.inl (E12 a (b.trans c))

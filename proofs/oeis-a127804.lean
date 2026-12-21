@@ -33,7 +33,7 @@ private theorem delta_apply (f : ArithmeticFunction ℤ) (n : ℕ) :
     · simp [delta]
     · intro d _ hne
       simp [delta, hne]
-    · exact fun h => (h (Nat.mem_divisors.2 ⟨hn, hz⟩)).elim
+    · grind
   · rw [if_neg hn]
     refine sum_eq_zero fun d hd => ?_
     simp [delta, show d ≠ 2 from fun h => hn (h ▸ Nat.dvd_of_mem_divisors hd)]
@@ -48,7 +48,7 @@ private theorem odd_zeta : (1-delta)*Z = oddTerms Z := by
   · simp [hz]
   by_cases h : 2 ∣ n
   · simp [h,(show ¬ Odd n by rw [Nat.odd_iff]; omega),ArithmeticFunction.natCoe_apply,zeta_apply_ne hz,zeta_apply_ne (show n/2 ≠ 0 by omega)]
-  · simp [h,(show Odd n by rw [Nat.odd_iff]; omega)]
+  · grind
 
 private abbrev patterns := Z * (oddTerms moebius * binaryWords)
 
@@ -63,11 +63,8 @@ private theorem counts (n : ℕ) : dyadicValue n = patterns (n+1) := by
     rw [show binaryWords (n+1) = (2:ℤ)^n by simp [binaryWords]] at e
     rw [dyadicValue]
     split_ifs with oddN
-    · rw [if_pos (show 2 ∣ n+1 by omega), show (n+1)/2 = n/2+1 by omega] at e
-      rw [ih (n/2) (by omega)]
-      omega
-    · rw [if_neg (show ¬ 2 ∣ n+1 by omega), sub_zero] at e
-      simpa using e.symm
+    · grind
+    · omega
 
 theorem result (n : ℕ) : dyadicValue n = 1 + cyclicPatternCount (n+1) := by
   rw [counts]

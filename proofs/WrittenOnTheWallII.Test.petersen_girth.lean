@@ -3,9 +3,11 @@ import FormalConjectures.WrittenOnTheWallII.Test
 open SimpleGraph Walk
 
 theorem OMA.solution : type_of% @WrittenOnTheWallII.Test.petersen_girth := by
-  obtain ⟨a, ⟨p,u⟩, h⟩ := (by simp_rw [isCycle_def, isTrail_def]; decide +kernel :
-    ∃ a, ∃ p : {p : petersenGraph.Walk a a // p.length = 5}, p.1.IsCycle)
-  obtain ⟨b,q,hq,e⟩ := exists_girth_eq_length.2 (· _ h)
-  exact eq_of_le_of_not_lt (by simpa [u] using h.girth_le_length) fun l =>
-    hq.1.2 ((by decide +kernel : ∀ a (p : {p : petersenGraph.Walk a a // p.length < 5}),
-      p.1.edges.Nodup → p.1 = nil) b ⟨q,e ▸ l⟩ hq.1.1.1)
+  let W n a := {w : petersenGraph.Walk a a // w.length < n}
+  obtain ⟨⟨a, p, h⟩, u⟩ : (∃ a, ∃ p : W 6 a, p.1.IsCycle) ∧
+      ∀ a, ∀ p : W 5 a, ¬p.1.IsCycle := by
+    simp_rw [W, isCycle_def, isTrail_def]
+    constructor <;> decide +kernel
+  obtain ⟨b, q, hq, e⟩ := exists_girth_eq_length.2 (· _ h)
+  exact (Nat.lt_succ_iff.1 (h.girth_le_length.trans_lt p.2)).antisymm <|
+    le_of_not_gt fun l => u b ⟨q, e ▸ l⟩ hq
