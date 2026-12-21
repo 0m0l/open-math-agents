@@ -46,11 +46,11 @@ theorem OMA.a237048_P (n : ℕ) (hn : 1 ≤ n) :
   · rintro ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩
     have h1 : 1 ≤ i := by omega
     have hc : 1 ≤ c := by
-      rcases Nat.Nat.eq_zero_or_pos c with h | h
+      rcases Nat.eq_zero_or_pos c with h | h
       · subst h
         omega
       · exact h
-    exact ⟨⟨⟨h1, Nat.Nat.le_mul_of_pos_right i hc⟩, (OMA.a237048_hd i c h1).mpr h4⟩, h3, Dvd.intro c rfl⟩
+    exact ⟨⟨⟨h1, Nat.le_mul_of_pos_right i hc⟩, (OMA.a237048_hd i c h1).mpr h4⟩, h3, Dvd.intro c rfl⟩
 
 theorem OMA.a237048_N (j : ℕ) (hj : 1 ≤ j) :
     (((Icc 1 j).filter (fun k => k * (k + 1) / 2 ≤ j)).filter
@@ -72,13 +72,13 @@ theorem OMA.a237048_N (j : ℕ) (hj : 1 ≤ j) :
     refine ⟨⟨Dvd.intro _ hj'.symm, by omega⟩, ?_, by nlinarith⟩
     rintro ⟨s, hs⟩
     have : h * (2 * t + 1) = h * (2 * s) := by rw [← hj', hs]; ring
-    have := Nat.Nat.eq_of_mul_eq_mul_left hh this
+    have := Nat.eq_of_mul_eq_mul_left hh this
     omega
   · intro h hh
     simp only [mem_coe, mem_filter, mem_Icc, mem_divisors, OMA.a237048_tri] at hh ⊢
     obtain ⟨⟨⟨c, rfl⟩, h0⟩, h3, h4⟩ := hh
     have hh1 : 1 ≤ h := by
-      rcases Nat.Nat.eq_zero_or_pos h with h' | h'
+      rcases Nat.eq_zero_or_pos h with h' | h'
       · subst h'; simp at h0
       · exact h'
     have hc : 2 * h < c := by
@@ -243,7 +243,7 @@ theorem OMA.a237048_rep (n k s : ℕ) :
   · rintro ⟨⟨_, h1, _⟩, h2⟩
     exact ⟨h1, h2⟩
   · rintro ⟨h1, h2⟩
-    have hk := Nat.Nat.le_mul_of_pos_left s h1
+    have hk := Nat.le_mul_of_pos_left s h1
     have ht : k ≤ k * (k + 1) / 2 := by
       have := (OMA.a237048_tri k (k * (k + 1) / 2)).mp le_rfl
       nlinarith
@@ -265,12 +265,12 @@ theorem OMA.a237048_T (n k : ℕ) (hk : 1 ≤ k) :
       obtain ⟨s, rfl⟩ := OMA.a237048_pos n s j hm
       have := ((OMA.a237048_rep n j s).mp hm).2
       have h2 : j * s = j * q := by omega
-      exact ⟨by rw [Nat.Nat.eq_of_mul_eq_mul_left hk h2], rfl⟩
+      exact ⟨by rw [Nat.eq_of_mul_eq_mul_left hk h2], rfl⟩
     · rintro ⟨rfl, rfl⟩
       exact ⟨(OMA.a237048_rep n j q).mpr ⟨hk, by omega⟩, rfl⟩
   · rw [if_neg h]
     symm
-    rw [Finset.Finset.card_eq_zero, filter_eq_empty_iff]
+    rw [Finset.card_eq_zero, filter_eq_empty_iff]
     rintro ⟨s, j⟩ hm hjk
     have hjk' : j = k := hjk
     subst hjk'
