@@ -23,7 +23,7 @@ theorem X_erase {m : ℕ} (B : Finset (Index m)) (a : Index m) (ha : a ∈ B) :
     X (B.erase a) = a.val ^^^ X B := by
   have h := X_insert (B.erase a) a (notMem_erase a B)
   rw [insert_erase ha] at h
-  rw [h, ← xor_assoc, xor_self, zero_xor]
+  rw [h, ← xor_assoc, Nat.xor_self, zero_xor]
 
 theorem X_symmDiff_single {m : ℕ} (B : Finset (Index m)) (a : Index m) :
     X (symmDiff B {a}) = a.val ^^^ X B := by
@@ -260,8 +260,7 @@ theorem count1 (m : ℕ) :
       rw [h3] at h1
       exact symmDiff_left_injective _ h1
   have := card_le_card_of_injOn f hmaps hinj
-  rw [card_product, card_univ, Fintype.card_fin] at this
-  exact this
+  simpa [Finset.card_product, Fintype.card_fin] using this
 
 def cls (n : ℕ) : Prop := n % 4 = 2 ∨ n % 4 = 3
 
@@ -344,7 +343,7 @@ theorem count3 (m : ℕ) (hm : 1 ≤ m)
   set z0 : Index m := ⟨0, hpos⟩
   set NZ := (univ : Finset (Index m)).erase z0 with hNZ
   have hNZc : NZ.card = 2 ^ m - 1 := by
-    rw [hNZ, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+    rw [hNZ, card_erase_of_mem (mem_univ _), Finset.card_univ, Fintype.card_fin]
   have hNZm : ∀ a ∈ NZ, a.val ≠ 0 := by
     intro a ha h; rw [hNZ, mem_erase] at ha; exact ha.1 (Fin.ext h)
   set Bad := (Z' ×ˢ NZ).image (fun p => p.1 ∆ {p.2}) with hBad
@@ -511,7 +510,7 @@ theorem rate_le (m : ℕ) (hm : 4 ≤ m) (decode : List Bool → List Bool) :
     exact ⟨∅, by rw [mem_inputs]; simp⟩
   obtain ⟨N1, hN1⟩ : ∃ N1, 2 ^ m = N1 + 1 := ⟨2 ^ m - 1, by omega⟩
   rw [hN1] at c1 c3
-  simp only [add_sub_cancel] at c3
+  rw [Nat.add_sub_cancel] at c3
   have h15 : 15 ≤ N1 := by omega
   have key32 : 32 * c ≤ 25 * I := by
     have a1 : I ≤ 4 * Z * (N1 + 1) := by nlinarith
