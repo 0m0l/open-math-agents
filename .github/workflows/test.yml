@@ -19,7 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Sparse checkout: merger unit tests use mock fixtures and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -123,7 +131,15 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
+      # Sparse checkout: writer/publisher tests use mock fixtures and a PostgreSQL service, and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -198,7 +214,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Sparse checkout: batch/site-queue tests run against mock repos/sites and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4   # (bash, git, jq and python only: no Node here)
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - name: Shared batch proof discovery
         run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
@@ -214,6 +238,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Full checkout required here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -313,9 +338,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Sparse checkout: remote-checking tests use mock servers/fixtures and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - name: The site's claims on the remote checking server (tools/site_batch_remote.sh, tools/leanfast.py, mock server; 6 shards at once)
         run: TEST_PARALLEL=6 bash tests/test_site_batch_remote.sh   # (tests/test_leanfast_sign.py: in the merger job)
   # The site lane split (batch-pr.yml's site_claim, site_renew, site_land and site_final jobs, rented-lane.yml's work job;
@@ -325,8 +357,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # Sparse checkout: site-lane-split tests use mock repos/servers and do not read the 150k+ Lean trees.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - name: The site lane split (tools/site_split.sh; the rented runner's result never taken on its word)
         run: bash tests/test_tree_ready.sh && bash tests/test_site_lane_split.sh
