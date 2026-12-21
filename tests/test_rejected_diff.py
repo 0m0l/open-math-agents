@@ -92,6 +92,7 @@ class RejectedDiffTest(unittest.TestCase):
         gate.write_text("#!/bin/sh\nexit 1\n")
         gate.chmod(0o755)
         env = {**os.environ, "GITHUB_WORKSPACE": str(self.root), "REPO": "example/test",
+               "RUN_URL": "https://example.invalid/run",
                "HEAD_SHA": self.head, "PATH": str(commands) + os.pathsep + os.environ["PATH"]}
         outcomes = []
         for enabled in (True, False):
