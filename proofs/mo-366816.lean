@@ -45,7 +45,7 @@ private lemma saddle_sq_re : (saddle ^ 2).re = 1 / 2 := by
   norm_num
 
 private lemma saddle_cube : saddle ^ 3 = I := by
-  apply ext <;>
+  apply Complex.ext <;>
     simp only [pow_succ, pow_zero, one_mul, mul_re, mul_im,
       saddle_re, saddle_im, I_re, I_im]
   · linear_combination a * a_sq
@@ -68,7 +68,7 @@ private lemma quad_re (r t : ℝ) :
   linear_combination (4 * t ^ 2) * a_sq
 
 private lemma local_bound (r t : ℝ) (hr : 0 < r) :
-    ‖localIntegrand r t‖ ≤ exp (-(a ^ 2) * t ^ 2) := by
+    ‖localIntegrand r t‖ ≤ Real.exp (-(a ^ 2) * t ^ 2) := by
   by_cases ht : t ∈ Ioi (-a * r ^ 2)
   · rw [localIntegrand, indicator_of_mem ht, norm_exp, quad_re]
     apply Real.exp_le_exp.mpr
@@ -84,7 +84,7 @@ private lemma local_bound (r t : ℝ) (hr : 0 < r) :
 
 private lemma local_limit :
     Tendsto (fun r : ℝ => ∫ t : ℝ, localIntegrand r t) atTop (𝓝 gauss) := by
-  have hg : (∫ t : ℝ, exp (-(6 * saddle ^ 2) * (t : ℂ) ^ 2)) = gauss := by
+  have hg : (∫ t : ℝ, Complex.exp (-(6 * saddle ^ 2) * (t : ℂ) ^ 2)) = gauss := by
     unfold gauss
     exact integral_gaussian_complex (by
       rw [mul_re, saddle_sq_re]
@@ -128,7 +128,7 @@ private lemma horiz_zero (k x : ℝ) : horiz k 0 x = kernel k x := by
   simp [horiz]
 
 private lemma norm_horiz (k y x : ℝ) :
-    ‖horiz k y x‖ = exp (-(x ^ 4) + 6 * x ^ 2 * y ^ 2 - y ^ 4 - k * y) := by
+    ‖horiz k y x‖ = Real.exp (-(x ^ 4) + 6 * x ^ 2 * y ^ 2 - y ^ 4 - k * y) := by
   rw [horiz, kernel, norm_exp]
   congr 1
   simp only [pow_succ, pow_zero, one_mul, add_re, add_im,
@@ -139,7 +139,7 @@ private lemma norm_horiz (k y x : ℝ) :
 private noncomputable def contourBound (b : ℝ) : ℝ := (6 * b ^ 2 + 1) ^ 2
 
 private lemma horiz_bound {k b y : ℝ} (hk : 0 ≤ k) (hy : 0 ≤ y) (hyb : y ≤ b) (x : ℝ) :
-    ‖horiz k y x‖ ≤ exp (contourBound b - x ^ 2) := by
+    ‖horiz k y x‖ ≤ Real.exp (contourBound b - x ^ 2) := by
   rw [norm_horiz, exp_le_exp]
   have hsq : y ^ 2 ≤ b ^ 2 := (sq_le_sq₀ hy (hy.trans hyb)).mpr hyb
   unfold contourBound
@@ -149,8 +149,8 @@ private lemma horiz_bound {k b y : ℝ} (hk : 0 ≤ k) (hy : 0 ≤ y) (hyb : y �
 
 private lemma horiz_integrable {k y : ℝ} (hk : 0 ≤ k) (hy : 0 ≤ y) :
     Integrable (horiz k y) := by
-  have h : Integrable (fun x : ℝ => exp (contourBound y - x ^ 2)) := by
-    simpa only [sub_eq_add_neg, exp_add, neg_one_mul] using
+  have h : Integrable (fun x : ℝ => Real.exp (contourBound y - x ^ 2)) := by
+    simpa only [sub_eq_add_neg, Real.exp_add, neg_one_mul] using
       (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1)).const_mul (exp (contourBound y))
   exact h.mono' (horiz_continuous k y).aestronglyMeasurable
     (ae_of_all _ fun x => horiz_bound hk hy le_rfl x)
@@ -159,9 +159,9 @@ private noncomputable def vertical (k b x : ℝ) : ℂ :=
   ∫ y in 0..b, horiz k y x
 
 private lemma vertical_bound {k b : ℝ} (hk : 0 ≤ k) (hb : 0 ≤ b) (x : ℝ) :
-    ‖vertical k b x‖ ≤ exp (contourBound b - x ^ 2) * b := by
+    ‖vertical k b x‖ ≤ Real.exp (contourBound b - x ^ 2) * b := by
   unfold vertical
-  have h : ∀ y ∈ uIoc 0 b, ‖horiz k y x‖ ≤ exp (contourBound b - x ^ 2) := by
+  have h : ∀ y ∈ uIoc 0 b, ‖horiz k y x‖ ≤ Real.exp (contourBound b - x ^ 2) := by
     intro y hy
     rw [uIoc_of_le hb] at hy
     exact horiz_bound hk hy.1.le hy.2 x
@@ -184,16 +184,16 @@ private lemma contour_shift {k b : ℝ} (hk : 0 ≤ k) (hb : 0 ≤ b) :
       tendsto_neg_atTop_atBot tendsto_id)
   have hv : Tendsto (fun T : ℝ => I • vertical k b (-T) -
       I • vertical k b T) atTop (𝓝 0) := by
-    apply squeeze_zero_norm' (a := fun T => 2 * (exp (contourBound b - T ^ 2) * b))
+    apply squeeze_zero_norm' (a := fun T => 2 * (Real.exp (contourBound b - T ^ 2) * b))
     · refine Eventually.of_forall fun T => (norm_sub_le _ _).trans ?_
       simp only [norm_smul, norm_I, one_mul]
       have hneg := vertical_bound hk hb (-T)
       rw [neg_sq] at hneg
       linarith [vertical_bound hk hb T]
-    · have he : Tendsto (fun T : ℝ => exp (-(T ^ 2))) atTop (𝓝 0) :=
+    · have he : Tendsto (fun T : ℝ => Real.exp (-(T ^ 2))) atTop (𝓝 0) :=
         Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_pow_atTop (by decide))
-      simpa only [sub_eq_add_neg, exp_add, mul_zero, zero_mul] using
-        ((he.const_mul (exp (contourBound b))).mul_const b).const_mul 2
+      simpa only [sub_eq_add_neg, Real.exp_add, mul_zero, zero_mul] using
+        ((he.const_mul (Real.exp (contourBound b))).mul_const b).const_mul 2
   simpa only [horiz_zero] using sub_eq_zero.mp (tendsto_nhds_unique hh (hv.congr fun T => (hr T).symm))
 
 private lemma horiz_reflect (k b x : ℝ) :
@@ -212,7 +212,7 @@ private lemma horiz_split {k b : ℝ} (hk : 0 ≤ k) (hb : 0 ≤ b) :
   rw [compl_Ioi, ← hreflect] at hsplit
   simp only [horiz_reflect, integral_conj] at hsplit
   rw [← hsplit]
-  apply ext <;> simp [add_re, add_im] <;> ring
+  apply Complex.ext <;> simp [add_re, add_im] <;> ring
 
 private noncomputable def phase (r : ℝ) : ℂ :=
   exp (I * ((3 * a * r ^ 4 : ℝ) : ℂ))
@@ -221,7 +221,7 @@ private lemma phase_norm (r : ℝ) : ‖phase r‖ = 1 := by
   simpa only [phase, mul_comm I] using norm_exp_ofReal_mul_I (3 * a * r ^ 4)
 
 private lemma normalized_kernel {r : ℝ} (hr : 0 < r) (t : ℝ) :
-    (exp (3 / 2 * r ^ 4) : ℂ) * horiz (4 * r ^ 3) (r / 2) (t / r + a * r) =
+    (Real.exp (3 / 2 * r ^ 4) : ℂ) * horiz (4 * r ^ 3) (r / 2) (t / r + a * r) =
       phase r * exp (quad r t) := by
   have hR : (r : ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   have h4 : saddle ^ 4 = I * saddle := by
@@ -283,12 +283,12 @@ private lemma affine_half_integral (f : ℝ → ℂ) {r : ℝ} (hr : 0 < r) :
   simpa only [div_eq_inv_mul] using h
 
 private lemma normalized_identity {r : ℝ} (hr : 0 < r) :
-    (r : ℂ) * (exp (3 / 2 * r ^ 4) : ℂ) *
+    (r : ℂ) * (Real.exp (3 / 2 * r ^ 4) : ℂ) *
         (∫ x in Ioi 0, horiz (4 * r ^ 3) (r / 2) x) =
       phase r * ∫ t, localIntegrand r t := by
   rw [localIntegrand, integral_indicator measurableSet_Ioi]
   calc
-    _ = (exp (3 / 2 * r ^ 4) : ℂ) *
+    _ = (Real.exp (3 / 2 * r ^ 4) : ℂ) *
         ∫ t in Ioi (-a * r ^ 2), horiz (4 * r ^ 3) (r / 2) (t / r + a * r) := by
       rw [affine_half_integral _ hr]
       ring
@@ -298,7 +298,7 @@ private lemma normalized_identity {r : ℝ} (hr : 0 < r) :
 
 theorem OMA.solution : type_of% @OMA.S_mo_366816.main := by
   change Tendsto (fun r : ℝ =>
-    ((r * exp (3 / 2 * r ^ 4) : ℝ) : ℂ) * (∫ x : ℝ, kernel (4 * r ^ 3) x) -
+    ((r * Real.exp (3 / 2 * r ^ 4) : ℝ) : ℂ) * (∫ x : ℝ, kernel (4 * r ^ 3) x) -
       ((2 * (phase r * gauss).re : ℝ) : ℂ)) atTop (𝓝 0)
   have hlim : Tendsto (fun r => ‖(∫ t, localIntegrand r t) - gauss‖) atTop (𝓝 0) := by
     simpa only [sub_self, norm_zero] using (local_limit.sub_const gauss).norm
