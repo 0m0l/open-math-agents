@@ -77,7 +77,7 @@ theorem OMA.mex_digits (w B A : ℕ) (hB : B = 2 ^ w) (hB2 : 2 ≤ B)
       (∀ m < F b, ∃ a' < A, ∃ b' < b, m = G a' b ^^^ F b' ^^^ G a' b') := by
   subst hB
   intro b
-  induction b using Nat.strong_induction_on with
+  induction b using Nat.Nat.strong_induction_on with
   | _ b ih =>
     obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 2 ^ w ∧ b = 2 ^ w * q + r :=
       ⟨b / 2 ^ w, b % 2 ^ w, mod_lt _ (by positivity), (div_add_mod b (2 ^ w)).symm⟩
@@ -167,7 +167,7 @@ theorem OMA.lift_step (B : ℕ) (hB : 2 ≤ B) (f : ℕ → ℕ) (f0 : f 0 = 0) 
     OMA.lift B f (B * q + r) = B * OMA.lift B f q + f r := by
   by_cases h : B * q + r = 0
   · have hq : q = 0 := by
-      rcases Nat.eq_zero_or_pos q with h0 | hpos
+      rcases Nat.Nat.eq_zero_or_pos q with h0 | hpos
       · exact h0
       · have hmul : B * 1 ≤ B * q := mul_le_mul_left B hpos
         omega
@@ -283,7 +283,7 @@ theorem OMA.nimMul_lt16 : ∀ a : ℕ, a < 16 → ∀ b : ℕ,
   induction a using Nat.strong_induction_on with
   | _ a iha =>
     intro ha b
-    induction b using strong_induction_on with
+    induction b using Nat.strong_induction_on with
     | _ b ihb =>
       have key := OMA.mex_digits 4 16 a (by norm_num) (by norm_num) (OMA.mul16 a) OMA.mul16
         (OMA.lift 16 (OMA.mul16 a)) (fun a' => OMA.lift 16 (OMA.mul16 a'))
@@ -401,7 +401,7 @@ theorem OMA.lift16_step256 (a' : ℕ) (ha' : a' < 16) (q r : ℕ) (hr : r < 256)
 /-- Nim-multiplication by 16 acts on base 256 digits through `OMA.dig`. -/
 theorem OMA.nimMul_16 (b : ℕ) :
     OMA.S_oeis_a335161.nimMul 16 b = OMA.lift 256 OMA.dig b := by
-  induction b using Nat.strong_induction_on with
+  induction b using Nat.Nat.strong_induction_on with
   | _ b ihb =>
     have key := OMA.mex_digits 8 256 16 (by norm_num) (by norm_num) OMA.dig OMA.low
       (OMA.lift 256 OMA.dig) (fun a' => OMA.lift 16 (OMA.mul16 a'))
@@ -441,7 +441,7 @@ theorem OMA.a_rec (n : ℕ) (hn : 7 < n) :
 theorem OMA.a_small (n : ℕ) (hn : n < 8) : OMA.S_oeis_a335161.a n = OMA.dig (2 ^ n) := by
   rw [OMA.a_eq]
   have hlt : 2 ^ n < 256 := by
-    calc 2 ^ n < 2 ^ 8 := Nat.pow_lt_pow_right (by norm_num) hn
+    calc 2 ^ n < 2 ^ 8 := Nat.Nat.pow_lt_pow_right (by norm_num) hn
       _ = 256 := by norm_num
   have h := OMA.lift_step 256 (by norm_num) OMA.dig OMA.dig_zero 0 (2 ^ n) hlt
   rw [mul_zero, zero_add, OMA.lift_zero, mul_zero, zero_add] at h
