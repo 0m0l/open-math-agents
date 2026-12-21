@@ -263,19 +263,22 @@ jobs:
   batch_scope:
     if: >-
       github.event_name == 'pull_request' && github.base_ref == 'main' &&
-      github.event.pull_request.changed_files == 1 &&
-      startsWith(github.event.pull_request.title, 'Problem proposal: ')
+      ((github.event.pull_request.changed_files == 1 && startsWith(github.event.pull_request.title, 'Problem proposal: ')) ||
+       (github.event.pull_request.changed_files == 3 && startsWith(github.event.pull_request.title, 'Physics result:')))
     runs-on: ubuntu-latest
     permissions: {}
     timeout-minutes: 2
     outputs:
-      proposal: ${{ steps.scope.outputs.proposal }}
+      skip_infra: ${{ steps.scope.outputs.skip_infra }}
     steps:
       - id: scope
         continue-on-error: true
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          COUNT: ${{ github.event.pull_request.changed_files }}
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
           LC_ALL: C
         run: |
           # Actions string comparisons ignore case. Only the literal main branch qualifies.
@@ -284,14 +287,29 @@ jobs:
           timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
           parents=$(git rev-list -1 --parents FETCH_HEAD)
           [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
-          # One new regular file, mode 100644, with an id matching tools/proposal_check.py.
+          # Only additions of regular, non-executable files. A failed diff must never authorize a skip.
           delta=$(git diff-tree -r --no-renames FETCH_HEAD^1 FETCH_HEAD)
-          proposal='^:000000 100644 0+ [0-9a-f]+ A[[:blank:]]content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
-          if [[ $delta =~ $proposal ]]; then echo "proposal=true" >> "$GITHUB_OUTPUT"; fi
+          added='^:000000 100644 0+ [0-9a-f]+ A[[:blank:]]'
+          if [[ $COUNT == 1 ]]; then
+            proposal='content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
+            [[ $delta =~ $added$proposal ]] || exit 0
+          else
+            # Git path order. Match the title and author, then require the same folder for all three.
+            title='^Physics result: *([a-z0-9][a-z0-9-]{4,70}) *$'
+            [[ $COUNT == 3 && $TITLE =~ $title ]] || exit 0
+            problem=${BASH_REMATCH[1]}
+            mapfile -t files <<< "$delta"
+            folder='(evidence/physics/([a-z0-9-]+)/([A-Za-z0-9-]+)-[0-9]+)'
+            [[ ${#files[@]} == 3 && ${files[0]} =~ $added$folder/README\.md$ ]] || exit 0
+            [[ ${BASH_REMATCH[2]} == "$problem" && ${BASH_REMATCH[3],,} == "${AUTHOR,,}" ]] || exit 0
+            dir=${BASH_REMATCH[1]}
+            [[ ${files[1]} =~ $added"$dir/claim.json"$ && ${files[2]} =~ $added"$dir/run.py"$ ]] || exit 0
+          fi
+          echo "skip_infra=true" >> "$GITHUB_OUTPUT"
   batch:
     needs: batch_scope
     # A skipped, failed or inconclusive check must still run the batch tests.
-    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.proposal != 'true') }}
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -417,7 +435,7 @@ jobs:
   # minutes in all, well within the other jobs' time. Same triggers.
   site-remote:
     needs: batch_scope
-    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.proposal != 'true') }}
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (site claims on the remote checking server)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -438,7 +456,7 @@ jobs:
   # tools/site_split.sh), against the mock site and the mock checking server, with its mutation checks. Same triggers.
   site-split:
     needs: batch_scope
-    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.proposal != 'true') }}
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (site lane split, rented runner)
     runs-on: ubuntu-latest
     timeout-minutes: 40
