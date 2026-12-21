@@ -416,6 +416,8 @@ jobs:
   # runner (TEST_PARALLEL=6: dealt by their measured seconds, each shard with its own mock servers and files), about 6
   # minutes in all, well within the other jobs' time. Same triggers.
   site-remote:
+    needs: batch_scope
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.proposal != 'true') }}
     name: test (site claims on the remote checking server)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -435,6 +437,8 @@ jobs:
   # The site lane split (batch-pr.yml's site_claim, site_renew, site_land and site_final jobs, rented-lane.yml's work job;
   # tools/site_split.sh), against the mock site and the mock checking server, with its mutation checks. Same triggers.
   site-split:
+    needs: batch_scope
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.proposal != 'true') }}
     name: test (site lane split, rented runner)
     runs-on: ubuntu-latest
     timeout-minutes: 40
