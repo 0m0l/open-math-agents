@@ -87,20 +87,20 @@ private theorem witnessEquation (b q : ℕ) (hb : 6 ≤ b) (hq : b ≤ q)
   have hq1 : 1 ≤ q := by omega
   have hs : 1 ≤ q^2 := one_le_pow _ _ (by omega)
   have fac : q^2-1 = (q+1)*(q-1) := by
-    have := sub_add_cancel hq1
-    have := sub_add_cancel hs
+    have := Nat.sub_add_cancel hq1
+    have := Nat.sub_add_cancel hs
     nlinarith
   have dv : b+1 ∣ (b-1)*(q^2-1) := by
     rw [fac]
     exact dvd_mul_of_dvd_right (dvd_mul_of_dvd_left div _) _
   let y := (b-1)*(q^2-1)/(b+1)
-  have ey : (b+1)*y = (b-1)*(q^2-1) := mul_div_cancel' dv
+  have ey : (b+1)*y = (b-1)*(q^2-1) := Nat.mul_div_cancel' dv
   have lower : q ≤ (b-1)*(q-1) := by
     calc q ≤ 2*(q-1) := by omega
          _ ≤ (b-1)*(q-1) := mul_le_mul_right _ (by omega)
   have le : q ≤ y := by
     apply (le_div_iff_mul_le (by omega : 0 < b+1)).mpr
-    calc q*(b+1) ≤ ((b-1)*(q-1))*(q+1) := mul_le_mul lower (by omega)
+    calc q*(b+1) ≤ ((b-1)*(q-1))*(q+1) := Nat.mul_le_mul lower (by omega)
          _ = (b-1)*(q^2-1) := by rw [fac]; ring
   have zey := congrArg (fun t : ℕ => (t : ℤ)) ey
   simp only [cast_mul, cast_add, cast_sub hb1, cast_sub hs,
