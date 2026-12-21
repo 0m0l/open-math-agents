@@ -11,27 +11,27 @@ private abbrev R := ZMod 16
 
 private abbrev PS := PowerSeries R
 
-def u : PS :=
+private def u : PS :=
   mk fun m => if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0
 
-lemma coeff_u (m : ℕ) :
+private lemma coeff_u (m : ℕ) :
     coeff m u = if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0 := by
   simp [u]
 
-def A0 : PS :=
+private noncomputable def A0 : PS :=
   1 + 2 * X + 8 * u
 
-lemma A0_const : constantCoeff A0 = 1 := by
+private lemma A0_const : constantCoeff A0 = 1 := by
   have hu0 : constantCoeff u = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_u]; decide
   rw [A0, map_add, map_add, map_one, map_mul, constantCoeff_X, mul_zero, add_zero,
       map_mul, hu0, mul_zero, add_zero]
 
-lemma zmod16_ps_16 : (16 : PS) = 0 := by
+private lemma zmod16_ps_16 : (16 : PS) = 0 := by
   have h : (16 : R) = 0 := by decide
   rw [← map_ofNat (C (R := R)), h, map_zero]
 
-lemma one_add_2X_pow (m : ℕ) :
+private lemma one_add_2X_pow (m : ℕ) :
     ((1 : PS) + 2 * X) ^ m =
       1 + (2 * (m : PS)) * X +
       (4 * ((choose m 2 : ℕ) : PS)) * X ^ 2 +
@@ -64,7 +64,7 @@ lemma one_add_2X_pow (m : ℕ) :
             8 * (((choose m 3 : ℕ) : PS) + ((choose m 2 : ℕ) : PS)) * X ^ 3 := by
             rw [h16, zero_mul, add_zero]
 
-lemma A0_pow (m : ℕ) :
+private lemma A0_pow (m : ℕ) :
     A0 ^ m = (1 + 2 * X) ^ m + 8 * (m : PS) * u := by
   have h16 := zmod16_ps_16
   induction m with
@@ -86,7 +86,7 @@ lemma A0_pow (m : ℕ) :
             rw [← pow_succ, hX, h16, zero_mul]
       _ = (1 + 2 * X) ^ (m + 1) + 8 * (↑m + 1) * u := by ring
 
-lemma coeff_one_add_2X_pow (m d : ℕ) :
+private lemma coeff_one_add_2X_pow (m d : ℕ) :
     coeff d (((1 : PS) + 2 * X) ^ m) =
       if d = 0 then 1
       else if d = 1 then 2 * (m : R)
@@ -111,7 +111,7 @@ lemma coeff_one_add_2X_pow (m d : ℕ) :
       coeff_C_mul, coeff_X, hC, hC]
   rcases d with _ | _ | _ | _ | d' <;> simp
 
-lemma choose3_mod2_periodic (z : ℕ) :
+private lemma choose3_mod2_periodic (z : ℕ) :
     choose (z + 4) 3 % 2 = choose z 3 % 2 := by
   have h6 : ∀ m : ℕ, 6 * choose m 3 = m * (m - 1) * (m - 2) := by
     intro m
@@ -135,7 +135,7 @@ lemma choose3_mod2_periodic (z : ℕ) :
     rw [show z' + 1 + 1 + 4 = z' + 6 by omega, show z' + 1 + 1 = z' + 2 by omega, h2]
     omega
 
-lemma choose3_mod2_eq (z : ℕ) :
+private lemma choose3_mod2_eq (z : ℕ) :
     choose z 3 % 2 = choose (z % 4) 3 % 2 := by
   induction z using Nat.strong_induction_on with
   | h z ih =>
@@ -145,7 +145,7 @@ lemma choose3_mod2_eq (z : ℕ) :
       rw [show z - 4 + 4 = z by omega] at h1
       rw [h1, ih (z - 4) (by omega), show (z - 4) % 4 = z % 4 by omega]
 
-lemma choose2_mod4_periodic (z : ℕ) :
+private lemma choose2_mod4_periodic (z : ℕ) :
     choose (z + 8) 2 % 4 = choose z 2 % 4 := by
   have h1 : choose (z + 8) 2 = choose z 2 + 8 * z + 28 := by
     have h2 : ∀ m : ℕ, 2 * choose m 2 = m * (m - 1) := by
@@ -160,7 +160,7 @@ lemma choose2_mod4_periodic (z : ℕ) :
       omega
   omega
 
-lemma choose2_mod4_eq (z : ℕ) :
+private lemma choose2_mod4_eq (z : ℕ) :
     choose z 2 % 4 = choose (z % 8) 2 % 4 := by
   induction z using Nat.strong_induction_on with
   | h z ih =>
@@ -170,7 +170,7 @@ lemma choose2_mod4_eq (z : ℕ) :
       rw [show z - 8 + 8 = z by omega] at h1
       rw [h1, ih (z - 8) (by omega), show (z - 8) % 8 = z % 8 by omega]
 
-lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
+private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     (∑ n ∈ range (k + 1),
       coeff k
         (X ^ n * (1 + 2 * X) ^ (n * (n - 1) / 2) +
@@ -316,7 +316,7 @@ lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     generalize K % 16 = r at hlt
     interval_cases r <;> decide
 
-lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
+private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     (∑ n ∈ range (k + 1),
       coeff k
         (X ^ n * (8 * ((n * (n - 1) / 2 : ℕ) : PS) * u) +
@@ -443,7 +443,7 @@ lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       · rw [if_pos hm4, show (K / 2 - 1) % 2 = 0 by omega]; simp
       · rw [if_neg hm4, show (K / 2 - 1) % 2 = 1 by omega]; simp
 
-theorem solution : type_of% @OMA.S_oeis_a337912.main := by
+lemma solution : type_of% @OMA.S_oeis_a337912.main := by
   intro A hA0 hEq
   let f : PowerSeries ℤ →+* PS := map (Int.castRingHom (R))
   let a16 : PS := f A
@@ -551,16 +551,14 @@ theorem solution : type_of% @OMA.S_oeis_a337912.main := by
         rw [h0a, h0b, add_zero, add_zero] at h1
         have h1a : coeff k (X ^ 1 * a16 ^ (1 * (1 - 1) / 2) +
             (-X) ^ 1 * a16 ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) a16 := by
-          simp only [sub_self, mul_zero, zero_div, pow_zero, mul_one, pow_one,
-            show 1 * (1 + 1) / 2 = 1 by decide, map_add, coeff_X,
-            show k ≠ 1 by omega, ↓reduceIte, zero_add, neg_mul, map_neg]
+          simp only [pow_one, show 1 * (1 + 1) / 2 = 1 by decide,
+            map_add, neg_mul, map_neg]
           rw [← pow_one (X : PS), coeff_X_pow_mul',
               if_pos (by omega), show k - 1 = m' + 1 by omega]
         have h1b : coeff k (X ^ 1 * A0 ^ (1 * (1 - 1) / 2) +
             (-X) ^ 1 * A0 ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) A0 := by
-          simp only [sub_self, mul_zero, zero_div, pow_zero, mul_one, pow_one,
-            show 1 * (1 + 1) / 2 = 1 by decide, map_add, coeff_X,
-            show k ≠ 1 by omega, ↓reduceIte, zero_add, neg_mul, map_neg]
+          simp only [pow_one, show 1 * (1 + 1) / 2 = 1 by decide,
+            map_add, neg_mul, map_neg]
           rw [← pow_one (X : PS), coeff_X_pow_mul',
               if_pos (by omega), show k - 1 = m' + 1 by omega]
         rw [h1a, h1b] at h1
