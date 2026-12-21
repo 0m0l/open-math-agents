@@ -60,7 +60,7 @@ private lemma relative_deriv {n : ℕ} {T : ℝ} (hT : 0 ≤ T) {A B : M n}
   have hd := (hode p t ht).star.mul (hode q t ht)
   change HasDerivWithinAt (fun s => star (U p s) * U q s) _ _ _ at hd
   convert hd using 1
-  rw [kernel, controlValue, projIcc_of_mem hT ht, sub_apply, sub_smul]
+  rw [kernel, controlValue, projIcc_of_mem hT ht, ContinuousMap.sub_apply, sub_smul]
   simp only [star_mul, star_add, star_smul, star_trivial, hA, hB]
   simp only [add_mul, mul_add, smul_mul_assoc, mul_smul_comm, smul_neg, mul_neg,
     neg_mul, mul_assoc, sub_eq_add_neg]
@@ -91,7 +91,7 @@ private lemma endpoint_deriv {n : ℕ} [Nonempty (Fin n)] {T : ℝ} (hT : 0 < T)
     { toFun := fun v => ∫ t in 0..T, kernel hT.le (U p) (U p) B v t
       map_add' := by
         intro v w
-        simp only [kernel, controlValue, add_apply, add_smul]
+        simp only [kernel, controlValue, ContinuousMap.add_apply, add_smul]
         exact intervalIntegral.integral_add (hk p v) (hk p w)
       map_smul' := by
         intro r v
