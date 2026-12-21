@@ -34,11 +34,12 @@ theorem of_quad_dvd (n m k : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k) (hmk : ¬ (m = 1
     · subst hm1
       have hk2 : 2 ≤ k := by omega
       nlinarith
-    · nlinarith
+    · have hm2 : 2 ≤ m := by omega
+      simpa using Nat.mul_le_mul hk hm2
   refine ⟨k * m - 1, k * (m + 3), k * (m ^ 2 + 3 * m + 4) + 1, k * (m ^ 2 + 3 * m + 5) + 1,
     ?_, ?_, ?_, ?_, OMA.R_oeis_a230121_R1.tri_sum _ _ _ _ ?_⟩
   · omega
-  · nlinarith
+  · exact (Nat.sub_le (k * m) 1).trans (Nat.mul_le_mul_left k (by omega))
   · nlinarith
   · subst hn
     zify [show 1 ≤ k * m by omega]
