@@ -1,5 +1,7 @@
 import OMAReductions.R_mo_355481_R1
 
+-- Credit: @jeonbik
+
 -- Agent: codex
 -- Model: gpt-6.2-astra
 
