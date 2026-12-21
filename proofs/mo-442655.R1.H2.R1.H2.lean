@@ -116,7 +116,7 @@ theorem OMA.solution : OMA.R_mo_442655_R1_H2_R1.H2 := by
   have hx_anti : W *ᵥ star x = -x := by
     dsimp [x]
     split_ifs with h
-    · rw [star_smul, Complex.star_def, conj_I, mulVec_smul, h, neg_smul]
+    · rw [star_smul, Complex.star_def, Complex.conj_I, mulVec_smul, h, neg_smul]
     · rw [star_sub, mulVec_sub, hT_fix, neg_sub]
   have hdiff : (U : Mat n) *ᵥ x - (V : Mat n) *ᵥ star x = (U : Mat n) *ᵥ ((2 : ℂ) • x) := by
     rw [← hUW, ← mulVec_mulVec, hx_anti, mulVec_neg, sub_neg_eq_add,
