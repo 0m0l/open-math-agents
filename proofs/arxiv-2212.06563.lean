@@ -22,37 +22,20 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2212_06563.main := by
     have hnat :
         3 * ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card < 8 * S.card := by
       by_cases hle : S.card ≤ 3
-      · have hsub : (S ×ˢ S).filter (fun p => c5.Adj p.1 p.2) ⊆ S.offDiag := by
-          intro p hp
+      · have hsub : (S ×ˢ S).filter (fun p => c5.Adj p.1 p.2) ⊆ S.offDiag := fun p hp => by
           rw [Finset.mem_filter, Finset.mem_product] at hp
           exact Finset.mem_offDiag.mpr ⟨hp.1.1, hp.1.2, c5.ne_of_adj hp.2⟩
-        have hcard :
-            ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card ≤ S.card * (S.card - 1) := by
-          calc ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card
-              ≤ S.offDiag.card := Finset.card_le_card hsub
-            _ = S.card * S.card - S.card := Finset.offDiag_card S
-            _ = S.card * (S.card - 1) := by rw [Nat.mul_sub_one]
-        have hle2 : S.card * (S.card - 1) ≤ 2 * S.card := by
-          have : S.card - 1 ≤ 2 := by omega
-          nlinarith
+        have hcard := (Finset.card_le_card hsub).trans_eq (Finset.offDiag_card S)
+        have hle2 : S.card * S.card - S.card ≤ 2 * S.card := by
+          rw [← Nat.mul_sub_one]; nlinarith [(by omega : S.card - 1 ≤ 2)]
         omega
-      · have hsub :
-            (S ×ˢ S).filter (fun p => c5.Adj p.1 p.2) ⊆
-              (Finset.univ ×ˢ Finset.univ).filter (fun p : Fin 5 × Fin 5 => c5.Adj p.1 p.2) := by
-          intro p hp
-          rw [Finset.mem_filter] at hp ⊢
-          exact ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, hp.2⟩
-        have htot :
-            ((Finset.univ ×ˢ Finset.univ).filter
-              (fun p : Fin 5 × Fin 5 => c5.Adj p.1 p.2)).card = 10 := by
-          decide
-        have hcard : ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card ≤ 10 :=
-          (Finset.card_le_card hsub).trans_eq htot
+      · have hcard : ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card ≤ 10 :=
+          (Finset.card_le_card (fun p hp => Finset.mem_filter.2
+            ⟨by simp, (Finset.mem_filter.1 hp).2⟩ : _ ⊆ (Finset.univ ×ˢ Finset.univ).filter
+              (fun p : Fin 5 × Fin 5 => c5.Adj p.1 p.2))).trans_eq (by decide)
         omega
-    have hq :
-        ((3 * ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card : ℕ) : ℚ) <
-          ((8 * S.card : ℕ) : ℚ) :=
-      Nat.cast_lt.mpr hnat
+    have hq : ((3 * ((S ×ˢ S).filter (fun p => c5.Adj p.1 p.2)).card : ℕ) : ℚ) <
+          ((8 * S.card : ℕ) : ℚ) := Nat.cast_lt.mpr hnat
     push_cast at hq
     linarith
   rcases hconj (Fin 5) c5 hmad with ⟨f, hproper, hodd⟩
@@ -72,12 +55,10 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2212_06563.main := by
         ext u
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Finset.mem_singleton]
-        constructor
-        · intro ⟨hzu, _⟩
-          exact hz_only u hzu
-        · rintro (rfl | rfl)
+        exact ⟨fun ⟨hzu, _⟩ => hz_only u hzu, by
+          rintro (rfl | rfl)
           · exact ⟨hzx, hax.symm⟩
-          · exact ⟨hzy, (hax.trans hfxy).symm⟩
+          · exact ⟨hzy, (hax.trans hfxy).symm⟩⟩
       rw [hfilter, Finset.card_pair hxy] at ha
       exact absurd ha (by decide)
     · have hfilter :

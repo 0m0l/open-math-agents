@@ -51,6 +51,11 @@ for alias, handle in aliases:
     if mode == 'outage': sys.exit(1)
     if mode == 'unscoped': errors.append(dict(message='fixture-secret'))
     if uid == 1 and mode == 'reassigned': uid = 999
+    if uid == 1 and mode in ('partial-swap', 'partial-rename', 'bad-id'):
+        errors.append(dict(path=[alias, 'publicKeys', 'nodes', 0, 'key']))
+        if mode == 'partial-rename': handle = 'renamed'
+        else: uid = 999
+        if mode == 'bad-id': errors.append(dict(path=[alias, 'databaseId']))
     if mode == 'move':
         keys = [] if uid == 1 else [dict(key='ssh-ed25519 AAAA')]
         count = len(keys)
@@ -142,7 +147,8 @@ if Path('mode').read_text() == 'rejected': sys.exit(1)
         db = sqlite3.connect(self.db)
         self.addCleanup(db.close)
         for mode, owners in [('ok', [1]), ('outage', [1]), ('mixed', [1, 2]), ('reassigned', []),
-                             ('ok', [1]), ('move', []), ('removed', []), ('move', []), ('ok', [1])]:
+                             ('ok', [1]), ('bad-id', [1]), ('partial-swap', []), ('ok', [1]),
+                             ('partial-rename', []), ('ok', [1]), ('move', []), ('removed', []), ('move', []), ('ok', [1])]:
             result = self.invoke(mode)
             if mode in ('mixed', 'reassigned'):
                 self.assertIn('applied', result.stderr)

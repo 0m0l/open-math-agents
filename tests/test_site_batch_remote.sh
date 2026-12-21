@@ -42,7 +42,7 @@ CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -149,6 +149,8 @@ export LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=test-key LEANFAST_
 # The short deadlines exercise dispatch, renewal and landing after a claim.
 # Test the production admission guard separately in case 42.
 export SITE_CLAIM_REMOTE_MIN=0
+# (the send margin, SITE_REMOTE_SEND_MARGIN: off in every case but 106, whose waits are seconds long)
+export SITE_REMOTE_SEND_MARGIN=0
 up=0
 for _ in $(seq 1 50); do
   kill -0 "$MOCK" 2>/dev/null && kill -0 "$MOCKLF" 2>/dev/null || break   # (a mock that could not bind its port: gone)
@@ -2834,6 +2836,39 @@ SITE_REMOTE_ACCEPT=land run || fail "105c: $(tail -5 "$fx/err")"
 [[ $(reported 1058) == landed* && $(reported 1059) == "defer proofs/n4.lean changed on main after this claim began: tried again on main as it is" ]] ||
   fail "105c: $(reported 1058) / $(reported 1059)"
 [[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ') == "s1058 " && $(local_checks) == 0 ]] || fail "105c: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' '), local $(local_checks)"
+
+fi
+# 106. The send margin (20 Dec, 20:04:02Z: a part sent ~16 min before the wait's end waited in hz1's queue and 19 of
+# its 40 files were cut, hz1's work on them lost). (a) A fixed margin longer than the wait: nothing is sent, the files
+# keep their place (no try used, no infra deferral) and the claim ends at once, not at the wait's end. (b) auto: the
+# server's queue (queued_all = limit 120 less room 3 = 117) times 13 s plus 180 s (1701 s) is more than a 600 s wait:
+# nothing sent; with 1 s a queued file (297 s, raised to 300) under it: sent, landed. (c) check mode: no margin.
+# (a) also: exit 7 (backs off, SM1 review P2).
+if want 106; then
+setup
+printf '%s\n' "1061 proofs/s2.lean alice p-s2" "1062 proofs/s3.lean bob p-s3" | claim
+t0=$(date +%s); SITE_REMOTE_SEND_MARGIN=30 SITE_REMOTE_WAIT_MAX=10 SITE_REMOTE_ACCEPT=land run
+(( $(date +%s) - t0 < 8 )) || fail "106a: the claim ran $(( $(date +%s) - t0 )) s (want: ends at once, not at the wait's end)"
+(( $(posts) == 0 && $(local_checks) == 0 )) || fail "106a: posts $(posts), local $(local_checks)"
+(( RC == 7 )) || fail "106a: exit $RC (want 7: the lane backs off instead of claiming again at once into the margin)"
+smsg="defer not sent: too near the end of the wait for the checking server to check it in time (send margin): tried again"
+[[ $(reported 1061) == "$smsg" && $(reported 1062) == "$smsg" ]] || fail "106a: $(reported 1061) / $(reported 1062)"
+grep -q "files not sent: .*under the send margin (30s" "$fx/err" || fail "106a: no log line: $(grep -i margin "$fx/err")"
+# (b)
+setup; echo 3 > "$MOCK_LF/room"
+printf '%s\n' "1063 proofs/s2.lean alice p-s2" "1064 proofs/s3.lean bob p-s3" | claim
+SITE_REMOTE_SEND_MARGIN=auto SITE_REMOTE_WAIT_MAX=600 SITE_REMOTE_ACCEPT=land run
+(( $(posts) == 0 )) && [[ $(reported 1063) == "$smsg" ]] && grep -q "under the send margin (1701s: queue 117)" "$fx/err" ||
+  fail "106b: posts $(posts), $(reported 1063): $(grep -i margin "$fx/err")"
+setup; echo 3 > "$MOCK_LF/room"
+printf '%s\n' "1065 proofs/s2.lean alice p-s2" "1066 proofs/s3.lean bob p-s3" | claim
+(unset SITE_REMOTE_SEND_MARGIN; SITE_REMOTE_SEND_FILE_SECONDS=1 SITE_REMOTE_WAIT_MAX=600 SITE_REMOTE_ACCEPT=land run) || fail "106b, 300 s: $(tail -5 "$fx/err")"
+(( $(posts) == 1 )) && [[ $(reported 1065) == landed* && $(reported 1066) == landed* ]] || fail "106b, 300 s: posts $(posts), $(reported 1065) / $(reported 1066)"
+# (c)
+setup; echo 3 > "$MOCK_LF/room"
+printf '%s\n' "1067 proofs/s2.lean alice p-s2" | claim
+(unset SITE_REMOTE_SEND_MARGIN; run) || fail "106c: $(tail -5 "$fx/err")"
+(( $(posts) == 1 )) && [[ $(reported 1067) == landed* ]] || fail "106c: check mode: posts $(posts), $(reported 1067)"
 
 fi
 case_done

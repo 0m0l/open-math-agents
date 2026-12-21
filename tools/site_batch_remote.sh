@@ -124,6 +124,9 @@
 # busy) is sent again in this claim, on that same commit, after a pause that grows with each try (that many seconds
 # times the try, at most 300 or that many), at most that many times, and at once when a verdict shows the server's
 # main holds that commit now (r_sync_retry, r_srv_has);
+# SITE_REMOTE_SEND_MARGIN (auto: from the server's queue, r_send_margin; n: n seconds; 0: none) and
+# SITE_REMOTE_SEND_FILE_SECONDS (13, 1..600: auto's seconds a queued file), land only: no part sent closer than that to
+# the wait's end (its files keep their place, no try used);
 # SITE_REMOTE_ENV_FETCH_SECONDS (180, 30..600: each fetch for an env_commit not known here, r_env_ok: the commit by
 # its id, then main),
 # SITE_REMOTE_MIN_PART (8, 1..500), SITE_REMOTE_MIN_LEAN_S (1500, or 5/6 of a shorter try: the Lean limit, lts-check's
@@ -136,6 +139,9 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
 declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=(); declare -ga RB=() R_TODO=()
 r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
+# (the send margin, r_send_margin: r_qall the capacity's queued_all, "" when not read; r_mhold 1 once a part was
+# held back for it, so nothing more is sent in this claim's wait)
+r_qall=""; r_mhold=0; r_smargin=auto; r_sfile=13
 # (set by remote_checks; these values until then, so every function is safe under set -u: r_tail 0, the pre-claim
 # capacity call is cut at the deadline alone)
 r_try=1800; r_tail=0
@@ -289,10 +295,12 @@ r_ok() { r_silent=0; }   # (an answer from the server that is not a server error
 # rented runner's key lts-sitelane-1 has 40 and 150), bound both: room the least of the shared room and the key's
 r_cap() {
   local out l kr km
+  r_qall=""
   out=$(r_lf 35 capacity 2>/dev/null) || out=""
   [[ $(jq -r '.status // 0' <<< "$out" 2>/dev/null) == 200 ]] || return 1
   r_ok
   r_room=$(jq -r '.body.room // empty | numbers | floor' <<< "$out" 2>/dev/null)
+  r_qall=$(jq -r '.body.queued_all // empty | numbers | floor' <<< "$out" 2>/dev/null); [[ $r_qall =~ ^[0-9]{1,9}$ ]] || r_qall=""
   l=$(jq -r '.body.limit_queued_all // empty | numbers | floor' <<< "$out" 2>/dev/null)
   [[ $l =~ ^[0-9]{1,9}$ ]] && (( l > 0 )) && r_limit=$l
   km=$(jq -r '.body.key | objects | .max_open // empty | numbers | floor' <<< "$out" 2>/dev/null)
@@ -461,6 +469,21 @@ r_moved() {
   done
   return 1
 }
+# r_send_margin: the seconds a part needs before the wait's end (r_until) to be worth sending (land only): the
+# server's queue ahead of it (queued_all, as the last capacity call read it, times SITE_REMOTE_SEND_FILE_SECONDS, 13:
+# ~284 decisions an hour on hz1, 20 Dec) plus 180 s for its own checks (hz1's p90 run 153 s), within 300..1800;
+# 1500 when the queue was not read (hz1's queue wait p90 ~1,100-1,250 s over 6-24 h, 20 Dec);
+# SITE_REMOTE_SEND_MARGIN=<n> instead: n seconds, 0 none (check mode: none, its wait is short and its stragglers are
+# checked here). 20 Dec, 20:04:02Z: a part sent ~16 min before the time kept for the checks here waited in hz1's queue,
+# 19 of its 40 files were cut and went back, hz1's work on them lost while hz1 was the bound
+r_send_margin() {
+  local m
+  [[ $r_acc == land ]] || { echo 0; return 0; }
+  [[ $r_smargin == auto ]] || { echo "$r_smargin"; return 0; }
+  [[ $r_qall =~ ^[0-9]+$ ]] || { echo 1500; return 0; }
+  m=$(( r_qall * r_sfile + 180 )); (( m < 300 )) && m=300; (( m > 1800 )) && m=1800
+  echo "$m"
+}
 # r_submit <base commit> <index>...: the files sent, in receipt order, in parts that fit the server's room. Returns 0
 # when all were sent or decided, 3 when some wait (for room, for a part of at least SITE_REMOTE_MIN_PART files while
 # others are in flight, or for a 429's Retry-After: left undecided and unsent, the main loop polling, landing and
@@ -479,7 +502,16 @@ r_submit() {
     fi
     # (the wait for verdicts or room is over, or the server went silent: no more parts; the main loop ends the wait)
     if (( r_until > 0 && $(date +%s) >= r_until )) || (( r_silent > r_lost )); then return 3; fi
+    (( r_mhold )) && return 3   # (held for the send margin: no capacity call either)
     if ! r_cap; then r_room=$r_limit; fi   # (no capacity answer: the POST's own 429 bounds it)
+    # (the send margin: a part that cannot be checked before the wait's end is not sent; its files keep their place,
+    # no try used, and nothing more is sent in this wait: r_mhold)
+    if { local sm; sm=$(r_send_margin); (( sm > 0 && r_until > 0 && r_until - $(date +%s) < sm )); }; then
+      log "checking server: ${#left[@]} files not sent: $(( r_until - $(date +%s) ))s left of the wait, under the send margin (${sm}s: queue ${r_qall:-unread}): they keep their place"
+      # (r_backoff: a claim held back so ends with exit 7 when nothing of it was checked, as the deadline's own
+      # refusals: the lane does not claim again at once into the same margin)
+      r_mhold=1; r_backoff=1; return 3
+    fi
     # (a part waits for SITE_REMOTE_MIN_PART files' room, never for more than can ever fit: the server's limit less
     # this claim's own files in flight, which hold their room until they end)
     want=${#left[@]}; (( want > r_minpart )) && want=$r_minpart
@@ -1139,6 +1171,9 @@ r_params() {
   r_roomwait=$(r_num "${SITE_REMOTE_ROOM_SECONDS:-}" 30 1 600); r_minpart=$(r_num "${SITE_REMOTE_MIN_PART:-}" 8 1 500)
   r_synctries=$(r_num "${SITE_REMOTE_SYNC_TRIES:-}" 8 0 20); r_syncwait=$(r_num "${SITE_REMOTE_SYNC_SECONDS:-}" 90 5 900)
   r_envfetch=$(r_num "${SITE_REMOTE_ENV_FETCH_SECONDS:-}" 180 30 600)
+  # (the send margin: unset or "auto", from the server's queue; a number, that many seconds, 0 none)
+  r_smargin=auto; [[ ${SITE_REMOTE_SEND_MARGIN:-auto} == auto ]] || r_smargin=$(r_num "${SITE_REMOTE_SEND_MARGIN:-}" 1500 0 3600)
+  r_sfile=$(r_num "${SITE_REMOTE_SEND_FILE_SECONDS:-}" 13 1 600); r_mhold=0
   # (a Lean timeout is the author's only when Lean had (nearly) the whole try: lts-check's timeout_s is Lean's own limit)
   r_minlean=$(r_num "${SITE_REMOTE_MIN_LEAN_S:-}" $(( r_try * 5 / 6 < 1500 ? r_try * 5 / 6 : 1500 )) 1 3600)
   r_acc=${SITE_REMOTE_ACCEPT:-check}; [[ $r_acc == land ]] || r_acc=check
@@ -1252,6 +1287,9 @@ remote_checks() {
       if (( resv )); then land_until=$r_until; fi
       r_wave; land_until=0; r_drain; continue
     fi
+    # (held back for the send margin with nothing in flight: no verdict to wait for, the wait ends now, before the pauses
+    # below: a file waiting for a prerequisite would not be sent after them either)
+    if (( n == 0 && r_mhold )); then why=margin; log "the send margin: nothing in flight, the wait ends ($(r_unlanded) accepted files land)"; break; fi
     # (the lane's overlap: nothing in flight, but files of this claim wait to be sent for a prerequisite accepted here,
     # which a wave did not land while the lane's previous claim landed: the loop waits for that landing, a pause at a
     # time, within its own limits above, instead of ending and giving those files back; the wave above then lands it)
@@ -1285,6 +1323,8 @@ remote_checks() {
       if [[ $r_acc == check && $why != deadline && $why != stop ]]; then r_local "$ri" "no verdict from the checking server within ${r_wait}s"
       elif [[ $why == lost || $why == wait ]]; then infra+=("$ri")
       else keep_place "$ri" "no verdict from the checking server in this run: tried again"; fi
+    elif (( r_mhold )) && [[ $why == margin || $why == wait || $why == reserve || $why == lost ]] && r_ready "$ri"; then
+      keep_place "$ri" "not sent: too near the end of the wait for the checking server to check it in time (send margin): tried again"
     elif [[ $why == reserve ]] && r_ready "$ri"; then
       if [[ $r_acc == check ]]; then r_local "$ri" "the run's time left was kept for the checks here"
       else keep_place "$ri" "the run's time left was kept for the checks here before it was checked on the checking server: tried again"; fi

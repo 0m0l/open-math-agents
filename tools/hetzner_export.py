@@ -313,8 +313,9 @@ def read_users(handles, *, partial=False):
         aliases = [f'u{i}' for i in range(len(handles))]
         failed = set()
         errors = reply.get('errors', [])
-        # gh can exit 1 with a valid GraphQL partial result. Only trust aliases
-        # outside every reported error path. Unscoped errors taint the group.
+        # gh can exit 1 with a valid GraphQL partial result. A failed key
+        # field cannot grant access, but intact identity fields can still
+        # prove reassignment. Unscoped errors taint the group.
         if (not isinstance(errors, list) or response.returncode not in (0, 1)
                 or (response.returncode and not errors) or (errors and not partial)):
             raise ValueError('could not resolve all GitHub accounts')
@@ -322,7 +323,11 @@ def read_users(handles, *, partial=False):
             path = error.get('path') if isinstance(error, dict) else None
             if not isinstance(path, list) or not path or path[0] not in aliases:
                 raise ValueError('unknown GraphQL error scope')
-            failed.add(path[0])
+            user = reply['data'].get(path[0])
+            if path[1:2] == ['publicKeys'] and isinstance(user, dict):
+                user.pop('publicKeys', None)
+            else:
+                failed.add(path[0])
         return [None if alias in failed else reply['data'].get(alias) for alias in aliases]
     except (subprocess.TimeoutExpired, ValueError):
         if not partial:

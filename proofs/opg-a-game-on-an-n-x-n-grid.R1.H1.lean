@@ -1,4099 +1,1787 @@
 import OMAReductions.R_opg_a_game_on_an_n_x_n_grid_R1
 
-/-! Projection `H1` of the merged root proof of `opg-a-game-on-an-n-x-n-grid`.
-Guarded: the root file contains no `OMA.disproof`, and the reduction's `main` is a genuine
-pair `by intro h1 h2; exact ⟨h1, h2⟩`, so its conclusion is exactly `H1 ∧ H2`. -/
-
-section
-
 /-!
-# The least winning board in the square achievement game
+# The first player wins on the 5 × 5 board
 
-Martin Erickson posed the game. Thomas Jenrich established the small-board
-outcomes, including the first-player win on the 5 × 5 board
-(https://arxiv.org/abs/1109.2341). Sean Reid proved the all-board outcome and
-published the 5 × 5 strategy and Lean sources (https://arxiv.org/abs/2610.22410,
-https://github.com/sean-reid/square-achievement/tree/440d1a1a4bb955737b35256ff6b5e146abdeff52).
+Step `opg-a-game-on-an-n-x-n-grid.R1.H1`.
 
-This formalization for the Left to Solve statement is contributed by bdolan02
-with Codex. AkiRA-COM-FP contributed the registered statement in PR 22826.
-The proof translates Reid's winning relation to the registered one. The
-small boards use explicit defensive pairings. On 5 × 5, bit masks record the
-players' marks and a finite certificate supplies the first player's moves.
-A move with two immediate threats covers every reply. A move with one threat
-requires continuing only when it is blocked. At a quiet move the verifier
-checks a continuation for each legal reply. Rotations and reflections extend
-five certified replies to the opening to all 24 possibilities.
+The first player opens in the centre. Up to the symmetries of the board that fix the centre,
+the second player has five replies. The strategy records the first player's moves in preorder.
+Bit masks record the marks. If the opponent cannot win immediately, a single threat forces
+a block and two threats force a win. The checker uses these facts to prune the search.
+`check_sound` turns each successful check into a `FirstForcesWin` derivation, `play` assembles
+the subtrees, and `ffw_map` carries wins across rotations and reflections.
 -/
 
-/-
-Sean Reid, The Square Achievement Game on n × n Boards (2026).
-Ported at revision 440d1a1a4bb955737b35256ff6b5e146abdeff52.
-
-MIT License
-
-Copyright (c) 2026 Sean Reid
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
--/
-
-/-!
-# Cells, boards, and axis-aligned squares
-
-Cells live in the infinite quarter-plane `ℕ × ℕ`; the `n × n` board is a
-finset of it. Working in the quarter-plane makes cross-board statements
-(a square on a small board is a square on every larger board) direct.
-
-A winning square is the four-corner set of an axis-aligned square with
-side length at least 1, so the smallest winner is a 2x2 block of cells.
--/
-
-namespace SquareAchievement
-
-abbrev Cell := ℕ × ℕ
-
-/-- The `n × n` board in the quarter-plane. -/
-def board (n : ℕ) : Finset Cell := Finset.range n ×ˢ Finset.range n
-
-theorem mem_board {n : ℕ} {x : Cell} : x ∈ board n ↔ x.1 < n ∧ x.2 < n := by
-  simp [board]
-
-/-- The four corners of the axis-aligned square anchored at `(r, c)`
-with side length `s`. -/
-def corners (r c s : ℕ) : Finset Cell :=
-  {(r, c), (r, c + s), (r + s, c), (r + s, c + s)}
-
-theorem mem_corners {r c s : ℕ} {x : Cell} :
-    x ∈ corners r c s ↔
-      x = (r, c) ∨ x = (r, c + s) ∨ x = (r + s, c) ∨ x = (r + s, c + s) := by
-  simp [corners]
-
-/-- `stones` contains all four corners of some winning square. -/
-def HasSquare (stones : Finset Cell) : Prop :=
-  ∃ r c s, 0 < s ∧ corners r c s ⊆ stones
-
-theorem HasSquare.mono {A B : Finset Cell} (h : HasSquare A) (hAB : A ⊆ B) :
-    HasSquare B := by
-  obtain ⟨r, c, s, hs, hsub⟩ := h
-  exact ⟨r, c, s, hs, hsub.trans hAB⟩
-
-theorem not_hasSquare_empty : ¬ HasSquare (∅ : Finset Cell) := by
-  rintro ⟨r, c, s, -, hsub⟩
-  exact absurd (hsub (by simp [mem_corners])) (Finset.notMem_empty (r, c))
-
-/-- Fewer than four stones hold no square. -/
-theorem not_hasSquare_of_card_lt {S : Finset Cell} (h : S.card < 4) :
-    ¬ HasSquare S := by
-  rintro ⟨a, b, s, hs, hsub⟩
-  have h1 : ((a, b) : Cell) ≠ (a, b + s) := by
-    simp [Prod.ext_iff]; omega
-  have h2 : ((a, b) : Cell) ≠ (a + s, b) := by
-    simp [Prod.ext_iff]; omega
-  have h3 : ((a, b) : Cell) ≠ (a + s, b + s) := by
-    simp [Prod.ext_iff]; omega
-  have h4 : ((a, b + s) : Cell) ≠ (a + s, b) := by
-    simp [Prod.ext_iff]; omega
-  have h5 : ((a, b + s) : Cell) ≠ (a + s, b + s) := by
-    simp [Prod.ext_iff]; omega
-  have h6 : ((a + s, b) : Cell) ≠ (a + s, b + s) := by
-    simp [Prod.ext_iff]; omega
-  have hcard : (corners a b s).card = 4 := by
-    rw [corners]
-    rw [Finset.card_insert_of_notMem (by simp [h1, h2, h3]),
-      Finset.card_insert_of_notMem (by simp [h4, h5]),
-      Finset.card_insert_of_notMem (by simp [h6]),
-      Finset.card_singleton]
-  have := Finset.card_le_card hsub
-  omega
-
-end SquareAchievement
-
-namespace SquareAchievement
-/-- Cells of the `n × n` board not held by either player. -/
-def empties (n : ℕ) (p1 p2 : Finset Cell) : Finset Cell :=
-  board n \ (p1 ∪ p2)
-
-theorem mem_empties {n : ℕ} {p1 p2 : Finset Cell} {x : Cell} :
-    x ∈ empties n p1 p2 ↔ x ∈ board n ∧ x ∉ p1 ∧ x ∉ p2 := by
-  simp [empties]
-
-
-inductive P1CanWin (n : ℕ) : Finset Cell → Finset Cell → Prop
-  /-- P1 completes a square right now. -/
-  | now {p1 p2 : Finset Cell} (m : Cell) (hm : m ∈ empties n p1 p2)
-      (hwin : HasSquare (insert m p1)) :
-      P1CanWin n p1 p2
-  /-- P1 plays `m`; every P2 reply fails to complete a P2 square and
-  leaves a position P1 still wins. -/
-  | step {p1 p2 : Finset Cell} (m : Cell) (hm : m ∈ empties n p1 p2)
-      (hne : (empties n (insert m p1) p2).Nonempty)
-      (hsafe : ∀ r ∈ empties n (insert m p1) p2, ¬ HasSquare (insert r p2))
-      (hwins : ∀ r ∈ empties n (insert m p1) p2,
-        P1CanWin n (insert m p1) (insert r p2)) :
-      P1CanWin n p1 p2
-
-/-- A winning position always has a move available. -/
-theorem P1CanWin.nonempty_empties {n : ℕ} {p1 p2 : Finset Cell}
-    (h : P1CanWin n p1 p2) : (empties n p1 p2).Nonempty := by
-  induction h with
-  | now m hm hwin => exact ⟨m, hm⟩
-  | step m hm hne hsafe hwins ih => exact ⟨m, hm⟩
-
-/-- No board, no win: the 0-board has no cells to move on. -/
-theorem not_p1CanWin_zero : ¬ P1CanWin 0 ∅ ∅ := by
-  intro h
-  obtain ⟨m, hm⟩ := h.nonempty_empties
-  have := (mem_empties.mp hm).1
-  have := (mem_board.mp this).1
-  omega
-
-end SquareAchievement
-
-namespace SquareAchievementPort
+namespace OMA.GridGameH1
 
 open OMA.S_opg_a_game_on_an_n_x_n_grid
-open SquareAchievement (P1CanWin)
 
-def cellEmbedding (n : ℕ) : Cell n ↪ SquareAchievement.Cell where
-  toFun c := (c.1.val, c.2.val)
-  inj' := by
-    intro a b h
-    exact Prod.ext (Fin.ext (congrArg Prod.fst h)) (Fin.ext (congrArg Prod.snd h))
+/-- Index of a cell of the 5 × 5 board. -/
+def idx (c : Cell 5) : ℕ := c.1.val * 5 + c.2.val
 
-def liftCells {n : ℕ} (S : Finset (Cell n)) : Finset SquareAchievement.Cell :=
-  S.map (cellEmbedding n)
+/-- The cell with index `i`. -/
+def cellOf (i : ℕ) : Cell 5 :=
+  (⟨i / 5 % 5, Nat.mod_lt _ (by decide)⟩, ⟨i % 5, Nat.mod_lt _ (by decide)⟩)
 
-@[simp] theorem lift_empty (n : ℕ) : liftCells (∅ : Finset (Cell n)) = ∅ := by
-  simp [liftCells]
+theorem cellOf_idx : ∀ c : Cell 5, cellOf (idx c) = c := by decide
 
-@[simp] theorem lift_insert {n : ℕ} (m : Cell n) (S : Finset (Cell n)) :
-    liftCells (insert m S) = insert (cellEmbedding n m) (liftCells S) := by
-  simp [liftCells]
+theorem idx_cellOf {i : ℕ} (h : i < 25) : idx (cellOf i) = i := by
+  have key : ∀ j : Fin 25, idx (cellOf j.val) = j.val := by decide
+  exact key ⟨i, h⟩
 
-theorem mem_lift {n : ℕ} (p : Cell n) (A : Finset (Cell n)) :
-    cellEmbedding n p ∈ liftCells A ↔ p ∈ A := by simp [liftCells]
+/-- The marks recorded by the bits of `m`. -/
+def toFS (m : ℕ) : Finset (Cell 5) := Finset.univ.filter fun c => m.testBit (idx c) = true
 
-theorem lift_on_board {n : ℕ} (S : Finset (Cell n)) {m : SquareAchievement.Cell}
-    (h : m ∈ liftCells S) : m ∈ SquareAchievement.board n := by
-  obtain ⟨p, _, rfl⟩ := Finset.mem_map.mp h
-  exact SquareAchievement.mem_board.mpr ⟨p.1.isLt,p.2.isLt⟩
+theorem mem_toFS {m : ℕ} {c : Cell 5} : c ∈ toFS m ↔ m.testBit (idx c) = true := by
+  simp [toFS]
 
-theorem square_iff {n : ℕ} (S : Finset (Cell n)) :
-    HasSquare S ↔ SquareAchievement.HasSquare (liftCells S) := by
-  constructor
-  · rintro ⟨x₁,x₂,y₁,y₂,hx,hy,he,h00,h01,h10,h11⟩
-    have hxv : x₁.val < x₂.val := hx
-    have hyv : y₁.val < y₂.val := hy
-    let s := x₂.val-x₁.val
-    have xadd : x₁.val+s=x₂.val := by dsimp [s]; omega
-    have yadd : y₁.val+s=y₂.val := by dsimp [s]; omega
-    refine ⟨x₁.val,y₁.val,s,by dsimp [s]; omega,?_⟩
-    intro z hz
-    rcases SquareAchievement.mem_corners.mp hz with h | h | h | h
-    · subst z; exact (mem_lift (x₁,y₁) S).mpr h00
-    · subst z; rw [yadd]; exact (mem_lift (x₁,y₂) S).mpr h01
-    · subst z; rw [xadd]; exact (mem_lift (x₂,y₁) S).mpr h10
-    · subst z; rw [xadd,yadd]; exact (mem_lift (x₂,y₂) S).mpr h11
-  · rintro ⟨x,y,s,hs,sub⟩
-    have h00 : (x,y) ∈ liftCells S := sub (by simp [SquareAchievement.corners])
-    have h01 : (x,y+s) ∈ liftCells S := sub (by simp [SquareAchievement.corners])
-    have h10 : (x+s,y) ∈ liftCells S := sub (by simp [SquareAchievement.corners])
-    have h11 : (x+s,y+s) ∈ liftCells S := sub (by simp [SquareAchievement.corners])
-    obtain ⟨hx,hy⟩ := SquareAchievement.mem_board.mp (lift_on_board S h00)
-    obtain ⟨hx',hy'⟩ := SquareAchievement.mem_board.mp (lift_on_board S h11)
-    let x₁ : Fin n := ⟨x,hx⟩
-    let y₁ : Fin n := ⟨y,hy⟩
-    let x₂ : Fin n := ⟨x+s,hx'⟩
-    let y₂ : Fin n := ⟨y+s,hy'⟩
-    refine ⟨x₁,x₂,y₁,y₂,?_,?_,?_,(mem_lift (x₁,y₁) S).mp h00,(mem_lift (x₁,y₂) S).mp h01,
-      (mem_lift (x₂,y₁) S).mp h10,(mem_lift (x₂,y₂) S).mp h11⟩
-    · change x < x+s; omega
-    · change y < y+s; omega
-    · change (x+s)-x = (y+s)-y; omega
+theorem toFS_zero : toFS 0 = ∅ := by
+  ext c; simp [mem_toFS]
 
-theorem free_iff {n : ℕ} (m : Cell n) (A B : Finset (Cell n)) :
-    cellEmbedding n m ∈ SquareAchievement.empties n (liftCells A) (liftCells B) ↔
-    Unoccupied m A B := by
-  rw [SquareAchievement.mem_empties,mem_lift,mem_lift]
-  exact ⟨fun h => h.2, fun h => ⟨SquareAchievement.mem_board.mpr ⟨m.1.isLt,m.2.isLt⟩,h⟩⟩
-
-theorem of_free {n : ℕ} {A B : Finset (Cell n)} {m : SquareAchievement.Cell}
-    (hm : m ∈ SquareAchievement.empties n (liftCells A) (liftCells B)) :
-    ∃ c : Cell n, cellEmbedding n c = m ∧ Unoccupied c A B := by
-  obtain ⟨hx,hy⟩ := SquareAchievement.mem_board.mp (SquareAchievement.mem_empties.mp hm).1
-  let c : Cell n := (⟨m.1,hx⟩,⟨m.2,hy⟩)
-  exact ⟨c,rfl,(free_iff c A B).mp hm⟩
-
-theorem from_reid {n : ℕ} {X Y : Finset SquareAchievement.Cell} (h : P1CanWin n X Y) :
-    ∀ A B : Finset (Cell n), X = liftCells A → Y = liftCells B →
-      ¬ HasSquare A → ¬ HasSquare B → FirstForcesWin n true A B := by
-  induction h with
-  | now m hm win =>
-    intro A B hX hY ha hb
-    subst_vars
-    obtain ⟨c,rfl,hc⟩ := of_free hm
-    apply FirstForcesWin.firstMove ha hb hc
-    exact .won ((square_iff _).mpr (by simpa using win)) hb
-  | step m hm hne hsafe hwins ih =>
-    intro A B hX hY ha hb
-    subst_vars
-    obtain ⟨c,rfl,hc⟩ := of_free hm
-    apply FirstForcesWin.firstMove ha hb hc
-    by_cases already : HasSquare (insert c A)
-    · exact .won already hb
-    apply FirstForcesWin.secondMove already hb
-    · obtain ⟨r,hr⟩ := hne
-      obtain ⟨d,_,hd⟩ := of_free (A := insert c A) (B := B) (m := r) (by simpa using hr)
-      exact ⟨d,hd⟩
-    · intro d hd
-      have hreply := (free_iff d (insert c A) B).mpr hd
-      rw [lift_insert] at hreply
-      have safe : ¬ HasSquare (insert d B) := by
-        intro hsq
-        exact hsafe _ hreply (by simpa using (square_iff _).mp hsq)
-      exact ih _ hreply (insert c A) (insert d B) (by simp) (by simp) already safe
-
-theorem catalogue_safe {n t A B} (h : FirstForcesWin n t A B) : ¬ HasSquare B := by
-  cases h <;> assumption
-
-def reidTurn {n : ℕ} (t : Bool) (A B : Finset (Cell n)) : Prop :=
-  match t with
-  | true => P1CanWin n (liftCells A) (liftCells B)
-  | false => (∃ d, Unoccupied d A B) ∧
-      ∀ d, Unoccupied d A B → ¬ HasSquare (insert d B) ∧ P1CanWin n (liftCells A) (liftCells (insert d B))
-
-theorem to_reid {n t A B} (h : FirstForcesWin n t A B) :
-    ¬ HasSquare A → reidTurn t A B := by
-  induction h with
-  | won h _ => intro no; exact (no h).elim
-  | @firstMove A B c ha hb hc hnext ih =>
-    intro _
-    have first := (free_iff c A B).mpr hc
-    by_cases win : HasSquare (insert c A)
-    · exact .now _ first (by simpa using (square_iff _).mp win)
-    obtain ⟨⟨r,hr⟩, replies⟩ := ih win
-    have nonempty := (free_iff r (insert c A) B).mpr hr
-    apply P1CanWin.step (cellEmbedding n c) first
-    · exact ⟨_,by simpa using nonempty⟩
-    · intro m hm
-      obtain ⟨d,rfl,hd⟩ := of_free (A := insert c A) (B := B) (m := m) (by simpa using hm)
-      intro hsq
-      exact (replies d hd).1 ((square_iff _).mpr (by simpa using hsq))
-    · intro m hm
-      obtain ⟨d,rfl,hd⟩ := of_free (A := insert c A) (B := B) (m := m) (by simpa using hm)
-      simpa using (replies d hd).2
-  | secondMove ha hb existsFree all ih =>
-    intro _
-    exact ⟨existsFree, fun d hd => ⟨catalogue_safe (all d hd), ih d hd ha⟩⟩
-
-theorem empty_square_free (n : ℕ) : ¬ HasSquare (∅ : Finset (Cell n)) := by
-  rintro ⟨_,_,_,_,_,_,_,h,_⟩
-  simp at h
-
-theorem starting_iff (n : ℕ) : FirstForcesWin n true ∅ ∅ ↔ P1CanWin n ∅ ∅ := by
-  constructor
-  · intro h
-    simpa only [reidTurn,lift_empty] using to_reid h (empty_square_free n)
-  · intro h
-    exact from_reid h ∅ ∅ (by simp) (by simp) (empty_square_free n) (empty_square_free n)
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-open SquareAchievement (P1CanWin)
-
-def protectedSquares {n : ℕ} (b : Cell n) (f : Cell n → Cell n) : Prop :=
-  ∀ (i j k l : Fin n), i < j → k < l → j.val-i.val = l.val-k.val →
-    let Q : Finset (Cell n) := {(i,k),(i,l),(j,k),(j,l)}
-    b ∈ Q ∨ ∃ x : Cell n, x ∈ Q ∧ f x ∈ Q ∧ f x ≠ x
-
-def paired {n : ℕ} (f : Cell n → Cell n) (A B : Finset (Cell n)) : Prop :=
-  ∀ x ∈ A, f x ≠ x → f x ∈ B
-
-theorem cannot_finish {n : ℕ} {b m : Cell n} {f : Cell n → Cell n} {A B : Finset (Cell n)}
-    (inv : ∀ x, f (f x) = x) (cover : protectedSquares b f) (hb : b ∈ B)
-    (disj : Disjoint A B) (ok : paired f A B) (free : Unoccupied m A B) :
-    ¬ HasSquare (insert m A) := by
-  rintro ⟨i,j,k,l,hij,hkl,hs,h00,h01,h10,h11⟩
-  let Q : Finset (Cell n) := {(i,k),(i,l),(j,k),(j,l)}
-  have sub : Q ⊆ insert m A := by
-    intro r hr
-    simp only [Q,Finset.mem_insert,Finset.mem_singleton] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> assumption
-  have noOverlap (x : Cell n) (hA : x ∈ insert m A) (hB : x ∈ B) : False := by
-    rcases Finset.mem_insert.mp hA with rfl | ha
-    · exact free.2 hB
-    · exact Finset.disjoint_left.mp disj ha hB
-  rcases cover i j k l hij hkl hs with covered | ⟨x,hx,hy,hne⟩
-  · exact noOverlap _ (sub covered) hb
-  have Hx := sub hx
-  have Hy := sub hy
-  rcases Finset.mem_insert.mp Hx with rfl | hax
-  · have hay := (Finset.mem_insert.mp Hy).resolve_left hne
-    have hf : f (f x) ≠ f x := by simpa only [inv] using hne.symm
-    have H := ok _ hay hf
-    rw [inv] at H
-    exact noOverlap _ (Finset.mem_insert_self _ _) H
-  · exact noOverlap _ Hy (ok _ hax hne)
-
-theorem find_defence {n : ℕ} {m : Cell n} {f : Cell n → Cell n} {A B : Finset (Cell n)}
-    (inv : ∀ x, f (f x) = x) (ok : paired f A B) (free : Unoccupied m A B)
-    (avail : ∃ z, Unoccupied z (insert m A) B) :
-    ∃ r, Unoccupied r (insert m A) B ∧ paired f (insert m A) (insert r B) := by
-  have extend (r : Cell n) (mr : f m ≠ m → f m ∈ insert r B) :
-      paired f (insert m A) (insert r B) := by
-    intro x hx hne
-    rcases Finset.mem_insert.mp hx with rfl | ha
-    · exact mr hne
-    · exact Finset.mem_insert_of_mem (ok _ ha hne)
-  by_cases need : f m ≠ m ∧ f m ∉ B
-  · have notA : f m ∉ A := by
-      intro h
-      have hf : f (f m) ≠ f m := by simpa only [inv] using need.1.symm
-      have H := ok _ h hf
-      rw [inv] at H
-      exact free.2 H
-    exact ⟨f m,⟨fun h => (Finset.mem_insert.mp h).elim need.1 notA,need.2⟩,
-      extend _ (fun _ => Finset.mem_insert_self _ _)⟩
-  · obtain ⟨r,hr⟩ := avail
-    refine ⟨r,hr,extend _ (fun hne => Finset.mem_insert_of_mem ?_)⟩
-    by_contra hn
-    exact need ⟨hne,hn⟩
-
-theorem paired_no_win {n : ℕ} {b : Cell n} {f : Cell n → Cell n}
-    (inv : ∀ x, f (f x) = x) (cover : protectedSquares b f)
-    {X Y : Finset SquareAchievement.Cell} (win : P1CanWin n X Y) :
-    ∀ A B : Finset (Cell n), X = liftCells A → Y = liftCells B →
-      b ∈ B → Disjoint A B → paired f A B → False := by
-  induction win with
-  | now m hm sq =>
-    intro A B hX hY hb disj ok
-    subst_vars
-    obtain ⟨c,rfl,free⟩ := of_free hm
-    exact cannot_finish inv cover hb disj ok free ((square_iff _).mpr (by simpa using sq))
-  | step m hm avail _ _ ih =>
-    intro A B hX hY hb disj ok
-    subst_vars
-    obtain ⟨c,rfl,free⟩ := of_free hm
-    obtain ⟨z,hz⟩ := avail
-    obtain ⟨z',_,hz'⟩ := of_free (A := insert c A) (B := B) (m := z) (by simpa using hz)
-    obtain ⟨r,hr,hrOk⟩ := find_defence inv ok free ⟨z',hz'⟩
-    have hr' := (free_iff r (insert c A) B).mpr hr
-    rw [lift_insert] at hr'
-    apply ih _ hr' (insert c A) (insert r B) (by simp) (by simp) (Finset.mem_insert_of_mem hb) _ hrOk
-    apply Finset.disjoint_left.mpr
-    intro x hx hxb
-    rcases Finset.mem_insert.mp hxb with rfl | hxB
-    · exact hr.1 hx
-    rcases Finset.mem_insert.mp hx with rfl | hxA
-    · exact free.2 hxB
-    · exact Finset.disjoint_left.mp disj hxA hxB
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-
-def boardIndex (p : Cell 4) := 4*p.1.val+p.2.val
-def boardCell (k : ℕ) : Cell 4 := (⟨(k/4)%4, by omega⟩, ⟨k%4, by omega⟩)
-def answers : List ℕ := [5, 5, 5, 5, 5, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
-def partnerRows : List (List ℕ) := [
-  [0, 3, 8, 1, 14, 5, 7, 6, 2, 13, 11, 10, 15, 9, 4, 12],
-  [15, 1, 8, 11, 12, 5, 7, 6, 2, 13, 14, 3, 4, 9, 10, 0],
-  [8, 3, 2, 1, 14, 5, 7, 6, 0, 13, 11, 10, 15, 9, 4, 12],
-  [15, 11, 8, 3, 12, 5, 7, 6, 2, 13, 14, 1, 4, 9, 10, 0],
-  [8, 3, 7, 1, 4, 5, 14, 2, 0, 13, 11, 10, 15, 9, 6, 12],
-  [2, 4, 0, 11, 1, 5, 6, 13, 9, 8, 14, 3, 15, 7, 10, 12],
-  [8, 3, 7, 1, 14, 5, 6, 2, 0, 13, 11, 10, 15, 9, 4, 12],
-  [8, 3, 6, 1, 14, 5, 2, 7, 0, 13, 11, 10, 15, 9, 4, 12],
-  [2, 3, 0, 1, 14, 5, 7, 6, 8, 13, 11, 10, 15, 9, 4, 12],
-  [2, 11, 0, 15, 12, 5, 7, 6, 13, 9, 14, 1, 4, 8, 10, 3],
-  [15, 3, 8, 1, 12, 5, 7, 6, 2, 13, 10, 14, 4, 9, 11, 0],
-  [2, 9, 0, 15, 12, 5, 7, 6, 13, 1, 14, 11, 4, 8, 10, 3],
-  [15, 3, 8, 1, 14, 5, 7, 6, 2, 13, 11, 10, 12, 9, 4, 0],
-  [2, 11, 0, 15, 12, 5, 7, 6, 9, 8, 14, 1, 4, 13, 10, 3],
-  [8, 3, 7, 1, 6, 5, 4, 2, 0, 13, 11, 10, 15, 9, 14, 12],
-  [12, 3, 8, 1, 14, 5, 7, 6, 2, 13, 11, 10, 0, 9, 4, 15]]
-def answer (p : Cell 4) := boardCell (answers.getD (boardIndex p) 0)
-def partner (p x : Cell 4) := boardCell ((partnerRows.getD (boardIndex p) []).getD (boardIndex x) 0)
-end SquareAchievementPort
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-
-instance {n : ℕ} (b : Cell n) (f : Cell n → Cell n) : Decidable (protectedSquares b f) := by
-  unfold protectedSquares
-  infer_instance
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-theorem pairing_certificate : ∀ c : Cell 4, answer c ≠ c ∧ partner c c = c ∧
-    (∀ x, partner c (partner c x) = x) ∧ protectedSquares (answer c) (partner c) := by
-  decide +kernel
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-
-theorem block_opening {n : ℕ} (defend : ∀ c : Cell n, ∃ (b : Cell n) (f : Cell n → Cell n),
-    b ≠ c ∧ f c = c ∧ (∀ x, f (f x) = x) ∧ protectedSquares b f) :
-    ¬ SquareAchievement.P1CanWin n ∅ ∅ := by
-  intro h
-  cases h with
-  | now m _ win =>
-    exact (SquareAchievement.not_hasSquare_of_card_lt (by simp : (insert m (∅ : Finset SquareAchievement.Cell)).card < 4)) win
-  | step m hm _ _ hw =>
-    obtain ⟨c,rfl,_⟩ := of_free (A := (∅ : Finset (Cell n))) (B := ∅) (by simpa using hm)
-    obtain ⟨b,f,hne,hfixed,hinv,hcover⟩ := defend c
-    have hfree : Unoccupied b ({c} : Finset (Cell n)) ∅ := by simp [Unoccupied,hne]
-    have reply := (free_iff _ _ _).mpr hfree
-    have eqsingleton (x : Cell n) : liftCells ({x} : Finset (Cell n)) = {cellEmbedding n x} := by
-      simp [liftCells]
-    rw [eqsingleton,lift_empty] at reply
-    have win := hw (cellEmbedding n b) (by simpa using reply)
-    apply paired_no_win hinv hcover win {c} {b} (by simp [liftCells]) (by simp [liftCells])
-      (by simp) (by simpa using hne.symm)
-    intro x hx neq
-    have : x=c := Finset.mem_singleton.mp hx
-    subst x
-    exact (neq hfixed).elim
-
-theorem no_square_no_strategy {n : ℕ} (no : ∀ S : Finset (Cell n), ¬ HasSquare S) {t A B}
-    (h : FirstForcesWin n t A B) : False := by
-  induction h with
-  | won hw _ => exact no _ hw
-  | firstMove _ _ _ _ ih => exact ih
-  | secondMove _ _ free _ ih =>
-    obtain ⟨c,hc⟩ := free
-    exact ih c hc
-
-def twoAnswer (c : Cell 2) : Cell 2 := (c.1.rev,c.2)
-
-theorem defend_two : ∀ c : Cell 2, twoAnswer c ≠ c ∧ protectedSquares (twoAnswer c) id := by
-  decide +kernel
-
-def threeIndex (c : Cell 3) := 3*c.1.val+c.2.val
-def threeCell (k : ℕ) : Cell 3 := (⟨(k/3)%3,by omega⟩,⟨k%3,by omega⟩)
-def threeAnswers : List ℕ := [1, 0, 0, 0, 0, 0, 0, 0, 0]
-def threePartners : List (List ℕ) := [
-  [0, 1, 6, 3, 7, 5, 2, 4, 8],
-  [0, 1, 2, 6, 5, 4, 3, 7, 8],
-  [0, 1, 2, 6, 5, 4, 3, 7, 8],
-  [0, 2, 1, 3, 7, 5, 6, 4, 8],
-  [0, 2, 1, 6, 4, 7, 3, 5, 8],
-  [0, 2, 1, 3, 7, 5, 6, 4, 8],
-  [0, 2, 1, 3, 7, 5, 6, 4, 8],
-  [0, 2, 1, 4, 3, 8, 6, 7, 5],
-  [0, 1, 2, 6, 5, 4, 3, 7, 8]]
-def threeAnswer (c : Cell 3) := threeCell (threeAnswers.getD (threeIndex c) 0)
-def threePartner (c x : Cell 3) := threeCell ((threePartners.getD (threeIndex c) []).getD (threeIndex x) 0)
-
-theorem defend_three : ∀ c : Cell 3, threeAnswer c ≠ c ∧ threePartner c c = c ∧
-    (∀ x, threePartner c (threePartner c x)=x) ∧ protectedSquares (threeAnswer c) (threePartner c) := by
-  decide +kernel
-
-theorem compact_lower (n : ℕ) (hn : n < 5) : ¬ FirstForcesWin n true ∅ ∅ := by
-  intro win
-  interval_cases n
-  · exact SquareAchievement.not_p1CanWin_zero ((starting_iff 0).mp win)
-  · apply no_square_no_strategy (n := 1) _ win
-    rintro S ⟨i,j,_,_,hij,_⟩
-    exact hij.ne (Subsingleton.elim i j)
-  · apply block_opening (n := 2) _ ((starting_iff 2).mp win)
-    intro c
-    exact ⟨twoAnswer c,id,(defend_two c).1,rfl,fun _ => rfl,(defend_two c).2⟩
-  · apply block_opening (n := 3) _ ((starting_iff 3).mp win)
-    intro c
-    exact ⟨threeAnswer c,threePartner c,defend_three c⟩
-  · apply block_opening (n := 4) _ ((starting_iff 4).mp win)
-    intro c
-    exact ⟨answer c,partner c,pairing_certificate c⟩
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-
-def ix (c : Cell 5) : ℕ := 5*c.1.val+c.2.val
-def vertex (k : ℕ) : Cell 5 := (⟨k/5%5, by omega⟩,⟨k%5,by omega⟩)
-
-theorem vertex_ix : ∀ c : Cell 5, vertex (ix c) = c := by decide +kernel
-theorem ix_vertex {k : ℕ} (h : k < 25) : ix (vertex k) = k := by
-  change 5 * (k / 5 % 5) + k % 5 = k
-  omega
-
-def region (a : ℕ) : Finset (Cell 5) := Finset.univ.filter fun c => a.testBit (ix c)
-def mark (a k : ℕ) := a ||| 2^k
-
-theorem mem_region {c : Cell 5} {a : ℕ} : c ∈ region a ↔ a.testBit (ix c) = true := by
-  simp [region]
-
-theorem region_mark {a k : ℕ} (hk : k < 25) :
-    region (mark a k) = insert (vertex k) (region a) := by
+theorem toFS_or {m i : ℕ} (hi : i < 25) : toFS (m ||| 2 ^ i) = insert (cellOf i) (toFS m) := by
   ext c
-  simp only [mem_region,Finset.mem_insert,mark,Nat.testBit_or,Nat.testBit_two_pow,
-    Bool.or_eq_true,decide_eq_true_eq]
-  have he : k = ix c ↔ c = vertex k := by
-    constructor
-    · rintro rfl; exact (vertex_ix c).symm
-    · rintro rfl; exact (ix_vertex hk).symm
-  tauto
-
-def quad (a b c d : ℕ) : ℕ := 2^a ||| 2^b ||| 2^c ||| 2^d
-
-theorem subset_mask (a z : ℕ) :
-    a &&& z = z ↔ ∀ i, z.testBit i = true → a.testBit i = true := by
+  rw [mem_toFS, Finset.mem_insert, mem_toFS, Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true,
+    decide_eq_true_eq]
   constructor
-  · intro h i hi
-    have hh := congrArg (fun n : ℕ => n.testBit i) h
-    simpa only [Nat.testBit_and,hi,Bool.and_true] using hh
-  · intro H
-    apply Nat.eq_of_testBit_eq
-    intro i
-    rw [Nat.testBit_and]
-    cases h : z.testBit i
-    · simp
-    · simp [H i h]
+  · rintro (h | h)
+    · exact Or.inr h
+    · exact Or.inl (by rw [h, cellOf_idx])
+  · rintro (h | h)
+    · exact Or.inr (by rw [h, idx_cellOf hi])
+    · exact Or.inl h
 
-theorem subset_quad (a i j k l : ℕ) :
-    a &&& quad i j k l = quad i j k l ↔
-    a.testBit i = true ∧ a.testBit j = true ∧ a.testBit k = true ∧ a.testBit l = true := by
-  rw [subset_mask]
-  simp only [quad,Nat.testBit_or,Nat.testBit_two_pow,Bool.or_eq_true,decide_eq_true_eq]
-  constructor
-  · intro H
-    exact ⟨H i (by tauto),H j (by tauto),H k (by tauto),H l (by tauto)⟩
-  · rintro ⟨hi,hj,hk,hl⟩ q h
-    rcases h with ((rfl | rfl) | rfl) | rfl <;> assumption
+/-- The 30 squares, as cell indices of their corners. -/
+def quads : List (ℕ × ℕ × ℕ × ℕ) := [(0, 1, 5, 6), (0, 2, 10, 12), (0, 3, 15, 18), (0, 4, 20, 24), (1, 2, 6, 7), (1, 3, 11, 13), (1, 4, 16, 19), (2, 3, 7, 8), (2, 4, 12, 14), (3, 4, 8, 9), (5, 6, 10, 11), (5, 7, 15, 17), (5, 8, 20, 23), (6, 7, 11, 12), (6, 8, 16, 18), (6, 9, 21, 24), (7, 8, 12, 13), (7, 9, 17, 19), (8, 9, 13, 14), (10, 11, 15, 16), (10, 12, 20, 22), (11, 12, 16, 17), (11, 13, 21, 23), (12, 13, 17, 18), (12, 14, 22, 24), (13, 14, 18, 19), (15, 16, 20, 21), (16, 17, 21, 22), (17, 18, 22, 23), (18, 19, 23, 24)]
 
-def cornerMask (i j k l : Fin 5) :=
-  quad (ix (i,k)) (ix (i,l)) (ix (j,k)) (ix (j,l))
+theorem quads_sound : ∀ q ∈ quads, ∃ x₁ x₂ y₁ y₂ : Fin 5, x₁ < x₂ ∧ y₁ < y₂ ∧
+    x₂.val - x₁.val = y₂.val - y₁.val ∧ idx (x₁, y₁) = q.1 ∧ idx (x₁, y₂) = q.2.1 ∧
+    idx (x₂, y₁) = q.2.2.1 ∧ idx (x₂, y₂) = q.2.2.2 := by
+  unfold quads idx; decide
 
-def squareMasks : List ℕ := [99, 198, 396, 792, 3168, 6336, 12672, 25344, 101376, 202752, 405504, 811008, 3244032, 6488064, 12976128, 25952256, 5125, 10250, 20500, 164000, 328000, 656000, 5248000, 10496000, 20992000, 294921, 589842, 9437472, 18874944, 17825809]
+theorem quads_complete : ∀ x₁ x₂ y₁ y₂ : Fin 5, x₁ < x₂ → y₁ < y₂ →
+    x₂.val - x₁.val = y₂.val - y₁.val →
+    (idx (x₁, y₁), idx (x₁, y₂), idx (x₂, y₁), idx (x₂, y₂)) ∈ quads := by
+  unfold quads idx; decide
 
-theorem mask_complete : ∀ i j k l : Fin 5, i < j → k < l → j.val-i.val=l.val-k.val →
-    cornerMask i j k l ∈ squareMasks := by decide +kernel
+/-- Whether the marks `m` contain a square. -/
+def sqB (m : ℕ) : Bool :=
+  quads.any fun q => m.testBit q.1 && m.testBit q.2.1 && m.testBit q.2.2.1 && m.testBit q.2.2.2
 
-set_option maxHeartbeats 4000000 in
-theorem mask_valid : ∀ m ∈ squareMasks, ∃ i j k l : Fin 5, i < j ∧ k < l ∧
-    j.val-i.val=l.val-k.val ∧ m=cornerMask i j k l := by decide +kernel
-
-def won (a : ℕ) : Bool := squareMasks.any fun q => a &&& q == q
-
-theorem won_iff (a : ℕ) : won a = true ↔ HasSquare (region a) := by
-  rw [won,List.any_eq_true]
-  constructor
-  · rintro ⟨m,hm,h⟩
-    obtain ⟨i,j,k,l,hij,hkl,hs,rfl⟩ := mask_valid m hm
-    obtain ⟨h00,h01,h10,h11⟩ := (subset_quad ..).mp (eq_of_beq h)
-    exact ⟨i,j,k,l,hij,hkl,hs,mem_region.mpr h00,mem_region.mpr h01,mem_region.mpr h10,mem_region.mpr h11⟩
-  · rintro ⟨i,j,k,l,hij,hkl,hs,h00,h01,h10,h11⟩
-    refine ⟨_,mask_complete i j k l hij hkl hs,beq_iff_eq.mpr ?_⟩
-    apply (subset_quad ..).mpr
-    exact ⟨mem_region.mp h00,mem_region.mp h01,mem_region.mp h10,mem_region.mp h11⟩
-
-def avail (a b k : ℕ) : Bool := decide (k<25) && !(a.testBit k) && !(b.testBit k)
-def safe (a b : ℕ) : Bool := (List.range 25).all fun k => !(avail a b k) || !(won (mark b k))
-
-theorem avail_spec {a b k : ℕ} (h : avail a b k = true) :
-    k < 25 ∧ Unoccupied (vertex k) (region a) (region b) := by
-  simp only [avail,Bool.and_eq_true,decide_eq_true_eq,Bool.not_eq_true'] at h
-  refine ⟨h.1.1,?_,?_⟩
-  · simpa only [mem_region,ix_vertex h.1.1,h.1.2] using Bool.false_ne_true
-  · simpa only [mem_region,ix_vertex h.1.1,h.2] using Bool.false_ne_true
-
-theorem ix_lt (c : Cell 5) : ix c < 25 := by
-  have h := c.1.isLt
-  have h' := c.2.isLt
-  unfold ix
-  omega
-
-theorem avail_of_mem {a b : ℕ} {c : Cell 5} (h : Unoccupied c (region a) (region b)) :
-    avail a b (ix c) = true := by
-  obtain ⟨ha,hb⟩ := h
-  simp only [mem_region,Bool.not_eq_true] at ha hb
-  simp [avail,ix_lt,ha,hb]
-
-theorem safe_reply {a b : ℕ} {c : Cell 5} (h : safe a b = true)
-    (hc : Unoccupied c (region a) (region b)) : ¬ HasSquare (insert c (region b)) := by
-  have H := List.all_eq_true.mp h (ix c) (List.mem_range.mpr (ix_lt c))
-  simp only [avail_of_mem hc,Bool.not_true,Bool.false_or,Bool.not_eq_true'] at H
-  intro hsq
-  have hw : won (mark b (ix c)) = true := (won_iff _).mpr (by simpa only [region_mark (ix_lt c),vertex_ix] using hsq)
-  simp [hw] at H
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-open SquareAchievement (P1CanWin)
-
-abbrev Winning (a b : ℕ) : Prop := P1CanWin 5 (liftCells (region a)) (liftCells (region b))
-
-def finishAt (a b t : ℕ) : Bool := avail a b t && won (mark a t)
-
-theorem finish_after {a b t r : ℕ} (ht : finishAt a b t = true)
-    (hne : t ≠ r) : Winning a (mark b r) := by
-  obtain ⟨ht,hwin⟩ := Bool.and_eq_true_iff.mp ht
-  have ⟨hlt,hfree⟩ := avail_spec ht
-  have hv : avail a (mark b r) t = true := by
-    unfold avail at ht ⊢
-    simpa [mark,Nat.testBit_two_pow,Ne.symm hne] using ht
-  apply P1CanWin.now (cellEmbedding 5 (vertex t)) ((free_iff _ _ _).mpr (avail_spec hv).2)
-  have H := (square_iff _).mp ((won_iff _).mp hwin)
-  simpa only [region_mark hlt,lift_insert] using H
-
-theorem certified_step {a b m : ℕ} (hm : avail a b m = true)
-    (hsafe : safe (mark a m) b = true) (nonempty : ∃ r, avail (mark a m) b r = true)
-    (each : ∀ r, avail (mark a m) b r = true → Winning (mark a m) (mark b r)) :
-    Winning a b := by
-  obtain ⟨hm25,free⟩ := avail_spec hm
-  have state : liftCells (region (mark a m)) =
-      insert (cellEmbedding 5 (vertex m)) (liftCells (region a)) := by
-    rw [region_mark hm25,lift_insert]
-  apply P1CanWin.step _ ((free_iff _ _ _).mpr free)
-  · obtain ⟨r,hr⟩ := nonempty
-    have H := (free_iff _ _ _).mpr (avail_spec hr).2
-    exact ⟨_,state ▸ H⟩
-  · intro d hd
-    rw [← state] at hd
-    obtain ⟨c,rfl,hc⟩ := of_free hd
-    intro h
-    exact safe_reply hsafe hc ((square_iff _).mpr (by simpa only [lift_insert] using h))
-  · intro d hd
-    rw [← state] at hd ⊢
-    obtain ⟨c,rfl,hc⟩ := of_free hd
-    have H := each (ix c) (avail_of_mem hc)
-    simpa only [Winning,region_mark (ix_lt c),vertex_ix,lift_insert] using H
-
-/-- Cells use row-major numbers from 0 to 24. A fork names a move and two
-immediate winning threats. A forcing move names its threat and the strategy
-after the forced block. A branch lists each legal reply with its continuation.
-A saved node reuses a previously certified position with exactly the same
-two bit masks. -/
-inductive Plan where
-  | fork (m t u : ℕ)
-  | force (m t : ℕ) (next : Plan)
-  | branch (m : ℕ) (next : List (ℕ × Plan))
-  | saved
-
-def common (a b m : ℕ) : Bool := avail a b m && safe (mark a m) b
-
-def verify (seen : ℕ → ℕ → Bool) : ℕ → ℕ → ℕ → Plan → Bool
-  | 0, _, _, _ => false
-  | _ + 1, a, b, .saved => seen a b
-  | _ + 1, a, b, .fork m t u =>
-    let p := mark a m
-    common a b m && finishAt p b t && finishAt p b u && decide (t ≠ u)
-  | n + 1, a, b, .force m t next =>
-    let p := mark a m
-    common a b m && finishAt p b t && verify seen n p (mark b t) next
-  | n + 1, a, b, .branch m next =>
-    let p := mark a m
-    let rs := (List.range 25).filter (avail p b)
-    common a b m && !rs.isEmpty &&
-      rs.all (fun r => next.any fun entry => entry.1 == r && verify seen n p (mark b r) entry.2)
-
-theorem verify_sound {seen : ℕ → ℕ → Bool} (known : ∀ a b, seen a b = true → Winning a b) :
-    ∀ n a b plan, verify seen n a b plan = true → Winning a b := by
-  intro n
-  induction n with
-  | zero => simp [verify]
-  | succ n ih =>
-    intro a b plan
-    cases plan with
-    | saved => exact known a b
-    | fork m t u =>
-      simp only [verify,common,Bool.and_eq_true,decide_eq_true_eq]
-      rintro ⟨⟨⟨⟨hm,hs⟩,ht⟩,hu⟩,htne⟩
-      apply certified_step hm hs ⟨t,(Bool.and_eq_true_iff.mp ht).1⟩
-      intro r _
-      by_cases h : t=r
-      · exact finish_after hu (h ▸ htne).symm
-      · exact finish_after ht h
-    | force m t next =>
-      simp only [verify,common,Bool.and_eq_true]
-      rintro ⟨⟨⟨hm,hs⟩,ht⟩,hn⟩
-      apply certified_step hm hs ⟨t,(Bool.and_eq_true_iff.mp ht).1⟩
-      intro r _
-      by_cases h : t=r
-      · subst r; exact ih _ _ _ hn
-      · exact finish_after ht h
-    | branch m next =>
-      simp only [verify,common,Bool.and_eq_true,Bool.not_eq_true',List.all_eq_true,List.any_eq_true,
-        List.mem_filter,List.mem_range,beq_iff_eq]
-      rintro ⟨⟨⟨hm,hs⟩,ne⟩,br⟩
-      have nonempty : ∃ r, avail (mark a m) b r = true := by
-        cases h : (List.range 25).filter (avail (mark a m) b) with
-        | nil => simp [h] at ne
-        | cons x xs =>
-          have H : x ∈ (List.range 25).filter (avail (mark a m) b) := by simp [h]
-          exact ⟨x,(List.mem_filter.mp H).2⟩
-      apply certified_step hm hs nonempty
-      intro r hr
-      obtain ⟨z,_,_,hv⟩ := br r ⟨(avail_spec hr).1,hr⟩
-      exact ih _ _ _ hv
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-
-structure CertifiedPosition where
-  first : ℕ
-  second : ℕ
-  wins : Winning first second
-
-def seen (prior : List CertifiedPosition) (a b : ℕ) : Bool :=
-  prior.any fun c => c.first == a && c.second == b
-
-theorem seen_sound (prior : List CertifiedPosition) (a b : ℕ)
-    (h : seen prior a b = true) : Winning a b := by
-  obtain ⟨c,_,hc⟩ := List.any_eq_true.mp h
-  obtain ⟨rfl,rfl⟩ := by
-    simpa only [Bool.and_eq_true,beq_iff_eq] using hc
-  exact c.wins
-
-def certify (prior : List CertifiedPosition) (a b : ℕ) (plan : Plan)
-    (h : verify (seen prior) 14 a b plan = true) : CertifiedPosition :=
-  ⟨a,b,verify_sound (seen_sound prior) _ a b plan h⟩
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-
-def turnCell (d : Fin 8) (c : Cell 5) : Cell 5 :=
-  let (x,y) := c
-  match d.val with
-  | 0 => (x,y)
-  | 1 => (y,x.rev)
-  | 2 => (x.rev,y.rev)
-  | 3 => (y.rev,x)
-  | 4 => (x,y.rev)
-  | 5 => (x.rev,y)
-  | 6 => (y,x)
-  | _ => (y.rev,x.rev)
-
-def undoTurn (d : Fin 8) : Fin 8 := if d=1 then 3 else if d=3 then 1 else d
-
-theorem two_turns : ∀ (d : Fin 8) (c : Cell 5),
-    turnCell (undoTurn d) (turnCell d c) = c ∧ turnCell d (turnCell (undoTurn d) c) = c := by
-  decide +kernel
-
-def symmetry (d : Fin 8) : Cell 5 ≃ Cell 5 where
-  toFun := turnCell d
-  invFun := turnCell (undoTurn d)
-  left_inv c := (two_turns d c).1
-  right_inv c := (two_turns d c).2
-
-def fourCorners (i j k l : Fin 5) : Finset (Cell 5) := {(i,k),(i,l),(j,k),(j,l)}
-
-def patterns : List (Finset (Cell 5)) := [
-  fourCorners 0 1 0 1, fourCorners 0 1 1 2, fourCorners 0 1 2 3, fourCorners 0 1 3 4,
-  fourCorners 1 2 0 1, fourCorners 1 2 1 2, fourCorners 1 2 2 3, fourCorners 1 2 3 4,
-  fourCorners 2 3 0 1, fourCorners 2 3 1 2, fourCorners 2 3 2 3, fourCorners 2 3 3 4,
-  fourCorners 3 4 0 1, fourCorners 3 4 1 2, fourCorners 3 4 2 3, fourCorners 3 4 3 4,
-  fourCorners 0 2 0 2, fourCorners 0 2 1 3, fourCorners 0 2 2 4, fourCorners 1 3 0 2,
-  fourCorners 1 3 1 3, fourCorners 1 3 2 4, fourCorners 2 4 0 2, fourCorners 2 4 1 3,
-  fourCorners 2 4 2 4, fourCorners 0 3 0 3, fourCorners 0 3 1 4, fourCorners 1 4 0 3,
-  fourCorners 1 4 1 4, fourCorners 0 4 0 4]
-
-local instance (S : Finset (Cell 5)) : Decidable (HasSquare S) := by
-  unfold HasSquare
-  infer_instance
-
-theorem pattern_complete : ∀ i j k l : Fin 5, i<j → k<l → j.val-i.val=l.val-k.val →
-    fourCorners i j k l ∈ patterns := by decide +kernel
-
-theorem has_four_corners (i j k l : Fin 5) (hij : i<j) (hkl : k<l)
-    (he : j.val-i.val=l.val-k.val) : HasSquare (fourCorners i j k l) :=
-  ⟨i,j,k,l,hij,hkl,he,by simp [fourCorners],by simp [fourCorners],
-    by simp [fourCorners],by simp [fourCorners]⟩
-
-theorem pattern_valid (Q : Finset (Cell 5)) (hQ : Q ∈ patterns) : HasSquare Q := by
-  simp only [patterns,List.mem_cons,List.not_mem_nil,or_false] at hQ
-  rcases hQ with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals exact has_four_corners _ _ _ _ (by decide) (by decide) (by decide)
-
-theorem pattern_iff (S : Finset (Cell 5)) : HasSquare S ↔ ∃ Q ∈ patterns, Q ⊆ S := by
-  constructor
-  · rintro ⟨i,j,k,l,hij,hkl,he,h00,h01,h10,h11⟩
-    refine ⟨_,pattern_complete _ _ _ _ hij hkl he,?_⟩
-    intro x hx
-    simp only [fourCorners,Finset.mem_insert,Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> assumption
-  · rintro ⟨Q,hQ,sub⟩
-    obtain ⟨i,j,k,l,hij,hkl,he,h00,h01,h10,h11⟩ := pattern_valid Q hQ
-    exact ⟨i,j,k,l,hij,hkl,he,sub h00,sub h01,sub h10,sub h11⟩
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 2000000 in
-theorem patterns_check : ∀ d : Fin 8,
-    patterns.all (fun Q => decide (Q.map (symmetry d).toEmbedding ∈ patterns)) = true := by
-  decide +kernel
-
-theorem closed_patterns (d : Fin 8) (Q : Finset (Cell 5)) (h : Q ∈ patterns) :
-    Q.map (symmetry d).toEmbedding ∈ patterns :=
-  of_decide_eq_true (List.all_eq_true.mp (patterns_check d) Q h)
-
-theorem move_square (d : Fin 8) (S : Finset (Cell 5)) (h : HasSquare S) :
-    HasSquare (S.map (symmetry d).toEmbedding) := by
-  obtain ⟨Q,hQ,sub⟩ := (pattern_iff _).mp h
-  exact (pattern_iff _).mpr ⟨_,closed_patterns d Q hQ,Finset.map_subset_map.mpr sub⟩
-
-theorem recover_map (d : Fin 8) (S : Finset (Cell 5)) :
-    (S.map (symmetry d).toEmbedding).map (symmetry (undoTurn d)).toEmbedding = S := by
-  ext c
+theorem sqB_iff (m : ℕ) : sqB m = true ↔ HasSquare (toFS m) := by
   constructor
   · intro h
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_map.mp h
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_map.mp hy
-    simpa only [Equiv.toEmbedding_apply,symmetry,Equiv.coe_fn_mk,(two_turns d x).1] using hx
-  · intro hc
-    exact Finset.mem_map.mpr ⟨_,Finset.mem_map.mpr ⟨c,hc,rfl⟩,(two_turns d c).1⟩
-
-theorem move_square_iff (d : Fin 8) (S : Finset (Cell 5)) :
-    HasSquare (S.map (symmetry d).toEmbedding) ↔ HasSquare S := by
-  refine ⟨?_,move_square d S⟩
-  intro h
-  simpa only [recover_map] using move_square (undoTurn d) _ h
-
-theorem move_free (d : Fin 8) (m : Cell 5) (A B : Finset (Cell 5)) :
-    Unoccupied (symmetry d m) (A.map (symmetry d).toEmbedding) (B.map (symmetry d).toEmbedding) ↔
-    Unoccupied m A B := by simp [Unoccupied]
-
-theorem move_strategy {t A B} (d : Fin 8) (h : FirstForcesWin 5 t A B) :
-    FirstForcesWin 5 t (A.map (symmetry d).toEmbedding) (B.map (symmetry d).toEmbedding) := by
-  induction h with
-  | won ha hb => exact .won ((move_square_iff ..).mpr ha) (fun h => hb ((move_square_iff ..).mp h))
-  | firstMove ha hb hm _ ih =>
-    apply FirstForcesWin.firstMove (fun h => ha ((move_square_iff ..).mp h)) (fun h => hb ((move_square_iff ..).mp h)) ((move_free d _ _ _).mpr hm)
-    simpa only [Finset.map_insert,Equiv.toEmbedding_apply] using ih
-  | secondMove ha hb existsFree _ ih =>
-    apply FirstForcesWin.secondMove (fun h => ha ((move_square_iff ..).mp h)) (fun h => hb ((move_square_iff ..).mp h))
-    · obtain ⟨r,hr⟩ := existsFree
-      exact ⟨_,(move_free d r _ _).mpr hr⟩
-    · intro r hr
-      obtain ⟨c,rfl⟩ := (symmetry d).surjective r
-      simpa only [Finset.map_insert,Equiv.toEmbedding_apply] using ih c ((move_free d c _ _).mp hr)
-
-def representatives : List (Fin 25) := [0,5,10,18,17]
-
-theorem fixes_center : ∀ d : Fin 8, symmetry d (vertex 12) = vertex 12 := by decide +kernel
-
-theorem covers_replies : ∀ c : Cell 5, c ≠ vertex 12 →
-    ∃ s ∈ representatives, ∃ d : Fin 8, symmetry d (vertex s.val) = c := by decide +kernel
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos145 : CertifiedPosition :=
-  certify [] 8654976 10243
-    (.branch 3 [
-      (2, (.force 17 22 (.fork 19 9 24))),
-      (4, (.force 2 8 (.force 17 22 (.fork 19 9 24)))),
-      (5, (.branch 6 [
-        (2, (.force 8 16 (.force 4 9 (.force 22 17 (.fork 24 14 19))))),
-        (4, (.fork 8 2 16)),
-        (8, (.force 17 22 (.fork 19 9 24))),
-        (9, (.fork 8 2 16)),
-        (10, (.fork 8 2 16)),
-        (14, (.fork 8 2 16)),
-        (15, (.fork 8 2 16)),
-        (16, (.force 2 8 (.force 17 22 (.fork 19 9 24)))),
-        (17, (.fork 8 2 16)),
-        (19, (.fork 8 2 16)),
-        (20, (.fork 8 2 16)),
-        (21, (.fork 8 2 16)),
-        (22, (.fork 8 2 16)),
-        (24, (.fork 8 2 16))
-      ])),
-      (6, (.branch 5 [
-        (2, (.fork 17 15 22)),
-        (4, (.fork 8 2 20)),
-        (8, (.fork 17 15 22)),
-        (9, (.fork 8 2 20)),
-        (10, (.fork 8 2 20)),
-        (14, (.fork 8 2 20)),
-        (15, (.fork 8 2 20)),
-        (16, (.fork 8 2 20)),
-        (17, (.fork 8 2 20)),
-        (19, (.fork 8 2 20)),
-        (20, (.fork 17 15 22)),
-        (21, (.fork 8 2 20)),
-        (22, (.fork 8 2 20)),
-        (24, (.fork 8 2 20))
-      ])),
-      (8, (.force 17 22 (.fork 19 9 24))),
-      (9, (.force 2 8 (.force 14 4 (.fork 22 17 24)))),
-      (10, (.force 2 8 (.force 14 4 (.fork 22 17 24)))),
-      (14, (.force 8 2 (.force 4 9 (.force 5 20 (.fork 17 15 22))))),
-      (15, (.force 2 8 (.force 14 4 (.fork 22 17 24)))),
-      (16, (.force 2 8 (.force 17 22 (.fork 19 9 24)))),
-      (17, (.force 2 8 (.force 14 4 (.fork 24 19 22)))),
-      (19, (.force 2 8 (.force 22 17 (.fork 14 4 24)))),
-      (20, (.force 2 8 (.force 14 4 (.fork 24 19 22)))),
-      (21, (.force 2 8 (.force 14 4 (.fork 22 17 24)))),
-      (22, (.force 8 2 (.force 5 20 (.force 16 6 (.force 17 15 (.fork 9 4 19)))))),
-      (24, (.force 8 2 (.force 4 9 (.force 5 20 (.fork 17 15 22)))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos388 : CertifiedPosition :=
-  certify [gamePos145] 266368 10241
-    (.branch 23 [
-      (1, .saved),
-      (2, (.force 17 22 (.fork 19 9 24))),
-      (3, (.branch 1 [
-        (2, (.force 17 22 (.fork 19 9 24))),
-        (4, (.force 2 6 (.force 17 22 (.fork 19 9 24)))),
-        (5, (.force 6 2 (.force 8 16 (.force 17 22 (.fork 19 9 24))))),
-        (6, (.force 17 22 (.fork 19 9 24))),
-        (8, (.force 2 6 (.force 17 22 (.fork 19 9 24)))),
-        (9, (.force 2 6 (.force 17 22 (.force 5 15 (.force 4 14 (.force 8 20 (.fork 19 16 24))))))),
-        (10, (.force 6 2 (.force 16 8 (.fork 19 4 24)))),
-        (14, (.force 2 6 (.force 17 22 (.fork 19 9 24)))),
-        (15, (.force 2 6 (.force 4 14 (.fork 19 16 24)))),
-        (16, (.force 2 6 (.force 4 14 (.force 17 22 (.fork 19 9 24))))),
-        (17, (.force 2 6 (.force 4 14 (.fork 19 16 24)))),
-        (19, (.force 2 6 (.force 14 4 (.fork 22 17 24)))),
-        (20, (.force 2 6 (.force 4 14 (.fork 19 16 24)))),
-        (21, (.force 2 6 (.force 4 14 (.fork 19 16 24)))),
-        (22, (.force 2 6 (.force 4 14 (.fork 19 16 24)))),
-        (24, (.force 2 6 (.force 4 14 (.force 17 22 (.fork 19 9 16)))))
-      ])),
-      (4, (.force 17 22 (.fork 19 9 24))),
-      (5, (.force 17 22 (.fork 19 9 24))),
-      (6, (.force 17 22 (.fork 19 9 24))),
-      (8, (.force 17 22 (.fork 19 9 24))),
-      (9, (.force 17 22 (.force 5 15 (.force 8 20 (.force 2 3 (.force 1 6 (.force 4 14 (.fork 19 16 24)))))))),
-      (10, (.force 17 22 (.fork 19 9 24))),
-      (14, (.force 17 22 (.fork 19 9 24))),
-      (15, (.force 17 22 (.fork 19 9 24))),
-      (16, (.force 17 22 (.fork 19 9 24))),
-      (17, (.force 24 19 (.force 22 14 (.branch 8 [
-        (1, (.force 3 2 (.fork 20 5 10))),
-        (2, (.fork 20 5 10)),
-        (3, (.branch 1 [
-          (2, (.fork 20 5 10)),
-          (4, (.fork 6 2 16)),
-          (5, (.fork 6 2 16)),
-          (6, (.fork 20 5 10)),
-          (9, (.fork 6 2 16)),
-          (10, (.fork 6 2 16)),
-          (15, (.fork 6 2 16)),
-          (16, (.fork 20 5 10)),
-          (20, (.fork 6 2 16)),
-          (21, (.fork 6 2 16))
-        ])),
-        (4, (.fork 20 5 10)),
-        (5, (.force 3 2 (.force 6 16 (.fork 9 4 21)))),
-        (6, (.fork 20 5 10)),
-        (9, (.fork 20 5 10)),
-        (10, (.force 3 2 (.force 5 20 (.force 9 4 (.fork 6 16 21))))),
-        (15, (.fork 20 5 10)),
-        (16, (.fork 20 5 10)),
-        (20, (.force 3 2 (.force 6 16 (.fork 9 4 21)))),
-        (21, (.fork 20 5 10))
-      ])))),
-      (19, (.force 22 17 (.force 14 24 (.force 2 4 (.force 20 10 (.fork 8 3 5)))))),
-      (20, (.force 17 22 (.fork 19 9 24))),
-      (21, (.force 17 22 (.fork 19 9 24))),
-      (22, (.force 19 24 (.branch 8 [
-        (1, (.force 3 2 (.fork 9 4 17))),
-        (2, (.force 6 16 (.force 17 9 (.fork 5 15 20)))),
-        (3, (.branch 1 [
-          (2, (.fork 16 4 6)),
-          (4, (.force 20 5 (.fork 6 2 16))),
-          (5, (.fork 6 2 16)),
-          (6, (.force 4 16 (.force 2 14 (.force 5 20 (.fork 17 9 15))))),
-          (9, (.fork 6 2 16)),
-          (10, (.fork 6 2 16)),
-          (14, (.fork 6 2 16)),
-          (15, (.fork 6 2 16)),
-          (16, (.force 2 6 (.force 4 14 (.force 5 20 (.fork 17 9 15))))),
-          (17, (.fork 6 2 16)),
-          (20, (.force 4 16 (.fork 2 6 14))),
-          (21, (.fork 6 2 16))
-        ])),
-        (4, (.force 20 5 (.force 6 16 (.fork 2 1 3)))),
-        (5, (.force 3 2 (.fork 9 4 17))),
-        (6, (.force 3 2 (.fork 9 4 17))),
-        (9, (.force 6 16 (.fork 2 1 3))),
-        (10, (.force 2 3 (.force 1 6 (.force 5 20 (.fork 4 14 16))))),
-        (14, (.force 2 3 (.force 1 6 (.force 4 16 (.force 5 20 (.fork 17 9 15)))))),
-        (15, (.force 2 3 (.force 1 6 (.fork 4 14 16)))),
-        (16, (.force 2 3 (.force 1 6 (.force 4 14 (.force 5 20 (.fork 17 9 15)))))),
-        (17, (.force 2 3 (.force 1 6 (.fork 4 14 16)))),
-        (20, (.branch 4 [
-          (1, (.fork 3 2 9)),
-          (2, (.fork 9 3 17)),
-          (3, (.force 1 16 (.fork 2 6 14))),
-          (5, (.fork 2 3 14)),
-          (6, (.fork 2 3 14)),
-          (9, (.fork 2 3 14)),
-          (10, (.fork 2 3 14)),
-          (14, (.fork 3 2 9)),
-          (15, (.fork 2 3 14)),
-          (16, (.fork 2 3 14)),
-          (17, (.fork 2 3 14)),
-          (21, (.fork 2 3 14))
-        ])),
-        (21, (.force 3 2 (.fork 9 4 17)))
-      ]))),
-      (24, (.force 17 22 (.branch 8 [
-        (1, (.force 3 2 (.fork 5 15 20))),
-        (2, (.fork 5 15 20)),
-        (3, (.branch 1 [
-          (2, (.fork 5 15 20)),
-          (4, (.force 20 5 (.fork 6 2 16))),
-          (5, (.fork 6 2 16)),
-          (6, (.fork 5 15 20)),
-          (9, (.fork 5 15 20)),
-          (10, (.fork 5 15 20)),
-          (14, (.fork 5 15 20)),
-          (15, (.fork 6 2 16)),
-          (16, (.fork 5 15 20)),
-          (19, (.fork 5 15 20)),
-          (20, (.branch 4 [
-            (2, (.fork 16 6 19)),
-            (5, (.fork 2 6 14)),
-            (6, (.fork 19 9 16)),
-            (9, (.fork 2 6 14)),
-            (10, (.fork 2 6 14)),
-            (14, (.fork 6 2 16)),
-            (15, (.fork 2 6 14)),
-            (16, (.fork 2 6 14)),
-            (19, (.fork 2 6 14)),
-            (21, (.fork 2 6 14))
-          ])),
-          (21, (.fork 5 15 20))
-        ])),
-        (4, (.force 20 5 (.force 6 16 (.fork 2 1 3)))),
-        (5, (.force 3 2 (.fork 9 4 19))),
-        (6, (.fork 5 15 20)),
-        (9, (.fork 5 15 20)),
-        (10, (.fork 5 15 20)),
-        (14, (.fork 5 15 20)),
-        (15, (.force 2 3 (.force 1 6 (.force 4 14 (.fork 19 9 16))))),
-        (16, (.fork 5 15 20)),
-        (19, (.fork 5 15 20)),
-        (20, (.branch 4 [
-          (1, (.fork 3 2 9)),
-          (2, (.fork 9 3 19)),
-          (3, (.branch 1 [
-            (2, (.fork 16 6 19)),
-            (5, (.fork 2 6 14)),
-            (6, (.fork 19 9 16)),
-            (9, (.fork 2 6 14)),
-            (10, (.fork 2 6 14)),
-            (14, (.fork 6 2 16)),
-            (15, (.fork 2 6 14)),
-            (16, (.fork 2 6 14)),
-            (19, (.fork 2 6 14)),
-            (21, (.fork 2 6 14))
-          ])),
-          (5, (.fork 2 3 14)),
-          (6, (.fork 2 3 14)),
-          (9, (.fork 2 3 14)),
-          (10, (.fork 2 3 14)),
-          (14, (.fork 3 2 9)),
-          (15, (.fork 2 3 14)),
-          (16, (.fork 2 3 14)),
-          (19, (.fork 2 3 14)),
-          (21, (.fork 2 3 14))
-        ])),
-        (21, (.fork 5 15 20))
-      ])))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos581 : CertifiedPosition :=
-  certify [] 12587136 10243
-    (.branch 3 [
-      (2, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (4, (.force 2 8 (.force 18 17 (.fork 24 14 19)))),
-      (5, (.branch 6 [
-        (2, (.force 10 20 (.force 17 18 (.force 21 16 (.fork 9 19 24))))),
-        (4, (.force 2 8 (.force 10 20 (.force 24 14 (.force 9 21 (.fork 17 18 19)))))),
-        (8, (.force 10 20 (.force 17 18 (.force 21 16 (.fork 9 19 24))))),
-        (9, (.force 2 8 (.fork 14 4 24))),
-        (10, (.force 2 8 (.fork 14 4 24))),
-        (14, (.force 8 2 (.fork 18 16 17))),
-        (15, (.force 2 8 (.fork 14 4 24))),
-        (16, (.force 2 8 (.fork 14 4 24))),
-        (17, (.force 2 8 (.fork 14 4 24))),
-        (18, (.force 2 8 (.fork 14 4 24))),
-        (19, (.force 2 8 (.fork 14 4 24))),
-        (20, (.force 2 8 (.fork 14 4 24))),
-        (21, (.force 2 8 (.fork 14 4 24))),
-        (24, (.force 8 2 (.fork 18 16 17)))
-      ])),
-      (6, (.branch 5 [
-        (2, (.fork 17 15 18)),
-        (4, (.fork 8 2 20)),
-        (8, (.fork 17 15 18)),
-        (9, (.fork 8 2 20)),
-        (10, (.fork 8 2 20)),
-        (14, (.fork 8 2 20)),
-        (15, (.fork 8 2 20)),
-        (16, (.fork 8 2 20)),
-        (17, (.fork 8 2 20)),
-        (18, (.fork 8 2 20)),
-        (19, (.fork 8 2 20)),
-        (20, (.fork 17 15 18)),
-        (21, (.fork 8 2 20)),
-        (24, (.fork 8 2 20))
-      ])),
-      (8, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (9, (.force 2 8 (.fork 14 4 24))),
-      (10, (.force 2 8 (.fork 14 4 24))),
-      (14, (.force 8 2 (.fork 20 5 10))),
-      (15, (.force 2 8 (.fork 14 4 24))),
-      (16, (.force 2 8 (.fork 14 4 24))),
-      (17, (.force 2 8 (.fork 14 4 24))),
-      (18, (.force 2 8 (.fork 14 4 24))),
-      (19, (.force 2 8 (.fork 14 4 24))),
-      (20, (.force 2 8 (.fork 14 4 24))),
-      (21, (.force 2 8 (.fork 14 4 24))),
-      (24, (.force 8 2 (.fork 20 5 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos702 : CertifiedPosition :=
-  certify [] 12587136 10249
-    (.branch 1 [
-      (2, (.force 10 20 (.force 17 18 (.force 15 5 (.force 16 21 (.fork 19 4 9)))))),
-      (4, (.force 2 6 (.force 10 20 (.force 24 14 (.fork 18 17 19))))),
-      (5, (.force 2 6 (.force 10 20 (.fork 14 4 24)))),
-      (6, (.force 10 20 (.force 14 24 (.force 4 2 (.force 16 19 (.fork 17 18 21)))))),
-      (8, (.force 2 6 (.fork 14 4 24))),
-      (9, (.force 2 6 (.fork 14 4 24))),
-      (10, (.force 6 2 (.force 14 24 (.force 17 18 (.force 15 5 (.force 16 21 (.fork 19 4 9))))))),
-      (14, (.force 6 2 (.force 18 17 (.force 8 16 (.fork 20 5 10))))),
-      (15, (.force 18 17 (.fork 24 14 19))),
-      (16, (.force 2 6 (.fork 14 4 24))),
-      (17, (.force 2 6 (.fork 14 4 24))),
-      (18, (.branch 15 [
-        (2, (.force 5 17 (.fork 20 8 10))),
-        (4, (.force 2 6 (.force 5 17 (.fork 20 8 10)))),
-        (5, (.force 2 6 (.force 10 20 (.fork 14 4 24)))),
-        (6, (.force 5 17 (.fork 20 8 10))),
-        (8, (.force 5 17 (.force 6 2 (.force 20 10 (.force 21 16 (.fork 24 9 14)))))),
-        (9, (.force 2 6 (.fork 14 4 24))),
-        (10, (.force 2 6 (.force 5 17 (.fork 14 4 24)))),
-        (14, (.branch 19 [
-          (2, (.fork 17 5 9)),
-          (4, (.fork 17 5 9)),
-          (5, (.force 6 2 (.force 9 17 (.force 16 4 (.fork 20 10 21))))),
-          (6, (.fork 17 5 9)),
-          (8, (.force 9 17 (.force 2 6 (.force 16 4 (.fork 20 10 21))))),
-          (9, (.branch 8 [
-            (2, (.fork 5 17 20)),
-            (4, (.fork 5 17 20)),
-            (5, (.force 6 2 (.force 16 4 (.fork 20 10 21)))),
-            (6, (.fork 5 17 20)),
-            (10, (.fork 5 17 20)),
-            (16, (.fork 5 17 20)),
-            (17, (.fork 20 5 10)),
-            (20, (.force 6 2 (.force 17 5 (.fork 16 4 21)))),
-            (21, (.fork 5 17 20)),
-            (24, (.fork 5 17 20))
-          ])),
-          (10, (.fork 17 5 9)),
-          (16, (.fork 17 5 9)),
-          (17, (.force 2 6 (.force 16 4 (.fork 20 10 21)))),
-          (20, (.fork 17 5 9)),
-          (21, (.fork 17 5 9)),
-          (24, (.fork 17 5 9))
-        ])),
-        (16, (.force 5 17 (.fork 20 8 10))),
-        (17, (.force 2 6 (.fork 14 4 24))),
-        (19, (.force 14 24 (.fork 2 4 6))),
-        (20, (.force 2 6 (.fork 14 4 24))),
-        (21, (.force 2 6 (.fork 14 4 24))),
-        (24, (.force 2 6 (.force 5 17 (.fork 20 8 10))))
-      ])),
-      (19, (.force 2 6 (.fork 14 4 24))),
-      (20, (.force 2 6 (.fork 14 4 24))),
-      (21, (.force 2 6 (.fork 14 4 24))),
-      (24, (.force 2 6 (.force 4 14 (.force 10 20 (.force 19 16 (.fork 17 9 18))))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos763 : CertifiedPosition :=
-  certify [gamePos581, gamePos702] 4198528 10241
-    (.branch 23 [
-      (1, .saved),
-      (2, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (3, .saved),
-      (4, (.force 10 20 (.force 24 14 (.fork 18 17 19)))),
-      (5, (.force 10 20 (.force 14 24 (.force 4 2 (.force 17 18 (.force 16 21 (.fork 19 1 9))))))),
-      (6, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (8, (.force 10 20 (.force 14 24 (.force 4 2 (.force 17 18 (.force 15 5 (.force 16 21 (.fork 19 1 9)))))))),
-      (9, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (10, (.force 14 24 (.force 4 2 (.force 17 18 (.force 16 21 (.fork 19 1 9)))))),
-      (14, (.force 18 17 (.force 24 19 (.branch 8 [
-        (1, (.force 3 2 (.fork 20 5 10))),
-        (2, (.fork 20 5 10)),
-        (3, (.branch 1 [
-          (2, (.fork 20 5 10)),
-          (4, (.fork 6 2 16)),
-          (5, (.fork 6 2 16)),
-          (6, (.fork 20 5 10)),
-          (9, (.fork 6 2 16)),
-          (10, (.fork 6 2 16)),
-          (15, (.fork 6 2 16)),
-          (16, (.fork 20 5 10)),
-          (20, (.fork 6 2 16)),
-          (21, (.fork 6 2 16))
-        ])),
-        (4, (.fork 20 5 10)),
-        (5, (.force 3 2 (.force 6 16 (.fork 9 4 21)))),
-        (6, (.fork 20 5 10)),
-        (9, (.fork 20 5 10)),
-        (10, (.force 3 2 (.force 5 20 (.force 9 4 (.fork 6 16 21))))),
-        (15, (.fork 20 5 10)),
-        (16, (.fork 20 5 10)),
-        (20, (.force 3 2 (.force 6 16 (.fork 9 4 21)))),
-        (21, (.fork 20 5 10))
-      ])))),
-      (15, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (16, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (17, (.force 14 24 (.force 2 4 (.force 20 10 (.fork 8 3 5))))),
-      (18, (.force 14 24 (.force 2 4 (.force 20 10 (.fork 8 3 5))))),
-      (19, (.force 14 24 (.force 2 4 (.force 20 10 (.fork 8 3 5))))),
-      (20, (.force 14 24 (.force 4 2 (.force 17 18 (.force 15 5 (.force 16 21 (.fork 19 1 9))))))),
-      (21, (.force 10 20 (.force 18 17 (.fork 24 14 19)))),
-      (24, (.force 17 18 (.force 16 21 (.force 20 10 (.fork 5 8 15)))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos800 : CertifiedPosition :=
-  certify [gamePos763] 4224 8193
-    (.branch 22 [
-      (1, (.force 14 24 (.force 2 4 (.force 20 10 (.force 8 3 (.force 11 6 (.force 5 23 (.fork 17 15 16)))))))),
-      (2, (.force 10 20 (.force 11 6 (.fork 16 15 17)))),
-      (3, (.force 10 20 (.force 11 6 (.fork 16 15 17)))),
-      (4, (.force 10 20 (.force 24 14 (.force 11 6 (.fork 16 15 17))))),
-      (5, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (6, (.force 20 10 (.branch 5 [
-        (1, (.force 8 23 (.force 3 2 (.force 4 9 (.force 17 15 (.fork 16 11 21)))))),
-        (2, (.force 8 23 (.force 14 24 (.force 17 15 (.fork 16 11 21))))),
-        (3, (.force 14 24 (.force 2 4 (.force 17 15 (.force 18 23 (.fork 16 11 21)))))),
-        (4, (.force 8 23 (.force 3 2 (.force 14 24 (.force 17 15 (.fork 16 11 21)))))),
-        (8, (.force 14 24 (.force 2 4 (.force 17 15 (.fork 16 11 21))))),
-        (9, (.force 8 23 (.force 2 3 (.fork 14 4 24)))),
-        (11, (.force 14 24 (.force 2 4 (.fork 8 3 23)))),
-        (14, (.force 8 23 (.force 3 2 (.force 4 9 (.force 17 15 (.fork 16 11 21)))))),
-        (15, (.force 8 23 (.force 3 2 (.force 9 4 (.force 17 19 (.fork 16 11 21)))))),
-        (16, (.force 8 23 (.force 2 3 (.fork 14 4 24)))),
-        (17, (.force 8 23 (.force 2 3 (.fork 14 4 24)))),
-        (18, (.force 8 23 (.force 2 3 (.force 15 17 (.fork 14 4 24))))),
-        (19, (.force 8 23 (.force 2 3 (.fork 14 4 24)))),
-        (21, (.force 17 15 (.fork 23 8 18))),
-        (23, (.force 14 24 (.force 2 4 (.force 3 8 (.force 17 15 (.fork 16 11 21)))))),
-        (24, (.force 8 23 (.force 3 2 (.force 9 4 (.fork 17 15 19)))))
-      ]))),
-      (8, (.force 6 11 (.force 14 24 (.fork 2 1 4)))),
-      (9, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (10, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (11, .saved),
-      (14, (.force 10 20 (.force 11 6 (.fork 16 15 17)))),
-      (15, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (16, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (17, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (18, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (19, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (20, (.force 6 11 (.force 2 1 (.force 3 8 (.fork 14 4 24))))),
-      (21, (.force 10 20 (.force 11 6 (.fork 16 15 17)))),
-      (23, (.force 10 20 (.force 11 6 (.fork 16 15 17)))),
-      (24, (.force 11 6 (.force 16 17 (.fork 10 15 20))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos839 : CertifiedPosition :=
-  certify [gamePos388, gamePos800] 4096 1
-    (.branch 7 [
-      (1, (.force 6 11 (.force 8 13 (.force 3 2 (.force 9 4 (.force 16 18 (.force 21 24 (.force 20 15 (.fork 17 19 22))))))))),
-      (2, (.force 11 6 (.force 13 8 (.fork 17 16 18)))),
-      (3, (.force 6 11 (.force 2 1 (.force 13 8 (.force 17 18 (.force 15 5 (.force 9 19 (.force 24 21 (.fork 14 4 22))))))))),
-      (4, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (5, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (6, (.force 8 13 (.force 3 2 (.force 9 4 (.force 17 19 (.force 5 15 (.force 16 11 (.force 22 21 (.fork 23 18 20))))))))),
-      (8, (.force 11 6 (.force 17 16 (.force 18 13 (.force 5 15 (.force 23 22 (.fork 19 9 24))))))),
-      (9, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (10, (.force 6 11 (.force 1 2 (.force 8 13 (.force 16 18 (.force 19 4 (.force 17 9 (.force 15 5 (.fork 21 20 22))))))))),
-      (11, (.branch 18 [
-        (1, (.fork 13 8 17)),
-        (2, (.fork 13 8 17)),
-        (3, (.fork 13 8 17)),
-        (4, (.fork 13 8 17)),
-        (5, (.fork 13 8 17)),
-        (6, (.fork 13 8 17)),
-        (8, (.force 17 13 (.force 5 15 (.force 9 19 (.force 22 23 (.force 21 16 (.force 10 20 (.fork 24 6 14)))))))),
-        (9, (.fork 13 8 17)),
-        (10, (.fork 13 8 17)),
-        (13, .saved),
-        (14, (.fork 13 8 17)),
-        (15, (.fork 13 8 17)),
-        (16, (.fork 13 8 17)),
-        (17, (.force 8 13 (.force 6 16 (.fork 2 1 3)))),
-        (19, (.fork 13 8 17)),
-        (20, (.fork 13 8 17)),
-        (21, (.fork 13 8 17)),
-        (22, (.fork 13 8 17)),
-        (23, (.fork 13 8 17)),
-        (24, (.fork 13 8 17))
-      ])),
-      (13, .saved),
-      (14, (.force 6 11 (.force 1 2 (.force 8 13 (.force 16 18 (.force 19 4 (.force 17 9 (.force 15 5 (.fork 21 20 22))))))))),
-      (15, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (16, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (17, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (18, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (19, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (20, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (21, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (22, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (23, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (24, (.force 6 11 (.force 2 1 (.fork 8 3 13))))
-    ]) (by decide +kernel)
-
-theorem seedWin0 : Winning 4096 1 := gamePos839.wins
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos2356 : CertifiedPosition :=
-  certify [] 4096 32
-    (.branch 17 [
-      (0, (.force 11 16 (.force 13 18 (.fork 7 6 8)))),
-      (1, (.force 11 16 (.force 13 18 (.fork 7 6 8)))),
-      (2, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (3, (.force 11 16 (.force 6 7 (.force 18 13 (.force 22 23 (.force 14 24 (.force 2 4 (.fork 10 0 20)))))))),
-      (4, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (6, (.force 11 16 (.force 13 18 (.force 8 7 (.force 9 14 (.fork 3 1 4)))))),
-      (7, (.force 11 16 (.force 18 13 (.force 22 23 (.force 14 24 (.force 2 4 (.fork 10 0 20))))))),
-      (8, (.force 11 16 (.force 7 6 (.force 18 13 (.force 23 22 (.fork 19 9 24)))))),
-      (9, (.force 11 16 (.force 6 7 (.force 18 13 (.force 22 23 (.force 14 24 (.force 2 4 (.fork 10 0 20)))))))),
-      (10, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (11, (.force 13 18 (.force 8 7 (.force 14 9 (.force 2 4 (.force 10 0 (.fork 22 20 24))))))),
-      (13, (.force 16 11 (.force 22 21 (.force 23 18 (.force 10 20 (.force 2 0 (.fork 14 4 24))))))),
-      (14, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (15, (.force 11 16 (.force 6 7 (.force 18 13 (.force 22 23 (.force 14 24 (.force 2 4 (.fork 10 0 20)))))))),
-      (16, (.force 13 18 (.force 7 8 (.force 6 11 (.force 2 1 (.force 4 14 (.force 9 19 (.force 24 21 (.fork 0 10 20))))))))),
-      (18, (.force 11 16 (.force 7 6 (.force 8 13 (.force 2 3 (.force 14 4 (.force 22 24 (.fork 10 0 20)))))))),
-      (19, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (20, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (21, (.force 11 16 (.force 6 7 (.force 18 13 (.force 22 23 (.force 14 24 (.force 2 4 (.fork 10 0 20)))))))),
-      (22, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (23, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (24, (.force 11 16 (.force 7 6 (.fork 13 8 18))))
-    ]) (by decide +kernel)
-
-theorem seedWin5 : Winning 4096 32 := gamePos2356.wins
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos10065 : CertifiedPosition :=
-  certify [] 143552 298240
-    (.branch 16 [
-      (0, (.branch 3 [
-        (1, (.force 9 19 (.fork 21 22 24))),
-        (2, (.force 9 19 (.fork 21 22 24))),
-        (4, (.force 1 2 (.force 9 19 (.fork 21 22 24)))),
-        (5, (.force 1 2 (.fork 19 4 9))),
-        (9, (.force 2 1 (.force 14 4 (.fork 22 21 24)))),
-        (14, (.force 1 2 (.fork 19 4 9))),
-        (19, (.force 2 1 (.force 14 4 (.fork 22 21 24)))),
-        (20, (.force 1 2 (.fork 19 4 9))),
-        (21, (.force 1 2 (.fork 19 4 9))),
-        (22, (.force 1 2 (.fork 19 4 9))),
-        (23, (.force 1 2 (.fork 19 4 9))),
-        (24, (.force 1 2 (.fork 19 4 9)))
-      ])),
-      (1, (.force 9 19 (.fork 21 22 24))),
-      (2, (.force 9 19 (.fork 21 22 24))),
-      (3, (.branch 0 [
-        (1, (.force 9 19 (.fork 21 22 24))),
-        (2, (.force 1 5 (.fork 19 4 9))),
-        (4, (.force 9 19 (.fork 1 2 5))),
-        (5, (.force 1 2 (.fork 19 4 9))),
-        (9, (.branch 4 [
-          (1, (.force 14 2 (.fork 22 21 24))),
-          (2, (.fork 1 5 19)),
-          (5, (.fork 1 2 19)),
-          (14, (.fork 1 2 5)),
-          (19, (.fork 1 2 5)),
-          (20, (.fork 1 2 5)),
-          (21, (.fork 1 2 5)),
-          (22, (.fork 1 2 5)),
-          (23, (.fork 1 2 5)),
-          (24, (.fork 1 2 5))
-        ])),
-        (14, (.fork 1 2 5)),
-        (19, (.fork 1 2 5)),
-        (20, (.fork 1 2 5)),
-        (21, (.fork 1 2 5)),
-        (22, (.fork 1 2 5)),
-        (23, (.fork 1 2 5)),
-        (24, (.fork 1 2 5))
-      ])),
-      (4, (.force 1 2 (.force 0 5 (.force 9 19 (.fork 21 22 24))))),
-      (5, (.force 1 2 (.fork 19 4 9))),
-      (9, (.force 1 2 (.force 0 5 (.force 4 19 (.force 22 21 (.fork 24 14 20)))))),
-      (14, (.force 1 2 (.fork 19 4 9))),
-      (19, (.force 2 1 (.force 14 4 (.fork 22 21 24)))),
-      (20, (.force 1 2 (.fork 19 4 9))),
-      (21, (.force 1 2 (.fork 19 4 9))),
-      (22, (.force 1 2 (.fork 19 4 9))),
-      (23, (.force 1 2 (.fork 19 4 9))),
-      (24, (.force 1 2 (.fork 19 4 9)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos10083 : CertifiedPosition :=
-  certify [gamePos10065] 143488 265472
-    (.branch 6 [
-      (0, (.force 2 1 (.force 9 19 (.force 15 5 (.force 24 21 (.fork 14 4 22)))))),
-      (1, (.branch 21 [
-        (0, (.fork 9 19 24)),
-        (2, (.fork 9 19 24)),
-        (3, (.fork 9 19 24)),
-        (4, (.fork 9 19 24)),
-        (5, (.fork 9 19 24)),
-        (9, (.force 15 5 (.fork 16 20 22))),
-        (14, (.fork 9 19 24)),
-        (15, (.force 16 22 (.fork 9 19 24))),
-        (16, (.force 15 5 (.fork 9 19 24))),
-        (19, (.force 15 5 (.fork 16 20 22))),
-        (20, (.fork 9 19 24)),
-        (22, (.fork 9 19 24)),
-        (23, (.fork 9 19 24)),
-        (24, (.force 15 5 (.fork 16 20 22)))
-      ])),
-      (2, (.branch 16 [
-        (0, (.force 9 19 (.fork 21 22 24))),
-        (1, (.force 5 15 (.force 9 19 (.fork 21 22 24)))),
-        (3, (.force 5 15 (.force 0 1 (.force 9 19 (.fork 21 22 24))))),
-        (4, (.force 5 15 (.force 0 1 (.force 9 19 (.fork 21 22 24))))),
-        (5, (.force 9 19 (.fork 21 22 24))),
-        (9, (.force 15 5 (.fork 21 20 22))),
-        (14, (.force 5 15 (.force 0 1 (.force 9 19 (.fork 21 22 24))))),
-        (15, (.force 9 19 (.fork 21 22 24))),
-        (19, (.force 15 5 (.fork 21 20 22))),
-        (20, (.force 5 15 (.force 0 1 (.force 9 19 (.fork 21 22 24))))),
-        (21, (.force 5 15 (.force 19 9 (.fork 1 0 4)))),
-        (22, (.force 5 15 (.force 19 9 (.fork 1 0 4)))),
-        (23, (.force 5 15 (.force 0 1 (.force 21 22 (.fork 9 19 24))))),
-        (24, (.force 5 15 (.force 19 9 (.fork 1 0 4))))
-      ])),
-      (3, (.force 1 2 (.fork 5 0 15))),
-      (4, (.force 1 2 (.fork 5 0 15))),
-      (5, (.force 2 1 (.force 9 19 (.force 24 21 (.fork 14 4 22))))),
-      (9, (.force 1 2 (.fork 5 0 15))),
-      (14, (.force 1 2 (.fork 5 0 15))),
-      (15, .saved),
-      (16, (.force 15 5 (.force 9 19 (.force 24 21 (.force 14 22 (.fork 2 1 4)))))),
-      (19, (.force 1 2 (.fork 5 0 15))),
-      (20, (.force 1 2 (.fork 5 0 15))),
-      (21, (.force 1 2 (.fork 5 0 15))),
-      (22, (.force 1 2 (.fork 5 0 15))),
-      (23, (.force 1 2 (.fork 5 0 15))),
-      (24, (.force 1 2 (.fork 5 0 15)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos10223 : CertifiedPosition :=
-  certify [] 2297856 4205568
-    (.branch 6 [
-      (0, (.force 8 18 (.force 9 24 (.force 3 4 (.force 20 15 (.fork 7 2 19)))))),
-      (1, (.branch 3 [
-        (0, (.force 8 18 (.fork 9 4 24))),
-        (2, (.force 8 18 (.fork 9 4 24))),
-        (4, (.force 8 18 (.force 7 2 (.fork 9 19 24)))),
-        (5, (.force 8 18 (.fork 9 4 24))),
-        (7, (.force 8 18 (.fork 9 4 24))),
-        (8, (.force 9 24 (.force 7 19 (.fork 15 5 20)))),
-        (9, (.force 8 18 (.force 7 2 (.fork 15 5 20)))),
-        (14, (.force 9 24 (.fork 8 4 18))),
-        (15, (.force 8 18 (.fork 9 4 24))),
-        (18, (.force 9 24 (.force 4 8 (.force 14 2 (.force 15 20 (.fork 7 5 19)))))),
-        (19, (.force 9 24 (.fork 8 4 18))),
-        (20, (.force 8 18 (.fork 9 4 24))),
-        (23, (.force 8 18 (.fork 9 4 24))),
-        (24, (.force 8 18 (.force 2 7 (.fork 4 9 14))))
-      ])),
-      (2, (.force 8 18 (.force 9 24 (.force 15 20 (.fork 7 5 19))))),
-      (3, (.branch 1 [
-        (0, (.force 2 7 (.fork 4 14 19))),
-        (2, (.force 0 5 (.force 4 19 (.fork 20 15 24)))),
-        (4, (.force 0 5 (.force 7 2 (.fork 9 19 24)))),
-        (5, (.force 2 7 (.fork 4 14 19))),
-        (7, (.force 0 5 (.force 4 19 (.fork 20 15 24)))),
-        (8, (.force 0 5 (.force 2 7 (.fork 4 14 19)))),
-        (9, (.force 0 5 (.force 2 7 (.fork 4 14 19)))),
-        (14, (.force 0 5 (.force 2 7 (.force 20 15 (.fork 4 19 24))))),
-        (15, (.force 0 5 (.force 2 7 (.fork 4 14 19)))),
-        (18, (.force 0 5 (.force 2 7 (.fork 4 14 19)))),
-        (19, (.force 0 5 (.force 2 7 (.force 18 8 (.force 20 15 (.fork 4 14 24)))))),
-        (20, (.force 0 5 (.force 2 7 (.fork 4 14 19)))),
-        (23, (.force 0 5 (.force 2 7 (.fork 4 14 19)))),
-        (24, (.force 0 5 (.force 2 7 (.fork 4 14 19))))
-      ])),
-      (4, (.force 8 18 (.force 15 20 (.force 7 5 (.fork 2 1 3))))),
-      (5, (.force 8 18 (.force 9 24 (.force 3 4 (.fork 7 2 19))))),
-      (7, (.force 8 18 (.force 20 15 (.force 5 23 (.force 24 9 (.fork 0 1 4)))))),
-      (8, (.force 9 24 (.force 7 19 (.fork 15 5 20)))),
-      (9, (.force 8 18 (.force 15 20 (.force 7 5 (.fork 2 1 3))))),
-      (14, (.force 9 24 (.force 7 19 (.force 18 8 (.fork 15 5 20))))),
-      (15, (.force 8 18 (.force 9 24 (.force 3 4 (.fork 7 2 19))))),
-      (18, (.force 9 24 (.force 15 20 (.fork 7 5 19)))),
-      (19, (.force 9 24 (.force 15 20 (.force 5 7 (.force 18 8 (.fork 0 1 3)))))),
-      (20, (.force 8 18 (.force 9 24 (.force 19 7 (.fork 4 1 3))))),
-      (23, (.force 8 18 (.force 9 24 (.force 19 7 (.fork 4 1 3))))),
-      (24, (.force 8 18 (.force 15 20 (.force 7 5 (.fork 2 1 3)))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos10270 : CertifiedPosition :=
-  certify [gamePos10083, gamePos10223] 4096 1024
-    (.branch 17 [
-      (0, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (1, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (2, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (3, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (4, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (5, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (6, (.force 11 16 (.force 13 18 (.force 8 7 (.force 1 3 (.force 14 9 (.force 4 2 (.force 23 21 (.force 24 22 (.fork 20 0 5)))))))))),
-      (7, (.force 16 11 (.force 18 13 (.fork 22 21 23)))),
-      (8, (.force 11 16 (.force 7 6 (.force 18 13 (.force 5 15 (.force 23 22 (.fork 19 9 24))))))),
-      (9, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (11, (.force 13 18 (.force 7 8 .saved))),
-      (13, (.force 16 11 (.force 21 22 .saved))),
-      (14, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (15, (.force 11 16 (.force 6 7 (.force 13 18 (.force 1 3 (.force 0 5 (.force 21 23 (.force 24 9 (.force 14 22 (.fork 4 2 20)))))))))),
-      (16, (.force 13 18 (.force 7 8 (.force 6 11 (.force 15 5 (.force 9 19 (.force 24 21 (.force 14 22 (.fork 2 1 4))))))))),
-      (18, (.force 11 16 (.force 7 6 (.force 8 13 (.force 3 2 (.fork 9 4 19)))))),
-      (19, (.force 11 16 (.force 6 7 (.force 13 18 (.force 1 3 (.force 0 5 (.force 21 23 (.force 24 9 (.force 14 22 (.fork 4 2 20)))))))))),
-      (20, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (21, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (22, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (23, (.force 11 16 (.force 7 6 (.fork 13 8 18)))),
-      (24, (.force 11 16 (.force 7 6 (.fork 13 8 18))))
-    ]) (by decide +kernel)
-
-theorem seedWin10 : Winning 4096 1024 := gamePos10270.wins
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos22291 : CertifiedPosition :=
-  certify [] 4096 262144
-    (.branch 7 [
-      (0, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (1, (.force 8 13 (.force 2 3 (.force 11 6 (.force 0 10 (.force 17 16 (.force 4 14 (.force 19 9 (.force 5 15 (.fork 20 23 24)))))))))),
-      (2, (.force 11 6 (.force 13 8 (.force 16 17 (.force 1 3 (.force 4 19 (.force 15 10 (.fork 21 20 23)))))))),
-      (3, (.force 11 6 (.force 13 8 (.force 16 17 (.force 15 10 (.fork 21 20 23)))))),
-      (4, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (5, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (6, (.force 8 13 (.force 2 3 (.force 14 4 (.force 22 24 (.fork 10 0 20)))))),
-      (8, (.force 6 11 (.force 2 1 (.force 10 0 (.force 14 4 (.fork 22 20 24)))))),
-      (9, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (10, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (11, (.force 8 13 (.force 2 3 (.force 1 6 (.force 14 4 (.force 22 24 (.fork 10 0 20))))))),
-      (13, (.force 6 11 (.force 2 1 (.force 3 8 (.force 10 0 (.force 14 4 (.fork 22 20 24))))))),
-      (14, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (15, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (16, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (17, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (19, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (20, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (21, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (22, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (23, (.force 6 11 (.force 2 1 (.fork 8 3 13)))),
-      (24, (.force 6 11 (.force 2 1 (.fork 8 3 13))))
-    ]) (by decide +kernel)
-
-theorem seedWin18 : Winning 4096 262144 := gamePos22291.wins
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos19483 : CertifiedPosition :=
-  certify [] 4097 131074
-    (.branch 4 [
-      (2, (.branch 6 [
-        (3, (.force 20 24 (.force 10 22 (.fork 11 5 7)))),
-        (5, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16))))),
-        (7, (.force 24 20 (.force 9 21 (.force 8 3 (.fork 14 13 22))))),
-        (8, (.force 20 24 (.force 10 22 (.fork 11 5 7)))),
-        (9, (.force 20 24 (.force 10 22 (.fork 11 5 7)))),
-        (10, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16))))),
-        (11, (.force 24 20 (.force 9 21 (.force 8 3 (.fork 13 7 14))))),
-        (13, (.force 11 7 (.force 5 10 (.force 20 24 (.force 8 23 (.force 18 16 (.fork 3 9 15))))))),
-        (14, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16))))),
-        (15, (.force 20 24 (.force 10 22 (.fork 11 5 7)))),
-        (16, (.force 11 7 (.force 20 24 (.fork 10 5 22)))),
-        (18, (.force 7 11 (.force 24 20 (.force 9 21 (.fork 8 3 13))))),
-        (19, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16))))),
-        (20, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16))))),
-        (21, (.force 11 7 (.force 20 24 (.fork 10 5 22)))),
-        (22, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16))))),
-        (23, (.force 11 7 (.force 5 10 (.force 24 20 (.force 9 21 (.force 8 3 (.fork 14 13 22))))))),
-        (24, (.force 7 11 (.force 8 13 (.force 3 9 (.fork 18 15 16)))))
-      ])),
-      (3, (.fork 2 10 14)),
-      (5, (.fork 2 10 14)),
-      (6, (.fork 2 10 14)),
-      (7, (.fork 2 10 14)),
-      (8, (.fork 2 10 14)),
-      (9, (.fork 2 10 14)),
-      (10, (.force 14 2 (.fork 24 20 22))),
-      (11, (.fork 2 10 14)),
-      (13, (.fork 2 10 14)),
-      (14, (.force 10 2 (.fork 20 22 24))),
-      (15, (.fork 2 10 14)),
-      (16, (.fork 2 10 14)),
-      (18, (.fork 2 10 14)),
-      (19, (.fork 2 10 14)),
-      (20, (.fork 2 10 14)),
-      (21, (.fork 2 10 14)),
-      (22, (.fork 2 10 14)),
-      (23, (.fork 2 10 14)),
-      (24, (.fork 2 10 14))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos19635 : CertifiedPosition :=
-  certify [] 4169 163846
-    (.branch 9 [
-      (4, (.branch 16 [
-        (5, (.force 7 11 (.fork 8 13 18))),
-        (7, (.branch 5 [
-          (8, (.force 10 11 (.force 22 20 (.fork 24 14 21)))),
-          (10, (.force 8 18 (.force 13 14 (.force 21 24 (.fork 23 11 20))))),
-          (11, (.force 8 18 (.force 14 13 (.fork 24 21 22)))),
-          (13, (.force 8 18 (.force 10 11 (.fork 20 22 23)))),
-          (14, (.force 8 18 (.force 10 11 (.fork 20 22 23)))),
-          (18, (.force 10 11 (.force 22 20 (.fork 24 14 21)))),
-          (19, (.force 8 18 (.force 10 11 (.fork 20 22 23)))),
-          (20, (.force 8 18 (.force 10 11 (.force 14 13 (.fork 24 21 22))))),
-          (21, (.force 8 18 (.force 10 11 (.fork 20 22 23)))),
-          (22, (.force 8 18 (.force 23 20 (.force 11 10 (.fork 13 14 21))))),
-          (23, (.force 10 11 (.force 8 18 (.force 22 20 (.fork 14 13 24))))),
-          (24, (.force 8 18 (.force 10 11 (.fork 20 22 23))))
-        ])),
-        (8, (.force 24 21 (.force 22 14 (.force 10 20 (.fork 11 5 7))))),
-        (10, (.force 7 11 (.fork 8 13 18))),
-        (11, (.force 8 18 (.fork 13 7 14))),
-        (13, (.force 18 8 (.force 24 21 (.force 22 14 (.force 10 20 (.fork 11 5 7)))))),
-        (14, (.force 7 11 (.fork 8 13 18))),
-        (18, (.force 24 21 (.force 22 14 (.force 10 20 (.fork 11 5 7))))),
-        (19, (.force 7 11 (.fork 8 13 18))),
-        (20, (.force 7 11 (.fork 8 13 18))),
-        (21, (.force 7 11 (.fork 8 13 18))),
-        (22, (.force 7 11 (.fork 8 13 18))),
-        (23, (.force 7 11 (.fork 8 13 18))),
-        (24, (.force 7 11 (.fork 8 13 18)))
-      ])),
-      (5, (.force 7 11 (.fork 8 4 13))),
-      (7, (.branch 5 [
-        (4, (.force 10 11 (.force 22 20 (.fork 24 14 21)))),
-        (8, (.force 10 11 (.force 20 22 (.fork 24 4 21)))),
-        (10, (.force 4 8 (.fork 24 20 21))),
-        (11, (.force 4 8 (.fork 24 20 21))),
-        (13, (.force 4 8 (.fork 24 20 21))),
-        (14, (.force 4 8 (.fork 24 20 21))),
-        (16, (.force 4 8 (.fork 24 20 21))),
-        (18, (.force 4 8 (.fork 24 20 21))),
-        (19, (.force 4 8 (.fork 24 20 21))),
-        (20, (.force 8 4 (.force 10 11 (.force 14 13 (.fork 24 21 22))))),
-        (21, (.force 4 8 (.force 10 11 (.fork 20 22 24)))),
-        (22, (.force 4 8 (.fork 24 20 21))),
-        (23, (.force 4 8 (.fork 24 20 21))),
-        (24, (.force 8 4 (.force 10 11 (.fork 20 22 23))))
-      ])),
-      (8, (.force 7 11 (.force 24 21 (.force 20 4 (.fork 22 10 14))))),
-      (10, (.force 4 8 (.fork 24 20 21))),
-      (11, (.force 4 8 (.fork 24 20 21))),
-      (13, (.force 4 8 (.fork 24 20 21))),
-      (14, (.force 4 8 (.fork 24 20 21))),
-      (16, (.force 4 8 (.fork 24 20 21))),
-      (18, (.force 4 8 (.fork 24 20 21))),
-      (19, (.force 4 8 (.fork 24 20 21))),
-      (20, (.force 7 11 (.fork 8 4 13))),
-      (21, (.force 7 11 (.fork 8 4 13))),
-      (22, (.force 4 8 (.fork 24 20 21))),
-      (23, (.force 4 8 (.fork 24 20 21))),
-      (24, (.force 7 11 (.fork 8 4 13)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos19761 : CertifiedPosition :=
-  certify [] 4169 196614
-    (.branch 22 [
-      (4, (.branch 19 [
-        (5, (.force 7 11 (.force 8 13 (.force 10 20 (.force 24 14 (.fork 18 15 23)))))),
-        (7, (.force 10 20 (.force 5 11 (.force 14 24 (.fork 18 13 15))))),
-        (8, (.force 7 11 (.force 10 20 (.force 14 24 (.fork 18 13 15))))),
-        (9, (.force 7 11 (.force 8 13 (.force 10 20 (.force 24 14 (.fork 18 15 23)))))),
-        (10, (.force 11 7 (.force 14 24 (.fork 18 13 15)))),
-        (11, (.force 10 20 (.force 14 24 (.fork 18 13 15)))),
-        (13, (.force 7 11 (.force 10 20 (.force 24 14 (.fork 18 15 23))))),
-        (14, (.force 10 20 (.fork 11 5 7))),
-        (15, (.force 11 7 (.force 5 10 (.force 14 24 (.force 13 18 (.force 8 9 (.fork 23 20 21))))))),
-        (18, (.force 10 20 (.fork 11 5 7))),
-        (20, (.force 7 11 (.force 8 13 (.force 24 14 (.fork 18 15 23))))),
-        (21, (.force 7 11 (.force 13 8 (.fork 14 18 24)))),
-        (23, (.force 7 11 (.force 10 20 (.force 14 24 (.fork 13 8 18))))),
-        (24, (.force 7 11 (.force 10 20 (.force 13 8 (.fork 18 14 15)))))
-      ])),
-      (5, (.force 7 11 (.force 8 13 (.force 4 9 (.fork 20 10 24))))),
-      (7, (.force 15 18 (.force 20 10 (.fork 24 4 14)))),
-      (8, (.force 7 11 (.force 15 18 (.force 20 10 (.fork 24 4 14))))),
-      (9, (.force 7 11 (.force 8 13 (.force 15 18 (.force 20 10 (.fork 24 4 14)))))),
-      (10, (.force 7 11 (.force 15 18 (.force 8 13 (.force 4 9 (.fork 24 14 20)))))),
-      (11, (.force 15 18 (.force 20 10 (.fork 24 4 14)))),
-      (13, (.force 7 11 (.force 15 18 (.force 20 10 (.fork 24 4 14))))),
-      (14, (.force 7 11 (.force 8 13 (.force 4 9 (.fork 20 10 24))))),
-      (15, (.force 24 14 (.fork 20 4 10))),
-      (18, (.force 7 11 (.force 8 13 (.force 4 9 (.fork 20 10 24))))),
-      (19, (.branch 4 [
-        (5, (.fork 20 10 24)),
-        (7, (.force 9 8 (.fork 24 14 20))),
-        (8, (.fork 20 10 24)),
-        (9, (.force 7 11 (.fork 20 10 24))),
-        (10, (.fork 24 14 20)),
-        (11, (.fork 20 10 24)),
-        (13, (.fork 20 10 24)),
-        (14, (.fork 20 10 24)),
-        (15, (.fork 20 10 24)),
-        (18, (.fork 20 10 24)),
-        (20, (.force 7 11 (.fork 8 9 13))),
-        (21, (.fork 20 10 24)),
-        (23, (.fork 20 10 24)),
-        (24, (.force 7 11 (.fork 8 9 13)))
-      ])),
-      (20, (.force 7 11 (.force 8 13 (.force 24 14 (.fork 9 4 21))))),
-      (21, (.force 7 11 (.force 13 8 (.force 14 24 (.fork 18 15 19))))),
-      (23, (.force 7 11 (.force 13 8 (.force 14 24 (.fork 18 15 19))))),
-      (24, (.force 10 20 (.fork 11 5 7)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos19885 : CertifiedPosition :=
-  certify [] 1052745 4587526
-    (.branch 23 [
-      (4, (.force 5 8 (.fork 11 7 10))),
-      (5, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-      (7, (.force 4 24 (.fork 8 5 9))),
-      (8, (.force 11 7 (.force 5 10 (.force 21 13 (.fork 24 4 9))))),
-      (9, (.force 4 24 (.force 5 8 (.fork 11 7 10)))),
-      (10, (.force 4 24 (.fork 8 5 9))),
-      (11, (.force 4 24 (.fork 8 5 9))),
-      (13, (.force 4 24 (.fork 8 5 9))),
-      (14, (.force 4 24 (.fork 8 5 9))),
-      (15, (.force 4 24 (.fork 8 5 9))),
-      (16, (.branch 21 [
-        (4, (.branch 19 [
-          (5, (.fork 11 7 13)),
-          (7, (.force 5 8 (.fork 11 10 13))),
-          (8, (.fork 11 7 13)),
-          (9, (.fork 11 7 13)),
-          (10, (.fork 11 7 13)),
-          (11, (.force 8 5 (.force 9 24 (.fork 13 7 14)))),
-          (13, (.force 5 8 (.fork 11 7 10))),
-          (14, (.fork 11 7 13)),
-          (15, (.fork 11 7 13)),
-          (24, (.fork 11 7 13))
-        ])),
-        (5, (.fork 11 7 13)),
-        (7, (.fork 24 4 9)),
-        (8, (.fork 11 7 13)),
-        (9, (.fork 11 7 13)),
-        (10, (.fork 11 7 13)),
-        (11, (.fork 24 4 9)),
-        (13, (.fork 24 4 9)),
-        (14, (.fork 11 7 13)),
-        (15, (.fork 11 7 13)),
-        (19, (.force 4 24 (.fork 8 5 9))),
-        (24, (.fork 11 7 13))
-      ])),
-      (19, (.force 4 24 (.fork 8 5 9))),
-      (21, (.branch 16 [
-        (4, (.force 5 8 (.fork 11 7 10))),
-        (5, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (7, (.force 4 24 (.fork 8 5 9))),
-        (8, (.force 4 24 (.force 11 7 (.fork 10 5 15)))),
-        (9, (.force 4 24 (.force 5 8 (.fork 11 7 10)))),
-        (10, (.force 4 24 (.fork 8 5 9))),
-        (11, (.force 4 24 (.fork 8 5 9))),
-        (13, (.force 4 24 (.fork 8 5 9))),
-        (14, (.force 4 24 (.fork 8 5 9))),
-        (15, (.force 4 24 (.fork 8 5 9))),
-        (19, (.force 4 24 (.fork 8 5 9))),
-        (24, (.force 5 8 (.fork 11 7 10)))
-      ])),
-      (24, (.force 5 8 (.fork 11 7 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos19909 : CertifiedPosition :=
-  certify [gamePos19635, gamePos19761, gamePos19885] 4161 131078
-    (.branch 3 [
-      (4, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (5, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (7, (.branch 9 [
-        (4, (.force 15 18 (.force 24 21 (.force 22 14 (.force 10 20 (.fork 11 5 16)))))),
-        (5, (.force 15 18 (.force 4 8 (.fork 24 20 21)))),
-        (8, (.force 15 18 (.force 24 21 (.force 20 4 (.fork 22 10 14))))),
-        (10, (.force 4 8 (.fork 24 20 21))),
-        (11, (.force 4 8 (.fork 24 20 21))),
-        (13, (.force 4 8 (.fork 24 20 21))),
-        (14, (.force 4 8 (.fork 24 20 21))),
-        (15, (.branch 5 [
-          (4, (.force 10 11 (.force 22 20 (.fork 24 14 21)))),
-          (8, (.force 10 11 (.force 20 22 (.fork 24 4 21)))),
-          (10, (.force 4 8 (.fork 24 20 21))),
-          (11, (.force 4 8 (.fork 24 20 21))),
-          (13, (.force 4 8 (.fork 24 20 21))),
-          (14, (.force 4 8 (.fork 24 20 21))),
-          (16, (.force 4 8 (.fork 24 20 21))),
-          (18, (.force 4 8 (.fork 24 20 21))),
-          (19, (.force 4 8 (.fork 24 20 21))),
-          (20, (.force 8 4 (.force 10 11 (.force 14 13 (.fork 24 21 22))))),
-          (21, (.force 4 8 (.force 10 11 (.fork 20 22 24)))),
-          (22, (.force 4 8 (.fork 24 20 21))),
-          (23, (.force 4 8 (.fork 24 20 21))),
-          (24, (.force 8 4 (.force 10 11 (.fork 20 22 23))))
-        ])),
-        (16, (.force 4 8 (.fork 24 20 21))),
-        (18, (.force 4 8 (.fork 24 20 21))),
-        (19, (.force 4 8 (.fork 24 20 21))),
-        (20, (.force 8 4 (.fork 18 15 16))),
-        (21, (.force 8 4 (.fork 18 15 16))),
-        (22, (.force 4 8 (.fork 24 20 21))),
-        (23, (.force 4 8 (.fork 24 20 21))),
-        (24, (.force 8 4 (.fork 18 15 16)))
-      ])),
-      (8, (.force 11 7 (.force 10 5 (.fork 15 16 18)))),
-      (9, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (10, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (11, (.branch 4 [
-        (5, (.force 8 9 (.fork 18 15 16))),
-        (7, (.force 9 8 (.fork 24 20 21))),
-        (8, (.force 18 15 (.force 24 20 (.force 14 22 (.fork 19 13 23))))),
-        (9, (.force 18 15 (.force 16 8 (.force 24 20 (.force 14 22 (.fork 19 13 23)))))),
-        (10, (.force 8 9 (.fork 18 15 16))),
-        (13, (.force 8 9 (.fork 18 15 16))),
-        (14, (.force 8 9 (.fork 18 15 16))),
-        (15, (.force 9 8 (.fork 24 20 21))),
-        (16, (.force 9 8 (.fork 24 20 21))),
-        (18, (.force 9 8 (.fork 24 20 21))),
-        (19, (.force 8 9 (.force 7 13 (.fork 18 15 16)))),
-        (20, (.force 8 9 (.fork 18 15 16))),
-        (21, (.force 8 9 (.fork 18 15 16))),
-        (22, (.force 8 9 (.fork 18 15 16))),
-        (23, (.force 8 9 (.fork 18 15 16))),
-        (24, (.force 8 9 (.fork 18 15 16)))
-      ])),
-      (13, (.force 11 7 (.force 5 10 (.force 18 15 (.force 8 16 (.force 20 23 (.fork 4 9 24))))))),
-      (14, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (15, .saved),
-      (16, .saved),
-      (18, (.branch 20 [
-        (4, (.force 11 7 (.fork 10 5 22))),
-        (5, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (7, (.force 22 10 (.fork 24 4 14))),
-        (8, (.force 4 24 (.force 11 7 (.fork 10 5 22)))),
-        (9, (.force 7 11 (.force 8 13 (.force 22 10 (.fork 24 4 14))))),
-        (10, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (11, (.force 22 10 (.fork 24 4 14))),
-        (13, (.force 4 24 (.force 9 8 (.force 11 7 (.fork 10 5 22))))),
-        (14, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (15, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (16, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (19, (.force 7 11 (.force 13 8 (.force 22 10 (.fork 24 4 14))))),
-        (21, (.force 4 24 (.force 7 11 (.fork 8 9 13)))),
-        (22, .saved),
-        (23, (.force 22 10 (.fork 24 4 14))),
-        (24, (.force 11 7 (.fork 10 5 22)))
-      ])),
-      (19, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (20, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (21, (.force 7 11 (.force 18 15 (.fork 8 13 16)))),
-      (22, (.force 7 11 (.force 8 13 (.fork 18 15 16)))),
-      (23, (.force 7 11 (.force 18 15 (.fork 8 13 16)))),
-      (24, (.force 7 11 (.force 8 13 (.fork 18 15 16))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20109 : CertifiedPosition :=
-  certify [] 4673 131236
-    (.branch 15 [
-      (1, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (3, (.branch 8 [
-        (1, (.force 13 14 (.force 16 18 (.fork 21 20 24)))),
-        (4, (.force 13 14 (.force 16 18 (.fork 21 20 24)))),
-        (10, (.force 13 14 (.force 16 18 (.fork 21 20 24)))),
-        (11, (.force 13 14 (.force 16 18 (.fork 21 20 24)))),
-        (13, (.force 16 18 (.fork 21 20 24))),
-        (14, (.force 16 18 (.fork 21 20 24))),
-        (16, (.force 14 13 (.fork 24 21 22))),
-        (18, (.force 13 14 (.force 21 24 (.force 16 20 (.fork 11 10 23))))),
-        (19, (.force 13 14 (.force 16 18 (.fork 21 20 24)))),
-        (20, (.force 13 14 (.force 16 18 (.force 11 10 (.fork 21 23 24))))),
-        (21, (.force 14 13 (.force 16 18 (.force 22 24 (.fork 10 11 20))))),
-        (22, (.force 13 14 (.force 21 24 (.fork 16 18 20)))),
-        (23, (.force 13 14 (.force 21 24 (.fork 16 18 20)))),
-        (24, (.force 13 14 (.force 16 18 (.force 10 11 (.fork 20 21 22)))))
-      ])),
-      (4, (.force 3 18 (.force 21 24 (.force 16 20 (.force 11 10 (.fork 13 1 23)))))),
-      (8, (.force 3 18 (.force 24 21 (.force 20 4 (.fork 22 10 14))))),
-      (10, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (11, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (13, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (14, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (16, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (18, (.force 24 21 (.force 4 20 (.force 8 3 (.fork 14 13 22))))),
-      (19, (.force 3 18 (.force 4 8 (.fork 24 20 21)))),
-      (20, (.force 3 18 (.force 8 4 (.force 13 14 (.force 11 1 (.fork 21 23 24)))))),
-      (21, (.force 3 18 (.branch 22 [
-        (1, (.force 4 8 (.fork 20 10 24))),
-        (4, (.force 10 20 (.force 11 16 (.force 14 24 (.fork 13 1 8))))),
-        (8, (.force 20 10 (.fork 24 4 14))),
-        (10, (.force 4 8 (.fork 24 14 20))),
-        (11, (.force 4 8 (.fork 20 10 24))),
-        (13, (.force 4 8 (.fork 20 10 24))),
-        (14, (.force 4 8 (.fork 20 10 24))),
-        (16, (.force 4 8 (.fork 20 10 24))),
-        (19, (.force 4 8 (.fork 20 10 24))),
-        (20, (.force 8 4 (.fork 14 13 24))),
-        (23, (.force 4 8 (.fork 20 10 24))),
-        (24, (.force 8 4 (.force 10 20 (.force 11 16 (.fork 13 1 14)))))
-      ]))),
-      (22, (.force 21 24 (.force 16 20 (.fork 18 3 8)))),
-      (23, (.force 18 3 (.force 8 16 (.force 14 13 (.fork 24 21 22))))),
-      (24, (.force 3 18 (.force 8 4 (.force 13 14 (.force 11 1 (.force 16 10 (.fork 21 20 23)))))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20238 : CertifiedPosition :=
-  certify [] 4673 2228260
-    (.branch 22 [
-      (1, (.force 7 11 (.force 13 8 (.force 20 10 (.fork 24 4 14))))),
-      (3, (.force 7 11 (.force 13 8 (.force 20 10 (.fork 24 4 14))))),
-      (4, (.force 10 20 (.force 11 7 (.force 15 16 (.force 3 18 (.force 14 24 (.fork 13 1 8))))))),
-      (7, (.branch 15 [
-        (1, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (3, (.branch 8 [
-          (1, (.fork 14 13 24)),
-          (4, (.fork 14 13 24)),
-          (10, (.fork 14 13 24)),
-          (11, (.fork 14 13 24)),
-          (13, (.force 10 20 (.fork 16 11 18))),
-          (14, (.force 10 20 (.fork 16 11 18))),
-          (16, (.fork 14 13 24)),
-          (18, (.fork 14 13 24)),
-          (19, (.fork 14 13 24)),
-          (20, (.fork 14 13 24)),
-          (23, (.fork 14 13 24)),
-          (24, (.force 10 20 (.fork 16 11 18)))
-        ])),
-        (4, (.force 3 18 (.force 10 20 (.force 11 16 (.force 14 24 (.fork 13 1 8)))))),
-        (8, (.force 3 18 (.force 20 10 (.fork 24 4 14)))),
-        (10, (.force 3 18 (.force 4 8 (.fork 24 14 20)))),
-        (11, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (13, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (14, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (16, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (18, (.force 20 10 (.fork 24 4 14))),
-        (19, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (20, (.force 3 18 (.force 8 4 (.fork 14 13 24)))),
-        (23, (.force 3 18 (.force 4 8 (.fork 20 10 24)))),
-        (24, (.force 3 18 (.force 8 4 (.force 10 20 (.force 11 16 (.fork 13 1 14))))))
-      ])),
-      (8, (.force 7 11 (.force 20 10 (.fork 24 4 14)))),
-      (10, (.force 7 11 (.force 24 14 (.force 4 20 (.fork 8 3 13))))),
-      (11, (.force 20 10 (.fork 24 4 14))),
-      (13, (.force 20 10 (.fork 24 4 14))),
-      (14, (.force 7 11 (.force 20 10 (.force 4 24 (.fork 8 3 13))))),
-      (15, (.force 7 11 (.force 13 8 (.force 24 14 (.fork 20 4 10))))),
-      (16, (.force 7 11 (.force 13 8 (.force 24 14 (.fork 20 4 10))))),
-      (18, (.force 7 11 (.force 13 8 (.force 20 10 (.fork 24 4 14))))),
-      (19, (.force 7 11 (.force 13 8 (.force 20 10 (.fork 24 4 14))))),
-      (20, (.force 14 24 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (23, (.force 7 11 (.force 13 8 (.force 20 10 (.fork 24 4 14))))),
-      (24, (.force 10 20 (.force 11 7 (.force 15 16 (.force 3 18 (.force 8 4 (.fork 13 1 14)))))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20252 : CertifiedPosition :=
-  certify [gamePos20109, gamePos20238] 4161 131108
-    (.branch 9 [
-      (1, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (3, (.force 7 11 (.force 13 8 (.force 24 21 (.force 20 4 (.fork 22 10 14)))))),
-      (4, (.force 11 7 (.branch 15 [
-        (1, (.force 3 18 (.force 16 10 (.fork 21 20 24)))),
-        (3, (.branch 8 [
-          (1, (.fork 16 10 18)),
-          (10, (.force 13 14 (.fork 21 23 24))),
-          (13, (.fork 16 10 18)),
-          (14, (.fork 16 10 18)),
-          (16, (.force 13 14 (.fork 21 23 24))),
-          (18, (.force 10 16 (.force 13 14 (.fork 21 23 24)))),
-          (19, (.fork 16 10 18)),
-          (20, (.fork 16 10 18)),
-          (21, (.fork 16 10 18)),
-          (22, (.fork 16 10 18)),
-          (23, (.fork 16 10 18)),
-          (24, (.fork 16 10 18))
-        ])),
-        (8, (.force 3 18 (.force 1 13 (.force 10 16 (.force 24 21 (.fork 22 14 20)))))),
-        (10, (.force 3 18 (.force 13 1 (.fork 21 23 24)))),
-        (13, (.force 3 18 (.force 10 16 (.force 22 20 (.fork 24 14 21))))),
-        (14, (.force 3 18 (.force 10 16 (.force 21 24 (.fork 13 1 23))))),
-        (16, (.force 3 18 (.force 21 24 (.fork 13 1 23)))),
-        (18, (.force 10 16 (.force 22 20 (.fork 24 14 21)))),
-        (19, (.force 3 18 (.force 13 1 (.force 16 10 (.fork 21 20 23))))),
-        (20, (.force 3 18 (.force 10 16 (.force 21 24 (.fork 13 1 23))))),
-        (21, (.force 3 18 (.force 10 16 (.force 22 20 (.force 14 24 (.fork 13 1 8)))))),
-        (22, (.force 16 10 (.fork 18 3 8))),
-        (23, (.force 10 16 (.force 24 21 (.fork 22 14 20)))),
-        (24, (.force 3 18 (.force 13 1 (.force 8 14 (.force 16 10 (.fork 21 20 23))))))
-      ]))),
-      (7, .saved),
-      (8, (.force 7 11 (.force 24 21 (.force 20 4 (.fork 22 10 14))))),
-      (10, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (11, (.force 24 21 (.force 4 20 (.force 8 3 (.fork 13 7 14))))),
-      (13, (.force 24 21 (.force 20 4 (.fork 22 10 14)))),
-      (14, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (15, (.force 7 11 (.force 13 8 (.force 24 21 (.force 20 4 (.fork 22 10 14)))))),
-      (16, (.force 7 11 (.force 13 8 (.force 24 21 (.force 22 14 (.fork 20 4 10)))))),
-      (18, (.force 7 11 (.force 13 8 (.force 24 21 (.force 20 4 (.fork 22 10 14)))))),
-      (19, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (20, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (21, .saved),
-      (22, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16))))),
-      (23, (.force 7 11 (.force 8 13 (.force 21 24 (.force 3 4 (.fork 18 15 16)))))),
-      (24, (.force 7 11 (.force 8 13 (.force 3 4 (.fork 18 15 16)))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos4848 : CertifiedPosition :=
-  certify [] 4193 131206
-    (.branch 8 [
-      (3, (.force 11 10 (.force 18 16 (.force 23 20 (.force 19 24 (.fork 13 14 21)))))),
-      (4, (.force 10 11 (.fork 20 22 23))),
-      (9, (.branch 19 [
-        (3, (.force 11 10 (.force 18 16 (.fork 23 20 24)))),
-        (4, (.force 10 11 (.fork 20 22 23))),
-        (10, (.force 18 16 (.fork 23 20 24))),
-        (11, (.force 16 18 (.force 20 23 (.force 22 10 (.fork 24 4 14))))),
-        (13, (.force 11 10 (.force 18 16 (.fork 23 20 24)))),
-        (14, (.force 10 11 (.fork 20 22 23))),
-        (15, (.force 10 11 (.fork 20 22 23))),
-        (16, (.force 10 11 (.fork 20 22 23))),
-        (18, (.force 10 11 (.fork 20 22 23))),
-        (20, (.force 10 11 (.force 18 16 (.force 24 23 (.fork 14 13 22))))),
-        (21, (.force 10 11 (.fork 20 22 23))),
-        (22, (.force 10 11 (.force 23 20 (.fork 18 16 24)))),
-        (23, (.force 10 11 (.force 18 16 (.force 22 20 (.fork 14 13 24))))),
-        (24, (.force 10 11 (.fork 20 22 23)))
-      ])),
-      (10, (.force 18 16 (.force 20 23 (.force 4 24 (.fork 3 9 15))))),
-      (11, (.force 16 18 (.force 20 23 (.force 22 10 (.fork 24 4 14))))),
-      (13, (.force 11 10 (.force 18 16 (.force 3 15 (.force 20 23 (.fork 4 9 24)))))),
-      (14, (.force 10 11 (.fork 20 22 23))),
-      (15, (.force 10 11 (.fork 20 22 23))),
-      (16, (.force 10 11 (.fork 20 22 23))),
-      (18, (.force 10 11 (.fork 20 22 23))),
-      (19, (.branch 9 [
-        (3, (.force 10 11 (.force 13 14 (.fork 20 22 23)))),
-        (4, (.force 16 18 (.force 10 11 (.fork 20 22 23)))),
-        (10, (.force 3 4 (.force 16 18 (.force 13 14 (.force 21 24 (.fork 23 11 20)))))),
-        (11, (.force 3 4 (.force 16 18 (.force 14 13 (.fork 24 21 22))))),
-        (13, (.force 4 3 (.force 11 10 (.fork 20 23 24)))),
-        (14, (.force 4 3 (.fork 20 23 24))),
-        (15, (.force 3 4 (.force 16 18 (.force 10 11 (.fork 20 22 23))))),
-        (16, (.force 4 3 (.fork 20 23 24))),
-        (18, (.force 4 3 (.fork 20 23 24))),
-        (20, (.force 3 4 (.force 16 18 (.force 10 11 (.force 14 13 (.fork 24 21 22)))))),
-        (21, (.force 3 4 (.force 16 18 (.force 10 11 (.fork 20 22 23))))),
-        (22, (.force 3 4 (.force 16 18 (.force 23 20 (.force 11 10 (.fork 13 14 21)))))),
-        (23, (.force 4 3 (.fork 24 20 21))),
-        (24, (.force 3 4 (.force 16 18 (.force 23 20 (.force 11 10 (.fork 13 14 21))))))
-      ])),
-      (20, (.force 11 10 (.branch 9 [
-        (3, (.force 13 14 (.fork 21 23 24))),
-        (4, (.force 13 14 (.fork 21 23 24))),
-        (13, (.force 3 4 (.fork 18 15 16))),
-        (14, (.force 3 4 (.fork 18 15 16))),
-        (15, (.force 3 4 (.force 13 14 (.fork 21 23 24)))),
-        (16, (.force 4 3 (.force 13 14 (.fork 21 23 24)))),
-        (18, (.force 3 4 (.force 13 14 (.fork 21 23 24)))),
-        (19, (.force 3 4 (.force 16 18 (.force 13 14 (.fork 21 23 24))))),
-        (21, (.force 3 4 (.fork 18 15 16))),
-        (22, (.force 3 4 (.fork 18 15 16))),
-        (23, (.force 3 4 (.fork 18 15 16))),
-        (24, (.force 3 4 (.fork 18 15 16)))
-      ]))),
-      (21, (.force 10 11 (.fork 20 22 23))),
-      (22, (.force 11 10 (.force 23 20 (.force 18 16 (.force 21 13 (.fork 24 9 19)))))),
-      (23, (.force 10 11 (.force 18 16 (.force 22 20 (.force 14 24 (.fork 13 9 19)))))),
-      (24, (.force 10 11 (.fork 20 22 23)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20368 : CertifiedPosition :=
-  certify [] 4417 141316
-    (.branch 20 [
-      (1, (.branch 3 [
-        (4, (.fork 18 15 16)),
-        (5, (.fork 4 9 24)),
-        (7, (.fork 4 9 24)),
-        (9, (.fork 18 15 16)),
-        (10, (.fork 4 9 24)),
-        (14, (.fork 4 9 24)),
-        (15, (.fork 4 9 24)),
-        (16, (.fork 4 9 24)),
-        (18, (.fork 4 9 24)),
-        (19, (.fork 4 9 24)),
-        (21, (.force 23 5 (.fork 4 9 24))),
-        (22, (.fork 4 9 24)),
-        (23, (.branch 21 [
-          (4, (.fork 15 16 18)),
-          (5, (.fork 4 9 24)),
-          (7, (.fork 4 9 24)),
-          (9, (.fork 15 16 18)),
-          (10, (.fork 4 9 24)),
-          (14, (.fork 4 9 24)),
-          (15, (.fork 4 9 24)),
-          (16, (.fork 4 9 24)),
-          (18, (.force 22 10 (.fork 24 4 9))),
-          (19, (.fork 4 9 24)),
-          (22, (.fork 18 15 16)),
-          (24, (.fork 15 16 18))
-        ])),
-        (24, (.fork 18 15 16))
-      ])),
-      (3, (.force 1 5 (.force 4 24 (.fork 16 18 19)))),
-      (4, (.fork 5 1 23)),
-      (5, (.force 4 24 (.force 3 9 (.fork 18 15 16)))),
-      (7, (.fork 5 1 23)),
-      (9, (.fork 5 1 23)),
-      (10, (.fork 5 1 23)),
-      (14, (.fork 5 1 23)),
-      (15, (.fork 5 1 23)),
-      (16, (.fork 5 1 23)),
-      (18, (.fork 5 1 23)),
-      (19, (.fork 5 1 23)),
-      (21, (.force 23 5 (.force 4 24 (.force 3 9 (.fork 18 15 16))))),
-      (22, (.fork 5 1 23)),
-      (23, (.branch 21 [
-        (1, (.branch 3 [
-          (4, (.fork 15 16 18)),
-          (5, (.fork 4 9 24)),
-          (7, (.fork 4 9 24)),
-          (9, (.fork 15 16 18)),
-          (10, (.fork 4 9 24)),
-          (14, (.fork 4 9 24)),
-          (15, (.fork 4 9 24)),
-          (16, (.fork 4 9 24)),
-          (18, (.force 22 10 (.fork 24 4 9))),
-          (19, (.fork 4 9 24)),
-          (22, (.fork 18 15 16)),
-          (24, (.fork 15 16 18))
-        ])),
-        (3, (.force 1 5 (.fork 16 15 18))),
-        (4, (.fork 16 15 18)),
-        (5, (.fork 16 15 18)),
-        (7, (.fork 16 15 18)),
-        (9, (.fork 16 15 18)),
-        (10, (.fork 16 15 18)),
-        (14, (.fork 16 15 18)),
-        (15, (.fork 24 4 9)),
-        (16, (.fork 24 4 9)),
-        (18, (.force 22 10 (.fork 24 4 9))),
-        (19, (.fork 16 15 18)),
-        (22, (.force 18 16 (.fork 24 4 9))),
-        (24, (.fork 16 15 18))
-      ])),
-      (24, (.fork 5 1 23))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20417 : CertifiedPosition :=
-  certify [gamePos20368] 4161 133124
-    (.branch 8 [
-      (1, (.force 13 7 (.force 9 14 (.force 3 4 (.fork 18 15 16))))),
-      (3, (.force 1 5 (.force 16 18 (.force 4 19 (.force 24 20 (.force 9 21 (.fork 13 7 14))))))),
-      (4, (.force 1 5 (.force 18 16 (.force 13 7 (.force 15 3 (.fork 14 9 19)))))),
-      (5, (.force 18 16 (.force 13 7 (.force 15 3 (.fork 14 9 19))))),
-      (7, (.force 5 1 (.force 16 18 (.force 20 23 (.force 22 10 (.fork 24 4 14)))))),
-      (9, (.force 5 1 (.force 16 18 (.force 20 23 (.force 22 10 (.fork 24 4 14)))))),
-      (10, (.force 1 5 (.force 16 18 (.force 4 19 (.force 9 3 (.fork 13 7 14)))))),
-      (13, .saved),
-      (14, (.force 5 1 (.force 13 7 (.force 16 18 (.force 20 23 (.force 22 10 (.force 21 15 (.fork 24 4 9)))))))),
-      (15, (.force 5 1 (.force 13 7 (.force 9 14 (.force 4 3 (.fork 20 23 24)))))),
-      (16, (.force 5 1 (.force 13 7 (.force 9 14 (.force 4 3 (.fork 20 23 24)))))),
-      (18, (.force 5 1 (.force 13 7 (.force 9 14 (.force 4 3 (.fork 20 23 24)))))),
-      (19, (.force 5 1 (.force 13 7 (.force 9 14 (.force 4 3 (.fork 20 23 24)))))),
-      (20, (.force 1 5 (.force 16 18 (.force 4 19 (.force 9 3 (.fork 13 7 14)))))),
-      (21, (.force 1 5 (.force 16 18 (.force 4 19 (.force 9 3 (.fork 13 7 14)))))),
-      (22, (.force 5 1 (.force 13 7 (.force 9 14 (.force 3 4 (.fork 18 15 16)))))),
-      (23, (.force 1 5 (.force 18 16 (.force 13 7 (.force 15 3 (.fork 14 9 19)))))),
-      (24, (.force 1 5 (.force 18 16 (.force 13 7 (.force 15 3 (.fork 14 9 19))))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20525 : CertifiedPosition :=
-  certify [] 4097 131080
-    (.branch 4 [
-      (1, (.fork 2 10 14)),
-      (2, (.branch 8 [
-        (1, (.force 24 20 (.force 14 22 (.fork 13 7 9)))),
-        (5, (.force 24 20 (.force 14 22 (.fork 13 7 9)))),
-        (6, (.force 24 20 (.force 14 22 (.fork 13 7 9)))),
-        (7, (.force 20 24 (.force 5 23 (.force 6 1 (.fork 10 11 22))))),
-        (9, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19))))),
-        (10, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19))))),
-        (11, (.force 13 7 (.force 9 14 (.force 24 20 (.force 6 21 (.force 16 18 (.fork 1 5 19))))))),
-        (13, (.force 20 24 (.force 5 23 (.force 6 1 (.fork 11 7 10))))),
-        (14, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19))))),
-        (15, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19))))),
-        (16, (.force 7 13 (.force 20 24 (.force 5 23 (.fork 6 1 11))))),
-        (18, (.force 13 7 (.force 24 20 (.fork 14 9 22)))),
-        (19, (.force 24 20 (.force 14 22 (.fork 13 7 9)))),
-        (20, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19))))),
-        (21, (.force 13 7 (.force 9 14 (.force 20 24 (.force 5 23 (.force 6 1 (.fork 10 11 22))))))),
-        (22, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19))))),
-        (23, (.force 13 7 (.force 24 20 (.fork 14 9 22)))),
-        (24, (.force 7 13 (.force 6 11 (.force 1 5 (.fork 16 18 19)))))
-      ])),
-      (5, (.fork 2 10 14)),
-      (6, (.fork 2 10 14)),
-      (7, (.fork 2 10 14)),
-      (8, (.fork 2 10 14)),
-      (9, (.fork 2 10 14)),
-      (10, (.force 14 2 (.fork 24 20 22))),
-      (11, (.fork 2 10 14)),
-      (13, (.fork 2 10 14)),
-      (14, (.force 10 2 (.fork 20 22 24))),
-      (15, (.fork 2 10 14)),
-      (16, (.fork 2 10 14)),
-      (18, (.fork 2 10 14)),
-      (19, (.fork 2 10 14)),
-      (20, (.fork 2 10 14)),
-      (21, (.fork 2 10 14)),
-      (22, (.fork 2 10 14)),
-      (23, (.fork 2 10 14)),
-      (24, (.fork 2 10 14))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos8539 : CertifiedPosition :=
-  certify [] 16781313 131232
-    (.branch 15 [
-      (1, (.force 2 10 (.fork 4 14 20))),
-      (2, (.force 3 18 (.force 20 4 (.fork 22 10 14)))),
-      (3, (.force 2 10 (.fork 4 14 20))),
-      (4, (.force 2 10 (.force 14 22 (.force 18 3 (.fork 19 13 23))))),
-      (6, (.force 3 18 (.force 4 20 (.fork 2 10 14)))),
-      (8, (.force 2 10 (.fork 4 14 20))),
-      (9, (.branch 19 [
-        (1, (.fork 18 3 23)),
-        (2, (.fork 18 3 23)),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.fork 18 3 23)),
-        (6, (.fork 18 3 23)),
-        (8, (.fork 18 3 23)),
-        (10, (.fork 18 3 23)),
-        (11, (.fork 18 3 23)),
-        (13, (.fork 18 3 23)),
-        (14, (.fork 18 3 23)),
-        (16, (.fork 18 3 23)),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (20, (.fork 18 3 23)),
-        (21, (.fork 18 3 23)),
-        (22, (.fork 18 3 23)),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (10, (.force 3 18 (.force 4 20 (.fork 14 2 22)))),
-      (11, (.force 3 18 (.force 4 20 (.fork 2 10 14)))),
-      (13, (.force 2 10 (.fork 4 14 20))),
-      (14, (.force 3 18 (.force 10 2 (.fork 20 4 22)))),
-      (16, (.force 2 10 (.fork 4 14 20))),
-      (18, (.force 2 10 (.fork 4 14 20))),
-      (19, (.branch 9 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.force 3 18 (.fork 4 8 20))),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.force 2 10 (.force 14 22 (.force 8 13 (.force 18 3 (.fork 6 16 21)))))),
-        (6, (.force 3 18 (.fork 4 8 20))),
-        (8, (.force 2 10 (.fork 4 14 20))),
-        (10, (.force 3 18 (.fork 4 8 20))),
-        (11, (.force 2 10 (.force 6 21 (.fork 4 14 20)))),
-        (13, (.force 2 10 (.fork 4 14 20))),
-        (14, (.force 2 10 (.force 4 20 (.fork 3 8 18)))),
-        (16, (.force 2 10 (.fork 4 14 20))),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (20, (.force 2 10 (.fork 14 4 22))),
-        (21, (.force 2 10 (.fork 4 14 20))),
-        (22, (.force 2 10 (.fork 4 14 20))),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (20, (.force 2 10 (.fork 14 4 22))),
-      (21, (.force 2 10 (.fork 4 14 20))),
-      (22, (.force 2 10 (.fork 4 14 20))),
-      (23, (.force 2 10 (.fork 4 14 20)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos8621 : CertifiedPosition :=
-  certify [] 16781313 131712
-    (.branch 19 [
-      (1, (.force 2 10 (.fork 4 14 20))),
-      (2, (.force 4 20 (.force 1 16 (.force 5 6 (.force 18 23 (.fork 14 13 22)))))),
-      (3, (.force 2 10 (.fork 4 14 20))),
-      (4, (.force 2 10 (.force 14 22 (.fork 18 13 23)))),
-      (5, (.branch 15 [
-        (1, (.fork 18 3 23)),
-        (2, (.fork 18 3 23)),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.fork 18 3 23)),
-        (6, (.fork 18 3 23)),
-        (8, (.fork 18 3 23)),
-        (10, (.fork 18 3 23)),
-        (11, (.fork 18 3 23)),
-        (13, (.fork 18 3 23)),
-        (14, (.fork 18 3 23)),
-        (16, (.fork 18 3 23)),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (20, (.fork 18 3 23)),
-        (21, (.fork 18 3 23)),
-        (22, (.fork 18 3 23)),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (6, (.force 2 10 (.fork 4 14 20))),
-      (8, (.force 2 10 (.fork 4 14 20))),
-      (10, (.force 4 20 (.fork 14 2 22))),
-      (11, (.force 2 10 (.fork 4 14 20))),
-      (13, (.force 2 10 (.fork 4 14 20))),
-      (14, (.force 4 20 (.force 16 1 (.force 18 23 (.force 15 3 (.fork 10 2 11)))))),
-      (15, (.branch 5 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.force 1 6 (.fork 4 16 20))),
-        (3, (.force 1 6 (.fork 4 16 20))),
-        (4, (.force 1 6 (.force 2 10 (.force 14 22 (.fork 18 13 23))))),
-        (6, (.force 2 10 (.fork 4 14 20))),
-        (8, (.force 1 6 (.fork 4 16 20))),
-        (10, (.force 1 6 (.fork 4 16 20))),
-        (11, (.force 1 6 (.fork 4 16 20))),
-        (13, (.force 1 6 (.fork 4 16 20))),
-        (14, (.force 1 6 (.fork 4 16 20))),
-        (16, (.force 1 6 (.force 10 2 (.fork 20 4 22)))),
-        (18, (.force 1 6 (.fork 4 16 20))),
-        (20, (.force 1 6 (.force 2 10 (.fork 4 14 16)))),
-        (21, (.force 1 6 (.fork 4 16 20))),
-        (22, (.force 1 6 (.fork 4 16 20))),
-        (23, (.force 1 6 (.fork 4 16 20)))
-      ])),
-      (16, (.force 2 10 (.fork 4 14 20))),
-      (18, (.force 2 10 (.fork 4 14 20))),
-      (20, (.force 2 10 (.fork 14 4 22))),
-      (21, (.force 2 10 (.fork 4 14 20))),
-      (22, (.force 2 10 (.fork 4 14 20))),
-      (23, (.force 2 10 (.fork 4 14 20)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos8696 : CertifiedPosition :=
-  certify [] 16781313 163968
-    (.branch 5 [
-      (1, (.force 2 10 (.fork 4 14 20))),
-      (2, (.force 1 6 (.force 20 4 (.fork 22 10 14)))),
-      (3, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-      (4, (.force 1 6 (.force 10 2 (.fork 22 14 20)))),
-      (6, (.force 2 10 (.fork 4 14 20))),
-      (8, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-      (9, (.branch 19 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.force 1 6 (.fork 4 16 20))),
-        (3, (.force 1 6 (.fork 4 16 20))),
-        (4, (.force 1 6 (.force 2 10 (.force 14 22 (.fork 18 13 23))))),
-        (6, (.force 2 10 (.fork 4 14 20))),
-        (8, (.force 1 6 (.fork 4 16 20))),
-        (10, (.force 1 6 (.fork 4 16 20))),
-        (11, (.force 1 6 (.fork 4 16 20))),
-        (13, (.force 1 6 (.fork 4 16 20))),
-        (14, (.force 1 6 (.fork 4 16 20))),
-        (16, (.force 1 6 (.force 10 2 (.fork 20 4 22)))),
-        (18, (.force 1 6 (.fork 4 16 20))),
-        (20, (.force 1 6 (.force 2 10 (.fork 4 14 16)))),
-        (21, (.force 1 6 (.fork 4 16 20))),
-        (22, (.force 1 6 (.fork 4 16 20))),
-        (23, (.force 1 6 (.fork 4 16 20)))
-      ])),
-      (10, (.force 1 6 (.force 4 20 (.fork 14 2 22)))),
-      (11, (.force 1 6 (.force 4 20 (.fork 2 10 14)))),
-      (13, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-      (14, (.force 1 6 (.force 10 2 (.fork 20 4 22)))),
-      (16, (.force 1 6 (.force 10 2 (.fork 20 4 22)))),
-      (18, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-      (19, (.branch 9 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.fork 6 1 21)),
-        (3, (.fork 6 1 21)),
-        (4, (.fork 6 1 21)),
-        (6, (.force 2 10 (.fork 4 14 20))),
-        (8, (.fork 6 1 21)),
-        (10, (.fork 6 1 21)),
-        (11, (.fork 6 1 21)),
-        (13, (.fork 6 1 21)),
-        (14, (.fork 6 1 21)),
-        (16, (.fork 6 1 21)),
-        (18, (.fork 6 1 21)),
-        (20, (.fork 6 1 21)),
-        (21, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-        (22, (.fork 6 1 21)),
-        (23, (.fork 6 1 21))
-      ])),
-      (20, (.force 1 6 (.force 2 10 (.fork 14 4 22)))),
-      (21, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-      (22, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-      (23, (.force 1 6 (.force 2 10 (.fork 4 14 20))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos8742 : CertifiedPosition :=
-  certify [] 16781313 655488
-    (.branch 9 [
-      (1, (.force 2 10 (.fork 4 14 20))),
-      (2, (.force 4 20 (.force 6 21 (.force 5 1 (.force 8 3 (.fork 14 13 22)))))),
-      (3, (.force 2 10 (.fork 4 14 20))),
-      (4, (.force 6 21 (.force 10 2 (.fork 5 1 11)))),
-      (5, (.branch 15 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.force 3 18 (.fork 4 8 20))),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.force 2 10 (.force 14 22 (.force 8 13 (.force 18 3 (.fork 6 16 21)))))),
-        (6, (.force 3 18 (.fork 4 8 20))),
-        (8, (.force 2 10 (.fork 4 14 20))),
-        (10, (.force 3 18 (.fork 4 8 20))),
-        (11, (.force 2 10 (.force 6 21 (.fork 4 14 20)))),
-        (13, (.force 2 10 (.fork 4 14 20))),
-        (14, (.force 2 10 (.force 4 20 (.fork 3 8 18)))),
-        (16, (.force 2 10 (.fork 4 14 20))),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (20, (.force 2 10 (.fork 14 4 22))),
-        (21, (.force 2 10 (.fork 4 14 20))),
-        (22, (.force 2 10 (.fork 4 14 20))),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (6, (.force 2 10 (.fork 4 14 20))),
-      (8, (.force 2 10 (.fork 4 14 20))),
-      (10, (.force 4 20 (.fork 14 2 22))),
-      (11, (.force 2 10 (.fork 4 14 20))),
-      (13, (.force 2 10 (.fork 4 14 20))),
-      (14, (.force 4 20 (.force 3 8 (.force 6 21 (.force 5 1 (.fork 10 2 11)))))),
-      (15, (.branch 5 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.fork 6 1 21)),
-        (3, (.fork 6 1 21)),
-        (4, (.fork 6 1 21)),
-        (6, (.force 2 10 (.fork 4 14 20))),
-        (8, (.fork 6 1 21)),
-        (10, (.fork 6 1 21)),
-        (11, (.fork 6 1 21)),
-        (13, (.fork 6 1 21)),
-        (14, (.fork 6 1 21)),
-        (16, (.fork 6 1 21)),
-        (18, (.fork 6 1 21)),
-        (20, (.fork 6 1 21)),
-        (21, (.force 1 6 (.force 2 10 (.fork 4 14 20)))),
-        (22, (.fork 6 1 21)),
-        (23, (.fork 6 1 21))
-      ])),
-      (16, (.force 2 10 (.fork 4 14 20))),
-      (18, (.force 2 10 (.fork 4 14 20))),
-      (20, (.force 2 10 (.fork 14 4 22))),
-      (21, (.force 2 10 (.fork 4 14 20))),
-      (22, (.force 2 10 (.fork 4 14 20))),
-      (23, (.force 2 10 (.fork 4 14 20)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos20999 : CertifiedPosition :=
-  certify [] 16781329 5374976
-    (.branch 18 [
-      (1, (.force 2 14 (.force 3 15 (.fork 8 7 9)))),
-      (2, (.force 3 15 (.force 8 9 (.force 7 13 (.fork 6 11 16))))),
-      (3, (.force 14 2 (.fork 19 13 23))),
-      (5, (.force 2 14 (.force 3 15 (.force 7 8 (.force 23 19 (.fork 6 1 11)))))),
-      (6, (.force 2 14 (.force 3 15 (.fork 8 7 9)))),
-      (7, (.force 2 14 (.force 19 23 (.force 16 1 (.force 8 6 (.fork 3 9 15)))))),
-      (8, (.force 3 15 (.force 14 2 (.fork 19 13 23)))),
-      (9, (.force 2 14 (.force 3 15 (.force 19 23 (.force 16 1 (.fork 8 6 7)))))),
-      (11, (.force 2 14 (.force 19 23 (.force 3 15 (.force 16 1 (.fork 8 6 7)))))),
-      (13, (.force 2 14 (.force 3 15 (.fork 8 7 9)))),
-      (14, (.force 3 15 (.force 8 9 (.fork 7 2 13)))),
-      (15, (.force 2 14 (.force 19 23 (.force 16 1 (.force 8 6 (.fork 3 7 9)))))),
-      (16, (.branch 21 [
-        (1, (.force 2 14 (.force 9 6 (.fork 3 8 15)))),
-        (2, (.force 6 9 (.force 5 1 (.force 7 11 (.force 15 3 (.force 13 8 (.fork 19 14 23))))))),
-        (3, (.force 2 14 (.force 6 9 (.fork 1 5 7)))),
-        (5, (.force 2 14 (.force 6 9 (.fork 7 1 11)))),
-        (6, (.force 2 14 (.force 23 19 (.force 3 15 (.force 11 13 (.fork 8 7 9)))))),
-        (7, (.force 2 14 (.force 9 6 (.fork 3 8 15)))),
-        (8, (.force 6 9 (.force 1 5 (.force 23 19 (.fork 7 2 11))))),
-        (9, (.force 14 2 (.fork 19 13 23))),
-        (11, (.force 15 3 (.force 2 14 (.force 6 9 (.fork 1 5 7))))),
-        (13, (.force 2 14 (.force 9 6 (.fork 3 8 15)))),
-        (14, (.force 6 9 (.force 1 5 (.fork 7 2 11)))),
-        (15, (.branch 11 [
-          (1, (.fork 6 7 9)),
-          (2, (.fork 6 7 9)),
-          (3, (.fork 6 7 9)),
-          (5, (.force 7 6 (.fork 13 8 23))),
-          (6, (.fork 23 13 19)),
-          (7, (.branch 5 [
-            (1, (.fork 23 13 19)),
-            (2, (.fork 6 1 9)),
-            (3, (.fork 6 1 9)),
-            (6, (.fork 23 13 19)),
-            (8, (.fork 6 1 9)),
-            (9, (.force 19 23 (.fork 14 2 13))),
-            (13, (.fork 6 1 9)),
-            (14, (.fork 6 1 9)),
-            (19, (.force 9 6 (.force 2 14 (.force 3 8 (.fork 13 1 23))))),
-            (23, (.fork 6 1 9))
-          ])),
-          (8, (.fork 6 7 9)),
-          (9, (.fork 23 13 19)),
-          (13, (.fork 6 7 9)),
-          (14, (.fork 6 7 9)),
-          (19, (.fork 6 7 9)),
-          (23, (.fork 6 7 9))
-        ])),
-        (19, (.force 2 14 (.force 6 9 (.fork 7 1 11)))),
-        (23, (.force 2 14 (.force 6 9 (.fork 1 5 7))))
-      ])),
-      (19, (.force 2 14 (.force 3 15 (.fork 8 7 9)))),
-      (21, (.branch 16 [
-        (1, (.force 2 14 (.force 3 15 (.fork 8 6 7)))),
-        (2, (.fork 19 1 23)),
-        (3, (.fork 19 1 23)),
-        (5, (.fork 19 1 23)),
-        (6, (.fork 19 1 23)),
-        (7, (.fork 19 1 23)),
-        (8, (.fork 19 1 23)),
-        (9, (.fork 19 1 23)),
-        (11, (.fork 19 1 23)),
-        (13, (.fork 19 1 23)),
-        (14, (.fork 19 1 23)),
-        (15, (.fork 19 1 23)),
-        (19, (.force 2 14 (.force 3 15 (.fork 8 6 7)))),
-        (23, (.force 1 19 (.fork 6 5 8)))
-      ])),
-      (23, (.force 2 14 (.force 3 15 (.fork 8 7 9))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21020 : CertifiedPosition :=
-  certify [gamePos20999] 4097 132096
-    (.branch 4 [
-      (1, (.force 14 2 (.fork 24 20 22))),
-      (2, (.force 20 24 (.branch 8 [
-        (1, (.force 3 9 (.force 5 23 (.force 7 13 (.force 18 15 (.fork 6 11 16)))))),
-        (3, (.force 5 23 (.force 1 6 (.force 13 7 (.force 19 16 (.fork 14 9 18)))))),
-        (5, (.force 3 9 (.force 7 13 (.force 6 11 (.fork 18 15 16))))),
-        (6, (.force 5 23 (.force 9 3 (.fork 13 7 14)))),
-        (7, (.force 5 23 (.force 6 1 (.force 18 16 (.fork 3 9 15))))),
-        (9, (.force 5 23 (.force 6 1 (.fork 7 11 13)))),
-        (11, (.force 3 9 (.force 5 23 (.force 6 1 (.fork 18 15 16))))),
-        (13, (.force 3 9 (.force 5 23 (.force 6 1 (.fork 18 15 16))))),
-        (14, (.force 3 9 (.force 5 23 (.force 6 1 (.fork 7 11 13))))),
-        (15, (.force 3 9 (.force 5 23 (.force 6 1 (.fork 7 11 13))))),
-        (16, (.force 3 9 (.force 5 23 (.force 6 1 (.fork 7 11 13))))),
-        (18, (.force 3 9 (.force 7 13 (.force 6 11 (.fork 5 1 23))))),
-        (19, (.force 3 9 (.force 7 13 (.force 5 23 (.force 18 15 (.fork 6 1 11)))))),
-        (21, (.force 5 23 (.force 1 6 (.force 9 3 (.fork 13 7 14))))),
-        (22, (.force 3 9 (.force 5 23 (.force 18 15 (.fork 6 1 16))))),
-        (23, (.force 3 9 (.force 7 13 (.force 18 15 (.fork 6 11 16)))))
-      ]))),
-      (3, (.force 14 2 (.fork 24 20 22))),
-      (5, (.force 14 2 (.fork 24 20 22))),
-      (6, (.force 14 2 (.fork 24 20 22))),
-      (7, (.force 14 2 (.fork 24 20 22))),
-      (8, (.force 14 2 (.fork 24 20 22))),
-      (9, (.force 14 2 (.fork 24 20 22))),
-      (11, (.force 14 2 (.fork 24 20 22))),
-      (13, (.force 14 2 (.fork 24 20 22))),
-      (14, (.force 20 24 (.branch 6 [
-        (1, (.force 7 11 (.force 8 13 (.fork 3 2 9)))),
-        (2, (.force 1 5 (.force 7 11 (.force 8 13 (.fork 16 18 19))))),
-        (3, (.force 1 5 (.fork 7 2 11))),
-        (5, (.force 7 11 (.force 1 2 (.force 8 13 (.fork 16 18 19))))),
-        (7, (.force 5 1 (.force 8 23 (.force 18 16 (.fork 3 9 15))))),
-        (8, (.force 1 5 (.fork 7 2 11))),
-        (9, (.force 1 5 (.fork 7 2 11))),
-        (11, (.force 1 5 (.force 7 2 (.force 8 13 (.fork 16 18 19))))),
-        (13, (.force 1 5 (.fork 7 2 11))),
-        (15, (.force 1 5 (.fork 7 2 11))),
-        (16, (.force 1 5 (.fork 7 2 11))),
-        (18, (.force 1 5 (.fork 7 2 11))),
-        (19, (.force 1 5 (.fork 7 2 11))),
-        (21, (.force 1 5 (.fork 7 2 11))),
-        (22, (.force 1 5 (.fork 7 2 11))),
-        (23, (.force 1 5 (.fork 7 2 11)))
-      ]))),
-      (15, (.force 14 2 (.fork 24 20 22))),
-      (16, (.force 14 2 (.fork 24 20 22))),
-      (18, (.force 14 2 (.fork 24 20 22))),
-      (19, (.force 14 2 (.fork 24 20 22))),
-      (20, (.force 2 14 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ]))),
-      (21, (.force 14 2 (.fork 24 20 22))),
-      (22, (.force 24 20 .saved)),
-      (23, (.force 14 2 (.fork 24 20 22))),
-      (24, (.force 2 14 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11))
-      ])))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos14913 : CertifiedPosition :=
-  certify [] 4113 133124
-    (.branch 8 [
-      (1, (.force 3 9 (.force 18 15 (.force 24 20 (.force 14 22 (.fork 13 7 19)))))),
-      (3, (.force 13 7 (.force 9 14 (.force 24 20 (.force 6 21 (.force 16 18 (.fork 1 5 19))))))),
-      (5, (.force 9 3 (.fork 13 7 14))),
-      (6, (.force 3 9 (.force 18 15 (.force 24 20 (.force 14 22 (.fork 13 7 19)))))),
-      (7, (.force 9 3 (.force 13 14 (.force 24 20 (.force 6 21 (.force 16 18 (.fork 1 5 19))))))),
-      (9, (.branch 1 [
-        (3, (.force 5 6 (.fork 20 23 24))),
-        (5, (.force 19 16 (.force 24 20 (.force 18 23 (.fork 13 7 14))))),
-        (6, (.force 13 7 (.force 19 16 (.force 14 18 (.fork 24 20 22))))),
-        (7, (.force 19 16 (.force 5 6 (.fork 20 23 24)))),
-        (10, (.force 5 6 (.fork 20 23 24))),
-        (13, (.force 5 6 (.fork 20 23 24))),
-        (14, (.force 5 6 (.fork 20 23 24))),
-        (15, (.force 5 6 (.fork 20 23 24))),
-        (16, (.force 5 6 (.fork 20 23 24))),
-        (18, (.force 5 6 (.fork 20 23 24))),
-        (19, (.force 7 13 (.force 5 6 (.fork 20 23 24)))),
-        (20, (.force 6 5 (.fork 16 18 19))),
-        (21, (.force 6 5 (.fork 16 18 19))),
-        (22, (.force 5 6 (.fork 20 23 24))),
-        (23, (.force 5 6 (.force 13 7 (.force 19 16 (.force 24 20 (.fork 14 18 22)))))),
-        (24, (.force 6 5 (.fork 16 18 19)))
-      ])),
-      (10, (.force 3 9 (.force 20 24 (.force 5 23 (.force 6 1 (.fork 18 15 16)))))),
-      (13, (.force 3 9 (.force 18 15 (.force 16 6 (.force 24 20 (.fork 19 1 23)))))),
-      (14, (.force 3 9 (.force 7 13 (.force 18 15 (.force 16 6 (.force 19 1 (.fork 24 20 23))))))),
-      (15, (.force 9 3 (.fork 13 7 14))),
-      (16, (.force 9 3 (.fork 13 7 14))),
-      (18, (.force 9 3 (.fork 13 7 14))),
-      (19, (.force 9 3 (.fork 13 7 14))),
-      (20, (.force 9 3 (.fork 13 7 14))),
-      (21, (.force 3 9 (.force 18 15 (.force 16 6 (.force 24 20 (.fork 19 1 23)))))),
-      (22, (.force 3 9 (.force 7 13 (.force 18 15 (.force 16 6 (.force 19 1 (.fork 24 20 23))))))),
-      (23, (.force 3 9 (.force 18 15 (.force 16 6 (.force 24 20 (.force 14 22 (.fork 13 7 19))))))),
-      (24, (.force 9 3 (.fork 13 7 14)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos18054 : CertifiedPosition :=
-  certify [] 4105 139268
-    (.branch 6 [
-      (1, (.force 11 7 (.force 5 10 (.force 18 15 (.force 8 16 (.force 20 23 (.fork 4 9 24))))))),
-      (4, (.force 5 1 (.fork 11 7 10))),
-      (5, (.branch 4 [
-        (1, (.force 7 11 (.force 8 9 (.fork 18 15 16)))),
-        (7, (.force 15 18 (.force 9 8 (.fork 24 20 21)))),
-        (8, (.force 11 7 (.force 15 18 (.force 10 16 (.fork 20 22 24))))),
-        (9, (.force 15 18 (.force 20 24 (.force 16 21 (.fork 10 11 22))))),
-        (10, (.force 7 11 (.force 8 9 (.fork 18 15 16)))),
-        (11, (.force 8 9 (.fork 18 15 16))),
-        (14, (.force 7 11 (.force 8 9 (.fork 18 15 16)))),
-        (15, (.force 7 11 (.force 9 8 (.fork 24 20 21)))),
-        (16, (.force 7 11 (.force 9 8 (.fork 24 20 21)))),
-        (18, (.force 7 11 (.force 9 8 (.fork 24 20 21)))),
-        (19, (.force 7 11 (.force 8 9 (.fork 18 15 16)))),
-        (20, (.force 7 11 (.force 8 9 (.fork 18 15 16)))),
-        (21, (.force 8 9 (.fork 18 15 16))),
-        (22, (.force 7 11 (.force 8 9 (.fork 18 15 16)))),
-        (23, (.force 8 9 (.fork 18 15 16))),
-        (24, (.force 7 11 (.force 8 9 (.fork 18 15 16))))
-      ])),
-      (7, (.force 5 1 (.force 10 11 (.force 15 18 (.force 20 22 (.force 23 8 (.force 21 16 (.fork 24 4 9)))))))),
-      (8, (.force 1 5 (.force 11 7 (.force 15 18 (.force 16 10 (.force 20 21 (.fork 4 19 24))))))),
-      (9, (.force 5 1 (.fork 11 7 10))),
-      (10, (.force 5 1 (.force 11 7 (.force 18 15 (.force 8 16 (.force 20 23 (.fork 4 9 24))))))),
-      (11, (.force 5 1 (.branch 20 [
-        (4, (.force 10 22 (.force 18 15 (.fork 8 16 23)))),
-        (7, (.force 4 24 (.fork 8 9 23))),
-        (8, (.force 15 18 (.force 21 16 (.fork 24 4 9)))),
-        (9, (.force 4 24 (.force 10 22 (.force 18 15 (.fork 8 16 23))))),
-        (10, (.force 4 24 (.fork 8 9 23))),
-        (14, (.force 4 24 (.fork 8 9 23))),
-        (15, (.force 4 24 (.fork 8 9 23))),
-        (16, (.force 4 24 (.fork 8 9 23))),
-        (18, (.force 4 24 (.fork 8 9 23))),
-        (19, (.force 4 24 (.fork 8 9 23))),
-        (21, (.force 23 8 (.force 15 18 (.force 22 10 (.fork 24 4 14))))),
-        (22, (.force 4 24 (.fork 8 9 23))),
-        (23, (.branch 21 [
-          (4, (.fork 15 16 18)),
-          (7, (.fork 15 16 18)),
-          (8, (.fork 15 16 18)),
-          (9, (.fork 15 16 18)),
-          (10, (.fork 15 16 18)),
-          (14, (.fork 15 16 18)),
-          (15, (.fork 24 4 9)),
-          (16, (.fork 24 4 9)),
-          (18, (.force 22 10 (.fork 24 4 9))),
-          (19, (.fork 15 16 18)),
-          (22, (.force 18 15 (.fork 24 4 9))),
-          (24, (.fork 15 16 18))
-        ])),
-        (24, (.force 10 22 (.force 18 15 (.fork 8 16 23))))
-      ]))),
-      (14, (.force 5 1 (.fork 11 7 10))),
-      (15, (.force 5 1 (.fork 11 7 10))),
-      (16, (.force 5 1 (.fork 11 7 10))),
-      (18, (.force 5 1 (.fork 11 7 10))),
-      (19, (.force 5 1 (.fork 11 7 10))),
-      (20, (.force 5 1 (.fork 11 7 10))),
-      (21, (.force 5 1 (.fork 11 7 10))),
-      (22, (.force 5 1 (.fork 11 7 10))),
-      (23, (.force 5 1 (.fork 11 7 10))),
-      (24, (.force 5 1 (.fork 11 7 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos18137 : CertifiedPosition :=
-  certify [gamePos18054] 4097 139264
-    (.branch 3 [
-      (1, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (2, .saved),
-      (4, (.force 2 10 (.force 7 8 (.fork 6 1 11)))),
-      (5, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (6, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (7, (.force 10 2 (.force 15 18 (.force 16 11 (.fork 20 21 22))))),
-      (8, (.force 10 2 (.force 15 18 (.force 11 16 (.fork 6 5 7))))),
-      (9, (.force 2 10 (.force 7 8 (.force 14 4 (.fork 6 1 11))))),
-      (10, (.branch 4 [
-        (1, (.force 2 14 (.fork 8 7 9))),
-        (2, (.force 8 9 (.force 18 15 (.force 16 6 (.force 24 20 (.fork 19 1 23)))))),
-        (5, (.force 2 14 (.fork 8 7 9))),
-        (6, (.force 2 14 (.fork 8 7 9))),
-        (7, (.force 9 8 (.force 14 2 (.fork 24 20 22)))),
-        (8, (.force 14 2 (.fork 24 20 22))),
-        (9, (.force 14 2 (.fork 24 20 22))),
-        (11, (.force 2 14 (.fork 8 7 9))),
-        (14, (.force 8 9 (.force 7 2 (.force 6 11 (.fork 18 15 16))))),
-        (15, (.force 2 14 (.fork 8 7 9))),
-        (16, (.force 2 14 (.fork 8 7 9))),
-        (18, (.force 8 9 (.fork 2 7 14))),
-        (19, (.force 2 14 (.force 18 15 (.fork 8 7 9)))),
-        (20, (.force 2 14 (.fork 8 7 9))),
-        (21, (.force 2 14 (.fork 8 7 9))),
-        (22, (.force 2 14 (.fork 8 7 9))),
-        (23, (.force 2 14 (.fork 8 7 9))),
-        (24, (.force 2 14 (.fork 8 7 9)))
-      ])),
-      (11, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (14, (.force 10 2 (.force 18 15 (.force 20 22 (.force 4 24 (.force 8 9 (.force 5 23 (.fork 6 1 11)))))))),
-      (15, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (16, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (18, (.force 2 10 (.force 7 8 (.fork 6 1 11)))),
-      (19, (.force 2 10 (.force 4 14 (.force 18 15 (.fork 8 7 9))))),
-      (20, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (21, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (22, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (23, (.force 2 10 (.force 4 14 (.fork 8 7 9)))),
-      (24, (.force 2 10 (.force 4 14 (.fork 8 7 9))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21238 : CertifiedPosition :=
-  certify [] 4099 163904
-    (.branch 24 [
-      (2, (.force 20 4 (.fork 22 10 14))),
-      (3, (.force 2 10 (.fork 4 14 20))),
-      (4, (.force 10 2 (.fork 22 14 20))),
-      (5, (.branch 7 [
-        (2, (.force 8 13 (.force 20 4 (.fork 22 10 14)))),
-        (3, (.force 4 20 (.fork 2 10 14))),
-        (4, (.force 8 13 (.fork 2 3 10))),
-        (8, (.force 10 2 (.fork 20 4 22))),
-        (9, (.force 4 20 (.fork 2 10 14))),
-        (10, (.branch 11 [
-          (2, (.fork 13 3 8)),
-          (3, (.force 4 20 (.fork 14 2 22))),
-          (4, (.fork 13 3 8)),
-          (8, (.force 3 13 (.force 14 22 (.fork 4 2 20)))),
-          (9, (.fork 13 3 8)),
-          (13, (.force 4 20 (.fork 14 2 22))),
-          (14, (.fork 13 3 8)),
-          (16, (.fork 13 3 8)),
-          (18, (.fork 13 3 8)),
-          (19, (.fork 13 3 8)),
-          (20, (.fork 13 3 8)),
-          (21, (.fork 13 3 8)),
-          (22, (.fork 13 3 8)),
-          (23, (.fork 13 3 8))
-        ])),
-        (11, (.force 10 2 (.fork 20 4 22))),
-        (13, (.force 4 20 (.fork 2 10 14))),
-        (14, (.force 4 20 (.force 8 13 (.fork 2 3 10)))),
-        (16, (.force 8 13 (.fork 2 3 10))),
-        (18, (.force 4 20 (.fork 2 10 14))),
-        (19, (.force 4 20 (.fork 2 10 14))),
-        (20, (.force 8 13 (.fork 2 3 10))),
-        (21, (.force 4 20 (.force 16 19 (.fork 2 10 14)))),
-        (22, (.force 4 20 (.fork 2 10 14))),
-        (23, (.force 4 20 (.force 8 13 (.fork 2 3 10))))
-      ])),
-      (7, (.branch 5 [
-        (2, (.force 20 4 (.fork 22 10 14))),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.force 10 2 (.fork 22 14 20))),
-        (8, (.force 2 10 (.fork 4 14 20))),
-        (9, (.branch 19 [
-          (2, (.fork 4 16 20)),
-          (3, (.fork 4 16 20)),
-          (4, (.force 2 10 (.force 14 22 (.fork 18 13 23)))),
-          (8, (.fork 4 16 20)),
-          (10, (.fork 4 16 20)),
-          (11, (.fork 4 16 20)),
-          (13, (.fork 4 16 20)),
-          (14, (.fork 4 16 20)),
-          (16, (.force 10 2 (.fork 20 4 22))),
-          (18, (.fork 4 16 20)),
-          (20, (.force 2 10 (.fork 4 14 16))),
-          (21, (.fork 4 16 20)),
-          (22, (.fork 4 16 20)),
-          (23, (.fork 4 16 20))
-        ])),
-        (10, (.force 4 20 (.fork 14 2 22))),
-        (11, (.force 4 20 (.fork 2 10 14))),
-        (13, (.force 2 10 (.fork 4 14 20))),
-        (14, (.force 10 2 (.fork 20 4 22))),
-        (16, (.force 10 2 (.fork 20 4 22))),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (19, (.branch 9 [
-          (2, (.force 4 20 (.force 8 3 (.fork 14 13 22)))),
-          (3, (.force 2 10 (.fork 4 14 20))),
-          (4, (.force 10 2 (.fork 22 14 20))),
-          (8, (.force 2 10 (.fork 4 14 20))),
-          (10, (.force 4 20 (.fork 14 2 22))),
-          (11, (.force 4 20 (.fork 2 10 14))),
-          (13, (.force 2 10 (.fork 4 14 20))),
-          (14, (.force 10 2 (.fork 20 4 22))),
-          (16, (.force 10 2 (.fork 20 4 22))),
-          (18, (.force 2 10 (.fork 4 14 20))),
-          (20, (.force 2 10 (.fork 14 4 22))),
-          (21, (.force 2 10 (.fork 4 14 20))),
-          (22, (.force 2 10 (.fork 4 14 20))),
-          (23, (.force 2 10 (.fork 4 14 20)))
-        ])),
-        (20, (.force 2 10 (.fork 14 4 22))),
-        (21, (.force 2 10 (.fork 4 14 20))),
-        (22, (.force 2 10 (.fork 4 14 20))),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (8, (.force 2 10 (.fork 4 14 20))),
-      (9, (.force 2 10 (.fork 4 14 20))),
-      (10, (.force 4 20 (.fork 14 2 22))),
-      (11, (.force 4 20 (.fork 2 10 14))),
-      (13, (.force 2 10 (.fork 4 14 20))),
-      (14, (.force 10 2 (.fork 20 4 22))),
-      (16, (.force 10 2 (.fork 20 4 22))),
-      (18, (.force 2 10 (.fork 4 14 20))),
-      (19, (.force 2 10 (.fork 4 14 20))),
-      (20, (.force 2 10 (.fork 14 4 22))),
-      (21, (.force 2 10 (.fork 4 14 20))),
-      (22, (.force 2 10 (.fork 4 14 20))),
-      (23, (.force 2 10 (.fork 4 14 20)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21290 : CertifiedPosition :=
-  certify [gamePos21238] 4097 163840
-    (.branch 1 [
-      (2, (.force 5 6 (.branch 8 [
-        (3, (.force 7 13 (.force 20 23 (.force 22 10 (.fork 24 4 14))))),
-        (4, (.force 13 7 (.force 3 11 (.force 14 9 (.force 19 18 (.force 20 23 (.fork 22 10 24))))))),
-        (7, (.force 20 23 (.force 22 10 (.fork 24 4 14)))),
-        (9, (.force 7 13 (.force 20 23 (.force 22 10 (.fork 24 4 14))))),
-        (10, (.force 13 7 (.force 9 14 (.fork 3 4 11)))),
-        (11, (.force 13 7 (.force 9 14 (.force 4 3 (.fork 20 23 24))))),
-        (13, (.force 20 23 (.force 22 10 (.fork 24 4 14)))),
-        (14, (.force 13 7 (.force 3 11 (.force 20 23 (.fork 4 9 24))))),
-        (16, (.force 7 13 (.force 20 23 (.force 24 4 (.fork 22 10 14))))),
-        (18, (.force 7 13 (.force 20 23 (.force 22 10 (.fork 24 4 14))))),
-        (19, (.force 7 13 (.force 20 23 (.force 22 10 (.fork 24 4 14))))),
-        (20, (.force 13 7 (.force 3 11 (.fork 9 4 14)))),
-        (21, (.force 13 7 (.force 3 11 (.fork 9 4 14)))),
-        (22, (.force 13 7 (.force 3 11 (.fork 9 4 14)))),
-        (23, (.force 13 7 (.force 3 11 (.fork 9 4 14)))),
-        (24, (.force 13 7 (.force 3 11 (.fork 9 4 14))))
-      ]))),
-      (3, (.force 2 10 (.fork 6 5 7))),
-      (4, (.force 2 10 (.fork 6 5 7))),
-      (5, (.branch 7 [
-        (2, (.force 11 6 (.fork 13 3 8))),
-        (3, (.fork 2 6 10)),
-        (4, (.fork 2 6 10)),
-        (6, (.force 8 13 (.fork 2 3 10))),
-        (8, (.fork 2 6 10)),
-        (9, (.fork 2 6 10)),
-        (10, (.fork 6 2 11)),
-        (11, (.fork 2 6 10)),
-        (13, (.fork 2 6 10)),
-        (14, (.fork 2 6 10)),
-        (16, (.fork 2 6 10)),
-        (18, (.fork 2 6 10)),
-        (19, (.fork 2 6 10)),
-        (20, (.fork 2 6 10)),
-        (21, (.fork 2 6 10)),
-        (22, (.fork 2 6 10)),
-        (23, (.fork 2 6 10)),
-        (24, (.fork 2 6 10))
-      ])),
-      (6, .saved),
-      (7, (.force 5 6 (.branch 24 [
-        (2, (.force 20 4 (.fork 22 10 14))),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.force 10 2 (.fork 22 14 20))),
-        (8, (.force 2 10 (.fork 4 14 20))),
-        (9, (.branch 19 [
-          (2, (.fork 4 16 20)),
-          (3, (.fork 4 16 20)),
-          (4, (.force 2 10 (.force 14 22 (.fork 18 13 23)))),
-          (8, (.fork 4 16 20)),
-          (10, (.fork 4 16 20)),
-          (11, (.fork 4 16 20)),
-          (13, (.fork 4 16 20)),
-          (14, (.fork 4 16 20)),
-          (16, (.force 10 2 (.fork 20 4 22))),
-          (18, (.fork 4 16 20)),
-          (20, (.force 2 10 (.fork 4 14 16))),
-          (21, (.fork 4 16 20)),
-          (22, (.fork 4 16 20)),
-          (23, (.fork 4 16 20))
-        ])),
-        (10, (.force 4 20 (.fork 14 2 22))),
-        (11, (.force 4 20 (.fork 2 10 14))),
-        (13, (.force 2 10 (.fork 4 14 20))),
-        (14, (.force 10 2 (.fork 20 4 22))),
-        (16, (.force 10 2 (.fork 20 4 22))),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (19, (.branch 9 [
-          (2, (.force 4 20 (.force 8 3 (.fork 14 13 22)))),
-          (3, (.force 2 10 (.fork 4 14 20))),
-          (4, (.force 10 2 (.fork 22 14 20))),
-          (8, (.force 2 10 (.fork 4 14 20))),
-          (10, (.force 4 20 (.fork 14 2 22))),
-          (11, (.force 4 20 (.fork 2 10 14))),
-          (13, (.force 2 10 (.fork 4 14 20))),
-          (14, (.force 10 2 (.fork 20 4 22))),
-          (16, (.force 10 2 (.fork 20 4 22))),
-          (18, (.force 2 10 (.fork 4 14 20))),
-          (20, (.force 2 10 (.fork 14 4 22))),
-          (21, (.force 2 10 (.fork 4 14 20))),
-          (22, (.force 2 10 (.fork 4 14 20))),
-          (23, (.force 2 10 (.fork 4 14 20)))
-        ])),
-        (20, (.force 2 10 (.fork 14 4 22))),
-        (21, (.force 2 10 (.fork 4 14 20))),
-        (22, (.force 2 10 (.fork 4 14 20))),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ]))),
-      (8, (.force 2 10 (.fork 6 5 7))),
-      (9, (.force 2 10 (.fork 6 5 7))),
-      (10, (.force 6 5 (.fork 7 2 11))),
-      (11, (.force 5 6 (.branch 4 [
-        (2, (.force 20 24 (.force 8 23 (.force 9 3 (.fork 13 7 14))))),
-        (3, (.fork 2 10 14)),
-        (7, (.fork 2 10 14)),
-        (8, (.fork 2 10 14)),
-        (9, (.fork 2 10 14)),
-        (10, (.force 16 19 (.force 14 2 (.fork 24 20 22)))),
-        (13, (.fork 2 10 14)),
-        (14, (.force 10 2 (.fork 20 22 24))),
-        (16, (.force 10 2 (.fork 20 22 24))),
-        (18, (.fork 2 10 14)),
-        (19, (.fork 2 10 14)),
-        (20, (.fork 2 10 14)),
-        (21, (.fork 2 10 14)),
-        (22, (.fork 2 10 14)),
-        (23, (.fork 2 10 14)),
-        (24, (.fork 2 10 14))
-      ]))),
-      (13, (.force 2 10 (.fork 6 5 7))),
-      (14, (.force 2 10 (.fork 6 5 7))),
-      (16, (.force 6 5 (.fork 7 2 11))),
-      (18, (.force 2 10 (.fork 6 5 7))),
-      (19, (.force 2 10 (.fork 6 5 7))),
-      (20, (.force 2 10 (.fork 6 5 7))),
-      (21, (.force 2 10 (.fork 6 5 7))),
-      (22, (.force 2 10 (.fork 6 5 7))),
-      (23, (.force 2 10 (.fork 6 5 7))),
-      (24, (.force 2 10 (.fork 6 5 7)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21472 : CertifiedPosition :=
-  certify [] 4161 4390912
-    (.branch 21 [
-      (1, (.force 2 10 (.force 4 14 (.fork 24 9 20)))),
-      (2, (.force 5 1 (.fork 11 7 10))),
-      (3, (.force 1 5 (.fork 2 7 10))),
-      (4, (.force 1 5 (.fork 2 7 10))),
-      (5, (.force 2 10 (.fork 7 1 11))),
-      (7, (.force 2 10 (.force 4 14 (.fork 24 9 20)))),
-      (8, (.force 1 5 (.fork 2 7 10))),
-      (9, (.force 1 5 (.fork 2 7 10))),
-      (10, (.force 1 5 (.fork 7 2 11))),
-      (11, (.force 1 5 (.fork 2 7 10))),
-      (13, (.force 1 5 (.fork 2 7 10))),
-      (14, (.force 1 5 (.fork 2 7 10))),
-      (15, (.force 1 5 (.fork 7 2 11))),
-      (18, (.branch 23 [
-        (1, (.fork 11 7 13)),
-        (2, (.fork 11 7 13)),
-        (3, (.fork 11 7 13)),
-        (4, (.fork 11 7 13)),
-        (5, (.fork 11 7 13)),
-        (7, (.force 2 10 (.force 4 14 (.fork 24 9 20)))),
-        (8, (.fork 11 7 13)),
-        (9, (.fork 11 7 13)),
-        (10, (.fork 11 7 13)),
-        (11, (.force 1 5 (.fork 2 7 10))),
-        (13, (.force 1 5 (.fork 2 7 10))),
-        (14, (.fork 11 7 13)),
-        (15, (.fork 11 7 13)),
-        (19, (.fork 11 7 13)),
-        (20, (.fork 11 7 13)),
-        (24, (.fork 11 7 13))
-      ])),
-      (19, (.force 1 5 (.fork 2 7 10))),
-      (20, (.force 1 5 (.fork 2 7 10))),
-      (23, (.branch 18 [
-        (1, (.force 2 10 (.force 4 14 (.fork 24 9 20)))),
-        (2, (.force 1 5 (.force 7 11 (.force 8 13 (.force 9 24 (.fork 3 4 15)))))),
-        (3, (.force 1 5 (.fork 2 7 10))),
-        (4, (.force 1 5 (.fork 2 7 10))),
-        (5, (.force 2 10 (.fork 7 1 11))),
-        (7, (.force 1 5 (.force 15 3 (.force 2 10 (.force 4 14 (.fork 24 9 20)))))),
-        (8, (.force 2 10 (.fork 1 5 7))),
-        (9, (.force 1 5 (.fork 2 7 10))),
-        (10, (.force 1 5 (.fork 7 2 11))),
-        (11, (.force 1 5 (.fork 2 7 10))),
-        (13, (.force 1 5 (.fork 2 7 10))),
-        (14, (.force 1 5 (.fork 2 7 10))),
-        (15, (.force 1 5 (.fork 7 2 11))),
-        (19, (.force 1 5 (.fork 2 7 10))),
-        (20, (.force 2 10 (.fork 1 5 7))),
-        (24, (.force 1 5 (.fork 2 7 10)))
-      ])),
-      (24, (.force 1 5 (.fork 2 7 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21477 : CertifiedPosition :=
-  certify [gamePos21472] 4097 196608
-    (.branch 6 [
-      (1, (.force 10 2 (.fork 11 5 7))),
-      (2, (.force 5 1 (.fork 11 7 10))),
-      (3, (.force 1 5 (.fork 2 7 10))),
-      (4, (.force 1 5 (.fork 2 7 10))),
-      (5, (.force 2 10 (.fork 7 1 11))),
-      (7, (.force 5 1 (.fork 10 2 11))),
-      (8, (.force 1 5 (.fork 2 7 10))),
-      (9, (.force 1 5 (.fork 2 7 10))),
-      (10, (.force 1 5 (.fork 7 2 11))),
-      (11, (.force 1 5 (.fork 2 7 10))),
-      (13, (.force 1 5 (.fork 2 7 10))),
-      (14, (.force 1 5 (.fork 2 7 10))),
-      (15, (.force 1 5 (.fork 7 2 11))),
-      (18, (.force 1 5 (.fork 2 7 10))),
-      (19, (.force 1 5 (.fork 2 7 10))),
-      (20, (.force 1 5 (.fork 2 7 10))),
-      (21, (.branch 22 [
-        (1, (.fork 10 2 20)),
-        (2, (.force 1 5 (.force 7 11 (.force 13 8 (.force 24 14 (.fork 20 4 10)))))),
-        (3, (.fork 10 2 20)),
-        (4, (.fork 10 2 20)),
-        (5, (.fork 10 2 20)),
-        (7, (.fork 10 2 20)),
-        (8, (.fork 10 2 20)),
-        (9, (.fork 10 2 20)),
-        (10, (.force 1 5 (.fork 7 2 11))),
-        (11, (.fork 10 2 20)),
-        (13, (.fork 10 2 20)),
-        (14, (.fork 10 2 20)),
-        (15, (.force 20 10 (.force 11 7 (.force 5 1 (.fork 24 4 14))))),
-        (18, (.fork 10 2 20)),
-        (19, (.fork 10 2 20)),
-        (20, (.branch 15 [
-          (1, (.force 2 10 (.fork 14 4 24))),
-          (2, (.force 1 5 (.force 3 18 (.fork 11 7 13)))),
-          (3, (.force 1 5 (.fork 2 7 10))),
-          (4, (.force 1 5 (.fork 2 7 10))),
-          (5, (.force 2 10 (.fork 7 1 11))),
-          (7, (.force 1 5 (.force 2 10 (.fork 14 4 24)))),
-          (8, (.force 2 10 (.fork 1 5 7))),
-          (9, (.force 1 5 (.fork 2 7 10))),
-          (10, (.force 1 5 (.fork 7 2 11))),
-          (11, (.force 1 5 (.fork 2 7 10))),
-          (13, (.force 1 5 (.fork 2 7 10))),
-          (14, (.force 1 5 (.fork 2 7 10))),
-          (18, (.force 1 5 (.fork 2 7 10))),
-          (19, (.force 1 5 (.fork 2 7 10))),
-          (23, (.force 2 10 (.fork 1 5 7))),
-          (24, (.force 1 5 (.fork 2 7 10)))
-        ])),
-        (23, (.fork 10 2 20)),
-        (24, (.fork 10 2 20))
-      ])),
-      (22, .saved),
-      (23, (.force 1 5 (.fork 2 7 10))),
-      (24, (.force 1 5 (.fork 2 7 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21579 : CertifiedPosition :=
-  certify [] 4161 4587520
-    (.branch 23 [
-      (1, (.force 2 10 (.force 4 14 (.force 7 11 (.fork 8 3 13))))),
-      (2, (.force 5 1 (.fork 11 7 10))),
-      (3, (.force 1 5 (.fork 2 7 10))),
-      (4, (.force 1 5 (.fork 2 7 10))),
-      (5, (.force 2 10 (.fork 7 1 11))),
-      (7, (.force 2 10 (.force 4 14 (.force 5 1 (.fork 20 8 24))))),
-      (8, (.force 1 5 (.fork 2 7 10))),
-      (9, (.force 1 5 (.fork 2 7 10))),
-      (10, (.force 1 5 (.fork 7 2 11))),
-      (11, (.force 1 5 (.fork 2 7 10))),
-      (13, (.force 1 5 (.fork 2 7 10))),
-      (14, (.force 1 5 (.fork 2 7 10))),
-      (15, (.force 1 5 (.fork 7 2 11))),
-      (16, (.branch 21 [
-        (1, (.fork 11 7 13)),
-        (2, (.fork 11 7 13)),
-        (3, (.fork 11 7 13)),
-        (4, (.fork 11 7 13)),
-        (5, (.fork 11 7 13)),
-        (7, (.force 2 10 (.force 4 14 (.fork 24 9 20)))),
-        (8, (.fork 11 7 13)),
-        (9, (.fork 11 7 13)),
-        (10, (.fork 11 7 13)),
-        (11, (.force 1 5 (.fork 2 7 10))),
-        (13, (.force 1 5 (.fork 2 7 10))),
-        (14, (.fork 11 7 13)),
-        (15, (.fork 11 7 13)),
-        (19, (.fork 11 7 13)),
-        (20, (.fork 11 7 13)),
-        (24, (.fork 11 7 13))
-      ])),
-      (19, (.force 1 5 (.fork 2 7 10))),
-      (20, (.force 1 5 (.fork 2 7 10))),
-      (21, (.branch 16 [
-        (1, (.force 2 10 (.force 4 14 (.force 7 11 (.fork 8 3 13))))),
-        (2, (.force 5 1 (.fork 11 7 10))),
-        (3, (.force 1 5 (.fork 2 7 10))),
-        (4, (.force 1 5 (.fork 2 7 10))),
-        (5, (.force 2 10 (.fork 7 1 11))),
-        (7, (.force 2 10 (.force 4 14 (.fork 1 5 19)))),
-        (8, (.force 1 5 (.fork 2 7 10))),
-        (9, (.force 1 5 (.fork 2 7 10))),
-        (10, (.force 1 5 (.fork 7 2 11))),
-        (11, (.force 1 5 (.fork 2 7 10))),
-        (13, (.force 1 5 (.fork 2 7 10))),
-        (14, (.force 1 5 (.fork 2 7 10))),
-        (15, (.force 1 5 (.fork 7 2 11))),
-        (19, (.force 1 5 (.fork 2 7 10))),
-        (20, (.force 1 5 (.fork 2 7 10))),
-        (24, (.force 1 5 (.fork 2 7 10)))
-      ])),
-      (24, (.force 1 5 (.fork 2 7 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos21642 : CertifiedPosition :=
-  certify [gamePos21579] 4097 393216
-    (.branch 6 [
-      (1, (.force 2 10 (.force 4 14 (.force 7 11 (.fork 8 3 13))))),
-      (2, (.force 5 1 (.fork 11 7 10))),
-      (3, (.force 1 5 (.fork 2 7 10))),
-      (4, (.force 1 5 (.fork 2 7 10))),
-      (5, (.force 2 10 (.fork 7 1 11))),
-      (7, (.force 5 1 (.fork 10 2 11))),
-      (8, (.force 1 5 (.fork 2 7 10))),
-      (9, (.force 1 5 (.fork 2 7 10))),
-      (10, (.force 1 5 (.fork 7 2 11))),
-      (11, (.force 1 5 (.fork 2 7 10))),
-      (13, (.force 1 5 (.fork 2 7 10))),
-      (14, (.force 1 5 (.fork 2 7 10))),
-      (15, (.force 1 5 (.fork 7 2 11))),
-      (16, (.force 1 5 (.fork 2 7 10))),
-      (19, (.force 1 5 (.fork 2 7 10))),
-      (20, (.force 1 5 (.fork 2 7 10))),
-      (21, (.force 1 5 (.fork 2 7 10))),
-      (22, .saved),
-      (23, (.branch 22 [
-        (1, (.fork 10 2 20)),
-        (2, (.force 1 5 (.force 7 11 (.force 13 8 (.force 20 10 (.fork 24 4 14)))))),
-        (3, (.fork 10 2 20)),
-        (4, (.fork 10 2 20)),
-        (5, (.fork 10 2 20)),
-        (7, (.fork 10 2 20)),
-        (8, (.fork 10 2 20)),
-        (9, (.fork 10 2 20)),
-        (10, (.force 1 5 (.fork 7 2 11))),
-        (11, (.fork 10 2 20)),
-        (13, (.fork 10 2 20)),
-        (14, (.fork 10 2 20)),
-        (15, (.fork 10 2 20)),
-        (16, (.fork 10 2 20)),
-        (19, (.force 24 14 (.branch 13 [
-          (1, (.fork 7 8 11)),
-          (2, (.fork 7 8 11)),
-          (3, (.fork 7 8 11)),
-          (4, (.fork 7 8 11)),
-          (5, (.fork 7 8 11)),
-          (7, (.force 9 21 (.fork 10 2 20))),
-          (8, (.fork 10 2 20)),
-          (9, (.fork 7 8 11)),
-          (10, (.fork 7 8 11)),
-          (11, (.fork 10 2 20)),
-          (15, (.fork 7 8 11)),
-          (16, (.fork 7 8 11)),
-          (20, (.fork 7 8 11)),
-          (21, (.fork 7 8 11))
-        ]))),
-        (20, (.force 2 10 (.fork 1 5 7))),
-        (21, (.fork 10 2 20)),
-        (24, (.branch 19 [
-          (1, (.fork 10 2 20)),
-          (2, (.force 5 1 (.fork 10 11 20))),
-          (3, (.fork 10 2 20)),
-          (4, (.fork 10 2 20)),
-          (5, (.fork 10 2 20)),
-          (7, (.fork 10 2 20)),
-          (8, (.fork 10 2 20)),
-          (9, (.fork 10 2 20)),
-          (10, (.force 1 5 (.fork 7 2 11))),
-          (11, (.fork 10 2 20)),
-          (13, (.fork 10 2 20)),
-          (14, (.fork 10 2 20)),
-          (15, (.fork 10 2 20)),
-          (16, (.fork 10 2 20)),
-          (20, (.force 2 10 (.fork 1 5 7))),
-          (21, (.fork 10 2 20))
-        ]))
-      ])),
-      (24, (.force 1 5 (.fork 2 7 10)))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos22052 : CertifiedPosition :=
-  certify [] 2363397 4424704
-    (.branch 11 [
-      (1, (.force 4 14 (.force 7 6 (.fork 8 3 13)))),
-      (3, (.force 4 14 (.force 6 7 (.force 5 1 (.fork 24 9 20))))),
-      (4, (.force 7 6 (.fork 8 3 13))),
-      (5, (.force 7 6 (.fork 8 3 13))),
-      (6, (.force 4 14 (.force 13 23 (.force 3 1 (.fork 8 7 9))))),
-      (7, (.branch 5 [
-        (1, (.force 4 14 (.force 20 24 (.fork 23 8 13)))),
-        (3, (.force 1 6 (.force 4 14 (.force 20 24 (.fork 23 8 13))))),
-        (4, (.force 1 6 (.fork 13 3 23))),
-        (6, (.force 4 14 (.force 20 24 (.fork 23 8 13)))),
-        (8, (.force 1 6 (.fork 13 3 23))),
-        (9, (.branch 19 [
-          (1, (.fork 13 14 23)),
-          (3, (.fork 13 14 23)),
-          (4, (.fork 13 14 23)),
-          (6, (.fork 13 14 23)),
-          (8, (.fork 13 14 23)),
-          (13, (.force 1 6 (.force 24 23 (.fork 4 14 20)))),
-          (14, (.fork 23 13 24)),
-          (20, (.fork 13 14 23)),
-          (23, (.fork 14 4 13)),
-          (24, (.fork 13 14 23))
-        ])),
-        (13, (.force 4 14 (.force 6 1 (.fork 24 9 20)))),
-        (14, (.force 1 6 (.fork 13 3 23))),
-        (19, (.branch 9 [
-          (1, (.force 4 14 (.fork 24 6 20))),
-          (3, (.fork 6 1 24)),
-          (4, (.force 1 6 (.fork 13 3 23))),
-          (6, (.force 4 14 (.force 3 8 (.fork 13 1 23)))),
-          (8, (.fork 6 1 24)),
-          (13, (.fork 6 1 24)),
-          (14, (.fork 6 1 24)),
-          (20, (.fork 6 1 24)),
-          (23, (.fork 6 1 24)),
-          (24, (.force 1 6 (.fork 13 3 23)))
-        ])),
-        (20, (.force 1 6 (.fork 13 3 23))),
-        (23, (.force 1 6 (.force 13 3 (.fork 14 4 19)))),
-        (24, (.force 1 6 (.fork 13 3 23)))
-      ])),
-      (8, (.force 4 14 (.force 6 7 (.force 5 1 (.fork 24 9 20))))),
-      (9, (.force 4 14 (.force 7 6 (.fork 8 3 13)))),
-      (13, (.force 4 14 (.force 6 7 (.force 5 1 (.fork 24 9 20))))),
-      (14, (.force 6 7 (.force 5 1 (.force 23 13 (.fork 24 9 19))))),
-      (19, (.force 4 14 (.force 7 6 (.fork 8 3 13)))),
-      (20, (.force 4 14 (.force 6 7 (.force 5 1 (.force 23 13 (.fork 24 9 19)))))),
-      (23, (.force 4 14 (.force 6 7 (.force 5 1 (.fork 24 9 20))))),
-      (24, (.force 4 14 (.force 7 6 (.fork 8 3 13))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos22092 : CertifiedPosition :=
-  certify [gamePos22052] 266245 4391936
-    (.branch 21 [
-      (1, (.force 4 14 (.force 15 3 (.force 24 20 (.force 23 19 (.force 11 13 (.fork 6 7 9))))))),
-      (3, (.force 4 14 (.force 24 20 (.force 6 9 (.fork 1 5 7))))),
-      (4, (.branch 19 [
-        (1, (.force 13 14 (.fork 23 11 24))),
-        (3, (.force 13 14 (.fork 23 11 24))),
-        (5, (.force 13 14 (.fork 23 11 24))),
-        (6, (.force 13 14 (.fork 23 11 24))),
-        (7, (.force 13 14 (.fork 23 11 24))),
-        (8, (.force 13 14 (.fork 23 11 24))),
-        (9, (.force 13 14 (.fork 23 11 24))),
-        (11, (.force 15 3 (.force 13 14 (.branch 6 [
-          (1, (.fork 24 9 23)),
-          (5, (.fork 7 1 8)),
-          (7, (.fork 24 9 23)),
-          (8, (.force 9 24 (.fork 1 5 7))),
-          (9, (.force 8 7 (.force 5 1 (.fork 23 20 24)))),
-          (20, (.fork 1 5 7)),
-          (23, (.fork 1 5 7)),
-          (24, (.fork 1 5 7))
-        ])))),
-        (13, (.force 24 23 (.force 6 9 (.fork 1 5 7)))),
-        (14, (.force 23 24 (.force 3 15 (.force 11 13 (.fork 7 6 8))))),
-        (15, (.branch 11 [
-          (1, (.fork 13 14 23)),
-          (3, (.fork 13 14 23)),
-          (5, (.force 7 6 (.fork 13 8 14))),
-          (6, (.fork 13 14 23)),
-          (7, (.branch 5 [
-            (1, (.fork 13 14 23)),
-            (3, (.fork 13 14 23)),
-            (6, (.fork 13 14 23)),
-            (8, (.fork 13 14 23)),
-            (9, (.fork 13 14 23)),
-            (13, (.force 6 1 (.fork 24 9 23))),
-            (14, (.fork 23 13 24)),
-            (20, (.fork 13 14 23)),
-            (23, (.force 1 6 (.fork 13 3 14))),
-            (24, (.fork 13 14 23))
-          ])),
-          (8, (.fork 13 14 23)),
-          (9, (.fork 13 14 23)),
-          (13, (.force 6 7 (.force 5 1 (.fork 24 9 23)))),
-          (14, (.fork 23 13 24)),
-          (20, (.fork 13 14 23)),
-          (23, (.force 7 6 (.fork 8 3 13))),
-          (24, (.fork 13 14 23))
-        ])),
-        (20, (.force 13 14 (.fork 23 11 24))),
-        (23, (.force 13 14 (.force 3 15 (.force 11 1 (.fork 7 6 8))))),
-        (24, (.force 13 14 (.force 3 15 (.fork 11 1 23))))
-      ])),
-      (5, (.force 4 14 (.force 15 3 (.force 24 20 (.force 6 9 (.fork 7 1 11)))))),
-      (6, (.force 4 14 (.force 24 20 (.force 23 19 (.force 3 15 (.force 11 13 (.fork 8 7 9))))))),
-      (7, (.force 4 14 (.force 24 20 (.force 9 6 (.fork 3 8 15))))),
-      (8, (.force 4 14 (.branch 13 [
-        (1, (.force 11 23 (.force 6 7 (.fork 24 9 20)))),
-        (3, (.force 11 23 (.force 6 7 (.fork 24 9 20)))),
-        (5, (.force 11 23 (.force 20 24 (.fork 3 1 15)))),
-        (6, (.force 3 15 (.fork 11 1 23))),
-        (7, (.force 11 23 (.fork 3 1 15))),
-        (9, (.force 3 15 (.fork 11 1 23))),
-        (11, (.force 15 3 (.force 24 20 (.force 6 9 (.fork 1 5 7))))),
-        (15, (.force 11 23 (.force 1 3 (.fork 6 5 7)))),
-        (19, (.force 3 15 (.fork 11 1 23))),
-        (20, (.force 3 15 (.fork 11 1 23))),
-        (23, (.force 20 24 (.branch 1 [
-          (3, (.fork 6 5 7)),
-          (5, (.fork 3 11 15)),
-          (6, (.fork 3 11 15)),
-          (7, (.fork 3 11 15)),
-          (9, (.fork 3 11 15)),
-          (11, (.force 15 3 (.fork 6 5 7))),
-          (15, (.force 11 3 (.fork 6 5 7))),
-          (19, (.fork 3 11 15))
-        ]))),
-        (24, (.force 3 15 (.fork 11 1 23)))
-      ]))),
-      (9, (.force 15 3 (.branch 13 [
-        (1, (.fork 14 4 19)),
-        (4, (.force 8 7 (.force 19 14 (.fork 23 11 24)))),
-        (5, (.fork 14 4 19)),
-        (6, (.fork 14 4 19)),
-        (7, (.force 19 14 (.fork 23 11 24))),
-        (8, (.force 4 14 (.force 23 11 (.fork 24 19 20)))),
-        (11, (.fork 14 4 19)),
-        (14, (.force 11 23 (.fork 7 6 8))),
-        (19, (.force 7 8 (.force 4 14 (.fork 6 1 11)))),
-        (20, (.fork 14 4 19)),
-        (23, (.fork 14 4 19)),
-        (24, (.fork 14 4 19))
-      ]))),
-      (11, (.force 15 3 (.force 4 14 (.force 24 20 (.force 6 9 (.fork 1 5 7)))))),
-      (13, (.force 4 14 (.force 24 20 (.force 9 6 (.fork 3 8 15))))),
-      (14, (.branch 11 [
-        (1, (.force 3 15 (.fork 7 6 8))),
-        (3, (.force 6 7 (.force 5 1 (.force 23 13 (.fork 24 9 19))))),
-        (4, (.force 3 15 (.fork 7 6 8))),
-        (5, (.force 3 15 (.fork 7 6 8))),
-        (6, (.force 3 15 (.fork 13 1 23))),
-        (7, (.force 13 23 (.fork 3 1 15))),
-        (8, (.force 3 15 (.fork 13 1 23))),
-        (9, (.force 3 15 (.fork 7 6 8))),
-        (13, (.force 3 15 (.fork 7 6 8))),
-        (15, (.force 6 7 (.force 5 1 (.force 23 13 (.fork 24 9 19))))),
-        (19, (.force 3 15 (.fork 7 6 8))),
-        (20, (.force 3 15 (.fork 7 6 8))),
-        (23, (.force 3 15 (.fork 7 6 8))),
-        (24, (.force 3 15 (.fork 7 6 8)))
-      ])),
-      (15, .saved),
-      (19, (.force 4 14 (.force 15 3 (.force 24 20 (.force 6 9 (.fork 7 1 11)))))),
-      (20, (.force 14 4 (.force 19 13 (.force 24 23 (.force 6 9 (.fork 1 5 7)))))),
-      (23, (.force 4 14 (.force 15 3 (.force 24 20 (.force 6 9 (.fork 1 5 7)))))),
-      (24, (.force 4 14 (.branch 11 [
-        (1, (.force 3 15 (.fork 7 6 8))),
-        (3, (.force 7 6 (.fork 13 8 23))),
-        (5, (.force 3 15 (.fork 7 6 8))),
-        (6, (.force 3 15 (.fork 8 7 9))),
-        (7, (.force 13 23 (.fork 3 1 15))),
-        (8, (.force 3 15 (.fork 13 1 23))),
-        (9, (.force 3 15 (.fork 7 6 8))),
-        (13, (.force 3 15 (.fork 7 6 8))),
-        (15, (.force 7 6 (.fork 8 3 13))),
-        (19, (.force 3 15 (.fork 7 6 8))),
-        (20, (.force 3 15 (.fork 7 6 8))),
-        (23, (.force 3 15 (.fork 7 6 8)))
-      ])))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos22145 : CertifiedPosition :=
-  certify [gamePos22092] 4101 4326400
-    (.branch 18 [
-      (1, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-      (3, (.force 14 4 (.force 13 19 (.fork 8 7 9)))),
-      (4, (.force 3 15 (.force 7 8 (.fork 6 1 11)))),
-      (5, (.force 3 15 (.force 7 8 (.fork 6 1 11)))),
-      (6, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-      (7, (.force 4 14 (.force 15 3 (.force 20 24 (.force 16 21 (.force 6 8 (.fork 1 5 19))))))),
-      (8, (.force 4 14 (.force 15 3 (.force 20 24 (.force 16 21 (.force 1 19 (.fork 6 5 7))))))),
-      (9, (.force 3 15 (.force 4 14 (.force 24 20 (.force 19 23 (.force 16 1 (.fork 8 6 7))))))),
-      (11, (.force 4 14 (.force 15 3 (.force 20 24 (.force 16 21 (.force 1 19 (.fork 6 5 7))))))),
-      (13, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-      (14, (.force 3 15 (.force 7 8 (.fork 6 1 11)))),
-      (15, (.force 4 14 (.force 24 20 (.force 19 23 (.force 16 1 (.force 8 6 (.fork 3 7 9))))))),
-      (16, .saved),
-      (19, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-      (20, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-      (21, (.branch 16 [
-        (1, (.force 3 15 (.fork 8 6 7))),
-        (3, (.force 4 14 (.force 1 19 (.fork 6 5 7)))),
-        (4, (.force 3 15 (.fork 8 6 7))),
-        (5, (.force 3 15 (.force 7 8 (.fork 6 1 11)))),
-        (6, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-        (7, (.force 4 14 (.force 6 8 (.fork 1 5 19)))),
-        (8, (.force 3 15 (.force 4 14 (.force 1 19 (.fork 6 5 7))))),
-        (9, (.force 3 15 (.fork 8 6 7))),
-        (11, (.force 3 15 (.fork 8 6 7))),
-        (13, (.force 3 15 (.fork 8 6 7))),
-        (14, (.force 3 15 (.fork 8 6 7))),
-        (15, (.force 4 14 (.force 1 19 (.fork 6 5 7)))),
-        (19, (.force 3 15 (.fork 8 6 7))),
-        (20, (.force 3 15 (.fork 8 6 7))),
-        (23, (.force 3 15 (.fork 8 6 7))),
-        (24, (.force 3 15 (.fork 8 6 7)))
-      ])),
-      (23, (.force 3 15 (.force 4 14 (.fork 8 7 9)))),
-      (24, (.force 3 15 (.force 4 14 (.fork 8 7 9))))
-    ]) (by decide +kernel)
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 5000000 in
-def gamePos22210 : CertifiedPosition :=
-  certify [gamePos4848, gamePos8539, gamePos8621, gamePos8696, gamePos8742, gamePos14913, gamePos18137, gamePos19483, gamePos19909, gamePos20252, gamePos20417, gamePos20525, gamePos21020, gamePos21290, gamePos21477, gamePos21642, gamePos22145] 4096 131072
-    (.branch 0 [
-      (1, .saved),
-      (2, (.branch 6 [
-        (1, .saved),
-        (3, (.force 5 1 (.fork 11 7 10))),
-        (4, (.force 5 1 (.fork 11 7 10))),
-        (5, .saved),
-        (7, (.force 5 1 .saved)),
-        (8, (.force 5 1 (.fork 11 7 10))),
-        (9, (.force 5 1 (.fork 11 7 10))),
-        (10, (.force 5 1 (.branch 8 [
-          (3, (.fork 7 11 13)),
-          (4, (.fork 7 11 13)),
-          (7, (.force 18 16 (.force 20 23 (.force 4 24 (.fork 3 9 15))))),
-          (9, (.fork 7 11 13)),
-          (11, (.force 13 7 (.force 9 14 (.force 3 4 (.fork 18 15 16))))),
-          (13, (.force 11 7 (.force 18 16 (.force 3 15 (.force 20 23 (.fork 4 9 24)))))),
-          (14, (.fork 7 11 13)),
-          (15, (.fork 7 11 13)),
-          (16, (.fork 7 11 13)),
-          (18, (.fork 7 11 13)),
-          (19, (.fork 7 11 13)),
-          (20, (.fork 7 11 13)),
-          (21, (.fork 7 11 13)),
-          (22, (.fork 7 11 13)),
-          (23, (.fork 7 11 13)),
-          (24, (.fork 7 11 13))
-        ]))),
-        (11, .saved),
-        (13, (.force 5 1 (.fork 11 7 10))),
-        (14, (.force 5 1 (.fork 11 7 10))),
-        (15, (.force 5 1 (.fork 11 7 10))),
-        (16, (.force 5 1 (.fork 11 7 10))),
-        (18, (.force 5 1 (.fork 11 7 10))),
-        (19, (.force 5 1 (.fork 11 7 10))),
-        (20, (.force 5 1 (.fork 11 7 10))),
-        (21, (.force 5 1 (.fork 11 7 10))),
-        (22, (.force 5 1 (.fork 11 7 10))),
-        (23, (.force 5 1 (.fork 11 7 10))),
-        (24, (.force 5 1 (.fork 11 7 10)))
-      ])),
-      (3, .saved),
-      (4, (.force 2 10 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (14, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ]))),
-      (5, (.force 10 2 (.branch 15 [
-        (1, (.force 3 18 (.force 11 16 (.force 7 6 (.force 8 13 (.force 4 9 (.fork 20 22 24))))))),
-        (3, (.force 16 11 (.fork 20 21 22))),
-        (4, (.force 3 18 (.force 16 11 (.fork 20 21 22)))),
-        (6, (.force 3 18 (.force 16 11 (.fork 20 21 22)))),
-        (7, (.force 3 18 (.force 16 11 (.fork 20 21 22)))),
-        (8, (.force 3 18 (.force 16 11 (.fork 20 21 22)))),
-        (9, (.force 3 18 (.force 11 16 (.force 13 1 (.fork 7 6 8))))),
-        (11, (.force 18 3 (.force 20 22 (.force 4 24 (.force 16 21 (.force 19 1 (.force 13 14 (.fork 8 6 7)))))))),
-        (13, (.force 3 18 (.force 16 11 (.fork 20 21 22)))),
-        (14, (.force 3 18 (.force 11 16 (.force 13 1 (.fork 7 6 8))))),
-        (16, (.force 18 3 (.force 22 20 (.force 14 24 (.force 13 19 (.fork 8 7 9)))))),
-        (18, (.force 16 11 (.fork 20 21 22))),
-        (19, (.force 3 18 (.force 16 11 (.fork 20 21 22)))),
-        (20, (.force 3 18 (.force 11 16 (.force 13 1 (.fork 7 6 8))))),
-        (21, (.force 3 18 (.force 11 16 (.force 22 20 (.force 13 1 (.fork 7 6 8)))))),
-        (22, (.force 16 11 (.force 18 3 (.force 8 6 (.force 20 21 (.force 24 4 (.force 19 23 (.fork 13 7 14)))))))),
-        (23, (.force 16 11 (.fork 20 21 22))),
-        (24, (.force 3 18 (.force 11 16 (.force 13 1 (.fork 7 6 8)))))
-      ]))),
-      (6, (.branch 24 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.force 20 4 (.fork 22 10 14))),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.force 10 2 (.fork 22 14 20))),
-        (5, (.force 4 20 (.fork 2 10 14))),
-        (7, (.force 2 10 (.fork 4 14 20))),
-        (8, (.force 2 10 (.fork 4 14 20))),
-        (9, (.force 2 10 (.fork 4 14 20))),
-        (10, (.force 4 20 (.fork 14 2 22))),
-        (11, (.force 4 20 (.fork 2 10 14))),
-        (13, (.force 2 10 (.fork 4 14 20))),
-        (14, (.force 10 2 (.fork 20 4 22))),
-        (15, (.force 2 10 (.fork 4 14 20))),
-        (16, (.force 2 10 (.fork 4 14 20))),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (19, (.force 2 10 (.fork 4 14 20))),
-        (20, (.force 2 10 (.fork 14 4 22))),
-        (21, (.force 2 10 (.fork 4 14 20))),
-        (22, (.force 2 10 (.fork 4 14 20))),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (7, (.branch 24 [
-        (1, (.force 2 10 (.fork 4 14 20))),
-        (2, (.force 20 4 (.fork 22 10 14))),
-        (3, (.force 2 10 (.fork 4 14 20))),
-        (4, (.force 10 2 (.fork 22 14 20))),
-        (5, .saved),
-        (6, (.force 2 10 (.fork 4 14 20))),
-        (8, (.force 2 10 (.fork 4 14 20))),
-        (9, .saved),
-        (10, (.force 4 20 (.fork 14 2 22))),
-        (11, (.force 2 10 (.fork 4 14 20))),
-        (13, (.force 2 10 (.fork 4 14 20))),
-        (14, (.force 10 2 (.fork 20 4 22))),
-        (15, .saved),
-        (16, (.force 2 10 (.fork 4 14 20))),
-        (18, (.force 2 10 (.fork 4 14 20))),
-        (19, .saved),
-        (20, (.force 2 10 (.fork 14 4 22))),
-        (21, (.force 2 10 (.fork 4 14 20))),
-        (22, (.force 2 10 (.fork 4 14 20))),
-        (23, (.force 2 10 (.fork 4 14 20)))
-      ])),
-      (8, (.branch 6 [
-        (1, (.force 10 2 (.fork 11 5 7))),
-        (2, (.force 5 1 (.fork 11 7 10))),
-        (3, (.force 1 5 (.fork 2 7 10))),
-        (4, (.force 1 5 (.fork 2 7 10))),
-        (5, (.force 2 10 (.fork 7 1 11))),
-        (7, (.force 5 1 (.fork 10 2 11))),
-        (9, (.force 1 5 (.fork 2 7 10))),
-        (10, (.force 1 5 (.fork 7 2 11))),
-        (11, (.force 1 5 (.fork 2 7 10))),
-        (13, (.force 1 5 (.fork 2 7 10))),
-        (14, (.force 1 5 (.fork 2 7 10))),
-        (15, (.force 1 5 (.fork 7 2 11))),
-        (16, (.force 1 5 (.fork 2 7 10))),
-        (18, (.force 1 5 (.fork 2 7 10))),
-        (19, (.force 1 5 (.fork 2 7 10))),
-        (20, (.force 2 10 (.fork 1 5 7))),
-        (21, (.force 1 5 (.fork 2 7 10))),
-        (22, (.force 1 5 (.fork 2 7 10))),
-        (23, (.force 2 10 (.fork 1 5 7))),
-        (24, (.force 1 5 (.fork 2 7 10)))
-      ])),
-      (9, (.force 2 10 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (4, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (14, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ]))),
-      (10, .saved),
-      (11, (.branch 4 [
-        (1, (.fork 2 10 14)),
-        (2, .saved),
-        (3, (.fork 2 10 14)),
-        (5, (.fork 2 10 14)),
-        (6, (.fork 2 10 14)),
-        (7, (.fork 2 10 14)),
-        (8, (.fork 2 10 14)),
-        (9, (.fork 2 10 14)),
-        (10, (.force 14 2 (.fork 24 20 22))),
-        (13, (.fork 2 10 14)),
-        (14, (.force 10 2 (.fork 20 22 24))),
-        (15, (.fork 2 10 14)),
-        (16, (.fork 2 10 14)),
-        (18, (.fork 2 10 14)),
-        (19, (.fork 2 10 14)),
-        (20, (.fork 2 10 14)),
-        (21, (.fork 2 10 14)),
-        (22, (.fork 2 10 14)),
-        (23, (.fork 2 10 14)),
-        (24, (.fork 2 10 14))
-      ])),
-      (13, .saved),
-      (14, (.force 2 10 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (4, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ]))),
-      (15, .saved),
-      (16, .saved),
-      (18, .saved),
-      (19, (.force 2 10 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (4, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (14, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ]))),
-      (20, (.force 2 10 (.force 4 14 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ])))),
-      (21, (.force 2 10 (.force 14 4 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.force 22 24 (.fork 6 1 11))),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (22, (.branch 16 [
-          (1, (.fork 8 3 13)),
-          (3, (.fork 6 1 11)),
-          (5, (.fork 6 1 11)),
-          (6, (.fork 8 3 13)),
-          (8, (.fork 6 1 11)),
-          (9, (.fork 6 1 11)),
-          (11, (.fork 8 3 13)),
-          (13, (.fork 6 1 11)),
-          (15, (.fork 6 1 11)),
-          (18, (.branch 23 [
-            (1, (.fork 8 3 13)),
-            (3, (.fork 6 1 11)),
-            (5, (.fork 6 1 11)),
-            (6, (.fork 8 3 13)),
-            (8, (.fork 6 1 11)),
-            (9, (.fork 6 1 11)),
-            (11, (.fork 8 3 13)),
-            (13, (.fork 6 1 11)),
-            (15, (.fork 6 1 11)),
-            (19, (.fork 6 1 11)),
-            (20, (.fork 6 1 11)),
-            (24, (.fork 6 1 11))
-          ])),
-          (19, (.fork 6 1 11)),
-          (20, (.fork 6 1 11)),
-          (23, (.branch 18 [
-            (1, (.fork 8 3 6)),
-            (3, (.fork 6 1 8)),
-            (5, (.fork 6 1 8)),
-            (6, (.fork 3 8 15)),
-            (8, (.fork 6 1 11)),
-            (9, (.fork 6 1 8)),
-            (11, (.fork 13 8 19)),
-            (13, (.force 11 6 (.fork 3 8 15))),
-            (15, (.fork 6 1 8)),
-            (19, (.fork 6 1 8)),
-            (20, (.fork 6 1 8)),
-            (24, (.fork 6 1 8))
-          ])),
-          (24, (.fork 6 1 11))
-        ])),
-        (23, (.fork 6 1 11)),
-        (24, (.fork 6 1 11))
-      ])))),
-      (22, (.force 2 10 .saved)),
-      (23, (.force 2 10 (.force 14 4 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.force 22 24 (.branch 19 [
-          (1, (.fork 8 3 13)),
-          (3, (.fork 6 1 11)),
-          (5, (.fork 6 1 11)),
-          (6, (.fork 8 3 13)),
-          (8, (.fork 6 1 11)),
-          (9, (.fork 6 1 11)),
-          (11, (.fork 8 3 13)),
-          (13, (.fork 6 1 11)),
-          (15, (.fork 6 1 11)),
-          (16, (.fork 6 1 11)),
-          (20, (.fork 6 1 11)),
-          (21, (.fork 6 1 11))
-        ]))),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.branch 18 [
-          (1, (.fork 3 8 15)),
-          (3, (.fork 6 1 11)),
-          (5, (.fork 3 8 15)),
-          (6, (.fork 3 8 15)),
-          (8, (.fork 6 1 11)),
-          (9, (.fork 3 8 15)),
-          (11, (.fork 3 8 15)),
-          (13, (.fork 3 8 15)),
-          (15, (.fork 6 1 11)),
-          (16, (.branch 21 [
-            (1, (.force 19 13 (.fork 3 8 15))),
-            (3, (.fork 6 1 11)),
-            (5, (.fork 3 8 15)),
-            (6, (.fork 3 8 15)),
-            (8, (.fork 6 1 11)),
-            (9, (.fork 3 8 15)),
-            (11, (.force 15 3 (.fork 13 8 19))),
-            (13, (.fork 3 8 15)),
-            (15, (.force 11 6 (.fork 8 3 13))),
-            (19, (.force 1 6 (.fork 3 8 15))),
-            (20, (.fork 3 8 15)),
-            (24, (.fork 3 8 15))
-          ])),
-          (19, (.fork 3 8 15)),
-          (20, (.fork 3 8 15)),
-          (21, (.branch 16 [
-            (1, (.fork 8 3 6)),
-            (3, (.fork 6 1 8)),
-            (5, (.fork 6 1 8)),
-            (6, (.fork 3 8 15)),
-            (8, (.fork 6 1 11)),
-            (9, (.fork 6 1 8)),
-            (11, (.fork 13 8 19)),
-            (13, (.force 11 6 (.fork 3 8 15))),
-            (15, (.fork 6 1 8)),
-            (19, (.fork 6 1 8)),
-            (20, (.fork 6 1 8)),
-            (24, (.fork 6 1 8))
-          ])),
-          (24, (.fork 3 8 15))
-        ])),
-        (24, (.fork 6 1 11))
-      ])))),
-      (24, (.force 2 10 (.force 4 14 (.branch 7 [
-        (1, (.fork 8 3 13)),
-        (3, (.fork 6 1 11)),
-        (5, (.fork 6 1 11)),
-        (6, (.fork 8 3 13)),
-        (8, (.fork 6 1 11)),
-        (9, (.fork 6 1 11)),
-        (11, (.fork 8 3 13)),
-        (13, (.fork 6 1 11)),
-        (15, (.fork 6 1 11)),
-        (16, (.fork 6 1 11)),
-        (18, (.fork 6 1 11)),
-        (19, (.fork 6 1 11)),
-        (20, (.fork 6 1 11)),
-        (21, (.fork 6 1 11)),
-        (22, (.fork 6 1 11)),
-        (23, (.fork 6 1 11))
-      ]))))
-    ]) (by decide +kernel)
-
-theorem seedWin17 : Winning 4096 131072 := gamePos22210.wins
-
-end SquareAchievementPort
-
-namespace SquareAchievementPort
-open OMA.S_opg_a_game_on_an_n_x_n_grid
-
-theorem singleton_square_free (c : Cell 5) : ¬ HasSquare {c} := by
-  rintro ⟨i,j,k,l,_,hkl,_,h00,h01,_⟩
-  have he : (i,k) = (i,l) := (Finset.mem_singleton.mp h00).trans (Finset.mem_singleton.mp h01).symm
-  exact hkl.ne (congrArg Prod.snd he)
-
-theorem region_zero : region 0 = ∅ := by decide +kernel
-
-theorem region_pow {s : ℕ} (h : s < 25) : region (2^s) = {vertex s} := by
-  have hm := region_mark (a := 0) h
-  simpa [mark,region_zero] using hm
-
-theorem representative_wins (s : Fin 25) (hs : s ∈ representatives) :
-    FirstForcesWin 5 true {vertex 12} {vertex s.val} := by
-  have h : Winning (2^12) (2^s.val) := by
-    simp only [representatives,List.mem_cons,List.not_mem_nil,or_false] at hs
-    rcases hs with rfl | rfl | rfl | rfl | rfl
-    · exact seedWin0
-    · exact seedWin5
-    · exact seedWin10
-    · exact seedWin18
-    · exact seedWin17
-  rw [Winning,region_pow (by decide : 12 < 25),region_pow s.isLt] at h
-  exact from_reid h _ _ rfl rfl (singleton_square_free _) (singleton_square_free _)
+    obtain ⟨q, hq, hb⟩ := List.any_eq_true.mp h
+    obtain ⟨x₁, x₂, y₁, y₂, h1, h2, h3, e1, e2, e3, e4⟩ := quads_sound q hq
+    simp only [Bool.and_eq_true] at hb
+    exact ⟨x₁, x₂, y₁, y₂, h1, h2, h3, mem_toFS.2 (e1 ▸ hb.1.1.1), mem_toFS.2 (e2 ▸ hb.1.1.2),
+      mem_toFS.2 (e3 ▸ hb.1.2), mem_toFS.2 (e4 ▸ hb.2)⟩
+  · rintro ⟨x₁, x₂, y₁, y₂, h1, h2, h3, m1, m2, m3, m4⟩
+    refine List.any_eq_true.mpr ⟨_, quads_complete _ _ _ _ h1 h2 h3, ?_⟩
+    simp only [Bool.and_eq_true]
+    exact ⟨⟨⟨mem_toFS.1 m1, mem_toFS.1 m2⟩, mem_toFS.1 m3⟩, mem_toFS.1 m4⟩
+
+theorem not_sq {m : ℕ} (h : sqB m = false) : ¬ HasSquare (toFS m) := by
+  rw [← sqB_iff, h]; decide
+
+/-- Cell `i` is on the board and unmarked. -/
+def free (f s i : ℕ) : Bool := decide (i < 25) && !f.testBit i && !s.testBit i
+
+theorem unocc_of_free {f s i : ℕ} (h : free f s i = true) :
+    i < 25 ∧ Unoccupied (cellOf i) (toFS f) (toFS s) := by
+  simp only [free, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h
+  obtain ⟨⟨hi, hf⟩, hs⟩ := h
+  refine ⟨hi, ?_, ?_⟩ <;> rw [mem_toFS, idx_cellOf hi] <;> simp [hf, hs]
+
+theorem free_of_unocc {f s : ℕ} {c : Cell 5} (h : Unoccupied c (toFS f) (toFS s)) :
+    free f s (idx c) = true := by
+  obtain ⟨hf, hs⟩ := h
+  rw [mem_toFS] at hf hs
+  have hlt : idx c < 25 := by
+    have key : ∀ c : Cell 5, idx c < 25 := by decide
+    exact key c
+  simp [free, hlt, hf, hs]
+
+/-- A cell completing a square for the first player, if a quick scan finds one. -/
+def threat (f : ℕ) (q : ℕ × ℕ × ℕ × ℕ) : Option ℕ :=
+  let a := f.testBit q.1
+  let b := f.testBit q.2.1
+  let c := f.testBit q.2.2.1
+  let d := f.testBit q.2.2.2
+  if a then
+    if b then
+      if c then (if d then none else some q.2.2.2)
+      else if d then some q.2.2.1 else none
+    else if c && d then some q.2.1 else none
+  else if b && c && d then some q.1 else none
+
+/-- Replies that would complete a square. The list depends only on one
+player's marks, so the same computation serves for every reply to a move. -/
+def wins (s : ℕ) := quads.filterMap (threat s)
+
+theorem distinct_corners : ∀ q ∈ quads, q.1 ≠ q.2.1 ∧ q.1 ≠ q.2.2.1 ∧
+    q.1 ≠ q.2.2.2 ∧ q.2.1 ≠ q.2.2.1 ∧ q.2.1 ≠ q.2.2.2 ∧ q.2.2.1 ≠ q.2.2.2 := by
+  unfold quads
+  decide
+
+theorem safe_reply {s d : ℕ} (hs : sqB s = false) (hd : d ∉ wins s) :
+    sqB (s ||| 2 ^ d) = false := by
+  apply Bool.eq_false_iff.mpr
+  intro bad
+  obtain ⟨q, hq, hb⟩ := List.any_eq_true.mp bad
+  have hn : ¬(s.testBit q.1 && s.testBit q.2.1 && s.testBit q.2.2.1 &&
+      s.testBit q.2.2.2) = true := by
+    intro hc
+    have he : sqB s = true := List.any_eq_true.mpr ⟨q, hq, hc⟩
+    simp [hs] at he
+  apply hd
+  refine List.mem_filterMap.mpr ⟨q, hq, ?_⟩
+  have hdist := distinct_corners q hq
+  simp only [Nat.testBit_or, Nat.testBit_two_pow, Bool.and_eq_true,
+    Bool.or_eq_true, decide_eq_true_eq] at hn hb
+  unfold threat
+  grind
+
+theorem win_sound {g d : ℕ} (h : d ∈ wins g) : sqB (g ||| 2 ^ d) = true := by
+  obtain ⟨q, hq, hd⟩ := List.mem_filterMap.mp h
+  refine List.any_eq_true.mpr ⟨q, hq, ?_⟩
+  simp only [Nat.testBit_or, Nat.testBit_two_pow, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
+  unfold threat at hd
+  grind
+
+/-- With an immediate threat, only the blocking reply needs a continuation.
+If there is another distinct threat, that reply loses immediately too. -/
+theorem threat_sound {g s a : ℕ} {rest : List ℕ}
+    (he : (wins g).filter (free g s) = a :: rest) (hn : (wins s).any (free g s) = false)
+    (hg : sqB g = false) (hs : sqB s = false)
+    (cont : (rest.any fun b => a != b) = true ∨
+       FirstForcesWin 5 true (toFS g) (toFS (s ||| 2 ^ a))) :
+    FirstForcesWin 5 false (toFS g) (toFS s) := by
+  obtain ⟨hwa, hsa⟩ := List.mem_filter.mp (show a ∈ (wins g).filter (free g s) by rw [he]; simp)
+  refine .secondMove (not_sq hg) (not_sq hs) ⟨_, (unocc_of_free hsa).2⟩ ?_
+  intro cell hc
+  have hd := free_of_unocc hc
+  have hlt := (unocc_of_free hd).1
+  have hsafe : idx cell ∉ wins s := by
+    intro bad
+    have ht : (wins s).any (free g s) = true := List.any_eq_true.mpr ⟨_, bad, hd⟩
+    simp [ht] at hn
+  have hss := safe_reply hs hsafe
+  rw [← cellOf_idx cell, ← toFS_or hlt]
+  have close : ∀ c, free g s c = true → c ≠ idx cell → sqB (g ||| 2 ^ c) = true →
+      FirstForcesWin 5 true (toFS g) (toFS (s ||| 2 ^ idx cell)) := by
+    intro c hcf hne hwin
+    have hf' : free g (s ||| 2 ^ idx cell) c = true := by
+      simpa [free, Nat.testBit_or, Nat.testBit_two_pow, hne, Ne.symm hne] using hcf
+    obtain ⟨hi, hu⟩ := unocc_of_free hf'
+    refine .firstMove (not_sq hg) (not_sq hss) hu ?_
+    rw [← toFS_or hi]
+    exact .won ((sqB_iff _).mp hwin) (not_sq hss)
+  by_cases h : a = idx cell
+  · rcases cont with hdbl | hcont
+    · obtain ⟨b, hbr, hab⟩ := List.any_eq_true.mp hdbl
+      obtain ⟨hwb, hsb⟩ := List.mem_filter.mp (show b ∈ (wins g).filter (free g s) by rw [he]; simp [hbr])
+      exact close b hsb (by simpa [h, ne_comm] using hab) (win_sound hwb)
+    · rwa [← h]
+  · exact close a hsa h (win_sound hwa)
+
+/-- One second-player reply, threading the certificate. -/
+def reply (k : ℕ → List ℕ → Option (List ℕ)) (f s : ℕ) (acc : Option (List ℕ)) (d : ℕ) :
+    Option (List ℕ) :=
+  acc.bind fun cert =>
+    if free f s d then (if d ∈ wins s then none else k (s ||| 2 ^ d) cert) else some cert
+
+/-- Checks that the first player, to move at `(f, s)`, wins by the certificate. -/
+def check : ℕ → ℕ → ℕ → List ℕ → Option (List ℕ)
+  | 0, _, _, _ => none
+  | fuel + 1, f, s, cert =>
+    match (wins f).filter (free f s) with
+    | _ :: _ => some cert
+    | [] =>
+      match cert with
+      | [] => none
+      | c :: rest =>
+        if free f s c then
+          match (wins (f ||| 2 ^ c)).filter (free (f ||| 2 ^ c) s) with
+          | a :: others =>
+            if (wins s).any (free (f ||| 2 ^ c) s) then none
+            else if others.any (fun b => a != b) then some rest
+            else check fuel (f ||| 2 ^ c) (s ||| 2 ^ a) rest
+          | [] =>
+            if (List.range 25).any (free (f ||| 2 ^ c) s) then
+              (List.range 25).foldl (reply (check fuel (f ||| 2 ^ c)) (f ||| 2 ^ c) s) (some rest)
+            else none
+        else none
+
+theorem foldl_reply (k : ℕ → List ℕ → Option (List ℕ)) (f s : ℕ) :
+    ∀ (l : List ℕ) (acc : Option (List ℕ)) (r : List ℕ), l.foldl (reply k f s) acc = some r →
+      (∃ a, acc = some a) ∧ ∀ d ∈ l, free f s d = true →
+        d ∉ wins s ∧ ∃ cert r', k (s ||| 2 ^ d) cert = some r' := by
+  intro l
+  induction l with
+  | nil => intro acc r h; exact ⟨⟨r, h⟩, by simp⟩
+  | cons d l ih =>
+    intro acc r h
+    obtain ⟨⟨a, ha⟩, hl⟩ := ih _ _ h
+    obtain ⟨cert, rfl⟩ : ∃ cert, acc = some cert := by
+      cases acc with
+      | none => simp [reply] at ha
+      | some cert => exact ⟨cert, rfl⟩
+    refine ⟨⟨cert, rfl⟩, ?_⟩
+    intro d' hd' hfree
+    rcases List.mem_cons.mp hd' with rfl | hd'
+    · simp only [reply, Option.bind_some, hfree, if_true] at ha
+      split at ha
+      · simp at ha
+      · exact ⟨by assumption, cert, a, by simpa using ha⟩
+    · exact hl d' hd' hfree
+
+theorem check_sound : ∀ (fuel f s : ℕ) (cert r : List ℕ), check fuel f s cert = some r →
+    sqB f = false → sqB s = false → FirstForcesWin 5 true (toFS f) (toFS s) := by
+  intro fuel
+  induction fuel with
+  | zero => intro f s cert r h; simp [check] at h
+  | succ fuel ih =>
+    intro f s cert r h hf hs
+    have hwin : ∀ c, free f s c = true → sqB (f ||| 2 ^ c) = true →
+        FirstForcesWin 5 true (toFS f) (toFS s) := by
+      intro c hc hsq
+      obtain ⟨hi, hu⟩ := unocc_of_free hc
+      refine FirstForcesWin.firstMove (not_sq hf) (not_sq hs) hu ?_
+      rw [← toFS_or hi]
+      exact FirstForcesWin.won ((sqB_iff _).1 hsq) (not_sq hs)
+    unfold check at h
+    split at h
+    · rename_i c rest heq
+      have hm : c ∈ (wins f).filter (free f s) := by rw [heq]; simp
+      exact hwin c (List.mem_filter.mp hm).2 (win_sound (List.mem_filter.mp hm).1)
+    · rename_i hnone
+      split at h
+      · simp at h
+      · rename_i c rest
+        split at h
+        · rename_i hc
+          obtain ⟨hi, hu⟩ := unocc_of_free hc
+          have hf' : sqB (f ||| 2 ^ c) = false := by
+            apply safe_reply hf
+            intro hm
+            have hin : c ∈ (wins f).filter (free f s) := List.mem_filter.mpr ⟨hm, hc⟩
+            simp [hnone] at hin
+          refine FirstForcesWin.firstMove (not_sq hf) (not_sq hs) hu ?_
+          rw [← toFS_or hi]
+          split at h
+          · rename_i a others he
+            split at h
+            · contradiction
+            rename_i hn
+            refine threat_sound he (by simpa using hn) hf' hs ?_
+            split at h
+            · exact Or.inl (by assumption)
+            · have ha : free (f ||| 2 ^ c) s a = true :=
+                (List.mem_filter.mp (show a ∈ (wins (f ||| 2 ^ c)).filter (free (f ||| 2 ^ c) s) by rw [he]; simp)).2
+              right
+              exact ih _ _ _ _ h hf' (safe_reply hs fun bad => hn (List.any_eq_true.mpr ⟨a, bad, ha⟩))
+          split at h
+          · rename_i hex
+            refine FirstForcesWin.secondMove (not_sq hf') (not_sq hs) ?_ ?_
+            · obtain ⟨d, -, hd⟩ := List.any_eq_true.mp hex
+              exact ⟨_, (unocc_of_free hd).2⟩
+            · intro cell hcell
+              have hfr := free_of_unocc hcell
+              have hlt : idx cell < 25 := by
+                simp only [free, Bool.and_eq_true, decide_eq_true_eq] at hfr; exact hfr.1.1
+              obtain ⟨-, hall⟩ := foldl_reply _ _ _ _ _ _ h
+              obtain ⟨hsq', cert', r', hk⟩ := hall (idx cell) (List.mem_range.2 hlt) hfr
+              have := ih _ _ _ _ hk hf' (safe_reply hs hsq')
+              rwa [toFS_or hlt, cellOf_idx] at this
+          · simp at h
+        · simp at h
+
+/-- Reads a chunk: base-32 digits, least significant first, below a leading 1. -/
+def decode : ℕ → ℕ → List ℕ
+  | 0, _ => []
+  | k + 1, n => if n ≤ 1 then [] else n % 32 :: decode k (n / 32)
+
+theorem toFS_pow {i : ℕ} (hi : i < 25) : toFS (2 ^ i) = insert (cellOf i) ∅ := by
+  have h := toFS_or (m := 0) hi
+  rwa [Nat.zero_or, toFS_zero] at h
+
+/-- The centre. -/
+def c12 : Cell 5 := cellOf 12
+
+/-- After the opening at the centre and the reply `d`, the first player wins. -/
+def P (d : Cell 5) : Prop := FirstForcesWin 5 true (insert c12 ∅) (insert d ∅)
+
+/-- A position with the first player to move, represented by the two bit masks. -/
+def W (f s : ℕ) : Prop := FirstForcesWin 5 true (toFS f) (toFS s)
+
+/-- A small subtree is checked in a single kernel computation. -/
+theorem leaf {f s : ℕ} (n : ℕ)
+    (h : (check 12 f s (decode 801 n)).isSome = true)
+    (hf : sqB f = false) (hs : sqB s = false) : W f s := by
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp h
+  exact check_sound 12 _ _ _ x hx hf hs
+
+/-- A continuation for one of the opponent's 25 possible reply cells. -/
+def After (g s d : ℕ) : Prop := free g s d = true → W g (s ||| 2 ^ d)
+
+theorem blocked {g s d : ℕ} (h : free g s d = false) : After g s d := by
+  simp [After, h]
+
+theorem play {f s : ℕ} (c : ℕ) (hc : free f s c = true)
+    (hf : sqB f = false) (hs : sqB s = false) (hg : sqB (f ||| 2 ^ c) = false)
+    (hex : (List.range 25).any (free (f ||| 2 ^ c) s) = true)
+    (h0 : After (f ||| 2 ^ c) s 0) (h1 : After (f ||| 2 ^ c) s 1)
+    (h2 : After (f ||| 2 ^ c) s 2) (h3 : After (f ||| 2 ^ c) s 3)
+    (h4 : After (f ||| 2 ^ c) s 4) (h5 : After (f ||| 2 ^ c) s 5)
+    (h6 : After (f ||| 2 ^ c) s 6) (h7 : After (f ||| 2 ^ c) s 7)
+    (h8 : After (f ||| 2 ^ c) s 8) (h9 : After (f ||| 2 ^ c) s 9)
+    (h10 : After (f ||| 2 ^ c) s 10) (h11 : After (f ||| 2 ^ c) s 11)
+    (h12 : After (f ||| 2 ^ c) s 12) (h13 : After (f ||| 2 ^ c) s 13)
+    (h14 : After (f ||| 2 ^ c) s 14) (h15 : After (f ||| 2 ^ c) s 15)
+    (h16 : After (f ||| 2 ^ c) s 16) (h17 : After (f ||| 2 ^ c) s 17)
+    (h18 : After (f ||| 2 ^ c) s 18) (h19 : After (f ||| 2 ^ c) s 19)
+    (h20 : After (f ||| 2 ^ c) s 20) (h21 : After (f ||| 2 ^ c) s 21)
+    (h22 : After (f ||| 2 ^ c) s 22) (h23 : After (f ||| 2 ^ c) s 23)
+    (h24 : After (f ||| 2 ^ c) s 24) : W f s := by
+  obtain ⟨hi, hu⟩ := unocc_of_free hc
+  refine FirstForcesWin.firstMove (not_sq hf) (not_sq hs) hu ?_
+  rw [← toFS_or hi]
+  refine FirstForcesWin.secondMove (not_sq hg) (not_sq hs) ?_ ?_
+  · obtain ⟨d, -, hd⟩ := List.any_eq_true.mp hex
+    exact ⟨_, (unocc_of_free hd).2⟩
+  · intro cell hcell
+    have hfr := free_of_unocc hcell
+    have hall : ∀ d : ℕ, d < 25 → After (f ||| 2 ^ c) s d := by
+      intro d hd
+      interval_cases d
+      · exact h0
+      · exact h1
+      · exact h2
+      · exact h3
+      · exact h4
+      · exact h5
+      · exact h6
+      · exact h7
+      · exact h8
+      · exact h9
+      · exact h10
+      · exact h11
+      · exact h12
+      · exact h13
+      · exact h14
+      · exact h15
+      · exact h16
+      · exact h17
+      · exact h18
+      · exact h19
+      · exact h20
+      · exact h21
+      · exact h22
+      · exact h23
+      · exact h24
+    have hlt : idx cell < 25 := by
+      simp only [free, Bool.and_eq_true, decide_eq_true_eq] at hfr
+      exact hfr.1.1
+    have hw := hall (idx cell) hlt hfr
+    unfold W at hw
+    rwa [toFS_or hlt, cellOf_idx] at hw
+
+theorem position {r : ℕ} (hr : r < 25) (hw : W (2 ^ 12) (2 ^ r)) : P (cellOf r) := by
+  unfold W at hw
+  rwa [toFS_pow (by decide), toFS_pow hr] at hw
+
+/-- Rotation by a quarter turn. -/
+def rot (c : Cell 5) : Cell 5 := (c.2, c.1.rev)
+
+/-- The inverse rotation. -/
+def rot' (c : Cell 5) : Cell 5 := (c.2.rev, c.1)
+
+/-- Reflection in the main diagonal. -/
+def tr (c : Cell 5) : Cell 5 := (c.2, c.1)
+
+theorem hasSquare_rot {f : Finset (Cell 5)} (h : HasSquare f) : HasSquare (f.image rot) := by
+  obtain ⟨x₁, x₂, y₁, y₂, hx, hy, hd, h11, h12, h21, h22⟩ := h
+  refine ⟨y₁, y₂, x₂.rev, x₁.rev, hy, ?_, ?_, Finset.mem_image.2 ⟨_, h21, rfl⟩,
+    Finset.mem_image.2 ⟨_, h11, rfl⟩, Finset.mem_image.2 ⟨_, h22, rfl⟩,
+    Finset.mem_image.2 ⟨_, h12, rfl⟩⟩
+  · rw [Fin.lt_def] at hx ⊢; simp only [Fin.val_rev]; omega
+  · rw [Fin.lt_def] at hx; simp only [Fin.val_rev]; omega
+
+theorem hasSquare_rot' {f : Finset (Cell 5)} (h : HasSquare f) : HasSquare (f.image rot') := by
+  obtain ⟨x₁, x₂, y₁, y₂, hx, hy, hd, h11, h12, h21, h22⟩ := h
+  refine ⟨y₂.rev, y₁.rev, x₁, x₂, ?_, hx, ?_, Finset.mem_image.2 ⟨_, h12, rfl⟩,
+    Finset.mem_image.2 ⟨_, h22, rfl⟩, Finset.mem_image.2 ⟨_, h11, rfl⟩,
+    Finset.mem_image.2 ⟨_, h21, rfl⟩⟩
+  · rw [Fin.lt_def] at hy ⊢; simp only [Fin.val_rev]; omega
+  · rw [Fin.lt_def] at hy; simp only [Fin.val_rev]; omega
+
+theorem hasSquare_tr {f : Finset (Cell 5)} (h : HasSquare f) : HasSquare (f.image tr) := by
+  obtain ⟨x₁, x₂, y₁, y₂, hx, hy, hd, h11, h12, h21, h22⟩ := h
+  exact ⟨y₁, y₂, x₁, x₂, hy, hx, hd.symm, Finset.mem_image.2 ⟨_, h11, rfl⟩,
+    Finset.mem_image.2 ⟨_, h21, rfl⟩, Finset.mem_image.2 ⟨_, h12, rfl⟩,
+    Finset.mem_image.2 ⟨_, h22, rfl⟩⟩
+
+/-- A winning derivation moves along any square-preserving bijection of the board. -/
+theorem ffw_map (g h : Cell 5 → Cell 5) (hgh : ∀ c, h (g c) = c) (hhg : ∀ c, g (h c) = c)
+    (hg : ∀ f : Finset (Cell 5), HasSquare f → HasSquare (f.image g))
+    (hh : ∀ f : Finset (Cell 5), HasSquare f → HasSquare (f.image h))
+    {t : Bool} {f s : Finset (Cell 5)} (hw : FirstForcesWin 5 t f s) :
+    FirstForcesWin 5 t (f.image g) (s.image g) := by
+  have back : ∀ f : Finset (Cell 5), HasSquare (f.image g) → HasSquare f := by
+    intro f H
+    have := hh _ H
+    rwa [Finset.image_image, show h ∘ g = id from funext hgh, Finset.image_id] at this
+  have mem : ∀ (c : Cell 5) (f : Finset (Cell 5)), g c ∈ f.image g → c ∈ f := by
+    intro c f hm
+    obtain ⟨a, ha, he⟩ := Finset.mem_image.1 hm
+    have : a = c := by rw [← hgh a, he, hgh]
+    exact this ▸ ha
+  induction hw with
+  | won hf hs => exact .won (hg _ hf) (fun H => hs (back _ H))
+  | firstMove hf hs hc _ ih =>
+    rw [Finset.image_insert] at ih
+    exact .firstMove (fun H => hf (back _ H)) (fun H => hs (back _ H))
+      ⟨fun hm => hc.1 (mem _ _ hm), fun hm => hc.2 (mem _ _ hm)⟩ ih
+  | secondMove hf hs hex _ ih =>
+    refine .secondMove (fun H => hf (back _ H)) (fun H => hs (back _ H)) ?_ ?_
+    · obtain ⟨c, hc⟩ := hex
+      exact ⟨g c, fun hm => hc.1 (mem _ _ hm), fun hm => hc.2 (mem _ _ hm)⟩
+    · intro cell hcell
+      have hc' : Unoccupied (h cell) _ _ :=
+        ⟨fun hm => hcell.1 (Finset.mem_image.2 ⟨_, hm, hhg cell⟩),
+          fun hm => hcell.2 (Finset.mem_image.2 ⟨_, hm, hhg cell⟩)⟩
+      have := ih (h cell) hc'
+      rwa [Finset.image_insert, hhg] at this
+
+theorem P_rot (d : Cell 5) (hd : P d) : P (rot d) := by
+  have := ffw_map rot rot' (fun c => by simp [rot, rot']) (fun c => by simp [rot, rot'])
+    (fun _ => hasSquare_rot) (fun _ => hasSquare_rot') hd
+  simpa [Finset.image_insert, P, show rot c12 = c12 from by decide] using this
+
+theorem P_tr (d : Cell 5) (hd : P d) : P (tr d) := by
+  have := ffw_map tr tr (fun c => rfl) (fun c => rfl)
+    (fun _ => hasSquare_tr) (fun _ => hasSquare_tr) hd
+  simpa [Finset.image_insert, P, show tr c12 = c12 from by decide] using this
+
+/- The five strategies branch first at the largest subtrees. Each remaining leaf
+is a separate certificate, so the kernel may discard its reduction cache before
+checking the next leaf. Child suffixes give the reply cells in order. -/
+set_option maxHeartbeats 0 in
+theorem w24_0 : W 4100 16777217 :=
+  leaf 0x1318c6318c63190631906320e4 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_1 : W 4100 16777218 :=
+  leaf 0x283a0e83a0e83a0e83a0e83a0eb51ce739ce739ce419cee739ce739ce93a4e939cd39dcd3a10741d6a82d483a0eb520e6 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_3 : W 4100 16777224 :=
+  leaf 0x2739ce739ce739c2039cf05a8e75a8e6 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_4 : W 4100 16777232 :=
+  leaf 0x1318c6318c6318c831906320e0 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_5 : W 4100 16777248 :=
+  leaf 0x26318c6318c63190631906320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_0 : W 4356 16777281 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_1 : W 4356 16777282 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_3 : W 4356 16777288 :=
+  leaf 0x5cd (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_4 : W 4356 16777296 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_5 : W 4356 16777312 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_7 : W 4356 16777408 :=
+  leaf 0x2d739a421084211525294a52a4a52952b1084235a4225cd6bad0539ae6da0ab414e6b9b06ae1082a4a5294a5494a52a56842165421084215736d2839ae6b9b1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_9 : W 4356 16777792 :=
+  leaf 0x4e739ce739cf15aa318bd518d1518c6318c6073c1ab8420a9294a529525294a95a108595084210844e76b5ad835ad835b06b5ad89cf5 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_10 : W 4356 16778304 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_11 : W 4356 16779328 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_13 : W 4356 16785472 :=
+  leaf 0x483 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_14 : W 4356 16793664 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_15 : W 4356 16810048 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_16 : W 4356 16842816 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_17 : W 4356 16908352 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_18 : W 4356 17039424 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_19 : W 4356 17301568 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_20 : W 4356 17825856 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_21 : W 4356 18874432 :=
+  leaf 0x8c6318c6318c631906768c69 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_22 : W 4356 20971584 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_6_23 : W 4356 25165888 :=
+  leaf 0x27 (by decide +kernel) (by decide) (by decide)
+
+theorem w24_6 : W 4100 16777280 :=
+  play 8 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w24_6_0) (fun _ => w24_6_1) (blocked (by decide))
+    (fun _ => w24_6_3) (fun _ => w24_6_4) (fun _ => w24_6_5)
+    (blocked (by decide)) (fun _ => w24_6_7) (blocked (by decide))
+    (fun _ => w24_6_9) (fun _ => w24_6_10) (fun _ => w24_6_11)
+    (blocked (by decide)) (fun _ => w24_6_13) (fun _ => w24_6_14)
+    (fun _ => w24_6_15) (fun _ => w24_6_16) (fun _ => w24_6_17)
+    (fun _ => w24_6_18) (fun _ => w24_6_19) (fun _ => w24_6_20)
+    (fun _ => w24_6_21) (fun _ => w24_6_22) (fun _ => w24_6_23)
+    (blocked (by decide))
+
+set_option maxHeartbeats 0 in
+theorem w24_7 : W 4100 16777344 :=
+  leaf 0x152a128425084a10842108422a5294a52a128421284250842108422a5294a542508425084a1084210846c4 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_8 : W 4100 16777472 :=
+  leaf 0x98c6318c6318d0840c632e8a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_9 : W 4100 16777728 :=
+  leaf 0x139ce721ce739ce741cf059cf43acca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_10 : W 4100 16778240 :=
+  leaf 0x26318c6318c631906320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_11 : W 4100 16779264 :=
+  leaf 0x284210042108422529210842108421084225292108451ae (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_13 : W 4100 16785408 :=
+  leaf 0x98c6318c6318d0840c632e8a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_14 : W 4100 16793600 :=
+  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_15 : W 4100 16809984 :=
+  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_16 : W 4100 16842752 :=
+  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_17 : W 4100 16908288 :=
+  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_18 : W 4100 17039360 :=
+  leaf 0x1344c6318c6319063190631906b18c6320c6320c6320d3318c6318c6319a6720c6320c6320d7318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_19 : W 4100 17301504 :=
+  leaf 0x98c6318c6320c6320c6320d2318c6318c6319a6720c6320c6320d7318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_20 : W 4100 17825792 :=
+  leaf 0x1318c6318c631906320c6320e0 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_21 : W 4100 18874368 :=
+  leaf 0x139ce439ce739ce839cf059cf43acca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_22 : W 4100 20971520 :=
+  leaf 0x26318c6318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w24_23 : W 4100 25165824 :=
+  leaf 0x4c6318c6318c6320c6320c6320d2344c6318c6319063190631906b18c6320c6320c6320d3318c6320c6320c6320c7 (by decide +kernel) (by decide) (by decide)
+
+theorem w24 : W 4096 16777216 :=
+  play 2 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w24_0) (fun _ => w24_1) (blocked (by decide))
+    (fun _ => w24_3) (fun _ => w24_4) (fun _ => w24_5)
+    (fun _ => w24_6) (fun _ => w24_7) (fun _ => w24_8)
+    (fun _ => w24_9) (fun _ => w24_10) (fun _ => w24_11)
+    (blocked (by decide)) (fun _ => w24_13) (fun _ => w24_14)
+    (fun _ => w24_15) (fun _ => w24_16) (fun _ => w24_17)
+    (fun _ => w24_18) (fun _ => w24_19) (fun _ => w24_20)
+    (fun _ => w24_21) (fun _ => w24_22) (fun _ => w24_23)
+    (blocked (by decide))
+
+theorem rep24 : P (cellOf 24) := position (by decide) w24
+
+set_option maxHeartbeats 0 in
+theorem w15_0 : W 20480 32769 :=
+  leaf 0x16b5a48a1ad845ad6b5ad6b68d6b656 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_1 : W 20480 32770 :=
+  leaf 0x221084210842108421085615aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_2 : W 20480 32772 :=
+  leaf 0x28421084210842252921084210d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_3 : W 20480 32776 :=
+  leaf 0xaac2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_4 : W 20480 32784 :=
+  leaf 0x28421084210842252921084210d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_5 : W 20480 32800 :=
+  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_6 : W 20480 32832 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_7 : W 20480 32896 :=
+  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_8 : W 20480 33024 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_9 : W 20480 33280 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_0 : W 86016 33793 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_1 : W 86016 33794 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_2 : W 86016 33796 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_3 : W 86016 33800 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_4 : W 86016 33808 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_5 : W 86016 33824 :=
+  leaf 0x636 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_6 : W 86016 33856 :=
+  leaf 0x636 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_7 : W 86016 33920 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_8 : W 86016 34048 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_9 : W 86016 34304 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_11 : W 86016 35840 :=
+  leaf 0xca36 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_13 : W 86016 41984 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_17 : W 86016 164864 :=
+  leaf 0x4c6318c631906320c6418e2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_18 : W 86016 295936 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_19 : W 86016 558080 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_20 : W 86016 1082368 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_21 : W 86016 2130944 :=
+  leaf 0xa1084210844631421084210d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_22 : W 86016 4228096 :=
+  leaf 0xa1084210844631421084210d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_23 : W 86016 8422400 :=
+  leaf 0x6d1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_10_24 : W 86016 16811008 :=
+  leaf 0xa1084210844631421084210d (by decide +kernel) (by decide) (by decide)
+
+theorem w15_10 : W 20480 33792 :=
+  play 16 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w15_10_0) (fun _ => w15_10_1) (fun _ => w15_10_2)
+    (fun _ => w15_10_3) (fun _ => w15_10_4) (fun _ => w15_10_5)
+    (fun _ => w15_10_6) (fun _ => w15_10_7) (fun _ => w15_10_8)
+    (fun _ => w15_10_9) (blocked (by decide)) (fun _ => w15_10_11)
+    (blocked (by decide)) (fun _ => w15_10_13) (blocked (by decide))
+    (blocked (by decide)) (blocked (by decide)) (fun _ => w15_10_17)
+    (fun _ => w15_10_18) (fun _ => w15_10_19) (fun _ => w15_10_20)
+    (fun _ => w15_10_21) (fun _ => w15_10_22) (fun _ => w15_10_23)
+    (fun _ => w15_10_24)
+
+set_option maxHeartbeats 0 in
+theorem w15_11 : W 20480 34816 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_13 : W 20480 40960 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_16 : W 20480 98304 :=
+  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_17 : W 20480 163840 :=
+  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_18 : W 20480 294912 :=
+  leaf 0xaac2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_19 : W 20480 557056 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_20 : W 20480 1081344 :=
+  leaf 0x5084210842108446314210842110421084210840842108421084240902428eb94a4842108422a844a52421084210d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_21 : W 20480 2129920 :=
+  leaf 0xd942 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_22 : W 20480 4227072 :=
+  leaf 0x28421084210844a52421084210d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_23 : W 20480 8421376 :=
+  leaf 0x2210842108421084210ac2b0aca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w15_24 : W 20480 16809984 :=
+  leaf 0x28421084210844a52421084210d (by decide +kernel) (by decide) (by decide)
+
+theorem w15 : W 4096 32768 :=
+  play 14 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w15_0) (fun _ => w15_1) (fun _ => w15_2)
+    (fun _ => w15_3) (fun _ => w15_4) (fun _ => w15_5)
+    (fun _ => w15_6) (fun _ => w15_7) (fun _ => w15_8)
+    (fun _ => w15_9) (fun _ => w15_10) (fun _ => w15_11)
+    (blocked (by decide)) (fun _ => w15_13) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w15_16) (fun _ => w15_17)
+    (fun _ => w15_18) (fun _ => w15_19) (fun _ => w15_20)
+    (fun _ => w15_21) (fun _ => w15_22) (fun _ => w15_23)
+    (fun _ => w15_24)
+
+theorem rep15 : P (cellOf 15) := position (by decide) w15
+
+set_option maxHeartbeats 0 in
+theorem w2_0 : W 6144 5 :=
+  leaf 0x26318c6318c6318c634210318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_1 : W 6144 6 :=
+  leaf 0xc146 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_3 : W 6144 12 :=
+  leaf 0xc5a7 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_4 : W 6144 20 :=
+  leaf 0x26318c6318c6318c634210318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_5 : W 6144 36 :=
+  leaf 0x2739ce739ce739ce78c62739ced (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_6 : W 6144 68 :=
+  leaf 0xd66e406ae9a03372035ad6b5acdd574e6eaa6b5aceb5aa035ad6a7ab5f0 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_0 : W 6208 133 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_1 : W 6208 134 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_3 : W 6208 140 :=
+  leaf 0x30842108414a85cb275cb2755372dcb72dcb72d5372d5372dcb72b6108421084208 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_4 : W 6208 148 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_5 : W 6208 164 :=
+  leaf 0x194a5292108422a845648426ad94821084210c832906756ca5568df0 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_8 : W 6208 388 :=
+  leaf 0x2509425094250942509425094212c151684b16943054143 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_9 : W 6208 644 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_10 : W 6208 1156 :=
+  leaf 0x291a4691a46918d291842108421086f7b94210842108437bdca91d5354d5291a1b1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_13 : W 6208 8324 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_14 : W 6208 16516 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_15 : W 6208 32900 :=
+  leaf 0x16c425 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_16 : W 6208 65668 :=
+  leaf 0x84a1284a1284a1284a1284a12de72096f390d09a8c25b964eb964eaa6e5b96e5b96e5aa6e5aa6e5b96e545e72bce4d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_0 : W 6240 131205 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_1 : W 6240 131206 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_3 : W 6240 131212 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_4 : W 6240 131220 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_8 : W 6240 131460 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_9 : W 6240 131716 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_0 : W 6496 132229 :=
+  leaf 0xdd23ba46918d37bdef294a52bde5794a53bdeed (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_1 : W 6496 132230 :=
+  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_3 : W 6496 132236 :=
+  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_4 : W 6496 132244 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_9 : W 6496 132740 :=
+  leaf 0xc0300c0300c02db86ed0c0300c0379403795e53 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_13 : W 6496 140420 :=
+  leaf 0xc86090c121824304860a1014202840508090c14ac31406284a5609 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_14 : W 6496 148612 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_15 : W 6496 164996 :=
+  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_16 : W 6496 197764 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_18 : W 6496 394372 :=
+  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_19 : W 6496 656516 :=
+  leaf 0x46118461184611846118461a100d0d5b56b469 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_20 : W 6496 1180804 :=
+  leaf 0x84210852108421084210842194a530d5354a46d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_21 : W 6496 2229380 :=
+  leaf 0x124061 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_22 : W 6496 4326532 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_23 : W 6496 8520836 :=
+  leaf 0x1749a1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_10_24 : W 6496 16909444 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+theorem w2_7_17_10 : W 6240 132228 :=
+  play 8 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_7_17_10_0) (fun _ => w2_7_17_10_1) (blocked (by decide))
+    (fun _ => w2_7_17_10_3) (fun _ => w2_7_17_10_4) (blocked (by decide))
+    (blocked (by decide)) (blocked (by decide)) (blocked (by decide))
+    (fun _ => w2_7_17_10_9) (blocked (by decide)) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_7_17_10_13) (fun _ => w2_7_17_10_14)
+    (fun _ => w2_7_17_10_15) (fun _ => w2_7_17_10_16) (blocked (by decide))
+    (fun _ => w2_7_17_10_18) (fun _ => w2_7_17_10_19) (fun _ => w2_7_17_10_20)
+    (fun _ => w2_7_17_10_21) (fun _ => w2_7_17_10_22) (fun _ => w2_7_17_10_23)
+    (fun _ => w2_7_17_10_24)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_13 : W 6240 139396 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_14 : W 6240 147588 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_15 : W 6240 163972 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_16 : W 6240 196740 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_18 : W 6240 393348 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_19 : W 6240 655492 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_20 : W 6240 1179780 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_21 : W 6240 2228356 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_22 : W 6240 4325508 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_23 : W 6240 8519812 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_17_24 : W 6240 16908420 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+theorem w2_7_17 : W 6208 131204 :=
+  play 5 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_7_17_0) (fun _ => w2_7_17_1) (blocked (by decide))
+    (fun _ => w2_7_17_3) (fun _ => w2_7_17_4) (blocked (by decide))
+    (blocked (by decide)) (blocked (by decide)) (fun _ => w2_7_17_8)
+    (fun _ => w2_7_17_9) (fun _ => w2_7_17_10) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_7_17_13) (fun _ => w2_7_17_14)
+    (fun _ => w2_7_17_15) (fun _ => w2_7_17_16) (blocked (by decide))
+    (fun _ => w2_7_17_18) (fun _ => w2_7_17_19) (fun _ => w2_7_17_20)
+    (fun _ => w2_7_17_21) (fun _ => w2_7_17_22) (fun _ => w2_7_17_23)
+    (fun _ => w2_7_17_24)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_18 : W 6208 262276 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_19 : W 6208 524420 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_20 : W 6208 1048708 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_21 : W 6208 2097284 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_22 : W 6208 4194436 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_23 : W 6208 8388740 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_7_24 : W 6208 16777348 :=
+  leaf 0x60a (by decide +kernel) (by decide) (by decide)
+
+theorem w2_7 : W 6144 132 :=
+  play 6 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_7_0) (fun _ => w2_7_1) (blocked (by decide))
+    (fun _ => w2_7_3) (fun _ => w2_7_4) (fun _ => w2_7_5)
+    (blocked (by decide)) (blocked (by decide)) (fun _ => w2_7_8)
+    (fun _ => w2_7_9) (fun _ => w2_7_10) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_7_13) (fun _ => w2_7_14)
+    (fun _ => w2_7_15) (fun _ => w2_7_16) (fun _ => w2_7_17)
+    (fun _ => w2_7_18) (fun _ => w2_7_19) (fun _ => w2_7_20)
+    (fun _ => w2_7_21) (fun _ => w2_7_22) (fun _ => w2_7_23)
+    (fun _ => w2_7_24)
+
+set_option maxHeartbeats 0 in
+theorem w2_8 : W 6144 260 :=
+  leaf 0x9950 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_9 : W 6144 516 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_10 : W 6144 1028 :=
+  leaf 0x2739ce739ce739cf18c4e739ced (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_13 : W 6144 8196 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_14 : W 6144 16388 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_15 : W 6144 32772 :=
+  leaf 0x2739ce739ce739cf18c4e739ced (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_16 : W 6144 65540 :=
+  leaf 0x9ce739ce739ce73de72bce48748e739ced (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_0 : W 6208 131077 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_1 : W 6208 131078 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_3 : W 6208 131084 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_4 : W 6208 131092 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_5 : W 6208 131108 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_0 : W 6240 131205 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_1 : W 6240 131206 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_3 : W 6240 131212 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_4 : W 6240 131220 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_8 : W 6240 131460 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_9 : W 6240 131716 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_0 : W 6496 132229 :=
+  leaf 0xdd23ba46918d37bdef294a52bde5794a53bdeed (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_1 : W 6496 132230 :=
+  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_3 : W 6496 132236 :=
+  leaf 0x16cef2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_4 : W 6496 132244 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_9 : W 6496 132740 :=
+  leaf 0xc0300c0300c02db86ed0c0300c0379403795e53 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_13 : W 6496 140420 :=
+  leaf 0xc86090c121824304860a1014202840508090c14ac31406284a5609 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_14 : W 6496 148612 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_15 : W 6496 164996 :=
+  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_16 : W 6496 197764 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_18 : W 6496 394372 :=
+  leaf 0xb6e1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_19 : W 6496 656516 :=
+  leaf 0x46118461184611846118461a100d0d5b56b469 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_20 : W 6496 1180804 :=
+  leaf 0x84210852108421084210842194a530d5354a46d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_21 : W 6496 2229380 :=
+  leaf 0x124061 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_22 : W 6496 4326532 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_23 : W 6496 8520836 :=
+  leaf 0x1749a1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_10_24 : W 6496 16909444 :=
+  leaf 0xdda1 (by decide +kernel) (by decide) (by decide)
+
+theorem w2_17_7_10 : W 6240 132228 :=
+  play 8 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_17_7_10_0) (fun _ => w2_17_7_10_1) (blocked (by decide))
+    (fun _ => w2_17_7_10_3) (fun _ => w2_17_7_10_4) (blocked (by decide))
+    (blocked (by decide)) (blocked (by decide)) (blocked (by decide))
+    (fun _ => w2_17_7_10_9) (blocked (by decide)) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_17_7_10_13) (fun _ => w2_17_7_10_14)
+    (fun _ => w2_17_7_10_15) (fun _ => w2_17_7_10_16) (blocked (by decide))
+    (fun _ => w2_17_7_10_18) (fun _ => w2_17_7_10_19) (fun _ => w2_17_7_10_20)
+    (fun _ => w2_17_7_10_21) (fun _ => w2_17_7_10_22) (fun _ => w2_17_7_10_23)
+    (fun _ => w2_17_7_10_24)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_13 : W 6240 139396 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_14 : W 6240 147588 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_15 : W 6240 163972 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_16 : W 6240 196740 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_18 : W 6240 393348 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_19 : W 6240 655492 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_20 : W 6240 1179780 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_21 : W 6240 2228356 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_22 : W 6240 4325508 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_23 : W 6240 8519812 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_7_24 : W 6240 16908420 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+theorem w2_17_7 : W 6208 131204 :=
+  play 5 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_17_7_0) (fun _ => w2_17_7_1) (blocked (by decide))
+    (fun _ => w2_17_7_3) (fun _ => w2_17_7_4) (blocked (by decide))
+    (blocked (by decide)) (blocked (by decide)) (fun _ => w2_17_7_8)
+    (fun _ => w2_17_7_9) (fun _ => w2_17_7_10) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_17_7_13) (fun _ => w2_17_7_14)
+    (fun _ => w2_17_7_15) (fun _ => w2_17_7_16) (blocked (by decide))
+    (fun _ => w2_17_7_18) (fun _ => w2_17_7_19) (fun _ => w2_17_7_20)
+    (fun _ => w2_17_7_21) (fun _ => w2_17_7_22) (fun _ => w2_17_7_23)
+    (fun _ => w2_17_7_24)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_8 : W 6208 131332 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_9 : W 6208 131588 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_10 : W 6208 132100 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_13 : W 6208 139268 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_14 : W 6208 147460 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_15 : W 6208 163844 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_16 : W 6208 196612 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_18 : W 6208 393220 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_19 : W 6208 655364 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_20 : W 6208 1179652 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_21 : W 6208 2228228 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_22 : W 6208 4325380 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_23 : W 6208 8519684 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_17_24 : W 6208 16908292 :=
+  leaf 0x1 (by decide +kernel) (by decide) (by decide)
+
+theorem w2_17 : W 6144 131076 :=
+  play 6 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_17_0) (fun _ => w2_17_1) (blocked (by decide))
+    (fun _ => w2_17_3) (fun _ => w2_17_4) (fun _ => w2_17_5)
+    (blocked (by decide)) (fun _ => w2_17_7) (fun _ => w2_17_8)
+    (fun _ => w2_17_9) (fun _ => w2_17_10) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_17_13) (fun _ => w2_17_14)
+    (fun _ => w2_17_15) (fun _ => w2_17_16) (blocked (by decide))
+    (fun _ => w2_17_18) (fun _ => w2_17_19) (fun _ => w2_17_20)
+    (fun _ => w2_17_21) (fun _ => w2_17_22) (fun _ => w2_17_23)
+    (fun _ => w2_17_24)
+
+set_option maxHeartbeats 0 in
+theorem w2_18 : W 6144 262148 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_19 : W 6144 524292 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_20 : W 6144 1048580 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_21 : W 6144 2097156 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_22 : W 6144 4194308 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_23 : W 6144 8388612 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w2_24 : W 6144 16777220 :=
+  leaf 0x26318c6318c6318c684206318ca (by decide +kernel) (by decide) (by decide)
+
+theorem w2 : W 4096 4 :=
+  play 11 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w2_0) (fun _ => w2_1) (blocked (by decide))
+    (fun _ => w2_3) (fun _ => w2_4) (fun _ => w2_5)
+    (fun _ => w2_6) (fun _ => w2_7) (fun _ => w2_8)
+    (fun _ => w2_9) (fun _ => w2_10) (blocked (by decide))
+    (blocked (by decide)) (fun _ => w2_13) (fun _ => w2_14)
+    (fun _ => w2_15) (fun _ => w2_16) (fun _ => w2_17)
+    (fun _ => w2_18) (fun _ => w2_19) (fun _ => w2_20)
+    (fun _ => w2_21) (fun _ => w2_22) (fun _ => w2_23)
+    (fun _ => w2_24)
+
+theorem rep2 : P (cellOf 2) := position (by decide) w2
+
+set_option maxHeartbeats 0 in
+theorem w6_0 : W 266240 65 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_1 : W 266240 66 :=
+  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_2 : W 266240 68 :=
+  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_3 : W 266240 72 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_4 : W 266240 80 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_5 : W 266240 96 :=
+  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_7 : W 266240 192 :=
+  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_8 : W 266240 320 :=
+  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_9 : W 266240 576 :=
+  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_10 : W 266240 1088 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_11 : W 266240 2112 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_13 : W 266240 8256 :=
+  leaf 0xc22e12b17846115294e5294a5394a5294a53858bc2308e2f08c2308c2308c2308c2308c236 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_14 : W 266240 16448 :=
+  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_15 : W 266240 32832 :=
+  leaf 0xa1cd (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_16 : W 266240 65600 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_17 : W 266240 131136 :=
+  leaf 0xa1a86a1a86a1b65090d4344210842108421085615856521a86e2789e2686a1a86a1a86a1ae (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_19 : W 266240 524352 :=
+  leaf 0xda11 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_20 : W 266240 1048640 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_21 : W 266240 2097216 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_22 : W 266240 4194368 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_23 : W 266240 8388672 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w6_24 : W 266240 16777280 :=
+  leaf 0xb90d (by decide +kernel) (by decide) (by decide)
+
+theorem w6 : W 4096 64 :=
+  play 18 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w6_0) (fun _ => w6_1) (fun _ => w6_2)
+    (fun _ => w6_3) (fun _ => w6_4) (fun _ => w6_5)
+    (blocked (by decide)) (fun _ => w6_7) (fun _ => w6_8)
+    (fun _ => w6_9) (fun _ => w6_10) (fun _ => w6_11)
+    (blocked (by decide)) (fun _ => w6_13) (fun _ => w6_14)
+    (fun _ => w6_15) (fun _ => w6_16) (fun _ => w6_17)
+    (blocked (by decide)) (fun _ => w6_19) (fun _ => w6_20)
+    (fun _ => w6_21) (fun _ => w6_22) (fun _ => w6_23)
+    (fun _ => w6_24)
+
+theorem rep6 : P (cellOf 6) := position (by decide) w6
+
+set_option maxHeartbeats 0 in
+theorem w7_0 : W 4198400 129 :=
+  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_1 : W 4198400 130 :=
+  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_0 : W 4329472 133 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_1 : W 4329472 134 :=
+  leaf 0x3084a1084a1084a10842508425084250842101c2108421084a1052dcd8421082206 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_3 : W 4329472 140 :=
+  leaf 0x3084a1084a1084a10842508425084250842100c2108421084a1052dcd8421081a08 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_4 : W 4329472 148 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_5 : W 4329472 164 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_6 : W 4329472 196 :=
+  leaf 0xc21284212842128416b5ad7092d7092d6b5ac708421284212842128421082201 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_8 : W 4329472 388 :=
+  leaf 0xc21284212842128416b5ad7092d7092d6b5ac308421284212842128421081a03 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_9 : W 4329472 644 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_10 : W 4329472 1156 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_11 : W 4329472 2180 :=
+  leaf 0x32 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_13 : W 4329472 8324 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_14 : W 4329472 16516 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_15 : W 4329472 32900 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_16 : W 4329472 65668 :=
+  leaf 0x32 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_18 : W 4329472 262276 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_19 : W 4329472 524420 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_20 : W 4329472 1048708 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_21 : W 4329472 2097284 :=
+  leaf 0x32 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_23 : W 4329472 8388740 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_2_24 : W 4329472 16777348 :=
+  leaf 0x30 (by decide +kernel) (by decide) (by decide)
+
+theorem w7_2 : W 4198400 132 :=
+  play 17 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w7_2_0) (fun _ => w7_2_1) (blocked (by decide))
+    (fun _ => w7_2_3) (fun _ => w7_2_4) (fun _ => w7_2_5)
+    (fun _ => w7_2_6) (blocked (by decide)) (fun _ => w7_2_8)
+    (fun _ => w7_2_9) (fun _ => w7_2_10) (fun _ => w7_2_11)
+    (blocked (by decide)) (fun _ => w7_2_13) (fun _ => w7_2_14)
+    (fun _ => w7_2_15) (fun _ => w7_2_16) (blocked (by decide))
+    (fun _ => w7_2_18) (fun _ => w7_2_19) (fun _ => w7_2_20)
+    (fun _ => w7_2_21) (blocked (by decide)) (fun _ => w7_2_23)
+    (fun _ => w7_2_24)
+
+set_option maxHeartbeats 0 in
+theorem w7_3 : W 4198400 136 :=
+  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_4 : W 4198400 144 :=
+  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_5 : W 4198400 160 :=
+  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_6 : W 4198400 192 :=
+  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_8 : W 4198400 384 :=
+  leaf 0x2a529ca5294a5294e5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_9 : W 4198400 640 :=
+  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_10 : W 4198400 1152 :=
+  leaf 0x3084a1084a1084a108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_11 : W 4198400 2176 :=
+  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_13 : W 4198400 8320 :=
+  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_14 : W 4198400 16512 :=
+  leaf 0x3084a1084a10942108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_15 : W 4198400 32896 :=
+  leaf 0x3084a1084a10942108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_16 : W 4198400 65664 :=
+  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_17 : W 4198400 131200 :=
+  leaf 0xb84a (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_18 : W 4198400 262272 :=
+  leaf 0x2a529ca5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_19 : W 4198400 524416 :=
+  leaf 0x3084a1094210942108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_20 : W 4198400 1048704 :=
+  leaf 0x3084a1094210942108421084211 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_21 : W 4198400 2097280 :=
+  leaf 0x2a5394a5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_23 : W 4198400 8388736 :=
+  leaf 0x2a5394a5294a529ca5294a529c2 (by decide +kernel) (by decide) (by decide)
+
+set_option maxHeartbeats 0 in
+theorem w7_24 : W 4198400 16777344 :=
+  leaf 0x309421094210942108421084211 (by decide +kernel) (by decide) (by decide)
+
+theorem w7 : W 4096 128 :=
+  play 22 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (fun _ => w7_0) (fun _ => w7_1) (fun _ => w7_2)
+    (fun _ => w7_3) (fun _ => w7_4) (fun _ => w7_5)
+    (fun _ => w7_6) (blocked (by decide)) (fun _ => w7_8)
+    (fun _ => w7_9) (fun _ => w7_10) (fun _ => w7_11)
+    (blocked (by decide)) (fun _ => w7_13) (fun _ => w7_14)
+    (fun _ => w7_15) (fun _ => w7_16) (fun _ => w7_17)
+    (fun _ => w7_18) (fun _ => w7_19) (fun _ => w7_20)
+    (fun _ => w7_21) (blocked (by decide)) (fun _ => w7_23)
+    (fun _ => w7_24)
+
+theorem rep7 : P (cellOf 7) := position (by decide) w7
+
+theorem allP (i : ℕ) (hi : i < 25) (hd : cellOf i ≠ c12) : P (cellOf i) := by
+  interval_cases i
+  · have h := P_rot _ (P_rot _ (rep24))
+    rwa [show rot (rot (cellOf 24)) = cellOf 0 from by decide] at h
+  · have h := P_rot _ (rep15)
+    rwa [show rot (cellOf 15) = cellOf 1 from by decide] at h
+  · exact rep2
+  · have h := P_tr _ (rep15)
+    rwa [show tr (cellOf 15) = cellOf 3 from by decide] at h
+  · have h := P_tr _ (P_rot _ (rep24))
+    rwa [show tr (rot (cellOf 24)) = cellOf 4 from by decide] at h
+  · have h := P_tr _ (P_rot _ (rep15))
+    rwa [show tr (rot (cellOf 15)) = cellOf 5 from by decide] at h
+  · exact rep6
+  · exact rep7
+  · have h := P_rot _ (rep6)
+    rwa [show rot (cellOf 6) = cellOf 8 from by decide] at h
+  · have h := P_rot _ (P_rot _ (rep15))
+    rwa [show rot (rot (cellOf 15)) = cellOf 9 from by decide] at h
+  · have h := P_tr _ (rep2)
+    rwa [show tr (cellOf 2) = cellOf 10 from by decide] at h
+  · have h := P_tr _ (rep7)
+    rwa [show tr (cellOf 7) = cellOf 11 from by decide] at h
+  · exact absurd rfl hd
+  · have h := P_rot _ (rep7)
+    rwa [show rot (cellOf 7) = cellOf 13 from by decide] at h
+  · have h := P_rot _ (rep2)
+    rwa [show rot (cellOf 2) = cellOf 14 from by decide] at h
+  · exact rep15
+  · have h := P_tr _ (P_rot _ (rep6))
+    rwa [show tr (rot (cellOf 6)) = cellOf 16 from by decide] at h
+  · have h := P_rot _ (P_rot _ (rep7))
+    rwa [show rot (rot (cellOf 7)) = cellOf 17 from by decide] at h
+  · have h := P_rot _ (P_rot _ (rep6))
+    rwa [show rot (rot (cellOf 6)) = cellOf 18 from by decide] at h
+  · have h := P_rot _ (P_tr _ (rep15))
+    rwa [show rot (tr (cellOf 15)) = cellOf 19 from by decide] at h
+  · have h := P_rot _ (rep24)
+    rwa [show rot (cellOf 24) = cellOf 20 from by decide] at h
+  · have h := P_tr _ (P_rot _ (P_rot _ (rep15)))
+    rwa [show tr (rot (rot (cellOf 15))) = cellOf 21 from by decide] at h
+  · have h := P_rot _ (P_rot _ (rep2))
+    rwa [show rot (rot (cellOf 2)) = cellOf 22 from by decide] at h
+  · have h := P_rot _ (P_rot _ (P_rot _ (rep15)))
+    rwa [show rot (rot (rot (cellOf 15))) = cellOf 23 from by decide] at h
+  · exact rep24
 
 theorem five_wins : FirstForcesWin 5 true ∅ ∅ := by
-  apply FirstForcesWin.firstMove (cell := vertex 12) (empty_square_free _) (empty_square_free _) (by simp [Unoccupied])
-  simp only [Finset.insert_empty]
-  apply FirstForcesWin.secondMove (singleton_square_free _) (empty_square_free _)
-  · exact ⟨vertex 0,by unfold Unoccupied; decide +kernel⟩
-  · intro c hc
-    have hne : c ≠ vertex 12 := by simpa [Unoccupied] using hc
-    obtain ⟨s,hs,d,rfl⟩ := covers_replies c hne
-    simpa only [Finset.map_singleton,Equiv.toEmbedding_apply,fixes_center,Finset.insert_empty] using
-      move_strategy d (representative_wins s hs)
+  have h0 : ¬ HasSquare (∅ : Finset (Cell 5)) := by rw [← toFS_zero]; exact not_sq (by decide)
+  have h1 : ¬ HasSquare (insert c12 (∅ : Finset (Cell 5))) := by
+    rw [c12, ← toFS_pow (by decide)]; exact not_sq (by decide)
+  refine .firstMove (cell := c12) h0 h0 ⟨by simp, by simp⟩ (.secondMove h1 h0 ⟨cellOf 0, by unfold Unoccupied c12; decide⟩ ?_)
+  intro d hd
+  have hlt : idx d < 25 := by
+    have key : ∀ c : Cell 5, idx c < 25 := by decide
+    exact key d
+  have := allP (idx d) hlt (by
+    rw [cellOf_idx]; intro h; apply hd.1; rw [h]; exact Finset.mem_insert_self _ _)
+  rwa [cellOf_idx] at this
 
-theorem minimum_board : IsLeast {n : ℕ | 0 < n ∧ FirstForcesWin n true ∅ ∅} 5 := by
-  refine ⟨⟨by decide,five_wins⟩,?_⟩
-  intro n hn
-  exact le_of_not_gt (fun h => compact_lower n h hn.2)
+end OMA.GridGameH1
 
-end SquareAchievementPort
-
-theorem rootProof : type_of% @OMA.S_opg_a_game_on_an_n_x_n_grid.main :=
-  SquareAchievementPort.minimum_board
-
-end
-
-theorem OMA.solution : OMA.R_opg_a_game_on_an_n_x_n_grid_R1.H1 := rootProof.1
+theorem OMA.solution : OMA.R_opg_a_game_on_an_n_x_n_grid_R1.H1 :=
+  ⟨by decide, OMA.GridGameH1.five_wins⟩
