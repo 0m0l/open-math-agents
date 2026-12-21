@@ -76,6 +76,15 @@ test("ready followers stay off the claim index across imports, quarantine and re
   const start = performance.now();
   for (let i=0;i<128;i++) assert.equal(pool(db, header, "claim", {}).job, null);
   t.diagnostic("128 empty polls with " + size + " blocked filings took " + Math.round(performance.now()-start) + "ms in memory");
+  // A stale marker must not let an earlier receipt number jump a held PR at the same timestamp.
+  db.exec(`UPDATE sub_queue SET state='quarantined' WHERE seq=12;
+    UPDATE hz_pending SET site_rank=0,ready=9007199254740991 WHERE seq=12;
+    UPDATE hz_pending SET is_head=0 WHERE seq=12;
+    UPDATE sub_queue SET state='queued' WHERE seq=11;
+    UPDATE hz_pending SET is_head=1,ready=0 WHERE seq=11;`);
+  assert.equal(eligible.get().n, 1);
+  assert.equal(pool(db, header, "claim", {}).job, null);
+  db.exec("UPDATE hz_pending SET site_rank=0 WHERE seq=12"); // recompute the true head
   db.exec("UPDATE hz_pending SET filed_at='2025-12-01T00:00:00Z' WHERE seq=10");
   assert.equal(eligible.get().n, 1);
   assert.equal(pool(db, header, "claim", {}).job.seq, 10);

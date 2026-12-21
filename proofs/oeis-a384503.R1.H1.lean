@@ -1,259 +1,176 @@
 import OMAReductions.R_oeis_a384503_R1
 
-/-!
-OEIS A384503, proposed by David James Sycamore. This proves the permutation
-part of the conjecture.
+-- A384503, permutation step. Credit: @GearoidDC
+-- Conjecture by David James Sycamore, statement credit Sudharsan Rajendiran.
+-- Uses @Brean0's reduction lemmas. The escape argument b_large is adapted
+-- from @fundedkaizen, proofs/oeis-a372975.R1.H1.lean (PR #153428).
+-- A missing term forces the tail to use only the distance-two rule.
+-- A common divisor then gives an unused competitor of controlled size.
 
-If m is missing, the distinct sequence eventually exceeds m. At a pair
-with gcd greater than one, m is admissible immediately if it is coprime to
-the newer entry. Otherwise it is admissible on the following step, since
-that step must share a factor with the same entry. Thus all late pairs are
-coprime, and the two-back rule forces every late entry to be coprime to m.
-
-Only finitely many multiples of m occur. A missing multiple of 2m gives
-a bound E on every even entry. A missing multiple of m times E! then forces
-all late prime factors p above E. The unused candidate 2p bounds the next
-entry two positions on. A composite controller is at least twice its least
-prime factor. A prime controller p would force either a repeat of p or the
-excluded 2p. This would leave a strictly smaller entry after every two steps,
-contradicting the existence of a least value in the tail.
--/
-
-namespace SycamorePermutation
+namespace OMA.P384503
 open OMA.S_oeis_a384503 OMA.R_oeis_a384503_R1
 
-noncomputable abbrev term (n : ℕ) : ℕ := next (terms n)
+noncomputable def b (k : ℕ) := next (terms k)
 
-def Missing (m : ℕ) : Prop := ∀ k, m ∉ terms k
+lemma recent (k : ℕ) : terms (k+2) = b (k+1) :: b k :: terms k := rfl
 
-lemma term_mem (n : ℕ) : term n ∈ terms (n+1) := List.mem_cons_self
-
-lemma term_gt (n : ℕ) : 1 < term n := by
-  obtain ⟨j,i,t,he,hj,hi,hone⟩ := histories_proper n
-  have hpos : 0 < term n := by
-    change 0 < next (terms n)
-    rw [he]
+lemma big (k : ℕ) : 3 < b k := by
+  obtain ⟨j,i,t,e,hj,hi,_⟩ := histories_proper k
+  have hp : 0 < b k := by
+    unfold b
+    rw [e]
     exact (next_valid hj hi).1
-  have hne : term n ≠ 1 := by
-    intro h
-    apply next_unused n
-    change term n ∈ terms n
-    rwa [h]
+  have hu : b k ∉ terms 0 := fun h => next_unused k (history_mem_mono (Nat.zero_le k) h)
+  simp only [terms, List.mem_cons, List.not_mem_nil, or_false] at hu
   omega
 
-lemma term_ne {i j : ℕ} (h : i < j) : term i ≠ term j := by
-  intro he
-  apply next_unused j
-  change term j ∈ terms j
-  rw [← he]
-  exact history_mem_mono (show i+1 ≤ j by omega) (term_mem i)
+lemma b_inj : Function.Injective b := by
+  suffices h : ∀ i j, i < j → b i ≠ b j by
+    intro i j e
+    rcases lt_trichotomy i j with l|l|l
+    · exact (h i j l e).elim
+    · exact l
+    · exact (h j i l e.symm).elim
+  intro i j h e
+  have hi : b i ∈ terms (i+1) := List.mem_cons_self
+  exact next_unused j (e ▸ history_mem_mono (show i+1 ≤ j from h) hi : b j ∈ terms j)
 
-lemma term_injective : Function.Injective term := by
-  intro i j hij
-  rcases lt_trichotomy i j with h | h | h
-  · exact (term_ne h hij).elim
-  · exact h
-  · exact (term_ne h hij.symm).elim
+lemma b_large (B : ℕ) : ∃ N, ∀ k, N ≤ k → B < b k := by
+  have hfin : (b ⁻¹' Set.Iic B).Finite := (Set.finite_Iic B).preimage b_inj.injOn
+  obtain ⟨N, hN⟩ := hfin.bddAbove
+  refine ⟨N + 1, fun k hk => ?_⟩
+  by_contra hle
+  have hmem : k ∈ b ⁻¹' Set.Iic B := Nat.le_of_not_gt hle
+  have := hN hmem
+  omega
 
-lemma term_eventually_gt (m : ℕ) : ∃ N, ∀ n ≥ N, m < term n :=
-  Filter.eventually_atTop.mp (term_injective.nat_tendsto_atTop.eventually (Filter.eventually_gt_atTop m))
+lemma rule (k : ℕ) :
+    ((b k).gcd (b (k+1)) = 1 ∧ 1 < (b k).gcd (b (k+2))) ∨
+    (1 < (b k).gcd (b (k+1)) ∧ (b (k+1)).gcd (b (k+2)) = 1) :=
+  (next_valid (t := terms k) (show 1 < b (k+1) by have := big (k+1); omega)
+    (show 1 < b k by have := big k; omega)).2.2
 
-lemma selected (n : ℕ) :
-    ((term n).gcd (term (n+1)) = 1 ∧ 1 < (term n).gcd (term (n+2))) ∨
-    (1 < (term n).gcd (term (n+1)) ∧ (term (n+1)).gcd (term (n+2)) = 1) :=
-  (next_valid (t := terms n) (term_gt (n+1)) (term_gt n)).2.2
+lemma compete (k w : ℕ) (hw : 0 < w) (unused : w ∉ terms (k+2))
+    (ok : ((b k).gcd (b (k+1)) = 1 ∧ 1 < (b k).gcd w) ∨
+      (1 < (b k).gcd (b (k+1)) ∧ (b (k+1)).gcd w = 1)) : b (k+2) ≤ w :=
+  candidate_le (j := b (k+1)) (i := b k) (t := terms k) ⟨hw, unused, ok⟩
 
-lemma eligible (n m : ℕ) (hm : 0 < m) (miss : Missing m)
-    (h : ((term n).gcd (term (n+1)) = 1 ∧ 1 < (term n).gcd m) ∨
-      (1 < (term n).gcd (term (n+1)) ∧ (term (n+1)).gcd m = 1)) :
-    term (n+2) ≤ m :=
-  candidate_le (t := terms n) (j := term (n+1)) (i := term n) ⟨hm,miss (n+2),h⟩
-
-lemma missing_tail {m : ℕ} (hm : 0 < m) (miss : Missing m) :
-    ∃ N, ∀ n ≥ N, (term n).gcd (term (n+1)) = 1 ∧ (term n).gcd m = 1 := by
-  obtain ⟨N,hN⟩ := term_eventually_gt m
-  have next_coprime (n : ℕ) (hn : N ≤ n) : (term n).gcd (term (n+1)) = 1 := by
-    by_contra hne
-    obtain ⟨he,_⟩ | ⟨hbad,hnext⟩ := selected n
-    · exact hne he
-    by_cases hc : (term (n+1)).gcd m = 1
-    · have hle := eligible n m hm miss (Or.inr ⟨hbad,hc⟩)
-      exact (hN (n+2) (by omega)).not_ge hle
-    · have hpos := Nat.gcd_pos_of_pos_right (term (n+1)) hm
-      have hle := eligible (n+1) m hm miss (Or.inl ⟨hnext,by omega⟩)
-      exact (hN (n+1+2) (by omega)).not_ge hle
-  refine ⟨N,fun n hn => ⟨next_coprime n hn,?_⟩⟩
-  by_contra hne
-  have hpos := Nat.gcd_pos_of_pos_right (term n) hm
-  have hle := eligible n m hm miss (Or.inl ⟨next_coprime n hn,by omega⟩)
-  exact (hN (n+2) (by omega)).not_ge hle
-
-lemma past_or_late {x k : ℕ} (N : ℕ) (hx : x ∈ terms k) :
-    x ∈ terms N ∨ ∃ j ≥ N, term j = x := by
-  rcases initial_or_appended hx with hi | ⟨j,_,he⟩
-  · exact Or.inl (history_mem_mono (Nat.zero_le _) hi)
-  · by_cases hj : j < N
-    · left
-      rw [← he]
-      exact history_mem_mono (show j+1 ≤ N by omega) (term_mem j)
-    · exact Or.inr ⟨j,by omega,he⟩
-
-lemma missing_multiple {m : ℕ} (hm : 1 < m) (miss : Missing m) (d : ℕ) (hd : 0 < d) :
-    ∃ y : ℕ, 1 < y ∧ d ∣ y ∧ Missing y := by
-  obtain ⟨N,hN⟩ := missing_tail (by omega) miss
-  let b := (terms N).sum+1
-  let y := m*d*b
-  have hmd : 0 < m*d := Nat.mul_pos (by omega) hd
-  have hb : 0 < b := Nat.succ_pos _
-  have hbig : (terms N).sum < y := by
-    have hle := Nat.mul_le_mul_right b (show 1 ≤ m*d by omega)
-    simp only [one_mul] at hle
-    dsimp only [b,y] at *
-    omega
-  have hmy : m ∣ y := ⟨d*b, by dsimp [y]; ring⟩
-  have hdy : d ∣ y := ⟨m*b, by dsimp [y]; ring⟩
-  have hy : 0 < y := Nat.mul_pos hmd hb
-  refine ⟨y,lt_of_lt_of_le hm (Nat.le_of_dvd hy hmy),hdy,fun k hk => ?_⟩
-  rcases past_or_late N hk with hp | ⟨j,hj,he⟩
-  · exact hbig.not_ge (entry_le_sum hp)
-  · have hdv : m ∣ term j := he ▸ hmy
-    have hcommon := Nat.dvd_gcd hdv (dvd_refl m)
-    rw [(hN j hj).2] at hcommon
-    have := Nat.le_of_dvd (by decide : 0 < 1) hcommon
-    omega
-
-lemma no_missing {m : ℕ} (hm : 1 < m) : ¬ Missing m := by
+lemma occurs (m : ℕ) (hm : 3 < m) : ∃ k, b k = m := by
   classical
-  intro miss
-  obtain ⟨y,hy,dtwo,missy⟩ := missing_multiple hm miss 2 (by decide)
-  obtain ⟨A,hA⟩ := missing_tail (Nat.zero_lt_of_lt hy) missy
-  let E := (terms A).sum + 2
-  have large_even_absent (p : ℕ) (hp : E < p) : Missing (2*p) := by
-    intro k hk
-    rcases past_or_late A hk with h | ⟨j,hj,he⟩
-    · have hle := entry_le_sum h
-      dsimp [E] at hp
+  by_contra miss
+  have absent (k : ℕ) : m ∉ terms k := by
+    intro h
+    rcases initial_or_appended h with h0 | ⟨j,_,e⟩
+    · simp [terms] at h0
       omega
-    · have hdvd : 2 ∣ term j := ⟨p,he⟩
-      have hd := Nat.dvd_gcd hdvd dtwo
-      rw [(hA j hj).2] at hd
-      norm_num at hd
-  obtain ⟨z,hz,dfac,missz⟩ := missing_multiple hm miss E.factorial (Nat.factorial_pos _)
-  obtain ⟨N,hN⟩ := missing_tail (Nat.zero_lt_of_lt hz) missz
-  have decreasing (n : ℕ) (hn : N ≤ n) : term (n+2) < term n := by
-    let p := (term n).minFac
-    have hx := term_gt n
-    have hp : p.Prime := Nat.minFac_prime (by omega)
-    have hd : p ∣ term n := Nat.minFac_dvd _
-    have hlarge : E < p := by
-      by_contra! h
-      have hc := Nat.dvd_gcd hd ((Nat.dvd_factorial hp.pos h).trans dfac)
-      rw [(hN n hn).2] at hc
-      have := Nat.le_of_dvd (by decide : 0 < 1) hc
-      exact hp.one_lt.not_ge this
-    have absent := large_even_absent p hlarge
-    have htwice : p ∣ 2*p := ⟨2,by ring⟩
-    have hl : p ≤ (term n).gcd (2*p) :=
-      Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ (by omega)) (Nat.dvd_gcd hd htwice)
-    have upper := eligible n (2*p) (by have := hp.pos; omega) absent
-      (Or.inl ⟨(hN n hn).1,hp.one_lt.trans_le hl⟩)
-    have fresh : term n ≠ term (n+2) := term_ne (by omega)
-    obtain ⟨r,hr⟩ := hd
-    by_cases hr2 : 2 ≤ r
-    · have hle := Nat.mul_le_mul_left p hr2
-      rw [← hr] at hle
+    · exact miss ⟨j,e⟩
+  obtain ⟨N,hN⟩ := b_large m
+  have adj (k : ℕ) (hk : N ≤ k) : (b k).gcd (b (k+1)) = 1 := by
+    rcases rule k with h|⟨h,h'⟩
+    · exact h.1
+    have hpos := Nat.gcd_pos_of_pos_right (b (k+1)) (show 0 < m by omega)
+    by_cases e : (b (k+1)).gcd m = 1
+    · exact ((hN (k+2) (by omega)).not_ge
+        (compete k m (by omega) (absent _) (.inr ⟨h,e⟩))).elim
+    · exact ((hN (k+3) (by omega)).not_ge
+        (compete (k+1) m (by omega) (absent _) (.inl ⟨h',by omega⟩))).elim
+  have cop (k : ℕ) (hk : N ≤ k) : (b k).gcd m = 1 := by
+    have := Nat.gcd_pos_of_pos_right (b k) (show 0 < m by omega)
+    by_contra e
+    exact (hN (k+2) (by omega)).not_ge
+      (compete k m (by omega) (absent _) (.inl ⟨adj k hk,by omega⟩))
+  let W := m * ((terms N).sum + 1)
+  have hW : (terms N).sum < W :=
+    Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_mul_of_pos_left _ (by omega : 0 < m))
+  have bound (k d : ℕ) (hk : N ≤ k) (hd : 1 < d) (dvd : d ∣ b k) :
+      b (k+2) ≤ d * W := by
+    have hw : (terms N).sum < d * W :=
+      hW.trans_le (Nat.le_mul_of_pos_left _ (by omega))
+    have fresh : d * W ∉ terms (k+2) := by
+      intro h
+      rcases initial_or_appended h with h0 | ⟨j,_,e⟩
+      · exact hw.not_ge (entry_le_sum (history_mem_mono (Nat.zero_le N) h0))
+      change b j = d * W at e
+      by_cases hj : j < N
+      · have mem : b j ∈ terms (j+1) := List.mem_cons_self
+        exact hw.not_ge (entry_le_sum (e ▸ history_mem_mono (show j+1 ≤ N from hj) mem))
+      have div : m ∣ b j := e.symm ▸ dvd_mul_of_dvd_right (dvd_mul_right m _) d
+      have eq := cop j (by omega)
+      rw [Nat.gcd_eq_right div] at eq
       omega
-    have hr1 : r=1 := by
-      rcases r with _ | r
-      · simp at hr
-        omega
-      · omega
-    have heqp : term n = p := by simpa [hr1] using hr
-    have share : 1 < (term n).gcd (term (n+2)) := by
-      rcases selected n with h | h
-      · exact h.2
-      · have := (hN n hn).1
-        omega
-    rw [heqp] at share
-    have hpn : p ∣ term (n+2) := hp.dvd_iff_not_coprime.mpr (fun h => share.ne' h.gcd_eq_one)
-    obtain ⟨q,hq⟩ := hpn
-    have qge : 2 ≤ q := by
-      rcases q with _ | q
-      · simp at hq
-        have := term_gt (n+2)
-        omega
-      · by_contra! hb
-        have h0 : q=0 := by omega
-        simp [h0] at hq
-        exact fresh (heqp.trans hq.symm)
-    have hlo := Nat.mul_le_mul_left p qge
-    have eqtwo : term (n+2) = 2*p := by rw [← hq] at hlo; omega
-    have hh := term_mem (n+2)
-    rw [eqtwo] at hh
-    exact (absent _ hh).elim
-  have exists_value : ∃ v : ℕ, ∃ n ≥ N, term n = v := ⟨term N,N,le_rfl,rfl⟩
-  obtain ⟨i,hi,he⟩ := Nat.find_spec exists_value
-  have hlt : term (i+2) < Nat.find exists_value := he ▸ decreasing i hi
-  exact Nat.find_min exists_value hlt ⟨i+2,by omega,rfl⟩
+    apply compete k _ (by omega) fresh
+    have hg := Nat.gcd_pos_of_pos_right (b k) (show 0 < d * W by omega)
+    exact .inl ⟨adj k hk, hd.trans_le (Nat.le_of_dvd hg (Nat.dvd_gcd dvd (dvd_mul_right d W)))⟩
+  obtain ⟨L,hL⟩ := b_large (W*W)
+  let S := {x : ℕ | ∃ k, max N L ≤ k ∧ b k = x}
+  have hs : S.Nonempty := ⟨_,max N L,le_rfl,rfl⟩
+  obtain ⟨k,hk,ek⟩ := (Nat.sInf_mem hs : ∃ k, max N L ≤ k ∧ b k = sInf S)
+  let d := (b k).gcd (b (k+2))
+  have hd : 1 < d := (rule k).resolve_right (fun h => h.1.ne' (adj k (by omega))) |>.2
+  have hdk : d ∣ b k := Nat.gcd_dvd_left _ _
+  have hb := bound k d (by omega) hd hdk
+  obtain ⟨t,ht⟩ := (show d ∣ b (k+2) from Nat.gcd_dvd_right _ _)
+  rw [ht] at hb
+  have htW := Nat.le_of_mul_le_mul_left hb (by omega : 0 < d)
+  have ht1 : t = 1 := by
+    have hpos := big (k+2)
+    by_cases hz : t = 0
+    · simp [hz] at ht
+      omega
+    by_contra hn
+    have htdiv : t ∣ b (k+2) := by rw [ht]; exact dvd_mul_left _ _
+    have hl := bound (k+2) t (by omega) (by omega) htdiv
+    exact (hL (k+4) (by omega)).not_ge (hl.trans (Nat.mul_le_mul_right W htW))
+  rw [ht1, mul_one] at ht
+  have hmin : sInf S ≤ b (k+2) := Nat.sInf_le (show b (k+2) ∈ S from ⟨k+2,by omega,rfl⟩)
+  have hdle := Nat.le_of_dvd (show 0 < b k by have := big k; omega) hdk
+  have := b_inj (show b k = b (k+2) by omega)
+  omega
 
-lemma initial_value (n : ℕ) (hn : 1 ≤ n) (h3 : n ≤ 3) : a n = n := by
-  rw [a,if_neg (by omega),position_stable (k := 0) (Nat.zero_le _) (by omega)]
+lemma early (n : ℕ) (hn : 1 ≤ n) (hu : n ≤ 3) : a n = n := by
+  rw [a, if_neg (by omega), position_stable (k := 0) (by omega) (by omega)]
   interval_cases n <;> rfl
 
-lemma term_above_three (n : ℕ) : 3 < term n := by
-  have h (v : ℕ) (hv : v ∈ terms 0) : term n ≠ v := by
-    intro e
-    apply next_unused n
-    change term n ∈ terms n
-    rw [e]
-    exact history_mem_mono (Nat.zero_le _) hv
-  have := h 2 (by decide)
-  have := h 3 (by decide)
-  have := term_gt n
-  omega
+lemma later (n : ℕ) (hn : 4 ≤ n) : a n = b (n-4) := by
+  obtain ⟨k, rfl⟩ : ∃ k, n = k+4 := ⟨n-4,by omega⟩
+  rw [append_position, Nat.add_sub_cancel]
+  rfl
 
-lemma index_cases (n : ℕ) : n ≤ 3 ∨ ∃ k, n = k+4 := by
-  by_cases h : n ≤ 3
-  · exact Or.inl h
-  · exact Or.inr ⟨n-4,by omega⟩
-
-theorem permutation : OMA.R_oeis_a384503_R1.H1 := by
-  refine ⟨?_,?_,?_⟩
+theorem perm : Set.BijOn a {n : ℕ | 1 ≤ n} {m : ℕ | 1 ≤ m} := by
+  refine ⟨?_, ?_, ?_⟩
   · intro n hn
     change 1 ≤ n at hn
     change 1 ≤ a n
-    rcases index_cases n with h | ⟨k,rfl⟩
-    · rwa [initial_value n hn h]
-    · rw [append_position]
-      exact (term_gt k).le
+    by_cases h : n ≤ 3
+    · rwa [early n hn h]
+    rw [later n (by omega)]
+    have := big (n-4)
+    omega
   · intro i hi j hj he
     change 1 ≤ i at hi
     change 1 ≤ j at hj
-    rcases index_cases i with h | ⟨k,rfl⟩ <;> rcases index_cases j with h' | ⟨l,rfl⟩
-    · rwa [initial_value i hi h, initial_value j hj h'] at he
-    · rw [initial_value i hi h,append_position] at he
-      change i = term l at he
-      have := term_above_three l
+    by_cases h : i ≤ 3
+    · rw [early i hi h] at he
+      by_cases h' : j ≤ 3
+      · rwa [early j hj h'] at he
+      rw [later j (by omega)] at he
+      have := big (j-4)
       omega
-    · rw [append_position,initial_value j hj h'] at he
-      change term k = j at he
-      have := term_above_three k
+    rw [later i (by omega)] at he
+    by_cases h' : j ≤ 3
+    · rw [early j hj h'] at he
+      have := big (i-4)
       omega
-    · rw [append_position,append_position] at he
-      have hkl : k=l := term_injective he
-      omega
+    rw [later j (by omega)] at he
+    have := b_inj he
+    omega
   · intro m hm
     change 1 ≤ m at hm
     by_cases h : m ≤ 3
-    · exact ⟨m,hm,initial_value m hm h⟩
-    obtain ⟨k,hk⟩ : ∃ k, m ∈ terms k := by
-      by_contra! hall
-      exact no_missing (by omega : 1 < m) hall
-    rcases initial_or_appended hk with h0 | ⟨j,_,he⟩
-    · have hor : m=3 ∨ m=2 ∨ m=1 := by simpa [terms] using h0
-      omega
-    · exact ⟨j+4, show 1≤j+4 by omega, (append_position j).trans he⟩
+    · exact ⟨m,hm,early m hm h⟩
+    obtain ⟨k,hk⟩ := occurs m (by omega)
+    exact ⟨k+4,show 1 ≤ k+4 by omega,(append_position k).trans hk⟩
 
-end SycamorePermutation
+end OMA.P384503
 
-theorem OMA.solution : OMA.R_oeis_a384503_R1.H1 := SycamorePermutation.permutation
+theorem OMA.solution : OMA.R_oeis_a384503_R1.H1 := OMA.P384503.perm

@@ -42,13 +42,14 @@ function claim(db, w, now) {
   }
   const busy = db.prepare("SELECT count(*) AS n FROM hz_attempts WHERE worker=? AND result IS NULL").get(w.worker);
   if (busy.n >= w.slots) return { job: null };
-  // Keep the independent ordering check even if the derived head index is damaged.
+  // Independently check the first filing, including held and unready rows.
+  // A tuple inequality can scan every follower with the same timestamp.
   const row = db.prepare(`SELECT p.seq,p.path,p.second,p.pinned,r.sha256 FROM hz_pending p INDEXED BY hz_ready_heads
     JOIN sub_receipts r ON r.seq=p.seq WHERE p.is_head=1 AND p.ready<9007199254740991 AND p.ready<=? AND (p.second IS NULL OR p.second!=?)
     AND (NOT EXISTS (SELECT 1 FROM hz_flagged WHERE path=p.path)
       OR EXISTS (SELECT 1 FROM hz_catalogue WHERE path=p.path))
-    AND NOT EXISTS (SELECT 1 FROM hz_pending earlier WHERE earlier.filing_group=p.filing_group
-                    AND (earlier.filed_at,earlier.site_rank,earlier.seq)<(p.filed_at,p.site_rank,p.seq))
+    AND p.seq=(SELECT seq FROM hz_pending WHERE filing_group=p.filing_group
+               ORDER BY filed_at,site_rank,seq LIMIT 1)
     ORDER BY p.filed_at,p.site_rank,p.seq LIMIT 1`).get(now, w.worker);
   if (!row) return { job: null };
   // Only a second opinion reuses a snapshot. A retry of the entire pair
@@ -216,6 +217,8 @@ export function rejectPending(db, { seq, path, sha256 }, reason, at) {
     .run(reason, at, seq);
   db.prepare("DELETE FROM sub_taken WHERE seq=?").run(seq);
   db.prepare("DELETE FROM hz_pending WHERE seq=?").run(seq);
+  // Skip the path scan when no other receipt has these bytes.
+  if (!db.prepare("SELECT 1 FROM sub_receipts WHERE sha256=? AND seq<>? LIMIT 1").get(sha256, seq)) return;
   // PRs may have the same bytes as another receipt. Preserve that filing's claim.
   db.prepare(`INSERT OR IGNORE INTO sub_taken
     SELECT r.sha256,r.path,p.seq,r.handle FROM hz_pending p JOIN sub_receipts r USING(seq)

@@ -1,139 +1,109 @@
 import OMAStatements.S_mo_38424
-import Mathlib
 
-namespace OMA.P38424
+-- Credit: @menelikbaye-digitalmethod
 
-open CategoryTheory Limits OMA.S_mo_38424
+open CategoryTheory CategoryTheory.Limits OMA.S_mo_38424
 
-abbrev π1 : E ⥤ Type := CategoryTheory.Prod.fst Type Type
-abbrev π2 : E ⥤ Type := CategoryTheory.Prod.snd Type Type
+private abbrev P₁ := CategoryTheory.Prod.fst (Type) (Type)
+private abbrev P₂ := CategoryTheory.Prod.snd (Type) (Type)
 
-def L1 : Type ⥤ E where
-  obj X := (X, Empty)
-  map f := (f, 𝟙 Empty)
+private def adj₁ : CategoryTheory.Prod.sectL (Type) Empty ⊣ P₁ :=
+  Adjunction.mkOfHomEquiv {
+    homEquiv := fun _ _ => {
+      toFun := fun f => f.1
+      invFun := fun f => (f, TypeCat.ofHom Empty.elim)
+      left_inv := fun f => Prod.ext rfl (by ext x; exact x.elim)
+      right_inv := fun _ => rfl }
+    homEquiv_naturality_left_symm := fun _ _ => Prod.ext rfl (by ext x; exact x.elim)
+    homEquiv_naturality_right := fun _ _ => rfl }
 
-def L2 : Type ⥤ E where
-  obj X := (Empty, X)
-  map f := (𝟙 Empty, f)
+private def adj₂ : CategoryTheory.Prod.sectR Empty (Type) ⊣ P₂ :=
+  Adjunction.mkOfHomEquiv {
+    homEquiv := fun _ _ => {
+      toFun := fun f => f.2
+      invFun := fun f => (TypeCat.ofHom Empty.elim, f)
+      left_inv := fun f => Prod.ext (by ext x; exact x.elim) rfl
+      right_inv := fun _ => rfl }
+    homEquiv_naturality_left_symm := fun _ _ => Prod.ext (by ext x; exact x.elim) rfl
+    homEquiv_naturality_right := fun _ _ => rfl }
 
-def adj1 : L1 ⊣ π1 := Adjunction.mkOfHomEquiv
-  { homEquiv := fun X Y =>
-      { toFun := fun f => f.1
-        invFun := fun g => (g, TypeCat.ofHom (fun e : Empty => e.elim))
-        left_inv := fun f => by
-          refine Prod.ext rfl ?_
-          ext e
-          exact e.elim
-        right_inv := fun g => rfl } }
+private theorem membership_bij (A : Type) : Function.Bijective
+    (fun (s : Set A) => {x : A | ∃ r : mems A, r.val.1 = s ∧ r.val.2 = x}) := by
+  have eq : (fun (s : Set A) => {x : A | ∃ r : mems A, r.val.1 = s ∧ r.val.2 = x}) = id := by
+    funext s
+    ext x
+    constructor
+    · rintro ⟨⟨⟨t, y⟩, hy⟩, rfl, rfl⟩
+      exact hy
+    · exact fun hx => ⟨⟨(s, x), hx⟩, rfl, rfl⟩
+  rw [eq]
+  exact Function.bijective_id
 
-def adj2 : L2 ⊣ π2 := Adjunction.mkOfHomEquiv
-  { homEquiv := fun X Y =>
-      { toFun := fun f => f.2
-        invFun := fun g => (TypeCat.ofHom (fun e : Empty => e.elim), g)
-        left_inv := fun f => by
-          refine Prod.ext ?_ rfl
-          ext e
-          exact e.elim
-        right_inv := fun g => rfl } }
+private theorem sum_bij (A B : Type) : Function.Bijective
+    (Sum.elim Sum.inl Sum.inr : A ⊕ B → A ⊕ B) := by
+  have h : (Sum.elim Sum.inl Sum.inr : A ⊕ B → A ⊕ B) = id := by
+    funext x; cases x <;> rfl
+  rw [h]
+  exact Function.bijective_id
 
-theorem logical_π1 : Logical π1 := by
-  refine ⟨?_, fun X => ?_, fun X Y => ?_, ⟨()⟩, inferInstanceAs (Subsingleton Unit)⟩
-  · have : PreservesLimitsOfSize.{0, 0} π1 := adj1.rightAdjoint_preservesLimits
-    exact PreservesLimitsOfSize.preservesFiniteLimits _
-  · have : powerMap π1 X = id := by
-      funext s
-      ext x
-      constructor
-      · rintro ⟨r, rfl, rfl⟩
-        exact r.2
-      · intro hx
-        exact ⟨⟨(s, x), hx⟩, rfl, rfl⟩
-    rw [this]
-    exact Function.bijective_id
-  · have : Sum.elim (π1.map (inl X Y)) (π1.map (inr X Y)) = id := by
-      funext z
-      cases z <;> rfl
-    rw [this]
-    exact Function.bijective_id
+private def firstModel : Models := by
+  letI : PreservesLimitsOfSize.{0,0} P₁ := adj₁.rightAdjoint_preservesLimits
+  exact ⟨P₁, inferInstance, fun X => membership_bij X.1, fun X Y => sum_bij X.1 Y.1,
+    ⟨()⟩, inferInstanceAs (Subsingleton Unit)⟩
 
-theorem logical_π2 : Logical π2 := by
-  refine ⟨?_, fun X => ?_, fun X Y => ?_, ⟨()⟩, inferInstanceAs (Subsingleton Unit)⟩
-  · have : PreservesLimitsOfSize.{0, 0} π2 := adj2.rightAdjoint_preservesLimits
-    exact PreservesLimitsOfSize.preservesFiniteLimits _
-  · have : powerMap π2 X = id := by
-      funext s
-      ext x
-      constructor
-      · rintro ⟨r, rfl, rfl⟩
-        exact r.2
-      · intro hx
-        exact ⟨⟨(s, x), hx⟩, rfl, rfl⟩
-    rw [this]
-    exact Function.bijective_id
-  · have : Sum.elim (π2.map (inl X Y)) (π2.map (inr X Y)) = id := by
-      funext z
-      cases z <;> rfl
-    rw [this]
-    exact Function.bijective_id
+private def secondModel : Models := by
+  letI : PreservesLimitsOfSize.{0,0} P₂ := adj₂.rightAdjoint_preservesLimits
+  exact ⟨P₂, inferInstance, fun X => membership_bij X.2, fun X Y => sum_bij X.2 Y.2,
+    ⟨()⟩, inferInstanceAs (Subsingleton Unit)⟩
 
-abbrev ea : E := ((Unit : Type), (Empty : Type))
-abbrev eb : E := ((Empty : Type), (Unit : Type))
+private abbrev U : E := (Unit, Empty)
+private abbrev V : E := (Empty, Unit)
 
-def u : ((Unit : Type), (Unit : Type)) ⟶ plus ea eb :=
-  (TypeCat.ofHom (fun _ => Sum.inl ()), TypeCat.ofHom (fun _ => Sum.inr ()))
-
-def w : plus ea eb ⟶ ((Unit : Type), (Unit : Type)) :=
+private def toPoint : plus U V ⟶ (Unit, Unit) :=
   (TypeCat.ofHom (fun _ => ()), TypeCat.ofHom (fun _ => ()))
 
-theorem w_u : w ≫ u = 𝟙 (plus ea eb) := by
-  refine Prod.ext ?_ ?_
-  · ext z
-    rcases z with ⟨⟩ | z
-    · rfl
-    · exact z.elim
-  · ext z
-    rcases z with z | ⟨⟩
-    · exact z.elim
-    · rfl
+private def fromPoint : (Unit, Unit) ⟶ plus U V :=
+  (TypeCat.ofHom (fun _ => Sum.inl ()), TypeCat.ofHom (fun _ => Sum.inr ()))
 
-theorem exactly_one (F : E ⥤ Type) (hF : Logical F) :
-    (Nonempty (F.obj ea) ∨ Nonempty (F.obj eb)) ∧ ¬ (Nonempty (F.obj ea) ∧ Nonempty (F.obj eb)) := by
-  obtain ⟨_, _, hsum, ⟨t⟩, hsub⟩ := hF
-  have hid : ∀ p : F.obj (plus ea eb), F.map u (F.map w p) = p := by
-    intro p
-    have h1 : F.map w ≫ F.map u = 𝟙 _ := by rw [← F.map_comp, w_u, F.map_id]
-    have := congrArg (fun f => (ConcreteCategory.hom f) p) h1
-    simpa using this
-  have hP : Subsingleton (F.obj (plus ea eb)) := by
-    constructor
-    intro p1 p2
-    rw [← hid p1, ← hid p2, Subsingleton.elim (F.map w p1) (F.map w p2)]
-  obtain ⟨hinj, hsurj⟩ := hsum ea eb
-  refine ⟨?_, ?_⟩
-  · obtain ⟨z, _⟩ := hsurj (F.map u t)
-    rcases z with x | y
-    · exact Or.inl ⟨x⟩
-    · exact Or.inr ⟨y⟩
-  · rintro ⟨⟨x⟩, ⟨y⟩⟩
-    have := hinj (a₁ := Sum.inl x) (a₂ := Sum.inr y) (Subsingleton.elim _ _)
-    exact Sum.inl_ne_inr this
+private theorem point_id : toPoint ≫ fromPoint = 𝟙 _ := by
+  apply Prod.ext
+  · ext x
+    rcases x with u | v
+    · cases u; rfl
+    · exact v.elim
+  · ext x
+    rcases x with u | v
+    · exact u.elim
+    · cases v; rfl
 
-end OMA.P38424
+private theorem alternatives (F : Models) : Nonempty (F.obj.obj U) ∨ Nonempty (F.obj.obj V) := by
+  obtain ⟨p⟩ := F.property.2.2.2.1
+  obtain ⟨y, _⟩ := (F.property.2.2.1 U V).surjective (F.obj.map fromPoint p)
+  cases y with
+  | inl a => exact Or.inl ⟨a⟩
+  | inr a => exact Or.inr ⟨a⟩
 
-open CategoryTheory Limits OMA.P38424 OMA.S_mo_38424 in
+private theorem incompatible (F : Models) (u : F.obj.obj U) (v : F.obj.obj V) : False := by
+  have h : Function.Injective (F.obj.map toPoint) := by
+    intro a b hab
+    have same := congrArg (F.obj.map fromPoint) hab
+    simpa only [← Functor.map_comp_apply, point_id, Functor.map_id_apply] using same
+  have := F.property.2.2.2.2
+  have equal : F.obj.map (inl U V) u = F.obj.map (inr U V) v := h (Subsingleton.elim _ _)
+  have bad : (Sum.inl u : F.obj.obj U ⊕ F.obj.obj V) = Sum.inr v :=
+    (F.property.2.2.1 U V).injective equal
+  cases bad
+
 theorem OMA.solution : type_of% @OMA.S_mo_38424.main := by
-  let P1 : Models := ⟨π1, logical_π1⟩
-  let P2 : Models := ⟨π2, logical_π2⟩
-  refine ⟨fun hP => ?_, fun hC => ?_⟩
-  · haveI := hP
-    let Q := P1 ⨯ P2
-    have h := exactly_one Q.obj Q.property
-    have ha : IsEmpty (Q.obj.obj ea) := ⟨fun x => ((prod.snd : Q ⟶ P2).hom.app ea x).elim⟩
-    have hb : IsEmpty (Q.obj.obj eb) := ⟨fun x => ((prod.fst : Q ⟶ P1).hom.app eb x).elim⟩
-    rcases h.1 with hx | hx
-    · exact ha.false hx.some
-    · exact hb.false hx.some
-  · haveI := hC
-    let Q := P1 ⨿ P2
-    have h := exactly_one Q.obj Q.property
-    exact h.2 ⟨⟨(coprod.inl : P1 ⟶ Q).hom.app ea ()⟩, ⟨(coprod.inr : P2 ⟶ Q).hom.app eb ()⟩⟩
+  constructor
+  · intro h
+    let F := firstModel ⨯ secondModel
+    rcases alternatives F with hu | hv
+    · obtain ⟨u⟩ := hu
+      exact (show Empty from (prod.snd : F ⟶ secondModel).hom.app U u).elim
+    · obtain ⟨v⟩ := hv
+      exact (show Empty from (prod.fst : F ⟶ firstModel).hom.app V v).elim
+  · intro h
+    let F := firstModel ⨿ secondModel
+    exact incompatible F ((coprod.inl : firstModel ⟶ F).hom.app U ())
+      ((coprod.inr : secondModel ⟶ F).hom.app V ())
