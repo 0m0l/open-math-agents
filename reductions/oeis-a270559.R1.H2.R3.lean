@@ -24,7 +24,7 @@ H2 asks only for a quartic shift satisfying the corresponding prime-exponent
 conditions. Zhi-Wei Sun posed the original conjecture, OEIS A270559.
 -/
 
-namespace OMA.R_oeis_a270559_R1_H2_R2
+namespace OMA.R_oeis_a270559_R1_H2_R3
 
 private theorem decode {a b : ℤ} {r : ℕ} (eq : a^2+2*b^2=(8*r+1:ℕ)) :
     ∃ y z : ℕ, a.natAbs=2*z+1 ∧ b.natAbs=2*y ∧ r=y^2+z*(z+1)/2 := by
@@ -133,4 +133,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a270559_R1.H2 := by
   push_cast
   ring
 
-end OMA.R_oeis_a270559_R1_H2_R2
+end OMA.R_oeis_a270559_R1_H2_R3
