@@ -6,9 +6,9 @@ import OMAReductions.R_oeis_a162180_R1
 Target (`OMA.R_oeis_a162180_R1.H1`):
   `∀ m a : ℕ → ℕ, (m 0 = 1 ∧ a 0 = 1 ∧ ∀ i, m (i + 1) = m i + a i ∧ DivisorStep i (m (i + 1)) (a i) (a (i + 1))) → ∀ n, a n = 1 → Even (m n) → (m n + 1).Prime → ∃ j > n, a j = 1`
 
-## Structural mechanism proved unconditionally here (>62% of all primes eliminated!)
+## Structural mechanism proved unconditionally here
 Let `p = m n + 1` (odd prime since `Even (m n)`).
-1. **`p ≥ 5` (`prime_ge_five`)**: `m 0 = 1, a 0 = 1` forces `m 1 = 2, a 1 = 2`, and `m` is
+1. **`p ≥ 5` (`m_ge_four_of_even_a1`)**: `m 0 = 1, a 0 = 1` forces `m 1 = 2, a 1 = 2`, and `m` is
    strictly increasing (`a i ≥ 1`), so `a n = 1` and `Even (m n)` imply `n ≥ 2` and `m n ≥ 4`,
    hence `p ≥ 5` and `p % 6 ∈ {1, 5}`.
 2. **All `p ≡ 5 (mod 6)` return in 4 steps (`return_mod6_five`)**:
@@ -175,7 +175,7 @@ theorem return_mod6_five {m a : ℕ → ℕ}
   have hs2 : AdjacentDivisors (2 * p + 2) 2 (a (n + 3)) := by
     simpa [DivisorStep, show (n + 2) % 2 = 0 by omega, hm3, ha2] using (h.2.2 (n + 2)).2
   have ha3 : a (n + 3) = 3 := adj_eq_succ hs2 ⟨(2 * p + 2) / 3, by omega⟩
-  have hm4 : m (n + 4) = 2 * p + 5 := by rw [(h.2.2 (n + 3)).1, hm3, ha3]; omega
+  have hm4 : m (n + 4) = 2 * p + 5 := by rw [(h.2.2 (n + 3)).1, hm3, ha3]
   have hs3 : AdjacentDivisors (2 * p + 5) (a (n + 4)) 3 := by
     simpa [DivisorStep, show (n + 3) % 2 ≠ 0 by omega, hm4, ha3] using (h.2.2 (n + 3)).2
   exact adj_down_3_1 hs3 (by omega) (by omega)
@@ -194,7 +194,7 @@ theorem return_mod12_seven_prime {m a : ℕ → ℕ}
   have hs2 : AdjacentDivisors (2 * p + 2) 2 (a (n + 3)) := by
     simpa [DivisorStep, show (n + 2) % 2 = 0 by omega, hm3, ha2] using (h.2.2 (n + 2)).2
   have ha3 : a (n + 3) = 4 := adj_up_2_4 hs2 (by omega) ⟨(2 * p + 2) / 4, by omega⟩
-  have hm4 : m (n + 4) = 2 * p + 6 := by rw [(h.2.2 (n + 3)).1, hm3, ha3]; omega
+  have hm4 : m (n + 4) = 2 * p + 6 := by rw [(h.2.2 (n + 3)).1, hm3, ha3]
   have hs3 : AdjacentDivisors (2 * p + 6) (a (n + 4)) 4 := by
     simpa [DivisorStep, show (n + 3) % 2 ≠ 0 by omega, hm4, ha3] using (h.2.2 (n + 3)).2
   have ha4 : a (n + 4) = 2 := adj_down_4_2 hs3 ⟨p + 3, by omega⟩ (by omega)
@@ -210,15 +210,15 @@ theorem return_mod12_seven_prime {m a : ℕ → ℕ}
   have hs6 : AdjacentDivisors (3 * p + 15) 3 (a (n + 7)) := by
     simpa [DivisorStep, show (n + 6) % 2 = 0 by omega, hm7, ha6] using (h.2.2 (n + 6)).2
   have ha7 : a (n + 7) = 4 := adj_eq_succ hs6 ⟨(3 * p + 15) / 4, by omega⟩
-  have hm8 : m (n + 8) = 3 * p + 19 := by rw [(h.2.2 (n + 7)).1, hm7, ha7]; omega
+  have hm8 : m (n + 8) = 3 * p + 19 := by rw [(h.2.2 (n + 7)).1, hm7, ha7]
   have hs7 : AdjacentDivisors (3 * p + 19) (a (n + 8)) 4 := by
     simpa [DivisorStep, show (n + 7) % 2 ≠ 0 by omega, hm8, ha7] using (h.2.2 (n + 7)).2
   have ha8 : a (n + 8) = 2 := adj_down_4_2 hs7 ⟨(3 * p + 19) / 2, by omega⟩ (by omega)
-  have hm9 : m (n + 9) = 3 * p + 21 := by rw [(h.2.2 (n + 8)).1, hm8, ha8]; omega
+  have hm9 : m (n + 9) = 3 * p + 21 := by rw [(h.2.2 (n + 8)).1, hm8, ha8]
   have hs8 : AdjacentDivisors (3 * p + 21) 2 (a (n + 9)) := by
     simpa [DivisorStep, show (n + 8) % 2 = 0 by omega, hm9, ha8] using (h.2.2 (n + 8)).2
   have ha9 : a (n + 9) = 3 := adj_eq_succ hs8 ⟨p + 7, by omega⟩
-  have hm10 : m (n + 10) = 3 * p + 24 := by rw [(h.2.2 (n + 9)).1, hm9, ha9]; omega
+  have hm10 : m (n + 10) = 3 * p + 24 := by rw [(h.2.2 (n + 9)).1, hm9, ha9]
   have hs9 : AdjacentDivisors (3 * p + 24) (a (n + 10)) 3 := by
     simpa [DivisorStep, show (n + 9) % 2 ≠ 0 by omega, hm10, ha9] using (h.2.2 (n + 9)).2
   exact adj_down_3_1 hs9 (by omega) (by omega)
@@ -255,7 +255,17 @@ theorem main : H1 → H2 → OMA.R_oeis_a162180_R1.H1 := by
     rcases (Nat.dvd_prime hp).mp h3 with h31 | h3p <;> omega
   by_cases hmod6 : (m n + 1) % 6 = 5
   · exact ⟨n + 4, by omega, A162180R1H1Helpers.return_mod6_five h ha he hp hmod6⟩
-  · have hmod12 : (m n + 1) % 12 = 1 ∨ (m n + 1) % 12 = 7 := by omega
+  · have hmod12 : (m n + 1) % 12 = 1 ∨ (m n + 1) % 12 = 7 := by
+      rw [Nat.dvd_iff_mod_eq_zero] at hnot2 hnot3
+      have hr : (m n + 1) % 12 < 12 := Nat.mod_lt _ (by decide)
+      have hr2 : ((m n + 1) % 12) % 2 ≠ 0 := by
+        rwa [Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 12)]
+      have hr3 : ((m n + 1) % 12) % 3 ≠ 0 := by
+        rwa [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 12)]
+      have hr6 : ((m n + 1) % 12) % 6 ≠ 5 := by
+        rwa [Nat.mod_mod_of_dvd _ (by decide : 6 ∣ 12)]
+      generalize heq : (m n + 1) % 12 = r at hr hr2 hr3 hr6 ⊢
+      interval_cases r <;> omega
     rcases hmod12 with h12_1 | h12_7
     · exact h1 m a h n ha he hp h12_1
     · by_cases hp4 : (m n + 5).Prime
