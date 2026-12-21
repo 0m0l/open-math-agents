@@ -179,8 +179,12 @@ end OMA.W3017
 open OMA.W3017 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_321695.main) := by
   intro h
-  have e := h 2 1 (Or.inl ⟨by simp, by norm_num⟩) K0 K0fin
-  have h1 := rank_le_two 1
+  have hI : Complex.I ≠ -1 := by
+    intro hc
+    have := congrArg Complex.im hc
+    simp at this
+  have e := h 2 Complex.I (Or.inl ⟨by simp, hI⟩) K0 K0fin
+  have h1 := rank_le_two Complex.I
   have h2 := K0_index
   rw [e] at h1
   have h3 : ((3 : ℕ) : Cardinal.{0}) ≤ ((2 : ℕ) : Cardinal.{0}) :=
