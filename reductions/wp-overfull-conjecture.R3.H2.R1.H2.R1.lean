@@ -16,6 +16,9 @@ pairs: `2 e(S) = #{(a, b) ∈ S × S | a ~ b}`.
   `D`-edge-colourable (1-factorable).
 * `H4` (RBL₃): the same at order `N = 3D`.
 
+All four are restricted to the range of the parent step: `n < 2^99` in `H1`, `H2`, and `N ≤ 2^99` in
+`H3`, `H4` (the regular graph built in `main` is `K` plus one vertex).
+
 Each is a consequence of the Overfull Conjecture (with Vizing's theorem): under OC the hypotheses
 of `H1` and `H2` are never met (a `D`-critical graph with `Δ(K) ≤ D` has `Δ(K) = D` by Vizing, is
 class 2 with `D > n/3`, hence has an overfull subgraph of maximum degree `D`, i.e. an odd set with
