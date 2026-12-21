@@ -30,7 +30,8 @@ src = args[-1]
 Path("../instrumented").write_bytes(Path(src).read_bytes())
 if "-o" in args and os.environ["OUTPUT"] != "missing":
     Path(args[args.index("-o") + 1]).write_text(os.environ["OUTPUT"])
-sys.exit(subprocess.call([sys.executable, "-I", "../fake_lean.py", src, "../log"]))
+subprocess.check_call([sys.executable, "-I", "../fake_lean.py", src, "../log"])
+sys.exit(int(os.environ["LEAN_RC"]))
 """
 
 
@@ -58,11 +59,11 @@ class Replay(unittest.TestCase):
         lake.write_text(LAKE)
         lake.chmod(0o700)
 
-    def check(self, expected, *, log=None, mode="1", output="compiled", rc=0):
+    def check(self, expected, *, log=None, mode="1", output="compiled", rc=0, lean_rc=0):
         (self.root / "log").write_text(FAKE["NO_AXIOMS"] if log is None else log)
         (self.root / "calls").write_text("")
         env = dict(os.environ, PATH=str(self.root / "bin") + os.pathsep + os.environ["PATH"],
-                   OMA_FC=str(self.fc), OMA_REPLAY=mode, OUTPUT=output, CHECKER_RC=str(rc))
+                   OMA_FC=str(self.fc), OMA_REPLAY=mode, OUTPUT=output, CHECKER_RC=str(rc), LEAN_RC=str(lean_rc))
         result = subprocess.run(["bash", "tools/check.sh", SUB], cwd=self.root, env=env,
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, {"accepted": 0, "rejected": 1, "fault": 2}[expected],
@@ -86,6 +87,7 @@ class Replay(unittest.TestCase):
         self.check("accepted", mode="0", rc=1)
         self.assertNotIn("leanchecker", self.calls)
         self.assertNotIn(" -o ", self.calls)
+        self.assertEqual(self.check("rejected", mode="0", log="", lean_rc=1), "does not compile")
 
     def test_guard_marker_and_axiom_failures_precede_replay(self):
         ok = FAKE["NO_AXIOMS"]
@@ -109,7 +111,7 @@ class Replay(unittest.TestCase):
                 self.assertIn("missing compiled", self.check("fault", output=output))
                 self.assertNotIn("leanchecker", self.calls)
                 (self.fc / MODULE).unlink(missing_ok=True)
-        for rc in (1, 124, 127):
+        for rc in (1, 124, 127, 137):
             with self.subTest(rc=rc):
                 self.assertIn("kernel replay failed", self.check("fault", rc=rc))
                 self.assertIn("non-empty replay", self.check("fault"))
@@ -119,6 +121,21 @@ class Replay(unittest.TestCase):
         (self.fc / MODULE).symlink_to(self.fc / "missing")
         self.assertIn("non-empty replay", self.check("fault"))
         self.assertFalse(self.calls)
+
+    def test_replay_requires_positive_source_evidence_for_exit_one(self):
+        error = "@SUB@:2:1: error: type mismatch\n"
+        for log in ("", "@ERR@failed to write compiled module\n", "Other.lean:2:1: error: mismatch\n",
+                    "@SUB@:2:1: warning: unrelated lint\n", error + "Other.lean:1:1: error: unrelated\n",
+                    "@SUB@:0:0: error: invalid position\n", "@RAW@not-json\n" + error,
+                    "@ERR@worker interrupted\n" + error, "@RAW@{}\n" + error,
+                    '@RAW@{"severity":"error","fileName":"OMAHZSubmission.lean","data":"bad"}\n',
+                    '@RAW@{"fileName":"Other.lean","fileName":"OMAHZSubmission.lean",'
+                    '"pos":{"line":2,"column":1},"severity":"error","data":"bad"}\n'):
+            with self.subTest(log=log):
+                self.check("fault", log=log, lean_rc=1)
+                self.assertNotIn("leanchecker", self.calls)
+                (self.fc / MODULE).unlink()
+        self.assertEqual(self.check("rejected", log=error, lean_rc=1), "does not compile")
 
     def test_shared_lint_rules_before_execution(self):
         merged = self.fc / "OMAReductions/R_test.lean"
@@ -137,10 +154,41 @@ class Replay(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("OMA_REPLAY_REAL") == "1", "requires pinned Lean and Lake")
 class Kernel(unittest.TestCase):
+    def setUp(self):
+        staging = runpy.run_path(str(ROOT / "tests/test_check_staging.py"))
+        self.sub = staging["SUBMISSION"]
+        self.fixture = staging["CheckStagingTest"]()
+        self.addCleanup(self.fixture.doCleanups)
+        self.fixture.setUp()
+
+    def test_compiler_write_failure(self):
+        # Obstruct the output after the freshness check, even when running as root.
+        lake = self.fixture.repo / "lake"
+        lake.write_text(f"""#!/bin/bash
+if [[ $1 == env && $2 == lean && $3 == --json ]]; then mkdir {MODULE} || exit 99; fi
+exec "$REAL_LAKE" "$@"
+""")
+        lake.chmod(0o700)
+        report = self.compile_failure(2, "fault", REAL_LAKE=shutil.which("lake"),
+                                      PATH=str(self.fixture.repo) + os.pathsep + os.environ["PATH"])
+        self.assertIn("failed to write", report["log"])
+
+    def test_source_error(self):
+        target = self.fixture.repo / self.sub
+        target.write_text(target.read_text().replace("exact Nat.zero_add _", "exact True.intro"))
+        report = self.compile_failure(1, "rejected")
+        self.assertEqual(report["reason"], "does not compile")
+
+    def compile_failure(self, code, verdict, **options):
+        env = dict(os.environ, OMA_FC=str(self.fixture.fc), OMA_REPLAY="1", **options)
+        result = subprocess.run(["bash", "tools/check.sh", self.sub], cwd=self.fixture.repo, env=env,
+                                capture_output=True, text=True, timeout=120)
+        report = json.loads(result.stdout)
+        self.assertEqual((result.returncode, report["verdict"]), (code, verdict), report)
+        return report
+
     def test_nested_imports(self):
-        fixture = runpy.run_path(str(ROOT / "tests/test_check_staging.py"))["CheckStagingTest"]()
-        self.addCleanup(fixture.doCleanups)
-        fixture.setUp()
+        fixture = self.fixture
         fixture.check_proof(OMA_REPLAY="1")
         self.assertIs(json.loads((fixture.repo / "verdict.json").read_text())["replayed"], True)
         self.assertGreater((fixture.fc / MODULE).stat().st_size, 0)

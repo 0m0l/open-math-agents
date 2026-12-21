@@ -351,7 +351,8 @@ sys.stdout.buffer.write(os.fsencode("\n".join(out)))
 INFRA=""
 if [ $RC -eq 1 ]; then
   if grep -aqE '^INTERNAL PANIC: out of memory' "$ERR" 2>/dev/null; then INFRA="Lean ran out of memory"
-  elif printf '%s\n' "$MSGS" | SUB="$SUB" python3 -I -c '
+  elif [[ $REPLAY == 1 && ( ! -f $ERR || -s $ERR ) ]]; then INFRA="unexpected compiler stderr"
+  elif printf '%s\n' "$MSGS" | SUB="$SUB" REPLAY="$REPLAY" python3 -I -c '
 import glob, json, os, re, sys
 # Lean 4.33: "object file \x27<path>\x27 of module <M> does not exist", "failed to read file \x27<path>.olean\x27..."
 missing = re.compile(r"^object file \x27(?:([^\x27]*)/)?\.lake/build/lib/lean/([^\x27]*)\.olean\x27 of module \S+ does not exist")
@@ -366,14 +367,39 @@ def library(root):
             return True
     return False
 unreadable = re.compile(r"^failed to read file \x27[^\x27]*\.olean\x27")
-data = os.fsdecode(sys.stdin.buffer.read())
-for line in data.split("\n"):
-    try:
-        m = json.loads(line)
-    except ValueError:
+# Writing the replay module can also exit 1. Only a structured error on
+# this input supports rejection. Reserve exit 3 for that positive result
+# so a failed diagnostic parser cannot reject the submission.
+strict = os.environ["REPLAY"] == "1"
+def fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError
+    return obj
+source_error = False
+data = sys.stdin.buffer.read()
+for line in (data.decode() if strict else os.fsdecode(data)).split("\n"):
+    if not line.strip():
         continue
+    try:
+        m = json.loads(line, object_pairs_hook=fields if strict else None)
+    except ValueError:
+        if strict:
+            sys.exit(1)
+        continue
+    if strict:
+        if not isinstance(m, dict) or m.get("severity") not in ("information", "warning", "error"):
+            sys.exit(1)
+        pos = m.get("pos")
+        if (not isinstance(pos, dict) or type(pos.get("line")) is not int or pos["line"] < 1
+                or type(pos.get("column")) is not int or pos["column"] < 0
+                or not isinstance(m.get("data"), str) or not isinstance(m.get("fileName"), str)):
+            sys.exit(1)
+        if m["severity"] == "error" and (m["fileName"] != os.environ["SUB"] or not m["data"].strip()):
+            sys.exit(1)
     if not isinstance(m, dict) or m.get("severity") != "error" or m.get("fileName") != os.environ["SUB"]:
         continue
+    source_error = True
     text = str(m.get("data", ""))
     if unreadable.match(text):
         sys.exit(0)
@@ -385,12 +411,14 @@ for line in data.split("\n"):
     g = prefix.match(text)
     if g and library(g.group(1)):
         sys.exit(0)
-sys.exit(1)'; then INFRA="an imported module's compiled file (.olean) is missing or unreadable"; fi
+sys.exit(3 if source_error else 1)'; then INFRA="an imported module's compiled file (.olean) is missing or unreadable"
+  elif [[ $REPLAY == 1 && $? != 3 ]]; then INFRA="no reliable source error"
+  fi
 fi
 rm -f "$SUB" "$ERR"
 [ -n "$INFRA" ] && { emit fault "checker infrastructure: $INFRA (Lean exit 1)" "$LOG"; exit 2; }
 [ $RC -eq 124 ] && { emit rejected "timeout: over 30 minutes" "$LOG"; exit 1; }
-# exit 1 is Lean's own "the file has errors"; any other exit (a signal: an out-of-memory kill...) names its code, so the
+# Remaining exit 1 is Lean's own "the file has errors"; any other exit (a signal: an out-of-memory kill...) names its code, so the
 # site's waste rate (lib/submitstore.ts isWaste) never charges a kill to the file's author
 [ $RC -eq 1 ] && { emit rejected "does not compile" "$LOG"; exit 1; }
 [ $RC -gt 128 ] && { emit rejected "does not compile (exit $RC: killed)" "$LOG"; exit 1; }   # (checked again, alone: tools/batch_check.sh needs_solo_retry)
