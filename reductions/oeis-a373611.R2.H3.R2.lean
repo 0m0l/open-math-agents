@@ -6,7 +6,7 @@ import OMAReductions.R_oeis_a373611_R2
 -- Related critical-class work by @gabrielmontufar: https://github.com/lefttosolve2/open-math-agents/pull/207415
 
 /-!
-Two necessary conditions on an exception to practical + nonagonal.
+Simultaneous necessary conditions on an exception to practical + nonagonal.
 
 First, write D = 56*n+25. For every d (not necessarily prime) with
 d*d >= 28 and 14*d^4 <= n, d*d cannot divide D. A critical index
@@ -18,6 +18,12 @@ m = 2^a * 7^b forces a short index and a quotient e*t, where e <= 5
 and t is prime and larger than 2*m*e. For distinct b these indices are
 distinct, since the exact seven-adic order of the difference is b.
 This condition grows with n. No probabilistic assumptions are made.
+
+Third, at EVERY nonnegative index and all m = 2^a * 7^b with 2^a >= 4 and
+n - P(k) = m*q > 0 and q <= (2*m)^3 the quotient must be e*t*u,
+where t is prime, u is 1 or prime, and each prime exceeds sigma(m*e)+1 and 2*m*e.
+Below the cubic threshold q <= (2*m)^2 only one prime is possible.
+This also tests odd indices and non-minimal lifts.
 
 H1 isolates the case with two simple roots mod 3, amenable to a joint
 short-root covering as in the accepted 17-gonal proof by @wzwzwz9394 (PR #275964).
@@ -482,6 +488,105 @@ private theorem seed9 (a b : Nat) (ha : 4≤2^a) : IsPractical (2^a*7^b) := by
     have h : 2^a ≤ 2^a*7^b := Nat.le_mul_of_pos_right _ (Nat.pow_pos (by decide))
     exact grow ih (by decide) (by omega)
 
+/-- Absorb small factors until all nontrivial divisors of the residual
+quotient exceed the product bound at the accumulated practical divisor. -/
+private theorem absorb (L : Nat → Nat)
+    (push : ∀ s d : Nat, IsPractical s → 0<d → d≤L s → IsPractical (s*d))
+    (q m : Nat) (hq : 0<q) (base : IsPractical m)
+    (bad : ¬ IsPractical (m*q)) :
+    ∃ e r : Nat, 0<e ∧ q=e*r ∧ 1<r ∧
+      ∀ a b : Nat, a*b=r → 1<a → max (2*(m*e)) (L (m*e)) < a := by
+  induction q using Nat.strongRecOn generalizing m with
+  | ind q ih =>
+    by_cases h : ∃ a b : Nat, a*b=q ∧ 1<a ∧ a≤max (2*m) (L m)
+    · obtain ⟨a,b,hab,ha,hsmall⟩ := h
+      have hb : 0<b := by
+        apply Nat.pos_of_ne_zero
+        intro hz
+        rw [hz,Nat.mul_zero] at hab
+        omega
+      have bl : b<q := by
+        have := Nat.mul_lt_mul_of_pos_right ha hb
+        omega
+      have bad' : ¬ IsPractical (m*a*b) := by
+        rw [Nat.mul_assoc,hab]
+        exact bad
+      have pr : IsPractical (m*a) := by
+        by_cases hs : a≤2*m
+        · exact grow base (by omega) hs
+        · exact push m a base (by omega) (by omega)
+      obtain ⟨e,r,he,eq,hr,hs⟩ :=
+        ih b bl (m*a) hb pr bad'
+      refine ⟨a*e,r,Nat.mul_pos (by omega) he,?_,hr,?_⟩
+      · rw [Nat.mul_assoc,←eq,hab]
+      · rwa [←Nat.mul_assoc m a e]
+    · have hq1 : 1<q := by
+        by_cases one : q=1
+        · rw [one,Nat.mul_one] at bad
+          exact False.elim (bad base)
+        omega
+      refine ⟨1,q,by decide,(Nat.one_mul _).symm,hq1,?_⟩
+      intro a b eq ha
+      rw [Nat.mul_one]
+      exact Nat.lt_of_not_ge (fun hy => h ⟨a,b,eq,ha,hy⟩)
+
+/-- If all nontrivial divisors exceed B and the number is at most
+B cubed then any factor in a proper factorization is prime. -/
+private theorem end_factor {B r a b : Nat}
+    (hs : ∀ c d : Nat, c*d=r → 1<c → B<c)
+    (cap : r≤B*B*B) (hab : a*b=r) (ha : 1<a) (hb : 1<b) :
+    ∀ u v : Nat, u*v=a → u=1 ∨ v=1 := by
+  intro u v huv
+  by_cases hu : u=1
+  · exact .inl hu
+  by_cases hv : v=1
+  · exact .inr hv
+  have up : 1<u := by
+    by_cases hz : u=0
+    · rw [hz,Nat.zero_mul] at huv
+      omega
+    omega
+  have vp : 1<v := by
+    by_cases hz : v=0
+    · rw [hz,Nat.mul_zero] at huv
+      omega
+    omega
+  have ub := hs u (v*b) (by rw [← Nat.mul_assoc,huv,hab]) up
+  have vb := hs v (u*b) (by rw [← Nat.mul_assoc,Nat.mul_comm v u,huv,hab]) vp
+  have bb := hs b a (by rw [Nat.mul_comm,hab]) hb
+  have big := Nat.mul_lt_mul_of_lt_of_lt (Nat.mul_lt_mul_of_lt_of_lt ub vb) bb
+  rw [huv,hab] at big
+  omega
+
+/-- The quartic threshold. Neither the seed nor the index depends on
+a preferred lift. Two equal primes are allowed. -/
+private theorem quartic (L : Nat → Nat)
+    (push : ∀ s d : Nat, IsPractical s → 0<d → d≤L s → IsPractical (s*d))
+    (q m : Nat) (hq : 0<q) (base : IsPractical m)
+    (cap : q≤(2*m)*(2*m)*(2*m)) (bad : ¬ IsPractical (m*q)) :
+    ∃ e t u : Nat, 0<e ∧ q=e*(t*u) ∧ max (2*(m*e)) (L (m*e)) < t ∧ 1<t ∧
+      (∀ a b : Nat, a*b=t → a=1 ∨ b=1) ∧
+      (u=1 ∨ (max (2*(m*e)) (L (m*e)) < u ∧ 1<u ∧ ∀ a b : Nat, a*b=u → a=1 ∨ b=1)) := by
+  obtain ⟨e,r,he,eq,hr,hs⟩ := absorb L push q m hq base bad
+  have inc : 2*m ≤ max (2*(m*e)) (L (m*e)) :=
+    Nat.le_trans (Nat.mul_le_mul_left 2 (Nat.le_mul_of_pos_right m he)) (Nat.le_max_left _ _)
+  have rq : r≤q := by rw [eq]; exact Nat.le_mul_of_pos_left r he
+  have cr := Nat.le_trans (Nat.le_trans rq cap) (Nat.mul_le_mul (Nat.mul_le_mul inc inc) inc)
+  by_cases split : ∃ a b : Nat, a*b=r ∧ 1<a ∧ 1<b
+  · obtain ⟨a,b,hab,ha,hb⟩ := split
+    have hba : b*a=r := by rw [Nat.mul_comm,hab]
+    exact ⟨e,a,b,he,by rw [hab,eq],hs a b hab ha,ha,end_factor hs cr hab ha hb,
+      .inr ⟨hs b a hba hb,hb,end_factor hs cr hba hb ha⟩⟩
+  refine ⟨e,r,1,he,by rw [Nat.mul_one,eq],hs r 1 (Nat.mul_one _) hr,hr,?_,.inl rfl⟩
+  intro a b hab
+  have ha : a≠0 := by intro hz; rw [hz,Nat.zero_mul] at hab; omega
+  have hb : b≠0 := by intro hz; rw [hz,Nat.mul_zero] at hab; omega
+  by_cases one : a=1
+  · exact .inl one
+  by_cases other : b=1
+  · exact .inr other
+  exact False.elim (split ⟨a,b,hab,by omega,by omega⟩)
+
 private theorem elim_square {n d : Nat} (hs : 28≤d*d)
     (hd : d*d ∣ 56*n+25) (hl : 14*(d*d)*(d*d)≤n) : IsRepresentable n := by
   obtain ⟨a,j,q,hda,qp,qs,eq⟩ :=
@@ -498,7 +603,8 @@ def H1 : Prop :=
   ∀ n : Nat, 325808 < n → n%15≠6 → n%15≠9 → n%3=0 → IsRepresentable n
 
 /-- Remaining n have no medium square divisor of the discriminant.
-Every critical scale must simultaneously produce a large prime. -/
+Every critical scale forces a prime. All indices are subject to the
+quartic factorization restriction, including odd ones. -/
 def H2 : Prop :=
   ∀ n : Nat, 325808 < n → n%3≠0 →
     (∀ d : Nat, 28≤d*d → 14*(d*d)*(d*d)≤n → ¬ d*d ∣ 56*n+25) →
@@ -507,6 +613,13 @@ def H2 : Prop :=
         14*((2^a*7^b)*(2^a*7^b)) ≤ n ∧ n < 56*((2^a*7^b)*(2^a*7^b)) ∧
         2^a*7^b*(e*t) + j*(14*j-5) = n ∧ 0<e ∧ e≤5 ∧
         2*(2^a*7^b*e)<t ∧ 1<t ∧ ∀ u v : Nat, u*v=t → u=1 ∨ v=1) →
+    (∀ k a b q : Nat, 4≤2^a →
+      let m := 2^a*7^b
+      0<q → m*q+polygonal k=n →
+      q≤(2*m)*(2*m)*(2*m) →
+      ∃ e t u : Nat, 0<e ∧ q=e*(t*u) ∧ max (2*(m*e)) ((∑ d ∈ (m*e).divisors, d) + 1) < t ∧ 1<t ∧
+        (∀ a b : Nat, a*b=t → a=1 ∨ b=1) ∧
+        (u=1 ∨ (max (2*(m*e)) ((∑ d ∈ (m*e).divisors, d) + 1) < u ∧ 1<u ∧ ∀ a b : Nat, a*b=u → a=1 ∨ b=1))) →
     IsRepresentable n
 
 theorem main : H1 → H2 → OMA.R_oeis_a373611_R2.H3 := by
@@ -528,5 +641,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a373611_R2.H3 := by
     refine ⟨_,2*j,grow (grow (seed9 a b ha) ep es) tp ts,?_⟩
     rw [PracticalNonagonal.even_index,Nat.mul_assoc (2^a*7^b) e t]
     exact eq
+  · intro k a b q ha m hq eq cap
+    exact quartic (fun x => (∑ d ∈ x.divisors, d) + 1)
+      (fun _ _ hv hd hsmall => PracticalNonagonal.practical_mul hv hd hsmall)
+      q m hq (seed9 a b ha) cap (fun pr => bad ⟨m*q,k,pr,eq⟩)
 
 end OMA.R_oeis_a373611_R2_H3_R2
