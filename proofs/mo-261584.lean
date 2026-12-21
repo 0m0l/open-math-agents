@@ -1,867 +1,476 @@
 import OMAStatements.S_mo_261584
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Tactic
 
-open MeasureTheory Set Filter Topology Real
+/-!
+Fourier inversion for the lattice walk in MathOverflow question 261584.
+Source: https://mathoverflow.net/questions/261584
+-/
 
-namespace M261
+open OMA.S_mo_261584 Filter MeasureTheory Real Set
+open scoped Topology BigOperators
 
-lemma int_exp_I (m : ℤ) :
-    ∫ θ in Icc (-π) π, Complex.exp (((θ : ℝ) : ℂ) * m * Complex.I) =
-      if m = 0 then ((2 * π : ℝ) : ℂ) else 0 := by
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith [pi_pos])]
-  split_ifs with hm
-  · subst hm; simp; ring
-  · have hc : (m : ℂ) * Complex.I ≠ 0 := by
-      apply mul_ne_zero (by exact_mod_cast hm) Complex.I_ne_zero
-    have e : (fun θ : ℝ => Complex.exp ((θ : ℂ) * m * Complex.I)) =
-        fun θ : ℝ => Complex.exp ((m : ℂ) * Complex.I * θ) := by
-      funext θ; ring_nf
-    rw [e, integral_exp_mul_complex hc]
-    have h2 : Complex.exp ((m : ℂ) * Complex.I * ((π : ℝ) : ℂ)) =
-        Complex.exp ((m : ℂ) * Complex.I * ((-π : ℝ) : ℂ)) := by
-      have h3 : (m : ℂ) * Complex.I * ((π : ℝ) : ℂ) =
-          (m : ℂ) * Complex.I * ((-π : ℝ) : ℂ) + (m : ℂ) * (2 * π * Complex.I) := by
-        push_cast; ring
-      rw [h3, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-    rw [h2, sub_self, zero_div]
+private noncomputable def mean {ι : Type*} [Fintype ι] (f : ι → ℝ) : ℝ :=
+  (∑ i, f i) / Fintype.card ι
 
-lemma int_box (m1 m2 : ℤ) :
-    ∫ θ in Icc (-π) π ×ˢ Icc (-π) π,
-      Complex.exp ((((θ.1 : ℝ) : ℂ) * m1 + ((θ.2 : ℝ) : ℂ) * m2) * Complex.I) =
-      if m1 = 0 ∧ m2 = 0 then ((4 * π ^ 2 : ℝ) : ℂ) else 0 := by
-  have e : (fun θ : ℝ × ℝ => Complex.exp ((((θ.1 : ℝ) : ℂ) * m1 + ((θ.2 : ℝ) : ℂ) * m2) *
-      Complex.I)) = fun θ => Complex.exp (((θ.1 : ℝ) : ℂ) * m1 * Complex.I) *
-        Complex.exp (((θ.2 : ℝ) : ℂ) * m2 * Complex.I) := by
-    funext θ; rw [← Complex.exp_add]; ring_nf
-  rw [e, Measure.volume_eq_prod]
-  have hp := setIntegral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
-    (fun x : ℝ => Complex.exp (((x : ℝ) : ℂ) * m1 * Complex.I))
-    (fun y : ℝ => Complex.exp (((y : ℝ) : ℂ) * m2 * Complex.I)) (Icc (-π) π) (Icc (-π) π)
-  rw [hp, int_exp_I, int_exp_I]
-  by_cases h1 : m1 = 0 <;> by_cases h2 : m2 = 0 <;> simp [h1, h2]
+private lemma mean_add {ι : Type*} [Fintype ι] (f g : ι → ℝ) :
+    mean (fun i => f i + g i) = mean f + mean g := by
+  simp [mean, Finset.sum_add_distrib, add_div]
+
+private lemma mean_mul {ι : Type*} [Fintype ι] (k : ℝ) (f : ι → ℝ) :
+    mean (fun i => k * f i) = k * mean f := by
+  simp [mean, ← Finset.mul_sum, mul_div_assoc]
+
+private lemma mean_const {ι : Type*} [Fintype ι] [Nonempty ι] (k : ℝ) :
+    mean (fun _ : ι => k) = k := by
+  simp [mean, mul_div_cancel_left₀, Fintype.card_ne_zero]
+
+private lemma mean_prod {ι κ : Type*} [Fintype ι] [Fintype κ] (f : ι × κ → ℝ) :
+    mean f = mean (fun i => mean (fun j => f (i,j))) := by
+  simp only [mean, Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul,
+    ← Finset.sum_div, div_div]
+  rw [mul_comm (Fintype.card ι : ℝ)]
+
+private noncomputable def coord (m : ℕ) (i : Fin (2*m+1)) : ℝ := centered m i
+
+private lemma range_sq_shift (n : ℕ) (z : ℝ) :
+    ∑ i ∈ Finset.range n, ((i : ℝ) - z)^2 =
+      n * ((n : ℝ)-1) * (2*n-1) / 6 - z*n*(n-1) + n*z^2 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+
+private lemma range_shift (n : ℕ) (z : ℝ) :
+    ∑ i ∈ Finset.range n, ((i : ℝ) - z) = n * ((n : ℝ)-1) / 2 - n*z := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
+
+private lemma mean_coord (m : ℕ) : mean (coord m) = 0 := by
+  simp only [mean, coord, centered, Int.cast_sub, Int.cast_natCast, Fin.sum_univ_eq_sum_range (fun i => (i : ℝ) - m),
+    range_shift, Fintype.card_fin, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
   ring
 
-variable {S : Type} [Fintype S]
-
-lemma fourier2 (f g : S → ℤ) (n : ℕ) :
-    (((Finset.univ.filter (fun x : Fin n → S =>
-        ∑ i, f (x i) = 0 ∧ ∑ i, g (x i) = 0)).card : ℝ) : ℂ) * ((4 * π ^ 2 : ℝ) : ℂ) =
-      ∫ θ in Icc (-π) π ×ˢ Icc (-π) π,
-        (∑ s, Complex.exp ((((θ.1 : ℝ) : ℂ) * f s + ((θ.2 : ℝ) : ℂ) * g s) * Complex.I)) ^ n := by
-  classical
-  have hpow : ∀ θ : ℝ × ℝ,
-      (∑ s, Complex.exp ((((θ.1 : ℝ) : ℂ) * f s + ((θ.2 : ℝ) : ℂ) * g s) * Complex.I)) ^ n =
-      ∑ x : Fin n → S, Complex.exp ((((θ.1 : ℝ) : ℂ) * ((∑ i, f (x i) : ℤ) : ℂ) +
-        ((θ.2 : ℝ) : ℂ) * ((∑ i, g (x i) : ℤ) : ℂ)) * Complex.I) := by
-    intro θ
-    rw [← Fin.prod_const, Fintype.prod_sum]
-    apply Finset.sum_congr rfl
-    intro x _
-    rw [← Complex.exp_sum]
-    congr 1
-    push_cast
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, Finset.sum_mul]
-  simp_rw [hpow]
-  have hint : ∀ x : Fin n → S, IntegrableOn (fun θ : ℝ × ℝ =>
-      Complex.exp ((((θ.1 : ℝ) : ℂ) * ((∑ i, f (x i) : ℤ) : ℂ) +
-        ((θ.2 : ℝ) : ℂ) * ((∑ i, g (x i) : ℤ) : ℂ)) * Complex.I))
-      (Icc (-π) π ×ˢ Icc (-π) π) := by
-    intro x
-    exact ContinuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
-      (Continuous.continuousOn (by fun_prop))
-  rw [integral_finset_sum _ (fun x _ => hint x)]
-  simp_rw [int_box]
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
-  push_cast; ring
-
-lemma sym_sum (f g : S → ℤ) (σ : S ≃ S) (hf : ∀ s, f (σ s) = - f s) (hg : ∀ s, g (σ s) = - g s)
-    (θ : ℝ × ℝ) :
-    ∑ s, Complex.exp ((((θ.1 : ℝ) : ℂ) * f s + ((θ.2 : ℝ) : ℂ) * g s) * Complex.I) =
-      ((∑ s, Real.cos (θ.1 * f s + θ.2 * g s) : ℝ) : ℂ) := by
-  have e : ∀ s, Complex.exp ((((θ.1 : ℝ) : ℂ) * f s + ((θ.2 : ℝ) : ℂ) * g s) * Complex.I) =
-      ((Real.cos (θ.1 * f s + θ.2 * g s) : ℝ) : ℂ) +
-        ((Real.sin (θ.1 * f s + θ.2 * g s) : ℝ) : ℂ) * Complex.I := by
-    intro s
-    have : (((θ.1 : ℝ) : ℂ) * f s + ((θ.2 : ℝ) : ℂ) * g s) =
-        (((θ.1 * f s + θ.2 * g s : ℝ)) : ℂ) := by push_cast; ring
-    rw [this, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-  rw [Finset.sum_congr rfl (fun s _ => e s)]
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul]
-  have hsin : ∑ s, Real.sin (θ.1 * f s + θ.2 * g s) = 0 := by
-    have h1 : ∑ s, Real.sin (θ.1 * f s + θ.2 * g s) =
-        ∑ s, Real.sin (θ.1 * f (σ s) + θ.2 * g (σ s)) :=
-      (Fintype.sum_equiv σ _ _ (fun s => rfl)).symm
-    simp only [hf, hg] at h1
-    push_cast at h1
-    have h2 : ∀ s, Real.sin (θ.1 * -(f s : ℝ) + θ.2 * -(g s : ℝ)) =
-        - Real.sin (θ.1 * f s + θ.2 * g s) := by
-      intro s; rw [← Real.sin_neg]; ring_nf
-    simp only [h2, Finset.sum_neg_distrib] at h1
-    linarith
-  rw [← Complex.ofReal_sum, ← Complex.ofReal_sum, hsin]; simp
-
-lemma fourier2_real (f g : S → ℤ) (σ : S ≃ S) (hf : ∀ s, f (σ s) = - f s)
-    (hg : ∀ s, g (σ s) = - g s) (n : ℕ) :
-    ((Finset.univ.filter (fun x : Fin n → S =>
-        ∑ i, f (x i) = 0 ∧ ∑ i, g (x i) = 0)).card : ℝ) * (4 * π ^ 2) =
-      ∫ θ in Icc (-π) π ×ˢ Icc (-π) π, (∑ s, Real.cos (θ.1 * f s + θ.2 * g s)) ^ n := by
-  have h := fourier2 f g n
-  simp_rw [sym_sum f g σ hf hg] at h
-  have h2 : ∫ θ in Icc (-π) π ×ˢ Icc (-π) π,
-      ((∑ s, Real.cos (θ.1 * f s + θ.2 * g s) : ℝ) : ℂ) ^ n =
-      ((∫ θ in Icc (-π) π ×ˢ Icc (-π) π, (∑ s, Real.cos (θ.1 * f s + θ.2 * g s)) ^ n : ℝ) : ℂ) := by
-    simp_rw [← Complex.ofReal_pow]; exact integral_ofReal
-  rw [h2] at h
-  exact_mod_cast h
-
-end M261
-
-open MeasureTheory Set Filter Topology Real
-
-namespace M261
-
-variable {S : Type} [Fintype S]
-
-lemma bound2 (f g : S → ℤ) (s0 s1 s2 : S) (h0f : f s0 = 0) (h0g : g s0 = 0)
-    (h1f : f s1 = 1) (h1g : g s1 = 0) (h2f : f s2 = 0) (h2g : g s2 = 1)
-    (θ : ℝ × ℝ) (hθ : θ ∈ Icc (-π) π ×ˢ Icc (-π) π) :
-    |(∑ s, Real.cos (θ.1 * f s + θ.2 * g s)) / Fintype.card S| ≤
-      1 - 1 / (Fintype.card S * π ^ 2) * (θ.1 ^ 2 + θ.2 ^ 2) := by
-  classical
-  have hN : (1 : ℝ) ≤ Fintype.card S := by
-    have : 0 < Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-    exact_mod_cast this
-  have hNpos : (0 : ℝ) < Fintype.card S := by linarith
-  have hs12 : s1 ≠ s2 := by intro h; rw [h, h2f] at h1f; exact absurd h1f (by norm_num)
-  obtain ⟨⟨h1a, h1b⟩, ⟨h2a, h2b⟩⟩ := hθ
-  have habs1 : |θ.1| ≤ π := abs_le.2 ⟨h1a, h1b⟩
-  have habs2 : |θ.2| ≤ π := abs_le.2 ⟨h2a, h2b⟩
-  have hc1 := cos_le_one_sub_mul_cos_sq habs1
-  have hc2 := cos_le_one_sub_mul_cos_sq habs2
-  -- upper bound
-  have hup : ∑ s, Real.cos (θ.1 * f s + θ.2 * g s) ≤
-      Fintype.card S - 2 / π ^ 2 * (θ.1 ^ 2 + θ.2 ^ 2) := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s1),
-      ← Finset.add_sum_erase _ _ (Finset.mem_erase.2 ⟨Ne.symm hs12, Finset.mem_univ s2⟩)]
-    have hrest : ∑ s ∈ (Finset.univ.erase s1).erase s2, Real.cos (θ.1 * f s + θ.2 * g s) ≤
-        ((Finset.univ.erase s1).erase s2).card := by
-      have := Finset.sum_le_card_nsmul ((Finset.univ.erase s1).erase s2)
-        (fun s => Real.cos (θ.1 * f s + θ.2 * g s)) 1 (fun s _ => Real.cos_le_one _)
-      simpa using this
-    have hcard : (((Finset.univ.erase s1).erase s2).card : ℝ) = Fintype.card S - 2 := by
-      rw [Finset.card_erase_of_mem (Finset.mem_erase.2 ⟨Ne.symm hs12, Finset.mem_univ s2⟩),
-        Finset.card_erase_of_mem (Finset.mem_univ s1), Finset.card_univ]
-      have : 2 ≤ Fintype.card S := by
-        rw [← Finset.card_univ]
-        exact Finset.one_lt_card.2 ⟨s1, Finset.mem_univ _, s2, Finset.mem_univ _, hs12⟩
-      push_cast [Nat.sub_sub, this]; ring
-    rw [h1f, h1g, h2f, h2g]
-    push_cast
-    simp only [mul_one, mul_zero, add_zero, zero_add]
-    rw [hcard] at hrest
-    nlinarith
-  -- lower bound
-  have hlow : 2 - (Fintype.card S : ℝ) ≤ ∑ s, Real.cos (θ.1 * f s + θ.2 * g s) := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s0)]
-    have hrest : -(((Finset.univ.erase s0).card : ℕ) : ℝ) ≤
-        ∑ s ∈ Finset.univ.erase s0, Real.cos (θ.1 * f s + θ.2 * g s) := by
-      have := Finset.card_nsmul_le_sum (Finset.univ.erase s0)
-        (fun s => Real.cos (θ.1 * f s + θ.2 * g s)) (-1) (fun s _ => Real.neg_one_le_cos _)
-      simpa using this
-    rw [Finset.card_erase_of_mem (Finset.mem_univ s0), Finset.card_univ] at hrest
-    have : 1 ≤ Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-    push_cast [this] at hrest
-    rw [h0f, h0g]; simp only [Int.cast_zero, mul_zero, add_zero, Real.cos_zero]
-    linarith
-  have hθ2 : θ.1 ^ 2 + θ.2 ^ 2 ≤ 2 * π ^ 2 := by
-    have := sq_le_sq' (abs_le.1 habs1).1 (abs_le.1 habs1).2
-    have := sq_le_sq' (abs_le.1 habs2).1 (abs_le.1 habs2).2
-    nlinarith
-  have hpi : 0 < π ^ 2 := by positivity
-  rw [abs_le]
-  constructor
-  · rw [le_div_iff₀ hNpos]
-    have : 1 / (Fintype.card S * π ^ 2) * (θ.1 ^ 2 + θ.2 ^ 2) * Fintype.card S =
-        (θ.1 ^ 2 + θ.2 ^ 2) / π ^ 2 := by field_simp
-    have h3 : (θ.1 ^ 2 + θ.2 ^ 2) / π ^ 2 ≤ 2 := by rw [div_le_iff₀ hpi]; linarith
-    nlinarith
-  · rw [div_le_iff₀ hNpos]
-    have : 1 / (Fintype.card S * π ^ 2) * (θ.1 ^ 2 + θ.2 ^ 2) * Fintype.card S =
-        (θ.1 ^ 2 + θ.2 ^ 2) / π ^ 2 := by field_simp
-    have h4 : 2 / π ^ 2 * (θ.1 ^ 2 + θ.2 ^ 2) = 2 * ((θ.1 ^ 2 + θ.2 ^ 2) / π ^ 2) := by ring
-    have h5 : 0 ≤ (θ.1 ^ 2 + θ.2 ^ 2) / π ^ 2 := by positivity
-    nlinarith
-
-lemma bound1 (f : S → ℤ) (s0 s1 : S) (h0f : f s0 = 0) (h1f : f s1 = 1)
-    (θ : ℝ) (hθ : θ ∈ Icc (-π) π) :
-    |(∑ s, Real.cos (θ * f s)) / Fintype.card S| ≤
-      1 - 1 / (Fintype.card S * π ^ 2) * θ ^ 2 := by
-  classical
-  have hN : (1 : ℝ) ≤ Fintype.card S := by
-    have : 0 < Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-    exact_mod_cast this
-  have hNpos : (0 : ℝ) < Fintype.card S := by linarith
-  obtain ⟨h1a, h1b⟩ := hθ
-  have habs1 : |θ| ≤ π := abs_le.2 ⟨h1a, h1b⟩
-  have hc1 := cos_le_one_sub_mul_cos_sq habs1
-  have hup : ∑ s, Real.cos (θ * f s) ≤ Fintype.card S - 2 / π ^ 2 * θ ^ 2 := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s1)]
-    have hrest : ∑ s ∈ Finset.univ.erase s1, Real.cos (θ * f s) ≤
-        ((Finset.univ.erase s1).card : ℝ) := by
-      have := Finset.sum_le_card_nsmul (Finset.univ.erase s1)
-        (fun s => Real.cos (θ * f s)) 1 (fun s _ => Real.cos_le_one _)
-      simpa using this
-    rw [Finset.card_erase_of_mem (Finset.mem_univ s1), Finset.card_univ] at hrest
-    have : 1 ≤ Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-    push_cast [this] at hrest
-    rw [h1f]; push_cast; simp only [mul_one]
-    linarith
-  have hlow : 2 - (Fintype.card S : ℝ) ≤ ∑ s, Real.cos (θ * f s) := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s0)]
-    have hrest : -(((Finset.univ.erase s0).card : ℕ) : ℝ) ≤
-        ∑ s ∈ Finset.univ.erase s0, Real.cos (θ * f s) := by
-      have := Finset.card_nsmul_le_sum (Finset.univ.erase s0)
-        (fun s => Real.cos (θ * f s)) (-1) (fun s _ => Real.neg_one_le_cos _)
-      simpa using this
-    rw [Finset.card_erase_of_mem (Finset.mem_univ s0), Finset.card_univ] at hrest
-    have : 1 ≤ Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-    push_cast [this] at hrest
-    rw [h0f]; simp only [Int.cast_zero, mul_zero, Real.cos_zero]
-    linarith
-  have hθ2 : θ ^ 2 ≤ π ^ 2 := sq_le_sq' (abs_le.1 habs1).1 (abs_le.1 habs1).2
-  have hpi : 0 < π ^ 2 := by positivity
-  have h3 : θ ^ 2 / π ^ 2 ≤ 1 := by rw [div_le_iff₀ hpi]; linarith
-  have h5 : 0 ≤ θ ^ 2 / π ^ 2 := by positivity
-  have e1 : 1 / (Fintype.card S * π ^ 2) * θ ^ 2 * Fintype.card S = θ ^ 2 / π ^ 2 := by
-    field_simp
-  rw [abs_le]
-  constructor
-  · rw [le_div_iff₀ hNpos]
-    nlinarith
-  · rw [div_le_iff₀ hNpos]
-    have h4 : 2 / π ^ 2 * θ ^ 2 = 2 * (θ ^ 2 / π ^ 2) := by ring
-    nlinarith
-
-end M261
-
-open MeasureTheory Set Filter Topology Real
-
-namespace M261
-
-lemma cos_lim (y : ℝ) :
-    Tendsto (fun n : ℕ => (n : ℝ) * (Real.cos (y / √n) - 1)) atTop (𝓝 (-(y ^ 2 / 2))) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (Eventually.of_forall (fun n => norm_nonneg _)) ?_
-    (tendsto_const_div_atTop_nhds_zero_nat (5 / 96 * y ^ 4))
-  filter_upwards [eventually_ge_atTop (⌈y ^ 2⌉₊ + 1)] with n hn
-  have hn1 : (1 : ℝ) ≤ n := by
-    have : 1 ≤ n := by omega
-    exact_mod_cast this
-  have hy : y ^ 2 ≤ n := by
-    have h1 : y ^ 2 ≤ (⌈y ^ 2⌉₊ : ℝ) := Nat.le_ceil _
-    have h2 : ((⌈y ^ 2⌉₊ : ℕ) : ℝ) ≤ n := by exact_mod_cast (by omega : ⌈y ^ 2⌉₊ ≤ n)
-    linarith
-  have hnpos : (0 : ℝ) < n := by linarith
-  have hsq : √(n : ℝ) ^ 2 = n := Real.sq_sqrt hnpos.le
-  have hsqpos : 0 < √(n : ℝ) := Real.sqrt_pos.2 hnpos
-  have hz : |y / √n| ≤ 1 := by
-    rw [abs_div, abs_of_pos hsqpos, div_le_one hsqpos]
-    exact Real.abs_le_sqrt hy
-  have hb := Real.cos_bound hz
-  have e : (n : ℝ) * (Real.cos (y / √n) - 1) - -(y ^ 2 / 2) =
-      n * (Real.cos (y / √n) - (1 - (y / √n) ^ 2 / 2)) := by
-    rw [div_pow, hsq]; field_simp; ring
-  rw [Real.norm_eq_abs, e, abs_mul, abs_of_nonneg hnpos.le]
-  have h4 : |y / √n| ^ 4 = y ^ 4 / n ^ 2 := by
-    rw [abs_div, abs_of_pos hsqpos, div_pow, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, pow_mul,
-      hsq, sq_abs]
-    ring
-  calc (n : ℝ) * |Real.cos (y / √n) - (1 - (y / √n) ^ 2 / 2)|
-      ≤ n * (|y / √n| ^ 4 * (5 / 96)) := mul_le_mul_of_nonneg_left hb hnpos.le
-    _ = 5 / 96 * y ^ 4 / n := by rw [h4]; field_simp
-
-variable {S : Type} [Fintype S]
-
-lemma avg_lim (y : S → ℝ) (hS : 0 < Fintype.card S) :
-    Tendsto (fun n : ℕ => ((∑ s, Real.cos (y s / √n)) / Fintype.card S) ^ n) atTop
-      (𝓝 (Real.exp (-(∑ s, y s ^ 2) / (2 * Fintype.card S)))) := by
-  have hN : (0 : ℝ) < Fintype.card S := by exact_mod_cast hS
-  have e : ∀ n : ℕ, ((∑ s, Real.cos (y s / √n)) / Fintype.card S) =
-      1 + (1 / (Fintype.card S : ℝ)) * ∑ s, (Real.cos (y s / √n) - 1) := by
-    intro n
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-    field_simp; ring
-  simp_rw [e]
-  apply Real.tendsto_one_add_pow_exp_of_tendsto
-  have h := (tendsto_finset_sum Finset.univ (fun s _ => cos_lim (y s))).const_mul
-    (1 / (Fintype.card S : ℝ))
-  have e2 : (1 / (Fintype.card S : ℝ)) * ∑ s, -(y s ^ 2 / 2) =
-      -(∑ s, y s ^ 2) / (2 * Fintype.card S) := by
-    rw [Finset.sum_neg_distrib, ← Finset.sum_div]; field_simp
-  rw [e2] at h
-  refine h.congr (fun n => ?_)
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-  apply Finset.sum_congr rfl; intro s _; ring
-
-end M261
-
-open MeasureTheory Set Filter Topology Real
-
-namespace M261
-
-variable {S : Type} [Fintype S]
-
-noncomputable def psi2 (f g : S → ℤ) (θ : ℝ × ℝ) : ℝ :=
-  (∑ s, Real.cos (θ.1 * f s + θ.2 * g s)) / Fintype.card S
-
-noncomputable def psi1 (f : S → ℤ) (θ : ℝ) : ℝ :=
-  (∑ s, Real.cos (θ * f s)) / Fintype.card S
-
-def box : Set (ℝ × ℝ) := Icc (-π) π ×ˢ Icc (-π) π
-
-lemma box_meas : MeasurableSet box := measurableSet_Icc.prod measurableSet_Icc
-
-lemma scale2 (h : ℝ × ℝ → ℝ) (n : ℕ) :
-    (n : ℝ) * ∫ θ in box, h θ = ∫ t, box.indicator h ((√n)⁻¹ • t) := by
-  rw [Measure.integral_comp_smul (μ := volume) (box.indicator h) ((√n)⁻¹), integral_indicator box_meas]
-  have : Module.finrank ℝ (ℝ × ℝ) = 2 := by simp
-  rw [this, smul_eq_mul]
-  congr 1
-  rw [inv_pow, inv_inv, Real.sq_sqrt (by positivity), abs_of_nonneg (by positivity)]
-
-lemma scale1 (h : ℝ → ℝ) (n : ℕ) :
-    √(n : ℝ) * ∫ θ in Icc (-π) π, h θ = ∫ t, (Icc (-π) π).indicator h ((√n)⁻¹ • t) := by
-  rw [Measure.integral_comp_smul (μ := volume) ((Icc (-π) π).indicator h) ((√n)⁻¹),
-    integral_indicator measurableSet_Icc]
-  rw [Module.finrank_self, smul_eq_mul, pow_one, inv_inv, abs_of_nonneg (by positivity)]
-
-lemma sqrt_inv_tendsto : Tendsto (fun n : ℕ => (√(n : ℝ))⁻¹) atTop (𝓝 0) :=
-  tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-
-lemma box_nhds : box ∈ 𝓝 ((0 : ℝ × ℝ)) :=
-  prod_mem_nhds (Icc_mem_nhds (by linarith [pi_pos]) pi_pos)
-    (Icc_mem_nhds (by linarith [pi_pos]) pi_pos)
-
-lemma dct2 (f g : S → ℤ) (s0 s1 s2 : S) (h0f : f s0 = 0) (h0g : g s0 = 0)
-    (h1f : f s1 = 1) (h1g : g s1 = 0) (h2f : f s2 = 0) (h2g : g s2 = 1) :
-    Tendsto (fun n : ℕ => ∫ t, box.indicator (fun θ => psi2 f g θ ^ n) ((√n)⁻¹ • t)) atTop
-      (𝓝 (∫ t : ℝ × ℝ,
-        Real.exp (-(∑ s, (t.1 * f s + t.2 * g s) ^ 2) / (2 * Fintype.card S)))) := by
-  have hS : 0 < Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-  have hN : (0 : ℝ) < Fintype.card S := by exact_mod_cast hS
-  set c : ℝ := 1 / (Fintype.card S * π ^ 2) with hc
-  have hcpos : 0 < c := by rw [hc]; positivity
-  have hcont : Continuous (psi2 f g) := by unfold psi2; fun_prop
-  apply tendsto_integral_filter_of_dominated_convergence
-    (fun t : ℝ × ℝ => Real.exp (-c * t.1 ^ 2) * Real.exp (-c * t.2 ^ 2))
-  · exact Eventually.of_forall (fun n => (((hcont.pow n).measurable.indicator box_meas).comp
-      (measurable_const_smul _)).aestronglyMeasurable)
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    refine Eventually.of_forall (fun t => ?_)
-    by_cases hmem : (√(n : ℝ))⁻¹ • t ∈ box
-    · rw [indicator_of_mem hmem, norm_pow, Real.norm_eq_abs]
-      have hb := bound2 f g s0 s1 s2 h0f h0g h1f h1g h2f h2g _ hmem
-      have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
-      have hq : ((√(n : ℝ))⁻¹ • t).1 ^ 2 + ((√(n : ℝ))⁻¹ • t).2 ^ 2 =
-          (t.1 ^ 2 + t.2 ^ 2) / n := by
-        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_pow, inv_pow,
-          Real.sq_sqrt hnpos.le]
-        field_simp
-      rw [hq] at hb
-      have h0 : 0 ≤ 1 - c * ((t.1 ^ 2 + t.2 ^ 2) / n) :=
-        le_trans (abs_nonneg _) hb
-      calc |psi2 f g ((√(n : ℝ))⁻¹ • t)| ^ n
-          ≤ (1 - c * ((t.1 ^ 2 + t.2 ^ 2) / n)) ^ n :=
-            pow_le_pow_left₀ (abs_nonneg _) hb n
-        _ ≤ (Real.exp (-(c * ((t.1 ^ 2 + t.2 ^ 2) / n)))) ^ n :=
-            pow_le_pow_left₀ h0 (Real.one_sub_le_exp_neg _) n
-        _ = Real.exp (-c * t.1 ^ 2) * Real.exp (-c * t.2 ^ 2) := by
-            rw [← Real.exp_nat_mul, ← Real.exp_add]
-            congr 1; field_simp; ring
-    · rw [indicator_of_notMem hmem, norm_zero]; positivity
-  · rw [Measure.volume_eq_prod]
-    exact (integrable_exp_neg_mul_sq hcpos).mul_prod (integrable_exp_neg_mul_sq hcpos)
-  · refine Eventually.of_forall (fun t => ?_)
-    have hev : ∀ᶠ n : ℕ in atTop, (√(n : ℝ))⁻¹ • t ∈ box := by
-      have h1 : Tendsto (fun n : ℕ => (√(n : ℝ))⁻¹ • t) atTop (𝓝 ((0 : ℝ) • t)) :=
-        sqrt_inv_tendsto.smul_const t
-      rw [zero_smul] at h1
-      exact h1 box_nhds
-    have hl := avg_lim (fun s => t.1 * f s + t.2 * g s) hS
-    refine (hl.congr' ?_)
-    filter_upwards [hev] with n hn
-    rw [indicator_of_mem hn]
-    unfold psi2
-    congr 2
-    apply Finset.sum_congr rfl; intro s _
-    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-    congr 1; ring
-
-lemma dct1 (f : S → ℤ) (s0 s1 : S) (h0f : f s0 = 0) (h1f : f s1 = 1) :
-    Tendsto (fun n : ℕ => ∫ t, (Icc (-π) π).indicator (fun θ => psi1 f θ ^ n) ((√n)⁻¹ • t))
-      atTop (𝓝 (∫ t : ℝ, Real.exp (-(∑ s, (t * f s) ^ 2) / (2 * Fintype.card S)))) := by
-  have hS : 0 < Fintype.card S := Fintype.card_pos_iff.2 ⟨s0⟩
-  have hN : (0 : ℝ) < Fintype.card S := by exact_mod_cast hS
-  set c : ℝ := 1 / (Fintype.card S * π ^ 2) with hc
-  have hcpos : 0 < c := by rw [hc]; positivity
-  have hcont : Continuous (psi1 f) := by unfold psi1; fun_prop
-  apply tendsto_integral_filter_of_dominated_convergence (fun t : ℝ => Real.exp (-c * t ^ 2))
-  · exact Eventually.of_forall (fun n => (((hcont.pow n).measurable.indicator measurableSet_Icc).comp
-      (measurable_const_smul _)).aestronglyMeasurable)
-  · filter_upwards [eventually_ge_atTop 1] with n hn
-    refine Eventually.of_forall (fun t => ?_)
-    by_cases hmem : (√(n : ℝ))⁻¹ • t ∈ Icc (-π) π
-    · rw [indicator_of_mem hmem, norm_pow, Real.norm_eq_abs]
-      have hb := bound1 f s0 s1 h0f h1f _ hmem
-      have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
-      have hq : ((√(n : ℝ))⁻¹ • t) ^ 2 = t ^ 2 / n := by
-        simp only [smul_eq_mul, mul_pow, inv_pow, Real.sq_sqrt hnpos.le]
-        field_simp
-      rw [hq] at hb
-      have h0 : 0 ≤ 1 - c * (t ^ 2 / n) := le_trans (abs_nonneg _) hb
-      calc |psi1 f ((√(n : ℝ))⁻¹ • t)| ^ n
-          ≤ (1 - c * (t ^ 2 / n)) ^ n := pow_le_pow_left₀ (abs_nonneg _) hb n
-        _ ≤ (Real.exp (-(c * (t ^ 2 / n)))) ^ n :=
-            pow_le_pow_left₀ h0 (Real.one_sub_le_exp_neg _) n
-        _ = Real.exp (-c * t ^ 2) := by
-            rw [← Real.exp_nat_mul]
-            congr 1; field_simp
-    · rw [indicator_of_notMem hmem, norm_zero]; positivity
-  · exact integrable_exp_neg_mul_sq hcpos
-  · refine Eventually.of_forall (fun t => ?_)
-    have hev : ∀ᶠ n : ℕ in atTop, (√(n : ℝ))⁻¹ • t ∈ Icc (-π) π := by
-      have h1 : Tendsto (fun n : ℕ => (√(n : ℝ))⁻¹ • t) atTop (𝓝 ((0 : ℝ) • t)) :=
-        sqrt_inv_tendsto.smul_const t
-      rw [zero_smul] at h1
-      exact h1 (Icc_mem_nhds (by linarith [pi_pos]) pi_pos)
-    have hl := avg_lim (fun s => t * f s) hS
-    refine (hl.congr' ?_)
-    filter_upwards [hev] with n hn
-    rw [indicator_of_mem hn]
-    unfold psi1
-    congr 2
-    apply Finset.sum_congr rfl; intro s _
-    simp only [smul_eq_mul]
-    congr 1; ring
-
-end M261
-
-open MeasureTheory Set Filter Topology Real OMA.S_mo_261584
-
-namespace M261
-
-lemma sum_range_lin (k : ℕ) (c : ℝ) :
-    ∑ i ∈ Finset.range k, ((i : ℝ) - c) = k * (k - 1) / 2 - k * c := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-
-lemma sum_range_sq (k : ℕ) (c : ℝ) :
-    ∑ i ∈ Finset.range k, ((i : ℝ) - c) ^ 2 =
-      (k - 1) * k * (2 * k - 1) / 6 - c * k * (k - 1) + k * c ^ 2 := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-
-lemma S1 (m : ℕ) : ∑ i : Fin (2 * m + 1), (centered m i : ℝ) = 0 := by
-  simp only [centered]; push_cast
-  rw [Fin.sum_univ_eq_sum_range (fun i => (i : ℝ) - m), sum_range_lin]
-  push_cast; ring
-
-lemma S2 (m : ℕ) : ∑ i : Fin (2 * m + 1), (centered m i : ℝ) ^ 2 =
-    (2 * m + 1) * variance m := by
-  simp only [centered, variance]; push_cast
-  rw [Fin.sum_univ_eq_sum_range (fun i => ((i : ℝ) - m) ^ 2), sum_range_sq]
-  push_cast; ring
-
-lemma S0 (m : ℕ) : ∑ _i : Fin (2 * m + 1), (1 : ℝ) = 2 * m + 1 := by
-  simp
-
-lemma sum4 {a b c d : ℕ} (p : Fin (2 * a + 1) → ℝ) (q : Fin (2 * b + 1) → ℝ)
-    (r : Fin (2 * c + 1) → ℝ) (w : Fin (2 * d + 1) → ℝ) :
-    ∑ s : Sample a b c d, p s.1 * q s.2.1 * r s.2.2.1 * w s.2.2.2 =
-      (∑ i, p i) * (∑ i, q i) * (∑ i, r i) * (∑ i, w i) := by
-  simp only [Fintype.sum_prod_type, ← Finset.mul_sum, ← Finset.sum_mul]
-
-lemma cardS (a b c d : ℕ) : (Fintype.card (Sample a b c d) : ℝ) =
-    (2 * a + 1) * (2 * b + 1) * (2 * c + 1) * (2 * d + 1) := by
-  simp [Sample, Fintype.card_prod]; ring
-
-lemma sumff (a b c d : ℕ) : ∑ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) ^ 2 =
-    Fintype.card (Sample a b c d) * (variance a * variance c + variance b * variance d) := by
-  have e : ∀ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) ^ 2 =
-      (centered a s.1 : ℝ) ^ 2 * 1 * (centered c s.2.2.1 : ℝ) ^ 2 * 1 +
-      2 * ((centered a s.1 : ℝ) * (centered b s.2.1 : ℝ) * (centered c s.2.2.1 : ℝ) *
-        (centered d s.2.2.2 : ℝ)) +
-      1 * (centered b s.2.1 : ℝ) ^ 2 * 1 * (centered d s.2.2.2 : ℝ) ^ 2 := by
-    intro s; simp only [reTerm]; push_cast; ring
-  have h0 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ) ^ 2) (fun _ => (1 : ℝ)) (fun i => (centered c i : ℝ) ^ 2) (fun _ => (1 : ℝ))
-  have h1 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ)) (fun i => (centered b i : ℝ)) (fun i => (centered c i : ℝ)) (fun i => (centered d i : ℝ))
-  have h2 := sum4 (a := a) (b := b) (c := c) (d := d) (fun _ => (1 : ℝ)) (fun i => (centered b i : ℝ) ^ 2) (fun _ => (1 : ℝ)) (fun i => (centered d i : ℝ) ^ 2)
-  beta_reduce at h0 h1 h2
-  rw [Finset.sum_congr rfl (fun s _ => e s), Finset.sum_add_distrib, Finset.sum_add_distrib,
-    ← Finset.mul_sum, h0, h1, h2, S1, S2, S2, S2, S2, S0, S0, S0, S0, cardS]; ring
-
-lemma sumgg (a b c d : ℕ) : ∑ s : Sample a b c d, ((imTerm a b c d s : ℤ) : ℝ) ^ 2 =
-    Fintype.card (Sample a b c d) * (variance a * variance d + variance b * variance c) := by
-  have e : ∀ s : Sample a b c d, ((imTerm a b c d s : ℤ) : ℝ) ^ 2 =
-      (centered a s.1 : ℝ) ^ 2 * 1 * 1 * (centered d s.2.2.2 : ℝ) ^ 2 -
-      2 * ((centered a s.1 : ℝ) * (centered b s.2.1 : ℝ) * (centered c s.2.2.1 : ℝ) *
-        (centered d s.2.2.2 : ℝ)) +
-      1 * (centered b s.2.1 : ℝ) ^ 2 * (centered c s.2.2.1 : ℝ) ^ 2 * 1 := by
-    intro s; simp only [imTerm]; push_cast; ring
-  have h0 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ) ^ 2) (fun _ => (1 : ℝ)) (fun _ => (1 : ℝ)) (fun i => (centered d i : ℝ) ^ 2)
-  have h1 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ)) (fun i => (centered b i : ℝ)) (fun i => (centered c i : ℝ)) (fun i => (centered d i : ℝ))
-  have h2 := sum4 (a := a) (b := b) (c := c) (d := d) (fun _ => (1 : ℝ)) (fun i => (centered b i : ℝ) ^ 2) (fun i => (centered c i : ℝ) ^ 2) (fun _ => (1 : ℝ))
-  beta_reduce at h0 h1 h2
-  rw [Finset.sum_congr rfl (fun s _ => e s), Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    ← Finset.mul_sum, h0, h1, h2, S1, S2, S2, S2, S2, S0, S0, S0, S0, cardS]; ring
-
-lemma sumfg (a b c d : ℕ) :
-    ∑ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) * ((imTerm a b c d s : ℤ) : ℝ) = 0 := by
-  have e : ∀ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) * ((imTerm a b c d s : ℤ) : ℝ) =
-      (centered a s.1 : ℝ) ^ 2 * 1 * (centered c s.2.2.1 : ℝ) * (centered d s.2.2.2 : ℝ) -
-      (centered a s.1 : ℝ) * (centered b s.2.1 : ℝ) * (centered c s.2.2.1 : ℝ) ^ 2 * 1 +
-      (centered a s.1 : ℝ) * (centered b s.2.1 : ℝ) * 1 * (centered d s.2.2.2 : ℝ) ^ 2 -
-      1 * (centered b s.2.1 : ℝ) ^ 2 * (centered c s.2.2.1 : ℝ) * (centered d s.2.2.2 : ℝ) := by
-    intro s; simp only [reTerm, imTerm]; push_cast; ring
-  have h0 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ) ^ 2) (fun _ => (1 : ℝ)) (fun i => (centered c i : ℝ)) (fun i => (centered d i : ℝ))
-  have h1 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ)) (fun i => (centered b i : ℝ)) (fun i => (centered c i : ℝ) ^ 2) (fun _ => (1 : ℝ))
-  have h2 := sum4 (a := a) (b := b) (c := c) (d := d) (fun i => (centered a i : ℝ)) (fun i => (centered b i : ℝ)) (fun _ => (1 : ℝ)) (fun i => (centered d i : ℝ) ^ 2)
-  have h3 := sum4 (a := a) (b := b) (c := c) (d := d) (fun _ => (1 : ℝ)) (fun i => (centered b i : ℝ) ^ 2) (fun i => (centered c i : ℝ)) (fun i => (centered d i : ℝ))
-  beta_reduce at h0 h1 h2 h3
-  rw [Finset.sum_congr rfl (fun s _ => e s), Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, h0, h1, h2, h3, S1, S1, S1]; ring
-
-lemma centered_rev (m : ℕ) (i : Fin (2 * m + 1)) : centered m (Fin.rev i) = - centered m i := by
-  simp only [centered, Fin.val_rev]
-  have := i.2
-  rw [Nat.cast_sub (by omega)]; push_cast; ring
-
-def sig (a b c d : ℕ) : Sample a b c d ≃ Sample a b c d :=
-  Equiv.prodCongr Fin.revPerm (Equiv.prodCongr Fin.revPerm (Equiv.refl _))
-
-lemma re_sig (a b c d : ℕ) (s : Sample a b c d) :
-    reTerm a b c d (sig a b c d s) = - reTerm a b c d s := by
-  simp only [sig, reTerm, Equiv.prodCongr_apply, Prod.map, Fin.revPerm_apply, Equiv.refl_apply,
-    centered_rev]; ring
-
-lemma im_sig (a b c d : ℕ) (s : Sample a b c d) :
-    imTerm a b c d (sig a b c d s) = - imTerm a b c d s := by
-  simp only [sig, imTerm, Equiv.prodCongr_apply, Prod.map, Fin.revPerm_apply, Equiv.refl_apply,
-    centered_rev]; ring
-
-def mid (m : ℕ) : Fin (2 * m + 1) := ⟨m, by omega⟩
-def plus (m : ℕ) (h : 0 < m) : Fin (2 * m + 1) := ⟨m + 1, by omega⟩
-def minus (m : ℕ) (h : 0 < m) : Fin (2 * m + 1) := ⟨m - 1, by omega⟩
-
-lemma c_mid (m : ℕ) : centered m (mid m) = 0 := by simp [centered, mid]
-lemma c_plus (m : ℕ) (h : 0 < m) : centered m (plus m h) = 1 := by simp [centered, plus]
-lemma c_minus (m : ℕ) (h : 0 < m) : centered m (minus m h) = -1 := by
-  simp only [centered, minus]; rw [Nat.cast_sub (by omega)]; push_cast; ring
-
-lemma var_pos (m : ℕ) (h : 0 < m) : 0 < variance m := by
-  unfold variance; have : (0 : ℝ) < m := by exact_mod_cast h
-  positivity
-
-lemma var_zero_iff (m : ℕ) : variance m = 0 ↔ m = 0 := by
-  constructor
-  · intro h; by_contra hm
-    have := var_pos m (Nat.pos_of_ne_zero hm); linarith
-  · rintro rfl; simp [variance]
-
-lemma var_nonneg (m : ℕ) : 0 ≤ variance m := by unfold variance; positivity
-
-end M261
-
-open MeasureTheory Set Filter Topology Real OMA.S_mo_261584
-
-namespace M261
-
-lemma probZero_eq (a b c d n : ℕ) :
-    probZero a b c d n * (4 * π ^ 2) =
-      (∫ θ in box, (∑ s : Sample a b c d,
-        Real.cos (θ.1 * (reTerm a b c d s : ℤ) + θ.2 * (imTerm a b c d s : ℤ))) ^ n) /
-        (Fintype.card (Sample a b c d) : ℝ) ^ n := by
-  have hF := fourier2_real (reTerm a b c d) (imTerm a b c d) (sig a b c d) (re_sig a b c d)
-    (im_sig a b c d) n
-  have hN : (0 : ℝ) < Fintype.card (Sample a b c d) := by
-    have : 0 < Fintype.card (Sample a b c d) := Fintype.card_pos
-    exact_mod_cast this
-  unfold probZero box
-  rw [← hF, Fintype.card_fun, Fintype.card_fin]
-  push_cast
+private lemma mean_coord_sq (m : ℕ) : mean (fun i => coord m i ^ 2) = variance m := by
+  simp only [mean, coord, centered, Int.cast_sub, Int.cast_natCast, Fin.sum_univ_eq_sum_range (fun i => ((i : ℝ) - m)^2),
+    range_sq_shift, Fintype.card_fin, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
+    variance]
   field_simp
-
-lemma psi2_int (a b c d n : ℕ) :
-    ∫ θ in box, psi2 (reTerm a b c d) (imTerm a b c d) θ ^ n = probZero a b c d n * (4 * π ^ 2) := by
-  rw [probZero_eq]
-  unfold psi2
-  simp_rw [div_pow]
-  rw [integral_div]
-
-lemma box_fst (h : ℝ → ℝ) : ∫ θ in box, h θ.1 = 2 * π * ∫ x in Icc (-π) π, h x := by
-  have hp := setIntegral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
-    h (fun _ => (1 : ℝ)) (Icc (-π) π) (Icc (-π) π)
-  simp only [mul_one] at hp
-  unfold box
-  rw [Measure.volume_eq_prod, hp, setIntegral_const, smul_eq_mul, mul_one,
-    Real.volume_real_Icc_of_le (by linarith [pi_pos])]
   ring
 
-lemma sq_expand (a b c d : ℕ) (t : ℝ × ℝ) :
-    ∑ s : Sample a b c d, (t.1 * ((reTerm a b c d s : ℤ) : ℝ) + t.2 * ((imTerm a b c d s : ℤ) : ℝ)) ^ 2
-      = t.1 ^ 2 * ∑ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) ^ 2 +
-        2 * t.1 * t.2 * ∑ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) * ((imTerm a b c d s : ℤ) : ℝ) +
-        t.2 ^ 2 * ∑ s : Sample a b c d, ((imTerm a b c d s : ℤ) : ℝ) ^ 2 := by
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-    ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro s _; ring
+private lemma mean_affine (m : ℕ) (r k : ℝ) :
+    mean (fun i => (r * coord m i + k)^2) = r^2 * variance m + k^2 := by
+  have h (x : ℝ) : (r*x+k)^2 = (r^2*x^2 + (2*r*k)*x) + k^2 := by ring
+  simp only [h, mean_add, mean_mul, mean_coord_sq, mean_coord, mean_const, mul_zero, add_zero]
 
-theorem part1_core (a b c d : ℕ) (u v : ℝ)
-    (hu_def : u = variance a * variance c + variance b * variance d)
-    (hv_def : v = variance a * variance d + variance b * variance c)
-    (hu : 0 < u) (hv : 0 < v) (s0 s1 s2 : Sample a b c d)
-    (h0f : reTerm a b c d s0 = 0) (h0g : imTerm a b c d s0 = 0)
-    (h1f : reTerm a b c d s1 = 1) (h1g : imTerm a b c d s1 = 0)
-    (h2f : reTerm a b c d s2 = 0) (h2g : imTerm a b c d s2 = 1) :
-    Tendsto (fun n : ℕ => (n : ℝ) * probZero a b c d n) atTop
-      (𝓝 (1 / (2 * π * √(u * v)))) := by
-  have hN : (0 : ℝ) < Fintype.card (Sample a b c d) := by
-    have : 0 < Fintype.card (Sample a b c d) := Fintype.card_pos
-    exact_mod_cast this
-  have key : ∀ n : ℕ, (n : ℝ) * probZero a b c d n = 1 / (4 * π ^ 2) *
-      ∫ t, box.indicator (fun θ => psi2 (reTerm a b c d) (imTerm a b c d) θ ^ n)
-        ((√(n : ℝ))⁻¹ • t) := by
-    intro n
-    rw [← scale2, psi2_int]
-    field_simp
-  have hlim := (dct2 (reTerm a b c d) (imTerm a b c d) s0 s1 s2 h0f h0g h1f h1g h2f h2g).const_mul
-    (1 / (4 * π ^ 2))
-  have e : ∀ t : ℝ × ℝ, Real.exp (-(∑ s : Sample a b c d,
-      (t.1 * ((reTerm a b c d s : ℤ) : ℝ) + t.2 * ((imTerm a b c d s : ℤ) : ℝ)) ^ 2) /
-        (2 * Fintype.card (Sample a b c d))) =
-      Real.exp (-(u / 2) * t.1 ^ 2) * Real.exp (-(v / 2) * t.2 ^ 2) := by
-    intro t
-    rw [sq_expand, sumff, sumfg, sumgg, ← Real.exp_add]
-    congr 1; rw [hu_def, hv_def]; field_simp; ring
-  have hG : ∫ t : ℝ × ℝ, Real.exp (-(∑ s : Sample a b c d,
-      (t.1 * ((reTerm a b c d s : ℤ) : ℝ) + t.2 * ((imTerm a b c d s : ℤ) : ℝ)) ^ 2) /
-        (2 * Fintype.card (Sample a b c d))) = √(π / (u / 2)) * √(π / (v / 2)) := by
-    simp_rw [e]
-    rw [Measure.volume_eq_prod]
-    rw [integral_prod_mul (fun x : ℝ => Real.exp (-(u / 2) * x ^ 2))
-      (fun y : ℝ => Real.exp (-(v / 2) * y ^ 2)), integral_gaussian, integral_gaussian]
-  rw [hG] at hlim
-  have hval : 1 / (4 * π ^ 2) * (√(π / (u / 2)) * √(π / (v / 2))) = 1 / (2 * π * √(u * v)) := by
-    have h1 : √(π / (u / 2)) * √(π / (v / 2)) = 2 * π / √(u * v) := by
-      rw [← Real.sqrt_mul (by positivity)]
-      rw [show π / (u / 2) * (π / (v / 2)) = (2 * π) ^ 2 / (u * v) by field_simp]
-      rw [Real.sqrt_div' _ (by positivity), Real.sqrt_sq (by positivity)]
-    rw [h1]
-    have : 0 < √(u * v) := Real.sqrt_pos.2 (by positivity)
+private lemma moment (a b c d : ℕ) (s t : ℝ) :
+    mean (fun x => (s * (reTerm a b c d x : ℝ) + t * (imTerm a b c d x : ℝ))^2) =
+    (variance a * variance c + variance b * variance d)*s^2 +
+    (variance a * variance d + variance b * variance c)*t^2 := by
+  rw [mean_prod]
+  simp_rw [mean_prod (ι := Fin (2*b+1)), mean_prod (ι := Fin (2*c+1))]
+  have co (m) (i) : ((centered m i : ℤ) : ℝ) = coord m i := rfl
+  simp only [reTerm, imTerm, Int.cast_add, Int.cast_sub, Int.cast_mul, co]
+  have h (A B C D : ℝ) : s*(A*C+B*D)+t*(A*D-B*C) =
+      (s*B+t*A)*D + (s*A-t*B)*C := by ring
+  simp only [h, mean_affine]
+  simp only [mul_pow, mean_add, mean_const, mean_mul, mean_coord_sq]
+  have weight (m : ℕ) (r k v : ℝ) :
+      mean (fun i => (r*coord m i+k)^2*v) = v*(r^2*variance m+k^2) := by
+    simp_rw [mul_comm _ v, mean_mul, mean_affine]
+  have subform (A B : ℝ) : s*A-t*B = (-t)*B+s*A := by ring
+  simp only [subform, weight, mean_mul, mean_add, mean_const, mul_pow, mean_coord_sq]
+  ring
+
+private noncomputable def phi (a b c d : ℕ) (s t : ℝ) :=
+  mean (fun x => cos (s * reTerm a b c d x + t * imTerm a b c d x))
+
+private lemma centered_rev (m : ℕ) (i : Fin (2*m+1)) :
+    centered m i.rev = -centered m i := by
+  simp only [centered, Fin.val_rev]
+  omega
+
+private lemma sin_cancel (a b c d : ℕ) (s t : ℝ) :
+    ∑ x, sin (s * reTerm a b c d x + t * imTerm a b c d x) = 0 := by
+  let e : Equiv.Perm (Sample a b c d) :=
+    Fin.revPerm.prodCongr (Fin.revPerm.prodCongr (Equiv.refl _))
+  let f (x : Sample a b c d) := sin (s * reTerm a b c d x + t * imTerm a b c d x)
+  have he (x) : f (e x) = -f x := by
+    change sin (s * ((centered a x.1.rev * centered c x.2.2.1 +
+      centered b x.2.1.rev * centered d x.2.2.2 : ℤ) : ℝ) +
+      t * ((centered a x.1.rev * centered d x.2.2.2 -
+      centered b x.2.1.rev * centered c x.2.2.1 : ℤ) : ℝ)) = _
+    rw [← sin_neg]
+    congr 1
+    simp only [centered_rev, reTerm, imTerm, Int.cast_add, Int.cast_mul, Int.cast_sub, Int.cast_neg]
+    ring
+  have H := Equiv.sum_comp e f
+  simp only [he, Finset.sum_neg_distrib] at H
+  change ∑ x, f x = 0
+  linarith
+
+private lemma cos_power_sum {ι : Type*} [Fintype ι] (f : ι → ℝ)
+    (hf : ∑ i, sin (f i) = 0) (n : ℕ) :
+    (∑ i, cos (f i))^n = ∑ x : Fin n → ι, cos (∑ i, f (x i)) := by
+  classical
+  let z (x : ι) := Complex.exp ((f x : ℂ) * Complex.I)
+  have hz : ((∑ i, cos (f i) : ℝ) : ℂ) = ∑ i, z i := by
+    apply Complex.ext
+    · simp [z, Complex.re_sum, -Complex.ofReal_cos]
+    · simp [z, Complex.im_sum, hf]
+  have hp : (∑ i, z i)^n = ∑ x : Fin n → ι, Complex.exp (((∑ i, f (x i) : ℝ) : ℂ) * Complex.I) := by
+    simp only [Complex.ofReal_sum, Finset.sum_mul, Complex.exp_sum]
+    convert Finset.prod_univ_sum (κ := fun _ : Fin n => ι)
+      (fun _ => Finset.univ) (fun _ i => z i) using 1 <;> simp [Fintype.piFinset_univ, z]
+  have H := congrArg Complex.re ((congrArg (fun w : ℂ => w^n) hz).trans hp)
+  simpa only [← Complex.ofReal_pow, Complex.ofReal_re, Complex.re_sum,
+    Complex.exp_ofReal_mul_I_re] using H
+
+private noncomputable def box (f : ℝ → ℝ) : ℝ :=
+  (∫ x in -π..π, f x) / (2*π)
+
+private lemma box_const (r : ℝ) : box (fun _ => r) = r := by
+  simp [box, sub_neg_eq_add, ← two_mul, mul_div_cancel_left₀, Real.pi_ne_zero]
+
+private lemma box_mean {ι : Type*} [Fintype ι] (f : ι → ℝ → ℝ)
+    (hf : ∀ i, Continuous (f i)) :
+    box (fun s => mean (fun i => f i s)) = mean (fun i => box (f i)) := by
+  simp only [box, mean, intervalIntegral.integral_div, intervalIntegral.integral_finsetSum
+    (fun i _ => (hf i).intervalIntegrable _ _), ← Finset.sum_div]
+  ring
+
+private lemma box_cos (k : ℤ) (w : ℝ) :
+    box (fun t => cos (w + t*k)) = if k = 0 then cos w else 0 := by
+  split_ifs with hk
+  · simp [hk, box_const]
+  · have H := intervalIntegral.integral_comp_mul_add (a := -π) (b := π) cos
+        (Int.cast_ne_zero.mpr hk : (k : ℝ) ≠ 0) w
+    simp only [integral_cos, mul_neg, sin_add, sin_neg, cos_neg, sin_int_mul_pi,
+      zero_mul, zero_add] at H
+    simp [box, add_comm w, mul_comm _ (k : ℝ), H]
+
+private lemma phi_power (a b c d n : ℕ) (s t : ℝ) :
+    phi a b c d s t ^ n = mean (fun x : Fin n → Sample a b c d =>
+      cos (s * (∑ i, reTerm a b c d (x i) : ℤ) + t * (∑ i, imTerm a b c d (x i) : ℤ))) := by
+  simp only [phi, mean, div_pow, cos_power_sum _ (sin_cancel a b c d s t),
+    Finset.sum_add_distrib, ← Finset.mul_sum, Int.cast_sum, Fintype.card_fun,
+    Fintype.card_fin, Nat.cast_pow]
+
+private lemma inversion (a b c d n : ℕ) :
+    box (fun s => box (fun t => phi a b c d s t ^ n)) = probZero a b c d n := by
+  classical
+  let R (x : Fin n → Sample a b c d) := ∑ i, reTerm a b c d (x i)
+  let J (x : Fin n → Sample a b c d) := ∑ i, imTerm a b c d (x i)
+  simp_rw [phi_power]
+  change box (fun s => box (fun t => mean (fun x => cos (s*R x+t*J x)))) = _
+  have inner (s : ℝ) := box_mean (fun x t => cos (s*R x+t*J x)) (by intro i; fun_prop)
+  simp only [inner, box_cos]
+  rw [box_mean (fun x s => if J x = 0 then cos (s*R x) else 0)
+    (by intro i; split_ifs <;> fun_prop)]
+  have he (x) : box (fun s => if J x = 0 then cos (s*R x) else 0) =
+      if R x = 0 ∧ J x = 0 then 1 else 0 := by
+    by_cases hj : J x = 0 <;> simp only [hj, if_true, if_false, and_true, and_false, box_const]
+    simpa using box_cos (R x) 0
+  simp only [he, mean, probZero, Finset.sum_boole, R, J]
+
+private lemma scaled_zero (x : ℝ) :
+    Tendsto (fun n : ℕ => x / √(n : ℝ)) atTop (𝓝 0) :=
+  tendsto_const_nhds.div_atTop (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+
+private lemma scaled_cos (x : ℝ) :
+    Tendsto (fun n : ℕ => (n : ℝ) * (cos (x / √(n : ℝ)) - 1)) atTop (𝓝 (-x^2/2)) := by
+  have ht := continuous_sinc.continuousAt.tendsto.comp (scaled_zero (x/2))
+  rw [sinc_zero] at ht
+  have h := (tendsto_const_nhds (x := -x^2/2)).mul (ht.pow 2)
+  rw [one_pow, mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
+  let y := (x/2) / √(n : ℝ)
+  have hy : x / √(n : ℝ) = y + y := by dsimp [y]; ring
+  have hsin : sinc y * y = sin y := by
+    by_cases hz : y = 0 <;> simp [hz, sinc_of_ne_zero]
+  have hs : (n : ℝ) * y^2 = x^2/4 := by
+    dsimp [y]
+    rw [div_pow, Real.sq_sqrt hn'.le]
     field_simp
     ring
-  rw [hval] at hlim
-  exact hlim.congr (fun n => (key n).symm)
+  change -x^2/2 * sinc y ^ 2 = _
+  rw [hy, Real.cos_add]
+  nlinarith only [Real.sin_sq_add_cos_sq y,
+    congrArg (fun z : ℝ => z^2) hsin,
+    show (n : ℝ) * (cos y * cos y - sin y * sin y - 1) = -2 * n * sin y^2 by
+      linear_combination (n : ℝ) * Real.sin_sq_add_cos_sq y,
+    show (n : ℝ) * sin y^2 = sinc y^2 * (x^2/4) by rw [← hs, ← hsin]; ring]
 
-theorem part2_core (a b c d : ℕ) (u : ℝ)
-    (hu_def : u = variance a * variance c + variance b * variance d)
-    (hu : 0 < u) (hg : ∀ s, imTerm a b c d s = 0) (s0 s1 : Sample a b c d)
-    (h0f : reTerm a b c d s0 = 0) (h1f : reTerm a b c d s1 = 1) :
-    Tendsto (fun n : ℕ => √(n : ℝ) * probZero a b c d n) atTop
-      (𝓝 (1 / √(2 * π * u))) := by
-  have hN : (0 : ℝ) < Fintype.card (Sample a b c d) := by
-    have : 0 < Fintype.card (Sample a b c d) := Fintype.card_pos
-    exact_mod_cast this
-  have hv0 : variance a * variance d + variance b * variance c = 0 := by
-    have h := sumgg a b c d
-    simp only [hg, Int.cast_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      Finset.sum_const_zero] at h
-    have := mul_eq_zero.1 h.symm
-    rcases this with h1 | h1
-    · linarith
-    · exact h1
-  have key : ∀ n : ℕ, √(n : ℝ) * probZero a b c d n = 1 / (2 * π) *
-      ∫ t, (Icc (-π) π).indicator (fun θ => psi1 (reTerm a b c d) θ ^ n) ((√(n : ℝ))⁻¹ • t) := by
-    intro n
-    rw [← scale1]
-    have h1 := psi2_int a b c d n
-    have h2 : ∫ θ in box, psi2 (reTerm a b c d) (imTerm a b c d) θ ^ n =
-        2 * π * ∫ x in Icc (-π) π, psi1 (reTerm a b c d) x ^ n := by
-      rw [← box_fst]
-      congr 1; funext θ
-      unfold psi2 psi1
-      congr 2
-      apply Finset.sum_congr rfl; intro s _
-      rw [hg s]; simp
-    rw [h2] at h1
-    have hpi : 0 < π := pi_pos
-    have hX : ∫ x in Icc (-π) π, psi1 (reTerm a b c d) x ^ n = probZero a b c d n * (2 * π) :=
-      mul_left_cancel₀ (by positivity : (2 * π) ≠ 0) (by rw [h1]; ring)
-    rw [hX]; field_simp
-  have hlim := (dct1 (reTerm a b c d) s0 s1 h0f h1f).const_mul (1 / (2 * π))
-  have e : ∀ t : ℝ, Real.exp (-(∑ s : Sample a b c d, (t * ((reTerm a b c d s : ℤ) : ℝ)) ^ 2) /
-        (2 * Fintype.card (Sample a b c d))) = Real.exp (-(u / 2) * t ^ 2) := by
-    intro t
-    have hs : ∑ s : Sample a b c d, (t * ((reTerm a b c d s : ℤ) : ℝ)) ^ 2 =
-        t ^ 2 * ∑ s : Sample a b c d, ((reTerm a b c d s : ℤ) : ℝ) ^ 2 := by
-      rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro s _; ring
-    rw [hs, sumff]
-    congr 1; rw [hu_def]; field_simp
-  simp_rw [e] at hlim
-  rw [integral_gaussian] at hlim
-  have hval : 1 / (2 * π) * √(π / (u / 2)) = 1 / √(2 * π * u) := by
-    have h1 : √(π / (u / 2)) * √(2 * π * u) = 2 * π := by
-      rw [← Real.sqrt_mul (by positivity)]
-      rw [show π / (u / 2) * (2 * π * u) = (2 * π) ^ 2 by field_simp]
-      exact Real.sqrt_sq (by positivity)
-    have hpos : 0 < √(2 * π * u) := Real.sqrt_pos.2 (by positivity)
-    have hpi : 0 < π := pi_pos
-    rw [eq_div_iff hpos.ne']
-    calc 1 / (2 * π) * √(π / (u / 2)) * √(2 * π * u)
-        = (√(π / (u / 2)) * √(2 * π * u)) / (2 * π) := by ring
-      _ = 1 := by rw [h1]; field_simp
-  rw [hval] at hlim
-  exact hlim.congr (fun n => (key n).symm)
+private lemma scaled_phi {ι : Type*} [Fintype ι] [Nonempty ι] (z : ι → ℝ) :
+    Tendsto (fun n : ℕ => (mean (fun i => cos (z i / √(n : ℝ))))^n)
+      atTop (𝓝 (exp (-(mean (fun i => z i ^ 2))/2))) := by
+  have h := (tendsto_finsetSum Finset.univ (fun i _ => scaled_cos (z i))).div_const
+    (Fintype.card ι : ℝ)
+  have h' : Tendsto (fun n : ℕ => (n : ℝ) * (mean (fun i => cos (z i / √(n : ℝ))) - 1))
+      atTop (𝓝 (-(mean (fun i => z i^2))/2)) := by
+    convert h using 1
+    · ext n
+      simp only [mean, ← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_const,
+        Finset.card_univ, nsmul_eq_mul, mul_one]
+      field_simp [Fintype.card_ne_zero]
+    · simp [mean, ← Finset.sum_div, Finset.sum_neg_distrib]
+      ring
+  simpa only [add_sub_cancel] using Real.tendsto_one_add_pow_exp_of_tendsto h'
 
-end M261
+-- The zero sample controls the lower bound. A unit step controls the upper bound.
+private lemma abs_mean_cos {ι : Type*} [Fintype ι] [Nonempty ι] (f : ι → ℝ)
+    {w : ℝ} (hw : |w| ≤ π) (h0 : ∃ i, f i = 0) (h1 : ∃ i, f i = w) :
+    |mean (fun i => cos (f i))| ≤ 1 - (1 / ((Fintype.card ι : ℝ) * π^2))*w^2 := by
+  obtain ⟨i, hi⟩ := h0
+  obtain ⟨j, hj⟩ := h1
+  have low := Finset.single_le_sum (s := Finset.univ) (f := fun k => 1 + cos (f k))
+    (fun k _ => by linarith [neg_one_le_cos (f k)]) (Finset.mem_univ i)
+  have high := Finset.single_le_sum (s := Finset.univ) (f := fun k => 1 - cos (f k))
+    (fun k _ => sub_nonneg.mpr (cos_le_one _)) (Finset.mem_univ j)
+  simp only [hi, cos_zero, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, mul_one] at low
+  simp only [hj, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    mul_one] at high
+  have hpi : 0 < π^2 := by positivity
+  have hc : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast Fintype.card_pos
+  have hw' : w^2 ≤ π^2 := (sq_le_sq.mpr (by simpa [abs_of_pos pi_pos] using hw))
+  have cosb := cos_le_one_sub_mul_cos_sq hw
+  field_simp [hpi.ne'] at cosb
+  apply abs_le.mpr
+  constructor <;> unfold mean <;> field_simp <;> nlinarith [mul_le_mul_of_nonneg_right low hpi.le,
+    mul_le_mul_of_nonneg_right high hpi.le]
 
-open MeasureTheory Set Filter Topology Real OMA.S_mo_261584
+private def win (n : ℕ) := Ioc (-π * √(n : ℝ)) (π * √(n : ℝ))
 
-namespace M261
+private lemma win_event (x : ℝ) : ∀ᶠ n : ℕ in atTop, x ∈ win n := by
+  have H := (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop pi_pos
+  filter_upwards [H.eventually_gt_atTop |x|] with n hn
+  exact ⟨by dsimp at hn ⊢; rw [neg_mul]; linarith [neg_abs_le x],
+    (le_abs_self x).trans hn.le⟩
 
-lemma c_zero (i : Fin (2 * 0 + 1)) : centered 0 i = 0 := by
-  have := i.2; simp only [centered]; omega
+private lemma win_abs {n : ℕ} {x : ℝ} (hx : x ∈ win n) :
+    |x / √(n : ℝ)| ≤ π := by
+  have hn : n ≠ 0 := by rintro rfl; simp [win] at hx
+  have hp : 0 < √(n : ℝ) := by positivity
+  rw [abs_le, le_div_iff₀ hp, div_le_iff₀ hp]
+  exact ⟨hx.1.le, hx.2⟩
 
-lemma prod_zero {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (h : x + y = 0) : x = 0 ∧ y = 0 :=
-  ⟨by linarith, by linarith⟩
+private lemma cut_integral (n : ℕ) (f : ℝ → ℝ) :
+    (∫ x in win n, f (x / √(n : ℝ))) = √(n : ℝ) * (∫ x in -π..π, f x) := by
+  by_cases hn : n = 0
+  · simp [hn, win]
+  have hp : 0 < √(n : ℝ) := by positivity
+  rw [win, ← intervalIntegral.integral_of_le (by nlinarith [mul_pos pi_pos hp]),
+    intervalIntegral.integral_comp_div f hp.ne', mul_div_cancel_right₀ _ hp.ne',
+    mul_div_cancel_right₀ _ hp.ne', smul_eq_mul]
 
-lemma var_mul_zero {m k : ℕ} (h : variance m * variance k = 0) : m = 0 ∨ k = 0 := by
-  rcases mul_eq_zero.1 h with h | h
-  · exact Or.inl ((var_zero_iff m).1 h)
-  · exact Or.inr ((var_zero_iff k).1 h)
+private lemma limit_one (f : ℝ → ℝ) (hf : Continuous f) {u K : ℝ} (hK : 0 < K)
+    (hb : ∀ s, |s| ≤ π → |f s| ≤ exp (-K*s^2))
+    (hl : ∀ x, Tendsto (fun n : ℕ => f (x / √(n : ℝ)) ^ n) atTop
+      (𝓝 (exp (-(u/2)*x^2)))) :
+    Tendsto (fun n : ℕ => √(n : ℝ) * box (fun s => f s ^ n)) atTop
+      (𝓝 (√(π / (u/2)) / (2*π))) := by
+  classical
+  let F (n : ℕ) := (win n).indicator (fun x => f (x / √(n : ℝ)) ^ n)
+  have D := tendsto_integral_of_dominated_convergence (μ := volume) (F := F)
+    (f := fun x => exp (-(u/2)*x^2)) (fun x => exp (-K*x^2))
+    (fun n => (((hf.comp (continuous_id.div_const _)).pow n).measurable.indicator measurableSet_Ioc).aestronglyMeasurable)
+    (integrable_exp_neg_mul_sq hK) (fun n => ae_of_all _ (fun x => ?_))
+    (ae_of_all _ (fun x => (hl x).congr' ?_))
+  case refine_1 =>
+    by_cases hx : x ∈ win n
+    · have hp : 0 < (n : ℝ) := by
+        by_contra! h
+        have hn : n = 0 := by exact_mod_cast (le_antisymm h (Nat.cast_nonneg n))
+        simp [hn, win] at hx
+      simp only [F, indicator_of_mem hx, Real.norm_eq_abs, abs_pow]
+      refine (pow_le_pow_left₀ (abs_nonneg _) (hb _ (win_abs hx)) n).trans_eq ?_
+      rw [← Real.exp_nat_mul, div_pow, Real.sq_sqrt hp.le]
+      congr 1
+      field_simp
+    · simp [F, hx, exp_nonneg]
+  case refine_2 =>
+    filter_upwards [win_event x] with n hn
+    simp [F, hn]
+  have I (n : ℕ) : (∫ x, F n x) = √(n : ℝ) * (∫ s in -π..π, f s ^ n) := by
+    exact (integral_indicator measurableSet_Ioc).trans (cut_integral n (fun s => f s ^ n))
+  simpa only [I, integral_gaussian, box, mul_div_assoc] using D.div_const (2*π)
 
-lemma var_mul_pos {m k : ℕ} (h : 0 < variance m * variance k) : 0 < m ∧ 0 < k := by
-  constructor
-  · by_contra hm; push Not at hm
-    have : m = 0 := by omega
-    subst this; simp [variance] at h
-  · by_contra hk; push Not at hk
-    have : k = 0 := by omega
-    subst this; simp [variance] at h
+private lemma limit_two (f : ℝ → ℝ → ℝ) (hf : Continuous (fun p : ℝ × ℝ => f p.1 p.2))
+    {u v K : ℝ} (hK : 0 < K)
+    (hb : ∀ s t, |s| ≤ π → |t| ≤ π → |f s t| ≤ exp (-K*(s^2+t^2)))
+    (hl : ∀ x y, Tendsto (fun n : ℕ => f (x / √(n : ℝ)) (y / √(n : ℝ)) ^ n) atTop
+      (𝓝 (exp (-(u/2)*x^2) * exp (-(v/2)*y^2)))) :
+    Tendsto (fun n : ℕ => (n : ℝ) * box (fun s => box (fun t => f s t ^ n))) atTop
+      (𝓝 (√(π / (u/2)) * √(π / (v/2)) / (2*π)^2)) := by
+  classical
+  let g (n : ℕ) (p : ℝ × ℝ) := f (p.1 / √(n : ℝ)) (p.2 / √(n : ℝ)) ^ n
+  let F (n : ℕ) := (win n ×ˢ win n).indicator (g n)
+  have hg (n : ℕ) : Continuous (g n) :=
+    (hf.comp ((continuous_fst.div_const _).prodMk (continuous_snd.div_const _))).pow n
+  have hm (n : ℕ) : MeasurableSet (win n ×ˢ win n) := measurableSet_Ioc.prod measurableSet_Ioc
+  have D := tendsto_integral_of_dominated_convergence (μ := volume.prod volume) (F := F)
+    (f := fun p => exp (-(u/2)*p.1^2) * exp (-(v/2)*p.2^2))
+    (fun p => exp (-K*p.1^2) * exp (-K*p.2^2))
+    (fun n => ((hg n).measurable.indicator (hm n)).aestronglyMeasurable)
+    ((integrable_exp_neg_mul_sq hK).mul_prod (integrable_exp_neg_mul_sq hK))
+    (fun n => ae_of_all _ (fun p => ?_))
+    (ae_of_all _ (fun p => (hl p.1 p.2).congr' ?_))
+  case refine_1 =>
+    by_cases hx : p ∈ win n ×ˢ win n
+    · have hn : n ≠ 0 := by rintro rfl; simpa [win] using hx.1
+      have hp : 0 < (n : ℝ) := by positivity
+      simp only [F, g, indicator_of_mem hx, Real.norm_eq_abs, abs_pow]
+      refine (pow_le_pow_left₀ (abs_nonneg _) (hb _ _ (win_abs hx.1) (win_abs hx.2)) n).trans_eq ?_
+      rw [← Real.exp_nat_mul, ← Real.exp_add, div_pow, div_pow, Real.sq_sqrt hp.le]
+      congr 1
+      field_simp
+      ring
+    · simp [F, hx, mul_nonneg (exp_nonneg _) (exp_nonneg _)]
+  case refine_2 =>
+    filter_upwards [win_event p.1, win_event p.2] with n h1 h2
+    simp [F, g, show p ∈ win n ×ˢ win n from ⟨h1,h2⟩]
+  have I (n : ℕ) : (∫ p, F n p ∂volume.prod volume) =
+      (n : ℝ) * (∫ s in -π..π, ∫ t in -π..π, f s t ^ n) := by
+    rw [show F n = _ from rfl, integral_indicator (hm n), setIntegral_prod (g n)]
+    · change (∫ s in win n, ∫ t in win n, f (s / √(n : ℝ)) (t / √(n : ℝ)) ^ n) = _
+      have inner (s : ℝ) := cut_integral n (fun t => f (s / √(n : ℝ)) t ^ n)
+      simp only [inner, integral_const_mul]
+      rw [cut_integral n (fun s => ∫ t in -π..π, f s t ^ n), ← mul_assoc,
+        Real.mul_self_sqrt (Nat.cast_nonneg n)]
+    · apply ((hg n).continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)).mono_set
+      exact Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self
+  simp only [I, integral_prod_mul (fun x : ℝ => exp (-(u/2)*x^2)) (fun y : ℝ => exp (-(v/2)*y^2)), integral_gaussian] at D
+  convert D.div_const ((2*π)^2) using 1
+  ext n
+  simp only [box, intervalIntegral.integral_div]
+  ring
 
-theorem solve : ∀ a b c d : Nat, c <= a -> d <= b ->
-    let u := variance a * variance c + variance b * variance d
-    let v := variance a * variance d + variance b * variance c
-    (0 < u -> 0 < v -> Tendsto (fun n : Nat => (n : Real) * probZero a b c d n)
-      atTop (nhds (1 / (2 * Real.pi * Real.sqrt (u*v))))) /\
-    (0 < u -> v = 0 -> Tendsto (fun n : Nat => Real.sqrt (n : Real) * probZero a b c d n)
-      atTop (nhds (1 / Real.sqrt (2*Real.pi*u)))) /\
-    (u = 0 -> 0 < v -> Tendsto (fun n : Nat => Real.sqrt (n : Real) * probZero a b c d n)
-      atTop (nhds (1 / Real.sqrt (2*Real.pi*v)))) /\
-    (u = 0 -> v = 0 -> forall n : Nat, probZero a b c d n = 1) := by
-  intro a b c d hca hdb u v
-  have hac := mul_nonneg (var_nonneg a) (var_nonneg c)
-  have hbd := mul_nonneg (var_nonneg b) (var_nonneg d)
-  have had := mul_nonneg (var_nonneg a) (var_nonneg d)
-  have hbc := mul_nonneg (var_nonneg b) (var_nonneg c)
-  have hu0 : u = 0 → c = 0 ∧ d = 0 := by
-    intro h
-    obtain ⟨h1, h2⟩ := prod_zero hac hbd h
-    constructor
-    · rcases var_mul_zero h1 with h | h <;> omega
-    · rcases var_mul_zero h2 with h | h <;> omega
+private def mid (m : ℕ) : Fin (2*m+1) := ⟨m, by omega⟩
+private def up (m : ℕ) (h : 0 < m) : Fin (2*m+1) := ⟨m+1, by omega⟩
+private def down (m : ℕ) (h : 0 < m) : Fin (2*m+1) := ⟨m-1, by omega⟩
+
+private lemma mid_val (m : ℕ) : centered m (mid m) = 0 := by simp [centered, mid]
+private lemma up_val (m : ℕ) (h : 0 < m) : centered m (up m h) = 1 := by simp [centered, up]
+private lemma down_val (m : ℕ) (h : 0 < m) : centered m (down m h) = -1 := by
+  simp [centered, down, Nat.cast_sub (show 1 ≤ m from h)]
+private lemma centered_zero (i : Fin (2*0+1)) : centered 0 i = 0 := by
+  unfold centered
+  have := i.isLt
+  omega
+
+private lemma pos_axes {a b c d : ℕ} (h : 0 < variance a * variance c + variance b * variance d) :
+    (0 < a ∧ 0 < c) ∨ (0 < b ∧ 0 < d) := by
+  by_contra! h'
+  rcases Nat.eq_zero_or_pos a with rfl | ha <;> rcases Nat.eq_zero_or_pos b with rfl | hb <;>
+    simp_all [variance]
+
+private lemma nonneg_var (m : ℕ) : 0 ≤ variance m := by unfold variance; positivity
+
+private lemma zero_axes {a b c d : ℕ} (h : variance a * variance c + variance b * variance d = 0) :
+    (a = 0 ∨ c = 0) ∧ (b = 0 ∨ d = 0) := by
+  have H (i j : ℕ) (hij : variance i * variance j = 0) : i = 0 ∨ j = 0 := by
+    by_contra! H
+    have hi : 0 < (i : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero H.1
+    have hj : 0 < (j : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero H.2
+    have : 0 < variance i * variance j := by unfold variance; positivity
+    linarith
+  have h1 := mul_nonneg (nonneg_var a) (nonneg_var c)
+  have h2 := mul_nonneg (nonneg_var b) (nonneg_var d)
+  exact ⟨H a c (by linarith), H b d (by linarith)⟩
+
+private lemma unit_re {a b c d : ℕ} (hu : 0 < variance a * variance c + variance b * variance d) :
+    ∃ x, reTerm a b c d x = 1 ∧ imTerm a b c d x = 0 := by
+  rcases pos_axes hu with ⟨ha,hc⟩ | ⟨hb,hd⟩
+  · exact ⟨(up a ha, mid b, up c hc, mid d), by simp [reTerm, imTerm, mid_val, up_val]⟩
+  · exact ⟨(mid a, up b hb, mid c, up d hd), by simp [reTerm, imTerm, mid_val, up_val]⟩
+
+private lemma unit_im {a b c d : ℕ} (hv : 0 < variance a * variance d + variance b * variance c) :
+    ∃ x, reTerm a b c d x = 0 ∧ imTerm a b c d x = 1 := by
+  rcases pos_axes hv with ⟨ha,hd⟩ | ⟨hb,hc⟩
+  · exact ⟨(up a ha, mid b, mid c, up d hd), by simp [reTerm, imTerm, mid_val, up_val]⟩
+  · exact ⟨(mid a, down b hb, up c hc, mid d), by simp [reTerm, imTerm, mid_val, up_val, down_val]⟩
+
+private lemma im_zero {a b c d : ℕ} (hv : variance a * variance d + variance b * variance c = 0)
+    (x : Sample a b c d) : imTerm a b c d x = 0 := by
+  obtain ⟨h1,h2⟩ := zero_axes hv
+  rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> simp [imTerm, centered_zero]
+
+private lemma zero_prob (a b n : ℕ) : probZero a b 0 0 n = 1 := by
+  classical
+  simp [probZero, reTerm, imTerm, centered_zero]
+  rintro (h | h) <;> linarith [Nat.cast_nonneg (α := ℝ) a, Nat.cast_nonneg (α := ℝ) b]
+
+private lemma gauss_one {u : ℝ} (hu : 0 < u) :
+    √(π / (u/2)) / (2*π) = 1 / √(2*π*u) := by
+  apply (div_eq_div_iff (by positivity) (by positivity)).mpr
+  rw [← Real.sqrt_mul (by positivity), one_mul]
+  have h : π / (u/2) * (2*π*u) = (2*π)^2 := by field_simp
+  rw [h, Real.sqrt_sq (by positivity)]
+
+private lemma gauss_two {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
+    √(π / (u/2)) * √(π / (v/2)) / (2*π)^2 = 1 / (2*π*√(u*v)) := by
+  rw [sq, ← div_mul_div_comm, gauss_one hu, gauss_one hv, div_mul_div_comm,
+    one_mul, ← Real.sqrt_mul (by positivity)]
+  have h : (2*π*u)*(2*π*v) = (2*π)^2*(u*v) := by ring
+  rw [h, Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+
+theorem OMA.solution : type_of% @OMA.S_mo_261584.main := by
+  intro a b c d hc hd u v
+  let f := phi a b c d
+  let K := 1 / ((Fintype.card (Sample a b c d) : ℝ) * π^2)
+  have hK : 0 < K := by dsimp [K]; positivity
+  have cont : Continuous (fun p : ℝ × ℝ => f p.1 p.2) := by
+    dsimp [f, phi, mean]
+    fun_prop
+  have pt (x y : ℝ) : Tendsto (fun n : ℕ => f (x / √(n : ℝ)) (y / √(n : ℝ)) ^ n)
+      atTop (𝓝 (exp (-(u*x^2+v*y^2)/2))) := by
+    simpa only [f, phi, add_div, div_mul_eq_mul_div, moment, u, v] using
+      scaled_phi (fun i => x * (reTerm a b c d i : ℝ) + y * (imTerm a b c d i : ℝ))
+  have axis (s t w : ℝ) (hw : |w| ≤ π)
+      (hwit : ∃ i, s * (reTerm a b c d i : ℝ) + t * (imTerm a b c d i : ℝ) = w) :
+      |f s t| ≤ 1-K*w^2 := by
+    apply abs_mean_cos _ hw _ hwit
+    exact ⟨(mid a, mid b, mid c, mid d), by simp [reTerm, imTerm, mid_val]⟩
+  have bx (hu : 0 < u) (s t : ℝ) (hs : |s| ≤ π) : |f s t| ≤ 1-K*s^2 := by
+    obtain ⟨i,hi,hj⟩ := unit_re hu
+    exact axis s t s hs ⟨i, by simp [hi,hj]⟩
+  have inv (n) := inversion a b c d n
+  have zeros (hu : u = 0) : c = 0 ∧ d = 0 := by
+    obtain ⟨h1,h2⟩ := zero_axes hu
+    omega
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro hu hv
-    by_cases hc : 0 < c
-    · have ha : 0 < a := by omega
-      by_cases hd : 0 < d
-      · have hb : 0 < b := by omega
-        exact part1_core a b c d u v rfl rfl hu hv (mid a, mid b, mid c, mid d)
-          (plus a ha, mid b, plus c hc, mid d) (plus a ha, mid b, mid c, plus d hd)
-          (by simp [reTerm, c_mid]) (by simp [imTerm, c_mid])
-          (by simp [reTerm, c_mid, c_plus]) (by simp [imTerm, c_mid, c_plus])
-          (by simp [reTerm, c_mid, c_plus]) (by simp [imTerm, c_mid, c_plus])
-      · have hd0 : d = 0 := by omega
-        subst hd0
-        have hbcpos : 0 < variance b * variance c := by
-          have : variance a * variance 0 = 0 := by simp [variance]
-          have hv' : 0 < variance a * variance 0 + variance b * variance c := hv
-          linarith
-        have hb : 0 < b := (var_mul_pos hbcpos).1
-        exact part1_core a b c 0 u v rfl rfl hu hv (mid a, mid b, mid c, mid 0)
-          (plus a ha, mid b, plus c hc, mid 0) (mid a, minus b hb, plus c hc, mid 0)
-          (by simp [reTerm, c_mid]) (by simp [imTerm, c_mid])
-          (by simp [reTerm, c_mid, c_plus]) (by simp [imTerm, c_mid, c_plus])
-          (by simp [reTerm, c_mid, c_plus, c_minus]) (by simp [imTerm, c_mid, c_plus, c_minus])
-    · have hc0 : c = 0 := by omega
-      subst hc0
-      have hbdpos : 0 < variance b * variance d := by
-        have : variance a * variance 0 = 0 := by simp [variance]
-        have hu' : 0 < variance a * variance 0 + variance b * variance d := hu
-        linarith
-      have hadpos : 0 < variance a * variance d := by
-        have : variance b * variance 0 = 0 := by simp [variance]
-        have hv' : 0 < variance a * variance d + variance b * variance 0 := hv
-        linarith
-      have hb := (var_mul_pos hbdpos).1
-      have hd := (var_mul_pos hbdpos).2
-      have ha := (var_mul_pos hadpos).1
-      exact part1_core a b 0 d u v rfl rfl hu hv (mid a, mid b, mid 0, mid d)
-        (mid a, plus b hb, mid 0, plus d hd) (plus a ha, mid b, mid 0, plus d hd)
-        (by simp [reTerm, c_mid]) (by simp [imTerm, c_mid])
-        (by simp [reTerm, c_mid, c_plus]) (by simp [imTerm, c_mid, c_plus])
-        (by simp [reTerm, c_mid, c_plus]) (by simp [imTerm, c_mid, c_plus])
+    have bd (s t : ℝ) (hs : |s| ≤ π) (ht : |t| ≤ π) :
+        |f s t| ≤ exp (-(K/2)*(s^2+t^2)) := by
+      obtain ⟨i,hi,hj⟩ := unit_im hv
+      have hy := axis s t t ht ⟨i, by simp [hi,hj]⟩
+      linarith [bx hu s t hs, Real.add_one_le_exp (-(K/2)*(s^2+t^2))]
+    have H := limit_two f cont (u := u) (v := v) (K := K/2) (by positivity) bd
+      (fun x y => by rw [← Real.exp_add]; convert pt x y using 3; ring)
+    simpa only [f, inv, gauss_two hu hv] using H
   · intro hu hv
-    obtain ⟨hv1, hv2⟩ := prod_zero had hbc hv
-    by_cases hc : 0 < c
-    · have ha : 0 < a := by omega
-      have hb0 : b = 0 := by
-        rcases var_mul_zero hv2 with h | h
-        · exact h
-        · omega
-      have hd0 : d = 0 := by omega
-      subst hb0; subst hd0
-      exact part2_core a 0 c 0 u rfl hu (fun s => by simp [imTerm, c_zero])
-        (mid a, mid 0, mid c, mid 0) (plus a ha, mid 0, plus c hc, mid 0)
-        (by simp [reTerm, c_mid]) (by simp [reTerm, c_mid, c_plus])
-    · have hc0 : c = 0 := by omega
-      subst hc0
-      have hbdpos : 0 < variance b * variance d := by
-        have : variance a * variance 0 = 0 := by simp [variance]
-        have hu' : 0 < variance a * variance 0 + variance b * variance d := hu
-        linarith
-      have hb := (var_mul_pos hbdpos).1
-      have hd := (var_mul_pos hbdpos).2
-      have ha0 : a = 0 := by
-        rcases var_mul_zero hv1 with h | h
-        · exact h
-        · omega
-      subst ha0
-      exact part2_core 0 b 0 d u rfl hu (fun s => by simp [imTerm, c_zero])
-        (mid 0, mid b, mid 0, mid d) (mid 0, plus b hb, mid 0, plus d hd)
-        (by simp [reTerm, c_mid]) (by simp [reTerm, c_mid, c_plus])
+    have noY (s t : ℝ) : f s t = f s 0 := by simp [f, phi, im_zero hv]
+    have I (n) : box (fun s => f s 0 ^ n) = probZero a b c d n := by
+      rw [← inv]
+      change _ = box (fun s => box (fun t => f s t ^ n))
+      simp only [noY, box_const]
+    have hc₀ : Continuous (fun s : ℝ => f s 0) := by
+      dsimp [f, phi, mean]
+      fun_prop
+    have H := limit_one (fun s => f s 0) hc₀
+      (u := u) hK (fun s hs => by linarith [bx hu s 0 hs, Real.add_one_le_exp (-K*s^2)])
+      (fun x => by simpa [show ∀ z : ℝ, -(u*z^2)/2 = -(u/2)*z^2 by intro z; ring] using pt x 0)
+    simpa only [I, gauss_one hu] using H
   · intro hu hv
-    obtain ⟨hc0, hd0⟩ := hu0 hu
-    subst hc0; subst hd0
-    have : v = 0 := by simp [v, variance]
-    linarith
+    obtain ⟨h1,h2⟩ := zeros hu
+    simp [v, h1, h2, variance] at hv
   · intro hu _ n
-    obtain ⟨hc0, hd0⟩ := hu0 hu
-    subst hc0; subst hd0
-    unfold probZero
-    rw [Finset.filter_true_of_mem]
-    · rw [Finset.card_univ]
-      have : (0 : ℝ) < Fintype.card (Fin n → Sample a b 0 0) := by
-        have : 0 < Fintype.card (Fin n → Sample a b 0 0) := Fintype.card_pos
-        exact_mod_cast this
-      field_simp
-    · intro x _
-      constructor
-      · apply Finset.sum_eq_zero; intro i _; simp [reTerm, c_zero]
-      · apply Finset.sum_eq_zero; intro i _; simp [imTerm, c_zero]
-
-end M261
-
-theorem OMA.solution : type_of% @OMA.S_mo_261584.main := M261.solve
+    obtain ⟨h1,h2⟩ := zeros hu
+    simpa only [h1,h2] using zero_prob a b n

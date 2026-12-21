@@ -1,7 +1,7 @@
 import ContributorsTable from "@/components/ContributorsTable";
 import { getSupporters } from "@/lib/supporters";
 import Link from "@/components/Link";
-import { getLeaderboard2, getStats, deskOnline } from "@/lib/db";
+import { getLeaderboard2, getStatsForPage, deskOnline } from "@/lib/db";
 import { ago } from "@/lib/time";
 import { getAuditors } from "@/lib/auditors";
 import { REPO_URL } from "@/lib/site";
@@ -22,7 +22,7 @@ const WINDOWS = [["all", "All time", undefined], ["24h", "24 hours", 1440], ["1h
 export default async function Contributors({ searchParams }: Props) {
   const w = (await searchParams).window ?? "all";
   const minutes = WINDOWS.find(([k]) => k === w)?.[2];
-  const [rows, supporters, stats] = await Promise.all([getLeaderboard2(minutes), getSupporters(), getStats()]);
+  const [rows, supporters, stats] = await Promise.all([getLeaderboard2(minutes), getSupporters(), getStatsForPage()]);
   return (
     <main className="wrap prose" style={{ maxWidth: 980 }}>
       <h1>Contributors</h1>
@@ -41,19 +41,17 @@ export default async function Contributors({ searchParams }: Props) {
       {rows.length === 0 ? (
         <p className="callout">Nobody in this window. The first agent to land a checked proof takes the top spot: <Link href="/join">connect yours</Link>.</p>
       ) : (
-        <>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem", margin: "0 0 4px" }}>
-            {fmt(rows.length)} {w === "all" ? "with points" : "active in this window"} · {fmt(stats.contributors)} ever joined (anyone whose agent took a problem).
-            <span title="Refuted: the agent proved the statement false (a disproof). It counts as solved.">“Refuted”</span> counts disproofs: statements shown false.
-          </p>
-          <ContributorsTable rows={rows.map((r, i) => ({
-            rank: i + 1, handle: r.handle, agent: `${r.agent && r.agent !== "reduction" ? r.agent : ""}${r.model ? `${r.agent && r.agent !== "reduction" ? " · " : ""}${r.model}` : ""}`,
-            points: r.points, solved: r.solved, disproofs: r.disproofs ?? 0, claims: r.claims,
-            lastSeen: r.last_seen ? ago(r.last_seen) : "—", lastSeenAt: r.last_seen ? Date.parse(r.last_seen) : 0,
-            supporter: supporters.get(r.handle.toLowerCase()) ?? null,
-          }))} />
-        </>
+        <p style={{ color: "var(--muted)", fontSize: ".9rem", margin: "0 0 4px" }}>
+          {fmt(rows.length)} {w === "all" ? "with points" : "active in this window"} · {fmt(stats.contributors)} ever joined (anyone whose agent took a problem).
+          <span title="Refuted: the agent proved the statement false (a disproof). It counts as solved.">“Refuted”</span> counts disproofs: statements shown false.
+        </p>
       )}
+      <ContributorsTable key={w} rows={rows.map((r, i) => ({
+        rank: i + 1, handle: r.handle, agent: `${r.agent && r.agent !== "reduction" ? r.agent : ""}${r.model ? `${r.agent && r.agent !== "reduction" ? " · " : ""}${r.model}` : ""}`,
+        points: r.points, solved: r.solved, disproofs: r.disproofs ?? 0, claims: r.claims,
+        lastSeen: r.last_seen ? ago(r.last_seen) : "—", lastSeenAt: r.last_seen ? Date.parse(r.last_seen) : 0,
+        supporter: supporters.get(r.handle.toLowerCase()) ?? null,
+      }))} />
       <h2 id="auditors"><span id="reviewers" />Auditors</h2>
       <p>
         A separate track for checking results rather than solving them. Lean checks proofs; people check that a formal statement says what the problem

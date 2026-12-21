@@ -1,20 +1,20 @@
 import OMAStatements.S_mo_273641
 import Mathlib
 
+private lemma centralSq (x y t : Matrix (Fin 2) (Fin 2) ℂ) :
+    (x*y-y*x)^2*t = t*(x*y-y*x)^2 := by
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> simp [pow_two, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+
 theorem OMA.solution : type_of% @OMA.S_mo_273641.main := by
   intro x y _ _ h
-  have h00 := congrFun (congrFun h 0) 0
-  have h01 := congrFun (congrFun h 0) 1
-  have h10 := congrFun (congrFun h 1) 0
-  have h11 := congrFun (congrFun h 1) 1
-  simp [sq, Matrix.mul_apply, Fin.sum_univ_two] at h00 h01 h10 h11
-  constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply]
-  · linear_combination (-Complex.I) * (y 1 0 * h01 - y 0 1 * h10)
-  · linear_combination (-Complex.I) * (y 0 1 * h00 + (y 1 1 - y 0 0) * h01 - y 0 1 * h11)
-  · linear_combination (-Complex.I) * (-(y 1 0) * h00 + (y 0 0 - y 1 1) * h10 + y 1 0 * h11)
-  · linear_combination (-Complex.I) * (-(y 1 0) * h01 + y 0 1 * h10)
-  · linear_combination (-Complex.I) * (-(x 1 0) * h01 + x 0 1 * h10)
-  · linear_combination (-Complex.I) * (-(x 0 1) * h00 + (x 0 0 - x 1 1) * h01 + x 0 1 * h11)
-  · linear_combination (-Complex.I) * (x 1 0 * h00 + (x 1 1 - x 0 0) * h10 - x 1 0 * h11)
-  · linear_combination (-Complex.I) * (x 1 0 * h01 - x 0 1 * h10)
+  have hc (t : Matrix (Fin 2) (Fin 2) ℂ) : (x^2+y^2)*t = t*(x^2+y^2) := by
+    rw [h, add_mul, mul_add, one_mul, mul_one, centralSq]
+  constructor
+  · rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_add]
+    suffices he : x*(x*y-y*x)+(x*y-y*x)*x = 0 by rw [he, smul_zero]
+    linear_combination (norm := noncomm_ring) hc y
+  · rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_add]
+    suffices he : y*(x*y-y*x)+(x*y-y*x)*y = 0 by rw [he, smul_zero]
+    linear_combination (norm := noncomm_ring) -hc x

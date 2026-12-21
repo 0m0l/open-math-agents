@@ -1,136 +1,129 @@
 import OMAReductions.R_mo_119134_R1
+
+open Filter Topology Asymptotics
 open OMA.S_mo_119134
-open Filter
-open scoped Topology
 
-private theorem invTwice : Tendsto (fun m : ℕ => 1 / (2 * (m : ℝ))) atTop (𝓝 0) := by
-  simpa only [one_div,Function.comp_def] using (tendsto_inv_atTop_zero.comp
-    (Tendsto.const_mul_atTop (show (0:ℝ) < 2 by norm_num) tendsto_natCast_atTop_atTop))
+namespace NetGain
 
-private theorem shiftedRatio {N : ℕ → ℕ} {c : ℝ}
-    (hN : ∀ᶠ m : ℕ in atTop, (N m : ℝ) = (m : ℝ) + c) (k : ℕ) :
-    Tendsto (fun m : ℕ => ((N m-k : ℕ) : ℝ) / (2 * (m : ℝ))) atTop (𝓝 (1/2)) := by
-  have hNk : ∀ᶠ m : ℕ in atTop, k ≤ N m := by
-    have ht : Tendsto (fun m : ℕ => (m : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-    filter_upwards [ht (eventually_ge_atTop ((k:ℝ)-c)),hN] with m hm he
-    change (k:ℝ)-c ≤ m at hm
-    have hk : (k : ℝ) ≤ (N m : ℝ) := by rw [he]; linarith
-    exact_mod_cast hk
-  have hlim : Tendsto (fun m : ℕ => (1/2 : ℝ) + (c-(k:ℝ)) * (1 / (2 * (m : ℝ)))) atTop (𝓝 (1/2)) := by
-    simpa only [mul_zero,add_zero] using tendsto_const_nhds.add (invTwice.const_mul (c-(k:ℝ)))
-  apply hlim.congr'
-  filter_upwards [hN,hNk,eventually_ge_atTop (1:ℕ)] with m hN hNk hm
-  rw [Nat.cast_sub hNk,hN]
-  have hpos : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
-  field_simp (disch := positivity) <;> ring
+private noncomputable def p (m : ℕ) : ℝ := 1 / (2 * (m : ℝ))
 
-private theorem scaledFalling {N : ℕ → ℕ} {c : ℝ}
-    (hN : ∀ᶠ m : ℕ in atTop, (N m : ℝ) = (m : ℝ) + c) (k : ℕ) :
-    Tendsto (fun m : ℕ => ((N m).descFactorial k : ℝ) / (2 * (m : ℝ))^k) atTop (𝓝 ((1/2)^k)) := by
-  induction k with
-  | zero => simp [Nat.descFactorial_zero]
-  | succ k ih =>
-    convert (shiftedRatio hN k).mul ih using 1
-    · funext m
-      rw [Nat.descFactorial_succ, Nat.cast_mul, pow_succ', div_mul_div_comm]
-    · rw [pow_succ']
+private lemma p_zero : Tendsto p atTop (𝓝 0) := by
+  convert (tendsto_one_div_atTop_nhds_zero_nat.const_mul (1/2 : ℝ)) using 1 <;>
+    ext n <;> simp [p,div_eq_mul_inv,mul_comm]
 
-private theorem scaledChoose {N : ℕ → ℕ} {c : ℝ}
-    (hN : ∀ᶠ m : ℕ in atTop, (N m : ℝ) = (m : ℝ) + c) (k : ℕ) :
-    Tendsto (fun m : ℕ => ((N m).choose k : ℝ) * (1 / (2 * (m : ℝ)))^k)
-      atTop (𝓝 ((1/2)^k / (k.factorial : ℝ))) := by
-  convert (scaledFalling hN k).div_const (k.factorial : ℝ) using 1
-  funext m
-  rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, div_right_comm, mul_div_cancel_left₀ _ (by positivity : (k.factorial : ℝ) ≠ 0), div_pow, one_pow, mul_one_div]
-
-private theorem chooseDominated {s N k : ℕ} (hs : 0 < s) (hN : N ≤ s) :
-    (N.choose k : ℝ) * (1 / (s : ℝ)) ^ k ≤ 1 / (k.factorial : ℝ) := by
-  have hfac : (0:ℝ) < k.factorial := by positivity
-  have hs' : (0:ℝ) < s := by exact_mod_cast hs
-  have h : (k.factorial : ℝ)*(N.choose k : ℝ) ≤ (s : ℝ)^k := by
-    exact_mod_cast (show k.factorial*N.choose k ≤ s^k by
-      rw [← Nat.descFactorial_eq_factorial_mul_choose]; exact (Nat.descFactorial_le_pow _ _).trans (Nat.pow_le_pow_left hN _))
-  rw [div_pow,one_pow,mul_one_div,div_le_div_iff₀ (pow_pos hs' _) hfac,one_mul,mul_comm (N.choose k : ℝ)]
-  exact h
-
-private noncomputable def coinTerm (r s m k : ℕ) : ℝ :=
-  if k < m-r-s+1 then
-    ((m+r).choose k : ℝ) * ((m-r).choose (k+s) : ℝ) * (1 / (2 * (m : ℝ)))^(2*k+s) *
-      (1 - 1 / (2 * (m : ℝ)))^(2*m-(2*k+s))
-  else 0
-
-private theorem coinAtom (r s k : ℕ) : Tendsto (fun m => coinTerm r s m k) atTop
-    (𝓝 (Real.exp (-1) * (1 / ((2:ℝ)^(2*k+s) * (k.factorial:ℝ) * ((k+s).factorial:ℝ))))) := by
-  have hp := scaledChoose (N := fun m => m+r) (c := r) (Eventually.of_forall fun m => by push_cast; rfl) k
-  have hq := scaledChoose (N := fun m => m-r) (c := -(r:ℝ)) (by
-    filter_upwards [eventually_ge_atTop r] with m hm
-    rw [Nat.cast_sub hm,sub_eq_add_neg]) (k+s)
-  let b (m : ℕ) : ℝ := 1 - 1 / (2*(m:ℝ))
-  have hb : Tendsto b atTop (𝓝 1) := by simpa [b] using tendsto_const_nhds.sub invTwice
-  have hbase : Tendsto (fun m : ℕ => b m ^ (2*m)) atTop (𝓝 (Real.exp (-1))) := by
-    have twice : Tendsto (fun m : ℕ => 2*m) atTop atTop := by
-      apply tendsto_atTop.2
-      intro n
-      filter_upwards [eventually_ge_atTop n] with m hm
-      omega
-    simpa only [Function.comp_def,Nat.cast_mul,Nat.cast_ofNat,neg_div,b,sub_eq_add_neg] using
-      (Real.tendsto_one_add_div_pow_exp (-1)).comp twice
-  have hneg : Tendsto (fun m : ℕ => (b m^(2*k+s))⁻¹) atTop (𝓝 1) := by
-    simpa only [one_pow,inv_one] using
-      (hb.pow (2*k+s)).inv₀ (by simp : (1:ℝ)^(2*k+s) ≠ 0)
-  have hmul := (hp.mul hq).mul (hbase.mul hneg)
-  have hlim : ((1/2:ℝ)^k / (k.factorial:ℝ)) * ((1/2:ℝ)^(k+s) / ((k+s).factorial:ℝ)) * (Real.exp (-1) * 1) =
-      Real.exp (-1) * (1 / ((2:ℝ)^(2*k+s) * (k.factorial:ℝ) * ((k+s).factorial:ℝ))) := by
-    rw [mul_one, div_mul_div_comm, ← pow_add, show k+(k+s)=2*k+s by omega, div_pow,one_pow]
-    field_simp (disch := positivity) <;> ring
-  rw [hlim] at hmul
-  apply hmul.congr'
-  filter_upwards [eventually_ge_atTop (r+s+k+1)] with m hm
-  have hpos : (1:ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
-  have hbne : b m ≠ 0 := by
-    have hh : (1:ℝ) / (2*(m:ℝ)) < 1 := (div_lt_one (by positivity)).2 (by linarith)
-    exact (sub_pos.mpr hh).ne'
-  rw [coinTerm,if_pos (show k < m-r-s+1 by omega), ← pow_sub₀ _ hbne (by omega : 2*k+s ≤ 2*m)]
-  change _ = _ * b m^(2*m-(2*k+s))
-  rw [show 2*k+s = k+(k+s) by omega, pow_add (1/(2*(m:ℝ))) k (k+s)]
+private lemma scaled_choose (k : ℕ) (g : ℕ → ℕ) (hg : Tendsto g atTop atTop)
+    (h : Tendsto (fun m => (g m : ℝ)*p m) atTop (𝓝 (1/2))) :
+    Tendsto (fun m => ((g m).choose k : ℝ) * p m ^ k) atTop (𝓝 ((1/2)^k / k.factorial)) := by
+  have e := ((isEquivalent_choose k).comp_tendsto hg).mul
+    (IsEquivalent.refl (u := fun m : ℕ => p m ^ k))
+  apply (IsEquivalent.tendsto_nhds_iff e).mpr
+  convert (h.pow k).div_const (k.factorial : ℝ) using 1
+  ext m
+  simp [Function.comp_def,mul_pow,div_eq_mul_inv]
   ring
 
-private theorem coinBound (r s : ℕ) : ∀ᶠ m : ℕ in atTop,
-    ∀ k, ‖coinTerm r s m k‖ ≤ 1 / (k.factorial : ℝ) := by
+private lemma offsets (r : ℕ) :
+    Tendsto (fun m : ℕ => ((m+r : ℕ) : ℝ)*p m) atTop (𝓝 (1/2)) ∧
+    Tendsto (fun m : ℕ => ((m-r : ℕ) : ℝ)*p m) atTop (𝓝 (1/2)) := by
+  have base : Tendsto (fun m : ℕ => (m:ℝ)*p m) atTop (𝓝 (1/2 : ℝ)) := by
+    apply tendsto_const_nhds.congr'
+    filter_upwards [eventually_ge_atTop 1] with m hm
+    have hn : (m : ℝ) ≠ 0 := by exact_mod_cast (show m ≠ 0 by omega)
+    dsimp [p]
+    field_simp
+  have van := p_zero.const_mul (r : ℝ)
+  constructor
+  · simpa [Nat.cast_add,add_mul] using base.add van
+  · apply (show Tendsto (fun m : ℕ => (m:ℝ)*p m - (r:ℝ)*p m) atTop (𝓝 (1/2)) by
+      simpa using base.sub van).congr'
+    filter_upwards [eventually_ge_atTop r] with m hm
+    rw [Nat.cast_sub hm,sub_mul]
+
+private lemma no_flip (j : ℕ) :
+    Tendsto (fun m => (1-p m)^(2*m-j)) atTop (𝓝 (Real.exp (-1))) := by
+  have idx : Tendsto (fun m : ℕ => 2*m) atTop atTop := by
+    apply tendsto_atTop_atTop.mpr
+    intro n
+    exact ⟨n,fun m hm => by omega⟩
+  have base := (Real.tendsto_one_add_div_pow_exp (-1)).comp idx
+  have a : Tendsto (fun m => (1-p m)^(2*m)) atTop (𝓝 (Real.exp (-1))) := by
+    simpa [Function.comp_def,p,sub_eq_add_neg,div_eq_mul_inv] using base
+  have b : Tendsto (fun m => (1-p m)^j) atTop (𝓝 1) := by
+    simpa using ((tendsto_const_nhds (x := (1:ℝ))).sub p_zero).pow j
+  apply (show Tendsto (fun m => (1-p m)^(2*m)/(1-p m)^j) atTop (𝓝 (Real.exp (-1))) by
+    simpa only [div_one,Pi.div_def] using a.div b one_ne_zero).congr'
+  filter_upwards [eventually_ge_atTop (j+1)] with m hm
+  have pos : 0 < 1-p m := by
+    have hn : (1:ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
+    dsimp [p]
+    apply sub_pos.mpr
+    exact (div_lt_one (by positivity)).mpr (by linarith)
+  rw [pow_sub₀ _ pos.ne' (show j ≤ 2*m by omega),div_eq_mul_inv]
+
+private noncomputable def term (r s m k : ℕ) :=
+  ((m+r).choose k : ℝ)*p m^k * (((m-r).choose (k+s) : ℝ)*p m^(k+s)) *
+    (1-p m)^(2*m-(2*k+s))
+
+private lemma term_limit (r s k : ℕ) : Tendsto (fun m => term r s m k) atTop
+    (𝓝 (Real.exp (-1) * (1 / ((2:ℝ)^(2*k+s) * k.factorial * (k+s).factorial)))) := by
+  have h := offsets r
+  have grow (g : ℕ → ℕ) (hg : ∀ n m, n+r ≤ m → n ≤ g m) : Tendsto g atTop atTop :=
+    tendsto_atTop_atTop.mpr fun n => ⟨n+r,hg n⟩
+  have plus := scaled_choose k (fun m => m+r) (grow _ (by intros; omega)) h.1
+  have minus := scaled_choose (k+s) (fun m => m-r) (grow _ (by intros; omega)) h.2
+  convert (plus.mul minus).mul (no_flip (2*k+s)) using 1 <;> first | rfl | skip
+  rw [show 2*k+s=k+(k+s) by omega,pow_add]
+  simp only [one_div,inv_pow]
+  ring
+
+private lemma scaled_le (n k m : ℕ) (hp : 0 ≤ p m) :
+    (n.choose k : ℝ)*p m^k ≤ ((n:ℝ)*p m)^k := by
+  rw [mul_pow]
+  apply mul_le_mul_of_nonneg_right _ (pow_nonneg hp _)
+  exact_mod_cast Nat.choose_le_pow n k
+
+private lemma term_bound (r s : ℕ) : ∀ᶠ m in atTop, ∀ k, ‖term r s m k‖ ≤ (1/2 : ℝ)^k := by
   filter_upwards [eventually_ge_atTop (r+1)] with m hm k
-  by_cases hk : k < m-r-s+1
-  · have hm' : (1:ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
-    have hp : (0:ℝ) ≤ 1 / (2*(m:ℝ)) := by positivity
-    have hq : (0:ℝ) ≤ 1 - 1/(2*(m:ℝ)) := sub_nonneg.mpr ((div_le_one (by positivity)).2 (by linarith))
-    have hq' : 1 - 1/(2*(m:ℝ)) ≤ 1 := by linarith
-    have hA := chooseDominated (N := m+r) (k := k) (s := 2*m) (by omega) (by omega)
-    have hB := chooseDominated (N := m-r) (k := k+s) (s := 2*m) (by omega) (by omega)
-    have hB' : (1:ℝ) / ((k+s).factorial:ℝ) ≤ 1 :=
-      (div_le_one (by positivity)).2 (by exact_mod_cast (show 1 ≤ (k+s).factorial from Nat.factorial_pos _))
-    simp only [Nat.cast_mul,Nat.cast_ofNat] at hA hB
-    rw [coinTerm,if_pos hk,Real.norm_of_nonneg (by positivity)]
-    calc
-      _ = (((m+r).choose k : ℝ) * (1/(2*(m:ℝ)))^k) *
-          (((m-r).choose (k+s) : ℝ) * (1/(2*(m:ℝ)))^(k+s)) * (1-1/(2*(m:ℝ)))^(2*m-(2*k+s)) := by
-        rw [show 2*k+s = k+(k+s) by omega,pow_add]; ac_rfl
-      _ ≤ (1/(k.factorial:ℝ)) * 1 * 1 := by
-        exact mul_le_mul (mul_le_mul hA (hB.trans hB') (by positivity) (by positivity))
-          (pow_le_one₀ hq hq') (by positivity) (by positivity)
-      _ = _ := by ring
-  · simp [coinTerm,hk]
+  have hn : (1 : ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
+  have hr : (r:ℝ) ≤ m := by exact_mod_cast (show r ≤ m by omega)
+  have hp : 0 ≤ p m := by dsimp [p]; positivity
+  have den : (0:ℝ) < 2*m := by positivity
+  have plus : ((m+r : ℕ):ℝ)*p m ≤ 1 := by
+    simp only [p,mul_one_div,Nat.cast_add]
+    exact (div_le_one den).mpr (by linarith)
+  have minus : ((m-r : ℕ):ℝ)*p m ≤ 1/2 := by
+    simp only [p,mul_one_div,Nat.cast_sub (show r ≤ m by omega)]
+    apply (div_le_iff₀ den).mpr
+    linarith [Nat.cast_nonneg (α := ℝ) r]
+  have hp1 : p m ≤ 1 := (div_le_one den).mpr (by linarith)
+  have first := (scaled_le (m+r) k m hp).trans (pow_le_pow_left₀ (by positivity) plus k)
+  have second := (scaled_le (m-r) (k+s) m hp).trans (pow_le_pow_left₀ (by positivity) minus (k+s))
+  have last := pow_le_one₀ (sub_nonneg.mpr hp1) (show 1-p m ≤ 1 by linarith) (n := 2*m-(2*k+s))
+  have pos : 0 ≤ 1-p m := by linarith
+  have prod := mul_le_mul (mul_le_mul first second (by positivity) (by positivity))
+    last (by positivity) (by positivity)
+  rw [Real.norm_eq_abs,abs_of_nonneg (show 0 ≤ term r s m k by unfold term; positivity)]
+  apply le_trans prod
+  simp only [one_pow,one_mul,mul_one]
+  exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
 
-private theorem poisson119134 (r s : ℕ) : Tendsto (fun m => netGainProbability m r s) atTop
-    (𝓝 (Real.exp (-1) * ∑' k : ℕ, 1 / ((2:ℝ)^(2*k+s) * (k.factorial:ℝ) * ((k+s).factorial:ℝ)))) := by
-  have hsum : Summable (fun k : ℕ => (1:ℝ) / (k.factorial : ℝ)) := by
-    simpa only [one_pow] using Real.summable_pow_div_factorial 1
-  rw [← tsum_mul_left]
-  have ht := tendsto_tsum_of_dominated_convergence hsum (coinAtom r s) (coinBound r s)
-  apply ht.congr
-  intro m
-  rw [tsum_eq_sum (s := Finset.range (m-r-s+1)) (fun k hk => by exact if_neg (fun h => hk (Finset.mem_range.mpr h)))]
-  unfold netGainProbability
-  apply Finset.sum_congr rfl
-  intro k hk
-  simp [coinTerm, Finset.mem_range.mp hk]
+private lemma sum_terms (r s m : ℕ) : (∑' k, term r s m k) = netGainProbability m r s := by
+  rw [tsum_eq_sum (s := Finset.range (m-r-s+1))]
+  · unfold netGainProbability
+    apply Finset.sum_congr rfl
+    intro k _
+    unfold term p
+    rw [show 2*k+s=k+(k+s) by omega,pow_add]
+    ring
+  · intro k hk
+    simp only [Finset.mem_range,not_lt] at hk
+    simp [term,Nat.choose_eq_zero_of_lt (show m-r < k+s by omega)]
 
-theorem OMA.solution : OMA.R_mo_119134_R1.H1 := poisson119134
+end NetGain
+
+theorem OMA.solution : OMA.R_mo_119134_R1.H1 := by
+  intro r s
+  have h := tendsto_tsum_of_dominated_convergence
+    (summable_geometric_of_lt_one (show (0:ℝ) ≤ 1/2 by norm_num) (by norm_num))
+    (NetGain.term_limit r s) (NetGain.term_bound r s)
+  simpa only [NetGain.sum_terms,tsum_mul_left] using h

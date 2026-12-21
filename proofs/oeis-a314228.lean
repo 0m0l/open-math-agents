@@ -329,74 +329,13 @@ theorem farkas_ub (x y : ℤ) (s : Fin 16) (a1 a2 a3 : Fin 8) (t l1 l2 l3 : ℤ)
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, hx', hy', hk]
 
-theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg6 (x y : ℤ) : 0 ≤ F (x, y, 6) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 6) k).trans (show F (x, y, 6) ≤ -1 by omega)
-  exact farkas_ub x y 6 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg7 (x y : ℤ) : 0 ≤ F (x, y, 7) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 7) k).trans (show F (x, y, 7) ≤ -1 by omega)
-  exact farkas_ub x y 7 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg8 (x y : ℤ) : 0 ≤ F (x, y, 8) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 8) k).trans (show F (x, y, 8) ≤ -1 by omega)
-  exact farkas_ub x y 8 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg9 (x y : ℤ) : 0 ≤ F (x, y, 9) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 9) k).trans (show F (x, y, 9) ≤ -1 by omega)
-  exact farkas_ub x y 9 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg10 (x y : ℤ) : 0 ≤ F (x, y, 10) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 10) k).trans (show F (x, y, 10) ≤ -1 by omega)
-  exact farkas_ub x y 10 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg11 (x y : ℤ) : 0 ≤ F (x, y, 11) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 11) k).trans (show F (x, y, 11) ≤ -1 by omega)
-  exact farkas_ub x y 11 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg12 (x y : ℤ) : 0 ≤ F (x, y, 12) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 12) k).trans (show F (x, y, 12) ≤ -1 by omega)
-  exact farkas_ub x y 12 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg13 (x y : ℤ) : 0 ≤ F (x, y, 13) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 13) k).trans (show F (x, y, 13) ≤ -1 by omega)
-  exact farkas_ub x y 13 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg14 (x y : ℤ) : 0 ≤ F (x, y, 14) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 14) k).trans (show F (x, y, 14) ≤ -1 by omega)
-  exact farkas_ub x y 14 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
-theorem F_nonneg15 (x y : ℤ) : 0 ≤ F (x, y, 15) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 15) k).trans (show F (x, y, 15) ≤ -1 by omega)
-  exact farkas_ub x y 15 0 4 0 (-1) 1 1 0 (by decide +kernel) (u _) (u _) (u _)
+theorem Cc04 : ∀ s : Fin 16, 0 < 1 * (Cc s 0 - (-1)) + 1 * (Cc s 4 - (-1)) + 0 * (Cc s 0 - (-1)) := by decide +kernel
 
-theorem F_nonneg (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg0 v.1 v.2.1) (F_nonneg1 v.1 v.2.1) (F_nonneg2 v.1 v.2.1) (F_nonneg3 v.1 v.2.1) (F_nonneg4 v.1 v.2.1) (F_nonneg5 v.1 v.2.1) (F_nonneg6 v.1 v.2.1) (F_nonneg7 v.1 v.2.1) (F_nonneg8 v.1 v.2.1) (F_nonneg9 v.1 v.2.1) (F_nonneg10 v.1 v.2.1) (F_nonneg11 v.1 v.2.1) (F_nonneg12 v.1 v.2.1) (F_nonneg13 v.1 v.2.1) (F_nonneg14 v.1 v.2.1) (F_nonneg15 v.1 v.2.1) v.2.2
-
+theorem F_nonneg (v : V) : 0 ≤ F v := by
+  obtain ⟨x, y, s⟩ := v
+  by_contra hc
+  have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  refine farkas_ub x y s 0 4 0 (-1) 1 1 0 ⟨by norm_num, by norm_num, by norm_num, by decide +kernel, by decide +kernel, Cc04 s⟩ (u _) (u _) (u _)
 theorem near_box (x y : ℤ) (s : Fin 16) (hF : F (x, y, s) ≤ 7) :
     (-3) ≤ x ∧ x ≤ 3 ∧ (-4) ≤ y ∧ y ≤ 3 := by
   obtain ⟨b1, b2, b3, b4⟩ := coord_le x y s; omega
@@ -773,7 +712,7 @@ theorem Gs_eq_GsN (n : ℤ) : Gs n = GsN n := by
     (fun c : Fin (16 * 8) => gsN c.val n) (fun q => (gsN_eq q.1 q.2 n).symm),
     Fin.sum_univ_eq_sum_range (fun c => gsN c n) (16 * 8), sum_range_list]
 
-def dv (t : ℕ) : ℕ := [768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768, 768].getD (t % 140) 0
+def dv (t : ℕ) : ℕ := (List.replicate 140 768).getD (t % 140) 0
 def b (n : ℕ) : ℕ := if n < 4 then [1, 5, 11, 17].getD n 0 else dv (n - 4) * ((n - 4) / 140) + [23, 27, 31, 38, 45, 51, 55, 59, 65, 71, 78, 83, 87, 93, 99, 105, 109, 114, 121, 127, 133, 137, 141, 147, 154, 161, 165, 169, 175, 181, 187, 192, 197, 203, 209, 215, 219, 223, 230, 237, 243, 247, 251, 257, 263, 270, 275, 279, 285, 291, 297, 301, 306, 313, 319, 325, 329, 333, 339, 346, 353, 357, 361, 367, 373, 379, 384, 389, 395, 401, 407, 411, 415, 422, 429, 435, 439, 443, 449, 455, 462, 467, 471, 477, 483, 489, 493, 498, 505, 511, 517, 521, 525, 531, 538, 545, 549, 553, 559, 565, 571, 576, 581, 587, 593, 599, 603, 607, 614, 621, 627, 631, 635, 641, 647, 654, 659, 663, 669, 675, 681, 685, 690, 697, 703, 709, 713, 717, 723, 730, 737, 741, 745, 751, 757, 763, 768, 773, 779, 785].getD ((n - 4) % 140) 0
 theorem b_step (n : ℕ) (hn : 4 ≤ n) : b (n + 140) = b n + dv (n - 4) := by
   rw [b, b, if_neg (show ¬ (n + 140 < 4) by omega), if_neg (show ¬ (n < 4) by omega),

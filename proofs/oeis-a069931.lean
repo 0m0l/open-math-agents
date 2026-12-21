@@ -1,8 +1,18 @@
 import OMAStatements.S_oeis_a069931
 
 /-!
+OEIS A069931. Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+SPDX-License-Identifier: Apache-2.0
+Statement and author: https://github.com/lefttosolve2/open-math-agents/pull/42881
+Original Lean disproof and author (retained and modified here):
+https://github.com/lefttosolve2/open-math-agents/pull/130311
+
+Shorter proof by @science-prince (Codex, gpt-6). For q dividing p+1 only
+membership in the prime support matters. Use two classes modulo q, replacing
+the square-modulus count and improving the degree-k CRT error to y^(2k).
+
 The Bonferroni sieve, Chinese remainder counts, and prime reciprocal estimates
-below are adapted from Jared Whalen (@CodeWhale44), in the Open Math Agents
+below are adapted from Jared Whalen, in the Open Math Agents
 proof of Erdos1052.erdos_1052.R2.H1.R3.H2.R1.H1.R3.H2.R1.H1, Apache-2.0.
 Use the sieve with a growing set of omitted small primes, then count distinct
 prime divisors of sigma(n) supplied by primes dividing n exactly once.
@@ -273,170 +283,54 @@ theorem joint_discrepancy {ι : Type*} [Fintype ι] [DecidableEq ι] (d : ι →
 end
 end ShiftedPrimeCRT
 
-/- Counts the two marked local residue families of the shifted-prime sieve. -/
-namespace ShiftedPrimeResidue
-open Finset
-def residues (q : ℕ) : Finset ℕ :=
-  (range q).image (q * ·) ∪ (Ico 1 q).image (fun k => q*k-1)
-
-theorem mem_residues {q n : ℕ} (hq : 1<q) (hn : n<q^2) :
-    n∈residues q ↔ q ∣ n ∨ (q ∣ n+1 ∧ ¬ q^2 ∣ n+1) := by
-  have qp : 0<q := by omega
-  have q2 : 0<q^2 := pow_pos qp _
-  constructor
-  · intro h
-    rcases mem_union.mp h with h|h
-    · obtain ⟨k,_,rfl⟩:=mem_image.mp h
-      exact Or.inl ⟨k,rfl⟩
-    · obtain ⟨k,hk,rfl⟩:=mem_image.mp h
-      obtain ⟨k1,kq⟩:=mem_Ico.mp hk
-      have qk:=Nat.mul_pos qp (show 0<k by omega)
-      have eq : q*k-1+1=q*k := by omega
-      rw [eq]
-      refine Or.inr ⟨⟨k,rfl⟩,fun hd => ?_⟩
-      have lower:=Nat.le_of_dvd qk hd
-      have upper : q*k<q^2 := by simpa [pow_two] using Nat.mul_lt_mul_of_pos_left kq qp
-      omega
-  · rintro (⟨k,rfl⟩|⟨⟨k,hk⟩,nh⟩)
-    · apply mem_union_left
-      apply mem_image.mpr
-      refine ⟨k,mem_range.mpr ?_,rfl⟩
-      rw [pow_two] at hn
-      exact Nat.lt_of_mul_lt_mul_left hn
-    · have kpos : 0<k := by by_contra! h; simp [show k=0 by omega] at hk
-      have n1 : n+1<q^2 := by
-        have ne : n+1≠q^2 := fun he=>nh (he ▸ dvd_rfl)
-        omega
-      have lt : q*k<q*q := by simpa [pow_two,←hk] using n1
-      have kq := Nat.lt_of_mul_lt_mul_left lt
-      apply mem_union_right
-      exact mem_image.mpr ⟨k,mem_Ico.mpr ⟨kpos,kq⟩,by omega⟩
-
-theorem residue_card {q : ℕ} (hq : 1<q) : (residues q).card=2*q-1 := by
-  have qp : 0<q := by omega
-  let A := (range q).image (q*·)
-  let B := (Ico 1 q).image (fun k=>q*k-1)
-  have d : Disjoint A B := by
-    apply disjoint_left.mpr
-    intro n hn hn'
-    obtain ⟨i,_,hi⟩:=mem_image.mp hn
-    obtain ⟨k,hk,he⟩:=mem_image.mp hn'
-    have kpos := (mem_Ico.mp hk).1
-    have qk:=Nat.mul_pos qp (show 0<k by omega)
-    have dn : q∣n := ⟨i,hi.symm⟩
-    have dn' : q∣n+1 := ⟨k,by omega⟩
-    have one : q ∣ 1 := (Nat.dvd_add_iff_right dn).mpr dn'
-    exact (by have:=Nat.dvd_one.mp one; omega)
-  have ac : A.card=q := by
-    rw [Finset.card_image_of_injective _ (fun _ _ h => Nat.eq_of_mul_eq_mul_left qp h)]
-    simp
-  have bc : B.card=q-1 := by
-    rw [Finset.card_image_iff.mpr]
-    · simp
-    · intro k hk i hi eq
-      have kpos := (mem_Ico.mp hk).1
-      have ipos := (mem_Ico.mp hi).1
-      have hk' := Nat.mul_pos qp (show 0<k by omega)
-      have hi' := Nat.mul_pos qp (show 0 < i by omega)
-      change q*k-1=q*i-1 at eq
-      apply Nat.eq_of_mul_eq_mul_left qp
-      omega
-  change (A∪B).card=2*q-1
-  rw [card_union_of_disjoint d,ac,bc];omega
-
-theorem mod_mark {q : ℕ} (hq : 1<q) (n : ℕ) :
-    n%(q^2)∈residues q ↔ q∣n ∨ (q∣n+1 ∧ ¬q^2∣n+1) := by
-  have p2 : 0<q^2 := by positivity
-  have d : q ∣ q^2 := by exact dvd_pow_self _ (by decide)
-  have eq := Nat.mod_modEq n (q^2)
-  rw [mem_residues hq (Nat.mod_lt _ p2),eq.dvd_iff d,(eq.add_right 1).dvd_iff d,
-      (eq.add_right 1).dvd_iff (dvd_refl _)]
-
-theorem prime_mark {q : ℕ} (hp : q.Prime) (neq : q≠2) (n : ℕ) :
-    n%(q^2)∈residues q ↔ q ∣ n ∨
-      q ∈ ((n+1).primeFactors.erase 2).filter (fun q => (n+1).factorization q=1) := by
-  rw [mod_mark hp.one_lt]
-  have n1 : n+1≠0 := by omega
-  have p1:=hp.pow_dvd_iff_le_factorization (k:=1) n1
-  have p2:=hp.pow_dvd_iff_le_factorization (k:=2) n1
-  rw [pow_one] at p1
-  apply or_congr_right
-  simp only [mem_filter,mem_erase]
-  constructor
-  · rintro ⟨hd,nh⟩
-    exact ⟨⟨neq,hp.mem_primeFactors hd n1⟩,by have:=p1.mp hd; have:=mt p2.mpr nh;omega⟩
-  · rintro ⟨_,eq⟩
-    exact ⟨p1.mpr (by omega),fun hd=>by have:=p2.mp hd;omega⟩
-
-end ShiftedPrimeResidue
-
-/- The CRT mean of the concrete shifted-prime mark is 3/4 times (2/q - 1/q²). -/
+/- Mark every prime factor of the successor, including repeated factors.
+The exact-once condition on the input prime dividing n is unchanged. -/
 namespace ShiftedPrimeLocal
-open Finset ShiftedPrimeCRT ShiftedPrimeResidue
+open Finset ShiftedPrimeCRT
 noncomputable section
-def localWeight (q : ℕ) (r : ZMod (q^2)) : ℝ :=
-  if r.val ∈ residues q then 3/4 else 0
 
-def mean (q : ℕ) : ℝ := (3/4)*(2/q-1/(q:ℝ)^2)
+def localWeight (q : ℕ) (r : ZMod q) : ℝ :=
+  if r = 0 ∨ r = -1 then 3/4 else 0
 
-theorem residue_subset (q : ℕ) (hq : 1<q) : residues q ⊆ range (q^2) := by
-  intro n hn
-  have qp : 0<q := by omega
-  rcases mem_union.mp hn with h|h
-  · obtain ⟨k,hk,rfl⟩:=mem_image.mp h
-    exact mem_range.mpr (by simpa [pow_two] using Nat.mul_lt_mul_of_pos_left (mem_range.mp hk) qp)
-  · obtain ⟨k,hk,rfl⟩:=mem_image.mp h
-    have lt:= Nat.mul_lt_mul_of_pos_left (Finset.mem_Ico.mp hk).2 qp
-    apply mem_range.mpr
-    rw [pow_two];omega
+def mean (q : ℕ) : ℝ := (3/2) * (q : ℝ)⁻¹
 
-theorem local_mean {q : ℕ} [NeZero (q^2)] (hq : 1<q) :
-    (∑r : ZMod (q^2),localWeight q r)/((q^2:ℕ):ℝ)=mean q := by
-  have qpos : 0<q := by omega
-  have fsum := (cycle_sum (M:=q^2) 0 (localWeight q)).symm
-  simp only [Nat.zero_add] at fsum
-  have point (n : ℕ) (hn : n∈range (q^2)) :
-      localWeight q (n:ZMod (q^2)) = if n∈residues q then (3/4:ℝ) else 0 := by
-    simp [localWeight,ZMod.val_natCast_of_lt (mem_range.mp hn)]
-  rw [fsum,Finset.sum_congr rfl point,←Finset.sum_filter]
-  have eq : (range (q^2)).filter (fun x=>x∈residues q)=residues q := by
-    ext x
-    simp only [mem_filter]
-    exact ⟨And.right,fun h=>⟨residue_subset q hq h,h⟩⟩
-  rw [eq,Finset.sum_const,residue_card hq]
-  have nn : 1 ≤ 2*q := by omega
-  have nz : (q:ℝ) ≠ 0 := by positivity
-  rw [nsmul_eq_mul,Nat.cast_sub nn]
-  push_cast
-  unfold mean
-  field_simp
+theorem local_mean {q : ℕ} [NeZero q] (hq : 1 < q) :
+    (∑ r : ZMod q, localWeight q r) / (q : ℝ) = mean q := by
+  let _ : Fact (1 < q) := ⟨hq⟩
+  have pair : univ.filter (fun r : ZMod q => r = 0 ∨ r = -1) = {0, -1} := by
+    ext r
+    simp
+  unfold localWeight mean
+  rw [← sum_filter, pair, sum_insert (by simp), sum_singleton]
+  ring
 
-theorem nat_weight {q n : ℕ} (hp : q.Prime) (hq : q≠2) :
-    localWeight q (n:ZMod (q^2)) =
-      if q ∣ n ∨ q ∈ ((n+1).primeFactors.erase 2).filter (fun q => (n+1).factorization q=1)
-      then (3/4:ℝ) else 0 := by
-  simp only [localWeight,ZMod.val_natCast,prime_mark hp hq]
+theorem nat_weight (q n : ℕ) : localWeight q (n : ZMod q) =
+    if q ∣ n ∨ q ∣ n+1 then (3/4 : ℝ) else 0 := by
+  have h : (n : ZMod q) = -1 ↔ q ∣ n+1 := by
+    rw [eq_neg_iff_add_eq_zero]
+    simpa only [Nat.cast_add, Nat.cast_one] using ZMod.natCast_eq_zero_iff (n+1) q
+  simp only [localWeight, h, ZMod.natCast_eq_zero_iff]
 
-theorem product_discrepancy (T : Finset ℕ) (hT : ∀q∈T,q.Prime ∧ q≠2) (A L : ℕ) :
-    |(∑n∈range L,∏q∈T,localWeight q (((A+n:ℕ):ZMod (q^2)))) -
-      (L:ℝ)*(∏q∈T,mean q)| ≤ (∏ q∈T,q^2:ℕ) := by
+theorem product_discrepancy (T : Finset ℕ) (hT : ∀ q ∈ T, q.Prime) (A L : ℕ) :
+    |(∑ n ∈ range L, ∏ q ∈ T, localWeight q ((A+n : ℕ) : ZMod q)) -
+      (L : ℝ) * (∏ q ∈ T, mean q)| ≤ (∏ q ∈ T, q : ℕ) := by
   classical
-  let d (i : T) := (i.val)^2
-  have dp (i : T) : 0 < d i := pow_pos (hT _ i.property).1.pos _
+  let d (i : T) := i.val
+  have dp (i : T) : 0 < d i := (hT _ i.property).pos
   let inst : ∀i,NeZero (d i) := fun i => ⟨(dp i).ne'⟩
   let instProd : NeZero (∏i,d i) := ⟨(prod_pos (fun i _=>dp i)).ne'⟩
   have cop : Pairwise (fun i j=>Nat.Coprime (d i) (d j)) := by
     intro i j hn
-    exact (((Nat.coprime_primes (hT _ i.property).1 (hT _ j.property).1).mpr
-      (fun eq=> hn (Subtype.ext eq))).pow_left 2).pow_right 2
+    exact (Nat.coprime_primes (hT _ i.property) (hT _ j.property)).mpr
+      (fun eq => hn (Subtype.ext eq))
   have j := joint_discrepancy d cop (fun i=>localWeight i.val)
     (fun i r=>by dsimp [localWeight];split <;> norm_num) A L
   have eq (i : T) : (∑r : ZMod (d i), localWeight i.val r)/(d i:ℝ) = mean i.val :=
-    local_mean (hT _ i.property).1.one_lt
+    local_mean (hT _ i.property).one_lt
   have wp (n : ℕ) : (∏ i : T, localWeight i.val (((A+n:ℕ):ZMod (d i)))) =
-      ∏ q∈T,localWeight q (((A+n:ℕ):ZMod (q^2))) :=
-    Finset.prod_coe_sort T (fun q => localWeight q (((A+n:ℕ):ZMod (q^2))))
-  have period : (∏ i : T, d i)=∏q∈T,q^2 := Finset.prod_coe_sort T (fun q => q^2)
+      ∏ q∈T,localWeight q (((A+n:ℕ):ZMod q)) :=
+    Finset.prod_coe_sort T (fun q => localWeight q (((A+n:ℕ):ZMod q)))
+  have period : (∏ i : T, d i) = ∏ q ∈ T, q := Finset.prod_coe_sort T (fun q => q)
   simpa only [eq,wp,period,Finset.prod_coe_sort] using j
 
 end
@@ -449,76 +343,65 @@ noncomputable section
 
 theorem bounded_mean {q : ℕ} (hq : 1<q) : 0 ≤ mean q ∧ mean q ≤ 1 := by
   have hr : (2:ℝ) ≤ q := by exact_mod_cast hq
-  have p : 0<(q:ℝ) := by linarith
-  have h2 : 0<(q:ℝ)^2 := sq_pos_of_pos p
-  have hdiv : 1/(q:ℝ)^2 ≤ 2/q := (div_le_div_iff₀ h2 p).mpr (by nlinarith only [hr, sq_nonneg ((q:ℝ)-1)])
-  have hle : (2:ℝ)/q ≤ 1 := (div_le_one p).mpr hr
-  have hn : (0:ℝ) ≤ 1/(q:ℝ)^2 := by positivity
-  unfold mean
-  constructor <;> linarith only [hdiv,hle,hn]
+  rw [mean, ← div_eq_mul_inv]
+  exact ⟨by positivity, (div_le_one (by linarith : 0 < (q : ℝ))).mpr (by linarith)⟩
 
-theorem degree_discrepancy {y : ℕ} (S : Finset ℕ) (hS : ∀q∈S, q.Prime ∧ q≠2 ∧ q≤y)
+theorem degree_discrepancy {y : ℕ} (S : Finset ℕ) (hS : ∀q∈S, q.Prime ∧ q≤y)
     (A L k : ℕ) :
-    |(∑n∈range L, coeff S (fun q=>localWeight q (((A+n:ℕ):ZMod (q^2)))) k) -
-      (L:ℝ)*coeff S mean k| ≤ (y:ℝ)^(3*k) := by
+    |(∑n∈range L, coeff S (fun q=>localWeight q (((A+n:ℕ):ZMod q))) k) -
+      (L:ℝ)*coeff S mean k| ≤ (y:ℝ)^(2*k) := by
   classical
   have cardS : S.card ≤ y := by
-    have sub : S⊆Icc 1 y := fun q hq=> mem_Icc.mpr ⟨(hS q hq).1.one_le,(hS q hq).2.2⟩
+    have sub : S⊆Icc 1 y := fun q hq=> mem_Icc.mpr ⟨(hS q hq).1.one_le,(hS q hq).2⟩
     simpa using card_le_card sub
   have cc : (S.powersetCard k).card ≤ y^k := by
     rw [card_powersetCard]
-    calc
-      _ ≤ k.factorial * S.card.choose k := Nat.le_mul_of_pos_left _ k.factorial_pos
-      _ = S.card.descFactorial k := (Nat.descFactorial_eq_factorial_mul_choose ..).symm
-      _ ≤ S.card^k := S.card.descFactorial_le_pow k
-      _ ≤ y^k := Nat.pow_le_pow_left cardS _
+    exact (Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left cardS _)
   let delta (T : Finset ℕ) :=
-    (∑n∈range L,∏q∈T, localWeight q (((A+n:ℕ):ZMod (q^2)))) - (L:ℝ)*∏q∈T,mean q
-  have each (T : Finset ℕ) (hT : T∈S.powersetCard k) : |delta T|≤(y:ℝ)^(2*k) := by
+    (∑n∈range L,∏q∈T, localWeight q (((A+n:ℕ):ZMod q))) - (L:ℝ)*∏q∈T,mean q
+  have each (T : Finset ℕ) (hT : T∈S.powersetCard k) : |delta T|≤(y:ℝ)^k := by
     obtain ⟨sub,card⟩:=mem_powersetCard.mp hT
-    have per := product_discrepancy T (fun q hq=>⟨(hS q (sub hq)).1,(hS q (sub hq)).2.1⟩) A L
-    have cap : (∏q∈T,q^2) ≤ (y^2)^T.card :=
-      prod_le_pow_card T (fun q=>q^2) (y^2) (fun q hq => Nat.pow_le_pow_left (hS q (sub hq)).2.2 _)
-    rw [card,←pow_mul] at cap
+    have per := product_discrepancy T (fun q hq => (hS q (sub hq)).1) A L
+    have cap : (∏ q ∈ T, q) ≤ y ^ T.card :=
+      prod_le_pow_card T (fun q => q) y (fun q hq => (hS q (sub hq)).2)
+    rw [card] at cap
     exact per.trans (by exact_mod_cast cap)
   calc
     _ = |∑T∈S.powersetCard k,delta T| := by
       unfold coeff delta
       rw [Finset.sum_comm,Finset.mul_sum,Finset.sum_sub_distrib]
     _ ≤ ∑T∈S.powersetCard k,|delta T| := abs_sum_le_sum_abs _ _
-    _ ≤ ∑_∈S.powersetCard k,(y:ℝ)^(2*k) := sum_le_sum each
-    _ ≤ (y:ℝ)^k * y^(2*k) := by
+    _ ≤ ∑_∈S.powersetCard k,(y:ℝ)^k := sum_le_sum each
+    _ ≤ (y:ℝ)^k * y^k := by
       rw [sum_const,nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast cc) (by positivity)
     _ = _ := by rw [←pow_add]; congr 1;omega
 
-theorem estimate {y : ℕ} (hy : 1≤y) (S : Finset ℕ) (hS : ∀q∈S, q.Prime ∧ q≠2 ∧ q≤y)
+theorem estimate {y : ℕ} (hy : 1≤y) (S : Finset ℕ) (hS : ∀q∈S, q.Prime ∧ q≤y)
     (A L m : ℕ) (hm : Even m) :
-    let marks (n : ℕ) := S.filter (fun q=>q ∣ n ∨
-      q ∈ ((n+1).primeFactors.erase 2).filter (fun q=>(n+1).factorization q=1))
+    let marks (n : ℕ) := S.filter (fun q => q ∣ n ∨ q ∣ n+1)
     (∑n∈Ico A (A+L), 1 / (4:ℝ)^(marks n).card) ≤
       (L:ℝ)*((∏q∈S,(1-mean q))+(∑q∈S,mean q)^(m+1)/(m+1).factorial) +
-      (m+1:ℕ)*(y:ℝ)^(3*m) := by
+      (m+1:ℕ)*(y:ℝ)^(2*m) := by
   classical
   intro marks
-  let v (n q : ℕ) := localWeight q (((A+n:ℕ):ZMod (q^2)))
+  let v (n q : ℕ) := localWeight q (((A+n:ℕ):ZMod q))
   have vv (n q : ℕ) : 0 ≤ v n q ∧ v n q ≤ 1 := by dsimp [v,localWeight]; split <;> norm_num
   have yd : (1:ℝ)≤y := by exact_mod_cast hy
   have errors (k : ℕ) (hk : k ≤ m) :
-      |(∑n∈range L, coeff S (v n) k) - ((range L).card:ℝ)*coeff S mean k| ≤ (y:ℝ)^(3*m) := by
+      |(∑n∈range L, coeff S (v n) k) - ((range L).card:ℝ)*coeff S mean k| ≤ (y:ℝ)^(2*m) := by
     have bd := (degree_discrepancy S hS A L k).trans
-      (pow_le_pow_right₀ yd (show 3*k ≤ 3*m by omega))
+      (pow_le_pow_right₀ yd (show 2*k ≤ 2*m by omega))
     simpa only [v,card_range] using bd
-  have h := finite_sieve (range L) S v mean (fun _=>(y:ℝ)^(3*m)) m hm
+  have h := finite_sieve (range L) S v mean (fun _=>(y:ℝ)^(2*m)) m hm
     (fun n _ q _=>vv n q) (fun q hq=>bounded_mean (hS q hq).1.one_lt)
     errors
   have eq (n : ℕ) : (∏q∈S,(1-v n q))=1/(4:ℝ)^(marks (A+n)).card := by
-    let P (q : ℕ) := q ∣ A+n ∨
-      q ∈ ((A+n+1).primeFactors.erase 2).filter (fun q=>(A+n+1).factorization q=1)
+    let P (q : ℕ) := q ∣ A+n ∨ q ∣ A+n+1
     have localEq (q : ℕ) (hq : q∈S) : 1-v n q =
         if P q then (4:ℝ)⁻¹ else 1 := by
       dsimp only [v,P]
-      rw [nat_weight (hS q hq).1 (hS q hq).2.1]
+      rw [nat_weight]
       split <;> norm_num
     rw [prod_congr rfl localEq,←Finset.prod_filter]
     simp [marks,P,one_div]
@@ -619,10 +502,8 @@ theorem uniform_product : ∃ B : ℝ, ∀ H : ℝ, ∀ y : ℕ, 2 ≤ y → ∀
     (∏q∈S,(1-mean q)) ≤ Real.exp (B + (3/2)*H) * (Real.log (y+1:ℕ))^(-(3/2:ℝ)) := by
   classical
   let t (q : ℕ) := (q:ℝ)⁻¹
-  let f (q : ℕ) := ((q:ℝ)^2)⁻¹
-  have summ : Summable f := Real.summable_nat_pow_inv.mpr (by decide)
   obtain ⟨C,lower⟩ := prime_reciprocal_lower
-  refine ⟨(3/2)*(C+1/2)+(3/4)*∑' n,f n,?_⟩
+  refine ⟨(3/2)*(C+1/2), ?_⟩
   intro H y hy E he S
   let P := (y+1).primesBelow
   have sub : S ⊆ P := fun _ h => (mem_erase.mp (mem_sdiff.mp h).1).2
@@ -641,16 +522,10 @@ theorem uniform_product : ∃ B : ℝ, ∀ H : ℝ, ∀ y : ℕ, 2 ≤ y → ∀
   have split := sum_sdiff sub (f:=t)
   have low := lower y hy
   change Real.log (Real.log (y+1:ℕ)) ≤ (∑p∈P,t p)+C at low
-  have squares := summ.sum_le_tsum S (fun n _ => show 0 ≤ f n by dsimp [f];positivity)
-  have mass : (∑q∈S,mean q)=(3/2)*(∑q∈S,t q)-(3/4)*(∑q∈S,f q) := by
-    simp only [mul_sum,←sum_sub_distrib]
-    apply sum_congr rfl
-    intro q _
-    dsimp [mean,t,f]
-    ring
-  have bounded : -(∑q∈S,mean q) ≤
-      ((3/2)*(C+1/2)+(3/4)*∑' n,f n)+(3/2)*H + Real.log (Real.log (y+1:ℕ))*(-(3/2)) := by
-    linarith only [low,d,split,mass,squares]
+  have mass : (∑ q ∈ S, mean q) = (3/2)*(∑ q ∈ S, t q) := (mul_sum ..).symm
+  have bounded : -(∑ q ∈ S, mean q) ≤
+      (3/2)*(C+1/2)+(3/2)*H + Real.log (Real.log (y+1:ℕ))*(-(3/2)) := by
+    linarith only [low, d, split, mass]
   have y1 : (1:ℝ)<(y+1:ℕ) := by exact_mod_cast (show 1<y+1 by omega)
   calc
     _ ≤ ∏q∈S, Real.exp (-mean q) := by
@@ -819,15 +694,9 @@ theorem mass_upper : ∃ C : ℝ, ∀ j ≥ 2, ∀ E : Finset ℕ,
   have recip := sum_le_sum_of_subset_of_nonneg sub
     (fun q _ _ => show 0≤(q:ℝ)⁻¹ by positivity)
   change (∑ q ∈ P j E,(q:ℝ)⁻¹) ≤ mass j at recip
-  have cmp : (∑q∈P j E, mean q) ≤ (3/2)*(∑q∈P j E,(q:ℝ)⁻¹) := by
-    rw [mul_sum]
-    apply sum_le_sum
-    intro q _
-    dsimp [mean]
-    rw [div_eq_mul_inv 2 (q:ℝ)]
-    have nn : 0 ≤ 1/(q:ℝ)^2 := by positivity
-    linarith only [nn]
-  linarith only [cmp,recip,hC j]
+  unfold mean
+  rw [← mul_sum]
+  linarith only [recip, hC j]
 
 theorem factorial_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ j ≥ 2, ∀ E : Finset ℕ,
     (∑q∈P j E,mean q)^(m j+1) / (m j+1).factorial ≤ C*(j:ℝ)^(-(6/5:ℝ)) := by
@@ -887,7 +756,7 @@ theorem crt_error_eventually :
     ∀ᶠ j : ℕ in atTop,
       let y := ⌊Real.exp (((j:ℝ)*Real.log 2)^(4/5:ℝ))⌋₊
       let m := 2*⌈1000*Real.log (j+2:ℕ)⌉₊
-      ((m+1:ℕ):ℝ)*(y:ℝ)^(3*m) ≤ (2:ℝ)^j*(j:ℝ)^(-(6/5:ℝ)) := by
+      ((m+1:ℕ):ℝ)*(y:ℝ)^(2*m) ≤ (2:ℝ)^j*(j:ℝ)^(-(6/5:ℝ)) := by
   have hg : Tendsto (fun j : ℕ => (j:ℝ)^(1/10:ℝ)) atTop atTop :=
     (tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
   have hlog2 : (0:ℝ)<Real.log 2 := Real.log_pos (by norm_num)
@@ -898,7 +767,7 @@ theorem crt_error_eventually :
   let W := x^(9/10:ℝ)
   let m := 2*⌈1000*Real.log (j+2:ℕ)⌉₊
   let y := ⌊Real.exp ((x*Real.log 2)^(4/5:ℝ))⌋₊
-  change ((m+1:ℕ):ℝ)*(y:ℝ)^(3*m) ≤ (2:ℝ)^j*x^(-(6/5:ℝ))
+  change ((m+1:ℕ):ℝ)*(y:ℝ)^(2*m) ≤ (2:ℝ)^j*x^(-(6/5:ℝ))
   have hx2 : 2≤x := by dsimp [x]; exact_mod_cast hj
   have hx : 0<x := by linarith
   have hx1 : 1≤x := by linarith
@@ -935,13 +804,13 @@ theorem crt_error_eventually :
     apply (Nat.floor_le (Real.exp_pos _).le).trans
     apply Real.exp_le_exp.mpr
     exact Real.rpow_le_rpow (mul_nonneg hx.le hlog2.le) (by nlinarith) (by norm_num)
-  have hpoly : ((m+1:ℕ):ℝ)*(y:ℝ)^(3*m) ≤
-      Real.exp ((m:ℝ)+1 + ((3*m:ℕ):ℝ)*V) := by
+  have hpoly : ((m+1:ℕ):ℝ)*(y:ℝ)^(2*m) ≤
+      Real.exp ((m:ℝ)+1 + ((2*m:ℕ):ℝ)*V) := by
     rw [Real.exp_add,Real.exp_nat_mul]
     apply mul_le_mul _ (pow_le_pow_left₀ (Nat.cast_nonneg y) hy _) (by positivity) (Real.exp_pos _).le
     push_cast
     exact (Real.add_one_le_exp _).trans (Real.exp_le_exp.mpr (by linarith))
-  have hter : ((3*m:ℕ):ℝ)*V ≤ 66006*W := by
+  have hter : ((2*m:ℕ):ℝ)*V ≤ 44004*W := by
     push_cast
     nlinarith only [mul_le_mul_of_nonneg_right hm hv0.le,huv]
   have hs : 150000 ≤ U * Real.log 2 := (div_le_iff₀ hlog2).mp hscale
@@ -950,7 +819,7 @@ theorem crt_error_eventually :
     nlinarith only [mul_le_mul_of_nonneg_left hs hw0.le,hwu,
       show W*(U*Real.log 2) = x*Real.log 2 by rw [←mul_assoc,hwu]]
   calc
-    _ ≤ Real.exp ((m:ℝ)+1 + ((3*m:ℕ):ℝ)*V) := hpoly
+    _ ≤ Real.exp ((m:ℝ)+1 + ((2*m:ℕ):ℝ)*V) := hpoly
     _ ≤ Real.exp ((j:ℝ)*Real.log 2 + Real.log x * (-(6/5:ℝ))) := by
       apply Real.exp_le_exp.mpr
       linarith only [hm,hu,huw,hlog,hter,hall]
@@ -1040,8 +909,7 @@ set_option maxHeartbeats 4000000 in
 private theorem dyadic_weight_bound :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ᶠ k : ℕ in atTop, ∀ j ≥ lowIndex k,
       let S := P j (excluded k)
-      let marked (p : ℕ) := S.filter (fun q => q ∣ p ∨
-        q ∈ ((p + 1).primeFactors.erase 2).filter (fun q => (p + 1).factorization q = 1))
+      let marked (p : ℕ) := S.filter (fun q => q ∣ p ∨ q ∣ p+1)
       (∑ p ∈ Ico (2 ^ j) (2 ^ (j + 1)), (1 : ℝ) / 4 ^ (marked p).card) ≤
         (2 : ℝ) ^ j * (C * (j : ℝ) ^ (-(11 / 10 : ℝ))) := by
   obtain ⟨C₁, hC₁, hprod⟩ := small_omissions_sieve_product
@@ -1056,11 +924,10 @@ private theorem dyadic_weight_bound :
   have hy := (cutoff_bounds hj2).1
   have hm : Even (m j) := ⟨_, two_mul _⟩
   let S := P j (excluded k)
-  have hS : ∀ q ∈ S, q.Prime ∧ q ≠ 2 ∧ q ≤ y j := by
+  have hS : ∀ q ∈ S, q.Prime ∧ q ≤ y j := by
     intro q hq
-    obtain ⟨hneq, hmem⟩ := mem_erase.mp (mem_sdiff.mp hq).1
-    exact ⟨Nat.prime_of_mem_primesBelow hmem, hneq,
-      Nat.le_of_lt_succ (Nat.lt_of_mem_primesBelow hmem)⟩
+    have hmem := (mem_erase.mp (mem_sdiff.mp hq).1).2
+    exact ⟨Nat.prime_of_mem_primesBelow hmem, Nat.le_of_lt_succ (Nat.lt_of_mem_primesBelow hmem)⟩
   have hs := ShiftedPrimeEstimate.estimate (by omega : 1 ≤ y j) S hS (2 ^ j) (2 ^ j) (m j) hm
   dsimp only at hs
   rw [show (2 : ℕ)^j + 2^j = 2^(j+1) by rw [pow_succ, Nat.mul_two]] at hs
@@ -1068,7 +935,7 @@ private theorem dyadic_weight_bound :
   have hp := hprod k hk2 j hj
   have hf := hfact j hj2 (excluded k)
   have hcrt := hJ j ((le_max_right 2 J).trans (hk.trans hkj))
-  change ((m j+1:ℕ):ℝ)*(y j:ℝ)^(3*m j) ≤ (2:ℝ)^j*(j:ℝ)^(-(6/5:ℝ)) at hcrt
+  change ((m j+1:ℕ):ℝ)*(y j:ℝ)^(2*m j) ≤ (2:ℝ)^j*(j:ℝ)^(-(6/5:ℝ)) at hcrt
   have hr : (j : ℝ) ^ (-(6 / 5 : ℝ)) ≤ (j : ℝ) ^ (-(11 / 10 : ℝ)) :=
     Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (show 1 ≤ j by omega)) (by norm_num)
   have nn : (0 : ℝ) ≤ 2 ^ j := by positivity
@@ -1105,8 +972,7 @@ private theorem bounded_exceptional_mass :
     have hj' : lowIndex k ≤ j' := Nat.le_log_of_pow_le (by decide) (hW p hpW).2.1
     let I := Ico (2 ^ j') (2 ^ (j' + 1))
     let S := P j' (excluded k)
-    let marked (r : ℕ) := S.filter (fun q => q ∣ r ∨
-        q ∈ ((r + 1).primeFactors.erase 2).filter (fun q => (r + 1).factorization q = 1))
+    let marked (r : ℕ) := S.filter (fun q => q ∣ r ∨ q ∣ r+1)
     let w (r : ℕ) := (1 : ℝ) / 4 ^ (marked r).card
     have sub : V j' ⊆ I := by
       intro r hr
@@ -1125,11 +991,11 @@ private theorem bounded_exceptional_mass :
       have hsub : marked r ⊆ insert r (markers k r) := by
         intro q hq
         obtain ⟨hqs, hmark⟩ := mem_filter.mp hq
-        rcases hmark with hd | hmem
-        · have hqp := Nat.prime_of_mem_primesBelow (mem_erase.mp (mem_sdiff.mp hqs).1).2
-          exact mem_insert.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq hqp hrp).mp hd))
-        · exact mem_insert.mpr (Or.inr (mem_sdiff.mpr
-            ⟨(mem_erase.mp (mem_filter.mp hmem).1).2, (mem_sdiff.mp hqs).2⟩))
+        have hqp := Nat.prime_of_mem_primesBelow (mem_erase.mp (mem_sdiff.mp hqs).1).2
+        rcases hmark with hd | hd
+        · exact mem_insert.mpr (Or.inl ((Nat.prime_dvd_prime_iff_eq hqp hrp).mp hd))
+        · exact mem_insert_of_mem (mem_sdiff.mpr
+            ⟨hqp.mem_primeFactors hd (Nat.succ_ne_zero r), (mem_sdiff.mp hqs).2⟩)
       have hcard : (marked r).card ≤ 128 := by
         have h₁ := card_le_card hsub
         have h₂ := card_insert_le r (markers k r)

@@ -1,17 +1,9 @@
 import OMAStatements.S_oeis_a001845
-import Mathlib
 
-open PowerSeries in
+-- Credit: @MMexicann
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/oeis-a001845.lean#L3-L7 (via LTS Wiki)
+-- After the initial terms, the fourth difference of the cubic is zero.
+open OMA.S_oeis_a001845 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a001845.main := by
-  have hD : ((1 : PowerSeries ℚ) - X) ^ 4
-      = C 1 * X ^ 0 + C (-4) * X ^ 1 + C 6 * X ^ 2 + C (-4) * X ^ 3 + C 1 * X ^ 4 := by
-    simp only [map_neg, map_ofNat, map_one]; ring
-  have hN : ((1 : PowerSeries ℚ) + X) ^ 3
-      = C 1 * X ^ 0 + C 3 * X ^ 1 + C 3 * X ^ 2 + C 1 * X ^ 3 := by
-    simp only [map_ofNat, map_one]; ring
-  rw [hD, hN]
-  ext n
-  simp only [mul_add, map_add, ← mul_assoc, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mul_C,
-    PowerSeries.coeff_mk]
-  rcases n with _ | _ | _ | _ | n <;>
-    simp [OMA.S_oeis_a001845.a] <;> norm_num <;> ring
+  ext (_ | _ | _ | _ | n) <;>
+    simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_X, a] <;> ring

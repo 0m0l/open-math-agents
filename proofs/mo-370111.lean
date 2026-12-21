@@ -1,511 +1,493 @@
 import OMAStatements.S_mo_370111
-import Mathlib
+
+open Set
+open scoped BigOperators
+
+namespace OMA.PerimeterProof
+
+abbrev Plane := EuclideanSpace ℝ (Fin 2)
+
+noncomputable def mix (U V : Plane) (t : ℝ) : Plane := (1-t) • U + t • V
+noncomputable def score (U V R S : Plane) : ℝ := dist U R + dist V R + 2 * dist R S
+noncomputable def bound (U V W : Plane) : ℝ := dist U W + dist V W
+
+def Low (U V W R : Plane) : Prop := ∃ S ∈ segment ℝ U V, score U V R S < bound U V W
+def High (U V W R : Plane) : Prop := bound U V W < score U V R U ∨ bound U V W < score U V R V
+def Good (U V W R : Plane) : Prop := Low U V W R ∧ High U V W R
+
+def Inside (U V W R : Plane) : Prop :=
+  ∃ a b c : ℝ, 0 < a ∧ 0 < b ∧ 0 < c ∧ a+b+c=1 ∧ R = a • U + b • V + c • W
+
+def Works (U V W : Plane) : Prop :=
+  ∃ R, Inside U V W R ∧ Good U V W R ∧ Good V W U R ∧ Good W U V R
+
+def Off (U V W : Plane) : Prop := W ∉ affineSpan ℝ ({U,V} : Set Plane)
+def FlatFree (U V W : Plane) : Prop := Off V W U ∧ Off W U V ∧ Off U V W
+
+lemma off_symm {U V W : Plane} (h : Off U V W) : Off V U W := by
+  simpa only [Off, Set.pair_comm] using h
+
+lemma flat_rot {U V W : Plane} (h : FlatFree U V W) : FlatFree V W U := ⟨h.2.1,h.2.2,h.1⟩
+lemma flat_swap {U V W : Plane} (h : FlatFree U V W) : FlatFree V U W :=
+  ⟨off_symm h.2.1,off_symm h.1,off_symm h.2.2⟩
+
+lemma off_ne {U V W : Plane} (h : Off U V W) : W ≠ U := by
+  intro he
+  subst W
+  exact h (left_mem_affineSpan_pair ℝ U V)
+
+lemma tri_lt {U V R : Plane} (h : Off U V R) : dist U V < dist U R + dist R V := by
+  refine lt_of_le_of_ne (dist_triangle _ _ _) ?_
+  intro he
+  exact h (dist_add_dist_eq_iff.mp he.symm).mem_affineSpan
+
+lemma inside_off {U V W R : Plane} (h : Off U V W) (hi : Inside U V W R) : Off U V R := by
+  obtain ⟨a,b,c,ha,hb,hc,hs,rfl⟩ := hi
+  intro hR
+  let L := affineSpan ℝ ({U,V} : Set Plane)
+  have hU : U ∈ L := left_mem_affineSpan_pair ℝ U V
+  have hV : V ∈ L := right_mem_affineSpan_pair ℝ U V
+  have hm := L.smul_vsub_vadd_mem (-b) hV hU hR
+  have he : (-b) • (V-U) + (a • U + b • V + c • W) - U = c • (W-U) := by
+    rw [show a = 1-b-c by linarith]
+    module
+  have hn := L.smul_vsub_vadd_mem c⁻¹ hm hU hU
+  change c⁻¹ • ((-b) • (V-U) + (a • U + b • V + c • W) - U) + U ∈ L at hn
+  rw [he, smul_smul, inv_mul_cancel₀ hc.ne', one_smul, sub_add_cancel] at hn
+  exact h hn
+
+lemma low_symm (U V W R : Plane) : Low U V W R ↔ Low V U W R := by
+  simp only [Low, score, bound, segment_symm ℝ V U, add_comm (dist V R), add_comm (dist V W)]
+
+lemma good_symm (U V W R : Plane) : Good U V W R ↔ Good V U W R := by
+  simp only [Good, High, low_symm V U W R, score, bound, add_comm (dist V R), add_comm (dist V W)]
+  tauto
+
+lemma inside_rot {U V W R : Plane} (h : Inside U V W R) : Inside V W U R := by
+  obtain ⟨a,b,c,ha,hb,hc,hs,rfl⟩ := h
+  exact ⟨b,c,a,hb,hc,ha,by linarith,by abel⟩
+
+lemma inside_swap {U V W R : Plane} (h : Inside U V W R) : Inside V U W R := by
+  obtain ⟨a,b,c,ha,hb,hc,hs,rfl⟩ := h
+  exact ⟨b,a,c,hb,ha,hc,by linarith,by abel⟩
+
+lemma works_rot {U V W : Plane} (h : Works U V W) : Works V W U := by
+  obtain ⟨R,hR,h1,h2,h3⟩ := h
+  exact ⟨R,inside_rot hR,h2,h3,h1⟩
+
+lemma works_swap {U V W : Plane} (h : Works U V W) : Works V U W := by
+  obtain ⟨R,hR,h1,h2,h3⟩ := h
+  exact ⟨R,inside_swap hR,(good_symm ..).mp h1,(good_symm ..).mp h3,(good_symm ..).mp h2⟩
+
+lemma inside_move {U V W R : Plane} (h : Inside U V W R)
+    {t : ℝ} (ht : 0 ≤ t) (ht' : t < 1) : Inside U V W (mix R W t) := by
+  obtain ⟨a,b,c,ha,hb,hc,hs,rfl⟩ := h
+  have hp : 0 < 1-t := sub_pos.mpr ht'
+  refine ⟨(1-t)*a,(1-t)*b,(1-t)*c+t,mul_pos hp ha,mul_pos hp hb,
+    add_pos_of_pos_of_nonneg (mul_pos hp hc) ht, ?_, ?_⟩
+  · linear_combination (1-t)*hs
+  · unfold mix
+    module
+
+lemma mixed_dist (U V W Z : Plane) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+    dist (mix U V t) (mix W Z t) ≤ (1-t) * dist U W + t * dist V Z := by
+  have h₀ : 0 ≤ 1-t := sub_nonneg.mpr ht.2
+  have h : mix U V t - mix W Z t = (1-t) • (U-W) + t • (V-Z) := by
+    unfold mix
+    module
+  rw [dist_eq_norm, h, dist_eq_norm U W, dist_eq_norm V Z]
+  exact (norm_add_le _ _).trans (by rw [norm_smul, norm_smul, Real.norm_of_nonneg h₀,
+    Real.norm_of_nonneg ht.1])
+
+lemma mix_self (U : Plane) (t : ℝ) : mix U U t = U := by unfold mix; module
+
+lemma low_move {U V W R X : Plane} (h : Low U V W R) (hx : X ∈ segment ℝ U V)
+    {t : ℝ} (ht : t ∈ Ico (0 : ℝ) 1) : Low U V W (mix R X t) := by
+  obtain ⟨S, hS, hle⟩ := h
+  have ht' : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1,ht.2.le⟩
+  refine ⟨mix S X t, (convex_segment (𝕜 := ℝ) U V) hS hx (sub_nonneg.mpr ht.2.le) ht.1
+    (by ring), ?_⟩
+  have hU := mixed_dist U U R X t ht'
+  have hV := mixed_dist V V R X t ht'
+  rw [mix_self] at hU hV
+  have hD := mixed_dist R X S X t ht'
+  have hX := (mem_segment_iff_wbtw.mp hx).dist_add_dist
+  have hB : dist U V ≤ bound U V W := by
+    unfold bound
+    rw [dist_comm V W]
+    exact dist_triangle U W V
+  have hh := mul_lt_mul_of_pos_left hle (sub_pos.mpr ht.2)
+  have hbb := mul_le_mul_of_nonneg_left hB ht.1
+  rw [dist_comm V X] at hV
+  simp only [dist_self, mul_zero, add_zero] at hD
+  unfold score at hh ⊢
+  linarith only [hU, hV, hD, congrArg (fun v : ℝ => t*v) hX, hh, hbb]
+
+lemma norm_combo_strict {U V W : Plane} {b c : ℝ} (hne : U ≠ V) (hoff : Off U V W)
+    (hb : 0 < b) (hc : 0 < c) : ‖b • (U-V) + c • (U-W)‖ < b*dist U V+c*dist U W := by
+  have hn : ¬ SameRay ℝ (b • (U-V)) (c • (U-W)) := by
+    intro hr
+    have h1 : b • (U-V) ≠ 0 := smul_ne_zero hb.ne' (sub_ne_zero.mpr hne)
+    have h2 : c • (U-W) ≠ 0 := smul_ne_zero hc.ne' (sub_ne_zero.mpr (off_ne hoff).symm)
+    obtain ⟨r,s,hr,hs,he⟩ := hr.exists_pos h1 h2
+    have hsc : s*c ≠ 0 := (mul_pos hs hc).ne'
+    rw [smul_smul, smul_smul] at he
+    have hv1 : (s*c) • (W-U) = (r*b) • (V-U) := by
+      rw [← neg_sub U W, ← neg_sub U V, smul_neg, smul_neg, he]
+    have hv : W = ((r*b)/(s*c)) • (V-U) + U := by
+      calc
+        W = (s*c)⁻¹ • ((s*c) • (W-U)) + U := by
+          rw [smul_smul, inv_mul_cancel₀ hsc, one_smul, sub_add_cancel]
+        _ = (s*c)⁻¹ • ((r*b) • (V-U)) + U := by rw [hv1]
+        _ = _ := by rw [smul_smul, div_eq_mul_inv, mul_comm ((s*c)⁻¹)]
+    apply hoff
+    rw [hv]
+    exact smul_vsub_vadd_mem_affineSpan_pair _ _ _
+  simpa only [norm_smul, Real.norm_of_nonneg hb.le, Real.norm_of_nonneg hc.le, ← dist_eq_norm]
+    using norm_add_lt_of_not_sameRay hn
+
+lemma combo_sub (U V W : Plane) (a b c : ℝ) (hs : a+b+c=1) :
+    U - (a • U + b • V + c • W) = b • (U-V) + c • (U-W) := by
+  conv_lhs => congr; · rw [← one_smul ℝ U, ← hs]
+  module
+
+lemma dist_combo (U V W : Plane) (a b c : ℝ) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (hs : a+b+c=1) : dist U (a • U + b • V + c • W) ≤ b*dist U V+c*dist U W := by
+  rw [dist_eq_norm, combo_sub U V W a b c hs, dist_eq_norm U V, dist_eq_norm U W]
+  exact (norm_add_le _ _).trans (by rw [norm_smul,norm_smul,Real.norm_of_nonneg hb,
+    Real.norm_of_nonneg hc])
+
+lemma low_cap {U V W : Plane} {x y z a b c : ℝ}
+    (hUV : dist U V = x+y) (hUW : dist U W = x+z) (hVW : dist V W = y+z)
+    (hne : U ≠ V) (hoff : Off U V W)
+    (ha : 0 ≤ a) (hb : 0 < b) (hc : 0 < c) (hs : a+b+c=1)
+    (hcap : c*(2*z+x) ≤ z) : Low U V W (a • U + b • V + c • W) := by
+  let R := a • U + b • V + c • W
+  let X := (a+c) • U + b • V
+  have hX : X ∈ segment ℝ U V := ⟨a+c,b,by positivity,hb.le,by linarith,rfl⟩
+  have hU : dist U R < b*dist U V+c*dist U W := by
+    change dist U (a • U + b • V + c • W) < _
+    rw [dist_eq_norm, combo_sub U V W a b c hs]
+    exact norm_combo_strict hne hoff hb hc
+  have hV : dist V R ≤ a*dist V U+c*dist V W := by
+    simpa only [R, add_comm (b • V) (a • U)] using dist_combo V U W b a c ha hc.le (by linarith)
+  have he : R-X = c • (W-U) := by dsimp [R,X]; module
+  have hd : dist R X = c * dist U W := by
+    rw [dist_eq_norm,he,norm_smul,Real.norm_of_nonneg hc.le, ← dist_eq_norm, dist_comm W U]
+  rw [hUV,hUW] at hU
+  rw [dist_comm V U,hUV,hVW] at hV
+  rw [hUW] at hd
+  refine ⟨X,hX,?_⟩
+  change score U V R X < bound U V W
+  unfold score bound
+  rw [hUW,hVW]
+  nlinarith only [hU,hV,hd,hcap, congrArg (fun v : ℝ => v*(x+y)) hs]
+
+lemma not_high_low {U V W R : Plane} (hne : U ≠ V) (h : ¬ High U V W R) : Low U V W R := by
+  by_cases hU : score U V R U < bound U V W
+  · exact ⟨U,left_mem_segment ℝ U V,hU⟩
+  by_cases hV : score U V R V < bound U V W
+  · exact ⟨V,right_mem_segment ℝ U V,hV⟩
+  have eu := le_antisymm (le_of_not_gt fun k => h (Or.inl k)) (le_of_not_gt hU)
+  have ev := le_antisymm (le_of_not_gt fun k => h (Or.inr k)) (le_of_not_gt hV)
+  have eqd : dist U R = dist V R := by
+    unfold score at eu ev
+    rw [dist_comm R U] at eu
+    rw [dist_comm R V] at ev
+    linarith
+  refine ⟨mix U V (1/2), ⟨1-1/2,1/2,by norm_num,by norm_num,by ring,rfl⟩, ?_⟩
+  have hh : dist (mix U V (1/2)) R < dist U R := by
+    have he : mix U V (1/2) - R = (1-1/2 : ℝ) • (U-R) + (1/2 : ℝ) • (V-R) := by
+      unfold mix
+      module
+    rw [dist_eq_norm, he]
+    apply norm_combo_lt_of_ne
+    · rw [← dist_eq_norm]
+    · rw [← dist_eq_norm, eqd]
+    · exact fun k => hne (sub_left_inj.mp k)
+    · norm_num
+    · norm_num
+    · ring
+  unfold score at eu ⊢
+  rw [dist_comm R (mix U V (1/2)), dist_comm R U] at *
+  linarith
+
+lemma largest_high {A B C R : Plane} {x y z : ℝ} (hAB : dist A B = x+y)
+    (hAC : dist A C = x+z) (hBC : dist B C = y+z) (hxy : x ≤ y) (hyz : y ≤ z)
+    (hR : Off B C R) : High B C A R := by
+  have h := tri_lt hR
+  rw [dist_comm R C,hBC] at h
+  have hB : dist B A = x+y := (dist_comm B A).trans hAB
+  have hC : dist C A = x+z := (dist_comm C A).trans hAC
+  rcases le_total (dist B R) (dist C R) with hle | hle
+  · apply Or.inr
+    unfold bound score
+    rw [hB,hC,dist_comm R C]
+    linarith
+  · apply Or.inl
+    unfold bound score
+    rw [hB,hC,dist_comm R B]
+    linarith
+
+lemma endpoint_sum {U V W R : Plane} (h : Off U W R) :
+    bound U V W + bound W V U < score U V R U + score W V R W := by
+  have h₁ := tri_lt h
+  have h₂ := dist_triangle U R V
+  have h₃ := dist_triangle W R V
+  rw [dist_comm R V] at h₂ h₃
+  rw [dist_comm R W] at h₁
+  unfold score bound
+  rw [dist_comm W U,dist_comm R U,dist_comm R W,dist_comm V W,dist_comm V U]
+  linarith
+
+lemma open_low (U V W : Plane) : IsOpen {R | Low U V W R} := by
+  apply isOpen_iff_eventually.mpr
+  intro R h
+  obtain ⟨S,hS,hs⟩ := h
+  have hc : Continuous (fun P => score U V P S) := by unfold score; fun_prop
+  have hh := (isOpen_lt hc (continuous_const (y := bound U V W))).mem_nhds hs
+  filter_upwards [hh] with P hP
+  exact ⟨S,hS,hP⟩
+
+lemma path_step {U V W R : Plane} (hUV : U ≠ V) (hUW : U ≠ W)
+    (hoff : Off U W V) (hi : Inside U V W R) (hn : ¬ High U V W R) :
+    ∃ t ∈ Ico (0 : ℝ) 1, Good U V W (mix R W t) ∧ High W V U (mix R W t) := by
+  let P := {t : ℝ | High U V W (mix R W t)}
+  let Q := {t : ℝ | Low U V W (mix R W t) ∧ bound W V U < score W V (mix R W t) W}
+  have hc (A B X : Plane) : Continuous (fun t => score A B (mix R W t) X) := by
+    unfold score mix
+    fun_prop
+  have hp : IsOpen P := (isOpen_lt continuous_const (hc U V U)).union (isOpen_lt continuous_const (hc U V V))
+  have hq : IsOpen Q := ((open_low U V W).preimage (show Continuous (mix R W) by unfold mix; fun_prop)).inter
+    (isOpen_lt continuous_const (hc W V W))
+  have h1 : (1 : ℝ) ∈ P := by
+    apply Or.inl
+    have hd := dist_pos.mpr hUW
+    simp only [mix, sub_self, zero_smul, one_smul, zero_add, score, bound, dist_comm W U]
+    linarith
+  have hcover {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (htp : t ∉ P) : t ∈ Q := by
+    have ht1 : t < 1 := lt_of_le_of_ne ht.2 (fun e => htp (e ▸ h1))
+    have hI : Inside U W V (mix R W t) := inside_rot (inside_swap (inside_move hi ht.1 ht1))
+    have hs := endpoint_sum (V := V) (inside_off hoff hI)
+    have hle : score U V (mix R W t) U ≤ bound U V W := le_of_not_gt (fun h => htp (Or.inl h))
+    exact ⟨not_high_low hUV htp, by linarith⟩
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have h0p : (0 : ℝ) ∉ P := by simpa [P,mix] using hn
+  have hs : IsPreconnected (Icc (0 : ℝ) 1) := (convex_Icc _ _).isPreconnected
+  obtain ⟨t,ht,htp,htq⟩ := hs P Q hp hq (fun t ht => or_iff_not_imp_left.mpr (hcover ht))
+    ⟨1,⟨zero_le_one,le_rfl⟩,h1⟩ ⟨0,h0,hcover h0 h0p⟩
+  have htq' : Low U V W (mix R W t) ∧ bound W V U < score W V (mix R W t) W := htq
+  have ht1 : t < 1 := by
+    refine lt_of_le_of_ne ht.2 ?_
+    rintro rfl
+    obtain ⟨S,_,hS⟩ := htq'.1
+    have hd : 0 ≤ dist W S := dist_nonneg
+    simp only [mix, sub_self, zero_smul, one_smul, zero_add, score, bound] at hS
+    linarith
+  exact ⟨t,⟨ht.1,ht1⟩,⟨htq'.1,htp⟩,Or.inl htq'.2⟩
+
+lemma ordered_works {A B C : Plane} {x y z : ℝ} (hAB : dist A B = x+y)
+    (hAC : dist A C = x+z) (hBC : dist B C = y+z)
+    (hx : 0 < x) (hxy : x ≤ y) (hyz : y ≤ z) (hf : FlatFree A B C) : Works A B C := by
+  have hy : 0 < y := hx.trans_le hxy
+  have hBA : dist B A = y+x := by rw [dist_comm B A,hAB,add_comm]
+  have hCA : dist C A = z+x := by rw [dist_comm C A,hAC,add_comm]
+  have hCB : dist C B = z+y := by rw [dist_comm C B,hBC,add_comm]
+  have hd : 0 < 2*y+x := by positivity
+  let a := x/(2*y+x)
+  let b := y/(2*y+x)
+  have ha : 0 < a := div_pos hx hd
+  have hb : 0 < b := div_pos hy hd
+  have hs : a+b+b=1 := by dsimp [a,b]; field_simp; ring
+  let R := a • A + b • B + b • C
+  have hi : Inside A B C R := ⟨a,b,b,ha,hb,hb,hs,rfl⟩
+  have hcapA : a*(2*x+y) ≤ x := by
+    dsimp [a]
+    rw [div_mul_eq_mul_div, div_le_iff₀ hd]
+    nlinarith [mul_nonneg hx.le (sub_nonneg.mpr hxy)]
+  have hcapB : b*(2*y+x) ≤ y := by dsimp [b]; rw [div_mul_cancel₀ _ hd.ne']
+  have hcapC : b*(2*z+x) ≤ z := by
+    dsimp [b]
+    rw [div_mul_eq_mul_div, div_le_iff₀ hd]
+    nlinarith [mul_nonneg hx.le (sub_nonneg.mpr hyz)]
+  have neAB : A ≠ B := off_ne hf.1
+  have neBC : B ≠ C := off_ne hf.2.1
+  have neCA : C ≠ A := off_ne hf.2.2
+  have hab : Low B A C R := (low_symm A B C R).mp
+    (low_cap hAB hAC hBC neAB hf.2.2 ha.le hb hb hs hcapC)
+  have hbc : Low B C A R := by
+    have h := low_cap (a := b) (b := b) (c := a) hBC hBA hCA neBC hf.1 hb.le hb ha
+      (by linarith only [hs]) hcapA
+    convert h using 1
+    dsimp [R]
+    abel
+  have hca : Low C A B R := (low_symm A C B R).mp (by
+    have h := low_cap hAC hAB hCB neCA.symm (off_symm hf.2.1) ha.le hb hb hs hcapB
+    convert h using 1
+    dsimp [R]
+    abel)
+  have finish (P : Plane) (hP : Inside A B C P)
+      (l₂ : Low B C A P) (g₁ : Good B A C P) (g₃ : Good C A B P) : Works A B C :=
+    ⟨P,hP,(good_symm B A C P).mp g₁,⟨l₂,largest_high hAB hAC hBC hxy hyz
+      (inside_off hf.1 (inside_rot hP))⟩,g₃⟩
+  by_cases e₁ : High B A C R
+  · by_cases e₃ : High C A B R
+    · exact finish R hi hbc ⟨hab,e₁⟩ ⟨hca,e₃⟩
+    · obtain ⟨t,ht,g₃,e₁'⟩ := path_step neCA neBC.symm (off_symm hf.1)
+        (inside_rot (inside_rot hi)) e₃
+      exact finish (mix R B t) (inside_rot (inside_move (inside_rot (inside_rot hi)) ht.1 ht.2))
+        (low_move hbc (left_mem_segment ℝ B C) ht) ⟨low_move hab (left_mem_segment ℝ B A) ht,e₁'⟩ g₃
+  · obtain ⟨t,ht,g₁,e₃⟩ := path_step neAB.symm neBC hf.1 (inside_swap hi) e₁
+    exact finish (mix R C t) (inside_move hi ht.1 ht.2)
+      (low_move hbc (right_mem_segment ℝ B C) ht) g₁ ⟨low_move hca (left_mem_segment ℝ C A) ht,e₃⟩
+
+lemma all_works {A B C : Plane} {x y z : ℝ} (hAB : dist A B = x+y)
+    (hAC : dist A C = x+z) (hBC : dist B C = y+z)
+    (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) (hf : FlatFree A B C) : Works A B C := by
+  have hBA : dist B A = y+x := by rw [dist_comm B A,hAB,add_comm]
+  have hCA : dist C A = z+x := by rw [dist_comm C A,hAC,add_comm]
+  have hCB : dist C B = z+y := by rw [dist_comm C B,hBC,add_comm]
+  by_cases hxy : x ≤ y
+  · by_cases hyz : y ≤ z
+    · exact ordered_works hAB hAC hBC hx hxy hyz hf
+    · by_cases hxz : x ≤ z
+      · exact works_rot (works_swap (ordered_works hAC hAB hCB hx hxz (le_of_not_ge hyz)
+          (flat_swap (flat_rot (flat_rot hf)))))
+      · exact works_rot (ordered_works hCA hCB hAB hz (le_of_not_ge hxz) hxy (flat_rot (flat_rot hf)))
+  · by_cases hxz : x ≤ z
+    · exact works_swap (ordered_works hBA hBC hAC hy (le_of_not_ge hxy) hxz (flat_swap hf))
+    · by_cases hyz : y ≤ z
+      · exact works_rot (works_rot (ordered_works hBC hBA hCA hy hyz (le_of_not_ge hxz) (flat_rot hf)))
+      · exact works_swap (works_rot (ordered_works hCB hCA hBA hz (le_of_not_ge hyz) (le_of_not_ge hxy)
+          (flat_rot (flat_rot (flat_swap hf)))))
+
+lemma fin_points_off (T : Affine.Triangle ℝ Plane) {i j k : Fin 3} (hij : i ≠ j) (hkj : k ≠ j) :
+    Off (T.points i) (T.points k) (T.points j) := by
+  intro hw
+  have hset : ({T.points i,T.points k} : Set Plane) ⊆ T.points '' ({i,k} : Set (Fin 3)) := by
+    refine Set.insert_subset_iff.mpr ⟨mem_image_of_mem _ (by simp), ?_⟩
+    exact Set.singleton_subset_iff.mpr (mem_image_of_mem _ (by simp))
+  have hm := (T.independent.mem_affineSpan_iff j ({i,k} : Set (Fin 3))).mp
+    (affineSpan_mono ℝ hset hw)
+  simp [hij.symm,hkj.symm] at hm
+
+lemma inside_interior (T : Affine.Triangle ℝ Plane) {R : Plane}
+    (h : Inside (T.points 0) (T.points 1) (T.points 2) R) :
+    R ∈ interior (convexHull ℝ (range T.points)) := by
+  obtain ⟨a,b,c,ha,hb,hc,hs,rfl⟩ := h
+  let v : AffineBasis (Fin 3) ℝ Plane := ⟨T.points, T.independent,
+    T.span_eq_top finrank_euclideanSpace_fin⟩
+  change _ ∈ interior (convexHull ℝ (range v))
+  rw [v.interior_convexHull]
+  let w : Fin 3 → ℝ := ![a,b,c]
+  have hw : ∑ i, w i = 1 := by simpa [Fin.sum_univ_three,w] using hs
+  have hex : Finset.univ.affineCombination ℝ v w = a • T.points 0 + b • T.points 1 + c • T.points 2 := by
+    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw, Fin.sum_univ_three]
+    rfl
+  rw [← hex]
+  intro i
+  rw [v.coord_apply_combination_of_mem (Finset.mem_univ i) hw]
+  fin_cases i
+  · simpa [w] using ha
+  · simpa [w] using hb
+  · simpa [w] using hc
 
 open OMA.S_mo_370111
 
-theorem OMA.side_ivt (X Y O₁ O₂ p q : EuclideanSpace ℝ (Fin 2)) (T : ℝ)
-    (hp : p ∈ segment ℝ X Y) (hq : q ∈ segment ℝ X Y)
-    (hlo : perim X O₁ p + perim p O₂ Y ≤ T) (hhi : T ≤ perim X O₁ q + perim q O₂ Y) :
-    ∃ r ∈ segment ℝ X Y, perim X O₁ r + perim r O₂ Y = T := by
-  let f : ℝ → ℝ := fun t => perim X O₁ ((1 - t) • p + t • q) + perim ((1 - t) • p + t • q) O₂ Y
-  have hf : ContinuousOn f (Set.Icc 0 1) := by
-    apply Continuous.continuousOn
-    simp only [f, perim]
-    fun_prop
-  have h0 : f 0 = perim X O₁ p + perim p O₂ Y := by simp [f]
-  have h1 : f 1 = perim X O₁ q + perim q O₂ Y := by simp [f]
-  have hT : T ∈ Set.Icc (f 0) (f 1) := ⟨by rw [h0]; exact hlo, by rw [h1]; exact hhi⟩
-  obtain ⟨t, ht, hft⟩ := (intermediate_value_Icc (zero_le_one) hf) hT
-  refine ⟨(1 - t) • p + t • q, ?_, hft⟩
-  have hsub : segment ℝ p q ⊆ segment ℝ X Y := (convex_segment X Y).segment_subset hp hq
-  apply hsub
-  rw [segment_eq_image]
-  exact ⟨t, ht, rfl⟩
+def Bracket (U V W R P : Plane) : Prop :=
+  ∃ S ∈ segment ℝ U V, ∃ X ∈ segment ℝ U V,
+    perim U R S + perim S P V < perim U V W ∧ perim U V W < perim U R X + perim X P V
 
-theorem OMA.interior_of_pos (A B C : EuclideanSpace ℝ (Fin 2)) (h : AffineIndependent ℝ ![A, B, C])
-    (u v w : ℝ) (hu : 0 < u) (hv : 0 < v) (hw : 0 < w) (hs : u + v + w = 1) :
-    u • A + v • B + w • C ∈ interior (convexHull ℝ {A, B, C}) := by
-  have htot : affineSpan ℝ (Set.range ![A, B, C]) = ⊤ := by
-    rw [h.affineSpan_eq_top_iff_card_eq_finrank_add_one]
-    simp
-  let b : AffineBasis (Fin 3) ℝ (EuclideanSpace ℝ (Fin 2)) := ⟨![A, B, C], h, htot⟩
-  have hb : (b : Fin 3 → EuclideanSpace ℝ (Fin 2)) = ![A, B, C] := rfl
-  have hrange : ({A, B, C} : Set (EuclideanSpace ℝ (Fin 2))) = Set.range b := by
-    rw [hb]
-    ext x
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range, Fin.exists_fin_succ]
-    simp
-    tauto
-  rw [hrange, b.interior_convexHull]
-  have hw' : ∑ i, ![u, v, w] i = 1 := by simp [Fin.sum_univ_three, hs]
-  have key : u • A + v • B + w • C = Finset.univ.affineCombination ℝ b ![u, v, w] := by
-    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw', hb]
-    simp [Fin.sum_univ_three]
-  show ∀ i, 0 < b.coord i (u • A + v • B + w • C)
-  intro i
-  rw [key, b.coord_apply_combination_of_mem (Finset.mem_univ i) hw']
-  fin_cases i <;> simp [hu, hv, hw]
+lemma bracket_self {U V W R : Plane} (h : Good U V W R) : Bracket U V W R R := by
+  obtain ⟨⟨S, hS, hs⟩, hh⟩ := h
+  obtain ⟨X,hX,hx⟩ : ∃ X ∈ segment ℝ U V, bound U V W < score U V R X := by
+    rcases hh with hu | hv
+    · exact ⟨U,left_mem_segment ℝ U V,hu⟩
+    · exact ⟨V,right_mem_segment ℝ U V,hv⟩
+  have he (Y : Plane) (hY : Y ∈ segment ℝ U V) :
+      perim U R Y + perim Y R V - perim U V W = score U V R Y - bound U V W := by
+    have hd := (mem_segment_iff_wbtw.mp hY).dist_add_dist
+    unfold perim score bound
+    rw [dist_comm Y R, dist_comm R V, dist_comm Y U, dist_comm V Y, dist_comm W U]
+    linarith only [hd]
+  refine ⟨S,hS,X,hX,?_,?_⟩
+  · linarith only [he S hS,hs]
+  · linarith only [he X hX,hx]
 
-theorem OMA.tri_strict (A B C : EuclideanSpace ℝ (Fin 2)) (h : AffineIndependent ℝ ![A, B, C]) :
-    dist A B < dist A C + dist C B := by
-  rcases (dist_triangle A C B).lt_or_eq with hlt | heq
-  · exact hlt
-  · exfalso
-    have hw : Wbtw ℝ A C B := dist_add_dist_eq_iff.mp heq.symm
-    have hcol : Collinear ℝ ({A, C, B} : Set (EuclideanSpace ℝ (Fin 2))) := hw.collinear
-    rw [affineIndependent_iff_not_collinear_set] at h
-    apply h
-    have : ({A, B, C} : Set (EuclideanSpace ℝ (Fin 2))) = {A, C, B} := by
-      ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-    rw [this]; exact hcol
+lemma bracket_open (U V W R : Plane) : IsOpen { P | Bracket U V W R P } := by
+  apply isOpen_iff_eventually.mpr
+  intro P h
+  obtain ⟨S,hS,X,hX,hlo,hhi⟩ := h
+  have hc (Y : Plane) : Continuous (fun P => perim U R Y + perim Y P V) := by unfold perim; fun_prop
+  have hl := (isOpen_lt (hc S) (continuous_const (y := perim U V W))).mem_nhds hlo
+  have hh := (isOpen_lt (continuous_const (y := perim U V W)) (hc X)).mem_nhds hhi
+  filter_upwards [hl,hh] with Q hQ hQ'
+  exact ⟨S,hS,X,hX,hQ,hQ'⟩
 
-theorem OMA.rot (A B C : EuclideanSpace ℝ (Fin 2)) (h : AffineIndependent ℝ ![A, B, C]) :
-    AffineIndependent ℝ ![B, C, A] := by
-  rw [affineIndependent_iff_not_collinear_set] at h ⊢
-  have : ({B, C, A} : Set (EuclideanSpace ℝ (Fin 2))) = {A, B, C} := by
-    ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-  rw [this]; exact h
+lemma bracket_eq {U V W R P : Plane} (h : Bracket U V W R P) :
+    ∃ S ∈ segment ℝ U V, perim U R S + perim S P V = perim U V W := by
+  obtain ⟨S,hS,X,hX,hlo,hhi⟩ := h
+  have hc : Continuous (fun S => perim U R S + perim S P V) := by unfold perim; fun_prop
+  exact (convex_segment (𝕜 := ℝ) U V).isPreconnected.intermediate_value hS hX hc.continuousOn
+    (show perim U V W ∈ Icc (perim U R S + perim S P V) (perim U R X + perim X P V) from ⟨hlo.le,hhi.le⟩)
 
-def OMA.SideOK (X Y Z P : EuclideanSpace ℝ (Fin 2)) : Prop :=
-  ∃ p ∈ segment ℝ X Y, ∃ q ∈ segment ℝ X Y,
-    perim X P p + perim p P Y < perim Z X Y ∧ perim Z X Y < perim X P q + perim q P Y
-
-theorem OMA.reduce (A B C P : EuclideanSpace ℝ (Fin 2))
-    (hP : P ∈ interior (convexHull ℝ {A, B, C}))
-    (h1 : OMA.SideOK B C A P) (h2 : OMA.SideOK C A B P) (h3 : OMA.SideOK A B C P) :
-    ∃ O₁ O₂ : EuclideanSpace ℝ (Fin 2),
-        O₁ ∈ interior (convexHull ℝ {A, B, C}) ∧ O₂ ∈ interior (convexHull ℝ {A, B, C}) ∧
-        O₁ ≠ O₂ ∧
-        ∃ a ∈ segment ℝ B C, ∃ b ∈ segment ℝ A C, ∃ c ∈ segment ℝ A B,
-          perim B O₁ a + perim a O₂ C = perim A B C ∧
-          perim C O₁ b + perim b O₂ A = perim A B C ∧
-          perim A O₁ c + perim c O₂ B = perim A B C := by
-  obtain ⟨p1, hp1, q1, hq1, l1, u1⟩ := h1
-  obtain ⟨p2, hp2, q2, hq2, l2, u2⟩ := h2
-  obtain ⟨p3, hp3, q3, hq3, l3, u3⟩ := h3
-  have ev : ∀ᶠ O in nhds P, O ∈ interior (convexHull ℝ {A, B, C}) ∧
-      (perim B P p1 + perim p1 O C < perim A B C ∧ perim A B C < perim B P q1 + perim q1 O C) ∧
-      (perim C P p2 + perim p2 O A < perim B C A ∧ perim B C A < perim C P q2 + perim q2 O A) ∧
-      (perim A P p3 + perim p3 O B < perim C A B ∧ perim C A B < perim A P q3 + perim q3 O B) := by
-    refine Filter.Eventually.and (isOpen_interior.mem_nhds hP) (Filter.Eventually.and ?_ (Filter.Eventually.and ?_ ?_))
-    · exact (ContinuousAt.eventually_lt (x₀ := P) (f := fun O => perim B P p1 + perim p1 O C)
-        (g := fun _ => perim A B C) (by unfold perim; fun_prop) continuousAt_const l1).and
-        (ContinuousAt.eventually_lt (x₀ := P) (f := fun _ => perim A B C)
-        (g := fun O => perim B P q1 + perim q1 O C) continuousAt_const (by unfold perim; fun_prop) u1)
-    · exact (ContinuousAt.eventually_lt (x₀ := P) (f := fun O => perim C P p2 + perim p2 O A)
-        (g := fun _ => perim B C A) (by unfold perim; fun_prop) continuousAt_const l2).and
-        (ContinuousAt.eventually_lt (x₀ := P) (f := fun _ => perim B C A)
-        (g := fun O => perim C P q2 + perim q2 O A) continuousAt_const (by unfold perim; fun_prop) u2)
-    · exact (ContinuousAt.eventually_lt (x₀ := P) (f := fun O => perim A P p3 + perim p3 O B)
-        (g := fun _ => perim C A B) (by unfold perim; fun_prop) continuousAt_const l3).and
-        (ContinuousAt.eventually_lt (x₀ := P) (f := fun _ => perim C A B)
-        (g := fun O => perim A P q3 + perim q3 O B) continuousAt_const (by unfold perim; fun_prop) u3)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp ev
-  set e : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1 with he
-  have hne : ‖e‖ = 1 := by simp [he]
-  set O := P + (ε / 2) • e with hO
-  have hdist : dist O P < ε := by
-    rw [hO, dist_eq_norm, add_sub_cancel_left, norm_smul, hne, Real.norm_eq_abs, abs_of_pos (by linarith)]
+lemma output (A B C R : Plane) (hR : R ∈ interior (convexHull ℝ {A,B,C}))
+    (g₁ : Good A B C R) (g₂ : Good B C A R) (g₃ : Good C A B R) :
+    ∃ O₁ O₂ : Plane,
+      O₁ ∈ interior (convexHull ℝ {A, B, C}) ∧ O₂ ∈ interior (convexHull ℝ {A, B, C}) ∧
+      O₁ ≠ O₂ ∧
+      ∃ a ∈ segment ℝ B C, ∃ b ∈ segment ℝ A C, ∃ c ∈ segment ℝ A B,
+        perim B O₁ a + perim a O₂ C = perim A B C ∧
+        perim C O₁ b + perim b O₂ A = perim A B C ∧
+        perim A O₁ c + perim c O₂ B = perim A B C := by
+  let F := interior (convexHull ℝ {A,B,C}) ∩
+    ({P | Bracket A B C R P} ∩ ({P | Bracket B C A R P} ∩ {P | Bracket C A B R P}))
+  have ho : IsOpen F := isOpen_interior.inter ((bracket_open ..).inter ((bracket_open ..).inter (bracket_open ..)))
+  have hm : R ∈ F := ⟨hR,bracket_self g₁,bracket_self g₂,bracket_self g₃⟩
+  obtain ⟨ε,hε,he⟩ := Metric.isOpen_iff.mp ho R hm
+  obtain ⟨P,hP⟩ := (NormedSpace.sphere_nonempty (x := R) (r := ε/2)).2 (by positivity)
+  have hd : dist P R = ε/2 := hP
+  have hPR : R ≠ P := by
+    rintro rfl
+    simp only [dist_self] at hd
     linarith
-  obtain ⟨hOint, ⟨l1', u1'⟩, ⟨l2', u2'⟩, ⟨l3', u3'⟩⟩ := hball hdist
-  have hPO : P ≠ O := by
-    intro hc
-    have : (ε / 2) • e = 0 := by
-      have := congrArg (fun z => z - P) hc
-      simp only [hO, sub_self, add_sub_cancel_left] at this
-      exact this.symm
-    have h2 : ‖(ε / 2) • e‖ = ε / 2 := by
-      rw [norm_smul, hne, Real.norm_eq_abs, abs_of_pos (by linarith)]; ring
-    rw [this, norm_zero] at h2
-    linarith
-  have hp2' : p2 ∈ segment ℝ C A := hp2
-  have e2 : perim B C A = perim A B C := by unfold perim; ring
-  have e3 : perim C A B = perim A B C := by unfold perim; ring
-  obtain ⟨a, ha, ha'⟩ := OMA.side_ivt B C P O p1 q1 (perim A B C) hp1 hq1 l1'.le u1'.le
-  obtain ⟨b, hb, hb'⟩ := OMA.side_ivt C A P O p2 q2 (perim B C A) hp2 hq2 l2'.le u2'.le
-  obtain ⟨c, hc, hc'⟩ := OMA.side_ivt A B P O p3 q3 (perim C A B) hp3 hq3 l3'.le u3'.le
-  refine ⟨P, O, hP, hOint, hPO, a, ha, b, ?_, c, hc, ha', ?_, ?_⟩
-  · rw [segment_symm]; exact hb
-  · rw [hb', e2]
-  · rw [hc', e3]
+  have hPF : P ∈ F := he (show dist P R < ε by linarith)
+  obtain ⟨hPi,h₁,h₂,h₃⟩ := hPF
+  obtain ⟨a,ha,hea⟩ := bracket_eq h₂
+  obtain ⟨b,hb,heb⟩ := bracket_eq h₃
+  obtain ⟨c,hc,hec⟩ := bracket_eq h₁
+  refine ⟨R,P,hR,hPi,hPR,a,ha,b,by simpa only [segment_symm ℝ] using hb,c,hc,?_,?_,hec⟩
+  · unfold perim at hea ⊢
+    linarith only [hea]
+  · unfold perim at heb ⊢
+    linarith only [heb]
 
-theorem OMA.polyF (x y z : ℝ) (hy : 0 ≤ y) (hyz : y < z) (hzx : z < x) (h2 : 2 * z < x + y)
-    (h3 : x * y < z ^ 2) : z * (x - y) ^ 2 < 4 * x * (x - z) * (z - y) := by
-  nlinarith [mul_pos (sub_pos.2 hyz) (sub_pos.2 hzx), mul_pos (sub_pos.2 h3) (sub_pos.2 h2),
-    mul_pos (sub_pos.2 h3) (sub_pos.2 hzx), mul_pos (sub_pos.2 h2) (sub_pos.2 hzx),
-    mul_nonneg hy (sub_pos.2 hzx).le, mul_pos (sub_pos.2 hyz) (sub_pos.2 h2),
-    mul_pos (mul_pos (sub_pos.2 hyz) (sub_pos.2 hzx)) (sub_pos.2 h2)]
+end OMA.PerimeterProof
 
-theorem OMA.key (a b c R m : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hR : 0 < R) (hm : 0 ≤ m)
-    (hA : a ^ 2 < b ^ 2 + c ^ 2) (hB : b ^ 2 < c ^ 2 + a ^ 2) (hC : c ^ 2 < a ^ 2 + b ^ 2)
-    (hRel : R ^ 2 * (2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4) = a^2*b^2*c^2)
-    (hmR : m ^ 2 = R ^ 2 - a ^ 2 / 4) : 2 * R + 2 * m < b + c := by
-  have hKdef : 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4
-      = ((b + c) ^ 2 - a ^ 2) * (a ^ 2 - (b - c) ^ 2) := by ring
-  have hyz : (b - c) ^ 2 < a ^ 2 := by nlinarith
-  have hzx : a ^ 2 < (b + c) ^ 2 := by nlinarith
-  have h2 : 2 * a ^ 2 < (b + c) ^ 2 + (b - c) ^ 2 := by nlinarith
-  have h3 : (b + c) ^ 2 * (b - c) ^ 2 < (a ^ 2) ^ 2 := by
-    have e : (b + c) ^ 2 * (b - c) ^ 2 = (b ^ 2 - c ^ 2) ^ 2 := by ring
-    rw [e]
-    have h4 : |b ^ 2 - c ^ 2| < a ^ 2 := abs_lt.2 ⟨by linarith, by linarith⟩
-    have h5 : (b ^ 2 - c ^ 2) ^ 2 = |b ^ 2 - c ^ 2| ^ 2 := (sq_abs _).symm
-    rw [h5]
-    exact pow_lt_pow_left₀ h4 (abs_nonneg _) (by norm_num)
-  have hF := OMA.polyF ((b + c) ^ 2) ((b - c) ^ 2) (a ^ 2) (sq_nonneg _) hyz hzx h2 h3
-  have hK : 0 < ((b + c) ^ 2 - a ^ 2) * (a ^ 2 - (b - c) ^ 2) := mul_pos (by linarith) (by linarith)
-  rw [hKdef] at hRel
-  set K := ((b + c) ^ 2 - a ^ 2) * (a ^ 2 - (b - c) ^ 2) with hKK
-  have e16 : ((b + c) ^ 2 - (b - c) ^ 2) ^ 2 = 16 * (b ^ 2 * c ^ 2) := by ring
-  have hF' : a ^ 2 * (16 * (b ^ 2 * c ^ 2)) < 4 * (b + c) ^ 2 * K := by
-    have : 4 * (b + c) ^ 2 * ((b + c) ^ 2 - a ^ 2) * (a ^ 2 - (b - c) ^ 2) = 4 * (b + c) ^ 2 * K := by
-      rw [hKK]; ring
-    rw [← this, ← e16]; exact hF
-  have hstep1 : R ^ 2 < (b + c) ^ 2 / 4 := by
-    by_contra hcon
-    push_neg at hcon
-    have := mul_le_mul_of_nonneg_right hcon hK.le
-    nlinarith
-  have hRt : R < (b + c) / 2 := by
-    have h0 : 0 < (b + c) / 2 := by positivity
-    nlinarith
-  have hG : (b + c) ^ 2 * a ^ 2 * (16 * (b ^ 2 * c ^ 2)) < ((b + c) ^ 2 + a ^ 2) ^ 2 * K := by
-    have hid : ((b + c) ^ 2 + a ^ 2) ^ 2 * K - (b + c) ^ 2 * a ^ 2 * (16 * (b ^ 2 * c ^ 2))
-        = ((a ^ 2) ^ 2 - (b + c) ^ 2 * (b - c) ^ 2) *
-          (((b + c) ^ 2) ^ 2 - (b + c) ^ 2 * a ^ 2 - (a ^ 2) ^ 2 + (b - c) ^ 2 * a ^ 2) := by
-      rw [hKK]; ring
-    have hpos1 : 0 < (a ^ 2) ^ 2 - (b + c) ^ 2 * (b - c) ^ 2 := by linarith
-    have hpos2 : 0 < ((b + c) ^ 2) ^ 2 - (b + c) ^ 2 * a ^ 2 - (a ^ 2) ^ 2 + (b - c) ^ 2 * a ^ 2 := by
-      nlinarith [mul_pos (sub_pos.2 hzx) (sub_pos.2 hzx), mul_pos (sub_pos.2 hyz) ha]
-    nlinarith [mul_pos hpos1 hpos2]
-  have hstep2 : 4 * ((b + c) / 2) ^ 2 * R ^ 2 < (((b + c) / 2) ^ 2 + a ^ 2 / 4) ^ 2 := by
-    by_contra hcon
-    push_neg at hcon
-    have hh := mul_le_mul_of_nonneg_right hcon hK.le
-    have e1 : 4 * ((b + c) / 2) ^ 2 * R ^ 2 * K = (b + c) ^ 2 * (R ^ 2 * K) := by ring
-    have e2 : (((b + c) / 2) ^ 2 + a ^ 2 / 4) ^ 2 * K = ((b + c) ^ 2 + a ^ 2) ^ 2 * K / 16 := by ring
-    rw [e1, e2, hRel] at hh
-    have e3 : (b + c) ^ 2 * (a ^ 2 * b ^ 2 * c ^ 2)
-        = (b + c) ^ 2 * a ^ 2 * (16 * (b ^ 2 * c ^ 2)) / 16 := by ring
-    rw [e3] at hh
-    linarith
-  have htR : 2 * ((b + c) / 2) * R < ((b + c) / 2) ^ 2 + a ^ 2 / 4 := by
-    have h1 : 0 < ((b + c) / 2) ^ 2 + a ^ 2 / 4 := by positivity
-    have hsq : (2 * ((b + c) / 2) * R) ^ 2 < (((b + c) / 2) ^ 2 + a ^ 2 / 4) ^ 2 := by
-      have : (2 * ((b + c) / 2) * R) ^ 2 = 4 * ((b + c) / 2) ^ 2 * R ^ 2 := by ring
-      rw [this]; exact hstep2
-    exact lt_of_le_of_lt (le_abs_self _) (abs_lt_of_sq_lt_sq hsq h1.le)
-  have hm2 : m ^ 2 < ((b + c) / 2 - R) ^ 2 := by
-    have : ((b + c) / 2 - R) ^ 2 = ((b + c) / 2) ^ 2 - 2 * ((b + c) / 2) * R + R ^ 2 := by ring
-    rw [this, hmR]; linarith
-  have : m < (b + c) / 2 - R :=
-    lt_of_le_of_lt (le_abs_self _) (abs_lt_of_sq_lt_sq hm2 (by linarith))
-  linarith
-
-theorem OMA.ubound (a b c R : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hR : 0 < R)
-    (hB : b ^ 2 < c ^ 2 + a ^ 2)
-    (hK : 0 < 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4)
-    (hRel : R ^ 2 * (2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4) = a^2*b^2*c^2) :
-    b < 2 * R := by
-  set K := 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4 with hKK
-  have h1 : K < 4 * a ^ 2 * c ^ 2 := by
-    have : 4 * a ^ 2 * c ^ 2 - K = (a ^ 2 + c ^ 2 - b ^ 2) ^ 2 := by rw [hKK]; ring
-    have : 0 < (a ^ 2 + c ^ 2 - b ^ 2) ^ 2 := by
-      have : 0 < a ^ 2 + c ^ 2 - b ^ 2 := by linarith
-      positivity
-    linarith
-  have h2 : b ^ 2 * K < 4 * R ^ 2 * K := by
-    have : b ^ 2 * K < b ^ 2 * (4 * a ^ 2 * c ^ 2) := mul_lt_mul_of_pos_left h1 (by positivity)
-    nlinarith
-  have h3 : b ^ 2 < (2 * R) ^ 2 := by
-    have := lt_of_mul_lt_mul_right h2 hK.le
-    nlinarith
-  nlinarith
-
-theorem OMA.tri_facts (A B C : EuclideanSpace ℝ (Fin 2)) (h : AffineIndependent ℝ ![A, B, C]) :
-    0 < dist B C ∧ 0 < dist C A ∧ 0 < dist A B ∧
-    0 < 2*(dist B C)^2*(dist C A)^2 + 2*(dist C A)^2*(dist A B)^2 + 2*(dist A B)^2*(dist B C)^2
-      - (dist B C)^4 - (dist C A)^4 - (dist A B)^4 := by
-  have t1 := OMA.tri_strict A B C h
-  have t2 := OMA.tri_strict B C A (OMA.rot A B C h)
-  have t3 := OMA.tri_strict C A B (OMA.rot B C A (OMA.rot A B C h))
-  rw [dist_comm A C, dist_comm C B] at t1
-  rw [dist_comm B A, dist_comm A C] at t2
-  rw [dist_comm C B, dist_comm B A] at t3
-  refine ⟨by linarith, by linarith, by linarith, ?_⟩
-  have e : 2*(dist B C)^2*(dist C A)^2 + 2*(dist C A)^2*(dist A B)^2 + 2*(dist A B)^2*(dist B C)^2
-      - (dist B C)^4 - (dist C A)^4 - (dist A B)^4
-      = (dist B C + dist C A + dist A B) * (-dist B C + dist C A + dist A B) *
-        (dist B C - dist C A + dist A B) * (dist B C + dist C A - dist A B) := by ring
-  rw [e]
-  apply mul_pos; apply mul_pos; apply mul_pos
-  all_goals linarith
-
-theorem OMA.acute_side (A B C P : EuclideanSpace ℝ (Fin 2)) (a b c R : ℝ)
-    (ha : dist B C = a) (hb : dist C A = b) (hc : dist A B = c)
-    (ha0 : 0 < a) (hb0 : 0 < b) (hc0 : 0 < c) (hR : 0 < R)
-    (hPA : dist P A = R) (hPB : dist P B = R) (hPC : dist P C = R)
-    (hA : a ^ 2 < b ^ 2 + c ^ 2) (hB : b ^ 2 < c ^ 2 + a ^ 2) (hC : c ^ 2 < a ^ 2 + b ^ 2)
-    (hK : 0 < 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4)
-    (hRel : R ^ 2 * (2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4) = a^2*b^2*c^2) :
-    OMA.SideOK B C A P := by
-  refine ⟨midpoint ℝ B C, midpoint_mem_segment B C, B, left_mem_segment ℝ B C, ?_, ?_⟩
-  · have hap := EuclideanGeometry.dist_sq_add_dist_sq_eq_two_mul_dist_midpoint_sq_add_half_dist_sq P B C
-    have h1 : dist (midpoint ℝ B C) B = a / 2 := by rw [dist_midpoint_left, ha]; norm_num; ring
-    have h2 : dist C (midpoint ℝ B C) = a / 2 := by rw [dist_right_midpoint, ha]; norm_num; ring
-    unfold perim
-    rw [dist_comm B P, hPB, h1, dist_comm (midpoint ℝ B C) P, hPC, h2, hc, ha, hb]
-    have hm0 : 0 ≤ dist P (midpoint ℝ B C) := dist_nonneg
-    have hmR : dist P (midpoint ℝ B C) ^ 2 = R ^ 2 - a ^ 2 / 4 := by
-      rw [hPB, hPC, ha] at hap; linarith
-    have hk := OMA.key a b c R _ ha0 hb0 hc0 hR hm0 hA hB hC hRel hmR
-    linarith
-  · have hb2 := OMA.ubound a b c R ha0 hb0 hc0 hR hB hK hRel
-    have hc2 : c < 2 * R := OMA.ubound a c b R ha0 hc0 hb0 hR (by linarith)
-      (by have := hK; ring_nf at this ⊢; linarith) (by have := hRel; ring_nf at this ⊢; linarith)
-    unfold perim
-    rw [dist_comm B P, hPB, dist_self, hPC, dist_comm C B, ha, hc, hb]
-    linarith
-
-theorem OMA.acute_case (A B C : EuclideanSpace ℝ (Fin 2)) (h : AffineIndependent ℝ ![A, B, C])
-    (hA : dist B C ^ 2 < dist C A ^ 2 + dist A B ^ 2) (hB : dist C A ^ 2 < dist A B ^ 2 + dist B C ^ 2)
-    (hC : dist A B ^ 2 < dist B C ^ 2 + dist C A ^ 2) :
-    ∃ P ∈ interior (convexHull ℝ {A, B, C}),
-      OMA.SideOK B C A P ∧ OMA.SideOK C A B P ∧ OMA.SideOK A B C P := by
-  obtain ⟨ha0, hb0, hc0, hK⟩ := OMA.tri_facts A B C h
-  have hX : ‖B - A‖ ^ 2 = dist A B ^ 2 := by rw [dist_comm, dist_eq_norm]
-  have hY : ‖C - A‖ ^ 2 = dist C A ^ 2 := by rw [dist_eq_norm]
-  have hXY : ‖(B - A) - (C - A)‖ ^ 2 = dist B C ^ 2 := by
-    rw [dist_eq_norm, sub_sub_sub_cancel_right]
-  have hZ : inner ℝ (B - A) (C - A) = (dist A B ^ 2 + dist C A ^ 2 - dist B C ^ 2) / 2 := by
-    have := norm_sub_sq_real (B - A) (C - A)
-    rw [hX, hY, hXY] at this; linarith
-  set a := dist B C with ha
-  set b := dist C A with hb
-  set c := dist A B with hc
-  set Z := (c ^ 2 + b ^ 2 - a ^ 2) / 2 with hZdef
-  set D := c ^ 2 * b ^ 2 - Z ^ 2 with hDdef
-  have hD4 : 4 * D = 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4 := by
-    rw [hDdef, hZdef]; ring
-  have hDpos : 0 < D := by linarith
-  have hZpos : 0 < Z := by rw [hZdef]; linarith
-  have hcZ : 0 < c ^ 2 - Z := by rw [hZdef]; linarith
-  have hbZ : 0 < b ^ 2 - Z := by rw [hZdef]; linarith
-  set α := b ^ 2 * (c ^ 2 - Z) / (2 * D) with hα
-  set β := c ^ 2 * (b ^ 2 - Z) / (2 * D) with hβ
-  have hαpos : 0 < α := by positivity
-  have hβpos : 0 < β := by positivity
-  have hγ : 1 - α - β = Z * a ^ 2 / (2 * D) := by
-    rw [hα, hβ]; field_simp; rw [hDdef, hZdef]; ring
-  have hγpos : 0 < 1 - α - β := by rw [hγ]; positivity
-  have hint := OMA.interior_of_pos A B C h (1 - α - β) α β hγpos hαpos hβpos (by ring)
-  set P := (1 - α - β) • A + α • B + β • C with hP
-  have nf : ∀ r s : ℝ, ‖r • (B - A) + s • (C - A)‖ ^ 2 = r ^ 2 * c ^ 2 + 2 * r * s * Z + s ^ 2 * b ^ 2 := by
-    intro r s
-    rw [norm_add_sq_real, norm_smul, norm_smul, real_inner_smul_left, real_inner_smul_right, hZ]
-    rw [mul_pow, mul_pow, hX, hY, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
-    ring
-  have hPA : P - A = α • (B - A) + β • (C - A) := by
-    rw [hP]; simp only [smul_sub, sub_smul, one_smul]; abel
-  have hPB : P - B = (α - 1) • (B - A) + β • (C - A) := by
-    rw [hP]; simp only [smul_sub, sub_smul, one_smul]; abel
-  have hPC : P - C = α • (B - A) + (β - 1) • (C - A) := by
-    rw [hP]; simp only [smul_sub, sub_smul, one_smul]; abel
-  have hDne : D ≠ 0 := hDpos.ne'
-  have dA : dist P A ^ 2 = c ^ 2 * b ^ 2 * a ^ 2 / (4 * D) := by
-    rw [dist_eq_norm, hPA, nf, hα, hβ]; field_simp; rw [hDdef, hZdef]; ring
-  have dB : dist P B ^ 2 = c ^ 2 * b ^ 2 * a ^ 2 / (4 * D) := by
-    rw [dist_eq_norm, hPB, nf, hα, hβ]; field_simp; rw [hDdef, hZdef]; ring
-  have dC : dist P C ^ 2 = c ^ 2 * b ^ 2 * a ^ 2 / (4 * D) := by
-    rw [dist_eq_norm, hPC, nf, hα, hβ]; field_simp; rw [hDdef, hZdef]; ring
-  have hR2 : 0 < dist P A ^ 2 := by rw [dA]; positivity
-  have hRpos : 0 < dist P A := by
-    rcases (dist_nonneg (x := P) (y := A)).lt_or_eq with h0 | h0
-    · exact h0
-    · rw [← h0] at hR2; norm_num at hR2
-  have hPB' : dist P B = dist P A :=
-    (pow_left_inj₀ dist_nonneg dist_nonneg two_ne_zero).1 (by rw [dB, dA])
-  have hPC' : dist P C = dist P A :=
-    (pow_left_inj₀ dist_nonneg dist_nonneg two_ne_zero).1 (by rw [dC, dA])
-  have hRel : dist P A ^ 2 * (2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4) = a^2*b^2*c^2 := by
-    rw [dA, ← hD4]; field_simp
-  refine ⟨P, hint, ?_, ?_, ?_⟩
-  · exact OMA.acute_side A B C P a b c (dist P A) rfl rfl rfl ha0 hb0 hc0 hRpos rfl hPB' hPC'
-      hA hB hC hK hRel
-  · exact OMA.acute_side B C A P b c a (dist P A) rfl rfl rfl hb0 hc0 ha0 hRpos hPB' hPC' rfl
-      hB hC hA (by have := hK; ring_nf at this ⊢; linarith) (by have := hRel; ring_nf at this ⊢; linarith)
-  · exact OMA.acute_side C A B P c a b (dist P A) rfl rfl rfl hc0 ha0 hb0 hRpos hPC' rfl hPB'
-      hC hA hB (by have := hK; ring_nf at this ⊢; linarith) (by have := hRel; ring_nf at this ⊢; linarith)
-
-set_option maxHeartbeats 4000000 in
-theorem OMA.obtuse_case (A B C : EuclideanSpace ℝ (Fin 2)) (h : AffineIndependent ℝ ![A, B, C])
-    (hA : dist C A ^ 2 + dist A B ^ 2 ≤ dist B C ^ 2) :
-    ∃ P ∈ interior (convexHull ℝ {A, B, C}),
-      OMA.SideOK B C A P ∧ OMA.SideOK C A B P ∧ OMA.SideOK A B C P := by
-  obtain ⟨ha0, hb0, hc0, hK⟩ := OMA.tri_facts A B C h
-  have tri1 := OMA.tri_strict B C A (OMA.rot A B C h)
-  rw [dist_comm B A, dist_comm A C] at tri1
-  have hap := EuclideanGeometry.dist_sq_add_dist_sq_eq_two_mul_dist_midpoint_sq_add_half_dist_sq A B C
-  rw [dist_comm A C] at hap
-  have hMdef : midpoint ℝ B C = (1/2 : ℝ) • B + (1/2 : ℝ) • C := by
-    rw [midpoint_eq_smul_add]; ext i; simp <;> ring
-  obtain ⟨M, hM⟩ : ∃ M : EuclideanSpace ℝ (Fin 2), M = midpoint ℝ B C := ⟨_, rfl⟩
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, a = dist B C := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, b = dist C A := ⟨_, rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = dist A B := ⟨_, rfl⟩
-  obtain ⟨m, hm⟩ : ∃ m : ℝ, m = dist A M := ⟨_, rfl⟩
-  rw [← hM, ← hm, ← ha, ← hb, ← hc] at hap
-  rw [← ha, ← hb, ← hc] at hA hK tri1
-  rw [← ha] at ha0
-  rw [← hb] at hb0
-  rw [← hc] at hc0
-  have hm2 : m ^ 2 = (2 * b ^ 2 + 2 * c ^ 2 - a ^ 2) / 4 := by linarith
-  have hm0 : 0 ≤ m := by rw [hm]; exact dist_nonneg
-  have hma : m ≤ a / 2 := by nlinarith
-  have hab : b < a := by nlinarith
-  have hac : c < a := by nlinarith
-  have d1 : 0 < b + c - a := by linarith
-  have d2 : 0 < 2 * a - b - c := by linarith
-  have hKe : 2*a^2*b^2 + 2*b^2*c^2 + 2*c^2*a^2 - a^4 - b^4 - c^4
-      = a ^ 2 * (4 * m ^ 2) - (b ^ 2 - c ^ 2) ^ 2 := by rw [hm2]; ring
-  have d3 : 0 < a / 2 + m - c := by
-    by_contra hcon
-    push_neg at hcon
-    have h1 : (a / 2 + m) ^ 2 ≤ c ^ 2 := by nlinarith
-    have h2 : 2 * a * m ≤ c ^ 2 - b ^ 2 := by nlinarith
-    have h3 : (2 * a * m) ^ 2 ≤ (c ^ 2 - b ^ 2) ^ 2 := by
-      have : 0 ≤ 2 * a * m := by positivity
-      nlinarith
-    have e : (2 * a * m) ^ 2 = a ^ 2 * (4 * m ^ 2) := by ring
-    rw [hKe] at hK
-    linarith
-  have d4 : 0 < a / 2 + m - b := by
-    by_contra hcon
-    push_neg at hcon
-    have h1 : (a / 2 + m) ^ 2 ≤ b ^ 2 := by nlinarith
-    have h2 : 2 * a * m ≤ b ^ 2 - c ^ 2 := by nlinarith
-    have h3 : (2 * a * m) ^ 2 ≤ (b ^ 2 - c ^ 2) ^ 2 := by
-      have : 0 ≤ 2 * a * m := by positivity
-      nlinarith
-    have e : (2 * a * m) ^ 2 = a ^ 2 * (4 * m ^ 2) := by ring
-    rw [hKe] at hK
-    linarith
-  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = min (min (b + c - a) (2 * a - b - c)) (min (a / 2 + m - c) (a / 2 + m - b)) :=
-    ⟨_, rfl⟩
-  have hδpos : 0 < δ := by rw [hδ]; exact lt_min (lt_min d1 d2) (lt_min d3 d4)
-  have hδ1 : δ ≤ b + c - a := by rw [hδ]; exact le_trans (min_le_left _ _) (min_le_left _ _)
-  have hδ2 : δ ≤ 2 * a - b - c := by rw [hδ]; exact le_trans (min_le_left _ _) (min_le_right _ _)
-  have hδ3 : δ ≤ a / 2 + m - c := by rw [hδ]; exact le_trans (min_le_right _ _) (min_le_left _ _)
-  have hδ4 : δ ≤ a / 2 + m - b := by rw [hδ]; exact le_trans (min_le_right _ _) (min_le_right _ _)
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, t = min (1 / 2 : ℝ) (δ / (8 * (m + 1))) := ⟨_, rfl⟩
-  have ht0 : 0 < t := by rw [ht]; exact lt_min (by norm_num) (by positivity)
-  have ht1 : t ≤ 1 / 2 := by rw [ht]; exact min_le_left _ _
-  have htm : 4 * (t * m) < δ := by
-    have h1 : t ≤ δ / (8 * (m + 1)) := by rw [ht]; exact min_le_right _ _
-    have h2 : t * (8 * (m + 1)) ≤ δ := by rwa [le_div_iff₀ (by positivity)] at h1
-    have e : t * (8 * (m + 1)) = 8 * (t * m) + 8 * t := by ring
-    have : 0 ≤ t * m := mul_nonneg ht0.le hm0
-    linarith
-  have htc : 0 < t * c := mul_pos ht0 hc0
-  have htb : 0 < t * b := mul_pos ht0 hb0
-  have hint := OMA.interior_of_pos A B C h t ((1 - t) / 2) ((1 - t) / 2) ht0 (by linarith)
-    (by linarith) (by ring)
-  obtain ⟨P, hP⟩ : ∃ P : EuclideanSpace ℝ (Fin 2), P = t • A + ((1 - t) / 2) • B + ((1 - t) / 2) • C :=
-    ⟨_, rfl⟩
-  rw [← hP] at hint
-  obtain ⟨bs, hbs⟩ : ∃ bs : EuclideanSpace ℝ (Fin 2), bs = ((1 + t) / 2) • A + ((1 - t) / 2) • C :=
-    ⟨_, rfl⟩
-  obtain ⟨cs, hcs⟩ : ∃ cs : EuclideanSpace ℝ (Fin 2), cs = ((1 + t) / 2) • A + ((1 - t) / 2) • B :=
-    ⟨_, rfl⟩
-  have hbseg : bs ∈ segment ℝ C A :=
-    ⟨(1 - t) / 2, (1 + t) / 2, by linarith, by linarith, by ring, by rw [hbs, add_comm]⟩
-  have hcseg : cs ∈ segment ℝ A B :=
-    ⟨(1 + t) / 2, (1 - t) / 2, by linarith, by linarith, by ring, by rw [hcs]⟩
-  have nrm : ∀ (r : ℝ) (X Y : EuclideanSpace ℝ (Fin 2)), 0 ≤ r → ‖r • (X - Y)‖ = r * dist X Y := by
-    intro r X Y hr
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hr, dist_eq_norm]
-  have dPM : dist P M = t * m := by
-    have : P - M = t • (A - M) := by rw [hP, hM, hMdef]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ ht0.le, ← hm]
-  have dPA : dist P A = m - t * m := by
-    have : P - A = (1 - t) • (M - A) := by rw [hP, hM, hMdef]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), dist_comm, ← hm]; ring
-  have dPb : dist P bs = c / 2 - t * c / 2 := by
-    have : P - bs = ((1 - t) / 2) • (B - A) := by rw [hP, hbs]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), dist_comm, ← hc]; ring
-  have dbC : dist bs C = b / 2 + t * b / 2 := by
-    have : bs - C = ((1 + t) / 2) • (A - C) := by rw [hbs]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), dist_comm, ← hb]; ring
-  have dAb : dist A bs = b / 2 - t * b / 2 := by
-    have : A - bs = ((1 - t) / 2) • (A - C) := by rw [hbs]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), dist_comm, ← hb]; ring
-  have dPc : dist P cs = b / 2 - t * b / 2 := by
-    have : P - cs = ((1 - t) / 2) • (C - A) := by rw [hP, hcs]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), ← hb]; ring
-  have dcA : dist cs A = c / 2 - t * c / 2 := by
-    have : cs - A = ((1 - t) / 2) • (B - A) := by rw [hcs]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), dist_comm, ← hc]; ring
-  have dBc : dist B cs = c / 2 + t * c / 2 := by
-    have : B - cs = ((1 + t) / 2) • (B - A) := by rw [hcs]; ext i; simp <;> ring
-    rw [dist_eq_norm, this, nrm _ _ _ (by linarith), dist_comm, ← hc]; ring
-  have dMB : dist M B = a / 2 := by rw [hM, dist_midpoint_left, ← ha]; norm_num <;> ring
-  have dBM : dist B M = a / 2 := by rw [dist_comm, dMB]
-  have dCM : dist C M = a / 2 := by rw [hM, dist_right_midpoint, ← ha]; norm_num <;> ring
-  have dMC : dist M C = a / 2 := by rw [dist_comm, dCM]
-  have bBP1 : dist B P ≤ a / 2 + t * m := by
-    have := dist_triangle B M P; rw [dBM, dist_comm M P, dPM] at this; linarith
-  have bBP2 : a / 2 - t * m ≤ dist B P := by
-    have := dist_triangle B P M; rw [dBM, dPM] at this; linarith
-  have bCP1 : dist C P ≤ a / 2 + t * m := by
-    have := dist_triangle C M P; rw [dCM, dist_comm M P, dPM] at this; linarith
-  have bCP2 : a / 2 - t * m ≤ dist C P := by
-    have := dist_triangle C P M; rw [dCM, dPM] at this; linarith
-  refine ⟨P, hint, ?_, ?_, ?_⟩
-  · refine ⟨M, by rw [hM]; exact midpoint_mem_segment B C, B, left_mem_segment ℝ B C, ?_, ?_⟩
-    · unfold perim
-      rw [dPM, dMB, dist_comm M P, dPM, dist_comm P C, dCM]
-      linarith
-    · unfold perim
-      rw [dist_comm P B, dist_self, dist_comm P C, dist_comm C B]
-      linarith
-  · refine ⟨bs, hbseg, C, left_mem_segment ℝ C A, ?_, ?_⟩
-    · unfold perim
-      rw [dPb, dbC, dist_comm bs P, dPb, dPA, dAb]
-      linarith
-    · unfold perim
-      rw [dist_comm P C, dist_self, dPA, dist_comm A C]
-      linarith
-  · refine ⟨cs, hcseg, B, right_mem_segment ℝ A B, ?_, ?_⟩
-    · unfold perim
-      rw [dist_comm A P, dPA, dPc, dcA, dist_comm cs P, dPc, dist_comm P B, dBc]
-      linarith
-    · unfold perim
-      rw [dist_comm A P, dPA, dist_comm P B, dist_comm B A, dist_self]
-      linarith
+open OMA.PerimeterProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_370111.main := by
   intro A B C h
-  have key : ∃ P ∈ interior (convexHull ℝ {A, B, C}),
-      OMA.SideOK B C A P ∧ OMA.SideOK C A B P ∧ OMA.SideOK A B C P := by
-    by_cases hacute : dist B C ^ 2 < dist C A ^ 2 + dist A B ^ 2 ∧
-        dist C A ^ 2 < dist A B ^ 2 + dist B C ^ 2 ∧ dist A B ^ 2 < dist B C ^ 2 + dist C A ^ 2
-    · exact OMA.acute_case A B C h hacute.1 hacute.2.1 hacute.2.2
-    · rcases le_or_gt (dist C A ^ 2 + dist A B ^ 2) (dist B C ^ 2) with hA | hA
-      · exact OMA.obtuse_case A B C h hA
-      · rcases le_or_gt (dist A B ^ 2 + dist B C ^ 2) (dist C A ^ 2) with hB | hB
-        · obtain ⟨P, hP, h1, h2, h3⟩ := OMA.obtuse_case B C A (OMA.rot A B C h) hB
-          have hs : ({B, C, A} : Set (EuclideanSpace ℝ (Fin 2))) = {A, B, C} := by
-            ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-          rw [hs] at hP
-          exact ⟨P, hP, h3, h1, h2⟩
-        · have hC : dist B C ^ 2 + dist C A ^ 2 ≤ dist A B ^ 2 := by
-            by_contra hc
-            push_neg at hc
-            exact hacute ⟨hA, hB, hc⟩
-          obtain ⟨P, hP, h1, h2, h3⟩ := OMA.obtuse_case C A B (OMA.rot B C A (OMA.rot A B C h)) hC
-          have hs : ({C, A, B} : Set (EuclideanSpace ℝ (Fin 2))) = {A, B, C} := by
-            ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
-          rw [hs] at hP
-          exact ⟨P, hP, h2, h3, h1⟩
-  obtain ⟨P, hP, h1, h2, h3⟩ := key
-  exact OMA.reduce A B C P hP h1 h2 h3
+  let T : Affine.Triangle ℝ Plane := ⟨![A,B,C],h⟩
+  have hf : FlatFree A B C := ⟨fin_points_off T (i := 1) (j := 0) (k := 2) (by decide) (by decide),
+    fin_points_off T (i := 2) (j := 1) (k := 0) (by decide) (by decide),
+    fin_points_off T (i := 0) (j := 2) (k := 1) (by decide) (by decide)⟩
+  let x := (dist A B + dist A C - dist B C)/2
+  let y := (dist A B + dist B C - dist A C)/2
+  let z := (dist A C + dist B C - dist A B)/2
+  have hx := tri_lt hf.1
+  have hy := tri_lt (off_symm hf.2.1)
+  have hz := tri_lt hf.2.2
+  rw [dist_comm B A] at hx
+  rw [dist_comm C B] at hz
+  have hw : Works A B C := all_works (x := x) (y := y) (z := z) (by dsimp [x,y]; ring)
+    (by dsimp [x,z]; ring) (by dsimp [y,z]; ring)
+    (by dsimp [x]; linarith) (by dsimp [y]; linarith) (by dsimp [z]; linarith) hf
+  obtain ⟨R,hi,g₁,g₂,g₃⟩ := hw
+  have hR := inside_interior T hi
+  have he : range T.points = ({A,B,C} : Set Plane) := by
+    change range (![A,B,C] : Fin 3 → Plane) = _
+    ext q
+    simp [Matrix.range_cons, or_comm, or_left_comm, or_assoc]
+  rw [he] at hR
+  exact output A B C R hR g₁ g₂ g₃

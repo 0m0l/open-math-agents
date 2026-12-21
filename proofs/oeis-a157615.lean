@@ -1,6 +1,12 @@
 import OMAStatements.S_oeis_a157615
 
 /-!
+Original Lean proof by @Mapika.
+Source: https://github.com/lefttosolve2/open-math-agents/blob/aa11e510dbf6779084e731d2b638112d3f534a93/proofs/oeis-a157615.lean
+Shortened by @William7743 with Codex. The even frame specializes the construction
+by @DanielZagaynov from A157616, via the shorter version by @William7743.
+Source: https://github.com/William7743/open-math-agents/blob/a9775111f723fdfc52e65b7e3ba182c2ba6d907f/proofs/oeis-a157616.lean
+
 Wilson’s unrestricted alternating rook path conjecture, posed by Quet and recorded by Resta.
 Sheskey proposed the diagonal projection and the 2009 IMO shortlist C6 gives the four colors.
 Cullen, quasi, and Velleman–Wagon describe related lower constructions.
@@ -209,30 +215,15 @@ open OMA.S_oeis_a157615
 
 private def oo (p : Cell) : Prop := p.1 % 2 = 1 ∧ p.2 % 2 = 1
 
-private theorem vbits {a b : Cell} (h : VStep a b) :
-    a.1 % 2 + b.1 % 2 = 1 ∧ a.2 % 2 = b.2 % 2 := by
-  obtain ⟨h, h'⟩ := h
-  unfold Step at h
-  constructor <;> omega
-
-private theorem hbits {a b : Cell} (h : HStep a b) :
-    a.2 % 2 + b.2 % 2 = 1 ∧ a.1 % 2 = b.1 % 2 := by
-  obtain ⟨h, h'⟩ := h
-  unfold Step at h
-  constructor <;> omega
-
+-- Two steps toggle both bits, so four successive cells represent all
+-- four parity pairs. The odd-odd pair has only m² representatives.
 private theorem four {a b c d : Cell}
     (h : (VStep a b ∧ HStep b c) ∨ (HStep a b ∧ VStep b c))
     (k : (VStep b c ∧ HStep c d) ∨ (HStep b c ∧ VStep c d)) :
     oo a ∨ oo b ∨ oo c ∨ oo d := by
   unfold oo
-  rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> rcases k with ⟨k₁,k₂⟩ | ⟨k₁,k₂⟩
-  all_goals
-    first | replace h₁ := vbits h₁ | replace h₁ := hbits h₁
-    first | replace h₂ := vbits h₂ | replace h₂ := hbits h₂
-    first | replace k₁ := vbits k₁ | replace k₁ := hbits k₁
-    first | replace k₂ := vbits k₂ | replace k₂ := hbits k₂
-    omega
+  simp only [VStep,HStep,Step] at h k
+  omega
 
 theorem odd_upper (m L : ℕ) (hc : Covers (2*m+1) L) : L ≤ 4*m^2+3 := by
   classical
@@ -240,11 +231,7 @@ theorem odd_upper (m L : ℕ) (hc : Covers (2*m+1) L) : L ≤ 4*m^2+3 := by
   have pick (i : Fin (L/4)) : ∃ t : ℕ, 4*i.val ≤ t ∧ t < 4*i.val+4 ∧ oo (p t) := by
     have hi' := i.isLt
     have h := four (ha (4*i.val) (by omega)) (ha (4*i.val+1) (by omega))
-    rcases h with h | h | h | h
-    · exact ⟨_, by omega, by omega, h⟩
-    · exact ⟨_, by omega, by omega, h⟩
-    · exact ⟨_, by omega, by omega, h⟩
-    · exact ⟨_, by omega, by omega, h⟩
+    rcases h with h | h | h | h <;> exact ⟨_, by omega, by omega, h⟩
   choose t ht₁ ht₂ ht₃ using pick
   have ht (i) : t i < L := by have := ht₂ i; have := i.isLt; omega
   let f (i : Fin (L/4)) : Fin m × Fin m :=
@@ -252,10 +239,7 @@ theorem odd_upper (m L : ℕ) (hc : Covers (2*m+1) L) : L ≤ 4*m^2+3 := by
      ⟨(p (t i)).2/2, by have := (hb _ (ht i)).2; have := (ht₃ i).2; omega⟩)
   have inj : Function.Injective f := by
     intro i j eq
-    have hx := congrArg (fun x : Fin m × Fin m => x.1.val) eq
-    have hy := congrArg (fun x : Fin m × Fin m => x.2.val) eq
-    change (p (t i)).1/2 = (p (t j)).1/2 at hx
-    change (p (t i)).2/2 = (p (t j)).2/2 at hy
+    simp only [f, Prod.mk.injEq, Fin.mk.injEq] at eq
     have oi := ht₃ i
     have oj := ht₃ j
     unfold oo at oi oj
@@ -305,155 +289,89 @@ end Wilson
 namespace Wilson
 open OMA.S_oeis_a157615
 
-private def zig (i : ℕ) := (i/2+i%2)%2
-private def edgeA (i : ℕ) : Cell := (zig i,i/2)
-private def edgeB (n i : ℕ) : Cell := (2+i/2,n-1-zig i)
-private def reflect (n : ℕ) (s : Cell) : Cell := (n-1-s.1,n-3-s.2)
-private def surround (n : ℕ) (p : ℕ → Cell) (i : ℕ) : Cell :=
-  if i < 2*n-1 then edgeA i else if i < 4*n-6 then edgeB n (i-(2*n-1))
-  else reflect n (p (i-(4*n-6)))
-
-private theorem zig_inj {i j : ℕ} (h₁ : i/2=j/2) (h₂ : zig i=zig j) : i=j := by
-  unfold zig at h₂
-  omega
-
-private theorem edgeA_move (i : ℕ) : Axis i (edgeA i) (edgeA (i+1)) := by
-  simp only [Axis,edgeA,zig,VStep,HStep,Step]
-  split <;> omega
-
-private theorem edgeB_move (n i : ℕ) (hn : 4 ≤ n) :
-    Axis (i+1) (edgeB n i) (edgeB n (i+1)) := by
-  simp only [Axis,edgeB,zig,VStep,HStep,Step]
-  split <;> omega
-
-private theorem reflect_move {n a : ℕ} {v w : Cell} (hv : v.1 ≤ n-1 ∧ v.2 ≤ n-3)
-    (hw : w.1 ≤ n-1 ∧ w.2 ≤ n-3) (move : Axis a v w) :
-    Axis a (reflect n v) (reflect n w) := by
-  unfold Axis at *
-  split at move
-  · next e => simp only [e,if_true,VStep,Step,reflect] at *; omega
-  · next e => simp only [e,if_false,HStep,Step,reflect] at *; omega
-
-private theorem even_extend {k L : ℕ} {p : ℕ → Cell} (_hL : 0 < L)
-    (h : Route p (2*k+2) L 0) (start : p 0=(0,0)) :
-    let n:=2*k+4
-    Route (surround n p) n (4*n-6+L) 0 := by
-  let n := 2*k+4
-  change Route (surround n p) n (4*n-6+L) 0
-  have hn : 4 ≤ n := by dsimp [n]; omega
-  have ev : n%2=0 := by dsimp [n]; omega
-  constructor
+-- First zigzag across two rows, then down the last two columns.
+-- The remaining path is a half-turn of the old one, translated two rows down.
+set_option maxHeartbeats 1200000 in
+private theorem extend {k m : ℕ} (hk : 1 ≤ k) {q : ℕ → Cell}
+    (route : Route q (2*k) m 0) (start : q 0 = (0,0)) :
+    ∃ p : ℕ → Cell, Route p (2*k+2) (m + (8*k+2)) 0 ∧ p 0 = (0,0) := by
+  let L := 8*k+2
+  let frame : ℕ → Cell := fun i =>
+    if i < 4*k+3 then (((i+1)/2)%2,i/2) else (2+(i-(4*k+3))/2,2*k+(i/2)%2)
+  let p : ℕ → Cell := fun i =>
+    if i < L then frame i else (2*k+1-(q (i-L)).1,2*k-1-(q (i-L)).2)
+  have outer (i : ℕ) (hi : i < L) : p i = frame i := if_pos hi
+  have inner (i : ℕ) (lo : L ≤ i) (hi : i < m+L) :
+      2 ≤ (p i).1 ∧ (p i).1 < 2*k+2 ∧ (p i).2 < 2*k ∧
+      (p i).1 + (q (i-L)).1 = 2*k+1 ∧ (p i).2 + (q (i-L)).2 = 2*k-1 := by
+    have := route.bound (i-L) (by omega)
+    simp only [p,if_neg (not_lt.mpr lo)]
+    omega
+  refine ⟨p,⟨?_,?_,?_⟩,by simp [p,L,frame]⟩
   · intro i hi
-    unfold surround
-    split
-    · simp [edgeA,zig]; omega
-    split
-    · simp [edgeB,zig]; omega
-    · have q := h.bound (i-(4*n-6)) (by omega)
-      simp [reflect]; omega
-  · intro i hi j hj eq
-    have deep (i : ℕ) (hi : i < 4*n-6+L) (d : 4*n-6 ≤ i) :
-        (p (i-(4*n-6))).1 < n-2 ∧ (p (i-(4*n-6))).2 < n-2 := by
-      simpa [n] using h.bound (i-(4*n-6)) (by omega)
-    simp only [surround] at eq
-    split at eq <;> split at eq
-    · have e := Prod.mk.inj eq
-      exact zig_inj e.2 e.1
-    · split at eq
-      · have e:=congrArg Prod.fst eq
-        simp [edgeA,edgeB,zig] at e; omega
-      · have e:=congrArg Prod.fst eq
-        have q:=deep j hj (by omega)
-        simp [edgeA,reflect,zig] at e; omega
-    · split at eq
-      · have e:=congrArg Prod.fst eq
-        simp [edgeA,edgeB,zig] at e; omega
-      · split at eq
-        · have e:=Prod.mk.inj eq
-          simp only [Nat.add_left_cancel_iff] at e
-          have ez : zig (i-(2*n-1))=zig (j-(2*n-1)) := by
-            have a : zig (i-(2*n-1)) < 2 := Nat.mod_lt _ (by decide)
-            have b : zig (j-(2*n-1)) < 2 := Nat.mod_lt _ (by decide)
-            omega
-          have zz:=zig_inj e.1 ez
-          omega
-        · have e:=congrArg Prod.snd eq
-          simp [edgeB,reflect,zig] at e; omega
-    · split at eq
-      · have e:=congrArg Prod.fst eq
-        have q:=deep i hi (by omega)
-        simp [edgeA,reflect,zig] at e; omega
-      · split at eq
-        · have e:=congrArg Prod.snd eq
-          simp [edgeB,reflect,zig] at e; omega
-        · have q:=deep i hi (by omega)
-          have s:=deep j hj (by omega)
-          have e:=Prod.mk.inj eq
-          have hp : p (i-(4*n-6))=p (j-(4*n-6)) := Prod.ext (by omega) (by omega)
-          have zz:=h.inj _ (by omega) _ (by omega) hp
-          omega
+    by_cases a : i < L
+    · rw [outer i a]
+      simp only [frame]
+      split <;> omega
+    have := inner i (by omega) hi
+    omega
+  · intro i hi j hj e
+    have x := congrArg Prod.fst e
+    have y := congrArg Prod.snd e
+    by_cases a : i < L
+    · rw [outer i a] at x y
+      by_cases b : j < L
+      · rw [outer j b] at x y
+        simp only [frame] at x y
+        split_ifs at x y <;> omega
+      have := inner j (by omega) hj
+      simp only [frame] at x y
+      split_ifs at x y <;> omega
+    have u := inner i (by omega) hi
+    by_cases b : j < L
+    · rw [outer j b] at x y
+      simp only [frame] at x y
+      split_ifs at x y <;> omega
+    have v := inner j (by omega) hj
+    have := route.inj (i-L) (by omega) (j-L) (by omega) (Prod.ext (by omega) (by omega))
+    omega
   · intro i hi
-    simp only [Nat.add_zero,surround]
-    split
-    · split
-      · exact edgeA_move _
-      · split
-        · have le : i=2*n-2 := by omega
-          simp only [Axis,edgeA,edgeB,zig,VStep,HStep,Step]
-          split <;> omega
-        · omega
-    · split
-      · split
-        · omega
-        split
-        · have a := edgeB_move n (i-(2*n-1)) hn
-          have m : (i-(2*n-1)+1)%2=i%2 := by omega
-          have st : i+1-(2*n-1)=i-(2*n-1)+1 := by omega
-          simpa only [Axis,m,st] using a
-        · have endi : i=4*n-7 := by omega
-          have ed : i+1-(4*n-6)=0 := by omega
-          rw [ed,start]
-          simp only [Axis,edgeB,reflect,zig,VStep,HStep,Step]
-          split <;> omega
-      · split
-        · omega
-        split
-        · omega
-        · have a := h.move (i-(4*n-6)) (by omega)
-          have q:=h.bound (i-(4*n-6)) (by omega)
-          have s:=h.bound ((i-(4*n-6))+1) (by omega)
-          have st : i+1-(4*n-6) = i-(4*n-6)+1 := by omega
-          have m : (i-(4*n-6))%2=i%2 := by omega
-          simp only [Axis,Nat.add_zero,m] at a
-          rw [st]
-          apply reflect_move
-          · have en : n=2*k+4 := rfl; omega
-          · have en : n=2*k+4 := rfl; omega
-          · simpa only [Axis] using a
-
-private def evenLen (k : ℕ) := 4*k^2 + 6*k + 4
+    by_cases h : i+1 < L
+    · rw [outer i (by omega), outer _ h]
+      simp only [frame, Axis, VStep, HStep, Step]
+      split_ifs <;> omega
+    have b := inner (i+1) (by omega) hi
+    by_cases a : i < L
+    · rw [show i+1-L = 0 by omega, start] at b
+      rw [outer i a]
+      simp only [frame,Axis,VStep,HStep,Step]
+      dsimp only at b
+      split_ifs <;> omega
+    have u := inner i (by omega) (by omega)
+    rw [show i+1-L = i-L+1 by omega] at b
+    have v := route.move (i-L) (by omega)
+    simp only [Axis,VStep,HStep,Step] at v ⊢
+    split_ifs at v ⊢ <;> omega
 
 theorem even_path (k : ℕ) :
-    ∃ p : ℕ → Cell, Route p (2*k+2) (evenLen k) 0 ∧ p 0=(0,0) := by
+    ∃ p : ℕ → Cell, Route p (2*k+2) (4*k^2+6*k+4) 0 ∧ p 0=(0,0) := by
   induction k with
   | zero =>
-    let p (i : ℕ) : Cell := ((if i=1 ∨ i=2 then 1 else 0), (if 2 ≤ i then 1 else 0))
-    refine ⟨p,⟨?_,?_,?_⟩,by decide⟩
-    · intro i hi; change i < 4 at hi; interval_cases i <;> decide
-    · intro i hi j hj eq; change i < 4 at hi; change j < 4 at hj
-      interval_cases i <;> interval_cases j <;> simp_all [p]
-    · intro i hi; change i+1 < 4 at hi; have iup : i ≤ 2 := by omega
-      interval_cases i <;> simp [Axis,VStep,HStep,Step,p]
+    refine ⟨fun i => (((i+1)/2)%2,i/2),⟨?_,?_,?_⟩,rfl⟩
+    · intro i hi
+      dsimp only
+      omega
+    · intro i hi j hj e
+      simp only [Prod.mk.injEq] at e
+      omega
+    · intro i hi
+      simp only [Axis,VStep,HStep,Step]
+      split <;> omega
   | succ k ih =>
-    obtain ⟨p,h,start⟩:=ih
-    have route := even_extend (show 0 < evenLen k by simp [evenLen]) h start
-    have el : 4*(2*k+4)-6+evenLen k=evenLen (k+1) := by
-      rw [show 4*(2*k+4)-6=8*k+10 by omega]; unfold evenLen; ring
-    dsimp only at route
-    rw [el] at route
-    refine ⟨surround (2*k+4) p,?_,?_⟩
-    · simpa only [show 2*(k+1)+2=2*k+4 by omega] using route
-    · rw [surround,if_pos (by omega)]; rfl
+    obtain ⟨q,h,h0⟩ := ih
+    rw [show 2*k+2 = 2*(k+1) by ring] at h
+    rw [show 4*(k+1)^2+6*(k+1)+4 = 4*k^2+6*k+4+(8*(k+1)+2) by ring]
+    exact extend (by omega) h h0
 
 theorem even_lower (k : ℕ) : Covers (2*k+2) (4*k^2+6*k+4) := by
   obtain ⟨p,h,_⟩ := even_path k

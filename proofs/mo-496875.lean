@@ -1,85 +1,89 @@
 import OMAStatements.S_mo_496875
-import Mathlib
 
-namespace OMA.S_mo_496875
+open OMA.S_mo_496875
 
-lemma lit_mem {V : Type} {v : V → ℝ} (hv : IsValuation v) (l : Literal V) :
-    0 ≤ evalLiteral v l ∧ evalLiteral v l ≤ 1 := by
+namespace OMA.P_mo_496875
+
+lemma lit_nonneg {V : Type} {v : V → ℝ} (hv : IsValuation v) (l : Literal V) :
+    0 ≤ evalLiteral v l := by
   cases l with
-  | pos p => exact hv p
-  | neg q => have := hv q; unfold evalLiteral lukNeg; constructor <;> linarith [this.1, this.2]
+  | pos p => exact (hv p).1
+  | neg p =>
+    change 0 ≤ 1 - v p
+    linarith [(hv p).2]
 
-lemma clause_eq {V : Type} {v : V → ℝ} (hv : IsValuation v) (c : Clause V) :
-    evalClause v c = min 1 (clauseLinearSum v c) ∧ 0 ≤ clauseLinearSum v c := by
+lemma clause_formula {V : Type} {v : V → ℝ} (hv : IsValuation v) (c : Clause V) :
+    evalClause v c = min 1 (clauseLinearSum v c) := by
   induction c with
-  | nil => simp [evalClause, clauseLinearSum]
-  | cons a l ih =>
-    obtain ⟨h1, h2⟩ := ih
-    have ha := lit_mem hv a
-    have hs : clauseLinearSum v (a :: l) = evalLiteral v a + clauseLinearSum v l := by
-      simp [clauseLinearSum]
-    have he : evalClause v (a :: l) = lukOplus (evalLiteral v a) (evalClause v l) := by
-      simp [evalClause]
-    refine ⟨?_, by rw [hs]; linarith [ha.1]⟩
-    rw [he, hs, h1]
-    unfold lukOplus
-    rcases le_total 1 (clauseLinearSum v l) with h | h
-    · rw [min_eq_left h]
-      have : 1 ≤ evalLiteral v a + clauseLinearSum v l := by linarith [ha.1]
-      rw [min_eq_left (by linarith [ha.1]), min_eq_left this]
-    · rw [min_eq_right h]
+  | nil => norm_num [evalClause, clauseLinearSum]
+  | cons l c ih =>
+    change min 1 (evalLiteral v l + evalClause v c) =
+      min 1 (evalLiteral v l + clauseLinearSum v c)
+    rw [ih]
+    have h := lit_nonneg hv l
+    by_cases hc : clauseLinearSum v c ≤ 1
+    · rw [min_eq_right hc]
+    · rw [min_eq_left (le_of_not_ge hc)]
+      have h₁ : 1 ≤ evalLiteral v l + 1 := by linarith
+      have h₂ : 1 ≤ evalLiteral v l + clauseLinearSum v c := by linarith
+      rw [min_eq_left h₁, min_eq_left h₂]
 
-lemma conj_eq {V : Type} {v : V → ℝ} (hv : IsValuation v) :
-    ∀ (r : ℕ) (cs : Fin r → Clause V),
-      evalConj v cs = max 0 ((∑ j : Fin r, min 1 (clauseLinearSum v (cs j))) - ((r : ℝ) - 1)) ∧
-      (∑ j : Fin r, min 1 (clauseLinearSum v (cs j))) ≤ r := by
-  intro r
+lemma clause_bounds {V : Type} {v : V → ℝ} (hv : IsValuation v) (c : Clause V) :
+    0 ≤ evalClause v c ∧ evalClause v c ≤ 1 := by
+  induction c with
+  | nil => norm_num [evalClause]
+  | cons l c ih =>
+    change 0 ≤ min 1 (evalLiteral v l + evalClause v c) ∧
+      min 1 (evalLiteral v l + evalClause v c) ≤ 1
+    exact ⟨le_min (by norm_num) (add_nonneg (lit_nonneg hv l) ih.1), min_le_left _ _⟩
+
+lemma conj_formula {V : Type} {v : V → ℝ} (hv : IsValuation v) {r : ℕ}
+    (cs : Fin r → Clause V) :
+    evalConj v cs = max 0 ((∑ j : Fin r, evalClause v (cs j)) - ((r : ℝ) - 1)) := by
   induction r with
-  | zero => intro cs; simp [evalConj]
+  | zero => norm_num [evalConj]
   | succ r ih =>
-    intro cs
-    obtain ⟨h1, h2⟩ := ih (fun i => cs i.succ)
-    have hc := clause_eq hv (cs 0)
-    have hm : min 1 (clauseLinearSum v (cs 0)) ≤ 1 := min_le_left _ _
-    have hm0 : 0 ≤ min 1 (clauseLinearSum v (cs 0)) := le_min zero_le_one hc.2
-    have hsum : (∑ j : Fin (r+1), min 1 (clauseLinearSum v (cs j))) =
-        min 1 (clauseLinearSum v (cs 0)) + ∑ j : Fin r, min 1 (clauseLinearSum v (cs j.succ)) := by
-      rw [Fin.sum_univ_succ]
-    have hev : evalConj v cs = lukOdot (evalClause v (cs 0)) (evalConj v (fun i => cs i.succ)) := rfl
-    rw [hsum]
-    refine ⟨?_, by push_cast; linarith⟩
-    rw [hev, h1, hc.1]
-    unfold lukOdot
-    push_cast
-    set a := min 1 (clauseLinearSum v (cs 0))
-    set T := ∑ j : Fin r, min 1 (clauseLinearSum v (cs j.succ))
-    rcases le_total 0 (T - ((r:ℝ) - 1)) with h | h
-    · rw [max_eq_right h]
-      congr 1; ring
-    · rw [max_eq_left h]
-      rw [max_eq_left (by linarith), max_eq_left (by linarith)]
+    rw [Fin.sum_univ_succ, Nat.cast_succ]
+    change max 0 (evalClause v (cs 0) + evalConj v (fun i => cs i.succ) - 1) = _
+    rw [ih]
+    let a := evalClause v (cs 0)
+    let b := (∑ j : Fin r, evalClause v (cs j.succ)) - ((r : ℝ) - 1)
+    have ha : a ≤ 1 := (clause_bounds hv _).2
+    have hEq : (∑ j : Fin r, evalClause v (cs j.succ)) + a - ((r : ℝ) + 1 - 1) =
+      a + b - 1 := by dsimp [b]; ring
+    have hEq' : a + (∑ j : Fin r, evalClause v (cs j.succ)) - ((r : ℝ) + 1 - 1) =
+      a + b - 1 := by dsimp [b]; ring
+    change max 0 (a + max 0 b - 1) =
+      max 0 (a + (∑ j : Fin r, evalClause v (cs j.succ)) - ((r : ℝ) + 1 - 1))
+    rw [hEq']
+    by_cases hb : 0 ≤ b
+    · rw [max_eq_right hb]
+    · rw [max_eq_left (le_of_not_ge hb)]
+      have h₁ : a + 0 - 1 ≤ 0 := by linarith
+      have h₂ : a + b - 1 ≤ 0 := by linarith
+      rw [max_eq_left h₁, max_eq_left h₂]
 
-end OMA.S_mo_496875
+end OMA.P_mo_496875
 
-open OMA.S_mo_496875 in
+open OMA.P_mo_496875
+
 theorem OMA.solution : type_of% @OMA.S_mo_496875.main := by
   intro V r cs
   constructor
-  · rintro ⟨v, hv, hpos⟩
-    refine ⟨v, fun j => min 1 (clauseLinearSum v (cs j)), hv, ?_, ?_, ?_⟩
+  · rintro ⟨v, hv, hp⟩
+    refine ⟨v, fun j => evalClause v (cs j), hv, fun j => clause_bounds hv _, ?_, ?_⟩
     · intro j
-      exact ⟨le_min zero_le_one (clause_eq hv _).2, min_le_left _ _⟩
-    · intro j; exact min_le_right _ _
-    · obtain ⟨h1, _⟩ := conj_eq hv r cs
-      rw [h1] at hpos
-      rcases le_total 0 ((∑ j : Fin r, min 1 (clauseLinearSum v (cs j))) - ((r : ℝ) - 1)) with h | h
-      · rw [max_eq_right h] at hpos; exact hpos
-      · rw [max_eq_left h] at hpos; exact absurd hpos (lt_irrefl _)
-  · rintro ⟨x, y, hx, hy, hyl, hs⟩
-    refine ⟨x, hx, ?_⟩
-    obtain ⟨h1, _⟩ := conj_eq hx r cs
-    rw [h1]
-    have : (∑ j : Fin r, y j) ≤ ∑ j : Fin r, min 1 (clauseLinearSum x (cs j)) :=
-      Finset.sum_le_sum fun j _ => le_min (hy j).2 (hyl j)
-    exact lt_of_lt_of_le (by linarith) (le_max_right _ _)
-
+      change evalClause v (cs j) ≤ clauseLinearSum v (cs j)
+      rw [clause_formula hv]
+      exact min_le_right _ _
+    · rw [conj_formula hv] at hp
+      exact (lt_max_iff.mp hp).resolve_left (lt_irrefl 0)
+  · rintro ⟨v, y, hv, hy, hsum, hp⟩
+    refine ⟨v, hv, ?_⟩
+    rw [conj_formula hv]
+    have hle : (∑ j : Fin r, y j) ≤ ∑ j : Fin r, evalClause v (cs j) :=
+      Finset.sum_le_sum fun j _ => by
+        rw [clause_formula hv]
+        exact le_min (hy j).2 (hsum j)
+    exact lt_of_lt_of_le (by linarith : 0 < (∑ j : Fin r, evalClause v (cs j)) - ((r : ℝ) - 1))
+      (le_max_right _ _)

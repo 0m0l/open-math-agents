@@ -326,116 +326,6 @@ private lemma primeCost18 (J : ℕ) : 18*largePi (2*J+1) ≤ 4*J+4+18*262145 := 
 private def largeLoss (S : Finset ℕ) (J T : ℕ) : ℚ :=
   (largePi (2*J+1):ℚ) + (2:ℚ)^S.card*(1+2*(largePi T:ℚ)) + (J:ℚ)/T
 
-private lemma short_budget {S : Finset ℕ} (hS : oddFactors S) {J : ℕ}
-    (hj : 1000000 ≤ J) (hB : (∏ p ∈ S, p) ≤ 2*J+2) (hnine : S.card ≤ 9) :
-    largeLoss S J 128 < (J:ℚ)*largeCoefficient S := by
-  obtain ⟨h6,h7,h9⟩ := smallRankCosts hS hnine
-  obtain ⟨p7,p9⟩ := smallRankProduct hS hnine
-  have hJ0 : 0 ≤ (J:ℚ) := by positivity
-  have hJr : (1000000:ℚ) ≤ J := by exact_mod_cast hj
-  have cut : 4*(largePi (2*J+1):ℚ) ≤ 4*22000+(J:ℚ)+1 := by
-    exact_mod_cast primeCost16 J
-  unfold largeLoss
-  rw [show largePi 128=30 by decide +kernel]
-  by_cases hsmall : S.card ≤ 6
-  · apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (h6 hsmall) hJ0)
-    have powN : (2:ℕ)^S.card ≤ (2:ℕ)^6 := Nat.pow_le_pow_right (by decide) hsmall
-    have powQ : (2:ℚ)^S.card ≤ 64 := by exact_mod_cast powN
-    linarith
-  · by_cases hseven : S.card = 7
-    · apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (h7 hseven) hJ0)
-      have bp := (p7 hseven).trans hB
-      have hJ7 : (2400000:ℚ) ≤ J := by exact_mod_cast (show 2400000 ≤ J by omega)
-      rw [hseven]
-      linarith
-    · have he : 8 ≤ S.card := by omega
-      apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (h9 he) hJ0)
-      have bp := (p9 he).trans hB
-      have hJ8 : (55000000:ℚ) ≤ J := by exact_mod_cast (show 55000000 ≤ J by omega)
-      have cut18 : 18*(largePi (2*J+1):ℚ) ≤ 4*(J:ℚ)+4+18*262145 := by
-        exact_mod_cast primeCost18 J
-      have powN : (2:ℕ)^S.card ≤ (2:ℕ)^9 := Nat.pow_le_pow_right (by decide) hnine
-      have powQ : (2:ℚ)^S.card ≤ 512 := by exact_mod_cast powN
-      linarith
-
-private lemma high_budget {S : Finset ℕ} (hS : oddFactors S) {J : ℕ}
-    (hj : 1000000 ≤ J) (hB : (∏ p ∈ S, p) ≤ 2*J+2) (hten : 10 ≤ S.card) :
-    16*S.card ≤ J ∧ largeLoss S J (16*S.card) < (J:ℚ)*largeCoefficient S := by
-  let r := S.card
-  have hr : 10 ≤ r := hten
-  have hrpos : 0 < (r:ℚ) := by exact_mod_cast (show 0 < r by omega)
-  obtain ⟨t,ht⟩ := Nat.exists_eq_add_of_le hr
-  have hcard : S.card = 10+t := ht
-  obtain ⟨hprod,hrho⟩ := largeRankBounds t S hcard hS
-  rw [← ht] at hprod hrho
-  have hbase : 4*(r*8^r) ≤ J := by
-    have hb := hprod.trans hB
-    nlinarith only [hb]
-  have hbaseQ : 4*((r:ℚ)*(8:ℚ)^r) ≤ J := by exact_mod_cast hbase
-  have hJr : (1000000:ℚ) ≤ J := by exact_mod_cast hj
-  have hJ0 : 0 ≤ (J:ℚ) := by positivity
-  have h8 : 4 ≤ (8:ℕ)^r := by
-    have hh : (8:ℕ)^1 ≤ 8^r := Nat.pow_le_pow_right (by decide) (by omega)
-    omega
-  constructor
-  · change 16*r ≤ J
-    calc
-      16*r = 4*(r*4) := by ring
-      _ ≤ 4*(r*8^r) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left r h8)
-      _ ≤ J := hbase
-  · have hexp : (2:ℕ)^(3*r) = 8^r := by rw [pow_mul] <;> rfl
-    have cut := large_prime_cutoff (2*J+1) (3*r)
-    rw [hexp] at cut
-    have small := Nat.mul_le_mul_left (3*r) (largePi_le (8^r))
-    have cutN : 3*(r*largePi (2*J+1)) ≤ 4*J+2+3*(r*8^r) := by
-      nlinarith only [cut,small]
-    have cutQ : 3*((r:ℚ)*(largePi (2*J+1):ℚ)) ≤ 4*(J:ℚ)+2+3*((r:ℚ)*(8:ℚ)^r) := by
-      exact_mod_cast cutN
-    have pbound : (r:ℚ)*(largePi (2*J+1):ℚ) ≤ (8/5:ℚ)*J := by linarith
-    have hstep := pow4_big t
-    rw [← ht] at hstep
-    have hsmall : 1+2*largePi (16*r) ≤ 32*r+3 := by
-      have := largePi_le (16*r)
-      omega
-    have herrN : 100*r*2^r*(1+2*largePi (16*r)) ≤ J := calc
-      _ ≤ 100*r*2^r*(32*r+3) := Nat.mul_le_mul_left _ hsmall
-      _ = (r*2^r)*(100*(32*r+3)) := by ring
-      _ ≤ (r*2^r)*(4*4^r) := Nat.mul_le_mul_left _ hstep
-      _ = 4*(r*8^r) := by
-        rw [show (8:ℕ)^r = 2^r*4^r by rw [← mul_pow] <;> rfl]
-        ring
-      _ ≤ J := hbase
-    have herr : 100*(r:ℚ)*(2:ℚ)^r*(1+2*(largePi (16*r):ℚ)) ≤ J := by exact_mod_cast herrN
-    have main : (87/50:ℚ) ≤ (r:ℚ)*largeCoefficient S := by
-      unfold largeCoefficient
-      by_cases h3 : 3 ∈ S
-      · rw [if_pos h3]
-        nlinarith only [hrho]
-      · rw [if_neg h3]
-        nlinarith only [hrho]
-    apply lt_of_not_ge
-    intro hcontra
-    apply not_lt_of_ge (mul_le_mul_of_nonneg_left hcontra hrpos.le)
-    change (r:ℚ)*((largePi (2*J+1):ℚ)+(2:ℚ)^r*(1+2*(largePi (16*r):ℚ))+
-        (J:ℚ)/((16*r:ℕ):ℚ)) < (r:ℚ)*((J:ℚ)*largeCoefficient S)
-    have htail : (r:ℚ)*((J:ℚ)/((16*r:ℕ):ℚ)) = (J:ℚ)/16 := by
-      push_cast
-      field_simp [hrpos.ne'] <;> ring
-    have hm := mul_le_mul_of_nonneg_right main hJ0
-    nlinarith only [htail, hJr, pbound, herr, hm]
-
-/-- The fixed cutoff through rank nine and a linear cutoff thereafter
-make the sieve loss strictly smaller than the retained main term. -/
-theorem large_sieve_budget {S : Finset ℕ} {J : ℕ} (hJ : 1000000 ≤ J)
-    (hS : ∀ p ∈ S, 2 < p ∧ p.Prime) (hB : (∏ p ∈ S, p) ≤ 2*J+2) :
-    ∃ T : ℕ, 1 ≤ T ∧ T ≤ J ∧
-      (largePi (2*J+1):ℚ) + (2:ℚ)^S.card*(1+2*(largePi T:ℚ))+(J:ℚ)/T <
-      (J:ℚ)*(largeRho S*(29/50 + if 3 ∈ S then 2/9 else 0)) := by
-  by_cases h : S.card ≤ 9
-  · exact ⟨128,by decide,by omega,short_budget hS hJ hB h⟩
-  · have hh := high_budget hS hJ hB (by omega)
-    exact ⟨16*S.card,by omega,hh.1,hh.2⟩
-
 end A085265Sieve
 
 namespace A085265InclusionExclusion
@@ -538,23 +428,6 @@ theorem coprime_values_error_centered {α : Type*} (s : Finset α) (v : α → �
     simpa using sift_indicator ps x 1 hpair hp (fun p _ => Nat.coprime_one_left p)
   simpa only [hind, Nat.cast_one, div_one] using bound
 
-theorem coprime_count_error_centered (s : Finset ℕ) (ps : List ℕ) (X c E : ℚ)
-    (hpair : ps.Pairwise Nat.Coprime) (hp : ∀ p ∈ ps, Nat.Prime p)
-    (h : ∀ d : ℕ, d ∣ ps.prod →
-      |(∑ x ∈ s, if d ∣ x then (1:ℚ) else 0) - (X/d + c)| ≤ E) :
-    |(∑ x ∈ s, if ps.prod.Coprime x then (1:ℚ) else 0)
-        - (X * density ps + if ps = [] then c else 0)|
-      ≤ (2:ℚ)^ps.length * E :=
-  coprime_values_error_centered s id ps X c E hpair hp h
-
-theorem coprime_count_error (s : Finset ℕ) (ps : List ℕ) (X E : ℚ)
-    (hpair : ps.Pairwise Nat.Coprime) (hp : ∀ p ∈ ps, Nat.Prime p)
-    (h : ∀ d : ℕ, d ∣ ps.prod →
-      |(∑ x ∈ s, if d ∣ x then (1:ℚ) else 0) - X/d| ≤ E) :
-    |(∑ x ∈ s, if ps.prod.Coprime x then (1:ℚ) else 0) - X * density ps|
-      ≤ (2:ℚ)^ps.length * E := by
-  simpa using coprime_count_error_centered s ps X 0 E hpair hp (by simpa using h)
-
 end A085265InclusionExclusion
 
 namespace A085265InclusionExclusion
@@ -598,35 +471,6 @@ theorem residue_card (m J r : ℕ) (hm : 0 < m) (hr : r < m) :
     have he : i*m = j*m := by omega
     exact Nat.eq_of_mul_eq_mul_right hm he
   rw [hs, Finset.card_image_of_injective _ hf, Finset.card_range]
-
-/-- If the smaller representative is in the first half of a complete block and
-the larger in the second, their combined count differs from 2J/m by at most one.
-The residues here are indexed from zero, so x corresponds to the index j=x+1. -/
-theorem paired_residue_error (m J a b : ℕ) (hm : 0 < m) (hab : a < b) (hb : b < m)
-    (haHalf : 2*a ≤ m) (hbHalf : m ≤ 2*(b+1)) :
-    |(((Finset.range J).filter (fun x => x%m=a)).card : ℚ) +
-      (((Finset.range J).filter (fun x => x%m=b)).card : ℚ) - 2*J/m| ≤ 1 := by
-  rw [residue_card m J a hm (hab.trans hb), residue_card m J b hm hb]
-  let e : ℕ := (if a < J%m then 1 else 0) + (if b < J%m then 1 else 0)
-  have hrem := Nat.mod_lt J hm
-  have hsmall : 2*(J%m) ≤ (e+1)*m ∧ e*m ≤ 2*(J%m)+m := by
-    dsimp [e]
-    split_ifs <;> constructor <;> omega
-  let C := (J/m + if a < J%m then 1 else 0) + (J/m + if b < J%m then 1 else 0)
-  have hc : C = 2*(J/m)+e := by
-    dsimp [C,e]
-    omega
-  have hJ := Nat.div_add_mod' J m
-  have hlow : 2*J ≤ (C+1)*m := by rw [hc]; nlinarith [hsmall.1]
-  have hhigh : C*m ≤ 2*J+m := by rw [hc]; nlinarith [hsmall.2]
-  have low : 2*(J:ℚ) ≤ ((C:ℚ)+1)*(m:ℚ) := by exact_mod_cast hlow
-  have high : (C:ℚ)*(m:ℚ) ≤ 2*(J:ℚ)+(m:ℚ) := by exact_mod_cast hhigh
-  have hm' : (0:ℚ) < m := by exact_mod_cast hm
-  have h1 := (div_le_iff₀ hm').mpr low
-  have h2 : (C:ℚ)-1 ≤ 2*(J:ℚ)/(m:ℚ) :=
-    (le_div_iff₀ hm').mpr (by linarith)
-  have hfinal : |(C:ℚ)-2*(J:ℚ)/(m:ℚ)| ≤ 1 := abs_le.mpr ⟨by linarith, by linarith⟩
-  simpa only [C, Nat.cast_add] using hfinal
 
 end A085265InclusionExclusion
 
@@ -1093,50 +937,6 @@ theorem initial_candidates {S : Finset ℕ} (D : PrimeEnumeration S) (b J : ℕ)
     have := (abs_le.mp hh).1
     linarith
 
-theorem cover_candidates {S : Finset ℕ} (D : PrimeEnumeration S) {n b J : ℕ}
-    (hreg : ∀ p : ℕ, 2<p → p.Prime → (p∈S ↔ p^2 ∣ n))
-    (hb : b=1 ∨ b=2) (hfit : ∀ x<J, (2*x+b)^2<n)
-    (hupper : (n-1).sqrt ≤ 2*J+1) (hpar : ∀ x<J, ¬4 ∣ n-(2*x+b)^2)
-    (hnone : ¬ ∃ x<J, Squarefree (n-(2*x+b)^2)) :
-    candidateSet D.ps J b ⊆ ((largePrimeSet (2*J+1)) \ S).biUnion
-      (fun p => hitSet n p D.ps J b) := by
-  classical
-  intro x hx
-  obtain ⟨hr,hc⟩ := Finset.mem_filter.mp hx
-  have hlt := Finset.mem_range.mp hr
-  have hsq := hfit x hlt
-  have hbad : ¬Squarefree (n-(2*x+b)^2) := fun hh => hnone ⟨x,hlt,hh⟩
-  rw [Nat.squarefree_iff_prime_squarefree] at hbad
-  push_neg at hbad
-  obtain ⟨p,hp,hpd⟩ := hbad
-  have hd : p^2 ∣ n-(2*x+b)^2 := by simpa only [pow_two] using hpd
-  have h2 : 2<p := by
-    have := hp.two_le
-    by_contra! hh
-    have he : p=2 := by omega
-    exact hpar x hlt (by simpa [he] using hpd)
-  have hnmem : p∉S := by
-    intro hpS
-    have hpn := (hreg p h2 hp).mp hpS
-    have hdiff := Nat.dvd_sub hpn hd
-    have hback : n-(n-(2*x+b)^2)=(2*x+b)^2 := by omega
-    rw [hback] at hdiff
-    have hpk : p ∣ 2*x+b := by
-      have hh : p ∣ (2*x+b)*(2*x+b) :=
-        (Nat.dvd_mul_right p p).trans (by simpa only [pow_two] using hdiff)
-      exact (hp.dvd_mul.mp hh).elim id id
-    have hbprod : p ∣ D.ps.prod := by rw [D.product]; exact Finset.dvd_prod_of_mem id hpS
-    exact Nat.not_coprime_of_dvd_of_dvd hp.one_lt hbprod hpk hc
-  have ple := Nat.le_of_dvd (show 0<n-(2*x+b)^2 by omega) hd
-  have hroot : p ≤ (n-1).sqrt := Nat.le_sqrt'.mpr (by
-    have hk : 0<2*x+b := by rcases hb with rfl | rfl <;> omega
-    have := pow_pos hk 2
-    omega)
-  have hpmem : p∈largePrimeSet (2*J+1) := Finset.mem_filter.mpr
-    ⟨Finset.mem_range.mpr (by omega),h2,hp⟩
-  exact Finset.mem_biUnion.mpr ⟨p,Finset.mem_sdiff.mpr ⟨hpmem,hnmem⟩,
-    Finset.mem_filter.mpr ⟨hx,Nat.modEq_of_dvd' hsq.le hd⟩⟩
-
 end A085265InclusionExclusion
 
 namespace A085265Sieve
@@ -1290,10 +1090,6 @@ theorem interval (m x e : ℕ) (hmx : m ≤ x) (hxm : x ≤ 2 * m)
     card_sdiff_add_card_eq_card sub
   omega
 
-theorem double (m e : ℕ) (he : 0 < e) (hpow : 2 ^ e ≤ m + 1) :
-    oddPrimeCount (2*m) ≤ oddPrimeCount m + 2*m/e :=
-  interval m (2*m) e (by omega) le_rfl he hpow
-
 end A085265.DyadicPrimeCount
 
 namespace A085265.DyadicPrimeCount
@@ -1403,119 +1199,85 @@ private theorem smallCountTo605 : oddPrimeCount 605 ≤ 109 :=
   smallPrimeAdvanceUpper 576 29 104 5 0x40c107042c1030400113040c10004141030400100040c105
     smallCountTo576 (by decide +kernel)
 
-theorem base_605 : oddPrimeCount 605 ≤ 109 := smallCountTo605
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo611 : oddPrimeCount 611 ≤ 110 :=
   smallPrimeAdvanceUpper 605 6 109 1 0x100040c10d
     smallCountTo605 (by decide +kernel)
-
-theorem base_611 : oddPrimeCount 611 ≤ 110 := smallCountTo611
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo615 : oddPrimeCount 615 ≤ 111 :=
   smallPrimeAdvanceUpper 611 4 110 1 0x400103
     smallCountTo611 (by decide +kernel)
 
-theorem base_615 : oddPrimeCount 615 ≤ 111 := smallCountTo615
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo617 : oddPrimeCount 617 ≤ 112 :=
   smallPrimeAdvanceUpper 615 2 111 1 0x100
     smallCountTo615 (by decide +kernel)
-
-theorem base_617 : oddPrimeCount 617 ≤ 112 := smallCountTo617
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo629 : oddPrimeCount 629 ≤ 113 :=
   smallPrimeAdvanceUpper 617 12 112 1 0x400103041c105040c111
     smallCountTo617 (by decide +kernel)
 
-theorem base_629 : oddPrimeCount 629 ≤ 113 := smallCountTo629
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo641 : oddPrimeCount 641 ≤ 115 :=
   smallPrimeAdvanceUpper 629 12 113 2 0x4001030414107040c100
     smallCountTo629 (by decide +kernel)
-
-theorem base_641 : oddPrimeCount 641 ≤ 115 := smallCountTo641
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo651 : oddPrimeCount 651 ≤ 117 :=
   smallPrimeAdvanceUpper 641 10 115 2 0x100040c100042c103
     smallCountTo641 (by decide +kernel)
 
-theorem base_651 : oddPrimeCount 651 ≤ 117 := smallCountTo651
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo659 : oddPrimeCount 659 ≤ 119 :=
   smallPrimeAdvanceUpper 651 8 117 2 0x400105040c100
     smallCountTo651 (by decide +kernel)
-
-theorem base_659 : oddPrimeCount 659 ≤ 119 := smallCountTo659
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo671 : oddPrimeCount 671 ≤ 120 :=
   smallPrimeAdvanceUpper 659 12 119 1 0x4001030414117040c10b
     smallCountTo659 (by decide +kernel)
 
-theorem base_671 : oddPrimeCount 671 ≤ 120 := smallCountTo671
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo681 : oddPrimeCount 681 ≤ 122 :=
   smallPrimeAdvanceUpper 671 10 120 2 0x100040c100041c103
     smallCountTo671 (by decide +kernel)
-
-theorem base_681 : oddPrimeCount 681 ≤ 122 := smallCountTo681
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo699 : oddPrimeCount 699 ≤ 124 :=
   smallPrimeAdvanceUpper 681 18 122 2 0x10004141030434100040c1050444103
     smallCountTo681 (by decide +kernel)
 
-theorem base_699 : oddPrimeCount 699 ≤ 124 := smallCountTo699
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo731 : oddPrimeCount 731 ≤ 128 :=
   smallPrimeAdvanceUpper 699 32 124 4 0x400113040c1070400103045c105040c100041c1030414100040c111
     smallCountTo699 (by decide +kernel)
-
-theorem base_731 : oddPrimeCount 731 ≤ 128 := smallCountTo731
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo759 : oddPrimeCount 759 ≤ 133 :=
   smallPrimeAdvanceUpper 731 28 128 5 0x400103042c100040c1000414103041c100040c1050400103
     smallCountTo731 (by decide +kernel)
 
-theorem base_759 : oddPrimeCount 759 ≤ 133 := smallCountTo759
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo809 : oddPrimeCount 809 ≤ 139 :=
   smallPrimeAdvanceUpper 759 50 133 6 0x100041c1030434100040c1000414103044c10b040c1050400103041c10d040c1000444103042c105040c100
     smallCountTo759 (by decide +kernel)
-
-theorem base_809 : oddPrimeCount 809 ≤ 139 := smallCountTo809
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo841 : oddPrimeCount 841 ≤ 145 :=
   smallPrimeAdvanceUpper 809 32 139 6 0x4001030414113040c10004001030400100040c1070414103040011d
     smallCountTo809 (by decide +kernel)
 
-theorem base_841 : oddPrimeCount 841 ≤ 145 := smallCountTo841
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo881 : oddPrimeCount 881 ≤ 151 :=
   smallPrimeAdvanceUpper 841 40 145 6 0x40c105041c103045c100040c10004001030400105040c10b04341030414100040c100
     smallCountTo841 (by decide +kernel)
 
-theorem base_881 : oddPrimeCount 881 ≤ 151 := smallCountTo881
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo939 : oddPrimeCount 939 ≤ 158 :=
   smallPrimeAdvanceUpper 881 58 151 7 0x100040c100041c103044c105040c11d04441030414100040c100042c103041c100040c10d04141030400107040c1050400103
     smallCountTo881 (by decide +kernel)
-
-theorem base_939 : oddPrimeCount 939 ≤ 158 := smallCountTo939
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1003 : oddPrimeCount 1003 ≤ 167 :=
@@ -1527,8 +1289,6 @@ private theorem smallCountTo1017 : oddPrimeCount 1017 ≤ 169 :=
   smallPrimeAdvanceUpper 1003 14 167 2 0x103044c100040c1000414103
     smallCountTo1003 (by decide +kernel)
 
-theorem base_1017 : oddPrimeCount 1017 ≤ 169 := smallCountTo1017
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1081 : oddPrimeCount 1081 ≤ 179 :=
   smallPrimeAdvanceUpper 1017 64 169 10 0x400100040c10504341030400100040c1110400103041c105040c10004001030414107040c1000400103042c100040c11d04141030434117
@@ -1539,8 +1299,6 @@ private theorem smallCountTo1101 : oddPrimeCount 1101 ≤ 183 :=
   smallPrimeAdvanceUpper 1081 20 179 4 0x40c10504001030400100040c100041c103
     smallCountTo1081 (by decide +kernel)
 
-theorem base_1101 : oddPrimeCount 1101 ≤ 183 := smallCountTo1101
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1165 : oddPrimeCount 1165 ≤ 191 :=
   smallPrimeAdvanceUpper 1101 64 183 8 0x400105040c100042c1030414100040c1130400103041c100040c10b04141030444107040c105047c1030400100040c10d044c1030400105
@@ -1550,8 +1308,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo1199 : oddPrimeCount 1199 ≤ 195 :=
   smallPrimeAdvanceUpper 1165 34 191 4 0x103041c100040c105042c1030400107040c10004741030400105040c10b
     smallCountTo1165 (by decide +kernel)
-
-theorem base_1199 : oddPrimeCount 1199 ≤ 195 := smallCountTo1199
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1263 : oddPrimeCount 1263 ≤ 204 :=
@@ -1567,8 +1323,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo1359 : oddPrimeCount 1359 ≤ 216 :=
   smallPrimeAdvanceUpper 1327 32 216 0 0x40c10b047c103041c10d040c1110414103044c107040c105045c103
     smallCountTo1327 (by decide +kernel)
-
-theorem base_1359 : oddPrimeCount 1359 ≤ 216 := smallCountTo1359
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1423 : oddPrimeCount 1423 ≤ 223 :=
@@ -1589,8 +1343,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo1557 : oddPrimeCount 1557 ≤ 244 :=
   smallPrimeAdvanceUpper 1551 6 243 1 0x1000414103
     smallCountTo1551 (by decide +kernel)
-
-theorem base_1557 : oddPrimeCount 1557 ≤ 244 := smallCountTo1557
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1621 : oddPrimeCount 1621 ≤ 256 :=
@@ -1617,8 +1369,6 @@ private theorem smallCountTo1829 : oddPrimeCount 1829 ≤ 280 :=
   smallPrimeAdvanceUpper 1813 16 279 1 0x40c11704441030400105040c11f
     smallCountTo1813 (by decide +kernel)
 
-theorem base_1829 : oddPrimeCount 1829 ≤ 280 := smallCountTo1829
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo1893 : oddPrimeCount 1893 ≤ 289 :=
   smallPrimeAdvanceUpper 1829 64 280 9 0x400103041410b040c107044c103040012b040c1110414103042c100040c10504001030400100040c1000400103041c105040c100047c103
@@ -1638,8 +1388,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo2047 : oddPrimeCount 2047 ≤ 308 :=
   smallPrimeAdvanceUpper 2021 26 305 3 0x107040c1000400103044c105040c10004341030414117
     smallCountTo2021 (by decide +kernel)
-
-theorem base_2047 : oddPrimeCount 2047 ≤ 308 := smallCountTo2047
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo2111 : oddPrimeCount 2111 ≤ 317 :=
@@ -1670,8 +1418,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo2421 : oddPrimeCount 2421 ≤ 358 :=
   smallPrimeAdvanceUpper 2367 54 349 9 0x11704001030414100040c1000400103041c100040c10004141030400107040c10504741030400113040c10004a4103
     smallCountTo2367 (by decide +kernel)
-
-theorem base_2421 : oddPrimeCount 2421 ≤ 358 := smallCountTo2421
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo2485 : oddPrimeCount 2485 ≤ 366 :=
@@ -1717,8 +1463,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo2951 : oddPrimeCount 2951 ≤ 423 :=
   smallPrimeAdvanceUpper 2933 18 422 1 0x105040c10004441030414107040c10d
     smallCountTo2933 (by decide +kernel)
-
-theorem base_2951 : oddPrimeCount 2951 ≤ 423 := smallCountTo2951
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo3015 : oddPrimeCount 3015 ≤ 431 :=
@@ -1780,8 +1524,6 @@ private theorem smallCountTo3707 : oddPrimeCount 3707 ≤ 516 :=
   smallPrimeAdvanceUpper 3655 52 509 7 0x40c100041c1030414113040c1000400103040010d040c11d0414103041c100040c10504001030400107040c10b
     smallCountTo3655 (by decide +kernel)
 
-theorem base_3707 : oddPrimeCount 3707 ≤ 516 := smallCountTo3707
-
 set_option maxRecDepth 10000 in
 private theorem smallCountTo3771 : oddPrimeCount 3771 ≤ 524 :=
   smallPrimeAdvanceUpper 3707 64 516 8 0x40010304bc105040c10004f41030414100040c10704001030494100040c1130414103045c10b040c10504341030400135040c1000400103
@@ -1816,8 +1558,6 @@ set_option maxRecDepth 10000 in
 private theorem smallCountTo4095 : oddPrimeCount 4095 ≤ 563 :=
   smallPrimeAdvanceUpper 4091 4 562 1 0x400103
     smallCountTo4091 (by decide +kernel)
-
-theorem base_4095 : oddPrimeCount 4095 ≤ 563 := smallCountTo4095
 
 set_option maxRecDepth 10000 in
 private theorem smallCountTo4159 : oddPrimeCount 4159 ≤ 572 :=
@@ -2173,21 +1913,6 @@ namespace A085267.SameJ
 
 open Finset A085265.DyadicPrimeCount
 
-def bands : List (ℕ × ℕ × ℚ × ℚ) := [
-  (300,420,(183/500:ℚ),(96911/500000:ℚ)),
-  (421,599,(9/25:ℚ),(49013/250000:ℚ)),
-  (600,1023,(9/25:ℚ),(98959/500000:ℚ)),
-  (1024,2047,(7/20:ℚ),(199283/1000000:ℚ)),
-  (2048,4095,(73/250:ℚ),(200323/1000000:ℚ)),
-  (4096,8191,(3127/10000:ℚ),(41/200:ℚ)),
-  (8192,16383,(3103/10000:ℚ),(41/200:ℚ)),
-  (16384,32767,(2981/10000:ℚ),(41/200:ℚ)),
-  (32768,65535,(353/1250:ℚ),(41/200:ℚ)),
-  (65536,131071,(2663/10000:ℚ),(41/200:ℚ)),
-  (131072,262143,(627/2500:ℚ),(41/200:ℚ)),
-  (262144,524287,(1183/5000:ℚ),(41/200:ℚ)),
-  (524288,1000000,(559/2500:ℚ),(41/200:ℚ))]
-
 private theorem count_mono {u v : ℕ} (h : u ≤ v) : oddPrimeCount u ≤ oddPrimeCount v := by
   apply Finset.card_le_card
   intro p hp
@@ -2216,70 +1941,6 @@ private theorem dyadic_step (J e : ℕ) (he : 0 < e) (hp : 2^e ≤ J+2) :
     oddPrimeCount (2*J+1) ≤ oddPrimeCount (2*(J/2)+1) + (2*J+1)/e := by
   have est := A085265.DyadicPrimeCount.interval (J+1) (2*J+1) e (by omega) (by omega) he hp
   exact est.trans (Nat.add_le_add_right (odd_half J) _)
-
-private theorem band_300 (J : ℕ) (hlo : 300 ≤ J) (hhi : J ≤ 420) :
-    (oddPrimeCount (2*J+1) : ℚ) ≤ (183/500:ℚ)*(J:ℚ) := by
-  by_cases he_302 : J ≤ 302
-  · exact from_seed (lo:=300) (x:=605) (cnt:=109) (num:=183) (den:=500) (by omega) (by omega) base_605 (by decide) (by decide)
-  by_cases he_305 : J ≤ 305
-  · exact from_seed (lo:=303) (x:=611) (cnt:=110) (num:=183) (den:=500) (by omega) (by omega) base_611 (by decide) (by decide)
-  by_cases he_307 : J ≤ 307
-  · exact from_seed (lo:=306) (x:=615) (cnt:=111) (num:=183) (den:=500) (by omega) (by omega) base_615 (by decide) (by decide)
-  by_cases he_308 : J ≤ 308
-  · exact from_seed (lo:=308) (x:=617) (cnt:=112) (num:=183) (den:=500) (by omega) (by omega) base_617 (by decide) (by decide)
-  by_cases he_314 : J ≤ 314
-  · exact from_seed (lo:=309) (x:=629) (cnt:=113) (num:=183) (den:=500) (by omega) (by omega) base_629 (by decide) (by decide)
-  by_cases he_320 : J ≤ 320
-  · exact from_seed (lo:=315) (x:=641) (cnt:=115) (num:=183) (den:=500) (by omega) (by omega) base_641 (by decide) (by decide)
-  by_cases he_325 : J ≤ 325
-  · exact from_seed (lo:=321) (x:=651) (cnt:=117) (num:=183) (den:=500) (by omega) (by omega) base_651 (by decide) (by decide)
-  by_cases he_329 : J ≤ 329
-  · exact from_seed (lo:=326) (x:=659) (cnt:=119) (num:=183) (den:=500) (by omega) (by omega) base_659 (by decide) (by decide)
-  by_cases he_335 : J ≤ 335
-  · exact from_seed (lo:=330) (x:=671) (cnt:=120) (num:=183) (den:=500) (by omega) (by omega) base_671 (by decide) (by decide)
-  by_cases he_340 : J ≤ 340
-  · exact from_seed (lo:=336) (x:=681) (cnt:=122) (num:=183) (den:=500) (by omega) (by omega) base_681 (by decide) (by decide)
-  by_cases he_349 : J ≤ 349
-  · exact from_seed (lo:=341) (x:=699) (cnt:=124) (num:=183) (den:=500) (by omega) (by omega) base_699 (by decide) (by decide)
-  by_cases he_365 : J ≤ 365
-  · exact from_seed (lo:=350) (x:=731) (cnt:=128) (num:=183) (den:=500) (by omega) (by omega) base_731 (by decide) (by decide)
-  by_cases he_379 : J ≤ 379
-  · exact from_seed (lo:=366) (x:=759) (cnt:=133) (num:=183) (den:=500) (by omega) (by omega) base_759 (by decide) (by decide)
-  by_cases he_404 : J ≤ 404
-  · exact from_seed (lo:=380) (x:=809) (cnt:=139) (num:=183) (den:=500) (by omega) (by omega) base_809 (by decide) (by decide)
-  exact from_seed (lo:=405) (x:=841) (cnt:=145) (num:=183) (den:=500) (by omega) (by omega) base_841 (by decide) (by decide)
-
-private theorem band_421 (J : ℕ) (hlo : 421 ≤ J) (hhi : J ≤ 599) :
-    (oddPrimeCount (2*J+1) : ℚ) ≤ (9/25:ℚ)*(J:ℚ) := by
-  by_cases he_440 : J ≤ 440
-  · exact from_seed (lo:=421) (x:=881) (cnt:=151) (num:=9) (den:=25) (by omega) (by omega) base_881 (by decide) (by decide)
-  by_cases he_469 : J ≤ 469
-  · exact from_seed (lo:=441) (x:=939) (cnt:=158) (num:=9) (den:=25) (by omega) (by omega) base_939 (by decide) (by decide)
-  by_cases he_508 : J ≤ 508
-  · exact from_seed (lo:=470) (x:=1017) (cnt:=169) (num:=9) (den:=25) (by omega) (by omega) base_1017 (by decide) (by decide)
-  by_cases he_550 : J ≤ 550
-  · exact from_seed (lo:=509) (x:=1101) (cnt:=183) (num:=9) (den:=25) (by omega) (by omega) base_1101 (by decide) (by decide)
-  exact from_seed (lo:=551) (x:=1199) (cnt:=195) (num:=9) (den:=25) (by omega) (by omega) base_1199 (by decide) (by decide)
-
-private theorem band_600 (J : ℕ) (hlo : 600 ≤ J) (hhi : J ≤ 1023) :
-    (oddPrimeCount (2*J+1) : ℚ) ≤ (9/25:ℚ)*(J:ℚ) := by
-  by_cases he_679 : J ≤ 679
-  · exact from_seed (lo:=600) (x:=1359) (cnt:=216) (num:=9) (den:=25) (by omega) (by omega) base_1359 (by decide) (by decide)
-  by_cases he_778 : J ≤ 778
-  · exact from_seed (lo:=680) (x:=1557) (cnt:=244) (num:=9) (den:=25) (by omega) (by omega) base_1557 (by decide) (by decide)
-  by_cases he_914 : J ≤ 914
-  · exact from_seed (lo:=779) (x:=1829) (cnt:=280) (num:=9) (den:=25) (by omega) (by omega) base_1829 (by decide) (by decide)
-  exact from_seed (lo:=915) (x:=2047) (cnt:=308) (num:=9) (den:=25) (by omega) (by omega) base_2047 (by decide) (by decide)
-
-private theorem band_1024 (J : ℕ) (hlo : 1024 ≤ J) (hhi : J ≤ 2047) :
-    (oddPrimeCount (2*J+1) : ℚ) ≤ (7/20:ℚ)*(J:ℚ) := by
-  by_cases he_1210 : J ≤ 1210
-  · exact from_seed (lo:=1024) (x:=2421) (cnt:=358) (num:=7) (den:=20) (by omega) (by omega) base_2421 (by decide) (by decide)
-  by_cases he_1475 : J ≤ 1475
-  · exact from_seed (lo:=1211) (x:=2951) (cnt:=423) (num:=7) (den:=20) (by omega) (by omega) base_2951 (by decide) (by decide)
-  by_cases he_1853 : J ≤ 1853
-  · exact from_seed (lo:=1476) (x:=3707) (cnt:=516) (num:=7) (den:=20) (by omega) (by omega) base_3707 (by decide) (by decide)
-  exact from_seed (lo:=1854) (x:=4095) (cnt:=563) (num:=7) (den:=20) (by omega) (by omega) base_4095 (by decide) (by decide)
 
 private theorem band_2048 (J : ℕ) (hlo : 2048 ≤ J) (hhi : J ≤ 4095) :
     (oddPrimeCount (2*J+1) : ℚ) ≤ (73/250:ℚ)*(J:ℚ) := by
@@ -2401,56 +2062,6 @@ private theorem band_524288 (J : ℕ) (hlo : 524288 ≤ J) (hhi : J ≤ 1000000)
   have lowQ : (524288 : ℚ) ≤ J := by exact_mod_cast hlo
   linarith only [stepQ, previous, divQ, halfQ, lowQ]
 
-private theorem all_bands : ∀ b ∈ bands, ∀ J : ℕ, b.1 ≤ J → J ≤ b.2.1 →
-    (oddPrimeCount (2*J+1) : ℚ) ≤ b.2.2.1*(J:ℚ) := by
-  unfold bands
-  refine List.forall_mem_cons.mpr ⟨band_300, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_421, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_600, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_1024, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_2048, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_4096, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_8192, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_16384, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_32768, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_65536, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_131072, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_262144, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨band_524288, ?_⟩
-  simp
-
-theorem prime_count_le {lo hi J : ℕ} {alpha recip : ℚ}
-    (hband : (lo,hi,alpha,recip) ∈ bands) (hlo : lo ≤ J) (hhi : J ≤ hi) :
-    (oddPrimeCount (2*J+1) : ℚ) ≤ alpha*(J:ℚ) := all_bands _ hband J hlo hhi
-
-theorem band_exists {J : ℕ} (hlo : 300 ≤ J) (hhi : J ≤ 1000000) :
-    ∃ (lo hi : ℕ) (alpha recip : ℚ), (lo,hi,alpha,recip) ∈ bands ∧ lo ≤ J ∧ J ≤ hi := by
-  by_cases until_420 : J ≤ 420
-  · exact ⟨300,420,(183/500:ℚ),(96911/500000:ℚ),by unfold bands; exact (List.Mem.head _),by omega,by omega⟩
-  by_cases until_599 : J ≤ 599
-  · exact ⟨421,599,(9/25:ℚ),(49013/250000:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.head _)),by omega,by omega⟩
-  by_cases until_1023 : J ≤ 1023
-  · exact ⟨600,1023,(9/25:ℚ),(98959/500000:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))),by omega,by omega⟩
-  by_cases until_2047 : J ≤ 2047
-  · exact ⟨1024,2047,(7/20:ℚ),(199283/1000000:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))),by omega,by omega⟩
-  by_cases until_4095 : J ≤ 4095
-  · exact ⟨2048,4095,(73/250:ℚ),(200323/1000000:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))),by omega,by omega⟩
-  by_cases until_8191 : J ≤ 8191
-  · exact ⟨4096,8191,(3127/10000:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))),by omega,by omega⟩
-  by_cases until_16383 : J ≤ 16383
-  · exact ⟨8192,16383,(3103/10000:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))),by omega,by omega⟩
-  by_cases until_32767 : J ≤ 32767
-  · exact ⟨16384,32767,(2981/10000:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))),by omega,by omega⟩
-  by_cases until_65535 : J ≤ 65535
-  · exact ⟨32768,65535,(353/1250:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))),by omega,by omega⟩
-  by_cases until_131071 : J ≤ 131071
-  · exact ⟨65536,131071,(2663/10000:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))),by omega,by omega⟩
-  by_cases until_262143 : J ≤ 262143
-  · exact ⟨131072,262143,(627/2500:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))))),by omega,by omega⟩
-  by_cases until_524287 : J ≤ 524287
-  · exact ⟨262144,524287,(1183/5000:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))))))))))),by omega,by omega⟩
-  exact ⟨524288,1000000,(559/2500:ℚ),(41/200:ℚ),by unfold bands; exact (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))))))))))))),by omega,by omega⟩
-
 end A085267.SameJ
 
 /-! Same-parameter prime-square costs in the intermediate A085265 and A085267 sieve. -/
@@ -2538,15 +2149,6 @@ private theorem active_recip_of_hi {J H T : ℕ} (hJ : J ≤ H) (hT : 2*H < (T+1
     omega
   exact mem_filter.mpr ⟨mem_range.mpr (by omega), (mem_filter.mp hmem).2⟩
 
-theorem active_recip_420 {J : ℕ} (h : J ≤ 420) : recip (active J) ≤ 96911/500000 :=
-  (active_recip_of_hi (T := 28) h (by decide)).trans (by decide +kernel)
-
-theorem active_recip_599 {J : ℕ} (h : J ≤ 599) : recip (active J) ≤ 49013/250000 :=
-  (active_recip_of_hi (T := 34) h (by decide)).trans (by decide +kernel)
-
-theorem active_recip_1023 {J : ℕ} (h : J ≤ 1023) : recip (active J) ≤ 98959/500000 :=
-  (active_recip_of_hi (T := 45) h (by decide)).trans (by decide +kernel)
-
 theorem active_recip_2047 {J : ℕ} (h : J ≤ 2047) : recip (active J) ≤ 199283/1000000 :=
   (active_recip_of_hi (T := 63) h (by decide)).trans (by decide +kernel)
 
@@ -2629,29 +2231,6 @@ theorem active_recip_global (J : ℕ) : recip (active J) ≤ 41/200 := by
 end A085265.SameJ
 
 namespace A085267.SameJ
-
-private theorem reciprocal_bands :
-    ∀ b ∈ bands, ∀ J : ℕ, J ≤ b.2.1 →
-      A085265.SameJ.recip (A085265.SameJ.active J) ≤ b.2.2.2 := by
-  unfold bands
-  refine List.forall_mem_cons.mpr ⟨fun _ h => A085265.SameJ.active_recip_420 h, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun _ h => A085265.SameJ.active_recip_599 h, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun _ h => A085265.SameJ.active_recip_1023 h, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun _ h => A085265.SameJ.active_recip_2047 h, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun _ h => A085265.SameJ.active_recip_4095 h, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  refine List.forall_mem_cons.mpr ⟨fun J _ => A085265.SameJ.active_recip_global J, ?_⟩
-  simp
-
-theorem active_recip_le {lo hi J : ℕ} {α R : ℚ} (hb : (lo,hi,α,R) ∈ bands)
-    (_hl : lo ≤ J) (hh : J ≤ hi) : A085265.SameJ.recip (A085265.SameJ.active J) ≤ R :=
-  reciprocal_bands _ hb J hh
 
 end A085267.SameJ
 
@@ -2820,53 +2399,9 @@ end A085265Sieve
 
 namespace A085265Sieve
 
-theorem exclude_one_thirteen {n k : ℕ} (hk : 0 < k) (hkn : k^2 < n)
-    (hs : Squarefree (n-k^2)) : n ≠ 1 ∧ n ≠ 13 := by
-  have hk₁ : 0 < k^2 := pow_pos hk 2
-  refine ⟨by omega,?_⟩
-  rintro rfl
-  have hsmall : k < 4 := by
-    by_contra! h
-    have := Nat.pow_le_pow_left h 2
-    omega
-  have table : ∀ j : Fin 4, 0 < j.val → ¬ Squarefree (13-j.val^2) := by decide +kernel
-  exact table ⟨k,hsmall⟩ hk hs
-
 end A085265Sieve
 
 namespace A085265Sieve
-
-private lemma level_budget_small {S : Finset ℕ} (hS : oddFactors S) {J k : ℕ}
-    (hkJ : 100*(k+300000) < J) (hB : (∏ p ∈ S, p) ≤ 2*J+2) (hnine : S.card ≤ 9) :
-    (k:ℚ) + largeLoss S J 128 < (J:ℚ)*largeCoefficient S := by
-  obtain ⟨h6,h7,h9⟩ := smallRankCosts hS hnine
-  obtain ⟨p7,p9⟩ := smallRankProduct hS hnine
-  have hJ0 : 0 ≤ (J:ℚ) := by positivity
-  have hkQ : (100:ℚ)*((k:ℚ)+300000) < J := by exact_mod_cast hkJ
-  have cut : 4*(largePi (2*J+1):ℚ) ≤ 4*22000+(J:ℚ)+1 := by
-    exact_mod_cast primeCost16 J
-  unfold largeLoss
-  rw [show largePi 128=30 by decide +kernel]
-  by_cases hsmall : S.card ≤ 6
-  · apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (h6 hsmall) hJ0)
-    have powN : (2:ℕ)^S.card ≤ (2:ℕ)^6 := Nat.pow_le_pow_right (by decide) hsmall
-    have powQ : (2:ℚ)^S.card ≤ 64 := by exact_mod_cast powN
-    linarith
-  · by_cases hseven : S.card = 7
-    · apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (h7 hseven) hJ0)
-      have bp := (p7 hseven).trans hB
-      have hJ7 : (2400000:ℚ) ≤ J := by exact_mod_cast (show 2400000 ≤ J by omega)
-      rw [hseven]
-      linarith
-    · have he : 8 ≤ S.card := by omega
-      apply lt_of_lt_of_le _ (mul_le_mul_of_nonneg_left (h9 he) hJ0)
-      have bp := (p9 he).trans hB
-      have hJ8 : (55000000:ℚ) ≤ J := by exact_mod_cast (show 55000000 ≤ J by omega)
-      have cut18 : 18*(largePi (2*J+1):ℚ) ≤ 4*(J:ℚ)+4+18*262145 := by
-        exact_mod_cast primeCost18 J
-      have powN : (2:ℕ)^S.card ≤ (2:ℕ)^9 := Nat.pow_le_pow_right (by decide) hnine
-      have powQ : (2:ℚ)^S.card ≤ 512 := by exact_mod_cast powN
-      linarith
 
 private lemma level_budget_large {S : Finset ℕ} (hS : oddFactors S) {J k : ℕ}
     (hj : 1000000 ≤ J) (hkJ : 15*k^2 < J) (hB : (∏ p ∈ S, p) ≤ 2*J+2) (hten : 10 ≤ S.card) :
@@ -2951,43 +2486,11 @@ private lemma level_budget_large {S : Finset ℕ} (hS : oddFactors S) {J k : ℕ
     have hm := mul_le_mul_of_nonneg_right main hJ0
     nlinarith only [htail, hJr, pbound, herr, hm, margin]
 
-theorem large_sieve_budget_level {S : Finset ℕ} {J k : ℕ} (hJ : 1000000 ≤ J)
-    (hlin : 100*(k+300000) < J) (hquad : 15*k^2 < J)
-    (hS : ∀ p ∈ S, 2 < p ∧ p.Prime) (hB : (∏ p ∈ S, p) ≤ 2*J+2) :
-    ∃ T : ℕ, 1 ≤ T ∧ T ≤ J ∧
-      (k:ℚ) + ((largePi (2*J+1):ℚ) + (2:ℚ)^S.card*(1+2*(largePi T:ℚ))+(J:ℚ)/T) <
-      (J:ℚ)*(largeRho S*(29/50 + if 3 ∈ S then 2/9 else 0)) := by
-  by_cases h : S.card ≤ 9
-  · exact ⟨128,by decide,by omega,level_budget_small hS hlin hB h⟩
-  · have hh := level_budget_large hS hJ hquad hB (by omega)
-    exact ⟨16*S.card,by omega,hh.1,hh.2⟩
-
 end A085265Sieve
 
 namespace A085265InclusionExclusion
 
 open A085265Sieve
-
-theorem level_count_of_cover {n J b g k : ℕ} {S : Finset ℕ} (D : PrimeEnumeration S)
-    (hJ : 1000000 ≤ J)
-    (hlin : 100*(k+300000) < J) (hquad : 15*k^2 < J) (hb : b=1 ∨ b=2) (hS : ∀ p ∈ S, 2<p ∧ p.Prime)
-    (hreg : ∀ p : ℕ, 2<p → p.Prime → (p∈S ↔ p^2∣n))
-    (hB : (∏ p ∈ S,p) ≤ 2*J+2)
-    (hcover : (candidateSet D.ps J b).card ≤ g +
-      ∑ p ∈ (largePrimeSet (2*J+1)) \ S, (hitSet n p D.ps J b).card) : k < g := by
-  classical
-  obtain ⟨T,hT,_,budget⟩ := large_sieve_budget_level hJ hlin hquad hS hB
-  have hb2 : b ≤ 2 := by rcases hb with rfl | rfl <;> omega
-  have loss := large_hit_total (J:=J) D hT hS hreg hb2
-  have initial := initial_candidates D b J hS hb
-  have error := error_le_pow S.card
-  have hc : ((candidateSet D.ps J b).card:ℚ) ≤ (g:ℚ) +
-      ∑ p ∈ (largePrimeSet (2*J+1)) \ S, ((hitSet n p D.ps J b).card:ℚ) := by
-    exact_mod_cast hcover
-  have combined := hc.trans (add_le_add (le_refl (g : ℚ)) loss)
-  have strict : (k:ℚ) < g := by
-    by_cases h3 : 3∈S <;> simp only [h3,if_true,if_false] at combined budget <;> nlinarith
-  exact_mod_cast strict
 
 /-- A retained index either gives a squarefree remainder or belongs to a
 prime-square hit. The union bound therefore controls the lost cardinality. -/
@@ -3120,96 +2623,6 @@ end A085265InclusionExclusion
 
 namespace A085265Sieve
 open OMA.S_oeis_a085264
-theorem large_input_gt100 {n : ℕ} (hn : 0<n) (hbig : 2000002^2 < n) :
-    100 < representations n := by
-  classical
-  let u := (n-1).sqrt
-  let e : ℕ := if 4 ∣ n then 1 else 0
-  let b : ℕ := if 4 ∣ n then 1 else 2
-  let J := (u+e)/2
-  let S := (Finset.range (n+1)).filter (fun p => 2<p ∧ p.Prime ∧ p^2∣n)
-  have hupper : (n-1).sqrt ≤ 2*J+1 := by change u ≤ 2*((u+e)/2)+1; omega
-  have hb : b=1 ∨ b=2 := by unfold b; split <;> simp
-  have hfit (x : ℕ) (hx : x<J) : (2*x+b)^2 < n := by
-    have hku : 2*x+b ≤ u := by
-      by_cases hc : 4∣n <;> simp only [J,b,e,hc,if_true,if_false] at hx ⊢ <;> omega
-    have hs := Nat.le_sqrt'.mp hku
-    omega
-  have hS : ∀ p ∈ S, 2<p ∧ p.Prime := by
-    intro p hp
-    obtain ⟨_,hl,pp,_⟩ := Finset.mem_filter.mp hp
-    exact ⟨hl,pp⟩
-  have hreg (p : ℕ) (hl : 2<p) (pp : p.Prime) : p∈S ↔ p^2∣n := by
-    constructor
-    · exact fun hp => (Finset.mem_filter.mp hp).2.2.2
-    · intro hp
-      have hpn : p ∣ n := (show p ∣ p^2 by simp [pow_two]).trans hp
-      have := Nat.le_of_dvd hn hpn
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hl,pp,hp⟩
-  have hd := square_product_dvd n S (fun p hp => ⟨(hS p hp).2,(Finset.mem_filter.mp hp).2.2.2⟩)
-  have hB : (∏ p ∈ S,p) ≤ 2*J+2 := by
-    have hsq := Nat.le_of_dvd hn hd
-    have hn' : n ≤ (u+1)^2 := by
-      have := Nat.lt_succ_sqrt' (n-1)
-      change n-1 < (u+1)^2 at this
-      omega
-    have hbu : (∏ p ∈ S,p) ≤ u+1 := by
-      by_contra! hh
-      have hbig := Nat.pow_le_pow_left (show u+2 ≤ ∏ p ∈ S,p by omega) 2
-      nlinarith
-    change u ≤ 2*J+1 at hupper
-    omega
-  have hpar (x : ℕ) (hx : x<J) : ¬4∣n-(2*x+b)^2 := by
-    intro hbad
-    have hlt := hfit x hx
-    by_cases hc : 4∣n
-    · have hs := Nat.dvd_sub hc hbad
-      rw [show n-(n-(2*x+b)^2)=(2*x+b)^2 by omega] at hs
-      have hb' : b=1 := by simp [b,hc]
-      rw [hb',show (2*x+1)^2=4*(x*(x+1))+1 by ring] at hs
-      omega
-    · have hb' : b=2 := by simp [b,hc]
-      have hs : 4 ∣ (2*x+b)^2 := ⟨(x+1)^2,by rw [hb']; ring⟩
-      exact hc (by simpa only [Nat.sub_add_cancel hlt.le] using dvd_add hbad hs)
-  have hN : n ≤ (u+1)^2 := by
-    have h := Nat.lt_succ_sqrt' (n-1)
-    change n-1 < (u+1)^2 at h
-    omega
-  have hJ : 1000000 ≤ J := by
-    by_contra! hs
-    have hlen : u+1 ≤ 2000002 := by
-      change u ≤ 2*J+1 at hupper
-      omega
-    have hbound := hN.trans (Nat.pow_le_pow_left hlen 2)
-    omega
-  obtain ⟨D⟩ := A085265InclusionExclusion.prime_enumeration S hS
-  have hcover := A085265InclusionExclusion.candidate_card_le_good_add_hits D hreg hb hfit hupper hpar
-  have hg := A085265InclusionExclusion.level_count_100 D hJ hb hS hreg hB hcover
-  let good := (Finset.range J).filter fun x => Squarefree (n-(2*x+b)^2)
-  let roots := (Finset.range (n.sqrt + 1)).filter fun w =>
-    0 < w ∧ w^2 < n ∧ Squarefree (n-w^2)
-  let emb : ℕ ↪ ℕ := ⟨fun x => 2*x+b, by
-    intro x y h
-    change 2*x+b = 2*y+b at h
-    omega⟩
-  have sub : good.map emb ⊆ roots := by
-    intro w hw
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_map.mp hw
-    obtain ⟨hxr,hs⟩ := Finset.mem_filter.mp hx
-    have hsq := hfit x (Finset.mem_range.mp hxr)
-    have hsqrt : 2*x+b ≤ n.sqrt := Nat.le_sqrt'.mpr hsq.le
-    change 2*x+b ∈ (Finset.range (n.sqrt + 1)).filter _
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega, hsq, hs⟩
-  have heq : roots.card = representations n := by
-    unfold representations
-    apply congrArg Finset.card
-    ext w
-    simp only [roots, Finset.mem_filter]
-  have hle : good.card ≤ representations n := by
-    simpa only [Finset.card_map, heq] using (Finset.card_le_card sub)
-  change 100 < good.card at hg
-  omega
-
 theorem input_gt100_of_medium
     (hmedium : ∀ {n J b g : ℕ} {S : Finset ℕ}
       (D : A085265InclusionExclusion.PrimeEnumeration S),

@@ -1,19 +1,11 @@
 import OMAStatements.S_mo_299405
-import Mathlib
-
-/-!
-Each term is log(exp(-x^2/2)) - log(sqrt(2π)) = -x^2/2 - log(sqrt(2π)); summing gives the identity.
--/
+lemma log_density (y : ℝ) : Real.log (OMA.S_mo_299405.density y) = -y^2/2 - Real.log (Real.sqrt (2*Real.pi)) := by
+  rw [OMA.S_mo_299405.density, Real.log_div (Real.exp_ne_zero _) (by positivity), Real.log_exp]
 
 theorem OMA.solution : type_of% @OMA.S_mo_299405.main := by
   intro n x
-  have hs : Real.sqrt (2*Real.pi) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-  have h : ∀ i, Real.log (OMA.S_mo_299405.density (x i)) =
-      -Real.log (Real.sqrt (2*Real.pi)) - (x i)^2/2 := by
-    intro i
-    unfold OMA.S_mo_299405.density
-    rw [Real.log_div (Real.exp_pos _).ne' hs, Real.log_exp]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ, ih, log_density, Nat.cast_succ]
     ring
-  rw [Finset.sum_congr rfl (fun i _ => h i), Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, ← Finset.sum_div]
-  ring

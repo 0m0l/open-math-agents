@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_152288
 
+-- Based on the Lean proof by @simondev-yt-bot in PR #58572.
+
 namespace OMA.MO152288
 
 open Finset
@@ -90,11 +92,6 @@ theorem sum_inv_ne_int_of_two_divisors {ι : Type*} [DecidableEq ι]
   have hb := norm_sum_union_lt_right hs f hbig hsmall
   exact (not_lt_of_ge (padicNorm.of_int (p := p) z)) (by simpa only [f, hz] using hb)
 
-end OMA.MO152288
-
-namespace OMA.MO152288
-
-open Finset
 
 theorem odd_step {N a b : ℕ} (hN : 2 ≤ N) (ha : 0 < a) (hb : b % 2 = 1) :
     ¬ ∃ z : ℤ, ∑ i ∈ Finset.range N, 1 / ((a + b * i : ℕ) : ℚ) = (z : ℚ) := by
@@ -167,23 +164,18 @@ theorem odd_step {N a b : ℕ} (hN : 2 ≤ N) (ha : 0 < a) (hb : b % 2 = 1) :
   · exact hno_tie hij hu heq rfl
   · exact hno_tie hij (mem_of_mem_erase hi) rfl heq
 
-end OMA.MO152288
-
-namespace OMA.MO152288
-
-open Finset
 
 private def harmonicTail (i : ℕ) : ℚ :=
   if 2 ≤ i then 1 / i else 0
 
-private theorem harmonic_tail_bound (n : ℕ) (hn : 15 ≤ n) :
-    ∑ i ∈ range n, harmonicTail i ≤ (11 / 63 : ℚ) * ((n : ℚ) - 2) := by
+private theorem harmonic_tail_bound (n : ℕ) (hn : 16 ≤ n) :
+    ∑ i ∈ range n, harmonicTail i ≤ ((n : ℚ) - 2) / 6 := by
   induction n, hn using Nat.le_induction with
   | base => norm_num [Finset.sum_range_succ, harmonicTail]
   | succ n hn ih =>
-    have hnq : (15 : ℚ) ≤ (n : ℚ) := by exact_mod_cast hn
-    have hnext : harmonicTail n ≤ (11 / 63 : ℚ) := by
-      rw [harmonicTail, if_pos (by omega), div_le_iff₀ (by positivity)]
+    have hnq : (16 : ℚ) ≤ n := by exact_mod_cast hn
+    have hnext : harmonicTail n ≤ 1 / 6 := by
+      rw [harmonicTail, if_pos (by omega), div_le_div_iff₀ (by positivity) (by norm_num)]
       linarith
     rw [Finset.sum_range_succ, Nat.cast_succ]
     linarith
@@ -192,63 +184,43 @@ private theorem reciprocal_lt_one_of_large_step
     {N a b : ℕ} (hN : 0 < N) (ha : 3 ≤ a) (hb : 4 ≤ b) (hlarge : N ≤ 3 * b + 2) :
     ∑ i ∈ range N, 1 / ((a + b * i : ℕ) : ℚ) < 1 := by
   let f (i : ℕ) : ℚ := 1 / ((a + b * i : ℕ) : ℚ)
-  let f0 (i : ℕ) : ℚ := 1 / ((3 + 4 * i : ℕ) : ℚ)
+  let f₀ (i : ℕ) : ℚ := 1 / ((3 + 4 * i : ℕ) : ℚ)
   change ∑ i ∈ range N, f i < 1
-  by_cases hn : 15 ≤ N
+  have ha' : (3 : ℚ) ≤ a := by exact_mod_cast ha
+  have hb' : (4 : ℚ) ≤ b := by exact_mod_cast hb
+  have hf (i : ℕ) : f i ≤ f₀ i := by
+    apply one_div_le_one_div_of_le (by positivity)
+    exact_mod_cast Nat.add_le_add ha (Nat.mul_le_mul_right i hb)
+  by_cases hn : 16 ≤ N
   · let g (i : ℕ) : ℚ :=
-      (if i = 0 then 1 / 3 else 0) +
-      (if i = 1 then 1 / 7 else 0) + harmonicTail i / b
-    have hbq : 0 < (b : ℚ) := by exact_mod_cast (by omega : 0 < b)
-    have hthird (i : ℕ) (hi : 2 ≤ i) : f i < g i := by
-      have ha0 : 0 < (a : ℚ) := by exact_mod_cast (by omega : 0 < a)
-      simp only [f, g, harmonicTail, if_pos hi, if_neg (by omega : i ≠ 0),
-        if_neg (by omega : i ≠ 1), add_zero, zero_add, Nat.cast_add, Nat.cast_mul]
-      rw [div_div, mul_comm (i : ℚ) (b : ℚ)]
-      exact one_div_lt_one_div_of_lt (by positivity) (by linarith)
+      (if i = 0 then 1 / 3 else 0) + (if i = 1 then 1 / 7 else 0) + harmonicTail i / b
     have hpoint (i : ℕ) : f i ≤ g i := by
-      rcases lt_or_ge i 2 with h | h
+      rcases lt_or_ge i 2 with hi | hi
       · interval_cases i
-        · have haq : (3 : ℚ) ≤ (a : ℚ) := by exact_mod_cast ha
-          simpa [f, g, harmonicTail] using
-            one_div_le_one_div_of_le (by norm_num : (0 : ℚ) < 3) haq
-        · have hsum : (7 : ℚ) ≤ (a : ℚ) + (b : ℚ) := by
-            have haq : (3 : ℚ) ≤ (a : ℚ) := by exact_mod_cast ha
-            have hb4 : (4 : ℚ) ≤ (b : ℚ) := by exact_mod_cast hb
-            linarith
-          simpa [f, g, harmonicTail] using
-            one_div_le_one_div_of_le (by norm_num : (0 : ℚ) < 7) hsum
-      · exact (hthird i h).le
-    have hlt : (∑ i ∈ range N, f i) < ∑ i ∈ range N, g i :=
-      Finset.sum_lt_sum (fun i _ => hpoint i) ⟨2, mem_range.mpr (by omega), hthird 2 (by norm_num)⟩
-    have hg : (∑ i ∈ range N, g i) =
-        1 / 3 + 1 / 7 + (∑ i ∈ range N, harmonicTail i) / (b : ℚ) := by
-      have h0 : 0 ∈ range N := mem_range.mpr hN
-      have h1 : 1 ∈ range N := mem_range.mpr (by omega)
-      simp [g, Finset.sum_add_distrib, Finset.sum_div, h0, h1]
-    apply hlt.trans_le
-    rw [hg]
-    have hscale : (N : ℚ) - 2 ≤ 3 * b := by
-      have hq : (N : ℚ) ≤ 3 * b + 2 := by exact_mod_cast hlarge
-      linarith
-    have htail : (∑ i ∈ range N, harmonicTail i) / (b : ℚ) ≤ 11 / 21 := by
-      rw [div_le_iff₀ hbq]
-      apply (harmonic_tail_bound N hn).trans
-      linarith
-    linarith
-  · have hp (i : ℕ) : f i ≤ f0 i := by
-      have hden : 3 + 4 * i ≤ a + b * i :=
-        Nat.add_le_add ha (Nat.mul_le_mul_right i hb)
-      have hpos : (0 : ℚ) < ((3 + 4 * i : ℕ) : ℚ) := by positivity
-      exact one_div_le_one_div_of_le hpos (by exact_mod_cast hden)
+        · simpa [f₀, g, harmonicTail] using hf 0
+        · convert hf 1 using 1
+          norm_num [f₀, g, harmonicTail]
+      · simp only [f, g, harmonicTail, if_pos hi, if_neg (by omega : i ≠ 0),
+          if_neg (by omega : i ≠ 1), add_zero, zero_add, Nat.cast_add, Nat.cast_mul, div_div]
+        apply one_div_le_one_div_of_le (by positivity)
+        linarith only [ha']
+    have hsum : ∑ i ∈ range N, g i = 1 / 3 + 1 / 7 + (∑ i ∈ range N, harmonicTail i) / b := by
+      simp [g, sum_add_distrib, div_eq_mul_inv, sum_mul, show 1 < N by omega, hN]
+    have hlength : (N : ℚ) ≤ 3 * b + 2 := by exact_mod_cast hlarge
+    have htail : (∑ i ∈ range N, harmonicTail i) / (b : ℚ) ≤ 1 / 2 := by
+      rw [div_le_iff₀ (by linarith : 0 < (b : ℚ))]
+      exact (harmonic_tail_bound N hn).trans (by linarith)
     calc
-      (∑ i ∈ range N, f i) ≤ ∑ i ∈ range N, f0 i := sum_le_sum (fun i _ => hp i)
-      _ ≤ ∑ i ∈ range 14, f0 i := by
-        have hsub : range N ⊆ range 14 := range_subset_range.mpr (by omega)
-        apply sum_le_sum_of_subset_of_nonneg hsub
+      (∑ i ∈ range N, f i) ≤ ∑ i ∈ range N, g i := sum_le_sum fun i _ => hpoint i
+      _ < 1 := by rw [hsum]; linarith
+  · calc
+      (∑ i ∈ range N, f i) ≤ ∑ i ∈ range N, f₀ i := sum_le_sum fun i _ => hf i
+      _ ≤ ∑ i ∈ range 15, f₀ i := by
+        apply sum_le_sum_of_subset_of_nonneg (range_subset_range.mpr (by omega))
         intro i _ _
-        dsimp [f0]
+        dsimp [f₀]
         positivity
-      _ < 1 := by norm_num [f0, Finset.sum_range_succ]
+      _ < 1 := by norm_num [f₀, Finset.sum_range_succ]
 
 theorem large_even {N a b : ℕ} (hN : 0 < N) (ha : 3 ≤ a) (hb : 4 ≤ b)
     (hlarge : N ≤ 3 * b + 2) :
@@ -264,11 +236,6 @@ theorem large_even {N a b : ℕ} (hN : 0 < N) (ha : 3 ≤ a) (hb : 4 ≤ b)
   have hzlt : z < 1 := by exact_mod_cast hlt
   omega
 
-end OMA.MO152288
-
-namespace OMA.MO152288
-
-open Finset
 
 def reciprocalSum (N a b : ℕ) : ℚ :=
   ∑ i ∈ range N, 1 / ((a + b * i : ℕ) : ℚ)
@@ -331,16 +298,8 @@ theorem reduce_to_coprime
     simpa only [A, mul_comm] using Nat.div_mul_cancel (Nat.gcd_dvd_left a b)
   have hdb : d * B = b := by
     simpa only [B, mul_comm] using Nat.div_mul_cancel (Nat.gcd_dvd_right a b)
-  have hA : 0 < A := by
-    apply Nat.pos_of_ne_zero
-    intro hzero
-    rw [hzero, mul_zero] at hda
-    omega
-  have hB : 0 < B := by
-    apply Nat.pos_of_ne_zero
-    intro hzero
-    rw [hzero, mul_zero] at hdb
-    omega
+  have hA : 0 < A := Nat.div_gcd_pos_of_pos_left b (by omega)
+  have hB : 0 < B := Nat.div_gcd_pos_of_pos_right a hb
   have hcoprime : A.Coprime B := Nat.coprime_div_gcd_div_gcd hd
   have hscale : reciprocalSum N A B = (d : ℚ) * reciprocalSum N a b := by
     unfold reciprocalSum
@@ -382,30 +341,13 @@ theorem reduce_to_coprime
 theorem sum_Icc_eq_reciprocalSum (N m k : ℕ) :
     ∑ j ∈ Icc 1 N, (1 : ℚ) / ((k : ℚ) + m * (j : ℚ)) = reciprocalSum N (k + m) m := by
   unfold reciprocalSum
-  refine sum_bij' (fun j _ => j - 1) (fun i _ => i + 1) ?_ ?_ ?_ ?_ ?_
-  · intro j hj
-    simp only [mem_Icc] at hj
-    exact mem_range.mpr (by omega)
-  · intro i hi
-    simp only [mem_range] at hi
-    exact mem_Icc.mpr (by omega)
-  · intro j hj
-    simp only [mem_Icc] at hj
-    omega
-  · intro i hi
-    omega
-  · intro j hj
-    have hj1 : 1 ≤ j := (mem_Icc.mp hj).1
-    have hsub : (↑(j - 1) : ℚ) = (j : ℚ) - 1 := by rw [Nat.cast_sub hj1, Nat.cast_one]
-    simp only [Nat.cast_add, Nat.cast_mul, hsub]
-    congr 1
-    ring
+  have hI : Icc 1 N = Ico 1 (N + 1) := by ext j; simp only [mem_Icc, mem_Ico]; omega
+  rw [hI, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  refine sum_congr rfl fun i _ => ?_
+  push_cast
+  congr 1
+  ring
 
-end OMA.MO152288
-
-namespace OMA.MO152288
-
-open Finset
 
 private theorem small_two {N a : ℕ} (ha : 3 ≤ a) (haodd : a % 2 = 1)
     (haN : a < N) :
@@ -448,21 +390,13 @@ private theorem prime_residue {a b p : ℕ} (hp : p.Prime) (hb : 0 < b) (hbp : b
   let z : ZMod p := -(a : ZMod p) / (b : ZMod p)
   refine ⟨z.val, z.val_lt, fun i => ?_⟩
   rw [← ZMod.natCast_eq_zero_iff, Nat.cast_add, Nat.cast_mul,
-    ← ZMod.val_natCast]
-  constructor
-  · intro h
-    have he : (i : ZMod p) = z := by
-      apply (eq_div_iff hb0).2
-      linear_combination h
-    rw [he]
-  · intro h
-    have he : (i : ZMod p) = z := by
-      rw [← ZMod.natCast_zmod_val (i : ZMod p), h, ZMod.natCast_zmod_val]
-    have hh := (eq_div_iff hb0).1 he
-    linear_combination hh
+    ← ZMod.val_natCast, (ZMod.val_injective p).eq_iff]
+  dsimp [z]
+  rw [eq_div_iff hb0]
+  constructor <;> intro h <;> linear_combination h
 
 theorem small_even {N a b : ℕ} (ha : 3 ≤ a) (haodd : a % 2 = 1) (hb : 0 < b)
-    (hbeven : b % 2 = 0) (_hab : a.Coprime b) (haN : a < N)
+    (hbeven : b % 2 = 0) (haN : a < N)
     (hsmall : b = 2 ∨ 3 * b + 3 ≤ N) :
     ¬ ∃ z : ℤ, ∑ i ∈ range N, 1 / ((a + b * i : ℕ) : ℚ) = (z : ℚ) := by
   rcases hsmall with rfl | hsmall
@@ -536,26 +470,19 @@ theorem small_even {N a b : ℕ} (ha : 3 ≤ a) (haodd : a % 2 = 1) (hb : 0 < b)
     · exact (ne_of_mem_erase hi) h
     · exact hvN (h ▸ mem_range.mp hir)
 
-end OMA.MO152288
-
-namespace OMA.MO152288
 
 private theorem coprime_progression {N a b : ℕ} (hN : 2 ≤ N) (ha : 2 ≤ a)
     (hb : 0 < b) (hab : a.Coprime b) :
     ¬ ∃ z : ℤ, reciprocalSum N a b = (z : ℚ) := by
   by_cases hbeven : b % 2 = 0
   · have haodd : a % 2 = 1 := by
-      by_contra! h
-      have hdiv : 2 ∣ Nat.gcd a b := Nat.dvd_gcd
-        (Nat.dvd_iff_mod_eq_zero.mpr (by omega)) (Nat.dvd_iff_mod_eq_zero.mpr hbeven)
-      change Nat.gcd a b = 1 at hab
-      rw [hab] at hdiv
-      norm_num at hdiv
+      exact Nat.odd_iff.mp (Nat.coprime_two_right.mp
+        (Nat.Coprime.coprime_dvd_right (Nat.dvd_iff_mod_eq_zero.mpr hbeven) hab))
     have ha3 : 3 ≤ a := by omega
     by_cases hsmall : b = 2 ∨ 3 * b + 3 ≤ N
     · rintro ⟨z, hz⟩
       have haN : a < N := first_lt_length_of_int hN ha hb hz
-      exact small_even ha3 haodd hb hbeven hab haN hsmall ⟨z, hz⟩
+      exact small_even ha3 haodd hb hbeven haN hsmall ⟨z, hz⟩
     · have hb4 : 4 ≤ b := by omega
       exact large_even (by omega) ha3 hb4 (by omega)
   · exact odd_step hN (by omega) (by omega)

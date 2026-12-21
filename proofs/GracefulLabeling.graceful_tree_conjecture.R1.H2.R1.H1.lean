@@ -7,12 +7,10 @@ and is closed under both propagation rules (edge lengths and injectivity), so it
 component of t, where the reflected label q + h - f x < q forces h < f x. Conversely the
 component of t itself is a valid fold set. -/
 
-namespace OMAGraceH1
-
 open SimpleGraph
 open scoped Classical
 
-theorem main_H1 : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 := by
   intro V T f q h t hinj hle ht hhq
   constructor
   · rintro ⟨s, hginj, hglt, hgd⟩
@@ -105,8 +103,3 @@ theorem main_H1 : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 :=
         unfold Nat.dist
         omega
       · simp only [if_neg ha, if_neg hb]
-
-end OMAGraceH1
-
-theorem OMA.solution : OMA.R_GracefulLabeling_graceful_tree_conjecture_R1_H2_R1.H1 :=
-  OMAGraceH1.main_H1

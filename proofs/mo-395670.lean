@@ -1,126 +1,59 @@
 import OMAStatements.S_mo_395670
 import Mathlib
-
 open Polynomial IntermediateField
-
-namespace Mo395670
-
-instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-
-lemma noroot3 (x : ℚ_[3]) : x ^ 3 ≠ 3 := by
-  intro h
-  have hx : x ≠ 0 := by
-    rintro rfl
-    norm_num at h
-  have h1 := congrArg Padic.valuation h
-  rw [Padic.valuation_pow] at h1
-  have h3 : Padic.valuation (3 : ℚ_[3]) = 1 := by
-    have := Padic.valuation_p (p := 3)
-    simpa using this
-  rw [h3] at h1
-  omega
-
-lemma noroot2 (x : ℚ_[3]) : x ^ 2 + 3 ≠ 0 := by
-  intro h
-  have h4 : x ^ 4 = (3 : ℚ_[3]) ^ 2 := by
-    have : x ^ 2 = -3 := by linear_combination h
-    calc x ^ 4 = (x ^ 2) ^ 2 := by ring
-      _ = (3 : ℚ_[3]) ^ 2 := by rw [this]; ring
-  have h1 := congrArg Padic.valuation h4
-  rw [Padic.valuation_pow, Padic.valuation_pow] at h1
-  have h3 : Padic.valuation (3 : ℚ_[3]) = 1 := by
-    have := Padic.valuation_p (p := 3)
-    simpa using this
-  rw [h3] at h1
-  omega
-
-abbrev F := ℚ_[3]
-abbrev K := AlgebraicClosure ℚ_[3]
-
-lemma irr3 : Irreducible (X ^ 3 - C 3 : ℚ_[3][X]) := by
-  apply Polynomial.irreducible_of_degree_le_three_of_not_isRoot
-  · have : (X ^ 3 - C 3 : ℚ_[3][X]).natDegree = 3 := by
-      rw [natDegree_sub_C]; simp
-    rw [this]; simp
-  · intro x hx
-    simp [IsRoot] at hx
-    exact noroot3 x (by linear_combination hx)
-
-lemma irr2 : Irreducible (X ^ 2 + C 3 : ℚ_[3][X]) := by
-  apply Polynomial.irreducible_of_degree_le_three_of_not_isRoot
-  · have : (X ^ 2 + C 3 : ℚ_[3][X]).natDegree = 2 := by
-      rw [natDegree_add_C]; simp
-    rw [this]; simp
-  · intro x hx
-    simp [IsRoot] at hx
-    exact noroot2 x hx
-
-lemma int_of (x : K) (p : ℚ_[3][X]) (hm : p.Monic) (h : aeval x p = 0) : IsIntegral ℚ_[3] x :=
-  ⟨p, hm, by rwa [← Polynomial.aeval_def]⟩
-
-lemma rank_of (x : K) (p : ℚ_[3][X]) (hm : p.Monic) (hi : Irreducible p) (h : aeval x p = 0) :
-    FiniteDimensional ℚ_[3] ℚ_[3]⟮x⟯ ∧ Module.finrank ℚ_[3] ℚ_[3]⟮x⟯ = p.natDegree := by
-  have hint := int_of x p hm h
-  refine ⟨adjoin.finiteDimensional hint, ?_⟩
-  rw [adjoin.finrank hint, minpoly.eq_of_irreducible_of_monic hi h hm]
-
-end Mo395670
-
-open Mo395670 in
+private abbrev F := ℚ_[3]
+private abbrev L := AlgebraicClosure F
+private lemma deg {n : ℕ} {c : F} {x : L} (hn : 2 ≤ n) (hm : n ≤ 3) (h : x^n = algebraMap F L c) (nr : ∀ y : F, y^n ≠ c) : Module.finrank F F⟮x⟯ = n := by
+  let p : F[X] := X^n - C c
+  have d : p.natDegree = n := by simpa [p] using (natDegree_X_pow_sub_C (R:=F) (n:=n) (r:=c))
+  have mo : p.Monic := by simpa [p] using (monic_X_pow_sub_C c (by omega))
+  have ir : Irreducible p := by
+    apply (irreducible_iff_roots_eq_zero_of_degree_le_three (d ▸ hn) (d ▸ hm)).2
+    apply Multiset.eq_zero_of_forall_notMem
+    intro y hy
+    have hy' := (mem_roots mo.ne_zero).1 hy
+    exact nr y (by simpa [p, IsRoot, sub_eq_zero] using hy')
+  have e := minpoly.eq_of_irreducible_of_monic ir (x := x) (by simp [p,h]) mo
+  rw [adjoin.finrank (Algebra.IsIntegral.isIntegral x), ← e,d]
+private lemma meet (A B : IntermediateField F L) (a : Module.finrank F A = 3) (b : Module.finrank F B = 2) : A ⊓ B = ⊥ := by
+  have u := IntermediateField.finrank_dvd_of_le_right (show A ⊓ B ≤ A from inf_le_left)
+  have v := IntermediateField.finrank_dvd_of_le_right (show A ⊓ B ≤ B from inf_le_right)
+  rw [a] at u
+  rw [b] at v
+  have w := Nat.dvd_gcd u v
+  have z : Module.finrank F ↥(A ⊓ B) = 1 := Nat.eq_one_of_dvd_one w
+  exact IntermediateField.finrank_eq_one_iff.mp z
 theorem OMA.solution : type_of% @OMA.S_mo_395670.main := by
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (3 : K) (by norm_num : 0 < 3)
-  obtain ⟨β, hβ⟩ := IsAlgClosed.exists_pow_nat_eq (-3 : K) (by norm_num : 0 < 2)
-  have h2 : (2 : K) ≠ 0 := two_ne_zero
-  have hα0 : α ≠ 0 := by
-    rintro rfl
-    norm_num at hα
-  set γ : K := α * (β - 1) / 2 with hγ
-  have hγ3 : γ ^ 3 = 3 := by
-    have : γ ^ 3 = α ^ 3 * (β - 1) ^ 3 / 8 := by rw [hγ]; field_simp; ring
-    rw [this, hα]
-    have hb3 : β ^ 3 = -3 * β := by
-      calc β ^ 3 = β ^ 2 * β := by ring
-        _ = -3 * β := by rw [hβ]
-    have : (β - 1) ^ 3 = 8 := by
-      calc (β - 1) ^ 3 = β ^ 3 - 3 * β ^ 2 + 3 * β - 1 := by ring
-        _ = 8 := by rw [hb3, hβ]; ring
-    rw [this]; ring
-  have hA : aeval α (X ^ 3 - C 3 : ℚ_[3][X]) = 0 := by simp [hα, map_ofNat]
-  have hG : aeval γ (X ^ 3 - C 3 : ℚ_[3][X]) = 0 := by simp [hγ3, map_ofNat]
-  have hB : aeval β (X ^ 2 + C 3 : ℚ_[3][X]) = 0 := by
-    simp [map_ofNat]; linear_combination hβ
-  have m3 : (X ^ 3 - C 3 : ℚ_[3][X]).Monic := by
-    exact monic_X_pow_sub_C (3 : ℚ_[3]) (by norm_num)
-  have m2 : (X ^ 2 + C 3 : ℚ_[3][X]).Monic := by
-    exact monic_X_pow_add_C (3 : ℚ_[3]) (by norm_num)
-  have d3 : (X ^ 3 - C 3 : ℚ_[3][X]).natDegree = 3 := by
-    rw [natDegree_sub_C]; simp
-  have d2 : (X ^ 2 + C 3 : ℚ_[3][X]).natDegree = 2 := by
-    rw [natDegree_add_C]; simp
-  obtain ⟨fA, rA⟩ := rank_of α _ m3 irr3 hA
-  obtain ⟨fG, rG⟩ := rank_of γ _ m3 irr3 hG
-  obtain ⟨fB, rB⟩ := rank_of β _ m2 irr2 hB
-  rw [d3] at rA rG
-  rw [d2] at rB
-  have key : ∀ E₁ : IntermediateField ℚ_[3] K, Module.finrank ℚ_[3] E₁ = 3 →
-      ∀ E : IntermediateField ℚ_[3] K, Module.finrank ℚ_[3] E = 2 → E₁ ⊓ E = ⊥ := by
-    intro E₁ h1 E h2
-    have a := IntermediateField.finrank_dvd_of_le_right (K := ℚ_[3]) (inf_le_left : E₁ ⊓ E ≤ E₁)
-    have b := IntermediateField.finrank_dvd_of_le_right (K := ℚ_[3]) (inf_le_right : E₁ ⊓ E ≤ E)
-    rw [h1] at a
-    rw [h2] at b
-    have : Module.finrank ℚ_[3] ↥(E₁ ⊓ E) = 1 := by
-      have h3 : Module.finrank ℚ_[3] ↥(E₁ ⊓ E) ∣ Nat.gcd 3 2 := Nat.dvd_gcd a b
-      have : Nat.gcd 3 2 = 1 := by norm_num
-      rw [this] at h3
-      exact Nat.dvd_one.mp h3
-    exact IntermediateField.finrank_eq_one_iff.mp this
-  refine ⟨ℚ_[3]⟮β⟯, ℚ_[3]⟮α⟯, ℚ_[3]⟮γ⟯, rB, fA, fG, key _ rA _ rB, key _ rG _ rB, ?_, by rw [rA]; norm_num, by rw [rG]; norm_num⟩
-  have hαmem : α ∈ (ℚ_[3]⟮α⟯ ⊔ ℚ_[3]⟮γ⟯) :=
-    le_sup_left (a := ℚ_[3]⟮α⟯) (b := ℚ_[3]⟮γ⟯) (mem_adjoin_simple_self _ α)
-  have hγmem : γ ∈ (ℚ_[3]⟮α⟯ ⊔ ℚ_[3]⟮γ⟯) :=
-    le_sup_right (a := ℚ_[3]⟮α⟯) (b := ℚ_[3]⟮γ⟯) (mem_adjoin_simple_self _ γ)
-  have hβeq : β = 2 * γ / α + 1 := by
-    rw [hγ]; field_simp; ring
-  rw [adjoin_simple_le_iff, hβeq]
-  exact add_mem (div_mem (mul_mem (IntermediateField.natCast_mem _ 2) hγmem) hαmem) (one_mem _)
+  classical
+  obtain ⟨x,hx⟩ := IsAlgClosed.exists_pow_nat_eq (3:L) (n:=3) (by decide)
+  obtain ⟨y,hy⟩ := IsAlgClosed.exists_pow_nat_eq (-3:L) (n:=2) (by decide)
+  let z := x*(y-1)/2
+  have hz : z^3 = 3 := by
+    dsimp [z]
+    rw [div_pow,mul_pow,hx]
+    linear_combination (3*y/8-9/8)*hy
+  have vp : (3:F).valuation = 1 := Padic.valuation_p (p:=3)
+  have nr : ∀ t : F, t^3 ≠ 3 := by
+    intro t h
+    have e := congrArg Padic.valuation h
+    rw [Padic.valuation_pow,vp] at e
+    omega
+  have nr' : ∀ t : F, t^2 ≠ -3 := by
+    intro t h
+    have hh : t^4 = (3:F)^2 := by linear_combination (t^2-3)*h
+    have e := congrArg Padic.valuation hh
+    rw [Padic.valuation_pow,Padic.valuation_pow,vp] at e
+    omega
+  have dx := deg (x:=x) (by decide) (by decide) (by norm_num; exact hx) nr
+  have dy := deg (x:=y) (by decide) (by decide) (by norm_num; exact hy) nr'
+  have dz := deg (x:=z) (by decide) (by decide) (by norm_num; exact hz) nr
+  letI : FiniteDimensional F F⟮x⟯ := FiniteDimensional.of_finrank_eq_succ (by simpa using dx)
+  letI : FiniteDimensional F F⟮z⟯ := FiniteDimensional.of_finrank_eq_succ (by simpa using dz)
+  refine ⟨F⟮y⟯, F⟮x⟯, F⟮z⟯, dy, inferInstance, inferInstance, meet _ _ dx dy, meet _ _ dz dy, adjoin_simple_le_iff.mpr ?_, by rw [dx]; norm_num, by rw [dz]; norm_num⟩
+  let K := F⟮x⟯ ⊔ F⟮z⟯
+  have ax : x ∈ K := (show F⟮x⟯ ≤ K from le_sup_left) (mem_adjoin_simple_self F x)
+  have az : z ∈ K := (show F⟮z⟯ ≤ K from le_sup_right) (mem_adjoin_simple_self F z)
+  have xn : x ≠ 0 := by intro q; simp [q] at hx
+  have eq : y = 2*z/x+1 := by dsimp [z]; field_simp; ring
+  rw [eq]
+  exact K.add_mem (K.div_mem (K.mul_mem (K.algebraMap_mem 2) az) ax) K.one_mem

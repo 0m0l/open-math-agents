@@ -1,1050 +1,745 @@
 import OMAReductions.R_wpc_exponential_closedness_R1
+import Mathlib
 
-/-!
-# One-Dimensional Exponential-Algebraic Closedness (`wpc-exponential-closedness.R1.H1`)
+namespace ExpAnalytic
 
-Proves Marker's 2006 / D'Aquino-Macintyre-Terzo 2010 theorem: every prime ideal
-`I ≠ ⊥` in `ℂ[x, y]` that contains no coordinate specialization `x - c` or `y - c`
-(in particular `y ∉ I`) admits a complex point `z : ℂ` with `p(z, exp z) = 0` for all `p ∈ I`.
+open Complex Metric Set Filter Topology
 
-Proof architecture:
-1. **Algebraic reduction to a single minimal-degree generator (`pseudo_div_in_J`)**:
-   Identify `PolyRing 1 = MvPolynomial (Fin 1 ⊕ Fin 1) ℂ` with `(Polynomial ℂ)[y]`, pulling `I`
-   back to a nonzero prime ideal `J` containing no nonzero constant polynomial `C r` (`r ∈ ℂ[x]`,
-   by `IsAlgClosed ℂ` and `x - c ∉ I`). Choosing a nonzero `P ∈ J` of minimal `y`-degree `≥ 1`,
-   pseudo-division in `ℂ[x][y]` yields `∀ Q ∈ J, ∃ k A, (C P.leadingCoeff) ^ k * Q = A * P`.
-   Hence it suffices to find `z : ℂ` with `P(z, exp z) = 0` and `P.leadingCoeff.eval z ≠ 0`.
-2. **Entire zero-factorization, logarithm, and Borel-Caratheodory linearity**:
-   Suppose for contradiction that every zero of the entire function `f(z) = P(z, exp z)` is a root
-   of `P.leadingCoeff`. Since `f ≢ 0` (no nonzero bivariate polynomial vanishes on `(z, exp z)`),
-   peeling off the finite order of `f` at each root of `P.leadingCoeff` via `dslope` gives a monic
-   polynomial `Q ∈ ℂ[x]` and a zero-free entire function `h` with `f(z) = Q(z) * h(z)`.
-   Since `ℂ` is simply connected, `h = exp ∘ g` for an entire `g : ℂ → ℂ` satisfying
-   `(g z).re ≤ A + D * ‖z‖`. Applying the Schwarz lemma (`Complex.dist_le_div_mul_dist_of_mapsTo_ball`)
-   to the Cayley transform `w ↦ (g w - g 0) / (2 M - (g w - g 0))` bounds `‖g z‖ ≤ C₁ + C₂ ‖z‖`,
-   and Liouville's theorem on `dslope (dslope (g - g 0) 0) 0` forces `g(z) = c₀ + c₁ z`.
-3. **Finite-difference rigidity (`poly_eq_poly_mul_geom_imp`)**:
-   Evaluating `P(z, exp z) = Q(z) * exp(c₀ + c₁ z)` along `z = 2πi n` (`n : ℕ`) yields a polynomial
-   identity `A(n) = B(n) * λ ^ n` with `λ = exp(2πi c₁) ≠ 0` and `B ≠ 0`. Applying the forward
-   difference operator `A.natDegree + 1` times forces `λ = 1`, hence `c₁ = m ∈ ℤ`.
-   Then `P(x, y)` must equal `C (C (exp c₀) * Q) * y ^ m` (`m ≥ 1`), which by primality of `J`
-   and `C (C (exp c₀) * Q) ∉ J` forces `y ∈ J`, contradicting `y - 0 ∉ I`.
--/
+/-- If `f : ℂ → ℂ` is entire and nowhere vanishing, then `f = exp ∘ g` for some entire `g : ℂ → ℂ`. -/
+lemma exists_differentiable_exp_eq (f : ℂ → ℂ) (hf : Differentiable ℂ f) (hne : ∀ z, f z ≠ 0) :
+    ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ ∀ z : ℂ, Complex.exp (g z) = f z := by
+  have hU : IsSimplyConnected (Set.univ : Set ℂ) :=
+    (Homeomorph.Set.univ ℂ).toHomotopyEquiv.simplyConnectedSpace_iff.mpr inferInstance
+  have h0 : (0 : ℂ) ∉ f '' Set.univ := by
+    rintro ⟨z, -, hz⟩; exact hne z hz
+  obtain ⟨g, hgc, hgf⟩ :=
+    Complex.exists_continuousOn_eqOn_exp_comp hU isOpen_univ hf.continuous.continuousOn h0
+  have hgc' : Continuous g := continuousOn_univ.mp hgc
+  have hgf' : ∀ z : ℂ, Complex.exp (g z) = f z := fun z => hgf (Set.mem_univ z)
+  refine ⟨g, fun z₀ => ?_, hgf'⟩
+  -- Local inverse of `Complex.exp` at `g z₀` is differentiable, and agrees with `g` near `z₀`!
+  let e := (Complex.hasStrictDerivAt_exp (g z₀)).localInverse Complex.exp (Complex.exp (g z₀)) (g z₀)
+    (Complex.exp_ne_zero (g z₀))
+  have he_deriv : HasStrictDerivAt e (Complex.exp (g z₀))⁻¹ (Complex.exp (g z₀)) :=
+    (Complex.hasStrictDerivAt_exp (g z₀)).to_localInverse (Complex.exp_ne_zero (g z₀))
+  have he_left : ∀ᶠ w in 𝓝 (g z₀), e (Complex.exp w) = w :=
+    (Complex.hasStrictDerivAt_exp (g z₀)).eventually_left_inverse (Complex.exp_ne_zero (g z₀))
+  have hg_eq : g =ᶠ[𝓝 z₀] fun z => e (f z) := by
+    have h1 : ∀ᶠ z in 𝓝 z₀, e (Complex.exp (g z)) = g z :=
+      (hgc'.continuousAt.tendsto).eventually he_left
+    filter_upwards [h1] with z hz
+    rw [← hz, hgf' z]
+  have hcomp : DifferentiableAt ℂ (fun z => e (f z)) z₀ := by
+    have he_diff : DifferentiableAt ℂ e (f z₀) := by
+      rw [← hgf' z₀]; exact he_deriv.hasDerivAt.differentiableAt
+    exact he_diff.comp z₀ (hf z₀)
+  exact hcomp.congr_of_eventuallyEq hg_eq
 
-namespace ExpClosed1D
-
-open OMA.S_wpc_exponential_closedness
-open scoped BigOperators
-
-/- ### Part 1: Equivalence `PolyRing 1 ≃+* Polynomial (Polynomial ℂ)` and Pseudo-Division -/
-
-private noncomputable def toPoly : PolyRing 1 →+* Polynomial (Polynomial ℂ) :=
-  MvPolynomial.eval₂Hom (Polynomial.C.comp Polynomial.C)
-    (Sum.elim (fun _ => Polynomial.C Polynomial.X) (fun _ => Polynomial.X))
-
-private noncomputable def fromPoly : Polynomial (Polynomial ℂ) →+* PolyRing 1 :=
-  Polynomial.eval₂RingHom
-    (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X (Sum.inl 0)))
-    (MvPolynomial.X (Sum.inr 0))
-
-private lemma fromPoly_toPoly (p : PolyRing 1) : fromPoly (toPoly p) = p := by
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    simp [toPoly, fromPoly]
-  | add p q hp hq =>
-    rw [map_add, map_add, hp, hq]
-  | mul_X p idx hp =>
-    rw [map_mul, map_mul, hp]
-    congr 1
-    rcases idx with i | i
-    · fin_cases i; simp [toPoly, fromPoly]
-    · fin_cases i; simp [toPoly, fromPoly]
-
-private lemma toPoly_fromPoly_C (r : Polynomial ℂ) :
-    toPoly (fromPoly (Polynomial.C r)) = Polynomial.C r := by
-  induction r using Polynomial.induction_on' with
-  | add r₁ r₂ h₁ h₂ =>
-    rw [map_add, map_add, map_add, h₁, h₂]
-  | monomial n c =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_mul, map_mul, map_pow, map_pow, map_pow]
-    simp [fromPoly, toPoly]
-
-private lemma toPoly_fromPoly (q : Polynomial (Polynomial ℂ)) : toPoly (fromPoly q) = q := by
-  induction q using Polynomial.induction_on' with
-  | add q₁ q₂ h₁ h₂ =>
-    rw [map_add, map_add, h₁, h₂]
-  | monomial n r =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_mul, toPoly_fromPoly_C]
-    simp [fromPoly, toPoly]
-
-private noncomputable def evalBiv (z w : ℂ) : Polynomial (Polynomial ℂ) →+* ℂ :=
-  (Polynomial.evalRingHom w).comp (Polynomial.mapRingHom (Polynomial.evalRingHom z))
-
-private lemma evalBiv_toPoly (z w : ℂ) (p : PolyRing 1) :
-    evalBiv z w (toPoly p) = MvPolynomial.eval (Sum.elim (fun _ => z) (fun _ => w)) p := by
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    simp [evalBiv, toPoly]
-  | add p q hp hq =>
-    rw [map_add, map_add, map_add, hp, hq]
-  | mul_X p idx hp =>
-    rw [map_mul, map_mul, map_mul, hp]
-    congr 1
-    rcases idx with i | i
-    · fin_cases i; simp [evalBiv, toPoly]
-    · fin_cases i; simp [evalBiv, toPoly]
-
-private lemma evalBiv_eq_sum (z w : ℂ) (P : Polynomial (Polynomial ℂ)) :
-    evalBiv z w P = ∑ k ∈ Finset.range (P.natDegree + 1), (P.coeff k).eval z * w ^ k := by
-  simp only [evalBiv, RingHom.coe_comp, Function.comp_apply, Polynomial.coe_evalRingHom,
-    Polynomial.coe_mapRingHom]
-  rw [Polynomial.eval_eq_sum_range' (n := P.natDegree + 1)
-    (Nat.lt_succ_of_le Polynomial.natDegree_map_le)]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  simp [Polynomial.coeff_map]
-
-private lemma C_not_mem_of_no_linear {J : Ideal (Polynomial (Polynomial ℂ))} (hprime : J.IsPrime)
-    (hlin : ∀ c : ℂ, Polynomial.C (Polynomial.X - Polynomial.C c) ∉ J) :
-    ∀ r : Polynomial ℂ, r ≠ 0 → Polynomial.C r ∉ J := by
-  intro r
-  suffices h : ∀ d : ℕ, ∀ r : Polynomial ℂ, r.natDegree = d → r ≠ 0 → Polynomial.C r ∉ J from
-    h r.natDegree r rfl
-  intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro r hrdeg hr0 hmem
-    by_cases hd0 : d = 0
-    · let c : ℂ := r.coeff 0
-      have hrC : r = Polynomial.C c := Polynomial.eq_C_of_natDegree_eq_zero (hrdeg.trans hd0)
-      have hc0 : c ≠ 0 := fun hc => hr0 (by rw [hrC, hc, map_zero])
-      have h1 : (1 : Polynomial (Polynomial ℂ)) ∈ J := by
-        have hmul := J.mul_mem_left (Polynomial.C (Polynomial.C c⁻¹)) hmem
-        rw [hrC, ← map_mul, ← map_mul, inv_mul_cancel₀ hc0, map_one, map_one] at hmul
-        exact hmul
-      exact hprime.ne_top (J.eq_top_iff_one.mpr h1)
-    · have hr_deg_ne : r.degree ≠ 0 := by
-        intro h0
-        exact hd0 (hrdeg.symm.trans (Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)))
-      obtain ⟨c, hc⟩ := IsAlgClosed.exists_root r hr_deg_ne
-      obtain ⟨q, hq⟩ := Polynomial.dvd_iff_isRoot.mpr hc
-      have hq0 : q ≠ 0 := fun h0 => hr0 (by rw [hq, h0, mul_zero])
-      have hqdeg : q.natDegree < d := by
-        have h1 : (Polynomial.X - Polynomial.C c).natDegree = 1 := Polynomial.natDegree_X_sub_C c
-        have hsum : r.natDegree = (Polynomial.X - Polynomial.C c).natDegree + q.natDegree := by
-          rw [hq, Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero c) hq0]
-        omega
-      rw [hq, map_mul] at hmem
-      rcases hprime.mem_or_mem hmem with h1 | h2
-      · exact hlin c h1
-      · exact ih q.natDegree hqdeg q rfl hq0 h2
-
-private lemma pseudo_div_in_J {J : Ideal (Polynomial (Polynomial ℂ))} {P : Polynomial (Polynomial ℂ)}
-    (hPJ : P ∈ J) (hP0 : P ≠ 0)
-    (hmin : ∀ Q ∈ J, Q ≠ 0 → P.natDegree ≤ Q.natDegree) :
-    ∀ Q ∈ J, ∃ (k : ℕ) (A : Polynomial (Polynomial ℂ)),
-      (Polynomial.C P.leadingCoeff) ^ k * Q = A * P := by
-  suffices h : ∀ d : ℕ, ∀ Q ∈ J, Q.natDegree ≤ d →
-      ∃ (k : ℕ) (A : Polynomial (Polynomial ℂ)),
-        (Polynomial.C P.leadingCoeff) ^ k * Q = A * P from
-    fun Q hQJ => h Q.natDegree Q hQJ le_rfl
-  intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro Q hQJ hQd
-    by_cases hQ0 : Q = 0
-    · exact ⟨0, 0, by simp [hQ0]⟩
-    · have hPQ : P.natDegree ≤ Q.natDegree := hmin Q hQJ hQ0
-      let B : Polynomial (Polynomial ℂ) :=
-        Polynomial.C Q.leadingCoeff * Polynomial.X ^ (Q.natDegree - P.natDegree)
-      let Q' : Polynomial (Polynomial ℂ) := Polynomial.C P.leadingCoeff * Q - B * P
-      have hQ'J : Q' ∈ J := J.sub_mem (J.mul_mem_left _ hQJ) (J.mul_mem_left _ hPJ)
-      by_cases hQ'0 : Q' = 0
-      · refine ⟨1, B, ?_⟩
-        rw [pow_one]
-        exact sub_eq_zero.mp hQ'0
-      · have hQ'lt : Q'.natDegree < Q.natDegree := by
-          have hQpos : 0 < Q.natDegree := by
-            by_contra h0
-            have hQz : Q.natDegree = 0 := by omega
-            have hPz : P.natDegree = 0 := by omega
-            let a : Polynomial ℂ := P.leadingCoeff
-            let b : Polynomial ℂ := Q.leadingCoeff
-            have hQeq : Q = Polynomial.C b := by
-              dsimp only [b]; rw [Polynomial.leadingCoeff, hQz]; exact Polynomial.eq_C_of_natDegree_eq_zero hQz
-            have hPeq : P = Polynomial.C a := by
-              dsimp only [a]; rw [Polynomial.leadingCoeff, hPz]; exact Polynomial.eq_C_of_natDegree_eq_zero hPz
-            have : Q' = 0 := by
-              change Polynomial.C a * Q - (Polynomial.C b * Polynomial.X ^ (Q.natDegree - P.natDegree)) * P = 0
-              rw [hQz, hPz, Nat.sub_self, pow_zero, mul_one, hQeq, hPeq]
-              ring
-            exact hQ'0 this
-          refine (Polynomial.natDegree_lt_iff_degree_lt hQ'0).mpr ?_
-          rw [Polynomial.degree_lt_iff_coeff_zero]
-          intro m hm
-          have hmge : Q.natDegree ≤ m := by exact_mod_cast hm
-          dsimp only [Q', B]
-          rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul, mul_assoc, Polynomial.coeff_C_mul,
-            Polynomial.coeff_X_pow_mul']
-          by_cases hmeq : m = Q.natDegree
-          · subst hmeq
-            rw [if_pos (Nat.sub_le _ _), show Q.natDegree - (Q.natDegree - P.natDegree) = P.natDegree by omega]
-            rw [← Polynomial.leadingCoeff, ← Polynomial.leadingCoeff, mul_comm, sub_self]
-          · have hmgt : Q.natDegree < m := lt_of_le_of_ne hmge (Ne.symm hmeq)
-            have h1 : Q.coeff m = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt hmgt
-            have h2 : P.coeff (m - (Q.natDegree - P.natDegree)) = 0 :=
-              Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-            rw [h1, mul_zero, zero_sub, neg_eq_zero]
-            split_ifs
-            · rw [h2, mul_zero]
-            · rw [mul_zero]
-        have hQ'd : Q'.natDegree < d := lt_of_lt_of_le hQ'lt hQd
-        obtain ⟨k, A', hA'⟩ := ih Q'.natDegree hQ'd Q' hQ'J le_rfl
-        refine ⟨k + 1, A' + (Polynomial.C P.leadingCoeff) ^ k * B, ?_⟩
-        have hexp : (Polynomial.C P.leadingCoeff) ^ k * Q' =
-            (Polynomial.C P.leadingCoeff) ^ (k + 1) * Q - (Polynomial.C P.leadingCoeff) ^ k * B * P := by
-          dsimp only [Q']
-          ring
-        rw [hA'] at hexp
-        have hsum : (Polynomial.C P.leadingCoeff) ^ (k + 1) * Q =
-            A' * P + (Polynomial.C P.leadingCoeff) ^ k * B * P := eq_add_of_sub_eq hexp.symm
-        rw [hsum, add_mul]
-
-/- ### Part 2: Entire Functions, Zero Factorization, Logarithm, and Borel-Caratheodory -/
-
-private lemma evalBiv_exp_differentiable (P : Polynomial (Polynomial ℂ)) :
-    Differentiable ℂ (fun z : ℂ => evalBiv z (Complex.exp z) P) := by
-  have heq : (fun z : ℂ => evalBiv z (Complex.exp z) P) =
-      fun z => ∑ k ∈ Finset.range (P.natDegree + 1), (P.coeff k).eval z * (Complex.exp z) ^ k :=
-    funext fun z => evalBiv_eq_sum z (Complex.exp z) P
-  rw [heq]
-  refine Differentiable.fun_sum fun k _ => ?_
-  exact ((P.coeff k).differentiable_aeval).mul (Complex.differentiable_exp.pow k)
-
-private lemma poly_norm_le_exp (r : Polynomial ℂ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, ‖r.eval z‖ ≤ C * Real.exp ((r.natDegree : ℝ) * ‖z‖) := by
-  let C : ℝ := ∑ k ∈ Finset.range (r.natDegree + 1), ‖r.coeff k‖
-  refine ⟨C, Finset.sum_nonneg fun k _ => norm_nonneg _, fun z => ?_⟩
-  rw [Polynomial.eval_eq_sum_range]
-  calc ‖∑ k ∈ Finset.range (r.natDegree + 1), r.coeff k * z ^ k‖
-      ≤ ∑ k ∈ Finset.range (r.natDegree + 1), ‖r.coeff k * z ^ k‖ := norm_sum_le _ _
-    _ ≤ ∑ k ∈ Finset.range (r.natDegree + 1), ‖r.coeff k‖ * Real.exp ((r.natDegree : ℝ) * ‖z‖) := by
-        refine Finset.sum_le_sum fun k hk => ?_
-        rw [norm_mul, norm_pow]
-        have hk_le : k ≤ r.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-        have hz_le : ‖z‖ ^ k ≤ Real.exp ((r.natDegree : ℝ) * ‖z‖) := by
-          have h1 : ‖z‖ ≤ Real.exp ‖z‖ := le_trans (by linarith) (Real.add_one_le_exp ‖z‖)
-          have h2 : ‖z‖ ^ k ≤ (Real.exp ‖z‖) ^ k := pow_le_pow_left₀ (norm_nonneg z) h1 k
-          rw [← Real.exp_nat_mul] at h2
-          refine le_trans h2 (Real.exp_le_exp.mpr ?_)
-          exact mul_le_mul_of_nonneg_right (by exact_mod_cast hk_le) (norm_nonneg z)
-        exact mul_le_mul_of_nonneg_left hz_le (norm_nonneg _)
-    _ = C * Real.exp ((r.natDegree : ℝ) * ‖z‖) := (Finset.sum_mul _ _ _).symm
-
-private lemma evalBiv_exp_growth (P : Polynomial (Polynomial ℂ)) :
-    ∃ C D : ℝ, 0 ≤ C ∧ 0 ≤ D ∧ ∀ z : ℂ, ‖evalBiv z (Complex.exp z) P‖ ≤ C * Real.exp (D * ‖z‖) := by
-  have hpoly : ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ z : ℂ, ‖(P.coeff k).eval z‖ ≤ C * Real.exp (((P.coeff k).natDegree : ℝ) * ‖z‖) :=
-    fun k => poly_norm_le_exp (P.coeff k)
-  choose Ck hCk0 hCk using hpoly
-  let N : ℕ := (Finset.range (P.natDegree + 1)).sup fun k => (P.coeff k).natDegree
-  let C : ℝ := ∑ k ∈ Finset.range (P.natDegree + 1), Ck k
-  let D : ℝ := (N : ℝ) + (P.natDegree : ℝ)
-  refine ⟨C, D, Finset.sum_nonneg fun k _ => hCk0 k, by positivity, fun z => ?_⟩
-  rw [evalBiv_eq_sum]
-  calc ‖∑ k ∈ Finset.range (P.natDegree + 1), (P.coeff k).eval z * (Complex.exp z) ^ k‖
-      ≤ ∑ k ∈ Finset.range (P.natDegree + 1), ‖(P.coeff k).eval z * (Complex.exp z) ^ k‖ :=
-        norm_sum_le _ _
-    _ ≤ ∑ k ∈ Finset.range (P.natDegree + 1), Ck k * Real.exp (D * ‖z‖) := by
-        refine Finset.sum_le_sum fun k hk => ?_
-        rw [norm_mul, norm_pow, Complex.norm_exp, ← Real.exp_nat_mul]
-        have hk_le : k ≤ P.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-        have hN_le : (P.coeff k).natDegree ≤ N :=
-          Finset.le_sup (f := fun k => (P.coeff k).natDegree) hk
-        have h1 := hCk k z
-        have h2 : Real.exp ((k : ℝ) * z.re) ≤ Real.exp ((P.natDegree : ℝ) * ‖z‖) := by
-          refine Real.exp_le_exp.mpr ?_
-          calc (k : ℝ) * z.re ≤ (k : ℝ) * ‖z‖ :=
-                mul_le_mul_of_nonneg_left (Complex.re_le_norm z) (Nat.cast_nonneg k)
-            _ ≤ (P.natDegree : ℝ) * ‖z‖ :=
-                mul_le_mul_of_nonneg_right (by exact_mod_cast hk_le) (norm_nonneg z)
-        have h3 : ‖(P.coeff k).eval z‖ * Real.exp ((k : ℝ) * z.re) ≤
-            (Ck k * Real.exp (((P.coeff k).natDegree : ℝ) * ‖z‖)) *
-              Real.exp ((P.natDegree : ℝ) * ‖z‖) :=
-          mul_le_mul h1 h2 (Real.exp_nonneg _) (mul_nonneg (hCk0 k) (Real.exp_nonneg _))
-        refine le_trans h3 ?_
-        rw [mul_assoc, ← Real.exp_add]
-        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (hCk0 k)
-        dsimp only [D]
-        have hN' : ((P.coeff k).natDegree : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN_le
-        nlinarith [norm_nonneg z]
-    _ = C * Real.exp (D * ‖z‖) := (Finset.sum_mul _ _ _).symm
-
-private lemma poly_eq_zero_of_eval_nat {r : Polynomial ℂ} (h : ∀ n : ℕ, r.eval (n : ℂ) = 0) :
-    r = 0 := by
-  by_contra hr0
-  have hsub : (Finset.range (r.natDegree + 1)).image (fun n : ℕ => (n : ℂ)) ⊆ r.roots.toFinset := by
-    intro w hw
-    rcases Finset.mem_image.mp hw with ⟨n, _, rfl⟩
-    exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hr0).mpr (h n))
-  have hinj : Function.Injective (fun n : ℕ => (n : ℂ)) := Nat.cast_injective
-  have hcard1 : ((Finset.range (r.natDegree + 1)).image (fun n : ℕ => (n : ℂ))).card =
-      r.natDegree + 1 := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
-  have hcard2 : r.roots.toFinset.card ≤ r.natDegree :=
-    le_trans (Multiset.toFinset_card_le _) (Polynomial.card_roots' r)
-  have hle := Finset.card_le_card hsub
-  omega
-
-private lemma evalBiv_exp_ne_zero' {P : Polynomial (Polynomial ℂ)} (hP : P ≠ 0) :
-    ∃ z : ℂ, evalBiv z (Complex.exp z) P ≠ 0 := by
-  by_contra hall
-  push Not at hall
-  have hzero_on_ne : ∀ w : ℂ, w ≠ 0 →
-      (∑ k ∈ Finset.range (P.natDegree + 1), Polynomial.C (w ^ k) * P.coeff k) = 0 := by
-    intro w hw
-    let r : Polynomial ℂ := ∑ k ∈ Finset.range (P.natDegree + 1), Polynomial.C (w ^ k) * P.coeff k
-    let z₀ : ℂ := Complex.log w
-    have hz₀ : Complex.exp z₀ = w := Complex.exp_log hw
-    have hroots : ∀ n : ℕ, r.eval (z₀ + (n : ℂ) * (2 * Real.pi * Complex.I)) = 0 := by
-      intro n
-      have hexp : Complex.exp (z₀ + (n : ℂ) * (2 * Real.pi * Complex.I)) = w := by
-        rw [Complex.exp_add, hz₀, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one]
-      have hev := hall (z₀ + (n : ℂ) * (2 * Real.pi * Complex.I))
-      rw [hexp, evalBiv_eq_sum] at hev
-      dsimp only [r]
-      rw [Polynomial.eval_finset_sum]
-      simpa [mul_comm] using hev
-    let r' : Polynomial ℂ :=
-      r.comp (Polynomial.C z₀ + Polynomial.C (2 * Real.pi * Complex.I) * Polynomial.X)
-    have hr'0 : r' = 0 := poly_eq_zero_of_eval_nat fun n => by
-      simp only [r', Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_mul,
-        Polynomial.eval_C, Polynomial.eval_X, mul_comm (2 * (Real.pi : ℂ) * Complex.I)]
-      exact hroots n
-    by_contra hr0
-    have h2pi : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
-      have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-      exact mul_ne_zero (mul_ne_zero two_ne_zero hpi) Complex.I_ne_zero
-    have hdeg1 : (Polynomial.C z₀ + Polynomial.C (2 * Real.pi * Complex.I) * Polynomial.X).natDegree = 1 := by
-      rw [add_comm, Polynomial.natDegree_add_C, Polynomial.natDegree_C_mul h2pi, Polynomial.natDegree_X]
-    have hr'_ne : r' ≠ 0 := by
-      intro h0
-      have hsurj : ∀ u : ℂ, r.eval u = 0 := fun u => by
-        let t : ℂ := (u - z₀) / (2 * Real.pi * Complex.I)
-        have ht : z₀ + (2 * Real.pi * Complex.I) * t = u := by
-          dsimp only [t]; field_simp [h2pi]; ring
-        have hev := congrArg (fun q : Polynomial ℂ => q.eval t) h0
-        simp only [r', Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_mul,
-          Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_zero] at hev
-        rwa [ht] at hev
-      exact hr0 (poly_eq_zero_of_eval_nat fun n => hsurj n)
-    exact hr'_ne hr'0
-  -- For every `x : ℂ`, `P.map (evalRingHom x)` vanishes at every `w = (n + 1 : ℂ) ≠ 0`, hence is `0`!
-  have hmap_zero : ∀ x : ℂ, P.map (Polynomial.evalRingHom x) = 0 := by
-    intro x
-    let q : Polynomial ℂ := P.map (Polynomial.evalRingHom x)
-    have hq_shift : q.comp (Polynomial.X + 1) = 0 := by
-      apply poly_eq_zero_of_eval_nat
-      intro n
-      have hne : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-      have h0 := congrArg (Polynomial.eval x) (hzero_on_ne ((n : ℂ) + 1) hne)
-      simp only [Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_zero] at h0
-      simp only [q, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one]
-      have hsum := evalBiv_eq_sum x ((n : ℂ) + 1) P
-      simp only [evalBiv, RingHom.coe_comp, Function.comp_apply, Polynomial.coe_evalRingHom,
-        Polynomial.coe_mapRingHom] at hsum
-      rw [hsum]
-      simpa [mul_comm] using h0
-    have hback : q = (q.comp (Polynomial.X + 1)).comp (Polynomial.X - 1) := by
-      rw [Polynomial.comp_assoc]; simp
-    change q = 0
-    rw [hback, hq_shift, Polynomial.zero_comp]
-  apply hP
-  refine Polynomial.ext fun k => ?_
-  apply poly_eq_zero_of_eval_nat
-  intro n
-  have := congrArg (fun q => q.coeff k) (hmap_zero (n : ℂ))
-  simpa [Polynomial.coeff_map] using this
-
-private lemma factor_point {f : ℂ → ℂ} (hf : Differentiable ℂ f) (hne : ∃ z, f z ≠ 0) (z₀ : ℂ) :
-    ∃ (k : ℕ) (g : ℂ → ℂ), Differentiable ℂ g ∧ g z₀ ≠ 0 ∧ ∀ z : ℂ, f z = (z - z₀) ^ k * g z := by
-  have han : AnalyticOnNhd ℂ f Set.univ := fun z _ => hf.analyticAt z
-  obtain ⟨w, hw⟩ := hne
-  have hne_top : analyticOrderAt f z₀ ≠ ⊤ := by
-    have hord_w : analyticOrderAt f w = 0 := (han w (Set.mem_univ w)).analyticOrderAt_eq_zero.mpr hw
-    have hne_w : analyticOrderAt f w ≠ ⊤ := by rw [hord_w]; exact ENat.coe_ne_top 0
-    exact han.analyticOrderAt_ne_top_of_isPreconnected isPreconnected_univ (Set.mem_univ w)
-      (Set.mem_univ z₀) hne_w
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp hne_top
-  suffices h : ∀ n : ℕ, ∀ f : ℂ → ℂ, Differentiable ℂ f → analyticOrderAt f z₀ = (n : ℕ∞) →
-      ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ g z₀ ≠ 0 ∧ ∀ z : ℂ, f z = (z - z₀) ^ n * g z by
-    obtain ⟨g, hg, hgz, hfeq⟩ := h n f hf hn.symm
-    exact ⟨n, g, hg, hgz, hfeq⟩
-  intro n
-  induction n with
-  | zero =>
-    intro f hf hord
-    have hfz0 : f z₀ ≠ 0 := (hf.analyticAt z₀).analyticOrderAt_eq_zero.mp hord
-    exact ⟨f, hf, hfz0, fun z => by simp⟩
-  | succ n ih =>
-    intro f hf hord
-    have hfz0 : f z₀ = 0 := by
-      by_contra hne0
-      have h0 := (hf.analyticAt z₀).analyticOrderAt_eq_zero.mpr hne0
-      rw [hord] at h0
-      exact Nat.succ_ne_zero n (Nat.cast_injective h0)
-    let f₁ : ℂ → ℂ := dslope f z₀
-    have hf₁ : Differentiable ℂ f₁ :=
-      differentiableOn_univ.mp ((Complex.differentiableOn_dslope Filter.univ_mem).mpr hf.differentiableOn)
-    have hfeq : ∀ z : ℂ, f z = (z - z₀) * f₁ z := fun z => by
-      have := sub_smul_dslope f z₀ z
-      rw [hfz0, sub_zero, smul_eq_mul] at this
-      exact this.symm
-    have hord1 : analyticOrderAt f₁ z₀ = (n : ℕ∞) := by
-      have heq_f : f = (fun z => z - z₀) * f₁ := funext hfeq
-      have hsub_an : AnalyticAt ℂ (fun z : ℂ => z - z₀) z₀ :=
-        (analyticAt_id (𝕜 := ℂ) (z := z₀)).sub analyticAt_const
-      have hsub_ord : analyticOrderAt (fun z : ℂ => z - z₀) z₀ = 1 :=
-        analyticOrderAt_id_sub_const_self (c := z₀)
-      have hmul := analyticOrderAt_mul hsub_an (hf₁.analyticAt z₀)
-      rw [← heq_f, hord, hsub_ord] at hmul
-      have hadd : (1 : ℕ∞) + analyticOrderAt f₁ z₀ = (1 : ℕ∞) + (n : ℕ∞) := by
-        rw [← hmul]; push_cast; ring
-      exact WithTop.add_left_cancel (ENat.natCast_ne_top 1) hadd
-    obtain ⟨g, hg, hgz, hf₁eq⟩ := ih f₁ hf₁ hord1
-    refine ⟨g, hg, hgz, fun z => ?_⟩
-    rw [hfeq z, hf₁eq z, pow_succ', mul_assoc]
-
-private lemma factor_finite_zeros (S : Finset ℂ) :
-    ∀ f : ℂ → ℂ, Differentiable ℂ f → (∃ z, f z ≠ 0) → (∀ z, f z = 0 → z ∈ S) →
-      ∃ (Q : Polynomial ℂ) (h : ℂ → ℂ),
-        Q.Monic ∧ Differentiable ℂ h ∧ (∀ z, h z ≠ 0) ∧ ∀ z, f z = Q.eval z * h z := by
-  classical
-  induction S using Finset.induction_on with
-  | empty =>
-    intro f hf _ hzeros
-    refine ⟨1, f, Polynomial.monic_one, hf, fun z hz => Finset.notMem_empty z (hzeros z hz),
-      fun z => by simp⟩
-  | @insert z₀ S hz₀ ih =>
-    intro f hf hne hzeros
-    obtain ⟨k, g, hg, hgz0, hfeq⟩ := factor_point hf hne z₀
-    have hg_ne : ∃ z, g z ≠ 0 := ⟨z₀, hgz0⟩
-    have hg_zeros : ∀ z, g z = 0 → z ∈ S := by
-      intro z hgz
-      have hfz : f z = 0 := by rw [hfeq z, hgz, mul_zero]
-      rcases Finset.mem_insert.mp (hzeros z hfz) with rfl | hzS
-      · exact absurd hgz hgz0
-      · exact hzS
-    obtain ⟨Q₁, h, hQ₁m, hh, hhne, hgeq⟩ := ih g hg hg_ne hg_zeros
-    refine ⟨(Polynomial.X - Polynomial.C z₀) ^ k * Q₁, h,
-      (Polynomial.monic_X_sub_C z₀).pow k |>.mul hQ₁m, hh, hhne, fun z => ?_⟩
-    rw [hfeq z, hgeq z, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
-      Polynomial.eval_X, Polynomial.eval_C, mul_assoc]
-
-private lemma exists_entire_log {h : ℂ → ℂ} (hh : Differentiable ℂ h) (hne : ∀ z, h z ≠ 0) :
-    ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ ∀ z : ℂ, Complex.exp (g z) = h z := by
-  have hsc : IsSimplyConnected (Set.univ : Set ℂ) := by
-    rw [IsSimplyConnected]
-    exact (Homeomorph.Set.univ ℂ).toHomotopyEquiv.simplyConnectedSpace
-  have hnot0 : (0 : ℂ) ∉ h '' Set.univ := by
-    rintro ⟨z, _, hz⟩
-    exact hne z hz
-  obtain ⟨g, hg_cont, hcomp⟩ :=
-    Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ hh.continuous.continuousOn hnot0
-  have hg_all : ∀ z : ℂ, Complex.exp (g z) = h z := fun z => hcomp (Set.mem_univ z)
-  have hg_diff : Differentiable ℂ g := fun z => by
-    have hcont_at : ContinuousAt g z := hg_cont.continuousAt Filter.univ_mem
-    have hderiv := (Complex.hasDerivAt_exp (g z)).of_comp_left hcont_at (hh z).hasDerivAt
-      (Complex.exp_ne_zero (g z)) (Filter.Eventually.of_forall hg_all)
-    exact hderiv.differentiableAt
-  exact ⟨g, hg_diff, hg_all⟩
-
-private lemma norm_le_of_re_le {w : ℂ} {M : ℝ} (hM : 0 < M) (hre : w.re ≤ M) :
-    ‖w‖ ≤ ‖(2 * (M : ℂ)) - w‖ := by
-  have hsq : ‖w‖ ^ 2 ≤ ‖(2 * (M : ℂ)) - w‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.sq_norm, Complex.normSq_apply, Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat]
-    nlinarith
-  nlinarith [norm_nonneg w, norm_nonneg ((2 * (M : ℂ)) - w)]
-
-private lemma borel_caratheodory_linear {g : ℂ → ℂ} (hg : Differentiable ℂ g)
-    {A D : ℝ} (hD : 0 ≤ D) (hre : ∀ z : ℂ, (g z).re ≤ A + D * ‖z‖) :
-    ∀ z : ℂ, g z = g 0 + deriv g 0 * z := by
-  let g₁ : ℂ → ℂ := fun z => g z - g 0
-  have hg₁ : Differentiable ℂ g₁ := hg.sub_const (g 0)
-  have hg₁0 : g₁ 0 = 0 := sub_self (g 0)
-  let A₁ : ℝ := max 1 (A - (g 0).re)
-  have hA₁_pos : 0 < A₁ := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
-  have hg₁_re : ∀ z : ℂ, (g₁ z).re ≤ A₁ + D * ‖z‖ := fun z => by
-    have := hre z
-    simp only [g₁, Complex.sub_re]
-    linarith [le_max_right 1 (A - (g 0).re)]
-  -- Linear norm bound on `g₁` via the Cayley transform + Schwarz lemma
-  have hbound : ∀ z : ℂ, ‖g₁ z‖ ≤ 2 * A₁ + 2 * D * (2 * ‖z‖ + 1) := by
+/-- **Hadamard / Borel–Carathéodory Order-1 Theorem:**
+If `f : ℂ → ℂ` is entire, nowhere vanishing, and satisfies `‖f z‖ ≤ Real.exp (A + B * ‖z‖)` for all `z`,
+then `f z = Complex.exp (a * z + b)` for some `a b : ℂ`. -/
+theorem entire_ne_zero_exp_growth_eq_exp_linear
+    (f : ℂ → ℂ) (hf : Differentiable ℂ f) (hne : ∀ z, f z ≠ 0)
+    (hgrowth : ∃ A B : ℝ, ∀ z : ℂ, ‖f z‖ ≤ Real.exp (A + B * ‖z‖)) :
+    ∃ a b : ℂ, ∀ z : ℂ, f z = Complex.exp (a * z + b) := by
+  obtain ⟨g, hg, hgf⟩ := exists_differentiable_exp_eq f hf hne
+  obtain ⟨A, B, hAB⟩ := hgrowth
+  have hre : ∀ z : ℂ, (g z).re ≤ A + B * ‖z‖ := fun z => by
+    have h1 : Real.exp (g z).re ≤ Real.exp (A + B * ‖z‖) := by
+      rw [← Complex.norm_exp, hgf z]; exact hAB z
+    exact Real.exp_le_exp.mp h1
+  -- Set nonnegative constants `A' ≥ 1` and `B' ≥ 0` so `M(R) = A' + B' * (2 * R) > 0`.
+  let A' : ℝ := max A 0 + 1
+  let B' : ℝ := max B 0
+  have hA'_pos : 0 < A' := by dsimp [A']; linarith [le_max_right A (0 : ℝ)]
+  have hB'_nn : 0 ≤ B' := le_max_right B 0
+  -- Linear growth bound on `‖g z‖` via Borel–Carathéodory on `ball 0 (2 * r)` for any `r ≥ ‖z‖, r > 0`:
+  have hg_lin : ∀ z : ℂ, ‖g z‖ ≤ (2 * A' + 3 * ‖g 0‖) + (4 * B') * (‖z‖ + 1) := by
     intro z
-    let R : ℝ := 2 * ‖z‖ + 1
-    have hR : 0 < R := by positivity
-    let M : ℝ := A₁ + D * R
-    have hM : 0 < M := by positivity
-    let φ : ℂ → ℂ := fun w => g₁ w / ((2 * (M : ℂ)) - g₁ w)
-    have hden_ne : ∀ w ∈ Metric.ball (0 : ℂ) R, (2 * (M : ℂ)) - g₁ w ≠ 0 := by
+    let r : ℝ := ‖z‖ + 1
+    have hr_pos : 0 < r := by dsimp [r]; linarith [norm_nonneg z]
+    have h2r_pos : 0 < 2 * r := by linarith
+    have hz_ball : z ∈ ball (0 : ℂ) (2 * r) := by
+      rw [mem_ball_zero_iff]; dsimp [r]; linarith [norm_nonneg z]
+    let M : ℝ := A' + B' * (2 * r)
+    have hM_pos : 0 < M := by dsimp [M]; nlinarith
+    have hmaps : Set.MapsTo g (ball (0 : ℂ) (2 * r)) {w | w.re ≤ M} := by
       intro w hw
-      have hwR : ‖w‖ ≤ R := le_of_lt (by simpa [Metric.mem_ball] using hw)
-      have hre_w : (g₁ w).re ≤ M := le_trans (hg₁_re w) (by dsimp only [M]; nlinarith)
-      intro h0
-      have hre0 := congrArg Complex.re h0
-      simp only [Complex.sub_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat,
-        Complex.ofReal_re, Complex.ofReal_im, Complex.zero_re] at hre0
+      rw [mem_ball_zero_iff] at hw
+      show (g w).re ≤ A' + B' * (2 * r)
+      have h1 := hre w
+      have h2 : A ≤ A' := by dsimp [A']; linarith [le_max_left A (0 : ℝ)]
+      have h3 : B * ‖w‖ ≤ B' * (2 * r) := by
+        calc B * ‖w‖ ≤ B' * ‖w‖ := mul_le_mul_of_nonneg_right (le_max_left B 0) (norm_nonneg w)
+          _ ≤ B' * (2 * r) := mul_le_mul_of_nonneg_left hw.le hB'_nn
       linarith
-    have hφ_diff : DifferentiableOn ℂ φ (Metric.ball 0 R) := fun w hw =>
-      ((hg₁ w).div (differentiableAt_const _ |>.sub (hg₁ w)) (hden_ne w hw)).differentiableWithinAt
-    have hφ0 : φ 0 = 0 := by simp [φ, hg₁0]
-    have hmaps : Set.MapsTo φ (Metric.ball 0 R) (Metric.closedBall (φ 0) 1) := by
-      intro w hw
-      rw [hφ0, Metric.mem_closedBall, dist_zero_right]
-      have hwR : ‖w‖ ≤ R := le_of_lt (by simpa [Metric.mem_ball] using hw)
-      have hre_w : (g₁ w).re ≤ M := le_trans (hg₁_re w) (by dsimp only [M]; nlinarith)
-      dsimp only [φ]
-      rw [norm_div, div_le_one (norm_pos_iff.mpr (hden_ne w hw))]
-      exact norm_le_of_re_le hM hre_w
-    have hz_ball : z ∈ Metric.ball (0 : ℂ) R := by
-      rw [Metric.mem_ball, dist_zero_right]
-      dsimp only [R]; linarith [norm_nonneg z]
-    have hschwarz := Complex.dist_le_div_mul_dist_of_mapsTo_ball hφ_diff hmaps hz_ball
-    rw [hφ0, dist_zero_right, dist_zero_right] at hschwarz
-    have hφz_le : ‖φ z‖ ≤ 1 / 2 := by
-      refine le_trans hschwarz ?_
-      dsimp only [R]
-      rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num)]
-      linarith [norm_nonneg z]
-    have h1_add_ne : 1 + φ z ≠ 0 := by
-      intro h0
-      have hφ_neg : φ z = -1 := by linear_combination h0
-      rw [hφ_neg, norm_neg, norm_one] at hφz_le
-      linarith
-    have h1_add_ge : (1 : ℝ) / 2 ≤ ‖1 + φ z‖ := by
-      have htri : ‖(1 : ℂ)‖ - ‖φ z‖ ≤ ‖(1 : ℂ) + φ z‖ := by
-        have := norm_sub_norm_le (1 : ℂ) (-φ z)
-        simpa [sub_neg_eq_add, norm_neg] using this
-      rw [norm_one] at htri
-      linarith
-    have hg₁_eq : g₁ z = (2 * (M : ℂ)) * φ z / (1 + φ z) := by
-      have hden := hden_ne z hz_ball
-      have hmul : φ z * ((2 * (M : ℂ)) - g₁ z) = g₁ z := div_mul_cancel₀ _ hden
-      rw [eq_div_iff h1_add_ne]
-      linear_combination -hmul
-    rw [hg₁_eq, norm_div, norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_real,
-      Real.norm_of_nonneg (le_of_lt hM)]
-    have hnum : 2 * M * ‖φ z‖ ≤ 2 * M * (1 / 2) :=
-      mul_le_mul_of_nonneg_left hφz_le (by positivity)
-    have hdiv : 2 * M * ‖φ z‖ / ‖1 + φ z‖ ≤ (2 * M * (1 / 2)) / (1 / 2) :=
-      div_le_div₀ (by positivity) hnum (by norm_num) h1_add_ge
-    have hsimp : (2 * M * (1 / 2)) / (1 / 2) = 2 * M := by ring
-    rw [hsimp] at hdiv
-    dsimp only [M, R] at hdiv
-    linarith
-  -- Apply Liouville's theorem to `q = dslope (dslope g₁ 0) 0`
-  let q₁ : ℂ → ℂ := dslope g₁ 0
-  have hq₁ : Differentiable ℂ q₁ :=
-    differentiableOn_univ.mp ((Complex.differentiableOn_dslope Filter.univ_mem).mpr hg₁.differentiableOn)
-  let q₂ : ℂ → ℂ := dslope q₁ 0
-  have hq₂ : Differentiable ℂ q₂ :=
-    differentiableOn_univ.mp ((Complex.differentiableOn_dslope Filter.univ_mem).mpr hq₁.differentiableOn)
-  have hq₂_bound_far : ∀ z : ℂ, 1 ≤ ‖z‖ →
-      ‖q₂ z‖ ≤ (2 * A₁ + 2 * D + 4 * D + ‖deriv g₁ 0‖) / ‖z‖ := by
-    intro z hz1
-    have hz0 : z ≠ 0 := fun h => by rw [h, norm_zero] at hz1; linarith
-    have hq₁_z : q₁ z = g₁ z / z := by
-      simp only [q₁, dslope_of_ne _ hz0, slope_def_field, hg₁0, sub_zero]
-    have hq₁_0 : q₁ 0 = deriv g₁ 0 := dslope_same g₁ 0
-    have hq₂_z : q₂ z = (g₁ z / z - deriv g₁ 0) / z := by
-      simp only [q₂, dslope_of_ne _ hz0, slope_def_field, hq₁_z, hq₁_0, sub_zero]
-    rw [hq₂_z, norm_div]
-    refine div_le_div_of_nonneg_right ?_ (norm_nonneg z)
-    calc ‖g₁ z / z - deriv g₁ 0‖
-        ≤ ‖g₁ z / z‖ + ‖deriv g₁ 0‖ := norm_sub_le _ _
-      _ = ‖g₁ z‖ / ‖z‖ + ‖deriv g₁ 0‖ := by rw [norm_div]
-      _ ≤ (2 * A₁ + 2 * D * (2 * ‖z‖ + 1)) / ‖z‖ + ‖deriv g₁ 0‖ := by
-          gcongr; exact hbound z
-      _ ≤ (2 * A₁ + 2 * D + 4 * D) + ‖deriv g₁ 0‖ := by
-          have h1 : (2 * A₁ + 2 * D * (2 * ‖z‖ + 1)) / ‖z‖ ≤ 2 * A₁ + 2 * D + 4 * D := by
-            rw [div_le_iff₀ (by linarith)]
-            nlinarith
-          linarith
-  have hq₂_bdd : Bornology.IsBounded (Set.range q₂) := by
-    obtain ⟨M₀, hM₀⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn
-      hq₂.continuous.continuousOn
-    let B : ℝ := max (max M₀ 0) (2 * A₁ + 2 * D + 4 * D + ‖deriv g₁ 0‖)
-    rw [Metric.isBounded_iff_subset_closedBall 0]
-    refine ⟨B, ?_⟩
-    rintro _ ⟨z, rfl⟩
-    rw [Metric.mem_closedBall, dist_zero_right]
-    by_cases hz : ‖z‖ ≤ 1
-    · exact le_trans (hM₀ z (by simpa [Metric.mem_closedBall] using hz))
-        (le_trans (le_max_left _ _) (le_max_left _ _))
-    · have hz1 : 1 ≤ ‖z‖ := le_of_not_ge hz
-      have hle := hq₂_bound_far z hz1
-      have hdiv : (2 * A₁ + 2 * D + 4 * D + ‖deriv g₁ 0‖) / ‖z‖ ≤
-          2 * A₁ + 2 * D + 4 * D + ‖deriv g₁ 0‖ :=
-        div_le_self (by positivity) hz1
-      exact le_trans (le_trans hle hdiv) (le_max_right _ _)
-  have hq₂_const : ∀ z : ℂ, q₂ z = q₂ 0 := fun z =>
-    hq₂.apply_eq_apply_of_bounded hq₂_bdd z 0
-  have hq₂_zero : q₂ 0 = 0 := by
-    by_contra hne
-    have hpos : 0 < ‖q₂ 0‖ := norm_pos_iff.mpr hne
-    let K : ℝ := 2 * A₁ + 2 * D + 4 * D + ‖deriv g₁ 0‖
-    let R : ℝ := max 1 (K / ‖q₂ 0‖ + 1)
-    have hR1 : 1 ≤ R := le_max_left _ _
-    have hRpos : 0 < R := lt_of_lt_of_le zero_lt_one hR1
-    have hle := hq₂_bound_far (R : ℂ) (by simpa [Real.norm_of_nonneg (le_of_lt hRpos)] using hR1)
-    rw [hq₂_const (R : ℂ), Complex.norm_real, Real.norm_of_nonneg (le_of_lt hRpos)] at hle
-    have hlt : K / R < ‖q₂ 0‖ := by
-      rw [div_lt_iff₀ hRpos]
-      have hR2 : K / ‖q₂ 0‖ + 1 ≤ R := le_max_right _ _
-      have := mul_le_mul_of_nonneg_right hR2 (le_of_lt hpos)
-      rw [add_mul, div_mul_cancel₀ K (ne_of_gt hpos)] at this
-      linarith
-    linarith
-  intro z
-  have hq₂z : q₂ z = 0 := (hq₂_const z).trans hq₂_zero
-  have hq₁z : q₁ z = deriv g₁ 0 := by
-    have hq10 : q₁ 0 = deriv g₁ 0 := dslope_same g₁ 0
-    have := sub_smul_dslope q₁ 0 z
-    change (z - 0) • q₂ z = q₁ z - q₁ 0 at this
-    rw [hq₂z, smul_zero, hq10] at this
-    exact (sub_eq_zero.mp this.symm)
-  have hg₁z : g₁ z = deriv g₁ 0 * z := by
-    have := sub_smul_dslope g₁ 0 z
-    change (z - 0) • q₁ z = g₁ z - g₁ 0 at this
-    rw [hq₁z, hg₁0, sub_zero, sub_zero, smul_eq_mul, mul_comm] at this
-    exact this.symm
-  have hd_eq : deriv g₁ 0 = deriv g 0 := deriv_sub_const (g 0)
-  rw [hd_eq] at hg₁z
-  dsimp only [g₁] at hg₁z
-  linear_combination hg₁z
-
-private lemma div_monic_growth {f h : ℂ → ℂ} {Q : Polynomial ℂ} (hQm : Q.Monic)
-    (hh_cont : Continuous h) (hfeq : ∀ z : ℂ, f z = Q.eval z * h z)
-    {C D : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D) (hf_le : ∀ z : ℂ, ‖f z‖ ≤ C * Real.exp (D * ‖z‖)) :
-    ∃ M : ℝ, 0 < M ∧ ∀ z : ℂ, ‖h z‖ ≤ M * Real.exp (D * ‖z‖) := by
-  let S : ℝ := ∑ k ∈ Finset.range Q.natDegree, ‖Q.coeff k‖
-  let R₀ : ℝ := max 1 (S + 1)
-  have hR₀1 : 1 ≤ R₀ := le_max_left _ _
-  have hQ_ge : ∀ z : ℂ, R₀ ≤ ‖z‖ → 1 ≤ ‖Q.eval z‖ := by
-    intro z hz
-    have hz1 : 1 ≤ ‖z‖ := le_trans hR₀1 hz
-    by_cases hd0 : Q.natDegree = 0
-    · have hQ1 : Q = 1 := Polynomial.eq_one_of_monic_natDegree_zero hQm hd0
-      simp [hQ1]
-    · have hsplit : Q.eval z = z ^ Q.natDegree +
-          ∑ k ∈ Finset.range Q.natDegree, Q.coeff k * z ^ k := by
-        rw [Polynomial.eval_eq_sum_range, Finset.sum_range_succ, add_comm]
-        have hlead : Q.coeff Q.natDegree = 1 := hQm
-        rw [hlead, one_mul]
-      have hrest : ‖∑ k ∈ Finset.range Q.natDegree, Q.coeff k * z ^ k‖ ≤
-          S * ‖z‖ ^ (Q.natDegree - 1) := by
-        calc ‖∑ k ∈ Finset.range Q.natDegree, Q.coeff k * z ^ k‖
-            ≤ ∑ k ∈ Finset.range Q.natDegree, ‖Q.coeff k * z ^ k‖ := norm_sum_le _ _
-          _ ≤ ∑ k ∈ Finset.range Q.natDegree, ‖Q.coeff k‖ * ‖z‖ ^ (Q.natDegree - 1) := by
-              refine Finset.sum_le_sum fun k hk => ?_
-              rw [norm_mul, norm_pow]
-              have hk' : k ≤ Q.natDegree - 1 := by
-                have := Finset.mem_range.mp hk; omega
-              exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hz1 hk') (norm_nonneg _)
-          _ = S * ‖z‖ ^ (Q.natDegree - 1) := (Finset.sum_mul _ _ _).symm
-      have htri : ‖z‖ ^ Q.natDegree - ‖∑ k ∈ Finset.range Q.natDegree, Q.coeff k * z ^ k‖ ≤
-          ‖Q.eval z‖ := by
-        rw [hsplit]
-        have := norm_sub_norm_le (z ^ Q.natDegree) (-(∑ k ∈ Finset.range Q.natDegree, Q.coeff k * z ^ k))
-        simpa [sub_neg_eq_add, norm_neg, norm_pow] using this
-      have hpow : ‖z‖ ^ Q.natDegree = ‖z‖ * ‖z‖ ^ (Q.natDegree - 1) := by
-        rw [← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hd0)]
-      have hpow_ge1 : 1 ≤ ‖z‖ ^ (Q.natDegree - 1) := one_le_pow₀ hz1
-      have hzS : S + 1 ≤ ‖z‖ := le_trans (le_max_right _ _) hz
+    have hbc := Complex.borelCaratheodory hM_pos hg.differentiableOn hmaps h2r_pos hz_ball
+    have hden : r ≤ 2 * r - ‖z‖ := by dsimp [r]; linarith
+    have hden_pos : 0 < 2 * r - ‖z‖ := by linarith
+    have hterm1 : 2 * M * ‖z‖ / (2 * r - ‖z‖) ≤ 2 * M := by
+      rw [div_le_iff₀ hden_pos]
+      have hz_le_r : ‖z‖ ≤ r := by dsimp [r]; linarith
       nlinarith
-  obtain ⟨M₀, hM₀⟩ := (isCompact_closedBall (0 : ℂ) R₀).exists_bound_of_continuousOn
-    hh_cont.continuousOn
-  let M : ℝ := max (max M₀ 0) C + 1
-  refine ⟨M, by positivity, fun z => ?_⟩
-  by_cases hz : ‖z‖ ≤ R₀
-  · have h1 : ‖h z‖ ≤ M₀ := hM₀ z (by simpa [Metric.mem_closedBall] using hz)
-    have h2 : M₀ ≤ M := by dsimp only [M]; linarith [le_max_left (max M₀ 0) C, le_max_left M₀ 0]
-    have h3 : (1 : ℝ) ≤ Real.exp (D * ‖z‖) := Real.one_le_exp (mul_nonneg hD (norm_nonneg z))
-    have hMpos : 0 ≤ M := by positivity
-    nlinarith
-  · have hQ1 : 1 ≤ ‖Q.eval z‖ := hQ_ge z (le_of_not_ge hz)
-    have hfn : ‖f z‖ = ‖Q.eval z‖ * ‖h z‖ := by rw [hfeq z, norm_mul]
-    have hle : ‖h z‖ ≤ ‖f z‖ := by rw [hfn]; nlinarith [norm_nonneg (h z)]
-    have hCM : C ≤ M := by dsimp only [M]; linarith [le_max_right (max M₀ 0) C]
-    exact le_trans hle (le_trans (hf_le z) (mul_le_mul_of_nonneg_right hCM (Real.exp_nonneg _)))
+    have hterm2 : ‖g 0‖ * (2 * r + ‖z‖) / (2 * r - ‖z‖) ≤ 3 * ‖g 0‖ := by
+      rw [div_le_iff₀ hden_pos]
+      have hz_le_r : ‖z‖ ≤ r := by dsimp [r]; linarith
+      nlinarith [norm_nonneg (g 0)]
+    have hsum : 2 * M + 3 * ‖g 0‖ = (2 * A' + 3 * ‖g 0‖) + (4 * B') * r := by
+      dsimp [M]; ring
+    linarith
+  -- Cauchy's estimate for `iteratedDeriv 2 g c` gives `deriv (deriv g) c = 0` for all `c : ℂ`!
+  let C₀ : ℝ := 2 * A' + 3 * ‖g 0‖ + 4 * B'
+  let C₁ : ℝ := 4 * B'
+  have hC₀_nn : 0 ≤ C₀ := by dsimp [C₀]; linarith [norm_nonneg (g 0)]
+  have hC₁_nn : 0 ≤ C₁ := by dsimp [C₁]; linarith
+  have hg_lin' : ∀ z : ℂ, ‖g z‖ ≤ C₀ + C₁ * ‖z‖ := fun z => by
+    have h1 := hg_lin z
+    dsimp [C₀, C₁]
+    linarith
+  have hd2_zero : ∀ c : ℂ, deriv (deriv g) c = 0 := by
+    intro c
+    have hit2 : iteratedDeriv 2 g c = deriv (deriv g) c := by
+      rw [iteratedDeriv_succ, iteratedDeriv_one]
+    rw [← hit2, ← norm_le_zero_iff]
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    rw [zero_add]
+    let K : ℝ := C₀ + C₁ * ‖c‖ + C₁
+    have hK_nn : 0 ≤ K := by dsimp [K]; positivity
+    let R : ℝ := max 1 (2 * (K + 1) / ε)
+    have hR_ge1 : 1 ≤ R := le_max_left _ _
+    have hR_pos : 0 < R := by linarith
+    have hR_ge : 2 * (K + 1) / ε ≤ R := le_max_right _ _
+    have hbound : ∀ z ∈ sphere c R, ‖g z‖ ≤ K * R := by
+      intro z hz
+      rw [mem_sphere_iff_norm] at hz
+      have hzn : ‖z‖ ≤ ‖c‖ + R := by
+        calc ‖z‖ = ‖(z - c) + c‖ := by ring_nf
+          _ ≤ ‖z - c‖ + ‖c‖ := norm_add_le _ _
+          _ = R + ‖c‖ := by rw [hz]
+          _ = ‖c‖ + R := add_comm _ _
+      have h1 := hg_lin' z
+      have h2 : C₀ + C₁ * ‖z‖ ≤ (C₀ + C₁ * ‖c‖) + C₁ * R := by nlinarith
+      have h3 : (C₀ + C₁ * ‖c‖) * 1 ≤ (C₀ + C₁ * ‖c‖) * R :=
+        mul_le_mul_of_nonneg_left hR_ge1 (by positivity)
+      dsimp [K]
+      nlinarith
+    have hcauchy := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le 2 hR_pos
+      hg.diffContOnCl hbound
+    have hfac : ((2 : ℕ).factorial : ℝ) = 2 := by norm_num
+    rw [hfac] at hcauchy
+    have hstep : 2 * (K * R) / R ^ 2 ≤ ε := by
+      have hsq : R ^ 2 = R * R := sq R
+      rw [hsq, show 2 * (K * R) / (R * R) = 2 * K / R by field_simp]
+      rw [div_le_iff₀ hR_pos]
+      have h1 : 2 * (K + 1) ≤ ε * R := by
+        have := (div_le_iff₀ hε).mp hR_ge
+        linarith
+      linarith
+    exact hcauchy.trans hstep
+  -- Integrate `deriv (deriv g) = 0` twice to get `g z = a * z + b`!
+  have hdg_diff : Differentiable ℂ (deriv g) := hg.deriv
+  have hdg_const : ∀ z : ℂ, deriv g z = deriv g 0 := fun z =>
+    is_const_of_deriv_eq_zero hdg_diff hd2_zero z 0
+  let a : ℂ := deriv g 0
+  let b : ℂ := g 0
+  have hlin_zero : ∀ z : ℂ, deriv (fun w => g w - a * w) z = 0 := by
+    intro z
+    have h1 : HasDerivAt (fun w => g w - a * w) (deriv g z - a) z := by
+      have hg' : HasDerivAt g (deriv g z) z := (hg z).hasDerivAt
+      have ha' : HasDerivAt (fun w => a * w) a z := by
+        simpa using (hasDerivAt_id z).const_mul a
+      exact hg'.sub ha'
+    rw [h1.deriv, hdg_const z, sub_self]
+  have hdiff_lin : Differentiable ℂ (fun w => g w - a * w) :=
+    hg.sub (differentiable_id.const_mul a)
+  refine ⟨a, b, fun z => ?_⟩
+  have hgz : g z - a * z = g 0 - a * 0 :=
+    is_const_of_deriv_eq_zero hdiff_lin hlin_zero z 0
+  have hgz' : g z = a * z + b := by
+    simp only [mul_zero, sub_zero] at hgz
+    dsimp [b]
+    linear_combination hgz
+  rw [← hgf z, hgz']
 
-/- ### Part 3: Forward-Difference Rigidity and Final Proof -/
+end ExpAnalytic
 
-private def fwdDiff (φ : ℕ → ℂ) : ℕ → ℂ := fun n => φ (n + 1) - φ n
+namespace ExpClosedAlg
 
-private lemma natDegree_X_add_one_pow (i : ℕ) :
-    ((Polynomial.X + 1 : Polynomial ℂ) ^ i).natDegree = i := by
-  have h1 : (Polynomial.X + 1 : Polynomial ℂ) = Polynomial.X + Polynomial.C 1 := by simp
-  rw [h1, Polynomial.natDegree_pow, Polynomial.natDegree_X_add_C, mul_one]
+open Polynomial MvPolynomial
 
-private lemma coeff_X_add_one_pow_self (i : ℕ) :
-    ((Polynomial.X + 1 : Polynomial ℂ) ^ i).coeff i = 1 := by
-  have h1 : (Polynomial.X + 1 : Polynomial ℂ) = Polynomial.X + Polynomial.C 1 := by simp
-  have hmon : ((Polynomial.X + 1 : Polynomial ℂ) ^ i).Monic := by
-    rw [h1]; exact (Polynomial.monic_X_add_C 1).pow i
-  have hlead := hmon.leadingCoeff
-  rwa [Polynomial.leadingCoeff, natDegree_X_add_one_pow] at hlead
+/-- Ring equivalence `ℂ[x, y] ≃+* ℂ[x][y]`, sending `Sum.inl 0 ↦ C X` and `Sum.inr 0 ↦ X`. -/
+noncomputable def toPolyPoly : MvPolynomial (Fin 1 ⊕ Fin 1) ℂ ≃+* Polynomial (Polynomial ℂ) :=
+  let e1 : (Fin 1 ⊕ Fin 1) ≃ Option (Fin 1) :=
+    { toFun := fun s => match s with | Sum.inl i => some i | Sum.inr _ => none
+      invFun := fun o => match o with | some i => Sum.inl i | none => Sum.inr 0
+      left_inv := fun s => by cases s with | inl i => rfl | inr i => simp [Subsingleton.elim i 0]
+      right_inv := fun o => by cases o <;> rfl }
+  (((MvPolynomial.renameEquiv ℂ e1).trans (MvPolynomial.optionEquivLeft ℂ (Fin 1))).toRingEquiv).trans
+    (Polynomial.mapEquiv (MvPolynomial.uniqueAlgEquiv ℂ (Fin 1)).toRingEquiv)
 
-private lemma fwdDiff_iter_poly (A : Polynomial ℂ) :
-    ∀ n : ℕ, (fwdDiff^[A.natDegree + 1] (fun k : ℕ => A.eval (k : ℂ))) n = 0 := by
-  suffices h : ∀ d : ℕ, ∀ A : Polynomial ℂ, A.natDegree ≤ d →
-      ∀ n : ℕ, (fwdDiff^[d + 1] (fun k : ℕ => A.eval (k : ℂ))) n = 0 from
-    h A.natDegree A le_rfl
-  intro d
-  induction d with
-  | zero =>
-    intro A hA n
-    let c : ℂ := A.coeff 0
-    have hAc : A = Polynomial.C c :=
-      Polynomial.eq_C_of_natDegree_eq_zero (Nat.le_zero.mp hA)
-    rw [Function.iterate_one]
-    simp only [fwdDiff, hAc, Polynomial.eval_C, sub_self]
-  | succ d ih =>
-    intro A hA n
-    let A₁ : Polynomial ℂ := A.comp (Polynomial.X + 1) - A
-    have hstep : fwdDiff (fun k : ℕ => A.eval (k : ℂ)) = fun k : ℕ => A₁.eval (k : ℂ) := by
-      funext k
-      simp only [fwdDiff, A₁, Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add,
-        Polynomial.eval_X, Polynomial.eval_one, Nat.cast_add, Nat.cast_one]
-    have hA₁_deg : A₁.natDegree ≤ d := by
-      by_cases h0 : A₁ = 0
-      · simp [h0]
-      · refine Nat.lt_succ_iff.mp ((Polynomial.natDegree_lt_iff_degree_lt h0).mpr ?_)
-        rw [Polynomial.degree_lt_iff_coeff_zero]
-        intro m hm
-        have hmge : d + 1 ≤ m := by exact_mod_cast hm
-        have hcomp_eq : A.comp (Polynomial.X + 1) =
-            ∑ i ∈ Finset.range (A.natDegree + 1), Polynomial.C (A.coeff i) * (Polynomial.X + 1) ^ i := by
-          conv_lhs => rw [Polynomial.as_sum_range_C_mul_X_pow A]
-          simp [Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.pow_comp]
-        dsimp only [A₁]
-        rw [Polynomial.coeff_sub, hcomp_eq, Polynomial.finsetSum_coeff]
-        by_cases hmeq : m = d + 1
-        · subst hmeq
-          have hsum_single : (∑ i ∈ Finset.range (A.natDegree + 1),
-              (Polynomial.C (A.coeff i) * (Polynomial.X + 1) ^ i).coeff (d + 1)) = A.coeff (d + 1) := by
-            by_cases hAd : A.natDegree = d + 1
-            · rw [hAd, Finset.sum_range_succ]
-              have hlt : ∑ i ∈ Finset.range (d + 1),
-                  (Polynomial.C (A.coeff i) * (Polynomial.X + 1) ^ i).coeff (d + 1) = 0 := by
-                refine Finset.sum_eq_zero fun i hi => ?_
-                rw [Polynomial.coeff_C_mul]
-                have hi_lt : ((Polynomial.X + 1 : Polynomial ℂ) ^ i).natDegree < d + 1 := by
-                  rw [natDegree_X_add_one_pow]; exact Finset.mem_range.mp hi
-                rw [Polynomial.coeff_eq_zero_of_natDegree_lt hi_lt, mul_zero]
-              rw [hlt, zero_add, Polynomial.coeff_C_mul, coeff_X_add_one_pow_self, mul_one]
-            · have hAlt : A.natDegree < d + 1 := lt_of_le_of_ne hA hAd
-              rw [Polynomial.coeff_eq_zero_of_natDegree_lt hAlt]
-              refine Finset.sum_eq_zero fun i hi => ?_
-              rw [Polynomial.coeff_C_mul]
-              have hi_lt : ((Polynomial.X + 1 : Polynomial ℂ) ^ i).natDegree < d + 1 := by
-                rw [natDegree_X_add_one_pow]
-                exact lt_of_le_of_lt (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)) hAlt
-              rw [Polynomial.coeff_eq_zero_of_natDegree_lt hi_lt, mul_zero]
-          rw [hsum_single, sub_self]
-        · have hmgt : d + 1 < m := lt_of_le_of_ne hmge (Ne.symm hmeq)
-          have h1 : A.coeff m = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hA hmgt)
-          have h2 : ∑ i ∈ Finset.range (A.natDegree + 1),
-              (Polynomial.C (A.coeff i) * (Polynomial.X + 1) ^ i).coeff m = 0 := by
-            refine Finset.sum_eq_zero fun i hi => ?_
-            rw [Polynomial.coeff_C_mul]
-            have hi_lt : ((Polynomial.X + 1 : Polynomial ℂ) ^ i).natDegree < m := by
-              rw [natDegree_X_add_one_pow]
-              exact lt_of_le_of_lt (le_trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)) hA) hmgt
-            rw [Polynomial.coeff_eq_zero_of_natDegree_lt hi_lt, mul_zero]
-          rw [h1, h2, sub_self]
-    rw [Function.iterate_succ_apply, hstep]
-    exact ih A₁ hA₁_deg n
+lemma toPolyPoly_X_inl : toPolyPoly (MvPolynomial.X (Sum.inl 0)) = Polynomial.C Polynomial.X := by
+  simp [toPolyPoly]
 
-private lemma fwdDiff_iter_poly_mul_geom {lam : ℂ} (hlam : lam ≠ 1) :
-    ∀ N : ℕ, ∀ B : Polynomial ℂ, B ≠ 0 →
-      ∃ B' : Polynomial ℂ, B' ≠ 0 ∧
-        fwdDiff^[N] (fun k : ℕ => B.eval (k : ℂ) * lam ^ k) =
-          fun k : ℕ => B'.eval (k : ℂ) * lam ^ k := by
-  intro N
-  induction N with
-  | zero =>
-    intro B hB
-    exact ⟨B, hB, rfl⟩
-  | succ N ih =>
-    intro B hB
-    let B₁ : Polynomial ℂ := Polynomial.C lam * B.comp (Polynomial.X + 1) - B
-    have hstep : fwdDiff (fun k : ℕ => B.eval (k : ℂ) * lam ^ k) =
-        fun k : ℕ => B₁.eval (k : ℂ) * lam ^ k := by
-      funext k
-      simp only [fwdDiff, B₁, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one,
-        Nat.cast_add, Nat.cast_one, pow_succ]
-      ring
-    have hB₁_ne : B₁ ≠ 0 := by
-      intro h0
-      have hc := congrArg (fun q : Polynomial ℂ => q.coeff B.natDegree) h0
-      simp only [B₁, Polynomial.coeff_sub, Polynomial.coeff_C_mul, Polynomial.coeff_zero] at hc
-      have hcomp_coeff : (B.comp (Polynomial.X + 1)).coeff B.natDegree = B.leadingCoeff := by
-        have hcomp_eq : B.comp (Polynomial.X + 1) =
-            ∑ i ∈ Finset.range (B.natDegree + 1), Polynomial.C (B.coeff i) * (Polynomial.X + 1) ^ i := by
-          conv_lhs => rw [Polynomial.as_sum_range_C_mul_X_pow B]
-          simp [Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.pow_comp]
-        rw [hcomp_eq, Polynomial.finsetSum_coeff, Finset.sum_range_succ]
-        have hlt : ∑ i ∈ Finset.range B.natDegree,
-            (Polynomial.C (B.coeff i) * (Polynomial.X + 1) ^ i).coeff B.natDegree = 0 := by
-          refine Finset.sum_eq_zero fun i hi => ?_
-          rw [Polynomial.coeff_C_mul]
-          have hi_lt : ((Polynomial.X + 1 : Polynomial ℂ) ^ i).natDegree < B.natDegree := by
-            rw [natDegree_X_add_one_pow]; exact Finset.mem_range.mp hi
-          rw [Polynomial.coeff_eq_zero_of_natDegree_lt hi_lt, mul_zero]
-        rw [hlt, zero_add, Polynomial.coeff_C_mul, coeff_X_add_one_pow_self, mul_one,
-          Polynomial.leadingCoeff]
-      rw [hcomp_coeff, ← Polynomial.leadingCoeff] at hc
-      have hfac : (lam - 1) * B.leadingCoeff = 0 := by linear_combination hc
-      rcases mul_eq_zero.mp hfac with h1 | h2
-      · exact hlam (sub_eq_zero.mp h1)
-      · exact Polynomial.leadingCoeff_ne_zero.mpr hB h2
-    rw [Function.iterate_succ_apply, hstep]
-    exact ih B₁ hB₁_ne
+lemma toPolyPoly_X_inr : toPolyPoly (MvPolynomial.X (Sum.inr 0)) = Polynomial.X := by
+  simp [toPolyPoly]
 
-private lemma poly_eq_poly_mul_geom_imp {A B : Polynomial ℂ} (hB : B ≠ 0) {lam : ℂ} (hlam0 : lam ≠ 0)
-    (heq : ∀ n : ℕ, A.eval (n : ℂ) = B.eval (n : ℂ) * lam ^ n) : lam = 1 := by
-  by_contra hlam1
-  obtain ⟨B', hB'0, hiter⟩ := fwdDiff_iter_poly_mul_geom hlam1 (A.natDegree + 1) B hB
-  have hfn : (fun k : ℕ => A.eval (k : ℂ)) = fun k : ℕ => B.eval (k : ℂ) * lam ^ k :=
-    funext heq
-  have hzero : ∀ n : ℕ, B'.eval (n : ℂ) = 0 := by
-    intro n
-    have h1 := fwdDiff_iter_poly A n
-    rw [hfn, hiter] at h1
-    exact (mul_eq_zero.mp h1).resolve_right (pow_ne_zero n hlam0)
-  exact hB'0 (poly_eq_zero_of_eval_nat hzero)
+lemma toPolyPoly_C (c : ℂ) : toPolyPoly (MvPolynomial.C c) = Polynomial.C (Polynomial.C c) := by
+  simp [toPolyPoly]
 
-end ExpClosed1D
+lemma eval_eq_toPolyPoly_eval (q : MvPolynomial (Fin 1 ⊕ Fin 1) ℂ) (z w : ℂ) :
+    MvPolynomial.eval (Sum.elim (fun _ => z) (fun _ => w)) q =
+      ((toPolyPoly q).map (Polynomial.evalRingHom z)).eval w := by
+  induction q using MvPolynomial.induction_on with
+  | C c =>
+    simp [toPolyPoly_C]
+  | add p₁ p₂ ih₁ ih₂ =>
+    simp [ih₁, ih₂]
+  | mul_X p i ih =>
+    rcases i with i | i
+    · have hi : i = 0 := Subsingleton.elim i 0
+      subst hi
+      simp [toPolyPoly_X_inl, ih]
+    · have hi : i = 0 := Subsingleton.elim i 0
+      subst hi
+      simp [toPolyPoly_X_inr, ih]
 
-theorem OMA.solution : OMA.R_wpc_exponential_closedness_R1.H1 := by
-  intro I hIbot hIprime hprod haddC hmulC _ _ _
+/-- Every nonzero prime ideal `I ⊆ ℂ[x, y]` with `y ∉ I` and `x - c ∉ I` for all `c : ℂ`
+    is contained in `(P)` (in fact equals `(P)`) for a polynomial `P ∈ ℂ[x][y]` with
+    `1 ≤ P.natDegree` and `P.coeff 0 ≠ 0`. -/
+theorem ideal_principal_of_prime
+    (I : Ideal (MvPolynomial (Fin 1 ⊕ Fin 1) ℂ))
+    (hne : I ≠ ⊥)
+    (hprime : I.IsPrime)
+    (hy : MvPolynomial.X (Sum.inr 0) ∉ I)
+    (hx : ∀ c : ℂ, MvPolynomial.X (Sum.inl 0) - MvPolynomial.C c ∉ I) :
+    ∃ P : Polynomial (Polynomial ℂ),
+      1 ≤ P.natDegree ∧
+      P.coeff 0 ≠ 0 ∧
+      ∀ q ∈ I, P ∣ toPolyPoly q := by
   classical
-  let J : Ideal (Polynomial (Polynomial ℂ)) := I.comap ExpClosed1D.fromPoly
-  have hJprime : J.IsPrime := Ideal.IsPrime.comap ExpClosed1D.fromPoly
-  have hJlin : ∀ c : ℂ, Polynomial.C (Polynomial.X - Polynomial.C c) ∉ J := by
-    intro c hmem
-    have hI : ExpClosed1D.fromPoly (Polynomial.C (Polynomial.X - Polynomial.C c)) ∈ I := hmem
-    have heq : ExpClosed1D.fromPoly (Polynomial.C (Polynomial.X - Polynomial.C c)) =
+  let J : Ideal (Polynomial (Polynomial ℂ)) := I.map toPolyPoly.toRingHom
+  have hJ_mem : ∀ f : Polynomial (Polynomial ℂ), f ∈ J ↔ toPolyPoly.symm f ∈ I := by
+    intro f
+    rw [show J = I.map toPolyPoly.toRingHom from rfl,
+        Ideal.mem_map_iff_of_surjective toPolyPoly.toRingHom toPolyPoly.surjective]
+    constructor
+    · rintro ⟨q, hq, rfl⟩; simpa using hq
+    · intro h; exact ⟨toPolyPoly.symm f, h, by simp⟩
+  have hJ_prime : J.IsPrime := Ideal.map_isPrime_of_equiv toPolyPoly
+  have hJ_ne_bot : J ≠ ⊥ := by
+    intro hbot
+    apply hne
+    rw [eq_bot_iff]
+    intro q hq
+    have : toPolyPoly q ∈ J := Ideal.mem_map_of_mem _ hq
+    rw [hbot, Ideal.mem_bot] at this
+    exact (map_eq_zero_iff toPolyPoly toPolyPoly.injective).mp this
+  have hJ_X : Polynomial.X ∉ J := by
+    rw [hJ_mem]; simpa [← toPolyPoly_X_inr] using hy
+  have hJ_lin : ∀ c : ℂ, Polynomial.C (Polynomial.X - Polynomial.C c) ∉ J := by
+    intro c
+    rw [hJ_mem]
+    have h1 : toPolyPoly.symm (Polynomial.C (Polynomial.X - Polynomial.C c)) =
         MvPolynomial.X (Sum.inl 0) - MvPolynomial.C c := by
-      simp [ExpClosed1D.fromPoly]
-    rw [heq] at hI
-    exact haddC 0 c hI
-  have hJX : Polynomial.X ∉ J := by
-    intro hmem
-    have hI : ExpClosed1D.fromPoly Polynomial.X ∈ I := hmem
-    have hX0 : MvPolynomial.X (Sum.inr 0) - MvPolynomial.C (0 : ℂ) ∈ I := by
-      simpa [ExpClosed1D.fromPoly] using hI
-    exact hmulC 0 0 hX0
-  have hCnot : ∀ r : Polynomial ℂ, r ≠ 0 → Polynomial.C r ∉ J :=
-    ExpClosed1D.C_not_mem_of_no_linear hJprime hJlin
-  have hex_nz : ∃ d : ℕ, ∃ P ∈ J, P ≠ 0 ∧ P.natDegree = d := by
-    have hex_I : ∃ p ∈ I, p ≠ 0 := by
-      by_contra hno
-      push Not at hno
-      exact hIbot (le_bot_iff.mp fun p hp => Ideal.mem_bot.mpr (hno p hp))
-    obtain ⟨p, hpI, hp0⟩ := hex_I
-    let P := ExpClosed1D.toPoly p
-    have hPJ : P ∈ J := by
-      change ExpClosed1D.fromPoly (ExpClosed1D.toPoly p) ∈ I
-      rwa [ExpClosed1D.fromPoly_toPoly]
-    have hP0 : P ≠ 0 := fun h => hp0 (by
-      rw [← ExpClosed1D.fromPoly_toPoly p]
-      change ExpClosed1D.fromPoly P = 0
-      rw [h, map_zero])
-    exact ⟨P.natDegree, P, hPJ, hP0, rfl⟩
-  let d₀ := Nat.find hex_nz
-  obtain ⟨P, hPJ, hP0, hPdeg⟩ := Nat.find_spec hex_nz
-  have hmin : ∀ Q ∈ J, Q ≠ 0 → P.natDegree ≤ Q.natDegree := by
-    intro Q hQJ hQ0
-    rw [hPdeg]
-    exact Nat.find_min' hex_nz ⟨Q, hQJ, hQ0, rfl⟩
-  have hPdeg_pos : 1 ≤ P.natDegree := by
+      apply toPolyPoly.injective
+      simp [toPolyPoly_X_inl, toPolyPoly_C]
+    rw [h1]
+    exact hx c
+  -- Step 1: `J` contains no nonzero constant polynomial `C r` (`r : ℂ[x]`).
+  have hJ_const : ∀ r : Polynomial ℂ, Polynomial.C r ∈ J → r = 0 := by
+    intro r hr
+    by_contra hr0
+    induction hn : r.natDegree using Nat.strong_induction_on generalizing r with
+    | h d ih =>
+      by_cases hd : d = 0
+      · -- `r` is a nonzero scalar in `ℂ`, so `C r` is a unit, contradicting `J.IsPrime`!
+        have hr_eq : r = Polynomial.C (r.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero (by omega)
+        have hc0 : r.coeff 0 ≠ 0 := by
+          intro h0; rw [hr_eq, h0, map_zero] at hr0; exact hr0 rfl
+        have hunit : IsUnit (Polynomial.C r) := by
+          rw [hr_eq]
+          exact (IsUnit.mk0 (r.coeff 0) hc0).map Polynomial.C |>.map Polynomial.C
+        exact hJ_prime.ne_top (Ideal.eq_top_of_isUnit_mem J hr hunit)
+      · -- `r` has degree `≥ 1`, so over algebraically closed `ℂ` it has a root `c`!
+        have hdeg_pos : r.degree ≠ 0 := by
+          intro h0; exact hd (by rw [← hn, Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr (le_of_eq h0)])
+        obtain ⟨c, hc⟩ := IsAlgClosed.exists_root r hdeg_pos
+        have hdvd : Polynomial.X - Polynomial.C c ∣ r := Polynomial.dvd_iff_isRoot.mpr hc
+        obtain ⟨r', hr'⟩ := hdvd
+        have hr'0 : r' ≠ 0 := fun h => hr0 (by rw [hr', h, mul_zero])
+        have hmul : Polynomial.C (Polynomial.X - Polynomial.C c) * Polynomial.C r' ∈ J := by
+          rw [← map_mul, ← hr']; exact hr
+        rcases hJ_prime.mem_or_mem hmul with h1 | h2
+        · exact hJ_lin c h1
+        · have hdeg_lt : r'.natDegree < d := by
+            have := Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero c) hr'0
+            rw [← hr', Polynomial.natDegree_X_sub_C] at this
+            omega
+          exact ih r'.natDegree hdeg_lt r' h2 hr'0 rfl
+  -- Step 2: Pick a nonzero element of `J` and extract a prime (irreducible) factor `P ∈ J`.
+  have hex_mem : ∃ f ∈ J, f ≠ 0 := by
+    by_contra h
+    push Not at h
+    apply hJ_ne_bot
+    rw [eq_bot_iff]
+    exact fun f hf => Ideal.mem_bot.mpr (h f hf)
+  obtain ⟨f, hfJ, hf0⟩ := hex_mem
+  have hf_nu : ¬ IsUnit f := fun hu => hJ_prime.ne_top (Ideal.eq_top_of_isUnit_mem J hfJ hu)
+  -- In the UFD `Polynomial (Polynomial ℂ)`, every nonunit nonzero element is a product of primes (up to unit).
+  have hex_prime_in_J : ∃ P : Polynomial (Polynomial ℂ), Prime P ∧ P ∈ J := by
+    obtain ⟨factors, hfactors_irr, hfactors_prod⟩ :=
+      UniqueFactorizationMonoid.exists_prime_factors f hf0
+    -- `factors.prod` is associated to `f`, so `factors.prod ∈ J`.
+    obtain ⟨u, hu⟩ := hfactors_prod
+    have hprodJ : factors.prod ∈ J := by
+      have : factors.prod = f * (u⁻¹ : (Polynomial (Polynomial ℂ))ˣ) := by
+        rw [← hu, mul_assoc, Units.mul_inv, mul_one]
+      rw [this]
+      exact J.mul_mem_right _ hfJ
+    -- A prime ideal containing a multiset product must contain one of its elements!
+    have hmem_of_prod : ∀ s : Multiset (Polynomial (Polynomial ℂ)),
+        s.prod ∈ J → ∃ p ∈ s, p ∈ J := by
+      intro s
+      induction s using Multiset.induction_on with
+      | empty =>
+        intro h1; exact absurd (Ideal.eq_top_of_isUnit_mem J h1 isUnit_one) hJ_prime.ne_top
+      | cons a t ih =>
+        rw [Multiset.prod_cons]
+        intro h
+        rcases hJ_prime.mem_or_mem h with ha | ht
+        · exact ⟨a, Multiset.mem_cons_self a t, ha⟩
+        · obtain ⟨p, hp, hpJ⟩ := ih ht
+          exact ⟨p, Multiset.mem_cons_of_mem hp, hpJ⟩
+    obtain ⟨P, hPs, hPJ⟩ := hmem_of_prod factors hprodJ
+    exact ⟨P, hfactors_irr P hPs, hPJ⟩
+  obtain ⟨P, hP_prime, hPJ⟩ := hex_prime_in_J
+  have hP0 : P ≠ 0 := hP_prime.ne_zero
+  have hP_deg : 1 ≤ P.natDegree := by
     by_contra hlt
     have h0 : P.natDegree = 0 := by omega
-    have hPC : P = Polynomial.C (P.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero h0
-    have hc0 : P.coeff 0 ≠ 0 := fun h => hP0 (by rw [hPC, h, map_zero])
-    exact hCnot (P.coeff 0) hc0 (hPC ▸ hPJ)
-  -- Main claim: `∃ z : ℂ, evalBiv z (exp z) P = 0 ∧ P.leadingCoeff.eval z ≠ 0`
-  have hex_root : ∃ z : ℂ, ExpClosed1D.evalBiv z (Complex.exp z) P = 0 ∧
-      P.leadingCoeff.eval z ≠ 0 := by
+    have hPeq : P = Polynomial.C (P.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero h0
+    have hc0 : P.coeff 0 = 0 := hJ_const (P.coeff 0) (hPeq ▸ hPJ)
+    exact hP0 (by rw [hPeq, hc0, map_zero])
+  have hP_c0 : P.coeff 0 ≠ 0 := by
+    intro hc0
+    have hdvd : Polynomial.X ∣ P := Polynomial.X_dvd_iff.mpr hc0
+    obtain ⟨P', hP'⟩ := hdvd
+    have hmul : Polynomial.X * P' ∈ J := hP' ▸ hPJ
+    rcases hJ_prime.mem_or_mem hmul with hX | hP'J
+    · exact hJ_X hX
+    · -- Since `P` is prime (irreducible) and `X` is not a unit, `P'` must be a unit, contradicting `P' ∈ J`!
+      have hX_nu : ¬ IsUnit (Polynomial.X : Polynomial (Polynomial ℂ)) := Polynomial.not_isUnit_X
+      rcases hP_prime.irreducible.isUnit_or_isUnit hP' with hXu | hP'u
+      · exact hX_nu hXu
+      · exact hJ_prime.ne_top (Ideal.eq_top_of_isUnit_mem J hP'J hP'u)
+  -- Step 3: For every `q ∈ J`, `P ∣ q` via `Polynomial (FractionRing (Polynomial ℂ))`!
+  refine ⟨P, hP_deg, hP_c0, fun q hq => ?_⟩
+  have hqJ : toPolyPoly q ∈ J := Ideal.mem_map_of_mem _ hq
+  let ι : Polynomial (Polynomial ℂ) →+* Polynomial (FractionRing (Polynomial ℂ)) :=
+    Polynomial.mapRingHom (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)))
+  have hι_inj : Function.Injective (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) :=
+    IsFractionRing.injective (Polynomial ℂ) (FractionRing (Polynomial ℂ))
+  -- 10-line denominator clearing for any polynomial over `FractionRing (Polynomial ℂ)`.
+  have clear_denom : ∀ Q : Polynomial (FractionRing (Polynomial ℂ)),
+      ∃ (d : Polynomial ℂ) (Q₀ : Polynomial (Polynomial ℂ)),
+        d ≠ 0 ∧ Q₀.map (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) =
+          Polynomial.C (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)) d) * Q := by
+    intro Q
+    induction Q using Polynomial.induction_on' with
+    | add p₁ p₂ ih₁ ih₂ =>
+      obtain ⟨d₁, Q₁, hd₁, hQ₁⟩ := ih₁
+      obtain ⟨d₂, Q₂, hd₂, hQ₂⟩ := ih₂
+      refine ⟨d₁ * d₂, Polynomial.C d₂ * Q₁ + Polynomial.C d₁ * Q₂, mul_ne_zero hd₁ hd₂, ?_⟩
+      simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, hQ₁, hQ₂, map_mul]
+      ring
+    | monomial n a =>
+      obtain ⟨⟨num, den⟩, hden⟩ := IsLocalization.surj (nonZeroDivisors (Polynomial ℂ)) a
+      refine ⟨den.1, Polynomial.monomial n num, nonZeroDivisors.ne_zero den.2, ?_⟩
+      simp only [Polynomial.map_monomial, Polynomial.C_mul_monomial]
+      congr 1
+      simpa [mul_comm] using hden.symm
+  -- `P` is primitive (since `P` is irreducible of degree `≥ 1`), so `ι P` is irreducible in `K[y]`!
+  have hP_prim : P.IsPrimitive := by
+    rw [Polynomial.isPrimitive_iff_isUnit_of_C_dvd]
+    intro r hr
+    obtain ⟨Q, hQ⟩ := hr
+    rcases hP_prime.irreducible.isUnit_or_isUnit hQ with hru | hQu
+    · exact (Polynomial.isUnit_C (x := r)).mp hru
+    · have hQ0 : Q.natDegree = 0 := Polynomial.natDegree_eq_zero_of_isUnit hQu
+      have hPdeg0 : P.natDegree = 0 := by
+        rw [hQ]
+        have := Polynomial.natDegree_mul_le (p := Polynomial.C r) (q := Q)
+        simp [hQ0] at this
+        omega
+      omega
+  have hιP_irr : Irreducible (ι P) :=
+    (Polynomial.IsPrimitive.irreducible_iff_irreducible_map_fraction_map hP_prim).mp hP_prime.irreducible
+  by_cases hdvdK : ι P ∣ ι (toPolyPoly q)
+  · obtain ⟨QK, hQK⟩ := hdvdK
+    obtain ⟨d, Q₀, hd0, hQ₀⟩ := clear_denom QK
+    have hmulK : ι (Polynomial.C d * toPolyPoly q) = ι (P * Q₀) := by
+      simp only [map_mul, ι, Polynomial.coe_mapRingHom, Polynomial.map_C]
+      rw [show (toPolyPoly q).map (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) =
+            P.map (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) * QK from hQK,
+          hQ₀]
+      ring
+    have hmul : Polynomial.C d * toPolyPoly q = P * Q₀ :=
+      Polynomial.map_injective (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) hι_inj hmulK
+    have hPdvd_mul : P ∣ Polynomial.C d * toPolyPoly q := ⟨Q₀, hmul⟩
+    rcases hP_prime.dvd_or_dvd hPdvd_mul with hPdvd_d | hPdvd_q
+    · exfalso
+      have hCd0 : Polynomial.C d ≠ (0 : Polynomial (Polynomial ℂ)) := by simp [hd0]
+      have hle := Polynomial.natDegree_le_of_dvd hPdvd_d hCd0
+      simp at hle
+      omega
+    · exact hPdvd_q
+  · exfalso
+    -- In the Euclidean domain `(FractionRing ℂ[X])[X]`, `gcd (ι P) (ι q)` is a unit since `ι P` is irreducible and `¬ ι P ∣ ι q`.
+    let g := EuclideanDomain.gcd (ι P) (ι (toPolyPoly q))
+    have hg_unit : IsUnit g := by
+      obtain ⟨r, hr⟩ := EuclideanDomain.gcd_dvd_left (ι P) (ι (toPolyPoly q))
+      rcases hιP_irr.isUnit_or_isUnit hr with hgu | hru
+      · exact hgu
+      · exfalso
+        have hdvd1 : ι P ∣ g := by
+          obtain ⟨u, hu⟩ := hru
+          exact ⟨(u⁻¹ : (Polynomial (FractionRing (Polynomial ℂ)))ˣ), by
+            rw [hr, ← hu, mul_assoc, Units.mul_inv, mul_one]⟩
+        exact hdvdK (dvd_trans hdvd1 (EuclideanDomain.gcd_dvd_right (ι P) (ι (toPolyPoly q))))
+    obtain ⟨u, hu⟩ := hg_unit
+    let AK := (u⁻¹ : (Polynomial (FractionRing (Polynomial ℂ)))ˣ) * EuclideanDomain.gcdA (ι P) (ι (toPolyPoly q))
+    let BK := (u⁻¹ : (Polynomial (FractionRing (Polynomial ℂ)))ˣ) * EuclideanDomain.gcdB (ι P) (ι (toPolyPoly q))
+    have hAB : AK * ι P + BK * ι (toPolyPoly q) = 1 := by
+      have hgcd := EuclideanDomain.gcd_eq_gcd_ab (ι P) (ι (toPolyPoly q))
+      calc AK * ι P + BK * ι (toPolyPoly q)
+          = (u⁻¹ : (Polynomial (FractionRing (Polynomial ℂ)))ˣ) *
+              (ι P * EuclideanDomain.gcdA (ι P) (ι (toPolyPoly q)) +
+               ι (toPolyPoly q) * EuclideanDomain.gcdB (ι P) (ι (toPolyPoly q))) := by
+            dsimp only [AK, BK]; ring
+        _ = (u⁻¹ : (Polynomial (FractionRing (Polynomial ℂ)))ˣ) * g := by rw [← hgcd]
+        _ = 1 := by rw [← hu, Units.inv_mul]
+    obtain ⟨d₁, A₀, hd₁0, hA₀⟩ := clear_denom AK
+    obtain ⟨d₂, B₀, hd₂0, hB₀⟩ := clear_denom BK
+    have hbezK : ι (Polynomial.C d₂ * A₀ * P + Polynomial.C d₁ * B₀ * toPolyPoly q) =
+        ι (Polynomial.C (d₁ * d₂)) := by
+      simp only [map_add, map_mul, ι, Polynomial.coe_mapRingHom, Polynomial.map_C, hA₀, hB₀]
+      have h1 : Polynomial.C (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)) d₂) *
+          (Polynomial.C (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)) d₁) * AK) *
+            P.map (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) +
+          Polynomial.C (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)) d₁) *
+          (Polynomial.C (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)) d₂) * BK) *
+            (toPolyPoly q).map (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) =
+          Polynomial.C (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ)) (d₁ * d₂)) *
+            (AK * ι P + BK * ι (toPolyPoly q)) := by
+        simp only [map_mul, ι, Polynomial.coe_mapRingHom]; ring
+      rw [h1, hAB, mul_one, map_mul, Polynomial.C_mul]
+    have hbez : Polynomial.C d₂ * A₀ * P + Polynomial.C d₁ * B₀ * toPolyPoly q =
+        Polynomial.C (d₁ * d₂) :=
+      Polynomial.map_injective (algebraMap (Polynomial ℂ) (FractionRing (Polynomial ℂ))) hι_inj hbezK
+    have hCdJ : Polynomial.C (d₁ * d₂) ∈ J := by
+      rw [← hbez]
+      exact J.add_mem (J.mul_mem_left _ hPJ) (J.mul_mem_left _ hqJ)
+    exact mul_ne_zero hd₁0 hd₂0 (hJ_const (d₁ * d₂) hCdJ)
+
+/-! ## Part 2: Linear Independence of Distinct Exponentials over `ℂ[z]` -/
+
+/-- Derivative of `p(z) * exp(c * z)` is `(p'(z) + c * p(z)) * exp(c * z)`. -/
+lemma hasDerivAt_poly_mul_exp (p : Polynomial ℂ) (c z : ℂ) :
+    HasDerivAt (fun w : ℂ => p.eval w * Complex.exp (c * w))
+      ((p.derivative + Polynomial.C c * p).eval z * Complex.exp (c * z)) z := by
+  have h1 : HasDerivAt (fun w : ℂ => p.eval w) (p.derivative.eval z) z := p.hasDerivAt z
+  have h2 : HasDerivAt (fun w : ℂ => Complex.exp (c * w)) (Complex.exp (c * z) * (c * 1)) z :=
+    ((hasDerivAt_id z).const_mul c).cexp
+  refine (h1.fun_mul h2).congr_deriv ?_
+  simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C]
+  ring
+
+/-- The differential operator `D_c(p) = p' + c * p` preserves nonzeroness when `c ≠ 0`. -/
+lemma deriv_add_C_mul_ne_zero {p : Polynomial ℂ} {c : ℂ} (hp : p ≠ 0) (hc : c ≠ 0) :
+    p.derivative + Polynomial.C c * p ≠ 0 := by
+  intro heq
+  have hlead : (p.derivative + Polynomial.C c * p).coeff p.natDegree = 0 := by
+    rw [heq, Polynomial.coeff_zero]
+  rw [Polynomial.coeff_add, Polynomial.coeff_C_mul] at hlead
+  have hderiv : p.derivative.coeff p.natDegree = 0 := by
+    by_cases h0 : p.natDegree = 0
+    · rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.derivative_C, Polynomial.coeff_zero]
+    · apply Polynomial.coeff_eq_zero_of_natDegree_lt
+      have := Polynomial.natDegree_derivative_le p
+      omega
+  rw [hderiv, zero_add] at hlead
+  exact mul_ne_zero hc (Polynomial.leadingCoeff_ne_zero.mpr hp) hlead
+
+/-- Linear independence of distinct exponentials `exp(λ * z)` over `ℂ[z]`. -/
+theorem exp_poly_linear_indep :
+    ∀ (s : Finset ℂ) (q : ℂ → Polynomial ℂ),
+      (∀ z : ℂ, ∑ l ∈ s, (q l).eval z * Complex.exp (l * z) = 0) →
+      ∀ l ∈ s, q l = 0 := by
+  intro s
+  induction s using Finset.induction_on with
+  | empty => intro _ _ l hl; exact absurd hl (Finset.notMem_empty l)
+  | @insert μ t hμ ih =>
+    intro q hzero
+    -- Multiply by `exp(-μ * z)` so the `μ` term becomes the pure polynomial `(q μ).eval z`!
+    have hshift : ∀ z : ℂ,
+        (q μ).eval z + ∑ l ∈ t, (q l).eval z * Complex.exp ((l - μ) * z) = 0 := by
+      intro z
+      have h1 := hzero z
+      rw [Finset.sum_insert hμ] at h1
+      have h2 := congrArg (· * Complex.exp (-μ * z)) h1
+      simp only [zero_mul, add_mul, Finset.sum_mul] at h2
+      rw [mul_assoc, ← Complex.exp_add] at h2
+      have hcancel : μ * z + -μ * z = 0 := by ring
+      rw [hcancel, Complex.exp_zero, mul_one] at h2
+      rw [← h2]
+      congr 1
+      refine Finset.sum_congr rfl fun l _ => ?_
+      rw [mul_assoc, ← Complex.exp_add]
+      congr 2; ring
+    -- Apply differentiation `m` times: for any `m`, `p_m(z) + ∑_{l ∈ t} (D^m q_l)(z) exp((l-μ)z) = 0`!
+    have hiter : ∀ m : ℕ, ∃ (p : Polynomial ℂ) (q' : ℂ → Polynomial ℂ),
+        (∀ z : ℂ, p.eval z + ∑ l ∈ t, (q' l).eval z * Complex.exp ((l - μ) * z) = 0) ∧
+        (p.natDegree ≤ (q μ).natDegree - m ∧ (m > (q μ).natDegree → p = 0)) ∧
+        (∀ l ∈ t, q' l = 0 → q l = 0) := by
+      intro m
+      induction m with
+      | zero =>
+        exact ⟨q μ, q, hshift, ⟨by simp, by omega⟩, fun _ _ h => h⟩
+      | succ m ihm =>
+        obtain ⟨p, q', hsum, ⟨hdeg, hvan⟩, hnz⟩ := ihm
+        refine ⟨p.derivative, fun l => (q' l).derivative + Polynomial.C (l - μ) * q' l, ?_, ?_, ?_⟩
+        · intro z
+          have hd_p : HasDerivAt (fun w : ℂ => p.eval w) (p.derivative.eval z) z := p.hasDerivAt z
+          have hd_s : HasDerivAt (fun w : ℂ => ∑ l ∈ t, (q' l).eval w * Complex.exp ((l - μ) * w))
+              (∑ l ∈ t, ((q' l).derivative + Polynomial.C (l - μ) * q' l).eval z * Complex.exp ((l - μ) * z)) z :=
+            HasDerivAt.fun_sum fun l _ => hasDerivAt_poly_mul_exp (q' l) (l - μ) z
+          have hd_tot := hd_p.fun_add hd_s
+          have hconst : (fun w : ℂ => p.eval w + ∑ l ∈ t, (q' l).eval w * Complex.exp ((l - μ) * w)) = fun _ => 0 :=
+            funext hsum
+          rw [hconst] at hd_tot
+          exact hd_tot.unique (hasDerivAt_const z (0 : ℂ))
+        · refine ⟨?_, fun hm => ?_⟩
+          · have := Polynomial.natDegree_derivative_le p; omega
+          · by_cases hm' : m > (q μ).natDegree
+            · rw [hvan hm', Polynomial.derivative_zero]
+            · have hp0 : p.natDegree = 0 := by omega
+              rw [Polynomial.eq_C_of_natDegree_eq_zero hp0, Polynomial.derivative_C]
+        · intro l hl h0
+          apply hnz l hl
+          by_contra hne
+          exact deriv_add_C_mul_ne_zero hne (sub_ne_zero.mpr fun (h : l = μ) => hμ (h ▸ hl)) h0
+    obtain ⟨p, q', hsum, ⟨_, hvan⟩, hnz⟩ := hiter ((q μ).natDegree + 1)
+    have hp0 : p = 0 := hvan (by omega)
+    have hsum_t : ∀ z : ℂ, ∑ l ∈ t, (q' l).eval z * Complex.exp ((l - μ) * z) = 0 := by
+      intro z; have := hsum z; rw [hp0, Polynomial.eval_zero, zero_add] at this; exact this
+    -- Multiply back by `exp(μ * z)` to apply IH on `t`!
+    have hsum_t' : ∀ z : ℂ, ∑ l ∈ t, (q' l).eval z * Complex.exp (l * z) = 0 := by
+      intro z
+      have h1 := congrArg (· * Complex.exp (μ * z)) (hsum_t z)
+      simp only [zero_mul, Finset.sum_mul] at h1
+      rw [← h1]
+      refine Finset.sum_congr rfl fun l _ => ?_
+      rw [mul_assoc, ← Complex.exp_add]
+      congr 2; ring
+    have ht_zero : ∀ l ∈ t, q l = 0 := fun l hl => hnz l hl (ih q' hsum_t' l hl)
+    intro l hl
+    rcases Finset.mem_insert.mp hl with hlμ | hlt
+    · rw [hlμ]
+      have hqμ : ∀ z : ℂ, (q μ).eval z = 0 := by
+        intro z
+        have h1 := hshift z
+        have h2 : ∑ x ∈ t, (q x).eval z * Complex.exp ((x - μ) * z) = 0 :=
+          Finset.sum_eq_zero fun x hx => by rw [ht_zero x hx, Polynomial.eval_zero, zero_mul]
+        rw [h2, add_zero] at h1
+        exact h1
+      exact Polynomial.funext fun z => by simp [hqμ z]
+    · exact ht_zero l hlt
+
+/-- A polynomial `P(z, e^z)` with `deg_y P ≥ 1` and `P.coeff 0 ≠ 0` cannot equal `exp(a * z + b)`
+    for all `z : ℂ`. -/
+theorem exp_poly_ne_exp (P : Polynomial (Polynomial ℂ))
+    (hdeg : 1 ≤ P.natDegree) (hc0 : P.coeff 0 ≠ 0) (a b : ℂ) :
+    ¬ ∀ z : ℂ, ((P.map (Polynomial.evalRingHom z)).eval (Complex.exp z)) =
+        Complex.exp (a * z + b) := by
+  intro hall
+  let d := P.natDegree
+  let s : Finset ℂ := insert a ((Finset.range (d + 1)).image (Nat.cast : ℕ → ℂ))
+  let q : ℂ → Polynomial ℂ := fun l =>
+    (∑ j ∈ Finset.range (d + 1), if (j : ℂ) = l then P.coeff j else 0) -
+    (if a = l then Polynomial.C (Complex.exp b) else 0)
+  have hzero : ∀ z : ℂ, ∑ l ∈ s, (q l).eval z * Complex.exp (l * z) = 0 := by
+    intro z
+    have heval : (P.map (Polynomial.evalRingHom z)).eval (Complex.exp z) =
+        ∑ j ∈ Finset.range (d + 1), (P.coeff j).eval z * Complex.exp ((j : ℂ) * z) := by
+      rw [Polynomial.eval_eq_sum_range' (n := d + 1) (lt_of_le_of_lt Polynomial.natDegree_map_le (Nat.lt_succ_self d))]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [Polynomial.coeff_map, Polynomial.coe_evalRingHom, ← Complex.exp_nat_mul]
+    have hsum1 : ∑ l ∈ s, (∑ j ∈ Finset.range (d + 1), if (j : ℂ) = l then P.coeff j else 0).eval z *
+        Complex.exp (l * z) =
+        ∑ j ∈ Finset.range (d + 1), (P.coeff j).eval z * Complex.exp ((j : ℂ) * z) := by
+      simp_rw [Polynomial.eval_finsetSum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have hjmem : (j : ℂ) ∈ s := Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hj)
+      rw [Finset.sum_eq_single (j : ℂ)]
+      · simp
+      · intro l _ hne; simp [Ne.symm hne]
+      · intro hnot; exact absurd hjmem hnot
+    have hsum2 : ∑ l ∈ s, (if a = l then Polynomial.C (Complex.exp b) else 0).eval z *
+        Complex.exp (l * z) = Complex.exp (a * z + b) := by
+      rw [Finset.sum_eq_single a]
+      · simp [Complex.exp_add, mul_comm]
+      · intro l _ hne; simp [Ne.symm hne]
+      · intro hnot; exact absurd (Finset.mem_insert_self a _) hnot
+    have hsub : ∑ l ∈ s, (q l).eval z * Complex.exp (l * z) =
+        (∑ l ∈ s, (∑ j ∈ Finset.range (d + 1), if (j : ℂ) = l then P.coeff j else 0).eval z *
+          Complex.exp (l * z)) -
+        (∑ l ∈ s, (if a = l then Polynomial.C (Complex.exp b) else 0).eval z * Complex.exp (l * z)) := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun l _ => ?_
+      simp only [q, Polynomial.eval_sub, sub_mul]
+    rw [hsub, hsum1, hsum2, ← heval, hall z, sub_self]
+  have hall0 := exp_poly_linear_indep s q hzero
+  by_cases ha0 : a = 0
+  · -- Then `(d : ℂ) ≠ a` (since `d ≥ 1`), so `q (d : ℂ) = P.leadingCoeff = 0`, contradiction!
+    have hda : a ≠ (d : ℂ) := by
+      rw [ha0]; intro h; have : d = 0 := Nat.cast_eq_zero.mp h.symm; omega
+    have hdmem : (d : ℂ) ∈ s :=
+      Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_range.mpr (Nat.lt_succ_self d)))
+    have hqd := hall0 (d : ℂ) hdmem
+    have hqd_eq : q (d : ℂ) = P.coeff d := by
+      simp only [q, hda, ↓reduceIte, sub_zero]
+      rw [Finset.sum_eq_single d]
+      · simp
+      · intro j _ hne; simp [Nat.cast_inj, hne]
+      · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self d)) hnot
+    rw [hqd_eq] at hqd
+    exact Polynomial.leadingCoeff_ne_zero.mpr (fun h => by simp [h] at hdeg) hqd
+  · -- Then `0 ≠ a`, so `q 0 = P.coeff 0 = 0`, contradiction!
+    have h0mem : (0 : ℂ) ∈ s :=
+      Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ d), by simp⟩)
+    have hq0 := hall0 0 h0mem
+    have hq0_eq : q 0 = P.coeff 0 := by
+      simp only [q, ha0, ↓reduceIte, sub_zero]
+      rw [Finset.sum_eq_single 0]
+      · simp
+      · intro j _ hne; simp [Nat.cast_eq_zero, hne]
+      · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ d)) hnot
+    rw [hq0_eq] at hq0
+    exact hc0 hq0
+
+/-- Every `f(z) = P(z, e^z)` is entire (`Differentiable ℂ`) and satisfies an exponential growth bound
+    `‖f z‖ ≤ exp(A + B * ‖z‖)`. -/
+theorem exp_poly_diff_and_growth (P : Polynomial (Polynomial ℂ)) :
+    Differentiable ℂ (fun z : ℂ => (P.map (Polynomial.evalRingHom z)).eval (Complex.exp z)) ∧
+    ∃ A B : ℝ, ∀ z : ℂ, ‖(P.map (Polynomial.evalRingHom z)).eval (Complex.exp z)‖ ≤
+      Real.exp (A + B * ‖z‖) := by
+  let d := P.natDegree
+  have heval : ∀ z : ℂ, (P.map (Polynomial.evalRingHom z)).eval (Complex.exp z) =
+      ∑ j ∈ Finset.range (d + 1), (P.coeff j).eval z * Complex.exp ((j : ℂ) * z) := by
+    intro z
+    rw [Polynomial.eval_eq_sum_range' (n := d + 1)
+      (lt_of_le_of_lt Polynomial.natDegree_map_le (Nat.lt_succ_self d))]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Polynomial.coeff_map, Polynomial.coe_evalRingHom, ← Complex.exp_nat_mul]
+  constructor
+  · have hfn : (fun z : ℂ => (P.map (Polynomial.evalRingHom z)).eval (Complex.exp z)) =
+        fun z => ∑ j ∈ Finset.range (d + 1), (P.coeff j).eval z * Complex.exp ((j : ℂ) * z) :=
+      funext heval
+    rw [hfn]
+    intro z
+    exact (HasDerivAt.fun_sum fun j _ => hasDerivAt_poly_mul_exp (P.coeff j) (j : ℂ) z).differentiableAt
+  · -- For each `j ≤ d`, `‖(P.coeff j).eval z‖ ≤ C_j * (1 + ‖z‖)^m_j ≤ C_j * exp(m_j * ‖z‖)`
+    -- and `‖exp(j * z)‖ = exp(Re(j * z)) ≤ exp(j * ‖z‖)`!
+    let M : ℕ := (Finset.range (d + 1)).sup (fun j => (P.coeff j).natDegree)
+    let C : ℝ := 1 + ∑ j ∈ Finset.range (d + 1), ∑ k ∈ Finset.range ((P.coeff j).natDegree + 1),
+      ‖(P.coeff j).coeff k‖
+    have hC_pos : 0 < C := by
+      have h0 : 0 ≤ ∑ j ∈ Finset.range (d + 1), ∑ k ∈ Finset.range ((P.coeff j).natDegree + 1),
+          ‖(P.coeff j).coeff k‖ :=
+        Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => norm_nonneg _
+      linarith
+    refine ⟨Real.log C, (M : ℝ) + (d : ℝ), fun z => ?_⟩
+    rw [heval z, Real.exp_add, Real.exp_log hC_pos]
+    have hterm : ∀ j ∈ Finset.range (d + 1),
+        ‖(P.coeff j).eval z * Complex.exp ((j : ℂ) * z)‖ ≤
+          (∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k‖) *
+            Real.exp (((M : ℝ) + (d : ℝ)) * ‖z‖) := by
+      intro j hj
+      have hj_le : j ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      have hdeg_le : (P.coeff j).natDegree ≤ M := Finset.le_sup (f := fun j => (P.coeff j).natDegree) hj
+      rw [norm_mul, Complex.norm_exp]
+      have hexp1 : Real.exp ((j : ℂ) * z).re ≤ Real.exp ((d : ℝ) * ‖z‖) := by
+        apply Real.exp_le_exp.mpr
+        have h1 : ((j : ℂ) * z).re = (j : ℝ) * z.re := by simp
+        rw [h1]
+        have h2 : z.re ≤ ‖z‖ := Complex.re_le_norm z
+        have h3 : (j : ℝ) * z.re ≤ (j : ℝ) * ‖z‖ := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg j)
+        have h4 : (j : ℝ) * ‖z‖ ≤ (d : ℝ) * ‖z‖ :=
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hj_le) (norm_nonneg z)
+        linarith
+      have hpoly : ‖(P.coeff j).eval z‖ ≤
+          (∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k‖) *
+            Real.exp ((M : ℝ) * ‖z‖) := by
+        rw [Polynomial.eval_eq_sum_range]
+        calc ‖∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), (P.coeff j).coeff k * z ^ k‖
+            ≤ ∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k * z ^ k‖ :=
+              norm_sum_le _ _
+          _ ≤ ∑ k ∈ Finset.range ((P.coeff j).natDegree + 1),
+                ‖(P.coeff j).coeff k‖ * Real.exp ((M : ℝ) * ‖z‖) := by
+              refine Finset.sum_le_sum fun k hk => ?_
+              rw [norm_mul, norm_pow]
+              refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+              have hk_le : k ≤ M := le_trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)) hdeg_le
+              calc ‖z‖ ^ k ≤ (1 + ‖z‖) ^ k := pow_le_pow_left₀ (norm_nonneg z) (by linarith) k
+                _ ≤ (1 + ‖z‖) ^ M := pow_le_pow_right₀ (by linarith [norm_nonneg z]) hk_le
+                _ ≤ (Real.exp ‖z‖) ^ M := pow_le_pow_left₀ (by linarith [norm_nonneg z])
+                    (by linarith [Real.add_one_le_exp ‖z‖]) M
+                _ = Real.exp ((M : ℝ) * ‖z‖) := by rw [← Real.exp_nat_mul]
+          _ = (∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k‖) *
+                Real.exp ((M : ℝ) * ‖z‖) := (Finset.sum_mul _ _ _).symm
+      calc ‖(P.coeff j).eval z‖ * Real.exp ((j : ℂ) * z).re
+          ≤ ((∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k‖) *
+              Real.exp ((M : ℝ) * ‖z‖)) * Real.exp ((d : ℝ) * ‖z‖) :=
+            mul_le_mul hpoly hexp1 (Real.exp_nonneg _) (mul_nonneg
+              (Finset.sum_nonneg fun _ _ => norm_nonneg _) (Real.exp_nonneg _))
+        _ = (∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k‖) *
+              Real.exp (((M : ℝ) + (d : ℝ)) * ‖z‖) := by
+            rw [mul_assoc, ← Real.exp_add, ← add_mul]
+    calc ‖∑ j ∈ Finset.range (d + 1), (P.coeff j).eval z * Complex.exp ((j : ℂ) * z)‖
+        ≤ ∑ j ∈ Finset.range (d + 1), ‖(P.coeff j).eval z * Complex.exp ((j : ℂ) * z)‖ :=
+          norm_sum_le _ _
+      _ ≤ ∑ j ∈ Finset.range (d + 1),
+            (∑ k ∈ Finset.range ((P.coeff j).natDegree + 1), ‖(P.coeff j).coeff k‖) *
+              Real.exp (((M : ℝ) + (d : ℝ)) * ‖z‖) := Finset.sum_le_sum hterm
+      _ = (∑ j ∈ Finset.range (d + 1), ∑ k ∈ Finset.range ((P.coeff j).natDegree + 1),
+            ‖(P.coeff j).coeff k‖) * Real.exp (((M : ℝ) + (d : ℝ)) * ‖z‖) :=
+          (Finset.sum_mul _ _ _).symm
+      _ ≤ C * Real.exp (((M : ℝ) + (d : ℝ)) * ‖z‖) := by
+          refine mul_le_mul_of_nonneg_right ?_ (Real.exp_nonneg _)
+          dsimp only [C]; linarith
+
+end ExpClosedAlg
+
+
+theorem OMA.solution : OMA.R_wpc_exponential_closedness_R1.H1 := by
+  intro I hne hprime hprod hx _hy _hadd _hmul _hrot
+  have hy0 : MvPolynomial.X (Sum.inr (0 : Fin 1)) ∉ I := by
+    simpa [Fin.prod_univ_one] using hprod
+  obtain ⟨P, hP_deg, hP_c0, hP_dvd⟩ :=
+    ExpClosedAlg.ideal_principal_of_prime I hne hprime hy0 (fun c => hx 0 c)
+  let f : ℂ → ℂ := fun z => (P.map (Polynomial.evalRingHom z)).eval (Complex.exp z)
+  obtain ⟨hf_diff, hf_growth⟩ := ExpClosedAlg.exp_poly_diff_and_growth P
+  have hex_zero : ∃ z₀ : ℂ, f z₀ = 0 := by
     by_contra hno
     push Not at hno
-    let f : ℂ → ℂ := fun z => ExpClosed1D.evalBiv z (Complex.exp z) P
-    have hf_diff : Differentiable ℂ f := ExpClosed1D.evalBiv_exp_differentiable P
-    have hf_ne : ∃ z : ℂ, f z ≠ 0 := ExpClosed1D.evalBiv_exp_ne_zero' hP0
-    have hlead0 : P.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hP0
-    let S : Finset ℂ := P.leadingCoeff.roots.toFinset
-    have hf_zeros : ∀ z : ℂ, f z = 0 → z ∈ S := fun z hz =>
-      Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hlead0).mpr (hno z hz))
-    obtain ⟨Q, h, hQm, hh_diff, hh_ne, hfeq⟩ :=
-      ExpClosed1D.factor_finite_zeros S f hf_diff hf_ne hf_zeros
-    obtain ⟨C, D, hC0, hD0, hf_le⟩ := ExpClosed1D.evalBiv_exp_growth P
-    obtain ⟨M, hMpos, hh_le⟩ :=
-      ExpClosed1D.div_monic_growth hQm hh_diff.continuous hfeq hC0 hD0 hf_le
-    obtain ⟨g, hg_diff, hge⟩ := ExpClosed1D.exists_entire_log hh_diff hh_ne
-    have hgre : ∀ z : ℂ, (g z).re ≤ Real.log M + D * ‖z‖ := by
-      intro z
-      have h1 : Real.exp (g z).re = ‖h z‖ := by rw [← hge z, Complex.norm_exp]
-      have h2 : Real.exp (g z).re ≤ Real.exp (Real.log M + D * ‖z‖) := by
-        rw [h1, Real.exp_add, Real.exp_log hMpos]
-        exact hh_le z
-      exact Real.exp_le_exp.mp h2
-    have hglin := ExpClosed1D.borel_caratheodory_linear hg_diff hD0 hgre
-    let c₀ : ℂ := g 0
-    let c₁ : ℂ := deriv g 0
-    have hfid : ∀ z : ℂ, ExpClosed1D.evalBiv z (Complex.exp z) P =
-        Q.eval z * Complex.exp (c₀ + c₁ * z) := fun z => by
-      change f z = _
-      rw [hfeq z, ← hge z, hglin z]
-    -- Evaluate at `z = 2πi * n` (`n : ℕ`) to force `exp (2πi * c₁) = 1`
-    let ω : ℂ := 2 * Real.pi * Complex.I
-    have hω0 : ω ≠ 0 :=
-      mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero
-    let A : Polynomial ℂ :=
-      (∑ k ∈ Finset.range (P.natDegree + 1), P.coeff k).comp (Polynomial.C ω * Polynomial.X)
-    let B : Polynomial ℂ :=
-      Polynomial.C (Complex.exp c₀) * Q.comp (Polynomial.C ω * Polynomial.X)
-    have hB0 : B ≠ 0 := by
-      intro h0
-      have hQcomp0 : Q.comp (Polynomial.C ω * Polynomial.X) = 0 := by
-        have := congrArg (fun q => Polynomial.C (Complex.exp c₀)⁻¹ * q) h0
-        simp only [B, ← mul_assoc, ← map_mul, inv_mul_cancel₀ (Complex.exp_ne_zero c₀),
-          map_one, one_mul, mul_zero] at this
-        exact this
-      have hQ0 : Q = 0 := by
-        have hback : Q = (Q.comp (Polynomial.C ω * Polynomial.X)).comp (Polynomial.C ω⁻¹ * Polynomial.X) := by
-          rw [Polynomial.comp_assoc, Polynomial.mul_comp, Polynomial.C_comp, Polynomial.X_comp,
-            ← mul_assoc, ← map_mul, mul_inv_cancel₀ hω0, map_one, one_mul, Polynomial.comp_X]
-        rw [hback, hQcomp0, Polynomial.zero_comp]
-      exact hQm.ne_zero hQ0
-    let lam : ℂ := Complex.exp (c₁ * ω)
-    have heq_nat : ∀ n : ℕ, A.eval (n : ℂ) = B.eval (n : ℂ) * lam ^ n := by
-      intro n
-      have hexp1 : Complex.exp (ω * (n : ℂ)) = 1 := by
-        rw [mul_comm, Complex.exp_nat_mul]
-        dsimp only [ω]
-        rw [Complex.exp_two_pi_mul_I, one_pow]
-      have h1 := hfid (ω * (n : ℂ))
-      rw [hexp1, ExpClosed1D.evalBiv_eq_sum] at h1
-      have hA : A.eval (n : ℂ) = ∑ k ∈ Finset.range (P.natDegree + 1), (P.coeff k).eval (ω * (n : ℂ)) * 1 ^ k := by
-        simp [A, Polynomial.eval_comp, Polynomial.eval_finset_sum]
-      rw [hA, h1]
-      simp only [B, lam, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_X]
-      rw [Complex.exp_add, ← Complex.exp_nat_mul]
-      have hmul : (n : ℂ) * (c₁ * ω) = c₁ * (ω * (n : ℂ)) := by ring
-      rw [hmul]; ring
-    have hlam1 : lam = 1 :=
-      ExpClosed1D.poly_eq_poly_mul_geom_imp hB0 (Complex.exp_ne_zero _) heq_nat
-    obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp hlam1
-    have hc₁_eq : c₁ = (m : ℂ) := by
-      have hm' : c₁ * ω = (m : ℂ) * ω := by dsimp only [ω]; linear_combination hm
-      exact mul_right_cancel₀ hω0 hm'
-    -- Now `P(z, exp z) = exp c₀ * Q(z) * (exp z) ^ m` for all `z : ℂ`!
-    rcases Int.eq_nat_or_neg m with ⟨k, rfl | rfl⟩
-    · -- Nonnegative integer `m = k`
-      let P' : Polynomial (Polynomial ℂ) :=
-        P - Polynomial.C (Polynomial.C (Complex.exp c₀) * Q) * Polynomial.X ^ k
-      have hP'0 : P' = 0 := by
-        by_contra hne
-        obtain ⟨z, hz⟩ := ExpClosed1D.evalBiv_exp_ne_zero' hne
-        apply hz
-        dsimp only [P']
-        rw [map_sub, hfid z, hc₁_eq, Int.cast_natCast, Complex.exp_add,
-          Complex.exp_nat_mul, map_mul, map_pow]
-        simp only [ExpClosed1D.evalBiv, RingHom.coe_comp, Function.comp_apply,
-          Polynomial.coe_evalRingHom, Polynomial.coe_mapRingHom, Polynomial.map_C,
-          Polynomial.eval_C, Polynomial.map_X, Polynomial.eval_X, Polynomial.eval_mul,
-          Polynomial.eval_C]
-        ring
-      have hP_eq : P = Polynomial.C (Polynomial.C (Complex.exp c₀) * Q) * Polynomial.X ^ k :=
-        sub_eq_zero.mp hP'0
-      have hk_pos : 1 ≤ k := by
-        by_contra h0
-        have hk0 : k = 0 := by omega
-        rw [hk0, pow_zero, mul_one] at hP_eq
-        have hdeg0 : P.natDegree = 0 := by rw [hP_eq, Polynomial.natDegree_C]
-        omega
-      have hCQ_ne : Polynomial.C (Complex.exp c₀) * Q ≠ 0 :=
-        mul_ne_zero (Polynomial.C_ne_zero.mpr (Complex.exp_ne_zero c₀)) hQm.ne_zero
-      rw [hP_eq] at hPJ
-      rcases hJprime.mem_or_mem hPJ with h1 | h2
-      · exact hCnot _ hCQ_ne h1
-      · exact hJX (hJprime.mem_of_pow_mem k h2)
-    · -- Negative integer `m = -k` (`k ≥ 1`)
-      by_cases hk0 : k = 0
-      · subst hk0
-        let P' : Polynomial (Polynomial ℂ) :=
-          P - Polynomial.C (Polynomial.C (Complex.exp c₀) * Q)
-        have hP'0 : P' = 0 := by
-          by_contra hne
-          obtain ⟨z, hz⟩ := ExpClosed1D.evalBiv_exp_ne_zero' hne
-          apply hz
-          dsimp only [P']
-          rw [map_sub, hfid z, hc₁_eq]
-          simp only [Nat.cast_zero, neg_zero, Int.cast_zero, zero_mul, add_zero,
-            ExpClosed1D.evalBiv, RingHom.coe_comp, Function.comp_apply,
-            Polynomial.coe_evalRingHom, Polynomial.coe_mapRingHom, Polynomial.map_C,
-            Polynomial.eval_C, Polynomial.eval_mul]
-          ring
-        have hP_eq : P = Polynomial.C (Polynomial.C (Complex.exp c₀) * Q) := sub_eq_zero.mp hP'0
-        have hdeg0 : P.natDegree = 0 := by rw [hP_eq, Polynomial.natDegree_C]
-        omega
-      · let P' : Polynomial (Polynomial ℂ) :=
-          P * Polynomial.X ^ k - Polynomial.C (Polynomial.C (Complex.exp c₀) * Q)
-        have hP'0 : P' = 0 := by
-          by_contra hne
-          obtain ⟨z, hz⟩ := ExpClosed1D.evalBiv_exp_ne_zero' hne
-          apply hz
-          dsimp only [P']
-          rw [map_sub, map_mul, map_pow, hfid z, hc₁_eq, Int.cast_neg, Int.cast_natCast,
-            Complex.exp_add]
-          have hinv : Complex.exp (-(k : ℂ) * z) * (Complex.exp z) ^ k = 1 := by
-            rw [← Complex.exp_nat_mul, ← Complex.exp_add]
-            have : -(k : ℂ) * z + (k : ℂ) * z = 0 := by ring
-            rw [this, Complex.exp_zero]
-          simp only [ExpClosed1D.evalBiv, RingHom.coe_comp, Function.comp_apply,
-            Polynomial.coe_evalRingHom, Polynomial.coe_mapRingHom, Polynomial.map_C,
-            Polynomial.eval_C, Polynomial.map_X, Polynomial.eval_X, Polynomial.eval_mul]
-          calc Q.eval z * (Complex.exp c₀ * Complex.exp (-(k : ℂ) * z)) * (Complex.exp z) ^ k -
-                Complex.exp c₀ * Q.eval z
-              = Q.eval z * Complex.exp c₀ * (Complex.exp (-(k : ℂ) * z) * (Complex.exp z) ^ k) -
-                Complex.exp c₀ * Q.eval z := by ring
-            _ = 0 := by rw [hinv]; ring
-        have hP_eq : P * Polynomial.X ^ k = Polynomial.C (Polynomial.C (Complex.exp c₀) * Q) :=
-          sub_eq_zero.mp hP'0
-        have hc0_eq := congrArg (fun q => q.coeff 0) hP_eq
-        rw [Polynomial.coeff_mul_X_pow', if_neg (by omega), Polynomial.coeff_C_zero] at hc0_eq
-        exact mul_ne_zero (Polynomial.C_ne_zero.mpr (Complex.exp_ne_zero c₀)) hQm.ne_zero hc0_eq.symm
-  -- Lift the witness `z` from `P` to every `p ∈ I` via `pseudo_div_in_J`!
-  obtain ⟨z, hPz, hleadz⟩ := hex_root
-  refine ⟨fun _ => z, fun p hpI => ?_⟩
-  let Q := ExpClosed1D.toPoly p
-  have hQJ : Q ∈ J := by
-    change ExpClosed1D.fromPoly (ExpClosed1D.toPoly p) ∈ I
-    rwa [ExpClosed1D.fromPoly_toPoly]
-  obtain ⟨k, A, hdiv⟩ := ExpClosed1D.pseudo_div_in_J hPJ hP0 hmin Q hQJ
-  have hev := congrArg (ExpClosed1D.evalBiv z (Complex.exp z)) hdiv
-  rw [map_mul, map_pow, map_mul, hPz, mul_zero] at hev
-  have hlead_ev : ExpClosed1D.evalBiv z (Complex.exp z) (Polynomial.C P.leadingCoeff) =
-      P.leadingCoeff.eval z := by
-    simp [ExpClosed1D.evalBiv]
-  rw [hlead_ev] at hev
-  have hQz : ExpClosed1D.evalBiv z (Complex.exp z) Q = 0 :=
-    (mul_eq_zero.mp hev).resolve_left (pow_ne_zero k hleadz)
-  have hcompat := ExpClosed1D.evalBiv_toPoly z (Complex.exp z) p
-  rw [← hcompat]
-  exact hQz
+    obtain ⟨a, b, hab⟩ :=
+      ExpAnalytic.entire_ne_zero_exp_growth_eq_exp_linear f hf_diff hno hf_growth
+    exact ExpClosedAlg.exp_poly_ne_exp P hP_deg hP_c0 a b hab
+  obtain ⟨z₀, hz₀⟩ := hex_zero
+  refine ⟨fun _ => z₀, fun q hq => ?_⟩
+  rw [ExpClosedAlg.eval_eq_toPolyPoly_eval q z₀ (Complex.exp z₀)]
+  obtain ⟨r, hr⟩ := hP_dvd q hq
+  rw [hr, Polynomial.map_mul, Polynomial.eval_mul]
+  change f z₀ * _ = 0
+  rw [hz₀, zero_mul]

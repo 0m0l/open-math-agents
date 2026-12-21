@@ -2,30 +2,30 @@ import OMAStatements.S_mo_98511
 import Mathlib
 open OMA.S_mo_98511
 private def H (v : V) : ℤ := if v.2.2 < 0 then 0 else -3*(1+v.2.2)
-private theorem witness (s : List V) (m : V) (e : ∀ v ∈ s, ev m v = H v) : linearOn H s := ⟨m,e⟩
+private theorem witness (s : List V) (m : V) (e : ∀ v ∈ s, ev m v = H v := by decide) : linearOn H s := ⟨m,e⟩
 theorem OMA.solution : type_of% @OMA.S_mo_98511.main := by
   constructor
   · refine ⟨H, ?_, ?_⟩
     · intro s hs
       simp [unchanged] at hs
       rcases hs with rfl|rfl|rfl|rfl|rfl
-      · exact witness _ (0,0,0) (by decide)
-      · exact witness _ (0,-3,-3) (by decide)
-      · exact witness _ (3,0,-3) (by decide)
-      · exact witness _ (0,3,-3) (by decide)
-      · exact witness _ (-3,0,-3) (by decide)
+      · exact witness _ (0,0,0)
+      · exact witness _ (0,-3,-3)
+      · exact witness _ (3,0,-3)
+      · exact witness _ (0,3,-3)
+      · exact witness _ (-3,0,-3)
     · refine ⟨(1,0,-5), (0,1,-5), ?_⟩
       decide
   · rintro ⟨h, hs, ht⟩
-    have L (s) (e : s ∈ unchanged) : linearOn h s := by
+    have L (s) (e : s ∈ unchanged := by decide) : linearOn h s := by
       obtain ⟨G,_,p,_⟩ := hs s e
       obtain ⟨m,_,hm⟩ := p s (by simp)
       exact ⟨m,hm⟩
-    obtain ⟨m0,h0⟩ := L _ (show [a,b,c,d] ∈ unchanged by decide)
-    obtain ⟨m1,h1⟩ := L _ (show [a,b,A,B] ∈ unchanged by decide)
-    obtain ⟨m2,h2⟩ := L _ (show [b,c,B,C] ∈ unchanged by decide)
-    obtain ⟨m3,h3⟩ := L _ (show [c,d,C,D] ∈ unchanged by decide)
-    obtain ⟨m4,h4⟩ := L _ (show [d,a,D,A] ∈ unchanged by decide)
+    obtain ⟨m0,h0⟩ := L [a,b,c,d]
+    obtain ⟨m1,h1⟩ := L [a,b,A,B]
+    obtain ⟨m2,h2⟩ := L [b,c,B,C]
+    obtain ⟨m3,h3⟩ := L [c,d,C,D]
+    obtain ⟨m4,h4⟩ := L [d,a,D,A]
     obtain ⟨G,g,p,q⟩ := ht
     obtain ⟨m,hm,e⟩ := p [A,B,C] (by simp)
     have strict : h D < ev m D := by

@@ -17,50 +17,34 @@ private theorem stern_odd (m : ℕ) : stern (2*m+1) = stern m+stern (m+1) := by
 private theorem stern_pos (n : ℕ) (hn : 0 < n) : 0 < stern n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    by_cases h : n=1
-    · subst n
-      simp [stern]
-    by_cases he : n%2=0
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m := ⟨n/2, by omega⟩
-      rw [stern_even]
+    rcases Nat.even_or_odd' n with ⟨m,rfl|rfl⟩
+    · rw [stern_even]
       exact ih m (by omega) (by omega)
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m+1 := ⟨n/2, by omega⟩
-      rw [stern_odd]
-      have hp := ih (m+1) (by omega) (by omega)
+    · rw [stern_odd]
+      rcases m with _|m
+      · simp [stern]
+      have := ih (m+1) (by omega) (by omega)
       omega
 
-private def f (n : ℕ) : ℤ := stern n
-
-private theorem f_even (m : ℕ) : f (2*m) = f m := by
-  simp only [f, stern_even]
-
-private theorem f_odd (m : ℕ) : f (2*m+1) = f m+f (m+1) := by
-  simp only [f, stern_odd, Nat.cast_add]
-
-/-- The middle Stern value controls the remainder between its two neighbors. -/
 private theorem advance (n : ℕ) (hn : 0 < n) :
-    f (n+1) = f (n-1)+f n-2*(f (n-1)%f n) := by
+    (stern (n+1):ℤ) = stern (n-1)+stern n-2*((stern (n-1):ℤ)%stern n) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    by_cases he : n%2=0
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m := ⟨n/2, by omega⟩
-      have hh := ih m (by omega) (by omega)
-      rw [show 2*m-1=2*(m-1)+1 by omega, f_odd (m-1),
-        show m-1+1=m by omega, f_odd m, f_even m, Int.add_emod_right]
+    rcases Nat.even_or_odd' n with ⟨m,rfl|rfl⟩
+    · have := ih m (by omega) (by omega)
+      rw [show 2*m-1=2*(m-1)+1 by omega, stern_odd (m-1), show m-1+1=m by omega, stern_odd m, stern_even m]
+      push_cast
+      rw [Int.add_emod_right]
       linarith
-    · obtain ⟨m,rfl⟩ : ∃ m,n=2*m+1 := ⟨n/2, by omega⟩
-      rw [show 2*m+1+1=2*(m+1) by omega, show 2*m+1-1=2*m by omega,
-        f_even (m+1), f_even m, f_odd m]
-      have hnonneg : 0 ≤ f m := by dsimp [f]; positivity
-      have hpos : 0 < f (m+1) := by
-        change 0 < (stern (m+1) : ℤ)
-        exact_mod_cast stern_pos (m+1) (by omega)
-      rw [Int.emod_eq_of_lt hnonneg (by linarith)]
+    · rw [show 2*m+1+1=2*(m+1) by omega, Nat.add_sub_cancel, stern_even, stern_even, stern_odd]
+      have := stern_pos (m+1) (by omega)
+      push_cast
+      rw [Int.emod_eq_of_lt (by positivity) (by omega)]
       ring
 
-private theorem ab_values (k : ℕ) : ab k = (f k+f (k+1), f (k+1)) := by
+private theorem ab_values (k : ℕ) : ab k = ((stern k:ℤ)+stern (k+1), (stern (k+1):ℤ)) := by
   induction k with
-  | zero => norm_num [ab,f,stern]
+  | zero => norm_num [ab,stern]
   | succ k ih =>
     rw [ab, ih]
     have h := advance (k+1) (by omega)
@@ -74,4 +58,4 @@ open OMA.S_oeis_a007306
 theorem OMA.solution : type_of% @OMA.S_oeis_a007306.main := by
   intro n hn
   rw [ab_values, a, if_neg (by omega), show 2*n-1=2*(n-1)+1 by omega, stern_odd]
-  simp [f]
+  simp

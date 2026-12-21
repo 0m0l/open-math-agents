@@ -20,7 +20,7 @@ fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 
 # --- tools/check.sh: a repository with a stub lint, a pinned formal-conjectures, a stub Lean ----------------------------
 mkdir -p "$T/repo/tools" "$T/repo/data" "$T/repo/proofs" "$T/bin"
-cp "$repo/tools/check.sh" "$T/repo/tools/"; : > "$T/repo/tools/oma_stage.lean"
+cp "$repo/tools/check.sh" "$repo/tools/oma_guard.lean" "$T/repo/tools/"; : > "$T/repo/tools/oma_stage.lean"
 git init -q "$T/fc" && git -C "$T/fc" -c user.name=t -c user.email=t@t commit -q --allow-empty -m pin && : > "$T/fc/lakefile.toml"
 jq -n --arg c "$(git -C "$T/fc" rev-parse HEAD)" '{meta: {upstreamCommit: $c}}' > "$T/repo/data/catalog.json"
 echo 'theorem OMA.solution : True := trivial' > "$T/repo/proofs/x.lean"
@@ -31,14 +31,14 @@ if os.environ.get("LINT_FAIL"):
 print(json.dumps({"ok": True, "file": sys.argv[1], "errors": [], "type": "proof", "theorem": "OMA.solution",
                   "target": "type_of% @Foo.bar", "imports": os.environ.get("IMPORTS", "Mathlib")}))
 EOF
-# `lake build` exits $BUILD_RC; `lake env lean --json ... <file>` answers as Lean does (the marker on the line before
-# the last, the axiom report on the last line) and exits $LEAN_RC. `lean --run tools/oma_stage.lean` stages nothing.
+# `lake build` exits $BUILD_RC; `lake env lean --json ... <file>` answers as Lean does (the statement guard's ok two
+# lines before the last, the marker on the line before the last, the axiom report on the last line) and exits $LEAN_RC. `lean --run tools/oma_stage.lean` stages nothing.
 cat > "$T/bin/lake" <<'EOF'
 #!/usr/bin/env bash
 [[ $1 == build ]] && exit "${BUILD_RC:-0}"
 src=${!#}; n=$(( $(wc -l < "$src") )); nonce=$(grep -o 'OMA_AUDIT_[0-9a-f]*' "$src" | tail -n 1)
 msg() { jq -nc --arg d "$1" --arg f "$src" --argjson l "$2" '{caption: "", data: $d, fileName: $f, pos: {line: $l, column: 0}, severity: "information"}'; }
-msg "$nonce" $((n - 1)); msg "'OMA.solution' does not depend on any axioms" "$n"
+msg "OMA guard: ok" $((n - 2)); msg "$nonce" $((n - 1)); msg "'OMA.solution' does not depend on any axioms" "$n"
 exit "${LEAN_RC:-0}"
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/lean"

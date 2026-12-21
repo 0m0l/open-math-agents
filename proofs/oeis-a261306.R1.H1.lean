@@ -1,67 +1,42 @@
 import OMAReductions.R_oeis_a261306_R1
 
+namespace A261306Step
 open OMA.S_oeis_a261306
 
-private def stepA (n x : ℕ) : ℕ :=
-  if x = 0 then 6 * n + 5 else x - Nat.gcd x (6 * n + 5)
+def step (n x : ℕ) : ℕ := Int.natAbs ((x : ℤ) - (Nat.gcd x (6 * n + 5) : ℤ))
 
-private lemma natAbs_sub_gcd (x y : ℕ) :
-    Int.natAbs ((x : ℤ) - (Nat.gcd x y : ℤ)) = if x = 0 then y else x - Nat.gcd x y := by
-  by_cases hx : x = 0
-  · subst hx; simp
-  · simp only [hx, ↓reduceIte]
-    have hle : Nat.gcd x y ≤ x := Nat.gcd_le_left y (Nat.pos_of_ne_zero hx)
-    have : (x : ℤ) - (Nat.gcd x y : ℤ) = ((x - Nat.gcd x y : ℕ) : ℤ) := by omega
-    rw [this, Int.natAbs_natCast]
+theorem a_succ {n : ℕ} (hn : 1 ≤ n) : a (n + 1) = step n (a n) := by
+  rw [a, if_neg (by omega)]
+  rfl
 
-private lemma a_succ_eq {n : ℕ} (hn : 1 ≤ n) : a (n + 1) = stepA n (a n) := by
-  have hne : n ≠ 0 := by omega
-  simp only [a, hne, ↓reduceIte, stepA, natAbs_sub_gcd]
+def good (n : ℕ) : Bool := n == 2 || n == 16 || n == 76 || n == 466
 
-private def smallPrime (p : ℕ) : Bool :=
-  decide (2 ≤ p ∧ p ≤ 20000) &&
-  (List.range 142).all (fun d => decide (d < 2 ∨ p ≤ d ∨ p % d ≠ 0))
-
-private lemma smallPrime_sound {p : ℕ} (h : smallPrime p = true) : p.Prime := by
-  simp only [smallPrime, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-  refine Nat.prime_def_le_sqrt.mpr ⟨h.1.1, ?_⟩
-  intro d hd hsq hdiv
-  have hrt : p.sqrt < 142 := Nat.sqrt_lt.mpr (by omega)
-  have hchk := h.2 d (List.mem_range.mpr (by omega))
-  have hmod : p % d = 0 := Nat.mod_eq_zero_of_dvd hdiv
-  have hdlt : d < p := by
-    have : d ^ 2 ≤ p := Nat.le_sqrt'.mp hsq
-    nlinarith
-  rcases hchk with h1 | h2 | h3 <;> omega
-
-private def checkRun : ℕ → ℕ → ℕ → Bool
+def run : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => true
-  | len + 1, k, x =>
-    (if x == 0 then smallPrime (6 * k + 5) else true) &&
-    checkRun len (k + 1) (stepA k x)
+  | k + 1, n, x => (x != 0 || good n) && run k (n + 1) (step n x)
 
-private lemma checkRun_sound :
-    ∀ (len k : ℕ), 1 ≤ k → checkRun len k (a k) = true →
-      ∀ n, k ≤ n → n < k + len → a n = 0 → (6 * n + 5).Prime := by
-  intro len
-  induction len with
-  | zero =>
-    intro k _ _ n h1 h2 _
-    omega
-  | succ len ih =>
-    intro k hk h n h1 h2 ha0
-    simp only [checkRun, Bool.and_eq_true] at h
-    rcases eq_or_lt_of_le h1 with rfl | hlt
-    · rw [ha0] at h
-      exact smallPrime_sound (by simpa using h.1)
-    · have hnext : checkRun len (k + 1) (a (k + 1)) = true := by
-        rw [a_succ_eq hk]
-        exact h.2
-      exact ih (k + 1) (by omega) hnext n (by omega) (by omega) ha0
+theorem run_sound : ∀ k n, 1 ≤ n → run k n (a n) = true →
+    ∀ m, n ≤ m → m < n + k → a m = 0 → good m = true := by
+  intro k
+  induction k with
+  | zero => intro n _ _ m h1 h2; omega
+  | succ k ih =>
+    intro n hn hr m h1 h2 h0
+    simp only [run, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq] at hr
+    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
+    · rcases hr.1 with h | h
+      · exact absurd h0 h
+      · exact h
+    · rw [← a_succ hn] at hr
+      exact ih (n + 1) (by omega) hr.2 m (by omega) (by omega) h0
 
-private theorem h_run : checkRun 3000 1 1 = true := by decide +kernel
+theorem run_ok : run 3000 1 1 = true := by decide +kernel
 
+end A261306Step
+
+open OMA.S_oeis_a261306 A261306Step in
 theorem OMA.solution : OMA.R_oeis_a261306_R1.H1 := by
-  intro n h1 h2 ha0
-  have ha1 : a 1 = 1 := rfl
-  exact checkRun_sound 3000 1 (by decide) (ha1 ▸ h_run) n h1 (by omega) ha0
+  intro n h1 h2 h0
+  have hg := run_sound 3000 1 le_rfl (by rw [show a 1 = 1 from rfl]; exact run_ok) n h1 (by omega) h0
+  simp only [good, Bool.or_eq_true, beq_iff_eq] at hg
+  rcases hg with ((rfl | rfl) | rfl) | rfl <;> norm_num

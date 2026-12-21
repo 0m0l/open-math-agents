@@ -1,34 +1,38 @@
 import OMAStatements.S_mo_267294
 
-open OMA.S_mo_267294
-open AlgebraicGeometry Set TopologicalSpace
-open scoped Polynomial
-
+/-! Use the closure of a nonclosed point and the generic point of its image. -/
+open OMA.S_mo_267294 in
+open AlgebraicGeometry in
+open Set in
+open TopologicalSpace in
+open scoped Polynomial in
+open PrimeSpectrum in
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_267294.main := by
+
   classical
-  let R := CommRingCat.of (Polynomial (Polynomial ℚ))
+  let B := Polynomial ℚ
+  let R := CommRingCat.of (Polynomial B)
   let X := Spec R
-  let e₀ := Polynomial.evalRingHom (0 : Polynomial ℚ)
-  let x : X := PrimeSpectrum.comap e₀ (⊥ : PrimeSpectrum (Polynomial ℚ))
+  let e₀ := evalRingHom (0 : Polynomial ℚ)
+  let x : X := comap e₀ (⊥ : PrimeSpectrum B)
   have he₀ : Function.Surjective e₀ := by
     intro n
-    exact ⟨Polynomial.C n, by simp [e₀]⟩
+    exact ⟨C n, by simp [e₀]⟩
   have hx : ¬ IsClosed ({x} : Set X) := by
     intro h
-    have h' : IsClosed ({(⊥ : PrimeSpectrum (Polynomial ℚ))} : Set (PrimeSpectrum (Polynomial ℚ))) := by
-      apply (PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ _ he₀).isClosed_iff_image_isClosed.mpr
-      rw [Set.image_singleton]
-      exact h
-    have hm := (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp h'
-    exact Polynomial.not_isField ℚ (Ring.isField_iff_maximal_bot.mpr hm)
+    have h' : IsClosed ({(⊥ : PrimeSpectrum B)} : Set _) := by
+      apply (isClosedEmbedding_comap_of_surjective _ _ he₀).isClosed_iff_image_isClosed.mpr
+      rwa [Set.image_singleton]
+    have hm := (isClosed_singleton_iff_isMaximal _).mp h'
+    exact not_isField ℚ (Ring.isField_iff_maximal_bot.mpr hm)
   let s : Γ(X, ⊤) := (Scheme.ΓSpecIso R).inv Polynomial.X
   have hs : s ≠ 0 := by
     intro h
-    have hh := congrArg (Scheme.ΓSpecIso R).hom h
-    simpa [s, R] using hh
+    simpa [s,R] using congrArg (Scheme.ΓSpecIso R).hom h
   have hsu : ¬ IsUnit (X.presheaf.germ ⊤ x trivial s) := by
-    rw [← Scheme.mem_basicOpen_top, show X.basicOpen s = PrimeSpectrum.basicOpen (Polynomial.X : Polynomial (Polynomial ℚ)) from basicOpen_eq_of_affine _]
-    change ¬ Polynomial.X ∉ (PrimeSpectrum.comap e₀ (⊥ : PrimeSpectrum (Polynomial ℚ))).asIdeal
+    rw [← Scheme.mem_basicOpen_top, show X.basicOpen s = PrimeSpectrum.basicOpen (Polynomial.X : Polynomial B) from basicOpen_eq_of_affine _]
+    change ¬ Polynomial.X ∉ (comap e₀ (⊥ : PrimeSpectrum B)).asIdeal
     simp [e₀]
   let M : PrimeSystem X := fun y =>
     if y = x then {IsLocalRing.closedPoint (X.presheaf.stalk y)} else univ
@@ -42,11 +46,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_267294.main := by
   refine ⟨X, M, hM, ?_⟩
   intro Y
   refine ⟨fun E => ?_⟩
-  letI : QuasiSober (LocalizedPoint X M) := E.isClosedEmbedding.quasiSober
+  let _ : QuasiSober (LocalizedPoint X M) := E.isClosedEmbedding.quasiSober
   let C : Set X := closure {x}
   let D : Set X := C ∩ closedPoints X
-  letI : JacobsonSpace X := by
-    change JacobsonSpace (PrimeSpectrum (Polynomial (Polynomial ℚ)))
+  let _ : JacobsonSpace X := by
+    change JacobsonSpace (PrimeSpectrum (Polynomial B))
     infer_instance
   have hD : closure D = C := closure_inter_closedPoints isClosed_closure
   have hDi : IsIrreducible D := by
@@ -68,7 +72,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_267294.main := by
       exact isOpen_empty
     · have hh : f ⁻¹' basic X M U t = Subtype.val ⁻¹' (U : Set X) := by
         ext y
-        change (∃ h : (y : X) ∈ U, X.presheaf.germ U y h t ∉ (⊥ : PrimeSpectrum (X.presheaf.stalk y)).asIdeal) ↔ (y : X) ∈ U
+        change (∃ h : (y : X) ∈ U, X.presheaf.germ U y h t ∉ (⊥ : Ideal _)) ↔ (y : X) ∈ U
         constructor
         · exact fun h => h.choose
         · intro h
@@ -76,7 +80,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_267294.main := by
           simpa using fun hz => ht (germ_injective_of_isIntegral X y h (by simpa using hz))
       rw [hh]
       exact U.isOpen.preimage continuous_subtype_val
-  let p : LocalizedPoint X M → X := LocalizedPoint.base
+  let p := @LocalizedPoint.base X M
   have hp : Continuous p := by
     apply continuous_def.mpr
     intro V hV
@@ -88,7 +92,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_267294.main := by
       exact ⟨fun h => ⟨h, Ideal.one_notMem _⟩, fun h => h.choose⟩
     rw [hh]
     exact isOpen_generateFrom_of_mem ⟨U, 1, rfl⟩
-  letI : IrreducibleSpace D := isIrreducible_iff_irreducibleSpace.mp hDi
+  let _ : IrreducibleSpace D := isIrreducible_iff_irreducibleSpace.mp hDi
   have hF : IsIrreducible (range f) := by
     rw [← image_univ]
     exact (IrreducibleSpace.isIrreducible_univ D).image f hf.continuousOn
@@ -106,15 +110,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_267294.main := by
     rwa [he, hD] at h
   have hb : z.base = x := hpx.eq isGenericPoint_closure
   have hzprime : z.prime = IsLocalRing.closedPoint _ := by
-    have h := z.selected
-    simpa [M, hb] using h
+    simpa [M,hb] using z.selected
   let V := basic X M ⊤ s
   have hV : IsOpen V := isOpen_generateFrom_of_mem ⟨⊤, s, rfl⟩
-  obtain ⟨w⟩ := (inferInstance : Nonempty D)
+  let w := Classical.arbitrary D
   have hw : f w ∈ V := by
     refine ⟨trivial, ?_⟩
-    change X.presheaf.germ ⊤ w trivial s ∉ (⊥ : PrimeSpectrum (X.presheaf.stalk w)).asIdeal
-    simp only [PrimeSpectrum.asIdeal_bot, Ideal.mem_bot]
+    change X.presheaf.germ ⊤ w trivial s ∉ (⊥ : Ideal _)
+    simp only [Ideal.mem_bot]
     intro h
     exact hs (germ_injective_of_isIntegral X (U := ⊤) w trivial (by simpa using h))
   have hzV : z ∈ V := (hz.mem_open_set_iff hV).mpr

@@ -1,561 +1,417 @@
 import OMAStatements.S_mo_244828
-import Mathlib
 
-namespace OMA.P244828
+namespace OMA.S_mo_244828
 
-open OMA.S_mo_244828 Filter Topology
 open scoped Matrix
 
-abbrev Pt := Fin 3 → ℤ
+-- RGerhardt-Pressmind reported a checked finite-horizon proof in desk note 1103965.
+-- The following arguments give an independent verification of those two identities.
 
-/-! ### Part 1: character sums -/
+private theorem bit_eq_zero_or_one (b : Bit) : b = 0 ∨ b = 1 := by
+  fin_cases b
+  · exact Or.inl rfl
+  · exact Or.inr rfl
 
-theorem zmod2_cases (s : ZMod 2) : s = 0 ∨ s = 1 := by
-  fin_cases s
-  · left; rfl
-  · right; rfl
+private theorem signBit_add_one (b : Bit) : signBit (b + 1) = -signBit b := by
+  rcases bit_eq_zero_or_one b with rfl | rfl
+  · simp [signBit]
+  · have h : (1 : Bit) + 1 = 0 := by decide
+    simp [h, signBit]
 
-theorem signBit_add_one (s : ZMod 2) : signBit (s + 1) = - signBit s := by
-  rcases zmod2_cases s with rfl | rfl
-  · have : ((0 : ZMod 2) + 1) = 1 := by decide
-    rw [this]; unfold signBit; norm_num
-  · have : ((1 : ZMod 2) + 1) = 0 := by decide
-    rw [this]; unfold signBit; norm_num
+private theorem signBit_matrix_average {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : Matrix ι ι Bit) (i : ι) :
+    ((∑ b : ι → Bit, signBit ((A *ᵥ b) i)) / Fintype.card (ι → Bit) : ℝ) =
+      if A i = 0 then 1 else 0 := by
+  classical
+  by_cases hi : A i = 0
+  · rw [if_pos hi]
+    have hzero (b : ι → Bit) : (A *ᵥ b) i = 0 := by
+      change (A i) ⬝ᵥ b = 0
+      rw [hi]
+      simp
+    rw [div_eq_iff (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)]
+    simp [hzero, signBit]
+  · rw [if_neg hi]
+    obtain ⟨j, hj⟩ : ∃ j, A i j ≠ 0 := by
+      by_contra! h
+      exact hi (funext h)
+    have hj' : A i j = 1 := (bit_eq_zero_or_one (A i j)).resolve_left hj
+    let v : ι → Bit := Pi.single j 1
+    let f : (ι → Bit) → ℝ := fun b => signBit ((A *ᵥ b) i)
+    have hneg (b : ι → Bit) : f (b + v) = - f b := by
+      dsimp only [f]
+      rw [Matrix.mulVec_add, Pi.add_apply, show (A *ᵥ v) i = 1 by
+        rw [show v = Pi.single j 1 from rfl, Matrix.mulVec_single_one]
+        exact hj', signBit_add_one]
+    have hs : (∑ b, f (b + v)) = ∑ b, f b := Equiv.sum_comp (Equiv.addRight v) f
+    simp_rw [hneg, Finset.sum_neg_distrib] at hs
+    change (∑ b, f b) / _ = 0
+    rw [show (∑ b, f b) = 0 by linarith, zero_div]
 
-theorem char_sum {ι : Type} [Fintype ι] [DecidableEq ι] (r : ι → ZMod 2) (hr : r ≠ 0) :
-    (∑ b : ι → ZMod 2, signBit (∑ y, r y * b y)) = 0 := by
-  obtain ⟨y0, hy0⟩ : ∃ y0, r y0 ≠ 0 := by
-    by_contra hc
-    push Not at hc
-    exact hr (funext hc)
-  have hr1 : r y0 = 1 := by
-    rcases zmod2_cases (r y0) with h | h
-    · exact absurd h hy0
-    · exact h
-  set S := ∑ b : ι → ZMod 2, signBit (∑ y, r y * b y) with hS
-  have hshift : ∀ b : ι → ZMod 2,
-      (∑ y, r y * ((b + Pi.single y0 (1 : ZMod 2) : ι → ZMod 2)) y) = (∑ y, r y * b y) + 1 := by
-    intro b
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-    congr 1
-    rw [Finset.sum_eq_single y0]
-    · simp [hr1]
-    · intro y _ hy
-      simp [Pi.single_apply, hy]
-    · intro h; exact absurd (Finset.mem_univ y0) h
-  have h2 : S = -S := by
-    have := Equiv.sum_comp (Equiv.addRight (Pi.single y0 (1 : ZMod 2) : ι → ZMod 2))
-      (fun b => signBit (∑ y, r y * b y))
-    simp only [Equiv.coe_addRight] at this
-    calc S = ∑ b : ι → ZMod 2, signBit (∑ y, r y * ((b + Pi.single y0 (1 : ZMod 2) : ι → ZMod 2)) y) := by
-          rw [hS, this]
-      _ = ∑ b : ι → ZMod 2, -signBit (∑ y, r y * b y) := by
-          refine Finset.sum_congr rfl fun b _ => ?_
-          rw [hshift, signBit_add_one]
-      _ = -S := by rw [Finset.sum_neg_distrib]
-  linarith
+theorem finiteHorizonExtinction (p : ℝ) (t : ℕ) :
+    extinctBy p t = dualMean p t := by
+  unfold extinctBy dualMean
+  apply Finset.sum_congr rfl
+  intro h _
+  rw [signBit_matrix_average]
 
-theorem part1 {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι (ZMod 2)) (i : ι)
-    [Decidable (M i = 0)] :
-    (if M i = 0 then (1 : ℝ) else 0) =
-      (∑ b : ι → ZMod 2, signBit ((M *ᵥ b) i)) / (Fintype.card (ι → ZMod 2) : ℝ) := by
-  have hmv : ∀ b : ι → ZMod 2, (M *ᵥ b) i = ∑ y, M i y * b y := fun b => rfl
-  simp only [hmv]
-  have hc : (Fintype.card (ι → ZMod 2) : ℝ) ≠ 0 := by
-    have : 0 < Fintype.card (ι → ZMod 2) := Fintype.card_pos
-    exact_mod_cast this.ne'
-  split_ifs with h
-  · have : ∀ b : ι → ZMod 2, signBit (∑ y, M i y * b y) = 1 := by
-      intro b
-      have : (∑ y, M i y * b y) = 0 := by
-        refine Finset.sum_eq_zero fun y _ => ?_
-        rw [show M i y = 0 from congrFun h y, zero_mul]
-      rw [this]; unfold signBit; simp
-    simp only [this, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
-    exact (div_self hc).symm
-  · rw [char_sum (M i) h, zero_div]
-
-/-! ### Part 2 -/
-
-theorem part2 (p : ℝ) (l r : ZMod 2) :
+theorem oneSiteTransition (p : ℝ) (l r : Bit) :
     (∑ a : Fin 3, weight p a * (if backwardBit a l r = 1 then 1 else 0)) =
       if l = 0 ∧ r = 0 then 0 else if l = r then 1-p else (1+p)/2 := by
-  have h11 : ((1 : ZMod 2) + 1) = 0 := by decide
-  have h10 : ((1 : ZMod 2)) ≠ 0 := by decide
-  rcases zmod2_cases l with rfl | rfl <;> rcases zmod2_cases r with rfl | rfl <;>
-    simp [Fin.sum_univ_three, weight, backwardBit, h11, h10] <;> ring
+  rcases bit_eq_zero_or_one l with rfl | rfl <;>
+    rcases bit_eq_zero_or_one r with rfl | rfl <;>
+    norm_num [Fin.sum_univ_three, weight, backwardBit,
+      show (1 : Fin 3) ≠ 2 by decide, show (0 : Fin 3) ≠ 2 by decide,
+      show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide,
+      show (1 : Bit) + 1 = 0 by decide] <;> ring
 
-/-! ### Part 3 -/
+end OMA.S_mo_244828
 
-noncomputable def Q (p : ℝ) (n : ℕ) (y : Pt) : ℝ := if y = 0 then 0 else avoid p n y
+open scoped BigOperators
+namespace OMA.S_mo_244828
+theorem latticeTent (e : ℝ) (he : 0 < e) (y : Point) :
+    ∃ (φ : Point → ℝ) (T : Finset Point), φ y = 1 ∧ (∀ x, 0 ≤ φ x) ∧
+      (∀ x, φ x ≤ 1) ∧ (∀ x ∉ T, φ x = 0) ∧ ∀ x k,
+        2 * (1-e) * φ x ≤ φ (x + Pi.single k 1) + φ (x - Pi.single k 1) := by
+  classical
+  let t (z : ℤ) : ℝ := max 0 (1-e*|(z:ℝ)|)
+  have nn (z : ℤ) : 0 ≤ t z := le_max_left _ _
+  have le1 (z : ℤ) : t z ≤ 1 := by
+    dsimp [t]; apply max_le (by norm_num); nlinarith [mul_nonneg he.le (abs_nonneg (z:ℝ))]
+  have adj (z : ℤ) : 2*(1-e)*t z ≤ t (z+1)+t (z-1) := by
+    by_cases hz : z = 0
+    · subst z
+      simp [t]
+      linarith [le_max_right 0 (1-e)]
+    by_cases hz' : 1-e*|(z:ℝ)| ≤ 0
+    · rw [show t z = 0 from max_eq_left hz', mul_zero]
+      exact add_nonneg (nn _) (nn _)
+    have hmid : |((z+1:ℤ):ℝ)| + |((z-1:ℤ):ℝ)| = 2*|(z:ℝ)| := by
+      push_cast
+      rcases lt_or_gt_of_ne hz with h | h
+      · have hz1 : (z:ℝ) ≤ -1 := by exact_mod_cast (show z ≤ -1 by omega)
+        rw [abs_of_nonpos (by linarith : (z:ℝ)+1≤0), abs_of_nonpos (by linarith : (z:ℝ)-1≤0),abs_of_nonpos (by linarith : (z:ℝ)≤0)]
+        ring
+      · have hz1 : (1:ℝ) ≤ z := by exact_mod_cast (show 1 ≤ z by omega)
+        rw [abs_of_nonneg (by linarith : 0≤(z:ℝ)+1), abs_of_nonneg (by linarith : 0≤(z:ℝ)-1),abs_of_nonneg (by linarith : 0≤(z:ℝ))]
+        ring
+    have hu := le_max_right 0 (1-e*|((z+1:ℤ):ℝ)|)
+    have hv := le_max_right 0 (1-e*|((z-1:ℤ):ℝ)|)
+    have hz0 := nn z
+    change _ ≤ max _ _ + max _ _
+    rw [show t z = 1-e*|(z:ℝ)| from max_eq_right (by linarith)] at hz0 ⊢
+    nlinarith [congrArg (fun a : ℝ => e*a) hmid, mul_nonneg he.le hz0]
+  let φ (x : Point) := ∏ i, t (x i-y i)
+  obtain ⟨R,hR⟩ := exists_nat_gt (1/e)
+  let T : Finset Point := Finset.Icc (fun i => y i-(R:ℤ)) (fun i => y i+(R:ℤ))
+  refine ⟨φ,T,?_,?_,?_,?_,?_⟩
+  · simp [φ,t]
+  · exact fun x => Finset.prod_nonneg (fun _ _ => nn _)
+  · exact fun x => Finset.prod_le_one (fun _ _ => nn _) (fun _ _ => le1 _)
+  · intro x hx
+    change x ∉ Finset.Icc _ _ at hx
+    rw [Finset.mem_Icc] at hx
+    change ¬ ((∀ i, y i-(R:ℤ) ≤ x i) ∧ ∀ i, x i ≤ y i+(R:ℤ)) at hx
+    have hex : ∃ i, (R:ℤ) < |x i-y i| := by
+      by_contra! h
+      exact hx ⟨fun i => by have := (abs_le.mp (h i)).1; omega,
+        fun i => by have := (abs_le.mp (h i)).2; omega⟩
+    obtain ⟨i,hi⟩ := hex
+    have hi' : (R:ℝ) < |((x i-y i:ℤ):ℝ)| := by exact_mod_cast hi
+    have hm := (div_lt_iff₀ he).mp (hR.trans hi')
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (show t (x i-y i)=0 from max_eq_left (by nlinarith))
+  · intro x k
+    let g (i : Fin 3) := t (x i-y i)
+    let A := ∏ i ∈ Finset.univ.erase k, g i
+    have hA : 0 ≤ A := Finset.prod_nonneg (fun _ _ => nn _)
+    have base : φ x = A*g k := (Finset.prod_erase_mul _ _ (Finset.mem_univ k)).symm
+    have plus : φ (x+Pi.single k 1) = A*t ((x k-y k)+1) := by
+      dsimp [φ]
+      rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ k)]
+      congr 1
+      · apply Finset.prod_congr rfl; intro i hi
+        simp [g,Pi.single_eq_of_ne (Finset.ne_of_mem_erase hi)]
+      · simp; congr 1; omega
+    have minus : φ (x-Pi.single k 1) = A*t ((x k-y k)-1) := by
+      dsimp [φ]
+      rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ k)]
+      congr 1
+      · apply Finset.prod_congr rfl; intro i hi
+        simp [g,Pi.single_eq_of_ne (Finset.ne_of_mem_erase hi)]
+      · simp; congr 1; omega
+    rw [base,plus,minus,← mul_add]
+    calc
+      _ = A*(2*(1-e)*t (x k-y k)) := by dsimp [g]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (adj _) hA
+end OMA.S_mo_244828
 
-theorem avoid_zero (p : ℝ) (x : Pt) : avoid p 0 x = 1 := rfl
+open Filter
+open scoped Topology
 
-theorem avoid_succ (p : ℝ) (n : ℕ) (x : Pt) : avoid p (n+1) x =
-    (∑ k : Fin 3, ((1-p)/2 * (Q p n (x + Pi.single k 1) + Q p n (x - Pi.single k 1)) +
-      p * Q p n (x + Pi.single k 1) * Q p n (x - Pi.single k 1))) / 3 := rfl
+namespace OMA.S_mo_244828
 
-theorem phi_le_one {p a b : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
-    (hb0 : 0 ≤ b) (hb1 : b ≤ 1) : (1-p)/2*(a+b) + p*a*b ≤ 1 := by
-  nlinarith [mul_le_mul ha1 hb1 hb0 zero_le_one]
+noncomputable def avoidOperator (p : ℝ) (H : Point → ℝ) (x : Point) : ℝ :=
+  (∑ k : Fin 3, ((1 + p) / 2 * (H (x + Pi.single k 1) + H (x - Pi.single k 1)) -
+    p * H (x + Pi.single k 1) * H (x - Pi.single k 1))) / 3
 
-theorem phi_nonneg {p a b : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha0 : 0 ≤ a) (hb0 : 0 ≤ b) :
-    0 ≤ (1-p)/2*(a+b) + p*a*b := by
-  have := mul_nonneg ha0 hb0
-  have : 0 ≤ (1-p)/2*(a+b) := mul_nonneg (by linarith) (by linarith)
-  nlinarith
-
-theorem phi_mono {p a b a' b' : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
-    (haa : a ≤ a') (hbb : b ≤ b') :
-    (1-p)/2*(a+b) + p*a*b ≤ (1-p)/2*(a'+b') + p*a'*b' := by
-  have h1 := mul_le_mul haa hbb hb0 (ha0.trans haa)
-  nlinarith
-
-theorem phi_lt_one {p a b : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
-    (hb0 : 0 ≤ b) (hb1 : b ≤ 1) (h : a < 1 ∨ b < 1) : (1-p)/2*(a+b) + p*a*b < 1 := by
-  rcases h with h | h
-  · nlinarith [mul_le_mul_of_nonneg_left hb1 ha0]
-  · nlinarith [mul_le_mul_of_nonneg_right ha1 hb0]
-
-theorem bounds {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    ∀ n x, 0 ≤ avoid p n x ∧ avoid p n x ≤ 1 := by
-  intro n
-  induction n with
-  | zero => intro x; rw [avoid_zero]; norm_num
-  | succ n ih =>
-    intro x
-    have hQ : ∀ y, 0 ≤ Q p n y ∧ Q p n y ≤ 1 := by
-      intro y; unfold Q; split_ifs
-      · norm_num
-      · exact ih y
-    rw [avoid_succ, Fin.sum_univ_three]
-    have a0 := phi_nonneg hp0 hp1 (hQ (x + Pi.single 0 1)).1 (hQ (x - Pi.single 0 1)).1
-    have a1 := phi_nonneg hp0 hp1 (hQ (x + Pi.single 1 1)).1 (hQ (x - Pi.single 1 1)).1
-    have a2 := phi_nonneg hp0 hp1 (hQ (x + Pi.single 2 1)).1 (hQ (x - Pi.single 2 1)).1
-    have b0 := phi_le_one hp0 hp1 (hQ (x + Pi.single 0 1)).1 (hQ (x + Pi.single 0 1)).2
-      (hQ (x - Pi.single 0 1)).1 (hQ (x - Pi.single 0 1)).2
-    have b1 := phi_le_one hp0 hp1 (hQ (x + Pi.single 1 1)).1 (hQ (x + Pi.single 1 1)).2
-      (hQ (x - Pi.single 1 1)).1 (hQ (x - Pi.single 1 1)).2
-    have b2 := phi_le_one hp0 hp1 (hQ (x + Pi.single 2 1)).1 (hQ (x + Pi.single 2 1)).2
-      (hQ (x - Pi.single 2 1)).1 (hQ (x - Pi.single 2 1)).2
-    constructor <;> linarith
-
-theorem Q_bounds {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (n : ℕ) (y : Pt) :
-    0 ≤ Q p n y ∧ Q p n y ≤ 1 := by
-  unfold Q; split_ifs
-  · norm_num
-  · exact bounds hp0 hp1 n y
-
-theorem avoid_succ_le {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    ∀ n x, avoid p (n+1) x ≤ avoid p n x := by
-  intro n
-  induction n with
-  | zero => intro x; rw [avoid_zero]; exact (bounds hp0 hp1 1 x).2
-  | succ n ih =>
-    intro x
-    have hQ : ∀ y, Q p (n+1) y ≤ Q p n y := by
-      intro y; unfold Q; split_ifs
-      · exact le_refl _
-      · exact ih y
-    rw [avoid_succ p (n+1), avoid_succ p n]
-    have := fun y => (Q_bounds hp0 hp1 (n+1) y).1
-    apply div_le_div_of_nonneg_right _ (by norm_num)
-    apply Finset.sum_le_sum
-    intro k _
-    exact phi_mono hp0 hp1 (this _) (this _) (hQ _) (hQ _)
-
-/-- the ℓ¹ norm -/
-def nrm (y : Pt) : ℕ := (y 0).natAbs + (y 1).natAbs + (y 2).natAbs
-
-theorem avoid_lt_one_of {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (n : ℕ) (x : Pt) (k : Fin 3)
-    (h : Q p n (x + Pi.single k 1) < 1 ∨ Q p n (x - Pi.single k 1) < 1) :
-    avoid p (n+1) x < 1 := by
-  rw [avoid_succ]
-  have hB := Q_bounds hp0 hp1 n
-  have hlt : (∑ j : Fin 3, ((1-p)/2 * (Q p n (x + Pi.single j 1) + Q p n (x - Pi.single j 1)) +
-      p * Q p n (x + Pi.single j 1) * Q p n (x - Pi.single j 1))) < ∑ _j : Fin 3, (1:ℝ) := by
-    apply Finset.sum_lt_sum
-    · intro j _
-      exact phi_le_one hp0 hp1 (hB _).1 (hB _).2 (hB _).1 (hB _).2
-    · exact ⟨k, Finset.mem_univ _, phi_lt_one hp0 hp1 (hB _).1 (hB _).2 (hB _).1 (hB _).2 h⟩
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at hlt
-  norm_num at hlt
-  linarith
-
-theorem Q_lt_one {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    ∀ n : ℕ, ∀ y : Pt, nrm y ≤ n → Q p n y < 1 := by
-  intro n
-  induction n with
-  | zero =>
-    intro y hy
-    have : y = 0 := by
-      unfold nrm at hy
-      funext i; fin_cases i <;> simp <;> omega
-    simp [Q, this]
-  | succ n ih =>
-    intro y hy
-    by_cases hy0 : y = 0
-    · simp [Q, hy0]
-    · rw [Q, if_neg hy0]
-      unfold nrm at hy
-      have hc : y 0 ≠ 0 ∨ y 1 ≠ 0 ∨ y 2 ≠ 0 := by
-        by_contra hc
-        push Not at hc
-        apply hy0
-        funext i; fin_cases i
-        · exact hc.1
-        · exact hc.2.1
-        · exact hc.2.2
-      rcases hc with h | h | h
-      · rcases lt_or_gt_of_ne h with h' | h'
-        · exact avoid_lt_one_of hp0 hp1 n y 0 (Or.inl (ih _ (by
-            unfold nrm; simp [Pi.single_apply]; omega)))
-        · exact avoid_lt_one_of hp0 hp1 n y 0 (Or.inr (ih _ (by
-            unfold nrm; simp [Pi.single_apply]; omega)))
-      · rcases lt_or_gt_of_ne h with h' | h'
-        · exact avoid_lt_one_of hp0 hp1 n y 1 (Or.inl (ih _ (by
-            unfold nrm; simp [Pi.single_apply]; omega)))
-        · exact avoid_lt_one_of hp0 hp1 n y 1 (Or.inr (ih _ (by
-            unfold nrm; simp [Pi.single_apply]; omega)))
-      · rcases lt_or_gt_of_ne h with h' | h'
-        · exact avoid_lt_one_of hp0 hp1 n y 2 (Or.inl (ih _ (by
-            unfold nrm; simp [Pi.single_apply]; omega)))
-        · exact avoid_lt_one_of hp0 hp1 n y 2 (Or.inr (ih _ (by
-            unfold nrm; simp [Pi.single_apply]; omega)))
-
-/-! cosine bump on a box -/
-
-noncomputable def th (R : ℕ) : ℝ := Real.pi / (2 * ((R:ℝ) + 1))
-
-noncomputable def f1 (R : ℕ) (j : ℤ) : ℝ :=
-  if -(R:ℤ) ≤ j ∧ j ≤ R then Real.cos (th R * j) else 0
-
-theorem th_pos (R : ℕ) : 0 < th R := by unfold th; positivity
-
-theorem th_mul (R : ℕ) : th R * ((R:ℝ) + 1) = Real.pi / 2 := by
-  unfold th; field_simp
-
-theorem f1_eq (R : ℕ) (j : ℤ) (h1 : -(R:ℤ) - 1 ≤ j) (h2 : j ≤ R + 1) :
-    f1 R j = Real.cos (th R * j) := by
-  unfold f1
-  split_ifs with h
-  · rfl
-  · have : j = R + 1 ∨ j = -(R:ℤ) - 1 := by omega
-    rcases this with rfl | rfl
-    · push_cast; rw [th_mul]; simp
-    · push_cast
-      rw [show th R * (-(R:ℝ) - 1) = -(Real.pi / 2) by rw [← th_mul]; ring]
-      simp
-
-theorem f1_nonneg (R : ℕ) (j : ℤ) : 0 ≤ f1 R j := by
-  unfold f1
-  split_ifs with h
-  · apply Real.cos_nonneg_of_mem_Icc
-    have h1 : (-(R:ℝ)) ≤ (j:ℝ) := by exact_mod_cast h.1
-    have h2 : (j:ℝ) ≤ (R:ℝ) := by exact_mod_cast h.2
-    have ht := th_pos R
-    have hm := th_mul R
-    constructor <;> nlinarith
-  · exact le_refl _
-
-theorem f1_le_one (R : ℕ) (j : ℤ) : f1 R j ≤ 1 := by
-  unfold f1
-  split_ifs
-  · exact Real.cos_le_one _
-  · norm_num
-
-theorem f1_zero (R : ℕ) : f1 R 0 = 1 := by
-  unfold f1; simp
-
-theorem f1_rec (R : ℕ) (j : ℤ) (h1 : -(R:ℤ) ≤ j) (h2 : j ≤ R) :
-    f1 R (j + 1) + f1 R (j - 1) = 2 * Real.cos (th R) * f1 R j := by
-  rw [f1_eq R (j+1) (by omega) (by omega), f1_eq R (j-1) (by omega) (by omega),
-    f1_eq R j (by omega) (by omega)]
-  push_cast
-  rw [mul_add, mul_sub, mul_one, Real.cos_add, Real.cos_sub]
-  ring
-
-theorem f1_out (R : ℕ) (j : ℤ) (h : ¬ (-(R:ℤ) ≤ j ∧ j ≤ R)) : f1 R j = 0 := by
-  unfold f1; rw [if_neg h]
-
-noncomputable def psi0 (R : ℕ) (d : Pt) : ℝ := f1 R (d 0) * f1 R (d 1) * f1 R (d 2)
-
-theorem psi0_nonneg (R : ℕ) (d : Pt) : 0 ≤ psi0 R d := by
-  unfold psi0
-  have := f1_nonneg R (d 0); have := f1_nonneg R (d 1); have := f1_nonneg R (d 2)
-  positivity
-
-theorem psi0_le_one (R : ℕ) (d : Pt) : psi0 R d ≤ 1 := by
-  unfold psi0
-  have a0 := f1_nonneg R (d 0); have a1 := f1_nonneg R (d 1); have a2 := f1_nonneg R (d 2)
-  have b0 := f1_le_one R (d 0); have b1 := f1_le_one R (d 1); have b2 := f1_le_one R (d 2)
-  have : f1 R (d 0) * f1 R (d 1) ≤ 1 := by nlinarith
-  nlinarith [mul_nonneg a0 a1]
-
-theorem psi0_rec (R : ℕ) (d : Pt) :
-    6 * Real.cos (th R) * psi0 R d ≤
-      psi0 R (d + Pi.single 0 1) + psi0 R (d - Pi.single 0 1) +
-      psi0 R (d + Pi.single 1 1) + psi0 R (d - Pi.single 1 1) +
-      psi0 R (d + Pi.single 2 1) + psi0 R (d - Pi.single 2 1) := by
-  have e1 : ∀ e : Pt, 0 ≤ psi0 R e := psi0_nonneg R
-  by_cases h0 : -(R:ℤ) ≤ d 0 ∧ d 0 ≤ R
-  · by_cases h1 : -(R:ℤ) ≤ d 1 ∧ d 1 ≤ R
-    · by_cases h2 : -(R:ℤ) ≤ d 2 ∧ d 2 ≤ R
-      · have r0 := f1_rec R (d 0) h0.1 h0.2
-        have r1 := f1_rec R (d 1) h1.1 h1.2
-        have r2 := f1_rec R (d 2) h2.1 h2.2
-        unfold psi0
-        simp [Pi.single_apply]
-        apply le_of_eq
-        linear_combination (-(f1 R (d 1) * f1 R (d 2))) * r0 - (f1 R (d 0) * f1 R (d 2)) * r1
-          - (f1 R (d 0) * f1 R (d 1)) * r2
-      · have : psi0 R d = 0 := by unfold psi0; rw [f1_out R _ h2, mul_zero]
-        rw [this, mul_zero]
-        have := e1 (d + Pi.single 0 1); have := e1 (d - Pi.single 0 1)
-        have := e1 (d + Pi.single 1 1); have := e1 (d - Pi.single 1 1)
-        have := e1 (d + Pi.single 2 1); have := e1 (d - Pi.single 2 1)
-        linarith
-    · have : psi0 R d = 0 := by unfold psi0; rw [f1_out R _ h1, mul_zero, zero_mul]
-      rw [this, mul_zero]
-      have := e1 (d + Pi.single 0 1); have := e1 (d - Pi.single 0 1)
-      have := e1 (d + Pi.single 1 1); have := e1 (d - Pi.single 1 1)
-      have := e1 (d + Pi.single 2 1); have := e1 (d - Pi.single 2 1)
-      linarith
-  · have : psi0 R d = 0 := by unfold psi0; rw [f1_out R _ h0, zero_mul, zero_mul]
-    rw [this, mul_zero]
-    have := e1 (d + Pi.single 0 1); have := e1 (d - Pi.single 0 1)
-    have := e1 (d + Pi.single 1 1); have := e1 (d - Pi.single 1 1)
-    have := e1 (d + Pi.single 2 1); have := e1 (d - Pi.single 2 1)
-    linarith
-
-theorem phi_le {p a b u v c : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hau : a ≤ 1 - u) (hbv : b ≤ 1 - v) (hu : 0 ≤ u) (hv : 0 ≤ v) (huc : u ≤ c) (hvc : v ≤ c)
-    (hc1 : c ≤ 1) :
-    (1-p)/2*(a+b) + p*a*b ≤ 1 - (1 + p - p*c) * (u+v)/2 := by
-  have hm := phi_mono hp0 hp1 ha hb hau hbv
-  have h1 : u * v ≤ c * u := by nlinarith
-  have h2 : u * v ≤ c * v := by nlinarith
-  nlinarith
-
-theorem cos_bound {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (R : ℕ) (hR : 4 / p ≤ (R:ℝ)) :
-    1 + p/4 ≤ (1 + p/2) * Real.cos (th R) := by
-  have hc := @Real.one_sub_sq_div_two_le_cos (th R)
-  have ht := th_pos R
-  have hth : th R ≤ p / 2 := by
-    unfold th
-    have hpi := Real.pi_le_four
-    have hR1 : 4 / p + 1 ≤ (R:ℝ) + 1 := by linarith
-    have h4 : 0 < 4 / p := by positivity
-    rw [div_le_iff₀ (by positivity)]
-    have : 4 ≤ p * ((R:ℝ) + 1) := by
-      have := (div_le_iff₀ hp0).1 (le_trans (le_of_lt (lt_add_one (4/p))) hR1)
-      linarith
-    nlinarith
-  have hsq : th R ^ 2 ≤ p / 3 := by
-    have : th R ^ 2 ≤ (p/2)^2 := by gcongr
-    nlinarith
-  nlinarith
-
-theorem key {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (z : Pt) : ∃ n, avoid p n z ≤ 1/2 := by
-  obtain ⟨R, hR⟩ : ∃ R : ℕ, 4 / p ≤ (R:ℝ) := exists_nat_ge _
-  have hlam := cos_bound hp0 hp1 R hR
-  have hlam0 : 0 ≤ Real.cos (th R) := by nlinarith
-  set lam := Real.cos (th R) with hlamdef
-  let ψ : Pt → ℝ := fun x => psi0 R (x - z)
-  have hψ0 : ∀ x, 0 ≤ ψ x := fun x => psi0_nonneg R _
-  have hψ1 : ∀ x, ψ x ≤ 1 := fun x => psi0_le_one R _
-  have hψz : ψ z = 1 := by
-    show psi0 R (z - z) = 1
-    rw [sub_self]; unfold psi0; simp [f1_zero]
-  have hψrec : ∀ x, 6 * lam * ψ x ≤
-      ψ (x + Pi.single 0 1) + ψ (x - Pi.single 0 1) + ψ (x + Pi.single 1 1) +
-      ψ (x - Pi.single 1 1) + ψ (x + Pi.single 2 1) + ψ (x - Pi.single 2 1) := by
-    intro x
-    have := psi0_rec R (x - z)
-    simp only [ψ]
-    rw [show x + Pi.single 0 1 - z = x - z + Pi.single 0 1 by abel,
-      show x - Pi.single 0 1 - z = x - z - Pi.single 0 1 by abel,
-      show x + Pi.single 1 1 - z = x - z + Pi.single 1 1 by abel,
-      show x - Pi.single 1 1 - z = x - z - Pi.single 1 1 by abel,
-      show x + Pi.single 2 1 - z = x - z + Pi.single 2 1 by abel,
-      show x - Pi.single 2 1 - z = x - z - Pi.single 2 1 by abel]
-    exact this
-  -- the box
-  let S : Finset Pt := Fintype.piFinset fun i => Finset.Icc (z i - R) (z i + R)
-  have hSne : S.Nonempty := ⟨z, by simp [S]⟩
-  set N := nrm z + 3 * R
-  have hpos : ∀ x ∈ S, 0 < 1 - Q p N x := by
-    intro x hx
-    simp only [S, Fintype.mem_piFinset, Finset.mem_Icc] at hx
-    have h0 := hx 0; have h1 := hx 1; have h2 := hx 2
-    have := Q_lt_one hp0 hp1 N x (by unfold nrm; simp only [N, nrm]; omega)
-    linarith
-  set ε := S.inf' hSne (fun x => 1 - Q p N x)
-  have hε : 0 < ε := (Finset.lt_inf'_iff hSne).2 hpos
-  have hout : ∀ x, x ∉ S → ψ x = 0 := by
-    intro x hx
-    simp only [S, Fintype.mem_piFinset, Finset.mem_Icc, not_forall] at hx
-    obtain ⟨i, hi⟩ := hx
-    simp only [ψ, psi0]
-    fin_cases i
-    · rw [f1_out R ((x - z) 0) (by simp at hi ⊢; omega)]; ring
-    · rw [f1_out R ((x - z) 1) (by simp at hi ⊢; omega)]; ring
-    · rw [f1_out R ((x - z) 2) (by simp at hi ⊢; omega)]; ring
-  set ε' := min ε (1/2)
-  have hε'0 : 0 < ε' := lt_min hε (by norm_num)
-  let c : ℕ → ℝ := fun k => min (ε' * (1 + p/4)^k) (1/2)
-  have hc0 : ∀ k, 0 ≤ c k := fun k => le_min (by positivity) (by norm_num)
-  have hc1 : ∀ k, c k ≤ 1/2 := fun k => min_le_right _ _
-  have hcs : ∀ k, c (k+1) ≤ (1 + p/4) * c k := by
-    intro k
-    simp only [c]
-    rcases le_total (ε' * (1 + p/4)^k) (1/2) with h | h
-    · rw [min_eq_left h]
-      calc min (ε' * (1 + p/4)^(k+1)) (1/2) ≤ ε' * (1 + p/4)^(k+1) := min_le_left _ _
-        _ = (1 + p/4) * (ε' * (1 + p/4)^k) := by ring
-    · rw [min_eq_right h]
-      calc min (ε' * (1 + p/4)^(k+1)) (1/2) ≤ 1/2 := min_le_right _ _
-        _ ≤ (1 + p/4) * (1/2) := by nlinarith
-  -- one step of the comparison
-  have hstep : ∀ k, (∀ x, Q p (N+k) x ≤ 1 - c k * ψ x) →
-      ∀ x, avoid p (N+k+1) x ≤ 1 - (1 + p/4) * c k * ψ x := by
-    intro k hk x
-    rw [avoid_succ, Fin.sum_univ_three]
-    have hB := Q_bounds hp0 hp1 (N+k)
-    have g : ∀ j : Fin 3, (1-p)/2 * (Q p (N+k) (x + Pi.single j 1) + Q p (N+k) (x - Pi.single j 1))
-        + p * Q p (N+k) (x + Pi.single j 1) * Q p (N+k) (x - Pi.single j 1) ≤
-        1 - (1 + p - p * c k) * (c k * ψ (x + Pi.single j 1) + c k * ψ (x - Pi.single j 1)) / 2 := by
-      intro j
-      exact phi_le hp0 hp1 (hB _).1 (hB _).1 (hk _) (hk _)
-        (mul_nonneg (hc0 k) (hψ0 _)) (mul_nonneg (hc0 k) (hψ0 _))
-        (by nlinarith [hψ1 (x + Pi.single j 1), hc0 k])
-        (by nlinarith [hψ1 (x - Pi.single j 1), hc0 k])
-        ((hc1 k).trans (by norm_num))
-    have g0 := g 0; have g1 := g 1; have g2 := g 2
-    have hr := hψrec x
-    have hA : 0 ≤ (1 + p - p * c k) * c k := mul_nonneg (by nlinarith [hc1 k]) (hc0 k)
-    have hB2 : (1 + p/4) * c k * ψ x ≤ (1 + p - p * c k) * c k * lam * ψ x := by
-      have h1 : (1 + p/4) ≤ (1 + p - p * c k) * lam := by
-        nlinarith [mul_le_mul_of_nonneg_right (show 1 + p/2 ≤ 1 + p - p * c k by nlinarith [hc1 k]) hlam0]
-      have h2 : 0 ≤ c k * ψ x := mul_nonneg (hc0 k) (hψ0 x)
-      nlinarith
-    have hB3 : (1 + p - p * c k) * c k * (6 * lam * ψ x) ≤ (1 + p - p * c k) * c k *
-        (ψ (x + Pi.single 0 1) + ψ (x - Pi.single 0 1) + ψ (x + Pi.single 1 1) +
-        ψ (x - Pi.single 1 1) + ψ (x + Pi.single 2 1) + ψ (x - Pi.single 2 1)) :=
-      mul_le_mul_of_nonneg_left hr hA
-    nlinarith
-  have hind : ∀ k, ∀ x, Q p (N+k) x ≤ 1 - c k * ψ x := by
-    intro k
-    induction k with
-    | zero =>
-      intro x
-      have hc00 : c 0 ≤ ε := by
-        simp only [c, pow_zero, mul_one]
-        exact (min_le_left _ _).trans (min_le_left _ _)
-      by_cases hx : x ∈ S
-      · have h1 : ε ≤ 1 - Q p N x := Finset.inf'_le _ hx
-        have h2 : c 0 * ψ x ≤ ε := by nlinarith [hψ1 x, hψ0 x, hc0 0]
-        simp only [Nat.add_zero]
-        linarith
-      · rw [hout x hx, mul_zero, sub_zero]
-        exact (Q_bounds hp0 hp1 _ x).2
-    | succ k ih =>
-      intro x
-      have hs := hstep k ih x
-      have hcs' := hcs k
-      unfold Q
-      split_ifs with hx0
-      · nlinarith [hψ1 x, hψ0 x, hc1 (k+1), hc0 (k+1)]
-      · have : c (k+1) * ψ x ≤ (1 + p/4) * c k * ψ x :=
-          mul_le_mul_of_nonneg_right hcs' (hψ0 x)
-        show avoid p (N+k+1) x ≤ _
-        linarith
-  -- reaching level 1/2
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, 1 / (2 * ε') < (1 + p/4)^k :=
-    pow_unbounded_of_one_lt _ (by linarith)
-  have hck : c k = 1/2 := by
-    simp only [c]
-    apply min_eq_right
-    rw [div_lt_iff₀ (by positivity)] at hk
-    linarith
-  refine ⟨N + k + 1, ?_⟩
-  have := hstep k (hind k) z
-  rw [hψz, hck] at this
-  linarith
-
-theorem part3 (p : ℝ) (hp0 : 0 < p) (hp1 : p < 1) :
+theorem avoid_tendsto_zero_of_positive_supersolution (p : ℝ) (hp : 0 < p) (hp1 : p < 1)
+    (hunique : ∀ H : Point → ℝ, (∀ x, 0 < H x) → (∀ x, H x ≤ 1) →
+      (∀ x, avoidOperator p H x ≤ H x) → ∀ x, H x = 1) :
     Tendsto (fun n => avoid p n 0) atTop (𝓝 0) := by
-  have hanti : ∀ x, Antitone (fun n => avoid p n x) :=
-    fun x => antitone_nat_of_succ_le (fun n => avoid_succ_le hp0 hp1 n x)
-  have hbdd : ∀ x, BddBelow (Set.range fun n => avoid p n x) :=
-    fun x => ⟨0, by rintro _ ⟨n, rfl⟩; exact (bounds hp0 hp1 n x).1⟩
-  let L : Pt → ℝ := fun x => ⨅ n, avoid p n x
-  have hT : ∀ x, Tendsto (fun n => avoid p n x) atTop (𝓝 (L x)) :=
-    fun x => tendsto_atTop_ciInf (hanti x) (hbdd x)
-  have hL0 : ∀ x, 0 ≤ L x := fun x => le_ciInf fun n => (bounds hp0 hp1 n x).1
-  have hLle : ∀ x n, L x ≤ avoid p n x := fun x n => ciInf_le (hbdd x) n
-  have hhalf : ∀ z, L z ≤ 1/2 := by
-    intro z
-    obtain ⟨n, hn⟩ := key hp0 hp1 z
-    exact (hLle z n).trans hn
-  let QL : Pt → ℝ := fun y => if y = 0 then 0 else L y
-  have hQT : ∀ y, Tendsto (fun n => Q p n y) atTop (𝓝 (QL y)) := by
-    intro y
-    by_cases hy : y = 0
-    · simp only [Q, QL, hy, if_true]
-      exact tendsto_const_nhds
-    · simp only [Q, QL, hy, if_false]
-      exact hT y
-  have hfix : ∀ x, L x ≤ (∑ k : Fin 3, ((1-p)/2 * (QL (x + Pi.single k 1) + QL (x - Pi.single k 1))
-      + p * QL (x + Pi.single k 1) * QL (x - Pi.single k 1))) / 3 := by
-    intro x
-    have h1 : Tendsto (fun n => avoid p (n+1) x) atTop
-        (𝓝 ((∑ k : Fin 3, ((1-p)/2 * (QL (x + Pi.single k 1) + QL (x - Pi.single k 1))
-          + p * QL (x + Pi.single k 1) * QL (x - Pi.single k 1))) / 3)) := by
-      simp only [avoid_succ]
-      refine Tendsto.div_const (tendsto_finset_sum _ fun k _ => ?_) 3
-      exact (((hQT _).add (hQT _)).const_mul _).add (((hQT _).const_mul p).mul (hQT _))
-    exact ge_of_tendsto h1 (Eventually.of_forall fun n => hLle x (n+1))
-  have hMb : BddAbove (Set.range L) := ⟨1/2, by rintro _ ⟨x, rfl⟩; exact hhalf x⟩
-  set M := ⨆ x, L x with hMdef
-  have hLM : ∀ x, L x ≤ M := fun x => le_ciSup hMb x
-  have hM0 : 0 ≤ M := (hL0 0).trans (hLM 0)
-  have hMh : M ≤ 1/2 := ciSup_le hhalf
-  have hQM : ∀ y, 0 ≤ QL y ∧ QL y ≤ M := by
-    intro y
-    by_cases hy : y = 0
-    · simp only [QL, hy, if_true]; exact ⟨le_refl _, hM0⟩
-    · simp only [QL, hy, if_false]; exact ⟨hL0 y, hLM y⟩
-  have hstep : ∀ x, L x ≤ (1-p)*M + p*M^2 := by
-    intro x
-    refine (hfix x).trans ?_
-    rw [Fin.sum_univ_three]
-    have g := fun k : Fin 3 => phi_mono hp0 hp1 (hQM (x + Pi.single k 1)).1
-      (hQM (x - Pi.single k 1)).1 (hQM (x + Pi.single k 1)).2 (hQM (x - Pi.single k 1)).2
-    have g0 := g 0; have g1 := g 1; have g2 := g 2
-    nlinarith
-  have hMM : M ≤ (1-p)*M + p*M^2 := ciSup_le hstep
-  have hM : M = 0 := by
-    have e1 : p * M * (1 - M) ≤ 0 := by nlinarith
-    have e2 : p * M * (1/2) ≤ p * M * (1 - M) :=
-      mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hp0.le hM0)
-    have e3 : p * M ≤ 0 := by linarith
-    have e4 : M ≤ 0 := by
-      by_contra hc
-      push Not at hc
-      have := mul_pos hp0 hc
-      linarith
+  classical
+  let W (n : ℕ) (x : Point) : ℝ := if x = 0 then 1 else 1 - avoid p n x
+  let term (a b : ℝ) := (1 + p) / 2 * (a + b) - p * a * b
+  have hcoef (b : ℝ) (hb : b ≤ 1) : 0 ≤ (1 + p) / 2 - p * b := by
+    have hm := mul_le_mul_of_nonneg_left hb hp.le
     linarith
-  have hL00 : L 0 = 0 := le_antisymm (hM ▸ hLM 0) (hL0 0)
-  have := hT 0
-  rwa [hL00] at this
+  have hterm (a b c d : ℝ) (hac : a ≤ c) (hbd : b ≤ d) (hb : b ≤ 1) (hc : c ≤ 1) :
+      term a b ≤ term c d := by
+    calc
+      term a b ≤ term c b := by
+        dsimp [term]
+        nlinarith only [mul_nonneg (sub_nonneg.mpr hac) (hcoef b hb)]
+      _ ≤ term c d := by
+        dsimp [term]
+        nlinarith only [mul_nonneg (sub_nonneg.mpr hbd) (hcoef c hc)]
+  have hFmono (A B : Point → ℝ) (hAB : ∀ x, A x ≤ B x)
+      (hA : ∀ x, A x ≤ 1) (hB : ∀ x, B x ≤ 1) (x : Point) :
+      avoidOperator p A x ≤ avoidOperator p B x := by
+    apply div_le_div_of_nonneg_right _ (by norm_num : (0 : ℝ) ≤ 3)
+    exact Finset.sum_le_sum fun k _ => hterm _ _ _ _ (hAB _) (hAB _) (hA _) (hB _)
+  have hFzero (x : Point) : avoidOperator p (fun _ => 0) x = 0 := by simp [avoidOperator]
+  have hFone (x : Point) : avoidOperator p (fun _ => 1) x = 1 := by
+    simp [avoidOperator]
+    ring
+  have hrec (n : ℕ) (x : Point) : 1 - avoid p (n + 1) x = avoidOperator p (W n) x := by
+    rw [avoid]
+    unfold avoidOperator
+    have ht (y : Point) : (if y = 0 then 0 else avoid p n y) = 1 - W n y := by
+      by_cases hy : y = 0 <;> simp [W, hy]
+    simp only [ht]
+    have htermSum : (∑ k : Fin 3,
+        ((1 - p) / 2 * ((1 - W n (x + Pi.single k 1)) + (1 - W n (x - Pi.single k 1))) +
+          p * (1 - W n (x + Pi.single k 1)) * (1 - W n (x - Pi.single k 1)))) =
+        ∑ k : Fin 3, (1 - term (W n (x + Pi.single k 1)) (W n (x - Pi.single k 1))) := by
+      apply Finset.sum_congr rfl
+      intro k _
+      dsimp [term]
+      ring
+    rw [htermSum, Finset.sum_sub_distrib]
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat,
+      mul_one]
+    change 1 - (3 - ∑ k : Fin 3, term (W n (x + Pi.single k 1)) (W n (x - Pi.single k 1))) / 3 = _
+    ring
+  have hW (n : ℕ) (x : Point) : 0 ≤ W n x ∧ W n x ≤ 1 := by
+    induction n generalizing x with
+    | zero => by_cases hx : x = 0 <;> simp [W, hx, avoid]
+    | succ n ih =>
+      by_cases hx : x = 0
+      · simp [W, hx]
+      · simp only [W, hx, if_false, hrec]
+        constructor
+        · simpa only [hFzero] using
+            (hFmono (fun _ => 0) (W n) (fun y => (ih y).1) (fun _ => by norm_num)
+              (fun y => (ih y).2) x)
+        · simpa only [hFone] using
+            (hFmono (W n) (fun _ => 1) (fun y => (ih y).2) (fun y => (ih y).2)
+              (fun _ => le_rfl) x)
+  have hWinc (n : ℕ) (x : Point) : W n x ≤ W (n + 1) x := by
+    induction n generalizing x with
+    | zero =>
+      by_cases hx : x = 0
+      · simp [W, hx]
+      · simpa only [show W 0 x = 0 by simp [W, avoid, hx]] using (hW 1 x).1
+    | succ n ih =>
+      by_cases hx : x = 0
+      · simp [W, hx]
+      · simp only [W, hx, if_false]
+        rw [hrec n x, hrec (n + 1) x]
+        exact hFmono (W n) (W (n + 1)) ih (fun y => (hW n y).2)
+          (fun y => (hW (n + 1) y).2) x
+  let H (x : Point) : ℝ := ⨆ n, W n x
+  have hBdd (x : Point) : BddAbove (Set.range fun n => W n x) :=
+    ⟨1, by rintro _ ⟨n, rfl⟩; exact (hW n x).2⟩
+  have hlim (x : Point) : Tendsto (fun n => W n x) atTop (𝓝 (H x)) :=
+    tendsto_atTop_ciSup (monotone_nat_of_le_succ fun n => hWinc n x) (hBdd x)
+  have hHle (x : Point) : H x ≤ 1 := ciSup_le fun n => (hW n x).2
+  have hHge (x : Point) : 0 ≤ H x := (hW 0 x).1.trans (le_ciSup (hBdd x) 0)
+  have hH0 : H 0 = 1 := by simp [H, W]
+  have hFlim (x : Point) : Tendsto (fun n => avoidOperator p (W n) x) atTop
+      (𝓝 (avoidOperator p H x)) := by
+    unfold avoidOperator
+    apply Tendsto.div_const
+    exact tendsto_finsetSum Finset.univ fun k _ =>
+      (((hlim (x + Pi.single k 1)).add (hlim (x - Pi.single k 1))).const_mul
+        ((1 + p) / 2)).sub (((hlim (x + Pi.single k 1)).const_mul p).mul
+        (hlim (x - Pi.single k 1)))
+  have hsuper (x : Point) : avoidOperator p H x ≤ H x := by
+    by_cases hx : x = 0
+    · subst x
+      rw [hH0]
+      simpa only [hFone] using hFmono H (fun _ => 1) hHle hHle (fun _ => le_rfl) 0
+    · have hshift : Tendsto (fun n => W (n + 1) x) atTop (𝓝 (H x)) :=
+        (hlim x).comp (tendsto_add_atTop_nat 1)
+      have he (n : ℕ) : W (n + 1) x = avoidOperator p (W n) x := by
+        simpa only [W, hx, if_false] using hrec n x
+      rw [tendsto_nhds_unique (hFlim x) (hshift.congr he)]
+  have hpropagate (x : Point) (hx : H x = 0) (k : Fin 3) :
+      H (x + Pi.single k 1) = 0 ∧ H (x - Pi.single k 1) = 0 := by
+    let a (j : Fin 3) := H (x + Pi.single j 1)
+    let b (j : Fin 3) := H (x - Pi.single j 1)
+    have hnn (j : Fin 3) : 0 ≤ term (a j) (b j) := by
+      have hm := hterm 0 0 (a j) (b j) (hHge _) (hHge _) (by norm_num) (hHle _)
+      simpa [term] using hm
+    have hsum : (∑ j : Fin 3, term (a j) (b j)) ≤ 0 := by
+      have h := hsuper x
+      rw [hx] at h
+      change (∑ j : Fin 3, term (a j) (b j)) / 3 ≤ 0 at h
+      simpa only [zero_mul] using (div_le_iff₀ (by norm_num : (0 : ℝ) < 3)).mp h
+    have hk := (Finset.single_le_sum (fun j _ => hnn j) (Finset.mem_univ k)).trans hsum
+    have hka : term (a k) 0 ≤ 0 :=
+      (hterm (a k) 0 (a k) (b k) le_rfl (hHge _) (by norm_num) (hHle _)).trans hk
+    have hkb : term 0 (b k) ≤ 0 :=
+      (hterm 0 (b k) (a k) (b k) (hHge _) le_rfl (hHle _) (hHle _)).trans hk
+    have hcp : 0 < (1 + p) / 2 := by positivity
+    have hza : (1 + p) / 2 * a k ≤ 0 := by simpa [term] using hka
+    have hzb : (1 + p) / 2 * b k ≤ 0 := by simpa [term] using hkb
+    exact ⟨le_antisymm (nonpos_of_mul_nonpos_right hza hcp) (hHge _),
+      le_antisymm (nonpos_of_mul_nonpos_right hzb hcp) (hHge _)⟩
+  have hpos (x : Point) : 0 < H x := by
+    by_contra! hx
+    have hzx : H x = 0 := le_antisymm hx (hHge x)
+    let S : AddSubgroup Point :=
+      { carrier := {z | ∀ y, H (y + z) = 0 ↔ H y = 0}
+        zero_mem' := by simp
+        add_mem' := by
+          intro a b ha hb y
+          exact (by simpa only [add_assoc] using (hb (y + a)).trans (ha y))
+        neg_mem' := by
+          intro a ha y
+          simpa only [add_assoc, neg_add_cancel, add_zero] using (ha (y + -a)).symm }
+    have hs (k : Fin 3) : Pi.single k (1 : ℤ) ∈ S := by
+      intro y
+      refine ⟨fun hy => ?_, fun hy => (hpropagate y hy k).1⟩
+      simpa only [add_sub_cancel_right] using (hpropagate (y + Pi.single k 1) hy k).2
+    have hmem (z : Point) : z ∈ S := by
+      rw [← Finset.univ_sum_single z]
+      apply S.sum_mem
+      intro k _
+      convert S.zsmul_mem (hs k) (z k) using 1
+      ext j
+      by_cases hj : j = k
+      · subst j; simp
+      · simp [Pi.single_eq_of_ne hj]
+    have hz0 : H 0 = 0 := by
+      simpa using (hmem (-x) x).mpr hzx
+    linarith
+  have hall := hunique H hpos hHle hsuper
+  have hF0 : avoidOperator p H 0 = 1 := by
+    have he : H = fun _ => 1 := funext hall
+    rw [he, hFone]
+  refine (tendsto_add_atTop_iff_nat 1).mp ?_
+  have hlim0 : Tendsto (fun n => 1 - avoidOperator p (W n) 0) atTop (𝓝 0) := by
+    simpa only [hF0, sub_self] using
+      (tendsto_const_nhds : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1)).sub (hFlim 0)
+  exact hlim0.congr fun n => by rw [← hrec]; ring
 
-end OMA.P244828
+end OMA.S_mo_244828
 
+namespace OMA.S_mo_244828
+/-- A positive supersolution is identically one. At a putative subunit value,
+choose a tent with small enough decay and compare at its minimum ratio. -/
+theorem latticeSupersolution (p : ℝ) (hp : 0 < p) (hp1 : p < 1) (H : Point → ℝ)
+    (hpos : ∀ x, 0 < H x) (hle : ∀ x, H x ≤ 1)
+    (hs : ∀ x, avoidOperator p H x ≤ H x) : ∀ x, H x = 1 := by
+  classical
+  intro y
+  by_contra hy
+  let gap := p * (1 - H y)
+  have hgap : 0 < gap := mul_pos hp (sub_pos.mpr (lt_of_le_of_ne (hle y) hy))
+  let ε := gap / (2 * (1 + gap))
+  have hε : 0 < ε := div_pos hgap (by positivity)
+  have hε1 : ε < 1 := (div_lt_one (by positivity : 0 < 2 * (1 + gap))).2 (by linarith)
+  obtain ⟨φ, T, hφy, hφnonneg, hφle, hφzero, htent⟩ := latticeTent ε hε y
+  let S := T.filter fun x => 0 < φ x
+  have hyS : y ∈ S := by
+    refine Finset.mem_filter.mpr ⟨?_, ?_⟩
+    · by_contra hn
+      exact one_ne_zero (hφy.symm.trans (hφzero y hn))
+    · rw [hφy]; exact one_pos
+  obtain ⟨m, hmS, hmin⟩ := Finset.exists_min_image S (fun x => H x / φ x) ⟨y, hyS⟩
+  let c := H m / φ m
+  have hφm : 0 < φ m := (Finset.mem_filter.mp hmS).2
+  have hc : 0 < c := div_pos (hpos m) hφm
+  have hcy : c ≤ H y := by simpa only [hφy, div_one] using hmin y hyS
+  have hc1 : c ≤ 1 := hcy.trans (hle y)
+  have hcmp (x : Point) : c * φ x ≤ H x := by
+    by_cases hn : x ∈ S
+    · exact (le_div_iff₀ (Finset.mem_filter.mp hn).2).mp (hmin x hn)
+    · have hz : φ x = 0 := by
+        by_cases ht : x ∈ T
+        · exact le_antisymm (le_of_not_gt fun h => hn (Finset.mem_filter.mpr ⟨ht, h⟩))
+            (hφnonneg x)
+        · exact hφzero x ht
+      rw [hz, mul_zero]
+      exact (hpos x).le
+  have heq : c * φ m = H m := div_mul_cancel₀ _ hφm.ne'
+  let pair (u v : ℝ) := (1 + p) / 2 * (u + v) - p * u * v
+  have coef_nonneg (w : ℝ) (hw : w ≤ 1) : 0 ≤ (1 + p) / 2 - p * w := by
+    nlinarith only [hp1, mul_nonneg hp.le (sub_nonneg.mpr hw)]
+  have pair_mono (u' u v' v : ℝ) (hu : u' ≤ u) (hv : v' ≤ v)
+      (hv1 : v ≤ 1) (hu'1 : u' ≤ 1) : pair u' v' ≤ pair u v := by
+    calc
+      pair u' v' ≤ pair u' v' + ((1 + p) / 2 - p * v) * (u - u') +
+          ((1 + p) / 2 - p * u') * (v - v') :=
+        le_add_of_nonneg_right (mul_nonneg (coef_nonneg _ hu'1) (sub_nonneg.mpr hv)) |>.trans'
+          (le_add_of_nonneg_right (mul_nonneg (coef_nonneg _ hv1) (sub_nonneg.mpr hu)))
+      _ = pair u v := by dsimp [pair]; ring
+  have pair_test (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) (hu1 : u ≤ 1) (hv1 : v ≤ 1) :
+      c * (1 + p - p * c) / 2 * (u + v) ≤ pair (c * u) (c * v) := by
+    have h₂ : 0 ≤ u + v - 2 * u * v := by
+      nlinarith only [mul_nonneg hu (sub_nonneg.mpr hv1), mul_nonneg hv (sub_nonneg.mpr hu1)]
+    dsimp [pair]
+    nlinarith only [mul_nonneg (show 0 ≤ p * c ^ 2 / 2 by positivity) h₂]
+  have hfact : 0 ≤ 1 + p - p * c := by
+    nlinarith only [mul_nonneg hp.le (sub_nonneg.mpr hc1)]
+  have hterm (k : Fin 3) :
+      c * (1 + p - p * c) * (1 - ε) * φ m ≤
+        pair (H (m + Pi.single k 1)) (H (m - Pi.single k 1)) := by
+    let l := m + Pi.single k 1
+    let r := m - Pi.single k 1
+    have h₁ := mul_le_mul_of_nonneg_left (htent m k)
+      (show 0 ≤ c * (1 + p - p * c) / 2 by positivity)
+    have hl := pair_test (φ l) (φ r) (hφnonneg l) (hφnonneg r) (hφle l) (hφle r)
+    have hcl : c * φ l ≤ 1 := (hcmp l).trans (hle l)
+    have hr := pair_mono (c * φ l) (H l) (c * φ r) (H r) (hcmp l) (hcmp r) (hle r) hcl
+    refine le_trans ?_ (hl.trans hr)
+    change c * (1 + p - p * c) / 2 * (2 * (1 - ε) * φ m) ≤ 
+      c * (1 + p - p * c) / 2 * (φ l + φ r) at h₁
+    nlinarith only [h₁]
+  have havg : c * (1 + p - p * c) * (1 - ε) * φ m ≤ avoidOperator p H m := by
+    have hsum := Finset.sum_le_sum (fun k (_ : k ∈ Finset.univ) => hterm k)
+    apply (le_div_iff₀ (by norm_num : (0 : ℝ) < 3)).mpr
+    rw [mul_comm _ 3]
+    simpa only [avoidOperator, pair, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_ofNat] using hsum
+  have hmax : (1 + p - p * c) * (1 - ε) ≤ 1 := by
+    have hh := havg.trans (hs m)
+    rw [← heq] at hh
+    have hh' : c * φ m * ((1 + p - p * c) * (1 - ε)) ≤ c * φ m * 1 := by
+      nlinarith only [hh]
+    exact le_of_mul_le_mul_left hh' (mul_pos hc hφm)
+  have hlarge : 1 + gap ≤ 1 + p - p * c := by
+    dsimp [gap]
+    nlinarith only [mul_nonneg hp.le (sub_nonneg.mpr hcy)]
+  have hcontr := (mul_le_mul_of_nonneg_right hlarge (sub_nonneg.mpr hε1.le)).trans hmax
+  have hexact : (1 + gap) * (1 - ε) = 1 + gap / 2 := by
+    dsimp only [ε]
+    field_simp [ne_of_gt (show 0 < 1 + gap by positivity)]
+    ring
+  linarith
+end OMA.S_mo_244828
+
+open OMA.S_mo_244828 in
 theorem OMA.solution : type_of% @OMA.S_mo_244828.main := by
-  intro p hp0 hp1
-  refine ⟨fun t => ?_, fun l r => OMA.P244828.part2 p l r, OMA.P244828.part3 p hp0 hp1⟩
-  unfold OMA.S_mo_244828.extinctBy OMA.S_mo_244828.dualMean
-  refine Finset.sum_congr rfl fun h _ => ?_
-  congr 1
-  exact OMA.P244828.part1 (OMA.S_mo_244828.transfer h) 0
+  intro p hp hp1
+  exact ⟨finiteHorizonExtinction p, oneSiteTransition p,
+    avoid_tendsto_zero_of_positive_supersolution p hp hp1 (latticeSupersolution p hp hp1)⟩

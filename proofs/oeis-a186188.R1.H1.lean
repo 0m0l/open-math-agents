@@ -1,371 +1,468 @@
 import OMAReductions.R_oeis_a186188_R1
+set_option maxRecDepth 12000 in
+section
+set_option maxHeartbeats 0 in
+section
 
-/-!
-Proof of `OMA.R_oeis_a186188_R1.H1`: for every `1 ≤ n ≤ 3000`, `A186188 n` equals
-`Nat.log 2 n` or `Nat.log 2 n + 1`.
-We compute `kolList 2050` in linear time via a two-list queue `stepQ`, certify its first
-3000 entries and prefix/iteration tables in an O(log n)-lookup binary tree `dataTree`,
-and verify the `sInf` characterization by strong induction.
--/
 
+-- Credit: @albenweeks
 open OMA.S_oeis_a186188
 
-private inductive T3
-  | leaf : ℕ × ℕ × ℕ → T3
-  | node : T3 → T3 → T3
+-- Each block packs 64 consecutive values in fixed-width binary fields.
+private def lookup (blocks : Array ℕ) (width n : ℕ) : ℕ :=
+  (blocks[n/64]! >>> (width * (n%64))) % (2^width)
 
-private def tget : T3 → ℕ → ℕ × ℕ × ℕ
-  | .leaf v, _ => v
-  | .node l r, n => if n % 2 = 0 then tget l (n / 2) else tget r (n / 2)
+private def letters (n : ℕ) : ℕ := 1 + lookup #[
+  7616249344682249638,
+  7264989187253573267,
+  11121970465984587465,
+  5415181394757971124,
+  3934788808073622710,
+  5432931948189506137,
+  2780631254945050003,
+  2707623476032517723,
+  3284049594369783387,
+  10613619631982418521,
+  14511955263627087254,
+  13013812164225099174,
+  3912263130367185516,
+  7324773194200144173,
+  15188790742277240467,
+  15232777410888224038,
+  7825652681280169362,
+  15649224286431269481,
+  3932598658210032050,
+  5594828467299048237,
+  2779681609759925963,
+  10865326432757521227,
+  5306809172551424589,
+  7255977631811447963,
+  10622217841966224203,
+  7616249344685723045,
+  12855926004109382361,
+  5311065965245944677,
+  5594835697502365075,
+  10577183877982754507,
+  15232762572682205997,
+  7833124441727650598,
+  11118708614412743273,
+  6567817583613078828,
+  10829861495960614042,
+  7265108196928416054,
+  10865397761427543627,
+  10865326464768449357,
+  10622217812975176525,
+  7324210657771543334,
+  7616248002313533075,
+  10579910683985286857,
+  7581346310232164773,
+  7616883489828877490,
+  11122533415938008281,
+  10830496070941071724,
+  11179538271014381878,
+  11181754844596824374,
+  3933414224484198836,
+  5426154588530324073,
+  11878641167217927830,
+  10622217812975176525,
+  7324773607724964646,
+  2780492716347045451,
+  10621076521457326683,
+  15666248874989399350,
+  3790673155116082578,
+  13135678030999827033,
+  11189671370254768748,
+  2779681276294753430,
+  15188787435152382795,
+  6427933186391762340,
+  3798305964844229850,
+  7866828449033409385,
+  10852309177060648146,
+  10622217297570712877,
+  14511955729626909478,
+  14511955263627087254,
+  7580880254904509862,
+  13135635167253996947,
+  3330668] 1 n
 
-private def subT0 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,0,0)) (.leaf (2,1024,11))) (.node (.leaf (1,513,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,256,9)) (.leaf (2,1282,11))) (.node (.leaf (2,773,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,129,8)) (.leaf (2,1154,11))) (.node (.leaf (2,643,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,384,9)) (.leaf (2,1411,11))) (.node (.leaf (2,899,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,64,7)) (.leaf (1,1090,11))) (.node (.leaf (1,578,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,320,9)) (.leaf (2,1346,11))) (.node (.leaf (2,835,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,191,8)) (.leaf (2,1218,11))) (.node (.leaf (2,707,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,450,10)) (.leaf (1,1473,11))) (.node (.leaf (2,963,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,32,6)) (.leaf (1,1057,11))) (.node (.leaf (2,546,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,287,9)) (.leaf (2,1314,11))) (.node (.leaf (2,804,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,160,8)) (.leaf (2,1186,11))) (.node (.leaf (2,675,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,418,9)) (.leaf (1,1442,11))) (.node (.leaf (2,931,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,96,7)) (.leaf (1,1122,11))) (.node (.leaf (2,611,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,352,9)) (.leaf (1,1379,11))) (.node (.leaf (2,867,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,224,9)) (.leaf (1,1249,11))) (.node (.leaf (2,740,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,481,10)) (.leaf (0,0,0))) (.node (.leaf (1,993,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,17,5)) (.leaf (2,1041,11))) (.node (.leaf (1,530,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,270,9)) (.leaf (1,1297,11))) (.node (.leaf (2,789,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,144,8)) (.leaf (1,1170,11))) (.node (.leaf (1,658,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,401,9)) (.leaf (1,1427,11))) (.node (.leaf (1,915,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,80,7)) (.leaf (1,1106,11))) (.node (.leaf (1,594,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,335,9)) (.leaf (2,1363,11))) (.node (.leaf (1,851,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,206,8)) (.leaf (1,1233,11))) (.node (.leaf (2,723,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,465,10)) (.leaf (2,1490,11))) (.node (.leaf (1,978,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,47,6)) (.leaf (2,1074,11))) (.node (.leaf (2,563,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,303,9)) (.leaf (1,1330,11))) (.node (.leaf (2,820,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,175,8)) (.leaf (1,1202,11))) (.node (.leaf (1,690,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,434,9)) (.leaf (2,1458,11))) (.node (.leaf (1,946,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,112,8)) (.leaf (2,1138,11))) (.node (.leaf (2,627,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,368,9)) (.leaf (2,1396,11))) (.node (.leaf (2,883,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,238,9)) (.leaf (2,1265,11))) (.node (.leaf (1,756,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,498,10)) (.leaf (0,0,0))) (.node (.leaf (2,1009,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,8,4)) (.leaf (2,1032,11))) (.node (.leaf (2,522,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,263,9)) (.leaf (2,1290,11))) (.node (.leaf (1,781,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,137,8)) (.leaf (1,1162,11))) (.node (.leaf (2,651,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,392,9)) (.leaf (2,1419,11))) (.node (.leaf (2,907,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,72,7)) (.leaf (2,1098,11))) (.node (.leaf (2,586,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,328,9)) (.leaf (2,1355,11))) (.node (.leaf (2,843,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,199,8)) (.leaf (1,1226,11))) (.node (.leaf (1,715,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,458,10)) (.leaf (1,1481,11))) (.node (.leaf (1,970,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,40,6)) (.leaf (1,1065,11))) (.node (.leaf (1,554,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,295,9)) (.leaf (2,1322,11))) (.node (.leaf (2,812,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,167,8)) (.leaf (1,1193,11))) (.node (.leaf (1,682,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,426,9)) (.leaf (1,1449,11))) (.node (.leaf (1,938,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,104,7)) (.leaf (1,1130,11))) (.node (.leaf (1,618,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,360,9)) (.leaf (2,1387,11))) (.node (.leaf (1,874,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,231,9)) (.leaf (1,1257,11))) (.node (.leaf (2,748,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,490,10)) (.leaf (0,0,0))) (.node (.leaf (2,1002,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,24,5)) (.leaf (2,1049,11))) (.node (.leaf (1,538,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,279,9)) (.leaf (1,1306,11))) (.node (.leaf (2,796,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,153,8)) (.leaf (2,1178,11))) (.node (.leaf (2,666,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,410,9)) (.leaf (2,1435,11))) (.node (.leaf (1,922,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,88,7)) (.leaf (2,1114,11))) (.node (.leaf (2,603,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,343,9)) (.leaf (1,1371,11))) (.node (.leaf (2,859,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,215,8)) (.leaf (2,1241,11))) (.node (.leaf (2,731,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,473,10)) (.leaf (2,1497,11))) (.node (.leaf (2,986,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,55,7)) (.leaf (2,1082,11))) (.node (.leaf (2,571,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,312,9)) (.leaf (2,1338,11))) (.node (.leaf (1,827,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,183,8)) (.leaf (2,1210,11))) (.node (.leaf (2,699,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,442,9)) (.leaf (2,1465,11))) (.node (.leaf (2,954,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,120,8)) (.leaf (1,1145,11))) (.node (.leaf (1,634,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,376,9)) (.leaf (1,1403,11))) (.node (.leaf (1,890,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,247,9)) (.leaf (1,1273,11))) (.node (.leaf (1,764,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,506,10)) (.leaf (0,0,0))) (.node (.leaf (1,1016,11)) (.leaf (0,0,0))))))))))
-private def subT1 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,1,1)) (.leaf (1,1024,11))) (.node (.leaf (2,514,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,256,9)) (.leaf (2,1282,11))) (.node (.leaf (2,773,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,130,8)) (.leaf (2,1154,11))) (.node (.leaf (2,643,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,385,9)) (.leaf (1,1411,11))) (.node (.leaf (2,899,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,64,7)) (.leaf (2,1091,11))) (.node (.leaf (2,579,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,321,9)) (.leaf (1,1346,11))) (.node (.leaf (1,835,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,191,8)) (.leaf (1,1218,11))) (.node (.leaf (1,707,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,450,10)) (.leaf (2,1474,11))) (.node (.leaf (1,963,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,32,6)) (.leaf (1,1058,11))) (.node (.leaf (1,546,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,287,9)) (.leaf (1,1314,11))) (.node (.leaf (1,804,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,160,8)) (.leaf (1,1186,11))) (.node (.leaf (2,675,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,418,9)) (.leaf (1,1443,11))) (.node (.leaf (2,931,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,97,7)) (.leaf (2,1123,11))) (.node (.leaf (1,611,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,353,9)) (.leaf (2,1380,11))) (.node (.leaf (1,867,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,224,9)) (.leaf (2,1250,11))) (.node (.leaf (2,740,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,482,10)) (.leaf (0,0,0))) (.node (.leaf (2,994,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,17,5)) (.leaf (2,1041,11))) (.node (.leaf (2,531,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,271,9)) (.leaf (1,1298,11))) (.node (.leaf (1,789,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,145,8)) (.leaf (2,1171,11))) (.node (.leaf (2,659,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,402,9)) (.leaf (2,1428,11))) (.node (.leaf (1,916,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,81,7)) (.leaf (2,1107,11))) (.node (.leaf (1,595,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,336,9)) (.leaf (1,1363,11))) (.node (.leaf (2,852,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,207,8)) (.leaf (2,1234,11))) (.node (.leaf (2,723,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,466,10)) (.leaf (2,1490,11))) (.node (.leaf (2,979,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,48,6)) (.leaf (2,1074,11))) (.node (.leaf (2,563,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,304,9)) (.leaf (2,1331,11))) (.node (.leaf (1,820,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,176,8)) (.leaf (2,1203,11))) (.node (.leaf (2,691,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,434,9)) (.leaf (2,1458,11))) (.node (.leaf (2,947,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,112,8)) (.leaf (1,1138,11))) (.node (.leaf (1,627,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,369,9)) (.leaf (1,1396,11))) (.node (.leaf (2,883,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,239,9)) (.leaf (1,1265,11))) (.node (.leaf (2,757,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,498,10)) (.leaf (0,0,0))) (.node (.leaf (1,1009,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,9,4)) (.leaf (1,1032,11))) (.node (.leaf (1,522,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,263,9)) (.leaf (1,1290,11))) (.node (.leaf (2,782,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,137,8)) (.leaf (2,1163,11))) (.node (.leaf (1,651,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,393,9)) (.leaf (1,1419,11))) (.node (.leaf (1,907,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,72,7)) (.leaf (1,1098,11))) (.node (.leaf (1,586,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,329,9)) (.leaf (2,1355,11))) (.node (.leaf (1,843,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,199,8)) (.leaf (2,1227,11))) (.node (.leaf (2,716,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,458,10)) (.leaf (2,1482,11))) (.node (.leaf (2,971,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,40,6)) (.leaf (2,1066,11))) (.node (.leaf (2,555,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,296,9)) (.leaf (1,1322,11))) (.node (.leaf (2,812,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,168,8)) (.leaf (1,1194,11))) (.node (.leaf (1,683,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,427,9)) (.leaf (1,1450,11))) (.node (.leaf (2,939,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,105,7)) (.leaf (2,1131,11))) (.node (.leaf (2,619,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,360,9)) (.leaf (1,1387,11))) (.node (.leaf (2,875,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,231,9)) (.leaf (2,1258,11))) (.node (.leaf (1,748,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,491,10)) (.leaf (0,0,0))) (.node (.leaf (2,1002,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,25,5)) (.leaf (1,1049,11))) (.node (.leaf (2,539,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,279,9)) (.leaf (2,1307,11))) (.node (.leaf (1,796,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,153,8)) (.leaf (1,1178,11))) (.node (.leaf (2,666,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,410,9)) (.leaf (2,1435,11))) (.node (.leaf (1,923,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,88,7)) (.leaf (2,1114,11))) (.node (.leaf (2,603,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,344,9)) (.leaf (2,1372,11))) (.node (.leaf (1,859,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,216,8)) (.leaf (1,1241,11))) (.node (.leaf (1,731,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,473,10)) (.leaf (1,1497,11))) (.node (.leaf (1,986,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,56,7)) (.leaf (1,1082,11))) (.node (.leaf (1,571,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,312,9)) (.leaf (2,1338,11))) (.node (.leaf (2,828,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,183,8)) (.leaf (1,1210,11))) (.node (.leaf (1,699,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,443,9)) (.leaf (1,1465,11))) (.node (.leaf (1,954,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,121,8)) (.leaf (2,1146,11))) (.node (.leaf (1,635,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,377,9)) (.leaf (1,1404,11))) (.node (.leaf (1,891,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,247,9)) (.leaf (1,1274,11))) (.node (.leaf (2,765,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,506,10)) (.leaf (0,0,0))) (.node (.leaf (1,1017,11)) (.leaf (0,0,0))))))))))
-private def subT2 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,1,1)) (.leaf (1,1025,11))) (.node (.leaf (1,514,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,256,9)) (.leaf (1,1282,11))) (.node (.leaf (1,773,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,130,8)) (.leaf (1,1154,11))) (.node (.leaf (1,643,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,386,9)) (.leaf (1,1412,11))) (.node (.leaf (1,899,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,65,7)) (.leaf (1,1091,11))) (.node (.leaf (1,579,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,321,9)) (.leaf (2,1347,11))) (.node (.leaf (1,836,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,191,8)) (.leaf (2,1219,11))) (.node (.leaf (2,708,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,450,10)) (.leaf (2,1474,11))) (.node (.leaf (2,964,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,32,6)) (.leaf (2,1059,11))) (.node (.leaf (1,547,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,288,9)) (.leaf (1,1315,11))) (.node (.leaf (2,805,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,161,8)) (.leaf (2,1187,11))) (.node (.leaf (1,675,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,419,9)) (.leaf (2,1444,11))) (.node (.leaf (1,931,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,98,7)) (.leaf (2,1123,11))) (.node (.leaf (2,612,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,353,9)) (.leaf (1,1380,11))) (.node (.leaf (2,868,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,224,9)) (.leaf (2,1250,11))) (.node (.leaf (1,740,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,482,10)) (.leaf (0,0,0))) (.node (.leaf (2,994,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,18,5)) (.leaf (1,1041,11))) (.node (.leaf (2,531,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,272,9)) (.leaf (2,1299,11))) (.node (.leaf (1,790,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,145,8)) (.leaf (1,1171,11))) (.node (.leaf (1,659,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,402,9)) (.leaf (2,1428,11))) (.node (.leaf (2,917,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,81,7)) (.leaf (2,1107,11))) (.node (.leaf (2,596,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,337,9)) (.leaf (2,1364,11))) (.node (.leaf (2,852,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,208,8)) (.leaf (1,1234,11))) (.node (.leaf (1,723,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,467,10)) (.leaf (1,1490,11))) (.node (.leaf (1,979,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,49,6)) (.leaf (1,1074,11))) (.node (.leaf (1,563,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,304,9)) (.leaf (2,1331,11))) (.node (.leaf (2,821,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,176,8)) (.leaf (1,1203,11))) (.node (.leaf (1,691,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,435,9)) (.leaf (1,1458,11))) (.node (.leaf (1,947,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,113,8)) (.leaf (1,1139,11))) (.node (.leaf (1,628,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,369,9)) (.leaf (2,1397,11))) (.node (.leaf (1,883,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,240,9)) (.leaf (1,1266,11))) (.node (.leaf (2,757,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,499,10)) (.leaf (0,0,0))) (.node (.leaf (2,1010,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,9,4)) (.leaf (2,1033,11))) (.node (.leaf (1,523,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,264,9)) (.leaf (2,1291,11))) (.node (.leaf (2,782,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,138,8)) (.leaf (2,1163,11))) (.node (.leaf (2,652,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,394,9)) (.leaf (2,1420,11))) (.node (.leaf (2,908,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,73,7)) (.leaf (1,1099,11))) (.node (.leaf (1,587,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,329,9)) (.leaf (1,1355,11))) (.node (.leaf (2,844,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,200,8)) (.leaf (2,1227,11))) (.node (.leaf (2,716,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,459,10)) (.leaf (1,1482,11))) (.node (.leaf (2,971,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,41,6)) (.leaf (1,1066,11))) (.node (.leaf (2,555,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,297,9)) (.leaf (2,1323,11))) (.node (.leaf (1,812,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,169,8)) (.leaf (2,1195,11))) (.node (.leaf (2,684,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,427,9)) (.leaf (2,1451,11))) (.node (.leaf (2,939,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,105,7)) (.leaf (1,1131,11))) (.node (.leaf (1,619,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,360,9)) (.leaf (1,1388,11))) (.node (.leaf (2,875,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,232,9)) (.leaf (1,1258,11))) (.node (.leaf (2,749,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,491,10)) (.leaf (0,0,0))) (.node (.leaf (1,1002,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,25,5)) (.leaf (2,1050,11))) (.node (.leaf (1,539,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,279,9)) (.leaf (1,1307,11))) (.node (.leaf (1,797,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,153,8)) (.leaf (1,1179,11))) (.node (.leaf (1,666,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,410,9)) (.leaf (1,1435,11))) (.node (.leaf (2,924,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,89,7)) (.leaf (1,1114,11))) (.node (.leaf (1,603,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,345,9)) (.leaf (2,1372,11))) (.node (.leaf (1,860,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,216,8)) (.leaf (1,1242,11))) (.node (.leaf (2,732,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,474,10)) (.leaf (2,1498,11))) (.node (.leaf (2,987,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,56,7)) (.leaf (2,1083,11))) (.node (.leaf (2,572,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,312,9)) (.leaf (1,1338,11))) (.node (.leaf (1,828,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,184,8)) (.leaf (1,1211,11))) (.node (.leaf (1,700,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,443,9)) (.leaf (2,1466,11))) (.node (.leaf (1,955,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,121,8)) (.leaf (1,1146,11))) (.node (.leaf (2,636,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,377,9)) (.leaf (2,1405,11))) (.node (.leaf (2,892,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,247,9)) (.leaf (2,1275,11))) (.node (.leaf (1,765,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,507,10)) (.leaf (0,0,0))) (.node (.leaf (2,1018,11)) (.leaf (0,0,0))))))))))
-private def subT3 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,1,1)) (.leaf (2,1026,11))) (.node (.leaf (1,515,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,257,9)) (.leaf (1,1283,11))) (.node (.leaf (2,774,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,130,8)) (.leaf (2,1155,11))) (.node (.leaf (2,644,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,386,9)) (.leaf (2,1413,11))) (.node (.leaf (1,900,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,66,7)) (.leaf (2,1092,11))) (.node (.leaf (1,580,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,321,9)) (.leaf (1,1347,11))) (.node (.leaf (2,837,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,192,8)) (.leaf (2,1219,11))) (.node (.leaf (2,708,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,451,10)) (.leaf (1,1474,11))) (.node (.leaf (2,964,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,33,6)) (.leaf (2,1059,11))) (.node (.leaf (2,548,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,289,9)) (.leaf (2,1316,11))) (.node (.leaf (1,805,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,162,8)) (.leaf (2,1187,11))) (.node (.leaf (2,676,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,419,9)) (.leaf (2,1444,11))) (.node (.leaf (2,932,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,98,7)) (.leaf (1,1123,11))) (.node (.leaf (2,612,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,353,9)) (.leaf (1,1381,11))) (.node (.leaf (1,868,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,225,9)) (.leaf (1,1250,11))) (.node (.leaf (2,741,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,482,10)) (.leaf (0,0,0))) (.node (.leaf (1,994,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,18,5)) (.leaf (1,1042,11))) (.node (.leaf (1,531,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,272,9)) (.leaf (1,1299,11))) (.node (.leaf (2,791,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,146,8)) (.leaf (1,1172,11))) (.node (.leaf (1,660,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,402,9)) (.leaf (1,1428,11))) (.node (.leaf (2,917,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,81,7)) (.leaf (1,1107,11))) (.node (.leaf (1,596,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,337,9)) (.leaf (2,1364,11))) (.node (.leaf (1,852,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,208,8)) (.leaf (1,1235,11))) (.node (.leaf (1,724,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,467,10)) (.leaf (1,1491,11))) (.node (.leaf (2,980,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,49,6)) (.leaf (2,1075,11))) (.node (.leaf (1,564,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,305,9)) (.leaf (1,1331,11))) (.node (.leaf (2,821,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,177,8)) (.leaf (2,1204,11))) (.node (.leaf (1,692,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,436,9)) (.leaf (2,1459,11))) (.node (.leaf (1,948,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,114,8)) (.leaf (2,1140,11))) (.node (.leaf (2,629,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,369,9)) (.leaf (2,1397,11))) (.node (.leaf (2,884,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,240,9)) (.leaf (2,1267,11))) (.node (.leaf (1,757,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,500,10)) (.leaf (0,0,0))) (.node (.leaf (2,1010,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,9,4)) (.leaf (1,1033,11))) (.node (.leaf (2,524,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,264,9)) (.leaf (2,1291,11))) (.node (.leaf (1,782,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,139,8)) (.leaf (1,1163,11))) (.node (.leaf (2,652,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,394,9)) (.leaf (1,1420,11))) (.node (.leaf (2,908,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,73,7)) (.leaf (2,1100,11))) (.node (.leaf (2,588,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,330,9)) (.leaf (2,1356,11))) (.node (.leaf (1,844,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,201,8)) (.leaf (1,1227,11))) (.node (.leaf (1,716,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,459,10)) (.leaf (1,1483,11))) (.node (.leaf (1,971,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,41,6)) (.leaf (1,1067,11))) (.node (.leaf (1,555,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,297,9)) (.leaf (2,1323,11))) (.node (.leaf (2,813,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,169,8)) (.leaf (2,1195,11))) (.node (.leaf (2,684,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,428,9)) (.leaf (1,1451,11))) (.node (.leaf (1,939,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,106,7)) (.leaf (1,1132,11))) (.node (.leaf (2,620,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,361,9)) (.leaf (2,1389,11))) (.node (.leaf (1,875,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,232,9)) (.leaf (2,1259,11))) (.node (.leaf (2,749,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,491,10)) (.leaf (0,0,0))) (.node (.leaf (2,1003,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,26,5)) (.leaf (2,1050,11))) (.node (.leaf (2,540,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,280,9)) (.leaf (1,1308,11))) (.node (.leaf (2,798,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,154,8)) (.leaf (2,1180,11))) (.node (.leaf (1,667,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,411,9)) (.leaf (2,1436,11))) (.node (.leaf (1,924,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,90,7)) (.leaf (2,1115,11))) (.node (.leaf (1,604,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,345,9)) (.leaf (1,1372,11))) (.node (.leaf (2,861,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,216,8)) (.leaf (2,1243,11))) (.node (.leaf (1,732,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,475,10)) (.leaf (1,1498,11))) (.node (.leaf (1,987,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,57,7)) (.leaf (1,1083,11))) (.node (.leaf (2,572,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,313,9)) (.leaf (1,1339,11))) (.node (.leaf (1,829,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,184,8)) (.leaf (2,1212,11))) (.node (.leaf (2,701,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,443,9)) (.leaf (2,1466,11))) (.node (.leaf (2,956,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,121,8)) (.leaf (1,1147,11))) (.node (.leaf (1,636,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,378,9)) (.leaf (1,1405,11))) (.node (.leaf (1,892,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,248,9)) (.leaf (1,1275,11))) (.node (.leaf (1,766,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,507,10)) (.leaf (0,0,0))) (.node (.leaf (1,1018,11)) (.leaf (0,0,0))))))))))
-private def subT4 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,2,2)) (.leaf (1,1026,11))) (.node (.leaf (2,516,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,257,9)) (.leaf (2,1284,11))) (.node (.leaf (1,774,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,131,8)) (.leaf (1,1155,11))) (.node (.leaf (1,644,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,386,9)) (.leaf (2,1413,11))) (.node (.leaf (2,901,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,66,7)) (.leaf (2,1092,11))) (.node (.leaf (2,581,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,322,9)) (.leaf (1,1348,11))) (.node (.leaf (2,837,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,193,8)) (.leaf (1,1219,11))) (.node (.leaf (1,708,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,452,10)) (.leaf (2,1475,11))) (.node (.leaf (1,964,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,34,6)) (.leaf (1,1059,11))) (.node (.leaf (1,548,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,289,9)) (.leaf (1,1316,11))) (.node (.leaf (1,806,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,162,8)) (.leaf (1,1187,11))) (.node (.leaf (1,676,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,419,9)) (.leaf (1,1444,11))) (.node (.leaf (1,932,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,99,7)) (.leaf (2,1124,11))) (.node (.leaf (1,612,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,354,9)) (.leaf (2,1382,11))) (.node (.leaf (1,869,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,225,9)) (.leaf (1,1251,11))) (.node (.leaf (2,741,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,483,10)) (.leaf (0,0,0))) (.node (.leaf (1,995,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,18,5)) (.leaf (2,1043,11))) (.node (.leaf (1,532,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,273,9)) (.leaf (2,1300,11))) (.node (.leaf (2,791,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,147,8)) (.leaf (2,1173,11))) (.node (.leaf (2,661,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,403,9)) (.leaf (2,1429,11))) (.node (.leaf (1,917,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,82,7)) (.leaf (1,1108,11))) (.node (.leaf (1,597,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,337,9)) (.leaf (1,1364,11))) (.node (.leaf (2,853,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,209,8)) (.leaf (2,1236,11))) (.node (.leaf (2,725,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,468,10)) (.leaf (2,1492,11))) (.node (.leaf (2,980,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,49,6)) (.leaf (1,1075,11))) (.node (.leaf (2,565,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,306,9)) (.leaf (2,1332,11))) (.node (.leaf (1,821,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,178,8)) (.leaf (2,1204,11))) (.node (.leaf (2,693,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,436,9)) (.leaf (1,1459,11))) (.node (.leaf (2,949,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,114,8)) (.leaf (1,1140,11))) (.node (.leaf (2,629,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,370,9)) (.leaf (1,1397,11))) (.node (.leaf (2,884,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,241,9)) (.leaf (1,1267,11))) (.node (.leaf (2,758,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,500,10)) (.leaf (0,0,0))) (.node (.leaf (1,1010,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,10,4)) (.leaf (1,1034,11))) (.node (.leaf (1,524,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,264,9)) (.leaf (1,1291,11))) (.node (.leaf (2,783,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,139,8)) (.leaf (2,1164,11))) (.node (.leaf (1,652,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,395,9)) (.leaf (1,1421,11))) (.node (.leaf (1,908,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,74,7)) (.leaf (1,1100,11))) (.node (.leaf (1,588,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,330,9)) (.leaf (2,1356,11))) (.node (.leaf (1,845,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,201,8)) (.leaf (2,1228,11))) (.node (.leaf (2,717,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,459,10)) (.leaf (2,1484,11))) (.node (.leaf (2,972,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,41,6)) (.leaf (2,1068,11))) (.node (.leaf (1,556,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,297,9)) (.leaf (1,1323,11))) (.node (.leaf (1,813,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,170,8)) (.leaf (1,1195,11))) (.node (.leaf (1,684,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,428,9)) (.leaf (2,1452,11))) (.node (.leaf (1,940,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,106,7)) (.leaf (2,1133,11))) (.node (.leaf (2,620,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,361,9)) (.leaf (1,1389,11))) (.node (.leaf (1,876,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,232,9)) (.leaf (2,1259,11))) (.node (.leaf (1,749,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,492,10)) (.leaf (0,0,0))) (.node (.leaf (2,1003,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,27,5)) (.leaf (1,1050,11))) (.node (.leaf (2,540,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,281,9)) (.leaf (2,1309,11))) (.node (.leaf (1,798,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,154,8)) (.leaf (1,1180,11))) (.node (.leaf (2,668,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,411,9)) (.leaf (2,1436,11))) (.node (.leaf (1,925,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,90,7)) (.leaf (1,1115,11))) (.node (.leaf (2,605,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,346,9)) (.leaf (2,1373,11))) (.node (.leaf (1,861,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,217,8)) (.leaf (1,1243,11))) (.node (.leaf (1,733,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,475,10)) (.leaf (1,1499,11))) (.node (.leaf (1,988,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,58,7)) (.leaf (1,1084,11))) (.node (.leaf (1,572,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,313,9)) (.leaf (2,1340,11))) (.node (.leaf (2,830,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,185,8)) (.leaf (1,1212,11))) (.node (.leaf (1,701,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,444,9)) (.leaf (1,1466,11))) (.node (.leaf (1,956,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,122,8)) (.leaf (2,1148,11))) (.node (.leaf (1,637,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,378,9)) (.leaf (2,1406,11))) (.node (.leaf (2,893,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,249,9)) (.leaf (1,1276,11))) (.node (.leaf (2,767,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,508,10)) (.leaf (0,0,0))) (.node (.leaf (2,1019,11)) (.leaf (0,0,0))))))))))
-private def subT5 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,3,2)) (.leaf (2,1027,11))) (.node (.leaf (1,516,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,257,9)) (.leaf (1,1284,11))) (.node (.leaf (1,775,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,131,8)) (.leaf (1,1156,11))) (.node (.leaf (1,645,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,387,9)) (.leaf (1,1413,11))) (.node (.leaf (1,901,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,67,7)) (.leaf (1,1092,11))) (.node (.leaf (2,581,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,322,9)) (.leaf (2,1349,11))) (.node (.leaf (1,837,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,193,8)) (.leaf (1,1220,11))) (.node (.leaf (1,709,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,452,10)) (.leaf (2,1475,11))) (.node (.leaf (2,965,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,34,6)) (.leaf (2,1060,11))) (.node (.leaf (2,549,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,289,9)) (.leaf (1,1317,11))) (.node (.leaf (2,807,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,162,8)) (.leaf (1,1188,11))) (.node (.leaf (1,677,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,420,9)) (.leaf (2,1445,11))) (.node (.leaf (1,933,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,99,7)) (.leaf (2,1124,11))) (.node (.leaf (2,613,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,355,9)) (.leaf (2,1382,11))) (.node (.leaf (2,870,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,225,9)) (.leaf (2,1252,11))) (.node (.leaf (1,741,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,484,10)) (.leaf (0,0,0))) (.node (.leaf (2,996,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,19,5)) (.leaf (1,1043,11))) (.node (.leaf (2,533,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,273,9)) (.leaf (2,1300,11))) (.node (.leaf (1,791,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,147,8)) (.leaf (2,1173,11))) (.node (.leaf (2,661,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,403,9)) (.leaf (2,1429,11))) (.node (.leaf (2,918,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,82,7)) (.leaf (2,1109,11))) (.node (.leaf (2,598,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,338,9)) (.leaf (1,1365,11))) (.node (.leaf (1,853,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,210,8)) (.leaf (1,1236,11))) (.node (.leaf (1,725,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,468,10)) (.leaf (1,1492,11))) (.node (.leaf (1,980,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,50,6)) (.leaf (1,1076,11))) (.node (.leaf (1,565,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,306,9)) (.leaf (2,1332,11))) (.node (.leaf (2,822,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,178,8)) (.leaf (1,1204,11))) (.node (.leaf (1,693,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,437,9)) (.leaf (1,1460,11))) (.node (.leaf (2,949,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,115,8)) (.leaf (2,1141,11))) (.node (.leaf (1,629,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,370,9)) (.leaf (2,1398,11))) (.node (.leaf (1,884,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,241,9)) (.leaf (1,1268,11))) (.node (.leaf (2,758,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,500,10)) (.leaf (0,0,0))) (.node (.leaf (2,1011,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,10,4)) (.leaf (2,1035,11))) (.node (.leaf (1,525,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,265,9)) (.leaf (2,1292,11))) (.node (.leaf (2,783,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,140,8)) (.leaf (2,1164,11))) (.node (.leaf (2,653,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,396,9)) (.leaf (2,1422,11))) (.node (.leaf (1,909,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,75,7)) (.leaf (2,1101,11))) (.node (.leaf (1,589,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,330,9)) (.leaf (1,1356,11))) (.node (.leaf (2,846,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,201,8)) (.leaf (2,1228,11))) (.node (.leaf (2,717,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,460,10)) (.leaf (2,1484,11))) (.node (.leaf (1,972,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,42,6)) (.leaf (1,1068,11))) (.node (.leaf (2,557,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,298,9)) (.leaf (1,1324,11))) (.node (.leaf (1,814,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,170,8)) (.leaf (2,1196,11))) (.node (.leaf (2,685,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,428,9)) (.leaf (2,1452,11))) (.node (.leaf (2,941,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,106,7)) (.leaf (2,1133,11))) (.node (.leaf (1,620,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,362,9)) (.leaf (1,1390,11))) (.node (.leaf (2,877,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,233,9)) (.leaf (1,1259,11))) (.node (.leaf (1,750,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,492,10)) (.leaf (0,0,0))) (.node (.leaf (1,1003,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,27,5)) (.leaf (1,1051,11))) (.node (.leaf (1,540,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,281,9)) (.leaf (2,1309,11))) (.node (.leaf (2,799,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,154,8)) (.leaf (1,1181,11))) (.node (.leaf (1,668,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,412,9)) (.leaf (1,1436,11))) (.node (.leaf (2,926,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,90,7)) (.leaf (1,1116,11))) (.node (.leaf (1,605,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,347,9)) (.leaf (2,1373,11))) (.node (.leaf (2,862,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,217,8)) (.leaf (2,1244,11))) (.node (.leaf (2,734,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,476,10)) (.leaf (2,1500,11))) (.node (.leaf (2,989,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,58,7)) (.leaf (2,1085,11))) (.node (.leaf (2,573,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,314,9)) (.leaf (1,1340,11))) (.node (.leaf (2,830,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,186,8)) (.leaf (1,1213,11))) (.node (.leaf (1,702,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,445,9)) (.leaf (1,1467,11))) (.node (.leaf (1,957,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,123,8)) (.leaf (1,1148,11))) (.node (.leaf (2,638,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,378,9)) (.leaf (2,1406,11))) (.node (.leaf (2,893,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,249,9)) (.leaf (2,1277,11))) (.node (.leaf (2,767,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,509,10)) (.leaf (0,0,0))) (.node (.leaf (2,1019,11)) (.leaf (0,0,0))))))))))
-private def subT6 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,3,2)) (.leaf (2,1027,11))) (.node (.leaf (1,517,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,258,9)) (.leaf (1,1285,11))) (.node (.leaf (2,776,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,131,8)) (.leaf (2,1157,11))) (.node (.leaf (2,646,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,387,9)) (.leaf (2,1414,11))) (.node (.leaf (1,902,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,68,7)) (.leaf (1,1093,11))) (.node (.leaf (1,581,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,323,9)) (.leaf (1,1349,11))) (.node (.leaf (2,838,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,194,8)) (.leaf (2,1221,11))) (.node (.leaf (2,710,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,453,10)) (.leaf (1,1475,11))) (.node (.leaf (1,965,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,35,6)) (.leaf (1,1060,11))) (.node (.leaf (2,549,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,290,9)) (.leaf (2,1318,11))) (.node (.leaf (1,807,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,163,8)) (.leaf (2,1189,11))) (.node (.leaf (2,678,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,420,9)) (.leaf (2,1445,11))) (.node (.leaf (2,934,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,99,7)) (.leaf (1,1124,11))) (.node (.leaf (1,613,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,355,9)) (.leaf (1,1382,11))) (.node (.leaf (2,870,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,226,9)) (.leaf (1,1252,11))) (.node (.leaf (1,742,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,484,10)) (.leaf (0,0,0))) (.node (.leaf (1,996,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,19,5)) (.leaf (1,1044,11))) (.node (.leaf (1,533,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,273,9)) (.leaf (1,1300,11))) (.node (.leaf (2,792,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,148,8)) (.leaf (1,1173,11))) (.node (.leaf (1,661,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,404,9)) (.leaf (1,1429,11))) (.node (.leaf (2,918,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,82,7)) (.leaf (1,1109,11))) (.node (.leaf (1,598,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,338,9)) (.leaf (2,1366,11))) (.node (.leaf (1,854,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,210,8)) (.leaf (2,1237,11))) (.node (.leaf (2,726,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,468,10)) (.leaf (2,1493,11))) (.node (.leaf (2,981,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,50,6)) (.leaf (2,1077,11))) (.node (.leaf (1,566,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,307,9)) (.leaf (1,1332,11))) (.node (.leaf (2,822,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,179,8)) (.leaf (2,1205,11))) (.node (.leaf (2,694,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,437,9)) (.leaf (2,1461,11))) (.node (.leaf (1,949,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,116,8)) (.leaf (2,1141,11))) (.node (.leaf (2,630,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,370,9)) (.leaf (1,1398,11))) (.node (.leaf (2,885,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,241,9)) (.leaf (2,1269,11))) (.node (.leaf (1,758,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,501,10)) (.leaf (0,0,0))) (.node (.leaf (1,1011,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,11,4)) (.leaf (1,1035,11))) (.node (.leaf (2,526,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,265,9)) (.leaf (1,1292,11))) (.node (.leaf (1,783,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,140,8)) (.leaf (1,1164,11))) (.node (.leaf (2,653,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,396,9)) (.leaf (2,1422,11))) (.node (.leaf (2,910,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,75,7)) (.leaf (2,1101,11))) (.node (.leaf (2,590,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,331,9)) (.leaf (1,1357,11))) (.node (.leaf (1,846,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,202,8)) (.leaf (1,1228,11))) (.node (.leaf (1,717,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,460,10)) (.leaf (1,1484,11))) (.node (.leaf (1,973,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,43,6)) (.leaf (2,1069,11))) (.node (.leaf (1,557,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,298,9)) (.leaf (2,1325,11))) (.node (.leaf (2,815,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,170,8)) (.leaf (1,1196,11))) (.node (.leaf (1,685,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,429,9)) (.leaf (1,1452,11))) (.node (.leaf (1,941,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,107,7)) (.leaf (1,1133,11))) (.node (.leaf (1,621,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,363,9)) (.leaf (2,1391,11))) (.node (.leaf (1,877,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,233,9)) (.leaf (1,1260,11))) (.node (.leaf (2,751,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,493,10)) (.leaf (0,0,0))) (.node (.leaf (1,1004,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,27,5)) (.leaf (2,1052,11))) (.node (.leaf (1,541,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,282,9)) (.leaf (1,1309,11))) (.node (.leaf (2,799,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,155,8)) (.leaf (2,1182,11))) (.node (.leaf (1,669,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,413,9)) (.leaf (2,1437,11))) (.node (.leaf (1,926,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,91,7)) (.leaf (2,1117,11))) (.node (.leaf (1,606,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,347,9)) (.leaf (1,1373,11))) (.node (.leaf (2,862,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,218,8)) (.leaf (2,1244,11))) (.node (.leaf (1,734,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,477,10)) (.leaf (1,1500,11))) (.node (.leaf (2,989,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,59,7)) (.leaf (1,1085,11))) (.node (.leaf (1,573,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,315,9)) (.leaf (2,1341,11))) (.node (.leaf (1,830,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,186,8)) (.leaf (2,1214,11))) (.node (.leaf (2,703,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,445,9)) (.leaf (2,1468,11))) (.node (.leaf (2,958,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,123,8)) (.leaf (2,1149,11))) (.node (.leaf (1,638,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,379,9)) (.leaf (1,1406,11))) (.node (.leaf (1,893,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,250,9)) (.leaf (1,1277,11))) (.node (.leaf (1,767,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,509,10)) (.leaf (0,0,0))) (.node (.leaf (1,1019,11)) (.leaf (0,0,0))))))))))
-private def subT7 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,4,3)) (.leaf (1,1027,11))) (.node (.leaf (2,518,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,258,9)) (.leaf (2,1286,11))) (.node (.leaf (1,776,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,132,8)) (.leaf (1,1157,11))) (.node (.leaf (2,646,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,387,9)) (.leaf (2,1414,11))) (.node (.leaf (2,903,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,68,7)) (.leaf (2,1094,11))) (.node (.leaf (2,582,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,324,9)) (.leaf (2,1350,11))) (.node (.leaf (2,838,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,195,8)) (.leaf (1,1221,11))) (.node (.leaf (1,710,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,454,10)) (.leaf (1,1476,11))) (.node (.leaf (1,966,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,36,6)) (.leaf (1,1061,11))) (.node (.leaf (1,549,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,290,9)) (.leaf (2,1318,11))) (.node (.leaf (2,808,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,163,8)) (.leaf (1,1189,11))) (.node (.leaf (1,678,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,421,9)) (.leaf (1,1445,11))) (.node (.leaf (2,934,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,100,7)) (.leaf (1,1125,11))) (.node (.leaf (1,614,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,356,9)) (.leaf (2,1383,11))) (.node (.leaf (1,870,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,226,9)) (.leaf (1,1253,11))) (.node (.leaf (2,743,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,485,10)) (.leaf (0,0,0))) (.node (.leaf (1,997,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,19,5)) (.leaf (2,1045,11))) (.node (.leaf (2,534,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,274,9)) (.leaf (1,1301,11))) (.node (.leaf (2,792,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,149,8)) (.leaf (2,1174,11))) (.node (.leaf (2,662,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,405,9)) (.leaf (1,1430,11))) (.node (.leaf (1,918,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,83,7)) (.leaf (2,1110,11))) (.node (.leaf (2,599,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,338,9)) (.leaf (1,1366,11))) (.node (.leaf (2,855,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,210,8)) (.leaf (2,1237,11))) (.node (.leaf (2,726,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,469,10)) (.leaf (2,1493,11))) (.node (.leaf (2,981,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,51,6)) (.leaf (1,1077,11))) (.node (.leaf (2,567,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,307,9)) (.leaf (2,1333,11))) (.node (.leaf (1,822,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,179,8)) (.leaf (2,1205,11))) (.node (.leaf (2,694,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,437,9)) (.leaf (2,1461,11))) (.node (.leaf (2,950,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,116,8)) (.leaf (1,1141,11))) (.node (.leaf (2,630,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,371,9)) (.leaf (1,1399,11))) (.node (.leaf (1,885,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,242,9)) (.leaf (2,1269,11))) (.node (.leaf (1,759,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,501,10)) (.leaf (0,0,0))) (.node (.leaf (1,1012,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,12,4)) (.leaf (1,1036,11))) (.node (.leaf (1,526,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,266,9)) (.leaf (1,1293,11))) (.node (.leaf (1,784,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,140,8)) (.leaf (1,1165,11))) (.node (.leaf (1,653,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,396,9)) (.leaf (1,1422,11))) (.node (.leaf (1,910,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,75,7)) (.leaf (1,1101,11))) (.node (.leaf (2,590,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,331,9)) (.leaf (2,1358,11))) (.node (.leaf (2,847,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,202,8)) (.leaf (1,1229,11))) (.node (.leaf (2,718,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,461,10)) (.leaf (2,1485,11))) (.node (.leaf (2,974,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,43,6)) (.leaf (2,1069,11))) (.node (.leaf (1,558,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,298,9)) (.leaf (1,1325,11))) (.node (.leaf (2,815,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,171,8)) (.leaf (1,1197,11))) (.node (.leaf (1,686,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,430,9)) (.leaf (2,1453,11))) (.node (.leaf (1,942,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,107,7)) (.leaf (2,1134,11))) (.node (.leaf (2,622,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,363,9)) (.leaf (2,1391,11))) (.node (.leaf (1,878,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,233,9)) (.leaf (2,1261,11))) (.node (.leaf (1,751,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,494,10)) (.leaf (0,0,0))) (.node (.leaf (2,1005,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,28,6)) (.leaf (1,1052,11))) (.node (.leaf (2,542,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,283,9)) (.leaf (2,1310,11))) (.node (.leaf (1,799,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,156,8)) (.leaf (2,1182,11))) (.node (.leaf (2,670,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,413,9)) (.leaf (1,1437,11))) (.node (.leaf (2,927,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,91,7)) (.leaf (1,1117,11))) (.node (.leaf (2,607,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,347,9)) (.leaf (1,1374,11))) (.node (.leaf (1,862,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,219,8)) (.leaf (1,1244,11))) (.node (.leaf (2,735,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,477,10)) (.leaf (1,1501,11))) (.node (.leaf (1,989,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,59,7)) (.leaf (1,1086,11))) (.node (.leaf (1,574,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,315,9)) (.leaf (2,1341,11))) (.node (.leaf (2,831,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,186,8)) (.leaf (2,1214,11))) (.node (.leaf (2,703,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,446,9)) (.leaf (1,1468,11))) (.node (.leaf (2,958,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,124,8)) (.leaf (2,1149,11))) (.node (.leaf (2,639,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,380,9)) (.leaf (2,1407,11))) (.node (.leaf (2,894,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,251,9)) (.leaf (2,1278,11))) (.node (.leaf (2,768,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,509,10)) (.leaf (0,0,0))) (.node (.leaf (2,1020,11)) (.leaf (0,0,0))))))))))
-private def subT8 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,4,3)) (.leaf (1,1028,11))) (.node (.leaf (2,518,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,259,9)) (.leaf (1,1286,11))) (.node (.leaf (2,777,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,132,8)) (.leaf (1,1158,11))) (.node (.leaf (1,646,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,388,9)) (.leaf (1,1414,11))) (.node (.leaf (2,903,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,68,7)) (.leaf (1,1094,11))) (.node (.leaf (2,582,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,324,9)) (.leaf (2,1350,11))) (.node (.leaf (1,838,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,195,8)) (.leaf (2,1222,11))) (.node (.leaf (1,711,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,454,10)) (.leaf (2,1477,11))) (.node (.leaf (2,967,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,36,6)) (.leaf (2,1062,11))) (.node (.leaf (1,550,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,291,9)) (.leaf (1,1318,11))) (.node (.leaf (2,808,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,164,8)) (.leaf (2,1190,11))) (.node (.leaf (2,679,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,422,9)) (.leaf (2,1446,11))) (.node (.leaf (1,934,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,100,7)) (.leaf (2,1126,11))) (.node (.leaf (2,615,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,356,9)) (.leaf (1,1383,11))) (.node (.leaf (2,871,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,227,9)) (.leaf (2,1254,11))) (.node (.leaf (1,743,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,486,10)) (.leaf (0,0,0))) (.node (.leaf (2,998,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,20,5)) (.leaf (1,1045,11))) (.node (.leaf (2,534,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,274,9)) (.leaf (2,1302,11))) (.node (.leaf (1,792,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,149,8)) (.leaf (2,1174,11))) (.node (.leaf (2,662,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,405,9)) (.leaf (2,1431,11))) (.node (.leaf (2,919,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,84,7)) (.leaf (2,1110,11))) (.node (.leaf (2,599,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,339,9)) (.leaf (1,1367,11))) (.node (.leaf (1,855,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,211,8)) (.leaf (1,1237,11))) (.node (.leaf (1,726,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,469,10)) (.leaf (1,1493,11))) (.node (.leaf (1,981,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,52,6)) (.leaf (2,1078,11))) (.node (.leaf (1,567,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,307,9)) (.leaf (1,1333,11))) (.node (.leaf (1,823,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,179,8)) (.leaf (1,1205,11))) (.node (.leaf (1,694,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,438,9)) (.leaf (1,1461,11))) (.node (.leaf (1,950,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,116,8)) (.leaf (2,1142,11))) (.node (.leaf (1,630,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,372,9)) (.leaf (2,1400,11))) (.node (.leaf (1,886,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,243,9)) (.leaf (1,1269,11))) (.node (.leaf (2,760,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,502,10)) (.leaf (0,0,0))) (.node (.leaf (2,1013,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,12,4)) (.leaf (2,1037,11))) (.node (.leaf (2,527,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,267,9)) (.leaf (2,1294,11))) (.node (.leaf (2,785,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,141,8)) (.leaf (2,1166,11))) (.node (.leaf (1,654,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,397,9)) (.leaf (2,1423,11))) (.node (.leaf (1,911,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,76,7)) (.leaf (2,1102,11))) (.node (.leaf (1,590,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,331,9)) (.leaf (1,1358,11))) (.node (.leaf (2,847,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,203,8)) (.leaf (2,1230,11))) (.node (.leaf (1,718,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,462,10)) (.leaf (1,1485,11))) (.node (.leaf (1,974,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,44,6)) (.leaf (1,1069,11))) (.node (.leaf (2,559,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,299,9)) (.leaf (1,1326,11))) (.node (.leaf (1,815,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,171,8)) (.leaf (2,1198,11))) (.node (.leaf (2,687,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,430,9)) (.leaf (2,1453,11))) (.node (.leaf (2,943,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,107,7)) (.leaf (1,1134,11))) (.node (.leaf (1,622,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,364,9)) (.leaf (1,1391,11))) (.node (.leaf (2,879,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,234,9)) (.leaf (1,1261,11))) (.node (.leaf (1,752,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,494,10)) (.leaf (0,0,0))) (.node (.leaf (1,1005,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,28,6)) (.leaf (1,1053,11))) (.node (.leaf (1,542,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,283,9)) (.leaf (2,1310,11))) (.node (.leaf (2,800,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,156,8)) (.leaf (1,1182,11))) (.node (.leaf (1,670,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,414,9)) (.leaf (1,1438,11))) (.node (.leaf (2,927,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,92,7)) (.leaf (1,1118,11))) (.node (.leaf (1,607,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,348,9)) (.leaf (2,1375,11))) (.node (.leaf (1,863,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,219,8)) (.leaf (2,1245,11))) (.node (.leaf (2,735,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,477,10)) (.leaf (0,1502,11))) (.node (.leaf (2,990,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,59,7)) (.leaf (2,1087,11))) (.node (.leaf (2,575,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,316,9)) (.leaf (1,1341,11))) (.node (.leaf (2,831,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,187,8)) (.leaf (1,1214,11))) (.node (.leaf (1,703,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,446,9)) (.leaf (1,1469,11))) (.node (.leaf (1,958,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,125,8)) (.leaf (1,1149,11))) (.node (.leaf (2,639,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,380,9)) (.leaf (2,1407,11))) (.node (.leaf (2,894,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,251,9)) (.leaf (2,1278,11))) (.node (.leaf (1,768,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,510,10)) (.leaf (0,0,0))) (.node (.leaf (1,1020,11)) (.leaf (0,0,0))))))))))
-private def subT9 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,4,3)) (.leaf (2,1029,11))) (.node (.leaf (1,518,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,260,9)) (.leaf (2,1287,11))) (.node (.leaf (2,777,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,133,8)) (.leaf (2,1159,11))) (.node (.leaf (2,647,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,389,9)) (.leaf (1,1415,11))) (.node (.leaf (1,903,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,69,7)) (.leaf (1,1095,11))) (.node (.leaf (1,582,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,324,9)) (.leaf (1,1350,11))) (.node (.leaf (2,839,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,195,8)) (.leaf (2,1222,11))) (.node (.leaf (2,712,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,455,10)) (.leaf (1,1477,11))) (.node (.leaf (2,967,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,37,6)) (.leaf (1,1062,11))) (.node (.leaf (2,551,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,292,9)) (.leaf (2,1319,11))) (.node (.leaf (1,808,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,165,8)) (.leaf (2,1190,11))) (.node (.leaf (2,679,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,422,9)) (.leaf (1,1446,11))) (.node (.leaf (2,935,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,101,7)) (.leaf (1,1126,11))) (.node (.leaf (2,615,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,356,9)) (.leaf (1,1384,11))) (.node (.leaf (2,871,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,228,9)) (.leaf (2,1254,11))) (.node (.leaf (1,744,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,486,10)) (.leaf (0,0,0))) (.node (.leaf (2,998,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,21,5)) (.leaf (2,1046,11))) (.node (.leaf (1,534,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,274,9)) (.leaf (1,1302,11))) (.node (.leaf (2,793,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,149,8)) (.leaf (1,1174,11))) (.node (.leaf (1,662,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,406,9)) (.leaf (1,1431,11))) (.node (.leaf (1,919,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,84,7)) (.leaf (1,1110,11))) (.node (.leaf (1,599,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,340,9)) (.leaf (2,1368,11))) (.node (.leaf (1,856,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,211,8)) (.leaf (2,1238,11))) (.node (.leaf (2,727,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,470,10)) (.leaf (2,1494,11))) (.node (.leaf (1,982,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,52,6)) (.leaf (2,1078,11))) (.node (.leaf (2,568,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,308,9)) (.leaf (1,1334,11))) (.node (.leaf (2,824,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,180,8)) (.leaf (1,1206,11))) (.node (.leaf (1,695,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,439,9)) (.leaf (2,1462,11))) (.node (.leaf (1,951,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,117,8)) (.leaf (1,1142,11))) (.node (.leaf (2,631,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,372,9)) (.leaf (2,1400,11))) (.node (.leaf (2,887,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,243,9)) (.leaf (2,1270,11))) (.node (.leaf (1,760,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,503,10)) (.leaf (0,0,0))) (.node (.leaf (1,1013,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,13,4)) (.leaf (2,1037,11))) (.node (.leaf (2,527,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,267,9)) (.leaf (2,1294,11))) (.node (.leaf (1,785,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,141,8)) (.leaf (1,1166,11))) (.node (.leaf (2,655,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,397,9)) (.leaf (2,1423,11))) (.node (.leaf (2,912,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,76,7)) (.leaf (1,1102,11))) (.node (.leaf (2,591,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,332,9)) (.leaf (1,1359,11))) (.node (.leaf (1,847,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,204,8)) (.leaf (1,1230,11))) (.node (.leaf (1,719,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,462,10)) (.leaf (1,1486,11))) (.node (.leaf (1,975,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,44,6)) (.leaf (1,1070,11))) (.node (.leaf (2,559,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,299,9)) (.leaf (2,1327,11))) (.node (.leaf (2,816,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,172,8)) (.leaf (1,1198,11))) (.node (.leaf (1,687,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,431,9)) (.leaf (1,1453,11))) (.node (.leaf (2,943,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,108,7)) (.leaf (1,1135,11))) (.node (.leaf (1,623,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,365,9)) (.leaf (2,1392,11))) (.node (.leaf (1,879,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,235,9)) (.leaf (1,1262,11))) (.node (.leaf (2,753,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,495,10)) (.leaf (0,0,0))) (.node (.leaf (2,1006,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,28,6)) (.leaf (2,1054,11))) (.node (.leaf (1,543,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,283,9)) (.leaf (1,1310,11))) (.node (.leaf (2,800,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,157,8)) (.leaf (2,1183,11))) (.node (.leaf (2,671,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,415,9)) (.leaf (2,1439,11))) (.node (.leaf (1,927,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,93,7)) (.leaf (2,1119,11))) (.node (.leaf (2,608,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,348,9)) (.leaf (1,1375,11))) (.node (.leaf (2,864,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,220,8)) (.leaf (2,1245,11))) (.node (.leaf (1,735,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,478,10)) (.leaf (0,0,0))) (.node (.leaf (2,990,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,60,7)) (.leaf (2,1087,11))) (.node (.leaf (1,575,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,316,9)) (.leaf (2,1342,11))) (.node (.leaf (1,831,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,187,8)) (.leaf (2,1215,11))) (.node (.leaf (2,704,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,446,9)) (.leaf (2,1470,11))) (.node (.leaf (2,959,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,125,8)) (.leaf (1,1150,11))) (.node (.leaf (1,639,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,381,9)) (.leaf (1,1407,11))) (.node (.leaf (1,894,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,251,9)) (.leaf (1,1278,11))) (.node (.leaf (1,769,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,510,10)) (.leaf (0,0,0))) (.node (.leaf (1,1021,11)) (.leaf (0,0,0))))))))))
-private def subT10 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,5,3)) (.leaf (1,1029,11))) (.node (.leaf (2,519,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,260,9)) (.leaf (2,1287,11))) (.node (.leaf (1,777,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,134,8)) (.leaf (2,1159,11))) (.node (.leaf (2,647,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,389,9)) (.leaf (2,1416,11))) (.node (.leaf (2,904,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,69,7)) (.leaf (2,1096,11))) (.node (.leaf (1,583,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,325,9)) (.leaf (1,1351,11))) (.node (.leaf (1,839,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,196,8)) (.leaf (1,1222,11))) (.node (.leaf (1,712,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,455,10)) (.leaf (1,1478,11))) (.node (.leaf (1,967,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,37,6)) (.leaf (2,1063,11))) (.node (.leaf (1,551,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,292,9)) (.leaf (2,1319,11))) (.node (.leaf (2,809,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,165,8)) (.leaf (1,1190,11))) (.node (.leaf (1,679,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,423,9)) (.leaf (1,1447,11))) (.node (.leaf (2,935,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,102,7)) (.leaf (1,1127,11))) (.node (.leaf (1,615,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,357,9)) (.leaf (2,1385,11))) (.node (.leaf (1,871,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,228,9)) (.leaf (1,1254,11))) (.node (.leaf (2,745,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,487,10)) (.leaf (0,0,0))) (.node (.leaf (1,998,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,21,5)) (.leaf (2,1046,11))) (.node (.leaf (2,535,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,275,9)) (.leaf (1,1303,11))) (.node (.leaf (1,793,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,150,8)) (.leaf (2,1175,11))) (.node (.leaf (1,663,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,406,9)) (.leaf (2,1432,11))) (.node (.leaf (1,920,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,85,7)) (.leaf (2,1111,11))) (.node (.leaf (2,600,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,340,9)) (.leaf (1,1368,11))) (.node (.leaf (2,857,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,212,8)) (.leaf (1,1238,11))) (.node (.leaf (1,727,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,471,10)) (.leaf (1,1494,11))) (.node (.leaf (2,983,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,53,6)) (.leaf (1,1078,11))) (.node (.leaf (2,568,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,308,9)) (.leaf (2,1335,11))) (.node (.leaf (1,824,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,180,8)) (.leaf (2,1207,11))) (.node (.leaf (2,696,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,439,9)) (.leaf (2,1462,11))) (.node (.leaf (2,952,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,117,8)) (.leaf (1,1143,11))) (.node (.leaf (1,631,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,373,9)) (.leaf (1,1400,11))) (.node (.leaf (1,887,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,244,9)) (.leaf (1,1270,11))) (.node (.leaf (1,761,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,503,10)) (.leaf (0,0,0))) (.node (.leaf (1,1014,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,13,4)) (.leaf (1,1037,11))) (.node (.leaf (1,527,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,268,9)) (.leaf (1,1294,11))) (.node (.leaf (2,786,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,141,8)) (.leaf (1,1167,11))) (.node (.leaf (1,655,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,398,9)) (.leaf (1,1423,11))) (.node (.leaf (2,912,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,76,7)) (.leaf (1,1103,11))) (.node (.leaf (1,591,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,333,9)) (.leaf (2,1360,11))) (.node (.leaf (2,848,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,204,8)) (.leaf (2,1231,11))) (.node (.leaf (2,720,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,463,10)) (.leaf (2,1487,11))) (.node (.leaf (2,976,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,44,6)) (.leaf (2,1071,11))) (.node (.leaf (1,559,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,300,9)) (.leaf (1,1327,11))) (.node (.leaf (2,816,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,173,8)) (.leaf (2,1199,11))) (.node (.leaf (1,688,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,432,9)) (.leaf (1,1454,11))) (.node (.leaf (1,943,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,109,7)) (.leaf (2,1136,11))) (.node (.leaf (2,624,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,365,9)) (.leaf (1,1392,11))) (.node (.leaf (2,880,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,235,9)) (.leaf (2,1263,11))) (.node (.leaf (1,753,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,495,10)) (.leaf (0,0,0))) (.node (.leaf (2,1006,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,29,6)) (.leaf (1,1054,11))) (.node (.leaf (2,544,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,284,9)) (.leaf (1,1311,11))) (.node (.leaf (1,800,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,157,8)) (.leaf (2,1183,11))) (.node (.leaf (2,671,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,415,9)) (.leaf (1,1439,11))) (.node (.leaf (2,928,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,93,7)) (.leaf (2,1119,11))) (.node (.leaf (2,608,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,349,9)) (.leaf (1,1376,11))) (.node (.leaf (1,864,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,220,8)) (.leaf (1,1245,11))) (.node (.leaf (1,736,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,478,10)) (.leaf (0,0,0))) (.node (.leaf (1,990,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,61,7)) (.leaf (1,1087,11))) (.node (.leaf (1,576,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,316,9)) (.leaf (1,1342,11))) (.node (.leaf (1,832,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,187,8)) (.leaf (2,1215,11))) (.node (.leaf (2,704,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,447,10)) (.leaf (2,1470,11))) (.node (.leaf (1,959,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,125,8)) (.leaf (2,1151,11))) (.node (.leaf (2,640,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,382,9)) (.leaf (1,1408,11))) (.node (.leaf (1,895,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,252,9)) (.leaf (2,1279,11))) (.node (.leaf (2,770,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,510,10)) (.leaf (0,0,0))) (.node (.leaf (2,1022,11)) (.leaf (0,0,0))))))))))
-private def subT11 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,5,3)) (.leaf (1,1030,11))) (.node (.leaf (1,519,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,260,9)) (.leaf (1,1287,11))) (.node (.leaf (1,778,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,134,8)) (.leaf (1,1159,11))) (.node (.leaf (1,647,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,390,9)) (.leaf (1,1416,11))) (.node (.leaf (1,904,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,69,7)) (.leaf (1,1096,11))) (.node (.leaf (2,584,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,325,9)) (.leaf (2,1352,11))) (.node (.leaf (1,840,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,196,8)) (.leaf (2,1223,11))) (.node (.leaf (2,713,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,455,10)) (.leaf (2,1479,11))) (.node (.leaf (2,968,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,37,6)) (.leaf (2,1063,11))) (.node (.leaf (1,552,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,293,9)) (.leaf (1,1319,11))) (.node (.leaf (2,809,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,166,8)) (.leaf (2,1191,11))) (.node (.leaf (2,680,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,424,9)) (.leaf (2,1448,11))) (.node (.leaf (1,935,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,102,7)) (.leaf (2,1128,11))) (.node (.leaf (2,616,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,357,9)) (.leaf (1,1385,11))) (.node (.leaf (1,872,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,228,9)) (.leaf (2,1255,11))) (.node (.leaf (2,745,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,487,10)) (.leaf (0,0,0))) (.node (.leaf (2,999,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,22,5)) (.leaf (1,1046,11))) (.node (.leaf (2,535,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,276,9)) (.leaf (2,1304,11))) (.node (.leaf (1,794,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,150,8)) (.leaf (1,1175,11))) (.node (.leaf (2,664,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,406,9)) (.leaf (2,1432,11))) (.node (.leaf (2,921,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,85,7)) (.leaf (1,1111,11))) (.node (.leaf (1,600,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,341,9)) (.leaf (2,1369,11))) (.node (.leaf (2,857,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,213,8)) (.leaf (1,1239,11))) (.node (.leaf (1,728,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,471,10)) (.leaf (1,1495,11))) (.node (.leaf (1,983,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,53,6)) (.leaf (1,1079,11))) (.node (.leaf (1,568,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,308,9)) (.leaf (1,1335,11))) (.node (.leaf (2,825,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,180,8)) (.leaf (1,1207,11))) (.node (.leaf (1,696,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,440,9)) (.leaf (1,1462,11))) (.node (.leaf (1,952,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,117,8)) (.leaf (2,1144,11))) (.node (.leaf (1,632,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,374,9)) (.leaf (2,1401,11))) (.node (.leaf (1,888,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,245,9)) (.leaf (1,1271,11))) (.node (.leaf (2,762,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,504,10)) (.leaf (0,0,0))) (.node (.leaf (2,1015,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,13,4)) (.leaf (2,1038,11))) (.node (.leaf (2,528,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,269,9)) (.leaf (2,1295,11))) (.node (.leaf (2,786,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,142,8)) (.leaf (2,1168,11))) (.node (.leaf (2,656,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,399,9)) (.leaf (2,1424,11))) (.node (.leaf (1,912,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,77,7)) (.leaf (2,1104,11))) (.node (.leaf (1,592,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,333,9)) (.leaf (2,1360,11))) (.node (.leaf (2,848,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,205,8)) (.leaf (2,1231,11))) (.node (.leaf (1,720,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,464,10)) (.leaf (1,1487,11))) (.node (.leaf (2,976,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,45,6)) (.leaf (1,1071,11))) (.node (.leaf (2,560,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,301,9)) (.leaf (2,1328,11))) (.node (.leaf (1,816,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,173,8)) (.leaf (2,1199,11))) (.node (.leaf (2,689,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,432,9)) (.leaf (2,1455,11))) (.node (.leaf (2,944,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,109,7)) (.leaf (1,1136,11))) (.node (.leaf (2,624,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,365,9)) (.leaf (1,1393,11))) (.node (.leaf (2,880,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,236,9)) (.leaf (1,1263,11))) (.node (.leaf (2,754,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,495,10)) (.leaf (0,0,0))) (.node (.leaf (1,1006,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,30,6)) (.leaf (2,1055,11))) (.node (.leaf (2,544,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,284,9)) (.leaf (2,1312,11))) (.node (.leaf (1,801,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,157,8)) (.leaf (1,1183,11))) (.node (.leaf (1,671,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,415,9)) (.leaf (2,1440,11))) (.node (.leaf (2,928,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,94,7)) (.leaf (1,1119,11))) (.node (.leaf (1,608,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,350,9)) (.leaf (2,1377,11))) (.node (.leaf (1,865,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,220,8)) (.leaf (1,1246,11))) (.node (.leaf (2,737,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,479,10)) (.leaf (0,0,0))) (.node (.leaf (1,991,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,61,7)) (.leaf (2,1088,11))) (.node (.leaf (2,577,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,317,9)) (.leaf (1,1343,11))) (.node (.leaf (2,833,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,188,8)) (.leaf (1,1215,11))) (.node (.leaf (1,704,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,447,10)) (.leaf (1,1470,11))) (.node (.leaf (1,960,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,126,8)) (.leaf (1,1151,11))) (.node (.leaf (2,640,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,382,9)) (.leaf (2,1409,11))) (.node (.leaf (2,896,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,252,9)) (.leaf (1,1279,11))) (.node (.leaf (1,770,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,511,10)) (.leaf (0,0,0))) (.node (.leaf (2,1022,11)) (.leaf (0,0,0))))))))))
-private def subT12 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,5,3)) (.leaf (2,1031,11))) (.node (.leaf (1,520,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,261,9)) (.leaf (2,1288,11))) (.node (.leaf (2,779,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,135,8)) (.leaf (2,1160,11))) (.node (.leaf (1,648,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,391,9)) (.leaf (1,1417,11))) (.node (.leaf (1,905,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,70,7)) (.leaf (2,1097,11))) (.node (.leaf (1,584,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,325,9)) (.leaf (1,1352,11))) (.node (.leaf (2,841,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,196,8)) (.leaf (1,1223,11))) (.node (.leaf (2,713,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,456,10)) (.leaf (1,1479,11))) (.node (.leaf (2,968,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,38,6)) (.leaf (1,1063,11))) (.node (.leaf (2,553,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,293,9)) (.leaf (2,1320,11))) (.node (.leaf (1,809,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,166,8)) (.leaf (2,1191,11))) (.node (.leaf (2,680,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,424,9)) (.leaf (2,1448,11))) (.node (.leaf (2,936,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,102,7)) (.leaf (1,1128,11))) (.node (.leaf (2,616,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,358,9)) (.leaf (2,1386,11))) (.node (.leaf (2,873,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,229,9)) (.leaf (2,1255,11))) (.node (.leaf (1,745,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,487,10)) (.leaf (0,0,0))) (.node (.leaf (1,999,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,22,5)) (.leaf (2,1047,11))) (.node (.leaf (1,535,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,276,9)) (.leaf (2,1304,11))) (.node (.leaf (2,795,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,150,8)) (.leaf (1,1176,11))) (.node (.leaf (1,664,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,407,9)) (.leaf (1,1432,11))) (.node (.leaf (2,921,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,85,7)) (.leaf (1,1112,11))) (.node (.leaf (1,601,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,342,9)) (.leaf (2,1369,11))) (.node (.leaf (1,857,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,213,8)) (.leaf (2,1240,11))) (.node (.leaf (2,729,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,471,10)) (.leaf (2,1496,11))) (.node (.leaf (1,984,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,53,6)) (.leaf (2,1080,11))) (.node (.leaf (2,569,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,309,9)) (.leaf (1,1336,11))) (.node (.leaf (2,825,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,181,8)) (.leaf (1,1208,11))) (.node (.leaf (1,697,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,441,9)) (.leaf (1,1463,11))) (.node (.leaf (2,953,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,118,8)) (.leaf (2,1144,11))) (.node (.leaf (2,633,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,374,9)) (.leaf (2,1401,11))) (.node (.leaf (2,889,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,245,9)) (.leaf (2,1272,11))) (.node (.leaf (1,762,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,505,10)) (.leaf (0,0,0))) (.node (.leaf (2,1015,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,14,5)) (.leaf (1,1038,11))) (.node (.leaf (1,528,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,269,9)) (.leaf (2,1295,11))) (.node (.leaf (1,786,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,143,8)) (.leaf (2,1168,11))) (.node (.leaf (2,656,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,399,9)) (.leaf (1,1424,11))) (.node (.leaf (2,913,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,77,7)) (.leaf (1,1104,11))) (.node (.leaf (2,593,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,334,9)) (.leaf (1,1360,11))) (.node (.leaf (1,848,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,205,8)) (.leaf (1,1231,11))) (.node (.leaf (1,721,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,464,10)) (.leaf (1,1488,11))) (.node (.leaf (1,976,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,45,6)) (.leaf (1,1072,11))) (.node (.leaf (1,560,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,301,9)) (.leaf (2,1328,11))) (.node (.leaf (1,817,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,173,8)) (.leaf (1,1199,11))) (.node (.leaf (2,689,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,432,9)) (.leaf (1,1455,11))) (.node (.leaf (2,944,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,110,7)) (.leaf (2,1137,11))) (.node (.leaf (1,624,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,366,9)) (.leaf (2,1394,11))) (.node (.leaf (1,880,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,237,9)) (.leaf (2,1264,11))) (.node (.leaf (2,754,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,496,10)) (.leaf (0,0,0))) (.node (.leaf (2,1007,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,30,6)) (.leaf (2,1055,11))) (.node (.leaf (1,544,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,284,9)) (.leaf (1,1312,11))) (.node (.leaf (2,802,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,158,8)) (.leaf (2,1184,11))) (.node (.leaf (1,672,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,416,9)) (.leaf (2,1440,11))) (.node (.leaf (1,928,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,94,7)) (.leaf (2,1120,11))) (.node (.leaf (2,609,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,350,9)) (.leaf (1,1377,11))) (.node (.leaf (2,866,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,221,8)) (.leaf (2,1247,11))) (.node (.leaf (1,737,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,480,10)) (.leaf (0,0,0))) (.node (.leaf (2,992,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,62,7)) (.leaf (2,1088,11))) (.node (.leaf (2,577,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,318,9)) (.leaf (2,1344,11))) (.node (.leaf (1,833,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,188,8)) (.leaf (2,1216,11))) (.node (.leaf (2,705,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,448,10)) (.leaf (2,1471,11))) (.node (.leaf (2,961,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,126,8)) (.leaf (1,1152,11))) (.node (.leaf (1,640,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,383,9)) (.leaf (1,1409,11))) (.node (.leaf (1,896,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,253,9)) (.leaf (1,1280,11))) (.node (.leaf (1,771,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,512,10)) (.leaf (0,0,0))) (.node (.leaf (1,1022,11)) (.leaf (0,0,0))))))))))
-private def subT13 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,6,3)) (.leaf (2,1031,11))) (.node (.leaf (2,521,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,261,9)) (.leaf (2,1288,11))) (.node (.leaf (1,779,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,135,8)) (.leaf (1,1160,11))) (.node (.leaf (2,649,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,391,9)) (.leaf (2,1418,11))) (.node (.leaf (2,906,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,71,7)) (.leaf (2,1097,11))) (.node (.leaf (2,585,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,326,9)) (.leaf (1,1353,11))) (.node (.leaf (1,841,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,197,8)) (.leaf (1,1224,11))) (.node (.leaf (1,713,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,456,10)) (.leaf (2,1480,11))) (.node (.leaf (1,968,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,38,6)) (.leaf (2,1064,11))) (.node (.leaf (1,553,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,293,9)) (.leaf (1,1320,11))) (.node (.leaf (1,810,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,166,8)) (.leaf (1,1191,11))) (.node (.leaf (1,680,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,424,9)) (.leaf (1,1448,11))) (.node (.leaf (1,936,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,103,7)) (.leaf (2,1129,11))) (.node (.leaf (1,616,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,359,9)) (.leaf (2,1386,11))) (.node (.leaf (1,873,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,229,9)) (.leaf (1,1255,11))) (.node (.leaf (2,746,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,488,10)) (.leaf (0,0,0))) (.node (.leaf (1,1000,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,22,5)) (.leaf (1,1047,11))) (.node (.leaf (1,536,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,277,9)) (.leaf (1,1304,11))) (.node (.leaf (2,795,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,151,8)) (.leaf (2,1177,11))) (.node (.leaf (2,665,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,408,9)) (.leaf (2,1433,11))) (.node (.leaf (1,921,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,86,7)) (.leaf (2,1113,11))) (.node (.leaf (2,602,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,342,9)) (.leaf (1,1369,11))) (.node (.leaf (2,858,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,214,8)) (.leaf (2,1240,11))) (.node (.leaf (1,729,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,472,10)) (.leaf (2,1496,11))) (.node (.leaf (2,985,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,54,6)) (.leaf (1,1080,11))) (.node (.leaf (2,569,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,310,9)) (.leaf (2,1337,11))) (.node (.leaf (1,825,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,182,8)) (.leaf (2,1209,11))) (.node (.leaf (2,698,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,441,9)) (.leaf (2,1464,11))) (.node (.leaf (2,953,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,118,8)) (.leaf (1,1144,11))) (.node (.leaf (1,633,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,374,9)) (.leaf (1,1401,11))) (.node (.leaf (2,889,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,246,9)) (.leaf (1,1272,11))) (.node (.leaf (2,763,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,505,10)) (.leaf (0,0,0))) (.node (.leaf (1,1015,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (2,15,5)) (.leaf (1,1039,11))) (.node (.leaf (1,529,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,269,9)) (.leaf (1,1295,11))) (.node (.leaf (2,787,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,143,8)) (.leaf (1,1168,11))) (.node (.leaf (1,656,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,400,9)) (.leaf (1,1425,11))) (.node (.leaf (1,913,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,78,7)) (.leaf (1,1105,11))) (.node (.leaf (1,593,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,334,9)) (.leaf (2,1361,11))) (.node (.leaf (1,849,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,205,8)) (.leaf (2,1232,11))) (.node (.leaf (2,722,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,464,10)) (.leaf (2,1489,11))) (.node (.leaf (2,977,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,45,6)) (.leaf (2,1073,11))) (.node (.leaf (1,561,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,302,9)) (.leaf (1,1328,11))) (.node (.leaf (2,818,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,174,8)) (.leaf (1,1200,11))) (.node (.leaf (1,689,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,433,9)) (.leaf (1,1456,11))) (.node (.leaf (1,944,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,111,7)) (.leaf (2,1137,11))) (.node (.leaf (2,625,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,366,9)) (.leaf (1,1394,11))) (.node (.leaf (2,881,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,237,9)) (.leaf (2,1264,11))) (.node (.leaf (1,754,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,496,10)) (.leaf (0,0,0))) (.node (.leaf (1,1007,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,31,6)) (.leaf (1,1055,11))) (.node (.leaf (2,545,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,285,9)) (.leaf (2,1313,11))) (.node (.leaf (1,802,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,158,8)) (.leaf (1,1184,11))) (.node (.leaf (2,673,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,416,9)) (.leaf (1,1440,11))) (.node (.leaf (1,929,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,94,7)) (.leaf (1,1120,11))) (.node (.leaf (2,609,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,351,9)) (.leaf (2,1378,11))) (.node (.leaf (2,866,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,222,8)) (.leaf (1,1247,11))) (.node (.leaf (1,738,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,480,10)) (.leaf (0,0,0))) (.node (.leaf (1,992,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,63,7)) (.leaf (1,1088,11))) (.node (.leaf (1,577,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,318,9)) (.leaf (1,1344,11))) (.node (.leaf (2,834,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,189,8)) (.leaf (1,1216,11))) (.node (.leaf (1,705,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,449,10)) (.leaf (1,1471,11))) (.node (.leaf (1,961,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,127,8)) (.leaf (2,1153,11))) (.node (.leaf (1,641,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,383,9)) (.leaf (2,1410,11))) (.node (.leaf (1,897,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,254,9)) (.leaf (2,1281,11))) (.node (.leaf (2,772,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,512,10)) (.leaf (0,0,0))) (.node (.leaf (2,1023,11)) (.leaf (0,0,0))))))))))
-private def subT14 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (2,7,4)) (.leaf (1,1031,11))) (.node (.leaf (1,521,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,261,9)) (.leaf (1,1288,11))) (.node (.leaf (1,780,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,135,8)) (.leaf (1,1161,11))) (.node (.leaf (1,649,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,392,9)) (.leaf (1,1418,11))) (.node (.leaf (1,906,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,71,7)) (.leaf (1,1097,11))) (.node (.leaf (2,585,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,327,9)) (.leaf (2,1354,11))) (.node (.leaf (1,842,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,197,8)) (.leaf (2,1225,11))) (.node (.leaf (2,714,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,456,10)) (.leaf (2,1480,11))) (.node (.leaf (1,969,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,39,6)) (.leaf (2,1064,11))) (.node (.leaf (2,554,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,294,9)) (.leaf (1,1321,11))) (.node (.leaf (2,811,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,167,8)) (.leaf (1,1192,11))) (.node (.leaf (1,681,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,425,9)) (.leaf (2,1449,11))) (.node (.leaf (1,937,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,103,7)) (.leaf (2,1129,11))) (.node (.leaf (2,617,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,359,9)) (.leaf (1,1386,11))) (.node (.leaf (2,874,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,229,9)) (.leaf (2,1256,11))) (.node (.leaf (1,746,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,489,10)) (.leaf (0,0,0))) (.node (.leaf (2,1001,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,23,5)) (.leaf (1,1048,11))) (.node (.leaf (2,537,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,278,9)) (.leaf (2,1305,11))) (.node (.leaf (1,795,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,151,8)) (.leaf (1,1177,11))) (.node (.leaf (2,665,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,408,9)) (.leaf (1,1433,11))) (.node (.leaf (2,922,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,86,7)) (.leaf (2,1113,11))) (.node (.leaf (2,602,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,343,9)) (.leaf (2,1370,11))) (.node (.leaf (2,858,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,215,8)) (.leaf (1,1240,11))) (.node (.leaf (1,730,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,472,10)) (.leaf (1,1496,11))) (.node (.leaf (1,985,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,54,6)) (.leaf (1,1081,11))) (.node (.leaf (1,569,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,310,9)) (.leaf (2,1337,11))) (.node (.leaf (2,826,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,182,8)) (.leaf (2,1209,11))) (.node (.leaf (2,698,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,442,9)) (.leaf (1,1464,11))) (.node (.leaf (1,953,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,119,8)) (.leaf (2,1145,11))) (.node (.leaf (2,634,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,375,9)) (.leaf (1,1402,11))) (.node (.leaf (1,889,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,246,9)) (.leaf (2,1273,11))) (.node (.leaf (2,763,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,505,10)) (.leaf (0,0,0))) (.node (.leaf (2,1016,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,15,5)) (.leaf (2,1040,11))) (.node (.leaf (2,530,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,270,9)) (.leaf (1,1296,11))) (.node (.leaf (1,787,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,144,8)) (.leaf (2,1169,11))) (.node (.leaf (2,657,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,401,9)) (.leaf (2,1426,11))) (.node (.leaf (1,914,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,79,7)) (.leaf (2,1106,11))) (.node (.leaf (2,594,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,334,9)) (.leaf (1,1361,11))) (.node (.leaf (2,850,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,206,8)) (.leaf (2,1232,11))) (.node (.leaf (2,722,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,465,10)) (.leaf (2,1489,11))) (.node (.leaf (2,977,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,46,6)) (.leaf (2,1073,11))) (.node (.leaf (2,562,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,302,9)) (.leaf (2,1329,11))) (.node (.leaf (1,818,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,174,8)) (.leaf (2,1201,11))) (.node (.leaf (2,690,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,433,9)) (.leaf (2,1457,11))) (.node (.leaf (2,945,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,111,7)) (.leaf (1,1137,11))) (.node (.leaf (1,625,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,367,9)) (.leaf (1,1395,11))) (.node (.leaf (1,881,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,237,9)) (.leaf (1,1264,11))) (.node (.leaf (2,755,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,496,10)) (.leaf (0,0,0))) (.node (.leaf (1,1008,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (2,31,6)) (.leaf (1,1056,11))) (.node (.leaf (2,545,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,285,9)) (.leaf (2,1313,11))) (.node (.leaf (1,803,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,158,8)) (.leaf (1,1185,11))) (.node (.leaf (1,673,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,416,9)) (.leaf (1,1441,11))) (.node (.leaf (2,930,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,95,7)) (.leaf (1,1121,11))) (.node (.leaf (1,609,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,352,9)) (.leaf (2,1378,11))) (.node (.leaf (1,866,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,222,8)) (.leaf (1,1248,11))) (.node (.leaf (2,739,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,481,10)) (.leaf (0,0,0))) (.node (.leaf (2,993,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,63,7)) (.leaf (2,1089,11))) (.node (.leaf (2,578,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,319,9)) (.leaf (1,1345,11))) (.node (.leaf (2,834,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,190,8)) (.leaf (1,1217,11))) (.node (.leaf (1,706,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,449,10)) (.leaf (1,1472,11))) (.node (.leaf (1,962,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,128,8)) (.leaf (2,1153,11))) (.node (.leaf (2,642,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,383,9)) (.leaf (2,1410,11))) (.node (.leaf (2,898,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,254,9)) (.leaf (2,1281,11))) (.node (.leaf (2,772,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,513,10)) (.leaf (0,0,0))) (.node (.leaf (2,1023,11)) (.leaf (0,0,0))))))))))
-private def subT15 : T3 := (.node (.node (.node (.node (.node (.node (.node (.node (.leaf (1,7,4)) (.leaf (2,1032,11))) (.node (.leaf (2,522,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,262,9)) (.leaf (1,1289,11))) (.node (.leaf (2,781,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,136,8)) (.leaf (2,1162,11))) (.node (.leaf (1,650,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,392,9)) (.leaf (2,1419,11))) (.node (.leaf (2,907,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,72,7)) (.leaf (2,1098,11))) (.node (.leaf (1,585,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,327,9)) (.leaf (1,1354,11))) (.node (.leaf (2,843,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,198,8)) (.leaf (1,1225,11))) (.node (.leaf (1,714,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,457,10)) (.leaf (1,1480,11))) (.node (.leaf (2,970,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,40,6)) (.leaf (1,1064,11))) (.node (.leaf (2,554,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,295,9)) (.leaf (2,1322,11))) (.node (.leaf (1,811,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,167,8)) (.leaf (2,1193,11))) (.node (.leaf (2,682,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,425,9)) (.leaf (2,1449,11))) (.node (.leaf (2,938,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,103,7)) (.leaf (1,1129,11))) (.node (.leaf (1,617,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,359,9)) (.leaf (2,1387,11))) (.node (.leaf (2,874,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,230,9)) (.leaf (1,1256,11))) (.node (.leaf (1,747,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,489,10)) (.leaf (0,0,0))) (.node (.leaf (1,1001,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,23,5)) (.leaf (2,1049,11))) (.node (.leaf (1,537,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,278,9)) (.leaf (1,1305,11))) (.node (.leaf (2,796,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,152,8)) (.leaf (2,1178,11))) (.node (.leaf (1,665,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,409,9)) (.leaf (1,1434,11))) (.node (.leaf (2,922,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,87,7)) (.leaf (1,1113,11))) (.node (.leaf (1,602,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,343,9)) (.leaf (1,1370,11))) (.node (.leaf (1,858,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,215,8)) (.leaf (2,1241,11))) (.node (.leaf (2,731,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,472,10)) (.leaf (2,1497,11))) (.node (.leaf (2,986,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,54,6)) (.leaf (2,1082,11))) (.node (.leaf (1,570,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,311,9)) (.leaf (1,1337,11))) (.node (.leaf (1,826,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,183,8)) (.leaf (1,1209,11))) (.node (.leaf (1,698,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,442,9)) (.leaf (2,1465,11))) (.node (.leaf (2,954,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,120,8)) (.leaf (2,1145,11))) (.node (.leaf (2,634,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,375,9)) (.leaf (2,1403,11))) (.node (.leaf (2,890,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,246,9)) (.leaf (2,1273,11))) (.node (.leaf (1,763,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,506,10)) (.leaf (0,0,0))) (.node (.leaf (2,1016,11)) (.leaf (0,0,0))))))))) (.node (.node (.node (.node (.node (.node (.node (.leaf (1,16,5)) (.leaf (1,1040,11))) (.node (.leaf (2,530,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,270,9)) (.leaf (2,1297,11))) (.node (.leaf (1,788,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,144,8)) (.leaf (1,1169,11))) (.node (.leaf (1,657,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,401,9)) (.leaf (1,1426,11))) (.node (.leaf (2,915,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,79,7)) (.leaf (2,1106,11))) (.node (.leaf (2,594,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,335,9)) (.leaf (1,1362,11))) (.node (.leaf (1,850,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,206,8)) (.leaf (1,1232,11))) (.node (.leaf (1,722,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,465,10)) (.leaf (1,1489,11))) (.node (.leaf (1,977,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (2,47,6)) (.leaf (1,1073,11))) (.node (.leaf (1,562,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,302,9)) (.leaf (1,1329,11))) (.node (.leaf (1,819,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,174,8)) (.leaf (1,1201,11))) (.node (.leaf (2,690,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,433,9)) (.leaf (1,1457,11))) (.node (.leaf (1,945,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,112,8)) (.leaf (2,1138,11))) (.node (.leaf (1,626,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,368,9)) (.leaf (2,1396,11))) (.node (.leaf (1,882,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (2,238,9)) (.leaf (2,1265,11))) (.node (.leaf (1,755,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,497,10)) (.leaf (0,0,0))) (.node (.leaf (2,1009,11)) (.leaf (0,0,0)))))))) (.node (.node (.node (.node (.node (.node (.leaf (1,31,6)) (.leaf (2,1057,11))) (.node (.leaf (1,545,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,286,9)) (.leaf (1,1313,11))) (.node (.leaf (2,804,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,159,8)) (.leaf (2,1186,11))) (.node (.leaf (1,674,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,417,9)) (.leaf (2,1442,11))) (.node (.leaf (1,930,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (2,96,7)) (.leaf (2,1122,11))) (.node (.leaf (1,610,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,352,9)) (.leaf (1,1378,11))) (.node (.leaf (2,867,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,223,9)) (.leaf (2,1249,11))) (.node (.leaf (1,739,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,481,10)) (.leaf (0,0,0))) (.node (.leaf (2,993,11)) (.leaf (0,0,0))))))) (.node (.node (.node (.node (.node (.leaf (1,63,7)) (.leaf (1,1089,11))) (.node (.leaf (2,578,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,320,9)) (.leaf (2,1346,11))) (.node (.leaf (1,834,10)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,190,8)) (.leaf (2,1218,11))) (.node (.leaf (2,707,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (1,449,10)) (.leaf (2,1473,11))) (.node (.leaf (2,963,11)) (.leaf (0,0,0)))))) (.node (.node (.node (.node (.leaf (1,128,8)) (.leaf (1,1153,11))) (.node (.leaf (1,642,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,384,9)) (.leaf (1,1410,11))) (.node (.leaf (1,898,11)) (.leaf (0,0,0))))) (.node (.node (.node (.leaf (1,255,9)) (.leaf (1,1281,11))) (.node (.leaf (1,772,10)) (.leaf (0,0,0)))) (.node (.node (.leaf (2,513,10)) (.leaf (0,0,0))) (.node (.leaf (1,1023,11)) (.leaf (0,0,0))))))))))
+private def sizes (n : ℕ) : ℕ := lookup #[
+  342645048426783921677223348306656652262325395416514780455447758557765418606394295678247729975985718031198781742113499727154361406333214758837389029229016178338075612658123050179715263546871997707805580236297919895150871346161276445944187822907891715,
+  678298177003709361260205078544649776256034841748316037664807155046294056054455250584261636598064758125840954731541718091098173007051433842669094250596412627424760637075515859356896568462630511550642331213412841773650189211429100739024623061045125220,
+  1010455345577555225824923192946772336757340162137523621465226801676021073704199527943066366690512858756628434354745235744535894124177350597271909352396402112034101532428905158912770057548796604502372570333782468456728922456945911389263085762592145603,
+  1342612087450564888169217483317283175077181581944304566480041885606377269245043547976838059002415580679187150074569571815847060589131006633756181192410121982608339260389831004032433423455330644767314629434129825640844276367522780483204491353969164578,
+  1685257562734492039899515344411298288976755394809863361464676020186772687535554161922080816951066765988988349902564594609701261515057565924692889647624197422570887370739845473944733475007934396215439485605518692645078667581338130501911890734204617090,
+  2024407078067420760364141817133576405699075268499523736263988698279376426422041760477814084188744681142884441768662743338467590878653658665591147729937884280324062688473045688918870201629338442694745044646198970209454773761431893203827010973701276131,
+  2356563819888342919065573551505880067109602228017163634561374610681176186453048108025977855976077433446600386559061065648477386443453121485144889100363226340393145443326012091687447133940182374637299259765395081508512227137961007257898213230919598661,
+  2692216948465268358648555270176712188577542916750553210229245211042383178234512804529697755484839421732925174875632187615868813203165612382105018852313141108775419015814596872138051875087585080239553446677529237815191664339707928383147645811427680932,
+  3031366463798203438227193036848458616251125734124680079842467637485537404258377970467569938130799727376147465902404387618113911544023233444796572732735493784697125237785960705595907556448463092789219916503435011677892321074051132990930213704705286916,
+  3360027245616033302905795235211169334696338627900656516267549232885883894886320412930188918109405002545530259650874199338507511173789611275388847815070082244031822187344496867298270868861727966604034161102290833594988674534819604051497055875807093604,
+  3695680374192952382598411832459275264157458631803162747540032348088494224326334218325506819726654404744439033529585017584144466283760237425551412047797571833700433477135077608281906677831238323503131938046725702404904936921450345585372838890678297539,
+  4031333502769884181295404856648148878445918352818536671139230205039967564310938122974954832345422988974972972829311170277714694017749507102672494717752768556322384234338415596320186494389581130959321004756859278255283726417050322972424638675609232419,
+  4363489817837876276572056974638978216200888375380965831998284681993362816459984051238679135122739225760017923987575075968322473207450781132717398748517636245286319849725220824604570870833063424333490399048415420531465860800806970426239757414371984514,
+  4699142946414795356264673583455657499874352009046866342718030739107760063100085750238651012507964638101864379500316378068348445652334571655370086756747955847609725390057469714214426289516902640157638951596877718241932304871456579592274071921325008097,
+  5034796501744644500934587889388770529713545458119376242524331690090962446637306944865124387155365599367346335540855201198627634479252023878053939466281618744552773381968610978135751708266296986725284279317219036847852670125117940876570504850118829378,
+  5370449630321569940517569608059602478796312381309430961692678006520040809545661447561250015672784376509335909472707530402919779415317234719896504152999572612687147589609581798579504310901206543823234819427234656501046869654196531267995331230394779042,
+  5706102332145571675013618727899579992973428211246636629064652565641469560862891133520490669323550011460736246453625223637008963274974246039878468512912352838354666555798609361893110571432457170945909056590592909743230083910294585013551892751227840002,
+  6038259500719411179687876974263205362352549677851085061863239242232056121708420772793571223926117783074849150832106469696606737986177560663186414226854403463486415676563144495698604771810015732079105053774070234271893766360664679490875872252670002785,
+  6373912202543419274074291227094482078020565946620490274171995760144235995932820234958426720944530887679024532025517014512376726671218492640311516868540093373221820627375256101741768529938552272319905164722558398524061028260879757888464408193759987393,
+  6709565331120338354543261640245860354960364482023481599024601729082143105236601949948106908327869990626596702680470099683273063964743396250326359842513367126204451044326854139316959435139267031772005348790127930935097926806910932343157008639321196320,
+  7045218459697270153240349434189063856153412779827790547268124045561435683069107272513463636363698726420306749394270090889946050312786622099443616705954856694686261417731099854553970489550103501222686681420988580337637453579528826740144090499993585537,
+  7380871588222095370952256457886930712996993777745123184350613962062849186179420691048718538641852152564661544828589355154430181619433412916065416472435629390471789656600912900979456780384775773610890345235550558123220059619241175180056842330510739425,
+  7713028330095105033296550736690280548833152664330950873321679768429176924910813782467356694032987323732458066869565659931481322462922639352767111699482568096932160195764063231426773136787814807440670141665098065223195440111071416503300796819779897408,
+  8045185071916020832107522591455513492523975806017840770197973948409248736570014057052528805702420179918928672583243355321927003827496455161281573583221061831320829859114840934854753310962252063671964596572762348520947607879033394957567572107316177056,
+  8384334587196862049705545554331350906848741416446360687420353964242425955328266284746952077421345924052469953534271084874674969480608588253195335735804429257015549581032251065216663485392580804902044705220050360455303508780898634780788314627144419583,
+  8723484102581890991264798136368991881448018081986293087508451657524878154637515192998556164255272034220208028915589550150586088330360181423587325230136145631441403620987528035167266019141722664009639589444251379745412217792046725159246104616044865887,
+  9059137231106722568090811235339230290380842479650909896910680837996334158350798228186632907976267901656886256536061165978562193345208028379544422145118932876380108351238378321116361111360154207554663057956190152462859085847640141081955930837255465408,
+  9394790359735741871207115389613928127155354659424844638233022881883107152737397922683472096654643032139841165183381129188740021215024798518994263175924477638583307251877631252899396415753659773216508196434015490537336246713399746399294259833025612320,
+  9730443488312667310790097108283347896894631683190060012580628165756146194068845777768193024226795160659461924300209059617423504981627629250431371076651774263929699888999495825707403140898814851233226609373361070976180265462080410287731735612288420481,
+  10066096616837498887616110207254998485191983955146486228231544682011962151714364189627854241137646857356598862945575497790496944951660053492035633106502145918338149063039964373831259523939442826774878995651926992600295851534402486133623737301828651745,
+  10405246558975451534262295388122081715353424383253728317619388734310045957599401160594957294878224597786015486050646363196624227946735170154245408326120729086163914170487406441174315770344106331715694969738808360213338453220902937968062893698834778944,
+  10747892034311472548749656627101034895136869535415818343010124396892058606935383469908758690183292657636277215956910048590376009867566892205122147361594642727179954668231778539815851612675536394095012569004965173306546758260878826151270815620494822306,
+  11076552816129308773318718693502242977068399504913657020382875316772952322178660659525894739377062580860785988678984715165092316409292625783162921317381716772056989721301670135119248992506077958374208077222875999273332844528547813707858652560317516803,
+  11408709558002318435662918214119835935463009025105710668419280714810943713377876630338200902105677751798491248448886242565463435949165592908768890857597512928775394400728260873482520113952583379684635896968590580319296493917979110660229225606015642721,
+  11744362686527150012489026082841580217341708644897318501234976773710674567005224944008475328394504425530669420151318834413610925910014475174672721117549613267369426532569548778464164847094372689386279254273357817683210299787457922314458751184554970305,
+  12083511775107155027090271394213960380179159390597134075882119928692819606588430893487488610884058728831366798817219844890436288401479262752497051590565631999064351962512810591901955427619372728306431454755873703563786308201204782173766962098047577377,
+  12419164903631986604692638297518897782357270440801881857885607127858264059903786779995350282866809605860069289038672839642949979335519547277016276804780681883175855024344510199881159471876325713501204069502110041786259002481296055876087381684745432450,
+  12754818032208912044275620016189729731461077907598168348280721176377597736567335926418478264752516761652065471781293856404947959658317911126965088930190281420375313748112145593978184868609870458271808346025312454626448356699648936102171107094377033185,
+  13090471587590861410816609017095808025903590503880465142919200124313712460681527710630169771918793796580045815387281778128419542349742759212416321521100096405233460237186323590479454338257997122353139872067188656599446221299658994330109843792279924289,
+  13426124289414856785422198268897288176573346145750315092990996000618934898450510372248817198920797942093193230362220247921692376885848203403068588645439678979460466571608206303876408061550366942996100915211954891292659178037354353022688007502119079586,
+  13761777417991782225005179976000958950808294745043051761043444823320293028488514447499417429919207197322825917637629220010664435766115359237563139524790921284375859744747785328867184644275968235044343047707411738483196856142250860599900543117162475266,
+  14097430546516613802607546890874469707240838217814385425909256509795748846802079823420575487919771136750439760750233165744572700427928481237539630381806310341226606041288778522309802996239373194420089716796020806729472195768015204018660613366001454945,
+  14426091328438637751137838576437481349404798155211173048364988155627309521334426668524817027586689076381212816295007633439275961891164549152029650179803207195862776520703868135471392765797889048005179126234501104974174016850555697353053266475463765953,
+  14765240416966548903758469072443966965316552484319449914620504461255565337696072523642793521612264391680675863737727884003292394897740674976841842145480895238781090559873377276541140089610947090301813713675157259802283745256258204245595442572563853344,
+  15100893972296404408318843257982738533510924445356633582843451963468716791269542522083226772729336834468870455234473149755306472413617274013791483249014366752952029811022918414646368849231958321181983800939331088243214820840715050596027940170791661696,
+  15440043487629339487897481047790219490286755440768931213189513675811435740102629950037807821587374078623667799124888490445526037770453666183592613922917028535480986613835976045644541978657187982340692756768726752959205959886603315011448824587207069920,
+  6357631154303613063573062031724910825466943847479640256103871545103841791359271164458612947362718246108152745530564040656850020655342412247616897716496439770515526312376543244406874928808459396594383243644954460078809321794] 13 n
 
-private def dataTree : T3 := (.node (.node (.node (.node subT0 subT8) (.node subT4 subT12)) (.node (.node subT2 subT10) (.node subT6 subT14))) (.node (.node (.node subT1 subT9) (.node subT5 subT13)) (.node (.node subT3 subT11) (.node subT7 subT15))))
+private def counts (n : ℕ) : ℕ := lookup #[
+  11752884215213525000391153810273931908904078242339560970560540340075995975962913000811475699491275762288699377384066312057504400387651737310722711650180044401512636657895014977324042719327030948875090678599378696301453496142532608,
+  23884893727697696040796935309503691928057604080088991865814752190746546580092343733766881436719280290109414918113067022375059744892780187724351145559414198906125307397684798571562907043548534969212881491442446185842131808907558944,
+  36395935954967860872096995048833244941040952683484974162876404120420137584102293690529711740732274479463052181037021470625613433085984414187885184482955152853518245792847354185690312982396156553119925460974160109643671476443021376,
+  48528038027333543879634247387638669530065979554579045691425195881338902037554690822523347689956189273936188118100128612242984220215333055999897647982146262796026893171648669814891819194382549909894179491290583595614317952270471264,
+  60280829705268702581262052534057844491919450165704605612160058931042768902492778404924805815895723914453073604314628997913779450796665032993423809539090519840100429263549382793073303344364067261057028146842417106844390247029547137,
+  72033806457771627879447856248365205112481771038106801326102578157250855995672449141318427132318167385571901781831092562493365083828693535301038676501343630859323155520249638293065688578493968889880665492791419921402207080567931040,
+  84544848730231530356076465604051634642274289726867352792106954967067786938949545289105218198699266406080672042214401012270578018207001561801436337624382172909593927316740686589107410447137926842788880944639000784702172794679193791,
+  96676858242715702743076957655961168013870394360030526445395163281592142946071531028369699151886390774880974600321827138814015109256557841992466714793480301043398964723898133624755492949023422480981877516920033369943790052642259168,
+  108429742457934746089907391659459306705370192641234773222788013651288160135284014678320597234199071076654407751359587621336308395536874591558985761895387057011791821880630129579892799756158805061344381046948584828186690823467827456,
+  121320002542357066234177371701794558203708565317829596635626932696972740337283500539616488941078637619409039319509595209011743930083603885741493902586476241885182709390505758082852684350007411505761021086949207780856347291513123103,
+  133452104614722750588638173311230056682267200149471189847585305385557913888436439914587606451599328156637845393295356300450803182972907941693528111586152072766331184497251678315353879188527344763353738654153232106800596162320798016,
+  145584021589923039677359746342499658450272356463479711228089740590519841451970259737130576040232984357386430310840983319820296006846165356096101060308191751562099200884937594970606381377151932931814479304895460907487704463583875424,
+  158095156399672342451454166825463477826986461388569637716422284034306841402641795389362098990098051336364535838270336446793450326421150815802843782036434339459984909379272006180594439951344521044276124122129011272503166737675981184,
+  170227258472038025458991338881369207363483701192610890839903824492367537243783411597297685332239118496398995299471466546801566263035975106998610724876237996919499127428192407260902086028340299736475965456317708547035902664179851682,
+  182359267961930086175997412707542941154491052290178835536706671756713145287862713468694946102668823114863036219379145425049222967389139897965861900222241738557293813736276970926226181395205454243959524000009673079764719232777724354,
+  194491277474414258562997985042352169578900235780643070098042874083380178495063916962795338551259535368262957217747705469575711894164164752997606882678489449772071685736730749437916481409915386546040892276851085578359442788073742817,
+  206623287009490543966916685380544845915476782269824744634979668174704348575057982069897172374081952324362960454373753729706367197342490588616037211332810558623332362296972098893948379243259632114332233103602010005259728126411284993,
+  219134421796647735071016446847860377945937076559016144759020599814960042814230466880312763732548501166456492548755291979053211283351602561640868325394284878547111607177024284915718408460507207017332944851306473339430360866183324194,
+  231266338771842507160551368601600860956108850324437902957516144901907402125588450040883264547836343766894281851193290760339373881900319879981221051785394557066262029806184366851849166517647810112712428876132985000164504019686142530,
+  243398440821610562846159698694610206961028502879580139295308486571566930108941780377180840397570265206582577572161052344327825571726717307675442033726669329436690746276609319716989461291810943205067989611043191661651620700315071075,
+  255530357796805334935365781671594651106463689902597065907846918482730306584040146927355344532939693647424957681318884893354985006069289026536210134932622453418341386435336059262455976477307124299307130915581131524839529512878748291,
+  268041492583962526039794381896065904693012915236504348216755040184865471688455673523392231428531314578885855380969144247672363960666710609258940351205055187971230481733325269731943269192127108150383085053267268739511596099631198883,
+  280173594656328210393926344748350466849200480962682033884593035036293339700373808399925947068986688020251184345260974100270022501395232060292016326200408561860791073710694850290084667846032995016518544097894005632498582824847946435,
+  292684729488675140490278365668457124625062350812699054305784197190194830766312536448017324990608818596274009807707014944410783501180145948297879269471103172815328926703924595455642061057448354544708970173429584655195547763588612836,
+  304816646418680173587561027969401697824099485240318592390879192717748431148183646425572747064867205254556068329701216422216101138100370875595715145458048608180825130748411164923279133176291816820352808572684370705379802432123458309,
+  316190497919113225836686765345167595369533985872304732825178070629433484378199943458368340727428546041712789181974115587895301415143255145449858897696136056997289490052290212958519247226645374679984440421049740758246850559432868644,
+  328701540168981016643320876231404812686305875085909671880194958327994243372269682429262345750577811792077800145181682018740988936888195417088778221514448138436971310992862771804748744781272004798618813315922894840714979555031659331,
+  340454516921483941941835438439568514782251802543657213996265165389150082951790626854920351366715622891341625788472279128608768202520621754649624121195381339810292631207147442147293817690326316033948954569240939422850023801323139939,
+  352586526433968114329164849531533463594479827160314846012780278256915568539846600233451471318240186829362885112715946157162133746978640321940345124064203161271541540909163706965702099433988337210284902938834678890971691467838862211,
+  365097568683835905135470121641024212514236145266261862139396476574405005091679448246403838224057572239172555891497199625974868555371887742355798011334233614737273141345767222804599068348898733656551584899979804414608475517280203683,
+  376471420161676844368006569770557597301319109581867581293829193558961241667305695784972911803099187834106618064004066422729485331962619256702432907656479074523764653884064924807643739972629207606122124238628753742029501405039702979,
+  387845179102222868997737734339049417689337466252802018230148052043968453475639751828074393691601730606701609089581028491978022789527889769384951385032814631273548972987174522938231117641230179152595745808180770871632967378061370337,
+  400735346626758162869207932390094528360300336638704470703339951702191666460310963745792880305969534930314298477856022449078854660693750509209797511085180507329210319518011030799922637984503685594686171724862639623548532881904108544,
+  412867448699129362875931916289333553161959776739451390010697800913493556593393232806561996976653656641226999128680939453934154764677315215050029291894145782734293966749951219292491512384694906121193477879512230270922935548183192609,
+  425378490948991636683708054108988728844017815781969868697980084898757050430854643988506649913374340219355401871798607154731582095071411323184653104513790014293540033157994187954724420721719239562354324833757104717019359019662586946,
+  437131467746689817973003929796470184047717130003702986039579579731352718275109127266587765164551287439945333558795545189891309148472495138088328921563504091463924073112272287133118282866044839906324626163602689461224100222120375394,
+  449642509973959981457709198739420904441010083050642975014216865211604539000827816971294475839178330585647309128430735678757630403296840823035192372102852335186379981184319338448805081602963985650362303980596391504904442198526272642,
+  461774519486444153844709771054634599622504674637391275760602559459911146126242874723655690991764122938522075421264739272920223511902702955227441240713184398679226746475049007307112191286445066816769005839471624286124631585081402530,
+  473527403701663195844287736727842146441758649493537149645306093064901709278937667040283587584707909207658864296027892587171052850060962695709248296423257531614686115984612649657689156363909764393894775884145114590011536620496102594,
+  485659505796626507521006219076925282082343082448066709232620729683254334343333522888171846078206396068474136606086600227520935291065620911171052611133309070863226401428997746373666593130048440986818952978737067987282204195298354401,
+  497791515309110681254601582188522595117531153686443359622639835272773754545910451028607484752796883459417713767022117719025297965258561604505663627679547301376885270181958222711586955428860048102114945781506829520836087869541983490,
+  510302557536380843392383221538738126717749607937474582190310791614389387593201405403940249189207127119256727174013407730287376678007502841159677886130973394634740578609117201799409686653121236364420377354158395649508817151317910818,
+  522434659631344156415696494703795628220938958751853490205839569695345986492209276229119859096255969161231475832844757459432012515940989619322627048870685359516564487554071366595874947759826840831656139274679228489420275783375791426,
+  534566669143828328802697067019014108636436634433778295775690595376488070792105755594673174057171912492818412018330167770182172214012115404328376099611746978492757799943367566640574445576612048128210328154211718910567493052640150883,
+  546698586073833361900308568057509298512657211301085375321039923549982418616647141722891980189036155203222120682623286238918594666855627044368852124485207680708727771806242508096754574245377063664640682921465068310867560214218421635,
+  558451470289052402553620581691488947866036617249119442025467772391633013070783704141392932419501767473055277840105169873663024958288276212499041543570581438370438505598891118634536101295089191138844206548441943547831707108667700642,
+  29439673565499672498107097420582451050536777190857551720808062925763850986235155003349802199703281015030711204192515613970354444120002374025412352425396353196370540631512254517163203113440823640110864803265] 12 n
 
-private abbrev QState := List ℕ × List ℕ × List ℕ × ℕ
+private def heights (n : ℕ) : ℕ := lookup #[
+  46316835694814145058315266337664050578445411725629613611700601178621277769984,
+  54036308310747557863914652888361911613936940215751752124006715507395191531110,
+  54036308310747557864333126337387690331525992843965596551746872537026127165303,
+  61755780926568637559237858671300217521742573978479463577446280743356036773751,
+  61755780926568637559237858671300217521743991821674967487710711470887002474632,
+  61755780926568637559237858671300217521743991821674967487710711470887002474632,
+  68992786503900899773211045234343211762573365863277502740176810471381573077128,
+  69475253542389717254142591005212744711961990799384338423674550404747877783961,
+  69475253542389717254142591005212744711961990799384338423674550404747877783961,
+  69475253542389717254142591005212744711961990799384338423674550404747877783961,
+  69475253542389717254142591005212744711961990799384338423674550404747877783961,
+  69475253542389717254142591005212744711961990799384338423674550404747877783961,
+  69475253542389717254142591005212744711961990799384338423674550404747877783961,
+  77194725698094373829676404176808214417044959613686444548279285661107138173337,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  77194726158210796949047323339125271902179989777093709359638389338608753093290,
+  84914198774031876643925901082473687922548672965539715018868468458117694925482,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  84914198774031876643952055673037799092397988754803080295602228272469628402619,
+  316330040894567506924092977021030333237342494557809383778282360257467] 4 n
 
-private def initQ : QState := ([2, 1], [2], [], 2)
+private def symbol (n : ℕ) := if n%2 = 0 then 1 else 2
+private def word (k : ℕ) := (List.range k).map letters
 
-private def stepQ (q : QState) : QState :=
-  let (doneRev, front, backRev, i) := q
-  let val := if i % 2 = 0 then 1 else 2
-  let fb := match front with
-    | [] => (backRev.reverse, [])
-    | _ => (front, backRev)
-  match fb.1 with
-  | [] => (1 :: doneRev, [], [val], i + 1)
-  | x :: xs => (x :: doneRev, xs, List.replicate x val ++ fb.2, i + 1)
+private theorem word_succ (k : ℕ) : word (k+1) = word k ++ [letters k] := by
+  simp [word, List.range_succ]
 
-private def qInv (q : QState) : Prop :=
-  q.1.length = q.2.2.2 ∧ (q.2.1 ≠ [] ∨ q.2.2.1 ≠ []) ∧
-    (∀ z ∈ q.1, 1 ≤ z) ∧ (∀ z ∈ q.2.1, 1 ≤ z) ∧ (∀ z ∈ q.2.2.1, 1 ≤ z)
+private def Law (n : ℕ) : Prop :=
+  n+3 ≤ sizes n ∧ n+4 ≤ sizes (n+1) ∧
+  ((letters (n+2) = 1 ∧ sizes (n+1) = sizes n+1 ∧ letters (sizes n) = symbol n) ∨
+   (letters (n+2) = 2 ∧ sizes (n+1) = sizes n+2 ∧ letters (sizes n) = symbol n ∧
+     letters (sizes n+1) = symbol n)) ∧
+  counts (n+1) = counts n + (if letters n = 1 then 1 else 0) ∧
+  (1 ≤ n → 1 ≤ counts (n+1) ∧ counts (n+1) < n+1 ∧ heights (n+1) = heights (counts (n+1))+1 ∧
+     (heights (n+1) = Nat.log 2 (n+1) ∨ heights (n+1) = Nat.log 2 (n+1)+1))
 
-private def toPair (q : QState) : List ℕ × ℕ :=
-  (q.1.reverse ++ q.2.1 ++ q.2.2.1.reverse, q.2.2.2)
+private instance (n : ℕ) : Decidable (Law n) := by unfold Law; infer_instance
+private def Block (i : Fin 60) := ∀ j : Fin 50, Law (50*i.val+j.val)
+private theorem block0 : Block 0 := by unfold Block; decide +kernel
+private theorem block1 : Block 1 := by unfold Block; decide +kernel
+private theorem block2 : Block 2 := by unfold Block; decide +kernel
+private theorem block3 : Block 3 := by unfold Block; decide +kernel
+private theorem block4 : Block 4 := by unfold Block; decide +kernel
+private theorem block5 : Block 5 := by unfold Block; decide +kernel
+private theorem block6 : Block 6 := by unfold Block; decide +kernel
+private theorem block7 : Block 7 := by unfold Block; decide +kernel
+private theorem block8 : Block 8 := by unfold Block; decide +kernel
+private theorem block9 : Block 9 := by unfold Block; decide +kernel
+private theorem block10 : Block 10 := by unfold Block; decide +kernel
+private theorem block11 : Block 11 := by unfold Block; decide +kernel
+private theorem block12 : Block 12 := by unfold Block; decide +kernel
+private theorem block13 : Block 13 := by unfold Block; decide +kernel
+private theorem block14 : Block 14 := by unfold Block; decide +kernel
+private theorem block15 : Block 15 := by unfold Block; decide +kernel
+private theorem block16 : Block 16 := by unfold Block; decide +kernel
+private theorem block17 : Block 17 := by unfold Block; decide +kernel
+private theorem block18 : Block 18 := by unfold Block; decide +kernel
+private theorem block19 : Block 19 := by unfold Block; decide +kernel
+private theorem block20 : Block 20 := by unfold Block; decide +kernel
+private theorem block21 : Block 21 := by unfold Block; decide +kernel
+private theorem block22 : Block 22 := by unfold Block; decide +kernel
+private theorem block23 : Block 23 := by unfold Block; decide +kernel
+private theorem block24 : Block 24 := by unfold Block; decide +kernel
+private theorem block25 : Block 25 := by unfold Block; decide +kernel
+private theorem block26 : Block 26 := by unfold Block; decide +kernel
+private theorem block27 : Block 27 := by unfold Block; decide +kernel
+private theorem block28 : Block 28 := by unfold Block; decide +kernel
+private theorem block29 : Block 29 := by unfold Block; decide +kernel
+private theorem block30 : Block 30 := by unfold Block; decide +kernel
+private theorem block31 : Block 31 := by unfold Block; decide +kernel
+private theorem block32 : Block 32 := by unfold Block; decide +kernel
+private theorem block33 : Block 33 := by unfold Block; decide +kernel
+private theorem block34 : Block 34 := by unfold Block; decide +kernel
+private theorem block35 : Block 35 := by unfold Block; decide +kernel
+private theorem block36 : Block 36 := by unfold Block; decide +kernel
+private theorem block37 : Block 37 := by unfold Block; decide +kernel
+private theorem block38 : Block 38 := by unfold Block; decide +kernel
+private theorem block39 : Block 39 := by unfold Block; decide +kernel
+private theorem block40 : Block 40 := by unfold Block; decide +kernel
+private theorem block41 : Block 41 := by unfold Block; decide +kernel
+private theorem block42 : Block 42 := by unfold Block; decide +kernel
+private theorem block43 : Block 43 := by unfold Block; decide +kernel
+private theorem block44 : Block 44 := by unfold Block; decide +kernel
+private theorem block45 : Block 45 := by unfold Block; decide +kernel
+private theorem block46 : Block 46 := by unfold Block; decide +kernel
+private theorem block47 : Block 47 := by unfold Block; decide +kernel
+private theorem block48 : Block 48 := by unfold Block; decide +kernel
+private theorem block49 : Block 49 := by unfold Block; decide +kernel
+private theorem block50 : Block 50 := by unfold Block; decide +kernel
+private theorem block51 : Block 51 := by unfold Block; decide +kernel
+private theorem block52 : Block 52 := by unfold Block; decide +kernel
+private theorem block53 : Block 53 := by unfold Block; decide +kernel
+private theorem block54 : Block 54 := by unfold Block; decide +kernel
+private theorem block55 : Block 55 := by unfold Block; decide +kernel
+private theorem block56 : Block 56 := by unfold Block; decide +kernel
+private theorem block57 : Block 57 := by unfold Block; decide +kernel
+private theorem block58 : Block 58 := by unfold Block; decide +kernel
+private theorem block59 : Block 59 := by unfold Block; decide +kernel
+private theorem blocks (i : Fin 60) : Block i := by
+  fin_cases i
+  · exact block0
+  · exact block1
+  · exact block2
+  · exact block3
+  · exact block4
+  · exact block5
+  · exact block6
+  · exact block7
+  · exact block8
+  · exact block9
+  · exact block10
+  · exact block11
+  · exact block12
+  · exact block13
+  · exact block14
+  · exact block15
+  · exact block16
+  · exact block17
+  · exact block18
+  · exact block19
+  · exact block20
+  · exact block21
+  · exact block22
+  · exact block23
+  · exact block24
+  · exact block25
+  · exact block26
+  · exact block27
+  · exact block28
+  · exact block29
+  · exact block30
+  · exact block31
+  · exact block32
+  · exact block33
+  · exact block34
+  · exact block35
+  · exact block36
+  · exact block37
+  · exact block38
+  · exact block39
+  · exact block40
+  · exact block41
+  · exact block42
+  · exact block43
+  · exact block44
+  · exact block45
+  · exact block46
+  · exact block47
+  · exact block48
+  · exact block49
+  · exact block50
+  · exact block51
+  · exact block52
+  · exact block53
+  · exact block54
+  · exact block55
+  · exact block56
+  · exact block57
+  · exact block58
+  · exact block59
 
-private lemma qInv_init : qInv initQ := by
-  refine ⟨rfl, Or.inl (by decide), ?_, ?_, ?_⟩ <;> intro z hz <;> simp [initQ] at hz <;> omega
+private theorem law (n : ℕ) (hn : n < 3000) : Law n := by
+  let i : Fin 60 := ⟨n/50, by omega⟩
+  let j : Fin 50 := ⟨n%50, by omega⟩
+  have e : 50*i.val+j.val = n := Nat.div_add_mod _ _
+  exact e ▸ blocks i j
 
-private lemma stepQ_spec (q : QState) (hq : qInv q) :
-    qInv (stepQ q) ∧ toPair (stepQ q) = kolStep (toPair q) := by
-  rcases q with ⟨doneRev, front, backRev, i⟩
-  rcases hq with ⟨hlen, hne, hdpos, hfpos, hbpos⟩
-  dsimp only at hlen hne hdpos hfpos hbpos
-  have step_with : ∀ (x : ℕ) (xs br : List ℕ),
-      front ++ backRev.reverse = x :: xs ++ br.reverse →
-      1 ≤ x → (∀ z ∈ xs, 1 ≤ z) → (∀ z ∈ br, 1 ≤ z) →
-      qInv (x :: doneRev, xs, List.replicate x (if i % 2 = 0 then 1 else 2) ++ br, i + 1) ∧
-      toPair (x :: doneRev, xs, List.replicate x (if i % 2 = 0 then 1 else 2) ++ br, i + 1) =
-        kolStep (toPair (doneRev, front, backRev, i)) := by
-    intro x xs br hfb hx1 hxs hbr
-    have hval1 : 1 ≤ (if i % 2 = 0 then 1 else 2) := by split_ifs <;> omega
-    have hrep_ne : List.replicate x (if i % 2 = 0 then 1 else 2) ≠ [] := by
-      intro h
-      have := congrArg List.length h
-      simp at this
-      omega
-    refine ⟨⟨?_, Or.inr (List.append_ne_nil_of_left_ne_nil hrep_ne _), ?_, hxs, ?_⟩, ?_⟩
-    · simp; omega
-    · intro z hz
-      simp only [List.mem_cons] at hz
-      rcases hz with rfl | hz
-      · exact hx1
-      · exact hdpos z hz
-    · intro z hz
-      simp only [List.mem_append, List.mem_replicate] at hz
-      rcases hz with ⟨_, rfl⟩ | hz
-      · exact hval1
-      · exact hbr z hz
-    · simp only [toPair, kolStep, List.reverse_cons, List.reverse_append, List.reverse_replicate]
-      have hlen_rev : doneRev.reverse.length = i := by simp [hlen]
-      have hlist : doneRev.reverse ++ front ++ backRev.reverse =
-          doneRev.reverse ++ (x :: xs ++ br.reverse) := by
-        simp only [List.append_assoc, hfb]
-      have hget : (doneRev.reverse ++ front ++ backRev.reverse).getD i 1 = x := by
-        rw [hlist]
-        have hi : i < (doneRev.reverse ++ (x :: xs ++ br.reverse)).length := by
-          simp [hlen_rev]
-        rw [List.getD_eq_getElem _ _ hi, List.getElem_append_right (by omega)]
-        simp [hlen_rev]
-      rw [hget]
-      ext1
-      · rw [hlist]
-        simp [List.append_assoc]
-        exact Or.inr rfl
-      · rfl
-  cases front with
-  | nil =>
-      have hb_ne : backRev ≠ [] := Or.resolve_left hne (by decide)
-      have hrev_ne : backRev.reverse ≠ [] := by simpa using hb_ne
-      cases hbr : backRev.reverse with
-      | nil => exact absurd hbr hrev_ne
-      | cons x xs =>
-          have hx_mem : x ∈ backRev := by
-            rw [← List.mem_reverse, hbr]
-            exact List.mem_cons_self
-          have hxs_mem : ∀ z ∈ xs, 1 ≤ z := fun z hz => by
-            apply hbpos
-            rw [← List.mem_reverse, hbr]
-            exact List.mem_cons_of_mem x hz
-          simpa [stepQ, hbr] using step_with x xs [] (by simp [hbr]) (hbpos x hx_mem) hxs_mem
-            (fun _ h => by simp at h)
-  | cons x xs =>
-      have hx1 : 1 ≤ x := hfpos x List.mem_cons_self
-      have hxs : ∀ z ∈ xs, 1 ≤ z := fun z hz => hfpos z (List.mem_cons_of_mem x hz)
-      simpa [stepQ] using step_with x xs backRev (by simp) hx1 hxs hbpos
+private theorem word_get (l j d : ℕ) (h : j < l) : (word l).getD j d = letters j := by
+  have hj : j < (word l).length := by simpa [word] using h
+  rw [List.getD_eq_getElem (word l) d hj]
+  simp [word]
 
-private lemma stepQ_iter_spec (m : ℕ) :
-    qInv (stepQ^[m] initQ) ∧ toPair (stepQ^[m] initQ) = kolStep^[m] ([1, 2, 2], 2) := by
-  induction m with
-  | zero => exact ⟨qInv_init, rfl⟩
-  | succ m ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      have h := stepQ_spec (stepQ^[m] initQ) ih.1
-      refine ⟨h.1, ?_⟩
-      rw [h.2, ih.2]
-
-private lemma kolStep_prefix (s : List ℕ × ℕ) : s.1 <+: (kolStep s).1 :=
-  ⟨List.replicate (s.1.getD s.2 1) (if s.2 % 2 = 0 then 1 else 2), rfl⟩
-
-private lemma kolStep_all_pos (s : List ℕ × ℕ) (hs : ∀ x ∈ s.1, 1 ≤ x) :
-    ∀ x ∈ (kolStep s).1, 1 ≤ x := by
-  intro x hx
-  simp only [kolStep, List.mem_append, List.mem_replicate] at hx
-  rcases hx with hx | ⟨_, rfl⟩
-  · exact hs x hx
-  · split_ifs <;> omega
-
-private lemma kolStep_len_succ (s : List ℕ × ℕ) (hs : ∀ x ∈ s.1, 1 ≤ x) :
-    s.1.length + 1 ≤ (kolStep s).1.length := by
-  simp only [kolStep, List.length_append, List.length_replicate]
-  have hpos : 1 ≤ s.1.getD s.2 1 := by
-    by_cases hlt : s.2 < s.1.length
-    · rw [List.getD_eq_getElem _ _ hlt]
-      exact hs _ (List.getElem_mem hlt)
-    · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hlt)]
-  omega
-
-private lemma kolStep_iter_prefix (d : ℕ) (s : List ℕ × ℕ) :
-    s.1 <+: (kolStep^[d] s).1 := by
-  induction d generalizing s with
-  | zero => exact List.prefix_rfl
-  | succ d ih =>
-      rw [Function.iterate_succ_apply]
-      exact (kolStep_prefix s).trans (ih (kolStep s))
-
-private lemma kolList_prefix {m n : ℕ} (hmn : m ≤ n) : kolList m <+: kolList n := by
-  rw [kolList, kolList, show n = (n - m) + m by omega, Function.iterate_add_apply]
-  exact kolStep_iter_prefix (n - m) (kolStep^[m] ([1, 2, 2], 2))
-
-private lemma kolList_len (m : ℕ) : m + 3 ≤ (kolList m).length := by
-  suffices h : m + 3 ≤ (kolStep^[m] ([1, 2, 2], 2)).1.length ∧
-      ∀ x ∈ (kolStep^[m] ([1, 2, 2], 2)).1, 1 ≤ x from h.1
-  induction m with
-  | zero =>
-      refine ⟨by decide, ?_⟩
-      intro x hx
-      simp only [Function.iterate_zero, id_eq, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl <;> decide
-  | succ m ih =>
-      rw [Function.iterate_succ_apply']
-      refine ⟨?_, kolStep_all_pos _ ih.2⟩
-      have h1 := kolStep_len_succ _ ih.2
-      omega
-
-private lemma getD_eq_of_prefix {L₁ L₂ : List ℕ} (h : L₁ <+: L₂) {i : ℕ} (hi : i < L₁.length)
-    (d : ℕ) : L₁.getD i d = L₂.getD i d := by
-  rcases h with ⟨t, rfl⟩
-  have hi2 : i < (L₁ ++ t).length := by simp; omega
-  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi2, List.getElem_append_left hi]
-
-private def checkKolList : ℕ → List ℕ → Bool
-  | i, [] => i == 3000
-  | i, x :: xs => (tget dataTree i).1 == x && checkKolList (i + 1) xs
-
-private lemma checkKolList_sound (i : ℕ) (xs : List ℕ) (hok : checkKolList i xs = true) :
-    i + xs.length = 3000 ∧ ∀ j < xs.length, (tget dataTree (i + j)).1 = xs.getD j 0 := by
-  induction xs generalizing i with
-  | nil =>
-      simp only [checkKolList, beq_iff_eq] at hok
-      refine ⟨by simpa using hok, fun j hj => by simp at hj⟩
-  | cons x xs ih =>
-      simp only [checkKolList, Bool.and_eq_true, beq_iff_eq] at hok
-      obtain ⟨hlen, hget⟩ := ih (i + 1) hok.2
-      refine ⟨by simp; omega, ?_⟩
-      intro j hj
-      cases j with
-      | zero => simpa using hok.1
-      | succ j =>
-          have hj' : j < xs.length := by simpa using hj
-          rw [show i + (j + 1) = (i + 1) + j by omega, List.getD_cons_succ]
-          exact hget j hj'
-
-private lemma checkKol_ok :
-    checkKolList 0 ((toPair (stepQ^[2050] initQ)).1.take 3000) = true := by
-  decide +kernel
-
-private lemma kol_eq_tree {k : ℕ} (hk1 : 1 ≤ k) (hk3000 : k ≤ 3000) :
-    kol k = (tget dataTree (k - 1)).1 := by
-  have h2050 : (toPair (stepQ^[2050] initQ)).1 = kolList 2050 :=
-    congrArg Prod.fst (stepQ_iter_spec 2050).2
-  obtain ⟨hlen_take, hget_take⟩ := checkKolList_sound 0 _ checkKol_ok
-  rw [h2050] at hlen_take hget_take
-  have hlen2050 : 3000 ≤ (kolList 2050).length := by
-    rw [List.length_take] at hlen_take
-    omega
-  have htake_get := hget_take (k - 1) (by omega)
-  simp only [Nat.zero_add] at htake_get
-  have hpref_take : ((kolList 2050).take 3000).getD (k - 1) 0 = (kolList 2050).getD (k - 1) 0 :=
-    getD_eq_of_prefix (List.take_prefix 3000 (kolList 2050)) (by omega) 0
-  rw [htake_get, hpref_take, kol]
-  rcases le_total k 2050 with hle | hge
-  · exact getD_eq_of_prefix (kolList_prefix hle) (by have := kolList_len k; omega) 0
-  · exact (getD_eq_of_prefix (kolList_prefix hge) (by omega) 0).symm
-
-private def checkPrefTree : Bool :=
-  (tget dataTree 0).2.1 == 0 &&
-  (List.range 3000).all fun n =>
-    (tget dataTree (n + 1)).2.1 ==
-      (tget dataTree n).2.1 + (if (tget dataTree n).1 == 1 then 1 else 0)
-
-private lemma checkPrefTree_ok : checkPrefTree = true := by
-  decide +kernel
-
-private lemma A156077_eq_tree {n : ℕ} (hn : n ≤ 3000) : A156077 n = (tget dataTree n).2.1 := by
+private theorem prefix_eq (n : ℕ) (hn : n ≤ 3000) :
+    (kolStep^[n]) ([1,2,2],2) = (word (sizes n), n+2) := by
   induction n with
-  | zero =>
-      have h0 : (tget dataTree 0).2.1 = 0 := by decide +kernel
-      simp [A156077, h0]
+  | zero => decide +kernel
   | succ n ih =>
-      have ihn := ih (by omega)
-      have hIcc : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) := by
-        ext x
-        simp only [Finset.mem_Icc, Finset.mem_insert]
-        omega
-      have hnot : n + 1 ∉ Finset.Icc 1 n := by simp
-      have hstep : A156077 (n + 1) = A156077 n + (if kol (n + 1) = 1 then 1 else 0) := by
-        simp only [A156077, hIcc, Finset.filter_insert]
-        by_cases h1 : kol (n + 1) = 1
-        · rw [if_pos h1, Finset.card_insert_of_notMem (by simp [hnot]), if_pos h1]
-        · rw [if_neg h1, if_neg h1, Nat.add_zero]
-      have hok := List.all_eq_true.mp (Bool.and_eq_true_iff.mp checkPrefTree_ok).2 n
-        (List.mem_range.mpr (by omega))
-      simp only [beq_iff_eq] at hok
-      have hkol : kol (n + 1) = (tget dataTree n).1 := kol_eq_tree (by omega) hn
-      rw [hstep, ihn, hkol, hok]
+    obtain ⟨hs,-,hrun,-⟩ := law n (by omega)
+    rw [Function.iterate_succ_apply', ih (by omega)]
+    apply Prod.ext
+    · change word (sizes n) ++ List.replicate ((word (sizes n)).getD (n+2) 1)
+         (if (n+2)%2=0 then 1 else 2) = word (sizes (n+1))
+      have he : (if (n+2)%2=0 then 1 else 2) = symbol n := by simp [symbol, Nat.add_mod]
+      rw [word_get _ _ _ (by omega),he]
+      rcases hrun with ⟨hr,hl,ha⟩ | ⟨hr,hl,ha,hb⟩
+      · rw [hr,hl,word_succ,ha]; rfl
+      · rw [hr,hl,word_succ (sizes n+1),word_succ (sizes n),ha,hb]
+        simp [List.append_assoc]
+    · rfl
 
-private def checkAnsSlice (start len : ℕ) : Bool :=
-  (List.range len).all fun i =>
-    let n := start + i
-    let p := (tget dataTree n).2.1
-    let a := (tget dataTree n).2.2
-    decide (1 ≤ p ∧ p < n) &&
-      (if p == 1 then a == 1 else a == 1 + (tget dataTree p).2.2) &&
-      (a == Nat.log 2 n || a == Nat.log 2 n + 1)
+private theorem kol_succ (n : ℕ) (hn : n < 3000) : kol (n+1) = letters n := by
+  have h := (law n hn).2.1
+  simp only [kol,kolList,prefix_eq _ (by omega : n+1 ≤ 3000),Nat.add_sub_cancel]
+  exact word_get _ _ _ (by omega)
 
-private lemma chkAns0 : checkAnsSlice 2 500 = true := by decide +kernel
-private lemma chkAns1 : checkAnsSlice 502 500 = true := by decide +kernel
-private lemma chkAns2 : checkAnsSlice 1002 500 = true := by decide +kernel
-private lemma chkAns3 : checkAnsSlice 1502 500 = true := by decide +kernel
-private lemma chkAns4 : checkAnsSlice 2002 500 = true := by decide +kernel
-private lemma chkAns5 : checkAnsSlice 2502 499 = true := by decide +kernel
+private theorem count_eq (n : ℕ) (hn : n ≤ 3000) : A156077 n = counts n := by
+  induction n with
+  | zero => decide +kernel
+  | succ n ih =>
+    have hc := (law n (by omega)).2.2.2.1
+    have hk := kol_succ n (by omega)
+    have prior := ih (by omega)
+    unfold A156077 at prior ⊢
+    rw [← Finset.insert_Icc_right_eq_Icc_add_one (by omega : 1 ≤ n+1), Finset.filter_insert]
+    have hnot : n+1 ∉ (Finset.Icc 1 n).filter (fun k => kol k = 1) := by simp
+    by_cases h : letters n = 1 <;> simp [hk,h,hnot,prior,hc]
 
-private lemma ans_step_props {n : ℕ} (hn2 : 2 ≤ n) (hn3000 : n ≤ 3000) :
-    let p := (tget dataTree n).2.1
-    let a := (tget dataTree n).2.2
-    (1 ≤ p ∧ p < n) ∧
-      (if p = 1 then a = 1 else a = 1 + (tget dataTree p).2.2) ∧
-      (a = Nat.log 2 n ∨ a = Nat.log 2 n + 1) := by
-  have helper : ∀ start len, checkAnsSlice start len = true → start ≤ n → n < start + len →
-      let p := (tget dataTree n).2.1
-      let a := (tget dataTree n).2.2
-      (1 ≤ p ∧ p < n) ∧
-        (if p = 1 then a = 1 else a = 1 + (tget dataTree p).2.2) ∧
-        (a = Nat.log 2 n ∨ a = Nat.log 2 n + 1) := by
-    intro start len hchk hs hlt
-    have hmem := List.all_eq_true.mp hchk (n - start) (List.mem_range.mpr (by omega))
-    simp only [show start + (n - start) = n by omega, Bool.and_eq_true, Bool.or_eq_true,
-      beq_iff_eq, decide_eq_true_eq] at hmem
-    rcases hmem with ⟨⟨hbounds, hrec⟩, hlog⟩
-    refine ⟨hbounds, ?_, hlog⟩
-    by_cases hp1 : (tget dataTree n).2.1 = 1
-    · simp only [hp1, ↓reduceIte, beq_iff_eq] at hrec ⊢
-      exact hrec
-    · simp only [hp1, ↓reduceIte, beq_iff_eq] at hrec ⊢
-      exact hrec
-  by_cases h502 : n < 502
-  · exact helper 2 500 chkAns0 hn2 h502
-  · by_cases h1002 : n < 1002
-    · exact helper 502 500 chkAns1 (by omega) h1002
-    · by_cases h1502 : n < 1502
-      · exact helper 1002 500 chkAns2 (by omega) h1502
-      · by_cases h2002 : n < 2002
-        · exact helper 1502 500 chkAns3 (by omega) h2002
-        · by_cases h2502 : n < 2502
-          · exact helper 2002 500 chkAns4 (by omega) h2502
-          · exact helper 2502 499 chkAns5 (by omega) (by omega)
-
-private lemma ans_iter_spec (n : ℕ) (hn1 : 1 ≤ n) (hn3000 : n ≤ 3000) :
-    1 ≤ (tget dataTree n).2.2 ∧
-      A156077^[(tget dataTree n).2.2] n = 1 ∧
-      ∀ j, 1 ≤ j → j < (tget dataTree n).2.2 → A156077^[j] n ≠ 1 := by
+private theorem first_hit (n : ℕ) (hn : n ≤ 3000) (pos : 1 ≤ n) :
+    IsLeast {j : ℕ | (A156077^[j]) n = 1} (heights n) := by
   induction n using Nat.strong_induction_on with
-  | _ n ih =>
-      rcases eq_or_lt_of_le hn1 with rfl | hn2
-      · have ha1 : (tget dataTree 1).2.2 = 1 := by decide +kernel
-        have hp1 : (tget dataTree 1).2.1 = 1 := by decide +kernel
-        rw [ha1]
-        refine ⟨by decide, ?_, fun j hj1 hj2 => by omega⟩
-        simp [A156077_eq_tree (n := 1) (by decide), hp1]
-      · obtain ⟨⟨hp1, hpn⟩, hrec, _⟩ := ans_step_props hn2 hn3000
-        have hA : A156077 n = (tget dataTree n).2.1 := A156077_eq_tree hn3000
-        by_cases hp_eq1 : (tget dataTree n).2.1 = 1
-        · simp only [hp_eq1, ↓reduceIte] at hrec
-          rw [hrec]
-          refine ⟨by decide, ?_, fun j hj1 hj2 => by omega⟩
-          simp [hA, hp_eq1]
-        · simp only [hp_eq1, ↓reduceIte] at hrec
-          obtain ⟨ih1, iheq, ihne⟩ := ih (tget dataTree n).2.1 hpn hp1 (by omega)
-          rw [hrec]
-          refine ⟨by omega, ?_, ?_⟩
-          · rw [add_comm, Function.iterate_add_apply, Function.iterate_one, hA]
-            exact iheq
-          · intro j hj1 hjlt
-            cases j with
-            | zero => omega
-            | succ j =>
-                rw [Function.iterate_add_apply, Function.iterate_one, hA]
-                by_cases hj0 : j = 0
-                · subst hj0
-                  simpa using hp_eq1
-                · exact ihne j (by omega) (by omega)
+  | h n ih =>
+    by_cases small : n = 1
+    · subst n
+      have hz : heights 1 = 0 := by decide +kernel
+      rw [hz]
+      exact ⟨rfl,fun _ _ => Nat.zero_le _⟩
+    · obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+      obtain ⟨hpos,hlt,hh,-⟩ := (law m (by omega)).2.2.2.2 (by omega)
+      have hc := count_eq (m+1) hn
+      obtain ⟨hit,earliest⟩ := ih _ hlt (by omega) hpos
+      rw [hh]
+      constructor
+      · change (A156077^[heights (counts (m+1))+1]) (m+1) = 1
+        rw [Function.iterate_succ_apply,hc]
+        exact hit
+      · intro j hj
+        cases j with
+        | zero => exact False.elim (small hj)
+        | succ j =>
+          change (A156077^[j+1]) (m+1) = 1 at hj
+          rw [Function.iterate_succ_apply,hc] at hj
+          exact Nat.succ_le_succ (earliest hj)
+
+private theorem value_of_least {n k : ℕ} (h : IsLeast {j : ℕ | 0 < j ∧ (A156077^[j]) n = 1} k) :
+    A186188 n = k :=
+  le_antisymm (Nat.sInf_le h.1) (h.2 (Nat.sInf_mem ⟨k,h.1⟩))
 
 theorem OMA.solution : OMA.R_oeis_a186188_R1.H1 := by
-  intro n hn1 hn3000
-  obtain ⟨ha_pos, ha_eq, ha_min⟩ := ans_iter_spec n hn1 hn3000
-  have hA186 : A186188 n = (tget dataTree n).2.2 := by
-    apply le_antisymm
-    · exact Nat.sInf_le ⟨ha_pos, ha_eq⟩
-    · refine le_csInf ⟨(tget dataTree n).2.2, ha_pos, ha_eq⟩ ?_
-      intro j ⟨hj_pos, hj_eq⟩
-      by_contra hlt
-      exact ha_min j hj_pos (Nat.lt_of_not_ge hlt) hj_eq
-  rw [hA186]
-  rcases eq_or_lt_of_le hn1 with rfl | hn2
-  · decide +kernel
-  · exact (ans_step_props hn2 hn3000).2.2
+  intro n hn hmax
+  by_cases h1 : n = 1
+  · subst n
+    have hc : A156077 1 = 1 := (count_eq 1 (by decide)).trans (by decide +kernel)
+    have eq : A186188 1 = 1 := value_of_least ⟨⟨by decide,hc⟩, fun _ hj => hj.1⟩
+    rw [eq]
+    right
+    decide
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+    obtain ⟨-,-,hh,hlog⟩ := (law m (by omega)).2.2.2.2 (by omega)
+    obtain ⟨hit,earliest⟩ := first_hit (m+1) hmax hn
+    have eq : A186188 (m+1) = heights (m+1) := value_of_least ⟨⟨by omega,hit⟩,fun _ hj => earliest hj.2⟩
+    rw [eq]
+    exact hlog
+
+end
+end

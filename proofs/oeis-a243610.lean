@@ -31,16 +31,12 @@ theorem mem_iff : ∀ n (z : ℤ), z ∈ row n ↔ memB n z = true
     split_ifs with hz
     · rw [← mem_iff (n + 4)]
       constructor
-      · rintro (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
-        · simpa using hx
-        · omega
-      · exact fun hx => Or.inl ⟨_, hx, by omega⟩
+      · grind
+      · grind
     · rw [← mem_iff (n + 3)]
       constructor
-      · rintro (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
-        · omega
-        · simpa using hx
-      · exact fun hx => Or.inr ⟨_, hx, by omega⟩
+      · grind
+      · grind
 
 theorem bound (n : ℕ) : ∀ z ∈ row n, -(2 : ℤ) ^ n ≤ z ∧ z ≤ 2 ^ n := by
   induction n using row.induct <;> intro z hz

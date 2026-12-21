@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a387160
 
-namespace OMAAuxA387160
 
 open OMA.S_oeis_a387160
 
@@ -75,31 +74,21 @@ lemma inA : InA387160 (3 ^ 2 * 5 ^ 2 * 13 ^ 2 * 29 ^ 2 * 37 ^ 2 * 61) := by
   rw [hsig] at hd hv
   simp only [hp.dvd_mul, or_assoc] at hd
   rcases hd with h | h | h | h | h | h | h | h | h | h | h <;>
-    obtain rfl := (Nat.prime_dvd_prime_iff_eq hp (by norm_num)).mp h
-  · exact hp2 rfl
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hnd (dvdA _ 5 _ (by norm_num) (by norm_num) (by norm_num) np5)
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hv (pv_eq _ _ _ 2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hnd (dvdA _ 29 _ (by norm_num) (by norm_num) (by norm_num) np29)
-  · exact hnd (dvdA _ 29 _ (by norm_num) (by norm_num) (by norm_num) np29)
-  · exact hv (pv_eq _ _ _ 1 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by norm_num) (by norm_num) (by norm_num))
-  · exact hnd (dvdA _ 61 _ (by norm_num) (by norm_num) (by norm_num) np61)
-  · exact hnd (dvdA _ 61 _ (by norm_num) (by norm_num) (by norm_num) np61)
+    obtain rfl := (Nat.prime_dvd_prime_iff_eq hp (by norm_num)).mp h <;>
+    first
+      | exact hp2 rfl
+      | (refine hnd (dvdA _ 5 _ ?_ ?_ ?_ np5) <;> norm_num; done)
+      | (refine hnd (dvdA _ 29 _ ?_ ?_ ?_ np29) <;> norm_num; done)
+      | (refine hnd (dvdA _ 61 _ ?_ ?_ ?_ np61) <;> norm_num; done)
+      | (refine hv (pv_eq _ _ _ 1 ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num; done)
+      | (refine hv (pv_eq _ _ _ 2 ?_ ?_ ?_ ?_ ?_ ?_ ?_) <;> norm_num; done)
 
 lemma inB : InA228058 (3 ^ 2 * 5 ^ 2 * 13 ^ 2 * 29 ^ 2 * 37 ^ 2 * 61) := by
   unfold InA228058
   refine ⟨Nat.odd_iff.mpr (by norm_num), 61, 0, 209235, by norm_num, by norm_num, by norm_num,
     by norm_num, by norm_num⟩
 
-end OMAAuxA387160
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a387160.main) := by
   intro h
-  exact h _ OMAAuxA387160.inA OMAAuxA387160.inB
+  exact h _ inA inB

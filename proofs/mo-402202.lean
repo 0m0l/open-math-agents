@@ -1,37 +1,22 @@
 import OMAStatements.S_mo_402202
-import Mathlib
 
 open CategoryTheory Limits
 
-private theorem covariantEnough (C : Type) [SmallCategory C] :
-    EnoughProjectives (C ⥤ ModuleCat.{0} ℚ) := by
-  classical
-  constructor
-  intro V
-  let A (c : C) : ModuleCat.{0} ℚ := Projective.over (V.obj c)
-  let P (c : C) := (evaluationLeftAdjoint (ModuleCat.{0} ℚ) c).obj (A c)
-  let p (c : C) : P c ⟶ V :=
-    ((evaluationAdjunctionRight (ModuleCat.{0} ℚ) c).homEquiv (A c) V).symm
-      (Projective.π (V.obj c))
-  letI (c : C) : Projective (P c) :=
-    (evaluationAdjunctionRight (ModuleCat.{0} ℚ) c).map_projective (A c) (by
-      dsimp [A]; infer_instance)
-  let q : ∐ P ⟶ V := Sigma.desc p
-  letI : Epi q := (NatTrans.epi_iff_epi_app q).2 (fun c => by
-    let adj := evaluationAdjunctionRight (ModuleCat.{0} ℚ) c
-    have h : adj.unit.app (A c) ≫ (p c).app c = Projective.π (V.obj c) := by
-      have hh := adj.homEquiv_unit (A c) V (p c)
-      change _ = adj.unit.app (A c) ≫ (p c).app c at hh
-      rw [← hh]
-      exact Equiv.apply_symm_apply _ _
-    haveI : Epi ((p c).app c) := epi_of_epi_fac h
-    have hq : (Sigma.ι P c).app c ≫ q.app c = (p c).app c := by
-      simpa only [NatTrans.comp_app] using congrArg (fun f : P c ⟶ V => f.app c)
-        (Sigma.ι_desc p c)
-    exact epi_of_epi_fac hq)
-  exact ⟨⟨∐ P, q⟩⟩
-
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/a6d343af9c0d32aa5637950da6c97ae1b88d4a1a/proofs/mo-402202.lean#L6-L32 (via LTS Wiki)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/a6d343af9c0d32aa5637950da6c97ae1b88d4a1a/proofs/mo-402202.lean#L34-L37 (via LTS Wiki)
+-- Each rational vector space is already projective. At the point of evaluation, the
+-- adjunction unit splits its counit, giving the required pointwise epimorphism.
 theorem OMA.solution : type_of% @OMA.S_mo_402202.main := by
-  intro C inst V
-  letI := covariantEnough C
+  intro C _ V
+  classical
+  let : EnoughProjectives (C ⥤ ModuleCat ℚ) := ⟨fun W => by
+    let adj (c : C) := evaluationAdjunctionRight (ModuleCat.{0} ℚ) c
+    let P (c : C) := (evaluationLeftAdjoint (ModuleCat.{0} ℚ) c).obj (W.obj c)
+    let p (c : C) : P c ⟶ W := (adj c).counit.app W
+    let (c : C) : Projective (P c) := (adj c).map_projective _ inferInstance
+    let q : ∐ P ⟶ W := Sigma.desc p
+    have : Epi q := (NatTrans.epi_iff_epi_app q).2 fun c => by
+      have : Epi ((p c).app c) := epi_of_epi_fac ((adj c).right_triangle_components W)
+      exact epi_of_epi_fac (congrArg (fun f : P c ⟶ W => f.app c) (Sigma.ι_desc p c))
+    exact ⟨⟨∐ P, q⟩⟩⟩
   exact ⟨ProjectiveResolution.of V⟩

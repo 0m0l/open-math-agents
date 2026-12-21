@@ -36,3 +36,21 @@ assert a != b and a.startswith("/v1/capacity?nonce=") and len(a) == len("/v1/cap
 e = lf._with_nonce("/v1/batches/x/events?after=3&wait=20")
 assert e.startswith("/v1/batches/x/events?after=3&wait=20&nonce=")
 print("nonce ok")
+# batch(): order=N sends the files' order keys N, N+1, ... in the order given; no order: none sent (the server's own)
+import tempfile
+sent, real = [], lf.request
+lf.request = lambda m, p, payload=None, timeout=lf.TIMEOUT: sent.append(payload) or {"batch_id": "b"} if m == "POST" else {}
+lf.events = lambda bid, after=0, wait=30: ([{"type": "job.done", "data": {"id": x, "path": x, "state": "done", "result": {"verdict": "accepted"}}}
+                                            for x in (fa, fb)], 1, True)
+with tempfile.TemporaryDirectory() as d:
+    fa, fb = os.path.join(d, "a.lean"), os.path.join(d, "b.lean")
+    for f in (fa, fb):
+        open(f, "w").write("x\n")
+    assert {r["id"] for r in lf.batch([fa, fb], "c" * 40, order=0)} == {fa, fb}
+    assert [f["order"] for f in sent[-1]["files"]] == [0, 1]
+    list(lf.batch([fa, fb], "c" * 40, order=1734700000000000))
+    assert [f["order"] for f in sent[-1]["files"]] == [1734700000000000, 1734700000000001]
+    list(lf.batch([fa], "c" * 40))
+    assert "order" not in sent[-1]["files"][0]
+lf.request = real
+print("batch order ok")

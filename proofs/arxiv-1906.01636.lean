@@ -6,10 +6,7 @@ private theorem int_hom_ext {G : Type*} [Group G] (f g : Multiplicative ℤ →*
     (h : f (Multiplicative.ofAdd 1) = g (Multiplicative.ofAdd 1)) : f = g := by
   apply MonoidHom.ext
   intro z
-  have he : (Multiplicative.ofAdd (1 : ℤ)) ^ z.toAdd = z := by
-    apply (Equiv.refl ℤ).injective
-    change ((Multiplicative.ofAdd (1 : ℤ)) ^ z.toAdd).toAdd = z.toAdd
-    simp
+  have he : (Multiplicative.ofAdd (1 : ℤ)) ^ z.toAdd = z := by aesop
   rw [← he, map_zpow, map_zpow, h]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
@@ -29,11 +26,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
       · intro hf u v _
         obtain ⟨x, hx⟩ := hf (v (Multiplicative.ofAdd 1))
         refine ⟨zpowersHom G x, ?_, ?_⟩
-        · apply MonoidHom.ext
-          intro u'
-          cases u'
-          simp only [MonoidHom.comp_apply, MonoidHom.one_apply, map_one]
-          exact (show u (1 : PUnit) = 1 from map_one u).symm
+        · ext u'
+          simpa using (show u (1 : PUnit) = 1 from map_one u).symm
         · apply int_hom_ext
           simpa using hx
     · constructor
@@ -52,11 +46,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
           intro z
           apply hi
           simpa using (DFunLike.congr_fun he z).symm
-        · apply MonoidHom.ext
-          intro z
-          cases z
-          simp only [MonoidHom.comp_apply, MonoidHom.one_apply, map_one]
-          exact (show v (1 : PUnit) = 1 from map_one v).symm
+        · ext z
+          simpa using (show v (1 : PUnit) = 1 from map_one v).symm
   · intro G _
     constructor
     · intro h x y
@@ -74,4 +65,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1906_01636.main := by
       let : CommGroup G := { ‹Group G› with mul_comm := h }
       intro u v _
       refine ⟨Abelianization.lift u, ?_, MonoidHom.ext fun _ => Subsingleton.elim _ _⟩
-      exact MonoidHom.ext fun z => Abelianization.lift_apply_of u z
+      rfl

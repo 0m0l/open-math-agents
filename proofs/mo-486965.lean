@@ -36,9 +36,7 @@ theorem OMA.mo486965_universal (D : Finset ℤ) (a : ℤ → Option Bool) :
   obtain ⟨B, hB⟩ : ∃ B : ℕ, ∀ i ∈ D, -(B : ℤ) ≤ i ∧ i < B := by
     refine ⟨D.sup Int.natAbs + 1, fun i hi => ?_⟩
     have h1 : i.natAbs ≤ D.sup Int.natAbs := Finset.le_sup (f := Int.natAbs) hi
-    have h3 : |i| ≤ ((D.sup Int.natAbs : ℕ) : ℤ) := by
-      rw [← Int.natCast_natAbs]
-      exact_mod_cast h1
+    have h3 : |i| ≤ ((D.sup Int.natAbs : ℕ) : ℤ) := by grind
     obtain ⟨h4, h5⟩ := abs_le.mp h3
     push_cast
     constructor <;> linarith
@@ -48,7 +46,7 @@ theorem OMA.mo486965_universal (D : Finset ℤ) (a : ℤ → Option Bool) :
       else (a (-(B : ℤ) + ((t.1 / 2 : ℕ) : ℤ))).getD false := ⟨_, fun _ => rfl⟩
   have hK : 2 ^ (2 * (2 * B)) ≤ Nat.ofBits f := by
     refine Nat.ge_two_pow_of_testBit ?_
-    rw [Nat.testBit_ofBits_lt f _ (by omega), hf, if_pos rfl]
+    simp_all
   have hKL : 2 * B < Nat.ofBits f :=
     lt_of_lt_of_le (Nat.lt_two_pow_self.trans_le (Nat.pow_le_pow_right two_pos (by omega))) hK
   refine ⟨((Nat.ofBits f * Nat.ofBits f : ℕ) : ℤ) + B, fun i hi => ?_⟩
@@ -64,22 +62,8 @@ theorem OMA.mo486965_universal (D : Finset ℤ) (a : ℤ → Option Bool) :
   unfold OMA.mo486965_cN
   have e1 : (2 * j) / 2 = j := by omega
   have e2 : (2 * j + 1) / 2 = j := by omega
-  have b1 : ∀ h : 2 * j < 2 * (2 * B) + 1, f ⟨2 * j, h⟩ = (a i).isSome := by
-    intro h
-    rw [hf]
-    show (if 2 * j = 2 * (2 * B) then true
-      else if 2 * j % 2 = 0 then (a (-(B : ℤ) + ((2 * j / 2 : ℕ) : ℤ))).isSome
-      else (a (-(B : ℤ) + ((2 * j / 2 : ℕ) : ℤ))).getD false) = (a i).isSome
-    rw [if_neg (show ¬ 2 * j = 2 * (2 * B) by omega), if_pos (show 2 * j % 2 = 0 by omega), e1,
-      ← hj]
-  have b2 : ∀ h : 2 * j + 1 < 2 * (2 * B) + 1, f ⟨2 * j + 1, h⟩ = (a i).getD false := by
-    intro h
-    rw [hf]
-    show (if 2 * j + 1 = 2 * (2 * B) then true
-      else if (2 * j + 1) % 2 = 0 then (a (-(B : ℤ) + (((2 * j + 1) / 2 : ℕ) : ℤ))).isSome
-      else (a (-(B : ℤ) + (((2 * j + 1) / 2 : ℕ) : ℤ))).getD false) = (a i).getD false
-    rw [if_neg (show ¬ 2 * j + 1 = 2 * (2 * B) by omega),
-      if_neg (show ¬ (2 * j + 1) % 2 = 0 by omega), e2, ← hj]
+  have b1 : ∀ h : 2 * j < 2 * (2 * B) + 1, f ⟨2 * j, h⟩ = (a i).isSome := by grind
+  have b2 : ∀ h : 2 * j + 1 < 2 * (2 * B) + 1, f ⟨2 * j + 1, h⟩ = (a i).getD false := by grind
   rw [Nat.sqrt_add_eq (Nat.ofBits f) (by omega), Nat.add_sub_cancel_left,
     Nat.testBit_ofBits_lt f _ (by omega : 2 * j < 2 * (2 * B) + 1),
     Nat.testBit_ofBits_lt f _ (by omega : 2 * j + 1 < 2 * (2 * B) + 1), b1, b2]
@@ -107,12 +91,11 @@ theorem OMA.mo486965_basis :
       by_cases h : i ∈ D1
       · simp only [if_pos h]
         exact hx1 i h
-      · simp only [if_neg h]
-        exact hx2 i ((Finset.mem_union.mp hi).resolve_left h)
+      · aesop
     · intro n hn
       refine ⟨fun i hi => ?_, fun i hi => ?_⟩
       · have h := hn i (Finset.mem_union_left _ hi)
-        simpa only [if_pos hi] using h
+        grind
       · have h := hn i (Finset.mem_union_right _ hi)
         by_cases h' : i ∈ D1
         · simp only [if_pos h'] at h
@@ -206,18 +189,14 @@ theorem OMA.mo486965_conn : @ConnectedSpace (Multiplicative ℤ) OMA.mo486965_to
       obtain ⟨n, hn⟩ := OMA.mo486965_universal (D ∪ D')
         (fun i => if i ∈ D then some (p i) else some (p' i))
       refine ⟨ofAdd n, fun i hi => ?_, fun i hi => ?_⟩
-      · have h := hn i (Finset.mem_union_left _ hi)
-        simp only [if_pos hi] at h
-        exact h
-      · have h := hn i (Finset.mem_union_right _ hi)
-        simp only [if_neg (fun h => hdisj i h hi)] at h
-        exact h
+      · simp_all
+      · aesop
     have c1 : ofAdd t ∈ s :=
       (hs.isClosed.closure_subset_iff.mpr h1) (key D1 p1 Finset.subset_union_left)
     have c2 : ofAdd t ∈ sᶜ :=
       (hs.compl.isClosed.closure_subset_iff.mpr h2) (key D2 p2 Finset.subset_union_right)
     exact c2 c1
-  exact ConnectedSpace.mk ⟨1⟩
+  tauto
 
 theorem OMA.solution : type_of% @OMA.S_mo_486965.main := by
   refine ⟨Multiplicative ℤ, inferInstance, OMA.mo486965_top, inferInstance, inferInstance,

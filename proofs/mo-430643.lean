@@ -55,16 +55,8 @@ lemma Q3 (s : Finset ℕ) (hp : ∀ p ∈ s, p.Prime)
           have q := hp n hn
           interval_cases n <;> norm_num at *
         by_cases h5 : 5 ∈ s
-        · apply h235
-          ext n
-          simp only [mem_insert,mem_singleton]
-          exact ⟨hmem n, by rintro (rfl|rfl|rfl) <;> assumption⟩
-        · apply h23
-          ext n
-          simp only [mem_insert,mem_singleton]
-          constructor
-          · intro hn; rcases hmem _ hn with h|h|rfl <;> tauto
-          · rintro (rfl|rfl) <;> assumption
+        · grind
+        · grind
       have hlog : 5 ≤ Real.logb 2 (2*3*(p:ℝ)) := by
         rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity)]
         norm_num
@@ -72,36 +64,24 @@ lemma Q3 (s : Finset ℕ) (hp : ∀ p ∈ s, p.Prime)
         linarith
       rw [Real.logb_mul (by norm_num : (2*3 : ℝ) ≠ 0) (by positivity),Real.logb_mul (by norm_num : (2 : ℝ) ≠ 0) (by norm_num : (3 : ℝ) ≠ 0)] at hlog
       apply Q0 (b := {2,3,p})
-      · intro j hj; simp only [mem_insert,mem_singleton] at hj; rcases hj with rfl|rfl|rfl <;> assumption
+      · grind
       · have h2p : (2:ℕ) ≠ p := by omega
         have h3p : (3:ℕ) ≠ p := by omega
         simp [h2p,h3p] at hlog ⊢; linarith
-      · intro q hq
-        obtain ⟨hq,hn⟩ := mem_sdiff.mp hq
-        by_contra! h4
-        rcases prime_small hq h4 with rfl|rfl <;> simp at hn
+      · grind
     · apply Q0 (b := {2})
       · simpa using h2s
-      · norm_num [Real.logb_self_eq_one]
-      · intro p hh
-        obtain ⟨hh,hn⟩ := mem_sdiff.mp hh
-        by_contra! h4
-        rcases prime_small hh h4 with rfl|rfl <;> simp_all
+      · norm_num
+      · grind
   · by_cases h3s : 3 ∈ s
     · apply Q0 (b := {3})
       · simpa using h3s
       · simp; linarith
-      · intro p hh
-        obtain ⟨hh,hn⟩ := mem_sdiff.mp hh
-        by_contra! h4
-        rcases prime_small hh h4 with rfl|rfl <;> simp_all
+      · grind
     · apply Q0 (b := ∅)
       · simp
       · simp
-      · intro p hh
-        have hps := (mem_sdiff.mp hh).1
-        by_contra! h4
-        rcases prime_small hps h4 with rfl|rfl <;> contradiction
+      · grind
 end N0
 end
 
@@ -210,9 +190,9 @@ private lemma S_ge (s : Finset ℕ) (a : ℕ → ℕ)
     by_cases he : j=i
     · subst i
       simp only [if_true]
-      nlinarith [mul_nonneg (sub_nonneg.mpr hj1) (sub_nonneg.mpr hj2)]
+      nlinarith
     · simp only [if_neg he, add_zero]
-      exact mul_le_mul_of_nonneg_right hj2 (by linarith)
+      nlinarith
   simpa only [sum_add_distrib, ← mul_sum, sum_ite_eq', if_pos hi] using h
 
 lemma Q6 (s : Finset ℕ) (a : ℕ → ℕ)

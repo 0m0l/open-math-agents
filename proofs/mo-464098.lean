@@ -1,246 +1,83 @@
 import OMAStatements.S_mo_464098
 import Mathlib
 
-open AlgebraicGeometry AlgebraicGeometry.AffineSpace CategoryTheory Limits
-
-namespace OMA.S_mo_464098
-
+open AlgebraicGeometry AlgebraicGeometry.AffineSpace CategoryTheory Limits OMA.S_mo_464098
+noncomputable section
 universe u
+variable {k : Type u} [Field k] {S : Scheme.{u}}
 
-section Disproof
+private abbrev fstG (k : Type u) [Field k] := pullback.fst (Ga k ↘ Base k) (A3 k ↘ Base k)
 
-private abbrev K2 : Type u := AlgebraicClosure (ULift.{u} (ZMod 2))
+private abbrev sndX (k : Type u) [Field k] := pullback.snd (Ga k ↘ Base k) (A3 k ↘ Base k)
 
-private lemma K2_charP : CharP K2.{u} 2 := by
-  have h1 : CharP (ULift.{u} (ZMod 2)) 2 := by
-    refine ⟨fun n => ?_⟩
-    have hc : CharP (ZMod 2) 2 := inferInstance
-    rw [← hc.cast_eq_zero_iff (R := ZMod 2) (p := 2) n]
-    constructor
-    · intro h; exact congrArg ULift.down h
-    · intro h; exact ULift.ext _ _ h
-  exact (Algebra.charP_iff (ULift.{u} (ZMod 2)) K2.{u} 2).mp h1
+private abbrev valG (f : S ⟶ Ga k) := f.appTop (coord (Base k) PUnit.unit)
 
-private lemma K2_two_eq_zero : (2 : K2.{u}) = 0 := by
-  have : CharP K2.{u} 2 := K2_charP.{u}
-  simpa using (CharP.cast_eq_zero_iff K2.{u} 2 2).mpr dvd_rfl
+private abbrev valX (f : S ⟶ A3 k) (i : ULift.{u} (Fin 3)) := f.appTop (coord (Base k) i)
 
-private lemma K2_ringChar_ne_zero : ringChar K2.{u} ≠ 0 := by
-  have : CharP K2.{u} 2 := K2_charP.{u}
-  rw [ringChar.eq K2.{u} 2]
-  norm_num
+private lemma cv {A B C : Scheme.{u}} (f : A ⟶ B) (g : B ⟶ C) (x : Γ(C, ⊤)) : f.appTop (g.appTop x) = (f ≫ g).appTop x := rfl
 
-private lemma appTop_comp_apply {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (s : Γ(Z, ⊤)) :
-    (f ≫ g).appTop s = f.appTop (g.appTop s) := by
-  change (ConcreteCategory.hom (Scheme.Hom.appTop (f ≫ g))) s =
-    (ConcreteCategory.hom (Scheme.Hom.appTop f)) ((ConcreteCategory.hom (Scheme.Hom.appTop g)) s)
-  rw [Scheme.Hom.comp_appTop]
-  rfl
+private lemma evalv {A B C : Scheme.{u}} {n : Type u} (f : A ⟶ B) (g : B ⟶ C) (v : n → Γ(B, ⊤)) (i : n) : (f ≫ homOfVector g v).appTop (coord C i) = f.appTop (v i) := by rw [← cv, homOfVector_appTop_coord]
 
-private lemma appTop_id_apply {X : Scheme.{u}} (s : Γ(X, ⊤)) :
-    (Scheme.Hom.appTop (𝟙 X)) s = s := by
-  change (ConcreteCategory.hom (Scheme.Hom.appTop (𝟙 X))) s = s
-  rw [Scheme.Hom.id_appTop]
-  rfl
-
-private lemma disproof_aux :
-    ¬ (∀ (k : Type u) [Field k] [IsAlgClosed k],
-        ringChar k ≠ 0 →
-        ∀ μ : GaAction k, μ.IsFree → μ.IsConjugateToTranslation) := by
-  intro hall
-  have htwo_A3 : (2 : Γ(A3 K2.{u}, ⊤)) = 0 := by
-    let f : K2.{u} →+* Γ(A3 K2.{u}, ⊤) :=
-      ((A3 K2.{u} ↘ Base K2.{u}).appTop.hom).comp ((Scheme.ΓSpecIso (.of K2.{u})).inv.hom)
-    have h := congrArg f K2_two_eq_zero
-    simpa [map_ofNat, map_zero] using h
-  have hone_ne_zero_A3 : (1 : Γ(A3 K2.{u}, ⊤)) ≠ 0 := by
-    intro h10
-    let z : Base K2.{u} ⟶ A3 K2.{u} := homOfVector (𝟙 (Base K2.{u})) (fun _ => 0)
-    let g : Γ(A3 K2.{u}, ⊤) →+* K2.{u} :=
-      ((Scheme.ΓSpecIso (.of K2.{u})).hom.hom).comp (z.appTop.hom)
-    have h := congrArg g h10
-    simp only [map_one, map_zero] at h
-    exact one_ne_zero h
-  -- Define non-associative free GaAction μ: (t, (x₀, x₁, x₂)) ↦ (x₀ + t, x₁ + x₀ * t, x₂)
-  let pFst : GaTimesA3 K2.{u} ⟶ Ga K2.{u} := pullback.fst _ _
-  let pSnd : GaTimesA3 K2.{u} ⟶ A3 K2.{u} := pullback.snd _ _
-  let actMorph : GaTimesA3 K2.{u} ⟶ A3 K2.{u} :=
-    homOfVector (pSnd ≫ A3 K2.{u} ↘ Base K2.{u})
-      (fun i =>
-        let x := pSnd.appTop (coord (Base K2.{u}) i)
-        let x0 := pSnd.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3)))
-        let t := pFst.appTop (coord (Base K2.{u}) ⟨⟩)
-        if i.down = 0 then x + t else if i.down = 1 then x + x0 * t else x)
-  let μ : GaAction K2.{u} :=
-    { act := actMorph
-      is_over := homOfVector_over _ _
-      unital := by
-        apply hom_ext
-        · rw [Category.assoc, homOfVector_over, ← Category.assoc, Category.id_comp]
-          have h1 : zeroTimesId K2.{u} ≫ pSnd = 𝟙 (A3 K2.{u}) := pullback.lift_snd _ _ _
-          rw [h1, Category.id_comp]
-        · intro i
-          rw [appTop_comp_apply, homOfVector_appTop_coord]
-          have hfst : (zeroTimesId K2.{u}).appTop (pFst.appTop (coord (Base K2.{u}) ⟨⟩)) = 0 := by
-            rw [← appTop_comp_apply]
-            have h1 : zeroTimesId K2.{u} ≫ pFst = A3 K2.{u} ↘ Base K2.{u} ≫ gaZero K2.{u} :=
-              pullback.lift_fst _ _ _
-            rw [h1, appTop_comp_apply, gaZero, homOfVector_appTop_coord, map_zero]
-          have hsnd : ∀ j, (zeroTimesId K2.{u}).appTop (pSnd.appTop (coord (Base K2.{u}) j)) =
-              coord (Base K2.{u}) j := by
-            intro j
-            rw [← appTop_comp_apply]
-            have h1 : zeroTimesId K2.{u} ≫ pSnd = 𝟙 (A3 K2.{u}) := pullback.lift_snd _ _ _
-            rw [h1, appTop_id_apply]
-          rw [appTop_id_apply]
-          split_ifs
-          · rw [map_add, hsnd, hfst, add_zero]
-          · rw [map_add, map_mul, hsnd, hsnd, hfst, mul_zero, add_zero]
-          · rw [hsnd] }
-  -- μ is free: shear μ is a split monomorphism with retraction ((y, x) ↦ (y₀ - x₀, x))
-  have hfree : μ.IsFree := by
-    let qFst : pullback (A3 K2.{u} ↘ Base K2.{u}) (A3 K2.{u} ↘ Base K2.{u}) ⟶ A3 K2.{u} :=
-      pullback.fst _ _
-    let qSnd : pullback (A3 K2.{u} ↘ Base K2.{u}) (A3 K2.{u} ↘ Base K2.{u}) ⟶ A3 K2.{u} :=
-      pullback.snd _ _
-    let retGa : pullback (A3 K2.{u} ↘ Base K2.{u}) (A3 K2.{u} ↘ Base K2.{u}) ⟶ Ga K2.{u} :=
-      homOfVector (qSnd ≫ A3 K2.{u} ↘ Base K2.{u})
-        (fun _ => qFst.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3))) -
-          qSnd.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3))))
-    let ret : pullback (A3 K2.{u} ↘ Base K2.{u}) (A3 K2.{u} ↘ Base K2.{u}) ⟶ GaTimesA3 K2.{u} :=
-      pullback.lift retGa qSnd (by simp [retGa, homOfVector_over])
-    have hsplit : shear μ ≫ ret = 𝟙 (GaTimesA3 K2.{u}) := by
-      apply pullback.hom_ext
-      · rw [Category.assoc, pullback.lift_fst, Category.id_comp]
-        apply hom_ext
-        · rw [Category.assoc, homOfVector_over, ← Category.assoc]
-          have h1 : shear μ ≫ qSnd = pSnd := pullback.lift_snd _ _ _
-          rw [h1]
-          exact pullback.condition.symm
-        · intro i
-          rcases i with ⟨⟩
-          rw [appTop_comp_apply, homOfVector_appTop_coord, map_sub,
-            ← appTop_comp_apply, ← appTop_comp_apply]
-          have h1 : shear μ ≫ qFst = μ.act := pullback.lift_fst _ _ _
-          have h2 : shear μ ≫ qSnd = pSnd := pullback.lift_snd _ _ _
-          rw [h1, h2]
-          change actMorph.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3))) -
-              pSnd.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3))) =
-            pFst.appTop (coord (Base K2.{u}) ⟨⟩)
-          rw [homOfVector_appTop_coord]
-          simp
-      · rw [Category.assoc, pullback.lift_snd, Category.id_comp]
-        exact pullback.lift_snd _ _ _
-    have : IsSplitMono (shear μ) := ⟨⟨⟨ret, hsplit⟩⟩⟩
-    exact IsSplitMono.mono (shear μ)
-  obtain ⟨φ, hφ, hconj⟩ := hall K2.{u} K2_ringChar_ne_zero μ hfree
-  -- Evaluate at t = 1 via oneTimesId : A3 → Ga × A3
-  let gaOne : Base K2.{u} ⟶ Ga K2.{u} := homOfVector (𝟙 (Base K2.{u})) (fun _ => 1)
-  let oneTimesId : A3 K2.{u} ⟶ GaTimesA3 K2.{u} :=
-    pullback.lift (A3 K2.{u} ↘ Base K2.{u} ≫ gaOne) (𝟙 (A3 K2.{u}))
-      (by simp [gaOne, homOfVector_over])
-  have hone_comm : oneTimesId ≫ idTimes φ hφ.2 = φ ≫ oneTimesId := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, Category.assoc]
-      change oneTimesId ≫ (idTimes φ hφ.2 ≫ pFst) = φ ≫ (oneTimesId ≫ pFst)
-      have h1 : idTimes φ hφ.2 ≫ pFst = pFst ≫ 𝟙 (Ga K2.{u}) := pullback.lift_fst _ _ _
-      have h2 : oneTimesId ≫ pFst = A3 K2.{u} ↘ Base K2.{u} ≫ gaOne := pullback.lift_fst _ _ _
-      rw [h1, Category.comp_id, h2, ← Category.assoc, hφ.2]
-    · rw [Category.assoc, Category.assoc]
-      change oneTimesId ≫ (idTimes φ hφ.2 ≫ pSnd) = φ ≫ (oneTimesId ≫ pSnd)
-      have h1 : idTimes φ hφ.2 ≫ pSnd = pSnd ≫ φ := pullback.lift_snd _ _ _
-      have h2 : oneTimesId ≫ pSnd = 𝟙 (A3 K2.{u}) := pullback.lift_snd _ _ _
-      rw [h1, ← Category.assoc, h2, Category.id_comp, Category.comp_id]
-  let act1 : A3 K2.{u} ⟶ A3 K2.{u} := oneTimesId ≫ μ.act
-  let tr1 : A3 K2.{u} ⟶ A3 K2.{u} := oneTimesId ≫ translationAction K2.{u}
-  have hact1_conj : act1 ≫ φ = φ ≫ tr1 := by
-    calc act1 ≫ φ = oneTimesId ≫ (μ.act ≫ φ) := Category.assoc _ _ _
-      _ = oneTimesId ≫ (idTimes φ hφ.2 ≫ translationAction K2.{u}) := by rw [hconj]
-      _ = (oneTimesId ≫ idTimes φ hφ.2) ≫ translationAction K2.{u} := (Category.assoc _ _ _).symm
-      _ = (φ ≫ oneTimesId) ≫ translationAction K2.{u} := by rw [hone_comm]
-      _ = φ ≫ tr1 := Category.assoc _ _ _
-  have hone_fst : oneTimesId.appTop (pFst.appTop (coord (Base K2.{u}) ⟨⟩)) = 1 := by
-    rw [← appTop_comp_apply]
-    have h1 : oneTimesId ≫ pFst = A3 K2.{u} ↘ Base K2.{u} ≫ gaOne := pullback.lift_fst _ _ _
-    rw [h1, appTop_comp_apply]
-    dsimp only [gaOne]
-    rw [homOfVector_appTop_coord, map_one]
-  have hone_snd : ∀ j, oneTimesId.appTop (pSnd.appTop (coord (Base K2.{u}) j)) =
-      coord (Base K2.{u}) j := by
-    intro j
-    rw [← appTop_comp_apply]
-    have h1 : oneTimesId ≫ pSnd = 𝟙 (A3 K2.{u}) := pullback.lift_snd _ _ _
-    rw [h1, appTop_id_apply]
-  have htr1_over : tr1 ≫ A3 K2.{u} ↘ Base K2.{u} = A3 K2.{u} ↘ Base K2.{u} := by
-    dsimp only [tr1, translationAction]
-    rw [Category.assoc, homOfVector_over, ← Category.assoc]
-    have h1 : oneTimesId ≫ pullback.snd (Ga K2.{u} ↘ Base K2.{u}) (A3 K2.{u} ↘ Base K2.{u}) =
-        𝟙 (A3 K2.{u}) := pullback.lift_snd _ _ _
-    rw [h1, Category.id_comp]
-  have htr1_coord : ∀ i : ULift.{u} (Fin 3),
-      tr1.appTop (coord (Base K2.{u}) i) =
-        if i.down = 0 then coord (Base K2.{u}) i + 1 else coord (Base K2.{u}) i := by
-    intro i
-    rw [appTop_comp_apply, translationAction, homOfVector_appTop_coord]
-    split_ifs
-    · rw [map_add]
-      exact congrArg₂ (· + ·) (hone_snd i) hone_fst
-    · exact hone_snd i
-  have htr1_sq : tr1 ≫ tr1 = 𝟙 (A3 K2.{u}) := by
+private def bad (k : Type u) [Field k] : GaAction k where
+  act := homOfVector (sndX k ≫ A3 k ↘ Base k) fun i => if i.down = 0 then valX (sndX k) i + valG (fstG k) else (1 + valG (fstG k)) * valX (sndX k) i
+  is_over := by simp
+  unital := by
     apply hom_ext
-    · rw [Category.assoc, htr1_over, htr1_over, Category.id_comp]
+    · simp only [Category.assoc, homOfVector_over, zeroTimesId, sndX, pullback.lift_snd_assoc, Category.id_comp]
     · intro i
-      rw [appTop_comp_apply, htr1_coord i, appTop_id_apply]
-      split_ifs with hi
-      · rw [map_add, map_one, htr1_coord i, if_pos hi, add_assoc]
-        have h11 : (1 : Γ(A3 K2.{u}, ⊤)) + 1 = 0 := by
-          have : (1 : Γ(A3 K2.{u}, ⊤)) + 1 = 2 := by ring
-          rw [this, htwo_A3]
-        rw [h11, add_zero]
-      · rw [htr1_coord i, if_neg hi]
-  have hact1_sq : act1 ≫ act1 = 𝟙 (A3 K2.{u}) := by
-    have : IsIso φ := hφ.1
-    apply (cancel_mono φ).mp
-    calc (act1 ≫ act1) ≫ φ = act1 ≫ (act1 ≫ φ) := Category.assoc _ _ _
-      _ = act1 ≫ (φ ≫ tr1) := by rw [hact1_conj]
-      _ = (act1 ≫ φ) ≫ tr1 := (Category.assoc _ _ _).symm
-      _ = (φ ≫ tr1) ≫ tr1 := by rw [hact1_conj]
-      _ = φ ≫ (tr1 ≫ tr1) := Category.assoc _ _ _
-      _ = 𝟙 (A3 K2.{u}) ≫ φ := by rw [htr1_sq, Category.comp_id, Category.id_comp]
-  -- Now evaluate act1 ≫ act1 on coord 1: gives x₁ + 2*x₀ + 1 = x₁ + 1 = x₁, so 1 = 0!
-  have hact1_coord0 : act1.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3))) =
-      coord (Base K2.{u}) (ULift.up (0 : Fin 3)) + 1 := by
-    rw [appTop_comp_apply]
-    change oneTimesId.appTop (actMorph.appTop (coord (Base K2.{u}) (ULift.up (0 : Fin 3)))) = _
-    rw [homOfVector_appTop_coord]
-    simp only [↓reduceIte, map_add, hone_snd, hone_fst]
-  have hact1_coord1 : act1.appTop (coord (Base K2.{u}) (ULift.up (1 : Fin 3))) =
-      coord (Base K2.{u}) (ULift.up (1 : Fin 3)) +
-        coord (Base K2.{u}) (ULift.up (0 : Fin 3)) := by
-    rw [appTop_comp_apply]
-    change oneTimesId.appTop (actMorph.appTop (coord (Base K2.{u}) (ULift.up (1 : Fin 3)))) = _
-    rw [homOfVector_appTop_coord]
-    have h10 : (1 : Fin 3) ≠ 0 := by decide
-    simp only [h10, ↓reduceIte, map_add, map_mul, hone_snd, hone_fst, mul_one]
-  have heq1 := congrArg (fun f : A3 K2.{u} ⟶ A3 K2.{u} =>
-    f.appTop (coord (Base K2.{u}) (ULift.up (1 : Fin 3)))) hact1_sq
-  rw [appTop_comp_apply, appTop_id_apply, hact1_coord1, map_add, hact1_coord1, hact1_coord0] at heq1
-  set x0 := coord (Base K2.{u}) (ULift.up (0 : Fin 3))
-  set x1 := coord (Base K2.{u}) (ULift.up (1 : Fin 3))
-  have h2x0 : x0 + x0 = 0 := by
-    have : x0 + x0 = 2 * x0 := by ring
-    rw [this, htwo_A3, zero_mul]
-  have hx1_eq : x1 + 1 = x1 := by
-    calc x1 + 1 = x1 + (x0 + x0) + 1 := by rw [h2x0, add_zero]
-      _ = x1 + x0 + (x0 + 1) := by ring
-      _ = x1 := heq1
-  have h10 : (1 : Γ(A3 K2.{u}, ⊤)) = 0 := by
-    rw [← add_left_cancel_iff (a := x1), add_zero]
-    exact hx1_eq
-  exact hone_ne_zero_A3 h10
+      rw [evalv]
+      by_cases h : i.down = 0 <;> simp only [h, ↓reduceIte, valX, valG, map_add, map_mul, map_one, cv, zeroTimesId, sndX, fstG, pullback.lift_snd, pullback.lift_fst, gaZero, evalv, map_zero, add_zero, one_mul]
 
-end Disproof
+private lemma badfree : (bad k).IsFree := by
+  constructor
+  intro Z a b h
+  have hx := congrArg (fun f => f ≫ pullback.snd _ _) h
+  have hy := congrArg (fun f => f ≫ pullback.fst _ _) h
+  simp only [shear, Category.assoc, pullback.lift_snd, pullback.lift_fst] at hx hy
+  change a ≫ sndX k = b ≫ sndX k at hx
+  change a ≫ (bad k).act = b ≫ (bad k).act at hy
+  refine pullback.hom_ext ?_ hx
+  apply hom_ext
+  · simpa [Category.assoc, pullback.condition] using congrArg (fun f => f ≫ A3 k ↘ Base k) hx
+  · intro i
+    cases i
+    have e := congrArg (fun f => valX f ⟨0⟩) hy
+    simp only [bad, valX, evalv, valG, if_pos rfl, map_add, cv] at e
+    have d := congrArg (fun f => valX f ⟨0⟩) hx
+    dsimp only [valX] at d
+    simp only [ite_true, map_add, cv] at e
+    rw [d] at e
+    exact add_left_cancel e
 
-end OMA.S_mo_464098
+private lemma contrary : ¬ (type_of% @OMA.S_mo_464098.main.{u}) := by
+  intro H
+  let K := AlgebraicClosure (ULift.{u} (ZMod 2))
+  obtain ⟨φ,hφ,e⟩ := H K (by rw [ringChar.eq K 2]; decide) (bad K) badfree
+  letI := hφ.1
+  let p (a : Γ(Base K, ⊤)) : Base K ⟶ GaTimesA3 K := pullback.lift (homOfVector (𝟙 _) (fun _ => -1)) (homOfVector (𝟙 _) (fun i : ULift.{u} (Fin 3) => if i.down = 1 then a else 0)) (by simp)
+  have same : p 0 ≫ (bad K).act = p 1 ≫ (bad K).act := by
+    apply hom_ext
+    · simp only [bad, Category.assoc, homOfVector_over, p, sndX, pullback.lift_snd_assoc]
+    · intro i
+      by_cases hi : i.down = 0 <;> simp only [bad, evalv, hi, ↓reduceIte, valX, valG, map_add, map_mul, map_one, cv, p, sndX, fstG, pullback.lift_snd, pullback.lift_fst, homOfVector_appTop_coord, add_neg_cancel, zero_mul] <;> simp [hi]
+  have eqn := congrArg (fun f => f ≫ φ) same
+  simp only [Category.assoc, e] at eqn
+  have hx : p 0 ≫ sndX K ≫ φ = p 1 ≫ sndX K ≫ φ := by
+    apply hom_ext
+    · simp only [Category.assoc, hφ.2, p, sndX, pullback.lift_snd_assoc, homOfVector_over]
+    · intro i
+      have q := congrArg (fun f => valX f i) eqn
+      dsimp only [valX] at q
+      rw [← Category.assoc, ← Category.assoc (p 1)] at q
+      simp only [translationAction, evalv] at q
+      by_cases hi : i.down = 0 <;> simp only [hi, ↓reduceIte, map_add, cv, Category.assoc, idTimes, pullback.map, pullback.lift_snd, pullback.lift_fst, Category.comp_id, p, add_left_inj, sndX] at q ⊢ <;> exact q
+  rw [← Category.assoc, ← Category.assoc, cancel_mono] at hx
+  have q := congrArg (fun f => valX f ⟨1⟩) hx
+  simp only [valX, p, sndX, pullback.lift_snd, homOfVector_appTop_coord, if_pos rfl] at q
+  change (0 : Γ(Base K, ⊤)) = 1 at q
+  have z := congrArg (fun x => (Scheme.ΓSpecIso (.of K)).hom x) q
+  norm_num at z
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_464098.main) := OMA.S_mo_464098.disproof_aux
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_464098.main) := contrary
+
+end

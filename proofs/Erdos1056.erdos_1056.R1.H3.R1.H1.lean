@@ -18,10 +18,8 @@ theorem intervalMod_eq (p a len : ℕ) :
   | h len ih =>
     rw [intervalMod]
     split_ifs with h0 h1
-    · subst len
-      simp
-    · subst len
-      simp
+    · simp [h0]
+    · simp [h1]
     · rw [ih (len / 2) (by omega), ih (len-len/2) (by omega)]
       have he : a + len/2 + (len-len/2) = a+len := by omega
       rw [he, ← Nat.mul_mod]
@@ -39,37 +37,19 @@ theorem modular_certificates : ∀ i : Fin 12,
       (boundaries i.succ - boundaries i.castSucc) = 1 := by
   decide +kernel
 
-theorem prime_modulus : Nat.Prime 52163 := by norm_num
-
 theorem interval_products : ∀ i : Fin 12,
     (∏ j ∈ Ico (boundaries i.castSucc) (boundaries i.succ), j) ≡ 1 [MOD 52163] := by
   intro i
-  have hi : boundaries i.castSucc ≤ boundaries i.succ :=
-    (boundaries_strictMono (show i.castSucc < i.succ by exact Nat.lt_succ_self i.val)).le
-  have he : boundaries i.castSucc + (boundaries i.succ-boundaries i.castSucc) =
-      boundaries i.succ := by omega
+  have := boundaries_strictMono (show i.castSucc < i.succ from Nat.lt_succ_self i.val)
   have cert := modular_certificates i
-  rw [intervalMod_eq, he] at cert
-  exact cert
+  rwa [intervalMod_eq, Nat.add_sub_cancel' this.le] at cert
 
 theorem exists_prefix (k : ℕ) (hk : k ≤ 12) :
     ∃ b : Fin (k+1) → ℕ, StrictMono b ∧
-      ∀ i : Fin k, (∏ j ∈ Ico (b i.castSucc) (b (i.castSucc+1)), j) ≡ 1 [MOD 52163] := by
-  let b : Fin (k+1) → ℕ := fun i => boundaries ⟨i.val, by omega⟩
-  refine ⟨b, ?_, ?_⟩
-  · intro i j hij
-    exact boundaries_strictMono hij
-  · intro i
-    let q : Fin 12 := ⟨i.val, by omega⟩
-    have hfirst : b i.castSucc = boundaries q.castSucc := rfl
-    have hlast : b (i.castSucc+1) = boundaries q.succ := by
-      apply congrArg boundaries
-      apply Fin.ext
-      change (i.castSucc+1).val = q.val+1
-      rw [Fin.val_add_one_of_lt (show i.castSucc < Fin.last k from i.isLt)]
-      rfl
-    rw [hfirst, hlast]
-    exact interval_products q
+      ∀ i : Fin k, (∏ j ∈ Ico (b i.castSucc) (b (i.castSucc+1)), j) ≡ 1 [MOD 52163] :=
+  ⟨fun i => boundaries ⟨i, by omega⟩, fun _ _ h => boundaries_strictMono h, fun i => by
+    simp only [Fin.val_add_one_of_lt (show i.castSucc < Fin.last k from i.isLt)]
+    exact interval_products ⟨i, by omega⟩⟩
 
 end OMA.E1056Certificate
 
@@ -78,4 +58,4 @@ end OMA.E1056Certificate
 theorem OMA.solution : OMA.R_Erdos1056_erdos_1056_R1_H3_R1.H1 := by
   intro k _hklo hk
   obtain ⟨b, hb, hi⟩ := OMA.E1056Certificate.exists_prefix k hk
-  exact ⟨52163, OMA.E1056Certificate.prime_modulus, b, hb, hi⟩
+  exact ⟨52163, by norm_num, b, hb, hi⟩

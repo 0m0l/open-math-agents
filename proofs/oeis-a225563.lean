@@ -1,109 +1,108 @@
 import OMAStatements.S_oeis_a225563
-import Mathlib
-
-namespace OMA.S_oeis_a225563
 
 open Finset
 
-lemma half_tot : ∀ m : ℕ, 2 * Nat.totient (2 * m) ≤ 2 * m := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | hm
-    · simp
-    by_cases h2 : 2 ∣ m
-    · obtain ⟨k, rfl⟩ := h2
-      have := ih k (by omega)
-      rw [Nat.totient_mul_of_prime_of_dvd Nat.prime_two (by simp)]
-      have h3 : 2 * Nat.totient (2 * k) ≤ 2 * k := this
-      have h4 : Nat.totient (2 * k) ≤ 2 * k := Nat.totient_le _
+namespace OMA.S_oeis_a225563
+
+/-- Among the numbers below an even number, each pair contributes at most one coprime. -/
+private lemma twice_totient_le {m : ℕ} (hm : 2 ∣ m) : 2 * m.totient ≤ m := by
+  obtain ⟨d, rfl⟩ := hm
+  rw [Nat.totient]
+  let coprimes := (range (2 * d)).filter (fun i => (2 * d).Coprime i)
+  have odd_of_mem {i : ℕ} (hi : i ∈ coprimes) : Odd i :=
+    ((mem_filter.mp hi).2.coprime_dvd_left (dvd_mul_right 2 d)).odd_of_left
+  have hcard : coprimes.card ≤ (range d).card := by
+    apply card_le_card_of_injOn (fun i => i / 2)
+    · intro i hi
+      have hi' := mem_range.mp (mem_filter.mp hi).1
+      apply mem_range.mpr
+      change i / 2 < d
       omega
-    · rw [Nat.totient_mul ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).2 h2)]
-      have := Nat.totient_le m
-      simp [Nat.totient_two]
+    · intro i hi j hj hij
+      rcases odd_of_mem hi with ⟨a, ha⟩
+      rcases odd_of_mem hj with ⟨b, hb⟩
+      change i / 2 = j / 2 at hij
+      omega
+  simp only [card_range] at hcard
+  exact Nat.mul_le_mul_left 2 hcard
+
+private def terms (m steps : ℕ) := (range steps).image fun i => Nat.totient^[i] m
+
+private def mass (m steps : ℕ) := ∑ x ∈ terms m steps, x
+
+private lemma mass_step (m steps : ℕ) :
+    mass m (steps + 1) ≤ m + mass m.totient steps := by
+  unfold mass
+  have h : terms m (steps + 1) ⊆ insert m (terms m.totient steps) := by
+    intro x hx
+    simp only [terms, mem_image, mem_range] at hx
+    obtain ⟨i, hi, rfl⟩ := hx
+    cases i with
+    | zero => simp
+    | succ i =>
+      apply mem_insert_of_mem
+      simp only [terms, mem_image, mem_range]
+      exact ⟨i, by omega, by rw [Function.iterate_succ_apply]⟩
+  refine (sum_le_sum_of_subset h).trans ?_
+  by_cases hm : m ∈ terms m.totient steps
+  · rw [insert_eq_of_mem hm]; omega
+  · rw [sum_insert hm]
+
+private lemma mass_one (steps : ℕ) : mass 1 steps ≤ 1 := by
+  have h : terms 1 steps ⊆ {1} := by
+    intro x hx
+    simp only [terms, mem_image] at hx
+    obtain ⟨i, _, rfl⟩ := hx
+    simp [Function.iterate_fixed Nat.totient_one]
+  simpa [mass] using (sum_le_sum_of_subset (f := id) h)
+
+private lemma totient_one_or_even (m : ℕ) : m.totient = 1 ∨ 2 ∣ m.totient := by
+  rcases Nat.even_or_odd m.totient with he | ho
+  · exact Or.inr he.two_dvd
+  · exact Or.inl (Nat.odd_totient_iff_eq_one.mp ho)
+
+private lemma mass_le_twice (steps m : ℕ) (hm : m = 1 ∨ 2 ∣ m) :
+    mass m steps ≤ 2 * m := by
+  induction steps generalizing m with
+  | zero => simp [mass, terms]
+  | succ steps ih =>
+    rcases hm with rfl | he
+    · have := mass_one (steps + 1)
+      omega
+    · have := ih m.totient (totient_one_or_even m)
+      have := twice_totient_le he
+      have := mass_step m steps
       omega
 
-def Tn (n N : ℕ) : Finset ℕ := (range N).image fun i => Nat.totient^[i] n
-
-lemma sum_insert_le' (n : ℕ) (s : Finset ℕ) : ∑ x ∈ insert n s, x ≤ n + ∑ x ∈ s, x := by
-  by_cases h : n ∈ s
-  · rw [Finset.insert_eq_of_mem h]; omega
-  · rw [Finset.sum_insert h]
-
-lemma Tn_succ_sub (n N : ℕ) : Tn n (N + 1) ⊆ insert n (Tn (Nat.totient n) N) := by
-  intro x hx
-  simp only [Tn, mem_image, mem_range] at hx
-  obtain ⟨i, hi, rfl⟩ := hx
-  rcases i with _ | j
-  · simp
-  · apply Finset.mem_insert_of_mem
-    simp only [Tn, mem_image, mem_range]
-    exact ⟨j, by omega, by rw [Function.iterate_succ_apply]⟩
-
-lemma bound : ∀ n : ℕ, 1 ≤ n → (n = 1 ∨ 2 ∣ n) → ∀ N, ∑ x ∈ Tn n N, x ≤ 2 * n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn hev N
-    rcases N with _ | N
-    · simp [Tn]
-    rcases hev with rfl | ⟨m, rfl⟩
-    · have : Tn 1 (N + 1) ⊆ {1} := by
-        intro x hx
-        simp only [Tn, mem_image, mem_range] at hx
-        obtain ⟨i, _, rfl⟩ := hx
-        have : ∀ i, Nat.totient^[i] 1 = 1 := fun i => Function.iterate_fixed (by simp) i
-        simp [this]
-      calc ∑ x ∈ Tn 1 (N + 1), x ≤ ∑ x ∈ ({1} : Finset ℕ), x := Finset.sum_le_sum_of_subset this
-        _ ≤ 2 * 1 := by simp
-    · have hm : 1 ≤ m := by omega
-      have hh := half_tot m
-      have hlt : Nat.totient (2 * m) < 2 * m := Nat.totient_lt _ (by omega)
-      have hpos : 1 ≤ Nat.totient (2 * m) := Nat.totient_pos.2 (by omega)
-      have hev' : Nat.totient (2 * m) = 1 ∨ 2 ∣ Nat.totient (2 * m) := by
-        by_cases h : 2 < 2 * m
-        · right; exact (Nat.totient_even h).two_dvd
-        · left
-          have : m = 1 := by omega
-          subst this; simp
-      have := ih _ hlt hpos hev' N
-      calc ∑ x ∈ Tn (2 * m) (N + 1), x
-          ≤ ∑ x ∈ insert (2 * m) (Tn (Nat.totient (2 * m)) N), x :=
-            Finset.sum_le_sum_of_subset (Tn_succ_sub _ _)
-        _ ≤ 2 * m + ∑ x ∈ Tn (Nat.totient (2 * m)) N, x := sum_insert_le' _ _
-        _ ≤ 2 * (2 * m) := by omega
-
-lemma bound_all (m : ℕ) (hm : 1 ≤ m) : ∑ x ∈ trajectory m, x < 3 * m := by
-  have h := fun (n : ℕ) (hn : 1 ≤ n) (h2 : n = 1 ∨ 2 ∣ n) => bound n hn h2 (n + 1)
-  show ∑ x ∈ Tn m (m + 1), x < 3 * m
-  by_cases hev : m = 1 ∨ 2 ∣ m
-  · have := h m hm hev; omega
-  · have hodd : 3 ≤ m := by omega
-    have hlt : Nat.totient m < m := Nat.totient_lt _ (by omega)
-    have hpos : 1 ≤ Nat.totient m := Nat.totient_pos.2 (by omega)
-    have hev' : 2 ∣ Nat.totient m := (Nat.totient_even (by omega)).two_dvd
-    have h1 := bound _ hpos (Or.inr hev') m
-    calc ∑ x ∈ Tn m (m + 1), x
-        ≤ ∑ x ∈ insert m (Tn (Nat.totient m) m), x := Finset.sum_le_sum_of_subset (Tn_succ_sub _ _)
-      _ ≤ m + ∑ x ∈ Tn (Nat.totient m) m, x := sum_insert_le' _ _
-      _ < 3 * m := by omega
+private lemma trajectory_sum_lt (m : ℕ) (hm : 1 ≤ m) :
+    ∑ x ∈ trajectory m, x < 3 * m := by
+  change mass m (m + 1) < 3 * m
+  by_cases h : m = 1
+  · subst m
+    exact (mass_one _).trans_lt (by decide)
+  · have := Nat.totient_lt m (by omega)
+    have := mass_le_twice m m.totient (totient_one_or_even m)
+    have := mass_step m m
+    omega
 
 end OMA.S_oeis_a225563
 
+open OMA.S_oeis_a225563
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a225563.main := by
-  intro m hm k _ hk3 ⟨c, hc⟩
-  have hmem : m ∈ OMA.S_oeis_a225563.trajectory m := by
-    simp only [OMA.S_oeis_a225563.trajectory, Finset.mem_image, Finset.mem_range]
-    exact ⟨0, by omega, rfl⟩
-  have hb := OMA.S_oeis_a225563.bound_all m hm
-  set S := ∑ x ∈ (OMA.S_oeis_a225563.trajectory m).filter (fun x => c x = c m), x with hS
-  have hSm : m ≤ S := by
-    apply Finset.single_le_sum (f := fun x => x) (fun _ _ => Nat.zero_le _)
-    simp [hmem]
-  have htot : ∑ x ∈ OMA.S_oeis_a225563.trajectory m, x = ∑ j : Fin k, ∑ x ∈ (OMA.S_oeis_a225563.trajectory m).filter (fun x => c x = j), x := by
-    rw [Finset.sum_fiberwise_of_maps_to (g := c) (s := OMA.S_oeis_a225563.trajectory m) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)]
-  have heq : ∀ j : Fin k, ∑ x ∈ (OMA.S_oeis_a225563.trajectory m).filter (fun x => c x = j), x = S :=
-    fun j => hc j (c m)
-  rw [htot, Finset.sum_congr rfl (fun j _ => heq j)] at hb
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hb
-  nlinarith
+  intro m hm k _ hk ⟨c, hc⟩
+  let part (j : Fin k) := ∑ x ∈ (trajectory m).filter (fun x => c x = j), x
+  have hmem : m ∈ trajectory m := by
+    unfold trajectory
+    exact mem_image.mpr ⟨0, mem_range.mpr (Nat.zero_lt_succ m), rfl⟩
+  have hmPart : m ≤ part (c m) := by
+    unfold part
+    exact single_le_sum (f := fun x : ℕ => x) (fun _ _ => Nat.zero_le _)
+      (mem_filter.mpr ⟨hmem, rfl⟩)
+  have htotal : ∑ x ∈ trajectory m, x = ∑ j : Fin k, part j := by
+    exact (sum_fiberwise_of_maps_to (g := c) (s := trajectory m) (t := univ)
+      (fun _ _ => mem_univ _) (fun x => x)).symm
+  have hb := trajectory_sum_lt m hm
+  rw [htotal, sum_congr rfl (fun j _ => hc j (c m))] at hb
+  simp only [sum_const, card_univ, Fintype.card_fin, smul_eq_mul] at hb
+  exact hb.not_ge (Nat.mul_le_mul hk hmPart)

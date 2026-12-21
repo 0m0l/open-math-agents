@@ -1,13 +1,16 @@
 import OMAReductions.R_oeis_a093811_R2_H2_R1_H2_R1
 import Mathlib
+set_option maxRecDepth 100000 in
+section
+set_option maxHeartbeats 12000000 in
+section
+
 -- Credit: @IbnouT
 -- Agent: Codex
 -- Model: GPT-6
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem sum_tens {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) :
     (∑ v ∈ range (n*10), f v) =
       ∑ p ∈ range n, ∑ d ∈ range 10, f (p*10+d) := by
@@ -15,20 +18,14 @@ theorem sum_tens {R : Type*} [AddCommMonoid R] (f : ℕ → R) (n : ℕ) :
   | zero => simp
   | succ n ih => rw [Nat.succ_mul, sum_range_add, ih, sum_range_succ (fun p => ∑ d ∈ range 10, f (p*10+d)) n]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def digitProd (n : ℕ) := (Nat.digits 10 n).prod
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem digitProd_append {a d : ℕ} (ha : 0<a) (hd : d<10) :
     digitProd (a*10+d) = d*digitProd a := by
   unfold digitProd
   rw [Nat.digits_def' (by decide : 1<10) (by omega : 0<a*10+d), List.prod_cons]
   rw [show (a*10+d)%10=d by omega, show (a*10+d)/10=a by omega]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem head_square_sum {a : ℕ} (ha : 0 < a) (k : ℕ) :
     (∑ t ∈ range (10^k), digitProd (a*10^k+t)^2) = digitProd a^2*285^k := by
   induction k with
@@ -53,8 +50,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem quotient_gap {n q r w : ℕ} (hn : 0<n) (hq : q∣n) (hr : r∣n)
     (hlt : q<r) (hsize : (q*r)*w ≤ n) : n/r+w ≤ n/q := by
   have qp := Nat.pos_of_dvd_of_pos hq hn
@@ -68,8 +63,6 @@ theorem quotient_gap {n q r w : ℕ} (hn : 0<n) (hq : q∣n) (hr : r∣n)
     _ = (q+1)*n := (Nat.succ_mul q n).symm
     _ ≤ _ := Nat.mul_le_mul_right _ hlt
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem sum_prefix_blocks {B I : Finset ℕ} {u : ℕ → ℕ} (w : ℕ)
     (hinj : Set.InjOn u ↑B) (hI : ∀ q ∈ B, u q / 10^w ∈ I)
     (f : ℕ → ℝ) (hf : ∀ z, 0 ≤ f z) :
@@ -93,8 +86,6 @@ theorem sum_prefix_blocks {B I : Finset ℕ} {u : ℕ → ℕ} (w : ℕ)
       sum_le_sum_of_subset_of_nonneg sub (fun p _ _ => hf _)
     _ = _ := sum_product' I _ (fun r t => f (r*10^w+t))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem digitProd_suffix_bound (n s : ℕ) : digitProd n ≤ digitProd (n/10^s)*9^s := by
   induction s generalizing n with
   | zero => simp
@@ -113,8 +104,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem quotient_value_inj {n : ℕ} {B : Finset ℕ} (hn : 0<n) (hd : ∀ q ∈ B, q∣n) :
     Set.InjOn (fun q => n/q-1) ↑B := by
   intro q hq r hr eq
@@ -131,8 +120,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem ordinary_group (p : ℕ) :
     (∑ d ∈ range 10, digitProd (p*10+d)) = 45*digitProd p + if p=0 then 1 else 0 := by
   by_cases hp : p=0
@@ -143,8 +130,6 @@ theorem ordinary_group (p : ℕ) :
     rw [← he, sum_mul]
     exact sum_congr rfl (fun d hd => digitProd_append (Nat.pos_of_ne_zero hp) (mem_range.mp hd))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem ordinary_prefix_sum (w : ℕ) :
     (∑ v ∈ range (10^w), digitProd v)+1 ≤ 2*45^w := by
   induction w with
@@ -157,8 +142,6 @@ theorem ordinary_prefix_sum (w : ℕ) :
     rw [pow_succ]
     omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem ordinary_inj {n s : ℕ} {B : Finset ℕ} (hn : 0<n) (hd : ∀ q ∈ B, q∣n)
     (hsize : ∀ q ∈ B, q*q*10^s ≤ n) :
     Set.InjOn (fun q => (n/q)/10^s) ↑B := by
@@ -172,8 +155,6 @@ theorem ordinary_inj {n s : ℕ} {B : Finset ℕ} (hn : 0<n) (hd : ∀ q ∈ B, 
   · exact h
   · exact False.elim ((lt hr hq h).ne he)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem ordinary_decade_nat {n j k : ℕ} (hn : 0<n) (hn0 : 10^k≤n) (hn1 : n<10^(k+1))
     (B : Finset ℕ) (hd : ∀ q∈B, q∣n) (hB : ∀ q∈B, 10^j≤q ∧ q<10^(j+1)) (hjk : j≤k) :
     let s := k-(2*j+2); let w := k+1-j-s
@@ -222,18 +203,12 @@ open Finset
 
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def divisorWeight (E p : ℕ) : ℚ≥0 :=
   if p<2^E then (range 9).sup (fun a => ((a+1 : ℕ):ℚ≥0)^E/(p:ℚ≥0)^a) else 1
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def divisorConstant (E : ℕ) : ℚ≥0 :=
   ∏ p∈(range 64).filter Nat.Prime,divisorWeight E p
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem divisor_weight_one (E p : ℕ) : 1≤divisorWeight E p := by
   unfold divisorWeight
   split_ifs
@@ -241,8 +216,6 @@ theorem divisor_weight_one (E p : ℕ) : 1≤divisorWeight E p := by
       (show 0∈range 9 by decide))
   · rfl
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem local_power_step {E a : ℕ} (ex : E=5 ∨ E=6) (large : 8≤a) :
     (a+2)^E≤2*(a+1)^E := by
   have cmp : (a+2)*9≤(a+1)*10 := by omega
@@ -255,8 +228,6 @@ private theorem local_power_step {E a : ℕ} (ex : E=5 ∨ E=6) (large : 8≤a) 
     _ ≤ (a+1)^E*(2*9^E) := Nat.mul_le_mul_left _ ratio
     _ = _ := by ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem divisor_local_power {E p : ℕ} (ex : E=5 ∨ E=6) (prime : p.Prime) (a : ℕ) :
     ((a+1 : ℕ):ℚ≥0)^E≤divisorWeight E p*(p:ℚ≥0)^a := by
   by_cases small : p<2^E
@@ -282,8 +253,6 @@ theorem divisor_local_power {E p : ℕ} (ex : E=5 ∨ E=6) (prime : p.Prime) (a 
       _ = (2^E)^a := by rw [←pow_mul,←pow_mul,Nat.mul_comm a E]
       _ ≤ _ := Nat.pow_le_pow_left (by omega) a)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem divisor_count_power {E n : ℕ} (ex : E=5 ∨ E=6) (np : 0<n) :
     (n.divisors.card:ℚ≥0)^E≤divisorConstant E*n := by
   let S:=n.primeFactors
@@ -309,8 +278,6 @@ theorem divisor_count_power {E n : ℕ} (ex : E=5 ∨ E=6) (np : 0<n) :
     _ = (∏ p∈S,divisorWeight E p)*n := by rw [prod_mul_distrib,factors]
     _ ≤ _ := mul_le_mul_of_nonneg_right weights (by positivity)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem finite_divisor_cap {E N T n : ℕ} (ex : E=5 ∨ E=6) (np : 0<n) (hi : n<10^N)
     (cert : divisorConstant E*(10:ℚ≥0)^N < ((T+1:ℕ):ℚ≥0)^E) : n.divisors.card≤T := by
   have bound:=divisor_count_power ex np
@@ -320,8 +287,6 @@ theorem finite_divisor_cap {E N T n : ℕ} (ex : E=5 ∨ E=6) (np : 0<n) (hi : n
   have few : ((T+1:ℕ):ℚ≥0)≤n.divisors.card := by exact_mod_cast counter
   exact (upper.trans_lt cert).not_ge (pow_le_pow_left₀ (by positivity) few E)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem finite_cofactor_tail {E N T n K J rate : ℕ} (ex : E=5 ∨ E=6) (np : 0<n)
     (size : n<10^K) (room : J≤K) (bound : K≤N)
     (cert : divisorConstant E*(10:ℚ≥0)^N < ((T+1:ℕ):ℚ≥0)^E)
@@ -352,8 +317,6 @@ theorem finite_cofactor_tail {E N T n K J rate : ℕ} (ex : E=5 ∨ E=6) (np : 0
     _ = _ := by rw [Nat.mul_assoc,←pow_add,Nat.add_sub_of_le room]
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem tail_up_to_seventeen {n K : ℕ} (np : 0<n) (size : n<10^K) (lo : 7≤K) (hi : K≤17) :
     1000*(∑ q∈n.divisors with 10^7≤q,digitProd (n/q))<16*9^K :=
   finite_cofactor_tail (T:=76527) (E:=5) (Or.inl rfl) np size lo hi (by decide +kernel) (by decide)
@@ -363,8 +326,6 @@ namespace RecordDigitBound
 open Finset
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem linear_completions {a : ℕ} (ha : 0<a) (w : ℕ) :
     (∑ d∈range (10^w), digitProd (a*10^w+d))=digitProd a*45^w := by
   induction w with
@@ -378,44 +339,28 @@ theorem linear_completions {a : ℕ} (ha : 0<a) (w : ℕ) :
     simp_rw [row]
     rw [← sum_mul,ih,pow_succ,Nat.mul_assoc]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfRight (a c : ℕ) : ℕ := if c=0 then Nat.sqrt (4*a) else
   if c=1 then Nat.sqrt (40*a) else 20
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfLeft (a c : ℕ) : ℕ := if c=0 then 2 else halfRight a (c-1)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfRange (a c : ℕ) : Finset ℕ :=
   Icc (20*10^c*a/halfRight a c) (20*10^c*(a+1)/halfLeft a c)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfWeight (a c : ℕ) : ℕ :=
   if halfLeft a c < halfRight a c then ∑ r∈halfRange a c,digitProd r else 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfMembers (B : Finset ℕ) (a j c : ℕ) : Finset ℕ :=
   B.filter fun q => halfLeft a c*10^j≤2*q ∧ 2*q<halfRight a c*10^j
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem table_cell : ∀ a : Fin 10, 0<a.val → ∀ c : Fin 3,
     0<halfLeft a c ∧ halfLeft a c≤halfRight a c ∧
     (halfRight a c)^2≤4*a.val*10^c.val ∧ 0<20*10^c.val*a.val/halfRight a c := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem half_table_cost : ∀ a : Fin 10, 0<a.val →
     81*halfWeight a 0+9*halfWeight a 1+halfWeight a 2 ≤ 233280 := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem half_members_split {a j : ℕ} {B : Finset ℕ} (a0 : 0<a) (a10 : a<10)
     (band : ∀ q∈B,10^j≤q ∧ q<10^(j+1)) (f : ℕ→ℕ) :
     (∑ q∈B, f q)=(∑ q∈halfMembers B a j 0,f q)+(∑ q∈halfMembers B a j 1,f q)+
@@ -438,8 +383,6 @@ theorem half_members_split {a j : ℕ} {B : Finset ℕ} (a0 : 0<a) (a10 : a<10)
     · simp [h,h',show halfRight a 0*10^j≤2*q by omega,show ¬halfRight a 1*10^j≤2*q by omega]
     · simp [h,h',show halfRight a 1*10^j≤2*q by omega,show 2*q<20*10^j by omega]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem half_prefix {n q a L H j c ell h : ℕ} (div : q∣n)
     (lp : 0<L) (hp : 0<H) (shape : h=j+c+1+ell)
     (nlo : a*10^h≤n) (nhi : n<(a+1)*10^h)
@@ -479,8 +422,6 @@ private theorem half_prefix {n q a L H j c ell h : ℕ} (div : q∣n)
       _ ≤ L*d := Nat.mul_le_mul_left _ (Nat.div_mul_le_self _ _)
       _ ≤ _ := by simpa [Nat.mul_comm] using high
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem half_spacing {n q a H j c s h : ℕ} (shape : h=2*j+c+s)
     (nlo : a*10^h≤n) (qhi : 2*q≤H*10^j) (edge : H^2≤4*a*10^c) :
     q*q*10^s≤n := by
@@ -493,8 +434,6 @@ private theorem half_spacing {n q a H j c s h : ℕ} (shape : h=2*j+c+s)
     _ = 4*(a*10^h) := by rw [shape,two_mul]; simp only [pow_add]; ring
     _ ≤ 4*n := Nat.mul_le_mul_left _ nlo
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem half_cell_bound {n a h j c : ℕ} {B : Finset ℕ} (np : 0<n) (a0 : 0<a) (a10 : a<10)
     (c3 : c<3) (j1 : 1≤j) (room : j+c+1≤h)
     (nlo : a*10^h≤n) (nhi : n<(a+1)*10^h) (hd : ∀ q∈B,q∣n) :
@@ -549,15 +488,11 @@ theorem half_cell_bound {n a h j c : ℕ} {B : Finset ℕ} (np : 0<n) (a0 : 0<a)
     simp [empty]
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfSquareWeight (a c : ℕ) : ℕ :=
   if halfLeft a c < halfRight a c then ∑ r∈halfRange a c,(digitProd r)^2 else 0
 
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem half_square_prefix {n a h j c s w : ℕ} {B : Finset ℕ} (np : 0<n)
     (a0 : 0<a) (a10 : a<10) (c3 : c<3) (width : j=w+1) (shape : h=2*j+c+s)
     (nlo : a*10^h≤n) (nhi : n<(a+1)*10^h) (hd : ∀ q∈B,q∣n) :
@@ -592,8 +527,6 @@ theorem half_square_prefix {n a h j c s w : ℕ} {B : Finset ℕ} (np : 0<n)
     simp [empty]
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem half_square_budget : ∀ a : Fin 10, 0<a.val →
     81^2*halfSquareWeight a 0 + 81*halfSquareWeight a 1 + halfSquareWeight a 2 ≤
       4*285*81^3 := by decide +kernel
@@ -602,8 +535,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem linear_band_nat {n h j : ℕ} (np : 0<n) (nlo : 10^h≤n) (nhi : n<10^(h+1))
     (B : Finset ℕ) (hd : ∀ q∈B,q∣n) (band : ∀ q∈B,10^j≤q ∧ q<10^(j+1))
     (j2 : 2≤j) (room : 3≤j ∨ 5≤h) :
@@ -648,8 +579,6 @@ theorem linear_band_nat {n h j : ℕ} (np : 0<n) (nlo : 10^h≤n) (nhi : n<10^(h
       _ = 18*(5^m*9^h) := by rw [pp]; ring
       _ ≤ _ := Nat.mul_le_mul (by decide) (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right (by decide) mj))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem linear_tail {n h J : ℕ} (np : 0<n) (nlo : 10^h≤n) (nhi : n<10^(h+1))
     (j2 : 2≤J) (room : 3≤J ∨ 5≤h) :
     (∑ q∈n.divisors with 10^J≤q,(digitProd (n/q):ℝ)) ≤
@@ -700,12 +629,8 @@ end RecordDigitBound
 namespace DivisorDigitSuffix
 open Finset OMA.S_oeis_a093811
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def dp (n : ℕ) := (Nat.digits 10 n).prod
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem dp_step {n : ℕ} (h : 0 < n) : dp n = n%10 * dp (n/10) := by
   simp only [dp, Nat.digits_def' (by decide : 1 < 10) h, List.prod_cons]
 
@@ -714,14 +639,10 @@ namespace DivisorDigitSuffix
 open Finset OMA.S_oeis_a093811
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def fastDigit : ℕ → ℕ → ℕ
   | 0, n => dp n
   | k+1, n => if n=0 then 1 else n%10 * fastDigit k (n/10)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem fastDigit_eq (k n : ℕ) : fastDigit k n=dp n := by
   induction k generalizing n with
   | zero => rfl
@@ -736,24 +657,18 @@ open Finset DivisorDigitSuffix
 
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def excessTree (h : ℕ) : ℕ → ℕ → ℕ
   | 0,p => fastDigit 16 p-h
   | m+1,p =>
     if fastDigit 16 p*9^(m+1)≤h then 0
     else ∑ d∈range 10,excessTree h m (10*p+d)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem rectangle_sum (f : ℕ→ℕ) (b w : ℕ) :
     (∑ i∈range (b*w),f i)=∑ u∈range b,∑ i∈range w,f (u*w+i) := by
   induction b with
   | zero => simp
   | succ b ih => rw [Nat.succ_mul,sum_range_add,ih,sum_range_succ]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem excess_tree_exact (h m p : ℕ) :
     excessTree h m p = ∑ i∈range (10^m),(digitProd (p*10^m+i)-h) := by
   induction m generalizing p with
@@ -787,20 +702,14 @@ namespace RecordDigitBound
 open Finset DivisorDigitSuffix
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def productExcess (h : ℕ) : ℕ → ℕ → ℕ
   | 0,z => z-h
   | m+1,z => if z*9^(m+1)≤h then 0 else ∑ d∈range 10,productExcess h m (d*z)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def totalExcess (h : ℕ) : ℕ→ℕ
   | 0 => 1-h
   | m+1 => totalExcess h m+∑ i∈range 9,productExcess h m (i+1)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem product_excess_exact (h m p : ℕ) (pos : 0<p) :
     excessTree h m p=productExcess h m (digitProd p) := by
   induction m generalizing p with
@@ -814,8 +723,6 @@ theorem product_excess_exact (h m p : ℕ) (pos : 0<p) :
       intro d hd
       rw [ih _ (by omega),Nat.mul_comm 10 p,digitProd_append pos (mem_range.mp hd)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem total_excess_exact (h m : ℕ) : totalExcess h m=excessTree h m 0 := by
   induction m with
   | zero => rfl
@@ -851,21 +758,15 @@ namespace RecordDigitBound.GroupedExcess
 open Finset
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def word (b h : ℕ) : ℕ → ℕ → ℕ
   | 0, z => z-h
   | n+1, z => if z*b^(n+1)≤h then 0 else ∑ d∈range (b+1), word b h n (d*z)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem small {b h n z : ℕ} (cap : z*b^n≤h) : word b h n z=0 := by
   cases n with
   | zero => simpa [word] using Nat.sub_eq_zero_of_le (by simpa using cap : z≤h)
   | succ n => simp [word,cap]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem step (b h n z : ℕ) :
     word b h (n+1) z=∑ d∈range (b+1),word b h n (d*z) := by
   rw [word]
@@ -883,13 +784,9 @@ theorem step (b h n z : ℕ) :
   · rfl
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def grouped (h n z : ℕ) :=
   ∑ k∈range (n+1), n.choose k * word 8 h k (z*9^(n-k))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem words (h n z : ℕ) : grouped h n z=word 9 h n z := by
   induction n generalizing z with
   | zero => simp [grouped,word]
@@ -916,21 +813,15 @@ theorem words (h n z : ℕ) : grouped h n z=word 9 h n z := by
       rw [show n+1-k=(n-k)+1 by omega,pow_succ]
       ring_nf
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem digit_words (h n z : ℕ) : word 9 h n z=productExcess h n z := by
   induction n generalizing z with
   | zero => rfl
   | succ n ih => simp only [word,productExcess,ih]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def total (h : ℕ) : ℕ→ℕ
   | 0 => 1-h
   | m+1 => total h m + ∑ i∈range 9,grouped h m (i+1)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem total_exact (h m : ℕ) : total h m=totalExcess h m := by
   induction m with
   | zero => rfl
@@ -940,20 +831,14 @@ end RecordDigitBound.GroupedExcess
 namespace RecordDigitBound
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def lowProduct : ℕ → ℕ → ℕ
   | 0, _ => 1
   | w+1, n => n%10 * lowProduct w (n/10)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem digit_step {n : ℕ} (hn : 0<n) : digitProd n=n%10*digitProd (n/10) := by
   unfold digitProd
   rw [Nat.digits_def' (by decide : 1<10) hn,List.prod_cons]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem split_low_product (w n : ℕ) (long : 10^w≤n+1) :
     digitProd n=lowProduct w n*digitProd (n/10^w) := by
   induction w generalizing n with
@@ -966,8 +851,6 @@ theorem split_low_product (w n : ℕ) (long : 10^w≤n+1) :
 
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem prefix_low_bound (n k w : ℕ) (room : w≤k) (long : 10^w≤n+1) :
     digitProd n≤digitProd (n/10^k)*9^(k-w)*lowProduct w n := by
   rw [split_low_product w n long]
@@ -979,8 +862,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem digit_rectangle (f : ℕ→ℕ) (width count : ℕ) :
     (∑ z∈range (count*width),f z)=∑ z∈range width,∑ d∈range count,f (d*width+z) := by
   rw [sum_comm]
@@ -988,8 +869,6 @@ theorem digit_rectangle (f : ℕ→ℕ) (width count : ℕ) :
   | zero => simp
   | succ count ih => rw [Nat.succ_mul,sum_range_add,ih,sum_range_succ]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem high_low_product (w d z : ℕ) (hz : z<10^w) :
     lowProduct (w+1) (d*10^w+z)=(d%10)*lowProduct w z := by
   induction w generalizing z with
@@ -1006,27 +885,17 @@ theorem high_low_product (w d z : ℕ) (hz : z<10^w) :
         show (d*10^w*10+z)/10=d*10^w+z/10 by omega,ih _ (by omega)]
     ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def suffixSquareMass (p w : ℕ) :=
   ∑ z∈range (10^w),if p^w∣z then (lowProduct w z)^2 else 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def squareDigitClass (p k u : ℕ) :=
   ∑ d∈range 10,if (d*k+u)%p=0 then d^2 else 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem digit_classes_two : ∀ i : Fin 2, 0 < i.val → ∀ u : Fin 2,
     squareDigitClass 2 i u≤165 := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem digit_classes_five : ∀ i : Fin 5, 0 < i.val → ∀ u : Fin 5,
     squareDigitClass 5 i u≤97 := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem square_fiber {p q w z : ℕ} (size : z<10^w)
     (decimal : p*q=10) (pos : 0<p) (bound : ∀ u : ℕ, squareDigitClass p (q^w%p) (u%p)≤M) :
     (∑ d∈range 10,if p^(w+1)∣d*10^w+z then (lowProduct (w+1) (d*10^w+z))^2 else 0) ≤
@@ -1063,8 +932,6 @@ private theorem square_fiber {p q w z : ℕ} (size : z<10^w)
     intro h
     exact hz ((Nat.dvd_add_iff_right (div d)).mpr ((pow_dvd_pow p (by omega : w≤w+1)).trans h))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem square_mass_step {p q M w : ℕ} (decimal : p*q=10) (pos : 0<p)
     (bound : ∀ u : ℕ, squareDigitClass p (q^w%p) (u%p)≤M) :
     suffixSquareMass p (w+1)≤M*suffixSquareMass p w := by
@@ -1072,8 +939,6 @@ theorem square_mass_step {p q M w : ℕ} (decimal : p*q=10) (pos : 0<p)
   rw [pow_succ' 10,digit_rectangle,mul_sum]
   exact sum_le_sum (fun z hz => square_fiber (mem_range.mp hz) decimal pos bound)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem square_mass_two (w : ℕ) : suffixSquareMass 2 (w+1) ≤ 165*suffixSquareMass 2 w := by
   apply square_mass_step (q:=5) (by decide) (by decide)
   intro u
@@ -1081,8 +946,6 @@ theorem square_mass_two (w : ℕ) : suffixSquareMass 2 (w+1) ≤ 165*suffixSquar
     (Nat.prime_two.dvd_of_dvd_pow (Nat.dvd_iff_mod_eq_zero.mpr h)))
   exact digit_classes_two ⟨_,Nat.mod_lt _ (by decide)⟩ pos ⟨_,Nat.mod_lt _ (by decide)⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem square_mass_five (w : ℕ) : suffixSquareMass 5 (w+1) ≤ 97*suffixSquareMass 5 w := by
   apply square_mass_step (q:=2) (by decide) (by decide)
   intro u
@@ -1094,13 +957,9 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def restrictedSquares (p a W : ℕ) :=
   ∑ z∈range (10^W),if p^a∣z then (lowProduct W z)^2 else 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem restricted_lift {p a W : ℕ} (ten : p∣10) (width : a≤W) :
     restrictedSquares p a (W+1)=285*restrictedSquares p a W := by
   unfold restrictedSquares
@@ -1120,8 +979,6 @@ theorem restricted_lift {p a W : ℕ} (ten : p∣10) (width : a≤W) :
   · simp only [if_neg yes,mul_zero]
     exact sum_eq_zero (fun d _ => if_neg (fun h => yes ((test d).mp h)))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem restricted_squares_eq (p a b : ℕ) (ten : p∣10) :
     restrictedSquares p a (a+b)=285^b*suffixSquareMass p a := by
   induction b with
@@ -1130,14 +987,10 @@ theorem restricted_squares_eq (p a b : ℕ) (ten : p∣10) :
     rw [Nat.add_succ,restricted_lift ten (by omega),ih,pow_succ']
     ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def squareCap (p w : ℕ) : ℕ :=
   if w≤4 then suffixSquareMass p w
   else (if p=2 then 165 else 97)^(w-4)*suffixSquareMass p 4
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem square_cap_valid {p w : ℕ} (pr : p=2 ∨ p=5) : suffixSquareMass p w ≤ squareCap p w := by
   induction w with
   | zero => simp [squareCap]
@@ -1155,18 +1008,12 @@ theorem square_cap_valid {p w : ℕ} (pr : p=2 ∨ p=5) : suffixSquareMass p w �
     · subst w; simp [squareCap]
     · rw [squareCap,if_neg (show ¬w≤4 by omega),show w+1-4=(w-4)+1 by omega,pow_succ',Nat.mul_assoc]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def primeSquareEnvelope (p W : ℕ) :=
   ∑ a∈Icc 1 W,p^a*285^(W-a)*squareCap p a
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def primeDivWeight (p W z : ℕ) :=
   ∑ a∈Icc 1 W,if p^a∣z then p^a else 0
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem weighted_prime_squares {p W : ℕ} (pr : p=2 ∨ p=5) :
     (∑ z∈range (10^W),primeDivWeight p W z*(lowProduct W z)^2)≤primeSquareEnvelope p W := by
   have ten : p∣10 := pr.elim (fun h => h ▸ by decide) (fun h => h ▸ by decide)
@@ -1188,8 +1035,6 @@ theorem weighted_prime_squares {p W : ℕ} (pr : p=2 ∨ p=5) :
       rw [eq,Nat.mul_assoc]
     _ ≤ _ := Nat.mul_le_mul_left _ (square_cap_valid pr)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem gcd_prime_contribution {g p W z : ℕ} (pp : Nat.Prime p)
     (hz : g∣z) (div : g∣p^W) : g≤1+primeDivWeight p W z := by
   obtain ⟨a,ha,rfl⟩:=(Nat.dvd_prime_pow pp).mp div
@@ -1202,8 +1047,6 @@ private theorem gcd_prime_contribution {g p W z : ℕ} (pp : Nat.Prime p)
     unfold primeDivWeight
     omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem gcd_low_weight {W z : ℕ} (noTen : ¬10∣z) :
     (10^W).gcd z ≤ 1+primeDivWeight 2 W z+primeDivWeight 5 W z := by
   let g:=(10^W).gcd z
@@ -1219,19 +1062,13 @@ theorem gcd_low_weight {W z : ℕ} (noTen : ¬10∣z) :
     have h:=gcd_prime_contribution Nat.prime_two hz (cop.dvd_of_dvd_mul_right both)
     change g≤_; omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem all_low_squares (W : ℕ) :
     (∑ z∈range (10^W),(lowProduct W z)^2)=285^W := by
   have h:=restricted_squares_eq 1 0 W (one_dvd 10)
   simpa [restrictedSquares,suffixSquareMass,lowProduct] using h
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def gcdSquareMass (W : ℕ) := ∑ z∈range (10^W),(10^W).gcd z*(lowProduct W z)^2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem gcd_mass_estimate (W : ℕ) (pos : 0<W) :
     gcdSquareMass W ≤ 285^W+primeSquareEnvelope 2 W+primeSquareEnvelope 5 W := by
   calc
@@ -1252,16 +1089,12 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem low_product_residue (w z : ℕ) : lowProduct w (z%10^w)=lowProduct w z := by
   induction w generalizing z with
   | zero => rfl
   | succ w ih =>
     simp only [lowProduct,pow_succ' 10,Nat.mod_mul_right_div_self,ih,Nat.mod_mod_of_dvd _ (dvd_mul_right ..)]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem cofactor_fiber_card {n M : ℕ} {B : Finset ℕ} (pos : 0<M)
     (hd : ∀ q∈B,q∣n) (below : ∀ q∈B,q<M) (y : ℕ) :
     (B.filter (fun q => n/q%M=y)).card≤M.gcd y := by
@@ -1286,8 +1119,6 @@ theorem cofactor_fiber_card {n M : ℕ} {B : Finset ℕ} (pos : 0<M)
       rw [←Nat.div_add_mod' q m,←Nat.div_add_mod' r m,h,same]
   simpa [S,g] using count
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem band_low_squares {n W : ℕ} {B : Finset ℕ}
     (hd : ∀ q∈B,q∣n) (below : ∀ q∈B,q<10^W) :
     (∑ q∈B,(lowProduct W (n/q))^2)≤gcdSquareMass W := by
@@ -1309,17 +1140,11 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def halfClass (a j q : ℕ) :=
   if 2*q<halfRight a 0*10^j then 0 else if 2*q<halfRight a 1*10^j then 1 else 2
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem right_order : ∀ a : Fin 10, halfRight a 0≤halfRight a 1 := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem half_class_of_mem {a j c q : ℕ} {B : Finset ℕ} (a10 : a<10) (c3 : c<3)
     (hq : q∈halfMembers B a j c) : halfClass a j q=c := by
   have h:=(mem_filter.mp hq : q∈B ∧ _).2
@@ -1331,14 +1156,10 @@ theorem half_class_of_mem {a j c q : ℕ} {B : Finset ℕ} (a10 : a<10) (c3 : c<
     have first := (Nat.mul_le_mul_right (10^j) (right_order ⟨a,a10⟩)).trans prev
     simp [halfClass,not_lt.mpr first,not_lt.mpr prev]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def bandHigh (a j r n q : ℕ) :=
   let c:=halfClass a j q
   9^(2-c)*digitProd (n/q/10^(j+1+r+(2-c)))
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem band_high_squares {n a h j r : ℕ} {B : Finset ℕ} (np : 0<n) (a0 : 0<a)
     (a10 : a<10) (jp : 0<j) (shape : h=3*j+3+r)
     (nlo : a*10^h≤n) (nhi : n<(a+1)*10^h) (hd : ∀ q∈B,q∣n)
@@ -1372,18 +1193,10 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def recordTail (n j : ℕ) := ∑ q∈n.divisors with 10^j≤q,digitProd (n/q)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def recordBandSet (n j : ℕ) := n.divisors.filter (fun q => 10^j≤q ∧ q<10^(j+1))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def recordBand (n j : ℕ) := ∑ q∈recordBandSet n j,digitProd (n/q)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem record_tail_split (n j : ℕ) : recordTail n j=recordBand n j+recordTail n (j+1) := by
   unfold recordTail recordBand recordBandSet
   simp only [sum_filter,←sum_add_distrib]
@@ -1396,8 +1209,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem square_band_for_actual_endings {n a h j r G rate unit : ℕ} {B : Finset ℕ} (np : 0<n)
     (a0 : 0<a) (a10 : a<10) (jp : 0<j) (shape : h=3*j+3+r)
     (nlo : a*10^h≤n) (nhi : n<(a+1)*10^h) (hd : ∀ q∈B,q∣n)
@@ -1436,8 +1247,6 @@ theorem square_band_for_actual_endings {n a h j r G rate unit : ℕ} {B : Finset
     _ ≤ 9^r*(rate*9^(3*j+4)) := Nat.mul_le_mul_left _ base
     _ = _ := by ring
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem fine_band {n K j G rate unit : ℕ} (room : 3*j+4≤K) (jp : 0<j)
     (lo : 10^(K-1)≤n) (hi : n<10^K) (cap : (∑ q∈recordBandSet n j,(lowProduct (j+1) (n/q))^2)≤G*285^(j+1))
     (budget : unit^2*(4*285^j*81^3)*(G*285^(j+1))≤(rate*9^(3*j+4))^2) :
@@ -1462,16 +1271,12 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem complement_inj {n : ℕ} {B : Finset ℕ} (np : 0<n) (sub : B⊆n.divisors) :
     Set.InjOn (fun q => n/q) ↑B := by
   intro p hp q hq eq
   exact quotient_value_inj np (B:=B) (fun d hd => Nat.dvd_of_mem_divisors (sub hd))
     hp hq (congrArg (fun z : ℕ => z-1) eq)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem divisor_excess {n h k : ℕ} {B : Finset ℕ} (np : 0<n) (sub : B⊆n.divisors)
     (small : ∀ q∈B, n/q<10^k) :
     (∑ q∈B,digitProd (n/q)) ≤ B.card*h+excessTree h k 0 := by
@@ -1488,8 +1293,6 @@ private theorem divisor_excess {n h k : ℕ} {B : Finset ℕ} (np : 0<n) (sub : 
     _ = _ := by rw [sum_add_distrib]; simp
     _ ≤ _ := Nat.add_le_add_left excess _
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem upper_complements_half {n D : ℕ} {U : Finset ℕ} (np : 0<n)
     (sub : U⊆n.divisors) (size : n<D*D) (lo : ∀ q∈U,D≤n/q) :
     2*U.card≤n.divisors.card := by
@@ -1514,8 +1317,6 @@ private theorem upper_complements_half {n D : ℕ} {U : Finset ℕ} (np : 0<n)
   omega
 
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem paired_tail {n K J D T h H : ℕ} (np : 0<n) (size : n<10^K) (room : J≤K)
     (sq : n<10^D*10^D) (count : n.divisors.card≤T) (order : h≤H) :
     (∑ q∈n.divisors with 10^J≤q,digitProd (n/q)) ≤
@@ -1551,8 +1352,6 @@ end RecordDigitBound
 namespace RecordDigitBound
 open Finset OMA.S_oeis_a093811
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem excess_at_max (D : ℕ) : excessTree (9^D) D 0=0 := by
   rw [excess_tree_exact]
   simp only [Nat.zero_mul,Nat.zero_add]
@@ -1562,8 +1361,6 @@ theorem excess_at_max (D : ℕ) : excessTree (9^D) D 0=0 := by
   rw [Nat.div_eq_of_lt (mem_range.mp hd),show digitProd 0=1 by decide,one_mul] at bound
   exact Nat.sub_eq_zero_of_le bound
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem paired_threshold_tail {K J D T H n : ℕ} (np : 0<n) (size : n<10^K)
     (room : J≤K) (mid : K≤D+D) (width : 9^D≤H) (count : n.divisors.card≤T) :
     recordTail n J≤T*9^D+(T/2)*(H-9^D)+totalExcess H (K-J) := by
@@ -1576,8 +1373,6 @@ end RecordDigitBound
 namespace RecordDigitBound.SevenDigitTail
 open Finset OMA.S_oeis_a093811
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem band7 {n K : ℕ} (room : 25≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     10000*recordBand n 7≤223*9^K := by
   apply fine_band (G:=18) room (by decide) lo hi _ (by decide +kernel)
@@ -1585,8 +1380,6 @@ private theorem band7 {n K : ℕ} (room : 25≤K) (lo : 10^(K-1)≤n) (hi : n<10
     (fun q hq => (mem_filter.mp hq).2.2)).trans
   exact (gcd_mass_estimate 8 (by decide)).trans (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem band8 {n K : ℕ} (room : 28≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     10000*recordBand n 8≤103*9^K := by
   apply fine_band (G:=25) room (by decide) lo hi _ (by decide +kernel)
@@ -1594,8 +1387,6 @@ private theorem band8 {n K : ℕ} (room : 28≤K) (lo : 10^(K-1)≤n) (hi : n<10
     (fun q hq => (mem_filter.mp hq).2.2)).trans
   exact (gcd_mass_estimate 9 (by decide)).trans (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem band9 {n K : ℕ} (room : 31≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     10000*recordBand n 9≤49*9^K := by
   apply fine_band (G:=36) room (by decide) lo hi _ (by decide +kernel)
@@ -1603,8 +1394,6 @@ private theorem band9 {n K : ℕ} (room : 31≤K) (lo : 10^(K-1)≤n) (hi : n<10
     (fun q hq => (mem_filter.mp hq).2.2)).trans
   exact (gcd_mass_estimate 10 (by decide)).trans (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem band10 {n K : ℕ} (room : 34≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     10000*recordBand n 10≤23*9^K := by
   apply fine_band (G:=54) room (by decide) lo hi _ (by decide +kernel)
@@ -1612,8 +1401,6 @@ private theorem band10 {n K : ℕ} (room : 34≤K) (lo : 10^(K-1)≤n) (hi : n<1
     (fun q hq => (mem_filter.mp hq).2.2)).trans
   exact (gcd_mass_estimate 11 (by decide)).trans (by decide +kernel)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at18 {n : ℕ} (lo : 10^(18-1)≤n) (hi : n<10^18) :
     10000*recordTail n 7<810*9^18 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(18-1)).trans_le lo
@@ -1624,8 +1411,6 @@ private theorem at18 {n : ℕ} (lo : 10^(18-1)≤n) (hi : n<10^18) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at19 {n : ℕ} (lo : 10^(19-1)≤n) (hi : n<10^19) :
     10000*recordTail n 7<810*9^19 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(19-1)).trans_le lo
@@ -1636,8 +1421,6 @@ private theorem at19 {n : ℕ} (lo : 10^(19-1)≤n) (hi : n<10^19) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at20 {n : ℕ} (lo : 10^(20-1)≤n) (hi : n<10^20) :
     10000*recordTail n 7<810*9^20 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(20-1)).trans_le lo
@@ -1648,8 +1431,6 @@ private theorem at20 {n : ℕ} (lo : 10^(20-1)≤n) (hi : n<10^20) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at21 {n : ℕ} (lo : 10^(21-1)≤n) (hi : n<10^21) :
     10000*recordTail n 7<810*9^21 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(21-1)).trans_le lo
@@ -1660,8 +1441,6 @@ private theorem at21 {n : ℕ} (lo : 10^(21-1)≤n) (hi : n<10^21) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at22 {n : ℕ} (lo : 10^(22-1)≤n) (hi : n<10^22) :
     10000*recordTail n 7<810*9^22 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(22-1)).trans_le lo
@@ -1672,8 +1451,6 @@ private theorem at22 {n : ℕ} (lo : 10^(22-1)≤n) (hi : n<10^22) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at23 {n : ℕ} (lo : 10^(23-1)≤n) (hi : n<10^23) :
     10000*recordTail n 7<810*9^23 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(23-1)).trans_le lo
@@ -1684,8 +1461,6 @@ private theorem at23 {n : ℕ} (lo : 10^(23-1)≤n) (hi : n<10^23) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at24 {n : ℕ} (lo : 10^(24-1)≤n) (hi : n<10^24) :
     10000*recordTail n 7<810*9^24 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(24-1)).trans_le lo
@@ -1696,8 +1471,6 @@ private theorem at24 {n : ℕ} (lo : 10^(24-1)≤n) (hi : n<10^24) :
     (Nat.mul_le_mul_left 10000 bound).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at25 {n : ℕ} (lo : 10^(25-1)≤n) (hi : n<10^25) :
     10000*recordTail n 7<810*9^25 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(25-1)).trans_le lo
@@ -1711,8 +1484,6 @@ private theorem at25 {n : ℕ} (lo : 10^(25-1)≤n) (hi : n<10^25) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at26 {n : ℕ} (lo : 10^(26-1)≤n) (hi : n<10^26) :
     10000*recordTail n 7<810*9^26 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(26-1)).trans_le lo
@@ -1726,8 +1497,6 @@ private theorem at26 {n : ℕ} (lo : 10^(26-1)≤n) (hi : n<10^26) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at27 {n : ℕ} (lo : 10^(27-1)≤n) (hi : n<10^27) :
     10000*recordTail n 7<810*9^27 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(27-1)).trans_le lo
@@ -1741,8 +1510,6 @@ private theorem at27 {n : ℕ} (lo : 10^(27-1)≤n) (hi : n<10^27) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at28 {n : ℕ} (lo : 10^(28-1)≤n) (hi : n<10^28) :
     10000*recordTail n 7<810*9^28 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(28-1)).trans_le lo
@@ -1756,8 +1523,6 @@ private theorem at28 {n : ℕ} (lo : 10^(28-1)≤n) (hi : n<10^28) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at29 {n : ℕ} (lo : 10^(29-1)≤n) (hi : n<10^29) :
     10000*recordTail n 7<810*9^29 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(29-1)).trans_le lo
@@ -1772,8 +1537,6 @@ private theorem at29 {n : ℕ} (lo : 10^(29-1)≤n) (hi : n<10^29) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at30 {n : ℕ} (lo : 10^(30-1)≤n) (hi : n<10^30) :
     10000*recordTail n 7<810*9^30 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(30-1)).trans_le lo
@@ -1788,8 +1551,6 @@ private theorem at30 {n : ℕ} (lo : 10^(30-1)≤n) (hi : n<10^30) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at31 {n : ℕ} (lo : 10^(31-1)≤n) (hi : n<10^31) :
     10000*recordTail n 7<810*9^31 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(31-1)).trans_le lo
@@ -1804,8 +1565,6 @@ private theorem at31 {n : ℕ} (lo : 10^(31-1)≤n) (hi : n<10^31) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at32 {n : ℕ} (lo : 10^(32-1)≤n) (hi : n<10^32) :
     10000*recordTail n 7<810*9^32 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(32-1)).trans_le lo
@@ -1820,8 +1579,6 @@ private theorem at32 {n : ℕ} (lo : 10^(32-1)≤n) (hi : n<10^32) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at33 {n : ℕ} (lo : 10^(33-1)≤n) (hi : n<10^33) :
     10000*recordTail n 7<810*9^33 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(33-1)).trans_le lo
@@ -1836,8 +1593,6 @@ private theorem at33 {n : ℕ} (lo : 10^(33-1)≤n) (hi : n<10^33) :
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem large {n K : ℕ} (big : 34≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     10000*recordTail n 7<810*9^K := by
   have eq : K-1+1=K := by omega
@@ -1856,8 +1611,6 @@ private theorem large {n K : ℕ} (big : 34≤K) (lo : 10^(K-1)≤n) (hi : n<10^
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem in_decade {n K : ℕ} (big : 18≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     1000*recordTail n 7<81*9^K := by
   by_cases late : 34≤K
@@ -1880,8 +1633,6 @@ theorem in_decade {n K : ℕ} (big : 18≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
   · have z:=at32 lo hi; omega
   · have z:=at33 lo hi; omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem all_indices {K : ℕ} (start : 7≤K) {n : ℕ} (np : 0<n) (hi : n<10^K) :
     1000*recordTail n 7<81*9^K := by
   induction K, start using Nat.le_induction with
@@ -1902,8 +1653,6 @@ end RecordDigitBound.SevenDigitTail
 namespace RecordDigitBound.CoprimeCofactor
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem low_squares {n W g m : ℕ} {B : Finset ℕ} (gp : 0<g)
     (split : n=g*m) (coprime : (10:ℕ).Coprime m)
     (hd : ∀ q∈B,q∣n) (below : ∀ q∈B,q<10^W) :
@@ -1938,8 +1687,6 @@ theorem low_squares {n W g m : ℕ} {B : Finset ℕ} (gp : 0<g)
         simp [empty]
     _ = _ := by rw [←mul_sum,all_low_squares]
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem divisor_cap {n K E T g m a : ℕ} (ex : E=5 ∨ E=6) (np : 0<n) (size : n<10^K)
     (gp : 0<g) (split : n=g*m) (cop10 : (10:ℕ).Coprime m) (copg : g.Coprime m)
     (card : g.divisors.card=a)
@@ -1968,8 +1715,6 @@ theorem divisor_cap {n K E T g m a : ℕ} (ex : E=5 ∨ E=6) (np : 0<n) (size : 
   have ge : ((T+1:ℕ):ℚ≥0)≤n.divisors.card := by exact_mod_cast high
   exact (lhs.trans_lt budget).not_ge (by gcongr)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem band {n K j g m rate : ℕ} (room : 3*j+4≤K) (jp : 0<j)
     (lo : 10^(K-1)≤n) (hi : n<10^K) (gp : 0<g) (split : n=g*m) (cop : (10:ℕ).Coprime m)
     (budget : 10000^2*(4*285^j*81^3)*(g*285^(j+1))≤(rate*9^(3*j+4))^2) :
@@ -1982,8 +1727,6 @@ end RecordDigitBound.CoprimeCofactor
 namespace RecordDigitBound.UniformBudget
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem linear14 {K n : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     10000*recordTail n 14<43*9^K := by
   have eq : K-1+1=K := by omega
@@ -1998,8 +1741,6 @@ end RecordDigitBound.UniformBudget
 namespace RecordDigitBound.CoprimeSeven2
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at16 {n m : ℕ} (lo : 10^(16-1)≤n) (hi : n<10^16) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^16 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(16-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2009,8 +1750,6 @@ private theorem at16 {n m : ℕ} (lo : 10^(16-1)≤n) (hi : n<10^16) (split : n=
   have last : 10000*recordTail n 7<200*9^16 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at17 {n m : ℕ} (lo : 10^(17-1)≤n) (hi : n<10^17) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^17 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(17-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2020,8 +1759,6 @@ private theorem at17 {n m : ℕ} (lo : 10^(17-1)≤n) (hi : n<10^17) (split : n=
   have last : 10000*recordTail n 7<200*9^17 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at18 {n m : ℕ} (lo : 10^(18-1)≤n) (hi : n<10^18) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^18 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(18-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2031,8 +1768,6 @@ private theorem at18 {n m : ℕ} (lo : 10^(18-1)≤n) (hi : n<10^18) (split : n=
   have last : 10000*recordTail n 7<200*9^18 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at19 {n m : ℕ} (lo : 10^(19-1)≤n) (hi : n<10^19) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^19 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(19-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2042,8 +1777,6 @@ private theorem at19 {n m : ℕ} (lo : 10^(19-1)≤n) (hi : n<10^19) (split : n=
   have last : 10000*recordTail n 7<200*9^19 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at20 {n m : ℕ} (lo : 10^(20-1)≤n) (hi : n<10^20) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^20 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(20-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2053,8 +1786,6 @@ private theorem at20 {n m : ℕ} (lo : 10^(20-1)≤n) (hi : n<10^20) (split : n=
   have last : 10000*recordTail n 7<200*9^20 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at21 {n m : ℕ} (lo : 10^(21-1)≤n) (hi : n<10^21) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^21 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(21-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2064,8 +1795,6 @@ private theorem at21 {n m : ℕ} (lo : 10^(21-1)≤n) (hi : n<10^21) (split : n=
   have last : 10000*recordTail n 7<200*9^21 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at22 {n m : ℕ} (lo : 10^(22-1)≤n) (hi : n<10^22) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^22 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(22-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2075,8 +1804,6 @@ private theorem at22 {n m : ℕ} (lo : 10^(22-1)≤n) (hi : n<10^22) (split : n=
   have last : 10000*recordTail n 7<200*9^22 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at23 {n m : ℕ} (lo : 10^(23-1)≤n) (hi : n<10^23) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^23 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(23-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2086,8 +1813,6 @@ private theorem at23 {n m : ℕ} (lo : 10^(23-1)≤n) (hi : n<10^23) (split : n=
   have last : 10000*recordTail n 7<200*9^23 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at24 {n m : ℕ} (lo : 10^(24-1)≤n) (hi : n<10^24) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^24 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(24-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2097,8 +1822,6 @@ private theorem at24 {n m : ℕ} (lo : 10^(24-1)≤n) (hi : n<10^24) (split : n=
   have last : 10000*recordTail n 7<200*9^24 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at25 {n m : ℕ} (lo : 10^(25-1)≤n) (hi : n<10^25) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^25 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(25-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2111,8 +1834,6 @@ private theorem at25 {n m : ℕ} (lo : 10^(25-1)≤n) (hi : n<10^25) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at26 {n m : ℕ} (lo : 10^(26-1)≤n) (hi : n<10^26) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^26 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(26-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2125,8 +1846,6 @@ private theorem at26 {n m : ℕ} (lo : 10^(26-1)≤n) (hi : n<10^26) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at27 {n m : ℕ} (lo : 10^(27-1)≤n) (hi : n<10^27) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^27 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(27-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2139,8 +1858,6 @@ private theorem at27 {n m : ℕ} (lo : 10^(27-1)≤n) (hi : n<10^27) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at28 {n m : ℕ} (lo : 10^(28-1)≤n) (hi : n<10^28) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^28 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(28-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2154,8 +1871,6 @@ private theorem at28 {n m : ℕ} (lo : 10^(28-1)≤n) (hi : n<10^28) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at29 {n m : ℕ} (lo : 10^(29-1)≤n) (hi : n<10^29) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^29 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(29-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2169,8 +1884,6 @@ private theorem at29 {n m : ℕ} (lo : 10^(29-1)≤n) (hi : n<10^29) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at30 {n m : ℕ} (lo : 10^(30-1)≤n) (hi : n<10^30) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^30 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(30-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2184,8 +1897,6 @@ private theorem at30 {n m : ℕ} (lo : 10^(30-1)≤n) (hi : n<10^30) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at31 {n m : ℕ} (lo : 10^(31-1)≤n) (hi : n<10^31) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^31 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(31-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2199,8 +1910,6 @@ private theorem at31 {n m : ℕ} (lo : 10^(31-1)≤n) (hi : n<10^31) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at32 {n m : ℕ} (lo : 10^(32-1)≤n) (hi : n<10^32) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^32 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(32-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2215,8 +1924,6 @@ private theorem at32 {n m : ℕ} (lo : 10^(32-1)≤n) (hi : n<10^32) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at33 {n m : ℕ} (lo : 10^(33-1)≤n) (hi : n<10^33) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^33 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(33-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2231,8 +1938,6 @@ private theorem at33 {n m : ℕ} (lo : 10^(33-1)≤n) (hi : n<10^33) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at34 {n m : ℕ} (lo : 10^(34-1)≤n) (hi : n<10^34) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^34 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(34-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2247,8 +1952,6 @@ private theorem at34 {n m : ℕ} (lo : 10^(34-1)≤n) (hi : n<10^34) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at35 {n m : ℕ} (lo : 10^(35-1)≤n) (hi : n<10^35) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^35 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(35-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2263,8 +1966,6 @@ private theorem at35 {n m : ℕ} (lo : 10^(35-1)≤n) (hi : n<10^35) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at36 {n m : ℕ} (lo : 10^(36-1)≤n) (hi : n<10^36) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^36 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(36-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2279,8 +1980,6 @@ private theorem at36 {n m : ℕ} (lo : 10^(36-1)≤n) (hi : n<10^36) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at37 {n m : ℕ} (lo : 10^(37-1)≤n) (hi : n<10^37) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^37 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(37-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2295,8 +1994,6 @@ private theorem at37 {n m : ℕ} (lo : 10^(37-1)≤n) (hi : n<10^37) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at38 {n m : ℕ} (lo : 10^(38-1)≤n) (hi : n<10^38) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^38 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(38-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2312,8 +2009,6 @@ private theorem at38 {n m : ℕ} (lo : 10^(38-1)≤n) (hi : n<10^38) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at39 {n m : ℕ} (lo : 10^(39-1)≤n) (hi : n<10^39) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^39 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(39-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2329,8 +2024,6 @@ private theorem at39 {n m : ℕ} (lo : 10^(39-1)≤n) (hi : n<10^39) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at40 {n m : ℕ} (lo : 10^(40-1)≤n) (hi : n<10^40) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^40 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(40-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2346,8 +2039,6 @@ private theorem at40 {n m : ℕ} (lo : 10^(40-1)≤n) (hi : n<10^40) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at41 {n m : ℕ} (lo : 10^(41-1)≤n) (hi : n<10^41) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^41 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(41-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2363,8 +2054,6 @@ private theorem at41 {n m : ℕ} (lo : 10^(41-1)≤n) (hi : n<10^41) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at42 {n m : ℕ} (lo : 10^(42-1)≤n) (hi : n<10^42) (split : n=2*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<200*9^42 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(42-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2380,8 +2069,6 @@ private theorem at42 {n m : ℕ} (lo : 10^(42-1)≤n) (hi : n<10^42) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem bound {K n m : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) (split : n=2*m) (cop : (10:ℕ).Coprime m) :
     1000*recordTail n 7<20*9^K := by
   by_cases late : 43≤K
@@ -2425,8 +2112,6 @@ theorem bound {K n m : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) (sp
   · have h:=at41 lo hi split cop; omega
   · have h:=at42 lo hi split cop; omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem ending {K n : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) (endg : n%20=18) :
     1000*recordTail n 7<20*9^K := by
   apply bound (m:=n/2) big lo hi (by omega)
@@ -2437,8 +2122,6 @@ end RecordDigitBound.CoprimeSeven2
 namespace RecordDigitBound.CoprimeSeven4
 open Finset
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at16 {n m : ℕ} (lo : 10^(16-1)≤n) (hi : n<10^16) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^16 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(16-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2448,8 +2131,6 @@ private theorem at16 {n m : ℕ} (lo : 10^(16-1)≤n) (hi : n<10^16) (split : n=
   have last : 10000*recordTail n 7<260*9^16 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at17 {n m : ℕ} (lo : 10^(17-1)≤n) (hi : n<10^17) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^17 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(17-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2459,8 +2140,6 @@ private theorem at17 {n m : ℕ} (lo : 10^(17-1)≤n) (hi : n<10^17) (split : n=
   have last : 10000*recordTail n 7<260*9^17 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at18 {n m : ℕ} (lo : 10^(18-1)≤n) (hi : n<10^18) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^18 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(18-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2470,8 +2149,6 @@ private theorem at18 {n m : ℕ} (lo : 10^(18-1)≤n) (hi : n<10^18) (split : n=
   have last : 10000*recordTail n 7<260*9^18 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at19 {n m : ℕ} (lo : 10^(19-1)≤n) (hi : n<10^19) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^19 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(19-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2481,8 +2158,6 @@ private theorem at19 {n m : ℕ} (lo : 10^(19-1)≤n) (hi : n<10^19) (split : n=
   have last : 10000*recordTail n 7<260*9^19 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at20 {n m : ℕ} (lo : 10^(20-1)≤n) (hi : n<10^20) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^20 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(20-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2492,8 +2167,6 @@ private theorem at20 {n m : ℕ} (lo : 10^(20-1)≤n) (hi : n<10^20) (split : n=
   have last : 10000*recordTail n 7<260*9^20 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at21 {n m : ℕ} (lo : 10^(21-1)≤n) (hi : n<10^21) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^21 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(21-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2503,8 +2176,6 @@ private theorem at21 {n m : ℕ} (lo : 10^(21-1)≤n) (hi : n<10^21) (split : n=
   have last : 10000*recordTail n 7<260*9^21 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at22 {n m : ℕ} (lo : 10^(22-1)≤n) (hi : n<10^22) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^22 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(22-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2514,8 +2185,6 @@ private theorem at22 {n m : ℕ} (lo : 10^(22-1)≤n) (hi : n<10^22) (split : n=
   have last : 10000*recordTail n 7<260*9^22 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at23 {n m : ℕ} (lo : 10^(23-1)≤n) (hi : n<10^23) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^23 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(23-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2525,8 +2194,6 @@ private theorem at23 {n m : ℕ} (lo : 10^(23-1)≤n) (hi : n<10^23) (split : n=
   have last : 10000*recordTail n 7<260*9^23 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at24 {n m : ℕ} (lo : 10^(24-1)≤n) (hi : n<10^24) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^24 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(24-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2536,8 +2203,6 @@ private theorem at24 {n m : ℕ} (lo : 10^(24-1)≤n) (hi : n<10^24) (split : n=
   have last : 10000*recordTail n 7<260*9^24 := (Nat.mul_le_mul_left 10000 tail).trans_lt (by decide +kernel)
   exact last
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at25 {n m : ℕ} (lo : 10^(25-1)≤n) (hi : n<10^25) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^25 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(25-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2550,8 +2215,6 @@ private theorem at25 {n m : ℕ} (lo : 10^(25-1)≤n) (hi : n<10^25) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at26 {n m : ℕ} (lo : 10^(26-1)≤n) (hi : n<10^26) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^26 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(26-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2564,8 +2227,6 @@ private theorem at26 {n m : ℕ} (lo : 10^(26-1)≤n) (hi : n<10^26) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at27 {n m : ℕ} (lo : 10^(27-1)≤n) (hi : n<10^27) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^27 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(27-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2578,8 +2239,6 @@ private theorem at27 {n m : ℕ} (lo : 10^(27-1)≤n) (hi : n<10^27) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at28 {n m : ℕ} (lo : 10^(28-1)≤n) (hi : n<10^28) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^28 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(28-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2593,8 +2252,6 @@ private theorem at28 {n m : ℕ} (lo : 10^(28-1)≤n) (hi : n<10^28) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at29 {n m : ℕ} (lo : 10^(29-1)≤n) (hi : n<10^29) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^29 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(29-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2608,8 +2265,6 @@ private theorem at29 {n m : ℕ} (lo : 10^(29-1)≤n) (hi : n<10^29) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at30 {n m : ℕ} (lo : 10^(30-1)≤n) (hi : n<10^30) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^30 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(30-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2623,8 +2278,6 @@ private theorem at30 {n m : ℕ} (lo : 10^(30-1)≤n) (hi : n<10^30) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at31 {n m : ℕ} (lo : 10^(31-1)≤n) (hi : n<10^31) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^31 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(31-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2638,8 +2291,6 @@ private theorem at31 {n m : ℕ} (lo : 10^(31-1)≤n) (hi : n<10^31) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at32 {n m : ℕ} (lo : 10^(32-1)≤n) (hi : n<10^32) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^32 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(32-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2654,8 +2305,6 @@ private theorem at32 {n m : ℕ} (lo : 10^(32-1)≤n) (hi : n<10^32) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at33 {n m : ℕ} (lo : 10^(33-1)≤n) (hi : n<10^33) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^33 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(33-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2670,8 +2319,6 @@ private theorem at33 {n m : ℕ} (lo : 10^(33-1)≤n) (hi : n<10^33) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at34 {n m : ℕ} (lo : 10^(34-1)≤n) (hi : n<10^34) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^34 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(34-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2686,8 +2333,6 @@ private theorem at34 {n m : ℕ} (lo : 10^(34-1)≤n) (hi : n<10^34) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at35 {n m : ℕ} (lo : 10^(35-1)≤n) (hi : n<10^35) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^35 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(35-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2702,8 +2347,6 @@ private theorem at35 {n m : ℕ} (lo : 10^(35-1)≤n) (hi : n<10^35) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at36 {n m : ℕ} (lo : 10^(36-1)≤n) (hi : n<10^36) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^36 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(36-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2718,8 +2361,6 @@ private theorem at36 {n m : ℕ} (lo : 10^(36-1)≤n) (hi : n<10^36) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at37 {n m : ℕ} (lo : 10^(37-1)≤n) (hi : n<10^37) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^37 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(37-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2735,8 +2376,6 @@ private theorem at37 {n m : ℕ} (lo : 10^(37-1)≤n) (hi : n<10^37) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at38 {n m : ℕ} (lo : 10^(38-1)≤n) (hi : n<10^38) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^38 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(38-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2752,8 +2391,6 @@ private theorem at38 {n m : ℕ} (lo : 10^(38-1)≤n) (hi : n<10^38) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at39 {n m : ℕ} (lo : 10^(39-1)≤n) (hi : n<10^39) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^39 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(39-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2769,8 +2406,6 @@ private theorem at39 {n m : ℕ} (lo : 10^(39-1)≤n) (hi : n<10^39) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at40 {n m : ℕ} (lo : 10^(40-1)≤n) (hi : n<10^40) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^40 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(40-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2786,8 +2421,6 @@ private theorem at40 {n m : ℕ} (lo : 10^(40-1)≤n) (hi : n<10^40) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at41 {n m : ℕ} (lo : 10^(41-1)≤n) (hi : n<10^41) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^41 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(41-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2803,8 +2436,6 @@ private theorem at41 {n m : ℕ} (lo : 10^(41-1)≤n) (hi : n<10^41) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 private theorem at42 {n m : ℕ} (lo : 10^(42-1)≤n) (hi : n<10^42) (split : n=4*m) (cop : (10:ℕ).Coprime m) : 10000*recordTail n 7<260*9^42 := by
   have np : 0<n := (by decide : 0<(10:ℕ)^(42-1)).trans_le lo
   have c2 : (2:ℕ).Coprime m := cop.coprime_dvd_left (by decide)
@@ -2820,8 +2451,6 @@ private theorem at42 {n m : ℕ} (lo : 10^(42-1)≤n) (hi : n<10^42) (split : n=
   simp only [Nat.reduceAdd,Nat.mul_add]
   omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem bound {K n m : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) (split : n=4*m) (cop : (10:ℕ).Coprime m) :
     1000*recordTail n 7<26*9^K := by
   by_cases late : 43≤K
@@ -2865,8 +2494,6 @@ theorem bound {K n m : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) (sp
   · have h:=at41 lo hi split cop; omega
   · have h:=at42 lo hi split cop; omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem ending {K n : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) (endg : n%40=28 ∨ n%40=36) :
     1000*recordTail n 7<26*9^K := by
   apply bound (m:=n/4) big lo hi (by omega)
@@ -2879,13 +2506,9 @@ end RecordDigitBound.CoprimeSeven4
 namespace RecordDigitBound.SevenUniform
 open OMA.S_oeis_a093811
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 def rate (x : ℕ) : ℕ :=
   if x%20=18 then 20 else if x%40=28 ∨ x%40=36 then 26 else 81
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 12000000 in
 theorem tail_under_rate {n K : ℕ} (big : 16≤K) (lo : 10^(K-1)≤n) (hi : n<10^K) :
     1000*recordTail n 7<rate (n%10000)*9^K := by
   unfold rate
@@ -2902,3 +2525,6 @@ theorem OMA.solution : OMA.R_oeis_a093811_R2_H2_R1_H2_R1.H4 := by
   intro K n big lo hi
   have h := RecordDigitBound.SevenUniform.tail_under_rate big lo hi
   simpa only [RecordDigitBound.recordTail, RecordDigitBound.digitProd, RecordDigitBound.SevenUniform.rate, Nat.mod_mod_of_dvd _ (by decide : 20 ∣ 10000), Nat.mod_mod_of_dvd _ (by decide : 40 ∣ 10000)] using h
+
+end
+end

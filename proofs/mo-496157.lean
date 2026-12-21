@@ -1,656 +1,452 @@
 import OMAStatements.S_mo_496157
 import Mathlib
 
-/-!
-# Counterexample to universal representation of cyclic cubic norm forms by `cubic a b`
-
-We disprove `OMA.S_mo_496157.main` using the cyclic cubic field `K = ℚ(2 cos(2π/7))`
-constructed as `AdjoinRoot (X^3 + X^2 - 2*X - 1)` (lifted to the target universe
-via `ULift`). Using `π = α - 2` (`π^3 + 7 π^2 + 14 π + 7 = 0`), we show via the
-`3 × 3` trace matrix and `7`-divisibility of norms and traces that `{1, π, π^2}` is
-a `ℤ`-basis of `𝓞 K`. For any `a, b : ℤ` and `T ∈ GL₃(ℤ)`, `cubic a b (T x) mod 3`
-is additive and hence vanishes on one of `![0,1,0], ![0,0,1], ![0,1,1], ![0,1,-1]`,
-whereas their norms in `K` are `-7, 49, -7, -203`, none divisible by `3`.
--/
-
-namespace OMA.P_mo_496157
-
-open Polynomial
+open Polynomial NumberField
 open scoped NumberField
 
-private noncomputable def fPoly : Polynomial ℚ :=
-  X ^ 3 + X ^ 2 - 2 * X - 1
+private noncomputable def qPoly : Polynomial ℚ :=
+  X ^ 3 + C 7 * X ^ 2 + C 14 * X + C 7
 
-private lemma fPoly_natDegree : fPoly.natDegree = 3 := by
-  dsimp [fPoly]
+private lemma qPoly_natDegree : qPoly.natDegree = 3 := by
+  unfold qPoly
   compute_degree!
 
-private lemma fPoly_monic : fPoly.Monic := by
-  have heq : fPoly = X ^ 3 + (X ^ 2 - 2 * X - 1) := by dsimp [fPoly]; ring
-  rw [heq]
-  exact (monic_X_pow 3).add_of_left (by compute_degree!)
+private lemma qPoly_ne_zero : qPoly ≠ 0 := by
+  intro h
+  have hd := qPoly_natDegree
+  simp [h] at hd
 
-private lemma fPoly_irred : Irreducible fPoly := by
-  rw [fPoly_monic.irreducible_iff_roots_eq_zero_of_degree_le_three
-    (by simp [fPoly_natDegree]) (by simp [fPoly_natDegree])]
-  rw [Multiset.eq_zero_iff_forall_notMem]
-  intro r hr
-  have heval : fPoly.eval r = 0 := by
-    rwa [mem_roots fPoly_monic.ne_zero, IsRoot.def] at hr
-  dsimp [fPoly] at heval
-  simp only [eval_sub, eval_add, eval_pow, eval_X, eval_mul, eval_ofNat, eval_one] at heval
-  have hnum_den : (r.num : ℚ) / (r.den : ℚ) = r := Rat.num_div_den r
-  have hden_ne : (r.den : ℚ) ≠ 0 := by exact_mod_cast r.den_nz
-  have hZ : r.num ^ 3 + r.num ^ 2 * (r.den : ℤ) - 2 * r.num * (r.den : ℤ) ^ 2 -
-      (r.den : ℤ) ^ 3 = 0 := by
-    have hq : ((r.num ^ 3 + r.num ^ 2 * (r.den : ℤ) - 2 * r.num * (r.den : ℤ) ^ 2 -
-        (r.den : ℤ) ^ 3 : ℤ) : ℚ) = 0 := by
-      push_cast
-      rw [← hnum_den] at heval
-      field_simp [hden_ne] at heval
-      linarith
-    exact_mod_cast hq
-  have hcop : IsCoprime r.num (r.den : ℤ) := by
-    have h0 : IsCoprime (r.num.natAbs : ℤ) (r.den : ℤ) := r.reduced.isCoprime
-    rcases Int.natAbs_eq r.num with hpos | hneg
-    · rw [hpos]
-      exact h0
-    · rcases h0 with ⟨u, v, huv⟩
-      refine ⟨-u, v, ?_⟩
-      rw [hneg]
-      linear_combination huv
-  have hcop3 : IsCoprime (r.num ^ 3) (r.den : ℤ) := hcop.pow_left
-  have hdvd_den : (r.den : ℤ) ∣ r.num ^ 3 := by
-    refine ⟨-(r.num ^ 2 - 2 * r.num * (r.den : ℤ) - (r.den : ℤ) ^ 2), ?_⟩
+private lemma qPoly_not_isRoot (r : ℚ) : ¬ qPoly.IsRoot r := by
+  intro hr
+  rw [Polynomial.IsRoot, qPoly] at hr
+  simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
+    Polynomial.eval_X, Polynomial.eval_C] at hr
+  have hden : (r.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr r.den_nz
+  have hnum : (r.num : ℚ) / (r.den : ℚ) = r := r.num_div_den
+  rw [← hnum] at hr
+  have hq0 : (r.num : ℚ) ^ 3 + 7 * (r.num : ℚ) ^ 2 * (r.den : ℚ) +
+      14 * (r.num : ℚ) * (r.den : ℚ) ^ 2 + 7 * (r.den : ℚ) ^ 3 = 0 := by
+    field_simp [hden] at hr
     linarith
-  have hdvd1 : (r.den : ℤ) ∣ 1 := by
-    rcases hcop3 with ⟨u, v, huv⟩
-    rcases hdvd_den with ⟨k, hk⟩
-    refine ⟨u * k + v, ?_⟩
-    calc
-      1 = u * r.num ^ 3 + v * (r.den : ℤ) := huv.symm
-      _ = u * ((r.den : ℤ) * k) + v * (r.den : ℤ) := by rw [hk]
-      _ = (r.den : ℤ) * (u * k + v) := by ring
-  have hden1 : r.den = 1 := by
-    rcases Int.isUnit_iff.mp (isUnit_of_dvd_one hdvd1) with h | h
-    · exact_mod_cast h
-    · omega
-  have hdvd_num : r.num ∣ 1 := by
-    rw [hden1] at hZ
-    push_cast at hZ
-    refine ⟨r.num ^ 2 + r.num - 2, ?_⟩
-    calc
-      (1 : ℤ) = r.num ^ 3 + r.num ^ 2 * 1 - 2 * r.num * 1 := by linarith [hZ]
-      _ = r.num * (r.num ^ 2 + r.num - 2) := by ring
-  rcases Int.isUnit_iff.mp (isUnit_of_dvd_one hdvd_num) with h | h
-  · rw [hden1, h] at hZ; norm_num at hZ
-  · rw [hden1, h] at hZ; norm_num at hZ
+  have hz : r.num ^ 3 + 7 * r.num ^ 2 * (r.den : ℤ) +
+      14 * r.num * (r.den : ℤ) ^ 2 + 7 * (r.den : ℤ) ^ 3 = 0 := by
+    exact_mod_cast hq0
+  have hz3 : (r.num : ZMod 3) ^ 3 + 7 * (r.num : ZMod 3) ^ 2 * (r.den : ZMod 3) +
+      14 * (r.num : ZMod 3) * (r.den : ZMod 3) ^ 2 + 7 * (r.den : ZMod 3) ^ 3 = 0 := by
+    have h := congr_arg (Int.cast (R := ZMod 3)) hz
+    push_cast at h
+    exact h
+  have hdec : ∀ x y : ZMod 3,
+      x ^ 3 + 7 * x ^ 2 * y + 14 * x * y ^ 2 + 7 * y ^ 3 = 0 → x = 0 ∧ y = 0 := by decide
+  have hboth : (r.num : ZMod 3) = 0 ∧ (r.den : ZMod 3) = 0 := hdec _ _ hz3
+  have h3num : (3 : ℤ) ∣ r.num := (ZMod.intCast_zmod_eq_zero_iff_dvd r.num 3).mp hboth.1
+  have h3den : 3 ∣ r.den := (ZMod.natCast_eq_zero_iff r.den 3).mp hboth.2
+  have h3abs : 3 ∣ r.num.natAbs := Int.natCast_dvd.mp h3num
+  have h3gcd : 3 ∣ Nat.gcd r.num.natAbs r.den := Nat.dvd_gcd h3abs h3den
+  rw [r.reduced.gcd_eq_one] at h3gcd
+  omega
 
-private local instance instFactIrred : Fact (Irreducible fPoly) := ⟨fPoly_irred⟩
+private lemma qPoly_irreducible : Irreducible qPoly :=
+  Polynomial.irreducible_of_degree_le_three_of_not_isRoot
+    (by rw [qPoly_natDegree]; decide) qPoly_not_isRoot
 
-private abbrev K : Type := AdjoinRoot fPoly
+private instance : Fact (Irreducible qPoly) := ⟨qPoly_irreducible⟩
 
-private noncomputable def pbK : PowerBasis ℚ K :=
-  AdjoinRoot.powerBasis fPoly_monic.ne_zero
+private abbrev K0 := AdjoinRoot qPoly
 
-private lemma pbK_dim : pbK.dim = 3 := by
-  dsimp [pbK]
-  rw [AdjoinRoot.powerBasis_dim, fPoly_natDegree]
+private noncomputable def y0 : K0 := AdjoinRoot.root qPoly
 
-private local instance instNumberFieldK : NumberField K :=
-  { to_finiteDimensional := pbK.finite }
+private lemma y0_eq : y0 ^ 3 + 7 * y0 ^ 2 + 14 * y0 + 7 = 0 := by
+  have h : Polynomial.eval₂ (AdjoinRoot.of qPoly) y0 (X ^ 3 + C 7 * X ^ 2 + C 14 * X + C 7) = 0 :=
+    AdjoinRoot.eval₂_root qPoly
+  simpa using h
 
-private lemma finrank_K : Module.finrank ℚ K = 3 := by
-  rw [pbK.finrank, pbK_dim]
+private noncomputable def pb0 : PowerBasis ℚ K0 := AdjoinRoot.powerBasis qPoly_ne_zero
 
-private noncomputable def α : K := AdjoinRoot.root fPoly
+private lemma K0_finrank : Module.finrank ℚ K0 = 3 := by
+  rw [pb0.finrank, pb0, AdjoinRoot.powerBasis_dim, qPoly_natDegree]
 
-private lemma α_eq_gen : α = pbK.gen := rfl
+private lemma qPoly_map_eq :
+    qPoly.map (algebraMap ℚ K0) =
+      (X - C y0) * (X - C (y0 ^ 2 + 4 * y0)) * (X - C (-y0 ^ 2 - 5 * y0 - 7)) := by
+  have hsum : y0 + (y0 ^ 2 + 4 * y0) + (-y0 ^ 2 - 5 * y0 - 7) = -7 := by ring
+  have he2 : y0 * (y0 ^ 2 + 4 * y0) + y0 * (-y0 ^ 2 - 5 * y0 - 7) +
+      (y0 ^ 2 + 4 * y0) * (-y0 ^ 2 - 5 * y0 - 7) = 14 := by
+    linear_combination (-y0 - 2) * y0_eq
+  have hprod : y0 * (y0 ^ 2 + 4 * y0) * (-y0 ^ 2 - 5 * y0 - 7) = -7 := by
+    linear_combination (-y0 ^ 2 - 2 * y0 + 1) * y0_eq
+  have hmap : qPoly.map (algebraMap ℚ K0) =
+      X ^ 3 + C (7 : K0) * X ^ 2 + C (14 : K0) * X + C (7 : K0) := by
+    simp [qPoly]
+  rw [hmap]
+  have hexp : (X - C y0) * (X - C (y0 ^ 2 + 4 * y0)) * (X - C (-y0 ^ 2 - 5 * y0 - 7)) =
+      X ^ 3 - C (y0 + (y0 ^ 2 + 4 * y0) + (-y0 ^ 2 - 5 * y0 - 7)) * X ^ 2 +
+      C (y0 * (y0 ^ 2 + 4 * y0) + y0 * (-y0 ^ 2 - 5 * y0 - 7) +
+        (y0 ^ 2 + 4 * y0) * (-y0 ^ 2 - 5 * y0 - 7)) * X -
+      C (y0 * (y0 ^ 2 + 4 * y0) * (-y0 ^ 2 - 5 * y0 - 7)) := by
+    simp only [map_add, map_mul, map_sub, map_neg]
+    ring
+  rw [hexp, hsum, he2, hprod]
+  simp only [map_neg]
+  ring
 
-private lemma α_poly : α ^ 3 + α ^ 2 - 2 * α - 1 = 0 := by
-  have h : aeval α fPoly = 0 := by
-    dsimp [α]
-    rw [aeval_def]
-    change eval₂ (AdjoinRoot.of fPoly) (AdjoinRoot.root fPoly) fPoly = 0
-    exact AdjoinRoot.eval₂_root fPoly
-  dsimp [fPoly] at h
-  simp only [map_sub, map_add, map_pow, aeval_X, map_mul, map_one] at h
-  rw [map_ofNat] at h
+private lemma K0_isSplittingField : qPoly.IsSplittingField ℚ K0 := by
+  refine ⟨?_, ?_⟩
+  · rw [qPoly_map_eq]
+    exact ((Polynomial.Splits.X_sub_C _).mul (Polynomial.Splits.X_sub_C _)).mul
+      (Polynomial.Splits.X_sub_C _)
+  · have hy_mem : y0 ∈ qPoly.rootSet K0 := by
+      rw [Polynomial.mem_rootSet]
+      refine ⟨qPoly_ne_zero, ?_⟩
+      rw [Polynomial.aeval_def]
+      exact AdjoinRoot.eval₂_root qPoly
+    rw [eq_top_iff, ← pb0.adjoin_gen_eq_top]
+    exact Algebra.adjoin_mono (Set.singleton_subset_iff.mpr hy_mem)
+
+private lemma K0_isGalois : IsGalois ℚ K0 := by
+  haveI := K0_isSplittingField
+  exact IsGalois.of_separable_splitting_field qPoly_irreducible.separable
+
+private noncomputable def b0 : Module.Basis (Fin 3) ℚ K0 :=
+  pb0.basis.reindex (finCongr qPoly_natDegree)
+
+private lemma b0_apply (i : Fin 3) : b0 i = y0 ^ (i : ℕ) := by
+  rw [b0, Module.Basis.reindex_apply, pb0.basis_eq_pow]
+  rfl
+
+private def mulMatY : Matrix (Fin 3) (Fin 3) ℚ :=
+  ![![0, 0, -7], ![1, 0, -14], ![0, 1, -7]]
+
+private lemma leftMulMatrix_y0 : Algebra.leftMulMatrix b0 y0 = mulMatY := by
+  ext i j
+  rw [Algebra.leftMulMatrix_eq_repr_mul]
+  fin_cases j
+  · change b0.repr (y0 * b0 0) i = mulMatY i 0
+    have h : y0 * b0 0 = b0 1 := by simp [b0_apply]
+    rw [h, b0.repr_self]
+    fin_cases i <;> simp [mulMatY]
+  · change b0.repr (y0 * b0 1) i = mulMatY i 1
+    have h : y0 * b0 1 = b0 2 := by simp [b0_apply, sq]
+    rw [h, b0.repr_self]
+    fin_cases i <;> simp [mulMatY]
+  · change b0.repr (y0 * b0 2) i = mulMatY i 2
+    have h : y0 * b0 2 = (-7 : ℚ) • b0 0 + (-14 : ℚ) • b0 1 + (-7 : ℚ) • b0 2 := by
+      simp only [b0_apply, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one,
+        Algebra.smul_def, map_neg, map_ofNat]
+      linear_combination y0_eq
+    rw [h, map_add, map_add, map_smul, map_smul, map_smul,
+      b0.repr_self, b0.repr_self, b0.repr_self]
+    fin_cases i <;> simp [mulMatY]
+
+private lemma trace_y0_pow (k : ℕ) :
+    Algebra.trace ℚ K0 (y0 ^ k) = Matrix.trace (mulMatY ^ k) := by
+  rw [Algebra.trace_eq_matrix_trace b0, map_pow, leftMulMatrix_y0]
+
+private lemma trace_y0_0 : Algebra.trace ℚ K0 (1 : K0) = 3 := by
+  simpa using trace_y0_pow 0
+
+private lemma trace_y0_1 : Algebra.trace ℚ K0 y0 = -7 := by
+  have h := trace_y0_pow 1
+  rw [pow_one, pow_one, Matrix.trace_fin_three] at h
+  simp [mulMatY] at h
+  norm_num at h
   exact h
 
-private lemma fPoly_factor_in (L : Type*) [Field L] [Algebra ℚ L] (β : L)
-    (hβ : β ^ 3 + β ^ 2 - 2 * β - 1 = 0) :
-    fPoly.map (algebraMap ℚ L) =
-      (X - C β) * (X - C (β ^ 2 - 2)) * (X - C (1 - β - β ^ 2)) := by
-  let r₁ : L := β
-  let r₂ : L := β ^ 2 - 2
-  let r₃ : L := 1 - β - β ^ 2
-  have hs1 : r₁ + r₂ + r₃ = -1 := by dsimp [r₁, r₂, r₃]; ring
-  have hs2 : r₁ * r₂ + r₁ * r₃ + r₂ * r₃ = -2 := by
-    dsimp [r₁, r₂, r₃]
-    calc
-      β * (β ^ 2 - 2) + β * (1 - β - β ^ 2) + (β ^ 2 - 2) * (1 - β - β ^ 2)
-          = -2 - β * (β ^ 3 + β ^ 2 - 2 * β - 1) := by ring
-      _ = -2 := by rw [hβ]; ring
-  have hs3 : r₁ * r₂ * r₃ = 1 := by
-    dsimp [r₁, r₂, r₃]
-    calc
-      β * (β ^ 2 - 2) * (1 - β - β ^ 2)
-          = 1 + (1 - β ^ 2) * (β ^ 3 + β ^ 2 - 2 * β - 1) := by ring
-      _ = 1 := by rw [hβ]; ring
-  have hmap : fPoly.map (algebraMap ℚ L) = X ^ 3 + X ^ 2 - 2 * X - 1 := by
-    dsimp [fPoly]
-    simp [Polynomial.map_ofNat]
-  have hrhs : (X - C r₁) * (X - C r₂) * (X - C r₃) =
-      X ^ 3 - C (r₁ + r₂ + r₃) * X ^ 2 + C (r₁ * r₂ + r₁ * r₃ + r₂ * r₃) * X -
-        C (r₁ * r₂ * r₃) := by
-    simp only [map_add, map_mul]
-    ring
-  rw [hmap, hrhs, hs1, hs2, hs3]
-  simp only [map_neg, map_one, map_ofNat]
-  ring
+private def mulMatY2 : Matrix (Fin 3) (Fin 3) ℚ :=
+  ![![0, -7, 49], ![0, -14, 91], ![1, -7, 35]]
 
-private lemma fPoly_splits_in (L : Type*) [Field L] [Algebra ℚ L] (β : L)
-    (hβ : β ^ 3 + β ^ 2 - 2 * β - 1 = 0) :
-    (fPoly.map (algebraMap ℚ L)).Splits := by
-  rw [splits_iff_exists_multiset]
-  refine ⟨{β, β ^ 2 - 2, 1 - β - β ^ 2}, ?_⟩
-  rw [leadingCoeff_map_of_injective (algebraMap ℚ L).injective, fPoly_monic.leadingCoeff,
-    map_one, C_1, one_mul]
-  simpa [mul_assoc] using fPoly_factor_in L β hβ
-
-private noncomputable def π : K := α - 2
-
-private lemma π_poly : π ^ 3 + 7 * π ^ 2 + 14 * π + 7 = 0 := by
-  dsimp [π]
-  calc
-    (α - 2) ^ 3 + 7 * (α - 2) ^ 2 + 14 * (α - 2) + 7
-        = α ^ 3 + α ^ 2 - 2 * α - 1 := by ring
-    _ = 0 := α_poly
-
-private lemma π_integral : IsIntegral ℤ π := by
-  let g : Polynomial ℤ := X ^ 3 + (7 * X ^ 2 + 14 * X + 7)
-  have hg : g.Monic := (monic_X_pow 3).add_of_left (by compute_degree!)
-  refine ⟨g, hg, ?_⟩
-  dsimp [g]
-  simp only [eval₂_add, eval₂_pow, eval₂_X, eval₂_mul, eval₂_ofNat]
-  linear_combination π_poly
-
-private noncomputable def πInt : 𝓞 K := ⟨π, π_integral⟩
-
-private lemma ringInt_coe_add (x y : 𝓞 K) : ((x + y : 𝓞 K) : K) = (x : K) + (y : K) := rfl
-private lemma ringInt_coe_sub (x y : 𝓞 K) : ((x - y : 𝓞 K) : K) = (x : K) - (y : K) := rfl
-private lemma ringInt_coe_one : ((1 : 𝓞 K) : K) = 1 := rfl
-private lemma ringInt_coe_πInt : (πInt : K) = π := rfl
-private lemma ringInt_coe_sq (x : 𝓞 K) : ((x ^ 2 : 𝓞 K) : K) = (x : K) ^ 2 := by
-  rw [sq, sq]
-  rfl
-private lemma ringInt_coe_zsmul (n : ℤ) (x : 𝓞 K) : ((n • x : 𝓞 K) : K) = (n : K) * (x : K) := by
-  change algebraMap (𝓞 K) K (n • x) = (n : K) * algebraMap (𝓞 K) K x
-  rw [map_zsmul, zsmul_eq_mul]
-
-private lemma bπ_li : LinearIndependent ℚ ![1, π, π ^ 2] := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc i
-  rw [Fin.sum_univ_three] at hc
-  dsimp [π] at hc
-  have hc' : (c 0 - 2 * c 1 + 4 * c 2) • (1 : K) + (c 1 - 4 * c 2) • α + c 2 • α ^ 2 = 0 := by
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_add, Rat.cast_sub, Rat.cast_mul,
-      Rat.cast_ofNat] at hc ⊢
-    linear_combination hc
-  let bα : Module.Basis (Fin 3) ℚ K := pbK.basis.reindex (finCongr pbK_dim)
-  have hpb : ∑ j : Fin 3, (![c 0 - 2 * c 1 + 4 * c 2, c 1 - 4 * c 2, c 2] j) • bα j = 0 := by
-    rw [Fin.sum_univ_three]
-    have hb0 : bα 0 = 1 := by simp [bα]
-    have hb1 : bα 1 = α := by simp [bα, α_eq_gen]
-    have hb2 : bα 2 = α ^ 2 := by simp [bα, α_eq_gen]
-    rw [hb0, hb1, hb2]
-    exact hc'
-  have hzero := (Fintype.linearIndependent_iff.mp bα.linearIndependent) _ hpb
-  have h2 : c 2 = 0 := by simpa using hzero 2
-  have h1 : c 1 = 0 := by
-    have h' : c 1 - 4 * c 2 = 0 := by simpa using hzero 1
-    linarith
-  have h0 : c 0 = 0 := by
-    have h' : c 0 - 2 * c 1 + 4 * c 2 = 0 := by simpa using hzero 0
-    linarith
-  fin_cases i
-  · simpa using h0
-  · simpa using h1
-  · simpa using h2
-
-private noncomputable def bπ : Module.Basis (Fin 3) ℚ K :=
-  basisOfLinearIndependentOfCardEqFinrank bπ_li (by rw [finrank_K, Fintype.card_fin])
-
-private lemma bπ_apply0 : bπ 0 = 1 := by simp [bπ]
-private lemma bπ_apply1 : bπ 1 = π := by simp [bπ]
-private lemma bπ_apply2 : bπ 2 = π ^ 2 := by simp [bπ]
-
-private noncomputable def leftMulMat (u v w : ℚ) : Matrix (Fin 3) (Fin 3) ℚ :=
-  ![![u, -7 * w, -7 * v + 49 * w],
-    ![v, u - 14 * w, -14 * v + 91 * w],
-    ![w, v - 7 * w, u - 7 * v + 35 * w]]
-
-private lemma leftMulMatrix_bπ (u v w : ℚ) :
-    Algebra.leftMulMatrix bπ (u • (1 : K) + v • π + w • π ^ 2) = leftMulMat u v w := by
-  set x : K := u • (1 : K) + v • π + w • π ^ 2
-  have hx0 : x * bπ 0 = u • bπ 0 + v • bπ 1 + w • bπ 2 := by
-    rw [bπ_apply0, bπ_apply1, bπ_apply2, mul_one]
-  have hx1 : x * bπ 1 =
-      (-7 * w) • bπ 0 + (u - 14 * w) • bπ 1 + (v - 7 * w) • bπ 2 := by
-    rw [bπ_apply0, bπ_apply1, bπ_apply2]
-    dsimp [x]
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_sub, Rat.cast_mul, Rat.cast_neg,
-      Rat.cast_ofNat]
-    linear_combination (w : K) * π_poly
-  have hx2 : x * bπ 2 =
-      (-7 * v + 49 * w) • bπ 0 + (-14 * v + 91 * w) • bπ 1 +
-        (u - 7 * v + 35 * w) • bπ 2 := by
-    rw [bπ_apply0, bπ_apply1, bπ_apply2]
-    dsimp [x]
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_add, Rat.cast_sub, Rat.cast_mul,
-      Rat.cast_neg, Rat.cast_ofNat]
-    linear_combination ((v : K) - 7 * (w : K) + (w : K) * π) * π_poly
-  have hrepr : ∀ (a b c : ℚ) (i : Fin 3),
-      bπ.repr (a • bπ 0 + b • bπ 1 + c • bπ 2) i = ![a, b, c] i := by
-    intro a b c i
-    rw [map_add, map_add, map_smul, map_smul, map_smul]
-    simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      Module.Basis.repr_self, Finsupp.single_apply]
-    fin_cases i <;> simp
+private lemma mulMatY_sq : mulMatY ^ 2 = mulMatY2 := by
+  rw [sq]
   ext i j
-  rw [Algebra.leftMulMatrix_apply, LinearMap.toMatrix_apply]
-  fin_cases j
-  · change bπ.repr (x * bπ 0) i = leftMulMat u v w i 0
-    rw [hx0, hrepr]
-    fin_cases i <;> rfl
-  · change bπ.repr (x * bπ 1) i = leftMulMat u v w i 1
-    rw [hx1, hrepr]
-    fin_cases i <;> rfl
-  · change bπ.repr (x * bπ 2) i = leftMulMat u v w i 2
-    rw [hx2, hrepr]
-    fin_cases i <;> rfl
+  rw [Matrix.mul_apply, Fin.sum_univ_three]
+  fin_cases i <;> fin_cases j <;> simp [mulMatY, mulMatY2] <;> norm_num
 
-private lemma trace_bπ (u v w : ℚ) :
-    Algebra.trace ℚ K (u • (1 : K) + v • π + w • π ^ 2) = 3 * u - 7 * v + 21 * w := by
-  rw [Algebra.trace_eq_matrix_trace bπ, leftMulMatrix_bπ, Matrix.trace_fin_three]
-  simp [leftMulMat]
+private lemma trace_y0_2 : Algebra.trace ℚ K0 (y0 ^ 2) = 21 := by
+  have h := trace_y0_pow 2
+  rw [mulMatY_sq, Matrix.trace_fin_three] at h
+  simp [mulMatY2] at h
+  norm_num at h
+  exact h
+
+private lemma trace_y0_3 : Algebra.trace ℚ K0 (y0 ^ 3) = -70 := by
+  have h : y0 ^ 3 = (-7 : ℚ) • y0 ^ 2 + (-14 : ℚ) • y0 + (-7 : ℚ) • (1 : K0) := by
+    simp only [Algebra.smul_def, map_neg, map_ofNat]
+    linear_combination y0_eq
+  rw [h, map_add, map_add, map_smul, map_smul, map_smul,
+    trace_y0_2, trace_y0_1, trace_y0_0]
+  simp only [smul_eq_mul]
+  norm_num
+
+private lemma trace_y0_4 : Algebra.trace ℚ K0 (y0 ^ 4) = 245 := by
+  have h : y0 ^ 4 = (-7 : ℚ) • y0 ^ 3 + (-14 : ℚ) • y0 ^ 2 + (-7 : ℚ) • y0 := by
+    simp only [Algebra.smul_def, map_neg, map_ofNat]
+    linear_combination y0 * y0_eq
+  rw [h, map_add, map_add, map_smul, map_smul, map_smul,
+    trace_y0_3, trace_y0_2, trace_y0_1]
+  simp only [smul_eq_mul]
+  norm_num
+
+private def normQ (a b c : ℤ) : ℤ :=
+  a ^ 3 - 7 * a ^ 2 * b + 21 * a ^ 2 * c + 14 * a * b ^ 2 - 77 * a * b * c +
+    98 * a * c ^ 2 - 7 * b ^ 3 + 49 * b ^ 2 * c - 98 * b * c ^ 2 + 49 * c ^ 3
+
+private lemma norm_linear_comb (c0 c1 c2 : ℚ) :
+    Algebra.norm ℚ (c0 • (1 : K0) + c1 • y0 + c2 • y0 ^ 2) =
+      c0 ^ 3 - 7 * c0 ^ 2 * c1 + 21 * c0 ^ 2 * c2 + 14 * c0 * c1 ^ 2 - 77 * c0 * c1 * c2 +
+        98 * c0 * c2 ^ 2 - 7 * c1 ^ 3 + 49 * c1 ^ 2 * c2 - 98 * c1 * c2 ^ 2 + 49 * c2 ^ 3 := by
+  rw [Algebra.norm_eq_matrix_det b0, map_add, map_add, map_smul, map_smul, map_smul,
+    map_one, map_pow, leftMulMatrix_y0, mulMatY_sq, Matrix.det_fin_three]
+  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+  simp [mulMatY, mulMatY2]
   ring
 
-private lemma norm_bπ_zero_u (v w : ℚ) :
-    Algebra.norm ℚ ((0 : ℚ) • (1 : K) + v • π + w • π ^ 2) =
-      -7 * (v ^ 3 - 7 * v ^ 2 * w + 14 * v * w ^ 2 - 7 * w ^ 3) := by
-  rw [Algebra.norm_eq_matrix_det bπ, leftMulMatrix_bπ, Matrix.det_fin_three]
-  simp [leftMulMat]
-  ring
+private lemma isIntegral_y0 : IsIntegral ℤ y0 := by
+  refine ⟨X ^ 3 + C (7 : ℤ) * X ^ 2 + C 14 * X + C 7, ?_, ?_⟩
+  · have hdeg : (X ^ 3 + C (7 : ℤ) * X ^ 2 + C 14 * X + C 7).natDegree = 3 := by
+      compute_degree!
+    rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg]
+    simp [Polynomial.coeff_X, Polynomial.coeff_C, Polynomial.coeff_X_pow]
+  · simp [y0_eq]
 
-private lemma norm_bπ_zero_uv (w : ℚ) :
-    Algebra.norm ℚ ((0 : ℚ) • (1 : K) + (0 : ℚ) • π + w • π ^ 2) = 49 * w ^ 3 := by
-  rw [norm_bπ_zero_u]
-  ring
+private noncomputable def y0Int : 𝓞 K0 := ⟨y0, isIntegral_y0⟩
 
-private lemma isIntegral_rat_iff_exists_int {q : ℚ} : IsIntegral ℤ q ↔ ∃ k : ℤ, (k : ℚ) = q := by
-  constructor
-  · intro hq
-    exact IsIntegrallyClosed.isIntegral_iff.mp hq
-  · rintro ⟨k, rfl⟩
-    refine ⟨X - C k, monic_X_sub_C k, by simp⟩
+private lemma algebraMap_y0Int : algebraMap (𝓞 K0) K0 y0Int = y0 := rfl
 
-private lemma dvd_seven_of_dvd_pow_three {m : ℤ} (h : (7 : ℤ) ∣ m ^ 3) : (7 : ℤ) ∣ m := by
-  have hp : Nat.Prime 7 := by decide
-  have h3abs : (7 : ℤ) ∣ |m| ^ 3 := by
-    rw [← abs_pow]
-    rcases le_or_gt 0 (m ^ 3) with h3 | h3
-    · rwa [abs_of_nonneg h3]
-    · rw [abs_of_neg h3]
-      exact dvd_neg.mpr h
-  have hnat : 7 ∣ m.natAbs ^ 3 := by
-    rw [← Int.natCast_dvd_natCast]
-    push_cast
-    exact h3abs
-  have hd : (7 : ℤ) ∣ |m| := by
-    have h' : (7 : ℤ) ∣ (m.natAbs : ℤ) := Int.natCast_dvd_natCast.mpr (hp.dvd_of_dvd_pow hnat)
-    simpa using h'
-  rcases le_or_gt 0 m with hm | hm
-  · rwa [abs_of_nonneg hm] at hd
-  · rw [abs_of_neg hm] at hd
-    exact dvd_neg.mp hd
+private lemma dvd_seven_of_neg_cube (n : ℤ) (h : (0 : ZMod 7) = -(n : ZMod 7) ^ 3) :
+    (7 : ℤ) ∣ n := by
+  refine (ZMod.intCast_zmod_eq_zero_iff_dvd n 7).mp ?_
+  have hdec : ∀ x : ZMod 7, (0 : ZMod 7) = -x ^ 3 → x = 0 := by decide
+  exact hdec _ h
 
-private lemma ringOfIntegers_basis_span (y : 𝓞 K) :
-    ∃ a b c : ℤ, y = a • (1 : 𝓞 K) + b • πInt + c • πInt ^ 2 := by
-  let c₀ : ℚ := bπ.repr (y : K) 0
-  let c₁ : ℚ := bπ.repr (y : K) 1
-  let c₂ : ℚ := bπ.repr (y : K) 2
-  have hy_eq : (y : K) = c₀ • (1 : K) + c₁ • π + c₂ • π ^ 2 := by
-    have hs := bπ.sum_repr (y : K)
-    rw [Fin.sum_univ_three, bπ_apply0, bπ_apply1, bπ_apply2] at hs
-    exact hs.symm
-  have hy_mul1 : (y : K) * π =
-      (-7 * c₂) • (1 : K) + (c₀ - 14 * c₂) • π + (c₁ - 7 * c₂) • π ^ 2 := by
-    rw [hy_eq]
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_sub, Rat.cast_mul, Rat.cast_neg,
-      Rat.cast_ofNat]
-    linear_combination (c₂ : K) * π_poly
-  have hy_mul2 : (y : K) * π ^ 2 =
-      (-7 * c₁ + 49 * c₂) • (1 : K) + (-14 * c₁ + 91 * c₂) • π +
-        (c₀ - 7 * c₁ + 35 * c₂) • π ^ 2 := by
-    rw [hy_eq]
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_add, Rat.cast_sub, Rat.cast_mul,
-      Rat.cast_neg, Rat.cast_ofNat]
-    linear_combination ((c₁ : K) - 7 * (c₂ : K) + (c₂ : K) * π) * π_poly
-  have ht₀_eq : Algebra.trace ℚ K (y : K) = 3 * c₀ - 7 * c₁ + 21 * c₂ := by
-    rw [hy_eq, trace_bπ]
-  have ht₁_eq : Algebra.trace ℚ K ((y : K) * π) = -7 * c₀ + 21 * c₁ - 70 * c₂ := by
-    rw [hy_mul1, trace_bπ]; ring
-  have ht₂_eq : Algebra.trace ℚ K ((y : K) * π ^ 2) = 21 * c₀ - 70 * c₁ + 245 * c₂ := by
-    rw [hy_mul2, trace_bπ]; ring
-  have hint0 : IsIntegral ℤ (Algebra.trace ℚ K (y : K)) :=
-    Algebra.isIntegral_trace y.2
-  have hint1 : IsIntegral ℤ (Algebra.trace ℚ K ((y : K) * π)) :=
-    Algebra.isIntegral_trace (y.2.mul π_integral)
-  have hint2 : IsIntegral ℤ (Algebra.trace ℚ K ((y : K) * π ^ 2)) :=
-    Algebra.isIntegral_trace (y.2.mul (π_integral.pow 2))
-  obtain ⟨k₀, hk₀⟩ := isIntegral_rat_iff_exists_int.mp hint0
-  obtain ⟨k₁, hk₁⟩ := isIntegral_rat_iff_exists_int.mp hint1
-  obtain ⟨k₂, hk₂⟩ := isIntegral_rat_iff_exists_int.mp hint2
-  let a₀ : ℤ := 35 * k₀ + 35 * k₁ + 7 * k₂
-  let b₀ : ℤ := 35 * k₀ + 42 * k₁ + 9 * k₂
-  let d₀ : ℤ := 7 * k₀ + 9 * k₁ + 2 * k₂
-  have hc₀ : c₀ = (a₀ : ℚ) / 7 := by
-    dsimp [a₀]
-    push_cast
-    rw [hk₀, hk₁, hk₂, ht₀_eq, ht₁_eq, ht₂_eq]
+private lemma dvd_seven_of_cube (n : ℤ) (h : (0 : ZMod 7) = (n : ZMod 7) ^ 3) :
+    (7 : ℤ) ∣ n := by
+  refine (ZMod.intCast_zmod_eq_zero_iff_dvd n 7).mp ?_
+  have hdec : ∀ x : ZMod 7, (0 : ZMod 7) = x ^ 3 → x = 0 := by decide
+  exact hdec _ h
+
+private lemma ringOfIntegers_mem (v : 𝓞 K0) :
+    ∃ a b c : ℤ, (v : K0) = (a : ℚ) • (1 : K0) + (b : ℚ) • y0 + (c : ℚ) • y0 ^ 2 := by
+  set c0 : ℚ := b0.repr (v : K0) 0
+  set c1 : ℚ := b0.repr (v : K0) 1
+  set c2 : ℚ := b0.repr (v : K0) 2
+  have hv : (v : K0) = c0 • (1 : K0) + c1 • y0 + c2 • y0 ^ 2 := by
+    have hs := (b0.sum_repr (v : K0)).symm
+    rw [Fin.sum_univ_three] at hs
+    simpa [b0_apply, c0, c1, c2] using hs
+  have ht0_int : IsIntegral ℤ (Algebra.trace ℚ K0 (v : K0)) :=
+    Algebra.isIntegral_trace v.2
+  have ht1_int : IsIntegral ℤ (Algebra.trace ℚ K0 ((v : K0) * y0)) :=
+    Algebra.isIntegral_trace (v.2.mul isIntegral_y0)
+  have ht2_int : IsIntegral ℤ (Algebra.trace ℚ K0 ((v : K0) * y0 ^ 2)) :=
+    Algebra.isIntegral_trace (v.2.mul (isIntegral_y0.pow 2))
+  obtain ⟨t0, ht0⟩ := IsIntegrallyClosed.isIntegral_iff.mp ht0_int
+  obtain ⟨t1, ht1⟩ := IsIntegrallyClosed.isIntegral_iff.mp ht1_int
+  obtain ⟨t2, ht2⟩ := IsIntegrallyClosed.isIntegral_iff.mp ht2_int
+  have htr0 : (t0 : ℚ) = 3 * c0 - 7 * c1 + 21 * c2 := by
+    rw [show (t0 : ℚ) = algebraMap ℤ ℚ t0 from rfl, ht0, hv]
+    simp only [map_add, map_smul, smul_eq_mul, trace_y0_0, trace_y0_1, trace_y0_2]
     ring
-  have hc₁ : c₁ = (b₀ : ℚ) / 7 := by
-    dsimp [b₀]
-    push_cast
-    rw [hk₀, hk₁, hk₂, ht₀_eq, ht₁_eq, ht₂_eq]
-    ring
-  have hc₂ : c₂ = (d₀ : ℚ) / 7 := by
-    dsimp [d₀]
-    push_cast
-    rw [hk₀, hk₁, hk₂, ht₀_eq, ht₁_eq, ht₂_eq]
-    ring
-  have hdvd_a : (7 : ℤ) ∣ a₀ := by
-    have hq : ((3 * a₀ : ℤ) : ℚ) = ((7 * (k₀ + b₀ - 3 * d₀) : ℤ) : ℚ) := by
-      push_cast
-      rw [hk₀, ht₀_eq, hc₀, hc₁, hc₂]
+  have htr1 : (t1 : ℚ) = -7 * c0 + 21 * c1 - 70 * c2 := by
+    rw [show (t1 : ℚ) = algebraMap ℤ ℚ t1 from rfl, ht1, hv]
+    have hmul : (c0 • (1 : K0) + c1 • y0 + c2 • y0 ^ 2) * y0 =
+        c0 • y0 + c1 • y0 ^ 2 + c2 • y0 ^ 3 := by
+      simp only [Algebra.smul_def]
       ring
-    have hZ : 3 * a₀ = 7 * (k₀ + b₀ - 3 * d₀) := by exact_mod_cast hq
-    have hdvd3a : (7 : ℤ) ∣ 3 * a₀ := ⟨k₀ + b₀ - 3 * d₀, hZ⟩
-    have hcop : IsCoprime (7 : ℤ) 3 := ⟨1, -2, by norm_num⟩
-    exact hcop.dvd_of_dvd_mul_left hdvd3a
-  obtain ⟨a, ha₀⟩ := hdvd_a
-  let y₁ : 𝓞 K := y - a • (1 : 𝓞 K)
-  have hy₁_eq : (y₁ : K) = (0 : ℚ) • (1 : K) + ((b₀ : ℚ) / 7) • π + ((d₀ : ℚ) / 7) • π ^ 2 := by
-    have ha' : ((a₀ : ℚ) / 7) = (a : ℚ) := by
-      rw [ha₀]
-      push_cast
-      ring
-    dsimp [y₁]
-    rw [ringInt_coe_sub, ringInt_coe_zsmul, ringInt_coe_one, mul_one, hy_eq, hc₀, hc₁,
-      hc₂, ha']
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_intCast]
+    rw [hmul]
+    simp only [map_add, map_smul, smul_eq_mul, trace_y0_1, trace_y0_2, trace_y0_3]
     ring
-  have hy₁_int : IsIntegral ℤ (y₁ : K) := y₁.2
-  obtain ⟨n₁, hn₁⟩ := isIntegral_rat_iff_exists_int.mp (Algebra.isIntegral_norm ℚ hy₁_int)
-  have hdvd_b : (7 : ℤ) ∣ b₀ := by
-    have hnorm := norm_bπ_zero_u ((b₀ : ℚ) / 7) ((d₀ : ℚ) / 7)
-    rw [← hy₁_eq, ← hn₁] at hnorm
-    have hq : ((b₀ ^ 3 - 7 * b₀ ^ 2 * d₀ + 14 * b₀ * d₀ ^ 2 - 7 * d₀ ^ 3 : ℤ) : ℚ) =
-        ((-49 * n₁ : ℤ) : ℚ) := by
-      push_cast
-      linarith
-    have hZ : b₀ ^ 3 - 7 * b₀ ^ 2 * d₀ + 14 * b₀ * d₀ ^ 2 - 7 * d₀ ^ 3 = -49 * n₁ := by
-      exact_mod_cast hq
-    have hb3 : (7 : ℤ) ∣ b₀ ^ 3 :=
-      ⟨-7 * n₁ + b₀ ^ 2 * d₀ - 2 * b₀ * d₀ ^ 2 + d₀ ^ 3, by linarith⟩
-    exact dvd_seven_of_dvd_pow_three hb3
-  obtain ⟨b, hb₀⟩ := hdvd_b
-  let y₂ : 𝓞 K := y₁ - b • πInt
-  have hy₂_eq : (y₂ : K) = (0 : ℚ) • (1 : K) + (0 : ℚ) • π + ((d₀ : ℚ) / 7) • π ^ 2 := by
-    have hb' : ((b₀ : ℚ) / 7) = (b : ℚ) := by
-      rw [hb₀]
-      push_cast
+  have htr2 : (t2 : ℚ) = 21 * c0 - 70 * c1 + 245 * c2 := by
+    rw [show (t2 : ℚ) = algebraMap ℤ ℚ t2 from rfl, ht2, hv]
+    have hmul : (c0 • (1 : K0) + c1 • y0 + c2 • y0 ^ 2) * y0 ^ 2 =
+        c0 • y0 ^ 2 + c1 • y0 ^ 3 + c2 • y0 ^ 4 := by
+      simp only [Algebra.smul_def]
       ring
-    dsimp [y₂]
-    rw [ringInt_coe_sub, ringInt_coe_zsmul, ringInt_coe_πInt, hy₁_eq, hb']
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_intCast]
+    rw [hmul]
+    simp only [map_add, map_smul, smul_eq_mul, trace_y0_2, trace_y0_3, trace_y0_4]
     ring
-  have hy₂_int : IsIntegral ℤ (y₂ : K) := y₂.2
-  obtain ⟨n₂, hn₂⟩ := isIntegral_rat_iff_exists_int.mp (Algebra.isIntegral_norm ℚ hy₂_int)
-  have hdvd_d : (7 : ℤ) ∣ d₀ := by
-    have hnorm := norm_bπ_zero_uv ((d₀ : ℚ) / 7)
-    rw [← hy₂_eq, ← hn₂] at hnorm
-    have hq : ((d₀ ^ 3 : ℤ) : ℚ) = ((7 * n₂ : ℤ) : ℚ) := by
-      push_cast
-      linarith
-    have hZ : d₀ ^ 3 = 7 * n₂ := by exact_mod_cast hq
-    exact dvd_seven_of_dvd_pow_three ⟨n₂, hZ⟩
-  obtain ⟨d, hd₀⟩ := hdvd_d
-  refine ⟨a, b, d, ?_⟩
-  apply Subtype.ext
-  have hd' : ((d₀ : ℚ) / 7) = (d : ℚ) := by
-    rw [hd₀]
+  set a : ℤ := 5 * t0 + 5 * t1 + t2
+  set bz : ℤ := 35 * t0 + 42 * t1 + 9 * t2
+  set cz : ℤ := 7 * t0 + 9 * t1 + 2 * t2
+  have ha_eq : c0 = (a : ℚ) := by push_cast [a]; linarith
+  have hb_eq : 7 * c1 = (bz : ℚ) := by push_cast [bz]; linarith
+  have hc_eq : 7 * c2 = (cz : ℚ) := by push_cast [cz]; linarith
+  let v1 : 𝓞 K0 := v - (a : 𝓞 K0)
+  have hv1_coe : (v1 : K0) = c1 • y0 + c2 • y0 ^ 2 := by
+    simp only [v1, RingOfIntegers.coe_eq_algebraMap, map_sub, map_intCast]
+    rw [← RingOfIntegers.coe_eq_algebraMap, hv, ha_eq, Algebra.smul_def, mul_one, map_intCast]
+    ring
+  have h7v1 : (7 : ℚ) • (v1 : K0) = (0 : ℚ) • (1 : K0) + (bz : ℚ) • y0 + (cz : ℚ) • y0 ^ 2 := by
+    rw [hv1_coe, smul_add, smul_smul, smul_smul, hb_eq, hc_eq, zero_smul, zero_add]
+  obtain ⟨m, hm⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_norm ℚ v1.2)
+  have hnorm_lhs : Algebra.norm ℚ ((7 : ℚ) • (v1 : K0)) = (343 * m : ℤ) := by
+    have h7 : (7 : ℚ) • (v1 : K0) =
+        ((7 : ℚ) • (1 : K0) + (0 : ℚ) • y0 + (0 : ℚ) • y0 ^ 2) * (v1 : K0) := by
+      simp [Algebra.smul_def]
+    have hm' : Algebra.norm ℚ (v1 : K0) = (m : ℚ) := by
+      convert hm.symm <;> (try rfl) <;> simp [RingOfIntegers.coe_eq_algebraMap]
+    rw [h7, map_mul, norm_linear_comb, hm']
     push_cast
     ring
-  have hy₂_val : (y₂ : K) = (d : ℚ) * π ^ 2 := by
-    rw [hy₂_eq, hd']
-    simp [Algebra.smul_def, eq_ratCast]
-  dsimp [y₂, y₁] at hy₂_val
-  rw [ringInt_coe_sub, ringInt_coe_sub, ringInt_coe_zsmul, ringInt_coe_zsmul,
-    ringInt_coe_one, ringInt_coe_πInt, Rat.cast_intCast] at hy₂_val
-  change (y : K) = ((a • (1 : 𝓞 K) + b • πInt + d • πInt ^ 2 : 𝓞 K) : K)
-  rw [ringInt_coe_add, ringInt_coe_add, ringInt_coe_zsmul, ringInt_coe_zsmul,
-    ringInt_coe_zsmul, ringInt_coe_one, ringInt_coe_sq, ringInt_coe_πInt]
-  linear_combination hy₂_val
+  have hnorm_rhs : Algebra.norm ℚ ((7 : ℚ) • (v1 : K0)) = (normQ 0 bz cz : ℤ) := by
+    rw [h7v1, norm_linear_comb]
+    simp only [normQ]
+    push_cast
+    ring
+  have heq_z : 343 * m = normQ 0 bz cz := by
+    exact_mod_cast hnorm_lhs.symm.trans hnorm_rhs
+  have heq1 : 49 * m = -bz ^ 3 + 7 * bz ^ 2 * cz - 14 * bz * cz ^ 2 + 7 * cz ^ 3 := by
+    unfold normQ at heq_z
+    linarith
+  have hbz7 : (7 : ℤ) ∣ bz := by
+    refine dvd_seven_of_neg_cube bz ?_
+    have h7 := congr_arg (Int.cast (R := ZMod 7)) heq1
+    push_cast at h7
+    have h49 : (49 : ZMod 7) = 0 := by decide
+    have h7z : (7 : ZMod 7) = 0 := by decide
+    have h14 : (14 : ZMod 7) = 0 := by decide
+    simpa [h49, h7z, h14] using h7
+  obtain ⟨b', hb'⟩ := hbz7
+  have heq2 : 7 * m = -49 * b' ^ 3 + 49 * b' ^ 2 * cz - 14 * b' * cz ^ 2 + cz ^ 3 := by
+    rw [hb'] at heq1
+    linarith
+  have hcz7 : (7 : ℤ) ∣ cz := by
+    refine dvd_seven_of_cube cz ?_
+    have h7 := congr_arg (Int.cast (R := ZMod 7)) heq2
+    push_cast at h7
+    have h49 : (49 : ZMod 7) = 0 := by decide
+    have h7z : (7 : ZMod 7) = 0 := by decide
+    have h14 : (14 : ZMod 7) = 0 := by decide
+    simpa [h49, h7z, h14] using h7
+  obtain ⟨c', hc'⟩ := hcz7
+  refine ⟨a, b', c', ?_⟩
+  have hb'q : c1 = (b' : ℚ) := by
+    rw [hb'] at hb_eq
+    push_cast at hb_eq
+    linarith
+  have hc'q : c2 = (c' : ℚ) := by
+    rw [hc'] at hc_eq
+    push_cast at hc_eq
+    linarith
+  rw [hv, ha_eq, hb'q, hc'q]
 
-private lemma basisInt_li : LinearIndependent ℤ ![(1 : 𝓞 K), πInt, πInt ^ 2] := by
-  rw [Fintype.linearIndependent_iff]
-  intro r hr i
-  have hK : ∑ j : Fin 3, (r j : ℚ) • bπ j = 0 := by
-    have hval : ((r 0 • (1 : 𝓞 K) + r 1 • πInt + r 2 • πInt ^ 2 : 𝓞 K) : K) = 0 := by
-      have hsum : r 0 • (1 : 𝓞 K) + r 1 • πInt + r 2 • πInt ^ 2 = 0 := by
-        simpa [Fin.sum_univ_three] using hr
-      rw [hsum]
-      rfl
-    rw [ringInt_coe_add, ringInt_coe_add, ringInt_coe_zsmul, ringInt_coe_zsmul,
-      ringInt_coe_zsmul, ringInt_coe_one, ringInt_coe_sq, ringInt_coe_πInt, mul_one] at hval
-    rw [Fin.sum_univ_three, bπ_apply0, bπ_apply1, bπ_apply2]
-    simp only [Algebra.smul_def, eq_ratCast, Rat.cast_intCast, mul_one]
-    exact hval
-  have hzero := (Fintype.linearIndependent_iff.mp bπ.linearIndependent) _ hK i
-  exact_mod_cast hzero
+private noncomputable def basis0 : Module.Basis (Fin 3) ℤ (𝓞 K0) :=
+  Module.Basis.mk
+    (v := fun i : Fin 3 => y0Int ^ (i : ℕ))
+    (by
+      rw [Fintype.linearIndependent_iff]
+      intro g hg i
+      have hK : ∑ j : Fin 3, (g j : ℚ) • b0 j = 0 := by
+        have h := congr_arg (algebraMap (𝓞 K0) K0) hg
+        simp only [map_sum, map_zsmul, map_pow, map_zero] at h
+        convert h using 1
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [b0_apply, Int.cast_smul_eq_zsmul]
+        rfl
+      have hq := Fintype.linearIndependent_iff.mp b0.linearIndependent (fun j => (g j : ℚ)) hK i
+      exact_mod_cast hq)
+    (by
+      intro v _
+      obtain ⟨a, b, c, hv⟩ := ringOfIntegers_mem v
+      have hvO : v = a • y0Int ^ 0 + b • y0Int ^ 1 + c • y0Int ^ 2 := by
+        apply NumberField.RingOfIntegers.ext
+        simp only [RingOfIntegers.coe_eq_algebraMap, map_add, map_zsmul, map_pow,
+          ← Int.cast_smul_eq_zsmul ℚ, algebraMap_y0Int, pow_zero, pow_one]
+        exact hv
+      rw [hvO]
+      refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩)
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨2, rfl⟩))
 
-private noncomputable def basisInt : Module.Basis (Fin 3) ℤ (𝓞 K) :=
-  Module.Basis.mk basisInt_li (by
-    intro y _
-    obtain ⟨a, b, c, rfl⟩ := ringOfIntegers_basis_span y
-    refine Submodule.add_mem _ (Submodule.add_mem _ ?_ ?_) ?_
-    · exact Submodule.smul_mem _ a (Submodule.subset_span ⟨0, rfl⟩)
-    · exact Submodule.smul_mem _ b (Submodule.subset_span ⟨1, rfl⟩)
-    · exact Submodule.smul_mem _ c (Submodule.subset_span ⟨2, rfl⟩))
+private lemma basis0_zero : basis0 0 = 1 := by
+  simp [basis0, Module.Basis.mk_apply]
 
-private lemma basisInt_0 : basisInt 0 = 1 := by simp [basisInt]
-private lemma basisInt_1 : basisInt 1 = πInt := by simp [basisInt]
-private lemma basisInt_2 : basisInt 2 = πInt ^ 2 := by simp [basisInt]
-
-private lemma basisInt_equivFun_symm (v : Fin 3 → ℤ) :
-    (basisInt.equivFun.symm v : K) =
-      (v 0 : ℚ) • (1 : K) + (v 1 : ℚ) • π + (v 2 : ℚ) • π ^ 2 := by
-  rw [Module.Basis.equivFun_symm_apply, Fin.sum_univ_three, basisInt_0, basisInt_1, basisInt_2]
-  rw [ringInt_coe_add, ringInt_coe_add, ringInt_coe_zsmul, ringInt_coe_zsmul,
-    ringInt_coe_zsmul, ringInt_coe_one, ringInt_coe_sq, ringInt_coe_πInt, mul_one]
-  simp only [Algebra.smul_def, eq_ratCast, Rat.cast_intCast, mul_one]
-
-private lemma normForm_basisInt_zero (b c : ℤ) :
-    OMA.S_mo_496157.normForm basisInt ![0, b, c] =
-      -7 * ((b : ℚ) ^ 3 - 7 * (b : ℚ) ^ 2 * (c : ℚ) + 14 * (b : ℚ) * (c : ℚ) ^ 2 -
-        7 * (c : ℚ) ^ 3) := by
-  dsimp [OMA.S_mo_496157.normForm]
-  rw [basisInt_equivFun_symm]
-  rw [show (![0, b, c] 0 : ℤ) = 0 by rfl, show (![0, b, c] 1 : ℤ) = b by rfl,
-    show (![0, b, c] 2 : ℤ) = c by rfl, Int.cast_zero]
-  exact norm_bπ_zero_u (b : ℚ) (c : ℚ)
-
-private lemma cubic_mod_three (a b : ℤ) (x : Fin 3 → ℤ) :
-    (OMA.S_mo_496157.cubic a b x : ZMod 3) =
-      -(x 0 : ZMod 3) +
-        (((a ^ 2 - a * b + b ^ 2) * (2 * a - b) : ℤ) : ZMod 3) *
-          ((x 1 : ZMod 3) + (x 2 : ZMod 3)) := by
-  dsimp [OMA.S_mo_496157.cubic]
+private lemma normForm_basis0 (x : Fin 3 → ℤ) :
+    OMA.S_mo_496157.normForm basis0 x = (normQ (x 0) (x 1) (x 2) : ℚ) := by
+  unfold OMA.S_mo_496157.normForm
+  have hval : ((basis0.equivFun.symm x : 𝓞 K0) : K0) =
+      (x 0 : ℚ) • (1 : K0) + (x 1 : ℚ) • y0 + (x 2 : ℚ) • y0 ^ 2 := by
+    rw [Module.Basis.equivFun_symm_apply, Fin.sum_univ_three]
+    simp only [basis0, Module.Basis.mk_apply, RingOfIntegers.coe_eq_algebraMap,
+      map_add, map_zsmul, map_pow, ← Int.cast_smul_eq_zsmul ℚ, algebraMap_y0Int,
+      Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, map_one]
+  rw [hval, norm_linear_comb]
+  simp only [normQ]
   push_cast
-  have h3 : (3 : ZMod 3) = 0 := by decide
-  have hpow3 : ∀ z : ZMod 3, z ^ 3 = z := by decide
-  rw [h3, hpow3 (x 0 : ZMod 3), hpow3 (x 1 : ZMod 3), hpow3 (x 2 : ZMod 3)]
   ring
 
-private lemma disproof_aux : ¬ (type_of% @OMA.S_mo_496157.main) := by
+private lemma normQ_dvd_three (a b c : ℤ) (h : (3 : ℤ) ∣ normQ a b c) :
+    (3 : ℤ) ∣ a ∧ (3 : ℤ) ∣ b ∧ (3 : ℤ) ∣ c := by
+  have h0 : (normQ a b c : ZMod 3) = 0 :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd (normQ a b c) 3).mpr h
+  unfold normQ at h0
+  push_cast at h0
+  have hdec : ∀ x y z : ZMod 3,
+      x ^ 3 - 7 * x ^ 2 * y + 21 * x ^ 2 * z + 14 * x * y ^ 2 - 77 * x * y * z +
+        98 * x * z ^ 2 - 7 * y ^ 3 + 49 * y ^ 2 * z - 98 * y * z ^ 2 + 49 * z ^ 3 = 0 →
+      x = 0 ∧ y = 0 ∧ z = 0 := by decide
+  have h3 := hdec (a : ZMod 3) (b : ZMod 3) (c : ZMod 3) h0
+  exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd a 3).mp h3.1,
+    (ZMod.intCast_zmod_eq_zero_iff_dvd b 3).mp h3.2.1,
+    (ZMod.intCast_zmod_eq_zero_iff_dvd c 3).mp h3.2.2⟩
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_496157.main) := by
   intro hmain
-  let Ku := ULift K
-  let : CharZero Ku := ⟨fun m n h => by
-    have h' : (m : K) = (n : K) := congrArg ULift.down h
-    exact Nat.cast_injective h'⟩
-  let eRing : Ku ≃+* K :=
-    { toFun := ULift.down
-      invFun := ULift.up
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      map_mul' := fun _ _ => rfl
-      map_add' := fun _ _ => rfl }
-  let eAlg : Ku ≃ₐ[ℚ] K :=
-    { eRing with
-      commutes' := fun q => by
-        simp only [eq_ratCast]
-        exact map_ratCast eRing q }
-  let : NumberField Ku :=
-    { to_finiteDimensional := eAlg.symm.toLinearEquiv.finiteDimensional }
-  have hsplitKu : IsSplittingField ℚ Ku fPoly := by
-    refine ⟨?_, ?_⟩
-    · exact fPoly_splits_in Ku (eAlg.symm α) (by
-        rw [← map_pow, ← map_pow, ← map_ofNat eAlg.symm, ← map_mul, ← map_add, ← map_sub,
-          ← map_one eAlg.symm, ← map_sub, α_poly, map_zero])
-    · have hα_mem : eAlg.symm α ∈ fPoly.rootSet Ku := by
-        rw [mem_rootSet]
-        refine ⟨fPoly_monic.ne_zero, ?_⟩
-        have h : aeval α fPoly = 0 := by
-          dsimp [α]
-          rw [aeval_def]
-          change eval₂ (AdjoinRoot.of fPoly) (AdjoinRoot.root fPoly) fPoly = 0
-          exact AdjoinRoot.eval₂_root fPoly
-        change aeval (eAlg.symm.toAlgHom α) fPoly = 0
-        rw [Polynomial.aeval_algHom_apply, h, map_zero]
-      have htop : Algebra.adjoin ℚ {eAlg.symm α} = ⊤ := by
-        have h1 : Algebra.adjoin ℚ {α} = ⊤ := by
-          rw [α_eq_gen]
-          exact pbK.adjoin_gen_eq_top
-        rw [eq_top_iff]
-        intro x _
-        have hx : eAlg x ∈ Algebra.adjoin ℚ ({α} : Set K) := h1 ▸ trivial
-        have him : (Algebra.adjoin ℚ ({α} : Set K)).map eAlg.symm.toAlgHom ≤
-            Algebra.adjoin ℚ ({eAlg.symm α} : Set Ku) := by
-          rw [AlgHom.map_adjoin, Set.image_singleton]
-          rfl
-        have hmem := him ⟨eAlg x, hx, rfl⟩
-        simpa [eAlg, eRing] using hmem
-      rw [eq_top_iff, ← htop]
-      exact Algebra.adjoin_mono (Set.singleton_subset_iff.mpr hα_mem)
-  let : Normal ℚ Ku :=
-    have : IsSplittingField ℚ Ku fPoly := hsplitKu
-    Normal.of_isSplittingField fPoly
-  let : IsGalois ℚ Ku := ⟨⟩
-  have hdimKu : Module.finrank ℚ Ku = 3 := by
-    rw [eAlg.toLinearEquiv.finrank_eq, finrank_K]
-  let eO : 𝓞 K ≃ₗ[ℤ] 𝓞 Ku :=
-    { toFun := fun x => ⟨eAlg.symm x.1, x.2.map eAlg.symm.toAlgHom⟩
-      invFun := fun x => ⟨eAlg x.1, x.2.map eAlg.toAlgHom⟩
-      left_inv := fun x => Subtype.ext rfl
-      right_inv := fun x => Subtype.ext rfl
-      map_add' := fun x y => Subtype.ext rfl
-      map_smul' := fun r x => Subtype.ext (by
-        change eAlg.symm ((r : ℤ) • x.1) = (r : ℤ) • eAlg.symm x.1
-        rw [map_zsmul]) }
-  let basisKu : Module.Basis (Fin 3) ℤ (𝓞 Ku) := basisInt.map eO
-  have h0Ku : basisKu 0 = 1 := by
-    apply Subtype.ext
-    change eAlg.symm ((basisInt 0 : 𝓞 K) : K) = 1
-    rw [basisInt_0]
-    exact map_one eAlg.symm
-  obtain ⟨a, b, T, hT⟩ := hmain Ku hdimKu basisKu h0Ku
-  have hnorm_eq : ∀ v : Fin 3 → ℤ,
-      OMA.S_mo_496157.normForm basisKu v = OMA.S_mo_496157.normForm basisInt v := by
-    intro v
-    dsimp [OMA.S_mo_496157.normForm]
-    have hvec : (basisKu.equivFun.symm v : Ku) = eAlg.symm (basisInt.equivFun.symm v : K) := by
-      have hO : basisKu.equivFun.symm v = eO (basisInt.equivFun.symm v) := by
-        rw [Module.Basis.equivFun_symm_apply, Module.Basis.equivFun_symm_apply,
-          Fin.sum_univ_three, Fin.sum_univ_three]
-        simp only [basisKu, Module.Basis.map_apply, map_add, map_smul]
-      exact congrArg (fun z : 𝓞 Ku => (z : Ku)) hO
-    rw [hvec, Algebra.norm_eq_of_algEquiv eAlg.symm]
-  let ψ : (Fin 3 → ℤ) →+ ZMod 3 :=
-    { toFun := fun x => (OMA.S_mo_496157.cubic a b (T x) : ZMod 3)
-      map_zero' := by
-        rw [map_zero, cubic_mod_three]
-        simp
-      map_add' := fun x y => by
-        rw [map_add, cubic_mod_three, cubic_mod_three, cubic_mod_three]
-        simp only [Pi.add_apply, Int.cast_add]
-        ring }
-  let v₁ : Fin 3 → ℤ := ![0, 1, 0]
-  let v₂ : Fin 3 → ℤ := ![0, 0, 1]
-  let v₃ : Fin 3 → ℤ := ![0, 1, 1]
-  let v₄ : Fin 3 → ℤ := ![0, 1, -1]
-  have hv3 : v₃ = v₁ + v₂ := by ext i; fin_cases i <;> rfl
-  have hv4 : v₄ + v₂ = v₁ := by ext i; fin_cases i <;> rfl
-  have hψ3 : ψ v₃ = ψ v₁ + ψ v₂ := by rw [hv3, map_add]
-  have hψ4 : ψ v₄ = ψ v₁ - ψ v₂ := by
-    have h := congrArg ψ hv4
-    rw [map_add] at h
-    exact eq_sub_of_add_eq h
-  have hzero_case : ψ v₁ = 0 ∨ ψ v₂ = 0 ∨ ψ v₃ = 0 ∨ ψ v₄ = 0 := by
-    rw [hψ3, hψ4]
-    have hcomb : ∀ y₁ y₂ : ZMod 3, y₁ = 0 ∨ y₂ = 0 ∨ y₁ + y₂ = 0 ∨ y₁ - y₂ = 0 := by decide
-    exact hcomb (ψ v₁) (ψ v₂)
-  have hnorm_v1 : OMA.S_mo_496157.normForm basisInt v₁ = -7 := by
-    dsimp [v₁]
-    rw [normForm_basisInt_zero]
-    norm_num
-  have hnorm_v2 : OMA.S_mo_496157.normForm basisInt v₂ = 49 := by
-    dsimp [v₂]
-    rw [normForm_basisInt_zero]
-    norm_num
-  have hnorm_v3 : OMA.S_mo_496157.normForm basisInt v₃ = -7 := by
-    dsimp [v₃]
-    rw [normForm_basisInt_zero]
-    norm_num
-  have hnorm_v4 : OMA.S_mo_496157.normForm basisInt v₄ = -203 := by
-    dsimp [v₄]
-    rw [normForm_basisInt_zero]
-    norm_num
-  have hdvd_contr : ∀ v : Fin 3 → ℤ, ψ v = 0 →
-      (OMA.S_mo_496157.normForm basisInt v = -7 ∨
-        OMA.S_mo_496157.normForm basisInt v = 49 ∨
-        OMA.S_mo_496157.normForm basisInt v = -203) → False := by
-    intro v hv hval
-    have h3 : (3 : ℤ) ∣ OMA.S_mo_496157.cubic a b (T v) :=
-      (ZMod.intCast_zmod_eq_zero_iff_dvd _ 3).mp hv
-    have heq := (hnorm_eq v).symm.trans (hT v)
-    rcases h3 with ⟨m, hm⟩
-    rw [hm] at heq
-    rcases hval with hv' | hv' | hv' <;> rw [hv'] at heq
-    · have : (-7 : ℤ) = 3 * m := by exact_mod_cast heq
-      omega
-    · have : (49 : ℤ) = 3 * m := by exact_mod_cast heq
-      omega
-    · have : (-203 : ℤ) = 3 * m := by exact_mod_cast heq
-      omega
-  rcases hzero_case with h1 | h2 | h3 | h4
-  · exact hdvd_contr v₁ h1 (Or.inl hnorm_v1)
-  · exact hdvd_contr v₂ h2 (Or.inr (Or.inl hnorm_v2))
-  · exact hdvd_contr v₃ h3 (Or.inl hnorm_v3)
-  · exact hdvd_contr v₄ h4 (Or.inr (Or.inr hnorm_v4))
-
-end OMA.P_mo_496157
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_496157.main) := OMA.P_mo_496157.disproof_aux
+  let e : ULift K0 ≃ₐ[ℚ] K0 :=
+    AlgEquiv.ofRingEquiv (f := (ULift.ringEquiv : ULift K0 ≃+* K0)) fun r => by simp
+  haveI : NumberField (ULift K0) :=
+    { to_charZero := charZero_of_injective_algebraMap (algebraMap ℚ (ULift K0)).injective
+      to_finiteDimensional := Module.Finite.equiv e.symm.toLinearEquiv }
+  haveI : IsGalois ℚ K0 := K0_isGalois
+  haveI : IsGalois ℚ (ULift K0) := IsGalois.of_algEquiv e.symm
+  have hfin : Module.finrank ℚ (ULift K0) = 3 :=
+    e.toLinearEquiv.finrank_eq.trans K0_finrank
+  let eO_ring : 𝓞 K0 ≃+* 𝓞 (ULift K0) :=
+    NumberField.RingOfIntegers.mapRingEquiv e.symm.toRingEquiv
+  let eO : 𝓞 K0 ≃ₗ[ℤ] 𝓞 (ULift K0) := eO_ring.toAddEquiv.toIntLinearEquiv
+  let basis' : Module.Basis (Fin 3) ℤ (𝓞 (ULift K0)) := basis0.map eO
+  have h0 : basis' 0 = 1 := by
+    change eO_ring (basis0 0) = 1
+    rw [basis0_zero, map_one]
+  obtain ⟨a, b, T, hT⟩ := hmain (ULift K0) hfin basis' h0
+  let target : Fin 3 → ℤ := ![0, 1, -1]
+  let x : Fin 3 → ℤ := T.symm target
+  have hTx : T x = target := T.apply_symm_apply target
+  have hnorm_eq : OMA.S_mo_496157.normForm basis' x = OMA.S_mo_496157.normForm basis0 x := by
+    unfold OMA.S_mo_496157.normForm
+    have hcoe : ((basis'.equivFun.symm x : 𝓞 (ULift K0)) : ULift K0) =
+        e.symm ((basis0.equivFun.symm x : 𝓞 K0) : K0) := by
+      have hmap : basis'.equivFun.symm x = eO (basis0.equivFun.symm x) := by
+        simp only [basis', Module.Basis.equivFun_symm_apply, Module.Basis.map_apply, map_sum,
+          map_smul]
+      rw [hmap]
+      rfl
+    rw [hcoe]
+    convert Algebra.norm_eq_of_algEquiv e.symm ((basis0.equivFun.symm x : 𝓞 K0) : K0)
+    · rfl
+    · exact Subsingleton.elim _ _
+  have hval := hT x
+  rw [hnorm_eq, normForm_basis0, hTx] at hval
+  have hcubic : OMA.S_mo_496157.cubic a b target = 9 * b * (a ^ 2 - a * b + b ^ 2) := by
+    simp [OMA.S_mo_496157.cubic, target]
+    ring
+  rw [hcubic] at hval
+  have hint : normQ (x 0) (x 1) (x 2) = 9 * b * (a ^ 2 - a * b + b ^ 2) := by
+    exact_mod_cast hval
+  have hdvd : (3 : ℤ) ∣ normQ (x 0) (x 1) (x 2) := by
+    rw [hint]
+    exact ⟨3 * b * (a ^ 2 - a * b + b ^ 2), by ring⟩
+  obtain ⟨⟨k0, hk0⟩, ⟨k1, hk1⟩, ⟨k2, hk2⟩⟩ := normQ_dvd_three (x 0) (x 1) (x 2) hdvd
+  let z : Fin 3 → ℤ := ![k0, k1, k2]
+  have hxz : x = (3 : ℤ) • z := by
+    ext i
+    fin_cases i
+    · simp [z, hk0]
+    · simp [z, hk1]
+    · simp [z, hk2]
+  have hTz : target = (3 : ℤ) • T z := by
+    rw [← hTx, hxz, map_smul]
+  have h1 : (1 : ℤ) = 3 * T z 1 := by
+    have := congr_fun hTz 1
+    simpa [target] using this
+  omega

@@ -50,24 +50,14 @@ theorem dirichlet_inf (α : ℝ) :
 end OMA.P_oeis_a265741
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a265741.main := by
-  have hK := OMA.P_oeis_a265741.dirichlet_inf (Real.exp 1)
-  have he : (2.7 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
   refine Set.infinite_of_forall_exists_gt fun N => ?_
-  obtain ⟨k, ⟨hk, m, hm⟩, hNk⟩ := hK.exists_gt N.toNat
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hinv : 1 / (k : ℝ) ≤ 1 := by
-    rw [div_le_one (by linarith)]
-    exact hk1
-  have hlo := (abs_le.mp hm).2
-  have hNk' : ((N.toNat : ℕ) : ℝ) + 1 ≤ (k : ℝ) := by
-    have h' : N.toNat + 1 ≤ k := hNk
-    exact_mod_cast h'
-  have hN : (N : ℝ) ≤ ((N.toNat : ℕ) : ℝ) := by
-    have : N ≤ (N.toNat : ℤ) := by omega
-    exact_mod_cast this
-  have h1 := (abs_le.mp hm).1
-  have hmk : Real.exp 1 * k - 1 ≤ (m : ℝ) := by linarith
-  have hm' : (N : ℝ) < (m : ℝ) := by nlinarith
-  refine ⟨m, ?_, by exact_mod_cast hm'⟩
-  simp only [OMA.S_oeis_a265741.S, Set.mem_setOf_eq]
-  exact ⟨k, by omega, by linarith, by linarith⟩
+  obtain ⟨k, ⟨hk, m, hm⟩, hNk⟩ := (OMA.P_oeis_a265741.dirichlet_inf (Real.exp 1)).exists_gt N.toNat
+  have hk1 : (N.toNat : ℝ) + 1 ≤ k := by exact_mod_cast hNk
+  have hk0 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have hN : (N : ℝ) ≤ N.toNat := by exact_mod_cast Int.self_le_toNat N
+  have h0 : (0 : ℝ) ≤ N.toNat := Nat.cast_nonneg _
+  have h1 : 1 / (k : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact hk0
+  have h2 : 2 * (k : ℝ) ≤ Real.exp 1 * k :=
+    mul_le_mul_of_nonneg_right (by linarith [Real.exp_one_gt_d9]) (by linarith)
+  obtain ⟨h3, h4⟩ := abs_le.mp hm
+  exact ⟨m, ⟨k, hk, by linarith, by linarith⟩, by exact_mod_cast (show (N : ℝ) < m by linarith)⟩

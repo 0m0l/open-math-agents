@@ -53,13 +53,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_480956.main := by
   ext φ
   obtain ⟨ψ,unit⟩ := unitTest c.W ((c.srcCoord ⟨x,hx⟩).2)
   obtain ⟨g,hg⟩ := tensorTest φ ψ
-  have localEq : P.app (op c.B) S = P.app (op c.B) T := by
-    have h := P.naturality i
-    have hs := ConcreteCategory.congr_hom h s
-    have ht := ConcreteCategory.congr_hom h t
-    simpa [S,T,ConcreteCategory.comp_apply,eq] using hs.trans (by
-      simpa only [ConcreteCategory.comp_apply,eq] using ht.symm)
+  have localEq : P.app (op c.B) S = P.app (op c.B) T := by aesop
   have a := law S φ ψ g hg
   have b := law T φ ψ g hg
   rw [localEq] at a
-  simpa only [unit,mul_one] using a.symm.trans b
+  simp_all

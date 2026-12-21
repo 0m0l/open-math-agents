@@ -1,93 +1,84 @@
 import OMAReductions.R_oeis_a289273_R1
-import Mathlib
 
--- Step oeis-a289273.R1.H1: hypothesis H1 of reduction oeis-a289273.R1
-
-/-!
-A242410 is strictly increasing. By induction `seqList n` has length `n`, is strictly
-increasing and starts with `1`. Each new term is the `sInf` of a set of numbers above the
-last term, and this set is nonempty: a prime `p` larger than the last term is in it, because
-every modulus is an earlier term with index at least `2`, hence lies strictly between `1`
-and `p`, so it cannot divide `p`.
--/
-
-namespace O10A289273
+namespace A289273Q32
 open OMA.S_oeis_a289273
 
-lemma lastD (l : List ℕ) : l.getLastD 0 = l.getD (l.length - 1) 0 := by
-  rw [List.getLastD_eq_getLast?, List.getLast?_eq_getElem?, List.getD_eq_getElem?_getD]
-
-lemma lt_of_pw {l : List ℕ} (hpw : l.Pairwise (· < ·)) {i j : ℕ} (hij : i < j)
-    (hj : j < l.length) : l.getD i 0 < l.getD j 0 := by
-  rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ hj]
-  exact List.pairwise_iff_getElem.mp hpw i j (by omega) hj hij
-
-lemma le_of_pw {l : List ℕ} (hpw : l.Pairwise (· < ·)) {i j : ℕ} (hij : i ≤ j)
-    (hj : j < l.length) : l.getD i 0 ≤ l.getD j 0 := by
-  rcases Nat.eq_or_lt_of_le hij with h | h
-  · rw [h]
-  · exact (lt_of_pw hpw h hj).le
-
-lemma step (n : ℕ) (hn : 1 ≤ n) (hlen : (seqList n).length = n)
-    (hpw : (seqList n).Pairwise (· < ·)) (hhead : (seqList n).getD 0 0 = 1) :
-    ∃ m, seqList (n + 1) = seqList n ++ [m] ∧ (seqList n).getLastD 0 < m := by
-  set S := {m : ℕ | (seqList n).getLastD 0 < m ∧
+noncomputable def S (n : ℕ) : Set ℕ := {m : ℕ | (seqList n).getLastD 0 < m ∧
       ∀ d ∈ Nat.divisors (n + 1), d ≠ 1 → d ≠ n + 1 →
-        ¬ ((seqList n).getD (d - 1) 0 ∣ m)} with hSdef
-  have heq : seqList (n + 1) = seqList n ++ [sInf S] := by
-    rw [seqList, if_neg (by omega)]
-  refine ⟨sInf S, heq, ?_⟩
-  set L := (seqList n).getLastD 0 with hL
-  have hL' : L = (seqList n).getD (n - 1) 0 := by rw [hL, lastD, hlen]
-  obtain ⟨p, hpge, hp⟩ := Nat.exists_infinite_primes (L + 1)
-  have hpS : p ∈ S := by
-    refine ⟨by omega, fun d hd hd1 hdn hdiv => ?_⟩
-    rw [Nat.mem_divisors] at hd
-    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hd.1 (by omega)
-    have hdle : d ≤ n + 1 := Nat.le_of_dvd (by omega) hd.1
-    have h1 : 1 < (seqList n).getD (d - 1) 0 := by
-      have := lt_of_pw hpw (i := 0) (j := d - 1) (by omega) (by omega)
-      omega
-    have h2 : (seqList n).getD (d - 1) 0 ≤ L := by
-      rw [hL']; exact le_of_pw hpw (by omega) (by omega)
-    rcases hp.eq_one_or_self_of_dvd _ hdiv with h | h <;> omega
-  exact (Nat.sInf_mem ⟨p, hpS⟩).1
+        ¬ ((seqList n).getD (d - 1) 0 ∣ m)}
 
-theorem inv : ∀ n, (seqList n).length = n ∧ (seqList n).Pairwise (· < ·) ∧
-    (1 ≤ n → (seqList n).getD 0 0 = 1) := by
-  intro n
+theorem succ_eq (n : ℕ) (hn : 1 ≤ n) : seqList (n + 1) = seqList n ++ [sInf (S n)] := by
+  rw [seqList, if_neg (by omega)]
+  rfl
+
+theorem len (n : ℕ) : (seqList n).length = n := by
   induction n with
-  | zero => simp [seqList]
+  | zero => rfl
   | succ n ih =>
-    obtain ⟨hlen, hpw, hhead⟩ := ih
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp [seqList]
-    · obtain ⟨m, heq, hm⟩ := step n hn hlen hpw (hhead hn)
-      rw [heq]
-      refine ⟨by simp [hlen], ?_, fun _ => ?_⟩
-      · rw [List.pairwise_append]
-        refine ⟨hpw, by simp, fun a ha b hb => ?_⟩
-        rw [List.mem_singleton] at hb
-        subst hb
-        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
-        have : (seqList n)[i] ≤ (seqList n).getLastD 0 := by
-          rw [lastD, ← List.getD_eq_getElem _ 0 hi]
-          exact le_of_pw hpw (by omega) (by omega)
-        omega
-      · rw [List.getD_append _ _ _ _ (by omega)]
-        exact hhead hn
+    rcases Nat.eq_zero_or_pos n with h | h
+    · subst h; rfl
+    · rw [succ_eq n h]; simp [ih]
 
-end O10A289273
-
-theorem OMA.solution : OMA.R_oeis_a289273_R1.H1 := by
-  unfold OMA.R_oeis_a289273_R1.H1
-  intro n hn
-  obtain ⟨hlen, hpw, hhead⟩ := O10A289273.inv n
-  obtain ⟨m, heq, hm⟩ := O10A289273.step n hn hlen hpw (hhead hn)
-  have h1 : OMA.S_oeis_a289273.a n = (OMA.S_oeis_a289273.seqList n).getLastD 0 := by
-    rw [O10A289273.lastD, hlen]; rfl
-  have h2 : OMA.S_oeis_a289273.a (n + 1) = m := by
-    show (OMA.S_oeis_a289273.seqList (n + 1)).getD (n + 1 - 1) 0 = m
-    rw [heq, show n + 1 - 1 = n by omega, List.getD_append_right _ _ _ _ (by omega), hlen]
+theorem getLastD_eq (l : List ℕ) : l.getLastD 0 = l.getD (l.length - 1) 0 := by
+  induction l using List.reverseRecOn with
+  | nil => rfl
+  | append_singleton l x _ =>
     simp
-  rw [h1, h2]; exact hm
+
+theorem getD_le_sum (l : List ℕ) (i : ℕ) : l.getD i 0 ≤ l.sum := by
+  by_cases h : i < l.length
+  · rw [List.getD_eq_getElem _ _ h]
+    exact List.le_sum_of_mem (List.getElem_mem h)
+  · rw [List.getD_eq_default _ _ (by omega)]
+    exact Nat.zero_le _
+
+theorem mem (n : ℕ) (hn : 1 ≤ n) (hQ : ∀ i < n, i + 1 ≤ (seqList n).getD i 0) :
+    sInf (S n) ∈ S n := by
+  obtain ⟨p, hp1, hp⟩ := Nat.exists_infinite_primes ((seqList n).sum + 1)
+  apply Nat.sInf_mem
+  refine ⟨p, ?_, ?_⟩
+  · rw [getLastD_eq]
+    have := getD_le_sum (seqList n) ((seqList n).length - 1)
+    omega
+  · intro d hd hd1 hdn hdv
+    have hd' := Nat.mem_divisors.1 hd
+    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hd'.1 (by omega)
+    have hdle : d ≤ n + 1 := Nat.le_of_dvd (by omega) hd'.1
+    have hq := hQ (d - 1) (by omega)
+    have hs := getD_le_sum (seqList n) (d - 1)
+    rcases hp.eq_one_or_self_of_dvd _ hdv with h | h <;> omega
+
+theorem Q (n : ℕ) (hn : 1 ≤ n) : ∀ i < n, i + 1 ≤ (seqList n).getD i 0 := by
+  induction n, hn using Nat.le_induction with
+  | base =>
+    intro i hi
+    obtain rfl : i = 0 := by omega
+    simp [seqList]
+  | succ n hn ih =>
+    have hm := mem n hn ih
+    intro i hi
+    rw [succ_eq n hn]
+    rcases Nat.lt_or_ge i n with h | h
+    · rw [List.getD_append _ _ _ _ (by rw [len]; exact h)]
+      exact ih i h
+    · obtain rfl : i = n := by omega
+      rw [List.getD_append_right _ _ _ _ (by rw [len]), len, Nat.sub_self]
+      have h1 := hm.1
+      rw [getLastD_eq, len] at h1
+      have h2 := ih (i - 1) (by omega)
+      simp only [List.getD_cons_zero]
+      omega
+
+theorem H1 : ∀ n : ℕ, 1 ≤ n → a n < a (n + 1) := by
+  intro n hn
+  have hm := (mem n hn (Q n hn)).1
+  unfold a
+  rw [succ_eq n hn, Nat.add_sub_cancel, List.getD_append_right _ _ _ _ (by rw [len]), len,
+    Nat.sub_self]
+  rw [getLastD_eq, len] at hm
+  simpa using hm
+
+end A289273Q32
+
+theorem OMA.solution : OMA.R_oeis_a289273_R1.H1 :=
+  A289273Q32.H1

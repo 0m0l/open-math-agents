@@ -1,312 +1,308 @@
 import OMAStatements.S_mo_136499
-import Mathlib
 
-namespace OMA.P_mo_136499
+namespace OMA.S_mo_136499
 
 open Equiv Finset
 
-theorem le_map_exists {α β : Type*} [DecidableEq β] (f : α → β) (s : Multiset α) :
-    ∀ a : Multiset β, a ≤ s.map f → ∃ t ≤ s, t.map f = a := by
-  induction s using Multiset.induction_on with
-  | empty =>
-    intro a h
-    refine ⟨0, le_refl _, ?_⟩
-    simpa using (Multiset.le_zero.1 (by simpa using h)).symm
-  | cons x s ih =>
-    intro a h
-    rw [Multiset.map_cons] at h
-    by_cases hx : f x ∈ a
-    · obtain ⟨t, ht, he⟩ := ih (a.erase (f x)) (by
-        rw [← Multiset.cons_le_cons_iff (f x), Multiset.cons_erase hx]; exact h)
-      exact ⟨x ::ₘ t, Multiset.cons_le_cons x ht, by rw [Multiset.map_cons, he, Multiset.cons_erase hx]⟩
-    · obtain ⟨t, ht, he⟩ := ih a ((Multiset.le_cons_of_notMem hx).1 h)
-      exact ⟨t, ht.trans (Multiset.le_cons_self _ _), he⟩
+lemma ms_split {s t m : Multiset ℕ} (h : m ≤ s + t) :
+    ∃ m1 m2, m1 ≤ s ∧ m2 ≤ t ∧ m = m1 + m2 := by
+  refine ⟨m ∩ s, m - m ∩ s, Multiset.inter_le_right, ?_, ?_⟩
+  · rw [Multiset.le_iff_count] at h ⊢
+    intro x
+    have := h x
+    simp only [Multiset.count_add, Multiset.count_sub, Multiset.count_inter] at this ⊢
+    omega
+  · ext x
+    simp only [Multiset.count_add, Multiset.count_sub, Multiset.count_inter]
+    omega
 
-variable {n : ℕ}
+variable {α : Type*} [Fintype α] [DecidableEq α]
 
-theorem image_eq_iff (σ : Perm (Fin n)) (a : Finset (Fin n)) :
-    a.image σ = a ↔ ∀ x ∈ a, σ x ∈ a := by
-  constructor
-  · intro h x hx; rw [← h]; exact mem_image_of_mem _ hx
-  · intro h
-    apply Finset.eq_of_subset_of_card_le
-    · intro y hy; obtain ⟨x, hx, rfl⟩ := mem_image.1 hy; exact h x hx
-    · rw [card_image_of_injective _ σ.injective]
+omit [Fintype α] in
+lemma inv_of_maps (σ : Perm α) (a : Finset α) (h : ∀ x ∈ a, σ x ∈ a) : a.image σ = a := by
+  apply Finset.eq_of_subset_of_card_le
+  · intro y hy
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hy
+    exact h x hx
+  · rw [Finset.card_image_of_injective _ σ.injective]
 
-theorem zpow_mem (σ : Perm (Fin n)) (a : Finset (Fin n)) (h : a.image σ = a) (k : ℤ) :
-    ∀ x ∈ a, (σ ^ k) x ∈ a := by
-  have h1 := (image_eq_iff σ a).1 h
-  have h2 : ∀ x ∈ a, σ⁻¹ x ∈ a := by
-    intro x hx
-    rw [← h] at hx
-    obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
-    simpa using hy
-  induction k using Int.induction_on with
-  | zero => intro x hx; simpa using hx
-  | succ k ih =>
-    intro x hx
-    rw [zpow_add_one, Perm.mul_apply]
-    exact ih _ (h1 x hx)
-  | pred k ih =>
-    intro x hx
-    rw [zpow_sub_one, Perm.mul_apply]
-    exact ih _ (h2 x hx)
+lemma bwd_cyc (σ : Perm α) : ∀ m ≤ σ.cycleType, ∃ a ⊆ σ.support,
+    (∀ x ∈ a, σ x ∈ a) ∧ a.card = m.sum := by
+  induction σ using Equiv.Perm.cycle_induction_on with
+  | base_one =>
+    intro m hm
+    rw [Perm.cycleType_one, Multiset.le_zero] at hm
+    subst hm
+    exact ⟨∅, by simp, by simp, by simp⟩
+  | base_cycles c hc =>
+    intro m hm
+    rw [hc.cycleType, Multiset.le_singleton] at hm
+    rcases hm with rfl | rfl
+    · exact ⟨∅, by simp, by simp, by simp⟩
+    · exact ⟨c.support, subset_refl _, fun x hx => Perm.apply_mem_support.2 hx, by simp⟩
+  | induction_disjoint σ τ hd _ ihσ ihτ =>
+    intro m hm
+    rw [hd.cycleType_mul] at hm
+    obtain ⟨m1, m2, h1, h2, rfl⟩ := ms_split hm
+    obtain ⟨a1, s1, i1, c1⟩ := ihσ m1 h1
+    obtain ⟨a2, s2, i2, c2⟩ := ihτ m2 h2
+    have hdisj := hd.disjoint_support
+    refine ⟨a1 ∪ a2, ?_, ?_, ?_⟩
+    · rw [hd.support_mul]; exact Finset.union_subset_union s1 s2
+    · intro x hx
+      rcases Finset.mem_union.1 hx with hx | hx
+      · have : τ x = x := by
+          rw [← Perm.notMem_support]
+          exact Finset.disjoint_left.1 hdisj (s1 hx)
+        simp only [Perm.mul_apply, this]
+        exact Finset.mem_union_left _ (i1 x hx)
+      · have hτ := i2 x hx
+        have : σ (τ x) = τ x := by
+          rw [← Perm.notMem_support]
+          exact Finset.disjoint_right.1 hdisj (s2 hτ)
+        simp only [Perm.mul_apply, this]
+        exact Finset.mem_union_right _ hτ
+    · rw [Finset.card_union_of_disjoint (Finset.disjoint_of_subset_left s1
+        (Finset.disjoint_of_subset_right s2 hdisj)), c1, c2, Multiset.sum_add]
 
-theorem support_sub (σ : Perm (Fin n)) (a : Finset (Fin n)) (h : a.image σ = a)
-    (c : Perm (Fin n)) (hc : c ∈ σ.cycleFactorsFinset) (x : Fin n) (hxa : x ∈ a)
-    (hxc : x ∈ c.support) : c.support ⊆ a := by
-  rw [Perm.cycle_is_cycleOf hxc hc]
-  intro y hy
-  obtain ⟨⟨i, rfl⟩, _⟩ := Perm.mem_support_cycleOf_iff.1 hy
-  exact zpow_mem σ a h i x hxa
+lemma sizes_bwd (σ : Perm α) (m : Multiset ℕ) (hm : m ≤ σ.partition.parts) :
+    ∃ a : Finset α, a.image σ = a ∧ a.card = m.sum := by
+  rw [Perm.parts_partition] at hm
+  obtain ⟨m1, m2, h1, h2, rfl⟩ := ms_split hm
+  obtain ⟨j, hj, rfl⟩ := Multiset.le_replicate_iff.1 h2
+  obtain ⟨a1, s1, i1, c1⟩ := bwd_cyc σ m1 h1
+  have hc : j ≤ (Finset.univ \ σ.support).card := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ]; exact hj
+  obtain ⟨b, hb, cb⟩ := Finset.exists_subset_card_eq hc
+  have hdis : Disjoint a1 b := by
+    rw [Finset.disjoint_left]
+    intro x hx hxb
+    exact (Finset.mem_sdiff.1 (hb hxb)).2 (s1 hx)
+  refine ⟨a1 ∪ b, inv_of_maps _ _ ?_, ?_⟩
+  · intro x hx
+    rcases Finset.mem_union.1 hx with hx | hx
+    · exact Finset.mem_union_left _ (i1 x hx)
+    · have : σ x = x := Perm.notMem_support.1 (Finset.mem_sdiff.1 (hb hx)).2
+      rw [this]; exact Finset.mem_union_right _ hx
+  · rw [Finset.card_union_of_disjoint hdis, c1, cb, Multiset.sum_add, Multiset.sum_replicate,
+      smul_eq_mul, mul_one]
 
-theorem sizes_fwd (σ : Perm (Fin n)) (a : Finset (Fin n)) (h : a.image σ = a) :
-    ∃ b ≤ σ.partition.parts, b.sum = a.card := by
-  classical
-  set F := σ.cycleFactorsFinset.filter (fun c => c.support ⊆ a) with hF
-  have hinter : a ∩ σ.support = F.biUnion Perm.support := by
-    ext x
-    simp only [mem_inter, mem_biUnion, hF, mem_filter]
+lemma sizes_fwd (σ : Perm α) (a : Finset α) (ha : a.image σ = a) :
+    ∃ m ≤ σ.partition.parts, m.sum = a.card := by
+  have h1 : ∀ x, σ x ∈ a ↔ x ∈ a := by
+    intro x
     constructor
-    · rintro ⟨hxa, hxs⟩
-      have hc : σ.cycleOf x ∈ σ.cycleFactorsFinset := Perm.cycleOf_mem_cycleFactorsFinset_iff.2 hxs
-      have hxc : x ∈ (σ.cycleOf x).support :=
-        Perm.mem_support_cycleOf_iff.2 ⟨Perm.SameCycle.refl _ _, hxs⟩
-      exact ⟨σ.cycleOf x, ⟨hc, support_sub σ a h _ hc x hxa hxc⟩, hxc⟩
-    · rintro ⟨c, ⟨hc, hca⟩, hxc⟩
-      exact ⟨hca hxc, Perm.mem_cycleFactorsFinset_support_le hc hxc⟩
-  have hdisj : ∀ c ∈ F, ∀ d ∈ F, c ≠ d → Disjoint c.support d.support := by
-    intro c hc d hd hcd
-    exact Perm.Disjoint.disjoint_support
-      (Perm.cycleFactorsFinset_pairwise_disjoint σ (mem_filter.1 hc).1 (mem_filter.1 hd).1 hcd)
-  have hcardF : (F.biUnion Perm.support).card = ∑ c ∈ F, c.support.card := card_biUnion hdisj
-  refine ⟨F.val.map (Finset.card ∘ Perm.support) + Multiset.replicate (a \ σ.support).card 1, ?_, ?_⟩
-  · rw [Perm.parts_partition]
-    apply add_le_add
-    · rw [Perm.cycleType_def]
-      exact Multiset.map_le_map (Multiset.filter_le _ _)
-    · rw [Multiset.replicate_le_replicate]
-      have : a \ σ.support ⊆ univ \ σ.support := sdiff_subset_sdiff (subset_univ _) (le_refl _)
-      have := card_le_card this
-      rw [card_sdiff_of_subset (subset_univ _), card_univ] at this
-      exact this
-  · rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, mul_one]
-    have e1 : (F.val.map (Finset.card ∘ Perm.support)).sum = ∑ c ∈ F, c.support.card := rfl
-    rw [e1, ← hcardF, ← hinter, card_inter_add_card_sdiff]
-
-theorem sizes_bwd (σ : Perm (Fin n)) (b : Multiset ℕ) (hb : b ≤ σ.partition.parts) :
-    ∃ a : Finset (Fin n), a.image σ = a ∧ a.card = b.sum := by
-  classical
-  set b1 := b.filter (fun k => 2 ≤ k)
-  set b2 := b.filter (fun k => ¬ 2 ≤ k)
-  have hb1 : b1 ≤ σ.cycleType := by
-    rw [← Perm.filter_parts_partition_eq_cycleType]
-    exact Multiset.filter_le_filter _ hb
-  have hpart2 : σ.partition.parts.filter (fun k => ¬ 2 ≤ k) =
-      Multiset.replicate (Fintype.card (Fin n) - #σ.support) 1 := by
-    rw [Perm.parts_partition, Multiset.filter_add,
-      Multiset.filter_eq_nil.2 (fun a ha => by
-        have := Perm.two_le_of_mem_cycleType ha; omega),
-      Multiset.filter_eq_self.2 (fun a ha => by
-        rw [Multiset.eq_of_mem_replicate ha]; omega), zero_add]
-  have hb2 : b2 ≤ Multiset.replicate (Fintype.card (Fin n) - #σ.support) 1 := by
-    rw [← hpart2]; exact Multiset.filter_le_filter _ hb
-  obtain ⟨j, hj, hb2e⟩ := Multiset.le_replicate_iff.1 hb2
-  rw [Perm.cycleType_def] at hb1
-  obtain ⟨t, ht, hte⟩ := le_map_exists _ _ _ hb1
-  set F : Finset (Perm (Fin n)) := ⟨t, Multiset.nodup_of_le ht σ.cycleFactorsFinset.nodup⟩
-  have hFsub : ∀ c ∈ F, c ∈ σ.cycleFactorsFinset := fun c hc => Multiset.subset_of_le ht hc
-  have hjle : j ≤ (univ \ σ.support).card := by
-    rw [card_sdiff_of_subset (subset_univ _), card_univ]; exact hj
-  obtain ⟨J, hJ, hJc⟩ := Finset.exists_subset_card_eq hjle
-  have hdisj : ∀ c ∈ F, ∀ d ∈ F, c ≠ d → Disjoint c.support d.support := by
-    intro c hc d hd hcd
-    exact Perm.Disjoint.disjoint_support
-      (Perm.cycleFactorsFinset_pairwise_disjoint σ (hFsub c hc) (hFsub d hd) hcd)
-  refine ⟨F.biUnion Perm.support ∪ J, ?_, ?_⟩
-  · rw [image_eq_iff]
+    · intro hx
+      rw [← ha] at hx
+      obtain ⟨y, hy, hxy⟩ := Finset.mem_image.1 hx
+      rw [← σ.injective hxy]; exact hy
+    · intro hx
+      rw [← ha]; exact Finset.mem_image_of_mem _ hx
+  have h2 : ∀ x, σ x ∉ a ↔ x ∉ a := fun x => not_congr (h1 x)
+  set g1 := Perm.ofSubtype (σ.subtypePerm (p := fun x => x ∈ a) h1) with hg1
+  set g2 := Perm.ofSubtype (σ.subtypePerm (p := fun x => x ∉ a) h2) with hg2
+  have e1 : ∀ x ∈ a, g1 x = σ x := fun x hx => by
+    rw [hg1, Perm.ofSubtype_apply_of_mem _ hx]; rfl
+  have e1' : ∀ x ∉ a, g1 x = x := fun x hx => by
+    rw [hg1, Perm.ofSubtype_apply_of_not_mem _ hx]
+  have e2 : ∀ x ∉ a, g2 x = σ x := fun x hx => by
+    rw [hg2, Perm.ofSubtype_apply_of_mem (p := fun x => x ∉ a) _ hx]; rfl
+  have e2' : ∀ x ∈ a, g2 x = x := fun x hx => by
+    rw [hg2, Perm.ofSubtype_apply_of_not_mem (p := fun x => x ∉ a) _ (not_not.2 hx)]
+  have hd : Perm.Disjoint g1 g2 := by
+    intro x
+    by_cases hx : x ∈ a
+    · exact Or.inr (e2' x hx)
+    · exact Or.inl (e1' x hx)
+  have hσ : σ = g1 * g2 := by
+    ext x
+    by_cases hx : x ∈ a
+    · simp only [Perm.mul_apply, e2' x hx, e1 x hx]
+    · have : σ x ∉ a := (h2 x).2 hx
+      simp only [Perm.mul_apply, e2 x hx, e1' _ this]
+  have s1 : g1.support ⊆ a := by
     intro x hx
-    rcases mem_union.1 hx with hx | hx
-    · obtain ⟨c, hc, hxc⟩ := mem_biUnion.1 hx
-      apply mem_union_left
-      refine mem_biUnion.2 ⟨c, hc, ?_⟩
-      rw [← (Perm.mem_cycleFactorsFinset_iff.1 (hFsub c hc)).2 x hxc]
-      exact Perm.apply_mem_support.2 hxc
-    · have : x ∉ σ.support := (mem_sdiff.1 (hJ hx)).2
-      rw [Perm.notMem_support.1 this]
-      exact mem_union_right _ hx
-  · have hd : Disjoint (F.biUnion Perm.support) J := by
-      rw [disjoint_left]
-      intro x hx hxJ
-      obtain ⟨c, hc, hxc⟩ := mem_biUnion.1 hx
-      exact (mem_sdiff.1 (hJ hxJ)).2 (Perm.mem_cycleFactorsFinset_support_le (hFsub c hc) hxc)
-    rw [card_union_of_disjoint hd, card_biUnion hdisj, hJc]
-    have e1 : ∑ c ∈ F, c.support.card = b1.sum := by
-      rw [← hte]; rfl
-    rw [e1, ← Multiset.filter_add_not (fun k => 2 ≤ k) b, Multiset.sum_add]
-    congr 1
-    show j = b2.sum
-    rw [hb2e]; simp
+    by_contra h
+    exact Perm.mem_support.1 hx (e1' x h)
+  have s2 : g2.support ⊆ aᶜ := by
+    intro x hx
+    rw [Finset.mem_compl]
+    intro h
+    exact Perm.mem_support.1 hx (e2' x h)
+  have k1 := Finset.card_le_card s1
+  have k2 := Finset.card_le_card s2
+  rw [Finset.card_compl] at k2
+  have hs : σ.support.card = g1.support.card + g2.support.card := by
+    rw [hσ, hd.card_support_mul]
+  refine ⟨g1.cycleType + Multiset.replicate (a.card - g1.support.card) 1, ?_, ?_⟩
+  · rw [Perm.parts_partition, hσ, hd.cycleType_mul, add_assoc]
+    refine add_le_add le_rfl ?_
+    refine le_trans ?_ (Multiset.le_add_left _ _)
+    rw [← hσ, hs]
+    have := Finset.card_le_univ a
+    exact (Multiset.replicate_le_replicate _).2 (by omega)
+  · rw [Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, mul_one, Perm.sum_cycleType]
+    omega
 
 
-open OMA.S_mo_136499
+def P {n : ℕ} (σ : Perm (Fin n)) : n.Partition :=
+  ⟨σ.partition.parts, fun h => σ.partition.parts_pos h, by
+    rw [σ.partition.parts_sum, Fintype.card_fin]⟩
 
-def Pn (σ : Perm (Fin n)) : Nat.Partition n where
-  parts := σ.partition.parts
-  parts_pos h := σ.partition.parts_pos h
-  parts_sum := by simpa using σ.partition.parts_sum
-
-theorem share_iff (σ τ : Perm (Fin n)) :
-    ShareFixedSize σ τ ↔ ShareSubsum (Pn σ) (Pn τ) := by
+lemma share_iff {n : ℕ} (σ τ : Perm (Fin n)) :
+    ShareFixedSize σ τ ↔ ShareSubsum (P σ) (P τ) := by
   constructor
-  · rintro ⟨a, b, ha, hb, h0, hn, he⟩
-    obtain ⟨ba, hba, hbas⟩ := sizes_fwd σ a ha
-    obtain ⟨bb, hbb, hbbs⟩ := sizes_fwd τ b hb
-    exact ⟨ba, bb, hba, hbb, by omega, by omega, by omega⟩
-  · rintro ⟨ba, bb, hba, hbb, h0, hn, he⟩
-    obtain ⟨a, ha, hac⟩ := sizes_bwd σ ba hba
-    obtain ⟨b, hb, hbc⟩ := sizes_bwd τ bb hbb
+  · rintro ⟨a, b, ha, hb, h0, hn, hab⟩
+    obtain ⟨m1, hm1, e1⟩ := sizes_fwd σ a ha
+    obtain ⟨m2, hm2, e2⟩ := sizes_fwd τ b hb
+    exact ⟨m1, m2, hm1, hm2, by omega, by omega, by omega⟩
+  · rintro ⟨m1, m2, hm1, hm2, h0, hn, hab⟩
+    obtain ⟨a, ha, e1⟩ := sizes_bwd σ m1 hm1
+    obtain ⟨b, hb, e2⟩ := sizes_bwd τ m2 hm2
     exact ⟨a, b, ha, hb, by omega, by omega, by omega⟩
 
-theorem parts_split (p : Nat.Partition n) :
-    p.parts = p.parts.filter (fun k => 2 ≤ k) +
-      Multiset.replicate (n - (p.parts.filter (fun k => 2 ≤ k)).sum) 1 := by
-  have h1 : p.parts.filter (fun k => ¬ 2 ≤ k) =
-      Multiset.replicate (Multiset.card (p.parts.filter (fun k => ¬ 2 ≤ k))) 1 := by
-    rw [Multiset.eq_replicate]
-    refine ⟨rfl, fun b hb => ?_⟩
-    have := Multiset.mem_filter.1 hb
-    have := p.parts_pos this.1
+lemma parts_decomp {n : ℕ} (q : n.Partition) :
+    q.parts = q.parts.filter (2 ≤ ·) +
+      Multiset.replicate (n - (q.parts.filter (2 ≤ ·)).sum) 1 := by
+  have h := Multiset.filter_add_not (2 ≤ ·) q.parts
+  have hr : q.parts.filter (fun x => ¬ 2 ≤ x) =
+      Multiset.replicate (Multiset.card (q.parts.filter (fun x => ¬ 2 ≤ x))) 1 := by
+    apply Multiset.eq_replicate.2 ⟨rfl, ?_⟩
+    intro b hb
+    obtain ⟨hb1, hb2⟩ := Multiset.mem_filter.1 hb
+    have := q.parts_pos hb1
     omega
-  have h2 := Multiset.filter_add_not (fun k => 2 ≤ k) p.parts
-  have h3 : (p.parts.filter (fun k => 2 ≤ k)).sum +
-      Multiset.card (p.parts.filter (fun k => ¬ 2 ≤ k)) = n := by
-    have hs := p.parts_sum
-    rw [← h2, Multiset.sum_add] at hs
-    have : (p.parts.filter (fun k => ¬ 2 ≤ k)).sum =
-        Multiset.card (p.parts.filter (fun k => ¬ 2 ≤ k)) := by
-      conv_lhs => rw [h1]
-      simp
-    omega
-  conv_lhs => rw [← h2, h1]
+  have hs := q.parts_sum
+  rw [← h, hr, Multiset.sum_add, Multiset.sum_replicate, smul_eq_mul, mul_one] at hs
+  conv_lhs => rw [← h, hr]
   congr 2
   omega
 
-theorem fib_iff (σ : Perm (Fin n)) (p : Nat.Partition n) :
-    Pn σ = p ↔ σ.cycleType = p.parts.filter (fun k => 2 ≤ k) := by
+lemma P_eq_iff {n : ℕ} (σ : Perm (Fin n)) (p : n.Partition) :
+    P σ = p ↔ σ.cycleType = p.parts.filter (2 ≤ ·) := by
   constructor
   · rintro rfl
     exact Perm.filter_parts_partition_eq_cycleType.symm
   · intro h
-    rw [Nat.Partition.ext_iff]
-    show σ.partition.parts = p.parts
-    rw [Perm.parts_partition, parts_split p, h, ← Perm.sum_cycleType, h]
-    simp
+    have h1 : (P σ).parts.filter (2 ≤ ·) = σ.cycleType :=
+      Perm.filter_parts_partition_eq_cycleType
+    apply Nat.Partition.ext
+    rw [parts_decomp (P σ), parts_decomp p, h1, h]
 
-theorem z_eq (p : Nat.Partition n) :
-    (∏ k ∈ p.parts.toFinset, k ^ p.parts.count k * (p.parts.count k).factorial) =
-      (n - (p.parts.filter (fun k => 2 ≤ k)).sum).factorial *
-        (p.parts.filter (fun k => 2 ≤ k)).prod *
-        ∏ k ∈ (p.parts.filter (fun k => 2 ≤ k)).toFinset,
-          ((p.parts.filter (fun k => 2 ≤ k)).count k).factorial := by
-  set m := p.parts.filter (fun k => 2 ≤ k) with hm
-  set c := n - m.sum
-  have hp : p.parts = m + Multiset.replicate c 1 := parts_split p
-  rw [prod_mul_distrib, ← Finset.prod_multiset_count]
-  have hprod : p.parts.prod = m.prod := by rw [hp]; simp
-  rw [hprod]
-  have h1m : (1 : ℕ) ∉ m.toFinset := by
-    intro h
-    have := (Multiset.mem_filter.1 (Multiset.mem_toFinset.1 h)).2
+def z {n : ℕ} (p : n.Partition) : ℕ :=
+  ∏ k ∈ p.parts.toFinset, k ^ p.parts.count k * (p.parts.count k).factorial
+
+lemma D_eq {n : ℕ} (p : n.Partition) :
+    (n - (p.parts.filter (2 ≤ ·)).sum).factorial * (p.parts.filter (2 ≤ ·)).prod *
+      ∏ k ∈ (p.parts.filter (2 ≤ ·)).toFinset, ((p.parts.filter (2 ≤ ·)).count k).factorial
+      = z p := by
+  set m := p.parts.filter (2 ≤ ·) with hm
+  set r := n - m.sum with hr
+  have hc1 : p.parts.count 1 = r := by
+    have := congrArg (Multiset.count 1) (parts_decomp p)
+    rw [Multiset.count_add, Multiset.count_replicate_self, ← hm,
+      Multiset.count_filter_of_neg (by norm_num)] at this
     omega
-  have hsub : p.parts.toFinset ⊆ insert 1 m.toFinset := by
+  unfold z
+  rw [← Finset.prod_filter_mul_prod_filter_not p.parts.toFinset (2 ≤ ·)]
+  have hf : p.parts.toFinset.filter (2 ≤ ·) = m.toFinset := by
+    rw [hm, Multiset.toFinset_filter]
+  rw [hf]
+  have hcm : ∀ k ∈ m.toFinset, p.parts.count k = m.count k := by
     intro k hk
-    rw [hp, Multiset.toFinset_add] at hk
-    rcases mem_union.1 hk with hk | hk
-    · exact mem_insert_of_mem hk
-    · have := Multiset.eq_of_mem_replicate (Multiset.mem_toFinset.1 hk)
-      rw [this]; exact mem_insert_self _ _
-  rw [prod_subset hsub (fun k _ hk => by
-    rw [Multiset.count_eq_zero.2 (fun h => hk (Multiset.mem_toFinset.2 h))]; rfl)]
-  rw [prod_insert h1m]
-  have hc1 : p.parts.count 1 = c := by
-    rw [hp, Multiset.count_add, Multiset.count_replicate_self,
-      Multiset.count_eq_zero.2 (fun h => h1m (Multiset.mem_toFinset.2 h)), zero_add]
-  rw [hc1]
-  have hrest : ∀ k ∈ m.toFinset, p.parts.count k = m.count k := by
-    intro k hk
-    rw [hp, Multiset.count_add, Multiset.count_replicate]
-    have : (1 : ℕ) ≠ k := fun h => h1m (h ▸ hk)
-    simp [this]
-  rw [prod_congr rfl (fun k hk => by rw [hrest k hk])]
+    rw [hm, Multiset.count_filter_of_pos]
+    exact (Multiset.mem_filter.1 (Multiset.mem_toFinset.1 hk)).2
+  have e : ∏ k ∈ m.toFinset, k ^ p.parts.count k * (p.parts.count k).factorial =
+      (∏ k ∈ m.toFinset, k ^ m.count k) * ∏ k ∈ m.toFinset, (m.count k).factorial := by
+    rw [← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl (fun k hk => by rw [hcm k hk])
+  rw [e, Finset.prod_multiset_count m]
+  have hnot : ∏ k ∈ p.parts.toFinset.filter (fun x => ¬ 2 ≤ x),
+      k ^ p.parts.count k * (p.parts.count k).factorial = r.factorial := by
+    rw [Finset.prod_subset (s₂ := {1})]
+    · simp [hc1]
+    · intro x hx
+      rw [Finset.mem_filter, Multiset.mem_toFinset] at hx
+      have := p.parts_pos hx.1
+      rw [Finset.mem_singleton]; omega
+    · intro x hx hx'
+      rw [Finset.mem_singleton] at hx
+      subst hx
+      have : p.parts.count 1 = 0 := by
+        rw [Multiset.count_eq_zero]
+        intro h1
+        exact hx' (by rw [Finset.mem_filter, Multiset.mem_toFinset]; exact ⟨h1, by norm_num⟩)
+      rw [this]; simp
+  rw [hnot]
   ring
 
-theorem fib_card (p : Nat.Partition n) :
-    ((univ.filter (fun σ : Perm (Fin n) => Pn σ = p)).card : ℚ) =
-      (n.factorial : ℚ) * cycleTypeWeight p := by
-  classical
-  set m := p.parts.filter (fun k => 2 ≤ k) with hm
-  have hfil : univ.filter (fun σ : Perm (Fin n) => Pn σ = p) =
-      univ.filter (fun σ : Perm (Fin n) => σ.cycleType = m) := by
-    ext σ; simp [fib_iff, hm]
-  have hcond : m.sum ≤ Fintype.card (Fin n) ∧ ∀ a ∈ m, 2 ≤ a := by
-    refine ⟨?_, fun a ha => (Multiset.mem_filter.1 ha).2⟩
-    have hs := p.parts_sum
-    obtain ⟨u, hu⟩ := Multiset.le_iff_exists_add.1 (show m ≤ p.parts from Multiset.filter_le _ _)
-    rw [hu, Multiset.sum_add] at hs
-    rw [Fintype.card_fin]
-    omega
-  have key := Perm.card_of_cycleType_mul_eq (Fin n) m
-  rw [if_pos hcond, Fintype.card_fin] at key
-  rw [hfil]
-  unfold cycleTypeWeight
-  simp only
-  rw [z_eq p]
-  have hzN : (n - m.sum).factorial * m.prod * ∏ k ∈ m.toFinset, (m.count k).factorial ≠ 0 := by
-    have : 0 < m.prod := Multiset.prod_pos (fun a ha => by
-      have := (Multiset.mem_filter.1 ha).2; omega)
-    positivity
-  rw [mul_one_div, eq_div_iff (by exact_mod_cast hzN)]
-  exact_mod_cast key
+lemma card_P {n : ℕ} (p : n.Partition) :
+    (#({σ | P σ = p} : Finset (Perm (Fin n))) : ℚ) * (z p : ℚ) = (n.factorial : ℚ) := by
+  have h1 : ({σ | P σ = p} : Finset (Perm (Fin n))) =
+      ({σ | σ.cycleType = p.parts.filter (2 ≤ ·)} : Finset (Perm (Fin n))) := by
+    ext σ; simp [P_eq_iff]
+  have h2 := Perm.card_of_cycleType_mul_eq (α := Fin n) (p.parts.filter (2 ≤ ·))
+  rw [Fintype.card_fin] at h2
+  rw [if_pos] at h2
+  · rw [h1, ← D_eq p]
+    exact_mod_cast h2
+  · constructor
+    · have := parts_decomp p
+      have hs := p.parts_sum
+      rw [this, Multiset.sum_add] at hs
+      omega
+    · intro a ha
+      exact (Multiset.mem_filter.1 ha).2
 
-theorem sum_perm (G : Nat.Partition n → ℚ) :
-    ∑ σ : Perm (Fin n), G (Pn σ) =
-      ∑ p : Nat.Partition n, (n.factorial : ℚ) * cycleTypeWeight p * G p := by
-  classical
-  rw [← Finset.sum_fiberwise (univ : Finset (Perm (Fin n))) Pn (fun σ => G (Pn σ))]
-  refine Finset.sum_congr rfl (fun p _ => ?_)
-  rw [Finset.sum_congr rfl (fun σ hσ => by rw [(mem_filter.1 hσ).2]), sum_const, nsmul_eq_mul,
-    fib_card]
+lemma fiber {n : ℕ} (G : n.Partition → ℚ) :
+    ∑ σ : Perm (Fin n), G (P σ) =
+      ∑ p, (#({σ | P σ = p} : Finset (Perm (Fin n))) : ℚ) * G p := by
+  rw [← Finset.sum_fiberwise Finset.univ P (fun σ => G (P σ))]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [Finset.sum_congr rfl (fun σ hσ => by rw [(Finset.mem_filter.1 hσ).2]),
+    Finset.sum_const, nsmul_eq_mul]
 
-end OMA.P_mo_136499
 
-open OMA.P_mo_136499 Finset in
-theorem OMA.solution : type_of% @OMA.S_mo_136499.main := by
-  intro n hn
+lemma solution_aux : ∀ n : ℕ, 0 < n →
+    (Nat.card { pair : Equiv.Perm (Fin n) × Equiv.Perm (Fin n) //
+      ¬ ShareFixedSize pair.1 pair.2 } : ℚ) / (n.factorial : ℚ) ^ 2 =
+      partitionProbability n := by
   classical
-  have hfact : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast (Nat.factorial_pos n).ne'
-  rw [div_eq_iff (pow_ne_zero 2 hfact)]
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have e1 : ((univ.filter (fun pair : Equiv.Perm (Fin n) × Equiv.Perm (Fin n) =>
-      ¬ OMA.S_mo_136499.ShareFixedSize pair.1 pair.2)).card : ℚ) =
-      ∑ σ : Equiv.Perm (Fin n), ∑ τ : Equiv.Perm (Fin n),
-        (if OMA.S_mo_136499.ShareSubsum (Pn σ) (Pn τ) then 0 else 1) := by
-    rw [card_filter, Nat.cast_sum, ← univ_product_univ, sum_product]
-    refine sum_congr rfl (fun σ _ => sum_congr rfl (fun τ _ => ?_))
-    rw [share_iff]
-    split_ifs <;> rfl
-  rw [e1]
-  rw [sum_perm (fun p => ∑ τ : Equiv.Perm (Fin n),
-    (if OMA.S_mo_136499.ShareSubsum p (Pn τ) then (0 : ℚ) else 1))]
-  have inner : ∀ p : Nat.Partition n, (∑ τ : Equiv.Perm (Fin n),
-      (if OMA.S_mo_136499.ShareSubsum p (Pn τ) then (0 : ℚ) else 1)) =
-      ∑ q, (n.factorial : ℚ) * OMA.S_mo_136499.cycleTypeWeight q *
-        (if OMA.S_mo_136499.ShareSubsum p q then 0 else 1) :=
-    fun p => sum_perm (fun q => if OMA.S_mo_136499.ShareSubsum p q then (0 : ℚ) else 1)
-  simp_rw [inner]
-  unfold OMA.S_mo_136499.partitionProbability
-  rw [sum_mul]
-  refine sum_congr rfl (fun p _ => ?_)
-  rw [mul_sum, sum_mul]
-  refine sum_congr rfl (fun q _ => ?_)
-  split_ifs <;> ring
+  intro n _
+  let F : n.Partition → n.Partition → ℚ := fun p q => if ShareSubsum p q then 0 else 1
+  let c : n.Partition → ℚ := fun p => (#({σ | P σ = p} : Finset (Perm (Fin n))) : ℚ)
+  have hnf : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  have hc : ∀ p, c p = n.factorial * cycleTypeWeight p := by
+    intro p
+    have h := card_P p
+    have hz : (z p : ℚ) ≠ 0 := by
+      intro h0; rw [h0, mul_zero] at h; exact hnf h.symm
+    show c p = n.factorial * (1 / (z p : ℚ))
+    rw [← h]; field_simp; rfl
+  have hcard : (Nat.card { pair : Equiv.Perm (Fin n) × Equiv.Perm (Fin n) //
+      ¬ ShareFixedSize pair.1 pair.2 } : ℚ) = ∑ σ : Perm (Fin n), ∑ τ : Perm (Fin n),
+        F (P σ) (P τ) := by
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+    push_cast
+    rw [Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun σ _ => Finset.sum_congr rfl fun τ _ => ?_
+    simp only [F, share_iff]
+    split_ifs <;> simp_all
+  have hsum : ∑ σ : Perm (Fin n), ∑ τ : Perm (Fin n), F (P σ) (P τ) =
+      ∑ p, c p * ∑ q, c q * F p q := by
+    rw [Finset.sum_congr rfl (fun σ _ => fiber (F (P σ)))]
+    exact fiber (fun p => ∑ q, c q * F p q)
+  rw [hcard, hsum]
+  unfold partitionProbability
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [Finset.mul_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [hc p, hc q]
+  simp only [F]
+  split_ifs <;> field_simp <;> simp
+
+end OMA.S_mo_136499
+
+theorem OMA.solution : type_of% @OMA.S_mo_136499.main :=
+  OMA.S_mo_136499.solution_aux

@@ -5,9 +5,11 @@ open scoped BigOperators Matrix
 
 namespace OMA.P_a351154
 
+abbrev mof (n : ℕ) (f : ℕ → ℕ → ℚ) : Matrix (Fin n) (Fin n) ℚ := Matrix.of fun a b => f a.val b.val
+
 def mm (n a b : ℕ) : ℚ := triangle n (min a b + 1) + |(a:ℚ) - b|
 
-theorem M_eq (n : ℕ) : M n = Matrix.of (fun a b : Fin n => mm n a.val b.val) := rfl
+theorem M_eq (n : ℕ) : M n = mof n (mm n) := rfl
 
 def Sh (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
   Matrix.of fun i k => if k.val + 1 = i.val then 1 else 0
@@ -16,10 +18,10 @@ def Nl (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
   Matrix.of fun l j => if l.val + 1 = n ∧ j.val + 1 ≠ n then 1 else 0
 
 theorem sh_mul (n : ℕ) (g : ℕ → ℕ → ℚ) :
-    Sh n * Matrix.of (fun a b : Fin n => g a.val b.val) =
-      Matrix.of (fun a b : Fin n => if a.val = 0 then 0 else g (a.val - 1) b.val) := by
+    Sh n * mof n g =
+      mof n (fun a b => if a = 0 then 0 else g (a - 1) b) := by
   ext i j
-  simp only [Matrix.mul_apply, Sh, Matrix.of_apply]
+  simp only [Matrix.mul_apply, Sh, Matrix.of_apply, mof]
   split_ifs with h
   · apply Finset.sum_eq_zero
     intro k _
@@ -39,36 +41,20 @@ theorem sh_mul (n : ℕ) (g : ℕ → ℕ → ℚ) :
     · simp
 
 theorem mul_sht (n : ℕ) (g : ℕ → ℕ → ℚ) :
-    Matrix.of (fun a b : Fin n => g a.val b.val) * (Sh n)ᵀ =
-      Matrix.of (fun a b : Fin n => if b.val = 0 then 0 else g a.val (b.val - 1)) := by
+    mof n g * (Sh n)ᵀ =
+      mof n (fun a b => if b = 0 then 0 else g a (b - 1)) := by
   ext i j
-  simp only [Matrix.mul_apply, Sh, Matrix.of_apply, Matrix.transpose_apply]
-  split_ifs with h
-  · apply Finset.sum_eq_zero
-    intro k _
-    rw [if_neg (by omega)]
-    ring
-  · rw [Finset.sum_eq_single ⟨j.val - 1, by omega⟩]
-    · rw [if_pos (by simp; omega)]
-      simp
-    · intro k _ hk
-      rw [if_neg]
-      · ring
-      · intro h'
-        apply hk
-        ext
-        simp
-        omega
-    · simp
+  simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Sh, mul_comm, mof] using
+    congrFun (congrFun (sh_mul n fun a b => g b a) j) i
 
 theorem mul_nl (n : ℕ) (g : ℕ → ℕ → ℚ) :
-    Matrix.of (fun a b : Fin n => g a.val b.val) * Nl n =
-      Matrix.of (fun a b : Fin n => if b.val + 1 = n then 0 else g a.val (n - 1)) := by
+    mof n g * Nl n =
+      mof n (fun a b => if b + 1 = n then 0 else g a (n - 1)) := by
   ext i j
   have hi := i.isLt
-  simp only [Matrix.mul_apply, Nl, Matrix.of_apply]
+  simp only [Matrix.mul_apply, Nl, Matrix.of_apply, mof]
   rw [Finset.sum_eq_single ⟨n - 1, by omega⟩]
-  · split_ifs with h1 h2 h2 <;> simp_all <;> omega
+  · split_ifs <;> simp_all <;> omega
   · intro k _ hk
     rw [if_neg]
     · ring
@@ -96,10 +82,10 @@ def Bb (n a b : ℕ) : ℚ := if a = 0 then 1 else if b = 0 then 1 else if a = b
 def Ww (n a b : ℕ) : ℚ :=
   if a = 0 then (if b + 1 = n then 1 else 0) else (if b = 0 then 1 else if a = b then (n:ℚ) - a - 1 else 0)
 
-theorem step1 (n : ℕ) : (1 - Sh n) * M n = Matrix.of (fun a b : Fin n => Dd n a.val b.val) := by
+theorem step1 (n : ℕ) : (1 - Sh n) * M n = mof n (Dd n) := by
   rw [sub_mul, one_mul, M_eq, sh_mul, Matrix.of_sub_of]
   ext i j
-  simp only [Matrix.of_apply, Pi.sub_apply]
+  simp only [Matrix.of_apply, Pi.sub_apply, mof]
   generalize i.val = a
   generalize j.val = b
   unfold Dd mm triangle
@@ -113,11 +99,11 @@ theorem step1 (n : ℕ) : (1 - Sh n) * M n = Matrix.of (fun a b : Fin n => Dd n 
 
 
 
-theorem step2 (n : ℕ) : Matrix.of (fun a b : Fin n => Dd n a.val b.val) * (1 - Sh n)ᵀ =
-    Matrix.of (fun a b : Fin n => Bb n a.val b.val) := by
+theorem step2 (n : ℕ) : mof n (Dd n) * (1 - Sh n)ᵀ =
+    mof n (Bb n) := by
   rw [Matrix.transpose_sub, Matrix.transpose_one, mul_sub, mul_one, mul_sht, Matrix.of_sub_of]
   ext i j
-  simp only [Matrix.of_apply, Pi.sub_apply]
+  simp only [Matrix.of_apply, Pi.sub_apply, mof]
   generalize i.val = a
   generalize j.val = b
   unfold Dd Bb
@@ -128,11 +114,11 @@ theorem step2 (n : ℕ) : Matrix.of (fun a b : Fin n => Dd n a.val b.val) * (1 -
       omega
     all_goals split_ifs <;> first | (exfalso; omega) | (push_cast; ring1)
 
-theorem step3 (n : ℕ) (hn : 2 ≤ n) : Matrix.of (fun a b : Fin n => Bb n a.val b.val) * (1 - Nl n) =
-    Matrix.of (fun a b : Fin n => Ww n a.val b.val) := by
+theorem step3 (n : ℕ) (hn : 2 ≤ n) : mof n (Bb n) * (1 - Nl n) =
+    mof n (Ww n) := by
   rw [mul_sub, mul_one, mul_nl, Matrix.of_sub_of]
   ext i j
-  simp only [Matrix.of_apply, Pi.sub_apply]
+  simp only [Matrix.of_apply, Pi.sub_apply, mof]
   have hi := i.isLt
   have hj := j.isLt
   generalize i.val = a at hi
@@ -183,27 +169,27 @@ theorem prod_f (m : ℕ) : ∏ k ∈ Finset.range (m + 2),
 
 theorem big (n : ℕ) (hn : 2 ≤ n) : (M n).det = -((n-2).factorial : ℚ) := by
   have key : (1 - Sh n) * M n * (1 - Sh n)ᵀ * (1 - Nl n) =
-      Matrix.of (fun a b : Fin n => Ww n a.val b.val) := by
+      mof n (Ww n) := by
     rw [step1, step2, step3 n hn]
-  have hdet : (M n).det = (Matrix.of (fun a b : Fin n => Ww n a.val b.val)).det := by
+  have hdet : (M n).det = (mof n (Ww n)).det := by
     rw [← key, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, detE, detQ]
     ring
   let σ : Equiv.Perm (Fin n) := Equiv.swap ⟨0, by omega⟩ ⟨n - 1, by omega⟩
   have hσ : ∀ j : Fin n, (σ j).val = if j.val = 0 then n - 1 else if j.val = n - 1 then 0 else j.val := by
     intro j
     simp only [σ, Equiv.swap_apply_def]
-    split_ifs with h1 h2 h3 h4 h3 h4 <;> simp_all [Fin.ext_iff] <;> omega
+    split_ifs <;> simp_all [Fin.ext_iff] <;> omega
   have hsign : Equiv.Perm.sign σ = -1 := Equiv.Perm.sign_swap (by simp [Fin.ext_iff]; omega)
-  have hperm := Matrix.det_permute' σ (Matrix.of (fun a b : Fin n => Ww n a.val b.val))
+  have hperm := Matrix.det_permute' σ (mof n (Ww n))
   rw [hsign] at hperm
-  have hT : ((Matrix.of (fun a b : Fin n => Ww n a.val b.val)).submatrix id σ).det =
+  have hT : ((mof n (Ww n)).submatrix id σ).det =
       ((n-2).factorial : ℚ) := by
     rw [Matrix.det_of_isUpperTriangular]
     · simp only [Matrix.submatrix_apply, id, Matrix.of_apply, hσ]
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
       rw [show m + 2 - 2 = m by omega, ← prod_f m,
-        ← Fin.prod_univ_eq_prod_range (fun k => (if k = 0 then (1:ℚ) else if k + 1 = m + 2 then 1
-          else ((m + 2 : ℕ) : ℚ) - k - 1)) (m + 2)]
+        ← Fin.prod_univ_eq_prod_range (fun k => if k = 0 then 1 else if k + 1 = m + 2 then 1
+          else ((m + 2 : ℕ) : ℚ) - k - 1) (m + 2)]
       apply Finset.prod_congr rfl
       intro i _
       have hi := i.isLt
@@ -213,7 +199,7 @@ theorem big (n : ℕ) (hn : 2 ≤ n) : (M n).det = -((n-2).factorial : ℚ) := b
     · intro i j h
       have h' : j.val < i.val := h
       have hi := i.isLt
-      simp only [Matrix.submatrix_apply, id, Matrix.of_apply, hσ]
+      simp only [Matrix.submatrix_apply, id, Matrix.of_apply, hσ, mof]
       generalize i.val = a at hi h'
       generalize j.val = b at h'
       unfold Ww

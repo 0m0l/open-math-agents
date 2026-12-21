@@ -1,443 +1,339 @@
 import OMAStatements.S_mo_169237
+import Mathlib
 
-open OMA.S_mo_169237
+namespace W169
 
-/-! A convex function with a corner at every rational of `[0,1]`: `phi x = ∑ 2^-k |x - r k|`. -/
+noncomputable def u : ℕ → ℝ := TopologicalSpace.denseSeq ℝ
 
-private noncomputable def rr (k : ℕ) : ℝ := max 0 (min 1 ((Denumerable.ofNat ℚ k : ℚ) : ℝ))
+noncomputable def w (n : ℕ) : ℝ := (1 / 2 : ℝ) ^ n / (1 + |u n|)
 
-private noncomputable def ww (k : ℕ) : ℝ := (1 / 2 : ℝ) ^ k
+lemma w_pos (n : ℕ) : 0 < w n := by unfold w; positivity
 
-private noncomputable def phi (x : ℝ) : ℝ := ∑' k, ww k * |x - rr k|
+lemma w_le (n : ℕ) : w n ≤ (1 / 2 : ℝ) ^ n := by
+  unfold w
+  exact div_le_self (by positivity) (by linarith [abs_nonneg (u n)])
 
-private lemma rr_mem (k : ℕ) : 0 ≤ rr k ∧ rr k ≤ 1 := by
-  unfold rr
-  exact ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
+lemma term_le (t : ℝ) (n : ℕ) : w n * |t - u n| ≤ (1 / 2 : ℝ) ^ n * (|t| + 1) := by
+  unfold w
+  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  have h1 : |t - u n| ≤ |t| + |u n| := abs_sub _ _
+  have h2 : (0 : ℝ) ≤ (1 / 2) ^ n := by positivity
+  have h3 : |t| + |u n| ≤ (|t| + 1) * (1 + |u n|) := by
+    nlinarith [abs_nonneg t, abs_nonneg (u n)]
+  calc (1 / 2 : ℝ) ^ n * |t - u n| ≤ (1 / 2) ^ n * (|t| + |u n|) :=
+        mul_le_mul_of_nonneg_left h1 h2
+    _ ≤ (1 / 2) ^ n * ((|t| + 1) * (1 + |u n|)) := mul_le_mul_of_nonneg_left h3 h2
+    _ = _ := by ring
 
-private lemma ww_pos (k : ℕ) : 0 < ww k := by
-  unfold ww
-  positivity
+lemma summ_w : Summable w :=
+  Summable.of_nonneg_of_le (fun n => (w_pos n).le) w_le summable_geometric_two
 
-private lemma summ_ww : Summable ww := by
-  unfold ww
-  exact summable_geometric_two
+lemma tsum_w_le : ∑' n, w n ≤ 2 := by
+  rw [← tsum_geometric_two]
+  exact summ_w.tsum_le_tsum w_le summable_geometric_two
 
-private lemma tsum_ww : ∑' k, ww k = 2 := by
-  unfold ww
-  exact tsum_geometric_two
+lemma summ (t : ℝ) : Summable (fun n => w n * |t - u n|) :=
+  Summable.of_nonneg_of_le (fun n => mul_nonneg (w_pos n).le (abs_nonneg _)) (term_le t)
+    (summable_geometric_two.mul_right _)
 
-private lemma summ (x : ℝ) : Summable (fun k => ww k * |x - rr k|) := by
-  refine Summable.of_nonneg_of_le (fun k => mul_nonneg (ww_pos k).le (abs_nonneg _))
-    (fun k => ?_) (summ_ww.mul_right (|x| + 1))
-  have h1 := rr_mem k
-  have h2 : |x - rr k| ≤ |x| + 1 :=
-    abs_le.2 ⟨by linarith [neg_abs_le x, h1.2], by linarith [le_abs_self x, h1.1]⟩
-  exact mul_le_mul_of_nonneg_left h2 (ww_pos k).le
+noncomputable def f (t : ℝ) : ℝ := ∑' n, w n * |t - u n|
 
-private lemma phi_nonneg (x : ℝ) : 0 ≤ phi x :=
-  tsum_nonneg (fun k => mul_nonneg (ww_pos k).le (abs_nonneg _))
+lemma f_nonneg (t : ℝ) : 0 ≤ f t :=
+  tsum_nonneg (fun n => mul_nonneg (w_pos n).le (abs_nonneg _))
 
-private lemma phi_le (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : phi x ≤ 2 := by
-  rw [← tsum_ww]
-  refine Summable.tsum_le_tsum (fun k => ?_) (summ x) summ_ww
-  have h := rr_mem k
-  have h2 : |x - rr k| ≤ 1 := abs_le.2 ⟨by linarith, by linarith⟩
-  calc ww k * |x - rr k| ≤ ww k * 1 := mul_le_mul_of_nonneg_left h2 (ww_pos k).le
-    _ = ww k := mul_one _
-
-private lemma phi_lip (x y : ℝ) : |phi x - phi y| ≤ 2 * |x - y| := by
-  have hs := (summ x).sub (summ y)
-  have hb : Summable (fun k => ww k * |x - y|) := summ_ww.mul_right _
-  have heq : phi x - phi y = ∑' k, (ww k * |x - rr k| - ww k * |y - rr k|) :=
-    (Summable.tsum_sub (summ x) (summ y)).symm
-  have hterm : ∀ k, abs (ww k * |x - rr k| - ww k * |y - rr k|) ≤ ww k * |x - y| := by
-    intro k
-    rw [← mul_sub, abs_mul, abs_of_pos (ww_pos k)]
-    have := abs_abs_sub_abs_le_abs_sub (x - rr k) (y - rr k)
-    rw [sub_sub_sub_cancel_right] at this
-    exact mul_le_mul_of_nonneg_left this (ww_pos k).le
-  have hsum : ∑' k, ww k * |x - y| = 2 * |x - y| := by
-    rw [tsum_mul_right, tsum_ww]
-  rw [heq, abs_le]
-  constructor
-  · have := Summable.tsum_le_tsum (fun k => (abs_le.1 (hterm k)).1) hb.neg hs
-    rw [tsum_neg, hsum] at this
-    linarith
-  · have := Summable.tsum_le_tsum (fun k => (abs_le.1 (hterm k)).2) hs hb
-    rw [hsum] at this
-    linarith
-
-private lemma phi_cont : Continuous phi := by
-  have : LipschitzWith 2 phi := LipschitzWith.of_dist_le_mul (fun x y => by
-    rw [Real.dist_eq, Real.dist_eq]
-    push_cast
-    exact phi_lip x y)
-  exact this.continuous
-
-private lemma phi_convex (x y a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    phi (a * x + b * y) ≤ a * phi x + b * phi y := by
-  unfold phi
-  rw [← tsum_mul_left, ← tsum_mul_left,
-    ← Summable.tsum_add ((summ x).mul_left a) ((summ y).mul_left b)]
-  refine Summable.tsum_le_tsum (fun k => ?_) (summ _)
-    (((summ x).mul_left a).add ((summ y).mul_left b))
-  have h1 : a * x + b * y - rr k = a * (x - rr k) + b * (y - rr k) := by
-    have hb' : b = 1 - a := by linarith
-    subst hb'
-    ring
-  have h2 : |a * x + b * y - rr k| ≤ a * |x - rr k| + b * |y - rr k| := by
-    rw [h1]
-    calc |a * (x - rr k) + b * (y - rr k)| ≤ |a * (x - rr k)| + |b * (y - rr k)| := abs_add_le _ _
-      _ = a * |x - rr k| + b * |y - rr k| := by
-        rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
-  have hw := ww_pos k
-  calc ww k * |a * x + b * y - rr k| ≤ ww k * (a * |x - rr k| + b * |y - rr k|) :=
-        mul_le_mul_of_nonneg_left h2 hw.le
-    _ = a * (ww k * |x - rr k|) + b * (ww k * |y - rr k|) := by ring
-
-private lemma rr_encode (c : ℚ) (n : ℕ) (hn : Denumerable.ofNat ℚ n = c) (h0 : 0 ≤ (c : ℝ))
-    (h1 : (c : ℝ) ≤ 1) : rr n = c := by
-  unfold rr
-  rw [hn, min_eq_right h1, max_eq_right h0]
-
-private lemma phi_kink (c : ℚ) (n : ℕ) (hn : Denumerable.ofNat ℚ n = c) (h0 : 0 ≤ (c : ℝ))
-    (h1 : (c : ℝ) ≤ 1) (h : ℝ) :
-    2 * ww n * |h| ≤ phi (c + h) + phi (c - h) - 2 * phi c := by
-  have hs := ((summ ((c : ℝ) + h)).add (summ ((c : ℝ) - h))).sub ((summ (c : ℝ)).mul_left 2)
-  have heq : phi (c + h) + phi (c - h) - 2 * phi c =
-      ∑' k, (ww k * |(c : ℝ) + h - rr k| + ww k * |(c : ℝ) - h - rr k|
-        - 2 * (ww k * |(c : ℝ) - rr k|)) := by
-    unfold phi
-    rw [Summable.tsum_sub ((summ ((c : ℝ) + h)).add (summ ((c : ℝ) - h))) ((summ (c : ℝ)).mul_left 2),
-      Summable.tsum_add (summ _) (summ _), tsum_mul_left]
-  rw [heq]
-  have hnn : ∀ k, 0 ≤ ww k * |(c : ℝ) + h - rr k| + ww k * |(c : ℝ) - h - rr k|
-      - 2 * (ww k * |(c : ℝ) - rr k|) := by
-    intro k
-    have h2 : 2 * |(c : ℝ) - rr k| ≤ |(c : ℝ) + h - rr k| + |(c : ℝ) - h - rr k| := by
-      have h3 := abs_add_le ((c : ℝ) + h - rr k) ((c : ℝ) - h - rr k)
-      have e : (c : ℝ) + h - rr k + ((c : ℝ) - h - rr k) = 2 * ((c : ℝ) - rr k) := by ring
-      rw [e, abs_mul, abs_two] at h3
-      linarith
-    nlinarith [ww_pos k]
-  have hk := Summable.le_tsum hs n (fun j _ => hnn j)
-  have e1 : (c : ℝ) + h - c = h := by ring
-  have e2 : (c : ℝ) - h - c = -h := by ring
-  rw [rr_encode c n hn h0 h1, e1, e2, sub_self, abs_neg, abs_zero] at hk
+lemma f_le (t : ℝ) (ht : |t| ≤ 1) : f t ≤ 4 := by
+  have : f t ≤ ∑' n : ℕ, (1 / 2 : ℝ) ^ n * (|t| + 1) :=
+    (summ t).tsum_le_tsum (term_le t) (summable_geometric_two.mul_right _)
+  rw [tsum_mul_right, tsum_geometric_two] at this
   linarith
 
-/-! The convex set: the open region above the graph of `phi` over `(0,1)`, below height 10. -/
+lemma f_sub_le (t s : ℝ) : f t - f s ≤ 2 * |t - s| := by
+  have h : f t ≤ ∑' n, (w n * |s - u n| + w n * |t - s|) := by
+    apply (summ t).tsum_le_tsum _ ((summ s).add (summ_w.mul_right _))
+    intro n
+    rw [← mul_add]
+    apply mul_le_mul_of_nonneg_left _ (w_pos n).le
+    calc |t - u n| = |(s - u n) + (t - s)| := by ring_nf
+      _ ≤ _ := abs_add_le _ _
+  rw [(summ s).tsum_add (summ_w.mul_right _), tsum_mul_right] at h
+  have := tsum_w_le
+  have h2 : (∑' n, w n) * |t - s| ≤ 2 * |t - s| := mul_le_mul_of_nonneg_right this (abs_nonneg _)
+  unfold f at *
+  linarith
 
-private noncomputable def P (x : ℝ) : Fin 2 → ℝ := ![x, phi x]
+lemma f_abs_sub_le (t s : ℝ) : |f t - f s| ≤ 2 * |t - s| := by
+  rw [abs_le]
+  constructor
+  · have := f_sub_le s t
+    rw [abs_sub_comm] at this
+    linarith
+  · exact f_sub_le t s
 
-private lemma P0 (x : ℝ) : P x 0 = x := by simp [P]
+lemma f_cont : Continuous f := by
+  apply LipschitzWith.continuous (K := 2)
+  apply LipschitzWith.of_dist_le_mul
+  intro t s
+  rw [Real.dist_eq, Real.dist_eq]
+  exact_mod_cast f_abs_sub_le t s
 
-private lemma P1 (x : ℝ) : P x 1 = phi x := by simp [P]
+lemma f_convex (x y a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    f (a * x + b * y) ≤ a * f x + b * f y := by
+  have h : f (a * x + b * y) ≤ ∑' n, (a * (w n * |x - u n|) + b * (w n * |y - u n|)) := by
+    apply (summ _).tsum_le_tsum _ (((summ x).mul_left a).add ((summ y).mul_left b))
+    intro n
+    have hw := (w_pos n).le
+    have : |a * x + b * y - u n| ≤ a * |x - u n| + b * |y - u n| := by
+      calc |a * x + b * y - u n| = |a * (x - u n) + b * (y - u n)| := by
+            congr 1; linear_combination (u n) * hab
+        _ ≤ |a * (x - u n)| + |b * (y - u n)| := abs_add_le _ _
+        _ = _ := by rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb]
+    calc w n * |a * x + b * y - u n| ≤ w n * (a * |x - u n| + b * |y - u n|) :=
+          mul_le_mul_of_nonneg_left this hw
+      _ = _ := by ring
+  rw [((summ x).mul_left a).tsum_add ((summ y).mul_left b), (summ x).tsum_mul_left,
+    (summ y).tsum_mul_left] at h
+  exact h
 
-private lemma P_cont : Continuous P := by
-  apply continuous_pi
+lemma f_corner (m : ℕ) (h : ℝ) (hh : 0 < h) :
+    2 * w m * h ≤ f (u m + h) + f (u m - h) - 2 * f (u m) := by
+  set c := u m
+  have s1 := summ (c + h)
+  have s2 := summ (c - h)
+  have s3 := (summ c).mul_left 2
+  have e : f (c + h) + f (c - h) - 2 * f c =
+      ∑' n, (w n * |c + h - u n| + w n * |c - h - u n| - 2 * (w n * |c - u n|)) := by
+    rw [(s1.add s2).tsum_sub s3, s1.tsum_add s2, (summ c).tsum_mul_left]
+    rfl
+  rw [e]
+  have hs : Summable (fun n => w n * |c + h - u n| + w n * |c - h - u n| - 2 * (w n * |c - u n|)) :=
+    (s1.add s2).sub s3
+  have key := hs.le_tsum m (fun j _ => by
+    have hw := (w_pos j).le
+    have : 2 * |c - u j| ≤ |c + h - u j| + |c - h - u j| := by
+      calc 2 * |c - u j| = |(c + h - u j) + (c - h - u j)| := by
+            rw [← abs_two, ← abs_mul]; congr 1; ring
+        _ ≤ _ := abs_add_le _ _
+    nlinarith)
+  refine le_trans (le_of_eq ?_) key
+  have e1 : c + h - u m = h := by simp [c]
+  have e2 : c - h - u m = -h := by simp [c]
+  have e3 : c - u m = 0 := by simp [c]
+  rw [e1, e2, e3, abs_neg, abs_of_pos hh, abs_zero]
+  ring
+
+end W169
+namespace W169
+
+def U : Set (Fin 2 → ℝ) := {p | f (p 0) < p 1 ∧ p 1 < 10 ∧ -1 < p 0 ∧ p 0 < 1}
+
+noncomputable def P (t : ℝ) : Fin 2 → ℝ := ![t, f t]
+
+lemma U_open : IsOpen U := by
+  have c0 : Continuous (fun p : Fin 2 → ℝ => p 0) := continuous_apply 0
+  have c1 : Continuous (fun p : Fin 2 → ℝ => p 1) := continuous_apply 1
+  exact (isOpen_lt (f_cont.comp c0) c1).inter ((isOpen_lt c1 continuous_const).inter
+    ((isOpen_lt continuous_const c0).inter (isOpen_lt c0 continuous_const)))
+
+lemma U_bdd : Bornology.IsBounded U := by
+  refine (Metric.isBounded_iff_subset_closedBall 0).2 ⟨10, fun p hp => ?_⟩
+  obtain ⟨h1, h2, h3, h4⟩ := hp
+  have h0 := f_nonneg (p 0)
+  rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg (by norm_num)]
   intro j
   fin_cases j
-  · simpa [P] using continuous_id'
-  · simpa [P] using phi_cont
+  · simp only [Fin.zero_eta, Real.norm_eq_abs, abs_le]; constructor <;> linarith
+  · simp only [Fin.mk_one, Real.norm_eq_abs, abs_le]; constructor <;> linarith
 
-private lemma normP (y z : ℝ) : ‖P y - P z‖ ≤ 2 * |y - z| := by
-  rw [pi_norm_le_iff_of_nonneg (by positivity), Fin.forall_fin_two]
-  refine ⟨?_, ?_⟩
-  · rw [Pi.sub_apply, P0, P0, Real.norm_eq_abs]
-    linarith [abs_nonneg (y - z)]
-  · rw [Pi.sub_apply, P1, P1, Real.norm_eq_abs]
-    exact phi_lip y z
-
-private noncomputable def U : Set (Fin 2 → ℝ) :=
-  {p | 0 < p 0 ∧ p 0 < 1 ∧ phi (p 0) < p 1 ∧ p 1 < 10}
-
-private lemma mem_U (p : Fin 2 → ℝ) :
-    p ∈ U ↔ (0 < p 0 ∧ p 0 < 1 ∧ phi (p 0) < p 1 ∧ p 1 < 10) := Iff.rfl
-
-private lemma U_open : IsOpen U := by
-  have h : U = {p : Fin 2 → ℝ | 0 < p 0} ∩ ({p | p 0 < 1} ∩
-      ({p | phi (p 0) < p 1} ∩ {p | p 1 < 10})) := by
-    ext p
-    exact Iff.rfl
-  have hc : Continuous (fun p : Fin 2 → ℝ => phi (p 0)) := phi_cont.comp (continuous_apply 0)
-  rw [h]
-  exact (isOpen_lt continuous_const (continuous_apply 0)).inter
-    ((isOpen_lt (continuous_apply 0) continuous_const).inter
-      ((isOpen_lt hc (continuous_apply 1)).inter (isOpen_lt (continuous_apply 1) continuous_const)))
-
-private lemma conv_lt (a b u v s t : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
-    (hu : u < s) (hv : v < t) : a * u + b * v < a * s + b * t := by
+lemma cvx_lt (a b x y X Y : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
+    (hx : x < X) (hy : y < Y) : a * x + b * y < a * X + b * Y := by
   rcases ha.eq_or_lt with h | h
   · subst h
-    have hb1 : b = 1 := by linarith
-    subst hb1
+    have : b = 1 := by linarith
+    subst this; linarith
+  · have := mul_lt_mul_of_pos_left hx h
+    have := mul_le_mul_of_nonneg_left hy.le hb
     linarith
-  · nlinarith [mul_lt_mul_of_pos_left hu h, mul_le_mul_of_nonneg_left hv.le hb]
 
-private lemma U_convex : Convex ℝ U := by
+lemma U_convex : Convex ℝ U := by
   intro p hp q hq a b ha hb hab
-  rw [mem_U] at hp hq ⊢
-  obtain ⟨hp1, hp2, hp3, hp4⟩ := hp
-  obtain ⟨hq1, hq2, hq3, hq4⟩ := hq
-  have e0 : (a • p + b • q) 0 = a * p 0 + b * q 0 := by simp
-  have e1 : (a • p + b • q) 1 = a * p 1 + b * q 1 := by simp
-  rw [e0, e1]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have := conv_lt a b 0 0 (p 0) (q 0) ha hb hab hp1 hq1
+  obtain ⟨p1, p2, p3, p4⟩ := hp
+  obtain ⟨q1, q2, q3, q4⟩ := hq
+  simp only [U, Set.mem_ofPred_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  have hc := f_convex (p 0) (q 0) a b ha hb hab
+  have k1 := cvx_lt a b _ _ _ _ ha hb hab p1 q1
+  have k2 := cvx_lt a b _ _ _ _ ha hb hab p2 q2
+  have k3 := cvx_lt a b _ _ _ _ ha hb hab p3 q3
+  have k4 := cvx_lt a b _ _ _ _ ha hb hab p4 q4
+  refine ⟨by linarith, ?_, ?_, ?_⟩
+  · have : a * 10 + b * 10 = 10 := by linear_combination 10 * hab
     linarith
-  · have := conv_lt a b (p 0) (q 0) 1 1 ha hb hab hp2 hq2
+  · have : a * (-1) + b * (-1) = -1 := by linear_combination (-1) * hab
     linarith
-  · have h1 := phi_convex (p 0) (q 0) a b ha hb hab
-    have h2 := conv_lt a b _ _ _ _ ha hb hab hp3 hq3
-    linarith
-  · have := conv_lt a b (p 1) (q 1) 10 10 ha hb hab hp4 hq4
+  · have : a * 1 + b * 1 = 1 := by linear_combination hab
     linarith
 
-private lemma U_bdd : Bornology.IsBounded U := by
-  apply (Metric.isBounded_closedBall (x := (0 : Fin 2 → ℝ)) (r := 10)).subset
-  intro p hp
-  rw [mem_U] at hp
-  obtain ⟨h1, h2, h3, h4⟩ := hp
-  have h5 := phi_nonneg (p 0)
-  rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg (by norm_num), Fin.forall_fin_two]
-  refine ⟨?_, ?_⟩ <;> rw [Real.norm_eq_abs, abs_le] <;> constructor <;> linarith
+lemma P_cont : Continuous P := by
+  unfold P
+  refine continuous_pi fun j => ?_
+  fin_cases j <;> simp <;> first | exact continuous_id | exact f_cont
 
-private lemma P_frontier (x : ℝ) (h0 : 0 < x) (h1 : x < 1) : P x ∈ frontier U := by
+lemma P_frontier (t : ℝ) (ht : t ∈ Set.Ioo (-1 : ℝ) 1) : P t ∈ frontier U := by
   rw [U_open.frontier_eq]
-  refine ⟨?_, ?_⟩
+  have hf4 : f t ≤ 4 := f_le t (abs_le.2 ⟨ht.1.le, ht.2.le⟩)
+  constructor
   · rw [Metric.mem_closure_iff]
     intro ε hε
-    have hle := phi_le x h0.le h1.le
-    have hm1 : min (ε / 2) 1 ≤ 1 := min_le_right _ _
-    have hm2 : min (ε / 2) 1 ≤ ε / 2 := min_le_left _ _
-    have hm0 : 0 < min (ε / 2) 1 := lt_min (by linarith) (by norm_num)
-    refine ⟨![x, phi x + min (ε / 2) 1], (mem_U _).2 ⟨?_, ?_, ?_, ?_⟩, ?_⟩
-    · simpa using h0
-    · simpa using h1
-    · simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-      linarith
-    · simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
-      linarith
-    · rw [dist_pi_lt_iff hε, Fin.forall_fin_two]
-      refine ⟨?_, ?_⟩
-      · rw [P0]
-        simp only [Matrix.cons_val_zero, dist_self]
-        exact hε
-      · rw [P1]
-        simp only [Matrix.cons_val_one, Matrix.cons_val_zero, Real.dist_eq]
-        rw [show phi x - (phi x + min (ε / 2) 1) = -min (ε / 2) 1 by ring, abs_neg,
-          abs_of_pos hm0]
-        linarith
-  · intro hU
-    rw [mem_U, P0, P1] at hU
-    exact lt_irrefl _ hU.2.2.1
+    have hm : 0 < min (ε / 2) 1 := lt_min (by linarith) one_pos
+    refine ⟨![t, f t + min (ε / 2) 1], ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+    · simp; linarith
+    · simp; linarith [min_le_right (ε / 2) 1]
+    · simpa using ht.1
+    · simpa using ht.2
+    · rw [dist_pi_lt_iff hε]
+      intro j
+      fin_cases j
+      · simp [P]; exact hε
+      · simp [P]
+        rw [abs_of_pos hm]
+        linarith [min_le_left (ε / 2) 1]
+  · intro h
+    have := h.1
+    simp [P] at this
 
-/-! Baire bookkeeping. -/
+lemma P_sub_norm (t c : ℝ) : ‖P t - P c‖ ≤ 2 * |t - c| := by
+  rw [pi_norm_le_iff_of_nonneg (by positivity)]
+  intro j
+  fin_cases j
+  · simp [P]; linarith [abs_nonneg (t - c)]
+  · simp [P]; exact f_abs_sub_le t c
 
-private def ctr (c : Fin 2 → ℚ) : Fin 2 → ℝ := fun j => (c j : ℝ)
+noncomputable def e0 : Fin 2 → ℝ := ![1, 0]
+noncomputable def e1 : Fin 2 → ℝ := ![0, 1]
 
-private abbrev Good (M : ℕ → Set (Fin 2 → ℝ)) (i : ℕ) (c : Fin 2 → ℚ) (ρ : ℚ) : Prop :=
-  ∃ (V : Set (Fin 2 → ℝ)) (g : (Fin 2 → ℝ) → ℝ), IsOpen V ∧ ContDiffOn ℝ 1 g V ∧
-    (∀ z ∈ V, fderiv ℝ g z ≠ 0) ∧ (∀ z ∈ V, z ∈ M i ↔ g z = 0) ∧
-    Metric.closedBall (ctr c) (ρ : ℝ) ⊆ V
+lemma L_P (L : (Fin 2 → ℝ) →L[ℝ] ℝ) (t c : ℝ) :
+    L (P t - P c) = (t - c) * L e0 + (f t - f c) * L e1 := by
+  have : P t - P c = (t - c) • e0 + (f t - f c) • e1 := by
+    ext j; fin_cases j <;> simp [P, e0, e1]
+  rw [this, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
 
-private abbrev FF (M : ℕ → Set (Fin 2 → ℝ)) (idx : ℕ × (Fin 2 → ℚ) × ℚ) :
-    Set (Set.Icc (1 / 4 : ℝ) (3 / 4)) :=
-  {x | Good M idx.1 idx.2.1 idx.2.2 ∧ P x.1 ∈ M idx.1 ∧
-    P x.1 ∈ Metric.closedBall (ctr idx.2.1) (idx.2.2 : ℝ)}
+lemma L_zero (L : (Fin 2 → ℝ) →L[ℝ] ℝ) (h0 : L e0 = 0) (h1 : L e1 = 0) : L = 0 := by
+  ext z
+  have : z = z 0 • e0 + z 1 • e1 := by
+    ext j; fin_cases j <;> simp [e0, e1]
+  rw [this, map_add, map_smul, map_smul, h0, h1]
+  simp
 
-private lemma FF_closed (M : ℕ → Set (Fin 2 → ℝ)) (idx : ℕ × (Fin 2 → ℚ) × ℚ) :
-    IsClosed (FF M idx) := by
-  obtain ⟨i, c, ρ⟩ := idx
-  by_cases hG : Good M i c ρ
-  · have hG' := hG
-    obtain ⟨V, g, hV, hg, hfd, hiff, hcb⟩ := hG'
-    have heq : FF M (i, c, ρ) =
-        {x : Set.Icc (1 / 4 : ℝ) (3 / 4) | P x.1 ∈ Metric.closedBall (ctr c) (ρ : ℝ)} ∩
-          (fun x : Set.Icc (1 / 4 : ℝ) (3 / 4) => g (P x.1)) ⁻¹' {0} := by
-      ext x
-      simp only [FF, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_preimage,
-        Set.mem_singleton_iff]
-      constructor
-      · rintro ⟨-, hm, hb⟩
-        exact ⟨hb, (hiff _ (hcb hb)).1 hm⟩
-      · rintro ⟨hb, hz⟩
-        exact ⟨hG, (hiff _ (hcb hb)).2 hz, hb⟩
-    rw [heq]
-    have hPc : Continuous (fun x : Set.Icc (1 / 4 : ℝ) (3 / 4) => P x.1) :=
-      P_cont.comp continuous_subtype_val
-    have hcl : IsClosed
-        {x : Set.Icc (1 / 4 : ℝ) (3 / 4) | P x.1 ∈ Metric.closedBall (ctr c) (ρ : ℝ)} :=
-      Metric.isClosed_closedBall.preimage hPc
-    refine ContinuousOn.preimage_isClosed_of_isClosed ?_ hcl isClosed_singleton
-    exact (hg.continuousOn.mono hcb).comp hPc.continuousOn (fun x hx => hx)
-  · have h : FF M (i, c, ρ) = ∅ := by
-      ext x
-      simp only [FF, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
-      exact fun h => hG h.1
-    rw [h]
-    exact isClosed_empty
-
+end W169
 theorem OMA.solution : type_of% @OMA.S_mo_169237.main := by
   intro H
-  obtain ⟨M, hM, hcov⟩ := H 2 U U_open U_bdd U_convex
-  have hcovX : ⋃ idx, FF M idx = Set.univ := by
+  obtain ⟨M, hM, hcov⟩ := H 2 W169.U W169.U_open W169.U_bdd W169.U_convex
+  set A : ℕ → Set ℝ := fun i => W169.P ⁻¹' M i with hA
+  set F : Option ℕ → Set ℝ := fun j => match j with
+    | none => (Set.Ioo (-1 : ℝ) 1)ᶜ
+    | some i => closure (A i) with hF
+  have hFc : ∀ j, IsClosed (F j) := by
+    intro j
+    cases j with
+    | none => exact isOpen_Ioo.isClosed_compl
+    | some i => exact isClosed_closure
+  have hFU : ⋃ j, F j = Set.univ := by
     apply Set.eq_univ_of_forall
-    intro x
-    have hx0 : 0 < x.1 := by linarith [x.2.1]
-    have hx1 : x.1 < 1 := by linarith [x.2.2]
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov (P_frontier x.1 hx0 hx1))
-    obtain ⟨V, g, hV, hpV, hg, hfd, hiff⟩ := hM i (P x.1) hi
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hV (P x.1) hpV
-    have hq : ∀ j : Fin 2, ∃ q : ℚ, |P x.1 j - q| < ε / 4 := by
-      intro j
-      obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show P x.1 j - ε / 4 < P x.1 j + ε / 4 by linarith)
-      exact ⟨q, abs_lt.2 ⟨by linarith, by linarith⟩⟩
-    choose c hc using hq
-    obtain ⟨ρ, hρ1, hρ2⟩ := exists_rat_btwn (show ε / 4 < ε / 2 by linarith)
-    have hdist : dist (P x.1) (ctr c) < ε / 4 := by
-      rw [dist_pi_lt_iff (by linarith)]
-      intro j
-      rw [Real.dist_eq]
-      exact hc j
-    have hcb : Metric.closedBall (ctr c) (ρ : ℝ) ⊆ V := by
-      intro z hz
-      apply hball
-      rw [Metric.mem_ball]
-      rw [Metric.mem_closedBall] at hz
-      calc dist z (P x.1) ≤ dist z (ctr c) + dist (ctr c) (P x.1) := dist_triangle _ _ _
-        _ < ε := by rw [dist_comm (ctr c)]; linarith
-    refine Set.mem_iUnion.2 ⟨(i, c, ρ), ?_⟩
-    refine ⟨⟨V, g, hV, hg, hfd, hiff, hcb⟩, hi, ?_⟩
-    rw [Metric.mem_closedBall]
-    linarith
-  haveI : Nonempty (Set.Icc (1 / 4 : ℝ) (3 / 4)) := ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩
-  obtain ⟨⟨i, c, ρ⟩, x0, hx0⟩ :=
-    nonempty_interior_of_iUnion_of_closed (FF_closed M) hcovX
-  have hx0F : x0 ∈ FF M (i, c, ρ) := interior_subset hx0
-  obtain ⟨⟨V, g, hV, hg, hfd, hiff, hcb⟩, -, -⟩ := hx0F
-  rw [mem_interior_iff_mem_nhds, Metric.mem_nhds_iff] at hx0
-  obtain ⟨ε, hε, hballF⟩ := hx0
-  have hx0a := x0.2.1
-  have hx0b := x0.2.2
-  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show max (1 / 4 : ℝ) (x0.1 - ε) < min (3 / 4) (x0.1 + ε) by
-    simp only [max_lt_iff, lt_min_iff]
-    refine ⟨⟨by norm_num, by linarith⟩, by linarith, by linarith⟩)
-  have hqa : (1 / 4 : ℝ) < q := lt_of_le_of_lt (le_max_left _ _) hq1
-  have hqb : (q : ℝ) < 3 / 4 := lt_of_lt_of_le hq2 (min_le_left _ _)
-  have hqc : x0.1 - ε < q := lt_of_le_of_lt (le_max_right _ _) hq1
-  have hqd : (q : ℝ) < x0.1 + ε := lt_of_lt_of_le hq2 (min_le_right _ _)
-  obtain ⟨η, hηdef⟩ : ∃ η : ℝ, η = min (min ((q : ℝ) - 1 / 4) (3 / 4 - q)) (ε - |(q : ℝ) - x0.1|) :=
-    ⟨_, rfl⟩
-  have hη : 0 < η := by
-    rw [hηdef]
-    refine lt_min (lt_min (by linarith) (by linarith)) ?_
-    rw [sub_pos, abs_lt]
-    constructor <;> linarith
-  have hzero : ∀ y : ℝ, |y - q| < η → P y ∈ V ∧ g (P y) = 0 := by
-    intro y hy
-    have hy1 : |y - q| < (q : ℝ) - 1 / 4 := lt_of_lt_of_le hy
-      (by rw [hηdef]; exact le_trans (min_le_left _ _) (min_le_left _ _))
-    have hy2 : |y - q| < 3 / 4 - (q : ℝ) := lt_of_lt_of_le hy
-      (by rw [hηdef]; exact le_trans (min_le_left _ _) (min_le_right _ _))
-    have hy3 : |y - q| < ε - |(q : ℝ) - x0.1| := lt_of_lt_of_le hy
-      (by rw [hηdef]; exact min_le_right _ _)
-    have hy4 := abs_sub_le y q x0.1
-    rw [abs_lt] at hy1 hy2
-    have hyX : y ∈ Set.Icc (1 / 4 : ℝ) (3 / 4) := ⟨by linarith, by linarith⟩
-    have hyb : (⟨y, hyX⟩ : Set.Icc (1 / 4 : ℝ) (3 / 4)) ∈ Metric.ball x0 ε := by
-      rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq]
-      linarith
-    obtain ⟨-, hm, hb⟩ := hballF hyb
-    exact ⟨hcb hb, (hiff _ (hcb hb)).1 hm⟩
-  have hq01a : (0 : ℝ) ≤ q := by linarith
-  have hq01b : (q : ℝ) ≤ 1 := by linarith
-  have hqq : |(q : ℝ) - q| < η := by rw [sub_self, abs_zero]; exact hη
-  have hpV : P q ∈ V := (hzero q hqq).1
-  have hp0 : g (P q) = 0 := (hzero q hqq).2
-  have hdiffAt : DifferentiableAt ℝ g (P q) :=
-    (hg.contDiffAt (hV.mem_nhds hpV)).differentiableAt (by simp)
-  have hL0 : fderiv ℝ g (P q) ≠ 0 := hfd _ hpV
-  have hfd' : HasFDerivAt g (fderiv ℝ g (P q)) (P q) := hdiffAt.hasFDerivAt
-  have hlo := hfd'.isLittleO
-  set L := fderiv ℝ g (P q) with hLdef
-  -- the estimate from the derivative
-  have hest : ∀ ε' : ℝ, 0 < ε' → ∃ δ : ℝ, 0 < δ ∧ ∀ h : ℝ, 0 < h → h < δ →
-      |L (P (q + h) - P q)| ≤ ε' * (2 * h) ∧ |L (P (q - h) - P q)| ≤ ε' * (2 * h) := by
-    intro ε' hε'
-    obtain ⟨δ1, hδ1, hb⟩ := Metric.eventually_nhds_iff.1 (hlo.def hε')
-    refine ⟨min η (δ1 / 2), lt_min hη (by linarith), fun h hh0 hhδ => ?_⟩
-    have hhη : h < η := lt_of_lt_of_le hhδ (min_le_left _ _)
-    have hhδ1 : h < δ1 / 2 := lt_of_lt_of_le hhδ (min_le_right _ _)
-    constructor
-    · have e : (q : ℝ) + h - q = h := by ring
-      have hz := (hzero (q + h) (by rw [e, abs_of_pos hh0]; exact hhη)).2
-      have hn := normP (q + h) q
-      rw [e, abs_of_pos hh0] at hn
-      have hd : dist (P (q + h)) (P q) < δ1 := by rw [dist_eq_norm]; linarith
-      have h1 : ‖g (P (q + h)) - g (P q) - L (P (q + h) - P q)‖ ≤ ε' * ‖P (q + h) - P q‖ :=
-        hb hd
-      rw [hz, hp0, sub_self, zero_sub, norm_neg, Real.norm_eq_abs] at h1
-      exact le_trans h1 (mul_le_mul_of_nonneg_left hn hε'.le)
-    · have e : (q : ℝ) - h - q = -h := by ring
-      have hz := (hzero (q - h) (by rw [e, abs_neg, abs_of_pos hh0]; exact hhη)).2
-      have hn := normP (q - h) q
-      rw [e, abs_neg, abs_of_pos hh0] at hn
-      have hd : dist (P (q - h)) (P q) < δ1 := by rw [dist_eq_norm]; linarith
-      have h1 : ‖g (P (q - h)) - g (P q) - L (P (q - h) - P q)‖ ≤ ε' * ‖P (q - h) - P q‖ :=
-        hb hd
-      rw [hz, hp0, sub_self, zero_sub, norm_neg, Real.norm_eq_abs] at h1
-      exact le_trans h1 (mul_le_mul_of_nonneg_left hn hε'.le)
-  -- coordinates of L
-  have hdec : ∀ v : Fin 2 → ℝ, L v = v 0 * L (Pi.single 0 1) + v 1 * L (Pi.single 1 1) := by
-    intro v
-    have hv : v = v 0 • (Pi.single 0 1 : Fin 2 → ℝ) + v 1 • (Pi.single 1 1 : Fin 2 → ℝ) := by
-      ext j
-      fin_cases j <;> simp
-    conv_lhs => rw [hv]
-    rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-  have hvp : ∀ h : ℝ, L (P (q + h) - P q) =
-      h * L (Pi.single 0 1) + (phi (q + h) - phi q) * L (Pi.single 1 1) := by
-    intro h
-    rw [hdec, Pi.sub_apply, Pi.sub_apply, P0, P0, P1, P1]
-    ring
-  have hvm : ∀ h : ℝ, L (P (q - h) - P q) =
-      -h * L (Pi.single 0 1) + (phi (q - h) - phi q) * L (Pi.single 1 1) := by
-    intro h
-    rw [hdec, Pi.sub_apply, Pi.sub_apply, P0, P0, P1, P1]
-    ring
-  obtain ⟨nq, hnq⟩ : ∃ n, Denumerable.ofNat ℚ n = q := ⟨_, Denumerable.ofNat_encode q⟩
-  have hK0 : 0 < 2 * ww nq := by linarith [ww_pos nq]
-  -- the second coordinate vanishes
-  have hβ : L (Pi.single 1 1) = 0 := by
-    by_contra hβ
-    have hB : 0 < |L (Pi.single 1 1)| := abs_pos.2 hβ
-    obtain ⟨δ, hδ, hδb⟩ := hest (|L (Pi.single 1 1)| * (2 * ww nq) / 8)
-      (by positivity)
+    intro t
+    by_cases ht : t ∈ Set.Ioo (-1 : ℝ) 1
+    · obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hcov (W169.P_frontier t ht))
+      exact Set.mem_iUnion.2 ⟨some i, subset_closure hi⟩
+    · exact Set.mem_iUnion.2 ⟨none, ht⟩
+  have hd := dense_iUnion_interior_of_closed hFc hFU
+  obtain ⟨t0, ht0I, ht0U⟩ := hd.inter_open_nonempty (Set.Ioo (-1 : ℝ) 1) isOpen_Ioo
+    ⟨0, by norm_num, by norm_num⟩
+  obtain ⟨j, hj⟩ := Set.mem_iUnion.1 ht0U
+  cases j with
+  | none =>
+    exact (interior_subset hj : t0 ∈ (Set.Ioo (-1 : ℝ) 1)ᶜ) ht0I
+  | some i =>
+  have hj' : t0 ∈ interior (closure (A i)) := hj
+  set O1 := Set.Ioo (-1 : ℝ) 1 ∩ interior (closure (A i)) with hO1
+  have hO1o : IsOpen O1 := isOpen_Ioo.inter isOpen_interior
+  obtain ⟨a, haO1, haA⟩ : (O1 ∩ A i).Nonempty :=
+    (mem_closure_iff.1 (interior_subset hj')) O1 hO1o ⟨ht0I, hj'⟩
+  obtain ⟨V, g, hV, haV, hg, -, hiff⟩ := hM i (W169.P a) haA
+  set O2 := O1 ∩ W169.P ⁻¹' V with hO2
+  have hO2o : IsOpen O2 := hO1o.inter (hV.preimage W169.P_cont)
+  have hO2 : ∀ t ∈ O2, W169.P t ∈ M i := by
+    intro t ht
+    rw [hiff _ ht.2]
+    by_contra hne
+    have hgc : ContinuousAt g (W169.P t) :=
+      (hg.continuousOn).continuousAt (hV.mem_nhds ht.2)
+    have hφ : ContinuousAt (fun s => g (W169.P s)) t :=
+      hgc.comp W169.P_cont.continuousAt
+    obtain ⟨N, hN, hNo, htN⟩ := eventually_nhds_iff.1 (hφ.eventually_ne hne)
+    obtain ⟨s, ⟨hsN, hsO2⟩, hsA⟩ :=
+      (mem_closure_iff.1 (interior_subset ht.1.2)) (N ∩ O2) (hNo.inter hO2o) ⟨htN, ht⟩
+    exact hN s hsN ((hiff _ hsO2.2).1 hsA)
+  obtain ⟨m, hm⟩ := (TopologicalSpace.denseRange_denseSeq (α := ℝ)).exists_mem_open hO2o ⟨a, haO1, haV⟩
+  set c := W169.u m with hc
+  have hcO2 : c ∈ O2 := hm
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hO2o c hcO2
+  obtain ⟨V', g', hV', hcV', hg', hfd, hiff'⟩ := hM i (W169.P c) (hO2 c hcO2)
+  have hdiff : DifferentiableAt ℝ g' (W169.P c) :=
+    (hg'.differentiableOn (by norm_num)).differentiableAt (hV'.mem_nhds hcV')
+  set L := fderiv ℝ g' (W169.P c) with hLdef
+  have hL : HasFDerivAt g' L (W169.P c) := hdiff.hasFDerivAt
+  have hL0 : L ≠ 0 := hfd _ hcV'
+  have hgc0 : g' (W169.P c) = 0 := (hiff' _ hcV').1 (hO2 c hcO2)
+  set l1 := L W169.e0
+  set l2 := L W169.e1
+  have hκ : 0 < W169.w m := W169.w_pos m
+  -- the estimate
+  have est : ∀ η : ℝ, 0 < η → ∃ δ > 0, ∀ t, dist t c < δ →
+      |(t - c) * l1 + (W169.f t - W169.f c) * l2| ≤ 2 * η * |t - c| := by
+    intro η hη
+    have e1 := (W169.P_cont.tendsto c).eventually (hL.isLittleO.def hη)
+    have e2 : ∀ᶠ t in nhds c, W169.P t ∈ V' :=
+      W169.P_cont.continuousAt.preimage_mem_nhds (hV'.mem_nhds hcV')
+    have e3 : ∀ᶠ t in nhds c, t ∈ Metric.ball c ε := Metric.ball_mem_nhds c hε
+    obtain ⟨δ, hδ, hδall⟩ := Metric.eventually_nhds_iff.1 (e1.and (e2.and e3))
+    refine ⟨δ, hδ, fun t ht => ?_⟩
+    obtain ⟨h1, h2, h3⟩ := hδall ht
+    have hgt : g' (W169.P t) = 0 := (hiff' _ h2).1 (hO2 t (hball h3))
+    rw [hgt, hgc0, sub_zero, zero_sub, norm_neg, W169.L_P, Real.norm_eq_abs] at h1
+    calc _ ≤ η * ‖W169.P t - W169.P c‖ := h1
+      _ ≤ η * (2 * |t - c|) := mul_le_mul_of_nonneg_left (W169.P_sub_norm t c) hη.le
+      _ = _ := by ring
+  have hcorner := W169.f_corner m
+  by_cases hl2 : l2 = 0
+  · have hl1 : l1 ≠ 0 := by
+      intro hl1
+      exact hL0 (W169.L_zero L hl1 hl2)
+    have hη : 0 < |l1| / 4 := by positivity
+    obtain ⟨δ, hδ, hest⟩ := est _ hη
     have hh : 0 < δ / 2 := by linarith
-    obtain ⟨hA1, hA2⟩ := hδb (δ / 2) hh (by linarith)
-    have hk := phi_kink q nq hnq hq01a hq01b (δ / 2)
-    rw [abs_of_pos hh] at hk
-    have hsum : L (P (q + δ / 2) - P q) + L (P (q - δ / 2) - P q) =
-        (phi (q + δ / 2) + phi (q - δ / 2) - 2 * phi q) * L (Pi.single 1 1) := by
-      rw [hvp, hvm]
-      ring
-    have hab := abs_add_le (L (P (q + δ / 2) - P q)) (L (P (q - δ / 2) - P q))
-    rw [hsum, abs_mul, abs_of_pos (lt_of_lt_of_le (by positivity) hk)] at hab
-    have hlow := mul_le_mul_of_nonneg_right hk hB.le
-    have hpos : 0 < 2 * ww nq * (δ / 2) * |L (Pi.single 1 1)| := mul_pos (mul_pos hK0 hh) hB
-    linarith
-  -- then the first coordinate vanishes
-  have hα : L (Pi.single 0 1) = 0 := by
-    by_contra hα
-    have hA : 0 < |L (Pi.single 0 1)| := abs_pos.2 hα
-    obtain ⟨δ, hδ, hδb⟩ := hest (|L (Pi.single 0 1)| / 4) (by positivity)
-    have hh : 0 < δ / 2 := by linarith
-    obtain ⟨hA1, -⟩ := hδb (δ / 2) hh (by linarith)
-    rw [hvp, hβ, mul_zero, add_zero, abs_mul, abs_of_pos hh] at hA1
+    have := hest (c + δ / 2) (by rw [Real.dist_eq]; simp; rw [abs_of_pos hh]; linarith)
+    rw [hl2] at this
+    simp only [add_sub_cancel_left, mul_zero, add_zero, abs_mul, abs_of_pos hh] at this
+    have h1 : 0 < |l1| := abs_pos.2 hl1
     nlinarith
-  apply hL0
-  ext v
-  rw [hdec, hα, hβ]
-  simp
+  · have hη : 0 < |l2| * W169.w m / 4 := by
+      have := abs_pos.2 hl2
+      positivity
+    obtain ⟨δ, hδ, hest⟩ := est _ hη
+    have hh : 0 < δ / 2 := by linarith
+    have r1 := hest (c + δ / 2) (by rw [Real.dist_eq]; simp; rw [abs_of_pos hh]; linarith)
+    have r2 := hest (c - δ / 2) (by rw [Real.dist_eq]; simp; rw [abs_of_pos hh]; linarith)
+    have hcor := hcorner (δ / 2) hh
+    simp only [add_sub_cancel_left] at r1
+    have e2 : c - δ / 2 - c = -(δ / 2) := by ring
+    rw [e2, abs_neg] at r2
+    rw [abs_of_pos hh] at r1 r2
+    set X := W169.f (c + δ / 2) - W169.f c
+    set Y := W169.f (c - δ / 2) - W169.f c
+    have hsum : |(X + Y) * l2| ≤ 2 * (|l2| * W169.w m / 4) * (δ / 2) * 2 := by
+      calc |(X + Y) * l2| = |(δ / 2 * l1 + X * l2) + (-(δ / 2) * l1 + Y * l2)| := by ring_nf
+        _ ≤ |δ / 2 * l1 + X * l2| + |-(δ / 2) * l1 + Y * l2| := abs_add_le _ _
+        _ ≤ _ := by linarith
+    have hXY : 2 * W169.w m * (δ / 2) ≤ X + Y := by
+      simp only [X, Y]; linarith
+    rw [abs_mul, abs_of_nonneg (by nlinarith)] at hsum
+    have h1 : 0 < |l2| := abs_pos.2 hl2
+    nlinarith [mul_pos h1 hκ, mul_pos (mul_pos h1 hκ) hh]

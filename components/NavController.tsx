@@ -16,7 +16,12 @@ export default function NavController() {
       if (!inside) closeAll();
       else if (t.closest(".menu a")) closeAll();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeAll(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.key !== "Escape") return;
+      const menu = document.activeElement?.closest("nav.nav details.drop[open]");
+      closeAll();
+      menu?.querySelector<HTMLElement>(":scope > summary")?.focus({ preventScroll: true });
+    };
     menus().forEach((d) => d.addEventListener("toggle", onToggle));
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);

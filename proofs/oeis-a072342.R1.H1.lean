@@ -1,163 +1,69 @@
 import OMAReductions.R_oeis_a072342_R1
 import Mathlib
 
-namespace PtestCore
+namespace OMA.R_oeis_a072342_R1.H1p
 
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+def go : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | f+1, d, m => if m < d*d then true else if m % d = 0 then false else go f (d+1) m
 
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
+lemma go_sound : ∀ f d m, go f d m = true → m < (d+f)*(d+f) → 2 ≤ d →
+    ∀ e, d ≤ e → e*e ≤ m → ¬ e ∣ m := by
   intro f
   induction f with
-  | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
+  | zero => intro d m _ h h2 e he hm hdv; simp at h; nlinarith
   | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+    intro d m h hm hd e he hem hdv
+    simp only [go] at h
+    split_ifs at h with h1 h2
+    · nlinarith
+    · rcases Nat.eq_or_lt_of_le he with rfl | hlt
+      · exact absurd (Nat.mod_eq_zero_of_dvd hdv) h2
+      · exact ih (d+1) m h (by have : d + 1 + f = d + (f+1) := by omega
+                               rw [this]; exact hm) (by omega) e hlt hem hdv
 
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+def pb (m : ℕ) : Bool := decide (2 ≤ m) && go m 2 m
 
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+lemma pb_sound (m : ℕ) (h : pb m = true) : Nat.Prime m := by
+  simp only [pb, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, h⟩ := h
+  rw [Nat.prime_def_le_sqrt]
+  refine ⟨h2, fun e he hs hd => ?_⟩
+  have := Nat.sqrt_le' m
+  exact go_sound m 2 m h (by nlinarith) le_rfl e he (by nlinarith) hd
 
-end PtestCore
+def rv (n : ℕ) : ℕ := Nat.ofDigits 10 (Nat.digits 10 n).reverse
 
+def chk (n : ℕ) : Bool := (List.range (n+1)).any fun k => pb (k * rv n + 1)
 
-namespace DigCore
-
-/-- Fuel-bounded base-`b` digits (structural recursion, kernel friendly). -/
-def dg (b : ℕ) : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | f + 1, n => if n = 0 then [] else n % b :: dg b f (n / b)
-
-theorem dg_eq (b : ℕ) (hb : 2 ≤ b) : ∀ f n, n < b ^ f → dg b f n = Nat.digits b n := by
-  intro f
-  induction f with
-  | zero =>
-    intro n h
-    have : n = 0 := by simpa using h
-    subst this; simp [dg]
-  | succ f ih =>
-    intro n h
-    by_cases h0 : n = 0
-    · subst h0; simp [dg]
-    · rw [dg, if_neg h0, Nat.digits_def' (by omega) (Nat.pos_of_ne_zero h0)]
-      congr 1
-      apply ih
-      rw [Nat.div_lt_iff_lt_mul (by omega)]
-      calc n < b ^ (f + 1) := h
-        _ = b ^ f * b := pow_succ b f
-
-end DigCore
-
-
-namespace OMAFaddatA072342
-
-open PtestCore DigCore
-
-def rv (n : ℕ) : ℕ := Nat.ofDigits 10 (dg 10 5 n).reverse
-
-def good (n k : ℕ) : Bool := decide (k ≤ n) && decide (n < 10 ^ 5) && ptest (k * rv n + 1)
-
-theorem good_sound (n k : ℕ) (h : good n k = true) :
+lemma chk_sound (n : ℕ) (h : chk n = true) :
     ∃ k : ℕ, k ≤ n ∧ Nat.Prime (k * OMA.S_oeis_a072342.reverseDigits n + 1) := by
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine ⟨k, h1, ?_⟩
-  have e : rv n = OMA.S_oeis_a072342.reverseDigits n := by
-    unfold rv OMA.S_oeis_a072342.reverseDigits
-    rw [dg_eq 10 (by norm_num) 5 n h2]
-  rw [← e]
-  exact (ptest_iff _).mp h3
-
-def checkList : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, x :: xs => good n x && checkList (n + 1) xs
-
-theorem checkList_sound : ∀ (l : List ℕ) (n : ℕ), checkList n l = true →
-    ∀ i, i < l.length → ∃ x, good (n + i) x = true := by
-  intro l
-  induction l with
-  | nil => intro n _ i hi; simp at hi
-  | cons x xs ih =>
-    intro n h i hi
-    simp only [checkList, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ i =>
-      obtain ⟨y, hy⟩ := ih (n + 1) h.2 i (by simpa using hi)
-      exact ⟨y, by rw [show n + (i + 1) = n + 1 + i by omega]; exact hy⟩
-
-theorem chunk {W : List ℕ} {s n : ℕ} (hok : checkList s W = true) (hlen : W.length = 1000)
-    (h1 : s ≤ n) (h2 : n < s + 1000) : ∃ m, good n m = true := by
-  have := checkList_sound W s hok (n - s) (by rw [hlen]; omega)
-  rwa [show s + (n - s) = n by omega] at this
+  simp only [chk, List.any_eq_true, List.mem_range] at h
+  obtain ⟨k, hk, hp⟩ := h
+  exact ⟨k, by omega, pb_sound _ hp⟩
 
 set_option maxRecDepth 100000 in
-def W0 : List ℕ := [1, 1, 2, 1, 2, 1, 4, 2, 2, 1, 2, 2, 10, 2, 2, 6, 8, 2, 6, 1, 1, 1, 3, 1, 1, 5, 1, 1, 3, 2, 4, 2, 2, 4, 2, 2, 4, 2, 4, 1, 2, 3, 3, 2, 2, 3, 2, 4, 3, 2, 2, 4, 2, 4, 6, 2, 2, 12, 2, 1, 1, 2, 1, 1, 2, 1, 3, 2, 1, 4, 6, 4, 4, 6, 4, 4, 6, 4, 4, 2, 1, 1, 5, 2, 1, 2, 1, 1, 2, 2, 10, 2, 2, 4, 12, 2, 4, 2, 2, 1, 6, 8, 10, 8, 10, 6, 18, 10, 6, 2, 2, 10, 6, 2, 6, 2, 2, 10, 2, 2, 6, 2, 2, 10, 32, 6, 6, 8, 6, 10, 2, 2, 6, 2, 2, 10, 8, 2, 10, 2, 2, 6, 2, 2, 18, 2, 2, 12, 6, 2, 6, 2, 10, 6, 2, 2, 6, 6, 10, 6, 6, 2, 30, 6, 2, 6, 2, 2, 16, 8, 12, 6, 2, 8, 10, 6, 2, 6, 6, 2, 6, 2, 6, 6, 2, 8, 16, 18, 10, 6, 2, 6, 6, 2, 6, 10, 2, 2, 18, 1, 1, 3, 3, 4, 1, 5, 5, 4, 3, 1, 1, 5, 1, 3, 15, 1, 3, 3, 5, 1, 3, 1, 3, 5, 1, 3, 15, 1, 3, 3, 3, 1, 3, 1, 3, 6, 1, 4, 3, 1, 4, 3, 6, 1, 3, 1, 1, 5, 4, 1, 3, 3, 1, 6, 3, 1, 5, 1, 1, 5, 1, 1, 3, 1, 1, 3, 3, 1, 3, 1, 1, 5, 1, 4, 5, 1, 1, 3, 3, 1, 3, 1, 1, 3, 3, 1, 3, 1, 1, 3, 1, 1, 8, 6, 1, 5, 3, 3, 6, 2, 6, 12, 2, 4, 6, 12, 6, 2, 4, 4, 2, 4, 6, 2, 4, 10, 2, 2, 6, 2, 6, 12, 2, 4, 10, 6, 2, 10, 2, 2, 12, 2, 6, 4, 12, 14, 10, 2, 2, 4, 6, 2, 4, 2, 2, 12, 2, 4, 6, 2, 2, 4, 14, 2, 4, 2, 6, 4, 2, 2, 4, 6, 2, 12, 14, 2, 12, 6, 4, 4, 2, 2, 4, 2, 4, 4, 6, 2, 6, 2, 2, 6, 12, 2, 4, 2, 2, 4, 14, 4, 4, 2, 2, 4, 2, 6, 6, 2, 2, 1, 3, 2, 4, 2, 2, 4, 2, 2, 3, 2, 2, 3, 5, 2, 3, 2, 2, 4, 15, 3, 3, 2, 4, 4, 2, 2, 4, 3, 4, 3, 2, 4, 7, 3, 2, 13, 3, 2, 3, 2, 3, 3, 3, 4, 10, 2, 2, 13, 2, 2, 3, 2, 2, 12, 2, 4, 7, 2, 7, 3, 5, 5, 3, 2, 2, 3, 3, 3, 9, 2, 2, 3, 3, 3, 3, 5, 2, 9, 2, 4, 7, 2, 2, 3, 3, 3, 4, 5, 3, 3, 2, 3, 9, 3, 3, 3, 3, 2, 7, 2, 2, 4, 6, 2, 10, 6, 6, 4, 2, 2, 4, 2, 2, 28, 2, 2, 4, 8, 2, 4, 2, 8, 4, 6, 2, 18, 2, 4, 4, 2, 2, 4, 6, 4, 4, 8, 2, 6, 2, 4, 10, 2, 2, 6, 2, 2, 10, 8, 8, 6, 2, 4, 6, 2, 4, 4, 2, 8, 4, 2, 2, 4, 18, 4, 6, 14, 2, 4, 2, 2, 4, 12, 2, 4, 2, 6, 6, 8, 2, 12, 8, 2, 6, 2, 2, 4, 2, 4, 10, 2, 6, 4, 6, 2, 4, 18, 4, 4, 12, 1, 1, 3, 1, 6, 2, 1, 7, 2, 1, 1, 2, 2, 1, 3, 2, 1, 2, 8, 3, 2, 1, 1, 2, 2, 3, 3, 1, 1, 6, 1, 1, 3, 1, 6, 3, 5, 7, 8, 1, 1, 2, 3, 1, 6, 1, 1, 2, 2, 1, 2, 1, 1, 3, 1, 1, 12, 1, 1, 2, 1, 1, 6, 1, 1, 3, 3, 6, 2, 1, 3, 2, 1, 3, 2, 1, 1, 2, 1, 1, 2, 2, 3, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 3, 2, 3, 1, 3, 1, 4, 6, 4, 4, 8, 4, 6, 6, 4, 6, 6, 8, 6, 26, 4, 4, 8, 8, 6, 6, 4, 4, 24, 8, 4, 6, 10, 4, 14, 4, 4, 6, 6, 10, 18, 8, 4, 6, 6, 6, 6, 6, 6, 6, 4, 10, 14, 6, 4, 6, 4, 10, 6, 4, 30, 6, 6, 16, 8, 6, 4, 14, 4, 6, 6, 4, 6, 6, 4, 16, 6, 4, 4, 14, 14, 4, 8, 4, 16, 8, 4, 6, 6, 4, 4, 14, 4, 6, 6, 6, 4, 18, 6, 6, 14, 4, 4, 6, 8, 4, 2, 1, 6, 2, 1, 1, 2, 1, 1, 6, 1, 6, 5, 10, 1, 5, 1, 1, 2, 1, 1, 2, 1, 7, 2, 4, 6, 9, 1, 1, 5, 1, 1, 2, 1, 4, 2, 1, 1, 2, 2, 1, 6, 1, 1, 2, 2, 7, 2, 4, 1, 2, 4, 1, 6, 2, 1, 6, 1, 4, 2, 2, 1, 9, 2, 1, 11, 1, 6, 9, 1, 1, 2, 1, 1, 6, 4, 12, 5, 6, 1, 5, 2, 1, 2, 6, 4, 6, 2, 7, 2, 1, 4, 2, 1, 1, 5, 2, 4, 2, 2, 10, 2, 2, 4, 2, 4, 4, 2, 4, 10, 2, 2, 4, 2, 2, 4, 2, 8, 4, 2, 8, 12, 2, 2, 24, 2, 2, 10, 8, 2, 4, 2, 8, 10, 12, 2, 4, 12, 2, 4, 8, 2, 10, 8, 14, 10, 2, 2, 4, 12, 20, 10, 2, 2, 4, 2, 4, 22, 8, 2, 4, 8, 2, 4, 12, 4, 10, 12, 4, 4, 2, 4, 12, 8, 10, 10, 2, 2, 4, 2, 2, 12, 24, 12, 4, 12, 2, 4, 2, 2, 4, 2, 4, 4, 8, 2, 22, 8, 2, 1]
+lemma c1 : ∀ n ∈ List.range' 1 500, chk n = true := by decide +kernel
 set_option maxRecDepth 100000 in
-theorem len0 : W0.length = 1000 := by decide +kernel
-set_option maxHeartbeats 0 in
+lemma c2 : ∀ n ∈ List.range' 501 500, chk n = true := by decide +kernel
 set_option maxRecDepth 100000 in
-theorem ok0 : checkList 1 W0 = true := by decide +kernel
+lemma c3 : ∀ n ∈ List.range' 1001 500, chk n = true := by decide +kernel
+set_option maxRecDepth 100000 in
+lemma c4 : ∀ n ∈ List.range' 1501 500, chk n = true := by decide +kernel
+set_option maxRecDepth 100000 in
+lemma c5 : ∀ n ∈ List.range' 2001 500, chk n = true := by decide +kernel
+set_option maxRecDepth 100000 in
+lemma c6 : ∀ n ∈ List.range' 2501 500, chk n = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-def W1 : List ℕ := [2, 2, 10, 6, 8, 6, 8, 12, 10, 6, 2, 10, 2, 10, 22, 2, 8, 12, 18, 8, 6, 8, 6, 16, 8, 10, 6, 6, 6, 10, 20, 2, 16, 12, 8, 42, 12, 2, 6, 8, 2, 6, 2, 2, 10, 20, 8, 10, 2, 10, 6, 2, 12, 12, 2, 2, 6, 12, 12, 6, 2, 6, 10, 2, 8, 6, 32, 2, 36, 18, 10, 10, 20, 2, 22, 8, 8, 10, 2, 10, 12, 8, 2, 6, 6, 8, 6, 6, 2, 6, 2, 8, 16, 2, 6, 10, 2, 6, 6, 2, 6, 12, 32, 8, 10, 6, 10, 10, 8, 2, 22, 8, 8, 12, 2, 8, 6, 2, 2, 10, 2, 2, 6, 2, 6, 16, 2, 12, 10, 6, 6, 12, 6, 2, 16, 32, 6, 12, 8, 2, 6, 8, 2, 10, 6, 2, 28, 2, 6, 6, 2, 2, 6, 6, 8, 10, 8, 16, 10, 2, 8, 6, 20, 12, 18, 6, 6, 10, 6, 2, 6, 6, 12, 10, 2, 16, 16, 6, 2, 10, 2, 2, 22, 2, 8, 6, 6, 2, 18, 2, 2, 6, 2, 16, 22, 6, 2, 22, 6, 2, 10, 30, 2, 18, 8, 2, 16, 18, 2, 6, 2, 2, 16, 2, 2, 10, 2, 8, 6, 2, 8, 6, 12, 2, 6, 12, 10, 28, 2, 2, 6, 2, 6, 12, 8, 10, 12, 6, 6, 10, 2, 16, 10, 18, 12, 22, 2, 2, 6, 32, 6, 12, 2, 2, 16, 2, 6, 12, 26, 6, 18, 6, 2, 22, 2, 6, 12, 20, 6, 6, 20, 2, 46, 18, 2, 10, 2, 2, 16, 8, 2, 6, 2, 2, 10, 6, 2, 10, 8, 6, 6, 2, 22, 6, 6, 26, 6, 6, 2, 10, 2, 8, 12, 18, 6, 6, 6, 2, 16, 2, 8, 28, 2, 2, 28, 2, 6, 6, 6, 2, 16, 2, 6, 12, 2, 10, 36, 12, 8, 6, 2, 2, 10, 2, 2, 6, 6, 10, 6, 2, 18, 12, 2, 2, 6, 8, 6, 6, 12, 2, 6, 6, 6, 16, 8, 2, 12, 26, 8, 10, 6, 6, 6, 8, 10, 18, 2, 6, 6, 8, 2, 22, 12, 2, 52, 2, 20, 6, 2, 2, 6, 6, 8, 10, 8, 10, 10, 18, 8, 10, 2, 10, 16, 6, 2, 18, 18, 2, 12, 2, 2, 10, 8, 6, 10, 12, 2, 6, 18, 2, 10, 2, 12, 6, 32, 6, 10, 6, 10, 6, 8, 2, 6, 6, 16, 6, 36, 8, 30, 2, 2, 18, 6, 8, 10, 6, 2, 6, 8, 2, 6, 20, 2, 6, 2, 36, 6, 2, 16, 18, 2, 10, 6, 12, 2, 40, 2, 8, 12, 2, 10, 16, 2, 2, 58, 6, 8, 18, 6, 2, 22, 2, 6, 6, 2, 10, 6, 2, 2, 12, 6, 2, 12, 8, 10, 6, 2, 2, 10, 6, 12, 10, 2, 2, 12, 2, 10, 42, 12, 2, 12, 18, 6, 16, 2, 6, 6, 2, 10, 6, 6, 6, 10, 6, 2, 10, 2, 6, 6, 2, 2, 10, 6, 18, 10, 2, 2, 12, 2, 10, 16, 2, 2, 6, 20, 2, 16, 2, 12, 6, 2, 2, 6, 20, 2, 6, 12, 2, 22, 2, 8, 6, 2, 2, 10, 2, 6, 6, 12, 2, 6, 2, 8, 10, 18, 12, 10, 6, 16, 6, 8, 2, 10, 20, 2, 6, 6, 8, 10, 6, 20, 6, 2, 16, 6, 26, 10, 12, 6, 10, 22, 2, 10, 18, 2, 2, 12, 2, 6, 6, 6, 10, 6, 2, 6, 10, 8, 8, 6, 6, 6, 6, 2, 6, 12, 2, 2, 10, 30, 2, 10, 2, 10, 10, 6, 6, 12, 8, 2, 30, 6, 2, 16, 20, 2, 6, 2, 8, 6, 6, 8, 6, 8, 2, 18, 2, 2, 6, 6, 2, 16, 18, 28, 6, 12, 6, 10, 2, 6, 6, 2, 2, 12, 2, 6, 22, 50, 16, 12, 2, 6, 6, 2, 22, 16, 2, 6, 6, 6, 2, 40, 6, 2, 6, 8, 2, 16, 18, 6, 16, 2, 2, 6, 2, 2, 18, 2, 2, 10, 8, 2, 30, 2, 8, 6, 2, 2, 28, 2, 12, 6, 12, 2, 12, 2, 2, 10, 26, 8, 6, 2, 6, 22, 2, 6, 12, 2, 6, 12, 2, 10, 22, 18, 6, 12, 2, 16, 6, 2, 8, 16, 2, 26, 10, 18, 8, 12, 2, 6, 10, 8, 6, 12, 6, 6, 12, 6, 6, 6, 6, 2, 10, 6, 2, 10, 18, 6, 6, 6, 2, 6, 26, 8, 6, 20, 6, 10, 6, 2, 6, 8, 2, 6, 2, 2, 6, 8, 8, 10, 6, 2, 6, 6, 8, 22, 12, 20, 16, 8, 2, 12, 6, 2, 12, 2, 2, 6, 6, 8, 6, 12, 2, 6, 2, 22, 6, 26, 2, 10, 2, 6, 6, 2, 2, 6, 20, 2, 10, 12, 6, 6, 12, 2, 30, 8, 2, 18, 2, 10, 6, 2, 6, 6, 2, 6, 10, 6, 2, 10, 2, 2, 22, 6, 6, 6, 2, 8, 6, 2, 8, 10, 6, 16, 6, 18, 6, 12, 12, 16, 16, 6, 2, 10, 6, 6, 12, 6, 8, 6, 18, 6, 18, 12, 6, 12, 2, 6, 10, 2, 10, 6, 20, 2, 10, 36, 2, 10, 6, 2, 6, 6, 6, 10, 6, 16, 18, 12, 2, 6, 2, 2, 6, 30, 6, 6, 8, 8, 46, 6, 6, 10, 2, 10, 6, 12, 2, 10, 6, 2, 6, 12, 2, 6, 2, 12, 22, 2, 8, 10, 2, 16, 6, 2, 6, 28, 2, 2, 18, 30, 6, 6, 18, 8, 28, 6, 2, 42, 2, 2, 10, 42, 8, 6, 8, 2, 16, 2, 2, 6, 2, 2, 6, 2, 8, 6, 32, 2, 6, 2, 2, 10, 2, 18, 6, 2, 22, 12, 2, 10, 18, 12, 8, 16, 6, 16, 6, 6, 18, 16, 1]
-set_option maxRecDepth 100000 in
-theorem len1 : W1.length = 1000 := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem ok1 : checkList 1001 W1 = true := by decide +kernel
+lemma all (n : ℕ) (h1 : 1 ≤ n) (h2 : n ≤ 3000) : chk n = true := by
+  have : n ∈ List.range' 1 500 ∨ n ∈ List.range' 501 500 ∨ n ∈ List.range' 1001 500 ∨
+      n ∈ List.range' 1501 500 ∨ n ∈ List.range' 2001 500 ∨ n ∈ List.range' 2501 500 := by
+    simp only [List.mem_range'_1]; omega
+  rcases this with h|h|h|h|h|h
+  exacts [c1 n h, c2 n h, c3 n h, c4 n h, c5 n h, c6 n h]
 
-set_option maxRecDepth 100000 in
-def W2 : List ℕ := [5, 1, 3, 1, 1, 5, 6, 3, 6, 1, 1, 6, 4, 9, 3, 3, 1, 8, 1, 3, 3, 1, 1, 5, 3, 1, 5, 5, 1, 3, 1, 3, 3, 3, 1, 5, 4, 3, 5, 4, 9, 3, 5, 4, 5, 3, 10, 8, 1, 1, 3, 1, 4, 5, 1, 3, 5, 9, 10, 5, 5, 10, 6, 1, 4, 8, 1, 6, 3, 5, 3, 8, 10, 1, 3, 1, 1, 3, 8, 4, 3, 1, 1, 3, 4, 1, 8, 1, 1, 3, 5, 1, 11, 1, 1, 3, 5, 10, 9, 1, 1, 3, 4, 1, 15, 4, 1, 6, 1, 1, 6, 1, 3, 11, 1, 1, 8, 3, 3, 5, 1, 1, 5, 3, 4, 3, 1, 24, 5, 1, 6, 6, 1, 6, 3, 8, 3, 11, 11, 3, 24, 3, 1, 9, 1, 3, 5, 3, 1, 15, 5, 3, 8, 1, 6, 5, 5, 1, 3, 1, 1, 8, 1, 6, 14, 4, 4, 6, 1, 3, 6, 1, 6, 5, 3, 4, 5, 1, 3, 3, 3, 9, 3, 1, 1, 5, 4, 3, 3, 5, 1, 3, 4, 3, 3, 14, 4, 3, 6, 1, 3, 3, 1, 6, 1, 16, 3, 4, 3, 3, 1, 3, 8, 5, 9, 3, 14, 1, 3, 1, 1, 11, 4, 4, 3, 4, 10, 6, 6, 3, 3, 3, 1, 3, 1, 1, 6, 3, 1, 5, 1, 1, 3, 1, 3, 3, 6, 1, 5, 1, 1, 5, 3, 1, 3, 5, 1, 5, 11, 3, 5, 3, 1, 6, 1, 3, 11, 1, 1, 15, 1, 3, 20, 1, 3, 8, 1, 10, 3, 1, 1, 3, 1, 4, 3, 1, 1, 5, 8, 3, 8, 4, 1, 3, 1, 4, 3, 1, 1, 3, 1, 9, 5, 3, 4, 3, 6, 3, 5, 3, 6, 3, 3, 1, 8, 1, 3, 9, 1, 1, 3, 4, 3, 3, 1, 13, 5, 1, 3, 3, 5, 1, 5, 5, 1, 6, 1, 4, 3, 1, 1, 3, 1, 3, 8, 6, 1, 6, 1, 3, 3, 6, 1, 3, 4, 3, 8, 4, 1, 6, 4, 1, 11, 6, 15, 5, 4, 9, 6, 1, 1, 18, 1, 1, 5, 1, 3, 5, 1, 4, 5, 1, 1, 15, 3, 1, 3, 3, 1, 3, 1, 30, 5, 1, 6, 6, 1, 1, 11, 1, 16, 5, 3, 15, 6, 1, 1, 9, 1, 4, 5, 1, 4, 15, 3, 1, 6, 4, 3, 3, 3, 1, 9, 1, 3, 8, 1, 1, 11, 6, 3, 3, 1, 6, 5, 1, 3, 6, 1, 1, 3, 4, 10, 3, 1, 6, 23, 1, 9, 3, 1, 1, 3, 3, 13, 11, 4, 1, 3, 1, 4, 3, 1, 1, 3, 3, 1, 6, 1, 1, 3, 5, 4, 11, 1, 9, 3, 3, 1, 5, 3, 1, 3, 8, 1, 5, 11, 9, 3, 4, 3, 8, 1, 1, 3, 13, 3, 5, 4, 1, 5, 1, 3, 3, 5, 1, 3, 1, 4, 3, 1, 1, 5, 1, 1, 3, 14, 4, 3, 3, 4, 5, 1, 1, 5, 3, 1, 18, 5, 1, 3, 3, 6, 6, 3, 1, 5, 1, 3, 6, 1, 6, 3, 6, 6, 5, 8, 3, 6, 3, 1, 6, 3, 15, 3, 1, 10, 3, 3, 1, 3, 6, 3, 8, 1, 1, 5, 5, 4, 5, 1, 1, 3, 4, 3, 14, 1, 1, 5, 1, 3, 8, 1, 3, 8, 4, 1, 3, 4, 1, 3, 1, 4, 18, 1, 3, 3, 4, 16, 5, 1, 1, 3, 4, 3, 6, 3, 9, 8, 1, 1, 6, 1, 3, 11, 1, 3, 6, 3, 1, 5, 4, 3, 14, 3, 1, 3, 1, 4, 3, 4, 6, 5, 1, 3, 3, 8, 1, 3, 1, 4, 8, 1, 1, 11, 3, 6, 6, 1, 1, 8, 3, 3, 3, 1, 1, 5, 1, 3, 3, 1, 1, 3, 1, 3, 5, 4, 1, 5, 3, 9, 3, 3, 6, 9, 1, 6, 15, 3, 1, 5, 9, 1, 6, 5, 1, 8, 1, 3, 3, 5, 1, 3, 3, 10, 3, 1, 1, 5, 1, 3, 3, 4, 1, 3, 1, 4, 5, 5, 1, 3, 4, 4, 3, 6, 1, 3, 3, 1, 5, 5, 1, 3, 1, 1, 6, 3, 1, 3, 1, 1, 18, 1, 1, 5, 1, 10, 3, 4, 4, 8, 1, 9, 3, 3, 1, 5, 4, 1, 5, 6, 3, 6, 4, 1, 3, 1, 1, 18, 1, 4, 3, 1, 1, 6, 1, 1, 3, 3, 1, 5, 3, 3, 8, 3, 13, 5, 3, 4, 3, 1, 4, 3, 4, 24, 5, 1, 6, 6, 3, 1, 11, 4, 1, 8, 14, 3, 8, 1, 1, 9, 1, 1, 5, 5, 4, 3, 3, 6, 3, 3, 3, 3, 3, 9, 5, 4, 3, 14, 1, 1, 5, 5, 1, 8, 6, 1, 3, 1, 1, 5, 1, 21, 3, 4, 15, 3, 3, 4, 3, 1, 4, 11, 1, 1, 3, 3, 3, 3, 3, 1, 5, 1, 1, 3, 5, 1, 3, 4, 1, 6, 1, 3, 9, 1, 3, 6, 4, 4, 3, 1, 6, 5, 1, 1, 3, 9, 1, 3, 1, 3, 3, 6, 10, 5, 1, 1, 3, 1, 1, 9, 8, 6, 3, 4, 1, 8, 3, 3, 3, 1, 3, 3, 1, 3, 9, 3, 1, 3, 1, 1, 3, 8, 3, 6, 8, 1, 5, 9, 1, 3, 1, 6, 8, 3, 4, 6, 1, 1, 8, 3, 1, 3, 3, 1, 8, 1, 4, 14, 6, 1, 3, 3, 1, 3, 3, 6, 5, 3, 1, 18, 1, 1, 5, 4, 3, 3, 4, 15, 5, 1, 1, 5, 8, 1, 5, 5, 1, 3, 3, 6, 3, 1, 1, 3, 1, 1, 5, 9, 3, 5, 3, 3, 9, 6, 13, 3, 1, 4, 6, 1, 4, 5, 1, 3, 5, 1, 4, 11, 2]
-set_option maxRecDepth 100000 in
-theorem len2 : W2.length = 1000 := by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem ok2 : checkList 2001 W2 = true := by decide +kernel
+end OMA.R_oeis_a072342_R1.H1p
 
-end OMAFaddatA072342
-
-open OMAFaddatA072342 in
 theorem OMA.solution : OMA.R_oeis_a072342_R1.H1 := by
-  intro n h1 hn
-  have ⟨m, hm⟩ : ∃ m, good n m = true := by
-    by_cases c0 : n < 1001
-    · exact chunk ok0 len0 (by omega) (by omega)
-    by_cases c1 : n < 2001
-    · exact chunk ok1 len1 (by omega) (by omega)
-    exact chunk ok2 len2 (by omega) (by omega)
-  exact good_sound n m hm
+  intro n h1 h2
+  exact OMA.R_oeis_a072342_R1.H1p.chk_sound n (OMA.R_oeis_a072342_R1.H1p.all n h1 h2)

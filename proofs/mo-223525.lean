@@ -1,73 +1,46 @@
 import OMAStatements.S_mo_223525
 import Mathlib
 
-namespace OMA.Mo223525
-
+namespace W251
 open OMA.S_mo_223525
 
-private def v₀ : Formula → Prop
-  | .box p => Derivable false p
-  | _ => True
+def ev : ℕ → Formula → Prop
+  | _, .atom _ => True
+  | _, .falsum => False
+  | n, .imp p q => ev n p → ev n q
+  | n, .conj p q => ev n p ∧ ev n q
+  | n, .box p => ∀ m < n, ev m p
 
-private lemma soundness_v₀ {p : Formula} (h : Derivable false p) :
-    propositionalValue v₀ p := by
+theorem pv (n : ℕ) (p : Formula) : propositionalValue (fun q => ev n q) p ↔ ev n p := by
+  induction p with
+  | atom k => exact Iff.rfl
+  | falsum => exact Iff.rfl
+  | imp p q hp hq => simp only [propositionalValue, ev, hp, hq]
+  | conj p q hp hq => simp only [propositionalValue, ev, hp, hq]
+  | box p _ => exact Iff.rfl
+
+theorem sound {c : Bool} {p : Formula} (h : Derivable c p) : ∀ n, ev n p := by
   induction h with
-  | tautology p hp => exact hp v₀
-  | distribution p q =>
-    intro hpq hp
-    exact Derivable.modusPonens hpq hp
+  | tautology p hp => intro n; exact (pv n p).1 (hp _)
+  | distribution p q => intro n h1 h2 m hm; exact h1 m hm (h2 m hm)
   | loeb p =>
-    intro h
-    exact Derivable.modusPonens h (Derivable.modusPonens (Derivable.loeb p) (Derivable.necessitation h))
-  | modusPonens _ _ ihpq ihp => exact ihpq ihp
-  | @necessitation p hp _ => exact hp
-  | coNecessitation hfalse => cases hfalse
+    intro n h m
+    induction m using Nat.strong_induction_on with
+    | _ m ih => intro hm; exact h m hm (fun k hk => ih k hk (lt_trans hk hm))
+  | modusPonens _ _ ih1 ih2 => intro n; exact ih1 n (ih2 n)
+  | necessitation _ ih => intro n m _; exact ih m
+  | coNecessitation _ _ ih => intro n; exact ih (n+1) n (Nat.lt_succ_self n)
 
-private lemma derivable_false_of_true {p : Formula} (h : Derivable true p) :
-    Derivable false p := by
-  induction h with
-  | tautology p hp => exact Derivable.tautology p hp
-  | distribution p q => exact Derivable.distribution p q
-  | loeb p => exact Derivable.loeb p
-  | modusPonens _ _ ihpq ihp => exact Derivable.modusPonens ihpq ihp
-  | necessitation _ ih => exact Derivable.necessitation ih
-  | coNecessitation _ _ ih => exact soundness_v₀ ih
-
-private lemma derivable_conj_left {b : Bool} {p q : Formula} (h : Derivable b (.conj p q)) :
-    Derivable b p :=
-  Derivable.modusPonens (Derivable.tautology (.imp (.conj p q) p) (fun _ hpq => hpq.1)) h
-
-private lemma derivable_conj_right {b : Bool} {p q : Formula} (h : Derivable b (.conj p q)) :
-    Derivable b q :=
-  Derivable.modusPonens (Derivable.tautology (.imp (.conj p q) q) (fun _ hpq => hpq.2)) h
-
-end OMA.Mo223525
+end W251
 
 theorem OMA.solution : type_of% @OMA.S_mo_223525.main := by
-  intro Γ hΓ
-  have h1 : OMA.S_mo_223525.Derivable false (.imp Γ Γ.box.neg) :=
-    OMA.Mo223525.derivable_conj_left hΓ
-  have h2 : OMA.S_mo_223525.Derivable false (.imp Γ.box.neg Γ) :=
-    OMA.Mo223525.derivable_conj_right hΓ
-  constructor
-  · intro hΓ_true
-    have hΓ_false := OMA.Mo223525.derivable_false_of_true hΓ_true
-    have h_box := OMA.S_mo_223525.Derivable.necessitation hΓ_false
-    have h_negbox := OMA.S_mo_223525.Derivable.modusPonens h1 hΓ_false
-    have h_bot := OMA.S_mo_223525.Derivable.modusPonens h_negbox h_box
-    exact OMA.Mo223525.soundness_v₀ h_bot
-  · intro hΓneg_true
-    have hΓneg_false := OMA.Mo223525.derivable_false_of_true hΓneg_true
-    have htaut : OMA.S_mo_223525.Derivable false
-        (.imp (.imp Γ.box.neg Γ) (.imp Γ.neg Γ.box)) := by
-      apply OMA.S_mo_223525.Derivable.tautology
-      intro v hPQ hQF
-      by_contra hP
-      exact hQF (hPQ hP)
-    have h_box : OMA.S_mo_223525.Derivable false Γ.box :=
-      OMA.S_mo_223525.Derivable.modusPonens
-        (OMA.S_mo_223525.Derivable.modusPonens htaut h2) hΓneg_false
-    have hΓ_false : OMA.S_mo_223525.Derivable false Γ :=
-      OMA.Mo223525.soundness_v₀ h_box
-    have h_bot := OMA.S_mo_223525.Derivable.modusPonens hΓneg_false hΓ_false
-    exact OMA.Mo223525.soundness_v₀ h_bot
+  intro Γ h
+  have e0 := W251.sound h 0
+  have e1 := W251.sound h 1
+  simp only [OMA.S_mo_223525.Formula.equiv, OMA.S_mo_223525.Formula.neg, W251.ev] at e0 e1
+  have n0 : ¬ W251.ev 0 Γ := fun g => e0.1 g (fun m hm => absurd hm (Nat.not_lt_zero m))
+  have y1 : W251.ev 1 Γ := e1.2 (fun hb => n0 (hb 0 Nat.zero_lt_one))
+  refine ⟨fun d => n0 (W251.sound d 0), fun d => ?_⟩
+  have := W251.sound d 1
+  simp only [OMA.S_mo_223525.Formula.neg, W251.ev] at this
+  exact this y1

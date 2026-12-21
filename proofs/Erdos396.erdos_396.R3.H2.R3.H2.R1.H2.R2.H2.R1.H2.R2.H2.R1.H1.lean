@@ -1,95 +1,64 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R2_H2_R1_H2_R2_H2_R1
+/- References:
+Erdős 396 contributors, factorial_square_stability and window_factorization (2026).
+https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/Erdos396.erdos_396.R1.H2.R2.H2.R3.H2.R3.H3.R3.H4.R1.lean
+E. E. Kummer, Über die Ergänzungssätze zu den allgemeinen Reciprocitätsgesetzen (1852).
+https://doi.org/10.1515/crll.1852.44.93
+-/
 
-/-! Proof of `Erdos396.erdos_396.R3.H2.R3.H2.R1.H2.R2.H2.R1.H2.R2.H2.R1.H1`. -/
+open Finset
 
--- Credit: @Lexovian
-
-private lemma prod_range_succ_eq_factorial_14 (m : ℕ) :
-    ∏ i ∈ Finset.range m, (i + 1) = m.factorial := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.prod_range_succ, ih, Nat.factorial_succ, mul_comm]
+private lemma offset_valuation :
+  ∀ B n i p : ℕ, p.Prime → p ≤ B → i + 1 ≤ B → i < n →
+    B.factorial ^ 2 ∣ n + 1 → (n - i).factorization p = (i + 1).factorization p := by
+  intro B n i p hp hpB hiB hin hm
+  have hi : i + 1 ≠ 0 := Nat.succ_ne_zero i
+  have hn : n - i ≠ 0 := by omega
+  let a := (i + 1).factorization p
+  have ha : p ^ a ∣ i + 1 := (hp.pow_dvd_iff_le_factorization hi).2 le_rfl
+  have ha' : p ^ (a + 1) ∣ n + 1 := by
+    apply dvd_trans _ hm
+    rw [pow_succ, pow_two]
+    exact Nat.mul_dvd_mul (ha.trans (Nat.dvd_factorial (Nat.succ_pos i) hiB))
+      (Nat.dvd_factorial hp.pos hpB)
+  have hb : p ^ a ∣ n - i := by
+    have hprev : p ^ a ∣ p ^ (a + 1) := by rw [pow_succ]; exact dvd_mul_right _ _
+    simpa only [show n + 1 - (i + 1) = n - i by omega] using
+      Nat.dvd_sub (hprev.trans ha') ha
+  apply le_antisymm
+  · by_contra h
+    have hpow := (hp.pow_dvd_iff_le_factorization hn).2 (show a + 1 ≤ _ by omega)
+    have hsub := Nat.dvd_sub ha' hpow
+    rw [show n + 1 - (n - i) = i + 1 by omega] at hsub
+    have := (hp.pow_dvd_iff_le_factorization hi).1 hsub
+    omega
+  · exact (hp.pow_dvd_iff_le_factorization hn).1 hb
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R1_H2_R2_H2_R1_H2_R2_H2_R1.H1 := by
-  intro p k n hp hpk hkn hdvd
-  set v := (k + 1).factorial.factorization p
-  have hv_pos : 1 ≤ v := by
-    have hpdvd : p ^ 1 ∣ (k + 1).factorial := by
-      simpa using hp.dvd_factorial.mpr hpk
-    exact (hp.pow_dvd_iff_le_factorization (Nat.factorial_ne_zero _)).mp hpdvd
-  have h2v_dvd : p ^ (2 * v) ∣ n + 1 := by
-    have hv_dvd : p ^ v ∣ (k + 1).factorial := Nat.ordProj_dvd _ _
-    have hsq : p ^ (2 * v) ∣ (k + 1).factorial ^ 2 := by
-      rw [mul_comm, pow_mul]
-      exact pow_dvd_pow_of_dvd hv_dvd 2
-    exact hsq.trans hdvd
-  have hterm : ∀ i ∈ Finset.range (k + 1),
-      (n - i).factorization p ≤ (i + 1).factorization p := by
-    intro i hi
-    have hik : i < k + 1 := Finset.mem_range.mp hi
-    set u := (i + 1).factorization p
-    have hu_le : u ≤ v := by
-      have hidvd : i + 1 ∣ (k + 1).factorial :=
-        Nat.dvd_factorial (Nat.succ_pos i) (by omega)
-      exact (hp.pow_dvd_iff_le_factorization (Nat.factorial_ne_zero _)).mp
-        ((Nat.ordProj_dvd (i + 1) p).trans hidvd)
-    by_contra hlt
-    push Not at hlt
-    have hni : p ^ (u + 1) ∣ n - i :=
-      (hp.pow_dvd_iff_le_factorization (by omega)).mpr (Nat.succ_le_of_lt hlt)
-    have hsum : p ^ (u + 1) ∣ n + 1 :=
-      (pow_dvd_pow p (by omega : u + 1 ≤ 2 * v)).trans h2v_dvd
-    have heq : (n + 1) - (n - i) = i + 1 := by omega
-    have hi1 : p ^ (u + 1) ∣ i + 1 := heq ▸ Nat.dvd_sub hsum hni
-    have hle : u + 1 ≤ u :=
-      (hp.pow_dvd_iff_le_factorization (Nat.succ_ne_zero i)).mp hi1
-    omega
-  have hlhs : (Nat.descFactorial n (k + 1)).factorization p ≤ v := by
-    rw [Nat.descFactorial_eq_prod_range,
-      Nat.factorization_prod (fun i hi => by
-        have := Finset.mem_range.mp hi
-        omega),
-      Finsupp.finsetSum_apply]
+  intro p k n hp hpk hkn hm
+  have hwindow : (n.descFactorial (k + 1)).factorization p = (k + 1).factorial.factorization p := by
     calc
-      ∑ i ∈ Finset.range (k + 1), (n - i).factorization p
-          ≤ ∑ i ∈ Finset.range (k + 1), (i + 1).factorization p :=
-            Finset.sum_le_sum hterm
-      _ = v := by
-            show ∑ i ∈ Finset.range (k + 1), (i + 1).factorization p =
-              (k + 1).factorial.factorization p
-            rw [← prod_range_succ_eq_factorial_14 (k + 1),
-              Nat.factorization_prod (fun i _ => Nat.succ_ne_zero i),
-              Finsupp.finsetSum_apply]
-  have hsub : Finset.Ico 1 (v + 1) ⊆
-      (Finset.Ico 1 (2 * n + 1)).filter fun r => p ^ r ≤ 2 * (n % p ^ r) := by
-    intro r hr
-    rw [Finset.mem_Ico] at hr
-    have hpr_dvd : p ^ r ∣ n + 1 :=
-      (pow_dvd_pow p (by omega : r ≤ 2 * v)).trans h2v_dvd
-    have hpr_ge2 : 2 ≤ p ^ r := by
-      calc
-        2 ≤ p ^ 1 := by simpa using hp.two_le
-        _ ≤ p ^ r := Nat.pow_le_pow_right hp.pos hr.1
-    have hr_lt : r < 2 * n + 1 := by
-      have h1 : r < 2 ^ r := Nat.lt_two_pow_self
-      have h2 : 2 ^ r ≤ p ^ r := Nat.pow_le_pow_left hp.two_le r
-      have h3 : p ^ r ≤ n + 1 := Nat.le_of_dvd (Nat.succ_pos n) hpr_dvd
-      omega
-    have hmod : n % p ^ r = p ^ r - 1 := by
-      rcases hpr_dvd with ⟨q, hq⟩
-      rcases q with _ | q
-      · omega
-      · have hn_eq : n = p ^ r * q + (p ^ r - 1) := by
-          have hmul : p ^ r * (q + 1) = p ^ r * q + p ^ r := by ring
-          omega
-        rw [hn_eq, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-    rw [Finset.mem_filter, Finset.mem_Ico]
-    refine ⟨⟨hr.1, hr_lt⟩, ?_⟩
-    rw [hmod]
-    omega
-  have hrhs : v ≤ ((Finset.Ico 1 (2 * n + 1)).filter fun r => p ^ r ≤ 2 * (n % p ^ r)).card := by
-    have hcard := Finset.card_le_card hsub
-    rw [Nat.card_Ico] at hcard
-    omega
-  exact hlhs.trans hrhs
+      _ = ∑ i ∈ range (k + 1), (n - i).factorization p := by
+        rw [Nat.descFactorial_eq_prod_range, Nat.factorization_prod_apply]
+        intro i hi
+        have := mem_range.mp hi
+        omega
+      _ = ∑ i ∈ range (k + 1), (i + 1).factorization p := by
+        apply sum_congr rfl
+        intro i hi
+        have := mem_range.mp hi
+        exact offset_valuation (k + 1) n i p hp hpk (by omega) (by omega) hm
+      _ = _ := by
+        rw [Nat.factorial_eq_prod_range_add_one, Nat.factorization_prod_apply]
+        intro i _
+        exact Nat.succ_ne_zero i
+  have hd : (k + 1).factorial ∣ n.centralBinom :=
+    (dvd_pow_self _ (by decide : 2 ≠ 0)).trans (hm.trans (Nat.succ_dvd_centralBinom n))
+  rw [hwindow]
+  apply le_trans ((Nat.factorization_le_iff_dvd (Nat.factorial_ne_zero _)
+    (Nat.centralBinom_pos _).ne').2 hd p)
+  apply le_of_eq
+  rw [Nat.centralBinom_eq_two_mul_choose]
+  simpa only [show 2 * n - n = n by omega, ← two_mul] using
+    (Nat.factorization_choose hp (show n ≤ 2 * n by omega)
+      (Nat.lt_succ_of_le (Nat.log_le_self p (2 * n))))

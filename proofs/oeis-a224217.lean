@@ -1,26 +1,30 @@
 import OMAStatements.S_oeis_a224217
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a224217.main := by
-  intro b hb
-  by_contra hne
-  have h2 : b % 2 = 1 ∨ b % 3 = 0 ∨ b % 3 = 2 := by omega
-  rcases h2 with h | h | h
-  · have : 2 ∣ b ^ 2 + 4 * b + 9 := by
-      have : b % 2 = 1 := h
-      have : (b ^ 2 + 4 * b + 9) % 2 = 0 := by
-        simp [Nat.add_mod, Nat.pow_mod, Nat.mul_mod, h]
-      omega
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hb).mp this
-    nlinarith
-  · have : 3 ∣ b ^ 2 + 4 * b + 9 := by
-      have : (b ^ 2 + 4 * b + 9) % 3 = 0 := by
-        simp [Nat.add_mod, Nat.pow_mod, Nat.mul_mod, h]
-      omega
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hb).mp this
-    nlinarith
-  · have : 3 ∣ b ^ 2 + 4 * b + 9 := by
-      have : (b ^ 2 + 4 * b + 9) % 3 = 0 := by
-        simp [Nat.add_mod, Nat.pow_mod, Nat.mul_mod, h]
-      omega
-    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hb).mp this
-    nlinarith
+  intro b hp
+  have h2 : b % 2 = 0 := by
+    rcases Nat.even_or_odd' b with ⟨q, hq | hq⟩
+    · omega
+    · exfalso
+      subst hq
+      rcases hp.eq_one_or_self_of_dvd 2 ⟨2 * q ^ 2 + 6 * q + 7, by ring⟩ with h | h
+      · omega
+      · nlinarith
+  have h3 : b % 3 = 1 := by
+    have hb := Nat.div_add_mod b 3
+    have hr : b % 3 < 3 := Nat.mod_lt _ (by norm_num)
+    generalize b / 3 = q at hb
+    generalize b % 3 = r at hb hr ⊢
+    subst hb
+    interval_cases r
+    · exfalso
+      rcases hp.eq_one_or_self_of_dvd 3 ⟨3 * q ^ 2 + 4 * q + 3, by ring⟩ with h | h
+      · omega
+      · nlinarith
+    · rfl
+    · exfalso
+      rcases hp.eq_one_or_self_of_dvd 3 ⟨3 * q ^ 2 + 8 * q + 7, by ring⟩ with h | h
+      · omega
+      · nlinarith
+  omega

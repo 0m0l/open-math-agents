@@ -1,21 +1,21 @@
 import OMAStatements.S_mo_225408
 import Mathlib
+
 theorem OMA.solution : type_of% @OMA.S_mo_225408.main := by
   intro R A B _ _ _ _ _ _ _ _ _ f
   constructor
-  · rintro hd S hS ⟨g, hg⟩
-    have hsub : Set.range f ⊆ (S : Set B) := by
-      rintro _ ⟨a, rfl⟩
-      rw [← hg]; exact (g a).2
-    have hcl : closure (Set.range f) ⊆ (S : Set B) := closure_minimal hsub hS
-    rw [hd.closure_eq] at hcl
-    exact eq_top_iff.mpr (fun x _ => hcl (Set.mem_univ x))
+  · intro hf S hS ⟨g, hg⟩
+    have hr : Set.range f ⊆ (S : Set B) := by
+      rintro y ⟨x, rfl⟩
+      have he := congrArg (fun k => k x) hg
+      exact he ▸ (g x).property
+    apply top_unique
+    intro x hx
+    exact (closure_minimal hr hS) (hf x)
   · intro h
-    set S := (f : A →ₐ[R] B).range.topologicalClosure with hSdef
-    have hmem : ∀ a, f a ∈ S := fun a =>
-      Subalgebra.le_topologicalClosure _ ((f : A →ₐ[R] B).mem_range_self a)
-    have hS := h S (Subalgebra.isClosed_topologicalClosure _)
-      ⟨f.codRestrict S hmem, by ext a; rfl⟩
-    rw [DenseRange, dense_iff_closure_eq]
-    have := congrArg (fun T : Subalgebra R B => (T : Set B)) hS
-    simpa [hSdef] using this
+    let S := f.range.topologicalClosure
+    have he : S = ⊤ := h S (Subalgebra.isClosed_topologicalClosure _) ⟨
+      f.codRestrict S (fun x => Subalgebra.le_topologicalClosure _ ⟨x, rfl⟩), by ext; rfl⟩
+    intro x
+    have hx : x ∈ S := by rw [he]; trivial
+    exact hx

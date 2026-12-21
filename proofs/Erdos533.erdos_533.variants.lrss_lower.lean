@@ -1,4 +1,17 @@
 import FormalConjectures.ErdosProblems.«533»
+open Complex renaming neg_im → 𝓓,add_im → 𝓔,abs_im_le_norm → 𝓜,ext → 𝓧,normSq_apply → 𝓨,normSq_eq_conj_mul_self → 𝓱,mul_re → 𝓹,normSq_eq_norm_sq → 𝓼,norm_def → 𝔚,sub_im → 𝔟,mul_im → 𝔡,zero_im → 𝕐,sub_re → 𝕒,sq_norm → 𝕓,real_smul → 𝕔,re_sum → 𝕕,one_re → 𝕖,one_im → 𝕗,norm_conj → 𝕘,neg_re → 𝕙,conj_re → 𝕚,conj_im → 𝕛,I_mul_re → 𝕜
+open ENNReal renaming ofReal → 𝒞,toReal_ofReal → 𝒱,toReal_mono → 𝒿,ofReal_ne_top → 𝓅,toReal_mul → 𝓈,ofReal_le_ofReal → 𝓙,mul_ne_top → 𝓭,toReal_strict_mono → 𝓺,toReal_nonneg → 𝔂,toReal_pos → 𝔎,toReal_add → 𝔏,ofReal_mul → 𝔐,ofReal_add → 𝔑,toReal_lt_toReal → 𝕊,ofReal_sum_of_nonneg → 𝕌,ofReal_prod_of_nonneg → 𝕍,le_of_forall_pos_le_add → 𝕎,add_ne_top → 𝕏
+open Finset renaming mem_coe → 𝒢,mem_filter → 𝒥,univ → 𝒦,sum_congr → 𝒬,sum_le_sum → 𝒰,mem_univ → 𝒲,card_eq_three → 𝒹,sum_mul → 𝓁,card_univ → 𝓂,sum_nonneg → 𝓉,sum_const → 𝓍,mem_singleton → 𝓎,exists_subset_card_eq → 𝓑,mem_map → 𝓖,mem_insert → 𝓘,mem_insert_of_mem → 𝓚,sum_sub_distrib → 𝓢,sum_add_distrib → 𝓣,ne_of_mem_erase → 𝓥,mem_union_left → 𝓦,mul_sum → 𝓪,card_le_card → 𝓬,card_union_of_disjoint → 𝓳,sum_comm → 𝓵,card_map → 𝓶,card_le_card_of_injOn → 𝓷,set_biUnion_insert → 𝓽,prod_mul_distrib → 𝓿,mem_union_right → 𝔀,card_biUnion_le → 𝔁,disjoint_left → 𝔈,card_union_le → 𝔉,induction_on → 𝔊,card_eq_succ → 𝔍,mem_biUnion → 𝔒,card_eq_two → 𝔓,sum_insert → 𝔘,prod_congr → 𝔙,card_pos → 𝔞,univ_nonempty → 𝕝,sum_lt_sum_of_nonempty → 𝕞,sum_le_univ_sum_of_nonneg → 𝕟,sum_add_sum_compl → 𝕠,subset_insert → 𝕡,single_le_sum → 𝕢,prod_pos → 𝕣,prod_le_prod → 𝕤,prod_const → 𝕥,nodup_toList → 𝕦,mul_prod_erase → 𝕧,min'_mem → 𝕨,min'_le → 𝕩,mem_toList → 𝕪,mem_sdiff → 𝕫,mem_of_mem_erase → 𝕬,mem_insert_self → 𝕭,mem_Icc → 𝕮,coe_toList → 𝕯,coe_subset → 𝕰,card_le_univ → 𝕱,card_filter → 𝕲,card_erase_of_mem → 𝕳,Icc → 𝕴
+open Fintype renaming card_fin → 𝓀,sum_sigma → 𝔹,sum_prod_type → 𝔾,piFinset → 𝕀,mem_piFinset → 𝕁,equivFin → 𝕂,card_sum → 𝕃,card_sigma → 𝕄,card → 𝕆
+open Function renaming update_self → 𝒸,update_of_ne → 𝓊,update → 𝓛,Injective → 𝔇,ne_iff → 𝔸
+open Function.Embedding renaming inr → 𝓮,inl → 𝓯
+open Int renaming lt_floor_add_one → 𝔗,add_one_le_iff → 𝔜,floor_le → 𝔲
+open List renaming mem_cons_self → 𝒪,filterMap_cons → 𝒴,pairwise_cons → 𝒵,mem_cons_of_mem → 𝒻,sum_cons → 𝒽,map_cons → 𝒾,mem_filterMap → 𝓃,length_cons → 𝓆,filterMap → 𝓫,mem_cons → 𝓰,length_eq_one_iff → 𝔅,mem_map → 𝔯,sum_nonneg → 𝕾,pairwise_map → 𝕿,map_map → 𝖀,eq_nil_of_length_eq_zero → 𝖁
+open MeasureTheory renaming volume_pi → 𝓲,volume_preserving_piFinSuccAbove → 𝔳,tendsto_measure_iInter_atTop → 𝔴
+open Nat renaming cast_nonneg → 𝓩,add_le_add_right → 𝔖,le_of_succ_le → 𝔤,cast_ofNat → 𝔭
+open Real renaming sqrt → 𝒜,sq_sqrt → 𝒳,sqrt_sq → 𝒶,norm_of_nonneg → 𝓇,sqrt_lt_sqrt → 𝓋,sqrt_mul → 𝓏,exp → 𝓠,norm_eq_abs → 𝓴,volume_Ioo → 𝓻,sqrt_le_sqrt → 𝔛,sqrt_nonneg → 𝔣,volume_Icc → 𝔦,log → 𝔨,sqrt_pos → 𝔫,sqrt_one → 𝔬,dist_eq → 𝔮,sqrt_prod → 𝕵,le_sqrt_of_sq_le → 𝕶,exp_pos → 𝕷,exp_neg → 𝕸,exp_nat_mul → 𝕹,exp_lt_exp → 𝕺,exp_log → 𝕻,div_sqrt → 𝕼,add_one_le_exp → 𝕽
+open Set renaming mem_iUnion → 𝒩,mem_univ → 𝒯,univ → 𝒷,disjoint_left → 𝓌,mem_preimage → 𝓐,mem_Ioo → 𝓒,add_subset_add → 𝓗,mem_smul_set → 𝓸,smul_subset_smul_right → 𝓾,mem_image → 𝔃,Ioo_subset_Icc_self → 𝔄,mem_Icc → 𝔔,mem_compl_iff → 𝔢,union_subset → 𝔥,image_union → 𝔩,add_mem_add → 𝔪,Pairwise → 𝔱,range → 𝔵
+
 
 /-!
 # Lower bound `δ₃(5) ≥ 1/12` (Erdős Problem 533, LRSS21)
@@ -29,13 +42,13 @@ namespace OpenBox
 variable {h : ℕ}
 
 def toSet (B : OpenBox h) : Set (Fin h → ℝ) :=
-  Set.univ.pi fun i => Set.Ioo (B.lo i) (B.hi i)
+  𝒷.pi        fun i => Set.Ioo (B.lo i) (B.hi i)
 
 def vol (B : OpenBox h) : ℝ :=
   ∏ i : Fin h, (B.hi i - B.lo i)
 
 lemma vol_pos (B : OpenBox h) : 0 < B.vol :=
-  Finset.prod_pos fun i _ => sub_pos.mpr (B.lt i)
+  𝕣               fun i _ => sub_pos.mpr (B.lt i)
 
 lemma vol_nonneg (B : OpenBox h) : 0 ≤ B.vol :=
   B.vol_pos.le
@@ -43,10 +56,10 @@ lemma vol_nonneg (B : OpenBox h) : 0 ≤ B.vol :=
 lemma isOpen_toSet (B : OpenBox h) : IsOpen B.toSet :=
   isOpen_set_pi Set.finite_univ fun _ _ => isOpen_Ioo
 
-lemma volume_toSet (B : OpenBox h) : volume B.toSet = ENNReal.ofReal B.vol := by
-  rw [toSet, MeasureTheory.volume_pi, Measure.pi_pi]
-  simp only [Real.volume_Ioo]
-  rw [vol, ENNReal.ofReal_prod_of_nonneg fun i _ => sub_nonneg.mpr (B.lt i).le]
+lemma volume_toSet (B : OpenBox h) : volume B.toSet = 𝒞              B.vol := by
+  rw [toSet, 𝓲                      , Measure.pi_pi]
+  simp only [𝓻              ]
+  rw [vol, 𝕍                             fun i _ => sub_nonneg.mpr (B.lt i).le]
 
 def add (A B : OpenBox h) : OpenBox h where
   lo := fun i => A.lo i + B.lo i
@@ -58,8 +71,8 @@ lemma add_toSet_subset (A B : OpenBox h) : (A.add B).toSet ⊆ A.toSet + B.toSet
   have hcoord : ∀ i : Fin h,
       ∃ u v : ℝ, u ∈ Set.Ioo (A.lo i) (A.hi i) ∧ v ∈ Set.Ioo (B.lo i) (B.hi i) ∧ u + v = x i := by
     intro i
-    have hxi := hx i (Set.mem_univ i)
-    simp only [add, Set.mem_Ioo] at hxi
+    have hxi := hx i (𝒯            i)
+    simp only [add, 𝓒          ] at hxi
     set da := A.hi i - A.lo i
     set db := B.hi i - B.lo i
     have hda : 0 < da := sub_pos.mpr (A.lt i)
@@ -79,33 +92,33 @@ lemma add_toSet_subset (A B : OpenBox h) : (A.add B).toSet ⊆ A.toSet + B.toSet
   exact huv i
 
 lemma vol_add_ge (A B : OpenBox h) :
-    (2 : ℝ) ^ h * Real.sqrt (A.vol * B.vol) ≤ (A.add B).vol := by
+    (2 : ℝ) ^ h * 𝒜         (A.vol * B.vol) ≤ (A.add B).vol := by
   have h1 : ∀ i : Fin h,
-      2 * Real.sqrt ((A.hi i - A.lo i) * (B.hi i - B.lo i)) ≤
+      2 * 𝒜         ((A.hi i - A.lo i) * (B.hi i - B.lo i)) ≤
         (A.hi i + B.hi i) - (A.lo i + B.lo i) := by
     intro i
     have ha : 0 ≤ A.hi i - A.lo i := sub_nonneg.mpr (A.lt i).le
     have hb : 0 ≤ B.hi i - B.lo i := sub_nonneg.mpr (B.lt i).le
-    have hsq : 0 ≤ (Real.sqrt (A.hi i - A.lo i) - Real.sqrt (B.hi i - B.lo i)) ^ 2 := sq_nonneg _
-    rw [Real.sqrt_mul ha]
-    nlinarith [Real.sq_sqrt ha, Real.sq_sqrt hb]
+    have hsq : 0 ≤ (𝒜         (A.hi i - A.lo i) - 𝒜         (B.hi i - B.lo i)) ^ 2 := sq_nonneg _
+    rw [𝓏             ha]
+    nlinarith [𝒳            ha, 𝒳            hb]
   have hprod :
-      ∏ i : Fin h, (2 * Real.sqrt ((A.hi i - A.lo i) * (B.hi i - B.lo i))) ≤
+      ∏ i : Fin h, (2 * 𝒜         ((A.hi i - A.lo i) * (B.hi i - B.lo i))) ≤
         ∏ i : Fin h, ((A.hi i + B.hi i) - (A.lo i + B.lo i)) :=
-    Finset.prod_le_prod (fun i _ => by positivity) (fun i _ => h1 i)
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hprod
+    𝕤                   (fun i _ => by positivity) (fun i _ => h1 i)
+  rw [𝓿                      , 𝕥                , 𝓂               , 𝓀               ] at hprod
   have hsqrt :
-      ∏ i : Fin h, Real.sqrt ((A.hi i - A.lo i) * (B.hi i - B.lo i)) =
-        Real.sqrt (A.vol * B.vol) := by
-    rw [← Real.sqrt_prod _ (fun i _ => mul_nonneg (sub_nonneg.mpr (A.lt i).le) (sub_nonneg.mpr (B.lt i).le))]
-    simp only [vol, Finset.prod_mul_distrib]
+      ∏ i : Fin h, 𝒜         ((A.hi i - A.lo i) * (B.hi i - B.lo i)) =
+        𝒜         (A.vol * B.vol) := by
+    rw [← 𝕵              _ (fun i _ => mul_nonneg (sub_nonneg.mpr (A.lt i).le) (sub_nonneg.mpr (B.lt i).le))]
+    simp only [vol, 𝓿                      ]
   rw [hsqrt] at hprod
   exact hprod
 
 noncomputable def cutLeft (B : OpenBox h) (j : Fin h) (c : ℝ) : Option (OpenBox h) := by
   classical
   exact if hc : B.lo j < c then
-    some ⟨B.lo, Function.update B.hi j (min (B.hi j) c), fun i => by
+    some ⟨B.lo, 𝓛               B.hi j (min (B.hi j) c), fun i => by
       by_cases hij : i = j
       · subst hij; simp [lt_min (B.lt i) hc]
       · simp [hij, B.lt i]⟩
@@ -114,7 +127,7 @@ noncomputable def cutLeft (B : OpenBox h) (j : Fin h) (c : ℝ) : Option (OpenBo
 noncomputable def cutRight (B : OpenBox h) (j : Fin h) (c : ℝ) : Option (OpenBox h) := by
   classical
   exact if hc : c < B.hi j then
-    some ⟨Function.update B.lo j (max (B.lo j) c), B.hi, fun i => by
+    some ⟨𝓛               B.lo j (max (B.lo j) c), B.hi, fun i => by
       by_cases hij : i = j
       · subst hij; simp [max_lt (B.lt i) hc]
       · simp [hij, B.lt i]⟩
@@ -128,14 +141,14 @@ lemma cutLeft_subset {B B' : OpenBox h} {j : Fin h} {c : ℝ}
   split_ifs at hB' with hc
   cases hB'
   refine ⟨fun x hx i _ => ?_, fun x hx => ?_⟩
-  · have hxi := hx i (Set.mem_univ i)
+  · have hxi := hx i (𝒯            i)
     by_cases hij : i = j
     · subst hij
-      simp only [Function.update_self, Set.mem_Ioo] at hxi
+      simp only [𝒸                   , 𝓒          ] at hxi
       exact ⟨hxi.1, lt_of_lt_of_le hxi.2 (min_le_left _ _)⟩
-    · simpa [Function.update_of_ne hij] using hxi
-  · have hxj := hx j (Set.mem_univ j)
-    simp only [Function.update_self, Set.mem_Ioo] at hxj
+    · simpa [𝓊                     hij] using hxi
+  · have hxj := hx j (𝒯            j)
+    simp only [𝒸                   , 𝓒          ] at hxj
     exact lt_of_lt_of_le hxj.2 (min_le_right _ _)
 
 lemma cutRight_subset {B B' : OpenBox h} {j : Fin h} {c : ℝ}
@@ -146,22 +159,22 @@ lemma cutRight_subset {B B' : OpenBox h} {j : Fin h} {c : ℝ}
   split_ifs at hB' with hc
   cases hB'
   refine ⟨fun x hx i _ => ?_, fun x hx => ?_⟩
-  · have hxi := hx i (Set.mem_univ i)
+  · have hxi := hx i (𝒯            i)
     by_cases hij : i = j
     · subst hij
-      simp only [Function.update_self, Set.mem_Ioo] at hxi
+      simp only [𝒸                   , 𝓒          ] at hxi
       exact ⟨lt_of_le_of_lt (le_max_left _ _) hxi.1, hxi.2⟩
-    · simpa [Function.update_of_ne hij] using hxi
-  · have hxj := hx j (Set.mem_univ j)
-    simp only [Function.update_self, Set.mem_Ioo] at hxj
+    · simpa [𝓊                     hij] using hxi
+  · have hxj := hx j (𝒯            j)
+    simp only [𝒸                   , 𝓒          ] at hxj
     exact lt_of_le_of_lt (le_max_right _ _) hxj.1
 
 def restVol (B : OpenBox h) (j : Fin h) : ℝ :=
-  ∏ i ∈ Finset.univ.erase j, (B.hi i - B.lo i)
+  ∏ i ∈ 𝒦.erase           j, (B.hi i - B.lo i)
 
 lemma vol_eq_mul_restVol (B : OpenBox h) (j : Fin h) :
     B.vol = (B.hi j - B.lo j) * B.restVol j := by
-  rw [vol, restVol, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
+  rw [vol, restVol, ← 𝕧                     𝒦           _ (𝒲               j)]
 
 def leftVolFn (B : OpenBox h) (j : Fin h) (c : ℝ) : ℝ :=
   max 0 (min (B.hi j) c - B.lo j) * B.restVol j
@@ -176,12 +189,12 @@ lemma leftVolFn_eq_opt (B : OpenBox h) (j : Fin h) (c : ℝ) :
   split_ifs with hc
   · dsimp only
     rw [vol_eq_mul_restVol _ j]
-    simp only [restVol, Function.update_self]
-    have hrest : ∏ i ∈ Finset.univ.erase j, (Function.update B.hi j (min (B.hi j) c) i - B.lo i) =
-        ∏ i ∈ Finset.univ.erase j, (B.hi i - B.lo i) := by
-      apply Finset.prod_congr rfl
+    simp only [restVol, 𝒸                   ]
+    have hrest : ∏ i ∈ 𝒦.erase           j, (𝓛               B.hi j (min (B.hi j) c) i - B.lo i) =
+        ∏ i ∈ 𝒦.erase           j, (B.hi i - B.lo i) := by
+      apply 𝔙                 rfl
       intro i hi
-      simp [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
+      simp [𝓊                     (𝓥                      hi)]
     rw [hrest]
     have hpos : 0 ≤ min (B.hi j) c - B.lo j := by
       have := lt_min (B.lt j) hc; linarith
@@ -199,12 +212,12 @@ lemma rightVolFn_eq_opt (B : OpenBox h) (j : Fin h) (c : ℝ) :
   split_ifs with hc
   · dsimp only
     rw [vol_eq_mul_restVol _ j]
-    simp only [restVol, Function.update_self]
-    have hrest : ∏ i ∈ Finset.univ.erase j, (B.hi i - Function.update B.lo j (max (B.lo j) c) i) =
-        ∏ i ∈ Finset.univ.erase j, (B.hi i - B.lo i) := by
-      apply Finset.prod_congr rfl
+    simp only [restVol, 𝒸                   ]
+    have hrest : ∏ i ∈ 𝒦.erase           j, (B.hi i - 𝓛               B.lo j (max (B.lo j) c) i) =
+        ∏ i ∈ 𝒦.erase           j, (B.hi i - B.lo i) := by
+      apply 𝔙                 rfl
       intro i hi
-      simp [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
+      simp [𝓊                     (𝓥                      hi)]
     rw [hrest]
     have hpos : 0 ≤ B.hi j - max (B.lo j) c := by
       have := max_lt (B.lt j) hc; linarith
@@ -257,7 +270,7 @@ lemma disjoint_sep {A B : OpenBox h} (hdisj : Disjoint A.toSet B.toSet) :
     constructor
     · linarith [le_max_right (A.lo i) (B.lo i)]
     · linarith [min_le_right (A.hi i) (B.hi i)]
-  exact Set.disjoint_left.mp hdisj hxA hxB
+  exact 𝓌.mp                 hdisj hxA hxB
 
 end OpenBox
 
@@ -278,8 +291,8 @@ lemma isOpen_boxUnion {h : ℕ} (S : List (OpenBox h)) : IsOpen (boxUnion S) :=
 
 lemma boxVolSum_nonneg {h : ℕ} (S : List (OpenBox h)) : 0 ≤ boxVolSum S := by
   unfold boxVolSum
-  exact List.sum_nonneg fun x hx => by
-    rcases List.mem_map.mp hx with ⟨B, _, rfl⟩
+  exact 𝕾               fun x hx => by
+    rcases 𝔯.mp            hx with ⟨B, _, rfl⟩
     exact B.vol_nonneg
 
 lemma boxVolSum_pos {h : ℕ} {S : List (OpenBox h)} (hS : S ≠ []) : 0 < boxVolSum S := by
@@ -287,7 +300,7 @@ lemma boxVolSum_pos {h : ℕ} {S : List (OpenBox h)} (hS : S ≠ []) : 0 < boxVo
   | nil => contradiction
   | cons B rest =>
     have hrest := boxVolSum_nonneg rest
-    simp only [boxVolSum, List.map_cons, List.sum_cons] at hrest ⊢
+    simp only [boxVolSum, 𝒾            , 𝒽            ] at hrest ⊢
     linarith [B.vol_pos]
 
 lemma boxVolSum_cutLeft_eq {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -295,7 +308,7 @@ lemma boxVolSum_cutLeft_eq {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ
   induction S with
   | nil => simp [boxVolSum, cutLeftList]
   | cons B rest ih =>
-    simp only [boxVolSum, cutLeftList, List.filterMap_cons, List.map_cons, List.sum_cons] at ih ⊢
+    simp only [boxVolSum, cutLeftList, 𝒴                  , 𝒾            , 𝒽            ] at ih ⊢
     have hB := B.leftVolFn_eq_opt j c
     cases hopt : B.cutLeft j c with
     | none =>
@@ -304,7 +317,7 @@ lemma boxVolSum_cutLeft_eq {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ
       exact ih
     | some B' =>
       rw [hopt] at hB
-      simp only [List.map_cons, List.sum_cons, ← hB]
+      simp only [𝒾            , 𝒽            , ← hB]
       rw [ih]
 
 lemma boxVolSum_cutRight_eq {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -312,7 +325,7 @@ lemma boxVolSum_cutRight_eq {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : �
   induction S with
   | nil => simp [boxVolSum, cutRightList]
   | cons B rest ih =>
-    simp only [boxVolSum, cutRightList, List.filterMap_cons, List.map_cons, List.sum_cons] at ih ⊢
+    simp only [boxVolSum, cutRightList, 𝒴                  , 𝒾            , 𝒽            ] at ih ⊢
     have hB := B.rightVolFn_eq_opt j c
     cases hopt : B.cutRight j c with
     | none =>
@@ -321,7 +334,7 @@ lemma boxVolSum_cutRight_eq {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : �
       exact ih
     | some B' =>
       rw [hopt] at hB
-      simp only [List.map_cons, List.sum_cons, ← hB]
+      simp only [𝒾            , 𝒽            , ← hB]
       rw [ih]
 
 lemma boxVolSum_cut_add {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -330,7 +343,7 @@ lemma boxVolSum_cut_add {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
   induction S with
   | nil => simp [boxVolSum]
   | cons B rest ih =>
-    simp only [boxVolSum, List.map_cons, List.sum_cons] at ih ⊢
+    simp only [boxVolSum, 𝒾            , 𝒽            ] at ih ⊢
     linarith [B.leftVolFn_add_rightVolFn j c]
 
 lemma cutLeftList_length_le {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -338,7 +351,7 @@ lemma cutLeftList_length_le {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : �
   induction S with
   | nil => simp [cutLeftList]
   | cons B rest ih =>
-    simp only [cutLeftList, List.filterMap_cons, List.length_cons] at ih ⊢
+    simp only [cutLeftList, 𝒴                  , 𝓆               ] at ih ⊢
     cases B.cutLeft j c <;> simp <;> omega
 
 lemma cutRightList_length_le {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -346,7 +359,7 @@ lemma cutRightList_length_le {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : �
   induction S with
   | nil => simp [cutRightList]
   | cons B rest ih =>
-    simp only [cutRightList, List.filterMap_cons, List.length_cons] at ih ⊢
+    simp only [cutRightList, 𝒴                  , 𝓆               ] at ih ⊢
     cases B.cutRight j c <;> simp <;> omega
 
 lemma cutLeftList_length_lt {h : ℕ} {S : List (OpenBox h)} {B : OpenBox h} {j : Fin h} {c : ℝ}
@@ -354,40 +367,40 @@ lemma cutLeftList_length_lt {h : ℕ} {S : List (OpenBox h)} {B : OpenBox h} {j 
   induction S with
   | nil => cases hB
   | cons X rest ih =>
-    simp only [cutLeftList, List.filterMap_cons, List.length_cons]
-    rcases List.mem_cons.mp hB with rfl | hmem
+    simp only [cutLeftList, 𝒴                  , 𝓆               ]
+    rcases 𝓰.mp             hB with rfl | hmem
     · have hnone : OpenBox.cutLeft B j c = none := by
         classical
         simp [OpenBox.cutLeft, not_lt.mpr hc]
       rw [hnone]
       dsimp only
-      have hle : (List.filterMap (fun B => B.cutLeft j c) rest).length ≤ rest.length :=
+      have hle : (𝓫              (fun B => B.cutLeft j c) rest).length ≤ rest.length :=
         cutLeftList_length_le rest j c
       omega
-    · have hlt : (List.filterMap (fun B => B.cutLeft j c) rest).length < rest.length := ih hmem
+    · have hlt : (𝓫              (fun B => B.cutLeft j c) rest).length < rest.length := ih hmem
       cases OpenBox.cutLeft X j c
       · dsimp only; omega
-      · dsimp only; simp only [List.length_cons]; omega
+      · dsimp only; simp only [𝓆               ]; omega
 
 lemma cutRightList_length_lt {h : ℕ} {S : List (OpenBox h)} {B : OpenBox h} {j : Fin h} {c : ℝ}
     (hB : B ∈ S) (hc : B.hi j ≤ c) : (cutRightList S j c).length < S.length := by
   induction S with
   | nil => cases hB
   | cons X rest ih =>
-    simp only [cutRightList, List.filterMap_cons, List.length_cons]
-    rcases List.mem_cons.mp hB with rfl | hmem
+    simp only [cutRightList, 𝒴                  , 𝓆               ]
+    rcases 𝓰.mp             hB with rfl | hmem
     · have hnone : OpenBox.cutRight B j c = none := by
         classical
         simp [OpenBox.cutRight, not_lt.mpr hc]
       rw [hnone]
       dsimp only
-      have hle : (List.filterMap (fun B => B.cutRight j c) rest).length ≤ rest.length :=
+      have hle : (𝓫              (fun B => B.cutRight j c) rest).length ≤ rest.length :=
         cutRightList_length_le rest j c
       omega
-    · have hlt : (List.filterMap (fun B => B.cutRight j c) rest).length < rest.length := ih hmem
+    · have hlt : (𝓫              (fun B => B.cutRight j c) rest).length < rest.length := ih hmem
       cases OpenBox.cutRight X j c
       · dsimp only; omega
-      · dsimp only; simp only [List.length_cons]; omega
+      · dsimp only; simp only [𝓆               ]; omega
 
 lemma cutLeftList_pairwise {h : ℕ} {S : List (OpenBox h)} (hP : S.Pairwise (fun A B => Disjoint A.toSet B.toSet))
     (j : Fin h) (c : ℝ) :
@@ -395,14 +408,14 @@ lemma cutLeftList_pairwise {h : ℕ} {S : List (OpenBox h)} (hP : S.Pairwise (fu
   induction S with
   | nil => simp [cutLeftList]
   | cons X rest ih =>
-    rw [List.pairwise_cons] at hP
-    simp only [cutLeftList, List.filterMap_cons]
+    rw [𝒵                 ] at hP
+    simp only [cutLeftList, 𝒴                  ]
     cases hopt : OpenBox.cutLeft X j c with
     | none => exact ih hP.2
     | some X' =>
-      rw [List.pairwise_cons]
+      rw [𝒵                 ]
       refine ⟨fun Y' hY' => ?_, ih hP.2⟩
-      rcases List.mem_filterMap.mp hY' with ⟨Y, hY, hYopt⟩
+      rcases 𝓃.mp                  hY' with ⟨Y, hY, hYopt⟩
       exact (hP.1 Y hY).mono (OpenBox.cutLeft_subset hopt).1 (OpenBox.cutLeft_subset hYopt).1
 
 lemma cutRightList_pairwise {h : ℕ} {S : List (OpenBox h)} (hP : S.Pairwise (fun A B => Disjoint A.toSet B.toSet))
@@ -411,14 +424,14 @@ lemma cutRightList_pairwise {h : ℕ} {S : List (OpenBox h)} (hP : S.Pairwise (f
   induction S with
   | nil => simp [cutRightList]
   | cons X rest ih =>
-    rw [List.pairwise_cons] at hP
-    simp only [cutRightList, List.filterMap_cons]
+    rw [𝒵                 ] at hP
+    simp only [cutRightList, 𝒴                  ]
     cases hopt : OpenBox.cutRight X j c with
     | none => exact ih hP.2
     | some X' =>
-      rw [List.pairwise_cons]
+      rw [𝒵                 ]
       refine ⟨fun Y' hY' => ?_, ih hP.2⟩
-      rcases List.mem_filterMap.mp hY' with ⟨Y, hY, hYopt⟩
+      rcases 𝓃.mp                  hY' with ⟨Y, hY, hYopt⟩
       exact (hP.1 Y hY).mono (OpenBox.cutRight_subset hopt).1 (OpenBox.cutRight_subset hYopt).1
 
 lemma boxUnion_cutLeft_subset {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -426,11 +439,11 @@ lemma boxUnion_cutLeft_subset {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : 
   constructor
   · intro x hx
     rcases Set.mem_iUnion₂.mp hx with ⟨B', hB', hxB'⟩
-    rcases List.mem_filterMap.mp hB' with ⟨B, hB, hopt⟩
+    rcases 𝓃.mp                  hB' with ⟨B, hB, hopt⟩
     exact Set.mem_iUnion₂.mpr ⟨B, hB, (OpenBox.cutLeft_subset hopt).1 hxB'⟩
   · intro x hx
     rcases Set.mem_iUnion₂.mp hx with ⟨B', hB', hxB'⟩
-    rcases List.mem_filterMap.mp hB' with ⟨B, _, hopt⟩
+    rcases 𝓃.mp                  hB' with ⟨B, _, hopt⟩
     exact (OpenBox.cutLeft_subset hopt).2 x hxB'
 
 lemma boxUnion_cutRight_subset {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c : ℝ) :
@@ -438,11 +451,11 @@ lemma boxUnion_cutRight_subset {h : ℕ} (S : List (OpenBox h)) (j : Fin h) (c :
   constructor
   · intro x hx
     rcases Set.mem_iUnion₂.mp hx with ⟨B', hB', hxB'⟩
-    rcases List.mem_filterMap.mp hB' with ⟨B, hB, hopt⟩
+    rcases 𝓃.mp                  hB' with ⟨B, hB, hopt⟩
     exact Set.mem_iUnion₂.mpr ⟨B, hB, (OpenBox.cutRight_subset hopt).1 hxB'⟩
   · intro x hx
     rcases Set.mem_iUnion₂.mp hx with ⟨B', hB', hxB'⟩
-    rcases List.mem_filterMap.mp hB' with ⟨B, _, hopt⟩
+    rcases 𝓃.mp                  hB' with ⟨B, _, hopt⟩
     exact (OpenBox.cutRight_subset hopt).2 x hxB'
 
 lemma exists_cut_vol {h : ℕ} (S : List (OpenBox h)) (j : Fin h) {v : ℝ}
@@ -456,7 +469,7 @@ lemma exists_cut_vol {h : ℕ} (S : List (OpenBox h)) (j : Fin h) {v : ℝ}
       induction L with
       | nil => simp [continuous_const]
       | cons B rest ih =>
-        simp only [List.map_cons, List.sum_cons]
+        simp only [𝒾            , 𝒽            ]
         exact (B.continuous_leftVolFn j).add ih
     exact this S
   let lo0 : ℝ := S.foldl (fun acc B => min acc (B.lo j)) 0
@@ -472,7 +485,7 @@ lemma exists_cut_vol {h : ℕ} (S : List (OpenBox h)) (j : Fin h) {v : ℝ}
         intro init
         rcases ih (min init (X.lo j)) with ⟨h1, h2⟩
         refine ⟨le_trans h1 (min_le_left _ _), fun B hB => ?_⟩
-        rcases List.mem_cons.mp hB with rfl | hmem
+        rcases 𝓰.mp             hB with rfl | hmem
         · exact le_trans h1 (min_le_right _ _)
         · exact h2 B hmem
     exact (hfold S 0).2
@@ -487,27 +500,27 @@ lemma exists_cut_vol {h : ℕ} (S : List (OpenBox h)) (j : Fin h) {v : ℝ}
         intro init
         rcases ih (max init (X.hi j)) with ⟨h1, h2⟩
         refine ⟨le_trans (le_max_left _ _) h1, fun B hB => ?_⟩
-        rcases List.mem_cons.mp hB with rfl | hmem
+        rcases 𝓰.mp             hB with rfl | hmem
         · exact le_trans (le_max_right _ _) h1
         · exact h2 B hmem
     exact (hfold S 0).2
   have hlo_le_hi : lo0 ≤ hi0 := by
     cases S with
     | nil => simp [lo0, hi0]
-    | cons B _ => exact le_trans (hlo B (List.mem_cons_self ..)) (le_trans (B.lt j).le (hhi B (List.mem_cons_self ..)))
+    | cons B _ => exact le_trans (hlo B (𝒪                  ..)) (le_trans (B.lt j).le (hhi B (𝒪                  ..)))
   have hflo : f lo0 = 0 := by
     have : ∀ L : List (OpenBox h), (∀ B ∈ L, lo0 ≤ B.lo j) → (L.map fun B => B.leftVolFn j lo0).sum = 0 := by
       intro L hL
       induction L with
       | nil => simp
       | cons B rest ih =>
-        simp only [List.map_cons, List.sum_cons]
+        simp only [𝒾            , 𝒽            ]
         have hB : B.leftVolFn j lo0 = 0 := by
           unfold OpenBox.leftVolFn
-          have h1 := hL B (List.mem_cons_self ..)
+          have h1 := hL B (𝒪                  ..)
           rw [min_eq_right (le_trans h1 (B.lt j).le), max_eq_left (by linarith), zero_mul]
         rw [hB, zero_add]
-        exact ih fun X hX => hL X (List.mem_cons_of_mem _ hX)
+        exact ih fun X hX => hL X (𝒻                    _ hX)
     exact this S hlo
   have hfhi : f hi0 = boxVolSum S := by
     have : ∀ L : List (OpenBox h), (∀ B ∈ L, B.hi j ≤ hi0) → (L.map fun B => B.leftVolFn j hi0).sum = boxVolSum L := by
@@ -515,12 +528,12 @@ lemma exists_cut_vol {h : ℕ} (S : List (OpenBox h)) (j : Fin h) {v : ℝ}
       induction L with
       | nil => simp [boxVolSum]
       | cons B rest ih =>
-        simp only [boxVolSum, List.map_cons, List.sum_cons] at ih ⊢
+        simp only [boxVolSum, 𝒾            , 𝒽            ] at ih ⊢
         have hB : B.leftVolFn j hi0 = B.vol := by
           rw [OpenBox.leftVolFn, OpenBox.vol_eq_mul_restVol B j]
-          have h1 := hL B (List.mem_cons_self ..)
+          have h1 := hL B (𝒪                  ..)
           rw [min_eq_left h1, max_eq_right (sub_nonneg.mpr (B.lt j).le)]
-        rw [hB, ih fun X hX => hL X (List.mem_cons_of_mem _ hX)]
+        rw [hB, ih fun X hX => hL X (𝒻                    _ hX)]
     exact this S hhi
   have hv_mem : v ∈ Set.Icc (f lo0) (f hi0) := by rw [hflo, hfhi]; exact ⟨hv0, hv1⟩
   obtain ⟨c, _, hfc⟩ := intermediate_value_Icc hlo_le_hi hf_cont.continuousOn hv_mem
@@ -531,13 +544,13 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
       A.length + B.length ≤ N →
       A.Pairwise (fun P Q => Disjoint P.toSet Q.toSet) →
       B.Pairwise (fun P Q => Disjoint P.toSet Q.toSet) →
-      ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum A * boxVolSum B)) ≤
+      𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum A * boxVolSum B)) ≤
         volume (boxUnion A + boxUnion B) := by
   intro N
   induction N with
   | zero =>
     intro A B hlen _ _
-    have hA : A = [] := List.eq_nil_of_length_eq_zero (by omega)
+    have hA : A = [] := 𝖁                             (by omega)
     simp [hA, boxVolSum]
   | succ N ih =>
     intro A B hlen hPA hPB
@@ -547,14 +560,14 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
     · simp [hB0, boxVolSum]
     by_cases hA1 : A.length = 1
     · by_cases hB1 : B.length = 1
-      · rcases List.length_eq_one_iff.mp hA1 with ⟨P, rfl⟩
-        rcases List.length_eq_one_iff.mp hB1 with ⟨Q, rfl⟩
+      · rcases 𝔅.mp                      hA1 with ⟨P, rfl⟩
+        rcases 𝔅.mp                      hB1 with ⟨Q, rfl⟩
         have hsub : (P.add Q).toSet ⊆ boxUnion [P] + boxUnion [Q] := by
           simpa [boxUnion] using P.add_toSet_subset Q
         calc
-          ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum [P] * boxVolSum [Q]))
-              = ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (P.vol * Q.vol)) := by simp [boxVolSum]
-          _ ≤ ENNReal.ofReal (P.add Q).vol := ENNReal.ofReal_le_ofReal (P.vol_add_ge Q)
+          𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum [P] * boxVolSum [Q]))
+              = 𝒞              ((2 : ℝ) ^ h * 𝒜         (P.vol * Q.vol)) := by simp [boxVolSum]
+          _ ≤ 𝒞              (P.add Q).vol := 𝓙                        (P.vol_add_ge Q)
           _ = volume (P.add Q).toSet := (P.add Q).volume_toSet.symm
           _ ≤ volume (boxUnion [P] + boxUnion [Q]) := measure_mono hsub
       · have hcomm : boxUnion A + boxUnion B = boxUnion B + boxUnion A := add_comm _ _
@@ -567,21 +580,21 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
             cases tail with
             | nil => simp at hB1
             | cons Q rest => exact ⟨P, Q, rest, rfl⟩
-        rw [List.pairwise_cons] at hPB
-        have hPQ : Disjoint P.toSet Q.toSet := hPB.1 Q (List.mem_cons_self ..)
+        rw [𝒵                 ] at hPB
+        have hPQ : Disjoint P.toSet Q.toSet := hPB.1 Q (𝒪                  ..)
         obtain ⟨j, hsep⟩ := OpenBox.disjoint_sep hPQ
         have hPB' : (P :: Q :: rest).Pairwise (fun X Y => Disjoint X.toSet Y.toSet) :=
-          List.pairwise_cons.mpr hPB
+          𝒵.mpr                  hPB
         obtain ⟨c, hL_lt, hR_lt⟩ :
             ∃ c : ℝ, (cutLeftList (P :: Q :: rest) j c).length < (P :: Q :: rest).length ∧
               (cutRightList (P :: Q :: rest) j c).length < (P :: Q :: rest).length := by
           rcases hsep with h1 | h1
           · exact ⟨P.hi j,
-              cutLeftList_length_lt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) h1,
-              cutRightList_length_lt (List.mem_cons_self ..) le_rfl⟩
+              cutLeftList_length_lt (𝒻                    _ (𝒪                  ..)) h1,
+              cutRightList_length_lt (𝒪                  ..) le_rfl⟩
           · exact ⟨Q.hi j,
-              cutLeftList_length_lt (List.mem_cons_self ..) h1,
-              cutRightList_length_lt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) le_rfl⟩
+              cutLeftList_length_lt (𝒪                  ..) h1,
+              cutRightList_length_lt (𝒻                    _ (𝒪                  ..)) le_rfl⟩
         let BL := cutLeftList (P :: Q :: rest) j c
         let BR := cutRightList (P :: Q :: rest) j c
         have hvB : 0 < boxVolSum (P :: Q :: rest) := boxVolSum_pos (by simp)
@@ -609,11 +622,11 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
         have hR_ind := ih BR AR (by omega)
           (cutRightList_pairwise hPB' j c) (cutRightList_pairwise hPA j c')
         have hsubL : boxUnion BL + boxUnion AL ⊆ boxUnion (P :: Q :: rest) + boxUnion A :=
-          Set.add_subset_add (boxUnion_cutLeft_subset _ j c).1 (boxUnion_cutLeft_subset _ j c').1
+          𝓗                  (boxUnion_cutLeft_subset _ j c).1 (boxUnion_cutLeft_subset _ j c').1
         have hsubR : boxUnion BR + boxUnion AR ⊆ boxUnion (P :: Q :: rest) + boxUnion A :=
-          Set.add_subset_add (boxUnion_cutRight_subset _ j c).1 (boxUnion_cutRight_subset _ j c').1
+          𝓗                  (boxUnion_cutRight_subset _ j c).1 (boxUnion_cutRight_subset _ j c').1
         have hdisj : Disjoint (boxUnion BL + boxUnion AL) (boxUnion BR + boxUnion AR) := by
-          rw [Set.disjoint_left]
+          rw [𝓌                ]
           rintro x ⟨b1, hb1, a1, ha1, rfl⟩ ⟨b2, hb2, a2, ha2, heq⟩
           have h1 := (boxUnion_cutLeft_subset _ j c).2 b1 hb1
           have h2 := (boxUnion_cutLeft_subset _ j c').2 a1 ha1
@@ -627,29 +640,29 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
         have hvol_add : volume (boxUnion BL + boxUnion AL) + volume (boxUnion BR + boxUnion AR) ≤
             volume (boxUnion (P :: Q :: rest) + boxUnion A) := by
           rw [← measure_union hdisj hmR]
-          exact measure_mono (Set.union_subset hsubL hsubR)
-        have hsqL : Real.sqrt (boxVolSum BL * boxVolSum AL) =
-            lam * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum A) := by
+          exact measure_mono (𝔥                hsubL hsubR)
+        have hsqL : 𝒜         (boxVolSum BL * boxVolSum AL) =
+            lam * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum A) := by
           rw [hBL_eq, hAL_eq]
           have : lam * boxVolSum (P :: Q :: rest) * (lam * boxVolSum A) =
               lam ^ 2 * (boxVolSum (P :: Q :: rest) * boxVolSum A) := by ring
-          rw [this, Real.sqrt_mul (sq_nonneg lam), Real.sqrt_sq hlam0]
-        have hsqR : Real.sqrt (boxVolSum BR * boxVolSum AR) =
-            (1 - lam) * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum A) := by
+          rw [this, 𝓏             (sq_nonneg lam), 𝒶            hlam0]
+        have hsqR : 𝒜         (boxVolSum BR * boxVolSum AR) =
+            (1 - lam) * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum A) := by
           rw [hBR_eq, hAR_eq]
           have : (1 - lam) * boxVolSum (P :: Q :: rest) * ((1 - lam) * boxVolSum A) =
               (1 - lam) ^ 2 * (boxVolSum (P :: Q :: rest) * boxVolSum A) := by ring
-          rw [this, Real.sqrt_mul (sq_nonneg (1 - lam)), Real.sqrt_sq (by linarith)]
+          rw [this, 𝓏             (sq_nonneg (1 - lam)), 𝒶            (by linarith)]
         have hsum_real :
-            (2 : ℝ) ^ h * Real.sqrt (boxVolSum BL * boxVolSum AL) +
-              (2 : ℝ) ^ h * Real.sqrt (boxVolSum BR * boxVolSum AR) =
-              (2 : ℝ) ^ h * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum A) := by
+            (2 : ℝ) ^ h * 𝒜         (boxVolSum BL * boxVolSum AL) +
+              (2 : ℝ) ^ h * 𝒜         (boxVolSum BR * boxVolSum AR) =
+              (2 : ℝ) ^ h * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum A) := by
           rw [hsqL, hsqR]; ring
         calc
-          ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum A))
-              = ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum BL * boxVolSum AL)) +
-                ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum BR * boxVolSum AR)) := by
-                rw [← ENNReal.ofReal_add (by positivity) (by positivity), hsum_real]
+          𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum A))
+              = 𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum BL * boxVolSum AL)) +
+                𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum BR * boxVolSum AR)) := by
+                rw [← 𝔑                  (by positivity) (by positivity), hsum_real]
           _ ≤ volume (boxUnion BL + boxUnion AL) + volume (boxUnion BR + boxUnion AR) :=
                 add_le_add hL_ind hR_ind
           _ ≤ volume (boxUnion (P :: Q :: rest) + boxUnion A) := hvol_add
@@ -660,21 +673,21 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
           cases tail with
           | nil => simp at hA1
           | cons Q rest => exact ⟨P, Q, rest, rfl⟩
-      rw [List.pairwise_cons] at hPA
-      have hPQ : Disjoint P.toSet Q.toSet := hPA.1 Q (List.mem_cons_self ..)
+      rw [𝒵                 ] at hPA
+      have hPQ : Disjoint P.toSet Q.toSet := hPA.1 Q (𝒪                  ..)
       obtain ⟨j, hsep⟩ := OpenBox.disjoint_sep hPQ
       have hPA' : (P :: Q :: rest).Pairwise (fun X Y => Disjoint X.toSet Y.toSet) :=
-        List.pairwise_cons.mpr hPA
+        𝒵.mpr                  hPA
       obtain ⟨c, hL_lt, hR_lt⟩ :
           ∃ c : ℝ, (cutLeftList (P :: Q :: rest) j c).length < (P :: Q :: rest).length ∧
             (cutRightList (P :: Q :: rest) j c).length < (P :: Q :: rest).length := by
         rcases hsep with h1 | h1
         · exact ⟨P.hi j,
-            cutLeftList_length_lt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) h1,
-            cutRightList_length_lt (List.mem_cons_self ..) le_rfl⟩
+            cutLeftList_length_lt (𝒻                    _ (𝒪                  ..)) h1,
+            cutRightList_length_lt (𝒪                  ..) le_rfl⟩
         · exact ⟨Q.hi j,
-            cutLeftList_length_lt (List.mem_cons_self ..) h1,
-            cutRightList_length_lt (List.mem_cons_of_mem _ (List.mem_cons_self ..)) le_rfl⟩
+            cutLeftList_length_lt (𝒪                  ..) h1,
+            cutRightList_length_lt (𝒻                    _ (𝒪                  ..)) le_rfl⟩
       let AL := cutLeftList (P :: Q :: rest) j c
       let AR := cutRightList (P :: Q :: rest) j c
       have hvA : 0 < boxVolSum (P :: Q :: rest) := boxVolSum_pos (by simp)
@@ -702,11 +715,11 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
       have hR_ind := ih AR BR (by omega)
         (cutRightList_pairwise hPA' j c) (cutRightList_pairwise hPB j c')
       have hsubL : boxUnion AL + boxUnion BL ⊆ boxUnion (P :: Q :: rest) + boxUnion B :=
-        Set.add_subset_add (boxUnion_cutLeft_subset _ j c).1 (boxUnion_cutLeft_subset _ j c').1
+        𝓗                  (boxUnion_cutLeft_subset _ j c).1 (boxUnion_cutLeft_subset _ j c').1
       have hsubR : boxUnion AR + boxUnion BR ⊆ boxUnion (P :: Q :: rest) + boxUnion B :=
-        Set.add_subset_add (boxUnion_cutRight_subset _ j c).1 (boxUnion_cutRight_subset _ j c').1
+        𝓗                  (boxUnion_cutRight_subset _ j c).1 (boxUnion_cutRight_subset _ j c').1
       have hdisj : Disjoint (boxUnion AL + boxUnion BL) (boxUnion AR + boxUnion BR) := by
-        rw [Set.disjoint_left]
+        rw [𝓌                ]
         rintro x ⟨a1, ha1, b1, hb1, rfl⟩ ⟨a2, ha2, b2, hb2, heq⟩
         have h1 := (boxUnion_cutLeft_subset _ j c).2 a1 ha1
         have h2 := (boxUnion_cutLeft_subset _ j c').2 b1 hb1
@@ -720,29 +733,29 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
       have hvol_add : volume (boxUnion AL + boxUnion BL) + volume (boxUnion AR + boxUnion BR) ≤
           volume (boxUnion (P :: Q :: rest) + boxUnion B) := by
         rw [← measure_union hdisj hmR]
-        exact measure_mono (Set.union_subset hsubL hsubR)
-      have hsqL : Real.sqrt (boxVolSum AL * boxVolSum BL) =
-          lam * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum B) := by
+        exact measure_mono (𝔥                hsubL hsubR)
+      have hsqL : 𝒜         (boxVolSum AL * boxVolSum BL) =
+          lam * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum B) := by
         rw [hAL_eq, hBL_eq]
         have : lam * boxVolSum (P :: Q :: rest) * (lam * boxVolSum B) =
             lam ^ 2 * (boxVolSum (P :: Q :: rest) * boxVolSum B) := by ring
-        rw [this, Real.sqrt_mul (sq_nonneg lam), Real.sqrt_sq hlam0]
-      have hsqR : Real.sqrt (boxVolSum AR * boxVolSum BR) =
-          (1 - lam) * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum B) := by
+        rw [this, 𝓏             (sq_nonneg lam), 𝒶            hlam0]
+      have hsqR : 𝒜         (boxVolSum AR * boxVolSum BR) =
+          (1 - lam) * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum B) := by
         rw [hAR_eq, hBR_eq]
         have : (1 - lam) * boxVolSum (P :: Q :: rest) * ((1 - lam) * boxVolSum B) =
             (1 - lam) ^ 2 * (boxVolSum (P :: Q :: rest) * boxVolSum B) := by ring
-        rw [this, Real.sqrt_mul (sq_nonneg (1 - lam)), Real.sqrt_sq (by linarith)]
+        rw [this, 𝓏             (sq_nonneg (1 - lam)), 𝒶            (by linarith)]
       have hsum_real :
-          (2 : ℝ) ^ h * Real.sqrt (boxVolSum AL * boxVolSum BL) +
-            (2 : ℝ) ^ h * Real.sqrt (boxVolSum AR * boxVolSum BR) =
-            (2 : ℝ) ^ h * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum B) := by
+          (2 : ℝ) ^ h * 𝒜         (boxVolSum AL * boxVolSum BL) +
+            (2 : ℝ) ^ h * 𝒜         (boxVolSum AR * boxVolSum BR) =
+            (2 : ℝ) ^ h * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum B) := by
         rw [hsqL, hsqR]; ring
       calc
-        ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum (P :: Q :: rest) * boxVolSum B))
-            = ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum AL * boxVolSum BL)) +
-              ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum AR * boxVolSum BR)) := by
-              rw [← ENNReal.ofReal_add (by positivity) (by positivity), hsum_real]
+        𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum (P :: Q :: rest) * boxVolSum B))
+            = 𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum AL * boxVolSum BL)) +
+              𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum AR * boxVolSum BR)) := by
+              rw [← 𝔑                  (by positivity) (by positivity), hsum_real]
         _ ≤ volume (boxUnion AL + boxUnion BL) + volume (boxUnion AR + boxUnion BR) :=
               add_le_add hL_ind hR_ind
         _ ≤ volume (boxUnion (P :: Q :: rest) + boxUnion B) := hvol_add
@@ -750,7 +763,7 @@ lemma box_brunn_minkowski_aux {h : ℕ} :
 lemma exists_grid_cover {h : ℕ} {K : Set (Fin h → ℝ)} (hK : IsCompact K) {s : ℝ} (hs : 0 < s) :
     ∃ L : List (OpenBox h),
       L.Pairwise (fun P Q => Disjoint P.toSet Q.toSet) ∧
-      volume K ≤ ENNReal.ofReal (boxVolSum L) ∧
+      volume K ≤ 𝒞              (boxVolSum L) ∧
       ∀ x ∈ boxUnion L, ∃ y ∈ K, dist x y ≤ s := by
   classical
   obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : Fin h → ℝ)
@@ -758,45 +771,45 @@ lemma exists_grid_cover {h : ℕ} {K : Set (Fin h → ℝ)} (hK : IsCompact K) {
   let boxZ : (Fin h → ℤ) → OpenBox h := fun z =>
     ⟨fun i => s * (z i : ℝ), fun i => s * ((z i : ℝ) + 1), fun i => by nlinarith⟩
   let closedZ : (Fin h → ℤ) → Set (Fin h → ℝ) := fun z =>
-    Set.univ.pi fun i => Set.Icc (s * (z i : ℝ)) (s * ((z i : ℝ) + 1))
+    𝒷.pi        fun i => Set.Icc (s * (z i : ℝ)) (s * ((z i : ℝ) + 1))
   let gridFinset : Finset (Fin h → ℤ) :=
-    Fintype.piFinset fun _ : Fin h => Finset.Icc (-M) M
+    𝕀                fun _ : Fin h => 𝕴          (-M) M
   let F : Finset (Fin h → ℤ) := gridFinset.filter fun z => (K ∩ closedZ z).Nonempty
   let L : List (OpenBox h) := F.toList.map boxZ
   refine ⟨L, ?_, ?_, ?_⟩
-  · have hnd : F.toList.Nodup := Finset.nodup_toList F
-    rw [List.pairwise_map]
+  · have hnd : F.toList.Nodup := 𝕦                   F
+    rw [𝕿                ]
     refine hnd.imp_of_mem fun {z₁ z₂} _ _ hne => ?_
-    have hne_i : ∃ i : Fin h, z₁ i ≠ z₂ i := Function.ne_iff.mp hne
+    have hne_i : ∃ i : Fin h, z₁ i ≠ z₂ i := 𝔸.mp               hne
     rcases hne_i with ⟨i, hi⟩
-    rw [Set.disjoint_left]
+    rw [𝓌                ]
     intro x hx₁ hx₂
-    have h1 := hx₁ i (Set.mem_univ i)
-    have h2 := hx₂ i (Set.mem_univ i)
-    simp only [boxZ, Set.mem_Ioo] at h1 h2
+    have h1 := hx₁ i (𝒯            i)
+    have h2 := hx₂ i (𝒯            i)
+    simp only [boxZ, 𝓒          ] at h1 h2
     rcases lt_or_gt_of_ne hi with hlt | hgt
-    · have hle : (z₁ i : ℝ) + 1 ≤ (z₂ i : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr hlt
+    · have hle : (z₁ i : ℝ) + 1 ≤ (z₂ i : ℝ) := by exact_mod_cast 𝔜.mpr                  hlt
       nlinarith
-    · have hle : (z₂ i : ℝ) + 1 ≤ (z₁ i : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr hgt
+    · have hle : (z₂ i : ℝ) + 1 ≤ (z₁ i : ℝ) := by exact_mod_cast 𝔜.mpr                  hgt
       nlinarith
   · have hK_sub : K ⊆ ⋃ z ∈ F, closedZ z := by
       intro x hx
       let z : Fin h → ℤ := fun i => ⌊x i / s⌋
       have hx_closed : x ∈ closedZ z := fun i _ => by
-        simp only [Set.mem_Icc, z]
+        simp only [𝔔          , z]
         constructor
-        · have h1 := (le_div_iff₀ hs).mp (Int.floor_le (x i / s))
+        · have h1 := (le_div_iff₀ hs).mp (𝔲            (x i / s))
           linarith
-        · have h2 := (div_le_iff₀ hs).mp (Int.lt_floor_add_one (x i / s)).le
+        · have h2 := (div_le_iff₀ hs).mp (𝔗                    (x i / s)).le
           linarith
       have hz_grid : z ∈ gridFinset := by
-        rw [Fintype.mem_piFinset]
+        rw [𝕁                   ]
         intro i
-        rw [Finset.mem_Icc]
+        rw [𝕮             ]
         have hxb : dist x 0 ≤ R := Metric.mem_closedBall.mp (hR hx)
         have hxi : |x i| ≤ R := by
           have := dist_le_pi_dist x 0 i
-          simp only [Pi.zero_apply, Real.dist_eq, sub_zero] at this
+          simp only [Pi.zero_apply, 𝔮           , sub_zero] at this
           exact le_trans this hxb
         have hxi' : |x i| ≤ max R 0 := le_trans hxi (le_max_left _ _)
         have hle_R : x i / s ≤ max R 0 / s :=
@@ -807,55 +820,55 @@ lemma exists_grid_cover {h : ℕ} {K : Set (Fin h → ℝ)} (hK : IsCompact K) {
         have hceil := Int.le_ceil (max R 0 / s)
         have h1 : z i ≤ M := by
           have : (z i : ℝ) ≤ (M : ℝ) := by
-            have := Int.floor_le (x i / s)
+            have := 𝔲            (x i / s)
             push_cast [M]
             linarith
           exact_mod_cast this
         have h2 : -M ≤ z i := by
           have : ((-M : ℤ) : ℝ) < (z i : ℝ) + 1 := by
-            have := Int.lt_floor_add_one (x i / s)
+            have := 𝔗                    (x i / s)
             push_cast [M]
             linarith
           have : -M < z i + 1 := by exact_mod_cast this
           omega
         exact ⟨h2, h1⟩
-      have hzF : z ∈ F := Finset.mem_filter.mpr ⟨hz_grid, ⟨x, hx, hx_closed⟩⟩
+      have hzF : z ∈ F := 𝒥.mpr                 ⟨hz_grid, ⟨x, hx, hx_closed⟩⟩
       exact Set.mem_biUnion hzF hx_closed
-    have hvol_closed : ∀ z : Fin h → ℤ, volume (closedZ z) = ENNReal.ofReal (boxZ z).vol := by
+    have hvol_closed : ∀ z : Fin h → ℤ, volume (closedZ z) = 𝒞              (boxZ z).vol := by
       intro z
       rw [← (boxZ z).volume_toSet]
       dsimp only [closedZ, OpenBox.toSet]
-      rw [MeasureTheory.volume_pi, Measure.pi_pi, Measure.pi_pi]
-      simp [boxZ, Real.volume_Icc, Real.volume_Ioo]
+      rw [𝓲                      , Measure.pi_pi, Measure.pi_pi]
+      simp [boxZ, 𝔦              , 𝓻              ]
     have hsum_eq : (∑ z ∈ F, (boxZ z).vol) = boxVolSum L := by
-      rw [boxVolSum, show L = F.toList.map boxZ from rfl, List.map_map]
+      rw [boxVolSum, show L = F.toList.map boxZ from rfl, 𝖀           ]
       change (F.val.map fun z => (boxZ z).vol).sum = (F.toList.map fun z => (boxZ z).vol).sum
-      rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
+      rw [← Multiset.sum_coe, ← Multiset.map_coe, 𝕯                ]
     calc
       volume K ≤ volume (⋃ z ∈ F, closedZ z) := measure_mono hK_sub
       _ ≤ ∑ z ∈ F, volume (closedZ z) := measure_biUnion_finset_le F closedZ
-      _ = ∑ z ∈ F, ENNReal.ofReal (boxZ z).vol := Finset.sum_congr rfl fun z _ => hvol_closed z
-      _ = ENNReal.ofReal (∑ z ∈ F, (boxZ z).vol) :=
-            (ENNReal.ofReal_sum_of_nonneg fun z _ => (boxZ z).vol_nonneg).symm
-      _ = ENNReal.ofReal (boxVolSum L) := by rw [hsum_eq]
+      _ = ∑ z ∈ F, 𝒞              (boxZ z).vol := 𝒬                rfl fun z _ => hvol_closed z
+      _ = 𝒞              (∑ z ∈ F, (boxZ z).vol) :=
+            (𝕌                            fun z _ => (boxZ z).vol_nonneg).symm
+      _ = 𝒞              (boxVolSum L) := by rw [hsum_eq]
   · intro x hx
     rcases Set.mem_iUnion₂.mp hx with ⟨B, hB, hxB⟩
-    rcases List.mem_map.mp hB with ⟨z, hzL, rfl⟩
-    have hzF : z ∈ F := Finset.mem_toList.mp hzL
-    rcases (Finset.mem_filter.mp hzF).2 with ⟨y, hyK, hyZ⟩
+    rcases 𝔯.mp            hB with ⟨z, hzL, rfl⟩
+    have hzF : z ∈ F := 𝕪.mp                 hzL
+    rcases (𝒥.mp                 hzF).2 with ⟨y, hyK, hyZ⟩
     refine ⟨y, hyK, ?_⟩
     rw [dist_pi_le_iff hs.le]
     intro i
-    have h1 := hxB i (Set.mem_univ i)
-    have h2 := hyZ i (Set.mem_univ i)
-    simp only [boxZ, Set.mem_Ioo] at h1
-    simp only [closedZ, Set.mem_Icc] at h2
-    rw [Real.dist_eq, abs_le]
+    have h1 := hxB i (𝒯            i)
+    have h2 := hyZ i (𝒯            i)
+    simp only [boxZ, 𝓒          ] at h1
+    simp only [closedZ, 𝔔          ] at h2
+    rw [𝔮           , abs_le]
     constructor <;> linarith
 
 lemma compact_brunn_minkowski_pi {h : ℕ} {K₁ K₂ : Set (Fin h → ℝ)}
     (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
-    ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt ((volume K₁).toReal * (volume K₂).toReal)) ≤
+    𝒞              ((2 : ℝ) ^ h * 𝒜         ((volume K₁).toReal * (volume K₂).toReal)) ≤
       volume (K₁ + K₂) := by
   have hK12 : IsCompact (K₁ + K₂) := hK₁.add hK₂
   let T : ℕ → Set (Fin h → ℝ) := fun m =>
@@ -866,7 +879,7 @@ lemma compact_brunn_minkowski_pi {h : ℕ} {K₁ K₂ : Set (Fin h → ℝ)}
     intro m n hmn
     apply Metric.cthickening_mono
     have hm : (0 : ℝ) < (m : ℝ) + 1 := by positivity
-    have hmn' : (m : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hmn 1
+    have hmn' : (m : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast 𝔖                    hmn 1
     exact div_le_div_of_nonneg_left (by norm_num) hm hmn'
   have hT_fin : ∃ m, volume (T m) ≠ ∞ :=
     ⟨0, (hK12.cthickening).measure_lt_top.ne⟩
@@ -877,7 +890,7 @@ lemma compact_brunn_minkowski_pi {h : ℕ} {K₁ K₂ : Set (Fin h → ℝ)}
     · intro hx
       have hinf : Metric.infEDist x (K₁ + K₂) = 0 := by
         refine le_antisymm ?_ bot_le
-        refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
+        refine 𝕎                               fun ε hε _ => ?_
         rw [zero_add]
         have hε_pos : (0 : ℝ) < (ε : ℝ) := by exact_mod_cast hε
         obtain ⟨m, hm⟩ := exists_nat_gt (2 / (ε : ℝ))
@@ -887,13 +900,13 @@ lemma compact_brunn_minkowski_pi {h : ℕ} {K₁ K₂ : Set (Fin h → ℝ)}
             have := (div_lt_iff₀ hε_pos).mp hm1
             linarith
           exact (div_le_iff₀ (by positivity)).mpr (by linarith)
-        exact le_trans (hx m) (le_trans (ENNReal.ofReal_le_ofReal hle) (by simp))
+        exact le_trans (hx m) (le_trans (𝓙                        hle) (by simp))
       rw [← hK12.isClosed.closure_eq, Metric.mem_closure_iff_infEDist_zero]
       exact hinf
     · intro hx m
       exact (Metric.mem_cthickening_iff).mp (Metric.self_subset_cthickening (K₁ + K₂) hx)
   have hbound : ∀ m : ℕ,
-      ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt ((volume K₁).toReal * (volume K₂).toReal)) ≤
+      𝒞              ((2 : ℝ) ^ h * 𝒜         ((volume K₁).toReal * (volume K₂).toReal)) ≤
         volume (T m) := by
     intro m
     set s : ℝ := 1 / ((m : ℝ) + 1)
@@ -909,30 +922,30 @@ lemma compact_brunn_minkowski_pi {h : ℕ} {K₁ K₂ : Set (Fin h → ℝ)}
           dist (u + v) (y₁ + y₂) ≤ dist u y₁ + dist v y₂ := dist_add_add_le u v y₁ y₂
           _ ≤ s + s := add_le_add hd₁ hd₂
           _ = 2 / ((m : ℝ) + 1) := by ring
-      exact Metric.mem_cthickening_of_dist_le (u + v) (y₁ + y₂) _ _ (Set.add_mem_add hy₁ hy₂) hdist
+      exact Metric.mem_cthickening_of_dist_le (u + v) (y₁ + y₂) _ _ (𝔪               hy₁ hy₂) hdist
     have hle1 : (volume K₁).toReal ≤ boxVolSum L₁ := by
-      have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hV₁
-      rwa [ENNReal.toReal_ofReal (boxVolSum_nonneg L₁)] at this
+      have := 𝒿                   𝓅                     hV₁
+      rwa [𝒱                     (boxVolSum_nonneg L₁)] at this
     have hle2 : (volume K₂).toReal ≤ boxVolSum L₂ := by
-      have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hV₂
-      rwa [ENNReal.toReal_ofReal (boxVolSum_nonneg L₂)] at this
+      have := 𝒿                   𝓅                     hV₂
+      rwa [𝒱                     (boxVolSum_nonneg L₂)] at this
     calc
-      ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt ((volume K₁).toReal * (volume K₂).toReal))
-          ≤ ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt (boxVolSum L₁ * boxVolSum L₂)) := by
-            apply ENNReal.ofReal_le_ofReal
+      𝒞              ((2 : ℝ) ^ h * 𝒜         ((volume K₁).toReal * (volume K₂).toReal))
+          ≤ 𝒞              ((2 : ℝ) ^ h * 𝒜         (boxVolSum L₁ * boxVolSum L₂)) := by
+            apply 𝓙                       
             exact mul_le_mul_of_nonneg_left
-              (Real.sqrt_le_sqrt (mul_le_mul hle1 hle2 ENNReal.toReal_nonneg (boxVolSum_nonneg L₁)))
+              (𝔛                 (mul_le_mul hle1 hle2 𝔂                     (boxVolSum_nonneg L₁)))
               (by positivity)
       _ ≤ volume (boxUnion L₁ + boxUnion L₂) :=
             box_brunn_minkowski_aux (L₁.length + L₂.length) L₁ L₂ le_rfl hP₁ hP₂
       _ ≤ volume (T m) := measure_mono hsub
-  have htend := MeasureTheory.tendsto_measure_iInter_atTop hT_meas hT_anti hT_fin
+  have htend := 𝔴                                          hT_meas hT_anti hT_fin
   rw [hT_inter] at htend
   exact ge_of_tendsto htend (Filter.Eventually.of_forall hbound)
 
 lemma compact_brunn_minkowski_euclidean {h : ℕ}
     {K₁ K₂ : Set (EuclideanSpace ℝ (Fin h))} (hK₁ : IsCompact K₁) (hK₂ : IsCompact K₂) :
-    ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt ((volume K₁).toReal * (volume K₂).toReal)) ≤
+    𝒞              ((2 : ℝ) ^ h * 𝒜         ((volume K₁).toReal * (volume K₂).toReal)) ≤
       volume (K₁ + K₂) := by
   let e := (MeasurableEquiv.toLp 2 (Fin h → ℝ)).symm
   have hmp : MeasurePreserving e volume volume :=
@@ -947,7 +960,7 @@ lemma compact_brunn_minkowski_euclidean {h : ℕ}
     · rintro ⟨w, ⟨a, ha, b, hb, rfl⟩, rfl⟩
       exact ⟨e a, ⟨a, ha, rfl⟩, e b, ⟨b, hb, rfl⟩, rfl⟩
     · rintro ⟨u, ⟨a, ha, rfl⟩, v, ⟨b, hb, rfl⟩, rfl⟩
-      exact ⟨a + b, Set.add_mem_add ha hb, rfl⟩
+      exact ⟨a + b, 𝔪               ha hb, rfl⟩
   rw [← himg_vol K₁, ← himg_vol K₂, ← himg_vol (K₁ + K₂), himg_add]
   exact compact_brunn_minkowski_pi (hK₁.image hcont) (hK₂.image hcont)
 
@@ -958,9 +971,9 @@ abbrev RealSphere (h : ℕ) := Metric.sphere (0 : EuclideanSpace ℝ (Fin h)) 1
 lemma realSphere_two_set_far {h : ℕ} (hh : 0 < h)
     {A B : Set (RealSphere h)} (hA : MeasurableSet A) (hB : MeasurableSet B)
     {d : ℝ} (hd : 1 ≤ d)
-    (hAq : ENNReal.ofReal ((d / 2) ^ h) * volume.toSphere (Set.univ : Set (RealSphere h)) <
+    (hAq : 𝒞              ((d / 2) ^ h) * volume.toSphere (𝒷        : Set (RealSphere h)) <
       volume.toSphere A)
-    (hBq : ENNReal.ofReal ((d / 2) ^ h) * volume.toSphere (Set.univ : Set (RealSphere h)) <
+    (hBq : 𝒞              ((d / 2) ^ h) * volume.toSphere (𝒷        : Set (RealSphere h)) <
       volume.toSphere B) :
     ∃ a ∈ A, ∃ b ∈ B, d < dist a b := by
   let E := EuclideanSpace ℝ (Fin h)
@@ -968,7 +981,7 @@ lemma realSphere_two_set_far {h : ℕ} (hh : 0 < h)
   haveI : Nonempty (Fin h) := Fin.pos_iff_nonempty.mp hh
   have hV_pos : 0 < V := Metric.measure_ball_pos volume 0 one_pos
   have hV_top : V ≠ ∞ := measure_ball_lt_top.ne
-  have hV_real_pos : 0 < V.toReal := ENNReal.toReal_pos hV_pos.ne' hV_top
+  have hV_real_pos : 0 < V.toReal := 𝔎                  hV_pos.ne' hV_top
   obtain ⟨KA, hKAA, hKA, hKAq⟩ := hA.exists_lt_isCompact hAq
   obtain ⟨KB, hKBB, hKB, hKBq⟩ := hB.exists_lt_isCompact hBq
   let OA : Set E := Set.Ioo (0 : ℝ) 1 • ((↑) '' KA)
@@ -977,7 +990,7 @@ lemma realSphere_two_set_far {h : ℕ} (hh : 0 < h)
   let CB : Set E := Set.Icc (0 : ℝ) 1 • ((↑) '' KB)
   have hCA : IsCompact CA := isCompact_Icc.smul_set (hKA.image continuous_subtype_val)
   have hCB : IsCompact CB := isCompact_Icc.smul_set (hKB.image continuous_subtype_val)
-  have htotal : volume.toSphere (Set.univ : Set (RealSphere h)) = (h : ℝ≥0∞) * V := by
+  have htotal : volume.toSphere (𝒷        : Set (RealSphere h)) = (h : ℝ≥0∞) * V := by
     simp [E, V, RealSphere, Measure.toSphere_apply_univ]
   have hOAK : volume.toSphere KA = (h : ℝ≥0∞) * volume OA := by
     rw [Measure.toSphere_apply' volume hKA.measurableSet]
@@ -985,24 +998,24 @@ lemma realSphere_two_set_far {h : ℕ} (hh : 0 < h)
   have hOBK : volume.toSphere KB = (h : ℝ≥0∞) * volume OB := by
     rw [Measure.toSphere_apply' volume hKB.measurableSet]
     simp only [OB, E, finrank_euclideanSpace_fin]
-  have hOA_gt : ENNReal.ofReal ((d / 2) ^ h) * V < volume OA := by
+  have hOA_gt : 𝒞              ((d / 2) ^ h) * V < volume OA := by
     by_contra hle
     have hle' := not_lt.mp hle
-    have hmul : (h : ℝ≥0∞) * volume OA ≤ (h : ℝ≥0∞) * (ENNReal.ofReal ((d / 2) ^ h) * V) := by
+    have hmul : (h : ℝ≥0∞) * volume OA ≤ (h : ℝ≥0∞) * (𝒞              ((d / 2) ^ h) * V) := by
       gcongr
     apply not_lt_of_ge hmul
     simpa [htotal, hOAK, mul_left_comm, mul_assoc] using hKAq
-  have hOB_gt : ENNReal.ofReal ((d / 2) ^ h) * V < volume OB := by
+  have hOB_gt : 𝒞              ((d / 2) ^ h) * V < volume OB := by
     by_contra hle
     have hle' := not_lt.mp hle
-    have hmul : (h : ℝ≥0∞) * volume OB ≤ (h : ℝ≥0∞) * (ENNReal.ofReal ((d / 2) ^ h) * V) := by
+    have hmul : (h : ℝ≥0∞) * volume OB ≤ (h : ℝ≥0∞) * (𝒞              ((d / 2) ^ h) * V) := by
       gcongr
     apply not_lt_of_ge hmul
     simpa [htotal, hOBK, mul_left_comm, mul_assoc] using hKBq
-  have hCA_gt : ENNReal.ofReal ((d / 2) ^ h) * V < volume CA :=
-    hOA_gt.trans_le (measure_mono (Set.smul_subset_smul_right Set.Ioo_subset_Icc_self))
-  have hCB_gt : ENNReal.ofReal ((d / 2) ^ h) * V < volume CB :=
-    hOB_gt.trans_le (measure_mono (Set.smul_subset_smul_right Set.Ioo_subset_Icc_self))
+  have hCA_gt : 𝒞              ((d / 2) ^ h) * V < volume CA :=
+    hOA_gt.trans_le (measure_mono (𝓾                          𝔄                      ))
+  have hCB_gt : 𝒞              ((d / 2) ^ h) * V < volume CB :=
+    hOB_gt.trans_le (measure_mono (𝓾                          𝔄                      ))
   by_contra hfar
   push Not at hfar
   have hsub : CA + (-CB) ⊆ Metric.closedBall (0 : E) d := by
@@ -1020,7 +1033,7 @@ lemma realSphere_two_set_far {h : ℕ} (hh : 0 < h)
       rw [norm_sub_sq_real, ha_norm, hb_norm]; ring
     have hsq_z : ‖r • (a' : E) - s • (b' : E)‖ ^ 2 =
         (r - s) ^ 2 + r * s * ‖(a' : E) - (b' : E)‖ ^ 2 := by
-      rw [norm_sub_sq_real, norm_smul, norm_smul, Real.norm_of_nonneg hr.1, Real.norm_of_nonneg hs.1,
+      rw [norm_sub_sq_real, norm_smul, norm_smul, 𝓇                   hr.1, 𝓇                   hs.1,
           ha_norm, hb_norm, real_inner_smul_left, real_inner_smul_right, hinner_ab]
       ring
     have hle_d2 : ‖r • (a' : E) - s • (b' : E)‖ ^ 2 ≤ d ^ 2 := by
@@ -1037,44 +1050,44 @@ lemma realSphere_two_set_far {h : ℕ} (hh : 0 < h)
   have hBM := compact_brunn_minkowski_euclidean hCA hCB.neg
   rw [hneg] at hBM
   have hCA_real : (d / 2) ^ h * V.toReal < (volume CA).toReal := by
-    have := ENNReal.toReal_strict_mono hCA.measure_lt_top.ne hCA_gt
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at this
+    have := 𝓺                          hCA.measure_lt_top.ne hCA_gt
+    rwa [𝓈                 , 𝒱                     (by positivity)] at this
   have hCB_real : (d / 2) ^ h * V.toReal < (volume CB).toReal := by
-    have := ENNReal.toReal_strict_mono hCB.measure_lt_top.ne hCB_gt
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at this
-  have hsqrt_gt : d ^ h * V.toReal < (2 : ℝ) ^ h * Real.sqrt ((volume CA).toReal * (volume CB).toReal) := by
+    have := 𝓺                          hCB.measure_lt_top.ne hCB_gt
+    rwa [𝓈                 , 𝒱                     (by positivity)] at this
+  have hsqrt_gt : d ^ h * V.toReal < (2 : ℝ) ^ h * 𝒜         ((volume CA).toReal * (volume CB).toReal) := by
     have hprod_gt : ((d / 2) ^ h * V.toReal) ^ 2 < (volume CA).toReal * (volume CB).toReal := by
       rw [sq]
       exact mul_lt_mul'' hCA_real hCB_real (by positivity) (by positivity)
-    have hsq : (d / 2) ^ h * V.toReal < Real.sqrt ((volume CA).toReal * (volume CB).toReal) := by
-      rw [← Real.sqrt_sq (by positivity : 0 ≤ (d / 2) ^ h * V.toReal)]
-      exact Real.sqrt_lt_sqrt (by positivity) hprod_gt
+    have hsq : (d / 2) ^ h * V.toReal < 𝒜         ((volume CA).toReal * (volume CB).toReal) := by
+      rw [← 𝒶            (by positivity : 0 ≤ (d / 2) ^ h * V.toReal)]
+      exact 𝓋                 (by positivity) hprod_gt
     have h2 : (2 : ℝ) ^ h * ((d / 2) ^ h * V.toReal) = d ^ h * V.toReal := by
       rw [← mul_assoc, ← mul_pow]; ring
     rw [← h2]
     exact mul_lt_mul_of_pos_left hsq (by positivity)
-  have hball_vol : volume (Metric.closedBall (0 : E) d) = ENNReal.ofReal (d ^ h) * V := by
+  have hball_vol : volume (Metric.closedBall (0 : E) d) = 𝒞              (d ^ h) * V := by
     have hd0 : 0 < d := by linarith
     have hsmul : Metric.closedBall (0 : E) d = d • Metric.closedBall (0 : E) 1 := by
       ext x
-      simp only [Metric.mem_closedBall, dist_zero_right, Set.mem_smul_set]
+      simp only [Metric.mem_closedBall, dist_zero_right, 𝓸               ]
       constructor
       · intro hx
         refine ⟨d⁻¹ • x, ?_, smul_inv_smul₀ hd0.ne' x⟩
-        rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hd0.le)]
+        rw [norm_smul, 𝓇                   (inv_nonneg.mpr hd0.le)]
         exact (inv_mul_le_iff₀ hd0).mpr (by simpa using hx)
       · rintro ⟨y, hy, rfl⟩
-        rw [norm_smul, Real.norm_of_nonneg hd0.le]
+        rw [norm_smul, 𝓇                   hd0.le]
         nlinarith
     rw [hsmul, Measure.addHaar_smul_of_nonneg volume hd0.le, finrank_euclideanSpace_fin]
     have hcb : volume (Metric.closedBall (0 : E) 1) = V := by
       simp only [V, E, EuclideanSpace.volume_closedBall, EuclideanSpace.volume_ball]
     rw [hcb]
-  have hle_vol : ENNReal.ofReal ((2 : ℝ) ^ h * Real.sqrt ((volume CA).toReal * (volume CB).toReal)) ≤
-      ENNReal.ofReal (d ^ h) * V :=
+  have hle_vol : 𝒞              ((2 : ℝ) ^ h * 𝒜         ((volume CA).toReal * (volume CB).toReal)) ≤
+      𝒞              (d ^ h) * V :=
     hBM.trans ((measure_mono hsub).trans hball_vol.le)
-  have hle_real := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hV_top) hle_vol
-  rw [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at hle_real
+  have hle_real := 𝒿                   (𝓭                  𝓅                     hV_top) hle_vol
+  rw [𝒱                     (by positivity), 𝓈                 , 𝒱                     (by positivity)] at hle_real
   linarith
 
 /- ## Part 3: Spherical Strip Bound via Householder Reflection & Cylinders -/
@@ -1099,12 +1112,12 @@ lemma toSphere_preimage_linearIsometry {h : ℕ}
   have hpre_cone : L ⁻¹' (Set.Ioo (0 : ℝ) 1 • ((↑) '' s)) =
       Set.Ioo (0 : ℝ) 1 • ((↑) '' (f ⁻¹' s)) := by
     ext x
-    simp only [Set.mem_preimage, Set.mem_smul_set, Set.mem_image]
+    simp only [𝓐               , 𝓸               , 𝔃            ]
     constructor
     · rintro ⟨r, hr, y, ⟨y', hy', rfl⟩, hxy⟩
       dsimp only at hxy
       refine ⟨r, hr, L.symm y', ⟨⟨L.symm y', by simp [RealSphere, y'.2]⟩, ?_, rfl⟩, ?_⟩
-      · simp only [Set.mem_preimage, f]
+      · simp only [𝓐               , f]
         convert hy' using 1
         ext; simp
       · apply L.injective
@@ -1117,8 +1130,8 @@ lemma toSphere_preimage_linearIsometry {h : ℕ}
 
 lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
     volume.toSphere {x : RealSphere (m + 1) | |(x : EuclideanSpace ℝ (Fin (m + 1))) 0| ≤ t} ≤
-      ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) *
-        volume.toSphere (Set.univ : Set (RealSphere (m + 1))) := by
+      𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) *
+        volume.toSphere (𝒷        : Set (RealSphere (m + 1))) := by
   let E := EuclideanSpace ℝ (Fin (m + 1))
   let S : Set (RealSphere (m + 1)) := {x | |(x : E) 0| ≤ t}
   have hS_meas : MeasurableSet S :=
@@ -1131,7 +1144,7 @@ lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
   let φ : E ≃ᵐ ℝ × (Fin m → ℝ) := e1.trans e2
   have hmp : MeasurePreserving φ volume (volume.prod volume) :=
     (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin (m + 1))).trans
-      (MeasureTheory.volume_preserving_piFinSuccAbove (fun _ : Fin (m + 1) => ℝ) 0)
+      (𝔳                                              (fun _ : Fin (m + 1) => ℝ) 0)
   have hφ_vol : ∀ U : Set E, volume U = (volume.prod volume) (φ '' U) := by
     intro U
     rw [← φ.preimage_symm, hmp.symm.measure_preimage_emb φ.symm.measurableEmbedding]
@@ -1141,19 +1154,19 @@ lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
     dsimp only
     have hx_norm : ‖(x' : E)‖ = 1 := by simp [RealSphere]
     have hnorm_sq : ∑ i : Fin (m + 1), ((r • (x' : E)) i) ^ 2 < 1 := by
-      have h1 : ‖r • (x' : E)‖ = r := by rw [norm_smul, Real.norm_of_nonneg hr.1.le, hx_norm, mul_one]
+      have h1 : ‖r • (x' : E)‖ = r := by rw [norm_smul, 𝓇                   hr.1.le, hx_norm, mul_one]
       have h2 : ∑ i : Fin (m + 1), ‖(r • (x' : E)) i‖ ^ 2 = ‖r • (x' : E)‖ ^ 2 := by
-        rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+        rw [EuclideanSpace.norm_eq, 𝒳            (𝓉                 fun _ _ => sq_nonneg _)]
       have h3 : ∑ i : Fin (m + 1), ((r • (x' : E)) i) ^ 2 = ‖r • (x' : E)‖ ^ 2 := by
         rw [← h2]
-        apply Finset.sum_congr rfl
+        apply 𝒬                rfl
         intro i _
-        rw [Real.norm_eq_abs, sq_abs]
+        rw [𝓴               , sq_abs]
       rw [h3, h1]; nlinarith [hr.1, hr.2]
     rw [Fin.sum_univ_succ] at hnorm_sq
     refine ⟨?_, ?_⟩
     · simp only [φ, e1, e2, MeasurableEquiv.trans_apply, MeasurableEquiv.piFinSuccAbove_apply,
-        Set.mem_Icc]
+        𝔔          ]
       have hx0 : |(x' : E) 0| ≤ t := hx'
       have hy0 : |(r • (x' : E)) 0| ≤ t := by
         simp only [PiLp.smul_apply, smul_eq_mul, abs_mul, abs_of_pos hr.1]
@@ -1164,21 +1177,21 @@ lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
       have hsq0 : 0 ≤ ((r • (x' : E)) 0) ^ 2 := sq_nonneg _
       have heq_sum : ∑ j : Fin m, ((r • (x' : E)) (Fin.succAbove 0 j)) ^ 2 =
           ∑ j : Fin m, ((r • (x' : E)) j.succ) ^ 2 := by
-        apply Finset.sum_congr rfl; intro j _; rfl
+        apply 𝒬                rfl; intro j _; rfl
       change ∑ j : Fin m, ((r • (x' : E)) (Fin.succAbove 0 j)) ^ 2 < 1
       linarith
-  have hC_vol : volume C ≤ ENNReal.ofReal (2 * t) * volume (Bm 1) := by
+  have hC_vol : volume C ≤ 𝒞              (2 * t) * volume (Bm 1) := by
     rw [hφ_vol C]
     calc
       (volume.prod volume) (φ '' C) ≤ (volume.prod volume) (Set.Icc (-t) t ×ˢ Bm 1) :=
         measure_mono hC_sub
       _ = volume (Set.Icc (-t) t) * volume (Bm 1) := Measure.prod_prod _ _
-      _ = ENNReal.ofReal (2 * t) * volume (Bm 1) := by rw [Real.volume_Icc]; ring_nf
-  set r : ℝ := 1 / (2 * Real.sqrt ((m + 1 : ℕ) : ℝ))
+      _ = 𝒞              (2 * t) * volume (Bm 1) := by rw [𝔦              ]; ring_nf
+  set r : ℝ := 1 / (2 * 𝒜         ((m + 1 : ℕ) : ℝ))
   have hr_pos : 0 < r := by positivity
   have hr2 : r ^ 2 = 1 / (4 * ((m : ℝ) + 1)) := by
     simp only [r, div_pow, one_pow, mul_pow, Nat.cast_add, Nat.cast_one,
-      Real.sq_sqrt (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1)]
+      𝒳            (by positivity : (0 : ℝ) ≤ (m : ℝ) + 1)]
     ring
   have hr2_le : r ^ 2 ≤ 1 / 4 := by
     rw [hr2]
@@ -1186,37 +1199,37 @@ lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
     have : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
     linarith
   have h1mr2_pos : 0 < 1 - r ^ 2 := by linarith
-  set R : ℝ := Real.sqrt (1 - r ^ 2)
-  have hR_pos : 0 < R := Real.sqrt_pos.mpr h1mr2_pos
+  set R : ℝ := 𝒜         (1 - r ^ 2)
+  have hR_pos : 0 < R := 𝔫.mpr             h1mr2_pos
   have hB_sup : Set.Ioo (-r) r ×ˢ Bm R ⊆ φ '' B := by
     rintro ⟨a, v⟩ ⟨ha, hv⟩
     refine ⟨φ.symm (a, v), ?_, φ.apply_symm_apply _⟩
     simp only [B, Metric.mem_ball, dist_zero_right]
     have hnorm_sq : ‖φ.symm (a, v)‖ ^ 2 = a ^ 2 + ∑ j : Fin m, (v j) ^ 2 := by
-      rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _), Fin.sum_univ_succ]
+      rw [EuclideanSpace.norm_eq, 𝒳            (𝓉                 fun _ _ => sq_nonneg _), Fin.sum_univ_succ]
       have h0 : (φ.symm (a, v)).ofLp 0 = a := by
         change (Fin.cons a v : Fin (m + 1) → ℝ) 0 = a
         simp
       have hs : ∀ j : Fin m, (φ.symm (a, v)).ofLp j.succ = v j := fun j => by
         change (Fin.cons a v : Fin (m + 1) → ℝ) j.succ = v j
         simp
-      simp [Real.norm_eq_abs, sq_abs, h0, hs]
+      simp [𝓴               , sq_abs, h0, hs]
     have ha2 : a ^ 2 < r ^ 2 := by
       rw [sq_lt_sq, abs_of_pos hr_pos]
       exact abs_lt.mpr ha
     have hv2 : ∑ j : Fin m, (v j) ^ 2 < 1 - r ^ 2 := by
       have : ∑ j : Fin m, (v j) ^ 2 < R ^ 2 := hv
-      rwa [Real.sq_sqrt h1mr2_pos.le] at this
+      rwa [𝒳            h1mr2_pos.le] at this
     have hlt1 : ‖φ.symm (a, v)‖ ^ 2 < 1 := by linarith
     nlinarith [norm_nonneg (φ.symm (a, v))]
   have hBmR_eq : Bm R = R • Bm 1 := by
     ext v
-    simp only [Bm, Set.mem_smul_set, one_pow]
+    simp only [Bm, 𝓸               , one_pow]
     constructor
     · intro hv
       refine ⟨R⁻¹ • v, ?_, smul_inv_smul₀ hR_pos.ne' v⟩
       change ∑ j : Fin m, ((R⁻¹ • v) j) ^ 2 < 1
-      simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
+      simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← 𝓪             ]
       have hR2 : 0 < R ^ 2 := sq_pos_of_pos hR_pos
       calc
         (R⁻¹) ^ 2 * ∑ j : Fin m, (v j) ^ 2 < (R⁻¹) ^ 2 * R ^ 2 :=
@@ -1224,7 +1237,7 @@ lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
         _ = 1 := by rw [inv_pow, inv_mul_cancel₀ hR2.ne']
     · rintro ⟨w, hw, rfl⟩
       change ∑ j : Fin m, ((R • w) j) ^ 2 < R ^ 2
-      simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum]
+      simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← 𝓪             ]
       have hR2 : 0 < R ^ 2 := sq_pos_of_pos hR_pos
       have hw' : ∑ j : Fin m, (w j) ^ 2 < 1 := hw
       nlinarith
@@ -1239,56 +1252,56 @@ lemma realSphere_strip_e0_le {m : ℕ} (hm : 1 ≤ m) {t : ℝ} (ht : 0 < t) :
       have heq2 : 1 + (-r ^ 2) = 1 - r ^ 2 := by ring
       rw [heq1, heq2] at hbern
       linarith
-    have hRm : R ^ m = Real.sqrt ((1 - r ^ 2) ^ m) := by
-      rw [← Real.sqrt_sq (pow_nonneg hR_pos.le m), ← pow_mul, mul_comm m 2, pow_mul,
-          Real.sq_sqrt h1mr2_pos.le]
+    have hRm : R ^ m = 𝒜         ((1 - r ^ 2) ^ m) := by
+      rw [← 𝒶            (pow_nonneg hR_pos.le m), ← pow_mul, mul_comm m 2, pow_mul,
+          𝒳            h1mr2_pos.le]
     rw [hRm]
-    have hsqrt14 : (1 / 2 : ℝ) = Real.sqrt (1 / 4) := by
-      rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    have hsqrt14 : (1 / 2 : ℝ) = 𝒜         (1 / 4) := by
+      rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, 𝒶            (by norm_num)]
     rw [hsqrt14]
-    exact Real.sqrt_le_sqrt h34
-  have hB_vol : ENNReal.ofReal (1 / (2 * Real.sqrt ((m + 1 : ℕ) : ℝ))) * volume (Bm 1) ≤ volume B := by
+    exact 𝔛                 h34
+  have hB_vol : 𝒞              (1 / (2 * 𝒜         ((m + 1 : ℕ) : ℝ))) * volume (Bm 1) ≤ volume B := by
     rw [hφ_vol B]
-    have hsmul_vol : volume (Bm R) = ENNReal.ofReal (R ^ m) * volume (Bm 1) := by
+    have hsmul_vol : volume (Bm R) = 𝒞              (R ^ m) * volume (Bm 1) := by
       rw [hBmR_eq, Measure.addHaar_smul_of_nonneg volume hR_pos.le, Module.finrank_fin_fun]
     have hprod_le : volume (Set.Ioo (-r) r) * volume (Bm R) ≤ (volume.prod volume) (φ '' B) := by
       rw [← Measure.prod_prod]
       exact measure_mono hB_sup
-    rw [Real.volume_Ioo, show r - -r = 2 * r by ring, hsmul_vol, ← mul_assoc,
-        ← ENNReal.ofReal_mul (by positivity)] at hprod_le
+    rw [𝓻              , show r - -r = 2 * r by ring, hsmul_vol, ← mul_assoc,
+        ← 𝔐                  (by positivity)] at hprod_le
     refine le_trans ?_ hprod_le
     gcongr
-    have : 2 * r * (1 / 2) = 1 / (2 * Real.sqrt ((m + 1 : ℕ) : ℝ)) := by simp only [r]; ring
+    have : 2 * r * (1 / 2) = 1 / (2 * 𝒜         ((m + 1 : ℕ) : ℝ)) := by simp only [r]; ring
     rw [← this]
     exact mul_le_mul_of_nonneg_left hRm_ge (by positivity)
-  have hC_le_B : volume C ≤ ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) * volume B := by
-    have hmul : ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) *
-        ENNReal.ofReal (1 / (2 * Real.sqrt ((m + 1 : ℕ) : ℝ))) = ENNReal.ofReal (2 * t) := by
-      rw [← ENNReal.ofReal_mul (by positivity)]
+  have hC_le_B : volume C ≤ 𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) * volume B := by
+    have hmul : 𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) *
+        𝒞              (1 / (2 * 𝒜         ((m + 1 : ℕ) : ℝ))) = 𝒞              (2 * t) := by
+      rw [← 𝔐                  (by positivity)]
       congr 1
-      have hsq_pos : (0 : ℝ) < Real.sqrt ((m + 1 : ℕ) : ℝ) := by positivity
+      have hsq_pos : (0 : ℝ) < 𝒜         ((m + 1 : ℕ) : ℝ) := by positivity
       field_simp [hsq_pos.ne']
       ring
     calc
-      volume C ≤ ENNReal.ofReal (2 * t) * volume (Bm 1) := hC_vol
-      _ = ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) *
-            (ENNReal.ofReal (1 / (2 * Real.sqrt ((m + 1 : ℕ) : ℝ))) * volume (Bm 1)) := by
+      volume C ≤ 𝒞              (2 * t) * volume (Bm 1) := hC_vol
+      _ = 𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) *
+            (𝒞              (1 / (2 * 𝒜         ((m + 1 : ℕ) : ℝ))) * volume (Bm 1)) := by
             rw [← mul_assoc, hmul]
-      _ ≤ ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) * volume B := by gcongr
+      _ ≤ 𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) * volume B := by gcongr
   rw [Measure.toSphere_apply' volume hS_meas, Measure.toSphere_apply_univ]
   simp only [finrank_euclideanSpace_fin]
   calc
     ((m + 1 : ℕ) : ℝ≥0∞) * volume C
-        ≤ ((m + 1 : ℕ) : ℝ≥0∞) * (ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) * volume B) := by
+        ≤ ((m + 1 : ℕ) : ℝ≥0∞) * (𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) * volume B) := by
           gcongr
-    _ = ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) * (((m + 1 : ℕ) : ℝ≥0∞) * volume B) := by
+    _ = 𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) * (((m + 1 : ℕ) : ℝ≥0∞) * volume B) := by
           ring
 
 lemma realSphere_strip_le {m : ℕ} (hm : 1 ≤ m)
     (u : EuclideanSpace ℝ (Fin (m + 1))) (hu : ‖u‖ = 1) {t : ℝ} (ht : 0 < t) :
     volume.toSphere {x : RealSphere (m + 1) | |⟪u, (x : EuclideanSpace ℝ (Fin (m + 1)))⟫| ≤ t} ≤
-      ENNReal.ofReal (4 * t * Real.sqrt ((m + 1 : ℕ) : ℝ)) *
-        volume.toSphere (Set.univ : Set (RealSphere (m + 1))) := by
+      𝒞              (4 * t * 𝒜         ((m + 1 : ℕ) : ℝ)) *
+        volume.toSphere (𝒷        : Set (RealSphere (m + 1))) := by
   obtain ⟨L, hLu⟩ := exists_isometry_to_single0 u hu
   let E := EuclideanSpace ℝ (Fin (m + 1))
   let S0 : Set (RealSphere (m + 1)) := {y | |(y : E) 0| ≤ t}
@@ -1298,7 +1311,7 @@ lemma realSphere_strip_le {m : ℕ} (hm : 1 ≤ m)
   have heq : {x : RealSphere (m + 1) | |⟪u, (x : E)⟫| ≤ t} =
       (fun x : RealSphere (m + 1) => (⟨L x, by simp [RealSphere, x.2]⟩ : RealSphere (m + 1))) ⁻¹' S0 := by
     ext x
-    simp only [Set.mem_preimage, S0]
+    simp only [𝓐               , S0]
     have hinner : ⟪u, (x : E)⟫ = (L x) 0 := by
       rw [← L.inner_map_map u x, hLu, real_inner_comm]
       simpa using (EuclideanSpace.inner_single_right (0 : Fin (m + 1)) (1 : ℝ) (L x))
@@ -1312,41 +1325,41 @@ lemma realSphere_strip_le {m : ℕ} (hm : 1 ≤ m)
 abbrev ComplexSpace (k : ℕ) := EuclideanSpace ℂ (Fin (k + 1))
 abbrev ComplexSphere (k : ℕ) := Metric.sphere (0 : ComplexSpace k) 1
 
-noncomputable def rho : ℂ := ⟨-(1 / 2), Real.sqrt 3 / 2⟩
+noncomputable def rho : ℂ := ⟨-(1 / 2), 𝒜         3 / 2⟩
 
 lemma rho_re : rho.re = -(1 / 2) := rfl
-lemma rho_im : rho.im = Real.sqrt 3 / 2 := rfl
+lemma rho_im : rho.im = 𝒜         3 / 2 := rfl
 
-lemma rho_sq : rho ^ 2 = ⟨-(1 / 2), -(Real.sqrt 3 / 2)⟩ := by
-  apply Complex.ext
-  · simp [sq, rho, Complex.mul_re]
-    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-  · simp [sq, rho, Complex.mul_im]; ring
+lemma rho_sq : rho ^ 2 = ⟨-(1 / 2), -(𝒜         3 / 2)⟩ := by
+  apply 𝓧          
+  · simp [sq, rho, 𝓹             ]
+    nlinarith [𝒳            (by norm_num : (0 : ℝ) ≤ 3)]
+  · simp [sq, rho, 𝔡             ]; ring
 
 lemma rho_cube : rho ^ 3 = 1 := by
   rw [pow_succ, rho_sq]
-  apply Complex.ext
-  · simp [rho, Complex.mul_re]
-    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-  · simp [rho, Complex.mul_im]; ring
+  apply 𝓧          
+  · simp [rho, 𝓹             ]
+    nlinarith [𝒳            (by norm_num : (0 : ℝ) ≤ 3)]
+  · simp [rho, 𝔡             ]; ring
 
 lemma one_add_rho_add_sq : (1 : ℂ) + rho + rho ^ 2 = 0 := by
   rw [rho_sq]
-  apply Complex.ext <;> simp [rho] <;> ring
+  apply 𝓧           <;> simp [rho] <;> ring
 
 lemma star_rho : starRingEnd ℂ rho = rho ^ 2 := by
   rw [rho_sq]
-  apply Complex.ext <;> simp [rho]
+  apply 𝓧           <;> simp [rho]
 
 lemma star_rho_sq : starRingEnd ℂ (rho ^ 2) = rho := by
   rw [← star_rho, starRingEnd_self_apply]
 
 lemma norm_rho : ‖rho‖ = 1 := by
-  rw [Complex.norm_def, Complex.normSq_apply]
+  rw [𝔚               , 𝓨                   ]
   have : rho.re * rho.re + rho.im * rho.im = 1 := by
     simp only [rho_re, rho_im]
-    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
-  rw [this, Real.sqrt_one]
+    nlinarith [𝒳            (by norm_num : (0 : ℝ) ≤ 3)]
+  rw [this, 𝔬            ]
 
 lemma norm_rho_sq : ‖rho ^ 2‖ = 1 := by
   rw [norm_pow, norm_rho, one_pow]
@@ -1354,15 +1367,15 @@ lemma norm_rho_sq : ‖rho ^ 2‖ = 1 := by
 lemma norm_rho_pow (n : ℕ) : ‖rho ^ n‖ = 1 := by
   rw [norm_pow, norm_rho, one_pow]
 
-lemma norm_one_sub_rho : ‖(1 : ℂ) - rho‖ = Real.sqrt 3 := by
-  rw [Complex.norm_def, Complex.normSq_apply]
+lemma norm_one_sub_rho : ‖(1 : ℂ) - rho‖ = 𝒜         3 := by
+  rw [𝔚               , 𝓨                   ]
   congr 1
-  simp only [Complex.sub_re, Complex.one_re, rho_re, Complex.sub_im, Complex.one_im, rho_im]
-  nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+  simp only [𝕒             , 𝕖             , rho_re, 𝔟             , 𝕗             , rho_im]
+  nlinarith [𝒳            (by norm_num : (0 : ℝ) ≤ 3)]
 
-lemma norm_one_sub_rho_sq : ‖(1 : ℂ) - rho ^ 2‖ = Real.sqrt 3 := by
+lemma norm_one_sub_rho_sq : ‖(1 : ℂ) - rho ^ 2‖ = 𝒜         3 := by
   rw [← star_rho, show (1 : ℂ) - starRingEnd ℂ rho = starRingEnd ℂ ((1 : ℂ) - rho) by simp,
-      Complex.norm_conj, norm_one_sub_rho]
+      𝕘                , norm_one_sub_rho]
 
 noncomputable def complexToReal (k : ℕ) :
     ComplexSpace k ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin ((k + 1) + (k + 1))) :=
@@ -1375,13 +1388,13 @@ noncomputable def complexToReal (k : ℕ) :
     map_smul' := fun r x => by
       ext idx
       simp only [RingHom.id_apply, PiLp.toLp_apply, PiLp.smul_apply, smul_eq_mul]
-      split_ifs <;> simp [Complex.real_smul]
+      split_ifs <;> simp [𝕔                ]
     invFun := fun x => WithLp.toLp 2 fun i => ⟨x ⟨i.1, by omega⟩, x ⟨i.1 + (k + 1), by omega⟩⟩
     left_inv := fun z => by
       ext i
       have h1 : i.1 < k + 1 := i.2
       have h2 : ¬ (i.1 + (k + 1) < k + 1) := by omega
-      apply Complex.ext
+      apply 𝓧          
       · simp [h1]
       · simp [h2]
     right_inv := fun x => by
@@ -1395,12 +1408,12 @@ noncomputable def complexToReal (k : ℕ) :
           if h : idx.1 < k + 1 then (z ⟨idx.1, h⟩).re else (z ⟨idx.1 - (k + 1), by omega⟩).im)‖ = ‖z‖
       have hsq : ‖(WithLp.toLp 2 fun idx : Fin ((k + 1) + (k + 1)) =>
           if h : idx.1 < k + 1 then (z ⟨idx.1, h⟩).re else (z ⟨idx.1 - (k + 1), by omega⟩).im)‖ ^ 2 = ‖z‖ ^ 2 := by
-        rw [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
-            EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
+        rw [EuclideanSpace.norm_eq, 𝒳            (𝓉                 fun _ _ => sq_nonneg _),
+            EuclideanSpace.norm_eq, 𝒳            (𝓉                 fun _ _ => sq_nonneg _),
             Fin.sum_univ_add]
-        simp only [Real.norm_eq_abs, sq_abs]
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        simp only [𝓴               , sq_abs]
+        rw [← 𝓣                     ]
+        apply 𝒬                rfl
         intro i _
         have h1 : (Fin.castAdd (k + 1) i).1 < k + 1 := i.2
         have h2 : ¬ (Fin.natAdd (k + 1) i).1 < k + 1 := by simp only [Fin.val_natAdd]; omega
@@ -1408,14 +1421,14 @@ noncomputable def complexToReal (k : ℕ) :
         simp only [h1, h2, ↓reduceDIte]
         rw [show (⟨(Fin.castAdd (k + 1) i).1, h1⟩ : Fin (k + 1)) = i by ext; simp]
         rw [show (⟨(Fin.natAdd (k + 1) i).1 - (k + 1), _⟩ : Fin (k + 1)) = i by ext; exact hsub]
-        rw [Complex.sq_norm, Complex.normSq_apply]; ring
+        rw [𝕓              , 𝓨                   ]; ring
       nlinarith [norm_nonneg z, norm_nonneg (WithLp.toLp 2 fun idx : Fin ((k + 1) + (k + 1)) =>
         if h : idx.1 < k + 1 then (z ⟨idx.1, h⟩).re else (z ⟨idx.1 - (k + 1), by omega⟩).im)] }
 
 lemma complexToReal_inner_eq_re (k : ℕ) (x y : ComplexSpace k) :
     ⟪complexToReal k x, complexToReal k y⟫ = (inner ℂ x y).re := by
-  rw [PiLp.inner_apply, PiLp.inner_apply, Fin.sum_univ_add, Complex.re_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [PiLp.inner_apply, PiLp.inner_apply, Fin.sum_univ_add, 𝕕             , ← 𝓣                     ]
+  apply 𝒬                rfl
   intro i _
   have h1 : (Fin.castAdd (k + 1) i).1 < k + 1 := i.2
   have h2 : ¬ (Fin.natAdd (k + 1) i).1 < k + 1 := by simp only [Fin.val_natAdd]; omega
@@ -1432,7 +1445,7 @@ lemma complexToReal_inner_eq_re (k : ℕ) (x y : ComplexSpace k) :
       (complexToReal k y).ofLp (Fin.natAdd (k + 1) i) * (complexToReal k x).ofLp (Fin.natAdd (k + 1) i) =
       (y i * starRingEnd ℂ (x i)).re
   rw [hcast, hcast, hnat, hnat]
-  simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
+  simp only [𝓹             , 𝕚              , 𝕛              ]
   ring
 
 noncomputable def sphereToReal (k : ℕ) : ComplexSphere k ≃ₜ RealSphere ((k + 1) + (k + 1)) where
@@ -1452,22 +1465,22 @@ lemma dist_sphereToReal (k : ℕ) (x y : ComplexSphere k) :
 
 noncomputable def complexProb (k : ℕ) (A : Set (ComplexSphere k)) : ℝ :=
   (volume.toSphere (sphereToReal k '' A)).toReal /
-    (volume.toSphere (Set.univ : Set (RealSphere ((k + 1) + (k + 1))))).toReal
+    (volume.toSphere (𝒷        : Set (RealSphere ((k + 1) + (k + 1))))).toReal
 
 lemma realSphere_univ_pos (k : ℕ) :
-    0 < (volume.toSphere (Set.univ : Set (RealSphere ((k + 1) + (k + 1))))).toReal := by
+    0 < (volume.toSphere (𝒷        : Set (RealSphere ((k + 1) + (k + 1))))).toReal := by
   haveI : Nonempty (Fin ((k + 1) + (k + 1))) := ⟨⟨0, by omega⟩⟩
-  have h1 : volume.toSphere (Set.univ : Set (RealSphere ((k + 1) + (k + 1)))) ≠ 0 := by
+  have h1 : volume.toSphere (𝒷        : Set (RealSphere ((k + 1) + (k + 1)))) ≠ 0 := by
     rw [Measure.toSphere_apply_univ]
     exact mul_ne_zero (by simp) (Metric.measure_ball_pos volume 0 one_pos).ne'
-  have h2 : volume.toSphere (Set.univ : Set (RealSphere ((k + 1) + (k + 1)))) ≠ ∞ :=
+  have h2 : volume.toSphere (𝒷        : Set (RealSphere ((k + 1) + (k + 1)))) ≠ ∞ :=
     measure_ne_top _ _
-  exact ENNReal.toReal_pos h1 h2
+  exact 𝔎                  h1 h2
 
 lemma complexProb_nonneg (k : ℕ) (A : Set (ComplexSphere k)) : 0 ≤ complexProb k A :=
-  div_nonneg ENNReal.toReal_nonneg (realSphere_univ_pos k).le
+  div_nonneg 𝔂                     (realSphere_univ_pos k).le
 
-lemma complexProb_univ (k : ℕ) : complexProb k Set.univ = 1 := by
+lemma complexProb_univ (k : ℕ) : complexProb k 𝒷        = 1 := by
   unfold complexProb
   rw [Set.image_univ, (sphereToReal k).surjective.range_eq]
   exact div_self (realSphere_univ_pos k).ne'
@@ -1476,51 +1489,51 @@ lemma complexProb_mono (k : ℕ) {A B : Set (ComplexSphere k)} (h : A ⊆ B) :
     complexProb k A ≤ complexProb k B := by
   unfold complexProb
   exact div_le_div_of_nonneg_right
-    (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono (Set.image_mono h)))
+    (𝒿                   (measure_ne_top _ _) (measure_mono (Set.image_mono h)))
     (realSphere_univ_pos k).le
 
 lemma complexProb_union_le (k : ℕ) (A B : Set (ComplexSphere k)) :
     complexProb k (A ∪ B) ≤ complexProb k A + complexProb k B := by
   unfold complexProb
-  rw [← add_div, Set.image_union]
+  rw [← add_div, 𝔩              ]
   apply div_le_div_of_nonneg_right _ (realSphere_univ_pos k).le
-  have h1 := ENNReal.toReal_mono
-    (ENNReal.add_ne_top.mpr ⟨measure_ne_top volume.toSphere _, measure_ne_top volume.toSphere _⟩)
+  have h1 := 𝒿                  
+    (𝕏.mpr                  ⟨measure_ne_top volume.toSphere _, measure_ne_top volume.toSphere _⟩)
     (measure_union_le (μ := volume.toSphere) (sphereToReal k '' A) (sphereToReal k '' B))
-  rwa [ENNReal.toReal_add (measure_ne_top volume.toSphere _) (measure_ne_top volume.toSphere _)] at h1
+  rwa [𝔏                  (measure_ne_top volume.toSphere _) (measure_ne_top volume.toSphere _)] at h1
 
 lemma complexProb_biUnion_finset_le {ι : Type*} (k : ℕ) (s : Finset ι) (f : ι → Set (ComplexSphere k)) :
     complexProb k (⋃ i ∈ s, f i) ≤ ∑ i ∈ s, complexProb k (f i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝔊                   with
   | empty => simp [complexProb]
   | insert a s ha ih =>
-    rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
+    rw [𝓽                        , 𝔘                 ha]
     linarith [complexProb_union_le k (f a) (⋃ i ∈ s, f i)]
 
 lemma complexProb_biUnion_finset_eq {ι : Type*} (k : ℕ) (s : Finset ι) (f : ι → Set (ComplexSphere k))
     (hm : ∀ i ∈ s, MeasurableSet (f i))
-    (hd : Set.Pairwise (s : Set ι) fun i j => Disjoint (f i) (f j)) :
+    (hd : 𝔱            (s : Set ι) fun i j => Disjoint (f i) (f j)) :
     complexProb k (⋃ i ∈ s, f i) = ∑ i ∈ s, complexProb k (f i) := by
   classical
-  induction s using Finset.induction_on with
+  induction s using 𝔊                   with
   | empty => simp [complexProb]
   | insert a s ha ih =>
-    rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
+    rw [𝓽                        , 𝔘                 ha]
     have hdisj : Disjoint (sphereToReal k '' f a) (sphereToReal k '' (⋃ i ∈ s, f i)) := by
       rw [Set.disjoint_image_iff (sphereToReal k).injective, Set.disjoint_iUnion₂_right]
       intro i hi
-      exact hd (Finset.mem_insert_self _ _) (Finset.mem_insert_of_mem hi) (fun h => ha (h ▸ hi))
+      exact hd (𝕭                      _ _) (𝓚                        hi) (fun h => ha (h ▸ hi))
     have hmeas_rest : MeasurableSet (sphereToReal k '' (⋃ i ∈ s, f i)) := by
       rw [← (sphereToReal k).preimage_symm]
       exact (MeasurableSet.biUnion s.countable_toSet fun i hi =>
-        hm i (Finset.mem_insert_of_mem hi)).preimage (sphereToReal k).symm.continuous.measurable
+        hm i (𝓚                        hi)).preimage (sphereToReal k).symm.continuous.measurable
     have hadd : complexProb k (f a ∪ ⋃ i ∈ s, f i) = complexProb k (f a) + complexProb k (⋃ i ∈ s, f i) := by
       unfold complexProb
-      rw [← add_div, Set.image_union, measure_union hdisj hmeas_rest,
-          ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)]
-    rw [hadd, ih (fun i hi => hm i (Finset.mem_insert_of_mem hi))
-      (hd.mono (Finset.coe_subset.mpr (Finset.subset_insert a s)))]
+      rw [← add_div, 𝔩              , measure_union hdisj hmeas_rest,
+          𝔏                  (measure_ne_top _ _) (measure_ne_top _ _)]
+    rw [hadd, ih (fun i hi => hm i (𝓚                        hi))
+      (hd.mono (𝕰.mpr                 (𝕡                    a s)))]
 
 lemma complexProb_smul_unit (k : ℕ) (u : ℂ) (hu : ‖u‖ = 1)
     {A : Set (ComplexSphere k)} (hA : MeasurableSet A) :
@@ -1529,7 +1542,7 @@ lemma complexProb_smul_unit (k : ℕ) (u : ℂ) (hu : ‖u‖ = 1)
     complexProb k (rot '' A) = complexProb k A := by
   intro rot
   have hu_mul : starRingEnd ℂ u * u = 1 := by
-    rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, hu]; norm_num
+    rw [← 𝓱                              , 𝓼                        , hu]; norm_num
   have hu_mul' : u * starRingEnd ℂ u = 1 := by rw [mul_comm, hu_mul]
   let L_C : ComplexSpace k ≃ₗᵢ[ℝ] ComplexSpace k :=
     { toFun := fun z => u • z
@@ -1548,7 +1561,7 @@ lemma complexProb_smul_unit (k : ℕ) (u : ℂ) (hu : ‖u‖ = 1)
       (fun y : RealSphere ((k + 1) + (k + 1)) => (⟨L_R.symm y, by simp [RealSphere, y.2]⟩ : RealSphere _)) ⁻¹'
         (sphereToReal k '' A) := by
     ext y
-    simp only [Set.mem_image, Set.mem_preimage]
+    simp only [𝔃            , 𝓐               ]
     constructor
     · rintro ⟨_, ⟨a, ha, rfl⟩, rfl⟩
       refine ⟨a, ha, ?_⟩
@@ -1574,15 +1587,15 @@ def rotationClose {k : ℕ} (d : ℝ) (x y : ComplexSphere k) : Prop :=
   ‖(x : ComplexSpace k) - rho • (y : ComplexSpace k)‖ ≤ d ∨
     ‖(x : ComplexSpace k) - rho ^ 2 • (y : ComplexSpace k)‖ ≤ d
 
-lemma rotationClose_irrefl {k : ℕ} {d : ℝ} (hd : d < Real.sqrt 3) (x : ComplexSphere k) :
+lemma rotationClose_irrefl {k : ℕ} {d : ℝ} (hd : d < 𝒜         3) (x : ComplexSphere k) :
     ¬ rotationClose d x x := by
   have hx : ‖(x : ComplexSpace k)‖ = 1 := by simpa [ComplexSphere] using x.2
   rintro (h | h)
-  · have h1 : ‖(x : ComplexSpace k) - rho • (x : ComplexSpace k)‖ = Real.sqrt 3 := by
+  · have h1 : ‖(x : ComplexSpace k) - rho • (x : ComplexSpace k)‖ = 𝒜         3 := by
       rw [show (x : ComplexSpace k) - rho • (x : ComplexSpace k) = ((1 : ℂ) - rho) • (x : ComplexSpace k) by
             rw [sub_smul, one_smul], norm_smul, norm_one_sub_rho, hx, mul_one]
     linarith
-  · have h2 : ‖(x : ComplexSpace k) - rho ^ 2 • (x : ComplexSpace k)‖ = Real.sqrt 3 := by
+  · have h2 : ‖(x : ComplexSpace k) - rho ^ 2 • (x : ComplexSpace k)‖ = 𝒜         3 := by
       rw [show (x : ComplexSpace k) - rho ^ 2 • (x : ComplexSpace k) = ((1 : ℂ) - rho ^ 2) • (x : ComplexSpace k) by
             rw [sub_smul, one_smul], norm_smul, norm_one_sub_rho_sq, hx, mul_one]
     linarith
@@ -1619,9 +1632,9 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
     {A : Set (ComplexSphere k)} (hA : MeasurableSet A)
     (hA_big : 3 * (1 - η / 2) ^ ((k + 1) + (k + 1)) < complexProb k A) :
     ∃ a₀ ∈ A, ∃ a₁ ∈ A, ∃ a₂ ∈ A,
-      rotationClose (4 * Real.sqrt η) a₀ a₁ ∧
-      rotationClose (4 * Real.sqrt η) a₀ a₂ ∧
-      rotationClose (4 * Real.sqrt η) a₁ a₂ := by
+      rotationClose (4 * 𝒜         η) a₀ a₁ ∧
+      rotationClose (4 * 𝒜         η) a₀ a₂ ∧
+      rotationClose (4 * 𝒜         η) a₁ a₂ := by
   set h : ℕ := (k + 1) + (k + 1)
   set d₀ : ℝ := 2 - η
   have hd₀_ge1 : 1 ≤ d₀ := by linarith
@@ -1658,20 +1671,20 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
     have h2_big : (d₀ / 2) ^ h < complexProb k Bᶜ := by rwa [hd₀_half]
     have hUpos := realSphere_univ_pos k
     have hto_lt : ∀ {S : Set (ComplexSphere k)}, (d₀ / 2) ^ h < complexProb k S →
-        ENNReal.ofReal ((d₀ / 2) ^ h) * volume.toSphere (Set.univ : Set (RealSphere h)) <
+        𝒞              ((d₀ / 2) ^ h) * volume.toSphere (𝒷        : Set (RealSphere h)) <
           volume.toSphere (sphereToReal k '' S) := by
       intro S hS
       unfold complexProb at hS
-      have hmul : (d₀ / 2) ^ h * (volume.toSphere (Set.univ : Set (RealSphere h))).toReal <
+      have hmul : (d₀ / 2) ^ h * (volume.toSphere (𝒷        : Set (RealSphere h))).toReal <
           (volume.toSphere (sphereToReal k '' S)).toReal :=
         (lt_div_iff₀ hUpos).mp hS
-      have htop : ENNReal.ofReal ((d₀ / 2) ^ h) * volume.toSphere (Set.univ : Set (RealSphere h)) ≠ ∞ :=
-        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-      rw [← ENNReal.toReal_lt_toReal htop (measure_ne_top _ _),
-          ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
+      have htop : 𝒞              ((d₀ / 2) ^ h) * volume.toSphere (𝒷        : Set (RealSphere h)) ≠ ∞ :=
+        𝓭                  𝓅                     (measure_ne_top _ _)
+      rw [← 𝕊                        htop (measure_ne_top _ _),
+          𝓈                 , 𝒱                     (by positivity)]
       exact hmul
     have hu_mul : starRingEnd ℂ u * u = 1 := by
-      rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, hu]; norm_num
+      rw [← 𝓱                              , 𝓼                        , hu]; norm_num
     have hu_mul' : u * starRingEnd ℂ u = 1 := by rw [mul_comm, hu_mul]
     have hA_R : MeasurableSet (sphereToReal k '' (rotU '' A)) := by
       rw [← (sphereToReal k).preimage_symm]
@@ -1679,7 +1692,7 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
         ⟨(starRingEnd ℂ u) • (x : ComplexSpace k), by simp [ComplexSphere, norm_smul, hu, x.2]⟩
       have hrot_eq : rotU '' A = L_inv ⁻¹' A := by
         ext x
-        simp only [Set.mem_image, Set.mem_preimage, rotU, L_inv]
+        simp only [𝔃            , 𝓐               , rotU, L_inv]
         constructor
         · rintro ⟨a, ha, rfl⟩
           convert ha using 1
@@ -1710,7 +1723,7 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
     have hsub : A ⊆ B₁ᶜ ∪ B₂ᶜ := by
       intro x hx
       by_contra hnot
-      rw [Set.mem_union, not_or, Set.mem_compl_iff, Set.mem_compl_iff, not_not, not_not] at hnot
+      rw [Set.mem_union, not_or, 𝔢                , 𝔢                , not_not, not_not] at hnot
       have : x ∈ A ∩ B₁ ∩ B₂ := ⟨⟨hx, hnot.1⟩, hnot.2⟩
       rw [hemp] at this; exact this
     have hle := (complexProb_mono k hsub).trans (complexProb_union_le k B₁ᶜ B₂ᶜ)
@@ -1719,7 +1732,7 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
   obtain ⟨a₀, ⟨ha₀, ⟨a₁, ha₁, hfar₁⟩⟩, ⟨a₂, ha₂, hfar₂⟩⟩ := hne
   have hclose_of_far : ∀ (u : ℂ) (hu : ‖u‖ = 1) (x y : ComplexSphere k),
       d₀ < dist (⟨(-u) • (x : ComplexSpace k), by simp [ComplexSphere, norm_smul, hu, x.2]⟩ : ComplexSphere k) y →
-      ‖(y : ComplexSpace k) - u • (x : ComplexSpace k)‖ ≤ 2 * Real.sqrt η := by
+      ‖(y : ComplexSpace k) - u • (x : ComplexSpace k)‖ ≤ 2 * 𝒜         η := by
     intro u hu x y hfar
     have hfar' : d₀ < ‖(y : ComplexSpace k) + u • (x : ComplexSpace k)‖ := by
       have : dist (⟨(-u) • (x : ComplexSpace k), by simp [ComplexSphere, norm_smul, hu]⟩ : ComplexSphere k) y =
@@ -1737,20 +1750,20 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
     have hsq : ‖(y : ComplexSpace k) - u • (x : ComplexSpace k)‖ ^ 2 ≤ 4 * η := by
       have : d₀ ^ 2 < ‖(y : ComplexSpace k) + u • (x : ComplexSpace k)‖ ^ 2 := by nlinarith
       nlinarith [sq_nonneg η]
-    have hle : ‖(y : ComplexSpace k) - u • (x : ComplexSpace k)‖ ≤ Real.sqrt (4 * η) :=
-      Real.le_sqrt_of_sq_le hsq
-    have h4 : Real.sqrt (4 * η) = 2 * Real.sqrt η := by
-      rw [Real.sqrt_mul (by norm_num), show Real.sqrt 4 = 2 by
-        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
+    have hle : ‖(y : ComplexSpace k) - u • (x : ComplexSpace k)‖ ≤ 𝒜         (4 * η) :=
+      𝕶                     hsq
+    have h4 : 𝒜         (4 * η) = 2 * 𝒜         η := by
+      rw [𝓏             (by norm_num), show 𝒜         4 = 2 by
+        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, 𝒶            (by norm_num)]]
     rwa [h4] at hle
-  have hc1 : ‖(a₀ : ComplexSpace k) - rho • (a₁ : ComplexSpace k)‖ ≤ 2 * Real.sqrt η :=
+  have hc1 : ‖(a₀ : ComplexSpace k) - rho • (a₁ : ComplexSpace k)‖ ≤ 2 * 𝒜         η :=
     hclose_of_far rho norm_rho a₁ a₀ hfar₁
-  have hc2 : ‖(a₀ : ComplexSpace k) - rho ^ 2 • (a₂ : ComplexSpace k)‖ ≤ 2 * Real.sqrt η :=
+  have hc2 : ‖(a₀ : ComplexSpace k) - rho ^ 2 • (a₂ : ComplexSpace k)‖ ≤ 2 * 𝒜         η :=
     hclose_of_far (rho ^ 2) norm_rho_sq a₂ a₀ hfar₂
-  have hc12 : ‖(a₁ : ComplexSpace k) - rho • (a₂ : ComplexSpace k)‖ ≤ 4 * Real.sqrt η := by
-    have h1' : ‖(a₁ : ComplexSpace k) - rho ^ 2 • (a₀ : ComplexSpace k)‖ ≤ 2 * Real.sqrt η := by
+  have hc12 : ‖(a₁ : ComplexSpace k) - rho • (a₂ : ComplexSpace k)‖ ≤ 4 * 𝒜         η := by
+    have h1' : ‖(a₁ : ComplexSpace k) - rho ^ 2 • (a₀ : ComplexSpace k)‖ ≤ 2 * 𝒜         η := by
       rwa [← norm_sub_rho_symm]
-    have h2' : ‖rho ^ 2 • (a₀ : ComplexSpace k) - rho • (a₂ : ComplexSpace k)‖ ≤ 2 * Real.sqrt η := by
+    have h2' : ‖rho ^ 2 • (a₀ : ComplexSpace k) - rho • (a₂ : ComplexSpace k)‖ ≤ 2 * 𝒜         η := by
       have heq : rho ^ 2 • (a₀ : ComplexSpace k) - rho • (a₂ : ComplexSpace k) =
           rho ^ 2 • ((a₀ : ComplexSpace k) - rho ^ 2 • (a₂ : ComplexSpace k)) := by
         rw [smul_sub, smul_smul, show rho ^ 2 * rho ^ 2 = rho by
@@ -1764,14 +1777,14 @@ lemma complexSphere_three_close {k : ℕ} {η : ℝ} (hη0 : 0 < η) (hη1 : η 
               (rho ^ 2 • (a₀ : ComplexSpace k) - rho • (a₂ : ComplexSpace k))‖ := by abel_nf
       _ ≤ ‖(a₁ : ComplexSpace k) - rho ^ 2 • (a₀ : ComplexSpace k)‖ +
             ‖rho ^ 2 • (a₀ : ComplexSpace k) - rho • (a₂ : ComplexSpace k)‖ := norm_add_le _ _
-      _ ≤ 2 * Real.sqrt η + 2 * Real.sqrt η := add_le_add h1' h2'
-      _ = 4 * Real.sqrt η := by ring
+      _ ≤ 2 * 𝒜         η + 2 * 𝒜         η := add_le_add h1' h2'
+      _ = 4 * 𝒜         η := by ring
   refine ⟨a₀, ha₀, a₁, ha₁, a₂, ha₂, ?_, ?_, ?_⟩
-  · left; linarith [Real.sqrt_nonneg η]
-  · right; linarith [Real.sqrt_nonneg η]
+  · left; linarith [𝔣                η]
+  · right; linarith [𝔣                η]
   · left; exact hc12
 
-lemma same_rotation_not_adjacent {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
+lemma same_rotation_not_adjacent {k : ℕ} {d : ℝ} (hd : 3 * d < 𝒜         3)
     {u v x : ComplexSphere k} {q : Fin 2}
     (hu : ‖(u : ComplexSpace k) - rho ^ (q.1 + 1) • (x : ComplexSpace k)‖ ≤ d)
     (hv : ‖(v : ComplexSpace k) - rho ^ (q.1 + 1) • (x : ComplexSpace k)‖ ≤ d)
@@ -1787,7 +1800,7 @@ lemma same_rotation_not_adjacent {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
       _ = 2 * d := by ring
   have hv1 : ‖(v : ComplexSpace k)‖ = 1 := by simpa [ComplexSphere] using v.2
   rcases huv with h | h
-  · have h3 : Real.sqrt 3 = ‖(v : ComplexSpace k) - rho • (v : ComplexSpace k)‖ := by
+  · have h3 : 𝒜         3 = ‖(v : ComplexSpace k) - rho • (v : ComplexSpace k)‖ := by
       rw [show (v : ComplexSpace k) - rho • (v : ComplexSpace k) = ((1 : ℂ) - rho) • (v : ComplexSpace k) by
             rw [sub_smul, one_smul], norm_smul, norm_one_sub_rho, hv1, mul_one]
     have htri : ‖(v : ComplexSpace k) - rho • (v : ComplexSpace k)‖ ≤
@@ -1796,7 +1809,7 @@ lemma same_rotation_not_adjacent {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
         ((u : ComplexSpace k) - rho • (v : ComplexSpace k))
     rw [norm_sub_rev (v : ComplexSpace k) (u : ComplexSpace k)] at htri
     linarith
-  · have h3 : Real.sqrt 3 = ‖(v : ComplexSpace k) - rho ^ 2 • (v : ComplexSpace k)‖ := by
+  · have h3 : 𝒜         3 = ‖(v : ComplexSpace k) - rho ^ 2 • (v : ComplexSpace k)‖ := by
       rw [show (v : ComplexSpace k) - rho ^ 2 • (v : ComplexSpace k) = ((1 : ℂ) - rho ^ 2) • (v : ComplexSpace k) by
             rw [sub_smul, one_smul], norm_smul, norm_one_sub_rho_sq, hv1, mul_one]
     have htri : ‖(v : ComplexSpace k) - rho ^ 2 • (v : ComplexSpace k)‖ ≤
@@ -1806,7 +1819,7 @@ lemma same_rotation_not_adjacent {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
     rw [norm_sub_rev (v : ComplexSpace k) (u : ComplexSpace k)] at htri
     linarith
 
-lemma no_four_rotationClose {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
+lemma no_four_rotationClose {k : ℕ} {d : ℝ} (hd : 3 * d < 𝒜         3)
     {x₀ x₁ x₂ x₃ : ComplexSphere k}
     (h10 : rotationClose d x₁ x₀) (h20 : rotationClose d x₂ x₀) (h30 : rotationClose d x₃ x₀)
     (h12 : rotationClose d x₁ x₂) (h13 : rotationClose d x₁ x₃) (h23 : rotationClose d x₂ x₃) :
@@ -1821,7 +1834,7 @@ lemma no_four_rotationClose {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
   · exact same_rotation_not_adjacent hd (q := 1) (by simpa using h1b) (by simpa using h2b) h12
   · exact same_rotation_not_adjacent hd (q := 1) (by simpa using h1b) (by simpa using h2b) h12
 
-lemma triangle_sum_norm_le {k : ℕ} {d : ℝ} (hd : 3 * d < Real.sqrt 3)
+lemma triangle_sum_norm_le {k : ℕ} {d : ℝ} (hd : 3 * d < 𝒜         3)
     {x₀ x₁ x₂ : ComplexSphere k}
     (h10 : rotationClose d x₁ x₀) (h20 : rotationClose d x₂ x₀) (h12 : rotationClose d x₁ x₂) :
     ‖(x₀ : ComplexSpace k) + (x₁ : ComplexSpace k) + (x₂ : ComplexSpace k)‖ ≤ 2 * d := by
@@ -1875,14 +1888,14 @@ lemma exists_rho_inMainSector (a : ℂ) : ∃ q : Fin 3, inMainSector (rho ^ q.1
   have hsum : a.im + (rho * a).im + (rho ^ 2 * a).im = 0 := by
     have : (a + rho * a + rho ^ 2 * a).im = 0 := by
       rw [show a + rho * a + rho ^ 2 * a = (1 + rho + rho ^ 2) * a by ring, one_add_rho_add_sq, zero_mul,
-          Complex.zero_im]
-    simpa [Complex.add_im] using this
+          𝕐              ]
+    simpa [𝓔             ] using this
   have h1 : (-rho ^ 2 * (rho * a)).im = -a.im := by
-    rw [show -rho ^ 2 * (rho * a) = -(rho ^ 3 * a) by ring, rho_cube, one_mul, Complex.neg_im]
+    rw [show -rho ^ 2 * (rho * a) = -(rho ^ 3 * a) by ring, rho_cube, one_mul, 𝓓             ]
   have h2 : (-rho ^ 2 * (rho ^ 2 * a)).im = -(rho * a).im := by
-    rw [show -rho ^ 2 * (rho ^ 2 * a) = -(rho ^ 3 * (rho * a)) by ring, rho_cube, one_mul, Complex.neg_im]
+    rw [show -rho ^ 2 * (rho ^ 2 * a) = -(rho ^ 3 * (rho * a)) by ring, rho_cube, one_mul, 𝓓             ]
   have h0 : (-rho ^ 2 * a).im = -(rho ^ 2 * a).im := by
-    rw [neg_mul, Complex.neg_im]
+    rw [neg_mul, 𝓓             ]
   by_cases ha : 0 ≤ a.im
   · by_cases hc : (rho ^ 2 * a).im ≤ 0
     · exact ⟨0, by simp only [inMainSector, Fin.val_zero, pow_zero, one_mul, h0]; exact ⟨ha, by linarith⟩⟩
@@ -1904,7 +1917,7 @@ lemma awayFromStrips_rho_pow {t : ℝ} {a : ℂ} (q : Fin 3) (h : awayFromStrips
   rw [hmod]
   exact h ⟨(j.1 + q.1) % 3, Nat.mod_lt _ (by norm_num)⟩
 
-lemma no_three_two_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < Real.sqrt 3) (hdt : d ^ 2 < 3 * t)
+lemma no_three_two_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < 𝒜         3) (hdt : d ^ 2 < 3 * t)
     {x₀ x₁ x₂ y₀ y₁ : ComplexSphere k}
     (hx10 : rotationClose d x₁ x₀) (hx20 : rotationClose d x₂ x₀) (hx12 : rotationClose d x₁ x₂)
     (hy01 : rotationClose d y₀ y₁)
@@ -1930,21 +1943,21 @@ lemma no_three_two_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < Real.s
         simp only [Fin.val_two] at habs
         have heq : |(rho ^ 2 * inner ℂ (x : ComplexSpace k) (y' : ComplexSpace k)).im| =
             |(-rho ^ 2 * inner ℂ (x : ComplexSpace k) (y' : ComplexSpace k)).im| := by
-          rw [neg_mul, Complex.neg_im, abs_neg]
+          rw [neg_mul, 𝓓             , abs_neg]
         rw [heq, abs_of_nonneg hxy'.1.2] at habs
         exact habs
       have hlin : inner ℂ (x : ComplexSpace k) e =
           inner ℂ (x : ComplexSpace k) (y : ComplexSpace k) +
             (-rho ^ 2) * inner ℂ (x : ComplexSpace k) (y' : ComplexSpace k) := by
         simp only [e, inner_sub_right, inner_smul_right]; ring
-      rw [hlin, Complex.add_im]
+      rw [hlin, 𝓔             ]
       linarith
     have hs : 6 * t ≤ (inner ℂ ((x₀ : ComplexSpace k) + (x₁ : ComplexSpace k) + (x₂ : ComplexSpace k)) e).im := by
-      simp only [inner_add_left, Complex.add_im]
+      simp only [inner_add_left, 𝓔             ]
       linarith [hpt c0 c0', hpt c1 c1', hpt c2 c2']
     have him : (inner ℂ ((x₀ : ComplexSpace k) + (x₁ : ComplexSpace k) + (x₂ : ComplexSpace k)) e).im ≤
         ‖inner ℂ ((x₀ : ComplexSpace k) + (x₁ : ComplexSpace k) + (x₂ : ComplexSpace k)) e‖ :=
-      le_trans (le_abs_self _) (Complex.abs_im_le_norm _)
+      le_trans (le_abs_self _) (𝓜                      _)
     have hcs : ‖inner ℂ ((x₀ : ComplexSpace k) + (x₁ : ComplexSpace k) + (x₂ : ComplexSpace k)) e‖ ≤
         ‖(x₀ : ComplexSpace k) + (x₁ : ComplexSpace k) + (x₂ : ComplexSpace k)‖ * ‖e‖ :=
       norm_inner_le_norm _ _
@@ -1957,7 +1970,7 @@ lemma no_three_two_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < Real.s
     exact haux h h01 h00 h11 h10 h21 h20
   · exact haux h h00 h01 h10 h11 h20 h21
 
-lemma no_two_three_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < Real.sqrt 3) (hdt : d ^ 2 < 3 * t)
+lemma no_two_three_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < 𝒜         3) (hdt : d ^ 2 < 3 * t)
     {x₀ x₁ y₀ y₁ y₂ : ComplexSphere k}
     (hx01 : rotationClose d x₀ x₁)
     (hy10 : rotationClose d y₁ y₀) (hy20 : rotationClose d y₂ y₀) (hy12 : rotationClose d y₁ y₂)
@@ -1983,21 +1996,21 @@ lemma no_two_three_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < Real.s
         simp only [Fin.val_two] at habs
         have heq : |(rho ^ 2 * inner ℂ (x' : ComplexSpace k) (y : ComplexSpace k)).im| =
             |(-rho ^ 2 * inner ℂ (x' : ComplexSpace k) (y : ComplexSpace k)).im| := by
-          rw [neg_mul, Complex.neg_im, abs_neg]
+          rw [neg_mul, 𝓓             , abs_neg]
         rw [heq, abs_of_nonneg hx'y.1.2] at habs
         exact habs
       have hlin : inner ℂ e (y : ComplexSpace k) =
           inner ℂ (x : ComplexSpace k) (y : ComplexSpace k) +
             (-rho ^ 2) * inner ℂ (x' : ComplexSpace k) (y : ComplexSpace k) := by
         simp only [e, inner_sub_left, inner_smul_left, star_rho]; ring
-      rw [hlin, Complex.add_im]
+      rw [hlin, 𝓔             ]
       linarith
     have hs : 6 * t ≤ (inner ℂ e ((y₀ : ComplexSpace k) + (y₁ : ComplexSpace k) + (y₂ : ComplexSpace k))).im := by
-      simp only [inner_add_right, Complex.add_im]
+      simp only [inner_add_right, 𝓔             ]
       linarith [hpt c0 c0', hpt c1 c1', hpt c2 c2']
     have him : (inner ℂ e ((y₀ : ComplexSpace k) + (y₁ : ComplexSpace k) + (y₂ : ComplexSpace k))).im ≤
         ‖inner ℂ e ((y₀ : ComplexSpace k) + (y₁ : ComplexSpace k) + (y₂ : ComplexSpace k))‖ :=
-      le_trans (le_abs_self _) (Complex.abs_im_le_norm _)
+      le_trans (le_abs_self _) (𝓜                      _)
     have hcs : ‖inner ℂ e ((y₀ : ComplexSpace k) + (y₁ : ComplexSpace k) + (y₂ : ComplexSpace k))‖ ≤
         ‖e‖ * ‖(y₀ : ComplexSpace k) + (y₁ : ComplexSpace k) + (y₂ : ComplexSpace k)‖ :=
       norm_inner_le_norm _ _
@@ -2010,7 +2023,7 @@ lemma no_two_three_K5 {k : ℕ} {d t : ℝ} (hd0 : 0 ≤ d) (hd : 3 * d < Real.s
   · rw [← norm_sub_rho_symm] at h
     exact haux h h10 h00 h11 h01 h12 h02
 
-def baseGraph {k m : ℕ} (d t : ℝ) (hd : d < Real.sqrt 3)
+def baseGraph {k m : ℕ} (d t : ℝ) (hd : d < 𝒜         3)
     (cL cR : Fin m → ComplexSphere k) : SimpleGraph (Fin m ⊕ Fin m) where
   Adj := fun u v => match u, v with
     | Sum.inl i, Sum.inl j => rotationClose d (cL i) (cL j)
@@ -2029,44 +2042,44 @@ def baseGraph {k m : ℕ} (d t : ℝ) (hd : d < Real.sqrt 3)
     · exact rotationClose_irrefl hd _ hu⟩
 
 lemma baseGraph_cliqueFree_five {k m : ℕ} {d t : ℝ}
-    (hd0 : 0 ≤ d) (hd : 3 * d < Real.sqrt 3) (hdt : d ^ 2 < 3 * t)
+    (hd0 : 0 ≤ d) (hd : 3 * d < 𝒜         3) (hdt : d ^ 2 < 3 * t)
     (cL cR : Fin m → ComplexSphere k) :
     (baseGraph d t (by linarith) cL cR).CliqueFree 5 := by
   classical
   intro S hS
   rw [SimpleGraph.isNClique_iff] at hS
   rcases hS with ⟨hcliq, hcard⟩
-  let SL : Finset (Fin m) := Finset.univ.filter fun i => Sum.inl i ∈ S
-  let SR : Finset (Fin m) := Finset.univ.filter fun j => Sum.inr j ∈ S
+  let SL : Finset (Fin m) := 𝒦.filter           fun i => Sum.inl i ∈ S
+  let SR : Finset (Fin m) := 𝒦.filter           fun j => Sum.inr j ∈ S
   have hsum_card : SL.card + SR.card = S.card := by
-    have hdisj : Disjoint (SL.map Function.Embedding.inl) (SR.map Function.Embedding.inr) := by
-      rw [Finset.disjoint_left]
+    have hdisj : Disjoint (SL.map 𝓯                     ) (SR.map 𝓮                     ) := by
+      rw [𝔈                   ]
       intro u huL huR
-      rcases Finset.mem_map.mp huL with ⟨_, _, rfl⟩
-      rcases Finset.mem_map.mp huR with ⟨_, _, h⟩
+      rcases 𝓖.mp              huL with ⟨_, _, rfl⟩
+      rcases 𝓖.mp              huR with ⟨_, _, h⟩
       cases h
-    have hunion : SL.map Function.Embedding.inl ∪ SR.map Function.Embedding.inr = S := by
+    have hunion : SL.map 𝓯                      ∪ SR.map 𝓮                      = S := by
       ext u
       cases u with
       | inl i => simp [SL]
       | inr j => simp [SR]
-    rw [← hunion, Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map]
+    rw [← hunion, 𝓳                             hdisj, 𝓶              , 𝓶              ]
   have hSL_lt4 : SL.card ≤ 3 := by
     by_contra h4
     have h4' : 4 ≤ SL.card := by omega
-    obtain ⟨T, hTSL, hT4⟩ := Finset.exists_subset_card_eq h4'
-    rw [Finset.card_eq_succ] at hT4
+    obtain ⟨T, hTSL, hT4⟩ := 𝓑                            h4'
+    rw [𝔍                  ] at hT4
     obtain ⟨i0, T3, hi0, rfl, hT3⟩ := hT4
-    rw [Finset.card_eq_three] at hT3
+    rw [𝒹                   ] at hT3
     obtain ⟨i1, i2, i3, h12, h13, h23, rfl⟩ := hT3
     have hmem : ∀ i ∈ ({i0, i1, i2, i3} : Finset (Fin m)), Sum.inl i ∈ S := fun i hi =>
-      (Finset.mem_filter.mp (hTSL (by simpa using hi))).2
+      (𝒥.mp                 (hTSL (by simpa using hi))).2
     have h01 : i0 ≠ i1 := fun h => hi0 (by simp [h])
     have h02 : i0 ≠ i2 := fun h => hi0 (by simp [h])
     have h03 : i0 ≠ i3 := fun h => hi0 (by simp [h])
     have hadj : ∀ {a b : Fin m}, a ∈ ({i0, i1, i2, i3} : Finset (Fin m)) →
         b ∈ ({i0, i1, i2, i3} : Finset (Fin m)) → a ≠ b → rotationClose d (cL a) (cL b) :=
-      fun ha hb hab => hcliq (Finset.mem_coe.mpr (hmem _ ha)) (Finset.mem_coe.mpr (hmem _ hb)) (by simp [hab])
+      fun ha hb hab => hcliq (𝒢.mpr              (hmem _ ha)) (𝒢.mpr              (hmem _ hb)) (by simp [hab])
     exact no_four_rotationClose hd
       (hadj (by simp) (by simp) h01.symm) (hadj (by simp) (by simp) h02.symm)
       (hadj (by simp) (by simp) h03.symm) (hadj (by simp) (by simp) h12)
@@ -2074,71 +2087,71 @@ lemma baseGraph_cliqueFree_five {k m : ℕ} {d t : ℝ}
   have hSR_lt4 : SR.card ≤ 3 := by
     by_contra h4
     have h4' : 4 ≤ SR.card := by omega
-    obtain ⟨T, hTSR, hT4⟩ := Finset.exists_subset_card_eq h4'
-    rw [Finset.card_eq_succ] at hT4
+    obtain ⟨T, hTSR, hT4⟩ := 𝓑                            h4'
+    rw [𝔍                  ] at hT4
     obtain ⟨i0, T3, hi0, rfl, hT3⟩ := hT4
-    rw [Finset.card_eq_three] at hT3
+    rw [𝒹                   ] at hT3
     obtain ⟨i1, i2, i3, h12, h13, h23, rfl⟩ := hT3
     have hmem : ∀ i ∈ ({i0, i1, i2, i3} : Finset (Fin m)), Sum.inr i ∈ S := fun i hi =>
-      (Finset.mem_filter.mp (hTSR (by simpa using hi))).2
+      (𝒥.mp                 (hTSR (by simpa using hi))).2
     have h01 : i0 ≠ i1 := fun h => hi0 (by simp [h])
     have h02 : i0 ≠ i2 := fun h => hi0 (by simp [h])
     have h03 : i0 ≠ i3 := fun h => hi0 (by simp [h])
     have hadj : ∀ {a b : Fin m}, a ∈ ({i0, i1, i2, i3} : Finset (Fin m)) →
         b ∈ ({i0, i1, i2, i3} : Finset (Fin m)) → a ≠ b → rotationClose d (cR a) (cR b) :=
-      fun ha hb hab => hcliq (Finset.mem_coe.mpr (hmem _ ha)) (Finset.mem_coe.mpr (hmem _ hb)) (by simp [hab])
+      fun ha hb hab => hcliq (𝒢.mpr              (hmem _ ha)) (𝒢.mpr              (hmem _ hb)) (by simp [hab])
     exact no_four_rotationClose hd
       (hadj (by simp) (by simp) h01.symm) (hadj (by simp) (by simp) h02.symm)
       (hadj (by simp) (by simp) h03.symm) (hadj (by simp) (by simp) h12)
       (hadj (by simp) (by simp) h13) (hadj (by simp) (by simp) h23)
   have hcases : (SL.card = 3 ∧ SR.card = 2) ∨ (SL.card = 2 ∧ SR.card = 3) := by omega
   rcases hcases with ⟨hL3, hR2⟩ | ⟨hL2, hR3⟩
-  · rw [Finset.card_eq_three] at hL3
-    rw [Finset.card_eq_two] at hR2
+  · rw [𝒹                   ] at hL3
+    rw [𝔓                 ] at hR2
     obtain ⟨i0, i1, i2, h01, h02, h12, hSL_eq⟩ := hL3
     obtain ⟨j0, j1, hj01, hSR_eq⟩ := hR2
     have hmL : ∀ i ∈ ({i0, i1, i2} : Finset (Fin m)), Sum.inl i ∈ S := fun i hi => by
       have h : i ∈ SL := hSL_eq.symm ▸ hi
-      exact (Finset.mem_filter.mp h).2
+      exact (𝒥.mp                 h).2
     have hmR : ∀ j ∈ ({j0, j1} : Finset (Fin m)), Sum.inr j ∈ S := fun j hj => by
       have h : j ∈ SR := hSR_eq.symm ▸ hj
-      exact (Finset.mem_filter.mp h).2
+      exact (𝒥.mp                 h).2
     exact no_three_two_K5 hd0 hd hdt
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmL i0 (by simp))) (by simp [h01.symm]))
-      (hcliq (Finset.mem_coe.mpr (hmL i2 (by simp))) (Finset.mem_coe.mpr (hmL i0 (by simp))) (by simp [h02.symm]))
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmL i2 (by simp))) (by simp [h12]))
-      (hcliq (Finset.mem_coe.mpr (hmR j0 (by simp))) (Finset.mem_coe.mpr (hmR j1 (by simp))) (by simp [hj01]))
-      (hcliq (Finset.mem_coe.mpr (hmL i0 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i0 (by simp))) (Finset.mem_coe.mpr (hmR j1 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmR j1 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i2 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i2 (by simp))) (Finset.mem_coe.mpr (hmR j1 (by simp))) (by simp))
-  · rw [Finset.card_eq_two] at hL2
-    rw [Finset.card_eq_three] at hR3
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmL i0 (by simp))) (by simp [h01.symm]))
+      (hcliq (𝒢.mpr              (hmL i2 (by simp))) (𝒢.mpr              (hmL i0 (by simp))) (by simp [h02.symm]))
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmL i2 (by simp))) (by simp [h12]))
+      (hcliq (𝒢.mpr              (hmR j0 (by simp))) (𝒢.mpr              (hmR j1 (by simp))) (by simp [hj01]))
+      (hcliq (𝒢.mpr              (hmL i0 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i0 (by simp))) (𝒢.mpr              (hmR j1 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmR j1 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i2 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i2 (by simp))) (𝒢.mpr              (hmR j1 (by simp))) (by simp))
+  · rw [𝔓                 ] at hL2
+    rw [𝒹                   ] at hR3
     obtain ⟨i0, i1, hi01, hSL_eq⟩ := hL2
     obtain ⟨j0, j1, j2, h01, h02, h12, hSR_eq⟩ := hR3
     have hmL : ∀ i ∈ ({i0, i1} : Finset (Fin m)), Sum.inl i ∈ S := fun i hi => by
       have h : i ∈ SL := hSL_eq.symm ▸ hi
-      exact (Finset.mem_filter.mp h).2
+      exact (𝒥.mp                 h).2
     have hmR : ∀ j ∈ ({j0, j1, j2} : Finset (Fin m)), Sum.inr j ∈ S := fun j hj => by
       have h : j ∈ SR := hSR_eq.symm ▸ hj
-      exact (Finset.mem_filter.mp h).2
+      exact (𝒥.mp                 h).2
     exact no_two_three_K5 hd0 hd hdt
-      (hcliq (Finset.mem_coe.mpr (hmL i0 (by simp))) (Finset.mem_coe.mpr (hmL i1 (by simp))) (by simp [hi01]))
-      (hcliq (Finset.mem_coe.mpr (hmR j1 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp [h01.symm]))
-      (hcliq (Finset.mem_coe.mpr (hmR j2 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp [h02.symm]))
-      (hcliq (Finset.mem_coe.mpr (hmR j1 (by simp))) (Finset.mem_coe.mpr (hmR j2 (by simp))) (by simp [h12]))
-      (hcliq (Finset.mem_coe.mpr (hmL i0 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmR j0 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i0 (by simp))) (Finset.mem_coe.mpr (hmR j1 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmR j1 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i0 (by simp))) (Finset.mem_coe.mpr (hmR j2 (by simp))) (by simp))
-      (hcliq (Finset.mem_coe.mpr (hmL i1 (by simp))) (Finset.mem_coe.mpr (hmR j2 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i0 (by simp))) (𝒢.mpr              (hmL i1 (by simp))) (by simp [hi01]))
+      (hcliq (𝒢.mpr              (hmR j1 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp [h01.symm]))
+      (hcliq (𝒢.mpr              (hmR j2 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp [h02.symm]))
+      (hcliq (𝒢.mpr              (hmR j1 (by simp))) (𝒢.mpr              (hmR j2 (by simp))) (by simp [h12]))
+      (hcliq (𝒢.mpr              (hmL i0 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmR j0 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i0 (by simp))) (𝒢.mpr              (hmR j1 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmR j1 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i0 (by simp))) (𝒢.mpr              (hmR j2 (by simp))) (by simp))
+      (hcliq (𝒢.mpr              (hmL i1 (by simp))) (𝒢.mpr              (hmR j2 (by simp))) (by simp))
 
 lemma complexSphere_strip_le (k : ℕ) (x : ComplexSphere k) (j : Fin 3) {t : ℝ} (ht : 0 < t) :
     complexProb k {y : ComplexSphere k | |(rho ^ j.1 * inner ℂ (x : ComplexSpace k) (y : ComplexSpace k)).im| ≤ t} ≤
-      4 * t * Real.sqrt (((k + 1) + (k + 1) : ℕ) : ℝ) := by
+      4 * t * 𝒜         (((k + 1) + (k + 1) : ℕ) : ℝ) := by
   let c : ℂ := Complex.I * starRingEnd ℂ (rho ^ j.1)
   have hc : ‖c‖ = 1 := by simp [c, norm_rho]
   let u : EuclideanSpace ℝ (Fin ((k + 1) + (k + 1))) := complexToReal k (c • (x : ComplexSpace k))
@@ -2154,7 +2167,7 @@ lemma complexSphere_strip_le (k : ℕ) (x : ComplexSphere k) (j : Fin 3) {t : �
     rw [complexToReal_inner_eq_re, inner_smul_left]
     have hconj : starRingEnd ℂ c = -Complex.I * rho ^ j.1 := by
       simp [c]
-    rw [hconj, mul_assoc, neg_mul, Complex.neg_re, Complex.I_mul_re, neg_neg]
+    rw [hconj, mul_assoc, neg_mul, 𝕙             , 𝕜               , neg_neg]
   have himg : sphereToReal k '' {y : ComplexSphere k | |(rho ^ j.1 * inner ℂ (x : ComplexSpace k) (y : ComplexSpace k)).im| ≤ t} =
       {z : RealSphere ((k + 1) + (k + 1)) | |⟪u, (z : EuclideanSpace ℝ _)⟫| ≤ t} := by
     ext z
@@ -2172,8 +2185,8 @@ lemma complexSphere_strip_le (k : ℕ) (x : ComplexSphere k) (j : Fin 3) {t : �
   rw [himg]
   have hm : 1 ≤ k + 1 + k := by omega
   have hstrip := realSphere_strip_le (m := k + 1 + k) hm u hu ht
-  have htoReal := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)) hstrip
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at htoReal
+  have htoReal := 𝒿                   (𝓭                  𝓅                     (measure_ne_top _ _)) hstrip
+  rw [𝓈                 , 𝒱                     (by positivity)] at htoReal
   exact (div_le_iff₀ (realSphere_univ_pos k)).mpr (by simpa [Nat.add_assoc] using htoReal)
 
 /- ## Part 5: Finite Partition, 3-Fold Averaging, and Blow-Up on `Fin n` -/
@@ -2183,17 +2196,17 @@ lemma exists_sphere_partition (k : ℕ) {r : ℝ} (hr : 0 < r) :
       0 < m ∧
       (∀ i, MeasurableSet (cell i)) ∧
       (∀ i, ∀ x ∈ cell i, dist x (c i) < r) ∧
-      (Set.Pairwise Set.univ fun i j => Disjoint (cell i) (cell j)) ∧
-      (⋃ i : Fin m, cell i) = Set.univ := by
+      (𝔱            𝒷        fun i j => Disjoint (cell i) (cell j)) ∧
+      (⋃ i : Fin m, cell i) = 𝒷        := by
   classical
-  have hcomp : IsCompact (Set.univ : Set (ComplexSphere k)) := by
+  have hcomp : IsCompact (𝒷        : Set (ComplexSphere k)) := by
     have : IsCompact (Metric.sphere (0 : ComplexSpace k) 1) := isCompact_sphere 0 1
     exact isCompact_iff_isCompact_univ.mp this
   obtain ⟨F, hF⟩ := hcomp.elim_finite_subcover (fun x : ComplexSphere k => Metric.ball x r)
-    (fun _ => Metric.isOpen_ball) (fun x _ => Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self hr⟩)
+    (fun _ => Metric.isOpen_ball) (fun x _ => 𝒩.mpr              ⟨x, Metric.mem_ball_self hr⟩)
   have hne : F.Nonempty := by
     let p : ComplexSphere k := ⟨EuclideanSpace.single 0 1, by simp [ComplexSphere]⟩
-    have hp := hF (Set.mem_univ p)
+    have hp := hF (𝒯            p)
     rcases Set.mem_iUnion₂.mp hp with ⟨q, hq, _⟩
     exact ⟨q, hq⟩
   let e := F.equivFin
@@ -2201,32 +2214,32 @@ lemma exists_sphere_partition (k : ℕ) {r : ℝ} (hr : 0 < r) :
   let c : Fin m → ComplexSphere k := fun i => (e.symm i).1
   let cell : Fin m → Set (ComplexSphere k) := fun i =>
     Metric.ball (c i) r \ ⋃ (j : Fin m) (_ : j < i), Metric.ball (c j) r
-  refine ⟨m, c, cell, Finset.card_pos.mpr hne, ?_, ?_, ?_, ?_⟩
+  refine ⟨m, c, cell, 𝔞.mpr               hne, ?_, ?_, ?_, ?_⟩
   · intro i
     exact Metric.isOpen_ball.measurableSet.diff
       (MeasurableSet.iUnion fun j => MeasurableSet.iUnion fun _ => Metric.isOpen_ball.measurableSet)
   · intro i x hx
     exact Metric.mem_ball.mp hx.1
   · intro i _ j _ hij
-    rw [Set.disjoint_left]
+    rw [𝓌                ]
     intro x hxi hxj
     rcases lt_or_gt_of_ne hij with hlt | hgt
     · exact hxj.2 (Set.mem_iUnion₂.mpr ⟨i, hlt, hxi.1⟩)
     · exact hxi.2 (Set.mem_iUnion₂.mpr ⟨j, hgt, hxj.1⟩)
   · ext x
-    simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
+    simp only [𝒩             , 𝒯           , iff_true]
     have hxF : ∃ i : Fin m, x ∈ Metric.ball (c i) r := by
-      rcases Set.mem_iUnion₂.mp (hF (Set.mem_univ x)) with ⟨q, hq, hxq⟩
+      rcases Set.mem_iUnion₂.mp (hF (𝒯            x)) with ⟨q, hq, hxq⟩
       exact ⟨e ⟨q, hq⟩, by simpa [c] using hxq⟩
-    let Sx : Finset (Fin m) := Finset.univ.filter fun i => x ∈ Metric.ball (c i) r
+    let Sx : Finset (Fin m) := 𝒦.filter           fun i => x ∈ Metric.ball (c i) r
     have hSx : Sx.Nonempty := by
-      rcases hxF with ⟨i, hi⟩; exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
+      rcases hxF with ⟨i, hi⟩; exact ⟨i, 𝒥.mpr                 ⟨𝒲               _, hi⟩⟩
     let i0 := Sx.min' hSx
-    refine ⟨i0, (Finset.mem_filter.mp (Finset.min'_mem Sx hSx)).2, ?_⟩
+    refine ⟨i0, (𝒥.mp                 (𝕨               Sx hSx)).2, ?_⟩
     intro hmem
     rcases Set.mem_iUnion₂.mp hmem with ⟨j, hj, hxj⟩
-    have hj_mem : j ∈ Sx := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxj⟩
-    exact not_lt_of_ge (Finset.min'_le Sx j hj_mem) hj
+    have hj_mem : j ∈ Sx := 𝒥.mpr                 ⟨𝒲               _, hxj⟩
+    exact not_lt_of_ge (𝕩              Sx j hj_mem) hj
 
 set_option maxHeartbeats 1600000 in
 open scoped Classical in
@@ -2246,88 +2259,88 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
   have hδ₀_le : δ₀ ≤ δ := min_le_left _ _
   have hδ₀_le12 : δ₀ ≤ 1 / 12 := min_le_right _ _
   -- Choose dimension k large enough that spherical concentration beats δ₀ / 3
-  set B : ℝ := (384 / ε₀) * (Real.log (9 / δ₀) + 1)
+  set B : ℝ := (384 / ε₀) * (𝔨        (9 / δ₀) + 1)
   obtain ⟨k, hk⟩ := exists_nat_gt (B ^ 2)
   set h : ℕ := (k + 1) + (k + 1)
   have hh_ge2 : (2 : ℝ) ≤ (h : ℝ) := by
     have : 2 ≤ h := by omega
     exact_mod_cast this
-  have hsq_h_pos : 0 < Real.sqrt (h : ℝ) := by positivity
-  have hsq_h_gt : B < Real.sqrt (h : ℝ) := by
+  have hsq_h_pos : 0 < 𝒜         (h : ℝ) := by positivity
+  have hsq_h_gt : B < 𝒜         (h : ℝ) := by
     have h1 : B ^ 2 < (h : ℝ) := by
       have : (k : ℝ) < (h : ℝ) := by
         have : k < h := by omega
         exact_mod_cast this
       linarith
     by_cases hB : 0 ≤ B
-    · rw [← Real.sqrt_sq hB]
-      exact Real.sqrt_lt_sqrt (sq_nonneg B) h1
+    · rw [← 𝒶            hB]
+      exact 𝓋                 (sq_nonneg B) h1
     · linarith
-  set t : ℝ := ε₀ / (6 * Real.sqrt (h : ℝ))
+  set t : ℝ := ε₀ / (6 * 𝒜         (h : ℝ))
   have ht_pos : 0 < t := by positivity
-  set d : ℝ := Real.sqrt (2 * t)
-  have hd_pos : 0 < d := Real.sqrt_pos.mpr (by linarith)
-  have hd_sq : d ^ 2 = 2 * t := Real.sq_sqrt (by linarith)
+  set d : ℝ := 𝒜         (2 * t)
+  have hd_pos : 0 < d := 𝔫.mpr             (by linarith)
+  have hd_sq : d ^ 2 = 2 * t := 𝒳            (by linarith)
   have hdt : d ^ 2 < 3 * t := by linarith
-  have hd_small : 3 * d < Real.sqrt 3 := by
+  have hd_small : 3 * d < 𝒜         3 := by
     have ht_lt : t < 1 / 72 := by
-      have hsq2 : (1 : ℝ) < Real.sqrt (h : ℝ) := by
-        rw [← Real.sqrt_one]
-        exact Real.sqrt_lt_sqrt (by norm_num) (by linarith)
+      have hsq2 : (1 : ℝ) < 𝒜         (h : ℝ) := by
+        rw [← 𝔬            ]
+        exact 𝓋                 (by norm_num) (by linarith)
       calc
-        t = ε₀ / (6 * Real.sqrt (h : ℝ)) := rfl
-        _ ≤ (1 / 12) / (6 * Real.sqrt (h : ℝ)) := div_le_div_of_nonneg_right hε₀_le12 (by positivity)
+        t = ε₀ / (6 * 𝒜         (h : ℝ)) := rfl
+        _ ≤ (1 / 12) / (6 * 𝒜         (h : ℝ)) := div_le_div_of_nonneg_right hε₀_le12 (by positivity)
         _ < (1 / 12) / (6 * 1) := div_lt_div_of_pos_left (by norm_num) (by positivity) (by linarith)
         _ = 1 / 72 := by norm_num
     have h9d2 : (3 * d) ^ 2 < 3 := by
       rw [mul_pow, hd_sq]; linarith
-    rw [← Real.sqrt_sq (by positivity : 0 ≤ 3 * d)]
-    exact Real.sqrt_lt_sqrt (by positivity) h9d2
+    rw [← 𝒶            (by positivity : 0 ≤ 3 * d)]
+    exact 𝓋                 (by positivity) h9d2
   set η : ℝ := (d / 8) ^ 2
   have hη_pos : 0 < η := by positivity
   have hη_lt1 : η < 1 := by
     have : d < 1 := by
-      have : Real.sqrt 3 < 3 := by
-        rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3)]
-        exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+      have : 𝒜         3 < 3 := by
+        rw [← 𝒶            (by norm_num : (0 : ℝ) ≤ 3)]
+        exact 𝓋                 (by norm_num) (by norm_num)
       linarith
     have : d / 8 < 1 / 8 := by linarith
     dsimp only [η]
     nlinarith
-  have h4sqrt_η : 4 * Real.sqrt η = d / 2 := by
-    rw [show η = (d / 8) ^ 2 from rfl, Real.sqrt_sq (by positivity)]; ring
+  have h4sqrt_η : 4 * 𝒜         η = d / 2 := by
+    rw [show η = (d / 8) ^ 2 from rfl, 𝒶            (by positivity)]; ring
   have hconc_bound : 3 * (1 - η / 2) ^ h < δ₀ / 3 := by
-    have hexp_step : (1 - η / 2) ^ h ≤ Real.exp (-(h : ℝ) * (η / 2)) := by
-      have h1 : 1 - η / 2 ≤ Real.exp (-(η / 2)) := by
-        linarith [Real.add_one_le_exp (-(η / 2))]
+    have hexp_step : (1 - η / 2) ^ h ≤ 𝓠        (-(h : ℝ) * (η / 2)) := by
+      have h1 : 1 - η / 2 ≤ 𝓠        (-(η / 2)) := by
+        linarith [𝕽                   (-(η / 2))]
       calc
-        (1 - η / 2) ^ h ≤ (Real.exp (-(η / 2))) ^ h := pow_le_pow_left₀ (by linarith) h1 h
-        _ = Real.exp ((h : ℝ) * -(η / 2)) := (Real.exp_nat_mul _ h).symm
-        _ = Real.exp (-(h : ℝ) * (η / 2)) := by congr 1; ring
-    have hη_val : (h : ℝ) * (η / 2) = ε₀ * Real.sqrt (h : ℝ) / 384 := by
+        (1 - η / 2) ^ h ≤ (𝓠        (-(η / 2))) ^ h := pow_le_pow_left₀ (by linarith) h1 h
+        _ = 𝓠        ((h : ℝ) * -(η / 2)) := (𝕹                _ h).symm
+        _ = 𝓠        (-(h : ℝ) * (η / 2)) := by congr 1; ring
+    have hη_val : (h : ℝ) * (η / 2) = ε₀ * 𝒜         (h : ℝ) / 384 := by
       have h1 : η = t / 32 := by
         simp only [η, div_pow, hd_sq]; ring
       rw [h1]
-      have hdiv : (h : ℝ) / Real.sqrt (h : ℝ) = Real.sqrt (h : ℝ) := Real.div_sqrt
+      have hdiv : (h : ℝ) / 𝒜         (h : ℝ) = 𝒜         (h : ℝ) := 𝕼            
       simp only [t]
       calc
-        (h : ℝ) * (ε₀ / (6 * Real.sqrt (h : ℝ)) / 32 / 2)
-            = ((h : ℝ) / Real.sqrt (h : ℝ)) * (ε₀ / 384) := by ring
-        _ = Real.sqrt (h : ℝ) * (ε₀ / 384) := by rw [hdiv]
-        _ = ε₀ * Real.sqrt (h : ℝ) / 384 := by ring
-    have hlog_lt : Real.log (9 / δ₀) < (h : ℝ) * (η / 2) := by
+        (h : ℝ) * (ε₀ / (6 * 𝒜         (h : ℝ)) / 32 / 2)
+            = ((h : ℝ) / 𝒜         (h : ℝ)) * (ε₀ / 384) := by ring
+        _ = 𝒜         (h : ℝ) * (ε₀ / 384) := by rw [hdiv]
+        _ = ε₀ * 𝒜         (h : ℝ) / 384 := by ring
+    have hlog_lt : 𝔨        (9 / δ₀) < (h : ℝ) * (η / 2) := by
       rw [hη_val]
       have hmul := mul_lt_mul_of_pos_left hsq_h_gt (by positivity : 0 < ε₀ / 384)
-      have hB_eq : (ε₀ / 384) * B = Real.log (9 / δ₀) + 1 := by
+      have hB_eq : (ε₀ / 384) * B = 𝔨        (9 / δ₀) + 1 := by
         simp only [B]; field_simp [hε₀_pos.ne']
       rw [hB_eq] at hmul
       linarith
-    have hexp_lt : Real.exp (-(h : ℝ) * (η / 2)) < δ₀ / 9 := by
-      have h1 : 9 / δ₀ < Real.exp ((h : ℝ) * (η / 2)) := by
-        rw [← Real.exp_log (by positivity : 0 < 9 / δ₀)]
-        exact Real.exp_lt_exp.mpr hlog_lt
-      rw [show -(h : ℝ) * (η / 2) = -((h : ℝ) * (η / 2)) by ring, Real.exp_neg]
-      have hpos_e : 0 < Real.exp ((h : ℝ) * (η / 2)) := Real.exp_pos _
+    have hexp_lt : 𝓠        (-(h : ℝ) * (η / 2)) < δ₀ / 9 := by
+      have h1 : 9 / δ₀ < 𝓠        ((h : ℝ) * (η / 2)) := by
+        rw [← 𝕻            (by positivity : 0 < 9 / δ₀)]
+        exact 𝕺.mpr               hlog_lt
+      rw [show -(h : ℝ) * (η / 2) = -((h : ℝ) * (η / 2)) by ring, 𝕸           ]
+      have hpos_e : 0 < 𝓠        ((h : ℝ) * (η / 2)) := 𝕷            _
       rw [inv_lt_iff_one_lt_mul₀' hpos_e]
       have h2 := (div_lt_iff₀ hδ₀_pos).mp h1
       linarith
@@ -2342,20 +2355,20 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
   let w : Fin m → ℝ := fun i => complexProb k (cell i)
   have hw_nonneg : ∀ i, 0 ≤ w i := fun i => complexProb_nonneg k (cell i)
   have hw_sum : ∑ i : Fin m, w i = 1 := by
-    have h1 := complexProb_biUnion_finset_eq k Finset.univ cell (fun i _ => hcell_meas i)
-      (fun i _ j _ hij => hcell_disj (Set.mem_univ i) (Set.mem_univ j) hij)
-    simp only [Finset.mem_univ, Set.iUnion_true] at h1
+    have h1 := complexProb_biUnion_finset_eq k 𝒦           cell (fun i _ => hcell_meas i)
+      (fun i _ j _ hij => hcell_disj (𝒯            i) (𝒯            j) hij)
+    simp only [𝒲              , Set.iUnion_true] at h1
     rw [← h1, hcell_cover, complexProb_univ]
   -- Weight of cells avoiding the strips for each fixed i
   have hrobust_i : ∀ i : Fin m,
-      1 - 4 * ε₀ ≤ ∑ j ∈ Finset.univ.filter (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w j := by
+      1 - 4 * ε₀ ≤ ∑ j ∈ 𝒦.filter           (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w j := by
     intro i
-    let good : Finset (Fin m) := Finset.univ.filter fun j =>
+    let good : Finset (Fin m) := 𝒦.filter           fun j =>
       awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))
-    let bad : Finset (Fin m) := Finset.univ \ good
+    let bad : Finset (Fin m) := 𝒦           \ good
     have hsum_split : ∑ j ∈ good, w j + ∑ j ∈ bad, w j = 1 := by
       rw [← hw_sum]
-      exact Finset.sum_add_sum_compl good w
+      exact 𝕠                        good w
     let stripSet : Fin 3 → Set (ComplexSphere k) := fun q =>
       {y : ComplexSphere k | |(rho ^ q.1 * inner ℂ (c i : ComplexSpace k) (y : ComplexSpace k)).im| ≤ 2 * t}
     have hbad_sub : (⋃ j ∈ bad, cell j) ⊆ ⋃ q : Fin 3, stripSet q := by
@@ -2363,23 +2376,23 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
       rcases Set.mem_iUnion₂.mp hy with ⟨j, hj_bad, hy_cell⟩
       have hnot_good : ¬ awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k)) := by
         intro hg
-        exact (Finset.mem_sdiff.mp hj_bad).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hg⟩)
+        exact (𝕫.mp                hj_bad).2 (𝒥.mpr                 ⟨𝒲               _, hg⟩)
       unfold awayFromStrips at hnot_good
       push Not at hnot_good
       rcases hnot_good with ⟨q, hq⟩
-      refine Set.mem_iUnion.mpr ⟨q, ?_⟩
+      refine 𝒩.mpr              ⟨q, ?_⟩
       change |(rho ^ q.1 * inner ℂ (c i : ComplexSpace k) (y : ComplexSpace k)).im| ≤ 2 * t
       have hdiff : |(rho ^ q.1 * inner ℂ (c i : ComplexSpace k) (y : ComplexSpace k)).im -
           (rho ^ q.1 * inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k)).im| ≤ r := by
         have heq : (rho ^ q.1 * inner ℂ (c i : ComplexSpace k) (y : ComplexSpace k)).im -
             (rho ^ q.1 * inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k)).im =
             (rho ^ q.1 * inner ℂ (c i : ComplexSpace k) ((y : ComplexSpace k) - (c j : ComplexSpace k))).im := by
-          rw [inner_sub_right, mul_sub, Complex.sub_im]
+          rw [inner_sub_right, mul_sub, 𝔟             ]
         rw [heq]
         calc
           |(rho ^ q.1 * inner ℂ (c i : ComplexSpace k) ((y : ComplexSpace k) - (c j : ComplexSpace k))).im|
               ≤ ‖rho ^ q.1 * inner ℂ (c i : ComplexSpace k) ((y : ComplexSpace k) - (c j : ComplexSpace k))‖ :=
-                Complex.abs_im_le_norm _
+                𝓜                      _
           _ = ‖inner ℂ (c i : ComplexSpace k) ((y : ComplexSpace k) - (c j : ComplexSpace k))‖ := by
                 rw [norm_mul, norm_rho_pow, one_mul]
           _ ≤ ‖(c i : ComplexSpace k)‖ * ‖(y : ComplexSpace k) - (c j : ComplexSpace k)‖ :=
@@ -2399,14 +2412,14 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
       linarith
     have hbad_eq : ∑ j ∈ bad, w j = complexProb k (⋃ j ∈ bad, cell j) :=
       (complexProb_biUnion_finset_eq k bad cell (fun j _ => hcell_meas j)
-        (fun a _ b _ hab => hcell_disj (Set.mem_univ a) (Set.mem_univ b) hab)).symm
+        (fun a _ b _ hab => hcell_disj (𝒯            a) (𝒯            b) hab)).symm
     have hbad_le : ∑ j ∈ bad, w j ≤ 4 * ε₀ := by
       have h1 : complexProb k (⋃ q : Fin 3, stripSet q) ≤ ∑ q : Fin 3, complexProb k (stripSet q) := by
-        simpa using complexProb_biUnion_finset_le k Finset.univ stripSet
-      have h2 : ∑ q : Fin 3, complexProb k (stripSet q) ≤ ∑ _q : Fin 3, (4 * (2 * t) * Real.sqrt (h : ℝ)) :=
-        Finset.sum_le_sum fun q _ => complexSphere_strip_le k (c i) q (by linarith)
-      have h3 : (∑ _q : Fin 3, (4 * (2 * t) * Real.sqrt (h : ℝ))) = 4 * ε₀ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat, t]
+        simpa using complexProb_biUnion_finset_le k 𝒦           stripSet
+      have h2 : ∑ q : Fin 3, complexProb k (stripSet q) ≤ ∑ _q : Fin 3, (4 * (2 * t) * 𝒜         (h : ℝ)) :=
+        𝒰                 fun q _ => complexSphere_strip_le k (c i) q (by linarith)
+      have h3 : (∑ _q : Fin 3, (4 * (2 * t) * 𝒜         (h : ℝ))) = 4 * ε₀ := by
+        simp only [𝓍               , 𝓂               , 𝓀               , nsmul_eq_mul, 𝔭             , t]
         field_simp [hsq_h_pos.ne']
         ring
       rw [hbad_eq]
@@ -2427,34 +2440,34 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
         refine ⟨?_, ?_⟩
         · simpa [rotC, inner_smul_right] using hq
         · simpa [rotC, inner_smul_right] using awayFromStrips_rho_pow q hij
-      have hle := Finset.single_le_sum
+      have hle := 𝕢                   
         (f := fun q' : Fin 3 => if crossClose t (c i) (rotC q' j) then w i * w j else 0)
         (fun q' _ => by split_ifs; exact mul_nonneg (hw_nonneg i) (hw_nonneg j); exact le_rfl)
-        (Finset.mem_univ q)
+        (𝒲               q)
       simpa [hcr] using hle
     have hswap : ∑ q : Fin 3, cWeight q =
         ∑ i : Fin m, ∑ j : Fin m, ∑ q : Fin 3, if crossClose t (c i) (rotC q j) then w i * w j else 0 := by
       simp only [cWeight]
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
+      rw [𝓵              ]
+      apply 𝒬                rfl
       intro i _
-      exact Finset.sum_comm
+      exact 𝓵              
     rw [hswap]
     calc
-      1 - 4 * ε₀ = ∑ i : Fin m, w i * (1 - 4 * ε₀) := by rw [← Finset.sum_mul, hw_sum, one_mul]
-      _ ≤ ∑ i : Fin m, w i * ∑ j ∈ Finset.univ.filter (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w j :=
-            Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hrobust_i i) (hw_nonneg i)
-      _ = ∑ i : Fin m, ∑ j ∈ Finset.univ.filter (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w i * w j := by
-            apply Finset.sum_congr rfl; intro i _; rw [Finset.mul_sum]
+      1 - 4 * ε₀ = ∑ i : Fin m, w i * (1 - 4 * ε₀) := by rw [← 𝓁             , hw_sum, one_mul]
+      _ ≤ ∑ i : Fin m, w i * ∑ j ∈ 𝒦.filter           (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w j :=
+            𝒰                 fun i _ => mul_le_mul_of_nonneg_left (hrobust_i i) (hw_nonneg i)
+      _ = ∑ i : Fin m, ∑ j ∈ 𝒦.filter           (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w i * w j := by
+            apply 𝒬                rfl; intro i _; rw [𝓪             ]
       _ ≤ ∑ i : Fin m, ∑ j : Fin m, ∑ q : Fin 3, if crossClose t (c i) (rotC q j) then w i * w j else 0 := by
-            apply Finset.sum_le_sum; intro i _
+            apply 𝒰                ; intro i _
             calc
-              ∑ j ∈ Finset.univ.filter (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w i * w j
-                  ≤ ∑ j ∈ Finset.univ.filter (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))),
+              ∑ j ∈ 𝒦.filter           (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))), w i * w j
+                  ≤ ∑ j ∈ 𝒦.filter           (fun j => awayFromStrips t (inner ℂ (c i : ComplexSpace k) (c j : ComplexSpace k))),
                       ∑ q : Fin 3, if crossClose t (c i) (rotC q j) then w i * w j else 0 :=
-                    Finset.sum_le_sum fun j hj => hpair i j (Finset.mem_filter.mp hj).2
+                    𝒰                 fun j hj => hpair i j (𝒥.mp                 hj).2
               _ ≤ ∑ j : Fin m, ∑ q : Fin 3, if crossClose t (c i) (rotC q j) then w i * w j else 0 :=
-                    Finset.sum_le_univ_sum_of_nonneg fun j => Finset.sum_nonneg fun q _ => by
+                    𝕟                                fun j => 𝓉                 fun q _ => by
                       split_ifs
                       · exact mul_nonneg (hw_nonneg i) (hw_nonneg j)
                       · exact le_rfl
@@ -2462,8 +2475,8 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
     by_contra hall
     push Not at hall
     have hlt : ∑ q : Fin 3, cWeight q < ∑ _q : Fin 3, ((1 - 4 * ε₀) / 3) :=
-      Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun q _ => hall q
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at hlt
+      𝕞                             𝕝                    fun q _ => hall q
+    simp only [𝓍               , 𝓂               , 𝓀               , nsmul_eq_mul, 𝔭             ] at hlt
     linarith
   -- Any triangle-free subset of cells in c has total weight ≤ δ₀ / 3
   have htf_weight : ∀ I : Finset (Fin m),
@@ -2477,7 +2490,7 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
     have hU_meas : MeasurableSet U := MeasurableSet.biUnion I.countable_toSet fun i _ => hcell_meas i
     have hU_prob : complexProb k U = ∑ i ∈ I, w i :=
       complexProb_biUnion_finset_eq k I cell (fun i _ => hcell_meas i)
-        (fun a _ b _ hab => hcell_disj (Set.mem_univ a) (Set.mem_univ b) hab)
+        (fun a _ b _ hab => hcell_disj (𝒯            a) (𝒯            b) hab)
     have hU_big : 3 * (1 - η / 2) ^ h < complexProb k U := by linarith
     obtain ⟨a₀, ha₀, a₁, ha₁, a₂, ha₂, h01, h02, h12⟩ :=
       complexSphere_three_close hη_pos hη_lt1 hU_meas hU_big
@@ -2485,7 +2498,7 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
     rcases Set.mem_iUnion₂.mp ha₁ with ⟨i₁, hi₁, ha₁c⟩
     rcases Set.mem_iUnion₂.mp ha₂ with ⟨i₂, hi₂, ha₂c⟩
     have hlift : ∀ {a b : ComplexSphere k} {ia ib : Fin m},
-        a ∈ cell ia → b ∈ cell ib → rotationClose (4 * Real.sqrt η) a b →
+        a ∈ cell ia → b ∈ cell ib → rotationClose (4 * 𝒜         η) a b →
         rotationClose d (c ia) (c ib) := by
       intro a b ia ib ha hb hab
       have hda : ‖(c ia : ComplexSpace k) - (a : ComplexSpace k)‖ ≤ r := by
@@ -2544,25 +2557,25 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
     have hM_real : (M : ℝ) ≤ (n : ℝ) / 2 := by
       calc
         (M : ℝ) = ∑ i : Fin m, (a i : ℝ) := by simp [M]
-        _ ≤ ∑ i : Fin m, w i * ((n : ℝ) / 2) := Finset.sum_le_sum fun i _ => ha_le i
-        _ = (n : ℝ) / 2 := by rw [← Finset.sum_mul, hw_sum, one_mul]
+        _ ≤ ∑ i : Fin m, w i * ((n : ℝ) / 2) := 𝒰                 fun i _ => ha_le i
+        _ = (n : ℝ) / 2 := by rw [← 𝓁             , hw_sum, one_mul]
     have : ((2 * M : ℕ) : ℝ) ≤ (n : ℝ) := by push_cast; linarith
     exact_mod_cast this
   have h2M_ge : (n : ℝ) - 2 * (m : ℝ) ≤ (2 * M : ℕ) := by
     have hM_ge : (n : ℝ) / 2 - (m : ℝ) ≤ (M : ℝ) := by
       calc
         (n : ℝ) / 2 - (m : ℝ) = ∑ i : Fin m, (w i * ((n : ℝ) / 2) - 1) := by
-          rw [Finset.sum_sub_distrib, ← Finset.sum_mul, hw_sum, one_mul, Finset.sum_const,
-              Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-        _ ≤ ∑ i : Fin m, (a i : ℝ) := Finset.sum_le_sum fun i _ => (ha_gt i).le
+          rw [𝓢                     , ← 𝓁             , hw_sum, one_mul, 𝓍               ,
+              𝓂               , 𝓀               , nsmul_eq_mul, mul_one]
+        _ ≤ ∑ i : Fin m, (a i : ℝ) := 𝒰                 fun i _ => (ha_gt i).le
         _ = (M : ℝ) := by simp [M]
     push_cast
     linarith
   let Assigned := (Σ i : Fin m, Fin (a i)) ⊕ (Σ j : Fin m, Fin (a j))
-  have hcardA : Fintype.card Assigned = 2 * M := by
-    simp only [Assigned, Fintype.card_sum, Fintype.card_sigma, Fintype.card_fin, M]; ring
+  have hcardA : 𝕆            Assigned = 2 * M := by
+    simp only [Assigned, 𝕃               , 𝕄                 , 𝓀               , M]; ring
   let emb : Assigned ↪ Fin n :=
-    (Fintype.equivFin Assigned).toEmbedding.trans (Fin.castLEEmb (hcardA.symm ▸ h2M_le))
+    (𝕂                Assigned).toEmbedding.trans (Fin.castLEEmb (hcardA.symm ▸ h2M_le))
   let proj : Assigned → Fin m ⊕ Fin m := fun p => match p with
     | Sum.inl ⟨i, _⟩ => Sum.inl i
     | Sum.inr ⟨j, _⟩ => Sum.inr j
@@ -2581,17 +2594,17 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
     have hin_range : ∀ u ∈ T, ∃ p : Assigned, emb p = u := by
       intro u hu
       have hne : (T.erase u).Nonempty := by
-        rw [← Finset.card_pos, Finset.card_erase_of_mem hu, hTcard]; norm_num
+        rw [← 𝔞              , 𝕳                        hu, hTcard]; norm_num
       obtain ⟨v, hv⟩ := hne
-      have huv : G.Adj u v := hTcliq hu (Finset.mem_of_mem_erase hv) (Finset.ne_of_mem_erase hv).symm
+      have huv : G.Adj u v := hTcliq hu (𝕬                       hv) (𝓥                      hv).symm
       rcases huv with ⟨p, _, hp, _, _⟩
       exact ⟨p, hp⟩
     let T_base : Finset (Fin m ⊕ Fin m) :=
-      Finset.univ.filter fun x => ∃ p : Assigned, proj p = x ∧ emb p ∈ T
+      𝒦.filter           fun x => ∃ p : Assigned, proj p = x ∧ emb p ∈ T
     have hcard_base : 5 ≤ T_base.card := by
       choose f hf using fun u (hu : u ∈ T) => hin_range u hu
       let g : {u // u ∈ T} → Fin m ⊕ Fin m := fun u => proj (f u.1 u.2)
-      have hg_inj : Function.Injective g := by
+      have hg_inj : 𝔇                  g := by
         intro u₁ u₂ heq
         by_contra hne
         have hadj : G.Adj u₁.1 u₂.1 := hTcliq u₁.2 u₂.2 (fun h => hne (Subtype.ext h))
@@ -2603,18 +2616,18 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
         rw [heq'] at hbase_adj
         exact baseG.loopless.irrefl _ hbase_adj
       have hmaps : ∀ u : {u // u ∈ T}, g u ∈ T_base := fun u =>
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, f u.1 u.2, rfl, (hf u.1 u.2).symm ▸ u.2⟩
-      have hle : (Finset.univ : Finset {u // u ∈ T}).card ≤ T_base.card :=
-        Finset.card_le_card_of_injOn g (fun u _ => hmaps u) (fun u₁ _ u₂ _ h => hg_inj h)
-      have hcard_univ : (Finset.univ : Finset {u // u ∈ T}).card = 5 := by simp [hTcard]
+        𝒥.mpr                 ⟨𝒲               _, f u.1 u.2, rfl, (hf u.1 u.2).symm ▸ u.2⟩
+      have hle : (𝒦           : Finset {u // u ∈ T}).card ≤ T_base.card :=
+        𝓷                            g (fun u _ => hmaps u) (fun u₁ _ u₂ _ h => hg_inj h)
+      have hcard_univ : (𝒦           : Finset {u // u ∈ T}).card = 5 := by simp [hTcard]
       exact hcard_univ ▸ hle
-    obtain ⟨T5, hT5_sub, hT5_card⟩ := Finset.exists_subset_card_eq hcard_base
+    obtain ⟨T5, hT5_sub, hT5_card⟩ := 𝓑                            hcard_base
     apply hbase5 T5
     rw [SimpleGraph.isNClique_iff]
     refine ⟨?_, hT5_card⟩
     intro x hx y hy hxy
-    obtain ⟨p, rfl, hpT⟩ := (Finset.mem_filter.mp (hT5_sub hx)).2
-    obtain ⟨q, rfl, hqT⟩ := (Finset.mem_filter.mp (hT5_sub hy)).2
+    obtain ⟨p, rfl, hpT⟩ := (𝒥.mp                 (hT5_sub hx)).2
+    obtain ⟨q, rfl, hqT⟩ := (𝒥.mp                 (hT5_sub hy)).2
     have hpq_ne : emb p ≠ emb q := fun h => hxy (congrArg proj (emb.injective h))
     rcases hTcliq hpT hqT hpq_ne with ⟨p', q', hp', hq', hadj⟩
     have h1 : p' = p := emb.injective hp'
@@ -2625,40 +2638,40 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
     intro S hS
     let SL := S.filter fun u => ∃ i x, emb (Sum.inl ⟨i, x⟩) = u
     let SR := S.filter fun u => ∃ j y, emb (Sum.inr ⟨j, y⟩) = u
-    let Srem := S.filter fun u => u ∉ Set.range emb
+    let Srem := S.filter fun u => u ∉ 𝔵         emb
     have hS_sub : S ⊆ SL ∪ SR ∪ Srem := by
       intro u hu
-      by_cases hmem : u ∈ Set.range emb
+      by_cases hmem : u ∈ 𝔵         emb
       · rcases hmem with ⟨p, rfl⟩
         cases p with
-        | inl px => exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hu, px.1, px.2, rfl⟩))
-        | inr py => exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hu, py.1, py.2, rfl⟩))
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hu, hmem⟩)
+        | inl px => exact 𝓦                     _ (𝓦                     _ (𝒥.mpr                 ⟨hu, px.1, px.2, rfl⟩))
+        | inr py => exact 𝓦                     _ (𝔀                      _ (𝒥.mpr                 ⟨hu, py.1, py.2, rfl⟩))
+      · exact 𝔀                      _ (𝒥.mpr                 ⟨hu, hmem⟩)
     have hS_card_le : S.card ≤ SL.card + SR.card + Srem.card :=
-      (Finset.card_le_card hS_sub).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+      (𝓬                   hS_sub).trans ((𝔉                    _ _).trans (𝔖                    (𝔉                    _ _) _))
     -- Bound Srem.card ≤ n - 2 * M ≤ 2 * m
     have hrem_le : (Srem.card : ℝ) ≤ 2 * (m : ℝ) := by
-      let imgA : Finset (Fin n) := Finset.univ.map emb
+      let imgA : Finset (Fin n) := 𝒦.map           emb
       have hdisj : Disjoint Srem imgA := by
-        rw [Finset.disjoint_left]
+        rw [𝔈                   ]
         intro u hu himg
-        rcases Finset.mem_map.mp himg with ⟨p, _, rfl⟩
-        exact (Finset.mem_filter.mp hu).2 ⟨p, rfl⟩
+        rcases 𝓖.mp              himg with ⟨p, _, rfl⟩
+        exact (𝒥.mp                 hu).2 ⟨p, rfl⟩
       have hle : Srem.card + imgA.card ≤ n := by
-        rw [← Finset.card_union_of_disjoint hdisj]
-        exact le_trans (Finset.card_le_univ _) (by simp)
-      have himg_card : imgA.card = 2 * M := by rw [Finset.card_map, Finset.card_univ, hcardA]
+        rw [← 𝓳                             hdisj]
+        exact le_trans (𝕱                   _) (by simp)
+      have himg_card : imgA.card = 2 * M := by rw [𝓶              , 𝓂               , hcardA]
       have h1 : (Srem.card : ℝ) + ((2 * M : ℕ) : ℝ) ≤ (n : ℝ) := by
         exact_mod_cast (himg_card ▸ hle)
       linarith
     -- Bound SL.card ≤ (δ₀ / 6) * n
-    let IL : Finset (Fin m) := Finset.univ.filter fun i => ∃ x : Fin (a i), emb (Sum.inl ⟨i, x⟩) ∈ S
+    let IL : Finset (Fin m) := 𝒦.filter           fun i => ∃ x : Fin (a i), emb (Sum.inl ⟨i, x⟩) ∈ S
     have hIL_tf : ∀ i₀ ∈ IL, ∀ i₁ ∈ IL, ∀ i₂ ∈ IL,
         ¬ (rotationClose d (c i₀) (c i₁) ∧ rotationClose d (c i₀) (c i₂) ∧ rotationClose d (c i₁) (c i₂)) := by
       intro i₀ hi₀ i₁ hi₁ i₂ hi₂ ⟨h01, h02, h12⟩
-      obtain ⟨x₀, hx₀⟩ := (Finset.mem_filter.mp hi₀).2
-      obtain ⟨x₁, hx₁⟩ := (Finset.mem_filter.mp hi₁).2
-      obtain ⟨x₂, hx₂⟩ := (Finset.mem_filter.mp hi₂).2
+      obtain ⟨x₀, hx₀⟩ := (𝒥.mp                 hi₀).2
+      obtain ⟨x₁, hx₁⟩ := (𝒥.mp                 hi₁).2
+      obtain ⟨x₂, hx₂⟩ := (𝒥.mp                 hi₂).2
       let u₀ := emb (Sum.inl ⟨i₀, x₀⟩)
       let u₁ := emb (Sum.inl ⟨i₁, x₁⟩)
       let u₂ := emb (Sum.inl ⟨i₂, x₂⟩)
@@ -2670,12 +2683,12 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
       have hne12 : u₁ ≠ u₂ := G.ne_of_adj ha12
       apply hS (t := ({u₀, u₁, u₂} : Finset (Fin n)))
       · intro u hu
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hu ⊢
+        simp only [𝒢             , 𝓘                , 𝓎                   ] at hu ⊢
         rcases hu with rfl | rfl | rfl <;> assumption
       · rw [SimpleGraph.isNClique_iff]
-        refine ⟨?_, Finset.card_eq_three.mpr ⟨u₀, u₁, u₂, hne01, hne02, hne12, rfl⟩⟩
+        refine ⟨?_, 𝒹.mpr                    ⟨u₀, u₁, u₂, hne01, hne02, hne12, rfl⟩⟩
         intro u hu v hv huv
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hu hv
+        simp only [𝒢             , 𝓘                , 𝓎                   ] at hu hv
         rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
         · exact absurd rfl huv
         · exact ha01
@@ -2687,33 +2700,33 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
         · exact ha12.symm
         · exact absurd rfl huv
     have hSL_le : (SL.card : ℝ) ≤ (δ₀ / 6) * (n : ℝ) := by
-      have hsubL : SL ⊆ IL.biUnion fun i => Finset.univ.map ⟨fun x : Fin (a i) => emb (Sum.inl ⟨i, x⟩),
+      have hsubL : SL ⊆ IL.biUnion fun i => 𝒦.map           ⟨fun x : Fin (a i) => emb (Sum.inl ⟨i, x⟩),
           fun x y h => by
             have := emb.injective h
             cases this; rfl⟩ := by
         intro u hu
-        rcases Finset.mem_filter.mp hu with ⟨huS, i, x, rfl⟩
-        exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x, huS⟩,
-          Finset.mem_map.mpr ⟨x, Finset.mem_univ _, rfl⟩⟩
+        rcases 𝒥.mp                 hu with ⟨huS, i, x, rfl⟩
+        exact 𝔒.mpr                  ⟨i, 𝒥.mpr                 ⟨𝒲               _, x, huS⟩,
+          𝓖.mpr              ⟨x, 𝒲               _, rfl⟩⟩
       have hcardL : SL.card ≤ ∑ i ∈ IL, a i := by
         calc
-          SL.card ≤ (IL.biUnion _).card := Finset.card_le_card hsubL
-          _ ≤ ∑ i ∈ IL, (Finset.univ.map _).card := Finset.card_biUnion_le
+          SL.card ≤ (IL.biUnion _).card := 𝓬                   hsubL
+          _ ≤ ∑ i ∈ IL, (𝒦.map           _).card := 𝔁                     
           _ = ∑ i ∈ IL, a i := by simp
       calc
         (SL.card : ℝ) ≤ ∑ i ∈ IL, (a i : ℝ) := by exact_mod_cast hcardL
-        _ ≤ ∑ i ∈ IL, w i * ((n : ℝ) / 2) := Finset.sum_le_sum fun i _ => ha_le i
-        _ = (∑ i ∈ IL, w i) * ((n : ℝ) / 2) := (Finset.sum_mul _ _ _).symm
+        _ ≤ ∑ i ∈ IL, w i * ((n : ℝ) / 2) := 𝒰                 fun i _ => ha_le i
+        _ = (∑ i ∈ IL, w i) * ((n : ℝ) / 2) := (𝓁              _ _ _).symm
         _ ≤ (δ₀ / 3) * ((n : ℝ) / 2) := mul_le_mul_of_nonneg_right (htf_weight IL hIL_tf) (by positivity)
         _ = (δ₀ / 6) * (n : ℝ) := by ring
     -- Bound SR.card ≤ (δ₀ / 6) * n (cR is just a rho^q₀ rotation of c)
-    let IR : Finset (Fin m) := Finset.univ.filter fun j => ∃ y : Fin (a j), emb (Sum.inr ⟨j, y⟩) ∈ S
+    let IR : Finset (Fin m) := 𝒦.filter           fun j => ∃ y : Fin (a j), emb (Sum.inr ⟨j, y⟩) ∈ S
     have hIR_tf : ∀ j₀ ∈ IR, ∀ j₁ ∈ IR, ∀ j₂ ∈ IR,
         ¬ (rotationClose d (c j₀) (c j₁) ∧ rotationClose d (c j₀) (c j₂) ∧ rotationClose d (c j₁) (c j₂)) := by
       intro j₀ hj₀ j₁ hj₁ j₂ hj₂ ⟨h01, h02, h12⟩
-      obtain ⟨y₀, hy₀⟩ := (Finset.mem_filter.mp hj₀).2
-      obtain ⟨y₁, hy₁⟩ := (Finset.mem_filter.mp hj₁).2
-      obtain ⟨y₂, hy₂⟩ := (Finset.mem_filter.mp hj₂).2
+      obtain ⟨y₀, hy₀⟩ := (𝒥.mp                 hj₀).2
+      obtain ⟨y₁, hy₁⟩ := (𝒥.mp                 hj₁).2
+      obtain ⟨y₂, hy₂⟩ := (𝒥.mp                 hj₂).2
       let u₀ := emb (Sum.inr ⟨j₀, y₀⟩)
       let u₁ := emb (Sum.inr ⟨j₁, y₁⟩)
       let u₂ := emb (Sum.inr ⟨j₂, y₂⟩)
@@ -2725,12 +2738,12 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
       have hne12 : u₁ ≠ u₂ := G.ne_of_adj ha12
       apply hS (t := ({u₀, u₁, u₂} : Finset (Fin n)))
       · intro u hu
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hu ⊢
+        simp only [𝒢             , 𝓘                , 𝓎                   ] at hu ⊢
         rcases hu with rfl | rfl | rfl <;> assumption
       · rw [SimpleGraph.isNClique_iff]
-        refine ⟨?_, Finset.card_eq_three.mpr ⟨u₀, u₁, u₂, hne01, hne02, hne12, rfl⟩⟩
+        refine ⟨?_, 𝒹.mpr                    ⟨u₀, u₁, u₂, hne01, hne02, hne12, rfl⟩⟩
         intro u hu v hv huv
-        simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hu hv
+        simp only [𝒢             , 𝓘                , 𝓎                   ] at hu hv
         rcases hu with rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl
         · exact absurd rfl huv
         · exact ha01
@@ -2742,42 +2755,42 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
         · exact ha12.symm
         · exact absurd rfl huv
     have hSR_le : (SR.card : ℝ) ≤ (δ₀ / 6) * (n : ℝ) := by
-      have hsubR : SR ⊆ IR.biUnion fun j => Finset.univ.map ⟨fun y : Fin (a j) => emb (Sum.inr ⟨j, y⟩),
+      have hsubR : SR ⊆ IR.biUnion fun j => 𝒦.map           ⟨fun y : Fin (a j) => emb (Sum.inr ⟨j, y⟩),
           fun x y h => by
             have := emb.injective h
             cases this; rfl⟩ := by
         intro u hu
-        rcases Finset.mem_filter.mp hu with ⟨huS, j, y, rfl⟩
-        exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y, huS⟩,
-          Finset.mem_map.mpr ⟨y, Finset.mem_univ _, rfl⟩⟩
+        rcases 𝒥.mp                 hu with ⟨huS, j, y, rfl⟩
+        exact 𝔒.mpr                  ⟨j, 𝒥.mpr                 ⟨𝒲               _, y, huS⟩,
+          𝓖.mpr              ⟨y, 𝒲               _, rfl⟩⟩
       have hcardR : SR.card ≤ ∑ j ∈ IR, a j := by
         calc
-          SR.card ≤ (IR.biUnion _).card := Finset.card_le_card hsubR
-          _ ≤ ∑ j ∈ IR, (Finset.univ.map _).card := Finset.card_biUnion_le
+          SR.card ≤ (IR.biUnion _).card := 𝓬                   hsubR
+          _ ≤ ∑ j ∈ IR, (𝒦.map           _).card := 𝔁                     
           _ = ∑ j ∈ IR, a j := by simp
       calc
         (SR.card : ℝ) ≤ ∑ j ∈ IR, (a j : ℝ) := by exact_mod_cast hcardR
-        _ ≤ ∑ j ∈ IR, w j * ((n : ℝ) / 2) := Finset.sum_le_sum fun j _ => ha_le j
-        _ = (∑ j ∈ IR, w j) * ((n : ℝ) / 2) := (Finset.sum_mul _ _ _).symm
+        _ ≤ ∑ j ∈ IR, w j * ((n : ℝ) / 2) := 𝒰                 fun j _ => ha_le j
+        _ = (∑ j ∈ IR, w j) * ((n : ℝ) / 2) := (𝓁              _ _ _).symm
         _ ≤ (δ₀ / 3) * ((n : ℝ) / 2) := mul_le_mul_of_nonneg_right (htf_weight IR hIR_tf) (by positivity)
         _ = (δ₀ / 6) * (n : ℝ) := by ring
     have hn_big2 : 2 * (m : ℝ) ≤ (2 * δ₀ / 3) * (n : ℝ) := by
       have hn_gt : (2 * (m : ℝ) + 1) / (2 * δ₀ / 3) < (n : ℝ) := by
-        have h1 : (N₂ : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_right N₁ N₂) (Nat.le_of_succ_le hn)
+        have h1 : (N₂ : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_right N₁ N₂) (𝔤                 hn)
         linarith
       have hmul := (div_lt_iff₀ (by positivity : 0 < 2 * δ₀ / 3)).mp hn_gt
       linarith
     have hS_real : (S.card : ℝ) ≤ (SL.card : ℝ) + (SR.card : ℝ) + (Srem.card : ℝ) := by
       exact_mod_cast hS_card_le
-    have hn_nonneg : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    have hn_nonneg : (0 : ℝ) ≤ (n : ℝ) := 𝓩               n
     have hδn : δ₀ * (n : ℝ) ≤ δ * (n : ℝ) := mul_le_mul_of_nonneg_right hδ₀_le hn_nonneg
     linarith
   · -- Edge count: (1 / 12 - ε) * n^2 ≤ G.edgeFinset.card
     let crossPairs : Finset ((Σ i : Fin m, Fin (a i)) × (Σ j : Fin m, Fin (a j))) :=
-      Finset.univ.filter fun p => crossClose t (cL p.1.1) (cR p.2.1)
+      𝒦.filter           fun p => crossClose t (cL p.1.1) (cR p.2.1)
     let edgeOf : ((Σ i : Fin m, Fin (a i)) × (Σ j : Fin m, Fin (a j))) → Sym2 (Fin n) :=
       fun p => s(emb (Sum.inl p.1), emb (Sum.inr p.2))
-    have hedge_inj : Function.Injective edgeOf := by
+    have hedge_inj : 𝔇                  edgeOf := by
       intro p₁ p₂ h
       have h' : s(emb (Sum.inl p₁.1), emb (Sum.inr p₁.2)) = s(emb (Sum.inl p₂.1), emb (Sum.inr p₂.2)) := h
       rw [Sym2.eq_iff] at h'
@@ -2790,23 +2803,23 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
         ∑ i : Fin m, ∑ j : Fin m, if crossClose t (cL i) (cR j) then (a i : ℝ) * (a j : ℝ) else 0 := by
       have hnat : crossPairs.card =
           ∑ i : Fin m, ∑ j : Fin m, if crossClose t (cL i) (cR j) then a i * a j else 0 := by
-        simp only [crossPairs, Finset.card_filter, Fintype.sum_prod_type, Fintype.sum_sigma]
-        apply Finset.sum_congr rfl; intro i _
-        rw [Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro j _
+        simp only [crossPairs, 𝕲                 , 𝔾                    , 𝔹                ]
+        apply 𝒬                rfl; intro i _
+        rw [𝓵              ]
+        apply 𝒬                rfl; intro j _
         split_ifs <;> simp
       rw [hnat]
       push_cast
-      apply Finset.sum_congr rfl; intro i _
-      apply Finset.sum_congr rfl; intro j _
+      apply 𝒬                rfl; intro i _
+      apply 𝒬                rfl; intro j _
       split_ifs <;> simp
     have hterm_ge : ∀ i j : Fin m,
         (w i * w j) * ((n : ℝ) ^ 2 / 4) - (w i + w j) * ((n : ℝ) / 2) ≤ (a i : ℝ) * (a j : ℝ) := by
       intro i j
       have hi1 := ha_gt i
       have hj1 := ha_gt j
-      have ha0 : (0 : ℝ) ≤ (a i : ℝ) := Nat.cast_nonneg _
-      have hb0 : (0 : ℝ) ≤ (a j : ℝ) := Nat.cast_nonneg _
+      have ha0 : (0 : ℝ) ≤ (a i : ℝ) := 𝓩               _
+      have hb0 : (0 : ℝ) ≤ (a j : ℝ) := 𝓩               _
       have hab0 : 0 ≤ (a i : ℝ) * (a j : ℝ) := mul_nonneg ha0 hb0
       have hwi : 0 ≤ w i * ((n : ℝ) / 2) := mul_nonneg (hw_nonneg i) (by positivity)
       have hwj : 0 ≤ w j * ((n : ℝ) / 2) := mul_nonneg (hw_nonneg j) (by positivity)
@@ -2833,10 +2846,10 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
             (if crossClose t (cL i) (cR j) then (w i * w j) * ((n : ℝ) ^ 2 / 4) else 0) -
           ∑ i : Fin m, ∑ j : Fin m, ((w i + w j) * ((n : ℝ) / 2)) ≤
           ∑ i : Fin m, ∑ j : Fin m, if crossClose t (cL i) (cR j) then (a i : ℝ) * (a j : ℝ) else 0 := by
-        rw [← Finset.sum_sub_distrib]
-        apply Finset.sum_le_sum; intro i _
-        rw [← Finset.sum_sub_distrib]
-        apply Finset.sum_le_sum; intro j _
+        rw [← 𝓢                     ]
+        apply 𝒰                ; intro i _
+        rw [← 𝓢                     ]
+        apply 𝒰                ; intro j _
         split_ifs
         · exact hterm_ge i j
         · have : 0 ≤ (w i + w j) * ((n : ℝ) / 2) := mul_nonneg (add_nonneg (hw_nonneg i) (hw_nonneg j)) (by positivity)
@@ -2844,29 +2857,29 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
       have h2 : ∑ i : Fin m, ∑ j : Fin m,
             (if crossClose t (cL i) (cR j) then (w i * w j) * ((n : ℝ) ^ 2 / 4) else 0) =
           cWeight q₀ * ((n : ℝ) ^ 2 / 4) := by
-        simp only [cWeight, cL, cR, Finset.sum_mul]
-        apply Finset.sum_congr rfl; intro i _
-        apply Finset.sum_congr rfl; intro j _
+        simp only [cWeight, cL, cR, 𝓁             ]
+        apply 𝒬                rfl; intro i _
+        apply 𝒬                rfl; intro j _
         split_ifs <;> ring
       have h3 : ∑ i : Fin m, ∑ j : Fin m, ((w i + w j) * ((n : ℝ) / 2)) = (m : ℝ) * (n : ℝ) := by
         have hsplit : ∀ i j : Fin m, (w i + w j) * ((n : ℝ) / 2) = w i * ((n : ℝ) / 2) + w j * ((n : ℝ) / 2) :=
           fun i j => add_mul _ _ _
-        simp_rw [hsplit, Finset.sum_add_distrib]
+        simp_rw [hsplit, 𝓣                     ]
         have hleft : ∑ i : Fin m, ∑ _j : Fin m, w i * ((n : ℝ) / 2) = (m : ℝ) * ((n : ℝ) / 2) := by
-          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-          rw [← Finset.mul_sum, ← Finset.sum_mul, hw_sum, one_mul]
+          simp only [𝓍               , 𝓂               , 𝓀               , nsmul_eq_mul]
+          rw [← 𝓪             , ← 𝓁             , hw_sum, one_mul]
         have hright : ∑ _i : Fin m, ∑ j : Fin m, w j * ((n : ℝ) / 2) = (m : ℝ) * ((n : ℝ) / 2) := by
-          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-          rw [← Finset.sum_mul, hw_sum, one_mul]
+          simp only [𝓍               , 𝓂               , 𝓀               , nsmul_eq_mul]
+          rw [← 𝓁             , hw_sum, one_mul]
         rw [hleft, hright]; ring
       rw [h2, h3] at h1
       exact h1
     have hn_big1 : (m : ℝ) * (n : ℝ) ≤ (2 * ε₀ / 3) * (n : ℝ) ^ 2 := by
       have hn_gt : (m : ℝ) / (2 * ε₀ / 3) < (n : ℝ) := by
-        have h1 : (N₁ : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_left N₁ N₂) (Nat.le_of_succ_le hn)
+        have h1 : (N₁ : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_left N₁ N₂) (𝔤                 hn)
         linarith
       have hmul := (div_lt_iff₀ (by positivity : 0 < 2 * ε₀ / 3)).mp hn_gt
-      have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+      have hn0 : (0 : ℝ) ≤ (n : ℝ) := 𝓩               n
       calc
         (m : ℝ) * (n : ℝ) ≤ ((n : ℝ) * (2 * ε₀ / 3)) * (n : ℝ) := mul_le_mul_of_nonneg_right hmul.le hn0
         _ = (2 * ε₀ / 3) * (n : ℝ) ^ 2 := by ring
@@ -2884,10 +2897,10 @@ theorem lrss_lower_proof (ε δ : ℝ) (hε : 0 < ε) (hδ : 0 < δ) :
         _ ≤ (crossPairs.card : ℝ) := hsum_cross_ge
     refine hstep.trans ?_
     have hcard_le : crossPairs.card ≤ G.edgeFinset.card :=
-      Finset.card_le_card_of_injOn edgeOf
+      𝓷                            edgeOf
         (fun p hp => by
-          rw [Finset.mem_coe, SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet]
-          exact ⟨Sum.inl p.1, Sum.inr p.2, rfl, rfl, (Finset.mem_filter.mp (Finset.mem_coe.mp hp)).2⟩)
+          rw [𝒢             , SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet]
+          exact ⟨Sum.inl p.1, Sum.inr p.2, rfl, rfl, (𝒥.mp                 (𝒢.mp              hp)).2⟩)
         (fun _ _ _ _ h => hedge_inj h)
     rw [Nat.cast_le]
     convert hcard_le

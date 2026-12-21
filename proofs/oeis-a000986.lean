@@ -5,7 +5,7 @@ section Proof
 open Finset
 
 private def V (α : Type*) [Fintype α] [DecidableEq α] : Finset (Matrix α α (Fin 2)) :=
-  Finset.univ.filter (fun M => M.IsSymm ∧ ∀ i, ∑ j, (M i j : ℕ) = 2)
+  univ.filter (fun M => M.IsSymm ∧ ∀ i, ∑ j, (M i j : ℕ) = 2)
 
 private lemma mem_V_iff {α : Type*} [Fintype α] [DecidableEq α] (M : Matrix α α (Fin 2)) :
     M ∈ V α ↔ M.IsSymm ∧ ∀ i, ∑ j, (M i j : ℕ) = 2 := by
@@ -32,7 +32,7 @@ private lemma fin2_ne_zero_iff (x : Fin 2) : x ≠ 0 ↔ x = 1 := by
 
 private lemma sum_fin2_eq_card {α : Type*} (T : Finset α) (f : α → Fin 2) :
     ∑ j ∈ T, (f j : ℕ) = (T.filter (fun j => f j = 1)).card := by
-  simp only [fin2_val_eq, Finset.sum_boole, Nat.cast_id]
+  simp only [fin2_val_eq, sum_boole, Nat.cast_id]
 
 private lemma isSymm_iff {α : Type*} (M : Matrix α α (Fin 2)) :
     M.IsSymm ↔ ∀ i j, M j i = M i j :=
@@ -50,9 +50,9 @@ private lemma a_eq_V_card {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
     (h : Fintype.card α = n) : OMA.S_oeis_a000986.a n = (V α).card := by
   unfold OMA.S_oeis_a000986.a
   let e : α ≃ Fin n := Fintype.equivFinOfCardEq h
-  refine Finset.card_bij (fun M _ => Matrix.of fun i j => M (e i) (e j)) ?_ ?_ ?_
+  refine card_bij (fun M _ => Matrix.of fun i j => M (e i) (e j)) ?_ ?_ ?_
   · intro M hM
-    rw [Finset.mem_filter] at hM
+    rw [mem_filter] at hM
     rw [mem_V_iff]
     rcases hM.2 with ⟨hs, hr⟩
     rw [isSymm_iff] at hs ⊢
@@ -64,7 +64,7 @@ private lemma a_eq_V_card {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
     simpa using this
   · intro M' hM'
     rw [mem_V_iff] at hM'
-    refine ⟨Matrix.of fun i j => M' (e.symm i) (e.symm j), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+    refine ⟨Matrix.of fun i j => M' (e.symm i) (e.symm j), mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
     · rcases hM' with ⟨hs, hr⟩
       rw [isSymm_iff] at hs ⊢
       refine ⟨fun i j => by simp [hs], fun i => ?_⟩
@@ -76,10 +76,10 @@ private lemma Vdiag_card_eq {α β : Type*} [Fintype α] [Fintype β] [Decidable
     (e : α ≃ β) (x : α) :
     ((V α).filter (fun M => M x x = 1)).card =
       ((V β).filter (fun M => M (e x) (e x) = 1)).card := by
-  refine Finset.card_bij (fun M _ => Matrix.of fun i j => M (e.symm i) (e.symm j)) ?_ ?_ ?_
+  refine card_bij (fun M _ => Matrix.of fun i j => M (e.symm i) (e.symm j)) ?_ ?_ ?_
   · intro M hM
-    rw [Finset.mem_filter, mem_V_iff] at hM
-    rw [Finset.mem_filter, mem_V_iff]
+    rw [mem_filter, mem_V_iff] at hM
+    rw [mem_filter, mem_V_iff]
     rcases hM with ⟨⟨hs, hr⟩, hxx⟩
     rw [isSymm_iff] at hs ⊢
     refine ⟨⟨fun i j => by simp [hs], fun i => ?_⟩, by simpa using hxx⟩
@@ -89,11 +89,11 @@ private lemma Vdiag_card_eq {α β : Type*} [Fintype α] [Fintype β] [Decidable
     have := congrArg (fun M : Matrix β β (Fin 2) => M (e i) (e j)) heq
     simpa using this
   · intro M' hM'
-    rw [Finset.mem_filter, mem_V_iff] at hM'
+    rw [mem_filter, mem_V_iff] at hM'
     rcases hM' with ⟨⟨hs, hr⟩, hxx⟩
     rw [isSymm_iff] at hs
     refine ⟨Matrix.of fun i j => M' (e i) (e j), ?_, Matrix.ext fun i j => by simp⟩
-    rw [Finset.mem_filter, mem_V_iff, isSymm_iff]
+    rw [mem_filter, mem_V_iff, isSymm_iff]
     refine ⟨⟨fun i j => by simp [hs], fun i => ?_⟩, by simpa using hxx⟩
     simpa [Equiv.sum_comp e (fun j => (M' (e i) j : ℕ))] using hr (e i)
 
@@ -121,41 +121,41 @@ private lemma a_eq_l_add_nl {n : ℕ} (hn : 0 < n) :
   unfold l nl
   simp only [hn, ↓reduceDIte]
   rw [add_comm,
-    ← Finset.card_filter_add_card_filter_not (s := V (Fin n)) (fun M => M ⟨0, hn⟩ ⟨0, hn⟩ = 0)]
+    ← card_filter_add_card_filter_not (s := V (Fin n)) (fun M => M ⟨0, hn⟩ ⟨0, hn⟩ = 0)]
   congr 1
-  exact congrArg Finset.card (Finset.ext fun M => by simp [fin2_ne_zero_iff])
+  exact congrArg card (ext fun M => by simp [fin2_ne_zero_iff])
 
 private lemma sum_univ_sub {α : Type*} [Fintype α] [DecidableEq α]
     (S : Finset α) (f : α → ℕ) :
     ∑ x : α, f x = (∑ x ∈ S, f x) + ∑ y : {x : α // x ∉ S}, f y.1 := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ S) f]
+  rw [← sum_filter_add_sum_filter_not univ (· ∈ S) f]
   congr 1
   · congr 1
     ext x
     simp
-  · refine (Finset.sum_bij (fun y _ => y.1) ?_ ?_ ?_ ?_).symm
+  · refine (sum_bij (fun y _ => y.1) ?_ ?_ ?_ ?_).symm
     · intro y _
       simp [y.2]
     · intro y₁ _ y₂ _ heq
       exact Subtype.ext heq
     · intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-      exact ⟨⟨x, hx⟩, Finset.mem_univ _, rfl⟩
+      simp only [mem_filter, mem_univ, true_and] at hx
+      exact ⟨⟨x, hx⟩, mem_univ _, rfl⟩
     · intro _ _
       rfl
 
 private lemma sum_univ_ne {α : Type*} [Fintype α] [DecidableEq α]
     (z : α) (f : α → ℕ) :
     ∑ x : α, f x = f z + ∑ y : {x : α // x ≠ z}, f y.1 := by
-  rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ z)]
+  rw [← add_sum_erase univ f (mem_univ z)]
   congr 1
-  refine (Finset.sum_bij (fun y _ => y.1) ?_ ?_ ?_ ?_).symm
+  refine (sum_bij (fun y _ => y.1) ?_ ?_ ?_ ?_).symm
   · intro y _
-    exact Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ _⟩
+    exact mem_erase.mpr ⟨y.2, mem_univ _⟩
   · intro y₁ _ y₂ _ heq
     exact Subtype.ext heq
   · intro x hx
-    exact ⟨⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, rfl⟩
+    exact ⟨⟨x, (mem_erase.mp hx).1⟩, mem_univ _, rfl⟩
   · intro _ _
     rfl
 
@@ -164,19 +164,19 @@ private lemma row_zero_of_diag_one {α : Type*} [Fintype α] [DecidableEq α]
     ∃! v, v ≠ x ∧ M x v = 1 := by
   rw [mem_V_iff] at hM
   have hr := hM.2 x
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ x), hxx] at hr
-  change 1 + ∑ j ∈ Finset.univ.erase x, (M x j : ℕ) = 2 at hr
+  rw [← add_sum_erase _ _ (mem_univ x), hxx] at hr
+  change 1 + ∑ j ∈ univ.erase x, (M x j : ℕ) = 2 at hr
   rw [sum_fin2_eq_card] at hr
-  have hcard : ((Finset.univ.erase x).filter (fun j => M x j = 1)).card = 1 := by omega
-  obtain ⟨v, hv⟩ := Finset.card_eq_one.mp hcard
+  have hcard : ((univ.erase x).filter (fun j => M x j = 1)).card = 1 := by omega
+  obtain ⟨v, hv⟩ := card_eq_one.mp hcard
   refine ⟨v, ?_, fun w hw => ?_⟩
-  · have hmem : v ∈ (Finset.univ.erase x).filter (fun j => M x j = 1) := by rw [hv]; simp
-    rw [Finset.mem_filter, Finset.mem_erase] at hmem
+  · have hmem : v ∈ (univ.erase x).filter (fun j => M x j = 1) := by rw [hv]; simp
+    rw [mem_filter, mem_erase] at hmem
     exact ⟨hmem.1.1, hmem.2⟩
-  · have hmem : w ∈ (Finset.univ.erase x).filter (fun j => M x j = 1) := by
-      rw [Finset.mem_filter, Finset.mem_erase]
-      exact ⟨⟨hw.1, Finset.mem_univ _⟩, hw.2⟩
-    rw [hv, Finset.mem_singleton] at hmem
+  · have hmem : w ∈ (univ.erase x).filter (fun j => M x j = 1) := by
+      rw [mem_filter, mem_erase]
+      exact ⟨⟨hw.1, mem_univ _⟩, hw.2⟩
+    rw [hv, mem_singleton] at hmem
     exact hmem
 
 private lemma off_diag_zero_of_two_ones {α : Type*} [Fintype α] [DecidableEq α]
@@ -185,29 +185,29 @@ private lemma off_diag_zero_of_two_ones {α : Type*} [Fintype α] [DecidableEq �
     ∀ w, w ≠ u → w ≠ v → M x w = 0 := by
   rw [mem_V_iff] at hM
   have hr := hM.2 x
-  have hmemu : u ∈ Finset.univ := Finset.mem_univ u
-  have hmemv : v ∈ Finset.univ.erase u := Finset.mem_erase.mpr ⟨huv.symm, Finset.mem_univ v⟩
-  rw [← Finset.add_sum_erase _ _ hmemu, ← Finset.add_sum_erase _ _ hmemv, hu, hv] at hr
-  change 1 + (1 + ∑ w ∈ (Finset.univ.erase u).erase v, (M x w : ℕ)) = 2 at hr
-  have hsum0 : ∑ w ∈ (Finset.univ.erase u).erase v, (M x w : ℕ) = 0 := by omega
+  have hmemu : u ∈ univ := mem_univ u
+  have hmemv : v ∈ univ.erase u := mem_erase.mpr ⟨huv.symm, mem_univ v⟩
+  rw [← add_sum_erase _ _ hmemu, ← add_sum_erase _ _ hmemv, hu, hv] at hr
+  change 1 + (1 + ∑ w ∈ (univ.erase u).erase v, (M x w : ℕ)) = 2 at hr
+  have hsum0 : ∑ w ∈ (univ.erase u).erase v, (M x w : ℕ) = 0 := by omega
   intro w hwu hwv
-  have hwmem : w ∈ (Finset.univ.erase u).erase v :=
-    Finset.mem_erase.mpr ⟨hwv, Finset.mem_erase.mpr ⟨hwu, Finset.mem_univ w⟩⟩
-  have := Finset.sum_eq_zero_iff.mp hsum0 w hwmem
+  have hwmem : w ∈ (univ.erase u).erase v :=
+    mem_erase.mpr ⟨hwv, mem_erase.mpr ⟨hwu, mem_univ w⟩⟩
+  have := sum_eq_zero_iff.mp hsum0 w hwmem
   exact Fin.ext (by simpa using this)
 
 private lemma eq1_diag1 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
     ((V (Fin k)).filter (fun M => M z z = 1 ∧ M z v = 1 ∧ M v v = 1)).card =
       OMA.S_oeis_a000986.a (k - 2) := by
   let S : Finset (Fin k) := {z, v}
-  have hScard : S.card = 2 := Finset.card_pair hvz.symm
+  have hScard : S.card = 2 := card_pair hvz.symm
   let β := {x : Fin k // x ∉ S}
   have hβcard : Fintype.card β = k - 2 := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hScard]
   rw [a_eq_V_card hβcard]
-  refine Finset.card_bij (fun M _ => Matrix.of fun x y => M x.1 y.1) ?_ ?_ ?_
+  refine card_bij (fun M _ => Matrix.of fun x y => M x.1 y.1) ?_ ?_ ?_
   · intro M hM
-    rw [Finset.mem_filter, mem_V_iff] at hM
+    rw [mem_filter, mem_V_iff] at hM
     rw [mem_V_iff]
     rcases hM with ⟨⟨hs, hr⟩, hzz, hzv, hvv⟩
     have hMV : M ∈ V (Fin k) := (mem_V_iff M).mpr ⟨hs, hr⟩
@@ -222,12 +222,12 @@ private lemma eq1_diag1 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
     have hsum := hr x.1
     rw [sum_univ_sub S] at hsum
     have hS0 : ∑ w ∈ S, (M x.1 w : ℕ) = 0 := by
-      rw [Finset.sum_pair hvz.symm, hs z x.1, hz0 x.1 hxz hxv, hs v x.1, hv0 x.1 hxz hxv]
+      rw [sum_pair hvz.symm, hs z x.1, hz0 x.1 hxz hxv, hs v x.1, hv0 x.1 hxz hxv]
       rfl
     rw [hS0, zero_add] at hsum
     simpa using hsum
   · intro M₁ hM₁ M₂ hM₂ heq
-    rw [Finset.mem_filter, mem_V_iff] at hM₁ hM₂
+    rw [mem_filter, mem_V_iff] at hM₁ hM₂
     rcases hM₁ with ⟨⟨hs₁', hr₁⟩, hzz₁, hzv₁, hvv₁⟩
     rcases hM₂ with ⟨⟨hs₂', hr₂⟩, hzz₂, hzv₂, hvv₂⟩
     have hMV₁ : M₁ ∈ V (Fin k) := (mem_V_iff M₁).mpr ⟨hs₁', hr₁⟩
@@ -268,8 +268,8 @@ private lemma eq1_diag1 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
         if j ∈ S then 1 else 0
       else
         if hj : j ∈ S then 0 else M' ⟨i, hi⟩ ⟨j, hj⟩
-    have hzS : z ∈ S := Finset.mem_insert_self z _
-    have hvS : v ∈ S := Finset.mem_insert_of_mem (Finset.mem_singleton_self v)
+    have hzS : z ∈ S := mem_insert_self z _
+    have hvS : v ∈ S := mem_insert_of_mem (mem_singleton_self v)
     have hM_zz : M z z = 1 := by simp [M, hzS]
     have hM_zv : M z v = 1 := by simp [M, hzS, hvS]
     have hM_vv : M v v = 1 := by simp [M, hvS]
@@ -278,22 +278,22 @@ private lemma eq1_diag1 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
     have hMrow : ∀ i, ∑ j, (M i j : ℕ) = 2 := fun i => by
       rw [sum_univ_sub S]
       by_cases hiS : i ∈ S
-      · have hsub0 : ∑ y : β, (M i y.1 : ℕ) = 0 := Finset.sum_eq_zero fun y _ => by
+      · have hsub0 : ∑ y : β, (M i y.1 : ℕ) = 0 := sum_eq_zero fun y _ => by
           simp [M, hiS, y.2]
         have hSsum : ∑ x ∈ S, (M i x : ℕ) = 2 := by
-          rw [Finset.sum_pair hvz.symm]
+          rw [sum_pair hvz.symm]
           simp [M, hiS, hzS, hvS]
         rw [hSsum, hsub0]
-      · have hSsum : ∑ x ∈ S, (M i x : ℕ) = 0 := Finset.sum_eq_zero fun x hx => by
+      · have hSsum : ∑ x ∈ S, (M i x : ℕ) = 0 := sum_eq_zero fun x hx => by
           simp [M, hiS, hx]
         have hsub2 : ∑ y : β, (M i y.1 : ℕ) = 2 := by
           have := hr' ⟨i, hiS⟩
           have hcongr : ∑ y : β, (M i y.1 : ℕ) = ∑ y : β, (M' ⟨i, hiS⟩ y : ℕ) :=
-            Finset.sum_congr rfl fun y _ => by simp [M, hiS, y.2]
+            sum_congr rfl fun y _ => by simp [M, hiS, y.2]
           rw [hcongr, this]
         rw [hSsum, zero_add, hsub2]
     refine ⟨M, ?_, Matrix.ext fun x y => by simp [M, x.2, y.2]⟩
-    rw [Finset.mem_filter, mem_V_iff]
+    rw [mem_filter, mem_V_iff]
     exact ⟨⟨hMsymm, hMrow⟩, hM_zz, hM_zv, hM_vv⟩
 
 private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
@@ -303,11 +303,11 @@ private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
     rw [card_ne_eq z, Fintype.card_fin]
   let v' : γ := ⟨v, hvz⟩
   rw [l_eq_Vdiag_card v' hγcard]
-  refine Finset.card_bij
+  refine card_bij
     (fun M _ => Matrix.of fun x y => if x = v' ∧ y = v' then 1 else M x.1 y.1) ?_ ?_ ?_
   · intro M hM
-    rw [Finset.mem_filter, mem_V_iff] at hM
-    rw [Finset.mem_filter, mem_V_iff]
+    rw [mem_filter, mem_V_iff] at hM
+    rw [mem_filter, mem_V_iff]
     rcases hM with ⟨⟨hs, hr⟩, hzz, hzv, hvv⟩
     have hMV : M ∈ V (Fin k) := (mem_V_iff M).mpr ⟨hs, hr⟩
     rw [isSymm_iff] at hs ⊢
@@ -323,19 +323,19 @@ private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
       rw [hMvz, fin2_val_one] at hxsum
       change 1 + ∑ y : γ, (M v'.1 y.1 : ℕ) = 2 at hxsum
       have hsub1 : ∑ y : γ, (M v'.1 y.1 : ℕ) = 1 := by omega
-      have hsub1' : ∑ y ∈ Finset.univ.erase v', (M v'.1 y.1 : ℕ) = 1 := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v'), hMvv, fin2_val_zero, zero_add] at hsub1
+      have hsub1' : ∑ y ∈ univ.erase v', (M v'.1 y.1 : ℕ) = 1 := by
+        rw [← add_sum_erase _ _ (mem_univ v'), hMvv, fin2_val_zero, zero_add] at hsub1
         exact hsub1
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v')]
+      rw [← add_sum_erase _ _ (mem_univ v')]
       have hhead :
           ((Matrix.of (fun a b : γ => if a = v' ∧ b = v' then (1 : Fin 2) else M a.1 b.1))
             v' v' : ℕ) = 1 := by simp
       have hrest :
-          ∑ y ∈ Finset.univ.erase v',
+          ∑ y ∈ univ.erase v',
             ((Matrix.of (fun a b : γ => if a = v' ∧ b = v' then (1 : Fin 2) else M a.1 b.1))
               v' y : ℕ) =
-            ∑ y ∈ Finset.univ.erase v', (M v'.1 y.1 : ℕ) :=
-        Finset.sum_congr rfl fun y hy => by simp [(Finset.mem_erase.mp hy).1]
+            ∑ y ∈ univ.erase v', (M v'.1 y.1 : ℕ) :=
+        sum_congr rfl fun y hy => by simp [(mem_erase.mp hy).1]
       rw [hhead, hrest, hsub1']
     · have hMxz : M x.1 z = 0 := by rw [hs z x.1]; exact hz0 x.1 x.2 (fun h => hxv (Subtype.ext h))
       rw [hMxz, fin2_val_zero, zero_add] at hxsum
@@ -344,10 +344,10 @@ private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
             ((Matrix.of (fun a b : γ => if a = v' ∧ b = v' then (1 : Fin 2) else M a.1 b.1))
               x y : ℕ) =
             ∑ y : γ, (M x.1 y.1 : ℕ) :=
-        Finset.sum_congr rfl fun y _ => by simp [hxv]
+        sum_congr rfl fun y _ => by simp [hxv]
       rw [hcongr, hxsum]
   · intro M₁ hM₁ M₂ hM₂ heq
-    rw [Finset.mem_filter, mem_V_iff] at hM₁ hM₂
+    rw [mem_filter, mem_V_iff] at hM₁ hM₂
     rcases hM₁ with ⟨⟨hs₁', hr₁⟩, hzz₁, hzv₁, hvv₁⟩
     rcases hM₂ with ⟨⟨hs₂', hr₂⟩, hzz₂, hzv₂, hvv₂⟩
     have hMV₁ : M₁ ∈ V (Fin k) := (mem_V_iff M₁).mpr ⟨hs₁', hr₁⟩
@@ -373,7 +373,7 @@ private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
         have := congrArg (fun M : Matrix γ γ (Fin 2) => M ⟨i, hiz⟩ ⟨j, hjz⟩) heq
         simpa [hnot] using this
   · intro M' hM'
-    rw [Finset.mem_filter, mem_V_iff] at hM'
+    rw [mem_filter, mem_V_iff] at hM'
     rcases hM' with ⟨⟨hs', hr'⟩, hv'1⟩
     rw [isSymm_iff] at hs'
     let M : Matrix (Fin k) (Fin k) (Fin 2) := Matrix.of fun i j =>
@@ -396,11 +396,11 @@ private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
       · rw [hiz]
         have hS : (M z z : ℕ) = 1 := by simp [M]
         have hsub : ∑ y : γ, (M z y.1 : ℕ) = 1 := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v')]
+          rw [← add_sum_erase _ _ (mem_univ v')]
           have hv1 : (M z v'.1 : ℕ) = 1 := by simp [M, v']
-          have hrest : ∑ y ∈ Finset.univ.erase v', (M z y.1 : ℕ) = 0 :=
-            Finset.sum_eq_zero fun y hy => by
-              have hyv : y.1 ≠ v := fun h => (Finset.mem_erase.mp hy).1 (Subtype.ext h)
+          have hrest : ∑ y ∈ univ.erase v', (M z y.1 : ℕ) = 0 :=
+            sum_eq_zero fun y hy => by
+              have hyv : y.1 ≠ v := fun h => (mem_erase.mp hy).1 (Subtype.ext h)
               simp [M, y.2, hyv]
           rw [hv1, hrest, add_zero]
         rw [hS, hsub]
@@ -409,25 +409,25 @@ private lemma eq1_diag0 {k : ℕ} (z v : Fin k) (hvz : v ≠ z) :
         · have hiv' : i' = v' := Subtype.ext hiv
           have hMz : (M i z : ℕ) = 1 := by simp [M, hiv]
           have hr_i' := hr' i'
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v')] at hr_i'
+          rw [← add_sum_erase _ _ (mem_univ v')] at hr_i'
           have hM'vv : (M' i' v' : ℕ) = 1 := by rw [hiv', hv'1]; rfl
           rw [hM'vv] at hr_i'
-          have hsub_rest : ∑ y ∈ Finset.univ.erase v', (M i y.1 : ℕ) =
-              ∑ y ∈ Finset.univ.erase v', (M' i' y : ℕ) :=
-            Finset.sum_congr rfl fun y hy => by
-              have hyv : y.1 ≠ v := fun h => (Finset.mem_erase.mp hy).1 (Subtype.ext h)
+          have hsub_rest : ∑ y ∈ univ.erase v', (M i y.1 : ℕ) =
+              ∑ y ∈ univ.erase v', (M' i' y : ℕ) :=
+            sum_congr rfl fun y hy => by
+              have hyv : y.1 ≠ v := fun h => (mem_erase.mp hy).1 (Subtype.ext h)
               simp [M, hiz, y.2, hyv, i']
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v')]
+          rw [← add_sum_erase _ _ (mem_univ v')]
           have hMvv0 : (M i v'.1 : ℕ) = 0 := by simp [M, hiv, hvz, v']
           rw [hMz, hMvv0, zero_add, hsub_rest]
           omega
         · have hMz : (M i z : ℕ) = 0 := by simp [M, hiz, hiv]
           have hr_i' := hr' i'
           have hsub_all : ∑ y : γ, (M i y.1 : ℕ) = ∑ y : γ, (M' i' y : ℕ) :=
-            Finset.sum_congr rfl fun y _ => by simp [M, hiz, y.2, hiv, i']
+            sum_congr rfl fun y _ => by simp [M, hiz, y.2, hiv, i']
           rw [hMz, zero_add, hsub_all, hr_i']
     refine ⟨M, ?_, Matrix.ext fun x y => ?_⟩
-    · rw [Finset.mem_filter, mem_V_iff]
+    · rw [mem_filter, mem_V_iff]
       exact ⟨⟨hMsymm, hMrow⟩, hM_zz, hM_zv, hM_vv⟩
     · by_cases hboth : x = v' ∧ y = v'
       · simp [hboth, hv'1]
@@ -443,12 +443,12 @@ private lemma eq1 (k : ℕ) (hk : 2 ≤ k) :
   set z : Fin k := ⟨0, hkpos⟩
   let Lk := (V (Fin k)).filter (fun M => M z z = 1)
   have hpart_v :
-      Lk.card = ∑ v ∈ Finset.univ.erase z, (Lk.filter (fun M => M z v = 1)).card := by
-    rw [← Finset.card_biUnion]
+      Lk.card = ∑ v ∈ univ.erase z, (Lk.filter (fun M => M z v = 1)).card := by
+    rw [← card_biUnion]
     · congr 1
       ext M
-      simp only [Finset.mem_biUnion, Finset.mem_erase, Finset.mem_univ, and_true,
-        Finset.mem_filter, Lk]
+      simp only [mem_biUnion, mem_erase, mem_univ, and_true,
+        mem_filter, Lk]
       constructor
       · intro hM
         obtain ⟨v, hv, _⟩ := row_zero_of_diag_one hM.1 hM.2
@@ -456,34 +456,34 @@ private lemma eq1 (k : ℕ) (hk : 2 ≤ k) :
       · rintro ⟨v, _, hM, _⟩
         exact hM
     · intro v₁ hv₁ v₂ hv₂ hne
-      rw [Function.onFun, Finset.disjoint_left]
+      rw [Function.onFun, disjoint_left]
       intro M hM₁ hM₂
-      simp only [Finset.mem_filter, Lk] at hM₁ hM₂
-      rw [Finset.mem_coe, Finset.mem_erase] at hv₁ hv₂
+      simp only [mem_filter, Lk] at hM₁ hM₂
+      rw [mem_coe, mem_erase] at hv₁ hv₂
       obtain ⟨_, _, huniq⟩ := row_zero_of_diag_one hM₁.1.1 hM₁.1.2
       exact hne ((huniq v₁ ⟨hv₁.1, hM₁.2⟩).trans (huniq v₂ ⟨hv₂.1, hM₂.2⟩).symm)
   have hsplit_v :
-      ∀ v ∈ Finset.univ.erase z,
+      ∀ v ∈ univ.erase z,
         (Lk.filter (fun M => M z v = 1)).card =
           OMA.S_oeis_a000986.a (k - 2) + l (k - 1) := by
     intro v hv
-    have hvz : v ≠ z := (Finset.mem_erase.mp hv).1
+    have hvz : v ≠ z := (mem_erase.mp hv).1
     let Lv := Lk.filter (fun M => M z v = 1)
-    rw [← Finset.card_filter_add_card_filter_not (s := Lv) (fun M => M v v = 1)]
+    rw [← card_filter_add_card_filter_not (s := Lv) (fun M => M v v = 1)]
     have h1 :
         (Lv.filter (fun M => M v v = 1)).card =
           ((V (Fin k)).filter (fun M => M z z = 1 ∧ M z v = 1 ∧ M v v = 1)).card :=
-      congrArg Finset.card (Finset.ext fun M => by simp only [Finset.mem_filter, Lv, Lk]; tauto)
+      congrArg card (ext fun M => by simp only [mem_filter, Lv, Lk]; tauto)
     have h0 :
         (Lv.filter (fun M => M v v ≠ 1)).card =
           ((V (Fin k)).filter (fun M => M z z = 1 ∧ M z v = 1 ∧ M v v = 0)).card :=
-      congrArg Finset.card
-        (Finset.ext fun M => by simp only [Finset.mem_filter, Lv, Lk, fin2_ne_one_iff]; tauto)
+      congrArg card
+        (ext fun M => by simp only [mem_filter, Lv, Lk, fin2_ne_one_iff]; tauto)
     rw [h1, h0, eq1_diag1 z v hvz, eq1_diag0 z v hvz]
   have hcard_l :
       Lk.card = (k - 1) * (OMA.S_oeis_a000986.a (k - 2) + l (k - 1)) := by
-    rw [hpart_v, Finset.sum_congr rfl hsplit_v, Finset.sum_const,
-      Finset.card_erase_of_mem (Finset.mem_univ z), Finset.card_fin, smul_eq_mul]
+    rw [hpart_v, sum_congr rfl hsplit_v, sum_const,
+      card_erase_of_mem (mem_univ z), card_fin, smul_eq_mul]
   have hcast := congrArg (Nat.cast (R := ℤ)) hcard_l
   push_cast [show 1 ≤ k by omega] at hcast
   linarith [hcast]
@@ -495,15 +495,15 @@ private lemma eq2_p1 {k : ℕ} (z u v : Fin k) (huz : u ≠ z) (hvz : v ≠ z) (
   let T : Finset (Fin k) := {z, u, v}
   have hzT' : z ∉ ({u, v} : Finset (Fin k)) := by simp [huz.symm, hvz.symm]
   have hTcard : T.card = 3 := by
-    rw [show T = insert z {u, v} from rfl, Finset.card_insert_of_notMem hzT',
-      Finset.card_pair huv]
+    rw [show T = insert z {u, v} from rfl, card_insert_of_notMem hzT',
+      card_pair huv]
   let δ := {x : Fin k // x ∉ T}
   have hδcard : Fintype.card δ = k - 3 := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hTcard]
   rw [a_eq_V_card hδcard]
-  refine Finset.card_bij (fun M _ => Matrix.of fun x y => M x.1 y.1) ?_ ?_ ?_
+  refine card_bij (fun M _ => Matrix.of fun x y => M x.1 y.1) ?_ ?_ ?_
   · intro M hM
-    rw [Finset.mem_filter, mem_V_iff] at hM
+    rw [mem_filter, mem_V_iff] at hM
     rw [mem_V_iff]
     rcases hM with ⟨⟨hs, hr⟩, hzz, hzu, hzv, huv1⟩
     have hMV : M ∈ V (Fin k) := (mem_V_iff M).mpr ⟨hs, hr⟩
@@ -522,14 +522,14 @@ private lemma eq2_p1 {k : ℕ} (z u v : Fin k) (huz : u ≠ z) (hvz : v ≠ z) (
     rw [sum_univ_sub T] at hsum
     have hT0 : ∑ w ∈ T, (M x.1 w : ℕ) = 0 := by
       have hTins : ∀ f : Fin k → ℕ, ∑ w ∈ T, f w = f z + (f u + f v) := fun f => by
-        rw [show T = insert z {u, v} from rfl, Finset.sum_insert hzT', Finset.sum_pair huv]
+        rw [show T = insert z {u, v} from rfl, sum_insert hzT', sum_pair huv]
       rw [hTins, hs z x.1, hzu0 x.1 hxu hxv, hs u x.1, huv0 x.1 hxz hxv, hs v x.1,
         hvu0 x.1 hxz hxu]
       rfl
     rw [hT0, zero_add] at hsum
     simpa using hsum
   · intro M₁ hM₁ M₂ hM₂ heq
-    rw [Finset.mem_filter, mem_V_iff] at hM₁ hM₂
+    rw [mem_filter, mem_V_iff] at hM₁ hM₂
     rcases hM₁ with ⟨⟨hs₁', hr₁⟩, hzz₁, hzu₁, hzv₁, huv₁⟩
     rcases hM₂ with ⟨⟨hs₂', hr₂⟩, hzz₂, hzu₂, hzv₂, huv₂⟩
     have hMV₁ : M₁ ∈ V (Fin k) := (mem_V_iff M₁).mpr ⟨hs₁', hr₁⟩
@@ -583,19 +583,19 @@ private lemma eq2_p1 {k : ℕ} (z u v : Fin k) (huz : u ≠ z) (hvz : v ≠ z) (
         if j ∈ T then (if i = j then 0 else 1) else 0
       else
         if hj : j ∈ T then 0 else M' ⟨i, hi⟩ ⟨j, hj⟩
-    have hzT : z ∈ T := Finset.mem_insert_self z _
-    have huT : u ∈ T := Finset.mem_insert_of_mem (Finset.mem_insert_self u _)
+    have hzT : z ∈ T := mem_insert_self z _
+    have huT : u ∈ T := mem_insert_of_mem (mem_insert_self u _)
     have hvT : v ∈ T :=
-      Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self v))
+      mem_insert_of_mem (mem_insert_of_mem (mem_singleton_self v))
     have hMsymm : M.IsSymm := (isSymm_iff M).mpr fun i j => by
       by_cases hi : i ∈ T <;> by_cases hj : j ∈ T <;> simp [M, hi, hj, hs', eq_comm]
     have hMrow : ∀ i, ∑ j, (M i j : ℕ) = 2 := fun i => by
       rw [sum_univ_sub T]
       by_cases hiT : i ∈ T
-      · have hsub0 : ∑ y : δ, (M i y.1 : ℕ) = 0 := Finset.sum_eq_zero fun y _ => by
+      · have hsub0 : ∑ y : δ, (M i y.1 : ℕ) = 0 := sum_eq_zero fun y _ => by
           simp [M, hiT, y.2]
         have hTsum : ∑ w ∈ T, (M i w : ℕ) = 2 := by
-          rw [show T = insert z {u, v} from rfl, Finset.sum_insert hzT', Finset.sum_pair huv]
+          rw [show T = insert z {u, v} from rfl, sum_insert hzT', sum_pair huv]
           rcases (by simpa [T] using hiT : i = z ∨ i = u ∨ i = v) with hiz | hiu | hiv
           · rw [hiz]
             simp [M, hzT, huT, hvT, huz.symm, hvz.symm]
@@ -604,16 +604,16 @@ private lemma eq2_p1 {k : ℕ} (z u v : Fin k) (huz : u ≠ z) (hvz : v ≠ z) (
           · rw [hiv]
             simp [M, hzT, huT, hvT, hvz, huv.symm]
         rw [hTsum, hsub0]
-      · have hTsum : ∑ w ∈ T, (M i w : ℕ) = 0 := Finset.sum_eq_zero fun w hw => by
+      · have hTsum : ∑ w ∈ T, (M i w : ℕ) = 0 := sum_eq_zero fun w hw => by
           simp [M, hiT, hw]
         have hsub2 : ∑ y : δ, (M i y.1 : ℕ) = 2 := by
           have := hr' ⟨i, hiT⟩
           have hcongr : ∑ y : δ, (M i y.1 : ℕ) = ∑ y : δ, (M' ⟨i, hiT⟩ y : ℕ) :=
-            Finset.sum_congr rfl fun y _ => by simp [M, hiT, y.2]
+            sum_congr rfl fun y _ => by simp [M, hiT, y.2]
           rw [hcongr, this]
         rw [hTsum, zero_add, hsub2]
     refine ⟨M, ?_, Matrix.ext fun x y => by simp [M, x.2, y.2]⟩
-    rw [Finset.mem_filter, mem_V_iff]
+    rw [mem_filter, mem_V_iff]
     exact ⟨⟨hMsymm, hMrow⟩, by simp [M, hzT], by simp [M, hzT, huT, huz.symm],
       by simp [M, hzT, hvT, hvz.symm], by simp [M, huT, hvT, huv]⟩
 
@@ -624,29 +624,29 @@ private noncomputable def toGamMat {k : ℕ} (z u v : Fin k) (M : Matrix (Fin k)
 
 private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
     ((((V (Fin k)).filter (fun M => M z z = 0) ×ˢ
-        (Finset.univ.erase z).offDiag).filter
+        (univ.erase z).offDiag).filter
       (fun x => x.1 z x.2.1 = 1 ∧ x.1 z x.2.2 = 1 ∧ x.1 x.2.1 x.2.2 = 0)).card) =
       (((V {x : Fin k // x ≠ z}) ×ˢ
-        (Finset.univ : Finset {x : Fin k // x ≠ z}).offDiag).filter
+        (univ : Finset {x : Fin k // x ≠ z}).offDiag).filter
         (fun y => y.1 y.2.1 y.2.2 = 1)).card := by
   let γ := {x : Fin k // x ≠ z}
   let NLk := (V (Fin k)).filter (fun M => M z z = 0)
-  let U := (Finset.univ.erase z).offDiag
+  let U := (univ.erase z).offDiag
   let P0 := (NLk ×ˢ U).filter (fun x => x.1 z x.2.1 = 1 ∧ x.1 z x.2.2 = 1 ∧ x.1 x.2.1 x.2.2 = 0)
-  let Q := ((V γ) ×ˢ (Finset.univ : Finset γ).offDiag).filter (fun y => y.1 y.2.1 y.2.2 = 1)
+  let Q := ((V γ) ×ˢ (univ : Finset γ).offDiag).filter (fun y => y.1 y.2.1 y.2.2 = 1)
   have hu_ne : ∀ x ∈ P0, x.2.1 ≠ z := fun x hx => by
-    have h := (Finset.mem_filter.mp hx).1
-    exact (Finset.mem_erase.mp (Finset.mem_offDiag.mp (Finset.mem_product.mp h).2).1).1
+    have h := (mem_filter.mp hx).1
+    exact (mem_erase.mp (mem_offDiag.mp (mem_product.mp h).2).1).1
   have hv_ne : ∀ x ∈ P0, x.2.2 ≠ z := fun x hx => by
-    have h := (Finset.mem_filter.mp hx).1
-    exact (Finset.mem_erase.mp (Finset.mem_offDiag.mp (Finset.mem_product.mp h).2).2.1).1
+    have h := (mem_filter.mp hx).1
+    exact (mem_erase.mp (mem_offDiag.mp (mem_product.mp h).2).2.1).1
   change P0.card = Q.card
-  refine Finset.card_bij
+  refine card_bij
     (fun x hx => (toGamMat z x.2.1 x.2.2 x.1, (⟨x.2.1, hu_ne x hx⟩, ⟨x.2.2, hv_ne x hx⟩)))
     ?_ ?_ ?_
   · intro x hx
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_filter, Finset.mem_offDiag,
-      Finset.mem_erase, Finset.mem_erase, mem_V_iff] at hx
+    rw [mem_filter, mem_product, mem_filter, mem_offDiag,
+      mem_erase, mem_erase, mem_V_iff] at hx
     rcases hx with ⟨⟨⟨⟨hs_raw, hr⟩, hzz⟩, ⟨⟨huz, _⟩, ⟨hvz, _⟩, huv⟩⟩, hzu, hzv, huv0⟩
     have hMV : x.1 ∈ V (Fin k) := (mem_V_iff x.1).mpr ⟨hs_raw, hr⟩
     have hs := (isSymm_iff x.1).mp hs_raw
@@ -655,9 +655,9 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
     let u' : γ := ⟨x.2.1, huz⟩
     let v' : γ := ⟨x.2.2, hvz⟩
     have huv' : u' ≠ v' := fun h => huv (congrArg Subtype.val h)
-    rw [Finset.mem_filter, Finset.mem_product, mem_V_iff, Finset.mem_offDiag]
+    rw [mem_filter, mem_product, mem_V_iff, mem_offDiag]
     refine ⟨⟨⟨(isSymm_iff _).mpr fun a b => ?_, fun a => ?_⟩,
-        ⟨Finset.mem_univ _, Finset.mem_univ _, huv'⟩⟩, by simp [toGamMat]⟩
+        ⟨mem_univ _, mem_univ _, huv'⟩⟩, by simp [toGamMat]⟩
     · dsimp [toGamMat]
       by_cases h1 : (a.1 = x.2.1 ∧ b.1 = x.2.2) ∨ (a.1 = x.2.2 ∧ b.1 = x.2.1)
       · have h2 : (b.1 = x.2.1 ∧ a.1 = x.2.2) ∨ (b.1 = x.2.2 ∧ a.1 = x.2.1) := by tauto
@@ -679,13 +679,13 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
           · have hbne : b.1 ≠ x.2.2 := fun h => hbv (Subtype.ext h)
             simp [toGamMat, u', hbv, hbne, huv]
         simp only [heq_b]
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v')]
-        have hrest : ∑ b ∈ Finset.univ.erase v',
+        rw [← add_sum_erase _ _ (mem_univ v')]
+        have hrest : ∑ b ∈ univ.erase v',
             (if b = v' then 1 else (x.1 u'.1 b.1 : ℕ)) =
-            ∑ b ∈ Finset.univ.erase v', (x.1 u'.1 b.1 : ℕ) :=
-          Finset.sum_congr rfl fun b hb => by simp [(Finset.mem_erase.mp hb).1]
-        have hsub_rest : ∑ b ∈ Finset.univ.erase v', (x.1 u'.1 b.1 : ℕ) = 1 := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v')] at hsub1
+            ∑ b ∈ univ.erase v', (x.1 u'.1 b.1 : ℕ) :=
+          sum_congr rfl fun b hb => by simp [(mem_erase.mp hb).1]
+        have hsub_rest : ∑ b ∈ univ.erase v', (x.1 u'.1 b.1 : ℕ) = 1 := by
+          rw [← add_sum_erase _ _ (mem_univ v')] at hsub1
           have h0 : (x.1 u'.1 v'.1 : ℕ) = 0 := by simp [u', v', huv0]
           omega
         simp [hrest, hsub_rest]
@@ -702,13 +702,13 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
             · have hbne : b.1 ≠ x.2.1 := fun h => hbu (Subtype.ext h)
               simp [toGamMat, v', hbu, hbne, huv.symm]
           simp only [heq_b]
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u')]
-          have hrest : ∑ b ∈ Finset.univ.erase u',
+          rw [← add_sum_erase _ _ (mem_univ u')]
+          have hrest : ∑ b ∈ univ.erase u',
               (if b = u' then 1 else (x.1 v'.1 b.1 : ℕ)) =
-              ∑ b ∈ Finset.univ.erase u', (x.1 v'.1 b.1 : ℕ) :=
-            Finset.sum_congr rfl fun b hb => by simp [(Finset.mem_erase.mp hb).1]
-          have hsub_rest : ∑ b ∈ Finset.univ.erase u', (x.1 v'.1 b.1 : ℕ) = 1 := by
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ u')] at hsub1
+              ∑ b ∈ univ.erase u', (x.1 v'.1 b.1 : ℕ) :=
+            sum_congr rfl fun b hb => by simp [(mem_erase.mp hb).1]
+          have hsub_rest : ∑ b ∈ univ.erase u', (x.1 v'.1 b.1 : ℕ) = 1 := by
+            rw [← add_sum_erase _ _ (mem_univ u')] at hsub1
             have h0 : (x.1 v'.1 u'.1 : ℕ) = 0 := by simp [u', v', hs, huv0]
             omega
           simp [hrest, hsub_rest]
@@ -720,11 +720,11 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
           have ha2 : a.1 ≠ x.2.2 := fun h => hav (Subtype.ext h)
           have heq_b : ∀ b : γ, (toGamMat z x.2.1 x.2.2 x.1 a b : ℕ) = (x.1 a.1 b.1 : ℕ) :=
             fun b => by simp [toGamMat, ha1, ha2]
-          rw [Finset.sum_congr rfl fun b _ => heq_b b]
+          rw [sum_congr rfl fun b _ => heq_b b]
           exact hasum
   · intro x₁ hx₁ x₂ hx₂ heq
-    rw [Finset.mem_filter, Finset.mem_product, Finset.mem_filter, Finset.mem_offDiag,
-      Finset.mem_erase, Finset.mem_erase, mem_V_iff] at hx₁ hx₂
+    rw [mem_filter, mem_product, mem_filter, mem_offDiag,
+      mem_erase, mem_erase, mem_V_iff] at hx₁ hx₂
     rcases hx₁ with ⟨⟨⟨⟨hs_raw₁, hr₁⟩, hzz₁⟩, ⟨⟨huz₁, _⟩, ⟨hvz₁, _⟩, huv₁⟩⟩, hzu₁, hzv₁, huv0₁⟩
     rcases hx₂ with ⟨⟨⟨⟨hs_raw₂, hr₂⟩, hzz₂⟩, ⟨⟨huz₂, _⟩, ⟨hvz₂, _⟩, huv₂⟩⟩, hzu₂, hzv₂, huv0₂⟩
     have hMV₁ : x₁.1 ∈ V (Fin k) := (mem_V_iff x₁.1).mpr ⟨hs_raw₁, hr₁⟩
@@ -763,7 +763,7 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
           simpa [toGamMat, hnot1, hnot2] using this
     exact Prod.ext hM hpeq
   · intro y hy
-    rw [Finset.mem_filter, Finset.mem_product, mem_V_iff, Finset.mem_offDiag] at hy
+    rw [mem_filter, mem_product, mem_V_iff, mem_offDiag] at hy
     rcases hy with ⟨⟨⟨hs', hr'⟩, ⟨_, _, huv'⟩⟩, hy1⟩
     rw [isSymm_iff] at hs'
     let u := y.2.1.1
@@ -798,15 +798,15 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
       · rw [hiz]
         have hS : (M z z : ℕ) = 0 := by simp [M, huz.symm, hvz.symm]
         have hsub : ∑ b : γ, (M z b.1 : ℕ) = 2 := by
-          have hu_mem : y.2.1 ∈ (Finset.univ : Finset γ) := Finset.mem_univ _
-          have hv_mem : y.2.2 ∈ (Finset.univ : Finset γ).erase y.2.1 :=
-            Finset.mem_erase.mpr ⟨huv'.symm, Finset.mem_univ _⟩
-          rw [← Finset.add_sum_erase _ _ hu_mem, ← Finset.add_sum_erase _ _ hv_mem]
+          have hu_mem : y.2.1 ∈ (univ : Finset γ) := mem_univ _
+          have hv_mem : y.2.2 ∈ (univ : Finset γ).erase y.2.1 :=
+            mem_erase.mpr ⟨huv'.symm, mem_univ _⟩
+          rw [← add_sum_erase _ _ hu_mem, ← add_sum_erase _ _ hv_mem]
           have h1 : (M z y.2.1.1 : ℕ) = 1 := by simp [M, u]
           have h2 : (M z y.2.2.1 : ℕ) = 1 := by simp [M, v]
-          have hrest : ∑ b ∈ (Finset.univ.erase y.2.1).erase y.2.2, (M z b.1 : ℕ) = 0 :=
-            Finset.sum_eq_zero fun b hb => by
-              rw [Finset.mem_erase, Finset.mem_erase] at hb
+          have hrest : ∑ b ∈ (univ.erase y.2.1).erase y.2.2, (M z b.1 : ℕ) = 0 :=
+            sum_eq_zero fun b hb => by
+              rw [mem_erase, mem_erase] at hb
               have hbu : b.1 ≠ u := fun h => hb.2.1 (Subtype.ext h)
               have hbv : b.1 ≠ v := fun h => hb.1 (Subtype.ext h)
               simp [M, hbu, hbv]
@@ -818,15 +818,15 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
         · have hMz : (M i z : ℕ) = 1 := by simp [M, hiu, huz]
           have hi' : i' = y.2.1 := Subtype.ext hiu
           have hr_i' := hr' i'
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ y.2.2)] at hr_i'
+          rw [← add_sum_erase _ _ (mem_univ y.2.2)] at hr_i'
           have hy1' : (y.1 i' y.2.2 : ℕ) = 1 := by rw [hi', hy1]; rfl
           rw [hy1'] at hr_i'
-          have hsub_rest : ∑ b ∈ Finset.univ.erase y.2.2, (M i b.1 : ℕ) =
-              ∑ b ∈ Finset.univ.erase y.2.2, (y.1 i' b : ℕ) :=
-            Finset.sum_congr rfl fun b hb => by
-              have hbv : b.1 ≠ v := fun h => (Finset.mem_erase.mp hb).1 (Subtype.ext h)
+          have hsub_rest : ∑ b ∈ univ.erase y.2.2, (M i b.1 : ℕ) =
+              ∑ b ∈ univ.erase y.2.2, (y.1 i' b : ℕ) :=
+            sum_congr rfl fun b hb => by
+              have hbv : b.1 ≠ v := fun h => (mem_erase.mp hb).1 (Subtype.ext h)
               simp [M, huz, b.2, hiu, hbv, huv, i']
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ y.2.2)]
+          rw [← add_sum_erase _ _ (mem_univ y.2.2)]
           have hMiv0 : (M i y.2.2.1 : ℕ) = 0 := by simp [M, huz, hvz, hiu, v]
           rw [hMz, hMiv0, zero_add, hsub_rest]
           omega
@@ -834,28 +834,28 @@ private lemma eq2_p0_eq_Q {k : ℕ} (z : Fin k) :
           · have hMz : (M i z : ℕ) = 1 := by simp [M, hiv, hvz]
             have hi' : i' = y.2.2 := Subtype.ext hiv
             have hr_i' := hr' i'
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ y.2.1)] at hr_i'
+            rw [← add_sum_erase _ _ (mem_univ y.2.1)] at hr_i'
             have hy1' : (y.1 i' y.2.1 : ℕ) = 1 := by rw [hi', hs', hy1]; rfl
             rw [hy1'] at hr_i'
-            have hsub_rest : ∑ b ∈ Finset.univ.erase y.2.1, (M i b.1 : ℕ) =
-                ∑ b ∈ Finset.univ.erase y.2.1, (y.1 i' b : ℕ) :=
-              Finset.sum_congr rfl fun b hb => by
-                have hbu : b.1 ≠ u := fun h => (Finset.mem_erase.mp hb).1 (Subtype.ext h)
+            have hsub_rest : ∑ b ∈ univ.erase y.2.1, (M i b.1 : ℕ) =
+                ∑ b ∈ univ.erase y.2.1, (y.1 i' b : ℕ) :=
+              sum_congr rfl fun b hb => by
+                have hbu : b.1 ≠ u := fun h => (mem_erase.mp hb).1 (Subtype.ext h)
                 simp [M, hvz, b.2, hiv, hbu, huv.symm, i']
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ y.2.1)]
+            rw [← add_sum_erase _ _ (mem_univ y.2.1)]
             have hMiu0 : (M i y.2.1.1 : ℕ) = 0 := by simp [M, hvz, huz, hiv, u]
             rw [hMz, hMiu0, zero_add, hsub_rest]
             omega
           · have hMz : (M i z : ℕ) = 0 := by simp [M, hiz, hiu, hiv]
             have hr_i' := hr' i'
             have hsub_all : ∑ b : γ, (M i b.1 : ℕ) = ∑ b : γ, (y.1 i' b : ℕ) :=
-              Finset.sum_congr rfl fun b _ => by simp [M, hiz, b.2, hiu, hiv, i']
+              sum_congr rfl fun b _ => by simp [M, hiz, b.2, hiu, hiv, i']
             rw [hMz, zero_add, hsub_all, hr_i']
     have hmemP0 : (M, (u, v)) ∈ P0 := by
-      rw [Finset.mem_filter, Finset.mem_product, Finset.mem_filter, Finset.mem_offDiag,
-        Finset.mem_erase, Finset.mem_erase, mem_V_iff]
+      rw [mem_filter, mem_product, mem_filter, mem_offDiag,
+        mem_erase, mem_erase, mem_V_iff]
       exact ⟨⟨⟨⟨hMsymm, hMrow⟩, by simp [M, huz.symm, hvz.symm]⟩,
-        ⟨⟨huz, Finset.mem_univ _⟩, ⟨hvz, Finset.mem_univ _⟩, huv⟩⟩,
+        ⟨⟨huz, mem_univ _⟩, ⟨hvz, mem_univ _⟩, huv⟩⟩,
         by simp [M, u], by simp [M, v], by simp [M, huz, hvz, huv]⟩
     refine ⟨(M, (u, v)), hmemP0, ?_⟩
     refine Prod.ext (Matrix.ext fun a b => ?_) (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl))
@@ -884,41 +884,41 @@ private lemma eq2 (k : ℕ) (hk : 3 ≤ k) :
     unfold nl
     simp only [hkpos, ↓reduceDIte]
     rfl
-  let U := (Finset.univ.erase z).offDiag
+  let U := (univ.erase z).offDiag
   have hUcard : U.card = (k - 1) * (k - 2) := by
-    rw [Finset.offDiag_card, Finset.card_erase_of_mem (Finset.mem_univ z), Finset.card_fin]
+    rw [offDiag_card, card_erase_of_mem (mem_univ z), card_fin]
     rw [show k - 1 = (k - 2) + 1 by omega]
     ring_nf
     omega
   let P := (NLk ×ˢ U).filter (fun x => x.1 z x.2.1 = 1 ∧ x.1 z x.2.2 = 1)
   have hP_lhs : P.card = 2 * nl k := by
     rw [hnl_eq]
-    simp only [P, Finset.card_filter, Finset.sum_product]
+    simp only [P, card_filter, sum_product]
     have hM_sum :
         ∀ M ∈ NLk,
           ∑ p ∈ U, (if M z p.1 = 1 ∧ M z p.2 = 1 then 1 else 0) = 2 := by
       intro M hM
-      rw [Finset.mem_filter, mem_V_iff] at hM
-      let S := (Finset.univ.erase z).filter (fun j => M z j = 1)
+      rw [mem_filter, mem_V_iff] at hM
+      let S := (univ.erase z).filter (fun j => M z j = 1)
       have hScard : S.card = 2 := by
         have hr := hM.1.2 z
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ z), hM.2] at hr
-        change 0 + ∑ j ∈ Finset.univ.erase z, (M z j : ℕ) = 2 at hr
+        rw [← add_sum_erase _ _ (mem_univ z), hM.2] at hr
+        change 0 + ∑ j ∈ univ.erase z, (M z j : ℕ) = 2 at hr
         rw [zero_add, sum_fin2_eq_card] at hr
         exact hr
       have hSoff : S.offDiag.card = 2 := by
-        rw [Finset.offDiag_card, hScard]
+        rw [offDiag_card, hScard]
       have hU_f :
           ∑ p ∈ U, (if M z p.1 = 1 ∧ M z p.2 = 1 then 1 else 0) =
             (U.filter (fun p => M z p.1 = 1 ∧ M z p.2 = 1)).card :=
-        (Finset.card_filter _ _).symm
+        (card_filter _ _).symm
       rw [hU_f]
-      refine (congrArg Finset.card (Finset.ext fun p => ?_)).trans hSoff
-      simp only [Finset.mem_filter, U, S, Finset.mem_offDiag, Finset.mem_erase, Finset.mem_univ,
+      refine (congrArg card (ext fun p => ?_)).trans hSoff
+      simp only [mem_filter, U, S, mem_offDiag, mem_erase, mem_univ,
         and_true]
       tauto
-    rw [Finset.sum_congr rfl hM_sum, Finset.sum_const, smul_eq_mul, mul_comm]
-  have hsplit := Finset.card_filter_add_card_filter_not (s := P) (fun x => x.1 x.2.1 x.2.2 = 1)
+    rw [sum_congr rfl hM_sum, sum_const, smul_eq_mul, mul_comm]
+  have hsplit := card_filter_add_card_filter_not (s := P) (fun x => x.1 x.2.1 x.2.2 = 1)
   have hP1 :
       (P.filter (fun x => x.1 x.2.1 x.2.2 = 1)).card =
         (k - 1) * (k - 2) * OMA.S_oeis_a000986.a (k - 3) := by
@@ -926,36 +926,36 @@ private lemma eq2 (k : ℕ) (hk : 3 ≤ k) :
         (P.filter (fun x => x.1 x.2.1 x.2.2 = 1)) =
           (NLk ×ˢ U).filter (fun x => x.1 z x.2.1 = 1 ∧ x.1 z x.2.2 = 1 ∧ x.1 x.2.1 x.2.2 = 1) := by
       ext x
-      simp only [P, Finset.mem_filter]
+      simp only [P, mem_filter]
       tauto
     rw [hP1_eq]
-    simp only [Finset.card_filter, Finset.sum_product_right]
+    simp only [card_filter, sum_product_right]
     have hp_card :
         ∀ p ∈ U,
           (∑ M ∈ NLk, if M z p.1 = 1 ∧ M z p.2 = 1 ∧ M p.1 p.2 = 1 then 1 else 0) =
             OMA.S_oeis_a000986.a (k - 3) := by
       intro p hp
-      rw [Finset.mem_offDiag, Finset.mem_erase, Finset.mem_erase] at hp
+      rw [mem_offDiag, mem_erase, mem_erase] at hp
       rcases hp with ⟨⟨huz, _⟩, ⟨hvz, _⟩, huv⟩
       have hcard_eq :
           (∑ M ∈ NLk, if M z p.1 = 1 ∧ M z p.2 = 1 ∧ M p.1 p.2 = 1 then 1 else 0) =
             ((V (Fin k)).filter
               (fun M => M z z = 0 ∧ M z p.1 = 1 ∧ M z p.2 = 1 ∧ M p.1 p.2 = 1)).card := by
-        rw [← Finset.card_filter]
-        exact congrArg Finset.card (Finset.ext fun M => by simp only [Finset.mem_filter, NLk]; tauto)
+        rw [← card_filter]
+        exact congrArg card (ext fun M => by simp only [mem_filter, NLk]; tauto)
       rw [hcard_eq, eq2_p1 z p.1 p.2 huz hvz huv]
-    rw [Finset.sum_congr rfl hp_card, Finset.sum_const, hUcard, smul_eq_mul]
+    rw [sum_congr rfl hp_card, sum_const, hUcard, smul_eq_mul]
   let γ := {x : Fin k // x ≠ z}
   have hγcard : Fintype.card γ = k - 1 := by
     rw [card_ne_eq z, Fintype.card_fin]
-  let Q := ((V γ) ×ˢ (Finset.univ : Finset γ).offDiag).filter (fun y => y.1 y.2.1 y.2.2 = 1)
+  let Q := ((V γ) ×ˢ (univ : Finset γ).offDiag).filter (fun y => y.1 y.2.1 y.2.2 = 1)
   have hP0_eq :
       (P.filter (fun x => x.1 x.2.1 x.2.2 ≠ 1)).card = Q.card := by
     have hP0_eq' :
         P.filter (fun x => x.1 x.2.1 x.2.2 ≠ 1) =
           (NLk ×ˢ U).filter (fun x => x.1 z x.2.1 = 1 ∧ x.1 z x.2.2 = 1 ∧ x.1 x.2.1 x.2.2 = 0) := by
       ext x
-      simp only [P, Finset.mem_filter, fin2_ne_one_iff]
+      simp only [P, mem_filter, fin2_ne_one_iff]
       tauto
     rw [hP0_eq']
     exact eq2_p0_eq_Q z
@@ -964,39 +964,39 @@ private lemma eq2 (k : ℕ) (hk : 3 ≤ k) :
         2 * ((k : ℤ) - 1) * (OMA.S_oeis_a000986.a (k - 1) : ℤ) -
           ((k : ℤ) - 1) * (l (k - 1) : ℤ) := by
     have hQ_nat :
-        Q.card = ∑ M' ∈ V γ, ∑ a : γ, ∑ b ∈ Finset.univ.erase a, (M' a b : ℕ) := by
-      simp only [Q, Finset.card_filter, Finset.sum_product]
-      refine Finset.sum_congr rfl fun M' _ => ?_
+        Q.card = ∑ M' ∈ V γ, ∑ a : γ, ∑ b ∈ univ.erase a, (M' a b : ℕ) := by
+      simp only [Q, card_filter, sum_product]
+      refine sum_congr rfl fun M' _ => ?_
       have hoff :
-          (Finset.univ : Finset γ).offDiag =
-            ((Finset.univ : Finset γ).sigma (fun a => Finset.univ.erase a)).map
+          (univ : Finset γ).offDiag =
+            ((univ : Finset γ).sigma (fun a => univ.erase a)).map
               ⟨fun p => (p.1, p.2), fun p q h => by
                 rcases p with ⟨a, b⟩; rcases q with ⟨c, d⟩
                 simp_all⟩ := by
         ext p
-        rw [Finset.mem_offDiag, Finset.mem_map]
+        rw [mem_offDiag, mem_map]
         constructor
         · intro h
-          refine ⟨⟨p.1, p.2⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ _,
-            Finset.mem_erase.mpr ⟨h.2.2.symm, Finset.mem_univ _⟩⟩, rfl⟩
+          refine ⟨⟨p.1, p.2⟩, mem_sigma.mpr ⟨mem_univ _,
+            mem_erase.mpr ⟨h.2.2.symm, mem_univ _⟩⟩, rfl⟩
         · rintro ⟨⟨a, b⟩, hab, rfl⟩
-          exact ⟨Finset.mem_univ _, Finset.mem_univ _,
-            (Finset.mem_erase.mp (Finset.mem_sigma.mp hab).2).1.symm⟩
-      rw [hoff, Finset.sum_map, Finset.sum_sigma]
-      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+          exact ⟨mem_univ _, mem_univ _,
+            (mem_erase.mp (mem_sigma.mp hab).2).1.symm⟩
+      rw [hoff, sum_map, sum_sigma]
+      refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
       exact (fin2_val_eq _).symm
     have hQ_int :
         (Q.card : ℤ) = ∑ a : γ, ∑ M' ∈ V γ, (2 - (if M' a a = 1 then (1 : ℤ) else 0)) := by
-      rw [hQ_nat, Finset.sum_comm]
+      rw [hQ_nat, sum_comm]
       push_cast
-      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun M' hM' => ?_
+      refine sum_congr rfl fun a _ => sum_congr rfl fun M' hM' => ?_
       rw [mem_V_iff] at hM'
       have hr := hM'.2 a
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ a)] at hr
+      rw [← add_sum_erase _ _ (mem_univ a)] at hr
       have haa : (M' a a : ℤ) = if M' a a = 1 then 1 else 0 := by
         have := fin2_val_eq (M' a a)
         exact_mod_cast this
-      have hr_z : (M' a a : ℤ) + ∑ b ∈ Finset.univ.erase a, (M' a b : ℤ) = 2 := by
+      have hr_z : (M' a a : ℤ) + ∑ b ∈ univ.erase a, (M' a b : ℤ) = 2 := by
         exact_mod_cast hr
       linarith
     rw [hQ_int]
@@ -1005,15 +1005,15 @@ private lemma eq2 (k : ℕ) (hk : 3 ≤ k) :
           (∑ M' ∈ V γ, (2 - (if M' a a = 1 then (1 : ℤ) else 0))) =
             2 * (OMA.S_oeis_a000986.a (k - 1) : ℤ) - (l (k - 1) : ℤ) := by
       intro a
-      rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, a_eq_V_card hγcard,
+      rw [sum_sub_distrib, sum_const, nsmul_eq_mul, a_eq_V_card hγcard,
         l_eq_Vdiag_card a hγcard]
       have hsum_ite :
           (∑ M' ∈ V γ, (if M' a a = 1 then (1 : ℤ) else 0)) =
             (((V γ).filter (fun M' => M' a a = 1)).card : ℤ) := by
-        simp [Finset.sum_boole]
+        simp [sum_boole]
       rw [hsum_ite]
       ring
-    rw [Finset.sum_congr rfl fun a _ => hinner a, Finset.sum_const, Finset.card_univ, hγcard,
+    rw [sum_congr rfl fun a _ => hinner a, sum_const, card_univ, hγcard,
       nsmul_eq_mul]
     push_cast [show 1 ≤ k by omega]
     ring

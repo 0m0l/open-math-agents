@@ -129,22 +129,12 @@ theorem range_ok (a b F : ℕ) (hb : b < 6724) (H : ∀ n, a < n → n ≤ b →
       exact ⟨i + 1, j, by rw [Function.iterate_succ_apply, hgn, e']⟩
     · exact mt_sound F n 1 e
 
-theorem c0 : all 1000 (fun i => ok 6000 1000 (1001 + i)) = true := by decide +kernel
-
-theorem c1 : all 1000 (fun i => ok 6000 1000 (2001 + i)) = true := by decide +kernel
-
-theorem c2 : all 1000 (fun i => ok 6000 1000 (3001 + i)) = true := by decide +kernel
-
-theorem c3 : all 1000 (fun i => ok 6000 1000 (4001 + i)) = true := by decide +kernel
-
-theorem c4 : all 1000 (fun i => ok 6000 1000 (5001 + i)) = true := by decide +kernel
+theorem ck : all 5000 (fun i => ok 6000 1000 (1001 + i)) = true := by decide +kernel
 
 end OMA.E414
 
+open OMA.E414
+
 theorem OMA.solution : OMA.R_Erdos414_erdos_414_R1_H2_R1_H2_R1.H1 :=
-  OMA.E414.range_ok 1000 6000 1000 (by norm_num) fun n h1 h2 =>
-    if _ : n < 2001 then OMA.E414.chunk OMA.E414.c0 n (by omega) (by omega) else
-    if _ : n < 3001 then OMA.E414.chunk OMA.E414.c1 n (by omega) (by omega) else
-    if _ : n < 4001 then OMA.E414.chunk OMA.E414.c2 n (by omega) (by omega) else
-    if _ : n < 5001 then OMA.E414.chunk OMA.E414.c3 n (by omega) (by omega) else
-    OMA.E414.chunk OMA.E414.c4 n (by omega) (by omega)
+  range_ok 1000 6000 1000 (by norm_num) fun n h1 h2 =>
+    chunk ck n (by omega) (by omega)

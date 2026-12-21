@@ -1,270 +1,151 @@
 import OMAStatements.S_mo_324647
+import Mathlib
 
-namespace OMA_mo_324647
-
-open scoped BigOperators InnerProductSpace
-open Filter Topology OMA.S_mo_324647
-
-private lemma eigenComponent_mem {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (K : H →L[ℂ] H) (μ : ℂ) (x : H) :
-    eigenComponent K μ x ∈ Module.End.eigenspace K.toLinearMap μ :=
-  (Module.End.eigenspace K.toLinearMap μ).starProjection_apply_mem x
-
-private lemma K_eigenComponent {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (K : H →L[ℂ] H) (μ : ℂ) (x : H) :
-    K (eigenComponent K μ x) = μ • eigenComponent K μ x :=
-  (Module.End.mem_eigenspace_iff.mp (eigenComponent_mem K μ x))
-
-private lemma inner_eigenComponent_eq_zero {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric)
-    {μ ν : ℂ} (hμν : μ ≠ ν) (x y : H) :
-    inner ℂ (eigenComponent K μ x) (eigenComponent K ν y) = 0 :=
-  hK.orthogonalFamily_eigenspaces.pairwise hμν.symm (eigenComponent_mem K ν y) _
-    (eigenComponent_mem K μ x)
-
-private lemma eigenComponent_K {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric) (μ : ℂ) (x : H) :
-    eigenComponent K μ (K x) = μ • eigenComponent K μ x := by
-  let E := Module.End.eigenspace K.toLinearMap μ
-  have hmem : E.starProjection x ∈ E := E.starProjection_apply_mem x
-  have horth : x - E.starProjection x ∈ Eᗮ := E.sub_starProjection_mem_orthogonal x
-  have hK_orth : K (x - E.starProjection x) ∈ Eᗮ := by
-    rw [Submodule.mem_orthogonal]
-    intro w hw
-    have hKw : K w = μ • w := Module.End.mem_eigenspace_iff.mp hw
-    have hsymm : inner ℂ w (K (x - E.starProjection x)) =
-        inner ℂ (K w) (x - E.starProjection x) := (hK w (x - E.starProjection x)).symm
-    rw [hsymm, hKw, inner_smul_left]
-    have hw0 : inner ℂ w (x - E.starProjection x) = 0 :=
-      (Submodule.mem_orthogonal E _).mp horth w hw
-    simp [hw0]
-  have hdecomp : x = E.starProjection x + (x - E.starProjection x) := by abel
-  have hKdecomp : K x = μ • E.starProjection x + K (x - E.starProjection x) := by
-    have hKE : K (E.starProjection x) = μ • E.starProjection x :=
-      Module.End.mem_eigenspace_iff.mp hmem
-    conv_lhs => rw [hdecomp]
-    rw [map_add, hKE]
-  change E.starProjection (K x) = μ • E.starProjection x
-  rw [hKdecomp, map_add, map_smul, E.starProjection_eq_self_iff.mpr hmem]
-  have hzero : E.starProjection (K (x - E.starProjection x)) = 0 := by
-    rw [Submodule.starProjection_apply_eq_zero_iff]
-    exact hK_orth
-  rw [hzero, add_zero]
-
-private lemma eigenComponent_sub_smul {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric) (μ z : ℂ) (x : H) :
-    eigenComponent K μ (K x - z • x) = (μ - z) • eigenComponent K μ x := by
-  change (Module.End.eigenspace K.toLinearMap μ).starProjection (K x - z • x) =
-    (μ - z) • eigenComponent K μ x
-  rw [map_sub, map_smul]
-  change eigenComponent K μ (K x) - z • eigenComponent K μ x =
-    (μ - z) • eigenComponent K μ x
-  rw [eigenComponent_K K hK μ x, sub_smul]
-
-private lemma norm_sq_sum_eigenComponent {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric) (y : H) (S : Finset ℂ) :
-    ‖∑ μ ∈ S, eigenComponent K μ y‖ ^ 2 = ∑ μ ∈ S, ‖eigenComponent K μ y‖ ^ 2 := by
-  have hinner :
-      inner ℂ (∑ μ ∈ S, eigenComponent K μ y) (∑ ν ∈ S, eigenComponent K ν y) =
-        ∑ μ ∈ S, (‖eigenComponent K μ y‖ ^ 2 : ℂ) := by
-    rw [sum_inner]
-    refine Finset.sum_congr rfl fun μ hμ => ?_
-    rw [inner_sum, Finset.sum_eq_single μ]
-    · exact inner_self_eq_norm_sq_to_K (eigenComponent K μ y)
-    · intro ν _ hνμ
-      exact inner_eigenComponent_eq_zero K hK hνμ.symm y y
-    · intro hnot
-      exact absurd hμ hnot
-  have hre := congrArg Complex.re hinner
-  simpa [inner_self_eq_norm_sq, Complex.re_sum, ← Complex.ofReal_pow] using hre
-
-private lemma sum_norm_sq_eigenComponent_le {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric)
-    (y : H) (S : Finset ℂ) :
-    ∑ μ ∈ S, ‖eigenComponent K μ y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
-  set u := ∑ μ ∈ S, eigenComponent K μ y
-  have hu_orth : inner ℂ u (y - u) = 0 := by
-    rw [sum_inner]
-    refine Finset.sum_eq_zero fun μ hμ => ?_
-    rw [inner_sub_right, inner_sum]
-    have hsum :
-        ∑ ν ∈ S, inner ℂ (eigenComponent K μ y) (eigenComponent K ν y) =
-          inner ℂ (eigenComponent K μ y) (eigenComponent K μ y) := by
-      rw [Finset.sum_eq_single μ]
-      · intro ν _ hνμ
-        exact inner_eigenComponent_eq_zero K hK hνμ.symm y y
-      · intro hnot
-        exact absurd hμ hnot
-    rw [hsum, ← inner_sub_right]
-    have horth := (Module.End.eigenspace K.toLinearMap μ).sub_starProjection_mem_orthogonal y
-    exact (Submodule.mem_orthogonal _ _).mp horth _ (eigenComponent_mem K μ y)
-  have hpyth : ‖y‖ ^ 2 = ‖u‖ ^ 2 + ‖y - u‖ ^ 2 := by
-    have hy : y = u + (y - u) := by abel
-    have h1 : ‖u + (y - u)‖ ^ 2 = ‖u‖ ^ 2 + 2 * RCLike.re (inner ℂ u (y - u)) + ‖y - u‖ ^ 2 :=
-      norm_add_sq (𝕜 := ℂ) u (y - u)
-    rw [← hy, hu_orth] at h1
-    simpa using h1
-  rw [← norm_sq_sum_eigenComponent K hK y S]
-  nlinarith [sq_nonneg ‖y - u‖]
-
-private lemma summable_norm_sq_eigenComponent {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric) (y : H) :
-    Summable (fun μ : ℂ => ‖eigenComponent K μ y‖ ^ 2) :=
-  summable_of_sum_le (fun _ => sq_nonneg _) (sum_norm_sq_eigenComponent_le K hK y)
-
-private lemma summable_eigenComponent {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (K : H →L[ℂ] H) (hK : K.IsSymmetric) (y : H) :
-    Summable (fun μ : ℂ => eigenComponent K μ y) := by
-  rw [summable_iff_vanishing_norm]
-  intro η hη
-  have hsum := (summable_iff_vanishing_norm.mp (summable_norm_sq_eigenComponent K hK y))
-    (η ^ 2) (sq_pos_of_pos hη)
-  rcases hsum with ⟨s, hs⟩
-  refine ⟨s, fun t hts => ?_⟩
-  have h1 := hs t hts
-  have hnonneg : 0 ≤ ∑ μ ∈ t, ‖eigenComponent K μ y‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ => sq_nonneg _
-  rw [Real.norm_of_nonneg hnonneg, ← norm_sq_sum_eigenComponent K hK y t] at h1
-  nlinarith [norm_nonneg (∑ μ ∈ t, eigenComponent K μ y)]
-
-private lemma tsum_eigenComponent_eq_self {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (K : H →L[ℂ] H)
-    (hK_comp : IsCompactOperator K) (hK_symm : K.IsSymmetric) (x : H) :
-    (∑' μ : ℂ, eigenComponent K μ x) = x := by
-  set y := ∑' μ : ℂ, eigenComponent K μ x
-  have hsum : HasSum (fun μ : ℂ => eigenComponent K μ x) y :=
-    (summable_eigenComponent K hK_symm x).hasSum
-  have hdiff_orth : x - y ∈ (⨆ μ, Module.End.eigenspace K.toLinearMap μ)ᗮ := by
-    rw [Submodule.mem_orthogonal]
-    intro w hw
-    have hle : (⨆ μ, Module.End.eigenspace K.toLinearMap μ) ≤
-        (Submodule.span ℂ ({x - y} : Set H))ᗮ := by
-      refine iSup_le fun ν => ?_
-      intro v hv
-      rw [Submodule.mem_orthogonal_singleton_iff_inner_left]
-      have hinner_y : inner ℂ v y = inner ℂ v (eigenComponent K ν x) := by
-        have hcont : Continuous (fun u : H => inner ℂ v u) := continuous_const.inner continuous_id
-        have hhs : HasSum (fun μ : ℂ => inner ℂ v (eigenComponent K μ x)) (inner ℂ v y) :=
-          hsum.map (innerSL ℂ v) hcont
-        rw [← hhs.tsum_eq, tsum_eq_single ν]
-        intro μ hμν
-        exact hK_symm.orthogonalFamily_eigenspaces.pairwise hμν (eigenComponent_mem K μ x) _ hv
-      rw [inner_sub_right, hinner_y, ← inner_sub_right]
-      have horth := (Module.End.eigenspace K.toLinearMap ν).sub_starProjection_mem_orthogonal x
-      exact (Submodule.mem_orthogonal _ _).mp horth v hv
-    have hmem := hle hw
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_left] at hmem
-    exact hmem
-  have hbot := ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hK_comp hK_symm
-  rw [hbot, Submodule.mem_bot] at hdiff_orth
-  exact (sub_eq_zero.mp hdiff_orth).symm
-
-private lemma tsum_norm_sq_eigenComponent_eq {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (K : H →L[ℂ] H)
-    (hK_comp : IsCompactOperator K) (hK_symm : K.IsSymmetric) (x : H) :
-    (∑' μ : ℂ, ‖eigenComponent K μ x‖ ^ 2) = ‖x‖ ^ 2 := by
-  have hsum : HasSum (fun μ : ℂ => eigenComponent K μ x) x := by
-    simpa only [tsum_eigenComponent_eq_self K hK_comp hK_symm x] using
-      (summable_eigenComponent K hK_symm x).hasSum
-  have hinner : HasSum (fun μ : ℂ => inner ℂ x (eigenComponent K μ x)) (inner ℂ x x) :=
-    hsum.map (innerSL ℂ x) (continuous_const.inner continuous_id)
-  have hre : HasSum (fun μ : ℂ => (inner ℂ x (eigenComponent K μ x)).re) (inner ℂ x x).re :=
-    hinner.map Complex.reCLM.toAddMonoidHom Complex.continuous_re
-  have hterm : ∀ μ : ℂ, (inner ℂ x (eigenComponent K μ x)).re = ‖eigenComponent K μ x‖ ^ 2 := by
+open OMA.S_mo_324647 Module.End in
+theorem OMA.solution : type_of% @OMA.S_mo_324647.main := by
+  intro H _ _ _ K hK hS x z ε hx hε
+  have hTS : (K : H →ₗ[ℂ] H).IsSymmetric := hS
+  have hfam := hTS.orthogonalFamily_eigenspaces
+  have hmemP : ∀ μ v, eigenComponent K μ v ∈ eigenspace (K : H →ₗ[ℂ] H) μ := by
+    intro μ v
+    exact Submodule.starProjection_apply_mem _ v
+  have hPK : ∀ μ v, eigenComponent K μ (K v) = μ • eigenComponent K μ v := by
+    intro μ v
+    unfold eigenComponent
+    set E := eigenspace (K : H →ₗ[ℂ] H) μ
+    have hp : E.starProjection v ∈ E := Submodule.starProjection_apply_mem _ v
+    have hq : v - E.starProjection v ∈ Eᗮ := E.sub_starProjection_mem_orthogonal v
+    have hKp : K (E.starProjection v) = μ • E.starProjection v := mem_eigenspace_iff.mp hp
+    have hKq : K (v - E.starProjection v) ∈ Eᗮ :=
+      hTS.invariant_orthogonalComplement_eigenspace μ _ hq
+    apply E.eq_starProjection_of_mem_orthogonal (E.smul_mem μ hp)
+    have : K v - μ • E.starProjection v = K (v - E.starProjection v) := by rw [map_sub, hKp]
+    rw [this]; exact hKq
+  have hPy : ∀ μ, eigenComponent K μ (K x - z • x) = (μ - z) • eigenComponent K μ x := by
     intro μ
-    have horth := (Module.End.eigenspace K.toLinearMap μ).sub_starProjection_mem_orthogonal x
-    have h0 : inner ℂ (eigenComponent K μ x) (x - eigenComponent K μ x) = 0 :=
-      (Submodule.mem_orthogonal _ _).mp horth _ (eigenComponent_mem K μ x)
-    have h1 : inner ℂ (eigenComponent K μ x) x =
-        inner ℂ (eigenComponent K μ x) (eigenComponent K μ x) := by
-      rw [← sub_eq_zero, ← inner_sub_right]
-      exact h0
-    have h2 : (inner ℂ x (eigenComponent K μ x)).re =
-        (inner ℂ (eigenComponent K μ x) x).re :=
-      inner_re_symm (𝕜 := ℂ) x (eigenComponent K μ x)
-    rw [h2, h1, inner_self_eq_norm_sq_to_K]
-    norm_cast
-  simp_rw [hterm] at hre
-  rw [hre.tsum_eq]
-  simpa using (inner_self_eq_norm_sq (𝕜 := ℂ) x)
+    have h1 : eigenComponent K μ (K x - z • x) =
+        eigenComponent K μ (K x) - z • eigenComponent K μ x := by
+      unfold eigenComponent; rw [map_sub, map_smul]
+    rw [h1, hPK, sub_smul]
+  have hPP : ∀ μ u, inner ℂ (eigenComponent K μ u) u =
+      inner ℂ (eigenComponent K μ u) (eigenComponent K μ u) := by
+    intro μ u
+    have h0 : inner ℂ (eigenComponent K μ u) (u - eigenComponent K μ u) = 0 :=
+      Submodule.inner_right_of_mem_orthogonal (hmemP μ u)
+        (Submodule.sub_starProjection_mem_orthogonal u)
+    rw [inner_sub_right, sub_eq_zero] at h0
+    exact h0
+  have bessel : ∀ (s : Finset ℂ) (u : H), ∑ μ ∈ s, ‖eigenComponent K μ u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
+    intro s u
+    let l : ∀ μ, eigenspace (K : H →ₗ[ℂ] H) μ := fun μ => ⟨eigenComponent K μ u, hmemP μ u⟩
+    have hw : ‖∑ μ ∈ s, eigenComponent K μ u‖ ^ 2 = ∑ μ ∈ s, ‖eigenComponent K μ u‖ ^ 2 :=
+      hfam.norm_sum l s
+    have hww : inner ℂ (∑ μ ∈ s, eigenComponent K μ u) (∑ μ ∈ s, eigenComponent K μ u) =
+        ∑ μ ∈ s, inner ℂ (eigenComponent K μ u) (eigenComponent K μ u) :=
+      hfam.inner_sum l l s
+    have hwu : inner ℂ (∑ μ ∈ s, eigenComponent K μ u) u =
+        ∑ μ ∈ s, inner ℂ (eigenComponent K μ u) (eigenComponent K μ u) := by
+      rw [sum_inner]; exact Finset.sum_congr rfl (fun μ _ => hPP μ u)
+    set w := ∑ μ ∈ s, eigenComponent K μ u
+    have hre : ‖w‖ ^ 2 ≤ ‖w‖ * ‖u‖ := by
+      have h1 : ‖w‖ ^ 2 = RCLike.re (inner ℂ w u) := by
+        rw [hwu, ← hww, ← inner_self_eq_norm_sq (𝕜 := ℂ)]
+      rw [h1]; exact re_inner_le_norm w u
+    rw [← hw]
+    have hle : ‖w‖ ≤ ‖u‖ := by
+      by_contra hc; push Not at hc
+      nlinarith [norm_nonneg u, norm_nonneg w]
+    exact pow_le_pow_left₀ (norm_nonneg w) hle 2
+  refine ⟨fun δ hδ => ?_, fun δ hδ => ?_⟩
+  · apply tsum_le_of_sum_le' (by positivity)
+    intro s
+    calc ∑ μ ∈ s, (if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0)
+        ≤ ∑ μ ∈ s, ‖eigenComponent K μ (K x - z • x)‖ ^ 2 / δ ^ 2 := by
+          apply Finset.sum_le_sum; intro μ _
+          rw [hPy, norm_smul]
+          split_ifs with h
+          · rw [le_div_iff₀ (by positivity)]
+            have h2 : δ ^ 2 ≤ ‖μ - z‖ ^ 2 := pow_le_pow_left₀ hδ.le h 2
+            have h3 := mul_le_mul_of_nonneg_left h2 (sq_nonneg ‖eigenComponent K μ x‖)
+            nlinarith [h3]
+          · positivity
+      _ = (∑ μ ∈ s, ‖eigenComponent K μ (K x - z • x)‖ ^ 2) / δ ^ 2 := by rw [Finset.sum_div]
+      _ ≤ ‖K x - z • x‖ ^ 2 / δ ^ 2 := by gcongr; exact bessel s _
+      _ ≤ ε ^ 2 / δ ^ 2 := by gcongr
+      _ = (ε / δ) ^ 2 := by rw [div_pow]
+  · by_contra hcon
+    push Not at hcon
+    have hε0 : 0 ≤ ε := le_trans (norm_nonneg _) hε
+    have hδ0 : 0 < δ := lt_of_le_of_lt hε0 hδ
+    let F : Submodule ℂ H := ⨆ (μ : {μ : ℂ // δ ≤ ‖μ - z‖}), eigenspace (K : H →ₗ[ℂ] H) μ.1
+    have hfam' := hfam.comp
+      (Subtype.val_injective : Function.Injective (Subtype.val : {μ : ℂ // δ ≤ ‖μ - z‖} → ℂ))
+    have hG1 : ∀ u ∈ F, δ * ‖u‖ ≤ ‖K u - z • u‖ := by
+      intro u hu
+      obtain ⟨f, hf, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ u).mp hu
+      let l : ∀ i : {μ : ℂ // δ ≤ ‖μ - z‖}, eigenspace (K : H →ₗ[ℂ] H) i.1 :=
+        fun i => ⟨f i, hf i⟩
+      let l2 : ∀ i : {μ : ℂ // δ ≤ ‖μ - z‖}, eigenspace (K : H →ₗ[ℂ] H) i.1 :=
+        fun i => ⟨(i.1 - z) • f i, Submodule.smul_mem _ _ (hf i)⟩
+      have e1 : ‖∑ i ∈ f.support, f i‖ ^ 2 = ∑ i ∈ f.support, ‖f i‖ ^ 2 :=
+        hfam'.norm_sum l f.support
+      have e2 : ‖∑ i ∈ f.support, (i.1 - z) • f i‖ ^ 2 =
+          ∑ i ∈ f.support, ‖(i.1 - z) • f i‖ ^ 2 :=
+        hfam'.norm_sum l2 f.support
+      have hKsum : K (∑ i ∈ f.support, f i) - z • (∑ i ∈ f.support, f i) =
+          ∑ i ∈ f.support, (i.1 - z) • f i := by
+        rw [map_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl (fun i _ => ?_)
+        rw [sub_smul]
+        congr 1
+        exact mem_eigenspace_iff.mp (hf i)
+      simp only [Finsupp.sum]
+      rw [hKsum]
+      have hsq : (δ * ‖∑ i ∈ f.support, f i‖) ^ 2 ≤ ‖∑ i ∈ f.support, (i.1 - z) • f i‖ ^ 2 := by
+        rw [mul_pow, e1, e2, Finset.mul_sum]
+        refine Finset.sum_le_sum (fun i _ => ?_)
+        rw [norm_smul, mul_pow]
+        have h2 : δ ^ 2 ≤ ‖i.1 - z‖ ^ 2 := pow_le_pow_left₀ hδ0.le i.2 2
+        exact mul_le_mul_of_nonneg_right h2 (sq_nonneg _)
+      exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).mp hsq
+    have hG2 : ∀ u ∈ Fᗮᗮ, δ * ‖u‖ ≤ ‖K u - z • u‖ := by
+      rw [Submodule.orthogonal_orthogonal_eq_closure]
+      intro u hu
+      rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hu
+      have hcl : IsClosed {u : H | δ * ‖u‖ ≤ ‖K u - z • u‖} :=
+        isClosed_le (by fun_prop) (by fun_prop)
+      exact closure_minimal (fun u hu => hG1 u hu) hcl hu
+    obtain ⟨a', ha', a, ha, hxa⟩ := Fᗮ.exists_add_mem_mem_orthogonal x
+    have hall : ∀ μ, ∀ v ∈ eigenspace (K : H →ₗ[ℂ] H) μ, inner ℂ v a' = 0 := by
+      intro μ v hv
+      by_cases hμ : δ ≤ ‖μ - z‖
+      · have hvF : v ∈ F := Submodule.mem_iSup_of_mem (⟨μ, hμ⟩ : {μ : ℂ // δ ≤ ‖μ - z‖}) hv
+        exact (Submodule.mem_orthogonal _ _).mp ha' v hvF
+      · push Not at hμ
+        have hFle : F ≤ (eigenspace (K : H →ₗ[ℂ] H) μ)ᗮ := by
+          refine iSup_le (fun ν => ?_)
+          have hne : ν.1 ≠ μ := by
+            intro h; have := ν.2; rw [h] at this; linarith
+          exact (hfam.isOrtho hne).le
+        have hvF : v ∈ Fᗮ := by
+          rw [Submodule.mem_orthogonal]
+          intro u hu
+          exact Submodule.inner_left_of_mem_orthogonal hv (hFle hu)
+        have h1 : inner ℂ v x = 0 := hcon μ v hμ (mem_eigenspace_iff.mp hv)
+        rw [hxa, inner_add_right] at h1
+        have h2 : inner ℂ v a = 0 := (Submodule.mem_orthogonal _ _).mp ha v hvF
+        rw [h2, add_zero] at h1
+        exact h1
+    have hmem : a' ∈ (⨆ μ, eigenspace (K : H →ₗ[ℂ] H) μ)ᗮ := by
+      rw [Submodule.mem_orthogonal]
+      intro u hu
+      exact Submodule.iSup_induction _ (motive := fun u => inner ℂ u a' = 0) hu
+        (fun μ v hv => hall μ v hv) (inner_zero_left _)
+        (fun u1 u2 h1 h2 => by rw [inner_add_left, h1, h2, add_zero])
+    rw [ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hK hS] at hmem
+    have ha'0 : a' = 0 := (Submodule.mem_bot ℂ).mp hmem
+    have hxF : x ∈ Fᗮᗮ := by rw [hxa, ha'0, zero_add]; exact ha
+    have := hG2 x hxF
+    rw [hx, mul_one] at this
+    linarith
 
-private theorem main_proof : type_of% @OMA.S_mo_324647.main := by
-  intro H _ _ _ K hK_comp hK_symm x z ε hx hres
-  have hε_nn : 0 ≤ ε := le_trans (norm_nonneg _) hres
-  have hpart1 : ∀ δ : ℝ, 0 < δ →
-      (∑' μ : ℂ, if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0) ≤
-        (ε / δ) ^ 2 := by
-    intro δ hδ
-    have hfin : ∀ S : Finset ℂ,
-        ∑ μ ∈ S, (if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0) ≤
-          (ε / δ) ^ 2 := by
-      intro S
-      have h1 :
-          δ ^ 2 * ∑ μ ∈ S, (if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0) ≤
-            ∑ μ ∈ S, ‖eigenComponent K μ (K x - z • x)‖ ^ 2 := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_le_sum fun μ _ => ?_
-        rw [eigenComponent_sub_smul K hK_symm μ z x, norm_smul, mul_pow]
-        by_cases hμ : δ ≤ ‖μ - z‖
-        · simp only [hμ, ↓reduceIte]
-          have hsq : δ ^ 2 ≤ ‖μ - z‖ ^ 2 := sq_le_sq' (by linarith) hμ
-          exact mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
-        · simp only [hμ, ↓reduceIte, mul_zero]
-          positivity
-      have h2 : ∑ μ ∈ S, ‖eigenComponent K μ (K x - z • x)‖ ^ 2 ≤ ε ^ 2 := by
-        calc
-          ∑ μ ∈ S, ‖eigenComponent K μ (K x - z • x)‖ ^ 2
-              ≤ ‖K x - z • x‖ ^ 2 := sum_norm_sq_eigenComponent_le K hK_symm (K x - z • x) S
-          _ ≤ ε ^ 2 := sq_le_sq' (by linarith [norm_nonneg (K x - z • x)]) hres
-      have h3 : δ ^ 2 * ∑ μ ∈ S, (if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0) ≤ ε ^ 2 :=
-        le_trans h1 h2
-      rw [div_pow, le_div_iff₀ (sq_pos_of_pos hδ)]
-      linarith
-    have hsumm : Summable (fun μ : ℂ => if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0) :=
-      summable_of_sum_le (fun μ => by split_ifs <;> positivity) hfin
-    exact hsumm.tsum_le_of_sum_le hfin
-  refine ⟨hpart1, ?_⟩
-  intro δ hδ
-  have hδ_pos : 0 < δ := lt_of_le_of_lt hε_nn hδ
-  by_contra hnone
-  push Not at hnone
-  have hzero : ∀ μ : ℂ, ‖μ - z‖ < δ → ‖eigenComponent K μ x‖ ^ 2 = 0 := by
-    intro μ hμ
-    have hinner0 : inner ℂ (eigenComponent K μ x) x = 0 :=
-      hnone μ (eigenComponent K μ x) hμ (K_eigenComponent K μ x)
-    have horth := (Module.End.eigenspace K.toLinearMap μ).sub_starProjection_mem_orthogonal x
-    have h0 : inner ℂ (eigenComponent K μ x) (x - eigenComponent K μ x) = 0 :=
-      (Submodule.mem_orthogonal _ _).mp horth _ (eigenComponent_mem K μ x)
-    have h1 : inner ℂ (eigenComponent K μ x) (eigenComponent K μ x) = 0 := by
-      have heq : inner ℂ (eigenComponent K μ x) x =
-          inner ℂ (eigenComponent K μ x) (eigenComponent K μ x) := by
-        rw [← sub_eq_zero, ← inner_sub_right]
-        exact h0
-      rw [← heq]
-      exact hinner0
-    have hre := congrArg Complex.re h1
-    simpa [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow] using hre
-  have hfull_eq :
-      (∑' μ : ℂ, ‖eigenComponent K μ x‖ ^ 2) =
-        ∑' μ : ℂ, if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0 := by
-    congr 1
-    funext μ
-    by_cases hμ : δ ≤ ‖μ - z‖
-    · simp [hμ]
-    · simp [hμ, hzero μ (lt_of_not_ge hμ)]
-  have h1 : (1 : ℝ) ≤ (ε / δ) ^ 2 := by
-    calc
-      (1 : ℝ) = ‖x‖ ^ 2 := by rw [hx]; norm_num
-      _ = ∑' μ : ℂ, ‖eigenComponent K μ x‖ ^ 2 :=
-        (tsum_norm_sq_eigenComponent_eq K hK_comp hK_symm x).symm
-      _ = ∑' μ : ℂ, if δ ≤ ‖μ - z‖ then ‖eigenComponent K μ x‖ ^ 2 else 0 := hfull_eq
-      _ ≤ (ε / δ) ^ 2 := hpart1 δ hδ_pos
-  have hlt : (ε / δ) ^ 2 < 1 := by
-    have hdiv : ε / δ < 1 := (div_lt_one hδ_pos).mpr hδ
-    have hdiv_nn : 0 ≤ ε / δ := div_nonneg hε_nn hδ_pos.le
-    nlinarith
-  linarith
-
-end OMA_mo_324647
-
-theorem OMA.solution : type_of% @OMA.S_mo_324647.main := OMA_mo_324647.main_proof

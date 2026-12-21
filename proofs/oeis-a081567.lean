@@ -10,8 +10,6 @@ import Mathlib
 -- sqrt5 b(m+1) = phi^2 (phi^2+1)^m - psi^2 (psi^2+1)^m; since phi^2 + 1 = phi + 2 (and likewise for
 -- psi), both sides of the identity agree.
 
-namespace OMA.P_oeis_a081567
-
 open OMA.S_oeis_a081567
 
 theorem A_closed (n : ℕ) : (a n : ℝ) = (Real.goldenRatio * (Real.goldenRatio + 2) ^ n
@@ -41,7 +39,7 @@ theorem B_closed (m : ℕ) : (b (m + 1) : ℝ) = (Real.goldenRatio ^ 2 * (Real.g
   rw [show p ^ (2 * k + 2) = (p ^ 2) ^ k * p ^ 2 by ring, show q ^ (2 * k + 2) = (q ^ 2) ^ k * q ^ 2 by ring]
   ring
 
-theorem main' : ∀ n : ℕ, 1 ≤ n → a n = 2 * a (n - 1) + b n := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a081567.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [Nat.add_sub_cancel]
@@ -55,7 +53,3 @@ theorem main' : ∀ n : ℕ, 1 ≤ n → a n = 2 * a (n - 1) + b n := by
   generalize √5 = r
   rw [show p ^ 2 + 1 = p + 2 by linear_combination hp, show q ^ 2 + 1 = q + 2 by linear_combination hq]
   ring
-
-end OMA.P_oeis_a081567
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a081567.main := OMA.P_oeis_a081567.main'

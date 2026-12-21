@@ -2,40 +2,37 @@ import OMAStatements.S_mo_78405
 
 namespace OMA.S_mo_78405
 
-/-- The outside arcs of a one-crossing curl pair ports 0 with 1 and 2 with 3. -/
-private def curl : Diagram where
+def kinkD : Diagram where
   n := 1
-  outside := Equiv.prodCongr (Equiv.refl (Fin 1))
-    ((Equiv.swap (0 : Fin 4) 1).trans (Equiv.swap 2 3))
-  incoming d := d.2 == 0 || d.2 == 3
-  overInfo _ := false
-  resolution _ := none
+  outside := Equiv.swap ((0 : Fin 1), (0 : Fin 4)) ((0 : Fin 1), (3 : Fin 4)) *
+    Equiv.swap ((0 : Fin 1), (1 : Fin 4)) ((0 : Fin 1), (2 : Fin 4))
+  incoming := fun d => decide (d.2.val < 2)
+  overInfo := fun _ => true
+  resolution := fun _ => none
 
-private def crossing : Fin curl.n := ⟨0, by decide⟩
+lemma kinkD_planar : kinkD.planarKnot := by
+  unfold Diagram.planarKnot Diagram.oriented Diagram.knot faceCount
+  decide
 
-private theorem planarCurl : curl.planarKnot := by
-  unfold Diagram.planarKnot Diagram.oriented Diagram.knot
-  decide +kernel
-
-/-- The oriented smoothing pairs the same ports as the outside arcs. -/
-private theorem orientedSmoothing : (curl.smooth crossing true).oriented := by
+lemma kinkD_smooth_oriented : (kinkD.smooth (0 : Fin 1) false).oriented := by
   unfold Diagram.oriented
-  decide +kernel
+  decide
 
-private theorem smoothingSplits : ¬ (curl.smooth crossing true).knot := by
+lemma kinkD_smooth_not_knot : ¬ (kinkD.smooth (0 : Fin 1) false).knot := by
   unfold Diagram.knot
-  decide +kernel
+  decide
 
 end OMA.S_mo_78405
 
 open OMA.S_mo_78405 in
 theorem OMA.solution : type_of% @OMA.S_mo_78405.main := by
-  rintro ⟨C, category, diagram, knots, covers, arrows⟩
-  obtain ⟨X, hx⟩ := covers curl planarCurl
-  have witness : ∃ c : Fin (diagram X).n, (diagram X).resolution c = none ∧
-      ((diagram X).smooth c true).oriented ∧ ¬ ((diagram X).smooth c true).knot := by
-    rw [hx]
-    exact ⟨crossing, rfl, orientedSmoothing, smoothingSplits⟩
-  obtain ⟨c, unresolved, oriented, splits⟩ := witness
-  obtain ⟨Y, hy, _⟩ := arrows X c true unresolved oriented
-  exact splits (hy ▸ knots Y)
+  rintro ⟨C, _, diagram, hknot, hall, hsm⟩
+  obtain ⟨X, hX⟩ := hall kinkD kinkD_planar
+  have h := hsm X
+  have hk := fun Y => hknot Y
+  generalize diagram X = E at h hX
+  subst hX
+  obtain ⟨Y, hY, _⟩ := h (0 : Fin 1) false rfl kinkD_smooth_oriented
+  have := hknot Y
+  rw [hY] at this
+  exact kinkD_smooth_not_knot this

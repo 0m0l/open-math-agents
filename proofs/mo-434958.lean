@@ -2,70 +2,70 @@ import OMAStatements.S_mo_434958
 
 namespace OMA.S_mo_434958
 
-private lemma avg_eq_sum_div {d : ℕ} (f : Cube d → ℝ) :
+private lemma q0 {d : ℕ} (f : Cube d → ℝ) :
     avg f = (∑ x : Cube d, f x) / (Fintype.card (Cube d) : ℝ) := by
   simp [avg, Finset.expect_eq_sum_div_card]
 
-private lemma card_cube_pos (d : ℕ) : (0 : ℝ) < (Fintype.card (Cube d) : ℝ) := by
+private lemma q8 (d : ℕ) : (0 : ℝ) < (Fintype.card (Cube d) : ℝ) := by
   exact_mod_cast Fintype.card_pos (α := Cube d)
 
-private lemma avg_const {d : ℕ} (c : ℝ) : avg (fun _ : Cube d => c) = c := by
-  have hpos : (Fintype.card (Cube d) : ℝ) ≠ 0 := ne_of_gt (card_cube_pos d)
-  rw [avg_eq_sum_div, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+private lemma q10 {d : ℕ} (c : ℝ) : avg (fun _ : Cube d => c) = c := by
+  have hpos : (Fintype.card (Cube d) : ℝ) ≠ 0 := ne_of_gt (q8 d)
+  rw [q0, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   field_simp [hpos]
 
-private lemma avg_add {d : ℕ} (f g : Cube d → ℝ) :
+private lemma q5 {d : ℕ} (f g : Cube d → ℝ) :
     avg (fun x => f x + g x) = avg f + avg g := by
-  simp [avg_eq_sum_div, Finset.sum_add_distrib, add_div]
+  simp [q0, Finset.sum_add_distrib, add_div]
 
-private lemma avg_sub {d : ℕ} (f g : Cube d → ℝ) :
+private lemma q18 {d : ℕ} (f g : Cube d → ℝ) :
     avg (fun x => f x - g x) = avg f - avg g := by
-  simp [avg_eq_sum_div, Finset.sum_sub_distrib, sub_div]
+  simp [q0, Finset.sum_sub_distrib, sub_div]
 
-private lemma avg_const_mul {d : ℕ} (c : ℝ) (f : Cube d → ℝ) :
+private lemma q2 {d : ℕ} (c : ℝ) (f : Cube d → ℝ) :
     avg (fun x => c * f x) = c * avg f := by
-  simp [avg_eq_sum_div, ← Finset.mul_sum, mul_div_assoc]
+  simp [q0, ← Finset.mul_sum, mul_div_assoc]
 
-private lemma avg_mono {d : ℕ} {f g : Cube d → ℝ} (h : ∀ x, f x ≤ g x) :
+private lemma q15 {d : ℕ} {f g : Cube d → ℝ} (h : ∀ x, f x ≤ g x) :
     avg f ≤ avg g := by
-  rw [avg_eq_sum_div, avg_eq_sum_div]
-  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun x _ => h x) (le_of_lt (card_cube_pos d))
+  rw [q0, q0]
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun x _ => h x) (le_of_lt (q8 d))
 
-private lemma avg_nonneg {d : ℕ} {f : Cube d → ℝ} (h : ∀ x, 0 ≤ f x) :
+private lemma q3 {d : ℕ} {f : Cube d → ℝ} (h : ∀ x, 0 ≤ f x) :
     0 ≤ avg f := by
-  simpa [avg_const] using avg_mono h
+  simpa [q10] using q15 h
 
-private lemma avg_sq_eq_zero_iff {d : ℕ} (f : Cube d → ℝ) :
+private lemma q12 {d : ℕ} (f : Cube d → ℝ) :
     avg (fun x => f x ^ 2) = 0 ↔ ∀ x, f x = 0 := by
   constructor
   · intro h x
-    have hpos : (0 : ℝ) < (Fintype.card (Cube d) : ℝ) := card_cube_pos d
-    rw [avg_eq_sum_div, div_eq_zero_iff] at h
+    have hpos : (0 : ℝ) < (Fintype.card (Cube d) : ℝ) := q8 d
+    rw [q0, div_eq_zero_iff] at h
     have hsum : ∑ y : Cube d, f y ^ 2 = 0 := h.resolve_right (ne_of_gt hpos)
     have hzero := (Finset.sum_eq_zero_iff_of_nonneg (fun y _ => sq_nonneg (f y))).mp hsum
     exact sq_eq_zero_iff.mp (hzero x (Finset.mem_univ x))
   · intro h
-    simp [avg_eq_sum_div, h]
+    simp [q0, h]
 
-private lemma avg_mul_sq_le {d : ℕ} (f g : Cube d → ℝ) :
+private lemma q4 {d : ℕ} (f g : Cube d → ℝ) :
     (avg (fun x => f x * g x)) ^ 2 ≤ avg (fun x => f x ^ 2) * avg (fun x => g x ^ 2) := by
   set A := avg (fun x => f x ^ 2)
   set B := avg (fun x => f x * g x)
   set C := avg (fun x => g x ^ 2)
-  have hA : 0 ≤ A := avg_nonneg (fun x => sq_nonneg (f x))
+  have hA : 0 ≤ A := q3 (fun x => sq_nonneg (f x))
   rcases eq_or_lt_of_le hA with hA0 | hApos
-  · have hf : ∀ x, f x = 0 := (avg_sq_eq_zero_iff f).mp hA0.symm
-    have hB : B = 0 := by simp [B, avg_eq_sum_div, hf]
+  · have hf : ∀ x, f x = 0 := (q12 f).mp hA0.symm
+    have hB : B = 0 := by simp [B, q0, hf]
     rw [hB, ← hA0]
     simp
   · set t := -B / A
     have hquad : 0 ≤ avg (fun x => (t * f x + g x) ^ 2) :=
-      avg_nonneg (fun x => sq_nonneg _)
+      q3 (fun x => sq_nonneg _)
     have hexpand : avg (fun x => (t * f x + g x) ^ 2) = t ^ 2 * A + 2 * t * B + C := by
       have h1 : (fun x => (t * f x + g x) ^ 2) =
           fun x => (t ^ 2 * f x ^ 2 + (2 * t) * (f x * g x)) + g x ^ 2 := by
         ext x; ring
-      rw [h1, avg_add, avg_add, avg_const_mul, avg_const_mul]
+      rw [h1, q5, q5, q2, q2]
     rw [hexpand] at hquad
     have hmul : 0 ≤ A * (t ^ 2 * A + 2 * t * B + C) := mul_nonneg (le_of_lt hApos) hquad
     have hsimp : A * (t ^ 2 * A + 2 * t * B + C) = A * C - B ^ 2 := by
@@ -74,8 +74,8 @@ private lemma avg_mul_sq_le {d : ℕ} (f g : Cube d → ℝ) :
       ring
     linarith
 
-private lemma avg_zero (f : Cube 0 → ℝ) : avg f = f Fin.elim0 := by
-  rw [avg_eq_sum_div]
+private lemma q6 (f : Cube 0 → ℝ) : avg f = f Fin.elim0 := by
+  rw [q0]
   have hcard : Fintype.card (Cube 0) = 1 := by simp [Cube]
   have huniv : (Finset.univ : Finset (Cube 0)) = {Fin.elim0} := by
     ext x
@@ -85,11 +85,11 @@ private lemma avg_zero (f : Cube 0 → ℝ) : avg f = f Fin.elim0 := by
   rw [huniv, Finset.sum_singleton, hcard]
   simp
 
-private lemma avg_succ {d : ℕ} (f : Cube (d + 1) → ℝ) :
+private lemma q9 {d : ℕ} (f : Cube (d + 1) → ℝ) :
     avg f =
       (avg (fun x : Cube d => f (Fin.cons true x)) +
         avg (fun x : Cube d => f (Fin.cons false x))) / 2 := by
-  rw [avg_eq_sum_div, avg_eq_sum_div, avg_eq_sum_div]
+  rw [q0, q0, q0]
   have hsum :
       ∑ x : Cube (d + 1), f x =
         (∑ x : Cube d, f (Fin.cons true x)) + ∑ x : Cube d, f (Fin.cons false x) := by
@@ -101,27 +101,27 @@ private lemma avg_succ {d : ℕ} (f : Cube (d + 1) → ℝ) :
     have hc : Fintype.card (Cube (d + 1)) = 2 * Fintype.card (Cube d) := by
       simp [Cube, pow_succ']
     exact_mod_cast hc
-  have hpos : (Fintype.card (Cube d) : ℝ) ≠ 0 := ne_of_gt (card_cube_pos d)
+  have hpos : (Fintype.card (Cube d) : ℝ) ≠ 0 := ne_of_gt (q8 d)
   rw [hsum, hcard]
   field_simp [hpos]
 
-private lemma sign_not (b : Bool) : sign (!b) = -sign b := by
+private lemma q21 (b : Bool) : sign (!b) = -sign b := by
   cases b <;> simp [sign]
 
-private lemma sign_sq (b : Bool) : sign b ^ 2 = 1 := by
+private lemma q22 (b : Bool) : sign b ^ 2 = 1 := by
   cases b <;> simp [sign]
 
-private lemma S_not {d : ℕ} (u : Fin d → ℝ) (x : Cube d) :
+private lemma q24 {d : ℕ} (u : Fin d → ℝ) (x : Cube d) :
     S u (fun i => !x i) = -S u x := by
-  simp [S, sign_not, Finset.sum_neg_distrib]
+  simp [S, q21, Finset.sum_neg_distrib]
 
-private lemma S_succ {d : ℕ} (u : Fin (d + 1) → ℝ) (b : Bool) (x : Cube d) :
+private lemma q13 {d : ℕ} (u : Fin (d + 1) → ℝ) (b : Bool) (x : Cube d) :
     S u (Fin.cons b x) = u 0 * sign b + S (u ∘ Fin.succ) x := by
   simp [S, Fin.sum_univ_succ]
 
-private lemma avg_not {d : ℕ} (f : Cube d → ℝ) :
+private lemma q23 {d : ℕ} (f : Cube d → ℝ) :
     avg (fun x => f (fun i => !x i)) = avg f := by
-  rw [avg_eq_sum_div, avg_eq_sum_div]
+  rw [q0, q0]
   congr 1
   let e : Cube d ≃ Cube d :=
     { toFun := fun x i => !x i
@@ -130,40 +130,40 @@ private lemma avg_not {d : ℕ} (f : Cube d → ℝ) :
       right_inv := fun x => by ext i; simp }
   exact Fintype.sum_equiv e (fun x => f (fun i => !x i)) f (fun _ => rfl)
 
-private lemma avg_S_mul_S {d : ℕ} (u v : Fin d → ℝ) :
+private lemma q19 {d : ℕ} (u v : Fin d → ℝ) :
     avg (fun x => S u x * S v x) = dot u v := by
   induction d with
   | zero =>
-    simp [avg_zero, S, dot]
+    simp [q6, S, dot]
   | succ d ih =>
-    rw [avg_succ]
+    rw [q9]
     have hsimp :
         avg (fun x : Cube d => S u (Fin.cons true x) * S v (Fin.cons true x)) +
           avg (fun x : Cube d => S u (Fin.cons false x) * S v (Fin.cons false x)) =
         avg (fun x : Cube d =>
           2 * (u 0 * v 0) + 2 * (S (u ∘ Fin.succ) x * S (v ∘ Fin.succ) x)) := by
-      rw [← avg_add]
+      rw [← q5]
       congr 1
       ext x
-      rw [S_succ, S_succ, S_succ, S_succ]
+      rw [q13, q13, q13, q13]
       simp [sign]
       ring
-    rw [hsimp, avg_add, avg_const, avg_const_mul, ih (u ∘ Fin.succ) (v ∘ Fin.succ)]
+    rw [hsimp, q5, q10, q2, ih (u ∘ Fin.succ) (v ∘ Fin.succ)]
     simp [dot, Fin.sum_univ_succ]
     ring
 
-private lemma avg_S_sq {d : ℕ} (u : Fin d → ℝ) :
+private lemma q14 {d : ℕ} (u : Fin d → ℝ) :
     avg (fun x => S u x ^ 2) = dot u u := by
-  simpa [sq] using avg_S_mul_S u u
+  simpa [sq] using q19 u u
 
-private lemma avg_affine_pow_four (d : ℕ) (a : ℝ) (u : Fin d → ℝ) :
+private lemma q11 (d : ℕ) (a : ℝ) (u : Fin d → ℝ) :
     avg (fun x => (a + S u x) ^ 4) ≤ 3 * (avg (fun x => (a + S u x) ^ 2)) ^ 2 := by
   induction d generalizing a with
   | zero =>
     have h0 : avg (fun x : Cube 0 => (a + S u x) ^ 4) = a ^ 4 := by
-      simp [avg_zero, S]
+      simp [q6, S]
     have h2 : avg (fun x : Cube 0 => (a + S u x) ^ 2) = a ^ 2 := by
-      simp [avg_zero, S]
+      simp [q6, S]
     rw [h0, h2]
     nlinarith [sq_nonneg (a ^ 2)]
   | succ d ih =>
@@ -172,50 +172,50 @@ private lemma avg_affine_pow_four (d : ℕ) (a : ℝ) (u : Fin d → ℝ) :
     have h2 :
         avg (fun x : Cube (d + 1) => (a + S u x) ^ 2) =
           avg (fun x : Cube d => (a + S u' x) ^ 2) + h ^ 2 := by
-      rw [avg_succ]
+      rw [q9]
       have hs :
           avg (fun x : Cube d => (a + S u (Fin.cons true x)) ^ 2) +
             avg (fun x : Cube d => (a + S u (Fin.cons false x)) ^ 2) =
           avg (fun x : Cube d => 2 * (a + S u' x) ^ 2 + 2 * h ^ 2) := by
-        rw [← avg_add]
+        rw [← q5]
         congr 1
         ext x
-        rw [S_succ, S_succ]
+        rw [q13, q13]
         simp [sign, u', h]
         ring
-      rw [hs, avg_add, avg_const_mul, avg_const]
+      rw [hs, q5, q2, q10]
       ring
     have h4 :
         avg (fun x : Cube (d + 1) => (a + S u x) ^ 4) =
           avg (fun x : Cube d => (a + S u' x) ^ 4) +
             6 * h ^ 2 * avg (fun x : Cube d => (a + S u' x) ^ 2) + h ^ 4 := by
-      rw [avg_succ]
+      rw [q9]
       have hs :
           avg (fun x : Cube d => (a + S u (Fin.cons true x)) ^ 4) +
             avg (fun x : Cube d => (a + S u (Fin.cons false x)) ^ 4) =
           avg (fun x : Cube d =>
             (2 * (a + S u' x) ^ 4 + (12 * h ^ 2) * (a + S u' x) ^ 2) + 2 * h ^ 4) := by
-        rw [← avg_add]
+        rw [← q5]
         congr 1
         ext x
-        rw [S_succ, S_succ]
+        rw [q13, q13]
         simp [sign, u', h]
         ring
-      rw [hs, avg_add, avg_add, avg_const_mul, avg_const_mul, avg_const]
+      rw [hs, q5, q5, q2, q2, q10]
       ring
     rw [h2, h4]
     have hih := ih a u'
     nlinarith [sq_nonneg (h ^ 2)]
 
-private lemma avg_quad_pow_four (d : ℕ) (a : ℝ) (v u : Fin d → ℝ) :
+private lemma q16 (d : ℕ) (a : ℝ) (v u : Fin d → ℝ) :
     avg (fun x => (a + S v x + S u x ^ 2) ^ 4) ≤
       27 * (avg (fun x => (a + S v x + S u x ^ 2) ^ 2)) ^ 2 := by
   induction d generalizing a with
   | zero =>
     have h0 : avg (fun x : Cube 0 => (a + S v x + S u x ^ 2) ^ 4) = a ^ 4 := by
-      simp [avg_zero, S]
+      simp [q6, S]
     have h2 : avg (fun x : Cube 0 => (a + S v x + S u x ^ 2) ^ 2) = a ^ 2 := by
-      simp [avg_zero, S]
+      simp [q6, S]
     rw [h0, h2]
     nlinarith [sq_nonneg (a ^ 2)]
   | succ d ih =>
@@ -229,62 +229,62 @@ private lemma avg_quad_pow_four (d : ℕ) (a : ℝ) (v u : Fin d → ℝ) :
       intro b x
       have hSw : S w x = 2 * u 0 * S u' x := by
         simp [S, w, Finset.mul_sum, mul_assoc]
-      rw [S_succ, S_succ]
-      have hsq : sign b ^ 2 = 1 := sign_sq b
+      rw [q13, q13]
+      have hsq : sign b ^ 2 = 1 := q22 b
       dsimp [g, h, u', v']
       rw [hSw]
       nlinarith [hsq]
     have h2 :
         avg (fun x : Cube (d + 1) => (a + S v x + S u x ^ 2) ^ 2) =
           avg (fun x => g x ^ 2) + avg (fun x => h x ^ 2) := by
-      rw [avg_succ]
+      rw [q9]
       have hs :
           avg (fun x : Cube d => (a + S v (Fin.cons true x) + S u (Fin.cons true x) ^ 2) ^ 2) +
             avg (fun x : Cube d =>
               (a + S v (Fin.cons false x) + S u (Fin.cons false x) ^ 2) ^ 2) =
           avg (fun x : Cube d => 2 * g x ^ 2 + 2 * h x ^ 2) := by
-        rw [← avg_add]
+        rw [← q5]
         congr 1
         ext x
         rw [hsplit true x, hsplit false x]
         simp [sign]
         ring
-      rw [hs, avg_add, avg_const_mul, avg_const_mul]
+      rw [hs, q5, q2, q2]
       ring
     have h4 :
         avg (fun x : Cube (d + 1) => (a + S v x + S u x ^ 2) ^ 4) =
           avg (fun x => g x ^ 4) + 6 * avg (fun x => g x ^ 2 * h x ^ 2) +
             avg (fun x => h x ^ 4) := by
-      rw [avg_succ]
+      rw [q9]
       have hs :
           avg (fun x : Cube d => (a + S v (Fin.cons true x) + S u (Fin.cons true x) ^ 2) ^ 4) +
             avg (fun x : Cube d =>
               (a + S v (Fin.cons false x) + S u (Fin.cons false x) ^ 2) ^ 4) =
           avg (fun x : Cube d =>
             (2 * g x ^ 4 + 12 * (g x ^ 2 * h x ^ 2)) + 2 * h x ^ 4) := by
-        rw [← avg_add]
+        rw [← q5]
         congr 1
         ext x
         rw [hsplit true x, hsplit false x]
         simp [sign]
         ring
-      rw [hs, avg_add, avg_add, avg_const_mul, avg_const_mul, avg_const_mul]
+      rw [hs, q5, q5, q2, q2, q2]
       ring
     have hg4 : avg (fun x => g x ^ 4) ≤ 27 * (avg (fun x => g x ^ 2)) ^ 2 :=
       ih (a + u 0 ^ 2) v' u'
     have hh4 : avg (fun x => h x ^ 4) ≤ 3 * (avg (fun x => h x ^ 2)) ^ 2 :=
-      avg_affine_pow_four d (v 0) w
+      q11 d (v 0) w
     have hcs :
         (avg (fun x => g x ^ 2 * h x ^ 2)) ^ 2 ≤
           avg (fun x => g x ^ 4) * avg (fun x => h x ^ 4) := by
-      have h0 := avg_mul_sq_le (fun x => g x ^ 2) (fun x => h x ^ 2)
+      have h0 := q4 (fun x => g x ^ 2) (fun x => h x ^ 2)
       have h1 : (fun x => (g x ^ 2) ^ 2) = fun x => g x ^ 4 := by ext x; ring
       have h2 : (fun x => (h x ^ 2) ^ 2) = fun x => h x ^ 4 := by ext x; ring
       rwa [h1, h2] at h0
-    have hg2_nn : 0 ≤ avg (fun x => g x ^ 2) := avg_nonneg (fun x => sq_nonneg _)
-    have hh2_nn : 0 ≤ avg (fun x => h x ^ 2) := avg_nonneg (fun x => sq_nonneg _)
-    have hg4_nn : 0 ≤ avg (fun x => g x ^ 4) := avg_nonneg (fun x => by positivity)
-    have hh4_nn : 0 ≤ avg (fun x => h x ^ 4) := avg_nonneg (fun x => by positivity)
+    have hg2_nn : 0 ≤ avg (fun x => g x ^ 2) := q3 (fun x => sq_nonneg _)
+    have hh2_nn : 0 ≤ avg (fun x => h x ^ 2) := q3 (fun x => sq_nonneg _)
+    have hg4_nn : 0 ≤ avg (fun x => g x ^ 4) := q3 (fun x => by positivity)
+    have hh4_nn : 0 ≤ avg (fun x => h x ^ 4) := q3 (fun x => by positivity)
     have hgh_sq :
         (avg (fun x => g x ^ 2 * h x ^ 2)) ^ 2 ≤
           (9 * avg (fun x => g x ^ 2) * avg (fun x => h x ^ 2)) ^ 2 := by
@@ -299,15 +299,15 @@ private lemma avg_quad_pow_four (d : ℕ) (a : ℝ) (v u : Fin d → ℝ) :
     rw [h2, h4]
     nlinarith [sq_nonneg (avg (fun x => h x ^ 2))]
 
-private noncomputable def sqEvent {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) : ℝ :=
+private noncomputable def q1 {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) : ℝ :=
   if t ^ 2 ≤ S u x ^ 2 then 1 else 0
 
-private lemma sqEvent_sq {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) :
-    sqEvent u t x ^ 2 = sqEvent u t x := by
-  unfold sqEvent
+private lemma q17 {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) :
+    q1 u t x ^ 2 = q1 u t x := by
+  unfold q1
   split_ifs <;> norm_num
 
-private lemma event_sq {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) :
+private lemma q20 {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) :
     event u t x ^ 2 = event u t x := by
   unfold event
   split_ifs <;> norm_num
@@ -317,12 +317,12 @@ private lemma event_nonneg {d : ℕ} (u : Fin d → ℝ) (t : ℝ) (x : Cube d) 
   unfold event
   split_ifs <;> norm_num
 
-private lemma avg_sqEvent_le_two_prob {d : ℕ} (u : Fin d → ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    avg (sqEvent u t) ≤ 2 * probability u t := by
-  have hpt : ∀ x : Cube d, sqEvent u t x ≤ event u t x + event u t (fun i => !x i) := by
+private lemma q7 {d : ℕ} (u : Fin d → ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    avg (q1 u t) ≤ 2 * probability u t := by
+  have hpt : ∀ x : Cube d, q1 u t x ≤ event u t x + event u t (fun i => !x i) := by
     intro x
-    unfold sqEvent event
-    rw [S_not]
+    unfold q1 event
+    rw [q24]
     by_cases h1 : t ^ 2 ≤ S u x ^ 2
     · rw [if_pos h1]
       by_cases h2 : t ≤ S u x
@@ -341,8 +341,8 @@ private lemma avg_sqEvent_le_two_prob {d : ℕ} (u : Fin d → ℝ) {t : ℝ} (h
       have ha : 0 ≤ if t ≤ S u x then (1 : ℝ) else 0 := by split_ifs <;> norm_num
       have hb : 0 ≤ if t ≤ -S u x then (1 : ℝ) else 0 := by split_ifs <;> norm_num
       linarith
-  have havg := avg_mono hpt
-  rw [avg_add, avg_not (event u t)] at havg
+  have havg := q15 hpt
+  rw [q5, q23 (event u t)] at havg
   simpa [probability, two_mul] using havg
 
 private lemma part1 :
@@ -365,7 +365,7 @@ private lemma part1 :
       simp [S, Fin.sum_univ_two, v]
     have hprob : probability u t = 1 / 2 := by
       unfold probability
-      rw [avg_succ, avg_succ, avg_succ, avg_zero, avg_zero, avg_zero, avg_zero]
+      rw [q9, q9, q9, q6, q6, q6, q6]
       unfold event
       rw [hS true true, hS true false, hS false true, hS false false]
       simp only [sign, ↓reduceIte, Bool.false_eq_true]
@@ -377,7 +377,7 @@ private lemma part1 :
       norm_num
     refine ⟨hprob, ?_⟩
     unfold conditional
-    rw [hprob, avg_succ, avg_succ, avg_succ, avg_zero, avg_zero, avg_zero, avg_zero]
+    rw [hprob, q9, q9, q9, q6, q6, q6, q6]
     unfold event
     rw [hS true true, hS true false, hS false true, hS false false]
     rw [hSv true true, hSv true false, hSv false true, hSv false false]
@@ -397,33 +397,33 @@ private lemma part2 :
   intro d u v c t huu hvv hc0 hcr ht0 ht1
   have h1mt2_pos : 0 < 1 - t ^ 2 := by nlinarith
   have hprob : (1 - t ^ 2) ^ 2 / 6 ≤ probability u t := by
-    have hpt : ∀ x : Cube d, S u x ^ 2 - t ^ 2 ≤ S u x ^ 2 * sqEvent u t x := by
+    have hpt : ∀ x : Cube d, S u x ^ 2 - t ^ 2 ≤ S u x ^ 2 * q1 u t x := by
       intro x
-      unfold sqEvent
+      unfold q1
       split_ifs with h
       · nlinarith
       · linarith
-    have havg : 1 - t ^ 2 ≤ avg (fun x => S u x ^ 2 * sqEvent u t x) := by
-      have h := avg_mono hpt
-      rw [avg_sub, avg_S_sq, avg_const, huu] at h
+    have havg : 1 - t ^ 2 ≤ avg (fun x => S u x ^ 2 * q1 u t x) := by
+      have h := q15 hpt
+      rw [q18, q14, q10, huu] at h
       exact h
     have hcs :
-        (avg (fun x => S u x ^ 2 * sqEvent u t x)) ^ 2 ≤
-          avg (fun x => S u x ^ 4) * avg (sqEvent u t) := by
-      have h := avg_mul_sq_le (fun x => S u x ^ 2) (sqEvent u t)
+        (avg (fun x => S u x ^ 2 * q1 u t x)) ^ 2 ≤
+          avg (fun x => S u x ^ 4) * avg (q1 u t) := by
+      have h := q4 (fun x => S u x ^ 2) (q1 u t)
       have hsq : (fun x => (S u x ^ 2) ^ 2) = fun x => S u x ^ 4 := by ext x; ring
-      have heq : (fun x => sqEvent u t x ^ 2) = sqEvent u t := by ext x; exact sqEvent_sq u t x
+      have heq : (fun x => q1 u t x ^ 2) = q1 u t := by ext x; exact q17 u t x
       rw [hsq, heq] at h
       exact h
     have h4 : avg (fun x => S u x ^ 4) ≤ 3 := by
-      have h := avg_affine_pow_four d 0 u
-      simp only [zero_add, avg_S_sq, huu] at h
+      have h := q11 d 0 u
+      simp only [zero_add, q14, huu] at h
       linarith
-    have hsqE_nn : 0 ≤ avg (sqEvent u t) := avg_nonneg (fun x => by unfold sqEvent; split_ifs <;> norm_num)
-    have h2p : avg (sqEvent u t) ≤ 2 * probability u t := avg_sqEvent_le_two_prob u ht0
-    have hsq : (1 - t ^ 2) ^ 2 ≤ (avg (fun x => S u x ^ 2 * sqEvent u t x)) ^ 2 := by
+    have hsqE_nn : 0 ≤ avg (q1 u t) := q3 (fun x => by unfold q1; split_ifs <;> norm_num)
+    have h2p : avg (q1 u t) ≤ 2 * probability u t := q7 u ht0
+    have hsq : (1 - t ^ 2) ^ 2 ≤ (avg (fun x => S u x ^ 2 * q1 u t x)) ^ 2 := by
       nlinarith
-    have hmul : avg (fun x => S u x ^ 4) * avg (sqEvent u t) ≤ 6 * probability u t := by
+    have hmul : avg (fun x => S u x ^ 4) * avg (q1 u t) ≤ 6 * probability u t := by
       nlinarith
     linarith
   refine ⟨hprob, ?_⟩
@@ -443,8 +443,8 @@ private lemma part2 :
     dsimp [r]
     ring
   have hww_nn : 0 ≤ 1 - r ^ 2 := by
-    rw [← hww, ← avg_S_sq]
-    exact avg_nonneg (fun x => sq_nonneg _)
+    rw [← hww, ← q14]
+    exact q3 (fun x => sq_nonneg _)
   have h1mc2_nn : 0 ≤ 1 - c ^ 2 := by nlinarith
   have hSv : ∀ x : Cube d, S v x = r * S u x + S w x := by
     intro x
@@ -461,7 +461,7 @@ private lemma part2 :
       ext x
       rw [hSv x]
       ring
-    rw [h1, avg_add, avg_const_mul]
+    rw [h1, q5, q2]
   have hterm1 : c * t * P ≤ r * avg (fun x => S u x * event u t x) := by
     have hpt : ∀ x : Cube d, t * event u t x ≤ S u x * event u t x := by
       intro x
@@ -469,8 +469,8 @@ private lemma part2 :
       split_ifs with h
       · linarith
       · norm_num
-    have havg := avg_mono hpt
-    rw [avg_const_mul] at havg
+    have havg := q15 hpt
+    rw [q2] at havg
     have hP_nn : 0 ≤ P := le_of_lt hP_pos
     have h1 : c * (t * P) ≤ r * (t * P) :=
       mul_le_mul_of_nonneg_right hcr (mul_nonneg ht0 hP_nn)
@@ -479,9 +479,9 @@ private lemma part2 :
     linarith
   have hterm2_sq :
       (avg (fun x => S w x * event u t x)) ^ 2 ≤ (1 - c ^ 2) * P := by
-    have hcs := avg_mul_sq_le (S w) (event u t)
-    have heq : (fun x => event u t x ^ 2) = event u t := by ext x; exact event_sq u t x
-    rw [avg_S_sq, hww, heq] at hcs
+    have hcs := q4 (S w) (event u t)
+    have heq : (fun x => event u t x ^ 2) = event u t := by ext x; exact q20 u t x
+    rw [q14, hww, heq] at hcs
     have hcr_sq : c ^ 2 ≤ r ^ 2 := by nlinarith
     have hle : (1 - r ^ 2) * P ≤ (1 - c ^ 2) * P :=
       mul_le_mul_of_nonneg_right (by linarith) (le_of_lt hP_pos)
@@ -529,22 +529,22 @@ private lemma part3 :
     set Z : Cube d → ℝ := fun x => S u x ^ 2 - 1
     have hZ_avg : avg Z = 0 := by
       change avg (fun x => S u x ^ 2 - 1) = 0
-      rw [avg_sub, avg_S_sq, avg_const, huu]
+      rw [q18, q14, q10, huu]
       ring
-    have hZ2_nn : 0 ≤ avg (fun x => Z x ^ 2) := avg_nonneg (fun x => sq_nonneg _)
+    have hZ2_nn : 0 ≤ avg (fun x => Z x ^ 2) := q3 (fun x => sq_nonneg _)
     rcases eq_or_lt_of_le hZ2_nn with hZ2_zero | hZ2_pos
-    · have hZ0 : ∀ x, Z x = 0 := (avg_sq_eq_zero_iff Z).mp hZ2_zero.symm
-      have hsq1 : ∀ x, sqEvent u 1 x = 1 := by
+    · have hZ0 : ∀ x, Z x = 0 := (q12 Z).mp hZ2_zero.symm
+      have hsq1 : ∀ x, q1 u 1 x = 1 := by
         intro x
-        unfold sqEvent
+        unfold q1
         have hx : S u x ^ 2 = 1 := by linarith [hZ0 x]
         rw [hx]
         norm_num
-      have havg1 : avg (sqEvent u 1) = 1 := by
-        have h1 : sqEvent u 1 = fun _ => 1 := funext hsq1
+      have havg1 : avg (q1 u 1) = 1 := by
+        have h1 : q1 u 1 = fun _ => 1 := funext hsq1
         rw [h1]
-        exact avg_const 1
-      have h2p := avg_sqEvent_le_two_prob u (by norm_num : (0 : ℝ) ≤ 1)
+        exact q10 1
+      have h2p := q7 u (by norm_num : (0 : ℝ) ≤ 1)
       linarith
     · set Zpos : Cube d → ℝ := fun x => max (Z x) 0
       set Zabs : Cube d → ℝ := fun x => |Z x|
@@ -556,11 +556,11 @@ private lemma part3 :
         · rw [abs_of_nonpos h, max_eq_right h]; ring
       have havg_abs : avg Zabs = 2 * avg Zpos := by
         have h1 : Zabs = fun x => 2 * Zpos x - Z x := funext hZabs_eq
-        rw [h1, avg_sub, avg_const_mul, hZ_avg]
+        rw [h1, q18, q2, hZ_avg]
         ring
       have hcs1 :
           (avg (fun x => Z x ^ 2)) ^ 2 ≤ avg Zabs * avg (fun x => Zabs x ^ 3) := by
-        have h := avg_mul_sq_le (fun x => Real.sqrt (Zabs x))
+        have h := q4 (fun x => Real.sqrt (Zabs x))
           (fun x => Zabs x * Real.sqrt (Zabs x))
         have hL : (fun x => Real.sqrt (Zabs x) * (Zabs x * Real.sqrt (Zabs x))) =
             fun x => Z x ^ 2 := by
@@ -582,7 +582,7 @@ private lemma part3 :
       have hcs2 :
           (avg (fun x => Zabs x ^ 3)) ^ 2 ≤
             avg (fun x => Z x ^ 2) * avg (fun x => Z x ^ 4) := by
-        have h := avg_mul_sq_le Zabs (fun x => Z x ^ 2)
+        have h := q4 Zabs (fun x => Z x ^ 2)
         have hL : (fun x => Zabs x * Z x ^ 2) = fun x => Zabs x ^ 3 := by
           ext x
           simp [Zabs, pow_succ]
@@ -595,42 +595,42 @@ private lemma part3 :
         rw [hL, hR1, hR2] at h
         exact h
       have hcs3 :
-          (avg Zpos) ^ 2 ≤ avg (fun x => Z x ^ 2) * avg (sqEvent u 1) := by
-        have h := avg_mul_sq_le Zpos (sqEvent u 1)
-        have hL : (fun x => Zpos x * sqEvent u 1 x) = Zpos := by
+          (avg Zpos) ^ 2 ≤ avg (fun x => Z x ^ 2) * avg (q1 u 1) := by
+        have h := q4 Zpos (q1 u 1)
+        have hL : (fun x => Zpos x * q1 u 1 x) = Zpos := by
           ext x
-          dsimp [Zpos, Z, sqEvent]
+          dsimp [Zpos, Z, q1]
           split_ifs with h1
           · ring
           · have hlt : S u x ^ 2 - 1 < 0 := by linarith
             rw [max_eq_right (le_of_lt hlt)]
             ring
-        have hR2 : (fun x => sqEvent u 1 x ^ 2) = sqEvent u 1 := by
-          ext x; exact sqEvent_sq u 1 x
+        have hR2 : (fun x => q1 u 1 x ^ 2) = q1 u 1 := by
+          ext x; exact q17 u 1 x
         have hR1 : avg (fun x => Zpos x ^ 2) ≤ avg (fun x => Z x ^ 2) := by
-          apply avg_mono
+          apply q15
           intro x
           dsimp [Zpos]
           rcases le_total 0 (Z x) with h | h
           · rw [max_eq_left h]
           · rw [max_eq_right h]
             nlinarith
-        have hsqE_nn : 0 ≤ avg (sqEvent u 1) :=
-          avg_nonneg (fun x => by unfold sqEvent; split_ifs <;> norm_num)
+        have hsqE_nn : 0 ≤ avg (q1 u 1) :=
+          q3 (fun x => by unfold q1; split_ifs <;> norm_num)
         rw [hL, hR2] at h
         exact le_trans h (mul_le_mul_of_nonneg_right hR1 hsqE_nn)
       have hZ4 : avg (fun x => Z x ^ 4) ≤ 27 * (avg (fun x => Z x ^ 2)) ^ 2 := by
-        have h := avg_quad_pow_four d (-1) (fun _ => 0) u
+        have h := q16 d (-1) (fun _ => 0) u
         have heq : ∀ x : Cube d, (-1 : ℝ) + S (fun _ => 0) x + S u x ^ 2 = Z x := by
           intro x
           simp [Z, S]
           ring
         simp_rw [heq] at h
         exact h
-      have hZabs_nn : 0 ≤ avg Zabs := avg_nonneg (fun x => abs_nonneg _)
+      have hZabs_nn : 0 ≤ avg Zabs := q3 (fun x => abs_nonneg _)
       have hZabs3_nn : 0 ≤ avg (fun x => Zabs x ^ 3) :=
-        avg_nonneg (fun x => pow_nonneg (abs_nonneg _) 3)
-      have hZ4_nn : 0 ≤ avg (fun x => Z x ^ 4) := avg_nonneg (fun x => by positivity)
+        q3 (fun x => pow_nonneg (abs_nonneg _) 3)
+      have hZ4_nn : 0 ≤ avg (fun x => Z x ^ 4) := q3 (fun x => by positivity)
       have hstep1 :
           (avg (fun x => Z x ^ 2)) ^ 4 ≤
             (avg Zabs) ^ 2 * (avg (fun x => Zabs x ^ 3)) ^ 2 := by
@@ -645,42 +645,42 @@ private lemma part3 :
         le_trans hstep1 (mul_le_mul_of_nonneg_left hcs2 (sq_nonneg _))
       have hstep3 :
           (avg (fun x => Z x ^ 2)) ^ 4 ≤
-            4 * (avg (fun x => Z x ^ 2) * avg (sqEvent u 1)) *
+            4 * (avg (fun x => Z x ^ 2) * avg (q1 u 1)) *
               (avg (fun x => Z x ^ 2) * avg (fun x => Z x ^ 4)) := by
         rw [havg_abs] at hstep2
-        have h4pos : (2 * avg Zpos) ^ 2 ≤ 4 * (avg (fun x => Z x ^ 2) * avg (sqEvent u 1)) := by
+        have h4pos : (2 * avg Zpos) ^ 2 ≤ 4 * (avg (fun x => Z x ^ 2) * avg (q1 u 1)) := by
           linarith
         exact le_trans hstep2
           (mul_le_mul_of_nonneg_right h4pos (mul_nonneg (le_of_lt hZ2_pos) hZ4_nn))
-      have hsqE_nn : 0 ≤ avg (sqEvent u 1) :=
-        avg_nonneg (fun x => by unfold sqEvent; split_ifs <;> norm_num)
+      have hsqE_nn : 0 ≤ avg (q1 u 1) :=
+        q3 (fun x => by unfold q1; split_ifs <;> norm_num)
       have hstep4 :
           (avg (fun x => Z x ^ 2)) ^ 4 ≤
-            108 * avg (sqEvent u 1) * (avg (fun x => Z x ^ 2)) ^ 4 := by
+            108 * avg (q1 u 1) * (avg (fun x => Z x ^ 2)) ^ 4 := by
         have hmul :
-            4 * (avg (fun x => Z x ^ 2) * avg (sqEvent u 1)) *
+            4 * (avg (fun x => Z x ^ 2) * avg (q1 u 1)) *
               (avg (fun x => Z x ^ 2) * avg (fun x => Z x ^ 4)) ≤
-            4 * (avg (fun x => Z x ^ 2) * avg (sqEvent u 1)) *
+            4 * (avg (fun x => Z x ^ 2) * avg (q1 u 1)) *
               (avg (fun x => Z x ^ 2) * (27 * (avg (fun x => Z x ^ 2)) ^ 2)) := by
-          have hc1 : 0 ≤ 4 * (avg (fun x => Z x ^ 2) * avg (sqEvent u 1)) := by positivity
+          have hc1 : 0 ≤ 4 * (avg (fun x => Z x ^ 2) * avg (q1 u 1)) := by positivity
           exact mul_le_mul_of_nonneg_left
             (mul_le_mul_of_nonneg_left hZ4 (le_of_lt hZ2_pos)) hc1
         calc (avg (fun x => Z x ^ 2)) ^ 4
-            ≤ 4 * (avg (fun x => Z x ^ 2) * avg (sqEvent u 1)) *
+            ≤ 4 * (avg (fun x => Z x ^ 2) * avg (q1 u 1)) *
                 (avg (fun x => Z x ^ 2) * (27 * (avg (fun x => Z x ^ 2)) ^ 2)) :=
               le_trans hstep3 hmul
-          _ = 108 * avg (sqEvent u 1) * (avg (fun x => Z x ^ 2)) ^ 4 := by ring
+          _ = 108 * avg (q1 u 1) * (avg (fun x => Z x ^ 2)) ^ 4 := by ring
       have hZ2_4_pos : 0 < (avg (fun x => Z x ^ 2)) ^ 4 := pow_pos hZ2_pos 4
-      have h108 : 1 ≤ 108 * avg (sqEvent u 1) := by nlinarith
-      have h2p := avg_sqEvent_le_two_prob u (by norm_num : (0 : ℝ) ≤ 1)
+      have h108 : 1 ≤ 108 * avg (q1 u 1) := by nlinarith
+      have h2p := q7 u (by norm_num : (0 : ℝ) ≤ 1)
       linarith
   refine ⟨hprob, ?_⟩
   set P := probability u 1
   have hP_pos : 0 < P := by linarith
   have hcs : (avg (fun x => S v x * event u 1 x)) ^ 2 ≤ P := by
-    have h := avg_mul_sq_le (S v) (event u 1)
-    have heq : (fun x => event u 1 x ^ 2) = event u 1 := by ext x; exact event_sq u 1 x
-    rw [avg_S_sq, hvv, heq] at h
+    have h := q4 (S v) (event u 1)
+    have heq : (fun x => event u 1 x ^ 2) = event u 1 := by ext x; exact q20 u 1 x
+    rw [q14, hvv, heq] at h
     simpa [P, probability] using h
   have hcond_sq : (conditional u v 1) ^ 2 ≤ 864 := by
     unfold conditional
@@ -843,20 +843,20 @@ private lemma part4 :
       rw [if_neg (not_le_of_gt hlt)]
   have hprob_val : probability u t = 1 / (Fintype.card (Cube (m + 1)) : ℝ) := by
     unfold probability
-    rw [avg_eq_sum_div]
+    rw [q0]
     simp_rw [hevent_eq]
     simp
   have hprob_pos : 0 < probability u t := by
     rw [hprob_val]
-    exact div_pos one_pos (card_cube_pos (m + 1))
+    exact div_pos one_pos (q8 (m + 1))
   have hcond_val : conditional u v t = S v allTrue := by
     unfold conditional
-    rw [avg_eq_sum_div, hprob_val]
+    rw [q0, hprob_val]
     have hnum : ∑ x : Cube (m + 1), S v x * event u t x = S v allTrue := by
       simp_rw [hevent_eq]
       simp
     rw [hnum]
-    have hne : (Fintype.card (Cube (m + 1)) : ℝ) ≠ 0 := ne_of_gt (card_cube_pos (m + 1))
+    have hne : (Fintype.card (Cube (m + 1)) : ℝ) ≠ 0 := ne_of_gt (q8 (m + 1))
     field_simp [hne]
   have hSv_val : S v allTrue = c * t - Real.sqrt (1 - c ^ 2) * s := by
     have h1 : S v allTrue = ∑ i : Fin (m + 1), v i := by

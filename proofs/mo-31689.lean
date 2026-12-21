@@ -1,153 +1,113 @@
 import OMAStatements.S_mo_31689
 
--- Adapted from the Apache-2.0 open batch PR #187917 by xor2k.
+/-!
+# Finite equivalence implies weak equivalence of fractional ideals
+Credit: @Oceanswave
 
-open OMA.S_mo_31689
+Choose a denominator d for I and a nonzero t in I, and set c = dt in R.
+Lift the image of t under the given equivalence modulo c² to y in J.
+For any corresponding x in I and b in J, linearity and c x = (d x)t
+give c b ≡ (d x)y modulo c²J. Thus multiplication by d y / c carries
+I into J and realizes the given correspondence modulo cJ. Finally cJ
+already lies in I(J:I), since dJ lies in (J:I). Interchange I and J.
+-/
+
 open nonZeroDivisors
-open scoped Pointwise
+namespace FiniteEquivalence
 
-namespace OMA.Mo31689Proof
+variable {R K : Type} [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+abbrev Carrier (I : FractionalIdeal R⁰ K) := ↥(I : Submodule R K)
+abbrev modulus (I : FractionalIdeal R⁰ K) (a : R) : Submodule R (Carrier I) :=
+  Ideal.span {a} • ⊤
 
-set_option maxHeartbeats 1000000 in
-lemma mul_div_eq_of_quotients
-    {R K : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K]
-    [IsFractionRing R K] (I J : FractionalIdeal R⁰ K) (hI : I ≠ 0)
-    (h : ∀ a : R, a ≠ 0 →
-      Nonempty ((↥(I : Submodule R K) ⧸
-          (Ideal.span {a} • ⊤ : Submodule R ↥(I : Submodule R K))) ≃ₗ[R]
-        (↥(J : Submodule R K) ⧸
-          (Ideal.span {a} • ⊤ : Submodule R ↥(J : Submodule R K))))) :
-    I * (J / I) = J := by
-  obtain ⟨c, hc, hcx⟩ := FractionalIdeal.exists_ne_zero_mem_isInteger hI
-  obtain ⟨d, hd, hden⟩ := I.isFractional
-  let a : R := c * d
-  have ha : a ≠ 0 := mul_ne_zero hc (mem_nonZeroDivisors_iff_ne_zero.mp hd)
-  have haK : algebraMap R K a ≠ 0 :=
-    fun hzero => ha (IsFractionRing.to_map_eq_zero_iff.mp hzero)
-  let x : ↥(I : Submodule R K) := ⟨algebraMap R K c, hcx⟩
-  have hx : (x : K) ≠ 0 := by
-    change algebraMap R K c ≠ 0
-    exact fun hzero => hc (IsFractionRing.to_map_eq_zero_iff.mp hzero)
-  have hrel (i : ↥(I : Submodule R K)) :
-      ∃ r : R, algebraMap R K a * (i : K) = algebraMap R K r * (x : K) := by
-    obtain ⟨r, hr⟩ := hden (i : K) i.property
-    change algebraMap R K r = d • (i : K) at hr
-    rw [Algebra.smul_def] at hr
-    refine ⟨r, ?_⟩
-    change algebraMap R K (c * d) * (i : K) =
-      algebraMap R K r * algebraMap R K c
-    rw [map_mul, hr]
-    ring
-  have hcancel (v : K) : (x : K) * (v / (x : K)) = v := by
-    rw [mul_comm, div_mul_cancel₀ _ hx]
-  have hmul (i : ↥(I : Submodule R K)) (r : R)
-      (hr : algebraMap R K a * (i : K) = algebraMap R K r * (x : K)) (v : K) :
-      algebraMap R K a * ((i : K) * (v / (x : K))) = algebraMap R K r * v := by
-    rw [← mul_assoc, hr, mul_assoc, hcancel]
-
-  let P : Submodule R ↥(I : Submodule R K) := Ideal.span {a * a} • ⊤
-  let Q : Submodule R ↥(J : Submodule R K) := Ideal.span {a * a} • ⊤
-  have he : Nonempty ((↥(I : Submodule R K) ⧸ P) ≃ₗ[R]
-      (↥(J : Submodule R K) ⧸ Q)) := h (a * a) (mul_ne_zero ha ha)
-  obtain ⟨e⟩ := he
-  let f : ↥(I : Submodule R K) →ₗ[R] (↥(J : Submodule R K) ⧸ Q) :=
-    e.toLinearMap.comp P.mkQ
-  have hf : Function.Surjective f := e.surjective.comp P.mkQ_surjective
-  obtain ⟨j, hj⟩ := Q.mkQ_surjective (f x)
-  let t : K := (j : K) / (x : K)
-  have hrep (i : ↥(I : Submodule R K)) (y : ↥(J : Submodule R K))
-      (hy : Q.mkQ y = f i) :
-      ∃ z : ↥(J : Submodule R K),
-        (y : K) = (i : K) * t + algebraMap R K a * (z : K) := by
-    obtain ⟨r, hr⟩ := hrel i
-    have hri : a • i = r • x := by
+theorem one_direction (I J : FractionalIdeal R⁰ K) (hI : I ≠ 0)
+    (H : ∀ a : R, a ≠ 0 → Nonempty ((Carrier I ⧸ modulus I a) ≃ₗ[R] (Carrier J ⧸ modulus J a))) :
+    (J / I) * I = J := by
+  classical
+  obtain ⟨d,hd,hden⟩ := I.isFractional
+  obtain ⟨t,ht,htI⟩ := FractionalIdeal.exists_ne_zero_mem_isInteger hI
+  let c := d*t
+  have hc : c ≠ 0 := mul_ne_zero (nonZeroDivisors.ne_zero hd) ht
+  let A := algebraMap R K
+  have hcK : A c ≠ 0 := mt IsFractionRing.to_map_eq_zero_iff.mp hc
+  let tI : Carrier I := ⟨A t,htI⟩
+  obtain ⟨F⟩ := H (c^2) (pow_ne_zero _ hc)
+  let qI := (modulus I (c^2)).mkQ
+  let qJ := (modulus J (c^2)).mkQ
+  obtain ⟨y,hy⟩ := (modulus J (c^2)).mkQ_surjective (F (qI tI))
+  let m : K := A d * (y:K) / A c
+  have correspondence (x : Carrier I) (b : Carrier J) (h : F (qI x) = qJ b) :
+      ∃ w : Carrier J, (b:K) = m * (x:K) + A c * (w:K) := by
+    obtain ⟨s,hs⟩ := hden x x.property
+    change A s = d • (x:K) at hs
+    rw [Algebra.smul_def] at hs
+    have hcx : c • x = s • tI := by
       apply Subtype.ext
-      change a • (i : K) = r • (x : K)
-      simpa only [Algebra.smul_def] using hr
-    have hq : Q.mkQ (a • y) = Q.mkQ (r • j) := by
-      calc
-        Q.mkQ (a • y) = a • f i := by rw [map_smul, hy]
-        _ = f (a • i) := (map_smul f a i).symm
-        _ = f (r • x) := congrArg (fun u => f u) hri
-        _ = Q.mkQ (r • j) := by simp only [map_smul, hj]
-    have hdiff : a • y - r • j ∈ Q := by
-      apply (Submodule.Quotient.eq Q).mp
-      simpa only [Submodule.mkQ_apply] using hq
-    change a • y - r • j ∈
-      (Ideal.span {a * a} • ⊤ : Submodule R ↥(J : Submodule R K)) at hdiff
-    rw [Submodule.ideal_span_singleton_smul] at hdiff
-    obtain ⟨z, _, hz⟩ :=
-      (Submodule.mem_smul_pointwise_iff_exists (a • y - r • j) (a * a)
-        (⊤ : Submodule R ↥(J : Submodule R K))).mp hdiff
-    have hzK := congrArg (fun u : ↥(J : Submodule R K) => (u : K)) hz
-    change (a * a) • (z : K) = a • (y : K) - r • (j : K) at hzK
-    simp only [Algebra.smul_def, map_mul] at hzK
-    have htK : algebraMap R K a * ((i : K) * t) = algebraMap R K r * (j : K) :=
-      hmul i r hr (j : K)
-    refine ⟨z, mul_left_cancel₀ haK ?_⟩
-    rw [mul_add, htK]
-    linear_combination -hzK
+      change c • (x:K) = s • A t
+      simp only [Algebra.smul_def]
+      change A (d*t) * (x:K) = A s * A t
+      rw [map_mul,hs]
+      ring
+    have he : qJ (c • b) = qJ (s • y) := by
+      rw [map_smul,map_smul,← h,hy,← F.map_smul,← F.map_smul,← qI.map_smul,← qI.map_smul,hcx]
+    have hm := (Submodule.Quotient.eq (modulus J (c^2))).mp he
+    change c • b - s • y ∈ (Ideal.span {c^2} : Ideal R) • (⊤ : Submodule R (Carrier J)) at hm
+    rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at hm
+    obtain ⟨w,_,hw⟩ := hm
+    refine ⟨w, ?_⟩
+    have hw' := congrArg Subtype.val hw
+    change (c^2) • (w:K) = c • (b:K) - s • (y:K) at hw'
+    simp only [Algebra.smul_def,map_pow] at hw'
+    change A c ^ 2 * (w:K) = A c * (b:K) - A s * (y:K) at hw'
+    rw [hs] at hw'
+    dsimp only [m]
+    field_simp [hcK]
+    linear_combination -hw'
+  have hm : m ∈ J / I := by
+    apply (FractionalIdeal.mem_div_iff_of_ne_zero hI).mpr
+    intro x hx
+    let xx : Carrier I := ⟨x,hx⟩
+    obtain ⟨b,hb⟩ := (modulus J (c^2)).mkQ_surjective (F (qI xx))
+    obtain ⟨w,hw⟩ := correspondence xx b hb.symm
+    have he : m*x = (b:K) - c • (w:K) := by
+      rw [Algebra.smul_def]
+      change (b:K) = m*x + A c*(w:K) at hw
+      linear_combination -hw
+    rw [he]
+    exact (J : Submodule R K).sub_mem b.property ((J : Submodule R K).smul_mem c w.property)
+  apply le_antisymm ((FractionalIdeal.le_div_iff_mul_le hI).mp le_rfl)
+  intro b hb
+  let bb : Carrier J := ⟨b,hb⟩
+  obtain ⟨u,hu⟩ := F.surjective (qJ bb)
+  obtain ⟨x,hx⟩ := (modulus I (c^2)).mkQ_surjective u
+  obtain ⟨w,hw⟩ := correspondence x bb (by rw [show qI x = u from hx,hu])
+  have hdw : A d * (w:K) ∈ J / I := by
+    apply (FractionalIdeal.mem_div_iff_of_ne_zero hI).mpr
+    intro z hz
+    obtain ⟨s,hs⟩ := hden z hz
+    change A s = d • z at hs
+    rw [Algebra.smul_def] at hs
+    have he : A d * (w:K) * z = s • (w:K) := by
+      rw [Algebra.smul_def]
+      change _ = A s * _
+      rw [hs]
+      ring
+    rw [he]
+    exact (J : Submodule R K).smul_mem s w.property
+  have herr : A c * (w:K) ∈ (J/I)*I := by
+    have he : A c * (w:K) = (A d * (w:K)) * A t := by dsimp only [c]; rw [map_mul]; ring
+    rw [he]
+    exact FractionalIdeal.mul_mem_mul hdw htI
+  change b = _ at hw
+  rw [hw]
+  exact ((↑((J/I)*I)) : Submodule R K).add_mem (FractionalIdeal.mul_mem_mul hm x.property) herr
 
-  have hDiv {v : K} : v ∈ J / I ↔ ∀ w ∈ I, v * w ∈ J := by
-    first
-    | exact FractionalIdeal.mem_div_iff_of_ne_zero hI
-    | exact FractionalIdeal.mem_div_iff_of_nonzero hI
-  have ht : t ∈ J / I := by
-    apply hDiv.mpr
-    intro w hw
-    let i : ↥(I : Submodule R K) := ⟨w, hw⟩
-    obtain ⟨y, hy⟩ := Q.mkQ_surjective (f i)
-    obtain ⟨z, hz⟩ := hrep i y hy
-    have hval : t * (i : K) = (y : K) - algebraMap R K a * (z : K) := by
-      linear_combination -hz
-    change t * (i : K) ∈ (J : Submodule R K)
-    rw [hval, ← Algebra.smul_def]
-    exact (J : Submodule R K).sub_mem y.property
-      ((J : Submodule R K).smul_mem a z.property)
-  have herr (z : ↥(J : Submodule R K)) :
-      algebraMap R K a * (z : K) ∈ I * (J / I) := by
-    let v : K := algebraMap R K a * ((z : K) / (x : K))
-    have hv : v ∈ J / I := by
-      apply hDiv.mpr
-      intro w hw
-      let i : ↥(I : Submodule R K) := ⟨w, hw⟩
-      obtain ⟨r, hr⟩ := hrel i
-      have hval : v * (i : K) = algebraMap R K r * (z : K) := by
-        calc
-          v * (i : K) = algebraMap R K a * ((i : K) * ((z : K) / (x : K))) := by
-            dsimp only [v]
-            ring
-          _ = _ := hmul i r hr (z : K)
-      change v * (i : K) ∈ (J : Submodule R K)
-      rw [hval, ← Algebra.smul_def]
-      exact (J : Submodule R K).smul_mem r z.property
-    have hval : (x : K) * v = algebraMap R K a * (z : K) := by
-      calc
-        (x : K) * v = algebraMap R K a * ((x : K) * ((z : K) / (x : K))) := by
-          dsimp only [v]
-          ring
-        _ = _ := by rw [hcancel]
-    rw [← hval]
-    exact FractionalIdeal.mul_mem_mul x.property hv
-
-  refine le_antisymm (FractionalIdeal.mul_le.mpr ?_) ?_
-  · intro i hi v hv
-    simpa only [mul_comm i v] using hDiv.mp hv i hi
-  · intro w hw
-    let y : ↥(J : Submodule R K) := ⟨w, hw⟩
-    obtain ⟨i, hi⟩ := hf (Q.mkQ y)
-    obtain ⟨z, hz⟩ := hrep i y hi.symm
-    change (y : K) ∈ (↑(I * (J / I)) : Submodule R K)
-    rw [hz]
-    exact (↑(I * (J / I)) : Submodule R K).add_mem
-      (FractionalIdeal.mul_mem_mul i.property ht) (herr z)
-
-end OMA.Mo31689Proof
+end FiniteEquivalence
 
 theorem OMA.solution : type_of% @OMA.S_mo_31689.main := by
-  intro R K _ _ _ _ _ _ _ I J hI hJ h
-  refine ⟨J / I, I / J, OMA.Mo31689Proof.mul_div_eq_of_quotients I J hI h, ?_⟩
-  apply OMA.Mo31689Proof.mul_div_eq_of_quotients J I hJ
-  intro a ha
-  obtain ⟨e⟩ := h a ha
-  exact ⟨e.symm⟩
+  intro R K _ _ _ _ _ _ _ I J hI hJ H
+  refine ⟨J/I,I/J,?_,?_⟩
+  · rw [mul_comm]
+    exact FiniteEquivalence.one_direction I J hI H
+  · rw [mul_comm]
+    exact FiniteEquivalence.one_direction J I hJ fun a ha => (H a ha).map LinearEquiv.symm

@@ -1,33 +1,14 @@
 import OMAStatements.S_mo_416163
 import Mathlib
 
-open OMA.S_mo_416163 in
-theorem OMA.h1 (g : Mat) (a : Tensor) :
-    hyper (act1 g a) = (Matrix.det g) ^ 2 * hyper a := by
-  rw [Matrix.det_fin_two]
-  simp only [hyper, act1, Fin.sum_univ_two]
-  ring
+open OMA.S_mo_416163
 
-open OMA.S_mo_416163 in
-theorem OMA.h2 (g : Mat) (a : Tensor) :
-    hyper (act2 g a) = (Matrix.det g) ^ 2 * hyper a := by
-  rw [Matrix.det_fin_two]
-  simp only [hyper, act2, Fin.sum_univ_two]
-  ring
-
-open OMA.S_mo_416163 in
-theorem OMA.h3 (g : Mat) (a : Tensor) :
-    hyper (act3 g a) = (Matrix.det g) ^ 2 * hyper a := by
-  rw [Matrix.det_fin_two]
-  simp only [hyper, act3, Fin.sum_univ_two]
-  ring
-
-open OMA.S_mo_416163 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_mo_416163.main := by
-  refine ⟨fun g a hg => ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · rw [OMA.h1, hg]; ring
-    · rw [OMA.h2, hg]; ring
-    · rw [OMA.h3, hg]; ring
+  constructor
+  · intro g a hg
+    have h : g.det ^ 2 * hyper a = hyper a := by rw [hg]; simp
+    refine ⟨?_, ?_, ?_⟩ <;> apply Eq.trans _ h <;>
+      simp only [hyper, act1, act2, act3, Fin.sum_univ_two, Matrix.det_fin_two] <;> ring
   · refine ⟨fun _ _ _ => 0, fun i j k => if i = j ∧ j = k then 1 else 0, ?_⟩
-    simp [hyper]
+    norm_num [hyper]

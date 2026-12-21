@@ -1,352 +1,325 @@
 import OMAReductions.R_Erdos396_erdos_396_R4_H2_R2_H2_R3
 import Mathlib
 
-/-! Proof of `OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3.H1`. -/
+-- Agent: codex
+-- Model: gpt-6.2-astra
+
+-- Adapted from reductions/Erdos396.erdos_396.R4.H2.R2.H2.R3.H1.R1.lean
+
+namespace OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3_H1_R1
 
 open Finset
 
-private lemma card_avoid_top_digit (Q : ℕ) (hQ : 2 ≤ Q) :
-    ∀ s : ℕ,
-      ((range (Q ^ s)).filter fun r => ∀ k < s, (r / Q ^ k) % Q ≠ Q - 1).card ≤ (Q - 1) ^ s := by
-  intro s
-  induction s with
+/-- In base q = p^h, discard multiples of q and numbers missing the digit
+q-1. For large h the former have small density. For fixed h the latter
+have density zero, by counting unrestricted strings in complete periods. -/
+def H1 : Prop := ∀ p : ℕ, p.Prime → ∀ K L : ℕ, 0 < L →
+    ∃ h N : ℕ, 0 < h ∧ ∀ a T : ℕ, N ≤ T →
+      ∃ E : Finset ℕ, K * E.card ≤ T ∧ ∀ z < L*T, z ∉ E →
+        let m := a + z + 1
+        let q := p^h
+        ¬ q ∣ m ∧ ∃ j : ℕ, m / q^j % q = q-1
+
+/-- A maximal base-p^h digit supplies h carries in doubling, enough to
+cancel the p-part of a denominator whose valuation is less than h. -/
+def H2 : Prop := ∀ p h m j : ℕ, p.Prime → 0 < h → 0 < m →
+    ¬ p^h ∣ m → m / (p^h)^j % (p^h) = p^h-1 →
+    ¬ p ∣ m / Nat.gcd m m.centralBinom
+
+theorem main : H1 → H2 → OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3.H1 := by
+  intro digits cancel B L hL
+  have sieve (b K : ℕ) : ∃ N : ℕ, ∀ a T : ℕ, N ≤ T →
+      ∃ E : Finset ℕ, K * E.card ≤ T ∧ ∀ z < L*T, z ∉ E →
+        ∀ p : ℕ, p.Prime → p ≤ b →
+          ¬ p ∣ (a+z+1) / Nat.gcd (a+z+1) (a+z+1).centralBinom := by
+    induction b generalizing K with
+    | zero =>
+      refine ⟨0, fun a T _ => ⟨∅, by simp, ?_⟩⟩
+      intro z hz he p hp h
+      have := hp.pos
+      omega
+    | succ b ih =>
+      by_cases hb : (b+1).Prime
+      · obtain ⟨M, prev⟩ := ih (2*K)
+        obtain ⟨h,N,hh,next⟩ := digits (b+1) hb (2*K) L hL
+        refine ⟨max M N, ?_⟩
+        intro a T hT
+        obtain ⟨E,hE,good⟩ := prev a T ((le_max_left _ _).trans hT)
+        obtain ⟨F,hF,block⟩ := next a T ((le_max_right _ _).trans hT)
+        refine ⟨E ∪ F, ?_, ?_⟩
+        · have hc := Nat.mul_le_mul_left K (card_union_le E F)
+          rw [Nat.mul_add] at hc
+          rw [Nat.mul_assoc] at hE hF
+          omega
+        · intro z hz he p hp hpb
+          by_cases heq : p = b+1
+          · subst p
+            obtain ⟨hd,j,hj⟩ := block z hz (fun h => he (mem_union_right _ h))
+            exact cancel _ _ _ j hb hh (by omega) hd hj
+          · exact good z hz (fun h => he (mem_union_left _ h)) p hp (by omega)
+      · obtain ⟨M,prev⟩ := ih K
+        refine ⟨M, ?_⟩
+        intro a T hT
+        obtain ⟨E,hE,good⟩ := prev a T hT
+        refine ⟨E,hE,?_⟩
+        intro z hz he p hp hpb
+        have hne : p ≠ b+1 := fun h => hb (h ▸ hp)
+        exact good z hz he p hp (by omega)
+  obtain ⟨N,s⟩ := sieve B 2
+  refine ⟨N, ?_⟩
+  intro a T hT
+  obtain ⟨E,hE,good⟩ := s a T hT
+  refine ⟨E,hE,?_⟩
+  intro z hz he
+  by_contra hc
+  obtain ⟨p,hp,hd,hf⟩ := Nat.Prime.not_coprime_iff_dvd.mp hc
+  exact good z hz he p hp (hp.dvd_factorial.mp hf) hd
+
+end OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3_H1_R1
+
+
+-- Adapted from proofs/Erdos396.erdos_396.R4.H2.R2.H2.R3.H1.R1.H1.lean
+namespace Child0
+
+open Finset
+
+namespace OMAR4DigAux
+
+theorem digit_mod (p c m r : ℕ) (hp : 0 < p) (hr : r < m) :
+    (c % p ^ m) / p ^ r % p = c / p ^ r % p := by
+  have h : p ^ m = p ^ r * p ^ (m - r) := by rw [← pow_add]; congr 1; omega
+  rw [h, Nat.mod_mul_right_div_self]
+  exact Nat.mod_mod_of_dvd _ (dvd_pow_self p (by omega))
+
+theorem dcount (q : ℕ) (hq : 1 < q) :
+    ∀ m, ((range (q ^ m)).filter (fun c => ∀ r < m, c / q ^ r % q ≠ q - 1)).card ≤ (q - 1) ^ m := by
+  intro m
+  induction m with
   | zero => simp
-  | succ s ih =>
-    let S := (range (Q ^ (s + 1))).filter fun r => ∀ k < s + 1, (r / Q ^ k) % Q ≠ Q - 1
-    let A := (range (Q ^ s)).filter fun r => ∀ k < s, (r / Q ^ k) % Q ≠ Q - 1
-    have hQpos : 0 < Q := by omega
-    have hinj : Set.InjOn (fun r => (r / Q, r % Q)) (S : Set ℕ) := by
-      intro x _ y _ hxy
-      obtain ⟨h1, h2⟩ := Prod.mk.inj hxy
-      rw [← Nat.div_add_mod x Q, ← Nat.div_add_mod y Q, h1, h2]
-    have himg : S.image (fun r => (r / Q, r % Q)) ⊆ A ×ˢ range (Q - 1) := by
-      intro z hz
-      obtain ⟨r, hr, rfl⟩ := mem_image.mp hz
-      obtain ⟨hrlt, hrall⟩ := mem_filter.mp hr
-      rw [mem_range] at hrlt
-      refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_range.mpr ?_, ?_⟩, mem_range.mpr ?_⟩
-      · rw [Nat.div_lt_iff_lt_mul hQpos]
-        simpa [pow_succ] using hrlt
-      · intro k hk
-        have hstep := hrall (k + 1) (by omega)
-        rwa [pow_succ', ← Nat.div_div_eq_div_mul] at hstep
-      · have h0 := hrall 0 (by omega)
-        simp only [pow_zero, Nat.div_one] at h0
-        have hlt := Nat.mod_lt r hQpos
-        omega
-    calc
-      S.card = (S.image (fun r => (r / Q, r % Q))).card := (card_image_of_injOn hinj).symm
-      _ ≤ (A ×ˢ range (Q - 1)).card := card_le_card himg
-      _ = A.card * (Q - 1) := by simp
-      _ ≤ (Q - 1) ^ s * (Q - 1) := Nat.mul_le_mul_right _ ih
-      _ = (Q - 1) ^ (s + 1) := by rw [pow_succ]
+  | succ m ih =>
+    rw [pow_succ]
+    have hG : ((range q).filter (fun d => d ≠ q - 1)).card ≤ q - 1 := by
+      calc _ ≤ (range (q - 1)).card := by
+            apply card_le_card
+            intro d hd
+            rw [mem_filter, mem_range] at hd
+            rw [mem_range]; omega
+        _ = q - 1 := card_range _
+    calc _ ≤ ((((range (q ^ m)).filter (fun c => ∀ r < m, c / q ^ r % q ≠ q - 1)) ×ˢ
+          ((range q).filter (fun d => d ≠ q - 1))).image (fun x => x.1 + q ^ m * x.2)).card := by
+          apply card_le_card
+          intro c hc
+          rw [mem_filter, mem_range] at hc
+          rw [mem_image]
+          have hpm : 0 < q ^ m := pow_pos (by omega) m
+          have htop : c / q ^ m < q := by
+            rw [Nat.div_lt_iff_lt_mul hpm, mul_comm, ← pow_succ]; exact hc.1
+          refine ⟨(c % q ^ m, c / q ^ m), ?_, Nat.mod_add_div c (q ^ m)⟩
+          rw [mem_product, mem_filter, mem_range, mem_filter, mem_range]
+          refine ⟨⟨Nat.mod_lt _ hpm, fun r hr => ?_⟩, htop, ?_⟩
+          · rw [digit_mod q c m r (by omega) hr]; exact hc.2 r (by omega)
+          · have := hc.2 m (by omega)
+            rwa [Nat.mod_eq_of_lt htop] at this
+      _ ≤ _ := card_image_le
+      _ = _ := card_product _ _
+      _ ≤ (q - 1) ^ m * (q - 1) := Nat.mul_le_mul ih hG
 
-private lemma card_mod_eq_le (a N M r : ℕ) (hM : 0 < M) :
-    ((range N).filter fun z => (a + z + 1) % M = r).card ≤ N / M + 1 := by
-  let S := (range N).filter fun z => (a + z + 1) % M = r
-  have hinj : Set.InjOn (fun z => z / M) (S : Set ℕ) := by
-    have haux : ∀ x y, x ∈ S → y ∈ S → x ≤ y → x / M = y / M → x = y := by
-      intro x y hx hy hle hdiv
-      have hmx : (a + x + 1) % M = r := (mem_filter.mp hx).2
-      have hmy : (a + y + 1) % M = r := (mem_filter.mp hy).2
-      have hdvd : M ∣ y - x := by
-        refine ⟨(a + y + 1) / M - (a + x + 1) / M, ?_⟩
-        have h1 := Nat.div_add_mod (a + x + 1) M
-        have h2 := Nat.div_add_mod (a + y + 1) M
-        have hq : M * ((a + x + 1) / M) ≤ M * ((a + y + 1) / M) :=
-          Nat.mul_le_mul_left M (Nat.div_le_div_right (by omega))
-        rw [Nat.mul_sub]
-        omega
-      have hlt : y - x < M := by
-        have h1 := Nat.div_add_mod x M
-        have h2 := Nat.div_add_mod y M
-        have h3 := Nat.mod_lt y hM
-        rw [hdiv] at h1
-        omega
-      have hz := Nat.eq_zero_of_dvd_of_lt hdvd hlt
-      omega
-    intro x hx y hy hdiv
-    rcases le_total x y with h | h
-    · exact haux x y hx hy h hdiv
-    · exact (haux y x hy hx h hdiv.symm).symm
-  have himg : S.image (fun z => z / M) ⊆ range (N / M + 1) := by
-    intro q hq
-    obtain ⟨z, hz, rfl⟩ := mem_image.mp hq
-    have hzN : z < N := mem_range.mp (mem_filter.mp hz).1
-    have hqle : z / M ≤ N / M := Nat.div_le_div_right hzN.le
-    exact mem_range.mpr (by omega)
-  calc
-    S.card = (S.image (fun z => z / M)).card := (card_image_of_injOn hinj).symm
-    _ ≤ (range (N / M + 1)).card := card_le_card himg
-    _ = N / M + 1 := card_range _
+theorem fib (Y Q A c : ℕ) (hQ : 0 < Q) :
+    ((range Y).filter (fun z => (A + z) % Q = c)).card ≤ Y / Q + 1 := by
+  calc ((range Y).filter (fun z => (A + z) % Q = c)).card ≤ (range (Y / Q + 1)).card := by
+        refine card_le_card_of_injOn (fun z => z / Q) (fun z hz => ?_) (fun x hx y hy hxy => ?_)
+        · rw [mem_coe, mem_filter, mem_range] at hz
+          rw [mem_coe, mem_range]
+          have := Nat.div_le_div_right (c := Q) hz.1.le
+          show z / Q < Y / Q + 1
+          omega
+        · rw [mem_coe, mem_filter] at hx hy
+          have h1 : x % Q = y % Q := by
+            have h2 : A + x ≡ A + y [MOD Q] := hx.2.trans hy.2.symm
+            exact Nat.ModEq.add_left_cancel' A h2
+          have hxy' : x / Q = y / Q := hxy
+          rw [← Nat.div_add_mod x Q, ← Nat.div_add_mod y Q, hxy', h1]
+    _ = Y / Q + 1 := card_range _
 
-private lemma carries_of_top_block {p h k m : ℕ} (hp : p.Prime)
-    (htop : (m / (p ^ h) ^ k) % p ^ h = p ^ h - 1) :
-    h ≤ m.centralBinom.factorization p := by
-  rw [Nat.centralBinom_eq_two_mul_choose,
-    Nat.factorization_choose hp (by omega : m ≤ 2 * m) (Nat.lt_succ_self _)]
-  let J := (range h).image (fun i => k * h + i + 1)
-  have hJcard : J.card = h := by
-    rw [card_image_of_injective _ (fun _ _ e => by omega), card_range]
-  rw [← hJcard]
-  apply card_le_card
-  intro j hj
-  obtain ⟨i, hi, rfl⟩ := mem_image.mp hj
-  rw [mem_range] at hi
-  let u := m / p ^ (k * h)
-  have hu_top : u % p ^ h = p ^ h - 1 := by
-    simpa [u, pow_mul, Nat.mul_comm] using htop
-  have hpi_dvd : p ^ (i + 1) ∣ p ^ h := Nat.pow_dvd_pow p (by omega)
-  have hu_sub : u % p ^ (i + 1) = p ^ (i + 1) - 1 := by
-    rw [← Nat.mod_mod_of_dvd u hpi_dvd, hu_top]
-    have hpow_eq : p ^ h = p ^ (i + 1) * p ^ (h - (i + 1)) := by
-      rw [← pow_add]; congr 1; omega
-    have hqpos : 1 ≤ p ^ (h - (i + 1)) := Nat.one_le_pow _ _ hp.pos
-    have hpi_pos : 1 ≤ p ^ (i + 1) := Nat.one_le_pow _ _ hp.pos
-    have hdecomp : p ^ h - 1 = p ^ (i + 1) * (p ^ (h - (i + 1)) - 1) + (p ^ (i + 1) - 1) := by
-      rw [hpow_eq, Nat.mul_sub, mul_one]
-      have : p ^ (i + 1) ≤ p ^ (i + 1) * p ^ (h - (i + 1)) :=
-        Nat.le_mul_of_pos_right _ hqpos
-      omega
-    rw [hdecomp, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  have hm_rem : m % p ^ (k * h + i + 1) =
-      p ^ (k * h) * (p ^ (i + 1) - 1) + m % p ^ (k * h) := by
-    have h1 := Nat.div_add_mod m (p ^ (k * h))
-    have h2 := Nat.div_add_mod u (p ^ (i + 1))
-    rw [hu_sub] at h2
-    have hpow_sum : p ^ (k * h + i + 1) = p ^ (k * h) * p ^ (i + 1) := by
-      rw [← pow_add, Nat.add_assoc]
-    have hm_eq : m = p ^ (k * h + i + 1) * (u / p ^ (i + 1)) +
-        (p ^ (k * h) * (p ^ (i + 1) - 1) + m % p ^ (k * h)) := by
-      have hu_mul : p ^ (k * h) * u =
-          p ^ (k * h) * (p ^ (i + 1) * (u / p ^ (i + 1)) + (p ^ (i + 1) - 1)) :=
-        congrArg (p ^ (k * h) * ·) h2.symm
-      calc
-        m = p ^ (k * h) * u + m % p ^ (k * h) := h1.symm
-        _ = p ^ (k * h) * (p ^ (i + 1) * (u / p ^ (i + 1)) + (p ^ (i + 1) - 1)) +
-              m % p ^ (k * h) := by rw [hu_mul]
-        _ = p ^ (k * h + i + 1) * (u / p ^ (i + 1)) +
-              (p ^ (k * h) * (p ^ (i + 1) - 1) + m % p ^ (k * h)) := by
-            rw [hpow_sum]; ring
-    have hrem_lt : p ^ (k * h) * (p ^ (i + 1) - 1) + m % p ^ (k * h) < p ^ (k * h + i + 1) := by
-      have hmod_lt := Nat.mod_lt m (pow_pos hp.pos (k * h))
-      have hpi_pos : 1 ≤ p ^ (i + 1) := Nat.one_le_pow _ _ hp.pos
-      have hmul_eq : p ^ (k * h) * (p ^ (i + 1) - 1) + p ^ (k * h) = p ^ (k * h + i + 1) := by
-        rw [hpow_sum, Nat.mul_sub, mul_one]
-        have : p ^ (k * h) ≤ p ^ (k * h) * p ^ (i + 1) :=
-          Nat.le_mul_of_pos_right _ hpi_pos
-        omega
-      omega
-    conv_lhs => rw [hm_eq]
-    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hrem_lt]
-  have hcarry : p ^ (k * h + i + 1) ≤ m % p ^ (k * h + i + 1) + m % p ^ (k * h + i + 1) := by
-    have hpow_sum : p ^ (k * h + i + 1) = p ^ (k * h) * p ^ (i + 1) := by
-      rw [← pow_add, Nat.add_assoc]
-    have hp2 : 2 ≤ p ^ (i + 1) := by
-      calc 2 ≤ p := hp.two_le
-        _ = p ^ 1 := (pow_one p).symm
-        _ ≤ p ^ (i + 1) := Nat.pow_le_pow_right hp.pos (by omega)
-    have h2sub : p ^ (i + 1) ≤ 2 * (p ^ (i + 1) - 1) := by omega
-    have hmul := Nat.mul_le_mul_left (p ^ (k * h)) h2sub
-    have hmul2 : p ^ (k * h) * (2 * (p ^ (i + 1) - 1)) =
-        p ^ (k * h) * (p ^ (i + 1) - 1) + p ^ (k * h) * (p ^ (i + 1) - 1) := by ring
-    rw [hm_rem, hpow_sum]
-    exact (hmul.trans_eq hmul2).trans (Nat.add_le_add (Nat.le_add_right _ _) (Nat.le_add_right _ _))
-  have hle2m : p ^ (k * h + i + 1) ≤ 2 * m := by
-    have := Nat.mod_le m (p ^ (k * h + i + 1))
-    omega
-  refine mem_filter.mpr ⟨mem_Ico.mpr ⟨by omega, ?_⟩, ?_⟩
-  · exact Nat.lt_succ_of_le (Nat.le_log_of_pow_le hp.one_lt hle2m)
-  · simpa only [show 2 * m - m = m by omega] using hcarry
+theorem bern (q : ℕ) (hq : 1 ≤ q) : ∀ n, (q - 1) ^ n * (q - 1 + n) ≤ q ^ n * (q - 1) := by
+  obtain ⟨c, rfl⟩ : ∃ c, q = c + 1 := ⟨q - 1, by omega⟩
+  simp only [Nat.add_sub_cancel]
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 : c ^ n * c * (c + (n + 1)) ≤ c ^ n * ((c + n) * (c + 1)) := by
+      rw [Nat.mul_assoc]
+      exact Nat.mul_le_mul_left _ (by nlinarith)
+    have h2 : c ^ n * ((c + n) * (c + 1)) ≤ (c + 1) ^ n * c * (c + 1) := by
+      calc c ^ n * ((c + n) * (c + 1)) = c ^ n * (c + n) * (c + 1) := by ring
+        _ ≤ (c + 1) ^ n * c * (c + 1) := Nat.mul_le_mul_right _ ih
+    rw [pow_succ, pow_succ]
+    calc c ^ n * c * (c + (n + 1)) ≤ (c + 1) ^ n * c * (c + 1) := h1.trans h2
+      _ = (c + 1) ^ n * (c + 1) * c := by ring
 
-private lemma single_prime_density {p L C : ℕ} (hp : p.Prime) (hL : 0 < L) (hC : 0 < C) :
-    ∃ N : ℕ, ∀ a T : ℕ, N ≤ T →
-      C * ((range (L * T)).filter fun z =>
-        (a + z + 1).centralBinom.factorization p < (a + z + 1).factorization p).card ≤ T := by
-  let h := 4 * C * L
-  let Q := p ^ h
-  have hQ2 : 2 ≤ Q := by
-    have hh : 1 ≤ h := by dsimp [h]; nlinarith
-    calc 2 ≤ p := hp.two_le
-      _ = p ^ 1 := (pow_one p).symm
-      _ ≤ p ^ h := Nat.pow_le_pow_right hp.pos hh
-  have hQge : 4 * C * L ≤ Q := by
-    calc 4 * C * L = h := rfl
-      _ ≤ 2 ^ h := Nat.le_of_lt (Nat.lt_two_pow_self)
-      _ ≤ p ^ h := Nat.pow_le_pow_left hp.two_le h
-  have hQpos : 0 < Q := by omega
-  have hex_s : ∃ s : ℕ, 4 * C * L * (Q - 1) ^ s ≤ Q ^ s := by
-    have hy1 : ((Q - 1 : ℕ) : ℝ) / (Q : ℝ) < 1 := by
-      have hQR : (0 : ℝ) < (Q : ℝ) := by exact_mod_cast hQpos
-      rw [div_lt_one hQR]
-      exact_mod_cast (by omega : Q - 1 < Q)
-    have hx : (0 : ℝ) < 1 / ((4 * C * L : ℕ) : ℝ) := by positivity
-    obtain ⟨s, hs⟩ := exists_pow_lt_of_lt_one hx hy1
-    refine ⟨s, ?_⟩
-    rw [div_pow] at hs
-    have hQs_pos : (0 : ℝ) < (Q : ℝ) ^ s := pow_pos (by exact_mod_cast hQpos) s
-    have h4_pos : (0 : ℝ) < ((4 * C * L : ℕ) : ℝ) := by positivity
-    rw [div_lt_div_iff₀ hQs_pos h4_pos, one_mul] at hs
-    have hcast : ((4 * C * L * (Q - 1) ^ s : ℕ) : ℝ) < ((Q ^ s : ℕ) : ℝ) := by
-      simpa only [Nat.cast_mul, Nat.cast_pow, mul_comm] using hs
-    exact Nat.le_of_lt (by exact_mod_cast hcast)
-  obtain ⟨s, hs⟩ := hex_s
-  let M := Q ^ s
-  have hMpos : 0 < M := pow_pos hQpos s
-  refine ⟨max (4 * C) (4 * C * M), ?_⟩
-  intro a T hT
-  have hT1 : 4 * C ≤ T := (le_max_left _ _).trans hT
-  have hT2 : 4 * C * M ≤ T := (le_max_right _ _).trans hT
-  let Ep := (range (L * T)).filter fun z =>
-    (a + z + 1).centralBinom.factorization p < (a + z + 1).factorization p
-  let E1 := (range (L * T)).filter fun z => (a + z + 1) % Q = 0
-  let E2 := (range (L * T)).filter fun z => ∀ k < s, ((a + z + 1) / Q ^ k) % Q ≠ Q - 1
-  have hcov : Ep ⊆ E1 ∪ E2 := by
-    intro z hz
-    obtain ⟨hzLT, hbad⟩ := mem_filter.mp hz
-    by_cases h1 : (a + z + 1) % Q = 0
-    · exact mem_union_left _ (mem_filter.mpr ⟨hzLT, h1⟩)
-    · refine mem_union_right _ (mem_filter.mpr ⟨hzLT, ?_⟩)
-      intro k hk htop
-      have hfac_lt : (a + z + 1).factorization p < h := by
-        by_contra hge
-        have hdvd : Q ∣ a + z + 1 :=
-          (Nat.Prime.pow_dvd_iff_le_factorization hp (by omega)).mpr (by omega)
-        exact h1 (Nat.mod_eq_zero_of_dvd hdvd)
-      have hcar := carries_of_top_block hp htop
-      omega
-  have hE1 : 2 * C * E1.card ≤ T := by
-    have hcard : E1.card ≤ L * T / Q + 1 := card_mod_eq_le a (L * T) Q 0 hQpos
-    have hmul : 4 * C * L * (L * T / Q) ≤ L * T :=
-      (Nat.mul_le_mul_right _ hQge).trans (Nat.mul_div_le (L * T) Q)
-    have hdiv : 4 * C * (L * T / Q) ≤ T := by
-      apply Nat.le_of_mul_le_mul_left _ hL
-      calc L * (4 * C * (L * T / Q)) = 4 * C * L * (L * T / Q) := by ring
-        _ ≤ L * T := hmul
-    have h4 : 4 * C * E1.card ≤ 2 * T := by
-      have := Nat.mul_le_mul_left (4 * C) hcard
-      linarith
-    linarith
-  have hE2 : 2 * C * E2.card ≤ T := by
-    let BadR := (range M).filter fun r => ∀ k < s, (r / Q ^ k) % Q ≠ Q - 1
-    have hBadR_card : BadR.card ≤ (Q - 1) ^ s := card_avoid_top_digit Q hQ2 s
-    have hmap : ∀ z ∈ E2, (a + z + 1) % M ∈ BadR := by
-      intro z hz
-      have hno := (mem_filter.mp hz).2
-      refine mem_filter.mpr ⟨mem_range.mpr (Nat.mod_lt _ hMpos), ?_⟩
-      intro k hk
-      have hmod_eq : (((a + z + 1) % M) / Q ^ k) % Q = ((a + z + 1) / Q ^ k) % Q := by
-        have hMsplit : M = Q ^ k * (Q * Q ^ (s - 1 - k)) := by
-          dsimp only [M]
-          rw [← pow_succ', ← pow_add]
-          congr 1; omega
-        have hdiv_mod := Nat.div_add_mod (a + z + 1) M
-        have hdiv_eq : (a + z + 1) / Q ^ k =
-            Q * (Q ^ (s - 1 - k) * ((a + z + 1) / M)) + ((a + z + 1) % M) / Q ^ k := by
-          have h1 : a + z + 1 =
-              Q ^ k * (Q * (Q ^ (s - 1 - k) * ((a + z + 1) / M))) + (a + z + 1) % M := by
-            calc
-              a + z + 1 = M * ((a + z + 1) / M) + (a + z + 1) % M := hdiv_mod.symm
-              _ = Q ^ k * (Q * (Q ^ (s - 1 - k) * ((a + z + 1) / M))) + (a + z + 1) % M := by
-                  rw [hMsplit]; ring
-          conv_lhs => rw [h1]
-          rw [Nat.mul_add_div (pow_pos hQpos k)]
-        rw [hdiv_eq, Nat.mul_add_mod]
-      rw [hmod_eq]
-      exact hno k hk
-    have hE2_le : E2.card ≤ BadR.card * (L * T / M + 1) := by
-      calc
-        E2.card = ∑ r ∈ BadR, (E2.filter fun z => (a + z + 1) % M = r).card :=
-          card_eq_sum_card_fiberwise hmap
-        _ ≤ ∑ r ∈ BadR, ((range (L * T)).filter fun z => (a + z + 1) % M = r).card :=
-          sum_le_sum fun r _ => card_le_card (filter_subset_filter _ (filter_subset _ _))
-        _ ≤ ∑ _r ∈ BadR, (L * T / M + 1) := sum_le_sum fun r _ => card_mod_eq_le a (L * T) M r hMpos
-        _ = BadR.card * (L * T / M + 1) := by simp
-    have hE2_le2 : E2.card ≤ (Q - 1) ^ s * (L * T / M) + (Q - 1) ^ s := by
-      have := hE2_le.trans (Nat.mul_le_mul_right _ hBadR_card)
-      linarith
-    have hpart1 : 4 * C * ((Q - 1) ^ s * (L * T / M)) ≤ T := by
-      apply Nat.le_of_mul_le_mul_left _ hL
-      calc
-        L * (4 * C * ((Q - 1) ^ s * (L * T / M)))
-            = (4 * C * L * (Q - 1) ^ s) * (L * T / M) := by ring
-        _ ≤ M * (L * T / M) := Nat.mul_le_mul_right _ hs
-        _ ≤ L * T := Nat.mul_div_le (L * T) M
-    have hpart2 : 4 * C * (Q - 1) ^ s ≤ T := by
-      have hqm : (Q - 1) ^ s ≤ M := Nat.pow_le_pow_left (Nat.sub_le Q 1) s
-      exact (Nat.mul_le_mul_left (4 * C) hqm).trans hT2
-    have h4 : 4 * C * E2.card ≤ 2 * T := by
-      have := Nat.mul_le_mul_left (4 * C) hE2_le2
-      linarith
-    linarith
-  have hEp_le : Ep.card ≤ E1.card + E2.card := (card_le_card hcov).trans (card_union_le _ _)
-  have h2 : 2 * C * Ep.card ≤ 2 * T := by
-    have := Nat.mul_le_mul_left (2 * C) hEp_le
-    linarith
-  change C * Ep.card ≤ T
-  linarith
+end OMAR4DigAux
 
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3.H1 := by
-  intro B L hL
-  let P := (Icc 1 B).filter Nat.Prime
-  let C := 2 * (P.card + 1)
-  have hC : 0 < C := by dsimp [C]; positivity
-  let Np : ℕ → ℕ := fun p =>
-    if hp : p.Prime then Classical.choose (single_prime_density (L := L) (C := C) hp hL hC) else 0
-  have hNp : ∀ p, p.Prime → ∀ a T : ℕ, Np p ≤ T →
-      C * ((range (L * T)).filter fun z =>
-        (a + z + 1).centralBinom.factorization p < (a + z + 1).factorization p).card ≤ T := by
-    intro p hp
-    simpa only [Np, dif_pos hp] using Classical.choose_spec (single_prime_density (L := L) (C := C) hp hL hC)
-  refine ⟨P.sup Np, ?_⟩
-  intro a T hT
-  let Ep : ℕ → Finset ℕ := fun p =>
-    (range (L * T)).filter fun z =>
-      (a + z + 1).centralBinom.factorization p < (a + z + 1).factorization p
-  let E := P.biUnion Ep
-  refine ⟨E, ?_, ?_⟩
-  · have hEcard : E.card ≤ ∑ p ∈ P, (Ep p).card := card_biUnion_le
-    have hmul : C * E.card ≤ P.card * T := by
-      calc
-        C * E.card ≤ C * ∑ p ∈ P, (Ep p).card := Nat.mul_le_mul_left C hEcard
-        _ = ∑ p ∈ P, C * (Ep p).card := mul_sum _ _ _
-        _ ≤ ∑ _p ∈ P, T := sum_le_sum fun p hp =>
-            hNp p (mem_filter.mp hp).2 a T ((le_sup (f := Np) hp).trans hT)
-        _ = P.card * T := by simp
-    have hle : 2 * (P.card + 1) * E.card ≤ (P.card + 1) * T := by
-      have : P.card * T ≤ (P.card + 1) * T := Nat.mul_le_mul_right T (Nat.le_succ _)
-      exact hmul.trans this
-    have : (P.card + 1) * (2 * E.card) ≤ (P.card + 1) * T := by linarith
-    exact Nat.le_of_mul_le_mul_left this (Nat.succ_pos _)
-  · intro z hzLT hzE
+open OMAR4DigAux in
+theorem result : OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3_H1_R1.H1 := by
+  intro p hp K L hL
+  have hp2 := hp.two_le
+  have hqbig : 4 * K * L + 2 < p ^ (4 * K * L + 2) :=
+    lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_left hp2 _)
+  have hB : (8 * K * L + 1) * (p ^ (4 * K * L + 2) - 1) ^ (8 * K * L * (p ^ (4 * K * L + 2) - 1)) ≤
+      (p ^ (4 * K * L + 2)) ^ (8 * K * L * (p ^ (4 * K * L + 2) - 1)) := by
+    have h := bern (p ^ (4 * K * L + 2)) (by omega) (8 * K * L * (p ^ (4 * K * L + 2) - 1))
+    generalize p ^ (4 * K * L + 2) = q at h hqbig ⊢
+    generalize (q - 1) ^ (8 * K * L * (q - 1)) = Z at h ⊢
+    generalize q ^ (8 * K * L * (q - 1)) = W at h ⊢
+    have e : q - 1 + 8 * K * L * (q - 1) = (q - 1) * (8 * K * L + 1) := by ring
+    rw [e] at h
+    have h' : (8 * K * L + 1) * Z * (q - 1) ≤ W * (q - 1) := by
+      calc (8 * K * L + 1) * Z * (q - 1) = Z * ((q - 1) * (8 * K * L + 1)) := by ring
+        _ ≤ W * (q - 1) := h
+    exact Nat.le_of_mul_le_mul_right h' (by omega)
+  refine ⟨4 * K * L + 2, 4 * K * (1 + (p ^ (4 * K * L + 2) - 1) ^ (8 * K * L * (p ^ (4 * K * L + 2) - 1))),
+    by omega, fun a T hT => ?_⟩
+  generalize hq : p ^ (4 * K * L + 2) = q at hqbig hB hT ⊢
+  generalize hr : 8 * K * L * (q - 1) = r at hB hT ⊢
+  refine ⟨(range (L * T)).filter (fun z => (a + 1 + z) % q = 0 ∨
+      ∀ j < r, (a + 1 + z) % q ^ r / q ^ j % q ≠ q - 1), ?_, ?_⟩
+  · have hQ : 0 < q ^ r := pow_pos (by omega) r
+    have hE1 : ((range (L * T)).filter (fun z => (a + 1 + z) % q = 0)).card ≤ L * T / q + 1 :=
+      fib (L * T) q (a + 1) 0 (by omega)
+    have hE2 : ((range (L * T)).filter (fun z =>
+        ∀ j < r, (a + 1 + z) % q ^ r / q ^ j % q ≠ q - 1)).card ≤
+        (L * T / q ^ r + 1) * (q - 1) ^ r := by
+      calc _ ≤ (L * T / q ^ r + 1) *
+            ((range (q ^ r)).filter (fun c => ∀ j < r, c / q ^ j % q ≠ q - 1)).card := by
+            apply card_le_mul_card_image_of_maps_to (f := fun z => (a + 1 + z) % q ^ r)
+            · intro z hz
+              rw [mem_filter] at hz ⊢
+              exact ⟨mem_range.mpr (Nat.mod_lt _ hQ), hz.2⟩
+            · intro c _
+              refine le_trans (card_le_card ?_) (fib (L * T) (q ^ r) (a + 1) c hQ)
+              intro z hz
+              rw [mem_filter] at hz ⊢
+              exact ⟨(mem_filter.mp hz.1).1, hz.2⟩
+        _ ≤ _ := Nat.mul_le_mul_left _ (dcount q (by omega) r)
+    have hsplit := card_union_le ((range (L * T)).filter (fun z => (a + 1 + z) % q = 0))
+      ((range (L * T)).filter (fun z => ∀ j < r, (a + 1 + z) % q ^ r / q ^ j % q ≠ q - 1))
+    rw [← filter_or] at hsplit
+    have hX := Nat.div_mul_le_self (L * T) q
+    have hY := Nat.div_mul_le_self (L * T) (q ^ r)
+    generalize L * T / q = X at hE1 hX
+    generalize L * T / q ^ r = Y at hE2 hY
+    generalize (q - 1) ^ r = Z at hE2 hB hT
+    generalize q ^ r = W at hB hY hQ hsplit hE2 ⊢
+    have hA : 4 * (K * X) ≤ T := by
+      have h1 : L * (4 * (K * X)) ≤ L * T := by
+        calc L * (4 * (K * X)) = (4 * K * L) * X := by ring
+          _ ≤ q * X := Nat.mul_le_mul_right _ (by omega)
+          _ = X * q := by ring
+          _ ≤ L * T := hX
+      exact Nat.le_of_mul_le_mul_left h1 hL
+    have hB2 : 4 * (K * (Z * Y)) ≤ T := by
+      have h1 : W * (L * (4 * (K * (Z * Y)))) ≤ W * (L * T) := by
+        calc W * (L * (4 * (K * (Z * Y)))) = (4 * K * L * Z) * (Y * W) := by ring
+          _ ≤ (4 * K * L * Z) * (L * T) := Nat.mul_le_mul_left _ hY
+          _ = (L * T) * (4 * K * L * Z) := by ring
+          _ ≤ (L * T) * W := Nat.mul_le_mul_left _ (by
+            have : 4 * K * L * Z ≤ (8 * K * L + 1) * Z := Nat.mul_le_mul_right _ (by nlinarith)
+            omega)
+          _ = W * (L * T) := by ring
+      exact Nat.le_of_mul_le_mul_left (Nat.le_of_mul_le_mul_left h1 hQ) hL
+    have hC : 4 * (K * (1 + Z)) ≤ T := by
+      have : 4 * K * (1 + Z) = 4 * (K * (1 + Z)) := by ring
+      omega
+    have hE : K * (((range (L * T)).filter (fun z => (a + 1 + z) % q = 0 ∨
+        ∀ j < r, (a + 1 + z) % W / q ^ j % q ≠ q - 1)).card) ≤ K * ((X + 1) + (Y + 1) * Z) :=
+      Nat.mul_le_mul_left _ (by omega)
+    have e : K * ((X + 1) + (Y + 1) * Z) = K * X + K * (1 + Z) + K * (Z * Y) := by ring
+    exact le_trans hE (show K * ((X + 1) + (Y + 1) * Z) ≤ T by omega)
+  · intro z hz hzE
     dsimp only
-    let m := a + z + 1
-    by_contra hncop
-    obtain ⟨p, hp, hdvd_q, hdvd_fac⟩ := Nat.Prime.not_coprime_iff_dvd.mp hncop
-    have hpB : p ≤ B := hp.dvd_factorial.mp hdvd_fac
-    have hpP : p ∈ P := mem_filter.mpr ⟨mem_Icc.mpr ⟨hp.one_lt.le, hpB⟩, hp⟩
-    have hznot : z ∉ Ep p := fun h => hzE (mem_biUnion.mpr ⟨p, hpP, h⟩)
-    have hle_fac : m.factorization p ≤ m.centralBinom.factorization p := by
-      by_contra hlt
-      exact hznot (mem_filter.mpr ⟨mem_range.mpr hzLT, by dsimp only [m] at hlt; omega⟩)
-    let g := Nat.gcd m m.centralBinom
-    have hm0 : m ≠ 0 := by omega
-    have hcb0 : m.centralBinom ≠ 0 := (Nat.centralBinom_pos m).ne'
-    have hg0 : g ≠ 0 := Nat.gcd_ne_zero_left hm0
-    have hpow_g : p ^ m.factorization p ∣ g :=
-      Nat.dvd_gcd (Nat.ordProj_dvd m p)
-        ((Nat.Prime.pow_dvd_iff_le_factorization hp hcb0).mpr hle_fac)
-    have hfg : m.factorization p ≤ g.factorization p :=
-      (Nat.Prime.pow_dvd_iff_le_factorization hp hg0).mp hpow_g
-    have hmq_pos : 1 ≤ (m / g).factorization p :=
-      (Nat.Prime.dvd_iff_one_le_factorization hp (by
-        intro hzero
-        have := Nat.mul_div_cancel' (Nat.gcd_dvd_left m m.centralBinom)
-        rw [hzero, mul_zero] at this
-        exact hm0 this.symm)).mp hdvd_q
-    have hprod : g * (m / g) = m := Nat.mul_div_cancel' (Nat.gcd_dvd_left m m.centralBinom)
-    have hmq0 : m / g ≠ 0 := by
-      intro hzero; rw [hzero, mul_zero] at hprod; exact hm0 hprod.symm
-    have hadd := congrArg (fun x => x.factorization p) hprod
-    rw [Nat.factorization_mul hg0 hmq0, Finsupp.add_apply] at hadd
-    omega
+    have h1 : ¬ ((a + 1 + z) % q = 0 ∨ ∀ j < r, (a + 1 + z) % q ^ r / q ^ j % q ≠ q - 1) :=
+      fun h => hzE (mem_filter.mpr ⟨mem_range.mpr hz, h⟩)
+    push_neg at h1
+    obtain ⟨h2, j, hj, hdig⟩ := h1
+    rw [digit_mod q (a + 1 + z) r j (by omega) hj] at hdig
+    rw [show a + z + 1 = a + 1 + z by ring]
+    refine ⟨fun hd => h2 ?_, j, hdig⟩
+    obtain ⟨c, hc⟩ := hd
+    rw [hc, Nat.mul_mod_right]
+
+end Child0
+
+-- Adapted from proofs/Erdos396.erdos_396.R4.H2.R2.H2.R3.H1.R1.H2.lean
+namespace Child1
+
+lemma E396W_digit (p h t x : ℕ) (hp : 2 ≤ p) (ht : t ≤ h) (hx : x % p ^ h = p ^ h - 1) :
+    x % p ^ t = p ^ t - 1 := by
+  have hdvd : p ^ t ∣ p ^ h := pow_dvd_pow p ht
+  rw [← Nat.mod_mod_of_dvd x hdvd, hx]
+  have hA : 1 ≤ p ^ t := Nat.one_le_pow _ _ (by omega)
+  have hB : 1 ≤ p ^ (h - t) := Nat.one_le_pow _ _ (by omega)
+  have hAB : p ^ t * p ^ (h - t) = p ^ h := by rw [← pow_add, Nat.add_sub_cancel' ht]
+  have hAB1 : 1 ≤ p ^ t * p ^ (h - t) := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  have e : p ^ h - 1 = (p ^ t - 1) + p ^ t * (p ^ (h - t) - 1) := by
+    rw [← hAB]
+    zify [hA, hB, hAB1]
+    ring
+  rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+
+theorem result : OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3_H1_R1.H2 := by
+  intro p h m j hp hh hm hnd hdig
+  haveI := Fact.mk hp
+  have hp2 := hp.two_le
+  set v := padicValNat p m with hvdef
+  have hv : v < h := by
+    by_contra hc
+    push_neg at hc
+    exact hnd ((pow_dvd_pow p hc).trans pow_padicValNat_dvd)
+  have hC0 : m.centralBinom ≠ 0 := Nat.centralBinom_ne_zero m
+  have hC : h ≤ padicValNat p m.centralBinom := by
+    rw [Nat.centralBinom_eq_two_mul_choose, two_mul,
+      padicValNat_choose' (b := h * j + h + 1 + Nat.log p (m + m)) (by omega)]
+    have hsub : Finset.Ico (h * j + 1) (h * j + h + 1) ⊆
+        (Finset.Ico 1 (h * j + h + 1 + Nat.log p (m + m))).filter
+          (fun i => p ^ i ≤ m % p ^ i + m % p ^ i) := by
+      intro i hi
+      rw [Finset.mem_Ico] at hi
+      rw [Finset.mem_filter, Finset.mem_Ico]
+      refine ⟨⟨by omega, by omega⟩, ?_⟩
+      obtain ⟨t, rfl⟩ : ∃ t, i = h * j + t := ⟨i - h * j, by omega⟩
+      have ht1 : 1 ≤ t := by omega
+      have hth : t ≤ h := by omega
+      have hx : m / p ^ (h * j) % p ^ h = p ^ h - 1 := by rw [pow_mul]; exact hdig
+      have hd := E396W_digit p h t _ hp2 hth hx
+      have hmod : m % p ^ (h * j + t) = m % p ^ (h * j) + p ^ (h * j) * (m / p ^ (h * j) % p ^ t) := by
+        rw [pow_add, Nat.mod_mul]
+      rw [hd] at hmod
+      have hQ : 2 ≤ p ^ t := le_trans hp2 (by
+        calc p = p ^ 1 := (pow_one p).symm
+          _ ≤ p ^ t := Nat.pow_le_pow_right (by omega) ht1)
+      have hP : 0 < p ^ (h * j) := by positivity
+      obtain ⟨Q1, hQ1⟩ : ∃ Q1, p ^ t = Q1 + 1 := ⟨p ^ t - 1, by omega⟩
+      rw [hQ1, Nat.add_sub_cancel] at hmod
+      rw [hmod, pow_add, hQ1]
+      have h3 : p ^ (h * j) ≤ p ^ (h * j) * Q1 := Nat.le_mul_of_pos_right _ (by omega)
+      rw [mul_add, mul_one]
+      generalize p ^ (h * j) * Q1 = X at *
+      generalize m % p ^ (h * j) = a at *
+      omega
+    calc h = (Finset.Ico (h * j + 1) (h * j + h + 1)).card := by simp
+      _ ≤ _ := Finset.card_le_card hsub
+  intro hdvd
+  have hg : p ^ v ∣ Nat.gcd m m.centralBinom :=
+    Nat.dvd_gcd pow_padicValNat_dvd ((padicValNat_dvd_iff_le hC0).mpr (by omega))
+  have hmg : m = Nat.gcd m m.centralBinom * (m / Nat.gcd m m.centralBinom) :=
+    (Nat.mul_div_cancel' (Nat.gcd_dvd_left m m.centralBinom)).symm
+  have : p ^ (v + 1) ∣ m := by
+    rw [pow_succ, hmg]
+    exact mul_dvd_mul hg hdvd
+  exact pow_succ_padicValNat_not_dvd hm.ne' this
+
+end Child1
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3.H1 :=
+  OMA.R_Erdos396_erdos_396_R4_H2_R2_H2_R3_H1_R1.main Child0.result Child1.result

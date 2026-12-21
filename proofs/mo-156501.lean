@@ -1,386 +1,278 @@
 import OMAStatements.S_mo_156501
+import Mathlib
 
-/-!
-# Metric properties and non-naturality of the Bunke–Shearer graph distance (MO 156501)
+open OMA.S_mo_156501
 
-Proves `OMA.S_mo_156501.main`:
-1. `graphDistance` takes values in `[0, 1]`, is symmetric, and vanishes iff `G ≃g H`.
-2. The triangle inequality follows from intersecting two maximal common induced subgraphs
-   in the intermediate vertex set `Fin n`, giving `L(G, H) + L(H, J) ≤ n + L(G, J)`,
-   which yields `graphDistance G J ≤ graphDistance G H + graphDistance H J` in both regimes
-   `n ≤ max m k` and `max m k < n`.
-3. `graphDistance` is invariant under graph isomorphisms.
-4. For `n ≥ 2`, choosing `G = H = ⊥` with `a = id` and `b = (· + 1)` on `Fin n` rules out
-   any natural isomorphism selector `HasNaturalIsoChoice n`.
--/
+namespace Prf
 
-namespace OMA.P_mo_156501
-
-private lemma hasCommon_zero {m n : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    OMA.S_mo_156501.HasCommonInducedGraph G H 0 :=
-  ⟨⟨Fin.elim0, fun i => Fin.elim0 i⟩, ⟨Fin.elim0, fun i => Fin.elim0 i⟩, fun i => Fin.elim0 i⟩
-
-private lemma hasCommon_symm {m n r : ℕ}
-    {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
-    (h : OMA.S_mo_156501.HasCommonInducedGraph G H r) :
-    OMA.S_mo_156501.HasCommonInducedGraph H G r := by
-  rcases h with ⟨g, hh, hadj⟩
-  exact ⟨hh, g, fun i j => (hadj i j).symm⟩
-
-private lemma largestCommonOrder_le {m n : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    OMA.S_mo_156501.largestCommonOrder G H ≤ min m n := by
-  unfold OMA.S_mo_156501.largestCommonOrder
-  classical
-  refine Finset.sup_le fun r hr => ?_
-  exact Finset.mem_Iic.mp (Finset.mem_filter.mp hr).1
-
-private lemma le_largestCommonOrder {m n r : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
-    (hr : r ≤ min m n) (h : OMA.S_mo_156501.HasCommonInducedGraph G H r) :
-    r ≤ OMA.S_mo_156501.largestCommonOrder G H := by
-  unfold OMA.S_mo_156501.largestCommonOrder
-  classical
-  have hmem : r ∈ (Finset.Iic (min m n)).filter (OMA.S_mo_156501.HasCommonInducedGraph G H) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_Iic.mpr hr, h⟩
-  exact Finset.le_sup (f := id) hmem
-
-private lemma largestCommonOrder_has {m n : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    OMA.S_mo_156501.HasCommonInducedGraph G H (OMA.S_mo_156501.largestCommonOrder G H) := by
-  unfold OMA.S_mo_156501.largestCommonOrder
-  classical
-  let s := (Finset.Iic (min m n)).filter (OMA.S_mo_156501.HasCommonInducedGraph G H)
-  have hne : s.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_Iic.mpr (Nat.zero_le _),
-    hasCommon_zero G H⟩⟩
-  obtain ⟨r, hr_mem, hr_eq⟩ := s.exists_mem_eq_sup' hne id
-  have hr_has := (Finset.mem_filter.mp hr_mem).2
-  change OMA.S_mo_156501.HasCommonInducedGraph G H (s.sup id)
-  have hsup : s.sup id = s.sup' hne id := (Finset.sup'_eq_sup hne id).symm
-  rw [hsup, hr_eq]
-  exact hr_has
-
-private lemma largestCommonOrder_symm {m n : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    OMA.S_mo_156501.largestCommonOrder G H = OMA.S_mo_156501.largestCommonOrder H G := by
-  unfold OMA.S_mo_156501.largestCommonOrder
-  classical
-  congr 1
-  ext r
-  simp only [Finset.mem_filter, Finset.mem_Iic, min_comm]
-  exact and_congr_right fun _ => ⟨hasCommon_symm, hasCommon_symm⟩
-
-private lemma hasCommon_congr {m m' n n' r : ℕ}
-    {G : SimpleGraph (Fin m)} {G' : SimpleGraph (Fin m')}
-    {H : SimpleGraph (Fin n)} {H' : SimpleGraph (Fin n')}
-    (eG : G ≃g G') (eH : H ≃g H') :
-    OMA.S_mo_156501.HasCommonInducedGraph G H r ↔
-      OMA.S_mo_156501.HasCommonInducedGraph G' H' r := by
-  constructor
-  · rintro ⟨g, h, hadj⟩
-    refine ⟨g.trans eG.toEquiv.toEmbedding, h.trans eH.toEquiv.toEmbedding, fun i j => ?_⟩
-    simpa [eG.map_rel_iff, eH.map_rel_iff] using hadj i j
-  · rintro ⟨g, h, hadj⟩
-    refine ⟨g.trans eG.symm.toEquiv.toEmbedding, h.trans eH.symm.toEquiv.toEmbedding, fun i j => ?_⟩
-    simpa [eG.symm.map_rel_iff, eH.symm.map_rel_iff] using hadj i j
-
-private lemma graphDistance_eq {m n : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    OMA.S_mo_156501.graphDistance G H =
-      if max m n = 0 then 0 else
-        1 - (OMA.S_mo_156501.largestCommonOrder G H : ℝ) / ((max m n : ℕ) : ℝ) := by
-  unfold OMA.S_mo_156501.graphDistance
-  simp only [Nat.cast_max]
-
-private lemma graphDistance_nonneg {m n : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
-    0 ≤ OMA.S_mo_156501.graphDistance G H := by
-  rw [graphDistance_eq]
-  split_ifs with hm
-  · exact le_rfl
-  · have hpos : (0 : ℝ) < ((max m n : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)
-    have hle : (OMA.S_mo_156501.largestCommonOrder G H : ℝ) ≤ ((max m n : ℕ) : ℝ) := by
-      exact_mod_cast (largestCommonOrder_le G H).trans min_le_max
-    rw [sub_nonneg, div_le_one hpos]
-    exact hle
-
-private lemma overlap_bound {m n k : ℕ}
-    (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) (J : SimpleGraph (Fin k)) :
-    OMA.S_mo_156501.largestCommonOrder G H + OMA.S_mo_156501.largestCommonOrder H J ≤
-      n + OMA.S_mo_156501.largestCommonOrder G J := by
-  obtain ⟨g₁, h₁, hadj₁⟩ := largestCommonOrder_has G H
-  obtain ⟨h₂, j₂, hadj₂⟩ := largestCommonOrder_has H J
-  let r₁ := OMA.S_mo_156501.largestCommonOrder G H
-  let r₂ := OMA.S_mo_156501.largestCommonOrder H J
-  let S₁ : Finset (Fin n) := Finset.univ.image h₁
-  let S₂ : Finset (Fin n) := Finset.univ.image h₂
-  let S : Finset (Fin n) := S₁ ∩ S₂
-  let r := S.card
-  have hS₁ : S₁.card = r₁ := by
-    rw [Finset.card_image_of_injective _ h₁.injective, Finset.card_fin]
-  have hS₂ : S₂.card = r₂ := by
-    rw [Finset.card_image_of_injective _ h₂.injective, Finset.card_fin]
-  have hr_le_min : r ≤ min m k := by
-    have hr1 : r ≤ r₁ := by
-      calc r ≤ S₁.card := Finset.card_le_card Finset.inter_subset_left
-        _ = r₁ := hS₁
-    have hr2 : r ≤ r₂ := by
-      calc r ≤ S₂.card := Finset.card_le_card Finset.inter_subset_right
-        _ = r₂ := hS₂
-    exact le_min (hr1.trans ((largestCommonOrder_le G H).trans (min_le_left _ _)))
-      (hr2.trans ((largestCommonOrder_le H J).trans (min_le_right _ _)))
-  have hhas : OMA.S_mo_156501.HasCommonInducedGraph G J r := by
-    let eS : Fin r ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-    have hmem₁ : ∀ i : Fin r, (eS i : Fin n) ∈ S₁ :=
-      fun i => (Finset.mem_inter.mp (eS i).2).1
-    have hmem₂ : ∀ i : Fin r, (eS i : Fin n) ∈ S₂ :=
-      fun i => (Finset.mem_inter.mp (eS i).2).2
-    let f₁ : Fin r → Fin r₁ := fun i => Classical.choose (Finset.mem_image.mp (hmem₁ i))
-    let f₂ : Fin r → Fin r₂ := fun i => Classical.choose (Finset.mem_image.mp (hmem₂ i))
-    have hf₁ : ∀ i, h₁ (f₁ i) = (eS i : Fin n) :=
-      fun i => (Classical.choose_spec (Finset.mem_image.mp (hmem₁ i))).2
-    have hf₂ : ∀ i, h₂ (f₂ i) = (eS i : Fin n) :=
-      fun i => (Classical.choose_spec (Finset.mem_image.mp (hmem₂ i))).2
-    have hf₁_inj : Function.Injective f₁ := by
-      intro a b hab
-      apply eS.injective
-      apply Subtype.ext
-      rw [← hf₁ a, ← hf₁ b, hab]
-    have hf₂_inj : Function.Injective f₂ := by
-      intro a b hab
-      apply eS.injective
-      apply Subtype.ext
-      rw [← hf₂ a, ← hf₂ b, hab]
-    refine ⟨⟨g₁ ∘ f₁, g₁.injective.comp hf₁_inj⟩, ⟨j₂ ∘ f₂, j₂.injective.comp hf₂_inj⟩, ?_⟩
-    intro a b
-    calc G.Adj (g₁ (f₁ a)) (g₁ (f₁ b))
-        ↔ H.Adj (h₁ (f₁ a)) (h₁ (f₁ b)) := hadj₁ (f₁ a) (f₁ b)
-      _ ↔ H.Adj (h₂ (f₂ a)) (h₂ (f₂ b)) := by rw [hf₁ a, hf₁ b, hf₂ a, hf₂ b]
-      _ ↔ J.Adj (j₂ (f₂ a)) (j₂ (f₂ b)) := hadj₂ (f₂ a) (f₂ b)
-  have hr_le_GJ : r ≤ OMA.S_mo_156501.largestCommonOrder G J :=
-    le_largestCommonOrder G J hr_le_min hhas
-  have hunion : (S₁ ∪ S₂).card ≤ n := by
-    calc (S₁ ∪ S₂).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_le_univ _
-      _ = n := Finset.card_fin n
-  have hr_eq : r = (S₁ ∩ S₂).card := rfl
-  have hcard := Finset.card_union_add_card_inter S₁ S₂
-  rw [hS₁, hS₂, ← hr_eq] at hcard
-  dsimp [r₁, r₂] at hcard hr_le_GJ
+lemma has_le {m n r : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+    (h : HasCommonInducedGraph G H r) : r ≤ min m n := by
+  obtain ⟨g, h', _⟩ := h
+  have h1 := Fintype.card_le_of_embedding g
+  have h2 := Fintype.card_le_of_embedding h'
+  simp only [Fintype.card_fin] at h1 h2
   omega
 
-end OMA.P_mo_156501
+lemma has_zero {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+    HasCommonInducedGraph G H 0 :=
+  ⟨⟨fun i => i.elim0, by intro a; exact a.elim0⟩,
+   ⟨fun i => i.elim0, by intro a; exact a.elim0⟩, fun i => i.elim0⟩
 
+lemma le_L {m n r : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
+    (h : HasCommonInducedGraph G H r) : r ≤ largestCommonOrder G H := by
+  classical
+  unfold largestCommonOrder
+  have := has_le G H h
+  exact Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨Finset.mem_Iic.2 this, h⟩)
+
+lemma has_L {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+    HasCommonInducedGraph G H (largestCommonOrder G H) := by
+  classical
+  unfold largestCommonOrder
+  obtain ⟨b, hb, hbeq⟩ := Finset.exists_mem_eq_sup
+    ((Finset.Iic (min m n)).filter (HasCommonInducedGraph G H))
+    ⟨0, Finset.mem_filter.2 ⟨Finset.mem_Iic.2 (Nat.zero_le _), has_zero G H⟩⟩ id
+  rw [hbeq]
+  exact (Finset.mem_filter.1 hb).2
+
+lemma L_le_min {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+    largestCommonOrder G H ≤ min m n := has_le G H (has_L G H)
+
+lemma has_symm {m n r : ℕ} {G : SimpleGraph (Fin m)} {H : SimpleGraph (Fin n)}
+    (h : HasCommonInducedGraph G H r) : HasCommonInducedGraph H G r := by
+  obtain ⟨g, f, hh⟩ := h
+  exact ⟨f, g, fun i j => (hh i j).symm⟩
+
+lemma L_symm {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+    largestCommonOrder G H = largestCommonOrder H G :=
+  le_antisymm (le_L (has_symm (has_L G H))) (le_L (has_symm (has_L H G)))
+
+lemma has_iso_left {m m' n r : ℕ} {G : SimpleGraph (Fin m)} {G' : SimpleGraph (Fin m')}
+    {H : SimpleGraph (Fin n)} (e : G ≃g G') (h : HasCommonInducedGraph G H r) :
+    HasCommonInducedGraph G' H r := by
+  obtain ⟨g, f, hh⟩ := h
+  refine ⟨g.trans e.toEquiv.toEmbedding, f, ?_⟩
+  intro i j
+  exact (e.map_adj_iff).trans (hh i j)
+
+lemma L_iso_left {m m' n : ℕ} {G : SimpleGraph (Fin m)} {G' : SimpleGraph (Fin m')}
+    (H : SimpleGraph (Fin n)) (e : G ≃g G') :
+    largestCommonOrder G H = largestCommonOrder G' H :=
+  le_antisymm (le_L (has_iso_left e (has_L G H))) (le_L (has_iso_left e.symm (has_L G' H)))
+
+lemma L_iso_right {m n n' : ℕ} (G : SimpleGraph (Fin m)) {H : SimpleGraph (Fin n)}
+    {H' : SimpleGraph (Fin n')} (e : H ≃g H') :
+    largestCommonOrder G H = largestCommonOrder G H' := by
+  rw [L_symm G H, L_symm G H']
+  exact L_iso_left G e
+
+lemma has_trans {m n k r s : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n))
+    (J : SimpleGraph (Fin k)) (h1 : HasCommonInducedGraph G H r)
+    (h2 : HasCommonInducedGraph H J s) :
+    ∃ t, r + s ≤ n + t ∧ HasCommonInducedGraph G J t := by
+  classical
+  obtain ⟨g1, f1, hh1⟩ := h1
+  obtain ⟨f2, g2, hh2⟩ := h2
+  set A : Finset (Fin n) := Finset.univ.map f1 with hAdef
+  set B : Finset (Fin n) := Finset.univ.map f2 with hBdef
+  have hA : A.card = r := by simp [A]
+  have hB : B.card = s := by simp [B]
+  have hc := Finset.card_union_add_card_inter A B
+  have hu : (A ∪ B).card ≤ n := by simpa using Finset.card_le_univ (A ∪ B)
+  refine ⟨(A ∩ B).card, by omega, ?_⟩
+  let e := (A ∩ B).equivFin.symm
+  have ex1 : ∀ x : Fin (A ∩ B).card, ∃ i, f1 i = (e x).1 := by
+    intro x
+    have := (Finset.mem_inter.1 (e x).2).1
+    simpa [A] using this
+  have ex2 : ∀ x : Fin (A ∩ B).card, ∃ i, f2 i = (e x).1 := by
+    intro x
+    have := (Finset.mem_inter.1 (e x).2).2
+    simpa [B] using this
+  choose p hp using ex1
+  choose q hq using ex2
+  have hp' : Function.Injective p := fun x y hxy => by
+    have : (e x).1 = (e y).1 := by rw [← hp x, ← hp y, hxy]
+    exact e.injective (Subtype.ext this)
+  have hq' : Function.Injective q := fun x y hxy => by
+    have : (e x).1 = (e y).1 := by rw [← hq x, ← hq y, hxy]
+    exact e.injective (Subtype.ext this)
+  refine ⟨⟨fun x => g1 (p x), g1.injective.comp hp'⟩, ⟨fun x => g2 (q x), g2.injective.comp hq'⟩, ?_⟩
+  intro x y
+  show G.Adj (g1 (p x)) (g1 (p y)) ↔ J.Adj (g2 (q x)) (g2 (q y))
+  rw [hh1, hp x, hp y, ← hq x, ← hq y]
+  exact hh2 _ _
+
+lemma iso_of_common {n : ℕ} (G H : SimpleGraph (Fin n)) (h : HasCommonInducedGraph G H n) :
+    Nonempty (G ≃g H) := by
+  obtain ⟨g, f, hh⟩ := h
+  have hg : Function.Bijective g := Finite.injective_iff_bijective.1 g.injective
+  have hf : Function.Bijective f := Finite.injective_iff_bijective.1 f.injective
+  let e := Equiv.ofBijective g hg
+  refine ⟨⟨e.symm.trans (Equiv.ofBijective f hf), ?_⟩⟩
+  intro a b
+  have ha : g (e.symm a) = a := e.apply_symm_apply a
+  have hb : g (e.symm b) = b := e.apply_symm_apply b
+  have := hh (e.symm a) (e.symm b)
+  rw [ha, hb] at this
+  show H.Adj (f (e.symm a)) (f (e.symm b)) ↔ G.Adj a b
+  exact this.symm
+
+lemma has_of_iso {n : ℕ} {G H : SimpleGraph (Fin n)} (e : G ≃g H) :
+    HasCommonInducedGraph G H n :=
+  ⟨⟨id, fun _ _ h => h⟩, e.toEquiv.toEmbedding, fun i j => e.map_adj_iff.symm⟩
+
+noncomputable def dd (L M : ℕ) : ℝ := if M = 0 then 0 else 1 - (L : ℝ) / (M : ℝ)
+
+lemma gd_eq {m n : ℕ} (G : SimpleGraph (Fin m)) (H : SimpleGraph (Fin n)) :
+    graphDistance G H = dd (largestCommonOrder G H) (max m n) := by
+  unfold graphDistance dd
+  rw [Nat.cast_max]
+
+lemma dd_nonneg (L M : ℕ) (h : L ≤ M) : 0 ≤ dd L M := by
+  unfold dd
+  split_ifs with h0
+  · exact le_refl _
+  · have hp : (0:ℝ) < M := Nat.cast_pos.2 (Nat.pos_of_ne_zero h0)
+    have : (L:ℝ) / M ≤ 1 := (div_le_one hp).2 (by exact_mod_cast h)
+    linarith
+
+lemma dd_le_one (L M : ℕ) : dd L M ≤ 1 := by
+  unfold dd
+  split_ifs with h0
+  · norm_num
+  · have : (0:ℝ) ≤ (L:ℝ) / M := by positivity
+    linarith
+
+lemma c1 (n M L1 L2 L3 : ℝ) (hn : 0 < n) (hM : 0 < M) (hMn : M ≤ n)
+    (h : L1 + L2 ≤ n + L3) (hL3 : 0 ≤ L3) :
+    1 - L3 / M ≤ (1 - L1 / n) + (1 - L2 / n) := by
+  have h1 : L3 / n ≤ L3 / M := div_le_div_of_nonneg_left hL3 hM hMn
+  have h2 : (L1 + L2 - n) / n ≤ L3 / n := div_le_div_of_nonneg_right (by linarith) hn.le
+  have e : (L1 + L2 - n) / n = L1 / n + L2 / n - 1 := by
+    rw [sub_div, add_div, div_self hn.ne']
+  linarith
+
+lemma c2 (M b n La Lb L3 : ℝ) (hb : 0 < b) (hbM : b ≤ M) (hnb : n ≤ b) (hLb : Lb ≤ n)
+    (h : La + Lb ≤ n + L3) :
+    1 - L3 / M ≤ (1 - La / M) + (1 - Lb / b) := by
+  have hM : 0 < M := hb.trans_le hbM
+  have h1 : (La + Lb - n) / M ≤ L3 / M := div_le_div_of_nonneg_right (by linarith) hM.le
+  have e : (La + Lb - n) / M = La / M - (n - Lb) / M := by ring
+  have h2 : (n - Lb) / M ≤ (n - Lb) / b := div_le_div_of_nonneg_left (by linarith) hb hbM
+  have e2 : (n - Lb) / b = n / b - Lb / b := by ring
+  have h3 : n / b ≤ 1 := (div_le_one hb).2 hnb
+  linarith
+
+lemma tri_nat (m n k L1 L2 L3 : ℕ) (h1 : L1 ≤ min m n) (h2 : L2 ≤ min n k)
+    (h3 : L3 ≤ min m k) (h : L1 + L2 ≤ n + L3) :
+    dd L3 (max m k) ≤ dd L1 (max m n) + dd L2 (max n k) := by
+  have n1 := dd_nonneg L1 (max m n) (h1.trans (min_le_max))
+  have n2 := dd_nonneg L2 (max n k) (h2.trans (min_le_max))
+  by_cases hM : max m k = 0
+  · have : dd L3 (max m k) = 0 := by simp [dd, hM]
+    rw [this]; linarith
+  by_cases ha : max m n = 0
+  · obtain ⟨rfl, rfl⟩ : m = 0 ∧ n = 0 := by omega
+    obtain rfl : L1 = 0 := by omega
+    obtain rfl : L2 = 0 := by omega
+    obtain rfl : L3 = 0 := by omega
+    have hk : k ≠ 0 := by simpa using hM
+    simp [dd, hk]
+  by_cases hb : max n k = 0
+  · obtain ⟨rfl, rfl⟩ : n = 0 ∧ k = 0 := by omega
+    obtain rfl : L1 = 0 := by omega
+    obtain rfl : L2 = 0 := by omega
+    obtain rfl : L3 = 0 := by omega
+    have hm : m ≠ 0 := by simpa using hM
+    simp [dd, hm]
+  simp only [dd, if_neg hM, if_neg ha, if_neg hb]
+  have hL1n : (L1:ℝ) ≤ n := by exact_mod_cast (h1.trans (min_le_right _ _))
+  have hL2n : (L2:ℝ) ≤ n := by exact_mod_cast (h2.trans (min_le_left _ _))
+  have hR : (L1:ℝ) + L2 ≤ n + L3 := by exact_mod_cast h
+  have hL3 : (0:ℝ) ≤ L3 := Nat.cast_nonneg _
+  have hMp : (0:ℝ) < ((max m k : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.pos_of_ne_zero hM)
+  by_cases hI : m ≤ n ∧ k ≤ n
+  · obtain ⟨hmn, hkn⟩ := hI
+    rw [max_eq_right hmn, max_eq_left hkn]
+    have hnp : (0:ℝ) < n := Nat.cast_pos.2 (by omega)
+    have hle : ((max m k : ℕ) : ℝ) ≤ n := by exact_mod_cast max_le hmn hkn
+    exact c1 n _ L1 L2 L3 hnp hMp hle hR hL3
+  · rcases lt_or_ge n m with hnm | hnm
+    · rcases le_or_gt k m with hkm | hkm
+      · rw [max_eq_left hkm, max_eq_left hnm.le]
+        have hbp : (0:ℝ) < ((max n k : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.pos_of_ne_zero hb)
+        have hbm : ((max n k : ℕ) : ℝ) ≤ m := by exact_mod_cast max_le hnm.le hkm
+        have hnb : (n:ℝ) ≤ ((max n k : ℕ) : ℝ) := by exact_mod_cast le_max_left n k
+        exact c2 m _ n L1 L2 L3 hbp hbm hnb hL2n hR
+      · rw [max_eq_right hkm.le, max_eq_left hnm.le, max_eq_right (by omega : n ≤ k)]
+        have hmp : (0:ℝ) < m := Nat.cast_pos.2 (by omega)
+        have hmk : (m:ℝ) ≤ k := by exact_mod_cast hkm.le
+        have hnm' : (n:ℝ) ≤ m := by exact_mod_cast hnm.le
+        have := c2 k m n L2 L1 L3 hmp hmk hnm' hL1n (by linarith)
+        linarith
+    · have hkn : n < k := by omega
+      rw [max_eq_right hkn.le, max_eq_right hnm, max_eq_right (by omega : m ≤ k)]
+      have hnp : (0:ℝ) < n := Nat.cast_pos.2 (by omega)
+      have hnk : (n:ℝ) ≤ k := by exact_mod_cast hkn.le
+      have := c2 k n n L2 L1 L3 hnp hnk le_rfl hL1n (by linarith)
+      linarith
+
+lemma no_choice (n : ℕ) (hn : 2 ≤ n) : ¬ HasNaturalIsoChoice n := by
+  rintro ⟨ch, h⟩
+  haveI : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
+  let w : Nonempty ((⊥ : SimpleGraph (Fin n)) ≃g (⊥ : SimpleGraph (Fin n))) := ⟨RelIso.refl _⟩
+  let v : Fin n := ⟨0, by omega⟩
+  obtain ⟨y, hy⟩ := exists_ne (ch ⊥ ⊥ w v)
+  let b : (⊥ : SimpleGraph (Fin n)) ≃g (⊥ : SimpleGraph (Fin n)) :=
+    ⟨Equiv.swap (ch ⊥ ⊥ w v) y, by intro a b; simp⟩
+  have := h ⊥ ⊥ w (RelIso.refl _) b v
+  change ch ⊥ ⊥ w v = Equiv.swap (ch ⊥ ⊥ w v) y (ch ⊥ ⊥ w v) at this
+  rw [Equiv.swap_apply_left] at this
+  exact hy this.symm
+
+end Prf
+
+open Prf in
 theorem OMA.solution : type_of% @OMA.S_mo_156501.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro m n G H
-    refine ⟨OMA.P_mo_156501.graphDistance_nonneg G H, ?_, ?_, ?_⟩
-    · rw [OMA.P_mo_156501.graphDistance_eq]
-      split_ifs with hm
-      · norm_num
-      · have hpos : (0 : ℝ) ≤ (OMA.S_mo_156501.largestCommonOrder G H : ℝ) / ((max m n : ℕ) : ℝ) := by
-          positivity
-        linarith
-    · simp only [OMA.S_mo_156501.graphDistance, max_comm,
-        OMA.P_mo_156501.largestCommonOrder_symm G H]
+    have hL := L_le_min G H
+    rw [gd_eq]
+    refine ⟨dd_nonneg _ _ (hL.trans min_le_max), dd_le_one _ _, ?_, ?_⟩
+    · rw [gd_eq, L_symm G H, max_comm m n]
     · constructor
       · intro h0
-        rw [OMA.P_mo_156501.graphDistance_eq] at h0
-        split_ifs at h0 with hm
-        · have hm0 : m = 0 := Nat.eq_zero_of_le_zero ((le_max_left m n).trans_eq hm)
-          have hn0 : n = 0 := Nat.eq_zero_of_le_zero ((le_max_right m n).trans_eq hm)
-          subst hm0; subst hn0
-          exact ⟨⟨Equiv.equivOfIsEmpty _ _, fun {a} => Fin.elim0 a⟩⟩
-        · have hmax_pos : (0 : ℝ) < ((max m n : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)
-          have hdiv : (OMA.S_mo_156501.largestCommonOrder G H : ℝ) / ((max m n : ℕ) : ℝ) = 1 := by
-            linarith
-          have hL : OMA.S_mo_156501.largestCommonOrder G H = max m n := by
-            exact_mod_cast (div_eq_one_iff_eq hmax_pos.ne').mp hdiv
-          have hmn : m = n := by
-            have hle := OMA.P_mo_156501.largestCommonOrder_le G H
-            rw [hL] at hle
-            omega
+        by_cases hM : max m n = 0
+        · have hm : m = 0 := by omega
+          have hn : n = 0 := by omega
+          subst hm; subst hn
+          exact ⟨⟨Equiv.refl _, fun {a} => a.elim0⟩⟩
+        · simp only [dd, if_neg hM] at h0
+          have hpos : (0:ℝ) < ((max m n : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.pos_of_ne_zero hM)
+          have h1 := (div_eq_one_iff_eq hpos.ne').1 (by linarith : (largestCommonOrder G H : ℝ) / ((max m n : ℕ) : ℝ) = 1)
+          have h2 : largestCommonOrder G H = max m n := by exact_mod_cast h1
+          have hmn : m = n := by omega
           subst hmn
-          obtain ⟨g₀, h₀, hadj₀⟩ := OMA.P_mo_156501.largestCommonOrder_has G H
-          let e_ord : Fin m ≃ Fin (OMA.S_mo_156501.largestCommonOrder G H) :=
-            Equiv.cast (congrArg Fin (hL.trans (max_self m)).symm)
-          let g : Fin m ↪ Fin m := e_ord.toEmbedding.trans g₀
-          let h : Fin m ↪ Fin m := e_ord.toEmbedding.trans h₀
-          have hadj : ∀ i j : Fin m, G.Adj (g i) (g j) ↔ H.Adj (h i) (h j) :=
-            fun i j => hadj₀ (e_ord i) (e_ord j)
-          have hg_bij : Function.Bijective g :=
-            (Fintype.bijective_iff_injective_and_card g).mpr ⟨g.injective, rfl⟩
-          have hh_bij : Function.Bijective h :=
-            (Fintype.bijective_iff_injective_and_card h).mpr ⟨h.injective, rfl⟩
-          let eg := Equiv.ofBijective g hg_bij
-          let eh := Equiv.ofBijective h hh_bij
-          refine ⟨⟨eg.symm.trans eh, ?_⟩⟩
-          intro a b
-          have ha : g (eg.symm a) = a := eg.apply_symm_apply a
-          have hb : g (eg.symm b) = b := eg.apply_symm_apply b
-          calc H.Adj (eh (eg.symm a)) (eh (eg.symm b))
-              ↔ H.Adj (h (eg.symm a)) (h (eg.symm b)) := Iff.rfl
-            _ ↔ G.Adj (g (eg.symm a)) (g (eg.symm b)) := (hadj (eg.symm a) (eg.symm b)).symm
-            _ ↔ G.Adj a b := by rw [ha, hb]
+          have hL' : largestCommonOrder G H = m := by omega
+          have h3 := has_L G H
+          rw [hL'] at h3
+          exact iso_of_common G H h3
       · rintro ⟨e⟩
-        have hmn : m = n := by
-          simpa using Fintype.card_congr e.toEquiv
+        have hmn : m = n := by simpa using Fintype.card_congr e.toEquiv
         subst hmn
-        rw [OMA.P_mo_156501.graphDistance_eq]
-        split_ifs with hm
-        · rfl
-        · have hhas : OMA.S_mo_156501.HasCommonInducedGraph G H m :=
-            ⟨Function.Embedding.refl (Fin m), e.toEquiv.toEmbedding, fun i j => e.map_rel_iff.symm⟩
-          have hge : m ≤ OMA.S_mo_156501.largestCommonOrder G H :=
-            OMA.P_mo_156501.le_largestCommonOrder G H (by simp) hhas
-          have hle : OMA.S_mo_156501.largestCommonOrder G H ≤ m := by
-            simpa using OMA.P_mo_156501.largestCommonOrder_le G H
-          have hL : OMA.S_mo_156501.largestCommonOrder G H = m := le_antisymm hle hge
-          have hm_pos : (0 : ℝ) < (m : ℝ) := by
-            rw [max_self] at hm
-            exact Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)
-          rw [max_self, hL, div_self hm_pos.ne', sub_self]
+        have hL' : largestCommonOrder G H = m :=
+          le_antisymm (by simpa using L_le_min G H) (le_L (has_of_iso e))
+        rw [hL', max_self]
+        by_cases hm : m = 0 <;> simp [dd, hm]
   · intro m n k G H J
-    by_cases hmk : max m k = 0
-    · have hm0 : m = 0 := Nat.eq_zero_of_le_zero ((le_max_left m k).trans_eq hmk)
-      have hk0 : k = 0 := Nat.eq_zero_of_le_zero ((le_max_right m k).trans_eq hmk)
-      subst hm0; subst hk0
-      have h0 : OMA.S_mo_156501.graphDistance G J = 0 := by
-        simp [OMA.S_mo_156501.graphDistance]
-      rw [h0]
-      exact add_nonneg (OMA.P_mo_156501.graphDistance_nonneg G H)
-        (OMA.P_mo_156501.graphDistance_nonneg H J)
-    · by_cases hmn0 : max m n = 0
-      · have hm0 : m = 0 := Nat.eq_zero_of_le_zero ((le_max_left m n).trans_eq hmn0)
-        have hn0 : n = 0 := Nat.eq_zero_of_le_zero ((le_max_right m n).trans_eq hmn0)
-        subst hm0; subst hn0
-        have hL_GJ : OMA.S_mo_156501.largestCommonOrder G J = 0 := by
-          have := OMA.P_mo_156501.largestCommonOrder_le G J
-          omega
-        have hL_HJ : OMA.S_mo_156501.largestCommonOrder H J = 0 := by
-          have := OMA.P_mo_156501.largestCommonOrder_le H J
-          omega
-        rw [OMA.P_mo_156501.graphDistance_eq G J, OMA.P_mo_156501.graphDistance_eq G H,
-          OMA.P_mo_156501.graphDistance_eq H J, if_neg hmk, if_pos hmn0, if_neg hmk,
-          hL_GJ, hL_HJ]
-        norm_num
-      · by_cases hnk0 : max n k = 0
-        · have hn0 : n = 0 := Nat.eq_zero_of_le_zero ((le_max_left n k).trans_eq hnk0)
-          have hk0 : k = 0 := Nat.eq_zero_of_le_zero ((le_max_right n k).trans_eq hnk0)
-          subst hn0; subst hk0
-          have hL_GJ : OMA.S_mo_156501.largestCommonOrder G J = 0 := by
-            have := OMA.P_mo_156501.largestCommonOrder_le G J
-            omega
-          have hL_GH : OMA.S_mo_156501.largestCommonOrder G H = 0 := by
-            have := OMA.P_mo_156501.largestCommonOrder_le G H
-            omega
-          rw [OMA.P_mo_156501.graphDistance_eq G J, OMA.P_mo_156501.graphDistance_eq G H,
-            OMA.P_mo_156501.graphDistance_eq H J, if_neg hmk, if_neg hmk, if_pos hnk0,
-            hL_GJ, hL_GH]
-          norm_num
-        · have hover := OMA.P_mo_156501.overlap_bound G H J
-          have hL1 := OMA.P_mo_156501.largestCommonOrder_le G H
-          have hL2 := OMA.P_mo_156501.largestCommonOrder_le H J
-          have hL3 := OMA.P_mo_156501.largestCommonOrder_le G J
-          have hmk_pos : (0 : ℝ) < ((max m k : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hmk)
-          by_cases hn : n ≤ max m k
-          · have hmn : max m n ≤ max m k := max_le (le_max_left _ _) hn
-            have hnk : max n k ≤ max m k := max_le hn (le_max_right _ _)
-            rw [OMA.P_mo_156501.graphDistance_eq G J, OMA.P_mo_156501.graphDistance_eq G H,
-              OMA.P_mo_156501.graphDistance_eq H J, if_neg hmk, if_neg hmn0, if_neg hnk0]
-            have h1 : (((max m n : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G H) / ((max m k : ℕ) : ℝ) ≤
-                (((max m n : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G H) / ((max m n : ℕ) : ℝ) := by
-              apply div_le_div_of_nonneg_left
-              · exact sub_nonneg.mpr (by exact_mod_cast (hL1.trans min_le_max))
-              · exact Nat.cast_pos.mpr (Nat.pos_of_ne_zero hmn0)
-              · exact_mod_cast hmn
-            have h2 : (((max n k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder H J) / ((max m k : ℕ) : ℝ) ≤
-                (((max n k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder H J) / ((max n k : ℕ) : ℝ) := by
-              apply div_le_div_of_nonneg_left
-              · exact sub_nonneg.mpr (by exact_mod_cast (hL2.trans min_le_max))
-              · exact Nat.cast_pos.mpr (Nat.pos_of_ne_zero hnk0)
-              · exact_mod_cast hnk
-            have hc : (((max m k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G J) ≤
-                (((max m n : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G H) +
-                  (((max n k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder H J) := by
-              have hnat : max m k + OMA.S_mo_156501.largestCommonOrder G H +
-                  OMA.S_mo_156501.largestCommonOrder H J ≤
-                  max m n + max n k + OMA.S_mo_156501.largestCommonOrder G J := by omega
-              have hreal : ((max m k : ℕ) : ℝ) + OMA.S_mo_156501.largestCommonOrder G H +
-                  OMA.S_mo_156501.largestCommonOrder H J ≤
-                  ((max m n : ℕ) : ℝ) + ((max n k : ℕ) : ℝ) + OMA.S_mo_156501.largestCommonOrder G J := by
-                exact_mod_cast hnat
-              linarith
-            have hdiv_c : 1 - (OMA.S_mo_156501.largestCommonOrder G J : ℝ) / ((max m k : ℕ) : ℝ) =
-                (((max m k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G J) / ((max m k : ℕ) : ℝ) := by
-              field_simp [hmk_pos.ne']
-            have hdiv_a : 1 - (OMA.S_mo_156501.largestCommonOrder G H : ℝ) / ((max m n : ℕ) : ℝ) =
-                (((max m n : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G H) / ((max m n : ℕ) : ℝ) := by
-              have hpos : ((max m n : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hmn0
-              field_simp [hpos]
-            have hdiv_b : 1 - (OMA.S_mo_156501.largestCommonOrder H J : ℝ) / ((max n k : ℕ) : ℝ) =
-                (((max n k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder H J) / ((max n k : ℕ) : ℝ) := by
-              have hpos : ((max n k : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hnk0
-              field_simp [hpos]
-            rw [hdiv_c, hdiv_a, hdiv_b]
-            calc (((max m k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G J) / ((max m k : ℕ) : ℝ)
-                ≤ ((((max m n : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G H) +
-                    (((max n k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder H J)) / ((max m k : ℕ) : ℝ) := by
-                  exact div_le_div_of_nonneg_right hc hmk_pos.le
-              _ = (((max m n : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder G H) / ((max m k : ℕ) : ℝ) +
-                  (((max n k : ℕ) : ℝ) - OMA.S_mo_156501.largestCommonOrder H J) / ((max m k : ℕ) : ℝ) := by
-                  rw [add_div]
-              _ ≤ _ := add_le_add h1 h2
-          · push Not at hn
-            have hmn : max m n = n := max_eq_right (le_trans (le_max_left _ _) hn.le)
-            have hnk : max n k = n := max_eq_left (le_trans (le_max_right _ _) hn.le)
-            have hn0 : n ≠ 0 := by omega
-            have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn0)
-            rw [OMA.P_mo_156501.graphDistance_eq G J, OMA.P_mo_156501.graphDistance_eq G H,
-              OMA.P_mo_156501.graphDistance_eq H J]
-            simp only [if_neg hmk, hmn, hnk, if_neg hn0]
-            have h1 : (OMA.S_mo_156501.largestCommonOrder G H + OMA.S_mo_156501.largestCommonOrder H J : ℝ) ≤
-                (n + OMA.S_mo_156501.largestCommonOrder G J : ℝ) := by exact_mod_cast hover
-            have h2 : (OMA.S_mo_156501.largestCommonOrder G J : ℝ) / (n : ℝ) ≤
-                (OMA.S_mo_156501.largestCommonOrder G J : ℝ) / ((max m k : ℕ) : ℝ) := by
-              apply div_le_div_of_nonneg_left (Nat.cast_nonneg _) hmk_pos
-              exact_mod_cast hn.le
-            have h3 : ((OMA.S_mo_156501.largestCommonOrder G H : ℝ) +
-                  (OMA.S_mo_156501.largestCommonOrder H J : ℝ)) / (n : ℝ) ≤
-                1 + (OMA.S_mo_156501.largestCommonOrder G J : ℝ) / (n : ℝ) := by
-              calc ((OMA.S_mo_156501.largestCommonOrder G H : ℝ) +
-                    (OMA.S_mo_156501.largestCommonOrder H J : ℝ)) / (n : ℝ)
-                  ≤ ((n : ℝ) + OMA.S_mo_156501.largestCommonOrder G J) / (n : ℝ) := by
-                    exact div_le_div_of_nonneg_right h1 hn_pos.le
-                _ = 1 + (OMA.S_mo_156501.largestCommonOrder G J : ℝ) / (n : ℝ) := by
-                    rw [add_div, div_self hn_pos.ne']
-            rw [add_div] at h3
-            linarith
-  · intro m m' n n' G G' H H' eG eH
-    have hmm' : m = m' := by simpa using Fintype.card_congr eG.toEquiv
-    have hnn' : n = n' := by simpa using Fintype.card_congr eH.toEquiv
-    have hL : OMA.S_mo_156501.largestCommonOrder G H =
-        OMA.S_mo_156501.largestCommonOrder G' H' := by
-      unfold OMA.S_mo_156501.largestCommonOrder
-      classical
-      congr 1
-      ext r
-      simp only [Finset.mem_filter, Finset.mem_Iic, hmm', hnn']
-      exact and_congr_right fun _ => OMA.P_mo_156501.hasCommon_congr eG eH
-    simp only [OMA.S_mo_156501.graphDistance, hmm', hnn', hL]
-  · intro n hn hnat
-    rcases hnat with ⟨choose, hchoose⟩
-    let G : SimpleGraph (Fin n) := ⊥
-    have : NeZero n := ⟨by omega⟩
-    let one : Fin n := ⟨1, hn⟩
-    let b : G ≃g G :=
-      { toEquiv := Equiv.addRight one
-        map_rel_iff' := by simp [G] }
-    have h0 := hchoose G G ⟨RelIso.refl _⟩ (RelIso.refl _) b 0
-    have hfix : choose G G ⟨RelIso.refl _⟩ 0 = choose G G ⟨RelIso.refl _⟩ 0 + one := by
-      simpa [b] using h0
-    have h1 : one = 0 := by
-      have hsub := congrArg (fun x => x - choose G G ⟨RelIso.refl _⟩ 0) hfix
-      simpa using hsub.symm
-    have hval := congrArg Fin.val h1
-    exact one_ne_zero hval
+    rw [gd_eq, gd_eq, gd_eq]
+    obtain ⟨t, ht, hJ⟩ := has_trans G H J (has_L G H) (has_L H J)
+    have := le_L hJ
+    exact tri_nat m n k _ _ _ (L_le_min G H) (L_le_min H J) (L_le_min G J) (by omega)
+  · intro m m' n n' G G' H H' e1 e2
+    have hm : m = m' := by simpa using Fintype.card_congr e1.toEquiv
+    have hn : n = n' := by simpa using Fintype.card_congr e2.toEquiv
+    subst hm; subst hn
+    rw [gd_eq, gd_eq, L_iso_left H e1, L_iso_right G' e2]
+  · exact no_choice

@@ -196,47 +196,10 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-lemma oq0 : (onCount 261 0 : ℚ) = 1 := by
-  rw [onQ 0 (by norm_num)]; norm_num
-
-lemma oq1 : (onCount 261 1 : ℚ) = 8 := by
-  rw [onQ 1 (by norm_num)]; norm_num
-
-lemma oq2 : (onCount 261 2 : ℚ) = 1 := by
-  rw [onQ 2 (by norm_num)]; norm_num
-
-lemma oq3 : (onCount 261 3 : ℚ) = 48 := by
-  rw [onQ 3 (by norm_num)]; norm_num
-
-lemma oq4 : (onCount 261 4 : ℚ) = 1 := by
-  rw [onQ 4 (by norm_num)]; norm_num
-
-lemma oq5 : (onCount 261 5 : ℚ) = 120 := by
-  rw [onQ 5 (by norm_num)]; norm_num
-
-lemma oq6 : (onCount 261 6 : ℚ) = 1 := by
-  rw [onQ 6 (by norm_num)]; norm_num
-
-lemma oq7 : (onCount 261 7 : ℚ) = 224 := by
-  rw [onQ 7 (by norm_num)]; norm_num
-
-lemma e0 : (a 0 : ℚ) = 7 := by
-  unfold a; push_cast; rw [oq1, oq0]; norm_num
-
-lemma e1 : (a 1 : ℚ) = (-7) := by
-  unfold a; push_cast; rw [oq2, oq1]; norm_num
-
-lemma e2 : (a 2 : ℚ) = 47 := by
-  unfold a; push_cast; rw [oq3, oq2]; norm_num
-
-lemma e3 : (a 3 : ℚ) = (-47) := by
-  unfold a; push_cast; rw [oq4, oq3]; norm_num
-
-lemma e4 : (a 4 : ℚ) = 119 := by
-  unfold a; push_cast; rw [oq5, oq4]; norm_num
-
-lemma e5 : (a 5 : ℚ) = (-119) := by
-  unfold a; push_cast; rw [oq6, oq5]; norm_num
+lemma ee : (a 0 : ℚ) = 7 ∧ (a 1 : ℚ) = -7 ∧ (a 2 : ℚ) = 47 ∧ (a 3 : ℚ) = -47 ∧
+    (a 4 : ℚ) = 119 ∧ (a 5 : ℚ) = -119 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold a <;> push_cast <;>
+    rw [onQ _ (by omega), onQ _ (by omega)] <;> norm_num
 
 lemma aQ (n : ℕ) (hn : 0 ≤ n) : (a n : ℚ) = ((1 + (-(-1 : ℚ) ^ n)) / 2 * (1) + (1 - (-(-1 : ℚ) ^ n)) / 2 * ((2 * ((n : ℚ) + 1) + 1) ^ 2 - 1)) - ((1 + (-1 : ℚ) ^ n) / 2 * (1) + (1 - (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 1)) := by
   unfold a; push_cast; rw [onQ (n + 1) (by omega), onQ n (by omega)]; push_cast; ring
@@ -253,7 +216,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271064.main := by
     rw [aQ (m + 5) (by omega), aQ (m + 4) (by omega), aQ (m + 3) (by omega), aQ (m + 2) (by omega), aQ (m + 1) (by omega), aQ (m) (by omega)]
     push_cast
     ring
-  · have hD : ((X - 1) ^ 2 * (X + 1) ^ 3 : PowerSeries ℚ) =
+  · obtain ⟨e0, e1, e2, e3, e4, -⟩ := ee
+    have hD : ((X - 1) ^ 2 * (X + 1) ^ 3 : PowerSeries ℚ) =
         PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 1 * PowerSeries.X ^ 1 + PowerSeries.C (-2) * PowerSeries.X ^ 2 + PowerSeries.C (-2) * PowerSeries.X ^ 3 + PowerSeries.C 1 * PowerSeries.X ^ 4 + PowerSeries.C 1 * PowerSeries.X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     have hN : (-X ^ 4 + 26 * X ^ 2 + 7 : PowerSeries ℚ) =

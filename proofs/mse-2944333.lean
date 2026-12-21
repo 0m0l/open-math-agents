@@ -2,11 +2,12 @@ import OMAStatements.S_mse_2944333
 
 open OMA.S_mse_2944333
 
+-- Following Genbox and indexasuna's geometric-sum approach, cancel the
+-- same power difference in both constant-exponent cases.
 theorem OMA.solution : type_of% @OMA.S_mse_2944333.main := by
   intro k hk
-  have f (e : ℕ) (d : ℚ) (h : ((2 : ℚ) ^ e) ^ k ≠ 3 ^ k) (hd : d * ((2 : ℚ) ^ e - 3) = 1) :
-      constantQuotient e k = d := by
-    simp only [constantQuotient, pow_mul]
-    rw [div_eq_iff (sub_ne_zero.mpr h), ← geom_sum₂_mul, mul_left_comm, hd, mul_one]
-  exact ⟨f 1 (-1) (pow_lt_pow_left₀ (by norm_num) (by norm_num) (by omega)).ne (by norm_num),
-    f 2 1 (pow_lt_pow_left₀ (by norm_num) (by norm_num) (by omega)).ne.symm (by norm_num)⟩
+  constructor <;> unfold constantQuotient <;> simp_rw [pow_mul]
+  all_goals rw [geom₂_sum (by norm_num), div_right_comm, div_self] <;>
+    first | apply sub_ne_zero.mpr | norm_num
+  · exact (pow_lt_pow_left₀ (by norm_num) (by norm_num) hk.ne').ne
+  · exact (pow_lt_pow_left₀ (by norm_num) (by norm_num) hk.ne').ne'

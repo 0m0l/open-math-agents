@@ -1,155 +1,148 @@
 import OMAStatements.S_mo_66390
-import Mathlib
+import Mathlib.Data.Nat.Pairing
 
-open Set
+open Set OMA.S_mo_66390
 
-namespace OMA.P_mo_66390
-
-open OMA.S_mo_66390
-
-theorem sig_succ {α : Type*} [TopologicalSpace α] (k : ℕ) (s : Set α) :
-    IsSigma (k + 1) s ↔ ∃ A : ℕ → Set α, (∀ i, IsSigma k (A i)ᶜ) ∧ s = ⋃ i, A i := Iff.rfl
-
-theorem sig_empty_univ {α : Type*} [TopologicalSpace α] :
-    ∀ k : ℕ, IsSigma k (∅ : Set α) ∧ IsSigma k (univ : Set α)
-  | 0 => ⟨isOpen_empty, isOpen_univ⟩
+private lemma isSigma_inter_and_union {α : Type*} [TopologicalSpace α] :
+    ∀ k, (∀ s t : Set α, IsSigma k s → IsSigma k t → IsSigma k (s ∩ t)) ∧
+         (∀ s t : Set α, IsSigma k s → IsSigma k t → IsSigma k (s ∪ t))
+  | 0 => ⟨fun _ _ hs ht => hs.inter ht, fun _ _ hs ht => hs.union ht⟩
   | k + 1 => by
-    obtain ⟨h0, h1⟩ := sig_empty_univ (α := α) k
-    refine ⟨(sig_succ k _).2 ⟨fun _ => ∅, fun _ => by simpa using h1, by simp⟩,
-      (sig_succ k _).2 ⟨fun _ => univ, fun _ => by simpa using h0, (Set.iUnion_const _).symm⟩⟩
-
-theorem sig_union_inter {α : Type*} [TopologicalSpace α] :
-    ∀ k : ℕ, (∀ s t : Set α, IsSigma k s → IsSigma k t → IsSigma k (s ∪ t)) ∧
-      (∀ s t : Set α, IsSigma k s → IsSigma k t → IsSigma k (s ∩ t))
-  | 0 => ⟨fun _ _ hs ht => IsOpen.union hs ht, fun _ _ hs ht => IsOpen.inter hs ht⟩
-  | k + 1 => by
-    obtain ⟨hu, hi⟩ := sig_union_inter (α := α) k
+    obtain ⟨ih_inter, ih_union⟩ := isSigma_inter_and_union (α := α) k
     refine ⟨?_, ?_⟩
-    · intro s t hs ht
-      obtain ⟨A, hA, rfl⟩ := (sig_succ k s).1 hs
-      obtain ⟨B, hB, rfl⟩ := (sig_succ k t).1 ht
-      refine (sig_succ k _).2 ⟨fun n => A n ∪ B n, fun n => ?_, ?_⟩
-      · rw [compl_union]; exact hi _ _ (hA n) (hB n)
-      · rw [Set.iUnion_union_distrib]
-    · intro s t hs ht
-      obtain ⟨A, hA, rfl⟩ := (sig_succ k s).1 hs
-      obtain ⟨B, hB, rfl⟩ := (sig_succ k t).1 ht
-      refine (sig_succ k _).2 ⟨fun n => A (Nat.unpair n).1 ∩ B (Nat.unpair n).2,
-        fun n => ?_, ?_⟩
-      · rw [compl_inter]; exact hu _ _ (hA _) (hB _)
+    · rintro s t ⟨A, hA, rfl⟩ ⟨B, hB, rfl⟩
+      refine ⟨fun m => A (Nat.unpair m).1 ∩ B (Nat.unpair m).2, ?_, ?_⟩
+      · intro m
+        rw [compl_inter]
+        exact ih_union _ _ (hA _) (hB _)
       · ext x
         simp only [mem_inter_iff, mem_iUnion]
         constructor
         · rintro ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
-          exact ⟨Nat.pair i j, by simpa [Nat.unpair_pair] using hi,
-            by simpa [Nat.unpair_pair] using hj⟩
-        · rintro ⟨n, h1, h2⟩
-          exact ⟨⟨_, h1⟩, ⟨_, h2⟩⟩
+          exact ⟨Nat.pair i j, by simp [Nat.unpair_pair, hi, hj]⟩
+        · rintro ⟨m, h1, h2⟩
+          exact ⟨⟨(Nat.unpair m).1, h1⟩, ⟨(Nat.unpair m).2, h2⟩⟩
+    · rintro s t ⟨A, hA, rfl⟩ ⟨B, hB, rfl⟩
+      refine ⟨fun m => if m % 2 = 0 then A (m / 2) else B (m / 2), ?_, ?_⟩
+      · intro m
+        dsimp only
+        split_ifs
+        · exact hA _
+        · exact hB _
+      · ext x
+        simp only [mem_union, mem_iUnion]
+        constructor
+        · rintro (⟨i, hi⟩ | ⟨j, hj⟩)
+          · exact ⟨2 * i, by simp [hi]⟩
+          · exact ⟨2 * j + 1, by
+              have h2 : (2 * j + 1) / 2 = j := by omega
+              simp [h2, hj]⟩
+        · rintro ⟨m, hm⟩
+          split_ifs at hm
+          · exact Or.inl ⟨m / 2, hm⟩
+          · exact Or.inr ⟨m / 2, hm⟩
 
-variable {α : Type*} [TopologicalSpace α] {n : ℕ}
+private lemma isDelta_compl {α : Type*} [TopologicalSpace α] {n : ℕ} {s : Set α}
+    (hs : IsDelta n s) : IsDelta n sᶜ :=
+  ⟨hs.2, by simpa only [compl_compl] using hs.1⟩
 
-theorem D_compl {s : Set α} (h : IsDelta n s) : IsDelta n sᶜ :=
-  ⟨h.2, by simpa using h.1⟩
+private lemma isDelta_union {α : Type*} [TopologicalSpace α] {n : ℕ} {s t : Set α}
+    (hs : IsDelta n s) (ht : IsDelta n t) : IsDelta n (s ∪ t) :=
+  ⟨(isSigma_inter_and_union (n - 1)).2 s t hs.1 ht.1,
+    by rw [compl_union]; exact (isSigma_inter_and_union (n - 1)).1 sᶜ tᶜ hs.2 ht.2⟩
 
-theorem D_inter {s t : Set α} (hs : IsDelta n s) (ht : IsDelta n t) : IsDelta n (s ∩ t) :=
-  ⟨(sig_union_inter (n - 1)).2 _ _ hs.1 ht.1, by
-    rw [compl_inter]; exact (sig_union_inter (n - 1)).1 _ _ hs.2 ht.2⟩
+private lemma isDelta_diff {α : Type*} [TopologicalSpace α] {n : ℕ} {s t : Set α}
+    (hs : IsDelta n s) (ht : IsDelta n t) : IsDelta n (s \ t) :=
+  ⟨(isSigma_inter_and_union (n - 1)).1 s tᶜ hs.1 ht.2,
+    by rw [sdiff_eq, compl_inter, compl_compl]; exact (isSigma_inter_and_union (n - 1)).2 sᶜ t hs.2 ht.1⟩
 
-theorem D_union {s t : Set α} (hs : IsDelta n s) (ht : IsDelta n t) : IsDelta n (s ∪ t) :=
-  ⟨(sig_union_inter (n - 1)).1 _ _ hs.1 ht.1, by
-    rw [compl_union]; exact (sig_union_inter (n - 1)).2 _ _ hs.2 ht.2⟩
-
-theorem D_univ : IsDelta n (univ : Set α) :=
-  ⟨(sig_empty_univ (n - 1)).2, by simpa using (sig_empty_univ (n - 1)).1⟩
-
-theorem D_empty : IsDelta n (∅ : Set α) :=
-  ⟨(sig_empty_univ (n - 1)).1, by simpa using (sig_empty_univ (n - 1)).2⟩
-
-theorem D_biInter (s : Finset ℕ) (f : ℕ → Set α) (h : ∀ j, IsDelta n (f j)) :
-    IsDelta n (⋂ j ∈ s, f j) := by
-  induction s using Finset.induction_on with
-  | empty => simpa using (D_univ (α := α) (n := n))
-  | insert a s ha ih => rw [Finset.set_biInter_insert]; exact D_inter (h a) ih
-
-theorem D_biUnion (s : Finset ℕ) (f : ℕ → Set α) (h : ∀ j, IsDelta n (f j)) :
-    IsDelta n (⋃ j ∈ s, f j) := by
-  induction s using Finset.induction_on with
-  | empty => simpa using (D_empty (α := α) (n := n))
-  | insert a s ha ih => rw [Finset.set_biUnion_insert]; exact D_union (h a) ih
-
-/-- The approximating sets: a race between the two representations up to stage `k`. -/
-def Sk {β : Type*} (X Y : ℕ → ℕ → Set β) (k : ℕ) : Set β :=
-  ⋃ i ∈ Finset.range (k + 1), ((⋂ j ∈ Finset.range (k + 1), X i j) ∩
-    ⋂ i' ∈ Finset.range (i + 1), (⋂ j ∈ Finset.range (k + 1), (Y i' j)ᶜ)ᶜ)
-
-theorem mem_Sk {β : Type*} (X Y : ℕ → ℕ → Set β) (k : ℕ) (x : β) :
-    x ∈ Sk X Y k ↔ ∃ i, i < k + 1 ∧ (∀ j, j < k + 1 → x ∈ X i j) ∧
-      ∀ i', i' < i + 1 → ∃ j, j < k + 1 ∧ x ∈ Y i' j := by
-  simp only [Sk, mem_iUnion, mem_inter_iff, mem_iInter, mem_compl_iff, Finset.mem_range,
-    exists_prop, not_forall, not_not]
-
-theorem ev_in {β : Type*} (S : Set β) (X Y : ℕ → ℕ → Set β)
-    (h1 : S = ⋃ i, ⋂ j, X i j) (h2 : S = ⋂ i, ⋃ j, Y i j) (x : β) (hx : x ∈ S) :
-    ∃ K, ∀ k, K ≤ k → x ∈ Sk X Y k := by
-  have hx1 := hx
-  rw [h1] at hx1
-  rw [h2] at hx
-  simp only [mem_iUnion, mem_iInter] at hx1 hx
-  obtain ⟨i0, hi0⟩ := hx1
-  choose g hg using hx
-  refine ⟨i0 + ∑ i ∈ Finset.range (i0 + 1), g i, fun k hk => ?_⟩
-  rw [mem_Sk]
-  refine ⟨i0, by omega, fun j _ => hi0 j, fun i' hi' => ⟨g i', ?_, hg i'⟩⟩
-  have : g i' ≤ ∑ i ∈ Finset.range (i0 + 1), g i :=
-    Finset.single_le_sum (f := g) (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hi')
-  omega
-
-theorem ev_out {β : Type*} (S : Set β) (X Y : ℕ → ℕ → Set β)
-    (h1 : S = ⋃ i, ⋂ j, X i j) (h2 : S = ⋂ i, ⋃ j, Y i j) (x : β) (hx : x ∉ S) :
-    ∃ K, ∀ k, K ≤ k → x ∉ Sk X Y k := by
-  have hx1 := hx
-  rw [h1] at hx1
-  rw [h2] at hx
-  simp only [mem_iUnion, mem_iInter, not_exists, not_forall] at hx1 hx
-  obtain ⟨c0, hc0⟩ := hx
-  choose g hg using hx1
-  refine ⟨∑ i ∈ Finset.range c0, g i, fun k hk hmem => ?_⟩
-  rw [mem_Sk] at hmem
-  obtain ⟨i, _, hX, hY⟩ := hmem
-  by_cases hci : c0 < i + 1
-  · obtain ⟨j, _, hj⟩ := hY c0 hci
-    exact hc0 j hj
-  · have : g i ≤ ∑ i ∈ Finset.range c0, g i :=
-      Finset.single_le_sum (f := g) (fun _ _ => Nat.zero_le _)
-        (Finset.mem_range.2 (by omega))
-    exact hg i (hX (g i) (by omega))
-
-end OMA.P_mo_66390
-
-open OMA.P_mo_66390 in
 theorem OMA.solution : type_of% @OMA.S_mo_66390.main := by
-  intro n _ S X Y hX hY h1 h2
-  refine ⟨fun i j => Sk X Y (i + j), fun i j => ?_, ?_, ?_⟩
-  · refine D_biUnion _ _ (fun i' => D_inter (D_biInter _ _ (fun j' => hX i' j')) ?_)
-    exact D_biInter _ _ (fun i'' => D_compl (D_biInter _ _ (fun j' => D_compl (hY i'' j'))))
-  · ext x
-    simp only [Set.mem_iUnion, Set.mem_iInter]
+  intro n _ S X Y hXδ hYδ hSX hSY
+  let Z : ℕ → ℕ → Set (ℕ → ℕ) := fun i j =>
+    if i % 2 = 0 then
+      match j with
+      | 0 => X (i / 2) 0
+      | j + 1 => (X (i / 2) j)ᶜ ∪ X (i / 2) (j + 1)
+    else
+      match j with
+      | 0 => Y (i / 2) 0
+      | j + 1 => Y (i / 2) (j + 1) \ Y (i / 2) j
+  have hZ_even0 : ∀ a, Z (2 * a) 0 = X a 0 := fun a => by simp [Z]
+  have hZ_evenS : ∀ a j, Z (2 * a) (j + 1) = (X a j)ᶜ ∪ X a (j + 1) := fun a j => by simp [Z]
+  have hZ_odd0 : ∀ b, Z (2 * b + 1) 0 = Y b 0 := fun b => by
+    have h2 : (2 * b + 1) / 2 = b := by omega
+    simp [Z, h2]
+  have hZ_oddS : ∀ b j, Z (2 * b + 1) (j + 1) = Y b (j + 1) \ Y b j := fun b j => by
+    have h2 : (2 * b + 1) / 2 = b := by omega
+    simp [Z, h2]
+  refine ⟨Z, ?_, ?_, ?_⟩
+  · intro i j
+    dsimp only [Z]
+    split_ifs
+    · cases j with
+      | zero => exact hXδ (i / 2) 0
+      | succ j => exact isDelta_union (isDelta_compl (hXδ (i / 2) j)) (hXδ (i / 2) (j + 1))
+    · cases j with
+      | zero => exact hYδ (i / 2) 0
+      | succ j => exact isDelta_diff (hYδ (i / 2) (j + 1)) (hYδ (i / 2) j)
+  · rw [hSX]
+    ext x
+    simp only [mem_iUnion, mem_iInter]
     constructor
-    · intro hx
-      obtain ⟨K, hK⟩ := ev_in S X Y h1 h2 x hx
-      exact ⟨K, fun j => hK (K + j) (by omega)⟩
+    · rintro ⟨a, ha⟩
+      refine ⟨2 * a, fun j => ?_⟩
+      cases j with
+      | zero => rw [hZ_even0]; exact ha 0
+      | succ j => rw [hZ_evenS]; exact Or.inr (ha (j + 1))
     · rintro ⟨i, hi⟩
-      by_contra hx
-      obtain ⟨K, hK⟩ := ev_out S X Y h1 h2 x hx
-      exact hK (i + K) (by omega) (hi K)
-  · ext x
-    simp only [Set.mem_iUnion, Set.mem_iInter]
+      by_cases he : i % 2 = 0
+      · refine ⟨i / 2, fun j => ?_⟩
+        have hie : i = 2 * (i / 2) := by omega
+        induction j with
+        | zero =>
+          have h0 := hi 0
+          rwa [hie, hZ_even0] at h0
+        | succ j ih =>
+          have hS := hi (j + 1)
+          rw [hie, hZ_evenS] at hS
+          exact hS.resolve_left (fun h => h ih)
+      · have hio : i = 2 * (i / 2) + 1 := by omega
+        have h0 := hi 0
+        have h1 := hi 1
+        rw [hio, hZ_odd0] at h0
+        rw [hio, hZ_oddS] at h1
+        exact absurd h0 h1.2
+  · rw [hSY]
+    ext x
+    simp only [mem_iInter, mem_iUnion]
     constructor
-    · intro hx i
-      obtain ⟨K, hK⟩ := ev_in S X Y h1 h2 x hx
-      exact ⟨K, hK (i + K) (by omega)⟩
-    · intro h
-      by_contra hx
-      obtain ⟨K, hK⟩ := ev_out S X Y h1 h2 x hx
-      obtain ⟨j, hj⟩ := h K
-      exact hK (K + j) (by omega) hj
+    · intro hS i
+      by_cases he : i % 2 = 0
+      · have hie : i = 2 * (i / 2) := by omega
+        by_cases hx : x ∈ X (i / 2) 0
+        · exact ⟨0, by rw [hie, hZ_even0]; exact hx⟩
+        · exact ⟨1, by rw [hie, hZ_evenS]; exact Or.inl hx⟩
+      · have hio : i = 2 * (i / 2) + 1 := by omega
+        obtain ⟨j, hj⟩ := hS (i / 2)
+        have hex : ∀ j, x ∈ Y (i / 2) j → ∃ m, x ∈ Z (2 * (i / 2) + 1) m := by
+          intro j
+          induction j with
+          | zero =>
+            intro h0
+            exact ⟨0, by rw [hZ_odd0]; exact h0⟩
+          | succ j ih =>
+            intro hS'
+            by_cases hprev : x ∈ Y (i / 2) j
+            · exact ih hprev
+            · exact ⟨j + 1, by rw [hZ_oddS]; exact ⟨hS', hprev⟩⟩
+        rw [hio]
+        exact hex j hj
+    · intro hZ b
+      obtain ⟨j, hj⟩ := hZ (2 * b + 1)
+      cases j with
+      | zero =>
+        rw [hZ_odd0] at hj
+        exact ⟨0, hj⟩
+      | succ j =>
+        rw [hZ_oddS] at hj
+        exact ⟨j + 1, hj.1⟩

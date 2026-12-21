@@ -11,7 +11,7 @@ def f (b : ℕ) : ℕ → ℕ → Bool
 theorem w (b) : ∀ k x, f b k x → ∃ i, collatzStep^[i] x < b
   | 0, x, e => ⟨0, by simpa [f] using e⟩
   | k + 1, x, e => by
-    simp only [f, Bool.or_eq_true, decide_eq_true_eq] at e
+    simp [f] at e
     exact e.elim (⟨0, ·⟩) fun e => let ⟨i, hi⟩ := w b k _ e; ⟨i + 1, hi⟩
 
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R1_H3_R2.H1 := fun n h1 h2 _ => by

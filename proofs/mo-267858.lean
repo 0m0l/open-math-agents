@@ -1,45 +1,19 @@
 import OMAStatements.S_mo_267858
+import Mathlib
 
 open Matrix OMA.S_mo_267858
 
 theorem OMA.solution : type_of% @OMA.S_mo_267858.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro i
-    fin_cases i <;> norm_num [mass, damping]
-  · rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-    constructor
-    · show stiffness.conjTranspose = stiffness
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [stiffness]
-    · intro v
-      simp [stiffness, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      nlinarith [sq_nonneg (v 0 - v 1)]
-  · intro i
-    fin_cases i <;> norm_num [stiffness, Fin.sum_univ_two]
-  · rintro ⟨P, ⟨TM, hTM, hM⟩, _, ⟨TJ, hTJ, hJ⟩⟩
-    let p : ComplexMatrix := ↑P
-    have hm₀ : p 0 0 = p 0 0 * TM 0 0 := by
-      simpa [p, mass, Matrix.mul_apply, Fin.sum_univ_two, hTM] using
-        congrArg (fun Z : ComplexMatrix => Z 0 0) hM
-    have hm₁ : 2 * p 1 0 = p 1 0 * TM 0 0 := by
-      simpa [p, mass, Matrix.mul_apply, Fin.sum_univ_two, hTM] using
-        congrArg (fun Z : ComplexMatrix => Z 1 0) hM
-    have hj₀ : p 0 0 - p 1 0 = p 0 0 * TJ 0 0 := by
-      simpa [p, stiffness, Matrix.mul_apply, Fin.sum_univ_two, hTJ, sub_eq_add_neg] using
-        congrArg (fun Z : ComplexMatrix => Z 0 0) hJ
-    have hj₁ : -p 0 0 + p 1 0 = p 1 0 * TJ 0 0 := by
-      simpa [p, stiffness, Matrix.mul_apply, Fin.sum_univ_two, hTJ] using
-        congrArg (fun Z : ComplexMatrix => Z 1 0) hJ
-    have hcol : ¬ (p 0 0 = 0 ∧ p 1 0 = 0) := by
-      rintro ⟨h₀, h₁⟩
-      have hP : (↑P⁻¹ : ComplexMatrix) * p = 1 := P.inv_mul
-      have h := congrArg (fun Z : ComplexMatrix => Z 0 0) hP
-      simp [Matrix.mul_apply, Fin.sum_univ_two, h₀, h₁] at h
-    have hp₀ : p 0 0 ≠ 0 := fun h₀ =>
-      hcol ⟨h₀, by simpa [h₀] using hj₀⟩
-    have hp₁ : p 1 0 ≠ 0 := fun h₁ =>
-      hcol ⟨by simpa [h₁] using hj₁, h₁⟩
-    have ht₀ : (1 : ℂ) = TM 0 0 := mul_left_cancel₀ hp₀ (by simpa using hm₀)
-    have ht₁ : (2 : ℂ) = TM 0 0 :=
-      mul_left_cancel₀ hp₁ (by simpa only [mul_comm (p 1 0) (2 : ℂ)] using hm₁)
-    exact (by norm_num : (1 : ℂ) ≠ 2) (ht₀.trans ht₁.symm)
+  refine ⟨by simp [mass, damping, Fin.forall_fin_two], ?_, by simp [stiffness, Fin.forall_fin_two], ?_⟩
+  · convert posSemidef_conjTranspose_mul_self !![(1:ℝ), -1]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [stiffness, mul_apply]
+  rintro ⟨P, ⟨T, hT, hM⟩, _, ⟨S, hS, hK⟩⟩
+  have e1 := congrFun₂ hM 0 0
+  have e2 := congrFun₂ hM 1 0
+  have e3 := congrFun₂ hK 0 0
+  have e4 := congrFun₂ hK 1 0
+  have e5 := congrFun₂ P.inv_mul 0 0
+  simp [mass, stiffness, mul_apply, Fin.sum_univ_two, hT, hS] at e1 e2 e3 e4 e5
+  clear hM hK
+  rcases eq_or_ne (P 0 0) 0 with h | h <;> simp_all
+  exact h (by linear_combination -e4 + (1 - S 0 0) * e2)
