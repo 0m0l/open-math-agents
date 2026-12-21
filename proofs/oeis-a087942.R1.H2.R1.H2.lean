@@ -37,10 +37,10 @@ theorem card_le (m : ℕ) :
     refine ⟨(p, k), ⟨⟨hp'.one_lt.le, ?_⟩, ⟨by omega, ?_⟩⟩, rfl⟩
     · rw [le_sqrt]
       calc p * p = p ^ 2 := by ring
-        _ ≤ p ^ k := pow_le_pow_right hp'.pos hk2
+        _ ≤ p ^ k := Nat.pow_le_pow_right hp'.pos hk2
         _ ≤ m := hpk
     · apply le_log_of_pow_le (by norm_num)
-      calc 2 ^ k ≤ p ^ k := pow_le_pow_left hp'.two_le k
+      calc 2 ^ k ≤ p ^ k := Nat.pow_le_pow_left hp'.two_le k
         _ ≤ m := hpk
   calc _ ≤ _ := card_le_card hsub
     _ ≤ _ := card_image_le
@@ -69,14 +69,14 @@ theorem H2_holds : OMA.R_oeis_a087942_R1_H2_R1.H2 := by
   have hLj : L ≤ 2 * j + 1 := by
     have hm2' : m < 2 ^ (2 * j + 2) := by
       calc m < (s + 1) * (s + 1) := hms
-        _ ≤ 2 ^ (j + 1) * 2 ^ (j + 1) := mul_le_mul (succ_le_of_lt hsj) (succ_le_of_lt hsj)
+        _ ≤ 2 ^ (j + 1) * 2 ^ (j + 1) := Nat.mul_le_mul (Nat.succ_le_of_lt hsj) (Nat.succ_le_of_lt hsj)
         _ = 2 ^ (2 * j + 2) := by rw [← pow_add]; ring_nf
     have := hLlt _ hm2'
     omega
   have hkey : 4 * L * (L + 1) ^ 2 < s := by
     have hB : L + 1 ≤ 2 * j + 2 := by omega
     calc 4 * L * (L + 1) ^ 2 ≤ 4 * (2 * j + 1) * (2 * j + 2) ^ 2 :=
-          mul_le_mul (mul_le_mul_left 4 hLj) (pow_le_pow_left hB 2)
+          Nat.mul_le_mul (Nat.mul_le_mul_left 4 hLj) (Nat.pow_le_pow_left hB 2)
       _ < 2 ^ j := aux_pow j hj19
       _ ≤ s := h2j
   have hnat : 4 * (s * L) * (L + 1) ^ 2 < m := by
