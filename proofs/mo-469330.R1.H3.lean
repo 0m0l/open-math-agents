@@ -1,917 +1,761 @@
 import OMAReductions.R_mo_469330_R1
 
-/-!
-# Harish-Chandra Multiplicity-One Bound for Irreducible Unitary Representations of SL(2, R)
+open scoped BigOperators InnerProductSpace Matrix
+open MeasureTheory Set
 
-We prove `OMA.R_mo_469330_R1.H3`: for every strongly continuous, topologically irreducible unitary
-representation `ρ` of `SL(2, ℝ)` on a complex Hilbert space `H`, and every integer weight `m`,
-the `SO(2)`-weight subspace `H_m` has dimension at most `1` (so `n = 2` witnesses the finite
-multiplicity bound).
+namespace MO469330H3Proof
 
-The proof uses the Gelfand-pair method on `(SL(2, ℝ), SO(2))` without Haar measure on `SL(2, ℝ)` or
-Lie algebras:
-1. Elementary 2x2 Cartan `K A K` decomposition of `SL(2, ℝ)` and the anti-involution
-   `σ(g) = J gᵀ J⁻¹` fixing both `SO(2)` and positive diagonal matrices pointwise.
-2. Construction of the self-adjoint orthogonal projection `P_m : H →L[ℂ] H` onto the closed
-   weight subspace `H_m` via the Bochner interval integral over `[0, 2π]`.
-3. Definition of the compressed operators `T_g := P_m ∘ ρ(g)|_{H_m} : H_m →L[ℂ] H_m`, proof that
-   `T_{σ(g)} = T_g`, commutativity `T_g T_h = T_h T_g`, and adjoint identity `(T_g)† = T_{g⁻¹}`.
-4. Topological irreducibility of the family `{T_g}` on `H_m` deduced from irreducibility of `ρ`.
-5. Schur's lemma for commuting self-adjoint operators via the continuous functional calculus `cfc`,
-   showing every `T_g` is scalar and therefore `dim H_m ≤ 1`.
--/
-
-namespace OMA.P_mo_469330_R1_H3
-
-open scoped InnerProductSpace
-open OMA.S_mo_469330 MeasureTheory
+open OMA.S_mo_469330
 
 local instance : TopologicalSpace SL2 :=
   TopologicalSpace.induced (fun A : SL2 => (A : Matrix (Fin 2) (Fin 2) ℝ)) inferInstance
 
-/- ### Section 1: Rotations, Diagonals, Anti-Involution, and Cartan KAK Decomposition -/
+private noncomputable abbrev rot (t : ℝ) : SL2 := OMA.S_mo_469330.rotation t
+
+/-! ### Section 1: Elementary `SL(2, ℝ)` Cartan decomposition and anti-involution `sigma` -/
+
+private noncomputable def diagSL (r : ℝ) (hr : 0 < r) : SL2 :=
+  ⟨!![r, 0; 0, r⁻¹], by
+    rw [Matrix.det_fin_two]
+    simp [mul_inv_cancel₀ hr.ne']⟩
+
+private noncomputable def sigma (g : SL2) : SL2 :=
+  ⟨!![g.1 0 0, -(g.1 1 0); -(g.1 0 1), g.1 1 1], by
+    have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+      rw [← Matrix.det_fin_two]
+      exact g.2
+    rw [Matrix.det_fin_two]
+    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]
+    linarith⟩
 
 private lemma sl2_ext {g h : SL2}
-    (h00 : (g : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℝ) 0 0)
-    (h01 : (g : Matrix (Fin 2) (Fin 2) ℝ) 0 1 = (h : Matrix (Fin 2) (Fin 2) ℝ) 0 1)
-    (h10 : (g : Matrix (Fin 2) (Fin 2) ℝ) 1 0 = (h : Matrix (Fin 2) (Fin 2) ℝ) 1 0)
-    (h11 : (g : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = (h : Matrix (Fin 2) (Fin 2) ℝ) 1 1) :
-    g = h := by
+    (h00 : g.1 0 0 = h.1 0 0) (h01 : g.1 0 1 = h.1 0 1)
+    (h10 : g.1 1 0 = h.1 1 0) (h11 : g.1 1 1 = h.1 1 1) : g = h := by
   apply Matrix.SpecialLinearGroup.ext
   intro i j
   fin_cases i <;> fin_cases j <;> assumption
 
-private lemma rotation_zero : S_mo_469330.rotation 0 = 1 := by
-  apply sl2_ext <;> simp [S_mo_469330.rotation]
+private lemma sl2_mul_val (A B : SL2) (i j : Fin 2) :
+    (A * B).1 i j = A.1 i 0 * B.1 0 j + A.1 i 1 * B.1 1 j := by
+  change (A.1 * B.1) i j = _
+  rw [Matrix.mul_apply, Fin.sum_univ_two]
 
-private lemma rotation_add (s t : ℝ) : S_mo_469330.rotation (s + t) = S_mo_469330.rotation s * S_mo_469330.rotation t := by
+private lemma sigma_mul (g h : SL2) : sigma (g * h) = sigma h * sigma g := by
   apply sl2_ext <;>
-    rw [Matrix.SpecialLinearGroup.coe_mul] <;>
-    simp [S_mo_469330.rotation, Matrix.mul_apply, Fin.sum_univ_two, Real.cos_add, Real.sin_add] <;> ring
+  · rw [sl2_mul_val]
+    simp only [sigma, sl2_mul_val, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    ring
 
-private lemma rotation_inv (t : ℝ) : (S_mo_469330.rotation t)⁻¹ = S_mo_469330.rotation (-t) := by
+private lemma sigma_rot (t : ℝ) : sigma (rot t) = rot t := by
+  apply sl2_ext <;>
+  · simp [sigma, rot, OMA.S_mo_469330.rotation]
+
+private lemma sigma_diagSL (r : ℝ) (hr : 0 < r) : sigma (diagSL r hr) = diagSL r hr := by
+  apply sl2_ext <;>
+  · simp [sigma, diagSL]
+
+private lemma rot_add (s t : ℝ) : rot (s + t) = rot s * rot t := by
+  apply sl2_ext <;>
+  · rw [sl2_mul_val]
+    simp only [rot, OMA.S_mo_469330.rotation, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      Real.cos_add, Real.sin_add]
+    try ring
+
+private lemma rot_zero : rot 0 = 1 := by
+  apply sl2_ext <;> simp [rot, OMA.S_mo_469330.rotation]
+
+private lemma rot_neg (t : ℝ) : rot (-t) = (rot t)⁻¹ := by
+  symm
   apply inv_eq_of_mul_eq_one_right
-  rw [← rotation_add, add_neg_cancel, rotation_zero]
+  rw [← rot_add, add_neg_cancel, rot_zero]
 
-private lemma rotation_periodic (t : ℝ) : S_mo_469330.rotation (t + 2 * Real.pi) = S_mo_469330.rotation t := by
-  apply sl2_ext <;>
-    simp [S_mo_469330.rotation, Real.cos_add_two_pi, Real.sin_add_two_pi]
-
-private lemma continuous_rotation : Continuous S_mo_469330.rotation := by
+private lemma continuous_rot : Continuous rot := by
   rw [continuous_induced_rng]
-  refine continuous_pi fun i => continuous_pi fun j => ?_
-  fin_cases i <;> fin_cases j
+  apply continuous_pi
+  intro i
+  apply continuous_pi
+  intro j
+  fin_cases i <;> fin_cases j <;>
+    simp only [Function.comp_def, rot, OMA.S_mo_469330.rotation, Matrix.SpecialLinearGroup.coe_mk,
+      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
   · exact Real.continuous_cos
   · exact Real.continuous_sin.neg
   · exact Real.continuous_sin
   · exact Real.continuous_cos
 
-private noncomputable def diagMat (r : ℝ) (hr : 0 < r) : SL2 :=
-  ⟨!![r, 0; 0, r⁻¹], by
-    rw [Matrix.det_fin_two]
-    simp [hr.ne']⟩
-
-private noncomputable def sigma (g : SL2) : SL2 :=
-  ⟨!![(g : Matrix (Fin 2) (Fin 2) ℝ) 0 0, -((g : Matrix (Fin 2) (Fin 2) ℝ) 1 0);
-      -((g : Matrix (Fin 2) (Fin 2) ℝ) 0 1), (g : Matrix (Fin 2) (Fin 2) ℝ) 1 1], by
-    rw [Matrix.det_fin_two]
-    have hdet : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := g.prop
-    rw [Matrix.det_fin_two] at hdet
-    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one]
-    linarith⟩
-
-private lemma sigma_mul (g h : SL2) : sigma (g * h) = sigma h * sigma g := by
-  apply sl2_ext <;>
-    rw [Matrix.SpecialLinearGroup.coe_mul] <;>
-    simp [sigma, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
-private lemma sigma_rotation (t : ℝ) : sigma (S_mo_469330.rotation t) = S_mo_469330.rotation t := by
-  apply sl2_ext <;> simp [sigma, S_mo_469330.rotation]
-
-private lemma sigma_diagMat (r : ℝ) (hr : 0 < r) : sigma (diagMat r hr) = diagMat r hr := by
-  apply sl2_ext <;> simp [sigma, diagMat]
-
-private lemma exists_kak (g : SL2) :
-    ∃ (t₁ r : ℝ) (hr : 0 < r) (t₂ : ℝ), g = S_mo_469330.rotation t₁ * diagMat r hr * S_mo_469330.rotation t₂ := by
-  set A : Matrix (Fin 2) (Fin 2) ℝ := (g : Matrix (Fin 2) (Fin 2) ℝ)
-  have hdetA : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 1 := by
-    have h := g.prop
-    rwa [Matrix.det_fin_two] at h
-  set a : ℝ := A 0 0 ^ 2 + A 1 0 ^ 2
-  set b : ℝ := A 0 0 * A 0 1 + A 1 0 * A 1 1
-  set d : ℝ := A 0 1 ^ 2 + A 1 1 ^ 2
-  set z : ℂ := ⟨a - d, 2 * b⟩
-  set φ : ℝ := Complex.arg z / 2
-  have hz_eq : (‖z‖ : ℂ) * Complex.exp ((Complex.arg z : ℂ) * Complex.I) = z :=
-    Complex.norm_mul_exp_arg_mul_I z
-  have hz_re : ‖z‖ * Real.cos (2 * φ) = a - d := by
-    have h := congrArg Complex.re hz_eq
-    simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
-      Complex.exp_ofReal_mul_I_im, zero_mul, sub_zero] at h
-    have h2 : 2 * φ = Complex.arg z := by ring
-    rw [h2]
+private lemma cartan_decomp (g : SL2) :
+    ∃ (α β r : ℝ) (hr : 0 < r), g = rot α * diagSL r hr * rot β := by
+  set a := g.1 0 0
+  set b := g.1 0 1
+  set c := g.1 1 0
+  set d := g.1 1 1
+  have hdet : a * d - b * c = 1 := by
+    change g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1
+    rw [← Matrix.det_fin_two]
+    exact g.2
+  set u : ℂ := ⟨(a + d) / 2, (c - b) / 2⟩
+  set v : ℂ := ⟨(a - d) / 2, (c + b) / 2⟩
+  have hu_sq : ‖u‖ ^ 2 = ((a + d) / 2) ^ 2 + ((c - b) / 2) ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp [u, sq]
+  have hv_sq : ‖v‖ ^ 2 = ((a - d) / 2) ^ 2 + ((c + b) / 2) ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp [v, sq]
+  have hdiff : ‖u‖ ^ 2 - ‖v‖ ^ 2 = 1 := by
+    rw [hu_sq, hv_sq]
+    nlinarith [hdet]
+  have hu_ge : 1 ≤ ‖u‖ := by
+    nlinarith [norm_nonneg u, norm_nonneg v, hdiff]
+  have hr : 0 < ‖u‖ + ‖v‖ := by linarith [norm_nonneg v]
+  set r := ‖u‖ + ‖v‖
+  have hr_def : r = ‖u‖ + ‖v‖ := rfl
+  have hr_inv : (‖u‖ + ‖v‖)⁻¹ = ‖u‖ - ‖v‖ := by
+    apply inv_eq_of_mul_eq_one_right
+    have hmul : (‖u‖ + ‖v‖) * (‖u‖ - ‖v‖) = ‖u‖ ^ 2 - ‖v‖ ^ 2 := by ring
+    exact hmul.trans hdiff
+  set θ := u.arg
+  set φ := v.arg
+  set α := (θ + φ) / 2
+  set β := (θ - φ) / 2
+  have hab : α + β = θ := by ring
+  have hsub : α - β = φ := by ring
+  have huc : ‖u‖ * Real.cos θ = (a + d) / 2 := by
+    have h := Complex.norm_mul_cos_arg u
+    simp only [u] at h
     exact h
-  have hz_im : ‖z‖ * Real.sin (2 * φ) = 2 * b := by
-    have h := congrArg Complex.im hz_eq
-    simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
-      Complex.exp_ofReal_mul_I_im, zero_mul, add_zero] at h
-    have h2 : 2 * φ = Complex.arg z := by ring
-    rw [h2]
+  have hus : ‖u‖ * Real.sin θ = (c - b) / 2 := by
+    have h := Complex.norm_mul_sin_arg u
+    simp only [u] at h
     exact h
-  set B : SL2 := g * S_mo_469330.rotation φ
-  set b00 : ℝ := (B : Matrix (Fin 2) (Fin 2) ℝ) 0 0
-  set b01 : ℝ := (B : Matrix (Fin 2) (Fin 2) ℝ) 0 1
-  set b10 : ℝ := (B : Matrix (Fin 2) (Fin 2) ℝ) 1 0
-  set b11 : ℝ := (B : Matrix (Fin 2) (Fin 2) ℝ) 1 1
-  have hb00 : b00 = A 0 0 * Real.cos φ + A 0 1 * Real.sin φ := by
-    simp [b00, B, A, S_mo_469330.rotation, Matrix.mul_apply, Fin.sum_univ_two]
-  have hb01 : b01 = -A 0 0 * Real.sin φ + A 0 1 * Real.cos φ := by
-    simp [b01, B, A, S_mo_469330.rotation, Matrix.mul_apply, Fin.sum_univ_two]
-  have hb10 : b10 = A 1 0 * Real.cos φ + A 1 1 * Real.sin φ := by
-    simp [b10, B, A, S_mo_469330.rotation, Matrix.mul_apply, Fin.sum_univ_two]
-  have hb11 : b11 = -A 1 0 * Real.sin φ + A 1 1 * Real.cos φ := by
-    simp [b11, B, A, S_mo_469330.rotation, Matrix.mul_apply, Fin.sum_univ_two]
-  have hB_orth : b00 * b01 + b10 * b11 = 0 := by
-    have hcos2 : Real.cos (2 * φ) = Real.cos φ ^ 2 - Real.sin φ ^ 2 := Real.cos_two_mul' φ
-    have hsin2 : Real.sin (2 * φ) = 2 * Real.sin φ * Real.cos φ := Real.sin_two_mul φ
-    have hkey : 2 * (b00 * b01 + b10 * b11) =
-        (2 * b) * Real.cos (2 * φ) - (a - d) * Real.sin (2 * φ) := by
-      rw [hb00, hb01, hb10, hb11, hcos2, hsin2]
-      dsimp only [a, b, d]
-      ring
-    rw [← hz_im, ← hz_re] at hkey
-    linarith
-  have hB_det : b00 * b11 - b01 * b10 = 1 := by
-    have h := B.prop
-    rwa [Matrix.det_fin_two] at h
-  set lam1 : ℝ := b00 ^ 2 + b10 ^ 2
-  set lam2 : ℝ := b01 ^ 2 + b11 ^ 2
-  have hlam_prod : lam1 * lam2 = 1 := by
-    have hid : lam1 * lam2 = (b00 * b11 - b01 * b10) ^ 2 + (b00 * b01 + b10 * b11) ^ 2 := by
-      dsimp only [lam1, lam2]; ring
-    rw [hid, hB_det, hB_orth]
-    norm_num
-  have hlam1_nonneg : 0 ≤ lam1 := by dsimp only [lam1]; positivity
-  have hlam1_pos : 0 < lam1 := lt_of_le_of_ne hlam1_nonneg (fun h => by rw [← h, zero_mul] at hlam_prod; norm_num at hlam_prod)
-  set r : ℝ := Real.sqrt lam1
-  have hr : 0 < r := Real.sqrt_pos.mpr hlam1_pos
-  have hr_sq : r ^ 2 = lam1 := Real.sq_sqrt hlam1_nonneg
-  have hlam2_eq : lam2 = (r ^ 2)⁻¹ := by
-    rw [hr_sq]
-    exact eq_inv_of_mul_eq_one_right hlam_prod
-  set u0 : ℝ := b00 * r⁻¹
-  set u1 : ℝ := b10 * r⁻¹
-  set v0 : ℝ := b01 * r
-  set v1 : ℝ := b11 * r
-  have hu_sq : u0 ^ 2 + u1 ^ 2 = 1 := by
-    have h : u0 ^ 2 + u1 ^ 2 = lam1 * (r ^ 2)⁻¹ := by dsimp only [u0, u1, lam1]; ring
-    rw [h, hr_sq, mul_inv_cancel₀ hlam1_pos.ne']
-  have hv_sq : v0 ^ 2 + v1 ^ 2 = 1 := by
-    have h : v0 ^ 2 + v1 ^ 2 = lam2 * r ^ 2 := by dsimp only [v0, v1, lam2]; ring
-    rw [h, hlam2_eq, inv_mul_cancel₀ (pow_pos hr 2).ne']
-  have huv_det : u0 * v1 - v0 * u1 = 1 := by
-    have h : u0 * v1 - v0 * u1 = (b00 * b11 - b01 * b10) * (r⁻¹ * r) := by
-      dsimp only [u0, u1, v0, v1]; ring
-    rw [h, hB_det, inv_mul_cancel₀ hr.ne', mul_one]
-  have hsum_sq : (v0 + u1) ^ 2 + (v1 - u0) ^ 2 = 0 := by
-    linear_combination hv_sq + hu_sq - 2 * huv_det
-  have hv0_sq : (v0 + u1) ^ 2 = 0 := by
-    have h1 : 0 ≤ (v0 + u1) ^ 2 := sq_nonneg _
-    have h2 : 0 ≤ (v1 - u0) ^ 2 := sq_nonneg _
-    linarith
-  have hv1_sq : (v1 - u0) ^ 2 = 0 := by linarith
-  have hv0_eq : v0 = -u1 := by linarith [sq_eq_zero_iff.mp hv0_sq]
-  have hv1_eq : v1 = u0 := by linarith [sq_eq_zero_iff.mp hv1_sq]
-  set w : ℂ := ⟨u0, u1⟩
-  have hw_norm : ‖w‖ = 1 := by
-    rw [Complex.norm_eq_sqrt_sq_add_sq]
-    change Real.sqrt (u0 ^ 2 + u1 ^ 2) = 1
-    rw [hu_sq, Real.sqrt_one]
-  set t₁ : ℝ := Complex.arg w
-  have hw_eq : Complex.exp ((t₁ : ℂ) * Complex.I) = w := by
-    have h := Complex.norm_mul_exp_arg_mul_I w
-    rw [hw_norm, Complex.ofReal_one, one_mul] at h
+  have hvc : ‖v‖ * Real.cos φ = (a - d) / 2 := by
+    have h := Complex.norm_mul_cos_arg v
+    simp only [v] at h
     exact h
-  have hcos_t1 : Real.cos t₁ = u0 := by
-    have h := congrArg Complex.re hw_eq
-    simpa [Complex.exp_ofReal_mul_I_re, w] using h
-  have hsin_t1 : Real.sin t₁ = u1 := by
-    have h := congrArg Complex.im hw_eq
-    simpa [Complex.exp_ofReal_mul_I_im, w] using h
-  refine ⟨t₁, r, hr, -φ, ?_⟩
-  have hB_eq : B = S_mo_469330.rotation t₁ * diagMat r hr := by
-    apply sl2_ext
-    · change b00 = (↑(S_mo_469330.rotation t₁ * diagMat r hr) : Matrix (Fin 2) (Fin 2) ℝ) 0 0
-      rw [Matrix.SpecialLinearGroup.coe_mul]
-      simp only [S_mo_469330.rotation, diagMat, Matrix.SpecialLinearGroup.coe_mk, Matrix.mul_apply,
-        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, add_zero]
-      rw [hcos_t1]
-      dsimp only [u0]
-      field_simp [hr.ne']
-    · change b01 = (↑(S_mo_469330.rotation t₁ * diagMat r hr) : Matrix (Fin 2) (Fin 2) ℝ) 0 1
-      rw [Matrix.SpecialLinearGroup.coe_mul]
-      simp only [S_mo_469330.rotation, diagMat, Matrix.SpecialLinearGroup.coe_mk, Matrix.mul_apply,
-        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, zero_add]
-      rw [hsin_t1, ← neg_eq_iff_eq_neg.mpr hv0_eq]
-      dsimp only [v0]
-      field_simp [hr.ne']
-    · change b10 = (↑(S_mo_469330.rotation t₁ * diagMat r hr) : Matrix (Fin 2) (Fin 2) ℝ) 1 0
-      rw [Matrix.SpecialLinearGroup.coe_mul]
-      simp only [S_mo_469330.rotation, diagMat, Matrix.SpecialLinearGroup.coe_mk, Matrix.mul_apply,
-        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, add_zero]
-      rw [hsin_t1]
-      dsimp only [u1]
-      field_simp [hr.ne']
-    · change b11 = (↑(S_mo_469330.rotation t₁ * diagMat r hr) : Matrix (Fin 2) (Fin 2) ℝ) 1 1
-      rw [Matrix.SpecialLinearGroup.coe_mul]
-      simp only [S_mo_469330.rotation, diagMat, Matrix.SpecialLinearGroup.coe_mk, Matrix.mul_apply,
-        Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_zero, zero_add]
-      rw [hcos_t1, ← hv1_eq]
-      dsimp only [v1]
-      field_simp [hr.ne']
-  calc g = g * 1 := (mul_one g).symm
-    _ = g * (S_mo_469330.rotation φ * S_mo_469330.rotation (-φ)) := by rw [← rotation_add, add_neg_cancel, rotation_zero]
-    _ = B * S_mo_469330.rotation (-φ) := by rw [mul_assoc]
-    _ = S_mo_469330.rotation t₁ * diagMat r hr * S_mo_469330.rotation (-φ) := by rw [hB_eq]
+  have hvs : ‖v‖ * Real.sin φ = (c + b) / 2 := by
+    have h := Complex.norm_mul_sin_arg v
+    simp only [v] at h
+    exact h
+  refine ⟨α, β, r, hr, ?_⟩
+  apply sl2_ext
+  · rw [sl2_mul_val, sl2_mul_val, sl2_mul_val]
+    simp only [rot, OMA.S_mo_469330.rotation, diagSL, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      hr_def, hr_inv, mul_zero, add_zero, zero_add]
+    have h1 := Real.cos_add α β
+    have h2 := Real.cos_sub α β
+    rw [hab] at h1; rw [hsub] at h2
+    change a = _
+    linear_combination -huc - hvc + ‖u‖ * h1 + ‖v‖ * h2
+  · rw [sl2_mul_val, sl2_mul_val, sl2_mul_val]
+    simp only [rot, OMA.S_mo_469330.rotation, diagSL, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      hr_def, hr_inv, mul_zero, add_zero, zero_add]
+    have h1 := Real.sin_add α β
+    have h2 := Real.sin_sub α β
+    rw [hab] at h1; rw [hsub] at h2
+    change b = _
+    linear_combination hus - hvs - ‖u‖ * h1 + ‖v‖ * h2
+  · rw [sl2_mul_val, sl2_mul_val, sl2_mul_val]
+    simp only [rot, OMA.S_mo_469330.rotation, diagSL, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      hr_def, hr_inv, mul_zero, add_zero, zero_add]
+    have h1 := Real.sin_add α β
+    have h2 := Real.sin_sub α β
+    rw [hab] at h1; rw [hsub] at h2
+    change c = _
+    linear_combination -hus - hvs + ‖u‖ * h1 + ‖v‖ * h2
+  · rw [sl2_mul_val, sl2_mul_val, sl2_mul_val]
+    simp only [rot, OMA.S_mo_469330.rotation, diagSL, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      hr_def, hr_inv, mul_zero, add_zero, zero_add]
+    have h1 := Real.cos_add α β
+    have h2 := Real.cos_sub α β
+    rw [hab] at h1; rw [hsub] at h2
+    change d = _
+    linear_combination -huc + hvc + ‖u‖ * h1 - ‖v‖ * h2
 
-/- ### Section 2: Unitarity, Weight Subspace, and Orthogonal Weight Projection -/
+/-! ### Section 2: Unitary action helpers, weight subspace `Wm`, and 1D projection `Pm` -/
 
-section NormedRep
-
-variable {H : Type} [NormedAddCommGroup H] [NormedSpace ℂ H]
-variable (ρ : SL2 →* (H ≃L[ℂ] H))
-
-private lemma rho_mul (g h : SL2) (v : H) : ρ (g * h) v = ρ g (ρ h v) := by
-  rw [map_mul]
-  rfl
-
-private lemma rho_one (v : H) : ρ 1 v = v := by
-  rw [map_one]
-  rfl
-
-private lemma rho_norm (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (v : H) : ‖ρ g v‖ = ‖v‖ :=
-  (hiso g).norm_map_of_map_zero (map_zero (ρ g)) v
-
-private def weightSubspace (m : ℤ) : Submodule ℂ H where
-  carrier := { v : H | hasWeight ρ m v }
-  zero_mem' := fun t => by simp
-  add_mem' := fun {x y} hx hy t => by
-    change ρ (S_mo_469330.rotation t) (x + y) =
-      Complex.exp ((m : ℂ) * (t : ℂ) * Complex.I) • (x + y)
-    rw [map_add, hx t, hy t, smul_add]
-  smul_mem' := fun c {x} hx t => by
-    change ρ (S_mo_469330.rotation t) (c • x) =
-      Complex.exp ((m : ℂ) * (t : ℂ) * Complex.I) • (c • x)
-    rw [map_smul, hx t, smul_comm]
-
-private lemma weightSubspace_isClosed (m : ℤ) :
-    IsClosed (weightSubspace ρ m : Set H) := by
-  have hset : (weightSubspace ρ m : Set H) =
-      ⋂ t : ℝ, (((ρ (S_mo_469330.rotation t)).toContinuousLinearMap -
-        Complex.exp ((m : ℂ) * (t : ℂ) * Complex.I) • ContinuousLinearMap.id ℂ H).ker : Set H) := by
-    ext v
-    simp only [SetLike.mem_coe, weightSubspace, Submodule.mem_mk, AddSubmonoid.mem_mk,
-      AddSubsemigroup.mem_mk, Set.mem_ofPred_eq, hasWeight, Set.mem_iInter, LinearMap.mem_ker,
-      ContinuousLinearMap.coe_coe, sub_apply, smul_apply, ContinuousLinearMap.id_apply,
-      ContinuousLinearEquiv.coe_coe, sub_eq_zero]
-  rw [hset]
-  exact isClosed_iInter fun t =>
-    ((ρ (S_mo_469330.rotation t)).toContinuousLinearMap -
-      Complex.exp ((m : ℂ) * (t : ℂ) * Complex.I) • ContinuousLinearMap.id ℂ H).isClosed_ker
-
-private noncomputable def weightIntegrand (m : ℤ) (v : H) (t : ℝ) : H :=
-  Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (S_mo_469330.rotation t) v
-
-private lemma continuous_weightIntegrand (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (m : ℤ) (v : H) : Continuous (weightIntegrand ρ m v) := by
-  have h1 : Continuous (fun t : ℝ => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I)) :=
-    Complex.continuous_exp.comp (((continuous_const.mul Complex.continuous_ofReal).mul continuous_const))
-  have h2 : Continuous (fun t : ℝ => ρ (S_mo_469330.rotation t) v) :=
-    hc.comp (continuous_rotation.prodMk continuous_const)
-  exact h1.smul h2
-
-private lemma periodic_weightIntegrand (m : ℤ) (v : H) :
-    Function.Periodic (weightIntegrand ρ m v) (2 * Real.pi) := by
-  intro t
-  unfold weightIntegrand
-  rw [rotation_periodic]
-  have hexp : Complex.exp (-(m : ℂ) * ((t + 2 * Real.pi : ℝ) : ℂ) * Complex.I) =
-      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) := by
-    have hsplit : -(m : ℂ) * ((t + 2 * Real.pi : ℝ) : ℂ) * Complex.I =
-        (-(m : ℂ) * (t : ℂ) * Complex.I) + ((-m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-      push_cast
-      ring
-    rw [hsplit, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  rw [hexp]
-
-private lemma norm_exp_neg_mul_I (m : ℤ) (t : ℝ) :
-    ‖Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I)‖ = 1 := by
-  have h : -(m : ℂ) * (t : ℂ) * Complex.I = (((-(m : ℝ) * t : ℝ) : ℂ) * Complex.I) := by
-    push_cast
-    ring
-  rw [h, Complex.norm_exp_ofReal_mul_I]
-
-private noncomputable def weightProjFun (m : ℤ) (v : H) : H :=
-  (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) • ∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m v t
-
-private noncomputable def weightProj (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) : H →L[ℂ] H :=
-  LinearMap.mkContinuous
-    { toFun := weightProjFun ρ m
-      map_add' := fun u v => by
-        unfold weightProjFun
-        have hfun : weightIntegrand ρ m (u + v) =
-            fun t => weightIntegrand ρ m u t + weightIntegrand ρ m v t := by
-          ext t
-          simp [weightIntegrand, map_add, smul_add]
-        rw [hfun, intervalIntegral.integral_add
-          ((continuous_weightIntegrand ρ hc m u).intervalIntegrable _ _)
-          ((continuous_weightIntegrand ρ hc m v).intervalIntegrable _ _), smul_add]
-      map_smul' := fun c v => by
-        unfold weightProjFun
-        have hfun : weightIntegrand ρ m (c • v) = fun t => c • weightIntegrand ρ m v t := by
-          ext t
-          dsimp only [weightIntegrand]
-          rw [map_smul, smul_comm]
-        simp only [RingHom.id_apply]
-        rw [hfun, intervalIntegral.integral_smul, smul_comm] }
-    1
-    (fun v => by
-      change ‖weightProjFun ρ m v‖ ≤ 1 * ‖v‖
-      rw [one_mul]
-      unfold weightProjFun
-      rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-      have hbd : ‖∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m v t‖ ≤
-          ‖v‖ * |2 * Real.pi - 0| := by
-        refine intervalIntegral.norm_integral_le_of_norm_le_const (fun t _ => ?_)
-        unfold weightIntegrand
-        rw [norm_smul, norm_exp_neg_mul_I, one_mul, rho_norm ρ hiso]
-      have habs : |2 * Real.pi - 0| = 2 * Real.pi := by
-        rw [sub_zero, abs_of_pos (by positivity)]
-      rw [habs] at hbd
-      calc (2 * Real.pi)⁻¹ * ‖∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m v t‖
-          ≤ (2 * Real.pi)⁻¹ * (‖v‖ * (2 * Real.pi)) :=
-            mul_le_mul_of_nonneg_left hbd (by positivity)
-        _ = ‖v‖ := by field_simp [Real.pi_ne_zero])
-
-private lemma weightProj_apply (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (v : H) :
-    weightProj ρ hc hiso m v =
-      (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) •
-        ∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m v t := rfl
-
-private lemma weightProj_rho_rotation (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (s : ℝ) (v : H) :
-    weightProj ρ hc hiso m (ρ (S_mo_469330.rotation s) v) =
-      Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) • weightProj ρ hc hiso m v := by
-  rw [weightProj_apply, weightProj_apply]
-  have hfun : weightIntegrand ρ m (ρ (S_mo_469330.rotation s) v) =
-      fun t => Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) •
-        weightIntegrand ρ m v (t + s) := by
-    ext t
-    simp only [weightIntegrand, ← rho_mul, ← rotation_add, smul_smul]
-    congr 1
-    rw [← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  rw [hfun, intervalIntegral.integral_smul,
-    intervalIntegral.integral_comp_add_right (f := weightIntegrand ρ m v) s,
-    zero_add, add_comm (2 * Real.pi) s,
-    (periodic_weightIntegrand ρ m v).intervalIntegral_add_eq s 0, zero_add, smul_comm]
-
-private lemma weightProj_eq_self [CompleteSpace H]
-    (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) {v : H} (hv : v ∈ weightSubspace ρ m) :
-    weightProj ρ hc hiso m v = v := by
-  rw [weightProj_apply]
-  have hfun : weightIntegrand ρ m v = fun _ => v := by
-    ext t
-    unfold weightIntegrand
-    rw [hv t, smul_smul, ← Complex.exp_add]
-    have hzero : -(m : ℂ) * (t : ℂ) * Complex.I + (m : ℂ) * (t : ℂ) * Complex.I = 0 := by ring
-    rw [hzero, Complex.exp_zero, one_smul]
-  rw [hfun, intervalIntegral.integral_const, sub_zero]
-  have hsmul : (2 * Real.pi : ℝ) • v = ((2 * Real.pi : ℝ) : ℂ) • v :=
-    (algebraMap_smul ℂ (2 * Real.pi) v).symm
-  rw [hsmul, smul_smul]
-  have hmul : (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) * ((2 * Real.pi : ℝ) : ℂ) = 1 := by
-    norm_cast
-    exact inv_mul_cancel₀ (by positivity)
-  rw [hmul, one_smul]
-
-end NormedRep
-
-section InnerRep
+section Rep
 
 variable {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 variable (ρ : SL2 →* (H ≃L[ℂ] H))
 
-private lemma rho_inner (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (u v : H) :
+private lemma rho_mul (g h : SL2) (v : H) : ρ (g * h) v = ρ g (ρ h v) := by
+  rw [map_mul]; rfl
+
+private lemma rho_one (v : H) : ρ 1 v = v := by
+  rw [map_one]; rfl
+
+private lemma rho_apply_inv (g : SL2) (v : H) : ρ g (ρ g⁻¹ v) = v := by
+  rw [← rho_mul, mul_inv_cancel, rho_one]
+
+private lemma norm_rho (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (v : H) :
+    ‖ρ g v‖ = ‖v‖ := by
+  have h := (hiso g).dist_eq v 0
+  simpa [dist_zero_right] using h
+
+private lemma inner_rho_rho (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (u v : H) :
     ⟪ρ g u, ρ g v⟫_ℂ = ⟪u, v⟫_ℂ := by
-  let U : H →ₗᵢ[ℂ] H := ⟨(ρ g).toLinearMap, fun x => rho_norm ρ hiso g x⟩
-  exact U.inner_map_map u v
+  let L : H →ₗᵢ[ℂ] H :=
+    { toLinearMap := (ρ g).toLinearMap
+      norm_map' := fun x => norm_rho ρ hiso g x }
+  exact L.inner_map_map u v
 
-private lemma rho_inner_left (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (u v : H) :
+private lemma inner_rho_left (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (u v : H) :
     ⟪ρ g u, v⟫_ℂ = ⟪u, ρ g⁻¹ v⟫_ℂ := by
-  have h := rho_inner ρ hiso g u (ρ g⁻¹ v)
-  rw [← rho_mul, mul_inv_cancel, rho_one] at h
-  exact h
+  conv_lhs => rw [← rho_apply_inv ρ g v]
+  exact inner_rho_rho ρ hiso g u (ρ g⁻¹ v)
 
-private lemma rho_inner_right (hiso : ∀ g, Isometry (ρ g)) (g : SL2) (u v : H) :
-    ⟪u, ρ g v⟫_ℂ = ⟪ρ g⁻¹ u, v⟫_ℂ := by
-  have h := rho_inner_left ρ hiso g⁻¹ u v
-  rw [inv_inv] at h
-  exact h.symm
+private def Wm (m : ℤ) : Submodule ℂ H where
+  carrier := {v : H | hasWeight ρ m v}
+  zero_mem' := fun t => by simp
+  add_mem' := fun {u v} hu hv t => by simp [hu t, hv t, smul_add]
+  smul_mem' := fun c {v} hv t => by
+    simp only [map_smul, hv t, smul_comm c]
 
-end InnerRep
+private lemma isClosed_Wm (m : ℤ) : IsClosed (Wm ρ m : Set H) := by
+  have hEq : (Wm ρ m : Set H) = ⋂ t : ℝ,
+      {v : H | ρ (rot t) v = Complex.exp ((m : ℂ) * (t : ℂ) * Complex.I) • v} := by
+    ext v; simp [Wm, hasWeight, rot]
+  rw [hEq]
+  refine isClosed_iInter fun t => ?_
+  exact isClosed_eq (ρ (rot t)).continuous (continuous_const.smul continuous_id)
 
-section HilbertRep
+private lemma continuous_rot_orbit (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (m : ℤ) (v : H) :
+    Continuous fun t : ℝ =>
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v := by
+  have hc1 : Continuous fun t : ℝ => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) := by
+    fun_prop
+  have hc2 : Continuous fun t : ℝ => ρ (rot t) v :=
+    hcont.comp (continuous_rot.prodMk continuous_const)
+  exact hc1.smul hc2
 
-variable {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-variable (ρ : SL2 →* (H ≃L[ℂ] H))
+private lemma intervalIntegrable_rot_orbit (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (m : ℤ) (v : H) :
+    IntervalIntegrable
+      (fun t : ℝ => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v)
+      volume (0 : ℝ) (2 * Real.pi) :=
+  (continuous_rot_orbit ρ hcont m v).intervalIntegrable 0 (2 * Real.pi)
 
-private lemma rho_rotation_weightProj (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (s : ℝ) (v : H) :
-    ρ (S_mo_469330.rotation s) (weightProj ρ hc hiso m v) =
-      Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) • weightProj ρ hc hiso m v := by
-  rw [weightProj_apply, map_smul]
-  have hcomm := (((ρ (S_mo_469330.rotation s)).toContinuousLinearMap).restrictScalars ℝ).intervalIntegral_comp_comm
-    ((continuous_weightIntegrand ρ hc m v).intervalIntegrable (μ := volume) 0 (2 * Real.pi))
-  change (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) •
-      (((ρ (S_mo_469330.rotation s)).toContinuousLinearMap).restrictScalars ℝ)
-        (∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m v t) = _
-  rw [← hcomm]
-  have hfun : (fun t => (((ρ (S_mo_469330.rotation s)).toContinuousLinearMap).restrictScalars ℝ) (weightIntegrand ρ m v t)) =
-      fun t => Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) •
-        weightIntegrand ρ m v (t + s) := by
-    ext t
-    change ρ (S_mo_469330.rotation s) (weightIntegrand ρ m v t) = _
-    dsimp only [weightIntegrand]
-    rw [map_smul, ← rho_mul, ← rotation_add, add_comm s t, smul_smul]
-    congr 1
-    rw [← Complex.exp_add]
-    congr 1
+private lemma periodic_rot_orbit (m : ℤ) (v : H) :
+    Function.Periodic
+      (fun t : ℝ => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v)
+      (2 * Real.pi) := by
+  intro t
+  dsimp only
+  have hrot : rot (t + 2 * Real.pi) = rot t := by
+    apply sl2_ext <;>
+      simp [rot, OMA.S_mo_469330.rotation, Real.cos_add_two_pi, Real.sin_add_two_pi]
+  have hexp : Complex.exp (-(m : ℂ) * ((t + 2 * Real.pi : ℝ) : ℂ) * Complex.I) =
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) := by
     push_cast
-    ring
-  rw [hfun, intervalIntegral.integral_smul,
-    intervalIntegral.integral_comp_add_right (f := weightIntegrand ρ m v) s,
-    zero_add, add_comm (2 * Real.pi) s,
-    (periodic_weightIntegrand ρ m v).intervalIntegral_add_eq s 0, zero_add, smul_comm]
-
-private lemma weightProj_mem (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (v : H) :
-    weightProj ρ hc hiso m v ∈ weightSubspace ρ m :=
-  fun s => rho_rotation_weightProj ρ hc hiso m s v
-
-private lemma inner_weightProj_left (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (u v : H) :
-    ⟪weightProj ρ hc hiso m u, v⟫_ℂ = ⟪u, weightProj ρ hc hiso m v⟫_ℂ := by
-  have hinner_right : ∀ x y : H,
-      ⟪x, weightProj ρ hc hiso m y⟫_ℂ =
-        (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) *
-          ∫ t in (0 : ℝ)..(2 * Real.pi),
-            Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) * ⟪x, ρ (S_mo_469330.rotation t) y⟫_ℂ := by
-    intro x y
-    rw [weightProj_apply, inner_smul_right]
-    congr 1
-    have hcomm := ((innerSL ℂ x).restrictScalars ℝ).intervalIntegral_comp_comm
-      ((continuous_weightIntegrand ρ hc m y).intervalIntegrable (μ := volume) 0 (2 * Real.pi))
-    change (∫ t in (0 : ℝ)..(2 * Real.pi), ⟪x, weightIntegrand ρ m y t⟫_ℂ) =
-      ⟪x, ∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m y t⟫_ℂ at hcomm
-    rw [← hcomm]
-    refine intervalIntegral.integral_congr (fun t _ => ?_)
-    dsimp only [weightIntegrand]
-    rw [inner_smul_right]
-  rw [← inner_conj_symm (weightProj ρ hc hiso m u) v, hinner_right u v, hinner_right v u,
-    map_mul]
-  have hreal_conj : starRingEnd ℂ (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) =
-      (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) := Complex.conj_ofReal _
-  rw [hreal_conj]
-  congr 1
-  have hint_vu : IntervalIntegrable
-      (fun t => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) * ⟪v, ρ (S_mo_469330.rotation t) u⟫_ℂ)
-      volume 0 (2 * Real.pi) := by
-    have hcont : Continuous
-        (fun t => innerSL ℂ v (weightIntegrand ρ m u t)) :=
-      (innerSL ℂ v).continuous.comp (continuous_weightIntegrand ρ hc m u)
-    simpa [innerSL_apply_apply, weightIntegrand, inner_smul_right] using
-      hcont.intervalIntegrable 0 (2 * Real.pi)
-  have hconj_int :
-      starRingEnd ℂ (∫ t in (0 : ℝ)..(2 * Real.pi),
-        Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) * ⟪v, ρ (S_mo_469330.rotation t) u⟫_ℂ) =
-      ∫ t in (0 : ℝ)..(2 * Real.pi),
-        starRingEnd ℂ (Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) *
-          ⟪v, ρ (S_mo_469330.rotation t) u⟫_ℂ) := by
-    simpa using (Complex.conjCLE.toContinuousLinearMap.intervalIntegral_comp_comm hint_vu).symm
-  rw [hconj_int]
-  have hsub := intervalIntegral.integral_comp_sub_left
-    (f := fun t => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) * ⟪u, ρ (S_mo_469330.rotation t) v⟫_ℂ)
-    (a := 0) (b := 2 * Real.pi) (2 * Real.pi)
-  rw [sub_self, sub_zero] at hsub
-  rw [← hsub]
-  refine intervalIntegral.integral_congr (fun s _ => ?_)
-  rw [map_mul, inner_conj_symm]
-  have hexp_sub : Complex.exp (-(m : ℂ) * ((2 * Real.pi - s : ℝ) : ℂ) * Complex.I) =
-      starRingEnd ℂ (Complex.exp (-(m : ℂ) * (s : ℂ) * Complex.I)) := by
-    rw [← Complex.exp_conj]
-    have hsplit : -(m : ℂ) * ((2 * Real.pi - s : ℝ) : ℂ) * Complex.I =
-        starRingEnd ℂ (-(m : ℂ) * (s : ℂ) * Complex.I) +
-          ((-m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-      simp only [map_mul, map_neg, Complex.conj_ofReal, Complex.conj_I, map_intCast]
-      push_cast
-      ring
+    have hsplit : -(m : ℂ) * (↑t + 2 * ↑Real.pi) * Complex.I =
+        (-(m : ℂ) * ↑t * Complex.I) + ((-m : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+      push_cast; ring
     rw [hsplit, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  have hrot_sub : S_mo_469330.rotation (2 * Real.pi - s) = (S_mo_469330.rotation s)⁻¹ := by
-    rw [rotation_inv]
-    have h : 2 * Real.pi - s = (-s) + 2 * Real.pi := by ring
-    rw [h, rotation_periodic]
-  rw [hexp_sub, hrot_sub, rho_inner_right ρ hiso, inv_inv]
+  rw [hrot, hexp]
 
-/- ### Section 3: Compressed Operators `T_g`, Commutativity, and Adjoints -/
+variable [CompleteSpace H]
 
-private noncomputable def compOp (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g : SL2) :
-    weightSubspace ρ m →L[ℂ] weightSubspace ρ m :=
+local instance completeSpace_Wm (m : ℤ) : CompleteSpace (Wm ρ m) :=
+  (isClosed_Wm ρ m).completeSpace_coe
+
+private noncomputable def projVal (m : ℤ) (v : H) : H :=
+  ((2 * Real.pi : ℂ)⁻¹) •
+    ∫ t in (0 : ℝ)..(2 * Real.pi),
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v
+
+private lemma norm_exp_neg_mul_I (m : ℤ) (t : ℝ) :
+    ‖Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I)‖ = 1 := by
+  have h : -(m : ℂ) * (t : ℂ) * Complex.I = ((-(m : ℝ) * t : ℝ) : ℂ) * Complex.I := by
+    push_cast; ring
+  rw [h, Complex.norm_exp_ofReal_mul_I]
+
+omit [CompleteSpace H] in
+private lemma norm_projVal_le (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (v : H) :
+    ‖projVal ρ m v‖ ≤ ‖v‖ := by
+  unfold projVal
+  rw [norm_smul]
+  have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
+  have hnorm_inv : ‖((2 * Real.pi : ℂ)⁻¹)‖ = (2 * Real.pi)⁻¹ := by
+    have : (2 * Real.pi : ℂ) = ((2 * Real.pi : ℝ) : ℂ) := by push_cast; rfl
+    rw [this, norm_inv, Complex.norm_real, Real.norm_of_nonneg h2pi.le]
+  rw [hnorm_inv]
+  have hint_le : ‖∫ t in (0 : ℝ)..(2 * Real.pi),
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v‖ ≤
+      ‖v‖ * |2 * Real.pi - 0| := by
+    refine intervalIntegral.norm_integral_le_of_norm_le_const fun t _ => ?_
+    rw [norm_smul, norm_exp_neg_mul_I, one_mul, norm_rho ρ hiso]
+  rw [sub_zero, abs_of_pos h2pi] at hint_le
+  calc (2 * Real.pi)⁻¹ *
+        ‖∫ t in (0 : ℝ)..(2 * Real.pi),
+          Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v‖
+      ≤ (2 * Real.pi)⁻¹ * (‖v‖ * (2 * Real.pi)) :=
+        mul_le_mul_of_nonneg_left hint_le (inv_nonneg.mpr h2pi.le)
+    _ = ‖v‖ := by field_simp [h2pi.ne']
+
+private noncomputable def Pm (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) : H →L[ℂ] H :=
   LinearMap.mkContinuous
-    { toFun := fun u => ⟨weightProj ρ hc hiso m (ρ g u.1), weightProj_mem ρ hc hiso m _⟩
+    { toFun := projVal ρ m
       map_add' := fun u v => by
-        ext
-        simp [map_add]
-      map_smul' := fun c u => by
-        ext
-        simp [map_smul] }
-    1
-    (fun u => by
-      change ‖weightProj ρ hc hiso m (ρ g u.1)‖ ≤ 1 * ‖u.1‖
-      rw [one_mul]
-      have h1 : ‖weightProj ρ hc hiso m (ρ g u.1)‖ ≤ 1 * ‖ρ g u.1‖ := by
-        simpa using (weightProj ρ hc hiso m).le_opNorm (ρ g u.1) |> fun h =>
-          h.trans (mul_le_mul_of_nonneg_right
-            (LinearMap.mkContinuous_norm_le _ zero_le_one _) (norm_nonneg _))
-      rwa [one_mul, rho_norm ρ hiso] at h1)
+        unfold projVal
+        have hu := intervalIntegrable_rot_orbit ρ hcont m u
+        have hv := intervalIntegrable_rot_orbit ρ hcont m v
+        simp_rw [map_add, smul_add]
+        rw [intervalIntegral.integral_add hu hv, smul_add]
+      map_smul' := fun c v => by
+        unfold projVal
+        simp_rw [map_smul, smul_comm _ c]
+        rw [intervalIntegral.integral_smul, smul_comm]
+        rfl }
+    1 (fun v => by simpa using norm_projVal_le ρ hiso m v)
 
-private lemma compOp_coe (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g : SL2) (u : weightSubspace ρ m) :
-    (compOp ρ hc hiso m g u : H) = weightProj ρ hc hiso m (ρ g u.1) := rfl
+omit [CompleteSpace H] in
+private lemma Pm_comp_rot (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (s : ℝ) (v : H) :
+    Pm ρ hcont hiso m (ρ (rot s) v) =
+      Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) • Pm ρ hcont hiso m v := by
+  change projVal ρ m (ρ (rot s) v) = Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) • projVal ρ m v
+  unfold projVal
+  have hper := periodic_rot_orbit ρ m v
+  have hshift := hper.intervalIntegral_add_eq (t := s) (s := 0)
+  rw [zero_add] at hshift
+  have hcomp := intervalIntegral.integral_comp_add_right
+    (f := fun t : ℝ => Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) v)
+    (a := 0) (b := 2 * Real.pi) s
+  rw [zero_add, add_comm (2 * Real.pi) s, hshift] at hcomp
+  have hrew : (fun t : ℝ =>
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) (ρ (rot s) v)) =
+      (fun t : ℝ => Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) •
+        (Complex.exp (-(m : ℂ) * ((t + s : ℝ) : ℂ) * Complex.I) •
+          ρ (rot (t + s)) v)) := by
+    funext t
+    rw [← rho_mul, ← rot_add, smul_smul, ← Complex.exp_add]
+    congr 2
+    push_cast; ring
+  rw [hrew, intervalIntegral.integral_smul, hcomp, smul_comm]
 
-private lemma compOp_rotation_left (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (s : ℝ) (g : SL2) (u : weightSubspace ρ m) :
-    compOp ρ hc hiso m (S_mo_469330.rotation s * g) u =
-      Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) • compOp ρ hc hiso m g u := by
-  ext
-  simp only [compOp_coe, Submodule.coe_smul_of_tower, rho_mul]
-  exact weightProj_rho_rotation ρ hc hiso m s (ρ g u.1)
+private lemma Pm_mem_Wm (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (v : H) :
+    Pm ρ hcont hiso m v ∈ Wm ρ m := by
+  intro s
+  have hint := intervalIntegrable_rot_orbit ρ hcont m v
+  have hpull : ρ (rot s) (Pm ρ hcont hiso m v) =
+      Pm ρ hcont hiso m (ρ (rot s) v) := by
+    change ρ (rot s) (projVal ρ m v) = projVal ρ m (ρ (rot s) v)
+    unfold projVal
+    rw [map_smul]
+    change ((2 * Real.pi : ℂ)⁻¹) • (ρ (rot s)).toContinuousLinearMap _ = _
+    rw [← (ρ (rot s)).toContinuousLinearMap.intervalIntegral_comp_comm hint]
+    congr 1
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    change ρ (rot s) (Complex.exp _ • ρ (rot t) v) = _
+    rw [map_smul, ← rho_mul, ← rot_add, add_comm s t, rot_add, rho_mul]
+  exact hpull.trans (Pm_comp_rot ρ hcont hiso m s v)
 
-private lemma compOp_rotation_right (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g : SL2) (s : ℝ) (u : weightSubspace ρ m) :
-    compOp ρ hc hiso m (g * S_mo_469330.rotation s) u =
-      Complex.exp ((m : ℂ) * (s : ℂ) * Complex.I) • compOp ρ hc hiso m g u := by
-  ext
-  simp only [compOp_coe, Submodule.coe_smul_of_tower, rho_mul, u.2 s, map_smul]
+private lemma inner_Pm_right (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) {v : H} (hv : v ∈ Wm ρ m) (u : H) :
+    ⟪v, Pm ρ hcont hiso m u⟫_ℂ = ⟪v, u⟫_ℂ := by
+  change ⟪v, projVal ρ m u⟫_ℂ = ⟪v, u⟫_ℂ
+  unfold projVal
+  rw [inner_smul_right]
+  have hint := intervalIntegrable_rot_orbit ρ hcont m u
+  have hpull := (innerSL ℂ v).intervalIntegral_comp_comm hint
+  change ((2 * Real.pi : ℂ)⁻¹) * innerSL ℂ v _ = _
+  rw [← hpull]
+  have hconst : (fun t : ℝ =>
+      innerSL ℂ v (Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) u)) =
+      fun _ => ⟪v, u⟫_ℂ := by
+    funext t
+    change ⟪v, Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) • ρ (rot t) u⟫_ℂ = _
+    rw [inner_smul_right]
+    have hrot : ⟪v, ρ (rot t) u⟫_ℂ = ⟪ρ (rot (-t)) v, u⟫_ℂ := by
+      have h1 := inner_rho_left ρ hiso (rot (-t)) v u
+      conv_rhs at h1 => rw [rot_neg, inv_inv]
+      exact h1.symm
+    rw [hrot, hv (-t), inner_smul_left]
+    have hconj : (starRingEnd ℂ) (Complex.exp ((m : ℂ) * ((-t : ℝ) : ℂ) * Complex.I)) =
+        Complex.exp ((m : ℂ) * (t : ℂ) * Complex.I) := by
+      rw [← Complex.exp_conj]
+      congr 1
+      simp
+    rw [hconj, ← mul_assoc, ← Complex.exp_add]
+    have h0 : -(m : ℂ) * (t : ℂ) * Complex.I + (m : ℂ) * (t : ℂ) * Complex.I = 0 := by ring
+    rw [h0, Complex.exp_zero, one_mul]
+  rw [hconst, intervalIntegral.integral_const, sub_zero]
+  have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by
+    exact_mod_cast (mul_pos (by norm_num : (0 : ℝ) < 2) Real.pi_pos).ne'
+  rw [Complex.real_smul]
+  push_cast
+  rw [← mul_assoc, inv_mul_cancel₀ h2pi, one_mul]
 
-private lemma compOp_sigma (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
+private lemma inner_Pm_left (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (u : H) {v : H} (hv : v ∈ Wm ρ m) :
+    ⟪Pm ρ hcont hiso m u, v⟫_ℂ = ⟪u, v⟫_ℂ := by
+  rw [← inner_conj_symm, inner_Pm_right ρ hcont hiso m hv u, inner_conj_symm]
+
+/-! ### Section 3: Compressed operators `Tg` on `Wm ρ m` — commutative, `*`-closed, irreducible -/
+
+private noncomputable def Tg (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
     (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g : SL2) :
-    compOp ρ hc hiso m (sigma g) = compOp ρ hc hiso m g := by
-  obtain ⟨t₁, r, hr, t₂, rfl⟩ := exists_kak g
-  ext u
-  have hsig : sigma (S_mo_469330.rotation t₁ * diagMat r hr * S_mo_469330.rotation t₂) =
-      S_mo_469330.rotation t₂ * diagMat r hr * S_mo_469330.rotation t₁ := by
-    rw [sigma_mul, sigma_mul, sigma_rotation, sigma_diagMat, sigma_rotation, mul_assoc]
-  rw [hsig, compOp_rotation_right, compOp_rotation_left,
-    compOp_rotation_right, compOp_rotation_left, smul_comm]
+    Wm ρ m →L[ℂ] Wm ρ m :=
+  LinearMap.mkContinuous
+    { toFun := fun u => ⟨Pm ρ hcont hiso m (ρ g u.1), Pm_mem_Wm ρ hcont hiso m _⟩
+      map_add' := fun u v => Subtype.ext (by simp [map_add])
+      map_smul' := fun c u => Subtype.ext (by simp [map_smul]) }
+    1 (fun u => by
+      change ‖Pm ρ hcont hiso m (ρ g u.1)‖ ≤ 1 * ‖u.1‖
+      rw [one_mul]
+      calc ‖Pm ρ hcont hiso m (ρ g u.1)‖
+          ≤ ‖ρ g u.1‖ := norm_projVal_le ρ hiso m _
+        _ = ‖u.1‖ := norm_rho ρ hiso g u.1)
 
-private lemma compOp_mul_integral (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g h : SL2) (u : weightSubspace ρ m) :
-    ((compOp ρ hc hiso m g * compOp ρ hc hiso m h) u : H) =
-      (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) •
+private lemma Tg_sigma (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g : SL2) :
+    Tg ρ hcont hiso m (sigma g) = Tg ρ hcont hiso m g := by
+  obtain ⟨α, β, r, hr, rfl⟩ := cartan_decomp g
+  ext u
+  have hsig : sigma (rot α * diagSL r hr * rot β) =
+      rot β * diagSL r hr * rot α := by
+    rw [sigma_mul, sigma_mul, sigma_rot, sigma_rot, sigma_diagSL, mul_assoc]
+  change Pm ρ hcont hiso m (ρ (sigma (rot α * diagSL r hr * rot β)) u.1) =
+    Pm ρ hcont hiso m (ρ (rot α * diagSL r hr * rot β) u.1)
+  rw [hsig, rho_mul, rho_mul, rho_mul, rho_mul,
+    u.2 α, u.2 β, map_smul, map_smul, map_smul, map_smul,
+    Pm_comp_rot ρ hcont hiso m β, Pm_comp_rot ρ hcont hiso m α,
+    map_smul, smul_smul, mul_comm]
+
+private lemma Tg_mul_comm (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g h : SL2) :
+    Commute (Tg ρ hcont hiso m g) (Tg ρ hcont hiso m h) := by
+  have expand : ∀ (a b : SL2) (u : Wm ρ m),
+      (Tg ρ hcont hiso m a (Tg ρ hcont hiso m b u)).1 =
+      ((2 * Real.pi : ℂ)⁻¹) •
         ∫ t in (0 : ℝ)..(2 * Real.pi),
           Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) •
-            (compOp ρ hc hiso m (g * S_mo_469330.rotation t * h) u : H) := by
-  change weightProj ρ hc hiso m (ρ g (weightProj ρ hc hiso m (ρ h u.1))) = _
-  let L : H →L[ℝ] H := ((weightProj ρ hc hiso m).comp (ρ g).toContinuousLinearMap).restrictScalars ℝ
-  change L (weightProj ρ hc hiso m (ρ h u.1)) = _
-  rw [weightProj_apply]
-  have hsmul : L ((((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) •
-      ∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m (ρ h u.1) t) =
-      (((2 * Real.pi : ℝ)⁻¹ : ℝ) : ℂ) •
-      L (∫ t in (0 : ℝ)..(2 * Real.pi), weightIntegrand ρ m (ρ h u.1) t) :=
-    ((weightProj ρ hc hiso m).comp (ρ g).toContinuousLinearMap).map_smul _ _
-  rw [hsmul]
-  congr 1
-  have hcomm := L.intervalIntegral_comp_comm
-    ((continuous_weightIntegrand ρ hc m (ρ h u.1)).intervalIntegrable (μ := volume) 0 (2 * Real.pi))
-  rw [← hcomm]
-  refine intervalIntegral.integral_congr (fun t _ => ?_)
-  change weightProj ρ hc hiso m (ρ g (weightIntegrand ρ m (ρ h u.1) t)) = _
-  dsimp only [weightIntegrand]
-  rw [map_smul, map_smul, ← rho_mul, ← rho_mul]
-  rfl
-
-private lemma compOp_comm (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g h : SL2) :
-    Commute (compOp ρ hc hiso m g) (compOp ρ hc hiso m h) := by
-  ext u
-  rw [compOp_mul_integral ρ hc hiso m g h u]
-  have hstep :
-      (∫ t in (0 : ℝ)..(2 * Real.pi),
-        Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) •
-          (compOp ρ hc hiso m (g * S_mo_469330.rotation t * h) u : H)) =
-      ∫ t in (0 : ℝ)..(2 * Real.pi),
-        Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) •
-          (compOp ρ hc hiso m (sigma h * S_mo_469330.rotation t * sigma g) u : H) := by
-    refine intervalIntegral.integral_congr (fun t _ => ?_)
-    have hsig : sigma (g * S_mo_469330.rotation t * h) = sigma h * S_mo_469330.rotation t * sigma g := by
-      rw [sigma_mul, sigma_mul, sigma_rotation, mul_assoc]
-    rw [← compOp_sigma ρ hc hiso m (g * S_mo_469330.rotation t * h), hsig]
-  rw [hstep, ← compOp_mul_integral ρ hc hiso m (sigma h) (sigma g) u,
-    compOp_sigma, compOp_sigma]
-
-private lemma compOp_star (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) [CompleteSpace (weightSubspace ρ m)] (g : SL2) :
-    star (compOp ρ hc hiso m g) = compOp ρ hc hiso m g⁻¹ := by
-  rw [ContinuousLinearMap.star_eq_adjoint]
-  symm
-  rw [ContinuousLinearMap.eq_adjoint_iff]
-  intro u v
-  change ⟪weightProj ρ hc hiso m (ρ g⁻¹ u.1), v.1⟫_ℂ =
-    ⟪u.1, weightProj ρ hc hiso m (ρ g v.1)⟫_ℂ
-  rw [inner_weightProj_left ρ hc hiso m, weightProj_eq_self ρ hc hiso m v.2,
-    rho_inner_left ρ hiso, inv_inv, ← inner_weightProj_left ρ hc hiso m,
-    weightProj_eq_self ρ hc hiso m u.2]
-
-/- ### Section 4: Topological Irreducibility of `{T_g}` on `H_m` -/
-
-private lemma compOp_irreducible (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hirr : irreducible ρ) (hiso : ∀ g, Isometry (ρ g)) (m : ℤ)
-    [CompleteSpace (weightSubspace ρ m)]
-    (W : Submodule ℂ (weightSubspace ρ m)) (hW_closed : IsClosed (W : Set (weightSubspace ρ m)))
-    (hW_ne : W ≠ ⊥) (hW_inv : ∀ g : SL2, ∀ w ∈ W, compOp ρ hc hiso m g w ∈ W) :
-    W = ⊤ := by
-  have : CompleteSpace W := hW_closed.completeSpace_coe
-  let S : Set H := { x : H | ∃ (g : SL2) (w : weightSubspace ρ m), w ∈ W ∧ x = ρ g w.1 }
-  let U : Submodule ℂ H := (Submodule.span ℂ S).topologicalClosure
-  have hU_closed : IsClosed (U : Set H) := (Submodule.span ℂ S).isClosed_topologicalClosure
-  have hU_inv : ∀ h : SL2, ∀ x ∈ U, ρ h x ∈ U := by
-    intro h
-    have hpre_closed : IsClosed ((U.comap (ρ h).toLinearMap : Submodule ℂ H) : Set H) :=
-      hU_closed.preimage (ρ h).continuous
-    have hspan_le : (Submodule.span ℂ S : Set H) ⊆ (U.comap (ρ h).toLinearMap : Set H) := by
-      change Submodule.span ℂ S ≤ U.comap (ρ h).toLinearMap
-      rw [Submodule.span_le]
-      rintro x ⟨g, w, hw, rfl⟩
-      change ρ h (ρ g w.1) ∈ U
-      rw [← rho_mul]
-      exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨h * g, w, hw, rfl⟩)
-    intro x hx
-    exact closure_minimal hspan_le hpre_closed hx
-  have hU_ne : U ≠ ⊥ := by
-    obtain ⟨w, hwW, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne
-    intro hbot
-    have hw_mem : w.1 ∈ U := by
-      have h1 : w.1 ∈ S := ⟨1, w, hwW, (rho_one ρ w.1).symm⟩
-      exact Submodule.le_topologicalClosure _ (Submodule.subset_span h1)
-    rw [hbot, Submodule.mem_bot] at hw_mem
-    exact hw0 (Subtype.ext hw_mem)
-  have hU_top : U = ⊤ := (hirr U hU_closed hU_inv).resolve_left hU_ne
-  have horth_bot : Wᗮ = ⊥ := by
-    rw [Submodule.eq_bot_iff]
-    intro v hv
-    let K : Submodule ℂ H := (innerSL ℂ v.1).ker
-    have hK_closed : IsClosed (K : Set H) := (innerSL ℂ v.1).isClosed_ker
-    have hS_le : (Submodule.span ℂ S : Set H) ⊆ (K : Set H) := by
-      change Submodule.span ℂ S ≤ K
-      rw [Submodule.span_le]
-      rintro x ⟨g, w, hw, rfl⟩
-      change ⟪v.1, ρ g w.1⟫_ℂ = 0
-      rw [← weightProj_eq_self ρ hc hiso m v.2, inner_weightProj_left ρ hc hiso m]
-      have hmem : compOp ρ hc hiso m g w ∈ W := hW_inv g w hw
-      have h0 : ⟪compOp ρ hc hiso m g w, v⟫_ℂ = 0 := hv (compOp ρ hc hiso m g w) hmem
-      have h0' : ⟪v, compOp ρ hc hiso m g w⟫_ℂ = 0 := by
-        rw [← inner_conj_symm, h0, map_zero]
-      exact h0'
-    have hU_le : (U : Set H) ⊆ (K : Set H) := closure_minimal hS_le hK_closed
-    have hv_mem : v.1 ∈ K := hU_le (by rw [hU_top]; exact Submodule.mem_top)
-    have hvv : ⟪v.1, v.1⟫_ℂ = 0 := hv_mem
-    exact Subtype.ext (inner_self_eq_zero.mp hvv)
-  rw [eq_top_iff]
-  intro z _
-  obtain ⟨y, hy, w, hw, rfl⟩ := W.exists_add_mem_mem_orthogonal z
-  rw [horth_bot, Submodule.mem_bot] at hw
-  rw [hw, add_zero]
-  exact hy
-
-/- ### Section 5: Schur's Lemma via Continuous Functional Calculus and Dimension Bound -/
-
-private lemma hilbert_selfAdjoint_comm_eq_scalar
-    {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] [Nontrivial E]
-    {ι : Type*} (T : ι → (E →L[ℂ] E))
-    (hT_irr : ∀ W : Submodule ℂ E, IsClosed (W : Set E) → W ≠ ⊥ →
-      (∀ i, ∀ w ∈ W, T i w ∈ W) → W = ⊤)
-    (S : E →L[ℂ] E) (hS : IsSelfAdjoint S) (hcomm : ∀ i, Commute S (T i)) :
-    ∃ r : ℝ, S = algebraMap ℝ (E →L[ℂ] E) r := by
-  have : Nontrivial (E →L[ℂ] E) := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : E)
-    refine ⟨⟨1, 0, fun h => hx ?_⟩⟩
-    simpa using congrArg (fun A : E →L[ℂ] E => A x) h
-  obtain ⟨z, hz⟩ := spectrum.nonempty S
-  have hz_re : z = (z.re : ℂ) := hS.mem_spectrum_eq_re hz
-  have hr1 : z.re ∈ spectrum ℝ S := by
-    rw [spectrum.mem_iff] at hz ⊢
-    have hmap : algebraMap ℝ (E →L[ℂ] E) z.re = algebraMap ℂ (E →L[ℂ] E) (z.re : ℂ) :=
-      IsScalarTower.algebraMap_apply ℝ ℂ (E →L[ℂ] E) z.re
-    rw [hmap, ← hz_re]
-    exact hz
-  have hspec_eq : ∀ r ∈ spectrum ℝ S, r = z.re := by
-    intro r hr
-    by_contra hne
-    have hsplit : ∀ a b : ℝ, a ∈ spectrum ℝ S → b ∈ spectrum ℝ S → a < b → False := by
-      intro a b ha hb hab
-      let mid : ℝ := (a + b) / 2
-      let φ : ℝ → ℝ := fun t => max 0 (mid - t)
-      let ψ : ℝ → ℝ := fun t => max 0 (t - mid)
-      have hφ_cont : ContinuousOn φ (spectrum ℝ S) :=
-        (continuous_const.max (continuous_const.sub continuous_id)).continuousOn
-      have hψ_cont : ContinuousOn ψ (spectrum ℝ S) :=
-        (continuous_const.max (continuous_id.sub continuous_const)).continuousOn
-      have hφ_ne : cfc φ S ≠ 0 := by
-        intro h0
-        have heq : cfc φ S = cfc (0 : ℝ → ℝ) S := by rw [h0, cfc_zero]
-        have heqOn := eqOn_of_cfc_eq_cfc heq hφ_cont continuousOn_const hS
-        have hval := heqOn ha
-        simp only [φ, Pi.zero_apply] at hval
-        have hpos : 0 < mid - a := by dsimp only [mid]; linarith
-        linarith [le_max_right (0 : ℝ) (mid - a)]
-      have hψ_ne : cfc ψ S ≠ 0 := by
-        intro h0
-        have heq : cfc ψ S = cfc (0 : ℝ → ℝ) S := by rw [h0, cfc_zero]
-        have heqOn := eqOn_of_cfc_eq_cfc heq hψ_cont continuousOn_const hS
-        have hval := heqOn hb
-        simp only [ψ, Pi.zero_apply] at hval
-        have hpos : 0 < b - mid := by dsimp only [mid]; linarith
-        linarith [le_max_right (0 : ℝ) (b - mid)]
-      have hmul_zero : cfc φ S * cfc ψ S = 0 := by
-        rw [← cfc_mul φ ψ S hφ_cont hψ_cont]
-        have hpt : (fun t => φ t * ψ t) = (0 : ℝ → ℝ) := by
-          ext t
-          simp only [φ, ψ, Pi.zero_apply]
-          rcases le_total t mid with ht | ht
-          · rw [max_eq_left (by linarith : t - mid ≤ 0), mul_zero]
-          · rw [max_eq_left (by linarith : mid - t ≤ 0), zero_mul]
-        rw [hpt, cfc_zero]
-      let W : Submodule ℂ E := (cfc φ S).ker
-      have hW_closed : IsClosed (W : Set E) := (cfc φ S).isClosed_ker
-      have hW_inv : ∀ i, ∀ w ∈ W, T i w ∈ W := by
-        intro i w hw
-        change (cfc φ S) (T i w) = 0
-        have hc_i : Commute (cfc φ S) (T i) := (hcomm i).cfc_real φ
-        have hmul_app : (cfc φ S) (T i w) = T i ((cfc φ S) w) :=
-          congrArg (fun A => A w) hc_i.eq
-        rw [hmul_app, show (cfc φ S) w = 0 from hw, map_zero]
-      have hW_ne : W ≠ ⊥ := by
-        have hex : ∃ u : E, (cfc ψ S) u ≠ 0 := by
-          by_contra h
-          push Not at h
-          exact hψ_ne (ContinuousLinearMap.ext h)
-        obtain ⟨u, hu⟩ := hex
-        intro hbot
-        have hmem : (cfc ψ S) u ∈ W := by
-          change (cfc φ S) ((cfc ψ S) u) = 0
-          exact congrArg (fun A => A u) hmul_zero
-        rw [hbot, Submodule.mem_bot] at hmem
-        exact hu hmem
-      have hW_top : W = ⊤ := hT_irr W hW_closed hW_ne hW_inv
-      have hφ_zero : cfc φ S = 0 := by
-        ext u
-        have hmem : u ∈ W := by rw [hW_top]; exact Submodule.mem_top
-        exact hmem
-      exact hφ_ne hφ_zero
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact hsplit r z.re hr hr1 hlt
-    · exact hsplit z.re r hr1 hr hgt
-  refine ⟨z.re, ?_⟩
-  rw [← cfc_id ℝ S hS, ← cfc_const z.re S hS]
-  exact cfc_congr (fun r hr => hspec_eq r hr)
-
-private lemma compOp_eq_scalar (hc : Continuous (fun p : SL2 × H => ρ p.1 p.2))
-    (hirr : irreducible ρ) (hiso : ∀ g, Isometry (ρ g)) (m : ℤ)
-    [CompleteSpace (weightSubspace ρ m)] [Nontrivial (weightSubspace ρ m)] (g : SL2) :
-    ∃ μ : ℂ, compOp ρ hc hiso m g = μ • (1 : weightSubspace ρ m →L[ℂ] weightSubspace ρ m) := by
-  let T := compOp ρ hc hiso m
-  let A : weightSubspace ρ m →L[ℂ] weightSubspace ρ m := ((2 : ℂ)⁻¹) • (T g + T g⁻¹)
-  let B : weightSubspace ρ m →L[ℂ] weightSubspace ρ m := ((2 * Complex.I : ℂ)⁻¹) • (T g - T g⁻¹)
-  have hA_sa : IsSelfAdjoint A := by
-    change star (((2 : ℂ)⁻¹) • (T g + T g⁻¹)) = ((2 : ℂ)⁻¹) • (T g + T g⁻¹)
-    rw [ContinuousLinearMap.star_eq_adjoint, map_smulₛₗ, map_add,
-      ← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.star_eq_adjoint]
-    dsimp only [T]
-    rw [compOp_star, compOp_star, inv_inv, add_comm]
+            (Tg ρ hcont hiso m (a * rot t * b) u).1 := by
+    intro a b u
+    let L : H →L[ℂ] H := (Pm ρ hcont hiso m).comp (ρ a).toContinuousLinearMap
+    have hint := intervalIntegrable_rot_orbit ρ hcont m (ρ b u.1)
+    change L (projVal ρ m (ρ b u.1)) = _
+    unfold projVal
+    rw [map_smul, ← L.intervalIntegral_comp_comm hint]
     congr 1
-    simp [map_ofNat]
-  have hB_sa : IsSelfAdjoint B := by
-    change star (((2 * Complex.I : ℂ)⁻¹) • (T g - T g⁻¹)) = ((2 * Complex.I : ℂ)⁻¹) • (T g - T g⁻¹)
-    rw [ContinuousLinearMap.star_eq_adjoint, map_smulₛₗ, map_sub,
-      ← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.star_eq_adjoint]
-    dsimp only [T]
-    rw [compOp_star, compOp_star, inv_inv]
-    have hconj : starRingEnd ℂ ((2 * Complex.I : ℂ)⁻¹) = -((2 * Complex.I : ℂ)⁻¹) := by
-      simp [map_ofNat, mul_comm]
-    rw [hconj, neg_smul, ← smul_neg, neg_sub]
-  have hA_comm : ∀ h : SL2, Commute A (T h) := by
-    intro h
-    rw [Commute, SemiconjBy]
-    refine ContinuousLinearMap.ext fun u => ?_
-    have h1 : (T g * T h) u = (T h * T g) u :=
-      congrArg (fun X => X u) (compOp_comm ρ hc hiso m g h).eq
-    have h2 : (T g⁻¹ * T h) u = (T h * T g⁻¹) u :=
-      congrArg (fun X => X u) (compOp_comm ρ hc hiso m g⁻¹ h).eq
-    change (((2 : ℂ)⁻¹) • (T g (T h u) + T g⁻¹ (T h u))) =
-      T h (((2 : ℂ)⁻¹) • (T g u + T g⁻¹ u))
-    rw [map_smul, map_add]
-    exact congrArg (((2 : ℂ)⁻¹) • ·) (congrArg₂ (· + ·) h1 h2)
-  have hB_comm : ∀ h : SL2, Commute B (T h) := by
-    intro h
-    rw [Commute, SemiconjBy]
-    refine ContinuousLinearMap.ext fun u => ?_
-    have h1 : (T g * T h) u = (T h * T g) u :=
-      congrArg (fun X => X u) (compOp_comm ρ hc hiso m g h).eq
-    have h2 : (T g⁻¹ * T h) u = (T h * T g⁻¹) u :=
-      congrArg (fun X => X u) (compOp_comm ρ hc hiso m g⁻¹ h).eq
-    change (((2 * Complex.I : ℂ)⁻¹) • (T g (T h u) - T g⁻¹ (T h u))) =
-      T h (((2 * Complex.I : ℂ)⁻¹) • (T g u - T g⁻¹ u))
-    rw [map_smul, map_sub]
-    exact congrArg (((2 * Complex.I : ℂ)⁻¹) • ·) (congrArg₂ (· - ·) h1 h2)
-  have hT_irr : ∀ W : Submodule ℂ (weightSubspace ρ m),
-      IsClosed (W : Set (weightSubspace ρ m)) → W ≠ ⊥ →
-      (∀ h, ∀ w ∈ W, T h w ∈ W) → W = ⊤ :=
-    compOp_irreducible ρ hc hirr hiso m
-  obtain ⟨a, ha⟩ := hilbert_selfAdjoint_comm_eq_scalar T hT_irr A hA_sa hA_comm
-  obtain ⟨b, hb⟩ := hilbert_selfAdjoint_comm_eq_scalar T hT_irr B hB_sa hB_comm
-  have hT_eq : T g = A + Complex.I • B := by
-    refine ContinuousLinearMap.ext fun u => ?_
-    change T g u = (2 : ℂ)⁻¹ • (T g u + T g⁻¹ u) +
-      Complex.I • ((2 * Complex.I : ℂ)⁻¹ • (T g u - T g⁻¹ u))
-    have hI : Complex.I * (2 * Complex.I : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by
-      field_simp [Complex.I_ne_zero]
-    rw [smul_smul, hI, smul_add, smul_sub]
-    module
-  refine ⟨(a : ℂ) + Complex.I * (b : ℂ), ?_⟩
-  change T g = _
-  rw [hT_eq, ha, hb, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
-    ← algebraMap_smul ℂ a (1 : weightSubspace ρ m →L[ℂ] weightSubspace ρ m),
-    ← algebraMap_smul ℂ b (1 : weightSubspace ρ m →L[ℂ] weightSubspace ρ m),
-    smul_smul, ← add_smul]
-  rfl
+    refine intervalIntegral.integral_congr fun t _ => ?_
+    change Pm ρ hcont hiso m (ρ a (Complex.exp _ • ρ (rot t) (ρ b u.1))) =
+      Complex.exp _ • Pm ρ hcont hiso m (ρ (a * rot t * b) u.1)
+    rw [map_smul, map_smul, mul_assoc, rho_mul, rho_mul]
+  change Tg ρ hcont hiso m g * Tg ρ hcont hiso m h =
+    Tg ρ hcont hiso m h * Tg ρ hcont hiso m g
+  ext u
+  change (Tg ρ hcont hiso m g (Tg ρ hcont hiso m h u)).1 =
+    (Tg ρ hcont hiso m h (Tg ρ hcont hiso m g u)).1
+  rw [expand g h u]
+  have hcongr : (fun t : ℝ =>
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) •
+        (Tg ρ hcont hiso m (g * rot t * h) u).1) =
+      (fun t : ℝ =>
+      Complex.exp (-(m : ℂ) * (t : ℂ) * Complex.I) •
+        (Tg ρ hcont hiso m (sigma h * rot t * sigma g) u).1) := by
+    funext t
+    have hsig : sigma (g * rot t * h) = sigma h * rot t * sigma g := by
+      rw [sigma_mul, sigma_mul, sigma_rot, mul_assoc]
+    have hEq := congrArg (fun T : Wm ρ m →L[ℂ] Wm ρ m => (T u).1)
+      (Tg_sigma ρ hcont hiso m (g * rot t * h))
+    rw [hsig] at hEq
+    rw [hEq]
+  rw [hcongr, ← expand (sigma h) (sigma g) u,
+    Tg_sigma ρ hcont hiso m h, Tg_sigma ρ hcont hiso m g]
 
-end HilbertRep
+private lemma star_Tg (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hiso : ∀ g, Isometry (ρ g)) (m : ℤ) (g : SL2) :
+    star (Tg ρ hcont hiso m g) = Tg ρ hcont hiso m g⁻¹ := by
+  apply ContinuousLinearMap.ext
+  intro u
+  apply ext_inner_right ℂ
+  intro v
+  change ⟪(ContinuousLinearMap.adjoint (Tg ρ hcont hiso m g)) u, v⟫_ℂ =
+    ⟪Tg ρ hcont hiso m g⁻¹ u, v⟫_ℂ
+  rw [ContinuousLinearMap.adjoint_inner_left]
+  change ⟪u.1, Pm ρ hcont hiso m (ρ g v.1)⟫_ℂ = ⟪Pm ρ hcont hiso m (ρ g⁻¹ u.1), v.1⟫_ℂ
+  rw [inner_Pm_right ρ hcont hiso m u.2, inner_Pm_left ρ hcont hiso m _ v.2]
+  have h1 := inner_rho_left ρ hiso g⁻¹ u.1 v.1
+  rw [inv_inv] at h1
+  exact h1.symm
 
-end OMA.P_mo_469330_R1_H3
+private lemma irred_Wm (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hirr : irreducible ρ) (hiso : ∀ g, Isometry (ρ g)) (m : ℤ)
+    (W : Submodule ℂ (Wm ρ m)) (hWclosed : IsClosed (W : Set (Wm ρ m)))
+    (hWinv : ∀ g : SL2, ∀ u ∈ W, Tg ρ hcont hiso m g u ∈ W) :
+    W = ⊥ ∨ W = ⊤ := by
+  have : CompleteSpace W := hWclosed.completeSpace_coe
+  by_cases hbot : W = ⊥
+  · exact Or.inl hbot
+  · right
+    rw [Submodule.eq_top_iff']
+    have hne : ∃ u : Wm ρ m, u ∈ W ∧ u ≠ 0 := by
+      by_contra h
+      push Not at h
+      apply hbot
+      ext u
+      simp only [Submodule.mem_bot]
+      exact ⟨h u, fun hu => hu ▸ W.zero_mem⟩
+    rcases hne with ⟨u₀, hu₀W, hu₀ne⟩
+    have hOrth : Wᗮ = ⊥ := by
+      rw [Submodule.eq_bot_iff]
+      intro v hv
+      have hperp_orbit : ∀ g : SL2, ⟪v.1, ρ g u₀.1⟫_ℂ = 0 := by
+        intro g
+        have h1 : ⟪v, Tg ρ hcont hiso m g u₀⟫_ℂ = 0 := by
+          have := (Submodule.mem_orthogonal W v).mp hv (Tg ρ hcont hiso m g u₀) (hWinv g u₀ hu₀W)
+          rw [← inner_conj_symm, this, map_zero]
+        change ⟪v.1, Pm ρ hcont hiso m (ρ g u₀.1)⟫_ℂ = 0 at h1
+        rwa [inner_Pm_right ρ hcont hiso m v.2] at h1
+      let U : Submodule ℂ H :=
+        (Submodule.span ℂ (Set.range fun g : SL2 => ρ g u₀.1)).topologicalClosure
+      have hUclosed : IsClosed (U : Set H) := Submodule.isClosed_topologicalClosure _
+      have hUinv : ∀ g : SL2, ∀ x ∈ U, ρ g x ∈ U := by
+        intro g
+        have hspan : Submodule.span ℂ (Set.range fun h : SL2 => ρ h u₀.1) ≤
+            U.comap (ρ g).toLinearMap := by
+          rw [Submodule.span_le]
+          rintro _ ⟨h, rfl⟩
+          change ρ g (ρ h u₀.1) ∈ U
+          rw [← rho_mul]
+          exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨g * h, rfl⟩)
+        have hcl : IsClosed ((U.comap (ρ g).toLinearMap : Submodule ℂ H) : Set H) :=
+          hUclosed.preimage (ρ g).continuous
+        have hle : U ≤ U.comap (ρ g).toLinearMap :=
+          Submodule.topologicalClosure_minimal _ hspan hcl
+        exact fun x hx => hle hx
+      have hUne : U ≠ ⊥ := by
+        intro hUbot
+        have hmem : u₀.1 ∈ U := by
+          have : u₀.1 = ρ 1 u₀.1 := (rho_one ρ u₀.1).symm
+          rw [this]
+          exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨1, rfl⟩)
+        rw [hUbot, Submodule.mem_bot] at hmem
+        exact hu₀ne (Subtype.ext hmem)
+      have hUtop : U = ⊤ := (hirr U hUclosed hUinv).resolve_left hUne
+      have hker : U ≤ (innerSL ℂ v.1).ker := by
+        apply Submodule.topologicalClosure_minimal
+        · rw [Submodule.span_le]
+          rintro _ ⟨g, rfl⟩
+          exact hperp_orbit g
+        · exact (innerSL ℂ v.1).isClosed_ker
+      have hv_mem : v.1 ∈ (innerSL ℂ v.1).ker := hker (hUtop.symm ▸ Submodule.mem_top)
+      have hv0 : ⟪v.1, v.1⟫_ℂ = 0 := hv_mem
+      exact Subtype.ext (inner_self_eq_zero.mp hv0)
+    intro x
+    have hxx : x ∈ Wᗮᗮ := by
+      rw [hOrth]
+      intro y hy
+      rw [Submodule.mem_bot] at hy
+      simp [hy]
+    rwa [Submodule.orthogonal_orthogonal] at hxx
+
+/-! ### Section 4: `cfc` bump-function Schur lemma on an abstract Hilbert space → `dim Wm ≤ 1` -/
+
+section AbstractSchur
+
+variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] [Nontrivial E]
+
+private lemma scalar_of_selfAdjoint_comm_gen
+    (F : SL2 → (E →L[ℂ] E))
+    (hirrE : ∀ W : Submodule ℂ E, IsClosed (W : Set E) →
+      (∀ g : SL2, ∀ u ∈ W, F g u ∈ W) → W = ⊥ ∨ W = ⊤)
+    (B : E →L[ℂ] E) (hsa : IsSelfAdjoint B)
+    (hcomm : ∀ g : SL2, Commute B (F g)) :
+    ∃ c : ℝ, B = algebraMap ℝ (E →L[ℂ] E) c := by
+  have hne : (spectrum ℝ B).Nonempty :=
+    ContinuousFunctionalCalculus.spectrum_nonempty B hsa
+  rcases hne with ⟨mu1, hmu1⟩
+  refine ⟨mu1, ?_⟩
+  have hsing : ∀ mu2 ∈ spectrum ℝ B, mu2 = mu1 := by
+    intro mu2 hmu2
+    by_contra hne12
+    set δ : ℝ := |mu2 - mu1| / 2
+    have hδ_def : δ = |mu2 - mu1| / 2 := rfl
+    have hδ : 0 < δ := by
+      have : 0 < |mu2 - mu1| := abs_pos.mpr (sub_ne_zero.mpr hne12)
+      linarith
+    let φ₁ : ℝ → ℝ := fun t => max 0 (1 - |t - mu1| / δ)
+    let φ₂ : ℝ → ℝ := fun t => max 0 (1 - |t - mu2| / δ)
+    have hc₁ : Continuous φ₁ := by fun_prop
+    have hc₂ : Continuous φ₂ := by fun_prop
+    have hφ₁_val : φ₁ mu1 = 1 := by simp [φ₁]
+    have hφ₂_val : φ₂ mu2 = 1 := by simp [φ₂]
+    have hprod0 : (fun t => φ₁ t * φ₂ t) = 0 := by
+      funext t
+      change max 0 (1 - |t - mu1| / δ) * max 0 (1 - |t - mu2| / δ) = 0
+      by_cases h1 : |t - mu1| < δ
+      · have h2 : δ ≤ |t - mu2| := by
+          have htri : |mu2 - mu1| ≤ |mu2 - t| + |t - mu1| := by
+            simpa [sub_add_sub_cancel] using abs_add_le (mu2 - t) (t - mu1)
+          rw [abs_sub_comm mu2 t] at htri
+          linarith
+        have hdiv : 1 ≤ |t - mu2| / δ := (one_le_div hδ).mpr h2
+        have hle : 1 - |t - mu2| / δ ≤ 0 := by linarith
+        simp [max_eq_left hle]
+      · push Not at h1
+        have hdiv : 1 ≤ |t - mu1| / δ := (one_le_div hδ).mpr h1
+        have hle : 1 - |t - mu1| / δ ≤ 0 := by linarith
+        simp [max_eq_left hle]
+    let Q₁ : E →L[ℂ] E := cfc φ₁ B
+    let Q₂ : E →L[ℂ] E := cfc φ₂ B
+    have hQ₁_ne : Q₁ ≠ 0 := by
+      intro h0
+      have hspec := cfc_map_spectrum φ₁ B hsa hc₁.continuousOn
+      rw [show cfc φ₁ B = Q₁ from rfl, h0, spectrum.zero_eq] at hspec
+      have hmem : (1 : ℝ) ∈ ({0} : Set ℝ) := by
+        rw [hspec]
+        exact ⟨mu1, hmu1, hφ₁_val⟩
+      simp at hmem
+    have hQ₂_ne : Q₂ ≠ 0 := by
+      intro h0
+      have hspec := cfc_map_spectrum φ₂ B hsa hc₂.continuousOn
+      rw [show cfc φ₂ B = Q₂ from rfl, h0, spectrum.zero_eq] at hspec
+      have hmem : (1 : ℝ) ∈ ({0} : Set ℝ) := by
+        rw [hspec]
+        exact ⟨mu2, hmu2, hφ₂_val⟩
+      simp at hmem
+    have hQ₁Q₂ : Q₁ * Q₂ = 0 := by
+      change cfc φ₁ B * cfc φ₂ B = 0
+      rw [← cfc_mul φ₁ φ₂ B hc₁.continuousOn hc₂.continuousOn, hprod0, cfc_zero]
+    have hQ₁_comm : ∀ g : SL2, Commute Q₁ (F g) := fun g =>
+      Commute.cfc (hcomm g) (by rw [hsa.star_eq]; exact hcomm g) φ₁
+    have hker_inv : ∀ g : SL2, ∀ u ∈ Q₁.ker, F g u ∈ Q₁.ker := by
+      intro g u hu
+      change Q₁ (F g u) = 0
+      have hcg := congrArg (fun T : E →L[ℂ] E => T u) (hQ₁_comm g)
+      change Q₁ (F g u) = F g (Q₁ u) at hcg
+      rw [hcg, show Q₁ u = 0 from hu, map_zero]
+    rcases hirrE Q₁.ker Q₁.isClosed_ker hker_inv with hbot | htop
+    · apply hQ₂_ne
+      apply ContinuousLinearMap.ext
+      intro x
+      have hmem : Q₂ x ∈ Q₁.ker := by
+        change Q₁ (Q₂ x) = 0
+        exact congrArg (fun T : E →L[ℂ] E => T x) hQ₁Q₂
+      rw [hbot, Submodule.mem_bot] at hmem
+      exact hmem
+    · apply hQ₁_ne
+      apply ContinuousLinearMap.ext
+      intro x
+      have hmem : x ∈ Q₁.ker := htop.symm ▸ Submodule.mem_top
+      exact hmem
+  have heq : Set.EqOn id (fun _ => mu1) (spectrum ℝ B) := fun t ht => hsing t ht
+  calc B = cfc id B := (cfc_id ℝ B hsa).symm
+    _ = cfc (fun _ => mu1) B := cfc_congr heq
+    _ = algebraMap ℝ (E →L[ℂ] E) mu1 := cfc_const mu1 B hsa
+
+private lemma eq_smul_one_gen
+    (F : SL2 → (E →L[ℂ] E))
+    (hirrE : ∀ W : Submodule ℂ E, IsClosed (W : Set E) →
+      (∀ g : SL2, ∀ u ∈ W, F g u ∈ W) → W = ⊥ ∨ W = ⊤)
+    (hcommF : ∀ g h : SL2, Commute (F g) (F h))
+    (hstarF : ∀ g : SL2, star (F g) = F g⁻¹)
+    (g : SL2) :
+    ∃ z : ℂ, F g = z • (1 : E →L[ℂ] E) := by
+  let T := F g
+  let T' := F g⁻¹
+  have hstarT : star T = T' := hstarF g
+  have hstarT' : star T' = T := by
+    simpa [T, T'] using hstarF g⁻¹
+  let S : E →L[ℂ] E := ((2 : ℂ)⁻¹) • (T + T')
+  let A : E →L[ℂ] E := (-(Complex.I / 2)) • (T - T')
+  have hS_sa : IsSelfAdjoint S := by
+    change star (((2 : ℂ)⁻¹) • (T + T')) = ((2 : ℂ)⁻¹) • (T + T')
+    rw [star_smul, star_add, hstarT, hstarT', add_comm T' T]
+    congr 1
+    simp
+  have hA_sa : IsSelfAdjoint A := by
+    change star ((-(Complex.I / 2)) • (T - T')) = (-(Complex.I / 2)) • (T - T')
+    rw [star_smul, star_sub, hstarT, hstarT']
+    rw [show star (-(Complex.I / 2)) = Complex.I / 2 by simp; ring]
+    rw [← neg_sub T T', smul_neg, neg_smul]
+  have hS_comm : ∀ h : SL2, Commute S (F h) := fun h => by
+    have c1 := hcommF g h
+    have c2 := hcommF g⁻¹ h
+    exact (c1.add_left c2).smul_left _
+  have hA_comm : ∀ h : SL2, Commute A (F h) := fun h => by
+    have c1 := hcommF g h
+    have c2 := hcommF g⁻¹ h
+    exact (c1.sub_left c2).smul_left _
+  obtain ⟨α, hα⟩ := scalar_of_selfAdjoint_comm_gen F hirrE S hS_sa hS_comm
+  obtain ⟨β, hβ⟩ := scalar_of_selfAdjoint_comm_gen F hirrE A hA_sa hA_comm
+  refine ⟨(α : ℂ) + Complex.I * (β : ℂ), ?_⟩
+  have hdecomp : T = S + Complex.I • A := by
+    apply ContinuousLinearMap.ext
+    intro x
+    change T x = (2 : ℂ)⁻¹ • (T x + T' x) + Complex.I • (-(Complex.I / 2)) • (T x - T' x)
+    rw [smul_smul]
+    have hcoeff : Complex.I * -(Complex.I / 2) = (2 : ℂ)⁻¹ := by
+      have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
+      linear_combination -(1 / 2 : ℂ) * hI
+    rw [hcoeff, smul_add, smul_sub]
+    have hhalf : (2 : ℂ)⁻¹ + (2 : ℂ)⁻¹ = 1 := by norm_num
+    calc T x = ((2 : ℂ)⁻¹ + (2 : ℂ)⁻¹) • T x := by rw [hhalf, one_smul]
+      _ = (2 : ℂ)⁻¹ • T x + (2 : ℂ)⁻¹ • T x := add_smul _ _ _
+      _ = (2 : ℂ)⁻¹ • T x + (2 : ℂ)⁻¹ • T' x + ((2 : ℂ)⁻¹ • T x - (2 : ℂ)⁻¹ • T' x) := by abel
+  change T = ((α : ℂ) + Complex.I * (β : ℂ)) • (1 : E →L[ℂ] E)
+  rw [hdecomp, hα, hβ]
+  apply ContinuousLinearMap.ext
+  intro x
+  simp [Algebra.algebraMap_eq_smul_one, Complex.coe_smul, add_smul, mul_smul]
+
+end AbstractSchur
+
+private lemma Tg_eq_smul_one
+    (hcont : Continuous fun p : SL2 × H => ρ p.1 p.2)
+    (hirr : irreducible ρ) (hiso : ∀ g, Isometry (ρ g)) (m : ℤ)
+    [Nontrivial (Wm ρ m)] (g : SL2) :
+    ∃ z : ℂ, Tg ρ hcont hiso m g = z • (1 : Wm ρ m →L[ℂ] Wm ρ m) :=
+  eq_smul_one_gen (E := Wm ρ m) (Tg ρ hcont hiso m)
+    (irred_Wm ρ hcont hirr hiso m) (Tg_mul_comm ρ hcont hiso m) (star_Tg ρ hcont hiso m) g
+
+end Rep
+
+end MO469330H3Proof
 
 theorem OMA.solution : OMA.R_mo_469330_R1.H3 := by
-  intro H _ _ _ ρ hc hirr hiso m _
+  intro H _ _ _ ρ hcont hirr hiso m _
   refine ⟨2, ?_⟩
-  rintro ⟨v, hv_li, hv_w⟩
-  let x : OMA.P_mo_469330_R1_H3.weightSubspace ρ m := ⟨v 0, hv_w 0⟩
-  let y : OMA.P_mo_469330_R1_H3.weightSubspace ρ m := ⟨v 1, hv_w 1⟩
-  have hx_ne : x ≠ 0 := by
-    intro hx0
-    exact hv_li.ne_zero (0 : Fin 2) (congrArg Subtype.val hx0)
-  have : Nontrivial (OMA.P_mo_469330_R1_H3.weightSubspace ρ m) := ⟨⟨x, 0, hx_ne⟩⟩
-  have : CompleteSpace (OMA.P_mo_469330_R1_H3.weightSubspace ρ m) :=
-    (OMA.P_mo_469330_R1_H3.weightSubspace_isClosed ρ m).completeSpace_coe
-  let L : Submodule ℂ (OMA.P_mo_469330_R1_H3.weightSubspace ρ m) := Submodule.span ℂ {x}
-  have : FiniteDimensional ℂ L :=
-    FiniteDimensional.span_of_finite ℂ (Set.finite_singleton x)
-  have hL_closed : IsClosed (L : Set (OMA.P_mo_469330_R1_H3.weightSubspace ρ m)) :=
+  rintro ⟨v, hv_li, hv_wt⟩
+  let u₀ : MO469330H3Proof.Wm ρ m := ⟨v 0, hv_wt 0⟩
+  let u₁ : MO469330H3Proof.Wm ρ m := ⟨v 1, hv_wt 1⟩
+  have hu₀_ne : u₀ ≠ 0 := fun h => hv_li.ne_zero 0 (congrArg Subtype.val h)
+  have : Nontrivial (MO469330H3Proof.Wm ρ m) := ⟨⟨u₀, 0, hu₀_ne⟩⟩
+  let L : Submodule ℂ (MO469330H3Proof.Wm ρ m) := Submodule.span ℂ {u₀}
+  have : CompleteSpace (MO469330H3Proof.Wm ρ m) :=
+    (MO469330H3Proof.isClosed_Wm ρ m).completeSpace_coe
+  have hLclosed : IsClosed (L : Set (MO469330H3Proof.Wm ρ m)) :=
     L.closed_of_finiteDimensional
-  have hL_ne : L ≠ ⊥ := by
+  have hLinv : ∀ g : OMA.S_mo_469330.SL2, ∀ u ∈ L,
+      MO469330H3Proof.Tg ρ hcont hiso m g u ∈ L := by
+    intro g u hu
+    obtain ⟨z, hz⟩ := MO469330H3Proof.Tg_eq_smul_one ρ hcont hirr hiso m g
+    rw [hz]
+    exact L.smul_mem z hu
+  have hLne : L ≠ ⊥ := by
     intro hbot
-    have hx_mem : x ∈ L := Submodule.subset_span (Set.mem_singleton x)
-    rw [hbot, Submodule.mem_bot] at hx_mem
-    exact hx_ne hx_mem
-  have hL_inv : ∀ g : OMA.S_mo_469330.SL2, ∀ w ∈ L,
-      OMA.P_mo_469330_R1_H3.compOp ρ hc hiso m g w ∈ L := by
-    intro g w hw
-    obtain ⟨μ, hμ⟩ := OMA.P_mo_469330_R1_H3.compOp_eq_scalar ρ hc hirr hiso m g
-    rw [hμ]
-    simpa using L.smul_mem μ hw
-  have hL_top : L = ⊤ :=
-    OMA.P_mo_469330_R1_H3.compOp_irreducible ρ hc hirr hiso m L hL_closed hL_ne hL_inv
-  have hy_mem : y ∈ Submodule.span ℂ {x} := by
-    change y ∈ L
-    rw [hL_top]
-    exact Submodule.mem_top
-  obtain ⟨c, hc_eq⟩ := Submodule.mem_span_singleton.mp hy_mem
-  have hv_eq : c • v 0 = v 1 := congrArg Subtype.val hc_eq
-  have hsum : (∑ i : Fin 2, (![c, (-1 : ℂ)] i) • v i) = 0 := by
+    have hmem : u₀ ∈ L := Submodule.subset_span (Set.mem_singleton u₀)
+    rw [hbot, Submodule.mem_bot] at hmem
+    exact hu₀_ne hmem
+  have hLtop : L = ⊤ :=
+    (MO469330H3Proof.irred_Wm ρ hcont hirr hiso m L hLclosed hLinv).resolve_left hLne
+  have hu₁_mem : u₁ ∈ L := hLtop.symm ▸ Submodule.mem_top
+  rw [Submodule.mem_span_singleton] at hu₁_mem
+  rcases hu₁_mem with ⟨c, hc⟩
+  have hval : c • v 0 = v 1 := congrArg Subtype.val hc
+  have hlin : ∑ i : Fin 2, (![c, -1] i) • v i = 0 := by
     rw [Fin.sum_univ_two]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      neg_one_smul, hv_eq, add_neg_cancel]
-  have hcoeff := Fintype.linearIndependent_iff.mp hv_li ![c, (-1 : ℂ)] hsum (1 : Fin 2)
-  simp only [Matrix.cons_val_one, Matrix.cons_val_fin_one] at hcoeff
-  norm_num at hcoeff
+    simp [hval]
+  have hzero := Fintype.linearIndependent_iff.mp hv_li ![c, -1] hlin 1
+  simp at hzero
