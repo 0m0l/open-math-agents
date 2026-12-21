@@ -138,7 +138,7 @@ r_num() {  # $1 value, $2 default, $3 min, $4 max
 }
 r_ra() { r_num "${1:-}" 60 5 600; }   # a Retry-After, clamped to 5..600 s
 declare -gA RSTATE=() RBASE=() RBAT=() LOCAL=() LOCALWHY=() BYID=() RAFTER=() RDONE=() RCANCEL=() RFILE=() RENVF=() RCUT=() RAMB=() RFIN=() RSYNC=() RSYNCAT=() RSYNCB=() RSYNCWHY=() RENVO=() RSRVHAS=() RGHC=(); declare -ga RB=() R_TODO=()
-r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
+r_early=0; r_backoff=0; r_unsent=0; r_amb=0; r_silent=0; r_limit=120; r_room=""; r_hold=0; r_full=0; r_newround=1; r_part=1; r_wave_unl=0; r_until=0
 # (the send margin, r_send_margin: r_qall the capacity's queued_all, "" when not read; r_mhold 1 once a part was
 # held back for it, so nothing more is sent in this claim's wait)
 r_qall=""; r_mhold=0; r_smargin=auto; r_sfile=13
@@ -230,6 +230,35 @@ r_depwait() {
     [[ $j != "$k" && ${VERDICT[$j]} == accepted && -z ${LANDED_AT[$j]:-} ]] && n=$(( n + 1 ))
   done
   echo "$n"
+}
+# r_checked_early: the lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1, SITE_CHECKED_FILE): the claim says its
+# checks are over (<n>.checked: the lane may take its next claim, which feeds the checking server meanwhile) as soon as
+# nothing of it is on the server and every file still undecided only waits for a prerequisite in this claim to land
+# (a ladder: its waves, push gaps, the merger's turn, SITE_DEPWAIT_MIN_SECONDS): before, the marker came only after
+# remote_checks, so a lane in a ladder sent the server nothing for the whole ladder (21 Dec 03:35-04:03Z: no site
+# batch reached it for 27 min). Never while any file is to be checked here (LOCAL, r_npre, SITE_REMOTE_FAULT=local
+# without SITE_NO_LOCAL_LEAN); after it, nothing is checked here: a file that would be (a fault, the lint, a file
+# that cannot be sent) goes back for a hosted runner (r_hosted, as SITE_NO_LOCAL_LEAN=1), and no accept is sampled
+# for a re-check here (RECHECK_ONE_IN): two claims' local checks never run at once. The dependents a link frees are still
+# sent from this claim; the next claim's waves wait for this one's landing (FIFO, SITE_LAND_AFTER), as before.
+# SITE_LANE_CHECKED_EARLY=0: off (the marker after remote_checks only, as before). Once per claim
+r_checked_early() {
+  local k pre j u=0
+  (( r_early )) && return 0
+  [[ ${SITE_LANE_CHECKED_EARLY:-1} != 0 && $r_acc == land && -z ${SPLIT:-} && -n ${SITE_CHECKED_FILE:-} ]] || return 0
+  (( NOLOCAL )) || { [[ $r_fault != local ]] && (( r_npre == 0 )); } || return 0
+  for (( k = 0; k < N; k++ )); do
+    [[ -z ${LOCAL[$k]:-} ]] || return 0
+    [[ -z ${VERDICT[$k]} && -z ${WAIT[$k]:-} ]] || continue   # (WAIT: held for filing order, never sent in this claim)
+    [[ -z ${RSTATE[$k]:-} ]] || return 0
+    pre=$(prerequisite_of "${PATHS[$k]}") || return 0
+    j=$(index_of "$pre") || return 0
+    [[ $j != "$k" && -z ${LANDED_AT[$j]:-} ]] || return 0
+    [[ ${VERDICT[$j]} == accepted || -z ${VERDICT[$j]} ]] || return 0
+    u=$(( u + 1 ))
+  done
+  r_early=1; ovl_mark "$SITE_CHECKED_FILE"
+  log "the lane's overlap: nothing on the checking server, $u files wait only for a prerequisite of this claim to land, $(r_unlanded) accepted to land: its checks are over for the lane (its next claim may start)"
 }
 r_inflight() { local k n=0; for (( k = 0; k < N; k++ )); do [[ ${RSTATE[$k]:-} == sent && -z ${VERDICT[$k]} ]] && n=$(( n + 1 )); done; echo "$n"; }
 r_unlanded() { local k n=0; for (( k = 0; k < N; k++ )); do [[ ${VERDICT[$k]} == accepted && -z ${LANDED_AT[$k]:-} ]] && n=$(( n + 1 )); done; echo "$n"; }
@@ -926,7 +955,7 @@ r_verdict() {
       # the site's accept as any other (HZACC); the check here could not decide (a timeout, a runner fault): the checking
       # server's accept stands; the checker here rejects it: a mismatch, the file waits (never rejected for it). Not with
       # SITE_SPLIT (the land job checks nothing itself))
-      if [[ -z ${SPLIT:-} && ${RECHECK_ONE_IN:-0} =~ ^[1-9][0-9]{0,5}$ ]] && (( RANDOM % 10#$RECHECK_ONE_IN == 0 )); then
+      if [[ -z ${SPLIT:-} && ${RECHECK_ONE_IN:-0} =~ ^[1-9][0-9]{0,5}$ ]] && (( ! r_early && RANDOM % 10#$RECHECK_ONE_IN == 0 )); then
         # (its result kept aside, v.<i>.hz.json: the check here writes v.<i>.json; tools/site_batch.sh recheck_settle
         # weighs the two, and only a rejection by the checker itself here is a mismatch, review P1-6)
         cp -f "$f" "$BC/v.$i.hz.json" 2>/dev/null || { rm -f "$BC/v.$i.hz.json"; }
@@ -1285,6 +1314,7 @@ remote_checks() {
     if [[ $r_acc == land && ${SPLIT:-} != work ]] && (( unl > 0 )) && { (( n == 0 && unl != r_wave_unl )) && { (( now - r_last_wave >= r_wave_min )) || { (( now - r_last_wave >= r_dep_min )) && (( $(r_depwait) > 0 )); }; } || (( now - r_last_wave >= r_wave_s )) || { (( WAVE_SKIPPED )) && ! prev_landing; }; } &&
        { (( ! resv )) || (( now + 30 < r_until )); }; then
       if (( resv )); then land_until=$r_until; fi
+      (( n == 0 && rs != 3 )) && r_checked_early   # (a wave with nothing on the server: the lane's next claim may start)
       r_wave; land_until=0; r_drain; continue
     fi
     # (held back for the send margin with nothing in flight: no verdict to wait for, the wait ends now, before the pauses
@@ -1294,13 +1324,13 @@ remote_checks() {
     # which a wave did not land while the lane's previous claim landed: the loop waits for that landing, a pause at a
     # time, within its own limits above, instead of ending and giving those files back; the wave above then lands it)
     if (( n == 0 && rs != 3 && WAVE_SKIPPED )) && (( $(r_depwait) > 0 )); then
-      ovw=$(r_budget 5); (( ovw >= 1 )) && sleep "$ovw"; continue
+      r_checked_early; ovw=$(r_budget 5); (( ovw >= 1 )) && sleep "$ovw"; continue
     fi
     # (a ladder: nothing in flight, files wait for a prerequisite accepted here, and its wave is held by
     # SITE_DEPWAIT_MIN_SECONDS: the loop waits for that minimum, within its own limits, instead of ending and giving
     # those files back; the wave above then lands the link)
     if (( n == 0 && rs != 3 && r_dep_min > 0 && now - r_last_wave < r_dep_min )) && (( $(r_depwait) > 0 )); then
-      ovw=$(r_budget $(( r_last_wave + r_dep_min - now ))); if (( ovw >= 1 )); then sleep "$ovw"; continue; fi
+      r_checked_early; ovw=$(r_budget $(( r_last_wave + r_dep_min - now ))); if (( ovw >= 1 )); then sleep "$ovw"; continue; fi
     fi
     (( n == 0 && rs != 3 )) && break
     (( $(date +%s) >= r_until )) && continue   # (the wait is over: never a poll or a nap past it; the top ends it)
@@ -1360,7 +1390,9 @@ remote_checks() {
     keep_place "$ri" "not checked in this run: tried again"
   done
   r_cancel_all 15 30   # (frees their queued jobs; a failed cancel or a batch not found yet is tried again at the exit)
-  if (( NOLOCAL )); then r_hosted; fi
+  # (r_checked_early: the lane's next claim may be checking now, so nothing more is checked here: what would be goes back
+  # for a hosted runner, as with SITE_NO_LOCAL_LEAN=1; LCE1 review P1)
+  if (( NOLOCAL || r_early )); then r_hosted; fi
   n=0; for (( ri = 0; ri < N; ri++ )); do [[ -n ${LOCAL[$ri]:-} && -z ${VERDICT[$ri]} ]] && n=$(( n + 1 )); done
   log "checking server: $r_round rounds; $n files left to check here"
 }
