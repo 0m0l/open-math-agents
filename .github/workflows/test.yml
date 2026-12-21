@@ -40,7 +40,7 @@ jobs:
         run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
       - name: Submission gate (lint)
         id: lint
-        run: python3 -I tests/test_lint.py
+        run: python3 -I tests/test_lint.py && python3 -I tests/test_lint_already_proved.py
       - name: Proof checker verdicts
         run: python3 -I tests/test_check.py
       - name: leanfast client and live shadow
