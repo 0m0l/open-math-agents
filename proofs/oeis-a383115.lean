@@ -34,7 +34,7 @@ private lemma le_lo {m d : ℕ} (hm : 0 < m) (hd : d ∣ m) (hsq : d * d ≤ m) 
   exact le_sup (f := id) hmem
 
 private lemma lo_mul_hi {m : ℕ} (hm : 0 < m) : lo m * hi m = m :=
-  Nat.mul_div_cancel' (lo_dvd hm)
+  Nat.Nat.mul_div_cancel' (lo_dvd hm)
 
 private lemma sum_a_eq_card (N : ℕ) :
     ∑ n ∈ Icc 1 N, a n =
@@ -124,7 +124,7 @@ private lemma card_upper_bound (N : ℕ) :
       have hk_le : k ≤ sqrt N := by
         apply Nat.le_sqrt.mpr
         have hmul : k ^ 2 * (k + 1) ^ 2 ≤ m := by
-          calc k ^ 2 * (k + 1) ^ 2 ≤ lo m * hi m := mul_le_mul hd1 he1
+          calc k ^ 2 * (k + 1) ^ 2 ≤ lo m * hi m := Nat.mul_le_mul hd1 he1
             _ = m := lo_mul_hi hmpos
         have hk4 : k ^ 2 * k ^ 2 < (N + 1) ^ 2 := by nlinarith
         nlinarith
@@ -186,8 +186,8 @@ private lemma card_Bad_le {k : ℕ} (hk : 10 ≤ k) :
     have hg_pos : 0 < g := gcd_pos_of_pos_left d' hd_pos
     set u := d / g
     set v := d' / g
-    have hgu : g * u = d := Nat.mul_div_cancel' (gcd_dvd_left d d')
-    have hgv : g * v = d' := Nat.mul_div_cancel' (gcd_dvd_right d d')
+    have hgu : g * u = d := Nat.mul_div_cancel' (Nat.gcd_dvd_left d d')
+    have hgv : g * v = d' := Nat.mul_div_cancel' (Nat.gcd_dvd_right d d')
     have hcop : Coprime u v := coprime_div_gcd_div_gcd hg_pos
     have hu_pos : 0 < u := by nlinarith only [hd_pos, hgu]
     have huv : u < v := by nlinarith only [hgu, hgv, hd_lt_lo]
@@ -196,10 +196,10 @@ private lemma card_Bad_le {k : ℕ} (hk : 10 ≤ k) :
       have : g * v ∣ g * (u * e) := by
         rw [hgv, ← mul_assoc, hgu]
         exact hd'_dvd
-      exact (mul_dvd_mul_iff_left hg_pos).mp this
+      exact (Nat.mul_dvd_mul_iff_left hg_pos).mp this
     have hv_dvd_e : v ∣ e := hcop.symm.dvd_of_dvd_mul_left hv_dvd_ue
     set w := e / v
-    have hvw : v * w = e := mul_div_cancel' hv_dvd_e
+    have hvw : v * w = e := Nat.mul_div_cancel' hv_dvd_e
     have hw_pos : 0 < w := by nlinarith only [he_pos, hvw]
     have hgv_le_uw : g * v ≤ u * w := by
       have : (g * v) * (g * v) ≤ (g * v) * (u * w) := by
@@ -228,7 +228,7 @@ private lemma card_Bad_le {k : ℕ} (hk : 10 ≤ k) :
       have h2 : w < g + 50 := by nlinarith only [h1, hk]
       omega
     have hq_u_le : k ^ 2 / g ≤ u := by
-      calc k ^ 2 / g ≤ (g * u) / g := div_le_div_right (by omega)
+      calc k ^ 2 / g ≤ (g * u) / g := Nat.div_le_div_right (by omega)
         _ = u := mul_div_right u hg_pos
     have hdu_lt : u - k ^ 2 / g < 12 := by
       have hrem : k ^ 2 < g * (k ^ 2 / g + 1) := by
@@ -239,7 +239,7 @@ private lemma card_Bad_le {k : ℕ} (hk : 10 ≤ k) :
       have hlt2 : u < k ^ 2 / g + 12 := by nlinarith only [hlt, hg_pos]
       omega
     have hq_v_le : (k + 1) ^ 2 / w ≤ v := by
-      calc (k + 1) ^ 2 / w ≤ (w * v) / w := div_le_div_right (by nlinarith only [he1, hvw])
+      calc (k + 1) ^ 2 / w ≤ (w * v) / w := Nat.div_le_div_right (by nlinarith only [he1, hvw])
         _ = v := mul_div_right v hw_pos
     have hdv_lt : v - (k + 1) ^ 2 / w < 13 := by
       have hrem : (k + 1) ^ 2 < w * ((k + 1) ^ 2 / w + 1) := by
@@ -312,7 +312,7 @@ private lemma card_lower_bound (N : ℕ) :
     have hd1_eq : d₁ = d₂ := by
       rw [← hlo1, heq, hlo2]
     have hd1_pos : 0 < d₁ := by nlinarith only [hk1, hd1]
-    have he1_eq : e₁ = e₂ := Nat.eq_of_mul_eq_mul_left hd1_pos (by simpa [hd1_eq] using heq)
+    have he1_eq : e₁ = e₂ := Nat.Nat.eq_of_mul_eq_mul_left hd1_pos (by simpa [hd1_eq] using heq)
     exact Prod.ext hd1_eq he1_eq
 
 private lemma rpow_three_halves_eq_sqrt_cube (N : ℕ) :
