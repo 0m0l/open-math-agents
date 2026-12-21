@@ -91,7 +91,7 @@ jobs:
       - name: Site submissions, step 3 (the merger yields to earlier site receipts; switch .github/merger-site-yield)
         run: python3 -I tests/test_site_receipt_yield.py && bash tests/test_merger_site_hold.sh
       - name: Merger one-file rule from the head before the merge ref, merge API tried twice, intake-batch reviews
-        run: python3 -I tests/test_verdict_head_route.py
+        run: python3 -I tests/test_verdict_head_route.py && bash tests/test_merger_api_merge.sh
       - name: GitHub read retries and gone-PR detection
         run: bash tests/test_gh_get.sh && bash tests/test_merger_gone.sh
       - name: Trusted review queue
