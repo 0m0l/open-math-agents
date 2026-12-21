@@ -42,7 +42,7 @@ private lemma fact_sq_mul_choose (n m : ℕ) :
       rcases lt_or_ge n (m + 1) with h | h
       · rw [choose_eq_zero_of_lt (show n < m + 1 + 1 by omega), choose_eq_zero_of_lt h]
         simp
-      · have hc := congrArg (cast (R := ℤ)) (choose_succ_right_eq n (m + 1))
+      · have hc := congrArg (Nat.cast (R := ℤ)) (choose_succ_right_eq n (m + 1))
         rw [cast_mul, cast_mul, cast_sub h] at hc
         push_cast at hc
         linear_combination hc
@@ -51,7 +51,7 @@ private lemma fact_sq_mul_choose (n m : ℕ) :
       have hn : (n + (m + 1) + 1) * (n + (m + 1)).choose (m + 1) =
           (n + (m + 1 + 1)).choose (m + 1 + 1) * (m + 1 + 1) :=
         add_one_mul_choose_eq (n + (m + 1)) (m + 1)
-      have hc := congrArg (cast (R := ℤ)) hn
+      have hc := congrArg (Nat.cast (R := ℤ)) hn
       push_cast at hc
       linear_combination -hc
     rw [prod_range_succ, factorial_succ (m + 1)]
@@ -256,7 +256,7 @@ private lemma two_mul_sum_inv_cube {p : ℕ} (hp : p.Prime) :
       exact ⟨p - k, by simp only [mem_coe, mem_Icc]; omega, by dsimp only; omega⟩
     · intro k hk
       simp only [mem_Icc] at hk
-      rw [sub_sub_self (by omega)]
+      rw [Nat.sub_sub_self (by omega)]
   have hterm : ∀ k ∈ Icc 1 (p - 1),
       ((k : ZMod (p ^ 2))⁻¹) ^ 3 + (((p - k : ℕ) : ZMod (p ^ 2))⁻¹) ^ 3 =
         -(3 * ((p : ZMod (p ^ 2)) * ((k : ZMod (p ^ 2))⁻¹) ^ 4)) := by
@@ -335,7 +335,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a357511.main := by
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ, ∀ k ∈ Icc 1 (p - 1), k * c k = (p - 1).factorial :=
     ⟨fun k => (p - 1).factorial / k, fun k hk => by
       simp only [mem_Icc] at hk
-      exact Nat.mul_div_cancel' (dvd_factorial (by omega) hk.2)⟩
+      exact Nat.Nat.mul_div_cancel' (dvd_factorial (by omega) hk.2)⟩
   -- `p^2` divides `sum c_k * b_k^2`
   have hS : ((p : ℤ) ^ 2) ∣ ∑ k ∈ Icc 1 (p - 1), (c k : ℤ) * (b k) ^ 2 := by
     have hz := sum_zmod_zero hp hp7 b (fun k hk => by
