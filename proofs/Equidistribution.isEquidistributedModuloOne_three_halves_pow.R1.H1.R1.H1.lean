@@ -18,15 +18,15 @@ theorem OMA.solution :
   refine ⟨max N₀ 1, fun N hN => ?_⟩
   obtain ⟨hC, hS⟩ := hN₀ N (le_of_max_le_left hN)
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast le_of_max_le_right hN
-  set C := ∑ m ∈ Finset.range N, Real.cos (2 * pi * (h : ℝ) * (3 / 2 : ℝ) ^ m)
-  set S := ∑ m ∈ Finset.range N, Real.sin (2 * pi * (h : ℝ) * (3 / 2 : ℝ) ^ m)
+  set C := ∑ m ∈ Finset.range N, Real.cos (2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m)
+  set S := ∑ m ∈ Finset.range N, Real.sin (2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m)
   have hsum : (∑ m ∈ Finset.range N,
-      Complex.exp (2 * pi * I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ)))
+      Complex.exp (2 * Real.pi * I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ)))
       = (C : ℂ) + (S : ℂ) * I := by
     simp only [C, S, ofReal_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun m _ => ?_
-    have : (2 * pi * I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ))
-        = ((2 * pi * (h : ℝ) * (3 / 2 : ℝ) ^ m : ℝ) : ℂ) * I := by
+    have : (2 * Real.pi * I * (h : ℂ) * (((3 / 2 : ℝ) ^ m : ℝ) : ℂ))
+        = ((2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m : ℝ) : ℂ) * I := by
       push_cast; ring
     rw [this, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   rw [dist_zero_right, hsum, norm_div, norm_natCast,
