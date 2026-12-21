@@ -95,7 +95,7 @@ private lemma endpoint_deriv {n : ℕ} [Nonempty (Fin n)] {T : ℝ} (hT : 0 < T)
         exact intervalIntegral.integral_add (hk p v) (hk p w)
       map_smul' := by
         intro r v
-        simp only [RingHom.id_apply, kernel, controlValue, smul_apply,
+        simp only [RingHom.id_apply, kernel, controlValue, ContinuousMap.smul_apply,
           smul_eq_mul, mul_smul]
         rw [intervalIntegral.integral_smul] }
   have hL (v : Controls T) : ‖L v‖ ≤ (‖B‖ * T) * ‖v‖ := by
@@ -230,9 +230,9 @@ private lemma choose_annihilator {n : ℕ} (hn : 3 ≤ n) (H B : M n)
     · ext a b
       by_cases hab : a = b
       · subst b
-        simp only [star_apply, neg_apply, diagonal_apply_eq, d, e]
+        simp only [Matrix.star_apply, Matrix.neg_apply, diagonal_apply_eq, d, e]
         split_ifs <;> simp [star_def]
-      · simp [star_apply, diagonal_apply_ne, hab, Ne.symm hab]
+      · simp [Matrix.star_apply, diagonal_apply_ne, hab, Ne.symm hab]
     · rw [trace_diagonal]
       simp [d, e, sum_sub_distrib]
   have hconj (Y : M n) (hy : IsSu Y) : IsSu (E Y) := by
