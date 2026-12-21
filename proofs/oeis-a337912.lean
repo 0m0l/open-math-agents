@@ -222,7 +222,7 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       · intro i hi; rw [mem_range] at hi
         rw [show K - (K - 3 + i) = 3 - i by omega, show K - (3 - i) = K - 3 + i by omega]
     rw [hsub, sum_range_succ, sum_range_succ, sum_range_succ, sum_range_one]
-    simp only [coeff_one_add_2X_pow, sub_zero, ↓reduceIte,
+    simp only [coeff_one_add_2X_pow, ↓reduceIte,
       show (1 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega,
       show (3 : ℕ) ≠ 0 by omega, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega]
     -- Reduce every term via periodic mod-16 shift on K!
@@ -551,12 +551,16 @@ lemma solution : type_of% @OMA.S_oeis_a337912.main := by
         rw [h0a, h0b, add_zero, add_zero] at h1
         have h1a : coeff k (X ^ 1 * a16 ^ (1 * (1 - 1) / 2) +
             (-X) ^ 1 * a16 ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) a16 := by
-          norm_num [map_add, neg_mul, map_neg, pow_one]
+          norm_num [map_add, neg_mul, map_neg]
           simp only [coeff_X, show k ≠ 1 by omega, ↓reduceIte, zero_add]
+          rw [← pow_one (X : PS), coeff_X_pow_mul',
+              if_pos (by omega), show k - 1 = m' + 1 by omega]
         have h1b : coeff k (X ^ 1 * A0 ^ (1 * (1 - 1) / 2) +
             (-X) ^ 1 * A0 ^ (1 * (1 + 1) / 2)) = -coeff (m' + 1) A0 := by
-          norm_num [map_add, neg_mul, map_neg, pow_one]
+          norm_num [map_add, neg_mul, map_neg]
           simp only [coeff_X, show k ≠ 1 by omega, ↓reduceIte, zero_add]
+          rw [← pow_one (X : PS), coeff_X_pow_mul',
+              if_pos (by omega), show k - 1 = m' + 1 by omega]
         rw [h1a, h1b] at h1
         exact neg_inj.mp (add_left_cancel h1)
   constructor
