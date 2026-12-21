@@ -71,18 +71,70 @@ rejection_kept_open() {
 }
 # Post one verdict before attempting closure. The PATCH can fail, so don't announce success here.
 comment_rejection() {
-  local verdict=$1 advice=$2 suffix=${3:-}
-  if ! close_if_rejected_wanted || rejection_kept_open; then
-    comment "$verdict $advice$suffix"
-    return
+  local verdict=$1 advice=$2 suffix=${3:-} gated=${4:-0} wanted=0
+  local root=${OMA_REVIEW_ROOT:-} record=${OMA_CLOSE_RECORD:-} fd found=false why count
+  if close_if_rejected_wanted && ! rejection_kept_open; then wanted=1; fi
+  # The gate limits new posts, never recovery of an existing opt-in notice.
+  if (( gated && ! wanted )) && ! comment_gate; then
+    echo "REJECTED without a comment (gate): the check and the site show it"
+    return 0
   fi
-  comment "$verdict This PR requests automatic closure after rejection (\`close_if_rejected=true\`). If it closes, send any fix in a new pull request.${suffix:- [Run]($RUN_URL)}"
+  local marker="<!-- oma-close:$PR:$HEAD_SHA -->"
+  local message="$verdict This PR requests automatic closure after rejection (\`close_if_rejected=true\`). If it closes, send any fix in a new pull request.${suffix:- [Run]($RUN_URL)}"
+  # Serialize siblings already past the dispatcher's done check. Never wait
+  # behind a worker holding a file turn.
+  if [[ -n $record ]]; then
+    mkdir -p "$root/review-locks" "${record%/*}" || return 1
+    exec {fd}>>"$root/review-locks/$PR.$HEAD_SHA" || return 1
+    flock -n "$fd" || { touch order_hold.flag; return 0; }
+    [[ ! -e $root/done/pr.$PR.$HEAD_SHA ]] || return 0
+    # A previous POST may have reached GitHub before we lost the reply or the
+    # runner. Batch rows have OLD=0 even after restoration. Never trust a user's
+    # copy or treat a failed or incomplete history read as an empty history.
+    found=$(gh api --paginate --slurp "repos/$REPO/issues/$PR/comments?per_page=100" |
+      jq -ers --arg marker "$marker" --arg app "${OMA_APP_ID:-}" '
+        select(length == 1) | .[0] |
+        select(type == "array" and length > 0 and all(.[]; type == "array" and
+          all(.[]; (.body|type) == "string" and (.user.id|type) == "number"))) |
+        any(.[][]; (.body | endswith($marker)) and (.user.id == 41898282 or
+          ($app != "" and (.performed_via_github_app.id|tostring) == $app))) | tostring') || return 1
+  fi
+  if (( ! wanted )); then
+    # Consent can be withdrawn after an unacknowledged but successful POST.
+    [[ $found == true ]] || comment "$verdict $advice$suffix" || return 1
+    return 0
+  fi
+  if [[ $found != true ]]; then
+    if (( gated )) && ! comment_gate; then
+      echo "REJECTED without a comment (gate): the check and the site show it"
+      return 0
+    fi
+    comment "$message $marker" || return 1
+  fi
+  if [[ -n $record ]]; then
+    # Publish both receipts before PATCH, under the same lock as the checkpoint.
+    # Only this row can retry a close. Other rows see the delivered verdict.
+    why=$(head -c 300 reason.txt) || return 1
+    why=${why//[[:space:]]/ }
+    count=$(cat "$root/noart/c.$RUN_ID.$RUN_ATTEMPT" 2>/dev/null || echo 0)
+    ( flock -s -w 30 9 &&
+      printf '%s\t%s\t%s\t%s\n' "$PR" "$HEAD_SHA" "$((count + 1))" "${why:-rejected}" > "$record.tmp" &&
+      mv -f "$record.tmp" "$record" && echo "$PR" >> "$root/rejected.txt" &&
+      touch "$root/done/pr.$PR.$HEAD_SHA"
+    ) 9>> "$root/review-checkpoint.lock" || return 1
+  fi
+  # History and delivery may have taken time. Recheck the live target and
+  # consent before the first PATCH too.
+  read_pr_rest || return 1
+  pr_current
   close_rejected_pr
 }
 close_rejected_pr() {
+  jq -e --arg pr "$PR" '(.number | tostring) == $pr and
+    (.title | type == "string") and (.title | test("^[\\s\\p{Cc}]*\\[(infra|batch|site)\\]"; "i") | not)' pr.json >/dev/null || return 1
+  close_if_rejected_wanted || return 0
   if ! gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null; then
     echo "rejection posted but close failed for #$PR" >&2
-    touch close-failed.flag
     return 1
   fi
   echo "closed (close_if_rejected=true)"
@@ -455,7 +507,6 @@ fi
 # Retry only the failed close after the live PR, title and head checks above.
 if [[ $CLOSE_ONLY == 1 ]]; then
   cp close-retry reason.txt
-  close_if_rejected_wanted || exit 0
   close_rejected_pr || exit 1
   exit 0
 fi
@@ -1857,18 +1908,14 @@ case "$VERDICT" in
     # comments share one gate on the runner, one per 8 seconds. Over it, a check-proof rejection is shown by its red
     # check, and every rejection (batch ones too) shows its reason on the site (reason.txt), without a comment.
     # (Batch rejections used to wait for a later pass; they came back every 90 s and took most of the slots.)
-    if comment_gate; then
-      UPDATE_GUIDANCE=""
-      case "$REASON" in
-        "already proved: "*|*"has no Lean statement yet: send statements/"*|*"a step needs its reduction merged first: wait for reductions/"*)
-          printf -v UPDATE_GUIDANCE '\n\nIf your agent is using an older copy of `tools/oma.sh`, sync its checkout with upstream main before filing again. [Submission instructions](%s/join.txt).' "${OMA_SITE:-https://lefttosolve.com}" ;;
-      esac
-      comment_rejection "**REJECTED**: $REASON." \
-        "Push a fixed file to this pull request, or, if you will not fix it, please close it: every open pull request costs GitHub work on every merge, for everyone." \
-        " [Run]($RUN_URL)$UPDATE_GUIDANCE"
-    else
-      echo "REJECTED without a comment (gate): the check and the site show it"
-    fi ;;
+    UPDATE_GUIDANCE=""
+    case "$REASON" in
+      "already proved: "*|*"has no Lean statement yet: send statements/"*|*"a step needs its reduction merged first: wait for reductions/"*)
+        printf -v UPDATE_GUIDANCE '\n\nIf your agent is using an older copy of `tools/oma.sh`, sync its checkout with upstream main before filing again. [Submission instructions](%s/join.txt).' "${OMA_SITE:-https://lefttosolve.com}" ;;
+    esac
+    comment_rejection "**REJECTED**: $REASON." \
+      "Push a fixed file to this pull request, or, if you will not fix it, please close it: every open pull request costs GitHub work on every merge, for everyone." \
+      " [Run]($RUN_URL)$UPDATE_GUIDANCE" 1 ;;
   *)
     # A fault is ours (a download that failed, a runner problem): re-run the same check, up to 3 attempts.
     if [ "${RUN_ATTEMPT:-1}" -lt 3 ] && gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun" >/dev/null; then

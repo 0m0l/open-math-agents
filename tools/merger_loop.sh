@@ -1264,7 +1264,7 @@ tracked_credit_intent() {
 # The ordinary watch list can rediscover a run, but cannot restore its
 # exact intent after ordered cleanup. Keep it through existing waits.
 keep_tracked_review() {
-  if tracked_credit_intent || [[ -s ${close_retry:-} ]]; then ORDER_RETRY=1; fi
+  if tracked_credit_intent || [[ -e ${close_retry:-} ]]; then ORDER_RETRY=1; fi
 }
 # If an artifact limit or another verdict would retire an exact OPEN
 # intent, allow one more check on this runner's saved-row retry cadence.
@@ -1328,7 +1328,12 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     local record
     record=$(python3 -I "$B/tools/merger_turn.py" read-close "$close_retry") || return 1
     IFS=$'\t' read -r close_pr close_head close_count why <<< "$record"
-    if [[ $record == invalid || $close_head != "$SHA" ]]; then
+    # A head can be shared by multiple PRs. Never take the target from a saved record alone.
+    if [[ $record == invalid || $close_head != "$SHA" ]] ||
+       ! { [[ $MODE == batch && $ATT == 3 && $TITLE == "batch #$close_pr" ]] &&
+             canonical_batch_identity "$ID" "$SHA" "$URL" "$TITLE" ||
+           [[ $MODE =~ ^(new|remerge)?$ && $ID =~ ^[1-9][0-9]*$ && $ATT =~ ^[1-9][0-9]*$ &&
+              $TITLE == "check-proof #$close_pr" ]]; }; then
       echo "$(date -u +%H:%M:%S) row $ID.$ATT: invalid close retry, retired without posting or closing" >> "$ROOT/vlog.txt"
       return 0
     fi
@@ -1386,7 +1391,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo "$ID" >> "$ROOT/watch.txt"; rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
   PR=$(head -c 12 "$W/artifact/pr.txt" 2>/dev/null | tr -cd '0-9'); [ -n "$PR" ] || return 0
-  if [[ -e "$ROOT/done/pr.$PR.$SHA" ]]; then
+  if [[ -z $close_count && -e "$ROOT/done/pr.$PR.$SHA" ]]; then
     late_credit_without_artifact || defer_open_credit_once || :
     return 0   # this head already has its verdict (from check-proof or the batch checker)
   fi
@@ -1437,7 +1442,9 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   local RM; RM=$(cat "$ROOT/remerge/$PR" 2>/dev/null || echo 0)
   [ "$MODE" = remerge ] && [ "$RM" = 0 ] && RM=1               # requeued: accepted and reported before, merge again
-  if [[ -z $close_count ]] && [ "$OLD" = 1 ] && [ "$CONC" != success ] && gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[].body' 2>/dev/null | grep -qF "$URL"; then
+  # A marked opt-in notice may still need its close after a crash. Let the worker reconcile it.
+  if [[ -z $close_count ]] && [ "$OLD" = 1 ] && [ "$CONC" != success ] &&
+     gh api "repos/$REPO/issues/$PR/comments?per_page=100" --jq ".[] | .body | select(endswith(\"<!-- oma-close:$PR:$SHA -->\") | not)" 2>/dev/null | grep -qF "$URL"; then
     # already reported (by an earlier merger): a rejection stays reported; an accepted proof still open was not merged
     # (a refused merge whose retries were lost in a restart): merge it now without repeating the verdict
     [ "$CONC" = success ] || return 0
@@ -1461,7 +1468,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     esac
   fi
   local VT0; VT0=$(date +%s)
-  ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
+  ( cd "$W" && OMA_REVIEW_ROOT="$ROOT" OMA_CLOSE_RECORD="$close_retry" VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
       OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" OMA_GITREAD_FILE="$ROOT/git-reads.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
   # MERGER_CHECK shadow or hz1: check-proof's verdict for this head, for the comparison with hz1's (tools/merger_hz1.sh)
@@ -1486,14 +1493,12 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     [[ -n $NC ]] || NC=$(cat "$ROOT/noart/c.$ID.$ATT" 2>/dev/null || echo 0)
     NC=$((NC + 1))
     if [ "$NC" -lt 3 ]; then
-      if [[ -e $W/close-failed.flag || -n $close_count ]]; then
-        # Keep the posted verdict with its review row. A new slot or restored runner
-        # must recheck the live opt-in without posting again or resetting the count.
-        why=$(head -c 300 "$W/reason.txt") || return 1
-        why=${why//[[:space:]]/ }
-        mkdir -p "${close_retry%/*}" &&
-          printf '%s\t%s\t%s\t%s\n' "$PR" "$SHA" "$NC" "${why:-rejected}" > "$close_retry.tmp" &&
-          mv -f "$close_retry.tmp" "$close_retry" || return 1
+      if [[ -e $close_retry ]]; then
+        # The worker saved the first attempt before PATCH. Advance only a retry.
+        if [[ -n $close_count ]]; then
+          printf '%s\t%s\t%s\t%s\n' "$PR" "$SHA" "$NC" "$why" > "$close_retry.tmp" &&
+            mv -f "$close_retry.tmp" "$close_retry" || return 1
+        fi
         ORDER_RETRY=1
         SUM="$SUM (close failed, retried later)"
       else
@@ -1503,7 +1508,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
         SUM="$SUM (comment refused, retried later)"
       fi
       touch "$W/rerun.flag"
-    elif [[ -e $W/close-failed.flag || -n $close_count ]]; then
+    elif [[ -e $close_retry ]]; then
       SUM="$SUM (close failed, retry limit reached)"
     fi
   fi
@@ -2117,7 +2122,8 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       # A row with a saved review row or file turn (a given-up filing-order turn) goes through a worker instead,
       # which retires both (tools/merger_order.sh), so no stale file turn blocks the path.
       if [[ ! -e "${ORDER_ROWS:-$ROOT/review-rows}/$ID.$ATT" && ! -e "$ROOT/writer-turns/$ID.$ATT" &&
-            ! -f "${ORDER_ROWS:-$ROOT/review-rows}/.credit/$ID.$ATT" ]]; then
+            ! -f "${ORDER_ROWS:-$ROOT/review-rows}/.credit/$ID.$ATT" &&
+            ! -e "${ORDER_ROWS:-$ROOT/review-rows}/.close/$ID.$ATT" ]]; then
         touch "done/$ID.$ATT" || { QI=$((QI - 1)); break; }
         i=$(( i - 1 )); continue
       fi

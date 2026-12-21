@@ -12,9 +12,9 @@ load_sorted_merger_queue() {
   local -a ready=() dir entry
   FLAG_SKIPPED=0
   : > dupes.txt || return 1
-  # A run that owns a saved review row or file turn is never dropped as a duplicate: its worker must retire them
-  # (a cold restore can bring back an older run's file turn next to a newer run of the same head).
-  for dir in "${ORDER_ROWS:-$ROOT/review-rows}" "$ROOT/writer-turns"; do
+  # A cold restore may leave only a close retry or file turn for an older run of the same head.
+  # Its worker must retire it, even when there is no longer a visible review row.
+  for dir in "${ORDER_ROWS:-$ROOT/review-rows}" "${ORDER_ROWS:-$ROOT/review-rows}/.close" "$ROOT/writer-turns"; do
     [[ -d $dir ]] || continue
     for entry in "$dir"/[!.]*; do
       [[ ! -f $entry ]] || printf '%s\n' "${entry##*/}" || return 1
@@ -60,8 +60,8 @@ skip_flagged_holds() {  # $1 the ordered rows, filtered in place; FLAG_SKIPPED i
   FLAG_SKIPPED=0
   declare -F flaghold_skip_set >/dev/null || return 0
   flaghold_skip_set "$ROOT" "${NOW:-$(date -u +%s)}" > flagskip.txt 2>/dev/null && [[ -s flagskip.txt ]] || return 0
-  # A saved review or writer turn still needs its worker to retire it.
-  for dir in "${ORDER_ROWS:-$ROOT/review-rows}" "$ROOT/writer-turns"; do
+  # A saved review, close retry or writer turn still needs its worker to retire it.
+  for dir in "${ORDER_ROWS:-$ROOT/review-rows}" "${ORDER_ROWS:-$ROOT/review-rows}/.close" "$ROOT/writer-turns"; do
     [[ -e $dir ]] || continue
     [[ -d $dir && -r $dir && -x $dir ]] || return 0
     for entry in "$dir"/[!.]*; do
@@ -215,6 +215,7 @@ merger_next_rows() {  # $1 how many
     [[ ! -e $ROOT/done/$id.$att && "$id.$att" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || continue
     if (( PICKED_SETTLED )) && [[ ! -e "${ORDER_ROWS:-$ROOT/review-rows}/$id.$att" &&
                                   ! -e "$ROOT/writer-turns/$id.$att" &&
+                                  ! -e "${ORDER_ROWS:-$ROOT/review-rows}/.close/$id.$att" &&
                                   ! -f "${ORDER_ROWS:-$ROOT/review-rows}/.credit/$id.$att" ]]; then continue; fi
     n=$(( n + 1 ))
     [[ -z $PICKED_HEAD ]] || SLOT_HEADS[next$n]=$PICKED_HEAD

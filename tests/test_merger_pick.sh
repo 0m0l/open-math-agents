@@ -56,6 +56,21 @@ unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
     [[ ${#QL[@]} == 4 && ! -e done/1099.1 && $DROPPED == 0 ]] || { echo "duplicate with a saved $saved entry dropped"; exit 1; }
     rm -f "$saved/1099.1"
   done
+  # A cold checkpoint restores the retry and queue, but no visible review row.
+  # A newer run of the same head must not retire the older close attempt.
+  ORDER_ROWS="$ROOT/review-rows"; mkdir -p "$ORDER_ROWS/.close"
+  printf '10\t%s\t1\trejected\n' "$SHA_A" > "$ORDER_ROWS/.close/1103.1"
+  newer=$(row 1106 "$SHA_A" failure 'check-proof #10')
+  printf '0\t10\t%s\n' "$bad" "$newer" > next.tsv
+  load_sorted_merger_queue
+  [[ ${QL[0]} == "$bad" && ! -e done/1103.1 && $DROPPED == 0 ]] || { echo "lost restored close to newer run"; exit 1; }
+  # Even a flagged head needs its saved ordinary and batch retries retired by a worker.
+  flaghold_skip_set() { printf '10.%s\n' "$SHA_A"; }
+  batch_retry=$(printf 'b10-%.12s-r2\t%s\t3\turl\tdate\tfailure\tbatch #10\tbatch' "$SHA_A" "$SHA_A")
+  cp "$ORDER_ROWS/.close/1103.1" "$ORDER_ROWS/.close/b10-aaaaaaaaaaaa-r2.3"
+  printf '1\t10\t%s\n' "$batch_retry" >> next.tsv
+  load_sorted_merger_queue
+  [[ $FLAG_SKIPPED == 1 && ${QL[0]} == "$bad" && ${QL[1]} == "$batch_retry" ]] || { echo "skipped restored close on hold"; exit 1; }
 )
 
 expect() {
@@ -146,6 +161,11 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     touch "done/pr.10.$SHA_A"
     pick_merger_row
     [[ ${QL[QI]} == "$failure" && $PICKED_SETTLED == 1 ]]
+    [[ -z $(merger_next_rows 1) ]]
+    mkdir -p review-rows/.close
+    printf '10\t%s\t1\trejected\n' "$SHA_A" > review-rows/.close/b10-aaaaaaaaaaaa.3
+    [[ $(merger_next_rows 1) == "$failure" ]] || { echo 'settled retry missing from worker preview'; exit 1; }
+    rm review-rows/.close/b10-aaaaaaaaaaaa.3
     # The dispatcher's settled branch only retires this exact run.
     ID=b10-aaaaaaaaaaaa; ATT=3; i=1
     sed -n '/^    if (( PICKED_SETTLED ))/,/^    fi$/p' "$loop" > settled.sh
@@ -172,7 +192,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
     reaches_worker "$candidate" || { echo "row retired without its own receipt: $candidate"; exit 1; }
   done
   # A saved file turn (a given-up filing-order turn) or review row sends the settled row to a worker, which retires it.
-  for saved in "$ROOT/writer-turns" "$ROOT/review-rows" "$ROOT/review-rows/.credit"; do
+  for saved in "$ROOT/writer-turns" "$ROOT/review-rows" "$ROOT/review-rows/.credit" "$ROOT/review-rows/.close"; do
     mkdir -p "$saved"; : > "$saved/b10-aaaaaaaaaaaa.3"
     reaches_worker "$failure" || { echo "row retired with a saved ${saved##*/} entry"; exit 1; }
     [[ ! -e done/b10-aaaaaaaaaaaa.3 ]]; rm -f "$saved/b10-aaaaaaaaaaaa.3"
