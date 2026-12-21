@@ -4,10 +4,8 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
-PORT=$((20000 + RANDOM % 20000))
-export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I "$ROOT/tests/mock_desk.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+source "$ROOT/tests/oma_server.sh" || exit 1
+start_mock_desk
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
@@ -140,7 +138,6 @@ export PENDING_LOG="$T/pending.log"
 export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_oma_batch.sh covers batches
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/stats" && break; sleep 0.2; done
 
 PID=Erdos3.erdos_3.variants.gowers
 OUT="$(tools/oma.sh next --problem $PID 2>&1)"
@@ -531,19 +528,16 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def log_message(self, fmt, *args):
         return
-HTTPServer(("127.0.0.1", int(sys.argv[2])), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()
 PY
 status_against() {
-  local port=$((30000 + RANDOM % 20000)) pid
-  python3 -I "$T/stats_fail.py" "$1" "$port" &
-  pid=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10 20 30; do
-    "$REAL_CURL" -s -o /dev/null "http://127.0.0.1:$port/" && break
-    sleep 0.05
-  done
-  OUT="$(OMA_SITE="http://127.0.0.1:$port" tools/oma.sh status 2>&1)"; RC=$?
-  kill "$pid" 2>/dev/null || true
-  wait "$pid" 2>/dev/null || true
+  local PORT
+  start_oma_server "$T/stats_fail.py" "$1"
+  OUT="$(OMA_SITE="http://127.0.0.1:$PORT" tools/oma.sh status 2>&1)"; RC=$?
+  stop_oma_server "$SERVER_PID"
+  SERVER_PID=
 }
 OUT="$(OMA_SITE=http://127.0.0.1:1 tools/oma.sh status 2>&1)"; RC=$?
 check "status: unreachable desk keeps local leases and skips the traceback" \
