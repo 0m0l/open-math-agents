@@ -219,10 +219,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a186253_R1.H1 := by
   have hi2 : 2 ≤ i := by
     by_contra! h
     obtain rfl | rfl : i = 0 ∨ i = 1 := by omega
-    · rw [show v 0 = 1 by decide] at hproper
-      omega
-    · rw [show v 1 = 0 by decide] at hproper
-      omega
+    · exact (by decide : ¬ 1 < Nat.gcd (v 0) (0 + 1)) hproper
+    · exact (by decide : ¬ 0 < v 1) hpos
   have hodd_prev : Odd (i + 1 + v i) := by
     simpa [Nat.sub_add_cancel hi2] using odd_sum_ge_two (i - 2)
   have hodd_g : Odd (Nat.gcd (v i) (i + 1)) :=
