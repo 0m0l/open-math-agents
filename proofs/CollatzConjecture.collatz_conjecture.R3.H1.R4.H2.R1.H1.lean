@@ -1,6 +1,6 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R1
 
-open Finset Classical
+open Finset
 
 -- Proof of CollatzConjecture.collatz_conjecture.R3.H1.R4.H2.R1.H1
 -- Credit: @Oceanswave
