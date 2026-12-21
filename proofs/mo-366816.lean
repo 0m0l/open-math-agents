@@ -236,7 +236,7 @@ private lemma normalized_kernel {r : ℝ} (hr : 0 < r) (t : ℝ) :
     rw [saddle_eq]
     push_cast
     ring
-  rw [ofReal_exp, horiz, kernel, hz, phase, ← Complex.exp_add, ← exp_add]
+  rw [ofReal_exp, horiz, kernel, hz, phase, ← Complex.exp_add, ← Complex.exp_add]
   congr 1
   unfold quad
   push_cast
@@ -316,7 +316,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_366816.main := by
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
   have hk : 0 ≤ 4 * r ^ 3 := by positivity
   have hb : 0 ≤ r / 2 := by positivity
-  have hscaled : (r * exp (3 / 2 * r ^ 4)) *
+  have hscaled : (r * Real.exp (3 / 2 * r ^ 4)) *
       (∫ x in Ioi 0, horiz (4 * r ^ 3) (r / 2) x).re = (phase r * ∫ t, localIntegrand r t).re := by
     simpa only [← ofReal_mul, mul_re, ofReal_re, ofReal_im,
       zero_mul, sub_zero] using congrArg re (normalized_identity hr)
