@@ -27,6 +27,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -710,6 +711,79 @@ def describe_target(tid):
     return None
 
 
+# ---- already proved on the base (21 Dec 2026) -----------------------------------------------------
+# Two ways a duplicate used to land: a proof of a twin (one problem listed under two ids, data/twins.json, the list
+# lib/taken-core.ts uses) when the other id is proved, and a reduction or a step proof of a target that is already
+# proved (proofs/<T>.lean), or whose ancestor is. Only NEW files are refused: a file already on the base (a re-check,
+# or the shorter-proof replacement of a proof on main) is judged as before.
+# What is on the base: OMA_LINT_BASE, the commit lint is checked against (the merger's lint_main, the pull request's
+# base in check-proof, origin/main in tools/oma.sh), read with git ls-tree in the current repository (trees only:
+# proofs/ is not checked out in the merger's sparse slots, nor in check-proof). Unset, not a commit, or unreadable:
+# these rules are skipped and lint judges exactly as before (no caller that does not name its base is affected).
+_TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
+try:
+    TWIN = {}
+    for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
+        TWIN[_a], TWIN[_b] = _b, _a
+except (OSError, ValueError, KeyError, TypeError):
+    TWIN = {}
+
+
+def on_base(paths):
+    """The subset of `paths` (repository paths) present on the base commit OMA_LINT_BASE, or None when no base is
+    named or git cannot read it."""
+    paths = sorted(set(paths))
+    rev = os.environ.get("OMA_LINT_BASE", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+        return None
+    try:
+        r = subprocess.run(["git", "--literal-pathspecs", "ls-tree", "-z", "--name-only", rev, "--", *paths],
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is None or r.returncode != 0:
+        print(f"lint: base {rev} unreadable here: the already-proved rules were skipped", file=sys.stderr)
+        return None
+    return {n for n in r.stdout.decode("utf-8", "replace").split("\0") if n} & set(paths)
+
+
+def lineage(tid):
+    """tid and every target it descends from (X.R1.H2.R3.H1 -> itself, X.R1.H2, X), each with its twin."""
+    chain = [tid]
+    while m := STEP_RE.fullmatch(chain[-1]):
+        chain.append(m.group(1))
+    return chain + [TWIN[t] for t in chain if t in TWIN]
+
+
+def already_proved_issues(rel, ftype, pid):
+    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
+    target, an ancestor of it, or their twin, is proved on the base."""
+    if ftype == "proof":
+        twin = TWIN.get(pid)
+        if not twin:
+            return []
+        ask = {f"proofs/{twin}.lean": twin}
+        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
+                         f"twice, data/twins.json); take another problem")
+    elif ftype in ("step", "reduction"):
+        target = STEP_RE.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
+        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
+        what = "a step proof under" if ftype == "step" else "a reduction of"
+        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
+                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
+    else:
+        return []
+    present = on_base([rel, *ask])
+    if present is None or rel in present:
+        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
+    ask.pop(rel, None)
+    hit = [t for q, t in ask.items() if q in present]
+    if not hit:
+        return []
+    order = list(ask.values())
+    return [why(min(hit, key=order.index))]
+
+
 # ---- rules shared by every file ----------------------------------------------------------------
 def shared_rules(code, ftype):
     """What could run code while the file compiles, and what Lean may read differently from this linter (with
@@ -846,6 +920,8 @@ else:
     sys.exit(1)
 
 out.update(type=ftype, problem=pid)
+if not errors:
+    errors.extend(already_proved_issues(rel, ftype, pid))
 if errors:
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))
