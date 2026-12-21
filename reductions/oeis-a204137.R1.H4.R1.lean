@@ -67,7 +67,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a204137_R1.H4 := by
   have hsInf : sInf {q : ℕ | q.Prime ∧ Valid (rowList n ++ [q])} = p := by
     apply le_antisymm
     · exact Nat.sInf_le ⟨hp, hval⟩
-    · apply le_csInf ⟨p, hp, hval⟩
+    · have hnonempty : Set.Nonempty {q : ℕ | q.Prime ∧ Valid (rowList n ++ [q])} :=
+        ⟨p, hp, hval⟩
+      apply le_csInf hnonempty
       intro q hq
       by_contra hlt
       exact hmin q (Nat.lt_of_not_ge hlt) hq
