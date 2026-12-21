@@ -1,11 +1,12 @@
 import OMAReductions.R_oeis_a288249_R1_H2_R1
 
-/- A boundary arc on one side of a chord admits a positive cut sequence.
+-- Credit: @qtyan0721
+/- A boundary arc on one side of a chord has a positive cut sequence.
    The chain triangulation and adjacent_meet are adapted from
    proofs/oeis-a288247.R1.H1.lean. The new part extracts ordered cuts
    directly from the antisymmetric weight identity, starting at wt. -/
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a288247.R1.H1.lean
--- Credit: @zy32tang
+-- Original chain triangulation and adjacent_meet by zy32tang.
 /- Triangulate the polygon as an oriented chain, so the boundary identity
    holds simultaneously for every antisymmetric edge weight.
 
