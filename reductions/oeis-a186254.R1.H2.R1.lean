@@ -202,14 +202,18 @@ theorem main : H1 → H2 → OMA.R_oeis_a186254_R1.H2 := by
         · have huj : u 2 j = 2 * j - 1 := by
             have hs := A186254R1H2Helpers.u_succ_zero (by omega : 1 ≤ j - 1) hzprev
             simpa [show j - 1 + 1 = j by omega] using hs
-          rw [huj]
-          nlinarith
+          rw [huj, pow_two]
+          have ht : 2 ≤ 2 * j - 1 := by omega
+          have hm := Nat.mul_le_mul_left (2 * j - 1) ht
+          omega
         · by_cases hzprev : u 2 (j - 1) = 0
           · have huj : u 2 j = 2 * j - 1 := by
               have hs := A186254R1H2Helpers.u_succ_zero (by omega : 1 ≤ j - 1) hzprev
               simpa [show j - 1 + 1 = j by omega] using hs
-            rw [huj]
-            nlinarith
+            rw [huj, pow_two]
+            have ht : 2 ≤ 2 * j - 1 := by omega
+            have hm := Nat.mul_le_mul_left (2 * j - 1) ht
+            omega
           · exact h2 j n hj2 hjn hzn hgood hzprev hjump
       exact A186254R1H2Helpers.descent_prime_criterion (by omega) hjn hzn
         (fun k h1k h2k => (hgood k h1k h2k).1)
