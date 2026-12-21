@@ -1,11 +1,8 @@
 import OMAStatements.S_oeis_a259565
-import Mathlib
 
 namespace OMA.A259565Proof
 
 open OMA.S_oeis_a259565 Finset Nat
-
-open Classical
 
 /-! ## The greedy recursion -/
 
@@ -90,7 +87,7 @@ lemma a_succ_mem (n : ℕ) (hn : 1 ≤ n) : a (n + 1) ∈ E (pre n) := by
 
 lemma a_succ_min (n : ℕ) (hn : 1 ≤ n) (k : ℕ) (hk : k ∈ E (pre n)) : a (n + 1) ≤ k := by
   rw [a_succ_eq n hn]
-  exact sInf_le hk
+  exact Nat.sInf_le hk
 
 /-! ## Oddness and injectivity -/
 
@@ -196,24 +193,23 @@ lemma card_dvd_le (q s L α : ℕ) (hq : 0 < q) :
     have hv' := (Finset.mem_filter.mp (Finset.mem_coe.mp hv)).2
     have huv' : (u + α) / q = (v + α) / q := huv
     have e : u + α = v + α := by
-      calc u + α = (u + α) / q * q := (div_mul_cancel hu').symm
+      calc u + α = (u + α) / q * q := (Nat.div_mul_cancel hu').symm
         _ = (v + α) / q * q := by rw [huv']
-        _ = v + α := div_mul_cancel hv'
+        _ = v + α := Nat.div_mul_cancel hv'
     omega
   have hcard := card_le_card_of_injOn (fun u => (u + α) / q) hmaps hinj
   rw [card_Icc] at hcard
   have key : (s + L + α) / q ≤ (s + α) / q + L / q + 1 := by
-    have e1 := div_add_mod (s + α) q
-    have e2 := div_add_mod L q
-    have e3 := mul_div_le (s + L + α) q
-    have r1 := mod_lt (s + α) hq
-    have r2 := mod_lt L hq
+    have e1 := Nat.div_add_mod (s + α) q
+    have e2 := Nat.div_add_mod L q
+    have e3 := Nat.mul_div_le (s + L + α) q
+    have r1 := Nat.mod_lt (s + α) hq
+    have r2 := Nat.mod_lt L hq
     by_contra hcon
     have hcon' : (s + α) / q + L / q + 2 ≤ (s + L + α) / q := by omega
-    have hm := mul_le_mul (le_refl q) hcon'
-    rw [mul_add, mul_add] at hm
+    have hm := Nat.mul_le_mul (le_refl q) hcon'
+    rw [Nat.mul_add, Nat.mul_add] at hm
     omega
-  have hd : 0 ≤ L / q := zero_le _
   omega
 
 lemma card_nsf_le (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3)) :
@@ -265,7 +261,7 @@ lemma card_nsf_le (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3
       exact hpp
   calc _ ≤ _ := card_le_card hsub
     _ ≤ _ := card_union_le _ _
-    _ ≤ _ := add_le_add_left card_biUnion_le _
+    _ ≤ _ := Nat.add_le_add_left Finset.card_biUnion_le _
 
 lemma card_dvd_real (q s L α : ℕ) (hq : 0 < q) :
     (((Ico s (s + L)).filter (fun u => q ∣ u + α)).card : ℝ) ≤ (L : ℝ) / (q : ℝ) + 2 := by
@@ -445,7 +441,7 @@ lemma no_missing (m : ℕ) (hodd : Odd m) (hnever : ∀ n, 1 ≤ n → a n ≠ m
   have hM2 : a (t + 1) + m < (M + 1) * (M + 1) := by
     rw [hM]
     exact lt_succ_sqrt _
-  have hM3 : (M + 1) * (M + 1) ≤ (2 * M + 3) * (2 * M + 3) := mul_le_mul (by omega) (by omega)
+  have hM3 : (M + 1) * (M + 1) ≤ (2 * M + 3) * (2 * M + 3) := Nat.mul_le_mul (by omega) (by omega)
   have hXα : K + 1 + L + α ≤ (2 * M + 3) * (2 * M + 3) := by omega
   have hXβ : K + 1 + L + β ≤ (2 * M + 3) * (2 * M + 3) := by omega
   have hcα := card_nsf_real (K + 1) L α M hXα
@@ -462,8 +458,8 @@ lemma no_missing (m : ℕ) (hodd : Odd m) (hnever : ∀ n, 1 ≤ n → a n ≠ m
   have hMC : M ≤ 289 + C := by
     by_contra hcon
     have hcon' : 290 + C ≤ M := by omega
-    have h1 : (290 + C) * M ≤ M * M := mul_le_mul hcon' (le_refl M)
-    have h2 : C * 1 ≤ C * M := mul_le_mul (le_refl C) (by omega)
+    have h1 : (290 + C) * M ≤ M * M := Nat.mul_le_mul hcon' (le_refl M)
+    have h2 : C * 1 ≤ C * M := Nat.mul_le_mul (le_refl C) (by omega)
     nlinarith
   omega
 
