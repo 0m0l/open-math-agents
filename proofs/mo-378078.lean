@@ -1,6 +1,11 @@
 import OMAStatements.S_mo_378078
 import Mathlib
 
+-- Credit: @xor2k (#92787) and @Laren-Hagen (#131965).
+-- Source: https://mathoverflow.net/questions/378078
+-- See Nawaf Bou-Rabee's https://mathoverflow.net/a/378123 and
+-- shalop's Fourier approach https://mathoverflow.net/a/452765.
+
 /-! A Fourier–Gram proof of the fractional Brownian covariance formula.
 The Fourier representation is suggested in MathOverflow answer 452765. Strictness
 follows from linear independence of the distinct characters at the observation times and zero. -/
@@ -128,16 +133,9 @@ private theorem waves_unique {n : ℕ} (t c : Fin n → ℝ) (ht : StrictMono t)
   classical
   let u : Option (Fin n) → ℝ := Option.elim' 0 t
   have hi : Function.Injective u := by
-    intro i j hij
-    cases i with
-    | none =>
-      cases j with
-      | none => rfl
-      | some j => exact False.elim ((hp j).ne' (show t j = 0 from hij.symm))
-    | some i =>
-      cases j with
-      | none => exact False.elim ((hp i).ne' (show t i = 0 from hij))
-      | some j => exact congrArg some (ht.injective hij)
+    intro i j
+    cases i <;> cases j <;> simp [u, ht.injective.eq_iff,
+      fun k => (hp k).ne', fun k => (hp k).ne]
   let b : Option (Fin n) → ℂ := Option.elim' (-(∑ i, (c i : ℂ))) (fun i => (c i : ℂ))
   have ind := (linearIndependent_monoidHom (Multiplicative ℝ) ℂ).comp (wave ∘ u) (wave_inj.comp hi)
   have hz : ∑ i, b i • (⇑(wave (u i)) : Multiplicative ℝ → ℂ) = 0 := by
@@ -168,18 +166,11 @@ private theorem integral_form_pos {n : ℕ} (t c : Fin n → ℝ) {a : ℝ}
   have hz := (integral_eq_zero_iff_of_nonneg_ae nn (form_integrable t c ha hb)).mp
     (le_antisymm h (integral_nonneg_of_ae nn))
   have hcont : ContinuousOn (form t c a) (Ioi 0) := by
-    unfold form
-    apply continuousOn_finsetSum; intro i _
-    apply continuousOn_const.mul
-    apply continuousOn_finsetSum; intro j _
-    apply continuousOn_const.mul
-    have cont (u : ℝ) : ContinuousOn (kernel a u) (Ioi 0) := by
-      intro x hx
-      unfold kernel
-      apply ContinuousAt.continuousWithinAt
-      exact (continuousAt_const.sub (Real.continuous_cos.continuousAt.comp (continuousAt_const.mul continuousAt_id))).mul
-        (continuousAt_id.rpow_const (Or.inl (show 0<x from hx).ne'))
-    exact ((cont _).add (cont _)).sub (cont _)
+    intro x hx
+    have hx' : x ≠ 0 := (show 0 < x from hx).ne'
+    apply ContinuousAt.continuousWithinAt
+    unfold form kernel
+    fun_prop (disch := first | exact Or.inl hx' | exact hx')
   have point := Measure.eqOn_open_of_ae_eq hz isOpen_Ioi hcont continuousOn_const
   have both (x : ℝ) (hx : 0 < x) :
       (∑ i, c i * (cos (t i*x)-1)) = 0 ∧ (∑ i, c i * sin (t i*x)) = 0 := by
@@ -215,17 +206,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_378078.main := by
     rw [abs_sub_comm (t j) (t i)]
     ring
   rcases eq_or_lt_of_le hh' with rfl | hlt
-  · refine ⟨Matrix.PosSemidef.of_dotProduct_mulVec_nonneg sym (fun c => ?_), by simp⟩
-    have ent (i j : Fin n) : fbmMatrix t 1 i j = 2 * t i * t j := by
-      simp only [fbmMatrix, Matrix.of_apply, mul_one, Real.rpow_two, sq_abs]; ring
-    simp only [dotProduct, Matrix.mulVec, ent, Pi.star_apply, star_trivial]
-    have eq : (∑ i, c i * ∑ j, 2 * t i * t j * c j) = 2 * (∑ i, c i * t i)^2 := by
-      simp only [sq, Finset.mul_sum, Finset.sum_mul]
-      apply Finset.sum_congr rfl; intro i _
-      apply Finset.sum_congr rfl; intro j _
+  · -- At the endpoint the matrix has rank at most one.
+    have he : fbmMatrix t 1 = (2 : ℝ) • Matrix.vecMulVec t (star t) := by
+      ext i j
+      simp [fbmMatrix, Matrix.vecMulVec, sq_abs]
       ring
-    rw [eq]
-    positivity
+    rw [he]
+    exact ⟨(Matrix.posSemidef_vecMulVec_self_star t).smul (by norm_num), by simp⟩
   · have ha : 0 < 2*h := by positivity
     have hb : 2*h < 2 := by linarith
     have pd : (fbmMatrix t h).PosDef := by
@@ -241,4 +228,3 @@ theorem OMA.solution : type_of% @OMA.S_mo_378078.main := by
       simpa only [dotProduct, Matrix.mulVec, fbmMatrix, Matrix.of_apply, Pi.star_apply,
         star_trivial, mul_comm] using qpos
     exact ⟨pd.posSemidef, fun _ => pd⟩
-
