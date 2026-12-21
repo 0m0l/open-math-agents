@@ -240,3 +240,22 @@ test("profile slices: compensations come from the records, so a slice written wi
   assert.equal(bob.compensation.length, 1);
   assert.deepEqual(compensationRows(comp, "nobody", () => false), []);
 });
+
+test("physics, earlier filer (21 Dec 2026): Faisven22 gets the first result's points, and the first result keeps its own", async () => {
+  const file = JSON.parse(readFileSync(new URL("../content/compensation/physics-earlier-filer-2026-12-21.json", import.meta.url), "utf8"));
+  const results = JSON.parse(readFileSync(new URL("../content/physics/results.json", import.meta.url), "utf8")).results;
+  const baselines = JSON.parse(readFileSync(new URL("../content/physics/baselines.json", import.meta.url), "utf8"));
+  const { physicsPoints } = await import("../lib/points.ts");
+  const { COMPENSATION_FILES } = await import("../lib/compensation.ts");
+  assert.equal(file.records.length, 1);
+  assert.ok(COMPENSATION_FILES.some((r) => r.pr === 271088), "bundled");
+  const pid = "two-electron-atom-critical-nuclear-charge";
+  const landed = results.length ? results : [{ problem: pid, verify: "certified", outcome: "certified", by: ["vince-gonzalez"], pr: 290594, date: "2026-12-21", summary: "x", interval: ["1/2", "911029/1000000"], signed_off: true }];
+  const phys = core.physicsCredits(landed, baselines.baselines ?? baselines, "example/demo");
+  const world = computeWorld([], () => undefined, new Map(), REPO, core.ESCROW_FROM, phys, file.records);
+  const board = mergeBoard([], undefined, [], undefined, extraCredits(world, []), world);
+  const pts = (h) => board.find((r) => r.handle === h)?.points;
+  assert.equal(pts("Faisven22"), physicsPoints());
+  assert.equal(pts("vince-gonzalez"), physicsPoints(), "never lowered");
+  assert.equal(world.firsts.get(core.PHYSICS_PREFIX + pid).handle, "vince-gonzalez", "the first merged result stays the solve");
+});
