@@ -698,6 +698,18 @@ with tempfile.TemporaryDirectory() as root:
     ok(not any(r[0] == "blob" for r in g.reads), "pinned: sizes and modes are checked before any download")
     ok(any("mode 120000" in l for l in out) and any("larger than" in l for l in out), "pinned: the reasons are given")
 
+    # A missing entry contradicts the compare at the same head, even if GitHub reports no truncation.
+    c44 = contribution(44, "dave", h(44), "print(2)\n", CLAIM_R, REPRO_OUT)
+    missing = c44["tree"].pop("claim.json")
+    g = fake([c44])
+    out = []
+    pm.run_pass(g, "apply", 10, root, out, problems=rload)
+    ok(not g.writes and not any(r[0] == "blob" for r in g.reads) and any(": wait:" in l for l in out),
+       "pinned: a missing added file defers without a download or a persistent hold")
+    c44["tree"]["claim.json"] = missing
+    files, texts, err = pm.read_pr_files(g, h(44))
+    ok(not err and len(files) == len(texts) == 3, "pinned: the same head can be read when the listing recovers")
+
     # (5) the earliest passing run wins; a failing or draft earlier pull request does not block
     c51 = contribution(51, "squatter", h(51), "print(2)\n", CLAIM_R, REPRO_OUT, when="2026-12-05T00:00:00Z")
     c52 = contribution(52, "alice", h(52), "print(2)  # mine\n", CLAIM_R, REPRO_OUT, when="2026-12-04T00:00:00Z")

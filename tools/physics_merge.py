@@ -678,10 +678,11 @@ def read_pr_files(gh, head):
         return listed, {}, None
     folder = folders.pop()
     tree = gh.tree_at(head, folder)
-    if tree is None:
-        return listed, {}, "the folder is not in the head commit's tree"
     names = {os.path.basename(f["filename"]): f for f in raw}
-    if set(tree) != set(names):
+    # An added file must exist at this head. Retry inconsistent reads before marking a hold.
+    if tree is None or names.keys() - tree.keys():
+        raise RuntimeError("evidence tree is missing a file added at this head")
+    if len(tree) != len(names):
         return listed, {}, "the head commit's folder does not hold exactly the files the pull request adds"
     total = 0
     for name, e in tree.items():
