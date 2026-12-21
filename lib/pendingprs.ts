@@ -51,6 +51,17 @@ async function recentSubmits(now: number): Promise<SubmitRow[]> {
   return out;
 }
 
+// The site-only desk needs the same event cap without reading a merger list.
+// Share one in-flight read per isolate, including concurrent handouts.
+let siteCaps: { at: number; read: Promise<Set<string>> } | undefined;
+export function deskSubmissionCaps() {
+  const now = Date.now();
+  if (!siteCaps || now - siteCaps.at >= 30_000) {
+    siteCaps = { at: now, read: recentSubmits(now).then(events => overCap(events, now)) };
+  }
+  return siteCaps.read;
+}
+
 /** Problem id -> the pending pull request (cached 5 minutes per isolate). */
 export async function getPending(): Promise<Map<string, Pending>> {
   if (mem && Date.now() - mem.at < 300_000) return mem.map;  // 5 min (was 30 s): CPU cost

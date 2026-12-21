@@ -93,15 +93,17 @@ export async function submissionIngress(req: Request, binding: Binding, legacy: 
   return new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
 }
 
+type DeskFiling = { seq: number; handle: string; receivedAt: string };
 type CatalogueStatus = {
   accepted: string[];
-  earliest: Record<string, { seq: number; handle: string; receivedAt: string }>;
+  earliest?: Record<string, DeskFiling>;
+  window?: Record<string, DeskFiling[]>;
 };
 
-export async function catalogueStatus(paths: string[], by = ""): Promise<CatalogueStatus> {
+export async function catalogueStatus(paths: string[], by = "", deskProofs = false, timeout = 3500): Promise<CatalogueStatus> {
   const res = await coordinatorFetch(httpsOrigin(process.env.OMA_HETZNER_ORIGIN) + "/api/catalogue/status", {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ paths, by }),
-    signal: AbortSignal.timeout(3500), redirect: "error", cache: "no-store",
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ paths, by, ...(deskProofs ? { deskProofs } : {}) }),
+    signal: AbortSignal.timeout(timeout), redirect: "error", cache: "no-store",
   });
   if (!res.ok) throw Error("submission status unavailable");
   return await res.json() as CatalogueStatus;

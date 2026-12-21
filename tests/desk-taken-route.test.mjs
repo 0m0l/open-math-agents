@@ -12,11 +12,17 @@ const STUBS = {
   "@/lib/desk": `export const json = (b, status = 200) => new Response(JSON.stringify(b), { status });`,
   "@/lib/params": `export const HANDLE_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;`,
   "@/lib/site": `export const REPO = "o/r";`,
-  "@/lib/pendingprs": `export const getPending = async () => new Map(); export const pendingCapped = () => new Set();`,
-  "@/lib/submitenv": `export const submitStore = () => ({}); export const submitLive = async () => true;`,
+  "@/lib/pendingprs": `export const deskSubmissionCaps = async () => new Set(["capped"]); export const getPending = async () => new Map(); export const pendingCapped = () => new Set();`,
+  // the store's holds from globalThis.__earliest (path -> receipt): credited/checked in the shared final set, the others
+  // in their path's window
+  "@/lib/submitenv": `const E = () => Object.entries(globalThis.__earliest ?? {});
+    const count = (v) => { globalThis.__reads = (globalThis.__reads ?? 0) + 1; return v; };
+    export const submitStore = () => ({
+      deskFinalHolds: async () => count({ holds: new Map(E().filter(([, e]) => e.accepted || e.checked)), truncated: false }),
+      receiptSeqAtOrAfter: async () => 1,
+      deskWindowHolds: async (paths) => count(new Map(E().filter(([p, e]) => paths.includes(p) && !e.accepted && !e.checked).map(([p, e]) => [p, [e]]))),
+    }); export const submitLive = async () => true;`,
   "@/lib/edgecache": `export const cachedJSON = async (k, t, f) => f();`,
-  "@/lib/submitcore": `export const EARLIEST_TTL = 30; export const earliestCacheKey = async (p, by) => "k:" + by;
-    export const earliestView = async (store, live, paths, by, acc) => { globalThis.__reads = (globalThis.__reads ?? 0) + 1; return { earliest: globalThis.__earliest }; };`,
   "@/lib/mainindex": `export const freshMainSnapshot = async () => null;`,
   "@/lib/acceptholds": `export const acceptHolds = async () => ({ credit: true });`,
   "@/lib/deskonmain": `export const ON_MAIN_MAX_AGE_MS = 1800000;`,
@@ -39,16 +45,18 @@ test("r3 review P2: without by=, a receipt credited at acceptance is answered (t
   globalThis.__earliest = {
     "proofs/zz_acc_1.lean": { seq: 5, handle: "alice", receivedAt: at, accepted: true },
     "proofs/zz_plain_2.lean": { seq: 6, handle: "bob", receivedAt: at },
+    "proofs/zz_chk_3.lean": { seq: 7, handle: "dan", receivedAt: at, checked: true },
   };
-  const ask = async (by) => (await (await GET(new Request(`https://x/api/desk/taken?ids=zz_acc_1,zz_plain_2${by === null ? "" : `&by=${by}`}`))).json());
+  const ask = async (by) => (await (await GET(new Request(`https://x/api/desk/taken?ids=zz_acc_1,zz_plain_2,zz_chk_3${by === null ? "" : `&by=${by}`}`))).json());
   globalThis.__reads = 0;
   const a = await ask(null);
-  assert.equal(globalThis.__reads, 1, "the queue is read without by=");
+  assert.equal(globalThis.__reads, 1, "the queue (its shared final set) is read without by=");
   assert.ok(a.sources.includes("queue"));
-  assert.deepEqual(Object.keys(a.taken), ["zz_acc_1"], "only the receipt credited at acceptance");
+  assert.deepEqual(Object.keys(a.taken).sort(), ["zz_acc_1", "zz_chk_3"], "only the receipts credited at acceptance or accepted by the checking server");
+  assert.equal(a.taken.zz_chk_3.checked, true);
   assert.equal(a.taken.zz_acc_1.why, "site");
   const c = await ask("carol");
-  assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_plain_2"], "with by=, both (another author's)");
+  assert.deepEqual(Object.keys(c.taken).sort(), ["zz_acc_1", "zz_chk_3", "zz_plain_2"], "with by=, all three (another author's)");
 });
 
 test("site-only taken checks accepted twins and provisional receipts in one bounded read, ignoring legacy indexes", async (t) => {
@@ -66,11 +74,12 @@ test("site-only taken checks accepted twins and provisional receipts in one boun
     const receipt = { seq: 1, handle: "bob", receivedAt: new Date().toISOString() };
     return {
       accepted: ["proofs/mse-2335075.lean"],
-      earliest: {
-        "proofs/mo-272953.lean": receipt,
-        "proofs/offered.lean": { ...receipt, seq: 2 },
-        "proofs/mine.lean": { ...receipt, seq: 3, handle: "Alice" },
-        "proofs/expired.lean": { ...receipt, seq: 4, receivedAt: new Date(Date.now() - 3 * 3600_000).toISOString() },
+      window: {
+        "proofs/mo-272953.lean": [receipt],
+        "proofs/offered.lean": [{ ...receipt, handle: "Capped" },
+          { ...receipt, seq: 2, receivedAt: new Date(Date.now() - 3 * 3600_000).toISOString() }],
+        "proofs/mine.lean": [{ ...receipt, seq: 3, handle: "Alice" }],
+        "proofs/expired.lean": [{ ...receipt, seq: 4, receivedAt: new Date(Date.now() - 25 * 3600_000).toISOString() }],
       },
     };
   };
@@ -83,7 +92,12 @@ test("site-only taken checks accepted twins and provisional receipts in one boun
   assert.equal(result.taken["mo-272953"].twin, "mse-2335075");
   assert.equal(result.taken.offered.why, "site");
   assert.equal(result.taken.offered.seq, 2);
+  assert.equal(result.taken.offered.passed, false);
+  assert.doesNotMatch(JSON.stringify(result), /Capped|window/);
   assert.deepEqual(Object.keys((await (await ask()).json()).taken), ["mo-272953"]);
+  // An old coordinator cannot answer a 24h query. Do not cache a false negative.
+  globalThis.__catalogueStatus = async () => ({ accepted: [], earliest: {} });
+  assert.deepEqual((await (await ask("alice")).json()).sources, []);
   globalThis.__catalogueStatus = async () => { throw new Error("unavailable"); };
   const failed = await ask("alice");
   assert.equal(failed.headers.get("Cache-Control"), "no-store");
@@ -102,7 +116,7 @@ test("a legacy bot handle still sees accepted and pending files from human contr
   globalThis.__catalogueStatus = async (paths, by) => {
     assert.equal(by, "");
     return { accepted: ["proofs/a.lean"],
-      earliest: { "proofs/b.lean": { seq: 1, handle: "alice", receivedAt: new Date().toISOString() } } };
+      window: { "proofs/b.lean": [{ seq: 1, handle: "alice", receivedAt: new Date().toISOString() }] } };
   };
   const res = await GET(new Request("https://x/api/desk/taken?ids=a,b&by=alice%5Bbot%5D"));
   const body = await res.json();

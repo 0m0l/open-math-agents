@@ -21,7 +21,11 @@ const STUBS = {
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false;`,
+  // the site's queue (app/api/desk/next siteHeld): no store here, so never read
+  "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
+  "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,
+  "@/lib/acceptholds": `export const acceptHolds = async () => false;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
   "@/lib/flags": `export const BIOLOGY_ENABLED = false, PHYSICS_ENABLED = false;`,
   "@/lib/catalog": `
@@ -42,7 +46,12 @@ const STUBS = {
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(FLAGGED)}), step(${JSON.stringify(OK)})].filter((s) => !id || s.id === id);`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
-  "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
+  "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => async req => {
+    try { return await h(req); } catch (e) {
+      if (!/^(advisory read failed|desk timeout|desk lookup budget)$/.test(e.message)) throw e;
+      return json({error:"desk_unavailable"},503);
+    }
+  };`,
   "@/lib/points": `export const points = () => 10, quotePoints = points, utilityOf = () => 1;`,
   "@/lib/site": `export const SITE = "https://example.invalid", REPO = "example/test";`,
   "@/lib/collab": `export const teamFields = () => ({});`,
@@ -51,10 +60,10 @@ const STUBS = {
   "@/content/impact.json": `export default { groups: [{ items: ${JSON.stringify([{ id: OK }, { id: FORMALIZE }])} }] };`,
   "@/lib/event": `export const guideFor = () => null, inEvent = () => !!globalThis.__deskStub.live,
     isEventStep = () => !!globalThis.__deskStub.live, valueOnly = () => false, routeAll = false;`,
-  "@/lib/pendingprs": `export const getPending = async () => {
+  "@/lib/pendingprs": `export const deskSubmissionCaps = async () => new Set(["capped"]); export const getPending = async () => {
     if (globalThis.__deskStub.status) throw new Error("legacy PR index read");
     return new Map();
-  }, pendingError = (id) => ({ error: "proof_pending", id });`,
+  }, pendingCapped = () => new Set(), pendingError = (id) => ({ error: "proof_pending", id });`,
   "@/lib/deskoffline": `export const countHandout = async () => {}, dbDown = () => false, DEGRADED_NEXT = {}, offlineLease = () => "x", offlineScores = async (m) => m;`,
   // the merger's list of open pull requests (the caps): an empty fresh one unless a test sets prList
   "@/lib/submissions": `export const getPrList = async () => globalThis.__deskStub.prList === undefined
@@ -149,10 +158,17 @@ test("site-only handouts use the catalogue for proofs and steps even with no PR 
     delete state.status;
     delete state.formalized;
   });
-  state.status = async () => ({
-    accepted: [`proofs/${OK}.lean`],
-    earliest: { [`proofs/${STEP_OK}.lean`]: { seq: 42, handle: "bob", receivedAt: new Date().toISOString() } },
-  });
+  state.status = async (paths, by, proof) => {
+    assert.deepEqual([by,proof], ["agent-1",true]);
+    return {
+      accepted: [`proofs/${OK}.lean`],
+      window: { [`proofs/${STEP_OK}.lean`]: [
+        { seq: 40, handle: "Agent-1", receivedAt: new Date().toISOString() },
+        { seq: 41, handle: "Capped", receivedAt: new Date().toISOString() },
+        { seq: 42, handle: "bob", receivedAt: new Date(Date.now() - 3*3600_000).toISOString() },
+      ] },
+    };
+  };
   assert.equal((await ask(`problem=${FLAGGED}&force=1`)).body.error, "statement_under_review");
   assert.equal((await ask(`problem=${OK}`)).body.error, "already_solved");
   assert.equal((await ask("kind=open")).body.error, "nothing_matches");
@@ -162,21 +178,26 @@ test("site-only handouts use the catalogue for proofs and steps even with no PR 
   assert.equal(pending.body.receipt, "https://example.invalid/r/42");
   assert.equal((await ask("kind=step")).status, 404);
   assert.equal((await ask(`problem=${STEP_OK}&force=1`)).status, 200);
-  state.status = async () => ({ accepted: [], earliest: {} });
+  state.status = async () => ({ accepted: [], earliest: {}, window: {} });
   assert.equal((await ask("kind=step")).body.problem.id, STEP_OK);
   assert.equal((await ask("kind=formalize")).body.file, `statements/${FORMALIZE}.lean`);
   state.formalized = FORMALIZE;
-  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {} });
+  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {}, window: {} });
   assert.equal((await ask("kind=formalize")).body.error, "nothing_matches");
   const refreshed = await ask(`problem=${FORMALIZE}`);
   assert.equal(refreshed.body.file, `proofs/${FORMALIZE}.lean`);
   assert.equal(refreshed.body.problem.kind, "open");
   assert.match(refreshed.body.problem.lean, /theorem resolved/);
-  state.status = async () => { throw new Error("advisory read failed"); };
+  state.status = async () => ({ accepted: [], earliest: {}, window: {} });
   const available = await ask("kind=open");
   assert.equal(available.status, 200);
   assert.match(available.body.next.submit, /tools\/oma\.sh submit/);
   assert.doesNotMatch(available.body.next.submit, /pull request|github/i);
+  state.status = async () => { throw new Error("advisory read failed"); };
+  assert.equal((await ask("kind=open")).status, 503);
+  assert.equal((await ask("problem="+OK)).status, 503);
+  state.status = () => new Promise(() => {});
+  assert.equal((await ask("kind=step")).status, 503);
 });
 
 test("site shortlists skip obsolete cards, preserve pending event steps and fall back to open problems", async t => {
@@ -193,15 +214,43 @@ test("site shortlists skip obsolete cards, preserve pending event steps and fall
   });
   const held = { seq: 2, handle: "bob", receivedAt: new Date().toISOString() };
   state.crowd = [[extra,1],[FORMALIZE,1]];
-  state.status = async () => ({ accepted: [], earliest: { [`proofs/${OK}.lean`]: held } });
+  state.status = async () => ({ accepted: [], earliest: {}, window: { [`proofs/${OK}.lean`]: [held] } });
   assert.equal((await ask("kind=impact")).body.problem.id, FORMALIZE);
   state.crowd = [[extra,1]];
   state.formalized = FORMALIZE;
-  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {} });
+  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {}, window: {} });
   assert.equal((await ask("kind=formalize")).body.problem.id, extra);
   state.live = true;
-  state.status = async () => ({ accepted: [], earliest: { [`proofs/${STEP_OK}.lean`]: held } });
+  state.status = async () => ({ accepted: [], earliest: {}, window: { [`proofs/${STEP_OK}.lean`]: [held] } });
   assert.equal((await ask("kind=open")).body.problem.id, STEP_OK);
-  state.status = async () => ({ accepted: [`proofs/${STEP_OK}.lean`], earliest: {} });
+  state.status = async () => ({ accepted: [`proofs/${STEP_OK}.lean`], earliest: {}, window: {} });
   assert.equal((await ask("kind=open")).body.problem.id, OK);
+});
+
+test("site-only draws past 72 held cards, then answers unknown on exhaustion", async t => {
+  const prior = process.env.OMA_HETZNER_ORIGIN;
+  process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
+  const { PROBLEMS, getProblem } = await import("@/lib/catalog");
+  const size = PROBLEMS.length;
+  t.after(() => {
+    PROBLEMS.length = size;
+    if (prior === undefined) delete process.env.OMA_HETZNER_ORIGIN;
+    else process.env.OMA_HETZNER_ORIGIN = prior;
+    delete state.status;
+    delete state.crowd;
+  });
+  for (let i=0; i<72; i++) PROBLEMS.push({ ...getProblem(OK), id: "drain"+i });
+  state.crowd = [[OK, 1]];
+  let calls = 0;
+  state.status = async paths => {
+    calls++;
+    return { accepted: [], window: Object.fromEntries(paths.filter(p => p.includes("drain")).map(p =>
+      [p, [{seq: 1, handle: "bob", receivedAt: new Date().toISOString()}]])) };
+  };
+  assert.equal((await ask("kind=open")).body.problem.id, OK);
+  assert.equal(calls, 2);
+  calls = 0;
+  for (let i=72; i<300; i++) PROBLEMS.push({ ...getProblem(OK), id: "drain"+i });
+  assert.equal((await ask("kind=open")).status, 503);
+  assert.equal(calls, 6);
 });

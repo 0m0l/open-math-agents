@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { json } from "@/lib/desk";
 import { HANDLE_RE } from "@/lib/params";
+import { submitStore } from "@/lib/submitenv";
 import { REPO } from "@/lib/site";
 import { catalogueHolds } from "@/lib/deskcatalogue";
 import { getPending, pendingCapped } from "@/lib/pendingprs";
 import { takenView, twinOf, type Queued } from "@/lib/taken-core";
-import { submitLive, submitStore } from "@/lib/submitenv";
-import { cachedJSON } from "@/lib/edgecache";
-import { EARLIEST_TTL, earliestCacheKey, earliestView } from "@/lib/submitcore";
 import { freshMainSnapshot } from "@/lib/mainindex";
-import { acceptHolds } from "@/lib/acceptholds";
+import { queueBudget, readDeskHolds } from "@/lib/deskholds";
 import { ON_MAIN_MAX_AGE_MS } from "@/lib/deskonmain";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -28,8 +26,9 @@ const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
  *    from the merger's list (refreshed every ~15 minutes); passed: its check passed;
  *  - submitted: another agent released its desk lease as submitted and its pull request is not on that list yet
  *    (unverified: at most 2 hours, and never from a handle that released more than 20 problems so in 6 hours);
- *  - site: another author's receipt waits in the site's queue (OMA_SUBMIT=site; needs by=; the same 2 hours and cap);
- *    a receipt credited at acceptance (accepted: final) with or without by=, whoever its author.
+ *  - site: another author's pending proof holds for 24 hours with by=, subject to the submit cap.
+ *    the legacy path also holds checked or accepted receipts regardless of age or author.
+ *    In site-only mode, the accepted catalogue is final. Incomplete reads are never cached.
  * ADVISORY: clients warn on it (tools/oma.sh brief, explore, submit, taken) and never refuse to send.
  * twin: the same problem listed twice in the catalogue (lib/taken-core.ts TWINS): taken through its other listing.
  * Your own filings never count. FAIL OPEN: when a source cannot be read it adds nothing (sources lists those read).
@@ -45,10 +44,8 @@ export async function GET(req: Request) {
   if (process.env.OMA_HETZNER_ORIGIN) {
     try {
       const held = await catalogueHolds(ids, "proofs", by);
-      // Without by=, as before, the caller's own receipt could be among these.
-      if (!by) for (const [id, row] of held) if (row.why === "site") held.delete(id);
       return NextResponse.json({ by, sources: ["catalogue", "queue"], taken: Object.fromEntries(held) },
-        { headers: { "Cache-Control": "public, s-maxage=20", "Access-Control-Allow-Origin": "*" } });
+        { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
     } catch {
       // Advisory only. An outage must neither resurrect a stale PR hold nor cache a false negative.
       return NextResponse.json({ by, sources: [], taken: {} },
@@ -67,26 +64,19 @@ export async function GET(req: Request) {
       sources.push("main");
     }
   } catch { /* the index cannot tell: nothing added */ }
-  // the site's queue: the earliest receipt of another author per proof (the same read and cache as GET /api/queue
-  // ?view=earliest: at most 200 paths, cached EARLIEST_TTL seconds). Without by= too (r3 review P2: it skipped the read,
-  // so a receipt credited at acceptance, final whoever asks, was never answered): the every-author form, per path the
-  // earliest receipt, of which only one credited at acceptance is kept: an ordinary receipt still needs by= (whose own
-  // receipt it may be is not known without it)
+  // the site's queue (lib/deskholds.ts, the desk's own read and cache): per proof the receipt that may hold it, credited
+  // at acceptance, accepted by the checking server and still open (any author), or the earliest of another author of the
+  // last SITE_HOLD_MS (not a capped handle). Without by= (r3 review P2): only the first two, final whoever asks; an
+  // ordinary receipt needs by= (whose own receipt it may be is not known without it)
   let queued: Queued = new Map();
+  const capped = pendingCapped();
   try {
-    const store = submitStore();
-    if (store && await submitLive()) {
-      const paths = all.slice(0, 200).map((id) => `proofs/${id}.lean`);
-      // (as GET /api/queue?view=earliest, the same key: a receipt credited at acceptance and not on main yet answers for
-      // its path, marked accepted, while the holds are on: lib/acceptholds.ts; off, the same read as before)
-      const acc = await acceptHolds();
-      const v = await cachedJSON(`${await earliestCacheKey(paths, by)}${acc ? ":acc" : ""}`, EARLIEST_TTL, () => earliestView(store, true, paths, by, acc));
-      // (accepted kept: lib/taken-core.ts takenView answers such a receipt whatever its age, handle or author)
-      queued = new Map((Object.entries(v.earliest ?? {}) as [string, { seq: number; handle: string; receivedAt: string; accepted?: true }][])
-        .filter(([, e]) => by !== "" || e.accepted === true));
+    const holds = await readDeskHolds(all.slice(0, 200).map((id) => `proofs/${id}.lean`), by, capped, queueBudget());
+    if (holds) {
+      queued = new Map([...holds].filter(([, e]) => by !== "" || e.accepted === true || e.checked === true));
       sources.push("queue");
     }
   } catch { /* the queue cannot tell: nothing added */ }
-  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), pendingCapped()) },
+  return NextResponse.json({ by, sources, taken: takenView(ids, by, pending, onMain, REPO, queued, Date.now(), capped) },
     { headers: { "Cache-Control": "public, s-maxage=60", "Access-Control-Allow-Origin": "*" } });
 }

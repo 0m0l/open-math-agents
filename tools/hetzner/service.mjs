@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { finished } from "node:stream/promises";
 import { acceptSubmission, parseSshSig, HANDLE_RE, PATH_RE, PROTOCOL, readLimited, receiptLine, SUBMIT_BODY_MAX } from "../../lib/submitcore.ts";
-import { HANDLE_CAP, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../../lib/taken-core.ts";
+import { HANDLE_CAP, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../../lib/taken-core.ts";
 import { MAX_IN_FLIGHT, audit, set, digest, entry, generation, manageKeys, keysCurrent, open, Refusal, requireThat, setting, siteKey, sshKeys } from "./store.mjs";
 import { transaction } from "./sqlite.mjs";
 import { attribution } from "./provenance.mjs";
@@ -59,6 +59,39 @@ function catalogue(db, query) {
     ORDER BY c.id LIMIT 501`).all(start, end, gen, query.has("since") ? since : -1, Number(query.get("library") === "1"));
   return json({ generation: gen, entries: rows.slice(0, 500), next: rows.length > 500 ? rows[499].id : null });
 }
+// Private Desk lookup only. Exclude the asker's own filings before taking the
+// first per author. The Desk applies its event caps locally, with no second RPC.
+// Age follows the original filing, including PRs imported much later.
+function proofHolds(db, paths, by = "") {
+  requireThat(Array.isArray(paths) && paths.length <= 200 &&
+    paths.every(p => typeof p === "string" && PATH_RE.test(p) && p.startsWith("proofs/")) &&
+    typeof by === "string" && (!by || HANDLE_RE.test(by)));
+  // Count every indexed pending row before any filtering, including own
+  // filings, repeated authors and quarantine. One extra sentinel detects
+  // exhaustion without ever presenting a partial set as a complete answer.
+  const first = db.prepare(`SELECT p.seq,r.handle,p.filed_at AS receivedAt,q.state
+    FROM hz_pending p INDEXED BY hz_path LEFT JOIN sub_receipts r USING(seq)
+    LEFT JOIN sub_queue q USING(seq) WHERE p.path=? AND p.filed_at>=?
+    ORDER BY p.filed_at,p.site_rank,p.seq LIMIT ?`);
+  const gen = generation(db), since = new Date(Date.now() - SITE_HOLD_MS).toISOString();
+  const accepted = [], window = {};
+  let visits = 4096, remaining = 2000;
+  for (const path of new Set(paths)) {
+    if (entry(db, path, gen)) { accepted.push(path); continue; }
+    const seen = new Set(), rows = [];
+    for (const { seq, handle, receivedAt, state } of first.iterate(path, since, visits)) {
+      requireThat(--visits > 0 && handle && state, "desk_busy", 503);
+      const author = handle.toLowerCase();
+      if ((state !== "queued" && state !== "claimed") || author === by.toLowerCase() || seen.has(author)) continue;
+      requireThat(remaining-- > 0, "desk_busy", 503);
+      seen.add(author);
+      rows.push({ seq, handle, receivedAt });
+    }
+    if (rows.length) window[path] = rows;
+  }
+  return { accepted, window };
+}
+
 function status(db, paths, by = "", filedSince = "") {
   requireThat(Array.isArray(paths) && paths.length <= 200 && paths.every(p => typeof p === "string" && PATH_RE.test(p))
     && typeof by === "string" && (!by || HANDLE_RE.test(by)));
@@ -198,7 +231,8 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
           return json(manageKeys(db, await read(req)));
         }
         if (path === "/api/catalogue/status") {
-          const { paths, by } = await read(req, 50_000);
+          const { paths, by, deskProofs } = await read(req, 50_000);
+          if (deskProofs === true) return json(proofHolds(db, paths, by));
           // Ignore expired holds before selecting the earliest desk filing.
           // The public queue and worker priority still include the full backlog.
           return json(status(db, paths, by, new Date(Date.now() - SUBMIT_HOLD_MS).toISOString()));

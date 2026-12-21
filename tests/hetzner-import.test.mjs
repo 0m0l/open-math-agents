@@ -457,3 +457,68 @@ test("unresolved disputed key stays withheld prior="+prior+" outage="+includeMis
   assert.equal(sshKeys(db,a.handle).length,1);
   assert.equal(Number(setting(db,"keys_at")),tick);
 });
+
+test("site-only proof windows use original priority, a distinct author per row and no provisional votes as approvals", async t => {
+  const { db, store, load } = await setup(t);
+  const input = await file();
+  const accepted = await file("proofs/final.lean");
+  await load("catalogue", [{ kind:"catalogue", commit, ...accepted }]);
+  set(db, "history", JSON.stringify(await store.head()));
+  const now = Date.now(), at = hours => new Date(now - hours*3600_000).toISOString();
+  const row = (n, handle, userId, hours) => ({ ...pr, ...input, handle, userId, pr:n, receivedAt:at(hours) });
+  await load("pr", [row(100,"Old",10,25), row(101,"Alice",7,3), row(102,"Bob",8,5),
+    row(103,"Alice",7,24), row(104,"Eve",9,7), row(105,"Ivy",11,8), row(106,"Cal",12,5),
+    { ...row(107,"Bob",8,2), ...accepted }]);
+  t.mock.method(Date, "now", () => now);
+  const api = handler({ db, store });
+  const ask = async (by, paths = [input.path, accepted.path]) => api(new Request("https://site.test/api/catalogue/status", {
+    method:"POST", body:JSON.stringify({ paths, by, deskProofs:true }),
+  }));
+  db.exec("UPDATE sub_queue SET state='quarantined' WHERE seq=5; UPDATE sub_queue SET state='claimed' WHERE seq=6");
+  const pending = await (await ask("BOB")).json();
+  assert.deepEqual(pending.accepted, [accepted.path]);
+  assert.deepEqual(Object.keys(pending.window), [input.path]);
+  assert.deepEqual(pending.window[input.path].map(r => [r.seq,r.handle]), [[4,"Alice"],[6,"Ivy"],[7,"Cal"]]);
+  assert.deepEqual(Object.keys(pending.window[input.path][0]).sort(), ["handle","receivedAt","seq"]);
+  assert.deepEqual((await (await ask("ivy")).json()).window[input.path].map(r => r.seq), [4,3,7]);
+  t.mock.method(Date, "now", () => now + 1);
+  assert.deepEqual((await (await ask("ivy")).json()).window[input.path].map(r => r.seq), [3,7,2]);
+  assert.equal((await ask("bob", ["statements/a.lean"])).status,400);
+  assert.equal((await ask("bob", Array(201).fill(input.path))).status,400);
+  const q = await api(new Request("https://site.test/api/queue?view=earliest&paths="+input.path));
+  assert.equal((await q.json()).earliest[input.path].seq,1);
+});
+
+test("site-only proof status refuses an oversized response instead of reporting a false vacancy", async t => {
+  const { db, store, load } = await setup(t);
+  set(db, "history", JSON.stringify(await store.head()));
+  const receivedAt = new Date().toISOString();
+  const inputs = await Promise.all(Array.from({ length: 20 }, (_, i) => file("proofs/f"+i+".lean")));
+  const rows = Array.from({ length: 101 }, (_, i) => inputs.map(input => ({
+    ...pr, ...input, receivedAt, handle:"user"+i, userId:i+1, pr:100+i,
+  }))).flat();
+  await load("pr", rows);
+  const api = handler({ db, store });
+  const result = await api(new Request("https://site.test/api/catalogue/status", {
+    method:"POST", body:JSON.stringify({ paths:inputs.map(f => f.path), by:"outsider", deskProofs:true }),
+  }));
+  assert.equal(result.status, 503);
+  assert.equal(result.headers.get("cache-control"), "no-store");
+  assert.doesNotMatch(await result.text(), /user[0-9]/);
+});
+
+test("site-only proof scan budget counts own and repeated pending filings before filtering", async t => {
+  const { db, store, load } = await setup(t);
+  set(db, "history", JSON.stringify(await store.head()));
+  const input = await file();
+  const receivedAt = new Date().toISOString();
+  await load("pr", Array.from({ length:4096 }, (_, i) => ({ ...pr, ...input, receivedAt, pr:i+1 })));
+  const api = handler({ db, store });
+  for (const by of ["alice", "other"]) {
+    const result = await api(new Request("https://site.test/api/catalogue/status", {
+      method:"POST", body:JSON.stringify({ paths:[input.path], by, deskProofs:true }),
+    }));
+    assert.equal(result.status, 503);
+    assert.deepEqual(await result.json(), { error:"desk_busy" });
+  }
+});

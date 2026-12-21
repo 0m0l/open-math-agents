@@ -1,8 +1,25 @@
-import { SUBMIT_HOLD_MS, twinOf, type TakenAnswer } from "@/lib/taken-core";
+import { siteHolds, SUBMIT_HOLD_MS, twinOf, type TakenAnswer } from "@/lib/taken-core";
+
+// Shared by every shortlist, redraw and named check of one request. A failed
+// read propagates to guarded() (503) or the advisory /taken no-store fallback.
+export function deskBudget() { return { reads: 0, deadline: 0 }; }
 
 // One bounded read for a handout or the advisory /taken view. A proof also
 // covers its twin. Statements are specific to their own formalization.
-export async function catalogueHolds(ids: string[], kind: "proofs" | "statements" = "proofs", by = "") {
+export async function catalogueHolds(ids: string[], kind: "proofs" | "statements" = "proofs", by = "", budget = deskBudget()) {
+  if (!budget.deadline) budget.deadline = Date.now() + 1500;
+  const left = budget.deadline - Date.now();
+  if (left <= 0 || ++budget.reads > 6) throw Error("desk lookup budget");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      readHolds(ids, kind, by, left),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error("desk timeout")), left); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+async function readHolds(ids: string[], kind: "proofs" | "statements", by: string, timeout: number) {
   const { catalogueStatus } = await import("@/lib/hetzner");
   const path = (id: string) => `${kind}/${id}.lean`;
   const targets = ids.map(id => {
@@ -12,10 +29,17 @@ export async function catalogueHolds(ids: string[], kind: "proofs" | "statements
   const paths = [...new Set(targets.flat())].map(path);
   // A legacy bot login cannot own a receipt. Do not exclude a human who
   // happens to share its base name, or send an invalid handle upstream.
-  const { accepted, earliest } = await catalogueStatus(paths, by.endsWith("[bot]") ? "" : by);
+  const proof = kind === "proofs";
+  const { accepted, earliest, window } = await catalogueStatus(paths, by.endsWith("[bot]") ? "" : by, proof, timeout);
+  const rows = proof ? window : earliest;
+  if (!Array.isArray(accepted) || !accepted.every(p => typeof p === "string") ||
+      !rows || typeof rows !== "object" || Array.isArray(rows) ||
+      (proof && !Object.values(rows).every(Array.isArray))) throw Error("incomplete catalogue response");
+  const capped = proof && by && Object.keys(window!).length
+    ? await (await import("@/lib/pendingprs")).deskSubmissionCaps() : new Set<string>();
   const completed = new Set(accepted);
   const held = new Map<string, TakenAnswer>();
-  const cutoff = Date.now() - SUBMIT_HOLD_MS;
+  const now = Date.now();
   for (const candidates of targets) {
     const id = candidates[0];
     for (const candidate of candidates) {
@@ -28,8 +52,16 @@ export async function catalogueHolds(ids: string[], kind: "proofs" | "statements
           hint: `${file} has already been accepted. A copy earns no credit.` });
         break;
       }
-      const r = earliest[file];
-      if (!held.has(id) && r && Date.parse(r.receivedAt) >= cutoff && r.handle.toLowerCase() !== by.toLowerCase()) {
+      // Only a published catalogue entry can be final. A pending worker
+      // vote never gets the verified legacy accepted/checked treatment.
+      const r = proof ? (by ? window![file]?.find(({ seq, handle, receivedAt }) => {
+        if (!Number.isSafeInteger(seq) || seq < 1 || typeof handle !== "string" ||
+            !/^[a-z0-9][a-z0-9-]{0,38}$/i.test(handle) || typeof receivedAt !== "string" ||
+            !Number.isFinite(Date.parse(receivedAt))) throw Error("invalid proof window");
+        return siteHolds({ handle, receivedAt }, by, now, capped);
+      }) : undefined) : earliest![file];
+      if (!held.has(id) && r && (proof || (Date.parse(r.receivedAt) >= now - SUBMIT_HOLD_MS &&
+          r.handle.toLowerCase() !== by.toLowerCase()))) {
         held.set(id, { taken: true, why: "site", ...via, by: r.handle, since: r.receivedAt, seq: r.seq, passed: false,
           hint: `${file} is awaiting a verdict (receipt ${r.seq}). Pick another problem.` });
       }
