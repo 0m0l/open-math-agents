@@ -97,7 +97,7 @@ private lemma adjacent_bound (a : ℕ) (ha7 : 7 ≤ a) :
         rw [← h1]; field_simp
       rw [hdiv, mul_pow, pow_succ]
       ring
-    rw [hpow, pow_succ]
+    rw [hpow]
     have ha7r : (7 : ℝ) ≤ a := by exact_mod_cast ha7
     have hfrac : (1 + 1 / (a : ℝ)) ≤ 8 / 7 := by
       have : 1 / (a : ℝ) ≤ 1 / 7 := one_div_le_one_div_of_le (by norm_num) ha7r
@@ -111,7 +111,11 @@ private lemma adjacent_bound (a : ℕ) (ha7 : 7 ≤ a) :
         _ < 7 := by norm_num
         _ ≤ a := ha7r
     have hapow : (0 : ℝ) < (a : ℝ) ^ (a + 1) := by positivity
-    nlinarith
+    calc
+      2 * ((a : ℝ) ^ (a + 1) * (1 + 1 / (a : ℝ)) ^ a * (1 + 1 / (a : ℝ))) =
+          (a : ℝ) ^ (a + 1) * (2 * (1 + 1 / (a : ℝ)) ^ a * (1 + 1 / (a : ℝ))) := by ring
+      _ < (a : ℝ) ^ (a + 1) * (a : ℝ) := mul_lt_mul_of_pos_left hcoeff hapow
+      _ = (a : ℝ) ^ (a + 2) := (pow_succ (a : ℝ) (a + 1)).symm
   exact_mod_cast hreal
 
 private lemma no_adjacent {a : ℕ} (ha : 2 ≤ a) (hao : Odd a)
@@ -130,6 +134,7 @@ private lemma no_adjacent {a : ℕ} (ha : 2 ≤ a) (hao : Odd a)
     have hlog3 : Nat.log 3 (4 ^ 4) = 5 :=
       Nat.log_eq_of_pow_le_of_lt_pow (by norm_num) (by norm_num)
     have hb6 : Nat.log 3 (4 ^ 4) + 1 = 6 := by omega
+    change Odd (Nat.log 3 (4 ^ 4) + 1) at hbo
     rw [hb6] at hbo
     rcases hbo with ⟨k, hk⟩
     omega
