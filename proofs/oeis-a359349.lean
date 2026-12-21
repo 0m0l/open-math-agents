@@ -361,7 +361,7 @@ private lemma H_shift_modEq {a k : ℕ} (hk : 2 ≤ k) (ha : 2 ^ k ∣ a) :
     intro j
     have h2 : (2 : ℤ) ^ k = 2 * (2 : ℤ) ^ (k - 1) := by
       have hk1 : k = (k - 1) + 1 := by omega
-      conv_lhs => rw [hk1, pow_succ']
+      simp [hk1, _root_.pow_succ']
     dsimp [b, Δ]
     rw [h2]
     ring
