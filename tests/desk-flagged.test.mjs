@@ -14,12 +14,14 @@ const STEP_F = `${FLAGGED}.R1.H1`, STEP_OK = `${OK}.R1.H1`;
 const state = { solved: [] };
 globalThis.__deskStub = state;
 
+// (no index of main or queue here: the desk as with DESK_FAIL_OPEN=1; tests/desk-step-onmain.test.mjs covers fail closed)
+globalThis.__deskFailOpen = true;
 const STUBS = {
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,
   "server-only": ``,
-  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false;`,
+  "@/lib/submitenv": `export const submitStore = () => null, submitLive = async () => false, deskFailOpen = () => globalThis.__deskFailOpen === true;`,
   // the site's queue (app/api/desk/next siteHeld): no store here, so never read
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/submitcore": `export const EARLIEST_TTL = 20, deskHoldsCacheKey = async () => "k", deskHoldsView = async () => ({ holds: {} });`,

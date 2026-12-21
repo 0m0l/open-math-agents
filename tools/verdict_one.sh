@@ -968,19 +968,34 @@ prerequisite_reached() {
       fi
     fi
   fi
-  # Every pull request built on that commit is listed (proofs of its steps too): only the one titled with the
-  # prerequisite's id is the one that brought it.
-  local brought merge_sha committed
+  # Preserve exact-title priority. When GitHub reports competing merge associations, a descriptive
+  # title alone cannot establish which opened the prerequisite: leave the proof open.
+  local brought merge_sha committed exact
   brought=$(timeout 20 gh api "repos/$REPO/commits/$first/pulls?per_page=100" 2>/dev/null |
-    jq -r --arg id "$(basename "$PREREQ" .lean)" '[.[] | select(.merged_at != null and .base.ref == "main" and
-      ((.title // "") | gsub("^\\s+|\\s+$"; "")) == $id)] | sort_by(.merged_at) | first // empty |
-      "\(.merged_at) \(.merge_commit_sha // "-")"' 2>/dev/null) || return 1
-  read -r at merge_sha <<< "$brought"
+    jq -r --arg id "$(basename "$PREREQ" .lean)" '
+      length as $page_size |
+      [.[] | select(.merged_at != null and .base.ref == "main") |
+        .title = ((.title // "") | gsub("^\\s+|\\s+$"; ""))] as $merged |
+      ([$merged[] | select(.title == $id)] | sort_by(.merged_at) | first) as $exact |
+      ($exact // (if $page_size < 100 and ($merged | length) == 1
+        then $merged[0] | select(any(.title | splits("[^A-Za-z0-9._\u0027-]+"); . == $id))
+        else empty end)) // empty |
+      "\(.merged_at) \(.merge_commit_sha // "-") \(.title == $id)"' 2>/dev/null) || return 1
+  read -r at merge_sha exact <<< "$brought"
   [[ $at =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
   # merged_at trails the push: the merge commit's committer time is when the file was put on main. No merge commit,
   # or an unreadable one, is a doubt (never merged_at alone: that is the lag that closed good pull requests).
   [[ $merge_sha =~ ^[0-9a-f]{40}$ ]] || return 1
-  committed=$(timeout 20 gh api "repos/$REPO/commits/$merge_sha" --jq '.commit.committer.date // empty' 2>/dev/null) || return 1
+  if [[ $exact == true ]]; then
+    committed=$(timeout 20 gh api "repos/$REPO/commits/$merge_sha" --jq '.commit.committer.date // empty' 2>/dev/null) || return 1
+  else
+    # Three or more path changes could include an add, removal and restoration.
+    # A lone indexed restore must not reset the filing clock for an intervening proof.
+    (( n <= 2 )) || return 1
+    committed=$(timeout 20 gh api "repos/$REPO/commits/$merge_sha" 2>/dev/null |
+      jq -r --arg path "$PREREQ" 'select(any(.files[]?; .filename == $path and .status == "added")) |
+        .commit.committer.date // empty' 2>/dev/null) || return 1
+  fi
   [[ $committed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}(Z|[+-][0-9]{2}:[0-9]{2})$ ]] || return 1
   committed=$(date -u -d "$committed" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || return 1
   [[ $committed =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || return 1
@@ -1060,16 +1075,21 @@ trusted_lint() {
     read -r mode limit < "$control" || mode=""
   fi
   if ! [[ "$limit" =~ ^[1-9][0-9]*$ ]] || (( slot > limit )); then mode=""; fi
+  # The commit lint is checked against, so it can see the proofs on it (tools/lint.py OMA_LINT_BASE: a new twin, reduction
+  # or step proof of a target already proved is refused). Read with git (no proofs/ in this slot), through the
+  # intake's alternates when the commit came from there; no commit: those rules are skipped.
+  local -a lint_env=(env "OMA_LINT_BASE=${lint_main:-}")
+  if (( ${INTAKE_LINT:-0} )) && [[ -n ${INTAKE_ALT:-} ]]; then lint_env+=("GIT_ALTERNATE_OBJECT_DIRECTORIES=$INTAKE_ALT"); fi
   if [ "$mode" = use ]; then
-    (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json --id-cache "$RUNNER_TEMP/oma-lint-ids") > "$output" || rc=$?
+    (cd base && "${lint_env[@]}" python3 -I tools/lint.py "$FPATH" data/catalog.json --id-cache "$RUNNER_TEMP/oma-lint-ids") > "$output" || rc=$?
     if jq -e --argjson rc "$rc" '(.ok == true and $rc == 0) or (.ok == false and $rc == 1)' "$output" >/dev/null; then
       tick indexed; return "$rc"
     fi
     tick indexfallback; rc=0
   fi
-  (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json) > "$output" || rc=$?
+  (cd base && "${lint_env[@]}" python3 -I tools/lint.py "$FPATH" data/catalog.json) > "$output" || rc=$?
   if [ "$mode" = shadow ]; then
-    (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json --id-cache "$RUNNER_TEMP/oma-lint-ids") > trial-lint.json || trial_rc=$?
+    (cd base && "${lint_env[@]}" python3 -I tools/lint.py "$FPATH" data/catalog.json --id-cache "$RUNNER_TEMP/oma-lint-ids") > trial-lint.json || trial_rc=$?
     if [ "$rc" = "$trial_rc" ] && [ -s "$output" ] && cmp -s "$output" trial-lint.json; then
       tick indexmatch
     else

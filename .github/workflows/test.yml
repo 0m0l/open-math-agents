@@ -40,7 +40,7 @@ jobs:
         run: python3 -I tests/test_group_commits.py && python3 -I tests/test_group_receipt.py && python3 -I tests/test_publication_guard.py
       - name: Submission gate (lint)
         id: lint
-        run: python3 -I tests/test_lint.py
+        run: python3 -I tests/test_lint.py && python3 -I tests/test_lint_already_proved.py
       - name: Proof checker verdicts
         run: python3 -I tests/test_check.py
       - name: leanfast client and live shadow
@@ -113,6 +113,9 @@ jobs:
         if: failure()
         run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
   client_batch:
+    # Only discovery follows the batch skip. Always run the existing client tests unless cancelled.
+    needs: batch_scope
+    if: ${{ !cancelled() }}
     name: test (batch scheduling and agent client)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -139,9 +142,13 @@ jobs:
         run: bash tests/test_fleet.sh
       - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
         run: bash tests/test_oma_batch.sh
+      - name: Shared batch proof discovery
+        id: discovery
+        if: ${{ needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true' }}
+        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::client=${{ steps.client.outcome }}"
+        run: echo "::error title=failed steps::client=${{ steps.client.outcome }} discovery=${{ steps.discovery.outcome }}"
   writer_database:
     name: test (writer and publisher with PostgreSQL)
     runs-on: ubuntu-latest
@@ -258,7 +265,58 @@ jobs:
           test "$CORE" = success
           test "$DATABASE" = success
           test "$CLIENT" = success
+  # The title only selects candidates. Verify the exact merge GitHub is testing
+  # against its base, without checking out PR files or running contributor code.
+  batch_scope:
+    if: >-
+      github.event_name == 'pull_request' && github.base_ref == 'main' &&
+      ((github.event.pull_request.changed_files == 1 && startsWith(github.event.pull_request.title, 'Problem proposal: ')) ||
+       (github.event.pull_request.changed_files == 3 && startsWith(github.event.pull_request.title, 'Physics result:')))
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    outputs:
+      skip_infra: ${{ steps.scope.outputs.skip_infra }}
+    steps:
+      - id: scope
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          COUNT: ${{ github.event.pull_request.changed_files }}
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          LC_ALL: C
+        run: |
+          # Actions string comparisons ignore case. Only the literal main branch qualifies.
+          [[ $GITHUB_BASE_REF == main ]] || exit 0
+          git init -q --bare
+          timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          parents=$(git rev-list -1 --parents FETCH_HEAD)
+          [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
+          # Only additions of regular, non-executable files. A failed diff must never authorize a skip.
+          delta=$(git diff-tree -r --no-renames FETCH_HEAD^1 FETCH_HEAD)
+          added='^:000000 100644 0+ [0-9a-f]+ A[[:blank:]]'
+          if [[ $COUNT == 1 ]]; then
+            proposal='content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
+            [[ $delta =~ $added$proposal ]] || exit 0
+          else
+            # Git path order. Match the title and author, then require the same folder for all three.
+            title='^Physics result: *([a-z0-9][a-z0-9-]{4,70}) *$'
+            [[ $COUNT == 3 && $TITLE =~ $title ]] || exit 0
+            problem=${BASH_REMATCH[1]}
+            mapfile -t files <<< "$delta"
+            folder='(evidence/physics/([a-z0-9-]+)/([A-Za-z0-9-]+)-[0-9]+)'
+            [[ ${#files[@]} == 3 && ${files[0]} =~ $added$folder/README\.md$ ]] || exit 0
+            [[ ${BASH_REMATCH[2]} == "$problem" && ${BASH_REMATCH[3],,} == "${AUTHOR,,}" ]] || exit 0
+            dir=${BASH_REMATCH[1]}
+            [[ ${files[1]} =~ $added"$dir/claim.json"$ && ${files[2]} =~ $added"$dir/run.py"$ ]] || exit 0
+          fi
+          echo "skip_infra=true" >> "$GITHUB_OUTPUT"
   batch:
+    needs: batch_scope
+    # A skipped, failed or inconclusive check must still run the batch tests.
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -272,8 +330,6 @@ jobs:
             !/proofs/
             !/statements/
             !/reductions/
-      - name: Shared batch proof discovery
-        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
@@ -313,16 +369,34 @@ jobs:
         run: node --no-warnings --test tests/d1sync.test.mjs
       - name: Compensation credits (filed-early bug, 12 Dec 2026; additive, never a solve, held with the merged proof)
         run: node --experimental-strip-types --no-warnings --test tests/compensation.test.mjs
-      - name: Physics section (problem format, curation, data model, the agent client on a physics problem)
+      - name: Science sandbox and client tests (network isolated)
+        id: science
+        shell: bash
+        run: |
+          # Ubuntu restricts unprivileged user namespaces. Allow just unshare for this step.
+          if ! unshare -rn true 2>/dev/null; then
+            profile='abi <abi/4.0>,
+            profile oma-ci-unshare /usr/bin/unshare flags=(unconfined) { userns, }'
+            sudo apparmor_parser -a <<<"$profile"
+            trap 'sudo apparmor_parser -R <<<"$profile"' EXIT
+            unshare -rn true
+          fi
+          # Each script can skip successfully on unsupported developer machines.
+          for suite in tests/test_physics_run.sh tests/test_oma_physics.sh tests/test_oma_biology.sh; do
+            echo "Running $suite"
+            bash "$suite" | tee "$RUNNER_TEMP/science.log"
+            grep -qx 'all passed' "$RUNNER_TEMP/science.log" || { echo "::error::$suite did not finish its tests"; exit 1; }
+          done
+      - name: Physics section (problem format, curation, data model)
         id: physics
-        run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_merge.py && python3 -I tests/test_physics_parity.py && python3 -I tests/test_physics_curate.py && bash tests/test_physics_run.sh && bash tests/test_oma_physics.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs tests/physics-points.test.mjs
+        run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_merge.py && python3 -I tests/test_physics_parity.py && python3 -I tests/test_physics_curate.py && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs tests/physics-points.test.mjs
       # Unit tests of the site's biology pages and of the client only. Biology contributions are pull requests on the biology
       # repository (lefttosolve-bio/left-to-solve-biology), checked there: no workflow of this repository checks them.
       # Every tests/biology*.test.mjs, join-*.test.mjs and lead-*.test.mjs runs here (the desk's biology answers, hand-offs,
       # open pull requests, one lead per problem, join.txt's biology and preview text).
-      - name: Biology section (site copy of the catalogue, grand challenges, team roles, data model, the agent client against a stub biology repository)
+      - name: Biology section (site copy of the catalogue, grand challenges, team roles, data model)
         id: biology
-        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && bash tests/test_oma_biology.sh && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/join-focus.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
+        run: python3 -I tests/test_biology_check.py && python3 -I tests/test_biology_evidence.py && python3 -I tests/test_biology_parity.py && python3 -I tests/test_biology_challenges.py && node --experimental-strip-types --no-warnings --test tests/biology.test.mjs tests/biology-challenges.test.mjs tests/biology-plain.test.mjs tests/biology-roles.test.mjs tests/deskd1.test.mjs tests/deskheld.test.mjs tests/deskthrottle.test.mjs tests/deskelsewhere.test.mjs tests/biology-event.test.mjs tests/biology-handoff.test.mjs tests/biology-openprs.test.mjs tests/biology-own-role.test.mjs tests/biology-pending.test.mjs tests/biology-reviewpr.test.mjs tests/join-preview.test.mjs tests/join-text.test.mjs tests/join-focus.test.mjs tests/lead-fresh.test.mjs tests/lead-race.test.mjs
       - name: Reduction refutations and credit, step escrow, who may record a credit
         run: node --experimental-strip-types --test tests/step-refutations.test.mjs tests/step-escrow.test.mjs tests/verdictcaller.test.mjs tests/ghoidc.test.mjs
       - name: Bulk credit (the bulk verdict route, a credit batch's D1 and store sides) and merged-source trust
@@ -377,12 +451,14 @@ jobs:
           exit "$status"
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::team=${{ steps.team.outcome }} badges=${{ steps.badges.outcome }} d1sync=${{ steps.d1sync.outcome }} physics=${{ steps.physics.outcome }} biology=${{ steps.biology.outcome }} auth=${{ steps.auth.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
+        run: echo "::error title=failed steps::team=${{ steps.team.outcome }} badges=${{ steps.badges.outcome }} d1sync=${{ steps.d1sync.outcome }} science=${{ steps.science.outcome }} physics=${{ steps.physics.outcome }} biology=${{ steps.biology.outcome }} auth=${{ steps.auth.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
   # The site's claims on the remote checking server: about 31 minutes of cases one after another, nearly all of it the
   # timers under test (deadlines, leases, renewals, back-offs), not work. So the cases run as 6 shards at once on this one
   # runner (TEST_PARALLEL=6: dealt by their measured seconds, each shard with its own mock servers and files), about 6
   # minutes in all, well within the other jobs' time. Same triggers.
   site-remote:
+    needs: batch_scope
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (site claims on the remote checking server)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -402,6 +478,8 @@ jobs:
   # The site lane split (batch-pr.yml's site_claim, site_renew, site_land and site_final jobs, rented-lane.yml's work job;
   # tools/site_split.sh), against the mock site and the mock checking server, with its mutation checks. Same triggers.
   site-split:
+    needs: batch_scope
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
     name: test (site lane split, rented runner)
     runs-on: ubuntu-latest
     timeout-minutes: 40

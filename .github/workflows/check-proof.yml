@@ -86,7 +86,9 @@ jobs:
         run: |
           set -e
           python3 -I tools/proof_checkout.py "$FILE"
-          python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
+          # The base commit (HEAD^1), so lint can see the proofs on it: a new twin, reduction or step proof of a target
+          # already proved is refused (tools/lint.py OMA_LINT_BASE; proofs/ is not checked out here).
+          OMA_LINT_BASE=$(git rev-parse --verify 'HEAD^1^{commit}') python3 -I tools/lint.py "$FILE" data/catalog.json > /tmp/lint.json && echo "ok=1" >> "$GITHUB_OUTPUT" || { cat /tmp/lint.json; python3 -I -c 'import json;d=json.load(open("/tmp/lint.json"));d.update(verdict="rejected",reason="lint: "+"; ".join(d["errors"]));json.dump(d,open("verdict.json","w"))'; }
       # Every rejection above ends here, in seconds: nothing below runs without a lint pass.
       - name: Pinned formal-conjectures
         if: steps.lint.outputs.ok == '1'

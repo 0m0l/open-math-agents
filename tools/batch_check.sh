@@ -74,12 +74,37 @@ stage_lint_inputs() {
   stage_submission "$W" "$F"
 }
 
+# stage_lint_base <work dir> <file>: which of the paths tools/lint.py's already-proved rules ask about (lint.py
+# --base-paths: the file itself, the proofs of its twin, target and ancestors) the main this check is prepared against
+# has, into $W/lint-base for OMA_LINT_BASE_FILES (git cannot run in the sandbox). Unreadable, or a main whose lint
+# predates them: no file, and lint skips those rules (as before).
+stage_lint_base() {
+  local W="$1" F="$2" asked; local -a want=()
+  rm -f -- "$W/lint-base" "$W/lint-base.tmp"
+  asked=$(python3 -I "$W/root/tools/lint.py" --base-paths "$F" 2>/dev/null) && [[ -n $asked ]] || return 0
+  mapfile -t want <<< "$asked"
+  if git -C "$WS" --literal-pathspecs ls-tree -z --name-only HEAD -- "${want[@]}" > "$W/lint-base.tmp" 2>/dev/null; then
+    mv -f -- "$W/lint-base.tmp" "$W/lint-base"
+  else
+    rm -f -- "$W/lint-base.tmp"
+  fi
+  return 0
+}
+# lint_base_args <work dir>: the sandbox arguments that give lint $W/lint-base (none without it).
+lint_base_args() {
+  LINT_BASE_ARGS=()
+  if [[ -f $1/lint-base && ! -L $1/lint-base ]]; then
+    LINT_BASE_ARGS=(--ro-bind "$1/lint-base" /work/lint-base --setenv OMA_LINT_BASE_FILES /work/lint-base)
+  fi
+}
+
 lint_in_sandbox() {
-  local W="$1" F="$2" rc=0 t0=${EPOCHREALTIME/[.,]/}
+  local W="$1" F="$2" rc=0 t0=${EPOCHREALTIME/[.,]/} LINT_BASE_ARGS
+  lint_base_args "$W"
   (ulimit -v 524288 && timeout -k 5 30 bwrap --unshare-all --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
     --ro-bind /etc /etc --proc /proc --dev /dev --tmpfs /tmp \
-    --ro-bind "$W/root" /work/root --bind "$W/out" /work/out --chdir /work/root \
+    --ro-bind "$W/root" /work/root --bind "$W/out" /work/out --chdir /work/root "${LINT_BASE_ARGS[@]}" \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv LANG C.UTF-8 \
     bash tools/check.sh "$F" /work/out/lint.json --batch-lint-only) > "$W/lint.log" 2>&1 || rc=$?
   # its wall time: the check's lint= when the sandbox then only reads this result (sandbox, check_times)
@@ -140,6 +165,7 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
     { echo '{"verdict":"defer","reason":"could not read the proposal on main: tried again"}' > "$W/verdict.json"; return 0; }
   printf '%s' "$F" > "$W/file"
   if cp -al "$WS/tools" "$WS/data" "$W/root/"; then
+    stage_lint_base "$W" "$F"
     # prepare runs synchronously. Main cannot refresh between the minimal lint
     # view and an expansion. The sandbox sees only private hard-linked paths.
     if [[ -n ${OMA_FC:-} ]] && grep -Fq -- --batch-lint-only "$W/root/tools/check.sh" 2>/dev/null &&
@@ -303,10 +329,12 @@ sandbox() {  # $1 work dir
   local W="$1" F FW RC; rm -f "$W/times" "$W/tail"
   if remote_check "$W"; then return 0; fi
   F=$(cat "$W/file"); FW="$W/up"; mkdir -p "$FW/.lake/packages"
-  local TEMPLATE_ARGS=() LINT_ARGS=() CHECK_ARGS=() source name
+  local TEMPLATE_ARGS=() LINT_ARGS=() CHECK_ARGS=() source name LINT_BASE_ARGS
   if [[ -f "$W/lint.json" ]]; then
     LINT_ARGS=(--ro-bind "$W/lint.json" /work/lint.json)
     CHECK_ARGS=(--batch-lint-result)
+  else
+    lint_base_args "$W"; LINT_ARGS=("${LINT_BASE_ARGS[@]}")   # the lint runs in this sandbox: the base's answers
   fi
   # A running worker refreshes its checker from main. Keep the old setup
   # available if a refresh installs a checker that predates deferred copying.
@@ -1219,12 +1247,21 @@ for p, h, m in opened:
 if resolved:
     with open(os.path.join(bc, "done.tsv"), "a") as sink:
         sink.writelines(resolved)
+# Defer the first filing in place. Never write a verdict or delay explicit recovery.
+try:
+    from batch_routes import batch_deferrals
+except ImportError:
+    batches = set()  # A refreshed checkout can predate the running worker script.
+else:
+    batches = batch_deferrals(os.environ.get("BATCH_CENSUS", "/mnt/oma/census")) - recheck_heads
 cands = []
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):
         continue   # one check per file at a time
     items.sort()
     p, h, m, _ = items[0]
+    if (str(p), h) in batches and f"|{p}@{h}|" not in os.environ.get("BATCH_HF_HOLD", ""):
+        continue
     if (str(p), h) in deferred:
         continue   # an uncertain first filing still holds its place
     if key in unreported and unreported[key] < p:
