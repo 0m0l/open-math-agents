@@ -32,7 +32,7 @@ namespace A343249Proof
 /-- Lowest common denominator `L_p(k₀, n)` of `{(1/n) * C(n, k) : 0 < k ≤ k₀, ¬ p ∣ k}`
 (the definition of the statement of A343250 on main). -/
 def L (p k₀ n : ℕ) : ℕ :=
-  ((Finset.Icc 1 k₀).filter (fun k => ¬ p ∣ k)).lcm (fun k => ((choose n k : ℚ) / (n : ℚ)).den)
+  ((Finset.Icc 1 k₀).filter (fun k => ¬ p ∣ k)).lcm (fun k => ((Nat.choose n k : ℚ) / (n : ℚ)).den)
 
 /-- The greatest prime power `q^e ∣ n` with prime `q ≠ p`, or `1` if none exists. -/
 def maxOtherPrimePow (p n : ℕ) : ℕ :=
@@ -122,7 +122,7 @@ private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1
   have hval_finset_prod : ∀ (s : Finset ℕ) (f : ℕ → ℕ),
       (∀ x ∈ s, f x ≠ 0) → padicValNat q (∏ x ∈ s, f x) = ∑ x ∈ s, padicValNat q (f x) := by
     intro s f
-    induction s using Finset.Finset.induction_on with
+    induction s using Finset.induction_on with
     | empty =>
       intro _
       simp
@@ -211,14 +211,14 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
   have h1_le_k₀ : 1 ≤ k₀ := le_sup_right
   have hk₀_le_n : k₀ ≤ n := by
     apply sup_le _ hn
-    rw [sup_le_iff]
+    rw [Finset.sup_le_iff]
     intro q hq
     have hq_dvd : q ^ (n.factorization q) ∣ n := ordProj_dvd n q
     exact le_of_dvd (by omega) hq_dvd
   have hL_dvd_m : ∀ k : ℕ, A343249Proof.L p k n ∣ m := by
     intro k
     unfold A343249Proof.L
-    rw [lcm_dvd_iff]
+    rw [Finset.lcm_dvd_iff]
     intro j hj
     rw [mem_filter, mem_Icc] at hj
     have hd_gcd : ((choose n j : ℚ) / (n : ℚ)).den ∣ gcd n j :=
@@ -264,7 +264,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
       have hqe_dvd_L : q ^ (n.factorization q) ∣ A343249Proof.L p k₀ n := by
         have hden := den_choose_div_at_prime_pow hq_prime hn (ordProj_dvd n q)
         rw [← hden]
-        exact dvd_lcm hqe_mem_S
+        exact Finset.dvd_lcm hqe_mem_S
       have hval_le : n.factorization q ≤ (A343249Proof.L p k₀ n).factorization q :=
         (hq_prime.pow_dvd_iff_le_factorization hL_ne).mp hqe_dvd_L
       have hm_le_n : m.factorization q ≤ n.factorization q :=
@@ -274,7 +274,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     · have : m.factorization q = 0 := by
         by_contra h0
         have hmem : q ∈ m.factorization.support := Finsupp.mem_support_iff.mpr h0
-        rw [support_factorization] at hmem
+        rw [Nat.support_factorization] at hmem
         exact hqm hmem
       omega
   have hLk₀_eq : A343249Proof.L p k₀ n = m := dvd_antisymm (hL_dvd_m k₀) hm_dvd_Lk₀
@@ -323,7 +323,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
       have hpp : ∀ (T : Finset ℕ) (f : ℕ → ℕ),
           q ^ (n.factorization q) ∣ T.lcm f → ∃ j ∈ T, q ^ (n.factorization q) ∣ f j := by
         intro T f
-        induction T using induction_on with
+        induction T using Finset.induction_on with
         | empty =>
           simp only [lcm_empty]
           intro h1
