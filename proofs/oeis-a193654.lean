@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a193654
 
 open PowerSeries Nat Finset
 
+abbrev ser (a : ℕ → ℕ) : PowerSeries ℚ := PowerSeries.mk fun n => (a n : ℚ)
+
 -- Problem: A193654: Q-residue of the triangle p(n,k)=floor((n+1)/(n+k+2)/2), 0<=k<=n, where Q is the triangular array (t(i,j)) given by t(i,j)=1.  (See Comments.)
 -- Upstream: formal-conjectures statements/oeis-a193654.lean:0 (declaration OMA.S_oeis_a193654.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -126,7 +128,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  abbrev ser (a : ℕ → ℕ) : PowerSeries ℚ := PowerSeries.mk fun n => (a n : ℚ)
   have e1 : ser a *
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
