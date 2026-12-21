@@ -92,9 +92,9 @@ lemma luc_pos (m : ℕ) : 0 < luc m := by
 
 /-- If `c ∣ F(N)` then `c * F(N) ∣ F(c * N)`. -/
 lemma fib_mul_lift (N c : ℕ) (hc : c ∣ fib N) : c * fib N ∣ fib (c * N) := by
-  rcases eq_zero_or_pos N with rfl | hN
+  rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
-  rcases eq_zero_or_pos c with rfl | hc0
+  rcases Nat.eq_zero_or_pos c with rfl | hc0
   · simp
   have key : ∀ k : ℕ, ∃ x y : ℤ,
       (fib ((k + 1) * N) : ℤ) = (k + 1) * fib N * (fib (N + 1) : ℤ) ^ k
@@ -236,7 +236,7 @@ lemma five_pow_dvd_fib (e : ℕ) : 5 ^ e ∣ fib (5 ^ e) := by
   induction e with
   | zero => simp
   | succ e ih =>
-    rcases eq_zero_or_pos e with rfl | he
+    rcases Nat.eq_zero_or_pos e with rfl | he
     · decide
     · have h5 : 5 ∣ fib (5 ^ e) := (dvd_pow_self 5 he.ne').trans ih
       have hl := fib_mul_lift (5 ^ e) 5 h5
@@ -418,7 +418,7 @@ lemma cap_prime_pow_of (p : ℕ) (hp : p.Prime) (h2 : p ≠ 2) (h5 : p ≠ 5)
           by_contra hlt
           have hcases : r = p ∨ r = p + 1 := by omega
           rcases hcases with rfl | rfl
-          · have : r ∣ 1 := (dvd_add_right (dvd_refl r)).mp h
+          · have : r ∣ 1 := (Nat.dvd_add_right (dvd_refl r)).mp h
             have := le_of_dvd (by norm_num) this
             omega
           · rcases hodd with ⟨k, hk⟩
@@ -441,14 +441,14 @@ lemma cap_prime_pow_of (p : ℕ) (hp : p.Prime) (h2 : p ≠ 2) (h5 : p ≠ 5)
       · rcases (Nat.Prime.dvd_mul hp).mp h with h | h
         · have := le_of_dvd (by omega) h
           omega
-        · have : p ∣ 1 := (dvd_add_right (dvd_refl p)).mp h
+        · have : p ∣ 1 := (Nat.dvd_add_right (dvd_refl p)).mp h
           have := le_of_dvd (by norm_num) this
           omega
     have := cap_mul hc ih hsmall
     rwa [show 2 * (p ^ e * ((p - 1) * (p + 1))) = p ^ e * (2 * ((p - 1) * (p + 1))) by ring]
 
 lemma cap_prime_pow (p : ℕ) (hp : p.Prime) : ∀ e : ℕ, Cap (p ^ e) := by
-  induction p using strong_induction_on with
+  induction p using Nat.strong_induction_on with
   | _ p IHp =>
     intro e
     by_cases h2 : p = 2
@@ -510,9 +510,9 @@ theorem sun (n : ℕ) (hn : 0 < n) : ∃ m : ℕ, 0 < m ∧ m * n ∣ fib (m + n
   have ht2 : t ∣ fib (n * (t + 1)) := htfib.trans (fib_dvd _ _ (Dvd.intro_left _ rfl))
   have hcop : Coprime (n ^ 2) t := by
     apply Nat.Coprime.pow_left
-    have hg1 : gcd n t ∣ t := gcd_dvd_right n t
-    have hg2 : gcd n t ∣ t + 1 := (gcd_dvd_left n t).trans hnt
-    have : gcd n t ∣ 1 := (dvd_add_right hg1).mp hg2
+    have hg1 : Nat.gcd n t ∣ t := Nat.gcd_dvd_right n t
+    have hg2 : Nat.gcd n t ∣ t + 1 := (Nat.gcd_dvd_left n t).trans hnt
+    have : Nat.gcd n t ∣ 1 := (Nat.dvd_add_right hg1).mp hg2
     exact Nat.dvd_one.mp this
   refine ⟨n * t, mul_pos hn htpos, ?_⟩
   have e1 : n * t * n = n ^ 2 * t := by ring
