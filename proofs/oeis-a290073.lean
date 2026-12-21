@@ -16,16 +16,7 @@ lemma step_patEven (x y : ℤ) : step patEven x y = patOdd x y := by
   by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
   · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
     interval_cases x <;> interval_cases y <;> decide +kernel
-  · have hfar : 4 ≤ |x| ∨ 4 ≤ |y| := by omega
-    rcases hfar with hx4 | hy4
-    · have hc : 2 ≤ |x| := by omega
-      have h1 : 2 ≤ |x - 1| := by cases abs_cases x <;> cases abs_cases (x - 1) <;> omega
-      have h2 : 2 ≤ |x + 1| := by cases abs_cases x <;> cases abs_cases (x + 1) <;> omega
-      simp only [hc, h1, h2, true_or, or_true, decide_true]; decide
-    · have hc : 2 ≤ |y| := by omega
-      have h1 : 2 ≤ |y - 1| := by cases abs_cases y <;> cases abs_cases (y - 1) <;> omega
-      have h2 : 2 ≤ |y + 1| := by cases abs_cases y <;> cases abs_cases (y + 1) <;> omega
-      simp only [hc, h1, h2, or_true, decide_true]; decide
+  · grind
 
 set_option maxHeartbeats 2000000 in
 lemma step_patOdd (x y : ℤ) : step patOdd x y = patEven x y := by
@@ -33,16 +24,7 @@ lemma step_patOdd (x y : ℤ) : step patOdd x y = patEven x y := by
   by_cases h : |x| ≤ 3 ∧ |y| ≤ 3
   · rcases abs_le.mp h.1 with ⟨_, _⟩; rcases abs_le.mp h.2 with ⟨_, _⟩
     interval_cases x <;> interval_cases y <;> decide +kernel
-  · have hfar : 4 ≤ |x| ∨ 4 ≤ |y| := by omega
-    rcases hfar with hx4 | hy4
-    · have hc : 2 ≤ |x| := by omega
-      have h1 : 2 ≤ |x - 1| := by cases abs_cases x <;> cases abs_cases (x - 1) <;> omega
-      have h2 : 2 ≤ |x + 1| := by cases abs_cases x <;> cases abs_cases (x + 1) <;> omega
-      simp only [hc, h1, h2, true_or, or_true, decide_true]; decide
-    · have hc : 2 ≤ |y| := by omega
-      have h1 : 2 ≤ |y - 1| := by cases abs_cases y <;> cases abs_cases (y - 1) <;> omega
-      have h2 : 2 ≤ |y + 1| := by cases abs_cases y <;> cases abs_cases (y + 1) <;> omega
-      simp only [hc, h1, h2, or_true, decide_true]; decide
+  · grind
 
 set_option maxHeartbeats 2000000 in
 lemma state_two_eq : state 2 = patEven := by
@@ -157,7 +139,7 @@ lemma a_even_nat (n : ℕ) (hn : 1 < n) (he : n % 2 = 0) : a n = 2 ^ (n + 1) - 3
     rw [Finset.mem_range] at hi
     have hp : patEven ((i : ℤ) - ↑(2 * (k + 1))) ((i : ℤ) - ↑(2 * (k + 1))) = true := by
       unfold patEven
-      exact decide_eq_true (Or.inr (Or.inl (by cases abs_cases ((i : ℤ) - ↑(2 * (k + 1))) <;> omega)))
+      grind
     rw [hp]; simp
   have htail : ∑ j ∈ Finset.range 2,
       (patEven (((2 * (k + 1) - 1 + j : ℕ) : ℤ) - ↑(2 * (k + 1)))
@@ -172,16 +154,12 @@ lemma a_even_nat (n : ℕ) (hn : 1 < n) (he : n % 2 = 0) : a n = 2 ^ (n + 1) - 3
     have p1 : patEven 0 0 = true := by decide
     simp [p0, p1]
   rw [hhead, htail, sum_pow2_high (2 * (k + 1)) (by omega)]
-  have hge : 4 ≤ 2 ^ (2 * (k + 1) + 1) := by
-    calc 4 = 2 ^ 2 := by decide
-      _ ≤ 2 ^ (2 * (k + 1) + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+  have hge : 4 ≤ 2 ^ (2 * (k + 1) + 1) := by grind
   omega
 
 lemma a_even (n : ℕ) (hn : 1 < n) (he : n % 2 = 0) : (a n : ℤ) = 2 ^ (n + 1) - 3 := by
   rw [a_even_nat n hn he]
-  have hge : 3 ≤ 2 ^ (n + 1) := by
-    calc 3 ≤ 2 ^ 2 := by decide
-      _ ≤ 2 ^ (n + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+  have hge : 3 ≤ 2 ^ (n + 1) := by grind
   rw [Nat.cast_sub hge]
   push_cast
   rfl
@@ -205,7 +183,7 @@ lemma a_odd_nat (n : ℕ) (hn : 1 < n) (ho : n % 2 = 1) : a n = 2 ^ (n + 1) - 4 
     rw [Finset.mem_range] at hi
     have hp : patOdd ((i : ℤ) - ↑(2 * (k + 1) + 1)) ((i : ℤ) - ↑(2 * (k + 1) + 1)) = true := by
       unfold patOdd
-      exact decide_eq_true (Or.inl (by cases abs_cases ((i : ℤ) - ↑(2 * (k + 1) + 1)) <;> omega))
+      grind
     rw [hp]; simp
   have htail : ∑ j ∈ Finset.range 2,
       (patOdd ((((2 * (k + 1) + 1) - 1 + j : ℕ) : ℤ) - ↑(2 * (k + 1) + 1))
@@ -222,9 +200,7 @@ lemma a_odd_nat (n : ℕ) (hn : 1 < n) (ho : n % 2 = 1) : a n = 2 ^ (n + 1) - 4 
 
 lemma a_odd (n : ℕ) (hn : 1 < n) (ho : n % 2 = 1) : (a n : ℤ) = 2 ^ (n + 1) - 4 := by
   rw [a_odd_nat n hn ho]
-  have hge : 4 ≤ 2 ^ (n + 1) := by
-    calc 4 = 2 ^ 2 := by decide
-      _ ≤ 2 ^ (n + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+  have hge : 4 ≤ 2 ^ (n + 1) := by grind
   rw [Nat.cast_sub hge]
   push_cast
   rfl
@@ -275,7 +251,7 @@ lemma gf_eq :
     have v2 : a 2 = 5 := by decide
     have v3 : a 3 = 12 := by decide
     have v4 : a 4 = 29 := by decide
-    interval_cases n <;> norm_num [zsmul_eq_mul, v0, v1, v2, v3, v4]
+    grind
   · have hr := rec_rel n (by omega)
     simp only [if_pos (show 0 ≤ n by omega), Nat.sub_zero, zsmul_eq_mul,
       if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),

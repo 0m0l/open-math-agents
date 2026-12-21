@@ -30,5 +30,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_255857.main := by
   simp only [Nat.sub_sub, Nat.add_comm 1] at *
   have hu : a.val z * u.val z = 1 := mul_inv_cancel₀ (ha z)
   by_cases h : n = 0
-  · simp only [seed, if_pos h]; change _ = (1:ℂ); linear_combination (1 - (∑ j ∈ Finset.range n, moyal (j+1) a (coeffs a u N (n-(j+1)))).val z) * hu
+  · aesop
   · simp only [seed, if_neg h]; change _ + _ * (0 + -(_ * _)) = (0:ℂ); simp [← mul_assoc, hu]
