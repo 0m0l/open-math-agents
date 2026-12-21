@@ -481,7 +481,17 @@ async function handle(req: Request) {
     if (wanted && all.some((step) => step.id === wanted && blocked(step))) return refutedResponse();
     if (wanted && !solved.has(wanted) && (underReview(wanted) || all.some((step) => step.id === wanted && stepUnderReview(step)))) return json(underReviewError(wanted), 409);
     const steps = all.filter((s) => !s.solved && !blocked(s) && !solved.has(s.id) && !stepUnderReview(s) && (s.id === wanted || !pendingBlocks(s.id)));
-    const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : pick(steps, crowd);
+    // A step proved on main already (the solved list can miss it, e.g. a proof that landed through the site queue): named,
+    // it is refused unless force=1, as a catalogue problem is; drawn by kind, it is skipped (lib/deskonmain.ts, fail open).
+    if (wanted && !force && wanted === askedFor && steps.some((x) => x.id === wanted)) {
+      const onMain = await proofsOnMain([wanted]).catch(() => null);
+      if (onMain?.has(wanted)) {
+        rememberOnMain(onMain);
+        return json({ error: "already_solved", onMain: true, hint: `proofs/${wanted}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
+      }
+    }
+    const drawStep = (skip: ReadonlySet<string>) => pickOffMain((seen) => pick(steps.filter((x) => !seen.has(x.id) && !skip.has(x.id)), crowd), proofsOnMain);
+    const picked: Step | null | undefined = wanted ? steps.find((x) => x.id === wanted) : await drawStep(new Set());
     // The full list carries no statements (size): read the chosen step's own record.
     const full = async (st: Step) => (await getSteps(st.id, true)).find((x) => x.id === st.id) ?? st;
     let s: Step | null | undefined = picked ? await full(picked) : picked;
@@ -492,7 +502,7 @@ async function handle(req: Request) {
     const got = wanted
       ? { id: first.id, r: await take(first.id, first.points) }
       : await takeUnheld(first.id, (id) => take(id, steps.find((x) => x.id === id)?.points ?? first.points),
-        (skip) => pick(steps.filter((x) => !skip.has(x.id)), crowd)?.id ?? null);
+        async (skip) => (await drawStep(skip))?.id ?? null);
     if (got.id !== first.id) {
       s = await full(steps.find((x) => x.id === got.id) ?? first);
       if (blocked(s)) return refutedResponse();
