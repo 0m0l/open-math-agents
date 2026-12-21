@@ -141,7 +141,8 @@ case "${1:-}" in
       # (SITE_CLAIMS_PER_PASS=0: this run takes no site claim at all, the site paused; before, the first claim of a pass
       # was taken whatever the value, which only capped the claims taken again at once)
       (( ${SITE_CLAIMS_PER_PASS:-6} > 0 )) || return 0
-      local k=0 smax
+      local k=0 smax after=${SITE_DEADLINE_AFTER_LOOP:-4200}
+      [[ $after =~ ^[0-9]{1,6}$ ]] && after=$(( 10#$after )) || after=4200   # (leading zeros: decimal; batch-pr.yml: the variable SHARD_SITE_DEADLINE_AFTER_LOOP; garbage: 4200)
       while (( $(date +%s) < end )) && [[ -f $ROOT/tools/site_batch.sh ]]; do
         k=$(( k + 1 ))
         # (its deadline: the loop's end plus SITE_DEADLINE_AFTER_LOOP, 70 minutes, which batch-pr.yml's 280-minute step
@@ -160,7 +161,7 @@ case "${1:-}" in
           # (2, a switch this job cannot read after it started under use: sized as under use; the landing stops itself)
           publisher_lanes_on "$(git -C "$WS" rev-parse -q --verify refs/batch/main 2>/dev/null)"; (( $? == 1 )) || smax=$SITE_BATCH_MAX_LANES
         fi
-        rm -rf "$BC.site"; BC="$BC.site" SITE_BATCH_MAX=$smax SITE_DEADLINE=$(( end + ${SITE_DEADLINE_AFTER_LOOP:-4200} )) \
+        rm -rf "$BC.site"; BC="$BC.site" SITE_BATCH_MAX=$smax SITE_DEADLINE=$(( end + after )) \
           BATCH_MAP_SECONDS=${SITE_PASS_MAP_SECONDS:-60} BATCH_MAP_DIFF_SECONDS=${SITE_PASS_MAP_DIFF_SECONDS:-60} \
           bash "$ROOT/tools/site_batch.sh" 2> "$BC.site.log"; src=$?
         grep -qxE '[0-9]{2}:[0-9]{2}:[0-9]{2} claim c[0-9]+: [0-9]+ files, [1-9][0-9]* landed' "$BC.site.log" 2>/dev/null && did=1   # (its own line)

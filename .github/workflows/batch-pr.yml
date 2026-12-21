@@ -553,6 +553,10 @@ jobs:
           BATCH_MAIN_OBSERVE_SECONDS: ${{ vars.BATCH_MAIN_OBSERVE_SECONDS || '' }}
           SHARD_SITE_CLAIMS: ${{ vars.SITE_CLAIMS_PER_PASS || '1' }}   # (the loop's shards: site claims per pass, below)
           SHARD_SITE_MAX: ${{ vars.SHARD_SITE_BATCH_MAX || '' }}   # (the loop's shards: files per site claim, below; unset: 10, or 200 under .github/publisher-lanes)
+          # (the loop's shards only: a site claim's deadline after the loop's end, seconds; unset: 4200, as before. A shard's
+          # claim taken late in its loop holds the whole run, and the next loop waits for it in the batch-pr concurrency
+          # group, while [batch] lands nothing: ~600 ends the run soon after its loop. The site lanes keep their own)
+          SHARD_SITE_AFTER: ${{ vars.SHARD_SITE_DEADLINE_AFTER_LOOP || '' }}
           # the decision store (tools/writer_admission.py offer-lane / wait), read only while .github/publisher-lanes is
           # "use" on main (tools/batch_lib.sh publisher_lanes_on): the [batch] and [site] landings go to the publisher;
           # and by the credit of a landing that carries the publisher's Published-by line (publisher_landing: its owner
@@ -606,7 +610,7 @@ jobs:
             # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
             # each (42% of their time), checking no [batch] meanwhile
             # (200 minutes less this shard's wait at the start: Stagger the loop's start)
-            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" \
+            BATCH_LOOP_MINUTES=$(( 200 - ${LOOP_START_DELAY:-0} / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       # the re-check mismatches this job could not get to the site (tools/site_batch.sh recheck_outbox_send removes the
