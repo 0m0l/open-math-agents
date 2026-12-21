@@ -1,84 +1,55 @@
 import OMAReductions.R_wp_erdos_oler_conjecture_R1
 import Mathlib
 
--- Reduction wp-erdos-oler-conjecture.R1.H3.R3 of Erdős–Oler conjecture (one vacancy)
--- Clean-room formalization following X. Zeng, arXiv:2612.21789v1 (Dec 2026).
--- Complementary to R1.H3.R1 (#286895, Eisenstein grid snap) and R1.H3.R2 (#289059, k=3 split).
-
 /-!
-# Erdős–Oler, one vacancy: corner-occupied packing reduction (`arXiv:2612.21789v1`)
+# Erdős–Oler, one vacancy
 
-This reduction implements the normalized corner-occupied reduction of Section 2 of
-Zeng (arXiv:2612.21789v1) and proves in full (zero `sorry`, zero axioms):
-
-1. `closedBall_subset_eqTriangle_iff`: exact inset half-plane characterization of unit disks in
-   `eqTriangle a`.
-2. `inset_corners_subset` & `inset_corner_dists`: the three inset corners `(√3, 1)`, `(a - √3, 1)`,
-   `(a/2, a√3/2 - 2)` and their pairwise distance `a - 2√3`.
-3. `two_circles_side`: `Packs 2 a → 2 + 2√3 ≤ a`, giving inner side `ℓ = a/2 - √3 ≥ 1`.
-4. `saturated_of_not_packs_succ`: if `¬ Packs (m + 1) a`, every packing of `m` unit circles in
-   `eqTriangle a` is automatically saturated.
-5. `corner_sector_move_dist`, `inset_triangle_in_sector`, `occupy_one_corner`, `corner_occupation`:
-   complete proof of Davis's Theorem 2.3 (1995) — from any packing of `m` unit circles with
-   `¬ Packs (m + 1) a` and `a ≥ 2 + 2√3`, moving closest centers onto vacant inset corners (at most
-   three steps) yields a saturated packing occupying all three corners.
-6. `surplus_delta_bound`: writing `ℓ = a/2 - √3 = (k - 1) - δ` with `δ > 0`, Oler's surplus
-   `E = ℓ² + 3ℓ + 2 - 2(k(k+1)/2 - 1)` satisfies `E = 2 - δ(2k + 1 - δ) < 2`, and for `k ≥ 4`,
-   `0 ≤ E → 0 < δ < 1/4`.
-7. `link_projection_and_excess`: Lemma 2.4 Eq. (2.2) — for a boundary link of length `d ≥ 1` with
-   endpoint heights `u, v ∈ [0, 1/2)` and `z = |u - v|`, its projection `g = √(d² - z²)` satisfies
-   `g ≥ √(1 - z²) ≥ √3/2`, `d - g ≤ 1 - √(1 - z²) ≤ (2 - √3) z`, and
-   `g(u+v)/√3 - (d-g)/2 ≥ (√3 - 1)(u+v)/2`.
-8. `rhombus_surplus_lt_two`: reflecting across a unique side with `k - 1` boundary points yields
-   `E₀ = 2(E - 1 + δ) < 2` whenever `E + δ < 2`.
-9. `empty_lower_unit_disk`: Lemma 2.6 lower-circle criterion — for any boundary link `AB` of length
-   `d ∈ [1, √3)` with endpoint heights `< 1/2`, the closed lower unit disk through `A, B` contains
-   no third unit-separated point of the upper half-plane outside the open region below `AB`.
-10. `heron_area_sq`, `boundary_loss_bound`, `wall_drop_bound`, `fan_coeff_gt_one`: core quantitative
-    identities and inequalities from Sections 3 and 9.
-
-Residual hypotheses:
-- `H1`: base case `k = 3` (`Packs 5 a → 4 + 2√3 ≤ a`).
-- `H2`: Oler's lower bound for triangular numbers `k ≥ 4` (`¬ Packs (k*(k+1)/2) a` for
-  `a < 2(k - 1) + 2√3`; note this is an immediate corollary of merged `R1.H1` / Oler's theorem).
-- `H3`: Zeng's main impossibility (Sections 2.1–9 of `arXiv:2612.21789v1`): no saturated,
-  corner-occupied packing of `k(k+1)/2 - 1` unit circles fits in `eqTriangle a` for `k ≥ 4` and
-  `δ = (k - 1) - (a/2 - √3) ∈ (0, 1/4)`.
+The five-circle base case follows from the four-region pigeonhole argument.
+The nine-circle case follows by pairing ordered barycentric sectors.
+For larger triangles enlarge a putative counterexample to a prescribed
+reciprocal deficit, use the full triangular number bound to obtain saturation,
+then occupy all three corners by the Davis argument. The last hypothesis
+requires only a saturated array maximizing outward spread in the following
+first-order sense. Pin the three corners and impose linear inequalities
+on velocities at active walls and unit contacts. Every nonzero feasible
+velocity must strictly decrease the sum of squared centroid distances
+to first order. Indeed each velocity allows a short straight step and
+the quadratic remainder is strictly positive. This also rules out
+any nonzero velocity preserving all active constraints to first order,
+by testing both signs.
+See Wang, Yue and Zeng, arXiv:2612.21789v1, Section 2.
 -/
-
 namespace OMA.R_wp_erdos_oler_conjecture_R1_H3_R3
 
 open OMA.S_wp_erdos_oler_conjecture
 
-/-- Base case `k = 3`: five unit circles need an equilateral triangle of side at least `4 + 2√3`. -/
+/-- The lower bound for full triangular numbers, restricted to k ≥ 5. -/
 def H1 : Prop :=
-  ∀ a : ℝ, 0 ≤ a → Packs 5 a → 4 + 2 * Real.sqrt 3 ≤ a
+  ∀ k : ℕ, 5 ≤ k → ∀ a : ℝ, 0 ≤ a → Packs (k*(k+1)/2) a →
+    2 * ((k : ℝ) - 1) + 2 * Real.sqrt 3 ≤ a
 
-/-- Oler's convex packing bound (Theorem 2.2 of arXiv:2612.21789v1) on an equilateral triangle:
-if `m ≥ 1` unit circles fit in `eqTriangle a`, then `2m ≤ ℓ² + 3ℓ + 2` where `ℓ = a/2 - √3`.
-This immediately implies both `¬ Packs (k*(k+1)/2) a` (saturation) and `δ < 1/4` for `k ≥ 4`. -/
+/-- It suffices to exclude the normalized configuration for an unbounded
+set of integer denominators at each k. -/
 def H2 : Prop :=
-  ∀ m : ℕ, 1 ≤ m → ∀ a : ℝ, 2 * Real.sqrt 3 ≤ a → Packs m a →
-    let ℓ := a / 2 - Real.sqrt 3
-    2 * (m : ℝ) ≤ ℓ ^ 2 + 3 * ℓ + 2
+  ∀ k : ℕ, 5 ≤ k → ∀ B : ℕ, ∃ n : ℕ, B < n ∧
+    let L := (k : ℝ) - 1 - 1 / n
+    ¬ ∃ x y : Fin (k*(k+1)/2-1) → ℝ,
+      (∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i)) ∧
+      (∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) ∧
+      (∀ u v : ℝ, 0 ≤ v → v ≤ Real.sqrt 3 * u → v ≤ Real.sqrt 3 * (L-u) →
+        ∃ i, (u - x i)^2 + (v - y i)^2 < 1) ∧
+      (∃ p q r, x p = 0 ∧ y p = 0 ∧ x q = L ∧ y q = 0 ∧
+        x r = L/2 ∧ y r = Real.sqrt 3 * L/2 ∧
+        ∀ a b : Fin (k*(k+1)/2-1) → ℝ,
+          (∀ i, i = p ∨ i = q ∨ i = r → a i = 0 ∧ b i = 0) →
+          (∀ i, y i = 0 → 0 ≤ b i) →
+          (∀ i, y i = Real.sqrt 3 * x i → b i ≤ Real.sqrt 3 * a i) →
+          (∀ i, y i = Real.sqrt 3 * (L-x i) → b i ≤ -(Real.sqrt 3) * a i) →
+          (∀ i j, i ≠ j → (x i-x j)^2+(y i-y j)^2 = 1 →
+            0 ≤ (x i-x j)*(a i-a j) + (y i-y j)*(b i-b j)) →
+          (∃ i, 0 < (a i)^2+(b i)^2) →
+          (∑ i, ((x i-L/2)*a i+(y i-Real.sqrt 3*L/6)*b i)) < 0)
 
-/-- Zeng's main impossibility (arXiv:2612.21789v1, Sections 2.1–9) for `k ≥ 4`:
-no saturated, corner-occupied packing of `k(k+1)/2 - 1` unit circles exists in `eqTriangle a`
-when `δ = (k - 1) - (a/2 - √3) ∈ (0, 1/4)`. -/
-def H3 : Prop :=
-  ∀ k : ℕ, 4 ≤ k → ∀ a : ℝ, 0 ≤ a →
-    let ℓ := a / 2 - Real.sqrt 3
-    let δ := ((k : ℝ) - 1) - ℓ
-    0 < δ → δ < 1 / 4 →
-    ¬ ∃ c : Fin (k * (k + 1) / 2 - 1) → EuclideanSpace ℝ (Fin 2),
-      (∀ i, Metric.closedBall (c i) 1 ⊆ eqTriangle a) ∧
-      (∀ i j, i ≠ j → 2 ≤ dist (c i) (c j)) ∧
-      (∀ p : EuclideanSpace ℝ (Fin 2), Metric.closedBall p 1 ⊆ eqTriangle a → ∃ i, dist p (c i) < 2) ∧
-      (∃ i, c i = !₂[Real.sqrt 3, 1]) ∧
-      (∃ i, c i = !₂[a - Real.sqrt 3, 1]) ∧
-      (∃ i, c i = !₂[a / 2, a * Real.sqrt 3 / 2 - 2])
-
-section Helpers
 
 lemma plane_dist (p q : EuclideanSpace ℝ (Fin 2)) :
     dist p q = Real.sqrt ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) := by
@@ -512,7 +483,7 @@ lemma occupy_one_corner {m : ℕ} (hm : 0 < m) {a : ℝ} (ha : 2 + 2 * Real.sqrt
 /-- Davis's Theorem 2.3 (1995): if `m ≥ 1` unit circles pack in `eqTriangle a` with
 `a ≥ 2 + 2√3` and `m + 1` circles do not, then there is a saturated packing occupying all three
 inset corners. -/
-theorem corner_occupation {m : ℕ} (hm : 0 < m) {a : ℝ} (ha : 2 + 2 * Real.sqrt 3 ≤ a)
+lemma corner_occupation {m : ℕ} (hm : 0 < m) {a : ℝ} (ha : 2 + 2 * Real.sqrt 3 ≤ a)
     (hno : ¬ Packs (m + 1) a) (hp : Packs m a) :
     ∃ c : Fin m → EuclideanSpace ℝ (Fin 2),
       (∀ i, Metric.closedBall (c i) 1 ⊆ eqTriangle a) ∧
@@ -536,218 +507,496 @@ theorem corner_occupation {m : ℕ} (hm : 0 < m) {a : ℝ} (ha : 2 + 2 * Real.sq
   have hv1_3 := hkeep3 v1 (Or.inr (Or.inl rfl)) hv1_2
   exact ⟨c3, hd3, hs3, saturated_of_not_packs_succ hno c3 hd3 hs3, hv0_3, hv1_3, hv2_3⟩
 
-/-- Section 2.1 surplus identity and `δ < 1/4` bound for `k ≥ 4` and `ℓ ≥ 0`. -/
-lemma surplus_delta_bound_of_nonneg {k : ℕ} (hk : 4 ≤ k) {ℓ : ℝ} (hℓ0 : 0 ≤ ℓ)
-    (hℓlt : ℓ < (k : ℝ) - 1)
-    (hE : 0 ≤ ℓ ^ 2 + 3 * ℓ + 2 - 2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ)) :
-    let δ := ((k : ℝ) - 1) - ℓ
-    0 < δ ∧ δ < 1 / 4 ∧
-      ℓ ^ 2 + 3 * ℓ + 2 - 2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ) =
-        2 - δ * (2 * (k : ℝ) + 1 - δ) ∧
-      ℓ ^ 2 + 3 * ℓ + 2 - 2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ) < 2 := by
-  have hkr : (4 : ℝ) ≤ k := by exact_mod_cast hk
-  have hdvd : 2 ∣ k * (k + 1) := (Nat.even_mul_succ_self k).two_dvd
-  have hge1 : 1 ≤ k * (k + 1) / 2 := by
-    have : 2 ≤ k * (k + 1) := by nlinarith
-    omega
-  have hcast : (2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ)) = (k : ℝ) * ((k : ℝ) + 1) - 2 := by
-    have hnat : 2 * (k * (k + 1) / 2 - 1) + 2 = k * (k + 1) := by
-      rw [Nat.mul_sub_left_distrib, mul_one, Nat.mul_div_cancel' hdvd]
-      omega
-    have hr : (2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ)) + 2 = (k : ℝ) * ((k : ℝ) + 1) := by
-      exact_mod_cast hnat
-    linarith
-  set δ := ((k : ℝ) - 1) - ℓ
-  have hδpos : 0 < δ := by linarith
-  have hδhi : δ ≤ (k : ℝ) - 1 := by linarith
-  have hid : ℓ ^ 2 + 3 * ℓ + 2 - 2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ) =
-      2 - δ * (2 * (k : ℝ) + 1 - δ) := by
-    rw [hcast]
-    have hℓeq : ℓ = (k : ℝ) - 1 - δ := by simp [δ]
-    rw [hℓeq]; ring
-  have hδlt : δ < 1 / 4 := by
-    by_contra hge
-    push Not at hge
-    -- Quadratic q(δ) = 2 - δ(2k + 1 - δ) decreases on [0, k - 1], and q(1/4) = 2 - (2k+3/4)/4 ≤ -3/16 < 0
-    have hq : δ * (2 * (k : ℝ) + 1 - δ) ≥ (1 / 4 : ℝ) * (2 * (k : ℝ) + 1 - 1 / 4) := by
-      have : (δ - 1 / 4) * (2 * (k : ℝ) + 1 - (δ + 1 / 4)) ≥ 0 :=
-        mul_nonneg (by linarith) (by linarith)
-      linarith
-    linarith [hid, hE, hq]
-  exact ⟨hδpos, hδlt, hid, by nlinarith⟩
+lemma five_wall_pigeonhole (x y z : Fin 5 → ℝ) (r : ℝ)
+    (h : ∀ i, 0 ≤ x i ∧ 0 ≤ y i ∧ 0 ≤ z i ∧ x i + y i + z i < 2*r) :
+    ∃ i j, i ≠ j ∧ |x i - x j| < r ∧ |y i - y j| < r ∧ |z i - z j| < r := by
+  let region (i : Fin 5) : Fin 4 :=
+    if r ≤ x i then 0 else if r ≤ y i then 1 else if r ≤ z i then 2 else 3
+  obtain ⟨i,j,hij,he⟩ := Fintype.exists_ne_map_eq_of_card_lt region (by simp)
+  refine ⟨i,j,hij,?_⟩
+  obtain ⟨a,b,c,d⟩ := h i
+  obtain ⟨e,f,g,k⟩ := h j
+  simp only [region] at he
+  simp only [abs_lt]
+  split_ifs at he <;> try contradiction
+  all_goals repeat' constructor
+  all_goals linarith
 
-/-- Lemma 2.4 Eq. (2.2): boundary link projection and excess bounds. -/
-lemma link_projection_and_excess {d u v : ℝ} (hd : 1 ≤ d)
-    (hu0 : 0 ≤ u) (hu1 : u ≤ 1 / 2) (hv0 : 0 ≤ v) (hv1 : v ≤ 1 / 2) :
-    let z := |u - v|
-    let g := Real.sqrt (d ^ 2 - z ^ 2)
-    Real.sqrt (1 - z ^ 2) ≤ g ∧
-    Real.sqrt 3 / 2 ≤ Real.sqrt (1 - z ^ 2) ∧
-    d - g ≤ 1 - Real.sqrt (1 - z ^ 2) ∧
-    1 - Real.sqrt (1 - z ^ 2) ≤ (2 - Real.sqrt 3) * z ∧
-    (Real.sqrt 3 - 1) * (u + v) / 2 ≤ g * (u + v) / Real.sqrt 3 - (d - g) / 2 := by
-  have hr : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hr0 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  set z := |u - v|
-  have hz0 : 0 ≤ z := abs_nonneg _
-  have hz1 : z ≤ 1 / 2 := abs_le.mpr ⟨by linarith, by linarith⟩
-  have h1z : 3 / 4 ≤ 1 - z ^ 2 := by nlinarith [hz0, hz1]
-  have hdz : 0 ≤ d ^ 2 - z ^ 2 := by nlinarith [hd, h1z]
-  set g := Real.sqrt (d ^ 2 - z ^ 2)
-  have hg_ge1 : Real.sqrt (1 - z ^ 2) ≤ g := Real.sqrt_le_sqrt (by nlinarith [hd])
-  have hg_ge3 : Real.sqrt 3 / 2 ≤ Real.sqrt (1 - z ^ 2) := by
-    rw [show Real.sqrt 3 / 2 = Real.sqrt (3 / 4) by
-      rw [Real.sqrt_div (by norm_num)]; norm_num]
-    exact Real.sqrt_le_sqrt h1z
-  have hdg_le : d - g ≤ 1 - Real.sqrt (1 - z ^ 2) := by
-    have hpos1 : 0 < d + g := by nlinarith [hd, Real.sqrt_nonneg (d ^ 2 - z ^ 2)]
-    have hpos2 : 0 < 1 + Real.sqrt (1 - z ^ 2) := by
-      linarith [Real.sqrt_nonneg (1 - z ^ 2)]
-    have heq1 : (d - g) * (d + g) = z ^ 2 := by
-      have := Real.sq_sqrt hdz
-      nlinarith
-    have heq2 : (1 - Real.sqrt (1 - z ^ 2)) * (1 + Real.sqrt (1 - z ^ 2)) = z ^ 2 := by
-      have := Real.sq_sqrt (by linarith : 0 ≤ 1 - z ^ 2)
-      nlinarith
-    have hden : 1 + Real.sqrt (1 - z ^ 2) ≤ d + g := by linarith
-    have hnn : 0 ≤ 1 - Real.sqrt (1 - z ^ 2) := by
-      have : Real.sqrt (1 - z ^ 2) ≤ 1 := Real.sqrt_le_one.mpr (by nlinarith)
-      linarith
+
+/-- For three differences summing to zero, some pair has the same sign,
+so the remaining square bounds the sum of those two squares. -/
+lemma five_wall_squares {x y z r : ℝ} (hs : x+y+z = 0)
+    (hx : |x| < r) (hy : |y| < r) (hz : |z| < r) :
+    x^2 + y^2 + z^2 < 2*r^2 := by
+  have hpair : 0 ≤ x*y ∨ 0 ≤ y*z ∨ 0 ≤ z*x := by
+    rcases le_total 0 x with a|a <;> rcases le_total 0 y with b|b <;>
+      rcases le_total 0 z with c|c <;>
+      first | exact .inl (mul_nonneg a b)
+            | exact .inl (mul_nonneg_of_nonpos_of_nonpos a b)
+            | exact .inr (.inl (mul_nonneg b c))
+            | exact .inr (.inl (mul_nonneg_of_nonpos_of_nonpos b c))
+            | exact .inr (.inr (mul_nonneg c a))
+            | exact .inr (.inr (mul_nonneg_of_nonpos_of_nonpos c a))
+  rcases hpair with h|h|h
+  · rw [show z = -(x+y) by linarith] at hz ⊢
+    nlinarith only [h, sq_lt_sq.mpr (hz.trans_le (le_abs_self _))]
+  · rw [show x = -(y+z) by linarith] at hx ⊢
+    nlinarith only [h, sq_lt_sq.mpr (hx.trans_le (le_abs_self _))]
+  · rw [show y = -(z+x) by linarith] at hy ⊢
+    nlinarith only [h, sq_lt_sq.mpr (hy.trans_le (le_abs_self _))]
+
+
+/-- The five-circle base case of the corner-occupied reduction. -/
+lemma five_circles : ∀ a : ℝ, 0 ≤ a → Packs 5 a → 4 + 2 * Real.sqrt 3 ≤ a := by
+  intro a ha hp
+  obtain ⟨c,hdisk,hsep⟩ := hp
+  have htwo : Packs 2 a := by
+    let f : Fin 2 → Fin 5 := Fin.castLE (by decide)
+    exact ⟨c ∘ f, fun i => hdisk (f i), fun i j hij =>
+      hsep (f i) (f j) (fun he => hij (Fin.ext (congrArg (fun t : Fin 5 => t.val) he)))⟩
+  have hap : 0 < a := by linarith [two_circles_side ha htwo, Real.sqrt_nonneg 3]
+  by_contra! hlt
+  let r := Real.sqrt 3
+  have hr : r^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hrp : 0 < r := Real.sqrt_pos.mpr (by norm_num)
+  let x (i : Fin 5) := c i 1 - 1
+  let y (i : Fin 5) := (r*c i 0 - c i 1 - 2)/2
+  let z (i : Fin 5) := (r*a - r*c i 0 - c i 1 - 2)/2
+  have hw (i : Fin 5) : 0 ≤ x i ∧ 0 ≤ y i ∧ 0 ≤ z i ∧ x i + y i + z i < 2*r := by
+    obtain ⟨u,v,w⟩ := (closedBall_subset_eqTriangle_iff hap).mp (hdisk i)
+    change a < 4 + 2*r at hlt
+    change c i 1 + 2 ≤ r*c i 0 at v
+    change c i 1 + r*c i 0 + 2 ≤ r*a at w
+    dsimp only [x,y,z]
+    refine ⟨by linarith, by linarith, by linarith, ?_⟩
+    nlinarith only [mul_lt_mul_of_pos_left hlt hrp, hr]
+  obtain ⟨i,j,hij,hx,hy,hz⟩ := five_wall_pigeonhole x y z r hw
+  have hsmall := five_wall_squares (by dsimp only [x,y,z]; ring) hx hy hz
+  have he : (x i-x j)^2 + (y i-y j)^2 + (z i-z j)^2 = 3/2 * dist (c i) (c j)^2 := by
+    rw [plane_dist_sq]
+    dsimp only [x,y,z]
+    linear_combination (c i 0 - c j 0)^2 / 2 * hr
+  nlinarith only [he, hsmall, hr, hsep i j hij]
+
+
+
+lemma hex_norm_lt {a b c : ℝ} (hs : a+b+c=0) (ha : |a|<1) (hb : |b|<1)
+    (hc : |c|<1) : a^2+b^2+c^2 < 2 := by
+  have sq (x : ℝ) (hx : |x| < 1) : x^2 < 1 := by
+    obtain ⟨_,_⟩ := abs_lt.mp hx
     nlinarith
-  have hw_le : 1 - Real.sqrt (1 - z ^ 2) ≤ (2 - Real.sqrt 3) * z := by
-    -- Equivalent to 1 - (2 - √3) z ≤ √(1 - z²)
-    have hlhs : 0 ≤ 1 - (2 - Real.sqrt 3) * z := by nlinarith [hr, hr0, hz0, hz1]
-    suffices h : (1 - (2 - Real.sqrt 3) * z) ^ 2 ≤ 1 - z ^ 2 by
-      have := Real.le_sqrt_of_sq_le h
-      linarith
-    -- 1 - 2(2-√3)z + (7 - 4√3)z² ≤ 1 - z²  <=>  (8 - 4√3) z² ≤ 2(2 - √3) z  <=>  2z ≤ 1!
-    nlinarith [hr, hz0, hz1, mul_nonneg (show 0 ≤ 2 - Real.sqrt 3 by nlinarith [hr, hr0])
-      (mul_nonneg hz0 (show 0 ≤ 1 - 2 * z by linarith))]
-  have hF : (Real.sqrt 3 - 1) * (u + v) / 2 ≤ g * (u + v) / Real.sqrt 3 - (d - g) / 2 := by
-    have hz_le : z ≤ u + v := abs_le.mpr ⟨by linarith, by linarith⟩
-    have hg_lb : Real.sqrt 3 / 2 ≤ g := hg_ge3.trans hg_ge1
-    have hterm1 : (u + v) / 2 ≤ g * (u + v) / Real.sqrt 3 := by
-      rw [div_le_div_iff₀ (by norm_num) hr0]
-      nlinarith [hg_lb, hu0, hv0, hr0]
-    have hterm2 : (d - g) / 2 ≤ (2 - Real.sqrt 3) * (u + v) / 2 := by
-      have := hdg_le.trans hw_le
-      nlinarith [hr, hr0, hz_le]
-    nlinarith [hterm1, hterm2]
-  exact ⟨hg_ge1, hg_ge3, hdg_le, hw_le, hF⟩
+  have hab := sq a ha
+  have hbb := sq b hb
+  have hcb := sq c hc
+  have hc' : c = -(a+b) := by linarith
+  rw [hc'] at hcb ⊢
+  by_cases h : 0 ≤ a*b
+  · nlinarith
+  by_cases h' : 0 ≤ a*(-(a+b))
+  · nlinarith
+  nlinarith
 
-/-- Section 2.1 reflection rhombus surplus bound: `E₀ = 2(E - 1 + δ) < 2` whenever `E + δ < 2`. -/
-lemma rhombus_surplus_lt_two {E δ : ℝ} (h : E + δ < 2) :
-    2 * (E - 1 + δ) < 2 := by linarith
+/-- Three corner caps and six ordered sectors each contain at most one
+site. In a full partition, pairing the six sectors at common corners
+bounds the sum of the middle coordinates below by six, while pairing
+them across common sides bounds it strictly above by six. -/
+lemma nine_bary (A B C : Fin 9 → ℝ) {L : ℝ} (hL : L < 3)
+    (valid : ∀ i, 0 ≤ A i ∧ 0 ≤ B i ∧ 0 ≤ C i ∧ A i + B i + C i = L)
+    (sep : ∀ i j, i ≠ j → 1 ≤ |A i-A j| ∨ 1 ≤ |B i-B j| ∨ 1 ≤ |C i-C j|) :
+    False := by
+  let R (a b c : ℝ) := a ≤ L-1 ∧ b ≤ a ∧ c ≤ b
+  let F (i : Fin 9) : Fin 9 → Prop :=
+    ![L-1 < A i,L-1 < B i,L-1 < C i,
+      R (A i) (B i) (C i), R (A i) (C i) (B i),
+      R (B i) (C i) (A i), R (B i) (A i) (C i),
+      R (C i) (A i) (B i), R (C i) (B i) (A i)]
+  have cover (i) : ∃ j, F i j := by
+    by_cases ha : L-1 < A i
+    · exact ⟨0,ha⟩
+    by_cases hb : L-1 < B i
+    · exact ⟨1,hb⟩
+    by_cases hc : L-1 < C i
+    · exact ⟨2,hc⟩
+    push Not at ha hb hc
+    rcases le_total (A i) (B i) with h|h
+    · rcases le_total (B i) (C i) with g|g
+      · exact ⟨8,hc,g,h⟩
+      rcases le_total (A i) (C i) with f|f
+      · exact ⟨5,hb,g,f⟩
+      · exact ⟨6,hb,h,f⟩
+    · rcases le_total (A i) (C i) with g|g
+      · exact ⟨7,hc,g,h⟩
+      rcases le_total (B i) (C i) with f|f
+      · exact ⟨4,ha,g,f⟩
+      · exact ⟨3,ha,h,f⟩
+  choose p hp using cover
+  have hi : Function.Injective p := by
+    intro i j e
+    by_contra hj
+    have h := hp i
+    rw [e] at h
+    have g := hp j
+    obtain ⟨a,b,c,d⟩ := valid i
+    obtain ⟨a',b',c',d'⟩ := valid j
+    have hs := sep i j hj
+    simp only [le_abs] at hs
+    generalize p j = l at h g
+    fin_cases l <;> simp [F,R] at h g <;> grind
+  have hs := Finite.surjective_of_injective hi
+  choose q hq using hs
+  have key (l) : F (q l) l := by
+    have h := hp (q l)
+    rw [hq] at h
+    exact h
+  have dist (i j : Fin 9) (ne : i ≠ j) :
+      1 ≤ |A (q i)-A (q j)| ∨ 1 ≤ |B (q i)-B (q j)| ∨ 1 ≤ |C (q i)-C (q j)| :=
+    sep _ _ (fun e => ne ((hq i).symm.trans ((congrArg p e).trans (hq j))))
+  have h34 : 2 ≤ B (q 3) + C (q 4) := by
+    have hi' := key 3
+    have hj' := key 4
+    have vi := valid (q 3)
+    have vj := valid (q 4)
+    have h := dist 3 4 (by decide)
+    simp [F,R,le_abs] at hi' hj' h
+    grind
+  have h56 : 2 ≤ C (q 5) + A (q 6) := by
+    have hi' := key 5
+    have hj' := key 6
+    have vi := valid (q 5)
+    have vj := valid (q 6)
+    have h := dist 5 6 (by decide)
+    simp [F,R,le_abs] at hi' hj' h
+    grind
+  have h78 : 2 ≤ A (q 7) + B (q 8) := by
+    have hi' := key 7
+    have hj' := key 8
+    have vi := valid (q 7)
+    have vj := valid (q 8)
+    have h := dist 7 8 (by decide)
+    simp [F,R,le_abs] at hi' hj' h
+    grind
+  have h36 : B (q 3) + A (q 6) < 2 := by
+    have hi' := key 3
+    have hj' := key 6
+    have vi := valid (q 3)
+    have vj := valid (q 6)
+    have h := dist 3 6 (by decide)
+    simp [F,R,le_abs] at hi' hj' h
+    grind
+  have h58 : C (q 5) + B (q 8) < 2 := by
+    have hi' := key 5
+    have hj' := key 8
+    have vi := valid (q 5)
+    have vj := valid (q 8)
+    have h := dist 5 8 (by decide)
+    simp [F,R,le_abs] at hi' hj' h
+    grind
+  have h74 : A (q 7) + C (q 4) < 2 := by
+    have hi' := key 7
+    have hj' := key 4
+    have vi := valid (q 7)
+    have vj := valid (q 4)
+    have h := dist 7 4 (by decide)
+    simp [F,R,le_abs] at hi' hj' h
+    grind
+  linarith only [h34,h56,h78,h36,h58,h74]
 
-/-- Lemma 2.6 lower-circle empty-disk criterion: if `A = (a0, u)`, `B = (b0, v)` form a link of
-length `d ∈ [1, √3)` with `0 ≤ u, v < 1/2`, `a0 < b0`, and `O` is the lower center of a unit
-circle through `A` and `B`, then any unit-separated point `P = (px, py)` with `py ≥ 0` and
-`px ≥ b0` satisfies `|P - O|² > 1`. -/
-lemma empty_lower_unit_disk_right {bx by_ ox oy px py : ℝ}
-    (hby0 : 0 ≤ by_) (hby1 : by_ < 1 / 2)
-    (hOB : (ox - bx) ^ 2 + (oy - by_) ^ 2 = 1)
-    (hox_lt : ox < bx) (hoy_lt : oy < by_)
-    (hpx : bx ≤ px) (hpy : 0 ≤ py)
-    (hPB : 1 ≤ (px - bx) ^ 2 + (py - by_) ^ 2) :
-    1 < (px - ox) ^ 2 + (py - oy) ^ 2 := by
-  have hdot_x : (px - bx) * (ox - bx) ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
-  have hdy : oy - by_ > -1 := by nlinarith [hOB, hox_lt, hoy_lt]
-  have hdot_y : (py - by_) * (oy - by_) < 1 / 2 := by
-    have h1 : (py - by_) * (oy - by_) ≤ (-by_) * (oy - by_) :=
-      mul_le_mul_of_nonpos_right (by linarith) (by linarith)
-    nlinarith [hby0, hby1, hdy, hoy_lt]
-  nlinarith [hPB, hOB, hdot_x, hdot_y]
+lemma nine_bound {L : ℝ} (x y : Fin 9 → ℝ)
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) : 3 ≤ L := by
+  by_contra! hL
+  let r := Real.sqrt 3
+  have hr : r^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+  apply nine_bary (fun i => L-x i-r*y i/3) (fun i => x i-r*y i/3)
+    (fun i => 2*r*y i/3) hL
+  · intro i
+    obtain ⟨h,hx,hl⟩ := inside i
+    change y i ≤ r*x i at hx
+    change y i ≤ r*(L-x i) at hl
+    refine ⟨?_,?_,by positivity,by ring⟩
+    · linarith only [mul_le_mul_of_nonneg_left hl hr0,
+        congrArg (fun z : ℝ => z*(L-x i)) hr]
+    · linarith only [mul_le_mul_of_nonneg_left hx hr0,
+        congrArg (fun z : ℝ => z*x i) hr]
+  · intro i j hij
+    by_contra! h
+    obtain ⟨ha,hb,hc⟩ := h
+    have H := hex_norm_lt (by ring) ha hb hc
+    linarith only [H,sep i j hij,congrArg (fun z : ℝ => z*(y i-y j)^2) hr]
+lemma nine_circles (a : ℝ) (ha : 0 ≤ a) (hp : Packs 9 a) : 6 + 2 * Real.sqrt 3 ≤ a := by
+  obtain ⟨c,hdisk,hsep⟩ := hp
+  have htwo : Packs 2 a := by
+    let f : Fin 2 → Fin 9 := Fin.castLE (by decide)
+    exact ⟨c ∘ f, fun i => hdisk (f i), fun i j hij =>
+      hsep (f i) (f j) (fun he => hij (Fin.ext (congrArg (fun t : Fin 9 => t.val) he)))⟩
+  have hap : 0 < a := by linarith [two_circles_side ha htwo, Real.sqrt_nonneg 3]
+  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have bound : 3 ≤ a/2-Real.sqrt 3 := by
+    apply nine_bound (fun i => (c i 0 - Real.sqrt 3)/2) (fun i => (c i 1 - 1)/2)
+    · intro i
+      obtain ⟨u,v,w⟩ := (closedBall_subset_eqTriangle_iff hap).mp (hdisk i)
+      exact ⟨by linarith, by nlinarith only [v,hs], by nlinarith only [w,hs]⟩
+    · intro i j hij
+      nlinarith only [hsep i j hij, plane_dist_sq (c i) (c j)]
+  linarith
 
-/-- Eq. (3.1): Heron's area identity `16 A² = 4yz - (y + z - x)²` in squared side lengths. -/
-lemma heron_area_sq {s1 s2 s3 sinA cosA : ℝ}
-    (htrig : sinA ^ 2 + cosA ^ 2 = 1)
-    (hcos : s1 ^ 2 = s2 ^ 2 + s3 ^ 2 - 2 * s2 * s3 * cosA) :
-    16 * (s2 * s3 * sinA / 2) ^ 2 =
-      4 * s2 ^ 2 * s3 ^ 2 - (s2 ^ 2 + s3 ^ 2 - s1 ^ 2) ^ 2 := by
-  have h1 : s2 ^ 2 + s3 ^ 2 - s1 ^ 2 = 2 * s2 * s3 * cosA := by linarith
-  rw [h1]
-  linear_combination 4 * s2 ^ 2 * s3 ^ 2 * htrig
+open Filter Topology
 
-/-- Boundary edge loss bound from Lemma 3.1 / Eq. (9.1):
-for every `l ≥ 1`, `15 min(l² - 1, 1) + 45 min(1, max(0, l² - 2)) ≤ 100 (l - 1)`. -/
-lemma boundary_loss_bound {l : ℝ} (hl : 1 ≤ l) :
-    15 * min (l ^ 2 - 1) 1 + 45 * min 1 (max 0 (l ^ 2 - 2)) ≤ 100 * (l - 1) := by
-  have hr2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hr3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  by_cases h1 : l ^ 2 ≤ 2
-  · have hmax : max 0 (l ^ 2 - 2) = 0 := max_eq_left (by linarith)
-    rw [hmax, min_eq_right (by norm_num : (0 : ℝ) ≤ 1), min_eq_left (by linarith : l ^ 2 - 1 ≤ 1)]
-    have hl2 : l ≤ 2 := by nlinarith
-    nlinarith [hl, hl2]
-  · push Not at h1
-    rw [min_eq_right (by linarith : (1 : ℝ) ≤ l ^ 2 - 1),
-        max_eq_right (by linarith : (0 : ℝ) ≤ l ^ 2 - 2)]
-    by_cases h2 : l ^ 2 ≤ 3
-    · rw [min_eq_right (by linarith : l ^ 2 - 2 ≤ 1)]
-      have hl_hi : l ≤ 7 / 4 := by nlinarith [h2]
-      nlinarith [hl, hl_hi, sq_nonneg (l - 10 / 9)]
-    · push Not at h2
-      rw [min_eq_left (by linarith : (1 : ℝ) ≤ l ^ 2 - 2)]
-      have : (8 / 5 : ℝ) ≤ l := by nlinarith [h2]
-      linarith
 
-/-- Wall-drop bound (Lemma 3.1): `60 * (12 / 5) ≤ 100 * 2 * (√3 - 1)`. -/
-lemma wall_drop_bound : 60 * (12 / 5 : ℝ) ≤ 100 * (2 * (Real.sqrt 3 - 1)) := by
-  have hr : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hr0 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  nlinarith [hr, hr0]
+set_option maxHeartbeats 900000 in
+lemma peak {m : ℕ} {L : ℝ} {x y : Fin m → ℝ}
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2)
+    (p q r : Fin m) :
+    ∃ X Y : Fin m → ℝ,
+      (∀ i, 0 ≤ Y i ∧ Y i ≤ Real.sqrt 3 * X i ∧ Y i ≤ Real.sqrt 3 * (L - X i)) ∧
+      (∀ i j, i ≠ j → 1 ≤ (X i - X j)^2 + (Y i - Y j)^2) ∧
+      (∀ i, i = p ∨ i = q ∨ i = r → X i = x i ∧ Y i = y i) ∧
+      (∀ U V : Fin m → ℝ, ((∀ i, 0 ≤ V i ∧ V i ≤ Real.sqrt 3 * U i ∧ V i ≤ Real.sqrt 3 * (L - U i)) ∧
+      (∀ i j, i ≠ j → 1 ≤ (U i - U j)^2 + (V i - V j)^2) ∧
+      (∀ i, i = p ∨ i = q ∨ i = r → U i = x i ∧ V i = y i)) →
+        (∑ i, ((U i-L/2)^2+(V i-Real.sqrt 3*L/6)^2)) ≤ (∑ i, ((X i-L/2)^2+(Y i-Real.sqrt 3*L/6)^2))) := by
+  let S := {z : (Fin m → ℝ) × (Fin m → ℝ) |
+      (∀ i, 0 ≤ z.2 i ∧ z.2 i ≤ Real.sqrt 3 * z.1 i ∧ z.2 i ≤ Real.sqrt 3 * (L - z.1 i)) ∧
+      (∀ i j, i ≠ j → 1 ≤ (z.1 i - z.1 j)^2 + (z.2 i - z.2 j)^2) ∧
+      (∀ i, i = p ∨ i = q ∨ i = r → z.1 i = x i ∧ z.2 i = y i)}
+  let F := fun z : (Fin m → ℝ) × (Fin m → ℝ) => (∑ i, ((z.1 i-L/2)^2+(z.2 i-Real.sqrt 3*L/6)^2))
+  have hc : IsClosed S := by
+    unfold S
+    simp only [Set.ofPred_and, Set.ofPred_forall]
+    refine IsClosed.inter (isClosed_iInter fun i => ?_) (IsClosed.inter
+      (isClosed_iInter fun i => isClosed_iInter fun j => isClosed_iInter fun _ => ?_)
+      (isClosed_iInter fun i => isClosed_iInter fun _ => ?_))
+    · exact (isClosed_le (by fun_prop) (by fun_prop)).inter
+        ((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop)))
+    · exact isClosed_le (by fun_prop) (by fun_prop)
+    · exact (isClosed_eq (by fun_prop) (by fun_prop)).inter (isClosed_eq (by fun_prop) (by fun_prop))
+  have hs : IsCompact S := by
+    refine (isCompact_Icc (a := (0, 0)) (b := ((fun _ => L), (fun _ => Real.sqrt 3*L)))).of_isClosed_subset hc ?_
+    intro z hz
+    have hp : 0 < Real.sqrt 3 := by positivity
+    have bx (i) : 0 ≤ z.1 i ∧ z.1 i ≤ L := by
+      obtain ⟨h,hl,hr⟩ := hz.1 i
+      exact ⟨nonneg_of_mul_nonneg_right (h.trans hl) hp, sub_nonneg.mp (nonneg_of_mul_nonneg_right (h.trans hr) hp)⟩
+    exact ⟨⟨fun i => (bx i).1, fun i => (hz.1 i).1⟩, fun i => (bx i).2,
+      fun i => (hz.1 i).2.1.trans (mul_le_mul_of_nonneg_left (bx i).2 hp.le)⟩
+  obtain ⟨z,hz,hm⟩ := hs.exists_isMaxOn (f := F)
+    ⟨(x,y),inside,sep,fun _ _ => ⟨rfl,rfl⟩⟩ (by unfold F; apply Continuous.continuousOn; apply continuous_finsetSum; intro i _; fun_prop)
+  exact ⟨z.1,z.2,hz.1,hz.2.1,hz.2.2,fun U V hw => hm (a := (U,V)) hw⟩
 
-/-- Fan leftover coefficient bound (Proposition 9.3 / Appendix A): `220√3 - 380 > 1`. -/
-lemma fan_coeff_gt_one : 1 < 200 * (Real.sqrt 3 - 1) - 140 - 20 * (2 - Real.sqrt 3) := by
-  have hr : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hr0 : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
-  nlinarith [hr, hr0]
 
-end Helpers
+lemma move_all {m : ℕ} {L : ℝ} {x y : Fin m → ℝ}
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2)
+    (a b : Fin m → ℝ)
+    (hbase : ∀ i, y i = 0 → 0 ≤ b i)
+    (hleft : ∀ i, y i = Real.sqrt 3 * x i → b i ≤ Real.sqrt 3 * a i)
+    (hright : ∀ i, y i = Real.sqrt 3 * (L - x i) → b i ≤ -(Real.sqrt 3) * a i)
+    (hcontact : ∀ i j, i ≠ j → (x i - x j)^2 + (y i - y j)^2 = 1 →
+      0 ≤ (x i - x j)*(a i-a j) + (y i - y j)*(b i-b j)) :
+    ∃ t : ℝ, 0 < t ∧
+      let X := fun i => x i + t*a i
+      let Y := fun i => y i + t*b i
+      (∀ j, 0 ≤ Y j ∧ Y j ≤ Real.sqrt 3 * X j ∧ Y j ≤ Real.sqrt 3 * (L - X j)) ∧
+      (∀ j k, j ≠ k → 1 ≤ (X j - X k)^2 + (Y j - Y k)^2) := by
+  have slack (c d : ℝ) (hc : 0 ≤ c) (hd : c = 0 → 0 ≤ d) :
+      ∀ᶠ t in 𝓝[>] (0:ℝ), 0 ≤ c + t*d := by
+    rcases hc.eq_or_lt with he|he
+    · filter_upwards [self_mem_nhdsWithin] with t ht
+      exact add_nonneg hc (mul_nonneg (le_of_lt ht) (hd he.symm))
+    · have h : ContinuousAt (fun t : ℝ => c + t*d) 0 := by fun_prop
+      have hp : 0 < c + 0*d := by simpa using he
+      exact (h.continuousWithinAt.eventually (lt_mem_nhds hp)).mono fun _ ht => le_of_lt ht
+  have hw : ∀ᶠ t in 𝓝[>] (0:ℝ), ∀ i, 0 ≤ y i + t*b i ∧
+      y i + t*b i ≤ Real.sqrt 3 * (x i + t*a i) ∧
+      y i + t*b i ≤ Real.sqrt 3 * (L - (x i + t*a i)) := by
+    apply eventually_all.mpr
+    intro i
+    have hb := slack (y i) (b i) (inside i).1 (hbase i)
+    have hl := slack (Real.sqrt 3 * x i - y i) (Real.sqrt 3*a i - b i)
+      (sub_nonneg.mpr (inside i).2.1) fun h => sub_nonneg.mpr (hleft i (sub_eq_zero.mp h).symm)
+    have hr := slack (Real.sqrt 3 * (L-x i) - y i) (-Real.sqrt 3*a i - b i)
+      (sub_nonneg.mpr (inside i).2.2) fun h => sub_nonneg.mpr (hright i (sub_eq_zero.mp h).symm)
+    filter_upwards [hb,hl,hr] with t h1 h2 h3
+    exact ⟨h1,by linarith only [h2],by linarith only [h3]⟩
+  have he : ∀ᶠ t in 𝓝[>] (0:ℝ), ∀ i j, i ≠ j →
+      1 ≤ (x i + t*a i - (x j + t*a j))^2 + (y i + t*b i - (y j + t*b j))^2 := by
+    apply eventually_all.mpr
+    intro i
+    apply eventually_all.mpr
+    intro j
+    by_cases hij : i = j
+    · exact Eventually.of_forall fun _ h => (h hij).elim
+    have hs := slack ((x i-x j)^2 + (y i-y j)^2 - 1)
+      (2*((x i-x j)*(a i-a j) + (y i-y j)*(b i-b j))) (sub_nonneg.mpr (sep i j hij))
+      fun h => mul_nonneg (by norm_num) (hcontact i j hij (sub_eq_zero.mp h))
+    filter_upwards [hs] with t ht
+    intro _
+    linarith only [ht,sq_nonneg (t*(a i-a j)),sq_nonneg (t*(b i-b j))]
+  exact ((show ∀ᶠ t in 𝓝[>] (0:ℝ), 0 < t from self_mem_nhdsWithin).and (hw.and he)).exists
 
-/-- Main reduction theorem: `H1` (`k = 3`), `H2` (Oler's theorem for `k ≥ 4`), and
-`H3` (Zeng's core impossibility for corner-occupied packings with `δ ∈ (0, 1/4)`) imply
-`OMA.R_wp_erdos_oler_conjecture_R1.H3`. -/
-theorem main : H1 → H2 → H3 → OMA.R_wp_erdos_oler_conjecture_R1.H3 := by
-  intro h1 h2 h3 k hk a ha hp
+
+
+lemma energy_increase {m : ℕ} {L : ℝ} {x y a b : Fin m → ℝ} {t : ℝ}
+    (ht : 0 < t) (hn : ∃ i, 0 < (a i)^2 + (b i)^2)
+    (hd : 0 ≤ ∑ i, ((x i-L/2)*a i + (y i-Real.sqrt 3*L/6)*b i)) :
+    ∑ i, ((x i-L/2)^2 + (y i-Real.sqrt 3*L/6)^2) <
+      ∑ i, ((x i+t*a i-L/2)^2 + (y i+t*b i-Real.sqrt 3*L/6)^2) := by
+  obtain ⟨k,hk⟩ := hn
+  have hq : 0 < ∑ i, ((a i)^2 + (b i)^2) :=
+    Finset.sum_pos' (fun i _ => add_nonneg (sq_nonneg _) (sq_nonneg _))
+      ⟨k, Finset.mem_univ _, hk⟩
+  have e (i : Fin m) :
+      (x i+t*a i-L/2)^2 + (y i+t*b i-Real.sqrt 3*L/6)^2 =
+      ((x i-L/2)^2 + (y i-Real.sqrt 3*L/6)^2) +
+      (2*t*((x i-L/2)*a i + (y i-Real.sqrt 3*L/6)*b i) + t^2*((a i)^2+(b i)^2)) := by ring
+  simp_rw [e]
+  rw [Finset.sum_add_distrib (g := fun i =>
+    2*t*((x i-L/2)*a i + (y i-Real.sqrt 3*L/6)*b i) + t^2*((a i)^2+(b i)^2)),
+    Finset.sum_add_distrib (f := fun i => 2*t*((x i-L/2)*a i + (y i-Real.sqrt 3*L/6)*b i)),
+    ← Finset.mul_sum,← Finset.mul_sum]
+  exact lt_add_of_pos_right _ (add_pos_of_nonneg_of_pos
+    (mul_nonneg (by positivity) hd) (mul_pos (by positivity) hq))
+
+
+lemma normalized_sat (full : H1) {k : ℕ} (hk : 5 ≤ k) {L : ℝ} (hL : 0 < L)
+    (hlt : L < (k:ℝ)-1) (x y : Fin (k*(k+1)/2-1) → ℝ)
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) :
+    ∀ u v : ℝ, 0 ≤ v → v ≤ Real.sqrt 3 * u → v ≤ Real.sqrt 3 * (L-u) →
+      ∃ i, (u - x i)^2 + (v - y i)^2 < 1 := by
+  let b := 2 * L + 2 * Real.sqrt 3
+  have hb : 0 < b := by unfold b; positivity
+  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  let p (u v : ℝ) : EuclideanSpace ℝ (Fin 2) := !₂[2*u + Real.sqrt 3, 2*v + 1]
+  have disk (u v : ℝ) (hu : 0 ≤ v) (hv : v ≤ Real.sqrt 3 * u)
+      (hw : v ≤ Real.sqrt 3 * (L-u)) : Metric.closedBall (p u v) 1 ⊆ eqTriangle b := by
+    apply (closedBall_subset_eqTriangle_iff hb).mpr
+    change 1 ≤ 2*v+1 ∧ 2*v+1+2 ≤ Real.sqrt 3 * (2*u+Real.sqrt 3) ∧
+      2*v+1 + Real.sqrt 3 * (2*u+Real.sqrt 3) + 2 ≤ Real.sqrt 3 * (2*L + 2*Real.sqrt 3)
+    exact ⟨by linarith, by nlinarith only [hv,hs], by nlinarith only [hw,hs]⟩
+  have metric (u v w z : ℝ) :
+      dist (p u v) (p w z)^2 = 4*((u-w)^2+(v-z)^2) := by
+    rw [plane_dist_sq]
+    change (2*u+Real.sqrt 3-(2*w+Real.sqrt 3))^2 + (2*v+1-(2*z+1))^2 = _
+    ring
+  have no : ¬ Packs (k*(k+1)/2-1+1) b := by
+    have : 20 ≤ k*(k+1) := by nlinarith
+    rw [show k*(k+1)/2-1+1=k*(k+1)/2 by omega]
+    intro hp
+    have := full k hk b hb.le hp
+    unfold b at this
+    linarith
+  intro u v hu hv hw
+  have sat := saturated_of_not_packs_succ no (fun i => p (x i) (y i))
+    (fun i => disk _ _ (inside i).1 (inside i).2.1 (inside i).2.2)
+    (fun i j h => by
+      nlinarith only [metric (x i) (y i) (x j) (y j),sep i j h,
+        dist_nonneg (x := p (x i) (y i)) (y := p (x j) (y j))])
+  obtain ⟨i,hi⟩ := sat _ (disk u v hu hv hw)
+  exact ⟨i,by nlinarith only [hi,metric u v (x i) (y i),
+    dist_nonneg (x := p u v) (y := p (x i) (y i))]⟩
+
+
+set_option maxHeartbeats 900000 in
+theorem main : H1 → H2 → OMA.R_wp_erdos_oler_conjecture_R1.H3 := by
+  intro full exclude k hk a ha hp
   rcases eq_or_lt_of_le hk with rfl | hk4
-  · -- k = 3: five unit circles
-    have := h1 a ha (by simpa using hp)
+  · have := five_circles a ha (by simpa using hp)
     norm_num
     linarith
-  · -- k ≥ 4: apply Davis corner occupation (Theorem 2.3) + Oler surplus bound + H3
-    by_contra hlt
-    push Not at hlt
-    have hm_pos : 0 < k * (k + 1) / 2 - 1 := by
-      have h20 : 20 ≤ k * (k + 1) := by nlinarith
-      omega
-    have hm_ge2 : 2 ≤ k * (k + 1) / 2 - 1 := by
-      have h20 : 20 ≤ k * (k + 1) := by nlinarith
-      omega
-    have ha_ge : 2 + 2 * Real.sqrt 3 ≤ a :=
-      two_circles_side ha (OMA.R_wp_erdos_oler_conjecture_R1.packs_mono hm_ge2 hp)
-    have h2r : 2 * Real.sqrt 3 ≤ a := by linarith
-    set ℓ := a / 2 - Real.sqrt 3
-    have hℓ0 : 0 ≤ ℓ := by simp only [ℓ]; linarith
-    have hℓlt : ℓ < (k : ℝ) - 1 := by simp only [ℓ]; linarith
-    have hE_ge : 0 ≤ ℓ ^ 2 + 3 * ℓ + 2 - 2 * ((k * (k + 1) / 2 - 1 : ℕ) : ℝ) := by
-      have h' := h2 (k * (k + 1) / 2 - 1) hm_pos a h2r hp
-      dsimp only at h'
-      simp only [ℓ]
-      linarith
-    obtain ⟨hδpos, hδlt, _, _⟩ := surplus_delta_bound_of_nonneg hk4 hℓ0 hℓlt hE_ge
-    have hno_succ : ¬ Packs (k * (k + 1) / 2 - 1 + 1) a := by
-      intro hps
-      have hfull := h2 (k * (k + 1) / 2) (by omega) a h2r (by
-        have heq : k * (k + 1) / 2 - 1 + 1 = k * (k + 1) / 2 := by omega
-        rwa [← heq])
-      dsimp only at hfull
-      have hdvd : 2 ∣ k * (k + 1) := (Nat.even_mul_succ_self k).two_dvd
-      have hcast : 2 * ((k * (k + 1) / 2 : ℕ) : ℝ) = (k : ℝ) * ((k : ℝ) + 1) := by
-        exact_mod_cast Nat.mul_div_cancel' hdvd
-      have hkr : (4 : ℝ) ≤ k := by exact_mod_cast hk4
-      nlinarith [hfull, hcast, hℓ0, hℓlt, hkr]
-    exact h3 k hk4 a ha hδpos hδlt (corner_occupation hm_pos ha_ge hno_succ hp)
+  by_cases hk' : k = 4
+  · subst k
+    have := nine_circles a ha (by simpa using hp)
+    norm_num
+    linarith
+  replace hk4 : 5 ≤ k := by omega
+  by_contra! hlt
+  let t := 2 * ((k : ℝ) - 1) + 2 * Real.sqrt 3
+  have hgap : 0 < t - a := sub_pos.mpr hlt
+  obtain ⟨B,hB⟩ := exists_nat_gt (2 / (t-a))
+  obtain ⟨n,hn,hno⟩ := exclude k hk4 (max B 4)
+  have hn4 : (4 : ℝ) < n := by exact_mod_cast (show 4 < n by omega)
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hnr : (B : ℝ) < n := by exact_mod_cast (show B < n by omega)
+  have hn' := (div_lt_iff₀ hgap).mp (hB.trans hnr)
+  have hδ : 2 / (n : ℝ) < t-a := (div_lt_iff₀ hn0).mpr (by linarith)
+  let b := t - 2 / n
+  have hab : a < b := by unfold b; linarith
+  have hb : 0 < b := ha.trans_lt hab
+  have hkr : (5 : ℝ) ≤ k := by exact_mod_cast hk4
+  have hside : 2 + 2 * Real.sqrt 3 ≤ b := by
+    have h : 2 / (n : ℝ) < 1 := (div_lt_iff₀ hn0).mpr (by linarith)
+    unfold b t
+    linarith
+  have hm : 0 < k*(k+1)/2 - 1 := by
+    have : 20 ≤ k*(k+1) := by nlinarith
+    omega
+  have hpack : Packs (k*(k+1)/2-1) b := by
+    obtain ⟨c,hc,hs⟩ := hp
+    refine ⟨c,fun i p h => ?_,hs⟩
+    obtain ⟨h1,h2,h3⟩ := triangle_halfplanes ha (hc i h)
+    exact halfplanes_mem_triangle hb h1 h2
+      (h3.trans (mul_le_mul_of_nonneg_left hab.le (Real.sqrt_nonneg _)))
+  have hno' : ¬ Packs (k*(k+1)/2-1+1) b := by
+    rw [show k*(k+1)/2-1+1=k*(k+1)/2 by omega]
+    intro f
+    exact (sub_lt_self t (by positivity : (0:ℝ) < 2/n)).not_ge (full k hk4 b hb.le f)
+  obtain ⟨c,hdisk,hsep,hsat,hl,hr,ht⟩ := corner_occupation hm hside hno' hpack
+  dsimp only at hno
+  rw [show (k:ℝ)-1-1/n = b/2-Real.sqrt 3 by unfold b t; ring] at hno
+  let L := b/2-Real.sqrt 3
+  have hL : 0 < L := by unfold L; linarith
+  have huL : L < (k:ℝ)-1 := by
+    unfold L b t
+    linarith [show (0:ℝ) < 2/n by positivity]
+  have he : ∃ x y : Fin (k*(k+1)/2-1) → ℝ,
+      (∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i)) ∧
+      (∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) ∧
+      (∃ i, x i = 0 ∧ y i = 0) ∧
+      (∃ i, x i = L ∧ y i = 0) ∧
+      (∃ i, x i = L/2 ∧ y i = Real.sqrt 3 * L/2) := by
+    have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    unfold L
+    refine ⟨fun i => (c i 0 - Real.sqrt 3)/2, fun i => (c i 1 - 1)/2,
+      ?_, ?_, ?_, ?_, ?_⟩
+    · intro i
+      obtain ⟨u,v,w⟩ := (closedBall_subset_eqTriangle_iff hb).mp (hdisk i)
+      refine ⟨by linarith, by nlinarith only [v,hs], by nlinarith only [w,hs]⟩
+    · intro i j hij
+      nlinarith only [hsep i j hij, plane_dist_sq (c i) (c j)]
+    · obtain ⟨i,hi⟩ := hl
+      exact ⟨i, by dsimp only; rw [hi]; simp, by dsimp only; rw [hi]; simp⟩
+    · obtain ⟨i,hi⟩ := hr
+      refine ⟨i,?_, by dsimp only; rw [hi]; simp⟩
+      dsimp only; rw [hi]
+      change (b - Real.sqrt 3 - Real.sqrt 3)/2 = _
+      ring
+    · obtain ⟨i,hi⟩ := ht
+      refine ⟨i,?_,?_⟩ <;> dsimp only <;> rw [hi]
+      · change (b/2 - Real.sqrt 3)/2 = _
+        rfl
+      · change (b*Real.sqrt 3/2 - 2 - 1)/2 = _
+        nlinarith only [hs]
+  obtain ⟨x,y,hi,hsep',⟨p,hp₁,hp₂⟩,⟨q,hq₁,hq₂⟩,⟨r,hr₁,hr₂⟩⟩ := he
+  obtain ⟨X,Y,hI,hS,hfix,hmax⟩ := peak hi hsep' p q r
+  obtain ⟨ep,fp⟩ := hfix p (Or.inl rfl)
+  obtain ⟨eq,fq⟩ := hfix q (Or.inr (Or.inl rfl))
+  obtain ⟨er,fr⟩ := hfix r (Or.inr (Or.inr rfl))
+  apply hno
+  refine ⟨X,Y,hI,hS,normalized_sat full hk4 hL huL X Y hI hS,
+    p,q,r,ep.trans hp₁,fp.trans hp₂,eq.trans hq₁,fq.trans hq₂,er.trans hr₁,fr.trans hr₂,?_⟩
+  intro u v hpin hbase hleft hright hpair hnonzero
+  by_contra! hder
+  obtain ⟨s,hs,hU,hV⟩ := move_all hI hS u v hbase hleft hright hpair
+  apply (energy_increase hs hnonzero hder).not_ge
+  apply hmax (fun i => X i+s*u i) (fun i => Y i+s*v i)
+  refine ⟨hU,hV,?_⟩
+  intro i h
+  obtain ⟨hu,hv⟩ := hpin i h
+  simp only [hu,hv,mul_zero,add_zero]
+  exact hfix i h
 
 end OMA.R_wp_erdos_oler_conjecture_R1_H3_R3
+
