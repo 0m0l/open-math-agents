@@ -1,466 +1,294 @@
 import OMAStatements.S_mo_144585
 
 /-!
-The symmetry argument is due to Nate Eldredge (https://mathoverflow.net/questions/144585).
-For the integrability assertion, subtract the linear Gaussian regression on the
-fixed-time observation and bound the square moment of its evaluation.
+For standard Brownian motion, evaluating a path at the square of its position at
+a fixed time gives an integrable, symmetric random variable. The mean-zero
+argument is due to Nate Eldredge, https://mathoverflow.net/a/144595.
+We prove integrability using Gaussian regression on finitely many time cells
+and a uniform bound on the first absolute moments.
 -/
 
-open MeasureTheory ProbabilityTheory Filter
-open scoped ENNReal NNReal Topology ProbabilityTheory
+open MeasureTheory ProbabilityTheory Filter Set
+open scoped NNReal Topology
 
-noncomputable section
+namespace BrownianSquareTime
 
-namespace OMA
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+variable {W : ℝ≥0 → Ω → ℝ}
 
-private def squaredTime (x : ℝ) : ℝ≥0 := ⟨x ^ 2, sq_nonneg x⟩
+private theorem countable_law {ι : Type*} [Countable ι] (s : ι → ℝ≥0)
+    (h : IsBrownianReal W P) :
+    IdentDistrib (fun ω i => W (s i) ω) (fun ω i => -(W (s i) ω)) P P := by
+  classical
+  have hm (i : ι) := (h.hasLaw_eval (s i)).aemeasurable
+  apply (identDistrib_iff_forall_finset_identDistrib
+    (aemeasurable_pi_lambda _ hm) (aemeasurable_pi_lambda _ fun i => (hm i).neg)).mpr
+  intro J
+  let U := J.image s
+  let extract (z : U → ℝ) (i : J) := z ⟨s i, Finset.mem_image_of_mem s i.property⟩
+  have hmext : Measurable extract := measurable_pi_lambda _ fun _ => measurable_pi_apply _
+  exact ((h.hasLaw U).identDistrib (h.neg.hasLaw U)).comp hmext
 
-private def regression (t s : ℝ≥0) : ℝ :=
-  (min (s : ℝ) (t : ℝ)) / t
+-- The first coordinate records the fixed evaluation, the remaining ones a rational grid.
+private abbrev Index := Option (ℕ × ℕ)
 
-private def residual {Ω : Type} (W : ℝ≥0 → Ω → ℝ) (t s : ℝ≥0) (ω : Ω) : ℝ :=
-  W s ω - regression t s * W t ω
+private noncomputable def grid (t : ℝ≥0) : Index → ℝ≥0
+  | none => t
+  | some (n,m) => (m : ℝ≥0) / (n : ℝ≥0)
 
-private theorem regression_nonneg (t s : ℝ≥0) :
-    0 ≤ regression t s :=
-  div_nonneg (le_min s.coe_nonneg t.coe_nonneg) t.coe_nonneg
+private noncomputable def approximant (n : ℕ) (z : Index → ℝ) : ℝ :=
+  z (some (n, ⌊(z none)^2 * (n : ℝ)⌋₊))
 
-private theorem regression_le_one (t s : ℝ≥0) (ht : 0 < t) :
-    regression t s ≤ 1 := by
-  exact (div_le_iff₀ (by exact_mod_cast ht)).2 (by simp)
+private theorem approximant_meas (n : ℕ) : Measurable (approximant n) := by
+  let ev (q : (Index → ℝ) × ℕ) := q.1 (some (n,q.2))
+  have he : Measurable ev := measurable_from_prod_countable_left (fun k => (measurable_pi_apply (some (n,k) : Index) : Measurable (fun z : Index → ℝ => z (some (n,k)))))
+  exact he.comp (measurable_id.prodMk
+    (Nat.measurable_floor.comp (((measurable_pi_apply none).pow_const 2).mul measurable_const)))
 
-private theorem regression_mul (t s : ℝ≥0) (ht : 0 < t) :
-    regression t s * (t : ℝ) = min (s : ℝ) (t : ℝ) := by
-  unfold regression
-  exact div_mul_cancel₀ _ (ne_of_gt (by exact_mod_cast ht))
+private noncomputable def value (z : Index → ℝ) := limsup (fun n => approximant n z) atTop
 
-private theorem continuous_regression (t : ℝ≥0) : Continuous (regression t) := by
-  unfold regression
-  fun_prop
+private lemma value_meas : Measurable value := Measurable.limsup approximant_meas
 
-section
+private lemma value_on_path (t : ℝ≥0) {p : ℝ≥0 → ℝ} (hp : Continuous p) :
+    value (fun i => p (grid t i)) = p ⟨(p t)^2, sq_nonneg _⟩ := by
+  let y : ℝ≥0 := ⟨(p t)^2, sq_nonneg _⟩
+  have hg : Tendsto (fun n : ℕ => (⌊(p t)^2 * (n : ℝ)⌋₊ : ℝ≥0) / n) atTop (𝓝 y) := by
+    apply NNReal.tendsto_coe.mp
+    have H := (tendsto_nat_floor_mul_div_atTop (sq_nonneg (p t))).comp
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+    convert H using 1 <;> rfl
+  exact (hp.continuousAt.tendsto.comp hg).limsup_eq
 
-variable {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {W : ℝ≥0 → Ω → ℝ} (h : IsBrownianReal W P)
+set_option maxHeartbeats 900000 in
+private lemma symmetry (h : IsBrownianReal W P) (t : ℝ≥0) :
+    IdentDistrib (fun ω => W ⟨(W t ω)^2, sq_nonneg _⟩ ω)
+      (fun ω => -(W ⟨(W t ω)^2, sq_nonneg _⟩ ω)) P P := by
+  have hv (B : ℝ≥0 → Ω → ℝ) (hB : IsBrownianReal B P) :
+      (fun ω => value (fun i => B (grid t i) ω)) =ᵐ[P]
+        (fun ω => B ⟨(B t ω)^2, sq_nonneg _⟩ ω) :=
+    hB.cont.mono fun ω hc => value_on_path (p := fun u => B u ω) t hc
+  have hl := (countable_law (grid t) h).comp value_meas
+  have h₁ := IdentDistrib.of_ae_eq (f := fun ω => value (fun i => W (grid t i) ω)) hl.aemeasurable_fst (hv W h)
+  have h₂ := IdentDistrib.of_ae_eq (f := fun ω => value (fun i => (-W) (grid t i) ω)) hl.aemeasurable_snd (hv (-W) h.neg)
+  simpa only [Pi.neg_def, neg_sq] using h₁.symm.trans (hl.trans h₂)
 
-include h
-
-omit [IsProbabilityMeasure P] in
-private theorem eval_memLp (t : ℝ≥0) :
-    MemLp (W t) 2 P :=
-  (h.toIsPreBrownianReal.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
-
-omit [IsProbabilityMeasure P] in
-private theorem residual_memLp (t s : ℝ≥0) :
-    MemLp (residual W t s) 2 P :=
-  (eval_memLp h s).sub ((eval_memLp h t).const_mul (regression t s))
-
-omit [IsProbabilityMeasure P] in
-private theorem residual_mean (t s : ℝ≥0) :
-    (∫ ω, residual W t s ω ∂P) = 0 := by
-  unfold residual
-  rw [integral_sub (h.toIsPreBrownianReal.integrable_eval s) ((h.toIsPreBrownianReal.integrable_eval t).const_mul _),
-    integral_const_mul, h.toIsPreBrownianReal.integral_eval, h.toIsPreBrownianReal.integral_eval, mul_zero, sub_zero]
-
-private theorem residual_indep (t s : ℝ≥0) (ht : 0 < t) :
-    IndepFun (residual W t s) (W t) P := by
-  let fst := ContinuousLinearMap.fst ℝ ℝ ℝ
-  let snd := ContinuousLinearMap.snd ℝ ℝ ℝ
-  have hG : HasGaussianLaw (fun ω ↦ (residual W t s ω, W t ω)) P := by
-    have hG₀ := (h.toIsPreBrownianReal.isGaussianProcess.hasGaussianLaw_prodMk (s := s) (t := t)).map
-      ((fst - regression t s • snd).prod snd)
-    exact hG₀
-  refine hG.indepFun_of_covariance_eq_zero ?_
-  change cov[fun ω ↦ W s ω - regression t s * W t ω, W t; P] = 0
-  rw [covariance_fun_sub_left (eval_memLp h s) ((eval_memLp h t).const_mul _) (eval_memLp h t),
-    covariance_const_mul_left, h.toIsPreBrownianReal.covariance_eval, h.toIsPreBrownianReal.covariance_eval, min_self, regression_mul t s ht]
-  rw [NNReal.coe_min, sub_self]
-
-omit [IsProbabilityMeasure P] in
-private theorem eval_sq (s : ℝ≥0) :
-    (∫ ω, W s ω ^ 2 ∂P) = (s : ℝ) := by
-  have hr := h.toIsPreBrownianReal.covariance_eval s s
-  rw [covariance_self (h.toIsPreBrownianReal.aemeasurable s), variance_eq_integral (h.toIsPreBrownianReal.aemeasurable s),
-    h.toIsPreBrownianReal.integral_eval, min_self] at hr
-  simpa only [sub_zero] using hr
-
-private theorem residual_sq_le (t s : ℝ≥0) (ht : 0 < t) :
-    (∫ ω, residual W t s ω ^ 2 ∂P) ≤ (s : ℝ) := by
-  have hm := (residual_memLp h t s).aemeasurable
-  rw [← show Var[residual W t s; P] = (∫ ω, residual W t s ω ^ 2 ∂P) by
-    simpa only [residual_mean h, sub_zero] using variance_eq_integral hm,
-    ← covariance_self hm]
-  change cov[fun ω ↦ W s ω - regression t s * W t ω,
-    fun ω ↦ W s ω - regression t s * W t ω; P] ≤ (s : ℝ)
-  have hs := eval_memLp h s
-  have hct := (eval_memLp h t).const_mul (regression t s)
-  rw [covariance_fun_sub_fun_sub hs hct hs hct, covariance_const_mul_right,
-    covariance_const_mul_left, covariance_const_mul_left, covariance_const_mul_right,
-    h.toIsPreBrownianReal.covariance_eval, h.toIsPreBrownianReal.covariance_eval, h.toIsPreBrownianReal.covariance_eval, h.toIsPreBrownianReal.covariance_eval,
-    min_self, min_self]
-  simp only [NNReal.coe_min, min_comm (t : ℝ) (s : ℝ)]
-  rw [← regression_mul t s ht]
-  nlinarith [mul_nonneg (sq_nonneg (regression t s)) t.coe_nonneg]
-
-end
-
-private def timeIndex (n : ℕ) (x : ℝ) : ℕ :=
-  ⌊x ^ 2 * ((n : ℝ) + 1)⌋₊
-
-private def gridTime (n k : ℕ) : ℝ≥0 :=
-  (k : ℝ≥0) / ((n : ℝ≥0) + 1)
-
-private theorem measurable_timeIndex (n : ℕ) : Measurable (timeIndex n) :=
-  Measurable.nat_floor (by fun_prop)
-
-private theorem gridTime_le (n : ℕ) (x : ℝ) :
-    (gridTime n (timeIndex n x) : ℝ) ≤ x ^ 2 := by
-  change (↑(timeIndex n x) : ℝ) / ((n : ℝ) + 1) ≤ x ^ 2
-  exact (div_le_iff₀ (by positivity)).2 (Nat.floor_le (by positivity))
-
-private theorem gridTime_error (n : ℕ) (x : ℝ) :
-    x ^ 2 - ((n : ℝ) + 1)⁻¹ ≤ (gridTime n (timeIndex n x) : ℝ) := by
-  change x ^ 2 - ((n : ℝ) + 1)⁻¹ ≤ (↑(timeIndex n x) : ℝ) / ((n : ℝ) + 1)
-  rw [le_div_iff₀ (by positivity), sub_mul, inv_mul_cancel₀ (by positivity)]
-  have hf := Nat.lt_floor_add_one (x ^ 2 * ((n : ℝ) + 1))
-  unfold timeIndex
+private lemma mean_zero (h : IsBrownianReal W P) (t : ℝ≥0) :
+    ∫ ω, W ⟨(W t ω)^2, sq_nonneg _⟩ ω ∂P = 0 := by
+  have hz := (symmetry h t).integral_eq
+  rw [integral_neg] at hz
   linarith
 
-private theorem gridTime_tendsto (x : ℝ) :
-    Tendsto (fun n ↦ gridTime n (timeIndex n x)) atTop (𝓝 (squaredTime x)) := by
-  apply (NNReal.tendsto_coe).1
-  have hi : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_atTop_mono (fun n : ℕ ↦ le_add_of_nonneg_right (by norm_num : (0 : ℝ) ≤ 1))
-      tendsto_natCast_atTop_atTop)
-  have hl : Tendsto (fun n : ℕ ↦ x ^ 2 - ((n : ℝ) + 1)⁻¹) atTop (𝓝 (x ^ 2)) := by
-    simpa only [sub_zero] using tendsto_const_nhds.sub hi
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hl tendsto_const_nhds
-    (fun n ↦ gridTime_error n x) (fun n ↦ gridTime_le n x)
+open scoped ProbabilityTheory
 
-section Partitions
+private noncomputable def coef (t s : ℝ≥0) : ℝ := min (t : ℝ) s / t
 
-variable {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω}
+private lemma coef_nonneg (t s : ℝ≥0) : 0 ≤ coef t s :=
+  div_nonneg (le_min t.2 s.2) t.2
 
-private def timeCell (n k : ℕ) : Set ℝ := timeIndex n ⁻¹' {k}
+private lemma coef_le_one (t s : ℝ≥0) : coef t s ≤ 1 := by
+  by_cases h : (t : ℝ) = 0
+  · simp [coef, h]
+  · exact (div_le_one (lt_of_le_of_ne t.2 (Ne.symm h))).mpr (min_le_left _ _)
 
-private theorem measurableSet_timeCell (n k : ℕ) : MeasurableSet (timeCell n k) :=
-  (measurableSet_singleton k).preimage (measurable_timeIndex n)
+-- Subtract the regression on W(t) so that the residual is independent of the cell selector.
+private lemma regression_indep (h : IsBrownianReal W P) (t s : ℝ≥0) :
+    IndepFun (W t) (fun ω => W s ω - coef t s * W t ω) P := by
+  let F := ContinuousLinearMap.fst ℝ ℝ ℝ
+  let S := ContinuousLinearMap.snd ℝ ℝ ℝ
+  apply HasGaussianLaw.indepFun_of_covariance_eq_zero
+  · have hg := (h.isGaussianProcess.hasGaussianLaw_prodMk (s := t) (t := s)).map_fun
+      (F.prod (S - coef t s • F))
+    simpa [F, S] using hg
+  · have ht := (h.hasLaw_eval t).hasGaussianLaw.memLp_two
+    have hs := (h.hasLaw_eval s).hasGaussianLaw.memLp_two
+    rw [covariance_fun_sub_right ht hs (ht.const_mul _), covariance_const_mul_right,
+      h.covariance_eval, h.covariance_eval, min_self]
+    change min (t : ℝ) s - (min (t : ℝ) s / t) * t = 0
+    by_cases hz : (t : ℝ) = 0
+    · simp [hz]
+    · field_simp; ring
 
-omit [MeasurableSpace Ω] in
-private theorem time_partition (n : ℕ) (Y : Ω → ℝ) :
-    (⋃ k, Y ⁻¹' timeCell n k) = Set.univ := by
-  ext ω
-  simp [timeCell]
+private lemma second_moment (h : IsBrownianReal W P) (s : ℝ≥0) :
+    (∫ ω, (W s ω)^2 ∂P) = s := by
+  have hm := (h.hasLaw_eval s).hasGaussianLaw.memLp_two
+  have hv := h.covariance_eval s s
+  rw [covariance_eq_sub hm hm, h.integral_eval] at hv
+  simpa [pow_two, Pi.mul_def] using hv
 
-omit [MeasurableSpace Ω] in
-private theorem time_disjoint (n : ℕ) (Y : Ω → ℝ) :
-    Pairwise (Function.onFun Disjoint (fun k ↦ Y ⁻¹' timeCell n k)) := by
-  intro i j hij
-  refine Set.disjoint_left.2 (fun ω hi hj ↦ hij ?_)
-  exact (show timeIndex n (Y ω) = i from hi).symm.trans
-    (show timeIndex n (Y ω) = j from hj)
-
-private theorem lintegral_indep_restrict
-    {X Y : Ω → ℝ} (hX : AEMeasurable X P) (hY : Measurable Y) (h : IndepFun X Y P)
-    {A : Set ℝ} (hA : MeasurableSet A) {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
-    (∫⁻ ω in Y ⁻¹' A, g (X ω) ∂P) = (∫⁻ ω, g (X ω) ∂P) * P (Y ⁻¹' A) := by
-  classical
-  let χ := A.indicator (fun _ : ℝ ↦ (1 : ℝ≥0∞))
-  have hχ : Measurable χ := measurable_const.indicator hA
-  have hprod : ∀ ω, g (X ω) * χ (Y ω) =
-      (Y ⁻¹' A).indicator (fun ω ↦ g (X ω)) ω := by
-    intro ω
-    by_cases hw : Y ω ∈ A <;> simp [χ, hw]
-  have hχeq : (fun ω ↦ χ (Y ω)) =
-      (Y ⁻¹' A).indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
-    funext ω
-    by_cases hw : Y ω ∈ A <;> simp [χ, hw]
-  rw [← lintegral_indicator (hA.preimage hY)]
-  simp_rw [← hprod]
-  have heq := lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun''
-    (hg.comp_aemeasurable hX) (hχ.comp hY).aemeasurable (h.comp hg hχ)
-  change (∫⁻ ω, g (X ω) * χ (Y ω) ∂P) =
-    (∫⁻ ω, g (X ω) ∂P) * (∫⁻ ω, χ (Y ω) ∂P) at heq
-  rw [heq, hχeq, lintegral_indicator_const (hA.preimage hY), one_mul]
-
-private theorem integral_indep_restrict
-    {X Y : Ω → ℝ} (hX : AEMeasurable X P) (hY : Measurable Y) (h : IndepFun X Y P)
-    {A : Set ℝ} (hA : MeasurableSet A) :
-    (∫ ω in Y ⁻¹' A, X ω ∂P) = (∫ ω, X ω ∂P) * P.real (Y ⁻¹' A) := by
-  classical
-  let χ := A.indicator (fun _ : ℝ ↦ (1 : ℝ))
-  have hχ : Measurable χ := measurable_const.indicator hA
-  have hprod : ∀ ω, X ω * χ (Y ω) = (Y ⁻¹' A).indicator X ω := by
-    intro ω
-    by_cases hw : Y ω ∈ A <;> simp [χ, hw]
-  have hχeq : (fun ω ↦ χ (Y ω)) =
-      (Y ⁻¹' A).indicator (fun _ ↦ (1 : ℝ)) := by
-    funext ω
-    by_cases hw : Y ω ∈ A <;> simp [χ, hw]
-  rw [← integral_indicator (hA.preimage hY)]
-  simp_rw [← hprod]
-  have hp := (h.comp measurable_id hχ).integral_mul_eq_mul_integral
-    hX.aestronglyMeasurable (hχ.comp hY).aestronglyMeasurable
-  change (∫ ω, X ω * χ (Y ω) ∂P) =
-    (∫ ω, X ω ∂P) * (∫ ω, χ (Y ω) ∂P) at hp
-  rw [hp, hχeq, integral_indicator (hA.preimage hY), integral_const, smul_eq_mul, mul_one]
-  simp only [measureReal_def, Measure.restrict_apply_univ]
-
-end Partitions
-
-section Evaluation
-
-variable {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {W : ℝ≥0 → Ω → ℝ} (h : IsBrownianReal W P) {t : ℝ≥0}
-
-private def gridResidual (W : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (Y : Ω → ℝ)
-    (n : ℕ) (ω : Ω) : ℝ :=
-  residual W t (gridTime n (timeIndex n (Y ω))) ω
-
-include h in
-omit [IsProbabilityMeasure P] in
-private theorem gridResidual_aemeasurable {Y : Ω → ℝ} (hY : Measurable Y) (n : ℕ) :
-    AEMeasurable (gridResidual W t Y n) P := by
-  have hp := time_partition n Y
-  rw [← Measure.restrict_univ (μ := P), ← hp]
-  apply AEMeasurable.iUnion
-  intro k
-  have hm := (measurableSet_timeCell n k).preimage hY
-  refine (residual_memLp h t (gridTime n k)).aemeasurable.restrict.congr ?_
-  apply (ae_restrict_iff' hm).2
-  exact Filter.Eventually.of_forall (fun ω hw ↦ by
-    have : timeIndex n (Y ω) = k := hw
-    simp [gridResidual, this])
-
-include h in
-private theorem gridResidual_sq_bound
-    {Y : Ω → ℝ} (hY : Measurable Y) (hEq : W t =ᵐ[P] Y) (ht : 0 < t) (n : ℕ) :
-    (∫⁻ ω, ENNReal.ofReal (gridResidual W t Y n ω ^ 2) ∂P) ≤ (t : ℝ≥0∞) := by
-  let cell : ℕ → Set Ω := fun k ↦ Y ⁻¹' timeCell n k
-  have hm (k : ℕ) : MeasurableSet (cell k) := (measurableSet_timeCell n k).preimage hY
-  have hd := time_disjoint n Y
-  have hp := time_partition n Y
+private lemma point_weight (h : IsBrownianReal W P) (t s : ℝ≥0) {w : ℝ → ℝ}
+    (hw : Measurable w) (hw₀ : ∀ v, 0 ≤ w v) (hw₁ : ∀ v, w v ≤ 1)
+    (hsize : ∀ v, w v ≠ 0 → (s : ℝ) ≤ v^2) :
+    (∫ ω, w (W t ω) * |W s ω| ∂P) ≤
+      ∫ ω, w (W t ω) * (|W t ω| + (1 + (W t ω)^2 + ∫ u, |W t u| ∂P)) ∂P := by
+  let R (ω : Ω) := W s ω - coef t s * W t ω
+  let T (ω : Ω) := w (W t ω)
+  let K := ∫ u, |W t u| ∂P
+  have Xt := h.integrable_eval t
+  have Xs := h.integrable_eval s
+  have Rint : Integrable R P := Xs.sub (Xt.const_mul _)
+  have Tm : AEStronglyMeasurable T P := (hw.comp_aemeasurable Xt.aemeasurable).aestronglyMeasurable
+  have Tb : ∀ᵐ ω ∂P, ‖T ω‖ ≤ 1 :=
+    .of_forall fun ω => by rw [Real.norm_eq_abs, abs_of_nonneg (hw₀ _)]; exact hw₁ _
+  have Tw (f : Ω → ℝ) (hf : Integrable f P) : Integrable (fun ω => T ω * f ω) P :=
+    hf.bdd_mul Tm Tb
+  have Ti : Integrable T P := by simpa using Tw _ (integrable_const (1 : ℝ))
+  have Tpos : 0 ≤ ∫ ω, T ω ∂P := integral_nonneg fun ω => hw₀ _
+  have hcoef (x : ℝ) : |coef t s * x| ≤ |x| := by
+    rw [abs_mul, abs_of_nonneg (coef_nonneg _ _)]
+    exact mul_le_of_le_one_left (abs_nonneg _) (coef_le_one _ _)
+  have sqi (u : ℝ≥0) : Integrable (fun ω => (W u ω)^2) P :=
+    (memLp_two_iff_integrable_sq (h.integrable_eval u).aestronglyMeasurable).mp
+      (h.hasLaw_eval u).hasGaussianLaw.memLp_two
+  have hmoment : (∫ ω, |W s ω| ∂P) ≤ 1 + s := by
+    calc
+      _ ≤ ∫ ω, 1 + (W s ω)^2 ∂P := integral_mono Xs.abs ((integrable_const _).add (sqi s))
+        (fun ω => abs_le.mpr ⟨by nlinarith [sq_nonneg (W s ω + 1)], by nlinarith [sq_nonneg (W s ω - 1)]⟩)
+      _ = _ := by rw [integral_add (integrable_const _) (sqi s), second_moment h]; simp
+  have hR : (∫ ω, |R ω| ∂P) ≤ 1 + s + K := by
+    have hbound := integral_mono Rint.abs (Xs.abs.add Xt.abs) (fun ω =>
+      (abs_sub (W s ω) (coef t s * W t ω)).trans (add_le_add le_rfl (hcoef _)))
+    simp only [Pi.add_apply] at hbound
+    rw [integral_add Xs.abs Xt.abs] at hbound
+    exact hbound.trans (add_le_add hmoment le_rfl)
+  have hI : IndepFun T (fun ω => |R ω|) P :=
+    (regression_indep h t s).comp hw measurable_abs
+  have hsub (ω : Ω) : |W s ω| ≤ |W t ω| + |R ω| := by
+    have htr := norm_add_le (coef t s * W t ω) (R ω)
+    simp only [Real.norm_eq_abs] at htr
+    have eq : coef t s * W t ω + R ω = W s ω := by dsimp [R]; ring
+    rw [eq] at htr
+    exact htr.trans (add_le_add (hcoef _) le_rfl)
+  change (∫ ω, T ω * |W s ω| ∂P) ≤ _
   calc
-    _ = ∑' k : ℕ, ∫⁻ ω in cell k, ENNReal.ofReal (gridResidual W t Y n ω ^ 2) ∂P := by
-      rw [← lintegral_iUnion hm hd, hp, Measure.restrict_univ]
-    _ ≤ ∑' k : ℕ, ∫⁻ ω in cell k, ENNReal.ofReal (Y ω ^ 2) ∂P := by
-      refine ENNReal.tsum_le_tsum (fun k ↦ ?_)
-      have hmZ := residual_memLp h t (gridTime n k)
-      have hI : IndepFun (residual W t (gridTime n k)) Y P :=
-        (residual_indep h t (gridTime n k) ht).congr (EventuallyEq.rfl) hEq
-      have hsq : (∫⁻ ω, ENNReal.ofReal (residual W t (gridTime n k) ω ^ 2) ∂P) ≤
-          ENNReal.ofReal (gridTime n k : ℝ) := by
-        have hi := (memLp_two_iff_integrable_sq hmZ.1).1 hmZ
-        rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall
-          (fun ω ↦ sq_nonneg (residual W t (gridTime n k) ω)))]
-        exact ENNReal.ofReal_le_ofReal (residual_sq_le h t (gridTime n k) ht)
-      calc
-        _ = ∫⁻ ω in cell k, ENNReal.ofReal (residual W t (gridTime n k) ω ^ 2) ∂P := by
-          apply lintegral_congr_ae
-          apply (ae_restrict_iff' (hm k)).2
-          exact Eventually.of_forall (fun ω hw ↦ by
-            have : timeIndex n (Y ω) = k := hw
-            simp [gridResidual, this])
-        _ = (∫⁻ ω, ENNReal.ofReal (residual W t (gridTime n k) ω ^ 2) ∂P) * P (cell k) :=
-          lintegral_indep_restrict hmZ.aemeasurable hY hI
-            (measurableSet_timeCell n k) (g := fun x : ℝ ↦ ENNReal.ofReal (x ^ 2)) (by fun_prop)
-        _ ≤ ENNReal.ofReal (gridTime n k : ℝ) * P (cell k) := by gcongr
-        _ = ∫⁻ _ in cell k, ENNReal.ofReal (gridTime n k : ℝ) ∂P := by
-          rw [lintegral_const, Measure.restrict_apply_univ]
-        _ ≤ ∫⁻ ω in cell k, ENNReal.ofReal (Y ω ^ 2) ∂P := by
-          apply lintegral_mono_ae
-          apply (ae_restrict_iff' (hm k)).2
-          exact Eventually.of_forall (fun ω hw ↦ ENNReal.ofReal_le_ofReal (by
-            have hk : timeIndex n (Y ω) = k := hw
-            simpa only [hk] using gridTime_le n (Y ω)))
-    _ = ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂P := by
-      rw [← lintegral_iUnion hm hd, hp, Measure.restrict_univ]
-    _ = (t : ℝ≥0∞) := by
-      have heq : (fun ω ↦ ENNReal.ofReal (W t ω ^ 2)) =ᵐ[P]
-          (fun ω ↦ ENNReal.ofReal (Y ω ^ 2)) :=
-        hEq.fun_comp (fun x : ℝ ↦ ENNReal.ofReal (x ^ 2))
-      rw [← lintegral_congr_ae heq]
-      have hmem := eval_memLp h t
-      rw [← ofReal_integral_eq_lintegral_ofReal ((memLp_two_iff_integrable_sq hmem.1).1 hmem)
-        (Eventually.of_forall (fun ω ↦ sq_nonneg (W t ω))), eval_sq h,
-        ENNReal.ofReal_coe_nnreal]
+    _ ≤ ∫ ω, T ω * |W t ω| + T ω * |R ω| ∂P := integral_mono (Tw _ Xs.abs)
+      ((Tw _ Xt.abs).add (Tw _ Rint.abs)) (fun ω => by
+        rw [← mul_add]; exact mul_le_mul_of_nonneg_left (hsub ω) (hw₀ _))
+    _ = (∫ ω, T ω * |W t ω| ∂P) + (∫ ω, T ω ∂P) * (∫ ω, |R ω| ∂P) := by
+      rw [integral_add (Tw _ Xt.abs) (Tw _ Rint.abs), hI.integral_fun_mul_eq_mul_integral Tm Rint.abs.1]
+    _ ≤ (∫ ω, T ω * |W t ω| ∂P) + (∫ ω, T ω ∂P) * (1 + s + K) :=
+      add_le_add le_rfl (mul_le_mul_of_nonneg_left hR Tpos)
+    _ = ∫ ω, T ω * (|W t ω| + (1+s+K)) ∂P := by
+      let c : ℝ := 1+s+K
+      change (∫ ω, T ω * |W t ω| ∂P) + (∫ ω, T ω ∂P)*c = ∫ ω, T ω*(|W t ω|+c) ∂P
+      simp_rw [mul_add]
+      rw [integral_add (Tw _ Xt.abs) (Ti.mul_const c), integral_mul_const]
+    _ ≤ _ := by
+      apply integral_mono (Tw _ (Xt.abs.add (integrable_const _)))
+        (Tw _ (Xt.abs.add (((integrable_const _).add (sqi t)).add (integrable_const _))))
+      intro ω
+      by_cases hz : w (W t ω) = 0
+      · simp [T,hz]
+      · exact mul_le_mul_of_nonneg_left (by dsimp [K]; linarith [hsize (W t ω) hz]) (hw₀ _)
 
-include h in
-private theorem gridResidual_mean
-    {Y : Ω → ℝ} (hY : Measurable Y) (hEq : W t =ᵐ[P] Y) (ht : 0 < t) (n : ℕ)
-    (hfi : Integrable (gridResidual W t Y n) P) :
-    (∫ ω, gridResidual W t Y n ω ∂P) = 0 := by
-  let cell : ℕ → Set Ω := fun k ↦ Y ⁻¹' timeCell n k
-  have hm (k : ℕ) : MeasurableSet (cell k) := (measurableSet_timeCell n k).preimage hY
-  have hd := time_disjoint n Y
-  have hp := time_partition n Y
+-- Use a finite grid up to n at stage n. The cutoff disappears for each fixed path.
+private noncomputable def cell (n : ℕ) (v : ℝ) : Fin (n*n+1) :=
+  ⟨min ⌊v^2*n⌋₊ (n*n), Nat.lt_succ_of_le (min_le_right _ _)⟩
+
+private noncomputable def place {n : ℕ} (i : Fin (n*n+1)) : ℝ≥0 := (i.val : ℝ≥0) / n
+
+private noncomputable def weight {n : ℕ} (i : Fin (n*n+1)) (v : ℝ) : ℝ :=
+  if cell n v = i then 1 else 0
+
+private lemma weight_meas {n : ℕ} (i : Fin (n*n+1)) : Measurable (weight i) := by
+  have hm : Measurable (fun v : ℝ => min ⌊v^2*n⌋₊ (n*n)) := by fun_prop
+  apply Measurable.ite _ measurable_const measurable_const
+  change MeasurableSet {v | cell n v = i}
+  simpa only [Fin.ext_iff, cell] using (measurableSet_eq_fun hm (measurable_const (a := i.val)))
+
+private lemma weight_range {n : ℕ} (i : Fin (n*n+1)) (v : ℝ) :
+    0 ≤ weight i v ∧ weight i v ≤ 1 := by
+  simp only [weight]; split <;> norm_num
+
+private lemma weight_support {n : ℕ} (i : Fin (n*n+1)) (v : ℝ) (hi : weight i v ≠ 0) :
+    (place i : ℝ) ≤ v^2 := by
+  have h : cell n v = i := by
+    by_contra hn
+    simp [weight, hn] at hi
+  subst i
+  by_cases hn : n = 0
+  · subst n; simpa [place] using sq_nonneg v
+  · simp only [place, NNReal.coe_div, NNReal.coe_natCast, cell]
+    apply (div_le_iff₀ (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn) : (0:ℝ) < n)).mpr
+    exact (Nat.cast_le.mpr (min_le_left _ _)).trans (Nat.floor_le (by positivity))
+
+private lemma weighted_sum {n : ℕ} (v : ℝ) (F : Fin (n*n+1) → ℝ) :
+    (∑ i, weight i v * F i) = F (cell n v) := by
+  classical
+  simp [weight, ite_mul]
+
+private noncomputable def sample (t : ℝ≥0) (n : ℕ) (ω : Ω) := W (place (cell n (W t ω))) ω
+
+omit [IsProbabilityMeasure P] in
+private lemma weight_int (h : IsBrownianReal W P) (t : ℝ≥0) {n : ℕ} (i : Fin (n*n+1))
+    {f : Ω → ℝ} (hf : Integrable f P) : Integrable (fun ω => weight i (W t ω) * f ω) P :=
+  hf.bdd_mul ((weight_meas i).comp_aemeasurable (h.integrable_eval t).aemeasurable).aestronglyMeasurable
+    (.of_forall fun ω => by rw [Real.norm_eq_abs, abs_of_nonneg (weight_range _ _).1]; exact (weight_range _ _).2)
+
+omit [IsProbabilityMeasure P] in
+private lemma sample_integrable (h : IsBrownianReal W P) (t : ℝ≥0) (n : ℕ) :
+    Integrable (sample (W := W) t n) P := by
+  apply (integrable_finsetSum Finset.univ fun i _ =>
+    weight_int h t i (h.integrable_eval (place i))).congr
+  exact .of_forall fun ω => weighted_sum (W t ω) fun i => W (place i) ω
+
+private noncomputable def major (t : ℝ≥0) (P : Measure Ω) (ω : Ω) : ℝ :=
+  |W t ω| + (1 + (W t ω)^2 + ∫ u, |W t u| ∂P)
+
+private lemma major_integrable (h : IsBrownianReal W P) (t : ℝ≥0) :
+    Integrable (major (W := W) t P) P := by
+  have hm := h.integrable_eval t
+  have hs := (memLp_two_iff_integrable_sq hm.1).mp (h.hasLaw_eval t).hasGaussianLaw.memLp_two
+  exact hm.abs.add (((integrable_const _).add hs).add (integrable_const _))
+
+private lemma sample_bound (h : IsBrownianReal W P) (t : ℝ≥0) (n : ℕ) :
+    (∫ ω, |sample (W := W) t n ω| ∂P) ≤ ∫ ω, major (W := W) t P ω ∂P := by
+  classical
   calc
-    _ = ∑' k : ℕ, ∫ ω in cell k, gridResidual W t Y n ω ∂P := by
-      rw [← integral_iUnion hm hd, hp, Measure.restrict_univ]
-      rw [hp]
-      exact hfi.integrableOn
-    _ = 0 := by
-      simp only [show ∀ k : ℕ, (∫ ω in cell k, gridResidual W t Y n ω ∂P) = 0 by
-        intro k
-        have hmZ := residual_memLp h t (gridTime n k)
-        have hi := (residual_indep h t (gridTime n k) ht).congr (EventuallyEq.rfl) hEq
-        calc
-          _ = ∫ ω in cell k, residual W t (gridTime n k) ω ∂P :=
-            setIntegral_congr_fun (hm k) (fun ω hw ↦ by
-              have : timeIndex n (Y ω) = k := hw
-              simp [gridResidual, this])
-          _ = (∫ ω, residual W t (gridTime n k) ω ∂P) * P.real (cell k) :=
-            integral_indep_restrict hmZ.aemeasurable hY hi (measurableSet_timeCell n k)
-          _ = 0 := by rw [residual_mean h, zero_mul], tsum_zero]
+    _ = ∫ ω, ∑ i : Fin (n*n+1), weight i (W t ω) * |W (place i) ω| ∂P :=
+      integral_congr_ae (.of_forall fun ω => (weighted_sum (W t ω) (fun i => |W (place i) ω|)).symm)
+    _ = _ := integral_finsetSum Finset.univ fun i _ => weight_int h t i (h.integrable_eval (place i)).abs
+    _ ≤ ∑ i : Fin (n*n+1), ∫ ω, weight i (W t ω) * major (W := W) t P ω ∂P := by
+      apply Finset.sum_le_sum
+      intro i _
+      exact point_weight h t (place i) (weight_meas i) (fun v => (weight_range i v).1)
+        (fun v => (weight_range i v).2) (weight_support i)
+    _ = _ := by
+      rw [← integral_finsetSum Finset.univ fun i _ => weight_int h t i (major_integrable h t)]
+      exact integral_congr_ae (.of_forall fun ω => weighted_sum (W t ω) (fun _ => major (W := W) t P ω))
 
-end Evaluation
+private lemma times_converge (v : ℝ) :
+    Tendsto (fun n : ℕ => place (cell n v)) atTop (𝓝 (⟨v^2, sq_nonneg _⟩ : ℝ≥0)) := by
+  apply NNReal.tendsto_coe.mp
+  have h := (tendsto_nat_floor_mul_div_atTop (sq_nonneg v)).comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  apply h.congr'
+  filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop (v^2)] with n hn
+  have hle : ⌊v^2*(n:ℝ)⌋₊ ≤ n*n := by
+    calc
+      _ ≤ ⌊((n*n : ℕ) : ℝ)⌋₊ := Nat.floor_le_floor (by push_cast; gcongr)
+      _ = _ := Nat.floor_natCast _
+  simp [place, cell, min_eq_left hle]
 
-section Limit
+-- The approximate observations have uniformly bounded first moments and converge along
+-- almost every continuous Brownian path. Fatou then gives the required integrability.
+private lemma integrable_square_time (h : IsBrownianReal W P) (t : ℝ≥0) :
+    Integrable (fun ω => W ⟨(W t ω)^2, sq_nonneg _⟩ ω) P := by
+  let C := ∫ ω, major (W := W) t P ω ∂P
+  have hb (n : ℕ) : eLpNorm (sample (W := W) t n) 1 P ≤ ENNReal.ofReal C := by
+    rw [eLpNorm_one_eq_lintegral_enorm,
+      ← ofReal_integral_norm_eq_lintegral_enorm (sample_integrable h t n)]
+    apply ENNReal.ofReal_le_ofReal
+    simpa only [Real.norm_eq_abs] using sample_bound h t n
+  have hc : ∀ᵐ ω ∂P, Tendsto (fun n => sample (W := W) t n ω) atTop
+      (𝓝 (W ⟨(W t ω)^2, sq_nonneg _⟩ ω)) :=
+    h.cont.mono fun ω hω => hω.continuousAt.tendsto.comp (times_converge (W t ω))
+  apply memLp_one_iff_integrable.mp
+  exact ⟨(symmetry h t).aemeasurable_fst.aestronglyMeasurable,
+    (Lp.eLpNorm_le_of_ae_tendsto (.of_forall hb)
+      (fun n => (sample_integrable h t n).1) hc).trans_lt ENNReal.ofReal_lt_top⟩
 
-variable {Ω : Type} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {W : ℝ≥0 → Ω → ℝ}
+end BrownianSquareTime
 
-omit [IsProbabilityMeasure P] in
-private theorem eLpNorm_two_eq {f : Ω → ℝ} :
-    eLpNorm f 2 P = (∫⁻ ω, ENNReal.ofReal (f ω ^ 2) ∂P) ^ (1 / 2 : ℝ) := by
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
-  have ht : (2 : ℝ≥0∞).toReal = 2 := by norm_num
-  rw [ht]
-  simp only [ENNReal.rpow_two, Real.enorm_eq_ofReal_abs, ← ENNReal.ofReal_pow (abs_nonneg _),
-    sq_abs]
-
-omit [IsProbabilityMeasure P] in
-private theorem unifIntegrable_one_of_bound_two
-    {f : ℕ → Ω → ℝ} (hf : ∀ n, AEStronglyMeasurable (f n) P)
-    {C : ℝ≥0∞} (hC : C ≠ ∞) (hb : ∀ n, eLpNorm (f n) 2 P ≤ C) :
-    UnifIntegrable f 1 P := by
-  intro ε hε
-  let g : ℝ → ℝ≥0∞ := fun δ ↦ C * ENNReal.ofReal δ ^ (1 / 2 : ℝ)
-  have hg : Continuous g :=
-    (ENNReal.continuous_const_mul hC).comp
-      (ENNReal.continuous_rpow_const.comp ENNReal.continuous_ofReal)
-  have ho : IsOpen {δ : ℝ | g δ < ENNReal.ofReal ε} := isOpen_lt hg continuous_const
-  have hz : 0 ∈ {δ : ℝ | g δ < ENNReal.ofReal ε} := by
-    simpa [g, ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] using hε
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 ho 0 hz
-  have hsmall : g (r / 2) ≤ ENNReal.ofReal ε := by
-    apply le_of_lt
-    apply hball
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
-    linarith
-  refine ⟨r / 2, half_pos hr, fun n s hs hμs ↦ ?_⟩
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hs]
-  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (by norm_num : (1 : ℝ≥0∞) ≤ 2)
-    (hf n).restrict).trans ?_
-  have he : 1 / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal = (1 / 2 : ℝ) := by norm_num
-  rw [Measure.restrict_apply_univ, he]
-  refine le_trans ?_ hsmall
-  change _ ≤ C * ENNReal.ofReal (r / 2) ^ (1 / 2 : ℝ)
-  exact mul_le_mul' ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hb n))
-    (ENNReal.rpow_le_rpow hμs (by norm_num))
-
-private theorem residual_random_eval
-    (h : IsBrownianReal W P) (t : ℝ≥0) (ht : 0 < t) :
-    Integrable (fun ω ↦ residual W t (squaredTime (W t ω)) ω) P ∧
-      (∫ ω, residual W t (squaredTime (W t ω)) ω ∂P) = 0 := by
-  let hx := h.toIsPreBrownianReal.aemeasurable t
-  let Y := hx.mk (W t)
-  let F := gridResidual W t Y
-  let G := fun ω ↦ residual W t (squaredTime (W t ω)) ω
-  let C : ℝ≥0∞ := (t : ℝ≥0∞) ^ (1 / 2 : ℝ)
-  have hC : C ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by norm_num)
-    ENNReal.coe_ne_top
-  have hmF : ∀ n, AEStronglyMeasurable (F n) P :=
-    fun n ↦ (gridResidual_aemeasurable h hx.measurable_mk n).aestronglyMeasurable
-  have hb : ∀ n, eLpNorm (F n) 2 P ≤ C := by
-    intro n
-    rw [eLpNorm_two_eq]
-    exact ENNReal.rpow_le_rpow (gridResidual_sq_bound h hx.measurable_mk hx.ae_eq_mk ht n)
-      (by norm_num)
-  have hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ F n ω) atTop (𝓝 (G ω)) := by
-    filter_upwards [h.cont, hx.ae_eq_mk] with ω hc heq
-    have cont : Continuous (fun s ↦ residual W t s ω) :=
-      hc.sub ((continuous_regression t).mul continuous_const)
-    have heq' : Y ω = W t ω := heq.symm
-    change Tendsto (fun n ↦ residual W t (gridTime n (timeIndex n (Y ω))) ω)
-      atTop (𝓝 (residual W t (squaredTime (W t ω)) ω))
-    rw [heq']
-    exact (cont.tendsto (squaredTime (W t ω))).comp (gridTime_tendsto (W t ω))
-  have hmG : AEStronglyMeasurable G P :=
-    (aemeasurable_of_tendsto_metrizable_ae' (fun n ↦ (hmF n).aemeasurable) hlim).aestronglyMeasurable
-  have hLp : MemLp G 2 P := ⟨hmG,
-    ((Lp.eLpNorm_lim_le_liminf_eLpNorm hmF G hlim).trans
-      (liminf_le_of_frequently_le' (Eventually.of_forall hb).frequently)).trans_lt
-        (lt_top_iff_ne_top.mpr hC)⟩
-  have hg : Integrable G P := hLp.integrable (by norm_num)
-  have hfi (n : ℕ) : Integrable (F n) P :=
-    (show MemLp (F n) 2 P from ⟨hmF n, (hb n).trans_lt (lt_top_iff_ne_top.mpr hC)⟩).integrable
-      (by norm_num)
-  have hL1 := tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hmF
-    (memLp_one_iff_integrable.mpr hg) (unifIntegrable_one_of_bound_two hmF hC hb) hlim
-  have hL := tendsto_integral_of_L1' G hmG (Eventually.of_forall hfi) hL1
-  have he (n : ℕ) : (∫ ω, F n ω ∂P) = 0 :=
-    gridResidual_mean h hx.measurable_mk hx.ae_eq_mk ht n (hfi n)
-  simp only [he] at hL
-  exact ⟨hg, tendsto_nhds_unique hL tendsto_const_nhds⟩
-
-omit [IsProbabilityMeasure P] in
-private theorem linear_random_eval
-    (h : IsBrownianReal W P) (t : ℝ≥0) (ht : 0 < t) :
-    Integrable (fun ω ↦ regression t (squaredTime (W t ω)) * W t ω) P ∧
-      (∫ ω, regression t (squaredTime (W t ω)) * W t ω ∂P) = 0 := by
-  let g : ℝ → ℝ := fun x ↦ regression t (squaredTime x) * x
-  have hT : Continuous squaredTime := by
-    exact (continuous_id.pow 2).subtype_mk (fun x ↦ sq_nonneg x)
-  have hg : Continuous g := ((continuous_regression t).comp hT).mul continuous_id
-  have ho (x : ℝ) : g (-x) = -g x := by
-    have hsq : squaredTime (-x) = squaredTime x := by
-      ext
-      simp [squaredTime]
-    simp [g, hsq]
-  have hi : Integrable (g ∘ W t) P := by
-    apply (h.toIsPreBrownianReal.integrable_eval t).norm.mono'
-      (hg.measurable.comp_aemeasurable (h.toIsPreBrownianReal.aemeasurable t)).aestronglyMeasurable
-    exact Eventually.of_forall (fun ω ↦ by
-      change |regression t (squaredTime (W t ω)) * W t ω| ≤ |W t ω|
-      rw [abs_mul, abs_of_nonneg (regression_nonneg _ _)]
-      exact mul_le_of_le_one_left (abs_nonneg _) (regression_le_one _ _ ht))
-  have hl := h.toIsPreBrownianReal.hasLaw_eval t
-  have hn : HasLaw (-W t) (gaussianReal 0 t) P := by simpa only [neg_zero] using gaussianReal_neg hl
-  have he := (hl.integral_comp hg.measurable.aestronglyMeasurable).trans
-    (hn.integral_comp hg.measurable.aestronglyMeasurable).symm
-  change (∫ ω, g (W t ω) ∂P) = (∫ ω, g (-W t ω) ∂P) at he
-  simp_rw [ho, integral_neg] at he
-  exact ⟨hi, by linarith⟩
-
-end Limit
-
-end OMA
-
-open OMA in
+open BrownianSquareTime in
 theorem OMA.solution : type_of% @OMA.S_mo_144585.main := by
-  intro Ω mΩ P _ W h t
-  change Integrable (fun ω ↦ W (squaredTime (W t ω)) ω) P ∧
-    (∫ ω, W (squaredTime (W t ω)) ω ∂P) = 0
-  rcases eq_or_lt_of_le (zero_le : 0 ≤ t) with rfl | ht
-  · have hz : (fun ω ↦ W (squaredTime (W 0 ω)) ω) =ᵐ[P] (fun _ ↦ (0 : ℝ)) := by
-      filter_upwards [h.toIsPreBrownianReal.eval_zero_ae_eq_zero] with ω hω
-      have ht0 : squaredTime (W 0 ω) = 0 := by
-        apply NNReal.eq
-        change W 0 ω ^ 2 = 0
-        simp [hω]
-      simpa only [ht0] using hω
-    exact ⟨(integrable_congr hz).2 (integrable_const 0), (integral_congr_ae hz).trans (integral_zero Ω ℝ)⟩
-  · obtain ⟨hRi, hR⟩ := residual_random_eval h t ht
-    obtain ⟨hMi, hM⟩ := linear_random_eval h t ht
-    have he : (fun ω ↦ W (squaredTime (W t ω)) ω) =
-        (fun ω ↦ residual W t (squaredTime (W t ω)) ω) +
-        (fun ω ↦ regression t (squaredTime (W t ω)) * W t ω) := by
-      funext ω
-      simp [residual]
-    rw [he]
-    refine ⟨hRi.add hMi, ?_⟩
-    change (∫ ω, residual W t (squaredTime (W t ω)) ω +
-      regression t (squaredTime (W t ω)) * W t ω ∂P) = 0
-    rw [integral_add hRi hMi, hR, hM, add_zero]
-
+  intro Ω _ P _ W h t
+  exact ⟨integrable_square_time h t, mean_zero h t⟩

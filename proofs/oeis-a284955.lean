@@ -54,19 +54,17 @@ theorem E_abs_le (w : List ℕ) : |E w| ≤ 6 * w.length := by
 
 theorem E_take_le (w : List ℕ) (N : ℕ) : |E (w.take N)| ≤ 6 * N := by
   have h1 := E_abs_le (w.take N)
-  have h2 : ((w.take N).length : ℝ) ≤ N := by
-    have : (w.take N).length ≤ N := by simp
-    exact_mod_cast this
+  have h2 : ((w.take N).length : ℝ) ≤ N := by simp
   linarith
 
 theorem E_sigma (x : ℕ) : E (sigma x) = ((1 / 2) + (-1 / 2) * s) * E [x] := by
   rcases x with _ | x
   · show (5 + s) * ((1 : ℕ) : ℝ) + (-6) * ((2 : ℕ) : ℝ)
       = ((1 / 2) + (-1 / 2) * s) * ((5 + s) * ((1 : ℕ) : ℝ) + (-6) * ((1 : ℕ) : ℝ))
-    push_cast; linear_combination (1 / 2 : ℝ) * s2
+    grind
   · show (5 + s) * ((3 : ℕ) : ℝ) + (-6) * ((3 : ℕ) : ℝ)
       = ((1 / 2) + (-1 / 2) * s) * ((5 + s) * ((0 : ℕ) : ℝ) + (-6) * ((1 : ℕ) : ℝ))
-    push_cast; linear_combination (0 / 1 : ℝ) * s2
+    grind
 
 theorem E_flatMap (w : List ℕ) : E (w.flatMap sigma) = ((1 / 2) + (-1 / 2) * s) * E w := by
   induction w with
@@ -145,9 +143,7 @@ theorem bound : ∀ k j N : ℕ,
     cases j with
     | zero =>
       have h := E_abs_le ((iter 0).take N)
-      have h2 : (((iter 0).take N).length : ℝ) ≤ 1 := by
-        have : ((iter 0).take N).length ≤ 1 := by simp [iter]
-        exact_mod_cast this
+      have h2 : (((iter 0).take N).length : ℝ) ≤ 1 := by aesop
       have h3 : |E ((iter 0).take N)| ≤ 6 := by linarith
       have h4 := mul_le_mul_of_nonneg_left h3 p0.le
       rw [e2, e8]
@@ -172,7 +168,7 @@ theorem bound : ∀ k j N : ℕ,
 theorem tau_prefix {u v : List ℕ} (h : u <+: v) : tau u <+: tau v := by
   obtain ⟨t, rfl⟩ := h
   rw [tau_append]
-  exact List.prefix_append _ _
+  simp
 
 theorem iter_prefix_succ (j : ℕ) : iter j <+: iter (j + 1) := by
   induction j with
@@ -240,13 +236,12 @@ theorem infinite_P : (Set.ofPred P).Infinite := by
   have hc0 : (0 : ℝ) ≤ c := by positivity
   obtain ⟨s2', s3'⟩ := s0
   rw [show (2 : ℝ) ^ 2 = 4 by norm_num, show (8 : ℝ) ^ 2 = 64 by norm_num] at h2
-  nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 6 - 6) hm0,
-    mul_nonneg (by linarith : (0 : ℝ) ≤ 9 - (5 + s)) h0]
+  nlinarith
 
 theorem count_a (n : ℕ) (hn : 1 ≤ n) : Nat.count P (a n + 1) = n := by
   have h1 : Nat.count P (a n) = n - 1 := Nat.count_nth_of_infinite infinite_P (n - 1)
   have h2 : P (a n) := Nat.nth_mem_of_infinite infinite_P (n - 1)
-  rw [Nat.count_succ, h1, if_pos h2]; omega
+  grind
 
 theorem key (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
     (2 : ℝ) ^ k * |(-6) * a n - ((-5) - s) * n| + 30 * 2 ^ k ≤ 6 * a n + 36 * 8 ^ k := by
@@ -276,8 +271,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a284955.main := by
   obtain ⟨s2', s3'⟩ := s0
   generalize hx : (a n : ℝ) - (5 + s) / 6 * n = x
   have ha : (a n : ℝ) = x + (5 + s) / 6 * n := by rw [← hx]; ring
-  have hd : (-6) * a n - ((-5) - s) * n = (-6) * x := by
-    rw [← hx]; linear_combination ((0 / 1 : ℝ) * (n : ℝ)) * s2
+  have hd : (-6) * a n - ((-5) - s) * n = (-6) * x := by grind
   rw [hd, abs_mul, abs_of_neg (by linarith : (-6) < (0 : ℝ)), ha] at hR
   have hx0 := abs_nonneg x
   have hle := le_abs_self x
@@ -285,8 +279,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a284955.main := by
   have hPm : (0 : ℝ) ≤ 6 - 6 := by linarith
   have hL : (5 + s) / 6 * n ≤ (3 / 2) * n :=
     mul_le_mul_of_nonneg_right (by linarith) hnn.le
-  have h2 : t * |x| ≤ 3 * n + 12 * t ^ 3 := by
-    nlinarith [mul_nonneg (mul_nonneg ht0.le hx0) hPm, mul_nonneg hx0 (sub_nonneg.2 ht4.le)]
+  have h2 : t * |x| ≤ 3 * n + 12 * t ^ 3 := by nlinarith
   have e1 : 6 < t * ε := (div_lt_iff₀ hε).1 ht8
   have e2 : 24 * t ^ 2 < n * ε := lt_trans ((div_lt_iff₀ hε).1 hn0) (by nlinarith)
   rw [Real.dist_eq]
@@ -295,4 +288,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a284955.main := by
   by_contra hcon
   rw [not_lt] at hcon
   have h3 := mul_le_mul_of_nonneg_left hcon ht0.le
-  nlinarith [mul_pos (sub_pos.2 e1) hnn, mul_pos (sub_pos.2 e2) ht0]
+  nlinarith

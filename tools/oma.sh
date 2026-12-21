@@ -978,7 +978,19 @@ batch_send() (
     if on_main=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then
       if [[ $on_main == "$blob" ]]; then echo "oma: left out $file: already on upstream main"; continue; fi
       if [[ $file != proofs/* ]]; then echo "oma: left out $file: upstream main already has a different $file"; continue; fi
-    fi   # a different proof on main: sent as a shorter replacement (the batch job applies the shortest-proof rule)
+      # a different proof on main: sent only as a shorter replacement (the batch job's shortest-proof rule, tools/prooflen.py:
+      # at least 5% and 20 characters shorter); one that is plainly not shorter would only be rejected. A comparison that
+      # fails sends it as before (the batch job decides). OMA_SEND_SHORTER_CHECK=0 skips it (tests of the site's hints).
+      verdict=""
+      if [[ ${OMA_SEND_SHORTER_CHECK:-1} != 0 ]] && git cat-file blob "$on_main" > "$BATCH_DIR/lock/len.old" 2>/dev/null && git cat-file blob "$blob" > "$BATCH_DIR/lock/len.new" 2>/dev/null; then
+        verdict=$(python3 -I "$ROOT/tools/prooflen.py" "$BATCH_DIR/lock/len.old" "$BATCH_DIR/lock/len.new" 2>/dev/null) || verdict=""
+      fi
+      rm -f "$BATCH_DIR/lock/len.old" "$BATCH_DIR/lock/len.new"
+      if [[ $verdict =~ ^not_shorter\ ([0-9]+)\ ([0-9]+)$ ]]; then
+        echo "oma: left out $file: upstream main already has a proof of it and yours is not at least 5% and 20 characters shorter (${BASH_REMATCH[1]} counted characters, main's has ${BASH_REMATCH[2]}). Take another problem."
+        continue
+      fi
+    fi
     # Another author has it waiting in an earlier open pull request: it goes first, this copy would only be rejected.
     if IFS=$'\t' read -r _ o_pr o_by < <(awk -F'\t' -v f="$file" '$1 == f { print; exit }' "$sending.order") &&
         [[ $o_pr =~ ^[1-9][0-9]*$ && -n $o_by ]]; then

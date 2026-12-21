@@ -2677,9 +2677,11 @@ TIP=$START; declare -A LATE=(); checked=0
 # (a function, run after the landing's definitions below: on the remote path, after remote_checks, on what is left to
 # check here; else on every file, as before)
 run_phases() {
-if (( NOLOCAL )); then   # (no Lean here: the checks here never start; whatever is left undecided goes back for a
+if (( NOLOCAL || ${r_early:-0} )); then   # (no Lean here: the checks here never start; whatever is left undecided goes back for a
   # hosted runner, never checked: an exit here instead would leave the claim to lapse, its files neither checked nor back)
-  log "SITE_NO_LOCAL_LEAN=1 ($nl_src): the checks here do not start"
+  # (r_early, tools/site_batch_remote.sh r_checked_early: the lane's next claim may be checking: the same, LCE1 P1)
+  if (( NOLOCAL )); then log "SITE_NO_LOCAL_LEAN=1 ($nl_src): the checks here do not start"
+  else log "the lane's overlap: this claim said its checks were over (r_checked_early): the checks here do not start"; fi
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && needs_hosted "$i" "${LOCALWHY[$i]:-not decided by the checking server}"
   done
@@ -3849,7 +3851,7 @@ if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( de
 # (SITE_LAND_WAIT_MAX: the landing's bound from here, the end of the checks; land_wait_over)
 [[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
 # (the lane's overlap: the checks are over, the lane may claim its next; this landing waits for the previous claim's)
-ovl_mark "${SITE_CHECKED_FILE:-}"
+[[ -n ${SITE_CHECKED_FILE:-} && -e $SITE_CHECKED_FILE ]] || ovl_mark "${SITE_CHECKED_FILE:-}"   # (said already: r_checked_early)
 LAND_FINAL=1; land_accepted; LAND_FINAL=0
 ovl_mark "${SITE_LANDED_FILE:-}"   # (the next claim of the lane may land now: this landing pushes nothing more)
 LAND_WAIT_T0=0

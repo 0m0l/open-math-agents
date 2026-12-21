@@ -1,4 +1,10 @@
 import OMAReductions.R_opg_equality_in_a_matroidal_circumference_bound_R1
+open Finset renaming mem_filter → 𝒪,mem_image → 𝒵,card_insert_of_notMem → 𝒶,sum_filter_add_sum_filter_not → 𝒷,sum_insert → 𝒽,card_insert_le → 𝒿,sum_eq_zero → 𝓁,mem_attach → 𝓂,sum_congr → 𝓃,eq_of_subset_of_card_le → 𝓅,univ → 𝓆,card_pos → 𝓇,mem_singleton → 𝓌,card_eq_two → 𝓎,mem_insert → 𝓏,sum_image → 𝓑,sum_pair → 𝓒,sum_singleton → 𝓠,sum_const → 𝓢,sum_bij → 𝓣,sum_add_distrib → 𝓥,notMem_erase → 𝓦,mem_univ → 𝓧,mem_insert_self → 𝓨,insert_subset → 𝓩,erase_subset → 𝓪,coe_singleton → 𝓫,coe_insert → 𝓬,card_singleton → 𝓭,card_le_card → 𝓮,card_image_of_injective → 𝓯,card_image_of_injOn → 𝓰,card_erase_of_mem → 𝓱,card_bij → 𝓲
+open Nat renaming dvd_of_mod_eq_zero → 𝓍,succ_le_succ → 𝓗
+open Set renaming mem_singleton_iff → 𝒜,mem_insert_iff → 𝒞,insert_subset → 𝒢,singleton_subset_iff → 𝒥,diff_subset → 𝒦,union_subset → 𝒩,subset_insert → 𝒬,inter_subset_right → 𝒱,diff_diff_cancel_left → 𝒲,inter_subset_left → 𝒳,exists_of_ssubset → 𝒴,mem_diff → 𝒸,disjoint_iff_inter_eq_empty → 𝒹,empty_subset → 𝒻,subset_diff_singleton → 𝒾,encard_le_encard → 𝓀,eq_empty_iff_forall_notMem → 𝓈,not_nonempty_iff_eq_empty → 𝓉,mem_empty_iff_false → 𝓋,singleton_union → 𝓐,mem_inter_iff → 𝓓,disjoint_left → 𝓔,diff_eq_empty → 𝓖,union_comm → 𝓘
+open Set.Subset renaming antisymm → 𝒯,rfl → 𝒰
+open ZMod renaming natCast_eq_zero_iff → 𝓊
+
 
 /-!
 Proof of `OMA.R_opg_equality_in_a_matroidal_circumference_bound_R1.H1`: every finite Tutte
@@ -64,7 +70,7 @@ private lemma cardN_mono {α : Type} {M : Matroid α} [M.Finite]
     {X Y : Set α} (hXY : X ⊆ Y) (hY : Y ⊆ M.E) : cardN X ≤ cardN Y := by
   have h1 : (cardN X : ℕ∞) ≤ (cardN Y : ℕ∞) := by
     rw [coe_cardN (hXY.trans hY), coe_cardN hY]
-    exact Set.encard_le_encard hXY
+    exact 𝓀                    hXY
   exact_mod_cast h1
 
 private lemma cardN_lt_of_ssubset {α : Type} {M : Matroid α} [M.Finite]
@@ -82,7 +88,7 @@ private lemma cardN_eq_zero_iff {α : Type} {M : Matroid α} [M.Finite]
 private lemma cardN_insert_of_notMem {α : Type} {M : Matroid α} [M.Finite]
     {e : α} {X : Set α} (he : e ∈ M.E) (heX : e ∉ X) (hX : X ⊆ M.E) :
     cardN (insert e X) = cardN X + 1 := by
-  have hsub : insert e X ⊆ M.E := Set.insert_subset he hX
+  have hsub : insert e X ⊆ M.E := 𝒢                 he hX
   have h1 : (cardN (insert e X) : ℕ∞) = (cardN X : ℕ∞) + 1 := by
     rw [coe_cardN hsub, coe_cardN hX, Set.encard_insert_of_notMem heX]
   exact_mod_cast h1
@@ -91,7 +97,7 @@ private lemma cardN_sdiff_add {α : Type} {M : Matroid α} [M.Finite]
     {X Y : Set α} (hXY : X ⊆ Y) (hY : Y ⊆ M.E) :
     cardN (Y \ X) + cardN X = cardN Y := by
   have h1 : ((cardN (Y \ X) : ℕ∞) + (cardN X : ℕ∞)) = (cardN Y : ℕ∞) := by
-    rw [coe_cardN (Set.diff_subset.trans hY), coe_cardN (hXY.trans hY), coe_cardN hY,
+    rw [coe_cardN (𝒦.trans               hY), coe_cardN (hXY.trans hY), coe_cardN hY,
       Set.encard_sdiff_add_encard_of_subset hXY]
   exact_mod_cast h1
 
@@ -100,20 +106,20 @@ private lemma cardN_union_add_inter {α : Type} {M : Matroid α} [M.Finite]
     cardN (X ∪ Y) + cardN (X ∩ Y) = cardN X + cardN Y := by
   have h1 : ((cardN (X ∪ Y) : ℕ∞) + (cardN (X ∩ Y) : ℕ∞)) =
       (cardN X : ℕ∞) + (cardN Y : ℕ∞) := by
-    rw [coe_cardN (Set.union_subset hX hY), coe_cardN (Set.inter_subset_left.trans hX),
+    rw [coe_cardN (𝒩                hX hY), coe_cardN (𝒳.trans                     hX),
       coe_cardN hX, coe_cardN hY, Set.encard_union_add_encard_inter]
   exact_mod_cast h1
 
 private lemma cardN_singleton {α : Type} {M : Matroid α} [M.Finite]
     {e : α} (he : e ∈ M.E) : cardN ({e} : Set α) = 1 := by
   have h1 : (cardN ({e} : Set α) : ℕ∞) = 1 := by
-    rw [coe_cardN (Set.singleton_subset_iff.mpr he), Set.encard_singleton]
+    rw [coe_cardN (𝒥.mpr                        he), Set.encard_singleton]
   exact_mod_cast h1
 
 private lemma cardN_pair {α : Type} {M : Matroid α} [M.Finite]
     {a b : α} (ha : a ∈ M.E) (hb : b ∈ M.E) (hab : a ≠ b) :
     cardN ({a, b} : Set α) = 2 := by
-  rw [cardN_insert_of_notMem ha (by simp [hab]) (Set.singleton_subset_iff.mpr hb),
+  rw [cardN_insert_of_notMem ha (by simp [hab]) (𝒥.mpr                        hb),
     cardN_singleton hb]
 
 private lemma cardN_triple {α : Type} {M : Matroid α} [M.Finite]
@@ -121,7 +127,7 @@ private lemma cardN_triple {α : Type} {M : Matroid α} [M.Finite]
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     cardN ({a, b, c} : Set α) = 3 := by
   rw [cardN_insert_of_notMem ha (by simp [hab, hac])
-    (Set.insert_subset hb (Set.singleton_subset_iff.mpr hc)),
+    (𝒢                 hb (𝒥.mpr                        hc)),
     cardN_pair hb hc hbc]
 
 private lemma rkN_mono {α : Type} (M : Matroid α) [M.Finite] {X Y : Set α} (hXY : X ⊆ Y) :
@@ -176,8 +182,8 @@ private lemma rkN_insert_of_notMem_closure {α : Type} (M : Matroid α) [M.Finit
 
 private lemma mem_closure_of_mem {α : Type} (M : Matroid α) {X : Set α} {x : α}
     (hx : x ∈ X) (hxE : x ∈ M.E) : x ∈ M.closure X :=
-  M.closure_subset_closure (Set.singleton_subset_iff.mpr hx)
-    (M.subset_closure {x} (Set.singleton_subset_iff.mpr hxE) rfl)
+  M.closure_subset_closure (𝒥.mpr                        hx)
+    (M.subset_closure {x} (𝒥.mpr                        hxE) rfl)
 
 private lemma mem_closure_iff_rkN_insert {α : Type} (M : Matroid α) [M.Finite]
     {e : α} {X : Set α} (he : e ∈ M.E) :
@@ -187,14 +193,14 @@ private lemma mem_closure_iff_rkN_insert {α : Type} (M : Matroid α) [M.Finite]
     have h1 : M.eRk (insert e X) = M.eRk (insert e (X ∩ M.E)) := by
       rw [← M.eRk_inter_ground (insert e X), Set.insert_inter_of_mem he]
     have hsub : insert e (X ∩ M.E) ⊆ M.closure (X ∩ M.E) :=
-      Set.insert_subset (by simpa [Matroid.closure_inter_ground] using hmem) (M.subset_closure (X ∩ M.E))
+      𝒢                 (by simpa [Matroid.closure_inter_ground] using hmem) (M.subset_closure (X ∩ M.E))
     have hle : rkN M (insert e X) ≤ rkN M X := by
       have h2 : M.eRk (insert e X) ≤ M.eRk X := by
         rw [h1]
         exact (M.eRk_mono hsub).trans (by rw [M.eRk_closure_eq, M.eRk_inter_ground])
       rw [← coe_rkN, ← coe_rkN] at h2
       exact_mod_cast h2
-    exact le_antisymm hle (rkN_mono M (Set.subset_insert e X))
+    exact le_antisymm hle (rkN_mono M (𝒬                 e X))
   · intro heq
     by_contra hnot
     have h1 := rkN_insert_of_notMem_closure M he hnot
@@ -239,7 +245,7 @@ private lemma rkN_dual {α : Type} (M : Matroid α) [M.Finite]
 
 private lemma rkN_total_dual {α : Type} (M : Matroid α) [M.Finite] :
     rkN M M.E + rkN M✶ M.E = cardN M.E := by
-  have h := rkN_dual M (Set.Subset.rfl : M.E ⊆ M.E)
+  have h := rkN_dual M (𝒰              : M.E ⊆ M.E)
   have hempty : rkN M (M.E \ M.E) = 0 := by
     simp [rkN]
   rw [hempty, zero_add] at h
@@ -282,7 +288,7 @@ private lemma threeConnected_rkN_one {α : Type} (M : Matroid α) [M.Finite]
   apply h3c.1
   refine ⟨X, hX, ?_, ?_, ?_⟩
   · rw [← coe_cardN hX]; exact_mod_cast h1
-  · rw [← coe_cardN Set.diff_subset]; exact_mod_cast h2
+  · rw [← coe_cardN 𝒦              ]; exact_mod_cast h2
   · rw [← coe_rkN, ← coe_rkN, ← coe_rkN_ground]; exact_mod_cast (show rkN M X + rkN M (M.E \ X) < rkN M M.E + 1 by omega)
 
 private lemma threeConnected_rkN_two {α : Type} (M : Matroid α) [M.Finite]
@@ -293,7 +299,7 @@ private lemma threeConnected_rkN_two {α : Type} (M : Matroid α) [M.Finite]
   apply h3c.2
   refine ⟨X, hX, ?_, ?_, ?_⟩
   · rw [← coe_cardN hX]; exact_mod_cast h1
-  · rw [← coe_cardN Set.diff_subset]; exact_mod_cast h2
+  · rw [← coe_cardN 𝒦              ]; exact_mod_cast h2
   · rw [← coe_rkN, ← coe_rkN, ← coe_rkN_ground]; exact_mod_cast (show rkN M X + rkN M (M.E \ X) < rkN M M.E + 2 by omega)
 
 private lemma three_le_cardN_circuit {α : Type} (M : Matroid α) [M.Finite]
@@ -305,7 +311,7 @@ private lemma three_le_cardN_circuit {α : Type} (M : Matroid α) [M.Finite]
     by_contra h0
     have hC0 : C = ∅ := (cardN_eq_zero_iff hsub).mp (by omega)
     exact hC.nonempty.ne_empty hC0
-  have hpart := cardN_sdiff_add hsub Set.Subset.rfl
+  have hpart := cardN_sdiff_add hsub 𝒰             
   have hrkCompl := rkN_le_rankN M (M.E \ C)
   by_contra hlt3
   have h12 : cardN C = 1 ∨ cardN C = 2 := by omega
@@ -336,15 +342,15 @@ private lemma exists_two_mem_sdiff {α : Type} {M : Matroid α} [M.Finite]
     ∃ a b : α, a ∈ X ∧ b ∈ X ∧ a ≠ b := by
   have hne : X.Nonempty := by
     by_contra hemp
-    rw [Set.not_nonempty_iff_eq_empty] at hemp
+    rw [𝓉                            ] at hemp
     have := (cardN_eq_zero_iff hX).mpr hemp
     omega
   obtain ⟨a, ha⟩ := hne
   have hne2 : (X \ {a}).Nonempty := by
     by_contra hemp
-    rw [Set.not_nonempty_iff_eq_empty] at hemp
-    have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr ha) hX
-    rw [hemp, (cardN_eq_zero_iff (Set.empty_subset M.E)).mpr rfl, cardN_singleton (hX ha)] at h1
+    rw [𝓉                            ] at hemp
+    have h1 := cardN_sdiff_add (𝒥.mpr                        ha) hX
+    rw [hemp, (cardN_eq_zero_iff (𝒻                M.E)).mpr rfl, cardN_singleton (hX ha)] at h1
     omega
   obtain ⟨b, hbX, hba⟩ := hne2
   exact ⟨a, b, ha, hbX, Ne.symm hba⟩
@@ -353,7 +359,7 @@ private lemma exists_mem_of_cardN_pos {α : Type} {M : Matroid α} [M.Finite]
     {X : Set α} (hX : X ⊆ M.E) (hcard : 1 ≤ cardN X) :
     ∃ a : α, a ∈ X := by
   by_contra hno
-  have hemp : X = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun a ha => hno ⟨a, ha⟩
+  have hemp : X = ∅ := 𝓈.mpr                              fun a ha => hno ⟨a, ha⟩
   have := (cardN_eq_zero_iff hX).mpr hemp
   omega
 
@@ -377,17 +383,17 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
     by_contra h0
     have hEeq : F = M.E := by
       have hcard0 : cardN (M.E \ F) = 0 := by omega
-      have hemp := (cardN_eq_zero_iff (M := M) (Set.diff_subset : M.E \ F ⊆ M.E)).mp hcard0
-      exact Set.Subset.antisymm hFsub (Set.diff_eq_empty.mp hemp)
+      have hemp := (cardN_eq_zero_iff (M := M) (𝒦               : M.E \ F ⊆ M.E)).mp hcard0
+      exact 𝒯                   hFsub (𝓖.mp                 hemp)
     rw [hEeq] at hFrk; omega
   -- By 1-connectivity (`¬ HasSeparation M 1`), `rkN M F + rkN M (M.E \ F) ≥ rkN M M.E + 1`
   have hsep := threeConnected_rkN_one M h3c hFsub (by omega) hFcompl_ne
   obtain ⟨I₁, hI₁⟩ := M.exists_isBasis F hFsub
-  obtain ⟨I₂, hI₂⟩ := M.exists_isBasis (M.E \ F) Set.diff_subset
+  obtain ⟨I₂, hI₂⟩ := M.exists_isBasis (M.E \ F) 𝒦              
   have hI₁sub : I₁ ⊆ M.E := hI₁.subset.trans hFsub
-  have hI₂sub : I₂ ⊆ M.E := hI₂.subset.trans Set.diff_subset
+  have hI₂sub : I₂ ⊆ M.E := hI₂.subset.trans 𝒦              
   have hdisj : I₁ ∩ I₂ = ∅ := by
-    ext x; simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false]
+    ext x; simp only [𝓓                , 𝓋                      , iff_false]
     rintro ⟨hx1, hx2⟩
     exact (hI₂.subset hx2).2 (hI₁.subset hx1)
   have hI₁card : cardN I₁ = rkN M F := by
@@ -406,13 +412,13 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
     omega
   have hUdep : ¬ M.Indep (I₁ ∪ I₂) := by
     intro hind
-    have hcard := (rkN_indep_iff M (Set.union_subset hI₁sub hI₂sub)).mp hind
+    have hcard := (rkN_indep_iff M (𝒩                hI₁sub hI₂sub)).mp hind
     have hsum := cardN_union_add_inter hI₁sub hI₂sub
-    rw [hdisj, (cardN_eq_zero_iff (Set.empty_subset M.E)).mpr rfl, add_zero] at hsum
+    rw [hdisj, (cardN_eq_zero_iff (𝒻                M.E)).mpr rfl, add_zero] at hsum
     have hle := rkN_le_rankN M (I₁ ∪ I₂)
     omega
   obtain ⟨C₂, hC₂sub, hC₂⟩ :=
-    ((M.not_indep_iff (Set.union_subset hI₁sub hI₂sub)).mp hUdep).exists_isCircuit_subset
+    ((M.not_indep_iff (𝒩                hI₁sub hI₂sub)).mp hUdep).exists_isCircuit_subset
   have hC₂card : cardN C₂ = 3 :=
     le_antisymm (cardN_circuit_le_circ M hc3 hC₂) (three_le_cardN_circuit M h4 h3c hC₂)
   have hC₂not1 : ¬ C₂ ⊆ F := fun hsub => by
@@ -427,19 +433,19 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
       · exact absurd (hI₁.subset hx1) (hsub hx).2
       · exact hx2
     exact hC₂.dep.not_indep (hI₂.indep.subset hsub2)
-  have hC₂F_sub : C₂ ∩ F ⊆ C₂ := Set.inter_subset_left
+  have hC₂F_sub : C₂ ∩ F ⊆ C₂ := 𝒳                    
   have hC₂F_pos : 1 ≤ cardN (C₂ ∩ F) := by
     by_contra h0
     have hcard0 : cardN (C₂ ∩ F) = 0 := by omega
     have hemp := (cardN_eq_zero_iff (M := M) (hC₂F_sub.trans hC₂.subset_ground)).mp hcard0
     apply hC₂not2
     intro x hx
-    exact ⟨hC₂.subset_ground hx, fun hxF => Set.eq_empty_iff_forall_notMem.mp hemp x ⟨hx, hxF⟩⟩
+    exact ⟨hC₂.subset_ground hx, fun hxF => 𝓈.mp                              hemp x ⟨hx, hxF⟩⟩
   have hC₂dF_pos : 1 ≤ cardN (C₂ \ F) := by
     by_contra h0
     have hcard0 : cardN (C₂ \ F) = 0 := by omega
-    have hemp := (cardN_eq_zero_iff (M := M) (Set.diff_subset.trans hC₂.subset_ground)).mp hcard0
-    exact hC₂not1 (Set.diff_eq_empty.mp hemp)
+    have hemp := (cardN_eq_zero_iff (M := M) (𝒦.trans               hC₂.subset_ground)).mp hcard0
+    exact hC₂not1 (𝓖.mp                 hemp)
   have hsplit : cardN (C₂ \ F) + cardN (C₂ ∩ F) = 3 := by
     have h1 := cardN_sdiff_add hC₂F_sub hC₂.subset_ground
     have hdiff : C₂ \ (C₂ ∩ F) = C₂ \ F := by ext x; simp
@@ -449,26 +455,26 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
   have hnot2 : cardN (C₂ ∩ F) ≠ 2 := by
     intro h2
     have h1 : cardN (C₂ \ F) = 1 := by omega
-    obtain ⟨y, hyC₂, hyF⟩ := exists_mem_of_cardN_pos (M := M) (X := C₂ \ F) (Set.diff_subset.trans hC₂.subset_ground) (by omega)
+    obtain ⟨y, hyC₂, hyF⟩ := exists_mem_of_cardN_pos (M := M) (X := C₂ \ F) (𝒦.trans               hC₂.subset_ground) (by omega)
     have hdiff_eq : C₂ \ {y} = C₂ ∩ F := by
       have hsub : C₂ ∩ F ⊆ C₂ \ {y} := fun z ⟨hzC, hzF⟩ => ⟨hzC, fun hzy => hyF (hzy ▸ hzF)⟩
       by_contra hne
       have hlt := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩)
-        (Set.diff_subset.trans hC₂.subset_ground)
-      have hcard_d := cardN_sdiff_add (Set.singleton_subset_iff.mpr hyC₂) hC₂.subset_ground
+        (𝒦.trans               hC₂.subset_ground)
+      have hcard_d := cardN_sdiff_add (𝒥.mpr                        hyC₂) hC₂.subset_ground
       rw [cardN_singleton (hC₂.subset_ground hyC₂), hC₂card] at hcard_d
       omega
     have hy_cl : y ∈ M.closure (C₂ \ {y}) := hC₂.mem_closure_diff_singleton_of_mem hyC₂
     rw [hdiff_eq] at hy_cl
     have hmemF : y ∈ F := by
-      have := M.closure_subset_closure (Set.inter_subset_right : C₂ ∩ F ⊆ F) hy_cl
+      have := M.closure_subset_closure (𝒱                      : C₂ ∩ F ⊆ F) hy_cl
       simpa [F] using this
     exact hyF hmemF
   have hC₂F_one : cardN (C₂ ∩ F) = 1 := by omega
   have hC₂dF_two : cardN (C₂ \ F) = 2 := by omega
   obtain ⟨x, hxC₂, hxF⟩ := exists_mem_of_cardN_pos (M := M) (X := C₂ ∩ F) (hC₂F_sub.trans hC₂.subset_ground) (by omega)
   obtain ⟨u, v, ⟨huC₂, huF⟩, ⟨hvC₂, hvF⟩, huv⟩ :=
-    exists_two_mem_sdiff (M := M) (X := C₂ \ F) (Set.diff_subset.trans hC₂.subset_ground) (by omega)
+    exists_two_mem_sdiff (M := M) (X := C₂ \ F) (𝒦.trans               hC₂.subset_ground) (by omega)
   have hC₂_eq : C₂ = {x, u, v} := by
     have hsub : ({x, u, v} : Set α) ⊆ C₂ := by
       intro z hz
@@ -481,11 +487,11 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
     omega
   -- Pick two distinct elements `a, b ∈ F \ {x}` so `{x, a, b}` is a 3-circuit in `F`
   have hFx_ge2 : 2 ≤ cardN (F \ {x}) := by
-    have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr hxF) hFsub
+    have h1 := cardN_sdiff_add (𝒥.mpr                        hxF) hFsub
     rw [cardN_singleton (hFsub hxF)] at h1
     omega
   obtain ⟨a, b, ⟨haF, hax⟩, ⟨hbF, hbx⟩, hab⟩ :=
-    exists_two_mem_sdiff (Set.diff_subset.trans hFsub) hFx_ge2
+    exists_two_mem_sdiff (𝒦.trans               hFsub) hFx_ge2
   have hT_sub : ({x, a, b} : Set α) ⊆ F := by
     intro z hz; rcases hz with rfl | rfl | rfl <;> assumption
   have hT_card : cardN ({x, a, b} : Set α) = 3 :=
@@ -528,7 +534,7 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
       intro heq
       have h2 := cardN_pair (hFsub haF) (hFsub hbF) hab
       rw [heq, hC₃card] at h2; omega
-    obtain ⟨w, hwC₃, hwab⟩ := Set.exists_of_ssubset hC₃_ne_ab
+    obtain ⟨w, hwC₃, hwab⟩ := 𝒴                     hC₃_ne_ab
     have hw_uv : w = u ∨ w = v := by
       rcases hC₃_in hwC₃ with rfl | rfl | rfl | rfl
       · exact absurd (Or.inl rfl) hwab
@@ -541,8 +547,8 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
         rcases hz with rfl | rfl; exact hab_in.1; exact hab_in.2
       by_contra hne
       have hlt := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩)
-        (Set.diff_subset.trans hC₃.subset_ground)
-      have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr hwC₃) hC₃.subset_ground
+        (𝒦.trans               hC₃.subset_ground)
+      have h1 := cardN_sdiff_add (𝒥.mpr                        hwC₃) hC₃.subset_ground
       rw [cardN_singleton (hC₃.subset_ground hwC₃), hC₃card] at h1
       have h2 := cardN_pair (hFsub haF) (hFsub hbF) hab
       omega
@@ -570,8 +576,8 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
         have heq : C₃ = {a, u, v} := by
           by_contra hne
           have hlt := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
-            (Set.insert_subset (hFsub haF) (Set.insert_subset (hC₂.subset_ground huC₂)
-              (Set.singleton_subset_iff.mpr (hC₂.subset_ground hvC₂))))
+            (𝒢                 (hFsub haF) (𝒢                 (hC₂.subset_ground huC₂)
+              (𝒥.mpr                        (hC₂.subset_ground hvC₂))))
           omega
         exact ⟨a, Or.inl rfl, heq⟩
       · have hsub : C₃ ⊆ {b, u, v} := fun z hz => by
@@ -586,8 +592,8 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
         have heq : C₃ = {b, u, v} := by
           by_contra hne
           have hlt := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
-            (Set.insert_subset (hFsub hbF) (Set.insert_subset (hC₂.subset_ground huC₂)
-              (Set.singleton_subset_iff.mpr (hC₂.subset_ground hvC₂))))
+            (𝒢                 (hFsub hbF) (𝒢                 (hC₂.subset_ground huC₂)
+              (𝒥.mpr                        (hC₂.subset_ground hvC₂))))
           omega
         exact ⟨b, Or.inr rfl, heq⟩
     obtain ⟨c, hc_ab, hC₃eq⟩ := hex_ab
@@ -597,7 +603,7 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
     have hx_cl : x ∈ M.closure {u, v} := by
       have h1 := hC₂.mem_closure_diff_singleton_of_mem hxC₂
       have hdiff : C₂ \ {x} = {u, v} := by
-        rw [hC₂_eq]; ext z; simp only [Set.mem_diff, Set.mem_insert_iff, Set.mem_singleton_iff]
+        rw [hC₂_eq]; ext z; simp only [𝒸           , 𝒞                 , 𝒜                    ]
         constructor
         · rintro ⟨rfl | rfl | rfl, hzx⟩
           · exact absurd rfl hzx
@@ -611,7 +617,7 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
       have hcC₃ : c ∈ C₃ := by rw [hC₃eq]; exact Or.inl rfl
       have h1 := hC₃.mem_closure_diff_singleton_of_mem hcC₃
       have hdiff : C₃ \ {c} = {u, v} := by
-        rw [hC₃eq]; ext z; simp only [Set.mem_diff, Set.mem_insert_iff, Set.mem_singleton_iff]
+        rw [hC₃eq]; ext z; simp only [𝒸           , 𝒞                 , 𝒜                    ]
         constructor
         · rintro ⟨rfl | rfl | rfl, hzc⟩
           · exact absurd rfl hzc
@@ -625,32 +631,32 @@ private lemma rkN_eq_two_of_circ_three {α : Type} (M : Matroid α) [M.Finite]
     have hxc_sub : ({x, c} : Set α) ⊆ M.closure {u, v} := by
       intro z hz; rcases hz with rfl | rfl; exact hx_cl; exact hc_cl
     have hxc_rk : rkN M ({x, c} : Set α) = 2 := by
-      rw [rkN_eq_cardN_of_le_two M h4 h3c (Set.insert_subset (hFsub hxF) (Set.singleton_subset_iff.mpr (hFsub hcF)))
+      rw [rkN_eq_cardN_of_le_two M h4 h3c (𝒢                 (hFsub hxF) (𝒥.mpr                        (hFsub hcF)))
         (by rw [cardN_pair (hFsub hxF) (hFsub hcF) (Ne.symm hcx)]),
         cardN_pair (hFsub hxF) (hFsub hcF) (Ne.symm hcx)]
     have hcl_xc : M.closure {x, c} = F := by
-      refine Set.Subset.antisymm ?_ ?_
+      refine 𝒯                   ?_ ?_
       · have hsub : ({x, c} : Set α) ⊆ F := fun z hz => by rcases hz with rfl | rfl; exact hxF; exact hcF
         simpa [F] using M.closure_subset_closure hsub
       · intro z hzF
         rw [mem_closure_iff_rkN_insert M (hFsub hzF)]
-        have hsub : insert z {x, c} ⊆ F := Set.insert_subset hzF (fun w hw => by rcases hw with rfl | rfl; exact hxF; exact hcF)
+        have hsub : insert z {x, c} ⊆ F := 𝒢                 hzF (fun w hw => by rcases hw with rfl | rfl; exact hxF; exact hcF)
         have hle := rkN_mono M hsub
-        have hge := rkN_mono M (Set.subset_insert z ({x, c} : Set α))
+        have hge := rkN_mono M (𝒬                 z ({x, c} : Set α))
         omega
     have hu_in_cl : insert u F ⊆ M.closure {u, v} := by
-      refine Set.insert_subset (mem_closure_of_mem M (Or.inl rfl) (hC₂.subset_ground huC₂)) ?_
+      refine 𝒢                 (mem_closure_of_mem M (Or.inl rfl) (hC₂.subset_ground huC₂)) ?_
       rw [← hcl_xc]
       simpa using M.closure_subset_closure hxc_sub
     have hu_rk : rkN M (insert u F) = rkN M F := by
       have hle : rkN M (insert u F) ≤ rkN M (M.closure {u, v}) := rkN_mono M hu_in_cl
       rw [rkN_closure] at hle
       have huv_le : rkN M ({u, v} : Set α) ≤ 2 := by
-        have := rkN_le_cardN M (Set.insert_subset (hC₂.subset_ground huC₂)
-          (Set.singleton_subset_iff.mpr (hC₂.subset_ground hvC₂)))
+        have := rkN_le_cardN M (𝒢                 (hC₂.subset_ground huC₂)
+          (𝒥.mpr                        (hC₂.subset_ground hvC₂)))
         rw [cardN_pair (hC₂.subset_ground huC₂) (hC₂.subset_ground hvC₂) huv] at this
         exact this
-      have hge := rkN_mono M (Set.subset_insert u F)
+      have hge := rkN_mono M (𝒬                 u F)
       omega
     have hu_mem : u ∈ F := by
       have := (mem_closure_iff_rkN_insert M (hC₂.subset_ground huC₂)).mpr hu_rk
@@ -662,20 +668,20 @@ private lemma dual_circ_ge_pred_of_circ_three {α : Type} (M : Matroid α) [M.Fi
     {cd : ℕ} (hcd : circumference M✶ = cd) :
     cardN M.E - 1 ≤ cd := by
   have hrk2 : rkN M M.E = 2 := rkN_eq_two_of_circ_three M h4 h3c hc3
-  obtain ⟨e, he⟩ := exists_mem_of_cardN_pos Set.Subset.rfl (by omega : 1 ≤ cardN M.E)
+  obtain ⟨e, he⟩ := exists_mem_of_cardN_pos 𝒰              (by omega : 1 ≤ cardN M.E)
   let C : Set α := M.E \ {e}
-  have hCsub : C ⊆ M.E := Set.diff_subset
+  have hCsub : C ⊆ M.E := 𝒦              
   have hCcard : cardN C = cardN M.E - 1 := by
-    have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr he) Set.Subset.rfl
+    have h1 := cardN_sdiff_add (𝒥.mpr                        he) 𝒰             
     rw [cardN_singleton he] at h1
     change cardN C + 1 = cardN M.E at h1
     omega
   have hCrk : rkN M✶ C = cardN M.E - 2 := by
     have h1 := rkN_dual M hCsub
     have hdiff : M.E \ C = {e} := by
-      ext x; simp only [C, Set.mem_diff, Set.mem_singleton_iff, not_and, not_not]
+      ext x; simp only [C, 𝒸           , 𝒜                    , not_and, not_not]
       exact ⟨fun ⟨hxE, h⟩ => h hxE, fun h => by rw [h]; exact ⟨he, fun _ => rfl⟩⟩
-    rw [hdiff, hrk2, rkN_eq_cardN_of_le_two M h4 h3c (Set.singleton_subset_iff.mpr he)
+    rw [hdiff, hrk2, rkN_eq_cardN_of_le_two M h4 h3c (𝒥.mpr                        he)
       (by rw [cardN_singleton he]; omega), cardN_singleton he, hCcard] at h1
     omega
   have hCdep : M✶.Dep C := (M✶.not_indep_iff (by simpa [Matroid.dual_ground] using hCsub)).mp fun hind => by
@@ -683,15 +689,15 @@ private lemma dual_circ_ge_pred_of_circ_three {α : Type} (M : Matroid α) [M.Fi
     omega
   have hCssub : ∀ x ∈ C, M✶.Indep (C \ {x}) := by
     intro x hxC
-    have hxsub : C \ {x} ⊆ M.E := Set.diff_subset.trans hCsub
+    have hxsub : C \ {x} ⊆ M.E := 𝒦.trans               hCsub
     rw [rkN_indep_iff M✶ (by simpa [Matroid.dual_ground] using hxsub)]
     have hcard_x : cardN (C \ {x}) = cardN M.E - 2 := by
-      have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr hxC) hCsub
+      have h1 := cardN_sdiff_add (𝒥.mpr                        hxC) hCsub
       rw [cardN_singleton (hCsub hxC), hCcard] at h1
       omega
     have hxe : x ≠ e := hxC.2
     have hdiff : M.E \ (C \ {x}) = {x, e} := by
-      ext z; simp only [C, Set.mem_diff, Set.mem_insert_iff, Set.mem_singleton_iff]
+      ext z; simp only [C, 𝒸           , 𝒞                 , 𝒜                    ]
       constructor
       · intro ⟨hzE, hnot⟩
         by_cases hze : z = e
@@ -704,7 +710,7 @@ private lemma dual_circ_ge_pred_of_circ_three {α : Type} (M : Matroid α) [M.Fi
         · exact ⟨he, fun h => h.1.2 rfl⟩
     have h1 := rkN_dual M hxsub
     rw [hdiff, hrk2, rkN_eq_cardN_of_le_two M h4 h3c
-      (Set.insert_subset (hCsub hxC) (Set.singleton_subset_iff.mpr he))
+      (𝒢                 (hCsub hxC) (𝒥.mpr                        he))
       (by rw [cardN_pair (hCsub hxC) he hxe]),
       cardN_pair (hCsub hxC) he hxe, hcard_x] at h1
     omega
@@ -712,8 +718,8 @@ private lemma dual_circ_ge_pred_of_circ_three {α : Type} (M : Matroid α) [M.Fi
     obtain ⟨C', hC'sub, hC'⟩ := hCdep.exists_isCircuit_subset
     have hC'eq : C' = C := by
       by_contra hne
-      obtain ⟨x, hxC, hxC'⟩ := Set.exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hC'sub, hne⟩)
-      exact hC'.dep.not_indep ((hCssub x hxC).subset (Set.subset_diff_singleton hC'sub hxC'))
+      obtain ⟨x, hxC, hxC'⟩ := 𝒴                     (ssubset_iff_subset_ne.mpr ⟨hC'sub, hne⟩)
+      exact hC'.dep.not_indep ((hCssub x hxC).subset (𝒾                         hC'sub hxC'))
     rwa [← hC'eq]
   have hle := cardN_circuit_le_circ M✶ hcd hCcirc
   omega
@@ -738,13 +744,13 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
     have hLsub : L ⊆ M.E := M.closure_subset_ground _
     have hLrk : rkN M L = 2 := by
       rw [rkN_closure, rkN_eq_cardN_of_le_two M h4 h3c
-        (Set.insert_subset ha (Set.singleton_subset_iff.mpr hb))
+        (𝒢                 ha (𝒥.mpr                        hb))
         (by rw [cardN_pair ha hb hab]), cardN_pair ha hb hab]
     let D : Set α := M.E \ L
-    have hDsub : D ⊆ M.E := Set.diff_subset
+    have hDsub : D ⊆ M.E := 𝒦              
     have hDrk : rkN M✶ D + 1 = cardN D := by
       have h1 := rkN_dual M hDsub
-      have hdiff : M.E \ D = L := Set.diff_diff_cancel_left hLsub
+      have hdiff : M.E \ D = L := 𝒲                         hLsub
       rw [hdiff, hrk3, hLrk] at h1
       omega
     have hDdep : M✶.Dep D := (M✶.not_indep_iff (by simpa [Matroid.dual_ground] using hDsub)).mp fun hind => by
@@ -752,10 +758,10 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
       omega
     have hDssub : ∀ x ∈ D, M✶.Indep (D \ {x}) := by
       intro x hxD
-      have hxsub : D \ {x} ⊆ M.E := Set.diff_subset.trans hDsub
+      have hxsub : D \ {x} ⊆ M.E := 𝒦.trans               hDsub
       rw [rkN_indep_iff M✶ (by simpa [Matroid.dual_ground] using hxsub)]
       have hdiff : M.E \ (D \ {x}) = insert x L := by
-        ext z; simp only [D, Set.mem_diff, Set.mem_insert_iff]
+        ext z; simp only [D, 𝒸           , 𝒞                 ]
         constructor
         · intro ⟨hzE, hnot⟩
           by_cases hzx : z = x
@@ -776,25 +782,25 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
       obtain ⟨C', hC'sub, hC'⟩ := hDdep.exists_isCircuit_subset
       have hC'eq : C' = D := by
         by_contra hne
-        obtain ⟨x, hxD, hxC'⟩ := Set.exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hC'sub, hne⟩)
-        exact hC'.dep.not_indep ((hDssub x hxD).subset (Set.subset_diff_singleton hC'sub hxC'))
+        obtain ⟨x, hxD, hxC'⟩ := 𝒴                     (ssubset_iff_subset_ne.mpr ⟨hC'sub, hne⟩)
+        exact hC'.dep.not_indep ((hDssub x hxD).subset (𝒾                         hC'sub hxC'))
       rwa [← hC'eq]
     have hDle4 : cardN D ≤ 4 := cardN_circuit_le_circ M✶ hcd4 hDcirc
-    have hpart := cardN_sdiff_add hLsub Set.Subset.rfl
+    have hpart := cardN_sdiff_add hLsub 𝒰             
     change cardN D + cardN L = cardN M.E at hpart
     change 4 ≤ cardN L
     omega
   -- Pick a line `L` (`cardN L ≥ 4`) and a point `p ∈ M.E \ L`; the lines `M.closure {p, x}` (`x ∈ L`) force `≥ 13` points!
-  obtain ⟨a, b, ha, hb, hab⟩ := exists_two_mem_sdiff Set.Subset.rfl (by omega : 2 ≤ cardN M.E)
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_two_mem_sdiff 𝒰              (by omega : 2 ≤ cardN M.E)
   let L : Set α := M.closure {a, b}
   have hLsub : L ⊆ M.E := M.closure_subset_ground _
   have hLrk : rkN M L = 2 := by
     rw [rkN_closure, rkN_eq_cardN_of_le_two M h4 h3c
-      (Set.insert_subset ha (Set.singleton_subset_iff.mpr hb))
+      (𝒢                 ha (𝒥.mpr                        hb))
       (by rw [cardN_pair ha hb hab]), cardN_pair ha hb hab]
   have hLge4 : 4 ≤ cardN L := hline_ge4 a b ha hb hab
   have hLne : L ≠ M.E := fun h => by rw [h] at hLrk; omega
-  obtain ⟨p, hpE, hpL⟩ := Set.exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hLsub, hLne⟩)
+  obtain ⟨p, hpE, hpL⟩ := 𝒴                     (ssubset_iff_subset_ne.mpr ⟨hLsub, hLne⟩)
   -- Pick 3 distinct points `x₁, x₂, x₃ ∈ L` (even 3 points give `cardN ≥ 5 + 3 * 2 = 11 > 8`!)
   obtain ⟨x₁, x₂, hx₁L, hx₂L, hx₁₂⟩ := exists_two_mem_sdiff hLsub (by omega : 2 ≤ cardN L)
   have hLrem : 2 ≤ cardN (L \ {x₁, x₂}) := by
@@ -802,14 +808,14 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
     have h1 := cardN_sdiff_add hsub hLsub
     rw [cardN_pair (hLsub hx₁L) (hLsub hx₂L) hx₁₂] at h1
     omega
-  obtain ⟨x₃, _, ⟨hx₃L, hx₃not⟩, _, _⟩ := exists_two_mem_sdiff (Set.diff_subset.trans hLsub) hLrem
+  obtain ⟨x₃, _, ⟨hx₃L, hx₃not⟩, _, _⟩ := exists_two_mem_sdiff (𝒦.trans               hLsub) hLrem
   have hx₁₃ : x₁ ≠ x₃ := fun h => hx₃not (Or.inl h.symm)
   have hx₂₃ : x₂ ≠ x₃ := fun h => hx₃not (Or.inr h.symm)
   have hpx_ne : ∀ x ∈ L, p ≠ x := fun x hx h => hpL (h ▸ hx)
   -- For any `x ∈ L`, `L_x \ {p, x}` is disjoint from `insert p L` and has size `≥ 2`
   have hdisj_base : ∀ x ∈ L, Disjoint (M.closure {p, x} \ {p, x}) (insert p L) := by
     intro x hxL
-    rw [Set.disjoint_left]
+    rw [𝓔                ]
     intro z ⟨hzcl, hzpx⟩ hz_in
     rcases hz_in with rfl | hzL
     · exact hzpx (Or.inl rfl)
@@ -820,21 +826,21 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
         · exact hzcl
       have hxz_L : M.closure {x, z} = L := by
         have hsubL : ({x, z} : Set α) ⊆ L := fun w hw => by rcases hw with rfl | rfl; exact hxL; exact hzL
-        refine Set.Subset.antisymm (by simpa [L] using M.closure_subset_closure hsubL) fun w hwL => ?_
+        refine 𝒯                   (by simpa [L] using M.closure_subset_closure hsubL) fun w hwL => ?_
         rw [mem_closure_iff_rkN_insert M (hLsub hwL)]
-        have hle := rkN_mono M (Set.insert_subset hwL hsubL)
-        have hge := rkN_mono M (Set.subset_insert w ({x, z} : Set α))
+        have hle := rkN_mono M (𝒢                 hwL hsubL)
+        have hge := rkN_mono M (𝒬                 w ({x, z} : Set α))
         have hrk2 : rkN M ({x, z} : Set α) = 2 := by
           rw [rkN_eq_cardN_of_le_two M h4 h3c (hsubL.trans hLsub)
             (by rw [cardN_pair (hLsub hxL) (hLsub hzL) (Ne.symm hzx)]),
             cardN_pair (hLsub hxL) (hLsub hzL) (Ne.symm hzx)]
         omega
       have hp_rk : rkN M (insert p L) ≤ 2 := by
-        have hsub : insert p L ⊆ M.closure {p, x} := Set.insert_subset (mem_closure_of_mem M (Or.inl rfl) hpE)
+        have hsub : insert p L ⊆ M.closure {p, x} := 𝒢                 (mem_closure_of_mem M (Or.inl rfl) hpE)
           (by rw [← hxz_L]; simpa using M.closure_subset_closure hxz_sub)
         have hle := rkN_mono M hsub
         rw [rkN_closure] at hle
-        have h2 := rkN_le_cardN M (Set.insert_subset hpE (Set.singleton_subset_iff.mpr (hLsub hxL)))
+        have h2 := rkN_le_cardN M (𝒢                 hpE (𝒥.mpr                        (hLsub hxL)))
         rw [cardN_pair hpE (hLsub hxL) (hpx_ne x hxL)] at h2
         omega
       have hp_rk3 := rkN_insert_of_notMem_closure M hpE
@@ -844,39 +850,39 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
   have hdisj_pair : ∀ x ∈ L, ∀ y ∈ L, x ≠ y →
       Disjoint (M.closure {p, x} \ {p, x}) (M.closure {p, y} \ {p, y}) := by
     intro x hxL y hyL hxy
-    rw [Set.disjoint_left]
+    rw [𝓔                ]
     intro z ⟨hzx, hzpx⟩ ⟨hzy, _⟩
     have hzp : z ≠ p := fun h => hzpx (Or.inl h)
     have hpz_sub : ({p, z} : Set α) ⊆ M.closure {p, x} := fun w hw => by
       rcases hw with rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) hpE; exact hzx
     have hpx_rk : rkN M (M.closure {p, x}) = 2 := by
       rw [rkN_closure, rkN_eq_cardN_of_le_two M h4 h3c
-        (Set.insert_subset hpE (Set.singleton_subset_iff.mpr (hLsub hxL)))
+        (𝒢                 hpE (𝒥.mpr                        (hLsub hxL)))
         (by rw [cardN_pair hpE (hLsub hxL) (hpx_ne x hxL)]),
         cardN_pair hpE (hLsub hxL) (hpx_ne x hxL)]
     have hpz_rk : rkN M ({p, z} : Set α) = 2 := by
       have hzE := M.closure_subset_ground _ hzx
-      rw [rkN_eq_cardN_of_le_two M h4 h3c (Set.insert_subset hpE (Set.singleton_subset_iff.mpr hzE))
+      rw [rkN_eq_cardN_of_le_two M h4 h3c (𝒢                 hpE (𝒥.mpr                        hzE))
         (by rw [cardN_pair hpE hzE (Ne.symm hzp)]),
         cardN_pair hpE hzE (Ne.symm hzp)]
     have hcl_eq1 : M.closure {p, z} = M.closure {p, x} := by
-      refine Set.Subset.antisymm (by simpa using M.closure_subset_closure hpz_sub) fun w hw => ?_
+      refine 𝒯                   (by simpa using M.closure_subset_closure hpz_sub) fun w hw => ?_
       rw [mem_closure_iff_rkN_insert M (M.closure_subset_ground _ hw)]
-      have hle := rkN_mono M (Set.insert_subset hw hpz_sub)
-      have hge := rkN_mono M (Set.subset_insert w ({p, z} : Set α))
+      have hle := rkN_mono M (𝒢                 hw hpz_sub)
+      have hge := rkN_mono M (𝒬                 w ({p, z} : Set α))
       omega
     have hcl_eq2 : M.closure {p, z} = M.closure {p, y} := by
       have hpz_sub2 : ({p, z} : Set α) ⊆ M.closure {p, y} := fun w hw => by
         rcases hw with rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) hpE; exact hzy
       have hpy_rk : rkN M (M.closure {p, y}) = 2 := by
         rw [rkN_closure, rkN_eq_cardN_of_le_two M h4 h3c
-          (Set.insert_subset hpE (Set.singleton_subset_iff.mpr (hLsub hyL)))
+          (𝒢                 hpE (𝒥.mpr                        (hLsub hyL)))
           (by rw [cardN_pair hpE (hLsub hyL) (hpx_ne y hyL)]),
           cardN_pair hpE (hLsub hyL) (hpx_ne y hyL)]
-      refine Set.Subset.antisymm (by simpa using M.closure_subset_closure hpz_sub2) fun w hw => ?_
+      refine 𝒯                   (by simpa using M.closure_subset_closure hpz_sub2) fun w hw => ?_
       rw [mem_closure_iff_rkN_insert M (M.closure_subset_ground _ hw)]
-      have hle := rkN_mono M (Set.insert_subset hw hpz_sub2)
-      have hge := rkN_mono M (Set.subset_insert w ({p, z} : Set α))
+      have hle := rkN_mono M (𝒢                 hw hpz_sub2)
+      have hge := rkN_mono M (𝒬                 w ({p, z} : Set α))
       omega
     have hy_in_x : y ∈ M.closure {p, x} := by
       rw [← hcl_eq1, hcl_eq2]; exact mem_closure_of_mem M (Or.inr rfl) (hLsub hyL)
@@ -884,17 +890,17 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
       rcases hw with rfl | rfl; exact mem_closure_of_mem M (Or.inr rfl) (hLsub hxL); exact hy_in_x
     have hxy_L : M.closure {x, y} = L := by
       have hsubL : ({x, y} : Set α) ⊆ L := fun w hw => by rcases hw with rfl | rfl; exact hxL; exact hyL
-      refine Set.Subset.antisymm (by simpa [L] using M.closure_subset_closure hsubL) fun w hwL => ?_
+      refine 𝒯                   (by simpa [L] using M.closure_subset_closure hsubL) fun w hwL => ?_
       rw [mem_closure_iff_rkN_insert M (hLsub hwL)]
-      have hle := rkN_mono M (Set.insert_subset hwL hsubL)
-      have hge := rkN_mono M (Set.subset_insert w ({x, y} : Set α))
+      have hle := rkN_mono M (𝒢                 hwL hsubL)
+      have hge := rkN_mono M (𝒬                 w ({x, y} : Set α))
       have hrk2 : rkN M ({x, y} : Set α) = 2 := by
         rw [rkN_eq_cardN_of_le_two M h4 h3c (hsubL.trans hLsub)
           (by rw [cardN_pair (hLsub hxL) (hLsub hyL) hxy]),
           cardN_pair (hLsub hxL) (hLsub hyL) hxy]
       omega
     have hp_rk : rkN M (insert p L) ≤ 2 := by
-      have hsub : insert p L ⊆ M.closure {p, x} := Set.insert_subset (mem_closure_of_mem M (Or.inl rfl) hpE)
+      have hsub : insert p L ⊆ M.closure {p, x} := 𝒢                 (mem_closure_of_mem M (Or.inl rfl) hpE)
         (by rw [← hxy_L]; simpa using M.closure_subset_closure hxy_sub)
       have hle := rkN_mono M hsub
       omega
@@ -905,30 +911,30 @@ private lemma rkN_ge_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
   have hbranch_ge2 : ∀ x ∈ L, 2 ≤ cardN (M.closure {p, x} \ {p, x}) := by
     intro x hxL
     have hge4 := hline_ge4 p x hpE (hLsub hxL) (hpx_ne x hxL)
-    have h1 := cardN_sdiff_add (M.subset_closure {p, x} (Set.insert_subset hpE (Set.singleton_subset_iff.mpr (hLsub hxL)))) (M.closure_subset_ground _)
+    have h1 := cardN_sdiff_add (M.subset_closure {p, x} (𝒢                 hpE (𝒥.mpr                        (hLsub hxL)))) (M.closure_subset_ground _)
     rw [cardN_pair hpE (hLsub hxL) (hpx_ne x hxL)] at h1
     omega
   -- Sum cardinalities of `insert p L`, `B₁`, `B₂` (`5 + 2 + 2 = 9 > 8`)!
   let B₀ : Set α := insert p L
   let B₁ : Set α := M.closure {p, x₁} \ {p, x₁}
   let B₂ : Set α := M.closure {p, x₂} \ {p, x₂}
-  have hB₀sub : B₀ ⊆ M.E := Set.insert_subset hpE hLsub
-  have hB₁sub : B₁ ⊆ M.E := Set.diff_subset.trans (M.closure_subset_ground _)
-  have hB₂sub : B₂ ⊆ M.E := Set.diff_subset.trans (M.closure_subset_ground _)
+  have hB₀sub : B₀ ⊆ M.E := 𝒢                 hpE hLsub
+  have hB₁sub : B₁ ⊆ M.E := 𝒦.trans               (M.closure_subset_ground _)
+  have hB₂sub : B₂ ⊆ M.E := 𝒦.trans               (M.closure_subset_ground _)
   have hB₀card : 5 ≤ cardN B₀ := by
     rw [cardN_insert_of_notMem hpE hpL hLsub]; omega
   have hB₁card : 2 ≤ cardN B₁ := hbranch_ge2 x₁ hx₁L
   have hB₂card : 2 ≤ cardN B₂ := hbranch_ge2 x₂ hx₂L
-  have hd01 : B₀ ∩ B₁ = ∅ := Set.disjoint_iff_inter_eq_empty.mp (hdisj_base x₁ hx₁L).symm
+  have hd01 : B₀ ∩ B₁ = ∅ := 𝒹.mp                               (hdisj_base x₁ hx₁L).symm
   have hd01_2 : (B₀ ∪ B₁) ∩ B₂ = ∅ := by
     rw [Set.union_inter_distrib_right,
-      Set.disjoint_iff_inter_eq_empty.mp (hdisj_base x₂ hx₂L).symm,
-      Set.disjoint_iff_inter_eq_empty.mp (hdisj_pair x₁ hx₁L x₂ hx₂L hx₁₂), Set.empty_union]
+      𝒹.mp                               (hdisj_base x₂ hx₂L).symm,
+      𝒹.mp                               (hdisj_pair x₁ hx₁L x₂ hx₂L hx₁₂), Set.empty_union]
   have hu1 := cardN_union_add_inter hB₀sub hB₁sub
-  rw [hd01, (cardN_eq_zero_iff (Set.empty_subset M.E)).mpr rfl, add_zero] at hu1
-  have hu2 := cardN_union_add_inter (Set.union_subset hB₀sub hB₁sub) hB₂sub
-  rw [hd01_2, (cardN_eq_zero_iff (Set.empty_subset M.E)).mpr rfl, add_zero] at hu2
-  have hle8 := cardN_mono (Set.union_subset (Set.union_subset hB₀sub hB₁sub) hB₂sub) Set.Subset.rfl
+  rw [hd01, (cardN_eq_zero_iff (𝒻                M.E)).mpr rfl, add_zero] at hu1
+  have hu2 := cardN_union_add_inter (𝒩                hB₀sub hB₁sub) hB₂sub
+  rw [hd01_2, (cardN_eq_zero_iff (𝒻                M.E)).mpr rfl, add_zero] at hu2
+  have hle8 := cardN_mono (𝒩                (𝒩                hB₀sub hB₁sub) hB₂sub) 𝒰             
   omega
 
 private lemma rank_eq_four_of_eight {α : Type} (M : Matroid α) [M.Finite]
@@ -958,9 +964,9 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
   have hFrk : rkN M F = 2 := by rw [rkN_closure, hTrk]
   have hFge3 : 3 ≤ cardN F := by rw [← hT3]; exact cardN_mono (M.subset_closure T) hFsub
   let Y : Set α := M.E \ F
-  have hYsub : Y ⊆ M.E := Set.diff_subset
+  have hYsub : Y ⊆ M.E := 𝒦              
   have hFY_sum : cardN Y + cardN F = 8 := by
-    have h1 := cardN_sdiff_add hFsub Set.Subset.rfl
+    have h1 := cardN_sdiff_add hFsub 𝒰             
     change cardN Y + cardN F = cardN M.E at h1
     omega
   -- `cardN F ≤ 4` by 3-connectivity!
@@ -994,19 +1000,19 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
     have hFcl_le1 : cardN (F ∩ M.closure S) ≤ 1 := by
       by_contra hge2
       obtain ⟨a, b, ⟨haF, hacl⟩, ⟨hbF, hbcl⟩, hab⟩ :=
-        exists_two_mem_sdiff (Set.inter_subset_left.trans hFsub) (by omega : 2 ≤ cardN (F ∩ M.closure S))
+        exists_two_mem_sdiff (𝒳.trans                     hFsub) (by omega : 2 ≤ cardN (F ∩ M.closure S))
       have hab_sub : ({a, b} : Set α) ⊆ F := fun z hz => by rcases hz with rfl | rfl; exact haF; exact hbF
       have hab_rk : rkN M ({a, b} : Set α) = 2 := by
         rw [rkN_eq_cardN_of_le_two M h4 h3c (hab_sub.trans hFsub)
           (by rw [cardN_pair (hFsub haF) (hFsub hbF) hab]),
           cardN_pair (hFsub haF) (hFsub hbF) hab]
       have hF_eq : F = M.closure {a, b} := by
-        refine Set.Subset.antisymm (fun z hzF => ?_) (by simpa [F] using M.closure_subset_closure hab_sub)
+        refine 𝒯                   (fun z hzF => ?_) (by simpa [F] using M.closure_subset_closure hab_sub)
         rw [mem_closure_iff_rkN_insert M (hFsub hzF)]
-        have hle := rkN_mono M (Set.insert_subset hzF hab_sub)
-        have hge := rkN_mono M (Set.subset_insert z ({a, b} : Set α))
+        have hle := rkN_mono M (𝒢                 hzF hab_sub)
+        have hge := rkN_mono M (𝒬                 z ({a, b} : Set α))
         omega
-      have hFS_sub : F ∪ S ⊆ M.closure S := Set.union_subset
+      have hFS_sub : F ∪ S ⊆ M.closure S := 𝒩               
         (by
           rw [hF_eq]
           exact (M.closure_subset_closure (fun z hz => by rcases hz with rfl | rfl; exact hacl; exact hbcl)).trans
@@ -1016,34 +1022,34 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         have hle := rkN_mono M hFS_sub
         rw [rkN_closure] at hle; omega
       have hdisjFS : F ∩ S = ∅ := by
-        ext z; simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false]
+        ext z; simp only [𝓓                , 𝓋                      , iff_false]
         rintro ⟨hzF, hzS⟩; exact (hSY hzS).2 hzF
       have hFScard : cardN (F ∪ S) = cardN F + 3 := by
         have h1 := cardN_union_add_inter hFsub hSsub
-        rw [hdisjFS, (cardN_eq_zero_iff (Set.empty_subset M.E)).mpr rfl, add_zero, hS3] at h1
+        rw [hdisjFS, (cardN_eq_zero_iff (𝒻                M.E)).mpr rfl, add_zero, hS3] at h1
         exact h1
       have hCcard : cardN (M.E \ (F ∪ S)) ≤ 2 := by
-        have h1 := cardN_sdiff_add (Set.union_subset hFsub hSsub) Set.Subset.rfl
+        have h1 := cardN_sdiff_add (𝒩                hFsub hSsub) 𝒰             
         omega
       have hCrk_d : rkN M✶ (M.E \ (F ∪ S)) = cardN (M.E \ (F ∪ S)) :=
-        rkN_eq_cardN_of_le_two M✶ h4d h3cd (by simpa [Matroid.dual_ground] using Set.diff_subset) hCcard
-      have hdu := rkN_dual M (Set.diff_subset : M.E \ (F ∪ S) ⊆ M.E)
-      rw [Set.diff_diff_cancel_left (Set.union_subset hFsub hSsub), hrk4, hCrk_d] at hdu
+        rkN_eq_cardN_of_le_two M✶ h4d h3cd (by simpa [Matroid.dual_ground] using 𝒦              ) hCcard
+      have hdu := rkN_dual M (𝒦               : M.E \ (F ∪ S) ⊆ M.E)
+      rw [𝒲                         (𝒩                hFsub hSsub), hrk4, hCrk_d] at hdu
       omega
     -- Pick two distinct `a, b ∈ F \ M.closure S`
     have hFrem : 2 ≤ cardN (F \ M.closure S) := by
-      have h1 := cardN_sdiff_add (Set.inter_subset_left : F ∩ M.closure S ⊆ F) hFsub
+      have h1 := cardN_sdiff_add (𝒳                     : F ∩ M.closure S ⊆ F) hFsub
       have hdiff : F \ (F ∩ M.closure S) = F \ M.closure S := by ext z; simp
       rw [hdiff] at h1
       omega
     obtain ⟨a, b, ⟨haF, hacl⟩, ⟨hbF, hbcl⟩, hab⟩ :=
-      exists_two_mem_sdiff (Set.diff_subset.trans hFsub) hFrem
+      exists_two_mem_sdiff (𝒦.trans               hFsub) hFrem
     have haS : a ∉ S := fun h => hacl (mem_closure_of_mem M h (hSsub h))
     have hbS : b ∉ S := fun h => hbcl (mem_closure_of_mem M h (hSsub h))
     let U : Set α := insert a (insert b S)
-    have hUsub : U ⊆ M.E := Set.insert_subset (hFsub haF) (Set.insert_subset (hFsub hbF) hSsub)
+    have hUsub : U ⊆ M.E := 𝒢                 (hFsub haF) (𝒢                 (hFsub hbF) hSsub)
     have hUcard : cardN U = 5 := by
-      rw [cardN_insert_of_notMem (hFsub haF) (by simp [hab, haS]) (Set.insert_subset (hFsub hbF) hSsub),
+      rw [cardN_insert_of_notMem (hFsub haF) (by simp [hab, haS]) (𝒢                 (hFsub hbF) hSsub),
         cardN_insert_of_notMem (hFsub hbF) hbS hSsub, hS3]
     have hUdep : M.Dep U := (M.not_indep_iff hUsub).mp fun hind => by
       have := (rkN_indep_iff M hUsub).mp hind
@@ -1052,7 +1058,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
     obtain ⟨C, hCU, hC⟩ := hUdep.exists_isCircuit_subset
     have hCle4 : cardN C ≤ 4 := cardN_circuit_le_circ M hc4 hC
     have hCne : C ≠ U := fun h => by rw [h, hUcard] at hCle4; omega
-    obtain ⟨w, hwU, hwC⟩ := Set.exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hCU, hCne⟩)
+    obtain ⟨w, hwU, hwC⟩ := 𝒴                     (ssubset_iff_subset_ne.mpr ⟨hCU, hCne⟩)
     have hw_not_a : w ≠ a := by
       rintro rfl
       have hsub : C ⊆ insert b S := fun z hz => by
@@ -1060,7 +1066,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         · exact absurd hz hwC
         · exact hz'
       have hind : M.Indep (insert b S) := by
-        rw [rkN_indep_iff M (Set.insert_subset (hFsub hbF) hSsub),
+        rw [rkN_indep_iff M (𝒢                 (hFsub hbF) hSsub),
           rkN_insert_of_notMem_closure M (hFsub hbF) hbcl,
           cardN_insert_of_notMem (hFsub hbF) hbS hSsub, hSrk, hS3]
       exact hC.dep.not_indep (hind.subset hsub)
@@ -1072,7 +1078,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         · exact absurd hz hwC
         · exact Or.inr hz'
       have hind : M.Indep (insert a S) := by
-        rw [rkN_indep_iff M (Set.insert_subset (hFsub haF) hSsub),
+        rw [rkN_indep_iff M (𝒢                 (hFsub haF) hSsub),
           rkN_insert_of_notMem_closure M (hFsub haF) hacl,
           cardN_insert_of_notMem (hFsub haF) haS hSsub, hSrk, hS3]
       exact hC.dep.not_indep (hind.subset hsub)
@@ -1083,7 +1089,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
       · exact hwS'
     -- So `C ⊆ insert a (insert b (S \ {w}))`, hence `rkN M (F ∪ (S \ {w})) ≤ 3`!
     have hVsub : insert a (insert b (S \ {w})) ⊆ M.E :=
-      Set.insert_subset (hFsub haF) (Set.insert_subset (hFsub hbF) (Set.diff_subset.trans hSsub))
+      𝒢                 (hFsub haF) (𝒢                 (hFsub hbF) (𝒦.trans               hSsub))
     have hVdep : ¬ M.Indep (insert a (insert b (S \ {w}))) := fun hind =>
       hC.dep.not_indep (hind.subset fun z hz => by
         rcases hCU hz with rfl | rfl | hzS
@@ -1092,11 +1098,11 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         · exact Or.inr (Or.inr ⟨hzS, fun hzw => hwC (hzw ▸ hz)⟩))
     have hVcard : cardN (insert a (insert b (S \ {w}))) = 4 := by
       have hSw : cardN (S \ {w}) = 2 := by
-        have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr hwS) hSsub
+        have h1 := cardN_sdiff_add (𝒥.mpr                        hwS) hSsub
         rw [cardN_singleton (hSsub hwS), hS3] at h1; omega
       rw [cardN_insert_of_notMem (hFsub haF) (by simp [hab, haS])
-        (Set.insert_subset (hFsub hbF) (Set.diff_subset.trans hSsub)),
-        cardN_insert_of_notMem (hFsub hbF) (fun h => hbS h.1) (Set.diff_subset.trans hSsub), hSw]
+        (𝒢                 (hFsub hbF) (𝒦.trans               hSsub)),
+        cardN_insert_of_notMem (hFsub hbF) (fun h => hbS h.1) (𝒦.trans               hSsub), hSw]
     have hVrk : rkN M (insert a (insert b (S \ {w}))) ≤ 3 := by
       have hle := rkN_le_cardN M hVsub
       have hne : rkN M (insert a (insert b (S \ {w}))) ≠ 4 := fun h =>
@@ -1108,10 +1114,10 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         rw [rkN_eq_cardN_of_le_two M h4 h3c (hab_sub.trans hFsub)
           (by rw [cardN_pair (hFsub haF) (hFsub hbF) hab]),
           cardN_pair (hFsub haF) (hFsub hbF) hab]
-      refine Set.Subset.antisymm (fun z hzF => ?_) (by simpa [F] using M.closure_subset_closure hab_sub)
+      refine 𝒯                   (fun z hzF => ?_) (by simpa [F] using M.closure_subset_closure hab_sub)
       rw [mem_closure_iff_rkN_insert M (hFsub hzF)]
-      have hle := rkN_mono M (Set.insert_subset hzF hab_sub)
-      have hge := rkN_mono M (Set.subset_insert z ({a, b} : Set α))
+      have hle := rkN_mono M (𝒢                 hzF hab_sub)
+      have hge := rkN_mono M (𝒬                 z ({a, b} : Set α))
       omega
     have hFSw_rk : rkN M (F ∪ (S \ {w})) ≤ 3 := by
       have heq1 : insert a (insert b (S \ {w})) = ({a, b} : Set α) ∪ (S \ {w}) := by
@@ -1121,10 +1127,10 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
     -- Take the complement `W := (Y \ S) ∪ {w} = M.E \ (F ∪ (S \ {w}))`
     refine ⟨w, hwS, ?_⟩
     have hWsub : (Y \ S) ∪ {w} ⊆ M.E :=
-      Set.union_subset (Set.diff_subset.trans hYsub) (Set.singleton_subset_iff.mpr (hSsub hwS))
+      𝒩                (𝒦.trans               hYsub) (𝒥.mpr                        (hSsub hwS))
     have hcomp : M.E \ ((Y \ S) ∪ {w}) = F ∪ (S \ {w}) := by
       ext z
-      simp only [Y, Set.mem_diff, Set.mem_union, Set.mem_singleton_iff]
+      simp only [Y, 𝒸           , Set.mem_union, 𝒜                    ]
       constructor
       · intro ⟨hzE, hnot⟩
         by_cases hzF : z ∈ F
@@ -1151,15 +1157,15 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
     obtain ⟨y₀, hy₀⟩ := exists_mem_of_cardN_pos hYsub (by omega : 1 ≤ cardN Y)
     let S : Set α := Y \ {y₀}
     have hS3 : cardN S = 3 := by
-      have h1 := cardN_sdiff_add (Set.singleton_subset_iff.mpr hy₀) hYsub
+      have h1 := cardN_sdiff_add (𝒥.mpr                        hy₀) hYsub
       rw [cardN_singleton (hYsub hy₀), hY4] at h1
       change cardN S + 1 = 4 at h1; omega
-    obtain ⟨s, hsS, hdepW⟩ := hkey S Set.diff_subset hS3 (hYind.subset Set.diff_subset)
-    have hYS : Y \ S = {y₀} := Set.diff_diff_cancel_left (Set.singleton_subset_iff.mpr hy₀)
+    obtain ⟨s, hsS, hdepW⟩ := hkey S 𝒦               hS3 (hYind.subset 𝒦              )
+    have hYS : Y \ S = {y₀} := 𝒲                         (𝒥.mpr                        hy₀)
     have hWsub : (Y \ S) ∪ {s} ⊆ M.E :=
-      Set.union_subset (Set.diff_subset.trans hYsub) (Set.singleton_subset_iff.mpr (hYsub hsS.1))
+      𝒩                (𝒦.trans               hYsub) (𝒥.mpr                        (hYsub hsS.1))
     have hWcard : cardN ((Y \ S) ∪ {s}) = 2 := by
-      rw [hYS, Set.union_comm, Set.singleton_union]
+      rw [hYS, 𝓘             , 𝓐                  ]
       exact cardN_pair (hYsub hsS.1) (hYsub hy₀) hsS.2
     have hWrk := rkN_eq_cardN_of_le_two M✶ h4d h3cd (X := (Y \ S) ∪ {s})
       (by simpa [Matroid.dual_ground] using hWsub) (le_of_eq hWcard)
@@ -1193,42 +1199,42 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         rw [← hCeq]; have := rkN_circuit M hC; omega
       have hUsum := cardN_union_add_inter h1sub h2sub
       have hUle5 : cardN (S₁ ∪ S₂) ≤ 5 := by
-        rw [← hY5]; exact cardN_mono (Set.union_subset h1Y h2Y) hYsub
+        rw [← hY5]; exact cardN_mono (𝒩                h1Y h2Y) hYsub
       have hUge4 : 4 ≤ cardN (S₁ ∪ S₂) := by
         by_contra hlt4
         have hS1eq : S₁ = S₁ ∪ S₂ := by
           by_contra h
           have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨Set.subset_union_left, h⟩)
-            (Set.union_subset h1sub h2sub)
+            (𝒩                h1sub h2sub)
           omega
         have hS2eq : S₂ = S₁ ∪ S₂ := by
           by_contra h
           have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨Set.subset_union_right, h⟩)
-            (Set.union_subset h1sub h2sub)
+            (𝒩                h1sub h2sub)
           omega
         exact hne (hS1eq.trans hS2eq.symm)
       have hinter_ge1 : 1 ≤ cardN (S₁ ∩ S₂) := by omega
       have hinter_le2 : cardN (S₁ ∩ S₂) ≤ 2 := by omega
       have hinter_rk : rkN M (S₁ ∩ S₂) = cardN (S₁ ∩ S₂) :=
-        rkN_eq_cardN_of_le_two M h4 h3c (Set.inter_subset_left.trans h1sub) hinter_le2
+        rkN_eq_cardN_of_le_two M h4 h3c (𝒳.trans                     h1sub) hinter_le2
       have hsubm := rkN_submod M S₁ S₂
       -- If `cardN (S₁ ∪ S₂) = 5`, then `S₁ ∪ S₂ = Y`, giving `rkN M Y ≤ 3 < 4`!
       -- If `cardN (S₁ ∪ S₂) = 4`, then `rkN M (S₁ ∪ S₂) = 2`, so `rkN M Y ≤ 2 + 1 = 3 < 4`!
       by_cases hU5 : cardN (S₁ ∪ S₂) = 5
       · have hUY : S₁ ∪ S₂ = Y := by
           by_contra h
-          have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨Set.union_subset h1Y h2Y, h⟩) hYsub
+          have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨𝒩                h1Y h2Y, h⟩) hYsub
           omega
         rw [hUY] at hsubm; omega
       · have hU4 : cardN (S₁ ∪ S₂) = 4 := by omega
         have hUrk2 : rkN M (S₁ ∪ S₂) ≤ 2 := by omega
         have hrem1 : cardN (Y \ (S₁ ∪ S₂)) = 1 := by
-          have := cardN_sdiff_add (Set.union_subset h1Y h2Y) hYsub; omega
-        obtain ⟨y₀, hy₀⟩ := exists_mem_of_cardN_pos (M := M) (X := Y \ (S₁ ∪ S₂)) (Set.diff_subset.trans hYsub) (by omega)
+          have := cardN_sdiff_add (𝒩                h1Y h2Y) hYsub; omega
+        obtain ⟨y₀, hy₀⟩ := exists_mem_of_cardN_pos (M := M) (X := Y \ (S₁ ∪ S₂)) (𝒦.trans               hYsub) (by omega)
         have hYeq : insert y₀ (S₁ ∪ S₂) = Y := by
-          have hsub : insert y₀ (S₁ ∪ S₂) ⊆ Y := Set.insert_subset hy₀.1 (Set.union_subset h1Y h2Y)
+          have hsub : insert y₀ (S₁ ∪ S₂) ⊆ Y := 𝒢                 hy₀.1 (𝒩                h1Y h2Y)
           have hc5 : cardN (insert y₀ (S₁ ∪ S₂)) = 5 := by
-            rw [cardN_insert_of_notMem (hYsub hy₀.1) hy₀.2 (Set.union_subset h1sub h2sub), hU4]
+            rw [cardN_insert_of_notMem (hYsub hy₀.1) hy₀.2 (𝒩                h1sub h2sub), hU4]
           by_contra h
           have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, h⟩) hYsub
           omega
@@ -1238,7 +1244,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
     -- In `M✶`, `rkN M✶ Y = 3`, and for every pair `P ⊆ Y` with `M.Indep (Y \ P)`, `cardN (M✶.closure P ∩ Y) ≥ 3`!
     have hYrk_d : rkN M✶ Y = 3 := by
       have h1 := rkN_dual M hYsub
-      rw [Set.diff_diff_cancel_left hFsub, hrk4, hFrk, hY5] at h1
+      rw [𝒲                         hFsub, hrk4, hFrk, hY5] at h1
       omega
     have hpair_line : ∀ u v : α, u ∈ Y → v ∈ Y → u ≠ v → M.Indep (Y \ {u, v}) →
         3 ≤ cardN (M✶.closure {u, v} ∩ Y) := by
@@ -1247,9 +1253,9 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
       have hS3 : cardN (Y \ {u, v}) = 3 := by
         have h1 := cardN_sdiff_add huv_sub hYsub
         rw [cardN_pair (hYsub huY) (hYsub hvY) huv, hY5] at h1; omega
-      obtain ⟨s, hsS, hdepW⟩ := hkey (Y \ {u, v}) Set.diff_subset hS3 hind
-      have hYS : Y \ (Y \ {u, v}) = {u, v} := Set.diff_diff_cancel_left huv_sub
-      rw [hYS, Set.union_comm, Set.singleton_union] at hdepW
+      obtain ⟨s, hsS, hdepW⟩ := hkey (Y \ {u, v}) 𝒦               hS3 hind
+      have hYS : Y \ (Y \ {u, v}) = {u, v} := 𝒲                         huv_sub
+      rw [hYS, 𝓘             , 𝓐                  ] at hdepW
       have hsnot : s ∉ ({u, v} : Set α) := hsS.2
       have hcard3 : cardN (insert s ({u, v} : Set α)) = 3 := by
         rw [cardN_insert_of_notMem (hYsub hsS.1) hsnot (huv_sub.trans hYsub),
@@ -1259,14 +1265,14 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
           (by rw [cardN_pair (hYsub huY) (hYsub hvY) huv]),
           cardN_pair (hYsub huY) (hYsub hvY) huv]
       have hs_rk : rkN M✶ (insert s ({u, v} : Set α)) = 2 := by
-        have hge := rkN_mono M✶ (Set.subset_insert s ({u, v} : Set α))
+        have hge := rkN_mono M✶ (𝒬                 s ({u, v} : Set α))
         omega
       have hs_cl : s ∈ M✶.closure {u, v} :=
         (mem_closure_iff_rkN_insert M✶ (by simpa [Matroid.dual_ground] using hYsub hsS.1)).mpr (by omega)
       have hsub3 : insert s ({u, v} : Set α) ⊆ M✶.closure {u, v} ∩ Y :=
-        Set.insert_subset ⟨hs_cl, hsS.1⟩ (fun z hz => ⟨mem_closure_of_mem M✶ hz (by simpa [Matroid.dual_ground] using hYsub (huv_sub hz)), huv_sub hz⟩)
+        𝒢                 ⟨hs_cl, hsS.1⟩ (fun z hz => ⟨mem_closure_of_mem M✶ hz (by simpa [Matroid.dual_ground] using hYsub (huv_sub hz)), huv_sub hz⟩)
       rw [← hcard3]
-      exact cardN_mono hsub3 (Set.inter_subset_right.trans hYsub)
+      exact cardN_mono hsub3 (𝒱.trans                      hYsub)
     -- Pick a pair `{u₀, v₀} ⊆ Y` with `M.Indep (Y \ {u₀, v₀})` (any basis of `Y` has size 4, so drop 1 element!)
     obtain ⟨B, hB⟩ := M.exists_isBasis Y hYsub
     have hBcard : cardN B = 4 := by
@@ -1276,7 +1282,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
       omega
     have hBrem : cardN (Y \ B) = 1 := by
       have := cardN_sdiff_add hB.subset hYsub; omega
-    obtain ⟨u₀, hu₀Y, hu₀B⟩ := exists_mem_of_cardN_pos (M := M) (X := Y \ B) (Set.diff_subset.trans hYsub) (by omega)
+    obtain ⟨u₀, hu₀Y, hu₀B⟩ := exists_mem_of_cardN_pos (M := M) (X := Y \ B) (𝒦.trans               hYsub) (by omega)
     obtain ⟨v₀, hv₀B⟩ := exists_mem_of_cardN_pos (hB.subset.trans hYsub) (by omega : 1 ≤ cardN B)
     have hu₀v₀ : u₀ ≠ v₀ := fun h => hu₀B (h ▸ hv₀B)
     have hind0 : M.Indep (Y \ {u₀, v₀}) := by
@@ -1286,15 +1292,15 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         have hsub : ({u₀, z} : Set α) ⊆ Y \ B := fun w hw => by
           rcases hw with rfl | rfl; exact ⟨hu₀Y, hu₀B⟩; exact ⟨hzY, hzB⟩
         by_contra hne
-        have hle := cardN_mono hsub (Set.diff_subset.trans hYsub)
+        have hle := cardN_mono hsub (𝒦.trans               hYsub)
         rw [cardN_pair (hYsub hu₀Y) (hYsub hzY) (Ne.symm hne)] at hle; omega
       exact hznot (Or.inl hzu)
     let L : Set α := M✶.closure {u₀, v₀} ∩ Y
-    have hLY : L ⊆ Y := Set.inter_subset_right
+    have hLY : L ⊆ Y := 𝒱                     
     have hLsub : L ⊆ M.E := hLY.trans hYsub
     have hLge3 : 3 ≤ cardN L := hpair_line u₀ v₀ hu₀Y (hB.subset hv₀B) hu₀v₀ hind0
     have hLrk2 : rkN M✶ L = 2 := by
-      have hle : rkN M✶ L ≤ rkN M✶ (M✶.closure {u₀, v₀}) := rkN_mono M✶ Set.inter_subset_left
+      have hle : rkN M✶ L ≤ rkN M✶ (M✶.closure {u₀, v₀}) := rkN_mono M✶ 𝒳                    
       rw [rkN_closure] at hle
       have huv_sub : ({u₀, v₀} : Set α) ⊆ L := fun z hz => by
         rcases hz with rfl | rfl
@@ -1308,14 +1314,14 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
           cardN_pair (hYsub hu₀Y) (hYsub (hB.subset hv₀B)) hu₀v₀]
       omega
     have hLneY : L ≠ Y := fun h => by rw [h] at hLrk2; omega
-    obtain ⟨q, hqY, hqL⟩ := Set.exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hLY, hLneY⟩)
+    obtain ⟨q, hqY, hqL⟩ := 𝒴                     (ssubset_iff_subset_ne.mpr ⟨hLY, hLneY⟩)
     -- Pick 3 distinct elements `x₁, x₂, x₃ ∈ L`!
     obtain ⟨x₁, x₂, hx₁L, hx₂L, hx₁₂⟩ := exists_two_mem_sdiff hLsub (by omega : 2 ≤ cardN L)
     have hLrem3 : 1 ≤ cardN (L \ {x₁, x₂}) := by
       have hsub : ({x₁, x₂} : Set α) ⊆ L := fun z hz => by rcases hz with rfl | rfl; exact hx₁L; exact hx₂L
       have h1 := cardN_sdiff_add hsub hLsub
       rw [cardN_pair (hLsub hx₁L) (hLsub hx₂L) hx₁₂] at h1; omega
-    obtain ⟨x₃, hx₃L, hx₃not⟩ := exists_mem_of_cardN_pos (Set.diff_subset.trans hLsub) hLrem3
+    obtain ⟨x₃, hx₃L, hx₃not⟩ := exists_mem_of_cardN_pos (𝒦.trans               hLsub) hLrem3
     have hx₁₃ : x₁ ≠ x₃ := fun h => hx₃not (Or.inl h.symm)
     have hx₂₃ : x₂ ≠ x₃ := fun h => hx₃not (Or.inr h.symm)
     have hqx_ne : ∀ x ∈ L, q ≠ x := fun x hx h => hqL (h ▸ hx)
@@ -1333,7 +1339,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
           have h3c' : cardN (Y \ {q, x₃}) = 3 := by
             have := cardN_sdiff_add (X := {q, x₃}) (fun z hz => by rcases hz with rfl | rfl; exact hqY; exact hLY hx₃L) hYsub
             rw [cardN_pair (hYsub hqY) (hLsub hx₃L) (hqx_ne x₃ hx₃L), hY5] at this; omega
-          have heq := huniq_dep3 _ _ Set.diff_subset Set.diff_subset h2c h3c' h2 h3
+          have heq := huniq_dep3 _ _ 𝒦               𝒦               h2c h3c' h2 h3
           have hx₂_in : x₂ ∈ Y \ {q, x₃} := ⟨hLY hx₂L, by simp [Ne.symm (hqx_ne x₂ hx₂L), hx₂₃]⟩
           rw [← heq] at hx₂_in; exact hx₂_in.2 (Or.inr rfl)
       · refine ⟨x₂, x₃, hx₂L, hx₃L, hx₂₃, ?_, ?_⟩
@@ -1344,7 +1350,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
           have h2c : cardN (Y \ {q, x₂}) = 3 := by
             have := cardN_sdiff_add (X := {q, x₂}) (fun z hz => by rcases hz with rfl | rfl; exact hqY; exact hLY hx₂L) hYsub
             rw [cardN_pair (hYsub hqY) (hLsub hx₂L) (hqx_ne x₂ hx₂L), hY5] at this; omega
-          have heq := huniq_dep3 _ _ Set.diff_subset Set.diff_subset h1c h2c h1 h2
+          have heq := huniq_dep3 _ _ 𝒦               𝒦               h1c h2c h1 h2
           have hx₁_in : x₁ ∈ Y \ {q, x₂} := ⟨hLY hx₁L, by simp [Ne.symm (hqx_ne x₁ hx₁L), hx₁₂]⟩
           rw [← heq] at hx₁_in; exact hx₁_in.2 (Or.inr rfl)
         · by_contra h3
@@ -1354,7 +1360,7 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
           have h3c' : cardN (Y \ {q, x₃}) = 3 := by
             have := cardN_sdiff_add (X := {q, x₃}) (fun z hz => by rcases hz with rfl | rfl; exact hqY; exact hLY hx₃L) hYsub
             rw [cardN_pair (hYsub hqY) (hLsub hx₃L) (hqx_ne x₃ hx₃L), hY5] at this; omega
-          have heq := huniq_dep3 _ _ Set.diff_subset Set.diff_subset h1c h3c' h1 h3
+          have heq := huniq_dep3 _ _ 𝒦               𝒦               h1c h3c' h1 h3
           have hx₁_in : x₁ ∈ Y \ {q, x₃} := ⟨hLY hx₁L, by simp [Ne.symm (hqx_ne x₁ hx₁L), hx₁₃]⟩
           rw [← heq] at hx₁_in; exact hx₁_in.2 (Or.inr rfl)
     obtain ⟨y₁, y₂, hy₁L, hy₂L, hy₁₂, hind1, hind2⟩ := hex_two_ind
@@ -1366,19 +1372,19 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         rcases hz with rfl | rfl
         · exact ⟨mem_closure_of_mem M✶ (Or.inl rfl) (by rw [Matroid.dual_ground]; exact hYsub (by assumption)), hqY⟩
         · exact ⟨mem_closure_of_mem M✶ (Or.inr rfl) (by rw [Matroid.dual_ground]; exact hYsub (by first | assumption | exact hB.subset hv₀B | exact hLY hy₁L | exact hLY hy₂L | exact hLY hyL)), hLY hy₁L⟩
-      have h1 := cardN_sdiff_add hsub (Set.inter_subset_right.trans hYsub)
+      have h1 := cardN_sdiff_add hsub (𝒱.trans                      hYsub)
       rw [cardN_pair (hYsub hqY) (hLsub hy₁L) (hqx_ne y₁ hy₁L)] at h1; omega
     have hrem2 : 1 ≤ cardN ((M✶.closure {q, y₂} ∩ Y) \ {q, y₂}) := by
       have hsub : ({q, y₂} : Set α) ⊆ M✶.closure {q, y₂} ∩ Y := fun z hz => by
         rcases hz with rfl | rfl
         · exact ⟨mem_closure_of_mem M✶ (Or.inl rfl) (by rw [Matroid.dual_ground]; exact hYsub (by assumption)), hqY⟩
         · exact ⟨mem_closure_of_mem M✶ (Or.inr rfl) (by rw [Matroid.dual_ground]; exact hYsub (by first | assumption | exact hB.subset hv₀B | exact hLY hy₁L | exact hLY hy₂L | exact hLY hyL)), hLY hy₂L⟩
-      have h1 := cardN_sdiff_add hsub (Set.inter_subset_right.trans hYsub)
+      have h1 := cardN_sdiff_add hsub (𝒱.trans                      hYsub)
       rw [cardN_pair (hYsub hqY) (hLsub hy₂L) (hqx_ne y₂ hy₂L)] at h1; omega
     obtain ⟨z₁, ⟨hz₁cl, hz₁Y⟩, hz₁not⟩ :=
-      exists_mem_of_cardN_pos (Set.diff_subset.trans (Set.inter_subset_right.trans hYsub)) hrem1
+      exists_mem_of_cardN_pos (𝒦.trans               (𝒱.trans                      hYsub)) hrem1
     obtain ⟨z₂, ⟨hz₂cl, hz₂Y⟩, hz₂not⟩ :=
-      exists_mem_of_cardN_pos (Set.diff_subset.trans (Set.inter_subset_right.trans hYsub)) hrem2
+      exists_mem_of_cardN_pos (𝒦.trans               (𝒱.trans                      hYsub)) hrem2
     -- Neither `z₁` nor `z₂` lies in `L` (else `L ⊆ M✶.closure {q, y_i}`, contradicting `q ∉ L`)
     have hnotL : ∀ y ∈ L, ∀ z ∈ Y, z ∈ M✶.closure {q, y} → z ∉ ({q, y} : Set α) → z ∉ L := by
       intro y hyL z hzY hzcl hznot hzL
@@ -1392,21 +1398,21 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
       have hq_rk_le : rkN M✶ (insert q L) ≤ 2 := by
         have hL_cl : L ⊆ M✶.closure {y, z} := fun w hwL => by
           rw [mem_closure_iff_rkN_insert M✶ (by simpa [Matroid.dual_ground] using hLsub hwL)]
-          have hle := rkN_mono M✶ (Set.insert_subset hwL hyz_sub)
-          have hge := rkN_mono M✶ (Set.subset_insert w ({y, z} : Set α))
+          have hle := rkN_mono M✶ (𝒢                 hwL hyz_sub)
+          have hge := rkN_mono M✶ (𝒬                 w ({y, z} : Set α))
           omega
         have hyz_in : ({y, z} : Set α) ⊆ M✶.closure {q, y} := fun w hw => by
           rcases hw with rfl | rfl; exact mem_closure_of_mem M✶ (Or.inr rfl) (by rw [Matroid.dual_ground]; exact hYsub (by first | assumption | exact hB.subset hv₀B | exact hLY hy₁L | exact hLY hy₂L | exact hLY hyL)); exact hzcl
         have hsub : insert q L ⊆ M✶.closure {q, y} :=
-          Set.insert_subset (mem_closure_of_mem M✶ (Or.inl rfl) (by rw [Matroid.dual_ground]; exact hYsub (by assumption)))
+          𝒢                 (mem_closure_of_mem M✶ (Or.inl rfl) (by rw [Matroid.dual_ground]; exact hYsub (by assumption)))
             (hL_cl.trans (by simpa using M✶.closure_subset_closure hyz_in))
         have hle := rkN_mono M✶ hsub
         rw [rkN_closure] at hle
-        have h2 := rkN_le_cardN M✶ (by simpa [Matroid.dual_ground] using Set.insert_subset (hYsub hqY) (Set.singleton_subset_iff.mpr (hLsub hyL)))
+        have h2 := rkN_le_cardN M✶ (by simpa [Matroid.dual_ground] using 𝒢                 (hYsub hqY) (𝒥.mpr                        (hLsub hyL)))
         rw [cardN_pair (hYsub hqY) (hLsub hyL) (hqx_ne y hyL)] at h2
         omega
       have hq_not_cl : q ∉ M✶.closure L := fun h => hqL ⟨by
-        have hsub : L ⊆ M✶.closure {u₀, v₀} := Set.inter_subset_left
+        have hsub : L ⊆ M✶.closure {u₀, v₀} := 𝒳                    
         simpa using M✶.closure_subset_closure hsub h, hqY⟩
       have hq_rk3 := rkN_insert_of_notMem_closure M✶ (by simpa [Matroid.dual_ground] using hYsub hqY) hq_not_cl
       omega
@@ -1417,20 +1423,20 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
       have hcard_in : cardN (insert q L) ≥ 4 := by
         rw [cardN_insert_of_notMem (hYsub hqY) hqL hLsub]; omega
       have hrem_le1 : cardN (Y \ insert q L) ≤ 1 := by
-        have := cardN_sdiff_add (Set.insert_subset hqY hLY) hYsub; omega
+        have := cardN_sdiff_add (𝒢                 hqY hLY) hYsub; omega
       by_contra hne
       have hsub : ({z₁, z₂} : Set α) ⊆ Y \ insert q L := fun w hw => by
         rcases hw with rfl | rfl
         · exact ⟨hz₁Y, fun h => by rcases h with rfl | hL; exact hz₁not (Or.inl rfl); exact hz₁L hL⟩
         · exact ⟨hz₂Y, fun h => by rcases h with rfl | hL; exact hz₂not (Or.inl rfl); exact hz₂L hL⟩
-      have hle := cardN_mono hsub (Set.diff_subset.trans hYsub)
+      have hle := cardN_mono hsub (𝒦.trans               hYsub)
       rw [cardN_pair (hYsub hz₁Y) (hYsub hz₂Y) hne] at hle; omega
     -- But `z₁ = z₂ ∈ M✶.closure {q, y₁} ∩ M✶.closure {q, y₂}` with `z₁ ≠ q` forces `y₂ ∈ M✶.closure {q, y₁}`, hence `q ∈ L`, contradiction!
     subst hz12
     have hzq : z₁ ≠ q := fun h => hz₁not (Or.inl h)
     have hqz_rk : rkN M✶ ({q, z₁} : Set α) = 2 := by
       rw [rkN_eq_cardN_of_le_two M✶ h4d h3cd
-        (by simpa [Matroid.dual_ground] using Set.insert_subset (hYsub hqY) (Set.singleton_subset_iff.mpr (hYsub hz₁Y)))
+        (by simpa [Matroid.dual_ground] using 𝒢                 (hYsub hqY) (𝒥.mpr                        (hYsub hz₁Y)))
         (by rw [cardN_pair (hYsub hqY) (hYsub hz₁Y) (Ne.symm hzq)]),
         cardN_pair (hYsub hqY) (hYsub hz₁Y) (Ne.symm hzq)]
     have hcl1 : M✶.closure {q, z₁} = M✶.closure {q, y₁} := by
@@ -1438,26 +1444,26 @@ private lemma no_three_circuit_of_eight {α : Type} (M : Matroid α) [M.Finite]
         rcases hw with rfl | rfl; exact mem_closure_of_mem M✶ (Or.inl rfl) (by rw [Matroid.dual_ground]; exact hYsub (by assumption)); exact hz₁cl
       have hrk2 : rkN M✶ (M✶.closure {q, y₁}) = 2 := by
         rw [rkN_closure, rkN_eq_cardN_of_le_two M✶ h4d h3cd
-          (by simpa [Matroid.dual_ground] using Set.insert_subset (hYsub hqY) (Set.singleton_subset_iff.mpr (hLsub hy₁L)))
+          (by simpa [Matroid.dual_ground] using 𝒢                 (hYsub hqY) (𝒥.mpr                        (hLsub hy₁L)))
           (by rw [cardN_pair (hYsub hqY) (hLsub hy₁L) (hqx_ne y₁ hy₁L)]),
           cardN_pair (hYsub hqY) (hLsub hy₁L) (hqx_ne y₁ hy₁L)]
-      refine Set.Subset.antisymm (by simpa using M✶.closure_subset_closure hsub) fun w hw => ?_
+      refine 𝒯                   (by simpa using M✶.closure_subset_closure hsub) fun w hw => ?_
       rw [mem_closure_iff_rkN_insert M✶ (M✶.closure_subset_ground _ hw)]
-      have hle := rkN_mono M✶ (Set.insert_subset hw hsub)
-      have hge := rkN_mono M✶ (Set.subset_insert w ({q, z₁} : Set α))
+      have hle := rkN_mono M✶ (𝒢                 hw hsub)
+      have hge := rkN_mono M✶ (𝒬                 w ({q, z₁} : Set α))
       omega
     have hcl2 : M✶.closure {q, z₁} = M✶.closure {q, y₂} := by
       have hsub : ({q, z₁} : Set α) ⊆ M✶.closure {q, y₂} := fun w hw => by
         rcases hw with rfl | rfl; exact mem_closure_of_mem M✶ (Or.inl rfl) (by rw [Matroid.dual_ground]; exact hYsub (by assumption)); exact hz₂cl
       have hrk2 : rkN M✶ (M✶.closure {q, y₂}) = 2 := by
         rw [rkN_closure, rkN_eq_cardN_of_le_two M✶ h4d h3cd
-          (by simpa [Matroid.dual_ground] using Set.insert_subset (hYsub hqY) (Set.singleton_subset_iff.mpr (hLsub hy₂L)))
+          (by simpa [Matroid.dual_ground] using 𝒢                 (hYsub hqY) (𝒥.mpr                        (hLsub hy₂L)))
           (by rw [cardN_pair (hYsub hqY) (hLsub hy₂L) (hqx_ne y₂ hy₂L)]),
           cardN_pair (hYsub hqY) (hLsub hy₂L) (hqx_ne y₂ hy₂L)]
-      refine Set.Subset.antisymm (by simpa using M✶.closure_subset_closure hsub) fun w hw => ?_
+      refine 𝒯                   (by simpa using M✶.closure_subset_closure hsub) fun w hw => ?_
       rw [mem_closure_iff_rkN_insert M✶ (M✶.closure_subset_ground _ hw)]
-      have hle := rkN_mono M✶ (Set.insert_subset hw hsub)
-      have hge := rkN_mono M✶ (Set.subset_insert w ({q, z₁} : Set α))
+      have hle := rkN_mono M✶ (𝒢                 hw hsub)
+      have hge := rkN_mono M✶ (𝒬                 w ({q, z₁} : Set α))
       omega
     have hy₂_in : y₂ ∈ M✶.closure {q, y₁} := by
       rw [← hcl1, hcl2]; exact mem_closure_of_mem M✶ (Or.inr rfl) (by rw [Matroid.dual_ground]; exact hYsub (by first | assumption | exact hB.subset hv₀B | exact hLY hy₁L | exact hLY hy₂L | exact hLY hyL))
@@ -1479,13 +1485,13 @@ private lemma zmod2_finset_even_sum_iff :
     · exact Or.inl hle3
     · by_cases h4 : S.card = 4
       · refine Or.inr ⟨h4, hno S (Finset.Subset.refl S) (by omega) ?_⟩
-        exact Finset.card_pos.mp (by omega)
+        exact 𝓇.mp               (by omega)
       · exfalso
         have hge5 : 5 ≤ S.card := by omega
-        obtain ⟨a₀, ha₀⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
+        obtain ⟨a₀, ha₀⟩ := 𝓇.mp               (by omega : 0 < S.card)
         let S' : Finset (Fin 3 → ZMod 2) := S.erase a₀
         have hS'card : 4 ≤ S'.card := by
-          have h1 := Finset.card_erase_of_mem ha₀
+          have h1 := 𝓱                        ha₀
           change S'.card = S.card - 1 at h1
           omega
         have hdep : ¬ LinearIndependent (ZMod 2) (fun x : S' => (x : Fin 3 → ZMod 2) - a₀) := by
@@ -1495,38 +1501,38 @@ private lemma zmod2_finset_even_sum_iff :
           omega
         rw [Fintype.not_linearIndependent_iff] at hdep
         obtain ⟨c, hsum, x₀, hx₀⟩ := hdep
-        let U : Finset (Fin 3 → ZMod 2) := (Finset.univ.filter fun x : S' => c x = 1).image Subtype.val
+        let U : Finset (Fin 3 → ZMod 2) := (𝓆.filter           fun x : S' => c x = 1).image Subtype.val
         have hUS' : U ⊆ S' := fun y hy => by
-          obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy; exact x.2
-        have hUS : U ⊆ S := hUS'.trans (Finset.erase_subset a₀ S)
-        have ha₀U : a₀ ∉ U := fun h => (Finset.notMem_erase a₀ S) (hUS' h)
-        have hUne : U.Nonempty := ⟨x₀.1, Finset.mem_image.mpr
-          ⟨x₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (h01 (c x₀)).resolve_left hx₀⟩, rfl⟩⟩
+          obtain ⟨x, _, rfl⟩ := 𝒵.mp                hy; exact x.2
+        have hUS : U ⊆ S := hUS'.trans (𝓪                   a₀ S)
+        have ha₀U : a₀ ∉ U := fun h => (𝓦                   a₀ S) (hUS' h)
+        have hUne : U.Nonempty := ⟨x₀.1, 𝒵.mpr               
+          ⟨x₀, 𝒪.mpr                 ⟨𝓧               _, (h01 (c x₀)).resolve_left hx₀⟩, rfl⟩⟩
         have hUsum : ∑ y ∈ U, (y - a₀) = 0 := by
-          rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun x : S' => c x = 1)] at hsum
-          have h0 : ∑ x ∈ Finset.univ.filter (fun x : S' => ¬ c x = 1), c x • ((x : Fin 3 → ZMod 2) - a₀) = 0 := by
-            refine Finset.sum_eq_zero fun x hx => ?_
-            rw [(h01 (c x)).resolve_right (Finset.mem_filter.mp hx).2, zero_smul]
+          rw [← 𝒷                                    𝓆           (fun x : S' => c x = 1)] at hsum
+          have h0 : ∑ x ∈ 𝓆.filter           (fun x : S' => ¬ c x = 1), c x • ((x : Fin 3 → ZMod 2) - a₀) = 0 := by
+            refine 𝓁                  fun x hx => ?_
+            rw [(h01 (c x)).resolve_right (𝒪.mp                 hx).2, zero_smul]
           rw [h0, add_zero] at hsum
-          have heq : ∑ y ∈ U, (y - a₀) = ∑ x ∈ Finset.univ.filter (fun x : S' => c x = 1),
+          have heq : ∑ y ∈ U, (y - a₀) = ∑ x ∈ 𝓆.filter           (fun x : S' => c x = 1),
               c x • ((x : Fin 3 → ZMod 2) - a₀) := by
-            rw [Finset.sum_image (fun _ _ _ _ h => Subtype.ext h)]
-            refine Finset.sum_congr rfl fun x hx => ?_
-            rw [(Finset.mem_filter.mp hx).2, one_smul]
+            rw [𝓑                (fun _ _ _ _ h => Subtype.ext h)]
+            refine 𝓃                rfl fun x hx => ?_
+            rw [(𝒪.mp                 hx).2, one_smul]
           rw [heq, hsum]
         have hsub_eq : ∀ y : Fin 3 → ZMod 2, y - a₀ = y + a₀ := fun y => by
           ext i; rcases h01 (y i) with hy | hy <;> rcases h01 (a₀ i) with ha | ha <;> simp [hy, ha] <;> decide
         have hUadd : (∑ y ∈ U, y) + U.card • a₀ = 0 := by
           have : ∑ y ∈ U, (y + a₀) = 0 := by
             simpa only [← hsub_eq] using hUsum
-          simpa [Finset.sum_add_distrib] using this
+          simpa [𝓥                     ] using this
         have h2k : ∀ k : ℕ, (2 * k) • a₀ = 0 := fun k => by
           induction k with
           | zero => simp
           | succ k ih => rw [Nat.mul_succ, add_nsmul, ih, zero_add, two_nsmul, hadd_self]
         by_cases hev : U.card % 2 = 0
         · have hcard0 : U.card • a₀ = 0 := by
-            rcases Nat.dvd_of_mod_eq_zero hev with ⟨k, hk⟩
+            rcases 𝓍                      hev with ⟨k, hk⟩
             rw [hk, h2k k]
           rw [hcard0, add_zero] at hUadd
           exact hno U hUS hev hUne hUadd
@@ -1535,19 +1541,19 @@ private lemma zmod2_finset_even_sum_iff :
             have hk : U.card = 2 * (U.card / 2) + 1 := by omega
             rw [hk, add_nsmul, h2k (U.card / 2), zero_add, one_nsmul]
           rw [hcard1] at hUadd
-          have hins_sub : insert a₀ U ⊆ S := Finset.insert_subset ha₀ hUS
+          have hins_sub : insert a₀ U ⊆ S := 𝓩                    ha₀ hUS
           have hins_even : (insert a₀ U).card % 2 = 0 := by
-            rw [Finset.card_insert_of_notMem ha₀U]; omega
+            rw [𝒶                            ha₀U]; omega
           have hins_sum : ∑ y ∈ insert a₀ U, y = 0 := by
-            rw [Finset.sum_insert ha₀U, add_comm]; exact hUadd
-          exact hno (insert a₀ U) hins_sub hins_even ⟨a₀, Finset.mem_insert_self a₀ U⟩ hins_sum
+            rw [𝒽                 ha₀U, add_comm]; exact hUadd
+          exact hno (insert a₀ U) hins_sub hins_even ⟨a₀, 𝓨                      a₀ U⟩ hins_sum
   · intro hS T hTS hTev hTne
-    have hTle : T.card ≤ S.card := Finset.card_le_card hTS
-    have hTpos : 0 < T.card := Finset.card_pos.mpr hTne
+    have hTle : T.card ≤ S.card := 𝓮                   hTS
+    have hTpos : 0 < T.card := 𝓇.mpr               hTne
     rcases hS with hle3 | ⟨h4, hSsum⟩
     · have hT2 : T.card = 2 := by omega
-      obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hT2
-      rw [Finset.sum_pair hab]
+      obtain ⟨a, b, hab, rfl⟩ := 𝓎.mp                  hT2
+      rw [𝓒               hab]
       intro h0
       apply hab
       calc a = a + (a + b) := by rw [h0, add_zero]
@@ -1555,14 +1561,14 @@ private lemma zmod2_finset_even_sum_iff :
         _ = b := by rw [hadd_self, zero_add]
     · have hT24 : T.card = 2 ∨ T.card = 4 := by omega
       rcases hT24 with hT2 | hT4
-      · obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hT2
-        rw [Finset.sum_pair hab]
+      · obtain ⟨a, b, hab, rfl⟩ := 𝓎.mp                  hT2
+        rw [𝓒               hab]
         intro h0
         apply hab
         calc a = a + (a + b) := by rw [h0, add_zero]
           _ = (a + a) + b := by abel
           _ = b := by rw [hadd_self, zero_add]
-      · have hTeq : T = S := Finset.eq_of_subset_of_card_le hTS (by omega)
+      · have hTeq : T = S := 𝓅                              hTS (by omega)
         rw [hTeq]; exact hSsum
 
 private lemma affineIndependent_zmod2_iff (S : Finset (Fin 3 → ZMod 2)) :
@@ -1577,20 +1583,20 @@ private lemma affineIndependent_zmod2_iff (S : Finset (Fin 3 → ZMod 2)) :
       let s : Finset S := S.attach.filter fun x => x.1 ∈ T
       let w : S → ZMod 2 := fun _ => 1
       have hs_card : s.card = T.card := by
-        refine Finset.card_bij (fun x _ => x.1) (fun x hx => (Finset.mem_filter.mp hx).2)
-          (fun _ _ _ _ h => Subtype.ext h) (fun y hy => ⟨⟨y, hTS hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hy⟩, rfl⟩)
+        refine 𝓲               (fun x _ => x.1) (fun x hx => (𝒪.mp                 hx).2)
+          (fun _ _ _ _ h => Subtype.ext h) (fun y hy => ⟨⟨y, hTS hy⟩, 𝒪.mpr                 ⟨𝓂                 _ _, hy⟩, rfl⟩)
       have hw_sum : ∑ x ∈ s, w x = 0 := by
-        simp only [w, Finset.sum_const, nsmul_eq_mul, mul_one, hs_card]
-        exact (ZMod.natCast_eq_zero_iff T.card 2).mpr (Nat.dvd_of_mod_eq_zero hTeven)
+        simp only [w, 𝓢               , nsmul_eq_mul, mul_one, hs_card]
+        exact (𝓊                        T.card 2).mpr (𝓍                      hTeven)
       have hw_vsub : ∑ x ∈ s, w x • (x : Fin 3 → ZMod 2) = 0 := by
         have heq : (∑ x ∈ s, w x • (x : Fin 3 → ZMod 2)) = ∑ y ∈ T, y := by
-          refine Finset.sum_bij (fun x _ => x.1) (fun x hx => (Finset.mem_filter.mp hx).2)
+          refine 𝓣              (fun x _ => x.1) (fun x hx => (𝒪.mp                 hx).2)
             (fun _ _ _ _ h => Subtype.ext h)
-            (fun y hy => ⟨⟨y, hTS hy⟩, Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hy⟩, rfl⟩)
+            (fun y hy => ⟨⟨y, hTS hy⟩, 𝒪.mpr                 ⟨𝓂                 _ _, hy⟩, rfl⟩)
             (fun x _ => by simp [w])
         rw [heq, hsum]
       obtain ⟨y, hyT⟩ := hTne
-      have hy_s : (⟨y, hTS hyT⟩ : S) ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, hyT⟩
+      have hy_s : (⟨y, hTS hyT⟩ : S) ∈ s := 𝒪.mpr                 ⟨𝓂                 _ _, hyT⟩
       have h10 := haff s w hw_sum hw_vsub ⟨y, hTS hyT⟩ hy_s
       exact one_ne_zero h10
     · intro hno s w hw_sum hw_vsub i hi
@@ -1600,34 +1606,34 @@ private lemma affineIndependent_zmod2_iff (S : Finset (Fin 3 → ZMod 2)) :
       let t : Finset S := s.filter fun x => w x = 1
       let T : Finset (Fin 3 → ZMod 2) := t.image Subtype.val
       have hTS : T ⊆ S := fun y hy => by
-        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
+        obtain ⟨x, _, rfl⟩ := 𝒵.mp                hy
         exact x.2
       have ht_card : T.card = t.card :=
-        Finset.card_image_of_injective t Subtype.val_injective
+        𝓯                              t Subtype.val_injective
       have hw_t : ∑ x ∈ s, w x = (t.card : ZMod 2) := by
-        rw [← Finset.sum_filter_add_sum_filter_not s (fun x => w x = 1)]
+        rw [← 𝒷                                    s (fun x => w x = 1)]
         have h0 : ∑ x ∈ s.filter (fun x => ¬ w x = 1), w x = 0 := by
-          refine Finset.sum_eq_zero fun x hx => (h01 (w x)).resolve_right (Finset.mem_filter.mp hx).2
+          refine 𝓁                  fun x hx => (h01 (w x)).resolve_right (𝒪.mp                 hx).2
         have h1 : ∑ x ∈ s.filter (fun x => w x = 1), w x = (t.card : ZMod 2) := by
           calc ∑ x ∈ t, w x = ∑ _x ∈ t, (1 : ZMod 2) :=
-                Finset.sum_congr rfl fun x hx => (Finset.mem_filter.mp hx).2
+                𝓃                rfl fun x hx => (𝒪.mp                 hx).2
             _ = (t.card : ZMod 2) := by simp
         rw [h0, add_zero]; exact h1
       have hTeven : T.card % 2 = 0 := by
         rw [ht_card]
         have h0 : (t.card : ZMod 2) = 0 := by rw [← hw_t, hw_sum]
-        exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff t.card 2).mp h0)
-      have hTne : T.Nonempty := ⟨i.1, Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨hi, hwi1⟩, rfl⟩⟩
+        exact Nat.mod_eq_zero_of_dvd ((𝓊                        t.card 2).mp h0)
+      have hTne : T.Nonempty := ⟨i.1, 𝒵.mpr                ⟨i, 𝒪.mpr                 ⟨hi, hwi1⟩, rfl⟩⟩
       have hTsum : ∑ y ∈ T, y = 0 := by
-        rw [← Finset.sum_filter_add_sum_filter_not s (fun x => w x = 1)] at hw_vsub
+        rw [← 𝒷                                    s (fun x => w x = 1)] at hw_vsub
         have h0 : ∑ x ∈ s.filter (fun x => ¬ w x = 1), w x • (x : Fin 3 → ZMod 2) = 0 := by
-          refine Finset.sum_eq_zero fun x hx => ?_
-          rw [(h01 (w x)).resolve_right (Finset.mem_filter.mp hx).2, zero_smul]
+          refine 𝓁                  fun x hx => ?_
+          rw [(h01 (w x)).resolve_right (𝒪.mp                 hx).2, zero_smul]
         rw [h0, add_zero] at hw_vsub
         have heq : ∑ y ∈ T, y = ∑ x ∈ t, w x • (x : Fin 3 → ZMod 2) := by
-          rw [Finset.sum_image (fun _ _ _ _ h => Subtype.ext h)]
-          refine Finset.sum_congr rfl fun x hx => ?_
-          rw [(Finset.mem_filter.mp hx).2, one_smul]
+          rw [𝓑                (fun _ _ _ _ h => Subtype.ext h)]
+          refine 𝓃                rfl fun x hx => ?_
+          rw [(𝒪.mp                 hx).2, one_smul]
         rw [heq, hw_vsub]
       exact hno T hTS hTeven hTne hTsum
   rw [hchar]
@@ -1734,9 +1740,9 @@ private lemma zmod2_three_in_14_planes (u v w : Fin 3 → ZMod 2)
         _ = u i + (u i + v i) := by rw [h1]
         _ = (u i + u i) + v i := by ring
         _ = v i := by rw [h2, zero_add])
-    rw [Finset.card_insert_of_notMem (by simp [huv, huw, hu4]),
-      Finset.card_insert_of_notMem (by simp [hvw, hv4]),
-      Finset.card_insert_of_notMem (by simp [hw4]), Finset.card_singleton]
+    rw [𝒶                            (by simp [huv, huw, hu4]),
+      𝒶                            (by simp [hvw, hv4]),
+      𝒶                            (by simp [hw4]), 𝓭                    ]
   -- Helper: if `ℓ` is linear over `ZMod 2` and `P` has 4 elements with `ℓ x = c → x ∈ P`, then `{u,v,w,u+v+w} = P`!
   have hmatch : ∀ (a₀ a₁ a₂ c : ZMod 2) (P : Finset (Fin 3 → ZMod 2)),
       P.card ≤ 4 →
@@ -1746,8 +1752,8 @@ private lemma zmod2_three_in_14_planes (u v w : Fin 3 → ZMod 2)
       a₀ * w 0 + a₁ * w 1 + a₂ * w 2 = c →
       ({u, v, w, u + v + w} : Finset (Fin 3 → ZMod 2)) = P := by
     intro a₀ a₁ a₂ c P hPcard hP hu hv hw
-    refine Finset.eq_of_subset_of_card_le (fun x hx => ?_) (by omega)
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    refine 𝓅                              (fun x hx => ?_) (by omega)
+    simp only [𝓏                , 𝓌                   ] at hx
     rcases hx with hx | hx | hx | hx <;> subst x
     · exact hP u hu
     · exact hP v hv
@@ -1854,9 +1860,9 @@ private lemma zmod2_three_in_14_planes (u v w : Fin 3 → ZMod 2)
   set c := a0 * u 0 + a1 * u 1 + a2 * u 2 with hc_def
   have h01 : ∀ x : ZMod 2, x = 0 ∨ x = 1 := fun x => by fin_cases x; exact Or.inl rfl; exact Or.inr rfl
   have hcard4 : ∀ (x₁ x₂ x₃ x₄ : Fin 3 → ZMod 2), ({x₁, x₂, x₃, x₄} : Finset (Fin 3 → ZMod 2)).card ≤ 4 :=
-    fun x₁ x₂ x₃ x₄ => (Finset.card_insert_le _ _).trans (Nat.succ_le_succ
-      ((Finset.card_insert_le _ _).trans (Nat.succ_le_succ
-        ((Finset.card_insert_le _ _).trans (by simp)))))
+    fun x₁ x₂ x₃ x₄ => (𝒿                     _ _).trans (𝓗               
+      ((𝒿                     _ _).trans (𝓗               
+        ((𝒿                     _ _).trans (by simp)))))
   rcases h01 a0 with ha0 | ha0 <;> rcases h01 a1 with ha1 | ha1 <;> rcases h01 a2 with ha2 | ha2 <;>
     rcases h01 c with hc | hc
   · exfalso; rcases hne0 with h | h | h <;> exact h (by assumption)
@@ -2013,20 +2019,20 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     have hHrk : rkN M H = 3 := by
       rw [rkN_closure, (rkN_indep_iff M hX).mp (hind3 X hX (by omega)), hX3]
     let D : Set α := M.E \ H
-    have hDsub : D ⊆ M.E := Set.diff_subset
+    have hDsub : D ⊆ M.E := 𝒦              
     have hDrk : rkN M✶ D + 1 = cardN D := by
       have h1 := rkN_dual M hDsub
-      rw [Set.diff_diff_cancel_left hHsub, hrk4, hHrk] at h1
+      rw [𝒲                         hHsub, hrk4, hHrk] at h1
       omega
     have hDdep : M✶.Dep D := (M✶.not_indep_iff (by simpa [Matroid.dual_ground] using hDsub)).mp fun hind => by
       have := (rkN_indep_iff M✶ (by simpa [Matroid.dual_ground] using hDsub)).mp hind
       omega
     have hDssub : ∀ x ∈ D, M✶.Indep (D \ {x}) := by
       intro x hxD
-      have hxsub : D \ {x} ⊆ M.E := Set.diff_subset.trans hDsub
+      have hxsub : D \ {x} ⊆ M.E := 𝒦.trans               hDsub
       rw [rkN_indep_iff M✶ (by simpa [Matroid.dual_ground] using hxsub)]
       have hdiff : M.E \ (D \ {x}) = insert x H := by
-        ext z; simp only [D, Set.mem_diff, Set.mem_insert_iff]
+        ext z; simp only [D, 𝒸           , 𝒞                 ]
         constructor
         · intro ⟨hzE, hnot⟩
           by_cases hzx : z = x
@@ -2046,14 +2052,14 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
       obtain ⟨C', hC'sub, hC'⟩ := hDdep.exists_isCircuit_subset
       have hC'eq : C' = D := by
         by_contra hne
-        obtain ⟨x, hxD, hxC'⟩ := Set.exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hC'sub, hne⟩)
-        exact hC'.dep.not_indep ((hDssub x hxD).subset (Set.subset_diff_singleton hC'sub hxC'))
+        obtain ⟨x, hxD, hxC'⟩ := 𝒴                     (ssubset_iff_subset_ne.mpr ⟨hC'sub, hne⟩)
+        exact hC'.dep.not_indep ((hDssub x hxD).subset (𝒾                         hC'sub hxC'))
       rwa [← hC'eq]
     have hDge3 : 3 ≤ cardN D := three_le_cardN_circuit M✶ h4d h3cd hDcirc
     have hDne3 : cardN D ≠ 3 := hno3d D hDcirc
     have hDle4 : cardN D ≤ 4 := cardN_circuit_le_circ M✶ hcd4 hDcirc
     have hD4 : cardN D = 4 := by omega
-    have hpart := cardN_sdiff_add hHsub Set.Subset.rfl
+    have hpart := cardN_sdiff_add hHsub 𝒰             
     change cardN D + cardN H = cardN M.E at hpart
     change cardN H = 4
     omega
@@ -2076,7 +2082,7 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     have hcl4 : cardN (M.closure {a, b, c}) = 4 := hcl3_card4 _ hsub hcard3
     have hrem1 : cardN (M.closure {a, b, c} \ {a, b, c}) = 1 := by
       have := cardN_sdiff_add (M.subset_closure {a, b, c} hsub) (M.closure_subset_ground _); omega
-    obtain ⟨d, hdcl, hdnot⟩ := exists_mem_of_cardN_pos (M := M) (X := M.closure {a, b, c} \ {a, b, c}) (Set.diff_subset.trans (M.closure_subset_ground _)) (by omega)
+    obtain ⟨d, hdcl, hdnot⟩ := exists_mem_of_cardN_pos (M := M) (X := M.closure {a, b, c} \ {a, b, c}) (𝒦.trans               (M.closure_subset_ground _)) (by omega)
     have hdE : d ∈ M.E := M.closure_subset_ground _ hdcl
     refine ⟨d, hdE, hdnot, ?_⟩
     have h4sub : ({a, b, c, d} : Set α) ⊆ M.closure {a, b, c} := fun z hz => by
@@ -2105,7 +2111,7 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     have h1 := cardN_sdiff_add hsub hBsub
     rw [cardN_pair (hBsub he₀B) (hBsub he₁B) h01, hBcard] at h1; omega
   obtain ⟨e₂, e₃, ⟨he₂B, h2not⟩, ⟨he₃B, h3not⟩, h23⟩ :=
-    exists_two_mem_sdiff (M := M) (X := B \ {e₀, e₁}) (Set.diff_subset.trans hBsub) (by omega)
+    exists_two_mem_sdiff (M := M) (X := B \ {e₀, e₁}) (𝒦.trans               hBsub) (by omega)
   have h02 : e₀ ≠ e₂ := fun h => h2not (Or.inl h.symm)
   have h12 : e₁ ≠ e₂ := fun h => h2not (Or.inr h.symm)
   have h03 : e₀ ≠ e₃ := fun h => h3not (Or.inl h.symm)
@@ -2118,7 +2124,7 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     have hsub : ({e₀, e₁, e₂, e₃} : Set α) ⊆ B := fun z hz => by rcases hz with rfl | rfl | rfl | rfl <;> assumption
     have h4c : cardN ({e₀, e₁, e₂, e₃} : Set α) = 4 := by
       rw [cardN_insert_of_notMem he₀E (by simp [h01, h02, h03])
-        (Set.insert_subset he₁E (Set.insert_subset he₂E (Set.singleton_subset_iff.mpr he₃E))),
+        (𝒢                 he₁E (𝒢                 he₂E (𝒥.mpr                        he₃E))),
         cardN_triple he₁E he₂E he₃E h12 h13 h23]
     by_contra hne
     have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩) hBsub
@@ -2237,8 +2243,8 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
       cardN_insert_of_notMem he₃E (by simp [h12_3.symm, h13_3.symm, h23_3.symm]) (fun z hz => hS7sub (Or.inr (Or.inr (Or.inr (Or.inr hz))))),
       cardN_triple he₁₂E he₁₃E he₂₃E h12_13 h12_23 h13_23]
   have hrem8 : cardN (M.E \ S7) = 1 := by
-    have := cardN_sdiff_add hS7sub Set.Subset.rfl; omega
-  obtain ⟨e₁₂₃, he₁₂₃E, h123not⟩ := exists_mem_of_cardN_pos (M := M) (X := M.E \ S7) Set.diff_subset (by omega)
+    have := cardN_sdiff_add hS7sub 𝒰             ; omega
+  obtain ⟨e₁₂₃, he₁₂₃E, h123not⟩ := exists_mem_of_cardN_pos (M := M) (X := M.E \ S7) 𝒦               (by omega)
   have h123_0 : e₁₂₃ ≠ e₀ := fun h => h123not (Or.inl h)
   have h123_1 : e₁₂₃ ≠ e₁ := fun h => h123not (Or.inr (Or.inl h))
   have h123_2 : e₁₂₃ ≠ e₂ := fun h => h123not (Or.inr (Or.inr (Or.inl h)))
@@ -2251,10 +2257,10 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
       fun z hz => by rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
     have hcard8 : cardN ({e₀, e₁, e₂, e₃, e₁₂, e₁₃, e₂₃, e₁₂₃} : Set α) = 8 := by
       have heq : ({e₀, e₁, e₂, e₃, e₁₂, e₁₃, e₂₃, e₁₂₃} : Set α) = insert e₁₂₃ S7 := by
-        ext z; simp only [S7, Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> simp)
+        ext z; simp only [S7, 𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> simp)
       rw [heq, cardN_insert_of_notMem he₁₂₃E h123not hS7sub, hS7card]
     by_contra hne
-    have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩) Set.Subset.rfl
+    have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩) 𝒰             
     omega
   -- Helper to force a 4th hyperplane point by eliminating the other 4 points of `M.E`:
   have hcl_force : ∀ (a b c d : α), a ∈ M.E → b ∈ M.E → c ∈ M.E → d ∈ M.E →
@@ -2308,21 +2314,21 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
       (by simp [h123_1, h123_2, h123_3]) fun z hzE h1 h2 h3 h123 hzcl => ?_
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
-    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm hzcl
+    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm hzcl
     · exact h1 rfl
     · exact h2 rfl
     · exact h3 rfl
-    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm
+    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm
         (hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₂ e₃ e₁₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-          e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+          e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
           (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl)
-    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm
+    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm
         (hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₂ e₃ e₁₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-          e₁ e₃ e₁₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
+          e₁ e₃ e₁₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
           (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl)
-    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm
+    · exact hnot_in_cl e₁ e₂ e₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h13 h01.symm h23 h02.symm h03.symm
         (hcl_mem_contra e₀ e₂ e₃ e₂₃ e₁ e₂ e₃ e₂₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-          e₂ e₃ e₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
+          e₂ e₃ e₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
           (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl)
     · exact h123 rfl
   -- Helper: `{e₀, e₁, e₂, e₃}` cannot be contained in any 3-element closure `M.closure {a, b, c}`!
@@ -2345,25 +2351,25 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     · exact h0 rfl
     · exact h1 rfl
     · have h3in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₀ e₁ e₂₃ e₂ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₂ e₂₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
+        e₀ e₂ e₂₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact hzcl; exact h3in
     · have h2in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₀ e₁ e₂₃ e₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
+        e₀ e₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h2in; exact hzcl
     · have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₁ e₂₃ e₁₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h3in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₀ e₁ e₂₃ e₂ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₂ e₂₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
+        e₀ e₂ e₂₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h2in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h2in; exact h3in
     · have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₁ e₂₃ e₁₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₀ e₁ e₂₃ e₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
+        e₀ e₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h3in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h2in; exact h3in
     · exact h23' rfl
@@ -2377,27 +2383,27 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · exact h0 rfl
     · have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₂ e₁₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact hzcl; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h3in
     · exact h2 rfl
     · have h1in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₂ e₁₃ e₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₃ e₁₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
+        e₀ e₃ e₁₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact hzcl
     · have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₂ e₁₃ e₁₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₂ e₁₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h1in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h3in
     · exact h13' rfl
     · have h3in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₀ e₂ e₁₃ e₂₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₂ e₂₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
+        e₀ e₂ e₂₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h1in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₂ e₁₃ e₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₃ e₁₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
+        e₀ e₃ e₁₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h3in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h3in
     · exact h123 rfl
@@ -2410,27 +2416,27 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · exact h0 rfl
     · have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₃ e₁₂ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact hzcl; exact h2in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₃ e₁₂ e₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact hzcl; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · exact h3 rfl
     · exact h12' rfl
     · have h1in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₃ e₁₂ e₁₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₃ e₁₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
+        e₀ e₃ e₁₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₃ e₁₂ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h1in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact h2in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · have h2in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₀ e₃ e₁₂ e₂₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
+        e₀ e₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₃ e₁₂ e₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h2in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact h2in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · exact h123 rfl
@@ -2442,29 +2448,29 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₂ e₁₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact hzcl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h3in
     · exact h1 rfl
     · exact h2 rfl
     · have h0in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₂ e₁₃ e₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₁ e₃ e₁₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
+        e₁ e₃ e₁₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact hzcl
     · have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₂ e₁₃ e₁₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₂ e₁₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h3in
     · exact h13' rfl
     · exact h23' rfl
     · have h0in := hcl_mem_contra e₀ e₂ e₁₃ e₁₂₃ e₁ e₂ e₁₃ e₁₂₃ he₀E he₂E he₁₃E h02 h13_0.symm h13_2.symm hcl02_13
-        e₂ e₁₃ e₁₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13_2.symm h123_2.symm h123_13.symm
+        e₂ e₁₃ e₁₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13_2.symm h123_2.symm h123_13.symm
         (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₂ e₁₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption); exact h3in
   -- Hyperplane 9: `M.closure {e₁, e₃, e₁₂} = {e₁, e₃, e₁₂, e₂₃}`
@@ -2475,29 +2481,29 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₃ e₁₂ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact hzcl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h2in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · exact h1 rfl
     · have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₃ e₁₂ e₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact hzcl; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · exact h3 rfl
     · exact h12' rfl
     · have h0in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₃ e₁₂ e₁₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₁ e₃ e₁₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
+        e₁ e₃ e₁₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₃ e₁₂ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h2in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · exact h23' rfl
     · have h0in := hcl_mem_contra e₀ e₃ e₁₂ e₁₂₃ e₁ e₃ e₁₂ e₁₂₃ he₀E he₃E he₁₂E h03 h12_0.symm h12_3.symm hcl03_12
-        e₃ e₁₂ e₁₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_3.symm h123_3.symm h123_12.symm
+        e₃ e₁₂ e₁₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_3.symm h123_3.symm h123_12.symm
         (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₃ e₁₂ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h2in; exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
   -- Hyperplane 10: `M.closure {e₂, e₃, e₁₂} = {e₂, e₃, e₁₂, e₁₃}`
@@ -2508,11 +2514,11 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₃ e₁₂ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact hzcl; exact h1in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₃ e₁₂ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact hzcl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · exact h2 rfl
@@ -2520,17 +2526,17 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     · exact h12' rfl
     · exact h13' rfl
     · have h0in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₂ e₃ e₁₂ e₂₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₂ e₃ e₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
+        e₂ e₃ e₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
         (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₃ e₁₂ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact h1in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
     · have h0in := hcl_mem_contra e₀ e₃ e₁₂ e₁₂₃ e₂ e₃ e₁₂ e₁₂₃ he₀E he₃E he₁₂E h03 h12_0.symm h12_3.symm hcl03_12
-        e₃ e₁₂ e₁₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_3.symm h123_3.symm h123_12.symm
+        e₃ e₁₂ e₁₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_3.symm h123_3.symm h123_12.symm
         (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₃ e₁₂ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact h1in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact mem_closure_of_mem M (Or.inr (Or.inl rfl)) (by assumption)
   -- Hyperplane 11: `M.closure {e₁, e₁₂, e₁₃} = {e₁, e₁₂, e₁₃, e₁₂₃}`
@@ -2541,37 +2547,37 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₁₂ e₁₃ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₁₂ e₁₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact hzcl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h2in; exact h3in
     · exact h1 rfl
     · have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₁₂ e₁₃ e₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inl rfl)) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₁₂ e₁₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact hzcl; exact h3in
     · have h0in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₁₂ e₁₃ e₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₁ e₃ e₁₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
+        e₁ e₃ e₁₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₁₂ e₁₃ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h2in; exact hzcl
     · exact h12' rfl
     · exact h13' rfl
     · have h2in := hcl_mem_contra e₁ e₂ e₁₃ e₂₃ e₁ e₁₂ e₁₃ e₂₃ he₁E he₂E he₁₃E h12 h13_1.symm h13_2.symm hcl12_13
-        e₁ e₁₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13_1.symm h23_1.symm h13_23
+        e₁ e₁₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13_1.symm h23_1.symm h13_23
         (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₁ e₁₂ e₁₃ e₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inl rfl)) h2in
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₁ e₁₂ e₁₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h2in; exact h3in
     · exact h123 rfl
@@ -2583,36 +2589,36 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₁₂ e₂₃ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) hzcl
       have h3in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₂ e₁₂ e₂₃ e₀ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₂ e₂₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
+        e₀ e₂ e₂₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact hzcl; exact h1in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h3in
     · have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₁₂ e₂₃ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) hzcl
       have h3in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₂ e₁₂ e₂₃ e₀ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₂ e₂₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
+        e₀ e₂ e₂₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact hzcl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h3in
     · exact h2 rfl
     · have h0in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₂ e₁₂ e₂₃ e₃ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₂ e₃ e₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
+        e₂ e₃ e₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₁₂ e₂₃ e₀ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact h1in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact hzcl
     · exact h12' rfl
     · have h1in := hcl_mem_contra e₁ e₂ e₁₃ e₂₃ e₂ e₁₂ e₂₃ e₁₃ he₁E he₂E he₁₃E h12 h13_1.symm h13_2.symm hcl12_13
-        e₂ e₁₃ e₂₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13_2.symm h23_2.symm h13_23
+        e₂ e₁₃ e₂₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13_2.symm h23_2.symm h13_23
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       have h0in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₂ e₁₂ e₂₃ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₁ e₂ e₁₂ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
+        e₁ e₂ e₁₂ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12 h12_1.symm h12_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) h1in
       have h3in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₂ e₁₂ e₂₃ e₀ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₂ e₂₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
+        e₀ e₂ e₂₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h23_0.symm h23_2.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact h1in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h3in
     · exact h23' rfl
@@ -2625,35 +2631,35 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rw [hE_eq] at hzE
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · have h1in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₃ e₁₃ e₂₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₃ e₁₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
+        e₀ e₃ e₁₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) hzcl
       have h2in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₃ e₁₃ e₂₃ e₀ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
+        e₀ e₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact hzcl; exact h1in; exact h2in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption)
     · have h0in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₃ e₁₃ e₂₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₁ e₃ e₁₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
+        e₁ e₃ e₁₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) hzcl
       have h2in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₃ e₁₃ e₂₃ e₀ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
+        e₀ e₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact hzcl; exact h2in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption)
     · have h0in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₃ e₁₃ e₂₃ e₂ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₂ e₃ e₂₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
+        e₂ e₃ e₂₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h23 h23_2.symm h23_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       have h1in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₃ e₁₃ e₂₃ e₀ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₃ e₁₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
+        e₀ e₃ e₁₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact h1in; exact hzcl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption)
     · exact h3 rfl
     · have h1in := hcl_mem_contra e₁ e₃ e₁₂ e₂₃ e₃ e₁₃ e₂₃ e₁₂ he₁E he₃E he₁₂E h13 h12_1.symm h12_3.symm hcl13_12
-        e₃ e₁₂ e₂₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_3.symm h23_3.symm h12_23
+        e₃ e₁₂ e₂₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_3.symm h23_3.symm h12_23
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       have h0in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₃ e₁₃ e₂₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₁ e₃ e₁₃ e₀ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
+        e₁ e₃ e₁₃ e₀ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h13 h13_1.symm h13_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inl rfl)) h1in
       have h2in := hcl_mem_contra e₀ e₂ e₃ e₂₃ e₃ e₁₃ e₂₃ e₀ he₀E he₂E he₃E h02 h03 h23 hcl023
-        e₀ e₃ e₂₃ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
+        e₀ e₃ e₂₃ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h23_0.symm h23_3.symm
         (Or.inr (Or.inr (Or.inr rfl))) (Or.inl rfl) (Or.inr (Or.inr (Or.inl rfl))) h0in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact h0in; exact h1in; exact h2in; exact mem_closure_of_mem M (Or.inl rfl) (by assumption)
     · exact h13' rfl
@@ -2668,37 +2674,37 @@ private lemma exists_ag32_frame {α : Type} (M : Matroid α) [M.Finite]
     rcases hzE with hz | hz | hz | hz | hz | hz | hz | hz <;> subst z
     · exact h0 rfl
     · have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₁₂ e₁₃ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inl rfl)) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₁₂ e₁₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact hzcl; exact h2in; exact h3in
     · have h1in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₁₂ e₁₃ e₂ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₂ e₁₂ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
+        e₀ e₂ e₁₂ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h02 h12_0.symm h12_2.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inl rfl)) hzcl
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₁₂ e₁₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h1in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact hzcl; exact h3in
     · have h1in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₁₂ e₁₃ e₃ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₃ e₁₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
+        e₀ e₃ e₁₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h03 h13_0.symm h13_3.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₁₂ e₁₃ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inl rfl)) h1in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact h2in; exact hzcl
     · exact h12' rfl
     · exact h13' rfl
     · exact h23' rfl
     · have h1in := hcl_mem_contra e₁ e₁₂ e₁₃ e₁₂₃ e₀ e₁₂ e₁₃ e₁₂₃ he₁E he₁₂E he₁₃E h12_1.symm h13_1.symm h12_13 hcl1_12_13
-        e₁₂ e₁₃ e₁₂₃ e₁ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_13 h123_12.symm h123_13.symm
+        e₁₂ e₁₃ e₁₂₃ e₁ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h12_13 h123_12.symm h123_13.symm
         (Or.inr (Or.inl rfl)) (Or.inr (Or.inr (Or.inl rfl))) (Or.inr (Or.inr (Or.inr rfl))) hzcl
       have h2in := hcl_mem_contra e₀ e₁ e₂ e₁₂ e₀ e₁₂ e₁₃ e₁ he₀E he₁E he₂E h01 h02 h12 hcl012
-        e₀ e₁ e₁₂ e₂ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
+        e₀ e₁ e₁₂ e₂ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h12_0.symm h12_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inl rfl)) h1in
       have h3in := hcl_mem_contra e₀ e₁ e₃ e₁₃ e₀ e₁₂ e₁₃ e₁ he₀E he₁E he₃E h01 h03 h13 hcl013
-        e₀ e₁ e₁₃ e₃ (by ext x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
+        e₀ e₁ e₁₃ e₃ (by ext x; simp only [𝒞                 , 𝒜                    ]; constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])) h01 h13_0.symm h13_1.symm
         (Or.inl rfl) (Or.inr (Or.inr (Or.inr rfl))) (Or.inr (Or.inr (Or.inl rfl))) h1in
       exact hBno fun x hx => by rcases hx with rfl | rfl | rfl | rfl; exact mem_closure_of_mem M (Or.inl rfl) (by assumption); exact h1in; exact h2in; exact h3in
   exact ⟨⟨e₀, e₁, e₂, e₃, e₁₂, e₁₃, e₂₃, e₁₂₃, he₀E, he₁E, he₂E, he₃E, he₁₂E, he₁₃E, he₂₃E, he₁₂₃E,
@@ -2809,7 +2815,7 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
           ({u, v, w, u + v + w} : Finset (Fin 3 → ZMod 2)) = {x₁, x₂, x₃, x₄} →
           ({g u, g v, g w, g (u + v + w)} : Set α) = {g x₁, g x₂, g x₃, g x₄} := fun x₁ x₂ x₃ x₄ h => by
         have := himg h
-        simpa [Finset.coe_insert, Finset.coe_singleton, Set.image_insert_eq, Set.image_singleton] using this
+        simpa [𝓬                , 𝓫                   , Set.image_insert_eq, Set.image_singleton] using this
       rcases hall u v w huv huw hvw with h | h | h | h | h | h | h | h | h | h | h | h | h | h
       · exact ⟨e₀, e₁, e₂, e₁₂, he₀E, he₁E, he₂E, h01, h02, h12, hcl012, by simpa [hg0, hg1, hg2, hg12] using hset_eq _ _ _ _ h⟩
       · exact ⟨e₀, e₁, e₃, e₁₃, he₀E, he₁E, he₃E, h01, h03, h13, hcl013, by simpa [hg0, hg1, hg3, hg13] using hset_eq _ _ _ _ h⟩
@@ -2847,7 +2853,7 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
   have hI_eq_fin : (Ifin : Set α) = I := hIfin.coe_toFinset
   have hScard : S.card = cardN I := by
     have hinj : Set.InjOn f (Ifin : Set α) := hbij.injOn.mono (by rw [hI_eq_fin]; exact hI)
-    rw [Finset.card_image_of_injOn hinj]
+    rw [𝓰                          hinj]
     have h1 : (Ifin.card : ℕ∞) = (cardN I : ℕ∞) := by
       rw [coe_cardN hI, ← hI_eq_fin, Set.encard_coe_eq_coe_finsetCard]
     exact_mod_cast h1
@@ -2855,9 +2861,9 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
   have haff_equiv : AffineIndependent (ZMod 2) (fun x : I => f x) ↔
       AffineIndependent (ZMod 2) (fun x : S => (x : Fin 3 → ZMod 2)) := by
     let e : I ≃ S :=
-      { toFun := fun x => ⟨f x.1, Finset.mem_image.mpr ⟨x.1, hIfin.mem_toFinset.mpr x.2, rfl⟩⟩
+      { toFun := fun x => ⟨f x.1, 𝒵.mpr                ⟨x.1, hIfin.mem_toFinset.mpr x.2, rfl⟩⟩
         invFun := fun y => ⟨g y.1, by
-          obtain ⟨x, hx, hfx⟩ := Finset.mem_image.mp y.2
+          obtain ⟨x, hx, hfx⟩ := 𝒵.mp                y.2
           have hxI : x ∈ I := hIfin.mem_toFinset.mp hx
           rw [← hfx, hg_left x (hI hxI)]; exact hxI⟩
         left_inv := fun x => Subtype.ext (hg_left x.1 (hI x.2))
@@ -2876,7 +2882,7 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
         have h1 := cardN_sdiff_add hsub hI
         rw [cardN_pair (hI haI) (hI hbI) hab, h4eq] at h1; omega
       obtain ⟨c, d, ⟨hcI, hcnot⟩, ⟨hdI, hdnot⟩, hcd⟩ :=
-        exists_two_mem_sdiff (X := I \ {a, b}) (Set.diff_subset.trans hI) (by omega)
+        exists_two_mem_sdiff (X := I \ {a, b}) (𝒦.trans               hI) (by omega)
       have hac : a ≠ c := fun h => hcnot (Or.inl h.symm)
       have hbc : b ≠ c := fun h => hcnot (Or.inr h.symm)
       have had : a ≠ d := fun h => hdnot (Or.inl h.symm)
@@ -2885,14 +2891,14 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
         have hsub : ({a, b, c, d} : Set α) ⊆ I := fun z hz => by rcases hz with rfl | rfl | rfl | rfl <;> assumption
         have hcard4 : cardN ({a, b, c, d} : Set α) = 4 := by
           rw [cardN_insert_of_notMem (hI haI) (by simp [hab, hac, had])
-            (Set.insert_subset (hI hbI) (Set.insert_subset (hI hcI) (Set.singleton_subset_iff.mpr (hI hdI)))),
+            (𝒢                 (hI hbI) (𝒢                 (hI hcI) (𝒥.mpr                        (hI hdI)))),
             cardN_triple (hI hbI) (hI hcI) (hI hdI) hbc hbd hcd]
         by_contra hne
         have := cardN_lt_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, Ne.symm hne⟩) hI
         omega
       have hSeq4 : S = {f a, f b, f c, f d} := by
         ext v
-        simp only [S, Finset.mem_image, Finset.mem_insert, Finset.mem_singleton]
+        simp only [S, 𝒵               , 𝓏                , 𝓌                   ]
         constructor
         · rintro ⟨x, hx, rfl⟩
           have hxI : x ∈ I := hIfin.mem_toFinset.mp hx
@@ -2910,9 +2916,9 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
       have hfbd : f b ≠ f d := fun h => hbd (hbij.injOn (hI hbI) (hI hdI) h)
       have hfcd : f c ≠ f d := fun h => hcd (hbij.injOn (hI hcI) (hI hdI) h)
       have hSsum : ∑ x ∈ S, x = f a + f b + f c + f d := by
-        rw [hSeq4, Finset.sum_insert (by simp [hfab, hfac, hfad]),
-          Finset.sum_insert (by simp [hfbc, hfbd]),
-          Finset.sum_insert (by simp [hfcd]), Finset.sum_singleton]
+        rw [hSeq4, 𝒽                 (by simp [hfab, hfac, hfad]),
+          𝒽                 (by simp [hfbc, hfbd]),
+          𝒽                 (by simp [hfcd]), 𝓠                   ]
         abel
       have hchar2 : ∀ v : Fin 3 → ZMod 2, v + v = 0 := fun v => by
         ext i; simp only [Pi.add_apply, Pi.zero_apply]
@@ -2962,7 +2968,7 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
           · exact hmem
         have h4c : cardN ({a, b, c, g (f a + f b + f c)} : Set α) = 4 := by
           have heq : ({a, b, c, g (f a + f b + f c)} : Set α) = insert (g (f a + f b + f c)) {a, b, c} := by
-            ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+            ext z; simp only [𝒞                 , 𝒜                    ]
             constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])
           rw [heq, cardN_insert_of_notMem (hg_mem _) hgnot
             (fun z hz => by rcases hz with rfl | rfl | rfl; exact hI haI; exact hI hbI; exact hI hcI),
@@ -2975,7 +2981,7 @@ private lemma isoAG32_of_frame {α : Type} (M : Matroid α) [M.Finite]
         omega
       have hind_iff_notcl : M.Indep I ↔ d ∉ M.closure {a, b, c} := by
         have hIins : I = insert d {a, b, c} := by
-          rw [hIeq4]; ext z; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+          rw [hIeq4]; ext z; simp only [𝒞                 , 𝒜                    ]
           constructor <;> (rintro (rfl | rfl | rfl | rfl) <;> simp only [or_true, true_or])
         have habc_sub : ({a, b, c} : Set α) ⊆ M.E := fun z hz => by
           rcases hz with rfl | rfl | rfl; exact hI haI; exact hI hbI; exact hI hcI
@@ -3019,10 +3025,10 @@ theorem OMA.solution : OMA.R_opg_equality_in_a_matroidal_circumference_bound_R1.
   haveI : M.Finite := hfin
   have hfinE : M.E.encard ≠ ⊤ := M.ground_finite.encard_lt_top.ne
   have hc_le : circumference M ≤ M.E.encard :=
-    iSup₂_le (fun _ hC => Set.encard_le_encard hC.subset_ground)
+    iSup₂_le (fun _ hC => 𝓀                    hC.subset_ground)
   have hcd_le : circumference M✶ ≤ M.E.encard := by
     rw [← Matroid.dual_ground (M := M)]
-    exact iSup₂_le (fun _ hC => Set.encard_le_encard hC.subset_ground)
+    exact iSup₂_le (fun _ hC => 𝓀                    hC.subset_ground)
   have hfinC : circumference M ≠ ⊤ := (hc_le.trans_lt M.ground_finite.encard_lt_top).ne
   have hfinCd : circumference M✶ ≠ ⊤ := (hcd_le.trans_lt M.ground_finite.encard_lt_top).ne
   lift M.E.encard to ℕ using hfinE with nE hnE

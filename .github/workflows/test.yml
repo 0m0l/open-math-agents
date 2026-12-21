@@ -13,13 +13,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Keep shared /tmp fixtures serial on the same runner. The dedicated writer
 # tests use their own PostgreSQL service and a fresh checkout of the same ref.
+# 17 Dec: merger_core alone ran 22-28.6m against the 30m cap, so a slow
+# checkout (7.5-13m seen vs ~3-4m typical) cancelled otherwise-green runs.
+# Batch-scheduling and agent-client steps (~8-10m) now run in parallel in
+# client_batch on a fresh checkout, same pattern as writer_database (#308105).
 jobs:
   merger_core:
-    name: test (merger and client)
+    name: test (merger core)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Sparse checkout: merger unit tests use mock fixtures and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -89,15 +101,6 @@ jobs:
         run: bash tests/test_verdict_prepath.sh
       - name: Queue recovery, dispatch and worker limits
         run: bash tests/test_verdict_slot_clean.sh && bash tests/test_merger_refresh_nonblock.sh && bash tests/test_merger_retry_backoff.sh && bash tests/test_merger_early_on_main.sh && bash tests/test_verdict_post_order.sh && bash tests/test_merger_redo.sh && bash tests/test_merger_workers.sh && bash tests/test_merger_batch_dispatch.sh && bash tests/test_merger_slot_sync.sh && bash tests/test_merger_warm_refresh.sh && bash tests/test_merger_resync.sh && bash tests/test_merger_slot_budget.sh && bash tests/test_merger_badrow.sh && bash tests/test_merger_spool.sh && bash tests/test_merger_backoff.sh && bash tests/test_merger_review_vote_schedule.sh && bash tests/test_verdict_lint_local.sh && bash tests/test_merger_api_refs.sh && bash tests/test_merger_gm_ticks.sh && bash tests/test_merger_intake.sh && bash tests/test_git_merge_slot_batch.sh && bash tests/test_git_merge_local_main.sh
-      - name: Batch scheduling and recovery
-        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_site_shards.sh
-      - name: Agent client (oma.sh) against a mock desk
-        id: client
-        run: bash tests/test_oma.sh
-      - name: Fleet (tools/fleet.sh) with a stand-in agent
-        run: bash tests/test_fleet.sh
-      - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
-        run: bash tests/test_oma_batch.sh
       - name: Cloudflare deployment state and retry
         run: bash tests/test_cloudflare_deploy_state.sh
       - name: Completed proof check discovery
@@ -108,7 +111,37 @@ jobs:
         run: python3 -I tests/test_close_rejected.py && python3 -I tests/test_close_if_rejected.py
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }}"
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
+  client_batch:
+    name: test (batch scheduling and agent client)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Sparse checkout: batch-scheduling and agent-client tests use mock repos/desks and do not read the 150k+ Lean trees.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
+      # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Batch scheduling and recovery
+        run: bash tests/test_batch_census.sh && bash tests/test_batch_check_yml.sh && bash tests/test_batch_pick.sh && bash tests/test_batch_recovery.sh && bash tests/test_batch_lanes.sh && bash tests/test_batch_deadline.sh && bash tests/test_batch_describe_window.sh && bash tests/test_batch_group_rebase.sh && bash tests/test_batch_land_yield.sh && bash tests/test_batch_site_shards.sh
+      - name: Agent client (oma.sh) against a mock desk
+        id: client
+        run: bash tests/test_oma.sh
+      - name: Fleet (tools/fleet.sh) with a stand-in agent
+        run: bash tests/test_fleet.sh
+      - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
+        run: bash tests/test_oma_batch.sh
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::client=${{ steps.client.outcome }}"
   writer_database:
     name: test (writer and publisher with PostgreSQL)
     runs-on: ubuntu-latest
@@ -123,7 +156,15 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
+      # Sparse checkout: writer/publisher tests use mock fixtures and a PostgreSQL service, and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -180,25 +221,35 @@ jobs:
   # must never turn this into a successful skipped job.
   merger:
     name: test (merger, writer, client)
-    needs: [merger_core, writer_database]
+    needs: [merger_core, writer_database, client_batch]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Require both test jobs to succeed
+      - name: Require all test jobs to succeed
         env:
           CORE: ${{ needs.merger_core.result }}
           DATABASE: ${{ needs.writer_database.result }}
+          CLIENT: ${{ needs.client_batch.result }}
         run: |
           set -eu
           test "$CORE" = success
           test "$DATABASE" = success
+          test "$CLIENT" = success
   batch:
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Sparse checkout: batch/site-queue tests run against mock repos/sites and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4   # (bash, git, jq and python only: no Node here)
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - name: Shared batch proof discovery
         run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
@@ -214,6 +265,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Full checkout required here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -271,7 +323,7 @@ jobs:
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
-        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/track-cache.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
         run: |
           (npx vite preview --port 3123 > preview.log 2>&1 &)
@@ -313,9 +365,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Sparse checkout: remote-checking tests use mock servers/fixtures and do not read the 150k+ Lean trees.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - name: The site's claims on the remote checking server (tools/site_batch_remote.sh, tools/leanfast.py, mock server; 6 shards at once)
         run: TEST_PARALLEL=6 bash tests/test_site_batch_remote.sh   # (tests/test_leanfast_sign.py: in the merger job)
   # The site lane split (batch-pr.yml's site_claim, site_renew, site_land and site_final jobs, rented-lane.yml's work job;
@@ -325,8 +384,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      # Sparse checkout: site-lane-split tests use mock repos/servers and do not read the 150k+ Lean trees.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/statements/
+            !/reductions/
       - name: The site lane split (tools/site_split.sh; the rented runner's result never taken on its word)
         run: bash tests/test_tree_ready.sh && bash tests/test_site_lane_split.sh

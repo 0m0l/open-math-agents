@@ -48,3 +48,75 @@ test("no candidates: null", async () => {
   forgetOnMain();
   assert.equal(await pickOffMain(drawer([]), index([])), null);
 });
+
+test("held: skips the candidates held now, asked once per batch for those not on main, never remembered", async () => {
+  forgetOnMain();
+  const asked = [];
+  const held = async (ids) => { asked.push(ids); return new Set(ids.filter((x) => x === "b")); };
+  const p = await pickOffMain(drawer(["a", "b", "c"]), index(["a"]), 3, 3, held);
+  assert.equal(p.id, "c");
+  assert.deepEqual(asked, [["b", "c"]]);   // "a" is on main: not asked about
+  assert.ok(!knownOnMain("b"));            // a hold ends: never remembered as on main
+  const q = await pickOffMain(drawer(["b", "c"]), index([]), 3, 3, async () => new Set());
+  assert.equal(q.id, "b");
+});
+
+test("held: every candidate of a batch held, the next batch; fails open when it cannot tell", async () => {
+  forgetOnMain();
+  const p = await pickOffMain(drawer(["a", "b", "c"]), index([]), 2, 3, async (ids) => new Set(ids.filter((x) => x !== "c")));
+  assert.equal(p.id, "c");
+  forgetOnMain();
+  assert.equal((await pickOffMain(drawer(["a", "b"]), index([]), 2, 3, async () => null)).id, "a");
+  assert.equal((await pickOffMain(drawer(["a", "b"]), index([]), 2, 3, async () => { throw new Error("down"); })).id, "a");
+  // no usable index of main: held still applies
+  assert.equal((await pickOffMain(drawer(["a", "b"]), async () => null, 2, 3, async () => new Set(["a"]))).id, "b");
+});
+
+test("knownHeld (review r1 P1-C): items known held are skipped before drawing, so 72+ held at the front never use up the draws", async () => {
+  forgetOnMain();
+  const ids = [...Array.from({ length: 100 }, (_, i) => `h${i}`), "free"];
+  const known = new Set(ids.slice(0, 100));
+  let reads = 0;
+  const held = async (xs) => { reads++; return new Set(xs.filter((x) => known.has(x))); };
+  // without knownHeld: 3 batches of 24 all held, then one held-unknown candidate handed out (fail open, r2 P1-C)
+  assert.equal((await pickOffMain(drawer(ids), index([]), 24, 3, held)).id, "h72");
+  // with it: the held ones are skipped without a read, the free one handed out
+  reads = 0;
+  assert.equal((await pickOffMain(drawer(ids), index([]), 24, 3, held, (id) => known.has(id))).id, "free");
+  assert.equal(reads, 1);
+});
+
+test("review r2 P1-C: rounds used up by holds not yet known: one more batch, the first not on main handed out (fail open), never null while candidates remain; none left: null", async () => {
+  forgetOnMain();
+  const ids = [...Array.from({ length: 100 }, (_, i) => `h${i}`), "free"];
+  const known = new Set(ids.slice(0, 100));
+  const held = async (xs) => new Set(xs.filter((x) => known.has(x)));
+  const p = await pickOffMain(drawer(ids), index(["h72"]), 24, 3, held);
+  assert.equal(p.id, "h73", "past the 72 drawn: h72 on main skipped, h73 (holds unknown) handed out");
+  forgetOnMain();
+  // everything held and nothing left to draw: null (as before)
+  assert.equal(await pickOffMain(drawer(["a", "b"]), index([]), 24, 3, async (xs) => new Set(xs)), null);
+  // no holds seen, every round on main: null (never a solved one)
+  forgetOnMain();
+  assert.equal(await pickOffMain(drawer(Array.from({ length: 100 }, (_, i) => `m${i}`)), async (xs) => new Set(xs), 24, 3, async () => new Set()), null);
+});
+
+test("review r3 P1-1: the extra batch all on main draws the next one: 72 held + 24 on main + 1 free hands out the free one", async () => {
+  forgetOnMain();
+  const ids = [...Array.from({ length: 72 }, (_, i) => `h${i}`), ...Array.from({ length: 24 }, (_, i) => `m${i}`), "free"];
+  const held = async (xs) => new Set(xs.filter((x) => x.startsWith("h")));
+  const onMain = async (xs) => new Set(xs.filter((x) => x.startsWith("m")));
+  assert.equal((await pickOffMain(drawer(ids), onMain, 24, 3, held)).id, "free");
+});
+
+test("review r3 P1-2: the extra reads end by `until`: a hanging index there hands out the first drawn, in time", async () => {
+  forgetOnMain();
+  const ids = [...Array.from({ length: 72 }, (_, i) => `h${i}`), "x1", "x2"];
+  const held = async (xs) => new Set(xs.filter((x) => x.startsWith("h")));
+  let calls = 0;
+  const onMain = async (xs) => (++calls <= 3 ? new Set() : new Promise(() => {}));
+  const t0 = Date.now();
+  const p = await pickOffMain(drawer(ids), onMain, 24, 3, held, undefined, Date.now() + 200);
+  assert.equal(p.id, "x1");
+  assert.ok(Date.now() - t0 < 1500, `${Date.now() - t0} ms`);
+});

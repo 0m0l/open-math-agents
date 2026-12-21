@@ -16,11 +16,9 @@ private theorem reciprocal_concave {m : ℕ} (hm : 1 ≤ m) (j : ℕ) :
   let b : ℝ := (m : ℝ) + j + 1
   let c : ℝ := (j : ℝ) + 1
   have hm' : (1 : ℝ) ≤ m := mod_cast hm
-  have hc : 1 ≤ c := by dsimp [c]; linarith [Nat.cast_nonneg (α := ℝ) j]
+  have hc : 1 ≤ c := by grind
   have hcb : c + 1 ≤ b := by dsimp [c, b]; linarith
-  have hb : c + 1 ≤ b ^ 2 := by
-    have hpos : 1 ≤ b := by linarith
-    nlinarith [mul_nonneg (sub_nonneg.2 hpos) (show 0 ≤ b by linarith)]
+  have hb : c + 1 ≤ b ^ 2 := by nlinarith
   have h0 : denom m j = a * (b - 1) := by simp [denom, a, b]
   have h1 : denom m (j + 1) = c * a * b := by
     simp [denom, a, b, c, Nat.factorial_succ, add_assoc]
@@ -68,8 +66,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2007_15349.main := by
     rw [hdiff1, hdiff2, mul_comm] at hB
     have hC : (s * l j) * (s * l (j + 2)) ≤ (s * l (j + 1)) ^ 2 := by
       apply logconcave_mul (show s * s ≤ s ^ 2 by rw [pow_two])
-      · have h_: l (j + 1) ^ 2 - l j * l (j + 2) = 4 := by simp [l, Nat.cast_add]; ring
-        linarith
+      · grind
       · have hl (i : ℕ) (hi : 2 * i < d) : 0 ≤ l i := by
           have h' : (2 : ℝ) * i < d := mod_cast hi
           dsimp [l]; linarith

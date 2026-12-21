@@ -174,15 +174,35 @@ export const twinOf = (id: string) => TWIN.get(id);
 export type TakenAnswer =
   | { taken: true; why: "on_main"; hint: string; twin?: string }
   | { taken: true; why: "pr" | "batch" | "submitted"; pr?: number; by?: string; since: string; passed: boolean; hint: string; twin?: string }
-  | { taken: true; why: "site"; seq: number; by: string; since: string; passed: boolean; accepted?: true; hint: string; twin?: string };
-/** The site's queue (OMA_SUBMIT=site receipts not yet landed or rejected): proof path -> the earliest receipt of another
- * author (lib/submitcore.ts earliestView); accepted: a receipt credited at the checking server's acceptance and not
- * mirrored to main yet (final: it holds its path as a landing does, whoever its author, however old). */
-export type Queued = ReadonlyMap<string, { seq: number; handle: string; receivedAt: string; accepted?: true }>;
+  | { taken: true; why: "site"; seq: number; by: string; since: string; passed: boolean; accepted?: true; checked?: true; hint: string; twin?: string };
+/** The site's queue (OMA_SUBMIT=site receipts not yet landed or rejected): proof path -> the receipt that may hold it
+ * (lib/deskholds.ts readDeskHolds); accepted: credited at the checking server's acceptance and not mirrored to main yet
+ * (final: it holds its path as a landing does, whoever its author, however old); checked: the checking server accepted
+ * it (a verified production-key receipt) and its outcome is still open (it holds its path until landed or rejected). */
+export type Queued = ReadonlyMap<string, { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true }>;
+
+/** How long another author's ordinary site receipt (not yet checked) holds its problem: 24 h (Guillaume, 21 Dec, B(2):
+ * 784 of the 2,712 already_on_main/not_shorter rejects of 20 Dec followed another handle's receipt of the same path by
+ * 2-24 h). Never past its verdict (a rejected receipt is not outstanding), never a capped handle's. Desk submit events
+ * keep SUBMIT_HOLD_MS. */
+export const SITE_HOLD_MS = 24 * 3600_000;
+
+/**
+ * Whether a site receipt (the earliest outstanding one of its path, lib/submitcore.ts earliestView) keeps its problem
+ * from `me`: one credited at the checking server's acceptance, or accepted by it and still open (checked), always, any
+ * author's; otherwise only another author's, never a handle in `capped`, for SITE_HOLD_MS after it was received (v3, 12
+ * Dec: nobody blocks a problem for long with a receipt that costs nothing; 24 h since 21 Dec, B(2)). One rule for GET /api/desk/taken (takenView) and the desk's handouts
+ * (app/api/desk/next).
+ */
+export function siteHolds(e: { handle: string; receivedAt: string; accepted?: true; checked?: true }, me: string, now: number, capped: ReadonlySet<string>) {
+  if (e.accepted || e.checked) return true;
+  if (e.handle.toLowerCase() === me.toLowerCase() || capped.has(handleKey(e.handle))) return false;
+  return Date.parse(e.receivedAt) >= now - SITE_HOLD_MS;
+}
 
 /** GET /api/desk/taken: for each id, why it is taken (a proof on main, or another author's filing; of the problem or of
  * its twin listing, twinOf), or nothing. onMain must hold the twins' answers too (the route asks for both). A site
- * receipt counts SUBMIT_HOLD_MS after it was received, never for a handle in `capped` (overCap of the desk's events),
+ * receipt counts SITE_HOLD_MS after it was received, never for a handle in `capped` (overCap of the desk's events),
  * never the asker's own; a receipt credited at acceptance (accepted) counts whatever its age, handle or author, passed
  * (r2 review P2: it is final, as on main: those three filters dropped it, and labelled it passed: false). */
 export function takenView(ids: string[], me: string, taken: ReadonlyMap<string, Taken>, onMain: ReadonlySet<string>, repo: string,
@@ -216,9 +236,14 @@ export function takenView(ids: string[], me: string, taken: ReadonlyMap<string, 
           };
           break;
         }
-        if (e.handle.toLowerCase() === m || capped.has(handleKey(e.handle))) continue;
-        const at = Date.parse(e.receivedAt);
-        if (!(at >= now - SUBMIT_HOLD_MS)) continue;
+        if (e.checked) {   // (accepted by the checking server, not landed yet: held until it lands or is rejected)
+          out[id] = {
+            taken: true, why: "site", seq: e.seq, by: e.handle, since: e.receivedAt, passed: true, checked: true, ...(q !== id ? { twin: q } : {}),
+            hint: `${q !== id ? `proofs/${q}.lean${also}` : "This"} passed the checking server (receipt ${e.seq} by @${e.handle}, ${e.receivedAt}) and is waiting to land: a copy earns 0 points, take another problem.`,
+          };
+          break;
+        }
+        if (!siteHolds(e, m, now, capped)) continue;
         out[id] = {
           taken: true, why: "site", seq: e.seq, by: e.handle, since: e.receivedAt, passed: false, ...(q !== id ? { twin: q } : {}),
           hint: `@${e.handle} already sent ${q !== id ? q + also : "this"} to the site's queue (receipt ${e.seq}, ${e.receivedAt}): it lands first if it passes. ` +

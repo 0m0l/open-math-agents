@@ -1822,6 +1822,88 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     return out;
   }
   /**
+   * The desk's FINAL holds (lib/deskholds.ts, B(2)), one shared set for every asker, read through partial indexes only:
+   *   accepted  (withAccepted) receipts credited at acceptance whose mirror is pending (sub_accept_mirror_pending)
+   *   checked   receipts still queued or claimed that the checking server accepted, by a verified receipt of a production
+   *             key (sig_ok, never hz1-test*, no 'not_accepted' among the refuse reasons), outcome still open
+   *             (sub_accept_open)
+   * Per path the earliest; accepted wins over checked. At most `limit` rows of each (truncated: true when reached). No
+   * sub_accept table yet: none.
+   */
+  async deskFinalHolds(withAccepted: boolean, limit = 20_000) {
+    await this.init();
+    type Hold = { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true };
+    const out = new Map<string, Hold>();
+    let truncated = false;
+    const read = async (sql: string, mark: "accepted" | "checked") => {
+      let rows: { path: string; seq: number; handle: string; received_at: string }[];
+      try { rows = (await this.db.prepare(sql).bind(limit).all<{ path: string; seq: number; handle: string; received_at: string }>()).results; }
+      catch (e) { if (/no such table/i.test(String(e))) return; throw e; }
+      if (rows.length >= limit) truncated = true;
+      for (const x of rows) {
+        const h = out.get(x.path);
+        if (h && (h.accepted || h.seq <= Number(x.seq))) continue;
+        out.set(x.path, { seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at, [mark]: true } as Hold);
+      }
+    };
+    if (withAccepted) await read(
+      `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_accept ac INDEXED BY sub_accept_mirror_pending
+         CROSS JOIN sub_queue q ON q.seq = ac.seq CROSS JOIN sub_receipts r ON r.seq = ac.seq
+       WHERE ac.mirror_state = 'pending' AND q.state = 'accepted' ORDER BY ac.seq LIMIT ?`, "accepted");
+    await read(
+      `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_accept ac INDEXED BY sub_accept_open
+         CROSS JOIN sub_queue q ON q.seq = ac.seq CROSS JOIN sub_receipts r ON r.seq = ac.seq
+       WHERE ac.outcome IS NULL AND ac.sig_ok = 1 AND ac.key_id IS NOT NULL AND substr(ac.key_id, 1, 8) != 'hz1-test'
+         AND (ac.refuse_reason IS NULL OR instr(ac.refuse_reason, 'not_accepted') = 0) AND q.state IN ('queued', 'claimed')
+       ORDER BY ac.seq LIMIT ?`, "checked");
+    return { holds: out, truncated };
+  }
+  /**
+   * The first receipt number received at or after `since` (receipt times never go back along the chain: lib/submitcore.ts
+   * commit), by a binary search on the primary key (about 20 one-row reads); one past the last receipt when none.
+   */
+  async receiptSeqAtOrAfter(since: string) {
+    await this.init();
+    const top = await this.db.prepare("SELECT MAX(seq) AS hi FROM sub_receipts").first<{ hi: number | null }>();
+    let lo = 1, hi = Number(top?.hi ?? 0) + 1;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      const r = await this.db.prepare("SELECT seq, received_at FROM sub_receipts WHERE seq >= ? ORDER BY seq LIMIT 1").bind(mid)
+        .first<{ seq: number; received_at: string }>();
+      if (!r) { hi = mid; continue; }
+      if (r.received_at >= since) hi = mid; else lo = Number(r.seq) + 1;   // (every receipt from mid on is in the window, or none is before r)
+    }
+    const first = await this.db.prepare("SELECT seq FROM sub_receipts WHERE seq >= ? ORDER BY seq LIMIT 1").bind(lo).first<{ seq: number }>();
+    return first ? Number(first.seq) : lo;
+  }
+  /**
+   * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still
+   * queued or claimed received at or after `since`, read from receipt `fromSeq` on (receiptSeqAtOrAfter: the index range
+   * sub_receipts_path (path, seq) then covers only the window, not every receipt the path ever had). The same answer for
+   * every asker: the caller drops the asker's own and capped handles.
+   */
+  async deskWindowHolds(paths: string[], fromSeq: number, since: string) {
+    await this.init();
+    const out = new Map<string, { seq: number; handle: string; receivedAt: string }[]>();
+    const uniq = [...new Set(paths)];
+    for (let i = 0; i < uniq.length; i += 90) {
+      const chunk = uniq.slice(i, i + 90);
+      const r = await this.db.prepare(
+        `SELECT r.path, MIN(r.seq) AS seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path
+           CROSS JOIN sub_queue q ON q.seq = r.seq
+         WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND r.seq >= ? AND r.received_at >= ? AND q.state IN ('queued', 'claimed')
+         GROUP BY r.path, lower(r.handle)`,
+      ).bind(...chunk, fromSeq, since).all<{ path: string; seq: number; handle: string; received_at: string }>();
+      for (const x of r.results) {
+        const l = out.get(x.path) ?? [];
+        l.push({ seq: Number(x.seq), handle: x.handle, receivedAt: x.received_at });
+        out.set(x.path, l);
+      }
+    }
+    for (const l of out.values()) l.sort((a, b) => a.seq - b.seq);
+    return out;
+  }
+  /**
    * OMA_ACCEPT_CREDIT: per path, the earliest receipt in state 'accepted' (credited at the checking server's acceptance)
    * whose mirror to main is not done: the file is final but not on main yet, so pull requests, batches and later
    * receipts of that path must take it as landed (earliestOutstanding*, the claim's hold).
