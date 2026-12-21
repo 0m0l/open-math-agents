@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a269657_R1
 
+-- Credit: @eltociear
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/70459e3ad481f061590ff338c1d2e8a40ebc2066/proofs/oeis-a269657.lean
+-- Adapt the counting and coefficient argument of the parent proof to this reduction.
 open OMA.S_oeis_a269657 PowerSeries Finset
 
 theorem OMA.solution : OMA.R_oeis_a269657_R1.H1 := by
