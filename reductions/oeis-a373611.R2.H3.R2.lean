@@ -361,7 +361,7 @@ private theorem largest_small (q B : Nat) (hB : 0<B) :
 
 -- Any failure of a short two-step product certificate forces a large prime.
 private theorem forced_prime {p C m q : Nat}
-    (hm : 0<m) (hC : 4*p≤(C+1)*(C+1))
+    (hm : 0 < m) (hC : 4*p≤(C+1)*(C+1))
     (hsize : 2*p*C ≤ m) (hcap : q ≤ 8*p*m)
     (bad : ∀ e t : Nat, e*t=q → 0<e → e≤2*m → 2*(m*e)<t) :
     ∃ e t : Nat, 0<e ∧ e≤C ∧ e*t=q ∧ 2*(m*e)<t ∧ 1<t ∧
@@ -434,7 +434,7 @@ private theorem obstruction9 {n b : Nat} (hn : 325808 < n)
     rw [show 14*((7*7^b)*(7*7^b)) = 686*(7^b*7^b) by grind only] at large
     omega
   obtain ⟨j,hj,he⟩ := roots 7 a b n (by decide) (by decide)
-  change j<m at hj
+  change j < m at hj
   change (j*(14*j-5))%m=n%m at he
   have lt : j*(14*j-5) < n := by
     have h1 := Nat.mul_le_mul_left j (show 14*j-5≤14*m by omega)
@@ -446,12 +446,12 @@ private theorem obstruction9 {n b : Nat} (hn : 325808 < n)
   have mq : 0<q := Nat.pos_of_ne_zero (fun h => by rw [h,Nat.mul_zero] at eq;omega)
   have cap : q ≤ 8*7*m := by
     rw [show 56*(m*m)=m*(8*7*m) by grind only] at high
-    exact Nat.le_of_mul_le_mul_left (by omega : m*q≤m*(8*7*m)) (by omega)
+    exact Nat.le_of_mul_le_mul_left (by omega : m*q ≤ m*(8*7*m)) (by omega)
   have gap : ∀ e t : Nat, e*t=q → 0<e → e≤2*m → 2*(m*e)<t := by
     intro e t het ep es
     have ht := Nat.pos_of_ne_zero (show t ≠ 0 from fun h => by rw [h,Nat.mul_zero] at het;omega)
     exact bad a j e t ha ep es ht (by rw [het]; exact eq)
-  obtain ⟨e,t,ep,es,et,ht⟩ := forced_prime (p:=7) (C:=5) (by omega : 0<m) (by decide) hm cap gap
+  obtain ⟨e,t,ep,es,et,ht⟩ := forced_prime (p:=7) (C:=5) (by omega : 0 < m) (by decide) hm cap gap
   exact ⟨a,j,e,t,ha,hm,hj,lo,high,by rw [et]; exact eq,ep,es,ht⟩
 /-- A subset of the proper divisors with sum m-1, together with m itself,
 gives the factor-of-two version of the practical product rule. -/
