@@ -1448,24 +1448,44 @@ jq -n --arg c "$shorter" '[{seq: 8, path: "proofs/s2.lean", landedSha: $c}]' > "
 GIT_NO_LAZY_FETCH=1 run --sweep || fail "partial clone sweep: $(tail -5 "$fx/err")"
 jq -e 'select(.receipt == 8 and .status == "modified")' "$MOCK_SITE/verdicts.log" > /dev/null || fail "partial clone: the sweep credited a replacement as new: $(cat "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 
-# 9. Checks longer than the lease: the claim is renewed while they run (SITE_RENEW_SECONDS), not only between phases,
-# so another job does not take the files back and check them again; the renewal ends with the run (review of landing, 2).
-# (`command sleep`: section 6 made `sleep` a no-op function for this file)
+# 9. Renew the lease during a long check. Release the first 60 s timer once the checker starts.
+# The real renewal must reach the mock site before the checker finishes. Later timers sleep normally.
 setup
+mkdir -p "$fx/renew"
+cat > "$fx/renew/sleep" <<'EOF'
+#!/usr/bin/env bash
+if [[ $1 == 60 && ! -e $MOCK_SITE/released ]]; then
+  # The timer starts before the checker. Allow the full interval for slow setup.
+  for i in {1..600}; do
+    if [[ -e $MOCK_SITE/checking ]]; then touch "$MOCK_SITE/released"; exit 0; fi
+    /bin/sleep 0.1
+  done
+  exit 1
+fi
+exec /bin/sleep "$@"
+EOF
+chmod +x "$fx/renew/sleep"
 cat > "$fx/check-slow.sh" <<EOF
 #!/usr/bin/env bash
-command sleep 65; echo '{"check": "done"}' >> "$MOCK_SITE/requests.log"
+echo '{"check": "begin"}' >> "$MOCK_SITE/requests.log"
+touch "$MOCK_SITE/checking"
+for i in {1..200}; do
+  grep -q '"action": "renew"' "$MOCK_SITE/requests.log" && break
+  command sleep 0.05
+done
+echo '{"check": "done"}' >> "$MOCK_SITE/requests.log"
 exec bash "$fx/check.sh" "\$@"
 EOF
 echo "101 statements/slow.lean alice slow" | claim
-CHECK="$fx/check-slow.sh" SITE_RENEW_SECONDS=1 run || fail "slow checks: $(tail -5 "$fx/err")"   # (clamped to 60 s)
+PATH="$fx/renew:$PATH" CHECK="$fx/check-slow.sh" SITE_RENEW_SECONDS=1 run || fail "slow checks: $(tail -5 "$fx/err")"
+[[ -e $MOCK_SITE/released ]] || fail "SITE_RENEW_SECONDS=1 was not clamped to 60"
 [[ ! -e $fx/bc/renewal.pid ]] || fail "the renewal was not stopped and waited for at the run's end"
-awk '/"action": "claim"/ { c = 1 } c && /"action": "renew"/ { r = 1 } /"check": "done"/ { exit } END { exit !r }' "$MOCK_SITE/requests.log" ||
-  fail "no renewal while the checks ran: $(grep -o '"action": "[a-z]*"\|"check": "done"' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
+awk '/"check": "begin"/ { c = 1 } c && /"action": "renew"/ { r = 1 } /"check": "done"/ { d = 1; exit } END { exit !(r && d) }' "$MOCK_SITE/requests.log" ||
+  fail "no renewal during the check: $(grep -oE '"(action|check)": "[a-z]+"' "$MOCK_SITE/requests.log" | tr '\n' ' ')"
 [[ $(reported 101) == landed* ]] || fail "slow checks: $(reported 101)"
 command sleep 2; n=$(grep -c '"action": "renew"' "$MOCK_SITE/requests.log"); command sleep 2
 [[ $(grep -c '"action": "renew"' "$MOCK_SITE/requests.log") == "$n" ]] || fail "the renewal outlived the run"
-(( n <= 4 )) || fail "renewed $n times in a 65 s check: SITE_RENEW_SECONDS=1 was not clamped to 60"
+(( n <= 4 )) || fail "renewed $n times during a single slow check"
 # a value that is not a whole number of seconds is not taken (else a renewal loop with no pause)
 echo "102 statements/slow2.lean alice slow2" | claim
 SITE_RENEW_SECONDS=0.0 run || fail "bad SITE_RENEW_SECONDS: $(tail -5 "$fx/err")"
@@ -1479,20 +1499,29 @@ grep -qF 'ao="$BC/api.$BASHPID.out"' "$here/tools/site_batch.sh" || fail "queue_
 setup
 cat > "$fx/check-15.sh" <<EOF
 #!/usr/bin/env bash
-c=\$4; [[ \$(git -C "\$WS" diff --name-only "\$c^" "\$c") == statements/* ]] && command sleep 15
+echo "\$3" >> "$MOCK_SITE/checked"
 exec bash "$fx/check.sh" "\$@"
 EOF
 claim <<'EOF'
 141 statements/dl.lean alice dl
 142 proofs/s2.lean bob proof-of-s2
 EOF
-CHECK="$fx/check-15.sh" SITE_DEADLINE=$(( $(date +%s) + 40 )) SITE_CHECK_MAX=30 run || fail "deadline: $(tail -5 "$fx/err")"
+# Charge 15 s to the first check only. Keep the clock local to this run.
+(
+  date() {
+    if [[ $* == +%s && -e $MOCK_SITE/checked ]]; then echo "$(( $(command date +%s) + 15 ))"
+    else command date "$@"; fi
+  }
+  export -f date
+  CHECK="$fx/check-15.sh" SITE_DEADLINE=$(( $(date +%s) + 40 )) SITE_CHECK_MAX=30 run
+) || fail "deadline: $(tail -5 "$fx/err")"
 [[ $(reported 141) == landed* ]] || fail "deadline: a file checked in time was not landed: $(reported 141)"
 [[ $(reported 142) == "defer the run's deadline came before this file was checked"* ]] || fail "deadline: $(reported 142)"
 jq -e 'select(.seq == 142 and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "deadline: a keep for a file never checked"
 echo "143 statements/dl2.lean alice dl2" | claim
 SITE_DEADLINE=$(( $(date +%s) + 60 )) run || fail "deadline, no claim: $(tail -5 "$fx/err")"
-! grep -q '"action": "claim".*' <(tail -n +1 "$MOCK_SITE/requests.log" | grep -c claim | grep -qx 2 && echo ok) 2>/dev/null
+[[ $(cat "$MOCK_SITE/checked") == 141 ]] || fail "deadline: only receipt 141 should be checked"
+[[ $(grep -c '"action": "claim"' "$MOCK_SITE/requests.log") == 1 ]] || fail "deadline: unexpected claim count"
 [[ -e $MOCK_SITE/claim.json ]] || fail "deadline: a claim was taken with no time for its checks"
 
 # 10. GitHub takes the push but the answer is lost (and ls-remote fails too): the next attempt finds the landing on main
