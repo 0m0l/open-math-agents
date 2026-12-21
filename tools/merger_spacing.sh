@@ -197,6 +197,9 @@ api_merge_paced() {
   if declare -F api_merge_precheck >/dev/null; then
     api_merge_precheck || return $?
   fi
+  # 1200 s worker limit: the call (60 s) and the credit after it must fit
+  (( $(date +%s) - ${T0:-$(date +%s)} < 1080 )) || return 75
+  if declare -F api_merge_intent >/dev/null; then api_merge_intent || return 75; fi
   printf '%s\n' "$(( $(date +%s) + 70 ))" > "$clock" || return 75
   rm -f "$clock.ordinary"
   export -f gh 2>/dev/null || true

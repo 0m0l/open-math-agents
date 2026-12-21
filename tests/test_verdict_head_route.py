@@ -246,10 +246,14 @@ class HeadRouteTest(unittest.TestCase):
     def test_merge_api_switch(self):
         # .github/merger-api-merge: the merge API instead of git_merge.sh, never for a file main already has
         head = self.pull({"proofs/New.lean": SHORT})
-        def run(switch, on_main="", **kw):
+        rows = self.root / "rows"
+        rows.mkdir()
+        def run(switch, on_main="", head=head, **kw):
             env = {"OMA_WRITER_SPACING": "1", "ON_MAIN": on_main, "OMA_WRITER_CLOCK": str(self.root / "clock"),
-                   "OMA_MAIN_LOCK": str(self.root / "lock")}
+                   "OMA_MAIN_LOCK": str(self.root / "lock"), "OMA_ORDER_ROW": str(rows / "100.1"),
+                   "CREDIT_RETRY_FILE": str(self.root / "credit_retry.txt")}
             (self.root / "clock").write_text("0\n")
+            shutil.rmtree(rows / ".credit", ignore_errors=True)
             return self.verdict(head, "accepted", True, git_merge=MERGED_BY_GIT, tools=("merger_spacing.sh",), extra_env=env,
                                 ws_files={"base/.github/merger-api-merge": switch}, **kw)
         put = "-X PUT repos/example/test/pulls/7/merge"
@@ -257,9 +261,27 @@ class HeadRouteTest(unittest.TestCase):
         self.assertEqual(on["calls"].count(put), 1)
         self.assertNotIn("merged by git", on["out"])
         self.assertTrue(on["decision"].startswith("accepted\nproofs/New.lean\n"))
+        self.assertIn("-f commit_title=p (#7) -f commit_message=Merged by the merger.", on["calls"])
+        # what a later review needs to credit a merge whose answer was lost, written before the call
+        blob = subprocess.check_output(["git", "hash-object", "--stdin"], input=SHORT, text=True).strip()
+        self.assertEqual((rows / ".credit/100.1").read_text(), f"7\t{head}\tproofs/New.lean\t{blob}\n")
         dup = run("use 5 4102444800\n", on_main="1" * 40)
         self.assertNotIn(put, dup["calls"])
         self.assertIn("already on main", dup["reason"])
+        self.assertFalse((rows / ".credit/100.1").exists())
+        # a call that was sent and not confirmed decides nothing: no "merged first", no comment, reviewed again
+        lost = run("use 5 4102444800\n", refused=True, rc=1)
+        self.assertIn(put, lost["calls"])
+        self.assertEqual((lost["reason"], lost["decision"].count("rejected")), ("", 0))
+        self.assertNotIn("/comments -f body=", lost["calls"])
+        self.assertTrue((rows / ".credit/100.1").exists())
+        # GitHub merges a replaced proof three-way, which can land a text nobody checked: git only
+        old = self.pull({"proofs/Old.lean": SHORT})
+        held = run("use 5 4102444800\n", head=old, rc=1)
+        self.assertNotIn(put, held["calls"])
+        self.assertNotIn("/comments -f body=", held["calls"])
+        self.assertIn("merged by git", run("use 5 1600000000\n", head=old)["out"])
+        head = self.pull({"proofs/New.lean": SHORT})
         off = run("use 5 1600000000\n")
         self.assertNotIn(put, off["calls"])
         self.assertIn("merged by git", off["out"])

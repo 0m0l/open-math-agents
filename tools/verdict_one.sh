@@ -347,8 +347,9 @@ recover_late_credit() {
     (.commit.message | type == "string")' late-merge.json >/dev/null || return 1
   # GitHub can mark a second PR with the same head merged. Credit only this PR's own checked one-file push.
   jq -e --arg head "$head" --arg merge "$merge" --arg suffix " (#$PR)" --arg path "$path" --arg blob "$blob" '
-    .sha == $merge and .committer.login == "github-actions[bot]" and
-    (.parents | length == 2) and .parents[1].sha == $head and
+    .sha == $merge and
+    ((.committer.login == "github-actions[bot]" and (.parents | length == 2) and .parents[1].sha == $head) or
+     (.committer.login == "web-flow" and (.parents | length == 1) and .sha != $head)) and
     (.commit.message | split("\n")[0] | endswith($suffix)) and (.files | length == 1) and
     (.files[0] | .filename == $path and .sha == $blob and
       (.status == "added" or (.status == "modified" and (.filename | startswith("proofs/")))))' \
@@ -1695,11 +1696,31 @@ case "$VERDICT" in
       # one it was compared with. Only a definite answer counts: refused or unreadable, the review comes back later.
       API_MERGE=0
       if declare -F merger_api_merge_gap >/dev/null && merger_api_merge_gap >/dev/null; then API_MERGE=1; tick apimerge; fi
+      rm -f api-put.flag
+      # GitHub merges a replaced proof three-way: a head based on an older proof can land a text nobody checked.
+      if (( API_MERGE && ! ${EARLY_ON_MAIN:-0} )) && [[ $MODE == replace ]]; then
+        echo "held: a replaced proof is merged by git only, after the merge API trial"; exit 1
+      fi
+      api_merge_intent() {  # right before the call: as git_merge.sh remember_credit_intent, then the mark that it was sent
+        local blob mode
+        # git_merge.sh writes 100644 whatever the head says; the API keeps a symlink, and one longer than 4095 bytes
+        # makes every checkout of main fail. (An intake record does not carry the mode: dropped, its retry reads the head.)
+        mode=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree "$HEAD_SHA" -- "$FPATH" 2>/dev/null | cut -d' ' -f1) || mode=""
+        if [[ -z $mode ]] && (( ${INTAKE:-0} )); then intake_drop; return 1; fi
+        [[ -z $mode || $mode == 100* ]] || return 1
+        if [[ -n $credit_intent ]]; then
+          blob=$(git hash-object --no-filters checked.lean) && [[ $blob =~ ^[0-9a-f]{40}$ ]] &&
+            mkdir -p -- "${credit_intent%/*}" &&
+            printf '%s\t%s\t%s\t%s\n' "$PR" "$HEAD_SHA" "$FPATH" "$blob" > "$credit_intent.$$" &&
+            mv -f -- "$credit_intent.$$" "$credit_intent" || return 1
+        fi
+        : > api-put.flag
+      }
       api_merge_precheck() {
         local on="" err="" want="" try pause=${GH_GET_PAUSE:-2}
         [[ $MODE != replace ]] || want=$(git hash-object --no-filters old.lean 2>/dev/null) || return 75
         for try in 1 2 3 4 5 6; do
-          if on=$(gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .sha 2> api_precheck.err); then
+          if on=$(timeout -k 2 15 bash -c 'gh "$@"' _ api "repos/$REPO/contents/$FPATH?ref=main" --jq .sha 2> api_precheck.err); then
             if [[ $MODE == replace && $on == "$want" ]]; then return 0; fi
             if [[ $MODE == replace ]]; then echo "not shorter: $FPATH changed on main since it was compared"; return 75; fi
             echo "already on main ($FPATH)"; return 76
@@ -1753,6 +1774,13 @@ case "$VERDICT" in
         gh pr ready "$PR" --repo "$REPO" || true
       fi
       MERGE_API_TRIES=2
+      # As git_merge.sh: the pull request's title on one line, never the contributor's commit subject and body.
+      API_MSG=()
+      if (( API_MERGE )); then
+        API_TITLE=$(jq -r '.title // ""' pr.json | LC_ALL=C tr '\001-\037\177' ' ' | LC_ALL=C sed -E 's/ +/ /g; s/^ //; s/ $//')
+        API_MSG=(-f "commit_title=${API_TITLE:-$FPATH} (#$PR)")
+        (( ${#LAND_API_MSG[@]} )) || API_MSG+=(-f "commit_message=Merged by the merger.")
+      fi
       for (( TRY = 1; TRY <= MERGE_API_TRIES; TRY++ )); do
         if [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${OMA_ORDER_ROW:-} &&
               -e ${OMA_ORDER_ROW%/*}/.graphql-merge/${OMA_ORDER_ROW##*/} ]]; then
@@ -1766,7 +1794,7 @@ case "$VERDICT" in
                 # REST first (its answer carries the merge commit and it spares the small GraphQL budget); when it answers
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
         HTTP_RC=0; land_api_recheck
-        if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" "${LAND_API_MSG[@]}" 2>&1)"; then
+        if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" "${API_MSG[@]}" "${LAND_API_MSG[@]}" 2>&1)"; then
           [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
@@ -1806,6 +1834,9 @@ case "$VERDICT" in
       if [ "$GMRC" = 3 ] && [[ -e intake-head.flag ]]; then intake_drop; fi
       if [ "$GMRC" = 3 ]; then exit 1; fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
+      if (( API_MERGE )) && [[ $MERGED == 0 && -e api-put.flag ]]; then
+        echo "merge API: not confirmed merged; the pull request is read again at the next review"; exit 1
+      fi
       # A group push that GitHub answered with 503/429 or a transport error can still have landed, and the fallback then
       # finds the file on main and stops for a rule ("already on main", or "not shorter" for a replacement): 4,566 merged
       # pull requests were told "merged first" and left uncredited (25 Nov - 1 Dec). Recognise this pull request's OWN

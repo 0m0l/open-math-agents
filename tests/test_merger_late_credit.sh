@@ -81,6 +81,13 @@ for wrong in \
   jq "$wrong" commit > tmp; mv tmp commit
   worker 0; ensure_no_credit
 done
+# The merge API's own squash (.github/merger-api-merge): one parent, committed by GitHub, never the head itself.
+api_commit() { valid_commit; jq '.committer.login = "web-flow" | .parents |= .[:1]' commit > tmp; mv tmp commit; }
+api_commit; worker 0; [[ $(cat "$CREDIT_RETRY_FILE") == "$expected" ]]; rm -f -- "$CREDIT_RETRY_FILE"
+for wrong in '.committer.login = "github-actions[bot]"' '.committer.login = "someone"' '.commit.message = "p (#8)"' \
+  '.files[0].sha = .parents[0].sha' '.files += .files' '.parents += .parents'; do
+  api_commit; jq "$wrong" commit > tmp; mv tmp commit; worker 0; ensure_no_credit
+done
 valid_commit
 for wrong in '.merged = false' '.head.sha = .merge_commit_sha' '.base.ref = "other"' \
   '.number = 8'; do
