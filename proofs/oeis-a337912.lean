@@ -7,9 +7,9 @@ namespace OMA.P_oeis_a337912
 open OMA.S_oeis_a337912 Nat Finset
 open PowerSeries
 
-abbrev R := ZMod 16
+private abbrev R := ZMod 16
 
-abbrev PS := PowerSeries R
+private abbrev PS := PowerSeries R
 
 def u : PS :=
   mk fun m => if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0
@@ -18,7 +18,7 @@ lemma coeff_u (m : ℕ) :
     coeff m u = if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0 := by
   simp [u]
 
-noncomputable def A0 : PS :=
+def A0 : PS :=
   1 + 2 * X + 8 * u
 
 lemma A0_const : constantCoeff A0 = 1 := by
