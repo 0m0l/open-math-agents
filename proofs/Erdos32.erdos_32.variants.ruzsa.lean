@@ -19,7 +19,7 @@ gets its own modulus. -/
 lemma q50 (S : Finset ℕ) : ∀ T : Finset ℕ, S.card ≤ T.card →
     ∃ a : ℕ → ℕ, ∀ j ∈ S, ∃ p ∈ T, j % p = a p := by
   classical
-  induction S using induction_on with
+  induction S using Finset.induction_on with
   | empty => intro T _; exact ⟨fun _ => 0, by simp⟩
   | insert j S' hj ih =>
     intro T hT
@@ -41,7 +41,7 @@ lemma greedy (S : Finset ℕ) (T : Finset ℕ) (hT : ∀ p ∈ T, 0 < p) :
     ∃ a : ℕ → ℕ, ((S.filter (fun j => ∀ p ∈ T, j % p ≠ a p)).card : ℝ) ≤
       (∏ p ∈ T, (1 - 1 / (p : ℝ))) * S.card := by
   classical
-  induction T using induction_on with
+  induction T using Finset.induction_on with
   | empty => exact ⟨fun _ => 0, by simp⟩
   | insert q T' hq ih =>
     obtain ⟨a, ha⟩ := ih (fun p hp => hT p (mem_insert_of_mem hp))
