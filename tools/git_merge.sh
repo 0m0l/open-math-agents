@@ -1647,6 +1647,39 @@ writer_transport_group() (
   return "$rc"
 )
 
+# 21 Dec: a group push first asks GitHub which commits it already has (push.negotiate: a git-upload-pack read, the kind
+# GitHub throttles here). 16:55-23:00Z 15 group pushes hung to the 150 s limit and 53 finished reviews went back for a
+# new review, against 104 merged (20 Dec 18:00-23:20Z: none, 757 merged). The five that were traced all waited on that
+# question: no answer in 150 s (3), after 147 s, after 112 s. merge_alone no longer asks since 19 Dec; a small group
+# would then send the old trees and files of all its heads. But the answer is known: MAIN and every head were read live
+# on GitHub just before (confirm_paced_refs). A private repository holding only those commits gives it: the pack stays
+# the same and nothing is read from GitHub. An alternate head is left out (its objects are sent). A wrong answer cannot
+# land anything: GitHub refuses a pack with missing objects. Sets push_known, more git options for the push; on any doubt
+# it fails and the push asks GitHub as before. OMA_LOCAL_NEGOTIATE=0: always as before.
+known_commits() {
+  local stage="$PWD/gm-known.git" url request pr head rest
+  local -a known=("$MAIN")
+  push_known=()
+  [[ ${OMA_LOCAL_NEGOTIATE:-1} == 1 && $stage =~ ^/[A-Za-z0-9._/-]+$ ]] || return 1
+  # The push reaches the checkout's own URL through another name, so only the question, which git asks at the URL itself,
+  # is redirected. A checkout with a push URL of its own, or whose URL is already redirected, keeps the old way.
+  url=$($G config --get-all remote.origin.url) && [[ $url =~ ^https?://[A-Za-z0-9._:/-]+$ &&
+    $($G remote get-url --push --all origin 2>/dev/null) == "$url" ]] || return 1
+  ! $G config --get-all remote.origin.pushurl >/dev/null 2>&1 || return 1
+  for request in "${REQS[@]}"; do
+    [[ $request != *.alt ]] || continue
+    IFS=$'\t' read -r pr head rest < "$Q/req/$request" && [[ $head =~ ^[0-9a-f]{40}$ ]] || return 1
+    known+=("$head")
+  done
+  rm -rf -- "$stage"
+  git init -q --bare --template= "$stage" 2>/dev/null || return 1
+  # The commits only, as shallow: their trees and parents are not here, and answering does not read them.
+  printf '%s\n' "${known[@]}" > "$stage/shallow" &&
+    printf '%s\n' "${known[@]}" | GIT_NO_LAZY_FETCH=1 $G pack-objects -q --stdout 2>/dev/null |
+      git --git-dir="$stage" index-pack --stdin >/dev/null 2>&1 || return 1
+  push_known=(-c "remote.origin.pushurl=oma-main:" -c "url.$url.insteadOf=oma-main:" -c "url.file://$stage.insteadOf=$url")
+}
+
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
   local pooled_count=0 TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
@@ -1829,7 +1862,9 @@ lead() {
             fi
           fi
         fi
-        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
+        local -a push_known=()
+        if [[ -n $verified_main ]] && known_commits; then transfer_note+=" negotiate=local"; fi
+        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" "${push_known[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
         else
