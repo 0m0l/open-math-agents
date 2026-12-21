@@ -1,196 +1,175 @@
 import OMAStatements.S_mo_242430
 import Mathlib
 
+namespace OMA.P_mo_242430
 open OMA.S_mo_242430
 
-namespace OMA.P_mo_242430
+lemma intPow_eq (p : Int) : ∀ n, intPow p n = p ^ n
+  | 0 => by rw [intPow, pow_zero]
+  | n + 1 => by rw [intPow, intPow_eq p n, pow_succ]; ring
 
-theorem intPow_eq (p : Int) (n : Nat) : intPow p n = p ^ n := by
-  induction n with
-  | zero => simp [intPow]
-  | succ n ih => rw [intPow, ih, pow_succ']
+lemma eval1_polyAdd : ∀ (l₁ l₂ : List Int) (x : Int),
+    eval1 (polyAdd l₁ l₂) x = eval1 l₁ x + eval1 l₂ x
+  | [], l₂, x => by simp [polyAdd, eval1]
+  | a :: l, [], x => by simp [polyAdd, eval1]
+  | a :: l, b :: k, x => by
+    simp only [polyAdd, eval1, eval1_polyAdd l k x]; ring
 
-theorem eval1_polyAdd (P Q : List Int) (x : Int) :
-    eval1 (polyAdd P Q) x = eval1 P x + eval1 Q x := by
-  induction P generalizing Q with
-  | nil => simp [polyAdd, eval1]
-  | cons a ps ih =>
-    cases Q with
-    | nil => simp [polyAdd, eval1]
-    | cons b qs => simp only [polyAdd, eval1, ih]; ring
+lemma eval1_deriv_cons (c : Int) (cs : List Int) (x : Int) :
+    eval1 (deriv1 (c :: cs)) x = eval1 cs x + x * eval1 (deriv1 cs) x := by
+  simp only [deriv1, eval1_polyAdd, eval1]; ring
 
-theorem taylor (P : List Int) (x h : Int) :
-    ∃ q : Int, eval1 P (x + h) = eval1 P x + h * eval1 (deriv1 P) x + h * h * q := by
-  induction P with
-  | nil => exact ⟨0, by simp [eval1, deriv1]⟩
-  | cons c cs ih =>
-    obtain ⟨q, hq⟩ := ih
+lemma taylor : ∀ (l : List Int) (x h : Int),
+    ∃ q : Int, eval1 l (x + h) = eval1 l x + h * eval1 (deriv1 l) x + h * h * q
+  | [], x, h => ⟨0, by simp [eval1, deriv1]⟩
+  | c :: cs, x, h => by
+    obtain ⟨q, hq⟩ := taylor cs x h
     refine ⟨x * q + eval1 (deriv1 cs) x + h * q, ?_⟩
-    simp only [eval1, deriv1, eval1_polyAdd, hq]
-    ring
-
-theorem sub_dvd_eval1 (P : List Int) (a b : Int) : (a - b) ∣ eval1 P a - eval1 P b := by
-  induction P with
-  | nil => simp [eval1]
-  | cons c cs ih =>
+    rw [eval1_deriv_cons]
     simp only [eval1]
-    have : c + a * eval1 cs a - (c + b * eval1 cs b)
-        = a * (eval1 cs a - eval1 cs b) + (a - b) * eval1 cs b := by ring
-    rw [this]
-    exact dvd_add (dvd_mul_of_dvd_right ih _) (dvd_mul_right _ _)
+    rw [hq]; ring
 
-theorem sub_dvd_eval2 (P : List (List Int)) (a b x : Int) :
-    (a - b) ∣ eval2 P a x - eval2 P b x := by
-  induction P with
-  | nil => simp [eval2]
-  | cons p ps ih =>
-    simp only [eval2]
-    have : eval1 p a + x * eval2 ps a x - (eval1 p b + x * eval2 ps b x)
-        = (eval1 p a - eval1 p b) + x * (eval2 ps a x - eval2 ps b x) := by ring
-    rw [this]
-    exact dvd_add (sub_dvd_eval1 p a b) (dvd_mul_of_dvd_right ih _)
-
-theorem eval2_eq (P : List (List Int)) (a x : Int) : eval2 P a x = eval1 (specA P a) x := by
-  induction P with
-  | nil => simp [eval2, specA, eval1]
-  | cons p ps ih =>
-    simp only [eval2, specA, List.map_cons, eval1] at ih ⊢
-    rw [ih]
-
-def R (d : Int) (a b : Int) : Prop := d ∣ a - b
-
-theorem R_polyAdd (d : Int) (P P' : List Int) (hP : List.Forall₂ (R d) P P') :
-    ∀ Q Q' : List Int, List.Forall₂ (R d) Q Q' →
-      List.Forall₂ (R d) (polyAdd P Q) (polyAdd P' Q') := by
-  induction hP with
-  | nil => intro Q Q' hQ; simpa [polyAdd] using hQ
-  | @cons a b ps ps' hab hps ih =>
-    intro Q Q' hQ
-    cases hQ with
-    | nil => simp only [polyAdd]; exact List.Forall₂.cons hab hps
-    | @cons c c' qs qs' hcc hqs =>
-      simp only [polyAdd]
-      refine List.Forall₂.cons ?_ (ih qs qs' hqs)
-      unfold R at *
-      have : a + c - (b + c') = (a - b) + (c - c') := by ring
-      rw [this]; exact dvd_add hab hcc
-
-theorem R_deriv1 (d : Int) (P P' : List Int) (hP : List.Forall₂ (R d) P P') :
-    List.Forall₂ (R d) (deriv1 P) (deriv1 P') := by
-  induction hP with
-  | nil => simp [deriv1]
-  | @cons a b ps ps' hab hps ih =>
-    simp only [deriv1]
-    apply R_polyAdd d _ _ hps
-    exact List.Forall₂.cons (by unfold R; simp) ih
-
-theorem R_eval1 (d : Int) (P P' : List Int) (hP : List.Forall₂ (R d) P P') (x : Int) :
-    d ∣ eval1 P x - eval1 P' x := by
-  induction hP with
-  | nil => simp [eval1]
-  | @cons a b ps ps' hab hps ih =>
+lemma eval_sub_dvd : ∀ (l : List Int) (x y : Int), (x - y) ∣ eval1 l x - eval1 l y
+  | [], x, y => by simp [eval1]
+  | c :: cs, x, y => by
     simp only [eval1]
-    unfold R at hab
-    have : a + x * eval1 ps x - (b + x * eval1 ps' x)
-        = (a - b) + x * (eval1 ps x - eval1 ps' x) := by ring
-    rw [this]; exact dvd_add hab (dvd_mul_of_dvd_right ih _)
+    obtain ⟨t, ht⟩ := eval_sub_dvd cs x y
+    exact ⟨eval1 cs y + x * t, by rw [show c + x * eval1 cs x - (c + y * eval1 cs y)
+      = x * (eval1 cs x - eval1 cs y) + (x - y) * eval1 cs y by ring, ht]; ring⟩
 
-theorem R_specA (P : List (List Int)) (a b : Int) :
-    List.Forall₂ (R (a - b)) (specA P a) (specA P b) := by
-  induction P with
-  | nil => simp [specA]
-  | cons p ps ih =>
-    simp only [specA, List.map_cons] at ih ⊢
-    exact List.Forall₂.cons (sub_dvd_eval1 p a b) ih
+def Cong (m : Int) (l₁ l₂ : List Int) : Prop := List.Forall₂ (fun a b => m ∣ a - b) l₁ l₂
+
+lemma cong_eval (m : Int) : ∀ (l₁ l₂ : List Int), Cong m l₁ l₂ → ∀ x, m ∣ eval1 l₁ x - eval1 l₂ x
+  | [], [], _, x => by simp [eval1]
+  | a :: l, b :: k, h, x => by
+    cases h with
+    | cons hab hlk =>
+      simp only [eval1]
+      have := cong_eval m l k hlk x
+      rw [show a + x * eval1 l x - (b + x * eval1 k x) = (a - b) + x * (eval1 l x - eval1 k x) by ring]
+      exact dvd_add hab (dvd_mul_of_dvd_right this x)
+  | [], _ :: _, h, _ => by cases h
+  | _ :: _, [], h, _ => by cases h
+
+lemma cong_polyAdd (m : Int) : ∀ (l₁ l₂ k₁ k₂ : List Int), Cong m l₁ l₂ → Cong m k₁ k₂ →
+    Cong m (polyAdd l₁ k₁) (polyAdd l₂ k₂)
+  | [], [], k₁, k₂, _, hk => by simpa [polyAdd] using hk
+  | a :: l, b :: k, [], [], hl, _ => by simpa [polyAdd] using hl
+  | a :: l, b :: k, c :: k₁, d :: k₂, hl, hk => by
+    cases hl with
+    | cons hab hlk =>
+      cases hk with
+      | cons hcd hk' =>
+        simp only [polyAdd]
+        refine List.Forall₂.cons ?_ (cong_polyAdd m l k k₁ k₂ hlk hk')
+        rw [show a + c - (b + d) = (a - b) + (c - d) by ring]
+        exact dvd_add hab hcd
+  | [], _ :: _, _, _, h, _ => by cases h
+  | _ :: _, [], _, _, h, _ => by cases h
+  | _ :: _, _ :: _, [], _ :: _, _, h => by cases h
+  | _ :: _, _ :: _, _ :: _, [], _, h => by cases h
+
+lemma cong_deriv (m : Int) : ∀ (l₁ l₂ : List Int), Cong m l₁ l₂ → Cong m (deriv1 l₁) (deriv1 l₂)
+  | [], [], _ => List.Forall₂.nil
+  | a :: l, b :: k, h => by
+    cases h with
+    | cons _ hlk =>
+      simp only [deriv1]
+      exact cong_polyAdd m _ _ _ _ hlk (List.Forall₂.cons (by simp) (cong_deriv m l k hlk))
+  | [], _ :: _, h => by cases h
+  | _ :: _, [], h => by cases h
+
+lemma cong_specA (m a a' : Int) (hm : m ∣ a' - a) : ∀ P : List (List Int), Cong m (specA P a') (specA P a)
+  | [] => List.Forall₂.nil
+  | p :: P => by
+    simp only [specA, List.map_cons]
+    exact List.Forall₂.cons (dvd_trans hm (eval_sub_dvd p a' a)) (cong_specA m a a' hm P)
+
+lemma eval2_eq : ∀ (P : List (List Int)) (a x : Int), eval2 P a x = eval1 (specA P a) x
+  | [], a, x => by simp [eval2, eval1, specA]
+  | p :: P, a, x => by
+    simp only [eval2, specA, List.map_cons, eval1]
+    rw [eval2_eq P a x]; rfl
 
 end OMA.P_mo_242430
 
-open OMA.P_mo_242430 in
+open OMA.S_mo_242430 OMA.P_mo_242430 in
+/-- List-polynomial Taylor expansion, coefficientwise congruence propagation through deriv1/specA, and the Newton step x' = x - p^(e+1+k) m w with a coprimality cancellation for uniqueness. -/
 theorem OMA.solution : type_of% @OMA.S_mo_242430.main := by
-  refine ⟨fun P x h => taylor P x h, ?_, ?_⟩
-  · intro P p a₀ x₀ u w e hp hP0 hD hu a' ha
-    simp only [intPow_eq] at *
-    set S := specA P a' with hS
-    have hE : ∀ x, eval2 P a' x = eval1 S x := fun x => eval2_eq P a' x
-    -- derivative key fact
-    have K : ∀ x : Int, p ^ (e + 1) ∣ (x - x₀) →
-        ∃ u' s : Int, eval1 (deriv1 S) x = p ^ e * u' ∧ w * u' - 1 = p * s := by
-      intro x hx
-      have h1 : p ^ (e + 1) ∣ eval1 (deriv1 S) x - eval1 (deriv1 S) x₀ :=
-        dvd_trans hx (sub_dvd_eval1 _ x x₀)
-      have h2 : p ^ (e + 1) ∣ eval1 (deriv1 S) x₀ - eval1 (deriv1 (specA P a₀)) x₀ := by
-        refine dvd_trans (pow_dvd_pow p (by omega : e + 1 ≤ 2 * e + 1)) (dvd_trans ha ?_)
-        exact R_eval1 _ _ _ (R_deriv1 _ _ _ (R_specA P a' a₀)) x₀
-      obtain ⟨m, hm⟩ := dvd_add h1 h2
-      obtain ⟨s, hs⟩ := hu
-      refine ⟨u + p * m, s + w * m, ?_, ?_⟩
-      · rw [hD] at hm
-        have : eval1 (deriv1 S) x = p ^ e * u + p ^ (e + 1) * m := by linear_combination hm
-        rw [this]; ring
-      · linear_combination hs
+  refine ⟨taylor, ?_, ?_⟩
+  · intro P p a₀ x₀ u w e hp hP0 hD huw a' ha'
+    simp only [intPow_eq] at hD ha' ⊢
+    obtain ⟨s, hs⟩ := huw
+    set Q := specA P a' with hQ
+    have hp0 : p ≠ 0 := by omega
+    -- derivative at a', near x₀
+    have hder : ∀ y, p ^ (e + 1) ∣ (y - x₀) → ∃ r, eval1 (deriv1 Q) y = p ^ e * u + p ^ (e + 1) * r := by
+      intro y hy
+      have h1 : p ^ (e + 1) ∣ eval1 (deriv1 Q) y - eval1 (deriv1 Q) x₀ :=
+        dvd_trans hy (eval_sub_dvd _ y x₀)
+      have h2 : p ^ (e + 1) ∣ eval1 (deriv1 Q) x₀ - eval1 (deriv1 (specA P a₀)) x₀ := by
+        apply cong_eval
+        apply cong_deriv
+        apply cong_specA
+        exact dvd_trans (pow_dvd_pow p (by omega)) ha'
+      obtain ⟨r, hr⟩ := dvd_add h1 h2
+      refine ⟨r, ?_⟩
+      rw [← hD]; linarith
+    have hfx : ∀ x, eval2 P a' x = eval1 Q x := fun x => eval2_eq P a' x
     have step : ∀ k : Nat, ∀ x : Int,
-        p ^ (e + 1) ∣ (x - x₀) →
-        p ^ (2 * e + 1 + k) ∣ eval2 P a' x →
-        ∃ x' : Int,
-          p ^ (e + 1 + k) ∣ (x' - x) ∧
-          p ^ (2 * e + 1 + (k + 1)) ∣ eval2 P a' x' := by
+        p ^ (e + 1) ∣ (x - x₀) → p ^ (2 * e + 1 + k) ∣ eval2 P a' x →
+        ∃ x' : Int, p ^ (e + 1 + k) ∣ (x' - x) ∧ p ^ (2 * e + 1 + (k + 1)) ∣ eval2 P a' x' := by
       intro k x hx hPx
-      rw [hE] at hPx
+      rw [hfx] at hPx
       obtain ⟨m, hm⟩ := hPx
-      obtain ⟨u', s, hu', hs⟩ := K x hx
-      set t := -m * w with ht
-      obtain ⟨q, hq⟩ := taylor S x (t * p ^ (e + 1 + k))
-      refine ⟨x + t * p ^ (e + 1 + k), ⟨t, by ring⟩, ?_⟩
-      rw [hE]
-      refine ⟨-m * s + t ^ 2 * p ^ k * q, ?_⟩
-      rw [hq, hm, hu', ht]
-      linear_combination (-(p ^ (2 * e + 1 + k) * m)) * hs
+      obtain ⟨r, hr⟩ := hder x hx
+      obtain ⟨q, hq⟩ := taylor Q x (p ^ (e + 1 + k) * (-m * w))
+      refine ⟨x + p ^ (e + 1 + k) * (-m * w), ⟨-m * w, by ring⟩, ?_⟩
+      rw [hfx, hq, hm, hr]
+      refine ⟨-m * s + (-m * w) * r + p ^ k * (-m * w) * (-m * w) * q, ?_⟩
+      linear_combination (-(p ^ (2 * e + 1 + k)) * m) * hs
     refine ⟨step, ?_, ?_⟩
     · intro k
       induction k with
       | zero =>
         refine ⟨x₀, by simp, ?_⟩
-        have := dvd_trans ha (sub_dvd_eval2 P a' a₀ x₀)
-        rw [hP0, sub_zero] at this
-        simpa using this
+        rw [hfx, add_zero]
+        have := cong_eval _ _ _ (cong_specA (p ^ (2 * e + 1)) a₀ a' ha' P) x₀
+        have h2 : eval1 (specA P a₀) x₀ = 0 := by rw [← eval2_eq]; exact hP0
+        rw [h2, sub_zero] at this
+        exact this
       | succ k ih =>
         obtain ⟨x, hx, hPx⟩ := ih
         obtain ⟨x', hx', hPx'⟩ := step k x hx hPx
-        refine ⟨x', ?_, by simpa [Nat.add_assoc] using hPx'⟩
-        have : x' - x₀ = (x' - x) + (x - x₀) := by ring
-        rw [this]
-        exact dvd_add (dvd_trans (pow_dvd_pow p (by omega)) hx') hx
+        refine ⟨x', ?_, hPx'⟩
+        have : p ^ (e + 1) ∣ x' - x := dvd_trans (pow_dvd_pow p (by omega)) hx'
+        rw [show x' - x₀ = (x' - x) + (x - x₀) by ring]
+        exact dvd_add this hx
     · intro k x y hx hy hPx hPy
-      rw [hE] at hPx hPy
-      obtain ⟨u', s, hu', hs⟩ := K y hy
-      obtain ⟨q, hq⟩ := taylor S y (x - y)
-      have hxy : p ^ (e + 1) ∣ x - y := by
-        have : x - y = (x - x₀) - (y - x₀) := by ring
-        rw [this]; exact dvd_sub hx hy
-      obtain ⟨d, hd⟩ := hxy
-      have hdiff : p ^ (2 * e + 1 + k) ∣ eval1 S x - eval1 S y := dvd_sub hPx hPy
-      have hx' : y + (x - y) = x := by ring
-      rw [hx'] at hq
-      set v := u' + p * d * q with hv
-      have hexp : eval1 S x - eval1 S y = p ^ e * ((x - y) * v) := by
-        rw [hq, hu', hv]
-        have : (x - y) * (x - y) * q = (x - y) * (p ^ (e + 1) * d) * q := by rw [← hd]
-        rw [this]; ring
-      rw [hexp] at hdiff
-      have hpow : p ^ (2 * e + 1 + k) = p ^ e * p ^ (e + 1 + k) := by
-        rw [← pow_add]; congr 1; omega
-      rw [hpow] at hdiff
-      have hpe : p ^ e ≠ 0 := pow_ne_zero _ (by omega)
-      have h3 := (mul_dvd_mul_iff_left hpe).mp hdiff
-      have hcop : IsCoprime p v := ⟨-(s + w * d * q), w, by rw [hv]; linear_combination hs⟩
-      exact (hcop.pow_left).dvd_of_dvd_mul_right h3
+      rw [hfx] at hPx hPy
+      obtain ⟨d1, hd1⟩ : p ^ (e + 1) ∣ x - y := by
+        rw [show x - y = (x - x₀) - (y - x₀) by ring]; exact dvd_sub hx hy
+      obtain ⟨r, hr⟩ := hder y hy
+      obtain ⟨q, hq⟩ := taylor Q y (x - y)
+      rw [show y + (x - y) = x by ring] at hq
+      have heq : eval1 Q x - eval1 Q y = p ^ (2 * e + 1) * (d1 * (u + p * r + p * d1 * q)) := by
+        rw [hq, hr, hd1]; ring
+      have hdiff := dvd_sub hPx hPy
+      rw [heq, pow_add p (2 * e + 1) k] at hdiff
+      have hk : p ^ k ∣ d1 * (u + p * r + p * d1 * q) :=
+        (mul_dvd_mul_iff_left (pow_ne_zero _ hp0)).mp hdiff
+      have hcop : IsCoprime p (u + p * r + p * d1 * q) :=
+        ⟨-(s + (r + d1 * q) * w), w, by linear_combination hs⟩
+      have hk' : p ^ k ∣ d1 := (hcop.pow_left).dvd_of_dvd_mul_right hk
+      rw [hd1, pow_add]
+      exact mul_dvd_mul_left _ hk'
   · refine ⟨by decide, by decide, by decide, by decide, ?_⟩
     intro x h
-    simp only [eval2, sqCoverPoly, eval1, intPow] at h
-    have h8 : ((( -5 + x * (0 + x * (1 + x * 0)) : Int)) : ZMod 8) = 0 := by
-      rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
-      simpa using h
-    push_cast at h8
-    generalize (x : ZMod 8) = y at h8
-    revert y h8
-    decide
+    simp only [sqCoverPoly, eval2, eval1, intPow] at h
+    have e1 : x * (0 + x * (1 + 5 * 0 + x * 0)) = x * x := by ring
+    have h8 : x * x % 8 = 0 ∨ x * x % 8 = 1 ∨ x * x % 8 = 4 := by
+      have : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨ x % 8 = 6 ∨
+        x % 8 = 7 := by omega
+      rcases this with h | h | h | h | h | h | h | h <;> simp [Int.mul_emod, h]
+    rw [e1] at h
+    omega

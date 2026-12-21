@@ -169,15 +169,31 @@ sandboxed() {
   args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
   bwrap "${args[@]}" "$@"
 }
+# lint_base: the upstream main commit the check's lint compares with (tools/lint.py OMA_LINT_BASE: a new twin,
+# reduction or step proof of a target already proved there is refused, as the merger does). Fetched outside the
+# sandbox (no network inside), at most 20 s, one attempt an hour; OMA_LINT_BASE set by the caller wins; a test's OMA_CHECK stub fetches
+# nothing. Empty when unreadable: lint then skips those rules.
+lint_base() {
+  if [[ -n ${OMA_LINT_BASE+x} ]]; then printf '%s' "$OMA_LINT_BASE"; return 0; fi
+  [ -z "${OMA_CHECK:-}" ] || return 0
+  # one attempt an hour at most, counted before the fetch: a refused or timed-out read must not be retried by every check
+  # while GitHub throttles this repository. An older base only misses recent proofs, which the door and the merger refuse.
+  if [[ -z $(find "$STATE/lint-main.at" -mmin -60 2>/dev/null) ]] && touch "$STATE/lint-main.at" 2>/dev/null; then
+    timeout -k 5 20 git fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" \
+      "+refs/heads/main:refs/oma/lint-main" 2>/dev/null || true
+  fi
+  git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null || true
+}
 # run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
 run_check() {
   local file=$1 verdict=$2 out rc=0
+  local lb; lb=$(lint_base)
   if ! sandbox_ok; then
-    OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
+    OMA_LINT_BASE="$lb" OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
     return 0
   fi
   out="$(mktemp -d "${TMPDIR:-/tmp}/oma-check.XXXXXX")" || die "mktemp failed"
-  sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
+  OMA_LINT_BASE="$lb" sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
   rm -f -- "$verdict"
   if [[ -f $out/verdict.json && ! -L $out/verdict.json ]]; then cp -- "$out/verdict.json" "$verdict"; fi
   rm -rf -- "$out"

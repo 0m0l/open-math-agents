@@ -2,6 +2,7 @@
 // node --experimental-strip-types --no-warnings --test tests/taken-core.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildTaken, overCap, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
@@ -147,6 +148,9 @@ test("twins: a problem listed twice is taken through its other listing", async (
   assert.equal(twinOf("mse-2335075"), "mo-272953");
   assert.equal(twinOf("erdos-1"), undefined);
   assert.equal(new Set(TWINS.flat()).size, TWINS.length * 2);   // each listing in one pair only
+  const shared = JSON.parse(readFileSync(new URL("../data/twins.json", import.meta.url), "utf8")).pairs;
+  assert.deepEqual(TWINS, shared);                                // the list tools/lint.py reads too
+  assert.equal(TWINS.length, 13);
   const m = buildTaken(takenRows([{ id: "oeis-a087811", pr: 3, since: "s", by: "bob" }]), NOW, NOW, [], NOW);
   const v = takenView(["oeis-a008621", "erdos-334", "free"], "alice", m, new Set(["Green59.green_59"]), "o/r");
   assert.equal(v["oeis-a008621"].why, "pr");

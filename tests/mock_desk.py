@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A stand-in for the site, for testing tools/oma.sh. Logs every request to $MOCK_LOG (one JSON per line)."""
-import json, os, sys, urllib.parse
+import json, os, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 LOG = os.environ["MOCK_LOG"]
@@ -173,4 +173,6 @@ class H(BaseHTTPRequestHandler):
     do_GET = handle_any
     do_POST = handle_any
 
-HTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()
