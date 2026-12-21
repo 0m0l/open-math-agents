@@ -422,6 +422,7 @@ map18() {  # $1 ws, $2 out, $3 queue: build_open_paths for a site claim (the pat
 # carry the clock and the observed call out of command substitutions (notably merge-base).
 timed_map18() (
   local clock18=$2.clock calls18=$2.calls start18
+  unset BATCH_MAP_LS_SECONDS BATCH_HEADS_SHARE_FETCH_SECONDS  # exercise the default caps
   : > "$calls18"
   start18=$(date +%s)
   date() {
