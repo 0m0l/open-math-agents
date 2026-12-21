@@ -101,13 +101,13 @@ theorem OMA.solution : OMA.R_mo_442655_R1_H2_R1.H2 := by
     have hsub : (W * W.map star) *ᵥ v - v = 0 := by
       simpa [sub_mulVec, one_mulVec] using hv_eq
     exact sub_eq_zero.mp hsub
-  let x : Fin n → ℂ := if W *ᵥ star v = v then I • v else v - W *ᵥ star v
+  let x : Fin n → ℂ := if W *ᵥ star v = v then Complex.I • v else v - W *ᵥ star v
   have hx_ne : x ≠ 0 := by
     dsimp [x]
     split_ifs with h
     · intro h0
       apply hv_ne
-      have hI : I ≠ 0 := I_ne_zero
+      have hI : Complex.I ≠ 0 := Complex.I_ne_zero
       ext i
       have hi := congrFun h0 i
       simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hi
