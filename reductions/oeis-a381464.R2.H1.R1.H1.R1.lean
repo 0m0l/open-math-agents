@@ -18,8 +18,8 @@ This file discharges the ENTIRE elementary arithmetic descent in pure `ℤ`:
      quartic as `(m - u') * (m^3 + m^2*u' + 3*m*u'^2 - u'^3) = 1`, whose only integer solutions
      have `m = 0` or `u' = 0`, contradicting `2 ≤ q`.
 
-This reduces `oeis-a381464.R2.H1.R1.H1` cleanly to two orthogonal, unconditionally true
-algebraic number theory theorems in `ℤ[u]` (expressed purely via integer coordinates):
+The reduction leaves two algebraic number theory hypotheses in `ℤ[u]`,
+expressed here via integer coordinates:
 - `H1` (PID square-up-to-unit factorization): `(q + 1) * u^2 - q = e * γ^2` for a unit `e ∈ ℤ[u]ˣ`.
 - `H2` (Unit group modulo squares): every unit `e ∈ ℤ[u]ˣ` lies in `{±1, ±u} * (ℤ[u]ˣ)^2`.
 -/
@@ -102,31 +102,28 @@ private theorem no_sol_plus_one {A B C q : ℤ} (hq : 2 ≤ q)
     have hz0 : z = 0 := by
       have : z ^ 2 = 0 := by rw [← hxy, hx0']; ring
       exact sq_eq_zero_iff.mp this
-    have hc0 : c = 0 := hz0
     have ha0 : a = 0 := by omega
-    have hy1 : b ^ 2 = 1 := by
-      have : y ^ 2 = 1 := by
-        rw [hx0', hz0] at hsum
-        linarith
-      exact this
-    have hq0 : q + 1 = 1 := by
-      rw [ha0, hc0] at ha3
+    have hy1 : y ^ 2 = 1 := by
+      rw [hx0', hz0] at hsum
       linarith
+    have hq0 : q + 1 = 1 := by
+      simpa [ha0, hz0, hy1] using ha3
     omega
   have hyne : y ≠ 0 := by
     intro hy0'
     have hz0 : z = 0 := by
       have : z ^ 2 = 0 := by rw [← hxy, hy0']; ring
       exact sq_eq_zero_iff.mp this
-    have hc0 : c = 0 := hz0
-    have hb0 : b = 0 := hy0'
     have hq0 : q + 1 = 0 := by
-      rw [hb0, hc0] at ha3
-      linarith
+      simpa [hy0', hz0] using ha3
     omega
   have hxpos : 0 < x := lt_of_le_of_ne hx0 (Ne.symm hxne)
   have hnypos : 0 < -y := by
-    nlinarith [sq_nonneg z]
+    by_contra! h
+    have hn : -y < 0 := lt_of_le_of_ne h (by omega)
+    have hbad : x * (-y) < 0 := mul_neg_of_pos_of_neg hxpos hn
+    rw [hxy] at hbad
+    exact (not_lt_of_ge (sq_nonneg z)) hbad
   have hcop : Nat.Coprime x.natAbs (-y).natAbs := by
     rw [Nat.coprime_iff_gcd_eq_one]
     by_contra hne1
@@ -153,7 +150,7 @@ private theorem no_sol_plus_one {A B C q : ℤ} (hq : 2 ≤ q)
     (gcd_isUnit_iff_isRelPrime.mpr (Nat.coprime_iff_isRelPrime.mp hcop)) hnat_mul
   obtain ⟨n, hn⟩ := exists_eq_pow_of_mul_eq_pow
     (gcd_isUnit_iff_isRelPrime.mpr (Nat.coprime_iff_isRelPrime.mp hcop.symm))
-    (by rwa [mul_comm])
+    (show (-y).natAbs * x.natAbs = z.natAbs ^ 2 from by simpa only [mul_comm] using hnat_mul)
   have hx_eq : x = (m : ℤ) ^ 2 := by
     rw [← Int.natAbs_of_nonneg hx0, hm]
     push_cast
@@ -229,7 +226,7 @@ private theorem no_sol_minus_one {A B C q : ℤ}
   have hxy : x * y = -(z ^ 2) := by
     have : 2 * (x * y + z ^ 2) = 0 := by
       simp only [x, y, z]
-      linear_combination -h2
+      linear_combination h2
     omega
   have hsum : x ^ 2 + y ^ 2 + 4 * y * z + 2 * z ^ 2 = -1 := by
     simp only [x, y, z]
@@ -280,9 +277,10 @@ private theorem no_sol_minus_one {A B C q : ℤ}
         rw [Int.mul_emod, h2y]
         simp
       omega
-    obtain ⟨kx, rfl⟩ : ∃ kx : ℤ, x = 2 * kx + 1 := ⟨x / 2, by omega⟩
-    obtain ⟨ky, rfl⟩ : ∃ ky : ℤ, y = 2 * ky + 1 := ⟨y / 2, by omega⟩
-    obtain ⟨kz, rfl⟩ : ∃ kz : ℤ, z = 2 * kz + 1 := ⟨z / 2, by omega⟩
+    obtain ⟨kx, hx_eq⟩ : ∃ kx : ℤ, x = 2 * kx + 1 := ⟨x / 2, by omega⟩
+    obtain ⟨ky, hy_eq⟩ : ∃ ky : ℤ, y = 2 * ky + 1 := ⟨y / 2, by omega⟩
+    obtain ⟨kz, hz_eq⟩ : ∃ kz : ℤ, z = 2 * kz + 1 := ⟨z / 2, by omega⟩
+    rw [hx_eq, hy_eq, hz_eq] at hsum
     have h4 : ((2 * kx + 1) ^ 2 + (2 * ky + 1) ^ 2 + 4 * (2 * ky + 1) * (2 * kz + 1) +
         2 * (2 * kz + 1) ^ 2) % 4 = 0 := by
       have : (2 * kx + 1) ^ 2 + (2 * ky + 1) ^ 2 + 4 * (2 * ky + 1) * (2 * kz + 1) +
@@ -290,7 +288,7 @@ private theorem no_sol_minus_one {A B C q : ℤ}
           4 * (kx ^ 2 + kx + ky ^ 2 + ky + (2 * ky + 1) * (2 * kz + 1) +
             2 * kz ^ 2 + 2 * kz + 1) := by ring
       rw [this]
-      exact Int.mul_emod_left 4 _
+      exact Int.mul_emod_right 4 _
     rw [hsum] at h4
     omega
 
