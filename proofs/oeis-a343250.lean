@@ -211,7 +211,7 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     have hd_gcd : ((choose n j : ℚ) / (n : ℚ)).den ∣ Nat.gcd n j :=
       den_choose_div_dvd_gcd hn hj.1.1
     have hd_n : ((choose n j : ℚ) / (n : ℚ)).den ∣ n :=
-      dvd_trans hd_gcd (gcd_dvd_left n j)
+      dvd_trans hd_gcd (Nat.gcd_dvd_left n j)
     have hd_j : ((choose n j : ℚ) / (n : ℚ)).den ∣ j :=
       dvd_trans hd_gcd (Nat.gcd_dvd_right n j)
     have hcop_p : Coprime ((choose n j : ℚ) / (n : ℚ)).den (p ^ (n.factorization p)) := by
