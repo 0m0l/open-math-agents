@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_397935
 
-namespace OMA.S_mo_397935
+-- Credit: @mushfique-dgist (#84715)
+-- Source: https://mathoverflow.net/questions/397935
+
+open OMA.S_mo_397935
 
 open scoped NNReal ENNReal
 open Metric Set
@@ -21,11 +24,7 @@ private lemma site_sep {n : ℕ} {t : ℝ} (ht : 0 < t) {a b : Grid n t} (hne : 
   change 1 / t ≤ |(a i).val / t - (b i).val / t|
   rw [← sub_div, abs_div, abs_of_pos ht]
   apply (div_le_div_iff_of_pos_right ht).2
-  rcases lt_or_gt_of_ne (show (a i).val ≠ (b i).val from fun h ↦ hi (Fin.ext h)) with h | h
-  · have h' : ((a i).val : ℝ) + 1 ≤ (b i).val := by exact_mod_cast h
-    exact le_trans (by linarith : (1 : ℝ) ≤ -((a i).val - ((b i).val : ℝ))) (neg_le_abs _)
-  · have h' : ((b i).val : ℝ) + 1 ≤ (a i).val := by exact_mod_cast h
-    exact le_trans (by linarith : (1 : ℝ) ≤ (a i).val - ((b i).val : ℝ)) (le_abs_self _)
+  exact Nat.pairwise_one_le_dist (show (a i).val ≠ (b i).val from mt Fin.ext hi)
 
 section Bumps
 
@@ -63,12 +62,8 @@ private lemma bump_holder {t α : ℝ} (ht : 0 ≤ t) (hα : 0 < α) (hα' : α 
       refine (abs_max_sub_max_le_abs _ _ _).trans ?_
       have hp := (lipschitz_infDist_pt S).dist_le_mul x y
       simp only [NNReal.coe_one, one_mul, Real.dist_eq] at hp
-      calc
-        |(1 - t * infDist x S) - (1 - t * infDist y S)| =
-            t * |infDist x S - infDist y S| := by
-              rw [show (1 - t * infDist x S) - (1 - t * infDist y S) =
-                -(t * (infDist x S - infDist y S)) by ring, abs_neg, abs_mul, abs_of_nonneg ht]
-        _ ≤ _ := mul_le_mul_of_nonneg_left hp ht
+      rw [sub_sub_sub_cancel_left, ← mul_sub, abs_mul, abs_of_nonneg ht, abs_sub_comm]
+      exact mul_le_mul_of_nonneg_left hp ht
     · simpa [bump, hS] using hnon
   · refine le_trans ?_ (Real.one_le_rpow (le_of_not_ge hsmall) hα.le)
     have hx := bump_bounds ht S x
@@ -96,11 +91,8 @@ private lemma bump_sample {I : Type*} {t : ℝ} (ht : 0 < t) (z : I → X)
 
 end Bumps
 
-private theorem lower_bound (n m : ℕ) (α L r : ℝ) (hα : 0 < α) (hα' : α ≤ 1)
-    (hL : 0 < L) (ε : ℝ≥0) (hε : 0 < ε) (hr : 3 * (ε : ℝ) ≤ r)
-    (hsize : 6 * (ε : ℝ) ≤ L) :
-    (2 : ℕ∞) ^ (m * (⌊(L / (6 * (ε : ℝ))) ^ α⁻¹⌋₊ + 1) ^ n) ≤
-      externalCoveringNumber ε (holderBall n m α L r) := by
+theorem OMA.solution : type_of% @OMA.S_mo_397935.main := by
+  intro n m _ _ α L r hα hα' hL _ ε hε hr hsize
   classical
   have he : 0 < (ε : ℝ) := hε
   let A : ℝ := 3 * ε
@@ -111,7 +103,7 @@ private theorem lower_bound (n m : ℕ) (α L r : ℝ) (hα : 0 < α) (hα' : α
     dsimp [A, t]
     rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ hα.ne', Real.rpow_one]
     field_simp
-    <;> ring
+    ring
   let Code := Fin m × Grid n t → Bool
   let active (b : Code) (j : Fin m) : Set (Cube n) :=
     site ht '' {i | b (j, i) = true}
@@ -165,11 +157,5 @@ private theorem lower_bound (n m : ℕ) (α L r : ℝ) (hα : 0 < α) (hα' : α
       simp [Code, Grid, ENat.card_eq_coe_fintype_card]
     _ ≤ (Set.range F).encard := hinj.encard_range
     _ ≤ packingNumber (2 * ε) (holderBall n m α L r) :=
-      le_iSup_of_le (Set.range F) <| le_iSup_of_le hsub <| le_iSup_of_le hseparated le_rfl
+      hseparated.encard_le_packingNumber hsub
     _ ≤ _ := packingNumber_two_mul_le_externalCoveringNumber _ _
-
-end OMA.S_mo_397935
-
-theorem OMA.solution : type_of% @OMA.S_mo_397935.main := by
-  intro n m _ _ α L r hα hα' hL _ ε hε hr hsize
-  exact OMA.S_mo_397935.lower_bound n m α L r hα hα' hL ε hε hr hsize
