@@ -291,7 +291,62 @@ jobs:
           # Actions string comparisons ignore case. Only the literal main branch qualifies.
           [[ $GITHUB_BASE_REF == main ]] || exit 0
           git init -q --bare
-          timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA" || {
+            status=$?
+            [[ $status == 124 && $COUNT == 1 ]] || exit "$status"
+            # Proposal timeout only. Compare complete directory listings at each level
+            # so a change anywhere else keeps the tests. No token, checkout or retries.
+            timeout 15 python3 -I - <<'PY' || exit 1
+          import json, os, re, urllib.request
+
+          env = os.environ
+          oid = re.compile('[0-9a-f]{40}')
+
+          def get(kind, sha):
+              if not oid.fullmatch(sha):
+                  raise SystemExit(1)
+              url = f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/git/{kind}/{sha}"
+              with urllib.request.urlopen(url, timeout=5) as response:
+                  if response.status != 200:
+                      raise SystemExit(1)
+                  data = json.load(response)
+              if data['sha'] != sha:
+                  raise SystemExit(1)
+              return data
+
+          def entries(sha):
+              data = get('trees', sha)
+              if data['truncated'] is not False or not isinstance(data['tree'], list):
+                  raise SystemExit(1)
+              result = {}
+              for entry in data['tree']:
+                  name = entry['path']
+                  if not name or name in result or '/' in name or '\ufffd' in name or not oid.fullmatch(entry['sha']):
+                      raise SystemExit(1)
+                  result[name] = (entry['mode'], entry['type'], entry['sha'])
+              return result
+
+          merge = get('commits', env['GITHUB_SHA'])
+          if [p['sha'] for p in merge['parents']] != [env['BASE'], env['PR_HEAD']]:
+              raise SystemExit(1)
+          old = get('commits', env['BASE'])['tree']['sha']
+          new = merge['tree']['sha']
+          for folder in ('content', 'proposals'):
+              before, after = entries(old), entries(new)
+              left, right = before.pop(folder), after.pop(folder)
+              if before != after or left[:2] != ('040000', 'tree') or right[:2] != left[:2]:
+                  raise SystemExit(1)
+              old, new = left[2], right[2]
+          before, after = entries(old), entries(new)
+          name, = after.keys() - before.keys()
+          if not re.fullmatch(r'[a-z0-9][a-z0-9-]{4,70}\.json', name):
+              raise SystemExit(1)
+          if after.pop(name)[:2] != ('100644', 'blob') or before != after:
+              raise SystemExit(1)
+          PY
+            echo "skip_infra=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
           parents=$(git rev-list -1 --parents FETCH_HEAD)
           [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
           # Only additions of regular, non-executable files. A failed diff must never authorize a skip.
