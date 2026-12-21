@@ -23,7 +23,7 @@ lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
     have hcb := succ_mul_centralBinom_succ m
     rw [centralBinom_eq_two_mul_choose, centralBinom_eq_two_mul_choose, hc] at hcb
     have hc' : (2 * (m + 1)).choose (m + 1) = 2 * (2 * m + 1) * c := by
-      apply eq_of_mul_eq_mul_left (show 0 < m + 1 by omega)
+      apply Nat.eq_of_mul_eq_mul_left (show 0 < m + 1 by omega)
       linear_combination hcb
     have h := choose_mul (n := n + (m + 1)) (k := 2 * (m + 1))
       (s := m + 1) (by omega)
@@ -146,7 +146,7 @@ lemma zeilberger_step (n k : ℕ) :
       Nat.add_sub_cancel]
     ring
   | succ j =>
-    simp only [Fterm, Gterm, Nat.Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
+    simp only [Fterm, Gterm, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
       Nat.add_sub_cancel]
     -- Relate all C(n+a, j+1) to A = C(n+3, j+1), and all C(n+a+j+1, j+1) to B = C(n+j+1, j)!
     set A : ℚ := (choose (n + 3) (j + 1) : ℚ)
@@ -249,7 +249,7 @@ lemma a245769_rec (n : ℕ) :
   rw [hcongr, sum_range_sub (Gterm n) (n + 4)]
   have h0 : Gterm n 0 = 0 := by simp [Gterm]
   have htop : Gterm n (n + 4) = 0 := by
-    simp only [Gterm, Nat.Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, ↓reduceIte,
+    simp only [Gterm, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, ↓reduceIte,
       show n + 4 - 1 = n + 3 by omega, choose_eq_zero_of_lt (show n + 2 < n + 3 by omega),
       cast_zero, mul_zero, zero_mul]
   rw [h0, htop, sub_self]
@@ -264,7 +264,7 @@ def Hform (n : ℚ) (u v w : ℚ) : ℚ :=
 lemma sum_sq_eq_Hform (n : ℕ) (hn : 1 ≤ n) :
     6 * ∑ k ∈ range n, (a245769 k) ^ 2 =
       (n : ℚ) * Hform (n : ℚ) (a245769 (n - 1)) (a245769 n) (a245769 (n + 1)) := by
-  obtain ⟨m, rfl⟩ := Nat.Nat.exists_eq_add_of_le hn
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
   -- n = 1 + m
   induction m with
   | zero =>
