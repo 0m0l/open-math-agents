@@ -296,20 +296,26 @@ jobs:
             [[ $status == 124 && $COUNT == 1 ]] || exit "$status"
             # Proposal timeout only. Compare complete directory listings at each level
             # so a change anywhere else keeps the tests. No token, checkout or retries.
+            echo "Git fetch timed out. Checking the proposal through the GitHub API."
             timeout 15 python3 -I - <<'PY' || exit 1
-          import json, os, re, urllib.request
+          import json, os, re, subprocess
 
           env = os.environ
-          oid = re.compile('[0-9a-f]{40}')
+
+          def valid_oid(sha):
+              return sha != '0' * 40 and re.fullmatch('[0-9a-f]{40}', sha)
 
           def get(kind, sha):
-              if not oid.fullmatch(sha):
+              if not valid_oid(sha):
                   raise SystemExit(1)
               url = f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/git/{kind}/{sha}"
-              with urllib.request.urlopen(url, timeout=5) as response:
-                  if response.status != 200:
-                      raise SystemExit(1)
-                  data = json.load(response)
+              # Ignore curl configuration, never follow redirects and bound the whole transfer.
+              response = subprocess.check_output([
+                  'curl', '-q', '-sS', '--max-time', '5', '--write-out', '\n%{http_code}', url])
+              body, status = response.rsplit(b'\n', 1)
+              if status != b'200':
+                  raise SystemExit(1)
+              data = json.loads(body)
               if data['sha'] != sha:
                   raise SystemExit(1)
               return data
@@ -321,7 +327,7 @@ jobs:
               result = {}
               for entry in data['tree']:
                   name = entry['path']
-                  if not name or name in result or '/' in name or '\ufffd' in name or not oid.fullmatch(entry['sha']):
+                  if not name or name in result or '/' in name or '\ufffd' in name or not valid_oid(entry['sha']):
                       raise SystemExit(1)
                   result[name] = (entry['mode'], entry['type'], entry['sha'])
               return result
