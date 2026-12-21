@@ -15,7 +15,7 @@ theorem X_insert {m : ℕ} (B : Finset (Index m)) (a : Index m) (ha : a ∉ B) :
     X (insert a B) = a.val ^^^ X B := fold_insert ha
 
 theorem X_lt {m : ℕ} (B : Finset (Index m)) : X B < 2 ^ m := by
-  induction B using induction_on with
+  induction B using Finset.induction_on with
   | empty => simp [X_empty]
   | insert a B ha ih => rw [X_insert B a ha]; exact xor_lt_two_pow a.2 ih
 
@@ -72,14 +72,14 @@ theorem walsh_eq (m : ℕ) (k t : Index m) : walshEntry m k t = (-1:ℤ) ^ par m
 
 theorem prod_sgn (m k : ℕ) (B : Finset (Index m)) :
     ∏ t ∈ B, (-1:ℤ) ^ par m k t.val = (-1) ^ par m k (X B) := by
-  induction B using induction_on with
+  induction B using Finset.induction_on with
   | empty => simp [X_empty, par_zero]
   | insert a B ha ih => rw [prod_insert ha, ih, X_insert B a ha, sgn_xor]
 
 theorem sum_pm {m : ℕ} (B : Finset (Index m)) (f : Index m → ℤ) (hf : ∀ t, f t = 1 ∨ f t = -1) :
     (∏ t ∈ B, f t = 1 ∨ ∏ t ∈ B, f t = -1) ∧
       (4:ℤ) ∣ ∑ t ∈ B, f t - ((B.card : ℤ) + 1 - ∏ t ∈ B, f t) := by
-  induction B using induction_on with
+  induction B using Finset.induction_on with
   | empty => simp
   | insert a B ha ih =>
     rw [prod_insert ha, sum_insert ha, card_insert_of_notMem ha]
@@ -128,7 +128,7 @@ theorem S_mod (m : ℕ) (k : Index m) (hm : 3 ≤ m) : (8:ℤ) ∣ ∑ t : Index
   rw [this]
   rcases S_val k.val m with h | h <;> rw [h]
   · exact dvd_zero _
-  · obtain ⟨j, rfl⟩ := exists_eq_add_of_le hm
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hm
     exact ⟨2 ^ j, by rw [pow_add]; norm_num⟩
 
 noncomputable def V (m : ℕ) (B : Finset (Index m)) (k : Index m) : ℤ :=
@@ -212,7 +212,7 @@ theorem card_sd {m : ℕ} (A B : Finset (Index m)) : (A ∆ B).card + 2 * (A ∩
   omega
 
 theorem X_sd {m : ℕ} (B D : Finset (Index m)) : X (B ∆ D) = X B ^^^ X D := by
-  induction D using induction_on with
+  induction D using Finset.induction_on with
   | empty => rw [X_empty, xor_zero, show B ∆ ∅ = B from symmDiff_bot B]
   | insert a D ha ih =>
     have : B ∆ insert a D = (B ∆ D) ∆ {a} := by
@@ -353,9 +353,9 @@ theorem count3 (m : ℕ) (hm : 1 ≤ m)
   have hXbad : ∀ p ∈ Z' ×ˢ NZ, X (p.1 ∆ {p.2}) = p.2.val := by
     intro p hp
     rw [mem_product] at hp
-    rw [X_symmDiff_single, hXZ _ hp.1, xor_zero]
+    rw [X_symmDiff_single, hXZ _ hp.1, Nat.xor_zero]
   have hBadc : Bad.card = Z'.card * (2 ^ m - 1) := by
-    rw [hBad, card_image_of_injOn, card_product, hNZc]
+    rw [hBad, Finset.card_image_of_injOn, card_product, hNZc]
     intro p hp q hq h
     have h1 := hXbad p hp
     have h2 := hXbad q hq
@@ -415,7 +415,7 @@ theorem rate_le (m : ℕ) (hm : 4 ≤ m) (decode : List Bool → List Bool) :
   classical
   have h16 : 16 ≤ 2 ^ m := by
     calc 16 = 2 ^ 4 := by norm_num
-      _ ≤ 2 ^ m := pow_le_pow_right (by norm_num) hm
+      _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm
   have hl : ∀ n, n < 16 → n < 2 ^ m := fun n hn => lt_of_lt_of_le hn h16
   let e : ℕ → Index m := fun n => if h : n < 2 ^ m then ⟨n, h⟩ else ⟨0, by positivity⟩
   have ev : ∀ n, n < 16 → (e n).val = n := by
