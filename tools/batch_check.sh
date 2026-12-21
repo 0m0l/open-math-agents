@@ -1152,7 +1152,7 @@ meta = {r[0]: r for r in rows("meta.tsv", 4) if len(r) == 6 and r[2].isascii() a
 recheck = {tuple(r) for r in rows("recheck.tsv", 3, active) if len(r) == 3}
 recheck_heads = {tuple(r[:2]) for r in recheck}
 sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
-from batch_routes import batch_deferrals, latest_answers
+from batch_routes import latest_answers
 answered = latest_answers(bc, active)
 done = set(answered)
 done.update((p, h) for p, h, *fields in rows("rej.tsv", 2, active) if fields[-1:] != ["green"])
@@ -1220,7 +1220,12 @@ if resolved:
     with open(os.path.join(bc, "done.tsv"), "a") as sink:
         sink.writelines(resolved)
 # Defer the first filing in place. Never write a verdict or delay explicit recovery.
-batches = batch_deferrals(os.environ.get("BATCH_CENSUS", "/mnt/oma/census")) - recheck_heads
+try:
+    from batch_routes import batch_deferrals
+except ImportError:
+    batches = set()  # A refreshed checkout can predate the running worker script.
+else:
+    batches = batch_deferrals(os.environ.get("BATCH_CENSUS", "/mnt/oma/census")) - recheck_heads
 cands = []
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):

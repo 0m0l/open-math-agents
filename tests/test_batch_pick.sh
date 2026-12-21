@@ -38,6 +38,10 @@ list_batch '  [BaTcH] sample' "$now"
 [[ $(pick 0) == "2 $(h 2) m2" && ! -s $BC/done.tsv ]]
 [[ $(wc -l < "$BC/calls") == 1 ]]
 grep -q 'title createdAt' "$BC/calls"
+# The worker keeps its shell script when a refresh rolls the Python helpers back.
+mkdir -p "$T/old/tools"
+echo 'def latest_answers(*args): return {}' > "$T/old/tools/batch_routes.py"
+[[ $(WS="$T/old" pick 0) == "3 $(h 3) m3" ]]
 list_batch 'ordinary [batch]' "$now"
 [[ $(pick 0) == "3 $(h 3) m3" ]]
 list_batch '[batch]' "$now"
