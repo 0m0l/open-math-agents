@@ -360,8 +360,8 @@ private lemma H_shift_modEq {a k : ℕ} (hk : 2 ≤ k) (ha : 2 ^ k ∣ a) :
       ((a + 2 ^ k + 2 ^ (k - 1) : ℤ) ^ 2 - (2 * j + 1 : ℤ) ^ 2) = b j + Δ := by
     intro j
     have h2 : (2 : ℤ) ^ k = 2 * (2 : ℤ) ^ (k - 1) := by
-      have hk1 : k = k - 1 + 1 := by omega
-      rw [hk1, _root_.pow_succ']
+      conv_lhs => rw [show k = k - 1 + 1 by omega]
+      rw [pow_succ]; ring
     dsimp [b, Δ]
     rw [h2]
     ring
